@@ -61,6 +61,7 @@ profile `f = A - exp (k cos θ)` in place of an eigenfunction of the spherical L
   condition is regular.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_cone`: the
   Dirichlet problem is solvable on bounded open sets satisfying the exterior cone condition.
+* `Set.IsLipschitzDomain.exists_isBarrier`: every boundary point of a Lipschitz domain is regular.
 * `Set.IsLipschitzDomain.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier`: the Dirichlet
   problem is solvable on bounded Lipschitz domains.
 
@@ -290,19 +291,25 @@ section Lipschitz
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
 
+/-- **Lipschitz domains are regular.** Every boundary point of a Lipschitz domain `Ω` admits a
+barrier relative to `Ω`: after recentring a boundary chart at the point, the region below the
+graph supplies an exterior cone. -/
+theorem _root_.Set.IsLipschitzDomain.exists_isBarrier (hΩ : Ω.IsLipschitzDomain G) {ξ : E}
+    (hξ : ξ ∈ frontier Ω) : ∃ w, IsBarrier Ω ξ w := by
+  obtain ⟨e₀, γ, K, h, r, hch, hξC⟩ := Set.isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ ξ hξ
+  obtain ⟨e₁, γ₁, h₁, r₁, hch', heξ⟩ := hch.exists_isLipschitzChart_eq_zero hξC
+  obtain ⟨e, he, c, hc, ρ, hρ, hcone⟩ := hch'.exists_inner_sub_lt_mul_norm_sub hξ heξ
+  exact exists_isBarrier_of_exterior_cone hΩ.isOpen he hc hρ hcone
+
 /-- **The Dirichlet problem on a bounded Lipschitz domain.** If `Ω` is a bounded Lipschitz domain,
 then for boundary data `g` continuous on `frontier Ω` there is a function harmonic in `Ω`,
 continuous on `closure Ω` and equal to `g` on `frontier Ω`. -/
 theorem _root_.Set.IsLipschitzDomain.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier
     (hΩ : Ω.IsLipschitzDomain G) (hb : Bornology.IsBounded Ω)
     {g : E → ℝ} (hg : ContinuousOn g (frontier Ω)) :
-    ∃ u, HarmonicOnNhd u Ω ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) := by
-  refine exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_cone hΩ.isOpen hb
-    (fun ξ hξ ↦ ?_) hg
-  -- Recentre a chart around `ξ` at `ξ`; it then supplies an exterior cone.
-  obtain ⟨e, γ, K, h, r, hc, hξC⟩ := Set.isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ ξ hξ
-  obtain ⟨e', γ', h', r', hc', heξ⟩ := hc.exists_isLipschitzChart_eq_zero hξC
-  exact hc'.exists_inner_sub_lt_mul_norm_sub hξ heξ
+    ∃ u, HarmonicOnNhd u Ω ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) :=
+  TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier hΩ.isOpen hb
+    (fun _ hξ ↦ hΩ.exists_isBarrier hξ) hg
 
 end Lipschitz
 

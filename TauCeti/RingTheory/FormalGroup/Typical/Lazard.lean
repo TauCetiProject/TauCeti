@@ -362,9 +362,10 @@ theorem typicalIdempotent_mem_graded {k : ℕ} {b : S} (hb : b ∈ ℬ k) :
   have hmul : typicalIdempotent p S b * algebraMap LazardRing S m ∈ ℬ k := by
     rw [← hm_fix, ← map_mul]
     exact hbm ▸ ha'
-  exact GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular ℬ
+  exact GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft ℬ
     (halg (coprimeSubmonoid_subset_grading_zero p m.property))
-    (IsLocalization.map_units S m).isRegular.left (by rw [zero_add, mul_comm]; exact hmul)
+    (IsLocalization.map_units S m).isRegular.left.mem_nonZeroDivisorsLeft
+    (by rw [zero_add, mul_comm]; exact hmul)
 
 /-- `typicalIdempotent p S` bundled as a graded ring endomorphism `ℬ →+*ᵍ ℬ`. -/
 def gradedTypicalIdempotent : ℬ →+*ᵍ ℬ where

@@ -528,7 +528,7 @@ theorem WassersteinSpace.exists_dist_sq_eq_integral_isGeodesicSegment_map_smul_a
     (exists_isCoupling_of_wassersteinEDist_ne_top
       (WassersteinSpace.wassersteinEDist_ne_top measurable_edist μ ν))
   have hmem : MemLp (fun z : E × E ↦ z.1 - z.2) 2 π := by
-    rw [memLp_iff, eLpNorm_sub_eq_eLpNorm_edist, hπopt]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_sub_eq_eLpNorm_edist, hπopt]
     exact (WassersteinSpace.wassersteinEDist_ne_top measurable_edist μ ν).lt_top
   refine ⟨π, hπ, hmem, ?_, WassersteinSpace.exists_isGeodesicSegment_map_smul_add_smul hπ hπopt⟩
   rw [WassersteinSpace.dist_def, ← hπopt, ← eLpNorm_sub_eq_eLpNorm_edist,

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -18,6 +20,10 @@ nondecreasing grid is the sum `∑ i < n, ξ i * (W (τ (i+1)) - W (τ i))`, whe
 `ξ i` is measurable at the left endpoint `τ i`. This file proves that these sums are square
 integrable and that their second moments equal
 `∑ i < n, E[(ξ i)²] * (τ (i+1) - τ i)`.
+
+The one-interval identity is proved for an affine multiplier: for a height `ξ` known at `s`,
+`E[(ξ (a + σ (W t - W s)))²] = E[ξ²] (a² + σ² (t - s))`
+(`TauCeti.Probability.IsFilteredPreBrownianReal.integral_sq_mul_add_mul_sub`).
 
 The heights need only be square integrable, not bounded or mutually independent. Distinct
 weighted increments are orthogonal because the later Brownian increment is centered and
@@ -74,19 +80,37 @@ theorem integral_mul_sub_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P) (hst :
       (hW.hasLaw_sub_of_le hst).integral_eq.trans integral_id_gaussianReal
   simpa only [Pi.sub_apply, hmean, mul_zero] using h
 
+/-- **Second moment of an affine Brownian multiplier.** For a height `ξ` measurable at the left
+endpoint `s` and constants `a`, `σ`, the multiplier `a + σ (W t - W s)` is independent of `ξ` and
+has second moment `a² + σ² (t - s)`, so
+`E[(ξ (a + σ (W t - W s)))²] = E[ξ²] (a² + σ² (t - s))`. No integrability is required;
+nonintegrable squares have Bochner integral zero. -/
+theorem integral_sq_mul_add_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P) (hst : s ≤ t)
+    (hξ : StronglyMeasurable[ℱ s] ξ) (a σ : ℝ) :
+    ∫ ω, (ξ ω * (a + σ * (W t ω - W s ω))) ^ 2 ∂P =
+      (∫ ω, ξ ω ^ 2 ∂P) * (a ^ 2 + σ ^ 2 * ((t : ℝ) - s)) := by
+  have hlaw := gaussianReal_const_add (gaussianReal_const_mul (hW.hasLaw_sub_of_le hst) σ) a
+  have hm : ∫ ω, (a + σ * (W t ω - W s ω)) ^ 2 ∂P = a ^ 2 + σ ^ 2 * ((t : ℝ) - s) := by
+    have h := hlaw.integral_sq_gaussianReal
+    simp only [Pi.sub_apply] at h
+    rw [h]
+    push_cast [NNReal.coe_sub hst]
+    ring
+  simp_rw [mul_pow]
+  have h := ((hW.indepFun_sub hst hξ.measurable).comp (measurable_id.pow_const 2)
+    (((measurable_id.const_mul σ).const_add a).pow_const 2)).integral_fun_mul_eq_mul_integral
+      ((hξ.mono (ℱ.le s)).measurable.pow_const 2).aestronglyMeasurable
+      ((((hW.adapted.measurable.sub hW.adapted.measurable).const_mul σ).const_add a).pow_const
+        2).aestronglyMeasurable
+  simpa only [Function.comp_apply, id_eq, Pi.sub_apply, hm] using h
+
 /-- The one-interval Brownian second-moment identity for a measurable left-endpoint height.
 No integrability is required; nonintegrable squares have Bochner integral zero. -/
 theorem integral_sq_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P) (hst : s ≤ t)
     (hξ : StronglyMeasurable[ℱ s] ξ) :
     ∫ ω, (ξ ω * (W t ω - W s ω)) ^ 2 ∂P =
       (∫ ω, ξ ω ^ 2 ∂P) * ((t : ℝ) - s) := by
-  have hΔ := hW.toIsPreBrownianReal.integral_sq_sub_of_le hst
-  simp_rw [mul_pow]
-  have h := ((hW.indepFun_sub hst hξ.measurable).comp (measurable_id.pow_const 2)
-    (measurable_id.pow_const 2)).integral_fun_mul_eq_mul_integral
-      ((hξ.mono (ℱ.le s)).measurable.pow_const 2).aestronglyMeasurable
-      ((hW.adapted.measurable.sub hW.adapted.measurable).pow_const 2).aestronglyMeasurable
-  simpa only [Function.comp_apply, id_eq, Pi.sub_apply, hΔ] using h
+  simpa using hW.integral_sq_mul_add_mul_sub hst hξ 0 1
 
 /-- The product of weighted Brownian increments on ordered disjoint intervals has integral zero.
 The heights need only be measurable at their respective left endpoints; in the square-integrable
@@ -198,27 +222,20 @@ theorem integral_sq_sum_mul_sub_min (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, (∑ i ∈ I, X i ω * (W (min (t i) T) ω - W (min (s i) T) ω)) ^ 2 ∂P =
       ∑ i ∈ I, (∫ ω, X i ω ^ 2 ∂P) * (↑(min (t i) T) - ↑(min (s i) T)) := by
   classical
-  -- Discard intervals not yet started before applying the disjoint-family isometry
-  -- integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
+  -- Discard degenerate intervals and those not yet started before applying the disjoint-family
+  -- isometry integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
   -- at the observation time.
-  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < T)
+  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < min (t i) T)
     (s := s) (t := fun i => min (t i) T) (X := X)
-    (fun i hi => le_min (hst i (mem_filter.mp hi).1) (mem_filter.mp hi).2.le)
+    (fun i hi => (mem_filter.mp hi).2.le)
     (fun i hi j hj hij => (hdisj (mem_filter.mp hi).1 (mem_filter.mp hj).1 hij).imp
       (fun hij => (min_le_left _ _).trans hij) (fun hji => (min_le_left _ _).trans hji))
     (fun i hi => hX i (mem_filter.mp hi).1)
     (fun i hi => hXi i (mem_filter.mp hi).1)
-  have hfilter (c : ι → ℝ) (f : ι → ℝ≥0 → ℝ) :
-      (∑ i ∈ I, c i * (f i (min (t i) T) - f i (min (s i) T))) =
-        ∑ i ∈ I.filter (fun i => s i < T), c i * (f i (min (t i) T) - f i (s i)) := by
-    rw [sum_filter]
-    refine sum_congr rfl fun i hi => ?_
-    by_cases hs : s i < T
-    · simp [hs, min_eq_left hs.le]
-    · have hTs : T ≤ s i := le_of_not_gt hs
-      simp [hs, min_eq_right hTs, min_eq_right (hTs.trans (hst i hi))]
-  have hsum (ω : Ω) := hfilter (fun i => X i ω) (fun _ r => W r ω)
-  simp_rw [hsum, hfilter]
+  rw [sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => (∫ ω, X i ω ^ 2 ∂P) * ((u : ℝ) - r)) hst (by simp)]
+  simp_rw [fun ω => sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => X i ω * (W u ω - W r ω)) hst (by simp)]
   exact h
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

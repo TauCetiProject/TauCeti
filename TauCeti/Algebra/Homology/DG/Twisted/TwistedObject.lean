@@ -380,7 +380,7 @@ noncomputable def dgHomComplexIso :
     apply (twistedCochainComplexXEquiv m.mem_graded m.twisting h.isDGRightModule (n + 1)).injective
     apply Subtype.ext
     simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
-      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       ModuleCat.hom_ofHom, twistedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply]
     exact (homEquiv_dgDifferential m n f).symm
 

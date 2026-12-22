@@ -114,7 +114,7 @@ theorem toAddSubmonoid_hull_rat (s : Set V) :
       let d : ℕ := q.val.den
       let a : ℕ := q.val.num.toNat
       have ha : (a : ℚ) = q.val.num := by
-        exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr q.property)
+        exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr q.val_nonneg)
       have hden : (d : ℚ) * q.val = (a : ℚ) := by
         rw [mul_comm, ha]
         exact q.val.mul_den_eq_num

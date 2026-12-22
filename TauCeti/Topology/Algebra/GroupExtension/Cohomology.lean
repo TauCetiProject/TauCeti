@@ -105,6 +105,8 @@ a profinite group computes with.
 * `TauCeti.FactorSet.contCohomologyClass_eq_iff` and
   `TauCeti.FactorSet.exists_contCohomologyClass_eq`: the class is a complete invariant modulo
   continuous coboundaries, and it takes every value.
+* `TauCeti.FactorSet.contCohomologyClass_mul`: the class of a product of continuous factor sets is
+  the sum of their classes.
 * `TauCeti.GroupExtension.contCohomologyClass_factorSet_eq`: the class of the factor set of a
   continuous normalized section does not depend on the section.
 * `GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_eq`: **`H²(G, M)` classifies
@@ -119,6 +121,9 @@ a profinite group computes with.
   `MulDistribMulActionHom.profiniteGroupExtensionContCohomologyClassEquiv_map`:
   **the classification is natural in the coefficient module**: the class of a pushforward is the
   image of the class under the coefficient map.
+* `TauCeti.FactorSet.contCohomologyClass_comap`: the class of a continuous factor set is natural in
+  the group: the class of its pullback along a continuous homomorphism is the image of its class
+  under the pullback map.
 * `TauCeti.ProfiniteGroupExtension.exists_continuous_monoidHom_of_contCohomologyClass_map_eq` and
   `TauCeti.ProfiniteGroupExtension.contCohomologyClass_map_eq_of_continuous_monoidHom`: **lifting
   a coefficient map along the class**: a continuous equivariant `f : M → N` is the restriction to
@@ -229,6 +234,16 @@ theorem contCohomologyClass_trivial (h : Continuous ⇑(trivial G M)) :
   have hz : (trivial G M).toZ2 h = 0 := Subtype.ext (funext fun _ => by simp)
   rw [contCohomologyClass_def, hz, map_zero]
 
+/-- **The class of a product of continuous factor sets is the sum of their classes**: read
+additively, the product is the sum of the two continuous `2`-cocycles. -/
+@[simp]
+theorem contCohomologyClass_mul :
+    (α * β).contCohomologyClass (FactorSet.continuous_mul hα hβ) =
+      α.contCohomologyClass hα + β.contCohomologyClass hβ := by
+  have h : (α * β).toZ2 (FactorSet.continuous_mul hα hβ) = α.toZ2 hα + β.toZ2 hβ :=
+    Subtype.ext (funext fun p => by simp [ofMul_mul])
+  rw [contCohomologyClass_def, contCohomologyClass_def, contCohomologyClass_def, h, map_add]
+
 /-- **The class of a continuous factor set vanishes exactly when it is the coboundary of a
 continuous function.** -/
 theorem contCohomologyClass_eq_zero_iff :
@@ -327,6 +342,33 @@ theorem contCohomologyClass_map :
   simp
 
 end Map
+
+/-! ### Naturality in the group -/
+
+section Comap
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H] [MulDistribMulAction H M]
+  [ContinuousSMul H M] (α : FactorSet G M) (φ : H →ₜ* G)
+  (hφ : ∀ (h : H) (m : M), h • m = φ h • m) (hα : Continuous ⇑α)
+
+/-- **The class of a continuous factor set is natural in the group**: the class of the pullback
+`α.comap φ hφ` along a continuous homomorphism `φ` is the image of the class of `α` under the
+pullback map `TauCeti.ContCohomology.explicitMap2` of `φ`, with the identity of the coefficients
+read additively. -/
+@[simp]
+theorem contCohomologyClass_comap :
+    (α.comap (φ : H →* G) hφ).contCohomologyClass (α.continuous_comap φ hφ hα) =
+      explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
+        (φ.id_additive_smul_of_smul_eq hφ)
+        (α.contCohomologyClass hα) := by
+  rw [contCohomologyClass_def, contCohomologyClass_def]
+  -- Applying the quotient map as a term avoids abstracting its dependent continuity proof.
+  refine Eq.trans ?_ (explicitMap2_mk _ _ _ _ _ _ _ _ _).symm
+  apply congrArg (H2pi H (Additive M))
+  ext ⟨h, k⟩
+  simp
+
+end Comap
 
 end FactorSet
 
@@ -435,11 +477,8 @@ private theorem exists_equiv_continuous_of_contCohomologyClass_factorSet_eq
   obtain ⟨x, hx, hxe⟩ := (FactorSet.isContCohomologous_iff _ _).1
     ((FactorSet.contCohomologyClass_eq_iff _ _ _ _).1 h)
   have hx' : ∀ g h : G, factorSet σ hσ hact (g, h) * x (g * h) =
-      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) := by
-    intro g h
-    have key := hxe g h
-    rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul] at key
-    rw [← key, mul_comm]
+      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) :=
+    fun g h => (FactorSet.smul_div_mul_eq_div_iff _ _).1 (hxe g h)
   -- the composite equivalence `E → E_α → E_β → E'` and its inverse, as composites of functions
   let φ := factorSetToGroupExtensionEquiv σ hσ hact
   let ρ := FactorSet.rescaleEquiv _ _ x hx'
@@ -757,18 +796,15 @@ section Lift
 /-- **The canonical homomorphism from a profinite extension to its pushforward**,
 `X.E → (X.map f hf).E`: identify `X.E` with the twisted product of the factor set of its chosen
 section, by the inverse of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f`
-to the `M`-coordinate (`TauCeti.FactorSet.mapExtension`). It is continuous
+to the `M`-coordinate (`TauCeti.GroupExtension.toFactorSetMapHom`). It is continuous
 (`TauCeti.ProfiniteGroupExtension.continuous_mapHom`), covers the identity of `G`
 (`TauCeti.ProfiniteGroupExtension.rightHom_mapHom`) and restricts to `f` on the kernels
 (`TauCeti.ProfiniteGroupExtension.mapHom_inl`). -/
 noncomputable def mapHom : X.E →* (X.map f hf).E :=
-  ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f).comp
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm.toMulEquiv.toMonoidHom
+  GroupExtension.toFactorSetMapHom X.continuousSection X.continuousSection_one X.inducesAction f
 
--- The bodies of `map` and `mapHom` are visible only inside this module, so the two unfolding
--- lemmas that the properties of `mapHom` rewrite with are private to it.
+-- The body of `map` is visible only inside this module, so the unfolding lemma that the properties
+-- of `mapHom` rewrite with is private to it.
 
 private theorem map_toGroupExtension :
     (X.map f hf).toGroupExtension =
@@ -776,36 +812,27 @@ private theorem map_toGroupExtension :
         X.inducesAction).map f).groupExtension :=
   (rfl)
 
-private theorem mapHom_apply (x : X.E) :
-    X.mapHom f hf x = (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f
-        ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-          X.continuousSection_one X.inducesAction).symm x) :=
-  (rfl)
-
 theorem continuous_mapHom : Continuous (X.mapHom f hf) :=
-  (FactorSet.continuous_mapExtension _ f hf).comp
+  ((FactorSet.continuous_mapExtension _ f hf).comp
     (GroupExtension.continuous_factorSetToGroupExtensionEquiv_symm
       (X.continuous_inl.isClosedEmbedding X.toGroupExtension.inl_injective).isEmbedding
       X.continuous_rightHom X.continuous_continuousSection X.continuousSection_one
-      X.inducesAction)
+      X.inducesAction)).congr
+    (congrFun (GroupExtension.coe_toFactorSetMapHom _ _ _ f).symm)
 
 /-- The canonical homomorphism to the pushforward restricts to `f` on the kernels. -/
 @[simp]
 theorem mapHom_inl (m : M) :
     X.mapHom f hf (X.toGroupExtension.inl m) = (X.map f hf).toGroupExtension.inl (f m) := by
-  rw [mapHom_apply, GroupExtension.Equiv.map_inl, map_toGroupExtension,
-    FactorSet.groupExtension_inl, FactorSet.groupExtension_inl]
-  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+  rw [map_toGroupExtension, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (GroupExtension.toFactorSetMapHom_comp_inl _ _ _ f) m
 
 /-- The canonical homomorphism to the pushforward covers the identity of `G`. -/
 @[simp]
 theorem rightHom_mapHom (x : X.E) :
     (X.map f hf).toGroupExtension.rightHom (X.mapHom f hf x) = X.toGroupExtension.rightHom x := by
-  rw [mapHom_apply, map_toGroupExtension, ← GroupExtension.Equiv.rightHom_map
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x, FactorSet.groupExtension_rightHom, FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+  rw [map_toGroupExtension, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (GroupExtension.rightHom_comp_toFactorSetMapHom _ _ _ f) x
 
 theorem mapHom_comp_inl :
     (X.mapHom f hf).comp X.toGroupExtension.inl =

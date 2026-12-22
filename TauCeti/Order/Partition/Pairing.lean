@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Even
-public import Mathlib.Order.Partition.Finpartition
+public import TauCeti.Order.Partition.Finpartition
 
 /-!
 # Pair partitions
@@ -25,6 +25,8 @@ and the noncrossing pairings index the moments of semicircular variables in free
 
 * `Finpartition.isPairing_iff_part` — `P` is a pairing iff the part through each position has two
   elements.
+* `Finpartition.isPairing_comap_equiv_iff` — transporting a partition of `univ` along an equivalence
+  preserves and reflects its pairing property.
 * `Finpartition.IsPairing.card_eq_two_mul` — a pairing of `s` has `#s / 2` parts.
 * `Finpartition.IsPairing.even_card` — only a set of even size has a pairing.
 * `Finpartition.IsPairing.prod_orderedPairs` — for a pairing on a linear order, products over
@@ -49,6 +51,14 @@ def IsPairing (P : Finpartition s) : Prop :=
 /-- Unfolding of `IsPairing`: every part has two elements. -/
 theorem isPairing_iff : P.IsPairing ↔ ∀ B ∈ P.parts, #B = 2 :=
   Iff.rfl
+
+/-- Pulling a partition of `univ` back along an equivalence preserves and reflects `IsPairing`. -/
+@[simp]
+theorem isPairing_comap_equiv_iff {β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+    (P : Finpartition (univ : Finset β)) (g : α ≃ β) :
+    ((P.copy (image_univ_equiv g).symm).comap g).IsPairing ↔ P.IsPairing := by
+  simp only [isPairing_iff, parts_comap_copy_equiv, Finset.forall_mem_image,
+    Finset.card_map]
 
 instance : DecidablePred (IsPairing (s := s)) := fun _ =>
   decidable_of_iff _ isPairing_iff.symm

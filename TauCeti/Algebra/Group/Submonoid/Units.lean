@@ -5,18 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.GroupTheory.Submonoid.Centralizer
 
 /-!
-# Units in submonoids of groups
+# Units in submonoids
 
-An element of a submonoid of a group is a unit in that submonoid exactly when its inverse
-also lies in the submonoid. The additive version characterizes additive units by negation.
+The units of a submonoid `S` of a monoid `M`, mapped into `Mˣ` by the inclusion, form the
+subgroup `S.units` of units of `M` lying in `S` together with their inverses. An element of a
+submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
+submonoid, and left multiplication by such an element preserves membership in both directions
+(`Submonoid.mul_mem_cancel_left_of_inv_mem`). In any monoid, a unit lies in the units of a
+centralizer exactly when it lies in the centralizer. The additive versions are stated for additive
+units.
 -/
 
 public section
 
 namespace Submonoid
+
+/-- The image of the units of a submonoid `S` in the units of the ambient monoid is
+`S.units`. -/
+@[to_additive
+/-- The image of the additive units of an additive submonoid `S` in the additive units of the
+ambient monoid is `S.addUnits`. -/]
+theorem range_units_map_subtype {M : Type*} [Monoid M] (S : Submonoid M) :
+    (Units.map S.subtype).range = S.units := by
+  ext x
+  rw [MonoidHom.mem_range, mem_units_iff]
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact ⟨u.val.property, u.inv.property⟩
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨S.unitsEquivUnitsType ⟨x, h₁, h₂⟩, rfl⟩
 
 /-- An element of a submonoid of a group is a unit precisely when its inverse belongs to it. -/
 @[to_additive
@@ -31,5 +53,39 @@ theorem isUnit_iff_inv_mem {G : Type*} [Group G] {S : Submonoid G} (a : S) :
     exact (eq_inv_of_mul_eq_one_right hab') ▸ b.property
   · intro ha
     exact ⟨⟨(a : G)⁻¹, ha⟩, Subtype.ext (mul_inv_cancel _), Subtype.ext (inv_mul_cancel _)⟩
+
+/-- Left multiplication by an element of a submonoid of a group whose inverse also lies in the
+submonoid preserves membership in both directions. -/
+@[to_additive
+/-- Left addition of an element of an additive submonoid of a group whose negative also lies in
+the submonoid preserves membership in both directions. -/]
+theorem mul_mem_cancel_left_of_inv_mem {G : Type*} [Group G] {S : Submonoid G} {x y : G}
+    (hx : x ∈ S) (hx' : x⁻¹ ∈ S) : x * y ∈ S ↔ y ∈ S :=
+  ⟨fun h ↦ by simpa using mul_mem hx' h, mul_mem hx⟩
+
+section Centralizer
+
+variable {M : Type*} [Monoid M]
+
+/-- A unit lies in the units of the centralizer of a set exactly when it lies in the centralizer:
+its inverse then commutes with the set too. -/
+@[to_additive
+/-- An additive unit lies in the additive units of the centralizer of a set exactly when it lies
+in the centralizer: its negative then commutes with the set too. -/]
+theorem mem_units_centralizer_iff {S : Set M} {g : Mˣ} :
+    g ∈ (centralizer S).units ↔ (g : M) ∈ centralizer S := by
+  rw [mem_units_iff, and_iff_left_iff_imp]
+  exact fun h s hs ↦ Commute.units_inv_right (h s hs)
+
+/-- A unit lies in the units of the centralizer of `{z}` exactly when it commutes with `z`. -/
+@[to_additive
+/-- An additive unit lies in the additive units of the centralizer of `{z}` exactly when it
+commutes with `z`. -/]
+theorem mem_units_centralizer_singleton_iff {z : M} {g : Mˣ} :
+    g ∈ (centralizer {z}).units ↔ Commute (g : M) z := by
+  simp only [mem_units_centralizer_iff, mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+  exact ⟨Eq.symm, Eq.symm⟩
+
+end Centralizer
 
 end Submonoid

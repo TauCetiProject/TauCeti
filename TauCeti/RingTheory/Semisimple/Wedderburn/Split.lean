@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.Basic
+-- `Algebra.TensorProduct.piRight` and `TauCeti.Algebra.matrixBaseChangeAlgEquiv` appear in the
+-- exposed body of `TauCeti.SplitWedderburnAlgebraPresentation.baseChange`.
+public import Mathlib.RingTheory.TensorProduct.Pi
+public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.RingTheory.SimpleRing.Pi
@@ -27,7 +33,11 @@ assumption is needed for this criterion.
 Conversely, a split presentation makes the endomorphism algebra of every simple
 left ideal isomorphic to the base field. Thus scalar endomorphisms characterize
 split semisimple algebras over arbitrary fields, including nonclosed fields and
-positive characteristic.
+positive characteristic. A central element of a split algebra is a scalar matrix in every
+factor (`TauCeti.SplitWedderburnAlgebraPresentation.exists_equiv_apply_eq_scalar`).
+
+Splitting passes to field extensions of the base
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`).
 
 ## References
 
@@ -100,6 +110,21 @@ theorem nonempty_end_algEquiv_self (P : SplitWedderburnAlgebraPresentation k A)
   exact nonempty_algEquiv_of_algEquiv_matrix
     ((e.conjAlgEquiv k).trans (endVecAlgEquivMatrixEnd (Fin n) k A S)) f
 
+/-- **Central elements act by scalars.** In an algebra with a split Wedderburn presentation
+`A ≃ ∏ᵢ Mₙᵢ(k)`, an element commuting with every element of `A` is a scalar matrix in every
+factor. -/
+theorem exists_equiv_apply_eq_scalar (P : SplitWedderburnAlgebraPresentation k A) {x : A}
+    (hx : ∀ y : A, Commute x y) :
+    ∃ c : Fin P.blockCount → k, ∀ i, P.equiv x i = Matrix.scalar (Fin (P.degree i)) (c i) := by
+  classical
+  have h (i : Fin P.blockCount) : P.equiv x i ∈ Set.range (Matrix.scalar (Fin (P.degree i))) := by
+    refine Matrix.mem_range_scalar_of_commute_single fun a b _ ↦ ?_
+    have hc := congrFun ((hx (P.equiv.symm (Pi.single i (Matrix.single a b 1)))).map P.equiv).eq i
+    simp only [Pi.mul_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same] at hc
+    exact hc.symm
+  choose c hc using h
+  exact ⟨c, fun i ↦ (hc i).symm⟩
+
 end TauCeti.SplitWedderburnAlgebraPresentation
 
 namespace IsSemisimpleRing
@@ -118,3 +143,56 @@ theorem nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one :
   rw [e.toLinearEquiv.finrank_eq, Module.finrank_self]
 
 end IsSemisimpleRing
+
+namespace TauCeti.SplitWedderburnAlgebraPresentation
+
+open scoped TensorProduct
+
+variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
+
+/-- **Splitting passes to field extensions.** A split presentation `A ≃ ∏ᵢ Mₙᵢ(k)` of a
+`k`-algebra gives the split presentation `L ⊗[k] A ≃ ∏ᵢ Mₙᵢ(L)` of its scalar extension to a
+field `L` over `k`, with the same number of blocks and the same degrees
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_blockCount`,
+`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_degree`); each block is extended entrywise
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_equiv_tmul`). -/
+-- The body is exposed so that the block count and degrees of the base change are definitionally
+-- those of `P` in every module: the dependent fields `degree` and `equiv` are indexed by
+-- `Fin blockCount`, so stating `baseChange_degree`, or reusing `P.degree` for a presentation built
+-- from `P.baseChange L`, needs this definitional equality.
+@[expose] noncomputable def baseChange (L : Type*) [Field L] [Algebra k L]
+    (P : SplitWedderburnAlgebraPresentation k A) :
+    SplitWedderburnAlgebraPresentation L (L ⊗[k] A) where
+  blockCount := P.blockCount
+  degree := P.degree
+  equiv := (Algebra.TensorProduct.congr AlgEquiv.refl P.equiv).trans <|
+    (Algebra.TensorProduct.piRight k L L _).trans <| AlgEquiv.piCongrRight fun i ↦
+      TauCeti.Algebra.matrixBaseChangeAlgEquiv k L (Fin (P.degree i))
+
+section BaseChange
+
+variable (L : Type*) [Field L] [Algebra k L] (P : SplitWedderburnAlgebraPresentation k A)
+
+/-- The base change has the same number of blocks. -/
+@[simp]
+theorem baseChange_blockCount : (P.baseChange L).blockCount = P.blockCount :=
+  (rfl)
+
+/-- The base change has the same block degrees. -/
+@[simp]
+theorem baseChange_degree : (P.baseChange L).degree = P.degree :=
+  (rfl)
+
+/-- The base change extends each block entrywise: `l ⊗ a` goes to `l` times the image of the
+`i`-th block of `a` under `k → L`. -/
+@[simp]
+theorem baseChange_equiv_tmul (l : L) (a : A) (i : Fin P.blockCount) :
+    (P.baseChange L).equiv (l ⊗ₜ a) i = l • (P.equiv a i).map (algebraMap k L) := by
+  -- The first two steps of `baseChange` send `l ⊗ₜ a` to `fun i ↦ l ⊗ₜ P.equiv a i` by
+  -- definition; `rw` cannot see through them, since the coercion of `(P.baseChange L).equiv` is
+  -- typed by the block count of `P.baseChange L` rather than that of `P`.
+  exact TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul k L _ l (P.equiv a i)
+
+end BaseChange
+
+end TauCeti.SplitWedderburnAlgebraPresentation

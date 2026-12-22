@@ -137,7 +137,7 @@ theorem IsCombinatorialBall.nonempty_homeomorph_closedBall
   obtain ⟨V, hV, he⟩ := isCombinatorialBall_iff.mp h
   obtain ⟨s⟩ := he.nonempty_homeomorph
   obtain ⟨t⟩ := nonempty_homeomorph_simplex_closedBall hV (le_top _)
-  exact ⟨(topRealizationHomeomorph P hA).symm.trans (s.trans t)⟩
+  exact ⟨(P.ambientHomeomorph (le_top P) hA).symm.trans (s.trans t)⟩
 
 /-- A combinatorial `n`-sphere has a weak polyhedron homeomorphic to the unit `n`-sphere,
 inside any ambient realization containing it. This includes the two-point zero-sphere. -/
@@ -147,7 +147,7 @@ theorem IsCombinatorialSphere.nonempty_homeomorph_sphere [DecidableEq ι]
     Nonempty ({x : Realization A // x.val.support ∈ P} ≃ₜ
       sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
   classical
-  let r := topRealizationHomeomorph P hA
+  let r := P.ambientHomeomorph (le_top P) hA
   obtain ⟨V, hV, he⟩ := isCombinatorialSphere_iff.mp h
   obtain ⟨s⟩ := he.nonempty_homeomorph
   obtain ⟨t⟩ := nonempty_homeomorph_simplexBoundary_sphere hV (le_top _)

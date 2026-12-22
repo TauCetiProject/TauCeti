@@ -16,6 +16,7 @@ import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.Distribution.TestFunction.Hyperplane
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Cutting by half-spaces and the perimeter of convex sets
@@ -61,6 +62,8 @@ across a slab of width `1 / (n + 1)` because the normal components agree on the 
 * `Convex.exists_opens_totalVariationOn_indicator_ne_top`: every bounded set lies in an open set in
   which a given convex set has finite perimeter, the local finiteness hypothesis of the structure
   theorems for sets of finite perimeter.
+* `Convex.locallyIntegrableOn_indicator`: the indicator of a convex set is locally integrable, the
+  integrability hypothesis of De Giorgi's structure theorem.
 
 ## References
 
@@ -444,5 +447,12 @@ theorem _root_.Convex.exists_opens_totalVariationOn_indicator_ne_top [BorelSpace
   refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, ?_⟩
   rw [← perimeter_def]
   exact (hK.perimeter_lt_top_of_isBounded_opens (Ω := ⟨ball 0 r, isOpen_ball⟩) isBounded_ball).ne
+
+/-- The indicator of a convex set is locally integrable on every set, the integrability hypothesis
+of De Giorgi's structure theorem. -/
+theorem _root_.Convex.locallyIntegrableOn_indicator [BorelSpace E] [μ.IsAddHaarMeasure]
+    {K : Set E} (hK : Convex ℝ K) (s : Set E) :
+    LocallyIntegrableOn (K.indicator (1 : E → ℝ)) s μ :=
+  locallyIntegrableOn_indicator_const ((hK.nullMeasurableSet μ).mono Measure.restrict_le_self) 1
 
 end TauCeti

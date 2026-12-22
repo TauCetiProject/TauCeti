@@ -48,3 +48,19 @@ theorem symmetric_apply_comp_perm (f : symmetric R M N ι) (v : ι → M) (σ : 
   f.property v σ
 
 end ContinuousMultilinearMap
+
+namespace ContinuousMultilinearMap
+
+variable {R M N ι : Type*} [CommRing R] [TopologicalSpace R] [ContinuousMul R] [Fintype ι]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M] [AddCommMonoid N] [Module R N]
+  [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul R N]
+
+/-- The tensor `ξ ⊗ ⋯ ⊗ ξ ⊗ z`, the multilinear map `v ↦ (∏ i, ξ (v i)) • z`, is symmetric. -/
+theorem mkPiRing_compContinuousLinearMap_const_mem_symmetric (ξ : M →L[R] R) (z : N) :
+    (ContinuousMultilinearMap.mkPiRing R ι z).compContinuousLinearMap (fun _ ↦ ξ) ∈
+      symmetric R M N ι :=
+  mem_symmetric.2 fun v σ ↦ by
+    simp only [compContinuousLinearMap_apply, mkPiRing_apply, Function.comp_apply]
+    exact congrArg (· • z) (Equiv.prod_comp σ fun i ↦ ξ (v i))
+
+end ContinuousMultilinearMap

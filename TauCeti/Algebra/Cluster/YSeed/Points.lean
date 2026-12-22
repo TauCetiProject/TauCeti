@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.YSeed.Basic
+public import TauCeti.Algebra.Cluster.YSeed.Word
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 
 /-!
 # Mutation of semifield-valued cluster coordinates
@@ -22,10 +24,14 @@ coordinate semifield. A compatible addition-preserving specialization of the coe
 semifield also commutes with them. They can therefore be evaluated along finite mutation
 words before or after specialization.
 
+Multiplying realized coefficients by coordinate monomials gives a hatted Y-seed. These
+coefficients factor the exchange relation and govern the transport of coordinatewise quotients.
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Definition 2.4,
-  equation (2.4), for normalized exchange and its coefficient conventions.
+  equation (2.4), for normalized exchange and its coefficient conventions, and
+  Propositions 3.9 and 3.12 for hatted coefficients and factored exchange.
 -/
 
 public section
@@ -68,6 +74,8 @@ theorem pointExchange_congr (s : YSeed K P) (φ : P →* Q) {x z : K → Q} (k :
   have hneg := hp (-1)
   simp only [one_mul, neg_one_mul] at hpos hneg
   rw [hpos, hneg]
+
+section
 
 variable [DecidableEq K]
 
@@ -315,5 +323,181 @@ theorem pointMutation_mul_realization {A : Type*} [CommSemiring A]
       ∏ i, (j (x i) ^ (-s.exchangeMatrix.matrix i k)⁺ : Aˣ) := by
   have h := congrArg (fun a ↦ (j a : A)) (s.pointMutation_mul φ k x)
   simpa only [map_mul, map_prod, map_zpow, Units.val_mul, Units.coe_prod, hj] using h
+
+end
+
+/-! ### Hatted coefficients -/
+
+/-- Fomin–Zelevinsky's hatted Y-seed. Its coefficient in direction `j` is the realized
+coefficient multiplied by the coordinate monomial of column `j`. -/
+def hat (s : YSeed K P) (φ : P →* Q) (x : K → Q) : YSeed K Q where
+  coefficient j := φ (s.coefficient j) * ∏ i, x i ^ s.exchangeMatrix.matrix i j
+  exchangeMatrix := s.exchangeMatrix
+
+/-- The hatted coefficient is the realized coefficient times the exchange-column monomial. -/
+@[simp]
+theorem hat_coefficient (s : YSeed K P) (φ : P →* Q) (x : K → Q) (j : K) :
+    (s.hat φ x).coefficient j = φ (s.coefficient j) * ∏ i, x i ^ s.exchangeMatrix.matrix i j :=
+  (rfl)
+
+/-- Taking hatted coefficients retains the exchange matrix and its symmetrizer. -/
+@[simp]
+theorem hat_exchangeMatrix (s : YSeed K P) (φ : P →* Q) (x : K → Q) :
+    (s.hat φ x).exchangeMatrix = s.exchangeMatrix :=
+  (rfl)
+
+/-- Factoring out the negative-part monomial expresses the exchange as one plus the hatted
+coefficient, divided by the realized coefficient normalizer. -/
+theorem pointExchange_eq_hat_add_one_mul_div (s : YSeed K P) (φ : P →* Q) (x : K → Q) (k : K) :
+    s.pointExchange φ x k =
+      (((s.hat φ x).coefficient k + 1) * ∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺) /
+        φ (s.coefficient k + 1) := by
+  have hexp (b : ℤ) : b + (-b)⁺ = b⁺ := by
+    rw [posPart_neg]
+    exact (sub_eq_iff_eq_add.mp (posPart_sub_negPart b)).symm
+  rw [pointExchange_def, hat_coefficient, add_mul, one_mul, mul_assoc,
+    ← Finset.prod_mul_distrib]
+  simp only [← zpow_add, hexp]
+
+variable {T : Type*} [CoefficientSemifield T]
+
+/-- Re-evaluating the hatted coefficients of a point with divided coordinates cancels
+the monomials of the dividing point. -/
+private theorem hat_hat_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q) (d : K → P) (x : K → Q) :
+    (s.hat ψ d).hat φ (fun i ↦ x i / φ (d i)) = s.hat (φ.comp ψ) x := by
+  apply YSeed.ext
+  · funext j
+    simp only [hat_coefficient, hat_exchangeMatrix, MonoidHom.comp_apply, map_mul, map_prod,
+      map_zpow, div_zpow, Finset.prod_div_distrib]
+    simp [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+  · simp
+
+variable [DecidableEq K]
+
+-- Exponents vanishing at zero let us omit the pivot row from its column monomial.
+private theorem prod_zpow_col_erase (B : ExchangeMatrix (Function.Embedding.refl K))
+    (x : K → Q) (k : K) (f : ℤ → ℤ) (hf : f 0 = 0) :
+    (∏ i ∈ Finset.univ.erase k, x i ^ f (B.matrix i k)) =
+      ∏ i, x i ^ f (B.matrix i k) :=
+  have hdiag : B.matrix k k = 0 := B.matrix_row_self k
+  Finset.prod_erase _ (by rw [hdiag, hf, zpow_zero])
+
+-- The only changed coordinate occurs in the omitted row.
+private theorem prod_pointMutation_zpow_col_self (s : YSeed K P) (φ : P →* Q)
+    (x : K → Q) (k : K) :
+    (∏ i, s.pointMutation φ k x i ^ s.exchangeMatrix.matrix i k) =
+      ∏ i, x i ^ s.exchangeMatrix.matrix i k := by
+  rw [← prod_zpow_col_erase s.exchangeMatrix (s.pointMutation φ k x) k (fun n ↦ n) rfl,
+    ← prod_zpow_col_erase s.exchangeMatrix x k (fun n ↦ n) rfl]
+  exact Finset.prod_congr rfl fun i hi ↦ by
+    rw [pointMutation_of_ne _ _ (Finset.mem_erase.mp hi).1]
+
+/-- The coordinate monomial of an unmutated column changes by an exchange factor and the
+positive power of the old pivot-column monomial. -/
+private theorem prod_zpow_mutation (s : YSeed K P) (φ : P →* Q) (x : K → Q)
+    {k j : K} (hj : j ≠ k) :
+    (∏ i, s.pointMutation φ k x i ^ (s.mutation k).exchangeMatrix.matrix i j) =
+      (∏ i, x i ^ s.exchangeMatrix.matrix i j) *
+        (∏ i, x i ^ s.exchangeMatrix.matrix i k) ^ (s.exchangeMatrix.matrix k j)⁺ *
+        ((∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺) / s.pointExchange φ x k) ^
+          s.exchangeMatrix.matrix k j := by
+  let b := s.exchangeMatrix.matrix
+  have hdiag : b k k = 0 := s.exchangeMatrix.matrix_row_self k
+  -- Split off the pivot row, the only row where the coordinate changes.
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
+  simp only [mutation_exchangeMatrix, ExchangeMatrix.mutation_matrix,
+    matrixMutation_refl_apply_row, pointMutation_self]
+  have hprod :
+      (∏ i ∈ Finset.univ.erase k, s.pointMutation φ k x i ^
+        matrixMutation (Function.Embedding.refl K) b k i j) =
+      ∏ i ∈ Finset.univ.erase k,
+        (x i ^ b i j * (x i ^ b i k) ^ (b k j)⁺) * (x i ^ (-b i k)⁺) ^ b k j := by
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    have hik := (Finset.mem_erase.mp hi).1
+    have hexp : matrixMutation (Function.Embedding.refl K) b k i j =
+        b i j + b i k * (b k j)⁺ + (-b i k)⁺ * b k j := by
+      rw [matrixMutation_eq_mul (Function.Embedding.refl K) b k 1 hdiag (Or.inl rfl),
+        mul_matrixMutationRight_apply]
+      simp [matrixMutationLeft_mul_apply, hik, hj, hdiag, add_comm, add_left_comm]
+    rw [pointMutation_of_ne _ _ hik, hexp]
+    simp only [zpow_add, zpow_mul]
+  rw [hprod]
+  simp only [Finset.prod_mul_distrib, Finset.prod_zpow, b]
+  rw [prod_zpow_col_erase s.exchangeMatrix x k (fun n ↦ n) rfl,
+    prod_zpow_col_erase s.exchangeMatrix x k (fun n ↦ (-n)⁺) (by simp)]
+  rw [← Finset.mul_prod_erase Finset.univ (fun i ↦ x i ^ b i j) (Finset.mem_univ k)]
+  simp only [b, div_zpow, zpow_neg]
+  simp [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+
+/-- Hatted coefficients obey the Y-mutation rule in the coordinate semifield. The realization
+map of the original coefficients need only preserve multiplication. -/
+theorem hat_mutation (s : YSeed K P) (φ : P →* Q) (x : K → Q) (k : K) :
+    (s.mutation k).hat φ (s.pointMutation φ k x) = (s.hat φ x).mutation k := by
+  apply YSeed.ext
+  · funext j
+    by_cases hj : j = k
+    · subst j
+      simp only [hat_coefficient, mutation_coefficient_self, map_inv, mutation_exchangeMatrix,
+        ExchangeMatrix.mutation_matrix, matrixMutation_apply_col, zpow_neg,
+        Finset.prod_inv_distrib, prod_pointMutation_zpow_col_self, mul_inv_rev]
+      exact mul_comm _ _
+    · rw [hat_coefficient, mutation_coefficient_of_ne _ hj, mutation_coefficient_of_ne _ hj,
+        prod_zpow_mutation s φ x hj, pointExchange_eq_hat_add_one_mul_div]
+      simp only [hat_exchangeMatrix, map_mul, map_zpow, hat_coefficient, div_zpow, mul_zpow]
+      simp [div_eq_mul_inv, zpow_neg, mul_comm, mul_left_comm, mul_assoc]
+  · simp
+
+/-- Taking hatted coefficients after point transport agrees with Y-mutation along the same
+word, starting from the initial hatted coefficients. -/
+theorem hat_mutationWord (s : YSeed K P) (φ : P →* Q) (x : K → Q) (w : List K) :
+    (s.mutationWord w).hat φ (s.pointMutationWordEquiv φ w x) = (s.hat φ x).mutationWord w := by
+  induction w generalizing s x with
+  | nil => simp
+  | cons k w ih =>
+    simp only [mutationWord_cons, pointMutationWordEquiv_cons, Equiv.trans_apply,
+      pointMutationEquiv_apply, ih, hat_mutation]
+
+/-- The normalized exchange after a word, factored into one plus the hatted Y-pattern,
+the negative-part coordinate monomial and the coefficient normalizer. -/
+theorem pointMutationWordEquiv_append_singleton_mul (s : YSeed K P) (φ : P →* Q)
+    (x : K → Q) (w : List K) (k : K) :
+    s.pointMutationWordEquiv φ (w ++ [k]) x k * s.pointMutationWordEquiv φ w x k =
+      ((((s.hat φ x).mutationWord w).coefficient k + 1) *
+        ∏ i, s.pointMutationWordEquiv φ w x i ^ (-(s.mutationWord w).exchangeMatrix.matrix i k)⁺) /
+        φ ((s.mutationWord w).coefficient k + 1) := by
+  rw [pointMutationWordEquiv_append, ← mutationWord_eq_foldl]
+  simp only [Equiv.trans_apply, pointMutationWordEquiv_cons, pointMutationEquiv_apply,
+    pointMutationWordEquiv_nil, Equiv.refl_apply, pointMutation_self, div_mul_cancel,
+    pointExchange_eq_hat_add_one_mul_div, hat_mutationWord]
+
+/-- Mutating the coordinatewise quotient from the seed hatted by the dividing point gives
+the quotient of the two point mutations from the reference seed. The dividing point and
+its mutated coordinates are realized by the multiplicative map `φ`. -/
+theorem pointMutation_hat_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
+    (d : K → P) (x : K → Q) (k : K) :
+    (s.hat ψ d).pointMutation φ k (fun i ↦ x i / φ (d i)) =
+      fun i ↦ s.pointMutation (φ.comp ψ) k x i / φ (s.pointMutation ψ k d i) := by
+  funext j
+  by_cases hj : j = k
+  · subst j
+    simp only [pointMutation_self, pointExchange_eq_hat_add_one_mul_div, hat_hat_div,
+      hat_exchangeMatrix, MonoidHom.comp_apply, map_div, map_mul, map_prod, map_zpow, div_zpow,
+      Finset.prod_div_distrib]
+    conv_rhs => rw [div_div_div_comm, div_div_div_cancel_right]
+    simp [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+  · simp [hj]
+
+/-- Transporting a quotient from the seed hatted by the dividing point gives the quotient of
+the two transports from the reference seed. The numerator uses `φ.comp ψ`, and the dividing
+point uses `ψ` before its coordinates are realized by `φ`. -/
+theorem pointMutationWordEquiv_hat_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
+    (d : K → P) (x : K → Q) (w : List K) :
+    (s.hat ψ d).pointMutationWordEquiv φ w (fun i ↦ x i / φ (d i)) =
+      fun i ↦ s.pointMutationWordEquiv (φ.comp ψ) w x i / φ (s.pointMutationWordEquiv ψ w d i) := by
+  induction w generalizing s d x with
+  | nil => simp only [pointMutationWordEquiv_nil, Equiv.refl_apply]
+  | cons k w ih =>
+    simp only [pointMutationWordEquiv_cons, Equiv.trans_apply, pointMutationEquiv_apply,
+      ← hat_mutation, pointMutation_hat_div, ih]
 
 end TauCeti.YSeed

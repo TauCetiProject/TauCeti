@@ -51,7 +51,7 @@ theorem sigmaEquiv_slotSum (d : ∀ i j, Module.End R (M i j))
         (PiTensorProduct.sigmaEquiv (R := R) (M := M)).toLinearMap := by
     apply PiTensorProduct.ext_sigma_tprod
     intro m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, slotSum_tprod, map_sum,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, slotSum_tprod, map_sum,
       PiTensorProduct.sigmaEquiv_tprod]
     rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -108,7 +108,7 @@ theorem isHomogeneous_sigmaEquiv {A : Type*} [AddCommMonoid A]
   have hy' := fun i ↦ hy i (Set.mem_univ i)
   choose q m hm hq heq using hy'
   have heq' : y = fun i ↦ PiTensorProduct.tprod R (m i) := (funext heq).symm
-  simp only [f, heq', LinearMap.compMultilinearMap_apply, LinearEquiv.coe_coe,
+  simp only [f, heq', LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.sigmaEquiv_tprod, add_zero]
   have hdegree : ∑ a : Σ i, κ i, q a.1 a.2 = ∑ i, p i := by
     simp only [Fintype.sum_sigma, hq]
@@ -127,7 +127,7 @@ theorem isHomogeneous_sigmaEquiv_symm {A : Type*} [AddCommMonoid A]
   refine (totalDegreePiece_le_iff (P :=
     (totalDegreePiece ι (fun i ↦ totalDegreePiece (κ i) (ℳ i)) (n + 0)).comap _).2 ?_) hz
   rintro p m hm rfl
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.sigmaEquiv_symm_tprod, add_zero, Fintype.sum_sigma]
   exact tprod_mem_totalDegreePiece fun i ↦ tprod_mem_totalDegreePiece fun j ↦ hm ⟨i, j⟩
 
@@ -141,10 +141,10 @@ theorem sigmaEquiv_mem_totalDegreePiece_iff {A : Type*} [AddCommMonoid A]
       z ∈ totalDegreePiece ι (fun i ↦ totalDegreePiece (κ i) (ℳ i)) n := by
   constructor
   · intro hz
-    simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       (isHomogeneous_sigmaEquiv_symm ℳ).map_mem hz
   · intro hz
-    simpa only [add_zero, LinearEquiv.coe_coe] using (isHomogeneous_sigmaEquiv ℳ).map_mem hz
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap] using (isHomogeneous_sigmaEquiv ℳ).map_mem hz
 
 section Product
 
@@ -159,7 +159,7 @@ theorem prodEquiv_slotSum (d : ι → κ → Module.End R N)
       slotSum (ι × κ) (fun p ↦ d p.1 p.2) (PiTensorProduct.prodEquiv z) := by
   rw [PiTensorProduct.prodEquiv_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     sigmaEquiv_slotSum]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Equiv.sigmaEquivProd_symm_apply] using (LinearMap.congr_fun
     (slotSum_comp_reindex (fun p : Σ _ : ι, κ ↦ d p.1 p.2)
       (Equiv.sigmaEquivProd ι κ)) (PiTensorProduct.sigmaEquiv z)).symm

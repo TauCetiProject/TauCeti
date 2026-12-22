@@ -49,6 +49,18 @@ theorem Matrix.GeneralLinearGroup.map_expSMulHom
   TauCeti.map_expSMulHom R hX f.mapMatrix f
     (fun r a ↦ Matrix.map_smul' _ r a (map_mul _)) t
 
+/-- Entrywise change of coefficients preserves the exponential of a nilpotent matrix. -/
+theorem Matrix.GeneralLinearGroup.map_nilpotentExpUnit
+    {ι R S : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra ℚ S]
+    (f : R →+* S) {X : Matrix ι ι R} (hX : IsNilpotent X) :
+    Matrix.GeneralLinearGroup.map f (TauCeti.nilpotentExpUnit hX) =
+      TauCeti.nilpotentExpUnit (hX.map f.mapMatrix) := by
+  -- The general linear group is the group of matrix units. Fix both matrix rings
+  -- before applying naturality so the index type is determined.
+  unfold Matrix.GeneralLinearGroup.map
+  exact RingHom.map_nilpotentExpUnit (f.mapMatrix : Matrix ι ι R →+* Matrix ι ι S) hX
+
 /-- Evaluating the polynomial exponential curve gives its value over any coefficient algebra. -/
 theorem Matrix.GeneralLinearGroup.map_aeval_expSMulHom
     {ι R A : Type*} [Fintype ι] [DecidableEq ι]

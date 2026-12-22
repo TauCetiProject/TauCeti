@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Surjectivity of a local cyclotomic character

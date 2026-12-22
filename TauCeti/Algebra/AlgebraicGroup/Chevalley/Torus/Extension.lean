@@ -35,9 +35,12 @@ words `n_i(s) n_i(1)⁻¹` to the corresponding words of `E`
 (`TauCeti.DynkinType.ChevalleyDatum.map_mk_torusPoints_of_mem_range`, in the module on torus
 compatibility from simple-root compatibility). Hence `f` agrees with `res` on the whole
 intersection as soon as `E'_D(A) ∩ T_D(A) = H_D(A)`. Over a field this equality is a consequence
-of the uniqueness in the Bruhat decomposition; it is not proved here. If full-weight restriction
-is surjective on torus parameters, for instance for a datum with full weight lattice or over a
-ring with divisible units, it holds trivially.
+of the uniqueness in the Bruhat decomposition
+(`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_inf_range_torusPoints`, in the module on
+Steinberg's presentation of the elementary subgroup), and the resulting extension of Chevalley's
+comparison is `TauCeti.DynkinType.ChevalleyDatum.extendedElementaryComparison`. If full-weight
+restriction is surjective on torus parameters, for instance for a datum with full weight lattice
+or over a ring with divisible units, it holds trivially.
 
 Conjugation compatibility of `f` with the two tori is
 `TauCeti.DynkinType.ChevalleyDatum.map_mk_torusPoints_mul_mul_inv`, and the gluing across the

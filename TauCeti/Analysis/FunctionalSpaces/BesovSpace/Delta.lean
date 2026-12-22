@@ -58,40 +58,6 @@ namespace TemperedDistribution
 
 variable (φ : ContDiffBump (0 : E))
 
-/-- The `Lᵖ` class of the Schwartz function `𝓕⁻ ψⱼ` is almost everywhere the inverse Fourier
-transform of the function `ψⱼ`. -/
-private theorem toLp_fourierInv_ae_eq (j : ℕ) (p : ℝ≥0∞) :
-    (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).toLp p (volume : Measure E) =ᵐ[volume]
-      𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
-  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp p] with x hx
-  rw [hx, φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz]
-
-variable {φ}
-
-/-- The weighted block norms of `δ₀` form, from `j = 1` on, a geometric sequence:
-`2^{(j+1)s} ‖Δ_{j+1} δ₀‖_p = (2^s ‖Δ₁ δ₀‖_p) (2^{s + n/p'})^j`. -/
-private theorem rpow_mul_norm_succ_eq {s : ℝ} {p : ℝ≥0∞}
-    {f : ℕ → Lp ℂ p (volume : Measure E)}
-    (hf : ∀ j, f j =ᵐ[volume] 𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) (j : ℕ) :
-    (2 : ℝ) ^ (s * (j + 1 : ℕ)) * ‖f (j + 1)‖ =
-      2 ^ s * ‖f 1‖ * (2 ^ (s + finrank ℝ E * (1 - p.toReal⁻¹))) ^ j := by
-  set m : ℝ := finrank ℝ E * (1 - p.toReal⁻¹)
-  -- The `Lᵖ` norm of the dilated kernel `𝓕⁻ ψ_{j+1}`.
-  have hnorm : ‖f (j + 1)‖ = (2 : ℝ) ^ (m * j) * ‖f 1‖ := by
-    rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (hf _), eLpNorm_congr_ae (hf 1),
-      φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_succ, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
-    congr 2
-    rw [div_eq_mul_inv]
-    ring
-  rw [hnorm, ← Real.rpow_mul_natCast zero_le_two]
-  calc (2 : ℝ) ^ (s * (j + 1 : ℕ)) * (2 ^ (m * j) * ‖f 1‖)
-      = 2 ^ (s * (j + 1 : ℕ) + m * j) * ‖f 1‖ := by rw [Real.rpow_add two_pos]; ring
-    _ = 2 ^ (s + (s + m) * j) * ‖f 1‖ := by push_cast; ring_nf
-    _ = 2 ^ s * ‖f 1‖ * 2 ^ ((s + m) * j) := by rw [Real.rpow_add two_pos]; ring
-
-variable (φ)
-
 /-- **The exact Besov regularity of the Dirac mass.** On a real inner product space of dimension
 `n ≥ 1`, for `1 ≤ p ≤ ∞` with conjugate exponent `p'` and `q ≠ 0`, the Dirac mass `δ₀` lies in the
 Besov space `B^s_{p,q}` exactly when `s < -n/p'`, or `s = -n/p'` and `q = ∞`. Here
@@ -105,15 +71,8 @@ theorem memBesov_delta_zero_iff [Nontrivial E] {s : ℝ} {p q : ℝ≥0∞} [Fac
   rw [memBesov_iff_memℓp (littlewoodPaleyBlock_delta_zero_eq_toLp φ · p),
     ← TauCeti.memℓp_nat_add_iff 1]
   simp_rw [φ.rpow_mul_norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_succ]
-  set m : ℝ := finrank ℝ E * (1 - p.toReal⁻¹)
-  -- The ratio `2^{s + m}` of the geometric sequence is `< 1` or `= 1` according to the sign of
-  -- `s + m`.
-  have hlt : (2 : ℝ) ^ (s + m) < 1 ↔ s < -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_lt_rpow_left_iff one_lt_two, ← lt_neg_iff_add_neg]
-  have heq : (2 : ℝ) ^ (s + m) = 1 ↔ s = -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_right_inj two_pos (by norm_num), ← eq_neg_iff_add_eq_zero]
-  rw [TauCeti.memℓp_const_mul_pow_iff (by positivity) hq, Real.norm_of_nonneg (by positivity), hlt,
-    heq]
+  rw [TauCeti.memℓp_const_mul_two_rpow_pow_iff (by positivity) hq, ← lt_neg_iff_add_neg,
+    ← eq_neg_iff_add_eq_zero]
 
 /-- **The Dirac mass lies in `B^{-n/p'}_{p,∞}`.** On a real inner product space of dimension `n`,
 for `1 ≤ p ≤ ∞` with conjugate exponent `p'`, the Dirac mass lies in `B^{-n/p'}_{p,∞}`, where

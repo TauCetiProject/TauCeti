@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fredholm.LevelSet.Tangent
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Fredholm.SardSmale
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Parameter maps on universal Fredholm level sets
@@ -68,6 +69,8 @@ smooth compatibility and a countable cover, and is not asserted here.
 * `TauCeti.exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl`: local parametric
   transversality as a neighbourhood of a solution in the level set together with one nowhere dense
   set of parameters.
+* `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl`: the same, stated
+  for a map whose derivative at the solution is a given universal operator `D.coprod T`.
 
 ## References
 
@@ -532,6 +535,28 @@ theorem exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl
   refine ⟨Φ w, ⟨hwN, hwbad'⟩, ?_⟩
   exact levelSetParameterMap_levelSetChart hstrict hsurj
     (hfixed.closedComplemented_ker_coprod hsurj) z.property hwsource
+
+/-- **Local parametric transversality from the universal derivative.** Let `f z = c`, let `f` be
+`Cⁿ` near `z` with derivative `D.coprod T` at `z`, where `D` is Fredholm, the ranges of `D` and `T`
+together span `F`, and `n > max (index D, 0)`. Then there are a neighbourhood `U` of `z` and a
+nowhere dense set `N` of parameters such that for every `l ∉ N`, at every solution `(x, l) ∈ U` of
+`f (x, l) = c` the derivative of `f` in the fixed variable is onto. -/
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl {f : E × Λ → F} {c : F}
+    {n : ℕ} {z : E × Λ} {D : E →L[ℝ] F} {T : Λ →L[ℝ] F} (hz : f z = c)
+    (hcont : ContDiffAt ℝ n f z) (hf : HasFDerivAt f (D.coprod T) z) (hFred : D.IsFredholm)
+    (htotal : D.range ⊔ T.range = ⊤) (hn : D.index.toNat < n) :
+    ∃ U ∈ 𝓝 z, ∃ N : Set Λ, IsNowhereDense N ∧ ∀ x l, (x, l) ∈ U → f (x, l) = c → l ∉ N →
+      Surjective ((fderiv ℝ f (x, l)).comp (ContinuousLinearMap.inl ℝ E Λ)) := by
+  have hinl : (D.coprod T).comp (ContinuousLinearMap.inl ℝ E Λ) = D := by
+    ext h : 1
+    simp
+  obtain ⟨Q, hQ, N, hN, hQN⟩ := exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl
+    (⟨z, hz⟩ : {z | f z = c}) hcont (by rwa [hf.fderiv, hinl])
+    (by rwa [hf.fderiv, ContinuousLinearMap.surjective_coprod_iff])
+    (by rw [hf.fderiv, hinl]; exact_mod_cast hn)
+  obtain ⟨U, hU, hUQ⟩ := (mem_nhds_subtype _ _ _).1 hQ
+  exact ⟨U, hU, N, hN, fun x l hxl h0 hlN ↦
+    by_contra fun hns ↦ hlN (hQN ⟨(x, l), h0⟩ (hUQ hxl) hns)⟩
 
 end Real
 

@@ -49,9 +49,10 @@ theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous
     (ℱ : Filtration ℝ≥0 mΩ) :
     IsStable ℱ (fun X : ℝ≥0 → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) := by
-  intro X ⟨hM, hp, hc⟩ τ hτ
-  exact ⟨hM.stoppedProcess_indicator_of_ae_isRightContinuous hp hc hτ,
-    (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
+  refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hp, hc⟩ τ hτ ↦ ?_
+  exact ⟨hM.stopIndicator_of_ae_isRightContinuous hp hc hτ,
+    isStable_iff_stopIndicator.mp
+      (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
       X ⟨hp, hc⟩ τ hτ⟩
 
 /-- Strongly progressive, almost-surely continuous martingales are stable under native
@@ -61,10 +62,11 @@ theorem isStable_martingale_isStronglyProgressive_ae_continuous
     (ℱ : Filtration ℝ≥0 mΩ) :
     IsStable ℱ (fun X : ℝ≥0 → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, Continuous (X · ω)) := by
-  intro X ⟨hM, hp, hc⟩ τ hτ
-  exact ⟨hM.stoppedProcess_indicator_of_ae_isRightContinuous hp
+  refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hp, hc⟩ τ hτ ↦ ?_
+  exact ⟨hM.stopIndicator_of_ae_isRightContinuous hp
     (hc.mono fun _ h ↦ h.isRightContinuous) hτ,
-    (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_continuous P)) X ⟨hp, hc⟩ τ hτ⟩
+    isStable_iff_stopIndicator.mp
+      (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_continuous P)) X ⟨hp, hc⟩ τ hτ⟩
 
 end MeasureTheory.Filtration
 
@@ -77,15 +79,15 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- Indicator-stopping preserves local martingality for a strongly progressive process with
 almost-surely right-continuous paths. The stopping time may be infinite or have arbitrary range;
 no usual-filtration conditions are imposed. -/
-theorem locally_martingale_stoppedProcess_indicator (hp : IsStronglyProgressive ℱ X)
+theorem locally_martingale_stopIndicator (hp : IsStronglyProgressive ℱ X)
     (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P)
     (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) :
-    Locally (fun Y ↦ Martingale Y ℱ P) ℱ
-      (MeasureTheory.stoppedProcess (fun t ↦ {ω | 0 < τ ω}.indicator (X t)) τ) P := by
+    Locally (fun Y ↦ Martingale Y ℱ P) ℱ (stopIndicator τ X) P := by
   have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
-  exact ((ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
-    (P := P) (E := E)).locally X hreg τ hτ).left
+  exact (isStable_iff_stopIndicator.mp
+    (ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
+      (P := P) (E := E)).locally X hreg τ hτ).left
 
 /-- Stopping preserves local martingality for a strongly progressive process with almost-surely
 right-continuous paths, without an indicator at the stopping time. Native localizing stages
@@ -108,12 +110,13 @@ for a strongly progressive process with almost-surely right-continuous paths to 
 theorem locally_martingale_of_isPreLocalizingSequence [ℱ.IsRightContinuous]
     (hp : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {τ : ℕ → Ω → WithTop ℝ≥0} (hτ : IsPreLocalizingSequence ℱ τ P)
-    (hM : ∀ n, Martingale (MeasureTheory.stoppedProcess
-      (fun t ↦ {ω | 0 < τ n ω}.indicator (X t)) (τ n)) ℱ P) :
+    (hM : ∀ n, Martingale (stopIndicator (τ n) X) ℱ P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
   refine ((ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
-    (P := P) (E := E)).locally_of_isPreLocalizingSequence hτ (fun n ↦ ?_)).left
-  exact ⟨hM n, (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
+    (P := P) (E := E)).locally_of_isPreLocalizingSequence' hτ (fun n ↦ ?_)).left
+  rw [← stopIndicator_def]
+  exact ⟨hM n, isStable_iff_stopIndicator.mp
+    (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
     X ⟨hp, hc⟩ (τ n) (hτ.isStoppingTime n)⟩
 
 /-- On a right-continuous filtration, iterated native local martingality is equivalent to
@@ -129,7 +132,7 @@ theorem locally_locally_martingale_iff [ℱ.IsRightContinuous]
     have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
     have hstable := ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
       (P := P) (E := E)
-    refine (hstable.locally_induction ?_ hreg).left
+    refine (hstable.locally_induction' ?_ hreg).left
     exact fun _ ⟨hY, hpY, hcY⟩ ↦
       (hpY.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hcY _).1 hY
   · exact fun hM ↦ Locally.of_prop hM

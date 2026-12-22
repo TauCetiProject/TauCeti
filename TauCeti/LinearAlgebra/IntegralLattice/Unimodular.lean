@@ -8,10 +8,13 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Cardinality
 public import TauCeti.LinearAlgebra.IntegralLattice.Dual.Finiteness
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
+public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import TauCeti.LinearAlgebra.Dual.Basic
+
 
 /-!
 # Unimodular integral lattices
@@ -28,6 +31,9 @@ than reproving Smith normal form.
 
 ## Main declarations
 
+* `IsUnimodular.integralForm_compl₂_surjective`: every form on a primitive submodule of a
+  unimodular lattice is induced by pairing with an element of the lattice.
+
 * `TauCeti.IntegralLattice.IsUnimodular`: equality of the carrier and dual carrier.
 * `TauCeti.IntegralLattice.natCard_discriminantGroup`: the formula
   `#A_L = |det Gram(L)|`.
@@ -41,6 +47,7 @@ than reproving Smith normal form.
   every primitive vector pairs to `1` with some lattice vector.
 * `TauCeti.IntegralLattice.isUnimodular_iff_discriminant_eq_one`: the determinant criterion.
 * `TauCeti.IntegralLattice.integralPairingEquiv`: the restricted pairing as a linear equivalence.
+* `TauCeti.IntegralLattice.isUnimodular_neg_iff`: form negation preserves unimodularity.
 * `TauCeti.IntegralLattice.isUnimodular_orthogonalSum_iff`: an orthogonal sum is unimodular
   exactly when both summands are.
 * `TauCeti.IntegralLattice.isUnimodular_hyperbolicPlane`: the hyperbolic plane is unimodular.
@@ -217,6 +224,10 @@ theorem isUnimodular_iff_isUnit_determinant :
   rw [L.isUnimodular_iff_discriminant_eq_one, L.discriminant_def,
     ← Int.isUnit_iff_natAbs_eq]
 
+/-- Form negation preserves unimodularity. -/
+theorem isUnimodular_neg_iff : (-L).IsUnimodular ↔ L.IsUnimodular := by
+  rw [isUnimodular_iff_discriminant_eq_one, discriminant_neg, isUnimodular_iff_discriminant_eq_one]
+
 /-- An orthogonal sum is unimodular exactly when both summands are. -/
 theorem isUnimodular_orthogonalSum_iff {W : Type v} [AddCommGroup W] [Module ℚ W]
     (M : IntegralLattice W) :
@@ -242,6 +253,16 @@ end DeterminantCriteria
 /-- The hyperbolic plane is unimodular. -/
 theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
   hyperbolicPlane.isUnimodular_iff_discriminant_eq_one.mpr hyperbolicPlane_discriminant
+
+/-- On a unimodular lattice every linear form on a primitive submodule extends by pairing
+with a vector of the ambient lattice. -/
+theorem IsUnimodular.integralForm_compl₂_surjective {W : Type*} [AddCommGroup W]
+    [Module ℚ W] {E' : IntegralLattice W} (hE' : E'.IsUnimodular) (S : Submodule ℤ E')
+    (hsat : Module.IsTorsionFree ℤ (E' ⧸ S)) :
+    Function.Surjective (E'.integralForm.compl₂ S.subtype) := by
+  exact (Submodule.dualRestrict_surjective_of_isComplemented
+    ((Submodule.exists_isCompl_iff_isTorsionFree_quotient S).mpr hsat)).comp
+      hE'.isPerfPair_integralForm.bijective_left.2
 
 end IntegralLattice
 

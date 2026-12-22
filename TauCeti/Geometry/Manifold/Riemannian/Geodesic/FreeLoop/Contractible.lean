@@ -152,9 +152,7 @@ theorem isClosed_contractibleCyclicDistanceCut (hδ : ∀ i, δ i < r) :
   have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
   -- The open set of tuples with consecutive distances less than `r`, on which `geoⁿ` is defined.
   let U : Set (Fin (n + 1) → M) := {p | ∀ i, dist (p i) (p (i - 1)) < r}
-  have hU : IsOpen U := by
-    simp only [U, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
+  have hU : IsOpen U := isOpen_setOf_forall_dist_sub_one_lt r
   -- Tuples of the cut joined within `U` have joined broken geodesics.
   have hjoined {p q : Fin (n + 1) → M} (hp : p ∈ cyclicDistanceCut δ)
       (hq : q ∈ cyclicDistanceCut δ) (h : JoinedIn U q p) :
@@ -225,7 +223,7 @@ theorem exists_contractibleCyclicDistanceCutBrokenGeodesic_comp_homotopic
   obtain ⟨N, hN⟩ :=
     exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic hr (hK.image continuous_subtypeVal) hε
   refine ⟨N, fun n hn δ hεδ hδ ↦ ?_⟩
-  obtain ⟨e, he, ⟨F⟩⟩ := hN n hn δ hεδ hδ
+  obtain ⟨e, F, he, -⟩ := hN n hn δ hεδ hδ
   -- Read `K` as a family of free loops.
   let φ : C(K, Subtype.val '' K) :=
     ⟨fun γ ↦ ⟨γ.val, γ.val, γ.property, rfl⟩,

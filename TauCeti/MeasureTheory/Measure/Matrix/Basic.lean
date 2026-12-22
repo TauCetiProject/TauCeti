@@ -120,7 +120,7 @@ theorem ae_rank_eq_min (μ : Measure (m → n → K)) (hμ : μ ≪ volume) :
   filter_upwards [μ.ae_det_submatrix_ne_zero hμ r c] with A hA
   apply le_antisymm (le_min (Matrix.of A).rank_le_card_height (Matrix.of A).rank_le_card_width)
   simpa only [Matrix.rank_of_det_ne_zero hA, Fintype.card_fin] using
-    (Matrix.of A).rank_submatrix_le r c
+    (Matrix.of A).rank_submatrix_le_of_finite_width r c
 
 /-- A matrix whose law is absolutely continuous with respect to product volume has maximal rank
 almost surely when scalar volume is sigma-finite and null on singletons, including when one

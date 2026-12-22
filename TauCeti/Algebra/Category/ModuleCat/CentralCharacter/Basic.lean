@@ -61,12 +61,13 @@ variable (χ : Subalgebra.center R A →ₐ[R] R)
 /-- The strict character equation is equivalent to annihilation by the character kernel. -/
 theorem centralCharacterModules_iff_ker_smul_eq_zero (M : ModuleCat.{v} A) :
     centralCharacterModules χ M ↔
-      ∀ z : Subalgebra.center R A, z ∈ RingHom.ker χ → ∀ m : M, (z : A) • m = 0 := by
+      ∀ z : Subalgebra.center R A, z ∈ RingHom.ker (χ : _ →+* R) → ∀ m : M, (z : A) • m = 0 := by
   constructor
   · intro h z hz m
-    simpa only [RingHom.mem_ker.mp hz, map_zero, zero_smul] using h z m
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hz
+    simpa only [hz, map_zero, zero_smul] using h z m
   · intro h z m
-    have hz : z - algebraMap R (Subalgebra.center R A) (χ z) ∈ RingHom.ker χ := by
+    have hz : z - algebraMap R (Subalgebra.center R A) (χ z) ∈ RingHom.ker (χ : _ →+* R) := by
       simp
     have hm := h _ hz m
     simpa only [Subalgebra.coe_sub, Subalgebra.coe_algebraMap, sub_smul, sub_eq_zero] using hm

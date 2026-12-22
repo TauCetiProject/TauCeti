@@ -34,12 +34,18 @@ theorem ClassGroup.equivPic_mk {A : Type u} [CommRing A] [IsDomain A]
     (I : (FractionalIdeal A⁰ (FractionRing A))ˣ) :
     ClassGroup.equivPic A (ClassGroup.mk (FractionRing A) I) =
       Pic.mk A (FractionalIdeal.unitsMulEquivSubmodule I : Submodule A (FractionRing A)) := by
-  rw [← ClassGroup.Quot_mk_eq_mk]
   -- `ClassGroup.equivPic` is defined by sending the class of `I` to the Picard class of `I`.
   -- Mathlib has no `_mk` lemmas for its components, and rewriting with its `simps` lemma
   -- `ClassGroup.equivPic_apply` fails: the resulting term is not type-correct at reducible
-  -- transparency, as Mathlib records at `ClassGroup.equivPic`. So we unfold definitionally.
-  rfl
+  -- transparency, as Mathlib records at `ClassGroup.equivPic`. So we unfold definitionally,
+  -- then remove the change of fraction field `FractionRing A → FractionRing A` built into
+  -- `ClassGroup.mk`.
+  change Pic.mk A (FractionalIdeal.unitsMulEquivSubmodule
+    (Units.map (FractionalIdeal.canonicalEquiv A⁰ (FractionRing A) (FractionRing A) :
+      FractionalIdeal A⁰ (FractionRing A) →* FractionalIdeal A⁰ (FractionRing A)) I) :
+        Submodule A (FractionRing A)) = _
+  rw [FractionalIdeal.canonicalEquiv_self, RingEquiv.toMonoidHom_refl, Units.map_id,
+    MonoidHom.id_apply]
 
 /-- If `FractionRing A` has trivial Picard group, for instance if `A` is a domain, every invertible
 `A`-module is isomorphic to an ideal that is a non-zero-divisor in the monoid of ideals. -/

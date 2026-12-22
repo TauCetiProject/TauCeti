@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
 # The disk complex of an object
@@ -96,24 +96,8 @@ variable {C : Type u} [Category.{v} C] [Abelian C] (Q : C)
 
 /-- The complex `X --𝟙--> X` concentrated in two consecutive degrees is acyclic. -/
 lemma acyclic_double_id (X : C) {i₀ i₁ : ℤ} (h : (ComplexShape.up ℤ).Rel i₀ i₁) :
-    (HomologicalComplex.double (𝟙 X) h).Acyclic := by
-  have h₁ : i₁ = i₀ + 1 := h.symm
-  subst h₁
-  have : IsIso ((HomologicalComplex.double (𝟙 X) h).d i₀ (i₀ + 1)) := by
-    rw [HomologicalComplex.double_d _ _ (by omega)]
-    infer_instance
-  intro n
-  by_cases h₀ : n = i₀
-  · subst h₀
-    rw [HomologicalComplex.exactAt_iff' _ (n - 1) n (n + 1) (by simp) (by simp),
-      ShortComplex.exact_iff_mono _ (HomologicalComplex.double_d_eq_zero₀ _ h _ _ (by omega))]
-    exact inferInstanceAs (Mono ((HomologicalComplex.double (𝟙 X) h).d n (n + 1)))
-  by_cases h₁ : n = i₀ + 1
-  · subst h₁
-    rw [HomologicalComplex.exactAt_iff' _ i₀ (i₀ + 1) (i₀ + 1 + 1) (by simp) (by simp),
-      ShortComplex.exact_iff_epi _ (HomologicalComplex.double_d_eq_zero₀ _ h _ _ (by omega))]
-    exact inferInstanceAs (Epi ((HomologicalComplex.double (𝟙 X) h).d i₀ (i₀ + 1)))
-  exact HomologicalComplex.ExactAt.of_isZero (HomologicalComplex.isZero_double_X _ _ _ h₀ h₁)
+    (HomologicalComplex.double (𝟙 X) h).Acyclic :=
+  HomologicalComplex.acyclic_double_of_isIso _ h (by simp at h; omega)
 
 /-- The disk is acyclic. -/
 lemma acyclic_disk : (disk Q).Acyclic :=

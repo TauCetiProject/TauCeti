@@ -54,7 +54,9 @@ theorem isUnit_leading_weight_minors_mul_weylWord_mul_iff
     (∀ a, IsUnit ((L *
       ((((l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod :
         Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)) * U
-      ).toSquareBlockProp fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ a).det) ↔
+      ).toBlock
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ a)
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ a)).det) ↔
       t.simplyConnectedWeylWordProd ht l = 1 := by
   have hminor (a : β) := Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff
     (M := ((((l.map fun i => D.weylElement (t.simpleIndex ht i) A 1).prod :

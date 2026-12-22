@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Submonoid.BigOperators
 public import Mathlib.Data.Finset.Max

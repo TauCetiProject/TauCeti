@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Holonomy
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Potential
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Skew.VertexFixing
 
@@ -43,6 +43,8 @@ class classifies those quotients up to vertex-fixing isomorphism.
 
 * `TauCeti.SkewZigzagParameter.cohomologyClass_apply`: the cohomology class of a parameter is
   the class of its `1`-cochain of transition factors.
+* `TauCeti.SkewZigzagParameter.walkTransition_eq_holonomy`: the transition factor of a walk is
+  the holonomy of that cochain along the walk.
 * `TauCeti.SkewZigzagParameter.cohomologyClass_eq_mk_of_ratio_eq_div`: the cohomology class of a
   parameter written in edge coordinates `τ` is the class of `h ↦ τ h / τ h.symm`.
 * `TauCeti.SkewZigzagParameter.cohomologyClass_eq_one_iff`: a parameter has trivial class exactly
@@ -108,6 +110,13 @@ private noncomputable def transitionCochain : SkewZigzagParameter k G →* G.one
 
 private theorem transitionCochain_apply (c : SkewZigzagParameter k G) (d : G.Dart) :
     (transitionCochain c : G.Dart → kˣ) d = transition c d.adj := (rfl)
+
+/-- The transition factor of a walk is the holonomy along it of the `1`-cochain of transition
+factors. -/
+theorem walkTransition_eq_holonomy (c : SkewZigzagParameter k G) {v w : V} (q : G.Walk v w) :
+    walkTransition c q = q.holonomy ⟨fun d ↦ transition c d.adj,
+      mem_oneCochains_iff.mpr fun d ↦ transition_symm c d.adj⟩ := by
+  rw [walkTransition_def, Walk.holonomy_apply]
 
 variable (k G) in
 /-- The **cohomology class** of a skew-zigzag parameter in the first cohomology `H¹(G, kˣ)` of

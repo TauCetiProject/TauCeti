@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.HomLevel
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.Data.ZMod.MonoidHomEquiv
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Rigidity
@@ -34,16 +36,22 @@ zero section (`ModuliProblem.gammaNaiveEquiv`), which, when `N` is invertible on
 the `N`-torsion in every geometric fibre
 (`EllipticCurveGeom.isFiberwiseInjective_iff_range_eq_ker`). Restriction along an injective
 homomorphism `A' →* A` is a morphism of moduli problems (`ModuliProblem.naiveLevelMap`); keeping
-the first component `P` of a pair `(P, Q)`, the first basis vector when `N` is invertible, gives
-`[Γ(N)] ⟶ [Γ₁(N)]` (`ModuliProblem.gammaNaiveToGammaOneNaive`).
+the second component `Q` of a pair `(P, Q)`, that is, restricting along `z ↦ (0, z)`, gives the
+point projection `[Γ(N)] ⟶ [Γ₁(N)]` (`ModuliProblem.gammaNaiveToGammaOneNaive`).
 
 The automorphisms of `A` act on the right on naive `A`-structures, `φ ↦ φ ∘ σ`
 (`ModuliProblem.naiveLevelAction`), and the action is free over a nonempty base because naive
-structures are injective. Through `GL₂(ℤ/Nℤ) ≃* Aut((ℤ/Nℤ)²)` (`TauCeti.zmodProdMulAutEquiv`)
-this is the right action of `GL₂(ℤ/Nℤ)` on `[Γ(N)]` (`ModuliProblem.gammaNaiveAction`) in the
-row-vector convention of Katz and Mazur: `g = !![a, b; c, d]` sends `(P, Q)` to
-`(aP + cQ, bP + dQ)`. The morphism `[Γ(N)] ⟶ [Γ₁(N)]` is invariant under the matrices with first
-column `(1, 0)`.
+structures are injective. The right action of `GL₂(ℤ/Nℤ)` on `[Γ(N)]`
+(`ModuliProblem.gammaNaiveAction`) is the adjugate right action: a naive `[Γ(N)]`-structure is read
+as the column frame `F = (P, Q)ᵀ`, and `g = !![a, b; c, d]` sends it to
+`F · g = adj(g) F = (dP - bQ, -cP + aQ)ᵀ`. This is the action of the automorphism of `(ℤ/Nℤ)²`
+given by the adjugate transpose `adj(g)ᵀ` (`Matrix.GeneralLinearGroup.adjugateTranspose`) under
+`GL₂(ℤ/Nℤ) ≃* Aut((ℤ/Nℤ)²)` (`TauCeti.zmodProdMulAutEquiv`), and `(F · g) · h = F · (g h)` because
+`g ↦ adj(g)ᵀ` is multiplicative. The point projection `[Γ(N)] ⟶ [Γ₁(N)]` is invariant under the
+matrices with `a = 1` and `c = 0`, the subgroup `TauCeti.GL2Gamma1`, and over a nonempty base these
+are the only matrices keeping the point `Q` of a given structure. On the source coordinates, the
+row `(Q, -P)`, the action is the right action on row vectors used by Katz and Mazur:
+`(Q, -P) g = (aQ - cP, bQ - dP)`.
 
 Naive `[Γ(N)]`-structures rigidify for `N ≥ 3` (Katz–Mazur 2.7.2): an automorphism of an elliptic
 curve `E/S` fixing a naive `[Γ(N)]`-structure is the identity (`ModuliProblem.isRigid_gammaNaive`),
@@ -105,7 +113,9 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelAction`: the right action of `Aut A` on naive
   `A`-structures.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction`: the right action of `GL₂(ℤ/Nℤ)` on
-  the naive moduli problem `[Γ(N)]`.
+  the naive moduli problem `[Γ(N)]`, `F · g = adj(g) F` on column frames `F = (P, Q)ᵀ`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOneNaive`: the point projection
+  `[Γ(N)] ⟶ [Γ₁(N)]`, keeping the second point `Q`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaive B N` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaive B N`: the naive moduli problems `[Γ₁(N)]`
   and `[Γ(N)]`.
@@ -128,19 +138,26 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_map`: the pull-back of a naive
   structure along an arrow of `Ell/B` is its composite with base change of points.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply`:
-  the morphism `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along `z ↦ (z, 0)`.
+  the point projection `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along
+  `z ↦ (0, z)`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_naiveLevelAction_hom_app_eq_self` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaNaiveAction_hom_app_eq_self`: the actions
   are free over a nonempty base.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveAction_hom_app_apply`: the
+  structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
-  and its `snd` analogue: `(P, Q) g = (aP + cQ, bP + dQ)` for `g = !![a, b; c, d]`.
+  and its `snd` analogue: `(P, Q)ᵀ · g = (dP - bQ, -cP + aQ)ᵀ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_naiveLevel`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaNaive` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaOneNaive`: naive `A`-structures are rigid
   when `A` contains a suitable pair of elements, the naive moduli problem `[Γ(N)]` is rigid for
   `N ≥ 3`, and `[Γ₁(N)]` is rigid for `N ≥ 4`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive`:
-  keeping the first point is invariant under the matrices with first column `(1, 0)`.
+  the point projection, keeping `Q`, is invariant under `TauCeti.GL2Gamma1`, the matrices with
+  `a = 1` and `c = 0`.
+* `ModuliProblem.gammaNaiveToGammaOneNaive_app_gammaNaiveAction_hom_app_eq_iff`:
+  over a nonempty base, a matrix keeps the point `Q` of a structure exactly when it lies in
+  `TauCeti.GL2Gamma1`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaiveEquiv_map_torsionι` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_map_fst_torsionι`: the points of `E[N]`
   of a pulled-back naive structure are the base changes of the original points.
@@ -364,19 +381,23 @@ theorem isRigid_gammaOneNaive (hN : 4 ≤ N) : (gammaOneNaive B N).IsRigid := by
   · rw [← ofAdd_neg, Ne, Multiplicative.ofAdd.injective.eq_iff, ← sub_eq_zero, sub_neg_eq_add]
     exact_mod_cast h 3 (by omega) (by omega)
 
-/-- The morphism `[Γ(N)] ⟶ [Γ₁(N)]` of naive moduli problems which keeps the first component `P`
-of a naive `[Γ(N)]`-structure `(P, Q)`, that is, restricts it along `z ↦ (z, 0)`. When `N` is
-invertible, `P` is the first vector of the basis `(P, Q)` of the `N`-torsion. -/
+/-- **The point projection `[Γ(N)] ⟶ [Γ₁(N)]`** of naive moduli problems, which keeps the second
+point `Q = φ (0, 1)` of a naive `[Γ(N)]`-structure `φ` with column frame `(P, Q)ᵀ`, that is,
+restricts `φ` along `z ↦ (0, z)`, the second-generator projection. It is invariant under the
+matrices `!![a, b; c, d]` with `a = 1` and `c = 0` for the adjugate action `gammaNaiveAction`
+(`gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive`). When `N` is
+invertible, `Q` is the second vector of the basis `(P, Q)` of the `N`-torsion. -/
 noncomputable def gammaNaiveToGammaOneNaive : gammaNaive B N ⟶ gammaOneNaive B N :=
-  naiveLevelMap B (AddMonoidHom.toMultiplicative (AddMonoidHom.inl (ZMod N) (ZMod N)))
-    (Multiplicative.ofAdd.injective.comp (Prod.mk_left_injective 0))
+  naiveLevelMap B (AddMonoidHom.toMultiplicative (AddMonoidHom.inr (ZMod N) (ZMod N)))
+    (Multiplicative.ofAdd.injective.comp (Prod.mk_right_injective 0))
 
-/-- The morphism `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along `z ↦ (z, 0)`. -/
+/-- The point projection `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along
+`z ↦ (0, z)`. -/
 @[simp]
 theorem naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply (X : EllObj B)
     (α : (gammaNaive B N).obj (op X)) (z : Multiplicative (ZMod N)) :
     (naiveLevelEquiv X ((gammaNaiveToGammaOneNaive B N).app (op X) α)).val z =
-      (naiveLevelEquiv X α).val (.ofAdd (z.toAdd, 0)) :=
+      (naiveLevelEquiv X α).val (.ofAdd (0, z.toAdd)) :=
   DFunLike.congr_fun (naiveLevelEquiv_naiveLevelMap_app _ _ X α) z
 
 /-! ### Naive level structures as points of `E[N]` -/
@@ -493,75 +514,135 @@ end Points
 
 section GeneralLinear
 
+open Matrix.GeneralLinearGroup (adjugateTranspose adjugateTranspose_adjugateTranspose)
+
 variable {B N}
 
 variable (B N) in
-/-- **The right action of `GL₂(ℤ/Nℤ)` on the naive moduli problem `[Γ(N)]`.** A matrix
-`g = !![a, b; c, d]` acts on `(ℤ/Nℤ)²` by multiplication of column vectors
-(`TauCeti.zmodProdMulAutEquiv`), and so sends the naive `[Γ(N)]`-structure with points `(P, Q)` to
-the one with points `(P, Q) g = (aP + cQ, bP + dQ)`
-(`gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`,
-`gammaNaiveEquiv_gammaNaiveAction_hom_app_snd_torsionι`). -/
+/-- **The adjugate right action of `GL₂(ℤ/Nℤ)` on the naive moduli problem `[Γ(N)]`.** A naive
+`[Γ(N)]`-structure `φ : (ℤ/Nℤ)² →* E(S)` is read as the column frame `F = (P, Q)ᵀ` with
+`P = φ (1, 0)` and `Q = φ (0, 1)`, and a matrix `g = !![a, b; c, d]` sends it to `φ ∘ adj(g)ᵀ`,
+where `adj(g)ᵀ` (`Matrix.GeneralLinearGroup.adjugateTranspose`) acts on `(ℤ/Nℤ)²` by
+multiplication of column vectors (`TauCeti.zmodProdMulAutEquiv`). The new frame is
+`F · g = adj(g) F = (dP - bQ, -cP + aQ)ᵀ` (`naiveLevelEquiv_gammaNaiveAction_hom_app_apply`). Since
+`adj(g h)ᵀ = adj(g)ᵀ adj(h)ᵀ`, `(F · g) · h = F · (g h)`: this is a right action, a homomorphism
+from `(GL₂(ℤ/Nℤ))ᵐᵒᵖ`. The composition and identity laws are `map_mul` and `map_one` of this
+homomorphism: as `MulOpposite.op (g * h) = .op h * .op g` and `Aut.mul_asIso`, the automorphism of
+`g * h` is that of `g` followed by that of `h`. Each automorphism is a natural transformation, and
+its naturality (`CategoryTheory.NatTrans.naturality_apply`) is the compatibility of the action with
+pull-back along arrows of `Ell/B`. On the source coordinates, the row `(Q, -P)`, it is the right
+action on row vectors used by Katz and Mazur: `(Q, -P) g = (aQ - cP, bQ - dP)`. -/
 noncomputable def gammaNaiveAction : (GL (Fin 2) (ZMod N))ᵐᵒᵖ →* Aut (gammaNaive B N) :=
-  (naiveLevelAction B _).comp (MonoidHom.op (zmodProdMulAutEquiv N).toMonoidHom)
+  (naiveLevelAction B _).comp (MonoidHom.op
+    ((zmodProdMulAutEquiv N).toMonoidHom.comp adjugateTranspose))
 
-/-- A matrix `g` sends a naive `[Γ(N)]`-structure `φ : (ℤ/Nℤ)² →* E(S)` to `φ ∘ g`. -/
+/-- The adjugate action of a matrix `g` is the action of the automorphism `adj(g)ᵀ` of
+`(ℤ/Nℤ)²` on naive structures. -/
+theorem gammaNaiveAction_apply (g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ) :
+    gammaNaiveAction B N g =
+      naiveLevelAction B _ (.op (zmodProdMulAutEquiv N (adjugateTranspose g.unop))) :=
+  (rfl)
+
+/-- A matrix `g` sends a naive `[Γ(N)]`-structure `φ : (ℤ/Nℤ)² →* E(S)` to `φ ∘ adj(g)ᵀ`. -/
 @[simp]
 theorem naiveLevelEquiv_gammaNaiveAction_hom_app (g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ) (X : EllObj B)
     (α : (gammaNaive B N).obj (op X)) :
     (naiveLevelEquiv X ((gammaNaiveAction B N g).asIso.hom.app (op X) α)).val =
-      (naiveLevelEquiv X α).val.comp (zmodProdMulAutEquiv N g.unop).toMonoidHom :=
+      (naiveLevelEquiv X α).val.comp
+        (zmodProdMulAutEquiv N (adjugateTranspose g.unop)).toMonoidHom :=
   naiveLevelEquiv_naiveLevelAction_hom_app _ X α
 
 /-- The inverse of the automorphism of `[Γ(N)]` given by a matrix `g` sends a naive
-`[Γ(N)]`-structure `φ : (ℤ/Nℤ)² →* E(S)` to `φ ∘ g⁻¹`. -/
+`[Γ(N)]`-structure `φ : (ℤ/Nℤ)² →* E(S)` to `φ ∘ (adj(g)ᵀ)⁻¹`. -/
 @[simp]
 theorem naiveLevelEquiv_gammaNaiveAction_inv_app (g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ) (X : EllObj B)
     (α : (gammaNaive B N).obj (op X)) :
     (naiveLevelEquiv X ((gammaNaiveAction B N g).asIso.inv.app (op X) α)).val =
-      (naiveLevelEquiv X α).val.comp (zmodProdMulAutEquiv N g.unop).symm.toMonoidHom :=
+      (naiveLevelEquiv X α).val.comp
+        (zmodProdMulAutEquiv N (adjugateTranspose g.unop)).symm.toMonoidHom :=
   naiveLevelEquiv_naiveLevelAction_inv_app _ X α
 
 /-- The naive `[Γ(N)]`-structures are acted on freely by `GL₂(ℤ/Nℤ)` over a nonempty base. -/
 theorem eq_one_of_gammaNaiveAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
     {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ} {α : (gammaNaive B N).obj (op X)}
     (h : (gammaNaiveAction B N g).asIso.hom.app (op X) α = α) : g = 1 := by
-  simpa using eq_one_of_naiveLevelAction_hom_app_eq_self h
+  rw [gammaNaiveAction_apply] at h
+  -- the automorphisms of `(ℤ/Nℤ)²` act freely, so `adj(g)ᵀ = 1`
+  have hρ : adjugateTranspose g.unop = 1 :=
+    (zmodProdMulAutEquiv N).map_eq_one_iff.mp
+      ((MulOpposite.op_eq_one_iff _).mp (eq_one_of_naiveLevelAction_hom_app_eq_self h))
+  -- and the adjugate transpose is an involution in size two
+  rw [← MulOpposite.unop_eq_one_iff,
+    ← adjugateTranspose_adjugateTranspose (Fintype.card_fin 2) g.unop, hρ, map_one]
 
 variable (B) in
-/-- **Keeping the first point is invariant under the matrices fixing `(1, 0)`.** A matrix whose
-first column is `(1, 0)` does not change the first point `P` of a naive `[Γ(N)]`-structure, so the
-morphism `[Γ(N)] ⟶ [Γ₁(N)]` is invariant under the subgroup of such matrices. -/
+/-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of
+`TauCeti.GL2Gamma1`, that is, with `a = 1` and `c = 0`, sends the column frame `(P, Q)ᵀ` to
+`(dP - bQ, Q)ᵀ`, keeping the second point `Q`, so the point projection `[Γ(N)] ⟶ [Γ₁(N)]` is
+invariant under it. -/
 theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive {g : GL (Fin 2) (ZMod N)}
-    (h₀₀ : g 0 0 = 1) (h₁₀ : g 1 0 = 0) :
+    (hg : g ∈ GL2Gamma1 (ZMod N)) :
     (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOneNaive B N =
       gammaNaiveToGammaOneNaive B N := by
+  obtain ⟨h₀₀, h₁₀⟩ := GL2Gamma1.mem_iff.mp hg
   ext X α z
-  simp [h₀₀, h₁₀]
+  simp [Matrix.adjugate_fin_two, h₀₀, h₁₀]
+
+/-- **The stabiliser of the retained point is `Γ₁`.** Over a nonempty base, the adjugate action of
+`g = !![a, b; c, d]` keeps the second point `Q` of a naive `[Γ(N)]`-structure exactly when `g` lies
+in `TauCeti.GL2Gamma1`, that is, `a = 1` and `c = 0`: the new second point is `-cP + aQ`, and a
+naive structure over a nonempty base is injective. Over the empty base the unique structure is
+fixed by every matrix, so the base must be nonempty. -/
+theorem gammaNaiveToGammaOneNaive_app_gammaNaiveAction_hom_app_eq_iff {X : EllObj B}
+    [Nonempty X.base] {g : GL (Fin 2) (ZMod N)} {α : (gammaNaive B N).obj (op X)} :
+    (gammaNaiveToGammaOneNaive B N).app (op X)
+        ((gammaNaiveAction B N (.op g)).asIso.hom.app (op X) α) =
+      (gammaNaiveToGammaOneNaive B N).app (op X) α ↔ g ∈ GL2Gamma1 (ZMod N) := by
+  rw [GL2Gamma1.mem_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨h₀₀, h₁₀⟩ ↦ ?_⟩
+  · have hQ : (naiveLevelEquiv X α).val (.ofAdd (-g 1 0, g 0 0)) =
+        (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
+      simpa [Matrix.adjugate_fin_two] using
+        congrArg (fun β ↦ (naiveLevelEquiv X β).val (.ofAdd 1)) h
+    obtain ⟨hc, ha⟩ := Prod.ext_iff.mp
+      (Multiplicative.ofAdd.injective ((naiveLevelEquiv X α).property.injective hQ))
+    exact ⟨ha, neg_eq_zero.mp hc⟩
+  · refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun z ↦ ?_))
+    simp [Matrix.adjugate_fin_two, h₀₀, h₁₀]
 
 variable [NeZero N]
 
-/-- **The row-vector convention, first point.** The first point of `E[N]` of the naive
-`[Γ(N)]`-structure `(P, Q) g` is `aP + cQ`, where `(a, c)` is the first column of `g`. -/
+/-- **The adjugate action in coordinates.** Let `P` and `Q` be the two points of `E[N]` of a naive
+`[Γ(N)]`-structure `φ`. For `g = !![a, b; c, d]`, the structure `φ · g` sends `(x, y)` to
+`(dx - cy) P + (ay - bx) Q`. -/
+theorem naiveLevelEquiv_gammaNaiveAction_hom_app_apply (g : GL (Fin 2) (ZMod N)) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) (x y : ZMod N) :
+    (naiveLevelEquiv X ((gammaNaiveAction B N (.op g)).asIso.hom.app (op X) α)).val
+        (.ofAdd (x, y)) =
+      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ (g 1 1 * x - g 1 0 * y).val *
+        ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ (g 0 0 * y - g 0 1 * x).val := by
+  rw [← naiveLevelEquiv_gammaNaiveEquiv_symm_apply, Equiv.symm_apply_apply]
+  simp [Matrix.adjugate_fin_two, sub_eq_add_neg, add_comm]
+
+/-- **The adjugate action, first point.** The first point of `E[N]` of the naive
+`[Γ(N)]`-structure `(P, Q)ᵀ · g` is `dP - bQ`, for `g = !![a, b; c, d]`. -/
 theorem gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι (g : GL (Fin 2) (ZMod N))
     (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
     (gammaNaiveEquiv X ((gammaNaiveAction B N (.op g)).asIso.hom.app (op X) α)).val.1 ≫
         X.curve.torsionι N =
-      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ (g 0 0).val *
-        ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ (g 1 0).val := by
-  rw [← naiveLevelEquiv_gammaNaiveEquiv_symm_apply, Equiv.symm_apply_apply]
-  simp
+      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ (g 1 1).val *
+        ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ (-g 0 1).val := by
+  simpa using naiveLevelEquiv_gammaNaiveAction_hom_app_apply g X α 1 0
 
-/-- **The row-vector convention, second point.** The second point of `E[N]` of the naive
-`[Γ(N)]`-structure `(P, Q) g` is `bP + dQ`, where `(b, d)` is the second column of `g`. -/
+/-- **The adjugate action, second point.** The second point of `E[N]` of the naive
+`[Γ(N)]`-structure `(P, Q)ᵀ · g` is `-cP + aQ`, for `g = !![a, b; c, d]`. -/
 theorem gammaNaiveEquiv_gammaNaiveAction_hom_app_snd_torsionι (g : GL (Fin 2) (ZMod N))
     (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
     (gammaNaiveEquiv X ((gammaNaiveAction B N (.op g)).asIso.hom.app (op X) α)).val.2 ≫
         X.curve.torsionι N =
-      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ (g 0 1).val *
-        ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ (g 1 1).val := by
-  rw [← naiveLevelEquiv_gammaNaiveEquiv_symm_apply, Equiv.symm_apply_apply]
-  simp
+      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ (-g 1 0).val *
+        ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ (g 0 0).val := by
+  simpa using naiveLevelEquiv_gammaNaiveAction_hom_app_apply g X α 0 1
 
 end GeneralLinear
 

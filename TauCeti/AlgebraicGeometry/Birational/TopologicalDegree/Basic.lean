@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Relrank
+public import TauCeti.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 
 /-!
@@ -26,9 +27,13 @@ with the junk value.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_finrank`: the topological degree is
+  the rank `[K(X) : K(Y)]` for an algebra structure given by `f^*`.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_id` and
   `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_comp`: `e(id) = 1` and
   `e(g ∘ f) = e(f)·e(g)`.
+* `AlgebraicGeometry.Scheme.Hom.topologicalDegree_comp`: the topological degree is
+  multiplicative for dominant morphisms.
 
 ## References
 
@@ -59,6 +64,16 @@ noncomputable def RationalMap.topologicalDegree (f : X ⤏ Y) [f.IsDominant] : �
 theorem RationalMap.topologicalDegree_def (f : X ⤏ Y) [f.IsDominant] :
     f.topologicalDegree = Module.finrank f.functionFieldMap.hom.fieldRange X.functionField := by
   rw [topologicalDegree]
+
+/-- The topological degree is the rank of `K(X)` over `K(Y)` for any algebra structure acting
+through the pullback of rational functions `f^*`. -/
+theorem RationalMap.topologicalDegree_eq_finrank (f : X ⤏ Y) [f.IsDominant]
+    [Algebra Y.functionField X.functionField]
+    (h : algebraMap Y.functionField X.functionField = f.functionFieldMap.hom) :
+    f.topologicalDegree = Module.finrank Y.functionField X.functionField := by
+  rw [topologicalDegree_def, ← Algebra.finrank_eq_of_equiv_equiv
+    f.functionFieldMap.hom.rangeRestrictFieldEquiv (.refl _)
+    (by ext; simp [Subfield.algebraMap_ofSubfield, h])]
 
 /-- Equal dominant rational maps have equal topological degrees, whatever the `IsDominant`
 instances: rewriting along `f = g` is blocked by the instance argument. -/
@@ -99,5 +114,13 @@ theorem RationalMap.topologicalDegree_comp (f : X ⤏ Y) [f.IsDominant] (g : Y �
       Subfield.relfinrank_map_map, Subfield.relfinrank_top_right, topologicalDegree_def]
   rw [topologicalDegree_def, functionFieldMap_comp, CommRingCat.hom_comp,
     ← Subfield.relfinrank_mul_finrank_top hle, htransport, ← topologicalDegree_def, mul_comm]
+
+/-- **Multiplicativity of the topological degree for morphisms**: `e(a ≫ b) = e(a)·e(b)` for
+dominant morphisms `a : X ⟶ Y` and `b : Y ⟶ Z` of integral schemes. -/
+theorem Hom.topologicalDegree_comp (a : X ⟶ Y) [IsDominant a] (b : Y ⟶ Z) [IsDominant b] :
+    (a ≫ b).toRationalMap.topologicalDegree =
+      a.toRationalMap.topologicalDegree * b.toRationalMap.topologicalDegree := by
+  rw [RationalMap.topologicalDegree_congr (Hom.toRationalMap_comp a b),
+    RationalMap.topologicalDegree_comp]
 
 end AlgebraicGeometry.Scheme

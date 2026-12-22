@@ -46,7 +46,7 @@ local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))
 
 /-- Every ideal of the Monsky–Washnitzer algebra is closed for the Gauss norm. -/
 instance isClosed_ideal (I : Ideal W) : IsClosed (I : Set W) := by
-  have hc : IsClosed (I.map (toTate σ K) : Set T) :=
+  have hc : IsClosed (I.map (toTate σ K : W →+* T) : Set T) :=
     TauCeti.MvPowerSeries.isClosed_ideal_isRestrictedSubring _
   exact I.comap_map_toTate ▸ hc.preimage (isometry_toTate (σ := σ) (R := K)).continuous
 
@@ -94,8 +94,8 @@ Monsky–Washnitzer series. -/
   · obtain ⟨g, hg, hnorm⟩ := I.exists_norm_sub_eq_norm_mk_washnitzerAlgebra f
     calc ‖Ideal.Quotient.mk (I.map (toTate σ K)) (toTate σ K f)‖
         = ‖Ideal.Quotient.mk (I.map (toTate σ K)) (toTate σ K (f - g))‖ := by
-          rw [map_sub, map_sub, Ideal.Quotient.eq_zero_iff_mem.mpr
-            (Ideal.mem_map_of_mem _ hg), sub_zero]
+          rw [map_sub, map_sub, (Ideal.Quotient.eq_zero_iff_mem (a := toTate σ K g)
+            (I := I.map (toTate σ K : W →+* T))).mpr (Ideal.mem_map_of_mem _ hg), sub_zero]
       _ ≤ ‖toTate σ K (f - g)‖ := Ideal.Quotient.norm_mk_le _ _
       _ = ‖Ideal.Quotient.mk I f‖ := (norm_toTate _).trans hnorm
   · set M := ‖Ideal.Quotient.mk (I.map (toTate σ K)) (toTate σ K f)‖

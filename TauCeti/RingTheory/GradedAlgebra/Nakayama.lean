@@ -121,7 +121,7 @@ theorem _root_.GradedRingHom.span_range_eq_top_of_irrelevant_le_map (f : 𝒜 �
       simp only [Set.mem_iUnion, SetLike.mem_coe] at ha
       obtain ⟨i, hi, ha⟩ := ha
       exact ⟨i, hi, f.map_mem ha⟩
-    · rw [← Ideal.map_span, ← HomogeneousIdeal.irrelevant_eq_span]
+    · rw [← RingHom.coe_coe f, ← Ideal.map_span, ← HomogeneousIdeal.irrelevant_eq_span]
       exact hf
   refine top_unique fun b _ ↦ ?_
   have hb : b ∈ Algebra.adjoin (ℬ 0) (Set.range f) :=

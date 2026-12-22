@@ -33,6 +33,11 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
   are the sums of their homogeneous blocks.
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
   spectrum at the origin is zero.
+* `TemperedDistribution.eq_of_forall_homogeneousLittlewoodPaleyBlock_eq`: two elements of `𝓢'_h`
+  with the same homogeneous blocks are equal.
+* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_isVanishingOn_ball`: a distribution whose
+  Fourier transform vanishes near the origin lies in `𝓢'_h`; so do the blocks `Pⱼ u`
+  (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies`).
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_sum`: a limit of the partial sums
   of the homogeneous blocks of a distribution lies in `𝓢'_h`.
 
@@ -103,6 +108,33 @@ theorem eq_of_mem_vanishingAtLowFrequencies {u v : 𝓢'(E, F)}
     (hu : u ∈ vanishingAtLowFrequencies F φ) (hv : v ∈ vanishingAtLowFrequencies F φ)
     (h : IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ) : u = v :=
   sub_eq_zero.1 (eq_zero_of_mem_vanishingAtLowFrequencies φ (sub_mem hu hv) h)
+
+/-- **Distributions without low frequencies lie in `𝓢'_h`.** If the Fourier transform of `u`
+vanishes on a ball of positive radius about the origin, then `u ∈ 𝓢'_h`: its low-pass truncations
+vanish at low enough frequency. -/
+theorem mem_vanishingAtLowFrequencies_of_isVanishingOn_ball {u : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r)
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)) :
+    u ∈ vanishingAtLowFrequencies F φ :=
+  (mem_vanishingAtLowFrequencies_iff φ).2
+    (tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ hr hu)
+
+/-- **The blocks vanish at low frequencies.** For every tempered distribution `u`,
+`Pⱼ u ∈ 𝓢'_h`. -/
+theorem homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j u ∈ vanishingAtLowFrequencies F φ :=
+  mem_vanishingAtLowFrequencies_of_isVanishingOn_ball φ
+    (mul_pos (zpow_pos two_pos (j - 1)) φ.rIn_pos)
+    ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ j u).mono Set.subset_union_left)
+
+/-- **Elements of `𝓢'_h` are determined by their blocks.** Two elements of `𝓢'_h` with the same
+homogeneous blocks `Pⱼ`, `j ∈ ℤ`, are equal, since each is the sum of its blocks. -/
+theorem eq_of_forall_homogeneousLittlewoodPaleyBlock_eq {u v : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) (hv : v ∈ vanishingAtLowFrequencies F φ)
+    (h : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = homogeneousLittlewoodPaleyBlock F φ j v) :
+    u = v := by
+  have hu' := (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hu
+  simp only [h] at hu'
+  exact tendsto_nhds_unique hu' ((mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hv)
 
 /-- **Sums of blocks lie in `𝓢'_h`.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` converge
 to `v`, then `v ∈ 𝓢'_h`: `v` has the same blocks as `u`, so it is the sum of its own blocks. -/

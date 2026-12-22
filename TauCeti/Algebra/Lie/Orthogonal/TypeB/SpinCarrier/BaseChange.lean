@@ -187,7 +187,8 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap n A).hom :
 /-- The specialized coordinate morphism kills exactly the defining Hopf ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap n A).hom.toAlgHom = (baseChangeDefiningIdeal n A).toIdeal := by
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap n A).hom.toAlgHom) =
+      (baseChangeDefiningIdeal n A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker _ _
 
@@ -434,7 +435,7 @@ theorem baseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap
     (baseChangeCoordinateIso n A).hom ≫
           CommHopfAlgCat.baseChangeMap (rootSubgroupIntegralCoordinateMap n k) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       rootSubgroupToBaseChangeCoordinateMap n A k := by
   rw [baseChangeCoordinateIso, rootSubgroupIntegralCoordinateMap,
     rootSubgroupToBaseChangeCoordinateMap]
@@ -607,9 +608,8 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso n A).hom ≫
           CommHopfAlgCat.baseChangeMap (weightTorusIntegralCoordinateMap n) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup (Fin (n + 1)))))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup (Fin (n + 1)))).toBialgHom) =
       weightTorusToBaseChangeCoordinateMap n A := by
   rw [baseChangeCoordinateIso, weightTorusIntegralCoordinateMap,
     weightTorusToBaseChangeCoordinateMap]
@@ -638,7 +638,7 @@ theorem baseChangePointsMulEquiv_mapPointsFunctor_weightTorusToBaseChangeCoordin
       (TauCeti.typeBSimpleRootGeneratorFamily (K := ℚ))
       (TauCeti.typeBSimpleCorootGenerator (K := ℚ)) (rep n) (lattice n).toAddSubgroup
       (rep_kostantForm_mem_lattice n) (isNilpotent_rep_rootGenerator n)
-      (latticeBasis n) (basisWeight n) A (definingIdeal_def n) B q
+      (latticeBasis n) (basisWeight n) A B q
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   unfold baseChangeDefiningIdeal weightTorusToBaseChangeCoordinateMap
   exact h

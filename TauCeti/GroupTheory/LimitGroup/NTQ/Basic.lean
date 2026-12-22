@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.Basic
 import TauCeti.GroupTheory.FreeGroup.Centralizer
 
@@ -454,7 +455,7 @@ theorem normalClosure_lt_Rad_commute_basis :
       .cons .nil Unit (.centralizer {inl (.of 0), inl (.of 1)} (Set.toFinite _))
     normalClosure S.equations < Rad (MonoidHom.id _) S.equations := by
   intro S
-  refine IsConcreteLE.lt_iff_le_and_exists.2 ⟨normalClosure_le_Rad _,
+  refine lt_iff_le_and_exists_mem_notMem.2 ⟨normalClosure_le_Rad _,
     inr (FreeGroup.of (Sum.inl ())), mem_Rad.2 fun v hv ↦ ?_, fun hx ↦ ?_⟩
   · -- An element of `F(a, b)` commuting with `a` and `b` is central, hence trivial.
     rw [System.mem_V_cons, Level.mem_V_centralizer] at hv

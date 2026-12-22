@@ -101,7 +101,7 @@ theorem coeff_aeval_X_pow_weight {e : σ → ℕ} {T : Set (σ →₀ ℕ)} (he 
   simp only [map_sum, aeval_X_pow_left_monomial, Polynomial.finsetSum_coeff,
     Polynomial.coeff_monomial_apply]
   rw [Finset.sum_eq_single μ (fun ν hν hne ↦ ite_eq_right_iff.mpr fun h ↦
-    absurd (he (hf hν) hμ h) hne) fun h ↦ by simp [notMem_support_iff.mp h]]
+    absurd (he hμ (hf hν) h).symm hne) fun h ↦ by simp [notMem_support_iff.mp h]]
   simp
 
 /-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` is injective on the polynomials supported in a set

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.MeasureTheory.Measure.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 
 /-!

@@ -64,7 +64,7 @@ theorem isHighestWeightVector_iff_forall_e (b : LieAlgebra.Basis ι H)
     exact h (b.e i) (LieSubalgebra.subset_lieSpan (Set.mem_range_self i))
   · intro h x hx
     have hle : LieSubalgebra.lieSpan K L (Set.range b.e) ≤ TauCeti.lieAnnihilator K L v :=
-      TauCeti.lieSpan_le_lieAnnihilator K L (by rintro - ⟨i, rfl⟩; exact h i)
+      (TauCeti.lieSpan_le_lieAnnihilator_iff K L).mpr (by rintro - ⟨i, rfl⟩; exact h i)
     exact (TauCeti.mem_lieAnnihilator K L).mp (hle hx)
 
 /-- **Dominance is read on the Cartan generators.** A linear form on the Cartan subalgebra is

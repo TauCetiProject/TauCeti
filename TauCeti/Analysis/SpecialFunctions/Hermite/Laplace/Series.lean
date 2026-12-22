@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Bound
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 
 /-!
@@ -656,26 +657,10 @@ theorem hasSum_neg_tan_pow_div_factorial_mul_hermite_mul_integral {s : ℂ} (hs 
   have ht_Ioo : t ∈ Ioo (-(π / 2)) (π / 2) := by
     obtain ⟨h1, h2⟩ := abs_le.mp ht_le
     exact ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have hpi4_Ioo : π / 4 ∈ Ioo (-(π / 2)) (π / 2) :=
-    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have hnpi4_Ioo : -(π / 4) ∈ Ioo (-(π / 2)) (π / 2) :=
-    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
   have hcos : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht_Ioo
   have htan : |-Real.tan t| < 1 ∨ (|-Real.tan t| ≤ 1 ∧ 0 < x.re) := by
     rw [abs_neg]
-    rcases ht with hlt | ⟨hle, hx⟩
-    · obtain ⟨h1, h2⟩ := abs_lt.mp hlt
-      refine Or.inl (abs_lt.mpr ⟨?_, ?_⟩)
-      · have h := Real.strictMonoOn_tan hnpi4_Ioo ht_Ioo h1
-        rwa [Real.tan_neg, Real.tan_pi_div_four] at h
-      · have h := Real.strictMonoOn_tan ht_Ioo hpi4_Ioo h2
-        rwa [Real.tan_pi_div_four] at h
-    · obtain ⟨h1, h2⟩ := abs_le.mp hle
-      refine Or.inr ⟨abs_le.mpr ⟨?_, ?_⟩, hx⟩
-      · have h := Real.strictMonoOn_tan.monotoneOn hnpi4_Ioo ht_Ioo h1
-        rwa [Real.tan_neg, Real.tan_pi_div_four] at h
-      · have h := Real.strictMonoOn_tan.monotoneOn ht_Ioo hpi4_Ioo h2
-        rwa [Real.tan_pi_div_four] at h
+    exact ht.imp Real.abs_tan_lt_one (And.imp_left Real.abs_tan_le_one)
   have hsum := hasSum_pow_div_factorial_mul_hermite_mul_integral hs x y htan
   have hsqrt : Real.sqrt (1 + (-Real.tan t) ^ 2) = (Real.cos t)⁻¹ := by
     rw [neg_sq, ← inv_inv (Real.sqrt (1 + Real.tan t ^ 2)), Real.inv_sqrt_one_add_tan_sq hcos]

@@ -40,6 +40,9 @@ metric, `φ` tends to infinity along the cobounded filter of `ℝⁿ`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.ofReal_mul_sub_le_riemannianEDist`: if the differential
   stretches vectors by at least `c ≥ 0` outside the ball of radius `a`, then the Riemannian
   distance from `φ x` to a point outside the image of that exterior is at least `c (‖x‖ - a)`.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.dist_le_of_norm_mfderiv_le`: the distance between the
+  images of the endpoints of a segment in the exterior is at most the maximal length of the
+  differential applied to the segment's direction.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isLittleO_dist_sub_norm`: for `t > 0` and every point `p`,
   `d(p, φ x) = ‖x‖ + o(‖x‖)` as `‖x‖ → ∞`, and
   `TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_dist_div_norm`: `d(p, φ x) / ‖x‖ → 1`.
@@ -297,6 +300,19 @@ private theorem exists_sub_le_dist (h : IsAsymptoticallyEuclideanEnd I t R φ) (
   linarith [mul_sub (1 - ε) ‖x‖ a]
 
 omit [IsManifold I ∞ M] in
+/-- **Distance along a segment of an end.** If the segment from `x` to `y` lies in the exterior
+`{z : R < ‖z‖}` of an end, and at each of its points the differential of the end maps `y - x` to a
+vector of length at most `K`, then `φ x` and `φ y` are at distance at most `K` in `M`. -/
+theorem dist_le_of_norm_mfderiv_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
+    {x y : EuclideanSpace ℝ (Fin n)} {K : ℝ} (hseg : segment ℝ x y ⊆ (closedBall 0 R)ᶜ)
+    (hK : ∀ z ∈ segment ℝ x y, ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z (y - x)‖ ≤ K) :
+    dist (φ x) (φ y) ≤ K :=
+  (edist_le_ofReal ((norm_nonneg _).trans (hK x (left_mem_segment ℝ x y)))).1
+    (IsRiemannianManifold.edist_le_of_norm_mfderiv_le (I := I)
+      (fun z hz ↦ (h.contMDiffOn.contMDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds
+        (hseg hz))).of_le (by simp)) hK)
+
+omit [IsManifold I ∞ M] in
 /-- The upper half of the asymptotics: for `ε > 0`, the distance from a fixed point is at most
 `(1 + ε) ‖x‖` up to an additive constant, outside a large ball. -/
 private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) (p : M)
@@ -338,14 +354,10 @@ private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht :
     rw [show x - x₀ = (1 - a / ‖x‖) • x by simp only [x₀]; module, norm_smul,
       Real.norm_of_nonneg (by linarith), sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']
   have hseg_dist : dist (φ x₀) (φ x) ≤ (1 + ε) * ‖x‖ - (1 + ε) * a := by
-    rw [dist_edist, ← mul_sub, ← hnorm, ← ENNReal.toReal_ofReal (by positivity :
-      0 ≤ (1 + ε) * ‖x - x₀‖)]
-    refine ENNReal.toReal_mono ENNReal.ofReal_ne_top
-      (IsRiemannianManifold.edist_le_of_norm_mfderiv_le (I := I) (fun z hz ↦ ?_) fun z hz ↦ ?_)
-    · exact (h.contMDiffOn.contMDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds
-        (hext (hseg hz)).2)).of_le (by simp)
-    · linarith [le_abs_self (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z (x - x₀)‖ - ‖x - x₀‖),
-        hr (hext (hseg hz)).1 (x - x₀)]
+    rw [← mul_sub, ← hnorm]
+    refine h.dist_le_of_norm_mfderiv_le (fun z hz ↦ (hext (hseg hz)).2) fun z hz ↦ ?_
+    linarith [le_abs_self (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z (x - x₀)‖ - ‖x - x₀‖),
+      hr (hext (hseg hz)).1 (x - x₀)]
   have hKx : dist p (φ x₀) ≤ K := (Real.le_norm_self _).trans (hK x₀ (by simp [hx₀]))
   linarith [dist_triangle p (φ x₀) (φ x), mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + ε) ha0.le]
 

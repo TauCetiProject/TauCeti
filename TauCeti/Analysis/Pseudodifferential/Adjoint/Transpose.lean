@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Basic
 public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # The transpose of a quantization

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Dirac
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Dirac
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import Mathlib.Probability.Moments.Variance
@@ -272,14 +272,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a log-normal law of nonzero log-variance has a density. -/
 theorem hasPDF_of_hasLaw_logNormalMeasure (hv : v ≠ 0) (hX : HasLaw X (logNormalMeasure m v) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logNormalPDF m v).aemeasurable
-    (by rwa [logNormalMeasure_eq_withDensity m hv] at hX)
+  HasLaw.hasPDF (by rwa [logNormalMeasure_eq_withDensity m hv] at hX)
+    (measurable_logNormalPDF m v).aemeasurable
 
 /-- The density of a log-normal law is `logNormalPDF`. -/
 theorem pdf_eq_logNormalPDF_of_hasLaw_logNormalMeasure (hv : v ≠ 0)
     (hX : HasLaw X (logNormalMeasure m v) P) : pdf X P volume =ᵐ[volume] logNormalPDF m v :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logNormalPDF m v).aemeasurable
-    (by rwa [logNormalMeasure_eq_withDensity m hv] at hX)
+  HasLaw.pdf_eq (by rwa [logNormalMeasure_eq_withDensity m hv] at hX)
+    (measurable_logNormalPDF m v).aemeasurable
 
 /-- The Radon–Nikodym derivative of a log-normal law against Lebesgue measure is
 `logNormalPDF`. -/

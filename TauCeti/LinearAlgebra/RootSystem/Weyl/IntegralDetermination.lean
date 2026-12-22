@@ -169,7 +169,7 @@ theorem eq_of_forall_coeff_dominantIntegral_eq (hf : IsDotAlternating P b f)
     push Not at hc
     exact hxne (by simp [AddMonoidAlgebra.coeff_sub, hc.1, hc.2])
   rw [← sub_eq_zero]
-  refine (hf.sub hg).eq_zero_of_forall_coeff_dominantIntegral_eq_zero (lam := lam)
+  refine eq_zero_of_forall_coeff_dominantIntegral_eq_zero (sub_mem hf hg) (lam := lam)
     (fun x hx ↦ (hsplit x hx).elim (hconef x) (hconeg x))
     (fun x hx ↦ (hsplit x hx).elim (hintf x) (hintg x)) fun x hx ↦ ?_
   simp [AddMonoidAlgebra.coeff_sub, hagree x hx]

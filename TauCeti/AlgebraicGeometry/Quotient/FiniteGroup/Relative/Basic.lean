@@ -13,6 +13,7 @@ import Mathlib.RingTheory.RingHom.Injective
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.RingTheory.Invariant.Localization
 
 /-!
@@ -27,10 +28,11 @@ Over each open `U` of `X`, the sections of `A` fixed by every `g : G` form a `Γ
 `CommMon.invariantSections ρ U` of `Γ(A.X, U)`. Over a basic open `X.basicOpen r` of an affine
 open `U`, these invariants are the localization away from `r` of the invariants over `U`: a section
 `x / rⁿ` fixed by every `g` satisfies `rᵐ (g • x - x) = 0` for some `m` depending on `g`, and
-since `G` is finite a single `m` works for all `g`, so that `rᵐ x` is invariant. Hence the
-presheaf of invariant subalgebras `Q = CommMon.invariantSubalgebraPresheaf ρ` is coequifibered, and
-the affine schemes `Spec (CommMon.invariantSections ρ U)` glue, with Mathlib's relative gluing on
-the small affine Zariski site, to its relative spectrum `Q.relativeSpec`, affine over `X`
+since it suffices to let `g` run over a finite generating set of `G`, a single `m` works for all
+`g`, so that `rᵐ x` is invariant. Hence the presheaf of invariant subalgebras
+`Q = CommMon.invariantSubalgebraPresheaf ρ` is coequifibered, and the affine schemes
+`Spec (CommMon.invariantSections ρ U)` glue, with Mathlib's relative gluing on the small affine
+Zariski site, to its relative spectrum `Q.relativeSpec`, affine over `X`
 (`CommMon.SubalgebraPresheaf.relativeSpec`). The inclusions of the invariants glue to the quotient
 projection `Q.relativeSpecπ : Spec_X(A) ⟶ Q.relativeSpec` over `X`, which is invariant under the
 action of `G` on `Spec_X(A)`.
@@ -86,7 +88,9 @@ a presheaf of subalgebras, which also gives the relative spectrum of an equalize
 
 * `CommMon.isLocalization_invariantSections_basicOpen`: invariants commute with localization at
   a basic open of an affine open, so that `CommMon.invariantSubalgebraPresheaf ρ` is coequifibered
-  (`CommMon.isCoequifibered_invariantSubalgebraPresheaf`).
+  (`CommMon.isCoequifibered_invariantSubalgebraPresheaf`). Both only need `G` to be finitely
+  generated, and the two results on the projection that follow only that the presheaf is
+  coequifibered.
 * `CommMon.relativeSpecMap_invariantSubalgebraPresheaf_relativeSpecπ`: the projection is
   `G`-invariant.
 * `CommMon.isPullback_projection_relativeSpecπ`: over an affine open `U` of `X`, the projection
@@ -232,8 +236,9 @@ lemma specMap_invariantSections (U : X.Opens) :
 
 /-- Over the basic open `X.basicOpen r` of an affine open `U`, the invariant sections of `A` are
 the localization away from `r` of those over `U`. This is the counterpart of
-`CommMon.isLocalization_basicOpen` for invariants, and uses that `G` is finite. -/
-theorem isLocalization_invariantSections_basicOpen [Finite G] [A.X.IsQuasicoherent]
+`CommMon.isLocalization_basicOpen` for invariants, and uses that `G` is finitely generated, for
+instance finite: a section is invariant as soon as a finite generating set of `G` fixes it. -/
+theorem isLocalization_invariantSections_basicOpen [Group.FG G] [A.X.IsQuasicoherent]
     {U : X.Opens} (hU : IsAffineOpen U) (r : Γ(X, U)) :
     letI := ((A.restrictSections (homOfLE (X.basicOpen_le r))).restrict
       (invariantSections ρ U) (invariantSections ρ (X.basicOpen r))
@@ -245,24 +250,31 @@ theorem isLocalization_invariantSections_basicOpen [Finite G] [A.X.IsQuasicohere
   let _ : Algebra (invariantSections ρ U) (invariantSections ρ (X.basicOpen r)) :=
     ((A.restrictSections i).restrict _ _
       fun _ ↦ restrictSections_mem_invariantSections ρ _).toAlgebra
-  -- The images of the invariant sections are the sections fixed by every `g`.
+  obtain ⟨s, hs, hsfin⟩ := Group.fg_iff.mp ‹Group.FG G›
+  have := hsfin.to_subtype
+  -- The images of the invariant sections are the sections fixed by every generator in `s`.
   have hmem (V : X.Opens) (x : Γ(A.X, V)) : x ∈ Set.range (algebraMap (invariantSections ρ V) _) ↔
-      ∀ g, (sectionsAlgHom (ρ g).asIso.hom V).toRingHom x = x := by
-    rw [Subalgebra.setRange_algebraMap]
-    exact mem_invariantSections
-  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(A.X, U)
-      (.powers (algebraMap Γ(X, U) (invariantSections ρ U) r))) Γ(A.X, X.basicOpen r) := by
-    rw [Algebra.algebraMapSubmonoid_powers]
+      ∀ g : s, (sectionsAlgHom (ρ g).asIso.hom V).toRingHom x = x := by
+    let _ := sectionsMulSemiringAction ρ V
+    rw [Subalgebra.setRange_algebraMap, SetLike.mem_coe, mem_invariantSections]
+    simpa [hs] using TauCeti.forall_mem_closure_smul_eq_self_iff (s := s) (x := x)
+  have : IsLocalization.Away (algebraMap (invariantSections ρ U) Γ(A.X, U)
+      (algebraMap Γ(X, U) (invariantSections ρ U) r)) Γ(A.X, X.basicOpen r) := by
+    rw [← IsScalarTower.algebraMap_apply]
     exact A.isLocalization_basicOpen hU r
+  -- Both algebra maps between invariant sections restrict `A.restrictSections i`, so the last
+  -- compatibility is `RingHom.coe_restrict_apply`, up to unfolding `RingHom.toAlgebra`.
   exact TauCeti.FixedPoints.isLocalization_of_mem_range_iff
-    (fun g ↦ (sectionsAlgHom (ρ g).asIso.hom U).toRingHom)
-    (fun g ↦ (sectionsAlgHom (ρ g).asIso.hom (X.basicOpen r)).toRingHom)
+    (fun g : s ↦ (sectionsAlgHom (ρ g).asIso.hom U).toRingHom)
+    (fun g : s ↦ (sectionsAlgHom (ρ g).asIso.hom (X.basicOpen r)).toRingHom)
     (fun g ↦ sectionsAlgHom_restrictSections _ i) Subtype.val_injective (hmem U)
-    Subtype.val_injective (hmem _) fun _ ↦ rfl
+    Subtype.val_injective (hmem _) (RingHom.coe_restrict_apply (A.restrictSections i) _
+      (invariantSections ρ (X.basicOpen r)) fun _ ↦ restrictSections_mem_invariantSections ρ i)
 
 /-- On the affine opens of `X`, the presheaf of invariant sections is coequifibered over the
-structure presheaf: its sections over basic opens are localizations. -/
-instance isCoequifibered_invariantSubalgebraPresheaf [Finite G] [A.X.IsQuasicoherent] :
+structure presheaf: its sections over basic opens are localizations. This needs `G` to be
+finitely generated, for instance finite. -/
+instance isCoequifibered_invariantSubalgebraPresheaf [Group.FG G] [A.X.IsQuasicoherent] :
     (invariantSubalgebraPresheaf ρ).IsCoequifibered :=
   .of_isLocalizationAway fun hU r ↦ isLocalization_invariantSections_basicOpen ρ hU r
 
@@ -274,7 +286,12 @@ instance isIntegral_invariantSections [Finite G] (U : X.Opens) :
   rw [invariantSections_eq_fixedPoints]
   exact Algebra.IsInvariant.isIntegral _ _ G
 
-variable [Finite G] [A.X.IsQuasicoherent]
+section Coequifibered
+
+/-! The invariance of the projection and its local form hold whenever the presheaf of invariant
+sections is coequifibered, for instance when `G` is finitely generated. -/
+
+variable [A.X.IsQuasicoherent] [(invariantSubalgebraPresheaf ρ).IsCoequifibered]
 
 /-- The quotient projection `Spec_X(A) ⟶ Spec_X(A)/G` is invariant under the action of `G` on
 `Spec_X(A)`. -/
@@ -285,6 +302,24 @@ lemma relativeSpecMap_invariantSubalgebraPresheaf_relativeSpecπ (g : G) :
   rw [(invariantSubalgebraPresheaf ρ).relativeSpecMap_relativeSpecπ (g := 𝟙 A)
     fun U x hx ↦ by rw [mem_invariantSections.mp hx g, sectionsAlgHom_id, AlgHom.id_apply],
     relativeSpecMap_id, Category.id_comp]
+
+variable {ρ} in
+open TauCeti.AffineInvariantQuotient in
+/-- Over an affine open `U` of `X`, the quotient projection is the affine invariant quotient
+projection of the sections over `U`. -/
+lemma isPullback_projection_relativeSpecπ (U : X.AffineZariskiSite) :
+    letI := sectionsMulSemiringAction ρ U.toOpens
+    IsPullback (projection Γ(A.X, U.toOpens) G ≫ (quotientIsoSpecInvariantSections ρ U.toOpens).hom)
+      (A.relativeSpecCover.f U) ((invariantSubalgebraPresheaf ρ).relativeSpecCover.f U)
+      (invariantSubalgebraPresheaf ρ).relativeSpecπ := by
+  have h := (invariantSubalgebraPresheaf ρ).isPullback_relativeSpecπ U
+  rw [SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap] at h
+  rw [← specMap_invariantSections]
+  exact h
+
+end Coequifibered
+
+variable [Finite G] [A.X.IsQuasicoherent]
 
 /-- The quotient projection is integral. -/
 instance : IsIntegralHom (invariantSubalgebraPresheaf ρ).relativeSpecπ := by
@@ -314,19 +349,6 @@ instance isFinite_invariantSubalgebraPresheaf_relativeSpecπ
 section UniversalProperty
 
 variable {ρ}
-
-open TauCeti.AffineInvariantQuotient in
-/-- Over an affine open `U` of `X`, the quotient projection is the affine invariant quotient
-projection of the sections over `U`. -/
-lemma isPullback_projection_relativeSpecπ (U : X.AffineZariskiSite) :
-    letI := sectionsMulSemiringAction ρ U.toOpens
-    IsPullback (projection Γ(A.X, U.toOpens) G ≫ (quotientIsoSpecInvariantSections ρ U.toOpens).hom)
-      (A.relativeSpecCover.f U) ((invariantSubalgebraPresheaf ρ).relativeSpecCover.f U)
-      (invariantSubalgebraPresheaf ρ).relativeSpecπ := by
-  have h := (invariantSubalgebraPresheaf ρ).isPullback_relativeSpecπ U
-  rw [SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap] at h
-  rw [← specMap_invariantSections]
-  exact h
 
 omit [Finite G] in
 open TauCeti.AffineInvariantQuotient in

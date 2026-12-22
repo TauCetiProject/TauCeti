@@ -51,12 +51,16 @@ namespace TauCeti
 
 universe u v
 
-/-- Internal bundled Hilbert space in `Type (max u v)` used to construct completed tensor powers
-and their inner-product instances simultaneously by recursion on the tensor grade. -/
-private structure BundledHilbert (𝕜 : Type u) [RCLike 𝕜] : Type (max u v + 1) where
+/-- A complete inner product space bundled with its carrier in `Type (max u v)`.
+Used to construct tensor powers and heterogeneous prefixes together with their instances. -/
+structure BundledHilbert (𝕜 : Type u) [RCLike 𝕜] : Type (max u v + 1) where
+  /-- The underlying type of vectors. -/
   carrier : Type (max u v)
+  /-- The norm and additive group on the carrier. -/
   [normedAddCommGroup : NormedAddCommGroup carrier]
+  /-- The inner product inducing the norm. -/
   [innerProductSpace : InnerProductSpace 𝕜 carrier]
+  /-- Completeness of the carrier for its norm topology. -/
   [completeSpace : CompleteSpace carrier]
 
 attribute [local instance] BundledHilbert.normedAddCommGroup BundledHilbert.innerProductSpace

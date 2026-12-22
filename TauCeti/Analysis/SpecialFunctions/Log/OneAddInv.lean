@@ -26,6 +26,8 @@ right order `1 / (2n)` for `harmonic n - log n - γ`.
 * `Real.log_one_add_inv_le`: `log (1 + a⁻¹) ≤ (2a + 1) / (2a (a + 1))` for `a > 0`.
 * `Real.two_div_add_two_div_le_log_one_add_inv`:
   `2 / (2a + 1) + 2 / (3 (2a + 1)³) ≤ log (1 + a⁻¹)` for `a > 0`.
+* `Real.two_mul_sub_one_div_add_one_le_log`: `2 (x - 1) / (x + 1) ≤ log x` for `x ≥ 1`, the
+  leading term of the same series written in `x = 1 + a⁻¹`.
 -/
 
 public section
@@ -67,5 +69,18 @@ theorem two_div_add_two_div_le_log_one_add_inv {a : ℝ} (ha : 0 < a) :
   have h1 : (2 * a + 1) ≠ 0 := by positivity
   norm_num [Finset.sum_range_succ]
   field_simp
+
+/-- The first term of the logarithmic series: for `x ≥ 1`, `2 (x - 1) / (x + 1) ≤ log x`. -/
+theorem two_mul_sub_one_div_add_one_le_log {x : ℝ} (hx : 1 ≤ x) :
+    2 * (x - 1) / (x + 1) ≤ log x := by
+  have h := sum_range_le_log_div (x := (x - 1) / (x + 1)) (div_nonneg (by linarith) (by linarith))
+    (by rw [div_lt_one (by linarith)]; linarith) 1
+  have heq : (1 + (x - 1) / (x + 1)) / (1 - (x - 1) / (x + 1)) = x := by
+    field_simp
+    ring
+  rw [heq, Finset.sum_range_one] at h
+  norm_num at h
+  rw [mul_div_assoc]
+  linarith
 
 end Real

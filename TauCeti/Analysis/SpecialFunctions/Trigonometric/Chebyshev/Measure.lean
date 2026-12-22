@@ -28,6 +28,12 @@ degree zero and `π / 2` in positive degree.  The file also records `L²`
 membership of the normalized `T` modes and the finite exponential moments used
 by the later Chebyshev Hilbert-basis construction.
 
+Dividing by the total mass gives the arcsine law `π⁻¹ • measureT`: the probability measure
+`Polynomial.Chebyshev.isProbabilityMeasure_inv_smul_measureT`, its integrals
+`Polynomial.Chebyshev.integral_inv_smul_measureT`, and its integrals of `T ℝ k`, `1` for `k = 0`
+and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The
+measure `measureT` is symmetric under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`.
+
 For finite-coordinate arguments, use `orthonormal_normalizedChebyshevTLp`
 together with Mathlib's generic `Orthonormal` coordinate and finite linear
 combination API.  This file intentionally keeps the Chebyshev-specific surface
@@ -342,3 +348,48 @@ lemma orthonormal_normalizedChebyshevTLp_real :
   orthonormal_normalizedChebyshevTLp (𝕜 := ℝ)
 
 end TauCeti
+
+/-! ### The arcsine law -/
+
+namespace Polynomial.Chebyshev
+
+open Real
+
+/-- The arcsine law `π⁻¹ • measureT` on `[-1, 1]` is a probability measure. -/
+instance isProbabilityMeasure_inv_smul_measureT :
+    IsProbabilityMeasure ((ENNReal.ofReal π)⁻¹ • measureT) := by
+  constructor
+  rw [smul_apply, TauCeti.chebyshevMeasureT_univ, smul_eq_mul,
+    ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr pi_pos).ne' ENNReal.ofReal_ne_top]
+
+/-- Integrals against the arcsine law `π⁻¹ • measureT` are `π⁻¹` times integrals against
+`measureT`. -/
+theorem integral_inv_smul_measureT (f : ℝ → ℝ) :
+    ∫ x, f x ∂((ENNReal.ofReal π)⁻¹ • measureT) = π⁻¹ * ∫ x, f x ∂measureT := by
+  rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal pi_pos.le, smul_eq_mul]
+
+/-- The Chebyshev weight `measureT` is invariant under `x ↦ -x`, so that Mathlib's
+`MeasureTheory.Measure.IsNegInvariant` API (such as `MeasureTheory.integral_neg_eq_self`) applies
+to it. -/
+instance isNegInvariant_measureT : measureT.IsNegInvariant := by
+  -- Both sides are finite measures, so it suffices to compare integrals of bounded continuous
+  -- functions, which agree by the substitution `x ↦ -x` in `integral_measureT`.
+  constructor
+  rw [Measure.neg_def]
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
+  rw [integral_map measurable_neg.aemeasurable f.continuous.aestronglyMeasurable,
+    integral_measureT, integral_measureT]
+  have := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1)
+    (fun x ↦ f x * √(1 - x ^ 2)⁻¹)
+  simp only [neg_neg, neg_sq] at this
+  exact this
+
+/-- The integral of `T ℝ k` against the arcsine law `π⁻¹ • measureT` is `1` for `k = 0` and `0`
+otherwise. -/
+theorem pi_inv_mul_integral_eval_T_real_measureT (k : ℕ) :
+    π⁻¹ * ∫ x, (T ℝ k).eval x ∂measureT = if k = 0 then 1 else 0 := by
+  split_ifs with hk
+  · rw [hk, Nat.cast_zero, integral_eval_T_real_measureT_zero, inv_mul_cancel₀ pi_ne_zero]
+  · rw [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
+
+end Polynomial.Chebyshev

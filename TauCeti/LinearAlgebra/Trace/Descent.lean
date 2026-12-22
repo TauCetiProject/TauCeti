@@ -17,7 +17,7 @@ import Mathlib.Algebra.Central.End
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.CentralSimple.BaseChange
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 
 /-!

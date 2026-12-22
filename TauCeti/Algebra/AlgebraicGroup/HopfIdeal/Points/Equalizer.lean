@@ -45,15 +45,7 @@ theorem mem_quotientPointsSubgroup_equalizerHopfIdeal_iff (f g : H ⟶ K) (A : C
     (x : HopfAlgebra.points (R := R) (H := K) A) :
     x ∈ quotientPointsSubgroup K (equalizerHopfIdeal f g) A ↔
       BialgHom.mapDomain f.hom x = BialgHom.mapDomain g.hom x := by
-  rw [mem_quotientPointsSubgroup_iff]
-  have hle : ((equalizerHopfIdeal f g).toIdeal ≤
-      RingHom.ker (x.ofConv : K →ₐ[R] A).toRingHom) ↔
-      ∀ h : K, h ∈ equalizerHopfIdeal f g → x.ofConv h = 0 :=
-    ⟨fun h _ hy => RingHom.mem_ker.1 (h (HopfIdeal.mem_toIdeal.2 hy)),
-      fun h _ hy => RingHom.mem_ker.2 (h _ (HopfIdeal.mem_toIdeal.1 hy))⟩
-  have hker := hle.symm.trans
-    (equalizerHopfIdeal_le_ker_iff f g (x.ofConv : K →ₐ[R] A).toRingHom)
-  rw [hker]
+  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker, equalizerHopfIdeal_le_ker_iff]
   constructor
   · intro h
     apply ofConv_injective

@@ -79,7 +79,8 @@ the restriction of `φ - φ ∘ ρ`, which lies in `H¹₀(U ∩ H)`; so it equa
 * `TauCeti.PDE.UniformlyEllipticOn.reflectPrincipal`: the reflected principal coefficient is
   uniformly elliptic and bounded with the constants of `a`, and
   `TauCeti.PDE.norm_reflectDrift_le` and `TauCeti.PDE.norm_reflectDensity_le`: the reflected
-  lower-order coefficients keep the bounds of `b` and `c`.
+  lower-order coefficients keep the bounds of `b` and `c`, and `TauCeti.PDE.reflectDensity_nonneg`:
+  the reflected zeroth-order coefficient keeps the sign of `c`.
 * `TauCeti.PDE.memLp_energyIntegrand_reflectPrincipal`: the reflected coefficients are essentially
   bounded, as the reflected weak formulation requires.
 * `TauCeti.PDE.reflectPrincipal_one`: the reflected Laplacian is the Laplacian.
@@ -401,6 +402,21 @@ theorem norm_reflectDensity_le (hν : ν ≠ 0) {s : Set (EuclideanSpace ℝ ι)
   rw [reflectDensity_eq_comp_of_lt (not_le.1 hle)]
   exact hc _ ⟨hs hx, by rw [inner_hyperplaneReflection hν]; linarith⟩
 
+omit [DecidableEq ι] in
+/-- **The reflected zeroth-order coefficient keeps the sign of `c`**: if `0 ≤ c` on the part of a
+set `s` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`, and the reflection maps `s` into itself,
+then the reflected coefficient is nonnegative on all of `s`. -/
+theorem reflectDensity_nonneg (hν : ν ≠ 0) {s : Set (EuclideanSpace ℝ ι)}
+    (hc : ∀ x ∈ {x | x ∈ s ∧ c₀ ≤ ⟪x, ν⟫_ℝ}, 0 ≤ c x)
+    (hs : MapsTo (hyperplaneReflection ν c₀) s s) {x : EuclideanSpace ℝ ι} (hx : x ∈ s) :
+    0 ≤ reflectDensity ν c₀ c x := by
+  by_cases hle : c₀ ≤ ⟪x, ν⟫_ℝ
+  · rw [reflectDensity_of_le hle]
+    exact hc x ⟨hx, hle⟩
+  -- Below the hyperplane, the coefficient is `c` at `ρ x`, which lies above it.
+  rw [reflectDensity_eq_comp_of_lt (not_le.1 hle)]
+  exact hc _ ⟨hs hx, by rw [inner_hyperplaneReflection hν]; linarith⟩
+
 end Coefficients
 
 /-! ### The reflected weak formulation -/
@@ -705,9 +721,9 @@ theorem abs_energyFormH1_sub_compHyperplaneReflectionL_le (hν : ν ≠ 0)
       (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hV u) (φ : W1p mu V 2)| ≤
         2 * ‖F‖ * ‖W1p.gradient (φ : W1p mu V 2)‖ := by
   have hℓ : ∀ v : W1p0 mu (V ⊓ H) 2, ((innerSL ℝ F).comp
-      (W1p.gradientL.comp (w1p0Submodule mu (V ⊓ H) 2).toSubmodule.subtypeL)) v =
+      (W1p.gradient.comp (w1p0Submodule mu (V ⊓ H) 2).toSubmodule.subtypeL)) v =
         ⟪F, W1p.gradient (v : W1p mu (V ⊓ H) 2)⟫_ℝ := fun _ => by
-    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, W1p.gradientL_apply,
+    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
       innerSL_apply_apply]
   -- The reflected equation for the Laplacian is the Laplacian itself.
   have hcoeff : MemLp (fun x => energyIntegrand
@@ -723,7 +739,7 @@ theorem abs_energyFormH1_sub_compHyperplaneReflectionL_le (hν : ν ≠ 0)
       W1p mu (V ⊓ H) 2)‖ ≤ 2 * ‖W1p.gradient (φ : W1p mu V 2)‖ := by
     rw [W1p0.coe_restrictSubCompHyperplaneReflectionL]
     refine (W1p.norm_gradient_restrictL_le _ _).trans ?_
-    rw [W1p.gradient_sub, two_mul]
+    rw [map_sub, two_mul]
     refine (norm_sub_le _ _).trans_eq ?_
     rw [W1p.norm_gradient_compHyperplaneReflectionL]
   refine (congrArg abs h).trans_le ((abs_real_inner_le_norm _ _).trans ?_)

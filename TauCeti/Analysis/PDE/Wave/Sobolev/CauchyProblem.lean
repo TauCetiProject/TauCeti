@@ -1,0 +1,406 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
+public import TauCeti.Analysis.PDE.Wave.Sobolev.Data
+public import TauCeti.Analysis.PDE.Wave.Sobolev.DyadicForcing
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm
+
+/-!
+# The Cauchy problem for the wave equation with `\dot H^γ` data and square-summable forcing
+
+On a nontrivial real inner product space `E` of dimension `n`, let `D = √(-Δ)` and let `Pⱼ`,
+`j ∈ ℤ`, be the homogeneous Littlewood–Paley blocks built from a bump function `φ`. For data
+`f, g ∈ L²(E)` and a forcing `G : ℝ → L²(E)` integrable on `[0, T]`, the Cauchy problem
+
+`∂ₜ²u - Δu = G`, `u(0) = f`, `∂ₜu(0) = g`
+
+is solved by Duhamel's formula (`TauCeti.waveDuhamelSolution`)
+
+`u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`.
+
+This file treats data in the homogeneous Sobolev spaces `f ∈ \dot H^γ = \dot B^γ_{2,2}` and
+`g ∈ \dot H^{γ - 1}` (`TauCeti.HomogeneousBesovSpace`), and a forcing `F(s)` that is a tempered
+distribution at every time `s` of `[0, T]`, known only through its blocks `Gⱼ(s) = Pⱼ F(s)`, which
+are `L²` functions integrable on `[0, T]` with
+
+`∑ⱼ 2^{2jσ} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`, `σ = γ + γ₁ - 1`.
+
+Neither the data nor the forcing need be functions, and the candidate solution is the sum of the
+dyadic Duhamel series
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`,
+
+whose terms are the solutions `waveDuhamelSolution ℂ (f.block j) (g.block j) (G j)`. Let `(q, r)`
+and `(q₁, r₁)` be wave-admissible pairs with `r < ∞`, with Hölder conjugates `p₁` and `r₁'` of `q₁`
+and `r₁`, and let `γ` and `γ₁` be their scaling-critical regularities. Then the series converges:
+there is `U : ℝ → L^r` such that the partial sums converge to `U` in `L^q([0, T]; L^r_x)` along the
+finite sets of scales, with
+
+`‖U‖_{L^q([0, T]; L^r_x)} ≤ C (‖f‖_{\dot H^γ} + ‖g‖_{\dot H^{γ - 1}}`
+`  + (∑ⱼ 2^{2jσ} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)})^{1/2})`
+
+and `C` independent of `T`, of the data and of the forcing; and `U(t)` is Duhamel's formula for
+almost every `t ∈ [0, T]` when the data are `L²` functions and the forcing is a function integrable
+on `[0, T]`. This holds at the pairs `(q, r)` with `2 ≤ q < ∞`, the time exponent `2` in dimension
+`n ≥ 4` only (`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block_sq`),
+and at the pairs `(∞, r)`, `2 ≤ r < ∞`, with `γ = n / 2 - n / r`
+(`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block_sq`).
+
+These are the `ℓ²` counterparts of the theorems of `TauCeti.Analysis.PDE.Wave.CauchyProblem`, where
+the data lie in `\dot B^γ_{2,1}` and `\dot B^{γ - 1}_{2,1}` and the dyadic norms of the forcing are
+summed in `ℓ¹`. Those classes are contained in the ones here, at the price of `r < ∞`, where the
+Littlewood–Paley square function is bounded, and of convergence in mixed norm only. The pairs
+`(q, ∞)` are not covered: there the Besov space `\dot B^γ_{2,1}` is the right space for the data.
+
+The sum `U` is a weak solution of the Cauchy problem on `[0, T)` with the data and forcing summed
+jointly over the blocks, by
+`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`, which needs only the
+convergence of the partial sums in mixed norm. For `1 < r` it is the only such weak solution in
+`L¹([0, T]; L^r_x)`, and so in the Strichartz class `L^q([0, T]; L^r_x)`, by
+`TauCeti.ae_eq_of_hasSum_add_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution`.
+
+## The argument
+
+On `[0, T]` the Duhamel term of each solution is the retarded integral of the forcing restricted to
+`[0, T]` and extended by zero (`TauCeti.waveDuhamelSolution_eq_setIntegral_Iio`), whose blocks are
+those of the restricted forcing `1_{[0, T]} F`. So the partial sums of the series are the sums of
+the partial sums of the three series `∑ⱼ cos(tD) Pⱼ f`, `∑ⱼ D⁻¹ sin(tD) Pⱼ g` and
+`∑ⱼ ∫_{s < t} D⁻¹ sin((t - s)D) 1_{[0, T]}(s) Gⱼ(s) ds`, each of which converges in mixed norm on
+the whole time axis, with its Strichartz estimate
+(`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveCosPropagator_block_sq`,
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveSinPropagator_block_sq`,
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq` and
+their companions at the other pairs). Let `U` be the sum of their limits. The partial sums of the
+Duhamel series then converge to `U` in mixed norm, and the norm of `U` is at most the sum of the
+three norms (`MeasureTheory.tendsto_eLpNorm_eLpNorm_sum_sub`).
+
+## Main declarations
+
+* `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block_sq`: convergence of
+  the dyadic Duhamel series on `[0, T]` with `\dot H^γ` data and square-summable forcing, with the
+  Strichartz estimate of its sum, at the pairs with `2 ≤ q < ∞`.
+* `ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block_sq`: the same
+  at the pairs `(∞, r)`.
+
+## References
+
+* T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
+  Series in Mathematics 106, AMS, 2006, Theorem 2.6 and its proof.
+* M. Keel and T. Tao, *Endpoint Strichartz estimates*, Amer. J. Math. 120 (1998), 955–980,
+  Corollary 1.3.
+-/
+
+public section
+
+noncomputable section
+
+open Filter MeasureTheory Topology TauCeti TemperedDistribution
+open scoped ENNReal NNReal SchwartzMap
+
+namespace ContDiffBump
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
+
+/-- Restricting a forcing to `[0, T]`: if `G(s) = L(F(s))` for `s ∈ [0, T]` and `L 0 = 0`, then
+`1_{[0, T]} G = L ∘ 1_{[0, T]} F` at every time. -/
+private theorem coe_indicator_Icc_eq {T : ℝ} {L : 𝓢'(E, ℂ) → 𝓢'(E, ℂ)} (hL : L 0 = 0)
+    {F : ℝ → 𝓢'(E, ℂ)} {G : ℝ → Lp ℂ 2 (volume : Measure E)}
+    (hG : ∀ s ∈ Set.Icc 0 T, (G s : 𝓢'(E, ℂ)) = L (F s)) (s : ℝ) :
+    (((Set.Icc 0 T).indicator G s : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) =
+      L ((Set.Icc 0 T).indicator F s) := by
+  by_cases hs : s ∈ Set.Icc 0 T
+  · simp only [Set.indicator_of_mem hs, hG s hs]
+  · simp only [Set.indicator_of_notMem hs, Lp.toTemperedDistribution_zero, hL]
+
+/-- If `U₁(t)`, `U₂(t)` and `U₃(t)` are `cos(tD) f₀`, `D⁻¹ sin(tD) g₀` and the retarded integral of
+`1_{[0, T]} G₀` at almost every `t`, then `U₁(t) + U₂(t) + U₃(t)` is Duhamel's formula with data
+`f₀`, `g₀` and forcing `G₀` at almost every `t ∈ [0, T]`. -/
+private theorem ae_restrict_ae_eq_waveDuhamelSolution {r : ℝ≥0∞} {T : ℝ}
+    {U₁ U₂ U₃ : ℝ → Lp ℂ r (volume : Measure E)} {f₀ g₀ : Lp ℂ 2 (volume : Measure E)}
+    {G₀ : ℝ → Lp ℂ 2 (volume : Measure E)}
+    (h₁ : ∀ᵐ t, ⇑(U₁ t) =ᵐ[volume] ⇑(waveCosPropagator ℂ t f₀))
+    (h₂ : ∀ᵐ t, ⇑(U₂ t) =ᵐ[volume] ⇑(waveSinPropagator ℂ t g₀))
+    (h₃ : ∀ᵐ t, ⇑(U₃ t) =ᵐ[volume]
+      ⇑(∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) ((Set.Icc 0 T).indicator G₀ τ))) :
+    ∀ᵐ t ∂volume.restrict (Set.Icc 0 T),
+      ⇑(U₁ t + U₂ t + U₃ t) =ᵐ[volume] ⇑(waveDuhamelSolution ℂ f₀ g₀ G₀ t) := by
+  filter_upwards [ae_restrict_of_ae h₁, ae_restrict_of_ae h₂, ae_restrict_of_ae h₃,
+    ae_restrict_mem measurableSet_Icc] with t ht₁ ht₂ ht₃ ht
+  rw [waveDuhamelSolution_eq_setIntegral_Iio f₀ g₀ G₀ ht.1 ht.2]
+  filter_upwards [ht₁, ht₂, ht₃, Lp.coeFn_add (U₁ t + U₂ t) (U₃ t), Lp.coeFn_add (U₁ t) (U₂ t),
+    Lp.coeFn_add (waveCosPropagator ℂ t f₀ + waveSinPropagator ℂ t g₀)
+      (∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) ((Set.Icc 0 T).indicator G₀ τ)),
+    Lp.coeFn_add (waveCosPropagator ℂ t f₀) (waveSinPropagator ℂ t g₀)] with x hx₁ hx₂ hx₃ hx₄ hx₅
+      hx₆ hx₇
+  simp only [hx₄, Pi.add_apply, hx₅, hx₁, hx₂, hx₃, hx₆, hx₇]
+
+/-- **Assembling the Cauchy problem from its three dyadic series.** If the dyadic series of the
+free evolutions `cos(tD)` and `D⁻¹ sin(tD)` of data in `\dot H^γ` and `\dot H^{γ - 1}`, and the
+dyadic series of the retarded integrals of forcing terms with square-summable blocks, converge in
+`L^q_t L^r_x` on the whole time axis with their Strichartz estimates and agree with the evolutions
+of `L²` data and integrable forcing, then so does the dyadic Duhamel series on `[0, T]`. -/
+private theorem exists_tendsto_of_exists_tendsto_sum_block_sq {q r p₁ r₁' : ℝ≥0∞}
+    [Fact (1 ≤ r)] (hq : 1 ≤ q) {γ σ : ℝ}
+    (hcos : ∃ C : ℝ≥0, ∀ f : HomogeneousBesovSpace ℂ φ γ 2 2,
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦
+          eLpNorm (⇑(U t) - ⇑(∑ j ∈ s, waveCosPropagator ℂ t (f.block j))) r volume) q volume)
+            atTop (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ ∧
+        ∀ f₀ : Lp ℂ 2 (volume : Measure E), f.toDistr = f₀ →
+          ∀ᵐ t, ⇑(U t) =ᵐ[volume] ⇑(waveCosPropagator ℂ t f₀))
+    (hsin : ∃ C : ℝ≥0, ∀ g : HomogeneousBesovSpace ℂ φ (γ - 1) 2 2,
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦
+          eLpNorm (⇑(U t) - ⇑(∑ j ∈ s, waveSinPropagator ℂ t (g.block j))) r volume) q volume)
+            atTop (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖g‖ₑ ∧
+        ∀ g₀ : Lp ℂ 2 (volume : Measure E), g.toDistr = g₀ →
+          ∀ᵐ t, ⇑(U t) =ᵐ[volume] ⇑(waveSinPropagator ℂ t g₀))
+    (hforc : ∃ C : ℝ≥0, ∀ (F : ℝ → 𝓢'(E, ℂ)) (G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)),
+      (∀ j s, (G j s : 𝓢'(E, ℂ)) = homogeneousLittlewoodPaleyBlock ℂ φ j (F s)) →
+      (∀ j, Integrable (G j)) →
+      ∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
+          eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ volume) ^ 2 ≠ ∞ →
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) - ⇑(∑ j ∈ s,
+          ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G j τ))) r volume) q volume) atTop
+            (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤
+          C * (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
+            eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ volume) ^ 2) ^ (2⁻¹ : ℝ) ∧
+        ∀ f : ℝ → Lp ℂ 2 (volume : Measure E), Integrable f → (∀ s, (f s : 𝓢'(E, ℂ)) = F s) →
+          (∀ᵐ t, IntegrableOn (fun τ ↦ waveSinPropagator ℂ (t - τ) (f τ)) (Set.Iio t)) →
+          ∀ᵐ t, ⇑(U t) =ᵐ[volume] ⇑(∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (f τ))) :
+    ∃ C : ℝ≥0, ∀ (T : ℝ) (f : HomogeneousBesovSpace ℂ φ γ 2 2)
+      (g : HomogeneousBesovSpace ℂ φ (γ - 1) 2 2) (F : ℝ → 𝓢'(E, ℂ))
+      (G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)),
+      (∀ j, ∀ s ∈ Set.Icc 0 T,
+        (G j s : 𝓢'(E, ℂ)) = homogeneousLittlewoodPaleyBlock ℂ φ j (F s)) →
+      (∀ j, IntegrableOn (G j) (Set.Icc 0 T)) →
+      ∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
+          eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) ^ 2 ≠
+        ∞ →
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) -
+          ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) q
+            (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) q (volume.restrict (Set.Icc 0 T)) ≤
+          C * (‖f‖ₑ + ‖g‖ₑ + (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
+            eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁
+              (volume.restrict (Set.Icc 0 T))) ^ 2) ^ (2⁻¹ : ℝ)) ∧
+        ∀ (f₀ g₀ : Lp ℂ 2 (volume : Measure E)) (G₀ : ℝ → Lp ℂ 2 (volume : Measure E)),
+          f.toDistr = f₀ → g.toDistr = g₀ → IntegrableOn G₀ (Set.Icc 0 T) →
+          (∀ s ∈ Set.Icc 0 T, (G₀ s : 𝓢'(E, ℂ)) = F s) →
+          ∀ᵐ t ∂volume.restrict (Set.Icc 0 T),
+            ⇑(U t) =ᵐ[volume] ⇑(waveDuhamelSolution ℂ f₀ g₀ G₀ t) := by
+  obtain ⟨C₁, h₁⟩ := hcos
+  obtain ⟨C₂, h₂⟩ := hsin
+  obtain ⟨C₃, h₃⟩ := hforc
+  refine ⟨C₁ + C₂ + C₃, fun T f g F G hG hint hS ↦ ?_⟩
+  -- The forcing restricted to `[0, T]` and extended by zero.
+  set G' : ℤ → ℝ → Lp ℂ 2 (volume : Measure E) := fun j ↦ (Set.Icc 0 T).indicator (G j)
+  have hG' (j : ℤ) : eLpNorm (fun s ↦ eLpNorm (G' j s) r₁' volume) p₁ volume =
+      eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T)) :=
+    eLpNorm_eLpNorm_apply_indicator (T := id) rfl measurableSet_Icc.nullMeasurableSet (G j)
+  obtain ⟨U₁, hU₁, hb₁, ha₁⟩ := h₁ f
+  obtain ⟨U₂, hU₂, hb₂, ha₂⟩ := h₂ g
+  obtain ⟨U₃, hU₃, hb₃, ha₃⟩ := h₃ ((Set.Icc 0 T).indicator F) G'
+    (fun j ↦ coe_indicator_Icc_eq (map_zero _) (hG j))
+    (fun j ↦ (integrable_indicator_iff measurableSet_Icc).2 (hint j)) (by simpa only [hG'] using hS)
+  simp only [hG'] at hb₃
+  have hρ {X : Finset ℤ → ℝ → ℝ≥0∞} (hX : Tendsto (fun s ↦ eLpNorm (X s) q volume) atTop (𝓝 0)) :
+      Tendsto (fun s ↦ eLpNorm (X s) q (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hX (fun _ ↦ zero_le)
+      fun _ ↦ eLpNorm_mono_measure _ Measure.restrict_le_self
+  -- On `[0, T]` the partial sums of the Duhamel series are the sums of those of the three series.
+  obtain ⟨hlim, hle⟩ := tendsto_eLpNorm_eLpNorm_sum_sub (s := Finset.univ)
+    (A := fun s t ↦ ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)
+    (B := ![fun s t ↦ ∑ j ∈ s, waveCosPropagator ℂ t (f.block j),
+      fun s t ↦ ∑ j ∈ s, waveSinPropagator ℂ t (g.block j),
+      fun s t ↦ ∑ j ∈ s, ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G' j τ)])
+    (U := ![U₁, U₂, U₃]) hq
+    (fun s ↦ s.aestronglyMeasurable_fun_sum fun j _ ↦
+      aestronglyMeasurable_waveDuhamelSolution_restrict _ _ (hint j).aestronglyMeasurable)
+    (by
+      filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht s
+      simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, G', ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ ↦ waveDuhamelSolution_eq_setIntegral_Iio _ _ _ ht.1 ht.2)
+    (fun k _ ↦ by fin_cases k; exacts [hρ hU₁, hρ hU₂, hρ hU₃])
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons] at hlim hle
+  refine ⟨fun t ↦ U₁ t + U₂ t + U₃ t, hlim, hle.trans ?_, fun f₀ g₀ G₀ hf hg hG₀ hFG ↦ ?_⟩
+  · -- The Strichartz estimate is the sum of the three estimates.
+    refine (add_le_add (add_le_add
+      ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans hb₁)
+      ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans hb₂))
+      ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans hb₃)).trans ?_
+    rw [ENNReal.coe_add, ENNReal.coe_add, add_mul, add_mul]
+    gcongr
+    · exact le_add_right le_self_add
+    · exact le_add_right le_add_self
+    · exact le_add_self
+  -- For `L²` data and integrable forcing, the three limits are the three terms of Duhamel's
+  -- formula, the last with the forcing restricted to `[0, T]`.
+  exact ae_restrict_ae_eq_waveDuhamelSolution (ha₁ f₀ hf) (ha₂ g₀ hg) (ha₃ _
+    ((integrable_indicator_iff measurableSet_Icc).2 hG₀) (coe_indicator_Icc_eq (L := id) rfl hFG)
+    (ae_of_all _ fun t ↦ (integrable_waveSinPropagator_sub_apply_indicator_Icc hG₀ t).integrableOn))
+
+variable [Nontrivial E]
+
+/-- **The Cauchy problem with `\dot H^γ` data and square-summable forcing.** Let `E` be nontrivial
+of dimension `n`, let `Pⱼ` be the homogeneous Littlewood–Paley blocks built from `φ`, let `(q, r)`
+be wave-admissible, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 ≤ q < ∞` and `r < ∞`, and let
+`(q₁, r₁)` be wave-admissible with `2 ≤ q₁ ≤ ∞`, with Hölder conjugates `p₁` and `r₁'`, where
+`q = 2` and `q₁ = 2` are allowed only in dimension `n ≥ 4`. Put `γ = n / 2 - n / r - 1 / q` and
+`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that the following holds for every `T`, all data
+`f ∈ \dot H^γ = \dot B^γ_{2,2}` and `g ∈ \dot H^{γ - 1}`, and every family `F(s)` of tempered
+distributions whose blocks `Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]` are `L²` functions,
+integrable on `[0, T]`, with `∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the
+dyadic series
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
+
+converges in `L^q([0, T]; L^r_x)` to some `U : ℝ → L^r`, with
+
+`‖U‖_{L^q([0, T]; L^r_x)} ≤ C (‖f‖_{\dot H^γ} + ‖g‖_{\dot H^{γ - 1}}`
+`  + (∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)})^{1/2})`,
+
+and if the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
+integrable on `[0, T]`, then `U(t)` is Duhamel's formula `waveDuhamelSolution ℂ f₀ g₀ G₀ t` for
+almost every `t ∈ [0, T]`. -/
+theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block_sq {q : ℝ≥0}
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] (hq : 2 ≤ q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr : r ≠ ∞)
+    (hq2 : q = 2 → 3 < Module.finrank ℝ E)
+    {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁] [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁)
+    (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ (T : ℝ) (f : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
+        Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) 2 2)
+      (g : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
+        Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹ - 1) 2 2) (F : ℝ → 𝓢'(E, ℂ))
+      (G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)),
+      (∀ j, ∀ s ∈ Set.Icc 0 T,
+        (G j s : 𝓢'(E, ℂ)) = homogeneousLittlewoodPaleyBlock ℂ φ j (F s)) →
+      (∀ j, IntegrableOn (G j) (Set.Icc 0 T)) →
+      ∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) / 2 -
+          Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) + ((Module.finrank ℝ E : ℝ) / 2 -
+          Module.finrank ℝ E * (r₁⁻¹).toReal - (q₁⁻¹).toReal) - 1)) *
+          eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) ^ 2 ≠
+        ∞ →
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) -
+          ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) q
+            (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) q (volume.restrict (Set.Icc 0 T)) ≤
+          C * (‖f‖ₑ + ‖g‖ₑ + (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^
+            (((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹) +
+              ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal -
+                (q₁⁻¹).toReal) - 1)) *
+            eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁
+              (volume.restrict (Set.Icc 0 T))) ^ 2) ^ (2⁻¹ : ℝ)) ∧
+        ∀ (f₀ g₀ : Lp ℂ 2 (volume : Measure E)) (G₀ : ℝ → Lp ℂ 2 (volume : Measure E)),
+          f.toDistr = f₀ → g.toDistr = g₀ → IntegrableOn G₀ (Set.Icc 0 T) →
+          (∀ s ∈ Set.Icc 0 T, (G₀ s : 𝓢'(E, ℂ)) = F s) →
+          ∀ᵐ t ∂volume.restrict (Set.Icc 0 T),
+            ⇑(U t) =ᵐ[volume] ⇑(waveDuhamelSolution ℂ f₀ g₀ G₀ t) := by
+  -- The retarded estimate is stated with the extended real time exponent `(q : ℝ≥0∞)`.
+  have hqinv : (((q : ℝ≥0∞))⁻¹).toReal = (q : ℝ)⁻¹ := by
+    rw [ENNReal.toReal_inv, ENNReal.coe_toReal]
+  have hqr' : 2 * (((q : ℝ≥0∞))⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2 := by
+    rwa [hqinv, ← div_eq_mul_inv]
+  have hforc := φ.exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq
+    (p₁ := p₁) (r₁' := r₁') (by exact_mod_cast hq) ENNReal.coe_ne_top hr hqr'
+    (fun h ↦ hq2 (by exact_mod_cast h)) hq₁ hqr₁ hq₁2
+  simp only [hqinv] at hforc
+  rcases hq.lt_or_eq with hq | rfl
+  · exact φ.exists_tendsto_of_exists_tendsto_sum_block_sq
+      (by exact_mod_cast one_le_two.trans hq.le)
+      (φ.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveCosPropagator_block_sq hq hqr hr)
+      (φ.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveSinPropagator_block_sq hq hqr hr) hforc
+  · -- At `q = 2` the data series converge by the estimates from the endpoint on.
+    have hr' : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+        ((Module.finrank ℝ E : ℝ) - 1) / 2 := by
+      simpa using hqr
+    rw [NNReal.coe_ofNat, ENNReal.coe_ofNat] at hforc ⊢
+    exact φ.exists_tendsto_of_exists_tendsto_sum_block_sq one_le_two
+      (φ.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveCosPropagator_block_sq_of_le_endpoint
+        (hq2 rfl) hr' hr)
+      (φ.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveSinPropagator_block_sq_of_le_endpoint
+        (hq2 rfl) hr' hr) hforc
+
+/-- **The Cauchy problem with `\dot H^γ` data and square-summable forcing, at the pairs
+`(∞, r)`.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the homogeneous Littlewood–Paley
+blocks built from `φ`, let `2 ≤ r < ∞` and `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible
+with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and `r₁'`, where `q₁ = 2` only in
+dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that the following
+holds for every `T`, all data `f ∈ \dot H^γ = \dot B^γ_{2,2}` and `g ∈ \dot H^{γ - 1}`, and every
+family `F(s)` of tempered distributions whose blocks `Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]`
+are `L²` functions, integrable on `[0, T]`, with
+`∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the dyadic series
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
+
+converges in `L^∞([0, T]; L^r_x)` to some `U : ℝ → L^r`, with
+
+`‖U‖_{L^∞([0, T]; L^r_x)} ≤ C (‖f‖_{\dot H^γ} + ‖g‖_{\dot H^{γ - 1}}`
+`  + (∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Gⱼ‖²_{L^{p₁}([0, T]; L^{r₁'}_x)})^{1/2})`,
+
+and if the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
+integrable on `[0, T]`, then `U(t)` is Duhamel's formula `waveDuhamelSolution ℂ f₀ g₀ G₀ t` for
+almost every `t ∈ [0, T]`. At `r = 2` this is the energy class, with `γ = 0`. -/
+theorem exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block_sq {r : ℝ≥0∞}
+    (hr : 2 ≤ r) (hr_top : r ≠ ∞) {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁]
+    [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
+    (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ (T : ℝ) (f : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
+        Module.finrank ℝ E * (r⁻¹).toReal) 2 2)
+      (g : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
+        Module.finrank ℝ E * (r⁻¹).toReal - 1) 2 2) (F : ℝ → 𝓢'(E, ℂ))
+      (G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)),
+      (∀ j, ∀ s ∈ Set.Icc 0 T,
+        (G j s : 𝓢'(E, ℂ)) = homogeneousLittlewoodPaleyBlock ℂ φ j (F s)) →
+      (∀ j, IntegrableOn (G j) (Set.Icc 0 T)) →
+      ∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ (((Module.finrank ℝ E : ℝ) / 2 -
+          Module.finrank ℝ E * (r⁻¹).toReal) + ((Module.finrank ℝ E : ℝ) / 2 -
+          Module.finrank ℝ E * (r₁⁻¹).toReal - (q₁⁻¹).toReal) - 1)) *
+          eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) ^ 2 ≠
+        ∞ →
+      ∃ U : ℝ → Lp ℂ r (volume : Measure E),
+        Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) -
+          ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) ∞
+            (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0) ∧
+        eLpNorm (fun t ↦ ‖U t‖ₑ) ∞ (volume.restrict (Set.Icc 0 T)) ≤
+          C * (‖f‖ₑ + ‖g‖ₑ + (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^
+            (((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal) +
+              ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal -
+                (q₁⁻¹).toReal) - 1)) *
+            eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁
+              (volume.restrict (Set.Icc 0 T))) ^ 2) ^ (2⁻¹ : ℝ)) ∧
+        ∀ (f₀ g₀ : Lp ℂ 2 (volume : Measure E)) (G₀ : ℝ → Lp ℂ 2 (volume : Measure E)),
+          f.toDistr = f₀ → g.toDistr = g₀ → IntegrableOn G₀ (Set.Icc 0 T) →
+          (∀ s ∈ Set.Icc 0 T, (G₀ s : 𝓢'(E, ℂ)) = F s) →
+          ∀ᵐ t ∂volume.restrict (Set.Icc 0 T),
+            ⇑(U t) =ᵐ[volume] ⇑(waveDuhamelSolution ℂ f₀ g₀ G₀ t) :=
+  have : Fact (1 ≤ r) := ⟨one_le_two.trans hr⟩
+  φ.exists_tendsto_of_exists_tendsto_sum_block_sq le_top
+    (φ.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveCosPropagator_block_sq hr hr_top)
+    (φ.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveSinPropagator_block_sq hr hr_top)
+    (φ.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq
+      (p₁ := p₁) (r₁' := r₁') hr hr_top hq₁ hr₁ hqr₁ hq₁2)
+
+end ContDiffBump

@@ -57,25 +57,6 @@ variable (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB)
   (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC)
   (P : DGBimoduleCat.{uR, uC, uD, uP} hC hD)
 
--- Transport the graded actions through the characteristic equation of `ofDecomposition`.
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒞).opposite.piece
-    (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul 𝒞 (InternalGrading.ofDecomposition P.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 local notation "G" => InternalGrading.ofDecomposition M.grading
 local notation "H" => InternalGrading.ofDecomposition N.grading
 local notation "I" => InternalGrading.ofDecomposition P.grading
@@ -97,7 +78,7 @@ def tensorAssoc : tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
        map_mem' := fun {p z} hz ↦ by
          have hz' := (isHomogeneous_assoc G H I).map_mem
            (by simpa only [hMN] using hz)
-         simpa only [add_zero, hNP, LinearEquiv.coe_coe, LinearMap.coe_mk,
+         simpa only [add_zero, hNP, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
            AddHom.coe_mk, e] using hz'
        map_d' := fun z ↦
          (assoc_differential M.isDGRightModule N.isDGBimodule P.isDGLeftModule z).symm },
@@ -113,7 +94,7 @@ def tensorAssoc : tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
        map_mem' := fun {p z} hz ↦ by
          have hz' := (isHomogeneous_assoc_symm G H I).map_mem
            (by simpa only [hNP] using hz)
-         simpa only [add_zero, hMN, LinearEquiv.coe_coe, LinearMap.coe_mk,
+         simpa only [add_zero, hMN, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
            AddHom.coe_mk, e] using hz'
        map_d' := fun z ↦
          (assoc_symm_differential M.isDGRightModule N.isDGBimodule P.isDGLeftModule z).symm },
@@ -148,7 +129,7 @@ theorem tensorAssoc_hom_tmul (m : M) (n : N) (p : P) :
     (tensorAssoc M N P).hom (tmul R C (tmul R B m n) p) =
       tmul R B m (tmul R C n p) := by
   simpa only [LinearMap.restrictScalars_apply, DGRightModuleHom.coe_toLinearMap,
-    DGBimoduleHom.coe_val, LinearEquiv.coe_coe, assoc_tmul] using
+    DGBimoduleHom.coe_val, LinearEquiv.coe_toLinearMap, assoc_tmul] using
     LinearMap.congr_fun (tensorAssoc_hom_toLinearMap M N P) (tmul R C (tmul R B m n) p)
 
 /-- Inverse reassociation restores the original parentheses on pure tensors. -/
@@ -157,7 +138,7 @@ theorem tensorAssoc_inv_tmul (m : M) (n : N) (p : P) :
     (tensorAssoc M N P).inv (tmul R B m (tmul R C n p)) =
       tmul R C (tmul R B m n) p := by
   simpa only [LinearMap.restrictScalars_apply, DGRightModuleHom.coe_toLinearMap,
-    DGBimoduleHom.coe_val, LinearEquiv.coe_coe, assoc_symm_tmul] using
+    DGBimoduleHom.coe_val, LinearEquiv.coe_toLinearMap, assoc_symm_tmul] using
     LinearMap.congr_fun (tensorAssoc_inv_toLinearMap M N P) (tmul R B m (tmul R C n p))
 
 variable {M N P}

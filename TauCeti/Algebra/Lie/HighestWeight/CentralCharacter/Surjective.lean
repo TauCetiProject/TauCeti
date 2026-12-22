@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
-public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.LeadingTerm
+public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Injective
 
 /-!
 # Surjectivity of the Harish-Chandra projection
@@ -85,15 +85,8 @@ private theorem exists_mem_pbwFiltration_hcProjectionLinear_sub_mem_wordFiltrati
   let z : Subalgebra.center K (U L) :=
     ⟨_, UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_center K L n hn
       (p := ⟨p, hpn⟩) hp⟩
-  refine ⟨z, hz, ?_⟩
-  -- translation by `-ρ` changes `hcProjection b z` only in degree `< n`, and the leading term of
-  -- `hcProjection b z` is the restriction of `p`
-  have htrans := _root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious
-    (-weylVector (IsKilling.rootSystem H) b) (hcProjection_mem_wordFiltration b (z := z) hz)
-  have hlead := hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn ⟨p, hpn⟩
-    (z := z) rfl
-  rw [hcProjectionLinear_apply]
-  simpa only [sub_add_sub_cancel, AlgHom.toLinearMap_apply] using add_mem htrans hlead
+  exact ⟨z, hz, hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn
+    ⟨p, hpn⟩ (z := z) rfl⟩
 
 /-- The induction behind `TauCeti.exists_mem_pbwFiltration_hcProjectionLinear_eq`, stated with the
 preceding filtration steps so that degree zero is the base case. -/

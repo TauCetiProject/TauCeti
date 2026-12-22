@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Algebra.SeparatingIdeal.Primitive
 public import TauCeti.Analysis.Normed.Ring.Primitive
 public import TauCeti.Topology.Algebra.Module.Baire
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Separating ideals modulo the radical
@@ -54,33 +55,36 @@ namespace Submodule.IsSeparatingIdeal
 
 variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B] {J : Submodule ℂ B}
 
+/-- In a sequence of primitive ideals `P n` in which no ideal contains an earlier one, let `c` lie
+outside every `P m` with `m ≥ n`. Then Baire category in the Banach space `P n` gives `b ∈ P n`
+with `c * b` outside every `P m` with `m > n`. -/
+private theorem exists_mem_forall_mul_notMem (P : ℕ → Ideal B) (hP : ∀ n, (P n).IsPrimitive)
+    (hPP : ∀ m n, m < n → ¬ P m ≤ P n) (n : ℕ) (c : B) (hc : ∀ m, n ≤ m → c ∉ P m) :
+    ∃ b ∈ P n, ∀ m, n < m → c * b ∉ P m := by
+  let K : Submodule ℂ B := (P n).restrictScalars ℂ
+  have : CompleteSpace K := (hP n).isClosed.completeSpace_coe
+  let F : ℕ → Submodule ℂ K := fun k ↦
+    ((P (n + k + 1)).restrictScalars ℂ).comap (LinearMap.mulLeft ℂ c ∘ₗ K.subtype)
+  have hFc (k : ℕ) : IsClosed (F k : Set K) :=
+    (hP _).isClosed.preimage (continuous_const.mul continuous_subtypeVal)
+  -- `F k = ⊤` would force `P n ≤ P (n + k + 1)`, as `P (n + k + 1)` is prime.
+  have hFt (k : ℕ) : F k ≠ ⊤ := by
+    intro htop
+    refine hPP n (n + k + 1) (by omega) fun x hx ↦ ?_
+    refine ((hP _).mem_or_mem_of_forall_mul_mul_mem fun r ↦ ?_).resolve_left (hc _ (by omega))
+    have : (⟨r * x, (P n).mul_mem_left r hx⟩ : K) ∈ F k := htop ▸ Submodule.mem_top
+    simpa [F, K, mul_assoc] using this
+  obtain ⟨x, hx⟩ := Submodule.exists_forall_notMem_of_isClosed F hFc hFt
+  refine ⟨x, x.property, fun m hm ↦ ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hm
+  simpa [F, K] using hx k
+
 /-- There is no sequence of primitive ideals `P n`, none containing the separating ideal `J`,
 in which no ideal contains an earlier one. -/
 private theorem false_of_forall_not_le (hJ : J.IsSeparatingIdeal) (P : ℕ → Ideal B)
     (hP : ∀ n, (P n).IsPrimitive) (hJP : ∀ n, ¬ J ≤ (P n).restrictScalars ℂ)
     (hPP : ∀ m n, m < n → ¬ P m ≤ P n) : False := by
-  -- Given `c` outside every `P m` with `m ≥ n`, Baire category in the Banach space `P n` gives
-  -- `b ∈ P n` with `c * b` outside every `P m` with `m > n`.
-  have step (n : ℕ) (c : B) (hc : ∀ m, n ≤ m → c ∉ P m) :
-      ∃ b ∈ P n, ∀ m, n < m → c * b ∉ P m := by
-    let K : Submodule ℂ B := (P n).restrictScalars ℂ
-    have : CompleteSpace K := (hP n).isClosed.completeSpace_coe
-    let F : ℕ → Submodule ℂ K := fun k ↦
-      ((P (n + k + 1)).restrictScalars ℂ).comap (LinearMap.mulLeft ℂ c ∘ₗ K.subtype)
-    have hFc (k : ℕ) : IsClosed (F k : Set K) :=
-      (hP _).isClosed.preimage (continuous_const.mul continuous_subtypeVal)
-    -- `F k = ⊤` would force `P n ≤ P (n + k + 1)`, as `P (n + k + 1)` is prime.
-    have hFt (k : ℕ) : F k ≠ ⊤ := by
-      intro htop
-      refine hPP n (n + k + 1) (by omega) fun x hx ↦ ?_
-      refine ((hP _).mem_or_mem_of_forall_mul_mul_mem fun r ↦ ?_).resolve_left (hc _ (by omega))
-      have : (⟨r * x, (P n).mul_mem_left r hx⟩ : K) ∈ F k := htop ▸ Submodule.mem_top
-      simpa [F, K, mul_assoc] using this
-    obtain ⟨x, hx⟩ := Submodule.exists_forall_notMem_of_isClosed F hFc hFt
-    refine ⟨x, x.property, fun m hm ↦ ?_⟩
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hm
-    simpa [F, K] using hx k
-  choose g hgP hg using step
+  choose g hgP hg using exists_mem_forall_mul_notMem P hP hPP
   -- The partial products `C n = b 0 ⋯ b (n - 1)` lie outside every `P m` with `m ≥ n`.
   let C : (n : ℕ) → {c : B // ∀ m, n ≤ m → c ∉ P m} := fun n ↦
     Nat.rec ⟨1, fun m _ h ↦ (hP m).ne_top ((P m).eq_top_of_isUnit_mem h isUnit_one)⟩
@@ -102,7 +106,7 @@ private theorem false_of_forall_not_le (hJ : J.IsSeparatingIdeal) (P : ℕ → I
     exact (P n).mul_mem_right y ((P n).mul_mem_left _ (hgP n _ _))
   -- `W n` does not: as `P n` is prime and `J ⊄ P n`, some `C n * j` with `j ∈ J` avoids `P n`.
   have hnle (n : ℕ) : ¬ W n ≤ (P n).restrictScalars ℂ := by
-    obtain ⟨j, hj, hjP⟩ := IsConcreteLE.not_le_iff_exists.mp (hJP n)
+    obtain ⟨j, hj, hjP⟩ := not_le_iff_exists_mem_notMem.mp (hJP n)
     intro h
     refine ((hP n).mem_or_mem_of_forall_mul_mul_mem (a := (C n).val) (b := j) fun r ↦ ?_).elim
       ((C n).property n le_rfl) hjP

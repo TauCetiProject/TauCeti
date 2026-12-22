@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Integral subgroups of restricted products
@@ -24,6 +25,16 @@ subgroups, and its product with a distinguished factor carrying no integrality c
 are the shapes in which restricted products appear when a family of local groups is assembled
 into an adelic one: the finite adelic points, and the full adelic points with the archimedean
 factor set apart.
+
+Every neighbourhood of the identity in a restricted product contains the elements lying in the
+reference subgroups at every index and trivial on some finite set of indices
+(`RestrictedProduct.exists_finset_forall_mem_of_mem_nhds_one`); for discrete factors these form
+arbitrarily small open subgroups
+(`RestrictedProduct.exists_isOpen_subgroup_subset_of_mem_nhds_one`).
+Dividing an element by its coordinates on a finite set of indices trivialises it there
+(`RestrictedProduct.div_prod_mulSingle_apply`). The operation `RestrictedProduct.mulIndicator`
+retains a point on a finite set and takes value one elsewhere. Its empty-set and insertion
+formulas describe the finite multiplicative indicators.
 
 Every construction and theorem here is also stated for additive groups (`integralAddSubgroup`,
 `RestrictedProductAddGroup`, `CompactOpenAddSubgroups`, …).
@@ -222,3 +233,117 @@ theorem CompactOpenSubgroups.ext {K L : CompactOpenSubgroups G}
   rfl
 
 end TauCeti
+
+namespace RestrictedProduct
+
+open Topology TauCeti
+
+variable {ι : Type*}
+
+/-- Every neighbourhood of `1` in a restricted product contains the elements lying in the
+reference subobjects at every index and equal to `1` on some finite set of indices. -/
+@[to_additive /-- Every neighbourhood of `0` in a restricted product contains the elements lying
+in the reference subobjects at every index and vanishing on some finite set of indices. -/]
+theorem exists_finset_forall_mem_of_mem_nhds_one {R : ι → Type*} [∀ i, One (R i)]
+    [∀ i, TopologicalSpace (R i)] {S : ι → Type*} [∀ i, SetLike (S i) (R i)]
+    [∀ i, OneMemClass (S i) (R i)] {C : ∀ i, S i} {s : Set (Πʳ i, [R i, (C i : Set (R i))])}
+    (hs : s ∈ 𝓝 1) :
+    ∃ T : Finset ι, ∀ z : Πʳ i, [R i, (C i : Set (R i))],
+      (∀ i, z i ∈ C i) → (∀ i ∈ T, z i = 1) → z ∈ s := by
+  let f := structureMap R (fun i ↦ (C i : Set (R i))) cofinite
+  have hf : Continuous f := isEmbedding_structureMap.continuous
+  have hs' : f ⁻¹' s ∈ 𝓝 (fun i ↦ ⟨1, one_mem (C i)⟩ : ∀ i, (C i : Set (R i))) :=
+    hf.continuousAt.preimage_mem_nhds hs
+  obtain ⟨T, hT⟩ := TauCeti.exists_finset_forall_mem_of_mem_nhds hs'
+  exact ⟨T, fun z hz hzT ↦ hT (fun i ↦ ⟨z i, hz i⟩) fun i hi ↦ Subtype.ext (hzT i hi)⟩
+
+/-- A restricted product of discrete groups has arbitrarily small open subgroups: every
+neighbourhood of `1` contains the open subgroup of the elements lying in the reference subgroups
+at every index and equal to `1` on some finite set of indices. -/
+@[to_additive /-- A restricted product of discrete additive groups has arbitrarily small open
+additive subgroups: every neighbourhood of `0` contains the open additive subgroup of the elements
+lying in the reference subgroups at every index and vanishing on some finite set of indices. -/]
+theorem exists_isOpen_subgroup_subset_of_mem_nhds_one {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, DiscreteTopology (G i)] {C : ∀ i, Subgroup (G i)}
+    {s : Set (Πʳ i, [G i, (C i : Set (G i))])} (hs : s ∈ 𝓝 1) :
+    ∃ V : Subgroup (Πʳ i, [G i, (C i : Set (G i))]),
+      IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
+  classical
+  obtain ⟨T, hT⟩ := exists_finset_forall_mem_of_mem_nhds_one hs
+  refine ⟨integralSubgroupOf C fun i ↦ if i ∈ T then ⊥ else C i,
+    isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
+      (Filter.Eventually.mono (T.finite_toSet.compl_mem_cofinite : ∀ᶠ i in cofinite, i ∉ T)
+        fun i hi ↦ by split_ifs with h'; exacts [absurd h' hi, le_rfl]),
+    fun z hz ↦ hT z (fun i ↦ ?_) fun i hi ↦ ?_⟩
+  · have hzi := (mem_integralSubgroupOf _ _ z).mp hz i
+    split_ifs at hzi
+    · rw [Subgroup.mem_bot.mp hzi]
+      exact one_mem _
+    · exact hzi
+  · simpa only [hi, ite_true, Subgroup.mem_bot] using (mem_integralSubgroupOf _ _ z).mp hz i
+
+/-- Dividing `y` by its coordinates at a finite set `T` of indices leaves an element equal to `1`
+on `T` and agreeing with `y` off `T`. -/
+@[to_additive /-- Subtracting from `y` its coordinates at a finite set `T` of indices leaves an
+element vanishing on `T` and agreeing with `y` off `T`. -/]
+theorem div_prod_mulSingle_apply [DecidableEq ι] {G : ι → Type*} [∀ i, CommGroup (G i)]
+    {S : ι → Type*} [∀ i, SetLike (S i) (G i)] [∀ i, SubgroupClass (S i) (G i)] {C : ∀ i, S i}
+    (y : Πʳ i, [G i, (C i : Set (G i))]) (T : Finset ι) (i : ι) :
+    (y / ∏ j ∈ T, mulSingle C j (y j)) i = if i ∈ T then 1 else y i := by
+  have hprod : (∏ j ∈ T, mulSingle C j (y j)) i = if i ∈ T then y i else 1 :=
+    (map_prod (evalMonoidHom (B := C) (𝓕 := cofinite) G i) _ T).trans
+      (Finset.prod_pi_mulSingle i (fun j ↦ y j) T)
+  rw [div_apply, hprod]
+  split_ifs <;> simp
+
+section MulIndicator
+
+variable [DecidableEq ι] {G A : ι → Type*}
+  [∀ i, SetLike (A i) (G i)] {B : ∀ i, A i}
+
+section One
+
+variable [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
+
+/-- The multiplicative indicator of a restricted-product element keeps its coordinates in `S`
+and takes value one elsewhere. -/
+@[to_additive /-- The indicator of a restricted-product element keeps its coordinates in `S`
+and takes value zero elsewhere. -/]
+def mulIndicator (x : Πʳ i, [G i, B i]) (S : Finset ι) : Πʳ i, [G i, B i] :=
+  ⟨fun i ↦ if i ∈ S then x i else 1,
+    Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
+      dsimp only
+      split_ifs with hiS
+      · exact (hi hiS).elim
+      · exact one_mem (B i)⟩
+
+/-- The multiplicative indicator agrees with the original element on the finite set. -/
+@[to_additive (attr := simp) /-- The indicator agrees with the original element
+on the finite set. -/]
+theorem mulIndicator_apply (x : Πʳ i, [G i, B i]) (S : Finset ι) (i : ι) :
+    x.mulIndicator S i = if i ∈ S then x i else 1 := (rfl)
+
+/-- The multiplicative indicator of the empty set is the identity element. -/
+@[to_additive (attr := simp) /-- The indicator of the empty set is the zero element. -/]
+theorem mulIndicator_empty (x : Πʳ i, [G i, B i]) : x.mulIndicator ∅ = 1 := by
+  ext i
+  simp
+
+end One
+
+/-- Inserting a new index into the multiplicative indicator multiplies it by the single element. -/
+@[to_additive /-- Inserting a new index into the indicator adds
+the corresponding single element. -/]
+theorem mulIndicator_insert [∀ i, MulOneClass (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    (x : Πʳ i, [G i, B i]) {i : ι} {S : Finset ι} (hi : i ∉ S) :
+    x.mulIndicator (insert i S) = mulSingle B i (x i) * x.mulIndicator S := by
+  ext j
+  rw [mul_apply]
+  by_cases hji : j = i
+  · subst j
+    simp [hi]
+  · simp [hji, mulSingle_eq_of_ne _ _ hji]
+
+end MulIndicator
+
+end RestrictedProduct

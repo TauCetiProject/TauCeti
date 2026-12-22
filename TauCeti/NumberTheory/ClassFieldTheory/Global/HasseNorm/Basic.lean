@@ -104,7 +104,7 @@ theorem map_unitsToIdeles_cyclicClass_eq_zero_iff (a : Kˣ) :
       sub_eq_zero]
     apply Rep.toAdditive.injective
     apply Additive.toMul.injective
-    exact (idele_smul_def g _).trans (Units.ext ((mem_range_ideleExtension_iff K L).1 ⟨_, rfl⟩ g))
+    exact smul_ideleExtension g _
   -- By naturality of two-periodicity, the image of the class of `a` in `H²(G, I_L)` is the
   -- periodicity class of its principal idele.
   have key : groupCohomology.map (MonoidHom.id _) (unitsToIdeles K L) 2

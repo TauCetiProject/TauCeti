@@ -13,12 +13,15 @@ public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LinearDisjoint
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Relative algebraic closure: finiteness and extension of scalars
@@ -66,7 +69,10 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
   algebraically closed field `L` over `k`, then `k` is integrally closed in the commutative
   `k`-algebra `A` (and `algebraicClosure k K = ⊥` when `K` is a field).
 * `TauCeti.isDomain_tensorProduct_of_isIntegrallyClosedIn`: exact constants give a domain after
-  a separable algebraic extension of scalars.
+  a separable algebraic extension of scalars, and
+  `TauCeti.isField_tensorProduct_of_isIntegrallyClosedIn`: this domain is a field.
+* `TauCeti.countable_algebraicClosure`: the relative algebraic closure of a countable field is
+  countable.
 * `TauCeti.isAlgebraic_rat_algebraicClosure`: the algebraic closure of `ℚ` in a field `K` is
   algebraic over `ℚ` for the `ℚ`-algebra structure `DivisionRing.toRatAlgebra` that instance
   search finds on it, which differs from the intermediate field's own structure.
@@ -167,6 +173,13 @@ theorem isDomain_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosed
   exact ((Algebra.TensorProduct.congr e.equivFieldRange.symm (AlgEquiv.refl : K ≃ₐ[k] K)).trans
     (Algebra.TensorProduct.comm k L K)).symm.toMulEquiv.isDomain
 
+/-- A field with exact constants stays a field after extending scalars by a separable algebraic
+extension of the constants. -/
+theorem isField_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k K)
+    (L : Type*) [Field L] [Algebra k L] [Algebra.IsSeparable k L] : IsField (K ⊗[k] L) :=
+  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex L
+  Algebra.TensorProduct.isField_of_isAlgebraic k K L (.inr inferInstance)
+
 /-- If `A ⊗[k] L` is a domain for some algebraically closed field `L` over `k`, then `k` is
 integrally closed in the commutative `k`-algebra `A`. -/
 theorem isIntegrallyClosedIn_of_isDomain_tensorProduct {k A : Type*} [Field k] [CommRing A]
@@ -197,6 +210,12 @@ theorem algebraicClosure_eq_bot_of_isDomain_tensorProduct (L : Type*) [Field L] 
     [IsAlgClosed L] [IsDomain (K ⊗[k] L)] : algebraicClosure k K = ⊥ :=
   algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mpr
     (isIntegrallyClosedIn_of_isDomain_tensorProduct (k := k) (A := K) L)
+
+/-- The relative algebraic closure of a countable field `k` in `K` is countable: there are only
+countably many polynomials over `k`, each with finitely many roots. -/
+instance countable_algebraicClosure [Countable k] : Countable (algebraicClosure k K) :=
+  Set.Countable.to_subtype <|
+    (Algebraic.countable k K).mono (s₁ := algebraicClosure k K) fun _ ↦ mem_algebraicClosure_iff.mp
 
 end TauCeti
 

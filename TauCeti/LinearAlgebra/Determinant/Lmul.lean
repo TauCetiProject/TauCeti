@@ -32,6 +32,6 @@ theorem det_lmul_pi (f : ι → R) : LinearMap.det (Algebra.lmul R (ι → R) f)
   have : Algebra.lmul R (ι → R) f = Matrix.toLin' (Matrix.diagonal f) := by
     ext v i
     simp [Matrix.mulVec_diagonal]
-  rw [this, LinearMap.det_toLin', Matrix.det_diagonal]
+  rw [this, Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_diagonal]
 
 end LinearMap

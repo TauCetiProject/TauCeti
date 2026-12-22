@@ -60,6 +60,23 @@ abbrev covariantDefect (φ : M₁ →ₗ[A] M₂) (Y : Type*) [AddCommGroup Y] [
     [IsScalarTower k A Y] : Type _ :=
   (M₁ →ₗ[A] Y) ⧸ range (φ.lcomp k Y)
 
+/-- The contravariant defect of a split epimorphism vanishes: every `g : X → M₃` factors as
+`ψ ∘ (s ∘ g)` through a section `s` of `ψ`. -/
+theorem subsingleton_contravariantDefect_of_comp_eq_id {ψ : M₂ →ₗ[A] M₃} (s : M₃ →ₗ[A] M₂)
+    (h : ψ ∘ₗ s = id) (X : Type*) [AddCommGroup X] [Module A X] :
+    Subsingleton (contravariantDefect k ψ X) :=
+  Submodule.Quotient.subsingleton_iff.2 <| eq_top_iff.2 fun g _ ↦
+    ⟨s ∘ₗ g, by rw [compRight_apply, ← comp_assoc, h, id_comp]⟩
+
+omit [Module k M₁] [IsScalarTower k A M₁] [Module k M₂] [IsScalarTower k A M₂] in
+/-- The covariant defect of a split monomorphism vanishes: every `g : M₁ → Y` factors as
+`(g ∘ r) ∘ φ` through a retraction `r` of `φ`. -/
+theorem subsingleton_covariantDefect_of_comp_eq_id {φ : M₁ →ₗ[A] M₂} (r : M₂ →ₗ[A] M₁)
+    (h : r ∘ₗ φ = id) (Y : Type*) [AddCommGroup Y] [Module A Y] [Module k Y]
+    [IsScalarTower k A Y] : Subsingleton (covariantDefect k φ Y) :=
+  Submodule.Quotient.subsingleton_iff.2 <| eq_top_iff.2 fun g _ ↦
+    ⟨g ∘ₗ r, by rw [lcomp_apply', comp_assoc, h, comp_id]⟩
+
 end Defects
 
 section DefectMaps

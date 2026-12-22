@@ -13,7 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 The cocharacter opposite to `λ` is `t ↦ λ(t⁻¹)`. The intersection of the dynamic parabolics
 of these two cocharacters is their common Levi subgroup. This holds over every commutative
 value semiring: a Laurent-valued conjugation family that extends over both ends has only
-its constant coefficient, so it centralizes the cocharacter.
+its constant coefficient, so it centralizes the cocharacter. In particular, the dynamic
+unipotent subgroup meets the opposite dynamic parabolic trivially.
 
 This identifies the Levi as an intersection of closed subgroups, without reductivity or
 smoothness assumptions. The negative-coefficient criterion is
@@ -96,5 +97,13 @@ theorem parabolic_inf_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     rw [constPoint_apply]
     exact (hc h).trans (congrArg LaurentPolynomial.C hzero)
   · exact le_inf levi_le_parabolic (by rw [← levi_oppositeCocharacter l]; exact levi_le_parabolic)
+
+/-- The dynamic unipotent subgroup and the opposite dynamic parabolic have trivial
+intersection. -/
+theorem disjoint_unipotent_parabolic_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    Disjoint (unipotent A l) (parabolic A l.oppositeCocharacter) := by
+  rw [disjoint_iff, ← unipotent_inf_levi (A := A) (l := l),
+    ← parabolic_inf_oppositeCocharacter (A := A) l, ← inf_assoc,
+    inf_eq_left.mpr unipotent_le_parabolic]
 
 end TauCeti.Cocharacter

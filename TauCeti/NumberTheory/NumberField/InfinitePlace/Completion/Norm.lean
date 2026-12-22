@@ -32,6 +32,8 @@ of the ordinary absolute value, exactly as the norm does.
 
 ## Main results
 
+* `NumberField.InfinitePlace.Completion.exists_algebraMap_eq_and_norm_eq`: at an unramified
+  place, every element of `L_w` comes from an element of `K_v`, which is its norm.
 * `NumberField.InfinitePlace.completionNormalizedAbsValue_norm`: the norm preserves normalized
   absolute values at infinite places.
 * `NumberField.InfinitePlace.Completion.extensionEmbedding_norm_of_isUnramified`: at an
@@ -63,9 +65,10 @@ namespace NumberField.InfinitePlace.Completion
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {v : InfinitePlace K}
   {w : InfinitePlace L} [w.LiesOver v]
 
-/-- At an unramified place every element of `L_w` comes from `K_v`, and its norm is that
-element. -/
-private theorem exists_algebraMap_eq_and_norm_eq (h : w.IsUnramified K) (y : w.Completion) :
+/-- **The local norm inverts the completion map at an unramified infinite place.** If `w` is
+unramified over `K`, every `y` in `L_w` is the image of an element `a` of `K_v`, and the norm
+`N_{L_w/K_v}(y)` is `a`. -/
+theorem exists_algebraMap_eq_and_norm_eq (h : w.IsUnramified K) (y : w.Completion) :
     ∃ a : v.Completion, algebraMap v.Completion w.Completion a = y ∧
       Algebra.norm v.Completion y = a := by
   obtain ⟨a, rfl⟩ :=
@@ -151,10 +154,8 @@ theorem completionNormalizedAbsValue_norm (v : InfinitePlace K) (w : InfinitePla
     completionNormalizedAbsValue v (Algebra.norm v.Completion x) =
       completionNormalizedAbsValue w x := by
   by_cases hw : w.IsUnramified K
-  · obtain ⟨a, rfl⟩ :=
-      (Module.Free.bijective_algebraMap_of_finrank_eq_one (hw.finrank_eq_one v)).2 x
-    rw [Algebra.norm_algebraMap, hw.finrank_eq_one v, pow_one,
-      AbsoluteValue.Completion.algebraMap_apply_of_liesOver]
+  · obtain ⟨a, rfl, ha⟩ := exists_algebraMap_eq_and_norm_eq (v := v) hw x
+    rw [ha, AbsoluteValue.Completion.algebraMap_apply_of_liesOver]
     simpa only [hw.finrank_eq_one v, pow_one] using
       (completionNormalizedAbsValue_completionMap (w := w) a).symm
   · have hr : w.IsRamified K := hw

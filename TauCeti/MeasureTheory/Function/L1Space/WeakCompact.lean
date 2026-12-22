@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Integral.Bochner.DisjointSequence
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The Dunford–Pettis weak compactness criterion and weak sequential completeness of `L¹`
@@ -88,13 +88,8 @@ theorem tendsto_setIntegral_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι}
       (𝓝 (toWeakSpace 𝕜 (Lp 𝕜 1 μ) f)))
     (S : Set α) :
     Tendsto (fun k ↦ ∫ x in S, (u k : α → 𝕜) x ∂μ) l (𝓝 (∫ x in S, (f : α → 𝕜) x ∂μ)) := by
-  have hS' := TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hlim
-    ((L1.integralCLM' 𝕜).comp (LpToLpRestrictCLM α 𝕜 𝕜 μ 1 S))
-  have heval (g : Lp 𝕜 1 μ) :
-      (L1.integralCLM' 𝕜).comp (LpToLpRestrictCLM α 𝕜 𝕜 μ 1 S) g = ∫ x in S, g x ∂μ := by
-    rw [ContinuousLinearMap.comp_apply, ← L1.integral_eq', L1.integral_eq_integral]
-    exact integral_congr_ae (LpToLpRestrictCLM_coeFn 𝕜 S g)
-  simpa only [heval] using hS'
+  simpa only [L1.setIntegralCLM_apply] using
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hlim (L1.setIntegralCLM 𝕜 S)
 
 variable [IsFiniteMeasure μ]
 
@@ -272,8 +267,7 @@ theorem exists_tendsto_toWeakSpace_of_forall_cauchySeq {u : ℕ → Lp 𝕜 1 μ
   -- Integration over a fixed set is a continuous linear functional.
   have hset (S : Set α) (_ : MeasurableSet S) :
       CauchySeq fun n ↦ ∫ x in S, (u n : α → 𝕜) x ∂μ := by
-    simpa only [Set.setIntegralLp_apply] using
-      hu (Set.setIntegralLp (𝕜 := 𝕜) (F := 𝕜) (p := 1) S (measure_lt_top μ S))
+    simpa only [L1.setIntegralCLM_apply] using hu (L1.setIntegralCLM 𝕜 S)
   -- The sequence is bounded and uniformly integrable, hence relatively weakly compact.
   have hui : UnifIntegrable (fun f : range u ↦ (f : α → 𝕜)) 1 μ := by
     have hui := unifIntegrable_of_forall_cauchySeq_setIntegral

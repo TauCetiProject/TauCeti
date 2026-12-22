@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Basic
 import TauCeti.Algebra.BigOperators.Finset.SDiff
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Recutting a rectangle that ends where a pentagon starts

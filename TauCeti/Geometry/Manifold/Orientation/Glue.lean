@@ -22,6 +22,10 @@ Its tangent orientation at a point of `X` is carried from `o₁` or `o₂` throu
 locally constant because near the image of a point they are carried from an orientation by a local
 diffeomorphism (`IsLocalDiffeomorphAt.eventually_mapOrientation_eq`).
 
+The piece `M` is modelled on the same space as `X`, while `N` may be modelled on another space of
+the same dimension. For instance, the cylinder `∂M × (-1, 1)` around the seam of a manifold glued
+along its boundary is modelled on a product.
+
 This is how manifolds glued from two oriented pieces, such as connected sums and composites of
 cobordisms, are oriented.
 
@@ -58,26 +62,32 @@ namespace TauCeti.Manifold.Orientation
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : WithTop ℕ∞} [NeZero n]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I 1 N]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N]
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
   {ι : Type*} [Fintype ι] {f : M → X} {g : N → X}
-  (hf : IsLocalDiffeomorph I I n f) (hg : IsLocalDiffeomorph I I n g)
+  (hf : IsLocalDiffeomorph I I n f) (hg : IsLocalDiffeomorph I' I n g)
   (hf' : Injective f) (hg' : Injective g) (hfg : range f ∪ range g = univ)
-  (o₁ : Orientation I M ι) (o₂ : Orientation I N ι)
+  (o₁ : Orientation I M ι) (o₂ : Orientation I' N ι)
 
 /-- The tangent orientation of `X` at `h y`, carried from `o` by the derivative of `h` at `y`. -/
-private def carry {Y : Type*} [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I 1 Y]
-    {h : Y → X} (hh : IsLocalDiffeomorph I I n h) (o : Orientation I Y ι) (y : Y) :
+private def carry {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY]
+    [FiniteDimensional ℝ EY] [TopologicalSpace HY] {IY : ModelWithCorners ℝ EY HY} {Y : Type*}
+    [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold IY 1 Y]
+    {h : Y → X} (hh : IsLocalDiffeomorph IY I n h) (o : Orientation IY Y ι) (y : Y) :
     _root_.Orientation ℝ (TangentSpace I (h y)) ι :=
   _root_.Orientation.map ι ((hh y).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv
     (o.orientationAt y)
 
-omit [IsManifold I 1 X] in
+omit [FiniteDimensional ℝ E] [IsManifold I 1 X] in
 /-- An injective local diffeomorphism carries an orientation to the same tangent orientation at
 two points with the same image. -/
-private theorem carry_eq_of_eq {Y : Type*} [TopologicalSpace Y] [ChartedSpace H Y]
-    [IsManifold I 1 Y] {h : Y → X} (hh : IsLocalDiffeomorph I I n h) (hh' : Injective h)
-    (o : Orientation I Y ι) {y y' : Y} (hy : h y = h y') : carry hh o y = carry hh o y' := by
+private theorem carry_eq_of_eq {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY]
+    [FiniteDimensional ℝ EY] [TopologicalSpace HY] {IY : ModelWithCorners ℝ EY HY} {Y : Type*}
+    [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold IY 1 Y] {h : Y → X}
+    (hh : IsLocalDiffeomorph IY I n h) (hh' : Injective h) (o : Orientation IY Y ι) {y y' : Y}
+    (hy : h y = h y') : carry hh o y = carry hh o y' := by
   obtain rfl := hh' hy
   rfl
 
@@ -169,18 +179,17 @@ theorem eq_glue_iff {o : Orientation I X ι} :
   · exact (hr y).orientationAt_eq (isOrientationPreservingAt_glue_right hf hg hf' hg' hfg h y)
 
 omit [IsManifold I 1 X] in
-/-- **Agreement through a common source.** Let `ρ₁ : P → M` and `ρ₂ : P → N` be differentiable at
-`w` and preserve orientation there from an orientation `oP` of `P` to `o₁` and `o₂`. If
+/-- **Agreement through a common source.** Let `ρ₁ : P → M` and `ρ₂ : P → N` preserve orientation
+at `w` from an orientation `oP` of `P` to `o₁` and `o₂`; `P` may have its own model. If
 `f ∘ ρ₁ = g ∘ ρ₂` near `w`, then the derivatives of `f` and `g` carry `o₁` and `o₂` to the same
 tangent orientation at `f (ρ₁ w) = g (ρ₂ w)`. This is how the hypothesis of
 `TauCeti.Manifold.Orientation.glue` is checked on an overlap read off a common source. -/
-theorem map_orientationAt_eq_of_comp_eventuallyEq {E' H' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
-    [IsManifold I' 1 P] {oP : Orientation I' P ι}
+theorem map_orientationAt_eq_of_comp_eventuallyEq {E'' H'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [FiniteDimensional ℝ E''] [TopologicalSpace H'']
+    {I'' : ModelWithCorners ℝ E'' H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+    [IsManifold I'' 1 P] {oP : Orientation I'' P ι}
     {ρ₁ : P → M} {ρ₂ : P → N} {w : P} (hρ₁ : IsOrientationPreservingAt oP o₁ ρ₁ w)
-    (hρ₂ : IsOrientationPreservingAt oP o₂ ρ₂ w) (hρ₁' : MDifferentiableAt I' I ρ₁ w)
-    (hρ₂' : MDifferentiableAt I' I ρ₂ w) (hρ : f ∘ ρ₁ =ᶠ[𝓝 w] g ∘ ρ₂) :
+    (hρ₂ : IsOrientationPreservingAt oP o₂ ρ₂ w) (hρ : f ∘ ρ₁ =ᶠ[𝓝 w] g ∘ ρ₂) :
     _root_.Orientation.map ι
         ((hf (ρ₁ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv
         (o₁.orientationAt (ρ₁ w)) =
@@ -194,8 +203,10 @@ theorem map_orientationAt_eq_of_comp_eventuallyEq {E' H' : Type*} [NormedAddComm
         ((hf (ρ₁ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv =
       B.toLinearEquiv.trans
         ((hg (ρ₂ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv := by
-    have h₁ := mfderiv_comp w ((hf (ρ₁ w)).mdifferentiableAt (NeZero.ne n)) hρ₁'
-    have h₂ := mfderiv_comp w ((hg (ρ₂ w)).mdifferentiableAt (NeZero.ne n)) hρ₂'
+    have h₁ := mfderiv_comp w ((hf (ρ₁ w)).mdifferentiableAt (NeZero.ne n))
+      (mdifferentiableAt_of_isInvertible_mfderiv hρ₁.isInvertible_mfderiv)
+    have h₂ := mfderiv_comp w ((hg (ρ₂ w)).mdifferentiableAt (NeZero.ne n))
+      (mdifferentiableAt_of_isInvertible_mfderiv hρ₂.isInvertible_mfderiv)
     rw [hρ.mfderiv_eq, h₂, ← hA, ← hB] at h₁
     ext v
     exact (congrArg (fun L ↦ L v) h₁).symm

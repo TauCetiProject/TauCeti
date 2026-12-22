@@ -48,11 +48,11 @@ def mapOfHomotopy (H : Homotopy (f₁ ≫ v) (u ≫ f₂)) :
     mappingCocone f₁ ⟶ mappingCocone f₂ :=
   (mappingCone.mapOfHomotopy H)⟦(-1 : ℤ)⟧'
 
-/-- A strictly commuting square gives the usual shifted cone map. -/
+/-- A strictly commuting square gives the usual map of mapping cocones. -/
 @[simp]
 lemma mapOfHomotopy_ofEq (h : f₁ ≫ v = u ≫ f₂) :
-    mapOfHomotopy (Homotopy.ofEq h) = (mappingCone.map f₁ f₂ u v h)⟦(-1 : ℤ)⟧' := by
-  rw [mapOfHomotopy, mappingCone.map_eq_mapOfHomotopy]
+    mapOfHomotopy (Homotopy.ofEq h) = map f₁ f₂ u v h := by
+  rw [mapOfHomotopy, map, mappingCone.map_eq_mapOfHomotopy]
 
 /-- The fibre map commutes with the first projections. -/
 @[reassoc (attr := simp)]

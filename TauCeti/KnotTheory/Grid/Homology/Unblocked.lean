@@ -48,6 +48,9 @@ respects, such as the Alexander grading, descends to this quotient.
   homologies induced by a semilinear equivalence intertwining the differentials.
 * `TauCeti.GridDiagram.IsKnot.unblockedHomologyModule`: the `R[U]`-module structure on the
   unblocked grid homology of a knot grid.
+* `TauCeti.GridDiagram.IsKnot.unblockedHomologyLinearMapOfSemilinear`: a map between knot grid
+  homologies that is semilinear along a ring homomorphism commuting with `V_j ↦ U`, as an
+  `R[U]`-linear map.
 
 ## Main results
 
@@ -276,7 +279,7 @@ theorem map_mem_ker_unblockedDifferential_of_intertwining {c : GridChainMinus R 
 unblocked differentials. -/
 private noncomputable def unblockedCyclesEquivOfIntertwining :
     LinearMap.ker (G.unblockedDifferential R) ≃ₛₗ[σ] LinearMap.ker (G'.unblockedDifferential R) :=
-  e.ofSubmodules _ _ (e.map_ker_of_intertwine _ _ he)
+  e.ofSubmodules _ _ (e.map_ker_of_intertwine e _ _ he)
 
 omit [CharP R 2] in
 /-- The cycle equivalence acts on underlying chains by `e`. -/
@@ -293,9 +296,9 @@ private theorem map_boundariesInKer_unblockedCyclesEquivOfIntertwining :
           LinearMap.ker (G.unblockedDifferential R) →ₛₗ[σ]
             LinearMap.ker (G'.unblockedDifferential R)) =
       (G'.unblockedDifferential R).boundariesInKer := by
-  have hrange := e.map_range_of_intertwine _ _ he
+  have hrange := e.map_range_of_intertwine e _ _ he
   ext z
-  simp only [Submodule.mem_map, LinearMap.mem_boundariesInKer, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearMap.mem_boundariesInKer, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨w, hw, rfl⟩
     rw [coe_unblockedCyclesEquivOfIntertwining_apply, ← hrange]
@@ -350,12 +353,14 @@ private theorem smul_eq_rename_const_smul (hG : G.IsKnot) (c : Fin n)
 `R[V₀, …, V_{n-1}] → R[U]` sending every variable to `U`. -/
 theorem isTorsionBySet_unblockedHomology (hG : G.IsKnot) :
     Module.IsTorsionBySet (MvPolynomial (Fin n) R) (G.unblockedHomology R)
-      (RingHom.ker (MvPolynomial.aeval (R := R) fun _ : Fin n => (Polynomial.X : Polynomial R)) :
-        Set (MvPolynomial (Fin n) R)) := by
+      (RingHom.ker (MvPolynomial.aeval (R := R) fun _ : Fin n => (Polynomial.X : Polynomial R) :
+        MvPolynomial (Fin n) R →+* Polynomial R) : Set (MvPolynomial (Fin n) R)) := by
   intro x ⟨p, hp⟩
   have : NeZero n := ⟨hG.ne_zero⟩
-  rw [smul_eq_rename_const_smul hG 0, MvPolynomial.rename_const_eq_aeval_aeval_X,
-    (RingHom.mem_ker).mp hp, map_zero, zero_smul]
+  have hp' : MvPolynomial.aeval (fun _ : Fin n => (Polynomial.X : Polynomial R)) p = 0 :=
+    RingHom.mem_ker.mp hp
+  rw [smul_eq_rename_const_smul hG 0, MvPolynomial.rename_const_eq_aeval_aeval_X, hp',
+    map_zero, zero_smul]
 
 variable (R) in
 /-- The `R[U]`-module structure on the unblocked grid homology of a knot grid: a polynomial `q`
@@ -409,6 +414,45 @@ theorem isScalarTower_unblockedHomology (hG : G.IsKnot) :
   have hbase : r • y = (MvPolynomial.C r : MvPolynomial (Fin n) R) • y :=
     IsScalarTower.algebraMap_smul (MvPolynomial (Fin n) R) r y
   simpa only [MvPolynomial.aeval_C, hbase] using h
+
+section Semilinear
+
+variable {m : ℕ} {G' : GridDiagram m}
+
+variable (R) in
+/-- A map between the unblocked homologies of two knot grids that is semilinear along a ring
+homomorphism `σ` of the polynomial rings commuting with the evaluation `V_j ↦ U`, such as a
+renaming of the variables, as an `R[U]`-linear map. Since `U` acts on both homologies as any one
+grid variable, the semilinearity along `σ` becomes linearity over `R[U]`. -/
+noncomputable def unblockedHomologyLinearMapOfSemilinear (hG : G.IsKnot) (hG' : G'.IsKnot)
+    {σ : MvPolynomial (Fin n) R →+* MvPolynomial (Fin m) R}
+    (hσ : ∀ p, MvPolynomial.aeval (fun _ ↦ (Polynomial.X : Polynomial R)) (σ p) =
+      MvPolynomial.aeval (fun _ ↦ (Polynomial.X : Polynomial R)) p)
+    (f : G.unblockedHomology R →ₛₗ[σ] G'.unblockedHomology R) :
+    letI := hG.unblockedHomologyModule R
+    letI := hG'.unblockedHomologyModule R
+    G.unblockedHomology R →ₗ[Polynomial R] G'.unblockedHomology R :=
+  letI := hG.unblockedHomologyModule R
+  letI := hG'.unblockedHomologyModule R
+  haveI : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hG.ne_zero⟩⟩
+  { toFun := f
+    map_add' := map_add f
+    map_smul' := fun q y ↦ by
+      obtain ⟨p, rfl⟩ := MvPolynomial.aeval_const_X_surjective (Fin n) R q
+      rw [hG.aeval_smul_unblockedHomology, LinearMap.map_smulₛₗ, RingHom.id_apply, ← hσ,
+        hG'.aeval_smul_unblockedHomology] }
+
+/-- The `R[U]`-linear map of a semilinear map between knot grid homologies is that map. -/
+@[simp]
+theorem coe_unblockedHomologyLinearMapOfSemilinear {hG : G.IsKnot} {hG' : G'.IsKnot}
+    {σ : MvPolynomial (Fin n) R →+* MvPolynomial (Fin m) R}
+    (hσ : ∀ p, MvPolynomial.aeval (fun _ ↦ (Polynomial.X : Polynomial R)) (σ p) =
+      MvPolynomial.aeval (fun _ ↦ (Polynomial.X : Polynomial R)) p)
+    (f : G.unblockedHomology R →ₛₗ[σ] G'.unblockedHomology R) :
+    ⇑(hG.unblockedHomologyLinearMapOfSemilinear R hG' hσ f) = f :=
+  (rfl)
+
+end Semilinear
 
 variable (R) in
 /-- Equal knot grids have unblocked homology modules that are torsion simultaneously,

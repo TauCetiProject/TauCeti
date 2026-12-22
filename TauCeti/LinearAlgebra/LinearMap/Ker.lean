@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
+import Mathlib.Algebra.GroupWithZero.Action.Units
+import Mathlib.Algebra.Module.Congruence.Defs
 
 /-!
-# Kernels in commuting squares
+# Kernels of semilinear maps
+
+For semilinear maps over semirings, `LinearMap.sub_mem_ker_iff_eq` detects equality of images
+by membership of a difference in the kernel. Only the source needs additive inverses.
 
 Two commuting squares of linear maps whose horizontal sides are linear isomorphisms and which
 share a vertical side paste to a commuting square. In a commuting square `f' ∘ d = e ∘ f` with
@@ -19,11 +24,28 @@ this is how a chain map acts on cycles. If moreover `e ∘ e' = 0` and `f'` is i
 is surjective and whose target side `e₂` is injective, `e₁` carries the kernel of `f` onto the
 kernel of `g`. The restriction of an injective linear map to submodules is injective. If a linear
 form `φ` takes the value `1` at `w`, the projection `z ↦ φ z • w` has the same kernel as `φ`.
+The kernels of finitely many nonzero semilinear maps are finitely many proper submodules covering
+every point at which one of the maps vanishes. Scaling a semilinear map by a unit preserves its
+kernel (`LinearMap.ker_units_smul`).
+
+For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R` with equal kernels, if
+`g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
+pairs of elements of `M` (`LinearMap.apply_eq_iff_of_ker_eq`). If moreover `h` is surjective, the
+two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
 -/
 
 public section
 
 namespace LinearMap
+
+/-- Two vectors have the same image exactly when their difference lies in the kernel.
+This extends `LinearMap.sub_mem_ker_iff` to semirings and targets without additive inverses. -/
+theorem sub_mem_ker_iff_eq {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) {x y : M} : x - y ∈ ker f ↔ f x = f y := by
+  rw [mem_ker]
+  simpa only [AddMonoidHom.mem_ker, toAddMonoidHom_coe] using
+    f.toAddMonoidHom.sub_mem_ker_iff (x := x) (y := y)
 
 variable {R : Type*} [Semiring R] {M N M' N' : Type*} [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
@@ -79,4 +101,92 @@ theorem ker_smulRight_of_apply_eq_one {φ : M →ₗ[R] R} {w : M} (hw : φ w = 
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_smul]⟩
   simpa [hw] using congrArg φ h
 
+/-- Scaling a semilinear map by a unit preserves its kernel. -/
+@[simp]
+theorem ker_units_smul {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂] [Module R₂ M₂]
+    {τ₁₂ : R →+* R₂} [Monoid S] [DistribMulAction S M₂] [SMulCommClass R₂ S M₂]
+    (f : M →ₛₗ[τ₁₂] M₂) (c : Sˣ) : ker (c • f) = ker f := by
+  ext x
+  rw [mem_ker, Units.smul_def, LinearMap.smul_apply, c.isUnit.smul_eq_zero, mem_ker]
+
+section EquivOfSurjectiveOfKerEq
+
+variable {P₁ : Type*} [AddCommGroup P₁] [Module R P₁]
+
+/-- For linear maps `g : M →ₗ[R] P₁` and `h : M →ₗ[R] N'` over a semiring `R` with equal kernels,
+if `g` is surjective and its codomain `P₁` is an additive group, then `g` and `h` identify the
+same pairs of elements of `M`. -/
+theorem apply_eq_iff_of_ker_eq {g : M →ₗ[R] P₁} {h : M →ₗ[R] N'}
+    (hg : Function.Surjective g) (hk : ker g = ker h) (x y : M) : g x = g y ↔ h x = h y := by
+  obtain ⟨z, hz⟩ := hg (-g y)
+  have hyz_g : g (y + z) = 0 := by rw [map_add, hz, add_neg_cancel]
+  have hyz_h : h y + h z = 0 := by
+    rw [← map_add]
+    exact mem_ker.mp (hk ▸ mem_ker.mpr hyz_g)
+  constructor
+  · intro hxy
+    have hxz_h : h x + h z = 0 := by
+      rw [← map_add]
+      exact mem_ker.mp (hk ▸ mem_ker.mpr (by rw [map_add, hxy, hz, add_neg_cancel]))
+    exact left_neg_eq_right_neg hxz_h ((add_comm _ _).trans hyz_h)
+  · intro hxy
+    have hxz_g : g x + g z = 0 := by
+      rw [← map_add]
+      exact mem_ker.mp (hk.symm ▸ mem_ker.mpr (by rw [map_add, hxy, hyz_h]))
+    exact left_neg_eq_right_neg hxz_g (by rw [hz, neg_add_cancel])
+
+/-- Two surjective linear maps `g : M →ₗ[R] P₁` and `h : M →ₗ[R] N'` over a semiring `R` with
+the same kernel identify their codomains, provided the first codomain `P₁` is an additive group. -/
+noncomputable def equivOfSurjectiveOfKerEq (g : M →ₗ[R] P₁) (h : M →ₗ[R] N')
+    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) :
+    P₁ ≃ₗ[R] N' :=
+  let e : (ModuleCon.ker g.toDistribMulActionHom).Quotient ≃ₗ[R]
+      (ModuleCon.ker h.toDistribMulActionHom).Quotient :=
+    { Quotient.congrRight (apply_eq_iff_of_ker_eq hg hk) with
+      map_add' := fun x y ↦ Quotient.inductionOn₂ x y fun _ _ ↦ rfl
+      map_smul' := fun _ x ↦ Quotient.inductionOn x fun _ ↦ rfl }
+  (ModuleCon.quotientKerEquivOfSurjective g hg).symm.trans
+    (e.trans (ModuleCon.quotientKerEquivOfSurjective h hh))
+
+/-- The equivalence sends the image of an element under the first map to its image under
+the second map. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_apply (g : M →ₗ[R] P₁) (h : M →ₗ[R] N')
+    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) (x : M) :
+    g.equivOfSurjectiveOfKerEq h hg hh hk (g x) = h x := by
+  -- `ModuleCon.quotientKerEquivOfSurjective` sends `mk' x` to `g x` (resp. `h x`) by definition,
+  -- and `Quotient.congrRight` fixes the class of `x`.
+  have hsymm : (ModuleCon.quotientKerEquivOfSurjective g hg).symm (g x) =
+      (ModuleCon.ker g.toDistribMulActionHom).mk' x :=
+    (LinearEquiv.symm_apply_eq _).mpr rfl
+  rw [equivOfSurjectiveOfKerEq, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hsymm]
+  rfl
+
+/-- The inverse equivalence sends the image of an element under the second map to its image
+under the first map. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_symm_apply (g : M →ₗ[R] P₁) (h : M →ₗ[R] N')
+    (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h) (x : M) :
+    (g.equivOfSurjectiveOfKerEq h hg hh hk).symm (h x) = g x :=
+  (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
+
+end EquivOfSurjectiveOfKerEq
+
 end LinearMap
+
+namespace Finset
+
+/-- The kernels of finitely many nonzero semilinear maps are finitely many proper submodules
+covering every point at which one of the maps vanishes. -/
+theorem exists_finset_ne_top_forall_exists_mem_of_apply_eq_zero
+    {R S M N P : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module S N] {σ : R →+* S} (s : Finset P)
+    (f : P → M →ₛₗ[σ] N) (hf : ∀ p ∈ s, f p ≠ 0) :
+    ∃ U : Finset (Submodule R M), (∀ W ∈ U, W ≠ ⊤) ∧
+      ∀ x : M, ∀ p ∈ s, f p x = 0 → ∃ W ∈ U, x ∈ W := by
+  classical
+  exact ⟨s.image fun p ↦ LinearMap.ker (f p),
+    Finset.forall_mem_image.mpr fun p hp ↦ LinearMap.ker_eq_top.not.mpr (hf p hp),
+    fun x p hp hx ↦ ⟨_, Finset.mem_image_of_mem _ hp, LinearMap.mem_ker.mpr hx⟩⟩
+
+end Finset

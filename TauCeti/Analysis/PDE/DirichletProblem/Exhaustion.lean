@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 
 /-!

@@ -78,9 +78,9 @@ theorem injective_singularHomologyMap_map_map (h : IsFramedTube f τ)
     {y : sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1} {q : Q} (hy : σ y = q)
     (R : Type) [Ring R] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap R m
-      (MooreLoopSpace.map (MooreLoopSpace.map σ hy : C(MooreLoopSpace _ y, MooreLoopSpace Q q))
-        (map_one (MooreLoopSpace.map σ hy)) :
-        C(MooreLoopSpace (MooreLoopSpace _ y) 1, MooreLoopSpace (MooreLoopSpace Q q) 1))) :=
+      (ContinuousMap.ofClass
+        (MooreLoopSpace.map (ContinuousMap.ofClass (MooreLoopSpace.map σ hy))
+          (map_one (MooreLoopSpace.map σ hy))))) :=
   MooreLoopSpace.injective_singularHomologyMap_map_map_of_surjective_singularHomologyMap hy
     (h.bijective_singularHomologyMap_pontryaginThomSphereMap_comp_sphere s₀ (by omega) σ hx hσ).2
     R m
@@ -111,9 +111,9 @@ theorem injective_singularHomologyMap_map_map_of_transverse (h : IsFramedTube f 
     {z : sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1} {q : Q} (hz : σ z = q)
     (R : Type) [Ring R] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap R m
-      (MooreLoopSpace.map (MooreLoopSpace.map σ hz : C(MooreLoopSpace _ z, MooreLoopSpace Q q))
-        (map_one (MooreLoopSpace.map σ hz)) :
-        C(MooreLoopSpace (MooreLoopSpace _ z) 1, MooreLoopSpace (MooreLoopSpace Q q) 1))) :=
+      (ContinuousMap.ofClass
+        (MooreLoopSpace.map (ContinuousMap.ofClass (MooreLoopSpace.map σ hz))
+          (map_one (MooreLoopSpace.map σ hz))))) :=
   h.injective_singularHomologyMap_map_map x σ hx
     (h.isLocalHomeomorphOn_pontryaginThomSphereMap_comp_of_transverse x hτ hs hσ
       BoundarylessManifold.isInteriorPoint hr finrank_euclideanSpace_fin hxy htrans) hz R m
@@ -143,7 +143,8 @@ degree and with any coefficients. -/
 theorem injective_singularHomologyMap_map_map_of_transverse (f : SmoothEmbedding I J ∞ S Q)
     (hn : (∞ : ℕ∞ω) ≠ 0)
     (hdim : Module.finrank ℝ (Fin (n + 2) → ℝ) = Module.finrank ℝ V - Module.finrank ℝ E)
-    (φ : Trivialization (Fin (n + 2) → ℝ) (π (Fin (n + 2) → ℝ) fun x ↦ f.NormalSpace x hn))
+    (φ : Trivialization (Fin (n + 2) → ℝ)
+        (π (Fin (n + 2) → ℝ) fun x ↦ f.isImmersion.NormalSpace x hn))
     [φ.IsLinear ℝ] (hφ : φ.baseSet = univ)
     (hφs : letI := f.normalSpaceFiberBundle hn hdim
       ContMDiff (I.prod 𝓘(ℝ, Fin (n + 2) → ℝ)) (I.prod 𝓘(ℝ, Fin (n + 2) → ℝ)) ∞ φ)
@@ -161,9 +162,9 @@ theorem injective_singularHomologyMap_map_map_of_transverse (f : SmoothEmbedding
     {z : sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1} {q : Q} (hz : σ z = q)
     (R : Type) [Ring R] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap R m
-      (MooreLoopSpace.map (MooreLoopSpace.map σ hz : C(MooreLoopSpace _ z, MooreLoopSpace Q q))
-        (map_one (MooreLoopSpace.map σ hz)) :
-        C(MooreLoopSpace (MooreLoopSpace _ z) 1, MooreLoopSpace (MooreLoopSpace Q q) 1))) := by
+      (ContinuousMap.ofClass
+        (MooreLoopSpace.map (ContinuousMap.ofClass (MooreLoopSpace.map σ hz))
+          (map_one (MooreLoopSpace.map σ hz))))) := by
   obtain ⟨τ, hτ, hτd, -⟩ := f.exists_isFramedTube_isLocalDiffeomorph hn hdim φ hφ hφs hφs'
     isOpen_univ (subset_univ _)
   exact hτ.injective_singularHomologyMap_map_map_of_transverse

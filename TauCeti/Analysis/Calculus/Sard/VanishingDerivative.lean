@@ -99,7 +99,7 @@ theorem addHaar_image_eq_zero_of_fderiv_eq_zero {n : ℕ∞ω} (hf : ∀ x ∈ s
   clear hk
   rcases k with _ | k
   · have : Subsingleton E := Module.finrank_zero_iff.mp (by simpa using hdim)
-    exact (Set.Subsingleton.image (fun x _ y _ ↦ Subsingleton.elim x y) f).measure_zero ν
+    exact (Set.Subsingleton.image f (fun x _ y _ ↦ Subsingleton.elim x y)).measure_zero ν
   refine measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof _)
     fun x hx ↦ ?_
   -- Near `x`, replace `f` by a globally `C^(k+1)` map with the same values and derivatives.

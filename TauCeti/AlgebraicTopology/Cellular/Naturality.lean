@@ -27,6 +27,10 @@ of `TauCeti.cellularCyclesIso` and `TauCeti.cellularSingularHomologyIso`. For ab
 complexes, the comparison `TauCeti.cellularSingularHomologyIsoOfCWComplex` with ordinary singular
 homology is natural for the same reason
 (`TauCeti.cellularSingularHomologyIsoOfCWComplex_hom_naturality`).
+
+With coefficients in a ring, the effect of a cellular map on singular homology classes is computed
+on cellular cycles
+(`TauCeti.singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ`).
 -/
 
 public section
@@ -148,5 +152,43 @@ lemma cellularSingularHomologyIsoOfCWComplex_hom_naturality :
           (Category.assoc _ _ _).symm)
 
 end Absolute
+
+section CycleClass
+
+variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+  (C : Set X) [CWComplex C] (C' : Set Y) [CWComplex C']
+  {φ : TopCat.of C ⟶ TopCat.of C'} (hφ : IsCellular C C' φ) (R : Type w) [Ring R] (n : ℕ)
+  [IsIso ((skeletonBasePair C (n + 1)).singularHomologyMap
+    (skeletonBasePairToComplex C (n + 1)) (ModuleCat.of R R) n)]
+  [IsIso ((skeletonBasePair C' (n + 1)).singularHomologyMap
+    (skeletonBasePairToComplex C' (n + 1)) (ModuleCat.of R R) n)]
+
+/-- A cellular map `φ` sends the singular homology class of a cellular cycle with chain `x` to the
+class of any cellular cycle whose chain is the image of `x` under `φ`. -/
+theorem singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ
+    {x : (cellularChainGroup C (ModuleCat.of R R) n : ModuleCat.{w} R)}
+    (z : (cellularChainComplex C (ModuleCat.of R R)).cycles n)
+    (hz : (cellularChainComplex C (ModuleCat.of R R)).iCycles n z =
+      eqToHom (cellularChainComplex_X C (ModuleCat.of R R) n).symm x)
+    (z' : (cellularChainComplex C' (ModuleCat.of R R)).cycles n)
+    (hz' : (cellularChainComplex C' (ModuleCat.of R R)).iCycles n z' =
+      eqToHom (cellularChainComplex_X C' (ModuleCat.of R R) n).symm
+        (cellularChainGroupMap C C' hφ (ModuleCat.of R R) n x)) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map φ
+        ((cellularSingularHomologyIsoOfCWComplex C (ModuleCat.of R R) n).hom
+          ((cellularChainComplex C (ModuleCat.of R R)).homologyπ n z)) =
+      (cellularSingularHomologyIsoOfCWComplex C' (ModuleCat.of R R) n).hom
+        ((cellularChainComplex C' (ModuleCat.of R R)).homologyπ n z') := by
+  rw [← ConcreteCategory.comp_apply,
+    ← cellularSingularHomologyIsoOfCWComplex_hom_naturality _ _ hφ, ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply (HomologicalComplex.homologyπ _ n),
+    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply]
+  congr 2
+  refine (ModuleCat.mono_iff_injective ((cellularChainComplex C' _).iCycles n)).1 inferInstance ?_
+  rw [hz', ← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i,
+    ConcreteCategory.comp_apply, hz, cellularChainComplexMap_f, ← ConcreteCategory.comp_apply,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ConcreteCategory.comp_apply]
+
+end CycleClass
 
 end TauCeti

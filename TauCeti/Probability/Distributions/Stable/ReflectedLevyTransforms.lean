@@ -6,8 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Stable.Levy
-import TauCeti.Probability.Distributions.Affine
-import TauCeti.Probability.Distributions.Levy.Moments
+import TauCeti.Probability.Distributions.Levy.Reflection
 
 /-!
 # Exponential transforms of the reflected Lévy stable law
@@ -18,8 +17,9 @@ the nonnegative half-line.
 
 The location shift `m + s` in the cumulant is the correction required by Nolan's `S₀`
 parameterization. The corresponding right-skewed formulas follow directly from
-`stableMeasure_one_half_one` and the existing Lévy transform API; reflection reverses the domain
-and requires the affine transport carried out here.
+`stableMeasure_one_half_one` and the existing Lévy transform API; for the reflection they follow
+from the transforms of the reflected Lévy law
+(`TauCeti/Probability/Distributions/Levy/Reflection.lean`), which reverse the domain.
 
 ## References
 
@@ -40,17 +40,8 @@ namespace TauCeti.Probability
 the nonnegative half-line. -/
 theorem integrableExpSet_id_stableMeasure_one_half_neg_one {s : ℝ≥0} (hs : 0 < s) (m : ℝ) :
     integrableExpSet id (stableMeasure 2⁻¹ (-1) s m) = Ici 0 := by
-  rw [stableMeasure_one_half_neg_one hs]
-  -- The affine transport lemma writes reflection as `fun x ↦ 0 + -1 * x`, whereas the stable
-  -- specialization uses `Neg.neg`; isolate their normalization before rewriting the domain.
-  rw [show integrableExpSet id ((levyMeasure (-m - s) s).map Neg.neg) =
-      (fun t : ℝ ↦ -1 * t) ⁻¹' integrableExpSet id (levyMeasure (-m - s) s) by
-    simpa only [zero_add, neg_one_mul] using
-      (integrableExpSet_id_map_affine (μ := levyMeasure (-m - s) s) (a := 0) (b := -1))]
-  simp only [neg_one_mul]
-  rw [integrableExpSet_id_levyMeasure (by exact_mod_cast hs)]
-  ext t
-  simp
+  rw [stableMeasure_one_half_neg_one hs, ← Measure.neg_def]
+  exact integrableExpSet_id_neg_levyMeasure (by exact_mod_cast hs) _
 
 /-- The moment-generating function of a fully left-skewed stable law of shape one half on its
 exponential-integrability domain. -/
@@ -59,18 +50,10 @@ theorem mgf_id_stableMeasure_one_half_neg_one (s : ℝ≥0) (m : ℝ) {t : ℝ} 
   rcases eq_or_ne s 0 with rfl | hs
   · rw [stableMeasure_zero_scale (by norm_num) (by norm_num), mgf_dirac']
     simp [mul_comm]
-  have hspos : 0 < s := pos_iff_ne_zero.mpr hs
-  rw [stableMeasure_one_half_neg_one hspos]
-  -- As above, normalize the `Neg.neg` reflection to the affine map expected by
-  -- `mgf_id_map_affine` before rewriting the transform.
-  rw [show mgf id ((levyMeasure (-m - s) s).map Neg.neg) t =
-      exp (0 * t) * mgf id (levyMeasure (-m - s) s) (-1 * t) by
-    simpa only [zero_add, neg_one_mul] using
-      (mgf_id_map_affine (μ := levyMeasure (-m - s) s) (a := 0) (b := -1) t)]
-  simp only [zero_mul, exp_zero, one_mul, neg_one_mul]
-  rw [mgf_id_levyMeasure (by exact_mod_cast hspos) (-m - s) (by linarith : -t ≤ 0)]
+  rw [stableMeasure_one_half_neg_one (pos_iff_ne_zero.mpr hs), ← Measure.neg_def,
+    mgf_id_neg_levyMeasure (by exact_mod_cast pos_iff_ne_zero.mpr hs) _ ht]
   congr 1
-  congr 1 <;> ring_nf
+  ring
 
 /-- The cumulant-generating function of a fully left-skewed stable law of shape one half on its
 exponential-integrability domain. -/

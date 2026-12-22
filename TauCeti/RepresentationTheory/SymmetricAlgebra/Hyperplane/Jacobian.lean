@@ -88,8 +88,8 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_dual_inertia_sub_one
         (ι_mem_homogeneousSubmodule K (Module.Dual K V) (ℓ H)))
   -- Cancelling the homogeneous nonzero divisor leaves a degree-zero factor, hence a scalar.
   have hqhom : q ∈ homogeneousSubmodule K (Module.Dual K V) 0 := by
-    apply TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular _ hPhom
-      (isRegular_iff_ne_zero.2 hP).left
+    apply TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft _ hPhom
+      (isRegular_iff_ne_zero.2 hP).left.mem_nonZeroDivisorsLeft
     rw [add_zero, ← hdeg, ← hfactor]
     exact jacobian_mem_homogeneousSubmodule b d hf
   let c := homogeneousSubmoduleZeroEquiv K (Module.Dual K V) ⟨q, hqhom⟩

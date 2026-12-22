@@ -17,7 +17,7 @@ transpose is the derivative of a distribution, `TauCeti.LocallyAnalyticDistribut
 with the sign convention `(d μ)(f) = μ(f')`. It multiplies the stage seminorm of level `h` by at
 most `‖p‖⁻ʰ`.
 
-The Leibniz rule `x (d μ) = μ + d (x μ)` is in `TauCeti.NumberTheory.Padics.Distribution.MulCoord`,
+The Leibniz rule `x (d μ) = μ + d (x μ)` is in `TauCeti.NumberTheory.Padics.Distribution.Mul.Coord`,
 and the Amice transform of the transpose derivative, `A_{d μ} = log (1 + T) · A_μ`, is in
 `TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative`.
 

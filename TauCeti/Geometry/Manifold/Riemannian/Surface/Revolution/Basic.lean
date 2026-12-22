@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Parametrized surfaces of revolution
@@ -30,6 +31,7 @@ Ported from Yangyang Li's formalization in
 
 public noncomputable section
 
+open Set
 open scoped InnerProductSpace ContDiff
 
 namespace TauCeti.SurfaceOfRevolution
@@ -50,6 +52,58 @@ theorem parametrization_def (f g : ℝ → ℝ) (p : ℝ × ℝ) :
       g p.2 • EuclideanSpace.basisFun (Fin 3) ℝ 2 :=
   (rfl)
 
+/-- The first coordinate of the revolution parametrization. -/
+@[simp] theorem parametrization_apply_zero (f g : ℝ → ℝ) (p : ℝ × ℝ) :
+    parametrization f g p 0 = f p.2 * Real.cos p.1 := by
+  simp [parametrization_def, PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.basisFun_apply]
+
+/-- The second coordinate of the revolution parametrization. -/
+@[simp] theorem parametrization_apply_one (f g : ℝ → ℝ) (p : ℝ × ℝ) :
+    parametrization f g p 1 = f p.2 * Real.sin p.1 := by
+  simp [parametrization_def, PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.basisFun_apply]
+
+/-- The height coordinate of the revolution parametrization. -/
+@[simp] theorem parametrization_apply_two (f g : ℝ → ℝ) (p : ℝ × ℝ) :
+    parametrization f g p 2 = g p.2 := by
+  simp [parametrization_def, PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.basisFun_apply]
+
+/-- At angle zero, the parametrization agrees with its generating profile. -/
+@[simp] theorem parametrization_zero_angle (f g : ℝ → ℝ) (v : ℝ) :
+    parametrization f g (0, v) =
+      f v • EuclideanSpace.basisFun (Fin 3) ℝ 0 +
+        g v • EuclideanSpace.basisFun (Fin 3) ℝ 2 := by
+  simp [parametrization_def]
+
+/-- For a constant-height profile with nonnegative radius, the revolution image consists
+of exactly the points at that height whose horizontal radius is attained by the profile. -/
+theorem image_parametrization_eq_horizontal_of_height_eq_const {f g : ℝ → ℝ} {s : Set ℝ} {b : ℝ}
+    (hr : ∀ v ∈ s, 0 ≤ f v) (hg : ∀ v ∈ s, g v = b) :
+    parametrization f g '' ((univ : Set ℝ) ×ˢ s) =
+      {p : E₃ | p 2 = b ∧ √(p 0 ^ 2 + p 1 ^ 2) ∈ f '' s} := by
+  ext p
+  constructor
+  · rintro ⟨⟨u, v⟩, ⟨_, hv⟩, rfl⟩
+    refine ⟨(parametrization_apply_two f g (u, v)).trans (hg v hv), v, hv, ?_⟩
+    have hsq : (f v * Real.cos u) ^ 2 + (f v * Real.sin u) ^ 2 = f v ^ 2 := by
+      linear_combination f v ^ 2 * Real.cos_sq_add_sin_sq u
+    simpa only [parametrization_apply_zero, parametrization_apply_one, hsq] using
+      (Real.sqrt_sq (hr v hv)).symm
+  · rintro ⟨hp, v, hv, hradius⟩
+    let z : ℂ := ⟨p 0, p 1⟩
+    have hnorm : ‖z‖ = f v := by
+      rw [hradius]
+      simp [z, Complex.norm_def, Complex.normSq_apply, pow_two]
+    have hc : f v * Real.cos z.arg = p 0 :=
+      hnorm ▸ Complex.norm_mul_cos_arg z
+    have hs : f v * Real.sin z.arg = p 1 :=
+      hnorm ▸ Complex.norm_mul_sin_arg z
+    refine ⟨(z.arg, v), ⟨mem_univ _, hv⟩, ?_⟩
+    ext i
+    fin_cases i
+    · exact (parametrization_apply_zero f g (z.arg, v)).trans hc
+    · exact (parametrization_apply_one f g (z.arg, v)).trans hs
+    · exact (parametrization_apply_two f g (z.arg, v)).trans ((hg v hv).trans hp.symm)
+
 /-- The squared speed of the generating profile in its given parameter. -/
 def profileSpeedSq (f g : ℝ → ℝ) (v : ℝ) : ℝ :=
   deriv f v ^ 2 + deriv g v ^ 2
@@ -66,6 +120,38 @@ theorem differentiableAt_parametrization {f g : ℝ → ℝ} {p : ℝ × ℝ}
     DifferentiableAt ℝ (parametrization f g) p := by
   unfold parametrization
   fun_prop
+
+/-- The revolution parametrization is differentiable exactly when both profile functions are. -/
+theorem differentiableAt_parametrization_iff {f g : ℝ → ℝ} {p : ℝ × ℝ} :
+    DifferentiableAt ℝ (parametrization f g) p ↔
+      DifferentiableAt ℝ f p.2 ∧ DifferentiableAt ℝ g p.2 := by
+  constructor
+  · intro h
+    have hslice : DifferentiableAt ℝ (fun v : ℝ ↦ (p.1, v)) p.2 := by fun_prop
+    have h' := h.comp p.2 hslice
+    let radial : E₃ :=
+      Real.cos p.1 • EuclideanSpace.basisFun (Fin 3) ℝ 0 +
+      Real.sin p.1 • EuclideanSpace.basisFun (Fin 3) ℝ 1
+    constructor
+    · have hf : (fun v ↦ inner ℝ radial (parametrization f g (p.1, v))) = f := by
+        funext v
+        rw [parametrization_def]
+        simp only [radial, inner_add_left, inner_add_right, real_inner_smul_left,
+          real_inner_smul_right, EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
+        norm_num
+        linear_combination f v * Real.sin_sq_add_cos_sq p.1
+      rw [← hf]
+      exact (innerSL ℝ radial).differentiableAt.comp p.2 h'
+    · have hg : (fun v ↦ inner ℝ (EuclideanSpace.basisFun (Fin 3) ℝ 2)
+          (parametrization f g (p.1, v))) = g := by
+        funext v
+        rw [parametrization_def]
+        simp only [inner_add_right, EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
+        norm_num
+      rw [← hg]
+      exact (innerSL ℝ (EuclideanSpace.basisFun (Fin 3) ℝ 2)).differentiableAt.comp p.2 h'
+  · rintro ⟨hf, hg⟩
+    exact differentiableAt_parametrization hf hg
 
 /-- The coordinate formula for the differential of a surface of revolution. -/
 theorem fderiv_parametrization {f g : ℝ → ℝ} {p : ℝ × ℝ}

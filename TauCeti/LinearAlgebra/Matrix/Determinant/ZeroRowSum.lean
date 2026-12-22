@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 
 /-!
 # Deleting a column of a matrix whose rows sum to zero
@@ -24,9 +25,6 @@ are arbitrary.
 
 ## Main results
 
-* `Matrix.exists_det_submatrix_eq_units_smul_of_injective`: choosing the columns along any injective
-  map avoiding a column `j`, instead of along an equivalence `ι ≃ {j' // j' ≠ j}`, changes the
-  determinant only by a sign. This holds for any matrix.
 * `Matrix.exists_det_submatrix_eq_units_smul_of_sum_eq_zero`: the two determinants agree up to a
   sign `s : ℤˣ`.
 * `Matrix.abs_det_submatrix_eq_of_sum_eq_zero`: over a commutative ring that is also a lattice,
@@ -40,21 +38,6 @@ open Equiv
 namespace Matrix
 
 variable {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [CommRing R]
-
-omit [Fintype κ] in
-/-- Choosing the columns of `M` along an injective map `g : ι → κ` that avoids `j` gives the same
-determinant, up to sign, as choosing them along an equivalence `ι ≃ {j' // j' ≠ j}`. -/
-theorem exists_det_submatrix_eq_units_smul_of_injective (M : Matrix ι κ R) {j : κ}
-    (e : ι ≃ {j' // j' ≠ j}) {g : ι → κ} (hg : Function.Injective g) (hgj : ∀ k, g k ≠ j) :
-    ∃ s : ℤˣ, (M.submatrix id g).det = s • (M.submatrix id fun k ↦ (e k : κ)).det := by
-  set σ : ι → ι := fun k ↦ e.symm ⟨g k, hgj k⟩
-  have hσ : Function.Injective σ := fun a b h ↦
-    hg (congrArg Subtype.val (e.symm.injective h))
-  refine ⟨Perm.sign (Equiv.ofBijective σ (Finite.injective_iff_bijective.mp hσ)), ?_⟩
-  rw [Units.smul_def, zsmul_eq_mul, ← det_permute', submatrix_submatrix]
-  congr 2
-  ext k
-  simp [σ]
 
 /-- **Deleting a column of a matrix whose rows sum to zero.** If every row of `M` sums to zero,
 then deleting the column `j₁` or the column `j₂`, and ordering the remaining columns by any

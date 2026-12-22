@@ -37,14 +37,14 @@ theorem pinnedRootBasis_diagonal (n : ℕ) (hn : 4 ≤ n) (i : Fin n) :
   rw [pinnedRootBasis, basisOfDiagonal_diagonal, DynkinType.typeDSimpleRootBasis_apply,
     cartanGenerator_eq_typeDDiagonalEquiv]
 
-/-- The simple-coroot coefficients are prefix sums for `k < n - 2`. At the two fork nodes
-`n - 2` and `n - 1` they are, respectively, half the total of the upper diagonal minus its last
+/-- The simple-coroot coefficients are prefix sums up to `k.rev` for `2 ≤ k`. At the two fork
+nodes `1` and `0` they are, respectively, half the total of the upper diagonal minus its last
 entry, and half the total. -/
 theorem pinnedRootBasis_repr_diagonal (n : ℕ) (hn : 4 ≤ n)
     (X : LieAlgebra.Orthogonal.typeD (Fin n) R) (k : Fin n) :
     (pinnedRootBasis (R := R) n hn).repr X (.inl (k, k)) =
-      if (k : ℕ) + 2 < n then ∑ j ∈ Finset.Iic k, X.val (.inl j) (.inl j)
-      else if (k : ℕ) + 1 < n then
+      if 2 ≤ (k : ℕ) then ∑ j ∈ Finset.Iic k.rev, X.val (.inl j) (.inl j)
+      else if (k : ℕ) = 1 then
         ⅟ (2 : R) * (∑ j, X.val (.inl j) (.inl j)) -
           X.val (.inl ⟨n - 1, by omega⟩) (.inl ⟨n - 1, by omega⟩)
       else ⅟ (2 : R) * (∑ j, X.val (.inl j) (.inl j)) := by
@@ -103,31 +103,31 @@ theorem pinnedRootBasis_repr_inr_inr (n : ℕ) (hn : 4 ≤ n)
 theorem pinnedRootBasis_chain_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
     pinnedRootBasis (R := R) n hn (.inl (i, chainNext n i hi)) =
-      rootGenerator n hn (.inl i) := by
+      rootGenerator n hn (.inl i.rev) := by
   rw [pinnedRootBasis_inl_of_ne n hn (ne_chainNext n i hi),
-    differenceRootGenerator_chain_eq_rootGenerator]
+    differenceRootGenerator_chain_eq_rootGenerator n hn i hi]
 
 /-- A chain lowering generator occupies the reversed adjacent difference-root slot. -/
 theorem pinnedRootBasis_reverse_chain_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
     pinnedRootBasis (R := R) n hn (.inl (chainNext n i hi, i)) =
-      rootGenerator n hn (.inr i) := by
+      rootGenerator n hn (.inr i.rev) := by
   rw [pinnedRootBasis_inl_of_ne n hn (ne_chainNext n i hi).symm,
-    differenceRootGenerator_reverse_chain_eq_rootGenerator]
+    differenceRootGenerator_reverse_chain_eq_rootGenerator n hn i hi]
 
 /-- The fork raising generator occupies the positive sum-root slot. -/
 theorem pinnedRootBasis_fork_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n) :
     pinnedRootBasis (R := R) n hn
         (.inr (.inl ⟨(forkLeft n hn, forkRight n hn), forkLeft_lt_forkRight n hn⟩)) =
-      rootGenerator n hn (.inl (forkRight n hn)) := by
-  rw [pinnedRootBasis_inr_inl, sumRootGenerator_fork_eq_rootGenerator]
+      rootGenerator n hn (.inl ⟨0, by omega⟩) := by
+  rw [pinnedRootBasis_inr_inl, sumRootGenerator_fork_eq_rootGenerator n hn]
 
 /-- The fork lowering generator occupies the reversed negative sum-root slot. -/
 theorem pinnedRootBasis_reverse_fork_eq_rootGenerator (n : ℕ) (hn : 4 ≤ n) :
     pinnedRootBasis (R := R) n hn
         (.inr (.inr ⟨(forkLeft n hn, forkRight n hn), forkLeft_lt_forkRight n hn⟩)) =
-      rootGenerator n hn (.inr (forkRight n hn)) := by
-  rw [pinnedRootBasis_inr_inr, negSumRootGenerator_reverse_fork_eq_rootGenerator]
+      rootGenerator n hn (.inr ⟨0, by omega⟩) := by
+  rw [pinnedRootBasis_inr_inr, negSumRootGenerator_reverse_fork_eq_rootGenerator n hn]
 
 /-- The numbered Cartan generators have unit coordinate vectors. -/
 @[simp]
@@ -140,7 +140,7 @@ theorem pinnedRootBasis_repr_cartanGenerator (n : ℕ) (hn : 4 ≤ n) (i : Fin n
 @[simp]
 theorem pinnedRootBasis_repr_rootGenerator_chain (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
-    (pinnedRootBasis (R := R) n hn).repr (rootGenerator n hn (.inl i)) =
+    (pinnedRootBasis (R := R) n hn).repr (rootGenerator n hn (.inl i.rev)) =
       Finsupp.single (.inl (i, chainNext n i hi)) 1 := by
   rw [← pinnedRootBasis_chain_eq_rootGenerator n hn i hi, Module.Basis.repr_self]
 
@@ -148,7 +148,7 @@ theorem pinnedRootBasis_repr_rootGenerator_chain (n : ℕ) (hn : 4 ≤ n)
 @[simp]
 theorem pinnedRootBasis_repr_rootGenerator_reverse_chain (n : ℕ) (hn : 4 ≤ n)
     (i : Fin n) (hi : (i : ℕ) + 1 < n) :
-    (pinnedRootBasis (R := R) n hn).repr (rootGenerator n hn (.inr i)) =
+    (pinnedRootBasis (R := R) n hn).repr (rootGenerator n hn (.inr i.rev)) =
       Finsupp.single (.inl (chainNext n i hi, i)) 1 := by
   rw [← pinnedRootBasis_reverse_chain_eq_rootGenerator n hn i hi, Module.Basis.repr_self]
 
@@ -156,7 +156,7 @@ theorem pinnedRootBasis_repr_rootGenerator_reverse_chain (n : ℕ) (hn : 4 ≤ n
 @[simp]
 theorem pinnedRootBasis_repr_rootGenerator_fork (n : ℕ) (hn : 4 ≤ n) :
     (pinnedRootBasis (R := R) n hn).repr
-      (rootGenerator n hn (.inl (forkRight n hn))) =
+      (rootGenerator n hn (.inl ⟨0, by omega⟩)) =
       Finsupp.single
         (.inr (.inl ⟨(forkLeft n hn, forkRight n hn), forkLeft_lt_forkRight n hn⟩)) 1 := by
   rw [← pinnedRootBasis_fork_eq_rootGenerator n hn, Module.Basis.repr_self]
@@ -165,7 +165,7 @@ theorem pinnedRootBasis_repr_rootGenerator_fork (n : ℕ) (hn : 4 ≤ n) :
 @[simp]
 theorem pinnedRootBasis_repr_rootGenerator_reverse_fork (n : ℕ) (hn : 4 ≤ n) :
     (pinnedRootBasis (R := R) n hn).repr
-      (rootGenerator n hn (.inr (forkRight n hn))) =
+      (rootGenerator n hn (.inr ⟨0, by omega⟩)) =
       Finsupp.single
         (.inr (.inr ⟨(forkLeft n hn, forkRight n hn), forkLeft_lt_forkRight n hn⟩)) 1 := by
   rw [← pinnedRootBasis_reverse_fork_eq_rootGenerator n hn, Module.Basis.repr_self]

@@ -176,9 +176,7 @@ theorem homologicalComplex_split_isInjective_iff (hc : ∀ j, ∃ i, c.Rel i j)
   refine ⟨fun hK => ?_, fun ⟨h⟩ => homologicalComplex_split_isInjective_of_homotopy h⟩
   -- `K` is a retract of the mapping cone of its identity, which is contractible.
   obtain ⟨r, hr⟩ := isInjective_iff.1 hK (homologicalComplex_split_isInflation_inr (𝟙 K)) (𝟙 K)
-  exact ⟨(Homotopy.ofEq (by simp [hr])).trans
-    ((((homotopyCofiber.homotopyToZeroOfId K hc).compRight r).compLeft
-      (homotopyCofiber.inr (𝟙 K))).trans (Homotopy.ofEq (by simp)))⟩
+  exact ⟨.ofRetract ⟨_, r, hr⟩ (homotopyCofiber.homotopyToZeroOfId K hc)⟩
 
 /-- **The relatively projective complexes are the contractible ones.** For the componentwise
 split exact structure, and when every index of the shape is the source of a relation, a
@@ -190,8 +188,7 @@ theorem homologicalComplex_split_isProjective_iff (hc : ∀ i, ∃ j, c.Rel i j)
   -- `K` is a retract of a contractible complex covering it.
   obtain ⟨P, p, hp, ⟨h⟩⟩ := exists_homologicalComplex_split_isDeflation hc K
   obtain ⟨s, hs⟩ := isProjective_iff.1 hK hp (𝟙 K)
-  exact ⟨(Homotopy.ofEq (by simp [hs])).trans
-    (((h.compRight p).compLeft s).trans (Homotopy.ofEq (by simp)))⟩
+  exact ⟨.ofRetract ⟨s, p, hs⟩ h⟩
 
 /-- **Complexes form a Frobenius exact category.** If every index of the complex shape `c` is
 both the source and the target of a relation, the componentwise split exact structure on

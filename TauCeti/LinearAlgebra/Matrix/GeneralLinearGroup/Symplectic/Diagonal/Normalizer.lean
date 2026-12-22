@@ -95,7 +95,7 @@ they need not separately be symplectic. -/
 theorem mem_normalizer_diagonalTorus_iff_exists {g : GLSymplecticFin m k} :
     g ∈ Subgroup.normalizer (diagonalTorus k m : Set (GLSymplecticFin m k)) ↔
       ∃ d : Fin (m + m) → kˣ, ∃ σ : Equiv.Perm (Fin (m + m)),
-        (g : GL (Fin (m + m)) k) = diagGL d * permutationGL (k := k) σ := by
+        (g : GL (Fin (m + m)) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ := by
   let : Nontrivial kˣ := nontrivial_of_ne u u⁻¹ hu
   rw [mem_normalizer_diagonalTorus_iff_coe_mem u hu,
     TauCeti.mem_normalizer_diagonalTorus_iff_exists]
@@ -126,7 +126,7 @@ theorem diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL
     (g : Subgroup.normalizer (diagonalTorus k m : Set (GLSymplecticFin m k)))
     (d : Fin (m + m) → kˣ) (σ : Equiv.Perm (Fin (m + m)))
     (h : ((g : GLSymplecticFin m k) : GL (Fin (m + m)) k) =
-      diagGL d * permutationGL (k := k) σ) :
+      GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
     diagonalNormalizerPerm u hu g = σ := by
   let : Nontrivial kˣ := nontrivial_of_ne u u⁻¹ hu
   apply TauCeti.diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL
@@ -160,7 +160,8 @@ theorem coe_diagonalNormalizer_mul_diagonal_mul_inv
     (t : Fin m → kˣ) :
     (((g : GLSymplecticFin m k) * diagonal t * (g : GLSymplecticFin m k)⁻¹ :
         GLSymplecticFin m k) : GL (Fin (m + m)) k) =
-      diagGL (fun i => diagonalCoordinates t ((diagonalNormalizerPerm u hu g).symm i)) := by
+      GeneralLinearGroup.diagonal (fun i => diagonalCoordinates t ((diagonalNormalizerPerm u
+          hu g).symm i)) := by
   let : Nontrivial kˣ := nontrivial_of_ne u u⁻¹ hu
   simpa only [diagonalNormalizerPerm, MonoidHom.comp_apply, coe_diagonalNormalizerToGL,
     Subgroup.coe_mul, Subgroup.coe_inv, coe_diagonal] using

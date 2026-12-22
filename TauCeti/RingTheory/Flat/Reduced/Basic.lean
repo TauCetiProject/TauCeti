@@ -54,7 +54,7 @@ theorem bijective_of_surjective_of_finrank_fiber_eq (f : F →ₗ[R] M)
   let b := Module.Free.chooseBasis R F
   apply b.repr.injective
   ext i
-  simp only [map_zero, Finsupp.zero_apply]
+  simp only [map_zero, zero_apply]
   -- Every coordinate of a kernel element vanishes in every residue field, hence is nilpotent.
   apply IsNilpotent.eq_zero
   rw [nilpotent_iff_mem_prime]

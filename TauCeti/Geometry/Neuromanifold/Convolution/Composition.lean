@@ -30,6 +30,12 @@ single-channel valid convolutional chains:
   `A.realizeWeights w` folds `convolution` directly (`realize_eq_dfoldl_of_activation_eq_id`,
   `realizeWeights_eq_dfoldl_of_activation_eq_id`), matching Shahverdi, §2.1, equation (2.2).
 
+As models, `A.realize` and `A.realizeWeights` are the `Neuromanifold.chain` of their layers: the
+model at `i : Fin L` is the composition model of `affineConvolution (A.length_eq i)`, or
+`convolution (A.length_eq i)`, and the activation layer of `A.toMLPSpec.layerActivation i`
+(`realize_eq_chain`, `realizeWeights_eq_chain`), so each realization has the neuromanifold of its
+chain (`realizedFunctions_realize_eq_chain`, `realizedFunctions_realizeWeights_eq_chain`).
+
 Splitting off layer `0` of `A : ConvolutionSpec K (L + 1)` via `A.tail : ConvolutionSpec K L`
 (from `TauCeti.Geometry.Neuromanifold.Convolution.Chain`), whose underlying MLP specification is
 `A.toMLPSpec.tail`, expresses positive-depth realization along `Fin.consEquiv` as
@@ -372,6 +378,61 @@ theorem realizeWeights_eq_dfoldl_of_activation_eq_id (A : ConvolutionSpec K L)
   simp_rw [mulVec_denseWeights]
 
 end IteratedComposition
+
+/-! ### Chains of convolution and activation layers -/
+
+section LayerChain
+
+variable [NonUnitalNonAssocSemiring K]
+
+/-- The affine realization of a convolutional specification is the `chain` whose model at
+`i : Fin L` is the composition model of the affine convolution layer
+`affineConvolution (A.length_eq i)` and the activation layer of `A.toMLPSpec.layerActivation i`,
+after identifying `A.Parameters` with the chain's parameters by
+`p ↦ (fun i => (p i, PUnit.unit))`. The activation of the output layer is the identity. -/
+theorem realize_eq_chain (A : ConvolutionSpec K L) :
+    A.realize =
+      chain (X := fun i => Fin (A.width i) → K)
+          (fun i => compose (affineConvolution (A.length_eq i))
+            (Neuromanifold.activation (A.toMLPSpec.layerActivation i))) ∘
+        Equiv.piCongrRight fun _ => (Equiv.prodPUnit _).symm := by
+  funext p
+  simp only [Function.comp_apply, realize_eq_dfoldl, chain_eq_dfoldl, compose_apply,
+    Equiv.piCongrRight_apply, Pi.map_apply, Equiv.prodPUnit_symm_apply, activation_def]
+
+/-- The bias-free realization of a convolutional specification is the `chain` whose model at
+`i : Fin L` is the composition model of the convolution layer `convolution (A.length_eq i)` and
+the activation layer of `A.toMLPSpec.layerActivation i`, after identifying `A.Weights` with the
+chain's parameters by `w ↦ (fun i => (w i, PUnit.unit))`. -/
+theorem realizeWeights_eq_chain (A : ConvolutionSpec K L) :
+    A.realizeWeights =
+      chain (X := fun i => Fin (A.width i) → K)
+          (fun i => compose (convolution (A.length_eq i))
+            (Neuromanifold.activation (A.toMLPSpec.layerActivation i))) ∘
+        Equiv.piCongrRight fun _ => (Equiv.prodPUnit _).symm := by
+  funext w
+  simp only [Function.comp_apply, realizeWeights_eq_dfoldl, chain_eq_dfoldl, compose_apply,
+    Equiv.piCongrRight_apply, Pi.map_apply, Equiv.prodPUnit_symm_apply, activation_def]
+
+/-- A convolutional specification realizes the same functions as the chain of its affine
+convolution and activation layers. -/
+theorem realizedFunctions_realize_eq_chain (A : ConvolutionSpec K L) :
+    realizedFunctions A.realize =
+      realizedFunctions (chain (X := fun i => Fin (A.width i) → K)
+        (fun i => compose (affineConvolution (A.length_eq i))
+          (Neuromanifold.activation (A.toMLPSpec.layerActivation i)))) := by
+  rw [realize_eq_chain, realizedFunctions_comp_equiv]
+
+/-- On bias-free parameters, a convolutional specification realizes the same functions as the
+chain of its convolution and activation layers. -/
+theorem realizedFunctions_realizeWeights_eq_chain (A : ConvolutionSpec K L) :
+    realizedFunctions A.realizeWeights =
+      realizedFunctions (chain (X := fun i => Fin (A.width i) → K)
+        (fun i => compose (convolution (A.length_eq i))
+          (Neuromanifold.activation (A.toMLPSpec.layerActivation i)))) := by
+  rw [realizeWeights_eq_chain, realizedFunctions_comp_equiv]
+
+end LayerChain
 
 /-! ### Realized-function sets -/
 

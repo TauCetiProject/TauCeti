@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 public import Mathlib.Analysis.Normed.Operator.Completeness
 public import Mathlib.Order.ConditionallyCompletePartialOrder.Indexed
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
@@ -31,8 +31,8 @@ The convergence rests on the inequality `‖D x‖² ≤ ‖C‖ re ⟪D x, x⟫
 (`ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le`): applied to the increments of the net,
 it makes the net pointwise Cauchy, since the increasing quadratic forms `re ⟪f i x, x⟫` converge.
 Positivity passes to strong limits (`ContinuousLinearMap.IsPositive.of_tendsto_pointwise`, in
-`TauCeti.Analysis.LocallyConvex.StrongOperatorTopology`), which identifies the limit as the least
-upper bound.
+`TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic`), which identifies the limit as the
+least upper bound.
 
 ## References
 
@@ -163,7 +163,7 @@ noncomputable instance instConditionallyCompletePartialOrder :
     have := hd.isDirectedOrder
     have := hne.to_subtype
     obtain ⟨T, hT, -⟩ := exists_isLUB_tendsto_of_monotone (f := Subtype.val)
-      (Subtype.mono_coe _) (by rwa [Subtype.range_coe])
+      (Subtype.val_monotone _) (by rwa [Subtype.range_coe])
     have hex : ∃ T, IsLUB s T := ⟨T, by rwa [Subtype.range_coe] at hT⟩
     simpa [hex] using hex.choose_spec
   isGLB_csInf_of_directed s hd hne hbdd := by

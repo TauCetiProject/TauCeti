@@ -42,6 +42,17 @@ variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
 namespace MorphismProperty
 
+/-- If `p` is a split epimorphism and `p ≫ q` lifts against `W`, then `q` lifts against `W`. -/
+lemma rlp_of_precomp_of_isSplitEpi (W : MorphismProperty C) {X Y Z : C} {p : X ⟶ Y}
+    {q : Y ⟶ Z} [IsSplitEpi p] (hpq : W.rlp (p ≫ q)) : W.rlp q := by
+  intro A B i hi
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have sq' : CommSq (a ≫ section_ p) i (p ≫ q) b := ⟨by simp [sq.w]⟩
+  have := hpq i hi
+  exact ⟨⟨{ l := sq'.lift ≫ p
+            fac_left := by rw [sq'.fac_left_assoc]; simp
+            fac_right := by rw [Category.assoc, sq'.fac_right] }⟩⟩
+
 /-- The right lifting property against a union of classes is the intersection of the right
 lifting properties against each class. -/
 @[simp]

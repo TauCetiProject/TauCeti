@@ -32,7 +32,8 @@ These are the two basic facts that make a stabilizer chain a description of `H`:
 
 For a `k`-transitive action and points `b 0, …, b (k - 1)` that are distinct, the basic orbits
 are as large as possible: the `i`-th one is the complement of `{b 0, …, b (i - 1)}`, of size
-`Nat.card α - i`.
+`Nat.card α - i`. Conversely, a subgroup whose first `k` basic orbits are these complements is
+`k`-transitive, which reads multiple transitivity off a stabilizer chain.
 
 Applied to a subgroup of `Equiv.Perm (Fin n)`, these reduce the order of a permutation group and
 membership in it to computations of orbits of explicit permutations.
@@ -49,6 +50,9 @@ membership in it to computations of orbits of explicit permutations.
 * `Subgroup.mem_iff_exists_prod_eq`: the membership criterion along a base.
 * `Subgroup.orbit_stabilizerChain_eq_compl`, `Subgroup.ncard_orbit_stabilizerChain`: the basic
   orbits of distinct points under a multiply transitive subgroup.
+* `Subgroup.isMultiplyPretransitive_of_compl_subset_orbit_stabilizerChain`,
+  `Subgroup.isMultiplyPretransitive_iff_orbit_stabilizerChain_eq_compl`: conversely, a subgroup
+  whose first `k` basic orbits are as large as possible is `k`-transitive.
 
 ## References
 
@@ -291,5 +295,60 @@ theorem ncard_orbit_stabilizerChain {k : ℕ} [IsMultiplyPretransitive H α k]
   rw [orbit_stabilizerChain_eq_compl hb hi, Set.ncard_compl _ (Set.toFinite _),
     (hb.mono (Set.Iio_subset_Iio hi.le)).ncard_image, Set.ncard_eq_toFinset_card',
     Set.toFinset_Iio, Nat.card_Iio]
+
+/-! ### Multiple transitivity from the basic orbits -/
+
+/-- If, for each `i < k`, the `i`-th basic orbit of `H` contains every point other than
+`b 0, …, b (i - 1)`, then any `k` distinct points `x 0, …, x (k - 1)` are the images of
+`b 0, …, b (k - 1)` under a single element of `H`. -/
+theorem exists_mem_forall_smul_eq_of_compl_subset_orbit_stabilizerChain {k : ℕ}
+    (h : ∀ i < k, (b '' Set.Iio i)ᶜ ⊆ orbit (H.stabilizerChain b i) (b i))
+    {x : Fin k → α} (hx : Function.Injective x) :
+    ∃ g ∈ H, ∀ i : Fin k, g • b i = x i := by
+  induction k with
+  | zero => exact ⟨1, H.one_mem, fun i ↦ i.elim0⟩
+  | succ k ih =>
+    obtain ⟨g, hg, hgx⟩ := ih (fun i hi ↦ h i (hi.trans k.lt_succ_self))
+      (hx.comp (Fin.castSucc_injective k))
+    -- Pulled back by `g`, the last point avoids the earlier base points.
+    have hy : g⁻¹ • x (Fin.last k) ∈ (b '' Set.Iio k)ᶜ := by
+      rintro ⟨j, hj, hjk⟩
+      have hjx : x (Fin.castSucc ⟨j, hj⟩) = x (Fin.last k) := by
+        rw [← Function.comp_apply (f := x), ← hgx ⟨j, hj⟩, hjk, smul_inv_smul]
+      exact (Fin.castSucc_lt_last _).ne (hx hjx)
+    obtain ⟨⟨r, hr⟩, hrk⟩ := mem_orbit_iff.mp (h k k.lt_succ_self hy)
+    obtain ⟨hrH, hrfix⟩ := (mem_stabilizerChain_iff H b).mp hr
+    rw [Subgroup.mk_smul] at hrk
+    refine ⟨g * r, H.mul_mem hg hrH, fun i ↦ ?_⟩
+    induction i using Fin.lastCases with
+    | last => rw [Fin.val_last, mul_smul, hrk, smul_inv_smul]
+    | cast i => rw [Fin.val_castSucc, mul_smul, hrfix i i.isLt, hgx i, Function.comp_apply]
+
+/-- **A subgroup whose first `k` basic orbits are as large as possible is `k`-transitive**: if,
+for each `i < k`, the `i`-th basic orbit of `H` contains every point other than
+`b 0, …, b (i - 1)`, then `H` acts `k`-transitively. This is the converse of
+`Subgroup.orbit_stabilizerChain_eq_compl`. -/
+theorem isMultiplyPretransitive_of_compl_subset_orbit_stabilizerChain {k : ℕ}
+    (h : ∀ i < k, (b '' Set.Iio i)ᶜ ⊆ orbit (H.stabilizerChain b i) (b i)) :
+    IsMultiplyPretransitive H α k := by
+  rw [isMultiplyPretransitive_iff]
+  intro x y
+  obtain ⟨g, hg, hgx⟩ :=
+    exists_mem_forall_smul_eq_of_compl_subset_orbit_stabilizerChain h x.injective
+  obtain ⟨g', hg', hgy⟩ :=
+    exists_mem_forall_smul_eq_of_compl_subset_orbit_stabilizerChain h y.injective
+  refine ⟨⟨g' * g⁻¹, H.mul_mem hg' (H.inv_mem hg)⟩, ?_⟩
+  ext i
+  rw [smul_apply, Subgroup.mk_smul, ← hgx i, mul_smul, inv_smul_smul, hgy i]
+
+/-- **Multiple transitivity in terms of the basic orbits**: for points `b 0, …, b (k - 1)` that
+are distinct, `H` acts `k`-transitively exactly when, for each `i < k`, its `i`-th basic orbit is
+the complement of `{b 0, …, b (i - 1)}`. -/
+theorem isMultiplyPretransitive_iff_orbit_stabilizerChain_eq_compl {k : ℕ}
+    (hb : Set.InjOn b (Set.Iio k)) :
+    IsMultiplyPretransitive H α k ↔
+      ∀ i < k, orbit (H.stabilizerChain b i) (b i) = (b '' Set.Iio i)ᶜ :=
+  ⟨fun _ _ hi ↦ H.orbit_stabilizerChain_eq_compl hb hi, fun h ↦
+    isMultiplyPretransitive_of_compl_subset_orbit_stabilizerChain fun i hi ↦ (h i hi).ge⟩
 
 end Subgroup

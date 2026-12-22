@@ -155,12 +155,6 @@ private def realCliffordTwoTwoVectorEven :
     (Fin 4 → ℝ) →ₗ[ℝ] CliffordAlgebra.even realCliffordFormTwoTwo :=
   CliffordAlgebra.rightIotaEven realCliffordFormTwoTwo realCliffordTwoTwoLastVector
 
-private theorem coe_realCliffordTwoTwoVectorEven (v : Fin 4 → ℝ) :
-    (realCliffordTwoTwoVectorEven v : CliffordAlgebra realCliffordFormTwoTwo) =
-      CliffordAlgebra.ι realCliffordFormTwoTwo v *
-        CliffordAlgebra.ι realCliffordFormTwoTwo realCliffordTwoTwoLastVector :=
-  CliffordAlgebra.coe_rightIotaEven realCliffordFormTwoTwo realCliffordTwoTwoLastVector v
-
 private theorem realCliffordTwoTwoEvenEquivMatrixProd_vectorEven (v : Fin 4 → ℝ) :
     (realCliffordTwoTwoEvenEquivMatrixProd (realCliffordTwoTwoVectorEven v)).1 *
         (GL2WeylElement ℝ : Matrix (Fin 2) (Fin 2) ℝ) =
@@ -200,8 +194,8 @@ private theorem coe_realCliffordTwoTwoConjugateLastEvenHom
 private noncomputable def realCliffordTwoTwoWeylConjSwap :
     (Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ) ≃ₐ[ℝ]
       Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ :=
-  (AlgEquiv.ofRingEquiv
-      (f := (RingEquiv.prodComm :
+  (AlgEquiv.ofCommutes
+      (e := (RingEquiv.prodComm :
         (Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ) ≃+*
           Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ)) (by simp)).trans <|
     AlgEquiv.prodCongr

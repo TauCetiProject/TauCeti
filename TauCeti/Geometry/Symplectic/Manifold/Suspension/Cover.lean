@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 

@@ -13,14 +13,15 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
 In the Conway--Sloane checkerboard model `Dₙ = {x ∈ ℤⁿ | ∑ xᵢ even}`, the three nonzero
 discriminant classes `[1]`, `[2]`, `[3]` are represented by `s = (1/2, …, 1/2)`,
 `v = (0, …, 0, 1)`, and `c = (1/2, …, 1/2, -1/2)`. The uniform root lattice `(D n).rootLattice ht`
-uses Bourbaki simple-root coordinates `Fin n → ℚ`, related to the checkerboard model for `4 ≤ n` by
-`TauCeti.DynkinType.rootLatticeIsometryCheckerboard`.
+uses simple-root coordinates `Fin n → ℚ`, numbered as in `CartanMatrix.D`, related to the
+checkerboard model for `4 ≤ n` by `TauCeti.DynkinType.rootLatticeIsometryCheckerboard`.
 
 This file defines computable simple-root vectors `typeDSpinorWeight`, `typeDVectorWeight`, and
-`typeDCospinorWeight` on `Fin n → ℚ` (namely `ϖₙ`, `(-α_{n-2} + α_{n-1}) / 2`, and
-`ϖ_{n-1} = ϖₙ - v`) that map under `rootLatticeIsometryCheckerboard` to `checkerboardSpinor`,
-`checkerboardVector`, and `checkerboardCospinor`, transferring their dual-carrier memberships,
-simple-root pairings, squared norms `n / 4`, `1`, `n / 4`, and discriminant classes.
+`typeDCospinorWeight` on `Fin n → ℚ` (namely the fundamental weight `ϖ₀`, `(α₀ - α₁) / 2`, and
+`ϖ₁ = ϖ₀ - v`; Bourbaki's `ϖₙ`, `(αₙ - αₙ₋₁) / 2` and `ϖₙ₋₁`) that map under
+`rootLatticeIsometryCheckerboard` to `checkerboardSpinor`, `checkerboardVector`, and
+`checkerboardCospinor`, transferring their dual-carrier memberships, simple-root pairings,
+squared norms `n / 4`, `1`, `n / 4`, and discriminant classes.
 
 ## Main declarations
 
@@ -48,36 +49,38 @@ variable {n : ℕ}
 
 /-! ## Computable simple-root coordinates of `s`, `v` and `c` -/
 
-/-- **The spinor weight `ϖₙ` of `Dₙ` in Bourbaki simple-root coordinates**, corresponding to the
-Conway--Sloane glue label `[1]` and the checkerboard spinor `(1/2, …, 1/2)`. -/
+/-- **The spinor weight `ϖ₀` of `Dₙ` in simple-root coordinates** numbered as in `CartanMatrix.D`
+(Bourbaki's `ϖₙ`), corresponding to the Conway--Sloane glue label `[1]` and the checkerboard
+spinor `(1/2, …, 1/2)`. -/
 def typeDSpinorWeight (n : ℕ) : Fin n → ℚ := fun j ↦
-  if (j : ℕ) + 2 < n then ((j : ℕ) + 1 : ℚ) / 2
-  else if (j : ℕ) + 1 < n then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4
+  if 2 ≤ (j : ℕ) then ((n : ℚ) - (j : ℕ)) / 2
+  else if (j : ℕ) = 1 then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4
 
-/-- **The vector representative of `Dₙ` in Bourbaki simple-root coordinates**,
-`(-α_{n-2} + α_{n-1}) / 2`, corresponding to `[2]` and `(0, …, 0, 1)`. -/
+/-- **The vector representative of `Dₙ` in simple-root coordinates** numbered as in
+`CartanMatrix.D`, `(α₀ - α₁) / 2`, corresponding to `[2]` and `(0, …, 0, 1)`. -/
 def typeDVectorWeight (n : ℕ) : Fin n → ℚ := fun j ↦
-  if (j : ℕ) + 2 < n then 0 else if (j : ℕ) + 1 < n then -(1 / 2) else 1 / 2
+  if 2 ≤ (j : ℕ) then 0 else if (j : ℕ) = 1 then -(1 / 2) else 1 / 2
 
-/-- **The cospinor weight `ϖ_{n-1}` of `Dₙ` in Bourbaki simple-root coordinates**, corresponding to
-the Conway--Sloane glue label `[3]` and the checkerboard cospinor `(1/2, …, 1/2, -1/2)`. -/
+/-- **The cospinor weight `ϖ₁` of `Dₙ` in simple-root coordinates** numbered as in
+`CartanMatrix.D` (Bourbaki's `ϖₙ₋₁`), corresponding to the Conway--Sloane glue label `[3]` and
+the checkerboard cospinor `(1/2, …, 1/2, -1/2)`. -/
 def typeDCospinorWeight (n : ℕ) : Fin n → ℚ := fun j ↦
-  if (j : ℕ) + 2 < n then ((j : ℕ) + 1 : ℚ) / 2
-  else if (j : ℕ) + 1 < n then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4
+  if 2 ≤ (j : ℕ) then ((n : ℚ) - (j : ℕ)) / 2
+  else if (j : ℕ) = 1 then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4
 
 @[simp] theorem typeDSpinorWeight_apply (n : ℕ) (j : Fin n) :
     typeDSpinorWeight n j =
-      if (j : ℕ) + 2 < n then ((j : ℕ) + 1 : ℚ) / 2
-      else if (j : ℕ) + 1 < n then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4 := (rfl)
+      if 2 ≤ (j : ℕ) then ((n : ℚ) - (j : ℕ)) / 2
+      else if (j : ℕ) = 1 then ((n : ℚ) - 2) / 4 else (n : ℚ) / 4 := (rfl)
 
 @[simp] theorem typeDVectorWeight_apply (n : ℕ) (j : Fin n) :
     typeDVectorWeight n j =
-      if (j : ℕ) + 2 < n then 0 else if (j : ℕ) + 1 < n then -(1 / 2) else 1 / 2 := (rfl)
+      if 2 ≤ (j : ℕ) then 0 else if (j : ℕ) = 1 then -(1 / 2) else 1 / 2 := (rfl)
 
 @[simp] theorem typeDCospinorWeight_apply (n : ℕ) (j : Fin n) :
     typeDCospinorWeight n j =
-      if (j : ℕ) + 2 < n then ((j : ℕ) + 1 : ℚ) / 2
-      else if (j : ℕ) + 1 < n then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4 := (rfl)
+      if 2 ≤ (j : ℕ) then ((n : ℚ) - (j : ℕ)) / 2
+      else if (j : ℕ) = 1 then (n : ℚ) / 4 else ((n : ℚ) - 2) / 4 := (rfl)
 
 /-- The cospinor weight is the difference of the spinor and vector weights. -/
 theorem typeDCospinorWeight_eq_sub (n : ℕ) :
@@ -100,7 +103,10 @@ theorem rootLatticeIsometryCheckerboard_typeDSpinorWeight (hn : 4 ≤ n) (ht : (
     rw [typeDSpinorWeight_apply, sum_checkerboardSpinor]
     split_ifs with h₁ h₂
     · simp only [checkerboardSpinor_apply, Finset.sum_const, Fin.card_Iic, nsmul_eq_mul,
-        Nat.cast_add, Nat.cast_one]; ring
+        Fin.val_rev, Nat.cast_add, Nat.cast_one]
+      rw [Nat.cast_sub (by omega)]
+      push_cast
+      ring
     · rw [checkerboardSpinor_apply]; ring
     · ring
   exact (congrArg (rootLatticeIsometryCheckerboard n hn ht) hsymm.symm).trans
@@ -119,7 +125,7 @@ theorem rootLatticeIsometryCheckerboard_typeDVectorWeight (hn : 4 ≤ n) (ht : (
     split_ifs with h₁ h₂
     · refine Finset.sum_eq_zero fun j hj ↦ ?_
       rw [Finset.mem_Iic, Fin.le_iff_val_le_val] at hj
-      have hjtop : j ≠ ⊤ := fun h ↦ by rw [h, Fin.val_top] at hj; omega
+      have hjtop : j ≠ ⊤ := fun h ↦ by rw [h, Fin.val_top, Fin.val_rev] at hj; omega
       rw [checkerboardVector_apply, ite_eq_right hjtop]
     · ring
     · ring
@@ -218,11 +224,11 @@ theorem form_typeDCospinorWeight_self (hn : 4 ≤ n) (ht : (D n).IsSimplyLaced) 
     rw [rootLatticeIsometryCheckerboard_typeDCospinorWeight,
       checkerboardLattice_form_checkerboardCospinor_self]
 
-/-- **Pairings of `typeDSpinorWeight n` with the simple roots**: `ϖₙ` pairs to `1` with `α_{n-1}`
-and to `0` with all others. -/
+/-- **Pairings of `typeDSpinorWeight n` with the simple roots**: `ϖ₀` pairs to `1` with `α₀` and
+to `0` with all others. -/
 theorem form_typeDSpinorWeight_single (hn : 4 ≤ n) (ht : (D n).IsSimplyLaced) (i : Fin n) :
     ((D n).rootLattice ht).form (typeDSpinorWeight n) (Pi.single i 1) =
-      if (i : ℕ) + 1 = n then 1 else 0 := by
+      if (i : ℕ) = 0 then 1 else 0 := by
   refine ((rootLatticeIsometryCheckerboard n hn ht).map_app
     (typeDSpinorWeight n) (Pi.single i 1)).symm.trans ?_
   rw [rootLatticeIsometryCheckerboard_typeDSpinorWeight, rootLatticeIsometryCheckerboard_single,
@@ -231,34 +237,34 @@ theorem form_typeDSpinorWeight_single (hn : 4 ≤ n) (ht : (D n).IsSimplyLaced) 
       ((∑ j : Fin n, typeDSimpleRoot n (by omega) i j : ℤ) : ℚ) := by
     simp only [checkerboardSimpleRoot_apply, Int.cast_sum]
   rw [hsum, sum_typeDSimpleRoot (by omega) i]
-  by_cases hi : (i : ℕ) + 1 < n
-  · simp [hi]; omega
-  · simp [(by omega : (i : ℕ) + 1 = n)]
+  by_cases hi : (i : ℕ) = 0
+  · simp [hi]
+  · simp [hi, Nat.pos_of_ne_zero hi]
 
-/-- **Pairings of `typeDVectorWeight n` with the simple roots**: `-1` with `α_{n-2}`, `1` with
-`α_{n-1}`, and `0` with all earlier simple roots. -/
+/-- **Pairings of `typeDVectorWeight n` with the simple roots**: `1` with `α₀`, `-1` with `α₁`,
+and `0` with all other simple roots. -/
 theorem form_typeDVectorWeight_single (hn : 4 ≤ n) (ht : (D n).IsSimplyLaced) (i : Fin n) :
     ((D n).rootLattice ht).form (typeDVectorWeight n) (Pi.single i 1) =
-      if (i : ℕ) + 2 < n then 0 else if (i : ℕ) + 1 < n then -1 else 1 := by
+      if 2 ≤ (i : ℕ) then 0 else if (i : ℕ) = 1 then -1 else 1 := by
   have : NeZero n := ⟨by omega⟩
   refine ((rootLatticeIsometryCheckerboard n hn ht).map_app
     (typeDVectorWeight n) (Pi.single i 1)).symm.trans ?_
   rw [rootLatticeIsometryCheckerboard_typeDVectorWeight, rootLatticeIsometryCheckerboard_single,
     (checkerboardLattice n).isSymm.eq, checkerboardLattice_form_checkerboardVector,
     checkerboardSimpleRoot_apply]
-  by_cases hi : (i : ℕ) + 1 < n
-  · rw [typeDSimpleRoot_of_add_one_lt (by omega) hi]
-    simp only [Pi.sub_apply, Pi.single_apply, Fin.ext_iff, Fin.val_top]
-    split_ifs <;> first | (exfalso; omega) | norm_num
-  · rw [typeDSimpleRoot_of_not_add_one_lt (by omega) hi]
+  by_cases hi : (i : ℕ) = 0
+  · rw [show i = ⟨0, by omega⟩ from Fin.ext hi, typeDSimpleRoot_zero (by omega)]
     simp only [Pi.add_apply, Pi.single_apply, Fin.ext_iff, Fin.val_top]
     split_ifs <;> first | (exfalso; omega) | norm_num
+  · rw [typeDSimpleRoot_of_pos (by omega) (Nat.pos_of_ne_zero hi)]
+    simp only [Pi.sub_apply, Pi.single_apply, Fin.ext_iff, Fin.val_top, Fin.val_rev]
+    split_ifs <;> first | (exfalso; omega) | norm_num
 
-/-- **Pairings of `typeDCospinorWeight n` with the simple roots**: `ϖ_{n-1}` pairs to `1` with
-`α_{n-2}` and to `0` with all others. -/
+/-- **Pairings of `typeDCospinorWeight n` with the simple roots**: `ϖ₁` pairs to `1` with `α₁` and
+to `0` with all others. -/
 theorem form_typeDCospinorWeight_single (hn : 4 ≤ n) (ht : (D n).IsSimplyLaced) (i : Fin n) :
     ((D n).rootLattice ht).form (typeDCospinorWeight n) (Pi.single i 1) =
-      if (i : ℕ) + 2 = n then 1 else 0 := by
+      if (i : ℕ) = 1 then 1 else 0 := by
   have hsub : ((D n).rootLattice ht).form (typeDCospinorWeight n) (Pi.single i 1) =
       ((D n).rootLattice ht).form (typeDSpinorWeight n) (Pi.single i 1) -
         ((D n).rootLattice ht).form (typeDVectorWeight n) (Pi.single i 1) :=

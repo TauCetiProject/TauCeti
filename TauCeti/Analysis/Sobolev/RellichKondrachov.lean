@@ -30,7 +30,7 @@ map `TauCeti.W1p0.valueL`.
 
 The corresponding statement for all of `W^{1,p}(Ω)` requires a boundary-regular extension
 operator; for bounded Lipschitz domains it is
-`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`.
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`.
 
 ## Main declarations
 
@@ -185,11 +185,11 @@ theorem W1p.exists_tendsto_value_subseq_of_sub_mem_w1p0Submodule (hp : p ≠ ∞
     exact (hB k).trans_lt (lt_add_one B)
   obtain ⟨z, -, ψ, hψ, hz⟩ := hcpt.tendsto_subseq fun k => subset_closure ⟨w k, hw k, rfl⟩
   have hgv : Tendsto (fun j => W1p.value (gn (ψ j))) atTop (𝓝 (W1p.value g)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto g).comp (hg.comp hψ.tendsto_atTop)
+    simpa only [Function.comp_def] using
+      (W1p.value.continuous.tendsto g).comp (hg.comp hψ.tendsto_atTop)
   have hv : Tendsto (fun j => W1p.value (un (ψ j))) atTop (𝓝 (W1p.value g + z)) := by
     refine (hgv.add hz).congr fun j => ?_
-    simp [w, W1p.value_sub]
+    simp [w, map_sub]
   -- A further subsequence converges almost everywhere.
   obtain ⟨ψ', hψ', hae⟩ := (tendstoInMeasure_of_tendsto_Lp hv).exists_seq_tendsto_ae
   exact ⟨W1p.value g + z, ψ ∘ ψ', hψ.comp hψ', hv.comp hψ'.tendsto_atTop, hae⟩

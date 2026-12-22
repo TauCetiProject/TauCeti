@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 public import TauCeti.Analysis.Green.Basic
 public import TauCeti.Analysis.Green.WindingWeight.Basic
 public import TauCeti.LinearAlgebra.Trace.Complex
@@ -16,11 +16,12 @@ import TauCeti.Analysis.Green.Winding
 /-!
 # Green's theorem and flux for simple closed absolutely continuous curves
 
-Combining the Jordan index theorem (`TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan`)
-with the winding-weighted Green theorem (`TauCeti.Green.green_ac_winding`) yields Green's curl and
-flux-divergence formulas for an arbitrary simple closed absolutely continuous curve `γ` on `[a, b]`
-(`a < b`, `γ a = γ b`, `InjOn γ (Ico a b)`), with **no supplied index hypothesis**: the orientation
-sign `TauCeti.Contour.jordanSign γ a b ∈ {1, -1}` is a conclusion of simplicity.
+Combining the Jordan index theorem
+(`TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic`) with the winding-weighted
+Green theorem (`TauCeti.Green.green_ac_winding`) yields Green's curl and flux-divergence formulas
+for an arbitrary simple closed absolutely continuous curve `γ` on `[a, b]` (`a < b`, `γ a = γ b`,
+`InjOn γ (Ico a b)`), with **no supplied index hypothesis**: the orientation sign
+`TauCeti.Contour.jordanSign γ a b ∈ {1, -1}` is a conclusion of simplicity.
 
 ## Main results
 

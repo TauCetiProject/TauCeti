@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
@@ -34,7 +34,7 @@ everywhere with the Green potential of `f`.
 
 This reduces Green's representation formula on a domain to the case of smooth data, where the
 Green potential is a classical solution; it is applied to the unit ball in every dimension
-(`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball` and
+(`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` and
 `TauCeti.Analysis.PDE.GreenFunction.Representation.Disk`).
 
 ## References

@@ -16,6 +16,7 @@ homomorphisms of cyclic groups.
 
 ## Main definitions
 
+* `TauCeti.cyclicPowEquiv g hg ho`: enumeration by the powers of a generator of known order.
 * `TauCeti.cyclicLog g hg x`: the unique `i < orderOf g` with `g ^ i = x`.
 
 ## Main results
@@ -29,6 +30,18 @@ homomorphisms of cyclic groups.
 public section
 
 namespace TauCeti
+
+/-- The powers of a generator of order `n ≠ 0` enumerate its group. -/
+noncomputable def cyclicPowEquiv {G : Type*} [Group G] {n : ℕ} [NeZero n]
+    (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g) (ho : orderOf g = n) : Fin n ≃ G :=
+  (finCongr ho.symm).trans <| (finEquivZPowers
+    (orderOf_pos_iff.mp (ho.symm ▸ NeZero.pos n))).trans (Equiv.subtypeUnivEquiv hg)
+
+/-- The enumeration by a cyclic generator sends `i` to its `i`-th power. -/
+@[simp]
+theorem cyclicPowEquiv_apply {G : Type*} [Group G] {n : ℕ} [NeZero n]
+    (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g) (ho : orderOf g = n) (i : Fin n) :
+    cyclicPowEquiv g hg ho i = g ^ (i : ℕ) := (rfl)
 
 variable {G : Type*} [Group G] [Finite G] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
 

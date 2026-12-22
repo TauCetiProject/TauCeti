@@ -115,7 +115,7 @@ private noncomputable def gradedComparisonLinearMap : M.V →ₗ[k] X.gradedReso
 
 private theorem gradedComparisonLinearMap_of_mem {p : ℤ} {v : M.V} (hv : v ∈ ℳ p) :
     c.gradedComparisonLinearMap v = c.gradedComparisonPiece p ⟨v, hv⟩ := by
-  rw [gradedComparisonLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [gradedComparisonLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem ℳ hv]
   exact DirectSum.toModule_lof k p _
 

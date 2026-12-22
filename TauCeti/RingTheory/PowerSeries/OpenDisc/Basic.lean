@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Entire.Basic
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Analysis.Normed.Field.NatCast
 
 /-!
@@ -46,7 +47,9 @@ The geometric series `∑ aⁿ Xⁿ` lies on the open disc of radius `‖a‖⁻
 restricted at that radius (`TauCeti.PowerSeries.not_isRestricted_mk_pow`). Similarly,
 over a nontrivial normed ring, `∑ Xⁿ` lies on the open unit disc without being restricted at the
 radius `1`
-(`PowerSeries.onOpenDisc_mk_one`, `TauCeti.PowerSeries.not_isRestricted_mk_one`). Over a normed
+(`PowerSeries.onOpenDisc_mk_one`, `TauCeti.PowerSeries.not_isRestricted_mk_one`). The series
+`(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` lies on the open unit disc (`PowerSeries.onOpenDisc_mk_neg_one_pow`), so
+`1 + X` is a unit there (`TauCeti.PowerSeries.OnOpenDisc.invOneAddX`). Over a normed
 field of characteristic zero, the logarithm series `log (1 + X) = ∑ (-1) ^ (n + 1) Xⁿ / n` lies
 on the open unit disc (`PowerSeries.onOpenDisc_log`).
 
@@ -60,6 +63,8 @@ on the open unit disc (`PowerSeries.onOpenDisc_log`).
   the inclusion of polynomials into series on the open disc.
 * `TauCeti.PowerSeries.OnOpenDisc.radiusHom` and `TauCeti.PowerSeries.OnOpenDisc.radiusAlgHom`:
   restriction from an open disc of radius `R₀` to a smaller open disc of radius `R₁ ≤ R₀`.
+* `TauCeti.PowerSeries.OnOpenDisc.invOneAddX`: the series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` as a unit of
+  the ring of series on the open unit disc.
 * `TauCeti.PowerSeries.OnOpenDisc.ofIsRestricted` and
   `TauCeti.PowerSeries.OnOpenDisc.ofIsRestrictedAlgHom`: inclusion of series restricted at `R₀`
   into series on the open disc of radius `R₀`.
@@ -322,6 +327,13 @@ theorem onOpenDisc_mk_pow (a : R) : (mk fun n ↦ a ^ n).OnOpenDisc ‖a‖⁻¹
 /-- The series `∑ Xⁿ` lies on the open unit disc, its coefficients being bounded. -/
 theorem onOpenDisc_mk_one : (mk 1 : R⟦X⟧).OnOpenDisc 1 :=
   onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, by simp [upperBounds]⟩
+
+/-- The series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` lies on the open unit disc, its coefficients being
+bounded. -/
+theorem onOpenDisc_mk_neg_one_pow : (mk fun n ↦ (-1 : R) ^ n).OnOpenDisc 1 :=
+  onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, by
+    rintro _ ⟨n, rfl⟩
+    rcases neg_one_pow_eq_or R n with h | h <;> simp [h]⟩
 
 variable (R) in
 /-- The power series on the open disc of radius `R₀` form a subring. -/
@@ -669,6 +681,26 @@ theorem polynomialAlgHom_apply (p : Polynomial R) :
 theorem toRingHom_polynomialAlgHom :
     (polynomialAlgHom (R := R) (R₀ := R₀) :
       Polynomial R →+* OnOpenDisc.subring R R₀) = OnOpenDisc.polynomialHom := (rfl)
+
+/-- The series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` as a unit of the ring of series on the open unit disc,
+with inverse `1 + X`. -/
+noncomputable def invOneAddX : (OnOpenDisc.subring R 1)ˣ where
+  val := ⟨mk fun n ↦ (-1) ^ n, OnOpenDisc.mem_subring.mpr onOpenDisc_mk_neg_one_pow⟩
+  inv := 1 + OnOpenDisc.polynomialHom Polynomial.X
+  val_inv := Subtype.ext <| by simpa using mk_neg_one_pow_mul_one_add_eq_one R
+  inv_val := Subtype.ext <| by
+    simpa [mul_comm] using mk_neg_one_pow_mul_one_add_eq_one R
+
+/-- `invOneAddX` is the series `∑ (-1)ⁿ Xⁿ`. -/
+@[simp]
+theorem coe_invOneAddX :
+    ((invOneAddX (R := R) : OnOpenDisc.subring R 1) : R⟦X⟧) = mk fun n ↦ (-1) ^ n := (rfl)
+
+/-- The inverse of `invOneAddX` is `1 + X`. -/
+@[simp]
+theorem coe_invOneAddX_inv :
+    ((invOneAddX⁻¹ : (OnOpenDisc.subring R 1)ˣ) : R⟦X⟧) = 1 + X := by
+  simp [invOneAddX, Units.inv_mk]
 
 /-- Including a polynomial into the closed-disc algebra at `R₀` and then into the open-disc
 algebra agrees with `OnOpenDisc.polynomialHom`. -/

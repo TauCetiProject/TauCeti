@@ -194,17 +194,6 @@ private theorem OnStrand.exists_of_inr {i a : Fin k} (ht : OnStrand D₁ D₂ i 
   · obtain ⟨b, rfl, hb⟩ := stackStep_eq_inr_inr_iff.mp hstep
     exact ⟨b, ⟨s, hs, hu⟩, D₁.apply_eq_of_apply_eq hb⟩
 
-/-- A strand reaches the middle point `a` about to run up through `D₁` either along its first
-arc, a through strand of `D₂`, or along a cup of `D₂` ending at `a`. -/
-private theorem OnStrand.exists_of_inl {i a : Fin k} (ht : OnStrand D₁ D₂ i (Sum.inl a)) :
-    D₂.val (Sum.inl i) = Sum.inr a ∨
-      ∃ b, OnStrand D₁ D₂ i (Sum.inr b) ∧ D₂.val (Sum.inr b) = Sum.inr a := by
-  obtain ⟨s, hs, hpath⟩ := ht
-  rcases hpath.cases_tail with rfl | ⟨u, hu, hstep⟩
-  · exact Or.inl (D₂.apply_eq_of_apply_eq (stackStart_eq_inr_inl_iff.mp hs).2)
-  · obtain ⟨b, rfl, hb⟩ := stackStep_eq_inr_inl_iff.mp hstep
-    exact Or.inr ⟨b, ⟨s, hs, hu⟩, D₂.apply_eq_of_apply_eq hb⟩
-
 /-- **A strand runs through the whole upper component it enters**: an arc of the middle graph of
 `D₁` above `D₂` at a middle point of the strand leads to another middle point of the strand. -/
 private theorem OnStrand.exists_of_middleAdj {i c : Fin k} {t : Fin k ⊕ Fin k}

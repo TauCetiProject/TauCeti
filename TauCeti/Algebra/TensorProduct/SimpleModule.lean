@@ -215,7 +215,7 @@ theorem nonempty_linearEquiv_of_tensorPairAction_equiv {B W W' : Type*} [Ring B]
         have h := congrArg (TensorProduct.comm k V' W') (he ((1 : A) ⊗ₜ[k] b) y)
         rw [BialgebraModule.comm_tensorPairAction_one_tmul (A := A)] at h
         rw [← BialgebraModule.comm_tensorPairAction_one_tmul (A := A) (M := V)]
-        simpa only [c, LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, RingHom.id_apply,
+        simpa only [c, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, RingHom.id_apply,
           LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply] using h }
   exact ⟨eA.nonempty_linearEquiv_of_tensorProduct,
     eB.nonempty_linearEquiv_of_tensorProduct⟩

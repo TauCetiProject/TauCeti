@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
@@ -33,6 +35,9 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
   `γ*(a, z) = e^{−z} ∑ zᵏ / Γ(a + k + 1)` (DLMF 8.7.1), for all `a` and `z`;
 * `Complex.tricomiIncompleteGamma_eq_regularizedHGFun` — the Kummer representation
   `γ*(a, z) = 𝐌(a, a + 1, −z)` (DLMF 8.5.2), for all `a` and `z`;
+* `Complex.hasSum_re_tricomiIncompleteGamma_ofReal` — the real form of the first series.
+* `Complex.hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo` — strict parameter comparison
+  of the real series in powers of `−x` within each band between consecutive Gamma poles.
 * `Complex.hasSum_tricomiIncompleteGamma_of_ne_neg_natCast` — the series
   `γ*(a, z) = Γ(a)⁻¹ ∑ (−z)ᵏ / (k! (a + k))` (DLMF 8.7.1), for `a ∉ −ℕ`, and its real form
   `Complex.hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal`;
@@ -48,6 +53,13 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
   `γ*(1, z) = (1 − e^{−z}) / z` for `z ≠ 0`;
 * `Complex.hasDerivAt_tricomiIncompleteGamma` — `∂γ*(a, z)/∂z = −a γ*(a + 1, z)`, so that
   `γ*(a, ·)` is entire (`differentiable_tricomiIncompleteGamma`);
+* `Complex.iteratedDeriv_tricomiIncompleteGamma` — the `n`th derivative
+  `∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`;
+* `Complex.hasSum_tricomiIncompleteGamma_add` — the addition theorem, the Taylor expansion
+  `γ*(a, z + h) = ∑ₖ (−1)ᵏ (a)ₖ γ*(a + k, z) hᵏ / k!`, for every `a`, `z` and `h`;
+* `Complex.hasSum_tricomiIncompleteGamma_mul` — the multiplication theorem for `γ*`,
+  `γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!`, for every `a`, `z` and `t` (DLMF 8.15.1 in
+  terms of `γ*`, with DLMF's `λ` written `t`);
 * `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire;
 * `Complex.tricomiIncompleteGamma_ode` — the differential equation
   `z w'' + (a + 1 + z) w' + a w = 0` (DLMF 8.2.14).
@@ -61,7 +73,8 @@ for every `a` with no case split.
 
 * *NIST Digital Library of Mathematical Functions*, [§8.2](https://dlmf.nist.gov/8.2),
   [§8.4](https://dlmf.nist.gov/8.4), [§8.5](https://dlmf.nist.gov/8.5),
-  [§8.7](https://dlmf.nist.gov/8.7) and [§8.8](https://dlmf.nist.gov/8.8).
+  [§8.7](https://dlmf.nist.gov/8.7), [§8.8](https://dlmf.nist.gov/8.8) and
+  [§8.15](https://dlmf.nist.gov/8.15).
 * F. G. Tricomi, *Sulla funzione gamma incompleta*, Ann. Mat. Pura Appl. (4) 31 (1950).
 -/
 
@@ -105,6 +118,16 @@ theorem ofReal_tricomiIncompleteGamma_ofReal_re (a x : ℝ) :
     refine (hasSum_tricomiIncompleteGamma a x).congr_fun fun k => ?_
     simp [← Gamma_ofReal]
   rw [← (hasSum_ofReal.mpr (summable_ofReal.mp h.summable).hasSum).unique h, ofReal_re]
+
+/-- The real form of the series DLMF 8.7.1: `γ*(a, x) = ∑ e^{−x} xᵏ / Γ(a + k + 1)`. -/
+theorem hasSum_re_tricomiIncompleteGamma_ofReal (a x : ℝ) :
+    HasSum (fun k : ℕ => Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1))
+      (tricomiIncompleteGamma a x).re := by
+  have h : HasSum (fun k : ℕ => ((Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1) : ℝ) : ℂ))
+      (tricomiIncompleteGamma a x) := by
+    refine (hasSum_tricomiIncompleteGamma a x).congr_fun fun k => ?_
+    simp [← Gamma_ofReal]
+  simpa only [ofReal_re] using hasSum_re h
 
 /-- Tricomi's function has vanishing imaginary part for real `a` and `x`. -/
 @[simp]
@@ -184,6 +207,52 @@ theorem differentiable_tricomiIncompleteGamma (a : ℂ) :
     Differentiable ℂ (tricomiIncompleteGamma a) :=
   fun z => (hasDerivAt_tricomiIncompleteGamma a z).differentiableAt
 
+/-- The `n`th derivative of Tricomi's function in its argument:
+`∂ⁿγ*(a, z)/∂zⁿ = (−1)ⁿ (a)ₙ γ*(a + n, z)`. -/
+@[simp]
+theorem iteratedDeriv_tricomiIncompleteGamma (n : ℕ) (a : ℂ) :
+    iteratedDeriv n (tricomiIncompleteGamma a) =
+      fun z => (-1) ^ n * (ascPochhammer ℂ n).eval a * tricomiIncompleteGamma (a + n) z := by
+  have hF (k : ℕ) (z : ℂ) : HasDerivAt
+      (fun w => (-1) ^ k * (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) w)
+      ((-1) ^ (k + 1) * (ascPochhammer ℂ (k + 1)).eval a *
+        tricomiIncompleteGamma (a + (k + 1 : ℕ)) z) z := by
+    convert (hasDerivAt_tricomiIncompleteGamma (a + k) z).const_mul
+      ((-1) ^ k * (ascPochhammer ℂ k).eval a) using 1
+    rw [ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc]
+    ring
+  simpa using TauCeti.iteratedDeriv_eq_of_derivative_tower
+    (F := fun k w => (-1) ^ k * (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) w)
+    hF n
+
+/-- **The addition theorem** for Tricomi's function, its Taylor expansion about `z`:
+`γ*(a, z + h) = ∑ₖ (−1)ᵏ (a)ₖ γ*(a + k, z) hᵏ / k!` for every `a`, `z` and `h`. -/
+theorem hasSum_tricomiIncompleteGamma_add (a z h : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ k * (ascPochhammer ℂ k).eval a *
+        tricomiIncompleteGamma (a + k) z * h ^ k / k !)
+      (tricomiIncompleteGamma a (z + h)) := by
+  have ht := hasSum_taylorSeries_of_entire (differentiable_tricomiIncompleteGamma a) z (z + h)
+  refine ht.congr_fun fun k => ?_
+  simp only [iteratedDeriv_tricomiIncompleteGamma, add_sub_cancel_left, smul_eq_mul]
+  ring
+
+/-- **The multiplication theorem** for Tricomi's function (DLMF 8.15.1 in terms of `γ*`):
+`γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!` for every `a`, `z` and `t`. -/
+theorem hasSum_tricomiIncompleteGamma_mul (a z t : ℂ) :
+    HasSum (fun k : ℕ => (ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) z *
+        z ^ k * (1 - t) ^ k / k !)
+      (tricomiIncompleteGamma a (t * z)) := by
+  -- The Taylor expansion about `z` with increment `(t - 1) z` evaluates `γ*(a, ·)` at `t z`.
+  have hzt : z + (t - 1) * z = t * z := by ring
+  have h := hasSum_tricomiIncompleteGamma_add a z ((t - 1) * z)
+  rw [hzt] at h
+  refine h.congr_fun fun k => ?_
+  -- The sign `(−1)ᵏ` of the addition theorem combines with `((t - 1) z)ᵏ` to `(z (1 − t))ᵏ`.
+  have hk : (-1 : ℂ) ^ k * ((t - 1) * z) ^ k = z ^ k * (1 - t) ^ k := by
+    rw [← mul_pow, ← mul_pow]
+    ring
+  linear_combination (-((ascPochhammer ℂ k).eval a * tricomiIncompleteGamma (a + k) z / k !)) * hk
+
 /-- The differential equation of Tricomi's function (DLMF 8.2.14):
 `z w'' + (a + 1 + z) w' + a w = 0` for `w = γ*(a, ·)`. -/
 theorem tricomiIncompleteGamma_ode (a z : ℂ) :
@@ -257,6 +326,28 @@ theorem hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal {a : ℝ} (ha : ∀ n 
     rw [← mul_assoc, mul_inv_cancel₀ hΓ, one_mul]
   rw [← ofReal_tricomiIncompleteGamma_ofReal_re, Gamma_ofReal, ← ofReal_mul] at h
   exact hasSum_ofReal.mp h
+
+/-- For `x < 0`, the real sum `∑ (−x)ᵏ / (k! (a + k))` is strictly decreasing in `a` on each
+interval `−(k + 1) < a < −k`: every term is a positive multiple of `1 / (a + j)`, and `a + j` keeps
+its sign there. -/
+theorem hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo {x : ℝ} (hx : x < 0) {k : ℕ} {a b : ℝ}
+    (ha : a ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hb : b ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hab : a < b)
+    {sa sb : ℝ} (hsa : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (a + j))) sa)
+    (hsb : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (b + j))) sb) : sb < sa := by
+  have hlt : ∀ j : ℕ, (-x) ^ j / (j ! * (b + j)) < (-x) ^ j / (j ! * (a + j)) := fun j => by
+    have hp : 0 < (a + j) * (b + j) := by
+      rcases le_or_gt j k with hj | hj
+      · have hj' : (j : ℝ) ≤ k := by exact_mod_cast hj
+        exact mul_pos_of_neg_of_neg (by linarith [ha.2]) (by linarith [hb.2])
+      · have hj' : (k : ℝ) + 1 ≤ j := by exact_mod_cast hj
+        exact mul_pos (by linarith [ha.1]) (by linarith [hb.1])
+    have hpow : 0 < (-x) ^ j := pow_pos (by linarith) j
+    rw [← sub_neg, show (-x) ^ j / (j ! * (b + j)) - (-x) ^ j / (j ! * (a + j)) =
+        (-x) ^ j / j ! * ((a - b) / ((a + j) * (b + j))) by
+      field_simp [left_ne_zero_of_mul hp.ne', right_ne_zero_of_mul hp.ne']
+      ring]
+    exact mul_neg_of_pos_of_neg (by positivity) (div_neg_of_neg_of_pos (by linarith) hp)
+  exact hasSum_lt (fun j => (hlt j).le) (hlt 0) hsb hsa
 
 /-- Tricomi's integral (DLMF 8.2.7): for `0 < Re a`,
 `γ*(a, z) = Γ(a)⁻¹ ∫₀¹ t^{a−1} e^{−zt} dt`. It is Kummer's integral for `𝐌(1, a + 1, z)` after

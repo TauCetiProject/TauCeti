@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Archimedean
 public import TauCeti.NumberTheory.LFunctions.GammaFactor.Basic
 public import TauCeti.NumberTheory.LFunctions.Data.AnalyticConductor.Basic
@@ -59,15 +60,18 @@ half-plane margin `ε ≤ 1 - b + Re μ` and `ε ≤ 1 - b + Re ν` (`ε ≤ 1 +
 
 * `AnalyticLFunctionData.gammaLogExponent`: the exponent `A(σ)` of `log |t|`, with
   `gammaLogExponent_add`, `gammaLogExponent_sub`, `gammaLogExponent_sub_gammaLogExponent`,
-  `gammaLogExponent_dual`, and `gammaLogExponent_one_sub_sub`.
+  `gammaLogExponent_mono`, `gammaLogExponent_dual`, and `gammaLogExponent_one_sub_sub`.
 * `exists_abs_log_norm_gammaFactor_vertical_sub_le_of_norm_le`,
   `exists_norm_gammaFactor_vertical_bounds_of_norm_le`,
   `isBigO_log_norm_gammaFactor_vertical_sub` (and strip / line / single-record variants):
   vertical-strip asymptotics of `d.gammaFactor`.
+* `hasVerticalStripGrowth_gammaFactor`: the gamma factor has vertical-strip growth.
 * `exists_abs_log_norm_dual_gammaFactor_div_vertical_sub_le_of_norm_le`,
   `isBigO_log_norm_dual_gammaFactor_div_vertical_sub`,
   `isBigO_log_norm_dual_gammaFactor_div_neg_line_sub`: exponential cancellation in
   `log ‖d.dual.gammaFactor (1 - s) / d.gammaFactor s‖`.
+* `hasVerticalStripGrowth_dual_gammaFactor_div`: the dual gamma quotient has vertical-strip
+  growth.
 * `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_le_analyticConductorAt_rpow`,
   `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_strip_le_analyticConductorAt_rpow`,
   `exists_norm_conductor_cpow_mul_dual_gammaFactor_div_neg_line_le_analyticConductorAt_rpow`:
@@ -136,6 +140,13 @@ theorem gammaLogExponent_sub_gammaLogExponent (d : AnalyticLFunctionData) (σ τ
   rw [d.gammaLogExponent_eq σ, d.gammaLogExponent_eq τ]
   ring
 
+/-- `d.gammaLogExponent` is monotone: its slope `d.degree / 2` is nonnegative. -/
+theorem gammaLogExponent_mono (d : AnalyticLFunctionData) : Monotone d.gammaLogExponent :=
+  fun σ τ h ↦ by
+    have := d.gammaLogExponent_sub_gammaLogExponent τ σ
+    have : 0 ≤ (d.degree : ℝ) / 2 * (τ - σ) := mul_nonneg (by positivity) (by linarith)
+    linarith
+
 /-- A degree-zero record has vanishing logarithmic gamma exponent. -/
 theorem gammaLogExponent_eq_zero_of_degree_eq_zero (d : AnalyticLFunctionData)
     (hd : d.degree = 0) (σ : ℝ) : d.gammaLogExponent σ = 0 := by
@@ -157,6 +168,31 @@ theorem gammaLogExponent_one_sub_sub (d : AnalyticLFunctionData) (σ : ℝ) :
     d.gammaLogExponent (1 - σ) - d.gammaLogExponent σ = (d.degree : ℝ) / 2 * (1 - 2 * σ) := by
   rw [d.gammaLogExponent_sub_gammaLogExponent]
   ring
+
+/-- A bound for `A(σ)` uniform over the records of a given degree: if every shift has norm at
+most `M` and `|σ| ≤ B`, then `|A(σ)| ≤ d.degree * (B + M + 1)`. -/
+theorem abs_gammaLogExponent_le (d : AnalyticLFunctionData) {B M : ℝ} (hM : 0 ≤ M)
+    (hR : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ M) (hC : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ M) {σ : ℝ} (hσ : |σ| ≤ B) :
+    |d.gammaLogExponent σ| ≤ d.degree * (B + M + 1) := by
+  have hB : 0 ≤ B := (abs_nonneg σ).trans hσ
+  have hσ' := abs_le.1 hσ
+  have hre {μ : ℂ} (hμ : ‖μ‖ ≤ M) : -M ≤ μ.re ∧ μ.re ≤ M :=
+    abs_le.1 ((abs_re_le_norm μ).trans hμ)
+  have hsumR : |(d.gammaR.map fun μ ↦ (σ + μ.re - 1) / 2).sum| ≤
+      (d.gammaR.card : ℝ) * (B + M + 1) := by
+    rw [← nsmul_eq_mul]
+    refine d.gammaR.abs_sum_map_le_card_nsmul _ fun μ hμ ↦ abs_le.2 ⟨?_, ?_⟩ <;>
+      linarith [hre (hR μ hμ)]
+  have hsumC : |(d.gammaC.map fun ν ↦ σ + ν.re - 1 / 2).sum| ≤
+      (d.gammaC.card : ℝ) * (B + M + 1) := by
+    rw [← nsmul_eq_mul]
+    refine d.gammaC.abs_sum_map_le_card_nsmul _ fun ν hν ↦ abs_le.2 ⟨?_, ?_⟩ <;>
+      linarith [hre (hC ν hν)]
+  rw [gammaLogExponent_def, degree_def]
+  push_cast
+  refine (abs_add_le _ _).trans ((add_le_add hsumR hsumC).trans ?_)
+  have : 0 ≤ (d.gammaC.card : ℝ) * (B + M + 1) := by positivity
+  linarith
 
 /-! ### Vertical-strip Stirling asymptotics for `d.gammaFactor` -/
 
@@ -294,6 +330,31 @@ theorem exists_norm_gammaFactor_vertical_bounds (d : AnalyticLFunctionData) (a b
   obtain ⟨C₁, hC₁, C₂, hC₂, T, hT0, h⟩ :=
     exists_norm_gammaFactor_vertical_bounds_of_norm_le a b d.degree M
   exact ⟨C₁, hC₁, C₂, hC₂, T, hT0, h d rfl hR hC⟩
+
+/-- **Vertical-strip growth of the gamma factor.** On every closed vertical strip `a ≤ Re s ≤ b`
+the gamma factor `γ` of a record is bounded at large height by a constant multiple of a power of
+`1 + |Im s|`. The sharper two-sided bound, with the decaying factor `exp (-π n |Im s| / 4)`, is
+`exists_norm_gammaFactor_vertical_bounds`. -/
+theorem hasVerticalStripGrowth_gammaFactor (d : AnalyticLFunctionData) :
+    HasVerticalStripGrowth d.gammaFactor := by
+  refine hasVerticalStripGrowth_iff.2 fun a b _ ↦ ?_
+  obtain ⟨C₁, -, C₂, hC₂, T, -, h⟩ := d.exists_norm_gammaFactor_vertical_bounds a b
+  refine ⟨C₂, hC₂, max 0 (d.gammaLogExponent b), le_max_left _ _, max T 1,
+    zero_le_one.trans (le_max_right _ _), fun s hs ht ↦ ?_⟩
+  have h1t : 1 ≤ |s.im| := (le_max_right T 1).trans ht
+  have hexp : d.gammaLogExponent s.re ≤ max 0 (d.gammaLogExponent b) :=
+    (d.gammaLogExponent_mono hs.2).trans (le_max_right _ _)
+  have hexp' : Real.exp (-(Real.pi * d.degree / 4) * |s.im|) ≤ 1 :=
+    Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg
+      (neg_nonpos.2 (by positivity)) (abs_nonneg _))
+  calc ‖d.gammaFactor s‖
+      ≤ C₂ * Real.exp (-(Real.pi * d.degree / 4) * |s.im|) * |s.im| ^ d.gammaLogExponent s.re :=
+        (h s hs ((le_max_left T 1).trans ht)).2
+    _ ≤ C₂ * 1 * (1 + |s.im|) ^ max 0 (d.gammaLogExponent b) := by
+        gcongr
+        exact (Real.rpow_le_rpow_of_exponent_le h1t hexp).trans
+          (Real.rpow_le_rpow (by positivity) (by linarith) (le_max_left _ _))
+    _ = C₂ * (1 + |s.im|) ^ max 0 (d.gammaLogExponent b) := by rw [mul_one]
 
 /-! ### Exponential cancellation in the dual gamma quotient -/
 
@@ -437,6 +498,26 @@ theorem exists_norm_dual_gammaFactor_div_bounds (d : AnalyticLFunctionData) (a b
   obtain ⟨C₁, hC₁, C₂, hC₂, T, hT, h⟩ :=
     exists_norm_dual_gammaFactor_div_bounds_of_norm_le a b d.degree M
   exact ⟨C₁, hC₁, C₂, hC₂, T, hT, h d rfl hR hC⟩
+
+/-- **Vertical-strip growth of the dual gamma quotient.** The quotient
+`w ↦ γ^∨(1 - w) / γ(w)` is bounded at large height on every closed vertical strip
+`a ≤ Re w ≤ b` by a constant multiple of a power of `1 + |Im w|`. -/
+theorem hasVerticalStripGrowth_dual_gammaFactor_div (d : AnalyticLFunctionData) :
+    HasVerticalStripGrowth fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w := by
+  refine hasVerticalStripGrowth_iff.2 fun a b _ ↦ ?_
+  obtain ⟨C₁, -, C₂, hC₂, T, -, htail⟩ := d.exists_norm_dual_gammaFactor_div_bounds a b
+  refine ⟨C₂, hC₂, max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)), le_max_left _ _, max T 1,
+    zero_le_one.trans (le_max_right _ _), fun w hw ht ↦ ?_⟩
+  have h1t : 1 ≤ |w.im| := (le_max_right T 1).trans ht
+  have hexp : (d.degree : ℝ) / 2 * (1 - 2 * w.re) ≤ max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)) :=
+    (mul_le_mul_of_nonneg_left (by linarith [hw.1]) (by positivity)).trans (le_max_right _ _)
+  calc ‖d.dual.gammaFactor (1 - w) / d.gammaFactor w‖
+      ≤ C₂ * |w.im| ^ ((d.degree : ℝ) / 2 * (1 - 2 * w.re)) :=
+        (htail w hw ((le_max_left T 1).trans ht)).2
+    _ ≤ C₂ * (1 + |w.im|) ^ max 0 ((d.degree : ℝ) / 2 * (1 - 2 * a)) := by
+        gcongr
+        exact (Real.rpow_le_rpow_of_exponent_le h1t hexp).trans
+          (Real.rpow_le_rpow (by positivity) (by linarith) (le_max_left _ _))
 
 /-- Norm of `d.conductor ^ (1 / 2 - s)` as a real power of `d.conductor`. -/
 private theorem norm_conductor_cpow_half_sub (d : AnalyticLFunctionData) (s : ℂ) :

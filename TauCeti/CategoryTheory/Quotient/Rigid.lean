@@ -152,6 +152,14 @@ theorem evaluation_rightDual_obj (X : C) [HasRightDual X] :
     ε_ ((functor r).obj X) ((functor r).obj X)ᘁ = (functor r).map (ε_ X Xᘁ) :=
   evaluation_rightDual (Quotient.mk X)
 
+/-- Evaluation on the image of an object with its descended right dual, through the identity
+tensor and unit comparisons of the quotient functor. This is the form of the evaluation
+hypotheses of `CategoryTheory.Functor.rightDualIso_eq_mapIso`. -/
+theorem evaluation_rightDual_obj_eq_μ_comp (X : C) [HasRightDual X] :
+    ε_ ((functor r).obj X) ((functor r).obj X)ᘁ =
+      μ (functor r) Xᘁ X ≫ (functor r).map (ε_ X Xᘁ) ≫ η (functor r) := by
+  simp [evaluation_rightDual_obj]
+
 /-- Coevaluation on the image of an object with its descended right dual. -/
 theorem coevaluation_rightDual_obj (X : C) [HasRightDual X] :
     η_ ((functor r).obj X) ((functor r).obj X)ᘁ = (functor r).map (η_ X Xᘁ) :=
@@ -216,21 +224,6 @@ theorem functor_mapRightDualIso_inv (X : C) [HasRightDual X] :
     ((functor r).mapRightDualIso X).inv = 𝟙 (((functor r).obj X)ᘁ) := by
   exact congrArg Iso.inv (functor_mapRightDualIso (r := r) X)
 
-private theorem rightDualIso_eq_mapIso {X Y₁ Y₂ : C}
-    (p₁ : ExactPairing X Y₁) (p₂ : ExactPairing X Y₂)
-    (q₁ : ExactPairing ((functor r).obj X) ((functor r).obj Y₁))
-    (q₂ : ExactPairing ((functor r).obj X) ((functor r).obj Y₂))
-    (h₁ : @ExactPairing.evaluation _ _ _ _ _ q₁ =
-      (functor r).map (@ExactPairing.evaluation _ _ _ _ _ p₁))
-    (h₂ : @ExactPairing.evaluation _ _ _ _ _ q₂ =
-      (functor r).map (@ExactPairing.evaluation _ _ _ _ _ p₂)) :
-    rightDualIso q₁ q₂ = (functor r).mapIso (rightDualIso p₁ p₂) := by
-  let := q₂
-  apply Iso.ext
-  apply ExactPairing.rightHom_ext (X := (functor r).obj X)
-  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, h₁, h₂, Functor.mapIso_hom,
-    map_whiskerRight, ← Functor.map_comp, ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
-
 section RightRigid
 
 variable [RightRigidCategory C]
@@ -263,28 +256,14 @@ theorem rightDualTensorIso_hom_obj (X Y : C) [HasRightDual X] [HasRightDual Y]
     [HasRightDual (X ⊗ Y)] :
     (rightDualTensorIso ((functor r).obj X) ((functor r).obj Y)).hom =
       (functor r).map (rightDualTensorIso X Y).hom := by
-  exact congrArg Iso.hom (rightDualIso_eq_mapIso (r := r)
-    (X := X ⊗ Y) (Y₁ := (X ⊗ Y)ᘁ) (Y₂ := Yᘁ ⊗ Xᘁ)
-    HasRightDual.exact (ExactPairing.tensor (X₁ := X) (X₂ := Y)
-      (Y₁ := Xᘁ) (Y₂ := Yᘁ)) HasRightDual.exact
-    (@ExactPairing.tensor _ _ _ _ _ _ _
-      (instHasRightDualObj (r := r) X).exact (instHasRightDualObj (r := r) Y).exact)
-    (evaluation_rightDual_obj (X ⊗ Y)) (by
-      have tensor_eval {D : Type u} [Category.{v} D] [MonoidalCategory D]
-          {X₁ X₂ Y₁ Y₂ : D} [ExactPairing X₁ Y₁] [ExactPairing X₂ Y₂] :
-          ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁) = (α_ _ _ _).hom ≫ Y₂ ◁ (α_ _ _ _).inv ≫
-            Y₂ ◁ ε_ X₁ Y₁ ▷ X₂ ≫ Y₂ ◁ (λ_ X₂).hom ≫ ε_ X₂ Y₂ := by
-        simp [ExactPairing.tensor_evaluation, monoidalComp]
-      have hQ := tensor_eval
-        (X₁ := (functor r).obj X) (X₂ := (functor r).obj Y)
-        (Y₁ := (((functor r).obj X)ᘁ : Quotient r))
-        (Y₂ := (((functor r).obj Y)ᘁ : Quotient r))
-      have hC := congrArg (functor r).map
-        (tensor_eval (X₁ := X) (X₂ := Y) (Y₁ := Xᘁ) (Y₂ := Yᘁ))
-      simp only [evaluation_rightDual_obj] at hQ
-      -- After expanding coherence, only primitive quotient associators, unitors and
-      -- whiskering remain; these compute to the source composites with fixed endpoints.
-      exact hQ.trans hC.symm))
+  -- The tensor comparisons of the quotient functor are identities.
+  have h := congrArg Iso.hom ((functor r).rightDualIso_tensor_eq_mapIso (X₁ := X) (X₂ := Y)
+    (Y₁ := Xᘁ) (Y₂ := Yᘁ) (Y := (X ⊗ Y)ᘁ) HasRightDual.exact HasRightDual.exact
+    (instHasRightDualObj (r := r) X).exact (instHasRightDualObj (r := r) Y).exact
+    (by rw [functor_μ, MonoidalCategory.whiskerLeft_id, Category.id_comp]
+        exact evaluation_rightDual_obj_eq_μ_comp (X ⊗ Y))
+    (evaluation_rightDual_obj_eq_μ_comp X) (evaluation_rightDual_obj_eq_μ_comp Y))
+  rwa [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, functor_δ, Category.comp_id] at h
 
 /-- The inverse tensor comparison of the right dual also descends. -/
 theorem rightDualTensorIso_inv_obj (X Y : C) [HasRightDual X] [HasRightDual Y]
@@ -329,14 +308,16 @@ theorem rightDualIso_exactPairingUnit_hom :
       (functor r).map (rightDualIso
         (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).hom := by
   let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual _
-  exact congrArg Iso.hom (rightDualIso_eq_mapIso (r := r)
+  -- The tensor comparisons of the quotient functor are identities.
+  have h : ε_ (𝟙_ (Quotient r)) (𝟙_ (Quotient r)) =
+      μ (functor r) (𝟙_ C) (𝟙_ C) ≫ (functor r).map (ε_ (𝟙_ C) (𝟙_ C)) ≫ η (functor r) := by
+    simpa using (ExactPairing.unit_evaluation (C := Quotient r)).trans
+      ((rightUnitor_hom_obj (r := r) (𝟙_ C)).trans
+        (congrArg (functor r).map (ExactPairing.unit_evaluation (C := C))).symm)
+  exact congrArg Iso.hom ((functor r).rightDualIso_eq_mapIso
     (RightRigidCategory.rightDual (𝟙_ C)).exact (exactPairingUnit (C := C))
     (RightRigidCategory.rightDual (𝟙_ (Quotient r))).exact
-    (exactPairingUnit (C := Quotient r))
-    (evaluation_rightDual_obj (𝟙_ C)) (by
-      exact (ExactPairing.unit_evaluation (C := Quotient r)).trans
-        ((rightUnitor_hom_obj (r := r) (𝟙_ C)).trans
-          (congrArg (functor r).map (ExactPairing.unit_evaluation (C := C))).symm)))
+    (exactPairingUnit (C := Quotient r)) (evaluation_rightDual_obj_eq_μ_comp (𝟙_ C)) h)
 
 /-- The inverse identification of the chosen unit dual descends. -/
 theorem rightDualIso_exactPairingUnit_inv :

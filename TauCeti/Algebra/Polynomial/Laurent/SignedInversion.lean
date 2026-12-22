@@ -66,7 +66,7 @@ coefficient with the parity sign. -/
     rw [map_mul, signedInvert_C, signedInvert_T, ← mul_assoc, ← map_mul,
       ← single_eq_C_mul_T, ← single_eq_C_mul_T]
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases h : -k = n
+    by_cases h : n = -k
     · subst n
       simp [mul_comm]
     · simp only [h, ↓reduceIte]
@@ -92,16 +92,12 @@ theorem toLaurent_trunc_add_signedInvert {p : R[T;T⁻¹]} (hp : signedInvert p 
         ← Nat.castEmbedding_apply,
         Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective,
         coeff_trunc, Nat.castEmbedding_apply]
-    · rw [ite_eq_right hn, coeff_toLaurent]
-      apply Finsupp.mapDomain_of_notMem_range
-      rintro ⟨k, hk⟩
-      have hkn : (0 : ℤ) ≤ k := Int.natCast_nonneg k
-      exact hn (hk ▸ hkn)
+    · rw [ite_eq_right hn, coeff_toLaurent_eq_zero_of_neg _ (not_le.mp hn)]
   ext n
   have hc := congrArg (fun q : R[T;T⁻¹] => q.coeff n) hp
   rw [coeff_signedInvert] at hc
-  simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add, Finsupp.sub_apply,
-    Finsupp.add_apply, coeff_signedInvert, hcoeff]
+  simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add, sub_apply,
+    add_apply, coeff_signedInvert, hcoeff]
   rcases lt_trichotomy n 0 with hn | rfl | hn
   · simp [hn.not_ge, hn.le, hc, hn.ne]
   · simp
@@ -137,7 +133,7 @@ theorem signedInvert_eq_self_iff_exists_eval₂ (p : R[T;T⁻¹]) :
         rw [Polynomial.eval₂_mul, Polynomial.eval₂_C, hpair]
         simp only [Polynomial.toLaurent_C_mul_T, map_mul, signedInvert_C, signedInvert_T,
           Nat.cast_add, Nat.cast_one, Polynomial.coeff_monomial_apply,
-          Nat.succ_ne_zero, ↓reduceIte, map_zero, sub_zero, mul_add]
+          (Nat.succ_ne_zero n).symm, ↓reduceIte, map_zero, sub_zero, mul_add]
         simp only [← Nat.cast_add_one, Int.natAbs_natCast]
   constructor
   · intro hp

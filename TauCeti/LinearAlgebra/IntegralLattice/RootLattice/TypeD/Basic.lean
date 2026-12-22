@@ -174,14 +174,25 @@ private theorem single_two_mem_checkerboardCarrier (i : Fin n) :
     · exact ⟨0, by simp [Ne.symm h]⟩
   · simp
 
-/-- A difference of two standard vectors lies in the checkerboard carrier. -/
-private theorem single_sub_single_mem_checkerboardCarrier (i j : Fin n) :
-    Pi.single i (1 : ℚ) - Pi.single j (1 : ℚ) ∈ checkerboardCarrier n := by
-  refine ⟨fun k ↦ ?_, 0, ?_⟩
-  · refine ⟨(if k = i then 1 else 0) - (if k = j then 1 else 0), ?_⟩
-    simp only [Pi.sub_apply, Pi.single_apply]
-    split_ifs <;> norm_num
-  · simp
+variable {n} in
+/-- For any sign `a`, the vector `eᵢ + a eⱼ` lies in the checkerboard carrier. For `i ≠ j` these
+are the roots `eᵢ ± eⱼ` of `Dₙ`. -/
+theorem single_add_smul_single_mem_checkerboardCarrier (i j : Fin n) (a : ℤˣ) :
+    (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1 : Fin n → ℚ) ∈ checkerboardCarrier n := by
+  refine ⟨fun k ↦ ⟨(if k = i then 1 else 0) + a * (if k = j then 1 else 0), ?_⟩, ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+    split_ifs <;> push_cast <;> ring
+  · rcases Int.units_eq_one_or a with rfl | rfl
+    · exact ⟨1, by simp [Finset.sum_add_distrib]; norm_num⟩
+    · exact ⟨0, by simp [Finset.sum_add_distrib]⟩
+
+variable {n} in
+/-- For distinct `i` and `j` and any sign `a`, the root `eᵢ + a eⱼ` of `Dₙ` has norm two. -/
+theorem single_add_smul_single_dotProduct_self {i j : Fin n} (hij : i ≠ j) (a : ℤˣ) :
+    (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1 : Fin n → ℚ) ⬝ᵥ
+      (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1) = 2 := by
+  rcases Int.units_eq_one_or a with h | h <;>
+    simp [h, dotProduct_add, Pi.single_eq_of_ne hij, Pi.single_eq_of_ne hij.symm] <;> norm_num
 
 /-- The standard vector `eᵢ` is not in the checkerboard carrier, its coordinate sum being one. -/
 theorem single_one_notMem_checkerboardCarrier (i : Fin n) :
@@ -342,7 +353,9 @@ theorem mem_checkerboardLattice_dualCarrier_iff [NeZero n] (y : Fin n → ℚ) :
   constructor
   · intro hy
     refine ⟨fun i ↦ ?_, ?_⟩
-    · obtain ⟨w, hw⟩ := hy _ (single_sub_single_mem_checkerboardCarrier n i ⊤)
+    · have hmem : Pi.single i (1 : ℚ) - Pi.single ⊤ 1 ∈ checkerboardCarrier n := by
+        simpa [sub_eq_add_neg] using single_add_smul_single_mem_checkerboardCarrier i ⊤ (-1)
+      obtain ⟨w, hw⟩ := hy _ hmem
       rw [checkerboardLattice_form_single_sub_single] at hw
       exact ⟨w, by simpa using hw.symm⟩
     · obtain ⟨w, hw⟩ := hy _ (single_two_mem_checkerboardCarrier n ⊤)

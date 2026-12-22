@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Geometry.Symplectic.CompatibleMetric
+public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 
@@ -60,6 +61,9 @@ integrated over a measure space in
   `TauCeti.SymplecticForm.two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity`.
 * `TauCeti.SymplecticForm.stdComplexLineEnergyDensity_eq_two_mul_symplecticForm_iff`: equality
   holds exactly for complex-linear (constant-structure `J`-holomorphic) maps.
+* `TauCeti.stdComplexSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a
+  real-linear map `F` out of the standard complex line for the standard triple is
+  `|F ∂s|² + |F ∂t|²`.
 
 The convention follows McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: for a compatible pair, `g(·, ·) = ω(·, J ·)` and `du(∂t) = J du(∂s)`.
@@ -471,5 +475,16 @@ lemma two_mul_symplecticForm_fderivWithin_le_stdComplexLineEnergyDensity
 end Fderiv
 
 end SymplecticForm
+
+/-- For the standard triple on `ℂ`, the energy density of a real-linear map `F` out of the
+standard complex line is `|F ∂s|² + |F ∂t|²`. -/
+@[simp]
+lemma stdComplexSymplecticForm_stdComplexLineEnergyDensity (F : (ℝ × ℝ) →ₗ[ℝ] ℂ) :
+    stdComplexSymplecticForm.stdComplexLineEnergyDensity
+        (AlmostComplexStructure.ofComplexModule ℂ) F =
+      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
+  rw [SymplecticForm.stdComplexLineEnergyDensity_def, stdComplexSymplecticForm_associatedBilinForm,
+    stdComplexSymplecticForm_associatedBilinForm, Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_apply, Complex.normSq_apply]
 
 end TauCeti

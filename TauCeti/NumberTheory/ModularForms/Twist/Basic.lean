@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
@@ -30,16 +31,19 @@ Each translate `f(τ + a / M)` is a form for the conjugate of `Γ₁(N)` by `[1,
 that conjugate contains `Γ₁(L)` as soon as `N M ∣ L` and `M² ∣ L`. So `f ⊗ Φ` is a modular form
 of level `Γ₁(L)`, and a cusp form when `f` is one; holomorphy and the conditions at the cusps come
 from mathlib's `ModularForm.translate` and `CuspForm.translate`. The least such `L` is
-`M · lcm(N, M)`. This is the level the matrix computation below produces, not the sharp level of
-Atkin–Li.
+`M · lcm(N, M)`.
 
 When `Φ = ψ` is a Dirichlet character modulo `M` and `f ∈ M_k(Γ₁(N), χ)`, the twist lies in
 `M_k(Γ₁(L), χψ²)`. Moving `[1, a/M; 0, 1]` past a matrix `γ ∈ Γ₀(L)` with lower-right entry `d`
-gives a matrix of `Γ₀(N)` whose lower-right entry is still `d` modulo `N`, followed by the
-translation by `a d² / M`. Reindexing `a ↦ a d²` then multiplies `𝓕ψ` by `ψ(d)²`. No primitivity
-of `ψ` is needed. For primitive `ψ`, `𝓕ψ` is a Gauss-sum multiple of `ψ⁻¹`
-(`DirichletCharacter.IsPrimitive.fourierTransform_eq_inv_mul_gaussSum`), and the formula above
-becomes the classical expression of the twist through Gauss sums.
+gives a matrix of `Γ₀(N)` whose lower-right entry agrees with `d` modulo `M c`, where `M² c` is
+the lower-left entry of `γ`, followed by the translation by `a d² / M`. So `χ` takes the value
+`χ(d)` on it as soon as `M · cond(χ) ∣ L`, which holds when `N M ∣ L`. Reindexing `a ↦ a d²`
+then multiplies `𝓕ψ` by `ψ(d)²`. This proves the transformation law under `Γ₀(L')` for every
+`L'` divisible by `N`, `M · cond(χ)` and `M²`, which can be smaller than `L`; the module
+`TauCeti.NumberTheory.ModularForms.Twist.SharpLevel` uses it to put the twist at the level of
+Atkin–Li. No primitivity of `ψ` is needed. For primitive `ψ`, `𝓕ψ` is a Gauss-sum multiple of
+`ψ⁻¹` (`DirichletCharacter.IsPrimitive.fourierTransform_eq_inv_mul_gaussSum`), and the formula
+above becomes the classical expression of the twist through Gauss sums.
 
 ## Main definitions
 
@@ -58,6 +62,9 @@ becomes the classical expression of the twist through Gauss sums.
   modular forms.
 * `ModularForm.qExpansion_twist_coeff`, `CuspForm.qExpansion_twist_coeff`:
   `aₙ(f ⊗ Φ) = Φ(n) aₙ(f)`.
+* `ModularForm.coe_twist_mem_functionCharSpace`: the twist of `f ∈ M_k(Γ₁(N), χ)` by a
+  Dirichlet character `ψ` modulo `M` transforms by `χψ²` under `Γ₀(L')` for every `L'` divisible
+  by `N`, `M · cond(χ)` and `M²`.
 * `ModularForm.twist_mem_modFormCharSpace`,
   `CuspForm.twist_mem_cuspFormCharSpace`: the twist of `f ∈ M_k(Γ₁(N), χ)` by a
   Dirichlet character `ψ` modulo `M` lies in `M_k(Γ₁(L), χψ²)`, and likewise for `S_k`.
@@ -324,45 +331,58 @@ end QExpansion
 
 section Nebentypus
 
+open DirichletCharacter in
 /-- One translate of a function with nebentypus `χ` at level `N`, slashed by `g ∈ Γ₀(L)` with
-lower-right entry `d`: the result is `χ(d)` times the translate by `a d² / M`. -/
-private lemma slash_upperRightHom_slash_mapGL [NeZero M] (hNL : N * M ∣ L) (hML : M * M ∣ L)
-    {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
+lower-right entry `d`: the result is `χ(d)` times the translate by `a d² / M`. Besides `N ∣ L` and
+`M² ∣ L`, this needs only `M · cond(χ) ∣ L`: the matrix of `Γ₀(N)` produced by moving the
+translation past `g` has lower-right entry congruent to `d` modulo `M c`, where `M² c` is the
+lower-left entry of `g`, hence modulo the conductor of `χ`. -/
+private lemma slash_upperRightHom_slash_mapGL [NeZero M] {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L)
+    (hML : M * M ∣ L) (hcL : M * conductor (MulChar.ofUnitHom χ) ∣ L) {f : ℍ → ℂ}
     (hf : ∀ g : Gamma0 N,
       f ∣[k] mapGL ℝ (g : SL(2, ℤ)) = (χ ((Gamma0Map N).toHomUnits g) : ℂ) • f)
     (g : Gamma0 L) (a : ZMod M) :
     (f ∣[k] upperRightHom ((a.val : ℝ) / M)) ∣[k] mapGL ℝ (g : SL(2, ℤ)) =
-      (χ (unitsMap (dvd_of_mul_right_dvd hNL) ((Gamma0Map L).toHomUnits g)) : ℂ) •
+      (χ (unitsMap hNL ((Gamma0Map L).toHomUnits g)) : ℂ) •
         (f ∣[k] upperRightHom (((a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val : ℝ) / M)) := by
-  have hNL' : N ∣ L := dvd_of_mul_right_dvd hNL
-  obtain ⟨c, hc, hNc⟩ := CongruenceSubgroup.exists_eq_mul_mul_of_mem_Gamma0 hNL hML g.property
+  have hcN := conductor_dvd_level (MulChar.ofUnitHom χ)
+  obtain ⟨c, hc, hcc⟩ := CongruenceSubgroup.exists_eq_mul_mul_of_mem_Gamma0
+    (by rwa [mul_comm] at hcL) hML g.property
   obtain ⟨γ', -, hC', hD', heq⟩ := exists_upperRightHom_mul_mapGL_eq_mapGL_mul_upperRightHom
     (g : SL(2, ℤ)) (a := a.val) (a' := (a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val) hc
     (by simp)
   simp only [Int.cast_natCast] at heq
-  have hγ' : γ' ∈ Gamma0 N := by
-    rw [Gamma0_mem, hC']
-    simpa using congrArg (ZMod.castHom hNL' (ZMod N)) (Gamma0_mem.mp g.property)
+  have hγ' : γ' ∈ Gamma0 N :=
+    Gamma0_le_Gamma0_of_dvd hNL (by rw [Gamma0_mem, hC']; exact Gamma0_mem.mp g.property)
   rw [← SlashAction.slash_mul, heq, SlashAction.slash_mul, hf ⟨γ', hγ'⟩]
-  have hN : ((((a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val : ℤ) * M * c : ℤ) : ZMod N) = 0 :=
-    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr (by rw [mul_assoc]; exact hNc.mul_left _)
-  have hχ : (Gamma0Map N).toHomUnits ⟨γ', hγ'⟩ = unitsMap hNL' ((Gamma0Map L).toHomUnits g) := by
-    ext
-    rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, ZMod.unitsMap_val, MonoidHom.coe_toHomUnits,
-      Gamma0Map_apply, hD', ZMod.cast_intCast hNL', Int.cast_sub, hN, sub_zero]
+  have hc0 : ((((a * ((g : SL(2, ℤ)) 1 1 : ZMod M) ^ 2).val : ℤ) * M * c : ℤ) :
+      ZMod (conductor (MulChar.ofUnitHom χ))) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr (by rw [mul_assoc]; exact hcc.mul_left _)
+  have hχ : χ ((Gamma0Map N).toHomUnits ⟨γ', hγ'⟩) =
+      χ (unitsMap hNL ((Gamma0Map L).toHomUnits g)) := by
+    -- `χ` factors through its conductor, modulo which the two lower-right entries agree
+    obtain ⟨χ₀, hχ₀⟩ := exists_eq_comp_unitsMap_of_factorsThrough hcN
+      (factorsThrough_conductor (MulChar.ofUnitHom χ))
+    rw [hχ₀, MonoidHom.comp_apply, MonoidHom.comp_apply]
+    refine congrArg χ₀ (Units.ext ?_)
+    simp only [ZMod.unitsMap_val, MonoidHom.coe_toHomUnits, Gamma0Map_apply, hD', Int.cast_sub,
+      ZMod.cast_sub hcN, ZMod.cast_intCast hcN, ZMod.cast_intCast hNL, hc0, sub_zero]
   ext τ
   simp [hχ]
 
+open DirichletCharacter in
 /-- The transformation law of the twist, for a bare function `f` with nebentypus `χ` at level `N`:
-the twisted function transforms under `Γ₀(L)` by `χψ²`. -/
+the twisted function transforms under `Γ₀(L)` by `χψ²`, for `N ∣ L`, `M² ∣ L` and
+`M · cond(χ) ∣ L`. -/
 private lemma sum_slash_upperRightHom_slash_mapGL [NeZero M] (ψ : DirichletCharacter ℂ M)
-    (hNL : N * M ∣ L) (hML : M * M ∣ L) {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
+    {χ : (ZMod N)ˣ →* ℂˣ} (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * conductor (MulChar.ofUnitHom χ) ∣ L) {f : ℍ → ℂ}
     (hf : ∀ g : Gamma0 N,
       f ∣[k] mapGL ℝ (g : SL(2, ℤ)) = (χ ((Gamma0Map N).toHomUnits g) : ℂ) • f)
     (g : Gamma0 L) :
     ((M : ℂ)⁻¹ • ∑ a : ZMod M, 𝓕 ψ a • (f ∣[k] upperRightHom ((a.val : ℝ) / M))) ∣[k]
         mapGL ℝ (g : SL(2, ℤ)) =
-      ((χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
+      ((χ.comp (unitsMap hNL) *
           (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2)
           ((Gamma0Map L).toHomUnits g) : ℂ) •
         ((M : ℂ)⁻¹ • ∑ a : ZMod M, 𝓕 ψ a • (f ∣[k] upperRightHom ((a.val : ℝ) / M))) := by
@@ -388,16 +408,34 @@ private lemma sum_slash_upperRightHom_slash_mapGL [NeZero M] (ψ : DirichletChar
     rw [hF a, smul_smul, smul_smul]
     congr 1
     ring
-  have hval : ((χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
+  have hval : ((χ.comp (unitsMap hNL) *
       (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2)
         ((Gamma0Map L).toHomUnits g) : ℂ) =
-      χ (unitsMap (dvd_of_mul_right_dvd hNL) ((Gamma0Map L).toHomUnits g)) * ψ u ^ 2 := by
+      χ (unitsMap hNL ((Gamma0Map L).toHomUnits g)) * ψ u ^ 2 := by
     simp [u]
   have hu : (u : ZMod M) = ((g : SL(2, ℤ)) 1 1 : ZMod M) := by
     simp [u, ZMod.unitsMap_val, Gamma0Map_apply, ZMod.cast_intCast (dvd_of_mul_left_dvd hML)]
   rw [hsmul, SlashAction.sum_slash]
-  simp_rw [hsmul, slash_upperRightHom_slash_mapGL hNL hML hf g, ← hu]
+  simp_rw [hsmul, slash_upperRightHom_slash_mapGL hNL hML hcL hf g, ← hu]
   rw [hre _ (fun b ↦ f ∣[k] upperRightHom ((b.val : ℝ) / M)), hval, smul_comm]
+
+open DirichletCharacter in
+/-- **The nebentypus of a twist, at every admissible level.** For `f ∈ M_k(Γ₁(N), χ)` and a
+Dirichlet character `ψ` modulo `M`, the function `f ⊗ ψ` transforms under `Γ₀(L')` by `χψ²`, both
+characters read at level `L'`, for every `L'` with `N ∣ L'`, `M² ∣ L'` and `M · cond(χ) ∣ L'`.
+This level can be smaller than the level `L` at which `f ⊗ ψ` is constructed, which needs
+`N M ∣ L`. The least such `L'` is `lcm(N, M · cond(χ), M²)`, which for primitive `ψ` is the level
+of Atkin–Li. -/
+theorem _root_.ModularForm.coe_twist_mem_functionCharSpace [NeZero M]
+    (ψ : DirichletCharacter ℂ M) (hNL : N * M ∣ L) (hML : M * M ∣ L) {L' : ℕ} (hNL' : N ∣ L')
+    (hML' : M * M ∣ L') {χ : (ZMod N)ˣ →* ℂˣ} (hcL' : M * conductor (MulChar.ofUnitHom χ) ∣ L')
+    {f : _root_.ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ) :
+    ⇑(ModularForm.twist ψ hNL hML f) ∈ functionCharSpace k
+      (χ.comp (unitsMap hNL') * (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML'))) ^ 2) := by
+  rw [mem_modFormCharSpace_iff_nebentypus] at hf
+  refine (mem_functionCharSpace_iff _ _ _).mpr fun g ↦ ?_
+  rw [ModularForm.coe_twist_eq_sum_slash]
+  exact sum_slash_upperRightHom_slash_mapGL ψ hNL' hML' hcL' hf g
 
 /-- **The nebentypus of a twist.** For a Dirichlet character `ψ` modulo `M` and
 `f ∈ M_k(Γ₁(N), χ)`, the twist `f ⊗ ψ` lies in `M_k(Γ₁(L), χψ²)`, both characters read at level
@@ -408,11 +446,11 @@ theorem _root_.ModularForm.twist_mem_modFormCharSpace [NeZero M]
     {f : _root_.ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ) :
     ModularForm.twist ψ hNL hML f ∈ modFormCharSpace k
       (χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
-        (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) := by
-  rw [mem_modFormCharSpace_iff_nebentypus] at hf ⊢
-  intro g
-  rw [ModularForm.coe_twist_eq_sum_slash]
-  exact sum_slash_upperRightHom_slash_mapGL ψ hNL hML hf g
+        (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) :=
+  (coe_mem_functionCharSpace_iff _ _ _).mp <| ModularForm.coe_twist_mem_functionCharSpace ψ hNL
+    hML (dvd_of_mul_right_dvd hNL) hML
+    ((mul_dvd_mul_left M (DirichletCharacter.conductor_dvd_level _)).trans
+      (by rwa [mul_comm] at hNL)) hf
 
 /-- **The nebentypus of a twisted cusp form.** For a Dirichlet character `ψ` modulo `M` and
 `f ∈ S_k(Γ₁(N), χ)`, the twist `f ⊗ ψ` lies in `S_k(Γ₁(L), χψ²)`. -/
@@ -422,10 +460,10 @@ theorem _root_.CuspForm.twist_mem_cuspFormCharSpace [NeZero M] (ψ : DirichletCh
     CuspForm.twist ψ hNL hML f ∈ cuspFormCharSpace k
       (χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2) := by
-  rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
-  intro g
-  rw [CuspForm.coe_twist, ModularForm.coe_twist_eq_sum_slash]
-  exact sum_slash_upperRightHom_slash_mapGL ψ hNL hML hf g
+  rw [← coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace, CuspForm.coe_twist]
+  exact ModularForm.coe_twist_mem_functionCharSpace ψ hNL hML (dvd_of_mul_right_dvd hNL) hML
+    ((mul_dvd_mul_left M (DirichletCharacter.conductor_dvd_level _)).trans
+      (by rwa [mul_comm] at hNL)) ((coe_mem_modFormCharSpace_iff k χ f).mpr hf)
 
 end Nebentypus
 

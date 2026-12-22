@@ -10,8 +10,9 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Sobolev.Local.Wkp.Bochner
 import TauCeti.Analysis.Sobolev.Wkp.Chain
-import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -35,10 +36,12 @@ corresponding chains of `Lᵖ` fields describing elements of `Wkp` are
 
 The comparison theorem `TauCeti.memWkpLoc_iff_forall_wkp` then says that `u` lies in
 `MemWkpLoc p Ω k` exactly when, for every open `W` whose closure is compact and contained in `Ω`,
-the restriction of `u` to `W` is represented by an element of `Wkp volume W p k`. The forward
-direction is `TauCeti.MemWkpLoc.exists_wkp_iteratedGradient_ae_eq`, which also matches the highest
-recorded derivative with the chain of `u`. The converse glues the local weak derivatives with
-`TauCeti.exists_hasWeakFDerivOn_iff_locally`, using their uniqueness on overlaps.
+the restriction of `u` to `W` is represented by an element of `Wkp volume W p k`. Both directions
+specialize the Banach-valued comparison `TauCeti.memWkpLoc_iff_forall_memWkp` to real functions,
+identifying `TauCeti.MemWkp k p W` with `Wkp volume W p k` by
+`TauCeti.memWkp_iff_exists_wkp_value_ae_eq`. The forward direction is refined by
+`TauCeti.MemWkpLoc.exists_wkp_iteratedGradient_ae_eq`, which also matches the highest recorded
+derivative with the chain of `u`.
 
 On the unit disc `D₁` this gives `TauCeti.memWkpLoc_ball_one_iff`: membership in
 `MemWkpLoc p D₁ k` is equivalent to membership of the restrictions to the discs `D_r`, `r < 1`, in
@@ -219,45 +222,6 @@ theorem WeakDerivChainLe.eLpNorm_iteratedGradient_le {S T : Set ℂ} {C : ℝ≥
     Gf Gg hc (fun i _ hi => hGf i (by omega)) (fun i _ hi => hGg i (by omega)) i (Nat.zero_le i)
     (by omega)
 
-/-- The gluing step for iterated-gradient-valued fields: a field `g` at level `j` that, on every
-relatively compact open `W ⊆ Ω`, agrees almost everywhere with the level-`j` member of a chain of
-`Lᵖ(W)` fields through level `j + n`, each the weak derivative on `W` of the previous one, lies in
-`MemWkpLoc p Ω n`. -/
-private theorem memWkpLoc_of_forall_chain (n : ℕ) : ∀ (j : ℕ) (g : ℂ → IteratedGradient ℂ j),
-    (∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
-      ∃ G : (i : ℕ) → ℂ → IteratedGradient ℂ i, G j =ᵐ[volume.restrict W] g ∧
-        (∀ i, j ≤ i → i < j + n → HasWeakFDerivOn volume W (G i) (G (i + 1))) ∧
-        ∀ i, j ≤ i → i ≤ j + n → MemLp (G i) p (volume.restrict (W : Set ℂ))) →
-    MemWkpLoc p Ω n g := by
-  induction n with
-  | zero =>
-    intro j g h
-    exact memWkpLoc_zero_iff.2 <| memLpLoc_of_forall_opens fun W hWc hWΩ => by
-      obtain ⟨G, hGj, -, hGp⟩ := h W hWc hWΩ
-      exact ⟨G j, hGp j le_rfl le_rfl, hGj⟩
-  | succ n ih =>
-    intro j g h
-    have hgp : MemLpLoc p Ω g := memLpLoc_of_forall_opens fun W hWc hWΩ => by
-      obtain ⟨G, hGj, -, hGp⟩ := h W hWc hWΩ
-      exact ⟨G j, hGp j le_rfl (by omega), hGj⟩
-    have hloc : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
-        ∃ G : (i : ℕ) → ℂ → IteratedGradient ℂ i, HasWeakFDerivOn volume W g (G (j + 1)) ∧
-          (∀ i, j + 1 ≤ i → i < j + 1 + n → HasWeakFDerivOn volume W (G i) (G (i + 1))) ∧
-          ∀ i, j + 1 ≤ i → i ≤ j + 1 + n → MemLp (G i) p (volume.restrict (W : Set ℂ)) := by
-      intro W hWc hWΩ
-      obtain ⟨G, hGj, hG, hGp⟩ := h W hWc hWΩ
-      exact ⟨G, (hG j le_rfl (by omega)).congr_ae hGj, fun i hji hi => hG i (by omega)
-        (by omega), fun i hji hi => hGp i (by omega) (by omega)⟩
-    obtain ⟨D, hD⟩ : ∃ D : ℂ → ℂ →L[ℝ] IteratedGradient ℂ j, HasWeakFDerivOn volume Ω g D := by
-      refine exists_hasWeakFDerivOn_iff_locally.2 fun x hx => ?_
-      obtain ⟨W, hWo, hxW, hWΩ, hWc⟩ := exists_open_between_and_isCompact_closure
-        isCompact_singleton Ω.isOpen (singleton_subset_iff.2 hx)
-      obtain ⟨G, hG0, -⟩ := hloc ⟨W, hWo⟩ hWc hWΩ
-      exact ⟨⟨W, hWo⟩, hxW rfl, _, hG0⟩
-    refine memWkpLoc_succ_iff_of_isOpen.2 ⟨hgp, D, hD, ih (j + 1) D fun W hWc hWΩ => ?_⟩
-    obtain ⟨G, hG0, hG, hGp⟩ := hloc W hWc hWΩ
-    exact ⟨G, hG0.ae_eq (hD.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ))), hG, hGp⟩
-
 variable [Fact (1 ≤ p)]
 
 /-- **Sobolev functions on the interior are locally Sobolev on the whole set.** If a set `U` with
@@ -300,15 +264,8 @@ theorem MemWkpLoc.exists_wkp_iteratedGradient_ae_eq (n : ℕ) {u : ℂ → ℝ}
 `Ω`, `u` is represented by an element of `Wkp volume W p k`. -/
 theorem MemWkpLoc.exists_wkp {u : ℂ → ℝ} (hu : MemWkpLoc p Ω k u) {W : Opens ℂ}
     (hWc : IsCompact (closure (W : Set ℂ))) (hWΩ : closure (W : Set ℂ) ⊆ Ω) :
-    ∃ v : Wkp volume W p k, Wkp.value k v =ᵐ[volume.restrict W] u := by
-  cases k with
-  | zero =>
-    have hW := MemLpLoc.memLp_restrict_of_isCompact_closure (memWkpLoc_zero_iff.1 hu) hWc hWΩ
-    exact ⟨hW.toLp u, by rw [Wkp.value_zero]; exact hW.coeFn_toLp⟩
-  | succ n =>
-    obtain ⟨hu, G, h0, hG, hGp⟩ := (memWkpLoc_succ_iff_exists_iteratedGradient n).1 hu
-    obtain ⟨v, hv, -⟩ := MemWkpLoc.exists_wkp_iteratedGradient_ae_eq n hu h0 hG hGp hWc hWΩ
-    exact ⟨v, hv⟩
+    ∃ v : Wkp volume W p k, Wkp.value k v =ᵐ[volume.restrict W] u :=
+  memWkp_iff_exists_wkp_value_ae_eq.1 ((memWkpLoc_iff_forall_memWkp Fact.out).1 hu W hWc hWΩ)
 
 /-- **Local Sobolev membership from Sobolev membership on relatively compact subdomains.** If the
 restriction of a real function `u` to every open `W` whose closure is compact and contained in `Ω`
@@ -316,39 +273,9 @@ is represented by an element of `Wkp volume W p k`, then `u ∈ MemWkpLoc p Ω k
 theorem memWkpLoc_of_forall_wkp {u : ℂ → ℝ}
     (h : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
       ∃ v : Wkp volume W p k, Wkp.value k v =ᵐ[volume.restrict W] u) :
-    MemWkpLoc p Ω k u := by
-  have hup : MemLpLoc p Ω u := memLpLoc_of_forall_opens fun W hWc hWΩ => by
-    obtain ⟨v, hv⟩ := h W hWc hWΩ
-    exact ⟨_, Lp.memLp (Wkp.value k v), hv⟩
-  cases k with
-  | zero => exact memWkpLoc_zero_iff.2 hup
-  | succ n =>
-    have hloc : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
-        ∃ G : (i : ℕ) → ℂ → IteratedGradient ℂ i,
-          HasWeakFDerivOn volume W u (fun z => innerSL ℝ (G 0 z)) ∧
-          (∀ i < n, HasWeakFDerivOn volume W (G i) (G (i + 1))) ∧
-          ∀ i ≤ n, MemLp (G i) p (volume.restrict (W : Set ℂ)) := by
-      intro W hWc hWΩ
-      obtain ⟨v, hv⟩ := h W hWc hWΩ
-      obtain ⟨G, h0, hG, hGp, -, -⟩ := Wkp.exists_iteratedGradient_chain n v
-      exact ⟨G, h0.congr_ae hv, hG, hGp⟩
-    obtain ⟨D, hD⟩ : ∃ D : ℂ → ℂ →L[ℝ] ℝ, HasWeakFDerivOn volume Ω u D := by
-      refine exists_hasWeakFDerivOn_iff_locally.2 fun x hx => ?_
-      obtain ⟨W, hWo, hxW, hWΩ, hWc⟩ := exists_open_between_and_isCompact_closure
-        isCompact_singleton Ω.isOpen (singleton_subset_iff.2 hx)
-      obtain ⟨G, h0, -⟩ := hloc ⟨W, hWo⟩ hWc hWΩ
-      exact ⟨⟨W, hWo⟩, hxW rfl, _, h0⟩
-    have hD' : MemWkpLoc p Ω n fun z => (InnerProductSpace.toDual ℝ ℂ).symm (D z) :=
-      memWkpLoc_of_forall_chain n 0 _ fun W hWc hWΩ => by
-        obtain ⟨G, h0, hG, hGp⟩ := hloc W hWc hWΩ
-        refine ⟨G, ?_, fun i _ hi => hG i (by omega), fun i _ hi => hGp i (by omega)⟩
-        filter_upwards [h0.ae_eq (hD.mono (SetLike.coe_subset_coe.1
-          (subset_closure.trans hWΩ)))] with z hz
-        exact innerSL_inj.1 (hz.trans (InnerProductSpace.innerSL_toDual_symm (D z)).symm)
-    refine memWkpLoc_succ_iff_of_isOpen.2 ⟨hup, D, hD, ?_⟩
-    have hDeq : (fun z => innerSL ℝ ((InnerProductSpace.toDual ℝ ℂ).symm (D z))) = D :=
-      funext fun z => InnerProductSpace.innerSL_toDual_symm (D z)
-    simpa only [hDeq] using hD'.clm_comp (innerSL ℝ (E := ℂ))
+    MemWkpLoc p Ω k u :=
+  (memWkpLoc_iff_forall_memWkp Fact.out).2 fun W hWc hWΩ =>
+    memWkp_iff_exists_wkp_value_ae_eq.2 (h W hWc hWΩ)
 
 /-- **Comparison with `Wkp`.** A real function lies in `MemWkpLoc p Ω k` exactly when its
 restriction to every open `W` whose closure is compact and contained in `Ω` is represented by an

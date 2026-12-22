@@ -91,7 +91,7 @@ theorem measurableSpace_le_borel :
       (comap_measurable _) hasFiniteMoment
     simpa using h hs
   rw [hm]
-  rw [BorelSpace.measurable_eq (α := ProbabilityMeasure X)]
+  rw [BorelSpace.measurable_eq (X := ProbabilityMeasure X)]
   exact (continuous_toProbabilityMeasure (X := X) (p := p)).borel_measurable.comap_le
 
 end Comparison
@@ -147,7 +147,7 @@ theorem measurableSpace_le_borel :
       (comap_measurable _) wassersteinEDist_anchor_ne_top
     simpa using h hs
   rw [hm]
-  rw [BorelSpace.measurable_eq (α := ProbabilityMeasure X)]
+  rw [BorelSpace.measurable_eq (X := ProbabilityMeasure X)]
   exact (continuous_toProbabilityMeasure (p := p) (μ₀ := μ₀)).borel_measurable.comap_le
 
 end Comparison

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ContinuousMap.Sigma
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
+public import TauCeti.Topology.PathComponent
 import TauCeti.Topology.Homotopy.GenLoop.Homotopic
 
 /-!
@@ -36,7 +37,13 @@ from one approximation for each path component.
   point induce the same map on positive-dimensional homotopy groups.
 * `HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset`: a subspace containing the path
   component of the base point has the same positive-dimensional homotopy groups.
+* `HomotopyGroup.subsingleton_iff_of_pathComponent_subset`: in positive dimension, such a subspace
+  has trivial `N`-th homotopy group if and only if the ambient space does.
+* `FundamentalGroup.bijective_mapOfEq_subtypeVal_of_pathComponent_subset`: the inclusion of such a
+  subspace induces a bijection on fundamental groups.
 * `HomotopyGroup.subtypeValMulEquivOfPathComponentSubset`: the same, as a group isomorphism.
+* `HomotopyGroup.map_subtypeVal_map_pathComponent`: restricting a homeomorphism to path components
+  and then including is including and then applying the homeomorphism, on homotopy groups.
 * `HomotopyGroup.bijective_map_sigmaMk`: a summand of a disjoint union has the same
   positive-dimensional homotopy groups as the disjoint union.
 -/
@@ -117,6 +124,21 @@ theorem bijective_map_subtypeVal_of_pathComponent_subset [Nonempty N] {S : Set X
   · induction a using Quotient.inductionOn with | h p => ?_
     exact ⟨⟦lift p⟧, congrArg _ (_root_.GenLoop.ext _ _ fun t ↦ GenLoop.map_apply _ _ _ t)⟩
 
+/-- In positive dimension, a subspace containing the path component of `x ∈ S` has trivial `N`-th
+homotopy group at `x` if and only if the ambient space does. -/
+theorem subsingleton_iff_of_pathComponent_subset [Nonempty N] {S : Set X} {x : S}
+    {x' : X} (hS : pathComponent (x : X) ⊆ S) (hx : (x : X) = x') :
+    Subsingleton (HomotopyGroup N S x) ↔ Subsingleton (HomotopyGroup N X x') :=
+  (Equiv.ofBijective _ (bijective_map_subtypeVal_of_pathComponent_subset hS hx)).subsingleton_congr
+
+/-- If a subspace `S` contains the path component of `x ∈ S`, its inclusion induces a bijection
+`π₁(S, x) → π₁(X, x')` on fundamental groups. -/
+theorem _root_.FundamentalGroup.bijective_mapOfEq_subtypeVal_of_pathComponent_subset
+    {S : Set X} {x : S} {x' : X} (hS : pathComponent (x : X) ⊆ S) (hx : (x : X) = x') :
+    Function.Bijective (FundamentalGroup.mapOfEq (ContinuousMap.subtypeVal S) hx) :=
+  (bijective_map_iff_bijective_mapOfEq (ContinuousMap.subtypeVal S) hx).1
+    (bijective_map_subtypeVal_of_pathComponent_subset hS hx)
+
 /-- **The homotopy groups of a subspace containing a path component**, as a group isomorphism. In
 positive dimension, if a subspace `S` contains the path component of `x ∈ S`, its inclusion
 induces an isomorphism `π_N(S, x) ≃* π_N(X, x)`. -/
@@ -135,6 +157,23 @@ theorem subtypeValMulEquivOfPathComponentSubset_apply [DecidableEq N] [Nonempty 
     subtypeValMulEquivOfPathComponentSubset hS hx a =
       map ⟨Subtype.val, continuous_subtypeVal⟩ hx a := by
   rw [subtypeValMulEquivOfPathComponentSubset, MulEquiv.ofBijective_apply, mapHom_apply]
+
+/-- **Restricting a homeomorphism to path components commutes with the inclusions on homotopy
+groups.** For a homeomorphism `e` with `e a = b`, mapping a class along the restriction
+`e.pathComponent h` of `e` to the path components of `a` and `b` and then along the inclusion of
+the path component of `b` gives the same class as mapping along the inclusion of the path component
+of `a` and then along `e`. -/
+theorem map_subtypeVal_map_pathComponent (e : X ≃ₜ Y) {a : X} {b : Y} (h : e a = b)
+    (hab : (e.pathComponent h).toContinuousMap (TauCeti.pathComponentSelf a) =
+      TauCeti.pathComponentSelf b)
+    (c : HomotopyGroup N (pathComponent a) (TauCeti.pathComponentSelf a)) :
+    map (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent b, Y)) rfl
+        (map (e.pathComponent h).toContinuousMap hab c) =
+      map e.toContinuousMap h
+        (map (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent a, X)) rfl c) :=
+  (map_comp_apply _ _ _ _ _).trans <|
+    (map_congr (ContinuousMap.ext (e.coe_pathComponent_apply h)) _ _ _).trans
+      (map_comp_apply _ _ _ _ _).symm
 
 section Sigma
 

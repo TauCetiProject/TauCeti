@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.FiniteDimensional
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.FiniteDimensional
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.PointTwist
-public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
-public import TauCeti.Topology.Sheaves.Cech.Skyscraper
-import TauCeti.LinearAlgebra.Exact
+public import TauCeti.Topology.Sheaves.Cech.Skyscraper.Quotient
 
 /-!
 # The cohomology sequence of a point twist
@@ -19,6 +17,10 @@ For a divisor `D` on a compact Hausdorff complex curve and a point `x`, the poin
 sequence gives the six-term exact sequence
 
 `0 → O(D)(X) → O(D+x)(X) → ℂ → H¹(O(D)) → H¹(O(D+x)) → 0`.
+
+This is the six-term sequence of a short exact sequence of sheaves ending in a skyscraper
+(`CategoryTheory.ShortComplex.ShortExact.skyscraperConnecting`), applied to the point-twist
+sequence, whose third term is the skyscraper with value `ℂ` at `x`.
 
 Here cohomology is cover-colimit Čech cohomology with complex-vector-space coefficients.
 The scalar map is the actual newly permitted coordinate coefficient, not an abstract quotient
@@ -41,8 +43,10 @@ On a compact connected curve the degree-zero cohomology of `𝒪(D)` has the dim
 sections (`TauCeti.RiemannSurface.finrank_divisorCechCohomology_zero`).
 
 Where `D + [x]` vanishes at `x`, the new coefficient of a global section is its value at `x`
-(`TauCeti.RiemannSurface.pointTwistGlobalCoefficient_eq_apply`). On a compact connected curve
-`h⁰(𝒪) = 1`, so the coefficient map of the sequence for `𝒪(-[x]) → 𝒪` is bijective.
+(`TauCeti.RiemannSurface.pointTwistGlobalCoefficient_eq_apply`). For `𝒪(-[x]) → 𝒪` the constant
+sections are a right inverse of the coefficient map
+(`TauCeti.RiemannSurface.pointTwistGlobalCoefficient_pointTwistConstSection`). On a compact
+connected curve `h⁰(𝒪) = 1`, so that coefficient map is bijective.
 
 ## References
 
@@ -93,24 +97,6 @@ theorem pointTwistGlobalCoefficient_apply
     pointTwistGlobalCoefficient D x f = divisorSections.pointTwistCoefficient D ⊤
       ⟨x, trivial⟩ (divisorSheafSectionsEquiv _ ⊤ f) := (rfl)
 
-open Classical in
-private def skyscraperSectionsIso :
-    (skyscraperSheaf (X := TopCat.of X) x (ModuleCat.of ℂ (ULift ℂ))).obj.obj (op ⊤) ≅
-      ModuleCat.of ℂ ℂ :=
-  skyscraperSheafGlobalSectionsIso (X := TopCat.of X) x (ModuleCat.of ℂ (ULift ℂ)) ≪≫
-    (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).toModuleIso
-
-open Classical in
-private theorem coefficient_comp_skyscraperSectionsIso :
-    ModuleCat.ofHom (pointTwistGlobalCoefficient D x) ≫ (skyscraperSectionsIso x).inv =
-      (pointTwistMap D x).hom.app (op ⊤) := by
-  apply (cancel_mono (skyscraperSectionsIso x).hom).mp
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  simp only [skyscraperSectionsIso, Iso.trans_hom, skyscraperSheafGlobalSectionsIso_hom]
-  ext f
-  simpa [pointTwistGlobalCoefficient] using
-    congrArg ULift.down (pointTwistMap_app_apply_of_mem D x (U := ⊤) trivial f).symm
-
 /-- The map on Čech cohomology induced by the inclusion `O(D) → O(D+x)`. -/
 def pointTwistCohomologyMap (n : ℕ) :
     divisorCechCohomology D n →ₗ[ℂ] divisorCechCohomology (D + WeilDivisor.ofPoint x) n :=
@@ -131,19 +117,39 @@ theorem pointTwistGlobalCoefficient_eq_apply (hD : D x = -1)
     pointTwistGlobalCoefficient D x f = (divisorSheafSectionsEquiv _ ⊤ f).val ⟨x, trivial⟩ :=
   divisorSections.pointTwistCoefficient_eq_apply (x := ⟨x, trivial⟩) hD _
 
-variable [IsManifold 𝓘(ℂ) 1 X]
+/-- The constant function `c` as a global section of `𝒪(-[x] + [x])`
+(`coe_divisorSheafSectionsEquiv_pointTwistConstSection`). It is a right inverse of the newly
+permitted coefficient at `x` (`pointTwistGlobalCoefficient_pointTwistConstSection`). -/
+def pointTwistConstSection (c : ℂ) :
+    (divisorSheaf (-WeilDivisor.ofPoint x + WeilDivisor.ofPoint x)).obj.obj (op ⊤) :=
+  (divisorSheafSectionsEquiv _ ⊤).symm ⟨(fun _ : X ↦ c) ∘ Subtype.val,
+    comp_val_mem_divisorSections fun _ _ ↦
+      (isDivisorSectionAt_iff_of_eq_zero (by simp)).2 contMDiffAt_const⟩
 
-omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- The constant section `c` of `𝒪(-[x] + [x])` is the constant function `c` on `X`. -/
+@[simp]
+theorem coe_divisorSheafSectionsEquiv_pointTwistConstSection (c : ℂ) :
+    (divisorSheafSectionsEquiv _ ⊤ (pointTwistConstSection x c) : (⊤ : Opens X) → ℂ) =
+      fun _ ↦ c := by
+  rw [pointTwistConstSection, LinearEquiv.apply_symm_apply]
+  rfl
+
+/-- The newly permitted coefficient at `x` of the constant section `c` of `𝒪(-[x] + [x])` is `c`:
+`pointTwistConstSection x` is a right inverse of `pointTwistGlobalCoefficient (-[x]) x`. -/
+@[simp]
+theorem pointTwistGlobalCoefficient_pointTwistConstSection (c : ℂ) :
+    pointTwistGlobalCoefficient (-WeilDivisor.ofPoint x) x (pointTwistConstSection x c) = c := by
+  have h₁ : (WeilDivisor.ofPoint x) x = 1 := WeilDivisor.coeff_ofPoint_self x
+  rw [pointTwistGlobalCoefficient_eq_apply (by simp [h₁]),
+    coe_divisorSheafSectionsEquiv_pointTwistConstSection]
+
 /-- At a twist of `-[x]`, every scalar is the newly permitted coefficient of a global section of
-`𝒪(-[x] + [x])`. -/
+`𝒪(-[x] + [x])`, namely of the constant section (`pointTwistConstSection`). -/
 theorem pointTwistGlobalCoefficient_neg_ofPoint_surjective :
     Function.Surjective (pointTwistGlobalCoefficient (-WeilDivisor.ofPoint x) x) := fun c ↦
-  ⟨(divisorSheafSectionsEquiv _ ⊤).symm ⟨(fun _ : X ↦ c) ∘ Subtype.val,
-      comp_val_mem_divisorSections fun _ _ ↦
-        (isDivisorSectionAt_iff_of_eq_zero (by simp)).2 contMDiffAt_const⟩, by
-    have h₁ : (WeilDivisor.ofPoint x) x = 1 := WeilDivisor.coeff_ofPoint_self x
-    rw [pointTwistGlobalCoefficient_eq_apply (by simp [h₁]), LinearEquiv.apply_symm_apply]
-    rfl⟩
+  ⟨pointTwistConstSection x c, pointTwistGlobalCoefficient_pointTwistConstSection x c⟩
+
+variable [IsManifold 𝓘(ℂ) 1 X]
 
 variable (X) in
 /-- The Čech cohomology of the divisor sheaf `𝒪(0)` is that of the structure sheaf, through the
@@ -186,24 +192,25 @@ private theorem displayedPointTwist_shortExact :
       (pointTwistMap D x) (divisorSheafMapOfLE_comp_pointTwistMap D x)).ShortExact :=
   ShortComplex.shortExact_of_iso (pointTwistSequenceIso D x) (pointTwistSequence_shortExact D x)
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
+open Classical in
+/-- The new coefficient of a global section of `O(D+x)` is its image in the global sections of the
+coefficient skyscraper, read as a scalar. -/
+private theorem pointTwistGlobalCoefficient_eq_comp :
+    pointTwistGlobalCoefficient D x = (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).toLinearMap ∘ₗ
+      ((pointTwistMap D x).hom.app (op ⊤) ≫ (skyscraperSheafGlobalSectionsIso (X := TopCat.of X)
+        x (ModuleCat.of ℂ (ULift ℂ))).hom).hom := by
+  ext f
+  simpa [pointTwistGlobalCoefficient, skyscraperSheafGlobalSectionsIso_hom] using
+    congrArg ULift.down (pointTwistMap_app_apply_of_mem D x (U := ⊤) trivial f).symm
+
 /-- A global section of `O(D+x)` comes from `O(D)` exactly when its new coefficient vanishes. -/
 theorem exact_pointTwist_globalSections_coefficient :
     Function.Exact ((divisorSheafMapOfLE (WeilDivisor.le_add_ofPoint D x)).hom.app (op ⊤))
       (pointTwistGlobalCoefficient D x) := by
   classical
-  have hS := displayedPointTwist_shortExact D x
-  have := hS.mono_f
-  have h := hS.exact.map_of_mono_of_preservesKernel
-    (sheafToPresheaf _ _ ⋙ (evaluation _ (ModuleCat ℂ)).obj (op ⊤))
-    inferInstance inferInstance
-  have he := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp h
-  -- Expose the evaluated short-complex maps so the coefficient comparison can rewrite them.
-  change Function.Exact
-    ((divisorSheafMapOfLE (WeilDivisor.le_add_ofPoint D x)).hom.app (op ⊤)).hom
-    ((pointTwistMap D x).hom.app (op ⊤)).hom at he
-  rw [← coefficient_comp_skyscraperSectionsIso] at he
-  exact ((ModuleCat.mono_iff_injective (skyscraperSectionsIso x).inv).mp
-    inferInstance).comp_exact_iff_exact.mp he
+  rw [pointTwistGlobalCoefficient_eq_comp, LinearEquiv.postcomp_exact_iff_exact]
+  exact (displayedPointTwist_shortExact D x).exact_app_top_skyscraper
 
 section Compact
 
@@ -240,80 +247,51 @@ theorem pointTwistCoefficientCechIso_def :
 
 variable [CompactSpace X] [T2Space X]
 
+open Classical in
 /-- The point-twist connecting map sends a prescribed new coefficient to its obstruction to
 being realized by a global section of `O(D+x)`. -/
 def pointTwistConnecting : ℂ →ₗ[ℂ] divisorCechCohomology D 1 :=
-  ((pointTwistCoefficientCechIso x).hom ≫
-    (displayedPointTwist_shortExact D x).cechCohomologyδ 0).hom
+  (displayedPointTwist_shortExact D x).skyscraperConnecting ∘ₗ
+    (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).symm.toLinearMap
 
 open Classical in
-/-- The point-twist obstruction is the Čech boundary of the scalar coefficient, using the
-public skyscraper identification and the point-twist short exact sequence. -/
+/-- The point-twist obstruction is the skyscraper connecting map of the point-twist short exact
+sequence, after lifting the scalar to the coefficient universe. -/
 theorem pointTwistConnecting_def :
     pointTwistConnecting D x =
-      ((pointTwistCoefficientCechIso x).hom ≫
-        (ShortComplex.shortExact_of_iso (pointTwistSequenceIso D x)
-          (pointTwistSequence_shortExact D x)).cechCohomologyδ 0).hom := by rfl
-
-omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] in
-open Classical in
-private theorem coefficient_augmentation :
-    ModuleCat.ofHom (pointTwistGlobalCoefficient D x) ≫ (pointTwistCoefficientCechIso x).hom =
-      (cechCohomologyZeroIso (divisorSheaf (D + WeilDivisor.ofPoint x))).hom ≫
-        (cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 0).map (pointTwistMap D x).hom := by
-  rw [pointTwistCoefficientCechIso, cechCohomologyZeroSkyscraperPresheafIso_eq]
-  -- Reassociate the isomorphisms to use the global-section coefficient comparison.
-  change ModuleCat.ofHom (pointTwistGlobalCoefficient D x) ≫
-    ((skyscraperSectionsIso x).symm ≪≫ cechCohomologyZeroIso _).hom = _
-  rw [Iso.trans_hom, Iso.symm_hom, ← Category.assoc,
-    coefficient_comp_skyscraperSectionsIso, cechCohomologyZeroIso_hom_naturality]
+      (ShortComplex.shortExact_of_iso (pointTwistSequenceIso D x)
+          (pointTwistSequence_shortExact D x)).skyscraperConnecting ∘ₗ
+        (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).symm.toLinearMap := (rfl)
 
 /-- A scalar is realized as the new coefficient of a global section if and only if its
 point-twist obstruction vanishes. -/
 theorem exact_pointTwist_coefficient_connecting :
     Function.Exact (pointTwistGlobalCoefficient D x) (pointTwistConnecting D x) := by
   classical
-  have he := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    ((displayedPointTwist_shortExact D x).cechCohomology_exact₃ 0)
-  exact (Function.Exact.iff_of_ladder_linearEquiv
-    (e₁ := (cechCohomologyZeroIso
-      (divisorSheaf (D + WeilDivisor.ofPoint x))).toLinearEquiv)
-    (e₂ := (pointTwistCoefficientCechIso x).toLinearEquiv)
-    (e₃ := LinearEquiv.refl ℂ _)
-    (congrArg ModuleCat.Hom.hom (coefficient_augmentation D x)).symm
-    (by rfl)).mp he
+  rw [pointTwistGlobalCoefficient_eq_comp, pointTwistConnecting, LinearEquiv.conj_exact_iff_exact]
+  exact (displayedPointTwist_shortExact D x).exact_skyscraperConnecting
 
 /-- The kernel of `H¹(O(D)) → H¹(O(D+x))` consists exactly of the coefficient obstructions. -/
 theorem exact_pointTwist_connecting_cohomologyMap :
     Function.Exact (pointTwistConnecting D x) (pointTwistCohomologyMap D x 1) := by
   classical
-  have he := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-    ((displayedPointTwist_shortExact D x).cechCohomology_exact₁ 0)
-  exact (LinearEquiv.precomp_exact_iff_exact
-    (e := (pointTwistCoefficientCechIso x).toLinearEquiv)).mpr he
+  rw [pointTwistConnecting, LinearEquiv.precomp_exact_iff_exact]
+  exact (displayedPointTwist_shortExact D x).exact_skyscraperConnecting_cechCohomology_map
 
 /-- The point-twist sequence ends at `H¹(O(D+x))`: the coefficient skyscraper has vanishing
 positive Čech cohomology. -/
 theorem pointTwistCohomologyMap_one_surjective :
     Function.Surjective (pointTwistCohomologyMap D x 1) := by
   classical
-  have hz := isZero_cechCohomology_skyscraperPresheaf (X := TopCat.of X)
-    x (ModuleCat.of ℂ (ULift ℂ)) 0
-  have he := (displayedPointTwist_shortExact D x).cechCohomology_exact₂ 1
-  have hep := (ShortComplex.exact_iff_epi _ (hz.eq_zero_of_tgt _)).mp he
-  exact (ModuleCat.epi_iff_surjective _).mp hep
+  exact (displayedPointTwist_shortExact D x).cechCohomology_map_one_surjective
 
 /-- Finiteness of the first divisor cohomology is unchanged by adding a point. This does not
 assert finiteness for any initial divisor. -/
 theorem finiteDimensional_divisorCechCohomology_one_add_point_iff :
     FiniteDimensional ℂ (divisorCechCohomology (D + WeilDivisor.ofPoint x) 1) ↔
       FiniteDimensional ℂ (divisorCechCohomology D 1) := by
-  constructor
-  · intro h
-    exact (exact_pointTwist_connecting_cohomologyMap D x).moduleFinite
-  · intro h
-    exact FiniteDimensional.of_surjective (pointTwistCohomologyMap D x 1)
-      (pointTwistCohomologyMap_one_surjective D x)
+  classical
+  exact (displayedPointTwist_shortExact D x).finiteDimensional_cechCohomology_one_iff
 
 /-- **Finiteness of `H¹(X, 𝒪(D))` does not depend on `D`.** No finiteness is asserted for any
 divisor. -/
@@ -339,18 +317,9 @@ theorem finrank_pointTwist_euler_characteristic [ConnectedSpace X] :
         Module.finrank ℂ (divisorCechCohomology (D + WeilDivisor.ofPoint x) 1) =
       (Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) : ℤ) -
         Module.finrank ℂ (divisorCechCohomology D 1) + 1 := by
-  let f := ((divisorSheafMapOfLE (WeilDivisor.le_add_ofPoint D x)).hom.app (op ⊤)).hom
-  have hf : Function.Injective f := (ModuleCat.mono_iff_injective _).mp inferInstance
-  have h₀ := f.finrank_eq_finrank_range_add_finrank_range_of_exact
-    (pointTwistGlobalCoefficient D x) (exact_pointTwist_globalSections_coefficient D x)
-  rw [LinearMap.finrank_range_of_inj hf] at h₀
-  have h₁ := (pointTwistGlobalCoefficient D x).finrank_eq_finrank_range_add_finrank_range_of_exact
-    (pointTwistConnecting D x) (exact_pointTwist_coefficient_connecting D x)
-  rw [Module.finrank_self] at h₁
-  have h₂ := (pointTwistConnecting D x).finrank_eq_finrank_range_add_finrank_range_of_exact
-    (pointTwistCohomologyMap D x 1) (exact_pointTwist_connecting_cohomologyMap D x)
-  rw [LinearMap.range_eq_top.mpr (pointTwistCohomologyMap_one_surjective D x),
-    finrank_top] at h₂
-  omega
+  classical
+  rw [(displayedPointTwist_shortExact D x).finrank_euler_characteristic,
+    show Module.finrank ℂ (ModuleCat.of ℂ (ULift ℂ)) = 1 from
+      finrank_ulift.trans (Module.finrank_self ℂ), Nat.cast_one]
 
 end TauCeti.RiemannSurface

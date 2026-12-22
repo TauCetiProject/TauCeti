@@ -202,8 +202,8 @@ theorem kostantWeylPoints_symm_toLinearMap :
 theorem kostantWeylPoints_apply_tmul (r : A) (v : M) :
     kostantWeylPoints e h ρ M hM hi hj A (r ⊗ₜ[ℤ] v) =
       r ⊗ₜ[ℤ] kostantWeylRestrict e h ρ M hM hi hj v := by
-  rw [← LinearEquiv.coe_coe, kostantWeylPoints_toLinearMap, LinearMap.baseChange_tmul,
-    LinearEquiv.coe_coe]
+  rw [← LinearEquiv.coe_toLinearMap, kostantWeylPoints_toLinearMap, LinearMap.baseChange_tmul,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The inverse Weyl element on points acts on a pure tensor through the inverse of the integral
 automorphism. -/
@@ -211,8 +211,8 @@ automorphism. -/
 theorem kostantWeylPoints_symm_apply_tmul (r : A) (v : M) :
     (kostantWeylPoints e h ρ M hM hi hj A).symm (r ⊗ₜ[ℤ] v) =
       r ⊗ₜ[ℤ] (kostantWeylRestrict e h ρ M hM hi hj).symm v := by
-  rw [← LinearEquiv.coe_coe, kostantWeylPoints_symm_toLinearMap, LinearMap.baseChange_tmul,
-    LinearEquiv.coe_coe]
+  rw [← LinearEquiv.coe_toLinearMap, kostantWeylPoints_symm_toLinearMap, LinearMap.baseChange_tmul,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The Weyl element of a Kostant root pair as an element of the general linear group of the
 points of the lattice.
@@ -257,7 +257,7 @@ theorem kostantWeylPoints_toLinearMap_eq :
   congr 1
   refine LinearMap.ext fun v => Subtype.ext ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp]
-  simp only [LinearEquiv.coe_coe, coe_kostantWeylRestrict_apply, coe_integralExpZSMul_apply,
+  simp only [LinearEquiv.coe_toLinearMap, coe_kostantWeylRestrict_apply, coe_integralExpZSMul_apply,
     coe_weylUnit, one_zsmul, neg_one_zsmul, mul_smul]
 
 include hT in

@@ -9,7 +9,10 @@ public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Algebra evaluation morphisms into affine space
@@ -18,6 +21,9 @@ For a commutative ring `R`, an `R`-algebra `A`, and a coordinate family `x : n �
 `AlgebraicGeometry.AffineSpace.homOfAlgebra R x` is the canonical `Spec (.of R)`-morphism
 `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` corresponding to polynomial evaluation `MvPolynomial.aeval x`.
 
+* `exists_eq_isoSpec_hom_comp_homOfAlgebra`: any morphism `Z ⟶ 𝔸(n; Spec (.of R))` from an affine
+  scheme `Z` factors as `Z.isoSpec.hom ≫ homOfAlgebra R x` for an induced `R`-algebra structure on
+  `Γ(Z, ⊤)`.
 * `isClosedImmersion_homOfAlgebra_iff`: `homOfAlgebra R x` is a closed immersion if and only if
   `x` generates `A` as an `R`-algebra (`Algebra.adjoin R (Set.range x) = ⊤`).
 * `isFinite_homOfAlgebra_iff`: `homOfAlgebra R y` is a finite morphism of schemes if and only if
@@ -25,8 +31,24 @@ For a commutative ring `R`, an `R`-algebra `A`, and a coordinate family `x : n �
 * `surjective_homOfAlgebra`: `homOfAlgebra R y` is surjective when `y` is algebraically independent
   over `R` and makes `A` integral over `MvPolynomial n R`.
 
+The affine space `𝔸(σ; Spec R)` is identified over `Spec R` with the spectrum of the
+multivariate polynomial algebra on `σ`. The corresponding isomorphisms compute coordinate
+sections as polynomial variables, also after evaluation along an algebra map.
+
 ## Main declarations
 
+* `TauCeti.CommAlgCat.affineSpaceAsOverIsoAlgSpec`: this isomorphism over `Spec R`, with its
+  underlying scheme maps given by the `_hom_left` and `_inv_left` lemmas.
+* `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift`: the isomorphism over
+  `Spec R` for a variable type lifted into the scheme universe.
+* `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
+  the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
+  `homOfVector` on restrictions to arbitrary opens.
+* `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
+  `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
+  `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
+  coordinates.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
 -/
@@ -40,6 +62,41 @@ namespace AlgebraicGeometry.AffineSpace
 universe u
 
 noncomputable section
+
+/-- Restricting the coordinates before pulling them back along `homOfVector` gives the
+corresponding restricted entries of the coordinate family. -/
+@[simp]
+lemma homOfVector_appLE_coord {X S : Scheme.{u}} {ι : Type u}
+    (f : X ⟶ S) (v : ι → Γ(X, ⊤)) (W : 𝔸(ι; S).Opens) (U : X.Opens)
+    (e : U ≤ AffineSpace.homOfVector f v ⁻¹ᵁ W) (i : ι) :
+    (AffineSpace.homOfVector f v).appLE W U e
+      (𝔸(ι; S).presheaf.map (homOfLE le_top).op (AffineSpace.coord S i)) =
+        X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (v i) := by
+  rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply]
+  exact congrArg (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op)
+    (homOfVector_appTop_coord f v i)
+
+/-- Two morphisms to affine space given by a base morphism and coordinates are equal exactly when
+the base morphisms and the coordinates are equal. -/
+@[simp]
+lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
+    {v w : ι → Γ(X, ⊤)} : homOfVector f v = homOfVector g w ↔ f = g ∧ v = w := by
+  refine ⟨fun h ↦ ⟨by simpa using congr($h ≫ 𝔸(ι; S) ↘ S), funext fun i ↦ ?_⟩, ?_⟩
+  · simpa using congr(($h).appTop (coord S i))
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- The image under `Spec.map ψ` of the ring-valued point of affine space over `t` with
+coordinates `c` is the point over `Spec.map ψ ≫ t` with coordinates `ψ ∘ c`. -/
+lemma specMap_comp_homOfVector {S : Scheme.{u}} {ι : Type u} {C C' : CommRingCat.{u}}
+    (ψ : C ⟶ C') (t : Spec C ⟶ S) (c : ι → C) :
+    Spec.map ψ ≫ homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) =
+      homOfVector (Spec.map ψ ≫ t) (fun i ↦ (Scheme.ΓSpecIso C').inv (ψ (c i))) := by
+  rw [comp_homOfVector]
+  congr 1
+  funext i
+  exact congr($(Scheme.ΓSpecIso_inv_naturality ψ) (c i)).symm
 
 variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {m n : Type u}
 
@@ -93,6 +150,26 @@ lemma homOfAlgebra_inj {x y : n → A} :
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ rfl⟩
   simpa using congrArg (Scheme.ΓSpecIso (.of A)).hom
     (congrArg (fun f ↦ f.appTop (coord (Spec (.of R)) i)) h)
+
+/-- Any morphism from an affine scheme `Z` to `𝔸(n; Spec (.of R))` factors as
+`Z.isoSpec.hom ≫ homOfAlgebra R x` for an induced `R`-algebra structure on `Γ(Z, ⊤)` and
+coordinate family `x : n → Γ(Z, ⊤)`. -/
+lemma exists_eq_isoSpec_hom_comp_homOfAlgebra {Z : Scheme.{u}} [IsAffine Z]
+    (ι : Z ⟶ 𝔸(n; Spec (.of R))) :
+    ∃ (_ : Algebra R Γ(Z, ⊤)) (x : n → Γ(Z, ⊤)), ι = Z.isoSpec.hom ≫ homOfAlgebra R x := by
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (Z.isoSpec.inv ≫ ι ≫ (SpecIso n (.of R)).hom)
+  let : Algebra R Γ(Z, ⊤) := (φ.hom.comp MvPolynomial.C).toAlgebra
+  let x : n → Γ(Z, ⊤) := fun j ↦ φ.hom (MvPolynomial.X j)
+  have haeval : (MvPolynomial.aeval (R := R) x).toRingHom = φ.hom := by
+    refine MvPolynomial.ringHom_ext' ?_ fun j ↦ ?_
+    · ext c
+      simp [RingHom.algebraMap_toAlgebra]
+    · simp [x]
+  have hφ_eq : CommRingCat.ofHom (MvPolynomial.aeval (R := R) x).toRingHom = φ :=
+    CommRingCat.hom_ext haeval
+  refine ⟨this, x, ?_⟩
+  rw [homOfAlgebra_def, hφ_eq, hφ]
+  simp
 
 /-- Evaluating at the standard indeterminates `MvPolynomial.X` yields `(SpecIso n (.of R)).inv`. -/
 @[simp]
@@ -166,5 +243,94 @@ theorem surjective_homOfAlgebra {y : n → A}
   infer_instance
 
 end
+
+end AlgebraicGeometry.AffineSpace
+
+namespace TauCeti.CommAlgCat
+
+open _root_.AlgebraicGeometry _root_.TauCeti.AlgebraicGeometry Opposite
+
+universe u
+
+variable (R : Type u) [CommRing R] (σ : Type u)
+
+/-- Affine space `𝔸(σ; Spec R)` over `Spec R` is the relative spectrum of the polynomial algebra
+`R[Xᵢ | i ∈ σ]`, by Mathlib's `AffineSpace.SpecIso`. -/
+noncomputable def affineSpaceAsOverIsoAlgSpec :
+    (𝔸(σ; Spec (CommRingCat.of R))).asOver (Spec (CommRingCat.of R)) ≅
+      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R (MvPolynomial σ R))) :=
+  Over.isoMk (AffineSpace.SpecIso σ (CommRingCat.of R)) (by
+    -- Move `SpecIso.inv` across the equation for its structure morphism.
+    have h := AffineSpace.SpecIso_inv_over (n := σ) (CommRingCat.of R)
+    rw [Iso.inv_comp_eq] at h
+    exact h.symm)
+
+/-- The underlying scheme isomorphism of `affineSpaceAsOverIsoAlgSpec` is `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_hom_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).hom.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).hom :=
+  (rfl)
+
+/-- The underlying scheme morphism of the inverse of `affineSpaceAsOverIsoAlgSpec` is the inverse
+of `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_inv_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).inv.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).inv :=
+  (rfl)
+
+end TauCeti.CommAlgCat
+
+namespace AlgebraicGeometry.AffineSpace
+
+open TauCeti.CommAlgCat TauCeti.AlgebraicGeometry
+
+variable (R : Type u) [CommRing R] (ι : Type)
+
+/-- The isomorphism over `Spec R` from `Spec (MvPolynomial ι R)` to the relative affine space
+`𝔸(ULift.{u} ι; Spec R)` for an index type `ι : Type` lifted into universe `u`. -/
+noncomputable def specMvPolynomialIsoAffineSpaceULift :
+    Over.mk (Spec.algebraMap R (MvPolynomial ι R)) ≅
+      𝔸(ULift.{u} ι; Spec (.of R)).asOver (Spec (.of R)) :=
+  overSpecIsoOfAlgEquiv (MvPolynomial.renameEquiv R Equiv.ulift.symm) ≪≫
+    (algSpecObjIsoOverMk (R := CommRingCat.of R)
+      (.of R (MvPolynomial (ULift.{u} ι) R))).symm ≪≫
+    (affineSpaceAsOverIsoAlgSpec R (ULift.{u} ι)).symm
+
+/-- The spectrum comparison reindexes variables and then uses the affine-space coordinates. -/
+theorem specMvPolynomialIsoAffineSpaceULift_hom_left :
+    (specMvPolynomialIsoAffineSpaceULift R ι).hom.left =
+      Spec.map (CommRingCat.ofHom
+        (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} ι ≃ ι)).toRingHom) ≫
+        (AffineSpace.SpecIso (ULift.{u} ι) (.of R)).inv := by
+  simp only [specMvPolynomialIsoAffineSpaceULift, Iso.trans_hom, Iso.symm_hom, Over.comp_left,
+    overSpecIsoOfAlgEquiv_hom_left, algSpecObjIsoOverMk_inv_left,
+    affineSpaceAsOverIsoAlgSpec_inv_left, Over.mk_left]
+  -- The middle comparison has identity underlying morphism.
+  exact congrArg (_ ≫ ·) (Category.id_comp _)
+
+/-- The inverse comparison applies the affine-space spectrum map and forgets the lift on indices. -/
+theorem specMvPolynomialIsoAffineSpaceULift_inv_left :
+    (specMvPolynomialIsoAffineSpaceULift R ι).inv.left =
+      (AffineSpace.SpecIso (ULift.{u} ι) (.of R)).hom ≫ Spec.map (CommRingCat.ofHom
+        (MvPolynomial.renameEquiv R (Equiv.ulift.symm : ι ≃ ULift.{u} ι)).toRingHom) := by
+  simp only [specMvPolynomialIsoAffineSpaceULift, Iso.trans_inv, Iso.symm_inv, Over.comp_left,
+    affineSpaceAsOverIsoAlgSpec_hom_left, algSpecObjIsoOverMk_hom_left,
+    overSpecIsoOfAlgEquiv_inv_left, Over.mk_left, Category.assoc]
+  exact congrArg ((AffineSpace.SpecIso (ULift.{u} ι) (.of R)).hom ≫ ·) (Category.id_comp _)
+
+/-- A lifted coordinate pulls back to its corresponding polynomial variable. -/
+@[simp↓]
+theorem specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord (i : ι) :
+    (specMvPolynomialIsoAffineSpaceULift R ι).hom.left.appTop
+      (AffineSpace.coord (Spec (.of R)) (ULift.up i)) =
+        (Scheme.ΓSpecIso (.of (MvPolynomial ι R))).inv (MvPolynomial.X i) := by
+  rw [specMvPolynomialIsoAffineSpaceULift_hom_left, ← AffineSpace.homOfAlgebra_X]
+  -- Reduce the two slice objects to schemes so the section-map composition law matches.
+  change (Spec.map (CommRingCat.ofHom
+    (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} ι ≃ ι)).toRingHom) ≫
+      AffineSpace.homOfAlgebra R MvPolynomial.X).appTop _ = _
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, AffineSpace.homOfAlgebra_appTop_coord,
+    Spec.map_appTop_ΓSpecIso_inv]
+  simp [MvPolynomial.renameEquiv_apply]
 
 end AlgebraicGeometry.AffineSpace

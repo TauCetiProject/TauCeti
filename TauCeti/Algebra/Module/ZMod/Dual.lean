@@ -117,14 +117,14 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_flip {M' : Type*} [AddCommGrou
     exact hf (hx y)
   have hM' : ∀ y : M', n • y = 0 := fun y => hΦ.1 <| by
     ext x
-    rw [map_nsmul, map_zero, AddMonoidHom.nsmul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
-      AddMonoidHom.zero_apply]
+    rw [map_nsmul, map_zero, smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
+      zero_apply]
   have : Finite (M →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have : Finite M' := Finite.of_equiv _ (Equiv.ofBijective _ hΦ).symm
   have : Finite (M' →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have hinj : Function.Injective Φ :=
     (injective_iff_map_eq_zero Φ).2 fun x hx => hsep x fun y => by
-      rw [hx, AddMonoidHom.zero_apply]
+      rw [hx, zero_apply]
   refine ⟨hsep, fun φ => ?_⟩
   obtain ⟨x, hx⟩ := (hinj.bijective_of_nat_card_le (by
     rw [natCard_addMonoidHom_zmod hM', Nat.card_congr (Equiv.ofBijective _ hΦ),

@@ -47,4 +47,9 @@ theorem toMulAut_symm_apply (ρ : Representation R G M) (g : G) (m : Multiplicat
     (toMulAut ρ g).symm m = .ofAdd (ρ g⁻¹ m.toAdd) :=
   (rfl)
 
+/-- A faithful representation acts faithfully by multiplicative automorphisms. -/
+theorem toMulAut_injective {ρ : Representation R G M} (hρ : Function.Injective ρ) :
+    Function.Injective (toMulAut ρ) := fun g h hgh ↦
+  hρ <| LinearMap.ext fun m ↦ by simpa using DFunLike.congr_fun hgh (.ofAdd m)
+
 end Representation

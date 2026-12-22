@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
 /-!
@@ -21,6 +22,10 @@ with the quotient map is `(N.mkQ ⊗ id) ∘ ρ`.
 * `TauCeti.Subcomodule.instComoduleQuotient`: the induced comodule structure.
 * `TauCeti.Subcomodule.mkQ`: the quotient map as a comodule morphism.
 * `TauCeti.Subcomodule.liftQ`: the comodule morphism induced from a morphism killing `N`.
+* `TauCeti.Subcomodule.comapMkQOrderIso`: the correspondence between the subcomodules of `M ⧸ N`
+  and the subcomodules of `M` containing `N`, for a flat coalgebra.
+* `TauCeti.Subcomodule.isSimpleOrder_quotient_iff_isCoatom`: `M ⧸ N` is simple exactly when `N` is
+  a maximal proper subcomodule.
 
 ## References
 
@@ -87,120 +92,10 @@ theorem quotientCoact_comp_mkQ :
   ext m
   exact N.quotientCoact_mk m
 
-private theorem tensor_assoc_quotient_coact (m : M) :
-    TensorProduct.assoc R (M ⧸ N.toSubmodule) C C
-        (TensorProduct.map
-          ((TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
-            (Comodule.coact (R := R) (C := C) (M := M)))
-          (LinearMap.id : C →ₗ[R] C)
-          (Comodule.coact (R := R) (C := C) (M := M) m)) =
-      Coalgebra.comul.lTensor (M ⧸ N.toSubmodule)
-        (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
-          (Comodule.coact (R := R) (C := C) (M := M) m)) := by
-  calc
-    TensorProduct.assoc R (M ⧸ N.toSubmodule) C C
-        (TensorProduct.map
-          ((TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
-            (Comodule.coact (R := R) (C := C) (M := M)))
-          (LinearMap.id : C →ₗ[R] C)
-          (Comodule.coact (R := R) (C := C) (M := M) m)) =
-        TensorProduct.assoc R (M ⧸ N.toSubmodule) C C
-          (TensorProduct.map
-            (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C))
-            (LinearMap.id : C →ₗ[R] C)
-            ((Comodule.coact (R := R) (C := C) (M := M)).rTensor C
-              (Comodule.coact (R := R) (C := C) (M := M) m))) := by
-          rw [LinearMap.rTensor_def, TensorProduct.map_map]
-          simp
-    _ =
-        TensorProduct.map N.toSubmodule.mkQ
-          (TensorProduct.map (LinearMap.id : C →ₗ[R] C) (LinearMap.id : C →ₗ[R] C))
-          (TensorProduct.assoc R M C C
-            ((Comodule.coact (R := R) (C := C) (M := M)).rTensor C
-              (Comodule.coact (R := R) (C := C) (M := M) m))) := by
-          exact
-            (TensorProduct.map_map_assoc N.toSubmodule.mkQ LinearMap.id LinearMap.id _).symm
-    _ =
-        TensorProduct.map N.toSubmodule.mkQ
-          (LinearMap.id : C ⊗[R] C →ₗ[R] C ⊗[R] C)
-          (Coalgebra.comul.lTensor M
-            (Comodule.coact (R := R) (C := C) (M := M) m)) := by
-          rw [Comodule.coassoc_apply]
-          simp
-    _ =
-        Coalgebra.comul.lTensor (M ⧸ N.toSubmodule)
-          (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
-            (Comodule.coact (R := R) (C := C) (M := M) m)) := by
-          rw [LinearMap.lTensor_map]
-          simp
-
-/-- **Coassociativity of the quotient coaction.** This is the first comodule axiom for
-`Subcomodule.quotientCoact`, and the coassociativity field of
-`Subcomodule.instComoduleQuotient`. -/
-private theorem quotientCoact_coassoc :
-    TensorProduct.assoc R (M ⧸ N.toSubmodule) C C ∘ₗ N.quotientCoact.rTensor C ∘ₗ
-        N.quotientCoact =
-      Coalgebra.comul.lTensor (M ⧸ N.toSubmodule) ∘ₗ N.quotientCoact := by
-  -- Both sides are linear maps out of a quotient, so it is enough to check them on classes.
-  apply Submodule.linearMap_qext
-  ext m
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    Submodule.mkQ_apply, quotientCoact_mk, LinearMap.rTensor_map]
-  rw [N.quotientCoact_comp_mkQ]
-  calc
-    TensorProduct.assoc R (M ⧸ N.toSubmodule) C C
-        (TensorProduct.map
-          ((TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
-            (Comodule.coact (R := R) (C := C) (M := M)))
-          (LinearMap.id : C →ₗ[R] C)
-          (Comodule.coact (R := R) (C := C) (M := M) m)) =
-        Coalgebra.comul.lTensor (M ⧸ N.toSubmodule)
-          (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
-            (Comodule.coact (R := R) (C := C) (M := M) m)) := by
-          exact N.tensor_assoc_quotient_coact m
-    _ = (LinearMap.lTensor (M ⧸ N.toSubmodule) Coalgebra.comul ∘ₗ N.quotientCoact)
-          (Submodule.Quotient.mk m) := by
-          rw [LinearMap.comp_apply, quotientCoact_mk]
-
-/-- **The counit law for the quotient coaction.** This is the second comodule axiom for
-`Subcomodule.quotientCoact`, and the counit field of `Subcomodule.instComoduleQuotient`. -/
-private theorem quotientCoact_counit :
-    Coalgebra.counit.lTensor (M ⧸ N.toSubmodule) ∘ₗ N.quotientCoact =
-      (TensorProduct.mk R (M ⧸ N.toSubmodule) R).flip 1 := by
-  -- Again it suffices to check on classes, where the ambient counit law applies.
-  apply Submodule.linearMap_qext
-  ext m
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, quotientCoact_mk]
-  calc
-    Coalgebra.counit.lTensor (M ⧸ N.toSubmodule)
-        (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
-          (Comodule.coact (R := R) (C := C) (M := M) m)) =
-      TensorProduct.map N.toSubmodule.mkQ
-        (Coalgebra.counit.comp (LinearMap.id : C →ₗ[R] C))
-        (Comodule.coact (R := R) (C := C) (M := M) m) := by
-        exact
-          LinearMap.lTensor_map (R := R) M Coalgebra.counit N.toSubmodule.mkQ
-            (LinearMap.id : C →ₗ[R] C)
-            (Comodule.coact (R := R) (C := C) (M := M) m)
-    _ =
-      TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : R →ₗ[R] R)
-        (Coalgebra.counit.lTensor M
-          (Comodule.coact (R := R) (C := C) (M := M) m)) := by
-        rw [LinearMap.lTensor_def, TensorProduct.map_map]
-        simp
-    _ = ((TensorProduct.mk R (M ⧸ N.toSubmodule) R).flip 1)
-          (Submodule.Quotient.mk m) := by
-        rw [Comodule.lTensor_counit_coact]
-        simp only [LinearMap.flip_apply, TensorProduct.mk_apply, TensorProduct.map_tmul,
-          LinearMap.id_coe, id_eq, Submodule.mkQ_apply]
-
 /-- The quotient of a right comodule by a subcomodule inherits a right-comodule structure. -/
-instance instComoduleQuotient : Comodule R C (M ⧸ N.toSubmodule) where
-  coact := N.quotientCoact
-  -- The two axioms are `by exact` rather than bare terms: this instance is public, so its body may
-  -- not name a private declaration, while a tactic proof of a `Prop` field may.
-  coassoc := by exact quotientCoact_coassoc N
-  lTensor_counit_comp_coact := by exact quotientCoact_counit N
+instance instComoduleQuotient : Comodule R C (M ⧸ N.toSubmodule) :=
+  Comodule.ofSurjective N.toSubmodule.mkQ N.toSubmodule.mkQ_surjective N.quotientCoact
+    N.quotientCoact_comp_mkQ.symm
 
 /-- The coaction on the quotient comodule is `Subcomodule.quotientCoact`. -/
 @[simp]
@@ -322,6 +217,49 @@ theorem ker_mkQ : Comodule.Hom.ker (R := R) (C := C) N.mkQ = N := by
   ext m
   rw [Comodule.Hom.mem_ker, mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact Subcomodule.mem_toSubmodule
+
+/-- A subcomodule containing `N` is the inverse image of its image in the quotient by `N`. -/
+theorem comap_map_mkQ_of_le {Q : Subcomodule R C M} (h : N ≤ Q) :
+    (Q.map N.mkQ).comap N.mkQ = Q := by
+  refine le_antisymm (fun m hm ↦ ?_) (le_comap_map Q N.mkQ)
+  obtain ⟨q, hq, hqm⟩ := mem_map.mp (mem_comap.mp hm)
+  have hsub : m - q ∈ Q := h ((N.mkQ_eq_zero_iff (m - q)).mp (by rw [map_sub, hqm, sub_self]))
+  simpa using add_mem hsub hq
+
+/-- **The correspondence theorem for subcomodules.** The subcomodules of the quotient `M ⧸ N` are
+in order-preserving bijection with the subcomodules of `M` containing `N`, by inverse image along
+the quotient map. This is the analogue for comodules of Mathlib's `Submodule.comapMkQRelIso`. -/
+def comapMkQOrderIso : Subcomodule R C (M ⧸ N.toSubmodule) ≃o Set.Ici N where
+  toFun P := ⟨P.comap N.mkQ, fun m hm ↦ mem_comap.mpr <| by
+    rw [(N.mkQ_eq_zero_iff m).mpr hm]
+    exact zero_mem P⟩
+  invFun Q := (Q : Subcomodule R C M).map N.mkQ
+  left_inv P := map_comap_eq_of_surjective N.mkQ_surjective P
+  right_inv Q := Subtype.ext (N.comap_map_mkQ_of_le Q.property)
+  map_rel_iff' {P Q} := by
+    refine ⟨fun h ↦ ?_, fun h ↦ comap_mono N.mkQ h⟩
+    rw [← map_comap_eq_of_surjective N.mkQ_surjective P,
+      ← map_comap_eq_of_surjective N.mkQ_surjective Q]
+    exact map_mono N.mkQ h
+
+/-- The subcomodule of `M` corresponding to a subcomodule of `M ⧸ N` is its inverse image. -/
+@[simp]
+theorem coe_comapMkQOrderIso_apply (P : Subcomodule R C (M ⧸ N.toSubmodule)) :
+    (N.comapMkQOrderIso P : Subcomodule R C M) = P.comap N.mkQ :=
+  (rfl)
+
+/-- The subcomodule of `M ⧸ N` corresponding to a subcomodule of `M` containing `N` is its
+image. -/
+@[simp]
+theorem comapMkQOrderIso_symm_apply (Q : Set.Ici N) :
+    N.comapMkQOrderIso.symm Q = (Q : Subcomodule R C M).map N.mkQ :=
+  (rfl)
+
+/-- The quotient of a comodule by a subcomodule `N` is simple exactly when `N` is a maximal proper
+subcomodule. This is the analogue for comodules of Mathlib's `isSimpleModule_iff_isCoatom`. -/
+theorem isSimpleOrder_quotient_iff_isCoatom :
+    IsSimpleOrder (Subcomodule R C (M ⧸ N.toSubmodule)) ↔ IsCoatom N :=
+  N.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
 
 end Subcomodule
 

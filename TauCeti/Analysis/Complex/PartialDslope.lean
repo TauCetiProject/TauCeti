@@ -49,6 +49,7 @@ degree:
 
 * `TauCeti.partialDslope`: the divided difference `g` of `f` in the `i`-th variable at `ζ`.
 * `TauCeti.add_sub_smul_partialDslope`: `f₀ z + (zᵢ - ζ) • g z = f z`.
+* `TauCeti.partialDslope_comp_update`: `g` only sees `f` on lines parallel to the `i`-th axis.
 * `TauCeti.partialDslope_of_ne`, `TauCeti.partialDslope_of_eq`: the values of `g` off and on the
   hyperplane `zᵢ = ζ`.
 * `TauCeti.eq_partialDslope`: for entire `f`, `g` is the only continuous function with this
@@ -94,6 +95,13 @@ theorem partialDslope_apply (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z : ι
 /-- On a line parallel to the `i`-th axis, the divided difference is `dslope`. -/
 theorem partialDslope_update (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z : ι → ℂ) (s : ℂ) :
     partialDslope i f ζ (update z i s) = dslope (fun t ↦ f (update z i t)) ζ s := by
+  simp [partialDslope_apply]
+
+/-- The divided difference in the `i`-th variable only sees `f` on lines parallel to the `i`-th
+axis: freezing the other variables at those of `z` commutes with it. -/
+theorem partialDslope_comp_update (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z w : ι → ℂ) :
+    partialDslope i (fun w ↦ f (update z i (w i))) ζ w =
+      partialDslope i f ζ (update z i (w i)) := by
   simp [partialDslope_apply]
 
 /-- The defining identity of the divided difference, in the form of Mathlib's `sub_smul_dslope`. -/

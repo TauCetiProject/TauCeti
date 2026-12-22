@@ -91,7 +91,7 @@ variable (hφ : φ.IsFrobeniusFunctional) (ψ : B →ₗ[k] k) (f : A →ₗ[k] 
 @[simp]
 theorem apply_pushforward_mul (b : B) (a : A) :
     φ (hφ.pushforward ψ f b * a) = ψ (b * f a) := by
-  rw [← hφ.toDualEquiv_apply_apply, pushforward, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [← hφ.toDualEquiv_apply_apply, pushforward, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   simp
 

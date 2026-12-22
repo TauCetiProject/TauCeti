@@ -73,7 +73,6 @@ theorem norm_toEuclideanCLM :
   rw [← norm_toEuclideanCLM_sq (𝕜 := 𝕜), Real.sqrt_sq (norm_nonneg _)]
 
 /-- The fourth coordinate vector is sent to the fourth column. Indices are zero-based. -/
-@[simp]
 theorem toEuclideanLin_single_three :
     Matrix.toEuclideanLin (matrix 𝕜) (EuclideanSpace.single 3 1) =
       WithLp.toLp 2 ![-10, 0, 0, 15, -5] := by

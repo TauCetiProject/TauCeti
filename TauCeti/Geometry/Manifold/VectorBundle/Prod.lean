@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.VectorBundle.Prod
 
 /-!
 # Smooth maps into direct-sum bundles
@@ -20,6 +21,15 @@ In particular the projections of a direct-sum bundle onto its summands, and the 
 summands, are smooth maps of total spaces, and the total space of the direct sum of a bundle with a
 trivial bundle `B × F` is diffeomorphic to the product of the total space of the first summand
 with `F` (`Bundle.Prod.diffeomorphProdTrivial`).
+
+Families of linear maps between the fibres of Whitney sums that act componentwise,
+`(A p).prodMap (B p) : (V₁ ×ᵇ V₂) (a p) → (W₁ ×ᵇ W₂) (c p)`, parametrized by the points `p` of a
+manifold, are smooth in the trivializations of the Whitney sums when `A` and `B` are smooth in the
+trivializations of the summands (`Bundle.Prod.contMDiffOn_continuousLinearMapAt_prodMap_symmL`):
+the chart expression of the product map is the pair of the chart expressions of `A` and `B`. This
+is the form in which a group action on a Whitney sum, such as the componentwise action
+`TauCeti.IsometricBundleAction.prod`, is asked to be smooth when operators between Whitney sums
+are averaged over the group.
 -/
 
 public section
@@ -175,8 +185,8 @@ theorem Bundle.mdifferentiableWithinAt_totalSpace_prod_iff
         (fun y ↦ (⟨(f y).proj, (f y).snd.1⟩ : TotalSpace F₁ E₁)) s x ∧
       MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F₂))
         (fun y ↦ (⟨(f y).proj, (f y).snd.2⟩ : TotalSpace F₂ E₂)) s x := by
-  rw [mdifferentiableWithinAt_totalSpace, mdifferentiableWithinAt_totalSpace,
-    mdifferentiableWithinAt_totalSpace]
+  rw [mdifferentiableWithinAt_totalSpace_iff, mdifferentiableWithinAt_totalSpace_iff,
+    mdifferentiableWithinAt_totalSpace_iff]
   simp only [FiberBundle.prod_trivializationAt', mdifferentiableWithinAt_prod_module_iff]
   constructor
   · rintro ⟨hb, h₁, h₂⟩
@@ -214,3 +224,71 @@ theorem Bundle.mdifferentiableAt_section_prod_iff {σ : Π x, E₁ x × E₂ x} 
       MDifferentiableAt I (I.prod 𝓘(𝕜, F₁)) (fun y ↦ TotalSpace.mk' F₁ y (σ y).1) x ∧
       MDifferentiableAt I (I.prod 𝓘(𝕜, F₂)) (fun y ↦ TotalSpace.mk' F₂ y (σ y).2) x :=
   Bundle.mdifferentiableAt_totalSpace_prod_iff
+
+namespace Bundle.Prod
+
+/-! ### Smooth families of componentwise fibre maps -/
+
+section FibreMap
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+  {G₁ G₂ H₁ H₂ : Type*} [NormedAddCommGroup G₁] [NormedSpace 𝕜 G₁] [NormedAddCommGroup G₂]
+  [NormedSpace 𝕜 G₂] [NormedAddCommGroup H₁] [NormedSpace 𝕜 H₁] [NormedAddCommGroup H₂]
+  [NormedSpace 𝕜 H₂]
+  {V₁ V₂ : X → Type*} [TopologicalSpace (TotalSpace G₁ V₁)] [TopologicalSpace (TotalSpace G₂ V₂)]
+  [∀ x, AddCommMonoid (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, AddCommMonoid (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [FiberBundle G₁ V₁] [VectorBundle 𝕜 G₁ V₁] [FiberBundle G₂ V₂] [VectorBundle 𝕜 G₂ V₂]
+  {W₁ W₂ : Y → Type*} [TopologicalSpace (TotalSpace H₁ W₁)] [TopologicalSpace (TotalSpace H₂ W₂)]
+  [∀ y, AddCommMonoid (W₁ y)] [∀ y, Module 𝕜 (W₁ y)] [∀ y, TopologicalSpace (W₁ y)]
+  [∀ y, AddCommMonoid (W₂ y)] [∀ y, Module 𝕜 (W₂ y)] [∀ y, TopologicalSpace (W₂ y)]
+  [FiberBundle H₁ W₁] [VectorBundle 𝕜 H₁ W₁] [FiberBundle H₂ W₂] [VectorBundle 𝕜 H₂ W₂]
+  {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' H₁] [NormedSpace 𝕜' H₂]
+  {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜' EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners 𝕜' EP HP} {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+  {k : ℕ∞ω}
+
+/-- **Componentwise products of smooth families of fibre maps.** Let `A p : V₁ (a p) → W₁ (c p)`
+and `B p : V₂ (a p) → W₂ (c p)` be families of linear maps between fibres, parametrized by a
+manifold `P` and smooth in trivializations: for atlas trivializations `t`, `t'` and a vector `v`
+of the model fibre, `p ↦ t' (A p (t⁻¹ v))` is `C^k` where `a p` and `c p` lie in the base sets,
+and likewise for `B`. Then the componentwise maps
+`(A p).prodMap (B p) : (V₁ ×ᵇ V₂) (a p) → (W₁ ×ᵇ W₂) (c p)` are smooth in the trivializations of
+the Whitney sums in the same sense. -/
+theorem contMDiffOn_continuousLinearMapAt_prodMap_symmL {a : P → X} {c : P → Y}
+    {A : ∀ p, V₁ (a p) →L[𝕜] W₁ (c p)} {B : ∀ p, V₂ (a p) →L[𝕜] W₂ (c p)}
+    (hA : ∀ (t : Trivialization G₁ (π G₁ V₁)) [MemTrivializationAtlas t]
+      (t' : Trivialization H₁ (π H₁ W₁)) [MemTrivializationAtlas t'] (v : G₁),
+        ContMDiffOn IP 𝓘(𝕜', H₁) k
+          (fun p ↦ t'.continuousLinearMapAt 𝕜 (c p) (A p (t.symmL 𝕜 (a p) v)))
+          {p | a p ∈ t.baseSet ∧ c p ∈ t'.baseSet})
+    (hB : ∀ (t : Trivialization G₂ (π G₂ V₂)) [MemTrivializationAtlas t]
+      (t' : Trivialization H₂ (π H₂ W₂)) [MemTrivializationAtlas t'] (v : G₂),
+        ContMDiffOn IP 𝓘(𝕜', H₂) k
+          (fun p ↦ t'.continuousLinearMapAt 𝕜 (c p) (B p (t.symmL 𝕜 (a p) v)))
+          {p | a p ∈ t.baseSet ∧ c p ∈ t'.baseSet})
+    (e : Trivialization (G₁ × G₂) (π (G₁ × G₂) (V₁ ×ᵇ V₂))) [he : MemTrivializationAtlas e]
+    (e' : Trivialization (H₁ × H₂) (π (H₁ × H₂) (W₁ ×ᵇ W₂))) [he' : MemTrivializationAtlas e']
+    (v : G₁ × G₂) :
+    ContMDiffOn IP 𝓘(𝕜', H₁ × H₂) k
+      (fun p ↦ e'.continuousLinearMapAt 𝕜 (c p) ((A p).prodMap (B p) (e.symmL 𝕜 (a p) v)))
+      {p | a p ∈ e.baseSet ∧ c p ∈ e'.baseSet} := by
+  -- Atlas trivializations of Whitney sums are products of atlas trivializations, in which the
+  -- chart expression of `A.prodMap B` is the pair of chart expressions of `A` and `B`.
+  obtain ⟨e₁, e₂, _, _, rfl⟩ := he.out
+  obtain ⟨e₁', e₂', _, _, rfl⟩ := he'.out
+  obtain ⟨v₁, v₂⟩ := v
+  set s : Set P := {p | a p ∈ (e₁.prod e₂).baseSet ∧ c p ∈ (e₁'.prod e₂').baseSet}
+  have h₁ : ContMDiffOn IP 𝓘(𝕜', H₁) k
+      (fun p ↦ e₁'.continuousLinearMapAt 𝕜 (c p) (A p (e₁.symmL 𝕜 (a p) v₁))) s :=
+    (hA e₁ e₁' v₁).mono fun p hp ↦ ⟨hp.1.1, hp.2.1⟩
+  have h₂ : ContMDiffOn IP 𝓘(𝕜', H₂) k
+      (fun p ↦ e₂'.continuousLinearMapAt 𝕜 (c p) (B p (e₂.symmL 𝕜 (a p) v₂))) s :=
+    (hB e₂ e₂' v₂).mono fun p hp ↦ ⟨hp.1.2, hp.2.2⟩
+  refine (h₁.prodMk_space h₂).congr fun p hp ↦ ?_
+  simp only [Trivialization.symmL_prod hp.1, Trivialization.continuousLinearMapAt_prod hp.2,
+    ContinuousLinearMap.coe_prodMap', Prod.map_apply]
+
+end FibreMap
+
+end Bundle.Prod

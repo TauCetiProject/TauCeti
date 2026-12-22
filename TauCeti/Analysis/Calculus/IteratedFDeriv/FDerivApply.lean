@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Topology.MetricSpace.Holder
@@ -110,9 +111,9 @@ theorem ContDiff.iteratedFDeriv_fderiv_apply {n : WithTop ℕ∞} {f : E → F} 
 `(i + 1)`-th iterated derivative of `f`: `‖Dⁱ (y ↦ Df(y) v) (x)‖ ≤ ‖D^{i+1} f (x)‖ ‖v‖`. -/
 theorem ContDiff.norm_iteratedFDeriv_fderiv_apply_le {n : WithTop ℕ∞} {f : E → F}
     (hf : ContDiff 𝕜 n f) {i : ℕ} (hi : minSmoothness 𝕜 (i + 1) ≤ n) (v x : E) :
-    ‖iteratedFDeriv 𝕜 i (fun y ↦ fderiv 𝕜 f y v) x‖ ≤ ‖iteratedFDeriv 𝕜 (i + 1) f x‖ * ‖v‖ := by
-  rw [hf.iteratedFDeriv_fderiv_apply hi, ← norm_fderiv_iteratedFDeriv]
-  exact (fderiv 𝕜 (iteratedFDeriv 𝕜 i f) x).le_opNorm v
+    ‖iteratedFDeriv 𝕜 i (fun y ↦ fderiv 𝕜 f y v) x‖ ≤ ‖iteratedFDeriv 𝕜 (i + 1) f x‖ * ‖v‖ :=
+  ((hf.of_le (le_minSmoothness.trans hi)).contDiffOn.norm_iteratedFDeriv_fderiv_apply_le
+    isOpen_univ v le_rfl (Set.mem_univ x)).trans_eq (mul_comm _ _)
 
 /-- A uniform bound `C` on the iterated derivatives of `f` up to order `k + 1` bounds those of a
 directional derivative `y ↦ Df(y) v` up to order `k` by `C ‖v‖`. -/
@@ -200,6 +201,28 @@ theorem ContDiff.norm_iteratedFDeriv_ofReal_fderiv_apply_le (hΦ : ContDiff ℝ 
 
 end OfReal
 
+/-- At a point where a bilinear-map family is `C^{k+1}`, evaluating its directional derivative
+on fixed vectors costs the product of the three vector norms. -/
+theorem ContDiffAt.norm_iteratedFDeriv_fderiv_apply_apply_apply_le
+    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    {f : E → X →L[𝕜] Y →L[𝕜] F} {x : E} {k : ℕ}
+    (hf : ContDiffAt 𝕜 (k + 1) f x) (u : E) (v : X) (w : Y) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ fderiv 𝕜 f y u v w) x‖ ≤
+      ‖iteratedFDeriv 𝕜 (k + 1) f x‖ * ‖u‖ * ‖v‖ * ‖w‖ := by
+  have hD := hf.fderiv_right_succ
+  have h₁ := norm_iteratedFDeriv_clm_apply_const (c := u) hD (n := k) le_rfl
+  have hDu := hD.clm_apply (contDiffAt_const (c := u))
+  have h₂ := norm_iteratedFDeriv_clm_apply_const (c := v) hDu (n := k) le_rfl
+  have h₃ := norm_iteratedFDeriv_clm_apply_const (c := w)
+    (hDu.clm_apply (contDiffAt_const (c := v))) (n := k) le_rfl
+  rw [norm_iteratedFDeriv_fderiv] at h₁
+  calc
+    _ ≤ ‖w‖ * (‖v‖ * (‖u‖ * ‖iteratedFDeriv 𝕜 (k + 1) f x‖)) :=
+      h₃.trans (mul_le_mul_of_nonneg_left (h₂.trans
+        (mul_le_mul_of_nonneg_left h₁ (norm_nonneg v))) (norm_nonneg w))
+    _ = _ := by ring
+
 /-- **The innermost derivative of an iterated derivative.** If `f` is `C^{k+1}` at `x`, the `k`-th
 iterated derivative of the directional derivative `y ↦ Df(y) v` at `x` is the `(k + 1)`-th
 iterated derivative of `f` at `x` with `v` in the last slot. Unlike
@@ -273,7 +296,7 @@ theorem HasCompactSupport.exists_norm_iteratedFDeriv_sub_sub_add_fderiv_le
     ((hfc.iteratedFDeriv (𝕜 := ℝ) i).fderiv (𝕜 := ℝ)).uniformContinuous_of_continuous
       (hg.continuous_fderiv one_ne_zero)
   obtain ⟨δ, hδ, hδε⟩ :=
-    (Metric.uniformContinuous_iff (α := E) (β := E →L[ℝ] E [×i]→L[ℝ] F)).1 hgu ε hε
+    (Metric.uniformContinuous_iff (X := E) (Y := E →L[ℝ] E [×i]→L[ℝ] F)).1 hgu ε hε
   refine ⟨δ, hδ, fun h hh y => ?_⟩
   have hin : (i : WithTop ℕ∞) ≤ n := le_trans (by norm_cast; omega) hi
   have hsub : ContDiff ℝ n fun z ↦ f (z - h) := hf.comp (contDiff_id.sub contDiff_const)

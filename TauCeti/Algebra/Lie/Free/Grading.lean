@@ -70,6 +70,11 @@ theorem word_mem_homogeneousSubmodule (w : FreeMagma S) :
     word R w ∈ homogeneousSubmodule R S w.length :=
   Submodule.subset_span ⟨w, rfl, rfl⟩
 
+/-- Each free generator lies in the homogeneous piece of degree one. -/
+theorem of_mem_homogeneousSubmodule_one (s : S) :
+    _root_.FreeLieAlgebra.of R s ∈ homogeneousSubmodule R S 1 := by
+  simpa only [word_of, FreeMagma.length] using word_mem_homogeneousSubmodule R (.of s)
+
 /-- Bracketed words span the free Lie algebra as a module. -/
 theorem span_range_word (S : Type*) :
     Submodule.span R (Set.range (word R : FreeMagma S → _root_.FreeLieAlgebra R S)) = ⊤ := by

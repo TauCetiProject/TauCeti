@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Extension
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The maximal integral curve of a vector field
@@ -56,6 +57,8 @@ arbitrary initial time is recovered by translating the parameter with
   maximal interval, with `maximalIntegralCurve_zero` giving its value at `0`; it is a global
   integral curve when that interval is all of `ℝ`
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
+* `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
+  field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
@@ -80,8 +83,9 @@ arbitrary initial time is recovered by translating the parameter with
 * `mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico` and its `Ioc` counterpart: the
   escape criterion, a maximal curve confined to a compact set on `[0, c)` (or `(c, 0]`) is defined
   at time `c`.
-* `Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo`: a maximal curve whose
-  forward part is confined to a compact set is defined for all positive time.
+* `Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo` and its `Iic` counterpart: a
+  maximal curve whose forward (or backward) part is confined to a compact set is defined for all
+  positive (or negative) time.
 * `maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo`: a maximal curve confined to a
   compact set is defined for all time, and `isMIntegralCurve_maximalIntegralCurve` specializes
   this to a compact manifold: **a `C^1` vector field on a compact manifold is complete**
@@ -312,6 +316,20 @@ theorem _root_.IsMIntegralCurve.maximalIntegralCurveInterval_eq_univ (hγ : IsMI
     exact (hγ.isMIntegralCurveOn (Ioo (-(|t| + 1)) (|t| + 1))).subset_maximalIntegralCurveInterval
       ⟨by linarith, by linarith⟩ hx ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
 
+/-- The maximal integral curve through a zero of the field is constant if the field is C¹
+at that point. -/
+theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) x) (hx : v x = 0) :
+    maximalIntegralCurve v x = fun _ ↦ x := by
+  funext t
+  -- Use the witness at this time, without assuming the choices agree on overlaps.
+  have ht : t ∈ maximalIntegralCurveInterval v x :=
+    (isMIntegralCurve_const hx).maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t
+  obtain ⟨γ, a, b, hγ, hγ₀, h₀, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  subst x
+  exact heq.trans (hγ.apply_eq_of_eq_zero isPreconnected_Ioo h₀ hv hx ht')
+
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **The maximal integral curve extends every integral curve through `x`.** An integral curve of
@@ -541,6 +559,16 @@ theorem Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [Complete
     Ici 0 ⊆ maximalIntegralCurveInterval v x := fun _ ht ↦
   mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK ht
     (hmem.mono_left (inter_subset_inter_right _ Ico_subset_Ici_self))
+
+/-- **A maximal integral curve whose backward part is confined to a compact set is defined for all
+negative time.** This is the backward escape criterion at every time `t ≤ 0`. -/
+theorem Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [CompleteSpace E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    {K : Set M} (hK : IsCompact K)
+    (hmem : MapsTo (maximalIntegralCurve v x) (maximalIntegralCurveInterval v x ∩ Iic 0) K) :
+    Iic 0 ⊆ maximalIntegralCurveInterval v x := fun _ ht ↦
+  mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hv hK ht
+    (hmem.mono_left (inter_subset_inter_right _ Ioc_subset_Iic_self))
 
 namespace TauCeti
 

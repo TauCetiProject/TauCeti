@@ -101,7 +101,7 @@ private theorem fromSpecQuotient_comp_mapPresheafedSpace (hK : IsAdic K) (hL : I
   rw [LocallyRingedSpace.comp_toHom, fromSpecQuotient_toHom hK, fromSpecQuotient_toHom hL]
   symm
   refine PresheafedSpace.Hom.ext _ _ hbase ?_
-  ext U : 1
+  ext ⟨U⟩ : 2
   refine CommRingCat.hom_ext ?_
   rw [NatTrans.comp_app, Functor.whiskerRight_app, CommRingCat.hom_comp]
   have hcomp₁ := (congrArg CommRingCat.Hom.hom
@@ -162,6 +162,22 @@ noncomputable def map : Spf A ⟶ Spf B where
 @[simp]
 theorem map_base : (map φ hφ).base = TopCat.ofHom (comap φ hφ) :=
   (rfl)
+
+/-- On points, `Spf.map φ` pulls open primes back along `φ`. -/
+theorem map_base_apply (p : carrier A) : (map φ hφ).base p = comap φ hφ p :=
+  (rfl)
+
+/-- The preimage of the basic open set `D(b)` of `Spf B` under `Spf.map φ` is the basic open set
+`D(φ b)` of `Spf A`. -/
+theorem map_preimage_basicOpen (b : B) :
+    (Opens.map (map φ hφ).base).obj (basicOpen b) = basicOpen (φ b) :=
+  comap_basicOpen φ hφ b
+
+/-- The image of `p` under `Spf.map φ` lies in `D(b)` exactly when `p` lies in `D(φ b)`. -/
+theorem map_base_mem_basicOpen_iff {p : carrier A} {b : B} :
+    (map φ hφ).base p ∈ basicOpen b ↔ φ b ∉ (p : PrimeSpectrum A).asIdeal := by
+  rw [← mem_basicOpen, ← map_preimage_basicOpen φ hφ b]
+  exact (Opens.mem_map (f := (map φ hφ).base)).symm
 
 /-- The underlying presheafed-space morphism of `Spf.map`, including its sheaf component. -/
 theorem map_toHom : (map φ hφ).toHom =

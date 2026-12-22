@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Twist
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.FiniteDimensional
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Sphere
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Čech cohomology of differential sheaves
@@ -152,8 +153,7 @@ theorem IsCanonicalDivisor.finrank_differentialSections_eq {K : WeilDivisor X}
       Module.finrank ℂ ((divisorSheaf (D + K)).obj.obj (Opposite.op ⊤)) := by
   obtain ⟨ω, hω, hω₀, rfl⟩ := hK.exists_divisor_eq
   exact (differentialSheafSectionsEquiv D ⊤).finrank_eq.symm.trans
-    (((sheafToPresheaf _ _).mapIso (differentialSheafIsoDivisorSheafAdd ω hω hω₀ D)).app
-      (Opposite.op ⊤)).toLinearEquiv.finrank_eq
+    (Topology.finrank_obj_top_eq_of_iso (differentialSheafIsoDivisorSheafAdd ω hω hω₀ D))
 
 end Canonical
 

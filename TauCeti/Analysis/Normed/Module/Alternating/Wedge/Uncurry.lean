@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearM
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 public import TauCeti.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
@@ -215,8 +216,6 @@ theorem alternatizeUncurryFin_smulRight_apply_eq_wedge (a : E →L[ℝ] ℝ) (ψ
       wedge (ofSubsingleton ℝ E ℝ (0 : Fin 1) a) ψ
         (v ∘ Fin.cast (show 1 + l = l + 1 by omega)) := by
   -- On `ℝ`, scalar multiplication is multiplication, the pairing of the real wedge.
-  have hμ : ContinuousLinearMap.lsmul ℝ ℝ = ContinuousLinearMap.mul ℝ ℝ := by
-    ext; simp
-  rw [alternatizeUncurryFin_smulRight_apply, wedge_def, hμ]
+  rw [alternatizeUncurryFin_smulRight_apply, wedge_def, ContinuousLinearMap.lsmul_eq_mul]
 
 end ContinuousAlternatingMap

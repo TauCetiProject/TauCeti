@@ -233,7 +233,7 @@ theorem linearEquiv_symm_apply (f : C_c(G, A)) : (linearEquiv α μ).symm f = to
 /-- The elementary function `s ↦ φ s • e` of a real compactly supported function `φ` and a
 coefficient `e`, as an element of the convolution algebra. -/
 def smulRight (φ : C_c(G, ℝ)) (e : A) : ConvolutionAlgebra α μ :=
-  toConv (φ.compLeft (ContinuousLinearMap.toSpanSingleton ℝ e))
+  toConv (φ.compLeft (.ofClass (ContinuousLinearMap.toSpanSingleton ℝ e)))
 
 @[simp]
 theorem ofConv_smulRight_apply (φ : C_c(G, ℝ)) (e : A) (s : G) :

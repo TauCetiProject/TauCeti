@@ -60,7 +60,7 @@ theorem mk_surjective : Function.Surjective (mk R x) :=
 
 /-- The kernel of the chart quotient map is precisely the Hopf-ideal equations. -/
 @[simp]
-theorem ker_mk : RingHom.ker (mk R x) = ideal R x :=
+theorem ker_mk : RingHom.ker (mk R x : ChartAlgebra R x →+* CoordinateRing R x) = ideal R x :=
   Ideal.Quotient.mkₐ_ker R _
 
 /-- For `H` finitely presented as an `R`-module, the closed chart is a finitely presented
@@ -73,13 +73,13 @@ variable {R x}
 
 /-- Factor a homomorphism satisfying the Hopf equations through the closed chart. -/
 def lift {A : Type u} [CommRing A] [Algebra R A] (f : ChartAlgebra R x →ₐ[R] A)
-    (hf : ideal R x ≤ RingHom.ker f) : CoordinateRing R x →ₐ[R] A :=
+    (hf : ideal R x ≤ RingHom.ker (f : ChartAlgebra R x →+* A)) : CoordinateRing R x →ₐ[R] A :=
   Ideal.Quotient.liftₐ _ f fun _ ha ↦ RingHom.mem_ker.mp (hf ha)
 
 /-- Factoring through the closed chart does not change the ambient chart homomorphism. -/
 @[simp]
 theorem lift_comp_mk {A : Type u} [CommRing A] [Algebra R A]
-    (f : ChartAlgebra R x →ₐ[R] A) (hf : ideal R x ≤ RingHom.ker f) :
+    (f : ChartAlgebra R x →ₐ[R] A) (hf : ideal R x ≤ RingHom.ker (f : ChartAlgebra R x →+* A)) :
     (lift f hf).comp (mk R x) = f :=
   Ideal.Quotient.liftₐ_comp _ _ _
 
@@ -87,7 +87,7 @@ theorem lift_comp_mk {A : Type u} [CommRing A] [Algebra R A]
 classified submodule is a Hopf ideal. -/
 theorem ideal_le_ker_iff {A : Type u} [CommRing A] [Algebra R A]
     (f : ChartAlgebra R x →ₐ[R] A) :
-    ideal R x ≤ RingHom.ker f ↔
+    ideal R x ≤ RingHom.ker (f : ChartAlgebra R x →+* A) ↔
       ∃ I : Ideal (A ⊗[R] H),
         I.restrictScalars A = (chartHomEquiv R x A f).val.toSubmodule ∧ I.IsHopfIdeal A := by
   rw [ideal, hopfIdealLocus_le_ker_iff]
@@ -103,7 +103,8 @@ theorem ideal_le_ker_iff {A : Type u} [CommRing A] [Algebra R A]
 /-- The Hopf equations evaluated at a chart point are the image of the universal equations. -/
 @[simp]
 theorem ideal_map {A : Type u} [CommRing A] [Algebra R A] (f : ChartAlgebra R x →ₐ[R] A) :
-    Ideal.map f (ideal R x) = (chartHomEquiv R x A f).val.hopfIdealLocus := by
+    Ideal.map (f : ChartAlgebra R x →+* A) (ideal R x) =
+      (chartHomEquiv R x A f).val.hopfIdealLocus := by
   have h := chartHomEquiv_comp x f (AlgHom.id R _)
   rw [AlgHom.comp_id] at h
   rw [h, hopfIdealLocus_map]
@@ -193,7 +194,7 @@ def homEquiv (A : Type u) [CommRing A] [Algebra R A] :
         ∃ I : Ideal (A ⊗[R] H), I.restrictScalars A = N.val.toSubmodule ∧ I.IsHopfIdeal A} where
   toFun f := ⟨chartHomEquiv R x A (f.comp (mk R x)),
     (ideal_le_ker_iff _).mp fun a ha ↦ by
-      have hz : mk R x a = 0 := RingHom.mem_ker.mp (by rwa [ker_mk])
+      have hz : mk R x a = 0 := RingHom.mem_ker.mp ((ker_mk R x).ge ha)
       exact (congrArg f hz).trans (map_zero f)⟩
   invFun N := lift ((chartHomEquiv R x A).symm N.val)
     ((ideal_le_ker_iff _).mpr (by simpa using N.property))
@@ -230,11 +231,11 @@ theorem homEquiv_comp {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Al
 /-- The Hopf-ideal equations agree on overlaps under the ambient Grassmannian transitions.
 Consequently the closed chart loci have the same restrictions to either overlap. -/
 theorem map_ideal_transition (y : Fin k → H) :
-    Ideal.map (transitionAlgEquiv R x y).toAlgHom
-        (Ideal.map (IsScalarTower.toAlgHom R (ChartAlgebra R y) (OverlapAlgebra R y x))
-          (ideal R y)) =
-      Ideal.map (IsScalarTower.toAlgHom R (ChartAlgebra R x) (OverlapAlgebra R x y))
-        (ideal R x) := by
+    Ideal.map ((transitionAlgEquiv R x y).toAlgHom : OverlapAlgebra R y x →+* OverlapAlgebra R x y)
+        (Ideal.map (IsScalarTower.toAlgHom R (ChartAlgebra R y) (OverlapAlgebra R y x) :
+          ChartAlgebra R y →+* OverlapAlgebra R y x) (ideal R y)) =
+      Ideal.map (IsScalarTower.toAlgHom R (ChartAlgebra R x) (OverlapAlgebra R x y) :
+        ChartAlgebra R x →+* OverlapAlgebra R x y) (ideal R x) := by
   have h := overlapHomEquiv_comp_transitionAlgEquiv x y (AlgHom.id R _)
   simp only [coe_overlapHomEquiv_apply, AlgHom.id_comp] at h
   have heq := congrArg (fun N ↦ N.hopfIdealLocus) h

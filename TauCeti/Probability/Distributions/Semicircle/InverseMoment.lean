@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
-import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtOneSubSqDivLinear
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.OneSubSqDivLinear
 
 /-!
 # The inverse moment of a semicircle law

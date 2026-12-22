@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -20,22 +21,33 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Integrability of real powers: `Lᵖ` near the origin, shifted powers, `|x| ^ p` and `|sin x| ^ p`
 
-On an interval `(0, c)`, the power `t ↦ t ^ (-a)` is in `Lᵖ` for every finite exponent `p` with
-`a p < 1` (`TauCeti.memLp_rpow_neg_restrict_Ioo`). This is the `Lᵖ` form of Mathlib's
-`intervalIntegral.integrableOn_Ioo_rpow_iff`. For `a = 1 / 2` it shows that the derivative
-`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. Translating `(0, b - a)` to `(a, b)` also
-gives the shifted integrability criterion `TauCeti.integrableOn_Ioo_sub_rpow_iff`: for `a < b`,
-`t ↦ (t - a) ^ s` is integrable on `(a, b)` if and only if `-1 < s`. On an upper ray `(a, ∞)`,
+On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
+`-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
+`intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
+(`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
+`(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. More generally, the `i`-th derivative of
+`t ↦ t ^ s` is `s (s - 1) ⋯ (s - i + 1) t ^ (s - i)`, so it is in `Lᵖ(0, c)` exactly when this
+coefficient vanishes or `-1 < (s - i) p`
+(`TauCeti.memLp_iteratedFDeriv_rpow_const_restrict_Ioo_iff`). Translating `(0, b - a)` to
+`(a, b)` also gives the shifted integrability criterion
+`TauCeti.integrableOn_Ioo_sub_rpow_iff`: for `a < b`, `t ↦ (t - a) ^ s` is integrable on `(a, b)`
+if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 `a > 0`, a power `t ^ p` with `p < -1` stays integrable after multiplication by the fractional part
 `{t} ∈ [0, 1)` (`TauCeti.integrableOn_rpow_mul_fract`).
 
-At infinity, the inverse natural power `t ↦ t⁻¹ ^ k` is integrable on `(c, ∞)` for `0 < c` and
-`2 ≤ k` (`TauCeti.integrableOn_Ioi_inv_pow`), the natural-power form of Mathlib's
-`integrableOn_Ioi_rpow_of_lt`.
+At the origin, comparison with a divergent power detects nonintegrability
+(`TauCeti.not_integrableOn_Ioo_of_rpow_le_mul`). In particular, the inverse natural power
+`t ↦ t⁻¹ ^ k` has infinite integral over `(0, c)` for `1 ≤ k` and `0 < c`
+(`TauCeti.lintegral_Ioo_inv_pow_eq_top`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
+is integrable exactly when `2 ≤ k` and `0 < c` (`TauCeti.integrableOn_Ioi_inv_pow_iff`,
+with `TauCeti.integrableOn_Ioi_inv_sq_iff` for squares). Both results use the identity
+`Real.rpow_neg_natCast_eq_inv_pow`, valid without a sign condition on the base.
 
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
-`intervalIntegral.intervalIntegrable_rpow'`. So is `x ↦ |sin x| ^ p`
+`intervalIntegral.intervalIntegrable_rpow'`, and so are its translates `x ↦ |x + h| ^ p`
+(`TauCeti.intervalIntegrable_abs_add_rpow`) and the difference `| |x + h| ^ p - |x| ^ p |`
+(`TauCeti.intervalIntegrable_abs_abs_add_rpow_sub`). So is `x ↦ |sin x| ^ p`
 (`TauCeti.intervalIntegrable_abs_sin_rpow`), whose singularities at the zeros `kπ` of the sine
 are of this type by Jordan's inequality. For `p ≤ 0`, the latter dominates, up to a constant
 factor, the powers `|z - w| ^ p` of the distance from a point `z` running along a circle about `c`
@@ -49,18 +61,48 @@ open scoped Real
 
 namespace TauCeti
 
+/-- On `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` if and only if
+`-1 < s p`. For `p = 0` both sides hold. -/
+theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤) :
+    MemLp (fun t : ℝ => t ^ s) p (volume.restrict (Ioo 0 c)) ↔ -1 < s * p.toReal := by
+  have hmeas : AEStronglyMeasurable (fun t : ℝ => t ^ s) (volume.restrict (Ioo 0 c)) :=
+    (by fun_prop : Measurable fun t : ℝ => t ^ s).aestronglyMeasurable
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp only [ENNReal.toReal_zero, mul_zero, neg_lt_zero, zero_lt_one, iff_true]
+    refine memLp_zero_iff.2 ⟨hmeas, (measure_mono (subset_univ _)).trans_lt ?_⟩
+    simp
+  rw [← integrable_norm_rpow_iff hmeas hp0 hp, ← intervalIntegral.integrableOn_Ioo_rpow_iff hc]
+  refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
+
+/-- On `(0, b)`, the `i`-th derivative `s (s - 1) ⋯ (s - i + 1) x ^ (s - i)` of `x ^ s` lies in
+`Lᵖ` for a finite exponent `p` exactly when its coefficient vanishes or `-1 < (s - i) p`. -/
+theorem memLp_iteratedFDeriv_rpow_const_restrict_Ioo_iff {s b : ℝ} {p : ENNReal} (hb : 0 < b)
+    (hp : p ≠ ⊤) (i : ℕ) :
+    MemLp (iteratedFDeriv ℝ i fun x : ℝ => x ^ s) p (volume.restrict (Ioo 0 b)) ↔
+      (descPochhammer ℝ i).eval s = 0 ∨ -1 < (s - i) * p.toReal := by
+  set c := (descPochhammer ℝ i).eval s
+  have hsmooth : ContDiffOn ℝ i (fun x : ℝ => x ^ s) (Ioo 0 b) := fun x hx =>
+    (Real.contDiffAt_rpow_const_of_ne hx.1.ne').contDiffWithinAt
+  -- The `i`-th derivative has the norm of `c x ^ (s - i)` (`Real.iter_deriv_rpow_const`).
+  rw [memLp_congr_norm (g := fun x : ℝ => c * x ^ (s - i))
+    ((ContinuousOn.continuousOn_iteratedFDeriv hsmooth isOpen_Ioo le_rfl).aestronglyMeasurable
+      measurableSet_Ioo)
+    ((by fun_prop : Measurable fun x : ℝ => c * x ^ (s - i)).aestronglyMeasurable)
+    (.of_forall fun x => by
+      rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_eq_iterate,
+        Real.iter_deriv_rpow_const])]
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  · rw [← memLp_rpow_restrict_Ioo_iff hb hp]
+    simp only [hc, false_or]
+    exact ⟨fun h => by simpa [hc] using h.const_mul c⁻¹, fun h => h.const_mul c⟩
+
 /-- On `(0, c)`, the power `t ↦ t ^ (-a)` is in `Lᵖ` for every finite exponent `p` with
 `a p < 1`. -/
 theorem memLp_rpow_neg_restrict_Ioo {a c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤)
-    (hap : a * p.toReal < 1) : MemLp (fun t : ℝ => t ^ (-a)) p (volume.restrict (Ioo 0 c)) := by
-  have hmeas : AEStronglyMeasurable (fun t : ℝ => t ^ (-a)) (volume.restrict (Ioo 0 c)) :=
-    (by fun_prop : Measurable fun t : ℝ => t ^ (-a)).aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hmeas
-  refine (integrable_norm_rpow_iff hmeas hp0 hp).1 ?_
-  refine (integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo).1
-    ((intervalIntegral.integrableOn_Ioo_rpow_iff hc).2 (by linarith : -1 < -a * p.toReal))
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
+    (hap : a * p.toReal < 1) : MemLp (fun t : ℝ => t ^ (-a)) p (volume.restrict (Ioo 0 c)) :=
+  (memLp_rpow_restrict_Ioo_iff hc hp).2 (by linarith [neg_mul a p.toReal])
 
 /-- On `(a, b)` with `a < b`, the shifted power `t ↦ (t - a) ^ s` is integrable if and only if
 `-1 < s`. -/
@@ -73,14 +115,49 @@ theorem integrableOn_Ioo_sub_rpow_iff {a b s : ℝ} (hab : a < b) :
   simpa [Function.comp_def, add_sub_cancel_right] using
     intervalIntegral.integrableOn_Ioo_rpow_iff (sub_pos.mpr hab)
 
-/-- On `(c, ∞)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` is integrable for `2 ≤ k`. -/
-theorem integrableOn_Ioi_inv_pow {k : ℕ} {c : ℝ} (hk : 2 ≤ k) (hc : 0 < c) :
-    IntegrableOn (fun t : ℝ => t⁻¹ ^ k) (Ioi c) := by
-  refine (integrableOn_Ioi_rpow_of_lt (a := -(k : ℝ)) ?_ hc).congr_fun (fun t ht => ?_)
-    measurableSet_Ioi
-  · have : (2 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith
-  · simp only [Real.rpow_neg (hc.trans ht).le, Real.rpow_natCast, inv_pow]
+/-- A function cannot be integrable on `(0, δ)` if a constant multiple dominates `x ^ a`
+almost everywhere there for some `a ≤ -1`. No sign condition on `C` is needed. -/
+theorem not_integrableOn_Ioo_of_rpow_le_mul {f : ℝ → ℝ} {a δ C : ℝ}
+    (ha : a ≤ -1) (hδ : 0 < δ)
+    (h : ∀ᵐ x ∂volume.restrict (Ioo 0 δ), x ^ a ≤ C * f x) : ¬ IntegrableOn f (Ioo 0 δ) := by
+  intro hf
+  apply ha.not_gt
+  apply (intervalIntegral.integrableOn_Ioo_rpow_iff hδ).mp
+  refine (hf.const_mul C).mono' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, h] with x hx hle
+  rwa [Real.norm_of_nonneg (Real.rpow_nonneg hx.1.le _)]
+
+/-- The inverse power `x ↦ (x ^ n)⁻¹` is integrable on `(c, ∞)` if and only if `2 ≤ n` and
+`0 < c`. -/
+theorem integrableOn_Ioi_inv_pow_iff {n : ℕ} {c : ℝ} :
+    IntegrableOn (fun x : ℝ ↦ (x ^ n)⁻¹) (Ioi c) ↔ 2 ≤ n ∧ 0 < c := by
+  rw [← funext fun x ↦ Real.rpow_neg_natCast_eq_inv_pow x n]
+  by_cases hc : 0 < c
+  · rw [integrableOn_Ioi_rpow_iff hc, and_iff_left hc, neg_lt_neg_iff]
+    norm_cast
+  · simp only [hc, and_false, iff_false]
+    exact fun h ↦ not_integrableOn_Ioi_rpow _ (h.mono_set (Ioi_subset_Ioi (le_of_not_gt hc)))
+
+/-- The function `x ↦ (x ^ 2)⁻¹` is integrable on `(c, ∞)` if and only if `0 < c`: the case
+`n = 2` of `TauCeti.integrableOn_Ioi_inv_pow_iff`. -/
+theorem integrableOn_Ioi_inv_sq_iff {c : ℝ} :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) ↔ 0 < c := by
+  simpa using integrableOn_Ioi_inv_pow_iff (n := 2) (c := c)
+
+/-- On `(0, c)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` has infinite integral for `1 ≤ k`. -/
+theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
+    ∫⁻ t in Ioo 0 c, ENNReal.ofReal (t⁻¹ ^ k) = ⊤ := by
+  by_contra h
+  have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo 0 c)] fun t : ℝ ↦ t⁻¹ ^ k := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact pow_nonneg (inv_nonneg.2 ht.1.le) k
+  have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ k) (Ioo 0 c) :=
+    ⟨(measurable_inv.pow_const k).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal hnonneg).2 (lt_top_iff_ne_top.2 h)⟩
+  have hk' : -(k : ℝ) ≤ -1 := neg_le_neg (by exact_mod_cast hk)
+  refine not_integrableOn_Ioo_of_rpow_le_mul (C := 1) hk' hc ?_ hint
+  filter_upwards with t
+  rw [Real.rpow_neg_natCast_eq_inv_pow, one_mul, inv_pow]
 
 /-- The fractional part `{t} ∈ [0, 1)` weighted by `t^p` is integrable on `(a, ∞)` for `a > 0`
 and `p < -1`. -/
@@ -105,6 +182,18 @@ theorem intervalIntegrable_abs_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
     · rw [IntervalIntegrable.iff_comp_neg]
       simpa only [abs_neg, neg_zero] using hpos (-c) (neg_nonneg.2 hc)
   exact (h a).symm.trans (h b)
+
+/-- For `p > -1`, the translate `x ↦ |x + h| ^ p` of `|x| ^ p` is interval integrable on every
+bounded interval. -/
+theorem intervalIntegrable_abs_add_rpow {p : ℝ} (hp : -1 < p) (h a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ ↦ |x + h| ^ p) volume a b := by
+  simpa using (intervalIntegrable_abs_rpow hp (a + h) (b + h)).comp_add_right h
+
+/-- For `p > -1`, the difference `x ↦ | |x + h| ^ p - |x| ^ p |` between `|x| ^ p` and its
+translate by `h` is interval integrable on every bounded interval. -/
+theorem intervalIntegrable_abs_abs_add_rpow_sub {p : ℝ} (hp : -1 < p) (h a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ ↦ |(|x + h| ^ p - |x| ^ p)|) volume a b :=
+  ((intervalIntegrable_abs_add_rpow hp h a b).sub (intervalIntegrable_abs_rpow hp a b)).abs
 
 /-- For `p > -1`, the power `x ↦ |sin x| ^ p` is interval integrable on every bounded interval,
 although it is unbounded near the zeros of the sine when `p < 0`. -/

@@ -5,31 +5,41 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import TauCeti.Analysis.Contour.Winding.Integer
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Contour.Winding.Integrand
+public import TauCeti.Analysis.Contour.Winding.Number.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.EndpointRatio
+import TauCeti.Analysis.Contour.Winding.PrincipalValueRealIntegral
 
 /-!
-# The real bounded-integrand formula for the winding number (Hungerbühler–Wasem Prop 2.3)
+# The real formula for the winding number
 
-For a closed piecewise-`C¹` curve `γ` that avoids a point `w`, Hungerbühler–Wasem Prop 2.3 evaluates
-the generalized winding number by the **real** integral
+For a closed piecewise-`C¹` curve `γ` that avoids a point `w`, Hungerbühler–Wasem Prop 2.3
+evaluates the generalized winding number by the **real** integral
 
 `n_w(γ) = (1 / 2π) ∫_a^b (x ẏ − y ẋ) / (x² + y²) dt`,
 
-where `x + i y = γ − w`. Writing `γ − w = x + i y` and `γ' = ẋ + i ẏ`, the winding integrand
+where `x + i y = γ − w`. This file extends that off-curve case to absolutely continuous curves,
+closed or not. Writing `γ − w = x + i y` and `γ' = ẋ + i ẏ`, the winding integrand
 `(γ − w)⁻¹ · γ'` has imaginary part exactly `(x ẏ − y ẋ) / (x² + y²)` (the real integrand above,
 here with denominator `Complex.normSq (γ − w) = x² + y²`); this pointwise piece is
-`realWindingIntegrand_eq_div`. For a point *off* the curve the winding number is a genuine integer
-(`exists_int_windingNumber_of_closed`), hence real, so the unnormalized integral `∮_γ dz/(z − w)` is
-purely imaginary: its real part vanishes, and its imaginary part divided by `2π` is the winding
-number, given by the real integral above. This is the off-curve (no principal-value) case of the
-real formula; the on-curve bounded-integrand form and the `½·k·|Λ̇|` crossing value need the
-immersion geometry and stay separate.
+`realWindingIntegrand_eq_div`. For a curve that avoids `w`, the real part of the winding number is
+therefore the real integral above, the angle swept by `γ − w` divided by `2π`, and its imaginary
+part is `(log ‖γ a − w‖ − log ‖γ b − w‖) / 2π`
+(`AbsolutelyContinuousOnInterval.im_windingNumber`), which vanishes when the endpoints are
+equidistant from `w`, in particular for a closed curve. This is the off-curve (no
+principal-value) case of the real formula; the on-curve bounded-integrand form and the
+`½·k·|Λ̇|` crossing value need the immersion geometry and stay separate.
 
 ## Main results
 
-* `TauCeti.Contour.windingNumber_eq_real_integral_of_closed` — the winding number of a closed curve
-  off `w` equals the real bounded integral `(1 / 2π) ∫ (x ẏ − y ẋ) / (x² + y²)`.
+* `AbsolutelyContinuousOnInterval.re_windingNumber_eq_real_integral` — the real part of the winding
+  number of an absolutely continuous curve off `w` is the real integral
+  `(1 / 2π) ∫ (x ẏ − y ẋ) / (x² + y²)`.
+* `AbsolutelyContinuousOnInterval.windingNumber_eq_real_integral` — the winding number itself is
+  that real integral when the endpoints of the curve are equidistant from `w`, for instance when the
+  curve is closed.
 
 ## References
 
@@ -51,55 +61,44 @@ open scoped Interval
 
 namespace TauCeti.Contour
 
-/-- **The real bounded-integrand formula for the winding number** (Hungerbühler–Wasem Prop 2.3,
-off-curve case). For a curve `γ` on the oriented interval with endpoints `a`, `b` that returns to
-its start (`γ a = γ b`), is continuous on `Set.uIcc a b`, differentiable off a countable set `P`,
-avoids
-`w` throughout, and has an interval-integrable index integrand, the generalized winding number about
-`w` is the real integral
+/-- **The real part of the winding number as a real integral.** For an absolutely continuous curve
+`γ` on the oriented interval with endpoints `a`, `b` that avoids `w`, closed or not, the real part
+of the winding number about `w` is the real integral
+
+`Re n_w(γ) = (1 / 2π) ∫_a^b (x ẏ − y ẋ) / (x² + y²) dt`,   `x + i y = γ − w`,
+
+the angle swept by `γ − w`, divided by `2π`. -/
+theorem _root_.AbsolutelyContinuousOnInterval.re_windingNumber_eq_real_integral {γ : ℝ → ℂ}
+    {w : ℂ} {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b) (hw : w ∉ γ '' Set.uIcc a b) :
+    (windingNumber γ a b w).re
+      = 1 / (2 * Real.pi) * ∫ t in a..b, realWindingIntegrand (γ t - w) (deriv γ t) := by
+  have h_int := hγ.intervalIntegrable_inv_sub_mul_deriv hw
+  -- The real integrand is the imaginary part of the index integrand.
+  have hreal : (fun t ↦ realWindingIntegrand (γ t - w) (deriv γ t)) =
+      fun t ↦ ((γ t - w)⁻¹ * deriv γ t).im := funext fun t ↦ realWindingIntegrand_def _ _
+  refine windingNumber_re_eq_real_integral
+    (cauchyPVExistsAt_of_avoidance hγ.continuousOn (fun t ht h ↦ hw ⟨t, ht, h⟩) h_int) ?_
+  rw [hreal]
+  exact ⟨h_int.1.im, h_int.2.im⟩
+
+/-- **The real formula for the winding number**, an absolutely continuous extension of the off-curve
+case of Hungerbühler–Wasem Prop 2.3. For an absolutely continuous curve `γ` on the oriented interval
+with endpoints `a`, `b` that avoids `w`, and whose endpoints are equidistant from `w`, for instance
+a closed curve, the generalized winding number about `w` is the real integral
 
 `n_w(γ) = (1 / 2π) ∫_a^b (x ẏ − y ẋ) / (x² + y²) dt`,   `x + i y = γ − w`,
 
-with bounded real integrand and no principal value. The winding number is a genuine integer here
-(`exists_int_windingNumber_of_closed`), so the index integral is purely imaginary; its imaginary
-part is this real integral (`realWindingIntegrand_eq_div`), while its real part — the
-increment of `log ‖γ − w‖` —
-vanishes by closedness. -/
-theorem windingNumber_eq_real_integral_of_closed {γ : ℝ → ℂ} {w : ℂ} {a b : ℝ} {P : Set ℝ}
-    (hclosed : γ a = γ b) (hP : P.Countable) (hγ_cont : ContinuousOn γ (Set.uIcc a b))
-    (hγ_diff : ∀ t ∈ Set.Ioo (min a b) (max a b) \ P, DifferentiableAt ℝ γ t)
-    (h_avoid : ∀ t ∈ Set.uIcc a b, γ t ≠ w)
-    (h_int : IntervalIntegrable (fun t ↦ (γ t - w)⁻¹ * deriv γ t) MeasureTheory.volume a b) :
+with no principal value. -/
+theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_real_integral {γ : ℝ → ℂ} {w : ℂ}
+    {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b) (hγw : ‖γ a - w‖ = ‖γ b - w‖)
+    (hw : w ∉ γ '' Set.uIcc a b) :
     windingNumber γ a b w
       = ((1 / (2 * Real.pi)
           * ∫ t in a..b, realWindingIntegrand (γ t - w) (deriv γ t) : ℝ) : ℂ) := by
-  obtain ⟨n, hn⟩ := exists_int_windingNumber_of_closed hclosed hP hγ_cont hγ_diff h_avoid
-  -- The winding number is the ordinary index integral, and it equals the integer `n`.
-  have hwind_int : windingNumber γ a b w
-      = (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * ∫ t in a..b, (γ t - w)⁻¹ * deriv γ t :=
-    windingNumber_eq_integral_of_avoidance hγ_cont h_avoid h_int
-  have h2πI_ne : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := Complex.two_pi_I_ne_zero
-  -- Read off the index integral: `∮_γ dz/(z − w) = 2πi · n`.
-  have hCI : (∫ t in a..b, (γ t - w)⁻¹ * deriv γ t) = 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) := by
-    have key : (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * ∫ t in a..b, (γ t - w)⁻¹ * deriv γ t = (n : ℂ) :=
-      hwind_int.symm.trans hn
-    rw [← key, ← mul_assoc, mul_inv_cancel₀ h2πI_ne, one_mul]
-  -- Its imaginary part is `2π · n`, purely from the value `2πi · n`.
-  have him : (∫ t in a..b, (γ t - w)⁻¹ * deriv γ t).im = 2 * Real.pi * (n : ℝ) := by
-    rw [hCI]
-    have hrw : 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) = ((2 * Real.pi * (n : ℝ) : ℝ) : ℂ) * I := by
-      push_cast; ring
-    rw [hrw]
-    simp [Complex.mul_im]
-  -- The real integrand is the imaginary part of the winding integrand, so its integral is `2π · n`.
-  have hrealint : (∫ t in a..b, realWindingIntegrand (γ t - w) (deriv γ t)) =
-      2 * Real.pi * (n : ℝ) := by
-    have hpt : ∀ t, realWindingIntegrand (γ t - w) (deriv γ t) = ((γ t - w)⁻¹ * deriv γ t).im :=
-      fun t ↦ realWindingIntegrand_def (γ t - w) (deriv γ t)
-    simp_rw [hpt, ← RCLike.im_to_complex]
-    rw [intervalIntegral_im h_int, RCLike.im_to_complex, him]
-  -- Assemble: `n_w(γ) = n = (1 / 2π) · (2π · n)`.
-  have hpi : (2 * Real.pi) ≠ 0 := by positivity
-  rw [hn, hrealint, one_div, inv_mul_cancel_left₀ hpi, Complex.ofReal_intCast]
+  -- The real part is the real integral for every curve avoiding `w`, and the imaginary part
+  -- `(log ‖γ a − w‖ − log ‖γ b − w‖) / 2π` vanishes for equidistant endpoints.
+  apply Complex.ext
+  · rw [hγ.re_windingNumber_eq_real_integral hw, Complex.ofReal_re]
+  · rw [hγ.im_windingNumber hw, hγw, sub_self, zero_div, Complex.ofReal_im]
 
 end TauCeti.Contour

@@ -89,9 +89,9 @@ theorem exists_auxiliaryPlaces_unitLocalPowerClassMap_surjective
       ∃ Q : {Q : HeightOneSpectrum (𝓞 M) // Q.asIdeal.LiesOver v.asIdeal},
         IsArithFrobAt (𝓞 L) τ Q.val.asIdeal} = ⊤ :=
     closure_isArithFrobAt_eq_top_tower (K := K) (L := L) (M := M) S
+  have hexp : Monoid.exponent (M ≃ₐ[K] M) ∣ p := exponent_algEquiv_kummerField_dvd
   obtain ⟨T, hST, hclosure, hcard, hsplit⟩ :=
-    exists_finset_closure_artinElementAway_eq_range_restrictScalarsHom hp
-      exponent_algEquiv_kummerField_dvd hab S hur hgen
+    exists_finset_closure_artinElementAway_eq_range_restrictScalarsHom hp hexp hab S hur hgen
   have hST' := Finset.disjoint_coe.mpr hST
   -- Choose, for each place in `T`, a prime of `M` above it.
   choose Q hQprime hQover using fun v : T ↦

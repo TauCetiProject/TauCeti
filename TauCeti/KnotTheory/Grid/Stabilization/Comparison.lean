@@ -9,6 +9,7 @@ public import TauCeti.KnotTheory.Grid.Stabilization.Map.Basic
 public import TauCeti.KnotTheory.Grid.Stabilization.Matching
 public import TauCeti.KnotTheory.Grid.Stabilization.Reduction
 import TauCeti.Algebra.Homology.SquareZero.Contraction
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Count
 
 /-!

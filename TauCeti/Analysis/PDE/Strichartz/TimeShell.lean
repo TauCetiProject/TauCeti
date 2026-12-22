@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # The `TT*` pairings on dyadic time shells
@@ -185,8 +185,7 @@ theorem hasSum_setIntegral_timeShell {E : Type*} [NormedAddCommGroup E] [NormedS
     pairwise_disjoint_timeShell_zpow hf.integrableOn
   -- The diagonal is a null set.
   have hdiag : ∀ᵐ p : ℝ × ℝ ∂(volume.prod volume), p ∈ {p : ℝ × ℝ | p.1 ≠ p.2} :=
-    ae_iff.2 (measure_mono_null (fun p hp ↦ (not_not.1 hp).symm)
-      (Measure.prod_graph_eq_zero measurable_id))
+    Measure.ae_fst_ne_snd_prod volume volume
   rwa [iUnion_timeShell_zpow, Measure.restrict_eq_self_of_ae_mem hdiag] at h
 
 /-- **The dyadic decomposition of a double time integral over a region.** For a measurable set

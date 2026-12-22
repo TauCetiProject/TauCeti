@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.BarTent
 public import TauCeti.Topology.Homotopy.Extension.NDRPair
 public import TauCeti.Topology.Order.Sublevel
 
@@ -17,7 +18,8 @@ identity, which lowers `f` at unit speed through the band `a ≤ f ≤ b`, where
 collar of the sublevel `{f ≤ a}`, and the sublevel is a closed cofibration.
 
 Explicit NDR data for `{f ≤ a}` (`TauCeti.sublevelNDRPair`) push points of the band down along
-`φ`. A point of value `v` moves for the time `max 0 (min (v - a) (b - v))`: the whole way down to
+`φ`. A point of value `v` moves for the time `barTent (a, b) v = max 0 (min (v - a) (b - v))`
+(`TauCeti.barTent`): the whole way down to
 the level `a` from values `v ≤ (a + b) / 2`, and less and less above, so that no point of value
 outside `(a, b)` moves. The control function `max 0 (min 1 (2 (f - a) / (b - a)))` vanishes
 exactly on `{f ≤ a}` and is less than `1` exactly where `f < (a + b) / 2`. Hence `{f ≤ a}` has the
@@ -58,35 +60,6 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] {f : X → ℝ} {a b : ℝ}
 
-section CollarTime
-
-variable {v : ℝ}
-
-/-- The time `max 0 (min (v - a) (b - v))` for which the collar deformation moves a point of
-value `v` vanishes at and below `a`. -/
-private theorem collarTime_of_le_left (hv : v ≤ a) : max 0 (min (v - a) (b - v)) = 0 :=
-  max_eq_left (min_le_of_left_le (by linarith))
-
-/-- The collar time vanishes at and above `b`. -/
-private theorem collarTime_of_right_le (hv : b ≤ v) : max 0 (min (v - a) (b - v)) = 0 :=
-  max_eq_left (min_le_of_right_le (by linarith))
-
-/-- Below the midpoint of the band, the collar time is the whole way down to the level `a`. -/
-private theorem collarTime_of_le_midpoint (hav : a ≤ v) (hv : 2 * (v - a) ≤ b - a) :
-    max 0 (min (v - a) (b - v)) = v - a := by
-  rw [min_eq_left (by linarith), max_eq_right (by linarith)]
-
-/-- A positive collar time is at most `v - a`, and `v ≤ b` there. -/
-private theorem le_sub_of_collarTime_pos (h : 0 < max 0 (min (v - a) (b - v))) :
-    max 0 (min (v - a) (b - v)) ≤ v - a ∧ v ≤ b := by
-  rcases le_total b v with hv | hv
-  · exact absurd (collarTime_of_right_le (a := a) hv) h.ne'
-  rcases le_total v a with hva | hva
-  · exact absurd (collarTime_of_le_left (b := b) hva) h.ne'
-  exact ⟨max_le (by linarith) (min_le_left _ _), hv⟩
-
-end CollarTime
-
 variable (hf : Continuous f) (hab : a < b) (φ : ℝ → X → X) (hφ : Continuous (Function.uncurry φ))
   (hφ0 : ∀ x, φ 0 x = x)
   (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ b → f (φ t x) = f x - t)
@@ -97,27 +70,29 @@ include hf hab hφ hφ0 hφf
 `φ 0` the identity, which lowers the continuous function `f` at unit speed through the band
 `a ≤ f ≤ b`, where `a < b`. Then `{f ≤ a}` has NDR data with control function
 `max 0 (min 1 (2 (f - a) / (b - a)))` and deformation `(t, x) ↦ φ (t τ(f x)) x`, where
-`τ(v) = max 0 (min (v - a) (b - v))`. -/
+`τ(v) = barTent (a, b) v = max 0 (min (v - a) (b - v))`. -/
 noncomputable def sublevelNDRPair : NDRPair {x | f x ≤ a} where
   control := ⟨fun x ↦ projIcc 0 1 zero_le_one (2 * (f x - a) / (b - a)), by fun_prop⟩
   control_eq_zero_iff x := by
     rw [ContinuousMap.coe_mk, projIcc_eq_zero, div_le_iff₀ (sub_pos.2 hab), zero_mul,
       mem_ofPred_eq]
     constructor <;> intro h <;> linarith
-  deformation := ⟨fun p ↦ φ (p.1 * max 0 (min (f p.2 - a) (b - f p.2))) p.2,
+  deformation := ⟨fun p ↦ φ (p.1 * barTent (a, b) (f p.2)) p.2,
     (hφ.comp (by fun_prop : Continuous fun p : I × X ↦
-      ((p.1 : ℝ) * max 0 (min (f p.2 - a) (b - f p.2)), p.2))).congr fun _ ↦ rfl⟩
+      ((p.1 : ℝ) * barTent (a, b) (f p.2), p.2))).congr fun _ ↦ rfl⟩
   deformation_zero x := by simp [hφ0]
-  deformation_of_mem t x hx := by simp [collarTime_of_le_left (b := b) hx, hφ0]
+  deformation_of_mem t x hx := by
+    simp [(barTent_eq_zero_iff (p := (a, b)) (t := f x)).2 (.inl hx), hφ0]
   deformation_one_mem {x} hx := by
     have hba := sub_pos.2 hab
     rw [← Subtype.coe_lt_coe, ContinuousMap.coe_mk, Icc.coe_one, coe_projIcc, max_lt_iff,
       min_lt_iff, div_lt_one hba] at hx
     have hmid : 2 * (f x - a) < b - a := hx.2.resolve_left (lt_irrefl 1)
     rcases le_or_gt (f x) a with hxa | hxa
-    · simp [hφ0, hxa]
+    · simp [(barTent_eq_zero_iff (p := (a, b)) (t := f x)).2 (.inl hxa), hφ0, hxa]
     rw [ContinuousMap.coe_mk, Icc.coe_one, one_mul, mem_ofPred_eq,
-      collarTime_of_le_midpoint hxa.le hmid.le, hφf x _ (by linarith) (by linarith) (by linarith)]
+      barTent_eq_sub_fst (p := (a, b)) hxa.le hmid.le,
+      hφf x _ (by linarith) (by linarith) (by linarith)]
     linarith
 
 /-- The control function of `TauCeti.sublevelNDRPair` is `max 0 (min 1 (2 (f - a) / (b - a)))`. -/
@@ -128,28 +103,30 @@ theorem coe_sublevelNDRPair_control (x : X) :
   coe_projIcc 0 1 zero_le_one _
 
 /-- The deformation of `TauCeti.sublevelNDRPair` moves a point `x` along `φ` for the time
-`t * max 0 (min (f x - a) (b - f x))`. -/
+`t * barTent (a, b) (f x)`. -/
 @[simp]
 theorem sublevelNDRPair_deformation (t : I) (x : X) :
     (sublevelNDRPair hf hab φ hφ hφ0 hφf).deformation (t, x) =
-      φ (t * max 0 (min (f x - a) (b - f x))) x :=
+      φ (t * barTent (a, b) (f x)) x :=
   (rfl)
 
 /-- The deformation of `TauCeti.sublevelNDRPair` fixes every point with `b ≤ f x`. -/
 theorem sublevelNDRPair_deformation_of_le (t : I) {x : X} (hx : b ≤ f x) :
     (sublevelNDRPair hf hab φ hφ hφ0 hφf).deformation (t, x) = x := by
-  rw [sublevelNDRPair_deformation, collarTime_of_right_le hx, mul_zero, hφ0]
+  rw [sublevelNDRPair_deformation, (barTent_eq_zero_iff (p := (a, b))).2 (.inr hx), mul_zero,
+    hφ0]
 
 /-- The deformation of `TauCeti.sublevelNDRPair` never raises `f`. -/
 theorem apply_sublevelNDRPair_deformation_le (t : I) (x : X) :
     f ((sublevelNDRPair hf hab φ hφ hφ0 hφf).deformation (t, x)) ≤ f x := by
   rw [sublevelNDRPair_deformation]
-  rcases (le_max_left 0 (min (f x - a) (b - f x))).eq_or_lt with h | h
+  rcases (barTent_nonneg (a, b) (f x)).eq_or_lt with h | h
   · rw [← h, mul_zero, hφ0]
-  obtain ⟨hle, hb⟩ := le_sub_of_collarTime_pos h
-  have hs : (t : ℝ) * max 0 (min (f x - a) (b - f x)) ≤ max 0 (min (f x - a) (b - f x)) :=
+  obtain ⟨hax, hxb⟩ := barTent_pos_iff.1 h
+  have hle : barTent (a, b) (f x) ≤ f x - a := barTent_le_sub_fst hax.le
+  have hs : (t : ℝ) * barTent (a, b) (f x) ≤ barTent (a, b) (f x) :=
     mul_le_of_le_one_left h.le t.property.2
-  rw [hφf x _ (mul_nonneg t.property.1 h.le) (by linarith) hb]
+  rw [hφf x _ (mul_nonneg t.property.1 h.le) (by linarith) hxb.le]
   linarith [mul_nonneg t.property.1 h.le]
 
 /-- **A sublevel with a collar is a closed cofibration.** If a continuous motion `φ` of `X`, with

@@ -175,7 +175,7 @@ theorem unblockedDifferential_transpose_comp_transposeRenameEquiv :
       (G.transposeRenameEquiv R).toLinearMap.comp (G.unblockedDifferential R) := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
   obtain ⟨y, rfl⟩ : ∃ y', y'.transpose = y := ⟨y.transpose, GridState.transpose_transpose y⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
     transposeRenameEquiv_single, map_one, unblockedDifferential_single_apply,
     transposeRenameEquiv_apply, GridState.transpose_transpose, unblockedCoefficient_transpose]
 

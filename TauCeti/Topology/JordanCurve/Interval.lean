@@ -37,7 +37,7 @@ the unit interval as `TauCeti.isJordanCurve_range_of_eq_or_eq_endpoints`.
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -96,5 +96,28 @@ theorem isJordanCurve_iff_exists_injOn_Ico [T2Space X] (hab : a < b) :
     exact ⟨γ, hγ.continuousOn, hclosed, hinj, himage⟩
   · rintro ⟨γ, hγ, hclosed, hinj, rfl⟩
     exact isJordanCurve_image_Icc hab hγ hclosed hinj
+
+/-- Near an interior parameter of a closed curve injective on the half-open parameter
+interval, the full trace agrees with any open subarc containing that parameter. -/
+theorem eventually_mem_image_Icc_iff_mem_image_of_injOn_Ico [T2Space X]
+    (hγ : ContinuousOn γ (Icc a b)) (hclosed : γ a = γ b) (hinj : InjOn γ (Ico a b))
+    {J : Set ℝ} (hJ : IsOpen J) (hJab : J ⊆ Ioo a b) {s : ℝ} (hs : s ∈ J) :
+    ∀ᶠ z in 𝓝 (γ s), z ∈ γ '' Icc a b ↔ z ∈ γ '' J := by
+  let K := γ '' (Icc a b \ J)
+  have hK : IsClosed K := ((isCompact_Icc.diff hJ).image_of_continuousOn
+    (hγ.mono sdiff_subset)).isClosed
+  have hsK : γ s ∉ K := by
+    rintro ⟨t, ⟨ht, htJ⟩, hts⟩
+    have hs' := hJab hs
+    rcases ht.2.eq_or_lt with rfl | ht₁
+    · have h := hinj ⟨le_rfl, hs'.1.trans hs'.2⟩ ⟨hs'.1.le, hs'.2⟩ (hclosed.trans hts)
+      exact hs'.1.ne h
+    · exact htJ ((hinj ⟨ht.1, ht₁⟩ ⟨hs'.1.le, hs'.2⟩ hts).symm ▸ hs)
+  filter_upwards [hK.isOpen_compl.mem_nhds hsK] with z hz
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨t, not_not.mp fun htJ ↦ hz ⟨t, ⟨ht, htJ⟩, rfl⟩, rfl⟩
+  · intro hz'
+    exact image_mono (hJab.trans Ioo_subset_Icc_self) hz'
 
 end TauCeti

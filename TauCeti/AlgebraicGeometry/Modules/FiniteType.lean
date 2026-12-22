@@ -79,6 +79,12 @@ instance isFiniteType_cokernel {M N : X.Modules} (f : M ⟶ N) [N.IsFiniteType] 
     (cokernel f).IsFiniteType :=
   isFiniteType_of_epi (cokernel.π f)
 
+/-- The evaluation cokernel of a finite-type module is finite type. -/
+instance isFiniteType_cokernel_counit {Y Z : Scheme.{u}} (p : Y ⟶ Z) (N : Y.Modules)
+    [N.IsFiniteType] :
+    (cokernel ((pullbackPushforwardAdjunction p).counit.app N)).IsFiniteType :=
+  isFiniteType_cokernel (X := Y) (N := N) ((pullbackPushforwardAdjunction p).counit.app N)
+
 open MonoidalCategory in
 /-- The tensor product of two `𝒪_X`-modules of finite type is of finite type. -/
 instance isFiniteType_tensorObj (M N : X.Modules) [M.IsFiniteType] [N.IsFiniteType] :

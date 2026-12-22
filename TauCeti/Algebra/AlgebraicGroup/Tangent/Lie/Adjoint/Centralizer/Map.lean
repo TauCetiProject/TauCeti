@@ -71,8 +71,8 @@ theorem centralizerHopfIdeal_le_ker_mapDomain_iff (φ : H →ₐc[k] K)
     (x : Module.Dual k (Bialgebra.CotangentSpace k K))
     (A : CommAlgCat.{u} k) (g : WithConv (K →ₐ[k] A)) :
     (centralizerHopfIdeal H (dualCotangentMap φ x)).toIdeal ≤
-        RingHom.ker (mapDomain φ g).ofConv ↔
-      (centralizerHopfIdeal K x).toIdeal ≤ RingHom.ker g.ofConv := by
+        RingHom.ker ((mapDomain φ g).ofConv : H →+* A) ↔
+      (centralizerHopfIdeal K x).toIdeal ≤ RingHom.ker (g.ofConv : K →+* A) := by
   rw [centralizerHopfIdeal_le_ker_iff_adjointAction,
     centralizerHopfIdeal_le_ker_iff_adjointAction]
   have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ hφ

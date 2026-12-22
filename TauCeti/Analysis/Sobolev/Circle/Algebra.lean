@@ -200,20 +200,22 @@ theorem toContinuousMap_convolution_apply (hs : 1 / 2 < s) (L : E →L[ℂ] E' �
   simp only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply', ContinuousMap.const_apply]
     at hA hB
   -- The double series `∑_{m, k} e_{m + k}(x) L (a_m) (b_k)` is absolutely summable.
-  set g : ℤ × ℤ → F := fun p ↦ fourier (p.1 + p.2) x • L (a.coeff p.1) (b.coeff p.2) with hg
+  set g : ℤ × ℤ → F := fun p ↦ AddCircle.fourier (p.1 + p.2) x • L (a.coeff p.1) (b.coeff p.2)
+    with hg
   have hnorm (p : ℤ × ℤ) : ‖g p‖ ≤ ‖L‖ * (‖a.coeff p.1‖ * ‖b.coeff p.2‖) := by
-    simpa [hg, norm_smul, fourier_apply, mul_assoc] using L.le_opNorm₂ (a.coeff p.1) (b.coeff p.2)
+    simpa [hg, norm_smul, AddCircle.fourier_apply,
+        mul_assoc] using L.le_opNorm₂ (a.coeff p.1) (b.coeff p.2)
   have hgs : Summable g := Summable.of_norm_bounded
     (((summable_norm_coeff hs a).mul_of_nonneg (summable_norm_coeff hs b)
       (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _).mul_left ‖L‖) hnorm
   -- Summing first over `k` and then over `m` gives `L (a x) (b x)`.
-  have hrow (m : ℤ) : HasSum (fun k ↦ g (m, k)) (L (fourier m x • a.coeff m)
+  have hrow (m : ℤ) : HasSum (fun k ↦ g (m, k)) (L (AddCircle.fourier m x • a.coeff m)
       (toContinuousMap T hs b x)) := by
-    convert hB.mapL (L (fourier m x • a.coeff m)) using 1
+    convert hB.mapL (L (AddCircle.fourier m x • a.coeff m)) using 1
     ext k
-    simp only [hg, fourier_add, mul_smul, map_smul, smul_apply]
+    simp only [hg, AddCircle.fourier_add, mul_smul, map_smul, smul_apply]
     exact smul_comm _ _ _
-  have hL : HasSum (fun m ↦ L (fourier m x • a.coeff m) (toContinuousMap T hs b x))
+  have hL : HasSum (fun m ↦ L (AddCircle.fourier m x • a.coeff m) (toContinuousMap T hs b x))
       (L (toContinuousMap T hs a x) (toContinuousMap T hs b x)) :=
     hA.mapL (L.flip (toContinuousMap T hs b x))
   have hgL : HasSum g (L (toContinuousMap T hs a x) (toContinuousMap T hs b x)) :=
@@ -225,8 +227,8 @@ theorem toContinuousMap_convolution_apply (hs : 1 / 2 < s) (L : E →L[ℂ] E' �
       left_inv σ := by simp
       right_inv p := by simp }
   have hfib (n : ℤ) : HasSum (fun m ↦ (g ∘ e) ⟨n, m⟩)
-      (fourier n x • (convolution hs L a b).coeff n) := by
-    convert (hasSum_coeff_convolution hs L a b n).const_smul (fourier n x : ℂ) using 1
+      (AddCircle.fourier n x • (convolution hs L a b).coeff n) := by
+    convert (hasSum_coeff_convolution hs L a b n).const_smul (AddCircle.fourier n x : ℂ) using 1
     ext m
     simp only [Function.comp_apply, hg, e, Equiv.coe_fn_mk, sub_add_cancel]
   rw [toContinuousMap_apply]

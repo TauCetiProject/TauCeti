@@ -189,7 +189,7 @@ theorem frobeniusPowTrace_add_two (n : ℕ) :
   let K := AlgebraicClosure F
   have hq : (Nat.card F : K) = 0 := by
     cases nonempty_fintype F
-    rw [Nat.card_eq_fintype_card, ← map_natCast (algebraMap F K), FiniteField.cast_card_eq_zero,
+    rw [Nat.card_eq_fintype_card, ← map_natCast (algebraMap F K), Nat.cast_card_eq_zero,
       map_zero]
   have hN : (N : K) ≠ 0 := by
     rw [Nat.cast_add, Nat.cast_mul, hq, zero_mul, zero_add, Nat.cast_one]

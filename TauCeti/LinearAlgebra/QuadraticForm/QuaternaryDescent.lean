@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
+public import TauCeti.LinearAlgebra.QuadraticForm.QuadraticExtension
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
-import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Quaternary descent
@@ -46,7 +45,6 @@ The hypotheses have the following roles.
 public section
 
 open QuadraticMap QuadraticForm
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -130,33 +128,8 @@ theorem _root_.QuadraticForm.not_anisotropic_of_not_anisotropic_baseChange_quate
       rintro rfl
       exact d.ne_zero (by rw [← hr, mul_zero])
     exact hdsq ⟨Units.mk0 r hr0, Units.ext hr.symm⟩
-  have hli := (TauCeti.linearIndependent_one_iff_notMem_range_algebraMap F E).mpr hs'
-  -- Every vector of `E ⊗ V` is `1 ⊗ x + s ⊗ y`, using the basis `1, s` of `E`.
-  have hdecomp (z : E ⊗[F] V) : ∃ x y : V, z = (1 : E) ⊗ₜ x + s ⊗ₜ y := by
-    induction z using TensorProduct.inductionOn with
-    | tmul e v =>
-      obtain ⟨a, b, rfl⟩ :=
-        Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul F E hs' e
-      refine ⟨b • v, a • v, ?_⟩
-      simp only [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, mul_one,
-        TensorProduct.add_tmul]
-    | add z z' hz hz' =>
-      obtain ⟨x, y, rfl⟩ := hz
-      obtain ⟨x', y', rfl⟩ := hz'
-      exact ⟨x + x', y + y', by simp only [TensorProduct.tmul_add]; abel⟩
-  rw [QuadraticMap.not_anisotropic_iff_exists] at h
-  obtain ⟨z, hz0, hz⟩ := h
-  obtain ⟨x, y, rfl⟩ := hdecomp z
-  rw [QuadraticMap.map_add (Q.baseChange E), QuadraticForm.polar_baseChange_tmul,
-    baseChange_tmul, baseChange_tmul] at hz
-  -- Read off the coordinates of `Q_E (1 ⊗ x + s ⊗ y)` along the basis `1, s`.
-  obtain ⟨hxy, hpolar⟩ := LinearIndependent.pair_iff.mp hli (Q x + d * Q y) (polar Q x y) (by
-    simp only [Algebra.smul_def, one_mul, mul_one, map_add, map_mul] at hz ⊢
-    linear_combination hz - algebraMap F E (Q y) * hs)
-  have hy : Q y ≠ 0 := by
-    intro hy
-    have hx : Q x = 0 := by simpa [hy] using hxy
-    exact hz0 (by rw [hA x hx, hA y hy]; simp)
+  obtain ⟨x, y, hy, hxy, hpolar⟩ :=
+    Q.exists_orthogonal_pair_of_not_anisotropic_baseChange hA hs' hs h
   refine not_anisotropic_of_orthogonal_pair Q hQ hdim d hd (Units.mk0 _ hy) rfl ?_ hpolar hA
   simp only [Units.val_mul, Units.val_neg, Units.val_mk0]
   linear_combination hxy

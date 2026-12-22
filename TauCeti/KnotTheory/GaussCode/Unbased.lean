@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.KnotTheory.GaussCode.Basic
 import TauCeti.GroupTheory.Perm.Basic
 

@@ -64,7 +64,7 @@ theorem exists_perm_partition_eq {α : Type*} [Fintype α] [DecidableEq α]
     (Equiv.Perm.exists_with_cycleType_iff α).mpr ⟨hlarge, hlarge_mem⟩
   refine ⟨σ, ?_⟩
   apply Nat.Partition.ext
-  have hsupport : σ.support.card = largeParts.sum := by
+  have hsupport : σ.supportFinset.card = largeParts.sum := by
     rw [← Equiv.Perm.sum_cycleType, hσ]
   have hremaining : Fintype.card α - largeParts.sum = unitParts.card := by
     omega

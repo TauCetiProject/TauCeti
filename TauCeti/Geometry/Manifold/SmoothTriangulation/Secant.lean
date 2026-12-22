@@ -17,7 +17,7 @@ import TauCeti.Analysis.Convex.StdSimplex.Faces
 The *secant map* of a map `f : |K| → E` from the realization of a simplicial complex into a real
 normed space is the map which agrees with `f` at the vertices of `K` and is linear on every closed
 simplex; it is defined, with its uniqueness and idempotence, in
-`TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension`. Secant maps are how
+`TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic`. Secant maps are how
 Whitehead and Munkres pass from smooth to piecewise-linear maps: both the existence of smooth
 triangulations and their uniqueness up to linearly isomorphic subdivisions (Munkres, Theorems
 10.5 and 10.6) replace a simplexwise immersion of class at least `C¹`, simplex by simplex, by its
@@ -221,7 +221,7 @@ theorem exists_pos_forall_isSimplexImmersion_sum_smul (h : IsSimplexImmersion �
     simp only [Fintype.linearCombination_apply, hFg]
   rw [hsecant]
   exact LinearMap.isSimplexImmersion _ (hδF (fun a i => (p a).val i) d (fun a =>
-    Finset.range_standardSimplex_coordinates σ ▸ mem_range_self (p a)) hd
+    Finset.standardSimplex_coordinates_mem_range_weights (p a)) hd
     hdδ hpd fun v hv => by simpa only [Fintype.linearCombination_apply] using hfat v hv)
 
 end TauCeti.IsSimplexImmersion

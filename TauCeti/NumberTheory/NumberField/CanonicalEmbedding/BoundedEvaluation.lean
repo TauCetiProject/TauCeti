@@ -122,8 +122,7 @@ of `K` is the value at `κ` of a rational polynomial of total degree at most `d`
 theorem map_aeval_restrictTotalDegree_eq_top_of_wellPoised
     (h : WellPoised (fun (τ : K →+* ℂ) j ↦ τ (κ j)) d) :
     (restrictTotalDegree σ ℚ d).map (aeval κ).toLinearMap = ⊤ :=
-  (firstJetValueMap_conjugate_surjective_iff κ d).1
-    (firstJetMap_surjective_iff.1 (wellPoised_iff.1 h)).1
+  (firstJetValueMap_conjugate_surjective_iff κ d).1 h.firstJetValueMap_surjective
 
 /-- If the complex value map at the conjugate points `(τ (κ j))_j` of `κ` is onto in some degree,
 then evaluation of rational polynomials at `κ` is onto `K`. -/

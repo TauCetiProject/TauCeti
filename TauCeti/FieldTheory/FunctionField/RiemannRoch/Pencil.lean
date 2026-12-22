@@ -51,7 +51,11 @@ degree zero.
 The argument is the base-point-free pencil calculation: the intersection of
 `L(A)` and `z L(A)` is `L(A - Z)`, and Riemann–Roch computes the dimension of their
 sum. Multiplication by `z` is the existing equivalence
-`TauCeti.riemannRochSpaceEquivSubPrincipal`.
+`TauCeti.riemannRochSpaceEquivSubPrincipal`. In general, two sections `s₀, s₁` of `L(A)` with
+no common zero, `div s₀ ⊓ div s₁ = -A`, give `L(A + E) = s₀ L(E) + s₁ L(E)` whenever `E - A` is
+nonspecial (`TauCeti.riemannRochSpace_add_eq_sup_of_principal_inf_eq_neg`), so the products
+`L(A) L(E)` span `L(A + E)` (`TauCeti.riemannRochSpace_add_le_mul_of_principal_inf_eq_neg`); the
+pencil `1, z` of `(z)∞` is the special case.
 
 ## References
 
@@ -69,49 +73,67 @@ open AlgebraicGeometry
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
+/-- **The base-point-free pencil trick.** Let `s₀, s₁` be sections of `L(A)` with no common zero,
+which is the condition `div s₀ ⊓ div s₁ = -A`. If `E - A` is nonspecial, then
+`L(A + E) = s₀ L(E) + s₁ L(E)`, where `sᵢ L(E) = L(E - div sᵢ)`. -/
+theorem riemannRochSpace_add_eq_sup_of_principal_inf_eq_neg (hF : IsFunctionField k F)
+    {A E : Divisor k F} {s₀ s₁ : Fˣ}
+    (hs : Divisor.principal hF s₀ ⊓ Divisor.principal hF s₁ = -A)
+    (hE : Divisor.indexOfSpecialty (E - A) = 0) :
+    riemannRochSpace (A + E) =
+      riemannRochSpace (E - Divisor.principal hF s₀) ⊔
+        riemannRochSpace (E - Divisor.principal hF s₁) := by
+  have hsup : (E - Divisor.principal hF s₀) ⊔ (E - Divisor.principal hF s₁) = A + E := by
+    rw [← sub_inf, hs, sub_neg_eq_add, add_comm]
+  -- The intersection `s₀ L(E) ∩ s₁ L(E)` is `s₀ s₁ L(E - A)`.
+  have hinf : (E - Divisor.principal hF s₀) ⊓ (E - Divisor.principal hF s₁) =
+      E - A - Divisor.principal hF (s₀ * s₁) := by
+    have h := inf_add_sup (Divisor.principal hF s₀) (Divisor.principal hF s₁)
+    rw [hs, ← Divisor.principal_mul] at h
+    rw [← sub_sup, ← h]
+    abel
+  rw [← hsup, riemannRochSpace_sup_of_indexOfSpecialty_inf_eq_zero hF]
+  rwa [hinf, Divisor.indexOfSpecialty_sub_principal]
+
+/-- **The base-point-free pencil trick, product form.** If `L(A)` contains two sections with no
+common zero, `div s₀ ⊓ div s₁ = -A`, and `E - A` is nonspecial, then every section of `A + E` is a
+sum of products of a section of `A` with a section of `E`. -/
+theorem riemannRochSpace_add_le_mul_of_principal_inf_eq_neg (hF : IsFunctionField k F)
+    {A E : Divisor k F} {s₀ s₁ : Fˣ}
+    (hs : Divisor.principal hF s₀ ⊓ Divisor.principal hF s₁ = -A)
+    (hE : Divisor.indexOfSpecialty (E - A) = 0) :
+    riemannRochSpace (A + E) ≤ riemannRochSpace A * riemannRochSpace E := by
+  rw [riemannRochSpace_add_eq_sup_of_principal_inf_eq_neg hF hs hE]
+  -- A section `s` of `A` moves `L(E)` onto `L(E - div s)`.
+  have key (s : Fˣ) (hsA : -A ≤ Divisor.principal hF s) :
+      riemannRochSpace (E - Divisor.principal hF s) ≤ riemannRochSpace A * riemannRochSpace E := by
+    intro f hf
+    have hs : (s : F) ∈ riemannRochSpace A := by
+      rw [mem_riemannRochSpace_units_iff hF, ← neg_add_cancel A]
+      exact add_le_add_left hsA A
+    have hf' := mul_mem_riemannRochSpace_sub_principal hF s⁻¹ hf
+    rw [Divisor.principal_inv, sub_neg_eq_add, sub_add_cancel] at hf'
+    simpa using Submodule.mul_mem_mul hs hf'
+  exact sup_le (key s₀ (hs ▸ inf_le_left)) (key s₁ (hs ▸ inf_le_right))
+
 /-- The pencil `1, z` generates `L(A + (z)∞)` from `L(A)` in high degree.
-The second summand is `z L(A)`, expressed as a Riemann–Roch space via the principal divisor. -/
+The second summand is `z L(A)`, expressed as a Riemann–Roch space via the principal divisor. This
+is the base-point-free pencil trick for the sections `1, z` of `(z)∞`. -/
 theorem riemannRochSpace_add_poles_eq_sup (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (z : Fˣ) (A : Divisor k F)
     (hA : 2 * (genus k F : ℤ) - 1 ≤ Divisor.degree (A - Divisor.zeros hF z)) :
     riemannRochSpace (A + Divisor.poles hF z) =
       riemannRochSpace A ⊔ riemannRochSpace (A - Divisor.principal hF z) := by
-  have hZ : 0 ≤ Divisor.zeros hF z := Divisor.zeros_nonneg hF z
-  have hD : 0 ≤ Divisor.poles hF z := Divisor.poles_nonneg hF z
-  have hinf : A ⊓ (A - Divisor.principal hF z) = A - Divisor.zeros hF z := by
+  have hs : Divisor.principal hF 1 ⊓ Divisor.principal hF z = -Divisor.poles hF z := by
     ext P
-    simp only [WeilDivisor.coeff_inf, WeilDivisor.coeff_sub,
-      Divisor.coeff_principal, Divisor.coeff_zeros]
+    simp only [Divisor.principal_one, WeilDivisor.coeff_inf, WeilDivisor.coeff_zero,
+      WeilDivisor.coeff_neg, Divisor.coeff_principal, Divisor.coeff_poles]
     omega
-  have hsup : A ⊔ (A - Divisor.principal hF z) = A + Divisor.poles hF z := by
-    ext P
-    simp only [WeilDivisor.coeff_sup, WeilDivisor.coeff_add, WeilDivisor.coeff_sub,
-      Divisor.coeff_principal, Divisor.coeff_poles]
-    omega
-  have hle : riemannRochSpace A ⊔ riemannRochSpace (A - Divisor.principal hF z) ≤
-      riemannRochSpace (A + Divisor.poles hF z) := by
-    rw [← hsup]
-    exact sup_le (riemannRochSpace_mono le_sup_left) (riemannRochSpace_mono le_sup_right)
-  have hlow : A - Divisor.zeros hF z ≤ A := sub_le_self _ hZ
-  have hhigh : A ≤ A + Divisor.poles hF z := le_add_of_nonneg_right hD
-  have hdimLow := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
-    hF hex hA
-  have hdimA := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
-    hF hex (hA.trans (Divisor.degree_le_of_le hlow))
-  have hdimHigh := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
-    hF hex (hA.trans (Divisor.degree_le_of_le (hlow.trans hhigh)))
-  have := finiteDimensional_riemannRochSpace hF A
-  have := finiteDimensional_riemannRochSpace hF (A - Divisor.principal hF z)
-  have := finiteDimensional_riemannRochSpace hF (A + Divisor.poles hF z)
-  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
-  have hdim := Submodule.finrank_sup_add_finrank_inf_eq (riemannRochSpace A)
-    (riemannRochSpace (A - Divisor.principal hF z))
-  rw [← riemannRochSpace_inf, hinf, ← Divisor.dim_def, ← Divisor.dim_def,
-    ← Divisor.dim_def, Divisor.dim_sub_principal] at hdim
-  simp only [Divisor.degree_sub, Divisor.degree_add, Divisor.degree_zeros_eq_degree_poles hF z]
-    at hdimLow hdimHigh
-  rw [← Divisor.dim_def]
-  omega
+  have hE : Divisor.indexOfSpecialty (A - Divisor.poles hF z) = 0 := by
+    refine Divisor.indexOfSpecialty_eq_zero_of_two_mul_genus_sub_one_le_degree hF hex ?_
+    rwa [Divisor.degree_sub, ← Divisor.degree_zeros_eq_degree_poles hF z, ← Divisor.degree_sub]
+  rw [add_comm, riemannRochSpace_add_eq_sup_of_principal_inf_eq_neg hF hs hE,
+    Divisor.principal_one, sub_zero]
 
 /-- Every section of `A + (z)∞` decomposes as `a + z b` with both terms drawn from `L(A)`,
 provided `A - (z)₀` has degree above the canonical degree. -/
@@ -192,8 +214,7 @@ theorem riemannRochSpace_nsmul_nsmul_poles_le_pow (hF : IsFunctionField k F)
     riemannRochSpace (n • e • Divisor.poles hF z) ≤
       riemannRochSpace (e • Divisor.poles hF z) ^ n := by
   have hdeg := Divisor.degree_nonneg (Divisor.poles_nonneg hF z)
-  refine Divisor.adjoin_sectionRingGrade_one_eq_top_iff.mp
-    (Divisor.adjoin_sectionRingGrade_one_eq_top hF hex fun m hm ↦ ?_) n
+  refine Divisor.riemannRochSpace_nsmul_le_pow_of_forall_succ_nsmul_le_mul hF hex (fun m hm ↦ ?_) n
   have hm : (1 : ℤ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm
   -- `(m + 1) (e D) = (m e + e) D`, and `L(D)ᵉ ⊆ L(e D)`.
   rw [smul_smul, smul_smul, Nat.succ_mul]

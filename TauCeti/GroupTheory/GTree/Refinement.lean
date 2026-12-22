@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Graph.Serre.Between
 public import TauCeti.GroupTheory.GTree.Collapse
 
 /-!
@@ -15,7 +16,8 @@ Let `T` and `T'` be `G`-trees. Equivariant maps between them are given on vertic
 * A *collapse map* is a surjective equivariant map under which the preimage of every convex set
   of vertices is convex: the preimage of every subtree is a subtree. The identity is a collapse
   map, collapse maps compose, and the map from a tree to its collapse along an invariant set of
-  edges is a collapse map (`TauCeti.GTree.isCollapseMap_collapseHom`).
+  edges is a collapse map (`TauCeti.GTree.isCollapseMap_collapseHom`). A collapse map preserves
+  betweenness (`TauCeti.GTree.IsCollapseMap.isBetween`).
 * `T` *refines* `T'` when there is a collapse map from `T` to `T'`. Refinement is reflexive and
   transitive, a tree refines each of its collapses, and a refinement of a tree dominates it.
 * A *geodesic morphism* is an equivariant map which identifies the two ends of no dart. Extended
@@ -46,7 +48,7 @@ Let `T` and `T'` be `G`-trees. Equivariant maps between them are given on vertic
 ## References
 
 * V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.4.1
-  (morphisms, collapse maps, refinements).
+  (morphisms, collapse maps, refinements; collapse maps preserve alignment).
 -/
 
 public section
@@ -82,6 +84,12 @@ theorem IsCollapseMap.surjective {f : T.V →[G] T'.V} (hf : IsCollapseMap f) :
 theorem IsCollapseMap.isConvex_preimage {f : T.V →[G] T'.V} (hf : IsCollapseMap f) {S : Set T'.V}
     (hS : T'.IsConvex S) : T.IsConvex (f ⁻¹' S) :=
   hf.2 S hS
+
+/-- A collapse map preserves betweenness: a vertex between `a` and `b` is sent to a vertex
+between the images of `a` and `b`. -/
+theorem IsCollapseMap.isBetween {f : T.V →[G] T'.V} (hf : IsCollapseMap f) {a x b : T.V}
+    (h : T.IsBetween a x b) : T'.IsBetween (f a) (f x) (f b) :=
+  T'.isAcyclic.isBetween_of_isConvex_preimage hf.2 (T'.nonempty_path _ _) h
 
 variable (T) in
 /-- The identity of a `G`-tree is a collapse map. -/
@@ -181,19 +189,8 @@ exactly when no edge is collapsed. -/
 /-- Under a geodesic morphism, the stabilizer of a dart of the source fixes a dart of the
 target. -/
 theorem IsGeodesicMorphism.exists_stabilizer_le {f : T.V →[G] T'.V} (hf : IsGeodesicMorphism f)
-    (e : T.E) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' := by
-  -- Take a dart of the reduced path joining the distinct images of the ends of `e`.
-  obtain ⟨p⟩ := T'.nonempty_path (f (T.src e)) (f (T.tgt e))
-  obtain ⟨e', he'⟩ := List.exists_mem_of_ne_nil _ fun h0 =>
-    hf e (Path.eq_of_darts_eq_nil _ (Path.reduce T'.toSerreGraph p) h0)
-  refine ⟨e', fun g hg => mem_stabilizer_iff.mpr ?_⟩
-  -- An element fixing `e` fixes the images of its ends, hence the path between them.
-  have hs : g • f (T.src e) = f (T.src e) := by
-    rw [← map_smul, ← src_smul, mem_stabilizer_iff.mp hg]
-  have ht : g • f (T.tgt e) = f (T.tgt e) := by
-    rw [← map_smul, ← tgt_smul, mem_stabilizer_iff.mp hg]
-  exact Aut.smul_eq_of_mem_darts T'.isAcyclic (T'.action g) hs ht
-    (Path.isReduced_reduce _ p) he'
+    (e : T.E) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' :=
+  exists_stabilizer_le_of_apply_ne f (hf e)
 
 /-- A tree with a geodesic morphism to a tree relative to `𝒜` and `ℋ` is relative to `𝒜` and
 `ℋ`, when `𝒜` is closed under passing to subgroups and the members of `ℋ` are elliptic in it. -/

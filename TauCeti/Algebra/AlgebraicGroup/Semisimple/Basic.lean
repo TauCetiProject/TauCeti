@@ -167,11 +167,8 @@ theorem semisimpleCommHopfAlgProperty_of_geometricFiber_iso_of_isReduced_isSolva
   apply semisimpleCommHopfAlgProperty_of_geometricFiber_iso k H G hsmooth hconnected e
   intro I hI hconn hsmoothI hsolvable
   let _ : Algebra.Smooth K (CommHopfAlgCat.quotient G I) := hsmoothI
-  have := (geometricallySolvablePointsCommHopfAlgProperty_iff K _).mp hsolvable
   exact htrivial I hI (isReduced_of_smooth K _)
-    (geometricallyConnectedCommHopfAlgProperty.connectedSpace hconn)
-    (Group.isSolvable_of_isSolvable_injective
-      (AlgHom.mapValue_injective (Algebra.ofId K (AlgebraicClosure K)).injective))
+    (geometricallyConnectedCommHopfAlgProperty.connectedSpace hconn) hsolvable.isSolvable
 
 /-- The category of semisimple finite-type commutative Hopf algebras over a field. -/
 abbrev SemisimpleCommHopfAlgCat (k : Type u) [Field k] :=

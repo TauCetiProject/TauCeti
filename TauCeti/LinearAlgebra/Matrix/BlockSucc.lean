@@ -21,7 +21,7 @@ along `finSumFinEquiv`, because `Fin (n + 1)` is the index type the general line
 standard representations are stated over: a `Fin n ⊕ Fin 1` presentation would have to be
 reindexed away again at once.
 
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/BlockSucc.lean` deduces from this the **block
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Block/Succ.lean` deduces from this the **block
 inclusion** `TauCeti.glBlockSucc : GL (Fin n) k →* GL (Fin (n + 1)) k`, the embedding that fixes
 the last basis vector.
 
@@ -42,6 +42,7 @@ the last basis vector.
 * `Matrix.transpose_blockSucc`: extending a matrix commutes with transposing it, the last row and
   column of the identity matrix being exchanged with each other.
 * `Matrix.conjTranspose_blockSucc`: the same for the conjugate transpose.
+* `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
 -/
@@ -103,6 +104,29 @@ theorem blockSucc_one : blockSucc (1 : Matrix (Fin n) (Fin n) k) = 1 := by
     | last => simp [(Fin.castSucc_lt_last i).ne]
     | cast j => simp [Matrix.one_apply, Fin.castSucc_inj]
 
+/-- The image of stabilization consists of matrices whose last row and column
+agree with those of the identity matrix. -/
+theorem range_blockSucc :
+    Set.range (blockSucc (k := k) (n := n)) =
+      {M | M (Fin.last n) = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) k) (Fin.last n)} ∩
+      {M | Mᵀ (Fin.last n) = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) k) (Fin.last n)} := by
+  ext M
+  constructor
+  · rintro ⟨A, rfl⟩
+    constructor <;> funext i <;> induction i using Fin.lastCases <;>
+      simp [Ne.symm (Fin.castSucc_ne_last _)]
+  · rintro ⟨hr, hc⟩
+    refine ⟨M.submatrix Fin.castSucc Fin.castSucc, ?_⟩
+    ext i j
+    induction i using Fin.lastCases with
+    | last =>
+      rw [congrFun hr j]
+      induction j using Fin.lastCases <;> simp [Ne.symm (Fin.castSucc_ne_last _)]
+    | cast i =>
+      induction j using Fin.lastCases with
+      | last => simpa [Ne.symm (Fin.castSucc_ne_last _)] using (congrFun hc i.castSucc).symm
+      | cast j => simp
+
 /-- **Extending a matrix commutes with applying a ring homomorphism to its entries**, since the
 new entries `0` and `1` are preserved. -/
 @[simp]
@@ -119,6 +143,14 @@ theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [Ring
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp
+
+/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
+diagonal entry `s`. -/
+theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
+    [RingHomClass F k l] (f : F) (s : k) :
+    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
+  rw [Matrix.diagonal_map (map_zero f)]
+  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
 
 /-- **Extending a matrix commutes with transposing it**: the last row and the last column of
 `Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
@@ -172,6 +204,22 @@ theorem blockSucc_mul (M N : Matrix (Fin n) (Fin n) k) :
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp [Matrix.mul_apply]
+
+/-- `Matrix.blockSucc M` commutes with the diagonal matrix `diag(1, …, 1, s)` scaling the last
+coordinate by `s`. -/
+theorem blockSucc_mul_diagonal_snoc (M : Matrix (Fin n) (Fin n) k) (s : k) :
+    blockSucc M * diagonal (Fin.snoc 1 s) = diagonal (Fin.snoc 1 s) * blockSucc M := by
+  ext i j
+  rw [mul_diagonal, diagonal_mul]
+  induction i using Fin.lastCases with
+  | last =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
+  | cast i =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
 
 /-- The upper-left block embedding of matrices, bundled as a monoid homomorphism.  It is unital
 because the last row and column of `Matrix.blockSucc M` are those of the identity matrix, and for

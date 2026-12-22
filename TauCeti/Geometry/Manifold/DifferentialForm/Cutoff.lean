@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Cutting off a differential form that is regular on an open set
@@ -19,6 +22,14 @@ gives a globally `C^n` form that agrees with `φ` near `K` and vanishes near the
 
 This applies for instance to a form only defined, or only regular, away from a closed set, such
 as the logarithmic derivative `dlog u` of a function `u` away from its zeros.
+
+In the same way a smooth form `α` on an open subset `U` of a finite-dimensional Hausdorff
+manifold, not necessarily σ-compact, agrees near any point of `U` with the restriction to `U` of
+a smooth form on the whole manifold
+(`TauCeti.SmoothForm.exists_eventually_mpullback_subtype_val_eq`): extend `α` by zero after
+multiplying it by a smooth function equal to one near the point and supported in `U`. This lets
+statements about forms that are local near a point be transported from an open subset to the
+ambient manifold.
 
 ## References
 
@@ -65,3 +76,55 @@ theorem exists_isSmoothForm_eventuallyEq_nhdsSet {n : ℕ∞} {φ : RoughForm I 
     simp only [hy, zero_smul, Pi.zero_apply]
 
 end TauCeti.RoughForm
+
+namespace TauCeti.SmoothForm
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [T2Space M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+
+open TopologicalSpace in
+/-- **A form on an open subset is locally the restriction of a global form.** A smooth form `α`
+on an open subset `U` agrees near any point `x` of `U` with the restriction to `U` of some smooth
+form on `M`. -/
+theorem exists_eventually_mpullback_subtype_val_eq {U : Opens M} (α : SmoothForm I U F k)
+    (x : U) :
+    ∃ ψ : SmoothForm I M F k, ∀ᶠ y in 𝓝 x,
+      (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal ψ).val y = α.val y := by
+  classical
+  -- A cutoff `χ` equal to one near `x` and supported in `U`.
+  obtain ⟨χ, hχ, hχ1, -, hχU, -⟩ :=
+    (isCompact_singleton (x := (x : M))).exists_contMDiff_one_nhds_tsupport_subset I U.isOpen
+      (singleton_subset_iff.2 x.property)
+  -- The form `χ α`, extended by zero outside `U`.
+  set φ : RoughForm I M F k := fun y ↦ if hy : y ∈ U then χ y • α.val ⟨y, hy⟩ else 0
+  have hφU : TauCeti.mpullback I I (Subtype.val : U → M) φ = fun y : U ↦ χ y • α.val y := by
+    funext y
+    rw [mpullback_subtype_val_apply]
+    simp [φ, y.property]
+  have hφ : IsSmoothForm I ∞ φ := by
+    rw [isSmoothForm_def]
+    intro y
+    by_cases hy : y ∈ U
+    · -- On `U`, the restriction of `φ` to `U` is the smooth form `χ α`.
+      refine ((isLocalDiffeomorph_subtype_val (n := ⊤) (⟨y, hy⟩ : U)).contMDiffAt_mpullback_form_iff
+        le_top).1 ?_
+      rw [hφU]
+      exact ((α.isSmoothForm.fun_smul (hχ.comp contMDiff_subtypeVal)).contMDiff) _
+    · -- Off `U`, the cutoff vanishes near `y`, and so does `φ`.
+      refine ((IsSmoothForm.zero (I := I) (M := M) (F := F) (k := k) ∞).contMDiff y)
+        |>.congr_of_eventuallyEq ?_
+      have hyχ : y ∉ tsupport χ := fun h ↦ hy (hχU h)
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hyχ] with z hz
+      -- Where `z ∈ U`, `φ z = χ z • α z` with `χ z = 0`.
+      have hφz : φ z = 0 :=
+        dite_eq_right_iff.2 fun _ ↦ smul_eq_zero_of_left (by simpa using hz) _
+      rw [hφz, Pi.zero_apply]
+  refine ⟨⟨φ, hφ.mem_smoothBundleForms⟩, ?_⟩
+  -- Near `x`, the cutoff is one.
+  have hx1 : ∀ᶠ y : U in 𝓝 x, χ y = 1 := continuous_subtypeVal.continuousAt.eventually
+    (hχ1.filter_mono (nhds_le_nhdsSet (mem_singleton _)))
+  filter_upwards [hx1] with y hy
+  simp only [SmoothForm.coe_mpullback, hφU, hy, one_smul]
+
+end TauCeti.SmoothForm

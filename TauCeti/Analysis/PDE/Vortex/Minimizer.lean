@@ -106,19 +106,17 @@ theorem lowerSemicontinuous_sobolevReducedFunctional {P : Polynomial ℂ} (hm : 
   -- The value and the weak gradient are weakly continuous.
   have hval (u : WeakSpace ℝ (W1p (volume : Measure ℂ) ⊤ 2)) :
       (toWeakSpace ℝ (Lp ℝ 2 ((volume : Measure ℂ).restrict ((⊤ : Opens ℂ) : Set ℂ)))).symm
-        (WeakSpace.map W1p.valueL u) = W1p.value (e u) := by
-    rw [← W1p.valueL_apply]
+        (WeakSpace.map W1p.value u) = W1p.value (e u) := by
     rfl
   have hgrad (u : WeakSpace ℝ (W1p (volume : Measure ℂ) ⊤ 2)) :
       (toWeakSpace ℝ (Lp ℂ 2 ((volume : Measure ℂ).restrict ((⊤ : Opens ℂ) : Set ℂ)))).symm
-        (WeakSpace.map W1p.gradientL u) = W1p.gradient (e u) := by
-    rw [← W1p.gradientL_apply]
+        (WeakSpace.map W1p.gradient u) = W1p.gradient (e u) := by
     rfl
   -- The energy is a sum of two weakly lower semicontinuous convex integrals.
   have hpot := (lowerSemicontinuous_lintegral_ofReal_mul_exp_sub_one_sub P _).comp
-    (WeakSpace.map (W1p.valueL (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
+    (WeakSpace.map (W1p.value (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
   have hdir := lowerSemicontinuous_lintegral_norm_sq_comp_toWeakSpace_symm.comp
-    (WeakSpace.map (W1p.gradientL (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
+    (WeakSpace.map (W1p.gradient (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
   simp only [Function.comp_def, hval, hgrad] at hpot hdir
   simp only [Opens.coe_top, Measure.restrict_univ] at hpot
   have hdiv (c : ℝ≥0∞) (hc : c ≠ 0) : Continuous fun x : ℝ≥0∞ ↦ x / c :=
@@ -145,9 +143,9 @@ theorem lowerSemicontinuous_sobolevReducedFunctional {P : Polynomial ℂ} (hm : 
   have hℓc : Continuous fun v : WeakSpace ℝ
       (Lp ℝ 2 ((volume : Measure ℂ).restrict ((⊤ : Opens ℂ) : Set ℂ))) ↦
       ℓ ((toWeakSpace ℝ _).symm v) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ _).flip ℓ
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) ℓ
   have hlin := (continuous_coe_real_ereal.comp hℓc).comp
-    (WeakSpace.map (W1p.valueL (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
+    (WeakSpace.map (W1p.value (mu := (volume : Measure ℂ)) (Omega := ⊤) (p := 2))).continuous
   simp only [Function.comp_def, hval, hℓ] at hlin
   have hsum := henergy.add' hlin.lowerSemicontinuous fun _ ↦
     EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ennreal_ne_bot _))
@@ -204,7 +202,7 @@ theorem sobolevReducedFunctional_add_le_of_forall_le {P : Polynomial ℂ} (hm : 
   obtain ⟨a, ha⟩ := exists_coe_eq_of_forall_le hu
   have hmid := sobolevReducedFunctional_midpoint_add_add_le hm u v
   have hle := hu (midpoint ℝ u v)
-  rw [← norm_neg, ← W1p.gradient_neg, neg_sub] at hmid
+  rw [← norm_neg, ← map_neg, neg_sub] at hmid
   induction hv : sobolevReducedFunctional P v using EReal.rec with
   | bot => exact absurd hv (sobolevReducedFunctional_ne_bot P v)
   | top => exact le_top

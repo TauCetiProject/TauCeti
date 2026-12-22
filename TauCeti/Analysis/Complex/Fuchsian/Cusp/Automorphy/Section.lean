@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.NumberTheory.ModularForms.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Local sections of the automorphy sheaf at a cusp from functions of the cusp coordinate
@@ -26,6 +27,12 @@ order convention built into the frame:
 this is the local description at the cusp of the invertible sheaf on the compact quotient that the
 weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
 
+* In a product of frames or sections, each pair of factors of the width parameter
+  `sqrtCoordinate` contributes one power of the cusp coordinate to the coefficient
+  (`automorphyFrame_mul_automorphyFrame`, `automorphySection_mul_automorphySection`).
+  For exponents `r, t` and coefficients `F, G` analytic at zero, the product coefficient
+  thus has order `⌊(r + t) / 2⌋ + ord F + ord G` at zero
+  (`TauCeti.analyticOrderAt_sub_pow_smul` and `analyticOrderAt_mul`).
 * The section is additive and `ℂ`-linear in `G`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_add`,
   `TauCeti.Subgroup.CuspDatum.automorphySection_const_smul`).
@@ -34,8 +41,10 @@ weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
   (`TauCeti.Subgroup.CuspDatum.mdifferentiableOn_automorphySection`).
 * It satisfies the weight-`k` transformation law for `g` on all of `ℍ`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_smul`).
-* It is bounded at the cusp when `G` is continuous there
-  (`TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_slash_automorphySection`).
+* When `G` is continuous at the cusp, after slashing by `s⁻¹` it tends to `0 ^ r * G 0` at `i∞`,
+  so it is bounded at the cusp, and vanishes there exactly when `r > 0` or `G 0 = 0`
+  (`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`,
+  `TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_slash_automorphySection`).
 * Its coefficient is `G`, including at the cusp
   (`TauCeti.Subgroup.CuspDatum.eqOn_automorphyDescent_automorphySection`). Conversely, every local
   section is the section of its coefficient: unfolding `automorphySection`, this is
@@ -91,6 +100,26 @@ theorem automorphySection_const_smul (s : SL(2, ℝ)) (k : ℤ) (r : ℕ) (c : �
   simp only [automorphySection_def, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- Since the width parameter `sqrtCoordinate` squares to the cusp coordinate
+`coordinate`, each pair of powers contributes one power of the cusp coordinate. -/
+theorem automorphyFrame_mul_automorphyFrame (s : SL(2, ℝ)) (k l : ℤ) (r t : ℕ) (τ : ℍ) :
+    automorphyFrame D s k r τ * automorphyFrame D s l t τ =
+      automorphyFrame D s (k + l) ((r + t) % 2) τ * coordinate D τ ^ ((r + t) / 2) := by
+  have hq : sqrtCoordinate D τ ^ (r + t) =
+      sqrtCoordinate D τ ^ ((r + t) % 2) * coordinate D τ ^ ((r + t) / 2) := by
+    rw [← sqrtCoordinate_sq D, ← pow_mul, ← pow_add, Nat.mod_add_div]
+  simp only [automorphyFrame_def, neg_add, zpow_add₀ (denom_ne_zero _ _)]
+  rw [mul_mul_mul_comm, ← pow_add, hq, ← mul_assoc]
+
+/-- Multiplying local sections in reduced frames transfers a power of the cusp coordinate
+to the coefficient. In particular two exponents equal to one give a factor of `id`. -/
+theorem automorphySection_mul_automorphySection (s : SL(2, ℝ)) (k l : ℤ) (r t : ℕ)
+    (F G : ℂ → ℂ) (τ : ℍ) :
+    automorphySection D s k r F τ * automorphySection D s l t G τ =
+      automorphySection D s (k + l) ((r + t) % 2) (id ^ ((r + t) / 2) * (F * G)) τ := by
+  simp only [automorphySection_def, Pi.mul_apply, Pi.pow_apply, id_eq]
+  rw [mul_mul_mul_comm, automorphyFrame_mul_automorphyFrame, mul_assoc]
+
 variable {D} {s g : SL(2, ℝ)} {k : ℤ} {r : ℕ} {A : ℝ} {G : ℂ → ℂ}
 
 /-- **The local section with a holomorphic coefficient is holomorphic** on the horodisc of height
@@ -132,18 +161,31 @@ private theorem slash_inv_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
     automorphyFrame_def, ← mul_assoc, ← mul_assoc, ← zpow_add₀ (denom_ne_zero _ _),
     add_neg_cancel, zpow_zero, one_mul, ← sqrtCoordinate_sq, sqrtCoordinate_def, hsc]
 
+/-- **The value at the cusp of the local section with a coefficient continuous there**: if `s`
+lifts the scaling of `D` and `G` is continuous at `0`, then
+`automorphySection D s k r G ∣[k] s⁻¹` tends to `0 ^ r * G 0` at `i∞`, that is to `G 0` for
+`r = 0` and to `0` for `r > 0`. In the scaling coordinate this slash is `q₂ ^ r * G q`, and
+`q₂ → 0` at `i∞`. -/
+theorem tendsto_slash_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
+    (hG : ContinuousAt G 0) :
+    Tendsto (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) atImInfty
+      (𝓝 (0 ^ r * G 0)) := by
+  have hq := qParam_tendsto_atImInfty (mul_pos two_pos D.width_pos)
+  have hq2 : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam (2 * D.width) z ^ 2) atImInfty
+      (𝓝 0) := by
+    simpa only [zero_pow two_ne_zero] using hq.pow 2
+  rw [funext (slash_inv_automorphySection hs)]
+  exact (hq.pow r).mul (hG.tendsto.comp hq2)
+
 /-- **The local section with a coefficient continuous at the cusp is bounded at the cusp**: if `s`
 lifts the scaling of `D` and `G` is continuous at `0`, then
-`automorphySection D s k r G ∣[k] s⁻¹` is bounded at `i∞`. In the scaling coordinate this slash is
-`q₂ ^ r * G q`, and `q₂ → 0` at `i∞`. -/
+`automorphySection D s k r G ∣[k] s⁻¹` is bounded at `i∞`, having a limit there
+(`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`). -/
 theorem isBoundedAtImInfty_slash_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
     (hG : ContinuousAt G 0) :
     IsBoundedAtImInfty
-      (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) := by
-  have hq := qParam_tendsto_atImInfty (mul_pos two_pos D.width_pos)
-  have hG' : ContinuousAt G ((0 : ℂ) ^ 2) := by rwa [zero_pow two_ne_zero]
-  rw [funext (slash_inv_automorphySection hs)]
-  exact ((hq.pow r).mul (hG'.tendsto.comp (hq.pow 2))).isBigO_one ℝ
+      (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) :=
+  (tendsto_slash_automorphySection hs hG).isBigO_one ℝ
 
 /-- On the unit disc, the sum of the `q₂`-expansion of the local section with coefficient `G`
 continuous at `0` is `q₂ ↦ q₂ ^ r * G (q₂ ^ 2)`, including at the cusp `q₂ = 0`. -/

@@ -181,6 +181,6 @@ theorem additiveJucysMurphyMatrix_one_apply {R : Type*} [Field R] {n : ℕ}
   rw [hmatrix, Algebra.leftMulMatrix_eq_repr_mul]
   rw [cs.basisTw_repr_eq_coeff_groupAlgebraEquiv (by simp)]
   simp [cs, coe_basisTw, groupAlgebraEquiv_additiveJucysMurphy, Finset.sum_mul,
-    MonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
+    MonoidAlgebra.coeff_single, Finsupp.single_apply]
 
 end TauCeti.TypeAHeckeAlgebra

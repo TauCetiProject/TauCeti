@@ -29,6 +29,10 @@ derivative: the value-gradient jets of Sobolev functions can feed this definitio
   `TauCeti.PDE.energyFormIntegral_one_zero_mass`: the `−Δ` and shifted-`−Δ + c` model forms.
 * `TauCeti.PDE.energyFormIntegral_zero_zero_eq_integral`: with no drift and no mass the form is
   `∫ ⟨a U₂, V₂⟩`.
+* `TauCeti.PDE.integral_matrixBilinearForm_smul_eq_neg_iff` and
+  `TauCeti.PDE.energyFormIntegral_smul_zero_zero_eq_neg_iff`: multiplying the coefficient matrix
+  and the datum `F` of the weak equation with right-hand side `div F` by a nonzero scalar
+  preserves its weak solutions.
 * `TauCeti.PDE.energyFormIntegral_add_left`, `TauCeti.PDE.energyFormIntegral_add_right`,
   `TauCeti.PDE.energyFormIntegral_smul_left`, and
   `TauCeti.PDE.energyFormIntegral_smul_right`: bilinearity identities under the usual
@@ -351,6 +355,25 @@ lemma energyFormIntegral_zero_zero_eq_integral :
   rw [energyFormIntegral_def]
   refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   simp [energyIntegrand_apply, driftForm_apply, massForm_apply]
+
+/-- Multiplying the coefficient matrix and the datum by the same scalar `t ≠ 0` does not change
+the weak solutions tested in the form `∫ ⟪η, a ξ⟫ = -∫ ⟪F, g⟫`. -/
+theorem integral_matrixBilinearForm_smul_eq_neg_iff {t : ℝ} (ht : t ≠ 0)
+    (F η ξ g : X → EuclideanSpace ℝ n) :
+    (∫ x, matrixBilinearForm ((t • a) x) (η x) (ξ x) ∂μ = -∫ x, ⟪(t • F) x, g x⟫_ℝ ∂μ) ↔
+      ∫ x, matrixBilinearForm (a x) (η x) (ξ x) ∂μ = -∫ x, ⟪F x, g x⟫_ℝ ∂μ := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
+    integral_const_mul, ← mul_neg]
+  exact mul_right_inj' ht
+
+/-- Multiplying the coefficient matrix and the datum by the same scalar `t ≠ 0` does not change
+the weak solutions tested in the form `a(U, V) = -∫ ⟪F, g⟫`, with no drift and no mass. -/
+theorem energyFormIntegral_smul_zero_zero_eq_neg_iff {t : ℝ} (ht : t ≠ 0)
+    (F g : X → EuclideanSpace ℝ n) :
+    energyFormIntegral μ (t • a) 0 0 U V = -∫ x, ⟪(t • F) x, g x⟫_ℝ ∂μ ↔
+      energyFormIntegral μ a 0 0 U V = -∫ x, ⟪F x, g x⟫_ℝ ∂μ := by
+  rw [energyFormIntegral_zero_zero_eq_integral, energyFormIntegral_zero_zero_eq_integral]
+  exact integral_matrixBilinearForm_smul_eq_neg_iff μ a ht F _ _ g
 
 /-- The diagonal of the integrated shifted Laplacian model is the integral of
 `‖∇u‖² + c u²` at the jet level. -/

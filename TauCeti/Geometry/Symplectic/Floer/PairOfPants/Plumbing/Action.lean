@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Action
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 
 /-!
@@ -371,7 +372,9 @@ theorem integral_floerEnergyDensity_plumbedTruncation_eq_sum_hamiltonianAction
       (realChart_injective (q.plumbingMap_injective L)).injOn
   have hsplit (f : ℝ × ℝ → ℝ)
       (hf : IntegrableOn f (Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R)) :=
-    setIntegral_union₀ (aedisjoint_truncation_inter_image hq R)
+    have hS := preimage_truncation_subset_thricePuncturedSphereReal R
+    setIntegral_union₀ ((aedisjoint_inter_image_plumbingMap hq).mono
+        (inter_subset_inter_left _ hS) (image_mono (inter_subset_inter_left _ hS)))
       hψBm.nullMeasurableSet
       ((preimage_plumbedTruncation hq L R ▸ hf).mono_set subset_union_left)
       ((preimage_plumbedTruncation hq L R ▸ hf).mono_set subset_union_right)

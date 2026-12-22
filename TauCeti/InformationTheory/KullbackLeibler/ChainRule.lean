@@ -12,6 +12,8 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
+import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The conditional chain rule for relative entropy
@@ -50,12 +52,21 @@ hypothesis on the measurable spaces.
 * `ProbabilityTheory.Kernel.measurable_klDiv`: `a ↦ klDiv (κ a) (η a)` is measurable for finite
   kernels into a countably generated space.
 * `TauCeti.klDiv_compProd_right`: `klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η) = ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
+* `TauCeti.klDiv_compProd_comap`: when both kernels read their input through the same map `f`,
+  `klDiv (ρ ⊗ₘ κ.comap f) (ρ ⊗ₘ η.comap f) = klDiv (ρ.map f ⊗ₘ κ) (ρ.map f ⊗ₘ η)`.
 * `TauCeti.klDiv_compProd_eq_add_lintegral`: the conditional chain rule
   `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
 * `TauCeti.klDiv_compProd_eq_klDiv_iff`: when `klDiv μ ν` is finite, the chain rule loses nothing
   exactly when `κ a = η a` for `μ`-almost every `a`.
+* `TauCeti.klDiv_comp_le_lintegral`: the relative entropy of a mixture `κ ∘ₘ μ` against a fixed
+  finite measure is at most the average of the relative entropies of its components, by data
+  processing along the second projection.
 * `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel` and `TauCeti.klDiv_eq_klDiv_fst_iff`: the
   same two statements for finite measures on `α × Ω`, through their conditional kernels.
+* `TauCeti.klDiv_compProd_prodMkLeft_eq_add`: if `rev` is the conditional law of `g` given `b`
+  under `ρ ⊗ₘ post`, where `ρ` is the law of `(a, b)`, then for every Markov kernel `κ`,
+  `klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft _ κ)` is `klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ κ)` plus
+  the same divergence with `κ = rev`, which does not depend on `κ`.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
   entropy over products.
 
@@ -145,6 +156,16 @@ theorem klDiv_compProd_right [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteK
     exact lintegral_eq_top_of_measure_eq_top_ne_zero (Kernel.measurable_klDiv κ η).aemeasurable
       fun h0 ↦ h (ae_iff.2 (measure_mono_null (fun a ha ↦ klDiv_of_not_ac ha) h0))
 
+/-- The relative entropy of two composition-products whose kernels read their input through the
+same measurable map `f` is computed on the image of the base measure under `f`. -/
+theorem klDiv_compProd_comap {γ : Type*} {mγ : MeasurableSpace γ}
+    [MeasurableSpace.CountableOrCountablyGenerated γ β] {ρ : Measure γ} [IsFiniteMeasure ρ]
+    [IsFiniteKernel κ] [IsFiniteKernel η] {f : γ → α} (hf : Measurable f) :
+    klDiv (ρ ⊗ₘ κ.comap f hf) (ρ ⊗ₘ η.comap f hf) = klDiv (ρ.map f ⊗ₘ κ) (ρ.map f ⊗ₘ η) := by
+  rw [klDiv_compProd_right, klDiv_compProd_right,
+    lintegral_map (Kernel.measurable_klDiv κ η) hf]
+  simp only [Kernel.comap_apply]
+
 /-- **Chain rule** for relative entropy, with the conditional term written as the average of the
 relative entropies of the two kernels:
 `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`. -/
@@ -162,6 +183,15 @@ theorem klDiv_compProd_eq_klDiv_iff [IsFiniteMeasure μ] [IsFiniteMeasure ν] [I
   nth_rw 2 [← add_zero (klDiv μ ν)]
   rw [ENNReal.add_right_inj h, lintegral_eq_zero_iff (Kernel.measurable_klDiv κ η)]
   simp only [Filter.EventuallyEq, Pi.zero_apply, klDiv_eq_zero_iff]
+
+/-- **Convexity of relative entropy along a mixture.** The relative entropy of the mixture
+`κ ∘ₘ μ` against a fixed finite measure `ν` is at most the average of the relative entropies of
+its components `κ a`. -/
+theorem klDiv_comp_le_lintegral [IsProbabilityMeasure μ] [IsFiniteKernel κ] (ν : Measure β)
+    [IsFiniteMeasure ν] : klDiv (κ ∘ₘ μ) ν ≤ ∫⁻ a, klDiv (κ a) ν ∂μ := by
+  have hν : (μ ⊗ₘ Kernel.const α ν).snd = ν := by simp
+  have h := klDiv_map_le (μ ⊗ₘ κ) (μ ⊗ₘ Kernel.const α ν) measurable_snd
+  rwa [← Measure.snd, ← Measure.snd, hν, Measure.snd_compProd, klDiv_compProd_right] at h
 
 end CompProd
 
@@ -185,6 +215,47 @@ theorem klDiv_eq_klDiv_fst_iff (h : klDiv ρ.fst σ.fst ≠ ∞) :
     klDiv ρ σ = klDiv ρ.fst σ.fst ↔ ∀ᵐ a ∂ρ.fst, ρ.condKernel a = σ.condKernel a := by
   have key := klDiv_compProd_eq_klDiv_iff (κ := ρ.condKernel) (η := σ.condKernel) h
   rwa [ρ.disintegrate ρ.condKernel, σ.disintegrate σ.condKernel] at key
+
+variable {γ : Type*} {mγ : MeasurableSpace γ}
+
+/-- **The posterior-conditioned chain rule.** Let `ρ` be the law of a pair `(a, b)`, let `post`
+be a kernel drawing `g` given `(a, b)`, and let `rev` be the conditional law of `g` given `b`
+alone under `ρ ⊗ₘ post`. Then, for every Markov kernel `κ` from `b` to `g`, the relative
+entropy of `ρ ⊗ₘ post` against the law in which `g` is drawn from `κ b` exceeds the relative
+entropy of the reverse step, `klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ κ)`, by a term that does not
+depend on `κ`: the conditional mutual information of `a` and `g` given `b`, which is the case
+`κ = rev`. -/
+theorem klDiv_compProd_prodMkLeft_eq_add (ρ : Measure (Ω × α)) [IsFiniteMeasure ρ]
+    (post : Kernel (Ω × α) γ) [IsFiniteKernel post] (rev κ : Kernel α γ) [IsMarkovKernel rev]
+    [IsMarkovKernel κ] (hrev : (ρ ⊗ₘ post).map (fun p ↦ (p.1.2, p.2)) = ρ.snd ⊗ₘ rev) :
+    klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft Ω κ) =
+      klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ κ) + klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft Ω rev) := by
+  -- Reorder the coordinates as `((b, g), a)` and disintegrate over `(b, g)`.
+  set e := (MeasurableEquiv.prodAssoc (α := Ω) (β := α) (γ := γ)).trans MeasurableEquiv.prodComm
+  have hρ : (ρ.snd ⊗ₘ (ρ.map Prod.swap).condKernel).map Prod.swap = ρ := by
+    rw [← Measure.fst_map_swap, Measure.disintegrate, Measure.map_map measurable_swap
+      measurable_swap, Prod.swap_swap_eq, Measure.map_id]
+  generalize hXe : (ρ ⊗ₘ post).map e = X
+  have : IsFiniteMeasure X := by rw [← hXe]; infer_instance
+  have hX : X.fst = ρ.snd ⊗ₘ rev := by
+    -- `Prod.fst ∘ e` sends `((a, b), g)` to `(b, g)`. Mathlib has no apply lemmas for
+    -- `MeasurableEquiv.prodAssoc` and `MeasurableEquiv.prodComm`, so unfold them.
+    have he : Prod.fst ∘ e = fun p ↦ (p.1.2, p.2) := by
+      funext p
+      simp [e, MeasurableEquiv.prodAssoc, MeasurableEquiv.prodComm]
+    rw [← hXe, Measure.fst, Measure.map_map measurable_fst e.measurable, he, hrev]
+  have key : ∀ (η : Kernel α γ) [IsMarkovKernel η],
+      klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft Ω η) =
+        klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ η) +
+          klDiv X (X.fst ⊗ₘ Kernel.prodMkRight γ (ρ.map Prod.swap).condKernel) := by
+    intro η _
+    -- Given `b`, `a` is drawn from a conditional kernel `c b` and `g` from `η b`, in either order.
+    rw [← Measure.klDiv_map_measurableEquiv _ _ e]
+    conv_lhs => enter [2, 2, 1]; rw [← hρ]
+    rw [Measure.map_map_swap_compProd_prodMkLeft, hXe]
+    conv_lhs => rw [← X.disintegrate X.condKernel, hX]
+    rw [klDiv_compProd_eq_add, ← hX, X.disintegrate X.condKernel]
+  rw [key κ, key rev, klDiv_self, zero_add]
 
 end CondKernel
 

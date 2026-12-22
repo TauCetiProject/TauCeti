@@ -64,11 +64,11 @@ theorem facetPolyhedron_eq_iff [Finite ι] [Finite ι'] (hi : IsIntegralLattice 
     facetPolyhedron i u c = facetPolyhedron i u' c' ↔
       ∃ e : ι ≃ ι', ∀ j, u' (e j) = u j ∧ c' (e j) = c j := by
   have := hi.finiteDimensional
-  rw [facetPolyhedron_def, facetPolyhedron_def,
+  rw [facetPolyhedron_eq_polyhedron, facetPolyhedron_eq_polyhedron,
     polyhedron_eq_iff_exists_equiv (hΔ.facetPairing_ne_zero hi.injective)
       (hΔ'.facetPairing_ne_zero hi.injective)
-      (by simpa only [facetPolyhedron_def] using hΔ.irredundant)
-      (by simpa only [facetPolyhedron_def] using hΔ'.irredundant)]
+      (by simpa only [facetPolyhedron_eq_polyhedron] using hΔ.irredundant)
+      (by simpa only [facetPolyhedron_eq_polyhedron] using hΔ'.irredundant)]
   constructor
   · rintro ⟨e, r, h⟩
     refine ⟨e, fun j ↦ ?_⟩

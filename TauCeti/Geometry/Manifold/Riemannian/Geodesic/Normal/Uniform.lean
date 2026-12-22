@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Topology.VectorBundle.Radius
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Uniformly normal neighbourhoods
@@ -35,6 +36,8 @@ coordinates built from the Riemannian distance to finitely many nearby centres.
 * `TauCeti.Manifold.exists_mem_nhds_forall_isNormalDomain_ball` and
   `TauCeti.Manifold.exists_isOpen_mem_isUniformlyNormal`: every point has an open uniformly normal
   neighbourhood.
+* `TauCeti.Manifold.IsNormalDomain.eventually_isNormalDomain_ball`: any strictly smaller
+  positive radius than a normal ball remains normal at nearby centres.
 * `IsCompact.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball`: on an open
   neighbourhood of a compact set, one positive radius gives normal domains at every point.
 
@@ -44,6 +47,8 @@ coordinates built from the Riemannian distance to finitely many nearby centres.
   neighbourhoods), whose proof applies the inverse function theorem to the same map.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 6
   (uniformly normal neighbourhoods).
+* E. Mäder-Baumdicker and J. Seidel, *The Injectivity Radius of Souls of Alexandrov Spaces*,
+  Proposition 4.20, https://arxiv.org/abs/2310.03369v3.
 -/
 
 public section
@@ -148,6 +153,39 @@ private theorem isNormalDomain_ball_of_injOn {O : Set (TangentBundle I M)}
       (hball w (mem_ball_zero_iff.1 hw)) (by simp only [hvw])),
     fun v ↦ isLocalDiffeomorphAt_riemannianExp_of_prodMk (hmem v v.property).2
         (hmem v v.property).1⟩
+
+/-- A smaller positive radius gives a normal tangent ball at all nearby centres. -/
+theorem IsNormalDomain.eventually_isNormalDomain_ball {p : M} {r R : ℝ}
+    (h : IsNormalDomain I M p (Metric.ball 0 R)) (hr : 0 < r) (hrR : r < R) :
+    ∀ᶠ q in 𝓝 p, IsNormalDomain I M q (Metric.ball 0 r) := by
+  -- The closed smaller ball is compact and the variable-base exponential is injective
+  -- and locally invertible there.
+  let F := fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.snd)
+  let K : Set (TangentBundle I M) := {z | z.proj ∈ ({p} : Set M) ∧ ‖z.snd‖ ≤ r}
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have hK : IsCompact K := isCompact_singleton.norm_le_bundle r
+  have hnormal (q : M) (hq : q ∈ ({p} : Set M)) :
+      IsNormalDomain I M q (Metric.ball 0 R) := (mem_singleton_iff.mp hq).symm ▸ h
+  have hsub : K ⊆ {z | z.proj ∈ ({p} : Set M) ∧ ‖z.snd‖ < R} :=
+    fun _ hz ↦ ⟨hz.1, hz.2.trans_lt hrR⟩
+  have hinj : InjOn F K :=
+    (injOn_prodMk_proj_riemannianExp (fun q hq ↦ (hnormal q hq).injOn)).mono hsub
+  have hloc := isLocalDiffeomorphOn_prodMk_proj_riemannianExp
+    (fun q hq ↦ (hnormal q hq).subset_expDomain)
+    (fun q hq ↦ (hnormal q hq).isLocalDiffeomorphOn)
+  obtain ⟨U, hU, hKU, hinjU, hlocU⟩ :=
+    hinj.exists_isOpen_superset_isLocalDiffeomorphOn hK (fun z hz ↦ hloc ⟨z, hsub hz⟩)
+  let D : Set (TangentBundle I M) := {z | z.snd ∈ expDomain I M z.proj}
+  have hD : IsOpen D := isOpen_setOfPred_mem_expDomain
+  have hb (v : TangentSpace I p) (hv : ‖v‖ ≤ r) :
+      (TotalSpace.mk' E p v) ∈ U ∩ D :=
+    ⟨hKU ⟨rfl, hv⟩, h.subset_expDomain (mem_ball_zero_iff.2 (hv.trans_lt hrR))⟩
+  filter_upwards [(hU.inter hD).eventually_forall_norm_le_subset_bundle hb] with q hq
+  exact isNormalDomain_ball_of_injOn (hinjU.mono inter_subset_left)
+    (fun z hz ↦ ⟨hlocU ⟨z, hz.1⟩, hz.2⟩) hr (fun v hv ↦ hq v hv.le)
 
 /-- **Uniformly normal neighbourhoods.** Every point `p` has a neighbourhood `W` with a radius
 `r > 0` such that, for every `q ∈ W`, the tangent ball of radius `r` at `q` is a normal domain whose

@@ -10,14 +10,14 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Rotate
 
 import Mathlib.Data.List.Flatten
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Transporting list rotations
 
 This file records how list rotations act on their finite index types and interact with filtering,
 with powers of words and with prefix products, and how the permutation formed by a list interacts
-with mapping by an equivalence.
+with mapping by an injective function.
 
 These lemmas transport a cyclic order, and the successor permutation it induces, across a
 renaming of indices. They are needed when comparing a combinatorial construction built from a
@@ -27,10 +27,11 @@ permutation, and renaming the entries by an equivalence conjugates that permutat
 example, `TauCeti.KnotTheory.BraidWord.Cyclic` uses them to identify the closures of cyclically
 rotated braid words. Separately, rotating a power of a word gives a power of the rotated word:
 in the combinatorics of words of Lyndon and Schützenberger, a cyclic conjugate of a power is used
-throughout as a power of a cyclic conjugate. Finally, the prefix sums (and products) of a
-rotated list are computed from those of the original list, as needed when a construction indexed
-by the prefix sums of a cycle of digits is compared with the same construction for a rotated
-cycle.
+throughout as a power of a cyclic conjugate. Consequently a power of a cyclic conjugate of a word
+is a factor of a power of the word, and a word is a power `uⁿ`, `n ≥ 2`, of a word exactly when
+its cyclic conjugates are. Finally, the prefix sums (and products) of a rotated list are computed
+from those of the original list, as needed when a construction indexed by the prefix sums of a
+cycle of digits is compared with the same construction for a rotated cycle.
 
 ## Main results
 
@@ -38,20 +39,33 @@ cycle.
 * `List.formPerm_map_equiv`: mapping a list by an equivalence conjugates its formed permutation.
 * `List.formPerm_map_apply`: mapping a list by an injective function intertwines the formed
   permutations on the image.
+* `List.formPerm_map_subtypeVal`: mapping a list of subtype elements by `Subtype.val` forms the
+  extension by the identity of `List.formPerm`.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
+* `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
+  of `l`, or to `x` itself if `l` is empty.
+* `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
+  when the cyclic predecessor of each nonfirst entry is related to that entry.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
 * `List.prod_take_mul_prod_take_rotate`: the prefix products of a rotated list, computed from
   the prefix products of the doubled list.
 * `List.ofFn_comp_finRotate_pow`: precomposing with a power of `finRotate` rotates `List.ofFn`.
+* `List.rotate_eq_getElem_cons_drop_append_take` and
+  `List.rotate_add_one_eq_drop_append_take_append_getElem`: rotating by `k` brings the entry `l[k]`
+  to the front, and rotating once more moves it to the end.
 * `List.apply_rotate_of_append_singleton`: a function of lists that is unchanged by moving the
   first entry to the end is invariant under every rotation.
 * `List.rotate_flatten_replicate`: rotating the power `wⁿ = (replicate n w).flatten` of a word
   gives the `n`-th power of the same rotation of `w`.
 * `List.exists_isRotated_flatten_replicate_of_append_eq`: a cyclic conjugate of a power of a word
   is a power of a cyclic conjugate of that word.
+* `List.IsRotated.flatten_replicate_infix`: a power of a cyclic conjugate of a word is a factor of
+  a power of that word.
+* `List.IsRotated.exists_eq_flatten_replicate_iff`: a word is a power `uⁿ`, `n ≥ 2`, exactly when
+  its cyclic conjugates are.
 
 ## References
 
@@ -62,6 +76,19 @@ cycle.
 public section
 
 namespace List
+
+/-- Two rotations of a list without repetitions agree if their first entries agree. -/
+theorem IsRotated.eq_of_head?_eq {α : Type*} {l l' : List α} (h : IsRotated l l')
+    (hd : l.Nodup) (he : l.head? = l'.head?) : l = l' := by
+  obtain ⟨n, rfl⟩ := h
+  rcases eq_or_ne l [] with rfl | hn
+  · simp
+  have h0 := length_pos_of_ne_nil hn
+  have hm := Nat.mod_lt n h0
+  rw [← rotate_mod l n] at he ⊢
+  rw [head?_rotate hm, head?_eq_getElem?] at he
+  have hidx : 0 = n % l.length := by simpa [h0, hm, hd.getElem_inj_iff] using he
+  rw [← hidx, rotate_zero]
 
 /-- The equivalence which sends the index of an entry in `l.rotate k` to its original index in
 `l`. It is the cast along preservation of length followed by addition of `k` modulo the list
@@ -124,6 +151,21 @@ theorem formPerm_map_apply {α β : Type*} [DecidableEq α] [DecidableEq β] {f 
       rw [map_cons, map_cons, formPerm_cons_cons, formPerm_cons_cons,
         Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ← map_cons, ih, hf.swap_apply]
 
+/-- Mapping a list of elements of a subtype by `Subtype.val` forms the permutation obtained by
+extending `l.formPerm` by the identity outside the subtype. -/
+theorem formPerm_map_subtypeVal {α : Type*} [DecidableEq α] {P : α → Prop} [DecidablePred P]
+    (l : List (Subtype P)) :
+    (l.map Subtype.val).formPerm = Equiv.Perm.ofSubtype l.formPerm := by
+  ext x
+  by_cases hx : P x
+  · rw [Equiv.Perm.ofSubtype_apply_of_mem _ hx]
+    exact formPerm_map_apply Subtype.val_injective l ⟨x, hx⟩
+  · rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ hx]
+    apply formPerm_apply_of_notMem
+    intro h
+    obtain ⟨y, _, rfl⟩ := mem_map.mp h
+    exact hx y.property
+
 /-- On an entry `x` of `V`, the permutation formed by `T ++ V` agrees with the one formed by `V`,
 except that the last entry of `V`, which `V.formPerm` sends back to the head of `V`, is sent to
 the head of `T ++ V` instead. -/
@@ -166,6 +208,32 @@ theorem formPerm_append_apply_getLast_left {α : Type*} [DecidableEq α] {T V : 
     simp only [← hz]
     exact (getLast_append_of_ne_nil _ hT).symm
   simp only [hz, hl, formPerm_apply_getLast, head_cons]
+
+/-- The permutation formed by `l ++ [x]` sends `x` to the head of `l`, or to `x` itself if `l` is
+empty. -/
+@[simp]
+theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
+    (l ++ [x]).formPerm x = l.headD x := by
+  cases l <;> simp
+
+/-- In a list without repetitions, consecutive entries are related exactly when the
+predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
+by `r`. -/
+theorem Nodup.isChain_iff_forall_formPerm_inv {α : Type*} [DecidableEq α]
+    {r : α → α → Prop} {a : α} {l : List α} (hl : (a :: l).Nodup) :
+    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
+  rw [isChain_iff_getElem]
+  constructor
+  · intro h x hx hxa
+    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
+    cases i with
+    | zero => simp at hxa
+    | succ i =>
+      simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using h i hi
+  · intro h i hi
+    have hne : (a :: l)[i + 1] ≠ a := fun heq ↦ (nodup_cons.mp hl).1 (heq ▸ getElem_mem _)
+    simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using
+      h (a :: l)[i + 1] (getElem_mem _) hne
 
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/
@@ -215,6 +283,17 @@ theorem ofFn_comp_finRotate_pow {α : Type*} {n : ℕ} (f : Fin n → α) (k : �
     congr 1
     exact Fin.ext (Fin.coe_finRotate_pow k ⟨i, hi⟩)
 
+/-- Rotating a list by `k < l.length` brings its entry `l[k]` to the front. -/
+theorem rotate_eq_getElem_cons_drop_append_take {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate k = l[k] :: (l.drop (k + 1) ++ l.take k) := by
+  rw [rotate_eq_drop_append_take hk.le, drop_eq_getElem_cons hk, cons_append]
+
+/-- Rotating a list by `k + 1`, for `k < l.length`, moves its entry `l[k]` to the end. -/
+theorem rotate_add_one_eq_drop_append_take_append_getElem {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate (k + 1) = l.drop (k + 1) ++ l.take k ++ [l[k]] := by
+  rw [← rotate_rotate, rotate_eq_getElem_cons_drop_append_take hk]
+  simp
+
 /-- A function of lists that does not change when the first entry is moved to the end is invariant
 under every rotation. -/
 theorem apply_rotate_of_append_singleton {α β : Type*} (f : List α → β)
@@ -253,5 +332,27 @@ theorem exists_isRotated_flatten_replicate_of_append_eq {α : Type*} {w s t : Li
       t ++ s = (replicate n w').flatten :=
   ⟨w.rotate s.length, IsRotated.forall w _,
     by rw [← rotate_append_length_eq, ← h, rotate_flatten_replicate]⟩
+
+/-- If `l` is a rotation of `l'`, the concatenation of `n` copies of `l` is a factor of the
+concatenation of `n + 1` copies of `l'`. -/
+theorem IsRotated.flatten_replicate_infix {α : Type*} {l l' : List α} (h : l ~r l') (n : ℕ) :
+    (replicate n l).flatten <:+: (replicate (n + 1) l').flatten := by
+  obtain ⟨k, hk, rfl⟩ := isRotated_iff_mod.1 h.symm
+  rw [rotate_eq_drop_append_take hk]
+  -- `x (y x)ⁿ y = (x y)ⁿ x y = (x y)ⁿ⁺¹` with `x = l'.take k` and `y = l'.drop k`
+  refine ⟨l'.take k, l'.drop k, ?_⟩
+  have hblock := append_flatten_map_append (replicate n (l'.drop k)) (l'.take k)
+  simp only [map_replicate] at hblock
+  rw [hblock]
+  simp [replicate_succ']
+
+/-- A cyclic rotation of a word is a power `uⁿ` of a word `u` with `n ≥ 2` exactly when the word
+itself is such a power. -/
+theorem IsRotated.exists_eq_flatten_replicate_iff {α : Type*} {l l' : List α} (h : l ~r l') :
+    (∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) ↔ ∃ u n, 2 ≤ n ∧ l' = (replicate n u).flatten := by
+  suffices ∀ {l l' : List α}, l ~r l' → (∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) →
+      ∃ u n, 2 ≤ n ∧ l' = (replicate n u).flatten from ⟨this h, this h.symm⟩
+  rintro l l' ⟨k, rfl⟩ ⟨u, n, hn, rfl⟩
+  exact ⟨u.rotate k, n, hn, rotate_flatten_replicate u n k⟩
 
 end List

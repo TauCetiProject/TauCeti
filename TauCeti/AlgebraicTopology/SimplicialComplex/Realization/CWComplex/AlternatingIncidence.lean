@@ -138,9 +138,9 @@ theorem cellularIncidence_realization_map_face
       (realizationCellEquiv L n).symm ((c.map f hf.injOn).face k) :=
     (realizationCellEquiv L n).symm.injective.comp (c.map f hf.injOn).face_injective
   classical
-  simpa only [map_sum, map_smul, Module.Basis.repr_self, Finset.sum_apply',
-    Finsupp.smul_apply, Finsupp.single_apply, hg.eq_iff, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true] using h
+  simpa only [map_sum, map_smul, Module.Basis.repr_self, sum_apply,
+    smul_apply, Finsupp.single_apply, hg.eq_iff, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true] using h
 
 end Naturality
 

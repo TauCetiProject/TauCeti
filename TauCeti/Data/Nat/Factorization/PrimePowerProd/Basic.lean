@@ -140,7 +140,7 @@ private theorem primePowerProd_of_minFac_not_dvd (f : ℕ → ℕ → M) {k m n 
   have hm0 : m ≠ 0 := by rintro rfl; simp at h1
   have hn0 : n ≠ 0 := by rintro rfl; simp at h1
   have hblock : (m * n).factorization p = m.factorization p := by
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hn,
+    rw [Nat.factorization_mul hm0 hn0, add_apply, Nat.factorization_eq_zero_of_not_dvd hn,
       add_zero]
   have hcompl : ordCompl[p] (m * n) = ordCompl[p] m * n := by
     rw [Nat.ordCompl_mul,

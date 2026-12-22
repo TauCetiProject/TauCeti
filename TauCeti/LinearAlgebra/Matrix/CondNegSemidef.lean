@@ -37,6 +37,8 @@ is positive semidefinite.
 * `Matrix.PosSemidef.neg_condNegSemidef`, `Matrix.CondNegSemidef.add`,
   `Matrix.CondNegSemidef.smul` and `Matrix.CondNegSemidef.submatrix`: closure properties.
 * `Matrix.IsHermitian.condNegSemidef_iff_posSemidef_centered`: the centring criterion.
+* `Matrix.condNegSemidef_map_ofReal_iff`: a real matrix is conditionally negative semidefinite
+  over an `RCLike` field if and only if it is so over `ℝ`.
 
 ## References
 
@@ -202,5 +204,55 @@ theorem IsHermitian.condNegSemidef_iff_posSemidef_centered [IsOrderedAddMonoid R
     simpa [Fintype.sum_option, hx] using neg_nonneg.mp h'
 
 end Ring
+
+section RCLike
+
+open RCLike
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- A real matrix is conditionally negative semidefinite over an `RCLike` field `𝕜` if and only if
+it is conditionally negative semidefinite over `ℝ`. -/
+@[simp]
+theorem condNegSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
+    (M.map ((↑) : ℝ → 𝕜)).CondNegSemidef ↔ M.CondNegSemidef := by
+  refine ⟨fun h ↦ condNegSemidef_iff_finite_sum.mpr ⟨fun a b ↦ ?_, fun {ι : Type} _ v x hx ↦ ?_⟩,
+    fun h ↦ condNegSemidef_iff_finite_sum.mpr ⟨fun a b ↦ ?_, fun {ι : Type} _ v x hx ↦ ?_⟩⟩
+  · simpa using h.isHermitian.apply b a
+  · have h' := (condNegSemidef_iff_finite_sum.mp h).2 v (fun i ↦ (x i : 𝕜))
+      (by exact_mod_cast congrArg ((↑) : ℝ → 𝕜) hx)
+    simp only [map_apply, star_def, conj_ofReal] at h'
+    simpa only [star_trivial] using (by exact_mod_cast h' : _ ≤ (0 : ℝ))
+  · simpa using congrArg ((↑) : ℝ → 𝕜) (h.isHermitian.apply b a)
+  · have hsymm (a b : n) : M a b = M b a := by simpa using h.isHermitian.apply b a
+    have hre := (condNegSemidef_iff_finite_sum.mp h).2 v (fun i ↦ re (x i))
+      (by rw [← map_sum, hx, map_zero])
+    have him := (condNegSemidef_iff_finite_sum.mp h).2 v (fun i ↦ im (x i))
+      (by rw [← map_sum, hx, map_zero])
+    simp only [star_trivial] at hre him
+    -- The mixed terms cancel by the symmetry of `M`.
+    have hswap : ∑ i, ∑ j, im (x i) * M (v i) (v j) * re (x j) =
+        ∑ i, ∑ j, re (x i) * M (v i) (v j) * im (x j) := by
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+        rw [hsymm (v j) (v i)]
+        ring
+    refine nonpos_iff.2 ⟨?_, ?_⟩
+    · refine le_of_eq_of_le ?_ (add_nonpos hre him)
+      simp only [map_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      simp only [map_apply, star_def, mul_re, mul_im, conj_re, conj_im, ofReal_re, ofReal_im]
+      ring
+    · calc
+        _ = (∑ i, ∑ j, re (x i) * M (v i) (v j) * im (x j)) -
+            ∑ i, ∑ j, im (x i) * M (v i) (v j) * re (x j) := by
+          simp only [map_sum, ← Finset.sum_sub_distrib]
+          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+          simp only [map_apply, star_def, mul_re, mul_im, conj_re, conj_im, ofReal_re, ofReal_im]
+          ring
+        _ = 0 := by rw [hswap, sub_self]
+
+end RCLike
 
 end Matrix

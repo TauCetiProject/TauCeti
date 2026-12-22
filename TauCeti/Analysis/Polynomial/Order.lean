@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Analytic.Polynomial
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
 public import TauCeti.Algebra.Polynomial.Reverse
@@ -19,7 +20,9 @@ infinite order for the zero polynomial. This connects coefficient calculations f
 slices to the analytic order used in preparation theorems. At an arbitrary point, the analytic
 order of a nonzero polynomial function — including shifted evaluation `w ↦ p.eval (w - w₀)` and
 its product with a nonvanishing analytic factor — is the corresponding root multiplicity of the
-polynomial.
+polynomial. As a natural number the analytic order is the root multiplicity even for the zero
+polynomial (`Polynomial.analyticOrderNatAt_eval`), and summed over a set these orders count the
+roots of the polynomial in that set (`Polynomial.finsum_mem_analyticOrderNatAt_eval`).
 
 Dividing a power by the evaluation of the reversal of a nonzero polynomial gives a function
 analytic at zero, since the reversal takes the nonzero leading coefficient there. This is the
@@ -71,6 +74,32 @@ theorem analyticOrderAt_eval {p : Polynomial 𝕜} (hp : p ≠ 0) (a : 𝕜) :
       fun h ↦ hq (dvd_iff_isRoot.2 h), .of_forall fun t ↦ ?_⟩
   conv_lhs => rw [hpq]
   simp only [eval_mul, eval_pow, eval_sub, eval_X, eval_C, smul_eq_mul]
+
+/-- The analytic order of a polynomial function at a point, as a natural number, is the
+multiplicity of the point as a root. For the zero polynomial both sides are `0`. -/
+@[simp]
+theorem analyticOrderNatAt_eval (p : Polynomial 𝕜) (a : 𝕜) :
+    analyticOrderNatAt (fun t ↦ p.eval t) a = p.rootMultiplicity a := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [eval_zero, rootMultiplicity_zero, analyticOrderNatAt]
+    rw [← Pi.zero_def, analyticOrderAt_zero, ENat.toNat_top]
+  · rw [analyticOrderNatAt, analyticOrderAt_eval hp, ENat.toNat_natCast]
+
+/-- The analytic orders of a polynomial function, summed over a set, count the roots of the
+polynomial in that set with multiplicity. For the zero polynomial both sides are `0`. -/
+theorem finsum_mem_analyticOrderNatAt_eval (p : Polynomial 𝕜) (s : Set 𝕜)
+    [DecidablePred (· ∈ s)] :
+    ∑ᶠ z ∈ s, analyticOrderNatAt (fun t ↦ p.eval t) z = (p.roots.filter (· ∈ s)).card := by
+  classical
+  simp_rw [analyticOrderNatAt_eval, ← count_roots]
+  rw [finsum_mem_eq_sum_of_subset (t := (p.roots.filter (· ∈ s)).toFinset)]
+  · rw [← Multiset.toFinset_sum_count_eq]
+    refine Finset.sum_congr rfl fun z hz ↦ ?_
+    rw [Multiset.count_filter_of_pos (Multiset.of_mem_filter (Multiset.mem_toFinset.1 hz))]
+  · rintro z ⟨hzs, hz⟩
+    simpa [Multiset.mem_filter, hzs] using Multiset.count_ne_zero.1 hz
+  · intro z hz
+    exact Multiset.of_mem_filter (Multiset.mem_toFinset.1 hz)
 
 /-- The analytic order of a shifted nonzero polynomial function `w ↦ p.eval (w - w₀)` at `a` is
 the multiplicity of `a - w₀` as a root of `p`. -/

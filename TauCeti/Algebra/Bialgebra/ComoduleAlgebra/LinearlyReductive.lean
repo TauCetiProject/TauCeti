@@ -49,6 +49,8 @@ the theorems of Nagata and Haboush instead.
 
 * `TauCeti.ComoduleAlgebra.mulLeftHom`: multiplication by an invariant element as a comodule
   endomorphism.
+* `TauCeti.ComoduleAlgebra.coinvariantsMap_surjective`: a surjective equivariant map is
+  surjective on invariants.
 * `TauCeti.ComoduleAlgebra.comap_map_coinvariants`: over a linearly reductive bialgebra,
   every ideal of the invariants is the contraction of the ideal it generates.
 * `TauCeti.ComoduleAlgebra.symmetricAlgebra`: the comodule algebra structure on the symmetric
@@ -76,6 +78,28 @@ namespace TauCeti
 namespace ComoduleAlgebra
 
 universe u v w
+
+section Surjective
+
+variable {k : Type u} [Field k] {H : Type v} [Semiring H] [Bialgebra k H]
+  {A C : Type*} [Semiring A] [Algebra k A] [ComoduleAlgebra k H A]
+  [Semiring C] [Algebra k C] [ComoduleAlgebra k H C]
+
+/-- Over a linearly reductive bialgebra, a surjective equivariant map of comodule algebras is
+surjective on invariants. -/
+theorem coinvariantsMap_surjective (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
+    {π : A →ₐ[k] C}
+    (hπ : ∀ a : A, Comodule.coact (R := k) (C := H) (π a) =
+      Algebra.TensorProduct.map π (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
+    (hs : Function.Surjective π) : Function.Surjective (coinvariantsMap π hπ) := fun c ↦ by
+  have hs' : Function.Surjective (toComoduleHom π hπ) := fun x ↦
+    (hs x).imp fun a ha ↦ (toComoduleHom_apply π hπ a).trans ha
+  obtain ⟨a, ha⟩ := (toComoduleHom π hπ).fixedMap_surjective_of_isLinearlyReductive hH hs'
+    ⟨c, mem_coinvariants_iff_mem_fixedSubcomodule.mp c.property⟩
+  refine ⟨⟨a, mem_coinvariants_iff_mem_fixedSubcomodule.mpr a.property⟩, Subtype.ext ?_⟩
+  simpa using congrArg Subtype.val ha
+
+end Surjective
 
 section Field
 
@@ -154,26 +178,21 @@ theorem finiteType_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k 
     (fun a ↦ Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a) s.finite_toSet
   have : Module.Finite k V := hVfin
   -- `Sym V` maps onto `A`, equivariantly.
-  let φ := liftSubcomoduleHom V
-  have hrange : (SymmetricAlgebra.lift (SMulMemClass.subtype V)).range = ⊤ := by
+  let φ := SymmetricAlgebra.lift (SMulMemClass.subtype V)
+  have hlin : (liftSubcomoduleHom V).toLinearMap = φ.toLinearMap :=
+    LinearMap.ext (liftSubcomoduleHom_apply V)
+  have hφ (x : SymmetricAlgebra k V) : Comodule.coact (R := k) (C := H) (φ x) =
+      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
+    coact_apply_of_toLinearMap_eq hlin x
+  have hrange : φ.range = ⊤ := by
     rw [eq_top_iff, ← hs, Algebra.adjoin_le_iff]
     intro a ha
-    exact ⟨SymmetricAlgebra.ι k V ⟨a, hsV ha⟩, by simp⟩
-  -- By exactness of invariants, the invariants of `A` are the image of those of `Sym V`.
-  have himage : (coinvariants k H (SymmetricAlgebra k V)).map
-      (SymmetricAlgebra.lift (SMulMemClass.subtype V)) = coinvariants k H A := by
-    apply le_antisymm
-    · rintro _ ⟨y, hy, rfl⟩
-      exact mem_coinvariants.2 (Comodule.mem_fixedSubcomodule.1 (by
-        simpa [φ] using
-          φ.mem_fixedSubcomodule (Comodule.mem_fixedSubcomodule.2 (mem_coinvariants.1 hy))))
-    · intro a ha
-      obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 (hrange ▸ Algebra.mem_top : a ∈ _)
-      obtain ⟨z, hz, hza⟩ := φ.exists_fixed_preimage_of_isLinearlyReductive hH
-        (Comodule.mem_fixedSubcomodule.2 (mem_coinvariants.1 ha)) ⟨y, by simpa [φ] using hy⟩
-      exact ⟨z, mem_coinvariants.2 (Comodule.mem_fixedSubcomodule.1 hz), by simpa [φ] using hza⟩
-  rw [← Subalgebra.fg_iff_finiteType, ← himage]
-  exact (fg_coinvariants_symmetricAlgebra hH V).map _
+    exact ⟨SymmetricAlgebra.ι k V ⟨a, hsV ha⟩, by simp [φ]⟩
+  -- By exactness of invariants, the invariants of `Sym V` map onto those of `A`.
+  have : Algebra.FiniteType k (coinvariants k H (SymmetricAlgebra k V)) :=
+    (Subalgebra.fg_iff_finiteType _).mp (fg_coinvariants_symmetricAlgebra hH V)
+  exact .of_surjective (coinvariantsMap φ hφ)
+    (coinvariantsMap_surjective hH hφ ((AlgHom.range_eq_top φ).mp hrange))
 
 end FiniteType
 

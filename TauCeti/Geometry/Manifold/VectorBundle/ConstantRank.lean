@@ -99,7 +99,7 @@ theorem exists_isSubbundleFrameOn_ker {S : Set B} (hS : IsOpen S)
   -- Transport the coordinate kernel basis back to the ambient bundle.
   have hframes : IsSubbundleFrameOn F₁ (fun x ↦ (φ x).ker)
       (fun i x ↦ e.symm x (v i x)) U := by
-    refine ⟨fun i ↦ (e.contMDiffOn_section_symm hU hUe (hv i)).continuousOn,
+    refine ⟨fun i ↦ (e.contMDiffOn_section_symm hUe (hv i)).continuousOn,
       fun {x} hx ↦ ?_, fun {x} hx ↦ ?_⟩ <;>
     let L := e.linearEquivAt 𝕜 x (hUe hx)
     · simp_rw [← e.linearEquivAt_symm_apply (R := 𝕜) x (hUe hx)]
@@ -112,7 +112,7 @@ theorem exists_isSubbundleFrameOn_ker {S : Set B} (hS : IsOpen S)
         LinearEquiv.symm_symm, ContinuousLinearMap.mem_ker_inCoordinates_iff (hUW hx).1.1
           (hUW hx).1.2, e.linearEquivAt_apply, e.symm_apply_apply_mk (hUe hx)]
   exact ⟨U, fun x hx ↦ (hUW hx).2, hU, hx₀U, _, hframes, fun i ↦
-    e.contMDiffOn_section_symm hU hUe (hv i)⟩
+    e.contMDiffOn_section_symm hUe (hv i)⟩
 
 /-- The kernels of a `C^n` bundle map of constant rank `r` have `C^n` local frames with
 `finrank 𝕜 F₁ - r` members. Over `ℝ` or `ℂ` these frames construct a `C^n` kernel subbundle

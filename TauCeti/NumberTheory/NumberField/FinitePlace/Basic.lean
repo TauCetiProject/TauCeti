@@ -9,11 +9,13 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.Algebra.Order.Hom.Lattice
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Finite places of number fields
@@ -40,8 +42,17 @@ pick a finite place with `Classical.arbitrary` (or `Finset.exists_notMem` outsid
 exceptional set) whenever an invariant that is the same at every place must be read off at one
 place.
 
+The residue field at a finite place has nonzero cardinality,
+`IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
+`Ideal.one_lt_absNorm`.
+
+When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
+roots of unity of `K` with those of the completion.
+
 Two finite places are equal exactly when their absolute values are equivalent,
-`NumberField.FinitePlace.eq_iff_isEquiv`, as Mathlib has for infinite places. For a prime `w` of a
+`NumberField.FinitePlace.eq_iff_isEquiv`, and the absolute value of a finite place is nontrivial,
+`NumberField.FinitePlace.isNontrivial`, as Mathlib has for infinite places. For a prime `w` of a
 finite extension over a prime `v`, Mathlib's
 `equivHeightOneSpectrum_symm_apply_algebraMap` shows that on the base, the finite place of `w` is
 the `e * f`-th power of that of `v`.
@@ -93,9 +104,56 @@ instance [NumberField K] : Infinite (FinitePlace K) :=
 
 end TauCeti
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- The residue field at a finite place `w` of a number field is finite and nonempty: its
+cardinality `N(w)` is nonzero, as it exceeds `1`
+(`Ideal.one_lt_absNorm`). -/
+theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
+    (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
+  exact Nat.ne_zero_of_lt (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
+
+variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
+  (v : HeightOneSpectrum (𝓞 K))
+
+/-- The algebra map identifies the `n`-th roots of unity of `K` with those of its completion. -/
+def adicCompletionRootsOfUnityEquiv : rootsOfUnity n K ≃* rootsOfUnity n (v.adicCompletion K) :=
+  rootsOfUnityEquivOfPrimitiveRoots (algebraMap K (v.adicCompletion K)).injective
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty K n)
+
+/-- The forward map of the completion equivalence is the algebra map restricted to roots of
+unity. -/
+@[simp]
+theorem adicCompletionRootsOfUnityEquiv_apply (ζ : rootsOfUnity n K) :
+    v.adicCompletionRootsOfUnityEquiv ζ =
+      restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n ζ :=
+  Subtype.ext (Units.ext (val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe _ _ ζ))
+
+/-- The inverse of the completion equivalence sends a root of unity to its preimage under the
+algebra map. -/
+@[simp]
+theorem restrictRootsOfUnity_adicCompletionRootsOfUnityEquiv_symm_apply
+    (ζ : rootsOfUnity n (v.adicCompletion K)) :
+    restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n
+      (v.adicCompletionRootsOfUnityEquiv.symm ζ) = ζ := by
+  rw [← v.adicCompletionRootsOfUnityEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- A primitive root of unity in a number field remains primitive in a finite completion. -/
+instance hasEnoughRootsOfUnity_adicCompletion : HasEnoughRootsOfUnity (v.adicCompletion K) n :=
+  (v.adicCompletionRootsOfUnityEquiv (n := n)).hasEnoughRootsOfUnity
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace NumberField.FinitePlace
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- The product of powers of the prime norms over a finite set of finite places is positive. -/
+theorem prod_absNorm_pow_pos (S : Finset (FinitePlace K)) (n : ℕ) :
+    0 < ∏ v ∈ S, (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ n :=
+  Finset.prod_pos fun v _ ↦ pow_pos (by
+    exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos) _
 
 /-- Every nonzero finite-place value is an integer power of the norm of its prime. -/
 theorem apply_eq_absNorm_zpow (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
@@ -143,7 +201,7 @@ theorem mk_apply_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     mk v x = 1 ↔ v.valuation K x = 1 := by
   rw [mk_apply, norm_embedding, HeightOneSpectrum.adicAbv_def]
   norm_cast
-  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero v)
+  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero_nnreal v)
     (HeightOneSpectrum.one_lt_absNorm_nnreal v).ne'
 
 /-- The norm on the adic completion `K_v` of an element of `K` is its absolute value at the finite
@@ -152,6 +210,11 @@ place `v`. -/
 theorem norm_algebraMap_adicCompletion (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     ‖algebraMap K (v.adicCompletion K) x‖ = mk v x := by
   simp [mk_apply, embedding_apply, HeightOneSpectrum.algebraMap_adicCompletion]
+
+/-- The norm on the adic completion `K_v` of an element of `K` is its `v`-adic absolute value. -/
+theorem norm_algebraMap_adicCompletion_eq_adicAbv (v : HeightOneSpectrum (𝓞 K)) (x : K) :
+    ‖algebraMap K (v.adicCompletion K) x‖ = NumberField.HeightOneSpectrum.adicAbv K v x := by
+  rw [norm_algebraMap_adicCompletion, mk_apply, norm_embedding]
 
 /-- An algebraic integer has absolute value `1` at a prime iff it lies outside that prime. -/
 theorem mk_apply_coe_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : 𝓞 K) :
@@ -203,6 +266,16 @@ theorem eq_iff_isEquiv {w v : FinitePlace K} : w = v ↔ w.val.IsEquiv v.val := 
   rw [← norm_lt_one_iff_mem K, ← norm_lt_one_iff_mem K, ← mk_apply, ← mk_apply,
     mk_maximalIdeal, mk_maximalIdeal]
   exact h.lt_one_iff
+
+/-- The absolute value of a finite place of a number field is nontrivial: it is less than `1` at
+the nonzero elements of its prime. This is the finite counterpart of Mathlib's
+`InfinitePlace.isNontrivial`. -/
+theorem isNontrivial (w : FinitePlace K) : w.val.IsNontrivial := by
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (maximalIdeal w).ne_bot
+  refine ⟨(a : K), RingOfIntegers.coe_ne_zero_iff.2 ha0, fun h ↦ ?_⟩
+  have hlt := (mk_apply_coe_lt_one_iff (maximalIdeal w) a).2 ha
+  rw [mk_maximalIdeal] at hlt
+  exact hlt.ne h
 
 /-- Distinct height one primes of the ring of integers give distinct finite places. -/
 theorem mk_injective : Function.Injective (mk : HeightOneSpectrum (𝓞 K) → FinitePlace K) :=

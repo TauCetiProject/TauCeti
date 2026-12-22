@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Distributions.Gumbel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Probability.Moments.ComplexMGF
+import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 
 /-!
@@ -30,6 +33,8 @@ function is then obtained from the same Gamma formula by analytic continuation.
 * `integrableExpSet_id_gumbelMeasure` gives the exact MGF domain.
 * `mgf_id_gumbelMeasure` and `cgf_id_gumbelMeasure` compute the real transforms.
 * `charFun_gumbelMeasure` computes the characteristic function.
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer these formulas to every
+  random variable with a Gumbel law.
 
 ## References
 
@@ -178,3 +183,55 @@ theorem charFun_gumbelMeasure (hs : 0 < s) (t : ℝ) :
   congr 1 <;> ring_nf
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m s t : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A positive-scale Gumbel random variable has an exponential moment of rate `t` exactly when
+`t < 1 / s`. -/
+theorem integrable_exp_mul_gumbelMeasure_iff
+    (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < 1 / s := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_gumbelMeasure_iff (m := m) (s := s) hs)
+
+/-- The exact exponential-integrability domain of a positive-scale Gumbel random variable is
+`(-∞, 1 / s)`. -/
+theorem integrableExpSet_gumbelMeasure
+    (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s) :
+    integrableExpSet X P = Set.Iio (1 / s) := by
+  rw [hX.integrableExpSet_eq,
+    TauCeti.Probability.integrableExpSet_id_gumbelMeasure hs]
+
+/-- The moment-generating function of a positive-scale Gumbel random variable on its exact
+finiteness domain. -/
+theorem mgf_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s)
+    (ht : t < 1 / s) :
+    mgf X P t = Real.exp (m * t) * Real.Gamma (1 - s * t) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_gumbelMeasure hs ht]
+
+/-- The cumulant-generating function of a positive-scale Gumbel random variable on its exact
+finiteness domain. -/
+theorem cgf_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s)
+    (ht : t < 1 / s) :
+    cgf X P t = m * t + Real.log (Real.Gamma (1 - s * t)) := by
+  calc
+    cgf X P t = cgf id (gumbelMeasure m s) t := by
+      simp only [cgf]
+      rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+    _ = m * t + Real.log (Real.Gamma (1 - s * t)) :=
+      TauCeti.Probability.cgf_id_gumbelMeasure hs ht
+
+/-- The characteristic function of a positive-scale Gumbel random variable. -/
+theorem charFun_map_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s)
+    (t : ℝ) :
+    charFun (P.map X) t =
+      Complex.exp (Complex.I * m * t) * Complex.Gamma (1 - Complex.I * s * t) := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_gumbelMeasure hs]
+
+end ProbabilityTheory.HasLaw

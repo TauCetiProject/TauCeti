@@ -48,8 +48,10 @@ module `A` with `N`. When the `ι s` are idempotents, it is spanned over `A` by 
   (`TauCeti.TypeDStructure.morphismDifferential_eq_zero_iff`), and `∂H = F + G` exactly when the
   map of `H` is a chain homotopy between those of `F` and `G`
   (`TauCeti.TypeDStructure.morphismDifferential_eq_add_iff`); every `A`-linear chain homotopy
-  between them is the map of a unique such `H`. The differential of `A`-linear maps also
-  satisfies the Leibniz rule for composition
+  between them is the map of a unique such `H`. In particular, in characteristic two,
+  `∂T = P * Q + id` makes the map of `T` a chain homotopy from `φ ↦ φ ⬝ P ⬝ Q` to the identity
+  (`TauCeti.TypeDStructure.inducedHom_comp_inducedHom_sub_id`). The differential of `A`-linear
+  maps also satisfies the Leibniz rule for composition
   (`TauCeti.TypeDStructure.inducedHomDifferential_comp`), and the identity is a cycle
   (`TauCeti.TypeDStructure.inducedHomDifferential_id`).
 * **Objects.** Conversely, let `D` be a differential of `A ⊠ N = A ⊗_I ⟨X⟩` satisfying the Leibniz
@@ -295,6 +297,13 @@ theorem inducedDifferential_inducedDifferential [CharP R 2] (hd : IsUngradedDGAl
     N.inducedDifferential hd hι (N.inducedDifferential hd hι φ) = 0 :=
   Subtype.ext (N.boxDifferential_boxDifferential hd.isUngradedDGRightModule φ)
 
+variable (N) in
+/-- The differential of the induced module squares to zero, as an equation of linear maps. -/
+theorem inducedDifferential_comp_self [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (hι : ∀ s, d (ι s) = 0) :
+    N.inducedDifferential hd hι ∘ₗ N.inducedDifferential hd hι = 0 :=
+  LinearMap.ext (inducedDifferential_inducedDifferential hd hι)
+
 /-- **The Leibniz rule** of the induced module: `∂ (b • φ) = d b • φ + b • ∂ φ`. -/
 theorem inducedDifferential_smul (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0) (b : A)
     (φ : N.inducedModule) :
@@ -436,6 +445,37 @@ theorem morphismDifferential_eq_add_iff [CharP R 2]
         inducedHom N N' F + inducedHom N N' G := by
   rw [← inducedHom_morphismDifferential hd hι, ← map_add, (inducedHom_injective hidem).eq_iff,
     Subtype.ext_iff, Submodule.coe_add]
+
+/-- **A homomorphism induces a chain map** of the induced modules, as an equation of `R`-linear
+maps: if `∂F = 0`, then `φ ↦ φ ⬝ F` commutes with the induced differentials. -/
+theorem inducedHom_comp_inducedDifferential [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (hι : ∀ s, d (ι s) = 0) {F : morphisms N N'} (hF : morphismDifferential N N' F = 0) :
+    (inducedHom N N' F).restrictScalars R ∘ₗ N.inducedDifferential hd hι =
+      N'.inducedDifferential hd hι ∘ₗ (inducedHom N N' F).restrictScalars R :=
+  LinearMap.ext fun φ => Subtype.ext
+    (boxDifferential_continuationMap_of_morphismDifferential_eq_zero hd.isUngradedDGRightModule hF
+      (φ : X → A)).symm
+
+/-- **A homotopy of type `D` structures induces a chain homotopy** of the induced modules. In
+characteristic two, a morphism `T` with `∂T = P * Q + id` gives the chain homotopy
+`T_Q ∘ T_P - id = ∂ ∘ T_T + T_T ∘ ∂` on the induced module `A ⊠ N`, where `T_P` is `φ ↦ φ ⬝ P`. -/
+theorem inducedHom_comp_inducedHom_sub_id [CharP R 2] [DecidableEq X] (hd : IsUngradedDGAlgebra d)
+    (hι : ∀ s, d (ι s) = 0) {P : Matrix X X' A} (hP : P ∈ morphisms N N') {Q : Matrix X' X A}
+    (hQ : Q ∈ morphisms N' N) {T : Matrix X X A} (hT : T ∈ morphisms N N)
+    (hT' : morphismDifferential N N T = P * Q + N.idMorphism) :
+    (inducedHom N' N ⟨Q, hQ⟩).restrictScalars R ∘ₗ (inducedHom N N' ⟨P, hP⟩).restrictScalars R -
+        LinearMap.id =
+      N.inducedDifferential hd hι ∘ₗ (inducedHom N N ⟨T, hT⟩).restrictScalars R +
+        (inducedHom N N ⟨T, hT⟩).restrictScalars R ∘ₗ N.inducedDifferential hd hι := by
+  refine LinearMap.ext fun φ => Subtype.ext ?_
+  have h := boxDifferential_continuationMap (N := N) (N' := N) hd.isUngradedDGRightModule T
+    (φ : X → A)
+  rw [hT', continuationMap_add, continuationMap_matMul, LinearMap.add_apply, LinearMap.comp_apply,
+    continuationMap_idMorphism (mem_inducedModule_iff_mem_boxTensor.mp φ.property)] at h
+  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    LinearMap.restrictScalars_apply, sub_eq_add_neg, neg_eq_self_of_charTwo R φ,
+    Submodule.coe_add, coe_inducedDifferential_apply, coe_inducedHom_apply]
+  exact h.symm
 
 /-! ### Differentials of the induced module come from type `D` structures -/
 

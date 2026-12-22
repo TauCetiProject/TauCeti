@@ -46,31 +46,31 @@ private lemma inv_overBase (f : Hom M N) [IsIso f.hom] :
 
 /-- The base change of the inverse of an isomorphism, followed by the base change of the original
     morphism, is the identity. -/
-private lemma baseChangeHom_inv_comp (f : Hom M N) [IsIso f.hom] :
-    N.baseChangeHom (inv f.hom) (inv_overBase f) ≫
-        M.baseChangeHom f.hom f.overBase = 𝟙 _ := by
+private lemma genericFiberMapOfHom_inv_comp (f : Hom M N) [IsIso f.hom] :
+    genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫
+        genericFiberMapOfHom R K f.hom f.overBase = 𝟙 _ := by
   calc
-    N.baseChangeHom (inv f.hom) (inv_overBase f) ≫
-        M.baseChangeHom f.hom f.overBase =
-      N.baseChangeHom (inv f.hom ≫ f.hom) _ := by
-        rw [baseChangeHom_comp]
-    _ = N.baseChangeHom (𝟙 N.total) _ := by simp only [IsIso.inv_hom_id]
-    _ = 𝟙 _ := baseChangeHom_id N
+    genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫
+        genericFiberMapOfHom R K f.hom f.overBase =
+      genericFiberMapOfHom R K (inv f.hom ≫ f.hom) _ := by
+        rw [genericFiberMapOfHom_comp]
+    _ = genericFiberMapOfHom R K (𝟙 N.total) _ := by simp only [IsIso.inv_hom_id]
+    _ = 𝟙 _ := genericFiberMapOfHom_id R K
 
 /-- The inverse of a total-space isomorphism respects the chosen generic fibres. -/
 private lemma inv_genericFiber (f : Hom M N) [IsIso f.hom] :
-    N.baseChangeHom (inv f.hom) (inv_overBase f) ≫ M.genericFiberIso.hom.left =
+    genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫ M.genericFiberIso.hom.left =
       N.genericFiberIso.hom.left := by
   calc
-    N.baseChangeHom (inv f.hom) (inv_overBase f) ≫ M.genericFiberIso.hom.left =
-        N.baseChangeHom (inv f.hom) (inv_overBase f) ≫
-          (M.baseChangeHom f.hom f.overBase ≫ N.genericFiberIso.hom.left) := by
+    genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫ M.genericFiberIso.hom.left =
+        genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫
+          (genericFiberMapOfHom R K f.hom f.overBase ≫ N.genericFiberIso.hom.left) := by
             rw [f.genericFiber]
-    _ = (N.baseChangeHom (inv f.hom) (inv_overBase f) ≫
-          M.baseChangeHom f.hom f.overBase) ≫ N.genericFiberIso.hom.left := by
+    _ = (genericFiberMapOfHom R K (inv f.hom) (inv_overBase f) ≫
+          genericFiberMapOfHom R K f.hom f.overBase) ≫ N.genericFiberIso.hom.left := by
             simp only [Category.assoc]
     _ = N.genericFiberIso.hom.left := by
-      rw [baseChangeHom_inv_comp f, Category.id_comp]
+      rw [genericFiberMapOfHom_inv_comp f, Category.id_comp]
 
 /-- Construct the inverse model morphism from an isomorphism of total spaces. -/
 private noncomputable def homOfIsIso (f : Hom M N) [IsIso f.hom] : N ⟶ M where

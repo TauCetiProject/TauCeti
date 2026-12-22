@@ -64,7 +64,7 @@ theorem enorm_augmentation_le_mass_mul {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω,
   rw [← ofReal_norm, ← ofReal_norm]
   apply ENNReal.ofReal_le_ofReal
   refine (BoundedContinuousFunction.norm_le (norm_nonneg c)).2 fun x => ?_
-  simpa [norm_smul, abs_of_nonneg (hχ01 x).1] using
+  simpa [norm_smul, abs_of_nonneg (hχ01 x).1, TestFunction.coe_toBoundedContinuousFunction] using
     mul_le_of_le_one_left (norm_nonneg c) (hχ01 x).2
 
 /-- Adding a compactly supported boundary preserves every constant-form augmentation, and hence

@@ -10,13 +10,15 @@ public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Data.Int.Interval
+import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.Data.Rat.Floor
+import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
 # Newton vectors of `GL_n` and the admissible set `B(GL_n, μ)`
@@ -39,14 +41,22 @@ builds on the dominance order and the pairing with `2ρ` of
   totals, and leading partial sums of `ν` at most those of `ν'`. The pairing with `2ρ` is
   monotone (`TauCeti.Dominates.twoRhoPairing_le`) and strictly monotone
   (`TauCeti.Dominates.twoRhoPairing_lt`) for it.
-* For an integral cocharacter `μ`, the admissible set `B(GL_n, μ)` consists of the Newton vectors
-  `ν ≼ μ`, that is `TauCeti.Dominates ν μ` (`TauCeti.admissibleNewtonVectors`). It is finite
-  (`TauCeti.finite_admissibleNewtonVectors`): its slopes lie between the last and the first
-  coordinates of `μ`, and have denominators dividing `n!`. When `μ` is decreasing it is itself the
-  largest element of `B(GL_n, μ)`, the ordinary class. Every `ν ∈ B(GL_n, μ)` has
+* For an integral vector `μ`, `TauCeti.admissibleNewtonVectors μ` consists of the Newton vectors
+  `ν ≼ μ`, that is `TauCeti.Dominates ν μ`. The vector `μ` is used in its given order: when `μ` is
+  decreasing, the dominant representative of an integral cocharacter, this is the admissible set
+  `B(GL_n, μ)`; for other `μ` it is only the set of Newton vectors dominated by `μ`. It is finite
+  for every `μ` (`TauCeti.finite_admissibleNewtonVectors`): its slopes lie between the last and
+  the first coordinates of `μ`, and have denominators dividing `n!`. When `μ` is decreasing it is
+  itself the largest element of `B(GL_n, μ)`, the ordinary class. Every Newton vector `ν ≼ μ` has
   `⟨2ρ, ν⟩ ≤ ⟨2ρ, μ⟩` (`TauCeti.Dominates.twoRhoPairing_le`), and in a product of general linear
   groups the sums of these pairings agree only for `ν = μ`
   (`TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`).
+
+Reversing the order of the slopes and changing their signs, `ν ↦ (-νₙ₋₁₋ᵢ)ᵢ`, maps Newton vectors
+to Newton vectors and is an involution (`TauCeti.isNewtonVector_neg_comp_rev_iff`). It preserves
+and reflects the dominance order, so it maps the set of Newton vectors `ν ≼ μ` onto the set of
+Newton vectors `ν ≼ μ'` with `μ' = (-μₙ₋₁₋ᵢ)ᵢ`
+(`TauCeti.neg_comp_rev_mem_admissibleNewtonVectors_iff`).
 
 For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the basic vector
 `(1/2, 1/2)` (`TauCeti.admissibleNewtonVectors_one_zero`), with pairings `1` and `0`; the vector
@@ -56,17 +66,29 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 
 * `TauCeti.IsNewtonVector ν`: `ν` is decreasing and each slope `λ` of multiplicity `m` has
   `m λ ∈ ℤ`.
-* `TauCeti.admissibleNewtonVectors μ`: the Newton vectors `ν ≼ μ` for an integral vector `μ`.
+* `TauCeti.admissibleNewtonVectors μ`: the Newton vectors `ν ≼ μ` for an integral vector `μ`;
+  for decreasing `μ` this is `B(GL_n, μ)`.
 
 ## Main results
 
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
 * `TauCeti.IsNewtonVector.exists_int_eq_of_card_eq_one`: a slope of multiplicity one is an
   integer.
-* `TauCeti.finite_admissibleNewtonVectors`: `B(GL_n, μ)` is finite.
-* `TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`: in a product of general linear
-  groups, the sums of the pairings with `2ρ` of `ν ∈ ∏_w B(GL_n, μ_w)` and of `μ` agree only for
-  `ν = μ`.
+* `TauCeti.IsNewtonVector.neg_comp_rev`, `TauCeti.isNewtonVector_neg_comp_rev_iff`: reversal with a
+  change of sign preserves Newton vectors, and is an involution.
+* `TauCeti.neg_comp_rev_mem_admissibleNewtonVectors_iff`: reversal with a change of sign
+  identifies the Newton vectors dominated by `μ` with those dominated by the reversed negative.
+* `TauCeti.const_mem_admissibleNewtonVectors_iff`: for decreasing `μ`, the constant vector
+  `(c, …, c)` lies in the admissible set exactly when `n c` is the total of `μ`.
+* `TauCeti.dominates_const_of_mem_admissibleNewtonVectors`: if `n c` is the total of `μ`, then
+  `(c, …, c)` lies below every member of the admissible set.
+* `TauCeti.existsUnique_const_mem_admissibleNewtonVectors`: for `n ≠ 0` and decreasing `μ`, exactly
+  one constant vector lies in the admissible set.
+* `TauCeti.finite_admissibleNewtonVectors`: for every integral vector `μ`, the Newton vectors
+  `ν ≼ μ` form a finite set; for decreasing `μ` this is `B(GL_n, μ)`.
+* `TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`: for Newton vectors `ν_w ≼ μ_w`,
+  the sums of the pairings with `2ρ` of `ν` and of `μ` agree only for `ν = μ`; for decreasing
+  `μ_w` these are the families in `∏_w B(GL_n, μ_w)`.
 * `TauCeti.admissibleNewtonVectors_one_zero`: `B(GL₂, (1, 0)) = {(1, 0), (1/2, 1/2)}`.
 
 ## References
@@ -127,14 +149,16 @@ theorem IsNewtonVector.exists_int_eq_of_card_eq_one {ν : Fin n → ℚ} (hν : 
 
 /-! ### The admissible set -/
 
-/-- The **admissible set** `B(GL_n, μ)` of an integral cocharacter `μ`: the Newton vectors
-`ν ≼ μ` (`TauCeti.Dominates ν μ`), that is with the same total slope as `μ` and leading partial
-sums at most those of `μ`. For decreasing `μ` this is the set of Newton vectors of the
-`μ`-admissible classes in `B(GL_n)`. -/
+/-- The Newton vectors `ν` dominated by an integral vector `μ`, `ν ≼ μ` (`TauCeti.Dominates ν μ`),
+that is with the same total slope as `μ` and leading partial sums at most those of `μ`. The
+vector `μ` is not sorted. When `μ` is decreasing, the dominant representative of an integral
+cocharacter, this is the **admissible set** `B(GL_n, μ)`: the set of Newton vectors of the
+`μ`-admissible classes in `B(GL_n)`. For other `μ` it is only the set of Newton vectors dominated
+by `μ`. -/
 def admissibleNewtonVectors (μ : Fin n → ℤ) : Set (Fin n → ℚ) :=
   {ν | IsNewtonVector ν ∧ Dominates ν fun i ↦ (μ i : ℚ)}
 
-/-- Membership in `B(GL_n, μ)`: a Newton vector `ν` with `ν ≼ μ`. -/
+/-- Membership in `TauCeti.admissibleNewtonVectors μ`: a Newton vector `ν` with `ν ≼ μ`. -/
 @[simp]
 theorem mem_admissibleNewtonVectors {μ : Fin n → ℤ} {ν : Fin n → ℚ} :
     ν ∈ admissibleNewtonVectors μ ↔ IsNewtonVector ν ∧ Dominates ν fun i ↦ (μ i : ℚ) :=
@@ -145,52 +169,56 @@ theorem intCast_mem_admissibleNewtonVectors {μ : Fin n → ℤ} (hμ : Antitone
     (fun i ↦ (μ i : ℚ)) ∈ admissibleNewtonVectors μ :=
   ⟨isNewtonVector_intCast hμ, Dominates.refl _⟩
 
-/-- The coordinates of an admissible vector lie between the last and the first coordinates of the
-cocharacter. -/
-private theorem mem_Icc_of_mem_admissibleNewtonVectors {μ : Fin (n + 1) → ℤ}
-    {ν : Fin (n + 1) → ℚ} (hν : ν ∈ admissibleNewtonVectors μ) (i : Fin (n + 1)) :
-    ν i ∈ Set.Icc (μ (Fin.last n) : ℚ) (μ 0) := by
-  obtain ⟨hN, hdom⟩ := hν
-  obtain ⟨htot, hpre⟩ := dominates_iff_forall_prefixSum_le.mp hdom
-  -- the first coordinate is the prefix sum of length `1`, the last one the total minus the
-  -- prefix sum of length `n`
-  have hfirst (x : Fin (n + 1) → ℚ) : prefixSum 1 x = x 0 := by
-    rw [prefixSum_succ (Nat.succ_pos n), prefixSum_zero, zero_add, Fin.mk_zero']
-  have hlast (x : Fin (n + 1) → ℚ) : ∑ i, x i = prefixSum n x + x (Fin.last n) := by
-    rw [← prefixSum_of_le le_rfl]
-    exact prefixSum_succ (Nat.lt_succ_self n) x
-  have h₁ := hpre 1
-  have h₂ := hpre n
-  rw [hfirst, hfirst] at h₁
-  rw [hlast, hlast] at htot
-  exact ⟨by linarith [hN.antitone (Fin.le_last i)], (hN.antitone (Fin.zero_le i)).trans h₁⟩
+/-- **The basic Newton vector.** For a decreasing integral vector `μ`, the constant vector
+`(c, …, c)` is a Newton vector dominated by `μ` exactly when `n c` is the total of `μ`. -/
+theorem const_mem_admissibleNewtonVectors_iff {μ : Fin n → ℤ} (hμ : Antitone μ) {c : ℚ} :
+    (fun _ : Fin n ↦ c) ∈ admissibleNewtonVectors μ ↔ n * c = ((∑ i, μ i : ℤ) : ℚ) := by
+  have hμ' : Antitone fun i ↦ (μ i : ℚ) := fun _ _ hij ↦ Int.cast_le.mpr (hμ hij)
+  rw [mem_admissibleNewtonVectors, dominates_const_iff_nsmul_eq_sum hμ', nsmul_eq_mul,
+    Int.cast_sum, isNewtonVector_const_iff]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨∑ i, μ i, by simpa using h⟩, h⟩⟩
 
-/-- **Finiteness of the admissible set.** For every integral cocharacter `μ`, the set
-`B(GL_n, μ)` of Newton vectors `ν ≼ μ` is finite. -/
+/-- **The basic Newton vector is the minimum of the admissible set.** If `n c` is the total of `μ`,
+then the constant vector `(c, …, c)` lies below every member of `TauCeti.admissibleNewtonVectors μ`
+in the Newton order. For decreasing `μ` it is itself a member
+(`TauCeti.const_mem_admissibleNewtonVectors_iff`). -/
+theorem dominates_const_of_mem_admissibleNewtonVectors {μ : Fin n → ℤ} {ν : Fin n → ℚ}
+    (hν : ν ∈ admissibleNewtonVectors μ) {c : ℚ} (hc : n * c = ((∑ i, μ i : ℤ) : ℚ)) :
+    Dominates (fun _ : Fin n ↦ c) ν := by
+  obtain ⟨hN, hdom⟩ := mem_admissibleNewtonVectors.mp hν
+  rw [dominates_const_iff_nsmul_eq_sum hN.antitone, nsmul_eq_mul, hc, Int.cast_sum]
+  exact (dominates_def.mp hdom).1
+
+/-- **The unique constant admissible Newton vector.** If `n ≠ 0` and `μ` is a decreasing integral
+vector, exactly one constant vector lies in `TauCeti.admissibleNewtonVectors μ`. Its entry `c` is
+determined by `TauCeti.const_mem_admissibleNewtonVectors_iff`. -/
+theorem existsUnique_const_mem_admissibleNewtonVectors {μ : Fin n → ℤ} (hn : n ≠ 0)
+    (hμ : Antitone μ) : ∃! c : ℚ, (fun _ : Fin n ↦ c) ∈ admissibleNewtonVectors μ := by
+  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  refine ⟨((∑ i, μ i : ℤ) : ℚ) / n, ?_, fun c hc ↦ ?_⟩
+  · exact (const_mem_admissibleNewtonVectors_iff hμ).mpr (mul_div_cancel₀ _ hn')
+  · rw [eq_div_iff hn', mul_comm]
+    exact (const_mem_admissibleNewtonVectors_iff hμ).mp hc
+
+/-- **Finiteness of the admissible set.** For every integral vector `μ`, the set of Newton
+vectors `ν ≼ μ` is finite: their coordinates lie between the last and the first coordinates of
+`μ`, and in `(1 / n!) ℤ`. For decreasing `μ` this is the admissible set `B(GL_n, μ)`. -/
 theorem finite_admissibleNewtonVectors (μ : Fin n → ℤ) : (admissibleNewtonVectors μ).Finite := by
   rcases n with _ | n
   · exact Set.toFinite _
-  -- every coordinate is `z / (n + 1)!` for an integer `z` in a bounded interval
-  have hN : (0 : ℚ) < (n + 1).factorial := by exact_mod_cast Nat.factorial_pos _
-  refine (Set.Finite.pi (t := fun _ ↦ (fun z : ℤ ↦ (z : ℚ) / (n + 1).factorial) ''
-    Set.Icc ((n + 1).factorial * μ (Fin.last n)) ((n + 1).factorial * μ 0))
-    fun _ ↦ (Set.finite_Icc _ _).image _).subset ?_
-  intro ν hν i _
-  obtain ⟨z, hz⟩ := hν.1.exists_int_factorial_mul_eq i
-  obtain ⟨hlo, hhi⟩ := mem_Icc_of_mem_admissibleNewtonVectors hν i
-  refine ⟨z, ⟨?_, ?_⟩, ?_⟩
-  · have : ((n + 1).factorial : ℚ) * μ (Fin.last n) ≤ z :=
-      hz ▸ mul_le_mul_of_nonneg_left hlo hN.le
-    exact_mod_cast this
-  · have : (z : ℚ) ≤ (n + 1).factorial * μ 0 := hz ▸ mul_le_mul_of_nonneg_left hhi hN.le
-    exact_mod_cast this
-  · simp only [← hz, mul_div_cancel_left₀ _ hN.ne']
+  refine (Set.Finite.pi (t := fun _ ↦ {q : ℚ | q ∈ Set.Icc (μ (Fin.last n) : ℚ) (μ 0) ∧
+      ∃ m : ℤ, ((n + 1).factorial : ℚ) * q = m}) fun _ ↦
+    finite_setOf_mem_Icc_natCast_mul_eq_intCast (Nat.factorial_ne_zero _) _ _).subset ?_
+  rintro ν ⟨hν, hdom⟩ i -
+  exact ⟨⟨hdom.apply_last_le_apply hν.antitone i, hdom.apply_le_apply_zero hν.antitone i⟩,
+    hν.exists_int_factorial_mul_eq i⟩
 
 /-- **The ordinary class in a product of general linear groups.** Let `ν = (ν_w)_w` be a finite
-family with `ν_w ∈ B(GL_n, μ_w)` for every `w`. Then `∑_w ⟨2ρ, ν_w⟩ = ∑_w ⟨2ρ, μ_w⟩` only for
-`ν_w = μ_w` for every `w`. Since each `⟨2ρ, ν_w⟩ ≤ ⟨2ρ, μ_w⟩`
-(`TauCeti.Dominates.twoRhoPairing_le`), for decreasing `μ_w` and the group `∏_w GL_n` this says
-that the ordinary class is the only admissible class whose dimension `d_b` attains the maximum. -/
+family of Newton vectors with `ν_w ≼ μ_w` for every `w`. Then
+`∑_w ⟨2ρ, ν_w⟩ = ∑_w ⟨2ρ, μ_w⟩` only for `ν_w = μ_w` for every `w`. Since each
+`⟨2ρ, ν_w⟩ ≤ ⟨2ρ, μ_w⟩` (`TauCeti.Dominates.twoRhoPairing_le`), for decreasing `μ_w` and the group
+`∏_w GL_n` this says that the ordinary class is the only admissible class whose dimension `d_b`
+attains the maximum. -/
 theorem sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff {W : Type*} [Fintype W]
     {μ : W → Fin n → ℤ} {ν : W → Fin n → ℚ} (hν : ∀ w, ν w ∈ admissibleNewtonVectors (μ w)) :
     ∑ w, twoRhoPairing (ν w) = ∑ w, twoRhoPairing (fun i ↦ (μ w i : ℚ)) ↔
@@ -201,15 +229,9 @@ theorem sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff {W : Type*} [Fintype 
 ordinary vector `(1, 0)` and the basic vector `(1/2, 1/2)`. -/
 theorem admissibleNewtonVectors_one_zero :
     admissibleNewtonVectors ![1, 0] = {![1, 0], ![1 / 2, 1 / 2]} := by
-  -- on `GL₂`, dominance by `(1, 0)` says: total slope `1` and first slope at most `1`
-  have hdom (ν : Fin 2 → ℚ) : (Dominates ν fun i ↦ ((![1, 0] : Fin 2 → ℤ) i : ℚ)) ↔
-      ν 0 + ν 1 = 1 ∧ ν 0 ≤ 1 := by
-    rw [dominates_def]
-    refine ⟨fun ⟨htot, h⟩ ↦ ⟨by simpa [Fin.sum_univ_two, eq_comm] using htot, by simpa using h 1⟩,
-      fun ⟨htot, h⟩ ↦ ⟨by simpa [Fin.sum_univ_two] using htot.symm, fun k hk ↦ ?_⟩⟩
-    interval_cases k <;> simp [Fin.sum_univ_two, htot, h]
   ext ν
-  simp only [mem_admissibleNewtonVectors, hdom, Set.mem_insert_iff, Set.mem_singleton_iff]
+  simp only [mem_admissibleNewtonVectors, dominates_iff_fin_two, Set.mem_insert_iff,
+    Set.mem_singleton_iff, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_one, Int.cast_zero]
   constructor
   · rintro ⟨hN, htot, h₀⟩
     have h₁₀ : ν 1 ≤ ν 0 := hN.antitone (Fin.zero_le 1)
@@ -238,5 +260,43 @@ theorem admissibleNewtonVectors_one_zero :
         ext i; fin_cases i <;> simp
       rw [this, isNewtonVector_const_iff]
       exact ⟨1, by norm_num⟩
+
+/-! ### Reversal with a change of sign -/
+
+/-- **Reversal with a change of sign preserves Newton vectors.** If `ν` is a Newton vector, then
+so is `i ↦ -ν (n - 1 - i)`: the slopes decrease again, and the multiplicity of each slope is
+unchanged. -/
+theorem IsNewtonVector.neg_comp_rev {ν : Fin n → ℚ} (hν : IsNewtonVector ν) :
+    IsNewtonVector fun i ↦ -ν i.rev := by
+  refine ⟨fun i j hij ↦ neg_le_neg (hν.antitone (Fin.rev_anti hij)), fun i ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hν.exists_int_card_mul_eq i.rev
+  -- the reversal matches the indices of the slope `-ν i.rev` with those of the slope `ν i.rev`
+  have hcard : #{j : Fin n | -ν j.rev = -ν i.rev} = #{j | ν j = ν i.rev} :=
+    card_equiv Fin.revPerm fun j ↦ by simp
+  have h2 : (#{j : Fin n | -ν j.rev = -ν i.rev} : ℚ) * ν i.rev = z := by
+    rw [hcard]
+    exact hz
+  refine ⟨-z, ?_⟩
+  -- state the goal with the reversed negative written out, so that `rw` finds the multiplicity
+  show (#{j : Fin n | -ν j.rev = -ν i.rev} : ℚ) * -ν i.rev = ((-z : ℤ) : ℚ)
+  rw [Int.cast_neg, mul_neg, h2]
+
+/-- Reversal with a change of sign is an involution that preserves and reflects Newton vectors:
+`ν` is a Newton vector exactly when `i ↦ -ν (n - 1 - i)` is. -/
+theorem isNewtonVector_neg_comp_rev_iff {ν : Fin n → ℚ} :
+    IsNewtonVector (fun i ↦ -ν i.rev) ↔ IsNewtonVector ν :=
+  ⟨fun h ↦ by simpa only [neg_neg, Fin.rev_rev] using h.neg_comp_rev,
+    IsNewtonVector.neg_comp_rev⟩
+
+/-- **Reversal with a change of sign transports the admissible set.** A vector `ν` is a Newton
+vector dominated by `μ` exactly when `i ↦ -ν (n - 1 - i)` is a Newton vector dominated by
+`i ↦ -μ (n - 1 - i)`. -/
+theorem neg_comp_rev_mem_admissibleNewtonVectors_iff {μ : Fin n → ℤ} {ν : Fin n → ℚ} :
+    (fun i ↦ -ν i.rev) ∈ admissibleNewtonVectors (fun i ↦ -μ i.rev) ↔
+      ν ∈ admissibleNewtonVectors μ := by
+  rw [mem_admissibleNewtonVectors, mem_admissibleNewtonVectors]
+  exact and_congr isNewtonVector_neg_comp_rev_iff
+    (by simpa only [Int.cast_neg] using
+      dominates_neg_comp_rev_iff (a := ν) (g := fun i ↦ (μ i : ℚ)))
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Continuous Jordan decomposition of locally bounded-variation paths

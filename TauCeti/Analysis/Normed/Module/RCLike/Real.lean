@@ -22,7 +22,7 @@ and `Dv = b`, so this is the pointwise inequality behind the submodularity of th
 Replacing the factors `a` and `b` of the inclusion-exclusion expression `a + b - a b` by `a'` and
 `b'` changes it by at most the sum of the two changes when `a'` and `b` lie in `[0, 1]`
 (`TauCeti.enorm_add_sub_mul_sub_le_of_mem_Icc`). The corresponding bound for the product `a b`
-holds in any seminormed ring: it is `TauCeti.enorm_mul_sub_mul_le`.
+holds in any seminormed ring: it is `TauCeti.eNorm_mul_sub_mul_le`.
 
 Half the difference of two vectors has at most half their distance as its norm.
 -/
@@ -58,7 +58,7 @@ theorem enorm_add_sub_mul_sub_le_of_mem_Icc {a a' b b' : ℝ} (ha' : a' ∈ Icc 
     (hb : b ∈ Icc (0 : ℝ) 1) :
     ‖(a' + b' - a' * b') - (a + b - a * b)‖ₑ ≤ ‖a' - a‖ₑ + ‖b' - b‖ₑ := by
   -- As `x + y - x y = 1 - (1 - x) (1 - y)`, this is the product bound for `1 - a` and `1 - b`.
-  have h := enorm_mul_sub_mul_le (a := 1 - a) (b := 1 - a') (c := 1 - b) (d := 1 - b')
+  have h := eNorm_mul_sub_mul_le (a := 1 - a) (b := 1 - a') (c := 1 - b) (d := 1 - b')
     (by rw [Real.norm_of_nonneg (sub_nonneg.2 ha'.2)]; linarith [ha'.1])
     (by rw [Real.norm_of_nonneg (sub_nonneg.2 hb.2)]; linarith [hb.1])
   rwa [sub_sub_sub_cancel_left, sub_sub_sub_cancel_left,

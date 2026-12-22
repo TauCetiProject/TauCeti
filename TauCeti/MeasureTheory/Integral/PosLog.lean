@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
-# The mean of `log⁺` against a probability measure
+# Means of `log⁺` and of the log-Lipschitz modulus
 
 For a nonnegative integrable function `H` and a probability measure `μ`,
 `∫ log⁺ H dμ ≤ log⁺ (∫ H dμ) + exp (-1)`.
@@ -24,12 +24,21 @@ The circle-average form `CircleIntegrable.circleAverage_posLog_le_posLog_circleA
 entropy estimate used to bound the proximity function `m(r, f) = circleAverage (log⁺ ‖f‖) 0 r`
 of a logarithmic derivative by the logarithm of its circle mean.
 
+The log-Lipschitz modulus `ℓ(r) = r (1 + log⁺ r⁻¹)` is not concave either. Integrating the affine
+bound `ℓ(r) ≤ (1 - log ε) (r + ε)` (`Real.mul_one_add_posLog_inv_le`) against a weight `|w|` and
+choosing `ε = min D 1` for the mean `D` of `r` gives the substitute `(A + 1) ℓ(D)` for Jensen's
+bound, where `A ≥ ∫ |w|`. This is the form needed in Osgood-type uniqueness arguments for
+averaged distances.
+
 ## Main results
 
 * `MeasureTheory.Integrable.integral_posLog_le_posLog_integral_add`: the estimate for
   probability measures.
 * `CircleIntegrable.circleAverage_posLog_le_posLog_circleAverage_add`: the estimate for circle
   averages.
+* `MeasureTheory.Integrable.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le`: the mean of
+  the log-Lipschitz modulus `ℓ(r) = r (1 + log⁺ r⁻¹)` of a nonnegative function `δ` against a
+  weight `|w|` is at most `(A + 1) ℓ(D)`, where `D` is the mean of `δ` and `A ≥ ∫ |w|`.
 
 ## Implementation notes
 
@@ -82,6 +91,77 @@ theorem Integrable.integral_posLog_le_posLog_integral_add [IsProbabilityMeasure 
         gcongr
         exact mul_le_of_le_one_right (exp_pos _).le
           ((div_le_one hs).2 (le_max_right 1 M))
+
+/-- The affine bound `ℓ(r) ≤ (1 - log ε) (r + ε)` of the log-Lipschitz modulus
+`ℓ(r) = r (1 + log⁺ r⁻¹)`, integrated against the weight `|w|`: if the mean of `δ ≥ 0` against
+`|w|` is `D` and `A ≥ ∫ |w|`, then the mean of `ℓ ∘ δ` against `|w|` is at most
+`(1 - log ε) (D + A ε)` for every `ε ∈ (0, 1]`. -/
+theorem Integrable.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le_mul_add {w δ : α → ℝ}
+    {A D ε : ℝ} (hw : Integrable w μ) (hA : ∫ x, ‖w x‖ ∂μ ≤ A) (hδ₀ : ∀ x, 0 ≤ δ x) (hD₀ : 0 ≤ D)
+    (hD : ∫⁻ x, ‖w x‖ₑ * ENNReal.ofReal (δ x) ∂μ = ENNReal.ofReal D) (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    ∫⁻ x, ‖w x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹)) ∂μ ≤
+      ENNReal.ofReal ((1 - log ε) * (D + A * ε)) := by
+  have hA₀ : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA
+  have hW : ∫⁻ x, ‖w x‖ₑ ∂μ ≤ ENNReal.ofReal A := by
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hw]
+    exact ENNReal.ofReal_le_ofReal hA
+  have hl : 0 ≤ 1 - log ε := by linarith [log_nonpos hε.le hε₁]
+  calc ∫⁻ x, ‖w x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹)) ∂μ
+      ≤ ∫⁻ x, ENNReal.ofReal (1 - log ε) *
+          (‖w x‖ₑ * ENNReal.ofReal (δ x) + ENNReal.ofReal ε * ‖w x‖ₑ) ∂μ :=
+        lintegral_mono fun x ↦ by
+          calc ‖w x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹))
+              ≤ ‖w x‖ₑ * ENNReal.ofReal ((1 - log ε) * (δ x + ε)) :=
+                mul_le_mul_right (ENNReal.ofReal_le_ofReal
+                  (mul_one_add_posLog_inv_le (hδ₀ x) hε hε₁)) _
+            _ = _ := by
+              rw [ENNReal.ofReal_mul hl, ENNReal.ofReal_add (hδ₀ x) hε.le]
+              ring
+    _ = ENNReal.ofReal (1 - log ε) *
+          (ENNReal.ofReal D + ENNReal.ofReal ε * ∫⁻ x, ‖w x‖ₑ ∂μ) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_add_right' _ (hw.aestronglyMeasurable.eNorm.const_mul _),
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hD]
+    _ ≤ ENNReal.ofReal (1 - log ε) *
+          (ENNReal.ofReal D + ENNReal.ofReal ε * ENNReal.ofReal A) := by
+        gcongr
+    _ = ENNReal.ofReal ((1 - log ε) * (D + A * ε)) := by
+        rw [← ENNReal.ofReal_mul hε.le, ← ENNReal.ofReal_add hD₀ (by positivity),
+          ← ENNReal.ofReal_mul hl, mul_comm ε A]
+
+/-- **A substitute for Jensen's inequality for the log-Lipschitz modulus.** If the mean of
+`δ ≥ 0` against the weight `|w|` is `D`, then the mean of `ℓ ∘ δ` against `|w|`, with
+`ℓ(r) = r (1 + log⁺ r⁻¹)`, is at most `(A + 1) ℓ(D)`, where `A ≥ ∫ |w|`. The modulus `ℓ` is not
+concave, so Jensen's inequality does not apply directly. -/
+theorem Integrable.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le {w δ : α → ℝ} {A D : ℝ}
+    (hw : Integrable w μ) (hA : ∫ x, ‖w x‖ ∂μ ≤ A) (hδ : AEMeasurable δ μ) (hδ₀ : ∀ x, 0 ≤ δ x)
+    (hD₀ : 0 ≤ D) (hD : ∫⁻ x, ‖w x‖ₑ * ENNReal.ofReal (δ x) ∂μ = ENNReal.ofReal D) :
+    ∫⁻ x, ‖w x‖ₑ * ENNReal.ofReal (δ x * (1 + log⁺ (δ x)⁻¹)) ∂μ ≤
+      ENNReal.ofReal ((A + 1) * (D * (1 + log⁺ D⁻¹))) := by
+  have hA₀ : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans hA
+  have key {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) :=
+    hw.lintegral_enorm_mul_ofReal_mul_one_add_posLog_inv_le_mul_add hA hδ₀ hD₀ hD hε hε₁
+  rcases hD₀.eq_or_lt with rfl | hDpos
+  · -- If `D = 0`, then `δ = 0` wherever `w ≠ 0`.
+    have h0 : ∀ᵐ x ∂μ, ‖w x‖ₑ * ENNReal.ofReal (δ x) = 0 :=
+      (lintegral_eq_zero_iff' (f := fun x ↦ ‖w x‖ₑ * ENNReal.ofReal (δ x))
+        (hw.aestronglyMeasurable.eNorm.mul hδ.ennreal_ofReal)).1 (by rw [hD, ENNReal.ofReal_zero])
+    refine le_trans (le_of_eq ?_) zero_le
+    refine (lintegral_congr_ae (h0.mono fun x hx ↦ ?_)).trans lintegral_zero
+    rcases mul_eq_zero.1 hx with h | h
+    · simp [h]
+    · rw [ENNReal.ofReal_eq_zero] at h
+      simp [le_antisymm h (hδ₀ x)]
+  rcases le_or_gt D 1 with hD1 | hD1
+  · -- `ε = D`
+    refine (key hDpos hD1).trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
+    rw [mul_one_add_posLog_inv_of_le_one hD₀ hD1]
+    ring
+  · -- `ε = 1`
+    refine (key one_pos le_rfl).trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [log_one, (posLog_eq_zero_iff _).2 (by
+      rw [abs_inv, abs_of_pos hDpos]; exact inv_le_one_of_one_le₀ hD1.le)]
+    nlinarith
 
 end MeasureTheory
 

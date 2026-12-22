@@ -11,9 +11,9 @@ public import TauCeti.Analysis.SpecialFunctions.BarnesG.Basic
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.NumberTheory.SumPrimeReciprocals
+import TauCeti.NumberTheory.EulerProduct.ZetaTwo
 
 /-!
 # The arithmetic and Barnes factors of the zeta moment conjecture
@@ -208,26 +208,9 @@ theorem zetaMomentLocalFactor_two {x : ℝ} (hx : |x| < 1) :
 
 /-- `a(2) = 1/ζ(2) = 6/π²`, by the Euler product of the Riemann zeta function. -/
 theorem zetaMomentArithmeticFactor_two : zetaMomentArithmeticFactor 2 = 6 / π ^ 2 := by
-  -- The real product `∏_p (1 - p⁻²)`, read in `ℂ`, is the inverse of the Euler product of `ζ(2)`.
-  have hreal := (hasProd_zetaMomentArithmeticFactor 2).map Complex.ofRealHom
-    Complex.continuous_ofReal
-  have heuler := (riemannZeta_eulerProduct_hasProd (s := 2) (by norm_num)).inv₀
-    (riemannZeta_ne_zero_of_one_lt_re (by norm_num))
-  simp only [inv_inv] at heuler
-  have hfun : (Complex.ofRealHom ∘ fun p : Nat.Primes ↦
-      zetaMomentLocalFactor 2 (p : ℝ)⁻¹) = fun p : Nat.Primes ↦ 1 - (p : ℂ) ^ (-(2 : ℂ)) := by
-    ext p
-    simp only [Function.comp_apply, zetaMomentLocalFactor_two (abs_inv_prime_lt_one p),
-      Complex.cpow_neg, Complex.cpow_ofNat, Complex.ofRealHom_eq_coe]
-    push_cast
-    rw [inv_pow]
-  rw [hfun] at hreal
-  have h := hreal.unique heuler
-  simp only [Complex.ofRealHom_eq_coe, riemannZeta_two] at h
-  apply Complex.ofReal_injective
-  rw [h]
-  push_cast
-  field_simp
+  refine (hasProd_zetaMomentArithmeticFactor 2).unique ?_
+  convert hasProd_one_sub_one_div_prime_sq using 2 with p
+  rw [zetaMomentLocalFactor_two (abs_inv_prime_lt_one p), inv_pow, one_div]
 
 /-! ### The Barnes factor -/
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # The secular equation for rank-one perturbations
@@ -56,6 +56,12 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {A : Matrix n n 
 theorem isUnit_sub_smul_one_of_notMem_spectrum (hμ : μ ∉ spectrum R A) : IsUnit (A - μ • 1) := by
   rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] at hμ
   simpa using hμ.neg
+
+/-- A scalar `μ` is outside the spectrum of a square matrix `A` exactly when `μ • 1 - A` has unit
+determinant. -/
+theorem notMem_spectrum_iff_isUnit_det :
+    μ ∉ spectrum R A ↔ IsUnit (μ • (1 : Matrix n n R) - A).det := by
+  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det]
 
 /-- An eigenvector `x` of the rank-one perturbation `A + u vᵀ` for a scalar `μ` outside the
 spectrum of `A` is the multiple `-(v ⬝ᵥ x)` of `(A - μ • 1)⁻¹ *ᵥ u`. -/

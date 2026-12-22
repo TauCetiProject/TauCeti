@@ -15,6 +15,11 @@ The trivial line bundle is constructed as the free sheaf on one generator. This 
 canonical base-linear comparison between its cohomology and the cohomology of the structure sheaf,
 and shows that on a nonempty scheme `H⁰(X, 𝒪_X)` has rank one over the global functions
 (`AlgebraicGeometry.Scheme.Modules.finrank_globalSections_cohomology_zero_trivial_eq_one`).
+
+Over a base ring `R`, `H⁰(X, 𝒪_X)` is identified with the ring of global functions as an
+`R`-module (`AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv`). Over a
+field `k` it therefore has dimension one exactly when every global function is a constant
+(`TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_iff_bijective`).
 -/
 
 public section
@@ -59,6 +64,38 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyBaseLinearEquiv_s
   dsimp [trivialCohomologyBaseLinearEquiv]
   exact cohomologyBaseLinearEquivOfIso_symm_apply R _ i x
 
+/-- `H⁰(X, 𝒪_X)` is the ring of global functions, as modules over the base ring: the comparison
+with the structure sheaf, followed by `H⁰ = Γ` and the identification of the sections of the
+structure sheaf with the global functions. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv :
+    letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (.op ⊤)).hom.toAlgebra
+    Cohomology (InvertibleSheaf.trivial X).obj 0 ≃ₗ[R] Γ(X, ⊤) :=
+  (trivialCohomologyBaseLinearEquiv R X 0).trans
+    ((cohomologyZeroBaseLinearEquiv R X _).trans (structureSheafSectionsBaseLinearEquiv R X))
+
+/-- The comparison sends a cohomology class to the corresponding section of the structure
+sheaf. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv_apply
+    (x : Cohomology (InvertibleSheaf.trivial X).obj 0) :
+    trivialCohomologyZeroBaseLinearEquiv R X x =
+      cohomologyZeroBaseLinearEquiv R X (SheafOfModules.unit X.ringCatSheaf)
+        (trivialCohomologyBaseLinearEquiv R X 0 x) := by
+  simp only [trivialCohomologyZeroBaseLinearEquiv, LinearEquiv.trans_apply,
+    structureSheafSectionsBaseLinearEquiv_apply]
+  rfl
+
+/-- The inverse comparison sends a global function to its cohomology class in the trivial
+line bundle. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv_symm_apply
+    (s : Γ(X, ⊤)) :
+    (trivialCohomologyZeroBaseLinearEquiv R X).symm s =
+      (trivialCohomologyBaseLinearEquiv R X 0).symm
+        ((cohomologyZeroBaseLinearEquiv R X (SheafOfModules.unit X.ringCatSheaf)).symm s) := by
+  simp only [trivialCohomologyZeroBaseLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    structureSheafSectionsBaseLinearEquiv_symm_apply]
+
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
@@ -84,4 +121,41 @@ theorem finrank_globalSections_cohomology_zero_trivial_eq_one {X : Scheme.{u}} [
   have : Nontrivial Γ(X, ⊤) := X.component_nontrivial ⊤
   exact Module.finrank_self Γ(X, ⊤)
 
+/-- On a nonempty scheme over a field `k`, finite-dimensional `H⁰(X, 𝒪_X)` has positive
+dimension over `k`. -/
+theorem finrank_cohomology_zero_trivial_pos (k : Type u) [Field k] {X : Scheme.{u}} [Nonempty X]
+    [X.Over (Spec (.of k))] [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial X).obj 0)] :
+    0 < Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) := by
+  have : Nontrivial (Cohomology (InvertibleSheaf.trivial X).obj 0) :=
+    Module.nontrivial_of_finrank_pos (R := Γ(X, ⊤)) (by simp)
+  exact Module.finrank_pos
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
+open Scheme.Modules
+open Module (finrank)
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- `H⁰(X, 𝒪_X)` has dimension one over the field `k` exactly when every global function on `X`
+is a constant: the map `k → Γ(X, 𝒪_X)` is bijective. -/
+theorem finrank_cohomology_zero_trivial_eq_one_iff_bijective :
+    finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 ↔
+      Function.Bijective (baseRingToGlobalSections k X) := by
+  let _ : Algebra k Γ(X, ⊤) := ((X.baseRingToStructurePresheaf k).app (.op ⊤)).hom.toAlgebra
+  rw [(trivialCohomologyZeroBaseLinearEquiv k X).finrank_eq,
+    Algebra.finrank_eq_one_iff_bijective_algebraMap, RingHom.algebraMap_toAlgebra,
+    Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
+
+/-- If every global function on a nonempty scheme over a field is constant, then
+`H⁰(X, 𝒪_X)` has dimension one over the field. -/
+theorem finrank_cohomology_zero_trivial_eq_one_of_surjective [Nonempty X]
+    (hφ : Function.Surjective (baseRingToGlobalSections k X)) :
+    finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 :=
+  have : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.choice inferInstance, trivial⟩⟩
+  (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mpr
+    ⟨(baseRingToGlobalSections k X).injective, hφ⟩
+
+end TauCeti.AlgebraicGeometry

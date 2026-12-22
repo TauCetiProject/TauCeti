@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Quotient
 public import TauCeti.RingTheory.AdicRing.Padic
+public import Mathlib.Topology.Instances.ZMod
 
 /-!
 # Quotient thickenings of formal spectra: examples
@@ -25,10 +26,6 @@ open TauCeti TauCeti.FormalScheme TauCeti.FormalScheme.Spf
 namespace TauCeti.Examples.FormalScheme.Spf
 
 section SquareZero
-
-/-- The discrete topology used for the square-zero coefficient computation. -/
-local instance zmodFourTopology : TopologicalSpace (ZMod 4) := ⊥
-local instance : DiscreteTopology (ZMod 4) := ⟨rfl⟩
 
 /-- The square-zero ideal `(2)` defines the discrete topology on `ℤ/4`. -/
 theorem isAdic_span_two : IsAdic (Ideal.span {(2 : ZMod 4)}) := by
@@ -90,10 +87,6 @@ example : Mono (fromSpecQuotient (is_bot_adic_iff.mpr inferInstance : IsAdic (�
 end Discrete
 
 section Zero
-
-/-- The discrete topology on the zero ring. -/
-local instance zmodOneTopology : TopologicalSpace (ZMod 1) := ⊥
-local instance : DiscreteTopology (ZMod 1) := ⟨rfl⟩
 
 -- The zero ring gives an empty source and target, with no nontriviality assumption.
 example : IsHomeomorph (fromSpecQuotient (is_bot_adic_iff.mpr inferInstance :

@@ -10,9 +10,10 @@ public import TauCeti.Topology.Sheaves.Cech.Flasque
 public import TauCeti.Topology.Sheaves.Cech.Sheafification
 
 /-!
-# The long exact sequence of Čech cohomology for sheaves on compact spaces
+# The long exact sequence of Čech cohomology for sheaves on paracompact spaces
 
-Let `X` be a compact normal space (for instance a compact Hausdorff space) and
+Let `X` be a paracompact normal space (for instance a compact Hausdorff space, or a paracompact
+Hausdorff space such as a Hausdorff second-countable manifold) and
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` a short exact sequence of sheaves of modules on `X`. The sequence of
 underlying presheaves need not be exact on the right, since sections of `F₃` lift to `F₂` only
 locally, so the long exact coefficient sequence of `TauCeti.CategoryTheory.cechCohomologyδ` does
@@ -31,7 +32,7 @@ sequences of presheaves mapping to `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0`
 (`CategoryTheory.ShortComplex.ShortExact.cechCohomologyδ_naturality_of_presheaf`), and is natural
 in morphisms of short exact sequences of sheaves.
 
-When `F₂` is flasque its higher Čech cohomology vanishes
+When `X` is compact and `F₂` is flasque, its higher Čech cohomology vanishes
 (`TauCeti.Topology.isZero_cechCohomology_succ_of_isFlasque`), so the connecting map
 `Hⁿ(X, F₃) ⟶ Hⁿ⁺¹(X, F₁)` is an isomorphism for `n ≥ 1` and an epimorphism for `n = 0`. Applied
 to the embedding of a sheaf in its flasque Godement sheaf, this is the dimension shift used to
@@ -56,12 +57,14 @@ compare Čech cohomology with derived-functor cohomology on compact Hausdorff sp
   sequence of Čech complexes is short exact, the connecting map is that of the Čech complexes.
 * `CategoryTheory.ShortComplex.ShortExact.isIso_cechCohomologyδ_succ_of_isFlasque` and
   `CategoryTheory.ShortComplex.ShortExact.epi_cechCohomologyδ_zero_of_isFlasque`: dimension
-  shifting along a short exact sequence with flasque middle term.
+  shifting along a short exact sequence with flasque middle term, on compact normal spaces.
 
 ## References
 
 * The Stacks Project, Cohomology of Sheaves, Lemma 20.16.2 (tag 09V2), for Čech cohomology of
   sheaves on compact Hausdorff spaces.
+* R. Godement, *Topologie algébrique et théorie des faisceaux*, Hermann, 1958, Chapter II, §5.10,
+  for Čech cohomology of sheaves on paracompact spaces.
 -/
 
 public section
@@ -131,7 +134,7 @@ private lemma isIso_cechComplexFunctor_map_cokernelToX₃ {ι : Type u} (U : ι 
   exact he ▸ inferInstance
 
 variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
-  [CompactSpace X] [NormalSpace X]
+  [ParacompactSpace X] [NormalSpace X]
   [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
 
 /-- The map from the presheaf cokernel of `F₁ ⟶ F₂` to `F₃` induces isomorphisms on Čech
@@ -145,7 +148,7 @@ private lemma isIso_cechCohomology_map_cokernelToX₃ (hS : S.ShortExact) (n : �
   · exact (TopCat.Sheaf.isTerminalOfEqEmpty S.X₃ rfl).isZero
 
 /-- **The connecting map of Čech cohomology** for a short exact sequence
-`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of modules on a compact normal space: the map
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of modules on a paracompact normal space: the map
 `Hⁿ(X, F₃) ⟶ Hⁿ⁺¹(X, F₁)`. It is characterized by
 `CategoryTheory.ShortComplex.ShortExact.cechCohomologyδ_naturality_of_presheaf`. -/
 def cechCohomologyδ (hS : S.ShortExact) (n : ℕ) :
@@ -330,8 +333,24 @@ theorem cechCohomology_exact₁ (hS : S.ShortExact) (n : ℕ) :
   · simp [cechCohomology_map_cokernelToX₃_comp_δ]
   · simp
 
-/-- **Dimension shifting.** If the middle term of `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the
-connecting map `Hⁿ⁺¹(X, F₃) ⟶ Hⁿ⁺²(X, F₁)` is an isomorphism. -/
+end CategoryTheory.ShortComplex.ShortExact
+
+/-! ### Dimension shifting on compact spaces
+
+Flasque sheaves have no higher Čech cohomology on compact spaces
+(`TauCeti.Topology.isZero_cechCohomology_succ_of_isFlasque`), where finite covers are cofinal. -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+variable {X : TopCat.{u}} {R : Type u} [Ring R]
+  {S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
+  [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
+  [CompactSpace X] [NormalSpace X]
+  [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
+
+/-- **Dimension shifting.** On a compact normal space, if the middle term of
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the connecting map `Hⁿ⁺¹(X, F₃) ⟶ Hⁿ⁺²(X, F₁)` is an
+isomorphism. -/
 theorem isIso_cechCohomologyδ_succ_of_isFlasque (hS : S.ShortExact)
     [TopCat.Presheaf.IsFlasque S.X₂.obj] (n : ℕ) :
     IsIso (hS.cechCohomologyδ (n + 1)) := by
@@ -345,9 +364,10 @@ theorem isIso_cechCohomologyδ_succ_of_isFlasque (hS : S.ShortExact)
       (hS.cechCohomology_exact₁ (n + 1))
   exact isIso_of_mono_of_epi _
 
-/-- **Dimension shifting in degree zero.** If the middle term of `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is
-flasque, the connecting map `H⁰(X, F₃) ⟶ H¹(X, F₁)` is an epimorphism; its kernel is the image of
-`H⁰(X, F₂)` (`CategoryTheory.ShortComplex.ShortExact.cechCohomology_exact₃`). -/
+/-- **Dimension shifting in degree zero.** On a compact normal space, if the middle term of
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the connecting map `H⁰(X, F₃) ⟶ H¹(X, F₁)` is an
+epimorphism; its kernel is the image of `H⁰(X, F₂)`
+(`CategoryTheory.ShortComplex.ShortExact.cechCohomology_exact₃`). -/
 theorem epi_cechCohomologyδ_zero_of_isFlasque (hS : S.ShortExact)
     [TopCat.Presheaf.IsFlasque S.X₂.obj] :
     Epi (hS.cechCohomologyδ 0) :=

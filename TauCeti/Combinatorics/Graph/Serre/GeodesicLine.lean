@@ -63,9 +63,7 @@ private theorem exists_path_length_eq_add_of_dist_eq_natAbs {c : ℤ → Γ.V}
       ∀ e ∈ Path.darts Γ p, Γ.src e ∈ Set.range c ∧ Γ.tgt e ∈ Set.range c := by
   induction k with
   | zero =>
-    exact ⟨(Quiver.Path.nil : Γ.Path (c m) (c m)).cast rfl (by simp),
-      by rw [← Path.length_darts, Path.darts_cast, Path.darts_nil, List.length_nil],
-      by simp⟩
+    exact ⟨(Quiver.Path.nil : Γ.Path (c m) (c m)).cast rfl (by simp), by simp, by simp⟩
   | succ k ih =>
     obtain ⟨p, hp, hpc⟩ := ih
     obtain ⟨e, hs, ht⟩ := exists_src_eq_and_tgt_eq_of_dist_eq_one

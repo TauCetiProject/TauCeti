@@ -251,8 +251,8 @@ private theorem quotient_X_sq_example : ∃ G : InternalGrading k Q ℤ,
       H.piece H.piece (-2) := by
     apply LinearMap.isHomogeneous_def.mpr
     intro p x hx
-    simpa only [_root_.LinearMap.toSpanSingleton_apply, smul_eq_mul, mul_comm,
-      Nat.cast_ofNat, Nat.cast_one, one_mul, sub_eq_add_neg] using
+    simpa only [_root_.LinearMap.toSpanSingleton_apply, smul_eq_mul, mul_comm, nsmul_eq_mul,
+      Nat.cast_ofNat, mul_one, one_mul, sub_eq_add_neg] using
       H.X_pow_smul_mem_piece (d := 1)
         (fun _ _ hx ↦ Polynomial.X_smul_mem_negDegreeGrading_piece hx) 2 hx
   have hI : DirectSum.SetLike.IsHomogeneous H.piece I := by

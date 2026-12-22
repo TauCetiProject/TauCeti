@@ -70,10 +70,6 @@ universe u
 variable {k F : Type u} [Field k] [Field F] [Algebra k F] {hF : IsFunctionField k F} {x : F}
   {hx : x ≠ 0}
 
-/-- The top open of `twoChartModel hF hx` is nonempty. -/
-local instance nonemptyTopOpensTwoChartModel : Nonempty (⊤ : (twoChartModel hF hx).Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-! ### Global sections, `H⁰`, repartition quotients, and `H¹^∨` over an arbitrary field -/
 
 private noncomputable def riemannRochSpaceFunctionFieldEquiv (hxt : Transcendental k x)

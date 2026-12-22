@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Algebra.MonoidAlgebra.MvPowerSeries
 
 /-!
 # Power series over a monoid algebra
@@ -26,6 +26,10 @@ for a finite monoid `M` it is an isomorphism `MonoidAlgebra.powerSeriesAlgEquiv`
 infinite `M` and a nontrivial `A` it is not surjective: a power series whose coefficients are
 supported on infinitely many elements of `M` altogether is not in the image, since an element of
 `A⟦X⟧[M]` involves only finitely many elements of `M`.
+
+Since `A⟦X⟧` is the power-series ring `A⟦Unit⟧` in one variable, both maps are the case `σ = Unit`
+of `MonoidAlgebra.toMvPowerSeries` and `MonoidAlgebra.mvPowerSeriesAlgEquiv`, and their basic
+properties are read off from the multivariable ones.
 
 The finite case writes the ring `ℤ_p⟦X⟧[C]` attached to a finite group `C` as the power-series
 ring `ℤ_p[C]⟦X⟧` over the group ring `ℤ_p[C]`; this is how the completed group algebra of a
@@ -52,24 +56,13 @@ open PowerSeries
 variable (R : Type*) [CommSemiring R] (A : Type*) [Semiring A] [Algebra R A]
   (M : Type*) [Monoid M]
 
-/-- The coefficient of `Xⁿ` in `A⟦X⟧` placed at `1 ∈ M`, so `single 1 (coeff n φ)`, commutes with
-every monomial `single m 1` read as a constant power series. -/
-private theorem commute_mapAlgHom_singleOneAlgHom_C_single (φ : PowerSeries A) (m : M) :
-    Commute (PowerSeries.mapAlgHom (singleOneAlgHom : A →ₐ[R] MonoidAlgebra A M) φ)
-      (PowerSeries.C (single m (1 : A))) := by
-  ext n : 1
-  simp [PowerSeries.mapAlgHom_apply, PowerSeries.coeff_mul_C, PowerSeries.coeff_C_mul]
-
 /-- The `R`-algebra homomorphism `A⟦X⟧[M] →ₐ[R] A[M]⟦X⟧` collecting the coefficients of `Xⁿ`:
 the coefficient at `m` of the coefficient of `Xⁿ` of the image of `x` is the coefficient of `Xⁿ`
 of the coefficient at `m` of `x` (`coeff_coeff_toPowerSeries`). It is injective, and bijective
-for finite `M` (`powerSeriesAlgEquiv`). -/
+for finite `M` (`powerSeriesAlgEquiv`). It is the one-variable case `toMvPowerSeries R A M Unit`. -/
 noncomputable def toPowerSeries :
     MonoidAlgebra (PowerSeries A) M →ₐ[R] PowerSeries (MonoidAlgebra A M) :=
-  liftNCAlgHom (PowerSeries.mapAlgHom (singleOneAlgHom : A →ₐ[R] MonoidAlgebra A M))
-    ((PowerSeries.C : MonoidAlgebra A M →+* PowerSeries (MonoidAlgebra A M)).toMonoidHom.comp
-      (of A M))
-    (commute_mapAlgHom_singleOneAlgHom_C_single R A M)
+  toMvPowerSeries R A M Unit
 
 /-- On the monomial `φ · m`, the map to power series over `A[M]` is the power series `φ` with
 coefficients placed at `1` (along `singleOneRingHom`), times the constant `m`. -/
@@ -77,34 +70,32 @@ theorem toPowerSeries_single (m : M) (φ : PowerSeries A) :
     toPowerSeries R A M (single m φ) =
       PowerSeries.map (singleOneRingHom : A →+* MonoidAlgebra A M) φ *
         PowerSeries.C (single m (1 : A)) := by
-  ext n m'
-  simp [toPowerSeries, PowerSeries.mapAlgHom_apply, PowerSeries.coeff_mul_C]
+  -- `PowerSeries.map f` is by definition `MvPowerSeries.map f`; Mathlib has no lemma stating it.
+  rw [toPowerSeries, PowerSeries.C_apply]
+  exact toMvPowerSeries_single R A M Unit m φ
 
 /-- The characteristic property of `toPowerSeries`: the coefficient at `m` of the coefficient of
 `Xⁿ` of the image is the coefficient of `Xⁿ` of the coefficient at `m`. -/
 @[simp]
 theorem coeff_coeff_toPowerSeries (x : MonoidAlgebra (PowerSeries A) M) (n : ℕ) (m : M) :
     (PowerSeries.coeff n (toPowerSeries R A M x)).coeff m = PowerSeries.coeff n (x.coeff m) := by
-  classical
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single m' φ =>
-    by_cases h : m' = m <;>
-      simp [h, toPowerSeries_single, PowerSeries.coeff_mul_C, single_mul_single, coeff_single]
+  simpa only [PowerSeries.coeff_coeToMvPowerSeries, toPowerSeries] using
+    coeff_coeff_toMvPowerSeries R A M Unit x (Finsupp.single () n) m
 
 /-- The map to power series over `A[M]` sends the constant monomial `a · m` to the constant power
 series `a · m`. -/
 @[simp]
 theorem toPowerSeries_single_C (m : M) (a : A) :
     toPowerSeries R A M (single m (PowerSeries.C a)) = PowerSeries.C (single m a) := by
-  simp [toPowerSeries_single, ← map_mul, single_mul_single]
+  rw [toPowerSeries, PowerSeries.C_apply, PowerSeries.C_apply]
+  exact toMvPowerSeries_single_C R A M Unit m a
 
 /-- The map to power series over `A[M]` sends `X`, placed at `1 ∈ M`, to `X`. -/
 @[simp]
 theorem toPowerSeries_single_one_X :
     toPowerSeries R A M (single 1 PowerSeries.X) = PowerSeries.X := by
-  simp [toPowerSeries_single, ← one_def]
+  rw [toPowerSeries, PowerSeries.X_apply, PowerSeries.X_apply]
+  exact toMvPowerSeries_single_one_X R A M Unit ()
 
 /-- The map to power series over `A[M]` sends the power series `φ`, placed at `1 ∈ M`, to `φ` with
 its coefficients read in `A[M]` along `singleOneRingHom`. -/
@@ -115,9 +106,8 @@ theorem toPowerSeries_single_one (φ : PowerSeries A) :
 
 /-- The map `A⟦X⟧[M] → A[M]⟦X⟧` is injective, for every monoid `M`: it determines all the
 coefficients of its argument (`coeff_coeff_toPowerSeries`). -/
-theorem toPowerSeries_injective : Function.Injective (toPowerSeries R A M) := fun x y h ↦ by
-  ext m n
-  rw [← coeff_coeff_toPowerSeries R A M x, ← coeff_coeff_toPowerSeries R A M y, h]
+theorem toPowerSeries_injective : Function.Injective (toPowerSeries R A M) :=
+  toMvPowerSeries_injective R A M Unit
 
 /-- **Divisibility by a power series with coefficients in `A`.** For `φ ∈ A⟦X⟧` and
 `x ∈ A⟦X⟧[M]`, with `M` any monoid, `φ` read in `A[M]⟦X⟧` divides the image of `x` exactly when
@@ -145,22 +135,26 @@ theorem map_singleOneRingHom_dvd_toPowerSeries_iff (φ : PowerSeries A)
 the image of the monoid algebra element whose coefficient at `m` is the power series of the
 coefficients at `m`, which is finitely supported in `m` because `M` is finite. -/
 theorem toPowerSeries_surjective [Finite M] : Function.Surjective (toPowerSeries R A M) :=
-  fun ψ ↦ ⟨ofCoeff (Finsupp.equivFunOnFinite.symm fun m ↦
-    PowerSeries.mk fun n ↦ (PowerSeries.coeff n ψ).coeff m), PowerSeries.ext fun n ↦
-      MonoidAlgebra.coeff_injective (Finsupp.ext fun m ↦ by simp)⟩
+  toMvPowerSeries_surjective R A M Unit
 
 /-- **Power series over the monoid algebra of a finite monoid.** For a finite monoid `M`, the
 monoid algebra of `M` over `A⟦X⟧` is the power-series ring over the monoid algebra `A[M]`, by
-collecting the coefficients of `Xⁿ` (`toPowerSeries`). -/
+collecting the coefficients of `Xⁿ` (`toPowerSeries`). It is the one-variable case
+`mvPowerSeriesAlgEquiv R A M Unit`. -/
 noncomputable def powerSeriesAlgEquiv [Finite M] :
     MonoidAlgebra (PowerSeries A) M ≃ₐ[R] PowerSeries (MonoidAlgebra A M) :=
-  AlgEquiv.ofBijective (toPowerSeries R A M)
-    ⟨toPowerSeries_injective R A M, toPowerSeries_surjective R A M⟩
+  mvPowerSeriesAlgEquiv R A M Unit
 
 variable [Finite M]
 
+/-- The isomorphism `A⟦X⟧[M] ≃ₐ[R] A[M]⟦X⟧` is the case `σ = Unit` of the multivariable one. -/
+theorem powerSeriesAlgEquiv_def :
+    powerSeriesAlgEquiv R A M = mvPowerSeriesAlgEquiv R A M Unit :=
+  (rfl)
+
 @[simp]
-theorem coe_powerSeriesAlgEquiv : ⇑(powerSeriesAlgEquiv R A M) = toPowerSeries R A M := (rfl)
+theorem coe_powerSeriesAlgEquiv : ⇑(powerSeriesAlgEquiv R A M) = toPowerSeries R A M :=
+  coe_mvPowerSeriesAlgEquiv R A M Unit
 
 /-- The inverse of `powerSeriesAlgEquiv` reads the coefficients back: the coefficient of `Xⁿ` of
 the coefficient at `m` of the inverse image of `ψ` is the coefficient at `m` of the coefficient of
@@ -170,20 +164,21 @@ theorem coeff_coeff_powerSeriesAlgEquiv_symm (ψ : PowerSeries (MonoidAlgebra A 
     (n : ℕ) :
     PowerSeries.coeff n (((powerSeriesAlgEquiv R A M).symm ψ).coeff m) =
       (PowerSeries.coeff n ψ).coeff m := by
-  rw [← coeff_coeff_toPowerSeries R A M, ← coe_powerSeriesAlgEquiv, AlgEquiv.apply_symm_apply]
+  simpa only [PowerSeries.coeff_coeToMvPowerSeries, powerSeriesAlgEquiv_def] using
+    coeff_coeff_mvPowerSeriesAlgEquiv_symm R A M Unit ψ m (Finsupp.single () n)
 
 /-- The inverse of `powerSeriesAlgEquiv` sends the constant power series `a · m` to the constant
 monomial `a · m`. -/
 @[simp]
 theorem powerSeriesAlgEquiv_symm_C_single (m : M) (a : A) :
-    (powerSeriesAlgEquiv R A M).symm (PowerSeries.C (single m a)) = single m (PowerSeries.C a) :=
-  (powerSeriesAlgEquiv R A M).symm_apply_eq.mpr (toPowerSeries_single_C R A M m a).symm
+    (powerSeriesAlgEquiv R A M).symm (PowerSeries.C (single m a)) = single m (PowerSeries.C a) := by
+  rw [AlgEquiv.symm_apply_eq, coe_powerSeriesAlgEquiv, toPowerSeries_single_C]
 
 /-- The inverse of `powerSeriesAlgEquiv` sends `X` to `X`, placed at `1 ∈ M`. -/
 @[simp]
 theorem powerSeriesAlgEquiv_symm_X :
-    (powerSeriesAlgEquiv R A M).symm PowerSeries.X = single 1 PowerSeries.X :=
-  (powerSeriesAlgEquiv R A M).symm_apply_eq.mpr (toPowerSeries_single_one_X R A M).symm
+    (powerSeriesAlgEquiv R A M).symm PowerSeries.X = single 1 PowerSeries.X := by
+  rw [AlgEquiv.symm_apply_eq, coe_powerSeriesAlgEquiv, toPowerSeries_single_one_X]
 
 /-- For `φ ∈ A⟦X⟧` and `ψ ∈ A[M]⟦X⟧`, with `M` finite, `φ` read in `A[M]⟦X⟧` divides `ψ` exactly
 when it divides, in `A⟦X⟧`, the coefficient at every `m ∈ M` of the element of `A⟦X⟧[M]`

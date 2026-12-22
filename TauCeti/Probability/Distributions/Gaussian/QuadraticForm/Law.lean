@@ -16,7 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.Projection
 # Laws of Gaussian quadratic forms
 
 Let `X` have the multivariate Gaussian law `N(m, S)` on `ℝᵏ`. This file identifies the laws of
-three quadratic statistics of `X`.
+four quadratic statistics of `X`.
 
 * For positive-definite `S`, the form `Xᵀ S⁻¹ X` has the noncentral chi-squared law with `k`
   degrees of freedom and noncentrality `mᵀ S⁻¹ m`. The inverse square root of `S` carries `X` to
@@ -25,9 +25,11 @@ three quadratic statistics of `X`.
   `S⁺ = Matrix.covariancePseudoInverse S` has the chi-squared law with `rank S` degrees of
   freedom. `X` has the same law as `√S Z` for `Z` standard Gaussian, and at `√S Z` the form is
   `‖P Z‖²`, where `P = S⁺ S` is the orthogonal projection onto the range of `S`.
-* For positive-semidefinite `S` and `m = 0`, the squared norm `‖X‖²` has the law of
-  `∑ⱼ λⱼ Zⱼ²`, where `λⱼ` are the eigenvalues of `S` and the `Zⱼ` are independent standard
-  normal variables.
+* For any `S` and `m`, and `Θ` with `√S Θ √S` symmetric (for instance `Θ` symmetric), the
+  centred form `(X - m)ᵀ Θ (X - m)` has the law of `∑ⱼ λⱼ Zⱼ²`, where `λⱼ` are the eigenvalues
+  of `√S Θ √S` and the `Zⱼ` are independent standard normal variables.
+* For positive-semidefinite `S` and `m = 0`, the squared norm `‖X‖²` is the case `Θ = 1`: it
+  has the law of `∑ⱼ λⱼ Zⱼ²`, where `λⱼ` are the eigenvalues of `S`.
 
 The `HasLaw` forms transfer the first two statements to random vectors on any probability
 space.
@@ -35,12 +37,20 @@ space.
 The central case of the first statement is adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>, `CKSD/LinearModels/Multivariate/SampleLaws.lean`).
 
+The eigenbasis law of the centred quadratic form is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
+(`map_matheronEstimator_gaussianLaw`).
+
 ## Main results
 
 * `TauCeti.Probability.map_quadForm_inv_multivariateGaussian`: the noncentral chi-squared law of
   `Xᵀ S⁻¹ X`;
 * `TauCeti.Probability.map_quadForm_pseudoInverse_multivariateGaussian`: the chi-squared law of
   `Xᵀ S⁺ X` for centred `X` and any positive-semidefinite `S`, singular or not;
+* `TauCeti.Probability.map_inner_toEuclideanLin_stdGaussian`,
+  `TauCeti.Probability.map_inner_toEuclideanLin_sub_multivariateGaussian`: the law of a
+  quadratic form of a standard Gaussian vector, and of the centred quadratic form
+  `(X - m)ᵀ Θ (X - m)`, as a weighted sum of squares of independent standard normal variables;
 * `TauCeti.Probability.map_norm_sq_multivariateGaussian_eq_map_sum_eigenvalues_mul_sq`: the law
   of `‖X‖²` as a weighted sum of squares of independent standard normal variables;
 * `ProbabilityTheory.HasLaw.quadForm_inv_multivariateGaussian`,
@@ -138,6 +148,36 @@ theorem map_quadForm_pseudoInverse_multivariateGaussian (S : Matrix ι ι ℝ)
         rw [Submodule.map_norm_sq_starProjection_stdGaussian,
           Matrix.rank_eq_finrank_range_toEuclideanLin]
 
+/-- **Quadratic form of a standard Gaussian vector.** For a real symmetric matrix `B`, the
+quadratic form `⟪u, B u⟫` under the standard Gaussian law has the law of `∑ j, λ j * Z j ^ 2`,
+where `λ` are the eigenvalues of `B` and the `Z j` are independent standard normal variables. -/
+theorem map_inner_toEuclideanLin_stdGaussian {B : Matrix ι ι ℝ}
+    (hB : B.IsHermitian) :
+    (stdGaussian (EuclideanSpace ℝ ι)).map (fun u ↦ ⟪u, B.toEuclideanLin u⟫) =
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
+        (fun z ↦ ∑ j, hB.eigenvalues j * z j ^ 2) := by
+  rw [stdGaussian_eq_map_pi_orthonormalBasis hB.eigenvectorBasis,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  refine congrArg (Measure.map · _) (funext fun z ↦ ?_)
+  simp only [Function.comp_apply, hB.inner_toEuclideanLin_sum_smul_eigenvectorBasis,
+    RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs]
+
+/-- **Centred quadratic form of a Gaussian vector.** Under `N(m, S)`, if `√S * Θ * √S` is
+symmetric, the quadratic form `⟪x - m, Θ (x - m)⟫` has the law of `∑ j, λ j * Z j ^ 2`, where
+`λ` are the eigenvalues of `√S * Θ * √S` and the `Z j` are independent standard normal
+variables. No hypothesis on `S` is needed: for `S` not positive semidefinite, `√S = 0` and both
+laws are the point mass at `0`. -/
+theorem map_inner_toEuclideanLin_sub_multivariateGaussian
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) {Θ : Matrix ι ι ℝ}
+    (hB : (CFC.sqrt S * Θ * CFC.sqrt S).IsHermitian) :
+    (multivariateGaussian m S).map (fun x ↦ ⟪x - m, Θ.toEuclideanLin (x - m)⟫) =
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
+        (fun z ↦ ∑ j, hB.eigenvalues j * z j ^ 2) := by
+  rw [← map_inner_toEuclideanLin_stdGaussian hB,
+    multivariateGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
+  refine congrArg (Measure.map · _) (funext fun u ↦ ?_)
+  rw [Function.comp_apply, add_sub_cancel_left, Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin]
+
 /-- **Squared norm of a centred Gaussian vector.** Under `N(0, S)` with `S` positive
 semidefinite, `‖x‖²` has the law of `∑ j, λ j * Z j ^ 2`, where `λ` are the eigenvalues of `S`
 and the `Z j` are independent standard normal variables. -/
@@ -146,22 +186,17 @@ theorem map_norm_sq_multivariateGaussian_eq_map_sum_eigenvalues_mul_sq {S : Matr
     (multivariateGaussian 0 S).map (fun x ↦ ‖x‖ ^ 2) =
       (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
         (fun z ↦ ∑ j, hS.isHermitian.eigenvalues j * z j ^ 2) := by
-  have hB := hS.isHermitian
-  set b := hB.eigenvectorBasis
-  calc (multivariateGaussian 0 S).map (fun x ↦ ‖x‖ ^ 2)
-      _ = (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
-            (fun z ↦ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S) (∑ j, z j • b j)‖ ^ 2) := by
-        rw [multivariateGaussian_zero_eq_map_stdGaussian_sqrt,
-          stdGaussian_eq_map_pi_orthonormalBasis b, Measure.map_map (by fun_prop) (by fun_prop),
-          Measure.map_map (by fun_prop) (by fun_prop)]
-        simp only [Function.comp_def]
-      _ = (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
-            (fun z ↦ ∑ j, hB.eigenvalues j * z j ^ 2) :=
-        congrArg (Measure.map · _) (funext fun z ↦ by
-          have h := Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin S 1 (∑ j, z j • b j)
-          rw [Matrix.mul_one, CFC.sqrt_mul_sqrt_self S hS.nonneg,
-            hB.inner_toEuclideanLin_sum_smul_eigenvectorBasis] at h
-          simpa [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs] using h)
+  -- The case `Θ = 1`, `m = 0` of the centred quadratic form, with `√S * 1 * √S = S`.
+  have key (M : Matrix ι ι ℝ) (hM : M.IsHermitian) (h : M = CFC.sqrt S * 1 * CFC.sqrt S) :
+      (multivariateGaussian 0 S).map
+          (fun x ↦ ⟪x - 0, (1 : Matrix ι ι ℝ).toEuclideanLin (x - 0)⟫) =
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map
+          (fun z ↦ ∑ j, hM.eigenvalues j * z j ^ 2) := by
+    subst h
+    exact map_inner_toEuclideanLin_sub_multivariateGaussian 0 S hM
+  rw [← key S hS.isHermitian (by rw [Matrix.mul_one, CFC.sqrt_mul_sqrt_self S hS.nonneg])]
+  refine congrArg (Measure.map · _) (funext fun x ↦ ?_)
+  simp
 
 end TauCeti.Probability
 

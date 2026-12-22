@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisGroups.Certificate.Check
 
 import TauCeti.Algebra.Polynomial.SpecificDegree
+import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 

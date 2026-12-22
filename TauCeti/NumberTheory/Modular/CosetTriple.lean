@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
 public import TauCeti.Combinatorics.PermutationTriple.Examples
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 public import TauCeti.GroupTheory.TriangleGroup.CosetTriple
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
@@ -36,7 +36,9 @@ along `modularEquiv` gives Millington's dictionary and subgroup counts for `PSL(
   (`modularTriple_quotientRightRel_eq_ofRightCosetPerms`,
   `modularTriple_quotientEquivOp_eq_ofRightCosetPerms`), and conjugation by `diag(-1, 1)`
   (`TauCeti.ModularGroup.conjJAut`) mirrors the modular triple
-  (`TauCeti.ModularGroup.equivalent_mirror_modularTriple`).
+  (`TauCeti.ModularGroup.equivalent_mirror_modularTriple`), so `Γ'` is conjugate to its mirror
+  exactly when its triple is isomorphic to the mirror triple
+  (`TauCeti.ModularGroup.exists_conjAct_smul_eq_map_conjJAut_iff`).
 * **Millington's theorem (`TauCeti.ModularGroup.millington`, `exists_modularTriple_eq`,
   `modularIsoClassEquiv`, `modularConnectedIsoClassEquiv`, `modularMarkedIsoClassEquiv`).** Modular
   triples are isomorphic iff the subgroups are conjugate in `PSL(2, ℤ)`, giving bijections with
@@ -132,6 +134,22 @@ theorem permR_eq_permS_inv_mul_σ0_inv_mul_permS (Γ' : Subgroup PSL(2, ℤ))
   rw [permR, permS, modularTriple_σ1, modularTriple_σ0, ← map_inv, ← map_inv, ← map_mul,
     ← map_mul, ← coe_S_mul_coe_R_inv_mul_coe_S_inv]
   exact congrArg _ (by group)
+
+/-- `permR Γ' e` is conjugate to the inverse of `(modularTriple Γ' e).σ0`, by `permS Γ' e`. -/
+theorem isConj_permR_σ0_inv (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    IsConj (permR Γ' e) (modularTriple Γ' e).σ0⁻¹ :=
+  isConj_iff.mpr ⟨permS Γ' e, by rw [permR_eq_permS_inv_mul_σ0_inv_mul_permS]; group⟩
+
+/-- `permR Γ' e` has the same full cycle type as `(modularTriple Γ' e).σ0`. -/
+theorem fullCycleType_permR (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    (permR Γ' e).fullCycleType = (modularTriple Γ' e).σ0.fullCycleType := by
+  rw [Perm.fullCycleType_eq_of_isConj (isConj_permR_σ0_inv Γ' e), Perm.fullCycleType_inv]
+
+/-- `permR Γ' e` has as many orbits as `(modularTriple Γ' e).σ0`. -/
+theorem orbitCount_permR (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    orbitCount (permR Γ' e) = orbitCount (modularTriple Γ' e).σ0 := by
+  rw [orbitCount_def, orbitCount_def, ← Perm.card_fullCycleType, ← Perm.card_fullCycleType,
+    fullCycleType_permR]
 
 /-- `permR Γ' e` has order dividing `3`. -/
 @[simp] theorem permR_pow_three (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
@@ -458,6 +476,13 @@ theorem conjJAut_mk (γ : SL(2, ℤ)) :
 @[simp] theorem conjJAut_symm : conjJAut.symm = conjJAut :=
   MulEquiv.ext fun g ↦ conjJAut.symm_apply_eq.mpr (conjJAut_conjJAut g).symm
 
+/-- Mapping a subgroup along the involution `conjJAut` twice gives it back. -/
+@[simp] theorem map_conjJAut_map_conjJAut (Γ' : Subgroup PSL(2, ℤ)) :
+    (Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))).map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ)) = Γ' := by
+  rw [Subgroup.map_map]
+  convert Subgroup.map_id Γ'
+  exact MonoidHom.ext conjJAut_conjJAut
+
 /-- `conjJAut` fixes `S` in `PSL(2, ℤ)`. -/
 @[simp] theorem conjJAut_S : conjJAut (S : PSL(2, ℤ)) = S := by
   rw [conjJAut_mk, SpecialLinearGroup.conjJ_S, QuotientGroup.eq,
@@ -506,11 +531,7 @@ theorem equivalent_mirror_modularTriple (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2,
     (e' : PSL(2, ℤ) ⧸ Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ)) ≃ Fin n) :
     (modularTriple (Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))) e').Equivalent
       (modularTriple Γ' e).mirror := by
-  have hmap : (Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))).map
-      (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ)) = Γ' := by
-    rw [Subgroup.map_map]
-    convert Subgroup.map_id Γ'
-    exact MonoidHom.ext conjJAut_conjJAut
+  have hmap := map_conjJAut_map_conjJAut Γ'
   rw [← IsoClass.mk_eq_mk_iff,
     IsoClass.mk_eq_mk_iff.mpr
       (equivalent_modularTriple _ e' ((TauCeti.QuotientGroup.congrOfMapEq conjJAut hmap).trans e)),
@@ -530,6 +551,16 @@ theorem millington {Γ₁ Γ₂ : Subgroup PSL(2, ℤ)}
     TriangleGroup.cosetTriple_equivalent_cosetTriple_iff]
   simp_rw [← MulAction.mem_orbit_iff, TauCeti.mem_orbit_conjAct_iff]
   exact Subgroup.exists_map_conj_comap_eq_iff modularEquiv Γ₁ Γ₂
+
+/-- `Γ'` is conjugate in `PSL(2, ℤ)` to its mirror `Γ'.map conjJAut` exactly when its modular
+triple is isomorphic to its mirror triple. -/
+theorem exists_conjAct_smul_eq_map_conjJAut_iff (Γ' : Subgroup PSL(2, ℤ))
+    (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    (∃ g : ConjAct PSL(2, ℤ), g • Γ' = Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))) ↔
+      (modularTriple Γ' e).Equivalent (modularTriple Γ' e).mirror := by
+  have hmap := map_conjJAut_map_conjJAut Γ'
+  rw [← millington e ((TauCeti.QuotientGroup.congrOfMapEq conjJAut hmap).trans e),
+    modularTriple_congrOfMapEq_conjJAut]
 
 /-- **Pointed Millington criterion for `PSL(2, ℤ)`.** Two modular triples marked at their base
 cosets `e₁ 1` and `e₂ 1` define the same marked isomorphism class if and only if `Γ₁ = Γ₂`. -/
@@ -786,7 +817,7 @@ theorem natCard_orbit_ofIndex_eq_div_automorphismOrder [NeZero n]
     (ω : MulAction.orbitRel.Quotient (ConjAct PSL(2, ℤ)) (Subgroup.ofIndex PSL(2, ℤ) n)) :
     Nat.card (MulAction.orbitRel.Quotient.orbit ω) =
       n / (modularConnectedIsoClassEquiv ω).val.automorphismOrder :=
-  Quotient.inductionOn' ω fun Γ' ↦ by
+  Quotient.inductionOn ω fun Γ' ↦ by
     let e := Γ'.val.quotientEquivFin (Subgroup.mem_ofIndex.mp Γ'.property)
     rw [MulAction.orbitRel.Quotient.orbit_mk, Nat.card_congr (Subgroup.orbitOfIndexEquiv Γ'),
       natCard_orbit_conjAct_eq_div_automorphismGroup Γ'.val e,
@@ -842,7 +873,7 @@ theorem infinite_ofIndex_zero : Infinite (Subgroup.ofIndex PSL(2, ℤ) 0) :=
   Infinite.of_surjective
     (Quotient.mk'' : Subgroup.ofIndex PSL(2, ℤ) 0 →
       MulAction.orbitRel.Quotient (ConjAct PSL(2, ℤ)) (Subgroup.ofIndex PSL(2, ℤ) 0))
-    fun q ↦ Quotient.inductionOn' q fun H ↦ ⟨H, rfl⟩
+    fun q ↦ Quotient.inductionOn q fun H ↦ ⟨H, rfl⟩
 
 /-! ### Computable conjugacy-class and subgroup counts -/
 

@@ -52,8 +52,8 @@ theorem IsPreBrownianReal.integral_pow_two_mul_sub (hB : IsPreBrownianReal B P) 
     (m : ℕ) :
     ∫ ω, (B s ω - B t ω) ^ (2 * m) ∂P = (2 * m - 1 : ℕ)‼ * dist s t ^ m := by
   have h := (hB.hasLaw_sub s t).integral_comp (f := fun x : ℝ ↦ x ^ (2 * m)) (by fun_prop)
-  have hm := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nndist s t) m
-  simp only [sub_zero, coe_nndist] at hm
+  have hm := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nnDist s t) m
+  simp only [sub_zero, coe_nnDist] at hm
   simpa only [Function.comp_apply, Pi.sub_apply, mul_comm] using h.trans hm
 
 end ProbabilityTheory

@@ -186,7 +186,8 @@ private def inclC : ℕ × ℤ →+ ℤ × ℤ := (Nat.castAddMonoidHom ℤ).pro
 
 /-- The exponents of the monomial `α ^ m 0 * γ ^ m 1` in `R[α^±, γ]`. -/
 private noncomputable def monomialA : (Fin 2 →₀ ℕ) →+ ℤ × ℕ :=
-  ((Nat.castAddMonoidHom ℤ).comp (Finsupp.applyAddHom 0)).prod (Finsupp.applyAddHom 1)
+  ((Nat.castAddMonoidHom ℤ).comp (FunLike.evalAddMonoidHom (Fin 2 →₀ ℕ) 0)).prod
+    (FunLike.evalAddMonoidHom (Fin 2 →₀ ℕ) 1)
 
 private theorem inclA_injective : Function.Injective inclA := by
   rw [inclA, AddMonoidHom.coe_prodMap]
@@ -199,7 +200,7 @@ private theorem inclC_injective : Function.Injective inclC := by
 private theorem monomialA_injective : Function.Injective monomialA := by
   intro m m' h
   simp only [monomialA, AddMonoidHom.prod_apply, AddMonoidHom.coe_comp, Function.comp_apply,
-    Finsupp.applyAddHom_apply, Nat.coe_castAddMonoidHom, Prod.mk.injEq, Nat.cast_inj] at h
+    FunLike.evalAddMonoidHom_apply, Nat.coe_castAddMonoidHom, Prod.mk.injEq, Nat.cast_inj] at h
   ext k
   fin_cases k
   exacts [h.1, h.2]
@@ -312,7 +313,7 @@ private theorem algebraMap_away_eq_zero_of_chartEvalA {h : coordinateHopfAlgebra
   have hu' : pointsMulEquiv (R := R) (A := L) 2 (toConv τ) 0 0 = u := by
     rw [coe_pointsMulEquiv_toConv, hu]
   rw [← coe_pointsMulEquiv_toConv τ 1 0, ← coe_pointsMulEquiv_toConv τ 0 1]
-  exact (Matrix.SpecialLinearGroup.upperLeftSection_mul_transvection_eq _ u hu').symm
+  exact ((Matrix.SpecialLinearGroup.upperLeftSection_mul_transvection_eq_iff _ u).2 hu').symm
 
 /-- A right invariant vanishing at the section over `D(c)` vanishes after inverting `c`. -/
 private theorem algebraMap_away_eq_zero_of_chartEvalC {h : coordinateHopfAlgebra R 2}
@@ -337,7 +338,7 @@ private theorem algebraMap_away_eq_zero_of_chartEvalC {h : coordinateHopfAlgebra
   have hv' : pointsMulEquiv (R := R) (A := L) 2 (toConv τ) 1 0 = v := by
     rw [coe_pointsMulEquiv_toConv, hv]
   rw [← coe_pointsMulEquiv_toConv τ 0 0, ← coe_pointsMulEquiv_toConv τ 1 1]
-  exact (Matrix.SpecialLinearGroup.lowerLeftSection_mul_transvection_eq _ v hv').symm
+  exact ((Matrix.SpecialLinearGroup.lowerLeftSection_mul_transvection_eq_iff _ v).2 hv').symm
 
 /-- A right invariant vanishing at the section over `D(a)` is zero. -/
 private theorem eq_zero_of_chartEvalA_eq_zero {h : coordinateHopfAlgebra R 2}

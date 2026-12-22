@@ -111,6 +111,12 @@ variable {𝒜 d} in
 theorem mem_veronese_of_mem {k : ℕ} {x : A} (hx : x ∈ 𝒜 (d * k)) : x ∈ veronese 𝒜 d :=
   Submodule.mem_iSup_of_mem k hx
 
+variable {𝒜} in
+/-- The `d`-th power of a homogeneous element belongs to the `d`-th Veronese subalgebra. -/
+theorem pow_mem_veronese_of_mem {n : ℕ} {x : A} (hx : x ∈ 𝒜 n) :
+    x ^ d ∈ veronese 𝒜 d :=
+  mem_veronese_of_mem (by simpa only [smul_eq_mul] using SetLike.pow_mem_graded d hx)
+
 variable {𝒜 d} in
 /-- The Veronese subalgebra is the smallest subalgebra containing the components `𝒜 (d k)`. -/
 theorem veronese_le_iff {S : Subalgebra R A} :
@@ -152,7 +158,7 @@ theorem iSup_veroneseGrading_eq_top : ⨆ k, veroneseGrading 𝒜 d k = ⊤ := b
     Subtype.val_injective
   simp only [Submodule.map_iSup, map_veroneseGrading, Submodule.map_top]
   ext x
-  simp [LinearMap.mem_range, mem_veronese]
+  simp [mem_veronese]
 
 /-- The degree-zero part of the Veronese subalgebra is the degree-zero part `𝒜 0` of `A`, as
 rings. -/
@@ -286,7 +292,8 @@ theorem irrelevant_le_map_veroneseMap [NeZero d] (f : 𝒜 →+*ᵍ ℬ)
     (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f) :
     HomogeneousIdeal.irrelevant (veroneseGrading ℬ d) ≤
       (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).map (veroneseMap d f) := by
-  set J := (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).toIdeal.map (veroneseMap d f)
+  set J := (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).toIdeal.map
+    (veroneseMap d f : veronese 𝒜 d →+* veronese ℬ d)
   -- The components of degree `d k`, `k > 0`, of every element of `B` lie in `J`, by induction
   -- along the span of the image of `f` over `ℬ 0`.
   have key (b : B) (k : ℕ) (hk : 0 < k) :
@@ -299,7 +306,7 @@ theorem irrelevant_le_map_veroneseMap [NeZero d] (f : 𝒜 →+*ᵍ ℬ)
       have ha : (⟨decompose 𝒜 a (d * k), mem_veronese_of_mem (SetLike.coe_mem _)⟩ :
           veronese 𝒜 d) ∈ veroneseGrading 𝒜 d k :=
         mem_veroneseGrading.2 (SetLike.coe_mem _)
-      convert Ideal.mem_map_of_mem (veroneseMap d f)
+      convert Ideal.mem_map_of_mem (veroneseMap d f : veronese 𝒜 d →+* veronese ℬ d)
         (HomogeneousIdeal.mem_irrelevant_of_mem (veroneseGrading 𝒜 d) hk ha) using 1
       refine Subtype.ext ?_
       simp

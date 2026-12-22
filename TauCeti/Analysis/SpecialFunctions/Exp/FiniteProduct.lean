@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+
+/-!
+# Factorial bounds for products of powers
+
+A product of nonnegative powers is bounded by a product of factorials times the exponential
+of the sum of the bases. In the square-root estimate, a small increase in the scale of the
+bases converts the Euclidean radius bound into a growth bound with rate `L`.
+
+## Main results
+
+* `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
+* `Finset.sqrt_prod_pow_le_exp_of_sum_le`: the square-root form with growth rate `L`.
+
+## Provenance
+
+* This is the scalar estimate in `sqrt_prod_pow_le_exp` in
+  [`JetConjugatesAndBounds.lean` of lsernau/grh-lean][short-proof].
+* Ports the approach of @sqrt-of-2,
+  [Tau Ceti PR #49967](https://github.com/TauCetiProject/TauCeti/pull/49967).
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Kernels/JetConjugatesAndBounds.lean
+-/
+
+public section
+
+namespace Finset
+
+open Real
+
+/-- Bound a product of powers by the corresponding factorial product and the exponential
+of the sum of the bases. The scale `t` lets the same bound trade the factorial prefactor
+against the exponential rate. -/
+theorem prod_pow_le_prod_factorial_mul_exp_sum_div {ι : Type*} (s : Finset ι)
+    (x : ι → ℝ) (n : ι → ℕ) {t : ℝ} (ht : 0 < t) (hx : ∀ i ∈ s, 0 ≤ x i) :
+    (∏ i ∈ s, x i ^ n i) ≤ (∏ i ∈ s, ((n i).factorial : ℝ) * t ^ n i) *
+      exp ((∑ i ∈ s, x i) / t) := by
+  rw [div_eq_mul_inv, sum_mul, exp_sum, ← prod_mul_distrib]
+  simp only [← div_eq_mul_inv]
+  refine prod_le_prod₀ (fun i hi ↦ pow_nonneg (hx i hi) _) fun i hi ↦ ?_
+  have h := (div_le_iff₀ (by positivity : (0 : ℝ) < (n i).factorial)).mp
+    (pow_div_factorial_le_exp _ (div_nonneg (hx i hi) ht.le) (n i))
+  rw [div_pow] at h
+  calc
+    x i ^ n i ≤ (exp (x i / t) * (n i).factorial) * t ^ n i :=
+      (div_le_iff₀ (pow_pos ht _)).mp h
+    _ = ((n i).factorial : ℝ) * t ^ n i * exp (x i / t) := by ring
+
+/-- If the sum of the nonnegative bases is at most `T * (2 * L + 2) * R`, the square
+root of their product of powers is bounded by an exponential of rate `L` in `R`.
+The constant retains each individual exponent and its factorial, with `T = exp u`. -/
+theorem sqrt_prod_pow_le_exp_of_sum_le {ι : Type*} (s : Finset ι)
+    (x : ι → ℝ) (n : ι → ℕ) {u L R : ℝ} (hL : 0 < L)
+    (hx : ∀ i ∈ s, 0 ≤ x i) (hs : ∑ i ∈ s, x i ≤ exp u * (2 * L + 2) * R) :
+    √(∏ i ∈ s, x i ^ n i) ≤
+      exp ((∑ i ∈ s, ((n i : ℝ) / L + log (n i).factorial + n i * u)) / 2 + L * R) := by
+  have hR : 0 ≤ R := by
+    have h := (sum_nonneg hx).trans hs
+    exact nonneg_of_mul_nonneg_right h (by positivity)
+  let t := exp (u + L⁻¹)
+  have ht : 0 < t := exp_pos _
+  have ht_eq : t = exp u * exp L⁻¹ := exp_add _ _
+  have hlog : log t = u + L⁻¹ := log_exp _
+  have hrate : (∑ i ∈ s, x i) / t ≤ 2 * (L * R) := by
+    apply (div_le_iff₀ ht).mpr
+    calc
+      ∑ i ∈ s, x i ≤ exp u * (2 * L + 2) * R := hs
+      _ = 2 * (L * R) * (exp u * (1 + L⁻¹)) := by field_simp
+      _ ≤ 2 * (L * R) * t := by
+        rw [ht_eq]
+        exact mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (by simpa [add_comm] using add_one_le_exp L⁻¹) (exp_pos _).le)
+          (by positivity)
+  have hfactor (i : ι) : ((n i).factorial : ℝ) * t ^ n i =
+      exp ((n i : ℝ) / L + log (n i).factorial + n i * u) := by
+    calc
+      _ = exp (log (n i).factorial) * exp ((n i : ℝ) * log t) := by
+        rw [exp_log (by positivity : (0 : ℝ) < (n i).factorial), exp_natCast_mul, exp_log ht]
+      _ = _ := by
+        rw [← exp_add, hlog]
+        congr 1
+        ring
+  calc
+    _ ≤ √((∏ i ∈ s, ((n i).factorial : ℝ) * t ^ n i) * exp (2 * (L * R))) := by
+      apply sqrt_le_sqrt
+      exact (prod_pow_le_prod_factorial_mul_exp_sum_div s x n ht hx).trans
+        (mul_le_mul_of_nonneg_left (exp_le_exp.mpr hrate) (by positivity))
+    _ = _ := by
+      simp_rw [hfactor, ← exp_sum, ← exp_add, ← exp_half]
+      congr 1
+      ring
+
+end Finset

@@ -20,6 +20,9 @@ bounds the distance from `φ (γ t)` to `φ x` and `K` the speed of `φ ∘ γ`
 constant loop at `x`, with bounded speed in the chart at `x`, tends to `0`
 (`TauCeti.IsWeaklyExact.tendsto_capArea_nhds_zero`), and their actions converge to the action
 `-∫₀¹ H(t, x) dt` of the constant loop (`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction`).
+For constant loops along a curve converging to `x` no regularity is needed, and for an autonomous
+Hamiltonian `H₀` their actions converge to `-H₀ x`
+(`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_const`).
 
 Consequently, a limit of actions of such loops lies in the contractible action spectrum of the
 limit Hamiltonian as soon as the constant loop at `x` is one of its `1`-periodic orbits
@@ -41,6 +44,9 @@ the `π₁`-sensitive Hofer–Zehnder capacity by a spectral invariant.
   with bounded speed have cap areas tending to `0`.
 * `TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction`: the actions of such loops converge to
   the action of the constant loop.
+* `TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_const`: for an autonomous Hamiltonian, the
+  actions of the constant loops along a curve converge to the action of the constant loop at its
+  limit.
 * `TauCeti.SmoothTwoForm.mem_contractibleActionSpectrum_of_tendsto`: the limit of their actions
   lies in the spectrum of the limit Hamiltonian when the constant loop is a periodic orbit.
 
@@ -316,6 +322,26 @@ theorem IsWeaklyExact.tendsto_contractibleLoopAction (hω : IsSmoothForm I 0 ω)
     (contractibleLoopAction_def _ _ _).symm
 
 end Action
+
+/-! ### Constant loops along a convergent curve -/
+
+section ConstantLoop
+
+variable {ω : RoughForm I M ℝ 2} {Ham₀ : M → ℝ}
+
+/-- **Actions of constant loops along a convergent curve.** For a weakly exact form and an
+autonomous Hamiltonian `Ham₀` continuous at `x`, if `γ` tends to `x` along a filter `l`, the
+actions of the constant loops at the points `γ i` tend to the action `-Ham₀ x` of the constant loop
+at `x`. Unlike `TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction`, no regularity of `ω` is
+needed: the constant loops have constant caps. -/
+theorem IsWeaklyExact.tendsto_contractibleLoopAction_const {ι : Type*} {l : Filter ι}
+    {γ : ι → M} {x : M} (hw : IsWeaklyExact ω) (hHam₀ : ContinuousAt Ham₀ x)
+    (hγ : Tendsto γ l (𝓝 x)) :
+    Tendsto (fun i ↦ contractibleLoopAction ω (fun _ ↦ Ham₀) fun _ ↦ γ i) l (𝓝 (-Ham₀ x)) := by
+  simp only [hw.contractibleLoopAction_const_autonomous]
+  exact (hHam₀.tendsto.comp hγ).neg
+
+end ConstantLoop
 
 namespace SmoothTwoForm
 

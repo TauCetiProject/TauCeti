@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import Mathlib.Data.Set.List
@@ -44,6 +44,8 @@ defined in `TauCeti/GroupTheory/Coxeter/Basic.lean`.
   parabolic subgroup of `Set.range f`.
 * `CoxeterSystem.length_parabolicHom`: **it preserves lengths.**
 * `CoxeterSystem.parabolicHom_injective`: **it is injective.**
+* `CoxeterSystem.card_parabolic_range`: so the standard parabolic subgroup of `Set.range f` has the
+  order of `W`.
 * `CoxeterSystem.isReduced_map_iff`: a word is reduced exactly when its image is.
 * `CoxeterSystem.bruhatLE_parabolicHom_iff`: **it embeds the Bruhat order as an induced
   suborder.**
@@ -70,10 +72,20 @@ theorem simple_mem_parabolic_iff (cs : CoxeterSystem M W) {J : Set B} {i : B} :
   -- indices give distinct simple reflections.
   refine ⟨fun h ↦ ?_, cs.simple_mem_parabolic⟩
   obtain ⟨ω, hred, hωJ, hω⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic h
-  have hlen : ω.length = 1 := by rw [← hred.eq, hω, length_simple]
-  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hlen
-  rw [wordProd_singleton] at hω
-  exact cs.simple_injective hω ▸ hωJ j (List.mem_singleton_self j)
+  obtain rfl := hred.eq_singleton_of_wordProd_eq_simple hω
+  exact hωJ i (List.mem_singleton_self i)
+
+/-- Every left descent of an element of `cs.parabolic J` has its index in `J`. -/
+theorem mem_of_isLeftDescent_of_mem_parabolic (cs : CoxeterSystem M W) {J : Set B} {w : W}
+    (hw : w ∈ cs.parabolic J) {i : B} (hi : cs.IsLeftDescent w i) : i ∈ J :=
+  cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent hw hi)
+
+/-- An element of `W_I` has minimal length in its coset modulo `W_J` when the two sets
+of nodes are disjoint. -/
+theorem isMinimalCosetRep_of_mem_parabolic_of_disjoint (cs : CoxeterSystem M W) {I J : Set B}
+    {u : W} (hu : u ∈ cs.parabolic I) (hIJ : Disjoint I J) : cs.IsMinimalCosetRep J u := by
+  refine cs.isMinimalCosetRep_iff.mpr fun j hj hd ↦ Set.disjoint_left.mp hIJ ?_ hj
+  exact cs.mem_of_isLeftDescent_of_mem_parabolic (inv_mem hu) (cs.isLeftDescent_inv_iff.mpr hd)
 
 variable (cs : CoxeterSystem M W) (cs' : CoxeterSystem M' W') {f : B → B'}
 
@@ -147,6 +159,13 @@ theorem parabolicHom_injective : Function.Injective (cs.parabolicHom cs' hf) :=
   injective_of_exchange (cs := cs) _ cs'.length
     (fun i j ↦ by rw [parabolicHom_simple, parabolicHom_simple, orderOf_simple_mul_simple, hf])
     (isLeast_length_parabolicHom cs hf) (exchange_parabolicHom cs hf)
+
+include cs hf in
+/-- **The standard parabolic subgroup of `Set.range f` has the order of `W`**: it is the injective
+image of `CoxeterSystem.parabolicHom`. -/
+theorem card_parabolic_range : Nat.card (cs'.parabolic (Set.range f)) = Nat.card W := by
+  rw [← range_parabolicHom cs hf]
+  exact (Nat.card_congr (MonoidHom.ofInjective (parabolicHom_injective cs hf)).toEquiv).symm
 
 include hf in
 /-- A word in `B` is reduced exactly when its image under `f` is reduced in `W'`. -/

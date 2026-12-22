@@ -103,9 +103,7 @@ theorem charWeight_intCast [NeZero N] (huv : u * v ∣ N) (x : Fin 2 → ℤ) :
   simp only [charWeight, Function.comp_apply]
   have h1 : (((x 1 : ZMod N).val : ℕ) : ZMod v) = (x 1 : ZMod v) := by
     rw [ZMod.natCast_val, ZMod.cast_intCast hv]
-  have hdvd : v ∣ (x 0 : ZMod N).val ↔ (v : ℤ) ∣ x 0 := by
-    rw [← ZMod.natCast_eq_zero_iff, ZMod.natCast_val,
-      ZMod.cast_intCast hv, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have hdvd := ZMod.dvd_val_intCast_iff hv (x 0)
   rw [h1]
   simp only [hdvd]
   split_ifs with h

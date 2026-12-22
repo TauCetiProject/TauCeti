@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!

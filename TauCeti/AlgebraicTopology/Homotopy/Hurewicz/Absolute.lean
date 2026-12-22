@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
-public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 
 /-!
 # The absolute Hurewicz theorem
@@ -409,6 +410,11 @@ def hurewiczUliftAddEquiv (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin 
     convert (bijective_hurewicz_ulift hX).comp Additive.toMul.bijective using 1
     funext a
     exact hurewiczUliftIntHom_apply X x (n + 1) a
+
+/-- The forward homomorphism of the integral Hurewicz equivalence is the integral Hurewicz map. -/
+theorem hurewiczUliftAddEquiv_toAddMonoidHom
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x)) :
+    (hurewiczUliftAddEquiv hX).toAddMonoidHom = hurewiczUliftIntHom X x (n + 1) := (rfl)
 
 /-- `HomotopyGroup.hurewiczUliftAddEquiv` evaluates `hurewiczHom` at `1 : ULift.{u} ℤ`. -/
 @[simp]

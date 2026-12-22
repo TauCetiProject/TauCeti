@@ -35,6 +35,8 @@ consumed by Kolmogorov's zero-one law.
   its characterisations.
 * `Measurable.dependsOn_of_tailEvents`, `MeasurableSet.dependsOn_of_tailEvents`: tail-measurable
   functions and tail events do not see finitely many coordinates.
+* `TauCeti.Probability.measurableSet_tailEvents_iff_dependsOn`: conversely, the tail events are the
+  measurable events that do not see finitely many coordinates.
 * `TauCeti.Probability.measurable_comp_tailEvents`: reindexing along a finite-to-one map is
   measurable for the tail σ-algebras.
 * `TauCeti.Probability.comap_comp_tailEvents`, `TauCeti.Probability.comap_comp_smul_tailEvents`:
@@ -126,6 +128,14 @@ namespace TauCeti
 namespace Probability
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+
+/-- **Tail events are the events insensitive to finitely many coordinates.** An event is a tail
+event iff it is measurable for the product σ-algebra and, for every finite set `Λ` of coordinates,
+depends only on the coordinates outside `Λ`. -/
+theorem measurableSet_tailEvents_iff_dependsOn {s : Set (∀ i, X i)} :
+    MeasurableSet[tailEvents] s ↔ MeasurableSet s ∧ ∀ Λ : Finset ι, DependsOn (· ∈ s) (↑Λ)ᶜ := by
+  simp only [measurableSet_tailEvents_iff, measurableSet_cylinderEvents_iff_dependsOn, forall_and,
+    forall_const]
 
 /-- Reindexing a product `ι → S` along a finite-to-one map `σ : ι' → ι`, `ω ↦ ω ∘ σ`, is measurable
 for the tail σ-algebras. -/

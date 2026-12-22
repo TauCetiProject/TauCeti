@@ -7,14 +7,17 @@ module
 
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Unit square classes in a Henselian local ring
 
 When two is invertible, a unit of a Henselian local ring is a square exactly when its residue
 is a square. With finite residue field, any nonsquare unit represents the only nontrivial unit
-square class. These are the square tests used to select the two unimodular bilinear forms of
-each positive rank.
+square class, so a product of two units is a square exactly when both or neither of them is,
+and a finite product of units is a square exactly when an even number of its factors are not.
+These are the square tests used to select the two unimodular bilinear forms of each positive
+rank.
 
 The root lifting uses `TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq`; the finite
 field calculation uses Mathlib's `FiniteField.isSquare_iff` and `FiniteField.pow_dichotomy`.
@@ -68,5 +71,33 @@ theorem isSquare_mul_iff_of_not_isSquare [Finite (ResidueField R)]
     isSquare_iff_residue_isSquare h2 ha, FiniteField.isSquare_iff hchar ha0]
   rcases FiniteField.pow_dichotomy hchar ha0 with h | h <;>
     simp [h, Ring.neg_one_ne_one_of_char_ne_two hchar]
+
+/-- With finite residue field of odd characteristic, the unit square classes form a group of order
+two: a product of two units is a square exactly when both or neither of them is a square. -/
+theorem isSquare_mul_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {a b : R}
+    (ha : IsUnit a) (hb : IsUnit b) : IsSquare (a * b) ↔ (IsSquare a ↔ IsSquare b) := by
+  by_cases hbsq : IsSquare b
+  · simp [hb.isSquare_mul_iff_right hbsq, hbsq]
+  · rw [isSquare_mul_iff_of_not_isSquare h2 ha hb hbsq]
+    tauto
+
+open Finset in
+/-- With finite residue field of odd characteristic, a finite product of units is a square exactly
+when an even number of the factors are not squares. -/
+theorem isSquare_prod_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {ι : Type*}
+    {s : Finset ι} {c : ι → R} [DecidablePred fun i ↦ IsSquare (c i)]
+    (hc : ∀ i ∈ s, IsUnit (c i)) :
+    IsSquare (∏ i ∈ s, c i) ↔ Even #{i ∈ s | ¬IsSquare (c i)} := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hs : ∀ i ∈ s, IsUnit (c i) := fun i hi ↦ hc i (mem_insert_of_mem hi)
+    rw [prod_insert ha, isSquare_mul_iff h2 (hc a (mem_insert_self a s)) (IsUnit.prod_iff.mpr hs),
+      ih hs, filter_insert]
+    by_cases hca : IsSquare (c a)
+    · simp [hca]
+    · simp only [hca, not_false_eq_true, ↓reduceIte, false_iff]
+      rw [card_insert_of_notMem (by simp [ha]), Nat.even_add_one]
 
 end TauCeti.HenselianLocalRing

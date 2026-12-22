@@ -1,0 +1,701 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+
+/-!
+# The `H^{m+2}` estimate up to a flat boundary, uniformly in the coefficients
+
+Let `Ω` be a half-space `{x | c < ⟪x, ν⟫}`, or more generally a convex open set mapped into
+itself by every translation orthogonal to `ν ≠ 0`, let `m ≥ 0`, and let `u ∈ H¹₀(Ω)` be a weak
+solution of the Dirichlet problem
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
+
+where `a` is uniformly elliptic with constants `λ ≤ Λ`, `K`-Lipschitz, and has entries of class
+`C^{m+1}` on `Ω` whose derivatives of orders `2 ≤ l ≤ m + 1` are bounded on `Ω`. Then
+`u ∈ H^{m+2}(Ω)`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_mapsTo_of_contDiffOn`). This file
+proves the accompanying estimate with a constant that depends on the coefficients only through
+their bounds (`TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`, with the half-space
+case `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_halfSpace`): if
+
+`Λ ≤ M λ`, `K ≤ M λ`, `‖Dˡ aⁱʲ‖ ≤ M λ` on `Ω` (`2 ≤ l ≤ m + 1`) and `|F|_{l,2} ≤ D λ` (`l ≤ m`),
+
+then the element `W ∈ W^{m+2,2}(Ω)` with the value of `u` satisfies
+
+`|W|_{l,2} ≤ C (D + ‖u‖_{H¹(Ω)})` for every `l ≤ m + 2`,
+
+with `C` depending only on the dimension, `m` and `M`. It is the flat model of the global
+estimate of Evans (§6.3.2, Theorem 5) and Gilbarg–Trudinger (Theorem 8.13): flattening the
+boundary of a domain of class `C^{m+2}` turns the equation in each chart into one of this form,
+with coefficient bounds fixed by the chart. The case `m = 0` is the estimate of
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo`.
+
+The `Lᵖ` form of division by a coefficient bounded below, used for the normal derivative, is
+`TauCeti.Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le`.
+
+## The argument
+
+The proof is an induction on `m` that follows the regularity proof, keeping track of the
+seminorms. Suppose the estimate holds at order `m`, with constant `C`, and that the data are of
+order `m + 1`. By regularity `u` is the value of some `U ∈ W^{m+3,2}(Ω)`, and the estimate of
+order `m` bounds the seminorms of `U` of order at most `m + 2` by `Q = C (D + ‖u‖)`.
+
+* **Tangential directions.** For `τ` orthogonal to `ν` with `‖τ‖ ≤ 1`, the derivative `∂_τ u`
+  lies in `H¹₀(Ω)` (`TauCeti.PDE.UniformlyEllipticOn.exists_hasWeakLineDerivOn_of_mapsTo`) and
+  solves the differentiated equation, whose forcing has its seminorms bounded in terms of those
+  of `F`, of the coefficients and of `U` (in the `TauCeti.PDE` namespace,
+  `exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_and_seminorm_le_of_wkp_top`).
+  The estimate of order `m`, applied to `∂_τ u`, bounds the seminorms of `∂_τ U` of order at most
+  `m + 2`.
+* **The normal direction.** With `e = ν / ‖ν‖`, the equation, holding almost everywhere, gives
+  `ρ ∂_e ∂_e u = z` for `ρ = ⟪e, a e⟫ ≥ λ` and a `z ∈ W^{m+1,2}(Ω)` built from `F`, the
+  coefficients and the derivatives of the `∂_τ U`; the Leibniz estimate bounds the seminorms of
+  `z`, and dividing by `ρ` bounds those of `∂_e ∂_e U`.
+* **Assembly.** Every first derivative of `U` is `⟪e, y⟫ ∂_e U + ∂_{P y} U` with `P y` tangential,
+  and every first derivative of `∂_e U` is `⟪e, y⟫ ∂_e ∂_e U + ∂_e ∂_{P y} U`, so
+  `|U|_{m+3,2} ≤ ∑ᵢ |∂ᵢU|_{m+2,2}` is bounded by the two previous steps.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §6.3.2, Theorem 5.
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 8.13.
+-/
+
+public section
+
+noncomputable section
+
+open Filter InnerProductSpace MeasureTheory Set TopologicalSpace
+open scoped ContDiff ENNReal InnerProductSpace NNReal
+
+namespace TauCeti
+
+namespace PDE
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+local notation "E" => EuclideanSpace ℝ ι
+
+/-- The statement of the flat `H^{m+2}` estimate with constant `C`, which the induction on `m`
+carries; it is `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`. -/
+private def FlatHigherOrderEstimate (m : ℕ) (M C : ℝ) : Prop :=
+  ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega : Opens E⦄ ⦃ν : E⦄ ⦃a : E → Matrix ι ι ℝ⦄
+    ⦃lam Lam D : ℝ⦄ ⦃K : ℝ≥0⦄ ⦃F : Wkp mu Omega 2 m⦄ ⦃u : W1p0 mu Omega 2⦄,
+    ν ≠ 0 → Convex ℝ (Omega : Set E) →
+    (∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega) →
+    UniformlyEllipticOn (Omega : Set E) a lam Lam →
+    LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega →
+    (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
+    Lam ≤ M * lam → (K : ℝ) ≤ M * lam →
+    (∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ (Omega : Set E),
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam) →
+    (∀ l (hl : l ≤ m), Wkp.seminorm m l hl F ≤ D * lam) →
+    IsWeakSolutionDirichlet a 0 0 (Wkp.value m F) u →
+    ∃ W : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) W = W1p.value (u : W1p mu Omega 2) ∧
+      ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl W ≤ C * (D + ‖(u : W1p mu Omega 2)‖)
+
+/-- The entries of a coefficient field satisfying the bounds of the estimate represent elements
+of `W^{m+1,∞}(Ω)` whose seminorms are all at most `M λ`: the entries are bounded by `Λ`, their
+first derivatives by the Lipschitz constant `K`, and the higher ones by hypothesis. -/
+private theorem exists_wkp_top_coefficient {mu : Measure E} [mu.IsAddHaarMeasure]
+    {Omega : Opens E} {a : E → Matrix ι ι ℝ} {lam Lam M : ℝ} {K : ℝ≥0}
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega) {m : ℕ}
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega)
+    (hΛ : Lam ≤ M * lam) (hKM : (K : ℝ) ≤ M * lam)
+    (hb : ∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ (Omega : Set E),
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam) (i j : ι) :
+    ∃ A : Wkp mu Omega ∞ (m + 1),
+      (Wkp.value (m + 1) A : E → ℝ) =ᵐ[mu.restrict Omega] (fun x => a x i j) ∧
+      ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl A ≤ M * lam := by
+  refine Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (m + 1)
+    (by exact_mod_cast hsmooth i j) (fun _ _ => ha.upper_nonneg.trans hΛ) fun l hl x hx =>
+      (ha.norm_iteratedFDeriv_apply_apply_le_max Omega.isOpen hK hb i j hl hx).trans
+        (max_le (max_le hΛ hKM) le_rfl)
+
+/-- The base of the induction: the `H²` estimate up to the flat boundary. -/
+private theorem flatHigherOrderEstimate_zero (M : ℝ) :
+    ∃ C, 0 ≤ C ∧ FlatHigherOrderEstimate (ι := ι) 0 M C := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  set c : ℝ := n ^ 2 * (n + 2) ^ 2 * (1 + |M|)
+  have hc : 0 ≤ c := by positivity
+  refine ⟨1 + c * (1 + |M|), by positivity, ?_⟩
+  intro mu _ Omega ν a lam Lam D K F u hν _ hΩ ha hK _ hΛ hKM _ hF hu
+  have hlam := ha.pos
+  obtain ⟨U, hUu, hUn⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_mapsTo hν hΩ hK hu
+  have hF0 : ‖Wkp.value 0 F‖ ≤ D * lam :=
+    (Wkp.seminorm_zero_apply 0 le_rfl F).symm.trans_le (hF 0 le_rfl)
+  have hD : 0 ≤ D := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hF0) hlam
+  set N := ‖(u : W1p mu Omega 2)‖
+  have hN : 0 ≤ N := norm_nonneg _
+  refine ⟨U, by rw [Wkp.value_succ, hUu]; exact Wkp.value_one _, fun l hl =>
+    (Wkp.seminorm_le_norm hl U).trans (hUn.trans ?_)⟩
+  -- `1 + Λ / λ ≤ 1 + |M|` and `(‖F‖ + K ‖u‖) / λ ≤ D + |M| ‖u‖`.
+  have h₁ : 1 + Lam / lam ≤ 1 + |M| := by
+    rw [add_le_add_iff_left, div_le_iff₀ hlam]
+    exact hΛ.trans (mul_le_mul_of_nonneg_right (le_abs_self M) hlam.le)
+  have h₂ : (‖Wkp.value 0 F‖ + K * N) / lam ≤ D + |M| * N := by
+    rw [div_le_iff₀ hlam]
+    have hK' : (K : ℝ) * N ≤ |M| * lam * N :=
+      mul_le_mul_of_nonneg_right (hKM.trans (mul_le_mul_of_nonneg_right (le_abs_self M) hlam.le))
+        hN
+    linarith [hK', hF0]
+  calc N + n ^ 2 * (n + 2) ^ 2 * (1 + Lam / lam) * ((‖Wkp.value 0 F‖ + K * N) / lam)
+      ≤ N + c * (D + |M| * N) := by
+        simp only [c]
+        gcongr
+    _ ≤ (1 + c * (1 + |M|)) * (D + N) := by
+        nlinarith [mul_nonneg hc hD, mul_nonneg (mul_nonneg hc (abs_nonneg M)) hD,
+          mul_nonneg hc hN, mul_nonneg (mul_nonneg hc (abs_nonneg M)) hN]
+
+/-- **The tangential step.** Under the estimate of order `m` with constant `C ≥ 0`, let the data
+be of order `m + 1`, let `u` be the value of `U ∈ W^{m+3,2}(Ω)` whose seminorms of order at most
+`m + 2` are at most `Q`, and let `τ` be orthogonal to `ν` with `‖τ‖ ≤ 1`. Then the seminorms of
+`∂_τ U` of order at most `m + 2` are at most
+`C (D + ((n + 1) ^ (m + 3) 2 ^ (m + 1) |M| + 2) Q)`. -/
+private theorem seminorm_lineDerivL_le_of_flatHigherOrderEstimate {m : ℕ} {M C : ℝ}
+    (h : FlatHigherOrderEstimate (ι := ι) m M C) (hC : 0 ≤ C) {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {ν : E} {a : E → Matrix ι ι ℝ} {lam Lam D Q : ℝ}
+    {K : ℝ≥0} {F : Wkp mu Omega 2 (m + 1)} {u : W1p0 mu Omega 2} (hν : ν ≠ 0)
+    (hΩc : Convex ℝ (Omega : Set E))
+    (hΩ : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+    (hΛ : Lam ≤ M * lam) (hKM : (K : ℝ) ≤ M * lam)
+    (hb : ∀ i j l, 2 ≤ l → l ≤ m + 2 → ∀ x ∈ (Omega : Set E),
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam)
+    (hF : ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl F ≤ D * lam)
+    (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u)
+    (A : ι → ι → Wkp mu Omega ∞ (m + 2))
+    (hA : ∀ i j, (Wkp.value (m + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAb : ∀ i j l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl (A i j) ≤ M * lam)
+    (U : Wkp mu Omega 2 (m + 3)) (hU : Wkp.value (m + 3) U = W1p.value (u : W1p mu Omega 2))
+    (hQ : ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 3) l (hl.trans (Nat.le_succ _)) U ≤ Q)
+    {τ : E} (hτ : ⟪τ, ν⟫_ℝ = 0) (hτ1 : ‖τ‖ ≤ 1) :
+    ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl (Wkp.lineDerivL τ (m + 2) U) ≤
+      C * (D + ((Fintype.card ι + 1 : ℝ) ^ (m + 3) * 2 ^ (m + 1) * |M| + 2) * Q) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  have hlam := ha.pos
+  have hD : 0 ≤ D :=
+    nonneg_of_mul_nonneg_left ((apply_nonneg _ _).trans (hF 0 (Nat.zero_le _))) hlam
+  have hQ0 : 0 ≤ Q := (apply_nonneg _ _).trans (hQ 0 (Nat.zero_le _))
+  set U₁ := Wkp.lowerOrder (m + 2) U
+  have hU₁ : Wkp.value (m + 2) U₁ = W1p.value (u : W1p mu Omega 2) := by
+    rw [← Wkp.value_succ, hU]
+  -- `∂_τ u ∈ H¹₀(Ω)` solves the differentiated equation, with a forcing `G ∈ W^{m,2}(Ω)`.
+  obtain ⟨t, ht⟩ := ha.exists_hasWeakLineDerivOn_of_mapsTo hν hΩc hΩ hK hu hτ
+  obtain ⟨d, G, hd, hG, hGb⟩ :=
+    exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_and_seminorm_le_of_wkp_top m A hA U₁
+      hU₁ ((isWeakSolutionDirichlet_iff _ _).1 hu) τ (α := fun _ => M * lam) (β := fun _ => Q)
+      (fun i j l hl => hAb i j l hl) fun l hl => by
+        rw [Wkp.seminorm_lowerOrder]; exact hQ l hl
+  obtain rfl : d = (t : W1p mu Omega 2) := W1p.ext_value (Lp.ext (hd.ae_eq ht))
+  set D' := D + (n + 1) ^ (m + 3) * 2 ^ (m + 1) * |M| * Q
+  have hGD : ∀ l (hl : l ≤ m), Wkp.seminorm m l hl G ≤ D' * lam := fun l hl => by
+    have hX := pow_mul_sum_choose_mul_le (X := M * lam) (j := 2)
+      (Nat.cast_nonneg (Fintype.card ι)) hQ0 (show l + 1 ≤ m + 1 by omega)
+    rw [abs_mul, abs_of_pos hlam] at hX
+    have hY : 0 ≤ D * lam + (n + 1) ^ (m + 1 + 2) * 2 ^ (m + 1) * (|M| * lam) * Q := by
+      positivity
+    have hGl := hGb l hl
+    beta_reduce at hGl
+    refine hGl.trans ((mul_le_mul_of_nonneg_left (add_le_add (hF (l + 1) _) hX)
+      (norm_nonneg τ)).trans ((mul_le_of_le_one_left hY hτ1).trans_eq ?_))
+    simp only [D']
+    ring
+  -- The estimate of order `m` for `∂_τ u`.
+  obtain ⟨T, hT, hTb⟩ := h mu hν hΩc hΩ ha hK
+    (fun i j => (hsmooth i j).of_le (by norm_cast; omega)) hΛ hKM
+    (fun i j l hl2 hl x hx => hb i j l hl2 (by omega) x hx) hGD
+    ((isWeakSolutionDirichlet_iff _ _).2 hG)
+  have hTU : Wkp.lineDerivL τ (m + 2) U = T :=
+    Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by rw [hU, hT]; exact ht)
+  -- `‖∂_τ u‖_{H¹} ≤ |U|_{1,2} + |U|_{2,2} ≤ 2 Q`.
+  have ht2 : ‖(t : W1p mu Omega 2)‖ ≤ 2 * Q :=
+    (Wkp.norm_le_of_value_eq_lineDerivL U τ (by rw [hTU, hT])).trans
+      ((mul_le_of_le_one_left (add_nonneg (apply_nonneg _ _) (apply_nonneg _ _)) hτ1).trans
+        (by linarith [hQ 1 (by omega), hQ 2 (by omega)]))
+  intro l hl
+  rw [hTU]
+  refine (hTb l hl).trans (mul_le_mul_of_nonneg_left ?_ hC)
+  simp only [D']
+  linarith [ht2]
+
+/-- The coefficient `ρ = ∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of the purely normal second derivative, for a
+unit vector `e`, represents an element of `W^{k,∞}(Ω)` that is at least `λ` almost everywhere on
+`Ω`, with seminorms at most `n² |M| λ` when those of the entries of `a` are at most `M λ`. -/
+private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega : Opens E}
+    {a : E → Matrix ι ι ℝ} {lam Lam M : ℝ} {k : ℕ} {e : E} (he : ‖e‖ = 1)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam) (A : ι → ι → Wkp mu Omega ∞ k)
+    (hA : ∀ i j, (Wkp.value k (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAb : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (A i j) ≤ M * lam) :
+    ∃ R : Wkp mu Omega ∞ k, (Wkp.value k R : E → ℝ) =ᵐ[mu.restrict Omega] (fun x =>
+        ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
+          ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j) ∧
+      (∀ᵐ x ∂mu.restrict Omega, lam ≤ Wkp.value k R x) ∧
+      ∀ l (hl : l ≤ k), Wkp.seminorm k l hl R ≤ (Fintype.card ι : ℝ) ^ 2 * |M| * lam := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  set c : ι → ι → ℝ := fun i j => ⟪e, b i⟫_ℝ * ⟪e, b j⟫_ℝ
+  have heb : ∀ i, ‖⟪e, b i⟫_ℝ‖ ≤ 1 := fun i =>
+    (norm_inner_le_norm e (b i)).trans_eq (by rw [he, one_mul, b.norm_eq_one])
+  have hc : ∀ i j, ‖c i j‖ ≤ 1 := fun i j => by
+    rw [norm_mul]
+    exact (mul_le_mul (heb i) (heb j) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  have hval : (Wkp.value k (∑ i, ∑ j, c i j • A i j) : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => ∑ i, ∑ j, c i j • a x i j := by
+    filter_upwards [Wkp.value_finsetSum_ae k Finset.univ fun i => ∑ j, c i j • A i j,
+      Filter.eventually_all.2 fun i => Wkp.value_finsetSum_ae k Finset.univ fun j => c i j • A i j,
+      Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
+        Wkp.value_smul_ae k (c i j) (A i j),
+      Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j => hA i j]
+      with x h₁ h₂ h₃ h₄
+    rw [h₁]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [h₂ i]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [h₃ i j, Pi.smul_apply, h₄ i j]
+  refine ⟨∑ i, ∑ j, c i j • A i j, hval, ?_, fun l hl => ?_⟩
+  · filter_upwards [hval, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
+    rw [hx]
+    simpa only [he, one_pow, mul_one] using ha.le_sum_sum_inner_mul_inner_smul hxΩ e
+  -- Each term is at most `M λ ≤ |M| λ`, and there are `n²` of them.
+  have hterm : ∀ i j, Wkp.seminorm k l hl (c i j • A i j) ≤ |M| * lam := fun i j => by
+    rw [map_smul_eq_mul]
+    exact (mul_le_of_le_one_left (apply_nonneg _ _) (hc i j)).trans ((hAb i j l hl).trans
+      (mul_le_mul_of_nonneg_right (le_abs_self M) ha.pos.le))
+  exact (Seminorm.apply_sum_sum_le _ _ hterm).trans_eq (mul_assoc _ _ _).symm
+
+omit [DecidableEq ι] in
+/-- The second derivatives `⟪e, y⟫ ∂_e T (P w) + ∂_w T (P y)` of the equation other than the
+purely normal one, for directions `w`, `y` of norm at most one and `P` the projection onto the
+hyperplane orthogonal to the unit vector `e`, have seminorms at most `2 R` when the `T τ` along
+the tangential `τ` of norm at most one have seminorms at most `R`. -/
+private theorem seminorm_smul_lineDerivL_add_lineDerivL_le {mu : Measure E} [mu.IsAddHaarMeasure]
+    {Omega : Opens E} {k : ℕ} {e : E} (he : ‖e‖ = 1) (T : E → Wkp mu Omega 2 (k + 1)) {R : ℝ}
+    (hR : ∀ τ, ⟪τ, e⟫_ℝ = 0 → ‖τ‖ ≤ 1 → ∀ l (hl : l ≤ k + 1), Wkp.seminorm (k + 1) l hl (T τ) ≤ R)
+    {w y : E} (hw : ‖w‖ ≤ 1) (hy : ‖y‖ ≤ 1) {l : ℕ} (hl : l ≤ k) :
+    Wkp.seminorm k l hl (⟪e, y⟫_ℝ • Wkp.lineDerivL e k (T ((ℝ ∙ e)ᗮ.starProjection w)) +
+      Wkp.lineDerivL w k (T ((ℝ ∙ e)ᗮ.starProjection y))) ≤ 2 * R := by
+  set P := (ℝ ∙ e)ᗮ.starProjection
+  have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
+  have hPn : ∀ z : E, ‖z‖ ≤ 1 → ‖P z‖ ≤ 1 := fun z hz =>
+    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le z).trans hz
+  have hT₁ : Wkp.seminorm k l hl (Wkp.lineDerivL e k (T (P w))) ≤ R :=
+    (Wkp.seminorm_lineDerivL_le e hl (T (P w))).trans
+      (by rw [he, one_mul]; exact hR _ (hP _) (hPn w hw) _ _)
+  have hT₂ : Wkp.seminorm k l hl (Wkp.lineDerivL w k (T (P y))) ≤ R :=
+    (Wkp.seminorm_lineDerivL_le w hl (T (P y))).trans
+      ((mul_le_of_le_one_left (apply_nonneg _ _) hw).trans
+        (hR _ (hP _) (hPn y hy) _ _))
+  have hey : ‖⟪e, y⟫_ℝ‖ ≤ 1 := (norm_inner_le_norm e y).trans (by rwa [he, one_mul])
+  refine (map_add_le_add _ _ _).trans ?_
+  rw [map_smul_eq_mul]
+  linarith [mul_le_of_le_one_left (apply_nonneg (Wkp.seminorm k l hl)
+    (Wkp.lineDerivL e k (T (P w)))) hey]
+
+omit [DecidableEq ι] in
+/-- The identity `TauCeti.PDE.ae_value_neg_add_sum_sum_eq_mul` for products with coefficients
+`Aⁱʲ ∈ W^{m+2,∞}(Ω)` representing the entries of `a`: if `Y₁ⁱʲ` and `Y₂ⁱʲ` are the products
+`(∂ⱼU) (∂ᵢAⁱʲ)` and `Rᵢⱼ Aⁱʲ`, then `-F - ∑ᵢⱼ (Y₁ⁱʲ + Y₂ⁱʲ) = ρ ∂_e ∂_e U` almost everywhere. -/
+private theorem ae_value_neg_add_sum_sum_eq_mul_of_wkp_top {m : ℕ} {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {a : E → Matrix ι ι ℝ} {F : Wkp mu Omega 2 (m + 1)}
+    {u : W1p0 mu Omega 2} {e : E} (he : ‖e‖ = 1)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+    (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u)
+    (A : ι → ι → Wkp mu Omega ∞ (m + 2))
+    (hA : ∀ i j, (Wkp.value (m + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    {U : Wkp mu Omega 2 (m + 2)} (hU : Wkp.value (m + 2) U = W1p.value (u : W1p mu Omega 2))
+    {T : E → Wkp mu Omega 2 (m + 2)}
+    (hT : ∀ τ, ⟪τ, e⟫_ℝ = 0 →
+      HasWeakLineDerivOn mu Omega (Wkp.value (m + 2) U) (Wkp.value (m + 2) (T τ)) τ)
+    {Y₁ Y₂ : ι → ι → Wkp mu Omega 2 (m + 1)}
+    (hY₁ : ∀ i j, (Wkp.value (m + 1) (Y₁ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      Wkp.value (m + 1) (Wkp.lineDerivL (EuclideanSpace.basisFun ι ℝ j) (m + 1) U) x *
+        Wkp.value (m + 1) (Wkp.lineDerivL (EuclideanSpace.basisFun ι ℝ i) (m + 1) (A i j)) x)
+    (hY₂ : ∀ i j, (Wkp.value (m + 1) (Y₂ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      Wkp.value (m + 1) (⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ •
+          Wkp.lineDerivL e (m + 1) (T ((ℝ ∙ e)ᗮ.starProjection (EuclideanSpace.basisFun ι ℝ i))) +
+        Wkp.lineDerivL (EuclideanSpace.basisFun ι ℝ i) (m + 1)
+          (T ((ℝ ∙ e)ᗮ.starProjection (EuclideanSpace.basisFun ι ℝ j)))) x *
+        Wkp.value (m + 1) (Wkp.lowerOrder (m + 1) (A i j)) x) :
+    (Wkp.value (m + 1) (-F + ∑ i, ∑ j, (-Y₁ i j + -Y₂ i j)) : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => (∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
+          ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j) *
+        Wkp.value m (Wkp.lineDerivL e m (Wkp.lineDerivL e (m + 1) U)) x := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  set P := (ℝ ∙ e)ᗮ.starProjection
+  -- The products, with the classical derivatives of the entries of `a`.
+  have hY₁' : ∀ i j, (Wkp.value (m + 1) (Y₁ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      fderiv ℝ (fun y => a y i j) x (b i) * Wkp.value (m + 1) (Wkp.lineDerivL (b j) (m + 1) U) x :=
+    fun i j => by
+      filter_upwards [hY₁ i j, Wkp.value_lineDerivL_ae_eq_of_contDiffOn (m + 1) (A i j) (b i)
+        ((hsmooth i j).of_le (by norm_cast; omega)) (hA i j)] with x h₁ h₂
+      rw [h₁, h₂, mul_comm]
+  have hY₂' : ∀ i j, (Wkp.value (m + 1) (Y₂ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      a x i j * Wkp.value (m + 1) (⟪e, b j⟫_ℝ • Wkp.lineDerivL e (m + 1) (T (P (b i))) +
+        Wkp.lineDerivL (b i) (m + 1) (T (P (b j)))) x := fun i j => by
+    have hAi : (Wkp.value (m + 1) (Wkp.lowerOrder (m + 1) (A i j)) : E → ℝ)
+        =ᵐ[mu.restrict Omega] fun x => a x i j := by
+      rw [← Wkp.value_succ]; exact hA i j
+    filter_upwards [hY₂ i j, hAi] with x h₁ h₂
+    rw [h₁, h₂, mul_comm]
+  exact ae_value_neg_add_sum_sum_eq_mul he (fun i j => (hsmooth i j).of_le (by norm_cast; omega))
+    hu hU hT hY₁' hY₂'
+
+/-- **The normal step.** Let `e` be a unit vector, let `F ∈ W^{m+1,2}(Ω)` have seminorms at most
+`D λ`, let the entries of `a` be `C^{m+2}` and represent elements of `W^{m+2,∞}(Ω)` with seminorms
+at most `M λ`, and let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = F`. Suppose `u` is the value of
+`U ∈ W^{m+2,2}(Ω)` with seminorms at most `Q`, whose derivatives `T τ ∈ W^{m+2,2}(Ω)` along the
+directions `τ` orthogonal to `e` with `‖τ‖ ≤ 1` have seminorms at most `R`. Then
+`ρ ∂_e ∂_e u = z` almost everywhere for `ρ = ⟪e, a e⟫` and some `z ∈ W^{m+1,2}(Ω)` with
+
+`|z|_{l,2} ≤ (D + n² (n + 1) ^ (m + 1) 2 ^ (m + 1) |M| (Q + 2 R)) λ` for `l ≤ m + 1`:
+
+`z` is `-F` minus the terms of the equation other than `ρ ∂_e ∂_e u`, each a product that the
+Leibniz estimate bounds. -/
+private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {a : E → Matrix ι ι ℝ} {lam Lam D Q R : ℝ}
+    {F : Wkp mu Omega 2 (m + 1)} {u : W1p0 mu Omega 2} {e : E} (he : ‖e‖ = 1)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+    (hF : ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl F ≤ D * lam)
+    (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u)
+    (A : ι → ι → Wkp mu Omega ∞ (m + 2))
+    (hA : ∀ i j, (Wkp.value (m + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAb : ∀ i j l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl (A i j) ≤ M * lam)
+    (U : Wkp mu Omega 2 (m + 2)) (hU : Wkp.value (m + 2) U = W1p.value (u : W1p mu Omega 2))
+    (hQ : ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl U ≤ Q)
+    (T : E → Wkp mu Omega 2 (m + 2))
+    (hT : ∀ τ, ⟪τ, e⟫_ℝ = 0 →
+      HasWeakLineDerivOn mu Omega (Wkp.value (m + 2) U) (Wkp.value (m + 2) (T τ)) τ)
+    (hR : ∀ τ, ⟪τ, e⟫_ℝ = 0 → ‖τ‖ ≤ 1 → ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl (T τ) ≤ R) :
+    ∃ z : Wkp mu Omega 2 (m + 1), (Wkp.value (m + 1) z : E → ℝ) =ᵐ[mu.restrict Omega] (fun x =>
+        (∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
+          ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j) *
+        Wkp.value m (Wkp.lineDerivL e m (Wkp.lineDerivL e (m + 1) U)) x) ∧
+      ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl z ≤
+        (D + (Fintype.card ι : ℝ) ^ 2 * (Fintype.card ι + 1 : ℝ) ^ (m + 1) * 2 ^ (m + 1) * |M| *
+          (Q + 2 * R)) * lam := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  set P := (ℝ ∙ e)ᗮ.starProjection
+  have hlam := ha.pos
+  -- The products `(∂ⱼU) (∂ᵢAⁱʲ)` and `Rᵢⱼ Aⁱʲ` in `W^{m+1,2}(Ω)`.
+  choose Y₁ hY₁ using fun i j => Wkp.exists_value_ae_eq_mul_top (m + 1)
+    (Wkp.lineDerivL (b j) (m + 1) U) (Wkp.lineDerivL (b i) (m + 1) (A i j))
+  choose Y₂ hY₂ using fun i j => Wkp.exists_value_ae_eq_mul_top (m + 1)
+    (⟪e, b j⟫_ℝ • Wkp.lineDerivL e (m + 1) (T (P (b i))) +
+      Wkp.lineDerivL (b i) (m + 1) (T (P (b j)))) (Wkp.lowerOrder (m + 1) (A i j))
+  refine ⟨-F + ∑ i, ∑ j, (-Y₁ i j + -Y₂ i j),
+    ae_value_neg_add_sum_sum_eq_mul_of_wkp_top he hsmooth hu A hA hU hT hY₁ hY₂, fun l hl => ?_⟩
+  -- The Leibniz estimate bounds each product.
+  have hQ0 : 0 ≤ Q := (apply_nonneg _ _).trans (hQ 0 (Nat.zero_le _))
+  have hML : |M * lam| = |M| * lam := by rw [abs_mul, abs_of_pos hlam]
+  have hY : ∀ i j, Wkp.seminorm (m + 1) l hl (-Y₁ i j + -Y₂ i j) ≤
+      ((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R) :=
+    fun i j => (map_add_le_add _ _ _).trans <| by
+      have hb1 : ∀ k, ‖b k‖ ≤ 1 := fun k => (b.norm_eq_one k).le
+      have hR0 : 0 ≤ R := (apply_nonneg _ _).trans (hR _
+        (inner_starProjection_orthogonal_singleton_eq_zero ℝ e (b i))
+        (((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans (hb1 i)) 0 (Nat.zero_le _))
+      have h₁ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₁ i j) (X := M * lam) (Y := Q)
+        (fun s hs => (Wkp.seminorm_lineDerivL_le (b i) _ (A i j)).trans
+          ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 i)).trans (hAb i j _ _)))
+        (fun s hs => (Wkp.seminorm_lineDerivL_le (b j) _ U).trans
+          ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 j)).trans (hQ _ _))) hQ0
+      have h₂ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₂ i j) (X := M * lam) (Y := 2 * R)
+        (fun s hs => (Wkp.seminorm_lowerOrder _ (A i j)).trans_le (hAb i j _ _))
+        (fun s hs => seminorm_smul_lineDerivL_add_lineDerivL_le he T hR (hb1 i) (hb1 j) _)
+        (mul_nonneg zero_le_two hR0)
+      rw [finrank_euclideanSpace, hML] at h₁ h₂
+      rw [map_neg_eq_map, map_neg_eq_map]
+      linarith
+  refine ((map_add_le_add _ _ _).trans (add_le_add (map_neg_eq_map _ _).le
+    (Seminorm.apply_sum_sum_le _ _ hY))).trans ?_
+  calc Wkp.seminorm (m + 1) l hl F + (Fintype.card ι : ℝ) ^ 2 *
+        (((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R))
+      ≤ D * lam + (Fintype.card ι : ℝ) ^ 2 *
+        (((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R)) :=
+        add_le_add_left (hF l hl) _
+    _ = _ := by ring
+
+omit [DecidableEq ι] in
+/-- The last part of the induction step: if the derivatives of `U ∈ W^{m+3,2}(Ω)` along the unit
+directions orthogonal to `e` have top seminorm at most `R` and `|∂_e ∂_e U|_{m+1,2} ≤ S`, then
+`|U|_{m+3,2} ≤ n (n (S + R) + R)`. -/
+private theorem seminorm_le_of_normal_of_tangential {mu : Measure E} [mu.IsAddHaarMeasure]
+    {Omega : Opens E} {m : ℕ} {e : E} (he : ‖e‖ = 1) (U : Wkp mu Omega 2 (m + 3)) {R S : ℝ}
+    (hR : ∀ τ, ⟪τ, e⟫_ℝ = 0 → ‖τ‖ ≤ 1 →
+      Wkp.seminorm (m + 2) (m + 2) le_rfl (Wkp.lineDerivL τ (m + 2) U) ≤ R)
+    (hS : Wkp.seminorm (m + 1) (m + 1) le_rfl
+      (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) ≤ S) :
+    Wkp.seminorm (m + 3) (m + 3) le_rfl U ≤
+      (Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ) * (S + R) + R) := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  set P := (ℝ ∙ e)ᗮ.starProjection
+  have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
+  have hPb : ∀ i, ‖P (b i)‖ ≤ 1 := fun i =>
+    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans_eq (b.norm_eq_one i)
+  have heb : ∀ i, ‖⟪e, b i⟫_ℝ‖ ≤ 1 := fun i =>
+    (norm_inner_le_norm e (b i)).trans_eq (by rw [he, one_mul, b.norm_eq_one])
+  -- Every direction splits into its normal and tangential parts.
+  have hdir : ∀ (k : ℕ) (y : E) (V : Wkp mu Omega 2 (k + 1)),
+      Wkp.lineDerivL y k V = ⟪e, y⟫_ℝ • Wkp.lineDerivL e k V + Wkp.lineDerivL (P y) k V :=
+    fun k y V => by
+      conv_lhs => rw [← inner_smul_add_starProjection_eq ℝ he y]
+      rw [Wkp.lineDerivL_add_left, Wkp.lineDerivL_smul_left, add_apply, smul_apply]
+  -- `|∂_e U|_{m+2} ≤ ∑ⱼ |∂ⱼ ∂_e U|_{m+1} ≤ n (S + R)`, with `∂_{P bⱼ} ∂_e U = ∂_e ∂_{P bⱼ} U`.
+  have hDe : Wkp.seminorm (m + 2) (m + 2) le_rfl (Wkp.lineDerivL e (m + 2) U) ≤
+      (Fintype.card ι : ℝ) * (S + R) := by
+    have hj : ∀ j, Wkp.seminorm (m + 1) (m + 1) le_rfl
+        (Wkp.lineDerivL (b j) (m + 1) (Wkp.lineDerivL e (m + 2) U)) ≤ S + R := fun j => by
+      rw [hdir, Wkp.lineDerivL_comm (P (b j)) e]
+      refine (map_add_le_add _ _ _).trans (add_le_add ?_ ?_)
+      · rw [map_smul_eq_mul]
+        exact (mul_le_of_le_one_left (apply_nonneg _ _) (heb j)).trans hS
+      · exact (Wkp.seminorm_lineDerivL_le e le_rfl _).trans
+          (by rw [he, one_mul]; exact hR _ (hP _) (hPb j))
+    calc _ ≤ ∑ j, Wkp.seminorm (m + 1) (m + 1) le_rfl
+          (Wkp.lineDerivL (b j) (m + 1) (Wkp.lineDerivL e (m + 2) U)) :=
+          Wkp.seminorm_succ_self_le_sum_seminorm_lineDerivL b (m + 1) _
+      _ ≤ ∑ _j : ι, (S + R) := Finset.sum_le_sum fun j _ => hj j
+      _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hi : ∀ i, Wkp.seminorm (m + 2) (m + 2) le_rfl (Wkp.lineDerivL (b i) (m + 2) U) ≤
+      (Fintype.card ι : ℝ) * (S + R) + R := fun i => by
+    rw [hdir]
+    refine (map_add_le_add _ _ _).trans (add_le_add ?_ (hR _ (hP _) (hPb i)))
+    rw [map_smul_eq_mul]
+    exact (mul_le_of_le_one_left (apply_nonneg _ _) (heb i)).trans hDe
+  calc _ ≤ ∑ i, Wkp.seminorm (m + 2) (m + 2) le_rfl (Wkp.lineDerivL (b i) (m + 2) U) :=
+        Wkp.seminorm_succ_self_le_sum_seminorm_lineDerivL b (m + 2) U
+    _ ≤ ∑ _i : ι, ((Fintype.card ι : ℝ) * (S + R) + R) := Finset.sum_le_sum fun i _ => hi i
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- The first part of the induction step: under the estimate of order `m`, a solution with data of
+order `m + 1` is the value of some `U ∈ W^{m+3,2}(Ω)` whose seminorms of order at most `m + 2`
+are at most `C (D + ‖u‖_{H¹})`. -/
+private theorem exists_value_eq_value_and_seminorm_le_of_flatHigherOrderEstimate {m : ℕ}
+    {M C : ℝ} (h : FlatHigherOrderEstimate (ι := ι) m M C) {mu : Measure E} [mu.IsAddHaarMeasure]
+    {Omega : Opens E} {ν : E} {a : E → Matrix ι ι ℝ} {lam Lam D : ℝ} {K : ℝ≥0}
+    {F : Wkp mu Omega 2 (m + 1)} {u : W1p0 mu Omega 2} (hν : ν ≠ 0)
+    (hΩc : Convex ℝ (Omega : Set E))
+    (hΩ : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+    (hΛ : Lam ≤ M * lam) (hKM : (K : ℝ) ≤ M * lam)
+    (hb : ∀ i j l, 2 ≤ l → l ≤ m + 2 → ∀ x ∈ (Omega : Set E),
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam)
+    (hF : ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl F ≤ D * lam)
+    (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u) :
+    ∃ U : Wkp mu Omega 2 (m + 3), Wkp.value (m + 3) U = W1p.value (u : W1p mu Omega 2) ∧
+      ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 3) l (hl.trans (Nat.le_succ _)) U ≤
+        C * (D + ‖(u : W1p mu Omega 2)‖) := by
+  -- `u ∈ H^{m+3}(Ω)`, and the estimate of order `m` bounds the seminorms of order `≤ m + 2`.
+  obtain ⟨U, hU⟩ := ha.exists_value_eq_value_of_mapsTo_of_contDiffOn hν hΩc hΩ hK (m + 1)
+    (fun i j => (hsmooth i j).of_le (by norm_cast)) (C := M * lam)
+    (fun i j l hl2 hl x hx => hb i j l hl2 hl x hx) hu
+  obtain ⟨W₁, hW₁, hW₁b⟩ := h mu hν hΩc hΩ ha hK
+    (fun i j => (hsmooth i j).of_le (by norm_cast; omega)) hΛ hKM
+    (fun i j l hl2 hl => hb i j l hl2 (by omega)) (F := Wkp.lowerOrder m F)
+    (fun l hl => by rw [Wkp.seminorm_lowerOrder]; exact hF l _)
+    (by rw [← Wkp.value_succ]; exact hu)
+  have hUW : Wkp.lowerOrder (m + 2) U = W₁ :=
+    Wkp.ext (m + 2) (by rw [← Wkp.value_succ, hU, hW₁])
+  exact ⟨U, hU, fun l hl => by rw [← Wkp.seminorm_lowerOrder hl, hUW]; exact hW₁b l hl⟩
+
+/-- The normal part of the induction step. Under the hypotheses of the normal step, let `u` be the
+value of `U ∈ W^{m+3,2}(Ω)` whose seminorms of order at most `m + 2` are at most `Q` and whose
+derivatives along the directions `τ` orthogonal to `e` with `‖τ‖ ≤ 1` have seminorms at most `R`.
+Then `∂_e ∂_e U` is the quotient of some `z` by `ρ = ⟪e, a e⟫ ≥ λ`, and a bound `cd B` for such
+quotients, valid when `|z|_{i,2} ≤ B λ`, gives
+`|∂_e ∂_e U|_{m+1,2} ≤ cd (D + n² (n + 1) ^ (m + 1) 2 ^ (m + 1) |M| (Q + 2 R))`. -/
+private theorem seminorm_lineDerivL_lineDerivL_le {m : ℕ} {M cd : ℝ} {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {a : E → Matrix ι ι ℝ} {lam Lam D Q R : ℝ}
+    {F : Wkp mu Omega 2 (m + 1)} {u : W1p0 mu Omega 2} {e : E} (he : ‖e‖ = 1)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+    (hF : ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl F ≤ D * lam)
+    (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u)
+    (A : ι → ι → Wkp mu Omega ∞ (m + 2))
+    (hA : ∀ i j, (Wkp.value (m + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAb : ∀ i j l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl (A i j) ≤ M * lam)
+    (U : Wkp mu Omega 2 (m + 3)) (hU : Wkp.value (m + 3) U = W1p.value (u : W1p mu Omega 2))
+    (hQ : ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 3) l (hl.trans (Nat.le_succ _)) U ≤ Q)
+    (hR : ∀ τ, ⟪τ, e⟫_ℝ = 0 → ‖τ‖ ≤ 1 → ∀ l (hl : l ≤ m + 2),
+      Wkp.seminorm (m + 2) l hl (Wkp.lineDerivL τ (m + 2) U) ≤ R)
+    (hdiv : ∀ ⦃z : Wkp mu Omega 2 (m + 1)⦄ ⦃w : Wkp mu Omega ∞ (m + 1)⦄ ⦃B : ℝ⦄,
+      (Wkp.value (m + 1) z : E → ℝ) =ᵐ[mu.restrict Omega] (fun x => Wkp.value (m + 1)
+        (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) x * Wkp.value (m + 1) w x) →
+      (∀ᵐ x ∂mu.restrict Omega, lam ≤ Wkp.value (m + 1) w x) →
+      (∀ i (hi : i ≤ m + 1), 1 ≤ i →
+        Wkp.seminorm (m + 1) i hi w ≤ (Fintype.card ι : ℝ) ^ 2 * |M| * lam) →
+      (∀ i (hi : i ≤ m + 1), Wkp.seminorm (m + 1) i hi z ≤ B * lam) →
+      Wkp.seminorm (m + 1) (m + 1) le_rfl
+        (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) ≤ cd * B) :
+    Wkp.seminorm (m + 1) (m + 1) le_rfl (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) ≤
+      cd * (D + (Fintype.card ι : ℝ) ^ 2 * (Fintype.card ι + 1 : ℝ) ^ (m + 1) * 2 ^ (m + 1) *
+        |M| * (Q + 2 * R)) := by
+  set U₁ := Wkp.lowerOrder (m + 2) U
+  have hU₁ : Wkp.value (m + 2) U₁ = W1p.value (u : W1p mu Omega 2) := by
+    rw [← Wkp.value_succ, hU]
+  -- `ρ ∂_e ∂_e u = z`, with `ρ` represented in `W^{m+1,∞}(Ω)`.
+  obtain ⟨z, hz, hzb⟩ := exists_value_ae_eq_mul_and_seminorm_le he ha hsmooth hF hu A hA hAb U₁
+    hU₁ (fun l hl => by rw [Wkp.seminorm_lowerOrder]; exact hQ l hl)
+    (fun τ => Wkp.lineDerivL τ (m + 2) U)
+    (fun τ _ => by rw [← Wkp.value_succ]; exact Wkp.hasWeakLineDerivOn_lineDerivL τ (m + 2) U) hR
+  obtain ⟨Rρ, hRρ, hRlam, hRb⟩ := exists_wkp_top_rho (M := M) he ha
+    (fun i j => Wkp.lowerOrder (m + 1) (A i j))
+    (fun i j => by rw [← Wkp.value_succ]; exact hA i j)
+    (fun i j l hl => (Wkp.seminorm_lowerOrder hl (A i j)).trans_le (hAb i j l _))
+  have hN : Wkp.value (m + 1) (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) =
+      Wkp.value m (Wkp.lineDerivL e m (Wkp.lineDerivL e (m + 1) U₁)) := by
+    rw [Wkp.value_succ, Wkp.lowerOrder_lineDerivL, Wkp.lowerOrder_lineDerivL]
+  exact hdiv (by filter_upwards [hz, hRρ] with x h₁ h₂; rw [h₁, h₂, hN, mul_comm]) hRlam
+    (fun i hi _ => hRb i hi) hzb
+
+/-- The induction step: the estimate of order `m` for `u` and for its tangential derivatives, and
+the equation solved for the purely normal second derivative, give the estimate of order
+`m + 1`. -/
+private theorem flatHigherOrderEstimate_succ {m : ℕ} {M C : ℝ} (hC : 0 ≤ C)
+    (h : FlatHigherOrderEstimate (ι := ι) m M C) :
+    ∃ C', 0 ≤ C' ∧ FlatHigherOrderEstimate (ι := ι) (m + 1) M C' := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  set κ₁ : ℝ := (n + 1) ^ (m + 3) * 2 ^ (m + 1) * |M| + 2
+  set CT : ℝ := C * (1 + κ₁ * C)
+  set κ₂ : ℝ := n ^ 2 * (n + 1) ^ (m + 1) * 2 ^ (m + 1) * |M|
+  obtain ⟨cd, hcd, hdiv⟩ :=
+    Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le («E» := E) (m + 1) (n ^ 2 * |M|)
+  set CN : ℝ := cd * (1 + κ₂ * (C + 2 * CT))
+  refine ⟨C + n * (n * (CN + CT) + CT), by positivity, ?_⟩
+  intro mu _ Omega ν a lam Lam D K F u hν hΩc hΩ ha hK hsmooth hΛ hKM hb hF hu
+  have hD : 0 ≤ D :=
+    nonneg_of_mul_nonneg_left ((apply_nonneg _ _).trans (hF 0 (Nat.zero_le _))) ha.pos
+  set X := D + ‖(u : W1p mu Omega 2)‖
+  have hDX : D ≤ X := le_add_of_nonneg_right (norm_nonneg _)
+  have hX : 0 ≤ X := hD.trans hDX
+  have hsmooth' : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega := fun i j =>
+    (hsmooth i j).of_le (by norm_cast)
+  obtain ⟨U, hU, hQ⟩ := exists_value_eq_value_and_seminorm_le_of_flatHigherOrderEstimate h hν hΩc
+    hΩ ha hK hsmooth' hΛ hKM hb hF hu
+  choose A hA hAb using exists_wkp_top_coefficient (mu := mu) ha hK (m := m + 1) hsmooth hΛ hKM hb
+  -- The tangential derivatives.
+  have hT : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ‖τ‖ ≤ 1 → ∀ l (hl : l ≤ m + 2),
+      Wkp.seminorm (m + 2) l hl (Wkp.lineDerivL τ (m + 2) U) ≤ CT * X := fun τ hτ hτ1 l hl =>
+    (seminorm_lineDerivL_le_of_flatHigherOrderEstimate h hC hν hΩc hΩ ha hK hsmooth' hΛ hKM hb
+      hF hu A hA hAb U hU hQ hτ hτ1 l hl).trans (by
+        calc C * (D + κ₁ * (C * X)) ≤ C * (X + κ₁ * (C * X)) := by gcongr
+          _ = CT * X := by simp only [CT]; ring)
+  -- The purely normal second derivative, along the unit normal `e`.
+  set e : E := ‖ν‖⁻¹ • ν
+  have he : ‖e‖ = 1 := norm_smul_inv_norm hν
+  have heν : ∀ τ, ⟪τ, e⟫_ℝ = 0 → ⟪τ, ν⟫_ℝ = 0 := fun τ hτ => by
+    rw [real_inner_smul_right] at hτ
+    exact (mul_eq_zero.1 hτ).resolve_left (inv_ne_zero (norm_ne_zero_iff.2 hν))
+  have hS := (seminorm_lineDerivL_lineDerivL_le he ha hsmooth' hF hu A hA hAb U hU hQ
+    (fun τ hτ hτ1 => hT τ (heν τ hτ) hτ1)
+    fun z w B hz hw hwb hzb => hdiv mu Omega 2 ha.pos hz hw hwb hzb (m + 1) le_rfl).trans
+      (show cd * (D + κ₂ * (C * X + 2 * (CT * X))) ≤ CN * X by
+        rw [show CN * X = cd * (X + κ₂ * (C * X + 2 * (CT * X))) by simp only [CN]; ring]
+        gcongr)
+  -- Assembly.
+  refine ⟨U, hU, fun l hl => ?_⟩
+  rcases Nat.lt_or_ge l (m + 3) with hlt | hge
+  · exact (hQ l (by omega)).trans (mul_le_mul_of_nonneg_right
+      (le_add_of_nonneg_right (by positivity)) hX)
+  obtain rfl : l = m + 3 := le_antisymm hl hge
+  refine (seminorm_le_of_normal_of_tangential he U (R := CT * X) (fun τ hτ hτ1 =>
+    hT τ (heν τ hτ) hτ1 _ le_rfl) hS).trans ?_
+  calc n * (n * (CN * X + CT * X) + CT * X) = n * (n * (CN + CT) + CT) * X := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC) hX
+
+/-! ### The estimate -/
+
+/-- **The `H^{m+2}` estimate up to a flat boundary, uniformly in the coefficients** (Evans, §6.3.2,
+Theorem 5; Gilbarg–Trudinger, Theorem 8.13, flat case). Fix `m` and `M`. There is a constant
+`C`, depending only on the dimension `n`, on `m` and on `M`, with the following property. Let
+`ν ≠ 0` and let `Ω` be convex and mapped into itself by every translation orthogonal to `ν`, as a
+half-space `{x | c < ⟪x, ν⟫}` or a slab is. Let `a` be uniformly elliptic on `Ω` with constants
+`λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz on `Ω` as a bilinear form, and with entries of class
+`C^{m+1}` on `Ω`, and suppose that
+
+`Λ ≤ M λ`, `K ≤ M λ` and `‖Dˡ aⁱʲ(x)‖ ≤ M λ` on `Ω` for `2 ≤ l ≤ m + 1`,
+
+and that `F ∈ W^{m,2}(Ω)` has `|F|_{l,2} ≤ D λ` for `l ≤ m`. Let `u ∈ H¹₀(Ω)` be a weak solution
+of the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = F`. Then `u` is the value of some `W ∈ W^{m+2,2}(Ω)`
+with
+
+`|W|_{l,2} ≤ C (D + ‖u‖_{H¹(Ω)})` for every `l ≤ m + 2`.
+
+The constant does not depend on `Ω`, `ν`, `λ` or the coefficients beyond these bounds, and it is
+quantitative in `u`, as it must be, since the equation with `F = 0` is invariant under
+`u ↦ t u`. No regularity of `∂Ω` is assumed. The regularity alone is
+`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_mapsTo_of_contDiffOn`. -/
+theorem exists_value_eq_value_and_seminorm_le_of_mapsTo (m : ℕ) (M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega : Opens E⦄ ⦃ν : E⦄
+      ⦃a : E → Matrix ι ι ℝ⦄ ⦃lam Lam D : ℝ⦄ ⦃K : ℝ≥0⦄ ⦃F : Wkp mu Omega 2 m⦄
+      ⦃u : W1p0 mu Omega 2⦄,
+      ν ≠ 0 → Convex ℝ (Omega : Set E) →
+      (∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega) →
+      UniformlyEllipticOn (Omega : Set E) a lam Lam →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
+      Lam ≤ M * lam → (K : ℝ) ≤ M * lam →
+      (∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ (Omega : Set E),
+        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam) →
+      (∀ l (hl : l ≤ m), Wkp.seminorm m l hl F ≤ D * lam) →
+      IsWeakSolutionDirichlet a 0 0 (Wkp.value m F) u →
+      ∃ W : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) W = W1p.value (u : W1p mu Omega 2) ∧
+        ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl W ≤
+          C * (D + ‖(u : W1p mu Omega 2)‖) := by
+  -- The statement is `FlatHigherOrderEstimate m M C`, proved by induction on `m`.
+  induction m with
+  | zero => exact flatHigherOrderEstimate_zero M
+  | succ m ih =>
+    obtain ⟨C, hC, h⟩ := ih
+    exact flatHigherOrderEstimate_succ hC h
+
+/-- **The `H^{m+2}` estimate up to the boundary of a half-space, uniformly in the coefficients.**
+The case `Ω = {x | c < ⟪x, ν⟫}` of `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`:
+for fixed `m` and `M` one constant `C`, depending only on the dimension, `m` and `M`, gives
+`|W|_{l,2} ≤ C (D + ‖u‖_{H¹(Ω)})` for `l ≤ m + 2` under the bounds `Λ ≤ M λ`, `K ≤ M λ`,
+`‖Dˡ aⁱʲ‖ ≤ M λ` (`2 ≤ l ≤ m + 1`) and `|F|_{l,2} ≤ D λ` (`l ≤ m`). -/
+theorem exists_value_eq_value_and_seminorm_le_of_halfSpace (m : ℕ) (M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega : Opens E⦄ ⦃ν : E⦄ ⦃c : ℝ⦄
+      ⦃a : E → Matrix ι ι ℝ⦄ ⦃lam Lam D : ℝ⦄ ⦃K : ℝ≥0⦄ ⦃F : Wkp mu Omega 2 m⦄
+      ⦃u : W1p0 mu Omega 2⦄,
+      ν ≠ 0 → (∀ x, x ∈ Omega ↔ c < ⟪x, ν⟫_ℝ) →
+      UniformlyEllipticOn (Omega : Set E) a lam Lam →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
+      Lam ≤ M * lam → (K : ℝ) ≤ M * lam →
+      (∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ (Omega : Set E),
+        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam) →
+      (∀ l (hl : l ≤ m), Wkp.seminorm m l hl F ≤ D * lam) →
+      IsWeakSolutionDirichlet a 0 0 (Wkp.value m F) u →
+      ∃ W : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) W = W1p.value (u : W1p mu Omega 2) ∧
+        ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl W ≤
+          C * (D + ‖(u : W1p mu Omega 2)‖) := by
+  obtain ⟨C, hC, h⟩ := exists_value_eq_value_and_seminorm_le_of_mapsTo (ι := ι) m M
+  exact ⟨C, hC, fun mu _ Omega ν c a lam Lam D K F u hν hΩ => h mu hν (convex_of_halfSpace hΩ)
+    (fun _ hτ => mapsTo_add_smul_of_halfSpace hΩ hτ)⟩
+
+end PDE
+
+end TauCeti

@@ -97,6 +97,24 @@ theorem weightDerivation_single (w : G →+ R) (g : G) (r : R) :
     weightDerivation w (single g r) = single g (w g * r) :=
   weightLinearMap_single w g r
 
+/-- The weight derivation is additive in the weight. -/
+@[simp]
+theorem weightDerivation_add (w v : G →+ R) :
+    weightDerivation (w + v) = weightDerivation w + weightDerivation v := by
+  apply Derivation.ext
+  intro f
+  ext g
+  simp [add_mul]
+
+/-- Scaling the weight scales its derivation by the same coefficient. -/
+@[simp]
+theorem weightDerivation_smul (r : R) (w : G →+ R) :
+    weightDerivation (r • w) = r • weightDerivation w := by
+  apply Derivation.ext
+  intro f
+  ext g
+  simp [mul_assoc]
+
 /-- Any two weight derivations commute, since both are diagonal in the monomial basis. -/
 theorem commute_weightDerivation (w v : G →+ R) :
     Commute (weightDerivation w : Module.End R R[G]) (weightDerivation v : Module.End R R[G]) := by

@@ -169,7 +169,7 @@ theorem tendsto_expectedCovarianceSpectralMeasure_of_approx
   apply Metric.tendsto_nhds.2
   intro ε hε
   obtain ⟨k, hk, hkerr⟩ := (hlim.and ((tendsto_order.1 he).2 (ε / 2) (by positivity))).exists
-  have hg := (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+  have hg := (ProbabilityMeasure.continuous_integral
     (g.compContinuous ⟨Real.sqrt, Real.continuous_sqrt⟩)).continuousAt.tendsto.comp hk
   filter_upwards [Metric.tendsto_nhds.1 hg (ε / 2) (by positivity)] with m hm
   have hdist := norm_integral_comp_sqrt_expectedCovarianceSpectralMeasure_sub_le

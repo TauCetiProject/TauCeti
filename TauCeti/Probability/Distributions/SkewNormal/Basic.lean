@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Cdf
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Quantile
 public import TauCeti.Probability.Distributions.Gaussian.OwensT
 import TauCeti.Probability.Distributions.Affine
@@ -275,15 +275,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a skew-normal law has a density. -/
 theorem hasPDF_of_hasLaw_skewNormalMeasure (hX : HasLaw X (skewNormalMeasure m s α) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_skewNormalPDF m s α).aemeasurable
-    (by rwa [skewNormalMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [skewNormalMeasure_eq_withDensity] at hX)
+    (measurable_skewNormalPDF m s α).aemeasurable
 
 /-- The density of a skew-normal law is `skewNormalPDF`. -/
 theorem pdf_eq_skewNormalPDF_of_hasLaw_skewNormalMeasure
     (hX : HasLaw X (skewNormalMeasure m s α) P) :
     pdf X P volume =ᵐ[volume] skewNormalPDF m s α :=
-  pdf_eq_of_hasLaw_withDensity (measurable_skewNormalPDF m s α).aemeasurable
-    (by rwa [skewNormalMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [skewNormalMeasure_eq_withDensity] at hX)
+    (measurable_skewNormalPDF m s α).aemeasurable
 
 /-- The Radon–Nikodym derivative of a skew-normal law against Lebesgue measure is
 `skewNormalPDF`. -/

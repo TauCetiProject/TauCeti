@@ -50,6 +50,10 @@ a corestriction satisfying `cor ∘ res = [G : S]`.
 
 * `TauCeti.groupCohomology.δ_comp_coindIso_hom`: Shapiro's isomorphism intertwines the
   connecting maps of a short exact sequence and its coinduction.
+* `TauCeti.groupCohomology.coindIso_hom_comp_map`: Shapiro's isomorphism is natural along a
+  compatible pair `(f, φ)` with `f : G' →* G` and a homomorphism `f' : S' →* S` lying over `f`,
+  through the map `TauCeti.groupCohomology.coindPullback`,
+  `Res_f Coind_S^G Res_S A ⟶ Coind_{S'}^{G'} Res_{S'} A'`, `F ↦ (x ↦ φ (F (f x)))`.
 
 ## References
 
@@ -171,6 +175,73 @@ theorem δ_comp_coindIso_hom {X : ShortComplex (Rep k S)} (hX : X.ShortExact)
       τ₃ := (resCoindAdjunction k S.subtype).counit.app X.X₃
       comm₁₂ := ((resCoindAdjunction k S.subtype).counit.naturality X.f).symm
       comm₂₃ := ((resCoindAdjunction k S.subtype).counit.naturality X.g).symm } i j hij
+
+end TauCeti.groupCohomology
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+
+universe u
+
+section Pullback
+
+variable {k G G' : Type u} [CommRing k] [Group G] [Group G'] {S : Subgroup G} {S' : Subgroup G'}
+  {f : G' →* G} {f' : S' →* S} {A : Rep.{u} k G} {A' : Rep.{u} k G'}
+
+/-- For a compatible pair `(f, φ)` and a homomorphism `f' : S' →* S` lying over `f`, the map
+`Res_f Coind_S^G Res_S A ⟶ Coind_{S'}^{G'} Res_{S'} A'`, `F ↦ (x ↦ φ (F (f x)))`. Shapiro's
+isomorphisms carry the map it induces on cohomology to the map of the pair `(f', φ)`
+(`TauCeti.groupCohomology.coindIso_hom_comp_map`). -/
+noncomputable def coindPullback (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A') :
+    res f (coind S.subtype (res S.subtype A)) ⟶ coind S'.subtype (res S'.subtype A') :=
+  Rep.ofHom
+    { toFun F := ⟨fun x ↦ φ.hom (F.val (f x)), fun s x ↦ by
+        have hF := F.property (f' s) (f x)
+        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply,
+          hf'] at hF ⊢
+        rw [map_mul, hF]
+        exact Rep.hom_comm_apply φ s _⟩
+      map_add' F F' := by
+        ext x
+        simp
+      map_smul' c F := by
+        ext x
+        simp
+      isIntertwining' y := by
+        ext F x
+        simp }
+
+/-- `coindPullback` sends `F` to `x ↦ φ (F (f x))`. -/
+@[simp]
+theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
+    (F : coind S.subtype (res S.subtype A)) (x : G') :
+    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
+  (rfl)
+
+/-- **Shapiro's isomorphism is natural along compatible pairs.** For a compatible pair `(f, φ)`
+and a homomorphism `f' : S' →* S` lying over `f`, with `φ'` the linear map of `φ` seen as a
+compatible coefficient map for `f'`, Shapiro's isomorphisms intertwine the map of the pair
+`(f', φ')` with the map induced by `coindPullback`. -/
+@[reassoc]
+theorem coindIso_hom_comp_map (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
+    (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
+    (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :
+    (coindIso (res S.subtype A) n).hom ≫ map f' φ' n =
+      map f (coindPullback hf' φ) n ≫ (coindIso (res S'.subtype A') n).hom := by
+  rw [coindIso_hom, coindIso_hom, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ hf' x) ?_ n
+  ext F
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  -- Both sides evaluate at `1`.
+  have h₁ := resCoindAdjunction_counit_app_hom_apply S.subtype (res S.subtype A) F
+  have h₂ := resCoindAdjunction_counit_app_hom_apply S'.subtype (res S'.subtype A')
+    ((coindPullback hf' φ).hom F)
+  rw [h₁, h₂, coindPullback_hom_apply, map_one]
+  exact LinearMap.congr_fun hφ _
+
+end Pullback
 
 end TauCeti.groupCohomology
 

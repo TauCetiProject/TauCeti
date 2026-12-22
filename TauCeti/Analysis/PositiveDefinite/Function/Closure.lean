@@ -25,8 +25,8 @@ No external formalization is vendored.
 * `TauCeti.IsPositiveDefinite.sum_smul`: finite nonnegative weighted sums.
 * `TauCeti.IsPositiveDefinite.sum_real_smul`: finite nonnegative real-weighted sums.
 * `TauCeti.IsPositiveDefinite.pow`: Schur powers of a positive-definite function.
-* `TauCeti.IsPositiveDefinite.sum_smul_apply_zero_of_apply_zero_eq_one`: normalized finite
-  mixtures evaluate at the origin as the sum of their weights.
+* `TauCeti.IsPositiveDefinite.sum_smul_apply_of_apply_eq_one`: normalized finite mixtures evaluate
+  at the normalization point as the sum of their weights.
 
 ## References
 
@@ -149,68 +149,6 @@ theorem sum_real_const_mul_apply_eq_one {ι : Type*} {s : Finset ι} {w : ι →
     (fun y => ∑ i ∈ s, (w i : ℂ) * F i y) x = 1 := by
   simpa [hw_sum] using
     sum_real_const_mul_apply_of_apply_eq_one (s := s) (w := w) (F := F) hFx
-
-section Origin
-
-variable [Zero N]
-
-/-- If each summand in a finite complex-weighted sum is normalized at the origin, then the sum's
-value at the origin is the sum of the weights. -/
-theorem sum_smul_apply_zero_of_apply_zero_eq_one {ι : Type*} {s : Finset ι}
-    {w : ι → ℂ} {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) :
-    (∑ i ∈ s, w i • F i 0) = ∑ i ∈ s, w i :=
-  sum_smul_apply_of_apply_eq_one (s := s) (w := w) (F := F) hF0
-
-/-- A finite complex-weighted sum of functions normalized at the origin is normalized when the
-weights sum to `1`. -/
-theorem sum_smul_apply_zero_eq_one {ι : Type*} {s : Finset ι} {w : ι → ℂ}
-    {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) (hw_sum : ∑ i ∈ s, w i = 1) :
-    (fun x => ∑ i ∈ s, w i • F i x) 0 = 1 :=
-  sum_smul_apply_eq_one (s := s) (w := w) (F := F) hF0 hw_sum
-
-/-- If each summand in a finite complex-weighted sum is normalized at the origin, then the
-sum's multiplication-form value at the origin is the sum of the weights. -/
-theorem sum_const_mul_apply_zero_of_apply_zero_eq_one {ι : Type*} {s : Finset ι}
-    {w : ι → ℂ} {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) :
-    (∑ i ∈ s, w i * F i 0) = ∑ i ∈ s, w i :=
-  sum_const_mul_apply_of_apply_eq_one (s := s) (w := w) (F := F) hF0
-
-/-- A finite complex-weighted sum, in multiplication form, of functions normalized at the origin is
-normalized when the weights sum to `1`. -/
-theorem sum_const_mul_apply_zero_eq_one {ι : Type*} {s : Finset ι} {w : ι → ℂ}
-    {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) (hw_sum : ∑ i ∈ s, w i = 1) :
-    (fun x => ∑ i ∈ s, w i * F i x) 0 = 1 :=
-  sum_const_mul_apply_eq_one (s := s) (w := w) (F := F) hF0 hw_sum
-
-/-- If each summand in a finite real-weighted sum is normalized at the origin, then the sum's value
-at the origin is the complex coercion of the sum of the real weights. -/
-theorem sum_real_smul_apply_zero_of_apply_zero_eq_one {ι : Type*} {s : Finset ι}
-    {w : ι → ℝ} {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) :
-    (∑ i ∈ s, w i • F i 0) = ((∑ i ∈ s, w i : ℝ) : ℂ) :=
-  sum_real_smul_apply_of_apply_eq_one (s := s) (w := w) (F := F) hF0
-
-/-- A finite real-weighted sum of functions normalized at the origin is normalized when the weights
-sum to `1`. -/
-theorem sum_real_smul_apply_zero_eq_one {ι : Type*} {s : Finset ι} {w : ι → ℝ}
-    {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) (hw_sum : ∑ i ∈ s, w i = 1) :
-    (fun x => ∑ i ∈ s, w i • F i x) 0 = 1 :=
-  sum_real_smul_apply_eq_one (s := s) (w := w) (F := F) hF0 hw_sum
-
-/-- If each summand in a finite real-weighted sum is normalized at the origin, then the sum's
-multiplication-form value at the origin is the complex coercion of the sum of the real weights. -/
-theorem sum_real_const_mul_apply_zero_of_apply_zero_eq_one {ι : Type*} {s : Finset ι}
-    {w : ι → ℝ} {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) :
-    (∑ i ∈ s, (w i : ℂ) * F i 0) = ((∑ i ∈ s, w i : ℝ) : ℂ) :=
-  sum_real_const_mul_apply_of_apply_eq_one (s := s) (w := w) (F := F) hF0
-
-/-- A finite real-weighted sum, in multiplication form, of functions normalized at the origin is
-normalized when the weights sum to `1`. -/
-theorem sum_real_const_mul_apply_zero_eq_one {ι : Type*} {s : Finset ι} {w : ι → ℝ}
-    {F : ι → N → ℂ} (hF0 : ∀ i ∈ s, F i 0 = 1) (hw_sum : ∑ i ∈ s, w i = 1) :
-    (fun x => ∑ i ∈ s, (w i : ℂ) * F i x) 0 = 1 :=
-  sum_real_const_mul_apply_eq_one (s := s) (w := w) (F := F) hF0 hw_sum
-
-end Origin
 
 end Values
 

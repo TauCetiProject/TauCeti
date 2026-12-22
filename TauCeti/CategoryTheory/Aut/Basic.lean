@@ -16,6 +16,7 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
 
 ## Main results
 
+* `CategoryTheory.Aut.ext_asIso_hom`: automorphisms with the same underlying morphism are equal.
 * `CategoryTheory.Aut.comp_pow_hom_of_comp`: iterating an automorphism that reindexes a
   family of morphisms reindexes that family by the corresponding function iterate.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
@@ -24,6 +25,9 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
   cardinality.
 * `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj`: a fully faithful functor preserves the
   cardinality of automorphism groups.
+* `TauCeti.small_iso`, `TauCeti.small_aut`: if the morphisms `X ⟶ Y` form a `w`-small type, so do
+  the isomorphisms `X ≅ Y`; in particular `Aut X` is `w`-small when `X ⟶ X` is, for instance in a
+  `w`-locally small category.
 -/
 
 public section
@@ -42,6 +46,10 @@ theorem comp_pow_hom_of_comp (γ : Aut X) (F : ι → (Y ⟶ X)) (s : ι → ι)
   induction m generalizing i with
   | zero => simp
   | succ m ih => simp [pow_succ, reassoc_of% h, ih]
+
+/-- Two automorphisms are equal when their underlying morphisms are. -/
+theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
+  Aut.ext (Iso.ext h)
 
 end CategoryTheory.Aut
 
@@ -70,3 +78,22 @@ theorem Functor.FullyFaithful.natCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithfu
   (Nat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
 
 end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C]
+
+/-- If the morphisms `X ⟶ Y` form a `w`-small type, so do the isomorphisms `X ≅ Y`. -/
+instance small_iso (X Y : C) [Small.{w} (X ⟶ Y)] : Small.{w} (X ≅ Y) :=
+  small_of_injective (f := Iso.hom) fun _ _ h ↦ Iso.ext h
+
+/-- If the endomorphisms of `X` form a `w`-small type, so does its automorphism group. In
+particular automorphism groups in a `w`-locally small category are `w`-small. -/
+instance small_aut (X : C) [Small.{w} (X ⟶ X)] : Small.{w} (Aut X) :=
+  small_map Aut.isoEquiv
+
+end TauCeti

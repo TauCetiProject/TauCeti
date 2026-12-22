@@ -200,11 +200,17 @@ theorem linearCombination_edgewisePoint (g : ι → ℝ) (u : Fin k → ι) :
     Finsupp.linearCombination ℝ g (edgewisePoint u) = (k : ℝ)⁻¹ * ∑ l, g (u l) := by
   simp [edgewisePoint, map_sum, Finsupp.linearCombination_single]
 
+/-- Relabelling the entries of a tuple along a vertex map pushes its edgewise point forward. -/
+theorem mapDomain_edgewisePoint {κ : Type*} (e : ι → κ) (u : Fin k → ι) :
+    Finsupp.mapDomain e (edgewisePoint u) = edgewisePoint (e ∘ u) := by
+  simp only [edgewisePoint, Finsupp.mapDomain_smul, Finsupp.mapDomain_finsetSum,
+    Finsupp.mapDomain_single, Function.comp_apply]
+
 /-- The coordinate of `edgewisePoint u` at `i` is the proportion of entries of `u` equal to
 `i`. -/
 theorem edgewisePoint_apply [DecidableEq ι] (u : Fin k → ι) (i : ι) :
     edgewisePoint u i = (k : ℝ)⁻¹ * #{l | u l = i} := by
-  simp [edgewisePoint, Finsupp.single_apply]
+  simp [edgewisePoint, Finsupp.single_apply, eq_comm]
 
 /-- The coordinates of `edgewisePoint u` that are nonzero are those at the entries of `u`. -/
 @[simp]

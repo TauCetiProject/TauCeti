@@ -269,6 +269,15 @@ theorem coe_binaryTetrahedralOmega :
     (binaryTetrahedralOmega : Matrix (Fin 2) (Fin 2) ℂ) =
       toComplexMatrix ⟨-1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ := (rfl)
 
+/-- The matrix of `ω⁻¹` is that of the quaternion `-(1 + i + j + k) / 2`. -/
+theorem coe_binaryTetrahedralOmega_inv :
+    ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
+      toComplexMatrix ⟨-1 / 2, -1 / 2, -1 / 2, -1 / 2⟩ := by
+  rw [← Matrix.star_eq_inv, Matrix.specialUnitaryGroup.coe_star, coe_binaryTetrahedralOmega,
+    ← map_star]
+  congr 1
+  ext <;> norm_num
+
 @[simp]
 theorem binaryTetrahedralOmega_mem_binaryTetrahedralSubgroup :
     binaryTetrahedralOmega ∈ binaryTetrahedralSubgroup := by

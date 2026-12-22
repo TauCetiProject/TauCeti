@@ -24,9 +24,10 @@ On the spaces `CkHolderSpaceOn k α Ω` of an open set `Ω`, the same constructi
 derivative fields below the top order to be `α`-Hölder on `Ω`, and this depends on the geometry of
 `Ω`: on a slit annulus in the plane the angle function `θ` lies in `C^{1,α}`, since its gradient
 is the restriction of a smooth field on the full annulus, but `θ²` does not, since the derivative
-`2 θ ∇θ` jumps across the slit. Given constants `C` and `D` such that every derivative field
-through order `k` of every `f ∈ C^{k,α}(Ω, E)` is `α`-Hölder with constant `C ‖f‖`, and of every
-`g ∈ C^{k,α}(Ω, F)` with constant `D ‖g‖`, the lifted map
+`2 θ ∇θ` jumps across the slit (`TauCeti.exists_ckHolderSpaceOn_one_eq_arg`,
+`TauCeti.not_exists_ckHolderSpaceOn_one_eq_arg_sq`). Given constants `C` and `D` such that
+every derivative field through order `k` of every `f ∈ C^{k,α}(Ω, E)` is `α`-Hölder with
+constant `C ‖f‖`, and of every `g ∈ C^{k,α}(Ω, F)` with constant `D ‖g‖`, the lifted map
 `ContinuousLinearMap.compCkHolderOn₂OfHolderOnWith` is continuous bilinear with operator norm at
 most `(k + 1 + C + D) 2^k ‖B‖`. On a convex open set the mean value inequality gives `C = D = 3`,
 hence the order-`k` Leibniz estimate

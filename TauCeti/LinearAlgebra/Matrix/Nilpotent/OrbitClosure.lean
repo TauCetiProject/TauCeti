@@ -45,11 +45,14 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 theorem mem_orbit_conjAct_iff_jordanPartition_eq {X Y : Matrix n n K}
     (hX : IsNilpotent X) (hY : IsNilpotent Y) :
     Y ∈ MulAction.orbit (ConjAct (GL n K)) X ↔
-      jordanPartition (toLin' X) ((isNilpotent_toLin'_iff X).2 hX) =
-        jordanPartition (toLin' Y) ((isNilpotent_toLin'_iff Y).2 hY) := by
+      jordanPartition (toLin' X)
+        (show IsNilpotent (toLin' X) from (isNilpotent_mulVecLin_iff X).2 hX) =
+        jordanPartition (toLin' Y)
+          (show IsNilpotent (toLin' Y) from (isNilpotent_mulVecLin_iff Y).2 hY) := by
   rw [mem_orbit_conjAct_iff_exists_linearEquiv_conj,
     exists_linearEquiv_conj_eq_iff_jordanPartition_parts_eq _ _
-      ((isNilpotent_toLin'_iff X).2 hX) ((isNilpotent_toLin'_iff Y).2 hY)]
+      (show IsNilpotent (toLin' X) from (isNilpotent_mulVecLin_iff X).2 hX)
+        (show IsNilpotent (toLin' Y) from (isNilpotent_mulVecLin_iff Y).2 hY)]
   exact ⟨Nat.Partition.ext, congrArg Nat.Partition.parts⟩
 
 section Topological
@@ -61,7 +64,8 @@ variable [TopologicalSpace K] [IsTopologicalRing K] [T1Space K]
 including sizes zero and one. -/
 theorem closure_orbit_eq_setOf_isNilpotent_of_jordanPartition_eq_indiscrete
     {R : Matrix n n K} (hR : IsNilpotent R)
-    (hreg : jordanPartition (toLin' R) ((isNilpotent_toLin'_iff R).2 hR) =
+    (hreg : jordanPartition (toLin' R)
+      (show IsNilpotent (toLin' R) from (isNilpotent_mulVecLin_iff R).2 hR) =
       Nat.Partition.indiscrete _) :
     closure (MulAction.orbit (ConjAct (GL n K)) R) = {Y | IsNilpotent Y} := by
   ext Y
@@ -76,9 +80,11 @@ theorem closure_orbit_eq_setOf_isNilpotent_of_jordanPartition_eq_indiscrete
 class inside the nilpotent locus. -/
 theorem closure_orbit_eq_setOf_isNilpotent_diff_orbit_of_jordanPartition_parts_eq_pair
     {R S : Matrix n n K} (hR : IsNilpotent R) (hS : IsNilpotent S)
-    (hreg : jordanPartition (toLin' R) ((isNilpotent_toLin'_iff R).2 hR) =
+    (hreg : jordanPartition (toLin' R)
+      (show IsNilpotent (toLin' R) from (isNilpotent_mulVecLin_iff R).2 hR) =
       Nat.Partition.indiscrete _)
-    (hsub : (jordanPartition (toLin' S) ((isNilpotent_toLin'_iff S).2 hS)).parts =
+    (hsub : (jordanPartition (toLin' S)
+      (show IsNilpotent (toLin' S) from (isNilpotent_mulVecLin_iff S).2 hS)).parts =
       {Module.finrank K (n → K) - 1, 1}) :
     closure (MulAction.orbit (ConjAct (GL n K)) S) =
       {Y | IsNilpotent Y} \ MulAction.orbit (ConjAct (GL n K)) R := by
@@ -102,7 +108,8 @@ variable {k : Type*} [Field k] [Algebra k K] [Infinite K]
 Polynomials may have coefficients in any subfield of the infinite field of points. -/
 theorem zeroLocus_vanishingIdeal_orbit_eq_image_setOf_isNilpotent_of_jordanPartition_eq_indiscrete
     {R : Matrix n n K} (hR : IsNilpotent R)
-    (hreg : jordanPartition (toLin' R) ((isNilpotent_toLin'_iff R).2 hR) =
+    (hreg : jordanPartition (toLin' R)
+      (show IsNilpotent (toLin' R) from (isNilpotent_mulVecLin_iff R).2 hR) =
       Nat.Partition.indiscrete _) :
     zeroLocus K (vanishingIdeal k
         (Function.uncurry '' (MulAction.orbit (ConjAct (GL n K)) R : Set (Matrix n n K)))) =
@@ -122,9 +129,11 @@ theorem zeroLocus_vanishingIdeal_orbit_eq_image_setOf_isNilpotent_of_jordanParti
 class inside the nilpotent locus, as an equality of sets of matrix points. -/
 theorem zeroLocus_vanishingIdeal_orbit_eq_image_setOf_isNilpotent_diff_orbit_of_parts_eq_pair
     {R S : Matrix n n K} (hR : IsNilpotent R) (hS : IsNilpotent S)
-    (hreg : jordanPartition (toLin' R) ((isNilpotent_toLin'_iff R).2 hR) =
+    (hreg : jordanPartition (toLin' R)
+      (show IsNilpotent (toLin' R) from (isNilpotent_mulVecLin_iff R).2 hR) =
       Nat.Partition.indiscrete _)
-    (hsub : (jordanPartition (toLin' S) ((isNilpotent_toLin'_iff S).2 hS)).parts =
+    (hsub : (jordanPartition (toLin' S)
+      (show IsNilpotent (toLin' S) from (isNilpotent_mulVecLin_iff S).2 hS)).parts =
       {Module.finrank K (n → K) - 1, 1}) :
     zeroLocus K (vanishingIdeal k
         (Function.uncurry '' (MulAction.orbit (ConjAct (GL n K)) S : Set (Matrix n n K)))) =

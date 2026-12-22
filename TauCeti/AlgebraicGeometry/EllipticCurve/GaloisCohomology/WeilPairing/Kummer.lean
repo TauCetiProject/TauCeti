@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Galois
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Surjective
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Place
-public import TauCeti.FieldTheory.GaloisCohomology.BrauerTorsion
+public import TauCeti.FieldTheory.GaloisCohomology.CupCoboundary
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 
@@ -447,10 +447,9 @@ theorem torsionH1WeilPairing_kummerMap_kummerMap_eq_zero (P Q : W.toAffine.Point
   obtain ⟨c, hc, s, hs⟩ := exists_cochain W m hm' P₁ Q₁ (fun σ ↦ hP₁ ▸ hfix P σ)
     (fun σ ↦ hQ₁ ▸ hfix Q σ)
   rw [kummerMap_eq_H1pi hm hP₁', kummerMap_eq_H1pi hm hQ₁', torsionH1WeilPairing_eq_explicitCup11,
-    QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, explicitCup11_mk]
-  -- the cup product becomes a coboundary in `(Kˢ)ˣ`, which detects the zero class
-  apply explicitCoeff2_kummerShortExact_incl_injective K hm
-  rw [map_zero, explicitCoeff2_mk, H2pi_eq_zero_iff, mem_B2_iff']
+    QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
+    -- the cup product vanishes as soon as its cocycle is a coboundary in `(Kˢ)ˣ`
+    explicitCup11_kummerCoeff_eq_zero_iff hm, mem_B2_iff']
   refine ⟨fun σ ↦ Additive.ofMul (c σ), ?_, fun σ τ ↦ ?_⟩
   · -- `c` is constant on the cosets of the open subgroup fixing the finite set `s`
     exact (IsLocallyConstant.of_mul_eq_of_fixes s (fun x _ ↦ Algebra.IsIntegral.isIntegral x)
@@ -467,10 +466,7 @@ theorem torsionH1WeilPairing_kummerMap_kummerMap_eq_zero (P Q : W.toAffine.Point
     apply Additive.toMul.injective
     apply Units.ext
     simp only [toMul_add, toMul_sub, toMul_ofMul, Units.val_mul, Units.val_div_eq_div_val,
-      cocyclesMap2_apply, ContinuousMonoidHom.coe_id, id_eq,
-      TauCeti.kummerShortExact_inclDistribMulActionHom, DistribMulActionHom.coe_fn_coe,
-      kummerCoeffInclHom_apply, toMul_kummerCoeffIncl, Additive.toMul_smul,
-      AlgEquiv.smul_units_def, Units.coe_map]
+      toMul_kummerCoeffIncl, Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map]
     rw [div_mul_eq_mul_div, div_eq_iff (Units.ne_zero _)]
     linear_combination h
 

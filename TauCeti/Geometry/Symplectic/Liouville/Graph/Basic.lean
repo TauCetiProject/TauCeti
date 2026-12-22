@@ -11,9 +11,8 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
-import Mathlib.Geometry.Manifold.IntegralCurve.Transform
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Log
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.ClosedCharacteristic
 
 /-!
 # Graphs over the boundary of a Liouville domain
@@ -234,8 +233,8 @@ theorem injective_mfderiv_liouvilleGraph {s : S} (hι : MDifferentiableAt J I ι
     (hZι : IsTransverseAlong J Z ι) : Injective (mfderiv J I (liouvilleGraph Z ι f) s) := by
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
   rw [mfderiv_liouvilleGraph_apply hZ (hc.mem_flowDomain _ _) hι hf hf₀] at hw
-  exact (hZι.eq_zero_of_smul_add_eq_zero hιs <| injective_mfderiv_flowOf hZ hc
-    (Real.log (f s)) (ι s) (hw.trans (map_zero _).symm)).2
+  exact (hZι.eq_zero_of_smul_add_eq_zero hιs <| (bijective_mfderiv_flowOf hZ
+    (hc.mem_flowDomain (Real.log (f s)) (ι s))).1 (hw.trans (map_zero _).symm)).2
 
 /-- **The graph keeps transversality.** If `ι` is a differentiable immersion transverse to `Z`,
 then `Z` is transverse to the Liouville graph of every differentiable nowhere vanishing function
@@ -253,10 +252,9 @@ theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
     (mfderiv_flowOf_apply_self hZ (hc.mem_flowDomain t (ι s))).symm
   rw [mfderiv_liouvilleGraph_apply hZ (hc.mem_flowDomain t (ι s)) (hι s) (hf s) (hf₀ s), hZt] at hw
   have h : (a - 1) • Z (ι s) + mfderiv J I ι s w = 0 := by
-    refine injective_mfderiv_flowOf hZ hc t (ι s) ?_
+    refine (bijective_mfderiv_flowOf hZ (hc.mem_flowDomain t (ι s))).1 ?_
     rw [liouvilleGraph_apply] at hw
-    -- Keep `mvfderiv` folded, so that its value stays a real scalar.
-    simpa [-mvfderiv_apply_eq_mfderiv_apply, sub_smul, sub_add_eq_add_sub, map_sub, a] using
+    simpa [sub_smul, sub_add_eq_add_sub, map_sub, a] using
       sub_eq_zero.2 hw
   obtain ⟨ha, hw0⟩ := hZι.eq_zero_of_smul_add_eq_zero (hιs s) h
   subst hw0
@@ -285,11 +283,11 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
   have hs := congrArg (fun β ↦ β ![mvfderiv J (fun s ↦ Real.log (f s)) s w • Z (ι s) +
     mfderiv J I ι s w]) hscale
-  simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [mpullback_apply, _root_.smul_apply, smul_eq_mul,
     Matrix.cons_val_fin_one, ← Matrix.vec_single_eq_const] at hs ⊢
   -- Differentiate the graph, then use that `α` is linear and vanishes on `Z`.
   rw [mfderiv_liouvilleGraph_apply hZ hp hι hf hfs.ne', liouvilleGraph_apply, hs]
-  simp [-mvfderiv_apply_eq_mfderiv_apply, Real.exp_log hfs, ContinuousAlternatingMap.vecCons_add,
+  simp [Real.exp_log hfs, ContinuousAlternatingMap.vecCons_add,
     ContinuousAlternatingMap.vecCons_smul, RoughForm.apply_eq_zero_of_interior_eq hZα]
 
 /-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a complete
@@ -396,40 +394,27 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
     injective_mfderiv_liouvilleGraph hZ1 hc (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
       (h.isTransverseAlong hZ hιd hιW)
   have hji : Injective j := h.injective_liouvilleGraph hZ hc hιi hιW
-  -- The graph carries the contact form `j^* α`, and its negative `j^* (-α)`, with `d(-α) = -ω`.
+  -- The graph carries the contact form `j^* α`.
   have hα : (SmoothForm.mpullback j hj α).IsContactForm :=
     (h.isRestrictedContactType_liouvilleGraph hZ hc hιd hιs hιW hfd fun s ↦ (hf₀ s).ne')
       |>.isContactType.isContactForm_mpullback h.isNondegenerate hj hjs hdim
-  have hαneg : (SmoothForm.mpullback j hj (-α)).IsContactForm := by
-    rwa [map_neg, SmoothForm.isContactForm_neg_iff]
-  have hdθ (s : S) : mextDeriv (-α).val (j s) = -ω.val (j s) := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, h.mextDeriv_eq, Pi.neg_apply]
   have hKj (s : S) : (mfderiv J I j s).range = (mvfderiv I K (j s)).ker := by
     have hjK : ∀ s, K (j s) = c := fun s ↦ (hlevel.symm ▸ mem_range_self s : j s ∈ {x | K x = c})
     rw [ker_mvfderiv]
     exact (hreg.isRegularPoint (hjK s)).range_mfderiv_eq_ker_mfderiv
       (Filter.Eventually.of_forall hjK) (hjs s) (by simpa using hdim)
-  -- The closed characteristic is a closed Reeb orbit of `j^* (-α)` run at another speed.
-  obtain ⟨T, δ, hT, hδ, hper, -, hδK, g, hg, hgδ⟩ :=
-    SmoothTwoForm.hasContractibleClosedCharacteristic_iff.1 hV
-  have hδj (t : ℝ) : δ t ∈ range j := hlevel ▸ hδK t
-  obtain ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, ψ, -, hδeq⟩ :=
-    h.isNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq hj hji hαneg hK hdθ hKj hδ
-      (hδj 0) hT.ne' hper
-  -- Reversing time turns it into a closed Reeb orbit of `j^* α`.
-  refine ⟨γ ∘ (· * -1), ?_, ⟨τ / -1, by simpa using hτ, hγτ.mul_const' (-1)⟩, T,
-    ψ.trans (Homeomorph.neg ℝ), hT, ?_⟩
-  · refine (isMIntegralCurve_congr_vectorField fun t ↦ ?_).1 (hγ.comp_mul (-1))
-    rw [Pi.smul_apply, map_neg, hα.reebVectorField_neg, neg_one_smul, neg_neg]
+  -- The closed characteristic is a closed Reeb orbit of `j^* α` run backwards at another speed.
+  obtain ⟨γ, hγ, hper, T, ψ, hT, g, hg, hgγ⟩ :=
+    h.isNondegenerate.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic
+      hj hji hα (fun s ↦ congrFun h.mextDeriv_eq _) hK hKj (fun x hx ↦ hlevel ▸ hx) hV
+  refine ⟨γ, hγ, hper, T, ψ, hT, ?_⟩
   -- The loop of the closed characteristic lies on the graph, through a loop `ℓ` of `S`, and the
   -- radial homotopy joins it to the loop `ι ∘ ℓ`.
   obtain ⟨ℓ, hℓ, hιℓ⟩ := exists_nullhomotopic_of_forall_mem_range_liouvilleGraph h hZ hc
     hι.continuous hιi hιW hf.continuous hf₀ g hg fun x ↦ by
       obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-      exact hgδ t ▸ hδj t
-  refine ⟨_, hιℓ, fun t ↦ congrArg ι (hji ((hℓ t).trans ?_))⟩
-  rw [hgδ, hδeq]
-  simp
+      exact hgγ t ▸ mem_range_self _
+  exact ⟨_, hιℓ, fun t ↦ congrArg ι (hji ((hℓ t).trans (hgγ t)))⟩
 
 end ClosedCharacteristic
 

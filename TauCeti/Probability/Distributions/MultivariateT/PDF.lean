@@ -448,15 +448,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Euclidea
 /-- A random vector with a multivariate t law of positive-definite scale has a density. -/
 theorem hasPDF_of_hasLaw_multivariateTMeasure (hν : 0 < ν) (hS : S.PosDef)
     (hX : HasLaw X (multivariateTMeasure m S ν) P) : HasPDF X P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_multivariateTPDF m S ν).aemeasurable
-    (by rwa [← multivariateTMeasure_eq_withDensity m hν hS])
+  HasLaw.hasPDF (by rwa [← multivariateTMeasure_eq_withDensity m hν hS])
+    (measurable_multivariateTPDF m S ν).aemeasurable
 
 /-- The density of a random vector with a multivariate t law of positive-definite scale is
 `multivariateTPDF m S ν`. -/
 theorem pdf_eq_multivariateTPDF_of_hasLaw_multivariateTMeasure (hν : 0 < ν) (hS : S.PosDef)
     (hX : HasLaw X (multivariateTMeasure m S ν) P) :
     pdf X P =ᵐ[volume] multivariateTPDF m S ν :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_multivariateTPDF m S ν).aemeasurable
-    (by rwa [← multivariateTMeasure_eq_withDensity m hν hS])
+  HasLaw.pdf_eq (by rwa [← multivariateTMeasure_eq_withDensity m hν hS])
+    (measurable_multivariateTPDF m S ν).aemeasurable
 
 end TauCeti.Probability

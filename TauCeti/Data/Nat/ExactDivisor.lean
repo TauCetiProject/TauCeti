@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.SymmDiff
+public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Data.Nat.Factorization.Basic
+public import Mathlib.NumberTheory.Divisors
+import Mathlib.Data.Nat.Factorization.PrimePow
 
 /-!
 # Exact divisors of a natural number
@@ -40,6 +43,8 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
 ## Main results
 
 * `TauCeti.Nat.isExactDivisor_iff`: the predicate unfolded to its two conditions.
+* `TauCeti.Nat.divisors_filter_isExactDivisor_prime_pow`: the exact divisors of `p ^ a` for prime
+  `p` are `1` and `p ^ a`.
 * `TauCeti.Nat.IsExactDivisor.div`: for `N ≠ 0` the complementary divisor `N / Q` is exact too.
 * `TauCeti.Nat.IsExactDivisor.ne_zero`: an exact divisor is nonzero. There is no exact divisor
   `0`, because `Nat.Coprime 0 0` is false.
@@ -65,10 +70,16 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
   prime-power generation of the family, bundled as
   `TauCeti.Nat.ExactDivisor.primeFactorsEquiv`.
 * `TauCeti.Nat.isExactDivisor_primePow`: the maximal prime powers `p ^ v_p(N)` are exact divisors.
+* `TauCeti.Nat.exists_isExactDivisor_of_not_isPrimePow`: an `N > 1` that is not a prime power
+  has an exact divisor `Q` with `1 < Q` and `1 < N / Q`.
 * `TauCeti.Nat.ordProj_dvd_ordCompl_of_ne`: for a prime `q` and `p ≠ q`, `p ^ v_p(N)` divides
   `N / q ^ v_q(N)`.
 * `TauCeti.Nat.coprime_primePow_prodPrimePow`: `p ^ v_p(N)` is prime to `∏ q ∈ s, q ^ v_q(N)` for
   `p ∉ s`.
+* `TauCeti.Nat.prod_divisors_filter_isExactDivisor`,
+  `TauCeti.Nat.sum_divisors_filter_isExactDivisor`: for `N ≠ 0`, a product, or a sum, over the
+  exact divisors of `N` is a product, or a sum, over the powerset of `N.primeFactors`. Mathlib's
+  `Nat.sum_divisors_filter_squarefree` is the analogue for the squarefree divisors of `N`.
 -/
 
 public section
@@ -107,6 +118,10 @@ theorem IsExactDivisor.pos (h : IsExactDivisor Q N) : 0 < Q :=
 @[simp]
 theorem isExactDivisor_iff : IsExactDivisor Q N ↔ Q ∣ N ∧ Nat.Coprime Q (N / Q) :=
   ⟨fun h ↦ ⟨h.dvd, h.coprime⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- Exact divisibility is decidable by testing divisibility and coprimality. -/
+instance : Decidable (IsExactDivisor Q N) :=
+  decidable_of_iff _ isExactDivisor_iff.symm
 
 /-- **The complementary divisor is exact.** For `N ≠ 0`, `N / Q` is again an exact divisor of `N`,
 whose own complement is `Q` again (`Nat.div_div_self`). At `N = 0` this fails: `1` is an exact
@@ -260,6 +275,11 @@ def prodPrimePow (N : ℕ) (s : Finset ℕ) : ℕ := ∏ p ∈ s, p ^ N.factoriz
 
 variable {s t : Finset ℕ}
 
+/-- `prodPrimePow N s` is the product `∏ p ∈ s, p ^ v_p(N)`. Each member of
+`s ∩ N.primeFactors` contributes its maximal prime power in `N`, and each other member of `s`
+contributes `1`. -/
+theorem prodPrimePow_def : prodPrimePow N s = ∏ p ∈ s, p ^ N.factorization p := (rfl)
+
 /-- The empty set cuts out the exact divisor `1`. -/
 @[simp]
 theorem prodPrimePow_empty : prodPrimePow N ∅ = 1 := Finset.prod_empty
@@ -282,7 +302,7 @@ theorem factorization_prodPrimePow (q : ℕ) :
     (prodPrimePow N s).factorization q = if q ∈ s then N.factorization q else 0 := by
   rw [prodPrimePow,
     Nat.factorization_prod fun p _ ↦ (Nat.ordProj_pos N p).ne',
-    Finset.sum_apply', ← Finset.sum_ite_eq' s q (fun p ↦ N.factorization p)]
+    sum_apply, ← Finset.sum_ite_eq s q (fun p ↦ N.factorization p)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hp : p.Prime
   · simp [hp.factorization, Finsupp.single_apply]
@@ -312,6 +332,39 @@ them (`TauCeti.Nat.IsExactDivisor.prodPrimePow_primeFactors`). -/
 theorem isExactDivisor_primePow {p : ℕ} : IsExactDivisor (p ^ N.factorization p) N := by
   have := isExactDivisor_prodPrimePow (N := N) (s := {p})
   rwa [prodPrimePow, Finset.prod_singleton] at this
+
+/-- For a prime `p`, the exact divisors of `p ^ a` are `1` and `p ^ a`.
+These coincide if `a = 0`. -/
+theorem divisors_filter_isExactDivisor_prime_pow {p : ℕ} (hp : p.Prime) (a : ℕ) :
+    (p ^ a).divisors.filter (IsExactDivisor · (p ^ a)) = {p ^ a, 1} := by
+  have hpow : p ^ a ≠ 0 := pow_ne_zero _ hp.ne_zero
+  ext d
+  simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  constructor
+  · rintro ⟨_, hexact⟩
+    obtain ⟨b, _, rfl⟩ := (Nat.dvd_prime_pow hp).mp hexact.dvd
+    have hb : b = 0 ∨ b = a := by
+      simpa only [Nat.factorization_pow_self hp] using
+        ((isExactDivisor_iff_factorization hpow).mp hexact).2 p
+    rcases hb with rfl | rfl
+    · exact .inr (pow_zero p)
+    · exact .inl rfl
+  · rintro (rfl | rfl)
+    · exact ⟨⟨dvd_rfl, hpow⟩, isExactDivisor_self hpow⟩
+    · exact ⟨⟨one_dvd _, hpow⟩, isExactDivisor_one⟩
+
+/-- **A number that is not a prime power splits along an exact divisor**: an `N > 1` that is
+not a prime power has an exact divisor `Q` with `1 < Q` and `1 < N / Q`, namely the largest
+power of its least prime factor. -/
+theorem exists_isExactDivisor_of_not_isPrimePow (hN : 1 < N) (hpp : ¬ IsPrimePow N) :
+    ∃ Q, IsExactDivisor Q N ∧ 1 < Q ∧ 1 < N / Q := by
+  have hp := Nat.minFac_prime hN.ne'
+  have hv := hp.factorization_pos_of_dvd (by omega) (Nat.minFac_dvd N)
+  have hAB := Nat.ordProj_mul_ordCompl_eq_self N N.minFac
+  refine ⟨_, isExactDivisor_primePow, Nat.one_lt_pow hv.ne' hp.one_lt,
+    Nat.one_lt_iff_ne_zero_and_ne_one.2 ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
+  · rw [h, mul_zero] at hAB; omega
+  · exact hpp (isPrimePow_of_minFac_pow_factorization_eq (by rwa [h, mul_one] at hAB) hN.ne')
 
 /-- **A maximal prime power divides the complement of another**: for a prime `q` and `p ≠ q`,
 `p ^ v_p(N)` divides `N / q ^ v_q(N)`. -/
@@ -443,7 +496,7 @@ theorem primeFactors_mul (Q R : ExactDivisor N) :
   simp only [val_mul, Finset.mem_symmDiff, ← Nat.support_factorization, Finsupp.mem_support_iff,
     sq, Nat.factorization_div (mul_dvd_mul (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)),
     Nat.factorization_mul hQ0 hR0, Nat.factorization_mul hg0 hg0, Nat.factorization_gcd hQ0 hR0,
-    Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.inf_apply]
+    Finsupp.tsub_apply, add_apply, Finsupp.inf_apply]
   omega
 
 /-- Exact divisors form a Boolean commutative group under symmetric-difference multiplication;
@@ -486,6 +539,27 @@ theorem val_primeFactorsEquiv_symm (s : {s : Finset ℕ // s ⊆ N.primeFactors}
   simp [primeFactorsEquiv]
 
 end ExactDivisor
+
+/-- **A product over the exact divisors of `N ≠ 0` is a product over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/
+@[to_additive /-- **A sum over the exact divisors of `N ≠ 0` is a sum over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/]
+theorem prod_divisors_filter_isExactDivisor {M : Type*} [CommMonoid M] (hN : N ≠ 0)
+    (f : ℕ → M) :
+    ∏ d ∈ N.divisors with IsExactDivisor d N, f d =
+      ∏ s ∈ N.primeFactors.powerset, f (prodPrimePow N s) := by
+  let e : {d // d ∈ N.divisors.filter (IsExactDivisor · N)} ≃ ExactDivisor N :=
+    { toFun d := ⟨d.val, (Finset.mem_filter.mp d.property).2⟩
+      invFun Q := ⟨Q.val, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨Q.property.dvd, hN⟩, Q.property⟩⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have he (Q : ExactDivisor N) : (e.symm Q).val = Q.val := rfl
+  rw [← Finset.prod_coe_sort, ← Finset.prod_coe_sort N.primeFactors.powerset]
+  refine (Fintype.prod_equiv ((e.trans (ExactDivisor.primeFactorsEquiv N)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_powerset.symm)).symm _ _ fun s ↦ ?_).symm
+  simp only [Equiv.symm_trans_apply, he, ExactDivisor.val_primeFactorsEquiv_symm,
+    Equiv.subtypeEquivRight_symm_apply]
 
 end Nat
 

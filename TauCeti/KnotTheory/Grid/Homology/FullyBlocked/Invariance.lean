@@ -47,9 +47,11 @@ The proof assembles the elementary moves.
   permutations and commutations (`GridDiagram.IsStabilization.exists_commutationMovesTo`).
 
 Combined with the identification `GH~(G) ≅ G-hat(L) ⊗ W^{⊗(n - ℓ)}` for an `ℓ`-component
-link `L`, cancelling the factors `W` would give the invariance of the bigraded Poincaré series
-of simply blocked homology `G-hat`; that identification is not used here. Only the isomorphism
-class of the bigraded vector space is shown to be invariant; no maps are attached to the moves.
+link `L`, cancelling the factors `W` gives the invariance of the bigraded Poincaré series of
+simply blocked homology `G-hat` of links with an odd number of components
+(`OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_of_movesTo`,
+in a later file). Only the isomorphism class of the bigraded vector space is shown to be
+invariant; no maps are attached to the moves.
 
 ## Main results
 

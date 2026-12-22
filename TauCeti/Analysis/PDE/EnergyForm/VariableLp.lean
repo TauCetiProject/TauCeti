@@ -108,6 +108,23 @@ theorem energyFormLpVariable_congr_ae {μ : Measure X}
   filter_upwards [ha, hb, hc] with x hax hbx hcx
   rw [hax, hbx, hcx]
 
+/-- Transposing the principal coefficient keeps a zero-drift energy density essentially bounded:
+the density of `aᵀ` is the flip of that of `a`. -/
+theorem memLp_energyIntegrand_zero_drift_transpose {μ : Measure X}
+    {a : X → Matrix n n ℝ} {c : X → ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 (c x)) ⊤ μ) :
+    MemLp (fun x ↦ energyIntegrand (a x)ᵀ 0 (c x)) ⊤ μ := by
+  have hflip : ∀ x, energyIntegrand (a x)ᵀ 0 (c x) = (energyIntegrand (a x) 0 (c x)).flip :=
+    fun x ↦ ContinuousLinearMap.ext fun U ↦ ContinuousLinearMap.ext fun V ↦
+      energyIntegrand_zero_drift_transpose_apply (a x) (c x) U V
+  simp only [hflip]
+  -- The jet-form type is given explicitly: inferring it from `hcoeff` makes elaboration time out.
+  exact MemLp.congr_norm (E := (ℝ × EuclideanSpace ℝ n) →L[ℝ] (ℝ × EuclideanSpace ℝ n) →L[ℝ] ℝ)
+    (F := (ℝ × EuclideanSpace ℝ n) →L[ℝ] (ℝ × EuclideanSpace ℝ n) →L[ℝ] ℝ) hcoeff
+    ((ContinuousLinearMap.flipₗᵢ ℝ (ℝ × EuclideanSpace ℝ n) (ℝ × EuclideanSpace ℝ n)
+      ℝ).continuous.comp_aestronglyMeasurable hcoeff.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ (ContinuousLinearMap.opNorm_flip _).symm)
+
 /-- Transposing the principal coefficient swaps the arguments of a variable zero-drift energy
 form. -/
 theorem energyFormLpVariable_zero_drift_transpose_apply (μ : Measure X)

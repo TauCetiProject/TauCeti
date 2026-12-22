@@ -51,7 +51,7 @@ private theorem bounded_native_stage {Y : ℝ≥0 → Ω → E}
     (hb : ∀ t, ‖stoppedProcess Y η t ω - Y 0 ω‖ ≤ (n : ℝ) + 1) :
     let χ := {ω | ‖Y 0 ω‖ ≤ (n : ℝ)}.piecewise η (fun _ ↦ 0)
     let ρ := min τ χ
-    ∀ t, let Z := stoppedProcess (fun t ↦ {ω | 0 < ρ ω}.indicator (M t)) ρ
+    ∀ t, let Z := stopIndicator ρ M
       ‖Z t ω - Z 0 ω‖ ≤ (n : ℝ) + 1 ∧ ‖Z t ω‖ ≤ 2 * (n : ℝ) + 1 := by
   classical
   intro χ ρ t
@@ -64,11 +64,11 @@ private theorem bounded_native_stage {Y : ℝ≥0 → Ω → E}
     rw [stoppedProcess_eq_of_le (hu.trans hρη), heq u, heq 0] at h
     exact h
   dsimp only
-  rw [stoppedProcess_indicator_comm, stoppedProcess_indicator_comm]
-  by_cases hpos : 0 < ρ ω
+  rw [stopIndicator_eq_indicator, stopIndicator_eq_indicator]
+  by_cases hpos : ⊥ < ρ ω
   · have hn : ‖Y 0 ω‖ ≤ (n : ℝ) := by
       by_contra hn
-      have : ρ ω ≤ 0 := (min_le_right _ _).trans (by simp [χ, hn])
+      have : ρ ω ≤ ⊥ := (min_le_right _ _).trans (by simp [χ, hn])
       exact (not_lt_of_ge this) hpos
     have hinit : ‖M 0 ω‖ ≤ (n : ℝ) := by simpa only [heq 0] using hn
     simp only [Set.indicator_apply, Set.mem_ofPred_eq, hpos, ↓reduceIte]
@@ -84,17 +84,16 @@ private theorem bounded_native_stage {Y : ℝ≥0 → Ω → E}
 /-- On a finite measure space, an almost-surely continuous native local martingale has bounded
 native martingale stages on its original raw filtration, even without adaptation or moments
 of its initial value. For the
-native stage `Z := stoppedProcess (fun t ↦ {ω | 0 < ρ n ω}.indicator (M t)) (ρ n)`, the
+native stage `Z := stopIndicator (ρ n) M`, the
 centered bound `‖Z t ω - Z 0 ω‖ ≤ n + 1` and full bound `‖Z t ω‖ ≤ 2 * n + 1` hold
 simultaneously for all stage indices `n` and times `t`, outside one common null set. -/
 theorem exists_isLocalizingSequence_bounded_martingale
     (hM : Locally (fun X ↦ Martingale X ℱ P) ℱ M P)
     (hc : ∀ᵐ ω ∂P, Continuous (M · ω)) :
     ∃ ρ : ℕ → Ω → WithTop ℝ≥0, IsLocalizingSequence ℱ ρ P ∧
-      (∀ n, Martingale
-        (stoppedProcess (fun t ↦ {ω | 0 < ρ n ω}.indicator (M t)) (ρ n)) ℱ P) ∧
+      (∀ n, Martingale (stopIndicator (ρ n) M) ℱ P) ∧
       ∀ᵐ ω ∂P, ∀ n t,
-        let Z := stoppedProcess (fun t ↦ {ω | 0 < ρ n ω}.indicator (M t)) (ρ n)
+        let Z := stopIndicator (ρ n) M
         ‖Z t ω - Z 0 ω‖ ≤ (n : ℝ) + 1 ∧ ‖Z t ω‖ ≤ 2 * (n : ℝ) + 1 := by
   classical
   -- Use an adapted surrogate only to construct stopping times; retain M in the stopped stages.
@@ -125,12 +124,9 @@ theorem exists_isLocalizingSequence_bounded_martingale
   have hρ : IsLocalizingSequence ℱ ρ P := hM.isLocalizingSequence_localSeq.min hχ
   refine ⟨ρ, hρ, fun n ↦ ?_, ?_⟩
   · -- Stop each original martingale stage at the countable-range auxiliary time.
-    have hstage := (hM.stoppedProcess_localSeq n).stoppedProcess_indicator_of_countable_range
+    have hstage := (hM.stopIndicator_localSeq n).stopIndicator_of_countable_range
       (hχ.isStoppingTime n) (hχcount n)
-    convert hstage using 1
-    simp only [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess]
-    ext t ω
-    simp [ρ, Pi.inf_apply, lt_min_iff, Set.indicator_apply, inf_comm, ite_and]
+    simpa only [stopIndicator_stopIndicator, ρ, Pi.inf_apply, inf_comm] using hstage
   · -- Transfer the pathwise level bounds back to M, then account for the initial cutoff.
     filter_upwards [heq, hbound] with ω heqω hb n t
     exact bounded_native_stage (hM.localSeq n) (η n) n ω heqω (hb n).2 t

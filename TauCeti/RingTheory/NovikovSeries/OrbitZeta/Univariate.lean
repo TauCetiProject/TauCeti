@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.Basic
 
+import TauCeti.Algebra.BigOperators.Finprod
+
 /-!
 # Orbit zeta functions with integer periods
 
@@ -40,12 +42,22 @@ conditions, the univariate orbit zeta function is `exp (∑_m a_m t^m / m)` with
 `a_m`, the form in which it is compared with the Lefschetz numbers of the iterates of `f`. The
 results of this file are the purely algebraic identities and assume none of these conditions.
 
+The univariate coefficients also compute the coefficients of the orbit logarithm at a single class,
+before the pushforward forgets the classes. If the classes `γ i` have integer periods `d i` and
+`g` has period `m`, the iterates of class `g` all have period `m`, so the coefficient at `g` is the
+coefficient of `t^m` in the univariate orbit logarithm whose signs keep the iterates of class `g`
+and replace all others by `0`
+(`TauCeti.NovikovSeries.coeff_orbitLog_eq_coeff_orbitLog_natCast`). This holds whether or not the
+period map separates the classes of period `m`.
+
 ## Main results
 
 * `TauCeti.NovikovSeries.coeff_orbitLog_natCast`: the coefficients of the univariate orbit
   logarithm.
 * `TauCeti.NovikovSeries.natCast_mul_coeff_orbitLog_natCast`: `m` times the `m`-th coefficient is
   the integer `∑_{d i ∣ m} d i ε i (m / d i)`.
+* `TauCeti.NovikovSeries.coeff_orbitLog_eq_coeff_orbitLog_natCast`: the coefficient at a class
+  of period `m` is the `m`-th coefficient of a univariate orbit logarithm with filtered signs.
 
 ## References
 
@@ -75,25 +87,6 @@ private theorem tendsto_intCast (hfin : Tendsto d cofinite atTop) :
   refine (tendsto_natCast_atTop_atTop.comp hfin).congr fun i => ?_
   simp
 
-/-- The sum over the iterates of one orbit of period `p > 0` of the terms of total period `m`:
-only the `(m / p)`-fold iterate contributes, when `p ∣ m`. -/
-private theorem finsum_succ_mul_eq (p m : ℕ) (hp : 0 < p) (e : ℕ → ℤ) :
-    (∑ᶠ k : ℕ, if (k + 1) * p = m then (e (k + 1) : ℚ) / (k + 1 : ℕ) else 0) =
-      if p ∣ m then (e (m / p) : ℚ) / (m / p : ℕ) else 0 := by
-  split_ifs with hdvd
-  · obtain ⟨j, rfl⟩ := hdvd
-    rw [Nat.mul_div_cancel_left j hp]
-    rcases Nat.eq_zero_or_pos j with rfl | hj
-    -- For `m = 0` no iterate has period `0`, and the right side divides by `0`.
-    · refine (finsum_eq_zero_of_forall_eq_zero fun k => ite_eq_right ?_).trans (by simp)
-      simp [hp.ne']
-    · refine (finsum_eq_single _ (j - 1) fun k hk => ite_eq_right ?_).trans ?_
-      · rw [mul_comm p j, Nat.mul_left_inj hp.ne']
-        omega
-      · rw [Nat.sub_add_cancel hj, ite_eq_left (mul_comm j p)]
-  · refine finsum_eq_zero_of_forall_eq_zero fun k => ite_eq_right fun h => hdvd ⟨k + 1, ?_⟩
-    rw [← h, mul_comm]
-
 /-- **Coefficients of the univariate orbit logarithm.** For orbits of positive integer periods
 `d i`, only finitely many below each bound, the coefficient of `t^m` in the orbit logarithm
 `∑ᵢ ∑ₖ ε i (k + 1) / (k + 1) · t^((k + 1) d i)` is `∑_{d i ∣ m} ε i (m / d i) / (m / d i)`. -/
@@ -101,15 +94,18 @@ theorem coeff_orbitLog_natCast (hd : ∀ i, 0 < d i) (hfin : Tendsto d cofinite 
     (ε : ι → ℕ → ℤ) (m : ℕ) :
     (orbitLog K (Int.castAddHom ℝ) (fun i => (d i : ℤ)) ε).coeff (m : ℤ) =
       algebraMap ℚ K (∑ᶠ i, if d i ∣ m then (ε i (m / d i) : ℚ) / (m / d i : ℕ) else 0) := by
-  have hcast (i : ι) (k : ℕ) : (k + 1) • (d i : ℤ) = (m : ℤ) ↔ (k + 1) * d i = m := by
-    rw [nsmul_eq_mul]
+  have hcast (i : ι) (k : ℕ) : (k + 1) • (d i : ℤ) = (m : ℤ) ↔ d i * (k + 1) = m := by
+    rw [nsmul_eq_mul, mul_comm]
     norm_cast
   rw [coeff_orbitLog (intCast_pos hd) (tendsto_intCast hfin), finsum_curry _
     (finite_support_ite_succ_nsmul_eq (intCast_pos hd) (tendsto_intCast hfin) _ _)]
   congr 1
-  exact finsum_congr fun i => by
-    simp only [hcast]
-    exact finsum_succ_mul_eq (d i) m (hd i) (ε i)
+  refine finsum_congr fun i => ?_
+  simp only [hcast]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  -- For `m = 0` no iterate has period `0`, and the right side divides by `0`.
+  · simp [(hd i).ne']
+  · exact finsum_ite_mul_succ_eq hm fun k => (ε i k : ℚ) / (k : ℕ)
 
 /-- **The univariate orbit logarithm has integral numerators.** For `m ≠ 0`, `m` times the
 coefficient of `t^m` in the orbit logarithm of orbits of positive integer periods `d i` is the
@@ -143,5 +139,36 @@ theorem natCast_mul_coeff_orbitLog_natCast (hd : ∀ i, 0 < d i) (hfin : Tendsto
     push_cast
     field_simp
   · simp
+
+open scoped Classical in
+/-- **Coefficients of the orbit logarithm at a class of integral period.** Let the classes `γ i`
+have positive integer periods `N (γ i) = d i`, only finitely many below each bound, and let `g`
+have period `N g = m`. The coefficient at `g` of the orbit logarithm of the classes `γ i` is the
+coefficient of `t^m` in the univariate orbit logarithm of the periods `d i` whose signs are those
+of the iterates of class `g`, every other iterate getting the sign `0`. So the univariate
+coefficients computed above also compute the coefficients at a single class, even when the period
+map does not separate the classes of period `m`. -/
+theorem coeff_orbitLog_eq_coeff_orbitLog_natCast {H : Type*} [AddCommMonoid H] {N : H →+ ℝ}
+    {γ : ι → H} (hγ : ∀ i, N (γ i) = d i) (hd : ∀ i, 0 < d i) (hfin : Tendsto d cofinite atTop)
+    (ε : ι → ℕ → ℤ) {g : H} {m : ℕ} (hg : N g = m) :
+    (orbitLog K N γ ε).coeff g = (orbitLog K (Int.castAddHom ℝ) (fun i => (d i : ℤ))
+      (fun i k => if k • γ i = g then ε i k else 0)).coeff (m : ℤ) := by
+  have hpos (i : ι) : 0 < N (γ i) := by
+    rw [hγ]
+    exact_mod_cast hd i
+  have hfin' : Tendsto (fun i => N (γ i)) cofinite atTop := by
+    simpa only [hγ, Function.comp_def] using tendsto_natCast_atTop_atTop.comp hfin
+  rw [coeff_orbitLog hpos hfin', coeff_orbitLog (intCast_pos hd) (tendsto_intCast hfin)]
+  congr 1
+  refine finsum_congr fun p => ?_
+  by_cases hp : (p.2 + 1) • γ p.1 = g
+  · -- An iterate of class `g` has period `m`.
+    have hm : (p.2 + 1) • (d p.1 : ℤ) = (m : ℤ) := by
+      have h := congrArg N hp
+      rw [map_nsmul, hγ, hg, nsmul_eq_mul] at h
+      rw [nsmul_eq_mul]
+      exact_mod_cast h
+    rw [ite_eq_left hp, ite_eq_left hm, ite_eq_left hp]
+  · simp [hp]
 
 end TauCeti.NovikovSeries

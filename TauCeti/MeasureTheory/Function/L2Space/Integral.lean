@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.L2Space
+
+/-!
+# `L²` pairings, membership and pointwise bounds
+
+The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` equal to `d` almost
+everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). A real function bounded in `L¹ ∩ L^∞` is
+in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
+(`TauCeti.memLp_two_of_bounds`). A bounded function on a set of finite measure, extended by zero,
+is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²` on `s`, and `∫_s g² = g a`
+for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
+For functions with values in a real or complex inner product space, the integral of the pointwise
+inner product is recovered from integrals of squared norms by polarization
+(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`).
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal InnerProductSpace
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The `L²` pairing with an element equal almost everywhere to `g` is `∫ f g`. -/
+theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → ℝ}
+    (hd : (d : α → ℝ) =ᵐ[μ] g) : ⟪f, d⟫_ℝ = ∫ x, f x * g x ∂μ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
+  simp [hx, mul_comm]
+
+namespace TauCeti
+
+/-- A real function bounded in `L¹ ∩ L^∞` is in `L²`, with `‖f‖₂ ≤ √(M A)`. -/
+theorem memLp_two_of_bounds {f : α → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hf : Integrable f μ)
+    (hA : ∫ y, ‖f y‖ ∂μ ≤ A) (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) :
+    ∃ hm : MemLp f 2 μ, ‖hm.toLp f‖ ≤ √(M * A) := by
+  have hle : ∀ᵐ y ∂μ, ‖f y * f y‖ ≤ M * ‖f y‖ := hM.mono fun y hy ↦ by
+    rw [norm_mul]; exact mul_le_mul_of_nonneg_right hy (norm_nonneg _)
+  have hsq : Integrable (fun y ↦ f y * f y) μ :=
+    (hf.norm.const_mul M).mono' (hf.aestronglyMeasurable.mul hf.aestronglyMeasurable) hle
+  have hm : MemLp f 2 μ :=
+    (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).2 (by simpa [sq] using hsq)
+  refine ⟨hm, (le_abs_self _).trans (Real.abs_le_sqrt ?_)⟩
+  rw [← real_inner_self_eq_norm_sq, L2.inner_eq_integral_mul hm.coeFn_toLp]
+  calc ∫ x, hm.toLp f x * f x ∂μ = ∫ x, f x * f x ∂μ :=
+        integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+    _ ≤ ∫ x, M * ‖f x‖ ∂μ := integral_mono_ae hsq (hf.norm.const_mul M)
+        (hle.mono fun y hy ↦ (Real.le_norm_self _).trans hy)
+    _ ≤ M * A := by rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hA hM0
+
+/-- A bounded function on a set of finite measure, extended by zero, is in `L²`. -/
+theorem memLp_two_indicator {g : α → ℝ} {s : Set α} (hs : MeasurableSet s) (hμs : μ s < ∞)
+    (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ y ∈ s, ‖g y‖ ≤ C) :
+    MemLp (s.indicator g) 2 μ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
+  exact (memLp_indicator_iff_restrict hs.nullMeasurableSet).2
+    (MemLp.of_bound hg.restrict C (ae_restrict_of_forall_mem hs hC))
+
+/-- Suppose `C ≥ 0` and the square of a real function at every point of a set is bounded
+by `C` times the integral of its square over that set. If this integral equals the function's
+value at a point of the set, its absolute value is at most `C` at every point of the set. -/
+theorem abs_apply_le_of_setIntegral_sq_eq {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {s : Set X} {g : X → ℝ} {C : ℝ} (hC : 0 ≤ C)
+    (hbound : ∀ x ∈ s, (g x) ^ 2 ≤ C * ∫ y in s, (g y) ^ 2 ∂μ)
+    {a : X} (ha : a ∈ s) (hrep : (∫ x in s, (g x) ^ 2 ∂μ) = g a)
+    {x : X} (hx : x ∈ s) : |g x| ≤ C := by
+  have ha' := hbound a ha
+  have hga := mul_le_mul_of_nonneg_left (le_abs_self (g a)) hC
+  rw [hrep, ← sq_abs] at ha'
+  have haC : |g a| ≤ C := by nlinarith [abs_nonneg (g a)]
+  apply (sq_le_sq₀ (abs_nonneg _) hC).mp
+  rw [sq_abs]
+  calc
+    (g x) ^ 2 ≤ C * g a := hrep ▸ hbound x hx
+    _ ≤ C * |g a| := hga
+    _ ≤ C ^ 2 := by rw [pow_two]; exact mul_le_mul_of_nonneg_left haC hC
+
+end TauCeti
+
+open RCLike in
+/-- **Polarization for integrals of inner products**: for `f, g ∈ L²`, the integral of the
+pointwise inner product is the combination of the integrals of `‖f ± g‖ ^ 2` and `‖f ± I • g‖ ^ 2`
+given by the polarization identity. Over `ℝ` the terms with `I` vanish. -/
+theorem MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four {𝕜 E : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : α → E} (hf : MemLp f 2 μ)
+    (hg : MemLp g 2 μ) :
+    ∫ x, ⟪f x, g x⟫_𝕜 ∂μ =
+      (((∫ x, ‖f x + g x‖ ^ 2 ∂μ : ℝ) : 𝕜) - (∫ x, ‖f x - g x‖ ^ 2 ∂μ : ℝ) +
+        ((∫ x, ‖f x - (I : 𝕜) • g x‖ ^ 2 ∂μ : ℝ) -
+          (∫ x, ‖f x + (I : 𝕜) • g x‖ ^ 2 ∂μ : ℝ)) * I) / 4 := by
+  have hI := hg.const_smul (I : 𝕜)
+  have h₁ := (hf.add hg).norm.integrable_sq.ofReal (𝕜 := 𝕜)
+  have h₂ := (hf.sub hg).norm.integrable_sq.ofReal (𝕜 := 𝕜)
+  have h₃ := (hf.sub hI).norm.integrable_sq.ofReal (𝕜 := 𝕜)
+  have h₄ := (hf.add hI).norm.integrable_sq.ofReal (𝕜 := 𝕜)
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at h₁ h₂ h₃ h₄
+  simp only [inner_eq_sum_norm_sq_div_four (𝕜 := 𝕜), ← ofReal_pow]
+  rw [integral_div, integral_add (by exact h₁.sub h₂) (by exact (h₃.sub h₄).mul_const _),
+    integral_sub h₁ h₂, integral_mul_const, integral_sub h₃ h₄]
+  simp only [integral_ofReal]

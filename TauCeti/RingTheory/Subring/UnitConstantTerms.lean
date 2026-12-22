@@ -223,4 +223,34 @@ theorem exists_mul_eq_one_add_pow_mul_of_mem_unitConstantTerms (C : Subring R)
       simpa using mul_neg_geom_sum (-(z * t)) n
     _ = 1 + z ^ n * -v := by rw [← mul_neg, hpow, sub_eq_add_neg, mul_neg]
 
+/-- If the exchange product `x * y` has a unit constant term, so does `x ^ n * y ^ n`,
+provided conjugation by `x` preserves the coefficient ring and the positive direction. -/
+theorem pow_mul_pow_mem_unitConstantTerms (C : Subring R) {z y : R}
+    (hz : ∀ a ∈ C, ∃ b ∈ C, a * z = z * b) (x : Rˣ)
+    (hx : ∀ c ∈ C, (x : R) * c * (↑x⁻¹ : R) ∈ C)
+    (hxz : ∃ b ∈ closure (insert z (C : Set R)), (x : R) * z * (↑x⁻¹ : R) = z * b)
+    (hxy : (x : R) * y ∈ C.unitConstantTerms z hz) (n : ℕ) :
+    (x : R) ^ n * y ^ n ∈ C.unitConstantTerms z hz := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := (C.unitConstantTerms z hz).mul_mem
+      (C.conj_mem_unitConstantTerms hz x hx hxz ih) hxy
+    rw [pow_succ' (x : R), pow_succ]
+    simpa only [mul_assoc, Units.inv_mul_cancel_left] using h
+
+/-- Right multiplication by a unit-constant-term element and by a power of `z` detects
+membership in any subring containing the coefficient ring and `z`. -/
+theorem mem_of_mul_pow_mem_of_mul_mem_of_mem_unitConstantTerms (C H : Subring R) (hCH : C ≤ H)
+    {z a f : R} (hzH : z ∈ H) (hz : ∀ c ∈ C, ∃ d ∈ C, c * z = z * d)
+    (ha : a ∈ C.unitConstantTerms z hz) {n : ℕ} (hpow : f * z ^ n ∈ H)
+    (hmul : f * a ∈ H) : f ∈ H := by
+  have hP : closure (insert z (C : Set R)) ≤ H :=
+    closure_le.mpr (Set.insert_subset_iff.mpr ⟨hzH, hCH⟩)
+  obtain ⟨q, hq, r, hr, h⟩ := C.exists_mul_eq_one_add_pow_mul_of_mem_unitConstantTerms hz ha n
+  have he : f = f * a * q - (f * z ^ n) * r := by
+    rw [mul_assoc f a, h, mul_add, mul_one, ← mul_assoc, add_sub_cancel_right]
+  rw [he]
+  exact H.sub_mem (H.mul_mem hmul (hP hq)) (H.mul_mem hpow (hP hr))
+
 end Subring

@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Group.TypeTags
 public import TauCeti.RepresentationTheory.Compact.Character.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Continuous.Transport
+import TauCeti.RepresentationTheory.FDRep.Continuous
 
 /-!
 # The circle group: Fourier monomials are its finite-dimensional irreducible representations
@@ -73,6 +75,12 @@ theory's normalization, not new API, and naming them would duplicate
   `ContRepresentation.existsUnique_nonempty_equiv_fourierRep`: **the classification.** Every
   finite-dimensional irreducible continuous representation of the circle group is equivalent to
   `fourierRep T n` for a unique `n : ℤ`.
+* `Representation.IsIrreducible.exists_character_eq_fourier`: the character of an irreducible
+  finite-dimensional representation of the circle group with continuous matrix coefficients is a
+  Fourier monomial.
+* `Representation.exists_character_eq_sum_fourier`: the character of a finite-dimensional
+  representation of the circle group with continuous matrix coefficients is a nonnegative integer
+  combination of Fourier monomials.
 * `TauCeti.orthonormal_characterLp_fourierRep`: the characters of the `fourierRep T n` are an
   orthonormal family in `L²` of the circle group for normalized Haar measure; this is
   `AddCircle.orthonormal_fourier` read through the general compact-group packaging.
@@ -128,14 +136,14 @@ noncomputable def fourierChar (n : ℤ) : Multiplicative (AddCircle T) →* ℂ�
 
 @[simp]
 theorem coe_fourierChar (n : ℤ) (x : Multiplicative (AddCircle T)) :
-    (fourierChar T n x : ℂ) = fourier n (Multiplicative.toAdd x) := (rfl)
+    (fourierChar T n x : ℂ) = AddCircle.fourier n (Multiplicative.toAdd x) := (rfl)
 
 /-- The Fourier character is continuous as a `ℂ`-valued function: that is the continuity of
 `fourier n`. This is the hypothesis of `MonoidHom.exists_fourierChar_eq`. -/
 theorem continuous_coe_fourierChar (n : ℤ) :
     Continuous fun x : Multiplicative (AddCircle T) => (fourierChar T n x : ℂ) := by
   simp only [coe_fourierChar]
-  exact (fourier n).continuous.comp continuous_id
+  exact (AddCircle.fourier n).continuous.comp continuous_id
 
 /-- **The `n`-th Fourier character of the circle group**, as a one-dimensional continuous
 representation on `ℂ`: the group element `x` acts by multiplication by `fourier n x`. -/
@@ -148,7 +156,7 @@ noncomputable def fourierRep (n : ℤ) : ContRepresentation ℂ (Multiplicative 
 
 @[simp]
 theorem fourierRep_apply (n : ℤ) (x : Multiplicative (AddCircle T)) (z : ℂ) :
-    fourierRep T n x z = fourier n (Multiplicative.toAdd x) * z := (rfl)
+    fourierRep T n x z = AddCircle.fourier n (Multiplicative.toAdd x) * z := (rfl)
 
 /-- **The Fourier representation is the one-dimensional representation of its linear character.**
 Everything about it that only depends on the scalar action -- irreducibility, the character -- is
@@ -163,8 +171,8 @@ theorem toRepresentation_fourierRep (n : ℤ) :
 through the continuous map `fourier n`. -/
 theorem continuous_fourierRep (n : ℤ) : Continuous (fourierRep T n) :=
   Continuous.congr (f := fun x : Multiplicative (AddCircle T) =>
-      (fourier n (Multiplicative.toAdd x) : ℂ) • (1 : ℂ →L[ℂ] ℂ))
-    (((fourier n).continuous.comp continuous_id).smul continuous_const)
+      (AddCircle.fourier n (Multiplicative.toAdd x) : ℂ) • (1 : ℂ →L[ℂ] ℂ))
+    (((AddCircle.fourier n).continuous.comp continuous_id).smul continuous_const)
     fun _ => ContinuousLinearMap.ext fun _ => by simp
 
 /-- The Fourier representation is unitary: multiplication by a number of modulus one is an
@@ -172,7 +180,7 @@ isometry of `ℂ`. -/
 theorem isUnitary_fourierRep (n : ℤ) : ContRepresentation.IsUnitary (fourierRep T n) := by
   rw [ContRepresentation.isUnitary_iff_norm_map]
   intro x z
-  rw [fourierRep_apply, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+  rw [fourierRep_apply, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 /-- The Fourier representation is irreducible, being the one-dimensional representation of a
 linear character. -/
@@ -192,7 +200,8 @@ values, its `L²` norm — transfers to the character. -/
 -- pointwise one and rewrites it too. `TauCeti.SU2.character_symPowerModel` is stated likewise.
 @[simp]
 theorem character_fourierRep (n : ℤ) :
-    ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) = fourier n :=
+    ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) = AddCircle.fourier
+        n :=
   ContinuousMap.ext fun x => by
     have h : ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) x =
         (fourierRep T n).toRepresentation.character x :=
@@ -223,9 +232,9 @@ theorem contIntertwiningMap_fourierRep_eq_zero_of_ne (hT : T ≠ 0) {m n : ℤ} 
     simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, fourierRep_apply,
       mul_one] at hx
     refine (mul_right_cancel₀ hne ?_).symm
-    calc fourier n x * f.toContinuousLinearMap 1
-        = f.toContinuousLinearMap (fourier n x) := (hlin _).symm
-      _ = fourier m x * f.toContinuousLinearMap 1 := hx
+    calc AddCircle.fourier n x * f.toContinuousLinearMap 1
+        = f.toContinuousLinearMap (AddCircle.fourier n x) := (hlin _).symm
+      _ = AddCircle.fourier m x * f.toContinuousLinearMap 1 := hx
   refine ContinuousLinearMap.ext fun z => ?_
   simp [hlin z, hone]
 
@@ -270,10 +279,11 @@ theorem inner_characterLp_fourierRep (m n : ℤ) :
     ⟪ContRepresentation.characterLp (fourierRep T m) (continuous_fourierRep T m),
       ContRepresentation.characterLp (fourierRep T n) (continuous_fourierRep T n)⟫_ℂ =
       if m = n then 1 else 0 := by
-  have key : ∫ x : AddCircle T, fourier n x * conj (fourier m x) ∂haarAddCircle =
+  have key : ∫ x : AddCircle T, AddCircle.fourier n x * conj (AddCircle.fourier m x)
+      ∂haarAddCircle =
       if m = n then 1 else 0 := by
-    rw [← ContinuousMap.inner_toLp haarAddCircle (fourier m) (fourier n)]
-    exact orthonormal_iff_ite.mp orthonormal_fourier m n
+    rw [← ContinuousMap.inner_toLp haarAddCircle (AddCircle.fourier m) (AddCircle.fourier n)]
+    exact orthonormal_iff_ite.mp AddCircle.orthonormal_fourier m n
   rw [ContRepresentation.characterLp_def, ContRepresentation.characterLp_def,
     ContinuousMap.inner_toLp, haarProb_eq_haarAddCircle]
   simp only [character_fourierRep]
@@ -388,3 +398,69 @@ theorem existsUnique_nonempty_equiv_fourierRep
   exact ⟨n, ⟨ψ⟩, fun m hm => (nonempty_equiv_fourierRep_iff T hT.out.ne').mp ⟨hm.some.symm.trans ψ⟩⟩
 
 end ContRepresentation
+
+namespace Representation
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+
+include hT in
+/-- **An irreducible continuous representation of the circle group has a Fourier character.** For
+a finite-dimensional irreducible representation of `Multiplicative (AddCircle T)` over `ℂ` with
+continuous matrix coefficients, the character is `x ↦ fourier n x` for some `n : ℤ`.
+
+This is the form of `ContRepresentation.exists_nonempty_equiv_fourierRep` for a carrier without a
+chosen norm, with continuity expressed through the matrix coefficients. -/
+theorem IsIrreducible.exists_character_eq_fourier
+    (ρ : Representation ℂ (Multiplicative (AddCircle T)) V) [hρirr : ρ.IsIrreducible]
+    (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g => f (ρ g v)) :
+    ∃ n : ℤ, ∀ x, ρ.character x = AddCircle.fourier n x.toAdd := by
+  -- The group is commutative and `ℂ` is algebraically closed, so `ρ` acts through a linear
+  -- character `χ`; `χ` is a matrix coefficient, hence continuous, hence a Fourier character, and on
+  -- the line carrying `ρ` the trace character is that scalar.
+  have := hρirr.nontrivial
+  obtain ⟨χ, hχ⟩ := hρirr.exists_linearCharacter_of_commute ρ fun g h => (Commute.all g h).map ρ
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℂ hv
+  -- The scalar `χ x` is the matrix coefficient `f (ρ x v)`, hence continuous in `x`.
+  have hcont : Continuous fun x => (χ x : ℂ) := by
+    have h (x : Multiplicative (AddCircle T)) : (χ x : ℂ) = f (ρ x v) := by simp [hχ, hf]
+    simpa only [h] using hρ f v
+  obtain ⟨n, hn⟩ := MonoidHom.exists_fourierChar_eq χ hcont
+  refine ⟨n, fun x => ?_⟩
+  rw [← coe_fourierChar, hn]
+  simp [character, hχ, IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
+
+include hT in
+/-- **The character of a continuous representation of the circle group is a sum of Fourier
+monomials.** For a finite-dimensional representation of `Multiplicative (AddCircle T)` over `ℂ`
+with continuous matrix coefficients there are multiplicities `m n : ℕ`, finitely many nonzero, with
+`χ_ρ(x) = ∑ₙ m n • fourier n x`. -/
+theorem exists_character_eq_sum_fourier (ρ : Representation ℂ (Multiplicative (AddCircle T)) V)
+    (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g => f (ρ g v)) :
+    ∃ m : ℤ →₀ ℕ, ∀ x, ρ.character x = m.sum fun n k => k * AddCircle.fourier n x.toAdd := by
+  -- Strong induction on the dimension: split off an irreducible subrepresentation, whose character
+  -- is a Fourier monomial, together with an invariant complement, which is again continuous.
+  induction hd : Module.finrank ℂ V using Nat.strong_induction_on generalizing V with
+  | _ d ih =>
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact ⟨0, fun x => by simp [character, Subsingleton.elim (ρ x) 0]⟩
+  obtain ⟨σ, hσ⟩ := exists_isAtom ρ
+  have := isSemisimpleRepresentation_of_continuous ρ hρ
+  obtain ⟨τ, hστ⟩ := exists_isCompl σ
+  have := isIrreducible_toRepresentation_of_isAtom hσ
+  obtain ⟨n, hn⟩ := IsIrreducible.exists_character_eq_fourier σ.toRepresentation
+    (σ.continuous_dual_apply_toRepresentation hρ)
+  have hlt : Module.finrank ℂ τ.toSubmodule < d := by
+    have hadd := Submodule.finrank_add_eq_of_isCompl
+      (Subrepresentation.isCompl_toSubmodule.mpr hστ)
+    have hpos : 0 < Module.finrank ℂ σ.toSubmodule := Nat.pos_of_ne_zero fun h =>
+      hσ.1 (Subrepresentation.toSubmodule_injective (Submodule.finrank_eq_zero.mp h))
+    omega
+  obtain ⟨m, hm⟩ := ih _ hlt τ.toRepresentation (τ.continuous_dual_apply_toRepresentation hρ) rfl
+  refine ⟨Finsupp.single n 1 + m, fun x => ?_⟩
+  rw [← Subrepresentation.char_add_eq_of_isCompl hστ, Pi.add_apply, hn, hm,
+    Finsupp.sum_add_index' (by simp) (by intros; push_cast; ring),
+    Finsupp.sum_single_index (by simp)]
+  simp
+
+end Representation

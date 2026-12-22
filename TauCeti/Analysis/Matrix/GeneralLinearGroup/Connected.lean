@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Connected.PathConnected
@@ -15,6 +17,8 @@ import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Polar
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Path connectedness of the complex general linear group
@@ -27,7 +31,14 @@ surjection onto the general linear group.
 
 Its realification, the subgroup of `GL (n ⊕ n) ℝ` of invertible real matrices commuting with
 `J` (`Matrix.GeneralLinearGroup.mem_range_realify_iff`), is then path connected as well, being
-the image of `GL n ℂ` under the continuous realification map.
+the image of `GL n ℂ` under the continuous realification map, and so is its reindexing
+`TauCeti.realifyRangeFin` to `Fin (n + n)`. So is the group of invertible
+continuous linear endomorphisms `(F →L[ℂ] F)ˣ` of a finite-dimensional complex normed space `F`,
+which a basis of `F` identifies with `GL n ℂ`. Hence every automorphism of `F` is joined to the
+identity by a path of automorphisms continuous in the operator norm
+(`ContinuousLinearEquiv.exists_continuous_path_refl`), and such paths can be chosen continuously
+along a continuous family of automorphisms
+(`ContinuousLinearEquiv.exists_continuous_path_refl_family`).
 
 ## References
 
@@ -73,4 +84,63 @@ instance instPathConnectedSpaceRangeRealify :
     rw [MonoidHom.coe_range]
     exact isPathConnected_range (GeneralLinearGroup.isClosedEmbedding_realify n ℂ).continuous
 
+/-- The realified complex general linear group on `Fin (m + m)`, `TauCeti.realifyRangeFin`, is path
+connected. -/
+instance instPathConnectedSpaceRealifyRangeFin (m : ℕ) :
+    PathConnectedSpace (realifyRangeFin m) := by
+  rw [realifyRangeFin_def]
+  exact Subgroup.pathConnectedSpace_map _ _ Equiv.continuous_reindexGL
+
+/-- The group of invertible continuous linear endomorphisms of a finite-dimensional complex
+normed space is path connected, including in dimension zero: a basis identifies it with the
+complex general linear group. -/
+instance instPathConnectedSpaceUnitsContinuousLinearMap (F : Type*) [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [FiniteDimensional ℂ F] : PathConnectedSpace (F →L[ℂ] F)ˣ := by
+  -- Matrices act on `F` through a basis, as a continuous algebra equivalence.
+  let e := (Matrix.toLinAlgEquiv (Module.finBasis ℂ F)).trans (Module.End.toContinuousLinearMap F)
+  exact (Units.mapEquiv e.toMulEquiv).surjective.pathConnectedSpace
+    (e.toLinearMap.continuous_of_finiteDimensional.units_map _)
+
 end TauCeti
+
+namespace ContinuousLinearEquiv
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+
+open scoped unitInterval
+
+/-- **Paths of automorphisms.** Every automorphism `g` of a finite-dimensional complex normed space
+`F` is joined to the identity by a path of automorphisms, continuous in the operator norm. -/
+theorem exists_continuous_path_refl (g : F ≃L[ℂ] F) :
+    ∃ P : I → F ≃L[ℂ] F, Continuous (fun t ↦ (P t : F →L[ℂ] F)) ∧
+      P 0 = ContinuousLinearEquiv.refl ℂ F ∧ P 1 = g := by
+  let U := ContinuousLinearEquiv.unitsEquiv ℂ F
+  let γ := PathConnectedSpace.somePath (1 : (F →L[ℂ] F)ˣ) (U.symm g)
+  refine ⟨fun t ↦ U (γ t), Units.continuous_val.comp γ.continuous, ?_, ?_⟩
+  · simp only [γ.source, map_one]
+    -- The unit `1` of the automorphism group is the identity `refl` by definition.
+    rfl
+  · simp only [γ.target, MulEquiv.apply_symm_apply]
+
+/-- **Families of paths of automorphisms.** For a family `K r` of automorphisms of a
+finite-dimensional complex normed space `F`, continuous in `r ∈ I` in the operator norm, there are
+paths `Q r` of automorphisms from the identity to `K r`, continuous jointly in `r` and in the time
+of the path: a fixed path from the identity to `K 0`, followed by the change of `K` between `0`
+and `r`. -/
+theorem exists_continuous_path_refl_family {K : I → F ≃L[ℂ] F}
+    (hK : Continuous fun r ↦ (K r : F →L[ℂ] F)) :
+    ∃ Q : I → I → F ≃L[ℂ] F, Continuous (fun q : I × I ↦ (Q q.1 q.2 : F →L[ℂ] F)) ∧
+      (∀ r, Q r 0 = ContinuousLinearEquiv.refl ℂ F) ∧ ∀ r, Q r 1 = K r := by
+  obtain ⟨P, hPc, hP0, hP1⟩ := exists_continuous_path_refl (K 0)
+  refine ⟨fun r t ↦ (P t).trans ((K 0).symm.trans (K (r * t))), ?_, fun r ↦ ?_, fun r ↦ ?_⟩
+  · refine (((hK.comp (by fun_prop : Continuous fun q : I × I ↦ q.1 * q.2)).clm_comp
+      (continuous_const (y := ((K 0).symm : F →L[ℂ] F)))).clm_comp
+        (hPc.comp continuous_snd)).congr fun q ↦ ?_
+    ext v
+    simp
+  · ext v
+    simp [hP0]
+  · ext v
+    simp [hP1]
+
+end ContinuousLinearEquiv

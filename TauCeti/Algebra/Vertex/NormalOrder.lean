@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, jcguu95
 -/
 module
 
@@ -26,6 +26,9 @@ This is the binary operation needed to form quadratic current fields.
 
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §2.3, for normal ordering.
 * E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.4.
+* The identity-field law adapts the vacuum-collapse argument from Popov and Rastelli's
+  Lean_VOA `VOA/Modules/Translation.lean`, revision
+  faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
@@ -150,6 +153,31 @@ def normalOrder (A B : VertexOperator R V) : VertexOperator R V :=
 theorem ncoeff_normalOrder (A B : VertexOperator R V) (n : ℤ) :
     (normalOrder A B)[[n]] = normalOrderCoeff A B n := by
   simp [normalOrder]
+
+/-- Normal ordering on the right with the identity field preserves the field. -/
+@[simp]
+theorem normalOrder_idField (F : VertexOperator R V) : normalOrder F idField = F := by
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro x
+  rw [ncoeff_normalOrder, normalOrderCoeff_apply]
+  simp only [ncoeff_idField]
+  by_cases hn : 0 ≤ n
+  · have hzero : ∀ i : ℕ, n + (i : ℤ) ≠ -1 := by intro i; omega
+    simp only [hzero, ite_false, LinearMap.zero_apply, map_zero, finsum_zero, zero_add]
+    rw [finsum_eq_single _ n.toNat (fun i hi ↦ by
+      have hidx : n - (i : ℤ) - 1 ≠ -1 := by omega
+      simp [hidx])]
+    simp [Int.toNat_of_nonneg hn]
+  · have hzero : ∀ i : ℕ, n - (i : ℤ) - 1 ≠ -1 := by intro i; omega
+    simp only [hzero, ite_false, LinearMap.zero_apply, finsum_zero, add_zero]
+    have hi : ((-n - 1).toNat : ℤ) = -n - 1 := Int.toNat_of_nonneg (by omega)
+    rw [finsum_eq_single _ (-n - 1).toNat (fun i hne ↦ by
+      have hidx : n + (i : ℤ) ≠ -1 := by omega
+      simp [hidx])]
+    have hidx : -((-n - 1).toNat : ℤ) - 1 = n := by omega
+    rw [ite_eq_left (by omega), hidx, one_apply_eq_self]
 
 /-- Normal-ordered coefficients are additive in the first field. -/
 @[simp]

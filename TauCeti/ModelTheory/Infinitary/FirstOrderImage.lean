@@ -34,8 +34,8 @@ omitting types theorem, specialize to first-order logic.
 * `FirstOrder.Language.Fragment.formationClosed_firstOrder`: the first-order image is
   formation-closed.
 * `FirstOrder.Language.Fragment.FormationClosed.firstOrder_le` and
-  `FirstOrder.Language.Fragment.formationClosure_empty`: the first-order image lies below every
-  formation-closed fragment, so it is the least one, the formation closure of the empty set.
+  `FirstOrder.Language.Fragment.formationClosure_bot`: the first-order image lies below every
+  formation-closed fragment, so it is the least one, the formation closure of the empty fragment.
 * `FirstOrder.Language.Fragment.firstOrder_countable`: over a language with countably many
   function and relation symbols, the first-order image is countable.
 * `FirstOrder.Language.Fragment.map_firstOrder_le`,
@@ -185,11 +185,12 @@ theorem FormationClosed.firstOrder_le {A : Fragment L} (hA : A.FormationClosed) 
   exact hA.toOmega_mem φ
 
 /-- **The first-order image is the least formation-closed fragment**: it is the formation closure
-of the empty set. -/
-theorem formationClosure_empty : formationClosure (∅ : Set (Σ n, L.BoundedFormulaω Empty n)) =
-    firstOrder L :=
-  le_antisymm ((formationClosure_le_iff formationClosed_firstOrder).2 (Set.empty_subset _))
-    (formationClosed_formationClosure ∅).firstOrder_le
+of the empty fragment. -/
+@[simp]
+theorem formationClosure_bot : formationClosure (⊥ : Fragment L) = firstOrder L :=
+  le_antisymm
+    (formationClosure.closure_min bot_le (isClosed_formationClosure.2 formationClosed_firstOrder))
+    (formationClosed_formationClosure ⊥).firstOrder_le
 
 /-- Over a language with countably many function and relation symbols, the first-order image is
 countable. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Linear
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 

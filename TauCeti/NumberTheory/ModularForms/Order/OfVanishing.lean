@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Meromorphic.Order
 
 /-!
 # The vanishing order of a modular form
@@ -232,23 +233,13 @@ lemma orderOfVanishingAt_smul [SlashInvariantFormClass F Γ k] (f : F) {γ}
   rw [← orderOfVanishingAt_slash (k := k) (⇑f) hdet z,
     SlashInvariantFormClass.slash_action_eq f γ hγ]
 
-/-- The meromorphic order of a `c`-periodic function agrees at `z + c` and at `z`. Only a proof
-helper for `orderOfVanishingAt_eq_of_coe_eq_add`: it is a fact about periodic functions on `ℂ`,
-with no modular-forms content, so it is not exported from this module. -/
-private theorem meromorphicOrderAt_add_of_periodic {g : ℂ → ℂ} {c : ℂ}
-    (hper : Function.Periodic g c) (z : ℂ) :
-    meromorphicOrderAt g (z + c) = meromorphicOrderAt g z := by
-  rw [← meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt (f := g) (c := c) (x := z)]
-  exact congrArg (fun h => meromorphicOrderAt h z) (funext fun x => hper x)
-
 /-- The vanishing order of a `c`-periodic function on `ℍ` agrees at `z` and at `z + c`. For a
 level-one form and `c = 1` this is what makes the two `ρ`-corners of the fundamental domain
 contribute equally to the valence formula. -/
 theorem orderOfVanishingAt_eq_of_coe_eq_add {c : ℂ} (hper : Function.Periodic (f ∘ ofComplex) c)
     {z w : ℍ} (hzw : (w : ℂ) = (z : ℂ) + c) :
     orderOfVanishingAt f w = orderOfVanishingAt f z := by
-  rw [orderOfVanishingAt_def, orderOfVanishingAt_def, hzw,
-    meromorphicOrderAt_add_of_periodic hper]
+  rw [orderOfVanishingAt_def, orderOfVanishingAt_def, hzw, hper.meromorphicOrderAt_add]
 
 
 end TauCeti

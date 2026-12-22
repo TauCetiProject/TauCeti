@@ -197,19 +197,14 @@ variable (V) in
 /-- Scheme-theoretic invariants of a normal closed subgroup form an ambient subrepresentation.
 Only the ambient group is required to be reduced; the subgroup can be nonreduced. -/
 noncomputable def IsNormal.weightSpaceOneSubcomodule (hI : I.IsNormal) : Subcomodule k A V :=
-  Subcomodule.ofEndOfPointStable (K := k) (I.weightSpace V 1) fun g v hv ↦ by
-    have h := basePointsRepresentation_mem_weightSpace (WithConv.toConv g)
-      (hI.le_conjugate _) hv
-    simp only [map_one] at h
-    rw [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    exact Submodule.tmul_mem_baseChange_of_mem _ h
+  Subcomodule.ofBasePointsStable (I.weightSpace V 1) fun g v hv ↦ by
+    simpa only [map_one] using basePointsRepresentation_mem_weightSpace g (hI.le_conjugate _) hv
 
 /-- Normal-subgroup invariants are the weight space of the trivial character. -/
 @[simp]
 theorem IsNormal.weightSpaceOneSubcomodule_toSubmodule (hI : I.IsNormal) :
     (hI.weightSpaceOneSubcomodule V).toSubmodule = I.weightSpace V 1 :=
-  Subcomodule.ofEndOfPointStable_toSubmodule _ _
+  Subcomodule.ofBasePointsStable_toSubmodule _ _
 
 /-- An ambient vector belongs to the normal-subgroup invariant representation precisely when
 its coaction restricts to the trivial coaction on the subgroup. -/

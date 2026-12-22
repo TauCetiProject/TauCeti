@@ -34,6 +34,12 @@ intersection of a set with a cylinder as the integral of the indicator product o
 Adapted from `cameronfreer/exchangeability` (`PathSpace/CylinderHelpers.lean`,
 `DeFinetti/ViaMartingale/IndicatorAlgebra.lean`, pin
 `e0532e59ceff23edab44dda9ab0655debbc9cc22`).
+
+The prefix events `{ω | ∀ i : Fin n, X i ω = w i}`, on which the first `n` values of the process
+spell the word `w`, are treated at the end: `measurableSet_setOf_forall_fin_eq` gives their
+measurability, `setOf_inter_prefix_eq_prefix_snoc` their extension by one letter, and
+`AEMeasurable.setIntegral_indicator_prefix` the integral over one of them of the indicator of
+`X n = c`.
 -/
 
 public section
@@ -252,6 +258,44 @@ theorem toReal_measure_inter_blockCylinder_eq_setIntegral_blockIndicatorProd {μ
     Measure.restrict_apply₀ (nullMeasurableSet_blockCylinder hX' hC), Set.inter_comm]
 
 end Integral
+
+/-! ### Prefix events
+
+The event that the first `n` values of a process spell a word `w : Fin n → α` is the block cylinder
+of the singletons `{w i}` on the first `n` coordinates. It is stated below as a set-builder, the
+form in which laws of words are given. -/
+
+/-- The event `X n = c` within the prefix event of a word `w` of length `n` is the prefix event of
+the word `Fin.snoc w c`. -/
+theorem setOf_inter_prefix_eq_prefix_snoc (X : ℕ → Ω → α) {n : ℕ} (w : Fin n → α) (c : α) :
+    {ω | X n ω = c} ∩ {ω | ∀ i : Fin n, X i ω = w i} =
+      {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → α) i} := by
+  ext ω
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Fin.forall_fin_succ', Fin.snoc_castSucc,
+    Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+  exact and_comm
+
+/-- The prefix event of a word of length `n` is measurable for every σ-algebra for which the first
+`n` values of the process are measurable. -/
+theorem measurableSet_setOf_forall_fin_eq [MeasurableSpace α] [MeasurableSingletonClass α]
+    {X : ℕ → Ω → α} {m : MeasurableSpace Ω} {n : ℕ} (hX : ∀ i : Fin n, Measurable[m] (X i))
+    (w : Fin n → α) : MeasurableSet[m] {ω | ∀ i : Fin n, X i ω = w i} := by
+  simpa only [blockCylinder, Set.mem_singleton_iff] using
+    measurableSet_blockCylinder hX fun i => measurableSet_singleton (w i)
+
+/-- On the prefix event of a word `w` of length `n`, the indicator of `X n = c` integrates to
+`μ.real` of the prefix event of `Fin.snoc w c`, the real-valued measure (`0` if the event has
+infinite measure). -/
+theorem _root_.AEMeasurable.setIntegral_indicator_prefix [MeasurableSpace Ω] [MeasurableSpace α]
+    [MeasurableSingletonClass α] {μ : Measure Ω} {X : ℕ → Ω → α} {n : ℕ}
+    (hX : AEMeasurable (X n) μ) (w : Fin n → α) (c : α) :
+    ∫ ω in {ω | ∀ i : Fin n, X i ω = w i}, {ω | X n ω = c}.indicator (fun _ => (1 : ℝ)) ω ∂μ =
+      μ.real {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → α) i} := by
+  have hm : NullMeasurableSet {ω | X n ω = c} (μ.restrict {ω | ∀ i : Fin n, X i ω = w i}) :=
+    (hX.nullMeasurableSet_preimage (measurableSet_singleton c)).mono_ac
+      Measure.restrict_le_self.absolutelyContinuous
+  rw [integral_indicator₀ hm, setIntegral_const, smul_eq_mul, mul_one, Measure.real, Measure.real,
+    Measure.restrict_apply₀ hm, setOf_inter_prefix_eq_prefix_snoc]
 
 end Probability
 

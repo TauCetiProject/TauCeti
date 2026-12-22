@@ -528,7 +528,7 @@ theorem isManifold_torusFamilyAffineQuotient_freeLocus
     ⟨fun g ↦ (contMDiff_const_smul (I := I.prod 𝓘(𝕜, E)) (n := n) g).continuous⟩
   have : IsCancelSMul Γ (AddAction.orbitRel.Quotient Λ (freeLocus Γ Y × E)) :=
     isCancelSMul_torusFamilyAffineMulAction _ _ _ _ _ _ _ _ _
-  exact instIsManifoldQuotient
+  exact inferInstance
 
 /-- **Smoothness of the inclusion of the free-locus second quotient.** When `Γ` acts properly
 discontinuously and by `C^n` maps on `Y`, and its `C^n` affine action on `(Y × E)/Λ` is free (even

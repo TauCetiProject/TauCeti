@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 import TauCeti.Analysis.PDE.Vortex.Flux.Basic
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -72,6 +72,9 @@ densities concentrate on the base plane as `r → ∞`, so the curvature current
 
 * `TauCeti.SeibergWitten.measurePreserving_baseNormalCoordHomeomorph`: the frame coordinates
   `y ↦ (w(y), z(y))` preserve volume.
+* `TauCeti.SeibergWitten.map_baseCoord_inv_smul_normalCoord_volume`,
+  `TauCeti.SeibergWitten.integral_comp_baseCoord_inv_smul_normalCoord`: with the normal coordinate
+  dilated by `h⁻¹`, they carry the volume to `h²` times the volume of `ℂ × ℂ`.
 * `TauCeti.SeibergWitten.setIntegral_ball_comp_normalCoord`: the slice formula for integrals over
   a ball of functions of the normal coordinate.
 * `TauCeti.SeibergWitten.setIntegral_ball_mul_abs_one_sub_norm_sq_eq`: the defect energy of a ball
@@ -118,6 +121,59 @@ theorem measurePreserving_baseNormalCoordHomeomorph :
     funext fun y ↦ by simp
   rw [h]
   exact (WithLp.volume_preserving_ofLp ℂ ℂ).comp (baseNormalCoordEquiv e).measurePreserving
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The frame coordinates with the normal coordinate dilated by `h⁻¹` are the frame coordinates
+followed by the dilation of the normal factor. -/
+private theorem baseCoord_inv_smul_normalCoord_eq_comp (h : ℝ) :
+    (fun y ↦ (baseCoord e y, h⁻¹ • normalCoord e y)) =
+      Prod.map id (h⁻¹ • ·) ∘ baseNormalCoordHomeomorph e :=
+  funext fun y ↦ by simp
+
+omit [FiniteDimensional ℝ V] in
+/-- The frame coordinates with the normal coordinate dilated by `h⁻¹ ≠ 0` form a measurable
+embedding of `V` into `ℂ × ℂ`. -/
+private theorem measurableEmbedding_baseCoord_inv_smul_normalCoord {h : ℝ} (hh : h ≠ 0) :
+    MeasurableEmbedding fun y ↦ (baseCoord e y, h⁻¹ • normalCoord e y) := by
+  rw [baseCoord_inv_smul_normalCoord_eq_comp]
+  exact ((Homeomorph.refl ℂ).prodCongr (Homeomorph.smulOfNeZero h⁻¹ (inv_ne_zero hh)))
+    |>.measurableEmbedding.comp (baseNormalCoordHomeomorph e).measurableEmbedding
+
+/-- **The volume factor of the vortex coordinates.** For `h ≠ 0`, the coordinates
+`y ↦ (w(y), z(y) / h)`, in which the normal plane is dilated by `h⁻¹` and the base is not, carry
+the volume of `V` to `h²` times the product Lebesgue measure on `ℂ × ℂ`: the factor `h²` is the
+area element of the dilated normal plane, while the base keeps its unit scale. -/
+theorem map_baseCoord_inv_smul_normalCoord_volume {h : ℝ} (hh : h ≠ 0) :
+    Measure.map (fun y ↦ (baseCoord e y, h⁻¹ • normalCoord e y)) volume =
+      ENNReal.ofReal (h ^ 2) • (volume : Measure (ℂ × ℂ)) := by
+  rw [baseCoord_inv_smul_normalCoord_eq_comp,
+    ← Measure.map_map (by fun_prop) (baseNormalCoordHomeomorph e).measurable,
+    (measurePreserving_baseNormalCoordHomeomorph e).map_eq, Measure.volume_eq_prod,
+    ← Measure.map_prod_map _ _ measurable_id (measurable_const_smul _), Measure.map_id,
+    Measure.map_addHaar_smul _ (inv_ne_zero hh), Measure.prod_smul_right,
+    Complex.finrank_real_complex]
+  congr 2
+  simp only [inv_pow, inv_inv, abs_pow, sq_abs]
+
+/-- The frame coordinates with the normal coordinate dilated by `h⁻¹ ≠ 0` are quasi measure
+preserving: by `map_baseCoord_inv_smul_normalCoord_volume` they carry the volume to a multiple of
+the volume. -/
+theorem quasiMeasurePreserving_baseCoord_inv_smul_normalCoord {h : ℝ} (hh : h ≠ 0) :
+    QuasiMeasurePreserving (fun y ↦ (baseCoord e y, h⁻¹ • normalCoord e y)) volume volume :=
+  ⟨(measurableEmbedding_baseCoord_inv_smul_normalCoord e hh).measurable.aemeasurable, by
+    rw [map_baseCoord_inv_smul_normalCoord_volume e hh]
+    exact Measure.smul_absolutelyContinuous⟩
+
+/-- **Change of variables to the vortex coordinates.** For `h ≠ 0`, the integral over `V` of a
+function of `(w(y), z(y) / h)` is `h²` times its integral over `ℂ × ℂ`:
+`∫_V F(w(y), z(y) / h) dy = h² ∫_{ℂ × ℂ} F`. No integrability is needed: both sides vanish
+together when `F` is not integrable. -/
+theorem integral_comp_baseCoord_inv_smul_normalCoord {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {h : ℝ} (hh : h ≠ 0) (F : ℂ × ℂ → E) :
+    ∫ y, F (baseCoord e y, h⁻¹ • normalCoord e y) = h ^ 2 • ∫ p, F p := by
+  rw [← (measurableEmbedding_baseCoord_inv_smul_normalCoord e hh).integral_map,
+    map_baseCoord_inv_smul_normalCoord_volume e hh, integral_smul_measure,
+    ENNReal.toReal_ofReal (sq_nonneg h)]
 
 /-- **The slice formula for a ball.** The integral over the ball of radius `σ ≥ 0` about `c` of a
 continuous function of the normal coordinate `z` is an integral over the normal plane, weighted by

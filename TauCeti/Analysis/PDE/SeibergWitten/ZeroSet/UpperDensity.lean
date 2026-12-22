@@ -30,8 +30,11 @@ total mass `M`, gives the **quadratic upper bound**
 with `C'` depending only on `C, C₁, K, c₀, σ₀` and `M`
 (`TauCeti.exists_forall_measure_closedBall_le_of_ae_le`). The real-variable integration step is
 `TauCeti.le_mul_sq_of_le_mul_deriv_add`. Unlike the quadratic lower bound
-(`TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le`), which needs the centre to
-be a zero of `α`, this bound holds at every centre.
+(`TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le`), which needs the
+smallest-scale lower bound `μ (closedBall x (c₀ / √r)) ≥ c₁ / r` at the centre, this bound holds at
+every centre. For the defect energy the smallest-scale bound holds at centres where `|α|² ≤ s₀` for
+a fixed threshold `s₀ < 1`, for instance at zeros of `α`
+(`TauCeti.SeibergWitten.ofReal_div_le_withDensity_closedBall_of_norm_sq_le`).
 
 For solutions at parameters `rᵢ → ∞` whose defect measures converge weakly to a finite measure
 `ν`, the smallest scale `c₀ rᵢ^(-1/2)` tends to zero and the bound passes to the limit

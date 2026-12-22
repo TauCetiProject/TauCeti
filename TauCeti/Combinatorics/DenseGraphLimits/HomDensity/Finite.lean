@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Counting
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
 # Homomorphism densities in a finite graph
@@ -272,3 +273,21 @@ end Edge
 end DenseGraphLimits
 
 end TauCeti
+
+namespace SimpleGraph
+
+open Finset TauCeti.DenseGraphLimits
+
+/-- The degree sum is the edge homomorphism density times the square of the vertex count. -/
+theorem sum_degree_eq_homDensityFin_top_mul {V : Type*} [Fintype V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∑ x, (G.degree x : ℝ) =
+      homDensityFin (⊤ : SimpleGraph (Fin 2)) G * (Fintype.card V : ℝ) ^ 2 := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
+  rw [homDensityFin_top_fin_two,
+    div_mul_cancel₀ _ (pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))]
+  exact_mod_cast G.sum_degrees_eq_twice_card_edges
+
+end SimpleGraph

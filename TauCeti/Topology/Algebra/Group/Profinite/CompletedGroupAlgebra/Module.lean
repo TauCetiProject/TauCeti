@@ -53,6 +53,9 @@ abelian pro-`p` group; consumers introduce it with `letI := hM.completedGroupAlg
   `TauCeti.completedGroupAlgebra.continuous_toQuotientEnd`: the level actions extend the action of
   `Γ`, are independent of the open normal subgroup, are compatible with the factor maps, and are
   continuous.
+* `TauCeti.completedGroupAlgebra.isCompactModule`: over a compact, Hausdorff, totally disconnected
+  ring, the completed group algebra of a group with finite open normal quotients is a compact
+  module.
 * `TauCeti.IsCompactModule.mkQ_completedSMul`: the defining property of the scalar action, its
   class modulo every invariant open submodule.
 * `TauCeti.IsCompactModule.completedSMul_of`, `TauCeti.IsCompactModule.completedSMul_algebraMap`:
@@ -185,6 +188,20 @@ theorem continuous_toQuotientEnd [TopologicalSpace R] [CompactSpace Γ] [Separat
   exact V.continuous_mkQ.comp ((continuous_coeff_proj R Γ U g).smul continuous_const)
 
 end Level
+
+section IsCompactModule
+
+variable (R) [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+  [TotallyDisconnectedSpace R] (Γ) [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)]
+
+/-- **The completed group algebra is a compact module.** Over a compact, Hausdorff, totally
+disconnected ring `R`, such as `ℤ_p` or the ring of integers of a finite extension of `ℚ_p`, the
+completed group algebra of a group whose open normal quotients are finite (for instance a compact
+group) is a compact `R`-module. -/
+theorem isCompactModule : IsCompactModule R (completedGroupAlgebra R Γ) :=
+  ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
+
+end IsCompactModule
 
 end completedGroupAlgebra
 

@@ -84,16 +84,16 @@ theorem eq_one_and_forall_eq_one_of_exp_neg_one_le_prod {t : I → ℤᵐ⁰} {e
   have h₀ := (ht i₀ hi₀s).lt_of_ne hi₀
   -- the product is at most its subproduct over any `u ⊆ s`, as all factors are at most `1`
   have hsub {u : Finset I} (hu : u ⊆ s) : ∏ i ∈ s, t i ^ e i ≤ ∏ i ∈ u, t i ^ e i :=
-    Finset.prod_le_prod_of_subset_of_le_one hu fun i hi _ ↦ pow_le_one' (ht i hi) _
+    Finset.prod_le_prod_of_subset_of_le_one hu fun i hi _ ↦ pow_le_one (ht i hi) _
   have hpow {i : I} (hi : i ∈ s) : t i ^ e i ≤ t i :=
-    (pow_le_pow_right_of_le_one' (ht i hi) (he i hi)).trans_eq (pow_one _)
+    (pow_le_pow_right_of_le_one (ht i hi) (he i hi)).trans_eq (pow_one _)
   refine ⟨(he i₀ hi₀s).antisymm' ?_, fun j hj hji₀ ↦ ?_⟩
   · -- a weight of at least `2` would put the product below `t i₀ ^ 2 < exp (-1)`
     by_contra! h2
     refine (mul_lt_exp_neg_one h₀ h₀).not_ge <|
       hprod.trans <| (hsub (Finset.singleton_subset_iff.2 hi₀s)).trans ?_
     rw [Finset.prod_singleton, ← sq]
-    exact pow_le_pow_right_of_le_one' (ht i₀ hi₀s) h2
+    exact pow_le_pow_right_of_le_one (ht i₀ hi₀s) h2
   · -- a second nontrivial factor would put the product below `t i₀ * t j < exp (-1)`
     by_contra hj'
     refine (mul_lt_exp_neg_one h₀ ((ht j hj).lt_of_ne hj')).not_ge <|

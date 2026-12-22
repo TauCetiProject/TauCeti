@@ -132,14 +132,6 @@ noncomputable def f4ShortRootBaseChangeAdjoint {A : Type*} [CommRing A]
           f4ChevalleyLieLattice).symm x) z := by
   rfl
 
-private theorem f4ShortRootInclusion_baseChange_lie
-    {A : Type*} [CommRing A] [Algebra (ZMod 2) A]
-    (x : A ⊗[ZMod 2] f4ModularChevalleyLieAlgebra)
-    (z : A ⊗[ZMod 2] f4ShortRootLieIdeal) :
-    ((f4ShortRootLieIdeal.incl.toLinearMap).baseChange A) ⁅x, z⁆ =
-      ⁅x, ((f4ShortRootLieIdeal.incl.toLinearMap).baseChange A) z⁆ := by
-  exact LieModuleHom.map_lie_baseChange A (LieSubmodule.incl f4ShortRootLieIdeal) x z
-
 /-- Evaluating the scalar-extended adjoint action and then including the ideal is the ambient
 Lie bracket. -/
 theorem f4ShortRootBaseChangeInclusion_adjoint {A : Type*} [CommRing A]
@@ -164,7 +156,7 @@ theorem f4ShortRootBaseChangeInclusion_adjoint {A : Type*} [CommRing A]
     _ = e (f ⁅e.symm x, z⁆) := congrArg (fun w => e (f w))
       (LieModule.toEnd_apply_apply A _ _ (e.symm x) z)
     _ = e ⁅e.symm x, f z⁆ := congrArg e
-      (f4ShortRootInclusion_baseChange_lie (e.symm x) z)
+      (LieModuleHom.map_lie_baseChange A (LieSubmodule.incl f4ShortRootLieIdeal) (e.symm x) z)
     _ = ⁅e (e.symm x), e (f z)⁆ := e.map_lie _ _
     _ = ⁅x, e (f z)⁆ :=
       congrArg (fun w => ⁅w, e (f z)⁆) (e.apply_symm_apply x)
@@ -296,19 +288,6 @@ theorem f4RootExponential_intertwines_tmul_of_coe_eq {A : Type*} [CommRing A]
           (congrArg₂ (· + ·) hzA (congrArg (t • ·) hd1A))
           (congrArg (t ^ 2 • ·) hd2A))) |>.symm
 
-private theorem f4RootExponential_intertwines_basis_of_coe_eq
-    {A : Type*} [CommRing A] [Algebra (ZMod 2) A]
-    (k : Fin 4 ⊕ Fin 4) (t : A) (b : Fin 26) (y : f4ChevalleyLieLattice)
-    (hz : (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra) =
-      1 ⊗ₜ[ℤ] y) :
-    f4RootExponential k t
-        (f4ShortRootBaseChangeInclusion (A := A)
-          ((1 : A) ⊗ₜ[ZMod 2] f4ShortRootLieIdealBasis b)) =
-      f4ShortRootBaseChangeInclusion (A := A)
-        (f4ShortRootExponential (A := A) k t
-          ((1 : A) ⊗ₜ[ZMod 2] f4ShortRootLieIdealBasis b)) := by
-  exact f4RootExponential_intertwines_tmul_of_coe_eq k t (f4ShortRootLieIdealBasis b) y hz
-
 /-- The integral root exponential preserves the scalar-extended modular short-root ideal on every
 canonical basis column, where its action is the base-changed sparse three-term polynomial. -/
 theorem f4RootExponential_intertwines_basis {A : Type*} [CommRing A]
@@ -329,7 +308,7 @@ theorem f4RootExponential_intertwines_basis {A : Type*} [CommRing A]
         ((congrArg f4ModularChevalleyBasis (f4ShortRootBasisCoordinate_symm_inr j)).trans
           ((f4ModularSimpleCoroot_eq_basis _).symm.trans (f4ModularSimpleCoroot_eq _)))
   obtain ⟨y, hy⟩ := hlift
-  exact f4RootExponential_intertwines_basis_of_coe_eq k t b y hy
+  exact f4RootExponential_intertwines_tmul_of_coe_eq k t (f4ShortRootLieIdealBasis b) y hy
 
 /-- The scalar-extended modular short-root ideal is preserved by every signed-simple integral
 root exponential, and the induced action is the sparse three-term polynomial. -/

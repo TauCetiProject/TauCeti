@@ -118,7 +118,6 @@ theorem coordinateMap_X_eq_zero {a b : Fin (dimension n)}
   have h := map_tmul_mem_baseChangeDefiningIdeal_of_mem n hn A 1 hmem
   rw [GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_apply, MvPolynomial.map_X,
     one_smul] at h
-  rw [← RingHom.mem_ker, coordinateMap_ker]
-  exact h
+  exact RingHom.mem_ker.mp ((coordinateMap_ker ..).ge h)
 
 end TauCeti.TypeDSpinCarrier

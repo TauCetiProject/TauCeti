@@ -10,17 +10,21 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Derivatives of fractional-linear maps
 
 The fractional-linear map `w ↦ (k w + l) / (m w + n)` has first and second derivatives
-`(k n - l m) / (m w + n) ^ 2` and `-2 m (k n - l m) / (m w + n) ^ 3` where `m w + n ≠ 0`.
+`(k n - l m) / (m w + n) ^ 2` and `-2 m (k n - l m) / (m w + n) ^ 3` where `m w + n ≠ 0`, and
+these give the first two derivatives of a composite `f ∘ T` by the chain rule.
 
 ## Main results
 
 * `TauCeti.hasDerivAt_mul_add_div_mul_add`, `TauCeti.hasDerivAt_deriv_mul_add_div_mul_add`: the
   first and second derivatives of the fractional-linear map `w ↦ (k w + l) / (m w + n)`.
+* `TauCeti.deriv_comp_mul_add_div_mul_add`, `TauCeti.hasDerivAt_deriv_comp_mul_add_div_mul_add`:
+  the first and second derivatives of `w ↦ f ((k w + l) / (m w + n))`.
 -/
 
 public section
@@ -60,5 +64,36 @@ theorem hasDerivAt_deriv_mul_add_div_mul_add (hz : m * z + n ≠ 0) :
   simp only [id, Pi.pow_apply, Nat.cast_ofNat]
   field_simp
   ring
+
+/-- **The chain rule through a fractional-linear map.** At a point `z` with `m z + n ≠ 0`, if `f`
+is differentiable at `T z` for `T w = (k w + l) / (m w + n)`, then the derivative of `f ∘ T` at
+`z` is `f′(T z) (k n - l m) / (m z + n) ^ 2`. -/
+theorem deriv_comp_mul_add_div_mul_add {f : 𝕜 → 𝕜} (hz : m * z + n ≠ 0)
+    (hf : DifferentiableAt 𝕜 f ((k * z + l) / (m * z + n))) :
+    deriv (fun w ↦ f ((k * w + l) / (m * w + n))) z =
+      deriv f ((k * z + l) / (m * z + n)) * ((k * n - l * m) / (m * z + n) ^ 2) :=
+  (hf.hasDerivAt.comp z (hasDerivAt_mul_add_div_mul_add hz)).deriv
+
+/-- **The second-order chain rule through a fractional-linear map.** At a point `z` with
+`m z + n ≠ 0`, if `f` is differentiable near `T z` for `T w = (k w + l) / (m w + n)` and `f′` is
+differentiable at `T z`, then the derivative of `f ∘ T`, as a function, has derivative
+`f′′(T z) T′(z) ^ 2 + f′(T z) T′′(z)` at `z`, with `T′(z) = (k n - l m) / (m z + n) ^ 2` and
+`T′′(z) = -2 m (k n - l m) / (m z + n) ^ 3`. -/
+theorem hasDerivAt_deriv_comp_mul_add_div_mul_add {f : 𝕜 → 𝕜} (hz : m * z + n ≠ 0)
+    (hf : ∀ᶠ w in 𝓝 ((k * z + l) / (m * z + n)), DifferentiableAt 𝕜 f w)
+    (hf' : DifferentiableAt 𝕜 (deriv f) ((k * z + l) / (m * z + n))) :
+    HasDerivAt (deriv fun w ↦ f ((k * w + l) / (m * w + n)))
+      (deriv (deriv f) ((k * z + l) / (m * z + n)) * ((k * n - l * m) / (m * z + n) ^ 2) ^ 2 +
+        deriv f ((k * z + l) / (m * z + n)) * (-2 * m * (k * n - l * m) / (m * z + n) ^ 3)) z := by
+  have hT := hasDerivAt_mul_add_div_mul_add (k := k) (l := l) hz
+  have hT' := hasDerivAt_deriv_mul_add_div_mul_add (k := k) (l := l) hz
+  -- The case `p = 1` of the second-order chain rule for `p · (f ∘ T)`.
+  have h := hasDerivAt_deriv_mul_comp (p := fun _ ↦ (1 : 𝕜))
+    (φ := fun w ↦ (k * w + l) / (m * w + n)) (F := f) (.of_forall fun _ ↦ differentiableAt_const _)
+    ((((continuous_const.mul continuous_id).add continuous_const).continuousAt.eventually_ne
+      hz).mono fun w hw ↦ (hasDerivAt_mul_add_div_mul_add hw).differentiableAt)
+    (hT.continuousAt.tendsto.eventually hf) (by simp) hT'.differentiableAt hf'
+  simpa only [one_mul, deriv_const', deriv_const, zero_mul, mul_zero, zero_add, hT.deriv,
+    hT'.deriv] using h
 
 end TauCeti

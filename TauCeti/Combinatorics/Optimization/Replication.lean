@@ -10,6 +10,7 @@ public import TauCeti.Data.Fintype.BigOperators
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Real.Pointwise
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Filter
 

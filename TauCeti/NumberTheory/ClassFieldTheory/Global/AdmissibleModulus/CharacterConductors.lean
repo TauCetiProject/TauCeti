@@ -64,7 +64,7 @@ theorem abelianConductor_dvd_iff_forall_fixedField_ker (𝔪 : Modulus K) :
     abelianConductor K L ∣ 𝔪 ↔
       ∀ χ : Gal(L/K) →* Mˣ, abelianConductor K (fixedField χ.ker) ∣ 𝔪 := by
   simp_rw [← isAdmissibleModulus_iff_abelianConductor_dvd]
-  simp only [isAdmissibleModulus_iff, IsConcreteLE.le_iff,
+  simp only [isAdmissibleModulus_iff, IsMemLE.le_iff_mem_imp_mem,
     mem_range_ideleClassNormMap_iff_forall_fixedField_ker K L M]
   exact ⟨fun h χ c hc ↦ h hc χ, fun h c hc χ ↦ h χ hc⟩
 

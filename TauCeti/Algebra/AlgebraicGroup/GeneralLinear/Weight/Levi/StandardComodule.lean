@@ -158,7 +158,7 @@ private theorem exists_weightLevi_coefficientFunctional (i j : Fin N) (hij : w i
     simp only [LinearMap.comp_apply, LinearMap.id_apply, incl, AlgHom.toLinearMap_apply] at hrX
     rw [hrX]
     simp [MvPolynomial.lcoeff_apply, MvPolynomial.coeff_X, Finsupp.single_left_inj,
-      ij, Subtype.ext_iff, Prod.ext_iff]
+      ij, Subtype.ext_iff, Prod.ext_iff, eq_comm]
   · rw [weightLeviLocalizedGenericMatrix_apply_of_ne k w hab, map_zero, map_zero]
     split_ifs with h
     · exact (hab (h.1 ▸ h.2 ▸ hij)).elim
@@ -179,7 +179,7 @@ theorem single_mem_weightLeviStandardSubcomodule
     intro b
     simp only [LinearMap.comp_apply, Pi.basisFun_apply]
     rw [weightLeviStandardComodule_coact_single]
-    simp only [map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+    simp only [map_sum, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
       TensorProduct.rid_tmul, hf]
     by_cases hbj : b = j
     · subst b
@@ -187,7 +187,7 @@ theorem single_mem_weightLeviStandardSubcomodule
     · simp [hbj, Ne.symm hbj]
   have h := W.rid_lTensor_coact_mem f hv
   have hvEq := DFunLike.congr_fun heq v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.single_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.single_apply,
     LinearMap.proj_apply] at hvEq
   rwa [hvEq] at h
 

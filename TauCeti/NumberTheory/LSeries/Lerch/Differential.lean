@@ -25,6 +25,8 @@ Iterating `z ∂_z + c` on `Φ(z, 0, c) = (1 - z)⁻¹` yields rational values
 
 ## Main declarations
 
+* `TauCeti.iterate_shiftedEulerOp_lerchSeries`: the iterated lowering relation
+  `(z ∂_z + c)^M Φ(z, s + M, c) = Φ(z, s, c)`.
 * `TauCeti.mul_deriv_deriv_lerchSeries_right_add_mul`: the Lerch PDE
   `(z ∂_z + c) ∂_c Φ(z, s, c) = -s Φ(z, s, c)`.
 * `TauCeti.lerchSeries_neg_nat_middle_eq_iterate`, `TauCeti.lerchSeries_neg_nat_middle_eq_div`,
@@ -70,6 +72,24 @@ theorem mul_deriv_deriv_lerchSeries_right_add_mul {z : ℂ} (hz : ‖z‖ < 1) (
   rw [add_sub_cancel_right] at hlow
   linear_combination -s * hlow
 
+/-! ### Iterated lowering -/
+
+/-- Iterated lowering relation on the unit disc: `(z ∂_z + c)^M Φ(·, s + M, c) = Φ(·, s, c)`
+whenever `(n : ℂ) + c ≠ 0` for every `n : ℕ`. -/
+theorem iterate_shiftedEulerOp_lerchSeries (M : ℕ) {z : ℂ} (hz : ‖z‖ < 1) (s : ℂ) {c : ℂ}
+    (hc : ∀ n : ℕ, (n : ℂ) + c ≠ 0) :
+    (shiftedEulerOp c)^[M] (fun w => lerchSeries w (s + M) c) z = lerchSeries z s c := by
+  induction M generalizing s z with
+  | zero => simp
+  | succ M ih =>
+    have hloc : (shiftedEulerOp c)^[M] (fun w => lerchSeries w (s + (M + 1 : ℕ)) c) =ᶠ[𝓝 z]
+        fun w => lerchSeries w (s + 1) c := by
+      filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz)] with w hw
+      have h := ih (mem_ball_zero_iff.mp hw) (s + 1)
+      rwa [show s + 1 + (M : ℂ) = s + ((M + 1 : ℕ) : ℂ) by push_cast; ring] at h
+    rw [Function.iterate_succ_apply', shiftedEulerOp_apply, hloc.deriv_eq, hloc.eq_of_nhds,
+      mul_deriv_lerchSeries_left_add_mul hz (s + 1) hc, add_sub_cancel_right]
+
 /-! ### Nonpositive integer values and numerator polynomials -/
 
 /-- At nonpositive integer orders `s = -(m : ℂ)`, `Φ(z, -m, c)` on `‖z‖ < 1` agrees with `m`-fold
@@ -79,16 +99,12 @@ theorem lerchSeries_neg_nat_middle_eq_iterate (m : ℕ) {z : ℂ} (hz : ‖z‖ 
     (hc : ∀ n : ℕ, (n : ℂ) + c ≠ 0) :
     lerchSeries z (-(m : ℂ)) c =
       ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) z := by
-  induction m generalizing z with
-  | zero => simpa using lerchSeries_zero_middle hz c
-  | succ m ih =>
-    rw [Function.iterate_succ_apply', shiftedEulerOp_apply]
-    have hloc : ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) =ᶠ[𝓝 z]
-        fun w => lerchSeries w (-(m : ℂ)) c := by
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz)] with w hw
-      exact (ih (mem_ball_zero_iff.mp hw)).symm
-    have hcast : -(m : ℂ) - 1 = -((m + 1 : ℕ) : ℂ) := by push_cast; ring
-    rw [hloc.deriv_eq, ← ih hz, mul_deriv_lerchSeries_left_add_mul hz (-(m : ℂ)) hc, hcast]
+  have hloc : (fun w => lerchSeries w 0 c) =ᶠ[𝓝 z] fun w => (1 - w)⁻¹ := by
+    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz)] with w hw
+    exact lerchSeries_zero_middle (mem_ball_zero_iff.mp hw) c
+  have h := iterate_shiftedEulerOp_lerchSeries m hz (-(m : ℂ)) hc
+  rw [neg_add_cancel] at h
+  rw [← h, (hloc.iterate_shiftedEulerOp c m).eq_of_nhds]
 
 /-- Rational formula for `Φ(z, -m, c)` on `‖z‖ < 1` whenever `(n : ℂ) + c ≠ 0` for all `n : ℕ`. -/
 theorem lerchSeries_neg_nat_middle_eq_div (m : ℕ) {z : ℂ} (hz : ‖z‖ < 1) {c : ℂ}

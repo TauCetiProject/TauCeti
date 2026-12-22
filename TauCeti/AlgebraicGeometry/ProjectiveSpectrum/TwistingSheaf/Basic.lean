@@ -36,7 +36,9 @@ of `𝒪(n)` is, near each point, such a fraction on a standard open `D₊(g)` w
 degree (`AlgebraicGeometry.Proj.twistingSheaf.locally_const_basicOpen`).
 
 We also define the components `A_j → Γ(U, 𝒪(j))`, `r ↦ r / 1`, of the graded map
-`A → ⨁ₙ Γ(Proj A, 𝒪(n))` (`AlgebraicGeometry.Proj.toTwistingSheaf`), and, over each open `U`,
+`A → ⨁ₙ Γ(Proj A, 𝒪(n))` (`AlgebraicGeometry.Proj.toTwistingSheaf`); on `D₊(f)` the function
+`g / f` carries `f / 1` to `g / 1`
+(`AlgebraicGeometry.Proj.awayToSection_mk_smul_toTwistingSheaf`). Over each open `U`, we define
 the `Γ(U, 𝒪)`-bilinear multiplication `Γ(U, 𝒪(m)) × Γ(U, 𝒪(n)) → Γ(U, 𝒪(m + n))` of sections,
 compatible with restriction (`AlgebraicGeometry.Proj.twistingSheaf.mul`); these are the
 ingredients of `𝒪(n) ≅ 𝒪(1)^{⊗ n}` when `A` is generated in degree one.
@@ -500,6 +502,30 @@ theorem mul_toTwistingSheaf {m : ℤ} {i j : ℕ} (hi : (i : ℤ) = m) (hj : (j 
           (by push_cast; omega) U ⟨r * r', SetLike.mul_mem_graded r.property r'.property⟩ :=
   twistingSheaf.ext fun _ ↦ (Localization.mk_mul ..).trans (congrArg _ (Subtype.ext (mul_one 1)))
 
+/-- Scalar multiplication by the pullback of `c : R` along `Proj.toSpecCoeff 𝒜` on
+`toTwistingSheaf` agrees with `toTwistingSheaf` of `c • r`. -/
+theorem toSpecCoeff_appTop_smul_toTwistingSheaf {R A : Type u} [CommRing R] [CommRing A]
+    [Algebra R A] (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜] {n : ℤ} {j : ℕ} (h : (j : ℤ) = n)
+    (c : R) (r : 𝒜 j) :
+    ((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv c)) • toTwistingSheaf 𝒜 h ⊤ r =
+      toTwistingSheaf 𝒜 h ⊤ (c • r) := by
+  refine twistingSheaf.ext fun x ↦ ?_
+  rw [twistingSheaf.smul_apply, toTwistingSheaf_apply_apply, toTwistingSheaf_apply_apply,
+    val_toSpecCoeff_appTop_apply, Localization.mk_mul, one_mul, Submodule.coe_smul,
+    Algebra.smul_def]
+
+/-- On `D₊(f)`, multiplying the section `f / 1` of `𝒪(n)` by the function `g / f` gives the
+section `g / 1`, for `f` and `g` of degree `j = n`. -/
+theorem awayToSection_mk_smul_toTwistingSheaf {j : ℕ} (h : (j : ℤ) = n) (f g : 𝒜 j) :
+    awayToSection 𝒜 (f : A) (HomogeneousLocalization.Away.mk 𝒜 f.property 1 g (by simp)) •
+        toTwistingSheaf 𝒜 h (basicOpen 𝒜 (f : A)) f =
+      toTwistingSheaf 𝒜 h (basicOpen 𝒜 (f : A)) g := by
+  refine twistingSheaf.ext fun x ↦ ?_
+  rw [twistingSheaf.smul_apply, val_awayToSection_mk_apply, toTwistingSheaf_apply_apply,
+    toTwistingSheaf_apply_apply, Localization.mk_mul, Localization.mk_eq_mk_iff,
+    Localization.r_iff_exists]
+  exact ⟨1, by simp [mul_comm]⟩
+
 variable (𝒜) in
 /-- Over every open `U`, the sections of the structure sheaf of `Proj` are the sections of
 `𝒪(0)`: the inclusions `A_{(x)} → A_x` identify the local fractions of degree `0` in the
@@ -524,6 +550,12 @@ localization. -/
 @[simp]
 theorem sectionsLinearEquivTwistingSheafZero_apply_apply (U : (Proj 𝒜).Opens) (a : Γ(Proj 𝒜, U))
     (x : U) : (sectionsLinearEquivTwistingSheafZero 𝒜 U a).val x = (a.val x).val :=
+  (rfl)
+
+/-- The comparison of the structure sheaf with `𝒪(0)` commutes with restriction of sections. -/
+theorem sectionsLinearEquivTwistingSheafZero_res (i : V ⟶ U) (a : Γ(Proj 𝒜, U)) :
+    sectionsLinearEquivTwistingSheafZero 𝒜 V ((Proj 𝒜).presheaf.map i.op a) =
+      (twistingSheaf 𝒜 0).presheaf.map i.op (sectionsLinearEquivTwistingSheafZero 𝒜 U a) :=
   (rfl)
 
 /-- The inverse of the degree-zero comparison preserves the value in each localization. -/

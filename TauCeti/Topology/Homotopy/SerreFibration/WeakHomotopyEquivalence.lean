@@ -33,6 +33,10 @@ homotopy equivalence (`TauCeti.TopCat.isWeakHomotopyEquivalence_iff_forall_fiber
 `TauCeti.TopCat.isWeakHomotopyEquivalence_of_commSq` and
 `TauCeti.TopCat.isWeakHomotopyEquivalence_fiberMap`).
 
+The first direction holds in a range of degrees: if `g` and every fibre map are `n`-connected
+(`ContinuousMap.IsNConnected`), then so is `f` (`TauCeti.TopCat.isNConnected_of_commSq`). The
+weak homotopy equivalence version is the case of every `n`.
+
 This is the five lemma applied to the exact homotopy sequences of `p` and `p'`, which the boundary
 maps make into a map of exact sequences (`TauCeti.TopCat.fibrationBoundary_map`). In positive
 degrees the terms around `π_n(E)` and `π_n(F)` are groups and the usual diagram chase applies. At
@@ -54,6 +58,9 @@ Another is **restriction over a weakly equivalent subspace**. If the inclusion o
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage`): the restrictions of `p` over `S`
 and over `T` are Serre fibrations with the same fibres. For instance the preimage of a
 deformation retract of the base is weakly equivalent to the preimage of the ambient subspace.
+Likewise, if the inclusion `S ⊆ T` is `n`-connected, so is the inclusion `p⁻¹(S) ⊆ p⁻¹(T)`
+(`TauCeti.TopCat.isNConnected_inclusion_preimage`): the preimage of the `n`-skeleton of a CW base
+is `n`-connected in the total space.
 
 A third is **base change to a contractible space**. The inclusion of a fibre of a Serre fibration
 into its base change along a map `g : K ⟶ B` from a contractible space, at any point of `K`
@@ -63,6 +70,8 @@ Serre fibration over a base with no homotopy.
 
 ## Main results
 
+* `TauCeti.TopCat.isNConnected_of_commSq`: a map of Serre fibrations which is `n`-connected on the
+  bases and on every fibre is `n`-connected on the total spaces.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_of_commSq`: a map of Serre fibrations which is a weak
   homotopy equivalence on the bases and on every fibre is one on the total spaces.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_fiberMap`: a map of Serre fibrations which is a weak
@@ -73,8 +82,9 @@ Serre fibration over a base with no homotopy.
   it is one on every fibre.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackSnd`: base change of a Serre fibration along a
   weak homotopy equivalence.
-* `TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage`: restriction of a Serre fibration
-  over a weakly equivalent subspace.
+* `TauCeti.TopCat.isNConnected_inclusion_preimage`,
+  `TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage`: restriction of a Serre fibration
+  over an `n`-connected or weakly equivalent inclusion of subspaces.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackFiberι`: the fibre inclusions into a base
   change of a Serre fibration to a contractible space.
 
@@ -93,7 +103,7 @@ universe u
 
 namespace TauCeti.TopCat
 
-variable {E B E' B' : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+variable {E B E' B' : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'} {n : ℕ}
 
 /-! ### The comparison of the two exact sequences -/
 
@@ -123,11 +133,12 @@ private theorem map_proj_map (hx : f e.val = x') (hx' : p' x' = g b) (x : Homoto
 
 variable {sq}
 
-/-- **Surjectivity on positive-dimensional homotopy groups.** The map `f` is surjective on
-`π_{n+1}`, at a point of the fibre over `b`. -/
+/-- **Surjectivity on positive-dimensional homotopy groups.** If `g` and the fibre map over `b`
+are `n`-connected, the map `f` is surjective on `π_{k+1}` for `k + 1 ≤ n`, at a point of the fibre
+over `b`. -/
 private theorem surjective_map_option (hp : serreFibrations p) (hp' : serreFibrations p')
-    [Finite N] (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hfib : (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) (hx : f e.val = x') :
+    [Finite N] (hg : g.hom.IsNConnected n) (hfib : (sq.fiberMap b).hom.IsNConnected n)
+    (hN : Nat.card N < n) (hx : f e.val = x') :
     Surjective (HomotopyGroup.map (N := Option N) f.hom hx) := by
   classical
   -- Work at the base point `(sq.fiberMap b e).1 = f e.1` of the exact sequence of `p'`.
@@ -136,9 +147,10 @@ private theorem surjective_map_option (hp : serreFibrations p) (hp' : serreFibra
   intro x
   -- The projection of `x` to `B'` comes from `B`, by an element `y` whose boundary vanishes,
   -- since it vanishes after applying the fibre map.
-  obtain ⟨y, hy⟩ := (hg.map_bijective (Option N) b).2 (HomotopyGroup.map p'.hom hx' x)
+  obtain ⟨y, hy⟩ := hg.map_surjective (Option N) (by simpa using hN) b
+    (HomotopyGroup.map p'.hom hx' x)
   have hy0 : fibrationBoundary hp e y = ⟦GenLoop.const⟧ := by
-    apply (hfib.map_bijective N e).1
+    apply hfib.map_injective N hN e
     rw [← fibrationBoundary_map sq hp hp', hy, HomotopyGroup.map_mk, GenLoop.map_const]
     exact (mem_range_homotopyGroupMap_iff_fibrationBoundary_eq hp').1 ⟨x, rfl⟩
   obtain ⟨z, hz⟩ := (mem_range_homotopyGroupMap_iff_fibrationBoundary_eq hp).2 hy0
@@ -149,15 +161,16 @@ private theorem surjective_map_option (hp : serreFibrations p) (hp' : serreFibra
       mul_inv_cancel]
   obtain ⟨w, hw⟩ := (mem_range_homotopyGroupMap_fiberι_iff hp').2
     (hw.trans HomotopyGroup.mk_const_eq_one.symm)
-  obtain ⟨v, rfl⟩ := (hfib.map_bijective (Option N) e).2 w
+  obtain ⟨v, rfl⟩ := hfib.map_surjective (Option N) (by simpa using hN) e w
   refine ⟨HomotopyGroup.map (p.fiberι b).hom (TopCat.Hom.fiberι_apply p b e) v * z, ?_⟩
   rw [HomotopyGroup.map_mul, map_map_fiberι sq e hx, hw, inv_mul_cancel_right]
 
-/-- **Injectivity on positive-dimensional homotopy groups.** The map `f` is injective on
-`π_{n+1}`, at a point of the fibre over `b`. -/
+/-- **Injectivity on positive-dimensional homotopy groups.** If `g` and the fibre map over `b`
+are `n`-connected, the map `f` is injective on `π_{k+1}` for `k + 1 < n`, at a point of the fibre
+over `b`. -/
 private theorem injective_map_option (hp : serreFibrations p) (hp' : serreFibrations p')
-    [Finite N] (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hfib : (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) (hx : f e.val = x') :
+    [Finite N] (hg : g.hom.IsNConnected n) (hfib : (sq.fiberMap b).hom.IsNConnected n)
+    (hN : Nat.card N + 1 < n) (hx : f e.val = x') :
     Injective (HomotopyGroup.map (N := Option N) f.hom hx) := by
   classical
   -- Work at the base point `(sq.fiberMap b e).1 = f e.1` of the exact sequence of `p'`.
@@ -168,7 +181,7 @@ private theorem injective_map_option (hp : serreFibrations p) (hp' : serreFibrat
   -- The projection of `x` to `B` is trivial, because `g` is injective, so `x` comes from the
   -- fibre of `p`.
   have hpx : HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) x = 1 := by
-    apply (hg.map_bijective (Option N) b).1
+    apply hg.map_injective (Option N) (by simpa using hN) b
     rw [← map_proj_map sq e hx (Set.mem_singleton_iff.1 (sq.fiberMap b e).property), hx1,
       HomotopyGroup.map_one, HomotopyGroup.map_one]
   obtain ⟨w, rfl⟩ := (mem_range_homotopyGroupMap_fiberι_iff hp).2
@@ -179,28 +192,28 @@ private theorem injective_map_option (hp : serreFibrations p) (hp' : serreFibrat
       range (fibrationBoundary hp' (sq.fiberMap b e)) := by
     rw [mem_range_fibrationBoundary_iff hp', HomotopyGroup.mk_const_eq_one, ← hx1,
       map_map_fiberι sq e hx]
-  obtain ⟨y, rfl⟩ := (hg.map_bijective (Option (Option N)) b).2 y'
+  obtain ⟨y, rfl⟩ := hg.map_surjective (Option (Option N)) (by simpa using hN) b y'
   rw [fibrationBoundary_map sq hp hp'] at hy'
   -- Since the fibre map is injective, `w` itself is a boundary, so it dies in `E`.
-  rw [← (hfib.map_bijective (Option N) e).1 hy', ← HomotopyGroup.mk_const_eq_one]
+  rw [← hfib.map_injective (Option N) (by simpa using hN) e hy', ← HomotopyGroup.mk_const_eq_one]
   exact (mem_range_fibrationBoundary_iff hp).1 ⟨y, rfl⟩
 
 /-- **Injectivity on path components, within a fibre.** Two points of the fibre of `p` over `b`
 whose images are joined in `E'` are joined in `E`. -/
 private theorem joined_of_joined_map_of_fiber (hp : serreFibrations p)
-    (hp' : serreFibrations p') (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hfib : (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) (y : p.fiber b)
+    (hp' : serreFibrations p') (hg : g.hom.IsNConnected n)
+    (hfib : (sq.fiberMap b).hom.IsNConnected n) (hn : 0 < n) (y : p.fiber b)
     (h : Joined (f e.val) (f y.val)) : Joined e.val y.val := by
   -- The image of `y` in the fibre of `p'` is joined to the base point in `E'`, so its class is a
   -- boundary, of an element which comes from `B` since `g` is surjective on `π_1`.
   obtain ⟨y', hy'⟩ := (joined_iff_mem_range_fibrationBoundary hp' (e := sq.fiberMap b e)
     (sq.fiberMap b y)).1 <| by rwa [sq.fiberMap_apply_coe, sq.fiberMap_apply_coe]
-  obtain ⟨γ, rfl⟩ := (hg.map_bijective (Option (Fin 0)) b).2 y'
+  obtain ⟨γ, rfl⟩ := hg.map_surjective (Option (Fin 0)) (by simpa using Nat.succ_le_of_lt hn) b y'
   rw [fibrationBoundary_map sq hp hp'] at hy'
   -- Since the fibre map is injective on `π_0`, the class of `y` itself is a boundary, so it is
   -- joined to the base point in `E`.
   refine (joined_iff_mem_range_fibrationBoundary hp (e := e) y).2
-    ⟨γ, (hfib.map_bijective (Fin 0) e).1 (hy'.trans ?_)⟩
+    ⟨γ, hfib.map_injective (Fin 0) (by simpa using hn) e (hy'.trans ?_)⟩
   rw [HomotopyGroup.map_mk]
   exact congrArg _ (GenLoop.ext _ _ fun t ↦ by
     rw [GenLoop.map_apply, genLoopHomeoOfIsEmpty_symm_apply, genLoopHomeoOfIsEmpty_symm_apply])
@@ -215,9 +228,8 @@ variable {sq : CommSq f p p' g}
 
 /-- **Surjectivity on path components.** Every point of `E'` is joined to a point in the image
 of `f`. -/
-private theorem exists_joined_of_commSq (hp' : serreFibrations p')
-    (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hfib : ∀ b, (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) (x' : E') :
+private theorem exists_joined_of_commSq (hp' : serreFibrations p') (hg : g.hom.IsNConnected n)
+    (hfib : ∀ b, (sq.fiberMap b).hom.IsNConnected n) (x' : E') :
     ∃ x, Joined (f x) x' := by
   -- Lift a path from `p' x'` to a point `g b` of the image of `g`, ending in the fibre of `p'`
   -- over `g b`, and use surjectivity of the fibre map on path components.
@@ -232,12 +244,12 @@ private theorem exists_joined_of_commSq (hp' : serreFibrations p')
 /-- **Injectivity on path components.** Two points of `E` whose images are joined in `E'` are
 joined in `E`. -/
 private theorem joined_of_joined_map (hp : serreFibrations p) (hp' : serreFibrations p')
-    (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hfib : ∀ b, (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) {a₁ a₂ : E}
+    (hg : g.hom.IsNConnected n) (hfib : ∀ b, (sq.fiberMap b).hom.IsNConnected n) (hn : 0 < n)
+    {a₁ a₂ : E}
     (h : Joined (f a₁) (f a₂)) : Joined a₁ a₂ := by
   -- The images of `a₂` and `a₁` in `B` are joined, since `g` is injective on path components.
   have hpa : Joined (p a₂) (p a₁) := by
-    rw [← hg.joined_iff]
+    rw [← g.hom.joined_iff_of_injective_homotopyGroupMap (hg.injective 0 hn (p a₂))]
     have hw (a : E) : g (p a) = p' (f a) := (ConcreteCategory.congr_hom sq.w a).symm
     rw [hw, hw]
     exact h.symm.map p'.hom.continuous
@@ -245,12 +257,38 @@ private theorem joined_of_joined_map (hp : serreFibrations p) (hp' : serreFibrat
   obtain ⟨Γ, hΓ0, hΓ⟩ := exists_path_lift_of_mem_serreFibrations hp hpa.somePath
   have hΓ1 : p (Γ 1) = p a₁ := (congrFun hΓ 1).trans hpa.somePath.target
   have h₂ : Joined a₂ (Γ 1) := ⟨⟨Γ, hΓ0, rfl⟩⟩
-  exact (joined_of_joined_map_of_fiber ⟨a₁, rfl⟩ hp hp' hg (hfib (p a₁)) ⟨Γ 1, hΓ1⟩
+  exact (joined_of_joined_map_of_fiber ⟨a₁, rfl⟩ hp hp' hg (hfib (p a₁)) hn ⟨Γ 1, hΓ1⟩
     (h.trans (h₂.map f.hom.continuous))).trans h₂.symm
 
 end Components
 
 /-! ### The comparison theorem -/
+
+/-- **A map of Serre fibrations which is `n`-connected on the bases and on every fibre is
+`n`-connected on the total spaces.** For a commutative square `f ≫ p' = p ≫ g` of Serre fibrations
+`p : E → B` and `p' : E' → B'`, if `g` is `n`-connected and so is the induced map
+`p⁻¹(b) → p'⁻¹(g b)` for every `b : B`, then `f` is `n`-connected. -/
+theorem isNConnected_of_commSq (hp : serreFibrations p) (hp' : serreFibrations p')
+    (sq : CommSq f p p' g) (hg : g.hom.IsNConnected n)
+    (hfib : ∀ b, (sq.fiberMap b).hom.IsNConnected n) : f.hom.IsNConnected n := by
+  refine ⟨exists_joined_of_commSq hp' hg hfib, fun k hk a ↦ ?_, fun k hk a ↦ ?_⟩
+  · cases k with
+    | zero =>
+      exact HomotopyGroup.map_injective_of_isEmpty_of_joined _ rfl fun _ _ ↦
+        joined_of_joined_map hp hp' hg hfib hk
+    | succ k =>
+      -- The exact sequences index `π_{k+1}` by `Option (Fin k)`; reindex along `Fin (k + 1)`.
+      rw [HomotopyGroup.map_eq_congrEquiv_symm_comp f.hom rfl (finSuccEquiv k),
+        Equiv.comp_injective, Equiv.injective_comp]
+      exact injective_map_option ⟨a, rfl⟩ hp hp' hg (hfib (p a)) (by simpa using hk) rfl
+  · cases k with
+    | zero =>
+      exact HomotopyGroup.map_surjective_of_isEmpty_of_exists_joined _ rfl
+        (exists_joined_of_commSq hp' hg hfib)
+    | succ k =>
+      rw [HomotopyGroup.map_eq_congrEquiv_symm_comp f.hom rfl (finSuccEquiv k),
+        Equiv.comp_surjective, Equiv.surjective_comp]
+      exact surjective_map_option ⟨a, rfl⟩ hp hp' hg (hfib (p a)) (by simpa using hk) rfl
 
 /-- **A map of Serre fibrations which is a weak homotopy equivalence on the bases and on every
 fibre is a weak homotopy equivalence on the total spaces.** For a commutative square
@@ -260,14 +298,9 @@ homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_of_commSq (hp : serreFibrations p) (hp' : serreFibrations p')
     (sq : CommSq f p p' g) (hg : g.hom.IsWeakHomotopyEquivalence)
     (hfib : ∀ b, (sq.fiberMap b).hom.IsWeakHomotopyEquivalence) :
-    f.hom.IsWeakHomotopyEquivalence := by
-  refine ContinuousMap.isWeakHomotopyEquivalence_iff_joined.2
-    ⟨exists_joined_of_commSq hp' hg hfib, fun _ _ ↦ joined_of_joined_map hp hp' hg hfib,
-      fun n a ↦ ?_⟩
-  -- The exact sequences index `π_{n+1}` by `Option (Fin n)`; reindex along `Fin (n + 1)`.
-  exact (HomotopyGroup.bijective_map_iff_of_equiv f.hom rfl (finSuccEquiv n).symm).1
-    ⟨injective_map_option ⟨a, rfl⟩ hp hp' hg (hfib (p a)) rfl,
-      surjective_map_option ⟨a, rfl⟩ hp hp' hg (hfib (p a)) rfl⟩
+    f.hom.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦
+    isNConnected_of_commSq hp hp' sq (hg.isNConnected n) fun b ↦ (hfib b).isNConnected n
 
 section FiberComparison
 
@@ -413,31 +446,36 @@ theorem isWeakHomotopyEquivalence_iff_forall_fiberMap (hp : serreFibrations p)
   ⟨fun hf b ↦ isWeakHomotopyEquivalence_fiberMap hp hp' sq hf hg b,
     isWeakHomotopyEquivalence_of_commSq hp hp' sq hg⟩
 
+/-- The map on fibres over `b'` induced by the pullback square of the base change of `p` along
+`g : B' ⟶ B` is a weak homotopy equivalence: it is the homeomorphism
+`TopCat.Hom.fiberPullbackFstIso` of the fibre over `b'` with the fibre of `p` over `g b'`. -/
+theorem isWeakHomotopyEquivalence_fiberMap_pullbackSnd {B' : TopCat.{u}} (g : B' ⟶ B) (p : E ⟶ B)
+    (b' : B') :
+    ((TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq.fiberMap
+      b').hom.IsWeakHomotopyEquivalence := by
+  rw [CommSq.fiberMap_pullbackSnd]
+  exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+
 /-- **Base change of a Serre fibration along a weak homotopy equivalence.** If `p : E → B` is a
 Serre fibration and `g : B' → B` a weak homotopy equivalence, the projection
 `B' ×_B E → E` of the base change of `p` along `g` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_pullbackSnd (hp : serreFibrations p) {B' : TopCat.{u}}
     {g : B' ⟶ B} (hg : g.hom.IsWeakHomotopyEquivalence) :
-    (TopCat.pullbackSnd g p).hom.IsWeakHomotopyEquivalence := by
-  let sq : CommSq (TopCat.pullbackSnd g p) (TopCat.pullbackFst g p) p g :=
-    (IsPullback.of_isLimit (TopCat.pullbackConeIsLimit g p)).flip.toCommSq
-  refine isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g) hp sq hg
-    fun b' ↦ ?_
-  -- The base change has the same fibres as `p`, by the homeomorphism `fiberPullbackFstIso`.
-  rw [sq.fiberMap_pullbackSnd b']
-  exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+    (TopCat.pullbackSnd g p).hom.IsWeakHomotopyEquivalence :=
+  isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g) hp
+    (TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq hg
+    (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p)
 
-/-- **Restriction of a Serre fibration over a weakly equivalent subspace.** If `p : E ⟶ B` is a
-Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is a weak homotopy equivalence,
-then the inclusion `p⁻¹(S) ⊆ p⁻¹(T)` is a weak homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_inclusion_preimage (hp : serreFibrations p) {S T : Set B}
-    (hST : S ⊆ T) (h : (ContinuousMap.inclusion hST).IsWeakHomotopyEquivalence) :
-    (ContinuousMap.inclusion
-      (preimage_mono hST : p ⁻¹' S ⊆ p ⁻¹' T)).IsWeakHomotopyEquivalence := by
+/-- **Restriction of a Serre fibration over an `n`-connected inclusion of subspaces.** If
+`p : E ⟶ B` is a Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is
+`n`-connected, then the inclusion `p⁻¹(S) ⊆ p⁻¹(T)` is `n`-connected. -/
+theorem isNConnected_inclusion_preimage (hp : serreFibrations p) {S T : Set B} (hST : S ⊆ T)
+    (h : (ContinuousMap.inclusion hST).IsNConnected n) :
+    (ContinuousMap.inclusion (preimage_mono hST : p ⁻¹' S ⊆ p ⁻¹' T)).IsNConnected n := by
   let sq : CommSq (TopCat.ofHom (ContinuousMap.inclusion (preimage_mono hST : p ⁻¹' S ⊆ p ⁻¹' T)))
       (TopCat.ofHom (p.hom.restrictPreimage S)) (TopCat.ofHom (p.hom.restrictPreimage T))
       (TopCat.ofHom (ContinuousMap.inclusion hST)) := ⟨rfl⟩
-  refine isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_restrictPreimage hp S)
+  refine isNConnected_of_commSq (mem_serreFibrations_restrictPreimage hp S)
     (mem_serreFibrations_restrictPreimage hp T) sq h fun b ↦ ?_
   -- Both fibres over `b` consist of the points of `E` over `b`, so the fibre map is invertible.
   have hy (y : (TopCat.ofHom (p.hom.restrictPreimage T)).fiber (ContinuousMap.inclusion hST b)) :
@@ -448,7 +486,17 @@ theorem isWeakHomotopyEquivalence_inclusion_preimage (hp : serreFibrations p) {S
       by fun_prop⟩,
       by ext x; simpa using congrArg Subtype.val (sq.fiberMap_apply_coe b x),
       by ext x; simpa using congrArg Subtype.val (sq.fiberMap_apply_coe b _)⟩
-  exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso (sq.fiberMap b))
+  exact ((mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso (sq.fiberMap b))).isNConnected n
+
+/-- **Restriction of a Serre fibration over a weakly equivalent subspace.** If `p : E ⟶ B` is a
+Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is a weak homotopy equivalence,
+then the inclusion `p⁻¹(S) ⊆ p⁻¹(T)` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_inclusion_preimage (hp : serreFibrations p) {S T : Set B}
+    (hST : S ⊆ T) (h : (ContinuousMap.inclusion hST).IsWeakHomotopyEquivalence) :
+    (ContinuousMap.inclusion
+      (preimage_mono hST : p ⁻¹' S ⊆ p ⁻¹' T)).IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦
+    isNConnected_inclusion_preimage hp hST (h.isNConnected n)
 
 /-- **Fibre inclusions over a contractible base are weak homotopy equivalences.** If `p` is a Serre
 fibration and `K` is contractible, the inclusion of the fibre of `p` over `g k` into the base change

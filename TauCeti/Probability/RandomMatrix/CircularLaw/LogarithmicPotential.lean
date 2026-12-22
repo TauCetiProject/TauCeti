@@ -1,0 +1,231 @@
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.Probability.Distributions.CircularLaw
+public import TauCeti.Probability.RandomMatrix.CircularLaw.SelfConsistency
+
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
+import TauCeti.MeasureTheory.Measure.ResolventTransform.LogIntegral
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
+/-!
+# Logarithmic integral of the limiting shifted singular-value law
+
+The scalar resolvent equation for the symmetrized singular-value law of a shifted Ginibre
+matrix is given in Bordenave and Chafaï, *Around the circular law*, §4.5. A measure whose
+imaginary transform satisfies this equation has mass one, a finite second moment and an
+integrable logarithm. Its logarithmic integral equals the logarithmic potential of the
+circular law at the shift. Since the real logarithm is even, this also gives the logarithmic
+integral of the pushforward under absolute value used in Girko's hermitization, by
+`MeasureTheory.Measure.integrable_log_map_abs_iff` and
+`MeasureTheory.Measure.integral_log_map_abs`.
+-/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped Topology
+
+namespace TauCeti
+
+variable {μ : Measure ℝ} {r : ℝ}
+
+/-- The imaginary-axis shifted singular-value equation forces a measure to have total mass one. -/
+theorem isProbabilityMeasure_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
+    (haxis : ∀ t : ℝ, 0 < t →
+      (resolventTransform μ (t * Complex.I)).im = shiftedSingularValueResolventIm r t) :
+    IsProbabilityMeasure μ := by
+  refine isProbabilityMeasure_of_tendsto_mul_im_resolventTransform
+    (tendsto_mul_shiftedSingularValueResolventIm r |>.congr' ?_)
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  rw [haxis t ht]
+
+private theorem sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le (r : ℝ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    t ^ 2 * (1 - t * shiftedSingularValueResolventIm r t) ≤ 2 + r ^ 2 := by
+  rcases ht.eq_or_lt with rfl | ht
+  · have hnonneg : 0 ≤ 2 + r ^ 2 := by positivity
+    simpa using hnonneg
+  let u := shiftedSingularValueResolventIm r t
+  let d := (t + u) ^ 2 + r ^ 2
+  have hu : 0 ≤ u := shiftedSingularValueResolventIm_nonneg r t
+  have hu' : u ≤ 1 := shiftedSingularValueResolventIm_le_one r t
+  have hd : u * d = t + u := shiftedSingularValueResolventIm_mul_eq r ht.le
+  have hd' : t ^ 2 ≤ d := by dsimp [d]; nlinarith
+  have hid : d * (1 - t * u) = t * u + u ^ 2 + r ^ 2 := by
+    dsimp [d] at hd ⊢
+    linear_combination -t * hd
+  have hnonneg : 0 ≤ 1 - t * u :=
+    nonneg_of_mul_nonneg_right (hid ▸ (by positivity : 0 ≤ t * u + u ^ 2 + r ^ 2))
+      ((sq_pos_of_pos ht).trans_le hd')
+  have hsq : u ^ 2 ≤ 1 := by nlinarith
+  calc
+    t ^ 2 * (1 - t * u) ≤ d * (1 - t * u) := mul_le_mul_of_nonneg_right hd' hnonneg
+    _ = t * u + u ^ 2 + r ^ 2 := hid
+    _ ≤ 2 + r ^ 2 := by linarith
+
+/-- A measure satisfying the shifted singular-value equation on the imaginary axis
+has finite second moment. -/
+theorem integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
+    (haxis : ∀ t : ℝ, 0 < t →
+      (resolventTransform μ (t * Complex.I)).im = shiftedSingularValueResolventIm r t) :
+    Integrable (fun x : ℝ ↦ x ^ 2) μ := by
+  have := isProbabilityMeasure_of_im_resolventTransform_eq_shiftedSingularValueResolventIm haxis
+  refine integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le (C := 2 + r ^ 2) ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  rw [probReal_univ, haxis t ht]
+  exact sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le r ht.le
+
+private noncomputable def shiftedRegularizedLogIntegral (r t : ℝ) : ℝ :=
+  Real.log ((t + shiftedSingularValueResolventIm r t) ^ 2 + r ^ 2) / 2 -
+    shiftedSingularValueResolventIm r t ^ 2 / 2
+
+private theorem hasDerivAt_shiftedRegularizedLogIntegral
+    {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (shiftedRegularizedLogIntegral r) (shiftedSingularValueResolventIm r t) t := by
+  let u := shiftedSingularValueResolventIm r
+  have hu : DifferentiableAt ℝ u t := differentiableAt_shiftedSingularValueResolventIm r ht
+  have hs : HasDerivAt (fun s ↦ s + u s) (1 + deriv u t) t :=
+    (hasDerivAt_id t).add hu.hasDerivAt
+  have hd : HasDerivAt (fun s ↦ (s + u s) ^ 2 + r ^ 2)
+      (2 * (t + u t) * (1 + deriv u t)) t := by simpa using (hs.pow 2).add_const (r ^ 2)
+  have hu' : HasDerivAt (fun s ↦ u s ^ 2) (2 * u t * deriv u t) t := by
+    simpa only [Pi.pow_def, Nat.cast_two, Nat.reduceSub, pow_one] using hu.hasDerivAt.pow 2
+  have hpos : 0 < (t + u t) ^ 2 + r ^ 2 := by
+    have := shiftedSingularValueResolventIm_nonneg r t
+    dsimp [u]
+    positivity
+  have hdiv : u t = (t + u t) / ((t + u t) ^ 2 + r ^ 2) :=
+    shiftedSingularValueResolventIm_eq_div r ht.le
+  have heq : 2 * (t + u t) * (1 + deriv u t) / ((t + u t) ^ 2 + r ^ 2) / 2 -
+      2 * u t * deriv u t / 2 = u t := by
+    calc
+      _ = ((t + u t) / ((t + u t) ^ 2 + r ^ 2)) * (1 + deriv u t) - u t * deriv u t := by
+        ring
+      _ = u t := by rw [← hdiv]; ring
+  unfold shiftedRegularizedLogIntegral
+  have hderiv := ((hd.log hpos.ne').div_const 2).sub (hu'.div_const 2)
+  rwa [heq] at hderiv
+
+private theorem tendsto_shiftedRegularizedLogIntegral_sub_log (r : ℝ) :
+    Tendsto (fun t : ℝ ↦ shiftedRegularizedLogIntegral r t - Real.log t) atTop (𝓝 0) := by
+  let u := shiftedSingularValueResolventIm r
+  have hinv : Tendsto (fun t : ℝ ↦ t⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
+  have hu : Tendsto u atTop (𝓝 0) := by
+    simpa using ((tendsto_mul_shiftedSingularValueResolventIm r).mul hinv).congr'
+      (by filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+          rw [mul_comm t (u t), mul_inv_cancel_right₀ ht.ne'])
+  have hterm : Tendsto (fun t : ℝ ↦ (1 + u t * t⁻¹) ^ 2 + (r * t⁻¹) ^ 2)
+      atTop (𝓝 1) := by
+    simpa using (((hu.mul hinv).const_add 1).pow 2).add ((hinv.const_mul r).pow 2)
+  have hlim : Tendsto (fun t : ℝ ↦
+      Real.log ((1 + u t * t⁻¹) ^ 2 + (r * t⁻¹) ^ 2) / 2 - u t ^ 2 / 2) atTop (𝓝 0) := by
+    simpa using (((Real.continuousAt_log one_ne_zero).tendsto.comp hterm).div_const 2).sub
+      ((hu.pow 2).div_const 2)
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  have haux : 0 < (1 + u t * t⁻¹) ^ 2 + (r * t⁻¹) ^ 2 := by
+    have hu₀ : 0 ≤ u t := shiftedSingularValueResolventIm_nonneg r t
+    positivity
+  have hre : (t + u t) ^ 2 + r ^ 2 =
+      t ^ 2 * ((1 + u t * t⁻¹) ^ 2 + (r * t⁻¹) ^ 2) := by field_simp
+  have heq : shiftedRegularizedLogIntegral r t =
+      Real.log ((t + u t) ^ 2 + r ^ 2) / 2 - u t ^ 2 / 2 := rfl
+  rw [heq, hre, Real.log_mul (by positivity) haux.ne', Real.log_pow]
+  ring
+
+/-- At positive height, the regularized logarithmic integral is determined explicitly by
+the imaginary-axis solution of the shifted singular-value equation. -/
+theorem integral_half_log_add_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
+    (haxis : ∀ t : ℝ, 0 < t →
+      (resolventTransform μ (t * Complex.I)).im = shiftedSingularValueResolventIm r t)
+    {t : ℝ} (ht : 0 < t) :
+    (∫ x, Real.log (x ^ 2 + t ^ 2) / 2 ∂μ) =
+      Real.log ((t + shiftedSingularValueResolventIm r t) ^ 2 + r ^ 2) / 2 -
+        shiftedSingularValueResolventIm r t ^ 2 / 2 := by
+  have := isProbabilityMeasure_of_im_resolventTransform_eq_shiftedSingularValueResolventIm haxis
+  have hlog := integrable_log_sq_add_one
+    (integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm haxis)
+  have hf (s : ℝ) (hs : s ∈ Ioi (0 : ℝ)) :=
+    (haxis s hs) ▸ hasDerivAt_integral_half_log_add_sq hlog (ne_of_gt hs)
+  have hg (s : ℝ) (hs : s ∈ Ioi (0 : ℝ)) := hasDerivAt_shiftedRegularizedLogIntegral (r := r) hs
+  obtain ⟨a, ha⟩ := isOpen_Ioi.exists_eq_add_of_deriv_eq (convex_Ioi (0 : ℝ)).isPreconnected
+    (fun s hs ↦ (hf s hs).differentiableAt.differentiableWithinAt)
+    (fun s hs ↦ (hg s hs).differentiableAt.differentiableWithinAt)
+    (fun s hs ↦ (hf s hs).deriv.trans (hg s hs).deriv.symm)
+  have hnorm := Measure.tendsto_integral_log_norm_mul_I_sub_log_atTop μ hlog
+  simp_rw [Real.log_norm_mul_I_sub] at hnorm
+  have hlim := hnorm.sub (tendsto_shiftedRegularizedLogIntegral_sub_log r)
+  rw [sub_self] at hlim
+  have ha' : Tendsto (fun _ : ℝ ↦ a) atTop (𝓝 0) := hlim.congr' (by
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
+    have hval : (∫ x, Real.log (x ^ 2 + s ^ 2) / 2 ∂μ) =
+        shiftedRegularizedLogIntegral r s + a := ha hs
+    rw [hval]
+    ring)
+  have hzero := tendsto_nhds_unique ha' tendsto_const_nhds
+  simpa [shiftedRegularizedLogIntegral, ← hzero] using ha ht
+
+private theorem tendsto_shiftedRegularizedLogIntegral_nhdsGT_zero (z : ℂ) :
+    Tendsto (shiftedRegularizedLogIntegral ‖z‖) (𝓝[>] 0)
+      (𝓝 (TauCeti.Probability.circularLaw.logarithmicPotential z)) := by
+  let r := ‖z‖
+  have hu := tendsto_shiftedSingularValueResolventIm_nhdsGT_zero r
+  have ht : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have hsq : (√(1 - r ^ 2)) ^ 2 = max (1 - r ^ 2) 0 := Real.sq_sqrt'
+  have hden : (√(1 - r ^ 2)) ^ 2 + r ^ 2 = max 1 (r ^ 2) := by
+    rw [hsq, ← max_add_add_right]
+    ring_nf
+  have hsum := (((ht.add hu).pow 2).add_const (r ^ 2))
+  rw [zero_add, hden] at hsum
+  have hd : 0 < max 1 (r ^ 2) := zero_lt_one.trans_le (le_max_left _ _)
+  have hlim := (((Real.continuousAt_log hd.ne').tendsto.comp hsum).div_const 2).sub
+    ((hu.pow 2).div_const 2)
+  have hlim' : Tendsto (shiftedRegularizedLogIntegral r) (𝓝[>] 0)
+      (𝓝 (Real.log (max 1 (r ^ 2)) / 2 - (√(1 - r ^ 2)) ^ 2 / 2)) := by
+    unfold shiftedRegularizedLogIntegral
+    exact hlim
+  have hend : Real.log (max 1 (r ^ 2)) / 2 - (√(1 - r ^ 2)) ^ 2 / 2 =
+      TauCeti.Probability.circularLaw.logarithmicPotential z := by
+    rcases lt_or_ge r 1 with hr | hr
+    · have hr' : r ^ 2 ≤ 1 := by nlinarith [norm_nonneg z]
+      rw [TauCeti.Probability.logarithmicPotential_circularLaw_of_norm_lt_one hr]
+      simp only [hsq, max_eq_left hr', Real.log_one, zero_div,
+        max_eq_left (sub_nonneg.mpr hr')]
+      ring
+    · have hr' : 1 ≤ r ^ 2 := by nlinarith
+      rw [TauCeti.Probability.logarithmicPotential_circularLaw_of_one_le_norm hr]
+      simp [hsq, max_eq_right hr', max_eq_right (sub_nonpos.mpr hr'), Real.log_pow, r]
+  rwa [hend] at hlim'
+
+/-- The logarithmic integral of a measure satisfying the imaginary-axis shifted
+singular-value equation equals the logarithmic potential of the circular law at the shift.
+The integral is absolutely convergent. -/
+theorem integrable_log_and_integral_log_eq_logarithmicPotential_circularLaw (z : ℂ)
+    (haxis : ∀ t : ℝ, 0 < t →
+      (resolventTransform μ (t * Complex.I)).im = shiftedSingularValueResolventIm ‖z‖ t) :
+    Integrable Real.log μ ∧
+      (∫ x, Real.log x ∂μ) = TauCeti.Probability.circularLaw.logarithmicPotential z := by
+  have := isProbabilityMeasure_of_im_resolventTransform_eq_shiftedSingularValueResolventIm haxis
+  have hlog := integrable_log_sq_add_one
+    (integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm haxis)
+  have hb : ∀ᶠ t : ℝ in 𝓝[>] 0, (resolventTransform μ (t * Complex.I)).im ≤ 1 := by
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    rw [haxis t ht]
+    exact shiftedSingularValueResolventIm_le_one _ _
+  obtain ⟨hint, htend⟩ := integrable_log_and_tendsto_integral_half_log_add_sq hlog hb
+  refine ⟨hint, tendsto_nhds_unique htend
+    ((tendsto_shiftedRegularizedLogIntegral_nhdsGT_zero z).congr' ?_)⟩
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  simpa only [shiftedRegularizedLogIntegral] using
+    (integral_half_log_add_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
+      haxis ht).symm
+
+end TauCeti

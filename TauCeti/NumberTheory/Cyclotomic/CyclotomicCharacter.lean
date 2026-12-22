@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Naturality of the cyclotomic character
@@ -37,8 +38,9 @@ such as a Frobenius lift, an element of inertia or a complex conjugation, is com
   order.
 * `TauCeti.cyclotomicCharacter_eq_of_forall_pow_eq_one`: two automorphisms that agree on the roots
   of unity of `p`-power order have the same cyclotomic character.
-* `TauCeti.cyclotomicCharacter_autCongr`: transporting an automorphism along an isomorphism
-  preserves its cyclotomic character.
+* `TauCeti.cyclotomicCharacter_autCongr`, `TauCeti.cyclotomicCharacter_algAutCongr`: transporting
+  an automorphism along an isomorphism, linear or semilinear over the base, preserves its
+  cyclotomic character.
 * `TauCeti.cyclotomicCharacter_eq_one_iff`: an automorphism has trivial cyclotomic character
   exactly when it fixes the roots of unity of `p`-power order.
 * `TauCeti.mem_fixingSubgroup_adjoin_iff_cyclotomicCharacter_eq_one`: the automorphisms of `L/K`
@@ -106,14 +108,29 @@ theorem cyclotomicCharacter_eq_of_forall_pow_eq_one {g h : A ≃+* A}
   cyclotomicCharacter_eq_of_injective p (f := RingHom.id A) injective_id
     (fun n t ht ↦ by simpa only [RingHom.id_apply] using hgh n t ht) id
 
+/-- **The cyclotomic character is invariant under semilinear transport of automorphisms.** Ring
+isomorphisms `e : R ≃+* R'` and `eL : A ≃+* B` compatible with the algebra maps carry an
+automorphism `σ` of `A` over `R` to the automorphism `eL ∘ σ ∘ eL⁻¹` of `B` over `R'`
+(`RingEquiv.algAutCongr`), which has the same cyclotomic character. For `A = B`, `R = R'`, this is
+the invariance of the cyclotomic character under conjugation by a ring automorphism of `A`, such as
+a complex conjugation, that need not fix `R`. -/
+theorem cyclotomicCharacter_algAutCongr {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    [Algebra R A] [Algebra R' B] (e : R ≃+* R') (eL : A ≃+* B)
+    (heL : ∀ c : R, eL (algebraMap R A c) = algebraMap R' B (e c)) (σ : A ≃ₐ[R] A) :
+    cyclotomicCharacter B p (e.algAutCongr eL heL σ).toRingEquiv =
+      cyclotomicCharacter A p σ.toRingEquiv :=
+  cyclotomicCharacter_eq_of_injective p (f := (eL : A →+* B)) eL.injective (fun _ _ _ ↦ by simp)
+    fun hB i ↦ let ⟨ζ, hζ⟩ := hB i; ⟨eL.symm ζ, hζ.map_of_injective eL.symm.injective⟩
+
 /-- **The cyclotomic character is invariant under transport of automorphisms.** An isomorphism
 `e : A ≃ₐ[R] B` of domains carries an automorphism `σ` of `A` to the automorphism `e ∘ σ ∘ e⁻¹`
-of `B`, which has the same cyclotomic character. -/
+of `B`, which has the same cyclotomic character. This is the case `R = R'` of
+`TauCeti.cyclotomicCharacter_algAutCongr`. -/
 theorem cyclotomicCharacter_autCongr {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B]
     (e : A ≃ₐ[R] B) (σ : A ≃ₐ[R] A) :
-    cyclotomicCharacter B p (e.autCongr σ).toRingEquiv = cyclotomicCharacter A p σ.toRingEquiv :=
-  cyclotomicCharacter_eq_of_injective p (f := (e : A →+* B)) e.injective (fun _ _ _ ↦ by simp)
-    fun hB i ↦ let ⟨ζ, hζ⟩ := hB i; ⟨e.symm ζ, hζ.map_of_injective e.symm.injective⟩
+    cyclotomicCharacter B p (e.autCongr σ).toRingEquiv = cyclotomicCharacter A p σ.toRingEquiv := by
+  rw [← RingEquiv.algAutCongr_refl_toRingEquiv e fun c ↦ by simp]
+  exact cyclotomicCharacter_algAutCongr p _ _ _ σ
 
 /-- **An automorphism has trivial cyclotomic character exactly when it fixes the roots of unity of
 `p`-power order**, for a domain `A` containing all of them. -/

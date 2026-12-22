@@ -10,7 +10,8 @@ import TauCeti.SetTheory.Descriptive.Tree.Descending
 /-!
 # Regression examples: descending trees
 
-These examples evaluate the rank formula `Descriptive.Tree.rank_descendingTree` on boundary cases:
+These examples evaluate the rank formulas `Descriptive.Tree.rank_descendingTree` and
+`Descriptive.Tree.rank_descendingTree_eq_succ_type` on boundary cases:
 
 * on an empty carrier the descending tree still contains the empty sequence, so its rank is `1`;
 * the empty relation on `ℕ` has rank `2`: the empty sequence above the one-term sequences;
@@ -23,7 +24,7 @@ open Descriptive Tree Ordinal
 -- On an empty carrier the tree is `{[]}`, of rank `1`.
 example (r : Empty → Empty → Prop) : rank (descendingTree r) = 1 := by
   have : WellFounded r := ⟨fun x => x.elim⟩
-  rw [rank_descendingTree, ciSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
+  rw [rank_descendingTree, iSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
 
 -- The empty relation on `ℕ` gives rank `2`.
 example : rank (descendingTree fun _ _ : ℕ => False) = 2 := by
@@ -36,15 +37,7 @@ example : rank (descendingTree fun _ _ : ℕ => False) = 2 := by
 
 -- The descending tree of `(ℕ, <)` has rank `ω + 1`.
 example : rank (descendingTree (α := ℕ) (· < ·)) = ω + 1 := by
-  rw [rank_descendingTree, ← Order.succ_eq_add_one, ← iSup_natCast]
-  congr 1
-  refine le_antisymm (Ordinal.iSup_le fun n => ?_) (Ordinal.iSup_le fun n => ?_)
-  · rw [congrFun (WellFounded.rank_eq_typein (α := ℕ) (· < ·)) n, typein_lt_nat,
-      Order.succ_eq_add_one, ← Nat.cast_succ]
-    exact Ordinal.le_iSup (fun m : ℕ => (m : Ordinal)) (n + 1)
-  · have := Ordinal.le_iSup (fun m : ℕ => Order.succ (WellFounded.rank (α := ℕ) (· < ·) m)) n
-    rw [congrFun (WellFounded.rank_eq_typein (α := ℕ) (· < ·)) n, typein_lt_nat] at this
-    exact (Order.le_succ _).trans this
+  rw [rank_descendingTree_eq_succ_type, type_nat_lt, Order.succ_eq_add_one]
 
 -- The descending tree of `(ℕ, >)` has the branch `0, 1, 2, …`.
 example : ¬ IsWellFounded (descendingTree (α := ℕ) (· > ·)) :=

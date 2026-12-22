@@ -80,6 +80,17 @@ theorem ContinuousLinearMap.coeff_compFormalMultilinearSeries
   rw [FormalMultilinearSeries.coeff, FormalMultilinearSeries.coeff,
     ContinuousLinearMap.compFormalMultilinearSeries_apply']
 
+/-- Precomposing a one-variable formal multilinear series with scalar multiplication by `q`
+scales its coefficient in degree `n` by `q ^ n`. -/
+@[simp]
+theorem FormalMultilinearSeries.coeff_compContinuousLinearMap_smul_id
+    (p : FormalMultilinearSeries 𝕜 𝕜 E) (q : 𝕜) (n : ℕ) :
+    (p.compContinuousLinearMap (q • ContinuousLinearMap.id 𝕜 𝕜)).coeff n =
+      q ^ n • p.coeff n := by
+  rw [FormalMultilinearSeries.coeff, FormalMultilinearSeries.compContinuousLinearMap_apply,
+    FormalMultilinearSeries.apply_eq_prod_smul_coeff]
+  simp [smul_eq_mul]
+
 end Coeff
 
 namespace TauCeti

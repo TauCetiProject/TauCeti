@@ -9,6 +9,10 @@ public import TauCeti.Data.Matrix.Pullback
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RingTheory.LocalRing.Pullback
 
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.Pullback
+
 /-!
 # Invertible matrices and algebraic `K₁` of a fibre product of rings
 
@@ -132,6 +136,38 @@ theorem unitsMap_pullbackSnd_pullbackGLEquiv_symm
 
 end RingHom
 
+namespace AlgHom
+
+/-- Compatible invertible matrices glue over an algebra pullback. Neither algebra map needs
+to be surjective. -/
+theorem exists_generalLinearGroup_map_pullback_eq {R A B C n : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [CommRing C] [Algebra R C]
+    [Fintype n] [DecidableEq n] (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : GL n A} {b : GL n B}
+    (hab : GeneralLinearGroup.map (f : A →+* C) a = GeneralLinearGroup.map (g : B →+* C) b) :
+    ∃ c : GL n (f.pullback g),
+      GeneralLinearGroup.map (f.pullbackFst g : f.pullback g →+* A) c = a ∧
+      GeneralLinearGroup.map (f.pullbackSnd g : f.pullback g →+* B) c = b := by
+  let p := (f : A →+* C)
+  let q := (g : B →+* C)
+  let e := p.pullbackGLEquiv q n
+  let c := e.symm ⟨(a, b), by
+    rw [MonoidHom.mem_eqLocus]
+    simpa only [MonoidHom.comp_apply, MonoidHom.fst_apply, MonoidHom.snd_apply,
+      GeneralLinearGroup.map_eq_unitsMap] using hab⟩
+  have h₁ : GeneralLinearGroup.map (p.pullbackFst q) c = a := by
+    rw [GeneralLinearGroup.map_eq_unitsMap]
+    exact RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ _
+  have h₂ : GeneralLinearGroup.map (p.pullbackSnd q) c = b := by
+    rw [GeneralLinearGroup.map_eq_unitsMap]
+    exact RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ _
+  refine ⟨GeneralLinearGroup.map (f.pullbackRingEquiv g) c, ?_, ?_⟩
+  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+      pullbackFst_comp_pullbackRingEquiv, h₁]
+  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+      pullbackSnd_comp_pullbackRingEquiv, h₂]
+
+end AlgHom
+
 /-! ## The Mayer–Vietoris sequence of algebraic `K₁` -/
 
 namespace TauCeti.AlgebraicK1
@@ -165,7 +201,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
       ((map (π₁.pullbackFst π₂)).prod (map (π₁.pullbackSnd π₂))).range := by
   refine le_antisymm ?_ ?_
   · rintro ⟨x, y⟩ hxy
-    rw [MonoidHom.mem_ker, MonoidHom.div_apply, div_eq_one] at hxy
+    rw [MonoidHom.mem_ker, div_apply, div_eq_one] at hxy
     -- Represent `x` and `y` by invertible matrices of a common size `m`.
     obtain ⟨m₁, u₀, rfl⟩ := exists_mk x
     obtain ⟨m₂, v₀, rfl⟩ := exists_mk y
@@ -192,7 +228,7 @@ theorem mayerVietoris_exact (h : Function.Surjective π₁ ∨ Function.Surjecti
           mul_inv_cancel_left])
       rwa [map_mul, elementarySubgroup_le_ker_mk k he₂, mul_one] at hmem
   · rintro _ ⟨z, rfl⟩
-    rw [MonoidHom.mem_ker, MonoidHom.div_apply, div_eq_one]
+    rw [MonoidHom.mem_ker, div_apply, div_eq_one]
     exact DFunLike.congr_fun (map_pullback_comm_sq π₁ π₂) z
 
 end TauCeti.AlgebraicK1

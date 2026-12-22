@@ -93,6 +93,16 @@ theorem norm_le_of_eq_prod_smul (i : ι) (S : Finset ℂ) (m : ℕ)
     _ = ‖f w‖ := by rw [hfg w hw, norm_smul, mul_comm]
     _ ≤ M := hf w hw
 
+/-- On the closed disc of radius `r`, a product of powers of linear factors with roots in that
+disc is bounded by `(2 * r) ^ (m * S.card)`. -/
+theorem norm_prod_sub_pow_le {S : Finset ℂ} (m : ℕ) (hS : ∀ ζ ∈ S, ‖ζ‖ ≤ r) {x : ℂ}
+    (hx : ‖x‖ ≤ r) : ‖∏ ζ ∈ S, (x - ζ) ^ m‖ ≤ (2 * r) ^ (m * S.card) := by
+  rw [norm_prod, pow_mul, ← prod_const]
+  refine prod_le_prod₀ (fun _ _ => norm_nonneg _) fun ζ hζ => ?_
+  rw [norm_pow, two_mul]
+  gcongr
+  exact (norm_sub_le _ _).trans (add_le_add hx (hS ζ hζ))
+
 /-- If one-coordinate factors have roots in the disc of radius `r < R`, their product times an
 analytic cofactor is bounded on the small polydisc by `M * (2 * r / (R - r)) ^ (m * S.card)`,
 where `M` bounds the product on the large polydisc. -/
@@ -106,17 +116,7 @@ theorem norm_le_mul_pow_of_eq_prod_smul (i : ι) (S : Finset ℂ) (m : ℕ)
   have hr : 0 ≤ r := (norm_nonneg z).trans (by simpa using hz)
   have hzR := closedBall_subset_closedBall hrR.le hz
   have hgz := norm_le_of_eq_prod_smul i S m hrR hg hS hfg hf hzR
-  have hprod : ‖∏ ζ ∈ S, (z i - ζ) ^ m‖ ≤ (2 * r) ^ (m * S.card) := by
-    have hc : (2 * r) ^ (m * S.card) = ∏ _ζ ∈ S, (2 * r) ^ m := by
-      simp [pow_mul]
-    rw [norm_prod, hc]
-    refine prod_le_prod₀ (fun _ _ => norm_nonneg _) fun ζ hζ => ?_
-    rw [norm_pow]
-    gcongr
-    calc
-      ‖z i - ζ‖ ≤ ‖z i‖ + ‖ζ‖ := norm_sub_le _ _
-      _ ≤ r + r := add_le_add ((norm_le_pi_norm z i).trans (by simpa using hz)) (hS ζ hζ)
-      _ = 2 * r := by ring
+  have hprod := norm_prod_sub_pow_le m hS ((norm_le_pi_norm z i).trans (by simpa using hz))
   rw [hfg z hzR, norm_smul]
   calc
     _ ≤ (2 * r) ^ (m * S.card) * (M / (R - r) ^ (m * S.card)) :=

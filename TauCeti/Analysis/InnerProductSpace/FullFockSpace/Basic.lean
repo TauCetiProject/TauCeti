@@ -149,7 +149,7 @@ theorem vacuumProj_vacuum : vacuumProj (vacuum : FullFockSpace 𝕜 H) = vacuum 
 @[simp]
 theorem vacuumProj_apply_zero (x : FullFockSpace 𝕜 H) :
     (vacuumProj x) 0 = x 0 := by
-  rw [vacuumProj_apply, lp.coeFn_smul, Pi.smul_apply, vacuum_apply_zero, inner_vacuum_left,
+  rw [vacuumProj_apply, FunLike.coe_smul, Pi.smul_apply, vacuum_apply_zero, inner_vacuum_left,
     ← map_smul, smul_eq_mul, mul_one, LinearIsometryEquiv.symm_apply_apply]
 
 @[simp]
@@ -262,7 +262,7 @@ def creation (𝕜 : Type u) {H : Type v} [RCLike 𝕜]
     { toFun x := ⟨creationRaw h x, memℓp_creationRaw h x⟩
       map_add' x y := by
         apply lp.ext
-        rw [lp.coeFn_add]
+        rw [FunLike.coe_add]
         ext (_ | n) <;> simp [creationRaw]
       map_smul' c x := by
         ext (_ | n) <;> simp [creationRaw] }

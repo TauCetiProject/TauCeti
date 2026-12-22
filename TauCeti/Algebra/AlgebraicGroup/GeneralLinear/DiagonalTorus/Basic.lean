@@ -44,6 +44,10 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
 * `TauCeti.GeneralLinear.diagonalTorusPoints_mul_rootSubgroupPoints_mul_inv`: the root-character
   conjugation equation.
+* `TauCeti.GeneralLinear.diagonalPoint`: the point of `GL_N` given by a diagonal matrix of units,
+  without the universe lift of the torus coordinates.
+* `TauCeti.GeneralLinear.diagonalTorusPoints_eq_diagonalPoint`: diagonal-torus points are the
+  diagonal points of their coordinates.
 * `TauCeti.GeneralLinear.schemePointsMulEquiv_diagonalTorus`: on scheme-valued points, composing
   with the diagonal torus morphism is the diagonal matrix of the coordinates.
 
@@ -87,12 +91,13 @@ section Points
 variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- The diagonal-torus homomorphism on `A`-points.  Under the split-torus and general-linear
-points equivalences it is the diagonal embedding `diagGL : (Fin N → Aˣ) →* GL (Fin N) A`. -/
+points equivalences it is the diagonal embedding
+`Matrix.GeneralLinearGroup.diagonal : (Fin N → Aˣ) →* GL (Fin N) A`. -/
 noncomputable def diagonalTorusPoints :
     WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A) →*
       WithConv (coordinateHopfAlgebra R N →ₐ[R] A) :=
   (pointsMulEquiv (R := R) (A := A) N).symm.toMonoidHom.comp
-    ((diagGL (k := A)).comp
+    ((Matrix.GeneralLinearGroup.diagonal (R := A)).comp
       ((diagonalTorusCoordinates (N := N) (A := A)).comp
         (SplitTorus.pointsMulEquiv (R := R) (A := A)).toMonoidHom))
 
@@ -104,7 +109,8 @@ theorem pointsMulEquiv_diagonalTorusPoints
     (f : WithConv
       (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
     pointsMulEquiv N (diagonalTorusPoints f) =
-      diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv
+          f)) := by
   simp [diagonalTorusPoints]
 
 /-- The diagonal-torus homomorphism on points is injective. -/
@@ -112,10 +118,11 @@ theorem diagonalTorusPoints_injective :
     Function.Injective (diagonalTorusPoints (R := R) (N := N) (A := A)) := by
   intro f g h
   have hdiag :
-      diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
-        diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv g)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
+        Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+            (SplitTorus.pointsMulEquiv g)) := by
     rw [← pointsMulEquiv_diagonalTorusPoints, ← pointsMulEquiv_diagonalTorusPoints, h]
-  have hcoordinates := diagGL_injective hdiag
+  have hcoordinates := Matrix.GeneralLinearGroup.diagonal_injective hdiag
   apply (SplitTorus.pointsMulEquiv (R := R) (A := A)).injective
   funext i
   simpa only [diagonalTorusCoordinates, MonoidHom.coe_mk, OneHom.coe_mk, ULift.up_down] using
@@ -136,8 +143,82 @@ theorem mapValue_diagonalTorusPoints (phi : A →ₐ[R] B)
   apply (pointsMulEquiv (R := R) (A := B) N).injective
   rw [pointsMulEquiv_mapValue N phi (diagonalTorusPoints f),
     pointsMulEquiv_diagonalTorusPoints, pointsMulEquiv_diagonalTorusPoints, map_diagGL]
-  exact congrArg diagGL
+  exact congrArg Matrix.GeneralLinearGroup.diagonal
     (funext fun i ↦ (SplitTorus.pointsMulEquiv_mapValue phi f (ULift.up i)).symm)
+
+/-- The point of `GL_N` with values in `A` given by the invertible diagonal matrix with entries
+`t`. -/
+noncomputable def diagonalPoint (t : Fin N → Aˣ) :
+    WithConv (coordinateHopfAlgebra R N →ₐ[R] A) :=
+  (pointsMulEquiv N).symm (Matrix.GeneralLinearGroup.diagonal t)
+
+/-- `diagonalPoint t` is the point of the invertible diagonal matrix
+`Matrix.GeneralLinearGroup.diagonal t`. -/
+theorem diagonalPoint_def (t : Fin N → Aˣ) :
+    diagonalPoint (R := R) t = (pointsMulEquiv N).symm (Matrix.GeneralLinearGroup.diagonal t) :=
+  (rfl)
+
+/-- Read as an invertible matrix through `pointsMulEquiv`, `diagonalPoint t` is
+`Matrix.GeneralLinearGroup.diagonal t`. -/
+-- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side, and
+-- `pointToGeneralLinear_diagonalPoint` is the `simp` form.
+theorem pointsMulEquiv_diagonalPoint (t : Fin N → Aˣ) :
+    pointsMulEquiv N (diagonalPoint (R := R) t) = Matrix.GeneralLinearGroup.diagonal t :=
+  MulEquiv.apply_symm_apply _ _
+
+/-- Read as an invertible matrix, `diagonalPoint t` is `Matrix.GeneralLinearGroup.diagonal t`. -/
+@[simp]
+theorem pointToGeneralLinear_diagonalPoint (t : Fin N → Aˣ) :
+    pointToGeneralLinear N (diagonalPoint (R := R) t) = Matrix.GeneralLinearGroup.diagonal t := by
+  rw [← pointsMulEquiv_apply, pointsMulEquiv_diagonalPoint]
+
+/-- The diagonal point of the constant family `1` is the identity point. -/
+@[simp]
+theorem diagonalPoint_one : diagonalPoint (R := R) (1 : Fin N → Aˣ) = 1 := by
+  rw [diagonalPoint_def, map_one, map_one]
+
+/-- Diagonal points multiply entrywise. -/
+@[simp]
+theorem diagonalPoint_mul (s t : Fin N → Aˣ) :
+    diagonalPoint (R := R) (s * t) = diagonalPoint s * diagonalPoint t := by
+  rw [diagonalPoint_def, diagonalPoint_def, diagonalPoint_def, map_mul, map_mul]
+
+/-- The inverse of a diagonal point is the diagonal point of the entrywise inverses. -/
+@[simp]
+theorem diagonalPoint_inv (t : Fin N → Aˣ) :
+    diagonalPoint (R := R) t⁻¹ = (diagonalPoint t)⁻¹ := by
+  rw [diagonalPoint_def, diagonalPoint_def, map_inv, map_inv]
+
+/-- A diagonal point determines its diagonal entries. -/
+theorem diagonalPoint_injective :
+    Function.Injective (diagonalPoint (R := R) (N := N) (A := A)) :=
+  (pointsMulEquiv N).symm.injective.comp Matrix.GeneralLinearGroup.diagonal_injective
+
+/-- The diagonal-torus point of a split-torus point `f` is the diagonal point of the coordinates
+of `f`. -/
+theorem diagonalTorusPoints_eq_diagonalPoint
+    (f : WithConv
+      (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
+    diagonalTorusPoints f =
+      diagonalPoint (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) := by
+  apply (pointsMulEquiv (R := R) (A := A) N).injective
+  rw [pointsMulEquiv_diagonalTorusPoints, pointsMulEquiv_diagonalPoint]
+
+/-- The generic matrix evaluated at `diagonalPoint t` is the diagonal matrix with entries `t`. -/
+@[simp]
+theorem map_genericMatrix_diagonalPoint (t : Fin N → Aˣ) :
+    (genericMatrix R N).map (diagonalPoint (R := R) t).ofConv =
+      Matrix.diagonal fun i ↦ (t i : A) := by
+  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
+    pointToGeneralLinear_diagonalPoint, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+
+/-- Diagonal points are natural in the value algebra. -/
+-- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side, so `simpNF`
+-- rejects this higher-level equation as not being in normal form.
+theorem mapValue_diagonalPoint (phi : A →ₐ[R] B) (t : Fin N → Aˣ) :
+    AlgHom.mapValue (H := coordinateHopfAlgebra R N) phi (diagonalPoint t) =
+      diagonalPoint fun i ↦ Units.map (phi : A →+* B) (t i) := by
+  rw [diagonalPoint_def, diagonalPoint_def, mapValue_pointsMulEquiv_symm_apply, map_diagGL]
 
 /-- Conjugation by a diagonal-torus point acts on the root subgroup for `εᵢ - εⱼ` by
 the corresponding character `t ↦ tᵢ tⱼ⁻¹`. -/
@@ -277,7 +358,8 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   have hdiag := congrArg
     (fun g : Matrix.GeneralLinearGroup (Fin N) K ↦ g i j)
       (pointsMulEquiv_diagonalTorusPoints p)
-  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply, diagGL_apply,
+  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply,
     diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_apply_coe] at hdiag
   have h := heval.trans hdiag
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
@@ -401,7 +483,8 @@ theorem schemePointsMulEquiv_diagonalTorus
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
       (SplitTorus.groupScheme R (ULift.{u} (Fin N))).X) :
     schemePointsMulEquiv N A (p ≫ (diagonalTorus (R := R) (N := N)).hom.hom) =
-      diagGL (diagonalTorusCoordinates (SplitTorus.schemePointsMulEquiv (R := R) (A := A) p)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+          (SplitTorus.schemePointsMulEquiv (R := R) (A := A) p)) := by
   let q := DiagonalizableGroup.groupSchemePointsMulEquiv (R := R) (A := A)
     (SplitTorus.characterGroup (ULift.{u} (Fin N))) p
   have hTorus : SplitTorus.schemePointsMulEquiv (R := R) (A := A) p =

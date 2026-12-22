@@ -201,17 +201,19 @@ theorem differentExponent_adicCompletion_eq_multiplicity_differentIdeal :
       multiplicity (IsLocalRing.maximalIdeal (w.adicCompletionIntegers L))
         (differentIdeal (v.adicCompletionIntegers K) (w.adicCompletionIntegers L)) := by
   let e := w.integerEquivAdicCompletionIntegers (K := L)
+  let f : (ValuativeRel.valuation (w.adicCompletion L)).integer →+* w.adicCompletionIntegers L :=
+    e
   let E : Ideal (ValuativeRel.valuation (w.adicCompletion L)).integer ≃*
       Ideal (w.adicCompletionIntegers L) :=
     { e.idealComapOrderIso.symm.toEquiv with
-      map_mul' := Ideal.map_mul e }
+      map_mul' := Ideal.map_mul f }
   rw [TauCeti.differentExponent_def, ← multiplicity_map_eq E]
   -- `E` is the ideal equivalence induced by `e`; exposing its applications turns the two
   -- remaining goals into the characteristic map lemmas for the maximal ideal and the different.
   change multiplicity
-    ((IsLocalRing.maximalIdeal (ValuativeRel.valuation (w.adicCompletion L)).integer).map e)
+    ((IsLocalRing.maximalIdeal (ValuativeRel.valuation (w.adicCompletion L)).integer).map f)
     ((differentIdeal (ValuativeRel.valuation (v.adicCompletion K)).integer
-      (ValuativeRel.valuation (w.adicCompletion L)).integer).map e) = _
+      (ValuativeRel.valuation (w.adicCompletion L)).integer).map f) = _
   rw [IsLocalRing.map_ringEquiv_maximalIdeal,
     map_differentIdeal_integerEquivAdicCompletionIntegers v w]
 

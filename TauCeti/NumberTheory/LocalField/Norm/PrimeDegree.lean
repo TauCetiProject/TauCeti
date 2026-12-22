@@ -74,6 +74,12 @@ theorem exists_norm_one_add_eq_of_mem_maximalIdeal_pow (hℓ : (Module.finrank K
     apply FaithfulSMul.algebraMap_injective 𝒪[K] 𝒪[L]
     simp only [map_add, map_one, algebraMap_norm_integerRing_eq_prod_automorphisms,
       algebraMap_trace_integerRing_eq_sum_automorphisms]
-    simpa only [smul_add, smul_one] using h
+    -- The action on `𝒪[L]` found by instance search is not reducibly the one underlying its
+    -- `MulSemiringAction`, so `smul_add` and `smul_one` do not rewrite it.
+    have hσ (σ : L ≃ₐ[K] L) : σ • (1 + x) = 1 + σ • x := by
+      have := map_add (MulSemiringAction.toRingHom (L ≃ₐ[K] L) 𝒪[L] σ) 1 x
+      rw [map_one] at this
+      exact this
+    simpa only [hσ] using h
 
 end TauCeti

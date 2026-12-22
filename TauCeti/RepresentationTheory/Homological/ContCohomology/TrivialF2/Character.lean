@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.InhomogeneousF2
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.F2
 
 /-!
 # The degree-one class of a continuous homomorphism to `𝔽₂`
@@ -92,10 +92,6 @@ variable (H : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 attribute [local instance] TopRep.distribMulAction
 
-/-- `H` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_homClass : ContinuousSMul H (trivialF2 H).V :=
-  (isSmoothDiscrete_trivialF2 H).continuousSMul
-
 /-- The class of a continuous homomorphism `α : H → 𝔽₂` in `continuousCohomology 1 (trivialF2 H)`:
 the explicit class of `α`, read as a continuous `1`-cocycle for the trivial action, carried to the
 canonical object by the degree-one comparison. `homClass_eq_cochainClass` identifies it with the
@@ -128,7 +124,7 @@ theorem homClass_one :
     homClass H (1 : H →* Multiplicative (ZMod 2)) continuous_const = 0 := by
   have h0 : evensHomCocycle (1 : H →* Multiplicative (ZMod 2)) continuous_const = 0 := by
     ext h
-    simp only [coe_evensHomCocycle, MonoidHom.one_apply, toAdd_one, map_zero,
+    simp only [coe_evensHomCocycle, one_apply, toAdd_one, map_zero,
       ZeroMemClass.coe_zero, Pi.zero_apply]
   rw [homClass_def, h0, QuotientAddGroup.mk_zero, map_zero, map_zero]
 
@@ -140,7 +136,7 @@ theorem homClass_mul (α β : H →* Multiplicative (ZMod 2)) (hα : Continuous 
   have hadd : evensHomCocycle (α * β) (hα.mul hβ) =
       evensHomCocycle α hα + evensHomCocycle β hβ := by
     ext h
-    simp only [coe_evensHomCocycle, MonoidHom.mul_apply, toAdd_mul, map_add,
+    simp only [coe_evensHomCocycle, mul_apply, toAdd_mul, map_add,
       AddMemClass.coe_add, Pi.add_apply]
   rw [homClass_def, homClass_def, homClass_def, hadd, QuotientAddGroup.mk_add, map_add, map_add]
 
@@ -197,11 +193,6 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 attribute [local instance] TopRep.distribMulAction
-
-/-- A group acts continuously on its trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_homClass_naturality (K : Type u) [Group K]
-    [TopologicalSpace K] [IsTopologicalGroup K] : ContinuousSMul K (trivialF2 K).V :=
-  (isSmoothDiscrete_trivialF2 K).continuousSMul
 
 /-- **Naturality of the class of a homomorphism.** For a continuous homomorphism `φ : H → G`,
 pulling the class of a continuous `α : G → 𝔽₂` back along `φ` gives the class of `α ∘ φ`. -/

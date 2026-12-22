@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Torus.Exterior
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.EilenbergMacLane
@@ -212,7 +212,7 @@ theorem piCircleSingularHomologyIsoGroupHomology_hom (n : ℕ) :
       ((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map
           (TopCat.ofHom (Homeomorph.piCongrRight fun _ : ι ↦
             (AddCircle.homeomorphCircle (one_ne_zero (α := ℝ))).trans
-              Homeomorph.ulift.{u}.symm).symm) ≫
+              Homeomorph.ulift.{u}.symm).symm.toContinuousMap) ≫
         (torusSingularHomologyIsoGroupHomology k (fun _ : ι ↦ (1 : ℝ))
           (fun _ ↦ one_ne_zero) n).hom := by
   -- Unfold the unexposed definition; the composite then holds by `rfl`.
@@ -229,7 +229,7 @@ theorem piCircleSingularHomologyIsoGroupHomology_inv (n : ℕ) :
         ((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map
           (TopCat.ofHom (Homeomorph.piCongrRight fun _ : ι ↦
             (AddCircle.homeomorphCircle (one_ne_zero (α := ℝ))).trans
-              Homeomorph.ulift.{u}.symm)) := by
+              Homeomorph.ulift.{u}.symm).toContinuousMap) := by
   -- Unfold the unexposed definition; the composite then holds by `rfl`.
   rw [piCircleSingularHomologyIsoGroupHomology]
   rfl

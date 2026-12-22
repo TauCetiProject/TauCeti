@@ -13,8 +13,9 @@ import Mathlib.GroupTheory.Submonoid.Centralizer
 
 Mathlib's `Finset.noncommProd` multiplies a finite commuting family in an arbitrary
 monoid. Here finite bijections reindex these products, fibers regroup them,
-adjoining identity factors preserves them, and inversion in a group inverts each
-factor. Regrouping uses `Finset.prod_fiberwise_of_maps_to` in the commutative
+adjoining identity factors preserves them, inversion in a group inverts each
+factor, and a homomorphism that permutes the factors fixes the product.
+Regrouping uses `Finset.prod_fiberwise_of_maps_to` in the commutative
 submonoid supplied by `Submonoid.isMulCommutative_closure`; finite bijections use
 `Multiset.map_eq_map_of_bij_of_nodup`. These formulas allow unordered
 simultaneous wall crossings to be restricted, transported and reversed without
@@ -25,7 +26,8 @@ choosing an order on the walls.
 Adapted in full from `Mei/Data/Finset/NoncommProd.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
-Original author credit is retained.
+Original author credit is retained. The lemma `Finset.map_noncommProd_eq_of_injOn` was added
+here and is not part of that file.
 -/
 
 public section
@@ -66,6 +68,19 @@ theorem noncommProd_bij [Monoid G] {s : Finset α} {t : Finset β}
     s.noncommProd f comm = t.noncommProd f' comm' := by
   have he := Multiset.map_eq_map_of_bij_of_nodup f f' s.nodup t.nodup i hi hinj hsurj hf
   simp only [noncommProd, he]
+
+/-- A monoid homomorphism that permutes the factors of a commuting product fixes the product: if
+`φ (f a) = f (e a)` for every `a ∈ s`, where `e` maps `s` injectively into itself, then `φ` fixes
+`s.noncommProd f`. -/
+theorem map_noncommProd_eq_of_injOn [Monoid G] {F : Type*} [FunLike F G G]
+    [MonoidHomClass F G G] (φ : F) (s : Finset α) (f : α → G) (comm) {e : α → α}
+    (he : Set.MapsTo e s s) (hinj : Set.InjOn e s) (hf : ∀ a ∈ s, φ (f a) = f (e a)) :
+    φ (s.noncommProd f comm) = s.noncommProd f comm := by
+  rw [map_noncommProd]
+  refine noncommProd_bij _ _ _ _ (fun a _ => e a) he (fun a ha b hb h => hinj ha hb h)
+    (fun b hb => ?_) hf
+  obtain ⟨a, ha, rfl⟩ := surjOn_of_injOn_of_card_le e he hinj le_rfl hb
+  exact ⟨a, ha, rfl⟩
 
 open scoped IsMulCommutative in
 /-- Regroup a finite commuting family into the fibers of a map. Empty fibers

@@ -33,7 +33,8 @@ immersions into quasi-compact quasi-separated schemes.
 
 On an affine scheme, generators of the global sections of a quasi-coherent module give a
 surjection onto it from a free module of finite rank. Consequently a quasi-coherent module is of
-finite type exactly when its sections over every affine open are finitely generated.
+finite type exactly when its sections over every affine open are finitely generated, and it
+suffices to check this on an affine open cover.
 
 ## Main declarations
 
@@ -54,6 +55,8 @@ finite type exactly when its sections over every affine open are finitely genera
   of finite rank.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteType_iff_finite_sections`: a quasi-coherent module is
   of finite type if and only if its sections over every affine open are finitely generated.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteType_of_forall_exists_finite_sections`: it suffices
+  that every point has an affine open neighbourhood with finitely generated sections.
 
 ## References
 
@@ -255,24 +258,43 @@ theorem exists_epi_free_of_finite [IsAffine X] (N : X.Modules) [N.IsQuasicoheren
   have := epi_comp (factorThruImage φ) (image.ι φ)
   rwa [image.fac] at this
 
+/-- A quasi-coherent module whose sections over an affine open `U` are finitely generated is of
+finite type on `U`. -/
+theorem isFiniteType_restrict_of_finite_sections (K : X.Modules) [K.IsQuasicoherent]
+    {U : X.Opens} (hU : IsAffineOpen U) [Module.Finite Γ(X, U) Γ(K, U)] :
+    (K.restrict U.ι).IsFiniteType := by
+  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
+  let L := K.restrict hU.fromSpec
+  have : Module.Finite Γ(X, U) Γ(L, ⊤) := Module.Finite.equiv (K.fromSpecSectionsEquiv hU)
+  have : Module.Finite Γ(Spec Γ(X, U), ⊤) Γ(L, ⊤) :=
+    Module.Finite.of_restrictScalars_finite Γ(X, U) _ _
+  obtain ⟨I, _, π, hπ⟩ := exists_epi_free_of_finite L
+  have : L.IsFiniteType := @isFiniteType_of_epi _ _ _ π hπ _
+  exact SheafOfModules.IsFiniteType.of_iso (R := U.toScheme.ringCatSheaf)
+    (M := L.restrict hU.isoSpec.hom)
+    (((restrictFunctorComp hU.isoSpec.hom hU.fromSpec).app K).symm ≪≫
+      (restrictFunctorCongr hU.isoSpec_hom_fromSpec).app K)
+
+/-- A quasi-coherent module is of finite type if every point has an affine open neighbourhood
+over which its sections are finitely generated. -/
+theorem isFiniteType_of_forall_exists_finite_sections (K : X.Modules) [K.IsQuasicoherent]
+    (h : ∀ x : X, ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ Module.Finite Γ(X, U) Γ(K, U)) :
+    K.IsFiniteType := by
+  let ι := {U : X.Opens // IsAffineOpen U ∧ Module.Finite Γ(X, U) Γ(K, U)}
+  refine TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict K
+    (fun U : ι ↦ U.val) (top_unique fun x _ ↦ ?_) fun U ↦ ?_
+  · obtain ⟨U, hU, hxU, hfin⟩ := h x
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨U, hU, hfin⟩, hxU⟩
+  · have := U.property.2
+    exact isFiniteType_restrict_of_finite_sections K U.property.1
+
 /-- A quasi-coherent module whose sections over every affine open are finitely generated is of
 finite type. This is the converse of `Scheme.Modules.finite_sections_of_isAffineOpen`. -/
 theorem isFiniteType_of_finite_sections (K : X.Modules) [K.IsQuasicoherent]
     (h : ∀ U : X.Opens, IsAffineOpen U → Module.Finite Γ(X, U) Γ(K, U)) : K.IsFiniteType := by
   refine TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict_affineOpens K fun U ↦ ?_
-  have hU := U.property
-  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-  let L := K.restrict hU.fromSpec
-  have := h U.val hU
-  have : Module.Finite Γ(X, U.val) Γ(L, ⊤) := Module.Finite.equiv (K.fromSpecSectionsEquiv hU)
-  have : Module.Finite Γ(Spec Γ(X, U.val), ⊤) Γ(L, ⊤) :=
-    Module.Finite.of_restrictScalars_finite Γ(X, U.val) _ _
-  obtain ⟨I, _, π, hπ⟩ := exists_epi_free_of_finite L
-  have : L.IsFiniteType := @isFiniteType_of_epi _ _ _ π hπ _
-  exact SheafOfModules.IsFiniteType.of_iso (R := U.val.toScheme.ringCatSheaf)
-    (M := L.restrict hU.isoSpec.hom)
-    (((restrictFunctorComp hU.isoSpec.hom hU.fromSpec).app K).symm ≪≫
-      (restrictFunctorCongr hU.isoSpec_hom_fromSpec).app K)
+  have := h U.val U.property
+  exact isFiniteType_restrict_of_finite_sections K U.property
 
 /-- A quasi-coherent module is of finite type if and only if its sections over every affine open
 are finitely generated. -/

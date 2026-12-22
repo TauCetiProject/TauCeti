@@ -188,7 +188,8 @@ instance isFiniteEtaleSplit (X : Type*) [TopologicalSpace X] (A : Type*) [CommRi
       map_zero' := rfl
       map_add' _ _ := rfl }
   -- Evaluate at a chosen point of each fibre of `F`.
-  let φ : P →+* (Set.range F → A) := RingHom.pi fun q ↦ (evalRingHom q.property.choose).comp g
+  let φ : P →+* (Set.range F → A) := RingHom.pi fun q ↦
+    (FunLike.evalRingHom (LocallyConstant X A) q.property.choose).comp g
   refine ⟨Set.range F → A, _, inferInstance, φ, ψ, RingHom.toIntAlgHom_injective ?_⟩
   -- Both maps are determined by the generators, on which `g p` is constant on the fibres of `F`.
   refine AlgHom.ext_of_adjoin_eq_top ht fun p hp ↦ ext fun x ↦ ?_

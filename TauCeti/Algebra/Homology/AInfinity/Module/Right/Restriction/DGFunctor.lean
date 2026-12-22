@@ -221,15 +221,15 @@ noncomputable def restrictScalarsDGFunctor :
       homCochains.restrictScalars f n ∘ₗ (dgHomLinearEquivCochains M N n).toLinearMap)
     (fun n φ ↦ (dgHomLinearEquivCochains _ _ (n + 1)).injective <| by
       rw [dgDifferential_eq (of _)]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         dgDifferential_eq, homCochains.restrictScalars_homDifferential])
     (fun M ↦ (dgHomLinearEquivCochains _ _ 0).injective <| by
       rw [dgId_eq (of _)]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         dgId_eq, homCochains.restrictScalars_id])
     (fun φ ψ h ↦ (dgHomLinearEquivCochains _ _ _).injective <| by
       rw [dgComp_eq (of _) (of _) (of _)]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         dgComp_eq]
       rw [← homCochains.restrictScalars_comp]
       exact (homCochains.restrictScalars f _).map_smul_of_tower _ _)

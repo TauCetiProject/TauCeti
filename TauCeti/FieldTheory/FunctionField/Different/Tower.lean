@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 public import TauCeti.RingTheory.DedekindDomain.Different.Tower
 import TauCeti.FieldTheory.FunctionField.Different.Derivative
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The different in a tower of function fields

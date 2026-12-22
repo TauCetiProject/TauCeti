@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.XCoordinate
 import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Injectivity of the Tate uniformisation

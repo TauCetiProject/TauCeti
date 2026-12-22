@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.DSlope.Continuous
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Asymptotic
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -282,7 +282,9 @@ theorem tendsto_schwarzChristoffelBoundary_sub_quadratic_atTop_of_sum_eq_one
   have hcont : ContinuousAt (fun z : ℂ => z ^ 2 / 2 - (∑ i, (e i : ℂ) * (a i : ℂ)) * z +
       ((∑ i, (e i : ℂ) * (a i : ℂ)) ^ 2 - ∑ i, (e i : ℂ) * (a i : ℂ) ^ 2) / 2 * log z)
       (x : ℂ) := by
-    fun_prop (disch := exact hslit)
+    apply ContinuousAt.add
+    · fun_prop
+    · exact continuousAt_const.mul (continuousAt_clog hslit)
   rw [ofReal_log hx.le]
   exact hcont.tendsto.mono_left nhdsWithin_le_nhds
 

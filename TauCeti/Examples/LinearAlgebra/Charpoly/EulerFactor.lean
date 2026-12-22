@@ -43,15 +43,13 @@ example : (0 : Module.End ℤ (Fin 2 → ℤ)).charpoly = X ^ 2 := by
 /-- The identity of a rank-one module has reversed characteristic polynomial `1 - X`. -/
 example {R : Type*} [CommRing R] [Nontrivial R] :
     projectiveCharpolyRev (LinearMap.id : Module.End R R) = 1 - X := by
-  rw [projectiveCharpolyRev_eq_reverse_charpoly, ← one_smul R LinearMap.id,
-    reverse_charpoly_smul_id, Module.finrank_self, pow_one, C_1, one_mul]
+  simpa using projectiveCharpolyRev_smul_id (M := R) (1 : R)
 
 /-- Multiplication by `N` on a rank-one module has reversed characteristic polynomial
 `1 - N X`. -/
 example {R : Type*} [CommRing R] [Nontrivial R] (N : R) :
     projectiveCharpolyRev (N • LinearMap.id : Module.End R R) = 1 - C N * X := by
-  rw [projectiveCharpolyRev_eq_reverse_charpoly, reverse_charpoly_smul_id, Module.finrank_self,
-    pow_one]
+  rw [projectiveCharpolyRev_smul_id, Module.finrank_self, pow_one]
 
 /-- With `N = 3`, the polynomials `1 - 3 X` and `1 - X` of multiplication by `3` and of the
 identity on `ℤ` are different. -/

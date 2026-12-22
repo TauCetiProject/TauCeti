@@ -77,14 +77,17 @@ theorem sIntegerToQuotient_eq_one_iff (m : Ideal R) (hm : m ≠ ⊥)
     conv_lhs => rw [← Ideal.iInf_maxPowDividing_eq hm, Submodule.mem_iInf]
     constructor
     · intro h v _
-      exact (v.intValuation_le_pow_iff_mem _ _).mpr (h v)
+      exact (v.intValuation_le_pow_iff_mem _ _).mpr
+        (by simpa [maxPowDividing, count_associates_factors_eq_multiplicity] using h v)
     · intro h v
       by_cases hv : v.asIdeal ∣ m
-      · exact (v.intValuation_le_pow_iff_mem _ _).mp (h v hv)
+      · rw [maxPowDividing, ← count_associates_factors_eq_multiplicity]
+        exact (v.intValuation_le_pow_iff_mem _ _).mp (h v hv)
       · have hz : (Associates.mk v.asIdeal).count (Associates.mk m).factors = 0 := by
           by_contra hne
           exact hv ((Associates.count_ne_zero_iff_dvd hm v.irreducible).mp hne)
-        rw [maxPowDividing, hz, pow_zero, Ideal.one_eq_top]
+        rw [maxPowDividing, ← count_associates_factors_eq_multiplicity, hz, pow_zero,
+          Ideal.one_eq_top]
         exact Submodule.mem_top
   rw [hnum, ← m.sub_mem_iff_left hb, sub_sub_sub_cancel_right]
   refine hlocal.trans (forall_congr' fun v ↦ forall_congr' fun hv ↦ ?_)

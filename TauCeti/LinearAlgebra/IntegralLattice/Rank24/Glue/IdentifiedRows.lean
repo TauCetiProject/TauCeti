@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A11D7E6
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A2Twelfth
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.D4Six.Glue
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.A1TwentyFour.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The table glue subgroups of the separately identified rows
@@ -189,7 +190,7 @@ private theorem d4OmegaDigit_mem_d4SixGlueSubgroup {d : Fin 6 → Fin 4}
       d4SixGlueSubgroup := by
   have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 (by decide)
   have hω := Hexacode.omega_sq_add_omega_add_one
-  have := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   have key : (fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d4OmegaDigit (d j))) =
       (d4SixQuaternaryIsometry hF hω).symm (Hexacode.omega •
         d4SixQuaternaryIsometry hF hω fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d j)) := by
@@ -267,15 +268,6 @@ theorem d4SixthGlueModuleIsometry_mem_d4SixGlueSubgroup_iff (w : d4Sixth.glueMod
     d4SixthGlueModuleIsometry w ∈ d4SixGlueSubgroup ↔ w ∈ d4Sixth.glueSubgroup := by
   rw [← map_glueSubgroup_d4Sixth]
   exact AddSubgroup.mem_map_iff_mem d4SixthGlueModuleIsometry.injective
-
-/-- **The table glue subgroup of `D₄⁶` is the hexacode**: a glue word of the row lies in
-`d4Sixth.glueSubgroup` exactly when its image under `d4SixthGlueModuleIsometry` and
-`d4SixHexacodeIsometry` belongs to `Hexacode.code ω`. -/
-theorem mem_glueSubgroup_d4Sixth_iff_hexacode {F : Type*} [Field F] [Finite F]
-    (hF : Nat.card F = 4) {ω : F} (hω : ω ^ 2 + ω + 1 = 0) (w : d4Sixth.glueModule) :
-    w ∈ d4Sixth.glueSubgroup ↔
-      d4SixHexacodeIsometry hF hω (d4SixthGlueModuleIsometry w) ∈ Hexacode.code ω := by
-  rw [← d4SixthGlueModuleIsometry_mem_d4SixGlueSubgroup_iff, mem_d4SixGlueSubgroup_iff hF hω]
 
 /-- **The table glue subgroup of `D₄⁶` has the displayed order `64`.** -/
 theorem natCard_glueSubgroup_d4Sixth : Nat.card d4Sixth.glueSubgroup = d4Sixth.glueOrder :=

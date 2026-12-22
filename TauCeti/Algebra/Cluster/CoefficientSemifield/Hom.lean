@@ -25,8 +25,12 @@ over `Q`.
   homomorphism into it determined by its two components.
 * `TauCeti.CoefficientSemifieldHom.eval` and `TauCeti.CoefficientSemifieldHom.pi`: the same for
   indexed products.
-* The `Unique` instance for homomorphisms into the one-element coefficient semifield, which is
-  therefore terminal.
+* `TauCeti.CoefficientSemifieldHom.prod_unique` and `TauCeti.CoefficientSemifieldHom.pi_unique`:
+  homomorphisms into products are determined by their components.
+* The `Unique` instance for homomorphisms into the one-element coefficient semifield.
+
+The universal properties of these products and of the one-element object are stated as limits in
+`TauCeti.CoefficientSemifieldCat`, in `TauCeti.Algebra.Category.CoefficientSemifieldCat.Limits`.
 
 ## References
 
@@ -121,6 +125,17 @@ theorem id_comp (f : CoefficientSemifieldHom P Q) : (CoefficientSemifieldHom.id 
 theorem comp_assoc (h : CoefficientSemifieldHom R S) (g : CoefficientSemifieldHom Q R)
     (f : CoefficientSemifieldHom P Q) : (h.comp g).comp f = h.comp (g.comp f) :=
   ext fun _ => rfl
+
+/-- The underlying monoid homomorphism of the identity is the identity. -/
+@[simp]
+theorem toMonoidHom_id : (CoefficientSemifieldHom.id P).toMonoidHom = MonoidHom.id P :=
+  (rfl)
+
+/-- The underlying monoid homomorphism of a composite is the composite. -/
+@[simp]
+theorem toMonoidHom_comp (g : CoefficientSemifieldHom Q R) (f : CoefficientSemifieldHom P Q) :
+    (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
+  (rfl)
 
 /-! ### Binary products -/
 

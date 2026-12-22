@@ -31,6 +31,11 @@ the finitely many exceptional members of a family for which a uniform tail bound
   has tight range.
 * `TauCeti.isTightMeasureSet_range_of_eventually_eq`: a family of finite measures that is equal to
   a fixed measure off finitely many indices has tight range.
+* `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
+  `TauCeti.isTightMeasureSet_range_dirac_iff`: a family of Dirac masses is tight if and only if
+  their atoms lie in one compact set.
+* `TauCeti.not_isTightMeasureSet_range_dirac_of_pairwise_le_dist`: the Dirac masses at infinitely
+  many points with mutual distances bounded below do not form a tight set.
 -/
 
 public section
@@ -85,6 +90,47 @@ theorem isTightMeasureSet_range_of_eventually_eq {ι : Type*} {μ : ι → Measu
     (by rintro _ ⟨i, rfl⟩; infer_instance)
   rintro _ ⟨i, rfl⟩
   exact (em (μ i = ν)).imp id fun hi ↦ ⟨i, hi, rfl⟩
+
+/-- If a family of Dirac masses is tight, then their atoms lie in one compact set. No separation
+or measurability hypothesis is needed. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac {ι β : Type*}
+    [MeasurableSpace β] [TopologicalSpace β] {x : ι → β}
+    (h : IsTightMeasureSet (range fun i ↦ Measure.dirac (x i))) :
+    ∃ K, IsCompact K ∧ ∀ i, x i ∈ K := by
+  obtain ⟨K, hK, hKx⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 h 2⁻¹ (by simp)
+  refine ⟨K, hK, fun i ↦ by_contra fun hi ↦ ?_⟩
+  have := hKx _ (mem_range_self i)
+  rw [Measure.dirac_apply_of_mem hi] at this
+  exact ENNReal.one_half_lt_one.not_ge this
+
+/-- **Tight families of Dirac masses.** A family of Dirac masses is tight if and only if their
+atoms lie in one compact set. -/
+theorem isTightMeasureSet_range_dirac_iff {ι β : Type*} [MeasurableSpace β] [TopologicalSpace β]
+    [R1Space β] [OpensMeasurableSpace β] {x : ι → β} :
+    IsTightMeasureSet (range fun i ↦ Measure.dirac (x i)) ↔ ∃ K, IsCompact K ∧ ∀ i, x i ∈ K := by
+  refine ⟨fun h ↦ h.exists_isCompact_forall_mem_of_dirac, fun ⟨K, hK, hKx⟩ ↦
+    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε _ ↦ ⟨closure K, hK.closure, ?_⟩⟩
+  rintro _ ⟨i, rfl⟩
+  simp [Measure.dirac_apply' _ isClosed_closure.measurableSet.compl, subset_closure (hKx i)]
+
+/-- The Dirac masses at infinitely many points with mutual distances bounded below by a positive
+constant do not form a tight set of measures. -/
+theorem not_isTightMeasureSet_range_dirac_of_pairwise_le_dist {ι β : Type*} [MeasurableSpace β]
+    [PseudoMetricSpace β] [Infinite ι] {x : ι → β} {ε : ℝ} (hε : 0 < ε)
+    (hx : Pairwise fun i j ↦ ε ≤ dist (x i) (x j)) :
+    ¬IsTightMeasureSet (range fun i ↦ Measure.dirac (x i)) := by
+  intro h
+  obtain ⟨K, hK, hKx⟩ := h.exists_isCompact_forall_mem_of_dirac
+  -- With the discrete topology on `ι`, the map `x` into the metric quotient of the space is a
+  -- closed embedding, hence proper.
+  let : TopologicalSpace ι := ⊥
+  have : DiscreteTopology ι := ⟨rfl⟩
+  have hfin := (Metric.isClosedEmbedding_of_pairwise_le_dist (f := SeparationQuotient.mk ∘ x) hε
+    (by simpa only [Function.comp_apply, SeparationQuotient.dist_mk] using hx)).isCompact_preimage
+    (hK.image SeparationQuotient.continuous_mk)
+  rw [eq_univ_of_forall (s := SeparationQuotient.mk ∘ x ⁻¹' _) fun i ↦ mem_image_of_mem _ (hKx i),
+    isCompact_iff_finite] at hfin
+  exact infinite_univ hfin
 
 end TauCeti
 

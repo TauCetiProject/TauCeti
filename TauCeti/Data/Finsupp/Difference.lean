@@ -30,7 +30,7 @@ noncomputable def tailSum [AddCommMonoid A] (f : ℕ →₀ A) : ℕ →₀ A :=
 @[simp]
 theorem tailSum_apply [AddCommMonoid A] (f : ℕ →₀ A) (n : ℕ) :
     tailSum f n = f.sum (fun i a ↦ if n ≤ i then a else 0) := by
-  simp [tailSum, Finsupp.sum_apply, Finset.sum_apply', Finsupp.single_apply]
+  simp [tailSum, Finsupp.sum_apply, sum_apply, Finsupp.single_apply]
 
 /-- Identity minus the left shift, sending `f` to the sequence `n ↦ f n - f (n + 1)`. -/
 noncomputable def oneSubShift [AddCommGroup A] : (ℕ →₀ A) →+ (ℕ →₀ A) :=

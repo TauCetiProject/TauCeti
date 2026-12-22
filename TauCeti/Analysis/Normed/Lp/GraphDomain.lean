@@ -25,6 +25,9 @@ elementary metric properties, and the graph map `v ↦ (v, A v)` of a continuous
 * `TauCeti.normalEpigraph`: the region above the graph of a continuous function.
 * `TauCeti.normalGraphEmbedding`: the normal graph parametrization `y ↦ (φ y, y)`.
 * `TauCeti.frontier_setOf_lt_fst`: the frontier of a continuous epigraph is its graph.
+* `TauCeti.closure_setOfPred_apply_fst_lt_snd`, `TauCeti.closure_setOfPred_snd_lt_apply_fst`: the
+  closures of the strict epigraph and hypograph of a continuous function on `E`, in
+  `WithLp 2 (E × ℝ)`.
 * `LipschitzWith.normalGraphEmbedding`: a `K`-Lipschitz function has a `(K + 1)`-Lipschitz
   graph parametrization.
 * `ContinuousLinearMap.normalGraphL`: the continuous linear graph map `x ↦ (A x, x)`.
@@ -32,6 +35,8 @@ elementary metric properties, and the graph map `v ↦ (v, A v)` of a continuous
 * `ContinuousLinearMap.range_normalGraphL`: its range is the linear graph of `A`.
 * `LipschitzOnWith.graph`, `LipschitzWith.graph`: a map `K`-Lipschitz on a set, or on the whole
   space, has a graph parametrization `x ↦ (x, f x)` that is `(K + 1)`-Lipschitz there.
+* `TauCeti.antilipschitzWith_graph`: the graph parametrization `x ↦ (x, f x)` is
+  `1`-antilipschitz.
 * `ContinuousLinearMap.graphL`: the continuous linear graph map `v ↦ (v, A v)` of
   `A : E →L[ℝ] F`, in every codimension.
 * `ContinuousLinearMap.injective_graphL`, `ContinuousLinearMap.range_graphL`: it is injective,
@@ -43,7 +48,7 @@ public section
 
 namespace TauCeti
 
-open Set TopologicalSpace
+open Set TopologicalSpace Topology
 open scoped NNReal
 
 variable {E : Type*}
@@ -172,6 +177,11 @@ theorem _root_.LipschitzOnWith.graph {α β : Type*} [PseudoEMetricSpace α] [Ps
     _ ≤ K * b + b := add_le_add (hf hx hy) le_rfl
     _ = (K + 1) * b := by rw [add_mul, one_mul]
 
+/-- The graph parametrization `x ↦ (x, f x)` into the `L²` product is `1`-antilipschitz. -/
+theorem antilipschitzWith_graph {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β]
+    (f : α → β) : AntilipschitzWith 1 (fun x ↦ WithLp.toLp 2 (x, f x)) := fun x y ↦ by
+  simpa using WithLp.edist_fst_le (WithLp.toLp 2 (x, f x)) (WithLp.toLp 2 (y, f y))
+
 /-- A `K`-Lipschitz map has a `(K + 1)`-Lipschitz graph parametrization `x ↦ (x, f x)` into the
 `L²` product. -/
 theorem _root_.LipschitzWith.graph {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β]
@@ -215,6 +225,30 @@ theorem frontier_setOf_lt_fst {γ : E → ℝ} (hγ : Continuous γ) :
       by simp [WithLp.ext_iff, Prod.ext_iff], fun s ↦ by simp⟩
   simpa [frontier_Ioi, preimage, sub_pos, sub_eq_zero] using
     (hf.preimage_frontier_eq_frontier_preimage (by fun_prop) (Ioi 0)).symm
+
+/-- The closure of the strict epigraph `{(s, t) | f s < t}` of a continuous function `f` is the
+epigraph `{(s, t) | f s ≤ t}`. -/
+theorem closure_setOfPred_apply_fst_lt_snd {f : E → ℝ} (hf : Continuous f) :
+    closure {x : WithLp 2 (E × ℝ) | f x.fst < x.snd} = {x | f x.fst ≤ x.snd} := by
+  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop)) fun x hx => ?_
+  -- Moving up from `x` enters the strict epigraph at once.
+  refine mem_closure_of_tendsto (f := fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t))
+    (b := 𝓝[>] 0) ?_ (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => ?_)
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd + t)).tendsto' 0 x
+      (by simp [WithLp.ext_iff, Prod.ext_iff])).mono_left nhdsWithin_le_nhds
+  · exact (lt_add_of_le_of_pos hx ht :)
+
+/-- The closure of the strict hypograph `{(s, t) | t < f s}` of a continuous function `f` is the
+hypograph `{(s, t) | t ≤ f s}`. -/
+theorem closure_setOfPred_snd_lt_apply_fst {f : E → ℝ} (hf : Continuous f) :
+    closure {x : WithLp 2 (E × ℝ) | x.snd < f x.fst} = {x | x.snd ≤ f x.fst} := by
+  refine Subset.antisymm (closure_lt_subset_le (by fun_prop) (by fun_prop)) fun x hx => ?_
+  -- Moving down from `x` enters the strict hypograph at once.
+  refine mem_closure_of_tendsto (f := fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd - t))
+    (b := 𝓝[>] 0) ?_ (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => ?_)
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ WithLp.toLp 2 (x.fst, x.snd - t)).tendsto' 0 x
+      (by simp [WithLp.ext_iff, Prod.ext_iff])).mono_left nhdsWithin_le_nhds
+  · exact (sub_lt_self _ ht).trans_le hx
 
 end
 

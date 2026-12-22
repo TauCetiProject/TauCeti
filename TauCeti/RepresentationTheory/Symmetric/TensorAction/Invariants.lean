@@ -40,6 +40,9 @@ operators through which the general linear group acts.
   span as its range.
 * `SymmetricPower.range_toTensorPower_eq_span`: consequently the symmetric power sits inside the
   tensor power as the span of the pure powers.
+* `SymmetricPower.toInvariantsEquiv`: unnormalized symmetrization identifies the symmetric power
+  with the permutation invariants in the tensor power, with inverse the quotient map divided by
+  `(#ι)!`.
 * `TauCeti.invariants_permTensorAction` and `TauCeti.range_permTensorActionAlgHom_sum_single`: the
   statement specialized to the `S_d`-action on `(Rⁿ)^{⊗d}`, the setting of Schur-Weyl duality, in
   its invariant-subspace and its group-algebra-image forms.
@@ -166,6 +169,39 @@ theorem range_toTensorPower_eq_span (h : IsUnit ((Fintype.card ι)! : R)) :
     Finset.sum_congr rfl fun σ _ => (PiTensorProduct.reindexRepresentation_apply R M ι σ).symm
   rw [range_toTensorPower, hsum]
   exact PiTensorProduct.range_sum_reindexRepresentation h
+
+section Invariants
+
+variable {R : Type u} {M : Type v} {ι : Type u}
+variable [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
+
+/-- If `(#ι)!` is a unit, unnormalized symmetrization identifies the symmetric power
+with the permutation invariants in the tensor power. -/
+noncomputable def toInvariantsEquiv (h : IsUnit ((Fintype.card ι)! : R)) :
+    Sym[R] ι M ≃ₗ[R] (PiTensorProduct.reindexRepresentation R M ι).invariants :=
+  (LinearEquiv.ofInjective _
+      (toTensorPower_injective (M := M) (h.isSMulRegular (Sym[R] ι M)))).trans
+    (LinearEquiv.ofEq _ _ ((range_toTensorPower_eq_span (M := M) h).trans
+      (PiTensorProduct.invariants_reindexRepresentation h).symm))
+
+/-- The invariant tensor underlying the comparison is the full symmetrization. -/
+@[simp]
+theorem coe_toInvariantsEquiv_apply (h : IsUnit ((Fintype.card ι)! : R)) (z : Sym[R] ι M) :
+    (toInvariantsEquiv h z : ⨂[R] (_ : ι), M) = toTensorPower R ι M z :=
+  (rfl)
+
+/-- The inverse comparison is the quotient map divided by `(#ι)!`. -/
+theorem toInvariantsEquiv_symm_apply (h : IsUnit ((Fintype.card ι)! : R))
+    (z : (PiTensorProduct.reindexRepresentation R M ι).invariants) :
+    (toInvariantsEquiv h).symm z = (↑h.unit⁻¹ : R) • mk R ι M (z : ⨂[R] (_ : ι), M) := by
+  obtain ⟨x, rfl⟩ := (toInvariantsEquiv h).surjective z
+  rw [LinearEquiv.symm_apply_apply, coe_toInvariantsEquiv_apply]
+  have hx := LinearMap.congr_fun (mk_comp_toTensorPower (R := R) (ι := ι) (M := M)) x
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hx
+  have hu : (↑h.unit⁻¹ : R) * ((Fintype.card ι)! : R) = 1 := Units.inv_mul_eq_one.mpr h.unit_spec
+  rw [hx, ← Nat.cast_smul_eq_nsmul R, smul_smul, hu, one_smul]
+
+end Invariants
 
 end SymmetricPower
 

@@ -141,7 +141,7 @@ theorem isConvexSeq_rowHodgePolygon (hb : 1 < b) :
     · rw [ite_eq_right h, rowHodgePolygon_eq_top_iff]
       simpa [s] using h
   rw [heq]
-  refine isConvexSeq_ite hs ?_
+  refine isConvexSeq_ite_iff.2 ⟨hs, ?_⟩
   intro i _ j hj hij
   simp only [sum_range_succ, add_sub_cancel_left]
   have hpos : 0 < decreasingRearrangement r j := hj.2 j (Nat.lt_succ_self j)

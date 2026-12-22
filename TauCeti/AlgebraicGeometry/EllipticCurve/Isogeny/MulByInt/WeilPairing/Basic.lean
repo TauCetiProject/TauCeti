@@ -40,7 +40,11 @@ nondegenerate in `T`: if `e_N(·, T)` is trivial then `g_T` is fixed by the `N`-
 translations, hence a pullback `[N]^* h`, and `div h = (T) - (O)` forces `T = O`.
 
 It is alternating: `e_N(T, T) = 1`. Together with bilinearity, this gives skew-symmetry and,
-using nondegeneracy in `T`, nondegeneracy in `S`.
+using nondegeneracy in `T`, nondegeneracy in `S`. Thus distinct points `S ∈ E[N]` give
+distinct characters `T ↦ e_N(S, T)`.
+In `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.RootsOfUnity`,
+`WeierstrassCurve.weilPairing_apply_surjective_iff` shows that the character `e_N(S, ·)` is onto
+`μ_N` exactly when `S` has order `N`.
 
 This is the construction of Silverman III.8.1, with the proofs of its parts (a)–(c). It is a
 divisor construction, and its inputs are the divisor calculus of the function field and the fibre
@@ -63,6 +67,7 @@ of functions on divisors requires.
   alternating, hence skew-symmetric.
 * `TauCeti.Isogeny.weilPairing_nondegenerate`: the pairing is nondegenerate in
   its first variable.
+* `WeierstrassCurve.weilPairing_injective`: the character `e_N(S, ·)` determines `S`.
 
 ## References
 
@@ -375,7 +380,7 @@ theorem weilPairing_self (T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)
 theorem neg_weilPairing (S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
     -weilPairing W N hN S T = weilPairing W N hN T S := by
   have h := weilPairing_self W N hN (S + T)
-  simp only [map_add, AddMonoidHom.add_apply, weilPairing_self, zero_add, add_zero] at h
+  simp only [map_add, add_apply, weilPairing_self, zero_add, add_zero] at h
   exact (eq_neg_of_add_eq_zero_left h).symm
 
 /-- **The Weil pairing is nondegenerate in its first variable**: if `e_N(S, T) = 1` for every
@@ -385,6 +390,12 @@ theorem weilPairing_nondegenerate
     S = 0 :=
   eq_zero_of_forall_weilPairing_eq_zero W N hN fun T ↦ by
     rw [← neg_weilPairing, hS, neg_zero]
+
+/-- Over a separably closed field in which `N` is invertible, the Weil character
+`T ↦ e_N(S, T)` determines the point `S ∈ E[N]`. -/
+theorem _root_.WeierstrassCurve.weilPairing_injective : Function.Injective (weilPairing W N hN) :=
+  (injective_iff_map_eq_zero _).mpr fun _ h ↦
+    weilPairing_nondegenerate W N hN fun T ↦ by rw [h, zero_apply]
 
 end Pairing
 

@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.LinearAlgebra.Dual.Exp
 public import TauCeti.LinearAlgebra.End.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.Algebra.OpenSubgroup
@@ -40,9 +42,11 @@ separately continuous. Each operation is functorial on morphisms and isomorphism
 (the dual contravariantly), compatibly with inverses of isomorphisms, and the sum and the twist
 commute with transport. The direct sum comes with its inclusions, projections, the pairing of
 two morphisms into it and the copairing of two morphisms out of it, and twisting by characters
-is an action of the character group. For finite-dimensional `V` the double dual is isomorphic
-to the parameter through the canonical evaluation map
-(`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
+is an action of the character group. These statements allow parameters on spaces in different
+universes; `TauCeti.RepresentationTheory.WeilDeligne.Category.Operations` repackages them in the
+category of parameters as a binary biproduct and a twist auto-equivalence.
+For finite-dimensional `V` the double dual is isomorphic to the parameter through the canonical
+evaluation map (`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
 
 ## References
 
@@ -99,6 +103,21 @@ theorem prod_r : (D.prod D').r = D.r.prod D'.r :=
 @[simp]
 theorem prod_N : (D.prod D').N = D.N.prodMap D'.N :=
   (rfl)
+
+/-- The Weil action on a direct sum, with values in the general linear group. -/
+theorem toHomUnits_prod_r (w : W) :
+    (D.prod D').r.toHomUnits w =
+      LinearMap.GeneralLinearGroup.prodMap (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [LinearMap.GeneralLinearGroup.coe_prodMap, MonoidHom.coe_toHomUnits, prod_r,
+      Representation.prod_apply]
+
+/-- A direct sum of parameters with finite inertia image has finite inertia image. -/
+theorem finite_image_prod_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hD' : (D'.r '' (deg.ker : Set W)).Finite) : ((D.prod D').r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image2 LinearMap.prodMap hD').subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [prod_r, Representation.prod_apply]⟩
 
 variable {D₁ : WeilDeligneParameter E W V₁ deg q} {D₂ : WeilDeligneParameter E W V₂ deg q}
   {D₁' : WeilDeligneParameter E W V₁' deg q} {D₂' : WeilDeligneParameter E W V₂' deg q}
@@ -170,6 +189,12 @@ theorem Hom.fst_apply (x : V × V') : Hom.fst D D' x = x.1 :=
 theorem Hom.snd_apply (x : V × V') : Hom.snd D D' x = x.2 :=
   (rfl)
 
+/-- The projections of a direct sum of parameters followed by the inclusions sum to the
+identity. -/
+theorem Hom.inl_comp_fst_add_inr_comp_snd :
+    (Hom.inl D D').comp (Hom.fst D D') + (Hom.inr D D').comp (Hom.snd D D') = Hom.id (D.prod D') :=
+  Hom.ext (LinearMap.ext fun x ↦ by simp)
+
 @[simp]
 theorem Hom.prod_apply (f : Hom D₃ D₁) (g : Hom D₃ D₁') (x : V₃) : f.prod g x = (f x, g x) :=
   (rfl)
@@ -218,6 +243,18 @@ summands. -/
 theorem Hom.coprod_unique (h : Hom (D₁.prod D₁') D₃) :
     (h.comp (Hom.inl D₁ D₁')).coprod (h.comp (Hom.inr D₁ D₁')) = h :=
   Hom.ext (LinearMap.ext fun x ↦ by simp [← map_add])
+
+/-- Precomposing a pairing precomposes both components. -/
+theorem Hom.prod_comp {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₃ D₁) (g : Hom D₃ D₁') (h : Hom D₄ D₃) :
+    (f.prod g).comp h = (f.comp h).prod (g.comp h) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
+
+/-- Postcomposing a copairing postcomposes both components. -/
+theorem Hom.comp_coprod {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₁ D₃) (g : Hom D₁' D₃) (h : Hom D₃ D₄) :
+    h.comp (f.coprod g) = (h.comp f).coprod (h.comp g) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
 
 /-- The direct sum of two isomorphisms of parameters. -/
 def Iso.prodCongr (f : Iso D₁ D₂) (g : Iso D₁' D₂') : Iso (D₁.prod D₁') (D₂.prod D₂') :=
@@ -280,6 +317,22 @@ theorem dual_r : D.dual.r = D.r.dual :=
 @[simp]
 theorem dual_N : D.dual.N = -D.N.dualMap :=
   (rfl)
+
+/-- The Weil action on the dual, with values in the general linear group, is the contragredient of
+the Weil action. -/
+theorem toHomUnits_dual_r (w : W) :
+    D.dual.r.toHomUnits w =
+      (Representation.dual (Units.coeHom (Module.End E V))).toHomUnits (D.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [MonoidHom.coe_toHomUnits, dual_r, Representation.dual_apply, ← map_inv,
+      Units.coeHom_apply]
+
+/-- The dual of a parameter with finite inertia image has finite inertia image. -/
+theorem finite_image_dual_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite) :
+    (D.dual.r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image Module.Dual.transpose).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w⁻¹, inv_mem hw, rfl⟩, by rw [dual_r, Representation.dual_apply]⟩
 
 /-- The transpose of a morphism of parameters, a morphism between the duals in the opposite
 direction. -/
@@ -376,6 +429,22 @@ theorem twist_r : (D.twist χ hχ).r = Representation.charTwist χ D.r :=
 theorem twist_N : (D.twist χ hχ).N = D.N :=
   (rfl)
 
+/-- The Weil action on a twist, with values in the general linear group, is the Weil action
+multiplied by the scalar `χ w`. -/
+theorem toHomUnits_twist_r (w : W) :
+    (D.twist χ hχ).r.toHomUnits w =
+      Units.map (algebraMap E (Module.End E V)) (χ w) * D.r.toHomUnits w :=
+  Units.ext (LinearMap.ext fun v ↦ by simp)
+
+/-- The twist of a parameter with finite inertia image by a character with finite image on the
+inertia has finite inertia image. -/
+theorem finite_image_twist_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hχI : (χ '' (deg.ker : Set W)).Finite) :
+    ((D.twist χ hχ).r '' (deg.ker : Set W)).Finite := by
+  refine (hχI.image2 (fun (c : Eˣ) (f : Module.End E V) ↦ (c : E) • f) hD).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by ext v; simp⟩
+
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
 theorem twist_one (h : IsOpen ((1 : W →* Eˣ).ker : Set W)) : D.twist 1 h = D := by
@@ -388,12 +457,30 @@ theorem twist_twist (ψ : W →* Eˣ) (hψ : IsOpen (ψ.ker : Set W)) :
       D.twist (ψ * χ) (Subgroup.isOpen_mono (ψ.ker_inf_ker_le_ker_mul χ) (hψ.inter hχ)) := by
   ext w v <;> simp [Representation.charTwist_charTwist]
 
+/-- The twist depends only on the character, not on the proof that its kernel is open. -/
+theorem twist_congr {ψ : W →* Eˣ} (h : χ = ψ) (hψ : IsOpen (ψ.ker : Set W)) :
+    D.twist χ hχ = D.twist ψ hψ := by
+  subst h
+  rfl
+
+/-- Twisting by `χ` and then by `χ⁻¹` recovers the parameter. Its priority is high so that simp
+uses it before `twist_twist`, after which `twist_one` cannot fire on `χ⁻¹ * χ`. -/
+@[simp high]
+theorem twist_twist_inv (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ hχ).twist χ⁻¹ hχ' = D := by
+  rw [twist_twist, twist_congr (h := inv_mul_cancel χ) (hψ := by simp), twist_one]
+
+/-- Twisting by `χ⁻¹` and then by `χ` recovers the parameter (high priority, as for
+`twist_twist_inv`). -/
+@[simp high]
+theorem twist_inv_twist (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ⁻¹ hχ').twist χ hχ = D := by
+  rw [twist_twist, twist_congr (h := mul_inv_cancel χ) (hψ := by simp), twist_one]
+
 /-- The twist of a morphism of parameters by a common character. -/
 def Hom.twist (f : Hom D₁ D₂) : Hom (D₁.twist χ hχ) (D₂.twist χ hχ) where
   toLinearMap := f.toLinearMap
   isIntertwining' w := LinearMap.ext fun v ↦ by
     simp [f.map_r_apply]
-  comp_N := f.comp_N
+  comp_N := by simpa only [twist_N] using f.comp_N
 
 @[simp]
 theorem Hom.twist_apply (f : Hom D₁ D₂) (v : V₁) : f.twist χ hχ v = f v :=
@@ -468,6 +555,22 @@ theorem tensor_r : (D.tensor D').r = D.r.tprod D'.r :=
 @[simp]
 theorem tensor_N : (D.tensor D').N = D.N.rTensor V' + D'.N.lTensor V :=
   (rfl)
+
+/-- The Weil action on a tensor product, with values in the general linear group. -/
+theorem toHomUnits_tensor_r (w : W) :
+    (D.tensor D').r.toHomUnits w =
+      LinearMap.GeneralLinearGroup.tensorProduct (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [LinearMap.GeneralLinearGroup.coe_tensorProduct, MonoidHom.coe_toHomUnits, tensor_r,
+      Representation.tprod_apply]
+
+/-- A tensor product of parameters with finite inertia image has finite inertia image. -/
+theorem finite_image_tensor_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hD' : (D'.r '' (deg.ker : Set W)).Finite) :
+    ((D.tensor D').r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image2 TensorProduct.map hD').subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [tensor_r, Representation.tprod_apply]⟩
 
 /-- The tensor product of two morphisms of parameters. -/
 def Hom.tensor (f : Hom D₁ D₂) (g : Hom D₁' D₂') : Hom (D₁.tensor D₁') (D₂.tensor D₂') where

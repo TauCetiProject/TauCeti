@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.GradedFunLike
+public import TauCeti.Algebra.Module.GradedModule.Trivial
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.CoefficientGrading
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Basic
+public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Grading
+
+/-!
+# The grading of the homogeneous cyclotomic fibre
+
+Homogeneous reduction of the universal filtered cyclotomic algebra preserves total degree
+and maps each total-degree piece onto the corresponding piece of the universal homogeneous
+cyclotomic algebra. The homogeneous fibre comparison therefore identifies the quotient grading
+with the usual homogeneous cyclotomic grading.
+
+These statements supply homogeneous lifts for constructing graded sections of reduction.
+They do not require projectivity or a basis theorem.
+
+## References
+
+* S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
+  Khovanov–Lauda–Rouquier algebras*, §§3–4, for cyclotomic algebras over graded bases.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+variable {I : Type*} [Fintype I] [DecidableEq I] (A : SymmetrizableDatum I)
+  (n : ℕ) (Λ : I → ℕ)
+
+/-- Homogeneous reduction is a graded ring homomorphism from the total grading of the universal
+filtered cyclotomic algebra to the ordinary grading of the universal homogeneous quotient. -/
+def homogeneousReductionGradedRingHom :
+    totalGradedPiece (Parameters.universalFiltered A) (FilteredCoefficients.integerGradedPiece A)
+      n Λ →+*ᵍ gradedPiece (Parameters.universalHomogeneous A) n Λ where
+  __ := map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A)
+  map_mem {d x} hx := by
+    have h := (mapTotalGradedRingHom (n := n) (Λ := Λ) (HomogeneousCoefficients.project A)
+      (Parameters.map_universalFiltered_project A)
+      (fun _ _ ↦ FilteredCoefficients.project_mem_trivialGrading A)).map_mem hx
+    rw [← toAddSubgroup_gradedPiece (Parameters.universalHomogeneous A) _ n Λ
+      (fun _ _ => mem_trivialGrading_iff _ _)] at h
+    simpa using h
+
+/-- The underlying homomorphism of graded reduction is coefficient reduction. -/
+@[simp]
+theorem homogeneousReductionGradedRingHom_toRingHom :
+    (homogeneousReductionGradedRingHom A n Λ).toRingHom =
+      map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A) :=
+  (rfl)
+
+@[simp]
+theorem homogeneousReductionGradedRingHom_apply
+    (x : CyclotomicQuiverHeckeAlgebra (Parameters.universalFiltered A) n Λ) :
+    homogeneousReductionGradedRingHom A n Λ x =
+      map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A) x :=
+  (rfl)
+
+private local instance universalFilteredHomogeneousOver :
+    Fact ((Parameters.universalFiltered A).IsHomogeneousOver
+      (FilteredCoefficients.integerGradedPiece A)) :=
+  ⟨Parameters.isHomogeneousOver_universalFiltered A⟩
+
+private local instance universalHomogeneous :
+    Fact (Parameters.universalHomogeneous A).IsHomogeneous :=
+  ⟨Parameters.isHomogeneous_universalHomogeneous A⟩
+
+/-- A homogeneous cyclotomic element lifts to an element of the same total degree in the
+universal filtered algebra. -/
+theorem exists_mem_totalGradedPiece_map_project_eq {d : ℤ}
+    {y : CyclotomicQuiverHeckeAlgebra (Parameters.universalHomogeneous A) n Λ}
+    (hy : y ∈ gradedPiece (Parameters.universalHomogeneous A) n Λ d) :
+    ∃ x ∈ totalGradedPiece (Parameters.universalFiltered A)
+      (FilteredCoefficients.integerGradedPiece A) n Λ d,
+      map (HomogeneousCoefficients.project A)
+        (Parameters.map_universalFiltered_project A) x = y :=
+  (map_project_surjective A n Λ).exists_mem_eq_of_graded
+    (f := homogeneousReductionGradedRingHom A n Λ) hy
+
+/-- The image of each total-degree piece under homogeneous reduction is exactly the
+corresponding homogeneous cyclotomic piece. -/
+@[simp]
+theorem map_project_totalGradedPiece (d : ℤ) :
+    (totalGradedPiece (Parameters.universalFiltered A)
+      (FilteredCoefficients.integerGradedPiece A) n Λ d).map
+        (map (n := n) (Λ := Λ) (HomogeneousCoefficients.project A)
+          (Parameters.map_universalFiltered_project A) : _ →+ _) =
+      (gradedPiece (Parameters.universalHomogeneous A) n Λ d).toAddSubgroup := by
+  ext y
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact (homogeneousReductionGradedRingHom A n Λ).map_mem hx
+  · exact exists_mem_totalGradedPiece_map_project_eq A n Λ
+
+/-- The homogeneous fibre comparison identifies the quotient of the total-degree piece with
+the usual homogeneous piece. In particular the comparison respects the quotient grading. -/
+theorem homogeneousFiberEquiv_mem_gradedPiece_iff (d : ℤ)
+    (z : CyclotomicQuiverHeckeAlgebra (Parameters.universalFiltered A) n Λ ⧸
+      (HomogeneousCoefficients.positiveIdeal A • ⊤ : Submodule (FilteredCoefficients A)
+        (CyclotomicQuiverHeckeAlgebra (Parameters.universalFiltered A) n Λ))) :
+    homogeneousFiberEquiv A n Λ z ∈ gradedPiece (Parameters.universalHomogeneous A) n Λ d ↔
+      ∃ x ∈ totalGradedPiece (Parameters.universalFiltered A)
+        (FilteredCoefficients.integerGradedPiece A) n Λ d, Submodule.Quotient.mk x = z := by
+  rw [← Submodule.mem_toAddSubgroup, ← map_project_totalGradedPiece, AddSubgroup.mem_map]
+  simp only [AddMonoidHom.coe_ofClass, ← LinearEquiv.symm_apply_eq,
+    homogeneousFiberEquiv_symm_map]
+
+end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

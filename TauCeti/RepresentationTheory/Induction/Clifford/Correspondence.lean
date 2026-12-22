@@ -90,7 +90,8 @@ theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N) (U : FDRep k (
         IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))) :=
       LinearMap.intertwiningMap_of_isIntertwiningMap _ _
         (U.ρ t ∘ₗ g.toLinearMap ∘ₗ ε.toLinearMap) fun n v => by
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, IntertwiningMap.coe_toLinearMap,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+              IntertwiningMap.coe_toLinearMap,
             hε, IntertwiningMap.isIntertwining, MonoidHom.coe_comp, Function.comp_apply]
           rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
           congr 2

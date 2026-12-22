@@ -184,6 +184,11 @@ theorem nondegenerate_smul_iff {n : ℤ} (hn : n ≠ 0) (L : IntegralLattice V) 
   exact TauCeti.BilinForm.nondegenerate_smul_iff
     (IsRegular.of_ne_zero (Int.cast_ne_zero.mpr hn))
 
+/-- Scaling a nondegenerate lattice by a nonzero integer gives a nondegenerate lattice. -/
+instance instIsNondegenerateSmul (n : ℤ) [NeZero n] (L : IntegralLattice V) [L.IsNondegenerate] :
+    (n • L).IsNondegenerate :=
+  ⟨(nondegenerate_smul_iff (NeZero.ne n) L).mpr L.form_nondegenerate⟩
+
 /-! ## Radical and signature -/
 
 /-- Scaling by a nonzero integer preserves the radical. -/

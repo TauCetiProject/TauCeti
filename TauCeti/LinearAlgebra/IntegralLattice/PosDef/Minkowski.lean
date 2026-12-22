@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.SuccessiveMinima
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
 /-!
 # Minkowski's theorems on the minima of a positive definite lattice
@@ -285,24 +286,10 @@ satisfies `min L ≤ (4 / π) · Γ(n/2 + 1) ^ (2/n) · (det L) ^ (1/n)`. -/
 theorem IsPosDef.minimum_le_mul_determinant_rpow (hL : L.IsPosDef) :
     (L.minimum : ℝ) ≤ 4 / Real.pi * Real.Gamma (finrank ℤ L / 2 + 1) ^ (2 / finrank ℤ L : ℝ) *
       (L.determinant : ℝ) ^ (1 / finrank ℤ L : ℝ) := by
-  set n := finrank ℤ L
   have hdet : (0 : ℝ) ≤ L.determinant := by exact_mod_cast hL.determinant_pos.le
-  have key := hL.minimum_pow_mul_pi_pow_le
-  set Γ := Real.Gamma (n / 2 + 1)
-  have hΓ : 0 ≤ Γ := (Real.Gamma_pos_of_pos (by positivity)).le
   rcases subsingleton_or_nontrivial L with hL0 | hL0
   · rw [minimum_eq_zero_of_subsingleton, Nat.cast_zero]
     positivity
-  have hn : n ≠ 0 := finrank_pos.ne'
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  -- The analytic identities: the `n`-th powers of the two real powers.
-  have hΓn : (Γ ^ (2 / n : ℝ)) ^ n = Γ ^ 2 := by
-    rw [← Real.rpow_mul_natCast hΓ, div_mul_cancel₀ _ hn', Real.rpow_two]
-  have hdetn : ((L.determinant : ℝ) ^ (1 / n : ℝ)) ^ n = L.determinant := by
-    rw [← Real.rpow_mul_natCast hdet, div_mul_cancel₀ _ hn', Real.rpow_one]
-  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
-  rw [mul_pow, mul_pow, div_pow, hΓn, hdetn]
-  field_simp
-  exact key
+  exact le_mul_rpow_of_pow_mul_pi_pow_le finrank_pos.ne' hdet hL.minimum_pow_mul_pi_pow_le
 
 end TauCeti.IntegralLattice

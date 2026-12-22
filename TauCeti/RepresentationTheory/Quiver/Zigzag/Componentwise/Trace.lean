@@ -272,7 +272,6 @@ theorem zigzagAlgebraTrace_mul_zigzagAlgebraBasis_zigzagDualIndex (x : zigzagAlg
     rw [LinearMap.comp_apply, LinearMap.mulRight_apply, Module.Basis.coord_apply,
       Module.Basis.repr_self, Finsupp.single_apply, zigzagAlgebraTrace_zigzagAlgebraBasis_mul]
     simp only [(zigzagDualIndex_injective G).eq_iff]
-    exact if_congr eq_comm rfl rfl
   exact LinearMap.congr_fun key x
 
 end TauCeti

@@ -196,6 +196,19 @@ theorem quotientSplitting_range (s : N.quotientExtension.Splitting) :
 
 end GroupExtension.Splitting
 
+namespace GroupExtension.Section
+
+variable {G : Type*} [Group G] {N : Subgroup G} [N.Normal]
+
+/-- Applying the quotient map after a section of `N.quotientExtension` is the identity. -/
+@[simp]
+theorem mk_quotientExtension (σ : N.quotientExtension.Section) (q : G ⧸ N) :
+    (QuotientGroup.mk (σ q) : G ⧸ N) = q := by
+  simpa only [Subgroup.quotientExtension_rightHom, QuotientGroup.mk'_apply] using
+    σ.rightHom_section q
+
+end GroupExtension.Section
+
 namespace Subgroup
 
 variable {G : Type*} [Group G] (N : Subgroup G) [N.Normal]

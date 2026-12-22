@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Map
 
 /-!
 # Dominant morphisms and the places of points
@@ -30,6 +31,8 @@ point every rational function is regular.
   pullback of the germ of a section over an open neighbourhood of `f x` is regular at `x`.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_algebraMap_mem_toPlace_integers`: the pullback of
   a rational function regular at `f x` is regular at `x`.
+* `AlgebraicGeometry.Scheme.Hom.toPlace_eq_map_functionFieldAlgEquiv`: a dominant morphism inducing
+  an isomorphism of function fields transports the places of points with DVR stalks.
 * `AlgebraicGeometry.Scheme.Hom.ne_genericPoint_of_functionFieldMap_notMem_toPlace_integers`: if
   some rational function pulls back to one with a pole at `x`, then `f x` is not the generic
   point.
@@ -42,6 +45,8 @@ point every rational function is regular.
 -/
 
 public section
+
+open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -73,6 +78,20 @@ theorem functionFieldMap_algebraMap_mem_toPlace_integers (f : X ⟶ Y) [IsDomina
   have : Nonempty U := ⟨⟨_, hU⟩⟩
   rw [Scheme.algebraMap_germ_eq_germToFunctionField]
   exact functionFieldMap_germToFunctionField_mem_toPlace_integers f x hU s
+
+/-- If a dominant morphism over `k` induces an isomorphism of function fields, the place of
+`f x` is the place of `x` transported along the inverse pullback, whenever both stalks are
+discrete valuation rings. In particular, this applies to isomorphisms of integral schemes. -/
+theorem toPlace_eq_map_functionFieldAlgEquiv [IsIntegral Y] [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsDominant f] [f.IsOver (Spec (.of k))] [IsIso f.functionFieldMap]
+    (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)]
+    [IsDiscreteValuationRing (Y.presheaf.stalk (f x))] :
+    Y.toPlace (k := k) (f x) = (X.toPlace (k := k) x).map (f.functionFieldAlgEquiv k).symm := by
+  apply TauCeti.Place.eq_of_integers_le
+  intro z hz
+  rw [TauCeti.Place.mem_integers_map_iff, AlgEquiv.symm_symm, functionFieldAlgEquiv_apply]
+  obtain ⟨a, rfl⟩ := (Y.mem_toPlace_integers_iff_exists_stalk (f x) z).mp hz
+  exact f.functionFieldMap_algebraMap_mem_toPlace_integers x a
 
 /-- **A point where some pulled-back rational function has a pole does not map to the generic
 point**: if `f^* z` is not regular at `x` for some rational function `z` on `Y`, then `f x` is not

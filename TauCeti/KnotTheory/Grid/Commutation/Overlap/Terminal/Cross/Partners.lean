@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Terminal.Cross.Sum
 
+import TauCeti.Data.Finset.Basic
+
 /-!
 # Geometric characterization of terminal cross-overlap partners
 
@@ -195,15 +197,9 @@ private theorem crossRecut_mem_rectanglePentagonDecompositions
     (G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff] at hE
   rw [mem_rectanglePentagonDecompositions, mem_unblockedRectangles, mem_pentagons]
-  have hX (p : Fin n × Fin n)
-      (hp : p ∈ D.rectangle.toGridRectangle.coveredSquares.val + D.pentagon.coveredSquares.val) :
-      p ∉ G.XSet := by
-    rw [← hcovered] at hp
-    rcases Multiset.mem_add.mp hp with hp | hp
-    · exact Finset.disjoint_left.mp hE.1.2 hp
-    · exact Finset.disjoint_left.mp hE.2.2 hp
-  exact ⟨⟨hr, Finset.disjoint_left.mpr fun p hp => hX p (Multiset.mem_add.mpr (Or.inl hp))⟩,
-    hp, Finset.disjoint_left.mpr fun p hp => hX p (Multiset.mem_add.mpr (Or.inr hp))⟩
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le hcovered.symm.le)
+    hE.1.2 hE.2.2
+  exact ⟨⟨hr, hX.1⟩, hp, hX.2⟩
 
 /-- A counted mixed overlap with the turn row below the rectangle's bottom row is the recut of
  a counted terminal cross-overlap source. -/

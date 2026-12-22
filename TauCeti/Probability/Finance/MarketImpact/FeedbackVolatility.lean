@@ -101,6 +101,22 @@ theorem linearFeedbackVolatility_mul (a σ x h k : ℝ) :
   simp only [linearFeedbackVolatility_def]
   ring
 
+/-- The first variation of the feedback volatility at zero demand: if the demand level `h` and
+slope `k` depend differentiably on a parameter and both vanish at `ρ`, then the feedback volatility
+`σ x (1 - h) / (1 - h - x k)` has derivative `σ x² k'` at `ρ`; the derivative of the demand level
+cancels. For a single claim hedged at feedback scale `ρ` near `0`, where `k = ρ Γ`, this is the
+first-order expansion `σ_fb = σ x (1 + ρ x Γ) + O(ρ²)`. -/
+theorem hasDerivAt_linearFeedbackVolatility_of_eq_zero {h k : ℝ → ℝ} {h' k' ρ : ℝ}
+    (hh : HasDerivAt h h' ρ) (hk : HasDerivAt k k' ρ) (hh₀ : h ρ = 0) (hk₀ : k ρ = 0) :
+    HasDerivAt (fun q ↦ linearFeedbackVolatility σ x (h q) (k q)) (σ * x ^ 2 * k') ρ := by
+  have hden : 1 - h ρ - x * k ρ ≠ 0 := by simp [hh₀, hk₀]
+  convert (((hasDerivAt_const ρ 1).sub hh).const_mul (σ * x)).div
+    (((hasDerivAt_const ρ 1).sub hh).sub (hk.const_mul x)) hden using 1
+  · ext q
+    simp [linearFeedbackVolatility_def]
+  · simp only [Pi.sub_apply, hh₀, hk₀]
+    ring
+
 /-- With positive clearing factor `1 - h` and clearing derivative `1 - h - x k`, the feedback
 volatility of a positive price with positive no-feedback volatility `σ` is positive. -/
 theorem linearFeedbackVolatility_pos (hσ : 0 < σ) (hx : 0 < x) (h₁ : 0 < 1 - h)
@@ -326,6 +342,38 @@ theorem linearFeedbackResidual_const_mul_deriv (r σ ρ : ℝ) (C : ℝ → ℝ 
         r * (x * deriv (fun z ↦ C z t) x - C x t) := by
   simp only [linearFeedbackResidual_def, linearFeedbackVolatility_def, deriv_const_mul_field]
   ring
+
+/-- The feedback pricing residual at `(x, t)` depends on the program-trader demand only through its
+values at time `t` near `x`. -/
+theorem linearFeedbackResidual_congr_demand {r σ x t : ℝ} {H H' C : ℝ → ℝ → ℝ}
+    (h : (fun y ↦ H y t) =ᶠ[𝓝 x] fun y ↦ H' y t) :
+    linearFeedbackResidual r σ H C x t = linearFeedbackResidual r σ H' C x t := by
+  rw [linearFeedbackResidual_def, linearFeedbackResidual_def, h.deriv_eq, h.eq_of_nhds]
+
+/-- For a fixed program-trader demand the feedback pricing residual is linear in the price, up to
+the time derivatives of the weights: the residual of a finite combination `∑ᵢ wᵢ(t) Pᵢ` of prices,
+each differentiable in time at `(x, t)` and twice differentiable in the spot at `x`, with weights
+differentiable at `t`, is `∑ᵢ (wᵢ(t) Rᵢ + wᵢ'(t) Pᵢ)`, where `Rᵢ` is the residual of `Pᵢ`. -/
+theorem linearFeedbackResidual_sum_mul {ι : Type*} [Fintype ι] {r σ x t : ℝ} {H : ℝ → ℝ → ℝ}
+    {P : ι → ℝ → ℝ → ℝ} {w : ι → ℝ → ℝ} (hw : ∀ i, DifferentiableAt ℝ (w i) t)
+    (hPt : ∀ i, DifferentiableAt ℝ (fun u ↦ P i x u) t)
+    (hPx : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (fun y ↦ P i y t) y)
+    (hPxx : ∀ i, DifferentiableAt ℝ (deriv fun y ↦ P i y t) x) :
+    linearFeedbackResidual r σ H (fun y u ↦ ∑ i, w i u * P i y u) x t =
+      ∑ i, (w i t * linearFeedbackResidual r σ H (P i) x t + deriv (w i) t * P i x t) := by
+  have ht : HasDerivAt (fun u ↦ ∑ i, w i u * P i x u)
+      (∑ i, (deriv (w i) t * P i x t + w i t * deriv (fun u ↦ P i x u) t)) t :=
+    HasDerivAt.fun_sum fun i _ ↦ (hw i).hasDerivAt.mul (hPt i).hasDerivAt
+  have hx : (deriv fun y ↦ ∑ i, w i t * P i y t) =ᶠ[𝓝 x]
+      fun y ↦ ∑ i, w i t * deriv (fun y ↦ P i y t) y := by
+    filter_upwards [eventually_all.2 hPx] with y hy
+    exact (HasDerivAt.fun_sum fun i _ ↦ (hy i).hasDerivAt.const_mul (w i t)).deriv
+  have hxx : HasDerivAt (fun y ↦ ∑ i, w i t * deriv (fun y ↦ P i y t) y)
+      (∑ i, w i t * deriv (deriv fun y ↦ P i y t) x) x :=
+    HasDerivAt.fun_sum fun i _ ↦ (hPxx i).hasDerivAt.const_mul (w i t)
+  simp only [linearFeedbackResidual_def, ht.deriv, hx.deriv_eq, hxx.deriv, hx.eq_of_nhds,
+    Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-! ### Parabolicity of the single-claim equation -/
 

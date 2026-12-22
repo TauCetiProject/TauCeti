@@ -30,6 +30,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
 
 * `TauCeti.visitCount_monotone`: visit counts are monotone in the horizon.
 * `TauCeti.visitCount_add`: a visit count splits at any intermediate index.
+* `TauCeti.sum_range_eq_sum_visitCount_smul`: a sum along a prefix of a sequence, grouped by value
+  and weighted by the visit counts.
 * `TauCeti.visitTime_eq_of_eqOn`: a visit time is read off any sequence agreeing with the original
   up to that time.
 * `TauCeti.successorArray_visitCount`: the defining step relation of the successor array.
@@ -38,6 +40,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
   sequence never visits is constant, and repeats the cell the starting value indexes.
 * `TauCeti.apply_visitTime_of_infinite` and `TauCeti.visitTime_strictMono_of_infinite`: visit
   times are genuine and strictly increasing when the value occurs infinitely often.
+* `TauCeti.tendsto_visitCount_atTop`: the visit counts of a value occurring infinitely often tend
+  to infinity.
 * `TauCeti.apply_visitTime_of_le` and `TauCeti.visitTime_lt_visitTime_of_le`: the same two facts
   below a visit that is known to exist.
 * `TauCeti.visitTime_lt_of_lt_visitCount`: a visit indexed below a visit count is realised before
@@ -219,6 +223,14 @@ theorem visitCount_add (x : ℕ → α) (a : α) (m n : ℕ) :
 /-- A sequence makes at most `n` visits before time `n`. -/
 theorem visitCount_le (x : ℕ → α) (a : α) (n : ℕ) : visitCount x a n ≤ n := by
   simpa only [visitCount_eq_count] using Nat.count_le (p := fun i => x i = a) (n := n)
+
+/-- **Summing along a prefix by value.** A sum of `f (x k)` over the times `k < n` counts each
+value `a` once per visit to `a` before `n`. -/
+theorem sum_range_eq_sum_visitCount_smul [Fintype α] {M : Type*} [AddCommMonoid M]
+    (x : ℕ → α) (f : α → M) (n : ℕ) :
+    ∑ k ∈ Finset.range n, f (x k) = ∑ a, visitCount x a n • f a := by
+  simp only [← Finset.sum_fiberwise' (Finset.range n) x f, Finset.sum_const, visitCount_eq_count,
+    Nat.count_eq_card_filter_range]
 
 /-- **The arrival/departure balance of a finite prefix.** Reading the first `t` successors of `z`
 as a word, its occurrences of `b` together with a possible occurrence of `b` at time `0` match the
@@ -421,6 +433,14 @@ theorem exists_visitCount_of_infinite (h : {n | x n = a}.Infinite) (m : ℕ) :
   refine ⟨visitTime x a m, apply_visitTime_of_infinite h m, ?_⟩
   apply (visitTime_strictMono_of_infinite h).injective
   rw [visitTime_visitCount (apply_visitTime_of_infinite h m)]
+
+/-- If `x` visits `a` infinitely often, its number of visits to `a` before time `n` tends to
+infinity with `n`. -/
+theorem tendsto_visitCount_atTop (h : {n | x n = a}.Infinite) :
+    Filter.Tendsto (visitCount x a) Filter.atTop Filter.atTop := by
+  refine Filter.tendsto_atTop_atTop.2 fun b => ?_
+  obtain ⟨n, -, hn⟩ := exists_visitCount_of_infinite h b
+  exact ⟨n, fun k hk => hn ▸ visitCount_monotone x a hk⟩
 
 end Counting
 

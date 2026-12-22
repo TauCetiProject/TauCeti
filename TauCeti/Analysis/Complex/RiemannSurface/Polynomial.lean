@@ -15,6 +15,7 @@ public import TauCeti.Topology.Compactification.OnePoint.Map
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Complex.RiemannSurface.CriticalPoint
 
 /-!
 # Polynomial maps of the Riemann sphere
@@ -49,6 +50,10 @@ power maps `z ↦ z ^ n` and the polynomial Belyi maps.
   critical points it is `1`.
 * `TauCeti.RiemannSurface.localMultiplicity_onePointMap_eval_infty`: its local multiplicity at
   `∞` is the degree of `p`.
+* `TauCeti.RiemannSurface.mfderiv_real_onePointMap_eval_coe_eq_zero_iff`,
+  `TauCeti.RiemannSurface.mfderiv_real_onePointMap_eval_infty_eq_zero_iff` and
+  `TauCeti.RiemannSurface.setOf_mfderiv_real_onePointMap_eval_eq_zero`: its critical points, where
+  the real derivative vanishes, are the roots of `p'` and, for degree at least `2`, the point `∞`.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.spherePolynomial`: the extension as a finite
   holomorphic map of the Riemann sphere.
 * `TauCeti.RiemannSurface.degree_onePointMap_eval`: its degree is the degree of `p`.
@@ -220,6 +225,41 @@ theorem localMultiplicity_onePointMap_eval_infty :
         inv_ne_zero h0,
         .of_forall fun w ↦ by simp [div_eq_mul_inv]⟩
   simp [localMultiplicity_def, invChart_onePointMap_eval_invChart_symm hp, analyticOrderNatAt, h]
+
+/-- A finite point is a critical point of the extension of a nonconstant polynomial `p` to the
+Riemann sphere exactly when it is a root of the derivative `p'`. -/
+theorem mfderiv_real_onePointMap_eval_coe_eq_zero_iff (hp : 0 < p.natDegree) {z : ℂ} :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint.map fun z : ℂ ↦ p.eval z) (z : OnePoint ℂ) = 0 ↔
+      p.derivative.IsRoot z := by
+  rw [mfderiv_real_eq_zero_iff_localMultiplicity_ne_one
+    (Eventually.of_forall (mdifferentiable_onePointMap_eval hp))]
+  refine ⟨fun h ↦ ?_, fun hz ↦ ((one_lt_localMultiplicity_onePointMap_eval_coe_iff hp).2 hz).ne'⟩
+  by_contra hz
+  exact h (localMultiplicity_onePointMap_eval_coe_of_not_isRoot hz)
+
+/-- The point `∞` is a critical point of the extension of a nonconstant polynomial `p` to the
+Riemann sphere exactly when `p` has degree at least `2`: in the inverted chart at `∞` the
+extension is `w ↦ w ^ d / p.reverse.eval w`, of order `d` at `0`. -/
+theorem mfderiv_real_onePointMap_eval_infty_eq_zero_iff (hp : 0 < p.natDegree) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint.map fun z : ℂ ↦ p.eval z) (∞ : OnePoint ℂ) = 0 ↔
+      1 < p.natDegree := by
+  rw [mfderiv_real_eq_zero_iff_localMultiplicity_ne_one
+    (Eventually.of_forall (mdifferentiable_onePointMap_eval hp)),
+    localMultiplicity_onePointMap_eval_infty]
+  omega
+
+/-- **The critical points of a polynomial map of the Riemann sphere.** For a polynomial `p` of
+degree at least `2`, the critical points of its extension to the Riemann sphere are `∞` and the
+roots of the derivative `p'`. -/
+theorem setOf_mfderiv_real_onePointMap_eval_eq_zero (hp : 1 < p.natDegree) :
+    {x | mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint.map fun z : ℂ ↦ p.eval z) x = 0} =
+      insert ∞ (((↑) : ℂ → OnePoint ℂ) '' {z | p.derivative.IsRoot z}) := by
+  ext x
+  induction x using OnePoint.rec with
+  | infty =>
+    simpa using (mfderiv_real_onePointMap_eval_infty_eq_zero_iff (zero_lt_one.trans hp)).2 hp
+  | coe z =>
+    simpa using mfderiv_real_onePointMap_eval_coe_eq_zero_iff (zero_lt_one.trans hp) (z := z)
 
 namespace FiniteHolomorphicMap
 

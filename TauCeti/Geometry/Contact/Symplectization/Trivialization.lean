@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Symplectization.Annihilator
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
 /-!
 # The contact-form trivialization of the symplectization
@@ -32,7 +33,10 @@ map `(t, x) ↦ eᵗ α_x` into the cotangent bundle
   `ξ⁰ ∖ 0` (`TauCeti.SmoothForm.mem_range_symplectizationToAnnihilator_or_neg_iff`);
 * for a contact form `α` on a boundaryless manifold, `κ_α` is a local diffeomorphism
   (`TauCeti.SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator`). So `κ_α`
-  is a diffeomorphism from `ℝ × M` onto an open half of `ξ⁰ ∖ 0` carrying `d(eᵗ α)` to `dθ`;
+  is a diffeomorphism from `ℝ × M` onto an open half of `ξ⁰ ∖ 0`
+  (`TauCeti.SmoothForm.symplectizationAnnihilatorDiffeomorph`) carrying `eᵗ α` to `θ` and
+  `d(eᵗ α)` to `dθ`
+  (`TauCeti.SmoothForm.mpullback_symplectizationAnnihilatorDiffeomorph_annihilatorLiouvilleForm`);
 * changing the contact form to `β = f α` changes the trivialization by the lift
   `(t, x) ↦ (t - log f(x), x)` of the identity when `f > 0`
   (`TauCeti.SmoothForm.symplectizationToAnnihilator_symplectizationLift`), and exchanges the two
@@ -79,9 +83,9 @@ private theorem exp_smul_degreeOneEquiv_mem_annihilatorSpace (hα : α.kerDistri
 line of the hyperplane field `ξ = ker α`. It pulls the tautological one-form back to `eᵗ α`
 (`TauCeti.SmoothForm.mpullback_symplectizationToAnnihilator_annihilatorLiouvilleForm`). For a
 contact form `α` on a boundaryless manifold it is an injective local diffeomorphism
-(`TauCeti.SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator`), so
-`IsLocalDiffeomorph.diffeomorphOfInjective` makes it a diffeomorphism of the symplectization
-`ℝ × M` onto one half of `ξ⁰ ∖ 0`. -/
+(`TauCeti.SmoothForm.isLocalDiffeomorph_symplectizationToAnnihilator`), hence a diffeomorphism of
+the symplectization `ℝ × M` onto one half of `ξ⁰ ∖ 0`
+(`TauCeti.SmoothForm.symplectizationAnnihilatorDiffeomorph`). -/
 def symplectizationToAnnihilator (α : SmoothForm I M ℝ 1) (hα : α.kerDistribution = ξ)
     (p : ℝ × M) : TotalSpace (Fin 1 → ℝ) fun x ↦ annihilatorSpace I ξ x :=
   TotalSpace.mk' (Fin 1 → ℝ) p.2 ⟨_, exp_smul_degreeOneEquiv_mem_annihilatorSpace hα p⟩
@@ -195,7 +199,7 @@ theorem symplectizationToAnnihilator_symplectizationLift {β : SmoothForm I M �
     annihilatorInclusion_symplectizationToAnnihilator]
   refine CotangentBundle.ext (by simp) fun v ↦ (symplectizationToCotangent_snd_apply β _ v).trans
     (Eq.trans ?_ (symplectizationToCotangent_snd_apply α p v).symm)
-  simp only [id, hβ, ContinuousAlternatingMap.smul_apply, smul_eq_mul, Real.exp_sub,
+  simp only [id, hβ, _root_.smul_apply, smul_eq_mul, Real.exp_sub,
     Real.exp_log (hf p.2)]
   field_simp [(hf p.2).ne']
 
@@ -302,10 +306,9 @@ theorem injective_mfderiv_symplectizationToAnnihilator (p : ℝ × M) :
 /-- **The trivialization is a local diffeomorphism.** On a boundaryless manifold, the
 trivialization `κ_α` of the annihilator line by a one-form `α` whose kernel is a contact
 structure `ξ` is a local diffeomorphism. Since it is injective
-(`TauCeti.SmoothForm.symplectizationToAnnihilator_injective`),
-`IsLocalDiffeomorph.diffeomorphOfInjective` makes it a diffeomorphism from `ℝ × M` onto its open
-image, the half of `ξ⁰ ∖ 0` described by
-`TauCeti.SmoothForm.mem_range_symplectizationToAnnihilator_iff`. -/
+(`TauCeti.SmoothForm.symplectizationToAnnihilator_injective`), it is a diffeomorphism from `ℝ × M`
+onto its open image (`TauCeti.SmoothForm.symplectizationAnnihilatorDiffeomorph`), the half of
+`ξ⁰ ∖ 0` described by `TauCeti.SmoothForm.mem_range_symplectizationToAnnihilator_iff`. -/
 theorem isLocalDiffeomorph_symplectizationToAnnihilator [BoundarylessManifold I M] :
     letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
     haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
@@ -322,6 +325,131 @@ theorem isLocalDiffeomorph_symplectizationToAnnihilator [BoundarylessManifold I 
     BoundarylessManifold.isInteriorPoint (by simp)
     (injective_mfderiv_symplectizationToAnnihilator hα hξ p)
     (by simp [Module.finrank_prod, add_comm])
+
+/-! ### The trivialization as a diffeomorphism onto one half -/
+
+section Diffeomorph
+
+variable [BoundarylessManifold I M]
+
+/-- **The contact-form trivialization as a diffeomorphism.** On a boundaryless manifold, the
+trivialization `κ_α : (t, x) ↦ eᵗ α_x` of the annihilator line of a contact structure `ξ = ker α`
+is a diffeomorphism from the symplectization `ℝ × M` onto its image. This image is the open half of
+`ξ⁰ ∖ 0` consisting of the positive multiples of `α`
+(`TauCeti.SmoothForm.mem_range_symplectizationToAnnihilator_iff`), and it is a connected component
+of `ξ⁰ ∖ 0` when `M` is preconnected. -/
+def symplectizationAnnihilatorDiffeomorph :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    (ℝ × M) ≃ₘ⟮𝓘(ℝ).prod I, I.prod 𝓘(ℝ, Fin 1 → ℝ)⟯
+      (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).image :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).diffeomorphOfInjective
+    (symplectizationToAnnihilator_injective hα
+      (isContactForm_iff_isContactDistribution_kerDistribution.2 (hα ▸ hξ)).apply_ne_zero)
+
+/-- The diffeomorphism onto the image of `κ_α` evaluates as `κ_α`. -/
+@[simp]
+theorem coe_symplectizationAnnihilatorDiffeomorph_apply (p : ℝ × M) :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    (symplectizationAnnihilatorDiffeomorph hα hξ p :
+        TotalSpace (Fin 1 → ℝ) fun x ↦ annihilatorSpace I ξ x) =
+      α.symplectizationToAnnihilator hα p :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  IsLocalDiffeomorph.coe_diffeomorphOfInjective_apply _ _ p
+
+/-- The trivialization `κ_α` undoes the inverse of the diffeomorphism onto its image: every
+covector `z` of the image is `κ_α` of its preimage. -/
+@[simp]
+theorem symplectizationToAnnihilator_symplectizationAnnihilatorDiffeomorph_symm
+    (z : letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+      haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+      haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+        hξ.finrank_sub_one_add_one
+      (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).image) :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    α.symplectizationToAnnihilator hα ((symplectizationAnnihilatorDiffeomorph hα hξ).symm z) =
+      z :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  IsLocalDiffeomorph.apply_diffeomorphOfInjective_symm _ _ z
+
+/-- The image of the trivialization `κ_α` lies in the symplectization `ξ⁰ ∖ 0`. -/
+theorem image_isLocalDiffeomorph_symplectizationToAnnihilator_le_annihilatorPunctured :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).image ≤ hξ.annihilatorPunctured :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  by
+  rintro _ ⟨p, rfl⟩
+  exact hξ.mem_annihilatorPunctured.2 (symplectizationToAnnihilator_snd_ne_zero hα
+    (isContactForm_iff_isContactDistribution_kerDistribution.2 (hα ▸ hξ)).apply_ne_zero p)
+
+/-- **The diffeomorphism onto one half is tautological.** The diffeomorphism from `ℝ × M` onto the
+image of `κ_α` pulls the tautological one-form `θ`, restricted to that image, back to the
+symplectization form `eᵗ α`. -/
+@[simp]
+theorem mpullback_symplectizationAnnihilatorDiffeomorph_annihilatorLiouvilleForm :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    mpullback (symplectizationAnnihilatorDiffeomorph hα hξ)
+        (symplectizationAnnihilatorDiffeomorph hα hξ).contMDiff
+        (mpullback (Subtype.val :
+            (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).image → _)
+          contMDiff_subtypeVal hξ.annihilatorLiouvilleForm) =
+      α.symplectization :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  by
+  -- The composite of the diffeomorphism with the inclusion of the image is `κ_α`.
+  have hcomp : Subtype.val ∘ ⇑(symplectizationAnnihilatorDiffeomorph hα hξ) =
+      α.symplectizationToAnnihilator hα :=
+    funext <| coe_symplectizationAnnihilatorDiffeomorph_apply hα hξ
+  simp only [mpullback_mpullback, hcomp]
+  exact mpullback_symplectizationToAnnihilator_annihilatorLiouvilleForm hα hξ
+
+/-- **The diffeomorphism onto one half is symplectic.** The diffeomorphism from `ℝ × M` onto the
+image of `κ_α` pulls the symplectic form `dθ`, restricted to that image, back to `d(eᵗ α)`. -/
+theorem mpullback_symplectizationAnnihilatorDiffeomorph_mextDerivₗ_annihilatorLiouvilleForm :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    mpullback (symplectizationAnnihilatorDiffeomorph hα hξ)
+        (symplectizationAnnihilatorDiffeomorph hα hξ).contMDiff
+        (mpullback (Subtype.val :
+            (isLocalDiffeomorph_symplectizationToAnnihilator hα hξ).image → _)
+          contMDiff_subtypeVal
+          (mextDerivₗ (I.prod 𝓘(ℝ, Fin 1 → ℝ)) 1 hξ.annihilatorLiouvilleForm)) =
+      mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  by
+  rw [← mextDerivₗ_mpullback, ← mextDerivₗ_mpullback,
+    mpullback_symplectizationAnnihilatorDiffeomorph_annihilatorLiouvilleForm]
+
+end Diffeomorph
 
 end Smooth
 

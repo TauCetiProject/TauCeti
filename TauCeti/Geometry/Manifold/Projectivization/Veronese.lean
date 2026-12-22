@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.Projectivization.Atlas
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 public import TauCeti.Topology.Algebra.Projectivization.Veronese
+public import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
+
+import Mathlib.Algebra.MvPolynomial.Funext
 
 /-!
 # The Veronese map is a closed analytic embedding
@@ -54,6 +57,9 @@ and the Veronese map of positive degree is injective, it is a closed embedding
 * `Projectivization.isSmoothEmbedding_map_comp_veronese`: for positive degree it is a `C^r`
   embedding over `ℝ` or `ℂ`, with closed image by
   `Projectivization.isClosedEmbedding_map_comp_veronese`.
+* `TauCeti.exists_map_veronese_mem_affineOpen_iff`: a hypersurface `{g = 0}` of degree `e` is
+  the preimage of a hyperplane under the Veronese map of degree `e`, read through a suitable
+  linear isomorphism.
 
 ## References
 
@@ -157,3 +163,63 @@ theorem isSmoothEmbedding_map_comp_veronese (hd : d ≠ 0)
 end RCLike
 
 end Projectivization
+
+/-! ### Hypersurfaces as hyperplane sections -/
+
+namespace TauCeti
+
+open MvPolynomial
+open scoped Matrix
+
+/-- **A hypersurface is a hyperplane section through the Veronese map.** For a nonzero
+homogeneous polynomial `g` of degree `e`, the Veronese map of degree `e`, read through a suitable
+linear isomorphism `f` of its space of homogeneous coordinates, sends a point of `ℂℙⁿ` into the
+standard affine open `U_i` exactly when it lies off the hypersurface `{g = 0}`. So the hypersurface
+`{g = 0}` is the preimage of the hyperplane `{x_i = 0}` under this map. -/
+theorem exists_map_veronese_mem_affineOpen_iff {n e : ℕ} {g : MvPolynomial (Fin (n + 1)) ℂ}
+    (hg : g.IsHomogeneous e) (hg0 : g ≠ 0) :
+    ∃ (i : Fin (veroneseDim (n + 1) e - 1 + 1))
+      (f : (Fin (veroneseDim (n + 1) e) → ℂ) →ₗ[ℂ] Fin (veroneseDim (n + 1) e - 1 + 1) → ℂ)
+      (hf : Injective f), ∀ x : ℙ ℂ (Fin (n + 1) → ℂ),
+        Projectivization.map f hf (Projectivization.veronese ℂ e x) ∈
+            Projectivization.affineOpen i ↔
+          x ∉ complexProjectiveZeroLocus fun _ : Unit ↦ g := by
+  set K := veroneseDim (n + 1) e
+  -- The coefficient vector `ℓ` of the linear form `veroneseLinearForm e g`, and its reindexing
+  -- `r ℓ` by `Fin (K - 1 + 1)`.
+  let ℓ : Fin K → ℂ := fun k ↦ (veroneseLinearForm e g).coeff (Finsupp.single k 1)
+  let r := Projectivization.finSubOneAddOneLinearEquiv ℂ K
+  have hℓ (w : Fin K → ℂ) : r ℓ ⬝ᵥ r w = eval w (veroneseLinearForm e g) := by
+    rw [eval_veroneseLinearForm, dotProduct]
+    exact (Fintype.sum_equiv (finCongr (Nat.sub_one_add_one (NeZero.ne K)))
+      (fun k ↦ r ℓ k * r w k) (fun k ↦ ℓ k * w k) fun _ ↦ by simp [r]).trans
+      (Finset.sum_congr rfl fun k _ ↦ congrArg (· * w k) (coeff_single_veroneseLinearForm e g k))
+  have hℓ0 : r ℓ ≠ 0 := by
+    obtain ⟨v, hv⟩ : ∃ v, eval v g ≠ 0 := by
+      by_contra! h
+      exact hg0 (MvPolynomial.funext fun v ↦ by simp [h v])
+    intro h0
+    exact hv (by rw [← eval_veroneseMonomials_veroneseLinearForm hg, ← hℓ, h0, zero_dotProduct])
+  obtain ⟨i, φ, hφ⟩ := exists_mapProjectivization_notMem_affineOpen_iff hℓ0
+  refine ⟨i, (φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap,
+    φ.injective.comp r.injective, fun x ↦ ?_⟩
+  -- The hypersurface `{g = 0}` is the Veronese pull-back of the hyperplane
+  -- `{veroneseLinearForm e g = 0}`, so it suffices to compare at the image point `[w]`.
+  rw [← Projectivization.preimage_veronese_complexProjectiveZeroLocus_veroneseLinearForm
+    (p := fun _ : Unit ↦ g) fun _ ↦ hg, Set.mem_preimage]
+  generalize Projectivization.veronese ℂ e x = y
+  induction y using Projectivization.ind with | h w hw => ?_
+  have hrw : r w ≠ 0 := (LinearEquiv.map_ne_zero_iff r).2 hw
+  -- The image of `[w]` is `φ [r w]`.
+  have hmk (h) : Projectivization.mk ℂ
+      (((φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap) w) h =
+        φ.mapProjectivization (Projectivization.mk ℂ _ hrw) := by
+    rw [ContinuousLinearEquiv.mapProjectivization_mk]
+    simp
+  rw [Projectivization.map_mk, hmk, ← not_iff_not, not_not, hφ,
+    complexProjectiveZeroLocus_mk_iff fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _,
+    complexProjectiveZeroLocus_mk_iff fun _ ↦ isHomogeneous_veroneseLinearForm e g]
+  simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const, hℓ,
+    -eval_veroneseLinearForm]
+
+end TauCeti

@@ -18,7 +18,10 @@ kernels are the existing eigenspaces, rather than new carriers for the type comp
 
 Conjugation exchanges the projections, and scalar extension of a map intertwining almost
 complex structures commutes with both. The pure-tensor formulas fix the normalization of
-`v ↦ v^(1,0)`; its restriction to the real vectors is injective. These are the fibrewise
+`v ↦ v^(1,0)`; on a real vector the projections are its `(1,0)`- and `(0,1)`-parts, and the
+restriction of `v ↦ v^(1,0)` to the real vectors is injective. The real and imaginary parts of the
+projections of `u` are given by those of `u` and `J`, which is how smoothness of the projections
+of a complexified vector bundle is checked. These are the fibrewise
 operations for complex tangent type decompositions.
 
 The conventions follow Demailly, *Complex Analytic and Differential Geometry*, Chapter I,
@@ -203,6 +206,53 @@ theorem antiholomorphicProjection_tmul (J : AlmostComplexStructure V) (c : ℂ) 
     J.antiholomorphicProjection (c ⊗ₜ[ℝ] v) =
       (2 : ℂ)⁻¹ • (c ⊗ₜ[ℝ] v + (Complex.I * c) ⊗ₜ[ℝ] J v) := by
   simp [antiholomorphicProjection_apply, TensorProduct.smul_tmul', smul_eq_mul]
+
+/-- On a real vector, the `(1,0)` projection is the `(1,0)`-part `v^(1,0) = (v - i J v) / 2`. -/
+@[simp]
+theorem holomorphicProjection_one_tmul (J : AlmostComplexStructure V) (v : V) :
+    J.holomorphicProjection (1 ⊗ₜ[ℝ] v) = J.holomorphicPart v := by
+  simp [holomorphicProjection_tmul, holomorphicPart_apply, TensorProduct.smul_tmul']
+
+/-- On a real vector, the `(0,1)` projection is the `(0,1)`-part `v^(0,1) = (v + i J v) / 2`. -/
+@[simp]
+theorem antiholomorphicProjection_one_tmul (J : AlmostComplexStructure V) (v : V) :
+    J.antiholomorphicProjection (1 ⊗ₜ[ℝ] v) = J.antiholomorphicPart v := by
+  simp [antiholomorphicProjection_tmul, antiholomorphicPart_apply, TensorProduct.smul_tmul']
+
+/-- The real part of the `(1,0)` component of `u` is `(Re u + J (Im u)) / 2`. -/
+@[simp]
+theorem realPart_holomorphicProjection (J : AlmostComplexStructure V) (u : ℂ ⊗[ℝ] V) :
+    realPart V (J.holomorphicProjection u) =
+      (2⁻¹ : ℝ) • (realPart V u + J (imaginaryPart V u)) := by
+  obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+  simp [holomorphicProjection_tmul, smul_add]
+
+/-- The imaginary part of the `(1,0)` component of `u` is `(Im u - J (Re u)) / 2`. -/
+@[simp]
+theorem imaginaryPart_holomorphicProjection (J : AlmostComplexStructure V) (u : ℂ ⊗[ℝ] V) :
+    imaginaryPart V (J.holomorphicProjection u) =
+      (2⁻¹ : ℝ) • (imaginaryPart V u - J (realPart V u)) := by
+  obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+  simp [holomorphicProjection_tmul]
+  module
+
+/-- The real part of the `(0,1)` component of `u` is `(Re u - J (Im u)) / 2`. -/
+@[simp]
+theorem realPart_antiholomorphicProjection (J : AlmostComplexStructure V) (u : ℂ ⊗[ℝ] V) :
+    realPart V (J.antiholomorphicProjection u) =
+      (2⁻¹ : ℝ) • (realPart V u - J (imaginaryPart V u)) := by
+  obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+  simp [antiholomorphicProjection_tmul]
+  module
+
+/-- The imaginary part of the `(0,1)` component of `u` is `(Im u + J (Re u)) / 2`. -/
+@[simp]
+theorem imaginaryPart_antiholomorphicProjection (J : AlmostComplexStructure V) (u : ℂ ⊗[ℝ] V) :
+    imaginaryPart V (J.antiholomorphicProjection u) =
+      (2⁻¹ : ℝ) • (imaginaryPart V u + J (realPart V u)) := by
+  obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+  simp [antiholomorphicProjection_tmul]
+  module
 
 /-- Canonical conjugation exchanges the two type projections. -/
 @[simp]

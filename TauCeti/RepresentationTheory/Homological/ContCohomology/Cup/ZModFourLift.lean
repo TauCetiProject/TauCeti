@@ -141,7 +141,7 @@ private noncomputable def carryFourCochain : (homogeneousCochains (trivialFp 2 G
   ⟨ContinuousMap.curry ⟨fun q : G × G ↦
       (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd (φ (q.1⁻¹ * q.2)))), by
       have hc : Continuous fun q : G × G ↦ q.1⁻¹ * q.2 := by fun_prop
-      exact (continuous_of_discreteTopology (α := Multiplicative (ZMod 4))
+      exact (continuous_of_discreteTopology (X := Multiplicative (ZMod 4))
         (f := fun z ↦ (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd z)))).comp
           (φ.continuous.comp hc)⟩, fun g ↦ by
     ext h k
@@ -292,35 +292,35 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
           Multiplicative.toAdd (χ a) := by
   -- The projection `G → G^{ab} ≅ A`, kept opaque so that rewriting does not unfold it.
   obtain ⟨π, hπ_apply⟩ : ∃ π : G →ₜ* A, ∀ g, π g = e (g : TopologicalAbelianization G) :=
-    ⟨(e : TopologicalAbelianization G →ₜ* A).comp
-      (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure), fun g ↦ by
+    ⟨e.toContinuousMonoidHom.comp
+      (QuotientTopGroup.mk (commutator G).topologicalClosure), fun g ↦ by
         -- Evaluate the bundled composite so the public quotient-projection evaluation lemma is
         -- visible; the opaque projection is not unfolded.
-        change e (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure g) = _
-        rw [Subgroup.quotientMkContinuousMonoidHom_apply]⟩
+        change e (QuotientTopGroup.mk (commutator G).topologicalClosure g) = _
+        rw [QuotientTopGroup.mk_apply]⟩
   have hsurj : Function.Surjective π := fun a ↦ by
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (e.symm a)
     exact ⟨g, by rw [hπ_apply, hg, ContinuousMulEquiv.apply_symm_apply]⟩
   refine ⟨fun h χ ↦ ?_, fun h χ ↦ ?_⟩
   · obtain ⟨φ, hφ⟩ := h (Additive.ofMul (χ.comp π))
     rw [φ.zmodFourReduction_eq_iff] at hφ
-    refine ⟨(TopologicalAbelianization.lift φ).comp (e.symm : A →ₜ* TopologicalAbelianization G),
+    refine ⟨(TopologicalAbelianization.lift φ).comp e.symm.toContinuousMonoidHom,
       fun a ↦ ?_⟩
     obtain ⟨g, rfl⟩ := hsurj a
     rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, hπ_apply,
-      ContinuousMonoidHom.coe_coe, ContinuousMulEquiv.symm_apply_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply,
       TopologicalAbelianization.lift_mk, hφ g, toMul_ofMul, ContinuousMonoidHom.coe_comp,
       Function.comp_apply, hπ_apply]
   · obtain ⟨χ', rfl⟩ : ∃ χ' : G →ₜ* Multiplicative (ZMod 2), Additive.ofMul χ' = χ :=
       ⟨Additive.toMul χ, rfl⟩
     obtain ⟨φ, hφ⟩ := h ((TopologicalAbelianization.lift χ').comp
-      (e.symm : A →ₜ* TopologicalAbelianization G))
+      e.symm.toContinuousMonoidHom)
     refine ⟨φ.comp π, (φ.comp π).zmodFourReduction_eq_iff _ |>.2 fun g ↦ ?_⟩
     -- The two sides are compared up to definitional unfolding of `comp` and of the coercions,
     -- because the monoid instance on `Multiplicative (ZMod 2)` produced by
     -- `TopologicalAbelianization.lift` differs syntactically from the quantified one.
     have h₂ : ((TopologicalAbelianization.lift χ').comp
-        (e.symm : A →ₜ* TopologicalAbelianization G)) (π g) = χ' g := by
+        e.symm.toContinuousMonoidHom) (π g) = χ' g := by
       rw [hπ_apply]
       exact (congrArg (TopologicalAbelianization.lift χ') (e.symm_apply_apply _)).trans
         (TopologicalAbelianization.lift_mk χ' g)

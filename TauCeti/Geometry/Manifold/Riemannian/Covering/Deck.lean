@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Geometry.Manifold.Quotient.Covering
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 
 /-!
 # Deck transformations of Riemannian quotient coverings
@@ -29,6 +31,7 @@ that `G` acts by isometries is needed: it follows from `q` being a local isometr
   the Riemannian inner product.
 * `IsQuotientCoveringMap.deckIsometry`: the deck transformation `x ↦ g • x` as a Riemannian
   isometry of `M`, with `IsQuotientCoveringMap.coe_deckIsometry`.
+* `IsQuotientCoveringMap.isIsometricSMul`: the deck action preserves the induced distances.
 
 ## References
 
@@ -44,6 +47,8 @@ open scoped ContDiff Manifold InnerProductSpace
 noncomputable section
 
 namespace IsQuotientCoveringMap
+
+section DeckMaps
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -100,5 +105,23 @@ theorem coe_deckIsometry (hq : IsQuotientCoveringMap q G)
     ⇑(hq.deckIsometry hf g) = (g • ·) :=
   letI := hq.contMDiffConstSMul_of_isLocalRiemannianIsometry hf
   TauCeti.RiemannianIsometry.coe_constSMul
+
+end DeckMaps
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+  {G : Type*} [Group G] [MulAction G M] {q : M → N}
+
+/-- A Riemannian quotient covering that is a local isometry has an isometric deck action. -/
+theorem isIsometricSMul (hq : IsQuotientCoveringMap q G)
+    (hf : TauCeti.IsLocalRiemannianIsometry I I' q) : IsIsometricSMul G M :=
+  ⟨fun g ↦ by simpa only [coe_deckIsometry] using IsometryClass.isometry (hq.deckIsometry hf g)⟩
 
 end IsQuotientCoveringMap

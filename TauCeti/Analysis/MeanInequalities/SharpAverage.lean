@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+
+/-!
+# A sharp asymmetric bound for powers of arithmetic means
+
+For `r > 1` and nonnegative `a`, `c`, weighted convexity gives
+`((a + c) / 2) ^ r ≤ a ^ r + (2 ^ (r / (r - 1)) - 1) ^ (1 - r) * c ^ r`.
+The coefficient of `c ^ r` is attained at `a = c / (2 ^ (r / (r - 1)) - 1)`.
+We record the equality calculation alongside the bound.
+-/
+
+public section
+
+namespace TauCeti
+
+/-- A sharp asymmetric bound on the real power of an arithmetic mean.
+The coefficient of `a ^ r` is one; equality holds when
+`a = c / (2 ^ (r / (r - 1)) - 1)`. -/
+theorem add_div_two_rpow_le {r : ℝ} (hr : 1 < r) {a c : ℝ}
+    (ha : 0 ≤ a) (hc : 0 ≤ c) :
+    ((a + c) / 2) ^ r ≤ a ^ r + (2 ^ (r / (r - 1)) - 1) ^ (1 - r) * c ^ r := by
+  let A : ℝ := 2 ^ (r / (r - 1))
+  have hA : 1 < A := by linarith [self_lt_rpow_div_sub_one (by norm_num : (1 : ℝ) < 2) hr]
+  have hk : 0 < A - 1 := sub_pos.mpr hA
+  have hpow : A ^ r = 2 ^ r * A := rpow_div_sub_one_rpow (by norm_num) hr.ne'
+  have h := (convexOn_rpow hr.le).2
+    (by positivity : 0 ≤ A * a / 2) (by positivity : 0 ≤ A * c / (2 * (A - 1)))
+    (by positivity : 0 ≤ 1 / A) (by positivity : 0 ≤ (A - 1) / A)
+    (by field_simp; ring : 1 / A + (A - 1) / A = 1)
+  simp only [smul_eq_mul] at h
+  have havg : 1 / A * (A * a / 2) + (A - 1) / A * (A * c / (2 * (A - 1))) =
+      (a + c) / 2 := by field_simp
+  rw [havg] at h
+  rw [Real.rpow_one_sub' hk.le (sub_ne_zero.mpr hr.ne)]
+  convert h using 1
+  rw [Real.div_rpow (by positivity) (by norm_num), Real.mul_rpow (by positivity) ha,
+    Real.div_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) hc,
+    Real.mul_rpow (by norm_num) hk.le, hpow]
+  field_simp
+
+/-- The difference between the power of `(t + 1) / 2` and the power of `t`,
+for `t = (2 ^ (r / (r - 1)) - 1)⁻¹`, is the sharp coefficient in
+`add_div_two_rpow_le`. -/
+theorem add_one_div_two_rpow_sub_rpow_inv_sub_one {r : ℝ} (hr : 1 < r) :
+    (((2 ^ (r / (r - 1)) - 1)⁻¹ + 1) / 2) ^ r -
+      ((2 ^ (r / (r - 1)) - 1)⁻¹ : ℝ) ^ r =
+        (2 ^ (r / (r - 1)) - 1) ^ (1 - r) := by
+  let A : ℝ := 2 ^ (r / (r - 1))
+  have hA : 1 < A := by linarith [self_lt_rpow_div_sub_one (by norm_num : (1 : ℝ) < 2) hr]
+  have hk : 0 < A - 1 := sub_pos.mpr hA
+  have havg : ((A - 1)⁻¹ + 1) / 2 = A / (2 * (A - 1)) := by field_simp; ring
+  rw [havg, Real.div_rpow (by positivity) (by positivity),
+    Real.mul_rpow (by norm_num) hk.le, Real.inv_rpow hk.le,
+    Real.rpow_one_sub' hk.le (sub_ne_zero.mpr hr.ne),
+    rpow_div_sub_one_rpow (by norm_num) hr.ne']
+  field_simp
+  ring
+
+end TauCeti

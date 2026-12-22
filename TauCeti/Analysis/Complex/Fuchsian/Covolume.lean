@@ -62,6 +62,7 @@ generic `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul` and
 public section
 
 open MeasureTheory MulAction Set UpperHalfPlane TauCeti
+open UpperHalfPlane (I)
 
 open scoped MatrixGroups Pointwise ENNReal
 
@@ -161,10 +162,10 @@ theorem card_mul_volume_ball_le_covolume [DiscreteTopology Γ] {ι : Type*} (s :
     {y : ι → ℍ} {r : ℝ}
     (h : ∀ k ∈ Γ, ∀ i ∈ s, ∀ j ∈ s, ∀ z : ℍ, dist z (k • y i) < r → dist z (y j) < r →
       k = 1 ∧ i = j) :
-    s.card * volume (Metric.ball I r) ≤ covolume Γ ℍ := by
+    s.card * volume (Metric.ball UpperHalfPlane.I r) ≤ covolume Γ ℍ := by
   set t := ⋃ i ∈ s, Metric.ball (y i) r
   obtain ⟨F, -, -, hF⟩ := exists_isFundamentalDomain Γ
-  have hvol : volume t = s.card * volume (Metric.ball I r) := by
+  have hvol : volume t = s.card * volume (Metric.ball UpperHalfPlane.I r) := by
     rw [measure_biUnion_finset (fun i hi j hj hne ↦ ?_) fun i _ ↦ measurableSet_ball]
     · rw [Finset.sum_congr rfl fun i _ ↦
         measure_ball_eq_measure_ball (G := PSL(2, ℝ)) volume (y i) I r]
@@ -191,20 +192,9 @@ is cofinite exactly when `Γ` is cofinite and `Δ` has finite index in `Γ`. -/
 theorem isCofinite_iff_isCofinite_and_finiteIndex [DiscreteTopology Γ] {Δ : Subgroup PSL(2, ℝ)}
     (h : Δ ≤ Γ) :
     Δ.IsCofinite ↔ Γ.IsCofinite ∧ (Δ.subgroupOf Γ).FiniteIndex := by
-  have hΔ : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h
-  have hcard : (ENat.card (Γ ⧸ Δ.subgroupOf Γ) : ℝ≥0∞) ≠ 0 := by simp
-  rw [finiteIndex_iff_finite_quotient, ← ENat.card_lt_top]
-  constructor
-  · rintro ⟨-, hne⟩
-    rw [MeasureTheory.covolume_eq_card_mul_covolume h] at hne
-    refine ⟨⟨inferInstance, fun htop ↦ hne (by rw [htop, ENNReal.mul_top hcard])⟩,
-      lt_top_iff_ne_top.mpr fun htop ↦ hne ?_⟩
-    rw [htop]
-    simpa using ENNReal.top_mul (Γ.covolume_pos).ne'
-  · rintro ⟨hΓ, hfin⟩
-    refine ⟨hΔ, ?_⟩
-    rw [MeasureTheory.covolume_eq_card_mul_covolume h]
-    exact ENNReal.mul_ne_top (by simpa [lt_top_iff_ne_top] using hfin) hΓ.covolume_ne_top
+  have : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h
+  simp only [isCofinite_iff_covolume_ne_top]
+  exact covolume_ne_top_iff_of_le h Γ.covolume_pos.ne'
 
 end Subgroup
 

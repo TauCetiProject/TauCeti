@@ -78,7 +78,7 @@ private theorem flat_quotientMk_comp_stalkPrecomp_smoothingEquation_node (b : E)
         (contMDiff_iff_contDiff.mpr (by fun_prop)) ((b, 0), 0)) := by
     ext t
     rw [RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, RingHom.comp_apply, Ideal.quotientEquiv_mk,
+      RingHom.coe_coe, RingHom.comp_apply, Ideal.quotientEquiv_mk,
       RingEquiv.ofBijective_apply, ← stalkPrecomp_comp]
     -- `Prod.fst ∘ (fun z ↦ (z.1.1, z.1.2, z.2))` is literally `fun z ↦ z.1.1`.
     rfl

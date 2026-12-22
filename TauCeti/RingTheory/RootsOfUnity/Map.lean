@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.RootsOfUnity.PPower
+import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
 # Maps on groups of `p`-power roots of unity
@@ -67,20 +68,13 @@ theorem pPowerRootsOfUnityMap_injective (f : K →* L)
 /-- A monoid isomorphism identifies its two groups of `p`-power roots of unity. -/
 noncomputable def pPowerRootsOfUnityEquiv (f : K ≃* L) :
     pPowerRootsOfUnity p K ≃* pPowerRootsOfUnity p L :=
-  MulEquiv.ofBijective (pPowerRootsOfUnityMap p f.toMonoidHom) ⟨
-    pPowerRootsOfUnityMap_injective p f.toMonoidHom f.injective,
-    by
-      intro x
-      refine ⟨pPowerRootsOfUnityMap p f.symm.toMonoidHom x, ?_⟩
-      apply Subtype.ext
-      apply Units.ext
-      simp⟩
+  (Units.mapEquiv f).primaryComponent p
 
 /-- The group isomorphism acts by the given monoid isomorphism on units. -/
 @[simp] theorem pPowerRootsOfUnityEquiv_apply (f : K ≃* L)
     (x : pPowerRootsOfUnity p K) :
-    (pPowerRootsOfUnityEquiv p f x : Lˣ) = Units.map f.toMonoidHom x := by
-  exact pPowerRootsOfUnityMap_apply p f.toMonoidHom x
+    (pPowerRootsOfUnityEquiv p f x : Lˣ) = Units.map f.toMonoidHom x :=
+  MulEquiv.coe_primaryComponent_apply _ p x
 
 /-- The inverse root-group equivalence is induced by the inverse monoid equivalence. -/
 @[simp] theorem pPowerRootsOfUnityEquiv_symm (f : K ≃* L) :

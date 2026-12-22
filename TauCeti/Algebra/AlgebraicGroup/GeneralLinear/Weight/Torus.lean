@@ -17,6 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
 
 /-!
 # Weight tori in the general linear group scheme
@@ -136,10 +137,12 @@ theorem pointsMulEquiv_comp_weightTorusCoordinateBialgHom [Fintype sigma]
     (wt : Fin N → sigma → ℤ) (A : CommAlgCat.{w} S)
     (q : WithConv (MonoidAlgebra S (Multiplicative (sigma →₀ ℤ)) →ₐ[S] A)) :
     pointsMulEquiv N (toConv (q.ofConv.comp (weightTorusCoordinateBialgHom wt).toAlgHom)) =
-      diagGL fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv q) (wt i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv q)
+          (wt i) := by
   apply Units.ext
   rw [pointsMulEquiv_apply, weightTorusCoordinateBialgHom_def,
-    DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap, diagGL_coe]
+    DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   exact congrArg (fun s : Aˣ ↦ (s : A))
@@ -601,7 +604,8 @@ theorem pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap [Fintype κ]
       (R := R) (H := MonoidAlgebra R (SplitTorus.characterGroup κ)) A) :
     pointsMulEquiv N
         ((CommHopfAlgCat.Hom.mapPointsFunctor (weightTorusCoordinateMap (R := R) wt)).app A p) =
-      diagGL fun i => torusCharacter (SplitTorus.pointsMulEquiv p) (wt i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter (SplitTorus.pointsMulEquiv p)
+          (wt i) := by
   rw [mapPointsFunctor_weightTorusCoordinateMap_app, pointsMulEquiv_diagonalTorusPoints]
   congr 1
   funext i
@@ -617,13 +621,15 @@ theorem pointsMulEquiv_mapPointsFunctor_weightTorusBaseChangeCoordinateMap [Fint
     pointsMulEquiv N
         ((CommHopfAlgCat.Hom.mapPointsFunctor
           (weightTorusBaseChangeCoordinateMap R K wt)).app A p) =
-      diagGL fun i => torusCharacter (SplitTorus.pointsMulEquiv p) (wt i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter (SplitTorus.pointsMulEquiv p)
+          (wt i) := by
   -- The categorical point formula requires the base ring and torus index in one universe.
   -- Pass through the direct bialgebra map to allow the larger universe of `K`.
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, hom_weightTorusBaseChangeCoordinateMap]
   apply Units.ext
   rw [pointsMulEquiv_apply, weightTorusCoordinateBialgHom_def,
-    DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap, diagGL_coe]
+    DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   exact congrArg (fun s : Aˣ ↦ (s : A))
@@ -652,7 +658,7 @@ theorem weightTorusCoordinateMap_determinantGroupLike [Finite κ]
     (CommHopfAlgCat.Hom.mapPointsFunctor f).app A q
   have hdet := point_apply_determinantGroupLike (R := R) (n := N) p
   have hpoint : pointToGeneralLinear N p =
-      TauCeti.diagGL fun i =>
+      Matrix.GeneralLinearGroup.diagonal fun i =>
         TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q) (wt i) := by
     calc
       pointToGeneralLinear N p = pointsMulEquiv N p :=
@@ -667,7 +673,7 @@ theorem weightTorusCoordinateMap_determinantGroupLike [Finite κ]
           rw [← hdet]
           dsimp only [p]
           rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, hq, AlgHom.id_apply]
-    _ = Matrix.det (TauCeti.diagGL fun i =>
+    _ = Matrix.det (Matrix.GeneralLinearGroup.diagonal fun i =>
         TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q) (wt i)).val := by
           exact congrArg (fun g => Matrix.det g.val) hpoint
     _ = 1 := by
@@ -730,19 +736,11 @@ theorem weightDiagonalUnits_apply {A : Type v} [CommMonoid A] (w : Fin N → ℤ
     (t : Aˣ) (i : Fin N) : weightDiagonalUnits w t i = t ^ w i := by
   rw [weightDiagonalUnits, MonoidHom.pi_apply, zpowGroupHom_apply]
 
-/-- The rank-one character group algebra, presented as Laurent polynomials. -/
-private noncomputable def rankOneCharacterBialgEquiv :
-    MonoidAlgebra R (Multiplicative (ULift.{u} Unit →₀ ℤ)) ≃ₐc[R]
-      LaurentPolynomial R :=
-  (MonoidAlgebra.domCongrBialgEquiv R R
-      (AddEquiv.toMultiplicative (Finsupp.uniqueAddEquiv (ULift.up ())))).trans
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm
-
 /-- The coordinate Hopf-algebra morphism of the cocharacter with weights `w`. -/
 private noncomputable def weightCocharacterCoordinateMap (w : Fin N → ℤ) :
     coordinateHopfAlgebra R N ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R) :=
   weightTorusCoordinateMap (R := R) (fun i _ ↦ w i) ≫
-    _root_.CommHopfAlgCat.ofHom (rankOneCharacterBialgEquiv (R := R)).toBialgHom
+    _root_.CommHopfAlgCat.ofHom (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).toBialgHom
 
 /-- The cocharacter of `GL_N` acting on the `i`-th coordinate with integer weight `w i`. -/
 noncomputable def weightCocharacter (w : Fin N → ℤ) :
@@ -756,7 +754,7 @@ noncomputable def weightCocharacterPoints (w : Fin N → ℤ) :
     WithConv (LaurentPolynomial R →ₐ[R] A) →*
       WithConv (coordinateHopfAlgebra R N →ₐ[R] A) :=
   (pointsMulEquiv (R := R) (A := A) N).symm.toMonoidHom.comp <|
-    (diagGL (k := A)).comp <|
+    (Matrix.GeneralLinearGroup.diagonal (R := A)).comp <|
       (weightDiagonalUnits w).comp
         (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).toMonoidHom
 
@@ -764,25 +762,9 @@ noncomputable def weightCocharacterPoints (w : Fin N → ℤ) :
 theorem pointsMulEquiv_weightCocharacterPoints (w : Fin N → ℤ)
     (f : WithConv (LaurentPolynomial R →ₐ[R] A)) :
     pointsMulEquiv N (weightCocharacterPoints w f) =
-      diagGL (weightDiagonalUnits w (MultiplicativeGroup.pointsMulEquiv f)) := by
+      Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w
+          (MultiplicativeGroup.pointsMulEquiv f)) := by
   simp [weightCocharacterPoints]
-
-private theorem rankOneCharacterBialgEquiv_single :
-    rankOneCharacterBialgEquiv (R := R)
-        (MonoidAlgebra.single
-          (Multiplicative.ofAdd (Finsupp.single (ULift.up ()) 1)) 1) =
-      LaurentPolynomial.T 1 := by
-  rw [rankOneCharacterBialgEquiv]
-  apply (AlgEquiv.symm_apply_eq
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toAlgEquiv).mpr
-  -- `simp` does not unfold `domCongrBialgEquiv`, so expose its underlying `domCongr`.
-  change MonoidAlgebra.domCongr R R
-      (AddEquiv.toMultiplicative (Finsupp.uniqueAddEquiv (ULift.up ())))
-        (MonoidAlgebra.single
-          (Multiplicative.ofAdd (Finsupp.single (ULift.up ()) 1)) 1) =
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toAlgEquiv (LaurentPolynomial.T 1)
-  simpa using
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := R) (A := R) (M := ℤ) 1 1).symm
 
 private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N → ℤ)
     (A : CommAlgCat.{v} R) (f : WithConv (LaurentPolynomial R →ₐ[R] A)) :
@@ -793,7 +775,7 @@ private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N �
       (MonoidAlgebra R (Multiplicative (ULift.{u} Unit →₀ ℤ)) →ₐ[R] A) :=
     (CommHopfAlgCat.Hom.mapPointsFunctor
       (_root_.CommHopfAlgCat.ofHom
-        (rankOneCharacterBialgEquiv (R := R)).toBialgHom)).app A f
+        (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).toBialgHom)).app A f
   rw [weightCocharacterCoordinateMap,
     CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
   -- Normalize the remaining functorial precomposition to the map induced by the weight torus;
@@ -810,7 +792,7 @@ private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N �
     simp only [q, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       WithConv.ofConv_toConv, AlgHom.comp_apply]
     congr 1
-    exact rankOneCharacterBialgEquiv_single (R := R)
+    simp
   apply (pointsMulEquiv (R := R) (A := A) N).injective
   rw [pointsMulEquiv_diagonalTorusPoints,
     pointsMulEquiv_weightCocharacterPoints]
@@ -875,7 +857,7 @@ theorem schemePointsMulEquiv_weightTorus (wt : Fin N → κ → ℤ)
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
       (SplitTorus.groupScheme R κ).X) :
     schemePointsMulEquiv N A (p ≫ (weightTorus (R := R) wt).hom.hom) =
-      diagGL (fun i => torusCharacter
+      Matrix.GeneralLinearGroup.diagonal (fun i => torusCharacter
         (SplitTorus.schemePointsMulEquiv (R := R) (A := A) p) (wt i)) := by
   obtain ⟨q, rfl⟩ := (DiagonalizableGroup.groupSchemePointsMulEquiv
     (R := R) (A := A) (SplitTorus.characterGroup κ)).symm.surjective p

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Submonoid.MulAction
+public import TauCeti.Algebra.Ring.Subsemiring.Pointwise
 public import TauCeti.LinearAlgebra.LinearIndependent.Powers
-public import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -124,6 +124,32 @@ theorem exchangeProduct_mem
   | succ n ih => simpa only [exchangeProduct_succ', Units.val_mul] using mul_mem hE (hx _ ih)
 
 end TauCeti
+
+namespace Subsemiring
+
+open scoped Pointwise
+open ConjAct
+
+variable {B : Type*} [Semiring B] (C : Subsemiring B) {x y : Bˣ}
+
+/-- Ordered exchange products belong to a subsemiring normalized by the old coordinate
+whenever the exchange numerator does. -/
+theorem exchangeProduct_mem_of_toConjAct_smul_eq (hx : toConjAct x • C = C)
+    {E : Bˣ} (hE : (E : B) ∈ C) (n : ℕ) :
+    (↑(TauCeti.exchangeProduct x E n) : B) ∈ C :=
+  TauCeti.exchangeProduct_mem C x E
+    (fun _ hb ↦ by
+      simpa using C.zpow_mul_mul_zpow_neg_mem_of_toConjAct_smul_eq hx (-1) hb) hE n
+
+/-- If `x` normalizes `C` under conjugation and `y * x ∈ C`, then every ordered product
+`y ^ n * x ^ n` belongs to `C`. -/
+theorem pow_mul_pow_mem_of_mul_mem (hx : toConjAct x • C = C)
+    (hE : ((y * x : Bˣ) : B) ∈ C) (n : ℕ) :
+    (↑(y ^ n * x ^ n) : B) ∈ C := by
+  simpa only [TauCeti.exchangeProduct_def, mul_inv_cancel_right] using
+    C.exchangeProduct_mem_of_toConjAct_smul_eq hx hE n
+
+end Subsemiring
 
 namespace TauCeti
 

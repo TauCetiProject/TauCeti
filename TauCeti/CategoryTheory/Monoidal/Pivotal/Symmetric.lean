@@ -140,7 +140,7 @@ theorem trace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLe
       _ = h := by
           rw [coevaluation_braiding_comp_braiding_comp_evaluation_assoc, Iso.inv_hom_id,
             id_whiskerRight, Category.id_comp]
-  rw [trace_eq_leftTrace, trace_eq_leftTrace, leftTrace_tensorObj,
+  rw [trace_eq_leftTrace, trace_eq_leftTrace, leftTrace_tensorObj, leftPartialTrace_def,
     pivotalExactPairing_coevaluation_eq_braiding, key]
 
 section CyclicTrace

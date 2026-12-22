@@ -93,7 +93,7 @@ theorem map_toZMod_psiSeries (F : ℤ_[p]⟦X⟧) :
     (psiSeries_one_add_X_pow (p := p) m)))
   have hδ := hfg (dirac ℤ_[p] m)
   rw [amiceTransform_dirac, binomialSeries_nat] at hδ
-  simp only [Function.comp_apply, ContinuousMap.sub_apply, map_sub, sub_eq_zero]
+  simp only [Function.comp_apply, sub_apply, map_sub, sub_eq_zero]
   rw [← dirac_apply (R := ℤ_[p]) (m : ℤ_[p]) f, ← dirac_apply (R := ℤ_[p]) (m : ℤ_[p]) g,
     ← hδ.1, ← hδ.2, hm]
   split_ifs <;> simp_all

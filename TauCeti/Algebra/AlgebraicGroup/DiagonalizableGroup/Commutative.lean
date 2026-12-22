@@ -123,7 +123,7 @@ theorem groupLikeSpannedProperty_iff_isCocomm_and_forall_isSemisimplePoint :
     have hc : Coalgebra.IsCocomm k H := Coalgebra.IsCocomm.of_surjective e' e'.surjective
     refine ⟨hc, fun g ↦ ?_⟩
     exact (HopfAlgebra.isSemisimplePoint_mapDomain_iff e' g).mp
-      (isSemisimplePoint (BialgHom.mapDomain (e' : MonoidAlgebra k G →ₐc[k] H) g))
+      (isSemisimplePoint (BialgHom.mapDomain e'.toBialgHom g))
   · rintro ⟨hc, hss⟩
     let _ := hc
     rw [groupLikeSpannedProperty_iff]

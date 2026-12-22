@@ -6,52 +6,57 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 
 /-!
 # The field `ℚ(i)`, presented by a square root of `−1`
 
-Let `K` be a number field generated over `ℚ` by an algebraic integer `θ` with
-`minpoly ℤ θ = X² + 1`, that is `K = ℚ(i)` presented by a square root of `−1`. This file records
-the basic shape of this presentation, shared by the worked example: the defining identity
-`θ² = −1`, the minimal polynomial in the radicand form `X² − C (−1)` of the quadratic-field
-theory, and `[K : ℚ] = 2`.
+In any ring, an element `θ` with minimal polynomial `X² + 1` over `ℤ` squares to `−1` and
+is a unit. When `θ` is an algebraic integer generating a field `K` over `ℚ`, this gives a
+presentation of the Gaussian rationals `K = ℚ(i)` with `[K : ℚ] = 2`.
 
 ## Main results
 
-* `TauCeti.NumberField.GaussianRationals.sq_eq_neg_one`: `θ² = −1`.
-* `TauCeti.NumberField.GaussianRationals.isUnit`: `θ` is a unit, since `θ · (−θ) = 1`.
-* `TauCeti.NumberField.GaussianRationals.finrank_eq_two`: `[K : ℚ] = 2`.
+* `TauCeti.NumberField.GaussianRationals.minpoly_eq_X_sq_sub_C` expresses the polynomial
+  in the form `X² − C d` used by the quadratic-field theory.
+* `TauCeti.NumberField.GaussianRationals.sq_eq_neg_one` gives the identity `θ² = −1`.
+* `TauCeti.NumberField.GaussianRationals.isUnit` shows that `θ` is a unit.
+* `TauCeti.NumberField.GaussianRationals.finrank_eq_two` computes the degree of `ℚ(i)`.
 -/
 
 public section
 
 open Polynomial NumberField
-open scoped NumberField
 
 namespace TauCeti.NumberField.GaussianRationals
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
+section Ring
 
-omit [NumberField K] in
-/-- The minimal polynomial `X² + 1` in the radicand form `X² − C (−1)` of the quadratic-field
-theory. -/
-theorem minpoly_eq_X_sq_sub_C (hmin : minpoly ℤ θ = X ^ 2 + 1) :
-    minpoly ℤ θ = X ^ 2 - C (-1) := by
+variable {R : Type*} [Ring R] {θ : R} (hmin : minpoly ℤ θ = X ^ 2 + 1)
+
+include hmin
+
+/-- The minimal polynomial `X² + 1` in the quadratic presentation with radicand `−1`. -/
+theorem minpoly_eq_X_sq_sub_C : minpoly ℤ θ = X ^ 2 - C (-1) := by
   rw [hmin, map_neg, map_one, sub_neg_eq_add]
 
-omit [NumberField K] in
-/-- The defining identity `θ² = −1`. -/
-@[simp]
-theorem sq_eq_neg_one (hmin : minpoly ℤ θ = X ^ 2 + 1) : θ ^ 2 = -1 := by
-  rw [gen_sq (minpoly_eq_X_sq_sub_C hmin), map_neg, map_one]
+/-- An element with minimal polynomial `X² + 1` over `ℤ` squares to `−1`. -/
+theorem sq_eq_neg_one : θ ^ 2 = -1 := by
+  rw [Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C (minpoly_eq_X_sq_sub_C hmin),
+    map_neg, map_one]
 
-omit [NumberField K] in
-/-- `θ` is a unit of `𝓞 K`: `θ · (−θ) = 1`. -/
-theorem isUnit (hmin : minpoly ℤ θ = X ^ 2 + 1) : IsUnit θ :=
-  IsUnit.of_mul_eq_one (-θ) (by linear_combination -(sq_eq_neg_one hmin))
+/-- An element with minimal polynomial `X² + 1` over `ℤ` is a unit. -/
+theorem isUnit : IsUnit θ := by
+  rw [← isUnit_pow_iff two_ne_zero, sq_eq_neg_one hmin]
+  exact isUnit_one.neg
 
-/-- `ℚ(i)` has degree `2`. -/
+end Ring
+
+variable {K : Type*} [Field K] [CharZero K] {θ : 𝓞 K}
+
+/-- A field generated over `ℚ` by an algebraic integer with minimal polynomial `X² + 1`
+has degree two. -/
 theorem finrank_eq_two (hmin : minpoly ℤ θ = X ^ 2 + 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : Module.finrank ℚ K = 2 :=
   finrank_rat_eq_two (minpoly_eq_X_sq_sub_C hmin) hgen

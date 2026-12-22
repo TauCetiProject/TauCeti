@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.FieldTower
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -329,19 +329,7 @@ theorem relNumericallyTrivial_iff_numericallyTrivial {k : Type u} [Field k]
   have key (s : Spec (.of k)) :
       NumericallyTrivial ((Spec (.of k)).residueField s) (x.fiberToSpecResidueField s)
         (pullback (x.fiberι s) a) ↔ NumericallyTrivial k x a := by
-    -- The structure of `κ(s)` as a `k`-algebra, under which `Spec κ(s) ⟶ Spec k` is the
-    -- isomorphism `Spec κ(s) ⟶ Spec k` from the residue field.
-    let : Algebra k ((Spec (.of k)).residueField s) :=
-      (Spec.preimage ((Spec (.of k)).fromSpecResidueField s)).hom.toAlgebra
-    have he : Spec.map (CommRingCat.ofHom (algebraMap k ((Spec (.of k)).residueField s))) =
-        (Spec (.of k)).fromSpecResidueField s :=
-      Spec.map_preimage _
-    have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap k ((Spec (.of k)).residueField s)))) := by
-      rw [he]; infer_instance
-    have hbij : Function.Bijective (algebraMap k ((Spec (.of k)).residueField s)) :=
-      isIso_SpecMap_iff.mp this
-    have : FiniteDimensional k ((Spec (.of k)).residueField s) :=
-      .of_surjective (Algebra.linearMap k _) hbij.surjective
+    obtain ⟨_, _, he⟩ := Spec.exists_algebra_residueField s
     rw [← numericallyTrivial_iff_of_finiteDimensional (k := k), he, ← Scheme.Hom.fiber_fac,
       numericallyTrivial_pullback_iff_of_isIso]
   obtain ⟨s⟩ : Nonempty (Spec (.of k)) := inferInstanceAs (Nonempty (PrimeSpectrum k))

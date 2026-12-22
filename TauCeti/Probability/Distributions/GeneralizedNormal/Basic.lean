@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -311,13 +311,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a generalized normal law has a density. -/
 theorem hasPDF_of_hasLaw_generalizedNormalMeasure
     (hX : HasLaw X (generalizedNormalMeasure m s p) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_generalizedNormalPDF m s p).aemeasurable hX
+  hX.hasPDF (measurable_generalizedNormalPDF m s p).aemeasurable
 
 /-- The density of a generalized normal law is `generalizedNormalPDF`. -/
 theorem pdf_eq_generalizedNormalPDF_of_hasLaw_generalizedNormalMeasure
     (hX : HasLaw X (generalizedNormalMeasure m s p) P) :
     pdf X P volume =ᵐ[volume] generalizedNormalPDF m s p :=
-  pdf_eq_of_hasLaw_withDensity (measurable_generalizedNormalPDF m s p).aemeasurable hX
+  hX.pdf_eq (measurable_generalizedNormalPDF m s p).aemeasurable
 
 end Density
 

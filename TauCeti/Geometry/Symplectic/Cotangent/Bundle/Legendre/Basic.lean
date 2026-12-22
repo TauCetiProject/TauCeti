@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Convex.SecondDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -96,6 +97,9 @@ Riemannian metric (`TauCeti.isRegularLagrangian_mechanicalLagrangian`).
   `TauCeti.contMDiff_lagrangianEnergy`.
 * `TauCeti.fiberHessian`, `TauCeti.IsRegularLagrangian`: the fibre Hessian of a Lagrangian, and
   regular Lagrangians; `TauCeti.fiberHessian_apply_comm`: the fibre Hessian is symmetric.
+* `TauCeti.injective_legendreMap_of_fiberHessian_pos`,
+  `TauCeti.isRegularLagrangian_of_fiberHessian_pos`: positive definite fibre Hessians make the
+  Legendre map injective, and, in finite dimensions, the Lagrangian regular.
 * `TauCeti.mvfderiv_lagrangianEnergy_vertical`: the derivative of the energy along the vertical
   vector at `v` with fibre direction `u` is `∂²L/∂v∂v (u, v)`.
 * `TauCeti.isInvertible_mfderiv_legendreMap_iff`: the differential of `FL` is invertible exactly
@@ -330,6 +334,42 @@ theorem isRegularLagrangian_sub_comp_proj_iff {L : TangentBundle I M → 𝕜} {
   simp only [isRegularLagrangian_iff, fiberHessian_sub_comp_proj]
 
 end FiberHessian
+
+section PositiveDefinite
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {L : TangentBundle I M → ℝ}
+
+/-- **A Lagrangian with positive definite fibre Hessians has an injective Legendre map**:
+`0 < ∂²L/∂v∂v (u, u)` for every tangent vector `v` and every nonzero `u` in its tangent space
+forces `FL(v) ≠ FL(w)` for `v ≠ w`. No smoothness of `L` and no finite dimensionality is
+needed. -/
+theorem injective_legendreMap_of_fiberHessian_pos
+    (hpos : ∀ (v : TangentBundle I M) (u : TangentSpace I v.proj), u ≠ 0 →
+      0 < fiberHessian L v u u) :
+    Function.Injective (legendreMap L) := by
+  rintro ⟨x, a⟩ ⟨y, b⟩ h
+  obtain rfl : x = y := by simpa using congrArg TotalSpace.proj h
+  have hinj := injOn_fderiv_of_fderiv_fderiv_pos (η := fun w : E ↦ L (TotalSpace.mk' E x w))
+    convex_univ fun u _ w hw ↦ by
+      have hu := hpos (TotalSpace.mk' E x u) w hw
+      rwa [fiberHessian_def] at hu
+  have hsnd := eq_of_heq (TotalSpace.ext_iff.1 h).2
+  rw [legendreMap_snd, legendreMap_snd] at hsnd
+  obtain rfl : a = b := hinj (mem_univ a) (mem_univ b) hsnd
+  rfl
+
+/-- **A Lagrangian with positive definite fibre Hessians is regular**, on a finite-dimensional
+manifold: a bilinear form with `0 < ∂²L/∂v∂v (u, u)` for every `u ≠ 0` is invertible onto the
+dual. -/
+theorem isRegularLagrangian_of_fiberHessian_pos [FiniteDimensional ℝ E]
+    (hpos : ∀ (v : TangentBundle I M) (u : TangentSpace I v.proj), u ≠ 0 →
+      0 < fiberHessian L v u u) :
+    IsRegularLagrangian L :=
+  fun v ↦ ContinuousLinearMap.isInvertible_of_pos (hpos v)
+
+end PositiveDefinite
 
 section Differential
 
@@ -818,20 +858,29 @@ theorem extChartAt_legendreMap_extChartAt_symm (L : TangentBundle I M → ℝ) (
     rw [Bundle.extChartAt_symm_apply_of_mem_baseSet v (hwproj ▸ hb), ← hwproj,
       Trivialization.symmL_apply _ hb]
 
+/-- In the tangent-bundle chart at `v`, the pairing `FL(w)(w')` of the Legendre transform of a
+tangent vector `w` with coordinates `y` and a tangent vector `w'` in the same fibre, with
+coordinates `(y.1, u)`, is `∂_u ℓ(y)(u)`, for the local Lagrangian `ℓ = L ∘ (chart at v)⁻¹`. -/
+theorem legendreMap_snd_extChartAt_symm_apply (L : TangentBundle I M → ℝ)
+    (v : TangentBundle I M) {y : E × E} (hy : y ∈ (extChartAt I.tangent v).target) (u : E) :
+    (legendreMap L ((extChartAt I.tangent v).symm y)).snd
+        ((extChartAt I.tangent v).symm (y.1, u)).snd =
+      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 u := by
+  obtain ⟨hb, -⟩ := Manifold.extChartAt_tangent_symm_mem_baseSet_and_snd v hy
+  set w := (extChartAt I.tangent v).symm y
+  have hwproj : w.proj = (extChartAt I v.proj).symm y.1 := Bundle.proj_extChartAt_symm v hy
+  have h := congrArg Prod.snd (extChartAt_legendreMap_extChartAt_symm L v hy)
+  rw [CotangentBundle.extChartAt_apply] at h
+  rw [← h, Bundle.extChartAt_symm_apply_of_mem_baseSet v (hwproj ▸ hb), ← hwproj]
+  exact congrArg (legendreMap L w).snd (Trivialization.symmL_apply _ hb u).symm
+
 /-- In the tangent-bundle chart at `v`, the pairing `FL(w)(w)` in the energy of a tangent vector
 `w` with coordinates `y` is `∂_u ℓ(y)(y.2)`, for the local Lagrangian `ℓ = L ∘ (chart at v)⁻¹`. -/
 theorem legendreMap_snd_extChartAt_symm (L : TangentBundle I M → ℝ)
     (v : TangentBundle I M) {y : E × E} (hy : y ∈ (extChartAt I.tangent v).target) :
     (legendreMap L ((extChartAt I.tangent v).symm y)).snd ((extChartAt I.tangent v).symm y).snd =
-      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 y.2 := by
-  obtain ⟨hb, hw2⟩ := Manifold.extChartAt_tangent_symm_mem_baseSet_and_snd v hy
-  set w := (extChartAt I.tangent v).symm y
-  set e := trivializationAt E (TangentSpace I) v.proj
-  have h := congrArg Prod.snd (extChartAt_legendreMap_extChartAt_symm L v hy)
-  rw [CotangentBundle.extChartAt_apply] at h
-  rw [← h, ← hw2]
-  exact congrArg (legendreMap L w).snd
-    ((Trivialization.symmL_apply e hb _).trans (e.symm_proj_apply w hb)).symm
+      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 y.2 :=
+  legendreMap_snd_extChartAt_symm_apply L v hy y.2
 
 end Chart
 

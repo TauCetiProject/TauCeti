@@ -24,8 +24,8 @@ agree, `isScalarTower_completionExtensionAlgebra` also identifies the original c
 through the completed extension. The completed extension restricts to an injective local
 homomorphism `completionIntegersExtension` of completed valuation rings, whose algebra
 `completionIntegersExtensionAlgebra` is likewise installed locally and makes `𝒪̂_{P'}` a
-torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}` (`completionIntegersExtension_injective`,
-`isScalarTower_completionIntegers`, `isTorsionFree_completionIntegers`).
+torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}` (`isScalarTower_completionIntegersExtensionAlgebra`,
+`isTorsionFree_completionIntegers`).
 No finiteness, separability, or residue-field assumptions are needed.
 
 The construction uses Mathlib's `UniformSpace.Completion.mapRingHom`. The valuation-extension
@@ -183,7 +183,7 @@ theorem completionExtension_mem_integers {x : P.Completion}
     (hx : x ∈ P.completionPlace.integers) :
     P.completionExtension P' hP x ∈ P'.completionPlace.integers := by
   rw [mem_integers_iff, completionPlace_valuation, valuation_completionExtension]
-  exact pow_le_one' (by simpa using P.completionPlace.mem_integers_iff.mp hx) _
+  exact pow_le_one (by simpa using P.completionPlace.mem_integers_iff.mp hx) _
 
 /-- The map of completed valuation rings induced by the completed extension. -/
 noncomputable def completionIntegersExtension :

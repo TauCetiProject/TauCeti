@@ -13,7 +13,8 @@ public import Mathlib.Topology.VectorBundle.Basic
 Given a Mathlib coordinate core `Z : VectorBundleCore R B F ι`, this file transports its model
 fibre along a continuous linear equivalence `e : F ≃L[R] G` (`VectorBundleCore.congrModel`) and
 reparametrizes its chart index type along an equivalence `e : ι' ≃ ι`
-(`VectorBundleCore.reindex`).
+(`VectorBundleCore.reindex`). More generally `reindexWith` permits any chart map that
+retains a preferred chart at each point.
 
 `VectorBundleCore.congrModelHomeomorph` and `VectorBundleCore.reindexHomeomorph` identify the
 reconstructed total spaces with `Z.TotalSpace` over the identity of `B`, acting on each fibre by
@@ -163,17 +164,69 @@ section Reindex
 
 variable {ι' : Type*}
 
+/-- Use a family of charts indexed by `ι'`, retaining the preferred chart at each point. -/
+def reindexWith (Z : VectorBundleCore R B F ι) (r : ι' → ι) (i : B → ι')
+    (h : ∀ x, r (i x) = Z.indexAt x) : VectorBundleCore R B F ι' where
+  baseSet j := Z.baseSet (r j)
+  isOpen_baseSet j := Z.isOpen_baseSet (r j)
+  indexAt := i
+  mem_baseSet_at x := by rw [h]; exact Z.mem_baseSet_at x
+  coordChange j k := Z.coordChange (r j) (r k)
+  coordChange_self j := Z.coordChange_self (r j)
+  continuousOn_coordChange j k := Z.continuousOn_coordChange (r j) (r k)
+  coordChange_comp j k l := Z.coordChange_comp (r j) (r k) (r l)
+
+section
+
+variable (Z : VectorBundleCore R B F ι) (r : ι' → ι) (i : B → ι')
+  (h : ∀ x, r (i x) = Z.indexAt x)
+
+@[simp] theorem reindexWith_indexAt (x : B) : (Z.reindexWith r i h).indexAt x = i x := (rfl)
+
+theorem reindexWith_baseSet (j : ι') :
+    (Z.reindexWith r i h).baseSet j = Z.baseSet (r j) := (rfl)
+
+@[simp] theorem reindexWith_coordChange (j k : ι') (x : B) :
+    (Z.reindexWith r i h).coordChange j k x = Z.coordChange (r j) (r k) x := (rfl)
+
+/-- Retaining all preferred charts induces the identity-on-fibres
+homeomorphism of reconstructed total spaces over `B`. -/
+def reindexWithHomeomorph :
+    Z.TotalSpace ≃ₜ (Z.reindexWith r i h).TotalSpace where
+  toFun p := ⟨p.proj, p.snd⟩
+  invFun p := ⟨p.proj, p.snd⟩
+  left_inv p := by cases p; rfl
+  right_inv p := by cases p; rfl
+  continuous_toFun := by
+    refine continuous_iff_continuousAt.2 fun p₀ => ?_
+    rw [FiberBundle.continuousAt_totalSpace]
+    have hp₀ := (FiberBundle.continuousAt_totalSpace _ _).1
+      ((continuous_id (X := Z.TotalSpace)).continuousAt (x := p₀))
+    refine ⟨hp₀.1, ?_⟩
+    convert hp₀.2 using 1
+    funext p
+    simp [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, h]
+  continuous_invFun := by
+    refine continuous_iff_continuousAt.2 fun p₀ => ?_
+    rw [FiberBundle.continuousAt_totalSpace]
+    have hp₀ := (FiberBundle.continuousAt_totalSpace _ _).1
+      ((continuous_id (X := (Z.reindexWith r i h).TotalSpace)).continuousAt (x := p₀))
+    refine ⟨hp₀.1, ?_⟩
+    convert hp₀.2 using 1
+    funext p
+    simp [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, h]
+
+@[simp] theorem reindexWithHomeomorph_apply (p : Z.TotalSpace) :
+    Z.reindexWithHomeomorph r i h p = ⟨p.proj, p.snd⟩ := (rfl)
+
+@[simp] theorem reindexWithHomeomorph_symm_apply (p : (Z.reindexWith r i h).TotalSpace) :
+    (Z.reindexWithHomeomorph r i h).symm p = ⟨p.proj, p.snd⟩ := (rfl)
+
+end
+
 /-- Reparametrize the chart index type of a `VectorBundleCore` along `e : ι' ≃ ι`. -/
-def reindex (Z : VectorBundleCore R B F ι) (e : ι' ≃ ι) : VectorBundleCore R B F ι' where
-  baseSet i := Z.baseSet (e i)
-  isOpen_baseSet i := Z.isOpen_baseSet (e i)
-  indexAt x := e.symm (Z.indexAt x)
-  mem_baseSet_at x := by
-    simpa only [Equiv.apply_symm_apply] using Z.mem_baseSet_at x
-  coordChange i j x := Z.coordChange (e i) (e j) x
-  coordChange_self i x hx v := Z.coordChange_self (e i) x hx v
-  continuousOn_coordChange i j := Z.continuousOn_coordChange (e i) (e j)
-  coordChange_comp i j k x hx v := Z.coordChange_comp (e i) (e j) (e k) x hx v
+def reindex (Z : VectorBundleCore R B F ι) (e : ι' ≃ ι) : VectorBundleCore R B F ι' :=
+  Z.reindexWith e (fun x ↦ e.symm (Z.indexAt x)) (fun _ ↦ e.apply_symm_apply _)
 
 /-- Chart domain of `Z.reindex e` at an index `i : ι'`. -/
 theorem baseSet_reindex (Z : VectorBundleCore R B F ι) (e : ι' ≃ ι) (i : ι') :
@@ -212,29 +265,8 @@ theorem reindex_trans {ι'' : Type*} (Z : VectorBundleCore R B F ι)
 /-- Reparametrizing the chart index type of `Z` along `e : ι' ≃ ι` induces the identity-on-fibres
 homeomorphism of reconstructed total spaces over `B`. -/
 def reindexHomeomorph (Z : VectorBundleCore R B F ι) (e : ι' ≃ ι) :
-    Z.TotalSpace ≃ₜ (Z.reindex e).TotalSpace where
-  toFun p := ⟨p.proj, p.snd⟩
-  invFun p := ⟨p.proj, p.snd⟩
-  left_inv p := by cases p; rfl
-  right_inv p := by cases p; rfl
-  continuous_toFun := by
-    refine continuous_iff_continuousAt.2 fun p₀ => ?_
-    rw [FiberBundle.continuousAt_totalSpace]
-    have hp₀ := (FiberBundle.continuousAt_totalSpace _ _).1
-      ((continuous_id (X := Z.TotalSpace)).continuousAt (x := p₀))
-    refine ⟨hp₀.1, ?_⟩
-    convert hp₀.2 using 1
-    funext p
-    simp [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def]
-  continuous_invFun := by
-    refine continuous_iff_continuousAt.2 fun p₀ => ?_
-    rw [FiberBundle.continuousAt_totalSpace]
-    have hp₀ := (FiberBundle.continuousAt_totalSpace _ _).1
-      ((continuous_id (X := (Z.reindex e).TotalSpace)).continuousAt (x := p₀))
-    refine ⟨hp₀.1, ?_⟩
-    convert hp₀.2 using 1
-    funext p
-    simp [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def]
+    Z.TotalSpace ≃ₜ (Z.reindex e).TotalSpace :=
+  Z.reindexWithHomeomorph e (fun x ↦ e.symm (Z.indexAt x)) (fun _ ↦ e.apply_symm_apply _)
 
 /-- Forward evaluation of `reindexHomeomorph`. -/
 @[simp]

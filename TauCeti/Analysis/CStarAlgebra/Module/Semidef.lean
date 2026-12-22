@@ -66,13 +66,13 @@ class PosSemidefCStarModule (A E : Type*) [NonUnitalSemiring A] [StarRing A]
     extends Inner A E where
   inner_add_right {x y z : E} : inner x (y + z) = inner x y + inner x z
   inner_self_nonneg {x : E} : 0 ≤ inner x x
-  inner_op_smul_right {a : A} {x y : E} : inner x (a • y) = a * inner x y
+  inner_smul_right {a : A} {x y : E} : inner x (a • y) = a * inner x y
   inner_smul_right_complex {z : ℂ} {x y : E} : inner x (z • y) = z • inner x y
   star_inner (x y : E) : star (inner x y) = inner y x
   norm_eq_sqrt_norm_inner_self (x : E) : ‖x‖ = √‖inner x x‖
 
 attribute [simp] PosSemidefCStarModule.inner_add_right PosSemidefCStarModule.star_inner
-  PosSemidefCStarModule.inner_op_smul_right PosSemidefCStarModule.inner_smul_right_complex
+  PosSemidefCStarModule.inner_smul_right PosSemidefCStarModule.inner_smul_right_complex
 
 /-- Every pre-Hilbert C⋆-module (`CStarModule A E`) is positive semidefinite. -/
 instance PosSemidefCStarModule.ofCStarModule {A E : Type*} [NonUnitalSemiring A] [StarRing A]
@@ -80,7 +80,7 @@ instance PosSemidefCStarModule.ofCStarModule {A E : Type*} [NonUnitalSemiring A]
     [CStarModule A E] : PosSemidefCStarModule A E :=
   { toInner := inferInstance, inner_add_right := CStarModule.inner_add_right,
     inner_self_nonneg := CStarModule.inner_self_nonneg,
-    inner_op_smul_right := CStarModule.inner_op_smul_right,
+    inner_smul_right := CStarModule.inner_smul_right,
     inner_smul_right_complex := CStarModule.inner_smul_right_complex,
     star_inner := CStarModule.star_inner,
     norm_eq_sqrt_norm_inner_self := CStarModule.norm_eq_sqrt_norm_inner_self }
@@ -95,7 +95,7 @@ abbrev PosSemidefCStarModule.toCStarModule {A E : Type*} [NonUnitalRing A] [Star
       rintro rfl
       have h := PosSemidefCStarModule.inner_add_right (A := A) (x := (0 : E)) (y := 0) (z := 0)
       rw [add_zero] at h; exact add_eq_left.mp h.symm⟩,
-    inner_op_smul_right := PosSemidefCStarModule.inner_op_smul_right,
+    inner_smul_right := PosSemidefCStarModule.inner_smul_right,
     inner_smul_right_complex := PosSemidefCStarModule.inner_smul_right_complex,
     star_inner := PosSemidefCStarModule.star_inner,
     norm_eq_sqrt_norm_inner_self := PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self }
@@ -108,7 +108,7 @@ class IsPosSemidefCStarModuleAlong {A₀ A : Type*} [NonUnitalSemiring A₀] [St
     [Inner A E] : Prop where
   inner_add_right {x y z : E} : inner A x (y + z) = inner A x y + inner A x z
   inner_self_nonneg {x : E} : 0 ≤ inner A x x
-  inner_op_smul_right {a₀ : A₀} {x y : E} : inner A x (a₀ • y) = ι a₀ * inner A x y
+  inner_smul_right {a₀ : A₀} {x y : E} : inner A x (a₀ • y) = ι a₀ * inner A x y
   inner_smul_right_complex {z : ℂ} {x y : E} : inner A x (z • y) = z • inner A x y
   star_inner (x y : E) : star (inner A x y) = inner A y x
   norm_eq_sqrt_norm_inner_self (x : E) : ‖x‖ = √‖inner A x x‖
@@ -119,7 +119,7 @@ instance PosSemidefCStarModule.instAlongId {A E : Type*} [NonUnitalSemiring A] [
     [PosSemidefCStarModule A E] : IsPosSemidefCStarModuleAlong (NonUnitalStarAlgHom.id ℂ A) E :=
   { inner_add_right := PosSemidefCStarModule.inner_add_right,
     inner_self_nonneg := PosSemidefCStarModule.inner_self_nonneg,
-    inner_op_smul_right := PosSemidefCStarModule.inner_op_smul_right,
+    inner_smul_right := PosSemidefCStarModule.inner_smul_right,
     inner_smul_right_complex := PosSemidefCStarModule.inner_smul_right_complex,
     star_inner := PosSemidefCStarModule.star_inner,
     norm_eq_sqrt_norm_inner_self := PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self }
@@ -133,7 +133,7 @@ instance PosSemidefCStarModule.instAlongSubalgebra {A E S : Type*} [NonUnitalSem
     IsPosSemidefCStarModuleAlong (NonUnitalStarSubalgebraClass.subtype s) E :=
   { inner_add_right := PosSemidefCStarModule.inner_add_right,
     inner_self_nonneg := PosSemidefCStarModule.inner_self_nonneg,
-    inner_op_smul_right := fun {r _ _} ↦ PosSemidefCStarModule.inner_op_smul_right (a := (r : A)),
+    inner_smul_right := fun {r _ _} ↦ PosSemidefCStarModule.inner_smul_right (a := (r : A)),
     inner_smul_right_complex := PosSemidefCStarModule.inner_smul_right_complex,
     star_inner := PosSemidefCStarModule.star_inner,
     norm_eq_sqrt_norm_inner_self := PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self }
@@ -154,7 +154,7 @@ theorem IsPosSemidefCStarModuleAlong.of_map_inner {A₀ A E : Type*}
     (hnorm : ∀ x : E, ‖x‖ = √‖ι (inner A₀ x x)‖) : IsPosSemidefCStarModuleAlong ι E where
   inner_add_right := by simp [hmap, hadd]
   inner_self_nonneg {x} := by rw [hmap]; exact hnonneg x
-  inner_op_smul_right := by simp [hmap, hsmul]
+  inner_smul_right := by simp [hmap, hsmul]
   inner_smul_right_complex := by simp [hmap, hcpx]
   star_inner x y := by rw [hmap, hmap, ← map_star, hstar]
   norm_eq_sqrt_norm_inner_self x := by rw [hmap, hnorm]
@@ -174,9 +174,9 @@ include ι
 lemma inner_add_left (x y z : E) : inner A (x + y) z = inner A x z + inner A y z := by
   rw [← star_star (r := inner A (x + y) z), star_inner (ι := ι), inner_add_right (ι := ι),
     star_add, star_inner (ι := ι), star_inner (ι := ι)]
-lemma inner_op_smul_left (a₀ : A₀) (x y : E) :
+lemma inner_smul_left (a₀ : A₀) (x y : E) :
     inner A (a₀ • x) y = inner A x y * star (ι a₀) := by
-  rw [← star_star (r := inner A (a₀ • x) y), star_inner (ι := ι), inner_op_smul_right (ι := ι),
+  rw [← star_star (r := inner A (a₀ • x) y), star_inner (ι := ι), inner_smul_right (ι := ι),
     star_mul, star_inner (ι := ι)]
 lemma isSelfAdjoint_inner_self (x : E) : IsSelfAdjoint (inner A x x) := star_inner (ι := ι) x x
 lemma inner_smul_right_real (r : ℝ) (x y : E) : inner A x (r • y) = r • inner A x y := by
@@ -223,7 +223,7 @@ lemma inner_polarization (x y : E) :
 
 lemma inner_smul_sub_sub_smul_sub_right (a₀ : A₀) (x y z : E) :
     inner A x ((a₀ • y - a₀ • z) - a₀ • (y - z)) = 0 := by
-  simp only [inner_sub_right ι, inner_op_smul_right (ι := ι), mul_sub]; abel
+  simp only [inner_sub_right ι, inner_smul_right (ι := ι), mul_sub]; abel
 
 /-- Polarization for a pair of complex-linear maps into a positive semidefinite module: the
 pairing `⟪S x, T y⟫_A` is determined by its diagonal values `⟪S z, T z⟫_A`. -/
@@ -250,8 +250,8 @@ include hf
 theorem map_smul_of_inner_eq (a₀ : A₀) (x : E) : f (a₀ • x) = ι a₀ • f x := by
   apply sub_eq_zero.mp; apply (CStarModule.inner_self (A := A)).mp
   simp only [CStarModule.inner_sub_left, CStarModule.inner_sub_right,
-    CStarModule.inner_op_smul_left, CStarModule.inner_op_smul_right, hf,
-    inner_op_smul_left ι, inner_op_smul_right (ι := ι)]; noncomm_ring
+    CStarModule.inner_smul_left, CStarModule.inner_smul_right, hf,
+    inner_smul_left ι, inner_smul_right (ι := ι)]; noncomm_ring
 
 /-- Any map into a definite `CStarModule A F` preserving `inner A` sends `0` to `0`. -/
 theorem map_zero_of_inner : f 0 = 0 :=
@@ -345,8 +345,8 @@ private lemma inner_quad_nonneg (hι : DenseRange ι) (x y : E) (t : ℝ) :
     calc (0 : A) ≤ inner A (a₀ • x - t • y) (a₀ • x - t • y) := inner_self_nonneg (ι := ι)
       _ = ι a₀ * inner A x x * star (ι a₀) - t • (ι a₀ * inner A y x) -
             t • (inner A x y * star (ι a₀)) + (t ^ 2) • inner A y y := by
-          simp only [inner_sub_right ι, inner_sub_left ι, inner_op_smul_right (ι := ι),
-            inner_op_smul_left ι, inner_smul_right_real ι, inner_smul_left_real ι,
+          simp only [inner_sub_right ι, inner_sub_left ι, inner_smul_right (ι := ι),
+            inner_smul_left ι, inner_smul_right_real ι, inner_smul_left_real ι,
             mul_smul_comm, smul_mul_assoc, smul_smul, ← sq, mul_assoc]; abel
       _ ≤ ‖x‖ ^ 2 • (ι a₀ * star (ι a₀)) - t • (ι a₀ * inner A y x) -
             t • (inner A x y * star (ι a₀)) + (t ^ 2) • inner A y y := by
@@ -442,7 +442,7 @@ lemma norm_mul_sqrt_inner_self_le (b : A) (x : E) :
 lemma inner_smul_smul (a₀ : A₀) (x : E) :
     inner A (a₀ • x) (a₀ • x) =
       ι a₀ * CFC.sqrt (inner A x x) * star (ι a₀ * CFC.sqrt (inner A x x)) := by
-  rw [inner_op_smul_left ι, inner_op_smul_right (ι := ι), mul_inner_self_mul_star ι]
+  rw [inner_smul_left ι, inner_smul_right (ι := ι), mul_inner_self_mul_star ι]
 lemma inner_smul_sub_self (a₀ : A₀) (x : E) :
     inner A (a₀ • x - x) (a₀ • x - x) =
       (ι a₀ * CFC.sqrt (inner A x x) - CFC.sqrt (inner A x x)) *
@@ -450,8 +450,8 @@ lemma inner_smul_sub_self (a₀ : A₀) (x : E) :
   have hs := sqrt_inner_self_mul_self ι x
   have hs' := (CFC.sqrt_nonneg (a := inner A x x)).isSelfAdjoint.star_eq
   generalize CFC.sqrt (inner A x x) = s at hs hs' ⊢
-  simp only [inner_sub_left ι, inner_sub_right ι, inner_op_smul_left ι,
-    inner_op_smul_right (ι := ι), star_sub, star_mul, hs', ← hs]; noncomm_ring
+  simp only [inner_sub_left ι, inner_sub_right ι, inner_smul_left ι,
+    inner_smul_right (ι := ι), star_sub, star_mul, hs', ← hs]; noncomm_ring
 protected theorem norm_smul (a₀ : A₀) (x : E) :
     ‖a₀ • x‖ = ‖ι a₀ * CFC.sqrt (inner A x x)‖ := by
   rw [norm_eq_sqrt_norm_inner_self (ι := ι), inner_smul_smul ι,
@@ -468,8 +468,8 @@ theorem norm_smul_sub_smul_le (a₀ b₀ : A₀) (x : E) :
     ‖a₀ • x - b₀ • x‖ ≤ ‖ι a₀ - ι b₀‖ * ‖x‖ := by
   have hdiag : inner A (a₀ • x - b₀ • x) (a₀ • x - b₀ • x) =
       (ι a₀ - ι b₀) * inner A x x * star (ι a₀ - ι b₀) := by
-    simp only [inner_sub_left ι, inner_sub_right ι, inner_op_smul_left ι,
-      inner_op_smul_right (ι := ι), star_sub]; noncomm_ring
+    simp only [inner_sub_left ι, inner_sub_right ι, inner_smul_left ι,
+      inner_smul_right (ι := ι), star_sub]; noncomm_ring
   rw [norm_eq_sqrt_norm_inner_self (ι := ι) (a₀ • x - b₀ • x), hdiag, mul_inner_self_mul_star ι,
     CStarRing.norm_self_mul_star, Real.sqrt_mul_self (norm_nonneg _)]
   exact norm_mul_sqrt_inner_self_le ι (ι a₀ - ι b₀) x
@@ -576,7 +576,7 @@ structure CoreAlong {A₀ A : Type*} [NonUnitalSemiring A₀] [StarRing A₀] [M
     extends Inner A E where
   inner_add_right {x y z : E} : inner x (y + z) = inner x y + inner x z
   inner_self_nonneg {x : E} : 0 ≤ inner x x
-  inner_op_smul_right {a₀ : A₀} {x y : E} : inner x (a₀ • y) = ι a₀ * inner x y
+  inner_smul_right {a₀ : A₀} {x y : E} : inner x (a₀ • y) = ι a₀ * inner x y
   inner_smul_right_complex {z : ℂ} {x y : E} : inner x (z • y) = z • inner x y
   star_inner (x y : E) : star (inner x y) = inner y x
 
@@ -591,7 +591,7 @@ def Core.ofPosSemidefCStarModule (A E : Type*) [NonUnitalSemiring A] [StarRing A
     [PosSemidefCStarModule A E] : Core A E :=
   { toInner := inferInstance, inner_add_right := PosSemidefCStarModule.inner_add_right,
     inner_self_nonneg := PosSemidefCStarModule.inner_self_nonneg,
-    inner_op_smul_right := PosSemidefCStarModule.inner_op_smul_right,
+    inner_smul_right := PosSemidefCStarModule.inner_smul_right,
     inner_smul_right_complex := PosSemidefCStarModule.inner_smul_right_complex,
     star_inner := PosSemidefCStarModule.star_inner }
 
@@ -617,7 +617,7 @@ def comap {F : Type*} [AddCommGroup F] [Module ℂ F] [SMul A₀ F] (c : CoreAlo
     (f : F →ₗ[ℂ] E) (hf : ∀ (a₀ : A₀) (x : F), f (a₀ • x) = a₀ • f x) : CoreAlong ι F :=
   { inner x y := c.inner (f x) (f y), inner_add_right := by simp [c.inner_add_right],
     inner_self_nonneg := c.inner_self_nonneg,
-    inner_op_smul_right := by simp [hf, c.inner_op_smul_right],
+    inner_smul_right := by simp [hf, c.inner_smul_right],
     inner_smul_right_complex := by simp [c.inner_smul_right_complex],
     star_inner x y := c.star_inner (f x) (f y) }
 
@@ -641,7 +641,7 @@ theorem toIsPosSemidefCStarModuleAlong (c : CoreAlong ι E) :
     @IsPosSemidefCStarModuleAlong A₀ A _ _ _ _ _ _ _ _ ι E _ _ _ c.toNorm c.toInner :=
   let : Inner A E := c.toInner; let : Norm E := c.toNorm
   { inner_add_right := c.inner_add_right, inner_self_nonneg := c.inner_self_nonneg,
-    inner_op_smul_right := c.inner_op_smul_right,
+    inner_smul_right := c.inner_smul_right,
     inner_smul_right_complex := c.inner_smul_right_complex, star_inner := c.star_inner,
     norm_eq_sqrt_norm_inner_self := fun _ ↦ rfl }
 
@@ -674,7 +674,7 @@ noncomputable abbrev Core.toPosSemidefCStarModule {A E : Type*} [NonUnitalCStarA
     @PosSemidefCStarModule A E _ _ _ _ _ _ _ _ (c.toSeminormedAddCommGroup denseRange_id).toNorm :=
   letI : SeminormedAddCommGroup E := c.toSeminormedAddCommGroup denseRange_id
   { toInner := c.toInner, inner_add_right := c.inner_add_right,
-    inner_self_nonneg := c.inner_self_nonneg, inner_op_smul_right := c.inner_op_smul_right,
+    inner_self_nonneg := c.inner_self_nonneg, inner_smul_right := c.inner_smul_right,
     inner_smul_right_complex := c.inner_smul_right_complex, star_inner := c.star_inner,
     norm_eq_sqrt_norm_inner_self := fun _ ↦ rfl }
 
@@ -692,8 +692,8 @@ variable {A E : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A]
 
 @[simp] lemma inner_add_left {x y z : E} : inner A (x + y) z = inner A x z + inner A y z :=
   IsPosSemidefCStarModuleAlong.inner_add_left (.id ℂ A) x y z
-@[simp] lemma inner_op_smul_left {a : A} {x y : E} : inner A (a • x) y = inner A x y * star a :=
-  IsPosSemidefCStarModuleAlong.inner_op_smul_left (.id ℂ A) a x y
+@[simp] lemma inner_smul_left {a : A} {x y : E} : inner A (a • x) y = inner A x y * star a :=
+  IsPosSemidefCStarModuleAlong.inner_smul_left (.id ℂ A) a x y
 @[simp] lemma isSelfAdjoint_inner_self {x : E} : IsSelfAdjoint (inner A x x) :=
   IsPosSemidefCStarModuleAlong.isSelfAdjoint_inner_self (.id ℂ A) x
 @[simp] lemma inner_smul_right_real {r : ℝ} {x y : E} : inner A x (r • y) = r • inner A x y :=
@@ -848,7 +848,7 @@ noncomputable instance WithCStarModule.instPosSemidefCStarModuleComplex {E : Typ
   { inner x y := ⟪x, y⟫_ℂ, inner_add_right := by simp [_root_.inner_add_right],
     inner_self_nonneg := fun {_} ↦ by
       rw [← inner_self_ofReal_re, RCLike.ofReal_nonneg]; exact inner_self_nonneg,
-    inner_op_smul_right := by simp [inner_smul_right],
+    inner_smul_right := by simp [inner_smul_right],
     inner_smul_right_complex := by simp [inner_smul_right, smul_eq_mul],
     star_inner _ _ := by simp,
     norm_eq_sqrt_norm_inner_self x := by
@@ -868,7 +868,7 @@ noncomputable def rightModuleCoreAlong (s : S) :
     CoreAlong (NonUnitalStarSubalgebraClass.subtype s).op s :=
   { inner x y := op (star (x : A) * (y : A)), inner_add_right := by simp [mul_add],
     inner_self_nonneg := op_nonneg.mpr (star_mul_self_nonneg _),
-    inner_op_smul_right := fun {r _ _} ↦ by
+    inner_smul_right := fun {r _ _} ↦ by
       rcases MulOpposite.op_surjective r with ⟨r, rfl⟩; exact unop_injective (by simp [mul_assoc]),
     inner_smul_right_complex := by simp [mul_smul_comm], star_inner _ _ := by simp }
 
@@ -882,7 +882,7 @@ theorem isPosSemidefCStarModuleAlong_op (s : S) :
     IsPosSemidefCStarModuleAlong (NonUnitalStarSubalgebraClass.subtype s).op s := by
   let : Inner Aᵐᵒᵖ s := (rightModuleCoreAlong s).toInner
   refine ⟨(rightModuleCoreAlong s).inner_add_right, (rightModuleCoreAlong s).inner_self_nonneg,
-    (rightModuleCoreAlong s).inner_op_smul_right,
+    (rightModuleCoreAlong s).inner_smul_right,
     (rightModuleCoreAlong s).inner_smul_right_complex, (rightModuleCoreAlong s).star_inner,
     fun x ↦ ?_⟩
   have h : inner Aᵐᵒᵖ x x = op (star (x : A) * (x : A)) := rightModuleCoreAlong_inner s x x
@@ -969,9 +969,9 @@ theorem isPosSemidefCStarModuleAlong_separationQuotient {ι : A₀ →⋆ₙₐ[
         exact inner_add_right (ι := ι) (x := x) (y := y) (z := z)
       inner_self_nonneg := fun {x} ↦ by
         rcases hmk x with ⟨x, rfl⟩; exact inner_self_nonneg (ι := ι) (x := x)
-      inner_op_smul_right := fun {a₀ x y} ↦ by
+      inner_smul_right := fun {a₀ x y} ↦ by
         rcases hmk x with ⟨x, rfl⟩; rcases hmk y with ⟨y, rfl⟩
-        exact inner_op_smul_right (ι := ι) (a₀ := a₀) (x := x) (y := y)
+        exact inner_smul_right (ι := ι) (a₀ := a₀) (x := x) (y := y)
       inner_smul_right_complex := fun {z x y} ↦ by
         rcases hmk x with ⟨x, rfl⟩; rcases hmk y with ⟨y, rfl⟩
         exact inner_smul_right_complex (ι := ι) (z := z) (x := x) (y := y)
@@ -1046,7 +1046,7 @@ noncomputable instance instCStarModule : CStarModule A (SeparationQuotient E) :=
     (E := E) (ι := .id ℂ A) denseRange_id
   letI : PosSemidefCStarModule A (SeparationQuotient E) :=
     { toInner := instInnerCStarModule, inner_add_right := h.inner_add_right,
-      inner_self_nonneg := h.inner_self_nonneg, inner_op_smul_right := h.inner_op_smul_right,
+      inner_self_nonneg := h.inner_self_nonneg, inner_smul_right := h.inner_smul_right,
       inner_smul_right_complex := h.inner_smul_right_complex, star_inner := h.star_inner,
       norm_eq_sqrt_norm_inner_self := h.norm_eq_sqrt_norm_inner_self }
   PosSemidefCStarModule.toCStarModuleOfNormedAddCommGroup

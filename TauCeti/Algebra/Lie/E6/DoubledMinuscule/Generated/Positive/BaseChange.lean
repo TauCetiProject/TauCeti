@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.Generated.Positive.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Free base change of the generated positive doubled E₆ subgroup
@@ -39,7 +40,8 @@ only for base change of the common-kernel ideal.
 
 The construction follows
 `TauCeti.Algebra.Lie.E6.Minuscule.Generated.Positive.BaseChange`, using the doubled carrier's
-generator comparisons and the common-kernel and quotient-transport API of
+generator comparisons, the common-kernel base-change API of
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`, and the quotient-transport API of
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 -/
 

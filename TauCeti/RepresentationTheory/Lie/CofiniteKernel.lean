@@ -52,7 +52,8 @@ variable {A : Type w} [Ring A] [Algebra R A]
 /-- The quotient by the kernel of the enveloping-algebra extension of a Lie algebra map into an
 associative algebra that is Noetherian as an `R`-module is a finite `R`-module. -/
 theorem finite_quotient_ker_lift [IsNoetherian R A] (f : L →ₗ⁅R⁆ A) :
-    Module.Finite R (_root_.UniversalEnvelopingAlgebra R L ⧸ RingHom.ker (lift R f)) :=
+    Module.Finite R (_root_.UniversalEnvelopingAlgebra R L ⧸
+      RingHom.ker (lift R f : _root_.UniversalEnvelopingAlgebra R L →+* A)) :=
   .of_injective (Ideal.kerLiftAlg (lift R f)).toLinearMap <| by
     rw [AlgHom.coe_toLinearMap]
     exact Ideal.kerLiftAlg_injective _
@@ -60,13 +61,17 @@ theorem finite_quotient_ker_lift [IsNoetherian R A] (f : L →ₗ⁅R⁆ A) :
 /-- A power of the canonical enveloping generator belongs to the kernel of the extended map
 exactly when the corresponding power of the image vanishes. -/
 theorem pow_ι_mem_ker_lift_iff (f : L →ₗ⁅R⁆ A) (x : L) (n : ℕ) :
-    ι R x ^ n ∈ RingHom.ker (lift R f) ↔ f x ^ n = 0 := by
-  rw [RingHom.mem_ker, map_pow, _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
+    ι R x ^ n ∈ RingHom.ker
+      (lift R f : _root_.UniversalEnvelopingAlgebra R L →+* A) ↔ f x ^ n = 0 := by
+  rw [RingHom.mem_ker, map_pow, RingHom.coe_coe,
+    _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
 
 /-- The image of an element is nilpotent exactly when some power of its canonical
 enveloping-algebra generator belongs to the kernel of the extended map. -/
 theorem isNilpotent_iff_exists_pow_ι_mem_ker_lift (f : L →ₗ⁅R⁆ A) (x : L) :
-    IsNilpotent (f x) ↔ ∃ n : ℕ, ι R x ^ n ∈ RingHom.ker (lift R f) := by
+    IsNilpotent (f x) ↔
+      ∃ n : ℕ, ι R x ^ n ∈
+        RingHom.ker (lift R f : _root_.UniversalEnvelopingAlgebra R L →+* A) := by
   simp only [IsNilpotent, pow_ι_mem_ker_lift_iff]
 
 end UniversalEnvelopingAlgebra

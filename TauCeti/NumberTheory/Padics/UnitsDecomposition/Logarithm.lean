@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.DyadicUnits
 import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.UnitFiltration
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Basic
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 
 /-!
@@ -47,7 +50,9 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 
 ## Main declarations
 
-* `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`.
+* `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`;
+  `TauCeti.unitsPrincipal_le_unitsPrincipal_padicUnitsDepth_iff`: `1 + p^f ℤ_p ⊆ 1 + qℤ_p`
+  exactly when `f ≥ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
@@ -57,6 +62,14 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
   `TauCeti.not_isOfFinOrder_padicUnitsGenerator`.
 * `TauCeti.padicUnitsSection p`: the section `ω`, with `TauCeti.eq_padicUnitsSection` and
   `TauCeti.padicUnitsSection_pow_totient`.
+* `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`: through `ω`, a domain receiving
+  an injective ring homomorphism from `ℤ_p` has enough roots of unity for the characters of
+  `(ℤ/qℤ)ˣ`. The instances `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits` and
+  `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_faithfulSMul` apply it to domains over
+  `ℚ_p` and to faithful `ℤ_p`-algebras, such as `ℤ_p` itself.
+* `TauCeti.natCard_zmodUnits_two`, `TauCeti.natCard_zmodUnits_of_ne_two`: `(ℤ/qℤ)ˣ` has order `2`
+  for `p = 2`, and order `p - 1`, a unit of `ℤ_p`, for odd `p`
+  (`TauCeti.isUnit_natCard_zmodUnits_of_ne_two`).
 * `TauCeti.padicIntUnitsEquivZModUnitsProd p`: the decomposition `ℤ_pˣ ≃ₜ* (ℤ/qℤ)ˣ × ℤ_p`, with
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsGenerator`,
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsSection` and the uniqueness theorem
@@ -118,6 +131,23 @@ convergence `‖x‖ < p ^ (-1 / (p - 1))` of the `p`-adic exponential. -/
 theorem one_lt_sub_one_mul_padicUnitsDepth : 1 < (p - 1) * padicUnitsDepth p :=
   one_lt_sub_one_mul_padicUnitsDepth_add 0
 
+/-- `U^(f)` lies in `1 + qℤ_p` exactly when `f` is at least the depth `k` with `q = p ^ k`:
+below the depth, `U^(f)` contains `-1`. -/
+theorem unitsPrincipal_le_unitsPrincipal_padicUnitsDepth_iff {f : ℕ} :
+    unitsPrincipal p f ≤ unitsPrincipal p (padicUnitsDepth p) ↔ padicUnitsDepth p ≤ f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ unitsPrincipal_antitone p h⟩
+  by_contra! hf
+  have hp2 := hp.out.two_le
+  by_cases h2 : p = 2
+  · subst h2
+    rw [padicUnitsDepth_two] at h hf
+    exact neg_one_notMem_unitsPrincipal (by norm_num)
+      (h (neg_one_mem_unitsPrincipal_two_iff.mpr (by omega)))
+  · rw [padicUnitsDepth_of_ne_two h2] at h hf
+    obtain rfl : f = 0 := by omega
+    exact neg_one_notMem_unitsPrincipal (by rw [pow_one]; omega)
+      (h (by rw [unitsPrincipal_zero]; exact Subgroup.mem_top _))
+
 private theorem norm_coe_sub_one (u : ℤ_[p]ˣ) :
     ‖((u : ℤ_[p]) : ℚ_[p]) - 1‖ = ‖(u : ℤ_[p]) - 1‖ := by
   rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one]
@@ -140,6 +170,13 @@ theorem norm_pow_padicUnitsDepth_mul_le (s : ℤ_[p]) :
   rw [norm_mul, norm_q]
   exact mul_le_of_le_one_right (zpow_pos (by exact_mod_cast hp.out.pos) _).le
     (PadicInt.norm_le_one s)
+
+/-- The powers `pᵐ` with `m ≥ k`, where `q = p ^ k`, lie strictly inside the disc of convergence
+of the exponential: `‖pᵐ‖ < r₀ = p ^ (-1 / (p - 1))`. -/
+theorem norm_pow_add_padicUnitsDepth_lt_amiceRadius (h : ℕ) :
+    ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ < amiceRadius p 0 := by
+  rw [add_comm]
+  exact norm_p_pow_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add h)
 
 /-- Conversely, an element of the disc `‖y‖ ≤ p ^ (-k)` is `q` times an element of `ℤ_p`. -/
 theorem div_pow_padicUnitsDepth_mem_subring {y : ℚ_[p]}
@@ -418,6 +455,74 @@ theorem eq_padicUnitsSection {ω : (ZMod (p ^ padicUnitsDepth p))ˣ →* ℤ_[p]
   exact not_isOfFinOrder_of_mem_unitsPrincipal (padicUnitsDepth_pos p)
     two_le_padicUnitsDepth hmem (by rwa [ne_eq, inv_mul_eq_one, eq_comm])
     (((padicUnitsSection p).isOfFinOrder hδ).inv.mul (ω.isOfFinOrder hδ))
+
+/-- A domain receiving an injective ring homomorphism `f : ℤ_p → K` has enough roots of unity for
+the characters of `(ℤ/qℤ)ˣ`: the section `ω` followed by `f` embeds `(ℤ/qℤ)ˣ` into the roots of
+unity of `K` of order the exponent of `(ℤ/qℤ)ˣ`, which is at most its cardinality. No separable
+closedness is needed: the `φ(q)`-th roots of unity already lie in `ℤ_p`. -/
+theorem hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective {K : Type*} [CommRing K]
+    [IsDomain K] {f : ℤ_[p] →+* K} (hf : Function.Injective f) :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) := by
+  have : NeZero (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+    ⟨Monoid.exponent_ne_zero_of_finite⟩
+  let ι : (ZMod (p ^ padicUnitsDepth p))ˣ →*
+      rootsOfUnity (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) K :=
+    ((Units.map f.toMonoidHom).comp (padicUnitsSection p)).codRestrict
+      _ fun δ ↦ by rw [mem_rootsOfUnity, ← map_pow, Monoid.pow_exponent_eq_one, map_one]
+  have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).2 <|
+    (Units.map_injective hf).comp
+      (Function.LeftInverse.injective unitsToZModPow_padicUnitsSection)
+  refine .of_card_le ((Nat.le_of_dvd Nat.card_pos Group.exponent_dvd_nat_card).trans ?_)
+  exact Nat.card_le_card_of_injective ι hι
+
+variable (p) in
+/-- An integral domain over `ℚ_p` has enough roots of unity for the characters of `(ℤ/qℤ)ˣ`,
+through the structure map `ℤ_p → K`
+(`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`). -/
+instance hasEnoughRootsOfUnity_exponent_zmodUnits (K : Type*) [CommRing K] [IsDomain K]
+    [Algebra ℚ_[p] K] :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective (padicIntAlgebraMap_injective (K := K))
+
+variable (p) in
+/-- A domain that is a faithful `ℤ_p`-algebra, such as `ℤ_p` itself, has enough roots of unity
+for the characters of `(ℤ/qℤ)ˣ` (`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`).
+-/
+instance hasEnoughRootsOfUnity_exponent_zmodUnits_of_faithfulSMul (K : Type*) [CommRing K]
+    [IsDomain K] [Algebra ℤ_[p] K] [FaithfulSMul ℤ_[p] K] :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective (FaithfulSMul.algebraMap_injective _ K)
+
+-- The second instance applies to `ℤ_p` itself.
+example : HasEnoughRootsOfUnity ℤ_[p] (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  inferInstance
+
+/-! ### The order of `(ℤ/qℤ)ˣ` -/
+
+/-- At `p = 2`, the finite factor `Δ = (ℤ/4ℤ)ˣ` has order `2`. -/
+theorem natCard_zmodUnits_two : Nat.card (ZMod (2 ^ padicUnitsDepth 2))ˣ = 2 := by
+  rw [padicUnitsDepth_two, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+  decide
+
+/-- At `p = 2`, every element of the finite factor `Δ = (ℤ/4ℤ)ˣ` is `1` or `-1`. -/
+theorem _root_.Units.eq_one_or_eq_neg_one_of_zmodUnits_two
+    (δ : (ZMod (2 ^ padicUnitsDepth 2))ˣ) : δ = 1 ∨ δ = -1 := by
+  revert δ
+  rw [padicUnitsDepth_two]
+  decide
+
+/-- At odd `p`, the finite factor `Δ = (ℤ/pℤ)ˣ` has order `p - 1`. -/
+theorem natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
+    Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ = p - 1 := by
+  rw [padicUnitsDepth_of_ne_two hp, pow_one, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
+    Nat.totient_prime Fact.out]
+
+/-- At odd `p`, the order `p - 1` of the finite factor `Δ` is a unit of `ℤ_p`. -/
+theorem isUnit_natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
+    IsUnit (Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ : ℤ_[p]) := by
+  rw [natCard_zmodUnits_of_ne_two hp, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff,
+    Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le]
+  exact Nat.coprime_one_right p
 
 /-! ### The decomposition `ℤ_pˣ ≃ (ℤ/qℤ)ˣ × ℤ_p` -/
 

@@ -116,13 +116,17 @@ theorem mem_extremePoints_iff_arrayLaw_mem_extremePoints {μ : Measure (SimpleGr
     { toFun := arrayLaw
       map_add' := arrayLaw_add
       map_smul' := arrayLaw_smul }
-  apply TauCeti.mem_extremePoints_iff_linearMap_mem_extremePoints
-    μ (IsExtreme.refl ℝ≥0∞ _) f
-    (Function.LeftInverse.injective graphLawOfArray_arrayLaw)
-    (fun _ => arrayLaw_mem_iff) (fun _ hμ => arrayLaw_mem_iff.2 hμ)
-  intro ρ hρ
-  exact ⟨graphLawOfArray ρ, arrayLaw_graphLawOfArray
-    (mem_jointlyExchangeableProbabilityMeasuresOnSymmetricArraysWithDiag_iff.1 hρ).2⟩
+  have hf : Function.Injective f := Function.LeftInverse.injective graphLawOfArray_arrayLaw
+  have himg : f '' exchangeableGraphProbabilityMeasures =
+      jointlyExchangeableProbabilityMeasuresOnSymmetricArraysWithDiag Bool false := by
+    ext ρ
+    refine ⟨by rintro ⟨ν, hν, rfl⟩; exact arrayLaw_mem_iff.2 hν, fun hρ ↦ ?_⟩
+    have heq : arrayLaw (graphLawOfArray ρ) = ρ :=
+      arrayLaw_graphLawOfArray
+        (mem_jointlyExchangeableProbabilityMeasuresOnSymmetricArraysWithDiag_iff.1 hρ).2
+    exact ⟨graphLawOfArray ρ, arrayLaw_mem_iff.1 (heq.symm ▸ hρ), heq⟩
+  rw [← himg, ← f.image_extremePoints hf]
+  exact (hf.mem_set_image (a := μ)).symm
 
 /-- **Extremality is dissociation**: an exchangeable law on infinite graphs is an extreme point of
 the exchangeable probability measures on graphs if and only if its finite law is dissociated. -/

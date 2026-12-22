@@ -36,12 +36,16 @@ curve `y ^ 2 = x ^ p - t` over `𝔽_p(t)`, for an odd prime `p`, is not smooth 
 
 * `TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth`: a scheme smooth over a
   locally Noetherian scheme with regular local rings has regular local rings.
-* `TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`: the local rings of an
-  integral scheme smooth over a field at its codimension-one points are discrete valuation rings.
+* `TauCeti.AlgebraicGeometry.isDiscreteValuationRing_stalk_of_smooth`: the local rings of a
+  scheme smooth over a field at its codimension-one points are discrete valuation rings.
 * `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_isRegularLocalRing_stalk`: a scheme locally of
   finite type over a perfect field is smooth at every point with regular local ring.
 * `AlgebraicGeometry.Scheme.Hom.smooth_of_isRegularLocalRing_stalk`: a scheme locally of finite
   type over a perfect field with regular local rings is smooth.
+* `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_isField_stalk`: a regular point over
+  a characteristic-zero field stalk is smooth.
+* `AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_map_eq_genericPoint`: a regular point
+  over the generic point of an integral scheme over a characteristic-zero field is smooth.
 -/
 
 public section
@@ -70,11 +74,13 @@ theorem isRegularLocalRing_stalk_of_smooth {X Y : Scheme.{u}} (f : X ⟶ Y) [Smo
   have := IsRegularRing.of_smooth (R := Γ(Y, V)) (S := Γ(X, U))
   exact isRegularLocalRing_stalk_of_isRegularRing hU hxU
 
-/-- The local ring of an integral scheme smooth over `k` at a codimension-one point is a discrete
+/-- The local ring of a scheme smooth over `k` at a codimension-one point is a discrete
 valuation ring. -/
 theorem isDiscreteValuationRing_stalk_of_smooth (k : Type u) [Field k] {X : Scheme.{u}}
-    [X.Over (Spec (.of k))] [IsIntegral X] [Smooth (X ↘ Spec (.of k))]
-    (y : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (y : X)) := by
+    [X.Over (Spec (.of k))] [Smooth (X ↘ Spec (.of k))]
+    (y : CodimensionOnePoint X) :
+    letI := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k)) (y : X)
+    IsDiscreteValuationRing (X.presheaf.stalk (y : X)) := by
   have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k)) (y : X)
   infer_instance
 
@@ -116,5 +122,32 @@ theorem smooth_of_isRegularLocalRing_stalk {k : Type u} [Field k] [PerfectField 
     [∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)] : Smooth f := by
   rw [← Scheme.Hom.smoothLocus_eq_top_iff]
   exact top_unique fun _ _ ↦ f.mem_smoothLocus_of_isRegularLocalRing_stalk
+
+/-- A morphism locally of finite presentation is smooth at a point with regular local ring over
+a point whose local ring is a field of characteristic zero.
+
+Adapted from [AxiomMath/MMP](https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/AlgebraicGeometry/Morphisms/GenericSmoothness.lean#L127-L135). -/
+theorem mem_smoothLocus_of_isField_stalk {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyOfFinitePresentation f] (x : X) (hF : IsField (Y.presheaf.stalk (f x)))
+    [CharZero (Y.presheaf.stalk (f x))] [IsRegularLocalRing (X.presheaf.stalk x)] :
+    x ∈ f.smoothLocus := by
+  let : Field (Y.presheaf.stalk (f x)) := hF.toField
+  have := LocallyOfFiniteType.stalkMap f x
+  rw [Scheme.Hom.mem_smoothLocus]
+  algebraize [(f.stalkMap x).hom]
+  have : Algebra.EssFiniteType (Y.presheaf.stalk (f x))
+      (IsLocalRing.ResidueField (X.presheaf.stalk x)) := .comp _ (X.presheaf.stalk x) _
+  exact formallySmooth_of_isRegularLocalRing
+
+/-- For an integral target over a characteristic-zero field, a point with regular local ring
+lying over the generic point is a smooth point of a morphism locally of finite presentation. -/
+theorem mem_smoothLocus_of_map_eq_genericPoint {k : Type u} [Field k] [CharZero k]
+    {X Y : Scheme.{u}} [IsIntegral Y] (f : X ⟶ Y) (q : Y ⟶ Spec (.of k))
+    [LocallyOfFinitePresentation f] (x : X) (hx : f x = genericPoint Y)
+    [IsRegularLocalRing (X.presheaf.stalk x)] : x ∈ f.smoothLocus := by
+  let φ : k →+* Y.presheaf.stalk (f x) := ((Scheme.ΓSpecIso (.of k)).inv ≫
+    q.appTop ≫ Y.presheaf.germ ⊤ (f x) trivial).hom
+  have : CharZero (Y.presheaf.stalk (f x)) := charZero_of_injective_ringHom φ.injective
+  exact f.mem_smoothLocus_of_isField_stalk x (hx ▸ Field.toIsField Y.functionField)
 
 end AlgebraicGeometry.Scheme.Hom

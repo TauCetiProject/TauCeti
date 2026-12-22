@@ -27,7 +27,8 @@ quasi-coherent algebras
 `f^* (⨁ₙ Iⁿ) ⟶ ⨁ₙ (I.comap f)ⁿ`,
 
 which is an epimorphism in every degree (`epi_reesAlgebraPullbackHom_hom_hom_hom`), since each
-`pullbackSheafHom` is.
+`pullbackSheafHom` is. For flat `f` it is an isomorphism (`isIso_reesAlgebraPullbackHom`), since
+then each `pullbackSheafHom` is.
 
 For a closed immersion `i : Z ⟶ Y` with ideal sheaf `I` and its base change `i' : Z' ⟶ Y'` along
 `f : Y' ⟶ Y`, the ideal sheaf of `i'` is `I.comap f`. Pulling this morphism back along `i'` is the
@@ -43,6 +44,7 @@ in each degree is what makes that comparison a closed immersion.
   `reesAlgebraPullbackHom_hom_hom_hom`;
 * `Scheme.IdealSheafData.epi_reesAlgebraPullbackHom_hom_hom_hom`: it is an epimorphism in each
   degree.
+* `Scheme.IdealSheafData.isIso_reesAlgebraPullbackHom`: for flat `f` it is an isomorphism.
 
 ## References
 
@@ -201,6 +203,24 @@ instance epi_reesAlgebraPullbackHom_hom_hom_hom (n : ℕ) :
   exact epi_comp' (IsIso.epi_of_iso (eqToIso (congrFun (pullback_obj_reesAlgebra_obj_X I f) n)).hom)
     (epi_comp' inferInstance
       (IsIso.epi_of_iso (eqToIso (congrFun (I.comap f).reesAlgebra_obj_X n).symm).hom))
+
+/-- Along a flat morphism the degree-`n` comparison `f^* Iⁿ ⟶ (I.comap f)ⁿ` is an isomorphism,
+since pullback along a flat morphism preserves the inclusion `Iⁿ ⟶ 𝒪_Y`
+(`isIso_pullbackSheafHom_of_flat`). -/
+instance isIso_reesPullbackComponent [Flat f] (n : ℕ) : IsIso (I.reesPullbackComponent f n) := by
+  rw [reesPullbackComponent_def]
+  infer_instance
+
+/-- **Pullback of the Rees algebra along a flat morphism.** For flat `f`, the comparison
+`f^* (⨁ₙ Iⁿ) ⟶ ⨁ₙ (I.comap f)ⁿ` is an isomorphism of graded quasi-coherent algebras. -/
+instance isIso_reesAlgebraPullbackHom [Flat f] : IsIso (I.reesAlgebraPullbackHom f) := by
+  refine GradedQuasicoherentAlgebra.isIso_of_isIso_hom_hom_hom _ fun n ↦ ?_
+  rw [reesAlgebraPullbackHom_hom_hom_hom]
+  -- As for `epi_reesAlgebraPullbackHom_hom_hom_hom`, the transports are supplied through
+  -- `eqToIso`.
+  exact (eqToIso (congrFun (pullback_obj_reesAlgebra_obj_X I f) n) ≪≫
+    asIso (I.reesPullbackComponent f n) ≪≫
+      eqToIso (congrFun (I.comap f).reesAlgebra_obj_X n).symm).isIso_hom
 
 end
 

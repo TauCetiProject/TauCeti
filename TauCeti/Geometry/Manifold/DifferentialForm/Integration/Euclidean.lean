@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OpenSubset
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
-public import TauCeti.Geometry.Manifold.Orientation.Euclidean
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Integrals of top forms through parametrizations by `ℝᵖ`
@@ -29,11 +31,18 @@ to `o`. Then an integrable top form `φ` on `N` supported in the image `g(K)` of
 change of variables along the open embedding `U → N`, and then to `ℝᵖ`, on which the pullback
 `g^*φ`, cut off outside `U`, is a top form vanishing outside `K`.
 
+Read through the identification `R : ℂ ≃ ℝ²` of `Complex.orthonormalBasisOneI`, the plane
+pairing `∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of a continuous two-form `Θ` with a `C¹` disc `u : ℂ → N` is
+the oriented integral over `ℝ²` of `ψ ∘ R⁻¹` times the pullback of `Θ` along `u ∘ R⁻¹`
+(`TauCeti.integral_mul_apply_mfderiv_eq_integralTopForm`).
+
 ## Main results
 
 * `TauCeti.integralTopForm_euclideanSpace_eq_integral`: `∫_{ℝᵖ} ψ = ∫ ψ(e₁, …, eₚ) dx`.
 * `TauCeti.integralTopForm_eq_setIntegral_mpullback`: `∫_N φ = ∫_K (g^*φ)(e₁, …, eₚ) dx` for an
   orientation-preserving parametrization `g` of a neighbourhood of the support of `φ`.
+* `TauCeti.integral_mul_apply_mfderiv_eq_integralTopForm`: the plane pairing of a two-form with a
+  disc `ℂ → N` as an oriented integral over `ℝ²`.
 
 ## References
 
@@ -128,5 +137,59 @@ theorem integralTopForm_eq_setIntegral_mpullback (o : Manifold.Orientation I N (
     ← setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by rw [hψK y hy]; rfl]
   refine setIntegral_congr_fun hK.measurableSet fun x hx ↦ ?_
   simp only [ψ, show x ∈ U from hKU hx, ↓reduceIte]
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 N] in
+/-- The pullback of a two-form along `u ∘ R.symm`, for the identification
+`R : ℂ ≃ ℝ²` of `Complex.orthonormalBasisOneI`, evaluated on the standard basis of `ℝ²`, is the
+form evaluated on the derivatives of `u` along `1` and `i`. -/
+private theorem mpullback_comp_repr_symm_apply_single (Θ : RoughForm I N ℝ 2) {u : ℂ → N}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (x : EuclideanSpace ℝ (Fin 2)) :
+    mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ Complex.orthonormalBasisOneI.repr.symm) Θ x
+        (fun i ↦ EuclideanSpace.single i 1) =
+      Θ (u (Complex.orthonormalBasisOneI.repr.symm x))
+        ![mfderiv 𝓘(ℝ, ℂ) I u (Complex.orthonormalBasisOneI.repr.symm x) (1 : ℂ),
+          mfderiv 𝓘(ℝ, ℂ) I u (Complex.orthonormalBasisOneI.repr.symm x) Complex.I] := by
+  set R : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr with hR
+  have hdf (v : EuclideanSpace ℝ (Fin 2)) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) x v =
+        mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) (R.symm v) := by
+    have h := ((hu (R.symm x)).mdifferentiableAt one_ne_zero).hasMFDerivAt.comp x
+      R.symm.toContinuousLinearEquiv.hasMFDerivAt
+    exact congrArg (· v) h.mfderiv
+  have hvec : (fun i : Fin 2 ↦
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) x (EuclideanSpace.single i 1)) =
+        ![mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) Complex.I] := by
+    funext i
+    fin_cases i <;> simp [hdf, hR, OrthonormalBasis.repr_symm_single]
+  exact (mpullback_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) (u ∘ R.symm) Θ x
+    fun i ↦ EuclideanSpace.single i 1).trans (congrArg (fun v ↦ Θ (u (R.symm x)) v) hvec)
+
+omit [FiniteDimensional ℝ E] in
+/-- The plane pairing `∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of a continuous two-form with a `C¹` disc is
+the oriented integral over `ℝ²` of `ψ` times the pullback of `Θ`, both read through the
+identification `R : ℂ ≃ ℝ²` of `Complex.orthonormalBasisOneI`. -/
+theorem integral_mul_apply_mfderiv_eq_integralTopForm {Θ : RoughForm I N ℝ 2}
+    (hΘ : IsSmoothForm I 0 Θ) {u : ℂ → N} (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) {ψ : ℂ → ℝ}
+    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
+    ∫ z, ψ z * Θ (u z) ![mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u z Complex.I] =
+      integralTopForm (Manifold.Orientation.euclideanSpace 2) fun y ↦
+        (ψ ∘ Complex.orthonormalBasisOneI.repr.symm) y • mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I
+          (u ∘ Complex.orthonormalBasisOneI.repr.symm) Θ y := by
+  set R : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
+  have hsupp : tsupport (ψ ∘ R.symm) = R '' tsupport ψ :=
+    Homeomorph.tsupport_comp_symm R.toHomeomorph ψ
+  have hpull : IsSmoothForm 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 0
+      (mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) Θ) :=
+    hΘ.mpullback ((hu.comp R.symm.contDiff.contMDiff).of_le (by simp))
+  have hint : IntegrableTopForm (fun y ↦ (ψ ∘ R.symm) y •
+      mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) Θ y) :=
+    (hpull.fun_smul_of_continuous (hψ.comp R.symm.continuous)).integrableTopForm
+      ((hsupp ▸ hψc.image R.continuous).of_isClosed_subset (isClosed_tsupport _)
+        (tsupport_smul_subset_left _ _))
+      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+  rw [integralTopForm_euclideanSpace_eq_integral hint, ← integral_comp R.symm]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  -- A scalar multiple of an alternating map is evaluated pointwise, by definition.
+  exact congrArg (ψ (R.symm x) * ·) (mpullback_comp_repr_symm_apply_single Θ hu x).symm
 
 end TauCeti

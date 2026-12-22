@@ -9,8 +9,13 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -21,7 +26,10 @@ scalar ring acting strictly monotonically on the entries; in particular, the con
 complex matrices is convex over `ℝ`.
 
 Positivity of the real part of `star x ⬝ᵥ M *ᵥ x` on nonzero vectors cuts out an open set
-of real or complex square matrices, Hermitian or not.
+of real or complex square matrices, Hermitian or not. Hence it survives a small multiple of a
+converging perturbation, eventually along any filter. A sesquilinear form has this positivity
+exactly when its Gram matrix in a finite basis does, and then the Gram matrix of a Hermitian form
+is positive definite.
 
 The positive-definite cone itself is not open in the space of all square matrices — the
 Hermitian condition cuts out a proper subspace once there are at least two rows. On the
@@ -40,16 +48,46 @@ bound. These inverse-segment arguments are adapted from the
 * `TauCeti.convex_setOfPred_posDef` — the positive-definite matrices form a convex set;
 * `TauCeti.isOpen_setOfPred_re_dotProduct_pos` — positivity of the quadratic form on nonzero
   vectors is an open condition on real or complex square matrices;
+* `TauCeti.exists_pos_eventually_re_add_smul_pos` — this positivity persists, eventually, under
+  a small fixed multiple of a converging perturbation;
+* `LinearMap.forall_re_pos_iff_toMatrix₂` — a sesquilinear form has this positivity exactly when
+  its Gram matrix in a finite basis does;
+* `Module.Basis.posDef_toMatrix₂` — the Gram matrix of a Hermitian form with this positivity is
+  positive definite;
 * `TauCeti.measurableSet_setOfPred_posDef` — the positive-definite real matrices form a
   measurable set.
+* `TauCeti.strictlyAccretiveEntries` — the strictly accretive real entry arrays, whose quadratic
+  form is positive on nonzero vectors, an open set (`TauCeti.isOpen_strictlyAccretiveEntries`);
+* `TauCeti.isClosed_setOf_le_dotProduct` — the real entry arrays with
+  `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` form a closed set, compact once the entries are bounded
+  (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.convex_setOf_posDef_add_smul` — the parameters `t` at which `X + t • V` is positive
+  definite form a convex set;
+* `Matrix.isOpen_setOf_posDef_add_smul` — over `ℝ` or `ℂ`, for Hermitian `V` and a finite index
+  type, the set of such real parameters is open;
+* `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
+  form a strictly accretive array;
+* `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
+  positive-definite matrix tends to zero along a family of vectors exactly when the vectors do;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
-* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields.
+* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
+* `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
+  definite.
+* `Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos` — for a positive vector `κ` and a
+  real matrix `A` with `diag(κ)⁻¹ A` symmetric, `diag(κ)⁻¹ A` is positive definite exactly when
+  the real spectrum of `A` is positive.
 -/
 
 public section
+
+open scoped ComplexOrder MatrixOrder in
+/-- A matrix above a positive-definite matrix in Loewner order is positive definite. -/
+theorem Matrix.PosDef.of_le {ι 𝕜 : Type*} [RCLike 𝕜] {P Q : Matrix ι ι 𝕜} (hP : P.PosDef)
+    (hPQ : P ≤ Q) : Q.PosDef := by
+  simpa only [add_sub_cancel] using hP.add_posSemidef (Matrix.le_iff.mp hPQ)
 
 noncomputable section
 
@@ -96,6 +134,27 @@ theorem isOpen_setOfPred_re_dotProduct_pos {ι 𝕜 : Type*} [Fintype ι] [RCLik
   exact (mul_pos_iff_of_pos_left (inv_pos.mpr hx0)).mp
     ((mul_pos_iff_of_pos_left (inv_pos.mpr hx0)).mp h)
 
+/-- If `G a → G₀` and `D a → D₀` along a filter, and the quadratic form of `G₀` has positive real
+part on nonzero vectors, then for some `t > 0` the quadratic form of `G a + t • D a` eventually
+has positive real part on nonzero vectors. -/
+theorem exists_pos_eventually_re_add_smul_pos {ι α 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    {l : Filter α} {G D : α → Matrix ι ι 𝕜} {G₀ D₀ : Matrix ι ι 𝕜}
+    (hG : Filter.Tendsto G l (𝓝 G₀)) (hD : Filter.Tendsto D l (𝓝 D₀))
+    (hG₀ : ∀ x : ι → 𝕜, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G₀ *ᵥ x)) :
+    ∃ t > (0 : ℝ), ∀ᶠ a in l, ∀ x : ι → 𝕜, x ≠ 0 →
+      0 < RCLike.re (star x ⬝ᵥ G a *ᵥ x) + t * RCLike.re (star x ⬝ᵥ D a *ᵥ x) := by
+  have hφ : Filter.Tendsto (fun z : ℝ × α ↦ G z.2 + z.1 • D z.2) (𝓝 0 ×ˢ l) (𝓝 G₀) := by
+    simpa using (hG.comp Filter.tendsto_snd).add
+      ((Filter.tendsto_fst : Filter.Tendsto (fun z : ℝ × α ↦ z.1) _ (𝓝 0)).smul
+        (hD.comp Filter.tendsto_snd))
+  obtain ⟨T, hT, L, hL, hTL⟩ := Filter.eventually_prod_iff.1
+    (hφ.eventually (isOpen_setOfPred_re_dotProduct_pos.mem_nhds hG₀))
+  obtain ⟨t, hTt, ht⟩ :=
+    ((hT.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  refine ⟨t, ht, hL.mono fun a ha x hx ↦ ?_⟩
+  simpa only [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, map_add,
+    RCLike.smul_re] using hTL hTt ha x hx
+
 /-- The positive-definite real matrices form a measurable set. -/
 theorem measurableSet_setOfPred_posDef {ι : Type*} [Finite ι] :
     MeasurableSet {A : Matrix ι ι ℝ | A.PosDef} := by
@@ -104,6 +163,46 @@ theorem measurableSet_setOfPred_posDef {ι : Type*} [Finite ι] :
   exact (isClosed_eq continuous_id.matrix_conjTranspose continuous_id).measurableSet.inter
     (by simpa only [star_trivial, RCLike.re_to_real] using
       (isOpen_setOfPred_re_dotProduct_pos (𝕜 := ℝ) (ι := ι)).measurableSet)
+
+section StrictlyAccretiveEntries
+
+variable {n : Type*} [Fintype n]
+
+/-- The strictly accretive real entry arrays: those whose matrix has a quadratic form that is
+positive on nonzero vectors. The matrix need not be symmetric; over `ℝ` this says exactly that
+`of p + (of p)ᵀ` is positive definite. -/
+def strictlyAccretiveEntries (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
+  {p | ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)}
+
+@[simp]
+theorem mem_strictlyAccretiveEntries {p : n → n → ℝ} :
+    p ∈ strictlyAccretiveEntries n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
+  Iff.rfl
+
+/-- Strict accretivity, positivity of the quadratic form on nonzero vectors, is an open condition
+on the entries. -/
+theorem isOpen_strictlyAccretiveEntries : IsOpen (strictlyAccretiveEntries n) := by
+  have h := (isOpen_setOfPred_re_dotProduct_pos (ι := n) (𝕜 := ℝ)).preimage
+    (continuous_matrixOf.2 continuous_id)
+  simpa only [strictlyAccretiveEntries, Set.preimage_ofPred_eq, id, star_trivial,
+    RCLike.re_to_real] using h
+
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` form a closed set. -/
+theorem isClosed_setOf_le_dotProduct (c : ℝ) :
+    IsClosed {p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} := by
+  rw [Set.ofPred_forall]
+  exact isClosed_iInter fun ξ ↦ isClosed_le continuous_const
+    (continuous_const.dotProduct
+      ((continuous_matrixOf.2 continuous_id).matrix_mulVec continuous_const))
+
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` and norm at most `C`
+form a compact set. -/
+theorem isCompact_setOf_le_dotProduct_inter_closedBall (c C : ℝ) :
+    IsCompact ({p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} ∩
+      Metric.closedBall 0 C) :=
+  (isCompact_closedBall 0 C).inter_left (isClosed_setOf_le_dotProduct c)
+
+end StrictlyAccretiveEntries
 
 end TauCeti
 
@@ -130,7 +229,105 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
 
+/-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
+positive definite is open, for a finite index type. -/
+theorem isOpen_setOf_posDef_add_smul {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] (X V : Matrix n n 𝕜)
+    (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
+  by_cases hX : X.IsHermitian
+  · exact isOpen_setOfPred_posDef_selfAdjoint.preimage (f := fun t : ℝ ↦
+      (⟨X + t • V, isHermitian_iff_isSelfAdjoint.mp (hX.add (hV.smul (.all t)))⟩ :
+        selfAdjoint (Matrix n n 𝕜))) (Continuous.subtype_mk (by fun_prop) _)
+  · have : {t : ℝ | (X + t • V).PosDef} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun t ht ↦
+        hX (by simpa using ht.isHermitian.sub (hV.smul (.all t)))
+    rw [this]
+    exact isOpen_empty
+
+/-- Along a line `t ↦ X + t V`, the set of parameters at which the matrix is positive definite is
+convex, over the same rings as `TauCeti.convex_setOfPred_posDef`; for instance for real parameters
+and real or complex matrices. -/
+theorem convex_setOf_posDef_add_smul {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
+    [Algebra 𝕜 R] [StarModule 𝕜 R] [PosSMulStrictMono 𝕜 R] (X V : Matrix n n R) :
+    Convex 𝕜 {t : 𝕜 | (X + t • V).PosDef} :=
+  ((TauCeti.convex_setOfPred_posDef (𝕜 := 𝕜) (R := R) (n := n)).translate_preimage_right
+    X).linear_preimage (LinearMap.toSpanSingleton 𝕜 _ V)
+
+/-- The entries of a positive definite real matrix form a strictly accretive array. -/
+theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
+    (hM : M.PosDef) : of.symm M ∈ TauCeti.strictlyAccretiveEntries n :=
+  TauCeti.mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ by
+    simpa only [Equiv.apply_symm_apply, star_trivial] using hM.dotProduct_mulVec_pos hξ
+
+section Tendsto
+
+open Filter Finset
+
+/-- The form of a positive definite matrix `P` detects convergence to zero: a family of vectors
+`y a` tends to `0` if and only if `re (star (y a) ⬝ᵥ P *ᵥ y a)` tends to `0`. -/
+theorem PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff {ι 𝕜 α : Type*} [Fintype ι] [RCLike 𝕜]
+    {l : Filter α} {P : Matrix ι ι 𝕜} (hP : P.PosDef) {y : α → ι → 𝕜} :
+    Tendsto (fun a ↦ RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a)) l (𝓝 0) ↔ Tendsto y l (𝓝 0) := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- In the eigenbasis of `P` the form is `∑ j, λ j * ‖(Uᴴ *ᵥ y a) j‖ ^ 2` with all `λ j > 0`.
+    set U : Matrix ι ι 𝕜 := (hP.isHermitian.eigenvectorUnitary : Matrix ι ι 𝕜)
+    have hform (x : ι → 𝕜) : RCLike.re (star x ⬝ᵥ P *ᵥ x) =
+        ∑ j, hP.isHermitian.eigenvalues j * ‖(Uᴴ *ᵥ x) j‖ ^ 2 := by
+      conv_lhs => rw [hP.isHermitian.spectral_theorem]
+      rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
+        star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec]
+      simp [U]
+    have hcoord (j : ι) : Tendsto (fun a ↦ (Uᴴ *ᵥ y a) j) l (𝓝 0) := by
+      have hle (a : α) : ‖(Uᴴ *ᵥ y a) j‖ ^ 2 ≤
+          (hP.isHermitian.eigenvalues j)⁻¹ * RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a) := by
+        rw [hform, le_inv_mul_iff₀ (hP.eigenvalues_pos j)]
+        exact single_le_sum (f := fun i ↦ hP.isHermitian.eigenvalues i * ‖(Uᴴ *ᵥ y a) i‖ ^ 2)
+          (fun i _ ↦ mul_nonneg (hP.eigenvalues_pos i).le (sq_nonneg _)) (mem_univ j)
+      have hsq : Tendsto (fun a ↦ ‖(Uᴴ *ᵥ y a) j‖ ^ 2) l (𝓝 0) :=
+        squeeze_zero (fun _ ↦ sq_nonneg _) hle (by simpa using h.const_mul _)
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simpa [Real.sqrt_sq (norm_nonneg _)] using hsq.sqrt
+    have hy (a : α) : y a = U *ᵥ (Uᴴ *ᵥ y a) := by
+      rw [mulVec_mulVec, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem (by simp [U]),
+        one_mulVec]
+    have hlim := ((Continuous.matrix_mulVec (continuous_const (y := U)) continuous_id).tendsto
+      0).comp (tendsto_pi_nhds.2 hcoord)
+    simp only [id, mulVec_zero] at hlim
+    exact hlim.congr fun a ↦ (hy a).symm
+  · have hc : Continuous fun x : ι → 𝕜 ↦ RCLike.re (star x ⬝ᵥ P *ᵥ x) :=
+      RCLike.continuous_re.comp
+        (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id))
+    have hlim := (hc.tendsto 0).comp h
+    rwa [star_zero, zero_dotProduct, map_zero] at hlim
+
+end Tendsto
+
 end Matrix
+
+/-- A sesquilinear form has positive real part on nonzero vectors exactly when the quadratic form
+of its Gram matrix in a finite basis does. -/
+theorem LinearMap.forall_re_pos_iff_toMatrix₂ {𝕜 E n : Type*} [RCLike 𝕜] [AddCommMonoid E]
+    [Module 𝕜 E] [Fintype n] [DecidableEq n] {B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜}
+    (b : Module.Basis n 𝕜 E) :
+    (∀ v, v ≠ 0 → 0 < RCLike.re (B v v)) ↔
+      ∀ x : n → 𝕜, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ LinearMap.toMatrix₂ b b B *ᵥ x) := by
+  refine ⟨fun hB x hx ↦ ?_, fun hB v hv ↦ ?_⟩
+  · rw [star_dotProduct_toMatrix₂_mulVec]
+    exact hB _ (b.equivFun.symm.map_ne_zero_iff.2 hx)
+  · rw [apply_eq_star_dotProduct_toMatrix₂_mulVec b]
+    exact hB _ (by simpa using hv)
+
+open scoped ComplexOrder in
+/-- The matrix of a Hermitian sesquilinear form with positive real part on nonzero vectors is
+positive definite, in any finite basis. -/
+theorem Module.Basis.posDef_toMatrix₂ {𝕜 E ι : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι 𝕜 E) {g : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜}
+    (hg : g.IsSymm) (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (g v v)) :
+    (LinearMap.toMatrix₂ b b g).PosDef := by
+  have hH := (LinearMap.isSymm_iff_isHermitian_toMatrix b).mp hg
+  exact Matrix.PosDef.of_dotProduct_mulVec_pos hH fun x hx ↦ RCLike.pos_iff.mpr
+    ⟨(LinearMap.forall_re_pos_iff_toMatrix₂ b).mp hpos x hx, hH.im_star_dotProduct_mulVec_self x⟩
 
 /-- Every real convex combination of positive-definite matrices is positive definite. -/
 theorem Matrix.PosDef.one_sub_smul_add_smul {ι R : Type*} [Ring R] [PartialOrder R]
@@ -196,3 +393,45 @@ theorem exists_uniform_inv_segment_apply_bound (H : X → Matrix ι ι ℝ) {s :
 end CompactPositiveFields
 
 end TauCeti
+
+/-- **Positive definiteness after a positive diagonal scaling.** Let `κ` be a positive vector and
+`A` a real square matrix such that `diag(κ)⁻¹ A` is symmetric. Then `diag(κ)⁻¹ A` is positive
+definite if and only if every point of the real spectrum of `A` is positive. Indeed
+`A = diag(√κ) S diag(√κ)⁻¹` for the symmetric matrix `S = diag(√κ) (diag(κ)⁻¹ A) diag(√κ)`,
+which is congruent to `diag(κ)⁻¹ A` and has the spectrum of `A`. -/
+theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n ℝ} {κ : n → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hA : ((Matrix.diagonal κ)⁻¹ * A).IsHermitian) :
+    ((Matrix.diagonal κ)⁻¹ * A).PosDef ↔ ∀ r ∈ spectrum ℝ A, 0 < r := by
+  have hs : ∀ i, √(κ i) ≠ 0 := fun i ↦ (Real.sqrt_pos.2 (hκ i)).ne'
+  set D := Matrix.diagonal fun i ↦ √(κ i)
+  set E := Matrix.diagonal fun i ↦ (√(κ i))⁻¹
+  have hDE : D * E = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ mul_inv_cancel₀ (hs i))
+  have hED : E * D = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ inv_mul_cancel₀ (hs i))
+  have hinv : (Matrix.diagonal κ)⁻¹ = E * E := by
+    rw [Matrix.inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', Matrix.diagonal_mul_diagonal]
+    exact congrArg Matrix.diagonal (funext fun i ↦ by
+      rw [Pi.inv_apply, ← mul_inv, Real.mul_self_sqrt (hκ i).le])
+  have hDt : Dᴴ = D := by
+    rw [Matrix.diagonal_conjTranspose, star_trivial]
+  have hDE' : ∀ X, D * (E * X) = X := fun X ↦ by rw [← mul_assoc, hDE, one_mul]
+  set Q := (Matrix.diagonal κ)⁻¹ * A with hQ
+  have hA' : A = D * (D * Q * D) * E := by
+    rw [hQ, hinv]
+    simp only [mul_assoc, hDE, hDE', mul_one]
+  let u : (Matrix n n ℝ)ˣ := ⟨D, E, hDE, hED⟩
+  have hspec : spectrum ℝ A = spectrum ℝ (D * Q * D) := by
+    rw [hA']
+    exact spectrum.units_conjugate (u := u)
+  have hS : (D * Q * D).IsHermitian := by
+    simpa only [hDt] using Matrix.isHermitian_conjTranspose_mul_mul D hA
+  have hQS : Q.PosDef ↔ (D * Q * D).PosDef := by
+    simpa only [Matrix.star_eq_conjTranspose, hDt] using
+      (Matrix.IsUnit.posDef_star_left_conjugate_iff (x := Q) (U := D)
+        u.isUnit).symm
+  rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
+    Set.forall_mem_range]

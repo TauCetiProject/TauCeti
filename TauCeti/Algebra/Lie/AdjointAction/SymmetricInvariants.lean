@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-public import TauCeti.LinearAlgebra.LinearMap.EqOn
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.LieModule
+public import TauCeti.LinearAlgebra.Submodule.EqOn
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Eigenspace
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
@@ -190,12 +190,12 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
   have hg (j : ℤ) (φ : Dual K L)
       (hφ : φ ∈ (LieModule.toEnd K L (Dual K L) h).eigenspace (j : K)) :
       (gradingAut hh s : L →ₗ[K] L).dualMap φ = ((s⁻¹ ^ j : Kˣ) : K) • φ := by
-    refine LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
+    refine Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
     have hφy : -φ ⁅h, y⁆ = (j : K) * φ y := by
       simpa using LinearMap.congr_fun (Module.End.mem_eigenspace_iff.1 hφ) y
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
     rw [hy, map_smul, smul_eq_mul, ← neg_mul, ← sub_eq_zero, ← sub_mul] at hφy
-    rw [LinearMap.dualMap_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    rw [LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s (Module.End.mem_eigenspace_iff.2 (by rwa [ad_apply])),
       map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
     rcases mul_eq_zero.1 hφy with hjk | hy0

@@ -278,11 +278,9 @@ theorem coset_stabilizerHopfIdeal_eq_iff_exists_units_matrixCoefficient (v : M)
       ∃ c : Aˣ, ∀ φ : Module.Dual k (M × k),
         h.ofConv (matrixCoefficient (C := H) φ ((v, 1) : M × k)) =
           c * g.ofConv (matrixCoefficient (C := H) φ ((v, 1) : M × k)) := by
-  refine HopfIdeal.coset_eq_iff_exists_units_matrixCoefficient _ _
-    (Module.isUnimodular_mk_one v) A (fun a ↦ ?_) g h
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, stabilizerHopfIdeal_def,
-    ← Submodule.stabilizerHopfIdeal_le_ker_iff]
-  exact ⟨fun ha x hx ↦ ha x hx, fun ha x hx ↦ ha hx⟩
+  rw [stabilizerHopfIdeal_def]
+  exact coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient _
+    (Module.isUnimodular_mk_one v) A g h
 
 end Coset
 

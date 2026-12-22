@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Order.Monotone.Splice
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
 import Mathlib.Tactic.FinCases
@@ -272,7 +271,7 @@ private theorem sum_antidiagonal_teichmuller {M : Type*} [AddCommGroup M] (ψ : 
     (N : ℕ) (a b c d : M) :
     ∑ x ∈ Finset.antidiagonal N, (ψ x.1 a (Φ x.2 b c d) - Φ x.2 (ψ x.1 a b) c d +
       Φ x.2 a (ψ x.1 b c) d - Φ x.2 a b (ψ x.1 c d) + ψ x.1 (Φ x.2 a b c) d) = 0 := by
-  simp only [hΦ, map_sum, map_sub, AddMonoidHom.finsetSum_apply, AddMonoidHom.sub_apply,
+  simp only [hΦ, map_sum, map_sub, sum_apply, sub_apply,
     Finset.sum_sub_distrib, Finset.sum_add_distrib]
   -- The ten triple sums cancel in pairs after permuting their indices.
   have e₁ := Finset.Nat.sum_antidiagonal_sum_antidiagonal_cycle N
@@ -290,30 +289,6 @@ private theorem sum_antidiagonal_teichmuller {M : Type*} [AddCommGroup M] (ψ : 
   rw [e₁, e₂, e₃, e₄, ← e₅, e₆]
   abel
 
-section Coboundary
-
-variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-
-
-/-- The coboundary of a `2`-cochain with coefficients in `A`:
-`(δψ)(a, b, c) = a ψ(b, c) - ψ(ab, c) + ψ(a, bc) - ψ(a, b) c`. -/
-private theorem coboundary_two_apply (ψ : (Fin 2 → A) →ₘₗ[R] A) (a b c : A) :
-    hochschildBimoduleCoboundary R A A 2 ψ ![a, b, c] =
-      a * ψ ![b, c] - ψ ![a * b, c] + ψ ![a, b * c] - ψ ![a, b] * c := by
-  have h₀ : Fin.contractNth 0 (· * ·) ![a, b, c] = ![a * b, c] := by
-    ext i
-    fin_cases i <;> simp [Fin.contractNth]
-  have h₁ : Fin.contractNth 1 (· * ·) ![a, b, c] = ![a, b * c] := by
-    ext i
-    fin_cases i <;> simp [Fin.contractNth]
-  have h₂ : Fin.init ![a, b, c] = ![a, b] := by
-    ext i
-    fin_cases i <;> simp [Fin.init]
-  rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add, Fin.sum_univ_two]
-  simp [h₀, h₁, h₂, sub_eq_add_neg, add_assoc]
-
-end Coboundary
-
 section Deformation
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
@@ -327,7 +302,7 @@ theorem _root_.MultilinearMap.mkPiAlgebraFin_gerstenhaberComp_add_gerstenhaberCo
       -hochschildBimoduleCoboundary R A A 2 ψ := by
   ext v
   rw [show v = ![v 0, v 1, v 2] from (FinVec.etaExpand_eq v).symm, neg_apply,
-    coboundary_two_apply]
+    hochschildBimoduleCoboundary_two_apply]
   simp [gerstenhaberComp_apply]
   abel
 

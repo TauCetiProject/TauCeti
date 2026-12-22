@@ -120,7 +120,7 @@ theorem tmul_mem_weightSpace_tprod {a b : Fin n → ℤ} {w : W} {w' : W'}
   intro t
   simp only [Representation.tprod_apply, TensorProduct.map_tmul, apply_of_mem_weightSpace hw t,
     apply_of_mem_weightSpace hw' t, TensorProduct.smul_tmul_smul, weightChar_add,
-    MonoidHom.mul_apply, Units.val_mul]
+    mul_apply, Units.val_mul]
 
 /-- The product of the weight-`a` space of one representation with the weight-`b` space of another
 lies in the weight-`(a + b)` space of their tensor product. -/
@@ -175,7 +175,10 @@ theorem iSup_weightSpace_tprod_eq_top (hρ : ⨆ a : Fin n → ℤ, weightSpace 
 character of the constant weight `m` times the character of `l - m`. -/
 private theorem weightChar_eq_prod_zpow_mul (m : ℤ) (l : Fin n → ℤ) (t : Fin n → kˣ) :
     weightChar k l t = (∏ i, t i) ^ m * weightChar k (l - fun _ ↦ m) t := by
-  rw [← weightChar_const k m t, ← MonoidHom.mul_apply, ← weightChar_add, add_sub_cancel]
+  -- The type ascription fixes `mul_apply`'s instance arguments, which `rw ←` cannot infer.
+  rw [← weightChar_const k m t, ← (mul_apply (weightChar k (fun _ ↦ m))
+    (weightChar k (l - fun _ ↦ m)) t : (weightChar k (fun _ ↦ m) * _) t = _), ← weightChar_add,
+    add_sub_cancel]
 
 /-- **An equivalence that rescales the action by `det ^ m` translates weights by the constant
 sequence `m`.** A torus element acts on `det ^ m` by the character of the constant weight `m`, so
@@ -228,7 +231,7 @@ theorem weightSpace_tprod_detPowerRep (ρ : Representation k (GL (Fin n) k) W) (
     weightSpace (ρ.tprod (detPowerRep k n m)) l
       = Submodule.comap (TensorProduct.rid k W).toLinearMap (weightSpace ρ (l - fun _ ↦ m)) :=
   Submodule.ext fun x ↦ by
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
     exact mem_weightSpace_iff_of_detPow_smul _ (rid_tprod_detPowerRep_apply ρ m) l x
 
 /-- **Tensoring with `det ^ m` on the left translates weights by the constant sequence `m`**: read
@@ -242,7 +245,7 @@ theorem weightSpace_detPowerRep_tprod (ρ : Representation k (GL (Fin n) k) W) (
     weightSpace ((detPowerRep k n m).tprod ρ) l
       = Submodule.comap (TensorProduct.lid k W).toLinearMap (weightSpace ρ (l - fun _ ↦ m)) :=
   Submodule.ext fun x ↦ by
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
     exact mem_weightSpace_iff_of_detPow_smul _ (lid_detPowerRep_tprod_apply ρ m) l x
 
 /-- **Twisting by the linear character `det ^ m` translates weights by the constant sequence

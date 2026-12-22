@@ -318,7 +318,8 @@ theorem integrable_one_sub_normSq_smul_of_isBigO {E : Type*} [NormedAddCommGroup
       isBigO_norm_pow_mul_one_sub_normSq hp hq hsol hlim k
   have hc : Continuous fun z ↦ (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) • g z :=
     (continuous_const.sub (contDiff_normSq hp hq).continuous).smul hg
-  exact memLp_one_iff_integrable.1 (hc.memLp_of_isBigO_exp_neg_mul_norm (by norm_num) hdec 1)
+  exact memLp_one_iff_integrable.1
+    (hc.memLp_of_isBigO_exp_neg_mul_norm (by norm_num) hdec 1 one_ne_zero)
 
 /-- The modulus defect `1 - |α|²` of a vortex on the whole plane with `|α| → 1` at infinity is
 integrable. -/

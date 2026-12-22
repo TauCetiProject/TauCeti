@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minimum
-import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.BilinearForm.Hermite
 
 /-!
@@ -89,14 +89,7 @@ theorem IsPosDef.minimum_le_rpow_mul_determinant_rpow (hL : L.IsPosDef) :
   rcases subsingleton_or_nontrivial L with hL0 | hL0
   · rw [minimum_eq_zero_of_subsingleton, Nat.cast_zero]
     positivity
-  have hn : n ≠ 0 := finrank_pos.ne'
-  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
-  have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
-    rw [Nat.cast_choose_two]
-    ring
-  rw [mul_pow, ← Real.rpow_mul_natCast (by norm_num), ← Real.rpow_mul_natCast hdet, hexp,
-    one_div_mul_cancel (Nat.cast_ne_zero.mpr hn), Real.rpow_one, Real.rpow_natCast, div_pow,
-    div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
-  exact_mod_cast h
+  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
+    finrank_pos.ne' (by exact_mod_cast h)
 
 end TauCeti.IntegralLattice

@@ -112,9 +112,9 @@ theorem ofGroupLikeSub_le_iff (hχ₁ : IsGroupLikeElem R χ₁) (hχ₂ : IsGro
 `(χ₁ - χ₂)` exactly when it takes the same value on `χ₁` and `χ₂`. -/
 theorem ofGroupLikeSub_le_ker_iff (hχ₁ : IsGroupLikeElem R χ₁) (hχ₂ : IsGroupLikeElem R χ₂)
     {A F : Type*} [Ring A] [FunLike F H A] [RingHomClass F H A] (g : F) :
-    (ofGroupLikeSub hχ₁ hχ₂).toIdeal ≤ RingHom.ker g ↔ g χ₁ = g χ₂ := by
-  rw [ofGroupLikeSub_toIdeal, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_sub,
-    sub_eq_zero]
+    (ofGroupLikeSub hχ₁ hχ₂).toIdeal ≤ RingHom.ker (g : H →+* A) ↔ g χ₁ = g χ₂ := by
+  rw [ofGroupLikeSub_toIdeal, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
+    RingHom.coe_coe, map_sub, sub_eq_zero]
 
 end HopfIdeal
 

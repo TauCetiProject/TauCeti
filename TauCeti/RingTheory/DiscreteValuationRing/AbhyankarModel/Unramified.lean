@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.AbhyankarModel.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.Eisenstein
 public import Mathlib.RingTheory.RingHom.Unramified
 import Mathlib.RingTheory.Unramified.LocalRing
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -63,7 +64,7 @@ theorem map_maximalIdeal_abhyankarModelKummerHom :
         maximalIdeal (Localization.AtPrime M) := by
   have hn := mul_ne_zero he.neZero_natCast.out hd
   have := standardTameCover_isLocalRing ((mem_maximalIdeal π).mpr hπ.not_isUnit) hn
-  have hmax := (isEisensteinAt_X_pow_sub_C_of_irreducible hπ (Nat.pos_of_ne_zero hn)
+  have hmax := (isEisensteinAt_X_pow_sub_C_of_irreducible hπ (e * d)
     ).eq_span_singleton_of_isMaximal
       (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) AdjoinRoot.adjoinRoot_eq_top
       (maximalIdeal (standardTameCover A π (e * d)))
@@ -136,8 +137,6 @@ theorem isSeparable_abhyankarModelKummerHom
     (Nat.pos_of_ne_zero hd)
   have : Module.Finite B (abhyankarModel ϖ u e d) :=
     Module.finite_of_finrank_pos (hrank ▸ Nat.pos_of_ne_zero hn)
-  have : M.LiesOver (maximalIdeal B) :=
-    ⟨(eq_maximalIdeal (Ideal.IsMaximal.under B M)).symm⟩
   have : IsLocalHom (algebraMap B S) := by
     apply ((local_hom_tfae _).out 5 1).mp
     rw [IsScalarTower.algebraMap_eq B (abhyankarModel ϖ u e d) S, ← Ideal.comap_comap,

@@ -53,13 +53,13 @@ Only positivity is needed for a meaningful value — a positive tuple that is no
 divisibility chain still names its genuine diagonal coset. -/
 noncomputable def natDiagGL (a : Fin n → ℕ) : GL (Fin n) ℚ :=
   if h : ∀ i, 0 < a i then
-    TauCeti.diagGL fun i ↦ Units.mk0 (a i : ℚ) (by exact_mod_cast (h i).ne')
+    GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (a i : ℚ) (by exact_mod_cast (h i).ne')
   else 1
 
 @[simp] lemma natDiagGL_coe (a : Fin n → ℕ) (ha : ∀ i, 0 < a i) :
     (↑(natDiagGL n a) : Matrix (Fin n) (Fin n) ℚ) =
     Matrix.diagonal (fun i ↦ (a i : ℚ)) := by
-  rw [natDiagGL, dite_eq_left ha, TauCeti.diagGL_coe]
+  rw [natDiagGL, dite_eq_left ha, GeneralLinearGroup.coe_diagonal_apply]
   simp
 
 /-- The junk branch of `natDiagGL`: without positivity the value is the identity. -/

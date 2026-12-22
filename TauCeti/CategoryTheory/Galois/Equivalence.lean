@@ -106,7 +106,7 @@ as a path between two fibre functors, identifies
 equivariant because `γ.conjAut σ` has component `γ.app X ⁻¹ ≫ σ.app X ≫ γ.app X` at `X`. -/
 noncomputable def functorToContActionIso (γ : F ≅ F') :
     functorToContAction F ≅
-      functorToContAction F' ⋙ ContAction.res _ (γ.continuousConjAut : Aut F →ₜ* Aut F') :=
+      functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut.toContinuousMonoidHom :=
   NatIso.ofComponents
     (fun X ↦ ObjectProperty.isoMk _ (Action.mkIso (γ.app X) fun σ ↦ by
       -- Mathlib's `functorToAction` has no lemma for the action of `σ` on a fibre, which is

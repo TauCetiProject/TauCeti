@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Fraisse
+import Mathlib.Data.Set.Finite.Range
 
 /-!
 # Fraïssé classes from representative families
@@ -22,6 +23,11 @@ satisfy the corresponding condition. For heredity, the condition is that every f
 substructure of a representative is isomorphic to a representative. A countable family has
 countably many isomorphism classes in its closure. So the closure of a countable nonempty family
 satisfying these conditions is a Fraïssé class (`isFraisse_representativeClass`).
+
+When the age of a structure `M` lies in the closure, every finite tuple of `M`, repeated
+coordinates allowed, factors through an embedding of some representative, and injective tuples
+factor through injective tuples. The proof takes a representative isomorphic to the substructure
+the tuple generates, as supplied by the inclusion of the age in the closure.
 
 The index type and the carrier universe are independent. Neither countability of the language nor a
 decision procedure for isomorphism is needed, and no canonical representative is chosen.
@@ -49,13 +55,18 @@ decision procedure for isomorphism is needed, and no canonical representative is
   many isomorphism classes in its closure.
 * `FirstOrder.Language.isFraisse_representativeClass`: the closure of a countable nonempty family
   satisfying the representative conditions is a Fraïssé class.
+* `FirstOrder.Language.exists_factor_tuple_of_age_subset` and
+  `FirstOrder.Language.exists_factor_embedding_of_age_subset`: when the age of a structure lies in
+  the closure, every finite tuple factors through an embedding of a representative, and an
+  injective tuple through an injective tuple of a representative.
 
 ## References
 
 * The definition and the transfer of the Fraïssé conditions to the closure are ported from
   `cameronfreer/computable-model-theory` at commit `5d5f65cef1e47776f0e3e60b3bacfda507f00aed`,
   `ComputableModelTheory/ModelTheory/RepresentativeAge.lean`, through
-  `isFraisse_representativeClass`.
+  `isFraisse_representativeClass` and the factorization of tuples, here for any finite index
+  type.
 -/
 
 public section
@@ -221,5 +232,36 @@ theorem isFraisse_representativeClass [Nonempty I] [Countable I]
   hereditary := hereditary_representativeClass_iff.2 hsub
   jointEmbedding := jointEmbedding_representativeClass_iff.2 hjep
   amalgamation := amalgamation_representativeClass_iff.2 hap
+
+/-! ### Finite tuples factor through representatives -/
+
+section Factor
+
+variable {M : Type w} [L.Structure M] {ι : Type*} [Finite ι]
+
+/-- **Finite tuples factor through representatives.** If the age of `M` lies in the isomorphism
+closure of `F`, every finite tuple of `M`, repeated coordinates allowed, factors through an
+embedding of some representative. The empty tuple factors too, through a representative whose
+image contains the constants of `M`. -/
+theorem exists_factor_tuple_of_age_subset (h : L.age M ⊆ representativeClass F) (a : ι → M) :
+    ∃ (i : I) (e : F i ↪[L] M) (b : ι → F i), e ∘ b = a := by
+  let S := Substructure.closure L (Set.range a)
+  obtain ⟨i, ⟨u⟩⟩ := mem_representativeClass_iff.1
+    (h (age.fg_substructure (Substructure.fg_closure (Set.finite_range a))))
+  refine ⟨i, S.subtype.comp u.symm.toEmbedding,
+    fun j => u ⟨a j, Substructure.subset_closure (Set.mem_range_self j)⟩, ?_⟩
+  funext j
+  exact congrArg Subtype.val (u.symm_apply_apply _)
+
+/-- **Injective tuples factor through injective tuples.** If the age of `M` lies in the
+isomorphism closure of `F`, every injective finite tuple of `M` is an injective tuple of some
+representative followed by an embedding into `M`. -/
+theorem exists_factor_embedding_of_age_subset (h : L.age M ⊆ representativeClass F) (a : ι ↪ M) :
+    ∃ (i : I) (e : F i ↪[L] M) (b : ι ↪ F i), b.trans e.toEmbedding = a := by
+  obtain ⟨i, e, b, hb⟩ := exists_factor_tuple_of_age_subset h a
+  have hinj : Function.Injective (e ∘ b) := hb ▸ a.injective
+  exact ⟨i, e, ⟨b, hinj.of_comp⟩, Function.Embedding.ext (congrFun hb)⟩
+
+end Factor
 
 end FirstOrder.Language

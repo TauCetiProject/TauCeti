@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Hadamard's inequality for Gram determinants
@@ -30,6 +31,8 @@ orthogonal. This file proves both the inequality and its equality case over an `
   determinant.
 * For square matrices: the rows of `A : Matrix ι ι 𝕜`, read in `EuclideanSpace 𝕜 ι`, have Gram
   determinant `‖det A‖ ^ 2`, and `‖det A‖ ≤ ∏ i, ‖A i‖`, the classical Hadamard inequality.
+* For positive-semidefinite matrices: `det A ≤ ∏ i, A i i`, since a positive-semidefinite matrix
+  is the Gram matrix of a family of vectors whose squared norms are its diagonal entries.
 * In logarithmic form: the real part of the Gram determinant is positive exactly for an
   independent family, and then its logarithm is at most `∑ i, 2 log ‖v i‖`.
 
@@ -66,6 +69,8 @@ Gram/covolume calculation of J.-M. Couveignes, *Enumerating number fields*, Ann.
 * `Matrix.norm_det_le_prod_norm_toLp`, `Matrix.abs_det_le_prod_norm_toLp`,
   `Matrix.norm_det_eq_prod_norm_toLp_iff`, `Matrix.abs_det_eq_prod_norm_toLp_iff`: Hadamard's
   inequality and its equality case for a square matrix, in terms of the Euclidean rows.
+* `Matrix.PosSemidef.det_le_prod_diag`, `Matrix.PosSemidef.re_det_le_prod_re_diag`: Hadamard's
+  inequality for a positive-semidefinite matrix, in `ComplexOrder` and for the real parts.
 
 ## References
 
@@ -399,5 +404,23 @@ theorem abs_det_eq_prod_norm_toLp_iff (A : Matrix ι ι ℝ) :
     |A.det| = ∏ i, ‖WithLp.toLp 2 (A i)‖ ↔
       (∃ i, A i = 0) ∨ Pairwise fun i j ↦ ⟪WithLp.toLp 2 (A i), WithLp.toLp 2 (A j)⟫_ℝ = 0 :=
   norm_det_eq_prod_norm_toLp_iff A
+
+/-- **Hadamard's inequality for a positive-semidefinite matrix.** The determinant of a
+positive-semidefinite matrix is at most the product of its diagonal entries. The order is that of
+`ComplexOrder`, so together with `Matrix.PosSemidef.det_nonneg` the determinant is a real number
+between `0` and `∏ i, A i i`. -/
+theorem PosSemidef.det_le_prod_diag {A : Matrix ι ι 𝕜} (hA : A.PosSemidef) :
+    A.det ≤ ∏ i, A i i := by
+  obtain ⟨v, rfl⟩ := posSemidef_iff_exists_eq_gram.mp hA
+  simpa [gram_apply, inner_self_eq_norm_sq_to_K] using det_gram_le_prod_norm_sq (𝕜 := 𝕜) v
+
+/-- **Hadamard's inequality for a positive-semidefinite matrix**, for the real parts: the real part
+of the determinant is at most the product of the real parts of the diagonal entries. -/
+theorem PosSemidef.re_det_le_prod_re_diag {A : Matrix ι ι 𝕜} (hA : A.PosSemidef) :
+    RCLike.re A.det ≤ ∏ i, RCLike.re (A i i) := by
+  have hdiag : ∏ i, A i i = ((∏ i, RCLike.re (A i i) : ℝ) : 𝕜) := by
+    rw [RCLike.ofReal_prod]
+    exact Finset.prod_congr rfl fun i _ ↦ (hA.isHermitian.coe_re_apply_self i).symm
+  simpa only [hdiag, RCLike.ofReal_re] using RCLike.re_le_re hA.det_le_prod_diag
 
 end Matrix

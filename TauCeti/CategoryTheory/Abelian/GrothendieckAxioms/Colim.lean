@@ -8,11 +8,17 @@ module
 import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import Mathlib.CategoryTheory.Abelian.FunctorCategory
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+import Mathlib.CategoryTheory.Abelian.Refinements
+import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import Mathlib.Logic.Equiv.List
+import TauCeti.CategoryTheory.Filtered.Countable
 
 /-!
-# Monomorphisms out of exact sequential colimits
+# Exact sequential colimits
 
 In an abelian category in which colimits indexed by `ℕ` are exact, a morphism out of the colimit
 of a sequence is a monomorphism as soon as, at every stage, the next transition map kills
@@ -22,9 +28,49 @@ then form a sequence with zero transitions, whose colimit vanishes, and exactnes
 that colimit with the kernel of the morphism. This criterion detects injectivity on homology
 for complexes built by successively killing homology classes, such as K-flat resolutions
 obtained by attaching cells.
+
+More generally, for colimits indexed by a connected category `J`, exactness lets kernels be
+compared stage by stage: if, at every stage, the kernel of the restriction of a morphism `f` out of
+the colimit is killed by the restriction of a morphism `g`, then the kernel of `f` is killed by `g`
+(`CategoryTheory.Limits.IsColimit.comp_eq_zero_of_comp_eq_zero`). For the colimit of an increasing
+union of subobjects, this is the distributivity of a meet over the union that defines Grothendieck's
+axiom AB5.
+
+Exactness of sequential colimits also implies exactness of countable coproducts, one index type at
+a time (`CategoryTheory.hasExactColimitsOfShape_discrete_of_nat`), and of colimits indexed by a
+countable filtered category such as `ℤᵒᵖ` (`CategoryTheory.hasExactColimitsOfShape_of_nat`).
 -/
 
 public section
+
+namespace CategoryTheory
+
+open Limits
+
+/-- If colimits indexed by `ℕ` are exact, then so are coproducts indexed by a countable type `J`.
+Unlike Mathlib's `CountableAB4.of_countableAB5`, this only assumes that coproducts indexed by `J`
+exist, and it takes biproducts from the finite limits of a preadditive category. -/
+theorem hasExactColimitsOfShape_discrete_of_nat (C : Type*) [Category* C] [Preadditive C]
+    [HasFiniteLimits C] [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
+    (J : Type*) [Countable J] [HasColimitsOfShape (Discrete J) C] :
+    HasExactColimitsOfShape (Discrete J) C := by
+  have : HasFiniteBiproducts C := .of_hasFiniteProducts
+  have : HasColimitsOfShape (Finset (Discrete J)) C :=
+    Functor.Final.hasColimitsOfShape_of_final
+      (IsFiltered.sequentialFunctor (Finset (Discrete J)))
+  have := hasExactColimitsOfShape_of_final C (IsFiltered.sequentialFunctor (Finset (Discrete J)))
+  exact hasExactColimitsOfShape_discrete_of_hasExactColimitsOfShape_finset_discrete C J
+
+/-- If colimits indexed by `ℕ` are exact, so are colimits indexed by a countable filtered category
+`J`, such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
+theorem hasExactColimitsOfShape_of_nat (C : Type*) [Category* C] [HasFiniteLimits C]
+    [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C] (J : Type*) [Category* J]
+    [CountableCategory J] [IsFiltered J] [HasColimitsOfShape J C] :
+    HasExactColimitsOfShape J C :=
+  have ⟨F, _⟩ := TauCeti.IsFiltered.exists_final_nat J
+  hasExactColimitsOfShape_of_final C F
+
+end CategoryTheory
 
 namespace CategoryTheory.Limits
 
@@ -73,5 +119,35 @@ theorem IsColimit.mono_of_comp_map_succ_eq_zero [HasColimitsOfShape ℕ C]
       ((IsColimit.coconePointUniqueUpToIso (colimit.isColimit F) hc).hom ≫
         ψ ≫ colimit.ι ((CategoryTheory.Functor.const ℕ).obj T) 0)
   exact mono_of_mono ψ (colimit.ι ((CategoryTheory.Functor.const ℕ).obj T) 0)
+
+/-- Let colimits of shape `J` be exact, for a connected category `J`, and let `c` be a colimit
+cocone. If, at every stage `j`, every morphism into `F.obj j` killed by the restriction
+`c.ι.app j ≫ f` of a morphism `f` is killed by the restriction of a morphism `g`, then every
+morphism into the colimit killed by `f` is killed by `g`. -/
+theorem IsColimit.comp_eq_zero_of_comp_eq_zero {J : Type*} [Category* J] [IsConnected J]
+    [HasColimitsOfShape J C] [HasExactColimitsOfShape J C] {F : J ⥤ C} {c : Cocone F}
+    (hc : IsColimit c) {Z Z' : C} (f : c.pt ⟶ Z) (g : c.pt ⟶ Z')
+    (h : ∀ j {W : C} (t : W ⟶ F.obj j), t ≫ c.ι.app j ≫ f = 0 → t ≫ c.ι.app j ≫ g = 0)
+    {W : C} (t : W ⟶ c.pt) (ht : t ≫ f = 0) : t ≫ g = 0 := by
+  let β : F ⟶ (Functor.const J).obj Z :=
+    { app j := c.ι.app j ≫ f
+      naturality _ _ _ := by simp }
+  -- the colimit of the kernels of the stages maps onto the kernel of `f`
+  have hS := colim.exact_mapShortComplex (S := ShortComplex.mk (kernel.ι β) β (kernel.condition β))
+    (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel β)) (colimit.isColimit _) hc
+    (isColimitConstCocone J Z)
+    (colimit.desc _ (Cocone.mk c.pt (kernel.ι β ≫ c.ι))) f (fun j ↦ by simp)
+    (fun j ↦ by simp [β])
+  obtain ⟨A, π, _, x, hx⟩ := hS.exact_up_to_refinements t ht
+  have hzero : colimit.desc _ (Cocone.mk c.pt (kernel.ι β ≫ c.ι)) ≫ g = 0 := by
+    refine colimit.hom_ext fun j ↦ ?_
+    have hj := congr_app (kernel.condition β) j
+    rw [NatTrans.comp_app, NatTrans.app_zero] at hj
+    rw [colimit.ι_desc_assoc, comp_zero, NatTrans.comp_app, Category.assoc]
+    exact h j _ (by simpa [β] using hj)
+  -- `hx` is stated in the objects of the short complex of colimits; restate it in those of `c`
+  have hx' : π ≫ t = (show A ⟶ colimit (kernel β) from x) ≫
+      colimit.desc _ (Cocone.mk c.pt (kernel.ι β ≫ c.ι)) := hx
+  rw [← cancel_epi π, comp_zero, ← Category.assoc, hx', Category.assoc, hzero, comp_zero]
 
 end CategoryTheory.Limits

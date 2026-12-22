@@ -86,7 +86,7 @@ private theorem repr_nil_single_mul_single (v : Q) (x y : Quiver.TotalPath Q) (a
         subst hcomp
         rw [single_mul_single_of_comp Quiver.Path.nil q, Quiver.Path.comp_nil]
         exact repr_nil_single_of_ne hy _
-      · rw [single_mul_single_of_not_composable hcomp, map_zero, Finsupp.zero_apply]
+      · rw [single_mul_single_of_not_composable hcomp, map_zero, zero_apply]
   · rw [repr_nil_single_of_ne hx, zero_mul]
     by_cases hcomp : y.2.1 = x.1
     · obtain ⟨s, t, p⟩ := x
@@ -98,7 +98,7 @@ private theorem repr_nil_single_mul_single (v : Q) (x y : Quiver.TotalPath Q) (a
       rw [Quiver.Path.length_comp, Nat.add_eq_zero_iff] at hlen
       refine Quiver.TotalPath.eq_nil_iff.2 ⟨?_, hlen.2⟩
       exact (q.eq_of_length_zero hlen.1).symm.trans hc
-    · rw [single_mul_single_of_not_composable hcomp, map_zero, Finsupp.zero_apply]
+    · rw [single_mul_single_of_not_composable hcomp, map_zero, zero_apply]
 
 variable {k Q} in
 /-- Multiplicativity of the trivial coordinates. -/
@@ -109,12 +109,12 @@ private theorem repr_nil_mul (v : Q) (f g : pathAlgebra k Q) :
   induction f using induction_linear with
   | zero => simp
   | add f₁ f₂ ih₁ ih₂ =>
-    rw [add_mul, map_add, Finsupp.add_apply, ih₁, ih₂, map_add, Finsupp.add_apply, add_mul]
+    rw [add_mul, map_add, add_apply, ih₁, ih₂, map_add, add_apply, add_mul]
   | single x a =>
     induction g using induction_linear with
     | zero => simp
     | add g₁ g₂ ih₁ ih₂ =>
-      rw [mul_add, map_add, Finsupp.add_apply, ih₁, ih₂, map_add, Finsupp.add_apply, mul_add]
+      rw [mul_add, map_add, add_apply, ih₁, ih₂, map_add, add_apply, mul_add]
     | single y b => exact repr_nil_single_mul_single v x y a b
 
 variable [Finite Q]
@@ -124,7 +124,7 @@ variable {k Q} in
 private theorem repr_nil_one (v : Q) :
     (pathAlgebraBasis k Q).repr (1 : pathAlgebra k Q) ⟨v, v, Quiver.Path.nil⟩ = 1 := by
   let := Fintype.ofFinite Q
-  rw [one_def, map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single v]
+  rw [one_def, map_sum, sum_apply, Finset.sum_eq_single v]
   · rw [vertexIdempotent_eq_single, repr_nil_single_self]
   · intro w _ hw
     rw [vertexIdempotent_eq_single]
@@ -150,7 +150,7 @@ noncomputable def trivialCoeff : pathAlgebra k Q →ₐ[k] (Q → k) where
   map_zero' := funext fun _ => by simp
   map_add' f g := funext fun _ => by simp
   commutes' r := funext fun v => by
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, Finsupp.smul_apply, repr_nil_one v,
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_apply, repr_nil_one v,
       smul_eq_mul, mul_one, Pi.algebraMap_apply, Algebra.algebraMap_self_apply]
 
 variable {k Q}
@@ -196,7 +196,7 @@ theorem trivialCoeff_surjective : Function.Surjective (trivialCoeff k Q) := by
   let := Fintype.ofFinite Q
   intro c
   refine ⟨∑ v : Q, c v • vertexIdempotent k v, funext fun w => ?_⟩
-  rw [trivialCoeff_apply, map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single w]
+  rw [trivialCoeff_apply, map_sum, sum_apply, Finset.sum_eq_single w]
   · rw [vertexIdempotent_eq_single, smul_single, mul_one, repr_nil_single_self]
   · intro u _ hu
     rw [vertexIdempotent_eq_single, smul_single]

@@ -173,6 +173,25 @@ theorem locally_isStandardSyntomicOfRelativeDimension_propertyIsLocal (n : ℕ) 
     (isStandardSyntomicOfRelativeDimension_isStableUnderBaseChange n).localizationPreserves.away
     (isStandardSyntomicOfRelativeDimension_stableUnderCompositionWithLocalizationAway n)
 
+/-- Being standard syntomic of some relative dimension is invariant under isomorphisms on either
+side. -/
+theorem exists_isStandardSyntomicOfRelativeDimension_respectsIso :
+    RingHom.RespectsIso fun f ↦ ∃ n, IsStandardSyntomicOfRelativeDimension n f :=
+  ⟨fun f e ⟨n, hn⟩ ↦ ⟨n, (isStandardSyntomicOfRelativeDimension_respectsIso n).1 f e hn⟩,
+    fun f e ⟨n, hn⟩ ↦ ⟨n, (isStandardSyntomicOfRelativeDimension_respectsIso n).2 f e hn⟩⟩
+
+/-- Arbitrary base change preserves being standard syntomic of some relative dimension. -/
+theorem exists_isStandardSyntomicOfRelativeDimension_isStableUnderBaseChange :
+    RingHom.IsStableUnderBaseChange fun f ↦ ∃ n, IsStandardSyntomicOfRelativeDimension n f :=
+  fun R S R' S' _ _ _ _ _ _ _ _ _ _ _ _ ⟨n, hn⟩ ↦
+    ⟨n, isStandardSyntomicOfRelativeDimension_isStableUnderBaseChange n R S R' S' hn⟩
+
+/-- Ring maps that are standard syntomic of some relative dimension are stable under
+composition. -/
+theorem exists_isStandardSyntomicOfRelativeDimension_stableUnderComposition :
+    RingHom.StableUnderComposition fun f ↦ ∃ n, IsStandardSyntomicOfRelativeDimension n f :=
+  fun _ _ _ _ _ _ _ _ ⟨n, hf⟩ ⟨m, hg⟩ ↦ ⟨m + n, hg.comp hf⟩
+
 section Locally
 
 variable {R S : Type u} [CommRing R] [CommRing S] {f : R →+* S}

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Morse.Trajectory
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
@@ -13,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Examples.ExponentialConvergence
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -29,7 +31,9 @@ trajectories of Morse functions
 * **The Morse data.** The function `x²` is a Morse function (`TauCeti.isMorse_sq_real`) whose
   only critical point is `0` (`TauCeti.criticalPoints_sq_real`, `TauCeti.mfderiv_sq_real_zero`),
   a minimum of index `0` (`TauCeti.manifoldMorseIndex_sq_real_zero`); its derivative is
-  `v ↦ 2 x v` (`TauCeti.mvfderiv_sq_real_apply`). The inverted well `-x²` is a Morse function
+  `v ↦ 2 x v` (`TauCeti.mvfderiv_sq_real_apply`). The critical Hessian of `x²` is
+  `(u, v) ↦ 2 u v` at every point (`TauCeti.criticalHessian_sq_real_apply`), the second derivative
+  with no factor `1 / 2`. The inverted well `-x²` is a Morse function
   (`TauCeti.isMorse_neg_sq_real`) with the same critical point
   (`TauCeti.criticalPoints_neg_sq_real`), a maximum of index `1`
   (`TauCeti.manifoldMorseIndex_neg_sq_real`).
@@ -60,7 +64,10 @@ trajectories of Morse functions
   containing `0` (`TauCeti.not_isMIntegralCurveOn_Ioo_neg_mgradient_sq`). The maximal trajectory
   `Γ` through `γ(1)` agrees with `s ↦ γ(1 + s)` exactly for `s ≥ -1`
   (`TauCeti.maximalIntegralCurve_neg_mgradient_sq_eq_iff`). This is why those theorems compare a
-  forward curve with the maximal trajectory through one of its values at a positive time.
+  forward curve with the maximal trajectory through one of its values at a positive time. That
+  comparison makes `γ` converge to `0` (`TauCeti.tendsto_mul_exp_neg_two_mul_max_zero`), and at
+  every time `t ≥ 0`, the endpoint included, `γ t` is at Riemannian distance exactly
+  `|x₀| exp (-2 t)` from `0` (`TauCeti.riemannianEDist_mul_exp_neg_two_mul_max_zero`).
 * **A rescaled metric.** The rate of convergence depends on the metric, through the Hessian read
   in it. For `a > 0`, give `ℝ` the metric `a dx²` (`TauCeti.scaledLineMetric`), on the copy
   `TauCeti.WithMetric (scaledLineMetric ha)` of `ℝ`. Then `grad x² = 2 x / a`
@@ -98,15 +105,8 @@ theorem neg_mgradient_sq_real_apply (x : ℝ) :
   rfl
 
 /-- The function `x ↦ x²` on `ℝ` has the single critical point `0`. -/
-theorem criticalPoints_sq_real : criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) = {0} := by
-  ext x
-  rw [mem_criticalPoints_iff_fderiv_eq_zero, ← toSpanSingleton_deriv, mem_singleton_iff]
-  constructor
-  · intro h
-    simpa using congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) h
-  · rintro rfl
-    ext
-    simp
+theorem criticalPoints_sq_real : criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) = {0} :=
+  criticalPoints_pow le_rfl
 
 /-- **The function `x ↦ x²` on `ℝ` is a Morse function**: its only critical point `0` has second
 derivative `2 ≠ 0`. -/
@@ -161,6 +161,18 @@ theorem manifoldMorseIndex_neg_sq_real :
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 hcrit)
   have h := hnd.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   rwa [manifoldMorseIndex_sq_real_zero, Module.finrank_self] at h
+
+/-- **The critical Hessian of `x ↦ x²`** is the bilinear form `(u, v) ↦ 2 u v` at every point:
+the Hessian of `x²` is `2`, with no factor `1 / 2`. -/
+theorem criticalHessian_sq_real_apply (x u v : ℝ) :
+    criticalHessian 𝓘(ℝ, ℝ) (fun y : ℝ ↦ y ^ 2) x u v = 2 * u * v := by
+  have h : (fun y : ℝ ↦ y ^ 2) = fun y : ℝ ↦ ‖y‖ ^ 2 := by
+    ext y
+    simp [Real.norm_eq_abs, sq_abs]
+  rw [criticalHessian_modelSpace, h]
+  refine (fderiv_fderiv_norm_sq_apply x u v).trans ?_
+  simp only [RCLike.inner_apply, conj_trivial]
+  ring
 
 /-! ### The trajectories -/
 
@@ -345,6 +357,24 @@ theorem maximalIntegralCurve_neg_mgradient_sq_eq_iff {x₀ : ℝ} (hx₀ : x₀ 
     rw [max_eq_left (by linarith : 0 ≤ 1 + s)]
     ring_nf
 
+/-- **The forward curve with an endpoint converges to the critical point.** The curve
+`t ↦ x₀ exp (-2 max(t, 0))` converges to `0`: it is the trajectory through its value at time `1`,
+shifted in time, from that time on. -/
+theorem tendsto_mul_exp_neg_two_mul_max_zero (x₀ : ℝ) :
+    Tendsto (fun t ↦ x₀ * Real.exp (-(2 * max t 0))) atTop (𝓝 0) :=
+  ((isMIntegralCurveOn_Ici_neg_mgradient_sq x₀).tendsto_maximalIntegralCurve_iff
+    (contMDiff_neg_mgradient_one (isMorse_sq_real.contMDiff.of_le (by norm_num))) one_pos).1
+    (tendsto_maximalIntegralCurve_neg_mgradient_sq _)
+
+/-- **The forward curve with an endpoint decays at the rate `2` from time `0`.** At every time
+`t ≥ 0`, including the endpoint `0`, the curve `t ↦ x₀ exp (-2 max(t, 0))` is at Riemannian
+distance exactly `|x₀| exp (-2 t)` from the critical point `0`. -/
+theorem riemannianEDist_mul_exp_neg_two_mul_max_zero (x₀ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    Manifold.riemannianEDist 𝓘(ℝ, ℝ) (x₀ * Real.exp (-(2 * max t 0))) 0 =
+      ENNReal.ofReal (|x₀| * Real.exp (-(2 * t))) := by
+  rw [max_eq_left ht, ← riemannianEDist_maximalIntegralCurve_neg_mgradient_sq,
+    maximalIntegralCurve_neg_mgradient_sq]
+
 /-! ### A rescaled metric -/
 
 section ScaledMetric
@@ -390,7 +420,7 @@ theorem mgradient_sq_scaledLineMetric (x : WithMetric (scaledLineMetric ha)) :
   field_simp
 
 /-- For the metric `a dx²`, the negative gradient of `x ↦ x²` at `x` is `-2 x / a`. -/
-private theorem neg_mgradient_sq_scaledLineMetric_apply (x : WithMetric (scaledLineMetric ha)) :
+theorem neg_mgradient_sq_scaledLineMetric_apply (x : WithMetric (scaledLineMetric ha)) :
     (-mgradient 𝓘(ℝ, ℝ) (fun y : WithMetric (scaledLineMetric ha) ↦ y.ofWithMetric ^ 2)) x =
       (-(2 / a * x.ofWithMetric) : ℝ) := by
   rw [Pi.neg_apply, mgradient_sq_scaledLineMetric ha]

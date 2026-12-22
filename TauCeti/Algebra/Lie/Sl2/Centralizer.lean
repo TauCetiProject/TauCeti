@@ -92,7 +92,8 @@ theorem ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (t : IsSl2Triple h e f) :
   obtain ⟨hh, he⟩ := Submodule.mem_inf.1 hm
   rw [LinearMap.mem_ker, toEnd_apply_apply] at hh he
   have hm : m ∈ (toEnd K L M h).eigenspace 0 := by simpa using hh
-  have hfm : ⁅f, m⁆ ∈ (toEnd K L M h).eigenspace (0 - 2) := TauCeti.lie_mem_eigenspace_sub_two t hm
+  have hfm : ⁅f, m⁆ ∈ (toEnd K L M h).eigenspace (0 - 2) :=
+    t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two hm
   have hefm : ⁅f, m⁆ ∈ LinearMap.ker (toEnd K L M e) := by
     rw [LinearMap.mem_ker, toEnd_apply_apply, leibniz_lie, t.lie_e_f, hh, he, lie_zero, add_zero]
   refine Submodule.disjoint_def.1 (t.disjoint_ker_toEnd_e_eigenspace (μ := 0 - 2) fun n hn ↦ ?_)

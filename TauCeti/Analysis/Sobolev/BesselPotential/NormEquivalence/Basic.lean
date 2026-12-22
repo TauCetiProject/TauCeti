@@ -61,7 +61,9 @@ the measure of Mathlib's Bessel-potential spaces.
   complexified value.
 * `TauCeti.Wkp.toBesselPotentialSpace_injective`: it is injective.
 * `TauCeti.Wkp.toBesselPotentialSpace_eq_iff`: it is characterised by its image in `Lᵖ`.
-* `TauCeti.Wkp.inclusion_toBesselPotentialSpace`: it is compatible with lowering the order.
+* `TauCeti.Wkp.inclusion_toBesselPotentialSpace`,
+  `TauCeti.Wkp.inclusion_toBesselPotentialSpace_toOrderL`: it is compatible with lowering the
+  order.
 * `TauCeti.Wkp.exists_toBesselPotentialSpace_eq_iff`: its range consists of the elements of
   `H^{k,p}(E, ℂ)` given by real `Lᵖ` functions.
 * `TauCeti.Wkp.inclusionLp_toBesselPotentialSpace_of_ae_eq`,
@@ -72,6 +74,8 @@ the measure of Mathlib's Bessel-potential spaces.
 * `TemperedDistribution.MemSobolev.exists_wkp_value_ae_eq_comp`: conversely, a real-valued
   component `x ↦ ℓ (u x)` of an `Lᵖ` function `u` in `H^{k,p}(E, F)` is the value of an element
   of `W^{k,p}(E)`.
+* `MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_re_im`: a complex `Lᵖ` function lies in
+  `H^{k,p}(E, ℂ)` exactly when its real and imaginary parts are values of elements of `W^{k,p}(E)`.
 * `TauCeti.Wkp.isClosed_range_toBesselPotentialSpace`: the range is closed.
 * `TauCeti.Wkp.exists_norm_le_mul_norm_toBesselPotentialSpace`: the reverse bound
   `‖u‖_{W^{k,p}} ≤ C ‖u‖_{H^{k,p}}`, so that the two norms are equivalent.
@@ -267,17 +271,27 @@ theorem toBesselPotentialSpace_eq_iff {k : ℕ} {u : Wkp (volume : Measure E) �
   refine BesselPotentialSpace.ext_of_ae_eq_inclusionLp (Nat.cast_nonneg k) ?_
   exact (coeFn_inclusionLp_toBesselPotentialSpace hp hp_top k u).trans hh.symm
 
+/-- The identification is compatible with truncating the order: for `j ≤ k`, the inclusion
+`H^{k,p} ⊆ H^{j,p}` of `toBesselPotentialSpace u` is `toBesselPotentialSpace` of the truncation of
+`u` to `W^{j,p}(E)`. -/
+theorem inclusion_toBesselPotentialSpace_toOrderL {j k : ℕ} (h : j ≤ k)
+    (u : Wkp (volume : Measure E) ⊤ p k) :
+    BesselPotentialSpace.inclusion (Nat.cast_le.2 h) (toBesselPotentialSpace hp hp_top k u) =
+      toBesselPotentialSpace hp hp_top j (toOrderL h u) :=
+  BesselPotentialSpace.ext <| by
+    ext φ
+    rw [BesselPotentialSpace.toDistr_inclusion, toDistr_toBesselPotentialSpace_apply,
+      toDistr_toBesselPotentialSpace_apply, value_toOrderL]
+
 /-- The identification is compatible with lowering the order: the inclusion
 `H^{k+1,p} ⊆ H^{k,p}` of `toBesselPotentialSpace u` is `toBesselPotentialSpace` of the lower-order
 part of `u`. -/
 theorem inclusion_toBesselPotentialSpace (k : ℕ) (u : Wkp (volume : Measure E) ⊤ p (k + 1)) :
     BesselPotentialSpace.inclusion (Nat.cast_le.2 k.le_succ)
         (toBesselPotentialSpace hp hp_top (k + 1) u) =
-      toBesselPotentialSpace hp hp_top k (lowerOrder k u) :=
-  BesselPotentialSpace.ext <| by
-    ext φ
-    rw [BesselPotentialSpace.toDistr_inclusion, toDistr_toBesselPotentialSpace_apply,
-      toDistr_toBesselPotentialSpace_apply, value_succ]
+      toBesselPotentialSpace hp hp_top k (lowerOrder k u) := by
+  rw [inclusion_toBesselPotentialSpace_toOrderL hp hp_top k.le_succ, toOrderL_le_succ,
+    lowerOrderL_apply]
 
 /-- The range of the identification `W^{k,p}(E) → H^{k,p}(E, ℂ)` is closed. -/
 theorem isClosed_range_toBesselPotentialSpace (k : ℕ) :
@@ -361,3 +375,30 @@ theorem MemSobolev.exists_wkp_value_ae_eq_comp (hp : 1 < p) (hp_top : p ≠ ∞)
   exact ⟨w, hw.trans (ℓ.coeFn_compLp u)⟩
 
 end TemperedDistribution
+
+namespace MeasureTheory.Lp
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Weak derivatives of the real and imaginary parts.** For `1 < p < ∞`, a complex `Lᵖ` function
+lies in `H^{k,p}` exactly when its real and imaginary parts lie in the weak-derivative Sobolev space
+`W^{k,p}`. -/
+theorem memSobolev_natCast_iff_exists_wkp_re_im (hp : 1 < p) (hp_top : p ≠ ∞) (k : ℕ)
+    {u : Lp ℂ p (volume : Measure E)} :
+    MemSobolev k p (u : 𝓢'(E, ℂ)) ↔
+      (∃ v : TauCeti.Wkp (volume : Measure E) ⊤ p k,
+        (TauCeti.Wkp.value k v : E → ℝ) =ᵐ[volume] fun x ↦ (u x).re) ∧
+      ∃ w : TauCeti.Wkp (volume : Measure E) ⊤ p k,
+        (TauCeti.Wkp.value k w : E → ℝ) =ᵐ[volume] fun x ↦ (u x).im := by
+  refine ⟨fun hu ↦ ⟨hu.exists_wkp_value_ae_eq_comp hp hp_top Complex.reCLM,
+    hu.exists_wkp_value_ae_eq_comp hp hp_top Complex.imCLM⟩, fun ⟨⟨v, hv⟩, ⟨w, hw⟩⟩ ↦ ?_⟩
+  rw [memSobolev_iff_ofReal_re_im, memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top,
+    memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top]
+  refine ⟨⟨v, ?_⟩, ⟨w, ?_⟩⟩
+  · filter_upwards [hv, Complex.reCLM.coeFn_compLp u] with x h₁ h₂
+    rw [h₁, h₂, Complex.reCLM_apply]
+  · filter_upwards [hw, Complex.imCLM.coeFn_compLp u] with x h₁ h₂
+    rw [h₁, h₂, Complex.imCLM_apply]
+
+end MeasureTheory.Lp

@@ -105,7 +105,7 @@ theorem isRepresentationFinite_of_length_le_of_isLeftAlmostSplit [IsArtinianRing
     have hE : ∃ (E : ModuleCat.{max v w} A) (i : X ⟶ E), Module.Finite A E ∧
         IsLeftAlmostSplit i := by
       by_cases hinj : Injective X
-      · obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X)
+      · obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X) hi
         exact ⟨_, _, inferInstanceAs (Module.Finite A (X ⧸ S)), hS⟩
       · exact hsrc X hf hi hinj
     obtain ⟨E, i, hE, hi⟩ := hE

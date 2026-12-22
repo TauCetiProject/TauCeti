@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Decomposition
 -- Non-public: `TauCeti.DirectSum.restrictSubtypeLinearEquiv` drops the zero summands inside the
 -- construction of `TauCeti.schurWeylDecomposition`; no statement here mentions it.
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Schur-Weyl decomposition of a tensor power
@@ -153,7 +154,7 @@ noncomputable def schurWeylEquiv :
       rw [permTensorActionAlgHom_def] at h
       simp only [LinearMap.coe_comp, Function.comp_apply, Representation.directSum_apply,
         DirectSum.lmap_lof, Representation.tprod_apply, TensorProduct.map_tmul,
-        MonoidHom.coe_comp, MonoidHom.coe_fst, MonoidHom.coe_snd, LinearEquiv.coe_coe,
+        MonoidHom.coe_comp, MonoidHom.coe_fst, MonoidHom.coe_snd, LinearEquiv.coe_toLinearMap,
         LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply, DirectSum.coe_congrLinearEquiv,
         TensorProduct.congr_tmul, LinearEquiv.refl_apply, Representation.Equiv.toLinearEquiv_apply,
         Representation.IntertwiningMap.isIntertwining, Representation.subrepresentation_apply,
@@ -162,7 +163,7 @@ noncomputable def schurWeylEquiv :
         permTensorPowerRep_apply, mul_apply_eq_comp,
         TauCeti.Representation.ofModule'_apply, Submodule.coe_smul, smul_eq_mul, map_mul,
         Representation.asAlgebraHom_single_one]
-      rw [← mul_apply_eq_comp _ ((tensorPowerRep k n d) g), h.eq, mul_apply_eq_comp]
+      rw [h.apply_apply]
 
 /-- The Schur-Weyl decomposition sends `a ⊗ w` in the summand of `μ` to `a · w`. -/
 @[simp]
@@ -244,7 +245,7 @@ private theorem schurWeylDecompositionLinearEquiv_comp (σg : Equiv.Perm (Fin d)
   simp only [Representation.Equiv.coe_toIntertwiningMap] at he hsw
   simp only [Representation.directSum_apply, DirectSum.lmap_lof, Representation.tprod_apply,
     TensorProduct.map_tmul, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd] at hsw
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.directSum_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.directSum_apply,
     DirectSum.lmap_lof, Representation.tprod_apply, TensorProduct.map_tmul, MonoidHom.comp_apply,
     MonoidHom.coe_fst, MonoidHom.coe_snd]
   rw [schurWeylDecompositionLinearEquiv_lof_tmul, schurWeylDecompositionLinearEquiv_lof_tmul, he,

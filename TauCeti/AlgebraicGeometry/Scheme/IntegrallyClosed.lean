@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
+public import TauCeti.RingTheory.Japanese
 
 /-!
 # Integrally closed sections of affine opens
@@ -84,5 +85,17 @@ theorem IsAffineOpen.isIntegrallyClosed_iff_forall_stalk {V : T.Opens} [IsDomain
     hV.isLocalization_stalk' y hy
   exact (hT (hV.fromSpec y) hy).of_equiv (IsLocalization.algEquiv P.primeCompl
     (T.presheaf.stalk (hV.fromSpec y)) (Localization.AtPrime P)).toRingEquiv
+
+/-- An affine open whose sections form an N-1 domain on a reduced scheme contains a nonempty
+basic open whose ring of sections is integrally closed. -/
+theorem IsAffineOpen.exists_basicOpen_nonempty_isIntegrallyClosed {X : Scheme.{u}} [IsReduced X]
+    {V : X.Opens} [IsDomain Γ(X, V)] (hV : IsAffineOpen V) [TauCeti.Ring.IsN1 Γ(X, V)] :
+    ∃ s : Γ(X, V), (X.basicOpen s : Set X).Nonempty ∧
+      IsIntegrallyClosed Γ(X, X.basicOpen s) := by
+  obtain ⟨s, hs, _⟩ := TauCeti.Ring.IsN1.exists_isIntegrallyClosed_localization_away (R := Γ(X, V))
+  have := hV.isLocalization_basicOpen s
+  exact ⟨s, (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp
+    ((basicOpen_eq_bot_iff _).not.mpr hs), .of_equiv
+      (IsLocalization.algEquiv (Submonoid.powers s) (Localization.Away s) _).toRingEquiv⟩
 
 end AlgebraicGeometry

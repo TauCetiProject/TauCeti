@@ -246,10 +246,10 @@ theorem topologicalGeneratorRank_lt_aleph0_iff [CompactSpace G] [TotallyDisconne
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨t, -, hgen, hcard⟩ := exists_convergesToOne_mk_eq_topologicalGeneratorRank G
     have hlt : #(t : Set G) < ℵ₀ := by rw [hcard]; exact h
-    exact (Cardinal.lt_aleph0_iff_set_finite.mp hlt).isTopologicallyFinitelyGenerated hgen
+    exact (Cardinal.mk_set_lt_aleph0_iff.mp hlt).isTopologicallyFinitelyGenerated hgen
   · obtain ⟨s, hs⟩ := isTopologicallyFinitelyGenerated_iff.mp h
     refine lt_of_le_of_lt (topologicalGeneratorRank_le s.finite_toSet.convergesToOne hs) ?_
-    exact Cardinal.lt_aleph0_iff_set_finite.mpr s.finite_toSet
+    exact Cardinal.mk_set_lt_aleph0_iff.mpr s.finite_toSet
 
 /-- The topological generator rank of a profinite group vanishes exactly on the trivial group. -/
 theorem topologicalGeneratorRank_eq_zero_iff [CompactSpace G] [TotallyDisconnectedSpace G] :

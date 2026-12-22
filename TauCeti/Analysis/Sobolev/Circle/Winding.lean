@@ -106,7 +106,7 @@ theorem windingLoops_def (d : ℤ) : windingLoops s d = range (windingExp d) :=
 theorem toContinuousMap_windingExp (T : ℝ) [Fact (0 < T)] (d : ℤ) (F : CircleSobolev s ℂ)
     (x : AddCircle T) :
     toContinuousMap T hs.out (windingExp d F) x =
-      fourier d x * exp (toContinuousMap T hs.out F x) := by
+      AddCircle.fourier d x * exp (toContinuousMap T hs.out F x) := by
   simp [windingExp]
 
 @[simp]
@@ -145,7 +145,7 @@ monomial `fourier d` has a continuous logarithm, that is, when `ξ` is a nowhere
 winding number `d`. -/
 theorem mem_windingLoops_iff (T : ℝ) [Fact (0 < T)] {d : ℤ} {ξ : CircleSobolev s ℂ} :
     ξ ∈ windingLoops s d ↔
-      HasContinuousLogOn (fun x ↦ toContinuousMap T hs.out ξ x / fourier d x) univ := by
+      HasContinuousLogOn (fun x ↦ toContinuousMap T hs.out ξ x / AddCircle.fourier d x) univ := by
   constructor
   · rintro ⟨F, rfl⟩
     refine hasContinuousLogOn_iff.2 ⟨toContinuousMap T hs.out F,

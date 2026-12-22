@@ -89,23 +89,16 @@ private theorem value_transferL_append_ae {i : Fin A.n} {j : Fin B.n} {P Q : Ope
     (Wkp.value k ((A.append B).transferL μ p k (Fin.castAdd B.n i) (Fin.natAdd A.n j) hPc hPD
       hPQ (fun l ↦ Wkp.restrictL hQ k ((w : A.sectionChartData.SobolevData μ p k) i l)) m) :
         E → ℝ) =ᵐ[μ.restrict P] fun y ↦ (finBasis ℝ F).repr (B.coord j s y) m := by
-  -- On `Q`, the restricted chart-`i` components assemble to the chart-`i` coordinates of `s`.
-  have hQs : ∀ᵐ z ∂μ.restrict Q, ∑ l, Wkp.value k (Wkp.restrictL hQ k
-      ((w : A.sectionChartData.SobolevData μ p k) i l)) z • finBasis ℝ F l = A.coord i s z := by
-    have hQ' := SetLike.coe_subset_coe.2 hQ
-    filter_upwards [ae_all_iff.2 fun l ↦ Wkp.value_restrictL_ae hQ k
-        ((w : A.sectionChartData.SobolevData μ p k) i l),
-      ae_restrict_of_ae_restrict_of_subset hQ' (A.sectionChartData.chartValueL_apply_ae μ p k i w),
-      ae_restrict_of_ae_restrict_of_subset hQ' (hs i)] with z hl hz hsz
-    simp only [hl]
-    exact hz.symm.trans hsz
-  filter_upwards [(A.append B).value_transferL_ae μ p k _ _ hPc hPD hPQ _ m,
-    (A.append B).ae_comp_chart_symm_trans hPc hPD hPQ hQs,
-    ae_restrict_mem P.isOpen.measurableSet] with y hy₁ hy₂ hy
-  -- Pointwise, this is the coordinate change between the two charts of the union atlas.
-  rw [hy₁, hy₂, ← FiniteBundleAtlas.coord_append_natAdd A B j,
-    (A.append B).coord_eq_coordChange s (hP hy), FiniteBundleAtlas.coord_append_castAdd,
-    (A.append B).transition_eq_symm_trans]
+  -- On `Q`, the restricted chart-`i` components are the coefficients of the chart-`i` coordinates.
+  have hu (l : Fin (finrank ℝ F)) : (Wkp.value k (Wkp.restrictL hQ k
+      ((w : A.sectionChartData.SobolevData μ p k) i l)) : E → ℝ) =ᵐ[μ.restrict Q]
+        fun y ↦ (finBasis ℝ F).repr ((A.append B).coord (Fin.castAdd B.n i) s y) l := by
+    simpa only [FiniteBundleAtlas.coord_append_castAdd] using
+      (Wkp.value_restrictL_ae hQ k _).trans
+        (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hQ)
+          (SectionChartData.value_ae_eq_repr_coord (hs i) l))
+  simpa only [FiniteBundleAtlas.coord_append_natAdd] using
+    (A.append B).value_transferL_ae_of_coord μ p k hP hPc hPD hPQ s _ hu m
 
 /-- The `m`-th component of the chart-`j` coordinates of the sections read by the elements of the
 Sobolev sections of `A` depends continuously linearly on them as a `W^{k,p}` function on the

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.RingTheory.RingHom.Flat
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
@@ -39,7 +38,9 @@ base change of the stalk map of `g` at `f y` along a flat ring map, which is inj
 
 public section
 
-open CategoryTheory Limits TopologicalSpace
+open CategoryTheory TopologicalSpace
+open CategoryTheory.Limits (PreservesFiniteLimits)
+open SheafOfModules (pullback mono_iff_forall_injective_stalkMapCommRing)
 
 universe u
 
@@ -53,15 +54,14 @@ variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRi
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-  [(_root_.SheafOfModules.pushforward.{u} φ).IsRightAdjoint]
 
 /-- **Flat pullback preserves monomorphisms.** If every stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` of a
 morphism of ringed spaces `(f, φ)` is flat, then pullback of sheaves of modules along `(f, φ)`
 preserves monomorphisms. -/
 theorem preservesMonomorphisms_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
-    (_root_.SheafOfModules.pullback φ).PreservesMonomorphisms where
+    (pullback φ).PreservesMonomorphisms where
   preserves {G G'} g hg := by
-    rw [_root_.SheafOfModules.mono_iff_forall_injective_stalkMapCommRing] at hg ⊢
+    rw [mono_iff_forall_injective_stalkMapCommRing] at hg ⊢
     intro y
     let := stalkAlgebra φ y
     -- Flatness of a ring map is flatness of the algebra it defines.
@@ -73,7 +73,7 @@ theorem preservesMonomorphisms_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y
     -- Under the identifications of stalks of pullbacks with base changes of stalks, the stalk
     -- map of `f^* g` at `y` is the base change of the stalk map of `g` at `f y`.
     have h : ⇑(PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-        ((_root_.SheafOfModules.pullback φ).map g).val) =
+        ((pullback φ).map g).val) =
         ⇑(pullbackStalkEquiv φ G' y) ∘ ⇑(LinearMap.baseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
           (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) ∘
             ⇑(pullbackStalkEquiv φ G y).symm := by
@@ -87,14 +87,14 @@ theorem preservesMonomorphisms_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y
 ringed spaces `(f, φ)` is flat, then pullback of sheaves of modules along `(f, φ)` preserves
 homology. -/
 theorem preservesHomology_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
-    (_root_.SheafOfModules.pullback φ).PreservesHomology :=
+    (pullback φ).PreservesHomology :=
   have := preservesMonomorphisms_pullback_of_flat φ hφ
   Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
 /-- If every stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` of a morphism of ringed spaces `(f, φ)` is flat,
 then pullback of sheaves of modules along `(f, φ)` preserves finite limits. -/
 theorem preservesFiniteLimits_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y).hom.Flat) :
-    PreservesFiniteLimits (_root_.SheafOfModules.pullback φ) :=
+    PreservesFiniteLimits (pullback φ) :=
   have := preservesHomology_pullback_of_flat φ hφ
   Functor.preservesFiniteLimits_of_preservesHomology _
 

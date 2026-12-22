@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.Regular
+public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Ideal
@@ -22,11 +23,16 @@ dim R⟦X⟧ = dim R + 1.
 ```
 
 This is the power series analogue of Mathlib's `Polynomial.ringKrullDim_of_isNoetherianRing`.
+Adjoining the variables one at a time gives `dim R⟦X₁, …, Xₙ⟧ = dim R + n`, the analogue of
+`MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite`. Over a field, a power series ring in
+`n` variables therefore has dimension exactly `n`.
 
 ## Main results
 
 * `PowerSeries.ringKrullDim_of_isNoetherianRing`: for a Noetherian ring `R`,
   `dim R⟦X⟧ = dim R + 1`.
+* `TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite`: for a Noetherian ring `R` and
+  finitely many variables, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`.
 -/
 
 public section
@@ -50,3 +56,30 @@ theorem ringKrullDim_of_isNoetherianRing [IsNoetherianRing R] :
     ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective constantCoeff_surj)]
 
 end PowerSeries
+
+namespace TauCeti.MvPowerSeries
+
+open _root_.MvPowerSeries
+
+variable {R : Type*} [CommRing R]
+
+/-- **The dimension of a power series ring in finitely many variables.** Over a Noetherian ring
+`R`, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`.
+
+The proof is adapted from Mathlib's `MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite`, with
+`PowerSeries.ringKrullDim_of_isNoetherianRing` in place of its polynomial counterpart. -/
+theorem ringKrullDim_of_isNoetherianRing_of_finite [IsNoetherianRing R] {σ : Type*} [Finite σ] :
+    ringKrullDim (MvPowerSeries σ R) = ringKrullDim R + Nat.card σ := by
+  induction σ using Finite.induction_empty_option with
+  | of_equiv e H =>
+    convert ← H using 1
+    · exact ringKrullDim_eq_of_ringEquiv (renameEquiv _ e).toRingEquiv
+    · rw [Nat.card_congr e]
+  | h_empty => simp [ringKrullDim_eq_of_ringEquiv (isEmptyEquiv PEmpty R).toRingEquiv]
+  | h_option IH =>
+    simp only [Nat.card_eq_fintype_card, Fintype.card_option, Nat.cast_add, Nat.cast_one,
+      ← add_assoc] at IH ⊢
+    rw [ringKrullDim_eq_of_ringEquiv (optionEquivLeft _ _).toRingEquiv,
+      PowerSeries.ringKrullDim_of_isNoetherianRing, IH]
+
+end TauCeti.MvPowerSeries

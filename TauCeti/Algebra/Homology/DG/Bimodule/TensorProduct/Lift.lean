@@ -66,18 +66,6 @@ attribute [local instance] tensorGradedOuterLeft tensorGradedOuterRight
 variable {M : DGBimoduleCat.{uR, uA, uB, uM} hA hB} {N : DGBimoduleCat.{uR, uB, uC, uN} hB hC}
   {P : DGBimoduleCat.{uR, uA, uC, uP} hA hC}
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
-local instance tensorLiftGradedSMulModuleRight (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB) :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-      (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorLiftGradedSMulModuleLeft (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) :
-    SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- **The morphism of DG bimodules out of a tensor product** induced by a balanced, outer
 equivariant bilinear map of degree zero that is a derivation for the differentials:
 `m ⊗ n ↦ φ m n`. -/

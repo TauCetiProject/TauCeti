@@ -46,9 +46,10 @@ In the basis of points of the fibre (`IsCoveringMap.liftingLocalSystemEquiv`), t
 a Moore loop `ω` moves each point of the fibre to the end of its lift along `ω`
 (`IsCoveringMap.op_cubicalChainPoint_smul_liftingLocalSystemEquiv`), and a class
 `g ∈ π₁(B, b)` acts through Mathlib's monodromy permutation `IsCoveringMap.monodromyPerm`
-(`IsCoveringMap.representation_liftingLocalSystemEquiv_single`). For the double cover
-`x ↦ 2 • x` of the circle `ℝ ⧸ ℤ` (`TauCeti.addCircleDoubleCover`), whose fibre over `0` is
-`{0, 1 / 2}`, the generator swaps the two basis vectors
+(`IsCoveringMap.representation_liftingLocalSystemEquiv_single`), that is, by the linear extension
+of the monodromy permutation (`IsCoveringMap.representation_comp_liftingLocalSystemEquiv`). For
+the double cover `x ↦ 2 • x` of the circle `ℝ ⧸ ℤ` (`TauCeti.addCircleDoubleCover`), whose fibre
+over `0` is `{0, 1 / 2}`, the generator swaps the two basis vectors
 (`TauCeti.representation_liftingLocalSystemEquiv_addCircleDoubleCover`).
 
 ## Main definitions
@@ -70,8 +71,12 @@ a Moore loop `ω` moves each point of the fibre to the end of its lift along `ω
   of the fundamental group exchanges the two point chains of the DG local system.
 * `IsCoveringMap.op_cubicalChainPoint_smul_liftingLocalSystemEquiv`: a Moore loop acts on the
   basis of points by lifting.
-* `IsCoveringMap.representation_liftingLocalSystemEquiv_single`: the representation of the
+* `IsCoveringMap.representation_liftingLocalSystemEquiv_single`,
+  `IsCoveringMap.representation_comp_liftingLocalSystemEquiv`: the representation of the
   fundamental group on it is the permutation representation of the monodromy.
+* `IsCoveringMap.map_range_representation_sub_one_liftingLocalSystemEquiv`,
+  `IsCoveringMap.map_ker_representation_sub_one_liftingLocalSystemEquiv`: so its coinvariant
+  relations and invariants are those of the permutation module of the monodromy.
 * `TauCeti.representation_liftingLocalSystemEquiv_addCircleDoubleCover`: for the double cover of
   `ℝ ⧸ ℤ`, the generator swaps the two basis vectors.
 
@@ -169,6 +174,52 @@ theorem representation_liftingLocalSystemEquiv_single (g : FundamentalGroup B b)
   congr 2
   exact Subtype.ext (hp.coe_fiberAct_eq_monodromyPerm Φ b f γ)
 
+/-- **The representation on the DG local system of a covering map is the permutation
+representation of the monodromy**: read in the basis of points of the fibre, a class `g` of
+`π₁(B, b)` acts by the linear extension of its monodromy permutation of the fibre. -/
+theorem representation_comp_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
+    (hp.isConcentratedInDegreeZero_liftingLocalSystem R Φ b).representation g ∘ₗ
+        (hp.liftingLocalSystemEquiv R Φ b).toLinearMap =
+      (hp.liftingLocalSystemEquiv R Φ b).toLinearMap ∘ₗ
+        Finsupp.lmapDomain R R fun f : {e // p e = b} ↦
+          ⟨hp.monodromy g.asHom ⟨f, f.property⟩, (hp.monodromy g.asHom ⟨f, f.property⟩).property⟩ :=
+  Finsupp.lhom_ext fun f r ↦ (hp.representation_liftingLocalSystemEquiv_single Φ b g f r).trans
+    (congrArg (hp.liftingLocalSystemEquiv R Φ b)
+      (by rw [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, coe_monodromyPerm]))
+
+/-- **The coinvariant relations of the DG local system of a covering map are those of the
+permutation module of the monodromy**: read in the basis of points of the fibre, the range of
+`ρ(g) - 1` is the range of `σ - 1`, for `σ` the linear extension of the monodromy permutation of
+`g`. -/
+theorem map_range_representation_sub_one_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
+    (LinearMap.range ((hp.isConcentratedInDegreeZero_liftingLocalSystem R Φ b).representation g -
+        1)).map ((hp.liftingLocalSystemEquiv R Φ b).symm : _ →ₗ[R] {e // p e = b} →₀ R) =
+      LinearMap.range (Finsupp.lmapDomain R R (fun f : {e // p e = b} ↦
+          (⟨hp.monodromy g.asHom ⟨f, f.property⟩, (hp.monodromy g.asHom ⟨f, f.property⟩).property⟩ :
+            {e // p e = b})) -
+        1) := by
+  rw [Submodule.map_symm_eq_iff, ← LinearMap.range_comp, ← LinearMap.range_comp_of_range_eq_top _
+    (hp.liftingLocalSystemEquiv R Φ b).range, LinearMap.sub_comp, LinearMap.comp_sub,
+    hp.representation_comp_liftingLocalSystemEquiv, Module.End.one_eq_id, Module.End.one_eq_id,
+    LinearMap.comp_id, LinearMap.id_comp]
+
+/-- **The invariants of the DG local system of a covering map are those of the permutation module
+of the monodromy**: read in the basis of points of the fibre, the kernel of `ρ(g) - 1` is the
+kernel of `σ - 1`, for `σ` the linear extension of the monodromy permutation of `g`. -/
+theorem map_ker_representation_sub_one_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
+    (LinearMap.ker ((hp.isConcentratedInDegreeZero_liftingLocalSystem R Φ b).representation g -
+        1)).map ((hp.liftingLocalSystemEquiv R Φ b).symm : _ →ₗ[R] {e // p e = b} →₀ R) =
+      LinearMap.ker (Finsupp.lmapDomain R R (fun f : {e // p e = b} ↦
+          (⟨hp.monodromy g.asHom ⟨f, f.property⟩, (hp.monodromy g.asHom ⟨f, f.property⟩).property⟩ :
+            {e // p e = b})) -
+        1) := by
+  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← LinearMap.ker_comp,
+    LinearMap.sub_comp, hp.representation_comp_liftingLocalSystemEquiv]
+  ext x
+  simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.comp_apply,
+    one_apply_eq_self, sub_eq_zero, LinearEquiv.coe_toLinearMap]
+  exact (hp.liftingLocalSystemEquiv R Φ b).injective.eq_iff
+
 end Basis
 
 section Permutation
@@ -233,7 +284,7 @@ private def representationEquiv :
     | add a c ha hc => simp only [map_add, ha, hc]
     | single f r =>
       rw [cubicalChainModuleFinsuppEquiv_symm_single, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, map_smul, map_smul, map_smul, map_smul,
+        LinearEquiv.coe_toLinearMap, map_smul, map_smul, map_smul, map_smul,
         representation_liftingLocalSystem_lof_ofCube_point hp R Φ b, chainEquiv_lof_ofCube_point,
         chainEquiv_lof_ofCube_point]
       exact congrArg (r • ·) ((LocalCoefficientSystem.monodromyRepresentation_apply _ b g _).trans

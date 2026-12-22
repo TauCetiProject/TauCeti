@@ -216,8 +216,8 @@ theorem abelianizationProPSubgroupOfH2Equiv_class :
   apply Additive.toMul.injective
   simp only [toMul_add, toMul_sub, Additive.toMul_smul, toMul_ofMul,
     ContinuousMulEquiv.toMulEquiv_eq_coe, AddEquiv.toAddMonoidHom_eq_coe,
-    ContinuousMonoidHom.coe_coe, AddMonoidHom.coe_ofClass, MulEquiv.toAdditive_apply_apply,
-    ContinuousMulEquiv.coe_toMulEquiv,
+    ContinuousMulEquiv.coe_toContinuousMonoidHom, AddMonoidHom.coe_ofClass,
+    MulEquiv.toAdditive_apply_apply, ContinuousMulEquiv.coe_toMulEquiv,
     abelianizationProPSubgroupOfEquiv_mk, Subgroup.coe_mul, InvMemClass.coe_inv,
     ContinuousMonoidHom.subgroupSubtype_apply, AddMonoidHom.id_apply]
   -- Rearrange the commutative side so that the identity is the image of an identity in `V`.

@@ -116,7 +116,7 @@ theorem not_isDemushkin_of_four_dvd_of_continuousMulEquiv_multiplicative_zmod {n
   let ψ : Multiplicative (ZMod n) →ₜ* Multiplicative (ZMod 4) :=
     { toMonoidHom := AddMonoidHom.toMultiplicative (ZMod.castHom hn (ZMod 4)).toAddMonoidHom
       continuous_toFun := continuous_of_discreteTopology }
-  let φ : G →ₜ* Multiplicative (ZMod 4) := ψ.comp (ContinuousMonoidHom.toContinuousMonoidHom e)
+  let φ : G →ₜ* Multiplicative (ZMod 4) := ψ.comp (ContinuousMonoidHom.ofClass e)
   have hφ : Multiplicative.toAdd (φ b) = 1 := by
     simp [φ, ψ, hb, ZMod.cast_one hn]
   refine hG.demushkinRank_ne_one_of_zmod_four_reduction_ne_zero φ (g := b) ?_ hrank

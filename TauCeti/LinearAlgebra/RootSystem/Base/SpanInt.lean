@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.RootSystem.Base
+
+/-!
+# Roots in the integral span of a base, for pairings sharing the reflections
+
+Mathlib's `RootPairing.Base.root_mem_span_int` says that every root of `P` lies in the `ℤ`-span of
+the simple roots of a base `b` of `P`. This file extends the statement to any crystallographic
+root pairing `Q` on the same root indices whose reflections permute them as those of `P` do, with
+the simple indices of `b` (a rescaling of `P`, or its flip, for instance), under the hypotheses of
+Mathlib's `RootPairing.Base.induction_reflect` on `P`.
+
+## Main results
+
+* `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
+  of `{Q.root i : i ∈ b.support}`.
+-/
+
+public section
+
+namespace RootPairing
+
+/-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
+`ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's
+`RootPairing.Base.root_mem_span_int` to pairings `Q` sharing the reflection permutations of `P`,
+under the hypotheses of `RootPairing.Base.induction_reflect`. -/
+theorem Base.root_mem_span_int_of_reflectionPerm_eq {ι R M N : Type*} [CommRing R] [CharZero R]
+    [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+    {S M' N' : Type*} [CommRing S] [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+    (Q : RootPairing ι S M' N') [Q.IsCrystallographic]
+    (hQ : ∀ i, Q.reflectionPerm i = P.reflectionPerm i) (i : ι) :
+    Q.root i ∈ Submodule.span ℤ (Q.root '' b.support) := by
+  -- the span contains the simple roots and is stable under negation and simple reflections
+  refine b.induction_reflect i (fun k hk ↦ ?_)
+    (fun k hk ↦ Submodule.subset_span (Set.mem_image_of_mem Q.root hk)) (fun k j hk hj ↦ ?_)
+  · rw [← hQ, root_reflectionPerm, reflection_apply_self]
+    exact neg_mem hk
+  · rw [← hQ, root_reflectionPerm, Q.reflection_apply_root' ℤ]
+    exact sub_mem hk (zsmul_mem (Submodule.subset_span (Set.mem_image_of_mem Q.root hj)) _)
+
+end RootPairing

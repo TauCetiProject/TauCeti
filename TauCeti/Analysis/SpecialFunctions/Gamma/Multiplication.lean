@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Gauss's multiplication formula for the Gamma function
@@ -20,7 +23,9 @@ $$
 $$
 
 together with the product of `Γ` at the rational points `k/m` (DLMF 5.5.7) and Gauss's
-triplication formula, the case `m = 3`.
+triplication formula, the case `m = 3`. The logarithmic derivative of DLMF 5.5.6 gives the
+multiplication formula `ψ(mz) = m⁻¹ ∑_{k<m} ψ(z + k/m) + log m` for the digamma function
+(DLMF 5.15.7 with `n = 0`).
 
 ## Main results
 
@@ -30,6 +35,8 @@ triplication formula, the case `m = 3`.
 * `Real.prod_Gamma_add_div`, `Real.Gamma_natCast_mul`: DLMF 5.5.6 for every `s : ℝ`.
 * `Complex.Gamma_mul_Gamma_add_third`: Gauss's triplication formula
   `Γ(z) Γ(z + ⅓) Γ(z + ⅔) = 2π 3^{½ − 3z} Γ(3z)`.
+* `Complex.digamma_mul_nat`: the multiplication formula for `ψ`, generalizing Mathlib's
+  duplication formula `Complex.digamma_two_mul`.
 
 ## Implementation notes
 
@@ -37,12 +44,14 @@ For `s > 0` the formula follows from the Bohr–Mollerup theorem `Real.eq_Gamma_
 The constant is evaluated with Euler's reflection formula and the sine product
 `Real.prod_sin_pi_mul_div`. The identity theorem then extends the formula for `1/Γ` to all complex
 arguments, and the real formula for every `s` is read off from the complex one. Both sides vanish
-at the poles of `Γ`, under Mathlib's convention `Γ(−n) = 0`.
+at the poles of `Γ`, under Mathlib's convention `Γ(−n) = 0`. The formula for `ψ` is the
+logarithmic derivative of the complex formula, as Mathlib derives `Complex.digamma_two_mul` from
+Legendre's duplication formula.
 
 ## References
 
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 1.5.2.
-* [DLMF, §5.5(iii)](https://dlmf.nist.gov/5.5.iii)
+* [DLMF, §5.5(iii)](https://dlmf.nist.gov/5.5.iii) and [DLMF, §5.15](https://dlmf.nist.gov/5.15)
 
 The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
 file `DLMF/Gamma/Multiplication.lean`.
@@ -58,15 +67,10 @@ noncomputable section
 
 namespace Real
 
-/-- `∏_{k=1}^{m-1} Γ(k/m) = (2π)^{(m-1)/2} / √m` (DLMF 5.5.7). -/
-theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
-    ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) =
-      (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
-  have hm0 : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  have hPpos : 0 < ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) :=
-    prod_pos fun k hk =>
-      Gamma_pos_of_pos <|
-        div_pos (Nat.cast_pos.mpr (lt_of_lt_of_le zero_lt_one (Finset.mem_Ico.mp hk).1)) hm0
+/-- The square of `∏_{k=1}^{m-1} Γ(k/m)` is `(2π)^(m-1) / m`: by the reflection formula, the
+product of `Γ(k/m)` and `Γ(1 - k/m)` over `k` is `π^(m-1)` divided by the sine product. -/
+private theorem sq_prod_Gamma_div {m : ℕ} (hm : 0 < m) :
+    (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 = (2 * π) ^ (m - 1) / m := by
   have hpair :
       (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
           ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) =
@@ -85,48 +89,26 @@ theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
       ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) =
         ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := by
     simpa using (prod_Ico_reflect (fun j : ℕ => Gamma ((j : ℝ) / m)) 1 (Nat.le_succ m))
-  have hsq :
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 =
-        π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m := by
-    have hcard : #(Ico 1 m) = m - 1 := Nat.card_Ico 1 m
-    calc
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2
-        = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
-            ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := by ring
-      _ = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
-            ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) := by rw [hrev]
-      _ = ∏ k ∈ Ico 1 m, π / sin (π * k / m) := hpair
-      _ = (∏ _k ∈ Ico 1 m, (π : ℝ)) / ∏ k ∈ Ico 1 m, sin (π * k / m) :=
-          prod_div_distrib _ _
-      _ = π ^ (m - 1) / (m / (2 : ℝ) ^ (m - 1)) := by
-          simp [prod_const, hcard, prod_sin_pi_mul_div hm]
-      _ = π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m := by field
-  have hsqrt :
-      √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m) =
-        (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
-    have hnum : 0 ≤ π ^ (m - 1) * (2 : ℝ) ^ (m - 1) :=
-      mul_nonneg (pow_nonneg pi_pos.le _) (pow_nonneg zero_le_two _)
-    have h2π : 0 ≤ 2 * π := mul_nonneg zero_le_two pi_pos.le
-    have hpow : (2 * π) ^ (m - 1) = π ^ (m - 1) * (2 : ℝ) ^ (m - 1) := by
-      rw [mul_pow, mul_comm]
-    rw [sqrt_div hnum]
-    have : √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1)) = √((2 * π) ^ (m - 1)) := by
-      congr 1
-      exact hpow.symm
-    rw [this, sqrt_eq_rpow, ← rpow_natCast (2 * π), ← rpow_mul h2π]
-    have hcast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-      rw [Nat.cast_sub (Nat.one_le_of_lt hm), Nat.cast_one]
-    simp [hcast]
-    ring_nf
-  have hnn : 0 ≤ ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := hPpos.le
-  have hnn' : 0 ≤ √(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m) := sqrt_nonneg _
-  have hsq' :
-      (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2 =
-        (√(π ^ (m - 1) * (2 : ℝ) ^ (m - 1) / m)) ^ 2 := by
-    rw [sq_sqrt (div_nonneg (mul_nonneg (pow_nonneg pi_pos.le _) (pow_nonneg zero_le_two _))
-      hm0.le)]
-    exact hsq
-  rw [(sq_eq_sq₀ hnn hnn').mp hsq', hsqrt]
+  calc (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) ^ 2
+      = (∏ k ∈ Ico 1 m, Gamma (k / m : ℝ)) *
+          ∏ k ∈ Ico 1 m, Gamma (((m - k : ℕ) : ℝ) / m) := by rw [hrev, sq]
+    _ = ∏ k ∈ Ico 1 m, π / sin (π * k / m) := hpair
+    _ = π ^ (m - 1) / (m / (2 : ℝ) ^ (m - 1)) := by
+        simp [prod_div_distrib, prod_const, prod_sin_pi_mul_div hm]
+    _ = (2 * π) ^ (m - 1) / m := by rw [mul_pow]; field
+
+/-- `∏_{k=1}^{m-1} Γ(k/m) = (2π)^{(m-1)/2} / √m` (DLMF 5.5.7). -/
+theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
+    ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) =
+      (2 * π) ^ ((m - 1 : ℝ) / 2) / √(m : ℝ) := by
+  have hm0 : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+  have hP : 0 ≤ ∏ k ∈ Ico 1 m, Gamma (k / m : ℝ) := prod_nonneg fun k hk =>
+    (Gamma_pos_of_pos <| div_pos (Nat.cast_pos.mpr (Finset.mem_Ico.mp hk).1) hm0).le
+  -- Both sides are nonnegative and have the same square.
+  refine (sq_eq_sq₀ hP (by positivity)).1 ?_
+  rw [sq_prod_Gamma_div hm, div_pow, sq_sqrt hm0.le, ← rpow_mul_natCast (by positivity),
+    ← rpow_natCast, Nat.cast_pred hm]
+  ring_nf
 
 /-- Auxiliary function for the Bohr–Mollerup argument: this will equal `Gamma s`. -/
 private def multiplicationGamma (m : ℕ) (s : ℝ) : ℝ :=
@@ -412,6 +394,48 @@ theorem Gamma_mul_Gamma_add_third (z : ℂ) :
   have h2 : ((3 : ℂ) - 1) / 2 = 1 := by norm_num
   rw [h2, cpow_one] at h
   rw [h]
+
+/-- **Gauss's multiplication formula for the digamma function** (DLMF 5.15.7 with `n = 0`): for
+`m z ∉ {0, −1, −2, …}`, `ψ(mz) = m⁻¹ ∑_{k<m} ψ(z + k/m) + log m`. The hypothesis forces `m ≥ 1`.
+At `m = 2` this is Mathlib's `Complex.digamma_two_mul`; the cases `n ≥ 1` of DLMF 5.15.7 are
+`Complex.polygamma_mul_nat`. -/
+theorem digamma_mul_nat {m : ℕ} {z : ℂ} (hz : ∀ j : ℕ, (m : ℂ) * z ≠ -j) :
+    digamma (m * z) = (m : ℂ)⁻¹ * ∑ k ∈ range m, digamma (z + k / m) + log m := by
+  -- `m ≠ 0`, since `m z` is not `0`
+  have hm0 : (m : ℂ) ≠ 0 := fun h => hz 0 (by rw [h, zero_mul, Nat.cast_zero, neg_zero])
+  have hm : 0 < m := Nat.pos_of_ne_zero (by exact_mod_cast hm0)
+  -- every `z + k/m` avoids the poles, because `m (z + k/m) = mz + k`
+  have hk (k l : ℕ) : z + k / m ≠ -l := fun h => hz (l * m + k) (by
+    rw [show (m : ℂ) * z = m * (z + k / m) - k by field_simp; ring, h]
+    push_cast
+    ring)
+  have hC : (2 * π : ℂ) ^ ((m - 1 : ℂ) / 2) ≠ 0 := two_pi_cpow_ne_zero _
+  have hpow : (m : ℂ) ^ (1 / 2 - m * z) ≠ 0 := by simp [cpow_eq_zero_iff, hm0]
+  have hd := ((hasDerivAt_id' z).const_mul (m : ℂ)).const_sub (1 / 2) |>.const_cpow <| .inl hm0
+  -- take logarithmic derivatives of `∏_{k<m} Γ(w + k/m) = (2π)^{(m-1)/2} m^{1/2-mw} Γ(mw)`
+  suffices key : ∑ k ∈ range m, digamma (z + k / m) = m * digamma (m * z) - m * log m by
+    rw [key]
+    field_simp
+    ring
+  calc
+    ∑ k ∈ range m, digamma (z + k / m) =
+        logDeriv (fun w : ℂ => ∏ k ∈ range m, Gamma (w + k / m)) z := by
+      rw [logDeriv_fun_prod (f := fun (k : ℕ) (w : ℂ) => Gamma (w + k / m))
+        (fun k _ => Gamma_ne_zero (hk k))
+        (fun k _ => (differentiableAt_Gamma _ (hk k)).comp z (by fun_prop))]
+      refine sum_congr rfl fun k _ => ?_
+      rw [((hasDerivAt_id' z).add_const _).logDeriv_Gamma (hk k), one_mul]
+    _ = logDeriv (fun w : ℂ => (2 * π : ℂ) ^ ((m - 1 : ℂ) / 2) * (m : ℂ) ^ (1 / 2 - m * w) *
+          Gamma (m * w)) z := by
+      rw [funext (prod_Gamma_add_div hm)]
+    _ = m * digamma (m * z) - m * log m := by
+      rw [logDeriv_fun_mul (f := fun w : ℂ => (2 * π : ℂ) ^ ((m - 1 : ℂ) / 2) *
+          (m : ℂ) ^ (1 / 2 - m * w)) z (g := fun w : ℂ => Gamma (m * w))
+          (mul_ne_zero hC hpow) (Gamma_ne_zero hz) (hd.differentiableAt.const_mul _)
+          (by fun_prop), logDeriv_const_mul z _ hC,
+        ((hasDerivAt_id' z).const_mul (m : ℂ)).logDeriv_Gamma hz, mul_one, logDeriv_apply,
+        hd.deriv, mul_assoc, mul_div_cancel_left₀ _ hpow]
+      ring
 
 end Complex
 

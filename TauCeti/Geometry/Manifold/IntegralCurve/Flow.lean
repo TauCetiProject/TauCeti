@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
 
@@ -35,6 +37,9 @@ be false. The results below always carry the precise membership hypotheses.
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
+* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
+  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
+  the zeros of `v` are rest points of `φ`.
 
 ## References
 
@@ -433,5 +438,29 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
       (hx (by simp only [mem_Ici]; linarith [le_max_right 0 (-s)]))).symm
   exact (heq.mapClusterPt_iff.mp (hz.continuousAt_comp hcont)).of_comp
     (tendsto_atTop_add_const_right _ s tendsto_id)
+
+/-! ### Flows whose orbits are integral curves -/
+
+/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
+`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
+integral curves of `v`. -/
+theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+    φ t x = maximalIntegralCurve v x t := by
+  have h := (hφ x).maximalIntegralCurve_eq hv t
+  rw [Flow.map_zero_apply] at h
+  exact h.symm
+
+omit [T2Space M] [BoundarylessManifold I M] in
+/-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that
+point is an integral curve of the field. -/
+theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p)
+    (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hp : v p = 0) (t : ℝ) :
+    φ t p = p := by
+  have h := hφ.apply_eq_of_eq_zero (t₀ := 0) (by rw [Flow.map_zero_apply]; exact hv)
+    (by rw [Flow.map_zero_apply]; exact hp) t
+  rwa [Flow.map_zero_apply] at h
 
 end TauCeti

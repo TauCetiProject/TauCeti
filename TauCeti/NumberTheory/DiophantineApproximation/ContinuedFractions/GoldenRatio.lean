@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Basic
+public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 public import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -38,11 +38,18 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
+* `Real.convDen_goldenRatio`, `Real.convNum_goldenRatio`: the denominator and numerator are
+  `fib (n + 1)` and `fib (n + 2)`, respectively.
+* `Real.goldenRatio_pow_le_mul_convDen`: `φ ^ n ≤ φ * qₙ` for `n = 0` and for every
+  real number whose continued fraction has not terminated at `n - 1`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
-* `TauCeti.den_convergent_goldenRatio_mul_abs`,
+* `TauCeti.den_convergent_goldenRatio_mul_abs`, `Real.convDen_mul_abs_convErr_goldenRatio`,
   `TauCeti.tendsto_den_convergent_goldenRatio_mul_abs`: at the `n`-th convergent `p / q`,
   `q * |q * φ - p| = (1 - (-ψ ^ 2) ^ (n + 1)) / √5`, which tends to `1 / √5`.
+* `Real.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff`,
+  `Real.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff`: the scaled error lies
+  below `1 / √5` exactly at odd indices and above it exactly at even indices.
 
 ## References
 
@@ -79,6 +86,11 @@ continued fraction is `[1; 1, 1, …]`. -/
 theorem partDens_of_goldenRatio (n : ℕ) : (of φ).partDens.get? n = some 1 :=
   GenContFract.partDen_eq_s_b (s_of_goldenRatio n)
 
+/-- Every natural partial quotient of the golden ratio is one. -/
+@[simp]
+theorem _root_.Real.partQuot_goldenRatio (k : ℕ) : Real.partQuot φ k = 1 := by
+  simp [Real.partQuot_def]
+
 /-- The denominator continuants of the golden ratio are the Fibonacci numbers. -/
 @[simp]
 theorem dens_of_goldenRatio (n : ℕ) : (of φ).dens n = Nat.fib (n + 1) := by
@@ -114,12 +126,33 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
   rw [dens_of_goldenRatio] at h
   exact_mod_cast h
 
+/-- The natural convergent denominators of the golden ratio are the Fibonacci numbers. -/
+@[simp]
+theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
+  simp [Real.convDen_def]
+
+/-- Until the continued fraction terminates, the convergent denominators grow at least
+geometrically, with ratio the golden ratio: `φ ^ n ≤ φ * qₙ` for `n = 0` and whenever the
+expansion has not terminated at `n - 1`. For irrational `ξ` this holds for every `n`. -/
+theorem _root_.Real.goldenRatio_pow_le_mul_convDen (ξ : ℝ) {n : ℕ}
+    (h : n = 0 ∨ ¬(of ξ).TerminatedAt (n - 1)) :
+    φ ^ n ≤ φ * ξ.convDen n := by
+  refine n.goldenRatio_pow_le_mul_fib_succ.trans ?_
+  rw [Real.convDen_def, den_convergent]
+  gcongr
+  exact GenContFract.succ_nth_fib_le_of_nth_den h
+
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]
 theorem num_convergent_goldenRatio (n : ℕ) : (convergent φ n).num = Nat.fib (n + 2) := by
   have h := num_convergent φ n
   rw [nums_of_goldenRatio] at h
   exact_mod_cast h
+
+/-- The convergent numerators of the golden ratio are the Fibonacci numbers shifted by two. -/
+@[simp]
+theorem _root_.Real.convNum_goldenRatio (k : ℕ) : Real.convNum φ k = Nat.fib (k + 2) := by
+  rw [Real.convNum_def, num_convergent_goldenRatio]
 
 /-- The convergents of the golden ratio are the ratios of consecutive Fibonacci numbers. -/
 theorem convergent_goldenRatio (n : ℕ) :
@@ -134,6 +167,27 @@ theorem den_convergent_goldenRatio_mul_sub_num (n : ℕ) :
   rw [den_convergent_goldenRatio, num_convergent_goldenRatio]
   push_cast
   linear_combination -fib_succ_sub_goldenRatio_mul_fib (n + 1)
+
+/-- The signed error `qₙ * φ - pₙ` of the `n`-th convergent of the golden ratio is
+`-ψ ^ (n + 1)`. -/
+@[simp]
+theorem _root_.Real.convErr_goldenRatio (n : ℕ) : Real.convErr φ n = -ψ ^ (n + 1) := by
+  rw [Real.convErr_def, Real.convNum_def, Real.convDen_def]
+  exact den_convergent_goldenRatio_mul_sub_num n
+
+/-- The absolute error `|qₙ * φ - pₙ|` of the `n`-th convergent of the golden ratio is
+`(-ψ) ^ (n + 1)`. -/
+theorem _root_.Real.abs_convErr_goldenRatio (n : ℕ) :
+    |Real.convErr φ n| = (-ψ) ^ (n + 1) := by
+  rw [Real.convErr_goldenRatio, abs_neg, abs_pow, abs_of_neg goldenConj_neg]
+
+/-- Consecutive absolute errors of the golden ratio differ by the factor `φ`:
+`|eₙ| = φ * |eₙ₊₁|`. -/
+theorem _root_.Real.abs_convErr_goldenRatio_eq_goldenRatio_mul (n : ℕ) :
+    |Real.convErr φ n| = φ * |Real.convErr φ (n + 1)| := by
+  have h : φ * -ψ = 1 := by linarith [goldenRatio_mul_goldenConj]
+  rw [Real.abs_convErr_goldenRatio, Real.abs_convErr_goldenRatio, pow_succ' _ (n + 1),
+    ← mul_assoc, h, one_mul]
 
 /-- The exact error of the `n`-th convergent of the golden ratio. -/
 theorem goldenRatio_sub_convergent (n : ℕ) :
@@ -165,6 +219,34 @@ theorem den_convergent_goldenRatio_mul_abs (n : ℕ) :
       = ((φ * -ψ) ^ (n + 1) - (ψ * -ψ) ^ (n + 1)) / √5 := by
         simp only [mul_pow]; ring
     _ = (1 - (-ψ ^ 2) ^ (n + 1)) / √5 := by rw [h1, h2, one_pow]
+
+/-- The scaled error at the `k`-th convergent of the golden ratio in terms of its conjugate `ψ`. -/
+@[simp↓]
+theorem _root_.Real.convDen_mul_abs_convErr_goldenRatio (k : ℕ) :
+    (convDen φ k : ℝ) * |convErr φ k| = (1 - (-ψ ^ 2) ^ (k + 1)) / √5 := by
+  rw [convErr_def, convDen_def, convNum_def, den_convergent_goldenRatio_mul_abs]
+
+/-- The scaled error for the golden ratio is strictly above `1 / √5` exactly at even indices. -/
+@[simp↓]
+theorem _root_.Real.inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff (k : ℕ) :
+    1 / √5 < (convDen φ k : ℝ) * |convErr φ k| ↔ Even k := by
+  rw [convDen_mul_abs_convErr_goldenRatio, div_lt_div_iff_of_pos_right (by positivity),
+    lt_sub_iff_add_lt, add_lt_iff_neg_left]
+  rcases Nat.even_or_odd k with hk | hk
+  · exact iff_of_true (hk.add_one.pow_neg (neg_neg_of_pos (sq_pos_of_neg goldenConj_neg))) hk
+  · exact iff_of_false (not_lt.mpr (hk.add_one.pow_nonneg _)) (Nat.not_even_iff_odd.mpr hk)
+
+/-- The scaled error for the golden ratio is strictly below `1 / √5` exactly at odd indices. -/
+@[simp↓]
+theorem _root_.Real.convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff (k : ℕ) :
+    (convDen φ k : ℝ) * |convErr φ k| < 1 / √5 ↔ Odd k := by
+  rcases Nat.even_or_odd k with hk | hk
+  · exact iff_of_false ((inv_sqrt_five_lt_convDen_mul_abs_convErr_goldenRatio_iff k).2 hk).not_gt
+      (Nat.not_odd_iff_even.mpr hk)
+  · refine iff_of_true ?_ hk
+    rw [convDen_mul_abs_convErr_goldenRatio]
+    refine div_lt_div_of_pos_right (sub_lt_self _ (hk.add_one.pow_pos ?_)) (by positivity)
+    exact neg_ne_zero.mpr (pow_ne_zero _ goldenConj_ne_zero)
 
 /-- Along the convergents `p / q` of the golden ratio, `q * |q * φ - p|` tends to `1 / √5`: the
 constant `√5` in Hurwitz's theorem is attained in the limit by the convergents of `φ`. -/

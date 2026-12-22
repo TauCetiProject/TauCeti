@@ -16,6 +16,11 @@ module representation `ρ : CliffordAlgebra Q →ₐ[K] Module.End K W`), Mathli
 `ρ (ι Q v) * ρ (ι Q v) = algebraMap K A (Q v)`. This file collects its direct consequences for
 module actions, vectors with `Q v = -1`, and polarized / orthogonal anticommutators.
 
+## Main definitions
+
+* `CliffordAlgebra.liftEnd`: the representation of `CliffordAlgebra Q` on `W` determined by a
+  linear map `f : M →ₗ[K] Module.End K W` satisfying `f v (f v w) = Q v • w`.
+
 ## Main results
 
 * `AlgHom.map_cliffordAlgebraι_apply_self`: applying `ρ (ι Q v)` twice on a Clifford module scales
@@ -95,3 +100,27 @@ theorem map_cliffordAlgebraι_apply_self_of_eq_neg_one
 end Ring
 
 end AlgHom
+
+namespace CliffordAlgebra
+
+variable {K M W : Type*} [CommRing K] [AddCommGroup M] [Module K M] [AddCommMonoid W]
+  [Module K W]
+
+/-- **A Clifford module from its Clifford multiplication.** A linear map
+`f : M →ₗ[K] Module.End K W` satisfying the Clifford relation `f v (f v w) = Q v • w` extends to a
+representation of `CliffordAlgebra Q` on `W`, sending `ι Q v` to `f v`
+(`CliffordAlgebra.liftEnd_ι`). This is `CliffordAlgebra.lift` with values in `Module.End K W`,
+with the relation checked pointwise. -/
+def liftEnd (Q : QuadraticForm K M) (f : M →ₗ[K] Module.End K W)
+    (hf : ∀ (v : M) (w : W), f v (f v w) = Q v • w) : CliffordAlgebra Q →ₐ[K] Module.End K W :=
+  lift Q ⟨f, fun v ↦ LinearMap.ext fun w ↦ by
+    rw [mul_apply_eq_comp, Module.algebraMap_end_apply, hf]⟩
+
+/-- `CliffordAlgebra.liftEnd Q f hf` acts on a vector `ι Q v` as `f v`. -/
+@[simp]
+theorem liftEnd_ι (Q : QuadraticForm K M) (f : M →ₗ[K] Module.End K W)
+    (hf : ∀ (v : M) (w : W), f v (f v w) = Q v • w) (v : M) :
+    liftEnd Q f hf (ι Q v) = f v :=
+  lift_ι_apply _ _ v
+
+end CliffordAlgebra

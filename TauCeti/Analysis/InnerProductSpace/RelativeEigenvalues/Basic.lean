@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -115,7 +115,8 @@ theorem relEigenvalues_eq_of_orthonormalBasis (ha : a.IsSymm) (hn : finrank 𝕜
     (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → ℝ} (hμ : Antitone μ)
     (hw : ∀ i j, a (w i) (w j) = if i = j then (μ i : 𝕜) else 0) :
     ha.relEigenvalues hn = μ := by
-  refine ha.isSymmetric_toSesqForm_symm.eigenvalues_eq_of_eigenbasis hn w hμ fun j ↦ ?_
+  refine ha.isSymmetric_toSesqForm_symm.eigenvalues_eq_of_eigenbasis hn w.toBasis hμ fun j ↦ ?_
+  rw [OrthonormalBasis.coe_toBasis]
   rw [← w.sum_repr' ((toSesqForm 𝕜 E E).symm a (w j))]
   simp_rw [LinearMap.inner_toSesqForm_symm_apply, hw, ite_smul, zero_smul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]

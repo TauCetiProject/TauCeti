@@ -95,7 +95,7 @@ isomorphism theorem for the descended weighted degree, whose kernel is `picZero`
 the image is `AddSubgroup.closure (Set.range w)` by `weightedDegreeClass_range`. It is the degree
 quotient of the class group, the divisor-class analogue of `Pic/Pic⁰`; no Picard scheme is
 constructed here. -/
-@[expose] noncomputable def classGroupQuotientPicZeroEquivDegreeRange (w : X → ℤ)
+noncomputable def classGroupQuotientPicZeroEquivDegreeRange (w : X → ℤ)
     (h : S.IsWeightedDegreeZero w) :
     S.ClassGroup ⧸ picZero w h ≃+ (weightedDegreeClass w h).range :=
   QuotientAddGroup.quotientKerEquivRange (weightedDegreeClass w h)
@@ -105,7 +105,8 @@ lemma coe_classGroupQuotientPicZeroEquivDegreeRange_mk (w : X → ℤ) (h : S.Is
     (c : S.ClassGroup) :
     (S.classGroupQuotientPicZeroEquivDegreeRange w h (QuotientAddGroup.mk c) : ℤ) =
       weightedDegreeClass w h c :=
-  rfl
+  congrArg Subtype.val
+    (TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk (weightedDegreeClass w h) c)
 
 @[simp]
 lemma classGroupQuotientPicZeroEquivDegreeRange_symm_apply (w : X → ℤ)
@@ -116,9 +117,9 @@ lemma classGroupQuotientPicZeroEquivDegreeRange_symm_apply (w : X → ℤ)
 
 /-- **The degree quotient at a surjective degree.** When the descended weighted degree is
 surjective — equivalently when the weights generate `ℤ`, see `weightedDegreeClass_range_eq_top` —
-the class group modulo the abstract `Pic⁰` is `ℤ`, `Cl(X) ⧸ Pic⁰ ≃+ ℤ`. A weight-one base point
-is the special case `classGroupQuotientPicZeroEquivIntOfWeightOne`. -/
-@[expose] noncomputable def classGroupQuotientPicZeroEquivInt (w : X → ℤ)
+the class group modulo the abstract `Pic⁰` is `ℤ`, `Cl(X) ⧸ Pic⁰ ≃+ ℤ`. At a weight-one base point
+the inverse is computed by `classGroupQuotientPicZeroEquivInt_symm_apply_of_weight_one`. -/
+noncomputable def classGroupQuotientPicZeroEquivInt (w : X → ℤ)
     (h : S.IsWeightedDegreeZero w)
     (hsurj : Function.Surjective (weightedDegreeClass w h)) : S.ClassGroup ⧸ picZero w h ≃+ ℤ :=
   QuotientAddGroup.quotientKerEquivOfSurjective (weightedDegreeClass w h) hsurj
@@ -128,7 +129,7 @@ lemma classGroupQuotientPicZeroEquivInt_mk (w : X → ℤ) (h : S.IsWeightedDegr
     (hsurj : Function.Surjective (weightedDegreeClass w h)) (c : S.ClassGroup) :
     S.classGroupQuotientPicZeroEquivInt w h hsurj (QuotientAddGroup.mk c) =
       weightedDegreeClass w h c :=
-  rfl
+  TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk (weightedDegreeClass w h) hsurj c
 
 /-- The inverse of `classGroupQuotientPicZeroEquivInt` sends `weightedDegreeClass w h c` back to
 the class `[c]`. Since `weightedDegreeClass w h` is surjective this characterises the inverse on

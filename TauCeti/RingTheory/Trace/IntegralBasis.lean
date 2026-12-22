@@ -166,7 +166,7 @@ theorem traceDualIntegralBasis_equivFun_comp_algebraToTraceDual :
         b.algebraToTraceDual (K := K) (L := L) =
       Matrix.mulVecLin (Algebra.traceMatrix A b) ∘ₗ b.equivFun.toLinearMap := by
   ext x : 1
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.equivFun_apply,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply,
     Matrix.mulVecLin_apply, b.toMatrix_algebraToTraceDual] using
     (LinearMap.toMatrix_mulVec_repr b
       (b.traceDualIntegralBasis (K := K) (L := L))

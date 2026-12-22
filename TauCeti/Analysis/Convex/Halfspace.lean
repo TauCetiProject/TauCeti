@@ -9,21 +9,27 @@ public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 
 /-!
-# Closures of strict affine cuts
+# Affine half-space cuts of convex sets
 
 A nonempty cut of a closed convex set by continuous strict affine inequalities
 has closure equal to the corresponding weak cut. The inequalities may form an
 infinite family. This computes closures of locally closed polyhedra. The coordinate half-space
 `Σ_i s_i < c` of `β^ι` is convex (`convex_setOf_sum_lt`).
 
+A weak affine half-space cut that contains a strictly feasible point of a convex set retains the
+affine span of the set (`AffineMap.affineSpan_inter_le_eq`), without any topological or continuity
+assumption.
+
 Adapted from `Mei/Analysis/Convex/Halfspace.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commits
+`a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` and
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0, original copyright 2026 Mei contributors,
+original author Codex).
 -/
 
 public section
 
-open Set
+open Set AffineSubspace
 
 /-- A nonempty cut of a closed convex set by strict continuous affine inequalities has
 as closure the cut by the weakened inequalities. Nonemptiness is essential: in `ℝ`, the
@@ -56,3 +62,34 @@ theorem convex_setOf_sum_lt {𝕜 β ι : Type*} [Semiring 𝕜] [PartialOrder �
     [Fintype ι] (c : β) : Convex 𝕜 {s : ι → β | ∑ i, s i < c} :=
   convex_halfSpace_lt ⟨fun a b ↦ by simp [Finset.sum_add_distrib],
     fun a s ↦ by simp [Finset.smul_sum]⟩ c
+
+namespace AffineMap
+
+/-- A weak affine half-space cut containing a strictly feasible point of a convex set preserves
+its affine span. No topology or continuity of the affine functional is needed. -/
+theorem affineSpan_inter_le_eq {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] (g : V →ᵃ[𝕜] 𝕜) {P : Set V} (hP : Convex 𝕜 P)
+    (hg : ∃ x ∈ P, g x < 0) :
+    affineSpan 𝕜 (P ∩ {x | g x ≤ 0}) = affineSpan 𝕜 P := by
+  obtain ⟨x, hx, hgx⟩ := hg
+  apply le_antisymm (affineSpan_mono 𝕜 inter_subset_left)
+  apply affineSpan_le.mpr
+  intro y hy
+  let A := affineSpan 𝕜 (P ∩ {z | g z ≤ 0})
+  have hxA : x ∈ A := subset_affineSpan 𝕜 _ ⟨hx, hgx.le⟩
+  by_cases hgy : g y ≤ 0
+  · exact subset_affineSpan 𝕜 _ ⟨hy, hgy⟩
+  · have hgy_pos : 0 < g y := lt_of_not_ge hgy
+    have hdiff : 0 < g y - g x := sub_pos.mpr (hgx.trans hgy_pos)
+    let t : 𝕜 := -g x / (g y - g x)
+    have ht0 : 0 < t := div_pos (neg_pos.mpr hgx) hdiff
+    have ht1 : t < 1 := (div_lt_one hdiff).mpr (by linarith)
+    have hgt : g (lineMap x y t) = 0 := by
+      rw [g.apply_lineMap, lineMap_apply_ring]
+      have hmul : t * (g y - g x) = -g x := div_mul_cancel₀ (-g x) hdiff.ne'
+      linarith
+    have hty : lineMap x y t ∈ A :=
+      subset_affineSpan 𝕜 _ ⟨hP.lineMap_mem hx hy ⟨ht0.le, ht1.le⟩, hgt.le⟩
+    simpa [AffineMap.lineMap_lineMap_right, ht0.ne'] using AffineMap.lineMap_mem t⁻¹ hxA hty
+
+end AffineMap

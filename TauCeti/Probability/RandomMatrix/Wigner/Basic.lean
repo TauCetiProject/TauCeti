@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 public import Mathlib.Probability.IdentDistribIndep
 public import Mathlib.Probability.Independence.InfinitePi
-public import TauCeti.MeasureTheory.MeasurableSpace.Pi
+public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -31,6 +31,9 @@ This file defines `TauCeti.wignerMatrix` and proves the structural facts consume
 and resolvent methods:
 
 * the entry formulas and `wignerMatrix_isHermitian`;
+* the finite-coordinate constructor is Hermitian (`wignerMatrixOfCoordinates_isHermitian`)
+  and its Frobenius distance is controlled by the coordinate differences
+  (`norm_wignerMatrixOfCoordinates_sub_sq`, `lipschitzWith_wignerMatrixOfCoordinates`);
 * the Hermitian trace-square identity `Matrix.IsHermitian.trace_mul_self_eq_sum_norm_sq`;
 * the matrix depends only on the entries in its corner (`wignerMatrix_congr`,
   `wignerMatrix_ite_lt`), and the top-left `m × m` corner of `Hₙ` is `√(m/n) Hₘ`
@@ -59,8 +62,8 @@ and resolvent methods:
   (`memLp_wignerMatrix_apply`), bounded corner entries of
   second absolute moment at most `σ ^ 2` give matrix entries whose higher absolute moments are
   controlled by the entry bound and `σ ^ 2 / n` (`integral_norm_wignerMatrix_apply_pow_add_two_le`),
-  and a product of `k` matrix entries is integrable when the corner entries lie in `Lᵏ`
-  (`integrable_prod_wignerMatrix_apply`);
+  and a product of `k` entries of matrices of a family is integrable when the corner entries lie
+  in `Lᵏ` (`integrable_prod_wignerMatrix_family_apply`);
 * the normalisation check `E trₙ Hₙ² = (σ² + (n - 1) s)/n` when the diagonal entries have second
   moment `σ²` and the off-diagonal ones second absolute moment `s`
   (`integral_re_trace_wignerMatrix_mul_self`);
@@ -118,6 +121,31 @@ abbrev WignerCoordinateType {n : ℕ} : WignerCoordinateIndex n → Type
 /-- Measurable-space instance for each coordinate type. -/
 instance wignerCoordinateMeasurableSpace {n : ℕ} (k : WignerCoordinateIndex n) :
     MeasurableSpace (WignerCoordinateType k) := by
+  cases k <;> infer_instance
+
+/-- Wigner coordinates carry the usual norm on their real or complex values. -/
+instance wignerCoordinateNormedAddCommGroup {n : ℕ} (k : WignerCoordinateIndex n) :
+    NormedAddCommGroup (WignerCoordinateType k) := by
+  cases k <;> infer_instance
+
+/-- Wigner coordinates are real inner product spaces, including the complex coordinates. -/
+instance wignerCoordinateInnerProductSpace {n : ℕ} (k : WignerCoordinateIndex n) :
+    InnerProductSpace ℝ (WignerCoordinateType k) := by
+  cases k <;> infer_instance
+
+/-- Every Wigner coordinate space is finite-dimensional over the reals. -/
+instance wignerCoordinateFiniteDimensional {n : ℕ} (k : WignerCoordinateIndex n) :
+    FiniteDimensional ℝ (WignerCoordinateType k) := by
+  cases k <;> infer_instance
+
+/-- The norm topology on each Wigner coordinate space is second countable. -/
+instance wignerCoordinateSecondCountableTopology {n : ℕ} (k : WignerCoordinateIndex n) :
+    SecondCountableTopology (WignerCoordinateType k) := by
+  cases k <;> infer_instance
+
+/-- Each Wigner coordinate has its Borel σ-algebra. -/
+instance wignerCoordinateBorelSpace {n : ℕ} (k : WignerCoordinateIndex n) :
+    BorelSpace (WignerCoordinateType k) := by
   cases k <;> infer_instance
 
 /-- The family of coordinate laws for a finite Wigner matrix. -/
@@ -189,6 +217,17 @@ theorem wignerMatrix_eq_wignerMatrixOfCoordinates {Ω : Type*}
   ext i j
   simp [wignerMatrix, wignerMatrixOfCoordinates, wignerCoordinates]
 
+private theorem exists_wignerCoordinates_eq {n : ℕ}
+    (x : (k : WignerCoordinateIndex n) → WignerCoordinateType k) :
+    ∃ (ξ : StrictUpper → Unit → ℂ) (η : ℕ → Unit → ℝ),
+      wignerCoordinates ξ η n () = x := by
+  refine ⟨Function.extend FinStrictUpper.toStrictUpper (fun u _ ↦ x (.inl u)) 0,
+    Function.extend Fin.val (fun i _ ↦ x (.inr i)) 0, ?_⟩
+  funext k
+  cases k with
+  | inl u => rw [wignerCoordinates_inl, FinStrictUpper.toStrictUpper_injective.extend_apply]
+  | inr i => rw [wignerCoordinates_inr, Fin.val_injective.extend_apply]
+
 /-- The map from a finite vector of Wigner coordinates to its matrix is measurable. -/
 theorem measurable_wignerMatrixOfCoordinates {n : ℕ} :
     Measurable (wignerMatrixOfCoordinates (n := n)) := by
@@ -196,6 +235,23 @@ theorem measurable_wignerMatrixOfCoordinates {n : ℕ} :
   intro i j
   unfold wignerMatrixOfCoordinates
   fun_prop
+
+/-- Independent Wigner coordinates have the product of their coordinate laws as joint law. The
+hypotheses allow a separate law on the real diagonal; independence is required across both the
+upper-triangular and diagonal coordinates. -/
+theorem hasLaw_wignerCoordinates_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ) (n : ℕ)
+    (μ : FinStrictUpper n → Measure ℂ) (ν : Fin n → Measure ℝ)
+    (hξ : ∀ u, HasLaw (fun ω => ξ u.toStrictUpper ω) (μ u) P)
+    (hη : ∀ i, HasLaw (fun ω => η i.val ω) (ν i) P)
+    (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
+    HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
+      (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
+  apply hind.hasLaw_pi
+  intro k
+  cases k with
+  | inl u => exact hξ u
+  | inr i => exact hη i
 
 /-- The law of a fixed-size Wigner matrix is the pushforward of the product of its coordinate
 laws. The hypotheses allow a separate law on the real diagonal; independence is required across
@@ -208,14 +264,7 @@ theorem hasLaw_wignerMatrix_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω]
     (hind : iIndepFun (fun k ω => wignerCoordinates ξ η n ω k) P) :
     HasLaw (fun ω => wignerMatrix ξ η n ω)
       (Measure.map wignerMatrixOfCoordinates (Measure.pi (wignerCoordinateMeasures μ ν))) P := by
-  have hcoordinates :
-      HasLaw (fun ω k => wignerCoordinates ξ η n ω k)
-        (Measure.pi (wignerCoordinateMeasures μ ν)) P := by
-    apply hind.hasLaw_pi
-    intro k
-    cases k with
-    | inl u => exact hξ u
-    | inr i => exact hη i
+  have hcoordinates := hasLaw_wignerCoordinates_of_iIndepFun ξ η n μ ν hξ hη hind
   have hmatrix :
       HasLaw (wignerMatrixOfCoordinates (n := n))
         (Measure.map (wignerMatrixOfCoordinates (n := n))
@@ -337,6 +386,14 @@ theorem wignerMatrix_isHermitian (n : ℕ) : (wignerMatrix ξ η n ω).IsHermiti
   · rw [wignerMatrix_apply_of_lt ξ η ω h, wignerMatrix_apply_of_gt ξ η ω h]
     simp [Complex.conj_ofReal]
 
+/-- A matrix constructed from finite Wigner coordinates is Hermitian. -/
+theorem wignerMatrixOfCoordinates_isHermitian {n : ℕ}
+    (x : (k : WignerCoordinateIndex n) → WignerCoordinateType k) :
+    (wignerMatrixOfCoordinates x).IsHermitian := by
+  obtain ⟨ξ, η, rfl⟩ := exists_wignerCoordinates_eq x
+  rw [← wignerMatrix_eq_wignerMatrixOfCoordinates]
+  exact wignerMatrix_isHermitian ξ η () n
+
 variable {ξ η}
 
 /-- Entries of a Wigner matrix at the same unordered position have the same norm. -/
@@ -428,6 +485,40 @@ theorem norm_wignerMatrix_sub_sq_eq_sum_finStrictUpper
   simp only [sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     Finset.sum_const_zero, zero_add]
   ring
+
+/-- The squared Frobenius distance of two normalized Wigner matrices counts the squared
+diagonal errors once and the squared strictly upper errors twice, with an overall factor
+`1/n`. -/
+theorem norm_wignerMatrixOfCoordinates_sub_sq {n : ℕ}
+    (x y : (k : WignerCoordinateIndex n) → WignerCoordinateType k) :
+    ‖wignerMatrixOfCoordinates x - wignerMatrixOfCoordinates y‖ ^ 2 =
+      (n : ℝ)⁻¹ * ((∑ i : Fin n, (x (.inr i) - y (.inr i)) ^ 2) +
+        2 * ∑ u : FinStrictUpper n, ‖x (.inl u) - y (.inl u)‖ ^ 2) := by
+  obtain ⟨ξ, η, rfl⟩ := exists_wignerCoordinates_eq x
+  obtain ⟨ξ', η', rfl⟩ := exists_wignerCoordinates_eq y
+  rw [← wignerMatrix_eq_wignerMatrixOfCoordinates, ← wignerMatrix_eq_wignerMatrixOfCoordinates,
+    wignerMatrix_sub, Matrix.frobenius_norm_sq_eq_sum_norm_sq, sum_norm_wignerMatrix_apply_sq]
+  simp only [wignerCoordinates_inl, wignerCoordinates_inr]
+
+/-- With the Frobenius norm, the normalized Wigner constructor is `√2 / √n`-Lipschitz on
+the unscaled Hilbert coordinates. -/
+theorem lipschitzWith_wignerMatrixOfCoordinates {n : ℕ} :
+    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
+      (fun x : PiLp 2 (@WignerCoordinateType n) ↦ wignerMatrixOfCoordinates x.ofLp) := by
+  refine lipschitzWith_iff_norm_sub_le.mpr fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
+  push_cast
+  have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+  rw [norm_wignerMatrixOfCoordinates_sub_sq, mul_pow, div_pow,
+    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sq_sqrt hn,
+    PiLp.norm_sq_eq_of_L2, Fintype.sum_sum_type]
+  simp only [PiLp.sub_apply, Real.norm_eq_abs, sq_abs]
+  let diagSq := ∑ i : Fin n, (x (.inr i) - y (.inr i)) ^ 2
+  let upperSq := ∑ i : FinStrictUpper n, ‖x (.inl i) - y (.inl i)‖ ^ 2
+  have hdiag : 0 ≤ diagSq := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  calc
+    _ ≤ (n : ℝ)⁻¹ * (2 * (upperSq + diagSq)) :=
+      mul_le_mul_of_nonneg_left (by linarith only [hdiag]) (inv_nonneg.2 hn)
+    _ = _ := by rw [div_eq_mul_inv]; ring
 
 end Frobenius
 
@@ -671,6 +762,33 @@ theorem iIndepFun_sumElim_ofReal_subtype_lt {n : ℕ}
   simpa only [Function.comp_def, Sum.elim_map] using
     hindep.precomp (Subtype.val_injective.sumMap Subtype.val_injective)
 
+/-- The corner entries of a family of infinite Wigner arrays inherit joint independence. -/
+theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hindep : iIndepFun
+      (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
+    iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P := by
+  have hinj : Function.Injective
+      (Prod.map id (Sum.map Subtype.val Subtype.val) :
+        κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) → κ × (StrictUpper ⊕ ℕ)) :=
+    Function.injective_id.prodMap (Subtype.val_injective.sumMap Subtype.val_injective)
+  refine (hindep.precomp hinj).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
 end Independence
 
 section IndependentEdges
@@ -833,15 +951,17 @@ theorem integrable_norm_wignerMatrix_sq {n : ℕ}
       (memLp_wignerMatrix_apply hξ hη i j).aestronglyMeasurable).mp
         (memLp_wignerMatrix_apply hξ hη i j)
 
-/-- A product of `k` entries of an `n × n` Wigner matrix, indexed by a finite type `ι` of
-cardinality `k`, is integrable when the corner entries of size `n` lie in `Lᵏ`. -/
-theorem integrable_prod_wignerMatrix_apply [IsFiniteMeasure P] {ι : Type*} [Fintype ι] {n : ℕ}
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (Fintype.card ι) P)
-    (hη : ∀ i < n, MemLp (η i) (Fintype.card ι) P) (u v : ι → Fin n) :
-    Integrable (fun ω ↦ ∏ s, wignerMatrix ξ η n ω (u s) (v s)) P :=
+/-- A product of `k` entries of matrices of a family of `n × n` Wigner matrices, indexed by a
+finite type `ι` of cardinality `k`, the factor `s` reading the matrix of index `c s`, is integrable
+when the corner entries of size `n` lie in `Lᵏ`. The positions and indices may repeat. -/
+theorem integrable_prod_wignerMatrix_family_apply [IsFiniteMeasure P] {κ ι : Type*} [Fintype ι]
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ} {n : ℕ}
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (Fintype.card ι) P)
+    (hη : ∀ a, ∀ i < n, MemLp (η a i) (Fintype.card ι) P) (c : ι → κ) (u v : ι → Fin n) :
+    Integrable (fun ω ↦ ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s)) P :=
   integrable_fun_prod_of_memLp_card fun s _ ↦ by
     rw [Finset.card_univ]
-    exact memLp_wignerMatrix_apply hξ hη (u s) (v s)
+    exact memLp_wignerMatrix_apply (hξ (c s)) (hη (c s)) (u s) (v s)
 
 end Entries
 

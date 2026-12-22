@@ -61,7 +61,7 @@ theorem cocharEquiv_twoWeylCocharacter_diagonalRootBase_apply (n : ℕ)
       n - 2 * (a.down : ℕ) := by
   rw [RootPairing.cocharEquiv_twoWeylCocharacter_eq_sum _ (diagonalRootDatum_toLinearMap _),
     Finset.sum_apply,
-    ← twoWeylVector_diagonalRootBase_apply, twoWeylVector_def, Finsupp.finsetSum_apply]
+    ← twoWeylVector_diagonalRootBase_apply, twoWeylVector_def, sum_apply]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [diagonalRootDatum_coroot, diagonalRootDatum_root, coe_diagonalRoot]
 
@@ -99,7 +99,7 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_twoWeylCocharacter (n : ℕ) :
   · rw [Submodule.map_le_iff_le_comap]
     refine sup_le (fun x hx ↦ ?_) (iSup₂_le fun p hp x hx ↦ ?_)
     · -- The trivial weight space consists of diagonal matrices.
-      rw [Submodule.mem_comap, LieSubalgebra.mem_toSubmodule, LinearEquiv.coe_coe,
+      rw [Submodule.mem_comap, LieSubalgebra.mem_toSubmodule, LinearEquiv.coe_toLinearMap,
         UpperTriangular.mem_lieSubalgebra_definingHopfIdeal_iff, ← cotangentDualMatrixEquiv_apply,
         TauCeti.mem_upperTriangular_iff]
       exact fun i j hji ↦

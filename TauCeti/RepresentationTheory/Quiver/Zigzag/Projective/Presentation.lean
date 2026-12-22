@@ -77,7 +77,7 @@ theorem coe_zigzagProjectivePresentation (i : V)
       Ideal (pathAlgebra k (DoubledQuiver G)))) :
     (zigzagProjectivePresentation k G i x : nonisolatedZigzagQuotient k G) =
       zigzagMk k G x := by
-  simp only [zigzagProjectivePresentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [zigzagProjectivePresentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.restrictScalars_apply, LinearEquiv.coe_ofEq_apply, zigzagMk_apply]
   exact coe_spanSingletonQuotientMap _ _ _
 

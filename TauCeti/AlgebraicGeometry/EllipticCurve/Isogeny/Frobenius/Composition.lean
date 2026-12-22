@@ -19,7 +19,6 @@ Composition with Frobenius is also injective on morphisms.
 
 ## Main results
 
-* `TauCeti.Isogeny.frobeniusIsogeny_comp`: Frobenius commutes with an isogeny.
 * `TauCeti.Isogeny.Hom.frobenius_comp`: Frobenius is central in the endomorphism carrier.
 * `TauCeti.Isogeny.Hom.frobenius_pow_comp`: so is every power of Frobenius.
 * `TauCeti.Isogeny.Hom.frobenius_comp_add`: composition by Frobenius preserves addition.
@@ -39,18 +38,6 @@ open WeierstrassCurve.Affine
 
 variable {F : Type*} [Field F] [Finite F]
   {W : WeierstrassCurve.Affine F} [W.IsElliptic] {W₁ W₂ : WeierstrassCurve.Affine F}
-
-/-- Frobenius commutes with an isogeny defined over the finite ground field. -/
-theorem frobeniusIsogeny_comp (φ : Isogeny W₁ W₂) :
-    (frobeniusIsogeny W₂).comp φ = φ.comp (frobeniusIsogeny W₁) := by
-  apply Isogeny.ext
-  apply AlgHom.ext
-  intro x
-  have h := congrArg
-    (fun σ : W₂.FunctionField →ₐ[F] W₁.FunctionField ↦
-      σ (algebraMap W₂.CoordinateRing W₂.FunctionField x))
-    (AlgHom.comp_fieldPullback_frobeniusIsogeny φ.fieldPullback)
-  simpa only [comp_pullback, AlgHom.comp_apply, fieldPullback_algebraMap] using h
 
 namespace Hom
 

@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+
+/-!
+# `U_k`-linear maps between type-1 modules are graded
+
+Let `U_k = k ⊗_A U_A` be the specialized integral form over a field `k`, at any `q ∈ kˣ` and in any
+characteristic. On the weight space `M_μ` of a type-1 module, the toral binomial `[K_y; c choose n]`
+acts by the scalar `[⟨μ, y⟩ + c choose n]_q`. These scalars separate the weights: if `μ ≠ ν`, some
+`y ∈ Y` has `d = ⟨ν - μ, y⟩ > 0`, and the binomial `[K_y; -⟨μ, y⟩ choose d]` acts on `M_μ` by
+`[0 choose d]_q = 0` and on `M_ν` by `[d choose d]_q = 1`.
+
+So the weight space `M_μ` is the joint eigenspace of the toral binomials with these eigenvalues
+(`SatisfiesWeightLaws.mem_piece_iff`). Hence the grading of a type-1 module is determined by its
+`U_k`-module structure (`SatisfiesWeightLaws.unique`), and every `U_k`-linear map between type-1
+modules preserves weight spaces (`SatisfiesWeightLaws.map_mem_piece`,
+`SatisfiesWeightLaws.isHomogeneous`). These results hold in arbitrary characteristic and for every
+`q ∈ kˣ`.
+
+## Main results
+
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.mem_piece_iff`: `M_μ` is the joint
+  eigenspace of the toral binomials.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.unique`: a `U_k`-module has at most one
+  type-1 grading.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous`: a `U_k`-linear map
+  between type-1 modules is homogeneous of degree `0`.
+
+## References
+
+* G. Lusztig, *Introduction to quantum groups*, Birkhäuser (1993), Chapter 31.
+-/
+
+public section
+
+open LaurentPolynomial
+
+namespace TauCeti
+
+namespace QuantizedEnvelopingAlgebra
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
+  {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
+
+omit [DecidableEq ι] in
+variable (D) in
+/-- The toral binomials separate the weights: for `μ ≠ ν` some `[K_y; c choose n]` has different
+eigenvalues on `M_μ` and `M_ν`. -/
+theorem exists_toralBinomial_eigenvalue_ne (R : Type*) [CommRing R] [Nontrivial R]
+    [Algebra ℤ[T;T⁻¹] R] {μ ν : X} (h : μ ≠ ν) :
+    ∃ (y : Y) (c : ℤ) (n : ℕ),
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) ≠
+        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing ν y + c) n) := by
+  obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y < D.pairing ν y := by
+    obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y ≠ D.pairing ν y := by
+      by_contra! hall
+      exact h ((LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext hall))
+    rcases lt_or_gt_of_ne hy with hlt | hlt
+    · exact ⟨y, hlt⟩
+    · exact ⟨-y, by simpa only [map_neg] using neg_lt_neg hlt⟩
+  -- Shift by `-⟨μ, y⟩` and take `n = ⟨ν, y⟩ - ⟨μ, y⟩`: the two eigenvalues are `0` and `1`.
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, D.pairing ν y + -D.pairing μ y = ((d + 1 : ℕ) : ℤ) :=
+    ⟨(D.pairing ν y - D.pairing μ y - 1).toNat, by omega⟩
+  refine ⟨y, -D.pairing μ y, d + 1, ?_⟩
+  rw [add_neg_cancel, hd, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
+    signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ,
+    laurentQuantumBinomial_self, map_zero, map_one]
+  exact zero_ne_one
+
+variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
+  [IsScalarTower k (IntegralFormBaseChange D k) M]
+  {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
+  [IsScalarTower k (IntegralFormBaseChange D k) M'] [DecidableEq X]
+
+/-- In a type-1 module, the weight space `M_μ` is the joint eigenspace of the toral binomials
+`[K_y; c choose n]` with eigenvalues `[⟨μ, y⟩ + c choose n]_q`. -/
+theorem SatisfiesWeightLaws.mem_piece_iff {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) {μ : X} {m : M} :
+    m ∈ G.piece μ ↔ ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D k y c n • m =
+      algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m := by
+  have key := iInf_eigenspace_eq_of_iSup_eq_top
+    (fun t : Y × ℤ × ℕ => (DistribSMul.toLinearMap k M
+      (specializedToralBinomial D k t.1 t.2.1 t.2.2) : Module.End k M)) (W := G.piece)
+    (g := fun ν t => algebraMap ℤ[T;T⁻¹] k
+      (signedLaurentQuantumBinomial (D.pairing ν t.1 + t.2.1) t.2.2))
+    (fun ν x hx => (Submodule.mem_iInf _).mpr fun t =>
+      Module.End.mem_eigenspace_iff.mpr (h.toralBinomial_smul hx t.1 t.2.1 t.2.2))
+    G.isInternal.submodule_iSup_eq_top (fun ν ν' hν => ?_) μ
+  · rw [← key, Submodule.mem_iInf]
+    simp only [Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply, Prod.forall]
+  · by_contra hne
+    obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D k hne
+    exact hy (congrFun hν (y, c, n))
+
+/-- A `U_k`-module carries at most one type-1 grading. -/
+theorem SatisfiesWeightLaws.unique {G H : InternalGrading k M X}
+    (hG : SatisfiesWeightLaws D M G.piece) (hH : SatisfiesWeightLaws D M H.piece) : G = H :=
+  InternalGrading.ext fun _ => Submodule.ext fun _ => hG.mem_piece_iff.trans hH.mem_piece_iff.symm
+
+/-- A `U_k`-linear map from a module with a family `w` satisfying the weight laws to a type-1
+module maps `w μ` into `M'_μ`. In particular it maps `M_μ` into `M'_μ` when `M` is type-1. -/
+theorem SatisfiesWeightLaws.map_mem_piece {w : X → Submodule k M} {H : InternalGrading k M' X}
+    (hG : SatisfiesWeightLaws D M w) (hH : SatisfiesWeightLaws D M' H.piece)
+    (g : M →ₗ[IntegralFormBaseChange D k] M') {μ : X} {m : M} (hm : m ∈ w μ) :
+    g m ∈ H.piece μ :=
+  hH.mem_piece_iff.mpr ((hG.map g).toralBinomial_smul (μ := μ)
+    (Submodule.mem_map_of_mem (f := g.restrictScalars k) hm))
+
+/-- A `U_k`-linear map from a module with a family `w` satisfying the weight laws to a type-1
+module is homogeneous of degree `0`. -/
+theorem SatisfiesWeightLaws.isHomogeneous {w : X → Submodule k M} {H : InternalGrading k M' X}
+    (hG : SatisfiesWeightLaws D M w) (hH : SatisfiesWeightLaws D M' H.piece)
+    (g : M →ₗ[IntegralFormBaseChange D k] M') :
+    LinearMap.IsHomogeneous (g.restrictScalars k) w H.piece 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hm => by
+    rw [add_zero]
+    exact hG.map_mem_piece hH g hm
+
+end QuantizedEnvelopingAlgebra
+
+end TauCeti

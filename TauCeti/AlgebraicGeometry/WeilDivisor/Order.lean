@@ -71,6 +71,20 @@ lemma add_ofPoint_le_of_coeff_lt {D E : WeilDivisor X} (h : D ≤ E) {x : X}
     · rw [coeff_add, coeff_ofPoint_of_ne hy, add_zero]
       exact coeff_le_coeff h y
 
+/-- Removing one copy of a point at which an effective divisor has positive coefficient keeps it
+effective. -/
+lemma sub_ofPoint_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) {x : X} (hx : 0 < coeff D x) :
+    0 ≤ D - ofPoint x :=
+  sub_nonneg.mpr (zero_add (ofPoint x) ▸ add_ofPoint_le_of_coeff_lt hD (by rwa [coeff_zero]))
+
+/-- An effective divisor bounded by a point divisor is zero if its coefficient there is zero. -/
+lemma eq_zero_of_le_ofPoint_of_coeff_eq_zero {D : WeilDivisor X} (hD : 0 ≤ D) {x : X}
+    (hle : D ≤ ofPoint x) (hx : coeff D x = 0) : D = 0 := by
+  refine le_antisymm (le_iff.mpr fun y ↦ ?_) hD
+  rcases eq_or_ne y x with rfl | hy
+  · rw [hx, coeff_zero]
+  · simpa only [coeff_ofPoint_of_ne hy, coeff_zero] using coeff_le_coeff hle y
+
 /-! ### Lattice operations -/
 
 /-- The coefficient of a pointwise maximum is the maximum of the coefficients. -/
@@ -119,7 +133,7 @@ lemma support_posPart_disjoint_negPart (D : WeilDivisor X) :
 /-- The weighted degree splits over the positive/negative part decomposition. -/
 lemma weightedDegree_posPart_sub_weightedDegree_negPart (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D⁺ - weightedDegree w D⁻ = weightedDegree w D := by
-  rw [← weightedDegree_sub, _root_.posPart_sub_negPart D]
+  rw [← map_sub, _root_.posPart_sub_negPart D]
 
 /-- The unweighted degree splits over the positive/negative part decomposition. -/
 lemma degree_posPart_sub_degree_negPart (D : WeilDivisor X) :

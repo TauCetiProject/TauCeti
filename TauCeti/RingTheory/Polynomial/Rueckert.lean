@@ -122,7 +122,7 @@ theorem exists_nonempty_ringEquiv_quotient_span_singleton {b : B} (hb : b ≠ 0)
   obtain ⟨α, u, w, hw, hu⟩ := h.exists_mul_eq hb
   have hspan : Ideal.span {φ w} = (Ideal.span {b}).map (α : B →+* B) := by
     rw [Ideal.map_span, Set.image_singleton, ← hu, Ideal.span_singleton_mul_left_unit u.isUnit,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   exact ⟨w, hw, ⟨(h.quotientEquiv hw).trans (Ideal.quotientEquiv _ _ α hspan).symm⟩⟩
 
 /-- **Finite-quotient descent.** For every nonzero ideal `I` of `B` there is a ring automorphism
@@ -133,7 +133,7 @@ theorem exists_finite_quotient {I : Ideal B} (hI : I ≠ ⊥) :
   obtain ⟨α, u, w, hw, hu⟩ := h.exists_mul_eq hb
   have hle : Ideal.span {φ w} ≤ I.map α := by
     rw [Ideal.span_singleton_le_iff_mem, ← hu]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem α hbI)
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem (α : B →+* B) hbI)
   have hfin : (algebraMap A (A[X] ⧸ Ideal.span {w})).Finite :=
     finite_algebraMap.mpr (h.monic hw).finite_quotient
   refine ⟨α, ?_⟩

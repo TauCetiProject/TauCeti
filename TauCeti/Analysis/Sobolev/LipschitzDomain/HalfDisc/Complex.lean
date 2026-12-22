@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 The affine isometry `TauCeti.halfDiscChart x` takes an upper half-disc about a real point `x`
 to `TauCeti.halfDisc r`, with normal coordinate first. This file provides its coordinate,
 closure, flat-segment and measure-transport formulas independently of Sobolev traces and Morrey
-theory.
+theory, and the fact that the half-disc `{z | |z| < r, 0 < Im z}` of `ℂ` is a Lipschitz domain
+(`TauCeti.isLipschitzDomain_complexHalfDisc`).
 -/
 
 public section
@@ -26,6 +27,16 @@ noncomputable section
 open Metric Set MeasureTheory TopologicalSpace Filter Topology
 
 namespace TauCeti
+
+/-- The half-disc `{z | |z| < r, 0 < Im z}` is a Lipschitz domain: `Complex.equivRealProdL2Swap`
+maps it onto the model half-disc `TauCeti.halfDisc r`. -/
+theorem isLipschitzDomain_complexHalfDisc (r : ℝ) :
+    (Complex.equivRealProdL2Swap ⁻¹' (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))).IsLipschitzDomain
+      ℝ := by
+  rw [← isLipschitzDomain_image_iff Complex.equivRealProdL2Swap.toAffineIsometryEquiv,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv,
+    image_preimage_eq _ Complex.equivRealProdL2Swap.surjective]
+  exact isLipschitzDomain_halfDisc r
 
 /-! ### The chart at a real point -/
 

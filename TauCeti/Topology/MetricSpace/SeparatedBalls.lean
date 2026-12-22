@@ -31,6 +31,8 @@ preserving both containment and pairwise disjointness.
   every centre at once.
 * `TauCeti.exists_pos_closedBall_subset_and_lt_dist`: a positive common radius that is small
   enough for every centre at once.
+* `TauCeti.exists_pos_pairwise_le_dist`: finitely many distinct points are at mutual distances
+  at least some `δ > 0`.
 * `TauCeti.eq_of_dist_lt_of_dist_lt`: two such centres within the radius of a common point
   coincide.
 * `TauCeti.eq_of_mem_closedBall_of_lt_dist`: a centre within the radius of another coincides
@@ -99,6 +101,15 @@ theorem exists_pos_closedBall_subset_and_lt_dist {T : Finset X} {U : X → Set X
   (eventually_mem_nhdsWithin.and
     (nhdsWithin_le_nhds (eventually_closedBall_subset_and_lt_dist T.finite_toSet hU))).exists
     (f := 𝓝[>] 0)
+
+/-- Finitely many distinct points are at mutual distances at least some `δ > 0`. -/
+theorem exists_pos_pairwise_le_dist {ι : Type*} [Finite ι] {c : ι → X}
+    (hc : Function.Injective c) : ∃ δ > 0, Pairwise fun i j ↦ δ ≤ dist (c i) (c j) := by
+  obtain ⟨r, hr, -, hsep⟩ := (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds
+    (eventually_closedBall_subset_and_lt_dist (finite_range c) (U := fun _ ↦ univ)
+      fun _ _ ↦ univ_mem))).exists (f := 𝓝[>] 0)
+  exact ⟨2 * r, mul_pos two_pos hr, fun i j hij ↦
+    (hsep _ (mem_range_self i) _ (mem_range_self j) (hc.ne hij)).le⟩
 
 /-- Two points that are either equal or more than `2 * r` apart are equal if both lie within `r`
 of a common point. -/

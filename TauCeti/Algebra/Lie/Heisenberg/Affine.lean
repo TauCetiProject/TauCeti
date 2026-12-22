@@ -39,7 +39,7 @@ algebra `TauCeti.heisenberg` of `TauCeti.Algebra.Lie.Heisenberg.Basic`. Linear m
 determined by their values on the modes and on `K` (`TauCeti.HeisenbergAlgebra.linearMap_ext`).
 
 The Heisenberg Lie algebra acts on its Fock module, `TauCeti.HeisenbergAlgebra.fockRepresentation`
-in `TauCeti.Algebra.Lie.Heisenberg.Fock`.
+in `TauCeti.Algebra.Lie.Heisenberg.Fock.Basic`.
 
 ## Main definitions
 

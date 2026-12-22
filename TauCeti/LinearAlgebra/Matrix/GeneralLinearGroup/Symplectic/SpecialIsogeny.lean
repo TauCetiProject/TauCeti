@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
 public import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
@@ -473,7 +474,6 @@ theorem specialIsogeny_negativeLongRootTransvectionUnit [CharP R 2] (t : R) :
 @[simp]
 theorem specialIsogeny_specialIsogeny [CharP R 2] (M : GLSymplecticFin 2 R) :
     specialIsogeny (specialIsogeny M) = GLSymplecticFin.map 2 R (frobenius R 2) M := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   apply Subtype.ext
   apply Units.ext
   rw [coe_specialIsogeny, coe_specialIsogeny,

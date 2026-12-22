@@ -289,8 +289,8 @@ theorem mvPolynomialEquiv_mem_pow_augmentationIdeal_iff {p : MvPolynomial ℕ+ �
   have hcomap : augmentationIdeal.comap mvPolynomialEquiv.toRingEquiv =
       MvPolynomial.idealOfVars ℕ+ ℤ :=
     Ideal.ext fun _ ↦ mvPolynomialEquiv_mem_augmentationIdeal_iff
-  rw [← AlgEquiv.coe_toRingEquiv, ← Ideal.mem_comap (f := mvPolynomialEquiv.toRingEquiv),
-    ← Ideal.map_symm, Ideal.map_pow, Ideal.map_symm, hcomap]
+  rw [← hcomap, ← Ideal.map_symm, ← Ideal.map_pow, Ideal.map_symm, Ideal.mem_comap,
+    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 /-- Any homogeneous element `z ∈ Lₘ` in the square of the augmentation ideal involves only
 variables `X k` with `2k < m` under `mvPolynomialEquiv.symm`. -/

@@ -350,20 +350,15 @@ section Cocycle
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 
-/-- With coefficients in `A`, the degree-two cocycle condition reads
-`a φ(b, c) - φ(ab, c) + φ(a, bc) - φ(a, b) c = 0`. -/
-private theorem mem_cocycles_two_iff (φ : (Fin 2 → A) →ₘₗ[R] A) :
-    φ ∈ hochschildBimoduleCocycles R A A 2 ↔
-      ∀ a b c : A, a * φ ![b, c] - φ ![a * b, c] + φ ![a, b * c] - φ ![a, b] * c = 0 := by
-  simp only [mem_hochschildBimoduleCocycles_two_iff, smul_eq_mul, op_smul_eq_mul]
-
 /-- **Infinitesimal deformations are Hochschild `2`-cocycles**: the multiplication `μ + εφ` on
 `A[ε]` is associative exactly when `φ` is a Hochschild `2`-cocycle of `A` with coefficients
 in `A`. -/
 theorem isInfinitesimalDeformation_iff_mem_hochschildBimoduleCocycles
     {φ : (Fin 2 → A) →ₘₗ[R] A} :
     IsInfinitesimalDeformation φ ↔ φ ∈ hochschildBimoduleCocycles R A A 2 := by
-  rw [mem_cocycles_two_iff]
+  -- With coefficients in `A`, the cocycle condition reads
+  -- `a φ(b, c) - φ(ab, c) + φ(a, bc) - φ(a, b) c = 0`.
+  simp only [mem_hochschildBimoduleCocycles_two_iff, smul_eq_mul, op_smul_eq_mul]
   refine ⟨fun h a b c ↦ ?_, fun h x y z ↦ ?_⟩
   · have h₂ := congrArg Prod.snd (h (a, 0) (b, 0) (c, 0))
     simp only [infinitesimalDeformationMul_mk_zero_mk_zero, infinitesimalDeformationMul_snd,

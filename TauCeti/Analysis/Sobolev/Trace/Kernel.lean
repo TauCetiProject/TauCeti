@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
+import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.Wkp.Translation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -39,9 +41,12 @@ lies in the closed subspace `W^{1,p}_0(H)`.
 
 * `TauCeti.W1p.restrictL_mem_w1p0Submodule_normalHalfSpace`: a function in `W^{1,p}(ℝ × E)`
   vanishing off `H` restricts to a function in `W^{1,p}_0(H)`.
+* `TauCeti.W1p.normalReflectionOddPart`: the odd part of a whole-space Sobolev function
+  with respect to reflection at the boundary hyperplane.
 * `TauCeti.W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd`: a function in
   `W^{1,p}(ℝ × E)` that is odd with respect to the reflection in the boundary hyperplane restricts
-  to a function in `W^{1,p}_0(H)`.
+  to a function in `W^{1,p}_0(H)`, the case of the normal `(1, 0)` of
+  `TauCeti.W1p.restrictL_mem_w1p0Submodule_of_odd`.
 * `TauCeti.W1p.mem_w1p0Submodule_normalHalfSpace_iff`: `u ∈ W^{1,p}_0(H)` if and only if its
   extension by zero lies in `W^{1,p}(ℝ × E)`.
 * `TauCeti.W1p.mem_w1p0Submodule_iff_halfSpaceTrace_eq_zero` and
@@ -143,43 +148,54 @@ theorem W1p.restrictL_mem_w1p0Submodule_normalHalfSpace (hp : p ≠ (∞ : ℝ�
     (eventually_nhdsWithin_of_forall fun s hs =>
       restrictL_normalTranslate_mem_w1p0Submodule hp hs w hw)
 
+/-- The odd part of a whole-space Sobolev function under reflection in `{a} × E`. -/
+def W1p.normalReflectionOddPart (a : ℝ) (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p :=
+  (2⁻¹ : ℝ) • (u - W1p.compAffineIsometryEquivL (normalReflection E a) (by simp) u)
+
+/-- The odd part has the expected almost-everywhere values. -/
+theorem W1p.value_normalReflectionOddPart_ae (a : ℝ)
+    (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    W1p.value (W1p.normalReflectionOddPart a u) =ᵐ[volume]
+      fun x => (W1p.value u x - W1p.value u (normalReflection E a x)) / 2 := by
+  let v : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p :=
+    W1p.compAffineIsometryEquivL (normalReflection E a) (by simp) u
+  have hv : W1p.value v =ᵐ[volume] fun x => W1p.value u (normalReflection E a x) := by
+    simpa only [v, Opens.coe_top, Measure.restrict_univ] using
+      W1p.value_compAffineIsometryEquivL_ae (normalReflection E a) (U := ⊤) (by simp) u
+  have hs := W1p.value_smul_ae (2⁻¹ : ℝ) (u - v)
+  have hd := W1p.value_sub_ae u v
+  rw [Measure.ae_restrict_coe_opens_top] at hs hd
+  unfold W1p.normalReflectionOddPart
+  filter_upwards [hs, hd, hv] with x hsmul hsub hval
+  rw [hsmul, Pi.smul_apply, hsub, Pi.sub_apply, hval, smul_eq_mul]
+  ring
+
+/-- The value of the odd part changes sign under normal reflection almost everywhere. -/
+theorem W1p.value_normalReflectionOddPart_normalReflection_ae (a : ℝ)
+    (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p) :
+    ∀ᵐ x ∂volume, W1p.value (W1p.normalReflectionOddPart a u) (normalReflection E a x) =
+      -W1p.value (W1p.normalReflectionOddPart a u) x := by
+  have hv := W1p.value_normalReflectionOddPart_ae a u
+  have hcomp := (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hv
+  filter_upwards [hv, hcomp] with x hx hρx
+  simp only [Function.comp_apply, normalReflection_normalReflection] at hρx
+  rw [hx, hρx]
+  ring
+
 /-- **An odd whole-space Sobolev function has zero boundary values on the half-space.** Let
 `ρ` be the reflection in the boundary hyperplane `{a} × E` of `H = {x | a < x.fst}`. If
 `w ∈ W^{1,p}(ℝ × E)`, `1 ≤ p < ∞`, is odd with respect to `ρ`, that is `w (ρ x) = -w x` almost
-everywhere, then its restriction to `H` lies in `W^{1,p}_0(H)`. -/
+everywhere, then its restriction to `H` lies in `W^{1,p}_0(H)`. This is
+`TauCeti.W1p.restrictL_mem_w1p0Submodule_of_odd` for the normal `(1, 0)`. -/
 theorem W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd (hp : p ≠ (∞ : ℝ≥0∞)) (a : ℝ)
     (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p)
     (hw : ∀ᵐ x ∂volume, W1p.value w (normalReflection E a x) = -W1p.value w x) :
     W1p.restrictL (le_top : normalHalfSpace (E := E) a ≤ ⊤) w ∈
       w1p0Submodule volume (normalHalfSpace (E := E) a) p := by
-  set H := (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))
-  set u := W1p.restrictL (le_top : normalHalfSpace (E := E) a ≤ ⊤) w
-  -- Adding the even reflection of `u` to `w` doubles `w` on `H` and cancels it off `H`.
-  set z := w + W1p.extendByReflectionL a u
-  have hH : MeasurableSet H := (normalHalfSpace (E := E) a).isOpen.measurableSet
-  have hI := (ae_eq_restrict_iff_indicator_ae_eq hH).1 (W1p.value_restrictL_ae le_top w)
-  have hadd := W1p.value_add_ae w (W1p.extendByReflectionL a u)
-  rw [Measure.ae_restrict_coe_opens_top] at hadd
-  have hz : ∀ᵐ x ∂volume, x ∉ normalHalfSpace (E := E) a → W1p.value z x = 0 := by
-    filter_upwards [hadd, W1p.value_extendByReflectionL_ae a u, hw,
-      (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hI]
-      with x h₁ h₂ h₃ h₄ hx
-    simp only [Function.comp_apply] at h₄
-    rw [h₁, Pi.add_apply, h₂, indicator_of_notMem hx, h₄]
-    by_cases hρx : normalReflection E a x ∈ H
-    · rw [indicator_of_mem hρx, h₃]
-      ring
-    · -- Off both `H` and its reflection, `x` lies on the hyperplane, where `ρ` fixes it.
-      have hxa : x.fst = a := by
-        rw [mem_normalHalfSpace, not_lt] at hx
-        rw [SetLike.mem_coe, normalReflection_mem_normalHalfSpace_iff, not_lt] at hρx
-        exact le_antisymm hx hρx
-      rw [(normalReflection_eq_self_iff a x).2 hxa] at h₃
-      rw [indicator_of_notMem hρx]
-      linarith
-  have hmem := W1p.restrictL_mem_w1p0Submodule_normalHalfSpace hp a z hz
-  rw [map_add, W1p.restrictL_extendByReflectionL, ← two_smul ℝ u] at hmem
-  simpa using (w1p0Submodule volume (normalHalfSpace (E := E) a) p).smul_mem (2⁻¹ : ℝ) hmem
+  rw [normalReflection_eq_hyperplaneReflection] at hw
+  exact W1p.restrictL_mem_w1p0Submodule_of_odd hp
+    (fun x => by simp [WithLp.prod_inner_apply]) w hw
 
 /-- **`W^{1,p}_0` of a half-space consists of the functions that extend by zero.** For
 `1 ≤ p < ∞`, a function `u ∈ W^{1,p}(H)` on `H = {x | a < x.fst}` lies in `W^{1,p}_0(H)` if and only

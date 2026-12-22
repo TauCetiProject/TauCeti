@@ -66,29 +66,16 @@ theorem zigzagAlgebraGradedCornerTracePairing_apply (i j : V) (d : ℤ)
     zigzagAlgebraGradedCornerTracePairing k G i j d x y =
       zigzagAlgebraTrace k G ((x : Z) * (y : Z)) := (rfl)
 
-private theorem trace_dual_spans_bijective (U W : Submodule k Z) (b : ZigzagBasisIndex G)
-    (hU : U = k ∙ zigzagAlgebraBasis k G b)
-    (hW : W = k ∙ zigzagAlgebraBasis k G (zigzagDualIndex G b)) :
-    Function.Bijective ((T).compl₁₂ U.subtype W.subtype) := by
-  rw [hU, hW]
-  apply LinearMap.compl₁₂_span_singleton_bijective_of_isUnit
-  -- The generator pairing is the ambient multiplication--trace Gram entry.
-  rw [LinearMap.compr₂_apply, LinearMap.mul_apply',
-    zigzagAlgebraTrace_zigzagAlgebraBasis_mul, ite_eq_left rfl]
-  exact isUnit_one
-
 private theorem trace_dual_spans_isPerfPair (U W : Submodule k Z) (b : ZigzagBasisIndex G)
     (hU : U = k ∙ zigzagAlgebraBasis k G b)
     (hW : W = k ∙ zigzagAlgebraBasis k G (zigzagDualIndex G b)) :
     ((T).compl₁₂ U.subtype W.subtype).IsPerfPair := by
-  refine ⟨trace_dual_spans_bijective k G U W b hU hW, ?_⟩
-  have hflip : ((T).compl₁₂ U.subtype W.subtype).flip =
-      (T).compl₁₂ W.subtype U.subtype := by
-    ext y x
-    exact zigzagAlgebraTrace_mul_comm k G (x : Z) (y : Z)
-  rw [hflip]
-  apply trace_dual_spans_bijective k G W U (zigzagDualIndex G b) hW
-  simpa only [zigzagDualIndex_involutive G b] using hU
+  rw [hU, hW]
+  apply LinearMap.isPerfPair_compl₁₂_span_singleton_of_isUnit
+  -- The generator pairing is the ambient multiplication--trace Gram entry.
+  rw [LinearMap.compr₂_apply, LinearMap.mul_apply',
+    zigzagAlgebraTrace_zigzagAlgebraBasis_mul, ite_eq_left rfl]
+  exact isUnit_one
 
 /-- Opposite signed graded corners of the public componentwise zigzag algebra are in perfect
 trace pairing over any commutative coefficient ring, including at isolated vertices. -/

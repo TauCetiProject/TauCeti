@@ -44,7 +44,7 @@ private theorem injective_of_depth_alternative
   rcases hypothesis prime with bijective | ⟨depth_bound, _⟩
   · exact Or.inl bijective.1
   · right
-    exact (TauCeti.one_le_depth_localizedModule_iff (p := prime)).mp
+    exact (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian prime)).mp
       (one_le_two.trans depth_bound)
 
 /-- A linear map between arbitrary additive-group modules over a Noetherian ring is
@@ -78,7 +78,7 @@ theorem bijective_of_depth_of_addCommGroup
   obtain ⟨prime, associated⟩ := associatedPrimes.nonempty R (N ⧸ map.range)
   let : prime.IsPrime := associated.toIsPrime
   have depth_zero :=
-    (TauCeti.depth_localizedModule_eq_zero_iff (p := prime)).mpr associated
+    (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian prime)).mpr associated
   let localizedMap := LocalizedModule.map prime.primeCompl map
   let localizedQuotient := LocalizedModule.map prime.primeCompl map.range.mkQ
   have exactness : Function.Exact localizedMap localizedQuotient :=
@@ -98,7 +98,7 @@ theorem bijective_of_depth_of_addCommGroup
       (LocalizedModule.map_injective prime.primeCompl map injective) quotient_surjective
     have target_one : 1 ≤ IsLocalRing.depth
         (ModuleCat.of (Localization.AtPrime prime) (LocalizedModule prime.primeCompl N)) :=
-      (TauCeti.one_le_depth_localizedModule_iff (p := prime)).mpr not_associated
+      (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian prime)).mpr not_associated
     -- `2 - 1 = 1` in `ℕ∞`: write `2 = 1 + 1` and cancel the finite summand.
     have two_sub_one : (2 : ℕ∞) - 1 = 1 := by
       rw [← one_add_one_eq_two]

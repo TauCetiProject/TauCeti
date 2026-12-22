@@ -39,8 +39,8 @@ formula, but Mathlib's slash then involves complex conjugation, so it is *not* t
 `F(z) dz` along the geodesic from `g • 0` to `g • ∞`: every statement below whose content is
 geometric — dependence on the endpoints only, `ℂ`-linearity, convergence — carries the hypothesis
 `0 < det g`, and the identities stated for all `g` (`geodesicIntegral_mul`,
-`geodesicIntegral_mul_S`, additivity) are algebraic consequences of the slash action, whose
-geometric reading likewise requires positive determinant.
+`geodesicIntegral_mul_S`, `geodesicIntegral_mul_ratJ`, additivity) are algebraic consequences of
+the slash action, whose geometric reading likewise requires positive determinant.
 
 These integrals are the raw material of the period pairing between cusp forms and modular
 symbols, whose integrand `f(z) P(z, 1)` and convergence are treated in
@@ -61,6 +61,8 @@ symbols, whose integrand `f(z) P(z, 1)` and convergence are treated in
   endpoints `g • 0` and `g • ∞`, for `g` of positive determinant.
 * `Matrix.GeneralLinearGroup.geodesicIntegral_mul_S`: reversing the orientation,
   `∫_{g • ∞}^{g • 0} F(z) dz = -∫_{g • 0}^{g • ∞} F(z) dz`.
+* `Matrix.GeneralLinearGroup.geodesicIntegral_mul_ratJ`: the reflection `J = diag(-1, 1)` on the
+  right, `geodesicIntegral (g J) F = -conj (geodesicIntegral g F)`.
 * `Matrix.GeneralLinearGroup.geodesicIntegral_add` and
   `Matrix.GeneralLinearGroup.geodesicIntegral_smul`: linearity in the integrand, for integrable
   integrands.
@@ -214,6 +216,23 @@ theorem geodesicIntegral_mul_S (g : GL (Fin 2) ℚ) (F : ℍ → ℂ) :
     push_cast
     ring
   rw [(setIntegral_congr_fun measurableSet_Ioi key).trans hsub, integral_neg, mul_neg]
+
+/-! ### The reflection `J` -/
+
+open scoped ComplexConjugate in
+/-- **The reflection `J = diag(-1, 1)` on the right**: for every `g`,
+`geodesicIntegral (g J) F = -conj (geodesicIntegral g F)`, where `J` is the rational reflection
+`TauCeti.UpperHalfPlane.ratJ`. The slash by `J` acts on the imaginary axis as complex conjugation
+(`UpperHalfPlane.resToImagAxis_slash_J`), which conjugates `∫₀^∞`, and the factor `i` of the
+definition turns this into `-conj`. The matrices `g` and `g J` have determinants of opposite
+signs, so at most one side is a geodesic integral; the identity is what computes the integral of
+`(F ∣[2] D)(z) dz` for `det D < 0` (`TauCeti.cuspIntegral_slash_of_det_neg`). -/
+theorem geodesicIntegral_mul_ratJ (g : GL (Fin 2) ℚ) (F : ℍ → ℂ) :
+    geodesicIntegral (g * TauCeti.UpperHalfPlane.ratJ) F = -conj (geodesicIntegral g F) := by
+  rw [geodesicIntegral_mul, geodesicIntegral_def, geodesicIntegral_def]
+  simp_rw [TauCeti.UpperHalfPlane.slash_ratJ, resToImagAxis_slash_J]
+  rw [integral_conj, map_mul, conj_I]
+  ring
 
 end Matrix.GeneralLinearGroup
 

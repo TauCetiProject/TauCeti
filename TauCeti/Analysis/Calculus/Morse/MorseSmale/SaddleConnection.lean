@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Fredholm
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Calculus.Morse.SumAddProd
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
@@ -91,63 +90,32 @@ theorem contDiff_tiltedTorusHeight {n : WithTop ℕ∞} : ContDiff ℝ n (tilted
   exact ((contDiff_const.add (Real.contDiff_cos.comp h1)).mul (Real.contDiff_cos.comp h0)).add
     (contDiff_const.mul (Real.contDiff_sin.comp h1))
 
-/-- The basis vectors of the plane. -/
-private noncomputable abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-
-private noncomputable abbrev e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
-
-private theorem smul_e₀_add_smul_e₁_apply_zero (a b : ℝ) : (a • e₀ + b • e₁) 0 = a := by
-  simp
-
-private theorem smul_e₀_add_smul_e₁_apply_one (a b : ℝ) : (a • e₀ + b • e₁) 1 = b := by
-  simp
-
-/-- The gradient field `(-(2 + cos y) sin x, -sin y cos x + ε cos y)`. -/
-private noncomputable def gradField (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) :=
-  (-((2 + Real.cos (z 1)) * Real.sin (z 0))) • e₀ +
-    (-(Real.sin (z 1) * Real.cos (z 0)) + ε * Real.cos (z 1)) • e₁
-
-@[simp]
-private theorem gradField_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
-    gradField ε z 0 = -((2 + Real.cos (z 1)) * Real.sin (z 0)) := by
-  simp [gradField]
-
-@[simp]
-private theorem gradField_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
-    gradField ε z 1 = -(Real.sin (z 1) * Real.cos (z 0)) + ε * Real.cos (z 1) := by
-  simp [gradField]
-
-private theorem hasGradientAt_tiltedTorusHeight (z : EuclideanSpace ℝ (Fin 2)) :
-    HasGradientAt (tiltedTorusHeight ε) (gradField ε z) z := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  have hp0 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 0
-  have hp1 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 1
-  have hc0 := (Real.hasDerivAt_cos (z 0)).comp_hasFDerivAt z hp0
-  have hc1 := (Real.hasDerivAt_cos (z 1)).comp_hasFDerivAt z hp1
-  have hs1 := (Real.hasDerivAt_sin (z 1)).comp_hasFDerivAt z hp1
-  refine ((((hasFDerivAt_const (2 : ℝ) z).add hc1).mul hc0).add (hs1.const_mul ε)).congr_fderiv ?_
-  ext u
-  simp only [add_apply, smul_apply, zero_apply, PiLp.proj_apply, Pi.add_apply,
-    Function.comp_apply, smul_eq_mul, toDual_apply_apply, PiLp.inner_apply, Fin.sum_univ_two,
-    RCLike.inner_apply, conj_trivial, gradField_apply_zero, gradField_apply_one]
+/-- The tilted torus height is `A x + B y + C x * D y` for `A = 2 cos`, `B = ε sin` and
+`C = D = cos`. -/
+private theorem tiltedTorusHeight_eq_sumAddProd (ε : ℝ) :
+    tiltedTorusHeight ε =
+      sumAddProd (fun x ↦ 2 * Real.cos x) (fun y ↦ ε * Real.sin y) Real.cos Real.cos := by
+  funext z
+  rw [tiltedTorusHeight_apply, sumAddProd_apply]
   ring
-
-/-- The gradient of the tilted torus height. -/
-private theorem gradient_tiltedTorusHeight : ∇ (tiltedTorusHeight ε) = gradField ε :=
-  funext fun z ↦ (hasGradientAt_tiltedTorusHeight z).gradient
 
 /-- The first coordinate of the gradient is `-(2 + cos y) sin x`. -/
 @[simp]
 theorem gradient_tiltedTorusHeight_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ (tiltedTorusHeight ε) z 0 = -((2 + Real.cos (z 1)) * Real.sin (z 0)) := by
-  rw [gradient_tiltedTorusHeight, gradField_apply_zero]
+  rw [tiltedTorusHeight_eq_sumAddProd, gradient_sumAddProd_apply_zero z (by fun_prop)
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_cos']
+  ring
 
 /-- The second coordinate of the gradient is `-sin y cos x + ε cos y`. -/
 @[simp]
 theorem gradient_tiltedTorusHeight_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ (tiltedTorusHeight ε) z 1 = -(Real.sin (z 1) * Real.cos (z 0)) + ε * Real.cos (z 1) := by
-  rw [gradient_tiltedTorusHeight, gradField_apply_one]
+  rw [tiltedTorusHeight_eq_sumAddProd, gradient_sumAddProd_apply_one z (by fun_prop)
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_sin, Real.deriv_cos']
+  ring
 
 /-- The entries `a = -(2 + cos y) cos x`, `b = sin x sin y` and `d = -(cos y cos x + ε sin y)` of
 the Hessian matrix. -/
@@ -160,52 +128,21 @@ private noncomputable def hessB (z : EuclideanSpace ℝ (Fin 2)) : ℝ :=
 private noncomputable def hessD (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   -(Real.cos (z 1) * Real.cos (z 0) + ε * Real.sin (z 1))
 
-/-- The derivative of the gradient field, `u ↦ (a u₀ + b u₁, b u₀ + d u₁)`. -/
-private noncomputable def hessField (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  (hessA z • (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) +
-      hessB z • (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)).smulRight
-    e₀ +
-  (hessB z • (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) +
-      hessD ε z • (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)).smulRight
-    e₁
+private theorem hessA_eq (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv (deriv fun x ↦ 2 * Real.cos x) (z 0) + deriv (deriv Real.cos) (z 0) * Real.cos (z 1) =
+      hessA z := by
+  simp only [deriv_const_mul_field', Real.deriv_cos', deriv.fun_neg', Real.deriv_sin, hessA]
+  ring
 
-private theorem hessField_apply (z u : EuclideanSpace ℝ (Fin 2)) :
-    hessField ε z u = (hessA z * u 0 + hessB z * u 1) • e₀ +
-      (hessB z * u 0 + hessD ε z * u 1) • e₁ := by
-  simp [hessField]
+private theorem hessB_eq (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv Real.cos (z 0) * deriv Real.cos (z 1) = hessB z := by
+  rw [Real.deriv_cos, Real.deriv_cos, hessB]
+  ring
 
-private theorem hasFDerivAt_gradField (z : EuclideanSpace ℝ (Fin 2)) :
-    HasFDerivAt (gradField ε) (hessField ε z) z := by
-  have hp0 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 0
-  have hp1 := PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 z 1
-  have hc0 := (Real.hasDerivAt_cos (z 0)).comp_hasFDerivAt z hp0
-  have hs0 := (Real.hasDerivAt_sin (z 0)).comp_hasFDerivAt z hp0
-  have hc1 := (Real.hasDerivAt_cos (z 1)).comp_hasFDerivAt z hp1
-  have hs1 := (Real.hasDerivAt_sin (z 1)).comp_hasFDerivAt z hp1
-  have g0 := (((hasFDerivAt_const (2 : ℝ) z).add hc1).mul hs0).neg.smul_const e₀
-  have g1 := ((hs1.mul hc0).neg.add (hc1.const_mul ε)).smul_const e₁
-  refine (g0.add g1).congr_fderiv ?_
-  rw [hessField]
-  congr 2 <;> ext u <;>
-    simp only [add_apply, neg_apply, smul_apply, zero_apply, PiLp.proj_apply, Pi.add_apply,
-      Function.comp_apply, smul_eq_mul, hessA, hessB, hessD] <;>
-    ring
-
-/-- The Hessian operator of the tilted torus height. -/
-private theorem hessianOperator_tiltedTorusHeight (z : EuclideanSpace ℝ (Fin 2)) :
-    hessianOperator (tiltedTorusHeight ε) z = hessField ε z := by
-  rw [← fderiv_gradient, gradient_tiltedTorusHeight]
-  exact (hasFDerivAt_gradField z).fderiv
-
-/-- The Hessian quadratic form: `a u₀² + 2 b u₀ u₁ + d u₁²`. -/
-private theorem hessianQuadraticForm_tiltedTorusHeight (z u : EuclideanSpace ℝ (Fin 2)) :
-    hessianQuadraticForm (tiltedTorusHeight ε) z u =
-      hessA z * u 0 ^ 2 + 2 * hessB z * u 0 * u 1 + hessD ε z * u 1 ^ 2 := by
-  rw [hessianQuadraticForm_apply, ← inner_hessianOperator_left,
-    hessianOperator_tiltedTorusHeight, hessField_apply, PiLp.inner_apply, Fin.sum_univ_two,
-    smul_e₀_add_smul_e₁_apply_zero, smul_e₀_add_smul_e₁_apply_one]
-  simp only [RCLike.inner_apply, conj_trivial]
+private theorem hessD_eq (ε : ℝ) (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv (deriv fun y ↦ ε * Real.sin y) (z 1) + Real.cos (z 0) * deriv (deriv Real.cos) (z 1) =
+      hessD ε z := by
+  simp only [deriv_const_mul_field', Real.deriv_sin, Real.deriv_cos', deriv.fun_neg', hessD]
   ring
 
 private theorem abs_hessA_le (z : EuclideanSpace ℝ (Fin 2)) : |hessA z| ≤ 3 := by
@@ -226,48 +163,27 @@ private theorem abs_hessD_le (z : EuclideanSpace ℝ (Fin 2)) : |hessD ε z| ≤
   · rw [abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _)
 
-/-- The operator norm of the derivative of the gradient field is at most `4 + |ε|`. -/
-private theorem norm_hessField_le (z : EuclideanSpace ℝ (Fin 2)) :
-    ‖hessField ε z‖ ≤ 4 + |ε| := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
-  have ha := abs_hessA_le z
-  have hb := abs_hessB_le z
-  have hd := abs_hessD_le (ε := ε) z
-  have hu : ‖u‖ = √(u 0 ^ 2 + u 1 ^ 2) := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-      sq_abs]
-  have hv : ‖hessField ε z u‖ = √((hessA z * u 0 + hessB z * u 1) ^ 2 +
-      (hessB z * u 0 + hessD ε z * u 1) ^ 2) := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-      sq_abs, hessField_apply]
-    simp
-  set a := hessA z
-  set b := hessB z
-  set d := hessD ε z
-  -- Cauchy–Schwarz in each row, then the bounds on the entries.
-  have hrow0 : (a * u 0 + b * u 1) ^ 2 ≤ (a ^ 2 + b ^ 2) * (u 0 ^ 2 + u 1 ^ 2) := by
-    nlinarith [sq_nonneg (a * u 1 - b * u 0)]
-  have hrow1 : (b * u 0 + d * u 1) ^ 2 ≤ (b ^ 2 + d ^ 2) * (u 0 ^ 2 + u 1 ^ 2) := by
-    nlinarith [sq_nonneg (b * u 1 - d * u 0)]
-  have ha2 : a ^ 2 ≤ 9 := by nlinarith [sq_abs a, abs_nonneg a]
-  have hb2 : b ^ 2 ≤ 1 := by nlinarith [sq_abs b, abs_nonneg b]
-  have hd2 : d ^ 2 ≤ (1 + |ε|) ^ 2 := by nlinarith [sq_abs d, abs_nonneg d]
-  have hsum : (a * u 0 + b * u 1) ^ 2 + (b * u 0 + d * u 1) ^ 2 ≤
-      ((4 + |ε|) * √(u 0 ^ 2 + u 1 ^ 2)) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (by positivity)]
-    nlinarith [abs_nonneg ε, (by positivity : 0 ≤ u 0 ^ 2 + u 1 ^ 2)]
-  rw [hv, hu]
-  exact (Real.sqrt_le_sqrt hsum).trans_eq (Real.sqrt_sq (by positivity))
-
 /-- **The gradient is `(4 + |ε|)`-Lipschitz.** -/
 theorem lipschitzWith_gradient_tiltedTorusHeight (ε : ℝ) :
     LipschitzWith (4 + ‖ε‖₊) (∇ (tiltedTorusHeight ε)) := by
-  rw [gradient_tiltedTorusHeight]
-  refine lipschitzWith_of_nnNorm_fderiv_le (fun z ↦ (hasFDerivAt_gradField z).differentiableAt)
-    fun z ↦ ?_
-  rw [(hasFDerivAt_gradField z).fderiv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_add,
-    coe_nnNorm, Real.norm_eq_abs]
-  exact norm_hessField_le z
+  rw [tiltedTorusHeight_eq_sumAddProd]
+  refine (lipschitzWith_gradient_sumAddProd (Ma := 3) (Mb := 1) (Md := 1 + ‖ε‖₊)
+    (by fun_prop) (by fun_prop) Real.contDiff_cos Real.contDiff_cos
+    (fun x y ↦ ?_) (fun x y ↦ ?_) fun x y ↦ ?_).weaken ?_
+  · have h := abs_hessA_le !₂[x, y]
+    rw [← hessA_eq] at h
+    simpa using h
+  · have h := abs_hessB_le !₂[x, y]
+    rw [← hessB_eq] at h
+    simpa using h
+  · have h := abs_hessD_le (ε := ε) !₂[x, y]
+    rw [← hessD_eq] at h
+    simpa using h
+  · rw [← NNReal.coe_le_coe]
+    push_cast
+    have hmax : max (3 : ℝ) (1 + ‖ε‖) ≤ 3 + ‖ε‖ :=
+      max_le (by linarith [norm_nonneg ε]) (by linarith)
+    linarith
 
 /-! ### Critical points and their Morse indices -/
 
@@ -277,18 +193,12 @@ theorem lipschitzWith_gradient_tiltedTorusHeight (ε : ℝ) :
 theorem fderiv_tiltedTorusHeight_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} :
     fderiv ℝ (tiltedTorusHeight ε) z = 0 ↔
       Real.sin (z 0) = 0 ∧ Real.sin (z 1) * Real.cos (z 0) = ε * Real.cos (z 1) := by
-  have h : fderiv ℝ (tiltedTorusHeight ε) z = 0 ↔ ∇ (tiltedTorusHeight ε) z = 0 := by
-    simp [gradient]
-  rw [h]
-  constructor
-  · intro h0
-    have h0' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
-    have h1' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) h0
-    simp only [gradient_tiltedTorusHeight_apply_zero, gradient_tiltedTorusHeight_apply_one,
-      PiLp.zero_apply, neg_eq_zero] at h0' h1'
-    exact ⟨(mul_eq_zero.1 h0').resolve_left (two_add_cos_pos (z 1)).ne', by linarith⟩
-  · rintro ⟨h0, h1⟩
-    exact PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [h0], by simp [h1]⟩
+  rw [tiltedTorusHeight_eq_sumAddProd, fderiv_sumAddProd_eq_zero_iff z (by fun_prop)
+    (by fun_prop) (by fun_prop) (by fun_prop)]
+  simp only [deriv_const_mul_field', Real.deriv_cos', Real.deriv_sin]
+  refine and_congr ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+  have h' : (2 + Real.cos (z 1)) * Real.sin (z 0) = 0 := by linarith
+  exact (mul_eq_zero.1 h').resolve_left (two_add_cos_pos (z 1)).ne'
 
 variable {z : EuclideanSpace ℝ (Fin 2)}
 
@@ -322,22 +232,6 @@ private theorem hess_of_fderiv_eq_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z
   · rw [hessD]
     linear_combination -Real.cos (z 1) * hx - ε * h1
 
-/-- At a critical point the Hessian quadratic form is diagonal: `a u₀² + d u₁²`. -/
-private theorem hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero
-    (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) (u : EuclideanSpace ℝ (Fin 2)) :
-    hessianQuadraticForm (tiltedTorusHeight ε) z u = ∑ i, ![hessA z, hessD ε z] i * u i ^ 2 := by
-  rw [hessianQuadraticForm_tiltedTorusHeight, (hess_of_fderiv_eq_zero hz).2.1, Fin.sum_univ_two,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
-  ring
-
-/-- At a critical point the negated Hessian quadratic form is `(-a) u₀² + (-d) u₁²`. -/
-private theorem neg_hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero
-    (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) (u : EuclideanSpace ℝ (Fin 2)) :
-    (-hessianQuadraticForm (tiltedTorusHeight ε) z) u =
-      ∑ i, -![hessA z, hessD ε z] i * u i ^ 2 := by
-  simp only [neg_apply, hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero hz, neg_mul,
-    Finset.sum_neg_distrib]
-
 private theorem hessA_ne_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) : hessA z ≠ 0 := by
   intro h
   have := (hess_of_fderiv_eq_zero hz).1
@@ -351,27 +245,27 @@ private theorem hessD_ne_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) : h
   exact cos_ne_zero_of_fderiv_eq_zero hz
     ((mul_eq_zero.1 this).resolve_left (by positivity))
 
+/-- At a critical point, the determinant of the Hessian of the `sumAddProd` form is
+`hessA z * hessD ε z`, since the off-diagonal entry vanishes. -/
+private theorem hessDet_eq_of_fderiv_eq_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) :
+    (deriv (deriv fun x ↦ 2 * Real.cos x) (z 0) + deriv (deriv Real.cos) (z 0) * Real.cos (z 1)) *
+        (deriv (deriv fun y ↦ ε * Real.sin y) (z 1) +
+          Real.cos (z 0) * deriv (deriv Real.cos) (z 1)) -
+      (deriv Real.cos (z 0) * deriv Real.cos (z 1)) ^ 2 = hessA z * hessD ε z := by
+  rw [(hessB_eq z).trans (hess_of_fderiv_eq_zero hz).2.1, hessA_eq, hessD_eq]
+  ring
+
 /-- **The critical points are nondegenerate.** -/
 theorem isNondegenerateCriticalPoint_tiltedTorusHeight
     (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) :
     IsNondegenerateCriticalPoint (tiltedTorusHeight ε) z := by
-  refine isNondegenerateCriticalPoint_iff_separatingLeft.2
-    ⟨contDiff_tiltedTorusHeight.contDiffAt, hz,
-      (ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective _).2 fun v w hvw ↦ ?_⟩
-  -- The Hessian bilinear form is `⟪hessField z v, w⟫`, and `hessField z` is injective.
-  rw [← sub_eq_zero]
-  have hB : fderiv ℝ (fderiv ℝ (tiltedTorusHeight ε)) z (v - w) = 0 := by
-    rw [map_sub, hvw, sub_self]
-  have hD : hessField ε z (v - w) = 0 := by
-    have h2 : fderiv ℝ (fderiv ℝ (tiltedTorusHeight ε)) z (v - w) (hessField ε z (v - w)) = 0 := by
-      simp [hB]
-    rw [← inner_hessianOperator_left, hessianOperator_tiltedTorusHeight] at h2
-    exact inner_self_eq_zero.1 h2
-  have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hD
-  have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) hD
-  simp only [hessField_apply, (hess_of_fderiv_eq_zero hz).2.1] at h0 h1
-  exact PiLp.ext <| Fin.forall_fin_two.2
-    ⟨by simpa [hessA_ne_zero hz] using h0, by simpa [hessD_ne_zero hz] using h1⟩
+  have hdet := hessDet_eq_of_fderiv_eq_zero hz
+  have hne := mul_ne_zero (hessA_ne_zero hz) (hessD_ne_zero hz)
+  rw [tiltedTorusHeight_eq_sumAddProd] at hz ⊢
+  refine (isNondegenerateCriticalPoint_sumAddProd_iff (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt).2
+    ⟨hz, ?_⟩
+  rwa [hdet]
 
 /-- **The tilted torus height is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_tiltedTorusHeight :
@@ -382,7 +276,6 @@ theorem hasNondegenerateCriticalPointsOn_tiltedTorusHeight :
 /-- **The saddles.** A critical point with `cos y < 0` has Morse index `1`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_lt_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0)
     (hy : Real.cos (z 1) < 0) : morseIndex (tiltedTorusHeight ε) z = 1 := by
-  have hnd := isNondegenerateCriticalPoint_tiltedTorusHeight hz
   obtain ⟨ha, -, hd⟩ := hess_of_fderiv_eq_zero hz
   have hx := cos_sq_eq_one_of_fderiv_eq_zero hz
   -- The diagonal entries `a` and `d` of the Hessian have opposite signs.
@@ -396,22 +289,10 @@ theorem morseIndex_tiltedTorusHeight_of_cos_lt_zero (hz : fderiv ℝ (tiltedToru
       linear_combination (-(hessA z * hessD ε z)) * hx
     rw [heq]
     exact hprod
-  have h0 : morseIndex (tiltedTorusHeight ε) z ≠ 0 := fun h ↦ by
-    obtain ⟨ha, hd⟩ : 0 < hessA z ∧ 0 < hessD ε z := by
-      simpa [Fin.forall_fin_two] using (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-        (hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero hz)).1
-          (hnd.hessianQuadraticForm_posDef_iff_morseIndex_eq_zero.2 h)
-    linarith [mul_pos ha hd]
-  have h2 : morseIndex (tiltedTorusHeight ε) z ≠ 2 := fun h ↦ by
-    obtain ⟨ha, hd⟩ : hessA z < 0 ∧ hessD ε z < 0 := by
-      simpa [Fin.forall_fin_two] using (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-        (neg_hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero hz)).1
-          ((neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank
-            (f := tiltedTorusHeight ε) (x := z)).2 (by rw [h, finrank_euclideanSpace_fin]))
-    linarith [mul_pos_of_neg_of_neg ha hd]
-  have hle : morseIndex (tiltedTorusHeight ε) z ≤ 2 := by
-    simpa using morseIndex_le_finrank (f := tiltedTorusHeight ε) (x := z)
-  omega
+  rw [tiltedTorusHeight_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_one (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; linarith)
 
 /-- **The maxima.** A critical point with `cos x = 1` and `cos y > 0` has Morse index `2`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
@@ -421,11 +302,11 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
   rw [hx, mul_one] at ha hd
   have hd' : hessD ε z < 0 := by rw [hd]; nlinarith [sq_nonneg ε]
   have ha' : hessA z < 0 := by rw [ha]; linarith
-  have hpd : (-hessianQuadraticForm (tiltedTorusHeight ε) z).PosDef :=
-    (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-      (neg_hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero hz)).2
-        (by simp [Fin.forall_fin_two, ha', hd'])
-  simpa using neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank.1 hpd
+  rw [tiltedTorusHeight_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_two (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+    (by rwa [hessA_eq])
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos_of_neg_of_neg ha' hd'])
 
 /-- **The minima.** A critical point with `cos x = -1` and `cos y > 0` has Morse index `0`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
@@ -435,41 +316,45 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
   rw [hx, mul_neg_one, neg_inj] at ha hd
   have hd' : 0 < hessD ε z := by rw [hd]; positivity
   have ha' : 0 < hessA z := by rw [ha]; linarith
-  exact morseIndex_eq_zero_of_posDef
-    ((EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-      (hessianQuadraticForm_tiltedTorusHeight_of_fderiv_eq_zero hz)).2
-        (by simp [Fin.forall_fin_two, ha', hd']))
+  rw [tiltedTorusHeight_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_zero (by fun_prop)
+    (by fun_prop) Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
+    (by rwa [hessA_eq])
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos ha' hd'])
 
 /-! ### The saddle connection of the upright torus -/
+
+/-- The point `(2 a, π)` of the line `y = π`. -/
+private noncomputable def axisPoint (a : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+  (2 * a) • EuclideanSpace.single 0 1 + Real.pi • EuclideanSpace.single 1 1
 
 /-- The trajectory `(2 arctan eᵗ, π)` of the upright torus height, along the invariant line
 `y = π`. -/
 private noncomputable def saddleConnection (t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
-  (2 * Real.arctan (Real.exp t)) • e₀ + Real.pi • e₁
+  axisPoint (Real.arctan (Real.exp t))
 
 @[simp]
 private theorem saddleConnection_apply_zero (t : ℝ) :
-    saddleConnection t 0 = 2 * Real.arctan (Real.exp t) :=
-  smul_e₀_add_smul_e₁_apply_zero _ _
+    saddleConnection t 0 = 2 * Real.arctan (Real.exp t) := by
+  simp [saddleConnection, axisPoint]
 
 @[simp]
-private theorem saddleConnection_apply_one (t : ℝ) : saddleConnection t 1 = Real.pi :=
-  smul_e₀_add_smul_e₁_apply_one _ _
+private theorem saddleConnection_apply_one (t : ℝ) : saddleConnection t 1 = Real.pi := by
+  simp [saddleConnection, axisPoint]
 
 private theorem saddleConnection_eq_comp :
-    saddleConnection = (fun a : ℝ ↦ (2 * a) • e₀ + Real.pi • e₁) ∘ (Real.arctan ∘ Real.exp) := by
-  funext t
-  simp only [saddleConnection, Function.comp_apply]
+    saddleConnection = axisPoint ∘ (Real.arctan ∘ Real.exp) :=
+  rfl
 
 private theorem isIntegralCurve_saddleConnection :
     IsIntegralCurve saddleConnection fun _ w ↦ -∇ (tiltedTorusHeight 0) w := by
   intro t
-  rw [gradient_tiltedTorusHeight]
   have hA := ((Real.hasDerivAt_arctan (Real.exp t)).comp t (Real.hasDerivAt_exp t)).const_mul 2
-  refine ((hA.smul_const e₀).add_const (Real.pi • e₁)).congr_deriv ?_
+  refine ((hA.smul_const (EuclideanSpace.single 0 1)).add_const
+    (Real.pi • EuclideanSpace.single 1 1)).congr_deriv ?_
   refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, by simp⟩
   simp only [PiLp.smul_apply, PiLp.single_eq_same, smul_eq_mul, mul_one, PiLp.neg_apply,
-    gradField_apply_zero, saddleConnection_apply_zero, saddleConnection_apply_one,
+    gradient_tiltedTorusHeight_apply_zero, saddleConnection_apply_zero, saddleConnection_apply_one,
     Real.sin_two_mul_arctan, Real.cos_pi]
   field_simp
   norm_num
@@ -491,7 +376,7 @@ theorem mem_unstableSet_inter_stableSet_tiltedTorusHeight_zero :
     simp only [Matrix.cons_val_zero]
     ring
   rw [← h0]
-  have hc : Continuous fun a : ℝ ↦ (2 * a) • e₀ + Real.pi • e₁ := by fun_prop
+  have hc : Continuous axisPoint := by unfold axisPoint; fun_prop
   refine ⟨Flow.mem_unstableSet.2 (Tendsto.congr hflow ?_),
     Flow.mem_stableSet.2 (Tendsto.congr hflow ?_)⟩
   · have harc : Tendsto (Real.arctan ∘ Real.exp) atBot (𝓝 0) := by
@@ -499,14 +384,15 @@ theorem mem_unstableSet_inter_stableSet_tiltedTorusHeight_zero :
       rwa [Real.arctan_zero] at h
     rw [saddleConnection_eq_comp]
     convert (hc.tendsto 0).comp harc using 2
-    exact PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
+    exact PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [axisPoint], by simp [axisPoint]⟩
   · have harc : Tendsto (Real.arctan ∘ Real.exp) atTop (𝓝 (Real.pi / 2)) :=
       (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp Real.tendsto_exp_atTop
     rw [saddleConnection_eq_comp]
     convert (hc.tendsto (Real.pi / 2)).comp harc using 2
-    refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, by simp⟩
-    rw [smul_e₀_add_smul_e₁_apply_zero]
-    simp only [Matrix.cons_val_zero]
+    refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, by simp [axisPoint]⟩
+    simp only [axisPoint, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, smul_eq_mul,
+      Matrix.cons_val_zero]
+    norm_num
     ring
 
 /-- **The upright torus is not Morse–Smale.** The negative gradient flow of the height function

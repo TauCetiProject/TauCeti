@@ -73,6 +73,8 @@ the first `S` formal derivatives vanish on `A`.
   of zeros.
 * `PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm_mul_prod_pow`: the Schwarz lemma for distinct
   zeros with multiplicities.
+* `PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm_mul_prod_pow_of_norm_le_imp`: the same bound
+  when some points of `s` lie outside the disc, using only the vanishing at the points inside it.
 * `PowerSeries.IsRestricted.norm_evalAt_hasseDeriv_le_gaussNorm_mul_prod_pow`: the Schwarz lemma
   for the Hasse derivatives `D⁽ᵏ⁾ f`, whose zeros have multiplicities reduced by `k`.
 * `PowerSeries.HasGaussNorm.gaussNorm_le_gaussNorm_mul_div_pow`,
@@ -241,6 +243,42 @@ theorem IsRestricted.norm_evalAt_le_gaussNorm_mul_prod_pow {L : Type*} [NormedFi
     rw [← Multiset.coe_mapAddMonoidHom, map_sum, Multiset.prod_sum]
     simp
   rwa [hprod] at h
+
+omit [CompleteSpace K] in
+/-- Points outside the closed disc of radius `c` only weaken Schwarz-type bounds: at a point `x` of
+the disc, their factors `‖x - b‖ / c` are at least `1`. -/
+theorem _root_.TauCeti.prod_filter_norm_le_div_pow_le {L : Type*} [NormedField L]
+    [NormedAlgebra K L] (hc : 0 < c) {x : L} (hx : ‖x‖ ≤ c) (s : Finset K) (T : K → ℕ) :
+    ∏ b ∈ s.filter (‖·‖ ≤ c), (‖x - algebraMap K L b‖ / c) ^ T b ≤
+      ∏ b ∈ s, (‖x - algebraMap K L b‖ / c) ^ T b := by
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  refine Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.filter_subset _ _)
+    (fun _ _ ↦ by positivity) fun b hb hbc ↦ one_le_pow₀ ((one_le_div hc).2 ?_)
+  have hcb : c < ‖b‖ := lt_of_not_ge fun h ↦ hbc (Finset.mem_filter.2 ⟨hb, h⟩)
+  have hb := IsUltrametricDist.norm_add_le_max x (algebraMap K L b - x)
+  rw [add_sub_cancel, norm_sub_rev, norm_algebraMap'] at hb
+  rcases le_max_iff.1 hb with h | h <;> linarith
+
+/-- **The Schwarz lemma with zeros anywhere.** In
+`PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm_mul_prod_pow`, the points of `s` need not lie
+in the closed disc of radius `c`: only the vanishing at the points of `s` inside the disc is used,
+and the points outside it contribute factors `‖x - b‖ / c ≥ 1`. So at every point `x` of the
+closed disc in a complete normed field extension `L` of `K`,
+
+```text
+‖f(x)‖ ≤ ‖f‖_c * ∏_{b ∈ s} (‖x - b‖ / c) ^ T b.
+``` -/
+theorem IsRestricted.norm_evalAt_le_gaussNorm_mul_prod_pow_of_norm_le_imp {L : Type*}
+    [NormedField L] [NormedAlgebra K L] [CompleteSpace L] (hf : f.IsRestricted c) (hc : 0 < c)
+    {s : Finset K} {T : K → ℕ}
+    (hzero : ∀ b ∈ s, ‖b‖ ≤ c → ∀ t < T b, (PowerSeries.hasseDeriv t f).evalAt b = 0)
+    {x : L} (hx : ‖x‖ ≤ c) :
+    ‖f.evalAt x‖ ≤ f.gaussNorm norm c * ∏ b ∈ s, (‖x - algebraMap K L b‖ / c) ^ T b := by
+  have h := hf.norm_evalAt_le_gaussNorm_mul_prod_pow (L := L) hc (s := s.filter (‖·‖ ≤ c))
+    (fun b hb ↦ (Finset.mem_filter.1 hb).2)
+    (fun b hb ↦ hzero b (Finset.mem_filter.1 hb).1 (Finset.mem_filter.1 hb).2) hx
+  exact h.trans (mul_le_mul_of_nonneg_left (TauCeti.prod_filter_norm_le_div_pow_le hc hx s T)
+    (gaussNorm_nonneg _ _ f fun _ ↦ norm_nonneg _))
 
 /-- **The Schwarz lemma for Hasse derivatives.** Let `f` be a power series over a complete
 ultrametric normed field `K`, restricted at a radius `c > 0`, and let `s` be a finite set of points

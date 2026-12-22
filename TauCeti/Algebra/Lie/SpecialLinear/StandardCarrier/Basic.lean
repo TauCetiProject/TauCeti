@@ -633,7 +633,7 @@ weights. -/
 @[simp]
 theorem coe_weightTorusPoints (A : Type v) [CommRing A] (s : Fin r → Aˣ) :
     (weightTorusPoints r A s : Matrix.GeneralLinearGroup (Fin (r + 1)) A) =
-      TauCeti.diagGL fun k => TauCeti.torusCharacter s (weight r k) := by
+      Matrix.GeneralLinearGroup.diagonal fun k => TauCeti.torusCharacter s (weight r k) := by
   rw [← TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply (lattice r).toAddSubgroup
     (latticeBasis r) (weight r) s]
   exact TauCeti.UniversalEnvelopingAlgebra.coe_kostantToralWeightTorusPoints

@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.HeckeSkein
 public import TauCeti.KnotTheory.Markov.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.MonoidAlgebra.Basis
 
 /-!
 # Skein relations determine Markov invariants
@@ -113,9 +114,9 @@ theorem eq_of_skein (x : Rˣ) (z d : R) {F G : MarkovBraid → M}
     -- relators and the spanning braids, hence everything.
     let f (g : BraidGroup (n + 2)) : M := weight x _ g • (F ⟨n + 1, g⟩ - G ⟨n + 1, g⟩)
     let φ : R[BraidGroup (n + 2)] →ₗ[R] M :=
-      Finsupp.linearCombination R f ∘ₗ (coeffLinearEquiv R).toLinearMap
-    have hφ (g : BraidGroup (n + 2)) (r : R) : φ (single g r) = r • f g := by
-      simp [φ, coeffLinearEquiv_apply, coeff_single]
+      (MonoidAlgebra.basis _ R).constr R f
+    have hφ (g : BraidGroup (n + 2)) (r : R) : φ (single g r) = r • f g :=
+      basis_constr_single f g r
     -- A braid crossing the new strand once is Markov equivalent to a braid on one strand fewer.
     have hstab {H : MarkovBraid → M} (hH : ∀ β γ, MarkovEquiv β γ → H β = H γ)
         (b c : BraidGroup (n + 1)) :

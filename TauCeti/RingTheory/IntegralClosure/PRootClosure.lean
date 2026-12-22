@@ -35,6 +35,12 @@ closed `A` the root saturation is the complete integral closure of `A` away from
 `R^*_S ⊆ t^{-1/p^∞}R^†_S`, with equality as soon as `t ^ N` maps `R^†_S` into `R`. Neither
 statement needs `t` to be a nonzerodivisor or `S` to be a localisation.
 
+For a nonzerodivisor `ϖ ∈ R`, `R` is `p`-root closed in `R[1/ϖ]` exactly when `ϖ ^ p ∣ x ^ p`
+forces `ϖ ∣ x` for every `x ∈ R`: a `p`-th root `x / ϖ ^ n` of an element of `R` is rewritten
+with a smaller exponent `n` by dividing `x` by `ϖ`. When moreover `ϖ ^ p ∣ p`, this is
+Česnavičius–Scholze's criterion for injectivity of the well-defined map `R ⧸ (ϖ) → R ⧸ (ϖ ^ p)`,
+`x ↦ x ^ p` (see `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`).
+
 These closures are the ring-theoretic input of André's dictionary between uniform Banach algebras
 and their unit balls, where `p`-root closedness, integral closedness and complete integral
 closedness of the unit ball are compared, and of the root saturation `g^{-1/p^∞}B°` of the unit ball
@@ -58,6 +64,8 @@ of such an algebra.
 * `TauCeti.mem_awayCompleteIntegralClosure_iff_exists_fg`: over `S = R[1/g]`, membership in the
   complete integral closure away from `g` means that all powers lie in one finitely generated
   submodule.
+* `TauCeti.isPRootClosed_bot_iff_of_isLocalizationAway`: for a nonzerodivisor `ϖ`, `R` is `p`-root
+  closed in `R[1/ϖ]` iff `ϖ ^ p ∣ x ^ p` forces `ϖ ∣ x` for every `x ∈ R`.
 * `TauCeti.map_pRootClosure_le` and `TauCeti.map_awayCompleteIntegralClosure_le`: functoriality
   along commutative squares.
 * `Subalgebra.IsPRootClosed.restrictScalars_awayCompleteIntegralClosure_eq_rootSaturation`: a
@@ -70,6 +78,8 @@ of such an algebra.
 
 * Y. André, *Le lemme d'Abhyankar perfectoïde*, Publ. Math. IHÉS 127 (2018), §2.3.1 (p. 15),
   §2.5.5 and Remarque 2.5.6 (pp. 26–27).
+* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, arXiv:1912.10932v3, §2.1.7 and
+  (2.1.7.1), p. 13.
 * The proof of `TauCeti.awayCompleteIntegralClosure` being a subalgebra follows Mathlib's
   `completeIntegralClosure`.
 -/
@@ -210,6 +220,70 @@ theorem map_pRootClosure_le {R' S' : Type*} [CommRing R'] [CommRing S'] [Algebra
     (isPRootClosed_restrictScalars.mpr isPRootClosed_pRootClosure).comap f
 
 end PRootClosure
+
+/-! ### `p`-root closedness in a localization away from a nonzerodivisor -/
+
+section Away
+
+variable {p : ℕ} {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {ϖ : R}
+  [IsLocalization.Away ϖ S]
+
+/-- If `ϖ ^ p ∣ x ^ p` forces `ϖ ∣ x` for every `x ∈ R`, and `ϖ` is a nonzerodivisor, then `R` is
+`p`-root closed in `S = R[1/ϖ]`. -/
+theorem isPRootClosed_bot_of_isLocalizationAway (hϖ : ϖ ∈ R⁰)
+    (hroot : ∀ x : R, ϖ ^ p ∣ x ^ p → ϖ ∣ x) : (⊥ : Subalgebra R S).IsPRootClosed p := by
+  -- Write the root as `s = x / ϖ ^ n` and induct on `n`.
+  intro s hs
+  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp hs
+  have hinj := IsLocalization.injective S (Submonoid.powers_le.mpr hϖ)
+  have key (n : ℕ) :
+      ∀ x : R, s * algebraMap R S ϖ ^ n = algebraMap R S x → s ∈ (⊥ : Subalgebra R S) := by
+    induction n with
+    | zero =>
+      intro x hx
+      rw [pow_zero, mul_one] at hx
+      exact hx ▸ Subalgebra.algebraMap_mem _ x
+    | succ n ih =>
+      intro x hx
+      -- `x ^ p = ϖ ^ ((n + 1) p) a`, so `ϖ ∣ x`; dividing by `ϖ` lowers the exponent.
+      have hxp : x ^ p = ϖ ^ p * (a * ϖ ^ (n * p)) := hinj <| by
+        rw [map_pow, ← hx, map_mul, map_mul, map_pow, map_pow, ha]
+        ring
+      obtain ⟨y, rfl⟩ := hroot x ⟨_, hxp⟩
+      refine ih y ((IsLocalization.Away.algebraMap_isUnit (S := S) ϖ).mul_left_cancel ?_)
+      rw [map_mul] at hx
+      linear_combination hx
+  obtain ⟨n, x, hx⟩ := IsLocalization.Away.surj ϖ s
+  exact key n x hx
+
+/-- If `R` is `p`-root closed in `S = R[1/ϖ]` for a nonzerodivisor `ϖ`, then `ϖ ^ p ∣ x ^ p`
+forces `ϖ ∣ x`. -/
+theorem dvd_of_pow_dvd_pow_of_isPRootClosed_bot (hϖ : ϖ ∈ R⁰)
+    (hcl : (⊥ : Subalgebra R S).IsPRootClosed p) {x : R} (hx : ϖ ^ p ∣ x ^ p) : ϖ ∣ x := by
+  -- The `p`-th power of `x / ϖ` lies in `R`, so `x / ϖ` does too.
+  obtain ⟨c, hc⟩ := hx
+  set u := IsLocalization.Away.invSelf (S := S) ϖ
+  have hinv : algebraMap R S ϖ * u = 1 := IsLocalization.Away.mul_invSelf ϖ
+  have hc' := congrArg (algebraMap R S) hc
+  simp only [map_mul, map_pow] at hc'
+  have hinvp : (algebraMap R S ϖ * u) ^ p = 1 := by rw [hinv, one_pow]
+  have hpow : algebraMap R S c = (algebraMap R S x * u) ^ p := by
+    linear_combination -algebraMap R S c * hinvp - u ^ p * hc'
+  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp (hcl (Algebra.mem_bot.mpr ⟨c, hpow⟩))
+  refine ⟨a, IsLocalization.injective S (Submonoid.powers_le.mpr hϖ) ?_⟩
+  rw [map_mul]
+  linear_combination -algebraMap R S ϖ * ha - algebraMap R S x * hinv
+
+/-- **`p`-root closedness in `R[1/ϖ]`** (Česnavičius–Scholze, *Purity for flat cohomology*,
+§2.1.7). For a nonzerodivisor `ϖ` of `R`, the ring `R` is `p`-root closed in `S = R[1/ϖ]` if and
+only if `ϖ ^ p ∣ x ^ p` forces `ϖ ∣ x` for every `x ∈ R`. No relation between `ϖ` and `p` is
+needed. -/
+theorem isPRootClosed_bot_iff_of_isLocalizationAway (hϖ : ϖ ∈ R⁰) :
+    (⊥ : Subalgebra R S).IsPRootClosed p ↔ ∀ x : R, ϖ ^ p ∣ x ^ p → ϖ ∣ x :=
+  ⟨fun hcl _ ↦ dvd_of_pow_dvd_pow_of_isPRootClosed_bot hϖ hcl,
+    isPRootClosed_bot_of_isLocalizationAway hϖ⟩
+
+end Away
 
 /-! ### The complete integral closure away from an element -/
 

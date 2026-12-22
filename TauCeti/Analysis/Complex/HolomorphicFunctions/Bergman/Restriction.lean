@@ -36,6 +36,8 @@ open scoped ENNReal
 
 namespace TauCeti.BergmanSpace
 
+open WeightedBergmanSpace
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 section Complete
@@ -72,8 +74,9 @@ def restrictBounded (hV : IsCompact (closure (V : Set ℂ)))
       map_smul' := fun c u ↦ Subtype.ext (BoundedContinuousFunction.ext fun x ↦ by
         simpa [restrictBoundedAux_apply] using
           representative_smul c u (hVU (subset_closure x.property))) }
-  let C := (exists_norm_representative_le (F := F) hV hVU).choose
-  have hC := (exists_norm_representative_le (F := F) hV hVU).choose_spec
+  have hle := exists_norm_representative_le (F := F) (μ := volume.restrict (U : Set ℂ)) hV hVU
+  let C := hle.choose
+  have hC := hle.choose_spec
   refine T.mkContinuous C fun u ↦ (BoundedContinuousFunction.norm_le
     (mul_nonneg hC.1 (norm_nonneg u))).2 fun x ↦ ?_
   simpa [T, restrictBoundedAux_apply] using hC.2 u x (subset_closure x.property)
@@ -129,7 +132,7 @@ def ofBounded [IsFiniteMeasure (volume.restrict (V : Set ℂ))] :
     boundedHolomorphicFunctions F V →L[ℂ] bergmanSpace F V := by
   let T : boundedHolomorphicFunctions F V →ₗ[ℂ] bergmanSpace F V :=
     { toFun := fun f ↦ ⟨(BoundedHolomorphicFunctions.memLp_extend (μ := volume) 2 f).toLp _,
-        (mem_bergmanSpace_iff F V).2 ⟨
+        (mem_weightedBergmanSpace_iff F V _).2 ⟨
         BoundedHolomorphicFunctions.extend f,
         BoundedHolomorphicFunctions.differentiableOn_extend f, MemLp.coeFn_toLp _⟩⟩
       map_add' := by
@@ -189,7 +192,7 @@ def restrict (hVU : V ≤ U) : bergmanSpace F U →L[ℂ] bergmanSpace F V := by
     (castLpₗᵢ (𝕜 := ℂ) hμ).toContinuousLinearEquiv.toContinuousLinearMap.comp
       (MeasureTheory.LpToLpRestrictCLM ℂ F ℂ (volume.restrict (U : Set ℂ)) 2 (V : Set ℂ))
   refine ContinuousLinearMap.codRestrict (L.comp (bergmanSpace F U).subtypeL)
-    (bergmanSpace F V) fun u ↦ (mem_bergmanSpace_iff F V).mpr
+    (bergmanSpace F V) fun u ↦ (mem_weightedBergmanSpace_iff F V _).mpr
       ⟨representative u,
         (differentiableOn_representative u).mono (SetLike.coe_subset_coe.mpr hVU), ?_⟩
   have hL : L u.val =ᵐ[volume.restrict (V : Set ℂ)] u.val := by
@@ -258,7 +261,7 @@ theorem restrict_comp_restrict (hVU : V ≤ U) (hWV : W ≤ V) :
     (restrict (F := F) hWV).comp (restrict hVU) = restrict (hWV.trans hVU) := by
   apply ContinuousLinearMap.ext
   intro u
-  apply ext
+  apply WeightedBergmanSpace.ext
   intro x hx
   simp only [ContinuousLinearMap.comp_apply, representative_restrict hWV _ hx,
     representative_restrict hVU _ (hWV hx), representative_restrict (hWV.trans hVU) _ hx]

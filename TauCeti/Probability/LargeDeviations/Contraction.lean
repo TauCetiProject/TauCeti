@@ -62,7 +62,9 @@ variable [T1Space Y] {f : X → Y} {I : X → ℝ≥0∞}
 theorem exists_eq_contractedRate (hI : IsGoodRateFunction I) (hf : Continuous f) {y : Y}
     (hy : contractedRate f I y ≠ ∞) : ∃ x, f x = y ∧ I x = contractedRate f I y := by
   rw [contractedRate_apply] at hy ⊢
-  obtain ⟨x, hx, hxI⟩ := hI.exists_eq_biInf (isClosed_singleton.preimage hf) hy
+  have hne : (f ⁻¹' {y}).Nonempty := Set.ne_empty_iff_nonempty.1 fun he =>
+    hy (by simp only [he, iInf_emptyset])
+  obtain ⟨x, hx, hxI⟩ := hI.exists_eq_biInf (isClosed_singleton.preimage hf) hne
   exact ⟨x, Set.mem_singleton_iff.1 (Set.mem_preimage.1 hx), hxI⟩
 
 /-- A finite sublevel set of the contracted rate is the image of the corresponding sublevel set

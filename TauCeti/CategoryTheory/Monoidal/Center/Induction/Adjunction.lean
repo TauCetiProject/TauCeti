@@ -150,21 +150,21 @@ variable [Fintype (SimpleClasses C)]
 /-- Underlying morphism `A ⟶ inductionObj A` of
 `(forgetInductionAdjunction k C).unit.app ⟨A, b⟩`. -/
 private def unitF {A : C} (b : HalfBraiding A) : A ⟶ inductionObj A :=
-  inductionLift (unitWedge b)
+  biproduct.lift (f := inductionSummand A) fun S ↦ unitWedge b S.repr
 
 omit [Linear k C] [MonoidalLinear k C] in
 @[reassoc]
 private theorem unitF_comp_endπ {A : C} (b : HalfBraiding A) (Y : C) :
     unitF b ≫ inductionEndπ A Y = unitWedge b Y :=
-  inductionLift_comp_endπ (unitWedge b) (unitWedge_dinatural b) Y
+  biproduct_lift_comp_inductionEndπ (unitWedge b) (unitWedge_dinatural b) Y
 
 omit [Linear k C] [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] in
 private theorem unitF_naturality {A A' : C} {b : HalfBraiding A} {b' : HalfBraiding A'}
     (f : A ⟶ A') (hf : ∀ U : C, f ▷ U ≫ (b'.β U).hom = (b.β U).hom ≫ U ◁ f) :
     f ≫ unitF b' = unitF b ≫ inductionMap f := by
   refine inductionObj_map_hom_ext (F := 𝟭 C) fun S ↦ ?_
-  simp only [Functor.id_map, Category.assoc, biproduct.map_π, unitF, inductionLift_comp_π,
-    inductionLift_comp_π_assoc]
+  simp only [Functor.id_map, Category.assoc, biproduct.map_π, unitF, biproduct.lift_π,
+    biproduct.lift_π_assoc]
   rw [unitWedge, unitWedge, ← Category.assoc, ← tensorRightHomEquiv_whiskerRight_comp,
     hf S.repr, tensorRightHomEquiv_naturality, Category.assoc, associator_naturality_middle,
     Category.assoc]
@@ -232,7 +232,8 @@ end FiniteSimpleClasses
 variable [Fintype (SimpleClasses C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
 private theorem inductionβHom_eq_inductionMapLift (X U : C) :
-    inductionβHom k X U = inductionMapLift (F := tensorLeft U) (βHomWedge X U) := by
+    inductionβHom k X U =
+      inductionMapLift (F := tensorLeft U) fun S ↦ βHomWedge X U S.repr := by
   refine inductionObj_hom_ext X fun S T ↦ ?_
   rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, ← curriedTensor_obj_map,
     inductionMapLift_comp_map_π]
@@ -322,7 +323,7 @@ private theorem induction_unitF_comp_map_counitF (X : C) :
     unitF (inductionHalfBraiding k X) ≫ inductionMap (counitF X) = 𝟙 (inductionObj X) := by
   refine inductionObj_map_hom_ext (F := 𝟭 C) fun S ↦ ?_
   simp only [Functor.id_map, Category.id_comp, Category.assoc, biproduct.map_π]
-  rw [← inductionEndπ_repr k X S, unitF, inductionLift_comp_π_assoc]
+  rw [← inductionEndπ_repr k X S, unitF, biproduct.lift_π_assoc]
   dsimp only [unitWedge]
   rw [inductionHalfBraiding_β_hom, Category.assoc, ← associator_naturality_middle,
     ← Category.assoc, ← tensorRightHomEquiv_naturality]

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
+public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
+import TauCeti.RingTheory.Localization.PrincipalIdealRing
 
 /-!
 # Stalks of the structure sheaf of `Spec R`
@@ -17,6 +19,8 @@ records consequences of that description.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.StructureSheaf.stalkMap_toStalk_of_eq`: the map to a stalk is
+  natural at a specified image point of `Spec.map`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toStalk_mem_maximalIdeal_iff`: the image of `r` in
   the stalk at `x` lies in its maximal ideal iff `r ∈ x`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.maximalIdeal_stalk_eq_span`: if `x = (p)`, the maximal
@@ -24,6 +28,7 @@ records consequences of that description.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.algebraMap_functionField_toStalk`: for a domain `R`,
   the algebra map `R → K(Spec R)` factors through every stalk.
 * The stalks of the spectrum of a unique factorization domain are unique factorization domains.
+* The stalks of the spectrum of a Bezout domain are valuation rings.
 -/
 
 public section
@@ -33,6 +38,18 @@ open _root_.AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry.StructureSheaf
+
+open CategoryTheory in
+/-- The canonical map to the stalk at a specified image point is natural under `Spec.map`. -/
+theorem stalkMap_toStalk_of_eq {R B : CommRingCat.{u}} (f : R ⟶ B)
+    (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
+    StructureSheaf.toStalk R q ≫
+        ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
+      f ≫ StructureSheaf.toStalk B p := by
+  subst q
+  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
+  exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
+    (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
 
 variable {R : CommRingCat.{u}}
 
@@ -71,6 +88,17 @@ instance uniqueFactorizationMonoid_stalk [UniqueFactorizationMonoid R] (x : Spec
   have : IsLocalization.AtPrime ((Spec R).presheaf.stalk x) x.asIdeal :=
     StructureSheaf.IsLocalization.to_stalk R x
   exact UniqueFactorizationMonoid.of_isLocalization x.asIdeal.primeCompl _
+
+/-- The stalks of the spectrum of a Bezout domain, for instance a valuation ring or a principal
+ideal domain, are valuation rings: they are local Bezout domains. -/
+instance valuationRing_stalk [IsDomain R] [IsBezout R] (x : Spec R) :
+    ValuationRing ((Spec R).presheaf.stalk x) := by
+  let _ : Algebra R ((Spec R).presheaf.stalk x) := StructureSheaf.stalkAlgebra R x
+  have := x.isPrime
+  have : IsLocalization.AtPrime ((Spec R).presheaf.stalk x) x.asIdeal :=
+    StructureSheaf.IsLocalization.to_stalk R x
+  have := IsLocalization.isBezout x.asIdeal.primeCompl ((Spec R).presheaf.stalk x)
+  infer_instance
 
 /-- The algebra map `R → K(Spec R)` factors through the stalk at every point of `Spec R`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Semisimple.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
 # Solvability along Lie homomorphisms, the radical of a quotient, and ideals inside an ideal
@@ -51,7 +52,11 @@ whole algebra.
   solvable.
 * `LieIdeal.isSolvable_of_isSolvable_map`: solvability descends from the image together with the
   part of the ideal lying in the kernel.
+* `LieHom.map_mem_derivedSeries`: a Lie homomorphism maps the derived series of its source into
+  that of its target.
 * `LieAlgebra.lie_mem_derivedSeries_one`: every bracket lies in the derived ideal.
+* `LieAlgebra.derivedSeries_one_le_ker`: a linear map vanishing on every bracket vanishes on the
+  derived ideal.
 * `LieAlgebra.derivedAbelianOfIdeal_le`: Mathlib's abelian ideal `LieAlgebra.derivedAbelianOfIdeal`
   of an ideal (the last nonzero term of its derived series when the ideal is solvable, and `⊥`
   otherwise) lies inside the ideal.
@@ -70,6 +75,10 @@ whole algebra.
   its radical has trivial radical**, with `LieAlgebra.radical_le_of_hasTrivialRadical_quotient`
   and `LieAlgebra.hasTrivialRadical_quotient_iff`: the radical is the smallest ideal, and the
   only solvable one, whose quotient has trivial radical.
+* `LieEquiv.apply_mem_derivedSeries_iff`, `LieEquiv.derivedSeriesCongr`,
+  `LieEquiv.coe_derivedSeriesCongr`, `LieEquiv.derivedSeriesCongr_symm`,
+  `LieEquiv.involutive_derivedSeriesCongr`: a Lie equivalence transports membership in every term
+  of the derived series and induces an equivalence on each term.
 
 ## References
 
@@ -136,6 +145,22 @@ theorem isSolvable_of_isSolvable_map (h₁ : IsSolvable ↥(I ⊓ f.ker))
   rw [derivedSeries_eq_bot_iff, derivedSeriesOfIdeal_add]
   exact le_bot_iff.mp ((derivedSeriesOfIdeal_mono hle l).trans hl.le)
 
+variable {f} in
+/-- A surjective Lie homomorphism maps the radical into the target radical. -/
+theorem map_radical_le_of_surjective (hf : Function.Surjective f) :
+    (radical R L).map f ≤ radical R L' := by
+  rw [LieIdeal.map_le_iff_le_comap]
+  refine sSup_le fun I hI ↦ ?_
+  have : IsSolvable ↥I := hI
+  exact (LieIdeal.map_le_iff_le_comap).mp (le_sSup (isSolvable_map f I hf))
+
+variable {f} in
+/-- A surjective Lie homomorphism preserves the bracket with the solvable radical. -/
+theorem map_lie_radical_le_of_surjective (hf : Function.Surjective f) :
+    LieIdeal.map f ⁅(⊤ : LieIdeal R L), radical R L⁆ ≤ ⁅(⊤ : LieIdeal R L'), radical R L'⁆ :=
+  (LieIdeal.map_bracket_le f).trans
+    (LieSubmodule.mono_lie le_top (map_radical_le_of_surjective hf))
+
 /-- A surjective Lie homomorphism with solvable kernel carries the solvable radical onto the
 solvable radical. -/
 theorem radical_map_eq (h : Function.Surjective f)
@@ -143,18 +168,13 @@ theorem radical_map_eq (h : Function.Surjective f)
   have hmap : ∀ J : LieIdeal R L', (J.comap f).map f = J := fun J => by
     rw [map_comap_eq (f.isIdealMorphism_of_surjective h),
       f.idealRange_eq_top_of_surjective h, top_inf_eq]
-  refine le_antisymm ?_ ?_
-  · rw [LieIdeal.map_le_iff_le_comap]
-    refine sSup_le fun I hI ↦ ?_
-    have : IsSolvable ↥I := hI
-    exact (LieIdeal.map_le_iff_le_comap).mp (le_sSup (isSolvable_map f I h))
-  · refine sSup_le fun J hJ ↦ ?_
-    have hJ' : IsSolvable ↥J := hJ
-    have hcomap : IsSolvable ↥(J.comap f) :=
-      isSolvable_of_isSolvable_map f _ (le_solvable_ideal_solvable inf_le_right hker)
-        (by rw [hmap]; exact hJ')
-    calc J = (J.comap f).map f := (hmap J).symm
-      _ ≤ (radical R L).map f := map_mono (le_sSup hcomap)
+  refine le_antisymm (map_radical_le_of_surjective h) (sSup_le fun J hJ ↦ ?_)
+  have hJ' : IsSolvable ↥J := hJ
+  have hcomap : IsSolvable ↥(J.comap f) :=
+    isSolvable_of_isSolvable_map f _ (le_solvable_ideal_solvable inf_le_right hker)
+      (by rw [hmap]; exact hJ')
+  calc J = (J.comap f).map f := (hmap J).symm
+    _ ≤ (radical R L).map f := map_mono (le_sSup hcomap)
 
 /-! ### Ideals inside an ideal -/
 
@@ -219,6 +239,18 @@ end Restrict
 
 end LieIdeal
 
+namespace LieHom
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+/-- A Lie homomorphism maps each term of the derived series of `L` into the corresponding term of
+the derived series of `L'`: the elementwise form of `LieIdeal.derivedSeries_map_le`. -/
+theorem map_mem_derivedSeries (f : L →ₗ⁅R⁆ L') (k : ℕ) {x : L} (hx : x ∈ derivedSeries R L k) :
+    f x ∈ derivedSeries R L' k :=
+  LieIdeal.derivedSeries_map_le (f := f) k (LieIdeal.mem_map hx)
+
+end LieHom
+
 namespace LieAlgebra
 
 variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
@@ -227,6 +259,14 @@ variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
 theorem lie_mem_derivedSeries_one (x y : L) : ⁅x, y⁆ ∈ derivedSeries R L 1 := by
   rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
   exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
+
+/-- A linear map vanishing on every bracket `⁅x, y⁆` vanishes on the derived ideal `⁅L, L⁆`, which
+these brackets span. -/
+theorem derivedSeries_one_le_ker {M : Type*} [AddCommGroup M] [Module R M] (f : L →ₗ[R] M)
+    (h : ∀ x y : L, f ⁅x, y⁆ = 0) : (derivedSeries R L 1).toSubmodule ≤ LinearMap.ker f := by
+  rw [← LieIdeal.toLieSubalgebra_toSubmodule, coe_derivedSeries_one_eq, Submodule.span_le]
+  rintro _ ⟨x, y, rfl⟩
+  exact h x y
 
 /-- The ideal `derivedAbelianOfIdeal I` is contained in `I`. When `I` is solvable this is the last
 nonzero term of its derived series; otherwise it is `⊥`. -/
@@ -323,3 +363,57 @@ theorem hasTrivialRadical_quotient_iff [IsNoetherian R L] (I : LieIdeal R L) [Is
     fun h => h ▸ hasTrivialRadical_quotient_radical R L⟩
 
 end LieAlgebra
+
+namespace LieEquiv
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+/-- A Lie equivalence preserves membership in every term of the derived series. -/
+@[simp]
+theorem apply_mem_derivedSeries_iff (e : L ≃ₗ⁅R⁆ L') (k : ℕ) {x : L} :
+    e x ∈ derivedSeries R L' k ↔ x ∈ derivedSeries R L k := by
+  rw [← LieIdeal.derivedSeries_map_eq k e.surjective, LieIdeal.mem_map_equiv]
+  simp
+
+/-- The Lie equivalence on the `k`-th term of the derived series induced by a Lie equivalence. -/
+def derivedSeriesCongr (e : L ≃ₗ⁅R⁆ L') (k : ℕ) :
+    derivedSeries R L k ≃ₗ⁅R⁆ derivedSeries R L' k :=
+  e.ofSubalgebras (derivedSeries R L k).toLieSubalgebra (derivedSeries R L' k).toLieSubalgebra <|
+    LieSubalgebra.map_eq_of_mem e
+      (fun _ hx ↦ (e.apply_mem_derivedSeries_iff k).mpr hx)
+      (fun y hy ↦ (e.apply_mem_derivedSeries_iff k).mp (by simpa using hy))
+
+/-- `derivedSeriesCongr` agrees with `e` on underlying elements. -/
+@[simp]
+theorem coe_derivedSeriesCongr (e : L ≃ₗ⁅R⁆ L') (k : ℕ) (x : derivedSeries R L k) :
+    (e.derivedSeriesCongr k x : L') = e x :=
+  e.ofSubalgebras_apply (derivedSeries R L k).toLieSubalgebra
+    (derivedSeries R L' k).toLieSubalgebra _ x
+
+/-- `derivedSeriesCongr` commutes with `.symm`. -/
+@[simp]
+theorem derivedSeriesCongr_symm (e : L ≃ₗ⁅R⁆ L') (k : ℕ) :
+    (e.derivedSeriesCongr k).symm = e.symm.derivedSeriesCongr k :=
+  e.ofSubalgebras_symm _
+
+/-- `derivedSeriesCongr` preserves involutivity. -/
+theorem involutive_derivedSeriesCongr {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) (k : ℕ) :
+    Function.Involutive (θ.derivedSeriesCongr k) :=
+  fun x ↦ Subtype.ext (hθ x)
+
+/-- Equivalence between `derivedSeries R L k` and `L` when `derivedSeries R L k = ⊤`. -/
+def derivedSeriesTopEquiv {k : ℕ} (htop : derivedSeries R L k = ⊤) :
+    derivedSeries R L k ≃ₗ⁅R⁆ L :=
+  (LieEquiv.ofEq (derivedSeries R L k).toLieSubalgebra (⊤ : LieSubalgebra R L)
+    (by rw [htop]; rfl)).trans LieSubalgebra.topEquiv
+
+/-- `derivedSeriesTopEquiv` agrees with the coercion to `L`. -/
+@[simp]
+theorem coe_derivedSeriesTopEquiv {k : ℕ} (htop : derivedSeries R L k = ⊤)
+    (x : derivedSeries R L k) :
+    derivedSeriesTopEquiv htop x = (x : L) :=
+  (LieEquiv.trans_apply _ LieSubalgebra.topEquiv x).trans
+    ((LieSubalgebra.topEquiv_apply _).trans
+      (LieEquiv.ofEq_apply (derivedSeries R L k).toLieSubalgebra _ _ x))
+
+end LieEquiv

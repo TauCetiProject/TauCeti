@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The energy identity of a two-form split along a unit vector field
@@ -111,7 +113,7 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
   let := o.fact_finrank_tangentSpace x
   have hkk : 2 + 2 = finrank ℝ (TangentSpace I x) := (o.fact_finrank_tangentSpace x).out.symm
   -- The wedge square is `⟨F, ⋆F⟩ vol`, and `σ ∧ ι_T F` is taken pointwise.
-  have hFF := wedge_self_apply_eq_alternatingFormInner_hodgeStar o even_two F x v
+  have hFF := wedge_self_apply_eq_alternatingFormInner_hodgeStar o F x v
   have hint : F.interior T x = (F x).curryLeft (T x) := interior_apply_eq_curryLeft T F x
   have hwedge : (σ.wedge (F.interior T)) x =
       (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0
@@ -119,8 +121,8 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
     rw [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, hσ, hint]
   have key := (o.orientationAt x).alternatingFormInner_wedge_curryLeft_add_formHodgeStar hkk
     (hT x) (F x)
-  simp only [Pi.smul_apply, Pi.add_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.add_apply, smul_eq_mul, hFF, selfDualPart_apply, hwedge, hint,
+  simp only [Pi.smul_apply, Pi.add_apply, _root_.smul_apply,
+    _root_.add_apply, smul_eq_mul, hFF, selfDualPart_apply, hwedge, hint,
     map_smul, map_add, hodgeStar_apply] at key ⊢
   linear_combination riemannianVolumeForm o x v * key
 

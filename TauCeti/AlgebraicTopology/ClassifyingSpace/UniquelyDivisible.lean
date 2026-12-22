@@ -89,7 +89,8 @@ private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hm : m ≠ 0) (h
   -- `ℤ[1/m]`, lifted to the universe `u`
   let L := ULift.{u} (Localization.Away m)
   have : IsLocalization.Away m L :=
-    IsLocalization.isLocalization_of_algEquiv (Submonoid.powers m) ULift.algEquiv.symm
+    IsLocalization.isLocalization_of_algEquiv (Submonoid.powers m)
+      (AlgEquiv.ofCommutes ULift.ringEquiv.symm fun _ ↦ rfl)
   have hR (n : ℕ) :
       Subsingleton (groupHomology (Rep.trivial k (Multiplicative L) k) (n + 1)) := by
     refine ModuleCat.subsingleton_of_isZero ?_

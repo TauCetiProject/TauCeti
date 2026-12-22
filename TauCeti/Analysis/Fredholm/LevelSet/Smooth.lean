@@ -43,8 +43,11 @@ neighbourhood of its origin, which is what smooth compatibility of charts needs.
   derivative's kernel.
 * `TauCeti.contDiffAt_coe_levelSetChart_symm_of_mem`: it is smooth at every point of the chart
   target that the coordinate map's invertibility neighbourhood covers.
-* `TauCeti.contDiffAt_coe_levelSetChartModel_symm_of_mem`: the same for the chart read in the
-  model space `Fin n → K`.
+* `TauCeti.contDiffAt_coe_levelSetChartModel_symm`,
+  `TauCeti.hasStrictFDerivAt_coe_levelSetChartModel_symm`: smoothness and derivative at the origin
+  of the chart read in the model space `Fin n → K`.
+* `TauCeti.contDiffAt_coe_levelSetChartModel_symm_of_mem`: the same smoothness away from the
+  origin, for the chart read in the model space.
 -/
 
 public section
@@ -132,6 +135,35 @@ theorem contDiffAt_coe_levelSetChart_symm_of_mem {n : ℕ∞ω} (hf : HasStrictF
   apply hslice.congr_of_eventuallyEq
   filter_upwards [(levelSetChart hf hf' hker rfl).open_target.mem_nhds hk] with k' hk'
   exact levelSetChart_symm_apply hf hf' hker rfl hk'
+
+/-- The inverse model chart, included into the ambient space, is as smooth at the origin of
+`Fin n → K` as the defining equation is at the chart origin: the statement of
+`TauCeti.contDiffAt_coe_levelSetChart_symm` for the chart `TauCeti.levelSetChartModel`. -/
+theorem contDiffAt_coe_levelSetChartModel_symm [CompleteSpace K] {N : ℕ} {n : ℕ∞ω}
+    (hf : HasStrictFDerivAt f f' a) (hcont : ContDiffAt K n f a) (hf' : f'.range = ⊤)
+    (hker : f'.ker.ClosedComplemented) (hfin : FiniteDimensional K ↥f'.ker)
+    (hN : Module.finrank K ↥f'.ker = N) (ha : f a = c) :
+    ContDiffAt K n
+      (fun v ↦ (((levelSetChartModel hf hf' hker hfin hN ha).symm v : ↥{x | f x = c}) : E)) 0 := by
+  simp only [levelSetChartModel_symm_apply]
+  have h := contDiffAt_coe_levelSetChart_symm hf hcont hf' hker ha
+  rw [← map_zero (f'.kerModelEquiv hfin hN).symm] at h
+  exact h.comp 0 (((f'.kerModelEquiv hfin hN).symm : (Fin N → K) →L[K] ↥f'.ker).contDiff.contDiffAt)
+
+/-- The derivative at the origin of the inverse model chart, included into the ambient space, is
+the inclusion of the kernel of `f'` read through `ContinuousLinearMap.kerModelEquiv`: the
+statement of `TauCeti.hasStrictFDerivAt_coe_levelSetChart_symm` for the chart
+`TauCeti.levelSetChartModel`. -/
+theorem hasStrictFDerivAt_coe_levelSetChartModel_symm [CompleteSpace K] {N : ℕ}
+    (hf : HasStrictFDerivAt f f' a) (hf' : f'.range = ⊤) (hker : f'.ker.ClosedComplemented)
+    (hfin : FiniteDimensional K ↥f'.ker) (hN : Module.finrank K ↥f'.ker = N) (ha : f a = c) :
+    HasStrictFDerivAt
+      (fun v ↦ (((levelSetChartModel hf hf' hker hfin hN ha).symm v : ↥{x | f x = c}) : E))
+      (f'.ker.subtypeL ∘L ((f'.kerModelEquiv hfin hN).symm : (Fin N → K) →L[K] ↥f'.ker)) 0 := by
+  simp only [levelSetChartModel_symm_apply]
+  have h := hasStrictFDerivAt_coe_levelSetChart_symm hf hf' hker ha
+  rw [← map_zero (f'.kerModelEquiv hfin hN).symm] at h
+  exact h.comp 0 (f'.kerModelEquiv hfin hN).symm.hasStrictFDerivAt
 
 /-- **The inverse model chart is smooth away from its centre as well**: the statement of
 `TauCeti.contDiffAt_coe_levelSetChart_symm_of_mem` for the chart `TauCeti.levelSetChartModel`

@@ -321,11 +321,9 @@ theorem exists_mem_orientedGS_of_not_isMeagre (hS : DenseWords S) (hA : BaireMea
   obtain ⟨x, hx⟩ : u.Nonempty :=
     nonempty_of_not_isMeagre fun h ↦ hn ((hAu'.union h).mono (subset_sdiff_union A u))
   -- By density, `u` contains the cylinder of a word `s ∈ S`.
-  obtain ⟨_, ⟨y, n, rfl⟩, -, hyu⟩ :=
-    (isTopologicalBasis_cylinders fun _ ↦ Bool).exists_subset_of_mem_open hx hu
-  obtain ⟨s, hs, hrs⟩ := hS (res y n).reverse
-  have hsu : wordCylinder s ⊆ u :=
-    hrs.wordCylinder_subset.trans ((wordCylinder_reverse_res y n).trans_subset hyu)
+  obtain ⟨w, -, hwu⟩ := exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
+  obtain ⟨s, hs, hws⟩ := hS w
+  have hsu : wordCylinder s ⊆ u := hws.wordCylinder_subset.trans hwu
   -- The flip at `s.length` carries the `false` half of `wordCylinder s` onto the `true` half, so
   -- some point of the `false` half lies, together with its flip, outside `u \ A`.
   set f := flipAt s.length
@@ -434,9 +432,9 @@ theorem exists_continuous_coloring_gSGraph (hS : (List.length '' S).Finite) :
   have hedge {a b : ℕ → Bool} (h : (a, b) ∈ orientedGS S) : ∑ n ∈ L, a n ≠ ∑ n ∈ L, b n := by
     obtain ⟨s, hs, -, rfl⟩ := mem_orientedGS_iff_exists_flipAt.1 h
     have hm : s.length ∈ L := hS.mem_toFinset.2 (mem_image_of_mem _ hs)
-    rw [← Finset.add_sum_erase _ _ hm, ← Finset.add_sum_erase _ _ hm,
-      Finset.sum_congr rfl fun n hn ↦ flipAt_apply_of_ne (Finset.ne_of_mem_erase hn) a]
-    simp [flipAt_apply_self]
+    rw [← Finset.add_sum_erase _ _ hm, ← Finset.add_sum_erase _ _ hm, coe_flipAt,
+      Finset.sum_congr rfl fun n hn ↦ TauCeti.bitFlip_apply_of_ne (Finset.ne_of_mem_erase hn) a]
+    simp
   refine ⟨SimpleGraph.Coloring.mk (fun x ↦ ∑ n ∈ L, x n) fun hab ↦ ?_,
     continuous_finsetSum _ fun n _ ↦ continuous_apply n⟩
   exact (gSGraph_adj_iff.1 hab).elim hedge fun h ↦ (hedge h).symm

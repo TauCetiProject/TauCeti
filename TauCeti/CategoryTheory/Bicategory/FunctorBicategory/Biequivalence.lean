@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Biequivalence
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Adjunction
+
 /-!
 # The biequivalence of families induced by an equivalence of indexing categories
 
@@ -157,25 +159,37 @@ lemma precompIdInv_naturality_inv_as_app {F G : LocallyDiscrete Γ ⥤ᵖ B} (η
 variable (B Γ) in
 /-- Pulling back along the identity functor is equivalent to the identity pseudofunctor of the
 bicategory of families indexed by `Γ`, through `precompIdHom` and `precompIdInv`. The unit and
-counit have components the unitors `λ_ (𝟙 (F.obj x))`. -/
+counit at `F` and `x` are the inverse and forward left unitor of `𝟙 (F.obj x)`, respectively. -/
 -- The body is exposed so that the types of the components of its unit and counit, which
 -- mention its `1`-morphisms, can be computed.
 @[expose] def precompIdEquiv :
     Bicategory.Equivalence (precomp B (𝟭 Γ).toPseudofunctor)
-      (Pseudofunctor.id (LocallyDiscrete Γ ⥤ᵖ B)) :=
-  Equivalence.mkOfAdjointifyCounit (f := precompIdHom B Γ) (g := precompIdInv B Γ)
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) => (λ_ (𝟙 (F.obj x))).symm)
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _))
-      (fun η => by
-        ext x
-        exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app x)))
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) => λ_ (𝟙 (F.obj x)))
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _))
-      (fun η => by
-        ext x
-        exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app x)))
+      (Pseudofunctor.id (LocallyDiscrete Γ ⥤ᵖ B)) where
+  hom := precompIdHom B Γ
+  inv := precompIdInv B Γ
+  unit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦
+    StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) ↦ (λ_ (𝟙 (F.obj x))).symm)
+      (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _))
+    (fun η ↦ by
+      ext x
+      exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app x))
+  counit := StrongTrans.isoMk (fun (F : LocallyDiscrete Γ ⥤ᵖ B) ↦
+    StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) ↦ λ_ (𝟙 (F.obj x)))
+      (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _))
+    (fun η ↦ by
+      ext x
+      exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app x))
+  left_triangle := by
+    apply Iso.ext
+    apply (left_triangle_iff_components _ _).mpr
+    intro F
+    apply (left_triangle_iff_components _ _).mpr
+    intro x
+    -- Both modifications evaluate at F and x to the left unitors of the identity on F.obj x.
+    let X := F.obj x
+    change leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = _
+    rw [unitors_inv_equal, unitors_equal]
+    exact (Bicategory.Adjunction.id X).left_triangle
 
 @[simp]
 lemma precompIdEquiv_hom : (precompIdEquiv B Γ).hom = precompIdHom B Γ :=
@@ -195,29 +209,15 @@ lemma precompIdEquiv_unit_inv_as_app_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x
     (((precompIdEquiv B Γ).unit.inv.as.app F).as.app x) = (λ_ (𝟙 (F.obj x))).hom :=
   (rfl)
 
-/-- The adjointified counit of `precompIdEquiv` still has components the left unitors. -/
 @[simp]
 lemma precompIdEquiv_counit_hom_as_app_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
-    (((precompIdEquiv B Γ).counit.hom.as.app F).as.app x) = (λ_ (𝟙 (F.obj x))).hom := by
-  simp only [precompIdEquiv, Equivalence.mkOfAdjointifyCounit, adjointifyCounit, Iso.trans_hom,
-    Iso.symm_hom, whiskerLeftIso_hom, rightZigzagIso_hom, rightZigzag, bicategoricalComp,
-    BicategoricalCoherence.assoc'_iso, BicategoricalCoherence.refl_iso,
-    BicategoricalCoherence.whiskerRight_iso, whiskerRightIso_hom, Iso.refl_hom,
-    Bicategory.id_whiskerRight, Category.id_comp]
-  -- The component is a composite of unitors and an associator of `𝟙 X`, for `X` the object
-  -- of `F` at `x`.
-  have h (X : B) : 𝟙 X ◁ ((ρ_ (𝟙 X)).inv ≫ (𝟙 X ◁ (λ_ (𝟙 X)).inv ≫ (α_ (𝟙 X) (𝟙 X) (𝟙 X)).inv ≫
-      (λ_ (𝟙 X)).hom ▷ 𝟙 X) ≫ (λ_ (𝟙 X)).hom) ≫ (λ_ (𝟙 X)).hom = (λ_ (𝟙 X)).hom := by
-    bicategory
-  exact h _
+    (((precompIdEquiv B Γ).counit.hom.as.app F).as.app x) = (λ_ (𝟙 (F.obj x))).hom :=
+  (rfl)
 
 @[simp]
 lemma precompIdEquiv_counit_inv_as_app_as_app (F : LocallyDiscrete Γ ⥤ᵖ B) (x : LocallyDiscrete Γ) :
-    (((precompIdEquiv B Γ).counit.inv.as.app F).as.app x) = (λ_ (𝟙 (F.obj x))).inv := by
-  have h := congrArg (fun t => (t.as.app F).as.app x) (precompIdEquiv B Γ).counit.hom_inv_id
-  simp only [homCategory_comp_as_app, homCategory_id_as_app,
-    precompIdEquiv_counit_hom_as_app_as_app] at h
-  exact (Iso.hom_comp_eq_id _).1 h
+    (((precompIdEquiv B Γ).counit.inv.as.app F).as.app x) = (λ_ (𝟙 (F.obj x))).inv :=
+  (rfl)
 
 /-! ### Pulling back along a composite functor -/
 
@@ -336,27 +336,27 @@ lemma precompCompInv_naturality_inv_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ')
 
 variable (B) in
 /-- Pulling back along a composite functor `f ⋙ g` is equivalent to pulling back along `g` and
-then along `f`, through `precompCompHom` and `precompCompInv`. The unit and counit have
-components the unitors. -/
+then along `f`, through `precompCompHom` and `precompCompInv`. The unit and counit at `F` are
+those of `pullbackCompEquiv f g F`. -/
 -- The body is exposed so that the types of the components of its unit and counit, which
 -- mention its `1`-morphisms, can be computed.
 @[expose] def precompCompEquiv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') :
     Bicategory.Equivalence (precomp B (f ⋙ g).toPseudofunctor)
-      ((precomp B g.toPseudofunctor).comp (precomp B f.toPseudofunctor)) :=
-  Equivalence.mkOfAdjointifyCounit (f := precompCompHom B f g) (g := precompCompInv B f g)
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) =>
-        (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).symm)
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _))
-      (fun η => by
-        ext x
-        exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app _)))
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) => λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩)))
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _))
-      (fun η => by
-        ext x
-        exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app _)))
+      ((precomp B g.toPseudofunctor).comp (precomp B f.toPseudofunctor)) where
+  hom := precompCompHom B f g
+  inv := precompCompInv B f g
+  unit := StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) ↦ (pullbackCompEquiv f g F).unit)
+    (fun η ↦ by
+      ext x
+      exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app _))
+  counit := StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) ↦ (pullbackCompEquiv f g F).counit)
+    (fun η ↦ by
+      ext x
+      exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app _))
+  left_triangle := by
+    apply Iso.ext
+    apply (left_triangle_iff_components _ _).mpr
+    exact fun F ↦ (pullbackCompEquiv f g F).left_triangle_hom
 
 @[simp]
 lemma precompCompEquiv_hom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') :
@@ -382,33 +382,19 @@ lemma precompCompEquiv_unit_inv_as_app_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ')
       (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom :=
   (rfl)
 
-/-- The adjointified counit of `precompCompEquiv` still has components the left unitors. -/
 @[simp]
 lemma precompCompEquiv_counit_hom_as_app_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ')
     (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
     (((precompCompEquiv B f g).counit.hom.as.app F).as.app x) =
-      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom := by
-  simp only [precompCompEquiv, Equivalence.mkOfAdjointifyCounit, adjointifyCounit, Iso.trans_hom,
-    Iso.symm_hom, whiskerLeftIso_hom, rightZigzagIso_hom, rightZigzag, bicategoricalComp,
-    BicategoricalCoherence.assoc'_iso, BicategoricalCoherence.refl_iso,
-    BicategoricalCoherence.whiskerRight_iso, whiskerRightIso_hom, Iso.refl_hom,
-    Bicategory.id_whiskerRight, Category.id_comp]
-  -- The component is a composite of unitors and an associator of `𝟙 X`, for `X` the object
-  -- of `F` at `x`.
-  have h (X : B) : 𝟙 X ◁ ((ρ_ (𝟙 X)).inv ≫ (𝟙 X ◁ (λ_ (𝟙 X)).inv ≫ (α_ (𝟙 X) (𝟙 X) (𝟙 X)).inv ≫
-      (λ_ (𝟙 X)).hom ▷ 𝟙 X) ≫ (λ_ (𝟙 X)).hom) ≫ (λ_ (𝟙 X)).hom = (λ_ (𝟙 X)).hom := by
-    bicategory
-  exact h _
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).hom :=
+  (rfl)
 
 @[simp]
 lemma precompCompEquiv_counit_inv_as_app_as_app (f : Γ ⥤ Λ) (g : Λ ⥤ Λ')
     (F : LocallyDiscrete Λ' ⥤ᵖ B) (x : LocallyDiscrete Γ) :
     (((precompCompEquiv B f g).counit.inv.as.app F).as.app x) =
-      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv := by
-  have h := congrArg (fun t => (t.as.app F).as.app x) (precompCompEquiv B f g).counit.hom_inv_id
-  simp only [homCategory_comp_as_app, homCategory_id_as_app,
-    precompCompEquiv_counit_hom_as_app_as_app] at h
-  exact (Iso.hom_comp_eq_id _).1 h
+      (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).inv :=
+  (rfl)
 
 /-! ### The biequivalence induced by an equivalence of indexing categories -/
 

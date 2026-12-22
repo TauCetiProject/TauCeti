@@ -50,7 +50,7 @@ def permutationNorm (k : ℕ) (hk : σ ^ k = 1) :
     -- `funCongrLeft` precomposes by `σ`; cyclic shifting leaves the full sum unchanged.
     suffices h : (∑ r ∈ range k, v ((σ ^ r) (σ i))) =
         ∑ r ∈ range k, v ((σ ^ r) i) by
-      simpa only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+      simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
         LinearMap.funLeft_apply, LinearMap.sum_apply, Finset.sum_apply] using h
     have hstep (r : ℕ) : (σ ^ (r + 1)) i = (σ ^ r) (σ i) := by
       rw [pow_succ, Perm.mul_apply]
@@ -131,7 +131,7 @@ theorem index_range_permutationNorm (k : ℕ) (hk : σ ^ k = 1) :
     ext v
     rw [Submodule.mem_toAddSubgroup, mem_range_permutationNorm_iff]
     simp only [AddSubgroup.mem_comap, H, AddSubgroup.mem_pi, _root_.Set.mem_univ, forall_const,
-      Int.mem_zmultiples_iff, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe, e]
+      Int.mem_zmultiples_iff, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, e]
   rw [hrange, AddSubgroup.index_comap_of_surjective H e.symm.surjective,
     AddSubgroup.index_pi]
   simp only [Int.index_zmultiples, Int.natAbs_natCast]

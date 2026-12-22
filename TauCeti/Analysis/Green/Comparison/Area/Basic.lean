@@ -59,7 +59,7 @@ theorem inChartAt_fun_smul_manifoldAreaForm (f : ℂ → ℝ) (c z : ℂ) :
       fun x ↦ f x • Complex.orientation.volumeFormL := by
     rw [RoughForm.inChartAt_modelSpace]
     rfl
-  rw [he, ContinuousAlternatingMap.smul_apply, smul_eq_mul, Complex.coe_basisOneI,
+  rw [he, smul_apply, smul_eq_mul, Complex.coe_basisOneI,
     Complex.orientation_volumeFormL_one_I, mul_one]
 
 /-- The actual normalized coordinate top-form integral agrees with ordinary planar area. -/

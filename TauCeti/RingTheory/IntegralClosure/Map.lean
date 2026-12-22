@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Functoriality of integral closures
@@ -31,6 +32,8 @@ restricted map.
   `Ideal.exists_isPrime_comap_isIntegralClosure_map_eq`: a prime of an integral closure of `R` in
   `A` is the contraction of a prime of an integral closure of `R` in `B` along the restriction of
   an injective `f : A →ₐ[R] B`.
+* `TauCeti.isLocalRing_integralClosure_of_injective`: if the integral closure in `B` is local and
+  `f` is injective, then the integral closure in `A` is local.
 -/
 
 public section
@@ -120,6 +123,17 @@ theorem IsIntegralClosure.map_injective (S T : Type*) [CommRing S] [Algebra R S]
   IsIntegralClosure.algebraMap_injective S R A <| hf <| by
     simpa only [IsIntegralClosure.algebraMap_map] using congrArg (algebraMap T B) h
 
+/-- Along an injective `f : A →ₐ[R] B`, if `integralClosure R B` is local, so is
+`integralClosure R A`. -/
+theorem isLocalRing_integralClosure_of_injective [IsLocalRing (integralClosure R B)]
+    {f : A →ₐ[R] B} (hf : Function.Injective f) : IsLocalRing (integralClosure R A) :=
+  have : IsLocalHom f.mapIntegralClosure.toRingHom :=
+    (RingHom.IsIntegral.tower_top (algebraMap R (integralClosure R A)) _
+      (f.mapIntegralClosure.comp_algebraMap.symm ▸
+        algebraMap_isIntegral_iff.mpr inferInstance)).isLocalHom
+      (AlgHom.mapIntegralClosure_injective hf)
+  f.mapIntegralClosure.toRingHom.domain_isLocalRing
+
 end TauCeti
 
 /-- Lying over between abstract integral closures: along an injective `R`-algebra map `f : A → B`,
@@ -135,7 +149,7 @@ theorem Ideal.exists_isPrime_comap_isIntegralClosure_map_eq
   let eT := IsIntegralClosure.equiv R (integralClosure R B) B T
   obtain ⟨Q, _, hQP⟩ :=
     (P.comap eS.symm.toRingHom).exists_isPrime_comap_mapIntegralClosure_eq hf
-  refine ⟨Q.comap eT.symm.toRingHom, Ideal.comap_isPrime eT.symm.toRingHom Q, ?_⟩
+  refine ⟨Q.comap eT.symm.toRingHom, Ideal.comap_isPrime Q eT.symm.toRingHom, ?_⟩
   ext x
   simpa [TauCeti.IsIntegralClosure.map, eS, eT, Ideal.mem_comap] using
     SetLike.ext_iff.mp hQP (eS x)

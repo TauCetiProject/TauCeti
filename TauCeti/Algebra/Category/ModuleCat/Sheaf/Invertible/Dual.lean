@@ -45,13 +45,6 @@ namespace SheafOfModules
 open _root_.SheafOfModules
 
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasWeakSheafify J AddCommGrpCat.{u}]
-  [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [∀ X, (J.over X).HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
-  [∀ X, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [HasPullbacks C]
   {R : Sheaf J CommRingCat.{u}}
 
 /-- The monoidal structure on sheaves of modules over the restriction of `R` to `X`. -/
@@ -64,23 +57,23 @@ local instance invertibleDualMonoidalClosed (X : C) : MonoidalClosed
     (_root_.SheafOfModules.{u} ((ringCatSheaf R).over X)) :=
   monoidalClosed (R.over X)
 
+variable (M : SheafOfModules.{u} (ringCatSheaf R)) [IsInvertible.{u, u, u} M]
+
 /-- The dual of an invertible sheaf of modules is invertible. -/
-instance _root_.SheafOfModules.IsInvertible.dual
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf R)) [IsInvertible M] :
-    IsInvertible M.dual := by
+instance _root_.SheafOfModules.IsInvertible.dual :
+    IsInvertible.{u, u, u} M.dual := by
   let t := LocalTrivializations.ofIsInvertible M
-  refine LocalTrivializations.isInvertible
+  refine LocalTrivializations.isInvertible (M := M.dual)
     { I := t.I
       X := t.X
       coversTop := t.coversTop
       iso := fun i ↦
         (dualFreeIso (R := R.over (t.X i)) PUnit).symm ≪≫
-          dualIso (R := R.over (t.X i)) (t.iso i) ≪≫
+          (t.iso i).ihomCongrLeft.app (unit ((ringCatSheaf R).over (t.X i))) ≪≫
           (M.overDualIso R (t.X i)).symm }
 
 /-- Evaluation of an invertible sheaf against its internal-Hom dual is an isomorphism. -/
-instance _root_.SheafOfModules.isIso_evaluation_dual_of_isInvertible
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf R)) [IsInvertible M] :
+instance _root_.SheafOfModules.isIso_evaluation_dual_of_isInvertible :
     IsIso ((ihom.ev M).app (unit (ringCatSheaf R))) := by
   let t := LocalTrivializations.ofIsInvertible M
   refine isIso_of_coversTop t.coversTop fun i ↦ ?_
@@ -90,7 +83,7 @@ instance _root_.SheafOfModules.isIso_evaluation_dual_of_isInvertible
     isIso_evaluation_dual_of_iso_freePUnit (R := R.over (t.X i))
       (M.over (t.X i)) (t.iso i)
   have : IsIso (F.ihomComparison M) := by
-    rw [← overIhomComparison_def]
+    rw [← overIhomComparison_def R (t.X i) M]
     infer_instance
   have : IsIso ((F.ihomComparison M).app (unit (ringCatSheaf R))) :=
     NatIso.isIso_app_of_isIso _ _

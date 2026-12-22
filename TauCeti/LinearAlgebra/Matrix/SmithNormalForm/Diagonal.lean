@@ -85,8 +85,8 @@ theorem exists_mul_mul_eq_diagonal {R ι : Type*} [CommRing R] [IsDomain R]
   · exact isUnit_det_of_right_inverse (c.toMatrix_mul_toMatrix_flip e₀)
   · exact isUnit_det_of_right_inverse (e₀.toMatrix_mul_toMatrix_flip r)
   · have hA : LinearMap.toMatrix e₀ e₀ f = A := by
-      simp only [f, e₀, LinearMap.toMatrix_eq_toMatrix', ← Matrix.toLin'_apply',
-        LinearMap.toMatrix'_toLin']
+      simp only [f, e₀, LinearMap.toMatrix_eq_toMatrix',
+        Matrix.toMatrix'_mulVecLin]
     rw [← hdiag, ← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix r e₀ c e₀, hA]
 
 end Matrix

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.AtkinLehner.NewSpace
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Hecke
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
@@ -20,7 +21,7 @@ by that coefficient gives a uniquely determined normalized newform. Its nebentyp
 `χ ∘ ι_Q`, where `ι_Q` inverts the residue modulo `Q` and fixes the residue modulo `N / Q`.
 Its good-prime coefficient at `p` is `χ(u)⁻¹ a_p(f)`, where the CRT unit `u` has
 components `p` modulo `Q` and `1` modulo `N / Q`. If `χ = ψ φ` is split along these
-two moduli, this is `ψ(p)⁻¹ a_p(f)`.
+two moduli, this is `ψ(p)⁻¹ a_p(f)`. At a prime power `p^r`, the multiplier is `ψ(p)⁻ʳ`.
 
 `HeckeRing.GL2.Newform.atkinLehnerTransform` constructs this normalized newform from
 the exact divisor using the canonical matrix. The equation
@@ -287,6 +288,48 @@ theorem _root_.HeckeRing.GL2.Newform.qExpansion_coeff_prime_atkinLehnerTransform
       (f.atkinLehnerTransform h).isNorm ⟨p, hp.pos⟩ hpN,
     ← f.toEigenformAwayFromLevel.qExpansion_coeff_eq_eigenvalue f.isNorm ⟨p, hp.pos⟩ hpN] at heig
   exact heig
+
+/-- At a good prime power `p^r` (`p ∤ N`), Atkin–Lehner transport scales `a_{p^r}(f)` by
+`χ_Q(p)⁻ʳ`. -/
+theorem _root_.HeckeRing.GL2.Newform.qExpansion_coeff_prime_pow_atkinLehnerTransform
+    (f : Newform N k) (h : Q ∥ N)
+    {p : ℕ} (hp : p.Prime) (hpN : p.Coprime N) (r : ℕ) :
+    (qExpansion 1 (f.atkinLehnerTransform h).toCuspForm).coeff (p ^ r) =
+      ((f.χ (h.unitsEquivProd.symm
+        (ZMod.unitOfCoprime p (hpN.coprime_dvd_right h.dvd), 1)) : ℂ)⁻¹) ^ r *
+        (qExpansion 1 f.toCuspForm).coeff (p ^ r) := by
+  let g := f.atkinLehnerTransform h
+  let u : (ZMod N)ˣ :=
+    h.unitsEquivProd.symm (ZMod.unitOfCoprime p (hpN.coprime_dvd_right h.dvd), 1)
+  let ζ : ℂ := (f.χ u : ℂ)⁻¹
+  let up := ZMod.unitOfCoprime p hpN
+  have hχg : (g.χ up : ℂ) = ζ ^ 2 * (f.χ up : ℂ) := by
+    have hrel : h.unitsInvPart up = u⁻¹ ^ 2 * up := by
+      apply h.unitsEquivProd.injective
+      refine Prod.ext ?_ ?_
+      · simp [u, up, ZMod.unitsMap_unitOfCoprime, sq, mul_assoc]
+      · simp [u, up]
+    dsimp only [g]
+    rw [f.χ_atkinLehnerTransform, MonoidHom.comp_apply, ← MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.coe_toMonoidHom, hrel,
+      map_mul, map_pow, map_inv]
+    simp [ζ]
+  induction r using Nat.twoStepInduction with
+  | zero =>
+    simp
+  | one =>
+    simpa only [pow_one] using f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
+  | more r ih0 ih1 =>
+    have hfg := g.toEigenformAwayFromLevel.qExpansion_coeff_prime_pow_add_two g.isNorm
+      (p := ⟨p, hp.pos⟩) hp hpN r
+    have hff := f.toEigenformAwayFromLevel.qExpansion_coeff_prime_pow_add_two f.isNorm
+      (p := ⟨p, hp.pos⟩) hp hpN r
+    simp only [PNat.mk_coe, g] at hfg hff
+    have h1 : (qExpansion 1 g.toCuspForm).coeff p = ζ * (qExpansion 1 f.toCuspForm).coeff p :=
+      f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
+    dsimp only [g, up] at hχg h1
+    rw [hfg, hff, h1, ih0, ih1, hχg]
+    ring
 
 /-- If the nebentypus is `ψ φ` along `N = Q · (N / Q)`, the Fourier coefficient of the
 transported newform at a good prime `p` is `ψ(p)⁻¹ a_p(f)`. -/

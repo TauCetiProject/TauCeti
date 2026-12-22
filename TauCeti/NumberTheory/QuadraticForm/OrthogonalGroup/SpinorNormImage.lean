@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.LowRank
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Isometry
 import Mathlib.NumberTheory.Padics.LocalField
-import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 
 /-!
@@ -89,10 +88,7 @@ theorem OrthogonalCompactOpens.isOpen_localSpinorNormImage (hQ : Q.Nondegenerate
     (p : Nat.Primes) :
     IsOpen (U.localSpinorNormImage hQ p :
       Set ((ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ))) := by
-  let : DiscreteTopology (ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) :=
-    QuotientGroup.discreteTopology (by
-      rw [square_eq_range_powMonoidHom]
-      exact isOpen_range_powMonoidHom (K := ℚ_[p]) (n := 2) two_ne_zero)
+  have := discreteTopology_localSquareClasses (K := ℚ_[p]) two_ne_zero
   exact isOpen_discrete _
 
 /-- In dimension at most one every local spinor-norm reference image is trivial. -/

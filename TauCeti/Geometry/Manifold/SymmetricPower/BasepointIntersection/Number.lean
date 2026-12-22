@@ -34,9 +34,15 @@ count that do not involve the homotopy class of `u`:
   is at most the intersection number, which vanishes exactly when `f` misses `V_z` on `U`.
 * **Reparametrization.** The intersection number is unchanged by an injective holomorphic change
   of parameter with nonzero derivative, in particular by a translation of the parameter domain.
+* **Additivity.** The intersection number is additive over finitely many disjoint parameter sets,
+  each meeting `V_z` at finitely many parameters, and it may be computed on any subset containing
+  all the intersections.
+* **Locality.** On a set of parameters inside an open set `W`, the intersection number only
+  depends on the values of the curve on `W`.
 
 Identifying this count with the topological intersection number of the homotopy class of `u` with
-`V_z` is not formalized here.
+`V_z` is not formalized here. Its stability under deformations of `u` is
+`TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Stability`.
 
 ## Main declarations
 
@@ -49,6 +55,9 @@ Identifying this count with the topological intersection number of the homotopy 
 * `TauCeti.encard_le_basepointIntersectionNumber` and
   `TauCeti.basepointIntersectionNumber_eq_zero_iff`: positivity.
 * `TauCeti.basepointIntersectionNumber_comp`: invariance under holomorphic reparametrization.
+* `TauCeti.basepointIntersectionNumber_union`, `TauCeti.basepointIntersectionNumber_biUnion` and
+  `TauCeti.basepointIntersectionNumber_eq_of_subset`: additivity.
+* `TauCeti.basepointIntersectionNumber_congr`: locality.
 
 ## References
 
@@ -154,6 +163,33 @@ theorem basepointIntersectionNumber_eq_zero_iff
   rw [h, nonpos_iff_eq_zero, encard_eq_zero] at hle
   exact hle.subset ⟨hw, hwD⟩
 
+/-- **Multiplicity one.** If a curve has basepoint intersection number `1` on `U`, with analytic
+chart coordinates at its intersections with the divisor in `U`, then it meets the divisor at a
+single parameter `w` of `U`, with intersection order one there. -/
+theorem exists_inter_preimage_eq_singleton_of_basepointIntersectionNumber_eq_one
+    (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
+      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (h : basepointIntersectionNumber z f U = 1) :
+    ∃ w, U ∩ f ⁻¹' Sym.basepointDivisor z = {w} ∧ basepointIntersectionOrder z f w = 1 := by
+  -- The intersections are in the support of the order, which is finite as the number is not `0`.
+  have hfin : (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite := by
+    by_contra hinf
+    have hsupp : (U ∩ Function.support (basepointIntersectionOrder z f)).Infinite :=
+      fun hf => hinf (hf.subset fun w hw => ⟨hw.1, fun h0 =>
+        ((basepointIntersectionOrder_eq_zero_iff (ha w hw.1 hw.2)).1 h0) hw.2⟩)
+    rw [basepointIntersectionNumber_def, finsum_mem_eq_zero_of_infinite hsupp] at h
+    exact zero_ne_one h
+  have hle := encard_le_basepointIntersectionNumber hfin ha
+  rw [h] at hle
+  obtain hemp | ⟨w, hw⟩ := encard_le_one_iff_eq.1 hle
+  · rw [basepointIntersectionNumber_eq_zero_of_forall_notMem fun w hw hwD =>
+      (hemp.subset ⟨hw, hwD⟩ : _)] at h
+    exact absurd h zero_ne_one
+  have hwU : w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z := hw ▸ mem_singleton w
+  refine ⟨w, hw, le_antisymm ?_ (Order.one_le_iff_ne_zero.2 fun h0 =>
+    ((basepointIntersectionOrder_eq_zero_iff (ha w hwU.1 hwU.2)).1 h0) hwU.2)⟩
+  exact h ▸ basepointIntersectionOrder_le_basepointIntersectionNumber hfin hwU.1
+
 /-- With finitely many intersections in `U`, each of finite order, the basepoint intersection
 number on `U` is finite. -/
 theorem basepointIntersectionNumber_ne_top
@@ -173,6 +209,34 @@ theorem basepointIntersectionNumber_union (hUW : Disjoint U W)
   finsum_mem_union' hUW
     (hU.subset (inter_subset_inter_right U support_basepointIntersectionOrder_subset))
     (hW.subset (inter_subset_inter_right W support_basepointIntersectionOrder_subset))
+
+/-- The basepoint intersection number is additive over a finite family of pairwise disjoint
+parameter sets, each meeting the divisor at finitely many parameters. -/
+theorem basepointIntersectionNumber_biUnion {ι : Type*} {I : Set ι} {B : ι → Set ℂ}
+    (hI : I.Finite) (hB : I.PairwiseDisjoint B)
+    (hfin : ∀ i ∈ I, (B i ∩ f ⁻¹' Sym.basepointDivisor z).Finite) :
+    basepointIntersectionNumber z f (⋃ i ∈ I, B i) =
+      ∑ᶠ i ∈ I, basepointIntersectionNumber z f (B i) := by
+  simp only [basepointIntersectionNumber_def]
+  rw [← finsum_mem_inter_support, iUnion₂_inter, finsum_mem_biUnion
+    (hB.mono fun i => inter_subset_left) hI fun i hi => (hfin i hi).subset
+      (inter_subset_inter_right _ support_basepointIntersectionOrder_subset)]
+  exact finsum_mem_congr rfl fun i _ => finsum_mem_inter_support _ _
+
+/-- The basepoint intersection number on `U` is the number on a subset `W` of `U` that contains
+every intersection with the divisor in `U`. -/
+theorem basepointIntersectionNumber_eq_of_subset (hWU : W ⊆ U)
+    (h : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z → w ∈ W) :
+    basepointIntersectionNumber z f U = basepointIntersectionNumber z f W :=
+  finsum_mem_inter_support_eq' _ _ _ fun w hw =>
+    ⟨fun hwU => h w hwU (support_basepointIntersectionOrder_subset hw), fun hwW => hWU hwW⟩
+
+/-- **Locality.** Two curves that agree on an open set `W` of parameters have the same basepoint
+intersection number on every `U ⊆ W`. -/
+theorem basepointIntersectionNumber_congr {g : ℂ → Sym α n} (hW : IsOpen W) (hUW : U ⊆ W)
+    (h : EqOn f g W) : basepointIntersectionNumber z f U = basepointIntersectionNumber z g U :=
+  finsum_mem_congr rfl fun _ hw =>
+    basepointIntersectionOrder_congr (h.eventuallyEq_of_mem (hW.mem_nhds (hUW hw)))
 
 /-- **Invariance under holomorphic reparametrization.** If `g` is injective on `W`, analytic with
 nonzero derivative at every parameter of `W`, then `f ∘ g` has the same basepoint intersection

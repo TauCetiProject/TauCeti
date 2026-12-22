@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
 
 /-!
@@ -14,7 +15,7 @@ Let `1 → A → B → Q → 1` be a short exact sequence of sheaves of groups o
 by `i : A ⟶ B` and `π : B ⟶ Q`. This file proves that the sequence of pointed sets
 `1 → A(C) → B(C) → Q(C) → H¹(A) → H¹(B) → H¹(Q)` is exact, where `Q(C) → H¹(A)` is the
 connecting map `NonabelianH1.connecting` sending a global section of `Q` to its torsor of lifts.
-Exactness at `A(C)` and `B(C)` is `IsGroupExtension.existsUnique_sections_iff` and exactness
+Exactness at `A(C)` and `B(C)` is `GrpCat.existsUnique_sections_iff` and exactness
 at `Q(C)` is `NonabelianH1.connecting_eq_one_iff`; this file adds the other positions.
 
 * At `H¹(A)`: an `A`-torsor `P` becomes trivial as a `B`-torsor if and only if it is a torsor of
@@ -140,6 +141,18 @@ theorem map_eq_one_iff_mem_range_connecting (x : NonabelianH1 A) :
   induction x using ind with | h P => ?_
   obtain ⟨u, hu⟩ := map_mk_eq_mk_iff.1 (h.trans one_def)
   exact mk_mem_range_connecting hE u hu
+
+include hE in
+/-- If every global section of the quotient lifts, extension of structure group detects
+the trivial torsor. -/
+theorem map_eq_one_iff_of_surjective_sections
+    (h : Function.Surjective (GrpCat.sectionsMap π.hom)) (x : NonabelianH1 A) :
+    map i x = 1 ↔ x = 1 := by
+  rw [map_eq_one_iff_mem_range_connecting hE]
+  refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun hx ↦ hx ▸ ⟨1, connecting_one hE⟩⟩
+  obtain ⟨b, rfl⟩ := h s
+  refine hs.symm.trans ((connecting_eq_one_iff hE _).mpr ⟨b, ?_⟩)
+  exact fun U ↦ (GrpCat.sectionsMap_apply π.hom b U).symm
 
 include hE in
 /-- Exactness of `H¹(A) → H¹(B) → H¹(Q)` at `H¹(B)`: a `B`-torsor becomes trivial as a

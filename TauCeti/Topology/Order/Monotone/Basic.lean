@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Finset.Defs
-public import Mathlib.Topology.Order.OrderClosed
-import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
 # Continuity and discontinuities of monotone functions
@@ -17,6 +16,10 @@ value at two points surrounding `y`, then it is constant on an open interval aro
 continuous at `y`. Consequently, a monotone function can be discontinuous at at most two points
 within any single fiber, and a monotone function into a locally finite order has only finitely many
 discontinuities on each closed bounded interval (without assuming right- or left-continuity).
+
+A function `f` into a dense order that is strictly increasing on a set `s` is continuous at each
+interior point of `s` whose value is an interior point of `f '' s`. So `f` has only finitely many
+discontinuities on `s` if all but finitely many points of `s` and of `f '' s` are interior points.
 -/
 
 public section
@@ -76,3 +79,19 @@ theorem finite_Icc_not_continuousAt {α β : Type*} [LinearOrder α] [Topologica
   · simp [Icc_eq_empty_of_lt hba]
 
 end Monotone
+
+/-- If `f` is strictly increasing on `s`, and all but finitely many points of `s` and of `f '' s`
+are interior points, then `f` is continuous at all but finitely many points of `s`. -/
+theorem StrictMonoOn.finite_setOf_not_continuousAt {α β : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    [DenselyOrdered β] {f : α → β} {s : Set α} (hf : StrictMonoOn f s)
+    (hs : (s \ interior s).Finite) (hfs : (f '' s \ interior (f '' s)).Finite) :
+    {x ∈ s | ¬ ContinuousAt f x}.Finite := by
+  have hpre : (s ∩ f ⁻¹' (f '' s \ interior (f '' s))).Finite :=
+    .of_finite_image (hfs.subset (image_subset_iff.2 inter_subset_right))
+      (hf.injOn.mono inter_subset_left)
+  refine (hs.union hpre).subset fun x ⟨hx, hcont⟩ => ?_
+  by_contra h
+  simp only [mem_union, Set.mem_sdiff, mem_inter_iff, mem_preimage, not_or, not_and, not_not] at h
+  exact hcont <| hf.continuousAt_of_image_mem_nhds (mem_interior_iff_mem_nhds.1 (h.1 hx))
+    (mem_interior_iff_mem_nhds.1 (h.2 hx (mem_image_of_mem f hx)))

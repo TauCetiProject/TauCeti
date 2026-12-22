@@ -172,18 +172,15 @@ private lemma stalkDerivationLift_germ (U : X.Opens) (hx : x ∈ U) (a : Γ(X, U
     (stalkDerivationSection R X x) (stalkDerivationSection_res R X x) U hx a
 
 private def stalkDerivationAdd : A X x →+ (M R X).presheaf.stalk x :=
+  letI := Scheme.Modules.stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
   (stalkDerivationLift R X x).comp
-    (preservesColimitIso (forget₂ CommRingCat RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat.{u})
-      ((OpenNhds.inclusion x).op ⋙ X.presheaf)).hom.hom
+    (Scheme.Modules.unitStalkLinearEquiv x).toLinearMap.toAddMonoidHom
 
 private lemma stalkDerivationAdd_germ (U : X.Opens) (hx : x ∈ U) (a : Γ(X, U)) :
     stalkDerivationAdd R X x (X.presheaf.germ U x hx a) =
       (M R X).presheaf.germ U x hx ((X.universalDerivation R).d a) := by
-  have h := ConcreteCategory.congr_hom
-    (ι_preservesColimitIso_hom
-      (forget₂ CommRingCat RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat.{u})
-      ((OpenNhds.inclusion x).op ⋙ X.presheaf) (op ⟨U, hx⟩)) a
-  exact (congrArg (stalkDerivationLift R X x) h).trans
+  exact (congrArg (stalkDerivationLift R X x)
+    (Scheme.Modules.unitStalkLinearEquiv_germ x U hx a)).trans
     (stalkDerivationLift_germ R X x U hx a)
 
 private lemma stalkDerivationAdd_mul (a b : A X x) :

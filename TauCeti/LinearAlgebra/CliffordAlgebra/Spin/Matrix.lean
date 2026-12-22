@@ -60,7 +60,8 @@ theorem coe_specialOrthogonalGroupEquivMatrix_spinToSpecialOrthogonal
         e.toLinearEquiv.symm.toLinearMap) := by
   apply Matrix.toLin'.injective
   refine LinearMap.ext fun y ↦ ?_
-  rw [Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      LinearMap.mulVecLin_toMatrix',
     specialOrthogonalGroupEquivMatrix_spinToSpecialOrthogonal_mulVec]
   simp
 

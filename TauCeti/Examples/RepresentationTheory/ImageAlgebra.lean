@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.Algebra.Central.Defs
+public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+
+/-!
+# Check: the image algebra needs the character field as its base
+
+Let `K` be a field of characteristic zero containing a primitive cube root of unity `ζ`, for
+instance `ℚ(ζ₃)` or `ℂ`, and `χ` the faithful character of `ℤ/3` sending `1` to `ζ`, acting on
+the line `K`. The `ℚ`-span of the image of `χ` in `End_K(K)` is two-dimensional, and the
+`ℚ`-algebra it spans is not central over `ℚ`: the image consists of commuting operators, and
+multiplication by `ζ` is not a rational scalar. Over the character field `k(χ)`, by contrast, the
+image algebra `B(χ)` of `Representation.imageAlgebra` is one-dimensional: the checks at the end of
+`TauCeti.RepresentationTheory.ImageAlgebra` show this for every one-dimensional representation. So
+`B(ρ)` must be formed over `k(ρ)`, not over the prime field.
+-/
+
+public section
+
+open Module
+
+namespace TauCeti.Examples.ImageAlgebra
+
+variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+
+/-- The faithful character of `ℤ/3` sending `1` to `ζ`, as a representation on the line `K`:
+`a ∈ ℤ/3` acts by multiplication by `ζ ^ a`. -/
+noncomputable def χ : Representation K (Multiplicative (ZMod 3)) K :=
+  Representation.ofLinearCharacter (AddChar.zmodChar 3 hζ.pow_eq_one).toMonoidHom.toHomUnits
+
+/-- `χ(a)` is multiplication by `ζ ^ a`. -/
+theorem χ_apply (a : Multiplicative (ZMod 3)) (x : K) : χ hζ a x = ζ ^ a.toAdd.val * x := by
+  rw [χ, Representation.ofLinearCharacter_apply, MonoidHom.coe_toHomUnits,
+    AddChar.toMonoidHom_apply, AddChar.zmodChar_apply]
+
+/-- Every power `ζ ^ n` is `χ(a)` applied to the vector `1 ∈ K`, for some `a ∈ ℤ/3`. -/
+private theorem exists_χ_apply_one_eq_pow (n : ℕ) : ∃ a, χ hζ a 1 = ζ ^ n :=
+  ⟨Multiplicative.ofAdd (n : ZMod 3), by
+    rw [χ_apply, mul_one, toAdd_ofAdd, ← AddChar.zmodChar_apply hζ.pow_eq_one,
+      AddChar.zmodChar_apply']⟩
+
+variable [CharZero K]
+
+/-- **The `ℚ`-span of the image of `χ` is two-dimensional.** -/
+theorem finrank_span_range_χ : finrank ℚ (Submodule.span ℚ (Set.range (χ hζ))) = 2 := by
+  -- Evaluation at `1` is a `ℚ`-linear isomorphism `End_K(K) ≃ K`.
+  let e : Module.End K K ≃ₗ[ℚ] K := LinearMap.ringLmapEquivSelf K ℚ K
+  have he (f : Module.End K K) : e f = f 1 := LinearMap.ringLmapEquivSelf_apply K ℚ K f
+  -- The image of the span under `e` is the span of `1, ζ`, since `ζ² = -1 - ζ`.
+  have hspan : (Submodule.span ℚ (Set.range (χ hζ))).map (e : Module.End K K →ₗ[ℚ] K) =
+      Submodule.span ℚ (Set.range ![1, ζ]) := by
+    rw [Submodule.map_span, ← Set.range_comp]
+    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+    · rintro _ ⟨a, rfl⟩
+      simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, he, χ_apply, mul_one]
+      have hval : a.toAdd.val < 3 := ZMod.val_lt _
+      interval_cases a.toAdd.val
+      · exact Submodule.subset_span ⟨0, by simp⟩
+      · exact Submodule.subset_span ⟨1, by simp⟩
+      · -- `ζ² = -1 - ζ`, from `ζ³ = 1` and `ζ ≠ 1`.
+        have h2 : ζ ^ 2 = (-1 : ℚ) • (1 : K) + (-1 : ℚ) • ζ := by
+          simp only [neg_smul, one_smul]
+          linear_combination hζ.one_add_add_sq
+        rw [h2]
+        exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, by simp⟩))
+          (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, by simp⟩))
+    · rintro _ ⟨i, rfl⟩
+      fin_cases i
+      · obtain ⟨a, ha⟩ := exists_χ_apply_one_eq_pow hζ 0
+        exact Submodule.subset_span ⟨a, by simpa [he] using ha⟩
+      · obtain ⟨a, ha⟩ := exists_χ_apply_one_eq_pow hζ 1
+        exact Submodule.subset_span ⟨a, by simpa [he] using ha⟩
+  have hli : LinearIndependent ℚ ![(1 : K), ζ] :=
+    (LinearIndependent.pair_iff' one_ne_zero).2 fun q h ↦ hζ.ratCast_ne (by norm_num) q (by
+      rw [← h, Rat.smul_def, mul_one])
+  rw [← LinearEquiv.finrank_map_eq e, hspan, finrank_span_eq_card hli, Fintype.card_fin]
+
+/-- **The `ℚ`-algebra spanned by the image of `χ` is not central over `ℚ`**: its elements commute,
+and multiplication by `ζ` is not a rational scalar. -/
+theorem not_isCentral_adjoin_range_χ :
+    ¬ Algebra.IsCentral ℚ (Algebra.adjoin ℚ (Set.range (χ hζ))) := by
+  intro h
+  let z : Algebra.adjoin ℚ (Set.range (χ hζ)) :=
+    ⟨χ hζ (Multiplicative.ofAdd 1), Algebra.subset_adjoin (Set.mem_range_self _)⟩
+  have hz : z ∈ Subalgebra.center ℚ (Algebra.adjoin ℚ (Set.range (χ hζ))) :=
+    -- `End_K(K)` is commutative, being isomorphic to `Kᵐᵒᵖ`.
+    Subalgebra.mem_center_iff.2 fun b ↦ Subtype.ext <| by
+      simpa only [Subalgebra.coe_mul, RingEquiv.apply_symm_apply] using
+        ((Commute.all ((RingEquiv.moduleEndSelf K).symm b)
+          ((RingEquiv.moduleEndSelf K).symm z)).map (RingEquiv.moduleEndSelf K)).eq
+  obtain ⟨q, hq⟩ := Algebra.mem_bot.1 (h.out hz)
+  have h1 : (algebraMap ℚ (Module.End K K) q) 1 = ζ := by
+    rw [← Subalgebra.coe_algebraMap (Algebra.adjoin ℚ (Set.range (χ hζ))) q, hq]
+    simp only [z, χ_apply, toAdd_ofAdd, mul_one, ZMod.val_one'' (by norm_num : 3 ≠ 1), pow_one]
+  rw [Module.algebraMap_end_apply, Rat.smul_def, mul_one] at h1
+  exact hζ.ratCast_ne (by norm_num) q h1
+
+end TauCeti.Examples.ImageAlgebra

@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLatt
 
 The pinned word `xᵢ(1) x₋ᵢ(-1) xᵢ(1)` normalizes the weight torus in the full spin
 carrier. Its conjugation action is the simple reflection of the named simply connected
-root datum, in Bourbaki numbering, and it sends the positive simple-root subgroup at
+root datum, numbered as in `CartanMatrix.D`, and it sends the positive simple-root subgroup at
 that node to the negative one with negated parameter. All equations hold over arbitrary
 commutative rings, including nonreduced rings and characteristic two.
 

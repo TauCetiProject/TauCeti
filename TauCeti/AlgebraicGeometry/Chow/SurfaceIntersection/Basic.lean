@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
 /-!
 # The intersection pairing of line bundles on a surface, and numerical equivalence
@@ -189,6 +190,21 @@ lemma classIntersectionNumber_eq (a b : LineBundleClass S) :
     LineBundleClass.inv_mk, ← LineBundleClass.mk_tensorProduct, LineBundleClass.eulerCharBelow_one,
     LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
     LineBundleClass.eulerCharBelow_mk]
+
+/-- If pullback preserves the Euler characteristic truncated at degree three for each line-bundle
+class, then it preserves the surface intersection pairing. -/
+theorem classIntersectionNumber_pullback_of_eulerCharBelow {T : Scheme.{u}} [T.Over (Spec (.of k))]
+    (f : T ⟶ S)
+    (h : ∀ a : LineBundleClass S,
+      LineBundleClass.eulerCharBelow k (LineBundleClass.pullback f a) 3 =
+        LineBundleClass.eulerCharBelow k a 3)
+    (a b : LineBundleClass S) :
+    classIntersectionNumber k T (LineBundleClass.pullback f a) (LineBundleClass.pullback f b) =
+      classIntersectionNumber k S a b := by
+  rw [classIntersectionNumber_eq, classIntersectionNumber_eq,
+    ← LineBundleClass.pullback_one f, ← LineBundleClass.pullback_inv,
+    ← LineBundleClass.pullback_inv, ← LineBundleClass.pullback_mul]
+  simp only [h]
 
 variable (k S)
 

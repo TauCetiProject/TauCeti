@@ -29,6 +29,8 @@ Conversely, an induction defines a diffeomorphism onto its range with the subspa
   `TauCeti.Diffeology.DSmoothEquiv.prodAssoc`, `TauCeti.Diffeology.DSmoothEquiv.prodUnique`,
   `TauCeti.Diffeology.DSmoothEquiv.uniqueProd`: product congruences, associator/commutator, and
   unit laws for `[Unique _]` factors.
+* `TauCeti.Diffeology.DSmoothEquiv.quotientCongr`: diffeomorphism of quotient diffeologies induced
+  by a diffeomorphism carrying one equivalence relation onto another.
 * `TauCeti.Diffeology.DSmoothEquiv.instHomeomorphClass`,
   `TauCeti.Diffeology.DSmoothEquiv.toHomeomorph`: `HomeomorphClass` instance and underlying
   homeomorphism for spaces with compatible D-topologies.
@@ -220,6 +222,22 @@ def prodAssoc (X Y Z : Type*) [DiffeologicalSpace X] [DiffeologicalSpace Y]
     prodAssoc X Y Z p = (p.1.1, (p.1.2, p.2)) := (rfl)
 @[simp, grind =] theorem prodAssoc_symm_apply (p : X × (Y × Z)) :
     (prodAssoc X Y Z).symm p = ((p.1, p.2.1), p.2.2) := (rfl)
+
+/-- A diffeomorphism carrying one equivalence relation onto another induces a diffeomorphism of
+the quotients with their quotient diffeologies, lifting `Quotient.congr`. -/
+def quotientCongr {s : Setoid X} {t : Setoid Y} (e : DSmoothEquiv X Y)
+    (h : ∀ a b, s a b ↔ t (e a) (e b)) : DSmoothEquiv (Quotient s) (Quotient t) where
+  toEquiv := Quotient.congr e.toEquiv h
+  dSmooth_toFun := e.dSmooth.quotient_map fun a b hab ↦ (h a b).mp hab
+  dSmooth_invFun := e.symm.dSmooth.quotient_map fun a b hab ↦
+    (h _ _).mpr (by rwa [apply_symm_apply, apply_symm_apply])
+
+@[simp, grind =] theorem quotientCongr_mk {s : Setoid X} {t : Setoid Y} (e : DSmoothEquiv X Y)
+    (h : ∀ a b, s a b ↔ t (e a) (e b)) (x : X) :
+    e.quotientCongr h (Quotient.mk s x) = Quotient.mk t (e x) := (rfl)
+@[simp, grind =] theorem quotientCongr_symm_mk {s : Setoid X} {t : Setoid Y}
+    (e : DSmoothEquiv X Y) (h : ∀ a b, s a b ↔ t (e a) (e b)) (y : Y) :
+    (e.quotientCongr h).symm (Quotient.mk t y) = Quotient.mk s (e.symm y) := (rfl)
 
 section Homeomorph
 

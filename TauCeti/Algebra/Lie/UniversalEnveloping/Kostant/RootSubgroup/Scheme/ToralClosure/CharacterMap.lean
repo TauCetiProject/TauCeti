@@ -61,7 +61,7 @@ theorem isCharacterMap_kostantToralFrobenius (p k : ℕ)
   refine isCharacterMap_iff.mpr fun s => Subtype.ext ?_
   rw [coe_kostantToralFrobenius, coe_kostantToralWeightTorusPoints,
     coe_kostantToralWeightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
   exact map_iterateFrobenius_kostantTorusMatrix M b wt p k s
 
 section NumberedSymmetry

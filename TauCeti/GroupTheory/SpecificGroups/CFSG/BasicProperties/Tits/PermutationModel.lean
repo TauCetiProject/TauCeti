@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Presentation
 

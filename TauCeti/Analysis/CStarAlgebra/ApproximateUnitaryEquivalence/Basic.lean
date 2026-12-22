@@ -190,7 +190,7 @@ theorem map_eq_one_iff_of_isIdempotentElem (h : ApproximatelyUnitarilyEquivalent
     obtain ⟨u, hu⟩ := h {e} 1 zero_lt_one
     have hu' := hu e (Finset.mem_singleton_self e)
     rw [hφ, mul_one, Unitary.mul_star_self_of_mem u.prop, norm_sub_rev] at hu'
-    exact (he.map ψ).eq_one_of_norm_sub_one_lt_one hu'
+    exact (he.map ψ).norm_sub_one_lt_one_iff.1 hu'
   exact ⟨himp h, himp h.symm⟩
 
 /-- For a unital source, approximately unitarily equivalent maps are unital together: the

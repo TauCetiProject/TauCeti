@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.BaseChange
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.Generation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Basic
 import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 
 /-!
 # The type C carrier over commutative rings
@@ -326,7 +326,7 @@ theorem pointsMulEquivGLSymplecticFin_weightTorusPoints {A : Type v} [CommRing A
     kostantTorusMatrix_apply, GLSymplecticFin.coe_diagonal]
   apply Matrix.GeneralLinearGroup.ext
   intro i j
-  simp only [diagGL_coe, Matrix.diagonal_apply]
+  simp only [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply]
   congr 1
   obtain ⟨i | i, rfl⟩ := finSumFinEquiv.surjective i
   · rw [finSumFinEquiv_apply_left, GLSymplecticFin.diagonalCoordinates_castAdd,

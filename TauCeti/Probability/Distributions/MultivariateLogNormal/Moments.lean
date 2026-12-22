@@ -120,7 +120,7 @@ theorem integral_prod_rpow_multivariateLogNormalMeasure (m q : EuclideanSpace �
       x i).pow_const (q i)
   have hnonneg : 0 ≤ ⟪q, S.toEuclideanLin q⟫ := by
     simpa [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg q.ofLp
+      Matrix.mulVecLin_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg q.ofLp
   have h := integral_id_logNormalMeasure ⟪q, m⟫ (⟪q, S.toEuclideanLin q⟫).toNNReal
   rw [← map_prod_rpow_multivariateLogNormalMeasure m q hS,
     integral_map hmeas.aemeasurable (by fun_prop)] at h

@@ -171,21 +171,8 @@ theorem baseChangeHopfIdeal_kernelHopfIdeal {S : Type w} [CommRing S] [Algebra R
     (f : H ⟶ K) :
     baseChangeHopfIdeal (K := S) (kernelHopfIdeal f) =
       kernelHopfIdeal (baseChangeMap (K := S) f) := by
-  have hmap : ((Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K) :
-      K →+* S ⊗[R] K).comp (f.hom : H →+* K) =
-      ((baseChangeMap (K := S) f).hom :
-        S ⊗[R] H →+* S ⊗[R] K).comp
-          (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H) := by
-    ext x
-    exact (baseChangeMap_apply_tmul f 1 x).symm
-  ext y
-  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal,
-    baseChangeHopfIdeal_toIdeal, kernelHopfIdeal_toIdeal,
-    kernelHopfIdeal_toIdeal, ← baseChangeHopfIdeal_augmentation,
-    baseChangeHopfIdeal_toIdeal]
-  rw [← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K)),
-    ← Ideal.map_coe (f := (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H)),
-    Ideal.map_map, Ideal.map_map, hmap]
+  rw [kernelHopfIdeal_def, baseChangeHopfIdeal_map, baseChangeHopfIdeal_augmentation,
+    kernelHopfIdeal_def]
 
 end CommHopfAlgCat
 

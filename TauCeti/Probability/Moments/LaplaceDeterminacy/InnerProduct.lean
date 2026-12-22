@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
+import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
@@ -14,7 +16,22 @@ import TauCeti.Probability.Moments.Determinacy
 
 A finite measure with exponential moments on a neighbourhood of zero is determined by its
 Laplace transform there. The proof uses scalar MGF determinacy for each real projection and
-Mathlib's characteristic-function uniqueness theorem.
+the Cramér–Wold device. In signed form: a real function whose products with the exponentials
+`exp ⟪u, ·⟫` are integrable with integral zero for all `u` near zero vanishes almost everywhere.
+As a consequence, a finite measure is determined by its integrals against the Gaussians
+`y ↦ exp (-c ‖x - y‖²)`, for one fixed `c > 0` and all `x` near zero.
+
+## Main results
+
+* `MeasureTheory.Measure.ext_of_integral_exp_inner_eq`: if a measure `μ` has exponential moments
+  on a neighbourhood of zero (so it is finite), a finite measure `ν` whose Laplace transform agrees
+  with that of `μ` near zero equals `μ`.
+* `MeasureTheory.ae_eq_zero_of_integral_exp_inner_mul_eq_zero`: a real function whose products
+  with `exp ⟪u, ·⟫` are integrable with integral zero for all `u` near zero vanishes almost
+  everywhere, for any measure.
+* `MeasureTheory.Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq`: finite measures with the
+  same integrals against `y ↦ exp (-c ‖x - y‖²)` for all `x` near zero, where `c > 0` is fixed,
+  are equal.
 
 ## References
 
@@ -27,24 +44,22 @@ public section
 open Filter MeasureTheory ProbabilityTheory Real
 open scoped RealInnerProductSpace Topology
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
   {μ ν : Measure E}
 
-/-- Laplace transforms agreeing near zero determine a finite measure on a complete,
-second-countable real inner product space. Exponential integrability near zero is
-only required of the first measure. -/
-theorem ext_of_integral_exp_inner_eq [IsFiniteMeasure ν]
+/-- Laplace transforms agreeing near zero determine a finite measure on a second-countable real
+inner product space. Exponential integrability near zero is only required of the first measure. -/
+theorem Measure.ext_of_integral_exp_inner_eq [IsFiniteMeasure ν]
     (hint : ∀ᶠ u in 𝓝 (0 : E), Integrable (fun x ↦ exp ⟪u, x⟫) μ)
     (heq : (fun u ↦ ∫ x, exp ⟪u, x⟫ ∂μ) =ᶠ[𝓝 (0 : E)]
       (fun u ↦ ∫ x, exp ⟪u, x⟫ ∂ν)) :
     μ = ν := by
   have hμ : IsFiniteMeasure μ := by
     simpa [integrable_const_iff] using hint.self_of_nhds
-  apply Measure.ext_of_charFun
-  funext y
+  refine Measure.ext_of_map_inner fun y ↦ ?_
   let proj : E → ℝ := fun x ↦ ⟪x, y⟫
   have hmeas : Measurable proj := by fun_prop
   have hline : Tendsto (fun t : ℝ ↦ t • y) (𝓝 0) (𝓝 0) := by
@@ -64,12 +79,89 @@ theorem ext_of_integral_exp_inner_eq [IsFiniteMeasure ν]
       have hn : AEStronglyMeasurable (fun s : ℝ ↦ exp (t * s)) (ν.map proj) := by fun_prop
       simpa only [mgf, id_eq, integral_map hmeas.aemeasurable hm,
         integral_map hmeas.aemeasurable hn, Function.comp_def, hline_inner] using ht
-  simpa only [Measure.map_id] using
-    calc
-      charFun (μ.map id) y = charFun (μ.map proj) 1 :=
-        charFun_map_eq_charFun_map_inner_one aemeasurable_id y
-      _ = charFun (ν.map proj) 1 := by rw [hproj]
-      _ = charFun (ν.map id) y :=
-        (charFun_map_eq_charFun_map_inner_one aemeasurable_id y).symm
+  exact hproj
 
-end MeasureTheory.Measure
+/-- A real function `h` such that `exp ⟪u, ·⟫ * h` is integrable with integral `0` for all `u`
+near zero vanishes almost everywhere. This is the signed form of
+`MeasureTheory.Measure.ext_of_integral_exp_inner_eq`; the measure need not be finite. -/
+theorem ae_eq_zero_of_integral_exp_inner_mul_eq_zero {h : E → ℝ}
+    (hint : ∀ᶠ u in 𝓝 (0 : E), Integrable (fun x ↦ exp ⟪u, x⟫ * h x) μ)
+    (hzero : ∀ᶠ u in 𝓝 (0 : E), ∫ x, exp ⟪u, x⟫ * h x ∂μ = 0) :
+    h =ᵐ[μ] 0 := by
+  have hh : Integrable h μ := by simpa using hint.self_of_nhds
+  -- The positive and negative parts of `h` as densities: `μ.withDensity (ofReal ∘ k)` for
+  -- `k = h` and `k = -h`. Their Laplace transforms are lower integrals against `μ`.
+  have hlint (k : E → ℝ) (hk : AEMeasurable k μ) (u : E) :
+      ∫⁻ x, ENNReal.ofReal (exp ⟪u, x⟫) ∂μ.withDensity (fun x ↦ ENNReal.ofReal (k x)) =
+        ∫⁻ x, ENNReal.ofReal (exp ⟪u, x⟫ * k x) ∂μ := by
+    rw [lintegral_withDensity_eq_lintegral_mul₀ hk.ennreal_ofReal (by fun_prop)]
+    congr with x
+    rw [Pi.mul_apply, ENNReal.ofReal_mul (exp_pos _).le, mul_comm]
+  have hexp (ρ : Measure E) (u : E) : AEStronglyMeasurable (fun x ↦ exp ⟪u, x⟫) ρ :=
+    (by fun_prop : Continuous fun x : E ↦ exp ⟪u, x⟫).aestronglyMeasurable
+  have hpos (ρ : Measure E) (u : E) : 0 ≤ᵐ[ρ] fun x ↦ exp ⟪u, x⟫ :=
+    ae_of_all _ fun x ↦ (exp_pos _).le
+  have hneg (u : E) (x : E) : exp ⟪u, x⟫ * -h x = -(exp ⟪u, x⟫ * h x) := mul_neg _ _
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (-h x)) :=
+    isFiniteMeasure_withDensity_ofReal hh.neg.hasFiniteIntegral
+  have heq : μ.withDensity (fun x ↦ ENNReal.ofReal (h x)) =
+      μ.withDensity (fun x ↦ ENNReal.ofReal (-h x)) := by
+    refine Measure.ext_of_integral_exp_inner_eq ?_ ?_
+    · filter_upwards [hint] with u hu
+      rw [← lintegral_ofReal_ne_top_iff_integrable (hexp _ u) (hpos _ u), hlint h hh.aemeasurable]
+      exact hu.lintegral_lt_top.ne
+    · filter_upwards [hint, hzero] with u hu hu0
+      rw [integral_eq_lintegral_of_nonneg_ae (hpos _ u) (hexp _ u),
+        integral_eq_lintegral_of_nonneg_ae (hpos _ u) (hexp _ u), hlint h hh.aemeasurable,
+        hlint (fun x ↦ -h x) hh.aemeasurable.neg]
+      simp only [hneg]
+      rwa [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hu, sub_eq_zero] at hu0
+  filter_upwards [(withDensity_eq_iff hh.aemeasurable.ennreal_ofReal
+    hh.aemeasurable.neg.ennreal_ofReal hh.lintegral_lt_top.ne).mp heq] with x hx
+  have hmax := congrArg ENNReal.toReal hx
+  rw [ENNReal.toReal_ofReal', ENNReal.toReal_ofReal'] at hmax
+  simpa [hmax] using (max_zero_sub_eq_self (h x)).symm
+
+/-- For a fixed `c > 0`, a finite measure is determined by its integrals against the Gaussians
+`y ↦ exp (-c ‖x - y‖²)` with centre `x` near zero. -/
+theorem Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] {c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ x in 𝓝 (0 : E),
+      ∫ y, exp (-(c * ‖x - y‖ ^ 2)) ∂μ = ∫ y, exp (-(c * ‖x - y‖ ^ 2)) ∂ν) :
+    μ = ν := by
+  let w : E → ENNReal := fun y ↦ ENNReal.ofReal (exp (-(c * ‖y‖ ^ 2)))
+  have hw : Measurable w := by fun_prop
+  have hw0 (y : E) : w y ≠ 0 := by simpa [w] using exp_pos _
+  have hwtop (y : E) : w y ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hgauss (ρ : Measure E) [IsFiniteMeasure ρ] (x : E) :
+      Integrable (fun y ↦ exp (-(c * ‖x - y‖ ^ 2))) ρ :=
+    (integrable_map_measure (by fun_prop) measurable_prodMk_left.aemeasurable).1
+      (TauCeti.integrable_exp_neg_mul_sq_norm_sub (ρ.map (Prod.mk x)) hc.le)
+  -- Completing the square: `⟪u, y⟫ - c ‖y‖² = ‖u‖² / (4c) - c ‖u / (2c) - y‖²`.
+  have hsq (u y : E) : (w y).toReal • exp ⟪u, y⟫ =
+      exp (c * ‖(2 * c)⁻¹ • u‖ ^ 2) * exp (-(c * ‖(2 * c)⁻¹ • u - y‖ ^ 2)) := by
+    rw [ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, ← exp_add, ← exp_add,
+      norm_sub_sq_real, real_inner_smul_left]
+    congr 1
+    field_simp
+    ring
+  have hlaplace (ρ : Measure E) (u : E) : ∫ y, exp ⟪u, y⟫ ∂ρ.withDensity w =
+      exp (c * ‖(2 * c)⁻¹ • u‖ ^ 2) * ∫ y, exp (-(c * ‖(2 * c)⁻¹ • u - y‖ ^ 2)) ∂ρ := by
+    rw [integral_withDensity_eq_integral_toReal_smul hw (ae_of_all _ fun y ↦ (hwtop y).lt_top)]
+    simp only [hsq, integral_const_mul]
+  have hint (u : E) : Integrable (fun y ↦ exp ⟪u, y⟫) (μ.withDensity w) := by
+    rw [integrable_withDensity_iff_integrable_smul' hw (ae_of_all _ fun y ↦ (hwtop y).lt_top)]
+    simp only [hsq]
+    exact (hgauss μ _).const_mul _
+  have : IsFiniteMeasure (ν.withDensity w) :=
+    isFiniteMeasure_withDensity_ofReal (by simpa using (hgauss ν 0).hasFiniteIntegral)
+  have hscale : Tendsto (fun u : E ↦ (2 * c)⁻¹ • u) (𝓝 0) (𝓝 0) := by
+    simpa using (continuous_const_smul (2 * c)⁻¹).tendsto (0 : E)
+  have heq : μ.withDensity w = ν.withDensity w :=
+    Measure.ext_of_integral_exp_inner_eq (.of_forall hint) <| by
+      filter_upwards [hscale.eventually h] with u hu
+      rw [hlaplace, hlaplace, hu]
+  rw [← withDensity_inv_same hw (ae_of_all μ hw0) (ae_of_all μ hwtop), heq,
+    withDensity_inv_same hw (ae_of_all ν hw0) (ae_of_all ν hwtop)]
+
+end MeasureTheory

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 
 /-!
 # Injectivity from a half-plane constraint on the derivative
@@ -18,6 +19,9 @@ between two points, the real part of the rotated difference quotient is strictly
 
 The criterion is commonly called the Noshiro--Warschawski criterion. Here the derivative
 condition itself implies differentiability, so the domain need not be open.
+
+For a real function on an order-connected set, a nowhere vanishing derivative already gives
+injectivity, by Rolle's theorem.
 -/
 
 public section
@@ -52,3 +56,19 @@ theorem Convex.injOn_of_re_mul_deriv_pos {U : Set 𝕜} (hU : Convex ℝ U) {f :
       (fun t ht => (hg t (interior_subset ht)).hasDerivWithinAt)
       (fun t ht => hf (p t) (hp t (interior_subset ht)))
   exact (hmono (by simp) (by simp) zero_lt_one).ne (by simp [g, p, hxy])
+
+/-- A real function whose derivative vanishes nowhere on an order-connected set is injective on
+that set. -/
+theorem Set.OrdConnected.injOn_of_deriv_ne_zero {s : Set ℝ} (hs : s.OrdConnected) {f : ℝ → ℝ}
+    (hf : ∀ x ∈ s, deriv f x ≠ 0) : InjOn f s := by
+  have hne {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x < y) : f x ≠ f y := by
+    intro heq
+    have hsub : Icc x y ⊆ s := hs.out hx hy
+    obtain ⟨t, ht, ht0⟩ := exists_deriv_eq_zero hxy (fun z hz =>
+      (differentiableAt_of_deriv_ne_zero (hf z (hsub hz))).continuousAt.continuousWithinAt) heq
+    exact hf t (hsub (Ioo_subset_Icc_self ht)) ht0
+  intro x hx y hy hxy
+  rcases lt_trichotomy x y with h | h | h
+  · exact (hne hx hy h hxy).elim
+  · exact h
+  · exact (hne hy hx h hxy.symm).elim

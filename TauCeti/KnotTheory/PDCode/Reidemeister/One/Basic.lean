@@ -133,7 +133,7 @@ private theorem orbitCount_sumCongr_mul_kinkPerm [Finite α] (T : Perm α) {τ :
   have h₁ := Perm.orbitCount_sumCongr_mul_swap_mul_swap_add_two (T * e) (τ * slotSmoothing true)
     h (e h) (b := 1) (d := 0) (by
       have := hτ.not_sameCycle_self_apply hq 1
-      rwa [show slotSmoothing true 1 = 0 by rw [slotSmoothing_true]; decide] at this)
+      rwa [slotSmoothing_true_one] at this)
   have h₂ := hτ.orbitCount_mul_fin_four hq
   rw [sumCongr_mul_kinkPerm]
   split_ifs at h₂ ⊢ <;> omega

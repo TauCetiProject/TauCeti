@@ -87,7 +87,7 @@ theorem semilocallySimplyConnectedSpace [∀ i, SemilocallySimplyConnectedSpace 
     have hbase : SemilocallySimplyConnectedAt (base x) := by
       choose V hVo hxV hH using hV
       have := contractibleSpace hH
-      have he := isOpenEmbedding_subtypeVal hxV hVo
+      have he := (isOpenEmbedding_subtypeVal_iff hxV).2 hVo
       -- The inclusion of the open set `range (subtypeVal hxV)` factors through the contractible
       -- wedge sum of the `V i`, so it is null-homotopic.
       have hnull : (ContinuousMap.mk (Subtype.val : range (subtypeVal hxV) → WedgeSum x)

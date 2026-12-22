@@ -144,6 +144,41 @@ theorem IsPiecewiseContMDiffOn.indexForm_sub_right
     indexForm I γ V (W - W') a b = indexForm I γ V W a b - indexForm I γ V W' a b := by
   rw [indexForm_comm, hW.indexForm_sub_left hW' hV, indexForm_comm, indexForm_comm (V := W')]
 
+/-- The quadratic index of `W - r • V` has cross term `-2 * r * indexForm I γ V W a b`. -/
+theorem IsPiecewiseContMDiffOn.indexForm_sub_const_smul_self
+    (hV : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (V t)) a b)
+    (hW : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (W t)) a b)
+    (r : ℝ) :
+    indexForm I γ (W - r • V) (W - r • V) a b =
+      indexForm I γ W W a b - 2 * r * indexForm I γ V W a b +
+        r ^ 2 * indexForm I γ V V a b := by
+  have hrV : IsPiecewiseContMDiffOn I.tangent 1
+      (fun t ↦ TotalSpace.mk' E (γ t) ((r • V) t)) a b :=
+    hV.smul_sectionAlong (.of_contMDiffOn hV.lt (contMDiffOn_const (c := r)))
+  have hsymm : indexForm I γ W V a b = indexForm I γ V W a b := indexForm_comm
+  calc
+    _ = indexForm I γ W (W - r • V) a b - indexForm I γ (r • V) (W - r • V) a b :=
+      hW.indexForm_sub_left (V' := r • V) (W := W - r • V) hrV (hW.sub_sectionAlong hrV)
+    _ = _ := by
+      rw [hW.indexForm_sub_right hW (W' := r • V) hrV,
+        hrV.indexForm_sub_right (V := r • V) hW (W' := r • V) hrV]
+      simp only [indexForm_const_smul_left, indexForm_const_smul_right, hsymm]
+      ring
+
+/-- A field with zero self-pairing and positive pairing with a second field produces a
+negative-index direction by subtracting a sufficiently large multiple of the first field. -/
+theorem IsPiecewiseContMDiffOn.exists_indexForm_neg_of_indexForm_eq_zero_of_pos
+    (hV : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (V t)) a b)
+    (hW : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (W t)) a b)
+    (hVV : indexForm I γ V V a b = 0) (hVW : 0 < indexForm I γ V W a b) :
+    ∃ r : ℝ, indexForm I γ (W - r • V) (W - r • V) a b < 0 := by
+  let r := (|indexForm I γ W W a b| + 1) / indexForm I γ V W a b
+  have hr : r * indexForm I γ V W a b = |indexForm I γ W W a b| + 1 :=
+    div_mul_cancel₀ _ hVW.ne'
+  refine ⟨r, ?_⟩
+  rw [hV.indexForm_sub_const_smul_self hW r, hVV, mul_zero, add_zero, mul_assoc, hr]
+  linarith [le_abs_self (indexForm I γ W W a b), abs_nonneg (indexForm I γ W W a b)]
+
 /-- The index form commutes with finite sums of continuous piecewise `C¹` fields in its first
 slot. -/
 @[to_fun IsPiecewiseContMDiffOn.indexForm_fun_sum_left]
@@ -314,6 +349,34 @@ theorem IsJacobiFieldOn.indexForm_eq_inner_sub_inner_of_isPiecewiseContMDiffOn
     ih₁ ((Icc_subset_Icc_right hvw.le).trans huws) (hWuw.mono le_rfl huv hvw.le),
     ih₂ ((Icc_subset_Icc_left huv.le).trans huws) (hWuw.mono huv.le hvw le_rfl)]
   ring
+
+/-- Extending a Jacobi field by zero retains its boundary pairing at the join when
+the test field vanishes at the initial point. -/
+theorem IsJacobiFieldOn.indexForm_eq_inner_of_eqOn_of_eqOn_zero
+    {U : ∀ t, TangentSpace I (γ t)} {c : ℝ} (hV : IsJacobiFieldOn I γ V (Icc a c))
+    (hac : a < c) (hcb : c < b)
+    (hU : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (U t)) a b)
+    (hW : IsPiecewiseContMDiffOn I.tangent 1 (fun t ↦ TotalSpace.mk' E (γ t) (W t)) a b)
+    (hleft : ∀ t ∈ Icc a c, U t = V t)
+    (hright : ∀ t ∈ Icc c b, U t = 0) (hWa : W a = 0) :
+    indexForm I γ U W a b =
+      inner ℝ (alongCurveWithin (leviCivitaConnection I M) γ V (Icc a c) c) (W c) := by
+  have hWleft := hW.mono le_rfl hac hcb.le
+  rw [← indexForm_add_adjacent_intervals
+    ((hU.mono le_rfl hac hcb.le).intervalIntegrable_indexFormIntegrand hWleft)
+    ((hU.mono hac.le hcb le_rfl).intervalIntegrable_indexFormIntegrand
+      (hW.mono hac.le hcb le_rfl))]
+  have h₁ : indexForm I γ U W a c = indexForm I γ V W a c :=
+    indexForm_congr (fun _ _ ↦ rfl)
+      (fun t ht ↦ heq_of_eq (hleft t (Ioo_subset_Icc_self (uIoo_of_lt hac ▸ ht))))
+      (fun _ _ ↦ .rfl)
+  have h₂ : indexForm I γ U W c b = indexForm I γ 0 W c b :=
+    indexForm_congr (fun _ _ ↦ rfl)
+      (fun t ht ↦ heq_of_eq (hright t (Ioo_subset_Icc_self (uIoo_of_lt hcb ▸ ht))))
+      (fun _ _ ↦ .rfl)
+  rw [h₁, h₂, indexForm_zero_left, add_zero,
+    hV.indexForm_eq_inner_sub_inner_of_isPiecewiseContMDiffOn hWleft Subset.rfl,
+    hWa, inner_zero_right, sub_zero]
 
 /-- Every unbroken Jacobi field on `[a, b]` is index-orthogonal to every continuous piecewise `C¹`
 field vanishing at `a` and `b`. -/

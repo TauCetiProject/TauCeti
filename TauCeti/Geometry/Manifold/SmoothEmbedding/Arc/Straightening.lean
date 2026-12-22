@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Strip
 public import TauCeti.Analysis.Calculus.Splice
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Concordance
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Topology.Circle.Arc
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle

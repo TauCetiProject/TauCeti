@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.DiscreteSubset
 
 /-!
@@ -51,6 +52,8 @@ an open set `U`, in particular across finite sets and single points (using `I.t1
 * `TauCeti.exists_mdifferentiable_eqOn_compl_of_codiscrete`,
   `TauCeti.exists_mdifferentiable_eqOn_compl_singleton`: global holomorphic extension across closed
   discrete sets and single points.
+* `TauCeti.exists_mdifferentiable_comp_subtypeVal_eq_of_codiscrete`: a holomorphic map defined only
+  on the open submanifold complementary to a closed discrete set is the restriction of a global one.
 * `TauCeti.frequently_nhdsNE_eq_zero_of_eventually_mdifferentiableAt`: **holomorphic functions on a
   complex manifold of dimension at least two have no isolated zeros.**
 
@@ -182,6 +185,21 @@ theorem exists_mdifferentiable_eqOn_compl_of_codiscrete (hE : 2 ≤ Module.finra
   obtain ⟨g, hg, hgf⟩ := exists_mdifferentiableOn_eqOn_sdiff_of_isDiscrete hE isOpen_univ
     (isOpen_univ.sdiff hS_closed) (by simpa using hS_disc) hf'
   exact ⟨g, mdifferentiableOn_univ.1 hg, by simpa [compl_eq_univ_sdiff] using hgf⟩
+
+/-- **Global Hartogs extension from a codiscrete open submanifold.** If `2 ≤ Module.finrank ℂ E`
+and the open subset `U` of `M` has closed discrete complement, every holomorphic map `f : U → F` on
+the open submanifold `U` is the restriction of a globally holomorphic map on `M`. -/
+theorem exists_mdifferentiable_comp_subtypeVal_eq_of_codiscrete (hE : 2 ≤ Module.finrank ℂ E)
+    {U : TopologicalSpace.Opens M} (hU : (U : Set M) ∈ codiscrete M) {f : U → F}
+    (hf : MDifferentiable I 𝓘(ℂ, F) f) :
+    ∃ g : M → F, MDifferentiable I 𝓘(ℂ, F) g ∧ g ∘ Subtype.val = f := by
+  have hf₀ : Subtype.val.extend f 0 ∘ Subtype.val = f :=
+    funext (Subtype.val_injective.extend_apply f 0)
+  obtain ⟨g, hg, hgf⟩ := exists_mdifferentiable_eqOn_compl_of_codiscrete (I := I) hE
+    (S := (U : Set M)ᶜ) (by rwa [compl_compl]) (f := Subtype.val.extend f 0) fun x hx ↦
+      (Manifold.mdifferentiableAt_comp_subtype_val_iff (x := ⟨x, not_not.1 hx⟩)
+        |>.1 (hf₀.symm ▸ hf _)).mdifferentiableWithinAt
+  exact ⟨g, hg, (funext fun z ↦ hgf (not_not.2 z.property)).trans hf₀⟩
 
 /-- **Global Hartogs extension across a point on a complex manifold.** If `2 ≤ Module.finrank ℂ E`,
 every map `f : M → F` holomorphic on `{p}ᶜ` extends to a globally holomorphic map on `M`. -/

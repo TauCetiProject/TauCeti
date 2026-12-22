@@ -75,7 +75,7 @@ theorem nonempty_algEquiv_prod_iff [NeZero (2 : K)] :
 `r = 0`. -/
 theorem nonempty_algEquiv_dualNumber_iff [NeZero (2 : K)] :
     Nonempty (QuadraticAlgebra K r 0 ≃ₐ[K] K[ε]) ↔ r = 0 := by
-  refine ⟨fun ⟨e⟩ ↦ by_contra fun hr ↦ ?_, fun hr ↦ by subst hr; exact ⟨algEquivDualNumber⟩⟩
+  refine ⟨fun ⟨e⟩ ↦ by_contra fun hr ↦ ?_, fun hr ↦ by subst hr; exact ⟨algEquivDualNumber _⟩⟩
   by_cases h : IsSquare r
   · obtain ⟨e'⟩ := nonempty_algEquiv_prod_iff.mpr ⟨h, hr⟩
     exact DualNumber.not_isReduced <|

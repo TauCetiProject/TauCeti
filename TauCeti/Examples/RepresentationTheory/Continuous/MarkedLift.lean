@@ -62,7 +62,7 @@ example {M V : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M] [AddCom
     ¬ (IsLiftOf ρ ρbar ι ∧ IsLiftOf ρ ρbar (ι.trans s)) := by
   rintro ⟨h, h'⟩
   have := (h.trans_iff.1 h').isIntertwining g e₀
-  simp only [coe_toRepresentation, LinearEquiv.coe_coe, h₀, hs, h₁] at this
+  simp only [coe_toRepresentation, LinearEquiv.coe_toLinearMap, h₀, hs, h₁] at this
   exact he this
 
 end TauCeti.Examples.MarkedLift

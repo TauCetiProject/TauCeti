@@ -24,6 +24,9 @@ minimal valuation, which then divides all the other coordinates.
   with total divisibility has a member dividing every member.
 * `TauCeti.PreValuationRing.exists_forall_dvd`: the same for a family indexed by a finite nonempty
   type.
+* `TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div`: over the fraction field of a
+  valuation ring, a nonzero finite family `x` has a nonzero member `x j` such that every quotient
+  `x i / x j` is integral.
 -/
 
 public section
@@ -57,5 +60,30 @@ theorem exists_forall_dvd [Finite ι] [Nonempty ι] (f : ι → R) : ∃ i, ∀ 
   exact ⟨i, fun j ↦ h j (Finset.mem_univ j)⟩
 
 end PreValuationRing
+
+namespace ValuationRing
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [_root_.ValuationRing R] [Field K] [Algebra R K]
+  [IsFractionRing R K] {ι : Type*} [Finite ι]
+
+/-- Over the fraction field of a valuation ring, a nonzero finite family `x` has a nonzero member
+`x j` such that every quotient `x i / x j` is integral. -/
+theorem exists_ne_zero_forall_isInteger_div {x : ι → K} (hx : x ≠ 0) :
+    ∃ j, x j ≠ 0 ∧ ∀ i, IsLocalization.IsInteger R (x i / x j) := by
+  let v := _root_.ValuationRing.valuation R K
+  obtain ⟨k, hk⟩ := Function.ne_iff.mp hx
+  have : Nonempty ι := ⟨k⟩
+  -- A member of largest value divides every member.
+  obtain ⟨j, hj⟩ := Finite.exists_max fun i ↦ v (x i)
+  have hj0 : x j ≠ 0 := by
+    rintro h0
+    have hkj := hj k
+    rw [h0, map_zero] at hkj
+    exact hk (v.zero_iff.mp (le_antisymm hkj zero_le))
+  refine ⟨j, hj0, fun i ↦ (_root_.ValuationRing.mem_integer_iff R K _).mp ?_⟩
+  rw [Valuation.mem_integer_iff, map_div₀]
+  exact div_le_one_of_le₀ (hj i) zero_le
+
+end ValuationRing
 
 end TauCeti

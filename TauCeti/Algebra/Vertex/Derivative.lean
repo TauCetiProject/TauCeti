@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.VertexOperator
@@ -29,6 +30,13 @@ Differentiation preserves mutual locality, increasing a locality bound by one. M
 iterated derivatives in the two variables increase the bound by the sum of their orders.
 These are the formal-calculus identities used for translation-covariant fields and reconstruction
 of vertex algebras.
+
+Conjugation of a field by a linear equivalence commutes with formal differentiation ∂.
+
+## Main results
+
+* `LinearEquiv.conjVertexOperator_derivative`: conjugating ∂A gives the derivative of the
+  conjugated field.
 
 ## References
 
@@ -127,6 +135,20 @@ theorem ncoeff_apply_of_nonneg [HasUniqueDiv V] {T : Module.End R V} {vac : V}
     rw [hk', ih (k + 1) (by omega), map_zero, eq_comm, neg_smul, neg_eq_zero, natCast_zsmul] at h
     exact nsmul_right_injective k.succ_ne_zero (h.trans (smul_zero _).symm)
 
+/-- If `V` has unique divisibility, `T vac = 0`, and two `T`-covariant fields agree at mode `-1`
+on `vac`, then all of their modes agree on `vac`. -/
+theorem ncoeff_apply_eq_of_lie_of_neg_one_eq [HasUniqueDiv V] {T : Module.End R V} {vac : V}
+    (hvac : T vac = 0) {A B : VertexOperator R V}
+    (hA : ∀ m : ℤ, ⁅T, A[[m]]⁆ = (derivative A)[[m]])
+    (hB : ∀ m : ℤ, ⁅T, B[[m]]⁆ = (derivative B)[[m]])
+    (hneg : (A[[-1]]) vac = (B[[-1]]) vac) (n : ℤ) : (A[[n]]) vac = (B[[n]]) vac := by
+  rcases le_or_gt 0 n with hn | hn
+  · rw [ncoeff_apply_of_nonneg hvac hA hn, ncoeff_apply_of_nonneg hvac hB hn]
+  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
+    exact (nsmul_right_inj k.factorial_ne_zero).mp <| by
+      simpa only [factorial_smul_ncoeff_apply hvac hA k,
+        factorial_smul_ncoeff_apply hvac hB k] using congrArg (T ^ k) hneg
+
 namespace IsLocalOfOrder
 
 variable {A B : VertexOperator R V} {N : ℕ}
@@ -183,5 +205,21 @@ theorem iterate_derivative (h : A.IsLocalOfOrder B N) (k l : ℕ) :
   exact ((h.iterate_derivative_left k).symm.iterate_derivative_left l).symm
 
 end IsLocalOfOrder
-
 end VertexOperator
+
+namespace LinearEquiv
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- Field transport commutes with formal differentiation. -/
+@[simp] theorem conjVertexOperator_derivative (e : V ≃ₗ[R] W) (A : VertexOperator R V) :
+    conjVertexOperator e (derivative A) = derivative (conjVertexOperator e A) := by
+  apply ext_ncoeff
+  intro n
+  simp only [ncoeff_conjVertexOperator, ncoeff_derivative, map_zsmul]
+
+end LinearEquiv

@@ -58,6 +58,9 @@ co-Leibniz identity itself, the letterwise maps, and the total-letter-degree pie
   of `Tᶜ(sA) ⊗ M` squares to zero when `d` does.
 * `TauCeti.AInfinityAlgebra.isGradedCoderivation_coaugmentedBarDifferential`: it is a
   twist-parameter-one graded coderivation of the coaugmented tensor coalgebra.
+* `TauCeti.AInfinityAlgebra.letter_reducedProjection_coaugmentedBarDifferential` and
+  `TauCeti.AInfinityAlgebra.taylor_reducedProjection_coaugmentedBarDifferential`: its letter
+  component is the Taylor map, which vanishes after it.
 
 ## References
 
@@ -146,6 +149,24 @@ theorem isGradedCoderivation_coaugmentedBarDifferential (𝒜 : AInfinityAlgebra
     TensorWords.IsGradedCoderivation (𝒜.grading.shift 1) 1 𝒜.coaugmentedBarDifferential :=
   isGradedCoderivation_extendReduced 𝒜.isGradedCoderivation_barDifferential
 
+/-- The letter component of the extension is the Taylor map. -/
+@[simp]
+theorem letter_reducedProjection_coaugmentedBarDifferential (𝒜 : AInfinityAlgebra R A)
+    (w : TensorWords R A) :
+    ReducedTensorWords.letter R A (reducedProjection R A (𝒜.coaugmentedBarDifferential w)) =
+      𝒜.taylor (reducedProjection R A w) := by
+  rw [coaugmentedBarDifferential_def, extendReduced_apply, reducedProjection_reducedInclusion,
+    ← LinearMap.comp_apply (ReducedTensorWords.letter R A), letter_comp_barDifferential]
+
+/-- The Taylor map vanishes after the extension. -/
+theorem taylor_reducedProjection_coaugmentedBarDifferential (𝒜 : AInfinityAlgebra R A)
+    (w : TensorWords R A) :
+    𝒜.taylor (reducedProjection R A (𝒜.coaugmentedBarDifferential w)) = 0 := by
+  -- It is the letter component of the square of the extension, which vanishes.
+  rw [← letter_reducedProjection_coaugmentedBarDifferential,
+    ← LinearMap.comp_apply 𝒜.coaugmentedBarDifferential]
+  simp
+
 /-! ### The bar differential tensored with a differential -/
 
 section LeftUnary
@@ -196,7 +217,7 @@ theorem leftUnaryDifferential_comp_self (hdd : d ∘ₗ d = 0) :
     rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, koszulTwist_grading,
       map_koszulTwist_coaugmentedBarDifferential, add_neg_cancel, LinearMap.zero_apply]
   rw [leftUnaryDifferential_def, ← LinearMap.lTensor_comp_rTensor,
-    LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self _ _ d
+    LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id _ _ d
       (InternalGrading.koszulTwist_comp_self _ _) hodd,
     coaugmentedBarDifferential_sq, hdd, LinearMap.rTensor_zero, LinearMap.lTensor_zero, add_zero]
 

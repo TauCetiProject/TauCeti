@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.CompactSupport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
-import TauCeti.Analysis.Calculus.FDeriv.Submodule
+import TauCeti.Geometry.Symplectic.Area.Basic
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem
@@ -69,29 +69,20 @@ theorem integral_symplecticForm_fderiv_prod_Icc_eq_zero
       ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) = 0 := by
   let B := ω.toBilinForm.toContinuousBilinearMap
   have hB (v w : V) : B v w = ω v w := by simp [B]
-  -- Along the interior of either horizontal side, differentiating the boundary condition
-  -- keeps the tangent vector in the closed isotropic subspace.
+  -- Along either horizontal side, the partial derivative in `s` is the derivative of the boundary
+  -- curve, which stays in the closed isotropic subspace.
   have hhorizontal {e : ℝ} (he : e ∈ Icc c d) {L : Submodule ℝ V}
       (hL : ω.IsIsotropic L) (hline : ∀ s ∈ Icc a b, u (s, e) ∈ L) :
       (∫ s in a..b, B (u (s, e)) (fderiv ℝ u (s, e) stdComplexLineReal)) = 0 := by
-    calc
-      _ = ∫ _s in a..b, (0 : ℝ) := by
-        apply intervalIntegral.integral_congr_Ioo_of_le hab
-        intro s hs
-        have hp : HasDerivAt (fun r : ℝ ↦ ((r, e) : ℝ × ℝ)) stdComplexLineReal s := by
-          rw [stdComplexLineReal_eq]
-          exact (hasDerivAt_id s).prodMk (hasDerivAt_const s e)
-        have hd := ((hu (s, e) ⟨Ioo_subset_Icc_self hs, he⟩).differentiableAt
-          (by norm_num)).hasFDerivAt.comp_hasDerivAt s hp
-        have htangent : fderiv ℝ u (s, e) stdComplexLineReal ∈ L := by
-          have hmem : ∀ᶠ r in 𝓝 s, u (r, e) - u (s, e) ∈ L := by
-            filter_upwards [Icc_mem_nhds hs.1 hs.2] with r hr
-            exact L.sub_mem (hline r hr) (hline s (Ioo_subset_Icc_self hs))
-          simpa using hd.hasFDerivAt.apply_mem_of_eventually_sub_mem
-            L.isClosed_of_finiteDimensional hmem (1 : ℝ)
-        simpa only [hB] using
-          isIsotropic_iff.mp hL _ (hline s (Ioo_subset_Icc_self hs)) _ htangent
-      _ = 0 := intervalIntegral.integral_zero
+    rw [← ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL) hab hline]
+    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    rw [uIcc_of_le hab] at hs
+    have hp : HasDerivAt (fun r : ℝ ↦ ((r, e) : ℝ × ℝ)) stdComplexLineReal s := by
+      rw [stdComplexLineReal_eq]
+      exact (hasDerivAt_id s).prodMk (hasDerivAt_const s e)
+    have hd : HasDerivAt (fun s ↦ u (s, e)) (fderiv ℝ u (s, e) stdComplexLineReal) s :=
+      ((hu (s, e) ⟨hs, he⟩).differentiableAt (by norm_num)).hasFDerivAt.comp_hasDerivAt s hp
+    rw [hB, hd.deriv]
   have hvertical {s : ℝ} (hline : ∀ t ∈ Icc c d, u (s, t) = 0) :
       (∫ t in c..d, B (u (s, t)) (fderiv ℝ u (s, t) stdComplexLineImag)) = 0 := by
     apply intervalIntegral.integral_zero_ae

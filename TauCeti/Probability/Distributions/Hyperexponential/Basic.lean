@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Categorical.Basic
 public import TauCeti.Probability.Distributions.Exponential.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Distributions.Exponential.Measurability
@@ -248,15 +248,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A variable with a hyperexponential law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_hyperexponentialMeasure (hX : HasLaw X (hyperexponentialMeasure p r) P) :
     HasPDF X P volume := by
-  exact hasPDF_of_hasLaw_withDensity (measurable_hyperexponentialPDF p r).aemeasurable
-    (by rwa [hyperexponentialMeasure_eq_withDensity] at hX)
+  exact HasLaw.hasPDF (by rwa [hyperexponentialMeasure_eq_withDensity] at hX)
+    (measurable_hyperexponentialPDF p r).aemeasurable
 
 /-- The canonical pdf agrees almost everywhere with the named hyperexponential density. -/
 theorem pdf_eq_hyperexponentialPDF_of_hasLaw_hyperexponentialMeasure
     (hX : HasLaw X (hyperexponentialMeasure p r) P) :
     pdf X P volume =ᵐ[volume] hyperexponentialPDF p r := by
-  exact pdf_eq_of_hasLaw_withDensity (measurable_hyperexponentialPDF p r).aemeasurable
-    (by rwa [hyperexponentialMeasure_eq_withDensity] at hX)
+  exact HasLaw.pdf_eq (by rwa [hyperexponentialMeasure_eq_withDensity] at hX)
+    (measurable_hyperexponentialPDF p r).aemeasurable
 
 /-- The Radon--Nikodym derivative is the named density. -/
 theorem rnDeriv_hyperexponentialMeasure (p : StdSimplex ℝ≥0 ι) (r : ι → ℝ) :

@@ -13,6 +13,8 @@ public import TauCeti.FieldTheory.PurelyInseparable.TensorProduct
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.RingTheory.Smooth.Regular
 
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.Descent
@@ -38,6 +40,8 @@ is a field, hence regular, but `L ⊗[k] L` is not reduced, so `L` is not geomet
   regular ring.
 * `TauCeti.Excellence.GeometricallyRegular.isRegularRing_tensorProduct'`: the base change to a
   finite purely inseparable extension in any universe is a regular ring.
+* `TauCeti.Excellence.GeometricallyRegular.isRegularRing_tensorProduct_of_finite`: base change
+  to any finite field extension is a regular ring.
 * `AlgEquiv.geometricallyRegular`: geometric regularity is invariant under isomorphisms of
   `k`-algebras.
 * `TauCeti.Excellence.GeometricallyRegular.of_faithfullyFlat`: geometric regularity descends
@@ -113,6 +117,30 @@ theorem isRegularRing_tensorProduct' [GeometricallyRegular k B] (L : Type*) [Fie
   have : Module.Finite k (Shrink.{u} L) := .equiv e.symm.toLinearEquiv
   have : IsPurelyInseparable k (Shrink.{u} L) := e.symm.isPurelyInseparable
   exact .of_ringEquiv (Algebra.TensorProduct.congr e AlgEquiv.refl).toRingEquiv
+
+/-- Base change of a geometrically regular `k`-algebra `B` along a finite field extension
+`L / k` is a regular ring (Stacks, Lemma 10.166.1). -/
+theorem isRegularRing_tensorProduct_of_finite [GeometricallyRegular k B] (L : Type*)
+    [Field L] [Algebra k L] [Module.Finite k L] : IsRegularRing (L ⊗[k] B) := by
+  -- In the normal closure, separate the purely inseparable and Galois steps.
+  let E := IntermediateField.normalClosure k L (AlgebraicClosure L)
+  let M := IntermediateField.fixedField (⊤ : Subgroup (E ≃ₐ[k] E))
+  have : IsPurelyInseparable k M := IntermediateField.isPurelyInseparable_fixedField_top k E
+  have : IsGalois M E := IsGalois.of_fixed_field E (⊤ : Subgroup (E ≃ₐ[k] E))
+  have : IsRegularRing (M ⊗[k] B) := isRegularRing_tensorProduct' M
+  have : Algebra.FormallyEtale M E := .of_isSeparable M E
+  have : Algebra.Etale M E :=
+    ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  have : IsRegularRing (B ⊗[k] E) := by
+    let e := (Algebra.TensorProduct.comm M (M ⊗[k] B) E).trans
+      (Algebra.TensorProduct.cancelBaseChange k M M E B)
+    -- Select the ring structure for the tensor product of the two algebra modules.
+    refine @IsRegularRing.of_ringEquiv _
+      (Algebra.TensorProduct.instCommRing (R := M) (A := M ⊗[k] B) (B := E)) _ _
+      (e.toRingEquiv.trans (Algebra.TensorProduct.comm k E B).toRingEquiv) ?_
+    exact IsRegularRing.of_smooth (R := M ⊗[k] B)
+  have hDesc : IsRegularRing (B ⊗[k] L) := IsRegularRing.tensorProduct_of_faithfullyFlat B E
+  exact .of_ringEquiv (Algebra.TensorProduct.comm k B L).toRingEquiv
 
 /-- Geometric regularity is invariant under isomorphisms of `k`-algebras. -/
 theorem _root_.AlgEquiv.geometricallyRegular (e : B ≃ₐ[k] B') [GeometricallyRegular k B] :

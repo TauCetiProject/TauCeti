@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The Mahler derivation of power series
@@ -25,8 +24,9 @@ because `d/dX (exp X) = exp X = 1 + (exp X - 1)`. Consequently the constant coef
 `∂ ^ k F` is `k !` times the `k`-th coefficient of `F (exp X - 1)`, which is how the moments of a
 measure are read off from the exponential substitution in its Amice transform.
 
-For an exponent `r` in any binomial ring, such as `ℤ` or `ℤ_[p]`, the binomial series `(1 + X) ^ r`
-is an eigenvector: `∂ ((1 + X) ^ r) = r (1 + X) ^ r`.
+For `r` in a binomial ring acting on `R` as a module, the series `F` with coefficients
+`Ring.choose r n • (1 : R)` is an eigenvector: `∂ F = r • F`. For an algebra action, this is
+the usual binomial series interpreted as `(1 + X) ^ r`.
 
 The logarithmic derivative of `∂` is the weighted logarithmic derivative `Δ f = (1 + X) f' f⁻¹` of a
 unit `f` of `R⟦X⟧`, over any commutative ring `R`. It is a homomorphism from the multiplicative
@@ -49,7 +49,8 @@ turned into measures.
 * `PowerSeries.derivative_subst_exp_sub_one`: `d/dX (F (exp X - 1)) = (∂ F) (exp X - 1)`.
 * `PowerSeries.constantCoeff_iterate_mahlerDerivation`: the constant coefficient of `∂ ^ k F`
   is `k !` times the `k`-th coefficient of `F (exp X - 1)`.
-* `PowerSeries.mahlerDerivation_binomialSeries`: `∂ ((1 + X) ^ r) = r (1 + X) ^ r`.
+* `PowerSeries.mahlerDerivation_binomialSeries`: `∂ F = r • F` for the series with coefficients
+  `Ring.choose r n • (1 : R)`.
 * `PowerSeries.mahlerLogDeriv_mul`, `PowerSeries.mahlerLogDeriv_zpow`: `Δ (f g) = Δ f + Δ g` and
   `Δ (f ^ n) = n Δ f`.
 * `PowerSeries.mahlerLogDeriv_eq_zero_iff`: without additive torsion, `Δ f = 0` exactly for
@@ -156,32 +157,49 @@ end Exp
 
 section Binomial
 
-variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [BinomialRing S] [Algebra S R]
+variable {R : Type*} [CommSemiring R] {S : Type*} [CommRing S] [BinomialRing S] [Module S R]
 
-/-- The Mahler derivation has the binomial series `(1 + X) ^ r` as eigenvector with eigenvalue
-`r`, for an exponent `r` in any binomial ring, for instance `ℤ` or `ℤ_[p]`. -/
+/-- The series with coefficients `Ring.choose r n • (1 : R)` is an eigenvector of the Mahler
+derivation for the scalar action of `r`. For an algebra action, it is the binomial series
+interpreted as `(1 + X) ^ r`. -/
 @[simp]
 theorem mahlerDerivation_binomialSeries (r : S) :
     mahlerDerivation R (binomialSeries R r) = r • binomialSeries R r := by
   ext n
-  -- Act by `r` on coefficients first, then write both scalar actions through `algebraMap`.
+  -- Apply the binomial recurrence in `S` to the vector `1 : R`.
   simp only [coeff_mahlerDerivation, binomialSeries_coeff, coeff_smul]
-  simp only [Algebra.smul_def, mul_one]
-  have h := congrArg (algebraMap S R) (TauCeti.Ring.add_one_nsmul_choose_add_one r n)
-  rw [nsmul_eq_mul, map_mul, map_mul, map_sub, map_natCast] at h
-  push_cast at h
-  linear_combination h
+  have hrec := _root_.Ring.choose_smul_choose r (n := n + 1) (k := n) (Nat.le_succ n)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
+  have h : (n + 1) • _root_.Ring.choose r (n + 1) +
+      n • _root_.Ring.choose r n = r * _root_.Ring.choose r n := by
+    rw [hrec]
+    rw [nsmul_eq_mul]
+    ring
+  have h' := congrArg ((smulAddHom S R).flip 1) h
+  simp only [map_add, map_nsmul, AddMonoidHom.flip_apply, smulAddHom_apply] at h'
+  rw [mul_smul] at h'
+  simpa only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using h'
+
+end Binomial
+
+section BinomialNat
+
+variable {R : Type*} [CommSemiring R]
 
 /-- The Mahler derivation of `(1 + X) ^ m` is `m (1 + X) ^ m`, including for `m = 0`. -/
 theorem mahlerDerivation_one_add_X_pow (m : ℕ) :
     mahlerDerivation R ((1 + X) ^ m) = m • (1 + X : R⟦X⟧) ^ m := by
-  have h := mahlerDerivation_binomialSeries (R := R) ((m : ℕ) : ℤ)
-  rw [binomialSeries_nat] at h
-  rw [h]
-  ext n
-  simp
+  cases m with
+  | zero => simp
+  | succ m =>
+    rw [mahlerDerivation_apply, derivative_pow]
+    simp only [map_add, derivative_one, derivative_X, zero_add, Nat.succ_sub_one,
+      mul_one, nsmul_eq_mul]
+    rw [pow_succ]
+    ring
 
-end Binomial
+end BinomialNat
 
 /-! ## The logarithmic derivative of units -/
 

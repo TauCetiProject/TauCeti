@@ -22,9 +22,12 @@ the inclusion `B → H`. There are two natural maps out of `H ⊗[B] H`:
 
 This file proves that the second map is the first followed by the quotient `H/J → H/I`.
 Consequently the canonical map is injective exactly when `J = I`. Since the canonical map is
-always surjective, this is also exactly when it is an isomorphism. Thus the missing equality in
-the Hopf ideal--Hopf subalgebra correspondence is reduced to the injectivity part of the usual
-canonical-map criterion.
+always surjective, this is also exactly when it is an isomorphism.
+
+Both sides of this criterion hold for every normal Hopf ideal over a field: the equality `J = I`
+is `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`, and the bijectivity of the canonical
+map is `TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`. Both are proved in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel`.
 
 ## References
 

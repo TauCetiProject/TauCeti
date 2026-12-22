@@ -44,6 +44,7 @@ Mathlib's homotopy lifting for the covering `Circle.exp` lifts the normalized lo
   a loop read as a circle map has its degree, and `w ↦ z * w ^ n` has degree `n`.
 * `ContinuousMap.circleDegree_const`, `ContinuousMap.circleDegree_id`: constant maps have degree
   `0` and the identity has degree `1`.
+* `ContinuousMap.circleDegree_mul`: degrees add under pointwise products.
 * `Circle.freeLoopHomotopyEquiv_apply`: the equivalence is `f ↦ (f.circleDegree, f 1)`.
 * `Circle.freeLoopHomotopyEquiv_toCircle`: a loop `γ` at `x`, read as a circle map, goes to
   `(degree γ, x)`.
@@ -275,6 +276,13 @@ theorem _root_.ContinuousMap.circleDegree_const (z : Circle) :
 theorem _root_.ContinuousMap.circleDegree_id : (ContinuousMap.id Circle).circleDegree = 1 :=
   ((ContinuousMap.id Circle).circleDegree_eq_degree expLoop fun t ↦ by
     simp [unitToCircle_apply]).trans degree_expLoop
+
+/-- The degree of the pointwise product of two circle maps is the sum of their degrees. -/
+@[simp]
+theorem _root_.ContinuousMap.circleDegree_mul (f g : C(Circle, Circle)) :
+    (f * g).circleDegree = f.circleDegree + g.circleDegree :=
+  ((f * g).circleDegree_eq_degree (f.toBasedLoop.mul g.toBasedLoop) fun _ ↦ by
+    simp [Path.mul_apply]).trans (degree_mul _ _)
 
 /-- **Homotopy invariance of the degree.** Homotopic circle maps have the same degree. -/
 theorem _root_.ContinuousMap.Homotopic.circleDegree_eq {f g : C(Circle, Circle)}

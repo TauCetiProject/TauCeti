@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -216,11 +217,7 @@ theorem integral_sup'_mul_seminorm_le_integral_seminorm_sum_smul_gaussianReal
   let q : Seminorm ℝ (s → ℝ) := p.comp (∑ i : s, (LinearMap.proj i).smulRight (v i))
   have hsup (ω : Ω) : s.sup' hs (fun i ↦ |g i ω| * p (v i)) =
       Finset.univ.sup' Finset.univ_nonempty (fun i : s ↦ |g i ω| * p (v i)) :=
-    le_antisymm
-      (Finset.sup'_le hs _ fun i hi ↦
-        Finset.le_sup' (fun j : s ↦ |g j ω| * p (v j)) (Finset.mem_univ ⟨i, hi⟩))
-      (Finset.sup'_le Finset.univ_nonempty _ fun i _ ↦
-        Finset.le_sup' (fun j ↦ |g j ω| * p (v j)) i.property)
+    (Finset.sup'_coe_sort hs fun i ↦ |g i ω| * p (v i)).symm
   have hsum (ω : Ω) : p (∑ i ∈ s, g i ω • v i) = q (fun i : s ↦ g i ω) := by
     simp [q, LinearMap.sum_apply, ← Finset.sum_coe_sort s]
   have hM_cont : Continuous

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.LocalRing
+import TauCeti.RingTheory.Jacobson.Associated
 
 /-!
 # Elements of a local domain of dimension at most one
@@ -47,3 +48,23 @@ theorem radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one
     exact (IsLocalRing.eq_maximalIdeal (hJp.isMaximal_of_ne_bot hJ0)).ge
 
 end TauCeti
+
+namespace TauCeti.IsLocalRing
+
+open _root_.IsLocalRing
+
+/-- In a local domain of dimension at most one with finitely generated maximal ideal, sufficiently
+high maximal-ideal adic approximations to a nonzero element are associates of that element. -/
+theorem exists_pow_maximalIdeal_associated_of_ringKrullDim_le_one {R : Type*} [CommRing R]
+    [IsLocalRing R] [IsDomain R] (hdim : ringKrullDim R ≤ 1)
+    (hfg : (maximalIdeal R).FG) (a : R) (ha : a ≠ 0) :
+    ∃ n : ℕ, ∀ c : R, c - a ∈ maximalIdeal R ^ n → Associated a c := by
+  apply Ideal.exists_pow_associated_of_le_radical_span_singleton _ hfg
+    (ringJacobson_eq_maximalIdeal R).ge
+  by_cases ham : a ∈ maximalIdeal R
+  · rw [TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ham ha]
+  · have hu : IsUnit a := notMem_maximalIdeal.mp ham
+    rw [Ideal.span_singleton_eq_top.mpr hu, Ideal.radical_top]
+    exact le_top
+
+end TauCeti.IsLocalRing

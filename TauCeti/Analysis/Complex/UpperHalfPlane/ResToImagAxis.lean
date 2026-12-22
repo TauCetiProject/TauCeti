@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Geometry.Manifold.Notation
 public import TauCeti.Analysis.Asymptotics.MvPolynomial
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
 # Restriction of a function on the upper half-plane to the imaginary axis
@@ -40,6 +41,7 @@ constant is not determined by the goal.
 
 * `UpperHalfPlane.resToImagAxis_of_pos`, `resToImagAxis_of_nonpos`: the characteristic
   equations of the restriction.
+* `UpperHalfPlane.eq_of_resToImagAxis_eq`: the restriction determines a holomorphic function.
 * `UpperHalfPlane.resToImagAxis_zero`, `_add`, `_neg`, `_sub`, `_mul`, `_smul`: the
   restriction commutes with the pointwise operations, unconditionally.
 * `UpperHalfPlane.differentiableAt_resToImagAxis`: the restriction is real-differentiable at
@@ -50,6 +52,8 @@ constant is not determined by the goal.
   imaginary axis at `+∞`.
 * `UpperHalfPlane.isBigO_aeval_num_denom`: along the imaginary axis, a polynomial in the
   numerator and denominator of a Möbius transformation grows at most polynomially.
+
+## Provenance
 
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/ResToImagAxis.lean`, Chris Birkbeck,
@@ -83,6 +87,22 @@ theorem resToImagAxis_of_pos (F : ℍ → ℂ) {t : ℝ} (ht : 0 < t) :
 @[simp]
 theorem resToImagAxis_of_nonpos (F : ℍ → ℂ) {t : ℝ} (ht : t ≤ 0) :
     resToImagAxis F t = 0 := dite_eq_right (not_lt.mpr ht)
+
+/-- Holomorphic functions on the upper half-plane are determined by their restriction to the
+positive imaginary axis. -/
+theorem eq_of_resToImagAxis_eq {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g)
+    (h : resToImagAxis f = resToImagAxis g) : f = g := by
+  let axis (t : Set.Ioi (0 : ℝ)) : ℍ :=
+    ⟨Complex.I * (t : ℝ), by simpa only [I_mul_im, ofReal_re, Set.mem_Ioi] using t.property⟩
+  have hcont : Continuous axis := continuous_induced_rng.mpr (by dsimp [axis]; fun_prop)
+  have hinj : Function.Injective axis := fun _ _ he ↦
+    Subtype.ext (by simpa [axis, im] using congrArg im he)
+  let one : Set.Ioi (0 : ℝ) := ⟨1, zero_lt_one⟩
+  have ht : Tendsto axis (𝓝[≠] one) (𝓝[≠] (axis one)) :=
+    hcont.continuousWithinAt.tendsto_nhdsWithin fun _ ht ↦ hinj.ne ht
+  refine sub_eq_zero.mp (eq_zero_of_frequently (hf.sub hg) (ht.frequently ?_))
+  apply (Eventually.of_forall fun t ↦ ?_).frequently
+  exact sub_eq_zero.mpr (by simpa [axis, resToImagAxis_of_pos _ t.property] using congrFun h t)
 
 /-! ### The restriction commutes with the pointwise operations
 
@@ -176,6 +196,12 @@ theorem isBigO_aeval_num_denom {R : Type*} [CommSemiring R] [Algebra R ℂ]
 @[fun_prop]
 def RealOnImagAxis (F : ℍ → ℂ) : Prop :=
   ∀ t : ℝ, 0 < t → (resToImagAxis F t).im = 0
+
+/-- A function is real-valued on the positive imaginary axis exactly when the imaginary part
+of its restriction vanishes at every positive parameter. -/
+theorem realOnImagAxis_iff (F : ℍ → ℂ) :
+    RealOnImagAxis F ↔ ∀ t : ℝ, 0 < t → (resToImagAxis F t).im = 0 :=
+  Iff.rfl
 
 /-- `F` is real and strictly positive on the positive imaginary axis. -/
 @[fun_prop]

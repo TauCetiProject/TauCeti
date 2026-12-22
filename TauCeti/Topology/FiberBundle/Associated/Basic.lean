@@ -41,6 +41,10 @@ exactly when the pairs differ by the action (`TauCeti.AssociatedBundle.mk_eq_mk_
 associated bundle is homeomorphic to the quotient of `P × F` by the orbit relation
 (`TauCeti.AssociatedBundle.quotientHomeomorph`).
 
+Any scalar action on `F` commuting with the action of `G` descends to the associated fibres.
+It acts by `m • [p, v] = [p, m • v]` (`TauCeti.AssociatedBundle.smul_mk`), independently of
+the choice of representative.
+
 ## Main definitions
 
 * `TauCeti.associatedBundleCore G P F`: the fibre bundle core glued from the transition functions
@@ -187,6 +191,31 @@ noncomputable def mk {b : B} (p : P b) (v : F) : AssociatedBundle G P F b :=
 theorem mk_def {b : B} (p : P b) (v : F) :
     mk G p v = @HSMul.hSMul G F F _ (trivializationAt G P b ⟨b, p⟩).2 v := (rfl)
 
+-- Commutation ensures independence of the representative. The stored coordinate alone
+-- does not need the proof. Prefer actions supplied by an existing module structure.
+/-- A scalar action commuting with the structure group acts on the associated fibres. -/
+instance (priority := 50) instSMul {M : Type*} [SMul M F] [_comm : SMulCommClass G M F]
+    (b : B) : SMul M (AssociatedBundle G P F b) :=
+  (associatedBundleCore G P F).smulFiber M b
+
+/-- A commuting scalar acts on the model coordinate of a class. This is an explicit rewrite
+rule because the vector bundle API simplifies scalar multiplication in the reverse direction. -/
+theorem smul_mk {M : Type*} [SMul M F] [SMulCommClass G M F] {b : B}
+    (p : P b) (m : M) (v : F) : m • mk G p v = mk G p (m • v) := by
+  rw [FiberBundleCore.fiber_smul, mk_def, mk_def]
+  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 m v).symm
+
+/-- A commuting monoid action acts on the associated fibres. -/
+instance (priority := 50) instMulAction {M : Type*} [Monoid M] [MulAction M F]
+    [_comm : SMulCommClass G M F] (b : B) : MulAction M (AssociatedBundle G P F b) :=
+  (associatedBundleCore G P F).mulActionFiber M b
+
+/-- Right multiplication on the model fibre descends when it commutes with the action of `G`. -/
+@[simp]
+theorem op_smul_mk [Mul F] [SMulCommClass G Fᵐᵒᵖ F] {b : B} (p : P b) (v w : F) :
+    op w • mk G p v = mk G p (v * w) := by
+  rw [smul_mk, op_smul_eq_mul]
+
 /-- **The charts of the associated bundle.** In the preferred trivialization at `b'`, the class
 `[p, v]` over a point `b` of its base set has coordinate `(e p).2 • v`, where
 `e = trivializationAt G P b'`. -/
@@ -215,6 +244,14 @@ theorem trivializationAt_mk_inv_smul_snd {b' b : B}
     (trivializationAt F (AssociatedBundle G P F) b'
         ⟨b, mk G p ((trivializationAt G P b' ⟨b, p⟩).2⁻¹ • v)⟩).2 = v := by
   rw [trivializationAt_mk_snd hb, smul_inv_smul]
+
+/-- In the preferred trivialization at `b'`, the class `[p, v]` has coordinate `v` when `p` is the
+point of `P` with coordinate `1` in the preferred trivialization of `P` at `b'`. -/
+theorem trivializationAt_mk_symm_one_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : F) :
+    (trivializationAt F (AssociatedBundle G P F) b'
+        ⟨b, mk G ((trivializationAt G P b').symm b 1) v⟩).2 = v := by
+  rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
 
 /-- **The classes are the orbits of the action.** The classes of `(p • g, v)` and of
 `(p, g • v)` agree. -/

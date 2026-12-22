@@ -89,7 +89,7 @@ theorem rectifiableSignedArea_eq_or_eq_neg_of_image_eq_sphere (hcont : Continuou
       himage ▸ (subsingleton_Icc_of_ge (not_lt.1 hba)).image γ
     have h := hsub (show c + r ∈ sphere c r by simp [abs_of_pos hr])
       (show c - r ∈ sphere c r by simp [abs_of_pos hr])
-    have h' := congrArg re h
+    have h' := congrArg Complex.re h
     simp only [add_re, sub_re, ofReal_re] at h'
     linarith
   obtain ⟨θ, hθ, hγθ⟩ := hcont.exists_continuousOn_circleMap_comp_eqOn

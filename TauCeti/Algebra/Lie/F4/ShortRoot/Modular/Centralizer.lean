@@ -210,7 +210,7 @@ private theorem f4CartanCoordinates_eq_zero
     (f4ModularRootVector β) (Sum.inl (f4KillingRootLabel β))
   have hzero : f4ModularChevalleyBasis.repr
       ⁅X, f4ModularRootVector β⁆ (Sum.inl (f4KillingRootLabel β)) = 0 := by
-    simp only [hcentral β hβ, map_zero, Finsupp.zero_apply]
+    simp only [hcentral β hβ, map_zero, zero_apply]
   have htotal : (∑ i : f4ChevalleyIndex,
       f4ModularChevalleyBasis.repr X i *
         f4ModularChevalleyBasis.repr
@@ -262,7 +262,7 @@ private theorem f4ModularChevalleyBasis_repr_eq_zero_of_long
     (f4ModularRootVector β) (Sum.inl (f4KillingRootLabel γ))
   have hzero : f4ModularChevalleyBasis.repr
       ⁅X, f4ModularRootVector β⁆ (Sum.inl (f4KillingRootLabel γ)) = 0 := by
-    simp only [hcentral β hβ, map_zero, Finsupp.zero_apply]
+    simp only [hcentral β hβ, map_zero, zero_apply]
   have hsingle := f4ModularChevalleyBasis_sum_lie_eq_long_coordinate
     X α β γ hγ hbracket
   exact hsingle ▸ hsum.symm.trans hzero

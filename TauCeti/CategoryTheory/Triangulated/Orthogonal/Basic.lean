@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Right orthogonality of third vertices of triangles
@@ -75,31 +77,22 @@ morphism to any shift of `M` if and only if precomposition with `X₁ ⟶ X₂` 
 theorem forall_hom_shift_eq_zero_iff {T : Triangle D} (hT : T ∈ distTriang D) (M : D) :
     (∀ (n : ℤ) (φ : T.obj₃ ⟶ M⟦n⟧), φ = 0) ↔
       ∀ n : ℤ, Function.Bijective fun g : T.obj₂ ⟶ M⟦n⟧ ↦ T.mor₁ ≫ g := by
-  -- Shifting by `1` identifies morphisms `X ⟶ M⟦n⟧` with morphisms `X⟦1⟧ ⟶ M⟦n + 1⟧`.
-  let e (n : ℤ) : (M⟦n⟧)⟦(1 : ℤ)⟧ ≅ M⟦n + 1⟧ := (shiftFunctorAdd' D n 1 (n + 1) rfl).symm.app M
   constructor
   · intro h n
-    refine ⟨fun g₁ g₂ hg ↦ ?_, fun k ↦ ?_⟩
-    · dsimp only at hg
-      rw [← sub_eq_zero]
-      obtain ⟨φ, hφ⟩ := Triangle.yoneda_exact₂ T hT (g₁ - g₂) (by rw [Preadditive.comp_sub, hg,
-        sub_self])
-      rw [hφ, h n φ, comp_zero]
-    · -- `k` extends along `X₁ ⟶ X₂` since its composite with `X₃⟦-1⟧ ⟶ X₁` vanishes.
-      have hrot := inv_rot_of_distTriang T hT
-      have key (k' : T.invRotate.obj₂ ⟶ M⟦n⟧) : ∃ g, k' = T.invRotate.mor₂ ≫ g :=
-        Triangle.yoneda_exact₂ _ hrot k' (by
-          apply (shiftFunctor D (1 : ℤ)).map_injective
-          rw [Functor.map_zero, ← cancel_mono (e n).hom, zero_comp]
-          have h' := h (n + 1) (((shiftFunctorCompIsoId D (-1 : ℤ) 1 (by lia)).app T.obj₃).inv ≫
-            (T.invRotate.mor₁ ≫ k')⟦1⟧' ≫ (e n).hom)
-          exact (Iso.cancel_iso_inv_left _ _ _).1 (h'.trans comp_zero.symm))
-      obtain ⟨g, hg⟩ := key k
-      exact ⟨g, hg.symm⟩
+    refine ⟨T.mor₁_comp_injective hT (h n), fun k ↦ ?_⟩
+    -- Every map `X₃ ⟶ M⟦n⟧⟦1⟧` vanishes, through `M⟦n⟧⟦1⟧ ≅ M⟦n + 1⟧`, so every map
+    -- `X₃⟦-1⟧ ⟶ M⟦n⟧` does.
+    have h₃ : ∀ φ : T.obj₃⟦(-1 : ℤ)⟧ ⟶ M⟦n⟧, φ = 0 :=
+      (forall_shift_hom_eq_zero_iff T.obj₃ (M⟦n⟧) (neg_add_cancel (1 : ℤ))).2 fun φ ↦ by
+        rw [← cancel_mono ((shiftFunctorAdd' D n 1 (n + 1) rfl).symm.app M).hom, zero_comp]
+        exact h (n + 1) _
+    -- `k` extends along `X₁ ⟶ X₂` since its composite with `X₃⟦-1⟧ ⟶ X₁` vanishes: exactness of
+    -- `Hom(-, M⟦n⟧)` along `T.invRotate`, whose first vertex is `X₃⟦-1⟧` and whose second map is
+    -- `T.mor₁`, by definition of `Triangle.invRotate`
+    exact (Triangle.exact_leftComp (inv_rot_of_distTriang T hT) (M⟦n⟧) k).1 (h₃ _)
   · intro h n φ
-    -- The composite `X₂ ⟶ X₃ ⟶ M⟦n⟧` vanishes on `X₁`, so it is zero.
-    have h₂ : T.mor₂ ≫ φ = 0 :=
-      (h n).1 (by dsimp only; rw [comp_distTriang_mor_zero₁₂_assoc _ hT, comp_zero, zero_comp])
+    -- The composite `X₂ ⟶ X₃ ⟶ M⟦n⟧` vanishes since precomposition with `X₁ ⟶ X₂` is injective.
+    have h₂ : T.mor₂ ≫ φ = 0 := (T.mor₁_comp_injective_iff hT).1 (h n).1 φ
     obtain ⟨ψ, rfl⟩ := Triangle.yoneda_exact₃ T hT φ h₂
     -- `ψ : X₁⟦1⟧ ⟶ M⟦n⟧` extends along `X₁⟦1⟧ ⟶ X₂⟦1⟧`.
     let e' : M⟦n⟧ ≅ (M⟦n - 1⟧)⟦(1 : ℤ)⟧ := (shiftFunctorAdd' D (n - 1) 1 n (by lia)).app M

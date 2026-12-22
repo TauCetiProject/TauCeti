@@ -49,6 +49,8 @@ interval up to its endpoints, so no extension of the geodesic beyond its interva
   interior parameters, the all-time form `TauCeti.Manifold.IsGeodesicCurve.contMDiff_infty` and
   the velocity-lift form
   `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_infty`.
+* `TauCeti.Manifold.IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero`: an all-time
+  geodesic's velocity lift is smooth and its acceleration vanishes.
 
 ## References
 
@@ -208,7 +210,7 @@ theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [IsManifol
   have : IsManifold I (2 + 1) M := IsManifold.of_le (n := 3) (by norm_num)
   let _ : ContMDiffVectorBundle 2 E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  have hz2 := contMDiffOn_two_of_isMIntegralCurveOn hs hz
+  have hz2 := contMDiffOn_two_of_isMIntegralCurveOn hz
     (fun _ _ ↦ (contMDiff_one_geodesicSpray (I := I) (M := M)).contMDiffAt)
   have hbase : ContMDiffOn 𝓘(ℝ, ℝ) I 2 (fun t ↦ (z t).proj) s :=
     (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x)
@@ -323,6 +325,20 @@ theorem IsGeodesicCurve.contMDiff_infty
     {γ : ℝ → M} (h : IsGeodesicCurve I γ) :
     ContMDiff 𝓘(ℝ, ℝ) I ∞ γ :=
   contMDiffOn_univ.1 (isGeodesicCurveOn_univ.2 h).contMDiffOn_infty
+
+/-- A geodesic velocity field is smooth and parallel. -/
+theorem IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero
+    [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {γ : ℝ → M} (hγ : IsGeodesicCurve I γ) :
+    ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+        (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) t ∧
+      alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) t = 0 := by
+  intro t
+  refine ⟨?_, ?_⟩
+  · exact ((hγ.contMDiff_infty.contMDiff_curveVelocityLift (m := ∞) (by simp)).congr
+      fun t ↦ (curveVelocityLift_apply (I := I) γ t).symm).contMDiffAt
+  · simpa only [acceleration_def] using hγ.acceleration_eq_zero t
+
 
 end TauCeti.Manifold
 

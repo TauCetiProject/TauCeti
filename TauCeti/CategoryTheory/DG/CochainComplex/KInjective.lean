@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
 public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
 public import TauCeti.AlgebraicTopology.DGNerve.HomotopyGroups
+public import TauCeti.AlgebraicTopology.DGNerve.Zero
 public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
 public import TauCeti.CategoryTheory.DG.QuasiEquivalence
+import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 
 /-!
 # The K-injective DG model of the derived category
@@ -40,6 +43,11 @@ mapping spaces of a differential graded nerve with the computation of morphisms 
 complex (`TauCeti.linearHomComplexHomologyLinearEquivOfIsKInjective`). It needs no K-injective
 resolutions of other complexes.
 
+The zero objects of the enhancement are the acyclic K-injective complexes, which are
+contractible: a K-injective complex is a zero vertex of the differential graded nerve exactly when
+it is acyclic (`TauCeti.KInjectiveDGCategory.isZeroVertex_iff_acyclic`), so this nerve is pointed
+(`TauCeti.KInjectiveDGCategory.hasZeroVertex`).
+
 ## Main definitions
 
 * `TauCeti.KInjectiveDGCategory C`: the full DG subcategory of K-injective cochain complexes.
@@ -61,6 +69,8 @@ resolutions of other complexes.
 * `TauCeti.KInjectiveDGCategory.rightMappingSpacePiZeroEquiv` and
   `TauCeti.KInjectiveDGCategory.rightMappingSpacePiAddEquiv`: the homotopy groups of the mapping
   spaces are the morphisms `K ⟶ L⟦-i⟧` in the derived category.
+* `TauCeti.KInjectiveDGCategory.isZeroVertex_iff_acyclic`: the zero vertices are the acyclic
+  K-injective complexes.
 
 ## References
 
@@ -88,6 +98,11 @@ abbrev KInjectiveDGCategory :=
 
 namespace KInjectiveDGCategory
 
+variable {C} in
+/-- The underlying complex of an object of the K-injective DG category is K-injective. -/
+instance isKInjective_obj (K : KInjectiveDGCategory C) : K.obj.IsKInjective :=
+  K.property
+
 variable [Linear R C]
 
 /-- A chain map between K-injective complexes gives a closed degree-zero morphism in their
@@ -99,6 +114,24 @@ theorem ofHom_mem_dgCycles {K L : CochainComplex C ℤ} [K.IsKInjective]
   apply (mem_dgCycles R).2
   rw [DGFullSubcategory.dgDifferential_eq, dgDifferential_linearHomComplex]
   exact CochainComplex.HomComplex.δ_ofHom f
+
+/-- The class in `H⁰` of a composite of chain maps between K-injective complexes is the composite
+of their classes. -/
+theorem homOf_ofHom_comp {K L M : CochainComplex C ℤ} [K.IsKInjective] [L.IsKInjective]
+    [M.IsKInjective] (f : K ⟶ L) (g : L ⟶ M) :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (f ≫ g)) =
+      DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C f) ≫
+        DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C g) := by
+  rw [DGHomotopyCategory.homOf_comp]
+  refine DGHomotopyCategory.homOf_congr R _ _ ?_
+  rw [dgCompZero_def, DGFullSubcategory.dgComp_eq, ← dgCompZero_def, dgCompZero_ofHom]
+
+/-- The class in `H⁰` of the identity chain map of a K-injective complex is the identity. -/
+theorem homOf_ofHom_id (K : CochainComplex C ℤ) [K.IsKInjective] :
+    DGHomotopyCategory.homOf R _ (ofHom_mem_dgCycles R C (𝟙 K)) =
+      𝟙 (DGHomotopyCategory.of R (⟨K, ‹_›⟩ : KInjectiveDGCategory C)) := by
+  refine (DGHomotopyCategory.homOf_congr R _ _ ?_).trans (DGHomotopyCategory.homOf_dgId R _)
+  rw [DGFullSubcategory.dgId_eq, dgId_linearHomComplex]
 
 variable [HasDerivedCategory.{w} C]
 
@@ -158,8 +191,6 @@ instance : (toDerivedCategory R C).Faithful where
   map_injective {X Y} f g h := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).faithful_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     rw [toDerivedCategory_map, toDerivedCategory_map] at h
     have h' := congrArg (homotopyCategoryToDGHomotopyCategory R C).map
       ((CochainComplex.IsKInjective.Qh_map_bijective _ _).injective h)
@@ -169,8 +200,6 @@ instance : (toDerivedCategory R C).Full where
   map_surjective {X Y} g := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).full_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     obtain ⟨h, rfl⟩ := (CochainComplex.IsKInjective.Qh_map_bijective _ _).surjective g
     obtain ⟨f, hf⟩ := (DGFullSubcategory.inclusion (R := R)).mapDGHomotopyCategory.map_surjective
       (eqToHom (DGFullSubcategory.homotopyCategoryToDGHomotopyCategory_obj_eq R X).symm ≫
@@ -319,6 +348,40 @@ theorem rightMappingSpacePiZeroEquiv_apply (K L : KInjectiveDGCategory C)
           (dgNerve.rightMappingSpacePiZeroEquivHomology K L a) ≫
         (shiftFunctorZero (DerivedCategory C) ℤ).hom.app _ := by
   simp [rightMappingSpacePiZeroEquiv, Iso.homCongr_apply]
+
+/-! ### Zero vertices -/
+
+open scoped ZeroObject
+
+omit [HasDerivedCategory.{w} C] in
+/-- A K-injective complex is a zero vertex of the differential graded nerve of the K-injective
+complexes exactly when it is acyclic. An acyclic K-injective complex is contractible, so all Hom
+complexes into and out of it are acyclic; conversely, if `K` is a terminal vertex, then
+`Hom(K, K)` is exact in degree `0`, so the identity of `K` is null-homotopic. -/
+theorem isZeroVertex_iff_acyclic (K : KInjectiveDGCategory C) :
+    (dgNerve R (KInjectiveDGCategory C)).IsZeroVertex
+      ((dgNerveEquiv R (KInjectiveDGCategory C)).symm K) ↔ K.obj.Acyclic := by
+  -- The Hom complexes of the full DG subcategory are the linear Hom complexes of the underlying
+  -- complexes (`DGFullSubcategory.dgHomComplex_eq`), by `rfl`.
+  refine ⟨fun hK ↦ ?_, fun hK ↦ ?_⟩
+  · have h := (dgNerve.isTerminalVertex_iff K).1 hK.isTerminalVertex K 0 le_rfl
+    obtain ⟨h⟩ := nonempty_homotopy_zero_of_exactAt_homComplex
+      ((exactAt_linearHomComplex_iff R 0).1 h) (𝟙 K.obj)
+    exact Homotopy.acyclic h
+  · have h : Homotopy (𝟙 K.obj) 0 := CochainComplex.IsKInjective.homotopyZero (𝟙 K.obj) hK
+    exact (SSet.isZeroVertex_iff _).2
+      ⟨dgNerve.isInitialVertex_of_exactAt fun L d _ ↦
+          acyclic_linearHomComplex_of_homotopy_id_zero_left R h L.obj d,
+        (dgNerve.isTerminalVertex_iff K).2 fun L d _ ↦
+          acyclic_linearHomComplex_of_homotopy_id_zero_right R h L.obj d⟩
+
+omit [HasDerivedCategory.{w} C] in
+/-- The differential graded nerve of the K-injective complexes is pointed: the zero complex is a
+zero vertex. -/
+theorem hasZeroVertex : (dgNerve R (KInjectiveDGCategory C)).HasZeroVertex :=
+  SSet.hasZeroVertex_iff.2 ⟨_, (isZeroVertex_iff_acyclic R
+    (⟨0, CochainComplex.isKInjective_zero⟩ : KInjectiveDGCategory C)).2
+      (HomologicalComplex.acyclic_of_isZero _ (Limits.isZero_zero _))⟩
 
 end KInjectiveDGCategory
 

@@ -62,10 +62,7 @@ variable (c : CrossedSystem k D G) (f : H →* G)
 /-- The algebra map from the restricted crossed product, fixing coefficients and sending
 the basis element at `h` to the basis element at `f h`. -/
 noncomputable def comapHom : Algebra (c.comap f) →ₐ[k] Algebra c :=
-  lift (inc c) (fun h ↦ basis c (f h))
-    (fun h d ↦ by simp)
-    (fun h j ↦ by simp)
-    (by simp)
+  lift ⟨(inc c, fun h ↦ basis c (f h)), fun h d ↦ by simp, fun h j ↦ by simp, by simp⟩
 
 /-- The induced map sends a basis element to the basis element at its image index. -/
 @[simp]

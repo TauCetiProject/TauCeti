@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of minimal Stinespring dilations
@@ -103,10 +104,8 @@ theorem inner_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π 
     induction t using TensorProduct.inductionOn with
     | tmul b η =>
       calc ⟪π a (V ξ), π b (V η)⟫_ℂ
-          = ⟪V ξ, π (star a * b) (V η)⟫_ℂ := by
-              rw [← ContinuousLinearMap.adjoint_inner_right (π a),
-                ← ContinuousLinearMap.star_eq_adjoint, ← map_star,
-                ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul]
+          = ⟪V ξ, π (star a * b) (V η)⟫_ℂ :=
+              (TauCeti.inner_star_mul_right π (V ξ) (V η) a b).symm
         _ = ⟪ξ, φ (star a * b) η⟫_ℂ := by
               rw [hφ (star a * b), ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
                 ContinuousLinearMap.adjoint_inner_right]
@@ -377,7 +376,7 @@ noncomputable def prodDiagStarAlgHom :
   map_zero' := by simp
   map_add' _ _ := by simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]; abel
   commutes' _ := ContinuousLinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
-    simp [Algebra.algebraMap_eq_smul_one, mul_add]
+    simp [Algebra.algebraMap_eq_smul_one]
   map_star' _ := by
     simp [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.comp_assoc]
 

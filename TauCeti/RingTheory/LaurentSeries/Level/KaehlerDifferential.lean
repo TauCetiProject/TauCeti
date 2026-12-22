@@ -89,8 +89,19 @@ level variable `u`: the formal derivative of `K⸨X⸩` transported across `ring
 noncomputable def derivation : Derivation K (Level K d) (Level K d) :=
   let e := algEquivLaurentSeries K d
   letI : Module K K⸨X⸩ := Algebra.toModule
+  -- `e.symm` is linear for the coefficientwise `K`-action on `K⸨X⸩`, so it is made an `AlgHom`
+  -- for the `K`-algebra structure inherited from `K⟦X⟧` by hand.
+  let f : K⸨X⸩ →ₐ[K] Level K d :=
+    { (e.symm : K⸨X⸩ →+* Level K d) with
+      commutes' r := by
+        change e.symm (Algebra.algebraMap (R := K) (A := K⸨X⸩) r) = _
+        have hC : (HahnSeries.C r : K⸨X⸩) = r • (1 : K⸨X⸩) := by
+          rw [← HahnSeries.C_mul_eq_smul, mul_one]
+        rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
+          RingHom.id_apply, HahnSeries.ofPowerSeries_C, hC, map_smul, map_one,
+          Algebra.algebraMap_eq_smul_one] }
   (laurentSeriesAlgebraDerivation K).liftOfRightInverse
-    (f := e.symm) (f_inv := e) e.symm_apply_apply (by simp)
+    (f := f) (f_inv := e) e.symm_apply_apply (by simp)
 
 /-- In the level variable `u`, `Level.derivation K d` is the formal derivative of `K⸨X⸩`. -/
 @[simp]
@@ -98,7 +109,10 @@ theorem ringEquivLaurentSeries_derivation {K : Type*} [Field K] {d : ℕ+} (x : 
     ringEquivLaurentSeries K d (Level.derivation K d x) =
       derivative K (ringEquivLaurentSeries K d x) := by
   obtain ⟨y, rfl⟩ := (algEquivLaurentSeries K d).symm.surjective x
-  rw [Level.derivation, Derivation.liftOfRightInverse_apply]
+  -- `Level.derivation K d` is `e.symm ∘ d/dX ∘ e` by definition, with `e = algEquivLaurentSeries`.
+  change ringEquivLaurentSeries K d ((algEquivLaurentSeries K d).symm
+    (laurentSeriesAlgebraDerivation K
+      (algEquivLaurentSeries K d ((algEquivLaurentSeries K d).symm y)))) = _
   simp
 
 /-- The level derivation sends the level parameter `u` to `1`. -/

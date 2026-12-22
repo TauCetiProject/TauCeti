@@ -286,15 +286,17 @@ theorem range_lift_Lmul_eq_range_Lmul :
 /-- On an already unital algebra `A`, an element `(z, a)` of `Unitization 𝕜 A` acts as zero on the
 left if and only if `a = -algebraMap 𝕜 A z`. -/
 theorem mem_ker_lift_Lmul_iff (u : Unitization 𝕜 A) :
-    u ∈ RingHom.ker (lift (NonUnitalAlgHom.Lmul 𝕜 A)) ↔ u.snd = -algebraMap 𝕜 A u.fst := by
-  rw [RingHom.mem_ker, lift_Lmul_eq_Lmul_comp, AlgHom.comp_apply,
+    u ∈ RingHom.ker (lift (NonUnitalAlgHom.Lmul 𝕜 A) : Unitization 𝕜 A →+* (A →L[𝕜] A)) ↔
+      u.snd = -algebraMap 𝕜 A u.fst := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, lift_Lmul_eq_Lmul_comp, AlgHom.comp_apply,
     ← map_zero (AlgHom.Lmul 𝕜 A), (AlgHom.Lmul_injective 𝕜 A).eq_iff]
   exact ⟨fun h ↦ eq_neg_of_add_eq_zero_right (by simpa using h), fun h ↦ by simp [h]⟩
 
 /-- On an already unital algebra `A`, the kernel of the left action of `Unitization 𝕜 A` is
 `{(z, -z • 1) : z ∈ 𝕜}`. -/
 theorem ker_lift_Lmul_eq_range :
-    (RingHom.ker (lift (NonUnitalAlgHom.Lmul 𝕜 A)) : Set (Unitization 𝕜 A)) =
+    (RingHom.ker (lift (NonUnitalAlgHom.Lmul 𝕜 A) : Unitization 𝕜 A →+* (A →L[𝕜] A)) :
+        Set (Unitization 𝕜 A)) =
       Set.range fun c : 𝕜 ↦ (inl c : Unitization 𝕜 A) - (algebraMap 𝕜 A c : Unitization 𝕜 A) := by
   ext u
   rw [SetLike.mem_coe, mem_ker_lift_Lmul_iff, Set.mem_range]

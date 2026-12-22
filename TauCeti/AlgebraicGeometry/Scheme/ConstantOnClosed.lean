@@ -9,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 
 /-!
 # Morphisms of schemes that are constant on a closed subset
@@ -32,6 +35,10 @@ and that every nonempty closed subset of `X` contains a closed point. Thus a mor
 a nonempty closed subset maps it to a closed point `y`, and the morphism `Spec κ(y) ⟶ Y` is then a
 closed immersion through which the restriction to the reduced subscheme lifts.
 
+A morphism whose source has a field of global sections and whose image lies in an affine open
+`U` has at most one image point, because `U` is isomorphic to `Spec Γ(U)` and the map from `X`
+to `Spec Γ(U)` factors through the one-point scheme `Spec Γ(X)`.
+
 Applied to an irreducible component of a geometric fibre of a family of curves, these give the
 equivalent descriptions of a component contracted by a map from the curve.
 
@@ -44,6 +51,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections`: a morphism whose
+  source has a field of global sections and whose image lies in an affine open has at most one
+  image point.
 * `AlgebraicGeometry.Scheme.Hom.exists_isClosed_singleton_image_eq`: a morphism constant on a
   nonempty locally closed subset maps it to a closed point.
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_image_iff_topologicalKrullDim_closure_eq_zero`:
@@ -62,6 +72,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 * [The Stacks Project, Lemma 01TB](https://stacks.math.columbia.edu/tag/01TB): morphisms locally
   of finite type into a Jacobson scheme preserve closed points.
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Scheme/Sections.lean`.
 -/
 
 public section
@@ -73,6 +86,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- If the global functions on the source form a field, a morphism with image contained in an
+affine open has at most one image point. -/
+theorem subsingleton_range_of_isField_globalSections
+    (hX : IsField Γ(X, ⊤)) {U : Y.Opens} (hU : IsAffineOpen U)
+    (hf : Set.range f ⊆ U) : (Set.range f).Subsingleton := by
+  let g := IsOpenImmersion.lift U.ι f ((Opens.range_ι U).symm ▸ hf)
+  have hg : g ≫ U.ι = f := IsOpenImmersion.lift_fac ..
+  have : IsAffine U.toScheme := hU
+  let : Field Γ(X, ⊤) := hX.toField
+  have : Subsingleton (Spec (.of Γ(X, ⊤))) := inferInstance
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+  have hxy : U.toScheme.toSpecΓ (g x) = U.toScheme.toSpecΓ (g y) := by
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Scheme.toSpecΓ_naturality]
+    exact congrArg (Spec.map g.appTop) (Subsingleton.elim (X.toSpecΓ x) (X.toSpecΓ y))
+  rw [← hg, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact congrArg U.ι ((ConcreteCategory.bijective_of_isIso U.toScheme.toSpecΓ.base).injective hxy)
 
 /-- A morphism locally of finite type into a Jacobson scheme which is constant on a nonempty
 locally closed subset `Z` maps `Z` to a closed point. -/
@@ -96,13 +126,6 @@ theorem subsingleton_image_iff_topologicalKrullDim_closure_eq_zero [JacobsonSpac
   rw [hZy, hy.closure_eq]
   exact Set.subsingleton_singleton
 
-/-- The range of the restriction of `f` to the reduced induced closed subscheme on a closed
-subset `Z` is the image `f '' Z`. -/
-theorem range_subschemeι_comp (Z : Closeds X) :
-    Set.range ((IdealSheafData.vanishingIdeal Z).subschemeι ≫ f) = f '' Z := by
-  rw [comp_base, TopCat.coe_comp, Set.range_comp, IdealSheafData.range_subschemeι,
-    IdealSheafData.coe_support_vanishingIdeal]
-
 /-- If `f` maps a closed subset `Z` into a closed point `y`, then the restriction of `f` to the
 reduced induced closed subscheme on `Z` factors through `Spec κ(y) ⟶ Y`. -/
 theorem exists_subschemeι_comp_eq_of_image_subset {Z : Closeds X} {y : Y} (hy : IsClosed {y})
@@ -110,14 +133,15 @@ theorem exists_subschemeι_comp_eq_of_image_subset {Z : Closeds X} {y : Y} (hy :
     ∃ g : (IdealSheafData.vanishingIdeal Z).subscheme ⟶ Spec (Y.residueField y),
       (IdealSheafData.vanishingIdeal Z).subschemeι ≫ f = g ≫ Y.fromSpecResidueField y := by
   have := isClosed_singleton_iff_isClosedImmersion.mp hy
-  -- The kernel of `Spec κ(y) ⟶ Y` vanishes on `y`, hence on the closure of `f '' Z`, which is
-  -- the kernel of the restriction of `f`.
+  -- The kernel of `Spec κ(y) ⟶ Y` vanishes on its support, which contains `y` and hence
+  -- `f '' Z`, so it is contained in the kernel of the restriction of `f`.
   have H : (Y.fromSpecResidueField y).ker ≤
       ((IdealSheafData.vanishingIdeal Z).subschemeι ≫ f).ker := by
-    rw [ker_comp, IdealSheafData.ker_subschemeι, IdealSheafData.map_vanishingIdeal,
-      ← IdealSheafData.le_support_iff_le_vanishingIdeal, Closeds.closure_le]
-    exact h.trans ((range_fromSpecResidueField y).symm.subset.trans
-      (Y.fromSpecResidueField y).range_subset_ker_support)
+    rw [ker_comp, IdealSheafData.ker_subschemeι]
+    exact (IdealSheafData.le_support_iff_le_vanishingIdeal.mp le_rfl).trans
+      (IdealSheafData.vanishingIdeal_le_map_vanishingIdeal f (Set.mapsTo_iff_image_subset.mpr
+        (h.trans ((range_fromSpecResidueField y).symm.subset.trans
+          (Y.fromSpecResidueField y).range_subset_ker_support))))
   exact ⟨IsClosedImmersion.lift _ _ H, (IsClosedImmersion.lift_fac _ _ H).symm⟩
 
 /-- A morphism locally of finite type into a Jacobson scheme is constant on a nonempty closed
@@ -134,7 +158,8 @@ theorem subsingleton_image_iff_exists_subschemeι_comp_eq [JacobsonSpace Y] [Loc
   · rintro ⟨y, g, hg⟩
     -- The image of `Z` is the range of the restriction, which lies in the one-point range of
     -- `Spec κ(y) ⟶ Y`.
-    rw [← range_subschemeι_comp, hg, comp_base, TopCat.coe_comp]
+    rw [← IdealSheafData.coe_support_vanishingIdeal Z, ← IdealSheafData.range_subschemeι_comp,
+      hg, comp_base, TopCat.coe_comp]
     exact (range_fromSpecResidueField y ▸ Set.subsingleton_singleton).anti
       (Set.range_comp_subset_range _ _)
 
@@ -162,7 +187,7 @@ theorem subsingleton_image_iff_exists_subschemeι_comp_eq_section {K : Type u} [
     rw [reassoc_of% hg, ← hσ, hg]
   · rintro ⟨σ, -, hσ⟩
     -- The image of `Z` lies in the range of `σ`, a point.
-    rw [← range_subschemeι_comp, hσ]
+    rw [← IdealSheafData.coe_support_vanishingIdeal Z, ← IdealSheafData.range_subschemeι_comp, hσ]
     rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
     simp only [comp_apply]
     exact congr(σ $(Subsingleton.elim _ _))
@@ -201,3 +226,33 @@ theorem subsingleton_image_preimage_of_subsingleton_image {K : Type u} [Field K]
   rw [pointOfClosedPoint_apply, ← hx'y, ← Scheme.Hom.comp_apply p f, ← w, Scheme.Hom.comp_apply]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+/-- A closed point of a locally finite type scheme over an algebraically closed field has exactly
+one preimage under field extension. -/
+theorem _root_.CategoryTheory.IsPullback.existsUnique_preimage_of_isClosed_singleton
+    {K L : Type u} [Field K] [Field L]
+    [Algebra K L] [IsAlgClosed K] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of K))] [Y.Over (Spec (.of L))]
+    [LocallyOfFiniteType (X ↘ Spec (.of K))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of L)) (X ↘ Spec (.of K))
+      (Spec.map (CommRingCat.ofHom (algebraMap K L)))) {x : X} (hx : IsClosed ({x} : Set X)) :
+    ∃! y, g y = x := by
+  let p := pointOfClosedPoint (X ↘ Spec (.of K)) x hx
+  let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  have hp : p ≫ (X ↘ Spec (.of K)) = 𝟙 _ := pointOfClosedPoint_comp ..
+  let q := H.lift (a ≫ p) (𝟙 _) (by rw [Category.assoc, hp, Category.comp_id, Category.id_comp])
+  have hq : q ≫ g = a ≫ p := H.lift_fst ..
+  have h : IsPullback q a g p := by
+    apply IsPullback.flip
+    apply IsPullback.of_bot _ hq.symm H
+    simpa only [q, H.lift_snd, hp] using IsPullback.id_vert a
+  have hr : Set.range q = g ⁻¹' {x} := by
+    rw [Pullback.range_fst_of_isPullback h, Set.range_unique, pointOfClosedPoint_apply]
+  refine ⟨q default, ?_, fun y hy ↦ ?_⟩
+  · exact Set.mem_preimage.mp (hr ▸ Set.mem_range_self default)
+  · obtain ⟨t, rfl⟩ := hr.ge (Set.mem_preimage.mpr hy)
+    exact congrArg (fun t ↦ q t) (Subsingleton.elim t default)
+
+end AlgebraicGeometry.Scheme

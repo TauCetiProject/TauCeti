@@ -30,7 +30,8 @@ completeness arguments for the Hermite functions.
   `∑ Hₙ(x) · tⁿ / n!` converges to `exp (x · t - t² / 2)` (`HasSum` form).
 * `TauCeti.summable_norm_aeval_hermite_mul_pow_div_factorial`: absolute summability of the
   Hermite exponential generating series for all `x t : ℂ`.
-* `Polynomial.hermite_generating_function`: the real `tsum` form, obtained by casting `ℝ → ℂ`.
+* `Polynomial.hasSum_hermite_generating_function_real`, `Polynomial.hermite_generating_function`:
+  the real `HasSum` and `tsum` forms, obtained by casting `ℝ → ℂ`.
 
 ## Proof outline
 
@@ -93,19 +94,27 @@ theorem summable_norm_aeval_hermite_mul_pow_div_factorial (x t : ℂ) :
     Summable fun n : ℕ => ‖aeval x (hermite n) * t ^ n / n.factorial‖ :=
   (Polynomial.hasSum_hermite_generating_function x t).summable.norm
 
-/-- **Exponential generating function of the probabilists' Hermite polynomials.** For all real `x`
-and `t`,
-`∑' n, Hₙ(x) · tⁿ / n! = exp (x · t - t² / 2)`,
-where `Hₙ = Polynomial.hermite n`. This is the real specialization of
+/-- **Exponential generating function of the probabilists' Hermite polynomials, real summable
+form.** For all real `x` and `t`, the family `Hₙ(x) · tⁿ / n!` is summable with sum
+`exp (x · t - t² / 2)`, where `Hₙ = Polynomial.hermite n`. This is the real specialization of
 `hasSum_hermite_generating_function`. -/
-theorem _root_.Polynomial.hermite_generating_function (x t : ℝ) :
-    ∑' n : ℕ, aeval x (hermite n) * t ^ n / n ! = Real.exp (x * t - t ^ 2 / 2) := by
-  refine (Complex.hasSum_ofReal.mp ?_).tsum_eq
+theorem _root_.Polynomial.hasSum_hermite_generating_function_real (x t : ℝ) :
+    HasSum (fun n : ℕ => aeval x (hermite n) * t ^ n / n !) (Real.exp (x * t - t ^ 2 / 2)) := by
+  refine Complex.hasSum_ofReal.mp ?_
   convert hasSum_hermite_generating_function x t using 1
   · ext n
     push_cast
     congr 2
     exact (aeval_algebraMap_apply ℂ x (hermite n)).symm
   · simp
+
+/-- **Exponential generating function of the probabilists' Hermite polynomials.** For all real `x`
+and `t`,
+`∑' n, Hₙ(x) · tⁿ / n! = exp (x · t - t² / 2)`,
+where `Hₙ = Polynomial.hermite n`. This is the real specialization of
+`hasSum_hermite_generating_function`. -/
+theorem _root_.Polynomial.hermite_generating_function (x t : ℝ) :
+    ∑' n : ℕ, aeval x (hermite n) * t ^ n / n ! = Real.exp (x * t - t ^ 2 / 2) :=
+  (Polynomial.hasSum_hermite_generating_function_real x t).tsum_eq
 
 end TauCeti

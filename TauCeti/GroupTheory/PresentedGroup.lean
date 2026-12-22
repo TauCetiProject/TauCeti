@@ -42,6 +42,11 @@ public section
 
 namespace PresentedGroup
 
+/-- The presented-group generator is the image of the corresponding free-group generator. -/
+theorem of_eq_mk_of {ι : Type*} {rels : Set (FreeGroup ι)} (i : ι) :
+    PresentedGroup.of (rels := rels) i = PresentedGroup.mk rels (FreeGroup.of i) :=
+  rfl
+
 /-- Lifting the canonical generators is the quotient map on every free-group element. -/
 @[simp]
 theorem lift_of_eq_mk {α : Type*} {rels : Set (FreeGroup α)} (x : FreeGroup α) :

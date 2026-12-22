@@ -16,6 +16,8 @@ import TauCeti.Data.Fintype.Sort
 
 These formulas describe how the permutation associated by Mathlib's
 `Equiv.Perm.subgroupOfMulAction`, and its inverse permutation, act on points of a faithful action.
+A subgroup of `Equiv.Perm α` is the image of its own action on `α`
+(`Subgroup.range_mulActionToPermHom`, `Subgroup.range_coe_mulActionToPermHom`).
 
 When `ι` has a single element, the transpositions `swap (inl default) x` of `ι ⊕ κ` form a left
 transversal of the subgroup `Perm ι × Perm κ`, the range of `Equiv.Perm.sumCongrHom`
@@ -29,6 +31,9 @@ must carry at least one element of the left summand into the right summand
 `Equiv.Perm.exists_apply_inl_eq_inr_of_strictMono_toLex_of_ne_one`). The underlying fact is
 that exactly one permutation of a finite linear order sorts the values of an injective map
 (`Equiv.Perm.existsUnique_strictMono_comp`, from `TauCeti.Data.Fintype.Sort`).
+
+The stabilizer of a point `a` in `Equiv.Perm α` is isomorphic to the permutations of the other
+points, `{x // x ≠ a}`, by restriction and extension by `a ↦ a` (`Equiv.Perm.stabilizerMulEquiv`).
 -/
 
 public section
@@ -51,6 +56,24 @@ theorem subgroupOfMulAction_inv_apply {G H : Type*} [Group G] [MulAction G H]
   simpa only [map_inv, Subgroup.coe_inv] using subgroupOfMulAction_apply g⁻¹ x
 
 end TauCeti
+
+namespace Subgroup
+
+/-- A group of permutations is the image of its own action, as a set of permutations. Rewriting
+with this lemma turns a statement about the centralizer of `Set.range (MulAction.toPermHom H α)`
+into one about the centralizer of `H`. -/
+@[simp]
+theorem range_coe_mulActionToPermHom {α : Type*} (H : Subgroup (Equiv.Perm α)) :
+    Set.range (MulAction.toPermHom H α) = H :=
+  Set.ext fun σ ↦ ⟨fun ⟨h, hσ⟩ ↦ hσ ▸ h.property, fun hσ ↦ ⟨⟨σ, hσ⟩, rfl⟩⟩
+
+/-- A group of permutations is the image of its own action. -/
+@[simp]
+theorem range_mulActionToPermHom {α : Type*} (H : Subgroup (Equiv.Perm α)) :
+    (MulAction.toPermHom H α).range = H :=
+  SetLike.coe_injective ((MonoidHom.coe_range _).trans H.range_coe_mulActionToPermHom)
+
+end Subgroup
 
 namespace Equiv.Perm
 
@@ -158,5 +181,53 @@ theorem exists_apply_inl_eq_inr_of_strictMono_toLex_of_ne_one {κ₁ κ₂ : Typ
   exists_apply_inl_eq_inr_of_strictMono_of_ne_one
     (fun _ _ h ↦ Sum.Lex.inl_lt_inl_iff.2 h) (fun _ _ h ↦ Sum.Lex.inr_lt_inr_iff.2 h)
     hσl hσr hne
+
+section Stabilizer
+
+variable {α : Type*} [DecidableEq α]
+
+omit [DecidableEq α] in
+/-- A permutation lies in the stabilizer of `a` exactly when it sends `a` to itself. -/
+theorem mem_stabilizer_iff {a : α} {w : Perm α} :
+    w ∈ MulAction.stabilizer (Perm α) a ↔ w a = a := by
+  rw [MulAction.mem_stabilizer_iff, Perm.smul_def]
+
+/-- The stabilizer of a point `a` in `Perm α` is isomorphic to the group of permutations of the
+other points: a permutation fixing `a` restricts to `{x // x ≠ a}`, and a permutation of
+`{x // x ≠ a}` extends by fixing `a`. -/
+def stabilizerMulEquiv (a : α) :
+    MulAction.stabilizer (Perm α) a ≃* Perm {x // x ≠ a} where
+  toFun w := (w : Perm α).subtypePerm fun _ ↦
+    (w : Perm α).injective.ne_iff' (mem_stabilizer_iff.mp w.property)
+  invFun f := ⟨ofSubtype f,
+    mem_stabilizer_iff.mpr (ofSubtype_apply_of_not_mem f (not_not.mpr rfl))⟩
+  left_inv w := Subtype.ext <| ofSubtype_subtypePerm _ fun x hx ↦ by
+    rintro rfl
+    exact hx (mem_stabilizer_iff.mp w.property)
+  right_inv f := subtypePerm_ofSubtype f
+  map_mul' _ _ := (subtypePerm_mul _ _ _ _).symm
+
+/-- `Equiv.Perm.stabilizerMulEquiv` restricts a permutation fixing `a` to the other points. -/
+@[simp]
+theorem stabilizerMulEquiv_apply_coe {a : α}
+    (w : MulAction.stabilizer (Perm α) a) (x : {x // x ≠ a}) :
+    (stabilizerMulEquiv a w x : α) = (w : Perm α) x :=
+  (rfl)
+
+/-- The inverse of `Equiv.Perm.stabilizerMulEquiv` acts on the points other than `a` as the given
+permutation. -/
+@[simp]
+theorem stabilizerMulEquiv_symm_apply_coe {a : α} (f : Perm {x // x ≠ a})
+    (x : {x // x ≠ a}) :
+    ((stabilizerMulEquiv a).symm f : Perm α) x = f x :=
+  ofSubtype_apply_coe f x
+
+/-- The inverse of `Equiv.Perm.stabilizerMulEquiv` fixes `a`. -/
+@[simp]
+theorem stabilizerMulEquiv_symm_apply_self {a : α} (f : Perm {x // x ≠ a}) :
+    ((stabilizerMulEquiv a).symm f : Perm α) a = a :=
+  mem_stabilizer_iff.mp ((stabilizerMulEquiv a).symm f).property
+
+end Stabilizer
 
 end Equiv.Perm

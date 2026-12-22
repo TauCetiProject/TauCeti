@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.RatioCover
+
+/-!
+# Coordinate-ratio covers from collisions of determinant monomials
+
+The support monomials of the generic determinant are the products along column permutations.
+If, on every square matrix of rows from a set of unit-valued points, two distinct support
+monomials have equal `q`-th powers, the points lie in boundedly many loci with a fixed ratio of
+two coordinates. Within each locus one coordinate is then determined by the others.
+
+This is the intersection step of the determinant method for small points, as in
+W. M. Schmidt, *Heights of points on subvarieties of G_m^n*, Theorem 4, and the determinant
+construction of E. Bombieri and U. Zannier, *Algebraic points on subvarieties of G_m^n*,
+Theorem 1.
+
+## Main results
+
+* `Matrix.not_injective_perm_prod_pow_of_det_support_collision`: a collision of two support
+  monomials after a `q`-th power makes the powered permutation products non-injective.
+* `Set.exists_finset_coordinate_eq_mul_cover_of_det_support_collision`: the resulting cover by
+  at most `(n!)² q` coordinate-ratio loci.
+-/
+
+public section
+
+open Finset MvPolynomial
+
+namespace Matrix
+
+variable {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M]
+
+/-- If two distinct support monomials of the generic determinant have equal `q`-th powers at
+`x`, then the `q`-th powers of the permutation products of `x` do not determine the
+permutation. -/
+theorem not_injective_perm_prod_pow_of_det_support_collision (x : ι → ι → M) {q : ℕ}
+    {a b : (ι × ι) →₀ ℕ} (ha : a ∈ (mvPolynomialX ι ι ℤ).det.support)
+    (hb : b ∈ (mvPolynomialX ι ι ℤ).det.support) (hab : a ≠ b)
+    (hpow : (a.prod fun ij e ↦ x ij.1 ij.2 ^ e) ^ q = (b.prod fun ij e ↦ x ij.1 ij.2 ^ e) ^ q) :
+    ¬ Function.Injective (fun σ : Equiv.Perm ι ↦ ∏ i, x i (σ i) ^ q) := by
+  obtain ⟨σ, rfl⟩ := exists_perm_of_mem_support_det_mvPolynomialX ha
+  obtain ⟨τ, rfl⟩ := exists_perm_of_mem_support_det_mvPolynomialX hb
+  have eval (ρ : Equiv.Perm ι) :
+      ((∑ i, Finsupp.single (i, ρ i) 1 : (ι × ι) →₀ ℕ).prod fun ij e ↦ x ij.1 ij.2 ^ e) =
+        ∏ i, x i (ρ i) := by
+    rw [← Finsupp.prod_finsetSum_index (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _]
+    simp [Finsupp.prod_single_index]
+  rw [eval, eval, ← prod_pow, ← prod_pow] at hpow
+  exact fun hinj ↦ hab (by rw [hinj hpow])
+
+end Matrix
+
+namespace Set
+
+variable {ι K : Type*} [CommRing K] [IsDomain K]
+
+/-- Suppose that for any square matrix of rows from `S`, two distinct support monomials of
+the generic determinant have equal `q`-th powers at that matrix. Then `S` is covered by
+at most `(n!)² q` loci in which one coordinate is a constant multiple of another, where `n` is
+the number of coordinates. -/
+theorem exists_finset_coordinate_eq_mul_cover_of_det_support_collision [Fintype ι]
+    [DecidableEq ι] (S : Set (ι → Kˣ)) {q : ℕ} (hq : 0 < q)
+    (h : ∀ x : ι → ι → Kˣ, (∀ i, x i ∈ S) →
+      ∃ a ∈ (Matrix.mvPolynomialX ι ι ℤ).det.support,
+        ∃ b ∈ (Matrix.mvPolynomialX ι ι ℤ).det.support, a ≠ b ∧
+          (a.prod fun ij e ↦ (x ij.1 ij.2 : K) ^ e) ^ q =
+            (b.prod fun ij e ↦ (x ij.1 ij.2 : K) ^ e) ^ q) :
+    ∃ C : Finset (ι × ι × K), #C ≤ (Fintype.card ι).factorial ^ 2 * q ∧
+      (∀ c ∈ C, c.1 ≠ c.2.1) ∧
+      ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
+  refine S.exists_finset_coordinate_eq_mul_cover_of_not_injective_perm_prod_pow hq fun x hx ↦ ?_
+  obtain ⟨a, ha, b, hb, hab, hpow⟩ := h x hx
+  exact Matrix.not_injective_perm_prod_pow_of_det_support_collision
+    (fun i j ↦ (x i j : K)) ha hb hab hpow
+
+end Set

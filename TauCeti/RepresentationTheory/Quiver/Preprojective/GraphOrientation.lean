@@ -201,15 +201,17 @@ private theorem orientationSignlessPreprojectiveIdeal_map_eq :
   apply le_antisymm
   · calc
       _ ≤ (signlessPreprojectiveIdeal k (DoubledQuiver G)).asIdeal.comap
-          (orientationPathAlgebraEquiv o k).symm :=
+          ((orientationPathAlgebraEquiv o k).symm :
+            pathAlgebra k (Symmetrify (OrientedQuiver G o)) →+* pathAlgebra k (DoubledQuiver G)) :=
         (signlessPreprojectiveIdeal_asIdeal_le_iff k).2 fun i => by
-          rw [Ideal.mem_comap, orientationPathAlgebraEquiv_symm_signlessPreprojectiveRelator,
+          rw [Ideal.mem_comap, RingHom.coe_coe,
+            orientationPathAlgebraEquiv_symm_signlessPreprojectiveRelator,
             TwoSidedIdeal.mem_asIdeal]
           exact signlessPreprojectiveRelator_mem_signlessPreprojectiveIdeal k _
       _ ≤ (signlessPreprojectiveIdeal k (DoubledQuiver G)).asIdeal.map
           (orientationPathAlgebraEquiv o k : _ →+* _) :=
         Ideal.comap_le_map_of_inverse _ _ _ fun x => by
-          rw [RingHom.coe_coe, AlgEquiv.apply_symm_apply]
+          rw [RingHom.coe_coe, RingHom.coe_coe, AlgEquiv.apply_symm_apply]
   · refine Ideal.map_le_iff_le_comap.mpr
       ((signlessPreprojectiveIdeal_asIdeal_le_iff k).2 fun i => ?_)
     rw [Ideal.mem_comap, RingHom.coe_coe, orientationPathAlgebraEquiv_signlessPreprojectiveRelator,
@@ -565,14 +567,7 @@ theorem not_exists_forall_vertexCorner_eq_smul_of_not_isBipartite
   let q : Quiver.Path (Symmetrify.of.obj (OrientedQuiver.vertex G o v))
       (Symmetrify.of.obj (OrientedQuiver.vertex G o v)) :=
     q₀.cast hobj hobj
-  have length_cast : ∀ {a b c d : Symmetrify (OrientedQuiver G o)}
-      (ha : a = c) (hb : b = d) (r : Quiver.Path a b),
-      (r.cast ha hb).length = r.length := by
-    intro a b c d ha hb r
-    subst c
-    subst d
-    rfl
-  have hlength : q.length = q₀.length := length_cast hobj hobj q₀
+  have hlength : q.length = q₀.length := Quiver.Path.length_cast hobj hobj q₀
   have hqodd : Odd q.length := by
     rw [hlength]
     exact hq₀odd

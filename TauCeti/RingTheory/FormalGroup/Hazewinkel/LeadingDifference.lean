@@ -186,7 +186,7 @@ theorem homogeneousComponent_hazewinkelIntegralFormalGroup_sub {v w : ℕ+ → R
   rw [htrunc] at hv
   rw [coeff_homogeneousComponent, MvPolynomial.coeff_coe, map_sub]
   split_ifs at hv hw ⊢ <;>
-  · rw [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+  · rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
     linear_combination hv - hw
 
 /-- **Hazewinkel's generators are determined by the law.** Over every commutative ring, including

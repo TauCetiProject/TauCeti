@@ -320,6 +320,30 @@ example :
 
 end TauCeti.HalfDiagram
 
+namespace TauCeti.TLDiagram
+
+variable {n m k : ℕ}
+
+/-- A diagram `k → m` all of whose `k` bottom points lie on through strands is the
+string-injective diagram glued from the identity and its top half-diagram. -/
+theorem exists_eq_mk_id_glue_of_through_eq {g : TLDiagram k m} (h : g.through = k) :
+    ∃ T : HalfDiagram m k, g = ⟨(HalfDiagram.id k).glue T, g.circles⟩ := by
+  refine ⟨⟨g.topHalf.val, g.topHalf.property.1, g.topHalf.property.2.trans h⟩, ext_halves ?_ ?_ rfl⟩
+  · rw [HalfDiagram.bottomHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
+  · rw [HalfDiagram.topHalf_glue_val]
+
+/-- Turning a glued diagram upside down exchanges its two half-diagrams. -/
+@[simp]
+theorem verticalReflect_mk_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (c : ℕ) :
+    verticalReflect n m ⟨B.glue T, c⟩ = ⟨T.glue B, c⟩ := by
+  apply ext_halves
+  · rw [← topHalf_val, HalfDiagram.topHalf_glue_val, HalfDiagram.bottomHalf_glue_val]
+  · rw [topHalf_verticalReflect_val, HalfDiagram.bottomHalf_glue_val,
+      HalfDiagram.topHalf_glue_val]
+  · rw [circles_verticalReflect]
+
+end TauCeti.TLDiagram
+
 namespace TauCeti.PlanarMatching
 
 /-- Cutting a matching with `k` through strands is a bijection with pairs of half-diagrams
@@ -368,6 +392,32 @@ theorem card_through_eq (n m k : ℕ) :
       halfCount n k * halfCount m k := by
   rw [Fintype.card_congr (throughEquivHalfDiagrams n m k), Fintype.card_prod,
     card_halfDiagram, card_halfDiagram]
+
+/-- **The through-strand decomposition of planar matchings**: a matching of `n + m` points is the
+same as a number `k ≤ n` of through strands together with a pair of half-diagrams with `k`
+defects, the bottom one on `n` points and the top one on `m` points. The matching of a triple
+`⟨k, B, T⟩` is `B.glue T`. -/
+def sigmaHalfDiagramsEquiv (n m : ℕ) :
+    (Σ k : Fin (n + 1), HalfDiagram n k × HalfDiagram m k) ≃ PlanarMatching (n + m) :=
+  (Equiv.sigmaCongrRight fun k : Fin (n + 1) => (throughEquivHalfDiagrams n m k).symm.trans
+    (Equiv.subtypeEquivRight fun _ => by simp [Fin.ext_iff])).trans
+    (Equiv.sigmaFiberEquiv fun x : PlanarMatching (n + m) =>
+      (⟨(TLDiagram.mk x 0).through, Nat.lt_succ_of_le (TLDiagram.through_le_bottom _)⟩ :
+        Fin (n + 1)))
+
+/-- The through-strand decomposition sends a triple `⟨k, B, T⟩` to the glued matching. -/
+@[simp]
+theorem sigmaHalfDiagramsEquiv_apply {n m : ℕ} (k : Fin (n + 1)) (B : HalfDiagram n k)
+    (T : HalfDiagram m k) : sigmaHalfDiagramsEquiv n m ⟨k, B, T⟩ = B.glue T := by
+  simp [sigmaHalfDiagramsEquiv]
+
+/-- The number of through strands recorded by the through-strand decomposition of a matching is
+its number of through strands. -/
+@[simp]
+theorem val_sigmaHalfDiagramsEquiv_symm_fst {n m : ℕ} (x : PlanarMatching (n + m)) :
+    (((sigmaHalfDiagramsEquiv n m).symm x).1 : ℕ) = (TLDiagram.mk x 0).through := by
+  obtain ⟨⟨k, B, T⟩, rfl⟩ := (sigmaHalfDiagramsEquiv n m).surjective x
+  rw [Equiv.symm_apply_apply, sigmaHalfDiagramsEquiv_apply, HalfDiagram.through_glue]
 
 /-- Nine matchings on four bottom and four top points have exactly two through strands. -/
 example :

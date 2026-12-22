@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Alternating.Alternatization
+public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Data.Nat.Factorial.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousMultilinearMap
 public import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
@@ -16,15 +16,14 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 Mathlib's multilinear pullback is polynomial in the continuous linear map used on the
 domain. For finite orders and `∞`, smoothness follows from Mathlib's continuous multilinear
-pullback and reflection through the closed isometric inclusion. At the analytic order `ω`,
-normalized alternatization recovers the alternating output when the arity factorial is nonzero.
-The result is operator-valued, so it controls smooth coordinate changes of alternating-map bundles.
+pullback, namely `ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear`, and
+reflection through the closed isometric inclusion. At the analytic order `ω`, the result comes from
+Mathlib's `ContinuousAlternatingMap.cpolynomialAt_smul_compContinuousLinearMapCLM`, whose factor
+`(card ι)!` is invertible under the factorial hypothesis `hn`. The result is operator-valued, so it
+controls smooth coordinate changes of alternating-map bundles.
 
 The regularity parameter includes the analytic order `ω`, as well as finite orders and
-`∞`. The polynomial construction proves the analytic case under the factorial hypothesis.
-
-The underlying polynomial is Mathlib's
-`ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear`.
+`∞`. The analytic case holds under the factorial hypothesis.
 -/
 
 public section
@@ -92,24 +91,11 @@ theorem ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM (n : WithTo
   classical
   match n with
   | ω =>
-    let : NeZero ((Fintype.card ι).factorial : 𝕜) := ⟨hn rfl⟩
-    let A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G →L[𝕜] E [⋀^ι]→L[𝕜] G :=
-      ((Fintype.card ι).factorial : 𝕜)⁻¹ • ContinuousMultilinearMap.alternatizationCLM
-    let J : (F [⋀^ι]→L[𝕜] G) →L[𝕜] ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G :=
-      ContinuousAlternatingMap.toContinuousMultilinearMapCLM 𝕜
-    let P := ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear
-      𝕜 (fun _ : ι ↦ E) (fun _ : ι ↦ F) G
-    have hP : ContDiff 𝕜 ω (fun f : E →L[𝕜] F ↦ P (fun _ ↦ f)) :=
-      ContinuousMultilinearMap.contDiff_compContinuousLinearMapContinuousMultilinear_diagonal ω
-    have h : ContDiff 𝕜 ω (fun f : E →L[𝕜] F ↦ (A.comp (P (fun _ ↦ f))).comp J) :=
-      (contDiff_const.clm_comp hP).clm_comp contDiff_const
-    convert h using 1
-    funext f
-    ext φ : 1
-    simp only [A, J, P, ContinuousLinearMap.comp_apply, _root_.smul_apply,
-      ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
-      ContinuousAlternatingMap.toContinuousMultilinearMapCLM_apply,
-      ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear_apply_apply,
-      ← ContinuousAlternatingMap.toContinuousMultilinearMap_compContinuousLinearMap,
-      ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM]
+    -- Mathlib's polynomiality statement carries the factor `(card ι)!`, which `hn` cancels.
+    refine contDiff_iff_contDiffAt.mpr fun f ↦ ?_
+    have h := (ContinuousAlternatingMap.cpolynomialAt_smul_compContinuousLinearMapCLM
+      (G := G) (ι := ι) f).contDiffAt (n := ω).const_smul (((Fintype.card ι).factorial : 𝕜)⁻¹)
+    convert h using 2 with g
+    simp only [Pi.smul_apply, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, inv_mul_cancel₀ (hn rfl),
+      one_smul]
   | (n : ℕ∞) => exact contDiff_compContinuousLinearMapCLM_coe n

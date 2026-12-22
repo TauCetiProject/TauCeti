@@ -254,6 +254,21 @@ theorem eulerChar_disjointSum_cyclicTriple (hm : m ≠ 0) (hn : n ≠ 0) :
   rw [eulerChar_disjointSum, eulerChar_cyclicTriple hm, eulerChar_cyclicTriple hn]
   norm_num
 
+/-- Two copies of the cyclic double cover have diagonal monodromy: the permutation
+interchanging the sheets of only the first copy witnesses strict containment in the product. -/
+theorem monodromyGroup_disjointSum_cyclicTriple_two_lt :
+    ((cyclicTriple 2).disjointSum (cyclicTriple 2)).monodromyGroup <
+      ((cyclicTriple 2).monodromyGroup.prod (cyclicTriple 2).monodromyGroup).map
+        (finSumPermHom 2 2) := by
+  refine lt_of_le_of_ne (monodromyGroup_disjointSum_le _ _) fun h => ?_
+  have hmem : finSumPerm (finRotate 2) 1 ∈
+      ((cyclicTriple 2).disjointSum (cyclicTriple 2)).monodromyGroup := by
+    rw [h]
+    refine Subgroup.mem_map.mpr ⟨(finRotate 2, 1), ?_, finSumPermHom_apply _⟩
+    simp [Subgroup.mem_prod, monodromyGroup_cyclicTriple]
+  have hne : finRotate 2 ≠ 1 := by decide
+  exact hne ((finSumPerm_mem_monodromyGroup_disjointSum_self_iff _ _ _).mp hmem).2
+
 /-- Relabeling the sheets of `cyclicTriple 4` by a transposition changes the triple. -/
 theorem swap_smul_cyclicTriple_four_ne :
     (swap 0 1 : Perm (Fin 4)) • cyclicTriple 4 ≠ cyclicTriple 4 := by
@@ -366,7 +381,7 @@ theorem cycleData_torusTriple : torusTriple.cycleData = ({4}, {4}, {2, 2}) := by
     have hct : (finRotate 4 ^ 2 : Perm (Fin 4)).cycleType = {2, 2} := by
       rw [hsq]
       exact cycleType_swap_mul_swap_of_nodup (by decide)
-    have hsupp : (finRotate 4 ^ 2 : Perm (Fin 4)).support.card = 4 := by
+    have hsupp : (finRotate 4 ^ 2 : Perm (Fin 4)).supportFinset.card = 4 := by
       rw [← sum_cycleType, hct]
       simp
     rw [parts_partition_inv, parts_partition, hct, hsupp]
@@ -485,7 +500,7 @@ transposition around `1`. -/
   -- transposition `swap x (σ x)`, so the transposition `swap 0 1` is rewritten into that shape.
   have h1 : (1 : Fin 3) = finRotate 3 0 := by decide
   rw [← closure_pair_eq_monodromyGroup, s3Triple_σ0, s3Triple_σ1, h1]
-  exact closure_cycle_adjacent_swap isCycle_finRotate support_finRotate 0
+  exact closure_cycle_adjacent_swap isCycle_finRotate supportFinset_finRotate 0
 
 /-- The triple `s3Triple` is connected. -/
 theorem isConnected_s3Triple : s3Triple.IsConnected :=

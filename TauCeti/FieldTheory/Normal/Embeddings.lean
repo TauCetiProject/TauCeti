@@ -45,6 +45,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
 
 * `AlgHom.liftNormal_equivFieldRange_apply`: lifting the isomorphism between two embedded
   images carries one embedding to the other. This isolates the field-range bookkeeping.
+* `AlgHom.splits_map_minpoly`: the minimal polynomial of an element splits in any normal
+  extension into which its field embeds.
 * `AlgEquiv.isPretransitiveAlgHom`: over a normal `M / F`, any two embeddings lie in one orbit.
 * `TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup`: the stabilizer of an embedding `φ`
   is the subgroup fixing `φ(L)`.
@@ -61,6 +63,10 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
   surject onto that point's orbit, with equivariance and a characteristic restriction equation.
 * `TauCeti.FieldTheory.card_fiber_embeddingToOrbit`: each fibre has cardinality the relative
   index of the fixing subgroup in the stabilizer.
+* `IntermediateField.finrank_eq_fixingSubgroup_index_of_normal`: for a separable intermediate field
+  `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`
+  (both return `0` when `K / F` is infinite), weakening the Galois ambient hypothesis of Mathlib's
+  `IntermediateField.finrank_eq_fixingSubgroup_index`.
 * `TauCeti.FieldTheory.finrank_eq_card_orbit_mul_relIndex`: for separable `K / F` in a normal
   ambient extension the field degree is the orbit cardinality times that relative index.
 * `AlgHom.card_of_normal`: for `L / F` finite separable and `M / F` normal admitting an embedding
@@ -78,6 +84,13 @@ open Polynomial IntermediateField
 namespace AlgHom
 
 variable {F L M : Type*} [Field F] [Field L] [Field M] [Algebra F L] [Algebra F M]
+
+/-- A normal extension containing an embedded copy of `L` splits the minimal polynomial
+over `F` of every element of `L`. -/
+theorem splits_map_minpoly (f : L →ₐ[F] M) [Normal F M] (x : L) :
+    ((minpoly F x).map (algebraMap F M)).Splits := by
+  rw [← minpoly.algHom_eq f f.injective x]
+  exact (inferInstance : Normal F M).splits (f x)
 
 /-- **Lifting the isomorphism between two embedded images carries one embedding to the other.**
 
@@ -182,6 +195,25 @@ theorem fixingSubgroup_fieldRange_conj [Normal F M] (φ ψ : L →ₐ[F] M) :
 
 end AlgHom
 
+namespace IntermediateField
+
+variable {F M : Type*} [Field F] [Field M] [Algebra F M]
+
+/-- For a separable intermediate field `K` of a normal extension `M / F`, `Module.finrank F K`
+equals `Subgroup.index K.fixingSubgroup`; both return `0` when `K / F` is infinite. Compare
+Mathlib's `IntermediateField.finrank_eq_fixingSubgroup_index`, which assumes `M / F` is Galois. -/
+theorem finrank_eq_fixingSubgroup_index_of_normal [Normal F M] (K : IntermediateField F M)
+    [Algebra.IsSeparable F K] : Module.finrank F K = K.fixingSubgroup.index := by
+  let E := normalClosure F K M
+  have hle : K ≤ E := le_normalClosure K
+  let K' := restrict hle
+  rw [(restrictAlgEquiv hle).toLinearEquiv.finrank_eq,
+    finrank_eq_fixingSubgroup_index, ← K'.map_fixingSubgroup_index M]
+  congr 2
+  exact lift_restrict hle
+
+end IntermediateField
+
 namespace TauCeti.FieldTheory
 
 variable {F L M : Type*} [Field F] [Field L] [Field M] [Algebra F L] [Algebra F M]
@@ -280,16 +312,8 @@ theorem finrank_eq_card_orbit_mul_relIndex [Normal F M] [Algebra.IsSeparable F K
     (h : K.fixingSubgroup ≤ MulAction.stabilizer (M ≃ₐ[F] M) x) :
     Module.finrank F K = Nat.card (MulAction.orbit (M ≃ₐ[F] M) x) *
       K.fixingSubgroup.relIndex (MulAction.stabilizer (M ≃ₐ[F] M) x) := by
-  let E := normalClosure F K M
-  have hle : K ≤ E := by
-    simpa only [fieldRange_val] using K.val.fieldRange_le_normalClosure
-  let K' := restrict hle
-  have hind : Module.finrank F K = K.fixingSubgroup.index := by
-    rw [(restrictAlgEquiv hle).toLinearEquiv.finrank_eq,
-      finrank_eq_fixingSubgroup_index, ← K'.map_fixingSubgroup_index M]
-    congr 2
-    exact lift_restrict hle
-  rw [hind, Nat.card_coe_set_eq, ← MulAction.index_stabilizer, mul_comm]
+  rw [finrank_eq_fixingSubgroup_index_of_normal K, Nat.card_coe_set_eq,
+    ← MulAction.index_stabilizer, mul_comm]
   exact (Subgroup.relIndex_mul_index h).symm
 
 /-- The orbit cardinality divides the degree of every separable intermediate field whose fixing

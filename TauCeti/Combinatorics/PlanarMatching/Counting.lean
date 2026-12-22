@@ -16,9 +16,11 @@ transferred from one factor of the convolution to the other. Iterating this tran
 `sum_halfCount_mul`: the sum of `halfCount n k * halfCount m k` over the possible common defect
 numbers is `halfCount (n + m) 0`.
 
-In particular, `sum_halfCount_sq` proves that the squares of the half-diagram counts on `n`
-points sum to `catalan n`. This is the numerical identity underlying the decomposition of planar
-endomorphism diagrams into pairs of half-diagrams with the same number of through strands.
+When `n + m` is even this is the Catalan number `catalan ((n + m) / 2)`
+(`sum_halfCount_mul_eq_catalan`). In particular, `sum_halfCount_sq` proves that the squares of the
+half-diagram counts on `n` points sum to `catalan n`. This is the numerical identity underlying
+the decomposition of planar endomorphism diagrams into pairs of half-diagrams with the same number
+of through strands.
 The argument uses the branching recurrence, not a diagram-cutting equivalence.
 
 ## References
@@ -90,10 +92,26 @@ theorem sum_halfCount_mul (n m : ℕ) :
   rw [← sum_halfCount_mul_stable n m (min n m + 1) (n + m + 1) (by omega) (by omega)]
   exact sum_halfCount_mul_of_add_le n m (n + m) le_rfl
 
+/-- **The refined Catalan count.** When `n + m` is even, the products of the numbers of
+half-diagrams on `n` and on `m` points with the same number of defects add up to the Catalan
+number `catalan ((n + m) / 2)`, the number of planar matchings of `n + m` points. With
+`TauCeti.PlanarMatching.card_through_eq`, this counts the diagrams `n → m` without circles by
+their through strands. -/
+theorem sum_halfCount_mul_eq_catalan {n m : ℕ} (h : Even (n + m)) :
+    (∑ k ∈ range (min n m + 1), halfCount n k * halfCount m k) = catalan ((n + m) / 2) := by
+  obtain ⟨r, hr⟩ := h
+  rw [sum_halfCount_mul, hr, ← two_mul, halfCount_two_mul_zero, Nat.mul_div_cancel_left _ two_pos]
+
 /-- **The sum-of-squares identity.** The numbers of half-diagrams on `n` points, squared and
 summed over all possible defect numbers, add up to the Catalan number `catalan n`. -/
 theorem sum_halfCount_sq (n : ℕ) :
     (∑ k ∈ range (n + 1), halfCount n k ^ 2) = catalan n := by
-  simpa only [min_self, pow_two, ← two_mul, halfCount_two_mul_zero] using sum_halfCount_mul n n
+  simpa only [min_self, pow_two, ← two_mul, Nat.mul_div_cancel_left _ two_pos] using
+    sum_halfCount_mul_eq_catalan (Even.add_self n)
+
+/-- The diagrams `3 → 1` without circles are counted by `catalan 2 = 2`, summing over their
+possible numbers of through strands. -/
+example : ∑ k ∈ range 2, halfCount 3 k * halfCount 1 k = 2 := by
+  simpa [catalan_two] using sum_halfCount_mul_eq_catalan (n := 3) (m := 1) (by decide)
 
 end TauCeti

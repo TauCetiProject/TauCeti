@@ -898,18 +898,15 @@ theorem odd_of_complexVolume_smul_eq_self_neg (hQ : ∀ v, Q v = -‖v‖ ^ 2)
   rcases eq_zero_or_odd_of_complexVolume_smul o hQ (complexVolume_smul_eq_one_smul o hω₁) with
     rfl | hn
   · have : Subsingleton V := finrank_zero_iff.mp (Fact.out (p := finrank ℝ V = 0))
-    let c : ℂ := equivOfSubsingleton (Q.baseChange ℂ) (complexVolume Q o)
-    have hc : complexVolume Q o = algebraMap ℂ (CliffordAlgebra (Q.baseChange ℂ)) c := by
-      rw [← equivOfSubsingleton_symm_apply (Q.baseChange ℂ),
-        (equivOfSubsingleton (Q.baseChange ℂ)).symm_apply_apply]
+    obtain ⟨c, hc⟩ := algebraMap_surjective_of_subsingleton (Q.baseChange ℂ) (complexVolume Q o)
     obtain ⟨s₁, hs₁⟩ := exists_ne (0 : S₁)
     obtain ⟨s₂, hs₂⟩ := exists_ne (0 : S₂)
     have hc1 : c = 1 := smul_left_injective ℂ hs₁ (by
       dsimp only
-      rw [← algebraMap_smul (CliffordAlgebra (Q.baseChange ℂ)), ← hc, hω₁, one_smul])
+      rw [← algebraMap_smul (CliffordAlgebra (Q.baseChange ℂ)), hc, hω₁, one_smul])
     have hc2 : c = -1 := smul_left_injective ℂ hs₂ (by
       dsimp only
-      rw [← algebraMap_smul (CliffordAlgebra (Q.baseChange ℂ)), ← hc, hω₂, neg_one_smul])
+      rw [← algebraMap_smul (CliffordAlgebra (Q.baseChange ℂ)), hc, hω₂, neg_one_smul])
     norm_num [hc1] at hc2
   · exact hn
 

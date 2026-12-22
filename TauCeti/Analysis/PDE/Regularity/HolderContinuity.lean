@@ -184,6 +184,33 @@ theorem exists_holderOnWith_preciseRepresentative :
   exact ⟨α, C, hα, hα1, hC, fun h ha hu hR hRK =>
     hhol (beta := 0) h ha aestronglyMeasurable_const (fun _ _ => by simp) hu hR hRK (by simp)⟩
 
+/-- **Choice of radius around a compact set.** Let `K` be a compact subset of an open set `U` in a
+pseudometric space, `λ > 0`, and `β, γ` real. There is `R > 0` such that the closed
+`R`-thickening of `K` lies in `U`, `βR ≤ λ` and `γR² ≤ λ`. On such a radius the lower-order
+coefficients `‖b‖ ≤ β` and `|c| ≤ γ` are comparable to the principal part, so the estimates on
+thickenings give compact-set results whose exponent depends on neither `β` nor `γ`. -/
+theorem exists_pos_cthickening_subset_mul_le_of_isCompact {X : Type*} [PseudoMetricSpace X]
+    {K U : Set X} {lam : ℝ} (beta gamma : ℝ) (hlam : 0 < lam) (hK : IsCompact K) (hU : IsOpen U)
+    (hKU : K ⊆ U) :
+    ∃ R : ℝ, 0 < R ∧ cthickening R K ⊆ U ∧ beta * R ≤ lam ∧ gamma * R ^ 2 ≤ lam := by
+  obtain ⟨R₀, hR₀, hR₀K⟩ := hK.exists_cthickening_subset_open hU hKU
+  set R := min R₀ (min 1 (lam / (|beta| + |gamma| + 1)))
+  have hR : 0 < R := lt_min hR₀ (lt_min one_pos (by positivity))
+  have hR1 : R ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
+  have hRlam : R * (|beta| + |gamma| + 1) ≤ lam := by
+    rw [← le_div_iff₀ (by positivity)]
+    exact (min_le_right _ _).trans (min_le_right _ _)
+  refine ⟨R, hR, (cthickening_mono (min_le_left _ _) K).trans hR₀K, ?_, ?_⟩
+  · calc beta * R ≤ |beta| * R := mul_le_mul_of_nonneg_right (le_abs_self _) hR.le
+      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg gamma]
+      _ ≤ lam := hRlam
+  · calc gamma * R ^ 2 ≤ |gamma| * R ^ 2 :=
+          mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)
+      _ ≤ |gamma| * R := mul_le_mul_of_nonneg_left (pow_le_of_le_one hR.le hR1 two_ne_zero)
+          (abs_nonneg _)
+      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg beta]
+      _ ≤ lam := hRlam
+
 /-- **De Giorgi's theorem with a drift on compact sets.** Let `n` be the dimension. There is
 `α ∈ (0, 1]`, depending only on `λ`, `Λ`, the dimension and the normalization of the additive
 Haar measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on
@@ -209,18 +236,9 @@ theorem exists_holderOnWith_preciseRepresentative_of_isCompact_drift :
     exists_holderOnWith_preciseRepresentative_drift (mu := mu) (lam := lam) (Lam := Lam) 1
   refine ⟨α, hα, hα1, ?_⟩
   intro Omega a b beta u K h ha hb hb_bound hu hK hKΩ
-  obtain ⟨R₀, hR₀, hR₀K⟩ := hK.exists_cthickening_subset_open Omega.isOpen hKΩ
-  -- Shrink the radius so that `βR ≤ λ`.
-  have hlam : 0 < lam := h.pos
-  set R := min R₀ (lam / (|beta| + 1))
-  have hR : 0 < R := lt_min hR₀ (by positivity)
-  have hβR : beta * R ≤ 1 * lam :=
-    calc beta * R ≤ |beta| * (lam / (|beta| + 1)) :=
-          mul_le_mul (le_abs_self _) (min_le_right _ _) hR.le (abs_nonneg _)
-      _ ≤ 1 * lam := by
-          rw [one_mul, ← mul_div_assoc, div_le_iff₀ (by positivity)]
-          nlinarith
-  exact ⟨_, hhol h ha hb hb_bound hu hR ((cthickening_mono (min_le_left _ _) K).trans hR₀K) hβR⟩
+  obtain ⟨R, hR, hRK, hβR, -⟩ :=
+    exists_pos_cthickening_subset_mul_le_of_isCompact beta 0 h.pos hK Omega.isOpen hKΩ
+  exact ⟨_, hhol h ha hb hb_bound hu hR hRK (by rwa [one_mul])⟩
 
 /-- **De Giorgi's theorem on compact sets.** In every finite dimension `n` there is `α ∈ (0, 1]`,
 depending only on `λ`, `Λ`, the dimension and the normalization of the additive Haar measure `mu`,

@@ -62,7 +62,7 @@ theorem comoduleOfCoordinateBialgHom_coact_basis (b : Basis (Fin n) R M)
   rw [Comodule.corestrict_coact_apply, GeneralLinear.standardComodule_coact, Pi.basisFun_apply,
     GeneralLinear.standardCoact_apply_basisFun]
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.id_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   congr 1
   funext i
   simp [GeneralLinear.genericMatrix_apply, BialgHom.toCoalgHom_apply]

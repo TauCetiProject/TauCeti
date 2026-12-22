@@ -247,6 +247,32 @@ theorem euclideanWeightedZerothOrderCoeff_sub
       sub_mul, Finset.sum_sub_distrib]
     ring
 
+/-- **Conjugating constant coefficients by `exp ⟪ν, x⟫`: the drift.** For constant coefficients
+`aⁱʲ = A i j`, `bⁱ = B i` and the linear exponent with gradient `ν`, the conjugated first-order
+coefficient is the constant `bⁱ + ∑ⱼ (aⁱʲ + aʲⁱ) νⱼ`. On the line with `ν = 1` it is `b + 2a`. -/
+@[simp]
+theorem euclideanWeightedFirstOrderCoeff_const (A : Matrix ι ι ℝ) (B ν : EuclideanSpace ℝ ι)
+    (i : ι) :
+    euclideanWeightedFirstOrderCoeff (α := α) (t₀ := t₀) (t₁ := t₁)
+        (fun i j ↦ HolderSpace.const (A i j))
+        (fun i ↦ HolderSpace.const (B i)) (fun j ↦ HolderSpace.const (ν j)) i =
+      HolderSpace.const (B i + ∑ j, (A i j + A j i) * ν j) :=
+  HolderSpace.ext fun p ↦ by simp
+
+/-- **Conjugating constant coefficients by `exp ⟪ν, x⟫`: the potential.** For constant
+coefficients `aⁱʲ = A i j`, `bⁱ = B i`, `c = C` and the linear exponent with gradient `ν`, whose
+second derivatives vanish, the conjugated zeroth-order coefficient is the constant
+`c + ∑ᵢⱼ aⁱʲ νᵢ νⱼ + ∑ᵢ bⁱ νᵢ`. On the line with `ν = 1` it is `c + a + b`. -/
+@[simp]
+theorem euclideanWeightedZerothOrderCoeff_const (A : Matrix ι ι ℝ) (B ν : EuclideanSpace ℝ ι)
+    (C : ℝ) :
+    euclideanWeightedZerothOrderCoeff (α := α) (t₀ := t₀) (t₁ := t₁)
+        (fun i j ↦ HolderSpace.const (A i j))
+        (fun i ↦ HolderSpace.const (B i)) (HolderSpace.const C) (fun j ↦ HolderSpace.const (ν j))
+        0 =
+      HolderSpace.const (C + ∑ i, ∑ j, A i j * (ν i * ν j) + ∑ i, B i * ν i) :=
+  HolderSpace.ext fun p ↦ by simp
+
 variable (a b c dℓ d2ℓ) in
 /-- **Bound on the conjugated first-order coefficient.**
 `‖b_wⁱ‖ ≤ ‖bⁱ‖ + ∑ⱼ (‖aⁱʲ‖ + ‖aʲⁱ‖) ‖∂ⱼℓ‖`. -/
@@ -794,6 +820,17 @@ theorem logOneAddExpGrad_apply (x : ℝ) :
     logOneAddExpGrad hα x = toSpanSingleton ℝ (sigmoid x) := by
   ext
   simp [logOneAddExpGrad]
+
+/-- The `α`-Hölder norm (`α ≤ 1`) of `logOneAddExpGrad` is at most `2`. -/
+theorem norm_logOneAddExpGrad_le : ‖logOneAddExpGrad hα‖ ≤ 2 := by
+  refine (HolderSpace.norm_le_of_norm_le_of_holderWith (K := 1) zero_le_one (fun x ↦ ?_) ?_).trans
+    (by norm_num)
+  · rw [logOneAddExpGrad_apply, norm_toSpanSingleton, Real.norm_eq_abs,
+      abs_of_nonneg (sigmoid_nonneg x)]
+    exact sigmoid_le_one x
+  · intro x y
+    simpa [← (toSpanSingletonLIE (𝕜 := ℝ) (E := ℝ)).isometry.edist_eq] using
+      holderWith_sigmoid hα x y
 
 @[simp]
 theorem logOneAddExpHess_apply (x : ℝ) :

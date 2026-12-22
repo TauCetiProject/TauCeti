@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.MulAction
-public import TauCeti.Order.Filter.ENNReal
+public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
@@ -166,8 +166,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] {f g : X → E} {x : X}
 /-- The local Lipschitz constant of a sum is at most the sum of the local Lipschitz constants. -/
 theorem localLipschitzConstant_add_le (f g : X → E) (x : X) :
     localLipschitzConstant (f + g) x ≤ localLipschitzConstant f x + localLipschitzConstant g x := by
-  refine (limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)).trans
-    (ENNReal.limsup_add_le' _ _)
+  refine (limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)).trans (ENNReal.limsup_add_le _ _)
   simp only [Pi.add_apply, ← ENNReal.add_div]
   exact ENNReal.div_le_div_right (edist_add_add_le _ _ _ _) _
 

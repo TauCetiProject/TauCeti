@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Fiber
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Place
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.FieldTheory.FunctionField.Place.Zeros
 
@@ -19,20 +20,20 @@ An isogeny `φ : W₁ → W₂` has two kernels. `Isogeny.ker` is read off the f
 `Isogeny.toPointHom` has an ordinary kernel, the points sent to `O₂`. For a separable isogeny over
 a separably closed field the two agree (Silverman III.4.10).
 
-One inclusion is formal. If `τ_P^*` fixes the pulled-back field then restricting places along the
-pullback cannot distinguish the place of `P` from the place of `O₁`, and by the point--place
-dictionary that is `φ(P) = O₂`. The other inclusion is where separability and the closed base
-field enter, through the compatibility `τ_P^* ∘ φ^* = φ^* ∘ τ_{φ(P)}^*` of translations with the
-pullback. For every point `Q` off the fibres of `O₂` under `Q ↦ φ(Q)` and `Q ↦ φ(Q + P)`, the
-functions `τ_P^* φ^* x` and `φ^* τ_{φ(P)}^* x` both take at `Q` the value of `x` at
-`φ(Q + P) = φ(Q) + φ(P)`; there are infinitely many such `Q`, and a nonzero function has only
-finitely many zeros, so the two agree, likewise for `y`, and hence on the whole function field.
-When `φ(P) = O₂` the right-hand side is `φ^*`, so `τ_P^*` fixes the pulled-back field.
+Over any field, membership in the translation kernel is equivalent to vanishing under the
+action on rational points (`TauCeti.Isogeny.mem_ker_iff_pointMap_eq_zero`). For a separable
+isogeny over a separably closed field this action agrees with `toPointHom`
+(`TauCeti.Isogeny.Hom.pointMap_ofIsogeny_eq_toPointHom`), giving the comparison above.
 
-Since the point kernel has `deg φ` elements, so does `Isogeny.ker`, and the reduction of the
-kernel count to Galois theory in `Isogeny/Kernel.lean` then closes: `F(W₁)` is Galois over the
-pulled-back field, whose automorphisms are exactly the translations by kernel points, and which is
-the fixed field of those translations.
+For a separable isogeny over a separably closed field, `translation_fieldPullback` gives
+`τ_P^* ∘ φ^* = φ^* ∘ τ_{φ(P)}^*` for every rational point `P`, where `φ(P) = φ.toPointHom P`.
+This is the function-field form of `φ(Q + P) = φ(Q) + φ(P)`. It is used to prove compatibility
+of the Weil pairing with dual isogenies and with the torsion tower.
+
+Under the same hypotheses the point kernel has `deg φ` elements, so `Isogeny.ker` does too.
+By the kernel count criterion in `Isogeny/Kernel.lean`, `F(W₁)` is Galois over the pulled-back
+field. Its Galois group consists of the translations by kernel points, and the pulled-back field
+is their fixed field.
 
 ## Main results
 
@@ -162,45 +163,14 @@ a separably closed field: `τ_P^*` fixes the pulled-back function field if and o
 `φ(P) = O₂` (Silverman III.4.10). -/
 theorem mem_ker_iff_toPointHom_eq_zero (P : W₁.Point) :
     Point.equivBaseChangeSelf W₁ P ∈ φ.ker ↔ φ.toPointHom P = 0 := by
-  constructor
-  · intro hP
-    let _ := φ.fieldPullback.toRingHom.toAlgebra
-    have := φ.isScalarTower_of_algebraMap_eq_fieldPullback fun _ ↦ rfl
-    have := φ.finiteDimensional_functionField fun _ ↦ rfl
-    set σ := translation W₁ (Point.equivBaseChangeSelf W₁ P)
-    have hfix : ∀ z : W₂.FunctionField,
-        σ.symm (algebraMap W₂.FunctionField W₁.FunctionField z) =
-          algebraMap W₂.FunctionField W₁.FunctionField z := fun z ↦
-      σ.symm_apply_eq.mpr (mem_ker_iff.mp hP _ ⟨z, rfl⟩).symm
-    -- `τ_P^*` fixes the pulled-back field, so it does not change the restriction of a place
-    have hres : ∀ v : Place F W₁.FunctionField,
-        (σ • v).restrict F W₂.FunctionField = v.restrict F W₂.FunctionField := fun v ↦ by
-      rw [Place.restrict_eq_iff_isEquiv_comap]
-      have : (σ • v).valuation.comap (algebraMap W₂.FunctionField W₁.FunctionField) =
-          v.valuation.comap (algebraMap W₂.FunctionField W₁.FunctionField) :=
-        Valuation.ext fun z ↦ by
-          rw [Valuation.comap_apply, Valuation.comap_apply, Place.valuation_smul, hfix]
-      rw [this]
-      exact (Place.restrict_eq_iff_isEquiv_comap F W₂.FunctionField v _).mp rfl
-    -- the place of `φ(P)` is the restriction of the place of `P`, which `τ_P^*` carries to the
-    -- place of `O₁`, whose restriction is the place of `φ(O₁) = O₂`
-    have h := φ.coe_pointEquivDegreeOnePlace_toPointHom (fun _ ↦ rfl) P
-    rw [← hres (pointEquivDegreeOnePlace W₁ P).val, translation_smul_pointEquivDegreeOnePlace,
-      sub_self, ← φ.coe_pointEquivDegreeOnePlace_toPointHom (fun _ ↦ rfl) 0, map_zero] at h
-    exact (pointEquivDegreeOnePlace W₂).injective (Subtype.ext h)
-  · intro hP
-    refine mem_ker_iff.mpr fun _ hz ↦ ?_
-    obtain ⟨z, rfl⟩ := AlgHom.mem_fieldRange.mp hz
-    rw [translation_fieldPullback, hP, map_zero, translation_zero, AlgEquiv.one_apply]
+  rw [mem_ker_iff_pointMap_eq_zero, Hom.pointMap_ofIsogeny_eq_toPointHom]
 
 /-- **The kernel of a separable isogeny is the kernel of its point map**, over a separably closed
 field, carried along the identification of the points of `W₁` with those of its trivial base
 change. -/
 theorem ker_eq_map_ker_toPointHom :
-    φ.ker = φ.toPointHom.ker.map (Point.equivBaseChangeSelf W₁).toAddMonoidHom := by
-  ext P
-  rw [AddSubgroup.mem_map_equiv, AddMonoidHom.mem_ker, ← mem_ker_iff_toPointHom_eq_zero,
-    AddEquiv.apply_symm_apply]
+    φ.ker = φ.toPointHom.ker.map (Point.equivBaseChangeSelf W₁ : W₁.Point →+ _) := by
+  rw [ker_eq_map_ker_pointMapHom, Hom.pointMapHom_ofIsogeny_eq_toPointHom]
 
 /-- **The kernel of a separable isogeny has `deg φ` points** over a separably closed field
 (Silverman III.4.10(c)). -/

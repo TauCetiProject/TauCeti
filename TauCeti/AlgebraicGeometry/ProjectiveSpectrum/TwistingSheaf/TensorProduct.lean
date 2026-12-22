@@ -42,10 +42,16 @@ sheafified tensor product follows the Cartier divisor construction in
   `AlgebraicGeometry.Proj.tensorPowTwistingSheafIso_succ`.
 * `AlgebraicGeometry.Proj.lineBundleClass_twistingSheaf_eq_zpow`: `[𝒪(n)] = [𝒪(1)] ^ n` in the
   group of line-bundle classes.
+* `TauCeti.SymmetricAlgebra.lineBundleClass_twistingSheaf_eq_zpow`: the same identity on the
+  projective spectrum of a symmetric algebra, where the degree-one standard opens always cover.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.12.
+* `TauCeti.SymmetricAlgebra.lineBundleClass_twistingSheaf_eq_zpow` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Picard.lean`
+  (`mk_symmetricAlgebraTwistingBundle_eq_zpow`).
 -/
 
 public section
@@ -351,3 +357,22 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (n : ℤ) :
   rwa [← ofAdd_zsmul, zsmul_one] at this
 
 end AlgebraicGeometry.Proj
+
+namespace TauCeti.SymmetricAlgebra
+
+universe v
+
+variable (R M : Type v) [CommRing R] [AddCommMonoid M] [Module R M]
+
+/-- **`𝒪(n) ≅ 𝒪(1)^{⊗ n}` on projective space.** On the projective spectrum of a symmetric
+algebra, the class of `𝒪(n)` in the group of line-bundle classes is the `n`-th power of the
+hyperplane class `[𝒪(1)]`, for every `n ∈ ℤ`, over an arbitrary commutative base ring. -/
+theorem lineBundleClass_twistingSheaf_eq_zpow (n : ℤ) :
+    TauCeti.AlgebraicGeometry.LineBundleClass.mk
+        ⟨AlgebraicGeometry.Proj.twistingSheaf (homogeneousSubmodule R M) n, inferInstance⟩ =
+      TauCeti.AlgebraicGeometry.LineBundleClass.mk
+        ⟨AlgebraicGeometry.Proj.twistingSheaf (homogeneousSubmodule R M) 1, inferInstance⟩ ^ n :=
+  AlgebraicGeometry.Proj.lineBundleClass_twistingSheaf_eq_zpow (_root_.SymmetricAlgebra.ι R M)
+    (ι_mem_homogeneousSubmodule R M) (iSup_basicOpen_ι_eq_top R M id (by simp)) n
+
+end TauCeti.SymmetricAlgebra

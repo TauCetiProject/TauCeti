@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.GroupTheory.Perm.SumCongr
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 
 /-!
@@ -325,6 +325,13 @@ theorem eq_genusOne (Z : PointedMatchedCircle 4) : Z = genusOne := by
 instance : Unique (PointedMatchedCircle 4) where
   default := genusOne
   uniq := eq_genusOne
+
+/-- The orientation reversal of the genus-one pointed matched circle has the same pairs: it is the
+genus-one pointed matched circle again, since reversing the order of the points `0, 1, 2, 3` keeps
+the pairs `{0, 2}` and `{1, 3}`. -/
+@[simp]
+theorem genusOne_reverse_pair (i : Fin 4) : genusOne.reverse.pair i = genusOne.pair i := by
+  rw [eq_genusOne genusOne.reverse]
 
 /-- The **split pointed matched circle** of genus `k`, the connected sum of `k` copies of the
 genus-one pointed matched circle: its points `4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3` are paired as

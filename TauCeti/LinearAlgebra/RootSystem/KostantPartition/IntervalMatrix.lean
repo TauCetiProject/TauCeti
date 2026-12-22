@@ -30,7 +30,8 @@ piecewise polynomial in `b`:
   identity matrix, so the matrix has full row rank and its columns span `ℤ^{N-1}`;
 * `TauCeti.sum_intervalMatrix_apply`: the all-ones covector takes the value `j - i`, the height
   of the root `e_i - e_j`, on the column `(i, j)`; it is positive on every column
-  (`TauCeti.sum_intervalMatrix_apply_pos`).
+  (`TauCeti.sum_intervalMatrix_apply_pos`, and `TauCeti.one_vecMul_intervalMatrix_pos` as a
+  positive height).
 
 ## References
 
@@ -123,5 +124,11 @@ theorem sum_intervalMatrix_apply_pos (N : ℕ) (p : PositiveInterval N) :
     0 < ∑ k, intervalMatrix N k p := by
   rw [sum_intervalMatrix_apply, sub_pos, Nat.cast_lt]
   exact p.property
+
+/-- The all-ones covector is a positive height for the interval matrix: it is positive on every
+column, in the form taken by `Matrix.finite_vectorPartitions`. -/
+theorem one_vecMul_intervalMatrix_pos (N : ℕ) (p : PositiveInterval N) :
+    0 < ((fun _ ↦ 1 : Fin (N - 1) → ℤ) ᵥ* intervalMatrix N) p := by
+  simpa [vecMul, dotProduct] using sum_intervalMatrix_apply_pos N p
 
 end TauCeti

@@ -32,6 +32,10 @@ extension by zero from an open subset (`ContMDiffSection.extendByZero_mapCompact
 On a real `C^n` vector bundle, `n ≤ ∞`, over a finite-dimensional Hausdorff `C^n` manifold, every
 fibre vector is the value of a global `C^n` section, so a bundle map is determined by its action on
 sections (`ContMDiffSection.mapLinearMap_inj`).
+
+For a source bundle of finite rank, the action of a `C^n` section of the hom bundle on sections,
+`ContMDiffSection.clmApplyLinearMap`, is the transport along its fibre maps
+(`ContMDiffSection.clmApplyLinearMap_eq_mapFunctionLinearMap`).
 -/
 
 public section
@@ -177,10 +181,35 @@ theorem mapLinearMap_smul_function (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F,
   ext x
   simp
 
+/-- Postcomposition of sections with a smooth fibrewise linear map over the identity, as a map
+linear over the smooth scalar functions. -/
+def mapFunctionLinearMap : Cₛ^n⟮I; F, V⟯ →ₗ[C^n⟮I, M; 𝕜⟯] Cₛ^n⟮I; G, W⟯ where
+  toAddHom := (mapLinearMap ϕ hϕ).toAddHom
+  map_smul' := mapLinearMap_smul_function ϕ hϕ
+
+/-- Function-linear transport evaluates by the given fibre map. -/
+@[simp]
+theorem mapFunctionLinearMap_apply (s : Cₛ^n⟮I; F, V⟯) (x : M) :
+    mapFunctionLinearMap ϕ hϕ s x = ϕ x (s x) := (rfl)
+
+/-- Forgetting linearity over the smooth functions recovers ground-field linear transport. -/
+@[simp]
+theorem restrictScalars_mapFunctionLinearMap :
+    (mapFunctionLinearMap ϕ hϕ).restrictScalars 𝕜 = mapLinearMap ϕ hϕ := (rfl)
+
+/-- As a function, function-linear transport is ground-field linear transport. -/
+theorem coe_mapFunctionLinearMap :
+    (mapFunctionLinearMap ϕ hϕ : Cₛ^n⟮I; F, V⟯ → Cₛ^n⟮I; G, W⟯) = mapLinearMap ϕ hϕ := (rfl)
+
 /-- Pointwise injectivity of a bundle map implies injectivity on smooth sections. -/
 theorem mapLinearMap_injective (h : ∀ x, Function.Injective (ϕ x)) :
     Function.Injective (mapLinearMap ϕ hϕ) :=
   ContMDiffSection.map_injective (fun x ↦ ϕ x) hϕ h
+
+/-- Pointwise injectivity of a bundle map implies injectivity of function-linear transport. -/
+theorem mapFunctionLinearMap_injective (h : ∀ x, Function.Injective (ϕ x)) :
+    Function.Injective (mapFunctionLinearMap ϕ hϕ) :=
+  coe_mapFunctionLinearMap ϕ hϕ ▸ mapLinearMap_injective ϕ hϕ h
 
 /-- The identity bundle map acts identically on sections. -/
 @[simp]
@@ -207,6 +236,23 @@ theorem mapLinearMap_comp :
   rfl
 
 end Composition
+
+section HomBundle
+
+variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul 𝕜 (W x)] [CompleteSpace 𝕜]
+  [FiniteDimensional 𝕜 F]
+
+/-- For a source bundle of finite rank, the action `ContMDiffSection.clmApplyLinearMap` of a `C^n`
+section of the hom bundle on sections is transport along its fibrewise linear maps, whose total
+space map is `C^n` by `TauCeti.contMDiff_hom_bundle_iff`. -/
+theorem clmApplyLinearMap_eq_mapFunctionLinearMap
+    (φ : Cₛ^n⟮I; F →L[𝕜] G, fun x ↦ V x →L[𝕜] W x⟯) :
+    φ.clmApplyLinearMap = mapFunctionLinearMap (fun x ↦ (φ x).toLinearMap)
+      ((TauCeti.contMDiff_hom_bundle_iff _).1 φ.contMDiff) := by
+  ext s x
+  simp
+
+end HomBundle
 
 section Equivalence
 

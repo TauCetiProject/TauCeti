@@ -416,14 +416,14 @@ theorem not_hasGaloisLabel_four_zero_X_pow_four_sub_two :
     rw [← Nat.card_eq_fintype_card, natCard_rootSet_complex_eq_natDegree hd]
     compute_degree!
   -- A transposition moves two of the four roots, so it fixes one.
-  have hne : (Gal.galActionHom _ ℂ σ).support ≠ Finset.univ := fun huniv => by
-    have h2 := card_support_eq_two.mpr hτ
+  have hne : (Gal.galActionHom _ ℂ σ).supportFinset ≠ Finset.univ := fun huniv => by
+    have h2 := card_supportFinset_eq_two.mpr hτ
     rw [huniv, Finset.card_univ, hcard] at h2
     omega
-  obtain ⟨x, hx⟩ : ∃ x, x ∉ (Gal.galActionHom _ ℂ σ).support := by
+  obtain ⟨x, hx⟩ : ∃ x, x ∉ (Gal.galActionHom _ ℂ σ).supportFinset := by
     simpa [Finset.eq_univ_iff_forall] using hne
   have hfix : σ • x = x := by
-    have := notMem_support.mp hx
+    have := notMem_supportFinset_iff.mp hx
     simpa [Gal.galActionHom, MulAction.toPermHom_apply, MulAction.toPerm_apply] using this
   have hσ : σ = 1 := h.eq_one_of_smul_eq_self natCard_referenceSubgroup_four_zero hfix
   exact hτ.isCycle.ne_one (by rw [hσ, map_one])

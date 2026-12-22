@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Topology.Perfect
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Topology.Perfect
 
 /-!
 # Manifolds modelled on nontrivial normed spaces are perfect spaces
@@ -30,15 +31,9 @@ protected theorem perfectSpace {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
     (M : Type*) [TopologicalSpace M] [ChartedSpace H M] : PerfectSpace M := by
   have : PerfectSpace E := perfectSpace_of_module 𝕜 E
-  have hrange : Perfect (Set.range I) :=
-    I.range_eq_closure_interior ▸ isOpen_interior.perfect_closure
-  have : PerfectSpace H := perfectSpace_iff_forall_not_isolated.2 fun x ↦ by
-    have hacc : (nhdsWithin (I x) (I '' {x}ᶜ)).NeBot := by
-      rw [Set.image_compl_eq_range_sdiff_image I.injective, Set.image_singleton,
-        Set.sdiff_eq_compl_inter, nhdsWithin, ← Filter.inf_principal, ← inf_assoc]
-      exact hrange.preperfect (I x) (Set.mem_range_self x)
-    rw [← I.symm_map_nhdsWithin_image]
-    exact hacc.map I.symm
+  have : PerfectSpace H :=
+    I.isClosedEmbedding.perfect_range.1
+      (I.range_eq_closure_interior ▸ isOpen_interior.perfect_closure)
   exact ChartedSpace.perfectSpace (H := H)
 
 end ModelWithCorners

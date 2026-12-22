@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Symplectization.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift
 public import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 /-!
@@ -313,7 +314,7 @@ theorem disjoint_range_symplectizationToCotangent_neg {α : SmoothForm I M ℝ 1
   obtain ⟨v, hv⟩ := RoughForm.exists_apply_ne_zero (hα z.proj)
   have h : (c + d) * α.val z.proj ![v] = 0 := by
     have h := (hzc v).symm.trans (hzd v)
-    simp only [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.coe_neg] at h
+    simp only [NegMemClass.coe_neg, Pi.neg_apply, FunLike.coe_neg] at h
     linear_combination h
   exact (mul_ne_zero (add_pos hc hd).ne' hv) h
 
@@ -334,11 +335,9 @@ theorem mem_range_symplectizationToCotangent_or_neg_iff {α : SmoothForm I M ℝ
     exact mul_ne_zero hc hv₀ this.symm
   · rintro ⟨hz0, hz⟩
     -- A functional vanishing on `ker α` is a multiple of `α`.
-    have hspan : (z.snd : TangentSpace I z.proj →ₗ[ℝ] ℝ) ∈
-        Submodule.span ℝ (Set.range fun _ : Unit ↦ RoughForm.eval α.val z.proj) :=
-      mem_span_of_iInf_ker_le_ker fun v hv ↦ hz v (by simpa using hv)
-    rw [Set.range_const, Submodule.mem_span_singleton] at hspan
-    obtain ⟨c, hc⟩ := hspan
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+      (Module.Dual.mem_span_singleton_of_ker_le_ker (f := RoughForm.eval α.val z.proj)
+        (g := (z.snd : TangentSpace I z.proj →ₗ[ℝ] ℝ)) fun v hv ↦ hz v (by simpa using hv))
     have hzc (v : TangentSpace I z.proj) : z.snd v = c * α.val z.proj ![v] := by
       simpa using (LinearMap.congr_fun hc v).symm
     refine ⟨c, fun h0 ↦ hz0 (ContinuousLinearMap.ext fun v ↦ ?_), hzc⟩
@@ -375,7 +374,7 @@ private theorem cotangent_symplectizationToCotangent_snd_apply
   have h : α'.val (F p.2) ![w] = f p.2 * α.val p.2 ![u] := by
     rw [← hvec]
     have h' := congrArg (fun A ↦ A ![u]) (hα p.2)
-    simp only [SmoothForm.mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h'
+    simp only [SmoothForm.mpullback_apply, _root_.smul_apply, smul_eq_mul] at h'
     exact h'
   rw [h]
   refine (congrArg (f p.2 * ·) ((cotangent_snd_apply F _ w).trans

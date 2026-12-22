@@ -410,12 +410,13 @@ theorem jimboWeightedTrace_zero_color_succ (q : Rˣ) (n : ℕ)
 `N`-colour q-tensor space lies in the finite trace radical of the Ocneanu trace at `c * q ^ N`. -/
 theorem ker_jimbo_le_finiteRadical_ocneanuTrace {N : ℕ} {q : Rˣ} {c : R}
     (hc : c * ∑ a : Fin N, KnotTheory.jimboWeight q a = 1) (n : ℕ) :
-    RingHom.ker (jimbo (Fin N) q (n := n)) ≤
+    RingHom.ker (jimbo (Fin N) q (n := n) :
+        TypeAHeckeAlgebra R q n →+* Module.End R ((Fin n → Fin N) →₀ R)) ≤
       InfiniteTypeAHeckeAlgebra.finiteRadical
         (InfiniteTypeAHeckeAlgebra.isMarkovTrace_ocneanuTrace (R := R) (q := q)
           (c * ↑(q ^ N))).map_mul_comm n := by
   intro x hx
-  rw [RingHom.mem_ker] at hx
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hx
   rw [InfiniteTypeAHeckeAlgebra.mem_finiteRadical]
   intro y
   rw [← mul_pow_jimboWeightedTrace_eq_ocneanuTrace hc, jimboWeightedTrace_apply,

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.CWComplex.Classical.Finite
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.WedgeSum
-import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -37,6 +38,9 @@ characteristic map is continuous on its open cell because the closed interval is
 * `TauCeti.WedgeSum.circleCellMap s`: the characteristic map of the `s`-th circle.
 * `TauCeti.WedgeSum.circleCWComplex`: the CW structure on the wedge of circles.
 * `TauCeti.WedgeSum.circleCellOneEquiv`: its `1`-cells are indexed by `S`.
+* `TauCeti.WedgeSum.circleBase`: the wedge point, as a point of the complex.
+* `TauCeti.WedgeSum.circleLoop s`: the class at the wedge point of the path of the `1`-cell of the
+  `s`-th circle (`TauCeti.cellPathIn`), a loop going once around that circle.
 
 ## Main results
 
@@ -50,6 +54,9 @@ characteristic map is continuous on its open cell because the closed interval is
 * `TauCeti.WedgeSum.map_zero_circleCWComplex`: the `0`-cell is the wedge point.
 * `TauCeti.WedgeSum.isEmpty_cell_circleCWComplex`: there are no cells of dimension at least `2`.
 * `TauCeti.WedgeSum.skeletonLT_one_circleCWComplex`: the `0`-skeleton is the wedge point.
+* `TauCeti.WedgeSum.map_one_circleCWComplex_of_abs_eq_one`,
+  `TauCeti.WedgeSum.map_one_circleCWComplex_eq_circleBase`: both end points of every `1`-cell are
+  the wedge point.
 * The structure is finite dimensional, and finite when `S` is finite (instances).
 
 ## References
@@ -371,6 +378,57 @@ theorem skeletonLT_one_circleCWComplex :
     (skeletonLT (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle))) 1 :
       Set (WedgeSum fun _ : S ↦ (1 : Circle))) = {base (fun _ : S ↦ (1 : Circle))} := by
   simp [skeletonLT_one_eq_insert]
+
+/-- The wedge point, as a point of the wedge of circles regarded as the complex `univ`. -/
+def circleBase : (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle))) :=
+  ⟨base (fun _ : S ↦ (1 : Circle)), mem_univ _⟩
+
+/-- The point `TauCeti.WedgeSum.circleBase` of the complex is the wedge point. -/
+@[simp]
+lemma coe_circleBase :
+    ((circleBase : (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))) :
+      WedgeSum fun _ : S ↦ (1 : Circle)) = base (fun _ : S ↦ (1 : Circle)) :=
+  (rfl)
+
+/-- The wedge point lies in the `0`-skeleton. -/
+lemma circleBase_mem_skeletonLT :
+    (circleBase : (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))).val ∈
+      (skeletonLT (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle))) ((1 : ℕ) : ℕ∞) :
+        Set (WedgeSum fun _ : S ↦ (1 : Circle))) := by
+  rw [Nat.cast_one, skeletonLT_one_circleCWComplex, coe_circleBase]
+  exact Set.mem_singleton _
+
+/-- Both end points of the `1`-cell of the `s`-th circle are the wedge point. -/
+lemma map_one_circleCWComplex_of_abs_eq_one (s : S) {c : ℝ} (hc : |c| = 1) :
+    map (C := (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))) 1
+        (circleCellOneEquiv.symm s) (fun _ ↦ c) = base (fun _ : S ↦ (1 : Circle)) := by
+  rw [map_one_circleCWComplex, Equiv.apply_symm_apply]
+  exact circleCellMap_of_mem_sphere s (Pi.mem_sphere_unique.2 (by simpa [Real.dist_eq] using hc))
+
+/-- Both end points of the `1`-cell of the `s`-th circle are the point
+`TauCeti.WedgeSum.circleBase` of the complex. -/
+lemma map_one_circleCWComplex_eq_circleBase (s : S) {c : ℝ} (hc : |c| = 1) :
+    map (C := (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))) 1
+        (circleCellOneEquiv.symm s) (fun _ ↦ c) =
+      (circleBase : (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))) :=
+  (map_one_circleCWComplex_of_abs_eq_one s hc).trans coe_circleBase.symm
+
+/-- **The loop of the `s`-th circle**: the class at the wedge point of the path of the `1`-cell of
+the `s`-th circle, which goes once counterclockwise around it. -/
+def circleLoop (s : S) :
+    FundamentalGroupoid.mk (circleBase : (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))) ⟶
+      FundamentalGroupoid.mk circleBase :=
+  Path.Homotopic.Quotient.mk ((cellPathIn _ (circleCellOneEquiv.symm s)).cast
+    (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm
+    (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm)
+
+/-- The loop of the `s`-th circle is the class of the path of its `1`-cell, both of whose end
+points are the wedge point. -/
+lemma circleLoop_def (s : S) :
+    circleLoop s = Path.Homotopic.Quotient.mk ((cellPathIn _ (circleCellOneEquiv.symm s)).cast
+      (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm
+      (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm) :=
+  (rfl)
 
 end WedgeSum
 

@@ -1,0 +1,431 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+public import TauCeti.AlgebraicGeometry.Blowup.Pullback
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
+
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.RingTheory.Regular.Flat
+import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
+import TauCeti.AlgebraicGeometry.Blowup.EtaleCoordinates
+import TauCeti.AlgebraicGeometry.Blowup.Smooth
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
+
+/-!
+# Blowing up a section of a smooth morphism
+
+For a closed-immersion section `s : S ⟶ X` of a smooth morphism `f : X ⟶ S`, this file proves
+the following results.
+
+* `smoothOfRelativeDimension_blowupToBase_comp_of_comp_eq_id`: if `f` is smooth of relative
+  dimension `d`, so is `Bl_s X ⟶ S`.
+* `exists_isPullback_exceptional_projSymmetricAlgebra_of_comp_eq_id`: in relative dimension `d`,
+  the exceptional divisor is locally `Proj (Sym (Fin d → 𝒪_S))`.
+* `exists_isPullback_exceptional_projectiveLine_of_comp_eq_id`: in relative dimension two, the
+  exceptional divisor is locally a projective line.
+* `smoothOfRelativeDimension_exceptional_subschemeι_comp_of_comp_eq_id`: in relative dimension
+  `d`, the exceptional divisor is smooth over `S` of relative dimension `d - 1`.
+* `isProper_exceptional_subschemeι_comp_of_comp_eq_id`: the exceptional divisor is proper over
+  `S`.
+* `isRelativeEffectiveCartier_exceptional_of_comp_eq_id`: the exceptional divisor is relative
+  effective Cartier over `S`.
+* `isIso_blowupBaseChangeHom_ker_of_comp_eq_id`: the blowup commutes with arbitrary base change.
+  `SplitEpi.isPullback_blowupMapOfEq_ker_pullback_section` and
+  `SplitEpi.isPullback_blowupToBase_comp_ker_pullback_section` give the cartesian squares over
+  `X` and over `S`.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti TauCeti.AlgebraicGeometry TopologicalSpace
+open scoped Pointwise TensorProduct
+
+variable {X S : Scheme.{u}} {f : X ⟶ S} (s : S ⟶ X)
+
+section Smoothness
+
+private lemma smoothOfRelativeDimension_affineBlowupι_comp {d : ℕ}
+    (W : S.affineOpens) (V : X.affineOpens) (e : V.val ≤ f ⁻¹ᵁ W.val) (i : Fin d)
+    [Algebra Γ(S, W) Γ(X, V)] (halg : algebraMap Γ(S, W) Γ(X, V) = (f.appLE W V e).hom)
+    (φ : MvPolynomial (Fin d) Γ(S, W) →ₐ[Γ(S, W)] Γ(X, V)) (J : Ideal Γ(X, V))
+    (hφ : φ.toRingHom.Etale)
+    (hJ : J = (Ideal.span ((MvPolynomial.X : Fin d → MvPolynomial (Fin d) Γ(S, W)) ''
+      Set.univ)).map φ.toRingHom)
+    (hi : φ (MvPolynomial.X i) ∈ J) :
+    SmoothOfRelativeDimension d
+      (affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) hi ≫
+        Proj.toSpecCoeff (reesAlgebra.grade J) ≫
+          Spec.map (f.appLE W V e) ≫ W.property.fromSpec) := by
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower Γ(S, W) (MvPolynomial (Fin d) Γ(S, W)) Γ(X, V) :=
+    .of_algebraMap_eq (fun r ↦ (φ.commutes r).symm)
+  have : Algebra.Etale (MvPolynomial (Fin d) Γ(S, W)) Γ(X, V) := hφ
+  subst hJ
+  have hchartMap : affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) hi ≫
+        Proj.toSpecCoeff (reesAlgebra.grade _) ≫ Spec.map (f.appLE W V e) ≫ W.property.fromSpec =
+      coordinateBlowupChartMap (R := Γ(S, W)) Set.univ i Γ(X, V) ≫ Spec.map (CommRingCat.ofHom
+        (algebraMap Γ(S, W) (MvPolynomial (Fin d) Γ(S, W)))) ≫ W.property.fromSpec := by
+    rw [← Category.assoc, affineBlowupι_toSpecCoeff, coordinateBlowupChartMap_def,
+      ← Spec.map_comp_assoc, ← Spec.map_comp_assoc]
+    congr 2; apply CommRingCat.hom_ext; ext r
+    simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
+    rw [← halg, ← IsScalarTower.algebraMap_apply Γ(S, W) Γ(X, V)]
+    exact congrArg Subtype.val
+      ((coordinateBlowupChartHom (R := Γ(S, W)) Set.univ i Γ(X, V)).commutes r).symm
+  rw [hchartMap]
+  have := etale_coordinateBlowupChartMap (R := Γ(S, W)) Set.univ i Γ(X, V)
+  have : SmoothOfRelativeDimension d (Spec.map (CommRingCat.ofHom
+      (algebraMap Γ(S, W) (MvPolynomial (Fin d) Γ(S, W))))) := by
+    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension d)]
+    apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
+    apply (RingHom.isStandardSmoothOfRelativeDimension_algebraMap _).mpr
+    simpa only [Nat.card_fin] using
+      Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial Γ(S, W) (Fin d)
+  have := IsAffineOpen.isOpenImmersion_fromSpec W.property
+  refine (congrArg (fun n ↦ SmoothOfRelativeDimension n _) (Nat.zero_add d)).mp ?_
+  exact smoothOfRelativeDimension_comp 0 d _ _
+    (hg := smoothOfRelativeDimension_comp d 0 _ _)
+
+private lemma exists_open_smoothOfRelativeDimension_blowup (d : ℕ) (hs : s ≫ f = 𝟙 S)
+    [IsClosedImmersion s] [SmoothOfRelativeDimension d f] (p : s.ker.blowup) :
+    ∃ V : (s.ker.blowup).Opens, p ∈ V ∧
+      SmoothOfRelativeDimension d (V.ι ≫ s.ker.blowupToBase ≫ f) := by
+  by_cases hp : s.ker.blowupToBase p ∈ s.ker.support
+  · rw [← SetLike.mem_coe, Scheme.Hom.support_ker,
+      s.isClosedEmbedding.isClosed_range.closure_eq] at hp
+    obtain ⟨y, hy⟩ := hp
+    obtain ⟨W, V, -, hsyV, e, -, φ, hφ, hmap, -⟩ :=
+      exists_affineOpen_etale_mvPolynomial_ker_eq s hs
+        (SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := d) (f := f)
+          (s y))
+    let := (f.appLE W V e).hom.toAlgebra
+    have hVa : IsAffineOpen V.val := V.property
+    have hpV : p ∈ (s.ker.blowupChart hVa).opensRange := by
+      rwa [s.ker.opensRange_blowupChart hVa, Scheme.Hom.mem_preimage, ← hy]
+    obtain ⟨q, rfl⟩ := Scheme.Hom.mem_opensRange.mp hpV
+    have hi_mem (j : Fin d) : φ (MvPolynomial.X j) ∈ s.ker.ideal V :=
+      hmap ▸ Ideal.mem_map_of_mem φ.toRingHom (Ideal.subset_span ⟨j, rfl⟩)
+    have hq_mem : q ∈ ⨆ i : Fin d,
+        (affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) (hi_mem i)).opensRange := by
+      rw [iSup_opensRange_affineBlowupι]; · trivial
+      · rw [hmap, MvPolynomial.idealOfVars, Ideal.map_span, ← Set.range_comp]
+        simp [Function.comp_def]
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hq_mem
+    let m := affineBlowupι (Localization.Away (φ (MvPolynomial.X i))) (hi_mem i) ≫
+      s.ker.blowupChart hVa
+    have hsm : SmoothOfRelativeDimension d (m ≫ s.ker.blowupToBase ≫ f) := by
+      dsimp only [m]
+      rw [Category.assoc, s.ker.blowupChart_blowupToBase_assoc hVa,
+        ← IsAffineOpen.SpecMap_appLE_fromSpec f W.property hVa e]
+      exact smoothOfRelativeDimension_affineBlowupι_comp W V e i rfl φ (s.ker.ideal V) hφ
+        (hmap.trans (by rw [MvPolynomial.idealOfVars, Set.image_univ])) (hi_mem i)
+    have : IsOpenImmersion m := IsOpenImmersion.comp _ _
+    refine ⟨m.opensRange, Scheme.Hom.mem_opensRange.mpr
+      (by obtain ⟨u, rfl⟩ := hi; exact ⟨u, rfl⟩), ?_⟩
+    rw [← IsOpenImmersion.isoOfRangeEq_hom_fac m.opensRange.ι m (by simp), Category.assoc]
+    exact IsZariskiLocalAtSource.comp hsm _
+  · have hU := s.ker.compl_support_comap s.ker.blowupToBase
+    refine ⟨(s.ker.comap s.ker.blowupToBase).support.compl, hU ▸ hp, ?_⟩
+    rw [hU]
+    exact smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp f s.ker
+
+/-- **The blowup of a section of a smooth morphism is smooth.** If `s : S ⟶ X` is a
+closed-immersion section of a morphism `f : X ⟶ S` smooth of relative dimension `d`, then
+`Bl_s X ⟶ S` is smooth of relative dimension `d`. -/
+theorem smoothOfRelativeDimension_blowupToBase_comp_of_comp_eq_id {d : ℕ}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [SmoothOfRelativeDimension d f] :
+    SmoothOfRelativeDimension d (s.ker.blowupToBase ≫ f) := by
+  choose V hVp hsm using fun p : s.ker.blowup ↦
+    exists_open_smoothOfRelativeDimension_blowup s d hs p
+  exact (IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := @SmoothOfRelativeDimension d) V
+    (eq_top_iff.mpr fun p _ ↦ Opens.mem_iSup.mpr ⟨p, hVp p⟩)).mpr hsm
+
+end Smoothness
+
+section ExceptionalDivisor
+
+open RingTheory.Sequence
+
+private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d : ℕ}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] {y : S}
+    (hchart : HasStandardSmoothChart f d (s y)) :
+    ∃ (W : S.affineOpens)
+      (p : Proj (SymmetricAlgebra.homogeneousSubmodule Γ(S, W) (Fin d → Γ(S, W))) ⟶
+        (s.ker.comap s.ker.blowupToBase).subscheme),
+      y ∈ W.val ∧
+        IsPullback p (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)))
+          ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f)
+          W.property.fromSpec := by
+  obtain ⟨W, V, hyW, -, e, hsV, φ, hφ, hmap, hker⟩ :=
+    exists_affineOpen_etale_mvPolynomial_ker_eq s hs hchart
+  let := (f.appLE W V e).hom.toAlgebra; let := φ.toRingHom.toAlgebra
+  have : Module.Flat (MvPolynomial (Fin d) Γ(S, W)) Γ(X, V) :=
+    (RingHom.Etale.iff_flat_and_formallyUnramified.mp hφ).1
+  let xs : List Γ(X, V) := List.ofFn fun i : Fin d ↦ φ (MvPolynomial.X i)
+  have hxs : IsWeaklyRegular Γ(X, V) xs := by
+    convert (MvPolynomial.isWeaklyRegular_map_X (R := Γ(S, W)) (List.finRange d)
+      (List.nodup_finRange d)).of_flat (S := Γ(X, V)) using 2
+    simp [xs, List.ofFn_eq_map, RingHom.algebraMap_toAlgebra]
+  have hIxs : Ideal.ofList xs = s.ker.ideal V := by
+    rw [hmap, MvPolynomial.idealOfVars, Ideal.map_span, Ideal.ofList]
+    dsimp only [xs]; congr 1; ext; simp [Set.mem_range]
+  have hcomp := appLE_comp_appLE_eq_id_of_comp_eq_id s hs e hsV.ge
+  let e_quot : Γ(X, V) ⧸ s.ker.ideal V ≃+* Γ(S, W) :=
+    (Ideal.quotEquivOfEq hker).trans
+      (RingHom.quotientKerEquivOfRightInverse fun a ↦ congr($hcomp a))
+  have hquot_comp : CommRingCat.ofHom (Ideal.Quotient.mk (s.ker.ideal V)) ≫
+      CommRingCat.ofHom e_quot.toRingHom = s.appLE V W hsV.ge := by ext; simp [e_quot]
+  let _ := e_quot.toRingHom.toAlgebra
+  have hk := Proj.isPullback_symmetricAlgebraPiBaseChangeMap (Γ(X, V) ⧸ s.ker.ideal V)
+    Γ(S, W) (Fin xs.length) (Fin d) (finCongr (by simp [xs]))
+  have hpasted := hk.paste_horiz <| by
+    simpa only [Proj.toSpecCoeff_homogeneousSubmodule, Category.assoc] using
+      s.ker.isPullback_blowupChart_projSymmetricAlgebra V.property hxs hIxs
+  rw [← Spec.map_comp_assoc, hquot_comp,
+    IsAffineOpen.SpecMap_appLE_fromSpec s V.property W.property hsV.ge] at hpasted
+  obtain ⟨m₀, hm₀⟩ : ∃ m₀, IsPullback m₀
+      (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)))
+      s.ker.blowupToBase (W.property.fromSpec ≫ s) := ⟨_, hpasted⟩
+  have := s.isIso_ker_subschemeι_comp hs
+  let E := s.ker.comap s.ker.blowupToBase
+  have hE := s.ker.isPullback_comap_subschemeι s.ker.blowupToBase
+  have hbot : IsPullback s.ker.subschemeι (s.ker.subschemeι ≫ f) (𝟙 X) s :=
+    IsPullback.of_vert_isIso ⟨by
+      conv_rhs => arg 2; rw [(s.ker.eq_sectionOfIsIso_iff f hs).mpr rfl]
+      simp⟩
+  have hES : IsPullback E.subschemeι (E.subschemeι ≫ s.ker.blowupToBase ≫ f)
+      (s.ker.blowupToBase ≫ 𝟙 X) s := by
+    simpa only [← hE.w_assoc, Category.assoc] using hE.paste_vert hbot
+  let p := hES.lift m₀ (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)) ≫
+    W.property.fromSpec) (by simpa only [Category.assoc, Category.comp_id] using hm₀.w)
+  exact ⟨W, p, hyW, IsPullback.of_right ((hES.lift_fst _ _ _).symm ▸ hm₀)
+    (hES.lift_snd _ _ _) hES⟩
+
+/-- **Local projective-space structure of the exceptional divisor.** Over an affine cover of `S`,
+the exceptional divisor of `Bl_s X` is the projective spectrum of the symmetric algebra on `d`
+generators. -/
+theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_comp_eq_id {d : ℕ}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [SmoothOfRelativeDimension d f] (y : S) :
+    ∃ (W : S.affineOpens)
+      (p : Proj (SymmetricAlgebra.homogeneousSubmodule Γ(S, W) (Fin d → Γ(S, W))) ⟶
+        (s.ker.comap s.ker.blowupToBase).subscheme),
+      y ∈ W.val ∧
+        IsPullback p (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)))
+          ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f)
+          W.property.fromSpec :=
+  exists_isPullback_exceptional_projSymmetricAlgebra_of_chart s (f := f) hs
+    (SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := d) (f := f) (s y))
+
+private lemma morphismProperty_exceptional_of_projSymmetricAlgebra
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s]
+    (h : ∀ y : S, ∃ d : ℕ, HasStandardSmoothChart f d (s y) ∧
+      ∀ W : S.affineOpens, P (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)))) :
+    P ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) := by
+  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict (P := P) fun y ↦ ?_
+  obtain ⟨d, hchart, hP⟩ := h y
+  obtain ⟨W, p, hyW, hpb⟩ :=
+    exists_isPullback_exceptional_projSymmetricAlgebra_of_chart s (f := f) hs hchart
+  have := IsAffineOpen.isOpenImmersion_fromSpec W.property
+  refine ⟨W.property.fromSpec.opensRange, by rw [W.property.opensRange_fromSpec]; exact hyW, ?_⟩
+  exact IsZariskiLocalAtTarget.morphismRestrict_of_isPullback hpb (hP W)
+
+private lemma morphismProperty_exceptional_of_smooth
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [Smooth f]
+    (hP : ∀ (d : ℕ) (W : S.affineOpens),
+      P (SymmetricAlgebra.projToSpec Γ(S, W) (Fin d → Γ(S, W)))) :
+    P ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) := by
+  refine morphismProperty_exceptional_of_projSymmetricAlgebra s (f := f) P hs fun y ↦ ?_
+  obtain ⟨d, hchart⟩ := f.exists_isStandardSmoothOfRelativeDimension_of_smooth (s y)
+  exact ⟨d, hchart, hP d⟩
+
+/-- **The exceptional divisor of a section blowup is smooth** of relative dimension `d - 1`. -/
+theorem smoothOfRelativeDimension_exceptional_subschemeι_comp_of_comp_eq_id {d : ℕ}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [SmoothOfRelativeDimension d f] :
+    SmoothOfRelativeDimension (d - 1)
+      ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) :=
+  morphismProperty_exceptional_of_projSymmetricAlgebra s (f := f)
+    (@SmoothOfRelativeDimension (d - 1)) hs fun y ↦
+      ⟨d, SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension
+      (n := d) (f := f) (s y), fun W ↦ by simpa only [Nat.card_fin] using
+        SymmetricAlgebra.smoothOfRelativeDimension_projToSpec Γ(S, W) (Pi.basisFun Γ(S, W) (Fin d))⟩
+
+/-- **The exceptional divisor of a closed section is proper over the base** for any
+locally finite type morphism. -/
+theorem isProper_exceptional_subschemeι_comp_of_comp_eq_id
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [LocallyOfFiniteType f] :
+    IsProper ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) := by
+  have : LocallyOfFinitePresentation s :=
+    locallyOfFinitePresentation_of_comp s f (hfg := by rw [hs]; infer_instance)
+  have := s.isIso_ker_subschemeι_comp hs
+  have hE := s.ker.isPullback_comap_subschemeι s.ker.blowupToBase
+  rw [hE.w_assoc]
+  have hproper := MorphismProperty.of_isPullback (P := @IsProper) hE
+    (s.ker.isProper_blowupToBase IsClosedImmersion.fg_ideal_ker)
+  infer_instance
+
+/-- **The exceptional divisor of a section blowup is a relative effective Cartier divisor.** -/
+theorem isRelativeEffectiveCartier_exceptional_of_comp_eq_id
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [Smooth f] :
+    (s.ker.comap s.ker.blowupToBase).IsRelativeEffectiveCartier (s.ker.blowupToBase ≫ f) := by
+  have : IsZariskiLocalAtTarget (@Flat.{u}) :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget (@Flat.{u}) (Q := RingHom.Flat)
+  have : Flat ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) :=
+    morphismProperty_exceptional_of_smooth s (f := f) (@Flat.{u}) hs
+      (fun _ _ ↦ inferInstance)
+  exact (Scheme.IdealSheafData.isRelativeEffectiveCartier_iff _ _).mpr
+    ⟨s.ker.isEffectiveCartier_comap_blowupToBase, inferInstance⟩
+
+/-- In relative dimension two, the exceptional divisor of a section blowup is locally over `S`
+isomorphic to the projective line `ℙ¹_S`. -/
+theorem exists_isPullback_exceptional_projectiveLine_of_comp_eq_id
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [SmoothOfRelativeDimension 2 f] (y : S) :
+    ∃ (W : S.affineOpens)
+      (p : projectiveLine Γ(S, W) ⟶ (s.ker.comap s.ker.blowupToBase).subscheme),
+      y ∈ W.val ∧
+        IsPullback p (projectiveLine Γ(S, W) ↘ Spec (.of Γ(S, W)))
+          ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f)
+          W.property.fromSpec :=
+  by simpa only [SymmetricAlgebra.over_eq_projToSpec] using
+    exists_isPullback_exceptional_projSymmetricAlgebra_of_comp_eq_id s hs y
+
+end ExceptionalDivisor
+
+section BaseChange
+
+private lemma baseChangeHom_injective_on_pullback_chart {T : Scheme.{u}} (g : T ⟶ S)
+    (W : S.affineOpens) (V : X.affineOpens) (e : V.val ≤ f ⁻¹ᵁ W.val)
+    {W' : T.Opens} (hW' : IsAffineOpen W') (hW'W : W' ≤ g ⁻¹ᵁ W.val) {d : ℕ} :
+    letI := (f.appLE W V e).hom.toAlgebra
+    ∀ (φ : MvPolynomial (Fin d) Γ(S, W) →ₐ[Γ(S, W)] Γ(X, V)) (_ : φ.toRingHom.Flat),
+      let U' := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'
+      letI := ((pullback.fst f g).appLE V.val U' inf_le_left).hom.toAlgebra
+      Function.Injective (reesAlgebra.baseChangeHom
+        ((MvPolynomial.idealOfVars (Fin d) Γ(S, W)).map φ.toRingHom) Γ(pullback f g, U')) := by
+  dsimp only
+  intro φ hφ
+  let U' := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'
+  -- Sections on the fibre product of the affine opens form a pushout of rings.
+  have hpush := (isIso_pushoutSection_iff (IsPullback.of_hasPullback f g) hW'W e rfl).mp
+    (isIso_pushoutSection_of_isAffineOpen _ hW'W e rfl W.property hW' V.property)
+  let := (f.appLE W V e).hom.toAlgebra
+  let := (g.appLE W.val W' hW'W).hom.toAlgebra
+  let := ((pullback.snd f g).appLE W' U' inf_le_right).hom.toAlgebra
+  let := ((pullback.fst f g).appLE V.val U' inf_le_left).hom.toAlgebra
+  let := (((pullback.fst f g).appLE V.val U' inf_le_left).hom.comp
+    (f.appLE W.val V.val e).hom).toAlgebra
+  have : IsScalarTower Γ(S, W) Γ(X, V) Γ(pullback f g, U') := .of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(S, W) Γ(T, W') Γ(pullback f g, U') := .of_algebraMap_eq' (by
+    simpa only [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, Scheme.Hom.appLE_eq_app]
+      using congrArg CommRingCat.Hom.hom hpush.w)
+  have hAB : Algebra.IsPushout Γ(S, W) Γ(T, W') Γ(X, V) Γ(pullback f g, U') :=
+    CommRingCat.isPushout_iff_isPushout.mp (by simpa only
+      [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Scheme.Hom.appLE_eq_app]
+        using hpush.flip)
+  exact reesAlgebra.baseChangeHom_injective_of_flat_mvPolynomial_pushout hAB φ hφ
+
+/-- **Arbitrary base change for section blowups.** `Bl_s X ⟶ X` commutes with base change along
+every morphism `g : T ⟶ S`, without any flatness assumption on `g`. -/
+theorem isIso_blowupBaseChangeHom_ker_of_comp_eq_id {T : Scheme.{u}}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [Smooth f] (g : T ⟶ S) :
+    IsIso (s.ker.blowupBaseChangeHom (pullback.fst f g)) := by
+  refine s.ker.isIso_blowupBaseChangeHom_of_forall_exists (pullback.fst f g) fun p ↦ ?_
+  by_cases hp : pullback.fst f g p ∈ s.ker.support
+  · rw [← SetLike.mem_coe, Scheme.Hom.support_ker,
+      s.isClosedEmbedding.isClosed_range.closure_eq] at hp
+    obtain ⟨y, hy⟩ := hp
+    obtain ⟨d, hchart⟩ := f.exists_isStandardSmoothOfRelativeDimension_of_smooth (s y)
+    obtain ⟨W, V, hyW, hsyV, e, -, φ, hφ, hmap, -⟩ :=
+      exists_affineOpen_etale_mvPolynomial_ker_eq s hs (d := d) hchart
+    have hpW : pullback.snd f g p ∈ g ⁻¹ᵁ W.val := by
+      rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← pullback.condition,
+        Scheme.Hom.comp_apply, ← hy, section_apply hs]
+    obtain ⟨_, ⟨W', hW', rfl⟩, hpW', hW'W⟩ :=
+      T.isBasis_affineOpens.exists_subset_of_mem_open hpW (g ⁻¹ᵁ W.val).isOpen
+    let U' : (pullback f g).Opens := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'
+    have : IsAffine W.val := W.property
+    have : IsAffine W' := hW'
+    have : IsAffine V.val := V.property
+    have hU' : IsAffineOpen U' := .of_isIso
+      (Scheme.Hom.isPullback_resLE (IsPullback.of_hasPullback f g) hW'W e rfl).isoPullback.hom
+    refine ⟨V.val, V.property, U', hU', inf_le_left,
+      ⟨by simpa [Scheme.Hom.mem_preimage, hy] using hsyV, hpW'⟩, ?_⟩
+    rw [hmap]
+    exact baseChangeHom_injective_on_pullback_chart g W V e hW' hW'W φ
+      (RingHom.Etale.iff_flat_and_formallyUnramified.mp hφ).1
+  · obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUs⟩ :=
+      X.isBasis_affineOpens.exists_subset_of_mem_open hp s.ker.support.isClosed.isOpen_compl
+    obtain ⟨_, ⟨U', hU', rfl⟩, hpU', hU'U⟩ :=
+      (pullback f g).isBasis_affineOpens.exists_subset_of_mem_open
+        (Set.mem_preimage.mp hxU : p ∈ pullback.fst f g ⁻¹ᵁ U) (pullback.fst f g ⁻¹ᵁ U).isOpen
+    let := ((pullback.fst f g).appLE U U' hU'U).hom.toAlgebra
+    exact ⟨U, hU, U', hU', hU'U, hpU',
+      ker_ideal_eq_top_of_disjoint_support s hU (Set.disjoint_left.mpr hUs) ▸
+        reesAlgebra.baseChangeHom_injective_top _⟩
+
+/-- The blowup of `X ×_S T` along the inverse image of the section is the base change of
+`Bl_s X ⟶ X` along the projection `X ×_S T ⟶ X`. -/
+theorem isPullback_blowupMap_ker_of_comp_eq_id {T : Scheme.{u}}
+    (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [Smooth f] (g : T ⟶ S) :
+    IsPullback (s.ker.comap (pullback.fst f g)).blowupToBase
+      (s.ker.blowupMap (pullback.fst f g)) (pullback.fst f g) s.ker.blowupToBase :=
+  have := isIso_blowupBaseChangeHom_ker_of_comp_eq_id s hs g
+  s.ker.isPullback_blowupMap_of_isIso (pullback.fst f g)
+
+end BaseChange
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.SplitEpi
+
+open AlgebraicGeometry AlgebraicGeometry.Scheme.Hom
+
+/-- The blowup of `X ×_S T` along `(h.pullback g).section_` is the base change of
+`Bl_{h.section_} X`. -/
+theorem isPullback_blowupMapOfEq_ker_pullback_section {X S T : Scheme.{u}} {f : X ⟶ S}
+    (h : SplitEpi f) [IsClosedImmersion h.section_] [Smooth f] (g : T ⟶ S) :
+    IsPullback (h.pullback g).section_.ker.blowupToBase
+      (h.section_.ker.blowupMapOfEq (h.ker_pullback_section g))
+      (pullback.fst f g) h.section_.ker.blowupToBase :=
+  have := isIso_blowupBaseChangeHom_ker_of_comp_eq_id h.section_ h.id g
+  h.section_.ker.isPullback_blowupMapOfEq_of_isIso (h.ker_pullback_section g)
+
+/-- Over `g : T ⟶ S`, the blowup of `X ×_S T` along `(h.pullback g).section_` is the base
+change of `Bl_{h.section_} X ⟶ S`. -/
+theorem isPullback_blowupToBase_comp_ker_pullback_section {X S T : Scheme.{u}} {f : X ⟶ S}
+    (h : SplitEpi f) [IsClosedImmersion h.section_] [Smooth f] (g : T ⟶ S) :
+    IsPullback ((h.pullback g).section_.ker.blowupToBase ≫ pullback.snd f g)
+      (h.section_.ker.blowupMapOfEq (h.ker_pullback_section g))
+      g (h.section_.ker.blowupToBase ≫ f) :=
+  (h.isPullback_blowupMapOfEq_ker_pullback_section g).paste_horiz
+    (IsPullback.of_hasPullback f g).flip
+
+end CategoryTheory.SplitEpi

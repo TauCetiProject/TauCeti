@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.LocalUpperBound
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+
+/-!
+# Subgradients on the relative interior of the domain
+
+Let `E` be a finite-dimensional real normed space and `f : E → EReal` a function with convex real
+epigraph and effective domain `D = {x | f x ≠ ⊤}`. At an interior point of `D` where `f` is not `⊥`
+the max formula applies (`TauCeti.isGreatest_dirDeriv_of_mem_interior`, in
+`TauCeti.Analysis.Convex.Subdifferential.MaxFormula`), so the subdifferential is nonempty there.
+
+When `D` has empty interior this says nothing, but the subdifferential is still nonempty at every
+point of the *relative* interior `intrinsicInterior ℝ D`: restricted to the direction `V` of the
+affine span of `D`, the function `v ↦ f (x + v)` has `0` as an interior point of its domain, hence
+a continuous linear subgradient on `V`, and any Hahn–Banach extension of it to `E` is a subgradient
+of `f` at `x`, since `f` is `⊤` off `x + V`. This is the finite-dimensional existence theorem for
+subgradients, the input of the subdifferential calculus under relative-interior qualifications.
+
+On a finite-dimensional inner product space the existence theorem is restated for the inner
+product, through the correspondence of `TauCeti.Analysis.Convex.Subdifferential.InnerProduct`
+between the subgradients for the evaluation pairing and those for `innerₗ E`.
+
+## Main results
+
+* `TauCeti.nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior`: a continuous linear
+  subgradient exists at every point of the relative interior of the domain.
+* `TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior`: the same existence for the inner
+  product.
+
+## References
+
+* J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms II*,
+  Grundlehren 306, Springer, 1993, Chapter X, Theorem 1.4.2, p. 47.
+* J. M. Borwein and J. D. Vanderwerff, *Convex Functions*, Cambridge University Press, 2010,
+  Theorem 2.4.8, p. 67.
+* J. M. Borwein and A. S. Lewis, *Convex Analysis and Nonlinear Optimization*, 2nd ed., Springer,
+  2006, Theorem 3.1.8, p. 36.
+-/
+
+public section
+
+namespace TauCeti
+
+open Set Filter Topology
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → EReal} {x : E}
+
+/-- **Subgradients on the relative interior.** A function `f : E → EReal` with convex real epigraph
+on a finite-dimensional real normed space has a continuous linear subgradient at every point `x` of
+the relative interior of its effective domain at which `f x ≠ ⊥`. -/
+theorem nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hxb : f x ≠ ⊥)
+    (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) :
+    (subdifferential (topDualPairing ℝ E).flip f x).Nonempty := by
+  set D := {x | f x ≠ ⊤}
+  set V := (affineSpan ℝ D).direction
+  -- The restriction `g` of `f` to `x + V` has `0` in the interior of its domain.
+  set g : V → EReal := fun v ↦ f (x + v)
+  have hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2} := by
+    convert (hf.translate_preimage_left (x, 0)).linear_preimage
+      (V.subtype.prodMap (LinearMap.id : ℝ →ₗ[ℝ] ℝ)) using 1
+    ext p
+    simp [g, add_comm]
+  have hg0 : (0 : V) ∈ interior {v | g v ≠ ⊤} :=
+    mem_interior_iff_mem_nhds.2 (setOf_add_mem_mem_nhds_of_mem_intrinsicInterior hx)
+  obtain ⟨M, hM⟩ := hg.exists_eventually_le_real_of_mem_interior hg0
+  obtain ⟨u, hu⟩ := nonempty_subdifferential_of_eventually_le hg (by simpa [g] using hxb) hM
+  -- A Hahn–Banach extension of a subgradient of `g` at `0` is a subgradient of `f` at `x`,
+  -- because `f` is `⊤` off `x + V`.
+  obtain ⟨w, hw, -⟩ := exists_extension_norm_eq V u
+  have hxD : x ∈ D := intrinsicInterior_subset hx
+  refine ⟨w, (mem_subdifferential_iff _).2 ⟨hxb, hxD, fun z ↦ ?_⟩⟩
+  by_cases hz : f z = ⊤
+  · simp [hz]
+  have hzx : z - x ∈ V :=
+    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ D hz) (subset_affineSpan ℝ D hxD)
+  have h := ((mem_subdifferential_iff _).1 hu).2.2 ⟨z - x, hzx⟩
+  rw [sub_zero, LinearMap.flip_apply, topDualPairing_apply, ← hw] at h
+  simpa [g] using h
+
+end Normed
+
+section InnerProduct
+
+open InnerProductSpace RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → EReal} {x : E}
+
+/-- **Subgradients on the relative interior.** A function `f : E → EReal` with convex real epigraph
+on a finite-dimensional real inner product space has a subgradient for the inner product at every
+point `x` of the relative interior of its effective domain at which `f x ≠ ⊥`. -/
+theorem nonempty_subdifferential_of_mem_intrinsicInterior
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hxb : f x ≠ ⊥)
+    (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) :
+    (subdifferential (innerₗ E) f x).Nonempty := by
+  have h := nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior hf hxb hx
+  rw [subdifferential_topDualPairing_flip_eq_image_toDual] at h
+  exact h.of_image
+
+end InnerProduct
+
+end TauCeti

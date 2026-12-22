@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
@@ -15,8 +15,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 
 This file proves that the represented center-quotient projection of a semisimple group is a
 central isogeny and that its target is semisimple. The named quotient, its projection, their
-universal property, and the fppf comparison are defined for reductive groups in
-`Reductive.CenterQuotient`.
+universal property, and the fppf comparison are defined for finite-type affine groups in
+`Center.RepresentableQuotient`.
 
 For a semisimple group, the center is finite. The represented center quotient is therefore the
 target of a central isogeny and is again semisimple. Proving that its scheme-theoretic center is
@@ -51,14 +51,14 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The represented center-quotient projection is a central isogeny. -/
 theorem isCentralIsogeny_centerQuotientι (hH : semisimpleCommHopfAlgProperty k H) :
-    CommHopfAlgCat.IsCentralIsogeny hH.reductive.centerQuotientι :=
-  hH.reductive.isCentralIsogeny_centerQuotientι_of_moduleFinite hH.moduleFinite_centerCoordinate
+    CommHopfAlgCat.IsCentralIsogeny H.centerQuotientι :=
+  H.isCentralIsogeny_centerQuotientι_of_moduleFinite hH.moduleFinite_centerCoordinate
 
 /-- The represented quotient of a semisimple affine group by its scheme-theoretic center is
 semisimple. -/
 theorem semisimple_centerQuotient (hH : semisimpleCommHopfAlgProperty k H) :
-    semisimpleCommHopfAlgProperty k hH.reductive.centerQuotient :=
-  hH.of_isCentralIsogeny hH.reductive.centerQuotientι hH.isCentralIsogeny_centerQuotientι
+    semisimpleCommHopfAlgProperty k H.centerQuotient :=
+  hH.of_isCentralIsogeny H.centerQuotientι hH.isCentralIsogeny_centerQuotientι
 
 end semisimpleCommHopfAlgProperty
 

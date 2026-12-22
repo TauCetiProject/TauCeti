@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
+
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Elementary theory of the Bernoulli distribution
@@ -22,16 +25,42 @@ This file computes the elementary moments and transforms of the real-valued Bern
 
 ## Main results
 
+* `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
+* `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
+  `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
+  `1 / 2`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
+  nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
   corresponding random-variable statements;
 * `hasLaw_natCast_bernoulliMeasure` and `hasLaw_cast_eval_bernoulliMeasure` relate native
   Bernoulli variables to their real casts;
+* `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
+  probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
+  `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
+  marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
+  indicators under a product of Bernoulli laws;
+* `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
+  the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
   cumulant-generating functions;
 * `charFun_bernoulliMeasure` computes the characteristic function.
+* `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
+  of a natural-valued Bernoulli random variable;
+* `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
+  of a real-valued two-point random variable;
+* `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
+  `ProbabilityTheory.HasLaw.cgf_bernoulliMeasure` compute the real exponential transforms.
+
+## References
+
+* N. L. Johnson, A. W. Kemp, S. Kotz, *Univariate Discrete Distributions*, 3rd ed., Wiley,
+  2005, Chapter 3.
 -/
 
 public section
@@ -54,6 +83,49 @@ theorem bernoulliMeasure_singleton_zero_lt_one {α : Type*} [MeasurableSpace α]
   rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton 0)
     (by simpa using ha) rfl]
   exact_mod_cast sub_lt_self (1 : ℝ) hp
+
+/-- The Bernoulli law is affine in its parameter: for weights `s + t = 1`, the law with
+parameter `s p + t q` is the mixture `s • Ber(x, y, p) + t • Ber(x, y, q)`. -/
+theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y : α)
+    {p q r : I} {s t : NNReal} (hst : s + t = 1) (hr : (r : ℝ) = s * p + t * q) :
+    bernoulliMeasure x y r = s • bernoulliMeasure x y p + t • bernoulliMeasure x y q := by
+  have hst' : (s : ℝ) + t = 1 := by exact_mod_cast hst
+  have h₁ : unitInterval.toNNReal r = s * unitInterval.toNNReal p + t * unitInterval.toNNReal q :=
+    by ext; simp [hr]
+  have h₂ : unitInterval.toNNReal (σ r) =
+      s * unitInterval.toNNReal (σ p) + t * unitInterval.toNNReal (σ q) := by
+    ext
+    simp only [unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, hr, NNReal.coe_add,
+      NNReal.coe_mul]
+    linear_combination -hst'
+  simp only [bernoulliMeasure_def, h₁, h₂, add_smul, mul_smul, smul_add]
+  abel
+
+/-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
+theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {x y : α} {p : I} (hp : 0 < (p : ℝ)) :
+    Ber(x, y, p) {x} ≠ 0 := by
+  by_cases h : x = y
+  · simp [h]
+  · rw [bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton x) rfl
+      (by simpa [eq_comm] using h)]
+    simpa [← NNReal.coe_eq_zero] using hp.ne'
+
+/-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `y` when `p < 1`. -/
+theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {x y : α} {p : I} (hp : (p : ℝ) < 1) :
+    Ber(x, y, p) {y} ≠ 0 := by
+  by_cases h : y = x
+  · simp [h]
+  · rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton y)
+      (by simpa [eq_comm] using h) rfl]
+    simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
+
+/-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
+@[simp]
+theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
+    bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
+  cases b <;> simp
 
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]
@@ -78,11 +150,131 @@ theorem hasLaw_cast_eval_bernoulliMeasure {ι : Type*} [Fintype ι]
     (hasLaw_natCast_bernoulliMeasure (p i)).comp
       (measurePreserving_eval (fun i : ι ↦ Ber((1 : ℕ), 0, p i)) i).hasLaw
 
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, the
+coordinate at `a` is `true` with probability `q a`. -/
+@[simp]
+theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
+    (q : α → unitInterval) (a : α) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x | x a = true} = q a := by
+  have h : {x : α → Bool | x a = true} = (fun x ↦ x a) ⁻¹' ({true} : Set Bool) := by
+    ext x
+    simp
+  rw [h, measureReal_def,
+    ← Measure.map_apply (measurable_pi_apply a) (measurableSet_singleton _),
+    (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
+    ← measureReal_def]
+  simp
+
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
+has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
+@[simp]
+theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
+    (q : α → unitInterval) (x : α → Bool) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x} =
+      ∏ a, if x a then (q a : ℝ) else 1 - q a := by
+  simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  rw [← measureReal_def]
+  cases x a <;> simp
+
+/-- Pushing a product of Bernoulli laws forward coordinatewise by measurable maps `f i`
+gives the product of the mapped Bernoulli laws. -/
+theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)]
+    (a b : ∀ i, α i) (q : ι → unitInterval) {f : ∀ i, α i → β i} (hf : ∀ i, Measurable (f i)) :
+    (Measure.pi fun i ↦ Ber(a i, b i, q i)).map (fun x i ↦ f i (x i)) =
+      Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
+  (measurePreserving_pi _ _ (f := f) fun i ↦
+    ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
+
+/-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
+agree with `y` at every coordinate other than `b`, is the product of its one-dimensional
+marginals: independent Boolean Bernoulli trials, coordinate `a` being true with probability
+`μ {x | x a = true}`. -/
+theorem eq_pi_bernoulliMeasure_of_ae_forall_ne_eq {α : Type*} [Fintype α]
+    {μ : Measure (α → Bool)} [IsProbabilityMeasure μ] {y : α → Bool} {b : α}
+    (hμ : ∀ᵐ x ∂μ, ∀ a, a ≠ b → x a = y a) :
+    μ = Measure.pi fun a ↦ bernoulliMeasure true false
+      ⟨μ.real {x | x a = true}, measureReal_nonneg, measureReal_le_one⟩ := by
+  classical
+  set E : Set (α → Bool) := {x | ∀ a, a ≠ b → x a = y a}
+  have hnull (s : Set (α → Bool)) (hs : ∀ x ∈ s, x ∉ E) : μ s = 0 :=
+    measure_mono_null (fun x hx ↦ hs x hx) (ae_iff.1 hμ)
+  -- Each factor of the product is a one-dimensional marginal mass.
+  have hmarg (a : α) (z : Bool) :
+      (if z then μ.real {x | x a = true} else 1 - μ.real {x | x a = true}) =
+        μ.real {x | x a = z} := by
+    cases z
+    · have hc : {x : α → Bool | x a = false} = {x | x a = true}ᶜ := by
+        ext x
+        simp
+      rw [hc, probReal_compl_eq_one_sub (Set.to_countable _).measurableSet]
+      simp
+    · simp
+  -- Off `b`, each coordinate is almost surely that of `y`.
+  have hcoord (a : α) (ha : a ≠ b) (z : Bool) :
+      μ.real {x | x a = z} = if z = y a then 1 else 0 := by
+    split_ifs with hz
+    · rw [← probReal_univ (μ := μ)]
+      exact measureReal_congr (ae_eq_set.2
+        ⟨by simp, hnull _ fun x hx hxE ↦ hx.2 (hz ▸ hxE a ha)⟩)
+    · exact (measureReal_eq_zero_iff (measure_ne_top _ _)).2
+        (hnull _ fun x hx hxE ↦ hz (hx ▸ hxE a ha))
+  refine Measure.ext_of_measureReal_singleton fun x ↦ ?_
+  rw [measureReal_pi_bernoulliMeasure_singleton]
+  refine Eq.trans ?_ (Finset.prod_congr rfl fun a _ ↦ hmarg a (x a)).symm
+  by_cases hx : x ∈ E
+  · -- On the edge, the product is the marginal mass at `b`, which is the mass of `x`.
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b), Finset.prod_eq_one, mul_one]
+    · refine measureReal_congr (ae_eq_set.2 ⟨?_, hnull _ fun w hw hwE ↦ ?_⟩)
+      · rw [Set.sdiff_eq_empty.2 (Set.singleton_subset_iff.2 rfl), measure_empty]
+      refine hw.2 (funext fun a ↦ ?_)
+      by_cases ha : a = b
+      · exact ha ▸ hw.1
+      · exact (hwE a ha).trans (hx a ha).symm
+    · intro a ha
+      simp [hcoord a (Finset.ne_of_mem_erase ha), hx a (Finset.ne_of_mem_erase ha)]
+  · -- Off the edge, some factor vanishes, and so does the mass of `x`.
+    obtain ⟨a, hab, hxa⟩ : ∃ a, a ≠ b ∧ x a ≠ y a := by simpa [E] using hx
+    rw [(measureReal_eq_zero_iff (measure_ne_top _ _)).2
+      (hnull _ fun w hw ↦ (Set.mem_singleton_iff.1 hw) ▸ hx)]
+    exact (Finset.prod_eq_zero (Finset.mem_univ a) (by simp [hcoord a hab, hxa])).symm
+
+/-- The Boolean Bernoulli law that is `true` with probability `sigmoid x` gives `b` the mass
+`sigmoid (±x)`, with sign `+` when `b` is true. -/
+theorem measureReal_bernoulliMeasure_sigmoid_singleton (x : ℝ) (b : Bool) :
+    (bernoulliMeasure true false (unitInterval.sigmoid x)).real {b} =
+      Real.sigmoid (if b then x else -x) := by
+  cases b <;> simp [unitInterval.sigmoid, Real.sigmoid_neg]
+
+/-- Under independent Boolean Bernoulli trials, the real indicators of the events that the
+individual coordinates are `true` are independent. -/
+theorem iIndepFun_pi_bernoulliMeasure_indicator_eval {α : Type*} [Fintype α]
+    (q : α → unitInterval) :
+    iIndepFun (fun a ↦ {x : α → Bool | x a = true}.indicator (1 : (α → Bool) → ℝ))
+      (Measure.pi fun a ↦ bernoulliMeasure true false (q a)) := by
+  have h (a : α) : {x : α → Bool | x a = true} = (fun x ↦ x a) ⁻¹' ({true} : Set Bool) := by
+    ext x
+    simp
+  simp only [h]
+  exact iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a))
+    (X := fun _ ↦ ({true} : Set Bool).indicator (1 : Bool → ℝ))
+    (fun _ ↦ (measurable_const.indicator (measurableSet_singleton _)).aemeasurable)
+
 /-- The mean of the real-valued Bernoulli law with success probability `p` is `p`. -/
 @[simp]
 theorem integral_id_bernoulliMeasure (p : I) :
     ∫ x, x ∂Ber((1 : ℝ), 0, p) = (p : ℝ) := by
   rw [integral_bernoulliMeasure]
+  simp
+
+/-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
+`p x + (1 - p) y`. -/
+theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
+    ∫⁻ t, (t : ENNReal) ∂Ber(x, y, p) = ENNReal.ofReal (p * x + (1 - p) * y) := by
+  simp_rw [← ENNReal.ofReal_coe_nnreal]
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_bernoulliMeasure _ _ _ _)
+    (Filter.Eventually.of_forall fun t ↦ t.coe_nonneg), integral_bernoulliMeasure]
   simp
 
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/
@@ -145,3 +337,46 @@ theorem charFun_bernoulliMeasure (p : I) (t : ℝ) :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The probability-generating function of a natural-valued Bernoulli random variable. -/
+theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
+    (hX : HasLaw X Ber((1 : ℕ), 0, p) P) (t : ℝ) :
+    pgf X P t = 1 - (p : ℝ) + (p : ℝ) * t :=
+  (TauCeti.Probability.HasLaw.pgf_eq hX t).trans
+    (TauCeti.Probability.pgf_bernoulliMeasure p t)
+
+/-- Every real exponential moment of a real-valued two-point random variable is integrable. -/
+theorem integrable_exp_mul_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber(a, b, p) P) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  simpa only [Function.comp_def] using hX.integrable_fun_comp
+    (integrable_bernoulliMeasure a b p fun x ↦ Real.exp (t * x))
+
+/-- The exact exponential-integrability domain of a real-valued two-point random variable is all
+of `ℝ`. -/
+theorem integrableExpSet_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber(a, b, p) P) : integrableExpSet X P = Set.univ := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true] using
+    hX.integrable_exp_mul_bernoulliMeasure t
+
+/-- The moment-generating function of a real-valued Bernoulli random variable. -/
+theorem mgf_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber((1 : ℝ), 0, p) P) (t : ℝ) :
+    mgf X P t = 1 - (p : ℝ) + (p : ℝ) * Real.exp t := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+  exact TauCeti.Probability.mgf_id_bernoulliMeasure p t
+
+/-- The cumulant-generating function of a real-valued Bernoulli random variable. -/
+theorem cgf_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber((1 : ℝ), 0, p) P) (t : ℝ) :
+    cgf X P t = Real.log (1 - (p : ℝ) + (p : ℝ) * Real.exp t) := by
+  rw [cgf, hX.mgf_bernoulliMeasure]
+
+end ProbabilityTheory.HasLaw

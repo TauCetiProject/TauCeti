@@ -76,6 +76,6 @@ theorem δ_res_mkH1OfIsTrivial (S : Subgroup G)
     (single s (MonoidAlgebra.single 1 a))
     (by rw [cycles₁IsoOfIsTrivial_inv_apply]; simp) _
     (by rw [d₁₀_single]; exact
-      (TauCeti.AugmentationIdeal.ι_singleSub k G a _).trans (by simp))
+      (TauCeti.AugmentationIdeal.ι_singleSub k G a _).trans (by simp [Subgroup.smul_def]))
 
 end TauCeti.groupHomology

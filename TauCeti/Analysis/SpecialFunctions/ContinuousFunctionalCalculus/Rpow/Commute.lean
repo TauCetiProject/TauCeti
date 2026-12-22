@@ -26,7 +26,7 @@ public section
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsTopologicalRing A] [T2Space A] {a b : A}
+  [IsTopologicalRing A] [T2Space A] {a b : A}
 
 namespace Commute
 

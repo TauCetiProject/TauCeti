@@ -10,11 +10,12 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 /-!
 # One-point compactifications of punctured compact spaces
 
-For a compact Hausdorff space `K` and any point `x₀ : K`, the punctured subspace
-`{x : K // x ≠ x₀}` embeds into `K` with range `{x₀}ᶜ`, so Mathlib's
-`OnePoint.equivOfIsEmbeddingOfRangeEq` identifies `OnePoint {x : K // x ≠ x₀}` homeomorphically with
-`K` by sending `∞` to `x₀` (`TauCeti.onePointComplSingletonHomeomorph`), including when `K` is a
-singleton or `x₀` is isolated.
+When `{x₀}` is closed in `K` (in particular, in any `T₁` space), the punctured subspace
+`{x : K // x ≠ x₀}` embeds openly into `K` (`TauCeti.isOpenEmbedding_complSingleton`) with
+complement `{x₀}` (`TauCeti.notMem_range_complSingleton_iff`). When `K` is compact Hausdorff,
+Mathlib's `OnePoint.equivOfIsEmbeddingOfRangeEq` identifies `OnePoint {x : K // x ≠ x₀}`
+homeomorphically with `K` by sending `∞` to `x₀` (`TauCeti.onePointComplSingletonHomeomorph`),
+including when `K` is a singleton or `x₀` is isolated.
 -/
 
 public section
@@ -22,6 +23,17 @@ public section
 open Topology OnePoint
 
 namespace TauCeti
+
+/-- The punctured-space inclusion `{x : K // x ≠ x₀} → K` omits only `x₀`. -/
+theorem notMem_range_complSingleton_iff {K : Type*} (x₀ y : K) :
+    y ∉ Set.range (Subtype.val : {x : K // x ≠ x₀} → K) ↔ y = x₀ := by
+  simp
+
+/-- When `{x₀}` is closed in `K` (in particular, in a `T₁` space), the punctured-space inclusion
+`{x : K // x ≠ x₀} → K` is an open embedding. -/
+theorem isOpenEmbedding_complSingleton {K : Type*} [TopologicalSpace K] (x₀ : K)
+    (hx₀ : IsClosed ({x₀} : Set K)) : IsOpenEmbedding (Subtype.val : {x : K // x ≠ x₀} → K) :=
+  hx₀.isOpen_compl.isOpenEmbedding_subtypeVal
 
 section Hausdorff
 

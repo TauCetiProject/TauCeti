@@ -6,28 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Basic
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 
 /-!
-# Outer products and two-variable functionals on discrete model spaces
+# Outer products and two-variable functionals on `C₀`
 
-For discrete index types `I` and `J`, the currying isometry
+The currying isometry
 `ZeroAtInftyContinuousMap.curryEquiv : C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))` turns operations in
-one variable at a time into two-variable operations on the product model space without auxiliary
-topological tensor products:
+one variable at a time into two-variable operations on the product space without auxiliary
+topological tensor products. The constructions below work for any topological spaces `I` and `J`:
 
 * `ZeroAtInftyContinuousMap.prodMul`: the outer product `(a, b) ↦ ((i, j) ↦ a i * b j)` of two
-  scalar null families, satisfying `‖prodMul a b‖ ≤ ‖a‖ * ‖b‖` and sending coordinate vectors to
-  coordinate vectors;
+  scalar functions vanishing at infinity, satisfying `‖prodMul a b‖ ≤ ‖a‖ * ‖b‖`;
 * `ZeroAtInftyContinuousMap.prodFunctional`: the continuous linear functional
   `C₀(I × J, R) →L[R] R` built from `u : C₀(I, R) →L[R] R` and a bounded
   `v : C₀(J, R) →L[R] R` by applying `v` to the rows and `u` to the resulting column.
 
-On outer products `prodFunctional u v hv (prodMul a b) = u a * v b`. Because coordinate vectors
-span a dense submodule of `C₀(I × J, R)`, two-variable functionals satisfy Fubini symmetry under
-`Homeomorph.prodComm` (`prodFunctional_comp_congrLeft_prodComm`) over any Hausdorff seminormed
-commutative ring, with no completeness or ultrametric hypothesis. Over a nontrivially normed field,
-the operator norm is multiplicative: `‖prodFunctional u v hv‖ = ‖u‖ * ‖v‖`.
+On outer products `prodFunctional u v hv (prodMul a b) = u a * v b`. Over a nontrivially normed
+field, the operator norm is multiplicative: `‖prodFunctional u v hv‖ = ‖u‖ * ‖v‖`. The results
+about coordinate vectors on discrete indices, including Fubini symmetry, are in
+`TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear.Discrete`.
 
 ## References
 
@@ -42,8 +40,7 @@ namespace ZeroAtInftyContinuousMap
 
 section OuterProduct
 
-variable {I J R : Type*} [TopologicalSpace I] [DiscreteTopology I]
-  [TopologicalSpace J] [DiscreteTopology J]
+variable {I J R : Type*} [TopologicalSpace I] [TopologicalSpace J]
 
 section SeminormedRing
 
@@ -96,13 +93,6 @@ theorem prodMul_smul_left (r : R) (a : C₀(I, R)) (b : C₀(J, R)) :
     prodMul (r • a) b = r • prodMul a b := by
   ext; simp [mul_assoc]
 
-/-- The outer product of two coordinate vectors is a coordinate vector on the product index. -/
-@[simp]
-theorem prodMul_single [DecidableEq I] [DecidableEq J] (i : I) (j : J) (r s : R) :
-    prodMul (single i r) (single j s) = single (i, j) (r * s) := by
-  ext ⟨i', j'⟩
-  by_cases hi : i' = i <;> by_cases hj : j' = j <;> simp [single_apply, hi, hj]
-
 /-- Currying an outer product scales the second factor by the coordinates of the first. -/
 @[simp]
 theorem curryEquiv_prodMul (a : C₀(I, R)) (b : C₀(J, R)) (i : I) :
@@ -140,21 +130,19 @@ end OuterProduct
 
 section ProdFunctional
 
-variable {I J R : Type*}
-  [TopologicalSpace I] [DiscreteTopology I]
-  [TopologicalSpace J] [DiscreteTopology J]
+variable {I J R : Type*} [TopologicalSpace I] [TopologicalSpace J]
 
 section SeminormedRing
 
 variable [SeminormedRing R]
 
-/-- **Product of two continuous linear functionals on discrete model spaces.** Given
+/-- **Product of two continuous linear functionals.** Given
 `u : C₀(I, R) →L[R] R` and a uniformly bounded `v : C₀(J, R) →L[R] R`, `prodFunctional u v hv`
 applies `v` to each row `j ↦ f (i, j)` via `curryEquiv` and then applies `u` to the resulting
 family on `I`. -/
 noncomputable def prodFunctional (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R)
     (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖) : C₀(I × J, R) →L[R] R :=
-  u ∘L compLeft v hv ∘L (curryEquiv (I := I) (J := J) R R).toLinearIsometry.toContinuousLinearMap
+  u ∘L compLeft v hv ∘L (curryEquiv (X := I) (Y := J) R R).toLinearIsometry.toContinuousLinearMap
 
 /-- `prodFunctional u v hv` evaluates `v` on the curried rows and `u` on the result. -/
 theorem prodFunctional_apply (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R)
@@ -221,17 +209,6 @@ theorem prodFunctional_prodMul (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R
     simp [mul_comm]
   rw [prodFunctional_apply, hrow, map_smul, smul_eq_mul, mul_comm]
 
-/-- On a coordinate vector, `prodFunctional u v hv` multiplies the values on the unit coordinate
-vectors. -/
-@[simp]
-theorem prodFunctional_single [DecidableEq I] [DecidableEq J]
-    (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R) (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖)
-    (i : I) (j : J) (r : R) :
-    prodFunctional u v hv (single (i, j) r) = r * (u (single i 1) * v (single j 1)) := by
-  have hsingle : single (i, j) r = prodMul (single i r) (single j (1 : R)) := by
-    rw [prodMul_single, mul_one]
-  rw [hsingle, prodFunctional_prodMul, ← smul_single_one i r, map_smul, smul_eq_mul, mul_assoc]
-
 /-- `prodFunctional` commutes with scalar multiplication in its first factor. -/
 theorem prodFunctional_smul_left (r : R) (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R)
     (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖) :
@@ -244,19 +221,6 @@ theorem prodFunctional_smul_right (r : R) (u : C₀(I, R) →L[R] R) (v : C₀(J
     prodFunctional u (r • v) hrv = r • prodFunctional u v hv := by
   ext f
   simp [prodFunctional_apply, compLeft_smul r v hv hrv]
-
-/-- **Fubini symmetry for bounded model-space functionals.** Swapping the two indices exchanges
-the two factors of `prodFunctional`. -/
-theorem prodFunctional_comp_congrLeft_prodComm [T2Space R]
-    (u : C₀(I, R) →L[R] R) (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖)
-    (v : C₀(J, R) →L[R] R) (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖) :
-    (prodFunctional v u hu).comp
-        (congrLeft R R (Homeomorph.prodComm I J)).toLinearIsometry.toContinuousLinearMap =
-      prodFunctional u v hv := by
-  classical
-  refine continuousLinearMap_ext_single_one fun ij ↦ ?_
-  rcases ij with ⟨i, j⟩
-  simp [mul_comm]
 
 end SeminormedCommRing
 

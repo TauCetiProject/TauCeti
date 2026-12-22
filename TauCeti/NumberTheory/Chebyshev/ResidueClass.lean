@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.Data.Finset.CastCard
 import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.NumberTheory.SumPrimePow
 
@@ -47,6 +48,8 @@ from the exponential sum `∑_{n ≤ x} Λ(n) e(an/q)` to `ψ(x; q, b)` for unit
 
 * `Chebyshev.sum_psiAP`, `Chebyshev.sum_thetaAP`, `Chebyshev.sum_primeCountAP`: summing over all
   residue classes modulo `q ≠ 0` recovers `ψ`, `θ` and `π`.
+* `Chebyshev.sum_primeCountAP_le_of_castHom_eq`: the counts in distinct classes modulo `M` that
+  reduce to `a` modulo `m ∣ M` add up to at most `π(x; m, a)`.
 * `Chebyshev.sum_psiAP_smul`: `∑_a ψ(x; q, a) • f(a) = ∑_{n ≤ x} Λ(n) • f(n)`.
 * `Chebyshev.psiAP_zero_of_prime`, `Chebyshev.thetaAP_zero_of_prime`,
   `Chebyshev.primeCountAP_zero_of_prime`: the zero class modulo a prime `p`.
@@ -91,6 +94,13 @@ theorem thetaAP_def (q : ℕ) (a : ZMod q) (x : ℝ) :
 theorem primeCountAP_def (q : ℕ) (a : ZMod q) (x : ℝ) :
     primeCountAP q a x = #{p ∈ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} := (rfl)
 
+/-- For the residue class of a natural number `a`, `π(x; q, a)` counts the primes `p ≤ x` with
+`p ≡ a (mod q)`. -/
+theorem primeCountAP_natCast (q a : ℕ) (x : ℝ) :
+    primeCountAP q (a : ZMod q) x = #{p ∈ Nat.primesLE ⌊x⌋₊ | p ≡ a [MOD q]} := by
+  rw [primeCountAP_def]
+  exact congrArg card (filter_congr fun p _ ↦ ZMod.natCast_eq_natCast_iff p a q)
+
 /-! ### Basic properties -/
 
 theorem psiAP_nonneg (q : ℕ) (a : ZMod q) (x : ℝ) : 0 ≤ psiAP q a x :=
@@ -125,8 +135,38 @@ theorem thetaAP_mono (q : ℕ) (a : ZMod q) : Monotone (thetaAP q a) := fun _ _ 
   sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy)
     fun p _ _ ↦ Real.log_natCast_nonneg p
 
+/-- A strict increase of the Chebyshev prime sum detects a prime in the half-open interval. -/
+theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
+    (h : thetaAP q a x < thetaAP q a y) :
+    ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
+  classical
+  by_contra! hnone
+  apply h.not_ge
+  rw [thetaAP_def, thetaAP_def]
+  refine sum_le_sum_of_subset_of_nonneg (fun p hp ↦ ?_) fun p _ _ ↦ Real.log_natCast_nonneg p
+  obtain ⟨⟨hpy, hpP⟩, hpa⟩ := mem_filter.mp hp |>.imp_left Nat.mem_primesLE.mp
+  have hy := (Nat.le_floor_iff' hpP.ne_zero).mp hpy
+  have hx := le_of_not_gt fun hpx ↦ hnone p hpP hpa ⟨hpx, hy⟩
+  exact mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hx, hpP⟩, hpa⟩
+
 theorem primeCountAP_mono (q : ℕ) (a : ZMod q) : Monotone (primeCountAP q a) := fun _ _ hxy ↦
   card_le_card <| filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy
+
+/-- Counting the primes in a residue class in `(x, y]` amounts to subtracting the endpoint
+counts. The cutoffs are rounded down, as in `primeCountAP`. -/
+theorem card_filter_primesLE_sdiff_eq_primeCountAP_sub (q : ℕ) (a : ZMod q) {x y : ℝ}
+    (hxy : x ≤ y) :
+    (#{p ∈ Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} : ℝ) =
+      (primeCountAP q a y : ℝ) - primeCountAP q a x := by
+  have hfilter :
+      {p ∈ Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} =
+        {p ∈ Nat.primesLE ⌊y⌋₊ | ((p : ℕ) : ZMod q) = a} \
+        {p ∈ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} := by
+    ext p
+    simp only [mem_filter, mem_sdiff]
+    tauto
+  rw [hfilter, primeCountAP_def, primeCountAP_def]
+  exact cast_card_sdiff (filter_subset_filter _ (Nat.primesLE_mono (Nat.floor_mono hxy)))
 
 /-! ### Comparison with the unrestricted functions -/
 
@@ -149,6 +189,21 @@ theorem thetaAP_le_psiAP (q : ℕ) (a : ZMod q) (x : ℝ) : thetaAP q a x ≤ ps
     (filter_subset_filter _ fun p hp ↦ ?_) fun _ _ _ ↦ vonMangoldt_nonneg
   · rw [vonMangoldt_apply_prime (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1)]
   · exact mem_Ioc.2 ⟨(Nat.prime_of_mem_primesLE hp).pos, Nat.le_of_mem_primesLE hp⟩
+
+/-- The mass of higher prime powers in any class is at most their total mass. -/
+theorem psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
+    psiAP q a x - thetaAP q a x ≤ ψ x - θ x := by
+  classical
+  set s := (Ioc 0 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ZMod q) = a) with hs
+  have htheta : thetaAP q a x = ∑ p ∈ s.filter Nat.Prime, Λ p := by
+    simp only [thetaAP_def, Nat.primesLE_eq_filter_Ioc_zero, hs, filter_comm Nat.Prime]
+    exact sum_congr rfl fun p hp ↦ (vonMangoldt_apply_prime (mem_filter.mp hp).2).symm
+  have hAP : psiAP q a x - thetaAP q a x = ∑ n ∈ s.filter (fun n ↦ ¬n.Prime), Λ n := by
+    rw [htheta, psiAP_def, ← hs]
+    exact sub_eq_iff_eq_add'.mpr (sum_filter_add_sum_filter_not s Nat.Prime (fun n ↦ Λ n)).symm
+  rw [hAP, psi_sub_theta_eq_sum_not_prime]
+  exact sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ (filter_subset _ _))
+    (fun _ _ _ ↦ vonMangoldt_nonneg)
 
 theorem psiAP_eq_zero_of_lt_two (hx : x < 2) : psiAP q a x = 0 :=
   le_antisymm ((psiAP_le_psi q a x).trans_eq (psi_eq_zero_of_lt_two hx)) (psiAP_nonneg q a x)
@@ -198,6 +253,20 @@ theorem sum_thetaAP [NeZero q] (x : ℝ) : ∑ a : ZMod q, thetaAP q a x = θ x 
 theorem sum_primeCountAP [NeZero q] (x : ℝ) : ∑ a : ZMod q, primeCountAP q a x = π ⌊x⌋₊ := by
   simp_rw [primeCountAP, card_eq_sum_ones]
   rw [sum_fiberwise, ← card_eq_sum_ones, Nat.primesLE_card_eq_primeCounting]
+
+/-- Counts in any collection of distinct finer classes reducing to `a` add up to at most the
+count in `a`. This allows restriction to reduced finer classes even if the coarse count
+includes primes dividing the finer modulus. -/
+theorem sum_primeCountAP_le_of_castHom_eq {m M : ℕ} (hmM : m ∣ M) {a : ZMod m}
+    {S : Finset (ZMod M)} (hS : ∀ b ∈ S, ZMod.castHom hmM (ZMod m) b = a) (x : ℝ) :
+    (∑ b ∈ S, primeCountAP M b x) ≤ primeCountAP m a x := by
+  rw [primeCountAP_def m a x]
+  simp_rw [primeCountAP_def M]
+  rw [sum_card_fiberwise_eq_card_filter]
+  apply card_le_card
+  intro p hp
+  obtain ⟨hp, hpS⟩ := mem_filter.mp hp
+  exact mem_filter.mpr ⟨hp, by simpa only [map_natCast] using hS (p : ZMod M) hpS⟩
 
 /-! ### The zero class modulo a prime -/
 

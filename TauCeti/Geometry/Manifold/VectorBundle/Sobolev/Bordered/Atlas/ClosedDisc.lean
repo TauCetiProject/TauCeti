@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.Centered
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.Equiv
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.Transfer
 
 /-!
@@ -58,6 +59,10 @@ weighted by a partition of unity.
   half-discs.
 * `TauCeti.CenteredClosedDisc.exists_norm_fiveEightAtlasEquiv_le`: the norms of the two atlases
   are equivalent.
+* `TauCeti.CenteredClosedDisc.coe_chart_symm_closedUpperHalfPlaneModel_symm`,
+  `TauCeti.CenteredClosedDisc.norm_coe_chart_symm_lt_one_of_mem_halfImage`: in any finite bundle
+  atlas, the inverse of a chart on the closed upper half-plane is the inverse Cayley map
+  `w ↦ ζ (i - w) / (w + i)`, and it sends the open half-chart image into the open unit disc.
 -/
 
 public section
@@ -70,6 +75,33 @@ open scoped Manifold ENNReal
 namespace TauCeti
 
 namespace CenteredClosedDisc
+
+section Chart
+
+variable {F : Type*} [TopologicalSpace F] {V : CenteredClosedDisc → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+  (A : FiniteBundleAtlas ClosedUpperHalfPlane CenteredClosedDisc F V)
+
+/-- In any finite bundle atlas of the closed disc, the inverse of a chart, read on the closed
+upper half-plane, is the inverse Cayley map `w ↦ ζ (i - w) / (w + i)` centered at the chart
+center `ζ`. -/
+theorem coe_chart_symm_closedUpperHalfPlaneModel_symm (i : Fin A.n) {z : ℂ} (hz : 0 ≤ z.im) :
+    ((A.chart i).symm (closedUpperHalfPlaneModel.symm z) : ℂ) =
+      chartCenter (A.center i) * (I - z) / (z + I) := by
+  simp only [FiniteBundleAtlas.chart, chartAt_eq, coe_cayleyChart_symm_apply,
+    coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hz]
+
+/-- In any finite bundle atlas of the closed disc, the inverse of a chart sends the open
+half-chart image into the open unit disc. -/
+theorem norm_coe_chart_symm_lt_one_of_mem_halfImage {i : Fin A.n} {z : ℂ}
+    (hz : z ∈ A.halfImage i) :
+    ‖((A.chart i).symm (closedUpperHalfPlaneModel.symm z) : ℂ)‖ < 1 := by
+  have h := (A.mem_halfImage.1 hz).2
+  rw [coe_chart_symm_closedUpperHalfPlaneModel_symm A i h.le, mul_div_assoc, norm_mul, norm_div,
+    norm_sub_rev, norm_chartCenter, one_mul]
+  exact (norm_sub_I_div_norm_add_I_lt_one_iff (add_I_ne_zero_of_im_nonneg h.le)).2 h
+
+end Chart
 
 variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
 

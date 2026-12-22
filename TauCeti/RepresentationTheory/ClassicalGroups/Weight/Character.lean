@@ -48,17 +48,18 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
     (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W)
     (hchar : Function.Injective (weightChar K (κ := Fin n)))
     (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) (t : Fin n → Kˣ) :
-    ρ.character (diagGL t) =
+    ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
       ∑ l ∈ (finite_setOf_weightSpace_ne_bot hchar ρ).toFinset,
         (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
   classical
   have hmaps (l : Fin n → ℤ) :
-      Set.MapsTo (ρ (diagGL t)) (weightSpace ρ l) (weightSpace ρ l) := by
+      Set.MapsTo (ρ (Matrix.GeneralLinearGroup.diagonal t)) (weightSpace ρ l)
+          (weightSpace ρ l) := by
     intro w hw
     rw [apply_of_mem_weightSpace hw]
     exact Submodule.smul_mem _ _ hw
   have hrestrict (l : Fin n → ℤ) :
-      (ρ (diagGL t)).restrict (fun w hw => hmaps l hw) =
+      (ρ (Matrix.GeneralLinearGroup.diagonal t)).restrict (fun w hw => hmaps l hw) =
         weightCharHom K l t • LinearMap.id := by
     apply LinearMap.ext
     intro w
@@ -71,13 +72,29 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
       (finite_setOf_weightSpace_ne_bot hchar ρ) hmaps]
   simp only [hrestrict, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
 
+/-- The torus character is the sum, over all weights, of the weight characters with their
+multiplicities, provided the integer weight spaces span the representation and weight characters
+separate weights. -/
+theorem character_diagGL_eq_finsum_finrank_weightSpace
+    (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W)
+    (hchar : Function.Injective (weightChar K (κ := Fin n)))
+    (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) (t : Fin n → Kˣ) :
+    ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
+      ∑ᶠ l : Fin n → ℤ, (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
+  rw [character_diagGL_eq_sum_finrank_weightSpace ρ hchar hρ t, eq_comm]
+  refine finsum_eq_sum_of_support_subset _ fun l hl ↦ ?_
+  rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
+  rintro hbot
+  apply hl
+  simp only [Submodule.finrank_eq_zero.mpr hbot, Nat.cast_zero, zero_mul]
+
 /-- If a torus character is represented by a polynomial, the coefficient of each monomial
 is the dimension of its integer weight space, cast into the coefficient field.
 In characteristic zero this recovers the dimension as a natural number. -/
 theorem coeff_eq_finrank_weightSpace_of_character_diagGL [Infinite K]
     (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W)
     (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) (P : MvPolynomial (Fin n) K)
-    (hP : ∀ t : Fin n → Kˣ, ρ.character (diagGL t) =
+    (hP : ∀ t : Fin n → Kˣ, ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
       MvPolynomial.eval (fun i => (t i : K)) P) (d : Fin n →₀ ℕ) :
     P.coeff d = (Module.finrank K (weightSpace ρ (fun i => (d i : ℤ))) : K) := by
   classical

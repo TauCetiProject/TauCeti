@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Linarith
 
@@ -43,7 +44,11 @@ heights.
   direct set `|x₀ + x₁| ≤ 5/4` and the projected shared set `|x₀| + |x₁| ≤ 5/4`. The objective
   `-x₀ + x₁` attains `-2`, `-5/4` and `-1` on the direct set, the projected shared set and the
   original set, and the exact
-  lift of `TauCeti.ConvexLifting.liftedSet` retains `-1`.
+  lift of `TauCeti.ConvexLifting.liftedSet` retains `-1`. As support rows, the shared set is
+  `TauCeti.ConvexLifting.sharedRows` and the direct set is the projection of
+  `TauCeti.ConvexLifting.independentRows` for the rows `2 c x_j - 1`, `c = ±1`; the point
+  `(1, -1/2)` lies in the direct set but violates the mixed choice of `(1, 1)` in the first
+  coordinate and `(-1, -1)` in the second, so it is not in the projected shared set.
 * For `g x = x ^ 2` and `h = id` with budget `1/4`, the shared heights at the anchor `0` project
   onto the whole line, while the direct row at the anchor `1` is `C x = 2 x - 1`, whose budget
   constraint gives the direct set `x ≤ 5/8`: with different anchors the shared projection need not
@@ -51,6 +56,12 @@ heights.
 * For `g = id` and `h = exp` at the anchor `0` with budget two, the direct set and the projected
   shared set are `x ≤ 1` on the line and `[0, 1]` on the half-line `x ≥ 0`, where the height
   constraint `y ≥ 0` is retained.
+* The residual `u ^ 2 - 1` of the normalized mixed model
+  `TauCeti.ConvexLifting.mixedSquareNormalized 0` is a convex component with derivative `-2` at
+  the anchor `-1`. With the outer function `y ↦ y₀`, whose derivative `v ↦ v₀` is monotone, and
+  budget zero it satisfies the hypotheses of the comparison.
+  The original set is `[-1, 1]`, and the direct row `C u = -2 u - 2` gives the direct set and the
+  projected shared set `[-1, ∞)`.
 * For `g = id` and `h y = y ^ 2` at the anchor `-1` with budget one, the direct row is
   `C x = -2 x - 1`, whose budget constraint gives the direct set `[-1, ∞)`, while inequality
   heights project onto the whole line. So the first-coordinate projection of the shared set without
@@ -60,6 +71,9 @@ heights.
   row on the first coordinate, the projected shared set and the direct set are both `[-1, ∞)`, and
   the original set is `[-1, 1]`; the outer derivative `(-2, 1)` is not monotone but is nonnegative
   on the nonnegative directions vanishing on the first coordinate.
+* Without anchors the shared approximation for the outer sum imposes no budget, so for budget `0`
+  it contains the height `1`, which `TauCeti.ConvexLifting.sharedRows` excludes: identifying the
+  two needs at least one anchor.
 * With no height coordinates (`ι = Fin 0`), arbitrary inner and outer maps, arbitrary row maps, an
   arbitrary height domain `E` and at least one anchor, every row reduces to the scalar condition
   `h 0 ≤ b`, and the shared set retains the membership of the unique height `0` in `E`.
@@ -315,6 +329,46 @@ theorem fst_image_sharedOuterApprox_sq_sum_one_neg_one :
       simp only [mem_ofPred_eq] at hb
       linarith
 
+/-- For the outer sum, the shared approximation at the anchors `(1, 1)` and `(-1, -1)` with budget
+`1/2` and all heights admissible is the system of shared support rows `2 c x_j - 1 ≤ y_j` for
+`c = ±1`, with `y₀ + y₁ ≤ 1/2`. -/
+theorem sharedOuterApprox_sq_sum_one_neg_one_eq_sharedRows :
+    sharedOuterApprox (Icc (-1) 1) univ (fun (x : Fin 2 → ℝ) j ↦ x j ^ 2) (fun y ↦ ∑ j, y j)
+      ![1, -1] (fun i ↦ mul ℝ _ (2 * ![1, -1] i)) (fun _ ↦ ∑ j, proj j) (1 / 2) =
+      sharedRows (Icc (-1) 1) (fun j i x ↦ 2 * ![1, -1] i * x j - 1) (fun _ ↦ Finset.univ)
+        (1 / 2) := by
+  simp only [sharedOuterApprox_univ_sum_coord_eq_sharedRows, componentRow_sq_one_neg_one]
+
+/-- For the outer sum, the direct set at the anchors `(1, 1)` and `(-1, -1)` with budget `1/2` is
+the projection of the independent support rows `2 c x_j - 1 ≤ y_{c, j}` with
+`y_{c, 0} + y_{c, 1} ≤ 1/2` for `c = ±1`. -/
+theorem directOuterApprox_sq_sum_one_neg_one_eq_fst_image_independentRows :
+    directOuterApprox (Icc (-1) 1) (fun (x : Fin 2 → ℝ) j ↦ x j ^ 2) (fun y ↦ ∑ j, y j)
+      ![1, -1] (fun i ↦ mul ℝ _ (2 * ![1, -1] i)) (fun _ ↦ ∑ j, proj j) (1 / 2) =
+      Prod.fst '' independentRows (Icc (-1) 1) (fun i j x ↦ 2 * ![1, -1] i * x j - 1)
+        fun _ ↦ 1 / 2 := by
+  simp only [directOuterApprox_sum_coord_eq_fst_image_independentRows,
+    componentRow_sq_one_neg_one]
+
+/-- Shared heights at the anchors `(1, 1)` and `(-1, -1)` with budget `1/2` enforce every mixed
+choice of anchors: the point `(1, -1/2)`, which satisfies both same-anchor sums, violates the
+choice of `(1, 1)` in the first coordinate and `(-1, -1)` in the second. -/
+theorem mem_directOuterApprox_and_notMem_fst_image_sharedOuterApprox_sq_sum_one_neg_one :
+    ![1, -1 / 2] ∈ directOuterApprox (Icc (-1) 1) (fun (x : Fin 2 → ℝ) j ↦ x j ^ 2)
+        (fun y ↦ ∑ j, y j) ![1, -1] (fun i ↦ mul ℝ _ (2 * ![1, -1] i)) (fun _ ↦ ∑ j, proj j)
+        (1 / 2) ∧
+      ![1, -1 / 2] ∉ Prod.fst '' sharedOuterApprox (Icc (-1) 1) univ
+        (fun (x : Fin 2 → ℝ) j ↦ x j ^ 2) (fun y ↦ ∑ j, y j) ![1, -1]
+        (fun i ↦ mul ℝ _ (2 * ![1, -1] i)) (fun _ ↦ ∑ j, proj j) (1 / 2) := by
+  rw [fst_image_sharedOuterApprox_univ_sum_coord_eq_forall, directOuterApprox_sq_sum_one_neg_one]
+  refine ⟨⟨mem_Icc.2 ⟨fun j ↦ ?_, fun j ↦ ?_⟩, ?_⟩, fun ⟨_, h⟩ ↦ ?_⟩
+  · fin_cases j <;> norm_num
+  · fin_cases j <;> norm_num
+  · norm_num [abs_of_pos]
+  · have := h ![0, 1]
+    simp only [componentRow_sq_one_neg_one, Fin.sum_univ_two] at this
+    norm_num at this
+
 /-- The objective `-x₀ + x₁` attains its minimum `-2` on the direct set at the anchors `(1, 1)` and
 `(-1, -1)` with budget `1/2`, at the corner `(1, -1)`. -/
 theorem mem_and_isMinOn_directOuterApprox_sq_sum_one_neg_one :
@@ -518,6 +572,82 @@ theorem originalSet_exp_two (D : Set ℝ) :
   ext x
   simp [← Real.le_log_iff_exp_le two_pos]
 
+/-! #### The normalized square residual -/
+
+/-- The derivative of `u ↦ (u ^ 2 - 1)` as a map `ℝ → ℝ¹` at `a` is `t ↦ (2 a t)`; at the anchor
+`-1` it is `t ↦ (-2 t)`. -/
+theorem hasFDerivAt_sq_sub_one_line (a : ℝ) :
+    HasFDerivAt (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (toSpanSingleton ℝ fun _ ↦ 2 * a) a :=
+  (hasFDerivAt_sq_line a).sub_const 1
+
+/-- For the residual `u ^ 2 - 1` at the anchor `-1`, the component row is `G u = (-2 u - 2)`. -/
+theorem componentRow_sq_sub_one_neg_one (u : ℝ) :
+    componentRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (-1) (toSpanSingleton ℝ fun _ ↦ 2 * -1) u =
+      fun _ ↦ -2 * u - 2 := by
+  ext
+  simp only [componentRow_def, Pi.add_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- For the residual `u ^ 2 - 1` with the outer function `y ↦ y₀` at the anchor `-1`, the outer
+row is `H y = y₀`. -/
+theorem outerRow_sq_sub_one_neg_one (y : Fin 1 → ℝ) :
+    outerRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) (-1) (proj 0) y = y 0 := by
+  simp [outerRow_def]
+
+/-- For the residual `u ^ 2 - 1` with the outer function `y ↦ y₀` at the anchor `-1`, the direct
+row is `C u = -2 u - 2`. -/
+theorem directRow_sq_sub_one_neg_one (u : ℝ) :
+    directRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) (-1)
+      (toSpanSingleton ℝ fun _ ↦ 2 * -1) (proj 0) u = -2 * u - 2 := by
+  rw [← outerRow_componentRow, outerRow_sq_sub_one_neg_one, componentRow_sq_sub_one_neg_one]
+
+/-- The original set of `u ^ 2 - 1 ≤ 0` on the line is `[-1, 1]`. -/
+theorem originalSet_sq_sub_one :
+    originalSet univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) 0 = Icc (-1) 1 := by
+  ext u
+  simp [mem_originalSet_iff, sq_le_one_iff_abs_le_one, abs_le]
+
+/-- **The normalized square residual satisfies the comparison hypotheses.** The component
+`u ^ 2 - 1` is convex on the line with derivative `-2` at the anchor `-1`, and the outer function
+`y ↦ y₀` is convex with derivative `v ↦ v₀`. So with budget zero every point of the original set
+lifts to the shared approximation with unrestricted heights. -/
+theorem originalSet_subset_fst_image_sharedOuterApprox_sq_sub_one_neg_one :
+    originalSet univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) 0 ⊆
+      Prod.fst '' sharedOuterApprox univ univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1)
+        (fun y ↦ y 0) (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1)
+        (fun _ ↦ proj 0) 0 :=
+  originalSet_subset_fst_image_sharedOuterApprox (mapsTo_univ _ _)
+    (fun _ ↦ by
+      simpa [sub_eq_add_neg, Pi.add_def] using
+        (Even.convexOn_pow (𝕜 := ℝ) even_two).add_const (-1))
+    ((LinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0).convexOn convex_univ)
+    (fun _ ↦ mem_univ _) (fun _ ↦ (hasFDerivAt_sq_sub_one_line _).hasFDerivWithinAt)
+    fun _ ↦ (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ ↦ ℝ) 0 _).hasFDerivWithinAt
+
+/-- For `u ^ 2 - 1 ≤ 0` at the anchor `-1`, the direct row `C u = -2 u - 2` gives the direct set
+`[-1, ∞)`. -/
+theorem directOuterApprox_sq_sub_one_neg_one :
+    directOuterApprox univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0)
+      (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1) (fun _ ↦ proj 0) 0 =
+      Ici (-1) := by
+  ext u
+  simp only [mem_directOuterApprox, directRow_sq_sub_one_neg_one, mem_univ, true_and,
+    forall_const, mem_Ici]
+  constructor <;> intro h <;> linarith
+
+/-- For `u ^ 2 - 1 ≤ 0` at the anchor `-1`, the projected shared set is `[-1, ∞)`. It equals the
+direct set because the outer derivative `v ↦ v₀` is monotone and the single anchor gives a common
+component row. By `originalSet_sq_sub_one` it contains the original set `[-1, 1]`, and also points
+such as `2` outside it. -/
+theorem fst_image_sharedOuterApprox_sq_sub_one_neg_one :
+    Prod.fst '' sharedOuterApprox univ univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1)
+      (fun y ↦ y 0) (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1)
+      (fun _ ↦ proj 0) 0 = Ici (-1) := by
+  rw [← directOuterApprox_sq_sub_one_neg_one]
+  exact fst_image_sharedOuterApprox_eq_directOuterApprox (fun _ _ _ h ↦ h 0) (mapsTo_univ _ _)
+    fun _ _ _ ↦ rfl
+
 /-! #### Exact rows for an affine coordinate -/
 
 /-- The derivative of `y ↦ y₀ ^ 2` at `(-1)` is `v ↦ -2 v₀`. -/
@@ -682,6 +812,29 @@ theorem originalSet_id_sq_two :
   simp [this, sq_le_one_iff_abs_le_one, abs_le]
 
 end Line
+
+/-! ### No anchors and the outer sum -/
+
+section NoAnchors
+
+variable (g : ℝ → Fin 1 → ℝ) (Dg : Fin 0 → ℝ →L[ℝ] Fin 1 → ℝ)
+
+/-- Without anchors the shared approximation imposes no budget on the heights, while `sharedRows`
+always imposes `∑ j, y j ≤ b`: for the outer sum with budget `0`, the height `1` is shared but not
+a shared support row height. So the identification of the shared approximation with `sharedRows`
+needs at least one anchor. -/
+theorem sharedOuterApprox_sum_coord_ne_sharedRows_of_isEmpty :
+    sharedOuterApprox univ univ g (fun y ↦ ∑ j, y j) Fin.elim0 Dg (fun _ ↦ ∑ j, proj j) 0 ≠
+      sharedRows univ (fun j i x ↦ componentRow g (Fin.elim0 i) (Dg i) x j)
+        (fun _ ↦ Finset.univ) 0 := by
+  intro h
+  have hz : ((0 : ℝ), (1 : Fin 1 → ℝ)) ∈ sharedOuterApprox univ univ g (fun y ↦ ∑ j, y j)
+      Fin.elim0 Dg (fun _ ↦ ∑ j, proj j) 0 := by
+    simp
+  rw [h, mem_sharedRows_iff] at hz
+  norm_num at hz
+
+end NoAnchors
 
 /-! ### No height coordinates -/
 

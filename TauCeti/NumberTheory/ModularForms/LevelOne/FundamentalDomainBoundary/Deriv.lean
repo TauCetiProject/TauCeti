@@ -11,6 +11,9 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBounda
 
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Derivatives of the fundamental-domain boundary contour

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Module reflections
@@ -17,6 +19,10 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
 records that a reflection negates the linear form defining it. Consequently a finite free module
 of positive rank has a linear automorphism of determinant `-1`.
+
+The pre-reflection of an integral character along evaluation at a chosen point can be written
+using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
+`AddMonoidHom.preReflection_eval_of_nonpos`.
 
 It also computes the fixed vectors of a product of reflections `y ↦ y - fᵢ(y) • vᵢ` along
 linearly independent vectors `vᵢ`, each used at most once: they are exactly the common zeros of the
@@ -44,16 +50,62 @@ The iterates of `r₁ r₂` are Mathlib's `Module.reflection_mul_reflection_pow_
 `Module.reflection_mul_reflection_pow_apply_self`, in terms of the Chebyshev polynomials
 `Polynomial.Chebyshev.S`, evaluated here at `c - 2 = -1, 0, 1`. The braid relations of a root
 pairing in `TauCeti.LinearAlgebra.RootSystem.BraidRelation` are derived from these.
+
+Over a field, a reflection along a vector `c` that is orthogonal to the hyperplane `ker f` for a
+bilinear form `B` changes `B (x₀, ·)` by `-f x * f x₀ * B (c, c) / 2`
+(`Module.bilinForm_apply_reflection_right`). This is the height computation behind closed chambers
+of finite reflection groups.
 -/
 
 public section
 
 universe u v
 
+/-- The reflection `y ↦ y - f y • x` is involutive when `f x = 2`.
+This extends `Module.involutive_preReflection` to possibly noncommutative semirings. -/
+theorem LinearMap.involutive_id_sub_smulRight {R M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
+    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
+  simp [h, two_smul]
+
 namespace Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
   {x : M} {f : Module.Dual R M} (h : f x = 2)
+
+/-- If `f x = 1`, applying `preReflection x f` sends every vector into the kernel of `f`. -/
+theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
+    f (preReflection x f y) = 0 := by
+  rw [preReflection_apply, map_sub, map_smul, h, smul_eq_mul, mul_one, sub_self]
+
+/-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
+theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
+  rw [preReflection_apply, h, zero_smul, sub_zero]
+
+section IntegralCharacters
+
+variable {N : Type*} [AddZeroClass N] {v : N}
+
+/-- For a character with nonnegative value at `v`, pre-reflection subtracts a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonneg
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
+  simp [Module.preReflection_apply]
+
+/-- For a character with nonpositive value at `v`, pre-reflection adds a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonpos
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
+  simp [Module.preReflection_apply]
+
+end IntegralCharacters
 
 /-- The determinant of a module reflection is `-1` on a finite free module. -/
 @[simp]
@@ -80,13 +132,7 @@ theorem det_reflection [Module.Free R M] [Module.Finite R M] :
   change 1 + ∑ i, f (b i) * -(b.repr x i) = -1
   simp_rw [mul_neg, mul_comm (f (b _))]
   rw [Finset.sum_neg_distrib]
-  have hsum : ∑ i, b.repr x i * f (b i) = f x := by
-    calc
-      _ = ∑ i, f ((b.repr x i) • b i) := by
-        simp only [map_smul, smul_eq_mul]
-      _ = f (∑ i, (b.repr x i) • b i) := by rw [map_sum]
-      _ = f x := congrArg f (b.sum_repr x)
-  rw [hsum, h]
+  rw [b.sum_repr_mul_apply f x, h]
   ring
 
 include h in
@@ -319,5 +365,22 @@ theorem orderOf_reflection_mul_reflection_eq_zero [CharZero R]
   linarith [(Nat.cast_nonneg m : (0 : ℤ) ≤ m)]
 
 end Pair
+
+section BilinForm
+
+variable {K : Type u} {M : Type v} [Field K] [NeZero (2 : K)] [AddCommGroup M] [Module K M]
+  {a : Dual K M} {c : M} {B : LinearMap.BilinForm K M}
+
+/-- A reflection `x ↦ x - a x • c` along a vector `c` that is `B`-orthogonal to the hyperplane
+`ker a` changes `B (x₀, ·)` by `-a x * a x₀ * B (c, c) / 2`. -/
+theorem bilinForm_apply_reflection_right (hc : a c = 2) (horth : ∀ x, a x = 0 → B x c = 0)
+    (x₀ x : M) : B x₀ (reflection hc x) = B x₀ x - a x * a x₀ * B c c / 2 := by
+  have h : B x₀ c = a x₀ / 2 * B c c := by
+    simpa [sub_eq_zero] using horth (x₀ - (a x₀ / 2) • c)
+      (by simp [hc, div_mul_cancel₀ _ (two_ne_zero' K)])
+  rw [reflection_apply, map_sub, map_smul, smul_eq_mul, h]
+  ring
+
+end BilinForm
 
 end Module

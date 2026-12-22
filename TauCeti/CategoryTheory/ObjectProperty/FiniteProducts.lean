@@ -20,6 +20,10 @@ isomorphisms (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isTerm
 particular one that holds for a zero object
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_containsZero`).
 
+In a category with zero morphisms, zero objects are closed under limits of any shape
+(`CategoryTheory.ObjectProperty.isClosedUnderLimitsOfShape_isZero`), hence under finite products
+(`CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_isZero`).
+
 For a property closed under isomorphisms, closure under binary products only has to be checked on
 one limit binary fan for each pair of objects satisfying the property
 (`CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_exists_isLimit`), and in a category
@@ -35,6 +39,16 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 open Limits
+
+/-- A limit of zero objects is a zero object: both `𝟙 X` and `0` are the lift of the zero cone. -/
+instance isClosedUnderLimitsOfShape_isZero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    (J : Type*) [Category* J] : IsClosedUnderLimitsOfShape (IsZero (C := C)) J where
+  limitsOfShape_le X := fun ⟨h⟩ ↦ (IsZero.iff_id_eq_zero X).2 <|
+    h.isLimit.hom_ext fun j ↦ (h.prop_diag_obj j).eq_of_tgt _ _
+
+/-- Zero objects are closed under finite products. -/
+instance isClosedUnderFiniteProducts_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] :
+    IsClosedUnderFiniteProducts (IsZero (C := C)) := {}
 
 /-- The inverse image of a property closed under finite products, along a functor preserving
 finite products, is closed under finite products. -/

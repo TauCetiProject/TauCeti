@@ -132,7 +132,16 @@ theorem isIntegral_adjoin_x : IsIntegral K⟮x⟯ y := by
 theorem finiteDimensional_adjoin_x : FiniteDimensional K⟮x⟯ F := by
   have := IntermediateField.adjoin.finiteDimensional h.isIntegral_adjoin_x
   rw [h.adjoin_adjoin_eq_top] at this
+  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; afterwards unifying the `SMul`
+  instances of `⊤` and `F` exhausts the heartbeat budget, so the finrank of `⊤` is used
+  instead. The original proof:
+  ```
   exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  ```
+  -/
+  exact .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
 
 /-- A field with Hermitian coordinates is an algebraic function field. -/
 theorem isFunctionField : IsFunctionField K F :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 import TauCeti.LinearAlgebra.Alternating.Curry
 
@@ -107,7 +107,7 @@ theorem interior_mpullback_snd_eq_zero {G : Type*} [TopologicalSpace G] [Charted
   · rw [mfderiv_snd]
     -- The second projection of `(1, 0)` is `0`.
     rfl
-  · rw [RoughForm.interior_zero_field, mpullback_zero]
+  · rw [RoughForm.interior_zero_field, map_zero]
 
 variable [I.Boundaryless] [IsManifold I 2 M]
 
@@ -122,7 +122,7 @@ theorem mpullback_prodMk_eq_of_mlieDerivForm_eq_zero
     mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α := by
   funext x
   have hd (u : ℝ) := hasDerivAt_mpullback_prodMk u x (hα (u, x))
-  simp only [hL, mpullback_zero, Pi.zero_apply] at hd
+  simp only [hL, map_zero, Pi.zero_apply] at hd
   exact is_const_of_deriv_eq_zero (fun u ↦ (hd u).differentiableAt) (fun u ↦ (hd u).deriv) s t
 
 /-- On `ℝ × M`, a differentiable closed form whose contraction with `∂ₛ = (1, 0)` vanishes has the
@@ -134,13 +134,9 @@ theorem mpullback_prodMk_eq_of_interior_eq_zero
       (fun p ↦ TotalSpace.mk' ((ℝ × E) [⋀^Fin (k + 1)]→L[ℝ] F) p (α p)))
     (hdα : mextDeriv α = 0) (hι : α.interior (fun _ ↦ ((1 : ℝ), (0 : E))) = 0) (s t : ℝ) :
     mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α := by
-  have hV : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent 1
-      (fun p : ℝ × M ↦ (⟨p, ((1 : ℝ), (0 : E))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-    contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-      ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)
   refine mpullback_prodMk_eq_of_mlieDerivForm_eq_zero hα ?_ s t
-  rw [mlieDerivForm_eq_mextDeriv_interior hα (hV.mdifferentiable one_ne_zero) hdα, hι,
-    mextDeriv_zero]
+  rw [mlieDerivForm_eq_mextDeriv_interior hα
+    ((contMDiff_unitTimeField (n := 1)).mdifferentiable one_ne_zero) hdα, hι, mextDeriv_zero]
 
 /-- On `ℝ × M`, a differentiable form `α` invariant along `∂ₛ = (1, 0)` whose contraction with
 `∂ₛ` vanishes is the pullback along the second projection of its restriction to any slice

@@ -26,7 +26,8 @@ the algebraic half of that statement.
 
 For a critical point `p` of `f₀` and a critical point `r` of `f₁` with `ind p = ind r + 1`, the
 one-dimensional intersection `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` breaks in two ways
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`):
+(`IsMorseSmaleMap.closure_unstableSet_inter_preimage_stableSet_subset` for the identity of `M`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`):
 
 * at the source (`TauCeti.IsAdaptedPseudoGradient.morseSourceBrokenPairSet`): a trajectory of `X₀`
   from `p` to a critical point `a` of `f₀` of index `ind r`, recorded by its point `z` on the middle
@@ -49,7 +50,9 @@ boundaries exactly when, between any two critical points, the two signed counts 
 (`IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap_eq_iff`); the agreement of the integer
 counts gives a chain map over every ring at once. The geometric half, that the broken
 configurations are the ends of the compactified one-dimensional intersections and that the
-orientations of these arcs make the two signed counts agree, is not proved here.
+orientations of these arcs make the two signed counts agree, is
+`IsMorseSmalePair.finsum_mem_targetBrokenPairSign_eq_finsum_mem_sourceBrokenPairSign`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 
 The sign of a broken configuration does not depend on the orientation chosen at its intermediate
 critical point: reversing orientations changes it only through its two ends
@@ -368,8 +371,7 @@ theorem signedPairMap_signedMorseBoundary_single_apply {R : Type*} [Ring R]
     (fun a har ↦ ?_) (fun _ ↦ signedPairCoeff_eq_zero_of_morseIndex_ne)]
   · exact finsum_mem_congr rfl fun x hx ↦ by
       rw [sourceBrokenPairSign_of_morseIndex_eq hx.1 hx.2.1, dite_eq_left hx.1, dite_eq_left hx.2.1]
-  · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpa, signedTrajectoryCount_def]
-    exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpa]
+  · exact signedMorseBoundaryCoeff_eq_finsum_mem hpa
   · rw [signedPairCoeff_of_morseIndex_eq har, signedPairCount_def]
     exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left har]
 
@@ -407,8 +409,7 @@ theorem signedMorseBoundary_signedPairMap_single_apply {R : Type*} [Ring R]
         dite_eq_left hx.2.1]
   · rw [signedPairCoeff_of_morseIndex_eq hpb, signedPairCount_def]
     exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpb]
-  · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hbr, signedTrajectoryCount_def]
-    exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hbr]
+  · exact signedMorseBoundaryCoeff_eq_finsum_mem hbr
 
 /-- **The signed pair map is a chain map exactly when broken configurations cancel.** The signed
 pair map with coefficients in a ring `R` commutes with the Morse boundaries, `∂₁ ∘ Φ = Φ ∘ ∂₀`,
@@ -433,7 +434,7 @@ theorem signedMorseBoundary_comp_signedPairMap_eq_iff {R : Type*} [Ring R] :
     refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
     -- Both maps send `a • p` to `a` times their value at `p`.
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Finsupp.smul_single_one, map_smul,
-      map_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, h0]
+      map_smul, map_smul, map_smul, smul_apply, smul_apply, h0]
 
 /-- **The signed count of the configurations broken at the source reduces to their number modulo
 two.** -/

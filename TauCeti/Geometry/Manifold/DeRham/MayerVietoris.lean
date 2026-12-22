@@ -320,9 +320,9 @@ theorem SmoothForm.surjective_mayerVietoris [FiniteDimensional ℝ E] [IsManifol
   have := Manifold.normalSpace_opens I (U ⊔ V)
   -- A cut-off function vanishing near the points outside `V` and equal to one near the points
   -- outside `U`.
-  have hA : IsClosed {x : (U ⊔ V : Opens M) | (x : M) ∉ V} :=
+  have hA : _root_.IsClosed {x : (U ⊔ V : Opens M) | (x : M) ∉ V} :=
     (V.isOpen.preimage continuous_subtypeVal).isClosed_compl
-  have hB : IsClosed {x : (U ⊔ V : Opens M) | (x : M) ∉ U} :=
+  have hB : _root_.IsClosed {x : (U ⊔ V : Opens M) | (x : M) ∉ U} :=
     (U.isOpen.preimage continuous_subtypeVal).isClosed_compl
   have hAB : Disjoint {x : (U ⊔ V : Opens M) | (x : M) ∉ V} {x | (x : M) ∉ U} :=
     disjoint_left.mpr fun x hxV hxU ↦ (Opens.mem_sup.mp x.property).elim hxU hxV

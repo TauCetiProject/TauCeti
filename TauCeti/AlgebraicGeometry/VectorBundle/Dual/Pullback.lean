@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Bidual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
@@ -41,15 +42,38 @@ noncomputable section
 
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 
+/-- The internal dual comparison on the underlying module sheaves of a vector bundle. -/
+def pullbackInternalDualIso :
+    (Scheme.Modules.pullback f).obj ((ihom E.obj).obj (𝟙_ Y.Modules)) ≅
+      (ihom ((Scheme.Modules.pullback f).obj E.obj)).obj (𝟙_ X.Modules) :=
+  (pullbackIhomIso E f).app (𝟙_ Y.Modules) ≪≫
+    (ihom ((Scheme.Modules.pullback f).obj E.obj)).mapIso (Scheme.Modules.pullbackObjUnitIso f)
+
+/-- The underlying isomorphism uses the canonical pullback comparison for functionals. -/
+@[reassoc]
+theorem pullbackInternalDualIso_hom :
+    (pullbackInternalDualIso f E).hom = f.pullbackInternalDualComparison E.obj := by
+  simp only [pullbackInternalDualIso, Scheme.Hom.pullbackInternalDualComparison_def,
+    Iso.trans_hom, Iso.app_hom, pullbackIhomIso_hom, Functor.mapIso_hom]
+
+/-- Pullback preserves the internal dual of a finite locally free sheaf. -/
+instance isIso_pullbackInternalDualComparison : IsIso (f.pullbackInternalDualComparison E.obj) := by
+  rw [← pullbackInternalDualIso_hom]
+  infer_instance
+
+/-- The internal dual comparison is invertible on the pullback of a vector bundle. -/
+instance isIso_pullbackInternalDualComparison_pullback_obj (g : Z ⟶ X) :
+    IsIso (g.pullbackInternalDualComparison ((Scheme.Modules.pullback f).obj E.obj)) := by
+  rw [← pullback_obj_obj f E]
+  infer_instance
+
 /-- Pulling back a finite locally free sheaf's dual is canonically isomorphic to the dual
 of its pullback. -/
 def pullbackDualIso :
     (pullback f).obj (dual E) ≅ dual ((pullback f).obj E) :=
   ObjectProperty.isoMk _
     (eqToIso (pullback_obj_obj f (dual E)) ≪≫
-      (pullbackIhomIso E f).app (𝟙_ Y.Modules) ≪≫
-      (ihom ((Scheme.Modules.pullback f).obj E.obj)).mapIso
-        (Scheme.Modules.pullbackObjUnitIso f) ≪≫
+      pullbackInternalDualIso f E ≪≫
       eqToIso (congrArg (fun M : X.Modules ↦ (ihom M).obj (𝟙_ X.Modules))
         (pullback_obj_obj f E).symm))
 
@@ -59,14 +83,14 @@ the identification `f* 𝒪_Y ≅ 𝒪_X`. -/
 theorem pullbackDualIso_hom_hom :
     (pullbackDualIso f E).hom.hom =
       eqToHom (pullback_obj_obj f (dual E)) ≫
-        (pullbackIhomComparison E.obj f).app (𝟙_ Y.Modules) ≫
+        ((Scheme.Modules.pullback f).ihomComparison E.obj).app (𝟙_ Y.Modules) ≫
           (ihom ((Scheme.Modules.pullback f).obj E.obj)).map
             (Scheme.Modules.pullbackObjUnitIso f).hom ≫
               eqToHom (congrArg (fun M : X.Modules ↦ (ihom M).obj (𝟙_ X.Modules))
                 (pullback_obj_obj f E).symm) := by
   simp only [pullbackDualIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-    Iso.trans_hom, Iso.app_hom, pullbackIhomIso_hom, Functor.mapIso_hom,
-    eqToIso.hom]
+    Iso.trans_hom, pullbackInternalDualIso_hom, Scheme.Hom.pullbackInternalDualComparison_def,
+    eqToIso.hom, Category.assoc]
 
 variable {E} in
 /-- The dual pullback comparison is natural in maps of finite locally free sheaves. -/
@@ -85,7 +109,8 @@ theorem pullbackDualIso_naturality {F : FiniteLocallyFreeSheaf Y} (g : E ⟶ F) 
     simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
       ObjectProperty.homMk_hom, pullbackDualIso_hom_hom, pre_map, NatTrans.comp_app,
       pre_eqToHom_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.assoc]
-    rw [pullback_map_pre_app_comp_pullbackIhomComparison_app_assoc, NatTrans.naturality_assoc]
+    rw [(Scheme.Modules.pullback f).map_pre_app_comp_ihomComparison_app_assoc g.hom
+      (𝟙_ Y.Modules), NatTrans.naturality_assoc]
   exact h
 
 /-- Pulling back duals of finite locally free sheaves is naturally isomorphic to dualizing
@@ -122,7 +147,7 @@ theorem pullbackDualIso_hom_id (E : FiniteLocallyFreeSheaf X) :
     dsimp only [Functor.id_obj]
     simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
       pullbackDualIso_hom_hom, pullbackId_inv_app_hom, pullbackId_app_hom_hom,
-      Scheme.Modules.pullbackObjUnitIso_id, Category.assoc, pullbackIhomComparison_id_assoc,
+      Scheme.Modules.pullbackObjUnitIso_id, Category.assoc, pullback_ihomComparison_id_assoc,
       pre_map, NatTrans.comp_app, pre_eqToHom_app, eqToHom_trans_assoc, eqToHom_refl,
       Category.id_comp]
     rw [← NatTrans.comp_app, ← pre_map, Iso.inv_hom_id_app]
@@ -153,16 +178,17 @@ theorem pullbackDualIso_hom_comp (g : Y ⟶ Z) (E : FiniteLocallyFreeSheaf Z) :
     -- The comparison along `f` is taken at the sheaf underlying `(pullback g).obj E`. Transport it
     -- to the module pullback of `E.obj`: the two agree by `pullback_obj_obj`, but `pullback` is not
     -- exposed, so the equality cannot be used definitionally here.
-    have hM (M : Y.Modules) [M.IsQuasicoherent] (e : M = (Scheme.Modules.pullback g).obj E.obj)
+    have hM (M : Y.Modules) (e : M = (Scheme.Modules.pullback g).obj E.obj)
         {T : X.Modules}
         (p : (Scheme.Modules.pullback f).obj
           ((ihom ((Scheme.Modules.pullback g).obj E.obj)).obj (𝟙_ Y.Modules)) =
             (Scheme.Modules.pullback f).obj ((ihom M).obj (𝟙_ Y.Modules)))
         (q : (ihom ((Scheme.Modules.pullback f).obj M)).obj (𝟙_ X.Modules) = T) :
-        eqToHom p ≫ (pullbackIhomComparison M f).app (𝟙_ Y.Modules) ≫
+        eqToHom p ≫ ((Scheme.Modules.pullback f).ihomComparison M).app (𝟙_ Y.Modules) ≫
           (ihom ((Scheme.Modules.pullback f).obj M)).map
             (Scheme.Modules.pullbackObjUnitIso f).hom ≫ eqToHom q =
-        (pullbackIhomComparison ((Scheme.Modules.pullback g).obj E.obj) f).app (𝟙_ Y.Modules) ≫
+        ((Scheme.Modules.pullback f).ihomComparison ((Scheme.Modules.pullback g).obj E.obj)).app
+          (𝟙_ Y.Modules) ≫
           (ihom ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj E.obj))).map
             (Scheme.Modules.pullbackObjUnitIso f).hom ≫ eqToHom (by rw [← q, e]) := by
       subst e
@@ -170,9 +196,24 @@ theorem pullbackDualIso_hom_comp (g : Y ⟶ Z) (E : FiniteLocallyFreeSheaf Z) :
     rw [hM _ (pullback_obj_obj g E)]
     -- On module pullbacks, this is the composition coherence of the base-change map of linear
     -- functionals.
-    rw [← Functor.map_comp_assoc, Scheme.Hom.pullbackIhomComparison_app_unit_comp_assoc]
+    rw [← Functor.map_comp_assoc, Scheme.Hom.pullback_ihomComparison_app_unit_comp_assoc]
   exact h
 
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- Pullback preserves the internal dual of a line bundle. -/
+instance isIso_pullbackInternalDualComparison {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (L : InvertibleSheaf Y) : IsIso (f.pullbackInternalDualComparison L.obj) := by
+  have hL : ((toFiniteLocallyFree Y).obj L).obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ _
+  rw [← hL]
+  infer_instance
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -210,7 +210,6 @@ private theorem cutoffPullback_eventuallyEq (ω : 𝓓(Ω', E' [⋀^Fin m]→L[�
 
 end Construction
 
-variable [CompleteSpace F]
 
 /-- The **homotopy operator** of a homotopy `H` that is smooth near `Ω × [0, 1]` and proper on
 `Ω × [0, 1]`: the continuous linear map sending a test `(k + 1)`-form `ω` on `Ω'` to the test
@@ -233,7 +232,6 @@ private theorem homotopyPullbackCLM_eq (hW : ∀ p ∈ Ω.cylinder, p.2 ∈ Icc 
     homotopyPullbackCLM hH hHp ω = cylinderHomotopyCLM hW (cutoffPullback hH hHp ω) :=
   rfl
 
-omit [CompleteSpace F] in
 /-- **Removing the reparametrization**: at `x ∈ Ω`, the cylinder homotopy operator of the pullback
 of a continuous form along the reparametrized homotopy is that of its pullback along `H`, by the
 change of variables `s = σ t`. -/
@@ -342,7 +340,6 @@ theorem homotopyPullbackCLM_eq_cylinderHomotopyCLM_comp_pullbackCLM {W : Opens (
   · rw [homotopyPullbackCLM_apply_of_notMem ω hx, ← coe_cylinderHomotopyCLM (hW := hW),
       image_eq_zero_of_notMem_tsupport fun h ↦ hx ((cylinderHomotopyCLM hW _).tsupport_subset h)]
 
-omit [CompleteSpace F] in
 /-- At the end times, the slices of the cut-off pullback are the pullbacks along the slices of
 `H`. -/
 private theorem pullbackCLM_prodMk_left_cutoffPullback {t : ℝ} (ht : t = 0 ∨ t = 1)
@@ -392,7 +389,7 @@ private theorem cylinderHomotopyCLM_cutoffPullback_extDerivCLM
 
 /-- **The homotopy formula on test forms**: `K ∘ d = H₁^* - H₀^* - d ∘ K` on test `(k + 1)`-forms,
 where `K` is the homotopy operator and `Hₜ^*` is the pullback along the slice `Hₜ = H (·, t)`. -/
-theorem homotopyPullbackCLM_comp_extDerivCLM :
+theorem homotopyPullbackCLM_comp_extDerivCLM [CompleteSpace F] :
     (homotopyPullbackCLM hH hHp ∘L extDerivCLM :
         𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _) =
       pullbackCLM (fun x ↦ H (x, 1)) (contDiffOn_comp_prodMk_left hH ⟨zero_le_one, le_rfl⟩)
@@ -411,7 +408,7 @@ theorem homotopyPullbackCLM_comp_extDerivCLM :
 
 /-- **The homotopy formula on test `0`-forms**: `K ∘ d = H₁^* - H₀^*`, where `K` is the homotopy
 operator and `Hₜ^*` is the pullback along the slice `Hₜ = H (·, t)`. -/
-theorem homotopyPullbackCLM_comp_extDerivCLM_finZero :
+theorem homotopyPullbackCLM_comp_extDerivCLM_finZero [CompleteSpace F] :
     (homotopyPullbackCLM hH hHp ∘L extDerivCLM : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _) =
       pullbackCLM (fun x ↦ H (x, 1)) (contDiffOn_comp_prodMk_left hH ⟨zero_le_one, le_rfl⟩)
           (isCompact_inter_preimage_comp_prodMk_left hHp ⟨zero_le_one, le_rfl⟩) -
@@ -449,7 +446,6 @@ private def cutoffReparamPullback (χ : 𝓓(Ω, ℝ))
   cutoffPullbackCLM (prodSMulCLM timeCutoff Opens.prod_top_subset_cylinder χ) (reparam H)
     (contDiffOn_reparam hH)
 
-omit [CompleteSpace F] in
 private theorem cutoffReparamPullback_apply (ω : 𝓓(Ω', E' [⋀^Fin m]→L[ℝ] F)) {x : E} {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) :
     cutoffReparamPullback χ hH ω (x, t) = χ x •
@@ -513,7 +509,6 @@ theorem norm_cutoffHomotopyPullbackCLM_apply_le {ω : 𝓓(Ω', E' [⋀^Fin (k +
   rw [cutoffHomotopyPullbackCLM_apply, norm_smul, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_left (norm_cylinderHomotopy_pullback_le hω hA hL) (abs_nonneg _)
 
-omit [CompleteSpace F] in
 /-- At the end times, the slices of the cut-off reparametrized pullback are the pullbacks with
 cutoff `χ` along the slices of `H`. -/
 private theorem pullbackCLM_prodMk_left_cutoffReparamPullback {t : ℝ} (ht : t = 0 ∨ t = 1)
@@ -559,7 +554,8 @@ private theorem cylinderHomotopyCLM_cutoffReparamPullback_extDerivCLM_apply
 one, `K_χ (d ω) = χ H₁^* ω - χ H₀^* ω - d (K_χ ω)` for a test `(k + 1)`-form `ω`, where `K_χ` is the
 homotopy operator with cutoff `χ` and `χ Hₜ^*` is the pullback with cutoff along the slice
 `Hₜ = H (·, t)`. -/
-theorem cutoffHomotopyPullbackCLM_extDerivCLM_apply (ω : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F))
+theorem cutoffHomotopyPullbackCLM_extDerivCLM_apply [CompleteSpace F]
+    (ω : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F))
     {x : E} (hx : ∀ᶠ y in 𝓝 x, χ y = 1) :
     cutoffHomotopyPullbackCLM χ hH (extDerivCLM ω) x =
       cutoffPullbackCLM χ (fun y ↦ H (y, 1))
@@ -579,7 +575,7 @@ theorem cutoffHomotopyPullbackCLM_extDerivCLM_apply (ω : 𝓓(Ω', E' [⋀^Fin 
 
 /-- **The homotopy formula on `0`-forms where the cutoff is one**: at every point near which `χ`
 is equal to one, `K_χ (d ω) = χ H₁^* ω - χ H₀^* ω` for a test `0`-form `ω`. -/
-theorem cutoffHomotopyPullbackCLM_extDerivCLM_apply_finZero
+theorem cutoffHomotopyPullbackCLM_extDerivCLM_apply_finZero [CompleteSpace F]
     (ω : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F)) {x : E} (hx : ∀ᶠ y in 𝓝 x, χ y = 1) :
     cutoffHomotopyPullbackCLM χ hH (extDerivCLM ω) x =
       cutoffPullbackCLM χ (fun y ↦ H (y, 1))
@@ -645,7 +641,7 @@ open scoped BoundedContinuousFunction
 
 variable {E E' F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [CompleteSpace F] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {Ω : Opens E} {Ω' : Opens E'} {H : E × ℝ → E'} {k : ℕ}
   {hH : ∀ p ∈ (Ω : Set E) ×ˢ Icc (0 : ℝ) 1, ContDiffAt ℝ (⊤ : ℕ∞) H p}
   {hHp : ∀ K : Set E', IsCompact K → K ⊆ Ω' →

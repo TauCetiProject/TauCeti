@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import Mathlib.RingTheory.Idempotents
+public import TauCeti.RingTheory.Idempotents.Quotient.Principal
 
 /-!
 # Projectivity of principal ideals of idempotents
@@ -20,6 +21,14 @@ If `R` is projective over a coefficient semiring `k` acting compatibly with mult
 For an idempotent `e` of an `R`-algebra `S` that is projective over a commutative semiring `R`, with
 `e S = R e`, the surjection `R → R e` splits, so some `c : R` acts as the identity on `e` and
 kills the annihilator of `e` (`IsIdempotentElem.exists_smul_eq_self_and_mul_eq_zero`).
+
+For an idempotent `g` of a ring `R` and an element `c` such that left multiplication by `c` is
+injective on `g R`, the right ideal `c g R` is projective
+(`IsIdempotentElem.projective_mulOpposite_span_singleton_mul`).
+
+For an idempotent `e` of a ring `R`, the left-module quotient `R ⧸ (e)` is projective, being
+isomorphic to the principal left ideal `R(1 - e)`
+(`Module.Projective.quotient_span_singleton_of_isIdempotentElem`).
 
 ## References
 
@@ -74,3 +83,38 @@ theorem exists_smul_eq_self_and_mul_eq_zero {R S : Type*} [CommSemiring R] [Semi
   rw [← smul_eq_mul, ← map_smul, hre, map_zero]
 
 end IsIdempotentElem
+
+/-- Let `g` be an idempotent of a ring `R` such that left multiplication by `c` is injective on the
+right ideal `g R`. Then the right ideal `c g R` is projective, being isomorphic to `g R`. Right
+`R`-modules are modules over the opposite ring `Rᵐᵒᵖ`. -/
+theorem IsIdempotentElem.projective_mulOpposite_span_singleton_mul {R : Type*} [Ring R]
+    {c g : R} (hg : IsIdempotentElem g) (hc : ∀ y, c * (g * y) = 0 → g * y = 0) :
+    Module.Projective Rᵐᵒᵖ (Submodule.span Rᵐᵒᵖ {c * g}) := by
+  -- The right ideal `g R` is the principal left ideal of `op g` in the opposite ring.
+  have hop : IsIdempotentElem (MulOpposite.op g) := by
+    rw [IsIdempotentElem, ← MulOpposite.op_mul, hg.eq]
+  have : Module.Projective Rᵐᵒᵖ (Submodule.span Rᵐᵒᵖ {g}) := by
+    have := hop.projective_span_singleton
+    let e := MulOpposite.opLinearEquiv Rᵐᵒᵖ (M := R)
+    have h : (Submodule.span Rᵐᵒᵖ {g}).map e.toLinearMap = Ideal.span {MulOpposite.op g} := by
+      simp [e, Submodule.map_span]
+    exact .of_equiv' (e.ofSubmodules _ _ h).symm
+  -- Left multiplication by `c` maps `g R` isomorphically onto `c g R`.
+  let f := (LinearMap.mulLeft Rᵐᵒᵖ c).comp (Submodule.span Rᵐᵒᵖ {g}).subtype
+  have hf : Function.Injective f := by
+    refine (injective_iff_map_eq_zero f).2 fun ⟨y, hy⟩ h ↦ Subtype.ext ?_
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
+    simpa [MulOpposite.smul_eq_mul_unop] using
+      hc a.unop (by simpa [f, MulOpposite.smul_eq_mul_unop] using h)
+  have hrange : LinearMap.range f = Submodule.span Rᵐᵒᵖ {c * g} := by
+    simp [f, LinearMap.range_comp, Submodule.map_span]
+  exact .of_equiv' ((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hrange))
+
+/-- For an idempotent `e` of a ring `R`, the left-module quotient `R ⧸ (e)` is projective: it is
+linearly isomorphic to the principal left ideal `R(1 - e)`. -/
+theorem Module.Projective.quotient_span_singleton_of_isIdempotentElem {R : Type*} [Ring R]
+    {e : R} (he : IsIdempotentElem e) : Module.Projective R (R ⧸ Ideal.span {e}) :=
+  have := he.one_sub.projective_span_singleton
+  Module.Projective.of_equiv
+    (he.one_sub.spanSingletonEquivQuotientOneSub.trans
+      (Submodule.quotEquivOfEq _ _ (by rw [sub_sub_cancel])))

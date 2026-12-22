@@ -222,10 +222,8 @@ theorem setIntegral_norm_gradient_sub_compHyperplaneReflectionL_sub_sq_le
       (volume.restrict ((V ⊓ H : Opens _) : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     hGc.mono_measure (Measure.restrict_mono hVH le_rfl)
   -- The restriction of `u` to `V` vanishes off `H`.
-  have hu0' : ∀ᵐ x ∂volume.restrict V, x ∉ H → W1p.value (W1p.restrictL hVU u) x = 0 := by
-    filter_upwards [W1p.value_restrictL_ae hVU u,
-      ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVU) hu0] with x h1 h2 hx
-    rw [h1, h2 hx]
+  have hu0' : ∀ᵐ x ∂volume.restrict V, x ∉ H → W1p.value (W1p.restrictL hVU u) x = 0 :=
+    W1p.value_restrictL_ae_eq_zero_of_notMem hVU hu0
   have hest := norm_gradient_restrictL_sub_compHyperplaneReflectionL_sub_le hν hH hU hV hVU hBV hBU
     hu0' (forall_energyFormH1_restrictL_restrictL_eq_inner hVU hu hGc') hh hwh
   have hGn : ‖hGc'.toLp‖ ^ 2 = ∫ x in V ⊓ H, ‖G x - c‖ ^ 2 := by
@@ -380,7 +378,7 @@ private theorem exists_memLp_setIntegral_norm_sub_sq_le {α K : ℝ≥0} (hα : 
     have h := hG.dist_le ⟨hzT hx.1, hx.2⟩ hyT
     rw [dist_eq_norm] at h
     refine h.trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg ?_ α.property) K.property)
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg ?_ α.val_nonneg) K.val_nonneg)
     have := dist_triangle x z y
     rw [dist_comm z y, hyz] at this
     have hxz := mem_ball.1 hx.1
@@ -640,7 +638,8 @@ private theorem holderOnWith_gradient_of_iteration {α : ℝ≥0} (hα : 0 < α)
       one_mul]
     exact le_add_of_nonneg_left (by positivity)
   have hKX : (K : ℝ) ^ 2 * R ^ γ ≤ (R ^ (((n : ℝ) + 1) / 2 + α) * Q) ^ 2 :=
-    hγ ▸ Real.sq_mul_rpow_add_two_mul_le hR K.property (hQ ▸ le_add_of_nonneg_right (by positivity))
+    hγ ▸ Real.sq_mul_rpow_add_two_mul_le hR K.val_nonneg
+      (hQ ▸ le_add_of_nonneg_right (by positivity))
   have hIX : ∀ z ∈ S, ∫ x in ball z R, ‖W1p.gradient w x‖ ^ 2 ≤
       (R ^ (((n : ℝ) + 1) / 2 + α) * Q) ^ 2 := fun z hz =>
     (Lp.setIntegral_norm_sq_le_norm_sq (W1p.gradient w) (hball z hz)).trans

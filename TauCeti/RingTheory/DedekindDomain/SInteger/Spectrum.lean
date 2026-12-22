@@ -79,12 +79,13 @@ lemma integer_map_asIdeal_ne_top {v : HeightOneSpectrum R} (hv : v ∉ S) :
   have hle : Ideal.map f v.asIdeal ≤ 𝔪 :=
     Ideal.map_le_iff_le_comap.mpr fun a ha ↦
       (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mpr <| by
-        rw [Subring.coe_inclusion, Subalgebra.coe_algebraMap]
+        change v.valuation K (algebraMap R K a) < 1
         exact (v.valuation_lt_one_iff_mem a).mpr ha
   intro htop
   -- if the extension were `⊤` then `1` would lie in `𝔪`, i.e. would have `v`-valuation `< 1`
   have hmem : (1 : S.integer K) ∈ 𝔪 := le_trans htop.ge hle Submodule.mem_top
-  have h1 := (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mp hmem
+  have h1 : v.valuation K 1 < 1 :=
+    (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mp hmem
   simp at h1
 
 /-- For `v ∉ S`, the extension of `v` to `𝒪_S` is maximal. -/
@@ -210,10 +211,14 @@ lemma valuation_integerPrimeOverOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S
   -- the extended ideal *is* the prime above, so Mathlib's `ramificationIdx'_map_self_eq_one` gives
   -- the index directly
   have hone : (integerPrimeOverOfNotMem K S hv).asIdeal.ramificationIdx R = 1 := by
-    rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal _ v.ne_bot,
-      integerPrimeOverOfNotMem_asIdeal]
-    exact Ideal.ramificationIdx'_map_self_eq_one (integer_map_asIdeal_ne_top K S hv)
-      (Ideal.map_ne_bot_of_ne_bot v.ne_bot)
+    have hmap : v.asIdeal.map (algebraMap R (S.integer K)) ≠ ⊥ :=
+      Ideal.map_ne_bot_of_ne_bot v.ne_bot
+    rw [Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count v.asIdeal _ hmap,
+      ← integerPrimeOverOfNotMem_asIdeal K S hv,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible
+        (Ideal.prime_of_isPrime (integerPrimeOverOfNotMem K S hv).ne_bot
+          (integerPrimeOverOfNotMem K S hv).isPrime).irreducible]
+    simp
   rwa [hone, pow_one, Algebra.algebraMap_self, RingHom.id_apply, eq_comm] at h
 
 /-- The correspondence preserves valuations, phrased through the equivalence. Not a `simp` lemma:

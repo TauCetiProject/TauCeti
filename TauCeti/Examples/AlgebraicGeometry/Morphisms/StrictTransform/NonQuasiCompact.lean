@@ -76,7 +76,7 @@ private theorem X_pow_mul_notMem {p : MvPolynomial ℕ k} (hp : p ∉ J k) (n : 
   rw [Finsupp.single_le_iff] at hle
   by_cases hjj : j' = j
   · subst hjj
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, hj, add_zero] at hle
+    simp only [add_apply, Finsupp.single_eq_same, hj, add_zero] at hle
     omega
   · refine hm' _ ⟨j', rfl⟩ ?_
     rw [Finsupp.single_le_iff]

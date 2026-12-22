@@ -34,7 +34,7 @@ theorem riesz_lemma_of_norm_lt_of_lt {𝕜 E : Type*} [NormedField 𝕜] [Semino
     [NormedSpace 𝕜 E] {c : 𝕜} (hc : 1 < ‖c‖) {R : ℝ} (hR : ‖c‖ < R) {F G : Submodule 𝕜 E}
     (hFc : IsClosed (((↑) : G → E) ⁻¹' F)) (hFG : F < G) :
     ∃ x₀ ∈ G, ‖x₀‖ ≤ R ∧ ∀ y ∈ F, 1 ≤ ‖x₀ - y‖ := by
-  obtain ⟨x, hxG, hxF⟩ := IsConcreteLE.exists_of_lt hFG
+  obtain ⟨x, hxG, hxF⟩ := exists_mem_notMem_of_lt hFG
   -- Apply Mathlib's lemma in the normed space `SeparationQuotient G`, to the image `F'` of `F`.
   -- The quotient map `mk` preserves norms and is closed.
   let F' := (F.comap G.subtype).map (mkCLM 𝕜 G).toLinearMap

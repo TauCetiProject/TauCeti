@@ -62,6 +62,8 @@ the source and of the target of `dV_p` at once.
 * `TauCeti.zeroDet_eq_det_fderiv_mpullback_extChartAt_symm`: at a zero, `zeroDet` can be computed
   in any chart.
 * `TauCeti.zeroSign_eq_sign`: at a nondegenerate zero, the index is the sign of `zeroDet`.
+* `TauCeti.mdifferentiableAt_of_zeroDet_ne_zero`: a field with `zeroDet I V p ≠ 0` is
+  differentiable at `p`.
 * `TauCeti.eventually_ne_zero_of_zeroDet_ne_zero`: nondegenerate zeros are isolated.
 * `IsCompact.finite_of_zeroDet_ne_zero`, `TauCeti.finite_setOf_eq_zero_of_zeroDet_ne_zero`:
   finiteness of nondegenerate zeros on compact sets and compact manifolds.
@@ -104,6 +106,22 @@ theorem zeroDet_def (V : (x : M) → TangentSpace I x) (p : M) :
     zeroDet I V p = LinearMap.det ((ContinuousLinearMap.snd 𝕜 E E).comp
       (mfderiv I I.tangent (fun x ↦ (V x : TangentBundle I M)) p)).toLinearMap :=
   (rfl)
+
+/-- **A nondegenerate field is differentiable.** On a manifold modelled on a nonzero
+finite-dimensional space, a vector field with `zeroDet I V p ≠ 0` is differentiable at `p`:
+otherwise its vertical derivative at `p` is zero, of determinant zero. -/
+theorem mdifferentiableAt_of_zeroDet_ne_zero [FiniteDimensional 𝕜 E] [Nontrivial E]
+    {V : (x : M) → TangentSpace I x} {p : M} (h : zeroDet I V p ≠ 0) :
+    MDifferentiableAt I I.tangent (fun x ↦ (V x : TangentBundle I M)) p := by
+  by_contra hV
+  rw [zeroDet_def, mfderiv_zero_of_not_mdifferentiableAt hV] at h
+  -- The fibre component of the zero derivative is the zero endomorphism of `E`.
+  have h0 : ((ContinuousLinearMap.snd 𝕜 E E).comp
+      (0 : TangentSpace I p →L[𝕜] TangentSpace I.tangent (V p : TangentBundle I M))).toLinearMap =
+      (0 : E →ₗ[𝕜] E) :=
+    LinearMap.ext fun _ ↦ rfl
+  rw [h0] at h
+  exact h (LinearMap.det_zero.trans (zero_pow (Module.finrank_pos (R := 𝕜) (M := E)).ne'))
 
 section Boundaryless
 

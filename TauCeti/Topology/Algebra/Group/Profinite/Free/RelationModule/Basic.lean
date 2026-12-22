@@ -247,8 +247,8 @@ theorem sum_foxDerivative_mul_sub_one (f : freeProfiniteGroup ι) :
     (c₂ := fun f x ↦ (single (lift g f) (1 : ℤ_[p]) - 1).coeff x) ?_ ?_ ?_ ?_ ?_
   · exact coeff_injective (Finsupp.ext (congrFun (congrFun key f)))
   · -- The coefficients of the left side are finite sums of coefficients of `D f`.
-    simp only [mul_sub, mul_one, Finset.sum_sub_distrib, coeff_sub, coeff_sum, Finsupp.sub_apply,
-      Finsupp.finsetSum_apply, coeff_mul_single_apply]
+    simp only [mul_sub, mul_one, Finset.sum_sub_distrib, coeff_sub, coeff_sum, sub_apply,
+      sum_apply, coeff_mul_single_apply]
     have hc : ∀ i y, Continuous fun f ↦ (foxDerivative p g f i).coeff y := fun i y ↦
       (continuous_apply y).comp ((continuous_apply i).comp (continuous_coeff_foxDerivative p g))
     exact continuous_pi fun x ↦ (continuous_finsetSum _ fun i _ ↦ hc i _).sub
@@ -521,7 +521,7 @@ private theorem sum_smul_foxDerivative_toKer [Fintype G] [DecidableEq ι] [Finty
     ∑ i, ∑ h, (m i).coeff h • foxDerivative p g (toKer hg (sec hg h * of i)) = m := by
   have hrel : ∀ k, ∑ i, (m i).coeff (k * (g i)⁻¹) = ∑ i, (m i).coeff k := fun k ↦ by
     have := congrArg (fun y ↦ y.coeff k) (MonoidAlgebra.mem_relationModule_iff.1 hm)
-    simpa [mul_sub, coeff_sum, Finsupp.finsetSum_apply, Finset.sum_sub_distrib, sub_eq_zero]
+    simpa [mul_sub, coeff_sum, sum_apply, Finset.sum_sub_distrib, sub_eq_zero]
       using this
   have hB : ∑ i, ∑ h, (m i).coeff h • (Pi.single i (single h 1) : ι → MonoidAlgebra ℤ_[p] G) =
       m := by

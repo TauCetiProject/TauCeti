@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 /-!
 # Adjoints of Fredholm operators
@@ -224,8 +224,8 @@ private theorem _root_.ContinuousLinearMap.rank_adjoint_le_of_rank_le {T : E →
     Module.rank_lt_aleph0_iff.mp (hT.trans_lt (Cardinal.natCast_lt_aleph0))
   have hT' := Submodule.isClosed_of_finiteDimensional (LinearMap.range (T : E →ₗ[𝕜] F))
   rw [LinearMap.rank, T.range_adjoint_eq_orthogonal_ker_of_isClosed_range hT',
-    ← Cardinal.lift_le_nat_iff, (T.orthogonalKerEquivRange hT').toLinearEquiv.lift_rank_eq,
-    Cardinal.lift_le_nat_iff]
+    ← Cardinal.lift_le_natCast_iff, (T.orthogonalKerEquivRange hT').toLinearEquiv.lift_rank_eq,
+    Cardinal.lift_le_natCast_iff]
   exact hT
 
 /-- A continuous linear map between Hilbert spaces has rank at most `n` if and only if its

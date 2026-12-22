@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 import Mathlib.Tactic.Abel
 
@@ -135,5 +136,23 @@ theorem isUnit_splitEnd_iff (f : Module.End R M) : IsUnit (splitEnd π σ h f) �
       (π ∘ₗ g ∘ₗ σ) * f = π ∘ₗ (g * splitEnd π σ h f) ∘ₗ σ := by
         simp [Module.End.mul_eq_comp, comp_assoc, splitEnd_comp]
       _ = 1 := by simp [hgf, Module.End.one_eq_id, h]
+
+variable {S G N : Type*} [Ring S] [AddCommGroup G] [Module S G] [AddCommGroup N] [Module S N]
+
+/-- The quotient projection after the retraction has kernel the range of the extended map. -/
+theorem ker_mkQ_comp_eq_range_splitEnd
+    (π : G →ₗ[S] N) (σ : N →ₗ[S] G) (h : π ∘ₗ σ = id) (f : Module.End S N) :
+    ker ((range f).mkQ ∘ₗ π) = range (splitEnd π σ h f) := by
+  have hσ (x : N) : π (σ x) = x := congr($h x)
+  ext x
+  rw [mem_ker, comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨σ y + (x - σ (π x)), ?_⟩
+    simp only [splitEnd_apply, LinearMap.add_apply, LinearMap.sub_apply, comp_apply,
+      _root_.one_apply_eq_self, map_add, map_sub, hσ, sub_self, add_zero, hy]
+    abel
+  · rintro ⟨y, rfl⟩
+    exact ⟨π y, congr($(comp_splitEnd π σ h f) y).symm⟩
 
 end LinearMap

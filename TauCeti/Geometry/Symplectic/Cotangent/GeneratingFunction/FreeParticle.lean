@@ -98,25 +98,50 @@ theorem fderiv_freeParticleGeneratingFunction (m t : ℝ) (y u : E × E) :
     Function.comp_apply, precomp_apply, _root_.sub_apply, coe_fst', coe_snd', innerSL_apply_apply,
     smul_eq_mul]
 
+/-- The second derivative of `S(q, Q) = -m ‖q - Q‖² / (2t)` applied to variations `(δq, δQ)` and
+`(δq', δQ')` is `-(m / t) ⟪δq - δQ, δq' - δQ'⟫`. -/
+theorem fderiv_fderiv_freeParticleGeneratingFunction_apply_apply (m t : ℝ) (x u v : E × E) :
+    fderiv ℝ (fderiv ℝ (freeParticleGeneratingFunction m t)) x u v =
+      -(m / t) * ⟪u.1 - u.2, v.1 - v.2⟫ := by
+  rw [fderiv_freeParticleGeneratingFunction_eq_linearMap, ContinuousLinearMap.fderiv]
+  simp only [_root_.smul_apply, coe_comp, Function.comp_apply, precomp_apply, _root_.sub_apply,
+    coe_fst', coe_snd', innerSL_apply_apply, smul_eq_mul]
+
 /-- The mixed Hessian of the free-particle generating function is `(m / t) ⟪δQ, δq⟫`. -/
 theorem cotangentMixedHessian_freeParticleGeneratingFunction_apply_apply (m t : ℝ) (x : E × E)
     (b a : E) :
     cotangentMixedHessian (freeParticleGeneratingFunction m t) x b a = m / t * ⟪b, a⟫ := by
-  rw [cotangentMixedHessian_apply_apply, fderiv_freeParticleGeneratingFunction_eq_linearMap,
-    ContinuousLinearMap.fderiv]
-  simp only [_root_.smul_apply, coe_comp, Function.comp_apply, precomp_apply, _root_.sub_apply,
-    coe_fst', coe_snd', innerSL_apply_apply, smul_eq_mul, zero_sub, sub_zero, inner_neg_left,
-    mul_neg, neg_mul, neg_neg]
+  rw [cotangentMixedHessian_apply_apply, fderiv_fderiv_freeParticleGeneratingFunction_apply_apply]
+  simp only [zero_sub, sub_zero, inner_neg_left]
+  ring
 
 /-- The negative `Q,Q` Hessian of the free-particle generating function is `(m / t) ⟪δQ, δQ'⟫`. -/
 theorem cotangentLegendreHessian_freeParticleGeneratingFunction_apply_apply (m t : ℝ)
     (x : E × E) (b c : E) :
     cotangentLegendreHessian (freeParticleGeneratingFunction m t) x b c = m / t * ⟪b, c⟫ := by
-  rw [cotangentLegendreHessian_apply_apply, fderiv_freeParticleGeneratingFunction_eq_linearMap,
-    ContinuousLinearMap.fderiv]
-  simp only [_root_.smul_apply, coe_comp, Function.comp_apply, precomp_apply, _root_.sub_apply,
-    coe_fst', coe_snd', innerSL_apply_apply, smul_eq_mul, zero_sub, inner_neg_left,
-    inner_neg_right, neg_neg]
+  rw [cotangentLegendreHessian_apply_apply,
+    fderiv_fderiv_freeParticleGeneratingFunction_apply_apply]
+  simp only [zero_sub, inner_neg_left, inner_neg_right, neg_neg]
+  ring
+
+/-- The momentum of the source projection of the free-particle generating function:
+`p(δq) = (m / t) ⟪Q - q, δq⟫`. -/
+theorem cotangentGeneratingSource_freeParticleGeneratingFunction_snd_apply (m t : ℝ) (x : E × E)
+    (a : E) :
+    (cotangentGeneratingSource (freeParticleGeneratingFunction m t) x).2 a =
+      m / t * ⟪x.2 - x.1, a⟫ := by
+  rw [cotangentGeneratingSource_snd_apply, fderiv_freeParticleGeneratingFunction, sub_zero,
+    ← neg_sub x.2, inner_neg_left]
+  ring
+
+/-- The momentum of the target projection of the free-particle generating function:
+`P(δQ) = (m / t) ⟪Q - q, δQ⟫`. -/
+theorem cotangentGeneratingTarget_freeParticleGeneratingFunction_snd_apply (m t : ℝ) (x : E × E)
+    (b : E) :
+    (cotangentGeneratingTarget (freeParticleGeneratingFunction m t) x).2 b =
+      m / t * ⟪x.2 - x.1, b⟫ := by
+  rw [cotangentGeneratingTarget_snd_apply, fderiv_freeParticleGeneratingFunction, zero_sub,
+    ← neg_sub x.2, inner_neg_left, inner_neg_right, neg_neg]
   ring
 
 variable [CompleteSpace E]
@@ -129,10 +154,8 @@ theorem cotangentGeneratingSource_freeParticleGeneratingFunction (m t : ℝ) (q 
       (q, (m / t) • toDual ℝ E (Q - q)) := by
   ext a
   · simp
-  · simp only [cotangentGeneratingSource_snd_apply, fderiv_freeParticleGeneratingFunction,
-      _root_.smul_apply, smul_eq_mul, sub_zero, toDual_apply_apply]
-    rw [← neg_sub Q q, inner_neg_left]
-    ring
+  · simp only [cotangentGeneratingSource_freeParticleGeneratingFunction_snd_apply,
+      _root_.smul_apply, smul_eq_mul, toDual_apply_apply]
 
 /-- The target projection of the free-particle generating function: `P = (m / t) (Q - q)♭`. -/
 @[simp]
@@ -141,10 +164,8 @@ theorem cotangentGeneratingTarget_freeParticleGeneratingFunction_apply (m t : �
       (Q, (m / t) • toDual ℝ E (Q - q)) := by
   ext b
   · simp
-  · simp only [cotangentGeneratingTarget_snd_apply, fderiv_freeParticleGeneratingFunction,
-      _root_.smul_apply, smul_eq_mul, zero_sub, toDual_apply_apply]
-    rw [← neg_sub Q q, inner_neg_left, inner_neg_right, neg_neg]
-    ring
+  · simp only [cotangentGeneratingTarget_freeParticleGeneratingFunction_snd_apply,
+      _root_.smul_apply, smul_eq_mul, toDual_apply_apply]
 
 variable {m t : ℝ}
 

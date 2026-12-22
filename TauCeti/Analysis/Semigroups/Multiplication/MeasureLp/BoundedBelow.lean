@@ -153,7 +153,8 @@ theorem ofMeasureLpMultiplication_generator_resolvent_apply_ae (hm : AEMeasurabl
   let S := ContractionSemigroup.ofMeasureLpMultiplication (E := E) (p := p)
     (m := fun a => (m a - b).toNNReal) (by fun_prop) hp
   have hcb : 0 < c + b := by linarith
-  have hρ := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hcb
+  have hρ :=
+    S.toStronglyContinuousSemigroup.mem_continuousResolventSet_generator S.hasGrowthBound hcb
   rw [ofMeasureLpMultiplication, generator_expShift, LinearPMap.resolvent_subScalar hρ,
     generator_resolvent_eq _ S.hasGrowthBound hcb,
     ← ContractionSemigroup.resolvent_eq_stronglyContinuousSemigroup_resolvent]

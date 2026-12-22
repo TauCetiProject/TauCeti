@@ -411,7 +411,7 @@ private noncomputable def completeHorseshoeInclusion
     P ⟶ completeHorseshoeComplex hP hQ U :=
   CochainComplex.ofHom
     (fun n ↦ biprod.inl ≫ (completeMiddleIso hP hQ U n).inv)
-    (completeHorseshoe_left_comm hP hQ U)
+    (fun n ↦ (completeHorseshoe_left_comm hP hQ U n).symm)
 
 private noncomputable def completeHorseshoeProjection
     {P Q : CochainComplex (ModuleCat.{v} A) ℤ} (hP : P.IsTotallyAcyclic)
@@ -419,7 +419,7 @@ private noncomputable def completeHorseshoeProjection
     completeHorseshoeComplex hP hQ U ⟶ Q :=
   CochainComplex.ofHom
     (fun n ↦ (completeMiddleIso hP hQ U n).hom ≫ biprod.snd)
-    (completeHorseshoe_right_comm hP hQ U)
+    (fun n ↦ (completeHorseshoe_right_comm hP hQ U n).symm)
 
 private theorem completeHorseshoe_zero
     {P Q : CochainComplex (ModuleCat.{v} A) ℤ} (hP : P.IsTotallyAcyclic)

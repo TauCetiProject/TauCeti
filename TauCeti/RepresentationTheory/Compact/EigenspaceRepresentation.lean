@@ -188,7 +188,7 @@ theorem exists_smul_convolutionCLM_eq_star_matrixCoeff (k : C(G, 𝕜)) {μ : �
       = μ⁻¹ * convolutionCLM k f g := by
     rw [hy, coe_convolutionEigenspaceRepresentation_apply, convolutionCLM_rightRegular]
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mulRight, one_mul]
-  rw [ContinuousMap.star_apply, ContinuousMap.smul_apply, smul_eq_mul,
+  rw [ContinuousMap.star_apply, smul_apply, smul_eq_mul,
     ContRepresentation.matrixCoeff_apply, RCLike.star_def, inner_conj_symm, hg]
 
 /-- **The continuous representative of an eigenvector is a representative function.** For a nonzero

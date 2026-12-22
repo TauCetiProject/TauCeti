@@ -98,12 +98,12 @@ theorem mk_sdiv_mk (p q : P) :
 instance instTorsorQuotientGroup : Torsor (G ⧸ H) (orbitRel.Quotient H P) where
   nonempty := (Torsor.nonempty (G := G) (P := P)).map Quotient.mk''
   sdiv_smul' x y := by
-    induction x using Quotient.inductionOn' with | h p =>
-    induction y using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with | h p =>
+    induction y using Quotient.inductionOn with
     | h q => rw [mk_sdiv_mk, mk_smul_mk, sdiv_smul]
   smul_sdiv' g x := by
     induction g using QuotientGroup.induction_on with | H g =>
-    induction x using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with
     | h p => rw [mk_smul_mk, mk_sdiv_mk, smul_sdiv]
 
 end Torsor

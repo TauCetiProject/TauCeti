@@ -106,7 +106,8 @@ theorem natCast_eq_zero_of_zeroSectionDivisor_submonoid {p n : ℕ} (hp : p.Prim
           Over.mk W.projModelOver)) :
     (p : R) = 0 := by
   apply W.formalGroup.natCast_eq_zero_of_pow_mem_span hp hn
-  have H := Ideal.mem_map_of_mem (MvPowerSeries.rename TauCeti.unitSumUnitEquivFinTwo)
+  have H := Ideal.mem_map_of_mem
+    (MvPowerSeries.rename (R := R) TauCeti.unitSumUnitEquivFinTwo).toRingHom
     (W.formalAdd_pow_mem_span_of_zeroSectionDivisor_submonoid (p ^ n) h)
   simpa [formalGroup_toPowerSeries, Ideal.map_span, Set.image_pair,
     MvPowerSeries.rename_X] using H

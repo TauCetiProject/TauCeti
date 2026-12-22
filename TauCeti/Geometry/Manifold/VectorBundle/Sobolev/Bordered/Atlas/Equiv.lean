@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.ChartData
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic
 

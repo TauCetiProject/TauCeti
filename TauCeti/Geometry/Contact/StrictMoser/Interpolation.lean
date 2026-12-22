@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.StrictMoser
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Contact.Interpolation
 import TauCeti.Geometry.Contact.Pullback
@@ -291,7 +291,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
     refine isTransverseAlong_iff.2 fun s h ↦ htrU s s.property u hu ?_
     rw [hres, reebVectorField_mpullback_subtype_val] at h
     exact (Manifold.mem_range_mfderiv_restrictPreimage_iff hι.continuous W).1 h
-  obtain ⟨φ, hsrc, htgt, hfix, hφ⟩ :=
+  obtain ⟨φ, hsrc, -, hfix, hφ⟩ :=
     exists_partialDiffeomorph_mpullback_eq_of_forall_isContactFormAt hι₂
       (fun s ↦ (Manifold.injective_mfderiv_restrictPreimage_iff hι.continuous W).2 (himm s))
       (hind.restrictPreimage W)
@@ -303,9 +303,9 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
         ((hval y hy).trans (coe_mpullback_subtype_val_apply α₀ y).symm)
   -- Read `φ` in `M`.
   obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
-    (by simp) (W := W) hKU φ hsrc htgt hfix
+    (W := W) hKU φ hsrc hfix
   refine ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, fun x hx ↦ ?_⟩
-  obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx
+  obtain ⟨y, hy, rfl, hΦy, -⟩ := hΦ x hx
   rw [hΦy α₁.val, ← coe_mpullback]
   exact (hφ y hy).trans (coe_mpullback_subtype_val_apply α₀ y)
 
@@ -410,9 +410,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_of_isContactFormAt_of_apply_mfder
     (isOpen_setOf_forall_pos_apply_reebVectorField (β := β) hN hcN) (fun x hx ↦ hcN x hx.1)
     (fun s hs u hu ⟨w, hw⟩ ↦ ?_) (fun x hx ↦ ⟨hKN hx, fun t _ ↦ hKV x hx t⟩) hKι hval
   -- `β` kills the tangent images of the slice but not the Reeb vectors.
-  obtain ⟨t, ht, rfl⟩ : u ∈ Real.smoothTransition '' Icc (0 : ℝ) 1 :=
-    intermediate_value_Icc zero_le_one Real.smoothTransition.continuous.continuousOn
-      (by simpa [Real.smoothTransition.zero, Real.smoothTransition.one] using hu)
+  obtain ⟨t, ht, rfl⟩ := Real.smoothTransition.surjOn_Icc hu
   have h0 := hβι s w
   rw [ContinuousLinearMap.coe_coe] at hw
   rw [hw] at h0

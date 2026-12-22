@@ -304,7 +304,7 @@ bijective. -/
 private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
     (hm : ∀ p : ℕ, p.Prime → p ∣ Nat.card G → ¬ (p : ℤ) ∣ m) :
     Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialTateHZeroOne G) := by
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ) := by
   -- Cup product with the class of `1` is induced by the isomorphism `x ↦ x ⊗ 1`.
   let one : (Rep.trivial ℤ G ℤ).ρ.invariants := ⟨1, by simp [Representation.invariants]⟩
   have : IsIso (Rep.tensorInvariant M one ≫ (β_ M (Rep.trivial ℤ G ℤ)).hom ≫ (λ_ M).hom) := by
@@ -313,10 +313,10 @@ private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
   have := IsIso.of_isIso_comp_right (Rep.tensorInvariant M one)
     ((β_ M (Rep.trivial ℤ G ℤ)).hom ≫ (λ_ M).hom)
   have hone : Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialTateHZeroOne G) := by
-    have : (fun x : tateCohomology M r ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialTateHZeroOne G)) =
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
+    have : (fun x : tateCohomology M r ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ)) =
         (tateCohomologyFunctor r).map (Rep.tensorInvariant M one) :=
-      funext fun x ↦ by rw [trivialTateHZeroOne_def, cupH0_H0π]
+      funext fun x ↦ by rw [trivialOne_def, cupH0_H0π]
     rw [this]
     exact ConcreteCategory.bijective_of_isIso _
   -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
@@ -324,7 +324,7 @@ private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
     rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast]
     exact Nat.Coprime.symm <| Nat.coprime_of_dvd fun p hp hpG hpm ↦
       hm p hp hpG (Int.natCast_dvd.2 hpm)
-  have ha : a • m • trivialTateHZeroOne G = trivialTateHZeroOne G := by
+  have ha : a • m • trivialOne (k := ℤ) (G := G) ℤ = trivialOne ℤ := by
     apply (H0LinearEquivTrivialIntZModCard G).injective
     have hab' : ((a * m : ℤ) : ZMod (Nat.card G)) = 1 := by
       rw [show a * m = 1 - b * Nat.card G by linarith]
@@ -340,8 +340,8 @@ private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
       simp only
       rw [← mul_zsmul', mul_zsmul, key]⟩
   have hmap : (fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialTateHZeroOne G)) =
-        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialTateHZeroOne G) :=
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ)) =
+        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) :=
     funext fun x ↦ map_zsmul _ m _
   rw [hmap]
   exact hm'.comp hone
@@ -390,13 +390,13 @@ theorem cup_bijective_of_forall_isPGroup_of_lTensor_injective (C : Rep ℤ G)
   -- Write `u = δ (δ z)` with `z` the class of an integer `m`. Then `u = m • w` for the class `w`
   -- of `δ (δ 1)`, so `m` is prime to `|G|`.
   obtain ⟨y, hy⟩ := exists_eq_δ_δ C u
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, H0π (Rep.trivial ℤ G ℤ) y = m • trivialTateHZeroOne G :=
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, H0π (Rep.trivial ℤ G ℤ) y = m • trivialOne ℤ :=
     ⟨y.val, by
-      rw [trivialTateHZeroOne_def, ← map_zsmul]
+      rw [trivialOne_def, ← map_zsmul]
       exact congrArg _ (Subtype.ext (by simp))⟩
   have huw : u = m • ((_root_.TateCohomology.isoGroupCohomology 2).app C).hom
       (_root_.TateCohomology.δ (shortExact_splittingSES C u) 1
-        (_root_.TateCohomology.δ shortExact_augSES 0 (trivialTateHZeroOne G))) := by
+        (_root_.TateCohomology.δ shortExact_augSES 0 (trivialOne (k := ℤ) (G := G) ℤ))) := by
     refine (Iso.inv_hom_id_apply ((_root_.TateCohomology.isoGroupCohomology 2).app C) u).symm.trans
       ?_
     rw [hy, hm, map_zsmul, map_zsmul, map_zsmul]
@@ -410,7 +410,7 @@ theorem cup_bijective_of_forall_isPGroup_of_lTensor_injective (C : Rep ℤ G)
   have hcup (x : tateCohomology M r) :
       cup M C r 2 (r + 1 + 1) h x (((_root_.TateCohomology.isoGroupCohomology 2).app C).inv u) =
         _root_.TateCohomology.δ Ts (r + 1) (_root_.TateCohomology.δ Ta r
-          (cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialTateHZeroOne G))) := by
+          (cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ))) := by
     rw [hy, ← hm]
     exact cup_δ_δ M C u x _
   rw [show (fun x ↦ cup M C r 2 (r + 1 + 1) h x

@@ -46,7 +46,8 @@ same three steps.
 
 All identifications are natural in maps `f : E ⟶ E'` over `B` between Serre fibrations: on the
 factor of `j`, the map induced by `f` acts by the map induced on cohomology by the restriction of
-`f` to the fibres over `χⱼ(0)`.
+`f` to the fibres over `χⱼ(0)`. They are also natural in the values: a morphism `g : M ⟶ M'` acts
+on the factor of `j` by the change of values of the cohomology of the fibre over `χⱼ(0)`.
 
 The identification of the first differential `d₁` with the cellular coboundary with
 path-transport coefficients, and hence of the second page with `H^n(B; Hq(F; M))`, is not
@@ -60,11 +61,14 @@ treated here.
   projections `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` exhibit `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` as the product
   of the `Hᵐ(Pⱼ, ∂Pⱼ)`.
 * `TauCeti.TopCat.cellDiskPullbackPairSingularCohomologyIso`: `Hq(Fⱼ) ≅ Hq+n(Pⱼ, ∂Pⱼ)`, natural
-  in maps over `B` (`TauCeti.TopCat.cellDiskPullbackPairSingularCohomologyIso_hom_naturality`).
+  in maps over `B` (`TauCeti.TopCat.cellDiskPullbackPairSingularCohomologyIso_hom_naturality`)
+  and in the values
+  (`TauCeti.TopCat.cellDiskPullbackPairSingularCohomologyIso_hom_coefficient_naturality`).
 * `TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi`:
   `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ≅ ∏ⱼ Hq(Fⱼ)`, characterized on the factors by
   `TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi_hom_π`, and natural in maps over `B`
-  (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality`).
+  (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality`) and in the values
+  (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality`).
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`: the object `E₁^{n,q}` of the
   first page of the cohomological Serre spectral sequence is `∏ⱼ Hq(Fⱼ)`.
 
@@ -175,6 +179,29 @@ lemma cellDiskPullbackPairSingularCohomologyIso_hom_naturality (hp' : serreFibra
         ((congrArg (TopCat.singularCohomologyMap · q) hg₀).trans
           (TopCat.singularCohomologyMap_comp _ g q)))).trans (Category.assoc _ _ _))))
 
+variable {M' : ModuleCat.{u} R} (g : M ⟶ M') in
+/-- The identifications `Hq(Fⱼ) ≅ Hq+n(Pⱼ, ∂Pⱼ)` are natural in the values: a morphism
+`g : M ⟶ M'`, acting on cochains by postcomposition, induces the same map on both sides. -/
+@[reassoc]
+lemma cellDiskPullbackPairSingularCohomologyIso_hom_coefficient_naturality (n q : ℕ)
+    (j : cell C n) :
+    (cellDiskPullbackPairSingularCohomologyIso hp R k M n q j).hom ≫
+        HomologicalComplex.homologyMap (((cellDiskPullbackPair p C n j).singularChainComplex
+          (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n) =
+      (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap k g q ≫
+        (cellDiskPullbackPairSingularCohomologyIso hp R k M' n q j).hom := by
+  have hS := singularCohomologyPreimageSphereIso_hom_coefficient_naturality (ModuleCat.of R R) k M
+    g (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp)
+  have hH := TopCat.singularCohomologyValueMap_naturality (R := ModuleCat.of R R)
+    (_root_.TopCat.isoOfHomeo (X := _root_.TopCat.of _) (Y := _root_.TopCat.of _)
+      (cellDiskPullbackFiberHomeomorph p C n j)).hom k g q
+  rw [cellDiskPullbackPairSingularCohomologyIso_hom, cellDiskPullbackPairSingularCohomologyIso_hom]
+  -- Move the change of values past the disk identification with `hS`, then past the fibre
+  -- identification with `hH`. As in `cellDiskPullbackPairSingularCohomologyIso_hom_naturality`, the
+  -- objects of these composites agree only after unfolding `TopCat.of`, so the chase is a term.
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hS).trans
+    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hH).trans (Category.assoc _ _ _))))
+
 variable [T2Space B]
 
 /-! ### The pullback to the disks of the cells -/
@@ -262,6 +289,35 @@ theorem preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality (hp' : serreF
     preimageSkeletonPairSingularCohomologyIsoPi_hom_π_assoc, ← hcell,
     ← TopPair.singularCohomologyMap_comp_assoc, cellDiskPullbackPairMap_comp_preimagePairMap,
     TopPair.singularCohomologyMap_comp_assoc]
+
+variable {M' : ModuleCat.{u} R} (g : M ⟶ M') in
+/-- **Naturality of the first page of the skeletal filtration of a Serre fibration in the values,
+in cohomology.** The identifications `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ ∏ⱼ Hq(p⁻¹(χⱼ(0)); M)`
+intertwine the change of values along `g : M ⟶ M'` on the consecutive stages of the skeletal
+filtration with the product of the changes of values on the cohomology of the fibres over the
+centres of the cells. -/
+@[reassoc]
+theorem preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (n q : ℕ) :
+    HomologicalComplex.homologyMap (((preimageSkeletonPair p C n).singularChainComplex
+        (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n) ≫
+        (preimageSkeletonPairSingularCohomologyIsoPi C hp R k M' n q).hom =
+      (preimageSkeletonPairSingularCohomologyIsoPi C hp R k M n q).hom ≫
+        Limits.Pi.map fun j ↦
+          (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap k g q := by
+  refine Pi.hom_ext _ _ fun j ↦ ?_
+  -- On the factor of `j`, this is the naturality of `Hq(Fⱼ) ≅ Hq+n(Pⱼ, ∂Pⱼ)` in the values.
+  have hcell := cellDiskPullbackPairSingularCohomologyIso_hom_coefficient_naturality hp R k M g n q
+    j
+  have hinv : HomologicalComplex.homologyMap (((cellDiskPullbackPair p C n j).singularChainComplex
+        (ModuleCat.of R R)).linearYonedaObjMap k g) (q + n) ≫
+        (cellDiskPullbackPairSingularCohomologyIso hp R k M' n q j).inv =
+      (cellDiskPullbackPairSingularCohomologyIso hp R k M n q j).inv ≫
+        (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap k g q := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, hcell, Category.assoc, Iso.hom_inv_id,
+      Category.comp_id]
+  rw [Category.assoc, preimageSkeletonPairSingularCohomologyIsoPi_hom_π, Category.assoc,
+    Limits.Pi.map_π, preimageSkeletonPairSingularCohomologyIsoPi_hom_π_assoc, ← hinv,
+    ← TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap_assoc]
 
 /-! ### The first page of the cohomological Serre spectral sequence -/
 

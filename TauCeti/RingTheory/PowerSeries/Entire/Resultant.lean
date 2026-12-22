@@ -228,7 +228,7 @@ unit exactly when `P` and `F` are coprime in the ring of entire series. -/
 theorem isUnit_entireResultant_iff (hP : P.Monic) (hF : F.IsEntire) :
     IsUnit (entireResultant P F) ↔
       IsCoprime (IsEntire.polynomialHom P) ⟨F, IsEntire.mem_subring.mpr hF⟩ := by
-  refine ⟨fun h ↦ ?_, fun ⟨a, b, hab⟩ ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- A polynomial Bézout relation `u * P + v * r = 1` for the remainder `r` gives an entire one.
     rw [entireResultant_eq_resultant hP, isUnit_resultant_iff_isCoprime hP] at h
     obtain ⟨u, v, huv⟩ := h
@@ -240,12 +240,10 @@ theorem isUnit_entireResultant_iff (hP : P.Monic) (hF : F.IsEntire) :
     simp only [Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_one] at huv'
     simp only [Subring.coe_add, Subring.coe_mul, Subring.coe_one, IsEntire.coe_polynomialHom]
     linear_combination huv' - (v : R⟦X⟧) * hdiv
-  · -- Reducing `a * P + b * F = 1` modulo `P` makes the reduction of `F` a unit.
-    have hred := congrArg (IsEntire.mkAdjoinRoot hP) hab
-    rw [map_add, map_mul, map_mul, map_one, IsEntire.mkAdjoinRoot_coe, AdjoinRoot.mk_self,
-      mul_zero, zero_add] at hred
+  · -- Coprimality makes the reduction of `F` modulo `P` a unit, hence also its norm.
     rw [entireResultant_eq_norm_mkAdjoinRoot hP ⟨F, IsEntire.mem_subring.mpr hF⟩]
-    exact (IsUnit.of_mul_eq_one_right _ hred).map (Algebra.norm R)
+    exact ((IsEntire.isCoprime_polynomialHom_iff_isUnit_mkAdjoinRoot hP).mp h).map
+      (Algebra.norm R)
 
 end Ultrametric
 

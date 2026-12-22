@@ -135,28 +135,4 @@ theorem variance_id_noncentralTMeasure (hν : 2 < ν) (δ : ℝ) :
   simp only [Pi.pow_apply, id_eq, integral_sq_noncentralTMeasure hν,
     integral_id_noncentralTMeasure (by linarith : 1 < ν)]
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- A random variable with noncentral t law has a finite natural moment exactly below its
-degrees of freedom. -/
-theorem integrable_pow_of_hasLaw_noncentralTMeasure_iff (hν : 0 < ν)
-    (hX : HasLaw X (noncentralTMeasure ν δ) P) (n : ℕ) :
-    Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) < ν := by
-  rw [← integrable_pow_noncentralTMeasure_iff hν δ n, ← hX.map_eq,
-    integrable_map_measure (by fun_prop) hX.aemeasurable]
-  rfl
-
-/-- A variable with noncentral t law has the stated mean above one degree of freedom. -/
-theorem integral_of_hasLaw_noncentralTMeasure (hν : 1 < ν)
-    (hX : HasLaw X (noncentralTMeasure ν δ) P) :
-    ∫ ω, X ω ∂P = δ * √(ν / 2) * Real.Gamma ((ν - 1) / 2) / Real.Gamma (ν / 2) := by
-  rw [hX.integral_eq, integral_id_noncentralTMeasure hν]
-
-/-- A variable with noncentral t law has the stated variance above two degrees of freedom. -/
-theorem variance_of_hasLaw_noncentralTMeasure (hν : 2 < ν)
-    (hX : HasLaw X (noncentralTMeasure ν δ) P) :
-    variance X P = ν * (1 + δ ^ 2) / (ν - 2) -
-      (δ * √(ν / 2) * Real.Gamma ((ν - 1) / 2) / Real.Gamma (ν / 2)) ^ 2 := by
-  rw [hX.variance_eq, variance_id_noncentralTMeasure hν]
-
 end TauCeti.Probability

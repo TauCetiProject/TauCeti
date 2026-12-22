@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
 public import TauCeti.Analysis.Fredholm.Parametric
-public import TauCeti.Analysis.MvPolynomial.HomogeneousSubmodule
+public import TauCeti.Analysis.MvPolynomial.Homogeneous.Submodule
 public import TauCeti.Geometry.Manifold.Projectivization.Polynomial
 public import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 

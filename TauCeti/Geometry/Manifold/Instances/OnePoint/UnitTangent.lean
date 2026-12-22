@@ -212,7 +212,8 @@ theorem mfderiv_mfderiv_diffeomorphSphere_unitTangentHomeomorphSpecialOrthogonal
     ((B : Matrix (Fin 3) (Fin 3) ℝ).col 1))
     ((unitTangentHomeomorphSpecialOrthogonalGroup v ι).apply_symm_apply A)
   simp only [coe_unitTangentHomeomorphSpecialOrthogonalGroup_apply, ofFrame_col_one] at h
-  rw [← h, toLp_ofLp, mvfderiv_apply_eq_mfderiv_apply]
+  rw [← h, toLp_ofLp, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 end SpecialOrthogonalGroup
 

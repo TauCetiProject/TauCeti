@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Distribution
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
 public import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -84,10 +85,10 @@ theorem existsUnique_eq_ofFun_const_of_locally (T : 𝓓'^{n}(Ω, F))
       (AddMonoidHom.ofClass T - AddMonoidHom.ofClass (ofFun Ω (fun _ ↦ c x) μ n))
       (fun y hy ↦ ?_)
     · ext φ
-      simpa only [AddMonoidHom.sub_apply, AddMonoidHom.coe_ofClass,
-        AddMonoidHom.zero_apply, sub_eq_zero] using DFunLike.congr_fun hzero φ
+      simpa only [sub_apply, AddMonoidHom.coe_ofClass,
+        zero_apply, sub_eq_zero] using DFunLike.congr_fun hzero φ
     · refine ⟨U ⟨y, hy⟩, hU _, hxU _, fun φ hφ ↦ ?_⟩
-      simp only [AddMonoidHom.sub_apply, AddMonoidHom.coe_ofClass,
+      simp only [sub_apply, AddMonoidHom.coe_ofClass,
         ofFun_apply (locallyIntegrableOn_const _), integral_smul_const,
         hc ⟨y, hy⟩ φ hφ, hconst, sub_self]
   refine ⟨c x, hT, fun d hd ↦ ?_⟩

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Normed.Group.ControlledClosure
 public import Mathlib.Analysis.Normed.Group.HomCompletion
 public import Mathlib.Analysis.Normed.Module.Completion
@@ -13,6 +14,7 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Group.BallSphere
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -67,7 +69,21 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 ## Main results
 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
+* `ContinuousLinearMap.norm_completion_apply_le`: pointwise norm bounds pass to the completions.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
+* `ContinuousLinearMap.norm_fromCompletion_apply_le`: pointwise norm bounds pass to the extension
+  over semirings with uniformly continuous constant scalar multiplication.
+* `ContinuousLinearMap.pow_completion_apply_coe`, `ContinuousLinearMap.aeval_completion_apply_coe`:
+  on `E`, powers of and polynomials in `f.completion` act as those of `f`.
+* `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
+  on `ker f`; it is injective when the source is separated, and has dense range when `f` has
+  uniformly bounded lifts on its range.
+* `ContinuousLinearMap.kerToCompletionOfEquiv`: the embedding obtained by transporting
+  `kerToCompletion` along an isometric equivalence with the kernel.
+* `ContinuousLinearMap.kerCompletionEquiv`: under uniformly bounded lifts, the completion of
+  an isometric copy of `ker f` is isometrically equivalent to the kernel of `f.fromCompletion`.
+* `ContinuousLinearEquiv.norm_completion_symm_apply_le`: pointwise bounds on the inverse of
+  a continuous linear equivalence pass to the inverse of its completion.
 * `ContinuousLinearMap.norm_toComplL_comp` and `ContinuousLinearMap.eNorm_toComplL_comp`:
   composing with the embedding of the codomain into its completion preserves the operator norm.
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
@@ -104,6 +120,30 @@ open UniformSpace
 
 namespace ContinuousLinearMap
 
+/-- A pointwise norm bound for a bounded semilinear map persists on the completions of
+its domain and codomain, including over trivially normed scalar fields. -/
+theorem norm_completion_apply_le {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
+    {σ : 𝕜 →+* 𝕜₂} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    (f : E →SL[σ] F) {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) (x : Completion E) :
+    ‖f.completion x‖ ≤ C * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
+
+/-- A pointwise norm bound for a bounded semilinear map into a complete Hausdorff space
+also bounds its extension to the completion over semirings with uniformly continuous
+constant scalar multiplication. -/
+theorem norm_fromCompletion_apply_le {S R E F : Type*} [Semiring S] [Semiring R]
+    {σ : S →+* R} [SeminormedAddCommGroup E] [Module S E] [UniformContinuousConstSMul S E]
+    [SeminormedAddCommGroup F] [Module R F] [UniformContinuousConstSMul R F]
+    [T0Space F] [CompleteSpace F]
+    (f : E →SL[σ] F) {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) (x : Completion E) :
+    ‖f.fromCompletion x‖ ≤ C * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
+
 section Semilinear
 
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
@@ -120,9 +160,7 @@ theorem norm_completion (f : E →SL[σ₁₂] F) : ‖f.completion‖ = ‖f‖
   ext c
   refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · simpa only [completion_apply_coe, Completion.norm_coe] using h x
-  · induction x using Completion.induction_on with
-    | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-    | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
+  · exact f.norm_completion_apply_le h x
 
 omit [RingHomIsometric σ₁₂] in
 /-- Extending a bounded semilinear map into a complete Hausdorff space to the completion of its
@@ -135,9 +173,7 @@ theorem norm_fromCompletion [T0Space F] [CompleteSpace F] (f : E →SL[σ₁₂]
   ext c
   refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
-  · induction x using Completion.induction_on with
-    | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-    | ih x => simpa only [fromCompletion_apply_coe, Completion.norm_coe] using h x
+  · exact f.norm_fromCompletion_apply_le h x
 
 /-- If `f` lifts every vector of norm less than `r` to a vector of norm less than `r`, then so
 does its extension `f.completion` to the completions. -/
@@ -255,6 +291,31 @@ theorem exists_norm_le_and_mul_norm_le_norm_apply_of_completion
       _ ≤ R * ‖T (A₀ u)‖ := by gcongr
 
 end Coercive
+
+section Polynomial
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- On `E`, the powers of the extension of an operator to the completion act as those of the
+operator. -/
+@[simp]
+theorem pow_completion_apply_coe (f : E →L[𝕜] E) (n : ℕ) (x : E) :
+    (f.completion ^ n) (x : Completion E) = ((f ^ n) x : E) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih, completion_apply_coe, pow_succ', mul_apply_eq_comp]
+
+/-- On `E`, a polynomial in the extension of an operator to the completion acts as the same
+polynomial in the operator. -/
+@[simp]
+theorem aeval_completion_apply_coe (f : E →L[𝕜] E) (p : Polynomial 𝕜) (x : E) :
+    Polynomial.aeval f.completion p (x : Completion E) = (Polynomial.aeval f p x : E) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq, Completion.coe_add]
+  | monomial n a => simp [Algebra.algebraMap_eq_smul_one, Completion.coe_smul]
+
+end Polynomial
 
 end ContinuousLinearMap
 
@@ -524,3 +585,125 @@ variable {𝕜 E}
   (completionSeparationQuotientₗᵢ 𝕜 E).symm.injective <| by simp
 
 end UniformSpace.Completion
+
+namespace ContinuousLinearMap
+
+variable {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] [CompleteSpace F]
+
+/-- The canonical linear isometry from the kernel of a semilinear map into the kernel of its
+extension to the completion. -/
+noncomputable def kerToCompletion (f : E →SL[σ] F) :
+    f.ker →ₗᵢ[𝕜] f.fromCompletion.ker := by
+  exact ((Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).comp f.ker.subtypeₗᵢ).codRestrict
+    f.fromCompletion.ker (fun x ↦ by
+      simpa only [LinearIsometry.coe_comp, Function.comp_apply, Completion.coe_toComplₗᵢ,
+        Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, LinearMap.mem_ker,
+        ContinuousLinearMap.coe_coe, fromCompletion_apply_coe] using x.property)
+
+/-- The kernel linear isometry is induced by completion coercion on underlying vectors. -/
+@[simp]
+theorem coe_kerToCompletion (f : E →SL[σ] F) (x : f.ker) :
+    (f.kerToCompletion x : Completion E) = (x : E) := by
+  simp only [kerToCompletion, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_comp,
+    Function.comp_apply, Completion.coe_toComplₗᵢ, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply]
+
+/-- Uniformly bounded lifts on the range imply that the original kernel is dense in the
+kernel of the extension to the completion. This also holds over trivially normed fields,
+where a continuous semilinear map need not be Lipschitz. -/
+theorem denseRange_kerToCompletion (f : E →SL[σ] F)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    DenseRange f.kerToCompletion := by
+  obtain ⟨C, hC⟩ := h
+  intro x
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  have hε' : 0 < ε / (2 * (|C| + 1)) := by positivity
+  obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp
+    f.fromCompletion.continuous.continuousAt _ hε'
+  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt (x : Completion E)
+    (lt_min hδ (half_pos hε))
+  have hx : f.fromCompletion x = 0 := LinearMap.mem_ker.mp x.property
+  have hfy : ‖f y‖ < ε / (2 * (|C| + 1)) := by
+    have hyδ : dist (y : Completion E) x < δ := by
+      simpa only [dist_comm] using lt_of_lt_of_le hy (min_le_left _ _)
+    have hfy' := hd hyδ
+    rw [fromCompletion_apply_coe, hx, dist_zero_right] at hfy'
+    exact hfy'
+  obtain ⟨z, hz, hzn⟩ := hC (f y) ⟨y, rfl⟩
+  have hzε : ‖z‖ < ε / 2 := by
+    have hmul := (lt_div_iff₀ (by positivity : 0 < 2 * (|C| + 1))).mp hfy
+    have hzn' := hzn.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg (f y)))
+    nlinarith [norm_nonneg (f y)]
+  refine ⟨f.kerToCompletion ⟨y - z, by simp [hz]⟩, ⟨_, rfl⟩, ?_⟩
+  rw [Subtype.dist_eq, coe_kerToCompletion, dist_eq_norm, Completion.coe_sub]
+  calc
+    ‖(x : Completion E) - ((y : Completion E) - z)‖ =
+        ‖((x : Completion E) - y) + z‖ := by
+          congr 1
+          abel
+    _ ≤ ‖(x : Completion E) - y‖ + ‖(z : Completion E)‖ := norm_add_le _ _
+    _ < ε := by
+      rw [Completion.norm_coe]
+      have hyε : ‖(x : Completion E) - y‖ < ε / 2 := by
+        simpa only [dist_eq_norm] using lt_of_lt_of_le hy (min_le_right _ _)
+      linarith
+
+section KernelEquiv
+
+variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+
+/-- The embedding of `X` into the kernel of `f.fromCompletion` obtained by composing `e`
+with `kerToCompletion`. -/
+noncomputable def kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker) :
+    X →ₗᵢ[𝕜] f.fromCompletion.ker := f.kerToCompletion.comp e.toLinearIsometry
+
+/-- On underlying vectors the transported kernel embedding is completion coercion. -/
+@[simp]
+theorem coe_kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker) (x : X) :
+    (f.kerToCompletionOfEquiv e x : Completion E) = (e x : E) := by
+  rw [kerToCompletionOfEquiv, LinearIsometry.coe_comp, Function.comp_apply,
+    LinearIsometryEquiv.coe_toLinearIsometry, coe_kerToCompletion]
+
+/-- Uniformly bounded lifts make the kernel embedding dense after an isometric identification. -/
+theorem denseRange_kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    DenseRange (f.kerToCompletionOfEquiv e) := by
+  rw [kerToCompletionOfEquiv, LinearIsometry.coe_comp, LinearIsometryEquiv.coe_toLinearIsometry]
+  exact (f.denseRange_kerToCompletion h).comp e.surjective.denseRange f.kerToCompletion.continuous
+
+/-- When lifts from the range are uniformly bounded, the completion of a space isometrically
+equivalent to the kernel identifies with the kernel of the extended map. -/
+noncomputable def kerCompletionEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
+    Completion X ≃ₗᵢ[𝕜] f.fromCompletion.ker :=
+  LinearIsometryEquiv.ofSurjective (f.kerToCompletionOfEquiv e).fromCompletion
+    ((f.kerToCompletionOfEquiv e).fromCompletion_surjective_of_denseRange
+      (f.denseRange_kerToCompletionOfEquiv e h))
+
+/-- On the original space the kernel completion equivalence is the transported embedding. -/
+@[simp]
+theorem kerCompletionEquiv_coe (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker)
+    (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) (x : X) :
+    f.kerCompletionEquiv e h (x : Completion X) = f.kerToCompletionOfEquiv e x := by
+  rw [kerCompletionEquiv, LinearIsometryEquiv.coe_ofSurjective,
+    LinearIsometry.fromCompletion_apply_coe]
+
+end KernelEquiv
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A pointwise inverse norm bound survives extension of a continuous linear equivalence
+to the completions. -/
+theorem norm_completion_symm_apply_le (e : E ≃L[𝕜] F) {C : ℝ}
+    (h : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖) (y : Completion F) : ‖e.completion.symm y‖ ≤ C * ‖y‖ := by
+  rw [completion_symm, coe_completion]
+  exact e.symm.toContinuousLinearMap.norm_completion_apply_le h y
+
+end ContinuousLinearEquiv

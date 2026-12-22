@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -95,7 +95,7 @@ theorem map_curvatureEndomorphism (hf : IsLocalRiemannianIsometry I J f) (x : M)
     simp only [LinearMap.comp_apply]
     rw [hinner]
     simp only [exteriorPower.map_apply_ιMulti, inner_curvatureEndomorphism_ιMulti,
-      Function.comp_apply, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, he,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, he,
       hf.inner_curvatureTensor_mfderiv]
   rw [← heL]
   exact LinearMap.congr_fun hmap a

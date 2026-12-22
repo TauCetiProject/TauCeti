@@ -1,0 +1,286 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.NegativePower
+public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PrincipalSymbol
+
+/-!
+# The principal symbol of the fractional negative powers of an operator of Laplace type on a bundle
+
+Let `V` be a real vector bundle over a compact manifold `M` modelled on `ℝⁿ`, with a smooth
+Riemannian metric `g`, and let `P : Γ(V) → Γ(V)` be a real differential operator of order at most
+`2` whose geometric principal symbol is a negative scalar at every nonzero covector,
+`σ(P)(ξ) = r(x, ξ) • id` with `r < 0`, such as an operator of Laplace type `1 + ∇*∇`, where
+`r = -‖ξ‖²`. Give the fibres of `ℂ ⊗ V` the Hermitian metric of the complexification of `g`, let
+`μ` be a finite measure on `M` with a smooth positive density, and let `A` be the realization of
+the complexification of `P` in `L²(ℂ ⊗ V, μ)` with domain `H²(M; ℂ ⊗ V)`
+(`TauCeti.sectionChartSobolevRealization`), assumed self-adjoint, strictly positive and with compact
+resolvent. Its principal symbol in the angular-frequency convention is `-r(x, ξ) • id`, a positive
+scalar (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap`).
+
+This file shows that for `0 < σ < 1` the negative power `A^{-σ}` is, on smooth sections, a
+classical pseudodifferential operator `Q` of order `-2 σ` whose principal symbol is the `(-σ)`-th
+power of that of `A`,
+
+`σ_{-2σ}(Q)(x, ξ) = (-r(x, ξ)) ^ (-σ) • id`,
+
+modulo remainders `S` that map `L²(ℂ ⊗ V, μ)` into every Sobolev space `H^s(M; ℂ ⊗ V)`:
+`A^{-σ} u = Q u - S u` for every smooth section `u`
+(`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub`). For an operator
+of Laplace type with constant `c`, `σ(P)(ξ) = -c ‖ξ‖² • id`, the principal symbol of `Q` is
+`c ^ (-σ) ‖ξ‖ ^ (-2 σ) • id` (in the namespace `TauCeti`,
+`IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_negPow_eq_sub`); for
+`L = 1 + ∇*∇` and `-2 < s < 0`, the power `L^{s/2}` is thus `‖ξ‖ ^ s • id` at the level of
+principal symbols. A remainder of this kind is the difference between two classical operators of
+order `-2 σ` only when it has order `-∞` (in the namespace `TauCeti`,
+`mem_sectionSmoothingPseudodifferentialOperators_of_mem_of_forall_norm_sectionChartReading_le`),
+so every classical operator which is `A^{-σ}` on smooth sections has the principal symbol of `Q`.
+This is the counterpart for negative powers of
+`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub`, and the bundle form of
+the description of the scalar powers behind
+`TauCeti.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_chartSobolevRealization`.
+
+## The argument
+
+Seeley's construction describes `A^{-σ}` on `L²(ℂ ⊗ V, μ)` as `Op_χ(c) - S`, where
+`Op_χ(c) = ∑ᵢ θᵢ Op(cᵢ) φᵢ` is the chart quantization of classical matrix symbols `cᵢ` of order
+`-2 σ` with principal symbols `ψᵢ(x) qᵢ(x, ξ) ^ (-σ) • id`, `qᵢ` being the principal symbol of the
+complexification of `P` read in the chart `eᵢ`, and `S` maps `L²(ℂ ⊗ V, μ)` into every
+`H^{2 s}(M; ℂ ⊗ V)` (in the namespace `TauCeti`,
+`exists_negPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`). On smooth
+sections `Op_χ(c)` is the sum `Q` of the chart quantizations
+(`OpenPartialHomeomorph.sectionChartQuantization`) of the `cᵢ`
+(`TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth`), a classical
+operator of order `-2 σ`, and its principal symbol is `(-r(x, ξ)) ^ (-σ) • id`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`).
+
+## Main results
+
+* `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub`: for `0 < σ < 1`,
+  `A^{-σ}` is a classical operator of order `-2 σ` with principal symbol `(-r) ^ (-σ) • id`,
+  modulo remainders mapping `L²` into every Sobolev space.
+* `IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_negPow_eq_sub` in the
+  namespace `TauCeti`: for an operator of Laplace type with constant `c`, the principal symbol is
+  `c ^ (-σ) ‖ξ‖ ^ (-2 σ) • id`.
+
+## References
+
+* R. T. Seeley, *Complex powers of an elliptic operator*, in *Singular Integrals*, Proc. Sympos.
+  Pure Math. **10**, Amer. Math. Soc., 1967, 288–307.
+* M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001,
+  Chapter II, §§10–11 (the complex powers of an elliptic operator and their principal symbols).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Filter MeasureTheory OpenPartialHomeomorph Set
+open scoped ContDiff Manifold NNReal Distributions InnerProductSpace TensorProduct Topology
+
+namespace TauCeti
+
+/-! ### Operators of Laplace type on vector bundles -/
+
+section LaplaceType
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ F)
+
+/-- Matrices in `ℂ^ι` transported to operators on `F_ℂ` by the coordinates along `b`. -/
+local notation "Φ" =>
+  ContinuousLinearMap.restrictScalars ℝ (ContinuousLinearEquiv.arrowCongr
+    b.complexification.equivFunL.symm b.complexification.equivFunL.symm :
+    ((ι → ℂ) →L[ℂ] (ι → ℂ)) →L[ℂ] (Complexification F →L[ℂ] Complexification F))
+
+variable {κ γ : Type*} [Fintype κ] [Fintype γ]
+  {e₀ : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₀ : ∀ i, e₀ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  {φ₀ : ∀ i, 𝓓(⟨(e₀ i).target, (e₀ i).open_target⟩, ℝ)}
+  {t₀ : κ → Trivialization (Complexification F) (π (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x)}
+  [∀ i, MemTrivializationAtlas (t₀ i)] {ρ₀ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  (hρ₀ : ∀ i, tsupport (ρ₀ i) ⊆ (t₀ i).baseSet)
+  (hφ₀ : ∀ x, ∑ i, (e₀ i).cutoffPullback (he₀ i) (φ₀ i) 1 x = 1)
+  (hρ₀φ₀ : ∀ i, ∀ y ∈ tsupport (φ₀ i), ρ₀ i ((e₀ i).symm y) = 1)
+  {e : γ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  {t : γ → Trivialization F (π F V)} [∀ i, MemTrivializationAtlas (t i)]
+  (ht : ∀ i, (e i).source ⊆ (t i).baseSet)
+  {ρ : γ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  {P : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ 2}
+  (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ F V)
+
+-- The Hermitian metric of `ℂ ⊗ V` from `g`, the real structures `NormedSpace.complexToReal` on its
+-- fibres and model fibre with the real and smooth vector bundle structures for them, and the
+-- continuity of its fibre norm, installed in the statements and proofs below, as in
+-- `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.NegativePower`.
+local macro "withComplexifiedMetric " F:term:max V:term:max n:term:max g:term:max " in "
+    t:term : term =>
+  `(letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] $V x) := ($g).complexificationNormedAddCommGroup
+    letI : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] $V x) := ($g).complexificationInnerProductSpace
+    letI : ∀ x, Module ℝ (ℂ ⊗[ℝ] $V x) := fun _ ↦ NormedSpace.complexToReal.toModule
+    letI : NormedSpace ℝ (Complexification $F) := NormedSpace.complexToReal
+    letI : VectorBundle ℝ (Complexification $F) (fun x ↦ ℂ ⊗[ℝ] $V x) :=
+      instVectorBundleRealComplexification $F $V
+    letI : ContMDiffVectorBundle ∞ (Complexification $F) (fun x ↦ ℂ ⊗[ℝ] $V x)
+        𝓘(ℝ, CoordinateSpace $n) :=
+      instContMDiffVectorBundleComplexification
+    haveI := ($g).continuousFiberNorm_complexification
+    $t)
+
+/-- The realization of the complexification of `P` in `L²(ℂ ⊗ V, μ)`, with domain `H²(M; ℂ ⊗ V)`
+read through the chart and frame data `e₀`, `φ₀`, `t₀`, `ρ₀` and the complexified basis `b_ℂ`. -/
+local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀
+  hρ₀φ₀ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
+  (zero_le_two : (0 : ℝ) ≤ 2)
+
+include ht hρ in
+/-- **The fractional negative powers of an operator of Laplace type on a bundle and their
+principal symbol.** Let `P` be a real differential operator of order at most `2` on the sections
+of `V` whose geometric principal symbol is a negative scalar at every nonzero covector, and let
+the charts, frames and cutoffs be as in Seeley's description of the powers (in the namespace
+`TauCeti`, `exists_negPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`).
+Give the fibres of `ℂ ⊗ V` the Hermitian metric of the complexification of a smooth Riemannian
+metric `g` on `V`, let `μ` be a finite measure with a smooth positive density, and suppose that the
+realization `A` of the complexification of `P` in `L²(ℂ ⊗ V, μ)` with domain `H²(M; ℂ ⊗ V)` is
+self-adjoint, strictly positive and has compact resolvent. Let `0 < σ < 1`. Then there is a
+classical pseudodifferential operator `Q` of order `-2 σ` on the sections of `ℂ ⊗ V` such that
+
+* at every nonzero covector `ξ ∈ T*ₓM` at which the geometric principal symbol of `P` is `r • id`,
+  the principal symbol of order `-2 σ` of `Q` is `(-r) ^ (-σ) • id`, the `(-σ)`-th power of the
+  principal symbol `-r • id` of the complexification of `P`;
+* `A^{-σ}` is `Q` on smooth sections modulo remainders gaining every order from `L²`: for every
+  `s ≥ 0` there is a bounded operator `S : L²(ℂ ⊗ V, μ) → H^s(M; ℂ ⊗ V)` with
+  `A^{-σ} u = Q u - S u` for every smooth section `u`. -/
+theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub
+    (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
+      ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
+    {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
+    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} (hσ : 0 < σ)
+    (hσ1 : σ < 1) :
+    withComplexifiedMetric F V n g in
+    ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
+      (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
+        (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
+      (_ : (𝒜).ker = ⊥),
+    ∃ Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators (-(2 * σ)) ∧
+      (∀ (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}, ξ ≠ 0 → ∀ {r : ℝ},
+        sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint P ξ =
+          r • (LinearMap.id : V x →ₗ[ℝ] V x) →
+        sectionClassicalPrincipalSymbol (-(2 * σ)) Q x ξ =
+          (((-r) ^ (-(σ : ℝ)) : ℝ) : ℂ) • (LinearMap.id : ℂ ⊗[ℝ] V x →ₗ[ℂ] ℂ ⊗[ℝ] V x)) ∧
+      ∀ s : ℝ≥0, ∃ S : LpSection ℂ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ →L[ℂ]
+          sectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification s,
+        ∀ u, (𝒜).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+          ContMDiffSection.toLp 2 μ (Q u) -
+            sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀
+              s.coe_nonneg (S (ContMDiffSection.toLp 2 μ u)) := by
+  intro hA h hpos hker
+  classical
+  refine withComplexifiedMetric F V n g in ?_
+  -- Seeley's description `A^{-σ} = Op_χ(c) - S` by classical symbols `cᵢ` of order `-2 σ`.
+  obtain ⟨-, -, k', s', v', b', hb', hk', q, -, hpq, heq, c, hc, -, hprin, hS⟩ :=
+    exists_negPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub hμ b he₀ hρ₀
+      hφ₀ hρ₀φ₀ he ht hρ g hP hφ hφψ hθψ hρθ hσ hσ1 hA h hpos hker
+  -- The cutoffs `θᵢ` and `φᵢ` are supported in the chart targets, where `ρᵢ = 1`.
+  have hθt := symm_image_tsupport_subset_baseSet_complexification ht θ
+  have hφt := symm_image_tsupport_subset_baseSet_complexification ht φ
+  have hφθ (i : γ) : ∀ y ∈ tsupport (φ i), θ i y = 1 := fun y hy ↦ hθψ i y
+    (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
+  have horder : -(2 * (σ : ℝ)) = -2 - 2 * σ + 2 := by ring
+  -- The operator `Q = ∑ᵢ Op(cᵢ)` on smooth sections, of order `-2 σ`.
+  refine ⟨∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
+    (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ), ?_,
+    fun x ξ hξ r hr ↦ ?_, fun s ↦ ?_⟩
+  · rw [horder]
+    exact sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt
+      hφt c
+  · rw [horder]
+    exact sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul b he ht g hφ
+      hφψ hθψ hθt hφt hb' hk' hpq heq hprin x hξ hr
+  · -- Seeley's remainder `L² → H^{2 (s / 2)}`, composed with the inclusion into `H^s`. On a smooth
+    -- section `u`, read in `H⁰`, the chart quantization `Op_χ(c)` is the class of `Q u`.
+    obtain ⟨S, hS⟩ := hS (s / 2)
+    have hs : (s : ℝ) ≤ ((s / 2 : ℝ≥0) : ℝ) * 2 := by
+      push_cast
+      linarith
+    refine ⟨sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hs ∘L S,
+      fun u ↦ ?_⟩
+    rw [hS]
+    simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+    -- The instances of `ℂ ⊗ V` installed above are those of the lemmas only up to unfolding,
+    -- hence `erw`.
+    erw [sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp,
+      sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth b he g hμ he₀ hρ₀ hφ₀
+        hρ₀φ₀ hρ hθt hφt
+        (fun i y hy ↦ hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy)) hρθ,
+      sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
+
+include ht hρ in
+/-- **The fractional negative powers of an operator of Laplace type on a bundle and their
+principal symbol**, in terms of the metric. If `P` is of Laplace type with constant `c`,
+`σ(P)(ξ) = -c ‖ξ‖² • id` (`TauCeti.IsSectionLaplaceType`), and `0 < σ < 1`, then `A^{-σ}` is, on
+smooth sections and modulo remainders mapping `L²(ℂ ⊗ V, μ)` into every `H^s(M; ℂ ⊗ V)`, a
+classical pseudodifferential operator `Q` of order `-2 σ` with principal symbol
+`c ^ (-σ) ‖ξ‖ ^ (-2 σ) • id` at every nonzero covector `ξ ∈ T*ₓM`. For instance, if `A` is the
+realization of `L = 1 + ∇*∇` for a metric connection, then `L^{-σ}` has principal symbol
+`‖ξ‖ ^ (-2 σ) • id` in this sense. -/
+theorem IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_negPow_eq_sub
+    [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] {c : ℝ}
+    (hL : IsSectionLaplaceType P c) {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
+    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} (hσ : 0 < σ)
+    (hσ1 : σ < 1) :
+    withComplexifiedMetric F V n g in
+    ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
+      (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
+        (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
+      (_ : (𝒜).ker = ⊥),
+    ∃ Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators (-(2 * σ)) ∧
+      (∀ (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}, ξ ≠ 0 →
+        sectionClassicalPrincipalSymbol (-(2 * σ)) Q x ξ =
+          ((c ^ (-(σ : ℝ)) * ‖ξ‖ ^ (-(2 * (σ : ℝ))) : ℝ) : ℂ) •
+            (LinearMap.id : ℂ ⊗[ℝ] V x →ₗ[ℂ] ℂ ⊗[ℝ] V x)) ∧
+      ∀ s : ℝ≥0, ∃ S : LpSection ℂ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ →L[ℂ]
+          sectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification s,
+        ∀ u, (𝒜).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+          ContMDiffSection.toLp 2 μ (Q u) -
+            sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀
+              s.coe_nonneg (S (ContMDiffSection.toLp 2 μ u)) := by
+  intro hA h hpos hker
+  refine withComplexifiedMetric F V n g in ?_
+  obtain ⟨Q, hQ, hQσ, hS⟩ := exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub
+    hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g
+    (fun _ _ ↦ hL.exists_neg_sectionPrincipalSymbol_eq_smul_id BoundarylessManifold.isInteriorPoint)
+    hφ hφψ hθψ hρθ hσ hσ1 hA h hpos hker
+  refine ⟨Q, hQ, fun x ξ hξ ↦ ?_, hS⟩
+  rw [hQσ x hξ (hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ξ), neg_neg,
+    Real.mul_rpow hL.pos.le (by positivity), ← Real.rpow_natCast_mul (norm_nonneg ξ),
+    Nat.cast_ofNat, mul_neg]
+
+end LaplaceType
+
+end TauCeti

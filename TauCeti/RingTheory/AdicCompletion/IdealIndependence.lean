@@ -37,7 +37,7 @@ variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
 of definition of the same topological ring. -/
 noncomputable def adicCompletionEquiv (hI : IsAdic I) (hJ : IsAdic J)
     (hIfg : I.FG) (hJfg : J.FG) : AdicCompletion I R ≃ₐ[R] AdicCompletion J R :=
-  AlgEquiv.ofRingEquiv (f := (hI.completionEquivAdicCompletion hIfg).symm.trans
+  AlgEquiv.ofCommutes (e := (hI.completionEquivAdicCompletion hIfg).symm.trans
     (hJ.completionEquivAdicCompletion hJfg)) fun x ↦ by simp
 
 /-- The comparison is a homeomorphism for the adic topologies of the extended ideals. -/

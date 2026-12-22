@@ -173,7 +173,7 @@ theorem zigzagMk_vertexIdempotent_mul_vertexIdempotent_of_ne {i j : V} (h : i �
 theorem zigzagMk_vertexIdempotent_mul_ofArrow (d : G.Dart) :
     zigzagMk k G (vertexIdempotent k (vertex G d.snd)) * zigzagMk k G (ofArrow (arrow G d.adj))
       = zigzagMk k G (ofArrow (arrow G d.adj)) := by
-  rw [← map_mul, vertexIdempotent_mul_ofArrow]
+  rw [← map_mul, vertexIdempotent_mul_ofArrow_self]
 
 /-- A vertex idempotent away from the head of a dart kills its arrow on the left. -/
 theorem zigzagMk_vertexIdempotent_mul_ofArrow_of_ne {v : V} (d : G.Dart) (h : v ≠ d.snd) :
@@ -185,7 +185,7 @@ theorem zigzagMk_vertexIdempotent_mul_ofArrow_of_ne {v : V} (d : G.Dart) (h : v 
 theorem zigzagMk_ofArrow_mul_vertexIdempotent (d : G.Dart) :
     zigzagMk k G (ofArrow (arrow G d.adj)) * zigzagMk k G (vertexIdempotent k (vertex G d.fst))
       = zigzagMk k G (ofArrow (arrow G d.adj)) := by
-  rw [← map_mul, ofArrow_mul_vertexIdempotent]
+  rw [← map_mul, ofArrow_mul_vertexIdempotent_self]
 
 /-- A vertex idempotent away from the tail of a dart kills its arrow on the right. -/
 theorem zigzagMk_ofArrow_mul_vertexIdempotent_of_ne {v : V} (d : G.Dart) (h : v ≠ d.fst) :

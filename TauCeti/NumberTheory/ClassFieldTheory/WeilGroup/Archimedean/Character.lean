@@ -108,7 +108,7 @@ theorem character_j (s : ℂ) (ε : ZMod 2) : (character s ε j : ℂ) = (-1) ^ 
 theorem character_add (s t : ℂ) (ε η : ZMod 2) :
     character (s + t) (ε + η) = character s ε * character t η := by
   ext w
-  simp [character_apply, ContinuousMonoidHom.mul_apply]
+  simp [character_apply]
 
 /-- **Classification of the continuous characters of `W_ℝ`.** They are exactly the characters
 `character s ε`, for unique `s : ℂ` and `ε : ZMod 2`, and multiplying characters adds their

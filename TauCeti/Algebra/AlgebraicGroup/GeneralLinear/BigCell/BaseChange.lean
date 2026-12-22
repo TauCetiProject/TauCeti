@@ -295,7 +295,7 @@ theorem blockBigCellBaseChangeMap_baseChangeMap (x : BlockBigCellCoordinateAlgeb
 This describes the base-change comparison on arbitrary algebra-valued points. -/
 @[simp]
 theorem blockBigCellEval_comp_baseChangeMap (M : Matrix n n T)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) :
     ((blockBigCellEval (R := S) M hM).restrictScalars R).comp
       (blockBigCellBaseChangeMap R S b) = blockBigCellEval (R := R) M hM := by
   apply blockBigCell_algHom_ext
@@ -305,7 +305,7 @@ theorem blockBigCellEval_comp_baseChangeMap (M : Matrix n n T)
 /-- Evaluation of a coefficient-changed regular coordinate is its original evaluation. -/
 @[simp]
 theorem blockBigCellEval_baseChangeMap (M : Matrix n n T)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     (x : BlockBigCellCoordinateAlgebra R b) :
     blockBigCellEval (R := S) M hM (blockBigCellBaseChangeMap R S b x) =
       blockBigCellEval (R := R) M hM x :=

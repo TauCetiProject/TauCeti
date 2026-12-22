@@ -31,8 +31,11 @@ mollified weak gradient and weak Hessian (`TauCeti.Wkp.gradient_smoothField`,
 `TauCeti.Wkp.fderiv_gradient_smoothField_value`). At arbitrary order, the same identification is
 `TauCeti.Wkp.iteratedGradientChain_smoothField_value`. The mollification of a function agreeing
 with a continuous `v` stays close to `v` where `v` varies little
-(`TauCeti.Wkp.dist_smoothField_le`). `TauCeti.Wkp.smoothField_eq_zero_of_notMem_add_closedBall`
-locates its support near the set off which the field vanishes.
+(`TauCeti.Wkp.dist_smoothField_le`), so on a bounded `Ω` the mollifications of a function with a
+representative continuous on `closure Ω` converge to it uniformly away from the boundary
+(`TauCeti.Wkp.eventually_dist_smoothField_le`).
+`TauCeti.Wkp.smoothField_eq_zero_of_notMem_add_closedBall` locates its support near the set off
+which the field vanishes.
 These are the inputs for passing estimates from smooth functions to strong `W^{2,p}` solutions.
 
 The classical argument is in L. C. Evans, *Partial Differential Equations*, §5.3.1.
@@ -386,5 +389,26 @@ theorem dist_smoothField_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   · exact (Set.indicator_of_mem hxO v).symm
   · rw [Set.indicator_of_mem (hx hy), Set.indicator_of_mem hxO]
     exact hv y hy
+
+omit [Fact (1 ≤ p)] in
+/-- **Uniform convergence of mollifications.** If `Ω` is bounded and `f ∈ Lᵖ(Ω)` agrees almost
+everywhere on `Ω` with `v` continuous on `closure Ω`, then as the bump radii tend to zero the
+mollifications `smoothField (phi i) f` converge to `v` uniformly on the points whose closed bump
+ball lies in `Ω`. -/
+theorem eventually_dist_smoothField_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (hΩb : Bornology.IsBounded (Omega : Set E))
+    {f : Lp F p (mu.restrict Omega)} {v : E → F} (hfv : f =ᵐ[mu.restrict Omega] v)
+    (hv : ContinuousOn v (closure Omega)) {I : Type*} {l : Filter I}
+    {phi : I → ContDiffBump (0 : E)} (hphi : Tendsto (fun i => (phi i).rOut) l (𝓝 0)) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ i in l, ∀ y, Metric.closedBall y (phi i).rOut ⊆ Omega →
+      dist (smoothField (phi i) f y) (v y) ≤ ε := by
+  obtain ⟨ρ, hρ, h⟩ := Metric.uniformContinuousOn_iff.1
+    (hΩb.isCompact_closure.uniformContinuousOn_of_continuous hv) ε hε
+  filter_upwards [hphi.eventually (gt_mem_nhds hρ)] with i hi y hy
+  have hyΩ : y ∈ (Omega : Set E) := hy (Metric.mem_closedBall_self (phi i).rOut_pos.le)
+  exact dist_smoothField_le (phi i) hfv (Metric.ball_subset_closedBall.trans hy) fun z hz =>
+    (h z (subset_closure (hy (Metric.ball_subset_closedBall hz))) y (subset_closure hyΩ)
+      (hz.trans hi)).le
 
 end TauCeti.Wkp

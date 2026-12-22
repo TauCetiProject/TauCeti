@@ -369,6 +369,17 @@ theorem HolomorphicAt.order_eq_zero [IsManifold 𝓘(ℂ) 1 X] (hω : ω.Holomor
     analyticOrderAt_eq_zero.2 (Or.inr (coeff_chartAt_ne_zero hx))]
   rfl
 
+/-- A `1`-form holomorphic at `x` has order zero at `x` exactly when it does not vanish at `x`. -/
+theorem HolomorphicAt.order_eq_zero_iff [IsManifold 𝓘(ℂ) 1 X] (hω : ω.HolomorphicAt x) :
+    ω.order x = 0 ↔ ω x ≠ 0 := by
+  refine ⟨fun h hx ↦ ?_, hω.order_eq_zero⟩
+  have hc : ω.coeff (chartAt ℂ x) (chartAt ℂ x x) = 0 :=
+    (coeff_eq_iff ω (chart_mem_maximalAtlas x) (mem_chart_source ℂ x)).2 (by simp [hx])
+  rw [order_def, ((holomorphicAt_def ω x).1 hω).meromorphicOrderAt_eq] at h
+  have h0 : analyticOrderAt (ω.coeff (chartAt ℂ x)) (chartAt ℂ x x) = 0 := by
+    simpa using h
+  exact (analyticOrderAt_eq_zero.1 h0).elim (· hω) (· hc)
+
 /-- A `1`-form meromorphic at `x` is holomorphic on a punctured neighbourhood of `x`. -/
 theorem MeromorphicAt.eventually_holomorphicAt [IsManifold 𝓘(ℂ) 1 X]
     (hω : ω.MeromorphicAt x) :
@@ -413,7 +424,7 @@ theorem MeromorphicAt.eventually_apply_ne_zero [IsManifold 𝓘(ℂ) 1 X]
 /-- A `1`-form of infinite order at `x` vanishes on a punctured neighbourhood of `x`. -/
 theorem eventually_apply_eq_zero_of_order_eq_top [IsManifold 𝓘(ℂ) 1 X] (hx : ω.order x = ⊤) :
     ∀ᶠ y in 𝓝[≠] x, ω y = 0 := by
-  filter_upwards [(tendsto_chartAt_nhdsNE x).eventually (meromorphicOrderAt_eq_top_iff.1
+  filter_upwards [(tendsto_chartAt_nhdsNE x).eventually (_root_.meromorphicOrderAt_eq_top_iff.1
       (by rwa [order_def] at hx)),
     nhdsWithin_le_nhds ((chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x))]
     with y hy hys

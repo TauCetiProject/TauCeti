@@ -16,7 +16,9 @@ public import Mathlib.Topology.JacobsonSpace
 For a finite-type algebra over an algebraically closed field, the closed points of its
 spectrum are exactly the kernels of algebra homomorphisms to the base field. This affine
 form of the weak Nullstellensatz connects the augmentation-point API to closed-point
-arguments on schemes. It includes nonreduced algebras.
+arguments on schemes. It includes nonreduced algebras. In particular, every nonzero finite-type
+algebra over an algebraically closed field has a rational point
+(`TauCeti.nonempty_algHom_of_isAlgClosed`).
 
 The construction uses Zariski's lemma `finite_of_finite_type_of_isJacobsonRing` and
 `IsAlgClosed.algebraMap_bijective_of_isIntegral`.
@@ -86,5 +88,13 @@ theorem range_kernelPoint_eq_closedPoints :
   · rintro ⟨f, rfl⟩
     exact f.isClosed_singleton_kernelPoint
   · exact PrimeSpectrum.exists_kernelPoint_eq_of_isClosed x
+
+/-- **Weak Nullstellensatz.** A nonzero finite-type algebra over an algebraically closed field has
+an algebra homomorphism to the base field: a rational point of its spectrum. -/
+theorem nonempty_algHom_of_isAlgClosed [Nontrivial A] : Nonempty (A →ₐ[k] k) := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
+  obtain ⟨f, -⟩ := PrimeSpectrum.exists_kernelPoint_eq_of_isClosed (k := k) ⟨m, hm.isPrime⟩
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mpr hm)
+  exact ⟨f⟩
 
 end TauCeti

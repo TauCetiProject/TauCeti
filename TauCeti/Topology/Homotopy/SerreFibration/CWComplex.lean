@@ -196,7 +196,7 @@ theorem exists_lift_skeletonLT_succ_of_mem_serreFibrations (hp : serreFibrations
       (∃ hx : (x : X) ∈ (skeletonLT C n : Set X), ∀ t, F (t, x) = g (t, ⟨x, hx⟩)) ∨
         ∃ (j : cell C n) (y : closedBall (0 : Fin n → ℝ) 1), cellSkeletonMap j y = x ∧
           ∀ t, F (t, x) = K j (t, y) := by
-    rcases mem_skeletonLT_or_exists_map x.property with hx | ⟨j, y, hy, hxy⟩
+    rcases mem_skeletonLT_succ_iff.1 x.property with hx | ⟨j, y, hy, hxy⟩
     · exact Or.inl ⟨hx, fun t ↦ hFg t x hx⟩
     · obtain rfl : x = cellSkeletonMap j ⟨y, mem_closedBall_zero_iff.2 hy.le⟩ :=
         Subtype.ext hxy.symm

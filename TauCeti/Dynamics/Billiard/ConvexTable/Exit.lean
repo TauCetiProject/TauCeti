@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable
 public import TauCeti.Dynamics.Billiard.ClosedCylinder
+public import TauCeti.Dynamics.Billiard.ConvexTable.Region
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
@@ -22,6 +23,12 @@ exactly one point `γ(s₁)` with `s < s₁ < s + ℓ`. This file defines the ex
   `r = ‖γ(s₁) − γ(s)‖ > 0`;
 * `TauCeti.ConvexTable.eq_exitParam`: uniqueness, every `t ∈ (s, s + ℓ)` with `γ(t)` on the ray
   is `s₁`;
+* `TauCeti.ConvexTable.exitParam_shift`: the effect of `ConvexTable.shift` on the exit parameter;
+* `TauCeti.ConvexTable.setOf_mem_range_ray_eq`: the open ray meets the image of `γ` exactly at
+  `γ(s₁)`;
+* `TauCeti.ConvexTable.openSegment_exitParam_subset_interior_region`: the open chord between
+  `γ(s)` and `γ(s₁)` lies in the interior of the region `Ω` bounded by `γ`, so the ray points into
+  the interior (`TauCeti.ConvexTable.eventually_add_smul_mem_interior_region`);
 * `TauCeti.ConvexTable.continuous_exitParam`: `s₁` is continuous in `(s, δ)`, where it is
   extended by `s₁ = s` at `δ = 0` and `s₁ = s + ℓ` at `δ = π` (`exitParam_zero`, `exitParam_pi`),
   so `s₁ → s` as `δ → 0` and `s₁ → s + ℓ` as `δ → π`, locally uniformly in `s`
@@ -75,6 +82,20 @@ theorem exitParam_zero (s : ℝ) : T.exitParam s 0 = s := by
 theorem exitParam_pi (s : ℝ) : T.exitParam s Real.pi = s + ℓ := by
   simp [exitParam_def]
 
+/-- The exit parameter commutes with the deck translation `s ↦ s + ℓ`. -/
+@[simp]
+theorem exitParam_add_period (s δ : ℝ) : T.exitParam (s + ℓ) δ = T.exitParam s δ + ℓ := by
+  simpa [exitParam_def] using
+    T.toStrictConvexBilliardTable.closedNextParam_add_period s (Real.cos δ)
+
+/-- The exit parameter commutes with the deck translations `s ↦ s + mℓ`, `m ∈ ℤ`. -/
+theorem exitParam_add_zsmul (s δ : ℝ) (m : ℤ) :
+    T.exitParam (s + m • ℓ) δ = T.exitParam s δ + m • ℓ := by
+  have h : Periodic (fun s => T.exitParam s δ - s) ℓ := fun s => by
+    simp only [exitParam_add_period]
+    ring
+  linarith [(h.zsmul m) s]
+
 /-- The exit parameter lies strictly between `s` and `s + ℓ`. -/
 theorem exitParam_mem_Ioo {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.exitParam s δ ∈ Ioo s (s + ℓ) := by
@@ -113,6 +134,74 @@ theorem eq_exitParam {s δ t r : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (ht : t ∈ I
   rw [toStrictConvexBilliardTable_outgoingDir_cos T ⟨hδ.1.le, hδ.2.le⟩,
     coe_toStrictConvexBilliardTable, h, add_sub_cancel_left, map_smul,
     Orientation.areaForm_apply_self, smul_zero]
+
+/-- Shifting the table by `c` shifts the starting parameter by `c` and subtracts `c` from
+the exit parameter, for every angle `δ`. -/
+theorem exitParam_shift (c s δ : ℝ) : (T.shift c).exitParam s δ = T.exitParam (s + c) δ - c := by
+  rcases eq_or_lt_of_le (Real.neg_one_le_cos δ) with h | h
+  · simp only [exitParam_def, ← h, StrictConvexBilliardTable.closedNextParam_neg_one,
+      toStrictConvexBilliardTable_period, add_right_comm s c ℓ, add_sub_cancel_right]
+  rcases eq_or_lt_of_le (Real.cos_le_one δ) with h' | h'
+  · simp only [exitParam_def, h', StrictConvexBilliardTable.closedNextParam_one,
+      add_sub_cancel_right]
+  let θ := Real.arccos (Real.cos δ)
+  have hθ : θ ∈ Ioo 0 Real.pi := ⟨Real.arccos_pos.mpr h', Real.arccos_lt_pi.mpr h⟩
+  have hexit : (T.shift c).exitParam s θ = T.exitParam (s + c) θ - c := by
+    have ht : T.exitParam (s + c) θ ∈ Ioo (s + c) (s + c + ℓ) :=
+      T.exitParam_mem_Ioo hθ
+    refine ((T.shift c).eq_exitParam (r := ‖T (T.exitParam (s + c) θ) - T (s + c)‖) hθ
+      ⟨by linarith [ht.1], by linarith [ht.2]⟩ ?_).symm
+    simpa only [shift_apply, deriv_shift, sub_add_cancel] using
+      (eq_add_of_sub_eq' (T.apply_exitParam_sub_eq_norm_smul (s := s + c) hθ))
+  simpa only [θ, exitParam_def, Real.cos_arccos h.le h'.le] using hexit
+
+/-- **The ray meets the curve exactly once.** For `0 < δ < π`, the open ray
+`{γ(s) + r exp(iδ) τ(s) : r > 0}` meets the image of `γ` exactly at the exit point `γ(s₁)`. -/
+theorem setOf_mem_range_ray_eq {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    {z | z ∈ range T ∧ ∃ r : ℝ, 0 < r ∧ z = T s + r • (exp (δ * I) * deriv T s)} =
+      {T (T.exitParam s δ)} := by
+  ext z
+  simp only [mem_ofPred_eq, mem_singleton_iff]
+  constructor
+  · rintro ⟨⟨t, rfl⟩, r, hr, hz⟩
+    -- The representative `t' ∈ (s, s + ℓ]` of `t` is not `s + ℓ`, since `γ(t) ≠ γ(s)`.
+    set t' := toIocMod (Fact.out : 0 < ℓ) s t with ht'_def
+    have ht' : T t' = T t := by
+      rw [ht'_def, ← self_sub_toIocDiv_zsmul]
+      exact T.periodic.sub_zsmul_eq _
+    have hne : T t ≠ T s := by
+      rw [hz, Ne, add_eq_left, smul_eq_zero, not_or]
+      exact ⟨hr.ne', mul_ne_zero (exp_ne_zero _) (T.deriv_ne_zero s)⟩
+    have hmem := toIocMod_mem_Ioc (Fact.out : 0 < ℓ) s t
+    have hlt : t' < s + ℓ := hmem.2.lt_of_ne fun h => hne <| by
+      rw [← ht', ht'_def, h, apply_add_period]
+    rw [← ht', ← T.eq_exitParam hδ ⟨hmem.1, hlt⟩ (ht'.trans hz)]
+  · rintro rfl
+    refine ⟨mem_range_self _, _,
+      norm_pos_iff.2 (sub_ne_zero.2 (T.apply_exitParam_ne (s := s) hδ)), ?_⟩
+    rw [← T.apply_exitParam_sub_eq_norm_smul hδ, add_sub_cancel]
+
+/-- **The open chord lies in the interior of the region.** For `0 < δ < π`, the open segment
+between `γ(s)` and the exit point `γ(s₁)` lies in the interior of the region `Ω` bounded by `γ`. -/
+theorem openSegment_exitParam_subset_interior_region {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    openSegment ℝ (T s) (T (T.exitParam s δ)) ⊆ interior T.region :=
+  T.strictConvex_region.openSegment_subset (T.apply_mem_region s) (T.apply_mem_region _)
+    (T.apply_exitParam_ne hδ).symm
+
+/-- **The ray points into the interior of the region.** For `0 < δ < π`, the points
+`γ(s) + r exp(iδ) τ(s)` with `r > 0` small lie in the interior of `Ω`. -/
+theorem eventually_add_smul_mem_interior_region {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), T s + r • (exp (δ * I) * deriv T s) ∈ interior T.region := by
+  set d := ‖T (T.exitParam s δ) - T s‖
+  have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 (T.apply_exitParam_ne (s := s) hδ))
+  filter_upwards [Ioo_mem_nhdsGT hd] with r hr
+  have hmem := (openSegment_subset_iff ℝ).1
+    (T.openSegment_exitParam_subset_interior_region (s := s) hδ)
+    (1 - r / d) (r / d) (sub_pos.2 ((div_lt_one hd).2 hr.2)) (div_pos hr.1 hd) (sub_add_cancel _ _)
+  convert hmem using 1
+  rw [eq_add_of_sub_eq' (T.apply_exitParam_sub_eq_norm_smul (s := s) hδ), smul_add, smul_smul,
+    div_mul_cancel₀ _ hd.ne']
+  module
 
 /-- **Continuity of the exit parameter** in `(s, δ)`. -/
 theorem continuous_exitParam : Continuous (fun p : ℝ × ℝ => T.exitParam p.1 p.2) :=

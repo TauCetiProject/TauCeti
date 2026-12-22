@@ -267,6 +267,16 @@ theorem IsHyperbolic.rotate {p q r : TriangleOrder} (h : IsHyperbolic p q r) :
 theorem isHyperbolic_cusp_cusp_cusp : IsHyperbolic cusp cusp cusp := by
   simp [IsHyperbolic]
 
+/-- The modular signature with its cusp replaced by an elliptic vertex is hyperbolic
+exactly above level six. -/
+@[simp]
+theorem isHyperbolic_three_two_iff (N : ℕ) (hN : 2 ≤ N) :
+    IsHyperbolic (.elliptic 3 (by decide)) (.elliptic 2 (by decide)) (.elliptic N hN) ↔
+      6 < N := by
+  rw [isHyperbolic_iff, reciprocal_elliptic, reciprocal_elliptic, reciprocal_elliptic,
+    ← lt_sub_iff_add_lt', inv_lt_comm₀ (by positivity) (by norm_num)]
+  norm_num
+
 /-- **The reciprocal and angle forms of the hyperbolic triangle condition agree.** -/
 theorem isHyperbolic_iff_angle_sum_lt_pi (p q r : TriangleOrder) :
     IsHyperbolic p q r ↔ p.angle + q.angle + r.angle < π := by

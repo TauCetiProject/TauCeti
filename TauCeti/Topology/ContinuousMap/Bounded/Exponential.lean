@@ -32,7 +32,7 @@ variable {α : Type*} [TopologicalSpace α]
 theorem exp_apply {R : Type*} [NormedRing R] [NormedAlgebra ℚ R] [CompleteSpace R]
     (g : α →ᵇ R) (x : α) : exp g x = exp (g x) :=
   -- The coercion of the composite ring homomorphism is definitionally evaluation at `x`.
-  map_exp (((Pi.evalRingHom (fun _ : α => R) x).comp ContinuousMap.coeFnRingHom).comp
+  map_exp (((Pi.evalRingHom (fun _ : α => R) x).comp (FunLike.coeRingHom C(α, R))).comp
     (toContinuousMapₐ ℚ : (α →ᵇ R) →ₐ[ℚ] C(α, R)).toRingHom) (continuous_eval_const x) g
 
 end BoundedContinuousFunction

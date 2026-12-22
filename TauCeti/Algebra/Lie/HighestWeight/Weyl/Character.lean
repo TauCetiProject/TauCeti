@@ -183,12 +183,12 @@ private theorem sum_powerset_neg_one_pow_mul_casimirScalar_mul_eq_zero (g : Dual
     ring
   have hcoeff : (((weylDenominator (IsKilling.rootSystem H) b).coeff x : ℤ) : K) =
       ∑ T ∈ P.powerset.filter (fun T ↦ -σ T = x), (-1 : K) ^ T.card := by
-    rw [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    rw [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
       Finset.sum_filter]
     push_cast
     refine Finset.sum_congr rfl fun T _ ↦ ?_
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-      IsKilling.rootSystem_root_apply, σ]
+      IsKilling.rootSystem_root_apply, σ, eq_comm (a := x)]
     split_ifs <;> simp
   rw [Finset.sum_congr rfl hfib, ← Finset.mul_sum, ← hcoeff]
   by_cases hx : (weylDenominator (IsKilling.rootSystem H) b).coeff x = 0
@@ -209,7 +209,7 @@ private theorem intCast_coeff_formalCharacter_mul_weylDenominator (chi : Dual K 
           ((chi + ∑ i ∈ T, ((i : Weight K H L) : Dual K H) : Dual K H) : H → K)) : K) := by
   classical
   rw [weylDenominator_eq_sum_powerset, Finset.mul_sum, AddMonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   simp only [IsKilling.rootSystem_root_apply]
   push_cast
   refine Finset.sum_congr rfl fun T _ ↦ ?_

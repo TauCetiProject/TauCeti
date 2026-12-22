@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
+import TauCeti.RingTheory.Frobenius
+
+/-!
+# Induced primes of cyclotomic place labels
+
+A `p`-adic embedding of `ℂ` gives a prime of the host at each cyclotomic place label.
+At an inert prime, multiplication of a label by the class of `−p^j`, for odd `j`,
+gives the complex conjugate of its induced prime (which may coincide with the original).
+This relation is an input to the full-mark argument for separating collisions.
+
+The induced prime and the signed partner relation are those of `New.Data.inducedPlace`,
+`New.Data.inducedPlace_neg_pow_mul_of_odd` and `New.Data.IsExceptional.hasExceptionalOrbits` in
+`New/UpperBound/Divisibility/MarkedPrimes.lean` of lsernau/grh-lean at `72fead1`.
+-/
+
+public noncomputable section
+
+open NumberField NumberField.IsCMField IsCyclotomicExtension IsDedekindDomain.HeightOneSpectrum
+open scoped NumberField Pointwise
+
+namespace TauCeti.OneSidedBound.Parameters
+
+variable {F : Type*} [NormedDivisionRing F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+
+/-- The prime above `p` obtained by composing the host embedding of `u` with `ι`. -/
+def hostPadicPrime (P : Parameters) (s p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    (ι : ℂ →+* F) (u : (ZMod (P.q₁ s))ˣ) :
+    IsDedekindDomain.HeightOneSpectrum (𝓞 (P.hostField s)) :=
+  (ι.comp (P.hostEmbedding s u).toRingHom).padicPrime p
+
+/-- The induced prime is the prime of the composite embedding into the p-adic field. -/
+theorem hostPadicPrime_def (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) :
+    P.hostPadicPrime s p ι u = (ι.comp (P.hostEmbedding s u).toRingHom).padicPrime p := by
+  rfl
+
+/-- An integer belongs to the induced prime precisely when its image has norm less than one. -/
+theorem mem_hostPadicPrime_iff (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) {z : 𝓞 (P.hostField s)} :
+    z ∈ (P.hostPadicPrime s p ι u).asIdeal ↔ ‖ι (P.hostEmbedding s u z)‖ < 1 := by
+  simp only [hostPadicPrime_def, RingHom.mem_padicPrime_iff, RingHom.comp_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- At a prime inert in the base, signed multiplication of the label by `−p^j`, with `j` odd,
+induces the complex conjugate prime. Inertness is expressed by the Legendre symbol `−1`;
+it also forces `p` to be prime to the cyclotomic level. -/
+theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) (hp : legendreSym P.d p = -1) {j : ℕ} (hj : Odd j) :
+    P.hostPadicPrime s p ι (u * P.placeOfInt s (-((p ^ j : ℕ) : ℤ))) =
+      (complexConj (P.hostField s)).restrictScalars ℚ • P.hostPadicPrime s p ι u := by
+  let E := P.hostField s
+  let a : ℤ := -((p ^ j : ℕ) : ℤ)
+  let σ := (autEquivPow E (P.irreducible_cyclotomic_baseField s)).symm (P.placeOfInt s a)
+  let c := (complexConj E).restrictScalars ℚ
+  let Q := (P.hostPadicPrime s p ι u).asIdeal
+  have hcop : p.Coprime (P.q₁ s) := (Fact.out : p.Prime).coprime_iff_not_dvd.mpr fun h ↦ by
+    have hsplit := P.legendreSym_eq_one_of_dvd_q₁ h
+    rw [hp] at hsplit
+    omega
+  have hunit : IsUnit (a : ZMod P.q₀) := by
+    simpa only [a, Int.cast_neg, Int.cast_natCast] using
+      ((ZMod.isUnit_iff_coprime (p ^ j) P.q₀).mpr
+        ((hcop.coprime_dvd_right (P.q₀_dvd_q₁ s)).pow_left j)).neg
+  have hroot : σ (P.hostRoot s) = (P.hostRoot s ^ (p ^ j))⁻¹ := by
+    simpa only [σ, E, ite_eq_left hunit, a, zpow_neg, zpow_natCast] using
+      P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s) (a := a)
+        (P.isPrimitiveRoot_hostRoot s).pow_eq_one
+  -- The Frobenius congruence makes the signed step followed by conjugation preserve `Q`.
+  have hpQ : (p : 𝓞 E) ∈ Q := by
+    dsimp only [Q, hostPadicPrime_def]
+    exact (ι.comp (P.hostEmbedding s u).toRingHom).natCast_p_mem_padicPrime p
+  have hstable : (σ.restrictScalars ℚ * c) • Q = Q := by
+    apply MulAction.mem_stabilizer_iff.mp
+    apply Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem (q := p ^ j)
+    intro z
+    have hdiv := (P.isPrimitiveRoot_hostRoot s).natCast_dvd_pow_sub_smul_complexConj_of_inert
+      (P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hp) hj σ hroot z
+    simpa only [neg_sub] using Q.neg_mem (Ideal.mem_of_dvd Q hdiv hpQ)
+  have hpartner : (σ.restrictScalars ℚ)⁻¹ • Q = c • Q := by
+    calc
+      _ = (σ.restrictScalars ℚ)⁻¹ • ((σ.restrictScalars ℚ * c) • Q) := by rw [hstable]
+      _ = _ := by rw [mul_smul, inv_smul_smul]
+  apply asIdeal_injective
+  rw [asIdeal_smul]
+  -- Fold the signed integer into `a`, restricted conjugation into `c`, and the ideal into `Q`
+  -- to use the equality `hpartner` proved for these abbreviations.
+  change (P.hostPadicPrime s p ι (u * P.placeOfInt s a)).asIdeal = c • Q
+  rw [← hpartner]
+  ext z
+  rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
+  simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
+    RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
+    AlgEquiv.restrictScalars_apply, σ, E]
+
+end TauCeti.OneSidedBound.Parameters

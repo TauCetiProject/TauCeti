@@ -228,7 +228,7 @@ private theorem ellipticOrbitMap_surjective
       Disjoint ((γ : PSL(2, ℝ)) • interior P.carrier) (interior P.carrier)) :
     Function.Surjective (σ.ellipticOrbitMap hmap hdisj) := by
   rintro ⟨q, hq⟩
-  induction q using Quotient.inductionOn' with | _ z =>
+  induction q using Quotient.inductionOn with | _ z =>
   have hz := (Γ.quotientMk_mem_ellipticOrbits_iff z).mp hq
   have hzbot : stabilizer Γ z ≠ ⊥ := (mem_freeLocus Γ ℍ).not.mp hz
   obtain ⟨w, hworb, hv | ⟨i, -, -, -, hpair, hfix, -⟩⟩ :=

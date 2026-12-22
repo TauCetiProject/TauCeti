@@ -265,7 +265,7 @@ theorem subsingleton_homotopyGroup_stiefel [FiniteDimensional ℝ E] {M : Type*}
 theorem pathConnectedSpace_stiefel [FiniteDimensional ℝ E] {k : ℕ} (h : k < finrank ℝ E) :
     PathConnectedSpace (stiefel E k) := by
   obtain ⟨v, hv⟩ := (nonempty_stiefel (E := E) (k := k)).2 h.le
-  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero ⟨v, hv⟩).2
+  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) ⟨v, hv⟩).2
     (subsingleton_homotopyGroup_stiefel (by simpa using h) ⟨v, hv⟩)
 
 /-- **Connectivity of the Stiefel sphere projection.** When `finrank ℝ E = n + 1` and `k ≤ n`,

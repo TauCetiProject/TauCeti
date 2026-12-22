@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
@@ -32,6 +33,12 @@ Unlike the interior estimate on compact sets
 (`PDE.exists_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_holderOnWith`),
 the constant is uniform over the whole space, and only `‖u‖_∞` remains among the lower-order
 terms.
+
+Dividing `a` by `λ` divides `L u` by `λ` and normalizes the ellipticity constants to `1` and
+`Λ / λ`. So both estimates also hold with a constant depending only on `n`, `α`, a bound for the
+ratio `Λ / λ` and a bound `M ≥ L / λ`, with `[L u]_α / λ` in place of `[L u]_α`
+(`TauCeti.PDE.exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul`,
+`TauCeti.PDE.exists_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul`).
 
 ## The argument
 
@@ -71,6 +78,9 @@ these inequalities need follows from `|u| ≤ N` and the Hölder bound
   global Schauder estimate in terms of `[L u]_α` and `‖u‖_∞` alone.
 * `TauCeti.PDE.exists_norm_le_of_sum_smul_fderiv_fderiv`: the same estimate for the norm of
   `CkHolderSpace 2 α`.
+* `TauCeti.PDE.exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul`
+  and `TauCeti.PDE.exists_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul`: the two estimates with
+  constants depending on `λ` and `Λ` only through a bound for `Λ / λ`.
 
 ## References
 
@@ -315,5 +325,88 @@ theorem exists_norm_le_of_sum_smul_fderiv_fderiv
   rw [CkHolderSpace.norm_eq, Fin.sum_univ_three]
   push_cast
   linarith
+
+/-! ### Normalizing the ellipticity constant
+
+Dividing the coefficients `a` by `λ > 0` divides `L u` by `λ` and turns the ellipticity constants
+`λ`, `Λ` into `1`, `Λ / λ`. The global estimates therefore hold with a constant depending on `λ` and
+`Λ` only through the ratio `Λ / λ`, once the Hölder constants of `a` and of `L u` are measured
+relative to `λ`. -/
+
+/-- The hypotheses of the global estimates for `a / λ`: if the entries of `a` are `α`-Hölder with
+constant `L ≤ M λ` and `L u` is `α`-Hölder with constant `K`, then the entries of `λ⁻¹ • a` are
+`α`-Hölder with constant `M`, and the operator of `λ⁻¹ • a` applied to `u` is `α`-Hölder with
+constant `K ‖λ⁻¹‖₊`. -/
+private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ} (hlam : 0 < lam)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {u : E → ℝ}
+    (hL : ∀ i j, HolderWith L α (fun x => a x i j)) (hLM : (L : ℝ) ≤ M * lam)
+    (hK : HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))) :
+    (∀ i j, HolderWith M α (fun x => (lam⁻¹ • a) x i j)) ∧
+      HolderWith (K * ‖lam⁻¹‖₊) α (fun x => ∑ i, ∑ j, (lam⁻¹ • a) x i j •
+        fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
+  refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono (mul_nnnorm_inv_le_of_le_mul hlam hLM), ?_⟩
+  rw [sum_smul_fderiv_fderiv_smul_coefficients]
+  exact hK.smul lam⁻¹
+
+/-- **The global Schauder estimate on the whole space, normalized by the ellipticity constant.**
+Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every bound `M` there
+is a constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the following property. Let
+`a` be a matrix-valued coefficient on `ℝ^{n+1}` which is uniformly elliptic and bounded with
+constants `λ ≤ Λ ≤ ratio · λ` (`UniformlyEllipticOn univ a λ Λ`) and globally `α`-Hölder entrywise
+with constant `L ≤ M λ`, and put `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu`. Let `u` be `C²` with `|u| ≤ N`, and with
+`D²u` globally `α`-Hölder (with any constant). If `L u` is globally `α`-Hölder with constant `K`,
+then `D²u` is globally `α`-Hölder with constant `C (K / λ + N)`, and `‖Du‖` and `‖D²u‖` are bounded
+by `C (K / λ + N)`.
+
+Replacing `a` by `a / λ` divides `L u` by `λ`, so the estimate is invariant under this
+normalization. Compare `exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv`,
+whose constant depends on `λ`, `Λ` and `L` separately. -/
+theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ} {L : ℝ≥0},
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, HolderWith L α (fun x => a x i j)) → (L : ℝ) ≤ M * lam →
+      ∀ {u : E → ℝ} {N K : ℝ≥0}, ContDiff ℝ 2 u → (∀ x, |u x| ≤ N) →
+      MemHolder α (iteratedFDeriv ℝ 2 u) →
+      HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) →
+      HolderWith (C * (K / lam + N)).toNNReal α (iteratedFDeriv ℝ 2 u) ∧
+        (∀ x, ‖fderiv ℝ u x‖ ≤ C * (K / lam + N)) ∧
+          ∀ x, ‖iteratedFDeriv ℝ 2 u x‖ ≤ C * (K / lam + N) := by
+  obtain ⟨C, hC⟩ :=
+    exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fderiv (n := n) hα hα1 1
+      ratio M
+  refine ⟨C, C.coe_nonneg, fun {a lam Lam L} hA hratio hL hLM {u N K} hu hN hmem hK => ?_⟩
+  have hlam := hA.pos
+  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hlam hL hLM hK
+  rw [← coe_mul_nnnorm_inv_eq_div hlam.le K, ← NNReal.coe_add, ← NNReal.coe_mul,
+    Real.toNNReal_coe]
+  exact hC (hA.inv_smul_of_le_mul hratio) hL' hu hN hmem hK'
+
+/-- **The global Schauder estimate in the `C_b^{2,α}` norm, normalized by the ellipticity
+constant.** Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every
+bound `M` there is a constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the following
+property. Let `a` be a matrix-valued coefficient on `ℝ^{n+1}` which is uniformly elliptic and
+bounded with constants `λ ≤ Λ ≤ ratio · λ` (`UniformlyEllipticOn univ a λ Λ`) and globally
+`α`-Hölder entrywise with constant `L ≤ M λ`, and put `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu`. Then every
+`u ∈ C_b^{2,α}(ℝ^{n+1})` with `|u| ≤ N`, for which `L u` is globally `α`-Hölder with constant `K`,
+satisfies `‖u‖_{C^{2,α}} ≤ C (K / λ + N)`. Compare `exists_norm_le_of_sum_smul_fderiv_fderiv`,
+whose constant depends on `λ`, `Λ` and `L` separately. -/
+theorem exists_norm_le_of_sum_smul_fderiv_fderiv_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ} {L : ℝ≥0},
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, HolderWith L α (fun x => a x i j)) → (L : ℝ) ≤ M * lam →
+      ∀ (u : CkHolderSpace 2 α E ℝ) {N K : ℝ≥0}, (∀ x, |u x| ≤ N) →
+      HolderWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) →
+      ‖u‖ ≤ C * (K / lam + N) := by
+  obtain ⟨C, hC⟩ := exists_norm_le_of_sum_smul_fderiv_fderiv (n := n) hα hα1 1 ratio M
+  refine ⟨C, C.coe_nonneg, fun {a lam Lam L} hA hratio hL hLM u N K hN hK => ?_⟩
+  have hlam := hA.pos
+  obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hlam hL hLM hK
+  refine (hC (hA.inv_smul_of_le_mul hratio) hL' u hN hK').trans_eq ?_
+  simp [abs_of_pos hlam, div_eq_mul_inv]
 
 end TauCeti.PDE

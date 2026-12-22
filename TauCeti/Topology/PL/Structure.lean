@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
 public import TauCeti.Topology.PL.Map
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex
+import TauCeti.Topology.PL.Simplicial
 
 /-!
 # PL structures
@@ -59,6 +61,8 @@ compact space with a triangulation by a combinatorial `n`-manifold carries a PL 
 * `TauCeti.PLStructure.isPLMap_id`, `TauCeti.PLStructure.IsPLMap.comp`,
   `TauCeti.PLStructure.IsPLMap.continuous`: piecewise-linear maps include the identity, compose,
   and are continuous.
+* `TauCeti.PLStructure.IsPLMap.symm`: the inverse of a piecewise-linear homeomorphism is piecewise
+  linear.
 * `TauCeti.PLStructure.isPLMap_map_left_iff`, `TauCeti.PLStructure.isPLMap_map_right_iff`,
   `TauCeti.PLStructure.isPLMap_map`: how piecewise linearity reads after transporting a PL
   structure, and that a homeomorphism is piecewise linear onto the structure it transports to.
@@ -235,6 +239,36 @@ theorem IsPLMap.continuous {s : PLStructure M m} {t : PLStructure N n} {f : M �
   have hg : Continuous fun y : Realization s.K => t.e.symm (f (s.e y)) :=
     (t.K.isClosedEmbedding_realization_coe (Set.toFinite _)).continuous_iff.mpr hcoord
   exact t.e.symm.comp_continuous_iff.mp (s.e.comp_continuous_iff'.mp hg)
+
+/-- **The inverse of a piecewise-linear homeomorphism is piecewise linear.** In barycentric
+coordinates a piecewise-linear homeomorphism is an injective PL map of the compact polyhedron of
+`s.K` onto that of `t.K`, and an inverse of such a map is piecewise affine on its image. -/
+theorem IsPLMap.symm {s : PLStructure M m} {t : PLStructure N n} {f : M ≃ₜ N}
+    (hf : s.IsPLMap t f) : t.IsPLMap s f.symm := by
+  -- The coordinate spaces are normed with the sup norm, which needs `Fintype` instances.
+  have := Fintype.ofFinite s.ι
+  have := Fintype.ofFinite t.ι
+  obtain ⟨F, hF, hFf⟩ := hf
+  obtain ⟨L, hLfin, hL⟩ := s.K.exists_space_eq_range_coe
+  -- `F` is injective on the coordinate image of `s.K`, since barycentric coordinates are.
+  have hinj : InjOn F (range fun y : Realization s.K => (y.val : s.ι → ℝ)) := by
+    rintro _ ⟨y, rfl⟩ _ ⟨y', rfl⟩ h
+    rw [hFf, hFf] at h
+    obtain rfl : y = y' := by simpa using Subtype.ext (DFunLike.coe_injective h)
+    rfl
+  -- `F` carries the coordinate image of `s.K` onto that of `t.K`.
+  have himage : F '' range (fun y : Realization s.K => (y.val : s.ι → ℝ)) =
+      range fun z : Realization t.K => (z.val : t.ι → ℝ) := by
+    rw [← range_comp, ← (s.e.trans (f.trans t.e.symm)).surjective.range_comp]
+    exact congrArg range (funext fun y => by simp [hFf])
+  obtain ⟨G, hG⟩ : ∃ G, LeftInvOn G F (range fun y : Realization s.K => (y.val : s.ι → ℝ)) :=
+    ⟨_, hinj.leftInvOn_invFunOn⟩
+  have hpa := Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn hLfin
+    (by rwa [hL]) (by rwa [hL])
+  rw [hL, himage] at hpa
+  refine ⟨G, hpa.isPLOn, fun z => ?_⟩
+  have hz : (z.val : t.ι → ℝ) = F (s.e.symm (f.symm (t.e z))).val := by simp [hFf]
+  rw [hz, hG (mem_range_self _)]
 
 /-- Transporting the source structure along `g` replaces the map by its composite with `g`. -/
 @[simp]

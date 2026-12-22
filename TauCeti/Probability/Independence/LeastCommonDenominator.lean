@@ -58,7 +58,7 @@ frequencies `t` at which `∑ k, (1 - cos (a k * t * w))` is small bring the dil
 public section
 
 open MeasureTheory ProbabilityTheory Metric Set Real
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -334,5 +334,41 @@ theorem iIndepFun.measureReal_abs_sum_mul_sub_le_le_of_ofReal_le_leastCommonDeno
           field_simp
           ring
   · exact measureReal_abs_sum_mul_sub_le_le_of_pos hξ hμ hb hb0 ha hγ hL hLa hα' v hε
+
+/-- A unit normal of least common denominator at least `L` gives a small-ball bound
+for the distance from a fixed subspace. The common law after doubling the coordinates
+has mass at most `1 - b` in every open unit ball. -/
+theorem iIndepFun.measureReal_infDist_lt_le_of_ofReal_le_leastCommonDenominator
+    {ξ : ι → Ω → ℝ} {μ : Measure ℝ} (hξ : iIndepFun ξ P)
+    (hμ : ∀ r, HasLaw (ξ r) μ P)
+    {b : ℝ} (hb : ∀ v, (μ.map (2 * ·)).real (ball v 1) ≤ 1 - b)
+    {U : Submodule ℝ (EuclideanSpace ℝ ι)} {x : EuclideanSpace ℝ ι}
+    (hx : x ∈ Uᗮ) (hx1 : ‖x‖ = 1) {α : ℝ≥0} {γ L : ℝ} (hγ : 0 < γ) (hL : 0 < L)
+    (hLCD : ENNReal.ofReal L ≤ TauCeti.leastCommonDenominator α γ x)
+    {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | infDist (WithLp.toLp 2 fun r ↦ ξ r ω) (U : Set _) < t} ≤
+      16 * π * (2 * t + L⁻¹) / (γ * √b) + 4 * exp (1 - α ^ 2 * b / 2) := by
+  have := hξ.isProbabilityMeasure
+  have hscaled := hξ.comp (fun _ ↦ (2 * ·)) (fun _ ↦ measurable_const.mul measurable_id)
+  have hscaledLaw (r : ι) : HasLaw (fun ω ↦ 2 * ξ r ω) (μ.map (2 * ·)) P :=
+    (hasLaw_map (measurable_const.mul measurable_id).aemeasurable).fun_comp (hμ r)
+  have hx0 : x ≠ 0 := by aesop
+  refine (measureReal_mono (s₂ := {ω | |(∑ r, x r * (2 * ξ r ω)) - 0| ≤ 2 * t}) ?_
+    (measure_ne_top _ _)).trans ?_
+  · intro ω hω
+    let y : EuclideanSpace ℝ ι := WithLp.toLp 2 fun r ↦ ξ r ω
+    have hinner : |⟪x, y⟫_ℝ| ≤ infDist y (U : Set _) := by
+      refine (le_infDist ⟨0, U.zero_mem⟩).2 fun z hz ↦ ?_
+      have hz0 : ⟪x, z⟫_ℝ = 0 := (Submodule.mem_orthogonal' _ _).1 hx z hz
+      simpa only [inner_sub_right, hz0, sub_zero, hx1, one_mul, dist_eq_norm] using
+        abs_real_inner_le_norm x (y - z)
+    have hsum : (∑ r, x r * (2 * ξ r ω)) = 2 * ⟪x, y⟫_ℝ := by
+      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun r _ ↦ by simp [y]; ring
+    rw [mem_ofPred_eq, hsum, sub_zero, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+    exact mul_le_mul_of_nonneg_left (hinner.trans (mem_ofPred.mp hω).le) (by norm_num)
+  · simpa only [hx1, mul_one, Function.comp_apply, sub_zero] using
+      hscaled.measureReal_abs_sum_mul_sub_le_le_of_ofReal_le_leastCommonDenominator
+        hscaledLaw hb hx0 hγ hL hLCD 0 (by positivity : 0 ≤ 2 * t)
 
 end ProbabilityTheory

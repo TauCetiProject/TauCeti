@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.KyFan
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
@@ -119,14 +120,7 @@ of its functional and vector. No Hilbert-space hypothesis is needed for this for
 @[simp]
 theorem nuclearENorm_smulRight (f : StrongDual 𝕜 E) (y : F) :
     (f.smulRight y).nuclearENorm = ‖f‖ₑ * ‖y‖ₑ := by
-  have hr : (f.smulRight y).rank ≤ 1 := by
-    calc
-      _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({y} : Set F)) :=
-        Submodule.rank_mono (by
-          rintro z ⟨x, rfl⟩
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton y)))
-      _ ≤ 1 := by simpa using rank_span_le ({y} : Set F)
-  rw [nuclearENorm_eq_kyFanGauge_of_rank_le _ hr]
+  rw [nuclearENorm_eq_kyFanGauge_of_rank_le _ (f.rank_smulRight_le y)]
   simp [eNorm_eq_nnNorm, nnNorm_smulRight_apply]
 
 /-- Finite-rank operators have finite nuclear gauge. -/

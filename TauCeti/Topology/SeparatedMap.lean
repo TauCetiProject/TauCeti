@@ -33,6 +33,10 @@ Hausdorff total space, two sections over a preconnected set that are continuous 
 agree at one of its points agree on all of it (`IsSeparatedMap.eqOn_of_leftInvOn`). Two lifts of a
 map injective on a preconnected set, different at one of its points, have disjoint images on it
 (`IsSeparatedMap.disjoint_image_of_eqOn_comp`).
+A continuous section of a continuous, separated, locally injective map with preconnected total
+space is a two-sided inverse (`IsSeparatedMap.leftInverse_of_rightInverse`), so such a map is a
+homeomorphism as soon as it has a continuous section
+(`IsSeparatedMap.isHomeomorph_of_rightInverse`).
 
 ## References
 
@@ -170,5 +174,23 @@ theorem IsSeparatedMap.disjoint_image_of_eqOn_comp {A : Type*} [TopologicalSpace
   -- Both lifts lie over `f b = f c`, so `b = c`, and the lifts agree at `b`, hence everywhere.
   obtain rfl : c = b := hf hc hb (((he₂ hc).symm.trans (congrArg p hcb)).trans (he₁ hb))
   exact hne (sep.eqOn_of_comp_eqOn hinj hS h₁ h₂ (he₁.trans he₂.symm) hb hcb.symm ha)
+
+/-- A continuous section `s` of a continuous, separated, locally injective map `p` with
+preconnected total space is a two-sided inverse: if `p ∘ s = id`, then `s ∘ p = id` as well. -/
+theorem IsSeparatedMap.leftInverse_of_rightInverse [TopologicalSpace B] [PreconnectedSpace E]
+    (sep : IsSeparatedMap p) (hinj : IsLocallyInjective p) (hp : Continuous p) {s : B → E}
+    (hs : Continuous s) (h : Function.RightInverse s p) : Function.LeftInverse s p := fun e ↦
+  -- `s ∘ p` and `id` both lift `p` through `p`, and they agree at the point `s (p e)`.
+  congrFun (sep.eq_of_comp_eq hinj (g₁ := s ∘ p) (g₂ := id) (hs.comp hp) continuous_id
+    (funext fun e' ↦ h (p e')) (s (p e)) (congrArg s (h (p e)))) e
+
+/-- A continuous, separated, locally injective map with preconnected total space that has a
+continuous section is a homeomorphism, with inverse the section. This applies to covering maps,
+which are separated (`IsCoveringMap.isSeparatedMap`) and locally injective. -/
+theorem IsSeparatedMap.isHomeomorph_of_rightInverse [TopologicalSpace B] [PreconnectedSpace E]
+    (sep : IsSeparatedMap p) (hinj : IsLocallyInjective p) (hp : Continuous p) {s : B → E}
+    (hs : Continuous s) (h : Function.RightInverse s p) : IsHomeomorph p :=
+  isHomeomorph_iff_exists_inverse.2
+    ⟨hp, s, sep.leftInverse_of_rightInverse hinj hp hs h, h, hs⟩
 
 end IsLocallyInjective

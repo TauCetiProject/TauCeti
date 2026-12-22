@@ -18,10 +18,18 @@ with respect to a nonzero measure `μ` and `u` has finite `Lᵖ(μ)` seminorm, t
 seminorms of both sides gives `t ≤ μ(X)^{-1/p} ‖u‖_{Lᵖ(μ)}`
 (`MeasureTheory.le_toReal_eLpNorm_div_of_ae_le`).
 
+Under a probability measure the factor `μ(X)^{1/p}` is `1`, so a constant `c` has `Lᵖ(μ)`
+seminorm `‖c‖` (`MeasureTheory.eLpNorm_const_of_isProbabilityMeasure`).
+
 Applied to `‖c‖ - A`, this is the averaging step that turns an almost-everywhere oscillation bound
 `dist c (u y) ≤ A` with respect to a nonzero measure `μ` into a bound on `‖c‖`: if `u` has finite
 `Lᵖ(μ)` seminorm, then `‖c‖ ≤ A + ‖u‖_{Lᵖ(μ)} / μ(X)^{1/p}`
 (`MeasureTheory.norm_le_add_toReal_eLpNorm_div_of_ae_dist_le`).
+
+Restricting to a singleton `{y}`, on which `u` is the constant `u y`, gives the pointwise bound
+`‖u y‖ μ({y})^{1/p} ≤ ‖u‖_{Lᵖ(μ)}` for `p ≠ 0, ∞`
+(`MeasureTheory.enorm_mul_measure_singleton_rpow_le_eLpNorm`). It controls the values of `u` at
+the atoms of `μ`, such as the points of a finite discrete space.
 
 For a planar disc `B(x, r) ⊆ ℂ` of radius `r > 0`, whose area `π r²` is at least `r²`, if `u` has
 finite `Lᵖ(B(x, r))` seminorm and `t ≤ ‖u y‖` almost everywhere on `B(x, r)`, then
@@ -36,6 +44,13 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [SeminormedAddCommGroup F] {p : ℝ≥0∞}
+
+/-- **A constant under a probability measure.** For `p ≠ 0`, a constant function has `Lᵖ(μ)`
+seminorm equal to the norm of its value when `μ` is a probability measure. -/
+@[simp]
+theorem eLpNorm_const_of_isProbabilityMeasure {E : Type*} [TopologicalSpace E] [ENorm E]
+    [IsProbabilityMeasure μ] (c : E) (hp : p ≠ 0) : eLpNorm (fun _ : X ↦ c) p μ = ‖c‖ₑ := by
+  rw [eLpNorm_const c hp (IsProbabilityMeasure.ne_zero μ), measure_univ, ENNReal.one_rpow, mul_one]
 
 /-- **A constant bounded by `‖u‖` almost everywhere.** Let `p ≠ 0`, let `μ` be a nonzero
 measure and let `u` have finite `Lᵖ(μ)` seminorm. If `t ≤ ‖u y‖` for almost every `y`, then
@@ -73,6 +88,18 @@ theorem norm_le_add_toReal_eLpNorm_div_of_ae_dist_le (hp : p ≠ 0) (h0 : μ ≠
       rw [dist_eq_norm] at hy
       linarith [norm_sub_norm_le c (u y)]
   linarith [le_toReal_eLpNorm_div_of_ae_le hp h0 hu hbound]
+
+/-- **The value at a point is bounded by the `Lᵖ` seminorm.** For `p ≠ 0, ∞` and a point `y` of a
+space with measurable singletons, `‖u y‖ μ({y})^{1/p} ≤ ‖u‖_{Lᵖ(μ)}`. -/
+theorem enorm_mul_measure_singleton_rpow_le_eLpNorm [MeasurableSingletonClass X] (hp : p ≠ 0)
+    (hp_top : p ≠ ∞) (u : X → F) (y : X) :
+    ‖u y‖ₑ * μ {y} ^ (1 / p.toReal) ≤ eLpNorm u p μ :=
+  calc ‖u y‖ₑ * μ {y} ^ (1 / p.toReal) = eLpNorm (fun _ ↦ u y) p (μ.restrict {y}) := by
+        rw [eLpNorm_const' _ hp hp_top, Measure.restrict_apply_univ]
+    _ = eLpNorm u p (μ.restrict {y}) := eLpNorm_congr_ae <| by
+        filter_upwards [ae_restrict_mem (measurableSet_singleton y)] with z hz
+        rw [Set.mem_singleton_iff.1 hz]
+    _ ≤ eLpNorm u p μ := eLpNorm_mono_measure _ Measure.restrict_le_self
 
 end MeasureTheory
 

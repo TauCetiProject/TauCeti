@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import Mathlib.CategoryTheory.Conj
 

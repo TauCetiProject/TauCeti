@@ -101,11 +101,11 @@ private theorem tensorComponent_smul (d : ι) (a : A) (m : M) (n : N) :
   classical
   induction a using Decomposition.inductionOn 𝒜 with
   | zero => simp
-  | add a a' ha ha' => simp only [add_smul, map_add, AddMonoidHom.add_apply, ha, ha']
+  | add a a' ha ha' => simp only [add_smul, map_add, _root_.add_apply, ha, ha']
   | @homogeneous i a =>
   induction m using Decomposition.inductionOn G.piece with
   | zero => simp
-  | add m m' hm hm' => simp only [smul_add, map_add, AddMonoidHom.add_apply, hm, hm']
+  | add m m' hm hm' => simp only [smul_add, map_add, _root_.add_apply, hm, hm']
   | @homogeneous p m =>
   induction n using Decomposition.inductionOn H.piece with
   | zero => simp
@@ -187,10 +187,12 @@ theorem tensorProductOver_piece_le_of_add_eq {d : ι} {C : Submodule k (M ⊗[A]
   rw [tensorProductOver_piece, Submodule.map_le_iff_le_comap]
   exact G.tensorProduct_piece_le_of_add_eq H fun p q hpq m hm n hn ↦ h p q hpq m hm n hn
 
-/-- An `A`-linear map out of `M ⊗[A] N` that shifts the degree of every homogeneous pure tensor
-by `s` is homogeneous of degree `s`. -/
-theorem isHomogeneous_of_tmul_mem_tensorProductOver {Q : Type*} [AddCommMonoid Q] [Module k Q]
-    [Module A Q] [IsScalarTower k A Q] (𝓠 : ι → Submodule k Q) (f : M ⊗[A] N →ₗ[A] Q) (s : ι)
+/-- A linear map out of `M ⊗[A] N` that shifts the degree of every homogeneous pure tensor by `s`
+is homogeneous of degree `s`. The map may be linear over any scalars compatible with `k`, such as
+`A` or an `A`-algebra acting on the left factor. -/
+theorem isHomogeneous_of_tmul_mem_tensorProductOver {R Q : Type*} [Semiring R] [AddCommMonoid Q]
+    [Module k Q] [Module R (M ⊗[A] N)] [Module R Q] [LinearMap.CompatibleSMul (M ⊗[A] N) Q k R]
+    (𝓠 : ι → Submodule k Q) (f : M ⊗[A] N →ₗ[R] Q) (s : ι)
     (hf : ∀ {p q : ι} {m : M} {n : N}, m ∈ G.piece p → n ∈ H.piece q →
       f (m ⊗ₜ[A] n) ∈ 𝓠 (p + q + s)) :
     LinearMap.IsHomogeneous f (G.tensorProductOver 𝒜 H).piece 𝓠 s :=
@@ -220,7 +222,7 @@ theorem isHomogeneous_comm_tensorProductOver :
     LinearMap.IsHomogeneous (TensorProduct.comm A M N).toLinearMap
       (G.tensorProductOver 𝒜 H).piece (H.tensorProductOver 𝒜 G).piece 0 :=
   G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 H _ _ _ fun {p q _ _} hm hn ↦ by
-    rw [LinearEquiv.coe_coe, comm_tmul, add_zero, add_comm]
+    rw [LinearEquiv.coe_toLinearMap, comm_tmul, add_zero, add_comm]
     exact H.tmul_mem_tensorProductOver 𝒜 G hn hm
 
 /-- Reassociating a triple tensor product over `A` preserves total degree. -/
@@ -236,7 +238,8 @@ theorem isHomogeneous_assoc_tensorProductOver :
       rw [add_zero]
       refine (G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 H _ f q
         fun {p₁ p₂ m n} hm hn ↦ ?_).map_mem hx
-      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_coe, assoc_tmul,
+      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_toLinearMap,
+          assoc_tmul,
         add_assoc]
       exact G.tmul_mem_tensorProductOver 𝒜 _ hm (H.tmul_mem_tensorProductOver 𝒜 K hn hr)
 
@@ -253,7 +256,7 @@ theorem isHomogeneous_lid_tensorProductOver :
   (ofDecomposition 𝒜).isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 G _ _ _
     fun {p q a m} ha hm ↦ by
       rw [ofDecomposition_piece] at ha
-      rw [LinearEquiv.coe_coe, lid_tmul, add_zero]
+      rw [LinearEquiv.coe_toLinearMap, lid_tmul, add_zero]
       exact SetLike.GradedSMul.smul_mem ha hm
 
 /-- The right unit isomorphism `M ⊗[A] A ≃ M`, `m ⊗ a ↦ a • m`, preserves total degree. -/
@@ -263,7 +266,7 @@ theorem isHomogeneous_rid_tensorProductOver :
   G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 (ofDecomposition 𝒜) _ _ _
     fun {p q m a} hm ha ↦ by
       rw [ofDecomposition_piece] at ha
-      rw [LinearEquiv.coe_coe, rid_tmul, add_zero, add_comm]
+      rw [LinearEquiv.coe_toLinearMap, rid_tmul, add_zero, add_comm]
       exact SetLike.GradedSMul.smul_mem ha hm
 
 end Unit

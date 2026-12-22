@@ -14,12 +14,13 @@ public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
 The Young permutation module `M^μ` has a basis indexed by the `μ`-tabloids, and the bilinear form
 declaring that basis orthonormal is the **tabloid form**.  It is the specialisation to `M^μ` of the
 invariant form on a permutation representation. Over every commutative ring it is symmetric and
-  preserved
-by the symmetric group. The rational specialization is positive definite, so the orthogonal
-complement of a rational subrepresentation of `M^μ` is a complement.
+preserved by the symmetric group. The rational specialization is positive definite, so the
+orthogonal complement of a rational subrepresentation of `M^μ` is a complement: this is
+`TauCeti.isCompl_orthogonalSubrepresentation` for the permutation form, which applies to `M^μ`
+directly.
 
 This file names the form, reads it on the tabloid basis and on coset representatives, and records
-the two statements that the theory of Specht modules uses: invariance under the symmetric group and
+its invariance under the symmetric group, which the theory of Specht modules uses together with
 complementation.  The orthogonality relation itself is the tool behind James's submodule theorem,
 which compares a submodule of `M^μ` with the orthogonal complement of the Specht module inside it.
 
@@ -35,8 +36,6 @@ which compares a submodule of `M^μ` with the orthogonal complement of the Spech
   `1` or to `0` according to whether the permutations differ by an element of the Young subgroup.
 * `TauCeti.tabloidForm_invariant`: the symmetric group acts on `M^μ` by isometries of the tabloid
   form.
-* `TauCeti.isCompl_orthogonalSubrepresentation_permutationModule`: a subrepresentation of `M^μ` is
-  complemented by its orthogonal complement.
 
 ## References
 
@@ -93,13 +92,5 @@ theorem tabloidForm_invariant (σ : Equiv.Perm (Fin n))
       μ).ρ σ w) =
       tabloidForm (R := R) μ v w :=
   permutationForm_ofMulAction_invariant σ v w
-
-/-- **Invariant orthogonal complements in `M^μ`.**  A subrepresentation of the Young permutation
-module is complemented by its orthogonal complement for the tabloid form.  Unlike the complement
-produced by Maschke's theorem, this one is canonical: it is cut out by an explicit pairing. -/
-theorem isCompl_orthogonalSubrepresentation_permutationModule
-    (σ : Subrepresentation (permutationModule (R := ℚ) μ).ρ) :
-    IsCompl σ (orthogonalSubrepresentation σ) :=
-  isCompl_orthogonalSubrepresentation σ
 
 end TauCeti

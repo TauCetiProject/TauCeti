@@ -47,15 +47,6 @@ namespace TauCeti.Contour
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-omit [NormedSpace ℂ E] [CompleteSpace E] in
-/-- If pairwise disjoint closed discs `closedBall ρ r'` (`ρ ∈ P`) lie in `U` and `f` is continuous
-on `U \ P`, then `f` is circle integrable on `C(ρ, r)` for every `ρ ∈ P` and `0 < r ≤ r'`. -/
-private theorem circleIntegrable_of_closedBall_subset {f : ℂ → E} {P : Finset ℂ} {U : Set ℂ}
-    {r r' : ℝ} (hr : 0 < r) (hrr' : r ≤ r') (hP' : ∀ ρ ∈ P, closedBall ρ r' ⊆ U)
-    (hdisj' : (P : Set ℂ).Pairwise fun ρ ρ' ↦ Disjoint (closedBall ρ r') (closedBall ρ' r'))
-    (hc : ContinuousOn f (U \ P)) : ∀ ρ ∈ P, CircleIntegrable f ρ r := fun _ hρ ↦
-  (continuousOn_sphere_of_closedBall_subset hr hrr' hP' hdisj' hc hρ).circleIntegrable hr.le
-
 /-- The singularity-removed gluing of
 `f - ∑ ρ ∈ P, (2πi)⁻¹ • ∮ w in C(ρ, r), (z - w)⁻¹ • f w`: inside each closed disc
 `closedBall ρ r` (`ρ ∈ P`) it uses the interior Cauchy integral over `C(ρ, r')` minus the
@@ -122,7 +113,7 @@ private theorem gluedRegular_eq_on_ball {f : ℂ → E} {P : Finset ℂ} {U : Se
       · exact hzr hz'
       · exact disjoint_left.1 (hdisj' hρ hρ' hne.symm) (ball_subset_closedBall hz)
           (closedBall_subset_closedBall hrr'.le hz')
-    have hsub := sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq hr countable_empty
+    have hsub := sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq hr.le countable_empty
       ⟨hz, hzr⟩
       (hd.continuousOn.mono fun w hw ↦
         hsub_ann ⟨hw.1, fun heq ↦ hw.2 (heq ▸ mem_ball_self hr)⟩)
@@ -148,12 +139,11 @@ private theorem differentiableAt_gluedRegular_of_mem_ball {f : ℂ → E}
         (hcont_r'.circleIntegrable hr'.le) hz').differentiableAt.const_smul _
   have hsum : DifferentiableAt ℂ
       (fun s ↦ ∑ ρ' ∈ P.erase ρ, (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ', r), (s - w)⁻¹ • f w) z :=
-    differentiableAt_sum_exteriorCauchy hr.le (fun ρ' hρ' ↦
-      circleIntegrable_of_closedBall_subset hr hrr'.le hP' hdisj' hd.continuousOn ρ'
-        (Finset.mem_of_mem_erase hρ')) fun ρ' hρ' hzr' ↦
-        disjoint_left.1 (hdisj' hρ (Finset.mem_of_mem_erase hρ')
-          (Finset.ne_of_mem_erase hρ').symm) (ball_subset_closedBall hz)
-          (closedBall_subset_closedBall hrr'.le hzr')
+    differentiableAt_sum_exteriorCauchy fun ρ' hρ' hzr' ↦
+      disjoint_left.1 (hdisj' hρ (Finset.mem_of_mem_erase hρ')
+        (Finset.ne_of_mem_erase hρ').symm) (ball_subset_closedBall hz)
+        (closedBall_subset_closedBall hrr'.le
+          (sphere_subset_closedBall (abs_of_pos hr ▸ hzr')))
   exact (hint.sub hsum).congr_of_eventuallyEq <|
     Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hz)
       (gluedRegular_eq_on_ball hr hrr' hU hP' hdisj' hd hρ)
@@ -179,9 +169,8 @@ private theorem continuousOn_gluedRegular {D : Set ℂ} {r r' : ℝ} (hr : 0 < r
     have hloc : ContinuousWithinAt
         (fun s ↦ f s - ∑ ρ ∈ P, (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ, r), (s - w)⁻¹ • f w) D z :=
       ((hc.continuousWithinAt ⟨hz, hzP⟩).mono_of_mem_nhdsWithin hDP).sub
-        (differentiableAt_sum_exteriorCauchy hr.le
-          (circleIntegrable_of_closedBall_subset hr hrr'.le hP' hdisj' hd.continuousOn)
-          hex).continuousAt.continuousWithinAt
+        (differentiableAt_sum_exteriorCauchy fun ρ hρ hzs ↦
+          hex ρ hρ (sphere_subset_closedBall (abs_of_pos hr ▸ hzs))).continuousAt.continuousWithinAt
     have heq := gluedRegular_eventuallyEq_out (f := f) (r' := r') hex
     exact hloc.congr_of_eventuallyEq (nhdsWithin_le_nhds heq) heq.eq_of_nhds
 
@@ -202,8 +191,8 @@ private theorem differentiableOn_gluedRegular {D : Set ℂ} {r r' : ℝ}
         (fun s ↦ f s - ∑ ρ ∈ P, (2 * π * I : ℂ)⁻¹ • ∮ w in C(ρ, r), (s - w)⁻¹ • f w) z :=
       (hd.differentiableAt ((isOpen_interior.sdiff P.finite_toSet.isClosed).mem_nhds
         ⟨hz, fun hzP ↦ hex z hzP (mem_closedBall_self hr.le)⟩)).sub
-        (differentiableAt_sum_exteriorCauchy hr.le
-          (circleIntegrable_of_closedBall_subset hr hrr'.le hP' hdisj' hd.continuousOn) hex)
+        (differentiableAt_sum_exteriorCauchy fun ρ hρ hzs ↦
+          hex ρ hρ (sphere_subset_closedBall (abs_of_pos hr ▸ hzs)))
     exact (hloc.congr_of_eventuallyEq
       (gluedRegular_eventuallyEq_out (r' := r') hex)).differentiableWithinAt
 

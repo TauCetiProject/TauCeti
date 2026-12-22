@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.NumberTheory.Modular.Level
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
 import TauCeti.Algebra.Group.Hom.Lift
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Combinatorics.PermutationTriple.Decidable
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Congruence subgroups through their coset actions
@@ -27,10 +25,10 @@ the cosets: this is the principle behind Hsu's congruence test.
 
 For `Γ' ≤ PSL(2, ℤ)` with full preimage `±Γ' = Γ'.liftSL`, the modulus is a multiple of the
 general level `N` of `Γ'`, the order of `σinf`, and the finite group is
-`Q_M = SL(2, ℤ/M) / ⟨-1⟩`. In terms of the modular triple `(σ0, σ1, σinf)`, the coset permutations
-of `T` and `T′` are `σinf` and `σ0 * σ1`. Read pointwise, `±Γ'` is noncongruence exactly when
-some `γ ∈ Γ(M)` moves the base coset; such a `γ`, with its action, is a finite certificate of
-noncongruence.
+`TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod M) = SL(2, ℤ/M) / ⟨-1⟩` (`Q_M`). In terms of the
+modular triple `(σ0, σ1, σinf)`, the coset permutations of `T` and `T′` are `σinf` and `σ0 * σ1`.
+Read pointwise, `±Γ'` is noncongruence exactly when some `γ ∈ Γ(M)` moves the base coset; such a
+`γ`, with its action, is a finite certificate of noncongruence.
 
 The certificate is exercised on the connected triple `indexEightTriple` of degree `8`, with
 `σ1 = (2 3)(4 5)(6 7)` and `σinf = (0 1 3 5 4 7 6 2)`: the matrix `!![73, -32; 16, -7] ∈ Γ(8)`,
@@ -50,8 +48,9 @@ its index `8` divides the order `192` of `Q_8` and the order obstruction is sile
   `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff_existsUnique_comp_eq`,
   `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff_exists_map_T_tPrime`: `±Γ'` is a
   congruence subgroup iff `Γ(M)` acts trivially on the cosets of `Γ'`, iff the coset action factors
-  through `Q_M`, iff some homomorphism `Q_M → Perm (Fin n)` sends `T` and `T′` to `σinf` and
-  `σ0 * σ1`, for `M` a nonzero multiple of the general level.
+  through `TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod M)` via `psl2zToSignedQuotient M`, iff some
+  homomorphism `SignedQuotient (Fin 2) (ZMod M) → Perm (Fin n)` sends the images of `T` and `T′`
+  to `σinf` and `σ0 * σ1`, for `M` a nonzero multiple of the general level.
 * `TauCeti.ModularGroup.not_isCongruenceSubgroup_liftSL_iff_exists_mem_Gamma`: noncongruence
   witnesses in `Γ(M)` moving the base coset.
 * `TauCeti.ModularGroup.not_isCongruenceSubgroup_liftSL_of_modularTriple_eq_indexEightTriple`,
@@ -118,10 +117,8 @@ core of the full preimage `±Γ' = Γ'.liftSL`. -/
 theorem ker_permutationRepresentation_comp_mk' {β : Type*} (e : PSL(2, ℤ) ⧸ Γ' ≃ β) :
     (e.permutationRepresentation.comp (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).ker =
       Γ'.liftSL.normalCore := by
-  rw [← MonoidHom.comap_ker, Equiv.ker_permutationRepresentation_quotient, Subgroup.liftSL_def,
-    Subgroup.normalCore_comap_of_forall_exists_mul_eq]
-  exact fun g ↦
-    (QuotientGroup.mk'_surjective _ g).imp fun _ hx ↦ ⟨1, one_mem _, by rw [mul_one, hx]⟩
+  rw [← MonoidHom.comap_ker, Equiv.ker_permutationRepresentation_quotient,
+    ← Subgroup.liftSL_def, Subgroup.normalCore_liftSL]
 
 omit [NeZero M] in
 /-- `Γ(M)` lies in the full preimage of `Γ'` exactly when it acts trivially on the cosets of
@@ -142,37 +139,44 @@ theorem isCongruenceSubgroup_liftSL_iff_forall_mem_Gamma (hM : generalLevel Γ' 
     IsCongruenceSubgroup Γ'.liftSL ↔
       ∀ γ ∈ Gamma M, e.permutationRepresentation (γ : PSL(2, ℤ)) = 1 := by
   rw [isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM, Gamma_le_liftSL_iff Γ' e]
-  simp only [IsConcreteLE.le_iff, MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, MonoidHom.comp_apply,
+      QuotientGroup.mk'_apply]
 
-/-- **Congruence as factorization through `Q_M = SL(2, ℤ/M) / ⟨-1⟩`.** For `M ≠ 0` a multiple of
-the general level of `Γ' ≤ PSL(2, ℤ)`, the full preimage `±Γ'` is a congruence subgroup exactly
-when the action of `SL(2, ℤ)` on the cosets of `Γ'` factors through the reduction
-`SL(2, ℤ) → Q_M`; the factorization is then unique. -/
+/-- **Congruence as factorization through `SignedQuotient (Fin 2) (ZMod M)`.** For `M ≠ 0` a
+multiple of the general level of `Γ' ≤ PSL(2, ℤ)`, the full preimage `±Γ'` is a congruence subgroup
+exactly when the action of `PSL(2, ℤ)` on the cosets of `Γ'` factors through
+`TauCeti.CongruenceSubgroup.psl2zToSignedQuotient M`; the factorization is then unique. -/
 theorem isCongruenceSubgroup_liftSL_iff_existsUnique_comp_eq (hM : generalLevel Γ' e ∣ M) :
     IsCongruenceSubgroup Γ'.liftSL ↔
-      ∃! φ : SL(2, ZMod M) ⧸ Subgroup.zpowers (-1) →* Perm (Fin n),
-        φ.comp ((QuotientGroup.mk' _).comp (map (Int.castRingHom (ZMod M)))) =
-          e.permutationRepresentation.comp (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))) := by
-  rw [MonoidHom.existsUnique_comp_eq_iff_ker_le _ _ mk'_comp_map_intCast_zmod_surjective,
-    isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM, Gamma_le_liftSL_iff Γ' e,
-    ker_mk'_comp_map_intCast_zmod, sup_le_iff, iff_self_and]
-  -- `-1` has trivial class in `PSL(2, ℤ)`, so it acts trivially on the cosets of `Γ'`
-  exact fun _ ↦ (Subgroup.zpowers_le).mpr (by simp)
+      ∃! φ : TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod M) →* Perm (Fin n),
+        φ.comp (TauCeti.CongruenceSubgroup.psl2zToSignedQuotient M) =
+          e.permutationRepresentation := by
+  rw [MonoidHom.existsUnique_comp_eq_iff_ker_le _ _
+      (TauCeti.CongruenceSubgroup.psl2zToSignedQuotient_surjective M),
+    TauCeti.CongruenceSubgroup.ker_psl2zToSignedQuotient,
+    Equiv.ker_permutationRepresentation_quotient, Subgroup.normal_le_normalCore,
+    TauCeti.CongruenceSubgroup.GammaProjective_le_iff,
+    isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM]
 
 /-- **Congruence through the generators `T` and `T′`**, the form of Hsu's test. For `M ≠ 0` a
 multiple of the general level of `Γ' ≤ PSL(2, ℤ)`, the full preimage `±Γ'` is a congruence
-subgroup exactly when some homomorphism `Q_M = SL(2, ℤ/M) / ⟨-1⟩ → Perm (Fin n)` sends the classes
-of `T` and `T′ = !![1, 0; 1, 1]` to `σinf` and `σ0 * σ1`. -/
+subgroup exactly when some homomorphism `SignedQuotient (Fin 2) (ZMod M) →* Perm (Fin n)` sends
+the images of `T` and `T′ = !![1, 0; 1, 1]` under `psl2zToSignedQuotient M` to `σinf` and
+`σ0 * σ1`. -/
 theorem isCongruenceSubgroup_liftSL_iff_exists_map_T_tPrime (hM : generalLevel Γ' e ∣ M) :
     IsCongruenceSubgroup Γ'.liftSL ↔
-      ∃ φ : SL(2, ZMod M) ⧸ Subgroup.zpowers (-1) →* Perm (Fin n),
-        φ (map (Int.castRingHom (ZMod M)) T) = permT Γ' e ∧
-          φ (map (Int.castRingHom (ZMod M)) tPrime) =
+      ∃ φ : TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod M) →* Perm (Fin n),
+        φ (TauCeti.CongruenceSubgroup.psl2zToSignedQuotient M (T : PSL(2, ℤ))) = permT Γ' e ∧
+          φ (TauCeti.CongruenceSubgroup.psl2zToSignedQuotient M (tPrime : PSL(2, ℤ))) =
             (modularTriple Γ' e).σ0 * (modularTriple Γ' e).σ1 := by
-  rw [isCongruenceSubgroup_liftSL_iff_existsUnique_comp_eq hM,
-    existsUnique_comp_eq_iff_exists_map_T_tPrime mk'_comp_map_intCast_zmod_surjective,
+  rw [isCongruenceSubgroup_liftSL_iff_existsUnique_comp_eq hM]
+  simp_rw [← MonoidHom.cancel_right (QuotientGroup.mk'_surjective (Subgroup.center SL(2, ℤ))),
+    MonoidHom.comp_assoc]
+  rw [existsUnique_comp_eq_iff_exists_map_T_tPrime
+      ((TauCeti.CongruenceSubgroup.psl2zToSignedQuotient_surjective M).comp
+        (QuotientGroup.mk'_surjective _)),
     ← permutationRepresentation_coe_tPrime, permT, modularTriple_σinf]
-  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  rfl
 
 /-- **Noncongruence witnesses.** For `M ≠ 0` a multiple of the general level of `Γ' ≤ PSL(2, ℤ)`,
 the full preimage `±Γ'` is not a congruence subgroup exactly when some `γ ∈ Γ(M)` moves the base
@@ -182,7 +186,7 @@ theorem not_isCongruenceSubgroup_liftSL_iff_exists_mem_Gamma (hM : generalLevel 
       ∃ γ ∈ Gamma M,
         e.permutationRepresentation (γ : PSL(2, ℤ)) (e ((1 : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) ≠
           e ((1 : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ') := by
-  rw [isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM, IsConcreteLE.not_le_iff_exists]
+  rw [isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM, not_le_iff_exists_mem_notMem]
   simp [Equiv.permutationRepresentation_apply, QuotientGroup.eq, Subgroup.mem_liftSL]
 
 end PSL

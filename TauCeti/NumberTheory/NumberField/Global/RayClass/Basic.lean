@@ -344,6 +344,14 @@ fractional ideal.** -/
   simp only [QuotientGroup.mk'_apply, FractionalIdeal.canonicalEquiv_self,
     RingEquiv.coe_mulEquiv_refl, hmap]
 
+/-- Every ray class of the trivial modulus corresponds under `oneEquivClassGroup` to the inverse
+class `[I]⁻¹` of some invertible fractional ideal `I`. -/
+theorem exists_oneEquivClassGroup_symm_eq (c : RayClassGroup (Modulus.one K)) :
+    ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, oneEquivClassGroup.symm (ClassGroup.mk K I)⁻¹ = c := by
+  obtain ⟨J, hJ⟩ := ClassGroup.mk0_surjective (oneEquivClassGroup c)⁻¹
+  refine ⟨FractionalIdeal.mk0 K J, ?_⟩
+  rw [ClassGroup.mk_mk0, hJ, inv_inv, MulEquiv.symm_apply_apply]
+
 /-- At the trivial modulus the integral ideals prime to the modulus are the nonzero integral
 ideals. -/
 noncomputable def integralIdealsPrimeToOneEquiv :

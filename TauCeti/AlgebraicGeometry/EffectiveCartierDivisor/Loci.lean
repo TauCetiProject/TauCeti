@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Subfunctor.Equalizer
 

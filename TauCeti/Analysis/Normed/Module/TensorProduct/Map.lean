@@ -38,6 +38,9 @@ On the dual of `E'`, the operator induced by `map f g u` is
 * `TauCeti.ProjectiveTensor.norm_mapL_le` and `TauCeti.InjectiveTensor.norm_mapL_le`:
   `‖mapL f g‖ ≤ ‖f‖ * ‖g‖`.
 * `TauCeti.ProjectiveTensor.mapL_comp` and `TauCeti.InjectiveTensor.mapL_comp`: functoriality.
+* `TauCeti.ProjectiveTensor.mapL_id_comp_tmulL_flip` and
+  `TauCeti.ProjectiveTensor.mapL_id_comp_tmulL`: `f ⊗ 1` and `1 ⊗ g` act on pure tensors through
+  the factor they do not fix.
 * `TauCeti.ProjectiveTensor.toInjectiveTensor_comp_mapL`: naturality of the contraction from the
   projective to the injective tensor product.
 
@@ -190,6 +193,19 @@ noncomputable def mapLBilinear :
 
 @[simp] theorem mapLBilinear_apply (f : E →L[𝕜] E') (g : F →L[𝕜] F') :
     mapLBilinear 𝕜 E E' F F' f g = mapL f g := (rfl)
+
+/-- `f ⊗ 1` intertwines `· ⊗ y` with `f`: `(f ⊗ 1) (x ⊗ y) = f x ⊗ y`. -/
+theorem mapL_id_comp_tmulL_flip (f : E →L[𝕜] E') (y : F) :
+    mapL f (ContinuousLinearMap.id 𝕜 F) ∘L (tmulL 𝕜 E F).flip y = (tmulL 𝕜 E' F).flip y ∘L f := by
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, tmulL_apply,
+    mapL_tmul, ContinuousLinearMap.id_apply]
+
+/-- `1 ⊗ g` intertwines `x ⊗ ·` with `g`: `(1 ⊗ g) (x ⊗ y) = x ⊗ g y`. -/
+theorem mapL_id_comp_tmulL (g : F →L[𝕜] F') (x : E) :
+    mapL (ContinuousLinearMap.id 𝕜 E) g ∘L tmulL 𝕜 E F x = tmulL 𝕜 E F' x ∘L g := by
+  ext y
+  simp only [ContinuousLinearMap.comp_apply, tmulL_apply, mapL_tmul, ContinuousLinearMap.id_apply]
 
 end ProjectiveTensor
 

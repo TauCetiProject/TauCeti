@@ -23,11 +23,17 @@ another boundary-regularity predicate. In coordinates tangent to a `C¹` boundar
 has derivative zero at the centre. Such descriptions give `Set.IsLipschitzDomainWith` with
 any prescribed positive Lipschitz constant. The chart radii may depend on the boundary point;
 neither boundedness of the domain nor compactness of its boundary is needed for this comparison.
+In arbitrary rigid coordinates, `C¹` graphs at every frontier point give `Set.IsLipschitzDomain`,
+with constants depending on the point (`TauCeti.isLipschitzDomain_of_contDiffAt`).
 When the frontier is compact, `C¹` graphs at every frontier point, with no bound on their
 derivatives, already give a Lipschitz domain with some uniform constant
 (`TauCeti.exists_isLipschitzDomainWith_of_contDiffAt`), since finitely many charts cover the
 frontier; this applies to every bounded open set with `C¹` boundary when `E` is
 finite-dimensional (`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_contDiff`).
+A `Cⁿ` boundary with `n ≥ 2` is a `C^{1,1}` boundary, whose graphs are differentiable with locally
+Lipschitz derivative (`TauCeti.locallyLipschitz_fderiv_graph_of_contDiff_graph`), and a bounded
+open set with `C^{1,1}` boundary is a Lipschitz domain as well
+(`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv`).
 
 The analytic inputs are Mathlib's
 `ContDiffAt.exists_lipschitzOnWith_of_nnNorm_lt` and `LipschitzOnWith.extend_real`.
@@ -71,6 +77,23 @@ theorem exists_isLipschitzChartWith_of_contDiffAt (ha : 0 < a) (hb : 0 < b)
   obtain ⟨ψ, heq, hchart⟩ := exists_isLipschitzChartWith_of_lipschitzOnWith ha hb' hφ0 hφb'
     (fun z hz ↦ hgraph z (normalCylinder_mono le_rfl (min_le_left b r) hz))
   exact ⟨ψ, b', hb', min_le_left b r, heq, hchart⟩
+
+/-- **A `C¹` boundary is Lipschitz.** A set with a local `C¹` boundary graph centred at every
+frontier point is a Lipschitz domain: near the centre of each chart the graph is Lipschitz, with
+any constant above the norm of its derivative there. The constants may depend on the point; a
+compact frontier makes them uniform (`TauCeti.exists_isLipschitzDomainWith_of_contDiffAt`). -/
+theorem isLipschitzDomain_of_contDiffAt
+    (h : ∀ x ∈ frontier Omega,
+      ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
+        e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
+          ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
+    Omega.IsLipschitzDomain E := by
+  refine Set.isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.2 fun x hx ↦ ?_
+  obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hgraph⟩ := h x hx
+  obtain ⟨ψ, b', -, -, -, hchart⟩ :=
+    exists_isLipschitzChartWith_of_contDiffAt (L := ‖fderiv ℝ φ 0‖₊ + 1) ha hb hφ0 hφ
+      (lt_add_one _) hgraph
+  exact ⟨_, (Set.isLipschitzDomainAtWith_iff ..).2 ⟨e, ψ, a, b', hex, hchart⟩⟩
 
 end Chart
 
@@ -120,14 +143,8 @@ theorem exists_isLipschitzDomainWith_of_contDiffAt (hc : IsCompact (frontier Ome
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
         e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
           ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
-    ∃ L, Omega.IsLipschitzDomainWith L := by
-  refine Set.IsLipschitzDomain.exists_isLipschitzDomainWith
-    (Set.isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.2 fun x hx ↦ ?_) hc
-  obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hgraph⟩ := h x hx
-  obtain ⟨ψ, b', -, -, -, hchart⟩ :=
-    exists_isLipschitzChartWith_of_contDiffAt (L := ‖fderiv ℝ φ 0‖₊ + 1) ha hb hφ0 hφ
-      (lt_add_one _) hgraph
-  exact ⟨_, (Set.isLipschitzDomainAtWith_iff ..).2 ⟨e, ψ, a, b', hex, hchart⟩⟩
+    ∃ L, Omega.IsLipschitzDomainWith L :=
+  (isLipschitzDomain_of_contDiffAt h).exists_isLipschitzDomainWith hc
 
 /-- **A bounded open set with `Cⁿ` boundary, `n ≥ 1`, is a Lipschitz domain.** When `E` is
 finite-dimensional, a bounded set whose frontier has a `Cⁿ` local graph description at every
@@ -144,5 +161,40 @@ theorem exists_isLipschitzDomainWith_of_isBounded_of_contDiff [FiniteDimensional
   exists_isLipschitzDomainWith_of_contDiffAt hΩ.isCompact_frontier fun x hx ↦ by
     obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hgraph⟩ := h x hx
     exact ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ.contDiffAt.of_le hn, hgraph⟩
+
+/-- **A bounded open set with `C^{1,1}` boundary is a Lipschitz domain.** When `E` is
+finite-dimensional, a bounded set whose frontier has, at every point, a local graph description
+by a differentiable function with locally Lipschitz derivative is a Lipschitz domain with some
+uniform constant `L`. Such a derivative is continuous, so this is the `C¹` case of
+`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_contDiff`. -/
+theorem exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv
+    [FiniteDimensional ℝ E] (hΩ : Bornology.IsBounded Omega)
+    (h : ∀ x ∈ frontier Omega,
+      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
+        e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
+          ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
+    ∃ L, Omega.IsLipschitzDomainWith L :=
+  exists_isLipschitzDomainWith_of_isBounded_of_contDiff le_rfl hΩ fun x hx ↦ by
+    obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hDφ, hgraph⟩ := h x hx
+    exact ⟨e, φ, a, b, hex, ha, hb, hφ0, contDiff_one_iff_fderiv.2 ⟨hφ, hDφ.continuous⟩, hgraph⟩
+
+/-- **A `Cⁿ` boundary, `n ≥ 2`, is a `C^{1,1}` boundary.** If the frontier of `Omega` has a `Cⁿ`
+local graph description at every point, then the same graphs are differentiable with locally
+Lipschitz derivative. -/
+theorem locallyLipschitz_fderiv_graph_of_contDiff_graph {n : WithTop ℕ∞} (hn : 2 ≤ n)
+    (h : ∀ x ∈ frontier Omega,
+      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
+        e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiff ℝ n φ ∧
+          ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
+    ∀ x ∈ frontier Omega,
+      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
+        e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
+          ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst) := fun x hx ↦ by
+  obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hgraph⟩ := h x hx
+  obtain ⟨hd, -, hD⟩ := contDiff_succ_iff_fderiv.1 (hφ.of_le (by rwa [one_add_one_eq_two]) :
+    ContDiff ℝ (1 + 1) φ)
+  exact ⟨e, φ, a, b, hex, ha, hb, hφ0, hd, hD.locallyLipschitz, hgraph⟩
 
 end TauCeti

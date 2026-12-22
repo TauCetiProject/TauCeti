@@ -51,7 +51,7 @@ noncomputable def oneLoopPolynomialFunctor :
     LinearMap.ofAEval (M.map Quiver.OneLoop.loop.toPath).hom
       ((Module.AEval'.of (N.map Quiver.OneLoop.loop.toPath).hom).toLinearMap.comp
         (f.app (Quiver.OneLoop.vertex : Paths Quiver.OneLoop)).hom) fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.End.smul_def]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.End.smul_def]
       rw [Module.AEval'.X_smul_of]
       exact congrArg (Module.AEval'.of _) (NatTrans.naturality_apply f _ x)
   map_id M := by

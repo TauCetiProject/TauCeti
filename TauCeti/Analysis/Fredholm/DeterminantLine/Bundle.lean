@@ -102,6 +102,9 @@ instance : IsModuleTopology 𝕜 (FredholmDetLine 𝕜 E F T) := ⟨rfl⟩
 
 instance : ContinuousAdd (FredholmDetLine 𝕜 E F T) := IsModuleTopology.toContinuousAdd 𝕜 _
 
+instance : IsTopologicalAddGroup (FredholmDetLine 𝕜 E F T) :=
+  IsModuleTopology.isTopologicalAddGroup 𝕜 _
+
 variable (T) in
 /-- The fibre of `TauCeti.FredholmDetLine` over `T` is the determinant line of `T`. -/
 def linearEquiv : FredholmDetLine 𝕜 E F T ≃ₗ[𝕜] (T.val : E →ₗ[𝕜] F).detLine :=
@@ -135,6 +138,19 @@ theorem chartCoord_def (D₂ : Λ →L[𝕜] F) (q : E × Λ →L[𝕜] G)
         rw [finrank_tensorProduct, Subspace.dual_finrank_eq, TauCeti.finrank_detLine,
           TauCeti.finrank_detLine, finrank_self]) :=
   (rfl)
+
+omit [CompleteSpace 𝕜] [CompleteSpace E] in
+/-- The coordinates of two elements of determinant lines in a kernel chart lie on the same ray
+exactly when their readings in the kernel chart `ContinuousLinearMap.detLineChartEquiv` do. -/
+theorem sameRay_chartCoord_linearEquiv_symm_iff [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {T₀ : {T : E →L[𝕜] F // T.IsFredholm}} {D₂ : Λ →L[𝕜] F} {q : E × Λ →L[𝕜] G}
+    (h : ((T.val.coprod D₂).prod q).IsInvertible) (h₀ : ((T₀.val.coprod D₂).prod q).IsInvertible)
+    (u : (T.val : E →ₗ[𝕜] F).detLine) (u₀ : (T₀.val : E →ₗ[𝕜] F).detLine) :
+    SameRay 𝕜 (chartCoord D₂ q h ((linearEquiv T).symm u))
+        (chartCoord D₂ q h₀ ((linearEquiv T₀).symm u₀)) ↔
+      SameRay 𝕜 (detLineChartEquiv T.val D₂ q h u) (detLineChartEquiv T₀.val D₂ q h₀ u₀) := by
+  simp only [chartCoord_def, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  exact SameRay.sameRay_map_iff _
 
 omit [CompleteSpace 𝕜] [CompleteSpace E] in
 /-- A chart coordinate is a homeomorphism onto `𝕜`. -/
@@ -260,6 +276,17 @@ theorem continuousOn_pretrivialization_coordChange :
       pretrivialization_apply_mk T.property.2,
     hcv, Pi.smul_apply']
 
+/-- Over the overlap of the base sets of two kernel charts, the transition between them is
+multiplication by the coordinate in the second chart of the point with coordinate `1` in the
+first. -/
+theorem pretrivialization_coordChange_apply
+    (hT : T ∈ (pretrivialization D₂ q).baseSet ∩ (pretrivialization D₃ q₃).baseSet) (v : 𝕜) :
+    (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T v⟩).2 =
+      v * (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T 1⟩).2 := by
+  simp only [pretrivialization_symm_apply hT.1, pretrivialization_apply_mk hT.2]
+  conv_lhs => rw [← mul_one v, ← smul_eq_mul, map_smul, map_smul]
+  rw [smul_eq_mul]
+
 /-- The transition between two kernel charts is multiplication by a continuous scalar on the
 overlap of their base sets. -/
 private theorem exists_continuousOn_coordChange :
@@ -270,10 +297,8 @@ private theorem exists_continuousOn_coordChange :
   refine ⟨fun T ↦ (pretrivialization D₃ q₃ ⟨T, (pretrivialization D₂ q).symm T 1⟩).2 •
     ContinuousLinearMap.id 𝕜 𝕜, continuousOn_pretrivialization_coordChange.smul continuousOn_const,
     fun T hT v ↦ ?_⟩
-  simp only [smul_apply, ContinuousLinearMap.id_apply,
-    pretrivialization_symm_apply hT.1, pretrivialization_apply_mk hT.2]
-  conv_rhs => rw [← mul_one v, ← smul_eq_mul, map_smul, map_smul]
-  rw [smul_eq_mul, smul_eq_mul, mul_comm]
+  rw [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_comm]
+  exact (pretrivialization_coordChange_apply hT v).symm
 
 variable (𝕜 E F) [CompleteSpace F]
 
@@ -365,6 +390,24 @@ theorem trivialization_symm_apply {T : {T : E →L[𝕜] F // T.IsFredholm}}
     (h : ((T.val.coprod D₂).prod q).IsInvertible) (c : 𝕜) :
     (trivialization D₂ q).symm T c = (chartCoord D₂ q h).symm c :=
   pretrivialization_symm_apply h c
+
+/-- **The preferred trivializations are kernel charts.** The trivialization of the determinant line
+bundle chosen at a Fredholm operator `T` is the trivialization of a kernel chart with standard
+models. -/
+theorem exists_trivializationAt_eq_trivialization (T : {T : E →L[𝕜] F // T.IsFredholm}) :
+    ∃ (n m : ℕ) (D₂ : (Fin n → 𝕜) →L[𝕜] F) (q : E × (Fin n → 𝕜) →L[𝕜] (Fin m → 𝕜)),
+      trivializationAt 𝕜 (FredholmDetLine 𝕜 E F) T = trivialization D₂ q := by
+  obtain ⟨n, m, D₂, q, he⟩ := (mem_pretrivializationAtlas_iff 𝕜 E F _).1
+    ((vectorPrebundle 𝕜 E F).pretrivialization_mem_atlas T)
+  -- Both sides are trivializations of the prebundle built from pretrivializations of its atlas,
+  -- and these pretrivializations agree.
+  have key : ∀ (e₀ : Pretrivialization 𝕜 (π 𝕜 (FredholmDetLine 𝕜 E F)))
+      (he₀ : e₀ ∈ (vectorPrebundle 𝕜 E F).pretrivializationAtlas), e₀ = pretrivialization D₂ q →
+      (vectorPrebundle 𝕜 E F).trivializationOfMemPretrivializationAtlas he₀ =
+        trivialization D₂ q := by
+    rintro _ _ rfl
+    rfl
+  exact ⟨n, m, D₂, q, key _ _ he⟩
 
 end FredholmDetLine
 

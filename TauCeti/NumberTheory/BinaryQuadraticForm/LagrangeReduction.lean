@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Content
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Lagrange reduction of binary quadratic forms of nonsquare discriminant
@@ -226,7 +227,7 @@ theorem exists_smul_isLagrangeReduced (f : BinaryQuadraticForm ℤ) (hf : ¬ IsS
 `lagrangeReducedForms` of its discriminant. -/
 theorem exists_smul_mem_lagrangeReducedForms (f : BinaryQuadraticForm ℤ)
     (hf : ¬ IsSquare f.discrim) : ∃ γ : SL(2, ℤ), γ • f ∈ lagrangeReducedForms f.discrim := by
-  have hD : f.discrim ≠ 0 := fun h ↦ hf (h ▸ IsSquare.zero)
+  have hD : f.discrim ≠ 0 := ne_zero_of_not_isSquare hf
   obtain ⟨γ, hγ⟩ := exists_smul_isLagrangeReduced f hf
   exact ⟨γ, (mem_lagrangeReducedForms hD).2 ⟨discrim_smul γ f, hγ⟩⟩
 

@@ -157,7 +157,7 @@ theorem finite_of_forall_continuous_eq_one [ConnectedSpace G] (hΓ : Γ ≤ cent
   refine CommGroup.finite_of_fg_isMulTorsion _ fun γ ↦ ?_
   by_contra hγ
   -- The homomorphism `γ ↦ 1` on `⟨γ⟩ ≅ ℤ` extends to `Γ`, since `ℝ` is divisible.
-  obtain ⟨χ, hχ⟩ := (Module.Baer.of_divisible ℝ).extension_property_addMonoidHom
+  obtain ⟨χ, hχ⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom
     (zmultiplesHom (Additive Γ) (Additive.ofMul γ))
     (fun m n hmn ↦ injective_zpow_iff_not_isOfFinOrder.mpr hγ <| Additive.ofMul.injective <| by
       rw [ofMul_zpow, ofMul_zpow]
@@ -193,7 +193,7 @@ continuous homomorphism `G → ℝ` is trivial, then the kernel of `f` is finite
 theorem finite_ker_of_isLocalHomeomorph_of_forall_continuous_eq_one (f : G →* K)
     (hf : IsLocalHomeomorph f) (h : ∀ F : G →* Multiplicative ℝ, Continuous F → F = 1) :
     Finite f.ker := by
-  have := SetLike.isDiscrete_iff_discreteTopology.mp (f.isDiscrete_ker_of_isLocalHomeomorph hf)
+  have := f.discreteTopology_ker_of_isLocalHomeomorph hf
   have := f.compactSpace_quotient_ker_of_isOpenMap hf.continuous hf.isOpenMap
   exact f.ker.finite_of_forall_continuous_eq_one (f.ker_le_center_of_isLocalHomeomorph hf) h
 
@@ -203,7 +203,7 @@ continuous homomorphism `G → ℝ` is trivial, then `G` is compact. -/
 theorem compactSpace_of_isLocalHomeomorph_of_forall_continuous_eq_one (f : G →* K)
     (hf : IsLocalHomeomorph f) (h : ∀ F : G →* Multiplicative ℝ, Continuous F → F = 1) :
     CompactSpace G := by
-  have := SetLike.isDiscrete_iff_discreteTopology.mp (f.isDiscrete_ker_of_isLocalHomeomorph hf)
+  have := f.discreteTopology_ker_of_isLocalHomeomorph hf
   have := f.compactSpace_quotient_ker_of_isOpenMap hf.continuous hf.isOpenMap
   exact f.ker.compactSpace_of_forall_continuous_eq_one (f.ker_le_center_of_isLocalHomeomorph hf) h
 

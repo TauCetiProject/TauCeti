@@ -33,6 +33,11 @@ cardinality `#(L / R s)`.
 
 This is the lattice-index part of the additivity of the Arakelov degree on tensor products of
 hermitian line bundles.
+
+An ideal multiple has the index of the ideal (`Submodule.relIndex_smul_of_invertible`): for an
+ideal `I` and an invertible submodule `N`, the quotient `N / I • N` is `(R / I) ⊗ N`, which has the
+cardinality of `R / I` by `Module.Invertible.card_tensorProduct`. So the index of `I • N` in `N`
+equals the index of `I` in `R`. If the quotient ring is infinite, both indices are zero.
 -/
 
 public section
@@ -64,6 +69,24 @@ namespace Submodule
 
 variable {R : Type*} [CommRing R] {L M : Type*} [AddCommGroup L] [Module R L]
   [AddCommGroup M] [Module R M] [Module.Invertible R M]
+
+/-- Multiplication by an ideal on an invertible submodule has the same additive index
+as the ideal itself. -/
+theorem relIndex_smul_of_invertible (I : Ideal R) (N : Submodule R L)
+    [Module.Invertible R N] :
+    (I • N).toAddSubgroup.relIndex N.toAddSubgroup = Nat.card (R ⧸ I) := by
+  calc
+    _ = (I • (⊤ : Submodule R N)).cardQuot := by
+      simpa using (cardQuot_eq_relIndex_map_subtype N (I • ⊤)).symm
+    _ = Nat.card ((R ⧸ I) ⊗[R] N) :=
+      Nat.card_congr (quotTensorEquivQuotSMul N I).symm.toEquiv
+    _ = _ := by
+      let T := (R ⧸ I) ⊗[R] N
+      rcases finite_or_infinite (R ⧸ I) with h | h
+      · exact Module.Invertible.card_tensorProduct
+      · have : Infinite T := not_finite_iff_infinite.mp fun _ ↦
+          h.not_finite (Finite.of_injective _ (smul_left_injective' (M := R ⧸ I) (α := T)))
+        simp [Nat.card_eq_zero_of_infinite]
 
 /-- **The index of a pure tensor line is multiplicative.** If `s ∈ L` has trivial annihilator and
 `L / R s` is finite, then for `t` in an invertible module `M`,

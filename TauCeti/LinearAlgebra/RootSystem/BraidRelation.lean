@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
 
@@ -54,7 +55,8 @@ product to `{0, 1, 2, 3}` and the case analysis closes.
 * `RootPairing.weylGroup.pow_three_ofIdx_mul_ofIdx_eq_one`,
   `RootPairing.weylGroup.pow_four_ofIdx_mul_ofIdx_eq_one`,
   `RootPairing.weylGroup.pow_six_ofIdx_mul_ofIdx_eq_one`: the braid relations at Cartan
-  product `1`, `2`, `3`, and
+  product `1`, `2`, `3`, in braid form `RootPairing.weylGroup.ofIdx_braid_three`,
+  `RootPairing.weylGroup.ofIdx_braid_four` and `RootPairing.weylGroup.ofIdx_braid_six`, and
   `RootPairing.weylGroup.orderOf_ofIdx_mul_ofIdx_eq_three`,
   `RootPairing.weylGroup.orderOf_ofIdx_mul_ofIdx_eq_four`,
   `RootPairing.weylGroup.orderOf_ofIdx_mul_ofIdx_eq_six`: the matching exact orders when `3` and
@@ -64,6 +66,9 @@ product to `{0, 1, 2, 3}` and the case analysis closes.
   reflections.**
 * `RootPairing.weylGroup.pow_coxeterMatrixOfBase_ofIdx_mul_ofIdx_eq_one`: the braid
   relations of that Coxeter matrix hold in the Weyl group.
+* `RootPairing.Base.prod_map_braidWord_eq_of_rankTwo`: any family of monoid elements indexed by the
+  roots that satisfies the rank-two braid relations satisfies the braid relations of the Coxeter
+  matrix of a base.
 
 ## References
 
@@ -191,6 +196,38 @@ theorem pow_six_ofIdx_mul_ofIdx_eq_one
     (Module.reflection_mul_reflection_pow_six_eq_one (P.coroot_root_two i) (P.coroot_root_two j)
       ((RootPairing.weylGroup.coroot_root_mul_coroot_root P i j).trans h))
 
+/-- **The braid relation of length three** in the Weyl group, at Cartan product `1`:
+`sᵢ sⱼ sᵢ = sⱼ sᵢ sⱼ`. -/
+theorem ofIdx_braid_three (h : P.pairing i j * P.pairing j i = 1) :
+    _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j *
+        _root_.RootPairing.weylGroup.ofIdx P i =
+      _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i *
+        _root_.RootPairing.weylGroup.ofIdx P j := by
+  rw [← mul_inv_eq_one]
+  simpa [mul_assoc, pow_succ] using RootPairing.weylGroup.pow_three_ofIdx_mul_ofIdx_eq_one P i j h
+
+/-- **The braid relation of length four** in the Weyl group, at Cartan product `2`:
+`sᵢ sⱼ sᵢ sⱼ = sⱼ sᵢ sⱼ sᵢ`. -/
+theorem ofIdx_braid_four (h : P.pairing i j * P.pairing j i = 2) :
+    _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j *
+        _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j =
+      _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i *
+        _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i := by
+  rw [← mul_inv_eq_one]
+  simpa [mul_assoc, pow_succ] using RootPairing.weylGroup.pow_four_ofIdx_mul_ofIdx_eq_one P i j h
+
+/-- **The braid relation of length six** in the Weyl group, at Cartan product `3`:
+`(sᵢ sⱼ)³ = (sⱼ sᵢ)³`. -/
+theorem ofIdx_braid_six (h : P.pairing i j * P.pairing j i = 3) :
+    _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j *
+        _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j *
+        _root_.RootPairing.weylGroup.ofIdx P i * _root_.RootPairing.weylGroup.ofIdx P j =
+      _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i *
+        _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i *
+        _root_.RootPairing.weylGroup.ofIdx P j * _root_.RootPairing.weylGroup.ofIdx P i := by
+  rw [← mul_inv_eq_one]
+  simpa [mul_assoc, pow_succ] using RootPairing.weylGroup.pow_six_ofIdx_mul_ofIdx_eq_one P i j h
+
 /-! ## The order is no smaller
 
 The exact orders are those of the two linear reflections, computed in
@@ -300,3 +337,59 @@ end Base
 end
 
 end RootPairing.weylGroup
+
+namespace RootPairing.Base
+
+open CoxeterSystem TauCeti
+
+variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
+  (b : P.Base)
+
+/-- **The braid relations of the Coxeter matrix of a base, from the rank-two relations.** Let
+`F` assign to each root an element of a monoid such that, for simple roots, the values commute on
+orthogonal roots and satisfy the alternating relations of length `3`, `4`, `6` at Cartan entries
+`(-1, -1)`, `(-1, -2)`, `(-1, -3)`. Then for simple roots `αₖ`, `αₗ` with Coxeter entry `m`, the
+two alternating products of `F k` and `F l` of length `m` agree. -/
+theorem prod_map_braidWord_eq_of_rankTwo {A : Type*} [Monoid A] (F : ι → A)
+    (h₀ : ∀ i j : b.support, P.IsOrthogonal i j → Commute (F i) (F j))
+    (h₃ : ∀ i j : b.support, P.pairing i j = -1 → P.pairing j i = -1 →
+      F i * F j * F i = F j * F i * F j)
+    (h₄ : ∀ i j : b.support, P.pairing i j = -1 → P.pairing j i = -2 →
+      F i * F j * F i * F j = F j * F i * F j * F i)
+    (h₆ : ∀ i j : b.support, P.pairing i j = -1 → P.pairing j i = -3 →
+      F i * F j * F i * F j * F i * F j = F j * F i * F j * F i * F j * F i)
+    (k l : b.support) :
+    ((braidWord (coxeterMatrixOfBase P b) k l).map fun m : b.support ↦ F m).prod =
+      ((braidWord (coxeterMatrixOfBase P b) l k).map fun m : b.support ↦ F m).prod := by
+  rcases eq_or_ne k l with rfl | hkl
+  · rfl
+  have hc (k l : b.support) : (b.cartanMatrix k l : R) = P.pairing k l := by
+    simpa using b.algebraMap_cartanMatrixIn_apply ℤ k l
+  have hmem := cartanMatrix_mul_cartanMatrix_mem_of_ne P b hkl
+  have hsymm := b.cartanMatrix_apply_eq_zero_iff_symm (i := k) (j := l)
+  have hkl' := b.cartanMatrix_mem_of_ne hkl
+  have hlk' := b.cartanMatrix_mem_of_ne hkl.symm
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem hkl' hlk'
+  -- The two Cartan entries form one of the four rank-two configurations, in either order.
+  have key : b.cartanMatrix k l = 0 ∧ b.cartanMatrix l k = 0 ∨
+      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -1 ∨
+      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -2 ∨
+      b.cartanMatrix k l = -2 ∧ b.cartanMatrix l k = -1 ∨
+      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -3 ∨
+      b.cartanMatrix k l = -3 ∧ b.cartanMatrix l k = -1 := by
+    clear h₀ h₃ h₄ h₆
+    rcases hkl' with h₁ | h₁ | h₁ | h₁ <;> rcases hlk' with h₂ | h₂ | h₂ | h₂ <;> simp_all
+  simp only [braidWord, coxeterMatrixOfBase_apply]
+  rcases key with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+    have p₁ := hc k l <;> have p₂ := hc l k <;> simp only [h₁, h₂] at p₁ p₂ ⊢ <;>
+    norm_num [alternatingWord, ← mul_assoc, coxeterOrder_zero, coxeterOrder_one,
+      coxeterOrder_two, coxeterOrder_three] at p₁ p₂ ⊢
+  · exact (h₀ k l ⟨p₁.symm, p₂.symm⟩).eq
+  · exact (h₃ k l p₁.symm p₂.symm).symm
+  · exact h₄ k l p₁.symm p₂.symm
+  · exact (h₄ l k p₂.symm p₁.symm).symm
+  · exact h₆ k l p₁.symm p₂.symm
+  · exact (h₆ l k p₂.symm p₁.symm).symm
+
+end RootPairing.Base

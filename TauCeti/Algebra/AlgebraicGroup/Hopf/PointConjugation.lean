@@ -108,42 +108,57 @@ theorem pointConjugationAlgHom_mul (g h : WithConv (H →ₐ[R] R)) :
   rw [map_mul (AlgHom.mapValue (H := H) (Algebra.ofId R H))]
   simp only [mul_inv_rev, mul_assoc]
 
+/-- Conjugation by a rational point followed by conjugation by its inverse is the identity
+coordinate map. -/
+@[simp]
+theorem pointConjugationAlgHom_inv_comp_pointConjugationAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (pointConjugationAlgHom g⁻¹).comp (pointConjugationAlgHom g) = AlgHom.id R H := by
+  rw [← pointConjugationAlgHom_mul, mul_inv_cancel, pointConjugationAlgHom_one]
+
+/-- Conjugation by the inverse of a rational point followed by conjugation by the point is the
+identity coordinate map. -/
+@[simp]
+theorem pointConjugationAlgHom_comp_pointConjugationAlgHom_inv (g : WithConv (H →ₐ[R] R)) :
+    (pointConjugationAlgHom g).comp (pointConjugationAlgHom g⁻¹) = AlgHom.id R H := by
+  rw [← pointConjugationAlgHom_mul, inv_mul_cancel, pointConjugationAlgHom_one]
+
+/-- Conjugating a function by a rational point and then by its inverse recovers the function. -/
+@[simp]
+theorem pointConjugationAlgHom_inv_apply_pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))
+    (x : H) : pointConjugationAlgHom g⁻¹ (pointConjugationAlgHom g x) = x :=
+  AlgHom.congr_fun (pointConjugationAlgHom_inv_comp_pointConjugationAlgHom g) x
+
+/-- Conjugating a function by the inverse of a rational point and then by the point recovers the
+function. -/
+@[simp]
+theorem pointConjugationAlgHom_apply_pointConjugationAlgHom_inv (g : WithConv (H →ₐ[R] R))
+    (x : H) : pointConjugationAlgHom g (pointConjugationAlgHom g⁻¹ x) = x :=
+  AlgHom.congr_fun (pointConjugationAlgHom_comp_pointConjugationAlgHom_inv g) x
+
 /-- If inverse conjugation by `g` intertwines an algebra map `π` out of `H` with an automorphism
 `e` of its target, then conjugation by `g` intertwines `π` with `e⁻¹`. -/
 theorem comp_pointConjugationAlgHom_eq_symm_comp {A : Type w} [Semiring A] [Algebra R A]
     (π : H →ₐ[R] A) (g : WithConv (H →ₐ[R] R)) (e : A ≃ₐ[R] A)
     (hg : π.comp (pointConjugationAlgHom g⁻¹) = e.toAlgHom.comp π) :
     π.comp (pointConjugationAlgHom g) = e.symm.toAlgHom.comp π := by
-  have hinv : (pointConjugationAlgHom g⁻¹).comp (pointConjugationAlgHom g) = AlgHom.id R H := by
-    rw [← pointConjugationAlgHom_mul, mul_inv_cancel, pointConjugationAlgHom_one]
   -- Precomposing `hg` with conjugation by `g` gives `π = e ∘ (π ∘ conj g)`.
   have hπ := congrArg (·.comp (pointConjugationAlgHom g)) hg
-  simp only [AlgHom.comp_assoc, hinv, AlgHom.comp_id] at hπ
+  simp only [AlgHom.comp_assoc, pointConjugationAlgHom_inv_comp_pointConjugationAlgHom,
+    AlgHom.comp_id] at hπ
   refine AlgHom.ext fun x ↦ e.injective ?_
   simpa using (AlgHom.congr_fun hπ x).symm
 
 private theorem pointConjugationAlgHom_bijective (g : WithConv (H →ₐ[R] R)) :
-    Function.Bijective (pointConjugationAlgHom g) := by
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨pointConjugationAlgHom g⁻¹, ?_, ?_⟩
-  · intro x
-    have h := AlgHom.congr_fun (pointConjugationAlgHom_mul g g⁻¹) x
-    simpa using h.symm
-  · intro x
-    have h := AlgHom.congr_fun (pointConjugationAlgHom_mul g⁻¹ g) x
-    simpa using h.symm
+    Function.Bijective (pointConjugationAlgHom g) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨pointConjugationAlgHom g⁻¹, pointConjugationAlgHom_inv_apply_pointConjugationAlgHom g,
+      pointConjugationAlgHom_apply_pointConjugationAlgHom_inv g⟩
 
 private theorem counit_comp_pointConjugationAlgHom (g : WithConv (H →ₐ[R] R)) :
     (Bialgebra.counitAlgHom R H).comp (pointConjugationAlgHom g) =
       Bialgebra.counitAlgHom R H := by
-  have hofId : (Algebra.ofId R R).comp (Bialgebra.counitAlgHom R H) =
-      Bialgebra.counitAlgHom R H := by
-    ext x
-    simp
-  have hone : WithConv.toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
-    rw [AlgHom.convOne_def, hofId]
   apply WithConv.toConv_injective
-  rw [comp_pointConjugationAlgHom, hone, mul_one, mul_inv_cancel]
+  rw [comp_pointConjugationAlgHom, Bialgebra.toConv_counitAlgHom, mul_one, mul_inv_cancel]
 
 private theorem map_comp_comul_pointConjugationAlgHom
     (g : WithConv (H →ₐ[R] R)) :
@@ -175,15 +190,14 @@ noncomputable def pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R)) :
 /-- The bialgebra equivalence underlying point conjugation has the expected algebra map. -/
 @[simp]
 theorem pointConjugationBialgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
-    ((pointConjugationBialgEquiv g : H →ₐc[R] H) : H →ₐ[R] H) =
+    ((pointConjugationBialgEquiv g).toBialgHom : H →ₐ[R] H) =
       pointConjugationAlgHom g := by
-  rw [← BialgEquiv.toBialgHom_eq_coe]
   rfl
 
 /-- The bialgebra homomorphism underlying point conjugation is surjective. -/
 theorem pointConjugationBialgEquiv_surjective (g : WithConv (H →ₐ[R] R)) :
     Function.Surjective (pointConjugationBialgEquiv g).toBialgHom := by
-  simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
+  simpa only [BialgEquiv.coe_toBialgHom] using
     EquivLike.surjective (pointConjugationBialgEquiv g)
 
 /-- Pulling back an algebra-valued point by the bialgebra automorphism of point conjugation
@@ -219,7 +233,6 @@ point-conjugation bialgebra equivalence. -/
 theorem pointConjugationFiniteTypeIso_hom (g : WithConv (H →ₐ[R] R)) :
     FiniteTypeCommHopfAlgCat.toBialgHom (pointConjugationFiniteTypeIso g).hom =
       (pointConjugationBialgEquiv g).toBialgHom := by
-  rw [BialgEquiv.toBialgHom_eq_coe]
   simp only [pointConjugationFiniteTypeIso, ObjectProperty.isoMk_hom,
     _root_.CommHopfAlgCat.isoMk_hom, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
 

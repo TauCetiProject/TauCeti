@@ -38,7 +38,12 @@ the single fibre `F` of `L`, and `Hom(F, -)` is exact only for projective `F`.
   `Hⁿ(X; L, M₃) ⟶ Hᵐ(X; L, M₁)` for `n + 1 = m`, with the exactness statements
   `TauCeti.LocalCoefficientSystem.twistedCohomology_exact_value₁`, `twistedCohomology_exact_value₂`
   and `twistedCohomology_exact_value₃`, and its naturality in morphisms of short exact sequences
-  `TauCeti.LocalCoefficientSystem.twistedCohomologyBockstein_naturality_values`.
+  `TauCeti.LocalCoefficientSystem.twistedCohomologyBockstein_naturality_values`, along chain maps
+  of twisted chain complexes
+  `TauCeti.LocalCoefficientSystem.twistedCohomologyBockstein_naturality_chainMap`, in the space
+  `TauCeti.LocalCoefficientSystem.twistedCohomologyBockstein_naturality` and in the local
+  coefficient system
+  `TauCeti.LocalCoefficientSystem.twistedCohomologyBockstein_naturality_coefficient`.
 
 ## References
 
@@ -143,6 +148,51 @@ lemma twistedCohomologyBockstein_naturality_values {S' : ShortComplex (ModuleCat
     ((L.twistedChainComplex.linearYonedaObjFunctor k).mapShortComplex.map φ)
     (L.shortExact_twistedCochainComplexValueShortComplex k hS)
     (L.shortExact_twistedCochainComplexValueShortComplex k hS') n m (by simpa)
+
+variable {L}
+
+/-- The Bockstein homomorphism is natural along chain maps of twisted chain complexes: for local
+coefficient systems `L` on `X` and `L'` on `Y` with projective fibres, and a chain map
+`φ : C(Y; L') ⟶ C(X; L)`, the maps on twisted cohomology given by precomposition with `φ` commute
+with the Bockstein homomorphisms of `L` and `L'`. -/
+@[reassoc]
+lemma twistedCohomologyBockstein_naturality_chainMap {Y : TopCat.{v}}
+    {L' : LocalCoefficientSystem.{u, v, max v w} R Y} [∀ y, Projective (L'.obj y)]
+    (φ : L'.twistedChainComplex ⟶ L.twistedChainComplex) (n m : ℕ) (h : n + 1 = m := by lia) :
+    L.twistedCohomologyBockstein k hS n m h ≫
+        HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k S.X₁).map φ.op) m =
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k S.X₃).map φ.op) n ≫
+        L'.twistedCohomologyBockstein k hS n m h := by
+  have := HomologicalComplex.HomologySequence.δ_naturality
+    (S.mapNatTrans (ChainComplex.linearYonedaObjFunctorMap k φ))
+    (L.shortExact_twistedCochainComplexValueShortComplex k hS)
+    (L'.shortExact_twistedCochainComplexValueShortComplex k hS) n m (by simpa)
+  -- The components of the morphism of short exact sequences are precomposition with `φ`;
+  -- `ChainComplex.linearYonedaObjFunctorMap` is not exposed, so they are rewritten.
+  rwa [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃,
+    ChainComplex.linearYonedaObjFunctorMap_app, ChainComplex.linearYonedaObjFunctorMap_app] at this
+
+/-- The Bockstein homomorphism is natural in the local coefficient system: for a morphism
+`η : L ⟶ K` of local coefficient systems with projective fibres, the maps on twisted cohomology
+induced by `η` commute with the Bockstein homomorphisms of `K` and `L`. -/
+@[reassoc]
+lemma twistedCohomologyBockstein_naturality_coefficient
+    {K : LocalCoefficientSystem.{u, v, max v w} R X} [∀ x, Projective (K.obj x)] (η : L ⟶ K)
+    (n m : ℕ) (h : n + 1 = m := by lia) :
+    K.twistedCohomologyBockstein k hS n m h ≫ twistedCohomologyCoefficientMap k S.X₁ η m =
+      twistedCohomologyCoefficientMap k S.X₃ η n ≫ L.twistedCohomologyBockstein k hS n m h :=
+  twistedCohomologyBockstein_naturality_chainMap k hS (twistedChainComplexCoefficientMap η) n m h
+
+/-- The Bockstein homomorphism is natural in the space: for a continuous map `f : Y ⟶ X` and a
+local coefficient system `L` on `X` with projective fibres, the maps on twisted cohomology induced
+by `f` commute with the Bockstein homomorphisms of `L` and of its pullback along `f`. -/
+@[reassoc]
+lemma twistedCohomologyBockstein_naturality {Y : TopCat.{v}} (f : Y ⟶ X) (n m : ℕ)
+    (h : n + 1 = m := by lia) :
+    L.twistedCohomologyBockstein k hS n m h ≫ twistedCohomologyMap k S.X₁ f L m =
+      twistedCohomologyMap k S.X₃ f L n ≫
+        ((pullback f.hom).obj L).twistedCohomologyBockstein k hS n m h :=
+  twistedCohomologyBockstein_naturality_chainMap k hS (twistedChainComplexMap f L) n m h
 
 end LocalCoefficientSystem
 

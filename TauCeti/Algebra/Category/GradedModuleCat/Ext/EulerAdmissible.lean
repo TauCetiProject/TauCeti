@@ -107,9 +107,7 @@ theorem IsMinimal.subsingleton_gradedExt_of_lt (hr : r.IsMinimal) {c : ℤ}
     (hN : ∀ q, q ≠ 0 → N.grading.piece q = ⊥) {n : ℕ} {j : ℤ} (hjn : j < c + n) :
     Subsingleton (GradedExt.{w} (GradedModuleCat.shift 𝒜) M N n j) :=
   hr.subsingleton_gradedExt_of_lt_of_bddBelow hM
-    (fun m ↦
-      let ⟨b, hb⟩ := (r.grading m).finite_piece_ne_bot.bddBelow
-      ⟨b, fun _ hp ↦ by by_contra hne; exact absurd (hb hne) (not_le.mpr hp)⟩)
+    (fun m ↦ (r.grading m).exists_piece_eq_bot_of_lt_of_finite)
     hN hjn
 
 /-- Each fixed internal shift `N{j}` of a degree-zero target is Ext-bounded against `M` by the
@@ -203,9 +201,7 @@ theorem IsMinimal.coeff_coeff_bigradedExtPoincarePowerSeries_eq_zero_of_lt (hr :
     (PowerSeries.coeff n
       (bigradedExtPoincarePowerSeries k (GradedModuleCat.shift 𝒜) h)).coeff j = 0 :=
   hr.coeff_coeff_bigradedExtPoincarePowerSeries_eq_zero_of_lt_of_bddBelow hM
-    (fun m ↦
-      let ⟨b, hb⟩ := (r.grading m).finite_piece_ne_bot.bddBelow
-      ⟨b, fun _ hp ↦ by by_contra hne; exact absurd (hb hne) (not_le.mpr hp)⟩)
+    (fun m ↦ (r.grading m).exists_piece_eq_bot_of_lt_of_finite)
     hN h hjn
 
 /-- For a minimally resolved module supported in nonnegative degrees and a target concentrated in

@@ -92,6 +92,14 @@ theorem prod_j_snd (C : Compactification f) (D : Compactification g) :
     (C.prod D).j ≫ pullback.snd C.p D.p = pullback.snd f g ≫ D.j := by
   simp [prod_j]
 
+/-- A point of the ambient fibre product lies in the interior of the product compactification
+exactly when both of its projections lie in the interiors. -/
+theorem prod_opensRange (C : Compactification f) (D : Compactification g) :
+    (C.prod D).j.opensRange =
+      pullback.fst C.p D.p ⁻¹ᵁ C.j.opensRange ⊓ pullback.snd C.p D.p ⁻¹ᵁ D.j.opensRange :=
+  TopologicalSpace.Opens.ext
+    (Scheme.Pullback.range_map f g C.p D.p C.j D.j (𝟙 S) (by simp) (by simp))
+
 /-- The refinement of product compactifications induced by refinements of both factors. -/
 def prodMap {C₁ C₂ : Compactification f} {D₁ D₂ : Compactification g}
     (h : C₁ ⟶ C₂) (k : D₁ ⟶ D₂) : C₁.prod D₁ ⟶ C₂.prod D₂ :=

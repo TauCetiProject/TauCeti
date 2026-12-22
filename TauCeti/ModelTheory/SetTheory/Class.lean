@@ -1,0 +1,216 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.ModelTheory.SetTheory.ZFSet
+public import TauCeti.SetTheory.ZFC.Class.Transitive
+
+/-!
+# Classes of sets as structures for the language of set theory
+
+A class of sets `C : ZFClass`, read as the type `↥C` of its elements with the membership they
+inherit from the universe `ZFSet`, is a structure for the first-order language of set theory
+`FirstOrder.Language.set`. This extends the structure `ZFSet.instStructureCoe` on a set to
+arbitrary classes, such as the class of all ordinals or an inner model, which are not sets; for
+the class of members of a set it is the same structure (`ZFSet.coeClassEquiv`).
+
+A class embeds into the universe, and a class `C` included in a class `D` embeds into `D`. When
+`C` is transitive, every member of an element of `C` lies in `C`, so these embeddings are end
+extensions and `Δ₀` formulas, whose quantifiers are bounded by an element, are absolute: such a
+formula holds in `C` exactly when it holds at the same elements in the universe, or in `D`. This
+is how statements about a transitive class are compared with the same statements read in the
+universe. Every class satisfies Foundation, since membership is well-founded, and a transitive
+class satisfies Extensionality.
+
+A class `C` is regarded as the substructure `ZFClass.toSubstructure C` of the universe (the
+language has no function symbols), and its structure, its embeddings into the universe and into
+larger classes, and Foundation and Extensionality are those of substructures.
+
+## Main declarations
+
+* `ZFClass.toSubstructure`: a class of sets as a substructure of the universe of sets.
+* `ZFClass.instStructure`: a class of sets as a structure for the language of set theory, with the
+  inherited membership.
+* `ZFClass.subtypeEmbedding`: a class embeds into the universe of sets.
+* `ZFClass.inclusion`: a class embeds into every class including it.
+* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
+* `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
+  formulas are absolute between a transitive class and the universe of sets.
+* `ZFClass.IsTransitive.realize_inclusion_comp`,
+  `ZFClass.IsTransitive.formula_realize_inclusion_comp`: `Δ₀` formulas are absolute between a
+  transitive class and a class including it.
+* `ZFClass.realize_foundation`: every class satisfies Foundation.
+* `ZFClass.IsTransitive.realize_extensionality`: a transitive class satisfies Extensionality.
+
+## References
+
+* Thomas Jech, *Set Theory*, The Third Millennium Edition, Springer (2003), Chapter 12
+  (transitive models and the absoluteness of `Δ₀` formulas).
+* Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.
+
+## Implementation notes
+
+This file adapts the corresponding declarations for sets in
+`TauCeti.ModelTheory.SetTheory.ZFSet`: `ZFClass.instStructure` and `ZFClass.subtypeEmbedding`
+follow `ZFSet.instStructureCoe` and `ZFSet.subtypeEmbedding`; `ZFClass.realize_foundation` and
+`ZFClass.IsTransitive.realize_extensionality` follow `ZFSet.realize_foundation_coe` and
+`ZFSet.IsTransitive.realize_extensionality`, and are derived from
+`ZFSet.realize_foundation_substructure` and `ZFSet.realize_extensionality_substructure`; and the
+absoluteness theorems follow
+`FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp` and
+`FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`.
+-/
+
+public section
+
+universe u
+
+open FirstOrder Language Structure
+
+namespace ZFClass
+
+variable {C D : ZFClass.{u}}
+
+/-- A class of sets `C` as a substructure of the universe of sets. The language of set theory has
+no function symbols, so every class is closed under them. -/
+@[expose] def toSubstructure (C : ZFClass.{u}) : Language.set.Substructure ZFSet.{u} where
+  carrier := C
+  fun_mem f := isEmptyElim f
+
+/-- The elements of the substructure `C.toSubstructure` are the elements of `C`. -/
+@[simp]
+theorem mem_toSubstructure {x : ZFSet.{u}} : x ∈ C.toSubstructure ↔ x ∈ C :=
+  Iff.rfl
+
+/-- The carrier of the substructure `C.toSubstructure` is `C`. -/
+@[simp]
+theorem coe_toSubstructure (C : ZFClass.{u}) : (C.toSubstructure : Set ZFSet.{u}) = C :=
+  rfl
+
+/-- A class included in another gives a smaller substructure. -/
+@[gcongr]
+theorem toSubstructure_mono (h : C ⊆ D) : C.toSubstructure ≤ D.toSubstructure :=
+  h
+
+/-- A class of sets `C` is a structure for the language of set theory, as the type of its elements
+with the membership they inherit from the universe of sets: the structure
+`FirstOrder.Language.Substructure.inducedStructure` of `C.toSubstructure`. -/
+instance instStructure (C : ZFClass.{u}) : Language.set.Structure C :=
+  inferInstanceAs (Language.set.Structure C.toSubstructure)
+
+/-- In a class `C` with the inherited membership, the membership symbol holds of a pair exactly
+when its first entry, coerced to `ZFSet`, belongs to its second. -/
+@[simp]
+theorem relMap_mem (x : Fin 2 → C) :
+    RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) :=
+  ZFSet.relMap_mem_substructure (S := C.toSubstructure) x
+
+/-- A class of sets, with the inherited membership, embeds into the universe of sets as a
+structure: the embedding `FirstOrder.Language.Substructure.subtype` of `C.toSubstructure`. -/
+def subtypeEmbedding (C : ZFClass.{u}) : C ↪[Language.set] ZFSet.{u} :=
+  C.toSubstructure.subtype
+
+/-- The embedding of a class into the universe sends an element to itself. -/
+@[simp]
+theorem coe_subtypeEmbedding (C : ZFClass.{u}) : ⇑C.subtypeEmbedding = Subtype.val :=
+  Substructure.coe_subtype C.toSubstructure
+
+/-- A class of sets `C` included in a class `D` embeds into `D` as a structure, by the inclusion
+of elements: the embedding `FirstOrder.Language.Substructure.inclusion` of substructures. -/
+def inclusion (h : C ⊆ D) : C ↪[Language.set] D :=
+  Substructure.inclusion (toSubstructure_mono h)
+
+/-- The embedding of a class into a larger class is the inclusion of elements. -/
+@[simp]
+theorem coe_inclusion (h : C ⊆ D) : ⇑(inclusion h) = Set.inclusion h :=
+  Substructure.coe_inclusion (toSubstructure_mono h)
+
+/-- Embedding a class into a larger class and then into the universe is embedding it into the
+universe. -/
+@[simp]
+theorem subtypeEmbedding_comp_inclusion (h : C ⊆ D) :
+    D.subtypeEmbedding.comp (inclusion h) = C.subtypeEmbedding :=
+  Substructure.subtype_comp_inclusion (toSubstructure_mono h)
+
+/-- Every class of sets satisfies Foundation, since membership is well-founded. -/
+@[simp high]
+theorem realize_foundation (C : ZFClass.{u}) : C ⊨ set.foundation :=
+  ZFSet.realize_foundation_substructure C.toSubstructure
+
+/-- A transitive class satisfies Extensionality: two of its elements with the same elements in it
+have the same elements, all of which belong to it. -/
+@[simp high]
+theorem IsTransitive.realize_extensionality (hC : C.IsTransitive) :
+    C ⊨ set.extensionality :=
+  ZFSet.realize_extensionality_substructure (S := C.toSubstructure) fun _ hx _ hy ↦
+    hC.mem_trans hy hx
+
+section Absoluteness
+
+variable {α : Type*} {n : ℕ} {φ : Language.set.BoundedFormula α n}
+
+/-- **Absoluteness of `Δ₀` formulas for transitive classes.** A `Δ₀` formula holds in a transitive
+class `C`, with the inherited membership, exactly when it holds in the universe of sets at the same
+elements. -/
+theorem IsTransitive.realize_val_comp (hC : C.IsTransitive) (hφ : φ.IsDeltaZero) {v : α → C}
+    {xs : Fin n → C} :
+    φ.Realize (Subtype.val ∘ v) (Subtype.val ∘ xs) ↔ φ.Realize v xs :=
+  hφ.realize_embedding C.subtypeEmbedding fun x y hy ↦ ⟨⟨y, hC.mem_trans hy x.prop⟩, rfl⟩
+
+/-- **Absoluteness of `Δ₀` formulas for transitive classes.** A `Δ₀` formula with no bound
+variables holds in a transitive class `C`, with the inherited membership, exactly when it holds in
+the universe of sets at the same elements. -/
+theorem IsTransitive.formula_realize_val_comp {φ : Language.set.Formula α} (hC : C.IsTransitive)
+    (hφ : φ.IsDeltaZero) {v : α → C} :
+    φ.Realize (Subtype.val ∘ v) ↔ φ.Realize v := by
+  rw [Formula.Realize, Formula.Realize, ← hC.realize_val_comp hφ]
+  exact Iff.of_eq (congrArg _ (Subsingleton.elim _ _))
+
+/-- **Absoluteness of `Δ₀` formulas between classes.** A `Δ₀` formula holds in a transitive class
+`C` exactly when it holds at the same elements in a class `D` including `C`. Only `C` needs to be
+transitive: the members, in `D`, of an element of `C` are then its members in the universe, which
+lie in `C`. -/
+theorem IsTransitive.realize_inclusion_comp (hC : C.IsTransitive) (h : C ⊆ D)
+    (hφ : φ.IsDeltaZero) {v : α → C} {xs : Fin n → C} :
+    φ.Realize (Set.inclusion h ∘ v) (Set.inclusion h ∘ xs) ↔ φ.Realize v xs :=
+  hφ.realize_embedding (inclusion h) fun x y hy ↦ ⟨⟨y, hC.mem_trans hy x.prop⟩, rfl⟩
+
+/-- **Absoluteness of `Δ₀` formulas between classes.** A `Δ₀` formula with no bound variables holds
+in a transitive class `C` exactly when it holds at the same elements in a class `D` including
+`C`. -/
+theorem IsTransitive.formula_realize_inclusion_comp {φ : Language.set.Formula α}
+    (hC : C.IsTransitive) (h : C ⊆ D) (hφ : φ.IsDeltaZero) {v : α → C} :
+    φ.Realize (Set.inclusion h ∘ v) ↔ φ.Realize v := by
+  rw [Formula.Realize, Formula.Realize, ← hC.realize_inclusion_comp h hφ]
+  exact Iff.of_eq (congrArg _ (Subsingleton.elim _ _))
+
+end Absoluteness
+
+end ZFClass
+
+namespace ZFSet
+
+/-- A set `M` and the class `(M : Set ZFSet)` of its members carry the same structure for the
+language of set theory: the identity of elements is an isomorphism between `ZFSet.instStructureCoe`
+and `ZFClass.instStructure`. -/
+def coeClassEquiv (M : ZFSet.{u}) : M ≃[Language.set] (M : Set ZFSet.{u}) where
+  toEquiv := Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe.symm
+  map_rel' := by
+    rintro _ ⟨⟩ x
+    rfl
+
+/-- The isomorphism `ZFSet.coeClassEquiv` does not change the underlying set of an element. -/
+theorem coe_coeClassEquiv_apply (M : ZFSet.{u}) (x : M) :
+    ((M.coeClassEquiv x : (M : Set ZFSet.{u})) : ZFSet.{u}) = x :=
+  (rfl)
+
+/-- The inverse of the isomorphism `ZFSet.coeClassEquiv` does not change the underlying set of an
+element. -/
+theorem coe_coeClassEquiv_symm_apply (M : ZFSet.{u}) (x : (M : Set ZFSet.{u})) :
+    ((M.coeClassEquiv.symm x : M) : ZFSet.{u}) = x :=
+  (rfl)
+
+end ZFSet

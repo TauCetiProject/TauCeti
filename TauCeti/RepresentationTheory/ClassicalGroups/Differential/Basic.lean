@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
@@ -18,7 +19,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.Algebra.Lie.DirectSum
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 
@@ -250,16 +250,23 @@ derivatives along `X` at the identity of the matrix coefficients of `ρ`. -/
 noncomputable def differential (hρ : IsRationalRep ρ) :
     Matrix (Fin n) (Fin n) ℂ →ₗ⁅ℂ⁆ Module.End ℂ W :=
   letI := hρ.comodule
-  (Comodule.differential (R := ℂ) (H := coordinateHopfAlgebra ℂ n) (M := W)).comp
-    (tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm.toLieHom
+  matrixDifferential W
+
+/-- The differential of a rational representation is the differential
+`TauCeti.GeneralLinear.matrixDifferential` of its comodule. -/
+theorem differential_eq_matrixDifferential (hρ : IsRationalRep ρ) :
+    letI := hρ.comodule
+    hρ.differential = matrixDifferential W :=
+  (rfl)
 
 /-- A matrix acts through the differential as the tangent vector it names acts on the comodule
 of the representation. -/
 theorem differential_apply (hρ : IsRationalRep ρ) (X : Matrix (Fin n) (Fin n) ℂ) :
     letI := hρ.comodule
     hρ.differential X = Comodule.differential (R := ℂ) (H := coordinateHopfAlgebra ℂ n) (M := W)
-      ((tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm X) :=
-  (rfl)
+      ((tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm X) := by
+  let _ := hρ.comodule
+  rw [differential_eq_matrixDifferential, matrixDifferential_apply]
 
 /-- **The standard representation differentiates to matrix multiplication**: a matrix `X` acts
 on `ℂⁿ` through the differential of `TauCeti.stdRep` by `v ↦ X *ᵥ v`. -/
@@ -271,16 +278,7 @@ theorem differential_stdRep (h : IsRationalRep (stdRep ℂ n)) (X : Matrix (Fin 
     let _ := standardComodule ℂ n
     rw [basePointsRepresentation_eq_mulVec, pointToGeneralLinear_generalLinearToPoint,
       stdRep_apply_apply]
-  refine (Pi.basisFun ℂ (Fin n)).ext fun j ↦ funext fun i ↦ ?_
-  let _ := standardComodule ℂ n
-  have key := Derivation.apply_matrixCoefficient (M := Fin n → ℂ)
-    ((tangentLieEquivMatrix (R := ℂ) (B := ℂ) n).symm X) ((Pi.basisFun ℂ (Fin n)).coord i)
-    (Pi.basisFun ℂ (Fin n) j)
-  rw [Module.Basis.coord_apply, Pi.basisFun_repr] at key
-  rw [differential_apply, hc, ← key, ← Comodule.coefficientMatrix_apply,
-    coefficientMatrix_basisFun, genericMatrix_apply, ← tangentMatrix_apply,
-    ← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
-  simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+  rw [differential_eq_matrixDifferential, hc, matrixDifferential_standardComodule]
 
 /-- **The invariant subspaces of a rational representation are the `𝔤𝔩ₙ`-stable subspaces**:
 a subspace is preserved by every `ρ g` exactly when it is preserved by every `dρ X`. -/
@@ -295,17 +293,15 @@ theorem mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential (hρ : IsRat
     rw [Representation.mem_invtSubmodule]
     constructor
     · intro h
-      refine ⟨Subcomodule.ofEndOfPointStable (K := ℂ) U fun f m hm ↦ ?_,
-        Subcomodule.ofEndOfPointStable_toSubmodule _ _⟩
-      rw [Comodule.endOfPoint_tmul, one_smul,
-        Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation (g := toConv f),
-        hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 (h _ hm)
+      refine ⟨Subcomodule.ofBasePointsStable U fun f m hm ↦ ?_,
+        Subcomodule.ofBasePointsStable_toSubmodule _ _⟩
+      rw [hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
+      exact h _ hm
     · rintro ⟨N, rfl⟩ g w hw
       have hN := Comodule.basePointsRepresentation_mem N (generalLinearToPoint n g) hw
       rwa [basePointsRepresentation_comodule] at hN
   rw [hU, Submodule.exists_subcomodule_iff_forall_differential_mem (H := H) U]
-  refine ⟨fun h X w hw ↦ h _ w hw, fun h d w hw ↦ ?_⟩
+  refine ⟨fun h X ↦ by rw [differential_apply]; exact h _, fun h d w hw ↦ ?_⟩
   have hd := h (tangentLieEquivMatrix n d) hw
   rwa [differential_apply, LieEquiv.symm_apply_apply] at hd
 
@@ -343,7 +339,7 @@ theorem mem_invariants_iff_forall_differential_apply_eq_zero (hρ : IsRationalRe
     · rw [← basePointsRepresentation_comodule hρ g]
       exact h _
   · rw [Comodule.coact_eq_tmul_one_iff_forall_differential_eq_zero]
-    refine ⟨fun h X ↦ h _, fun h d ↦ ?_⟩
+    refine ⟨fun h X ↦ by rw [differential_apply]; exact h _, fun h d ↦ ?_⟩
     have hd := h (tangentLieEquivMatrix n d)
     rwa [differential_apply, LieEquiv.symm_apply_apply] at hd
 
@@ -404,7 +400,8 @@ theorem isIntertwiningMap_iff_forall_map_differential (hρ : IsRationalRep ρ) (
         pointToGeneralLinear_generalLinearToPoint, TensorProduct.lid_tmul,
         TensorProduct.lid_tmul, one_smul, one_smul] at hg
   rw [hcolin, LinearMap.map_coact_iff_map_differential]
-  refine ⟨fun h X w ↦ h _ w, fun h d w ↦ ?_⟩
+  refine ⟨fun h X w ↦ by rw [differential_apply, differential_apply]; exact h _ w,
+    fun h d w ↦ ?_⟩
   have hd := h (tangentLieEquivMatrix n d) w
   rwa [differential_apply, differential_apply, LieEquiv.symm_apply_apply] at hd
 
@@ -464,27 +461,25 @@ theorem comodule_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
   rw [Comodule.basePointsRepresentation_tensor_tmul, basePointsRepresentation_comodule,
     basePointsRepresentation_comodule, Representation.tprod_apply, TensorProduct.map_tmul]
 
-/-- **The differential of a tensor product of rational representations** acts by the Leibniz
-rule: `d(ρ ⊗ σ) X (w ⊗ v) = dρ X w ⊗ v + w ⊗ dσ X v`. -/
-theorem differential_tprod_tmul (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
-    (X : Matrix (Fin n) (Fin n) ℂ) (w : W) (v : V) :
-    (hρ.tprod hσ).differential X (w ⊗ₜ v) =
-      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v := by
-  let _ := hρ.comodule
-  let _ := hσ.comodule
-  rw [differential_apply, differential_apply, differential_apply, comodule_tprod,
-    Comodule.differential_tensor_tmul]
-
 /-- **The differential of a tensor product of rational representations** is the tensor product
 of their differentials, `d(ρ ⊗ σ) X = dρ X ⊗ 1 + 1 ⊗ dσ X`: differentiating carries the tensor
 product of representations of `GL n ℂ` to the tensor product of representations of `𝔤𝔩ₙ(ℂ)`. -/
 theorem differential_tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
     (X : Matrix (Fin n) (Fin n) ℂ) :
     (hρ.tprod hσ).differential X =
-      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W :=
-  TensorProduct.ext' fun w v ↦ by
-    rw [differential_tprod_tmul, LinearMap.add_apply, LinearMap.rTensor_tmul,
-      LinearMap.lTensor_tmul]
+      (hρ.differential X).rTensor V + (hσ.differential X).lTensor W := by
+  let _ := hρ.comodule
+  let _ := hσ.comodule
+  rw [differential_eq_matrixDifferential, comodule_tprod, matrixDifferential_tensor,
+    differential_eq_matrixDifferential, differential_eq_matrixDifferential]
+
+/-- **The differential of a tensor product of rational representations** acts by the Leibniz
+rule: `d(ρ ⊗ σ) X (w ⊗ v) = dρ X w ⊗ v + w ⊗ dσ X v`. -/
+theorem differential_tprod_tmul (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ)
+    (X : Matrix (Fin n) (Fin n) ℂ) (w : W) (v : V) :
+    (hρ.tprod hσ).differential X (w ⊗ₜ v) =
+      hρ.differential X w ⊗ₜ v + w ⊗ₜ hσ.differential X v := by
+  rw [differential_tprod, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
 
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [LieRingModule (Matrix (Fin n) (Fin n) ℂ) M]
   [LieModule ℂ (Matrix (Fin n) (Fin n) ℂ) M] [AddCommGroup N] [Module ℂ N]
@@ -520,7 +515,7 @@ noncomputable def tprodLieModuleEquiv (hρ : IsRationalRep ρ) (hσ : IsRational
   { TensorProduct.congr f₁ f₂ with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_tprod hρ hσ, hf] }
 
 /-- `TauCeti.IsRationalRep.tprodLieModuleEquiv` acts on pure tensors factorwise. -/
@@ -581,7 +576,7 @@ noncomputable def directSumLieModuleEquiv (h : ∀ i, IsRationalRep (σ i))
   { f with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_directSum h, hf] }
 
 /-- `TauCeti.IsRationalRep.directSumLieModuleEquiv` acts componentwise. -/

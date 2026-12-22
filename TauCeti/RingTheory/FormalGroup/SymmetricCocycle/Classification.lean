@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.Data.Nat.Choose.Lucas
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!

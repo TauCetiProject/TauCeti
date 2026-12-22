@@ -179,15 +179,18 @@ private theorem skewZigzagIdeal_map_eq (e : G ≃g H) (c : SkewZigzagParameter k
     rw [SkewZigzagParameter.relabel_symm_relabel] at hrel
     rw [← DoubledQuiver.pathAlgebraEquiv_symm] at hrel
     exact mem_skewZigzagIdeal_of_isSkewZigzagRelator k G c hrel
-  ext y
-  constructor
-  · intro hy
-    apply (Ideal.mem_map_of_equiv (pathAlgebraEquiv k e) y).mpr
-    exact ⟨(pathAlgebraEquiv k e).symm y,
-      (TwoSidedIdeal.mem_comap (pathAlgebraEquiv k e).symm.toRingHom).mp (hbackward hy),
-      (pathAlgebraEquiv k e).apply_symm_apply y⟩
-  · intro hy
-    obtain ⟨z, hz, rfl⟩ := (Ideal.mem_map_of_equiv (pathAlgebraEquiv k e) y).mp hy
+  apply le_antisymm
+  · intro y hy
+    have hy' : (pathAlgebraEquiv k e).symm y ∈ (skewZigzagIdeal k G c).asIdeal :=
+      TwoSidedIdeal.mem_asIdeal.mpr
+        ((TwoSidedIdeal.mem_comap (pathAlgebraEquiv k e).symm.toRingHom).mp (hbackward hy))
+    have h := Ideal.mem_map_of_mem
+      (pathAlgebraEquiv k e : pathAlgebra k (DoubledQuiver G) →+* pathAlgebra k (DoubledQuiver H))
+      hy'
+    rwa [RingHom.coe_coe, AlgEquiv.apply_symm_apply] at h
+  · rw [Ideal.map_le_iff_le_comap]
+    intro z hz
+    rw [Ideal.mem_comap, RingHom.coe_coe]
     exact (TwoSidedIdeal.mem_comap (pathAlgebraEquiv k e).toRingHom).mp (hforward hz)
 
 /-- A graph isomorphism induces an algebra isomorphism from a skew-zigzag quotient to the quotient

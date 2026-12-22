@@ -235,19 +235,21 @@ No coprimality is assumed: since `N (σ P) = N P`, if `N P` is not prime to `n` 
 symbols are the trivial character. -/
 theorem map_powerResidueSymbol (P : Ideal (𝓞 K)) [P.IsMaximal] (σ : 𝓞 K ≃+* 𝓞 L) (α : 𝓞 K) :
     σ (powerResidueSymbol P n (Quotient.mk P α)) =
-      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ α)) := by
+      powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 L)) n
+        (Quotient.mk (P.map (σ : 𝓞 K →+* 𝓞 L)) (σ α)) := by
   -- Transport the residue class of `α` along the induced isomorphism of residue fields.
-  let τ := quotientEquiv P (P.map σ) σ rfl
-  rw [← quotientEquiv_mk P (P.map σ) σ rfl]
+  let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
+  rw [← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl]
   generalize Quotient.mk P α = x
-  have hN : absNorm (P.map σ) = absNorm P := absNorm_map_of_ringEquiv σ P
+  have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
   by_cases hP : (absNorm P).Coprime n
   · obtain rfl | hx := eq_or_ne x 0
     · rw [MulChar.map_zero, map_zero, map_zero, MulChar.map_zero]
     -- `σ ((x / P)_n)` is an `n`-th root of unity congruent to `τ x ^ ((N P - 1) / n)`.
     refine ((powerResidueSymbol_eq_iff (hN ▸ hP) ?_).mpr ?_).symm
     · rw [← map_pow, powerResidueSymbol_pow_eq_one hx, map_one]
-    · rw [← quotientEquiv_mk P (P.map σ) σ rfl, mk_powerResidueSymbol hP, map_pow, hN]
+    · rw [← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl, mk_powerResidueSymbol hP,
+        map_pow, hN]
   · rw [powerResidueSymbol_of_not_coprime hP, powerResidueSymbol_of_not_coprime (hN ▸ hP),
       MulChar.map_one_apply σ τ]
 
@@ -257,7 +259,8 @@ because `N (σ P) = N P`. -/
 example (σ : 𝓞 K ≃+* 𝓞 K) (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} (hζ : ζ ^ n = 1) {k : ℕ}
     (hσ : σ ζ = ζ ^ k) :
     σ (powerResidueSymbol P n (Quotient.mk P ζ)) = ζ ^ (k * ((absNorm P - 1) / n)) ∧
-      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ ζ)) =
+      powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 K)) n
+          (Quotient.mk (P.map (σ : 𝓞 K →+* 𝓞 K)) (σ ζ)) =
         ζ ^ (k * ((absNorm P - 1) / n)) := by
   have hζk : (ζ ^ k) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζ, one_pow]
   refine ⟨by rw [powerResidueSymbol_mk_of_pow_eq_one hP hζ, map_pow, hσ, ← pow_mul], ?_⟩

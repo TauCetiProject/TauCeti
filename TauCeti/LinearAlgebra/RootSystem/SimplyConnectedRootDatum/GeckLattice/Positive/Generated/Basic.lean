@@ -183,9 +183,8 @@ theorem geckPositiveGeneratedCoordinateMap_surjective :
     (t.geckPositiveGeneratedDefiningIdeal ht A)
 
 /-- The kernel of the positive generated quotient coordinate map is its defining ideal. -/
-@[simp]
 theorem geckPositiveGeneratedCoordinateMap_ker :
-    RingHom.ker (t.geckPositiveGeneratedCoordinateMap ht A).hom =
+    RingHom.ker (t.geckPositiveGeneratedCoordinateMap ht A).hom.toAlgHom.toRingHom =
       (t.geckPositiveGeneratedDefiningIdeal ht A).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker
     (GeneralLinear.coordinateHopfAlgebra A (t.geckDim ht))

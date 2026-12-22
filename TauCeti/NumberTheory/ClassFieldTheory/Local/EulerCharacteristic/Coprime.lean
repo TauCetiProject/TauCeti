@@ -92,11 +92,12 @@ variable {F : Type} [Field F] {L : Type} [Field L] [Algebra F L] [FiniteDimensio
 private def kummerH1FiniteRepresentationEquiv :
     Representation.Equiv ((kummerH1FiniteRepresentation σ n).comp
         (absoluteGaloisGroupExtendQuotientEquiv F L σ hW).toMonoidHom)
-      (h1ConjRepresentation (p := n) (G := Field.absoluteGaloisGroup F) (N := W.toSubgroup)) :=
+      (h1ConjRepresentation (k := ZMod n) (M := ZMod n) (G := Field.absoluteGaloisGroup F)
+        (N := W.toSubgroup)) :=
   .mk ((restrictSubgroupH1Equiv σ n hW).toLinearEquiv (ZMod.map_smul _)) fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
     ext x
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, absoluteGaloisGroupExtendQuotientEquiv_mk,
       kummerH1FiniteRepresentation_restrictNormalHom, AddEquiv.coe_toLinearEquiv,
       h1ConjRepresentation_quotient_mk_apply, explicitConj1_apply_eq_smul]
@@ -117,13 +118,15 @@ private def kummerCoeffFiniteRepresentationEquiv (hn : IsUnit (n : F))
         left_inv := e'.hom_inv_id_apply
         right_inv := e'.inv_hom_id_apply
         map_add' := map_add e'.hom.hom } : M ≃+ (muNRep n F).V).trans
-        (kummerCoeffEquivMuNRep n F).symm).toLinearEquiv (ZMod.map_smul _)) fun q ↦ by
+        (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm).toLinearEquiv
+          (ZMod.map_smul _))
+      fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
-    refine LinearMap.ext fun m ↦ (kummerCoeffEquivMuNRep n F).injective ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    refine LinearMap.ext fun m ↦ (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).injective ?_
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       AddEquiv.coe_toLinearEquiv, AddEquiv.trans_apply, MonoidHom.comp_apply,
       MulEquiv.coe_toMonoidHom, absoluteGaloisGroupExtendQuotientEquiv_mk,
-      kummerCoeffFiniteRepresentation_restrictNormalHom, kummerCoeffEquivMuNRep_smul,
+      kummerCoeffFiniteRepresentation_restrictNormalHom, galRepOfModuleEquiv_smul,
       AddEquiv.apply_symm_apply]
     -- The inflated action of `g` is that of its class on the underlying representation of `M`.
     exact (congrArg e'.hom.hom ((galRepOfQuotient_ρ_apply n F W _ g m).trans
@@ -213,7 +216,7 @@ theorem finrank_continuousCohomology_one_fdGalRepOfQuotient [Fact ℓ.Prime]
     finrank (ZMod ℓ) (continuousCohomology 1 ((fdGalRepOfQuotient ℓ F W).obj A)) =
       finrank (ZMod ℓ) (Representation.invariants
         (V := TensorProduct (ZMod ℓ) (H1 W.toSubgroup (ZMod ℓ)) A)
-        ((h1ConjRepresentation (p := ℓ) (G := Field.absoluteGaloisGroup F)
+        ((h1ConjRepresentation (k := ZMod ℓ) (M := ZMod ℓ) (G := Field.absoluteGaloisGroup F)
           (N := W.toSubgroup)).tprod A.ρ)) := by
   rw [fdGalRepOfQuotient_obj]
   let X := (galRepOfQuotient ℓ F W).obj
@@ -264,7 +267,7 @@ private theorem finrank_invariants_h1ConjRepresentation_tprod_of_forall (c : ℕ
     (A : FDRep (ZMod ℓ) (Field.absoluteGaloisGroup F ⧸ W.toSubgroup)) :
     finrank (ZMod ℓ) (Representation.invariants
         (V := TensorProduct (ZMod ℓ) (H1 W.toSubgroup (ZMod ℓ)) A)
-        ((h1ConjRepresentation (p := ℓ) (G := Field.absoluteGaloisGroup F)
+        ((h1ConjRepresentation (k := ZMod ℓ) (M := ZMod ℓ) (G := Field.absoluteGaloisGroup F)
           (N := W.toSubgroup)).tprod A.ρ)) =
       finrank (ZMod ℓ) (Representation.invariants
           (V := TensorProduct (ZMod ℓ) (Module.Dual (ZMod ℓ) M) A)

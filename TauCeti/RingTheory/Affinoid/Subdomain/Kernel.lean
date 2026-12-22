@@ -54,9 +54,9 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 element of `A` maps to zero in `B` exactly when it lies in every power of the maximal ideal of every
 point of `U`. -/
 theorem ker_eq_iInf_pow (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K A) :
-    RingHom.ker φ = ⨅ x ∈ U, ⨅ n : ℕ, x.asIdeal ^ n := by
+    RingHom.ker (φ : A →+* B) = ⨅ x ∈ U, ⨅ n : ℕ, x.asIdeal ^ n := by
   ext a
-  simp only [RingHom.mem_ker, Ideal.mem_iInf]
+  simp only [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_iInf]
   refine ⟨fun ha x hx n ↦ ?_, fun ha ↦ ?_⟩
   · -- `A ⧸ 𝔪ₓⁿ ≃ B ⧸ 𝔪ₓⁿ B` sends the class of `a` to the class of `φ a = 0`.
     rw [← Ideal.Quotient.eq_zero_iff_mem]

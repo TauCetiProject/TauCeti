@@ -39,7 +39,7 @@ characteristic covectors so that the division by `2` has the expected integer me
   numerator even.
 * `TauCeti.PlumbingGraph.two_mul_characteristicWeight`: the defining equation
   `2 * χ_k(x) = - (⟨k, x⟩ + x · x)`.
-* `TauCeti.PlumbingGraph.characteristicWeight_add_two_mul`: shifting a covector by `2l`
+* `TauCeti.PlumbingGraph.characteristicWeight_addTwoMul`: shifting a covector by `2l`
   subtracts `⟨l, x⟩` from the weight.
 * `TauCeti.PlumbingGraph.characteristicWeight_canonical_single`: the canonical characteristic
   covector gives weight `1` on each basis sphere.
@@ -66,14 +66,9 @@ noncomputable def characteristicWeightNumerator (k x : V → ℤ) : ℤ :=
   (∑ v, k v * x v) + P.intersectionForm x x
 
 /-- The numerator of the characteristic weight function, expanded as the defining sum. -/
-private theorem characteristicWeightNumerator_def_aux (k x : V → ℤ) :
-    P.characteristicWeightNumerator k x = (∑ v, k v * x v) + P.intersectionForm x x :=
-  rfl
-
-/-- The numerator of the characteristic weight function, expanded as the defining sum. -/
 theorem characteristicWeightNumerator_def (k x : V → ℤ) :
     P.characteristicWeightNumerator k x = (∑ v, k v * x v) + P.intersectionForm x x :=
-  characteristicWeightNumerator_def_aux P k x
+  (rfl)
 
 /-- The characteristic-weight numerator is even when `k` is characteristic. This is the
 integer-valuedness input for the lattice-homology weight function. -/
@@ -103,14 +98,9 @@ noncomputable def characteristicWeight (k : P.characteristicVectors) (x : V → 
   -(P.characteristicWeightNumerator k.val x / 2)
 
 /-- The characteristic weight as the negative half of its numerator. -/
-private theorem characteristicWeight_def_aux (k : P.characteristicVectors) (x : V → ℤ) :
-    P.characteristicWeight k x = -(P.characteristicWeightNumerator k.val x / 2) :=
-  rfl
-
-/-- The characteristic weight as the negative half of its numerator. -/
 theorem characteristicWeight_def (k : P.characteristicVectors) (x : V → ℤ) :
     P.characteristicWeight k x = -(P.characteristicWeightNumerator k.val x / 2) :=
-  characteristicWeight_def_aux P k x
+  (rfl)
 
 /-- The defining equation for the integer-valued characteristic weight. -/
 theorem two_mul_characteristicWeight (k : P.characteristicVectors) (x : V → ℤ) :
@@ -152,10 +142,10 @@ theorem characteristicWeightNumerator_add_two_mul (k l x : V → ℤ) :
 
 /-- Shifting a covector by `2l` subtracts the linear pairing `⟨l, x⟩` from the
 characteristic weight. -/
-theorem characteristicWeight_add_two_mul (k : P.characteristicVectors) (l x : V → ℤ) :
-    P.characteristicWeight ⟨fun v => k.val v + 2 * l v, k.property.add_two_mul⟩ x =
+theorem characteristicWeight_addTwoMul (k : P.characteristicVectors) (l x : V → ℤ) :
+    P.characteristicWeight (P.addTwoMul k l) x =
       P.characteristicWeight k x - ∑ v, l v * x v := by
-  rw [characteristicWeight_def, characteristicWeight_def,
+  rw [characteristicWeight_def, characteristicWeight_def, addTwoMul_val,
     characteristicWeightNumerator_add_two_mul]
   rw [Int.add_mul_ediv_left _ _ (by norm_num : (2 : ℤ) ≠ 0)]
   ring

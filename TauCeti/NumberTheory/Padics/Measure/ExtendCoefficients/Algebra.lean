@@ -122,7 +122,7 @@ def extendedCharacterRingHom : D(G, O) →+* K :=
 /-- The extended character map integrates the character against the extended measure. -/
 @[simp]
 theorem extendedCharacterRingHom_apply (μ : D(G, O)) :
-    extendedCharacterRingHom χ j hj μ = extendCoefficients j hj μ χ := by
+    extendedCharacterRingHom χ j hj μ = extendCoefficients j hj μ χ.toContinuousMap := by
   simp [extendedCharacterRingHom]
 
 /-- The extended character map recovers the character on a Dirac measure. -/
@@ -136,7 +136,7 @@ extended integral is `j` applied to the original character integral. -/
 theorem extendedCharacterRingHom_apply_eq_characterIntegralAlgHom (κ : G →ₜ* O)
     (hχ : ∀ x, χ x = j (κ x)) (μ : D(G, O)) :
     extendedCharacterRingHom χ j hj μ = j (κ.characterIntegralAlgHom μ) := by
-  have htest : (χ : C(G, K)) = (⟨j, hjc⟩ : C(O, K)).comp κ := by
+  have htest : χ.toContinuousMap = (⟨j, hjc⟩ : C(O, K)).comp κ.toContinuousMap := by
     ext x
     exact hχ x
   rw [extendedCharacterRingHom_apply, htest, extendCoefficients_apply_comp,

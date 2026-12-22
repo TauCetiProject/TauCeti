@@ -193,12 +193,8 @@ merely an orthogonal one. -/
 theorem norm_characterLp_eq_one [IsAlgClosed 𝕜]
     (hirr : Representation.IsIrreducible π.toRepresentation) :
     ‖characterLp π hπ‖ = 1 := by
-  have h := character_orthonormal_self π hπ hirr
-  rw [inner_self_eq_norm_sq_to_K] at h
-  have h' : ‖characterLp π hπ‖ ^ 2 = 1 ^ 2 := by
-    have h'' : ‖characterLp π hπ‖ ^ 2 = (1 : ℝ) := by exact_mod_cast h
-    simpa using h''
-  exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 h'
+  rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), character_orthonormal_self π hπ hirr]
+  simp
 
 end Normalization
 

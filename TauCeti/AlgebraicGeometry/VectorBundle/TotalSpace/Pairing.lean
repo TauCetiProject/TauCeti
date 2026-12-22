@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.FunctorOfPoints
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Group
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.InternalHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Module
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.HomExt
 
 /-!
 # The evaluation pairing between a vector bundle and its dual
@@ -32,11 +33,40 @@ with multiplication by functions in each variable (`lift_smul_left_comp_totalSpa
 (`lift_comp_map_comp_totalSpacePairing`) and as an identity of morphisms
 `𝕍(E₁) ×_X 𝕍(E₂^∨) ⟶ 𝕍(𝒪_X)` (`map_whiskerRight_comp_totalSpacePairing`).
 
+The pairing is symmetric under biduality: identifying `E` with its double dual `E^∨∨` by
+`FiniteLocallyFreeSheaf.evalIso`, the pairing `𝕍(E^∨) ×_X 𝕍(E^∨∨) ⟶ 𝕍(𝒪_X)` of `E^∨` is the
+pairing of `E` with its factors exchanged, `⟨e', e⟩ = ⟨e, e'⟩`, on points
+(`lift_comp_map_evalIso_hom_comp_totalSpacePairing`) and as an identity of morphisms
+(`braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing`).
+
+The pairing commutes with base change along `f : Y ⟶ X`: the pairing of the pulled-back bundle
+`f^* E`, followed by the projection `𝕍(𝒪_Y) ≅ 𝕍(f^* 𝒪_X) ⟶ 𝕍(𝒪_X)`, is the pairing of `E` at the
+projections `𝕍(f^* E) ⟶ 𝕍(E)` and `𝕍((f^* E)^∨) ≅ 𝕍(f^* E^∨) ⟶ 𝕍(E^∨)`, on points
+(`lift_totalSpacePullbackFst_comp_totalSpacePairing`) and as an identity of morphisms
+(`map_totalSpacePairing_comp_totalSpacePullbackFst`).
+
+The pairing is nondegenerate over affine schemes: for a scheme `T` over `X` whose underlying scheme
+is affine, a point of `𝕍(E)` over `T` is determined by its pairings with all points of `𝕍(E^∨)`
+over `T`, and a point of `𝕍(E^∨)` by its pairings with all points of `𝕍(E)`
+(`totalSpacePairing_injective_left`, `totalSpacePairing_injective_right`), so a point pairing to
+zero with every point of the other bundle is zero
+(`forall_lift_comp_totalSpacePairing_eq_zero_iff_left`,
+`forall_lift_comp_totalSpacePairing_eq_zero_iff_right`). Taking for `T` the spectrum of a field
+over a point of `X`, this is the nondegeneracy of the pairing on the fibres of `𝕍(E)` and
+`𝕍(E^∨)`. On points, nondegeneracy in the second variable says that over an affine scheme a linear
+functional on the finite locally free module `q^* E` is determined by its values on sections, which
+generate the quasicoherent module `q^* E`; nondegeneracy in the first variable follows from it for
+`E^∨` by the symmetry under biduality.
+
 The pairing defines the kernel `⟨ , ⟩^*ℒ_ψ` of the Fourier–Deligne transform on the vector
 bundle `𝕍(E)`: the transform pulls a complex back along the projections of `𝕍(E) ×_X 𝕍(E^∨)`
 and twists it by the pullback `⟨ , ⟩^*ℒ_ψ` along the pairing of an Artin–Schreier sheaf `ℒ_ψ`
 on `𝔾_a`. The bilinearity and transpose laws are what make that kernel multiplicative and
-compatible with linear maps.
+compatible with linear maps, the symmetry under biduality makes the kernel of the dual
+bundle `𝕍(E^∨)` the transpose of the kernel of `𝕍(E)`, and the base change of the pairing makes
+the kernel compatible with base change of the bundle. Nondegeneracy on fibres makes the
+fibrewise pairing over a finite field a perfect pairing of a finite vector space with its dual, as
+the finite Fourier transform of trace functions requires.
 
 ## Main declarations
 
@@ -47,7 +77,16 @@ compatible with linear maps.
   `TauCeti.AlgebraicGeometry.lift_add_right_comp_totalSpacePairing`,
   `TauCeti.AlgebraicGeometry.lift_smul_left_comp_totalSpacePairing` and
   `TauCeti.AlgebraicGeometry.lift_smul_right_comp_totalSpacePairing`: bilinearity;
-* `TauCeti.AlgebraicGeometry.map_whiskerRight_comp_totalSpacePairing`: the transpose law.
+* `TauCeti.AlgebraicGeometry.map_whiskerRight_comp_totalSpacePairing`: the transpose law;
+* `TauCeti.AlgebraicGeometry.braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing`:
+  symmetry under biduality;
+* `TauCeti.AlgebraicGeometry.lift_totalSpacePullbackFst_comp_totalSpacePairing` and
+  `TauCeti.AlgebraicGeometry.map_totalSpacePairing_comp_totalSpacePullbackFst`: base change;
+* `TauCeti.AlgebraicGeometry.totalSpacePairing_injective_left`,
+  `TauCeti.AlgebraicGeometry.totalSpacePairing_injective_right`,
+  `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_left` and
+  `TauCeti.AlgebraicGeometry.forall_lift_comp_totalSpacePairing_eq_zero_iff_right`: nondegeneracy
+  over affine schemes, in particular on fibres.
 
 ## References
 
@@ -241,6 +280,218 @@ theorem lift_zero_right_comp_totalSpacePairing {T : Over X}
   apply (totalSpaceHomAddEquiv (𝟙_ _) T).injective
   rw [map_zero, totalSpaceHomAddEquiv_apply, totalSpaceHomEquiv_lift_comp_totalSpacePairing',
     ← totalSpaceHomAddEquiv_apply (dual E), map_zero, Limits.zero_comp]
+
+/-- **Symmetry of the pairing under biduality, on points.** For a point `e` of `𝕍(E)` and a point
+`e'` of `𝕍(E^∨)`, pairing `e'` with the image of `e` in `𝕍(E^∨∨)` under the biduality
+`E ≅ E^∨∨` is pairing `e` with `e'`: `⟨e', e⟩ = ⟨e, e'⟩`. -/
+theorem lift_comp_map_evalIso_hom_comp_totalSpacePairing {T : Over X}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    lift e' (e ≫ (MorphismProperty.Over.forget _ _ X).map
+          ((totalSpaceScheme X).map (evalIso E).hom)) ≫ totalSpacePairing (dual E) =
+      lift e e' ≫ totalSpacePairing E := by
+  apply (totalSpaceHomEquiv (𝟙_ _) T).injective
+  -- both sides are the linear functional of `e` evaluated at the section of `e'`
+  refine (totalSpaceHomEquiv_lift_comp_totalSpacePairing (dual E) e' _).trans ?_
+  refine Eq.trans ?_ (totalSpaceHomEquiv_lift_comp_totalSpacePairing E e e').symm
+  refine Eq.trans ?_ (totalSpaceHomEquiv_dual_comp_functional_assoc E e e' _)
+  exact congrArg (_ ≫ · ≫ _) (totalSpaceDualHomEquiv_comp_map_evalIso_hom E e)
+
+/-- **Symmetry of the pairing under biduality.** Exchanging the factors of `𝕍(E) ×_X 𝕍(E^∨)`,
+identifying `𝕍(E)` with `𝕍(E^∨∨)` by the biduality `E ≅ E^∨∨` and pairing on `E^∨` is the pairing
+on `E`. -/
+theorem braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing :
+    (β_ ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+          ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)))).hom ≫
+        (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)) ◁
+          (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (evalIso E).hom) ≫
+        totalSpacePairing (dual E) =
+      totalSpacePairing E := by
+  have h := lift_comp_map_evalIso_hom_comp_totalSpacePairing E (fst _ _) (snd _ _)
+  rwa [← lift_whiskerLeft, lift_snd_fst, lift_fst_snd, Category.id_comp, Category.assoc] at h
+
+/-- For `q : T ⟶ Y`, the section of `(q ≫ f)^* 𝒪_X` of the pairing of `E` at the projections to
+`𝕍(E)` and `𝕍(E^∨)` of a point `e` of `𝕍(f^* E)` and a point `e'` of `𝕍((f^* E)^∨)` is the linear
+functional of `e'` applied to the section of `e`, read through `𝒪_T ≅ (q ≫ f)^* 𝒪_X`. -/
+private theorem totalSpaceHomEquiv_lift_totalSpacePullbackFst_comp_totalSpacePairing
+    {Y : Scheme.{u}} (f : Y ⟶ X) {T : Over Y}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E)))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E)))) :
+    totalSpaceHomEquiv (𝟙_ _) ((Over.map f).obj T)
+        (lift ((Over.map f).map e ≫ totalSpacePullbackFst f E)
+          ((Over.map f).map (e' ≫ (MorphismProperty.Over.forget _ _ Y).map
+            ((totalSpaceScheme Y).map (pullbackDualIso f E).inv)) ≫
+            totalSpacePullbackFst f (dual E)) ≫ totalSpacePairing E) =
+      totalSpaceHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e ≫
+        totalSpaceDualHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e' ≫
+        (Scheme.Modules.pullbackObjUnitIso ((Over.map f).obj T).hom).inv := by
+  -- the section of the projection of `e'` is the section of `e'`, through `(f^* E)^∨ ≅ f^* E^∨`
+  have hsec : totalSpaceHomEquiv (dual E) ((Over.map f).obj T)
+      ((Over.map f).map (e' ≫ (MorphismProperty.Over.forget _ _ Y).map
+        ((totalSpaceScheme Y).map (pullbackDualIso f E).inv)) ≫
+        totalSpacePullbackFst f (dual E)) =
+      totalSpaceHomEquiv (dual ((FiniteLocallyFreeSheaf.pullback f).obj E)) T e' ≫
+        (Scheme.Modules.pullback T.hom).map ((pullbackDualIso f E).inv.hom ≫
+          eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj f (dual E))) ≫
+        (Scheme.Modules.pullbackComp T.hom f).hom.app (dual E).obj := by
+    rw [totalSpaceHomEquiv_map_comp_totalSpacePullbackFst, totalSpaceHomEquiv_comp_map,
+      Functor.map_comp, eqToHom_map]
+    simp only [Category.assoc]
+  have hA : totalSpaceHomEquiv (dual E) ((Over.map f).obj T)
+        ((Over.map f).map (e' ≫ (MorphismProperty.Over.forget _ _ Y).map
+          ((totalSpaceScheme Y).map (pullbackDualIso f E).inv)) ≫
+          totalSpacePullbackFst f (dual E)) ≫
+        relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E))
+          ((Over.map f).obj T) ((Over.map f).map e ≫ totalSpacePullbackFst f E) =
+      totalSpaceHomEquiv (dual ((FiniteLocallyFreeSheaf.pullback f).obj E)) T e' ≫
+        relativeSpecSymmetricAlgebraPullbackHomEquiv
+          ((toQuasicoherent Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E))) T e := by
+    rw [hsec, relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_totalSpacePullbackFst]
+    -- the composition comparisons cancel, and so do the two identifications of `(f^* E)^∨`
+    simp only [Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
+      ← pullbackDualIso_hom_hom, ← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id,
+      ObjectProperty.FullSubcategory.id_hom, CategoryTheory.Functor.map_id, Category.id_comp]
+  -- the pairing at the projected points, through the linear functional of the projection of `e`
+  rw [totalSpaceHomEquiv_lift_comp_totalSpacePairing']
+  exact ((reassoc_of% hA) _).trans (totalSpaceHomEquiv_dual_comp_functional_assoc _ e e' _)
+
+/-- For `q : T ⟶ Y`, the section of `(q ≫ f)^* 𝒪_X` of the projection to `𝕍(𝒪_X)` of the pairing
+of `f^* E` at `(e, e')` is the linear functional of `e'` applied to the section of `e`, read through
+`𝒪_T ≅ (q ≫ f)^* 𝒪_X`. -/
+private theorem totalSpaceHomEquiv_map_totalSpacePairing_comp_totalSpacePullbackFst
+    {Y : Scheme.{u}} (f : Y ⟶ X) {T : Over Y}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E)))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E)))) :
+    totalSpaceHomEquiv (𝟙_ _) ((Over.map f).obj T)
+        ((Over.map f).map (lift e e' ≫
+          totalSpacePairing ((FiniteLocallyFreeSheaf.pullback f).obj E) ≫
+          (MorphismProperty.Over.forget _ _ Y).map
+            ((totalSpaceScheme Y).map (pullbackUnitIso f).inv)) ≫
+        totalSpacePullbackFst f (𝟙_ _)) =
+      totalSpaceHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e ≫
+        totalSpaceDualHomEquiv ((FiniteLocallyFreeSheaf.pullback f).obj E) T e' ≫
+        (Scheme.Modules.pullbackObjUnitIso ((Over.map f).obj T).hom).inv := by
+  rw [totalSpaceHomEquiv_map_comp_totalSpacePullbackFst, ← Category.assoc (lift e e'),
+    totalSpaceHomEquiv_comp_map, totalSpaceHomEquiv_lift_comp_totalSpacePairing,
+    pullbackUnitIso_inv_hom]
+  simp only [Functor.map_comp, Category.assoc, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+  exact congrArg (_ ≫ _ ≫ ·) (Scheme.Modules.pullbackObjUnitIso_inv_comp T.hom f)
+
+section BaseChange
+
+variable {Y : Scheme.{u}} (f : Y ⟶ X)
+
+/-- **Base change of the pairing, on points.** For `f : Y ⟶ X`, a scheme `q : T ⟶ Y` over `Y`, a
+point `e` of `𝕍(f^* E)` and a point `e'` of `𝕍((f^* E)^∨)`, project `e` to `𝕍(E)` and `e'`, through
+`(f^* E)^∨ ≅ f^* E^∨`, to `𝕍(E^∨)`. The pairing of `E` at the projected points is the projection
+to `𝕍(𝒪_X)` of the pairing of `f^* E` at `(e, e')`, through `𝒪_Y ≅ f^* 𝒪_X`. -/
+theorem lift_totalSpacePullbackFst_comp_totalSpacePairing {T : Over Y}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj ((FiniteLocallyFreeSheaf.pullback f).obj E)))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj
+      ((totalSpaceScheme Y).obj (dual ((FiniteLocallyFreeSheaf.pullback f).obj E)))) :
+    lift ((Over.map f).map e ≫ totalSpacePullbackFst f E)
+        ((Over.map f).map (e' ≫ (MorphismProperty.Over.forget _ _ Y).map
+          ((totalSpaceScheme Y).map (pullbackDualIso f E).inv)) ≫
+          totalSpacePullbackFst f (dual E)) ≫ totalSpacePairing E =
+      (Over.map f).map (lift e e' ≫ totalSpacePairing ((FiniteLocallyFreeSheaf.pullback f).obj E) ≫
+        (MorphismProperty.Over.forget _ _ Y).map
+          ((totalSpaceScheme Y).map (pullbackUnitIso f).inv)) ≫
+        totalSpacePullbackFst f (𝟙_ _) :=
+  -- both sides have the section `φ ∘ s` of the pairing of `f^* E` at `(e, e')`
+  (totalSpaceHomEquiv (𝟙_ _) ((Over.map f).obj T)).injective
+    ((totalSpaceHomEquiv_lift_totalSpacePullbackFst_comp_totalSpacePairing E f e e').trans
+      (totalSpaceHomEquiv_map_totalSpacePairing_comp_totalSpacePullbackFst E f e e').symm)
+
+/-- **Base change of the pairing.** For `f : Y ⟶ X`, the pairing
+`𝕍(f^* E) ×_Y 𝕍((f^* E)^∨) ⟶ 𝕍(𝒪_Y)` of the pulled-back bundle, followed by the projection
+`𝕍(𝒪_Y) ≅ 𝕍(f^* 𝒪_X) ⟶ 𝕍(𝒪_X)`, is the pairing of `E` composed with the projections
+`𝕍(f^* E) ⟶ 𝕍(E)` and `𝕍((f^* E)^∨) ≅ 𝕍(f^* E^∨) ⟶ 𝕍(E^∨)` of the two factors. -/
+theorem map_totalSpacePairing_comp_totalSpacePullbackFst :
+    (Over.map f).map (totalSpacePairing ((FiniteLocallyFreeSheaf.pullback f).obj E) ≫
+        (MorphismProperty.Over.forget _ _ Y).map
+          ((totalSpaceScheme Y).map (pullbackUnitIso f).inv)) ≫
+        totalSpacePullbackFst f (𝟙_ _) =
+      lift ((Over.map f).map (fst _ _) ≫ totalSpacePullbackFst f E)
+        ((Over.map f).map (snd _ _ ≫ (MorphismProperty.Over.forget _ _ Y).map
+          ((totalSpaceScheme Y).map (pullbackDualIso f E).inv)) ≫
+          totalSpacePullbackFst f (dual E)) ≫ totalSpacePairing E := by
+  have h := lift_totalSpacePullbackFst_comp_totalSpacePairing E f (fst _ _) (snd _ _)
+  rw [lift_fst_snd, Category.id_comp] at h
+  exact h.symm
+
+end BaseChange
+
+section Nondegenerate
+
+variable {T : Over X} [IsAffine T.left]
+
+/-- **The pairing is nondegenerate in the second variable over an affine base.** For a scheme
+`T` over `X` whose underlying scheme is affine, a point `e'` of `𝕍(E^∨)` over `T` is determined by
+the functions `⟨e, e'⟩` for all points `e` of `𝕍(E)` over `T`. In particular this holds on the fibre
+of `𝕍(E^∨)` over a point of `X`, with `T` the spectrum of its residue field. -/
+theorem totalSpacePairing_injective_right :
+    Function.Injective fun
+      (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)))
+      (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) ↦
+        lift e e' ≫ totalSpacePairing E := by
+  intro e'₁ e'₂ h
+  have := ((Scheme.Modules.pullback T.hom).obj E.obj).isQuasicoherent_of_isFiniteLocallyFree
+    (Scheme.Modules.isFiniteLocallyFree_pullback T.hom E.property)
+  apply (totalSpaceDualHomEquiv E T).injective
+  -- the linear functional of `e'` is determined by its values on the sections `s` of `q^* E`
+  refine Scheme.Modules.hom_ext_of_forall_unitHom_comp_eq fun s ↦ ?_
+  have hs := congrArg (totalSpaceHomEquiv (𝟙_ _) T)
+    (congrFun h ((totalSpaceHomEquiv E T).symm s))
+  simp only [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply] at hs
+  exact (cancel_mono _).1 (by simpa only [Category.assoc] using hs)
+
+/-- **The pairing is nondegenerate in the first variable over an affine base.** For a scheme
+`T` over `X` whose underlying scheme is affine, a point `e` of `𝕍(E)` over `T` is determined by the
+functions `⟨e, e'⟩` for all points `e'` of `𝕍(E^∨)` over `T`. In particular this holds on the fibre
+of `𝕍(E)` over a point of `X`, with `T` the spectrum of its residue field. This is nondegeneracy in
+the second variable for `E^∨`, through the symmetry of the pairing under biduality. -/
+theorem totalSpacePairing_injective_left :
+    Function.Injective fun
+      (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+      (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) ↦
+        lift e e' ≫ totalSpacePairing E := by
+  intro e₁ e₂ h
+  refine (cancel_mono ((MorphismProperty.Over.forget _ _ X).map
+    ((totalSpaceScheme X).map (evalIso E).hom))).1
+    (totalSpacePairing_injective_right (dual E) (funext fun e' ↦ ?_))
+  simpa only [lift_comp_map_evalIso_hom_comp_totalSpacePairing] using congrFun h e'
+
+/-- **Nondegeneracy in the first variable, as a trivial kernel.** Over a scheme `T` over `X`
+whose underlying scheme is affine, a point `e` of `𝕍(E)` with `⟨e, e'⟩ = 0` for every point `e'` of
+`𝕍(E^∨)` is zero. -/
+theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_left
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
+    (∀ e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)),
+        lift e e' ≫ totalSpacePairing E = 0) ↔ e = 0 := by
+  refine ⟨fun h ↦ totalSpacePairing_injective_left E (funext fun e' ↦ ?_), ?_⟩
+  · simp only [h, lift_zero_left_comp_totalSpacePairing]
+  · rintro rfl e'
+    exact lift_zero_left_comp_totalSpacePairing E e'
+
+/-- **Nondegeneracy in the second variable, as a trivial kernel.** Over a scheme `T` over `X`
+whose underlying scheme is affine, a point `e'` of `𝕍(E^∨)` with `⟨e, e'⟩ = 0` for every point `e`
+of `𝕍(E)` is zero. -/
+theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_right
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    (∀ e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E),
+        lift e e' ≫ totalSpacePairing E = 0) ↔ e' = 0 := by
+  refine ⟨fun h ↦ totalSpacePairing_injective_right E (funext fun e ↦ ?_), ?_⟩
+  · simp only [h, lift_zero_right_comp_totalSpacePairing]
+  · rintro rfl e
+    exact lift_zero_right_comp_totalSpacePairing E e
+
+end Nondegenerate
 
 end
 

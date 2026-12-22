@@ -30,6 +30,11 @@ almost-everywhere agreement and identify the classical derivative at every point
 domain. They apply to Banach-valued functions on finite-dimensional real normed spaces with
 additive Haar measure. No boundary regularity or global integrability assumption is needed.
 
+For second derivatives, `exists_contDiffOn_two_ae_eq_and_fderiv_fderiv_eq` takes weak derivatives
+`Dᵢ` of a real function along an orthonormal basis `(bᵢ)` whose weak gradients `Gᵢ` are
+continuous, and gives a `C²` representative `g` with `D²g(x) h k = ∑ᵢ ⟪Gᵢ x, h⟫ ⟪bᵢ, k⟫`. This is
+the form in which regularity theorems for elliptic equations deliver weak second derivatives.
+
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, Chapter 5, Sections 5.3 and 5.6.
@@ -63,9 +68,6 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
   have hr4 : 0 < r / 4 := by positivity
   let phi : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hr4
   have hphi : Tendsto (fun n => (phi n).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking hr4
-  have hsmall (n : ℕ) : (phi n).rOut ≤ r / 4 := ContDiffBump.rOut_shrinking_le hr4 n
-  have hK (n : ℕ) : (phi n).rOut ≤ 2 * (phi n).rIn :=
-    (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr4 n).le
   let f := fun n => (ball x r).indicator u ⋆[
     (ContinuousLinearMap.lsmul ℝ ℝ).flip, mu] (phi n).normed mu
   let f' := fun n => (ball x r).indicator U ⋆[
@@ -75,16 +77,18 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
     apply h.hasFDerivAt_indicator_convolution_normed
       (memLp_one_iff_integrable.2 hu) (memLp_one_iff_integrable.2 hU) le_rfl le_rfl
     apply closedBall_subset_ball'
-    have := mem_ball.1 hy
-    linarith [hsmall n]
+    linarith [mem_ball.1 hy, ContDiffBump.rOut_shrinking_le (c := (0 : E)) hr4 n]
   have hsub : closedBall x (r / 2) ⊆ ball x r := closedBall_subset_ball (half_lt_self hr)
-  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) :=
-    ContDiffBump.tendstoUniformlyOn_convolution_indicator_ball hr hUc hphi
+  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) := by
+    simp only [f', convolution_flip]
+    exact (ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hphi
+      (isCompact_closedBall x (r / 2)) (isOpen_ball.mem_nhdsSet.2 hsub)
+      (hUc.congr fun z hz => indicator_of_mem hz U)).mono ball_subset_closedBall
   -- Almost everywhere convergence of the values supplies a single anchor point.
   have hae : ∀ᵐ y ∂mu, Tendsto (fun n => f n y) atTop (𝓝 ((ball x r).indicator u y)) := by
     simp only [f, convolution_flip]
     apply ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hphi
-      (K := 2) (Eventually.of_forall hK)
+      (K := 2) (.of_forall fun n => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr4 n).le)
     exact (hu.integrable_indicator measurableSet_ball).locallyIntegrable
   obtain ⟨y₀, hy₀, hy₀lim⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
     (measure_ball_pos mu x (half_pos hr)).ne' (ae_restrict_of_ae hae)
@@ -140,5 +144,41 @@ theorem HasWeakFDerivOn.exists_contDiffOn_succ_ae_eq
       ∀ x ∈ Omega, HasFDerivAt g (U x) x := by
   obtain ⟨g, hg, hug, hdg⟩ := h.exists_contDiffOn_one_ae_eq hU.continuousOn
   exact ⟨g, (h.congr_ae hug).contDiffOn_succ hg.continuousOn hU, hug, hdg⟩
+
+section LineDeriv
+
+/-! ### Second derivatives from directional weak derivatives -/
+
+variable {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+  [MeasurableSpace H] [BorelSpace H] {μ : Measure H} [μ.IsAddHaarMeasure] {Ω : Opens H}
+  [Fintype ι] {b : OrthonormalBasis ι ℝ H} {v : H → ℝ} {D : ι → H → ℝ} {G : ι → H → H}
+
+/-- **A `C²` representative from continuous weak second derivatives.** Let `b` be an orthonormal
+basis. If `v` has weak derivatives `D i` along the vectors `b i` on an open domain, and each
+`D i` has a weak gradient `G i` continuous there, then `v` agrees almost everywhere with a function
+`g` that is `C²` on the domain, with second derivative
+`D²g(x) h k = ∑ᵢ ⟪G i x, h⟫ ⟪b i, k⟫` at every point `x` of the domain. -/
+theorem exists_contDiffOn_two_ae_eq_and_fderiv_fderiv_eq (hv : LocallyIntegrableOn v Ω μ)
+    (hD : ∀ i, HasWeakLineDerivOn μ Ω v (D i) (b i))
+    (hDG : ∀ i, HasWeakFDerivOn μ Ω (D i) fun x => innerSL ℝ (G i x))
+    (hG : ∀ i, ContinuousOn (G i) Ω) :
+    ∃ g : H → ℝ, ContDiffOn ℝ 2 g Ω ∧ v =ᵐ[μ.restrict Ω] g ∧ ∀ x ∈ Ω,
+      fderiv ℝ (fderiv ℝ g) x = ∑ i, (innerSL ℝ (G i x)).smulRight (innerSL ℝ (b i)) := by
+  -- Each directional derivative has a continuous weak gradient, hence a `C¹` representative.
+  have hfirst : ∀ i, ∃ g' : H → ℝ, ContDiffOn ℝ 1 g' Ω ∧ D i =ᵐ[μ.restrict Ω] g' ∧
+      ∀ x ∈ Ω, HasFDerivAt g' (innerSL ℝ (G i x)) x := fun i =>
+    (hDG i).exists_contDiffOn_one_ae_eq ((innerSL ℝ).continuous.comp_continuousOn (hG i))
+  choose g' hg' hDg' hdg' using hfirst
+  -- They assemble into a `C¹` weak derivative of `v`, which gives the `C²` representative.
+  obtain ⟨hC, hW⟩ := contDiffOn_sum_innerSL_and_hasWeakFDerivOn hg' hv
+    fun i => (hD i).congr_ae_deriv (hDg' i)
+  obtain ⟨g, hg, hvg, hdg⟩ := hW.exists_contDiffOn_succ_ae_eq (n := 1) hC
+  refine ⟨g, by exact_mod_cast hg, hvg, fun x hx => ?_⟩
+  have hfd : fderiv ℝ g =ᶠ[𝓝 x] fun y => ∑ i, g' i y • innerSL ℝ (b i) :=
+    eventually_of_mem (Ω.isOpen.mem_nhds hx) fun y hy => (hdg y hy).fderiv
+  rw [hfd.fderiv_eq]
+  exact (HasFDerivAt.fun_sum fun i _ => (hdg' i x hx).smul_const (innerSL ℝ (b i))).fderiv
+
+end LineDeriv
 
 end TauCeti

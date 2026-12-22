@@ -116,7 +116,7 @@ theorem bijective_cohomologyBaseChange_zero_of_subsingleton_cohomology_one (M : 
     (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤)
     [Module.Flat R (((sectionsBasePresheafFunctor R).obj M).obj (op (U ⊓ V)))]
     [Subsingleton (Cohomology M 1)] :
-    Function.Bijective (cohomologyBaseChange H M 0) := by
+    Function.Bijective (cohomologyBaseChange H.toCommSq M 0) := by
   -- The actions of `R` on sections over `X`, and of `R'` and `R` on sections over `Y`.
   let : ∀ W : X.Opens, Algebra R Γ(X, W) := fun W ↦
     ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
@@ -146,9 +146,9 @@ theorem bijective_cohomologyBaseChange_zero_of_subsingleton_cohomology_one (M : 
   have hUV' : g ⁻¹ᵁ U ⊔ g ⁻¹ᵁ V = ⊤ := by simp [← Scheme.Hom.preimage_sup, hUV]
   -- The pullback map on `H⁰`, as an `R`-linear map; its scalar extension is the base change map.
   let h₁ : Cohomology M 0 →ₗ[R] Cohomology ((Scheme.Modules.pullback g).obj M) 0 :=
-    (LinearMap.liftBaseChangeEquiv R').symm (cohomologyBaseChange H M 0)
+    (LinearMap.liftBaseChangeEquiv R').symm (cohomologyBaseChange H.toCommSq M 0)
   have h₁_apply (x : Cohomology M 0) : h₁ x = g.cohomologyPullback M 0 x := by simp [h₁]
-  have hlift : h₁.liftBaseChange R' = cohomologyBaseChange H M 0 :=
+  have hlift : h₁.liftBaseChange R' = cohomologyBaseChange H.toCommSq M 0 :=
     (LinearMap.liftBaseChangeEquiv R').apply_symm_apply _
   -- The rows `0 → H⁰ → Γ(U) × Γ(V) → Γ(U ∩ V)` on `X` and on `Y`, and the vertical pullbacks.
   let σU := g.pullbackSectionsBaseLinear M U H.toCommSq

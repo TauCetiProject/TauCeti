@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Central.Defs
 public import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 import Mathlib.Algebra.Central.Basic
 
 /-!

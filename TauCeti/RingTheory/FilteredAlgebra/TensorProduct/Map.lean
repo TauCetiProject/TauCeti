@@ -76,15 +76,14 @@ theorem tensorProduct_ideal_le_comap_map_of_moduli {C D : Type*} [Semiring C] [S
   exact bound ((F.mem_tensorProduct_ideal_iff R G).mp hx)
 
 /-- Factor exchange identifies the total-degree tensor ideals. -/
-@[simp]
 theorem tensorProduct_ideal_comap_comm (k : ℕ) :
     ((G.tensorProduct R F).ideal k).comap (Algebra.TensorProduct.comm R A B).toAlgHom =
       (F.tensorProduct R G).ideal k := by
   have hc : (Algebra.TensorProduct.comm R A B).toLinearEquiv =
       TensorProduct.comm R A B := Algebra.TensorProduct.comm_toLinearEquiv R A B
   ext x
-  simpa only [Ideal.mem_comap, mem_tensorProduct_ideal_iff, Submodule.mem_comap,
-    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply, hc, LinearEquiv.coe_coe] using
+  simpa only [Ideal.mem_comap, RingHom.coe_coe, mem_tensorProduct_ideal_iff, Submodule.mem_comap,
+    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply, hc, LinearEquiv.coe_toLinearMap] using
     SetLike.ext_iff.mp (tensorFiltrationTail_comap_comm
     (fun n => (F.ideal n).restrictScalars R) (fun n => (G.ideal n).restrictScalars R) k) x
 
@@ -117,7 +116,6 @@ theorem completedTensorComm_mem_completionIdeal_iff (k : ℕ)
   rw [completedTensorComm_eq_completionEquiv, completionEquiv_mem_completionIdeal_iff]
 
 /-- Completed factor exchange identifies completed filtration ideals by comap. -/
-@[simp]
 theorem completionIdeal_comap_completedTensorComm (k : ℕ) :
     ((G.tensorProduct R F).completionIdeal k).comap (F.completedTensorComm R G).toAlgHom =
       (F.tensorProduct R G).completionIdeal k := by

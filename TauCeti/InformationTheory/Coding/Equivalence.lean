@@ -11,6 +11,7 @@ public import Mathlib.Data.Int.Order.Units
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.InformationTheory.Hamming
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
+public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 
 /-!
 # Monomial and permutation equivalences of linear codes
@@ -41,6 +42,8 @@ actions on codes.
 * `TauCeti.hammingNorm_monomialEquiv`, `TauCeti.hammingDist_monomialEquiv`: a monomial
   equivalence preserves Hamming weight and Hamming distance.
 * `TauCeti.hammingNorm_signedEquiv`: so does a signed coordinate change, for Hamming weight.
+* `TauCeti.WreathProduct.smul_eq_signedEquiv`: a signed permutation in `WreathProduct ℤˣ ι` acts
+  on coordinates as the signed coordinate change `TauCeti.signedEquiv`.
 * `TauCeti.IsMonomialEquivalent.finrank_eq`, `TauCeti.IsMonomialEquivalent.card_eq`:
   monomially equivalent codes have the same dimension and the same number of codewords.
 * `TauCeti.IsPermutationEquivalent.finrank_eq`, `TauCeti.IsPermutationEquivalent.card_eq`: the
@@ -48,6 +51,8 @@ actions on codes.
 * `TauCeti.IsMonomialEquivalent.hammingMinDist_eq`,
   `TauCeti.IsPermutationEquivalent.hammingMinDist_eq`: equivalent codes have the same minimum
   distance, including under the zero-code convention.
+* `TauCeti.faithfulSMul_permutationAut`: the permutation automorphisms of a code act faithfully
+  on its codewords when the codewords separate the coordinates.
 * `TauCeti.monomialGroup_eq_permutationGroup`,
   `TauCeti.isMonomialEquivalent_iff_isPermutationEquivalent`,
   `TauCeti.monomialAut_eq_permutationAut`: over a ring whose only unit is one — the binary field
@@ -165,6 +170,13 @@ underlying function. -/
 @[simp]
 theorem signedEquiv_restrictScalars_apply (u : ι → ℤˣ) (e : ι ≃ κ) (x : ι → ℚ) :
     (signedEquiv (R := ℚ) u e).restrictScalars ℤ x = signedEquiv u e x := rfl
+
+/-- A signed permutation acts on the coordinates of `ι → R` as the signed coordinate change which
+relabels by its top permutation and carries its signs along it. -/
+theorem WreathProduct.smul_eq_signedEquiv (w : WreathProduct ℤˣ ι) (x : ι → R) :
+    w • x = signedEquiv (w.left ∘ w.right) w.right x := by
+  funext k
+  simp [Units.smul_def, zsmul_eq_mul]
 
 /-- A monomial coordinate change agrees with a signed coordinate change when its
 coordinate units are images of integer units. -/
@@ -603,6 +615,18 @@ instance instSMulCommClassPermutationAut : SMulCommClass R (permutationAut C) C 
 automorphism action on codewords commutes with the scalar action of `R`. -/
 instance instSMulCommClassPermutationAut' : SMulCommClass (permutationAut C) R C :=
   SMulCommClass.symm _ _ _
+
+/-- The permutation automorphisms of a code act faithfully on its codewords when the codewords
+separate the coordinates. -/
+theorem faithfulSMul_permutationAut (h : ∀ i j, (∀ c ∈ C, c i = c j) → i = j) :
+    FaithfulSMul (permutationAut C) C where
+  eq_of_smul_eq_smul {f g} hfg := by
+    obtain ⟨e₁, he₁⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup f.property)
+    obtain ⟨e₂, he₂⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup g.property)
+    have he : e₁ = e₂ := by
+      refine Equiv.symm_bijective.injective (Equiv.ext fun i ↦ h _ _ fun c hc ↦ ?_)
+      simpa [← he₁, ← he₂] using congrArg (fun x : C ↦ (x : ι → R) i) (hfg ⟨c, hc⟩)
+    exact Subtype.ext (by rw [← he₁, ← he₂, he])
 
 /-- A permutation automorphism of a code preserves Hamming weight. -/
 @[simp]

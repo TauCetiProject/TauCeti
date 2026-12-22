@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Frobenius
-public import TauCeti.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.Algebra.Group.Subgroup.Normalizer
@@ -184,14 +184,8 @@ norm from `K_v ⊗[K] L` is then onto, the factor `L_w = K_v` alone providing ev
 theorem range_normUnits_adicCompletion_eq_top_of_finrank_eq_one (v : HeightOneSpectrum (𝓞 K))
     (w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal})
     (hw : Module.finrank (v.adicCompletion K) (w.val.adicCompletion L) = 1) :
-    (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range = ⊤ := by
-  classical
-  refine eq_top_iff.mpr fun a _ ↦ (mem_range_normUnits_adicCompletion_iff K L v a).mpr ?_
-  obtain ⟨b, hb⟩ := Algebra.pow_finrank_mem_range_normUnits (v.adicCompletion K)
-    (S := w.val.adicCompletion L) a
-  refine ⟨Pi.mulSingle w b, ?_⟩
-  rw [finprod_eq_single _ w fun w' hw' ↦ by rw [Pi.mulSingle_eq_of_ne hw', map_one],
-    Pi.mulSingle_eq_same, hb, hw, pow_one]
+    (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range = ⊤ :=
+  eq_top_iff.mpr fun a _ ↦ mem_range_normUnits_adicCompletion_of_finrank_eq_one K L v ⟨w, hw⟩ a
 
 /-- **The idele-class norm map is onto when local norms are onto outside finitely many places.**
 If, at every finite place `v` of `K` outside a finite set `S`, every unit of `K_v` is a norm from

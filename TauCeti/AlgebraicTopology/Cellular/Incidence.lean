@@ -88,6 +88,16 @@ lemma cellularChainBasis_apply (n : ℕ) (j : cell C n) :
     ModuleCat.ι_coprodIsoDirectSum_hom_apply (fun _ : cell C n ↦ ModuleCat.of R R) j,
     finsuppLEquivDirectSum_symm_lof]
 
+/-- The cellular basis vector of a cell is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
+the characteristic map of the cell. -/
+theorem cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap {n : ℕ}
+    (j : cell C n) :
+    cellularChainBasis C R n j = TopPair.singularHomologyMap (characteristicCellPairMap C j)
+      (ModuleCat.of R R) n ((singularHomologyDiskBoundaryPairIso (ModuleCat.of R R) n).inv 1) := by
+  rw [cellularChainBasis_apply, ← ModuleCat.comp_apply,
+    ι_cellularChainGroupIso_inv_eq_singularHomologyMap_characteristicCellPairMap,
+    ModuleCat.comp_apply]
+
 /-- The boundary column of an `(n + 1)`-cell, with finite support on the `n`-cells. -/
 def cellularBoundaryColumn (n : ℕ) (j : cell C (n + 1)) : cell C n →₀ R :=
   (cellularChainBasis C R n).repr

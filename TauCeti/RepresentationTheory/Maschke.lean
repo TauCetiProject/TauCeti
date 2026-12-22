@@ -11,7 +11,7 @@ public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RingTheory.Semisimple.HomDimension
+import TauCeti.RepresentationTheory.Semisimple
 
 /-!
 # Maschke's theorem for intertwining maps
@@ -93,9 +93,9 @@ directions between finite-dimensional representations have equal dimension. -/
 theorem finrank_intertwiningMap_comm (ρ : Representation k G V) (σ : Representation k G W) :
     Module.finrank k (IntertwiningMap ρ σ) = Module.finrank k (IntertwiningMap σ ρ) := by
   have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : k) (by simp [h])
-  rw [(IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
-    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
-  exact TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mpr inferInstance
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mpr inferInstance
+  exact ρ.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation σ
 
 end Representation
 

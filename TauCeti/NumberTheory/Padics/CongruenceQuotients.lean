@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 -- Supplies compact and totally disconnected instances; `PrincipalUnits` imports it privately.
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.Topology.ContinuousMap.LocallyConstant
 

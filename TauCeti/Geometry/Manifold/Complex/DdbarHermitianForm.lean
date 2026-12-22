@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Vector
 public import TauCeti.Analysis.Complex.QuadraticLeviForm
+public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm
 
@@ -40,6 +41,8 @@ that a complex Hessian equation prescribes a symmetric function of.
 * `TauCeti.isSymm_ddbarSesqForm`: if `α` has type (1,1) at `x` and `φ` is `C²` at `x`, the
   form `H_{α + i ∂∂bar φ}(x)` is a Hermitian sesquilinear form (`TauCeti.ddbarSesqForm`).
 * `TauCeti.ddbarHermitianForm_add_form`: `H_{α + i ∂∂bar φ}` is additive in `α`.
+* `TauCeti.twoFormHermitianForm_add_ddbarForm`: where `φ` is `C²`, `H_{α + i ∂∂bar φ}` is the
+  Hermitian form of the real two-form `α + i ∂∂bar φ` (`TauCeti.ddbarForm`).
 * `TauCeti.SmoothTwoForm.Compatible.exists_isRelEigenvalueVector_ddbarHermitianForm`: relative to
   a Hermitian metric, `α + i ∂∂bar φ` has a decreasingly sorted eigenvalue vector at `x`, unique
   by `TauCeti.IsRelEigenvalueVector.eq_of_antitone`.
@@ -118,6 +121,15 @@ theorem ddbarHermitianForm_add (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x)
       ddbarHermitianForm E α φ x u v + 2 * manifoldLeviForm E ψ x u v := by
   simp only [ddbarHermitianForm_def, manifoldLeviForm_add hφ hψ, LinearMap.add_apply]
   ring
+
+/-- **`H_{α + i ∂∂bar φ}` is the Hermitian form of `α + i ∂∂bar φ`.** Where `φ` is `C²`, the form
+`H_α + 2·L_φ` is the Hermitian form of the real two-form `α + i ∂∂bar φ`, built from
+`TauCeti.ddbarForm`. -/
+theorem twoFormHermitianForm_add_ddbarForm (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) (u v : E) :
+    twoFormHermitianForm E (α + ddbarForm E φ) x u v = ddbarHermitianForm E α φ x u v := by
+  rw [twoFormHermitianForm_add, ddbarHermitianForm_def,
+    twoFormHermitianForm_def (α := ddbarForm E φ),
+    mk_ddbarForm_apply_eq_two_mul_manifoldLeviForm hφ]
 
 /-- For the zero form, `H_{i ∂∂bar φ} = 2·L_φ`. -/
 @[simp]

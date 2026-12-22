@@ -131,12 +131,8 @@ theorem weight_add_le (x y : ℤ × ℤ) : weight (x + y) ≤ weight x * weight 
 theorem norm_addMonoidHom_apply_le_mul_weight (ℓ : ℤ × ℤ →+ ℂ) (x : ℤ × ℤ) :
     ‖ℓ x‖ ≤ (‖ℓ (1, 0)‖ + ‖ℓ (0, 1)‖) * weight x := by
   have hx : x = x.1 • ((1, 0) : ℤ × ℤ) + x.2 • ((0, 1) : ℤ × ℤ) := by ext <;> simp
-  have h₁ : |(x.1 : ℝ)| ≤ weight x := by
-    rw [weight]
-    nlinarith [abs_nonneg (x.1 : ℝ), abs_nonneg (x.2 : ℝ)]
-  have h₂ : |(x.2 : ℝ)| ≤ weight x := by
-    rw [weight]
-    nlinarith [abs_nonneg (x.1 : ℝ), abs_nonneg (x.2 : ℝ)]
+  have h₁ := abs_fst_le_weight x
+  have h₂ := abs_snd_le_weight x
   calc ‖ℓ x‖ = ‖(x.1 : ℂ) * ℓ (1, 0) + (x.2 : ℂ) * ℓ (0, 1)‖ := by
         conv_lhs => rw [hx, map_add, map_zsmul, map_zsmul, zsmul_eq_mul, zsmul_eq_mul]
     _ ≤ |(x.1 : ℝ)| * ‖ℓ (1, 0)‖ + |(x.2 : ℝ)| * ‖ℓ (0, 1)‖ := by

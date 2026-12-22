@@ -493,7 +493,8 @@ theorem cancelBaseChange_pentagon (h : T →+* U) :
     | tmul p s =>
       -- Both sides are `p ⊗ (h (g s) * h t)`, over the definitionally equal ring homomorphisms
       -- `h.comp (g.comp f)` and `(h.comp g).comp f`.
-      simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, congr_tmul, cancelBaseChange_tmul,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, congr_tmul,
+          cancelBaseChange_tmul,
         RingHom.comp_apply, map_mul, mul_one]
       rfl
     | add y y' hy hy' => simpa only [add_tmul, _root_.map_add] using congrArg₂ (· + ·) hy hy'
@@ -506,7 +507,7 @@ theorem congr_rid_eq_cancelBaseChange :
   refine LinearEquiv.toLinearMap_injective (hom_ext fun x ↦ ?_)
   induction x using induction_on with
   | tmul p r =>
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, cancelBaseChange_tmul,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, cancelBaseChange_tmul,
       congrRingHom_tmul, congr_tmul, rid_tmul, tmul_smul, unop_op]
   | add x x' hx hx' => simpa only [add_tmul, _root_.map_add] using congrArg₂ (· + ·) hx hx'
 
@@ -519,7 +520,7 @@ theorem rid_eq_cancelBaseChange :
   refine LinearEquiv.toLinearMap_injective (hom_ext fun x ↦ ?_)
   induction x using induction_on with
   | tmul p s =>
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, cancelBaseChange_tmul,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, cancelBaseChange_tmul,
       congrRingHom_tmul, rid_tmul, smul_tmul, unop_op, RingHom.id_apply]
   | add x x' hx hx' => simpa only [add_tmul, _root_.map_add] using congrArg₂ (· + ·) hx hx'
 

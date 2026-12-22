@@ -160,7 +160,7 @@ theorem exists_linearEquiv_comp_prodMap_comp_fst_eq {f : P₁ →ₗ[R] P₀} {�
       e₀ x ∈ range ((id : P₀ →ₗ[R] P₀).prodMap g) := by
     intro x
     have hx := LinearMap.congr_fun he₀ x
-    simp only [coe_comp, Function.comp_apply, coe_fst, coe_snd, LinearEquiv.coe_coe] at hx
+    simp only [coe_comp, Function.comp_apply, coe_fst, coe_snd, LinearEquiv.coe_toLinearMap] at hx
     rw [range_prodMap, range_prodMap, range_id, range_id, Submodule.mem_prod,
       Submodule.mem_prod, ← hf.linearMap_ker_eq, ← hg.linearMap_ker_eq, mem_ker, mem_ker, hx]
     simp

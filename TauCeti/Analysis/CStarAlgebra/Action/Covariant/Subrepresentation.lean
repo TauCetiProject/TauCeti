@@ -64,8 +64,8 @@ def restrict (hπ : ∀ a, Set.MapsTo (P.coefficient a) (Set.range V) (Set.range
       map_one' := by
         rw [map_one, ContinuousLinearMap.compression_one]
       map_mul' g h := by
-        simp only [map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.compression_def]
-        exact V.isPartialIsometry_toContinuousLinearMap.adjoint_comp_comp_comp_of_mapsTo _ (hU h) }
+        rw [map_mul]
+        exact ContinuousLinearMap.compression_mul_of_mapsTo V _ (hU h) }
   isUnitary := (ContRepresentation.isUnitary_iff_norm_map _).2 fun g x => by
     -- The group operators of `ContRepresentation.ofMonoidHom` are the given compressions.
     change ‖(P.group g).compression V.toContinuousLinearMap x‖ = ‖x‖

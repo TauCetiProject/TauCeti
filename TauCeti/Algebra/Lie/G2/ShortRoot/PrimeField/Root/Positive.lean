@@ -182,7 +182,7 @@ theorem isSimpleRoot_simpleRootCharacter (i : Fin 2) :
   have hγh := height_pos_of_isPositiveRoot γ hγ
   have hh := simpleRootCharacter_height i
   rw [heq] at hh
-  simp only [Finsupp.add_apply] at hh
+  simp only [add_apply] at hh
   omega
 
 end

@@ -113,6 +113,16 @@ theorem degreeCast_naturality {H : Type v} [Group H] [TopologicalSpace H] [IsTop
   subst h
   simp
 
+/-- `degreeCast_naturality` on classes: a degree-indexed family of maps, such as a change of
+coefficients, commutes with transport along an equality of degrees. -/
+theorem degreeCast_naturality_apply {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] {Y : TopRep.{max v w} R H}
+    (f : ∀ n, continuousCohomology n X ⟶ continuousCohomology n Y) {n k : ℕ} (h : n = k)
+    (x : continuousCohomology n X) :
+    f k ((degreeCast X h).hom x) = (degreeCast Y h).hom (f n x) := by
+  subst h
+  simp
+
 /-- Transport of cocycles along an equality of degrees. -/
 noncomputable def cocyclesDegreeCast {n k : ℕ} (h : n = k) :
     _root_.ContinuousCohomology.cocycles X n ≃ₗ[R]

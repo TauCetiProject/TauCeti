@@ -100,7 +100,7 @@ variable {R : Type*} [CommRing R] {B : Type*} [Ring B] [Algebra R B]
 is a finitely generated `R`-submodule of an `R`-algebra `B` with `1 ∈ M`, every `b ∈ B` with
 `b M ⊆ M` is integral over `R`. The algebra `B` need not be commutative. -/
 theorem FG.isIntegral_of_mem_multiplierRing {M : Submodule R B} (hM : M.FG) (h1 : (1 : B) ∈ M)
-    {b : B} (hb : b ∈ M.toAddSubgroup.multiplierRing) : IsIntegral R b := by
+    {b : B} (hb : b ∈ M.toAddSubgroup.multiplierRing B) : IsIntegral R b := by
   have : Module.Finite R M := Module.Finite.iff_fg.mpr hM
   -- The left order `O_l(M)`, which is `B₀` as an `R`-subalgebra, acts on `M` by left
   -- multiplication. By Cayley–Hamilton (Mathlib's instance `Module.End.isIntegral`),
@@ -129,9 +129,9 @@ theorem FG.isIntegral_of_forall_mul_mem {M : Submodule R B} (hM : M.FG) (h1 : (1
   -- In the opposite algebra `Bᵐᵒᵖ`, right multiplication by `b` becomes left multiplication by
   -- `op b`, so `op b` is a left multiplier of the image `N` of `M`.
   let N : Submodule R Bᵐᵒᵖ := M.map (MulOpposite.opLinearEquiv R).toLinearMap
-  have hN : MulOpposite.op b ∈ N.toAddSubgroup.multiplierRing := by
+  have hN : MulOpposite.op b ∈ N.toAddSubgroup.multiplierRing Bᵐᵒᵖ := by
     refine AddSubgroup.mem_multiplierRing.mpr fun z hz ↦ ?_
-    simp only [N, Submodule.mem_toAddSubgroup, Submodule.mem_map_equiv,
+    simp only [N, smul_eq_mul, Submodule.mem_toAddSubgroup, Submodule.mem_map_equiv,
       MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_mul, MulOpposite.unop_op] at hz ⊢
     exact hb _ hz
   have h1N : (1 : Bᵐᵒᵖ) ∈ N := by simpa [N] using h1

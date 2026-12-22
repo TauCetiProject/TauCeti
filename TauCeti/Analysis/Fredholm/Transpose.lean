@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 public import TauCeti.LinearAlgebra.Determinant.Dual
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.LocallyConvex.Transpose
 
 /-!
 # The transpose of a Fredholm operator
@@ -188,6 +189,16 @@ def detLinePrecompEquiv :
   (TensorProduct.congr (LinearEquiv.detLineCongr (kerPrecompEquivKerDualMap T hT.isClosed_range))
       (LinearEquiv.detLineCongr (cokerPrecompEquivCokerDualMap hT)).symm.dualMap).trans
     (T : E →ₗ[𝕜] F).detLineDualMapEquiv
+
+/-- `ContinuousLinearMap.detLinePrecompEquiv` is the isomorphism of determinant lines induced by
+the identifications of the kernel and cokernel of the transpose with those of the algebraic dual
+map (`LinearMap.detLineCongrKerCoker`), followed by `LinearMap.detLineDualMapEquiv`. -/
+theorem detLinePrecompEquiv_def [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 (F ⧸ T.range)] :
+    detLinePrecompEquiv hT =
+      (LinearMap.detLineCongrKerCoker (kerPrecompEquivKerDualMap T hT.isClosed_range)
+        (cokerPrecompEquivCokerDualMap hT)).trans (T : E →ₗ[𝕜] F).detLineDualMapEquiv := by
+  rw [LinearMap.detLineCongrKerCoker_def]
+  rfl
 
 /-- **The value of `ContinuousLinearMap.detLinePrecompEquiv` on exterior products.** Let
 `φ₁, …, φ_c` be continuous functionals on `F` vanishing on `range T` and `β` a functional on

@@ -126,12 +126,12 @@ theorem Affine.Point.map_eq_self_of_mem_inertiaSubgroup_of_mem_fixingSubgroup
   -- On `M`, `σ` acts through its restriction, which fixes `L` and lies in the inertia group of
   -- `M/K`, hence in that of `M/L`.
   set ρ := AlgEquiv.restrictNormal σ M
-  let τ : M ≃ₐ[L] M := AlgEquiv.ofRingEquiv (f := ρ.toRingEquiv) fun x ↦ Subtype.ext <|
+  let τ : M ≃ₐ[L] M := AlgEquiv.ofCommutes (e := ρ.toRingEquiv) fun x ↦ Subtype.ext <|
     (AlgEquiv.restrictNormal_commutes σ M (algebraMap L M x)).trans
       ((IntermediateField.mem_fixingSubgroup_iff _ _).1 hσL _ ⟨x, rfl⟩)
   -- `τ` and `ρ` have the same underlying map.
   have hτρ (x : M) : τ x = ρ x := by
-    rw [AlgEquiv.ofRingEquiv_apply, AlgEquiv.coe_toRingEquiv]
+    rw [AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]
   have hτρ' : τ.restrictScalars K = ρ := AlgEquiv.ext hτρ
   have hτ : τ ∈ LocalFieldsRamification.lowerRamificationGroup L M 0 :=
     (LocalFieldsRamification.comap_restrictScalarsHom_lowerRamificationGroup K M L 0).le

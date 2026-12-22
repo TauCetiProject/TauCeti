@@ -23,7 +23,8 @@ Gromov's proof of the nonsqueezing theorem embeds a bounded part of the cylinder
 The target is the product of the sphere `S²(a) = (OnePoint ℂ, a • ω_FS)` of area `a` with a torus
 `T = ∀ i : ι ⊕ ι, AddCircle (p i)` carrying its standard symplectic form `ω_T`
 (`TauCeti.torusSymplecticForm`), with the product form `pr₁*(a • ω_FS) + pr₂*ω_T`
-(`TauCeti.SmoothTwoForm.prod`); it is symplectic for `a ≠ 0`
+(`TauCeti.SmoothTwoForm.prod`); it is closed for every `a`
+(`TauCeti.isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm`) and symplectic for `a ≠ 0`
 (`TauCeti.isSymplectic_smul_fubiniStudyForm_prod_torusSymplecticForm`).
 
 * `TauCeti.sphereTorusChart a p c hr` is the product of the inverse of the disc chart
@@ -52,6 +53,8 @@ symplectic embedding of the ball into the cylinder with the chart gives a symple
 
 ## Main results
 
+* `TauCeti.isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm`: the product form on
+  `S²(a) × T` is closed for every `a`.
 * `TauCeti.isSymplectic_smul_fubiniStudyForm_prod_torusSymplecticForm`: `S²(a) × T` is symplectic.
 * `TauCeti.eval₂_mfderiv_sphereTorusChart`: for `a > 0`, the first chart pulls the product form
   back to `dx ∧ dy ⊕ ω₀`.
@@ -82,6 +85,14 @@ namespace TauCeti
 section Product
 
 variable {ι : Type*} [Fintype ι] (a : ℝ) (p : ι ⊕ ι → ℝ) [∀ i, Fact (0 < p i)]
+
+/-- The product form `pr₁^*(a • ω_FS) + pr₂^*ω_T` on `S²(a) × T` is closed, for every `a`: a
+two-form on the real surface `OnePoint ℂ` is closed for degree reasons. -/
+theorem isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm :
+    ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).IsClosed :=
+  SmoothTwoForm.isClosed_prod
+    (SmoothForm.isClosed_of_finrank_le (by simp [Complex.finrank_real_complex]) _)
+    (isSymplectic_torusSymplecticForm p).isClosed
 
 /-- **The product `S²(a) × T` is symplectic.** For `a ≠ 0`, the product of the sphere of area `a`,
 `(OnePoint ℂ, a • ω_FS)`, with the standard symplectic torus is a symplectic manifold. -/

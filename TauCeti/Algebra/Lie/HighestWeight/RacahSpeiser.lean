@@ -104,7 +104,7 @@ theorem isotypicMultiplicity_tensor_eq_sum_weylSign_mul_formalCharacter_coeff
         (weylSign (IsKilling.rootSystem H) b w : ℤ) *
           (formalCharacter K H M).coeff (nu - dotAction (IsKilling.rootSystem H) b w lam) := by
   rw [isotypicMultiplicity_tensor_eq_coeff_formalCharacter_mul_weylNumerator b hlam hnu,
-    weylNumerator_def, Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    weylNumerator_def, Finset.mul_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg, mul_comm]
 

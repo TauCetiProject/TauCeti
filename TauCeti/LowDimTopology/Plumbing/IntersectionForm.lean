@@ -52,6 +52,8 @@ plumbing trees of Seifert-fibred examples); edge multiplicities are not modelled
   as framing terms plus adjacency terms.
 * `TauCeti.PlumbingGraph.intersectionForm_self`: the self-pairing as a quadratic form, the
   framing-weighted sum of squares plus the adjacency cross terms.
+* `TauCeti.PlumbingGraph.dotProduct_map_intCast_mulVec_self`: the same expansion for vectors with
+  coefficients in any commutative ring.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.weight_neg`: a negative-definite plumbing has every
   framing negative.
 * `TauCeti.PlumbingGraph.intersectionForm_self_add`: a symmetric-pairing expansion for the
@@ -280,15 +282,36 @@ theorem intersectionForm_apply_weight_add_adj (x y : V → ℤ) :
     rw [SimpleGraph.adjMatrix_apply]
     split_ifs <;> ring
 
+open scoped Matrix in
+/-- The quadratic form of the intersection matrix over any commutative ring: for a vector `x` with
+coefficients in `R`, `x ⬝ᵥ A x` is the framing-weighted sum of squares together with the adjacency
+cross terms. For integer vectors this is `intersectionForm_self`; over `ℚ` it evaluates the form on
+rational cycles. -/
+theorem dotProduct_map_intCast_mulVec_self {R : Type*} [CommRing R] (x : V → R) :
+    x ⬝ᵥ (P.intersectionMatrix.map (Int.cast : ℤ → R) *ᵥ x) =
+      (∑ i, (P.weight i : R) * x i ^ 2) +
+        ∑ i, ∑ j, if P.toSimpleGraph.Adj i j then x i * x j else 0 := by
+  have hadj : (P.toSimpleGraph.adjMatrix ℤ).map (Int.cast : ℤ → R) =
+      P.toSimpleGraph.adjMatrix R := by
+    ext i j
+    simp [SimpleGraph.adjMatrix_apply]
+  rw [intersectionMatrix, Matrix.map_add _ Int.cast_add, Matrix.diagonal_map Int.cast_zero, hadj,
+    Matrix.add_mulVec, dotProduct_add, SimpleGraph.dotProduct_mulVec_adjMatrix]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Matrix.mulVec_diagonal]
+  ring
+
 /-- The intersection form as a quadratic form: its value on a single class is the
 framing-weighted sum of squares together with the adjacency cross terms. -/
 theorem intersectionForm_self (x : V → ℤ) :
     P.intersectionForm x x =
       (∑ i, P.weight i * x i ^ 2) +
         ∑ i, ∑ j, if P.toSimpleGraph.Adj i j then x i * x j else 0 := by
-  rw [intersectionForm_apply_weight_add_adj]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => by ring
+  have hid : P.intersectionMatrix.map (Int.cast : ℤ → ℤ) = P.intersectionMatrix :=
+    Matrix.map_id _
+  rw [intersectionForm, Matrix.toBilin'_apply']
+  simpa [hid] using P.dotProduct_map_intCast_mulVec_self (R := ℤ) x
 
 end Form
 

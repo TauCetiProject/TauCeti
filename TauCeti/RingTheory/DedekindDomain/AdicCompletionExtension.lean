@@ -55,6 +55,8 @@ global étale algebra with its images in the completions passes through exactly 
   local image count at a good odd place needs.
 * `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension`: along the extension the
   valuation is raised to the ramification index.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers_iff`: the
+  extension preserves and reflects integrality.
 * `IsDedekindDomain.HeightOneSpectrum.comap_maximalIdeal_adicCompletionIntegersExtension`: the
   maximal ideal of `𝒪_w` contracts to the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.continuous_adicCompletionExtension` and
@@ -385,7 +387,7 @@ ramification index of `w` over `v`. -/
 @[simp]
 lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
     Valued.v (adicCompletionExtension K L v w x) =
-      Valued.v x ^ v.asIdeal.ramificationIdx' w.asIdeal := by
+      Valued.v x ^ w.asIdeal.ramificationIdx R := by
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
   rw [← adicCompletion.valued_toCompletion_apply L w (adicCompletionExtension K L v w x),
     toCompletion_adicCompletionExtension, ← adicCompletion.valued_toCompletion_apply K v x]
@@ -405,9 +407,6 @@ lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
   rw [UniformSpace.Completion.map_coe
       (uniformContinuous_algebraMap_liesOver (K := K) (L := L) v w),
     Valued.valuedCompletion_apply, Valued.valuedCompletion_apply]
-  -- Mathlib's `valuation_liesOver` states the exponent as `w.asIdeal.ramificationIdx R`, which
-  -- `ramificationIdx'_eq_ramificationIdx` identifies with the `ramificationIdx'` used here.
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
   exact valuation_liesOver (K := K) L v w (WithVal.equiv (v.valuation K) a)
 
 /-- The extension maps the ring of integers of `K_v` into the ring of integers of `L_w`. -/
@@ -415,7 +414,16 @@ lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
 lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIntegers K) :
     adicCompletionExtension K L v w (x : v.adicCompletion K) ∈ w.adicCompletionIntegers L := by
   rw [mem_adicCompletionIntegers, valued_adicCompletionExtension]
-  exact pow_le_one' ((mem_adicCompletionIntegers ..).mp x.property) _
+  exact pow_le_one ((mem_adicCompletionIntegers ..).mp x.property) _
+
+/-- The extension `K_v → L_w` preserves and reflects integrality. -/
+theorem adicCompletionExtension_mem_adicCompletionIntegers_iff (x : v.adicCompletion K) :
+    adicCompletionExtension K L v w x ∈ w.adicCompletionIntegers L ↔
+      x ∈ v.adicCompletionIntegers K := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  simp only [mem_adicCompletionIntegers, valued_adicCompletionExtension]
+  -- The valuation is raised to the ramification index of `w` over `v`, which is positive.
+  exact pow_le_one_iff (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
 
 /-- The restriction of `adicCompletionExtension` to the rings of integers. -/
 noncomputable def adicCompletionIntegersExtension :
@@ -453,8 +461,7 @@ lemma comap_maximalIdeal_adicCompletionIntegersExtension :
         (WithZero (Multiplicative ℤ))))).symm
   rw [coe_adicCompletionIntegersExtension K L v w, valued_adicCompletionExtension]
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  exact pow_lt_one_iff
-    (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot)
+  exact pow_lt_one_iff (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
 
 end Extension
 

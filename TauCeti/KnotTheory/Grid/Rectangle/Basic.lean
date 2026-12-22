@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.CyclicInterval
+public import Mathlib.Logic.Equiv.Fin.Rotate
+public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
 public import TauCeti.KnotTheory.Grid.Diagram.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Rectangles in grid diagrams

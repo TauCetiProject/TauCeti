@@ -123,6 +123,18 @@ theorem canonicalSteinberg_apply (g : d.val.CanonicalAmbientGroup) :
   congr 2
   exact (d.val.coe_canonicalFrobenius d.val.fieldExponent g).symm
 
+/-- **The canonical Steinberg map is the graph automorphism after the Frobenius map of the
+Chevalley datum**, pointwise: `Fᶜ g = γ_σ (Frob_q g)` with `Frob_q` written as
+`ChevalleyDatum.frobenius` at the characteristic and the field exponent of the index. -/
+theorem canonicalSteinberg_eq_chevalleyGraphAut_frobenius (g : d.val.CanonicalAmbientGroup) :
+    d.canonicalSteinberg g =
+      d.val.dynkinType.chevalleyGraphAut d.val.dynkinType_valid d.diagramPerm_mem_diagramSymmetry
+        d.val.Closure
+        ((d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).frobenius
+          d.val.characteristic d.val.fieldExponent d.val.Closure g) :=
+  (d.canonicalSteinberg_apply g).trans
+    (congrArg _ (DFunLike.congr_fun (d.val.canonicalFrobenius_def d.val.fieldExponent) g))
+
 /-- **The canonical Steinberg map is the graph automorphism after Frobenius**:
 `Fᶜ = γ_σ ∘ Frob_q`. -/
 theorem canonicalSteinberg_eq_chevalleyGraphAut_comp_canonicalFrobenius :
@@ -162,7 +174,7 @@ theorem canonicalSteinberg_canonicalRootSubgroup (α : Fin d.val.dynkinType.numR
   rw [chevalleyGraphAut_rootSubgroupPoints, ← d.val.fieldOrder_eq_characteristic_pow] at h
   -- The canonical root maps are unfolded last: their codomain is the canonical ambient group, so
   -- the datum equation `h` applies to them only up to definitional unfolding.
-  rw [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
+  rw [canonicalSteinberg_eq_chevalleyGraphAut_frobenius,
     ValidLieTypeIndex.canonicalRootSubgroup_def, ValidLieTypeIndex.canonicalRootSubgroup_def]
   exact h
 
@@ -235,8 +247,7 @@ theorem canonicalSteinberg_canonicalTorus (s : Fin d.val.rank → d.val.Closure�
     ((d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).frobenius_torusPoints
       d.val.characteristic d.val.fieldExponent d.val.Closure s)
   rw [chevalleyGraphAut_torusPoints, ← d.val.fieldOrder_eq_characteristic_pow] at h
-  rw [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
-    ValidLieTypeIndex.canonicalTorus_def]
+  rw [canonicalSteinberg_eq_chevalleyGraphAut_frobenius, ValidLieTypeIndex.canonicalTorus_def]
   exact h
 
 /-- The native twist-order iterate on canonical points is `q^r`-Frobenius. The field

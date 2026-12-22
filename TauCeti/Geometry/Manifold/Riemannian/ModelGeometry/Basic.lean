@@ -147,9 +147,9 @@ instance (G : ModelGeometry) : Nonempty G.Space := by
       NormedSpace.sphere_nonempty_rclike ℝ zero_le_one
     infer_instance
   | hyperbolic =>
-    exact ⟨UpperHalfSpace.mk (WithLp.toLp 2 (0, 1)) (by simp)⟩
+    exact ⟨UpperHalfSpace.basePoint⟩
   | hyperbolicProd =>
-    exact ⟨(UpperHalfSpace.mk (WithLp.toLp 2 (0, 1)) (by simp), 0)⟩
+    exact ⟨(UpperHalfSpace.basePoint, 0)⟩
   | euclidean => infer_instance
   | sl2Tilde => exact ⟨SL2Tilde.mk 0 0 0⟩
   | nil => exact ⟨Nil.mk 0 0 0⟩

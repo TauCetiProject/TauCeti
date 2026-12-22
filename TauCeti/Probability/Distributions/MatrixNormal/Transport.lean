@@ -11,15 +11,19 @@ public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 # Random-variable transport for matrix normal laws
 
 This file gives the `HasLaw` forms of the transport identities for matrix normal laws.
-Vectorization, entry evaluation, transposition, row and column extraction, and two-sided affine
-maps preserve the corresponding Gaussian or matrix normal families. The covariance hypotheses
-are positive semidefiniteness, so the results include singular laws and zero covariance.
+Vectorization, row-major flattening, entry evaluation, transposition, row and column extraction,
+and two-sided affine maps preserve the corresponding Gaussian or matrix normal families. The
+covariance hypotheses are positive semidefiniteness, so the results include singular laws and zero
+covariance.
 
 ## Main results
 
 * `ProbabilityTheory.HasLaw.matrixNormal_of_multivariateGaussian`: reshaping a Gaussian vector
   gives a matrix normal random matrix.
 * `ProbabilityTheory.HasLaw.matrixNormal_vec`: vectorization gives a multivariate Gaussian.
+* `ProbabilityTheory.HasLaw.matrixNormal_of_multivariateGaussian_rowMajor`,
+  `ProbabilityTheory.HasLaw.matrixNormal_rowMajor`: the same in row-major order, with covariance
+  `U ⊗ₖ V`.
 * `ProbabilityTheory.HasLaw.matrixNormal_apply`: each entry is a scalar Gaussian.
 * `ProbabilityTheory.HasLaw.matrixNormal_transpose`: transposition exchanges row and column
   covariances.
@@ -63,6 +67,27 @@ theorem matrixNormal_vec (hX : HasLaw X (matrixNormalMeasure M U V) P)
     HasLaw (fun ω ↦ WithLp.toLp 2 (X ω).vec)
       (multivariateGaussian (WithLp.toLp 2 M.vec) (V ⊗ₖ U)) P :=
   (HasLaw.mk (by fun_prop) (map_vec_matrixNormalMeasure M hU hV)).comp hX
+
+/-- Reshaping a multivariate Gaussian with covariance `U ⊗ₖ V` along the row-major flattening gives
+a random matrix with the corresponding matrix normal law. -/
+theorem matrixNormal_of_multivariateGaussian_rowMajor {Z : Ω → EuclideanSpace ℝ (ι × κ)}
+    (hZ : HasLaw Z
+      (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ ↦ M ij.1 ij.2) (U ⊗ₖ V)) P)
+    (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    HasLaw (fun ω ↦ (TauCeti.matrixRowMajorMeasurableEquiv 2).symm (Z ω))
+      (matrixNormalMeasure M U V) P := by
+  rw [matrixNormalMeasure_eq_map_rowMajor M hU hV]
+  exact (hasLaw_map (MeasurableEquiv.measurable _).aemeasurable).comp hZ
+
+/-- Reading a random matrix with a matrix normal law in row-major order gives the multivariate
+Gaussian law with covariance `U ⊗ₖ V`. -/
+theorem matrixNormal_rowMajor (hX : HasLaw X (matrixNormalMeasure M U V) P)
+    (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    HasLaw (fun ω ↦ WithLp.toLp 2 fun ij : ι × κ ↦ X ω ij.1 ij.2)
+      (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ ↦ M ij.1 ij.2) (U ⊗ₖ V)) P :=
+  (HasLaw.mk (TauCeti.coe_matrixRowMajorMeasurableEquiv (α := ℝ) 2 ▸
+    (TauCeti.matrixRowMajorMeasurableEquiv 2).measurable).aemeasurable
+    (map_rowMajor_matrixNormalMeasure M hU hV)).comp hX
 
 /-- Evaluating an entry of a random matrix with a matrix normal law gives the corresponding
 scalar Gaussian law. -/

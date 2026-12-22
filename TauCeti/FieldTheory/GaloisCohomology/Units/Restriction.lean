@@ -62,19 +62,17 @@ coefficient modules, equivariant by `TauCeti.unitsCoeffMap_smul`. -/
 def galoisResUnits (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (UnitsCoeff K)) ⟶
       continuousCohomology n (ofDiscreteModule ℤ (AbsoluteGaloisGroup L) (UnitsCoeff L)) :=
-  _root_.ContinuousCohomology.map
+  _root_.ContinuousCohomology.resMap
     ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-        AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup))
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom)
     (ofDiscreteModulePair _ (unitsCoeffMap K L σ).toIntLinearMap (unitsCoeffMap_smul K L σ)) n
 
 /-- The defining compatible pair of `TauCeti.galoisResUnits`. -/
 theorem galoisResUnits_def (n : ℕ) :
     galoisResUnits K L σ n =
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-          (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-            AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup))
+          (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom)
         (ofDiscreteModulePair _ (unitsCoeffMap K L σ).toIntLinearMap
           (unitsCoeffMap_smul K L σ)) n :=
   (rfl)

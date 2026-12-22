@@ -48,6 +48,8 @@ No finite dimension is assumed. For linear maps between finite-dimensional space
 * `ContinuousLinearMap.eq_modulus_iff`: the modulus is the unique positive square root of
   `T† T`; in particular `ContinuousLinearMap.IsPositive.modulus_eq`: a positive operator is its
   own modulus.
+* `ContinuousLinearMap.isPositive_iff_exists_eq_adjoint_comp_self`: an operator is positive exactly
+  when it is a Gram operator `S† S`.
 * `ContinuousLinearMap.norm_modulus_apply`: `‖|T| x‖ = ‖T x‖`; consequently
   `ContinuousLinearMap.ker_modulus`: `ker |T| = ker T`, so that in finite dimension
   `ContinuousLinearMap.isUnit_modulus_iff_injective`: `|T|` is invertible exactly when `T` is
@@ -130,6 +132,17 @@ theorem isStrictlyPositive_adjoint_comp_self_of_isInvertible {T : E →L[𝕜] F
 theorem isStrictlyPositive_modulus_of_isInvertible {T : E →L[𝕜] F} (hT : T.IsInvertible) :
     IsStrictlyPositive T.modulus :=
   (isStrictlyPositive_adjoint_comp_self_of_isInvertible hT).sqrt
+
+/-- **Positive operators are Gram operators.** A bounded operator on a Hilbert space is positive
+exactly when it is `S† S` for some bounded operator `S`; one may take `S` to be its positive
+square root. -/
+theorem isPositive_iff_exists_eq_adjoint_comp_self {T : E →L[𝕜] E} :
+    T.IsPositive ↔ ∃ S : E →L[𝕜] E, T = S† ∘L S := by
+  refine ⟨fun hT ↦ ⟨CFC.sqrt T, ?_⟩, ?_⟩
+  · rw [(IsSelfAdjoint.of_nonneg (CFC.sqrt_nonneg T)).adjoint_eq, ← mul_def,
+      CFC.sqrt_mul_sqrt_self T (nonneg_iff_isPositive.2 hT)]
+  · rintro ⟨S, rfl⟩
+    exact isPositive_adjoint_comp_self S
 
 end RealAlgebra
 

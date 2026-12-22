@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.ContMDiffMap.L2
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -40,7 +41,8 @@ functions extends by continuity to all of `H¹(M)`: for `w ∈ H¹(M)` and a smo
 (`TauCeti.Manifold.SobolevH1.inner_ofSmooth_right`), where `Δ = div grad` is the
 Laplace–Beltrami operator. Consequently an element of `H¹(M)` with value zero is orthogonal to
 the dense set of smooth functions, so `toLp` is injective
-(`TauCeti.Manifold.SobolevH1.toLp_injective`), and `H¹(M)` is a subspace of `L²(M)`.
+(`TauCeti.Manifold.SobolevH1.toLp_injective`), and `H¹(M)` is a subspace of `L²(M)`. Its
+values are dense in `L²(M)` (`TauCeti.Manifold.SobolevH1.denseRange_toLp`).
 
 The **Dirichlet form** `TauCeti.Manifold.SobolevH1.dirichletForm` is the continuous bilinear form
 `⟪w, v⟫_{H¹} - ⟪w, v⟫_{L²}` on `H¹(M)`. It extends `∫ ⟪∇u, ∇v⟫ dV` from smooth functions, and
@@ -59,7 +61,10 @@ against a smooth function `φ` it is `∫ w Δ⁺φ dV`, where `Δ⁺ = -Δ` is 
 * `TauCeti.Manifold.SobolevH1.liftSmooth`: continuous linear extension of a bounded `ℝ`-linear map
   from smooth functions to `H¹(M)`, characterized by `liftSmooth_ofSmooth` and `liftSmooth_unique`.
 * `TauCeti.Manifold.SobolevH1.toLp`: the value map `H¹(M) → L²(M)`, injective by
-  `TauCeti.Manifold.SobolevH1.toLp_injective`.
+  `TauCeti.Manifold.SobolevH1.toLp_injective`, with dense range by
+  `TauCeti.Manifold.SobolevH1.denseRange_toLp`.
+* `TauCeti.Manifold.SobolevH1.norm_toLp_ofSmooth_sq`: the squared `L²` norm of a smooth
+  function `u` is `∫ u² dV`.
 * `TauCeti.Manifold.SobolevH1.inner_ofSmooth_right`: Green's identity on `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm`: the Dirichlet form.
 
@@ -255,7 +260,7 @@ def liftSmooth (L : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] F)
       obtain ⟨u, rfl⟩ := toPreSobolevH1.surjective w
       have h := hC u
       rw [ofSmooth_apply u, UniformSpace.Completion.norm_coe] at h
-      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         ofPreSobolevH1_toPreSobolevH1] using h).fromCompletion
 
 /-- On a smooth function `u`, `liftSmooth L hL` agrees with `L u`. -/
@@ -302,7 +307,7 @@ theorem norm_liftSmooth_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace �
 private def preToLp : PreSobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M) :=
   LinearMap.mkContinuous
     ((ContinuousMap.toLp 2 (riemannianVolume I M) ℝ).toLinearMap ∘ₗ
-      { toFun u := (ofPreSobolevH1 u : C(M, ℝ))
+      { toFun u := (ContinuousMap.ofClass (ofPreSobolevH1 u))
         map_add' _ _ := rfl
         map_smul' _ _ := rfl })
     1 fun u ↦ by
@@ -314,7 +319,8 @@ private def preToLp : PreSobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M)
       exact le_add_of_nonneg_right (integral_nonneg fun x ↦ real_inner_self_nonneg)
 
 private theorem preToLp_toPreSobolevH1 (u : C^∞⟮I, M; ℝ⟯) :
-    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (u : C(M, ℝ)) :=
+    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ
+        (ContinuousMap.ofClass u) :=
   (rfl)
 
 /-- The **value** of an element of `H¹(M)` in `L²(M)`: the continuous extension of the inclusion
@@ -325,7 +331,8 @@ def toLp : SobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M) :=
 /-- The value of a smooth function in `L²(M)` is its class. -/
 @[simp]
 theorem toLp_ofSmooth (u : C^∞⟮I, M; ℝ⟯) :
-    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (u : C(M, ℝ)) := by
+    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) :=
+        by
   rw [toLp, ofSmooth_apply, ContinuousLinearMap.fromCompletion_apply_coe,
     preToLp_toPreSobolevH1]
 
@@ -339,7 +346,8 @@ theorem toLp_ofSmooth_ae_eq (u : C^∞⟮I, M; ℝ⟯) :
 have the same class in `L²(M)`, hence agree, since the Riemannian volume charges every nonempty open
 set. -/
 theorem ofSmooth_injective : Function.Injective (ofSmooth (I := I) (M := M)) := fun u v huv ↦ by
-  have h : (u : C(M, ℝ)) = v := ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ)
+  have h : ContinuousMap.ofClass u = ContinuousMap.ofClass v := ContinuousMap.toLp_injective (p :=
+      2) (𝕜 := ℝ)
     (riemannianVolume I M) (by simpa only [toLp_ofSmooth] using congrArg toLp huv)
   exact ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x
 
@@ -389,6 +397,13 @@ theorem inner_toLp_ofSmooth_right (w : SobolevH1 I M) (φ : C^∞⟮I, M; ℝ⟯
   rw [toLp_ofSmooth, L2.inner_toLp_continuousMap]
   simp only [ContinuousMap.coe_ofClass, conj_trivial, mul_comm (φ _)]
 
+/-- The integral of the value of `w ∈ H¹(M)` is its `L²` inner product with the constant
+function `1`. -/
+theorem integral_toLp_eq_inner_toLp_ofSmooth_one (w : SobolevH1 I M) :
+    ∫ x, toLp w x ∂riemannianVolume I M = ⟪toLp w, toLp (ofSmooth (1 : C^∞⟮I, M; ℝ⟯))⟫_ℝ := by
+  rw [inner_toLp_ofSmooth_right]
+  simp
+
 /-- The integral of the square of the value of `w ∈ H¹(M)` is its squared `L²` norm. -/
 theorem integral_toLp_sq_eq_norm_sq (w : SobolevH1 I M) :
     ∫ x, toLp w x ^ 2 ∂riemannianVolume I M = ‖toLp w‖ ^ 2 := by
@@ -399,6 +414,12 @@ theorem norm_toLp_ofSmooth_one_sq :
     ‖toLp (ofSmooth (1 : C^∞⟮I, M; ℝ⟯))‖ ^ 2 = riemannianTotalVolume I M := by
   rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth]
   simp [riemannianTotalVolume_def]
+
+/-- The squared `L²` norm of a smooth function `u` is `∫ u² dV`. -/
+theorem norm_toLp_ofSmooth_sq (u : C^∞⟮I, M; ℝ⟯) :
+    ‖toLp (ofSmooth u)‖ ^ 2 = ∫ x, u x ^ 2 ∂riemannianVolume I M := by
+  rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth]
+  simp only [sq]
 
 /-! ### The Dirichlet form -/
 
@@ -466,7 +487,8 @@ private theorem inner_ofSmooth_right_eq_inner (w : SobolevH1 I M) (φ : C^∞⟮
   have hφ := φ.contMDiff.of_le (n := ∞) (m := 2) (by simp)
   have hΔ := continuous_laplaceBeltrami hφ
   rw [inner_ofSmooth, toLp_ofSmooth, ContinuousMap.inner_toLp]
-  simp only [subLaplaceBeltrami, ContinuousMap.coe_mk, conj_trivial, sub_mul]
+  simp only [subLaplaceBeltrami, ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, conj_trivial,
+      sub_mul]
   rw [integral_sub (f := fun x ↦ φ x * u x) (g := fun x ↦ laplaceBeltrami I φ x * u x)
       ((map_continuous φ).mul (map_continuous u)).integrable_of_compactSpace
       (hΔ.mul (map_continuous u)).integrable_of_compactSpace]
@@ -517,6 +539,16 @@ theorem dirichletForm_ofSmooth_right (w : SobolevH1 I M) (φ : C^∞⟮I, M; ℝ
   simp [subLaplaceBeltrami, mul_comm]
 
 end Green
+
+/-! ### Density of the values in `L²(M)` -/
+
+/-- **The values of `H¹(M)` are dense in `L²(M)`.** They contain the classes of the smooth
+functions, which are dense (`ContMDiffMap.denseRange_toLp`). -/
+theorem denseRange_toLp [IsManifold I ∞ M] [T2Space M] :
+    DenseRange (toLp (I := I) (M := M)) :=
+  (ContMDiffMap.denseRange_toLp (riemannianVolume I M) ℝ).mono <| by
+    rintro _ ⟨u, rfl⟩
+    exact ⟨ofSmooth u, toLp_ofSmooth u⟩
 
 end SobolevH1
 

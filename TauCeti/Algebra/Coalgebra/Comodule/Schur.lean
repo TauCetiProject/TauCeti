@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Convolution
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
@@ -20,6 +21,9 @@ modules transfers to simple right comodules: every morphism out of a simple como
 or zero, every morphism into a simple comodule is surjective or zero, and every nonzero morphism
 between simple comodules is bijective.
 
+Over a flat coalgebra, a morphism out of a simple comodule is determined by its value at one
+nonzero vector (`TauCeti.Comodule.Hom.eq_of_apply_eq`).
+
 Over an algebraically closed field `k`, every simple comodule is automatically finite dimensional
 by the fundamental theorem of comodules, and every comodule endomorphism of a simple comodule is a
 scalar multiple of the identity (`TauCeti.Comodule.Hom.exists_eq_smul_id`). Consequently any matrix
@@ -28,6 +32,8 @@ multiple of the identity matrix (`Module.Basis.exists_eq_smul_one_of_commute_coe
 
 ## Main declarations
 
+* `TauCeti.Comodule.Hom.eq_of_apply_eq`: a morphism out of a simple comodule is determined by its
+  value at a nonzero vector.
 * `TauCeti.Comodule.Hom.injective_or_eq_zero`, `TauCeti.Comodule.Hom.surjective_or_eq_zero`, and
   `TauCeti.Comodule.Hom.bijective_of_ne_zero`: structural Schur's lemma for morphisms between
   simple comodules.
@@ -49,6 +55,25 @@ public section
 open Module TauCeti TauCeti.Comodule
 
 namespace TauCeti.Comodule.Hom
+
+section Flat
+
+variable {R C M N : Type*} [CommRing R]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+  [AddCommGroup M] [Module R M] [Comodule R C M]
+  [AddCommGroup N] [Module R N] [Comodule R C N]
+
+/-- A comodule morphism out of a simple comodule is determined by its value at one nonzero vector:
+the difference of two morphisms agreeing there has a nonzero subcomodule as its kernel. -/
+theorem eq_of_apply_eq [IsSimpleOrder (Subcomodule R C M)] {f g : Hom R C M N} {v : M}
+    (hv : v ≠ 0) (h : f v = g v) : f = g := by
+  have hker : ker (f + (-1 : R) • g) = ⊤ := (eq_bot_or_eq_top _).resolve_left fun hbot ↦
+    hv (Subcomodule.mem_bot.mp (hbot ▸ mem_ker.mpr (by simp [h])))
+  refine ext fun m ↦ ?_
+  have hm : (f + (-1 : R) • g) m = 0 := mem_ker.mp (hker ▸ Subcomodule.mem_top m)
+  simpa [add_neg_eq_zero] using hm
+
+end Flat
 
 section Ring
 

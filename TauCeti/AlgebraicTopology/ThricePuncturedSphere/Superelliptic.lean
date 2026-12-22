@@ -602,7 +602,7 @@ theorem cycleData_monodromyTriple_superellipticProj :
   have hle : orbitCount t.σinf ≤ 2 := orbitCount_monodromyTriple_superellipticProj_σinf_le ν
   -- `σinf` moves every point: it is not the identity, which has four cycles, and the monodromy
   -- group of a regular triple acts freely
-  have hsupp : t.σinf.support = Finset.univ :=
+  have hsupp : t.σinf.supportFinset = Finset.univ :=
     (isRegular_monodromyTriple_superellipticProj ν).support_eq_univ_of_mem_monodromyGroup
       t.σinf_mem_monodromyGroup fun h ↦ by
         rw [h, orbitCount_one, Nat.card_fin] at hle

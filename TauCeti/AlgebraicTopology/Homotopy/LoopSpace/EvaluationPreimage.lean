@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberInclusion
 public import TauCeti.Topology.MappingSpace.Fibration
-public import TauCeti.Topology.MappingSpace.Sphere.Moore
+public import TauCeti.Topology.MappingSpace.Sphere.Moore.Basic
 
 /-!
 # Sphere maps sending the base point into a highly connected subspace

@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
 import Mathlib.Order.Cofinal
+import TauCeti.MeasureTheory.Measure.BooleanPartition
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
 
 /-!
 # Measurability and measure extensionality on ordered Borel spaces
@@ -24,13 +29,33 @@ Such functions arise, for instance, as the perimeter of the superlevel sets `{u 
 function `u` as a function of the level `t`, which is lower semicontinuous at every level whose
 level set is null, hence off a countable set.
 
+On a linearly ordered additive group with measurable negation, `|t| = max t (-t)` is measurable as
+soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`), and the law of
+`|X|` has null singletons when the law of `X` has
+(`MeasureTheory.Measure.nullSingletonClass_map_abs`).
+
 ## Main results
 
+* `TauCeti.measurableSet_Icc_of_closedIciTopology`: closed intervals are measurable in a preorder
+  with closed principal upper and lower sets and measurable open sets.
 * `TauCeti.measurable_of_countable_not_lowerSemicontinuousAt`: a function, on a space whose open
   sets and singletons are measurable, that is lower semicontinuous at all but countably many
   points is measurable.
+* `TauCeti.measurable_iSup_of_isRightContinuous`: on a second-countable linear order, the
+  supremum of an arbitrary family of right-continuous functions is measurable.
+* `TauCeti.measurableSet_le_of_preorder` and `TauCeti.measurableSet_lt_of_preorder` give
+  measurability of the sets where one measurable function is weakly or strictly below another
+  in a second-countable preorder with measurable open sets and closed order graph.
+* `TauCeti.aemeasurable_iSup_of_forall_biSup_le`: over a directed index whose filter `atTop` is
+  countably generated, a supremum is almost everywhere measurable when its running suprema are.
+* `TauCeti.measurable_abs_of_measurableNeg`: the absolute value is measurable on a linearly
+  ordered additive group with measurable negation whose open sets are measurable.
+* `MeasureTheory.Measure.nullSingletonClass_map_abs`: the law of `|X|` has null singletons when
+  the law of `X` has.
 * `MeasureTheory.Measure.ext_of_Iic'`: measures finite on initial intervals are determined by
   their masses on those intervals, without a finite-total-mass assumption.
+* `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
+  initial intervals and on the whole space.
 -/
 
 public section
@@ -39,6 +64,14 @@ open Set Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- Measurability of closed intervals needs only closed principal upper and lower sets,
+even when the order relation need not be closed in the product. -/
+theorem measurableSet_Icc_of_closedIciTopology {E : Type*} [Preorder E] [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [ClosedIciTopology E] [ClosedIicTopology E]
+    {a b : E} : MeasurableSet (Icc a b) := by
+  rw [← Ici_inter_Iic]
+  exact measurableSet_Ici.inter measurableSet_Iic
 
 variable {α δ : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α]
   [LinearOrder α] [OrderTopology α] [SecondCountableTopology α]
@@ -54,9 +87,91 @@ theorem measurable_of_countable_not_lowerSemicontinuousAt {f : δ → α}
     (lowerSemicontinuous_restrict_iff.2 fun x hx => ?_).measurable
   exact (not_not.1 hx).lowerSemicontinuousWithinAt _
 
+/-- On a second-countable linear order with its order topology and Borel σ-algebra, the pointwise
+supremum of any family, countable or not, of right-continuous functions into a complete
+second-countable linear order is measurable. -/
+theorem measurable_iSup_of_isRightContinuous {ι β : Type*} [CompleteLinearOrder β]
+    [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [BorelSpace β] {f : ι → α → β} (hf : ∀ i, IsRightContinuous (f i)) :
+    Measurable fun x ↦ ⨆ i, f i x :=
+  measurable_of_Ioi fun c ↦ MeasurableSet.of_mem_nhdsGT fun x hx ↦ by
+    obtain ⟨i, hi⟩ := lt_iSup_iff.1 (mem_preimage.1 hx)
+    exact Filter.mem_of_superset ((hf i x).preimage_mem_nhdsWithin (isOpen_Ioi.mem_nhds hi))
+      fun y hy ↦ hy.trans_le (le_iSup (fun i ↦ f i y) i)
+
+/-- Let the index `ι` be a directed order whose filter `atTop` is countably generated. The supremum
+of a family of functions indexed by `ι`, with values in a complete second-countable linear order, is
+almost everywhere measurable as soon as its running suprema `⨆ t ≤ T, f t` are. The index need not
+be countable. -/
+theorem aemeasurable_iSup_of_forall_biSup_le {ι Ω β : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] [CompleteLinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {f : ι → Ω → β}
+    (hf : ∀ T, AEMeasurable (fun ω ↦ ⨆ t ≤ T, f t ω) μ) :
+    AEMeasurable (fun ω ↦ ⨆ t, f t ω) μ := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  obtain ⟨u, -, -, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
+  replace h : (fun ω ↦ ⨆ t, f t ω) = fun ω ↦ ⨆ n, ⨆ t ≤ u n, f t ω := by
+    simpa only [funext_iff, iSup_apply] using h
+  rw [h]
+  exact AEMeasurable.iSup fun n ↦ hf (u n)
+
+/-- The absolute value on a linearly ordered additive group with measurable negation and an
+order-closed, second-countable topology whose open sets are measurable is measurable. Unlike
+`measurable_abs`, this does not need `MeasurableSup₂`, which is available for a Borel σ-algebra
+but not for one that only contains the open sets. -/
+theorem measurable_abs_of_measurableNeg {β : Type*} [AddGroup β] [LinearOrder β]
+    [TopologicalSpace β] [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [OpensMeasurableSpace β] [MeasurableNeg β] : Measurable fun t : β ↦ |t| := by
+  simpa only [abs_eq_max_neg] using measurable_id'.max measurable_neg
+
+section Preorder
+
+variable {X Y : Type*} [MeasurableSpace X] [Preorder Y] [TopologicalSpace Y] [MeasurableSpace Y]
+  [OpensMeasurableSpace Y] [SecondCountableTopology Y] [OrderClosedTopology Y] {f g : X → Y}
+
+/-- The set where `f x ≤ g x` is measurable for measurable maps into a second-countable
+preorder with measurable open sets and closed order graph. This extends `measurableSet_le`
+beyond partial orders. -/
+theorem measurableSet_le_of_preorder (hf : Measurable f) (hg : Measurable g) :
+    MeasurableSet {x | f x ≤ g x} :=
+  -- The comparison set is the preimage of the order graph under x ↦ (f x, g x).
+  OrderClosedTopology.isClosed_le'.measurableSet.preimage (hf.prodMk hg)
+
+/-- The set where `f x < g x` is measurable for measurable maps into a second-countable
+preorder with measurable open sets and closed order graph. This extends `measurableSet_lt`
+beyond linear orders. -/
+theorem measurableSet_lt_of_preorder (hf : Measurable f) (hg : Measurable g) :
+    MeasurableSet {x | f x < g x} := by
+  simpa only [lt_iff_le_not_ge, Set.ofPred_and, Set.compl_ofPred] using
+    (measurableSet_le_of_preorder hf hg).inter (measurableSet_le_of_preorder hg hf).compl
+
+end Preorder
+
+/-- The Boolean vector recording which coordinates are positive is measurable. -/
+theorem measurable_pi_decide_pos {α ι : Type*} [Preorder α] [DecidableLT α] [Zero α]
+    [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] :
+    Measurable fun (x : ι → α) i ↦ decide (0 < x i) := by
+  convert measurable_pi_decide_mem (A := fun i ↦ {x : ι → α | 0 < x i}) fun i ↦ ?_
+  convert ((measurableSet_Ici (a := (0 : α))).diff (measurableSet_Iic (a := 0))).preimage
+    (measurable_pi_apply i : Measurable fun x : ι → α ↦ x i) using 1
+  ext x
+  simp [lt_iff_le_not_ge]
+
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- The law of `|X|` has null singletons when the law of `X` has: the fibre of `t` under `|·|` is
+contained in `{t, -t}`. -/
+theorem nullSingletonClass_map_abs {β : Type*} [AddGroup β] [LinearOrder β] [TopologicalSpace β]
+    [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [OpensMeasurableSpace β] [MeasurableNeg β] (μ : Measure β) [NullSingletonClass μ] :
+    NullSingletonClass (μ.map fun t ↦ |t|) :=
+  nullSingletonClass_map_of_countable_preimage
+    TauCeti.measurable_abs_of_measurableNeg.aemeasurable fun t ↦
+      ((toFinite {t, -t}).subset fun _ hs ↦ eq_or_eq_neg_of_abs_eq hs).countable
 
 /-- Two measures finite on initial intervals are equal if they agree on all initial intervals.
 Unlike `Measure.ext_of_Iic`, this does not require finite total mass. -/
@@ -77,3 +192,16 @@ theorem ext_of_Iic' {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (forall_mem_image.2 fun a _ => hμ a) (forall_mem_range.2 h)
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory.VectorMeasure
+
+/-- Two vector measures on a second-countable linear order are equal if they agree on all initial
+intervals and on the whole space. -/
+theorem ext_of_Iic {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [SecondCountableTopology α] [LinearOrder α] [OrderTopology α] [BorelSpace α]
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
+    (h : ∀ a, μ (Iic a) = ν (Iic a)) (huniv : μ univ = ν univ) : μ = ν :=
+  ext_of_generateFrom (range Iic) (forall_mem_range.2 h)
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic huniv
+
+end MeasureTheory.VectorMeasure

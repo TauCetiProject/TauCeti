@@ -7,20 +7,25 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.RingTheory.Flat.CategoryTheory
 
 /-!
-# Morphisms out of the tensor product with a free module
+# Tensor products with free modules
 
 A morphism out of the tensor product `M₁ ⊗ (ModuleCat.free S).obj X` of a module with a free
 module is determined by its values on the pure tensors `m ⊗ₜ ModuleCat.freeMk x` of an element of
 `M₁` with a basis element: `TauCeti.ModuleCat.tensor_free_hom_ext` combines Mathlib's
 extensionality lemmas `ModuleCat.MonoidalCategory.tensor_ext` for tensor products and
 `ModuleCat.free_hom_ext` for free modules.
+
+Free modules are flat: `ModuleCat.preservesFiniteLimits_tensorLeft_forget_comp_free_obj` states this
+for values of `forget ⋙ ModuleCat.free R`, so that instance search finds it for the free-forgetful
+cover of a module.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 universe u
 
@@ -41,3 +46,19 @@ theorem tensor_free_hom_ext {f g : M₁ ⊗ (ModuleCat.free S).obj X ⟶ M₂}
   exact ConcreteCategory.congr_hom this s
 
 end TauCeti.ModuleCat
+
+namespace ModuleCat
+
+variable {R : Type u} [CommRing R]
+
+/-- Tensoring with the free module on the elements of a module preserves finite limits.
+This instance exposes the free object through composition of the forgetful and free functors. -/
+instance preservesFiniteLimits_tensorLeft_forget_comp_free_obj (X : ModuleCat.{u} R) :
+    PreservesFiniteLimits (MonoidalCategory.tensorLeft
+      ((CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X)) := by
+  dsimp only [Functor.comp_obj]
+  apply (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp
+  -- The carrier of `(ModuleCat.free R).obj X` is `X →₀ R` by definition.
+  exact inferInstanceAs (Module.Flat R (X →₀ R))
+
+end ModuleCat

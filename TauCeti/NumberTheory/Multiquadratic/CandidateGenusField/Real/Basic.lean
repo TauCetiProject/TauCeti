@@ -142,26 +142,9 @@ theorem finrank_adjoin_candidateGenusFieldRealBaseRoot (hd : Squarefree d)
     (hnsq : ¬ IsSquare ((d : ℤ) : ℚ)) (hpos : 0 < d) :
     Module.finrank ℚ
       (adjoin ℚ {candidateGenusFieldRealBaseRoot hd hpos} :
-        IntermediateField ℚ (candidateGenusFieldReal hd)) = 2 := by
-  have hsq : candidateGenusFieldRealBaseRoot hd hpos ^ 2 ∈
-      (⊥ : IntermediateField ℚ (candidateGenusFieldReal hd)) := by
-    rw [candidateGenusFieldRealBaseRoot_sq]
-    exact IntermediateField.algebraMap_mem _ _
-  have hnot : candidateGenusFieldRealBaseRoot hd hpos ∉
-      (⊥ : IntermediateField ℚ (candidateGenusFieldReal hd)) := by
-    intro hmem
-    rw [IntermediateField.mem_bot] at hmem
-    obtain ⟨q, hq⟩ := hmem
-    apply hnsq
-    refine ⟨q, ?_⟩
-    apply (algebraMap ℚ (candidateGenusFieldReal hd)).injective
-    rw [map_mul, hq]
-    simpa only [pow_two] using
-      (candidateGenusFieldRealBaseRoot_sq hd hpos).symm
-  have hfin :=
-    (⊥ : IntermediateField ℚ (candidateGenusFieldReal hd)).finrank_sup_adjoin_simple_eq_mul_two
-      hsq hnot
-  rwa [bot_sup_eq, IntermediateField.finrank_bot, one_mul] at hfin
+        IntermediateField ℚ (candidateGenusFieldReal hd)) = 2 :=
+  TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare
+    (candidateGenusFieldRealBaseRoot_sq hd hpos) hnsq
 
 private noncomputable def candidateGenusFieldRealBaseEquiv (hd : Squarefree d)
     (hpos : 0 < d) :

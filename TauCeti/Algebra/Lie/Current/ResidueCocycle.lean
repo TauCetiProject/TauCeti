@@ -39,6 +39,8 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
 ## Main results
 
 * `TauCeti.CurrentAlgebra.residuePairing`: the residue pairing on formal currents.
+* `TauCeti.CurrentAlgebra.residueProductPairing`: the residue product pairing
+  `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)`, invariant when `Φ` is.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_sum`: its finite coefficient formula.
 * `TauCeti.CurrentAlgebra.residuePairing_ofLoop`: its restriction to polynomial currents.
 * `TauCeti.CurrentAlgebra.residuePairing_ofLoop_trunc`: truncating both currents far enough out
@@ -90,6 +92,30 @@ def residuePairing : LinearMap.BilinForm R (currentAlgebra R L) :=
 theorem residuePairing_tmul (f g : R⸨X⸩) (x y : L) :
     residuePairing R L Φ (f ⊗ₜ x) (g ⊗ₜ y) = LaurentSeries.residuePairing R f g * Φ x y := by
   rw [residuePairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
+
+/-- The residue product pairing `(f ⊗ x, g ⊗ y) ↦ Res(f g dt) Φ(x, y)` on formal currents. -/
+def residueProductPairing : LinearMap.BilinForm R (currentAlgebra R L) :=
+  (LaurentSeries.residueProductPairing R).tmul Φ
+
+/-- The residue product pairing on pure tensors. -/
+@[simp]
+theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
+    residueProductPairing R L Φ (f ⊗ₜ x) (g ⊗ₜ y) =
+      LaurentSeries.residueProductPairing R f g * Φ x y := by
+  rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
+extension of `Φ`. -/
+theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ u v = (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u v).coeff (-1) := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, HahnSeries.coeff_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂, HahnSeries.coeff_add]
+    | tmul f' y =>
+      rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
+        LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
 
 variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
@@ -194,6 +220,12 @@ theorem residuePairing_self (hΦ : Φ.IsSymm) (u : currentAlgebra R L) :
   | add u v hu hv =>
     simp [hu, hv, residuePairing_eq_neg_swap R L hΦ v u]
 
+/-- The residue product pairing of a symmetric form is symmetric. -/
+theorem isSymm_residueProductPairing (hΦ : Φ.IsSymm) : (residueProductPairing R L Φ).IsSymm :=
+  LinearMap.BilinForm.isSymm_iff.2 <| LinearMap.IsSymm.tmul
+    ⟨fun f g ↦ by simp only [LaurentSeries.residueProductPairing_apply, mul_comm f,
+      RingHom.id_apply]⟩ (LinearMap.BilinForm.isSymm_iff.1 hΦ)
+
 end Module
 
 section Lie
@@ -227,6 +259,22 @@ theorem residuePairing_lie (hΦ : Φ.lieInvariant L) (u v w : currentAlgebra R L
   rw [h₁, h₂]
   linear_combination Φ ⁅x, y⁆ z * (e₁ + e₂ + e₃)
 
+/-- The residue product pairing of an invariant form is invariant. -/
+theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
+    (residueProductPairing R L Φ).lieInvariant (currentAlgebra R L) := by
+  intro u v w
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ hu₁ hu₂ => simp only [add_lie, map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
+  | tmul f x =>
+  induction v using TensorProduct.inductionOn with
+  | add v₁ v₂ hv₁ hv₂ => simp only [lie_add, map_add, LinearMap.add_apply, hv₁, hv₂, neg_add]
+  | tmul g y =>
+  induction w using TensorProduct.inductionOn with
+  | add w₁ w₂ hw₁ hw₂ => simp only [lie_add, map_add, hw₁, hw₂, neg_add]
+  | tmul h z =>
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul, residueProductPairing_tmul,
+    LaurentSeries.residueProductPairing_apply, hΦ x y z, mul_neg, mul_assoc, mul_left_comm g f]
+
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]
 theorem residuePairing_ofLoop (Φ : LinearMap.BilinForm R L)
@@ -253,7 +301,7 @@ theorem residuePairing_ofLoop (Φ : LinearMap.BilinForm R L)
   · have hm : m = -n := by omega
     simp [hm]
   · have hm : m ≠ -n := by omega
-    simp [h, hm]
+    simp [h, Ne.symm hm]
 
 /-- Truncating both currents preserves their residue pairing, provided each cutoff exceeds minus
 the lower order of the other current. -/

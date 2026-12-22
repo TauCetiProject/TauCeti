@@ -60,7 +60,7 @@ theorem smulGradedDimension_zigzagAlgebraGradedProjective (i j : V) :
   rw [coeff_smulGradedDimension_zigzagAlgebraGradedProjective]
   have hc1 : (1 : LaurentPolynomial ℤ).coeff d = if d = 0 then 1 else 0 := by
     simp only [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, eq_comm]
+      Finsupp.single_apply]
   have hcT (n : ℤ) : (LaurentPolynomial.T n : LaurentPolynomial ℤ).coeff d =
       if d = n then 1 else 0 := by
     simpa only [eq_comm] using (LaurentPolynomial.T_apply (R := ℤ) d n)
@@ -68,7 +68,7 @@ theorem smulGradedDimension_zigzagAlgebraGradedProjective (i j : V) :
   · subst j
     have hcadd : (1 + LaurentPolynomial.T 2 : LaurentPolynomial ℤ).coeff d =
         (if d = 0 then 1 else 0) + if d = 2 then 1 else 0 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hc1, hcT]
+      rw [AddMonoidAlgebra.coeff_add, add_apply, hc1, hcT]
     have hrhs : (if i = i then (1 + LaurentPolynomial.T 2 : LaurentPolynomial ℤ)
         else if G.Adj i i then LaurentPolynomial.T 1 else 0) = 1 + LaurentPolynomial.T 2 := by
       rw [ite_eq_left rfl]
@@ -85,7 +85,7 @@ theorem smulGradedDimension_zigzagAlgebraGradedProjective (i j : V) :
     · rw [ite_eq_right hij, ite_eq_left h, hcT]
       simp only [h, true_and]
     · rw [ite_eq_right hij, ite_eq_right h]
-      simp only [h, false_and, ite_false, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [h, false_and, ite_false, AddMonoidAlgebra.coeff_zero, zero_apply]
 
 open scoped Classical in
 /-- The graded Cartan map has diagonal coordinate `1 + q²`, edge coordinate `q`, and zero

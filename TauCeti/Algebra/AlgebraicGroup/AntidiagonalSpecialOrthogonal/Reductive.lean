@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
 # Reductivity of `SO_l^J`
@@ -64,7 +64,12 @@ theorem finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal_def (hi : i * i = -1
   (rfl)
 
 /-- **`SO_l^J` is reductive** over every field of characteristic different from two, whether or
-not that field contains a square root of `-1`. -/
+not that field contains a square root of `-1`.
+
+In characteristic two the antidiagonal model differs from the identity-form model: for even `l` the
+form `J_l` has zero diagonal, so it is alternating there, and the scheme is the group of a
+nondegenerate alternating form (a symplectic group), which this theorem does not cover. Nothing is
+claimed here for odd `l` in characteristic two. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
     [NeZero (2 : k)] (l : ℕ) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k l) := by
@@ -75,7 +80,7 @@ theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u
     simpa only [map_ofNat] using (map_ne_zero (algebraMap k K)).2 (NeZero.ne (2 : k))⟩
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
   obtain ⟨i, hi⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : K) two_pos
-  exact reductiveCommHopfAlgProperty.of_baseChange_algebraicClosure <|
+  exact reductiveCommHopfAlgProperty.of_baseChange (K := K) <|
     (reductiveCommHopfAlgProperty K).prop_of_iso
       ((finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal l (by rw [← hi, sq])).symm ≪≫
         (finiteTypeCoordinateHopfAlgebraBaseChangeIso k l K).symm)

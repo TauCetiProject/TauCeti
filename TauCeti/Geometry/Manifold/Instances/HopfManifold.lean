@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.AddCircle.Defs
+public import TauCeti.Algebra.Module.Torsion.Free.Basic
 public import TauCeti.Analysis.Normed.Module.Connected
-public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Geometry.Manifold.Instances.NonzeroVectors
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Topology.Algebra.ConstMulAction
@@ -33,7 +33,7 @@ Mathlib's action of `𝕜ˣ` on nonzero vectors, by analytic maps
 When `‖c‖ ≠ 1` the action is properly discontinuous
 (`TauCeti.HopfManifold.instProperlyDiscontinuousSMul`): `log ‖cᵏ v‖ - log ‖v‖ = k log ‖c‖`, so
 only finitely many dilations move a compact set of nonzero vectors to meet another one. Hence, for
-nontrivial locally compact `E`, `TauCeti.instIsManifoldQuotient` makes the Hopf manifold a
+nontrivial locally compact `E`, `MulAction.instIsManifoldQuotient` makes the Hopf manifold a
 Hausdorff analytic manifold modelled on `E`, with the orbit projection `TauCeti.HopfManifold.mk`
 an analytic local diffeomorphism. If `E` is proper, for instance finite-dimensional over `ℝ` or
 `ℂ`, the Hopf manifold is compact: every orbit meets the closed annulus `1 ≤ ‖v‖ ≤ ‖c‖` when

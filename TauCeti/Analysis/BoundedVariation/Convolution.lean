@@ -12,7 +12,7 @@ public import TauCeti.Analysis.BoundedVariation.TotalVariation
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.BoundedVariation.Translation
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Total variation of a convolution

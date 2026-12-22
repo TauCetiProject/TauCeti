@@ -45,7 +45,7 @@ inverse is continuous because its source is discrete. -/
 theorem isIso_of_bijective {X Y : TopModuleCat R} [DiscreteTopology Y] (f : X ⟶ Y)
     (hf : Function.Bijective f) : IsIso f :=
   have : IsIso ((forget₂ (TopModuleCat R) TopCat).map f) :=
-    TopCat.isIso_of_bijective_of_isOpenMap _ hf fun _ _ ↦ isOpen_discrete (α := Y) _
+    TopCat.isIso_of_bijective_of_isOpenMap _ hf fun _ _ ↦ isOpen_discrete (X := Y) _
   isIso_of_reflects_iso f (forget₂ (TopModuleCat R) TopCat)
 
 /-- A morphism of topological modules into a discrete module is an isomorphism as soon as its

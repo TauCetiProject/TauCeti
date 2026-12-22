@@ -18,7 +18,8 @@ the error is bounded by the largest increment times the sum of squared increment
 function, local smoothness near a compact set gives a vanishing
 coefficient instead. Consequently, if the largest increment tends to zero and the quadratic
 sums remain bounded, the accumulated remainder tends to zero. The grids may contain
-repetitions or be empty.
+repetitions or be empty. This last step holds for any residual that is uniformly
+`o((y - x) ^ 2)`, and is stated once in that generality.
 
 These are deterministic estimates for the Taylor-expansion step in change-of-variables
 formulas along paths with controlled quadratic sums. Continuous real paths on a compact
@@ -83,6 +84,68 @@ theorem abs_sum_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {a b : ℝ}
   simpa only [Real.norm_eq_abs, ← Finset.mul_sum] using
     norm_sum_le_of_le (Finset.range n) hstep
 
+/-- Residuals that are uniformly `o((y - x) ^ 2)` for steps starting in a set `s` have a
+vanishing total along grids whose left endpoints are eventually confined to `s`, with vanishing
+increments and eventually bounded quadratic sums. The grid family may be indexed by any filter.
+No nesting, ordering, or bound on the number of grid points is required. -/
+theorem tendsto_sum_of_forall_abs_le_mul_sq {r : ℝ → ℝ → ℝ} {s : Set ℝ} {K : ℝ}
+    (hr : ∀ ε > 0, ∃ η > 0, ∀ x ∈ s, ∀ y, |y - x| < η → |r x y| ≤ ε * (y - x) ^ 2)
+    {ι : Type*} {l : Filter ι} {x : ι → ℕ → ℝ} {n : ι → ℕ} {δ : ι → ℝ}
+    (hx : ∀ᶠ k in l, ∀ i < n k, x k i ∈ s)
+    (hδ : ∀ᶠ k in l, ∀ i < n k, |x k (i + 1) - x k i| ≤ δ k)
+    (hδ0 : Tendsto δ l (𝓝 0))
+    (hQ : ∀ᶠ k in l, ∑ i ∈ Finset.range (n k), (x k (i + 1) - x k i) ^ 2 ≤ K) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), r (x k i) (x k (i + 1))) l (𝓝 0) := by
+  have hQnonneg (k : ι) : 0 ≤ ∑ i ∈ Finset.range (n k),
+      (x k (i + 1) - x k i) ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  refine (Asymptotics.isLittleO_one_iff ℝ).1 <|
+    Asymptotics.IsLittleO.trans_isBigO
+      (g := fun k ↦ ∑ i ∈ Finset.range (n k), (x k (i + 1) - x k i) ^ 2)
+      (.of_bound ?_) (.of_bound K ?_)
+  · intro ε hε
+    obtain ⟨η, hη, hstep⟩ := hr ε hε
+    filter_upwards [(tendsto_order.1 hδ0).2 η hη, hx, hδ] with k hk hxk hδk
+    have hstep' i (hi : i ∈ Finset.range (n k)) :
+        ‖r (x k i) (x k (i + 1))‖ ≤ ε * (x k (i + 1) - x k i) ^ 2 := by
+      have hi' := Finset.mem_range.1 hi
+      simpa only [Real.norm_eq_abs] using hstep _ (hxk i hi') _ ((hδk i hi').trans_lt hk)
+    simpa only [Real.norm_eq_abs,
+      abs_of_nonneg (hQnonneg k), ← Finset.mul_sum] using
+      norm_sum_le_of_le (Finset.range (n k)) hstep'
+  · filter_upwards [hQ] with k hk
+    simpa only [Real.norm_eq_abs,
+      abs_of_nonneg (hQnonneg k), norm_one, mul_one] using hk
+
+/-- Along grids eventually in a compact metric set with eventually controlled vanishing mesh
+and bounded quadratic sums, residuals that are uniformly `o((y - x) ^ 2)` for steps starting in
+the values of a continuous real path on that set have a vanishing total along the path. No
+variation bound on the path is assumed. -/
+theorem tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn {r : ℝ → ℝ → ℝ}
+    {α : Type*} [PseudoMetricSpace α] {g : α → ℝ} {s : Set α}
+    (hr : ∀ ε > 0, ∃ η > 0, ∀ x ∈ g '' s, ∀ y, |y - x| < η → |r x y| ≤ ε * (y - x) ^ 2)
+    (hs : IsCompact s) (hg : ContinuousOn g s)
+    {ι : Type*} {l : Filter ι}
+    {n : ι → ℕ} {t : ι → ℕ → α} {δ : ι → ℝ} {K : ℝ}
+    (ht : ∀ᶠ k in l, ∀ i ≤ n k, t k i ∈ s)
+    (hmesh : ∀ᶠ k in l, ∀ i < n k, dist (t k (i + 1)) (t k i) ≤ δ k)
+    (hδ : Tendsto δ l (𝓝 0))
+    (hQ : ∀ᶠ k in l, ∑ i ∈ Finset.range (n k), (g (t k (i + 1)) - g (t k i)) ^ 2 ≤ K) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), r (g (t k i)) (g (t k (i + 1)))) l (𝓝 0) := by
+  let D (k : ι) := ‖fun i : Fin (n k) ↦ g (t k (i + 1)) - g (t k i)‖
+  have hD : Tendsto D l (𝓝 0) :=
+    (hs.uniformContinuousOn_of_continuous hg).tendsto_norm_sub_of_dist_le
+      (x := fun k (i : Fin (n k)) ↦ t k i)
+      (y := fun k i ↦ t k (i + 1))
+      (ht.mono fun k htk i ↦ htk i i.isLt.le)
+      (ht.mono fun k htk i ↦ htk (i + 1) i.isLt)
+      (hmesh.mono fun k hk i ↦ hk i i.isLt) hδ
+  apply tendsto_sum_of_forall_abs_le_mul_sq hr (K := K) (δ := D)
+    (x := fun k i ↦ g (t k i))
+    (ht.mono fun k htk i hi ↦ mem_image_of_mem g (htk i hi.le))
+    (Eventually.of_forall fun k i hi ↦ ?_) hD hQ
+  simpa only [Real.norm_eq_abs] using
+    norm_le_pi_norm (fun i : Fin (n k) ↦ g (t k (i + 1)) - g (t k i)) ⟨i, hi⟩
+
 /-- The sum of the first- and second-order Taylor terms approximates the endpoint increment
 for functions C² near a fixed compact set and grids whose left endpoints are eventually
 confined to it, with vanishing increments and eventually bounded quadratic sums. The grid family
@@ -102,29 +165,9 @@ theorem tendsto_sub_sum_taylor_two {f : ℝ → ℝ} {s : Set ℝ} {K : ℝ}
   simp_rw [sub_sum_taylor_two_eq_sum_sub_taylorWithinEval]
   -- The compact set may have gaps where the function is not smooth, so use the compact-set
   -- estimate rather than the parameter-family estimate on a containing interval.
-  have hQnonneg (k : ι) : 0 ≤ ∑ i ∈ Finset.range (n k),
-      (x k (i + 1) - x k i) ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  refine (Asymptotics.isLittleO_one_iff ℝ).1 <|
-    Asymptotics.IsLittleO.trans_isBigO
-      (g := fun k ↦ ∑ i ∈ Finset.range (n k), (x k (i + 1) - x k i) ^ 2)
-      (.of_bound ?_) (.of_bound K ?_)
-  · intro ε hε
-    obtain ⟨η, hη, hTaylor⟩ := exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact
-      hf hs hε
-    filter_upwards [(tendsto_order.1 hδ0).2 η hη, hx, hδ] with k hk hxk hδk
-    have hstep i (hi : i ∈ Finset.range (n k)) :
-        ‖f (x k (i + 1)) - taylorWithinEval f 2 univ (x k i) (x k (i + 1))‖ ≤
-          ε * (x k (i + 1) - x k i) ^ 2 := by
-      have hi' := Finset.mem_range.1 hi
-      simpa only [Real.norm_eq_abs] using
-        hTaylor _ (hxk i hi') _ ((hδk i hi').trans_lt hk)
-    simpa only [Real.norm_eq_abs,
-      abs_of_nonneg (hQnonneg k), ← Finset.mul_sum] using
-      norm_sum_le_of_le (Finset.range (n k)) hstep
-  · filter_upwards [hQ] with k hk
-    simpa only [Real.norm_eq_abs,
-      abs_of_nonneg (hQnonneg k), norm_one, mul_one] using hk
-
+  exact tendsto_sum_of_forall_abs_le_mul_sq
+    (fun _ hε ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact hf hs hε)
+    hx hδ hδ0 hQ
 
 /-- Along grids eventually in a compact metric set with eventually controlled vanishing mesh
 and bounded quadratic sums, the second-order Taylor expansion along a continuous real path has
@@ -144,20 +187,12 @@ theorem tendsto_sub_sum_taylor_two_of_continuousOn {f : ℝ → ℝ}
         (g (t k (i + 1)) - g (t k i))) -
       1 / 2 * ∑ i ∈ Finset.range (n k), deriv (deriv f) (g (t k i)) *
         (g (t k (i + 1)) - g (t k i)) ^ 2) l (𝓝 0) := by
-  let D (k : ι) := ‖fun i : Fin (n k) ↦ g (t k (i + 1)) - g (t k i)‖
-  have hD : Tendsto D l (𝓝 0) :=
-    (hs.uniformContinuousOn_of_continuous hg).tendsto_norm_sub_of_dist_le
-      (x := fun k (i : Fin (n k)) ↦ t k i)
-      (y := fun k i ↦ t k (i + 1))
-      (ht.mono fun k htk i ↦ htk i i.isLt.le)
-      (ht.mono fun k htk i ↦ htk (i + 1) i.isLt)
-      (hmesh.mono fun k hk i ↦ hk i i.isLt) hδ
-  apply tendsto_sub_sum_taylor_two
-    (fun z hz ↦ by obtain ⟨x, hx, rfl⟩ := hz; exact hf x hx)
-    (hs.image_of_continuousOn hg) (K := K) (δ := D)
-    (ht.mono fun k htk i hi ↦ mem_image_of_mem g (htk i hi.le))
-    (Eventually.of_forall fun k i hi ↦ ?_) hD hQ
-  simpa only [Real.norm_eq_abs] using
-    norm_le_pi_norm (fun i : Fin (n k) ↦ g (t k (i + 1)) - g (t k i)) ⟨i, hi⟩
+  refine (tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn
+    (r := fun x y ↦ f y - taylorWithinEval f 2 univ x y)
+    (fun _ hε ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact
+      (fun z hz ↦ by obtain ⟨x, hx, rfl⟩ := hz; exact hf x hx)
+      (hs.image_of_continuousOn hg) hε)
+    hs hg ht hmesh hδ hQ).congr fun k ↦ ?_
+  exact (sub_sum_taylor_two_eq_sum_sub_taylorWithinEval f (fun i ↦ g (t k i)) (n k)).symm
 
 end TauCeti

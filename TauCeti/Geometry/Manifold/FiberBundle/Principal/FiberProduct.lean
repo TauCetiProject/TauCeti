@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Geometry.Manifold.FiberBundle.Submersion
-public import TauCeti.Geometry.Manifold.FiberProduct.Manifold
+public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import Mathlib.Geometry.Manifold.Diffeomorph
 
 /-!
@@ -18,7 +18,8 @@ transverse fibre-product atlas. The principal action identifies this manifold wi
 by `(p,g) ↦ (p,p·g)`. Its inverse records the first point and the division element.
 In particular division is smooth on the actual self-fibre product, with its inherited topology.
 
-We use `TauCeti.transverseFiberProductChartedSpace`, rather than transporting an atlas along
+We use the kernel-pair atlas `Manifold.IsSubmersion.fiberPairsChartedSpace` of the bundle
+projection, the transverse fibre-product atlas, rather than transporting an atlas along
 the action. Thus this comparison identifies the independently constructed embedded manifold
 with the principal product model. No separation or countability hypotheses are needed.
 
@@ -107,61 +108,19 @@ variable {EB HB EG HG : Type*}
   [IB.Boundaryless] [IG.Boundaryless]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IB.Boundaryless] [IG.Boundaryless]
-  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] in
-private theorem self_transverse (hn : 1 ≤ n) (z : T × T) (_ : π₀ z.1 = π₀ z.2) :
-    (mfderiv (IB.prod IG) IB π₀ z.1).range ⊔
-      (((tangentSpaceCast IB (π₀ z.2) (π₀ z.1)).toContinuousLinearMap).comp
-        (mfderiv (IB.prod IG) IB π₀ z.2)).range = ⊤ := by
-  have h := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).surjective_mfderiv
-    (ne_of_gt (lt_of_lt_of_le zero_lt_one hn)) z.1
-  rw [LinearMap.range_eq_top.2 h, top_sup_eq]
-
 local notation "K" => 𝓘(ℝ, Fin (Module.finrank ℝ (EB × EG) +
   Module.finrank ℝ (EB × EG) - Module.finrank ℝ EB) → ℝ)
 
-/-- The transverse fibre-product atlas on the equal-projection subtype of a principal bundle.
-It retains the subspace topology; the atlas is named rather than a global instance. -/
-@[instance_reducible]
-noncomputable def fiberProductChartedSpace (hn : 1 ≤ n) :
-    ChartedSpace (Fin (Module.finrank ℝ (EB × EG) +
-      Module.finrank ℝ (EB × EG) - Module.finrank ℝ EB) → ℝ) R :=
-  transverseFiberProductChartedSpace hn
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (self_transverse (G := G) (P := P) (IG := IG) hn)
-
 variable (hn : 1 ≤ n)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- The self-fibre product with its transverse atlas is a `C^n` manifold. -/
-theorem isManifold_fiberProduct :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
-    IsManifold K n R :=
-  isManifold_transverseFiberProduct hn
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (self_transverse (G := G) (P := P) (IG := IG) hn)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- The inclusion of the principal self-fibre product into the product of total spaces is
-a smooth embedding. -/
-theorem isSmoothEmbedding_fiberProduct :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
-    Manifold.IsSmoothEmbedding K ((IB.prod IG).prod (IB.prod IG)) n
-      (Subtype.val : R → T × T) :=
-  isSmoothEmbedding_coe_transverseFiberProduct hn
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (ManifoldTotalSpace.contMDiff_proj n G P IB IG)
-    (self_transverse (G := G) (P := P) (IG := IG) hn)
 
 /-- Division is `C^n` on the actual principal self-fibre-product manifold. -/
 theorem contMDiff_fiberProductDivision :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
+    letI := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
     ContMDiff K IG n (fiberProductDivision (G := G) (P := P)) := by
-  let := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
-  have h := (isSmoothEmbedding_fiberProduct (G := G) (P := P) (IB := IB) (IG := IG) hn).contMDiff
+  let := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
+  have h :=
+    ((ManifoldTotalSpace.isSubmersion_proj n G P IB IG).isSmoothEmbedding_coe_fiberPairs
+      hn).contMDiff
   have hp := contMDiff_fst.comp h
   have hq := contMDiff_snd.comp h
   have hp' : ContMDiff K (IB.prod IG) n
@@ -175,9 +134,9 @@ theorem contMDiff_fiberProductDivision :
 /-- The principal action identifies `P × G` diffeomorphically with the self-fibre product,
 endowed with its transverse atlas. The inverse is first projection paired with division. -/
 noncomputable def actionDiffeomorph :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
+    letI := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
     Diffeomorph ((IB.prod IG).prod IG) K (T × G) R n := by
-  letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
+  letI := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
   exact {
     toFun x := ⟨(x.1, op x.2 • x.1), by
       simp only [ManifoldTotalSpace.homeomorph_symm_smul]⟩
@@ -192,25 +151,27 @@ noncomputable def actionDiffeomorph :
       apply Subtype.ext
       exact Prod.ext rfl (op_fiberProductDivision_smul z)
     contMDiff_toFun := by
-      have := isManifold_fiberProduct (G := G) (P := P) (IB := IB) (IG := IG) hn
-      have he := isSmoothEmbedding_fiberProduct (G := G) (P := P) (IB := IB) (IG := IG) hn
+      have := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).isManifold_fiberPairs hn
+      have he :=
+        (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).isSmoothEmbedding_coe_fiberPairs hn
       exact he.contMDiff_iff_comp.2 (contMDiff_fst.prodMk contMDiff_op_smul)
     contMDiff_invFun := by
-      have he := isSmoothEmbedding_fiberProduct (G := G) (P := P) (IB := IB) (IG := IG) hn
+      have he :=
+        (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).isSmoothEmbedding_coe_fiberPairs hn
       exact (contMDiff_fst.comp he.contMDiff).prodMk (contMDiff_fiberProductDivision hn)
   }
 
 /-- The forward comparison is the action pair map. -/
 @[simp]
 theorem actionDiffeomorph_apply (p : T) (g : G) :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
+    letI := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
     (actionDiffeomorph (G := G) (P := P) (IB := IB) (IG := IG) hn (p, g)).val = (p, op g • p) :=
   (rfl)
 
 /-- The inverse comparison records the first point and its division element. -/
 @[simp]
 theorem actionDiffeomorph_symm_apply (z : R) :
-    letI := fiberProductChartedSpace (G := G) (P := P) (IB := IB) (IG := IG) hn
+    letI := (ManifoldTotalSpace.isSubmersion_proj n G P IB IG).fiberPairsChartedSpace hn
     (actionDiffeomorph (G := G) (P := P) (IB := IB) (IG := IG) hn).symm z =
       (z.val.1, fiberProductDivision z) :=
   (rfl)

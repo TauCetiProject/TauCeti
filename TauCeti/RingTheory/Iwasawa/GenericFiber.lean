@@ -123,8 +123,7 @@ private theorem exists_bijective_baseChange_pi (hM : Module.IsTorsion O⟦X⟧ M
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
   obtain ⟨r, a, b, m, F, n, -, hFn, f, hf⟩ := exists_isPseudoIsomorphism_elementary (M := M) hϖ
   -- The elementary module is torsion, so it has no free part.
-  obtain rfl : r = 0 := Fin.isEmpty_iff.mp <| isTorsion_pi_self_iff.mp <|
-    (hf.isTorsion_iff.mp hM).of_injective (f := LinearMap.inl _ _ _) LinearMap.inl_injective
+  obtain rfl : r = 0 := eq_zero_of_isTorsion_elementary (hf.isTorsion_iff.mp hM)
   refine ⟨b, F, n, fun j ↦ (hFn j).1, hf.charPoly_eq_prod hϖ (fun j ↦ (hFn j).1)
     (fun j ↦ (hFn j).2.1), (LinearMap.snd _ _ _ ∘ₗ LinearMap.snd _ _ _) ∘ₗ f, ?_⟩
   rw [LinearMap.restrictScalars_comp, LinearMap.baseChange_comp, LinearMap.coe_comp]
@@ -186,7 +185,9 @@ theorem map_charPoly_eq_charpoly (hM : Module.IsTorsion O⟦X⟧ M) [Module.Fini
     refine LinearMap.ext fun x ↦ funext fun j ↦ ?_
     obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (x j)
     -- The quotient map is an `O⟦X⟧`-algebra map, so it commutes with multiplication by `X`.
-    simpa [← hq, ← map_mul] using (map_smul (Ideal.Quotient.mkₐ O⟦X⟧ _) (X : O⟦X⟧) q).symm
+    simp only [Algebra.lsmul_coe, Pi.smul_apply, Algebra.coe_lmul_eq_mul, LinearMap.coe_piMap,
+      Pi.map_apply, LinearMap.mul_apply_apply, ← hq, ← map_mul]
+    exact (map_smul (Ideal.Quotient.mkₐ O⟦X⟧ _) (X : O⟦X⟧) q).symm
   rw [← e.charpoly_conj, hconj, LinearMap.charpoly_baseChange, hpi, LinearMap.charpoly_piMap, hchar]
   simp only [fun j ↦ (hW j).charpoly_lmul_mk_X]
 

@@ -134,8 +134,8 @@ theorem tendsto_wrappedNormalMeasure_nhds_zero_dirac (m : AddCircle (2 * π)) :
 /-- The integer Fourier moments of a wrapped normal law are the Gaussian characteristic
 function at integer frequencies, multiplied by the location character. -/
 theorem integral_fourier_wrappedNormalMeasure (m : AddCircle (2 * π)) (v : ℝ≥0) (n : ℤ) :
-    ∫ θ, fourier n θ ∂wrappedNormalMeasure m v =
-      fourier n m * (Real.exp (-(v : ℝ) * (n : ℝ) ^ 2 / 2) : ℂ) := by
+    ∫ θ, AddCircle.fourier n θ ∂wrappedNormalMeasure m v =
+      AddCircle.fourier n m * (Real.exp (-(v : ℝ) * (n : ℝ) ^ 2 / 2) : ℂ) := by
   rw [wrappedNormalMeasure_def, integral_fourier_map_add_coe,
     mul_div_cancel_left₀ _ two_pi_pos.ne', charFun_gaussianReal]
   push_cast
@@ -144,8 +144,9 @@ theorem integral_fourier_wrappedNormalMeasure (m : AddCircle (2 * π)) (v : ℝ�
 /-- The first trigonometric moment has modulus `exp (-v / 2)`; hence the circular variance is
 `1 - exp (-v / 2)`, including at zero variance. -/
 theorem norm_integral_fourier_one_wrappedNormalMeasure (m : AddCircle (2 * π)) (v : ℝ≥0) :
-    ‖∫ θ, fourier 1 θ ∂wrappedNormalMeasure m v‖ = Real.exp (-(v : ℝ) / 2) := by
-  rw [integral_fourier_wrappedNormalMeasure, norm_mul, fourier_apply, Circle.norm_coe, one_mul,
+    ‖∫ θ, AddCircle.fourier 1 θ ∂wrappedNormalMeasure m v‖ = Real.exp (-(v : ℝ) / 2) := by
+  rw [integral_fourier_wrappedNormalMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   simp
 

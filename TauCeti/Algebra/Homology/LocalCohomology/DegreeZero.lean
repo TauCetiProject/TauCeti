@@ -9,17 +9,18 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Homology.LocalCohomology
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.CategoryTheory.Abelian.Ext
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # Local cohomology in degree zero
 
 Mathlib defines the local cohomology module `H^i_J(M) = (localCohomology J i).obj M` of a module
-`M` over a commutative ring `R` as the colimit over `n` of `Extⁱ(R ⧸ Jⁿ, M)`, where `Ext` is the
-left derived functor `Ext R (ModuleCat R) i` of `Hom(-, M)`. This file computes the degree-zero
-group for an arbitrary commutative ring: `H⁰_J(M)` is the `J`-power torsion of `M`, the union of
-the annihilators `{m | Jⁿ m = 0}` of the powers of `J`, which is Mathlib's `J`-primary component
-`Ideal.primaryComponent M J`.
+`M` over a commutative ring `R` as the colimit over `n` of the `R`-modules `Extⁱ(R ⧸ Jⁿ, M)`, the
+values of the functor `CategoryTheory.Abelian.linearExtFunctor R (ModuleCat R) i`. This file
+computes the degree-zero group for an arbitrary commutative ring: `H⁰_J(M)` is the `J`-power
+torsion of `M`, the union of the annihilators `{m | Jⁿ m = 0}` of the powers of `J`, which is
+Mathlib's `J`-primary component `Ideal.primaryComponent M J`.
 
 The comparison is the canonical map `localCohomology.degreeZeroToModule J M : H⁰_J(M) ⟶ M`.
 On the term of index `n` of the colimit it identifies `Ext⁰(R ⧸ Jⁿ, M)` with `Hom(R ⧸ Jⁿ, M)`
@@ -41,6 +42,13 @@ annihilators.
 * `localCohomology.range_degreeZeroToModule` and `localCohomology.range_hom_degreeZeroToModule`:
   its image is the `J`-primary component `⨆ n, torsionBySet R M (Jⁿ)`, the union of the
   annihilators of the powers of `J`.
+* `localCohomology.isZero_obj_zero_iff`: `H⁰_J(M) = 0` exactly when no nonzero element of `M`
+  is killed by a power of `J`.
+* `localCohomology.isZero_obj_zero_of_isSMulRegular`: `H⁰_J(M) = 0` when `J` contains an
+  `M`-regular element.
+* `localCohomology.isZero_obj_zero_of_ne_bot`: over a domain, `H⁰_J(M) = 0` for a nonzero ideal
+  `J` and a torsion-free module `M`, for instance `H⁰_𝔪(R) = 0` for a discrete valuation
+  ring `R`.
 
 ## References
 
@@ -79,7 +87,7 @@ private theorem evalOne_injective : Function.Injective (evalOne M I) :=
 
 private theorem range_evalOne :
     Set.range (evalOne M I) = Submodule.torsionBySet R M (I : Set R) := by
-  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [evalOne, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype]
   rw [((I.quotientLinearMapEquivTorsionBySet M).surjective.comp
     ModuleCat.homLinearEquiv.surjective).range_comp, Subtype.range_coe]
@@ -119,11 +127,10 @@ private noncomputable def degreeZeroCocone :
     Cocone (diagram (idealPowersDiagram J) 0 ⋙ (evaluation _ _).obj M) where
   pt := M
   ι :=
-    { app t := (extZeroIso _ M).hom ≫ evalOne M _
-      naturality t t' w := by
-        dsimp
-        rw [Category.comp_id, extZeroIso_hom_naturality_left_assoc]
-        exact (extZeroIso _ M).hom ≫= evalOne_precomp M _ _ }
+    { app _ := (extZeroIso _ M).hom ≫ evalOne M _
+      naturality _ _ _ :=
+        (extZeroIso_hom_naturality_left_assoc _ M _).trans
+          (((extZeroIso _ M).hom ≫= evalOne_precomp M _ _).trans (Category.comp_id _).symm) }
 
 /-- The leg of `degreeZeroCocone` of index `n` is injective. -/
 private theorem degreeZeroCocone_ι_app_injective (t : ℕᵒᵖᵒᵖ) :
@@ -237,5 +244,33 @@ component of `M`. -/
 theorem range_hom_degreeZeroToModule :
     LinearMap.range (degreeZeroToModule J M).hom = Ideal.primaryComponent M J :=
   SetLike.coe_injective ((LinearMap.coe_range _).trans (range_degreeZeroToModule J M))
+
+/-- **Vanishing of local cohomology in degree zero.** `H⁰_J(M)` vanishes exactly when no nonzero
+element of `M` is killed by a power of `J`, that is, when the `J`-primary component of `M` is
+zero. -/
+theorem isZero_obj_zero_iff :
+    IsZero ((localCohomology J 0).obj M) ↔ Ideal.primaryComponent M J = ⊥ := by
+  rw [ModuleCat.isZero_iff_subsingleton, ← range_hom_degreeZeroToModule, LinearMap.range_eq_bot]
+  constructor
+  · intro _
+    ext x
+    exact (congrArg _ (Subsingleton.elim x 0)).trans (map_zero _)
+  · intro h
+    exact ⟨fun x y ↦ degreeZeroToModule_injective J M
+      ((LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm)⟩
+
+/-- Local cohomology in degree zero vanishes when `J` contains an `M`-regular element `a`: then
+`aⁿ ∈ Jⁿ` kills no nonzero element of `M`. -/
+theorem isZero_obj_zero_of_isSMulRegular {a : R} (ha : a ∈ J) (hreg : IsSMulRegular M a) :
+    IsZero ((localCohomology J 0).obj M) :=
+  (isZero_obj_zero_iff J M).mpr (Ideal.primaryComponent_eq_bot_of_isSMulRegular ha hreg)
+
+/-- Over a ring with cancellative multiplication by nonzero elements (for instance a domain), local
+cohomology in degree zero along a nonzero ideal vanishes for a torsion-free module: a nonzero
+element of `J` is `M`-regular. For instance `H⁰_𝔪(R) = 0` for a discrete valuation ring `R` with
+maximal ideal `𝔪`. -/
+theorem isZero_obj_zero_of_ne_bot [IsCancelMulZero R] [Module.IsTorsionFree R M] (hJ : J ≠ ⊥) :
+    IsZero ((localCohomology J 0).obj M) :=
+  (isZero_obj_zero_iff J M).mpr (Ideal.primaryComponent_eq_bot_of_ne_bot hJ)
 
 end localCohomology

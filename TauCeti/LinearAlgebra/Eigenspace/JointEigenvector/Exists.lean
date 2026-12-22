@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.RingTheory.Noetherian.Basic
+
 /-!
 # Existence of joint eigenvectors for commuting endomorphisms
 
@@ -36,6 +39,13 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
   character.
 * `TauCeti.exists_unitHom_submodule_finrank_eq_one_of_pairwise_commute`: the resulting
   one-dimensional submodule, together with the character through which the group acts on it.
+* `TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap`: over an arbitrary field, a
+  nonvanishing joint `η`-eigenmap on a finite-dimensional stable subspace yields a nonzero joint
+  `η`-eigenvector.
+
+* `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul`: a commuting monoid homomorphism
+  preserving a finite-dimensional submodule extends prescribed eigenvalues on a nonzero vector to
+  a joint eigenvector and monoid character.
 
 ## References
 
@@ -45,6 +55,18 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
   matrices, by the induction on an eigenspace of a non-scalar member that is used here.  The
   results below take triangularizability as a hypothesis instead, so that they also apply over a
   field that is not algebraically closed.
+
+## Provenance
+
+* `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`), extracting the linear-algebra core over an
+  arbitrary algebraically closed field `K` and finite-dimensional invariant submodule `S`.
+* `TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/General/LinearAlgebra/Eigenvalues.lean`
+  (`New.exists_eigenvector_of_functional`).
 -/
 
 public section
@@ -221,4 +243,123 @@ theorem exists_unitHom_submodule_finrank_eq_one_of_pairwise_commute_of_isAlgClos
 
 end
 
+section Eigenmap
+
+variable {K V W ι : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- If `f : Module.End K V` acts on a finite-dimensional space `V`, and a linear map
+`L : V →ₗ[K] W` is nonzero on `V` and satisfies `L (f x) = μ • L x` for all `x`, then `L` is
+nonzero on the maximal generalized `μ`-eigenspace of `f`. -/
+theorem exists_mem_maxGenEigenspace_map_ne_zero [Module.Finite K V] {f : Module.End K V} {μ : K}
+    {L : V →ₗ[K] W} (hL_ne : ∃ x, L x ≠ 0) (hL : ∀ x, L (f x) = μ • L x) :
+    ∃ x ∈ f.maxGenEigenspace μ, L x ≠ 0 := by
+  obtain ⟨x₀, hx₀⟩ := hL_ne
+  obtain ⟨n, hn⟩ :=
+    Filter.eventually_atTop.mp (LinearMap.eventually_isCompl_ker_pow_range_pow (f - μ • 1))
+  obtain ⟨k, hk, _, ⟨z, rfl⟩, hkr⟩ := Submodule.mem_sup.mp
+    ((hn (n + 1) n.le_succ).codisjoint.eq_top ▸ (Submodule.mem_top : x₀ ∈ ⊤))
+  refine ⟨k, Module.End.mem_genEigenspace.mpr ⟨n + 1, le_top, hk⟩, ?_⟩
+  have hrange : L (((f - μ • 1) ^ (n + 1)) z) = 0 := by
+    rw [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
+      one_apply_eq_self, map_sub, map_smul, hL, sub_self]
+  have hsum : L k = L x₀ := by
+    rw [← add_zero (L k), ← hrange, ← map_add, hkr]
+  exact hsum.symm ▸ hx₀
+
+/-- Over any field `K`, if `f : ι → Module.End K V` preserves a finite-dimensional subspace `S ≤ V`
+and commutes on `S`, and `L : V →ₗ[K] W` does not vanish on `S` and satisfies
+`L (f i x) = η i • L x` on `S`, then `S` contains a nonzero joint `η`-eigenvector of `f`. -/
+theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V} [Module.Finite K S]
+    {f : ι → Module.End K V} (hS : ∀ i, ∀ x ∈ S, f i x ∈ S)
+    (hcomm : ∀ i j, ∀ x ∈ S, f i (f j x) = f j (f i x)) {η : ι → K} {L : V →ₗ[K] W}
+    (hL_ne : ∃ x ∈ S, L x ≠ 0) (hL : ∀ i, ∀ x ∈ S, L (f i x) = η i • L x) :
+    ∃ y ∈ S, y ≠ 0 ∧ ∀ i, f i y = η i • y := by
+  let g (i : ι) : Module.End K S := (f i).restrict (hS i)
+  have hg_comm : ∀ i j, Commute (g i) (g j) := fun i j ↦
+    LinearMap.ext fun x ↦ Subtype.ext <| by
+      simpa only [g, mul_apply_eq_comp, LinearMap.coe_restrict_apply] using hcomm i j x x.property
+  let LS : S →ₗ[K] W := L.comp S.subtype
+  let P : Submodule K S → Prop := fun M ↦ (∀ i, ∀ x ∈ M, g i x ∈ M) ∧ ∃ x ∈ M, LS x ≠ 0
+  obtain ⟨M₀, ⟨hM₀_stab, ⟨x₀, hx₀, hx₀_ne⟩⟩, hM₀_min⟩ := exists_minimal_of_wellFoundedLT P
+    ⟨⊤, fun _ _ _ ↦ Submodule.mem_top, let ⟨x, hx, hne⟩ := hL_ne; ⟨⟨x, hx⟩, Submodule.mem_top, hne⟩⟩
+  let h (i : ι) : Module.End K M₀ := (g i).restrict (hM₀_stab i)
+  have hgen_restrict : ∀ i,
+      (h i).maxGenEigenspace (η i) = ((g i).maxGenEigenspace (η i)).comap M₀.subtype := fun i ↦ by
+    simpa only [Module.End.genEigenspace_top] using
+      Module.End.genEigenspace_restrict (g i) M₀ ⊤ (η i) (hM₀_stab i)
+  -- Fitting decomposition of `h i - η i • 1` on `M₀` forces `M₀ ≤ (g i).maxGenEigenspace (η i)`.
+  have hM₀_le : ∀ i, M₀ ≤ (g i).maxGenEigenspace (η i) := fun i ↦ by
+    obtain ⟨k, hk, hk_ne⟩ := exists_mem_maxGenEigenspace_map_ne_zero (f := h i) (μ := η i)
+      (L := LS.comp M₀.subtype) ⟨⟨x₀, hx₀⟩, hx₀_ne⟩ fun u ↦ by
+        simp only [LinearMap.comp_apply, Submodule.coe_subtype, LS, h, g,
+          LinearMap.coe_restrict_apply, hL i _ (Submodule.coe_mem _)]
+    rw [hgen_restrict i, Submodule.mem_comap, Submodule.coe_subtype] at hk
+    exact (hM₀_min (y := M₀ ⊓ (g i).maxGenEigenspace (η i))
+      ⟨fun j x ⟨hxM, hxE⟩ ↦ ⟨hM₀_stab j x hxM,
+        Module.End.mapsTo_maxGenEigenspace_of_comm (hg_comm i j) (η i) hxE⟩,
+        ⟨k, ⟨k.property, hk⟩, hk_ne⟩⟩ inf_le_left).trans inf_le_right
+  have : Nontrivial M₀ :=
+    ⟨⟨⟨x₀, hx₀⟩, 0, fun h0 ↦ hx₀_ne ((congrArg (fun u : M₀ ↦ LS u.val) h0).trans (map_zero LS))⟩⟩
+  have hh_gen : ∀ i, (h i).maxGenEigenspace (η i) = ⊤ := fun i ↦ by
+    rw [hgen_restrict i, Submodule.comap_subtype_eq_top]
+    exact hM₀_le i
+  obtain ⟨χ, v, hv_ne, hv_eig⟩ := exists_jointEigenvector_of_pairwise_commute h
+    (fun i j _ ↦ LinearMap.restrict_commute (hg_comm i j) (hM₀_stab i) (hM₀_stab j))
+    (fun i ↦ eq_top_iff.mpr (hh_gen i ▸ le_iSup (fun μ ↦ (h i).maxGenEigenspace μ) (η i)))
+  refine ⟨v.val.val, v.val.property, fun hv0 ↦ hv_ne (Subtype.ext (Subtype.ext hv0)), fun i ↦ ?_⟩
+  have hχ : χ i = η i := by_contra fun hne ↦ hv_ne (Submodule.disjoint_def.mp
+    ((h i).disjoint_genEigenspace hne ⊤ ⊤) v (Module.End.eigenspace_le_maxGenEigenspace (hv_eig i))
+    (by simpa only [← Module.End.genEigenspace_top, hh_gen i] using Submodule.mem_top))
+  have hv_eq : h i v = η i • v := Module.End.mem_eigenspace_iff.mp (hχ ▸ hv_eig i)
+  simpa only [h, g, LinearMap.coe_restrict_apply, SetLike.val_smul] using
+    congrArg (fun u : M₀ ↦ (u.val : V)) hv_eq
+
+end Eigenmap
+
 end TauCeti
+
+section
+
+variable {K E T ι : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E] [Monoid T]
+
+/-- Over an algebraically closed field, if a monoid homomorphism `ρ : T →* Module.End K E` has
+pairwise-commuting image and preserves a finite-dimensional submodule `S`, then any nonzero vector
+`x ∈ S` with prescribed `ρ (u i)`-eigenvalues `τ i` yields a nonzero joint eigenvector `y ∈ S`
+whose monoid character `χ : T →* K` satisfies `χ (u i) = τ i`. -/
+theorem MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul
+    (ρ : T →* Module.End K E) (hcomm : ∀ t t' : T, Commute (ρ t) (ρ t'))
+    (S : Submodule K E) [FiniteDimensional K S] (hS : ∀ t : T, Set.MapsTo (ρ t) S S)
+    (u : ι → T) (τ : ι → K) {x : E} (hxS : x ∈ S) (hx : x ≠ 0)
+    (hτ : ∀ i : ι, ρ (u i) x = τ i • x) :
+    ∃ (χ : T →* K) (y : E), y ∈ S ∧ y ≠ 0 ∧ (∀ t : T, ρ t y = χ t • y) ∧
+      ∀ i : ι, χ (u i) = τ i := by
+  let M : Submodule K E := S ⊓ ⨅ i : ι, (ρ (u i)).eigenspace (τ i)
+  have hM_fin : FiniteDimensional K M := Submodule.finiteDimensional_of_le inf_le_left
+  have hxM : x ∈ M :=
+    ⟨hxS, (Submodule.mem_iInf _).mpr fun i ↦ Module.End.mem_eigenspace_iff.mpr (hτ i)⟩
+  have hM_nontriv : Nontrivial M :=
+    ⟨⟨⟨x, hxM⟩, 0, fun h ↦ hx (congrArg Subtype.val h)⟩⟩
+  have hM_maps (t : T) : Set.MapsTo (ρ t) M M := fun v ⟨hvS, hvE⟩ ↦
+    ⟨hS t hvS, (Submodule.mem_iInf _).mpr fun i ↦
+      Module.End.mapsTo_genEigenspace_of_comm (hcomm (u i) t) (τ i) 1
+        ((Submodule.mem_iInf _).mp hvE i)⟩
+  let f : T → Module.End K M := fun t ↦ (ρ t).restrict (hM_maps t)
+  have hf_comm : Pairwise fun t t' : T ↦ Commute (f t) (f t') :=
+    fun t t' _ ↦ LinearMap.restrict_commute (hcomm t t') (hM_maps t) (hM_maps t')
+  obtain ⟨χ₀, v, hv_ne, hv_eig⟩ :=
+    TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed f hf_comm
+  have hv_apply (t : T) : ρ t v.val = χ₀ t • v.val :=
+    congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp (hv_eig t))
+  have hv_val_ne : v.val ≠ 0 := Submodule.coe_eq_zero.not.mpr hv_ne
+  have hv_mem (t : T) : v.val ∈ (ρ t).eigenspace (χ₀ t) :=
+    Module.End.mem_eigenspace_iff.mpr (hv_apply t)
+  let χ : T →* K :=
+    { toFun := χ₀
+      map_one' := ρ.eigenvalue_one_of_jointEigenvector χ₀ v.val hv_val_ne hv_mem
+      map_mul' := ρ.eigenvalue_mul_of_jointEigenvector χ₀ v.val hv_val_ne hv_mem }
+  refine ⟨χ, v.val, v.property.left, hv_val_ne, hv_apply, fun i ↦ ?_⟩
+  have hvi : ρ (u i) v.val = τ i • v.val :=
+    Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp v.property.right i)
+  exact smul_left_injective K hv_val_ne ((hv_apply (u i)).symm.trans hvi)
+
+end

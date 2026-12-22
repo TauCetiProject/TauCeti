@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.SpectralObject
 public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
 # The spectral sequence of a homological functor on a t-structure
@@ -31,7 +32,8 @@ spectral sequence `E₂^{p,q} = Hᵖ(Hᵠ(X)) ⇒ H^{p+q}(X)` (see
 
 The spectral object is first quadrant in the sense of Mathlib's `IsFirstQuadrant`
 (`isFirstQuadrant_mapHomologicalFunctor_spectralObject`) as soon as `X` is `≥ 0` and `H` vanishes
-on the objects `≥ 1`: then `τ_{<b} X = 0` for `b ≤ 0`, and
+on the objects `≥ 1`: then `τ_{<b} X = 0` for `b ≤ 0`
+(`isZero_mapHomologicalFunctor_spectralObject_H_obj`), and
 `(H.shift n).obj (τ_{≥a} Y) ≅ H.obj ((τ_{≥a} Y)⟦n⟧)` vanishes for `n < a`
 (`isZero_shift_obj_of_isGE`, which more generally allows `H` vanishing on the objects `≥ b` and
 `n + b ≤ a`). The filtration of its abutment is then finite in each degree, with
@@ -46,13 +48,13 @@ quadrant by an instance.
 
 ## Main results
 
-* `CategoryTheory.Triangulated.TStructure.isZero_shift_obj_of_isGE`: a functor vanishing on the
-  objects `≥ b` has `H.shift n` vanishing on the objects `≥ a` for `n + b ≤ a`.
 * `CategoryTheory.Triangulated.TStructure.isFirstQuadrant_mapHomologicalFunctor_spectralObject`:
   the spectral object of `X ≥ 0` under a homological functor vanishing on the objects `≥ 1` is
   first quadrant.
 * `CategoryTheory.Triangulated.TStructure.abutmentMapHomologicalFunctorSpectralObjectIso`: its
-  abutment is `(H.shift n).obj X`.
+  abutment is `(H.shift n).obj X`, through which the map `H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` is induced by
+  `τ_{<b} X ⟶ X`
+  (`mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIso_hom`).
 
 ## References
 
@@ -69,14 +71,6 @@ open Limits
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ (n : ℤ), (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
-
-/-- If a functor `H` with a shift sequence vanishes on the objects `≥ b` of a t-structure, its
-shift `H.shift n` vanishes on the objects `≥ a` for `n + b ≤ a`. -/
-lemma isZero_shift_obj_of_isGE {A : Type*} [Category* A] (H : C ⥤ A) [H.ShiftSequence ℤ] {b : ℤ}
-    (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (Y : C) {n a : ℤ} (hna : n + b ≤ a)
-    [t.IsGE Y a] : IsZero ((H.shift n).obj Y) :=
-  have := t.isGE_of_ge Y (n + b) a
-  (hH _ (t.isGE_shift Y (n + b) n b)).of_iso ((H.isoShift n).app Y).symm
 
 /-- The functor `Hom(Z, -)` vanishes on the objects `≥ q` when `Z` is `≤ p` for some `p < q`. -/
 lemma isZero_preadditiveCoyoneda_obj_of_isLE_of_isGE (Z Y : C) {p q : ℤ} (hpq : p < q)
@@ -95,6 +89,15 @@ lemma mapHomologicalFunctor_spectralObject_H_obj_mk₁ (X : C) (n : ℤ) {i j : 
       (H.shift n).obj ((t.eTruncGE.obj i).obj ((t.eTruncLT.obj j).obj X)) := by
   simp only [SpectralObject.mapHomologicalFunctor_H, spectralObject_ω₁, Functor.comp_obj,
     evaluation_obj_obj, ω₁_obj, ComposableArrows.mk₁_obj, ComposableArrows.Mk₁.obj]
+
+/-- On a morphism of intervals, the spectral object of the truncations of `X` under `H`
+is `H.shift n` applied to the corresponding morphism of truncations evaluated at `X`. -/
+lemma mapHomologicalFunctor_spectralObject_H_map (X : C) (n : ℤ)
+    {I J : ComposableArrows EInt 1} (φ : I ⟶ J) :
+    (((t.spectralObject X).mapHomologicalFunctor H).H n).map φ =
+      (H.shift n).map ((t.ω₁.map φ).app X) := by
+  simp only [SpectralObject.mapHomologicalFunctor_H, spectralObject_ω₁, Functor.comp_map,
+    evaluation_obj_map]
 
 /-- The component at `i ≤ j` of the morphism of spectral objects induced by `f : X ⟶ X'` under
 `H` is the value of `H.shift n` on the map `τ_{≥i} τ_{<j} X ⟶ τ_{≥i} τ_{<j} X'` induced by `f`. -/
@@ -133,15 +136,21 @@ lemma mapHomologicalFunctorFunctor_map_spectralObjectFunctor_map_hom_app_mk₁_c
     Functor.congr_hom (t.eTruncGE_obj_coe a), Functor.congr_hom (t.eTruncLT_obj_coe b)]
   simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
 
+/-- For an object `X ≥ a`, the value `H^n(i ≤ j)` of the spectral object of the truncations of
+`X` under `H` vanishes when `j ≤ a`, since then `τ_{<j} X = 0`. -/
+lemma isZero_mapHomologicalFunctor_spectralObject_H_obj (X : C) {a : ℤ} [t.IsGE X a] (n : ℤ)
+    {i j : EInt} (hij : i ≤ j) (hj : j ≤ a) :
+    IsZero ((((t.spectralObject X).mapHomologicalFunctor H).H n).obj
+      (ComposableArrows.mk₁ (homOfLE hij))) := by
+  rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
+  exact (H.shift n).map_isZero ((t.eTruncGE.obj i).map_isZero (t.isZero_eTruncLT_obj_obj X a j hj))
+
 /-- The spectral object of the truncations of an object `X ≥ 0` under a homological functor
 vanishing on the objects `≥ 1` is first quadrant. -/
 lemma isFirstQuadrant_mapHomologicalFunctor_spectralObject
     (hH : ∀ Y : C, t.IsGE Y 1 → IsZero (H.obj Y)) (X : C) [t.IsGE X 0] :
     ((t.spectralObject X).mapHomologicalFunctor H).IsFirstQuadrant where
-  isZero₁ i j hij hj n := by
-    rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
-    exact (H.shift n).map_isZero
-      ((t.eTruncGE.obj i).map_isZero (t.isZero_eTruncLT_obj_obj X 0 j hj))
+  isZero₁ i j hij hj n := t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X n hij hj
   isZero₂ i j hij n hi := by
     rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
     induction i using WithBotTop.rec with
@@ -187,5 +196,22 @@ lemma abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality {X X' : C}
     Functor.congr_hom t.eTruncGE_obj_bot, Functor.congr_hom t.eTruncLT_obj_top]
   simp only [Functor.id_map, eqToHom_refl, Category.comp_id, Category.id_comp]
   exact Category.comp_id _
+
+/-- Through the identification of the abutment with `(H.shift n).obj X`, the map
+`H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` of the spectral object of the truncations of `X` is the value of
+`H.shift n` on `τ_{<b} X ⟶ X`. -/
+@[reassoc]
+lemma mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIso_hom (X : C)
+    (n b : ℤ) :
+    (((t.spectralObject X).mapHomologicalFunctor H).H n).map
+        (ComposableArrows.twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ b))
+          (homOfLE (le_top : (b : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _)) ≫
+      (t.abutmentMapHomologicalFunctorSpectralObjectIso H X n).hom =
+    (H.shift n).map ((t.truncLTι b).app X) := by
+  dsimp only [abutmentMapHomologicalFunctorSpectralObjectIso, eqToIso.hom]
+  rw [eqToHom_refl, Category.comp_id]
+  rw [mapHomologicalFunctor_spectralObject_H_map]
+  congr 1
+  simp [ω₁_map]
 
 end CategoryTheory.Triangulated.TStructure

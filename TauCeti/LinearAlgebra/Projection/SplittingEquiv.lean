@@ -34,6 +34,7 @@ to two fibre metrics are compared.
 
 * `Submodule.equivOfIsCompl_apply`, `Submodule.equivOfIsCompl_symm_apply`: `equivOfIsCompl` and its
   inverse act by `Submodule.projectionOnto` along `q`.
+* `Submodule.equivOfIsCompl_apply_sub_mem`: `equivOfIsCompl` moves vectors only along `q`.
 * `Submodule.quotientEquivOfIsCompl_conj_mapQ`: on an `f`-invariant submodule `q`,
   `q.quotientEquivOfIsCompl` conjugates `q.mapQ` to the action on a `f`-invariant complement `p`.
 * `Submodule.splittingEquiv_apply`: the formula `x ↦ π₂ (π₁ x) + π₂' (π₁' x)` in terms of the
@@ -81,6 +82,12 @@ theorem equivOfIsCompl_symm (p₁ p₂ q : Submodule R E) (h₁ : IsCompl p₁ q
 theorem equivOfIsCompl_symm_apply (p₁ p₂ q : Submodule R E) (h₁ : IsCompl p₁ q) (h₂ : IsCompl p₂ q)
     (y : p₂) : (equivOfIsCompl p₁ p₂ q h₁ h₂).symm y = p₁.projectionOnto q h₁ y := by
   simp
+
+/-- `Submodule.equivOfIsCompl` moves each vector only along the common complement `q`. -/
+theorem equivOfIsCompl_apply_sub_mem (p₁ p₂ q : Submodule R E) (h₁ : IsCompl p₁ q)
+    (h₂ : IsCompl p₂ q) (x : p₁) : (equivOfIsCompl p₁ p₂ q h₁ h₂ x : E) - x ∈ q := by
+  rw [← neg_mem_iff, neg_sub, equivOfIsCompl_apply, ← projection_apply]
+  exact sub_projection_mem h₂ x
 
 variable {p₁ q₁ p₂ q₂ : Submodule R E}
 
@@ -158,11 +165,11 @@ theorem splittingEquiv_symm_apply (y : E) :
 theorem map_splittingEquiv_left : p₁.map (splittingEquiv h₁ h₂ hp hq : E →ₗ[R] E) = p₂ := by
   apply le_antisymm
   · rintro _ ⟨x, hx, rfl⟩
-    rw [LinearEquiv.coe_coe, splittingEquiv_apply_of_mem_left h₁ h₂ hp hq hx]
+    rw [LinearEquiv.coe_toLinearMap, splittingEquiv_apply_of_mem_left h₁ h₂ hp hq hx]
     exact projection_apply_mem h₂ x
   · intro y hy
     refine ⟨p₁.projection q₂ hp y, projection_apply_mem hp y, ?_⟩
-    rw [LinearEquiv.coe_coe, ← splittingEquiv_symm_apply_of_mem_left h₁ h₂ hp hq hy,
+    rw [LinearEquiv.coe_toLinearMap, ← splittingEquiv_symm_apply_of_mem_left h₁ h₂ hp hq hy,
       LinearEquiv.apply_symm_apply]
 
 /-- **The comparison of two splittings carries `q₁` onto `q₂`.** -/

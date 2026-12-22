@@ -50,6 +50,8 @@ as it has a root, a vector of norm `2`. Minimum and kissing number are isometry 
   below the minimum is represented.
 * `TauCeti.IntegralLattice.IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty`: the minimum of a
   nontrivial lattice is not a number whose shell is empty.
+* `TauCeti.IntegralLattice.IsPosSemidef.two_mul_form_le_minimum`: two distinct minimal vectors
+  have inner product at most half the minimum.
 * `TauCeti.IntegralLattice.IsPosDef.two_le_minimum`,
   `TauCeti.IntegralLattice.IsPosDef.two_le_integralNorm`,
   `TauCeti.IntegralLattice.IsPosDef.two_le_norm`, and
@@ -157,6 +159,19 @@ theorem IsPosSemidef.vectorsOfNorm_eq_empty_of_lt_minimum (hL : L.IsPosSemidef) 
     exact_mod_cast hL.minimum_le_integralNorm hx0
   rw [hx, Int.cast_natCast] at hle
   exact absurd hn (not_lt.mpr hle)
+
+/-- Two distinct vectors of norm `min L` in a positive semidefinite lattice have inner product at
+most half the minimum, `2 B(x, y) ≤ min L`: their difference is a nonzero lattice vector of norm
+`2 min L - 2 B(x, y)`. -/
+theorem IsPosSemidef.two_mul_form_le_minimum (hL : L.IsPosSemidef) {x y : L}
+    (hx : x ∈ L.vectorsOfNorm L.minimum) (hy : y ∈ L.vectorsOfNorm L.minimum) (hxy : x ≠ y) :
+    2 * L.form x y ≤ L.minimum := by
+  have hle : ((L.minimum : ℤ) : ℚ) ≤ L.norm (x - y : L) := by
+    rw [← L.integralNorm_cast]
+    exact_mod_cast hL.minimum_le_integralNorm (sub_ne_zero.mpr hxy)
+  rw [mem_vectorsOfNorm] at hx hy
+  rw [Submodule.coe_sub, L.norm_sub, hx, hy, Int.cast_natCast] at hle
+  linarith
 
 /-! ## Positive definite lattices -/
 

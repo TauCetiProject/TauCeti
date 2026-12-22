@@ -47,7 +47,7 @@ variable (M) in
 /-- The coefficient of `x ∈ V* ⊗ M` at the dual basis functional `e*ₛ`, read off Mathlib's
 expansion `TensorProduct.equivFinsuppOfBasisLeft` along the dual of the standard basis. -/
 noncomputable def dualStandardCoeff (s : Fin n) : Module.Dual K (Fin n → K) ⊗[K] M →ₗ[K] M :=
-  (Finsupp.lapply s).comp
+  (FunLike.evalLinearMap _ _ s).comp
     (equivFinsuppOfBasisLeft (Pi.basisFun K (Fin n)).dualBasis).toLinearMap
 
 /-- The coefficient of `f ⊗ m` at `e*ₛ` is `f (Pi.single s 1) • m`. -/

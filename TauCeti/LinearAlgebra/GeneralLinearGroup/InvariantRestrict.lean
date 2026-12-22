@@ -94,7 +94,7 @@ theorem repr_invariantRestrict_basis_of_monomial {η : Type*} [DecidableEq η] (
     b.repr (invariantRestrict θ M hθM (b j)) i = if i = τ j then c j else 0 := by
   have hsub : invariantRestrict θ M hθM (b j) = c j • b (τ j) :=
     Subtype.ext ((coe_invariantRestrict_apply θ M hθM (b j)).trans (hθb j))
-  simp [hsub, Finsupp.single_apply, eq_comm]
+  simp [hsub, Finsupp.single_apply]
 
 /-- An invariant restriction acting monomially on a basis, sending `b j` to a multiple of
 `b (τ j)`, has a nonzero coordinate of `b i` in the image of `b j` only when `i = τ j`. -/

@@ -38,7 +38,7 @@ noncomputable section
 abbrev add (D : EffectiveDivisorOfDegree X d) (E : EffectiveDivisorOfDegree X e) :
     EffectiveDivisorOfDegree X (d + e) :=
   ⟨(D : WeilDivisor X) + E, add_nonneg D.coe_nonneg E.coe_nonneg, by
-    simp [degree_add, D.degree_eq, E.degree_eq]⟩
+    simp [D.degree_eq, E.degree_eq]⟩
 
 /-- The underlying Weil divisor of a fixed-degree sum is the sum of the underlying divisors. -/
 @[simp]

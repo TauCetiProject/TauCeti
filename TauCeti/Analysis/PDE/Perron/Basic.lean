@@ -60,6 +60,8 @@ principle `W' = W` on `B`, contradicting `W' z ≥ v z > W z`. Hence `u = W` is 
 * `TauCeti.perronSolution_mono`, `TauCeti.perronSolution_le_perronSolution_add` and
   `TauCeti.abs_perronSolution_sub_perronSolution_le`: the Perron solution is monotone in the
   boundary data and depends on it `1`-Lipschitz continuously in the supremum norm.
+* `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_of_tendsto`: a harmonic function with
+  boundary limits `g` extends by these limits to a function continuous on `closure Ω`.
 * `TauCeti.eqOn_closure_perronSolution_of_continuousOn` and
   `TauCeti.eqOn_perronSolution_of_tendsto`: for `E` nontrivial, a function harmonic in `Ω` that
   attains the data as boundary limits is the Perron solution, in particular the Perron solution is
@@ -281,6 +283,24 @@ theorem eqOn_closure_perronSolution_of_continuousOn (hΩ : IsOpen Ω) (hb : Born
   exact hv.1.le_of_le_frontier hΩ hb hv.2.1 hu huc
     (fun y hy ↦ (hv.2.2 y hy).trans (hug hy).ge) x hx
 
+omit [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
+/-- **Extension by boundary limits.** If `u` is harmonic in the open set `Ω` and `u x → g ξ` as
+`x → ξ` within `Ω`, for every `ξ ∈ frontier Ω`, then extending `u` to `frontier Ω` by these limits
+gives a function harmonic in `Ω`, continuous on `closure Ω`, equal to `u` on `Ω` and to `g` on
+`frontier Ω`. -/
+theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_of_tendsto (hΩ : IsOpen Ω) {u : E → ℝ}
+    (hu : HarmonicOnNhd u Ω) (hlim : ∀ ξ ∈ frontier Ω, Tendsto u (𝓝[Ω] ξ) (𝓝 (g ξ))) :
+    ∃ ū, HarmonicOnNhd ū Ω ∧ ContinuousOn ū (closure Ω) ∧ EqOn ū u Ω ∧
+      EqOn ū g (frontier Ω) := by
+  have hūΩ : EqOn (extendFrom Ω u) u Ω := extendFrom_extends hu.continuousOn
+  refine ⟨extendFrom Ω u, fun x hx ↦
+    (harmonicAt_congr_nhds (eventually_of_mem (hΩ.mem_nhds hx) hūΩ)).2 (hu x hx),
+    continuousOn_extendFrom subset_rfl fun x hx ↦ ?_, hūΩ,
+    fun ξ hξ ↦ extendFrom_eq (frontier_subset_closure hξ) (hlim ξ hξ)⟩
+  by_cases hxΩ : x ∈ Ω
+  · exact ⟨u x, (hu x hxΩ).1.continuousAt.continuousWithinAt⟩
+  · exact ⟨g x, hlim x (hΩ.frontier_eq ▸ ⟨hx, hxΩ⟩)⟩
+
 /-- **Uniqueness for the Dirichlet problem with boundary limits.** Let `Ω` be a bounded open set,
 and let `u` be harmonic in `Ω` with `u x → g ξ` as `x → ξ` within `Ω`, for every
 `ξ ∈ frontier Ω`. Then `u` is the Perron solution of `g` on `Ω`. Neither the continuity of `g` on
@@ -288,20 +308,11 @@ and let `u` be harmonic in `Ω` with `u x → g ξ` as `x → ξ` within `Ω`, f
 theorem eqOn_perronSolution_of_tendsto (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) {u : E → ℝ}
     (hu : HarmonicOnNhd u Ω) (hlim : ∀ ξ ∈ frontier Ω, Tendsto u (𝓝[Ω] ξ) (𝓝 (g ξ))) :
     EqOn u (perronSolution Ω g) Ω := by
-  -- Extend `u` to `closure Ω` by its boundary limits; the extension is continuous there, harmonic
-  -- in `Ω` and equal to `g` on `frontier Ω`.
-  set ū := extendFrom Ω u
-  have hū : ContinuousOn ū (closure Ω) := continuousOn_extendFrom subset_rfl fun x hx ↦ by
-    by_cases hxΩ : x ∈ Ω
-    · exact ⟨u x, (hu x hxΩ).1.continuousAt.continuousWithinAt⟩
-    · exact ⟨g x, hlim x (hΩ.frontier_eq ▸ ⟨hx, hxΩ⟩)⟩
-  have hūΩ : EqOn ū u Ω := extendFrom_extends hu.continuousOn
-  have hūh : HarmonicOnNhd ū Ω := fun x hx ↦
-    (harmonicAt_congr_nhds (eventually_of_mem (hΩ.mem_nhds hx) hūΩ)).2 (hu x hx)
+  obtain ⟨ū, hūh, hū, hūΩ, hūg⟩ :=
+    exists_harmonicOnNhd_continuousOn_closure_eqOn_of_tendsto hΩ hu hlim
   intro x hx
   rw [← hūΩ hx]
-  exact eqOn_closure_perronSolution_of_continuousOn hΩ hb hūh hū
-    (fun ξ hξ ↦ extendFrom_eq (frontier_subset_closure hξ) (hlim ξ hξ)) (subset_closure hx)
+  exact eqOn_closure_perronSolution_of_continuousOn hΩ hb hūh hū hūg (subset_closure hx)
 
 end Nontrivial
 

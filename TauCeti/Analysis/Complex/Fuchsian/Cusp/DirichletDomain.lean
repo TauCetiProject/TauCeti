@@ -115,12 +115,14 @@ theorem isBounded_dirichletDomain_inter_iUnion_smul_horodisc_diff (p : ℍ) {A :
       (d := B) hA).isBounded).subset ?_
   rintro x ⟨hx, hxu⟩
   refine ⟨hx, ?_⟩
-  obtain ⟨g, y, ⟨hyA, hyB⟩, rfl⟩ := mem_iUnion.mp hxu
+  obtain ⟨g, hxg⟩ := mem_iUnion.mp hxu
+  obtain ⟨y, ⟨hyA, hyB⟩, rfl⟩ := mem_smul_set.mp hxg
   -- translate `y` by the cusp stabilizer into the strip of width `D.width` about `re = 0`
   obtain ⟨n, hn, -⟩ :=
     exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos UpperHalfPlane.I (D.scaling • y)
   rw [I_re, zero_sub, abs_neg] at hn
-  refine mem_iUnion.mpr ⟨g * D.generator ^ (-n), D.generator ^ n • y, ⟨?_, ?_⟩, ?_⟩
+  refine mem_iUnion.mpr ⟨g * D.generator ^ (-n),
+    mem_smul_set.mpr ⟨D.generator ^ n • y, ⟨?_, ?_⟩, ?_⟩⟩
   · rw [D.scaling_smul_generator_zpow]
     exact abs_le.mp hn
   · rw [D.scaling_smul_generator_zpow, vadd_im]
@@ -172,7 +174,8 @@ theorem exists_finset_dirichletDomain_inter_horodisc_eq (p : ℍ) :
   suffices dist Z P ≤ dist Z (D.scaling • g • p) by
     simpa only [Z, P, dist_smul] using this
   by_cases hlow : (D.scaling • g • p).im ≤ P.im / 2
-  · exact TauCeti.UpperHalfPlane.dist_le_dist_of_im_le_half hstrip hhigh hlow
+  · exact TauCeti.UpperHalfPlane.dist_le_dist_of_im_le_half
+      (TauCeti.UpperHalfPlane.re_sub_sq_add_im_sq_div_two_le_im_sq hstrip hhigh) hlow
   -- Reduce a remaining orbit point to its nearest horizontal translate in the cusp strip.
   obtain ⟨n, hnre, hndist⟩ := exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos Z
     (D.scaling • g • p)
@@ -206,7 +209,8 @@ theorem exists_finset_dirichletDomain_inter_iUnion_smul_horodisc_subset (p : ℍ
     (D.scaling • t • p).im ∈ Icc (P.im / 2) M}
   have hT : T.Finite := D.finite_setOf_scaling_smul_mem_rectangle p (by dsimp [P]; positivity)
   refine ⟨hT.toFinset.image (·⁻¹), fun A hA x ⟨hx, hxA⟩ ↦ ?_⟩
-  obtain ⟨g, y, hy, rfl⟩ := mem_iUnion.mp hxA
+  obtain ⟨g, hxg⟩ := mem_iUnion.mp hxA
+  obtain ⟨y, hy, rfl⟩ := mem_smul_set.mp hxg
   let Y := D.scaling • y
   let Q := D.scaling • g⁻¹ • p
   -- the Dirichlet inequalities at `g • y`, in the scaling coordinate of the cusp
@@ -229,7 +233,8 @@ theorem exists_finset_dirichletDomain_inter_iUnion_smul_horodisc_subset (p : ℍ
     have hlow : Q.im < ((n : ℝ) * D.width +ᵥ P).im / 2 := by
       rw [vadd_im]
       exact not_le.mp hlt
-    exact (h.trans_lt (TauCeti.UpperHalfPlane.dist_lt_dist_of_im_lt_half hn hY hlow)).false
+    exact (h.trans_lt (TauCeti.UpperHalfPlane.dist_lt_dist_of_im_lt_half
+      (TauCeti.UpperHalfPlane.re_sub_sq_add_im_sq_div_two_le_im_sq hn hY) hlow)).false
   -- translate `g⁻¹ • p` by the cusp stabilizer into the strip about `P`; Shimizu's lemma bounds
   -- the heights of the orbit, so the result lies in a compact rectangle
   obtain ⟨m, hm, -⟩ := exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos P Q

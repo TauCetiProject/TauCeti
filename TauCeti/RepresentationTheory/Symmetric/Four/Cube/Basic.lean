@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.FinFour.Cube
-public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Symmetric.Four.Basic
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Character
@@ -22,22 +21,25 @@ The rotation group of the cube is `S₄`, through its permutation of the four bo
 `X = {-1, 1}³` and on the twelve edges `Y` through the inverse of this isomorphism makes `k[X]` and
 `k[Y]` representations of `S₄ = Equiv.Perm (Fin 4)`.
 
-Their characters are the fixed-point counts of the corresponding rotations. At the class
-representatives `1, (01), (01)(23), (012), (0123)` of `TauCeti.symmetricGroupFourClassData` these
-are `(8, 0, 0, 2, 0)` and `(12, 2, 0, 0, 0)`: a transposition is a half-turn about the axis through
-two opposite edge midpoints, fixing those two edges and no vertex; a double transposition is a
-half-turn about a face axis; a `3`-cycle is a third-turn about a body diagonal, fixing its two
-endpoints; a `4`-cycle is a quarter-turn about a face axis. Compared with the rows of the character
-table of `S₄` this gives, over every field,
+Over any commutative ring `k`, their characters are the fixed-point counts of the corresponding
+rotations, cast into `k`. At the representatives `1, (01), (01)(23), (012), (0123)` of
+`TauCeti.symmetricGroupFourClassData` the vertex and edge counts are `(8, 0, 0, 2, 0)` and
+`(12, 2, 0, 0, 0)`. A transposition is a half-turn through two opposite edge midpoints, fixing
+those two edges and no vertex. A double transposition is a half-turn about a face axis, fixing
+neither vertices nor edges. A `3`-cycle is a third-turn about a body diagonal, fixing its two
+endpoints; a `4`-cycle is a quarter-turn about a face axis. Comparing with the rows of the
+character table of `S₄` gives
 
 `χ_{k[X]} = 1 + sgn + χ_{V₄} + χ_{sgn ⊗ V₄}` and `χ_{k[Y]} = 1 + χ_E + 2 χ_{V₄} + χ_{sgn ⊗ V₄}`,
 
 where `V₄` is the standard representation on the sum-zero vectors of `k[Fin 4]` and `E` is the
-two-dimensional representation pulled back from the standard representation of `S₃`
-(`TauCeti.symmetricGroupFourTwoDimensionalRepresentation`). These constituents are irreducible in
-characteristic zero, though not in every characteristic. Since a representation in characteristic
-zero is determined by its character, `k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)` as representations
-there.
+standard representation of `S₃` pulled back along the action on the three perfect matchings
+(`TauCeti.symmetricGroupFourTwoDimensionalRepresentation`). These trace identities hold even over
+the zero ring and do not require `2` or `3` to be units. In characteristic `2`, for example, both
+characters vanish. The explicit decomposition
+`k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)`, over any commutative ring in which `2` and `3` are units, is
+`TauCeti.cubeEdgeRepresentationEquiv` in
+`TauCeti.RepresentationTheory.Symmetric.Four.Cube.EdgeIsotypic`.
 
 The vertex representation decomposes explicitly, over any commutative ring in which `2` is a unit.
 Each vertex lies on exactly one body diagonal, and the product of its coordinates is `1` on one of
@@ -48,7 +50,8 @@ into its parts even and odd under the antipodal map gives
 its sign twist. Splitting the line of the sum of the diagonals off both summands gives
 `k[X] ≃ 1 ⊕ sgn ⊕ V₄ ⊕ (sgn ⊗ V₄)`, with explicit components and inverse.
 
-Pairing these characters with the rows of the table gives the multiplicities, as dimensions of
+Over a field of characteristic zero, the five representations labelling the rows are irreducible.
+Pairing the cube characters with the rows of the table gives the multiplicities, as dimensions of
 spaces of intertwiners: `1, 1, 0, 1, 1` in `k[X]` and `1, 0, 1, 2, 1` in `k[Y]`, in the row
 order trivial, sign, `E`, `V₄`, `sgn ⊗ V₄`. The pairings fix the multiplicities, not the copies:
 the two copies of `V₄` in `k[Y]` are only determined by a basis of the two-dimensional space of
@@ -71,10 +74,8 @@ algebraically closed field such a basis splits it as `V₄ ⊕ V₄` through
   `TauCeti.char_cubeEdgeRepresentation_symmetricGroupFourClassData_rep`: the two characters at the
   class representatives.
 * `TauCeti.char_cubeVertexRepresentation`, `TauCeti.char_cubeEdgeRepresentation`: the two
-  characters as sums of the characters of the trivial, sign, two-dimensional, standard and
-  sign-twisted standard representations, over every field.
-* `TauCeti.nonempty_equiv_cubeEdgeRepresentation`: the decomposition of `k[Y]` into these
-  representations, irreducible in characteristic zero.
+  characters as sums of the characters of `1`, `sgn`, `E`, `V₄` and `sgn ⊗ V₄` over any
+  commutative ring.
 * `TauCeti.cubeVertexRepresentationEquiv_single_fst` and its three companions: the four
   components of a vertex under `TauCeti.cubeVertexRepresentationEquiv`, and
   `TauCeti.cubeVertexRepresentationEquiv_symm_apply`: its inverse.
@@ -135,9 +136,9 @@ theorem cubeEdgeRepresentation_apply (σ : Perm (Fin 4)) :
 
 end CommSemiring
 
-section Field
+section Character
 
-variable [Field k]
+variable [CommRing k]
 
 /-- The character of `k[X]` at `σ` is the number of vertices fixed by the rotation inducing `σ`. -/
 theorem char_cubeVertexRepresentation_apply (σ : Perm (Fin 4)) :
@@ -188,7 +189,7 @@ theorem char_cubeEdgeRepresentation_symmetricGroupFourClassData_rep
       natCard_fixed_cubeEdgeSet_cubeFaceQuarterTurn, Nat.card_subtype_true, natCard_cubeEdgeSet] <;>
     norm_num
 
-/-- **The vertex character decomposes** as `1 + sgn + χ_{V₄} + χ_{sgn ⊗ V₄}`, over every field. -/
+/-- **The vertex character** is `1 + sgn + χ_{V₄} + χ_{sgn ⊗ V₄}` over any commutative ring. -/
 theorem char_cubeVertexRepresentation :
     (cubeVertexRepresentation k).character =
       ((Representation.trivial k (Perm (Fin 4)) k).prod
@@ -201,11 +202,11 @@ theorem char_cubeVertexRepresentation :
     Representation.char_ofLinearCharacter, Representation.char_charTwist,
     coe_signLinearCharacter_symmetricGroupFourClassData_rep,
     char_standardRepresentation_symmetricGroupFourClassData_rep,
-    char_cubeVertexRepresentation_symmetricGroupFourClassData_rep, Module.finrank_self]
+    char_cubeVertexRepresentation_symmetricGroupFourClassData_rep, CommSemiring.finrank_self]
   generalize j.cast numClasses_symmetricGroupFourClassData = j
   fin_cases j <;> norm_num
 
-/-- **The edge character decomposes** as `1 + χ_E + 2 χ_{V₄} + χ_{sgn ⊗ V₄}`, over every field. -/
+/-- **The edge character** is `1 + χ_E + 2 χ_{V₄} + χ_{sgn ⊗ V₄}` over any commutative ring. -/
 theorem char_cubeEdgeRepresentation :
     (cubeEdgeRepresentation k).character =
       ((Representation.trivial k (Perm (Fin 4)) k).prod
@@ -219,24 +220,11 @@ theorem char_cubeEdgeRepresentation :
     Representation.char_charTwist, coe_signLinearCharacter_symmetricGroupFourClassData_rep,
     char_standardRepresentation_symmetricGroupFourClassData_rep,
     char_symmetricGroupFourTwoDimensionalRepresentation_symmetricGroupFourClassData_rep,
-    char_cubeEdgeRepresentation_symmetricGroupFourClassData_rep, Module.finrank_self]
+    char_cubeEdgeRepresentation_symmetricGroupFourClassData_rep, CommSemiring.finrank_self]
   generalize j.cast numClasses_symmetricGroupFourClassData = j
   fin_cases j <;> norm_num
 
-/-- **`k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)`** in characteristic zero: the edge representation
-contains the standard representation twice and each of the trivial, two-dimensional and
-sign-twisted standard representations once. -/
-theorem nonempty_equiv_cubeEdgeRepresentation [CharZero k] :
-    Nonempty ((cubeEdgeRepresentation k).Equiv
-      ((Representation.trivial k (Perm (Fin 4)) k).prod
-        ((symmetricGroupFourTwoDimensionalRepresentation k).prod
-          ((standardRepresentation k (Fin 4)).prod
-            ((standardRepresentation k (Fin 4)).prod
-              (Representation.charTwist (signLinearCharacter k (Fin 4))
-                (standardRepresentation k (Fin 4)))))))) :=
-  Representation.nonempty_equiv_of_character_eq _ _ (char_cubeEdgeRepresentation k)
-
-end Field
+end Character
 
 /-! ### The explicit decomposition of the vertex representation -/
 

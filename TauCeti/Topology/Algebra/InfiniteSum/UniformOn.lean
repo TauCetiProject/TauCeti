@@ -16,7 +16,8 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 This file supplements `Mathlib.Topology.Algebra.InfiniteSum.UniformOn` with infrastructure for
 uniform and locally uniform infinite products and sums on a set `s`:
 
-1. **Empty set**: `HasProdUniformlyOn` and `MultipliableUniformlyOn` hold vacuously on `∅`.
+1. **Empty set**: `HasProdUniformlyOn`, `MultipliableUniformlyOn` and
+   `HasProdLocallyUniformlyOn` hold vacuously on `∅`.
 2. **Finite support**: finite index types (`[Fintype ι]`) and families whose factors equal `1` on
    `s` outside a finite set converge uniformly on `s` without any boundedness or completeness
    assumptions on the remaining factors.
@@ -29,7 +30,8 @@ uniform and locally uniform infinite products and sums on a set `s`:
 
 * `TauCeti.hasProdUniformlyOn_empty`, `TauCeti.multipliableUniformlyOn_empty`: vacuous uniform
   convergence on `∅` (with `@[to_additive]` `hasSumUniformlyOn_empty` and
-  `summableUniformlyOn_empty`).
+  `summableUniformlyOn_empty`), and `TauCeti.hasProdLocallyUniformlyOn_empty`
+  (`hasSumLocallyUniformlyOn_empty`) for locally uniform convergence.
 * `TauCeti.hasProdUniformlyOn_fintype`, `TauCeti.hasProdUniformlyOn_prod_of_ne_finset_one`,
   `TauCeti.hasProdUniformlyOn_of_cofinite_eq_one`,
   `TauCeti.multipliableUniformlyOn_of_cofinite_eq_one`: uniform convergence when all but finitely
@@ -43,6 +45,8 @@ uniform and locally uniform infinite products and sums on a set `s`:
 * `Equiv.hasProdUniformlyOn_iff` / `Equiv.hasSumUniformlyOn_iff` and
   `Equiv.hasProdLocallyUniformlyOn_iff` / `Equiv.hasSumLocallyUniformlyOn_iff`: reindexing by an
   equivalence preserves uniform and locally uniform convergence to the same limit function.
+* `HasProdLocallyUniformlyOn.congr_of_eqOn` / `HasSumLocallyUniformlyOn.congr_of_eqOn`: locally
+  uniform convergence passes to factors (terms) and limits that agree on `s`.
 -/
 
 public section
@@ -68,6 +72,13 @@ theorem hasProdUniformlyOn_empty (f : ι → β → α) (g : β → α) :
 theorem multipliableUniformlyOn_empty (f : ι → β → α) :
     MultipliableUniformlyOn f ∅ :=
   ⟨1, hasProdUniformlyOn_empty f 1⟩
+
+/-- Locally uniform infinite-product convergence on the empty set holds vacuously. -/
+@[to_additive (attr := simp) /-- Locally uniform infinite-sum convergence on the empty set holds
+vacuously. -/]
+theorem hasProdLocallyUniformlyOn_empty [TopologicalSpace β] (f : ι → β → α) (g : β → α) :
+    HasProdLocallyUniformlyOn f g ∅ :=
+  (hasProdUniformlyOn_empty f g).hasProdLocallyUniformlyOn
 
 /-- If every factor outside a finite set `t` equals `1` on `s`, then the partial products converge
 uniformly on `s` to `fun x ↦ ∏ i ∈ t, f i x`, even if the factors in `t` are unbounded on `s`. -/
@@ -202,3 +213,13 @@ theorem Equiv.hasProdLocallyUniformlyOn_iff {ι κ β α : Type*} [CommMonoid α
       h.comp_tendsto (tendsto_finset_image_atTop_atTop e.symm_apply_apply)
   · simpa [Function.comp_def, Finset.prod_image] using
       h.comp_tendsto (tendsto_finset_image_atTop_atTop e.apply_symm_apply)
+
+/-- Locally uniform convergence of an infinite product is preserved when the factors and the limit
+are replaced by functions that agree with them on `s`. -/
+@[to_additive /-- Locally uniform convergence of an infinite sum is preserved when the terms and
+the limit are replaced by functions that agree with them on `s`. -/]
+theorem HasProdLocallyUniformlyOn.congr_of_eqOn {ι β α : Type*} [CommMonoid α] [UniformSpace α]
+    [TopologicalSpace β] {f f' : ι → β → α} {g g' : β → α} {s : Set β}
+    (h : HasProdLocallyUniformlyOn f g s) (hf : ∀ i, EqOn (f i) (f' i) s) (hg : EqOn g g' s) :
+    HasProdLocallyUniformlyOn f' g' s :=
+  (TendstoLocallyUniformlyOn.congr h (eqOn_fun_finsetProd hf)).congr_right hg

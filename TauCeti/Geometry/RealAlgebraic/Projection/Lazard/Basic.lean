@@ -11,9 +11,10 @@ public import TauCeti.Geometry.RealAlgebraic.Projection.McCallum.Basic
 # The Lazard projection set
 
 Let `F` be a finite family of polynomials in one distinguished variable over a commutative ring
-`R` with a normalized gcd, and let `B` be a basis of `F`, in Lazard's setting an irreducible basis
-(`Finset.IsIrreducibleBasis`): a finite set of pairwise nonassociated irreducible polynomials of
-positive degree whose products of powers recover the members of `F` up to their contents. The
+`R` with a normalized gcd, and let `B` be a basis of `F`, in Lazard's setting a squarefree basis
+(`Finset.IsSquarefreeBasis`): a finite set of primitive, squarefree, pairwise relatively prime
+polynomials of positive degree whose products of powers recover the members of `F` up to
+constants. An irreducible basis (`Finset.IsIrreducibleBasis`) is a special case. The
 Lazard projection `F.lazardProjection B` is the finite subset of `R` consisting of
 
 * the content `f.content` of every member `f ∈ F`;

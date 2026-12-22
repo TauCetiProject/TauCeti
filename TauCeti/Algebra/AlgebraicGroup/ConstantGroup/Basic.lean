@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
 /-!
 # Constant finite groups
@@ -27,13 +29,27 @@ stated for a finite monoid.
 ## Main declarations
 
 * `TauCeti.ConstantGroup.coordinateRing`: the Hopf algebra of functions on a finite group.
+* `TauCeti.ConstantGroup.finiteTypeCoordinateHopfAlgebra`: the same Hopf algebra, bundled as a
+  finite-type Hopf algebra.
 * `TauCeti.ConstantGroup.functionAlgEquiv`: its canonical equivalence with `G → R`.
 * `TauCeti.ConstantGroup.eval`: evaluation at a group element as an algebra homomorphism.
-* `TauCeti.ConstantGroup.delta`: the indicator function of a group element.
+* `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
+  (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
+* `TauCeti.ConstantGroup.eq_sum_smul_delta`: the expansion in indicator functions.
+* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_map_delta`: the values of a ring
+  homomorphism at the indicator functions.
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
+* `TauCeti.ConstantGroup.ofConv_one_eq_ofId_comp_eval` and
+  `TauCeti.ConstantGroup.ofConv_mul_ofId_comp_eval` give the unit and product of evaluation points
+  over a commutative algebra.
 * `TauCeti.ConstantGroup.coordinateBialgHom`: contravariant pullback along a group homomorphism.
+
+* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_comp_delta`: the images of the indicator
+  functions form a complete family of orthogonal idempotents.
+* `TauCeti.ConstantGroup.algHom_ext_of_pieces`: two algebra maps into `A` agree if they agree
+  after every map from `A` that makes a given point of the constant group constant.
 
 ## References
 
@@ -71,7 +87,7 @@ theorem functionLinearEquiv_apply (f : coordinateRing R G) (g : G) :
 private theorem functionLinearEquiv_map_one :
     functionLinearEquiv R G (1 : coordinateRing R G) = 1 := by
   ext g
-  simp [functionLinearEquiv_apply, LinearMap.convOne_apply]
+  simp [functionLinearEquiv_apply]
 
 private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
     functionLinearEquiv R G (f * h) = functionLinearEquiv R G f * functionLinearEquiv R G h := by
@@ -82,13 +98,21 @@ private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
 /-- The coordinate ring of a finite constant group is canonically the function algebra `G → R`.
 -/
 noncomputable def functionAlgEquiv : coordinateRing R G ≃ₐ[R] (G → R) :=
-  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_one R G)
-    (functionLinearEquiv_map_mul R G)
+  AlgEquiv.ofLinearEquiv (functionLinearEquiv R G) (functionLinearEquiv_map_mul R G)
 
 @[simp]
 theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
+
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
+@[simp]
+theorem finrank_coordinateRing [Nontrivial R] :
+    Module.finrank R (coordinateRing R G) = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
 
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
@@ -114,7 +138,13 @@ indicator function of `g`. -/
 theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
+
+/-- The indicator function of `g` is idempotent. -/
+theorem isIdempotentElem_delta (g : G) : IsIdempotentElem (delta R G g) := by
+  classical
+  refine isIdempotentElem_iff.mpr ((functionAlgEquiv R G).injective ?_)
+  rw [map_mul, functionAlgEquiv_delta, ← Pi.single_mul, mul_one]
 
 omit [Finite G] in
 /-- The indicator function of `g` takes the value `1` at `g` and `0` elsewhere. This is the
@@ -122,7 +152,26 @@ simp-normal form of its values. -/
 @[simp]
 theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
+
+/-- A function on `G` is the sum of its values times the indicator functions. -/
+theorem eq_sum_smul_delta [Fintype G] (x : coordinateRing R G) :
+    x = ∑ g, functionAlgEquiv R G x g • delta R G g := by
+  classical
+  apply (functionAlgEquiv R G).injective
+  simpa only [map_sum, map_smul, functionAlgEquiv_delta] using
+    pi_eq_sum_univ' (functionAlgEquiv R G x)
+
+/-- The values of a ring homomorphism at the indicator functions are complete orthogonal
+idempotents. -/
+theorem completeOrthogonalIdempotents_map_delta [Fintype G] {S : Type*} [Semiring S]
+    (f : coordinateRing R G →+* S) :
+    CompleteOrthogonalIdempotents fun g ↦ f (delta R G g) := by
+  classical
+  convert (CompleteOrthogonalIdempotents.single fun _ : G ↦ R).map
+    (f.comp (functionAlgEquiv R G).symm.toRingEquiv.toRingHom) using 1
+  ext g
+  simp [← functionAlgEquiv_delta]
 
 section Monoid
 
@@ -199,12 +248,33 @@ noncomputable def toPoints : G →* WithConv (coordinateRing R G →ₐ[R] R) wh
 theorem toPoints_apply (g : G) : (toPoints R G g).ofConv = eval R G g := by
   simp [toPoints]
 
+/-- The convolution unit over `A` is evaluation at the identity followed by the structure map. -/
+@[simp]
+theorem ofConv_one_eq_ofId_comp_eval {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+    [CommSemiring A] [Algebra R A] :
+    (1 : WithConv (coordinateRing R G →ₐ[R] A)).ofConv =
+      (Algebra.ofId R A).comp (eval R G 1) := by
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R G)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply,
+    WithConv.ofConv_toConv] using congrArg WithConv.ofConv (map_one p).symm
+
+/-- The convolution product of two evaluation points over `A` evaluates at their product. -/
+@[simp]
+theorem ofConv_mul_ofId_comp_eval {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+    [CommSemiring A] [Algebra R A] (a b : G) :
+    (WithConv.toConv ((Algebra.ofId R A).comp (eval R G a)) *
+      WithConv.toConv ((Algebra.ofId R A).comp (eval R G b))).ofConv =
+      (Algebra.ofId R A).comp (eval R G (a * b)) := by
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R G)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply,
+    WithConv.ofConv_toConv] using congrArg WithConv.ofConv (map_mul p a b).symm
+
 /-- Over a nontrivial base ring, evaluation distinguishes the elements of the constant monoid. -/
 theorem toPoints_injective [Nontrivial R] : Function.Injective (toPoints R G) := by
   intro g h hgh
   have hmaps := congrArg WithConv.ofConv hgh
   rw [toPoints_apply, toPoints_apply] at hmaps
-  apply Pi.evalAlgHom_injective R G
+  apply Pi.evalAlgHom_injective R G R
   ext f
   obtain ⟨x, rfl⟩ := (functionAlgEquiv R G).surjective f
   simpa only [eval_apply, Pi.evalAlgHom_apply] using DFunLike.congr_fun hmaps x
@@ -214,6 +284,11 @@ end Monoid
 section Group
 
 variable [Group G]
+
+/-- The coordinate Hopf algebra of the constant group `G` over `R`, as a finite-type Hopf
+algebra. -/
+noncomputable abbrev finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat.{u, max u v} R :=
+  FiniteTypeCommHopfAlgCat.of R (coordinateRing R G)
 
 /-- The antipode of the coordinate ring sends a function `f` to `g ↦ f (g⁻¹)`. -/
 theorem antipode_apply (f : coordinateRing R G) (g : G) :
@@ -257,6 +332,13 @@ theorem coordinateBialgHom_toAlgHom (f : G →* H) :
   unfold coordinateMap
   rfl
 
+/-- The bialgebra morphism `coordinateBialgHom` acts on elements as its underlying algebra
+homomorphism `coordinateMap`. -/
+@[simp]
+theorem coordinateBialgHom_apply (f : G →* H) (a : coordinateRing R H) :
+    coordinateBialgHom R G H f a = coordinateMap R G H f a :=
+  (rfl)
+
 /-- Under `functionAlgEquiv`, the coordinate map is precomposition by the group homomorphism. -/
 theorem functionAlgEquiv_coordinateMap_apply (f : G →* H) (a : coordinateRing R H) (g : G) :
     functionAlgEquiv R G (coordinateMap R G H f a) g = functionAlgEquiv R H a (f g) := by
@@ -298,5 +380,57 @@ theorem eval_comp_coordinateMap (f : G →* H) (g : G) :
 end Functoriality
 
 end Group
+
+section
+universe w₁
+
+variable {R Γ : Type*} {A : Type w₁} [CommRing R]
+
+/-- Multiplication by a delta function retains only the value at its support. -/
+theorem mul_delta [Finite Γ] (x : coordinateRing R Γ) (γ : Γ) :
+    x * delta R Γ γ = algebraMap R _ (eval R Γ γ x) * delta R Γ γ := by
+  classical
+  have h := (functionAlgEquiv R Γ).mul_symm_single_one γ x
+  rwa [← functionAlgEquiv_delta, AlgEquiv.symm_apply_apply, ← eval_apply] at h
+
+/-- Images of the delta functions form a complete family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_comp_delta [Semiring A] [Algebra R A] [Fintype Γ]
+    (g : coordinateRing R Γ →ₐ[R] A) :
+    CompleteOrthogonalIdempotents (g ∘ delta R Γ) := by
+  classical
+  have he := (CompleteOrthogonalIdempotents.single (fun _ : Γ ↦ R)).map
+    (g.comp (functionAlgEquiv R Γ).symm.toAlgHom).toRingHom
+  convert he using 1
+  funext γ
+  simp [← functionAlgEquiv_delta]
+
+variable [CommRing A] [Algebra R A] [Finite Γ] {H : Type*} [Semiring H] [Algebra R H]
+
+/-- Two homomorphisms to `A` are equal if they are equal on each piece of `A` on which a given point
+of the constant group is constant. -/
+theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →ₐ[R] A}
+    (hf : ∀ (B : Type w₁) [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (γ : Γ),
+      φ.comp g = (Algebra.ofId R B).comp (eval R Γ γ) → φ.comp f = φ.comp f') : f = f' := by
+  classical
+  have := Fintype.ofFinite Γ
+  apply AlgHom.ext
+  intro h
+  apply (completeOrthogonalIdempotents_comp_delta g).bijective_pi.1
+  funext γ
+  let I := Ideal.span {1 - g (delta R Γ γ)}
+  refine DFunLike.congr_fun (hf (A ⧸ I) (Ideal.Quotient.mkₐ R I) γ ?_) h
+  ext x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, Algebra.ofId_apply,
+    ← (Ideal.Quotient.mkₐ R I).commutes, Ideal.Quotient.mkₐ_eq_mk]
+  apply Ideal.Quotient.eq.mpr
+  have he : IsIdempotentElem (g (delta R Γ γ)) :=
+    (completeOrthogonalIdempotents_comp_delta g).idem γ
+  dsimp only [I]
+  rw [← he.ker_toSpanSingleton_eq_span, LinearMap.mem_ker,
+    LinearMap.toSpanSingleton_apply, smul_eq_mul]
+  rw [sub_mul, sub_eq_zero]
+  simpa only [map_mul, AlgHom.commutes] using congrArg g (mul_delta x γ)
+
+end
 
 end TauCeti.ConstantGroup

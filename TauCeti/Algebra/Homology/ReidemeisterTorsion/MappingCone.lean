@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Homology
 public import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 public import TauCeti.Algebra.Homology.ModuleCat.Shift.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.LinearAlgebra.Alternating.Append
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Torsion of shifted complexes and of mapping cones
@@ -64,6 +66,19 @@ with its homology bases, and `τ(cone ζ) = τ(C, c, h)`, with no sign
 The torsion of a complex with based homology is thereby the torsion of a based acyclic complex,
 to which the formulas for acyclic complexes apply.
 
+If `ψ : K ⟶ L` is bijective in every degree, its mapping cone is acyclic
+(`HomologicalComplex.homotopyCofiber.acyclic_of_quasiIso`) whether or not `K` and `L` are, and its
+torsion is computed directly from its brackets. Writing a basis of `L.X j` as `cL j`, the
+boundaries of the cone in degree `j` have the basis `d (inlX (ψ⁻¹ (cL j)))`, with the lifts
+`inlX (ψ⁻¹ (cL j))`. In degree `j + 1` the boundary basis is `inrX (cL (j + 1))` plus vectors of
+`inlX (K.X j)`, which the lifts span, so the bracket is block triangular, with the determinant
+`det (ψⱼ)⁻¹` of `ψ⁻¹ (cL j)` in the basis `cK j` on its diagonal
+(`AlternatingMap.map_append_add_of_mem_span`). Hence
+`τ(cone ψ) = ∏ⱼ det (ψⱼ) ^ (-(-1) ^ j)`, with no sign
+(`HomologicalComplex.reidemeisterTorsion_homotopyCofiber_of_forall_bijective`). For instance the
+cone of `1 - t φ`, for a chain endomorphism `φ`, is the algebraic mapping torus of `φ` (see
+`TauCeti.Algebra.Homology.ReidemeisterTorsion.MappingTorus`).
+
 ## Main declarations
 
 * `HomologicalComplex.reidemeisterTorsion_eq_mul_inv_of_shift`: the torsion of a shifted complex
@@ -74,6 +89,8 @@ to which the formulas for acyclic complexes apply.
 * `HomologicalComplex.reidemeisterTorsion_homotopyCofiber_eq_reidemeisterTorsionWithHomology`: the
   torsion of the acyclic mapping cone of a chain map carrying bases to cycles representing homology
   bases is the torsion of the complex with these homology bases.
+* `HomologicalComplex.reidemeisterTorsion_homotopyCofiber_of_forall_bijective`: the torsion of
+  the mapping cone of a chain map bijective in every degree.
 
 ## References
 
@@ -418,5 +435,193 @@ theorem reidemeisterTorsion_homotopyCofiber_eq_reidemeisterTorsionWithHomology {
     rw [torsionBracket_coneBoundaryBasis ζ hG g h y hy hζ c j (hacyc (j + 1))]
 
 end HomologySection
+
+section DegreewiseBijective
+
+open homotopyCofiber
+
+variable {K L : ChainComplex (ModuleCat F) ℤ} (ψ : K ⟶ L) (hψ : ∀ i, Function.Bijective (ψ.f i).hom)
+
+/-- The map `l ↦ d (inlX (ψ⁻¹ l))` from `L.X j` to the mapping cone in degree `j`, for a chain map
+`ψ` bijective in every degree. Its image is the space of boundaries of the cone in degree `j`. -/
+private def bijConeBoundaryMap (j : ℤ) : L.X j →ₗ[F] (homotopyCofiber ψ).X j :=
+  ((homotopyCofiber ψ).d (j + 1) j).hom ∘ₗ (inlX ψ j (j + 1) (by simp)).hom ∘ₗ
+    (LinearEquiv.ofBijective (ψ.f j).hom (hψ j)).symm.toLinearMap
+
+private theorem bijConeBoundaryMap_apply {j a : ℤ} (ha : (ComplexShape.down ℤ).Rel j a)
+    (l : L.X j) :
+    bijConeBoundaryMap ψ hψ j l = (inrX ψ j).hom l -
+      (inlX ψ a j ha).hom
+        ((LinearEquiv.ofBijective (ψ.f a).hom (hψ a)).symm ((L.d j a).hom l)) := by
+  set e := LinearEquiv.ofBijective (ψ.f j).hom (hψ j)
+  set e' := LinearEquiv.ofBijective (ψ.f a).hom (hψ a)
+  -- `ψ⁻¹` commutes with the differentials.
+  have hd : (K.d j a).hom (e.symm l) = e'.symm ((L.d j a).hom l) := by
+    rw [LinearEquiv.eq_symm_apply, LinearEquiv.ofBijective_apply, ← Hom.comm_apply]
+    exact congrArg _ (e.apply_symm_apply l)
+  simp only [bijConeBoundaryMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply]
+  rw [homotopyCofiber_d, inlX_d_apply ψ (by simp : (ComplexShape.down ℤ).Rel (j + 1) j) ha, hd,
+    sub_eq_neg_add]
+  exact congrArg (_ + ·) (congrArg _ (e.apply_symm_apply l))
+
+private theorem bijConeBoundaryMap_injective (j : ℤ) :
+    Function.Injective (bijConeBoundaryMap ψ hψ j) :=
+  Function.LeftInverse.injective (g := (sndX ψ j).hom) fun l ↦ by
+    simp [bijConeBoundaryMap_apply ψ hψ (by simp : (ComplexShape.down ℤ).Rel j (j - 1))]
+
+private theorem range_bijConeBoundaryMap (j : ℤ) :
+    LinearMap.range (bijConeBoundaryMap ψ hψ j) =
+      LinearMap.range ((homotopyCofiber ψ).d (j + 1) j).hom := by
+  have hrel : (ComplexShape.down ℤ).Rel (j + 1) j := by simp
+  refine le_antisymm ?_ ?_
+  · rw [bijConeBoundaryMap]
+    exact LinearMap.range_comp_le_range _ _
+  rintro _ ⟨z, rfl⟩
+  obtain ⟨⟨l, x⟩, rfl⟩ := (XEquiv ψ hrel).symm.surjective z
+  -- The differential of `inrX l + inlX x` is the image of `d l + ψ x`.
+  refine ⟨(L.d (j + 1) j).hom l + (ψ.f j).hom x, ?_⟩
+  rw [map_add, bijConeBoundaryMap_apply ψ hψ (by simp : (ComplexShape.down ℤ).Rel j (j - 1)),
+    d_comp_d_apply, map_zero, map_zero, sub_zero]
+  simp [bijConeBoundaryMap, XEquiv_symm_apply]
+
+/-- The basis of the boundaries of the mapping cone in degree `j` made of the vectors
+`d (inlX (ψ⁻¹ (cL j k)))`. -/
+private def bijConeBoundaryBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (j : ℤ) :
+    Basis (Fin (n j)) F (LinearMap.range ((homotopyCofiber ψ).d (j + 1) j).hom) :=
+  (cL j).map ((LinearEquiv.ofInjective _ (bijConeBoundaryMap_injective ψ hψ j)).trans
+    (LinearEquiv.ofEq _ _ (range_bijConeBoundaryMap ψ hψ j)))
+
+private theorem coe_bijConeBoundaryBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i))
+    (j : ℤ) (k : Fin (n j)) :
+    (bijConeBoundaryBasis ψ hψ cL j k : (homotopyCofiber ψ).X j) =
+      bijConeBoundaryMap ψ hψ j (cL j k) := by
+  rw [bijConeBoundaryBasis, Basis.map_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply]
+
+/-- The basis `ψ⁻¹ (cL i)` of `K.X i`. -/
+private def bijBasis {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (i : ℤ) :
+    Basis (Fin (n i)) F (K.X i) :=
+  (cL i).map (LinearEquiv.ofBijective (ψ.f i).hom (hψ i)).symm
+
+/-- The lifts `inlX (ψ⁻¹ (cL j k))` to the cone in degree `j + 1` of the basis
+`bijConeBoundaryBasis` of its boundaries in degree `j`. -/
+private def bijConeLift {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (j : ℤ)
+    (k : Fin (n j)) : (homotopyCofiber ψ).X (j + 1) :=
+  (inlX ψ j (j + 1) (by simp)).hom (bijBasis ψ hψ cL j k)
+
+private theorem bijConeLift_spec {n : ℤ → ℕ} (cL : ∀ i, Basis (Fin (n i)) F (L.X i)) (j : ℤ)
+    (k : Fin (n j)) :
+    ((homotopyCofiber ψ).d (j + 1) j).hom (bijConeLift ψ hψ cL j k) =
+      bijConeBoundaryBasis ψ hψ cL j k := by
+  rw [coe_bijConeBoundaryBasis, bijConeLift, bijBasis, Basis.map_apply, bijConeBoundaryMap,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+variable {n : ℤ → ℕ} (cK : ∀ i, Basis (Fin (n i)) F (K.X i))
+  (cL : ∀ i, Basis (Fin (n i)) F (L.X i))
+
+/-- The determinant of the basis `ψ⁻¹ (cL i)` with respect to `cK i` is the inverse of the
+determinant of the matrix of `ψ.f i` in the bases `cK i` and `cL i`. -/
+private theorem det_bijBasis (i : ℤ) :
+    (cK i).det (bijBasis ψ hψ cL i) =
+      (LinearMap.toMatrix (cK i) (cL i) (ψ.f i).hom).det⁻¹ := by
+  set e := LinearEquiv.ofBijective (ψ.f i).hom (hψ i)
+  have he : (LinearMap.toMatrix (cK i) (cL i) (ψ.f i).hom).det = (cL i).det ((cK i).map e) := by
+    rw [Basis.det_map_eq_det_toMatrix]
+    -- `e` is `ψ.f i` as a linear equivalence.
+    exact congrArg (fun g ↦ (LinearMap.toMatrix (cK i) (cL i) g).det)
+      (LinearMap.ext fun x ↦ (LinearEquiv.ofBijective_apply _ x).symm)
+  -- `(cK i).det (e⁻¹ ∘ cL i) = ((cK i).map e).det (cL i)`, inverse to `(cL i).det ((cK i).map e)`.
+  rw [he, bijBasis, Basis.coe_map, ← Basis.det_map]
+  exact eq_inv_of_mul_eq_one_left (by rw [Basis.det_mul_det, Basis.det_self])
+
+/-- Every vector of `inlX (K.X j)` is a linear combination of the lifts `inlX (ψ⁻¹ (cL j))`. -/
+private theorem inlX_mem_span_range_bijConeLift (j : ℤ)
+    (hrel : (ComplexShape.down ℤ).Rel (j + 1) j) (y : K.X j) : (inlX ψ j (j + 1) hrel).hom y ∈
+      Submodule.span F (Set.range (bijConeLift ψ hψ cL j)) := by
+  have : Set.range (bijConeLift ψ hψ cL j) =
+      (inlX ψ j (j + 1) hrel).hom '' Set.range (bijBasis ψ hψ cL j) := by
+    ext
+    simp [bijConeLift]
+  rw [this, Submodule.span_image, (bijBasis ψ hψ cL j).span_eq]
+  exact Submodule.mem_map_of_mem Submodule.mem_top
+
+/-- The boundary basis of the mapping cone in degree `j + 1` is `inrX (cL (j + 1))` minus the
+vectors `inlX (ψ⁻¹ (d (cL (j + 1))))` of `inlX (K.X j)`. -/
+private theorem coe_bijConeBoundaryBasis_add_one (j : ℤ)
+    (hrel : (ComplexShape.down ℤ).Rel (j + 1) j) :
+    (fun k ↦ (bijConeBoundaryBasis ψ hψ cL (j + 1) k : (homotopyCofiber ψ).X (j + 1))) =
+      (fun k ↦ (inrX ψ (j + 1)).hom (cL (j + 1) k)) +
+        fun k ↦ -(inlX ψ j (j + 1) hrel).hom
+          ((LinearEquiv.ofBijective (ψ.f j).hom (hψ j)).symm
+            ((L.d (j + 1) j).hom (cL (j + 1) k))) := by
+  ext k
+  rw [coe_bijConeBoundaryBasis, bijConeBoundaryMap_apply ψ hψ hrel, Pi.add_apply, sub_eq_add_neg]
+
+include hψ in
+/-- The bracket of the mapping cone in degree `j + 1` is the inverse of the determinant of the
+matrix of `ψ.f j`. -/
+private theorem torsionBracket_bijConeBoundaryBasis (j : ℤ)
+    (hj : (homotopyCofiber ψ).ExactAt (j + 1)) :
+    torsionBracket (basis ψ cK cL) (by simp) (by simp) hj (bijConeBoundaryBasis ψ hψ cL (j + 1))
+        (bijConeBoundaryBasis ψ hψ cL j) (bijConeLift ψ hψ cL j) (bijConeLift_spec ψ hψ cL j) =
+      (LinearMap.toMatrix (cK j) (cL j) (ψ.f j).hom).det⁻¹ := by
+  have hrel : (ComplexShape.down ℤ).Rel (j + 1) j := by simp
+  have hn : n (j + 1) + n (j + 1 - 1) = n (j + 1) + n j := by rw [add_sub_cancel_right]
+  rw [torsionBracket_eq_det_append (basis ψ cK cL) _ _ hj _ _ _ _ hn]
+  -- The boundary basis in degree `j + 1` is `inrX (cL (j + 1))` plus linear combinations of the
+  -- lifts `inlX (ψ⁻¹ (cL j))`, which do not change the determinant.
+  set f := (basis ψ cK cL (j + 1)).det.domDomCongr (finCongr hn)
+  have hf (v : Fin (n (j + 1) + n j) → (homotopyCofiber ψ).X (j + 1)) :
+      (basis ψ cK cL (j + 1)).det (v ∘ Fin.cast hn) = f v := by
+    rw [AlternatingMap.domDomCongr_apply, funext (finCongr_apply hn)]
+  rw [hf, coe_bijConeBoundaryBasis_add_one ψ hψ cL j hrel,
+    AlternatingMap.map_append_add_of_mem_span _ _ _ _
+      fun k ↦ neg_mem (inlX_mem_span_range_bijConeLift ψ hψ cL j hrel _), ← hf]
+  -- The first block is `inrX (cL (j + 1))` and the second is `inlX (ψ⁻¹ (cL j))`.
+  set w := Fin.append (fun k ↦ (inrX ψ (j + 1)).hom (cL (j + 1) k)) (bijConeLift ψ hψ cL j) ∘
+    Fin.cast hn
+  have hu (k : Fin (n (j + 1))) : w (Fin.castAdd _ k) = (inrX ψ (j + 1)).hom (cL (j + 1) k) := by
+    simp [w]
+  have hv (k : Fin (n (j + 1 - 1))) :
+      w (Fin.natAdd _ k) = (inlX ψ (j + 1 - 1) (j + 1) (by simp)).hom (bijBasis ψ hψ cL _ k) := by
+    have hk : Fin.cast hn (Fin.natAdd (n (j + 1)) k) =
+        Fin.natAdd (n (j + 1)) (Fin.cast (by simp) k) :=
+      Fin.ext (by simp)
+    simp only [w, Function.comp_apply, hk, Fin.append_right, bijConeLift]
+    exact inlX_hom_cast ψ (bijBasis ψ hψ cL) (add_sub_cancel_right j 1) k _ _
+  rw [basis_det_eq_mul ψ cK cL (j + 1) w _ _ hu hv, Basis.det_self, one_mul,
+    det_bijBasis ψ hψ cK cL]
+  -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
+  exact congrArg (fun a ↦ (LinearMap.toMatrix (cK a) (cL a) (ψ.f a).hom).det⁻¹)
+    (add_sub_cancel_right j 1)
+
+include hψ in
+/-- **The torsion of the mapping cone of a degreewise isomorphism.** Let `ψ : K ⟶ L` be a chain
+map of based complexes over a field that is bijective in every degree, with bases `cK i` of `K.X i`
+and `cL i` of `L.X i` of the same size, only finitely many of them nonempty. Its mapping cone is
+acyclic, and its torsion, for the basis `homotopyCofiber.basis` made of the basis of `L.X i`
+followed by that of `K.X (i - 1)`, is `∏ᵢ det (ψᵢ) ^ (-(-1) ^ i)`, where `det (ψᵢ)` is the
+determinant of the matrix of `ψ.f i` in the bases `cK i` and `cL i`. Neither `K` nor `L` need be
+acyclic. For complexes `K` and `L` concentrated in degree `0` with `K₀ = L₀ = F`, the cone is the
+two-term complex `F —ψ₀→ F` in degrees `1` and `0`, of torsion `ψ₀⁻¹`. -/
+theorem reidemeisterTorsion_homotopyCofiber_of_forall_bijective (hn : {i | n i ≠ 0}.Finite) :
+    (homotopyCofiber ψ).reidemeisterTorsion (basis ψ cK cL) =
+      (∏ᶠ i : ℤ, (LinearMap.toMatrix (cK i) (cL i) (ψ.f i).hom).det ^ (i.negOnePow : ℤ))⁻¹ := by
+  have hn' : {i | n i + n (i - 1) ≠ 0}.Finite := by
+    refine (hn.union (hn.image (· + 1))).subset fun i hi ↦ ?_
+    by_cases h0 : n i = 0
+    · exact Or.inr ⟨i - 1, fun h1 ↦ hi (by simp_all), by simp⟩
+    · exact Or.inl h0
+  -- `ψ` is an isomorphism, so its mapping cone is acyclic.
+  have (i : ℤ) : IsIso (ψ.f i) := (ConcreteCategory.isIso_iff_bijective _).2 (hψ i)
+  have := Hom.isIso_of_components ψ
+  have hacyc := homotopyCofiber.acyclic_of_quasiIso ψ fun j ↦ ⟨j + 1, by simp⟩
+  rw [reidemeisterTorsion_eq_finprod hn' hacyc (bijConeBoundaryBasis ψ hψ cL)
+    (bijConeLift ψ hψ cL) (bijConeLift_spec ψ hψ cL), ← finprod_inv_distrib]
+  exact finprod_congr fun j ↦ by
+    rw [torsionBracket_bijConeBoundaryBasis ψ hψ cK cL j (hacyc (j + 1)), inv_zpow]
+
+end DegreewiseBijective
 
 end HomologicalComplex

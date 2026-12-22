@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
 /-!
@@ -34,6 +34,8 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
 * `IsPGroup.isProP`: an abstract `p`-group with any topology is pro-`p`.
 * `isProP_of_module_zmod`: a commutative group whose additive copy is a `ZMod p`-module, for
   instance an elementary abelian group, is pro-`p`.
+* `isProP_of_tendsto_pow_pow`: a topological group in which `g ^ p ^ n → 1` for every `g` is
+  pro-`p`.
 * `isProP_iff_isPGroup`: for a discrete topology, pro-`p` agrees with `IsPGroup`.
 * `isProP_multiplicative_zmod_pow`: the discrete cyclic group `ℤ/pⁿ` is pro-`p`.
 * `IsProP.exists_forall_pow_pow_eq_one`: each finite quotient of a pro-`p` group is killed by
@@ -49,6 +51,8 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
   pro-`p`.
 * `IsProP.isPGroup_range`: a homomorphism from a pro-`p` group with open kernel has a
   `p`-group as its range.
+* `IsProP.ker_eq_top_of_coprime_card`: a continuous homomorphism to a discrete group of
+  order coprime to `p` is trivial.
 * `IsProP.isPGroup_map_mk'`: the image of a pro-`p` subgroup in the quotient by an open normal
   subgroup is a `p`-group.
 * `IsProP.exists_openNormalSubgroup_le_pow_dvd_relIndex`: in an infinite pro-`p` group every open
@@ -101,6 +105,17 @@ abstract `p`-group by `ZModModule.isPGroup_multiplicative`. -/
 theorem isProP_of_module_zmod {W : Type u} [CommGroup W] [TopologicalSpace W]
     [Module (ZMod p) (Additive W)] : IsProP p W :=
   IsPGroup.isProP (G := W) (ZModModule.isPGroup_multiplicative (n := p) (G := Additive W))
+
+open Filter Topology in
+/-- A topological group in which `g ^ p ^ n → 1` for every `g` is pro-`p`: the image of `g` in the
+quotient by an open normal subgroup `U` is killed by `p ^ n` as soon as `g ^ p ^ n ∈ U`. -/
+theorem isProP_of_tendsto_pow_pow {G : Type u} [Group G] [TopologicalSpace G]
+    (h : ∀ g : G, Tendsto (fun n ↦ g ^ p ^ n) atTop (𝓝 1)) : IsProP p G := by
+  intro U g
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective g
+  obtain ⟨n, hn⟩ :=
+    ((h u).eventually (U.toOpenSubgroup.isOpen.mem_nhds U.toSubgroup.one_mem)).exists
+  exact ⟨n, by rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hn⟩
 
 section Discrete
 
@@ -194,6 +209,21 @@ In particular, this applies to continuous homomorphisms to discrete groups. -/
 theorem isPGroup_range (hG : IsProP p G) (f : G →* H)
     (hf : IsOpen (f.ker : Set G)) : IsPGroup p f.range :=
   (hG ⟨⟨f.ker, hf⟩, inferInstance⟩).of_equiv (QuotientGroup.quotientKerEquivRange f)
+
+/-- A continuous homomorphism from a pro-`p` group to a discrete group of order coprime
+to `p` has full kernel. -/
+theorem ker_eq_top_of_coprime_card (hG : IsProP p G) [DiscreteTopology H]
+    {f : G →* H} (hf : Continuous f) (hH : (Nat.card H).Coprime p) :
+    f.ker = ⊤ := by
+  have hopen : IsOpen (f.ker : Set G) := by
+    rw [MonoidHom.coe_ker]
+    exact (isOpen_discrete {1}).preimage hf
+  have hrange := hG.isPGroup_range f hopen
+  refine MonoidHom.ker_eq_top_iff.mpr (MonoidHom.ext fun x ↦ ?_)
+  obtain ⟨n, hn⟩ := hrange.exists_pow_pow_eq_one_map f.range.subtype
+    ⟨f x, ⟨x, rfl⟩⟩
+  exact orderOf_eq_one_iff.mp (Nat.eq_one_of_dvd_coprimes (hH.pow_right n)
+    (orderOf_dvd_natCard (f x)) (orderOf_dvd_of_pow_eq_one hn))
 
 /-- The image of a pro-`p` subgroup in the quotient by an open normal subgroup is a
 `p`-group. -/

@@ -43,8 +43,7 @@ variable (p : ℕ) (X : Type u)
 /-- The continuous homomorphism `freeProP p (ULift X) →ₜ* freeProP p X` carrying the generator at
 `⟨x⟩` to the generator at `x`: the lift of `x ↦ ⟨of x⟩` into the universe lift of the target. -/
 private noncomputable def uliftDown : freeProP p (ULift.{v} X) →ₜ* freeProP p X :=
-  ((ContinuousMulEquiv.ulift : ULift.{v} (freeProP p X) ≃ₜ* freeProP p X) :
-      ULift.{v} (freeProP p X) →ₜ* freeProP p X).comp
+  (ContinuousMulEquiv.ulift : ULift.{v} (freeProP p X) ≃ₜ* freeProP p X).toContinuousMonoidHom.comp
     (lift ((isProP_freeProP p X).of_equiv ContinuousMulEquiv.ulift.symm)
       fun x : ULift.{v} X ↦ ULift.up (of x.down))
 
@@ -80,9 +79,7 @@ private theorem uliftDown_injective :
   have : DiscreteTopology (Shrink.{u} Q) := ⟨rfl⟩
   have : Finite (Shrink.{u} Q) := Finite.of_equiv Q (equivShrink Q : Q ≃ Shrink.{u} Q)
   -- The quotient map and its factorization through `freeProP p X`.
-  let π : freeProP p (ULift.{v} X) →ₜ* Q :=
-    { toMonoidHom := QuotientGroup.mk' U.toSubgroup
-      continuous_toFun := QuotientGroup.continuous_mk }
+  let π : freeProP p (ULift.{v} X) →ₜ* Q := QuotientTopGroup.mk U.toSubgroup
   let θ : freeProP p X →ₜ* Shrink.{u} Q :=
     lift (hQ.of_equiv e.symm).isProP fun x ↦ e.symm (π (of (ULift.up x)))
   let eC : Shrink.{u} Q →ₜ* Q :=

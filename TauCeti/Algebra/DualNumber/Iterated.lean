@@ -193,15 +193,15 @@ theorem aeval_inl_eps_eps (p : MvPolynomial (Fin 2) R) :
         p.coeff (Finsupp.single 0 1 + Finsupp.single 1 1) • ((ε : R[ε]) • (ε : R[ε][ε])) := by
   induction p using MvPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, hp, hq, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+    simp only [map_add, hp, hq, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
       add_smul]
     abel
   | monomial d r =>
     rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
       Fin.prod_univ_two]
     simp only [coeff_monomial, Finsupp.ext_iff, Fin.forall_fin_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Finsupp.coe_zero,
-      Finsupp.coe_add, Pi.zero_apply, Pi.add_apply, Finsupp.single_apply, Fin.isValue,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, FunLike.coe_zero,
+      FunLike.coe_add, Pi.zero_apply, Pi.add_apply, Finsupp.single_apply, Fin.isValue,
       zero_ne_one, one_ne_zero, ↓reduceIte, add_zero, zero_add]
     rcases d 0 with _ | _ | k₀ <;> rcases d 1 with _ | _ | k₁ <;>
       ext <;> simp [pow_add, mul_assoc, TauCeti.inl_eps_mul_inl_eps, algebraMap_eq_inl']
@@ -258,8 +258,8 @@ theorem aeval_inl_eps_eps_surjective :
 @[simp]
 theorem ker_aeval_inl_eps_eps :
     RingHom.ker
-        (MvPolynomial.aeval ![inl (ε : R[ε]), (ε : R[ε][ε])] :
-          MvPolynomial (Fin 2) R →ₐ[R] R[ε][ε]) =
+        ((MvPolynomial.aeval ![inl (ε : R[ε]), (ε : R[ε][ε])] :
+          MvPolynomial (Fin 2) R →ₐ[R] R[ε][ε]) : MvPolynomial (Fin 2) R →+* R[ε][ε]) =
       Ideal.span {MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} := by
   have hspan :
       ({MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} : Set (MvPolynomial (Fin 2) R)) =

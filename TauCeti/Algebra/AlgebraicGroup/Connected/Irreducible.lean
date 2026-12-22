@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
@@ -75,8 +75,7 @@ theorem irreducibleSpace_primeSpectrum_of_connectedSpace (k : Type u) [Field k] 
   have : ConnectedSpace (AlgebraicGeometry.Spec (.of (H ⧸ I.toIdeal))) :=
     e.connectedSpace_iff.mpr ‹_›
   have hsmooth : smoothCommHopfAlgProperty k (_root_.CommHopfAlgCat.quotient H I) :=
-    smoothCommHopfAlgProperty_of_geometricallyReduced k _
-      ((geometricallyReducedCommHopfAlgProperty_iff k _).mpr fun _ _ _ ↦ inferInstance)
+    smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _
   have : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hsmooth
   have : IsRegularRing (H ⧸ I.toIdeal) := IsRegularRing.of_smooth (R := k)
   have : IrreducibleSpace (AlgebraicGeometry.Spec (.of (H ⧸ I.toIdeal))) :=

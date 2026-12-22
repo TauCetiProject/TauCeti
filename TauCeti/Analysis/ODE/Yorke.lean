@@ -97,18 +97,10 @@ derivative is at most `K` times its size, `f` being `K`-Lipschitz along the solu
 private theorem norm_deriv_comp_le (hx : ∀ t ∈ Icc a b, HasDerivAt x (f (x t)) t)
     (hf : LipschitzOnWith K f (x '' Icc a b)) {t : ℝ} (ht : t ∈ Ioo a b) :
     ‖deriv (fun t ↦ f (x t)) t‖ ≤ K * ‖f (x t)‖ := by
-  by_cases hd : DifferentiableAt ℝ (fun t ↦ f (x t)) t
-  · -- Compare the two components of `u ↦ (f (x u), x u)` near `t`.
-    have hle : ∀ᶠ u in 𝓝 t, ‖f (x u) - f (x t)‖ ≤ K * ‖x u - x t‖ := by
-      filter_upwards [Icc_mem_nhds ht.1 ht.2] with u hu
-      rw [← dist_eq_norm, ← dist_eq_norm]
-      exact hf.dist_le_mul _ (mem_image_of_mem _ hu) _
-        (mem_image_of_mem _ (Ioo_subset_Icc_self ht))
-    simpa using (hd.hasDerivAt.prodMk (hx t (Ioo_subset_Icc_self ht))).hasFDerivAt
-      |>.norm_apply_le_mul_norm_apply (L := ContinuousLinearMap.fst ℝ V V)
-        (M := ContinuousLinearMap.snd ℝ V V) (by simpa using hle) 1
-  · rw [deriv_zero_of_not_differentiableAt hd, norm_zero]
-    positivity
+  have hxt := hx t (Ioo_subset_Icc_self ht)
+  simpa only [Function.comp_def, ← norm_deriv_eq_norm_fderiv, hxt.deriv] using
+    hf.norm_fderiv_comp_le (f := x) hxt.differentiableAt
+      (Filter.mem_of_superset (Icc_mem_nhds ht.1 ht.2) fun _ hu ↦ mem_image_of_mem x hu)
 
 /-- **Wirtinger's inequality for the velocity.** The velocity `y = f ∘ x` of a closed solution of
 `x' = f(x)` on `[a, b]`, with `f` `K`-Lipschitz along it, satisfies

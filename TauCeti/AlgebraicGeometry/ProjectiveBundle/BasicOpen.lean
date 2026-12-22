@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
+
+/-!
+# Standard opens of a projective bundle
+
+Let `E` be a quasi-coherent module on a scheme `S` and `π : P(E) ⟶ S` its projective bundle. A
+section `e` of `E` over an open `U` of `S` gives the *tautological section*
+`τ(e) ∈ Γ(𝒪(1), π⁻¹ U)`, the image of the pullback of `e` under the tautological quotient
+`π^* E ⟶ 𝒪(1)` (`ProjectiveBundles.projectiveBundle.tautologicalSection`). Its nonvanishing locus is
+the *standard open* `D₊(e) ⊆ π⁻¹ U` (`ProjectiveBundles.projectiveBundle.basicOpen`). Both are
+compatible with restricting `e` to a smaller open
+(`ProjectiveBundles.projectiveBundle.tautologicalSection_res`,
+`ProjectiveBundles.projectiveBundle.basicOpen_res`).
+
+Over an affine open `U`, the preimage `π⁻¹ U` is the chart `Proj (Sym Γ(E, U))`, on which `τ(e)` is
+the section `e / 1` of `𝒪(1)` (`ProjectiveBundles.projectiveBundle.π_app_tautologicalSection`).
+Hence `D₊(e)` is the image of the standard open `D₊(e)` of that
+chart (`ProjectiveBundles.projectiveBundle.basicOpen_eq_image`). In particular it is affine
+(`ProjectiveBundles.projectiveBundle.isAffineOpen_basicOpen`), and these opens cover `P(E)`
+(`ProjectiveBundles.projectiveBundle.iSup_basicOpen_eq_top`), because `Sym Γ(E, U)` is generated in
+degree one.
+
+The standard opens are intrinsic: a morphism `g : X ⟶ P(E)` pulls `D₊(e)` back to the nonvanishing
+locus of the pullback of `τ(e)` (`ProjectiveBundles.projectiveBundle.preimage_basicOpen`).
+Morphisms to `P(E)` are therefore tested on the standard opens, for instance to show that they are
+immersions.
+
+## References
+
+* [The Stacks Project, Section 27.21, Projective bundles](https://stacks.math.columbia.edu/tag/01OA)
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Limits
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
+
+variable (S : Scheme.{u}) (E : S.Modules) [E.IsQuasicoherent]
+
+/-- The **tautological section** `τ(e)` of `𝒪(1)` over `π⁻¹ U` attached to a section `e` of `E`
+over `U`: the image of the pullback of `e` under the tautological quotient `π^* E ⟶ 𝒪(1)`. Over an
+affine open `U` it is the section `e / 1` on the chart `Proj (Sym Γ(E, U))`. -/
+noncomputable def tautologicalSection (U : S.Opens) (e : Γ(E, U)) :
+    Γ((twistingSheaf S E 1).obj, projection S E ⁻¹ᵁ U) :=
+  (universalQuotient S E).app _ ((projection S E).pullbackSections E U e)
+
+/-- The tautological section is the tautological quotient applied to the pulled-back section. -/
+theorem tautologicalSection_def (U : S.Opens) (e : Γ(E, U)) :
+    tautologicalSection S E U e =
+      (universalQuotient S E).app _ ((projection S E).pullbackSections E U e) :=
+  (rfl)
+
+/-- The **standard open** `D₊(e)` of the projective bundle attached to a section `e` of `E` over
+`U`: the nonvanishing locus of the tautological section `τ(e)`, that is, the locus where `τ(e)`
+generates `𝒪(1)`. -/
+noncomputable def basicOpen (U : S.Opens) (e : Γ(E, U)) : (projectiveBundle S E).Opens :=
+  (twistingSheaf S E 1).obj.nonvanishingLocus (tautologicalSection S E U e)
+
+/-- The standard open is the nonvanishing locus of the tautological section. -/
+theorem basicOpen_def (U : S.Opens) (e : Γ(E, U)) :
+    basicOpen S E U e = (twistingSheaf S E 1).obj.nonvanishingLocus (tautologicalSection S E U e) :=
+  (rfl)
+
+/-- The standard open of a section over `U` lies over `U`. -/
+theorem basicOpen_le (U : S.Opens) (e : Γ(E, U)) : basicOpen S E U e ≤ projection S E ⁻¹ᵁ U :=
+  Scheme.Modules.nonvanishingLocus_le _
+
+/-- **Preimages of standard opens.** A morphism `g : X ⟶ P(E)` pulls the standard open `D₊(e)`
+back to the nonvanishing locus of the pullback `g^* τ(e)` of the tautological section. -/
+theorem preimage_basicOpen {X : Scheme.{u}} (g : X ⟶ projectiveBundle S E) (U : S.Opens)
+    (e : Γ(E, U)) :
+    g ⁻¹ᵁ basicOpen S E U e =
+      ((Scheme.Modules.pullback g).obj (twistingSheaf S E 1).obj).nonvanishingLocus
+        (g.pullbackSections _ _ (tautologicalSection S E U e)) :=
+  (g.nonvanishingLocus_pullbackSections _).symm
+
+/-- **Tautological sections restrict.** Restricting `τ(e)` from `π⁻¹ U` to `π⁻¹ U'`, along an
+inclusion `U' ⟶ U`, gives the tautological section of the restriction of `e` to `U'`. -/
+@[simp]
+theorem tautologicalSection_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
+    (twistingSheaf S E 1).obj.presheaf.map
+        ((TopologicalSpace.Opens.map (projection S E).base).map i).op
+        (tautologicalSection S E U e) =
+      tautologicalSection S E U' (E.presheaf.map i.op e) := by
+  rw [tautologicalSection_def, tautologicalSection_def, ← Scheme.Modules.Hom.naturality_apply]
+  exact congrArg ((universalQuotient S E).app _)
+    (Scheme.Hom.pullbackSections_restrict _ _ _ i e)
+
+/-- **Standard opens restrict.** The standard open of the restriction of `e` to `U'`, along an
+inclusion `U' ⟶ U`, is the part of `D₊(e)` lying over `U'`. -/
+@[simp]
+theorem basicOpen_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
+    basicOpen S E U' (E.presheaf.map i.op e) = projection S E ⁻¹ᵁ U' ⊓ basicOpen S E U e := by
+  rw [basicOpen_def, ← tautologicalSection_res, Scheme.Modules.nonvanishingLocus_map,
+    basicOpen_def]
+
+/-- **The tautological section is `e / 1` on the chart.** Over an affine open `U` of `S`, the
+tautological section `τ(e)` corresponds, on the chart `Proj (Sym Γ(E, U))`, to the section `e / 1`
+of its twisting sheaf `𝒪(1)` given by the image of `e` in degree one. -/
+theorem π_app_tautologicalSection (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
+    (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).app _
+        (tautologicalSection S E U.toOpens e) =
+      Proj.toTwistingSheaf _ Nat.cast_one
+        (colimit.ι (symAlg S E).relativeProjGluingData.functor U ⁻¹ᵁ
+          (projection S E ⁻¹ᵁ U.toOpens))
+        (chartDegreeOne S E U e) := by
+  have h := π_app_universalQuotient_app_pullbackSectionsLE S E U e
+    (le_refl (projection S E ⁻¹ᵁ U.toOpens))
+  rwa [Scheme.Hom.pullbackSectionsLE_self] at h
+
+/-- **Standard opens are standard opens of the charts.** Over an affine open `U` of `S`, the
+standard open `D₊(e)` of `P(E)` is the image, under the chart `Proj (Sym Γ(E, U)) ⟶ P(E)`, of the
+standard open of the image of `e` in degree one. -/
+theorem basicOpen_eq_image (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
+    basicOpen S E U.toOpens e =
+      (symAlg S E).relativeProjCover.f U ''ᵁ
+        Proj.basicOpen _ (chartDegreeOne S E U e).val := by
+  let ι : Proj ((symAlg S E).gradedSectionsGrading U.toOpens) ⟶ projectiveBundle S E :=
+    (symAlg S E).relativeProjCover.f U
+  have : IsOpenImmersion ι := (symAlg S E).isOpenImmersion_relativeProjCover_f U
+  let N := Proj.twistingSheaf ((symAlg S E).gradedSectionsGrading U.toOpens) 1
+  -- the pullback of `𝒪(1)` to the chart is the twisting sheaf `𝒪(1)` of the chart
+  let ψ : (Scheme.Modules.pullback ι).obj (twistingSheaf S E 1).obj ⟶ N :=
+    ((Scheme.Modules.pullbackPushforwardAdjunction ι).homEquiv _ N).symm
+      (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U)
+  have : IsIso ψ := (symAlg S E).isIso_homEquiv_symm_π 1 U
+  have hcover := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _
+    (CommMon.isGeneratedInDegreeOne_iff.mp
+      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens U.property)
+  have : SheafOfModules.isInvertible _ N :=
+    Proj.isInvertible_twistingSheaf_of_iSup_eq_top _ (fun i ↦ i.property) hcover 1
+  have hrange : projection S E ⁻¹ᵁ U.toOpens = ι.opensRange :=
+    (symAlg S E).relativeProjToBase_preimage U
+  have htop : ι ⁻¹ᵁ (projection S E ⁻¹ᵁ U.toOpens) = ⊤ :=
+    top_le_iff.mp fun x _ ↦ hrange.ge ⟨x, rfl⟩
+  -- the preimage of `D₊(e)` in the chart is the standard open of `e / 1`
+  have hpre : ι ⁻¹ᵁ basicOpen S E U.toOpens e = Proj.basicOpen _
+      (chartDegreeOne S E U e).val := by
+    rw [basicOpen, ← ι.nonvanishingLocus_pullbackSections,
+      ← Scheme.Modules.nonvanishingLocus_hom_app (asIso ψ)]
+    have h₁ : (asIso ψ).hom.app _ (ι.pullbackSections _ _ (tautologicalSection S E U.toOpens e)) =
+        (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).app _
+          (tautologicalSection S E U.toOpens e) :=
+      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply ι ψ _ _).symm.trans
+        (congrArg (fun φ : (twistingSheaf S E 1).obj ⟶ (Scheme.Modules.pushforward ι).obj N ↦
+          φ.app (projection S E ⁻¹ᵁ U.toOpens) (tautologicalSection S E U.toOpens e))
+          (Equiv.apply_symm_apply _ _))
+    -- `τ(e)` is `e / 1` on the chart, the restriction of the global section `e / 1`
+    rw [h₁, π_app_tautologicalSection]
+    refine (congrArg N.nonvanishingLocus
+      (Proj.res_toTwistingSheaf _ (homOfLE le_top) _).symm).trans ?_
+    rw [Scheme.Modules.nonvanishingLocus_map]
+    refine (congrArg (_ ⊓ ·) (Proj.twistingSheaf.nonvanishingLocus_toTwistingSheaf _
+      (fun i ↦ i.property) hcover 1 (chartDegreeOne S E U e))).trans ?_
+    exact inf_eq_right.mpr (le_top.trans htop.ge)
+  -- `D₊(e)` lies in the image of the chart, so it is the image of its preimage
+  refine ((inf_eq_right.mpr (hrange ▸ basicOpen_le S E U.toOpens e)).symm.trans
+    (ι.image_preimage_eq_opensRange_inf _).symm).trans ?_
+  exact congrArg (ι ''ᵁ ·) hpre
+
+/-- **Standard opens over affine opens are affine.** -/
+theorem isAffineOpen_basicOpen (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
+    IsAffineOpen (basicOpen S E U.toOpens e) := by
+  rw [basicOpen_eq_image]
+  exact (Proj.isAffineOpen_basicOpen _ _ (chartDegreeOne S E U e).property
+    one_pos).image_of_isOpenImmersion (H := (symAlg S E).isOpenImmersion_relativeProjCover_f U) _
+
+/-- **The standard opens over affine opens cover the projective bundle.** Every point lies on a
+chart `Proj (Sym Γ(E, U))`, which is covered by the standard opens of its elements of degree one,
+and these are the images of sections of `E` over `U`. -/
+theorem iSup_basicOpen_eq_top :
+    ⨆ (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)), basicOpen S E U.toOpens e = ⊤ := by
+  refine top_le_iff.mp fun x _ ↦ ?_
+  obtain ⟨U, y, rfl⟩ : ∃ U : S.AffineZariskiSite, ∃ y : Proj ((symAlg S E).gradedSectionsGrading
+      U.toOpens), (symAlg S E).relativeProjCover.f U y = x :=
+    (symAlg S E).relativeProjCover.exists_eq x
+  obtain ⟨⟨b, hb⟩, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
+      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens
+        U.property)).ge (Set.mem_univ y))
+  obtain ⟨e, he⟩ := chartDegreeOne_surjective S E U ⟨b, hb⟩
+  refine TopologicalSpace.Opens.mem_iSup.mpr ⟨U, TopologicalSpace.Opens.mem_iSup.mpr ⟨e, ?_⟩⟩
+  rw [basicOpen_eq_image, he]
+  exact ⟨y, hy, rfl⟩
+
+end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

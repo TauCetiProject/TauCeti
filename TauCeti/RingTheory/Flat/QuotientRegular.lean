@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Tensor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.RingTheory.OrderOfVanishing.Basic
+import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Flat.Extensions
 
@@ -116,9 +117,8 @@ theorem isSMulRegular_one_tmul_of_quotient_span_singleton {g : B}
     (S : Type w) [Semiring S] [Algebra R S] :
     IsSMulRegular (S ⊗[R] B) ((1 : S) ⊗ₜ[R] g) := by
   let _ : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
-  simpa only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
-    LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def] using
-    lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S
+  exact (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective S g).mpr
+    (lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S)
 
 /-! ### Universal regularity gives a flat quotient -/
 
@@ -152,7 +152,7 @@ theorem quotient_span_singleton_iff_forall_lTensor_mulLeft_injective [Flat R B] 
     intro I _
     let e := (ULift.moduleEquiv : ULift.{w} (R ⧸ I) ≃ₗ[R] (R ⧸ I)).rTensor B
     rw [← EquivLike.injective_comp e]
-    simpa only [e, ← LinearEquiv.coe_coe, ← LinearMap.coe_comp, LinearEquiv.coe_rTensor,
+    simpa only [e, ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, LinearEquiv.coe_rTensor,
       LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor] using
       e.injective.comp (h (ULift.{w} (R ⧸ I)))
 
@@ -178,8 +178,8 @@ theorem quotient_span_singleton_iff_forall_isSMulRegular_one_tmul [Flat R B] (g 
       (Equiv.isSMulRegular_congr (e := e.toEquiv)
         (r := (1 : ULift.{w} (R ⧸ I)) ⊗ₜ[R] g) fun x ↦ by
           simp [e, smul_eq_mul]).mp (h (ULift.{w} (R ⧸ I)))
-    simpa only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
-      LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def] using hregular
+    exact (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective
+      (R ⧸ I) g).mp hregular
 
 end Module.Flat
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.AlgebraicTopology.Singular.Straightening
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 
 /-!
 # The hyperboloid model and straight simplices
@@ -20,7 +21,9 @@ Equip `ℝ × E`, for a real normed space `E`, with the Minkowski square norm
 When `E` is an inner product space of dimension `n`, the hyperboloid with the metric induced by
 the Minkowski form is hyperbolic `n`-space, its geodesics are its intersections with planes
 through the origin, and its isometries are the linear maps of `ℝ × E` preserving the Minkowski
-form and the future cone.
+form and the future cone. By `Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg`, the
+future cone consists of the timelike vectors that pair negatively with the standard time vector
+`(1, 0)` under `TauCeti.minkowskiForm`.
 
 Spatial projection is a global homeomorphism from this hyperboloid to `E`, with inverse
 `x ↦ (√(1 + ‖x‖²), x)` (`Hyperboloid.parametrization`). These coordinates use the existing
@@ -43,6 +46,13 @@ property of straightening that the Gromov–Thurston proportionality theorem use
 straightening descend to singular chains of a closed hyperbolic manifold, the quotient of the
 hyperboloid by a discrete group of isometries; neither that descent nor the identification of
 the hyperboloid with other models of hyperbolic space is carried out here.
+
+For inner product spaces, `TauCeti.neg_minkowskiForm_pos_of_mem_futureCone` gives positivity of
+the negative Minkowski pairing on the open future cone, and
+`TauCeti.mem_hyperboloid_iff_neg_minkowskiForm_pos` singles out the upper sheet among the vectors
+of Minkowski square norm `1`.
+`Hyperboloid.one_le_neg_minkowskiForm` and `Hyperboloid.neg_minkowskiForm_eq_one_iff` give the
+reverse Cauchy–Schwarz inequality and its equality criterion.
 
 ## References
 
@@ -93,6 +103,16 @@ lemma mem_futureCone {v : ℝ × E} : v ∈ futureCone E ↔ ‖v.2‖ < v.1 :=
 lemma minkowskiNormSq_pos {v : ℝ × E} (hv : v ∈ futureCone E) : 0 < minkowskiNormSq v := by
   rw [minkowskiNormSq_def, sub_pos]
   exact pow_lt_pow_left₀ hv (norm_nonneg _) two_ne_zero
+
+-- Not a `simp` lemma: `mem_futureCone` already gives the normal form for cone membership.
+/-- A vector belongs to `futureCone` exactly when it is timelike for `minkowskiForm` and pairs
+negatively with the standard time vector `(1, 0)`. -/
+theorem _root_.Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg
+    [InnerProductSpace ℝ E] (v : ℝ × E) :
+    v ∈ futureCone E ↔
+      (minkowskiForm E).IsTimelike v ∧ minkowskiForm E v (1, 0) < 0 := by
+  rw [mem_futureCone, ← v.isTimelike_minkowskiForm_and_fst_pos_iff]
+  simp
 
 variable (E) in
 /-- The upper sheet `{(t, x) | t > 0, t² - ‖x‖² = 1}` of the unit hyperboloid in `ℝ × E`: for an
@@ -151,6 +171,73 @@ def parametrization : E ≃ₜ hyperboloid E where
     parametrization.symm p = (p : ℝ × E).2 := (rfl)
 
 end Hyperboloid
+
+/-! ### The reverse Cauchy–Schwarz inequality -/
+
+section InnerProduct
+
+variable [InnerProductSpace ℝ E] {v w : ℝ × E}
+
+/-- The negative Minkowski pairing of two vectors of the open future cone is positive. -/
+theorem neg_minkowskiForm_pos_of_mem_futureCone (hv : v ∈ futureCone E)
+    (hw : w ∈ futureCone E) : 0 < -minkowskiForm E v w := by
+  have hvc := mem_futureCone.mp hv
+  have hwc := mem_futureCone.mp hw
+  rw [minkowskiForm_apply]
+  linarith [real_inner_le_norm v.2 w.2,
+    mul_lt_mul'' hvc hwc (norm_nonneg _) (norm_nonneg _)]
+
+/-- A vector is on the upper hyperboloid exactly when it has Minkowski square norm `1` and
+strictly negative Minkowski pairing with a given vector of the open future cone, equivalently
+`0 < -minkowskiForm E v w`. -/
+theorem mem_hyperboloid_iff_neg_minkowskiForm_pos (hv : v ∈ futureCone E) :
+    w ∈ hyperboloid E ↔ minkowskiNormSq w = 1 ∧ 0 < -minkowskiForm E v w := by
+  refine ⟨fun hw ↦ ⟨(mem_hyperboloid.mp hw).2,
+    neg_minkowskiForm_pos_of_mem_futureCone hv (hyperboloid_subset_futureCone hw)⟩,
+    fun ⟨hw, hvw⟩ ↦ mem_hyperboloid.mpr ⟨?_, hw⟩⟩
+  -- Otherwise `-w` lies on the upper sheet and pairs with `v` with the opposite sign.
+  by_contra! h
+  have hw0 : w.1 ≠ 0 := by
+    rw [minkowskiNormSq_def] at hw
+    exact fun h0 ↦ by rw [h0] at hw; nlinarith [sq_nonneg ‖w.2‖]
+  have hneg : -w ∈ hyperboloid E := by
+    refine mem_hyperboloid.mpr ⟨by simpa using lt_of_le_of_ne h hw0, ?_⟩
+    simpa [minkowskiNormSq_def] using hw
+  have := neg_minkowskiForm_pos_of_mem_futureCone hv (hyperboloid_subset_futureCone hneg)
+  simp only [map_neg] at this
+  linarith
+
+/-- Points of the upper hyperboloid satisfy the reverse Cauchy–Schwarz inequality. -/
+theorem Hyperboloid.one_le_neg_minkowskiForm (hv : v ∈ hyperboloid E)
+    (hw : w ∈ hyperboloid E) : 1 ≤ -minkowskiForm E v w := by
+  obtain ⟨hv0, hv1⟩ := mem_hyperboloid.mp hv
+  obtain ⟨hw0, hw1⟩ := mem_hyperboloid.mp hw
+  rw [minkowskiNormSq_def] at hv1 hw1
+  rw [minkowskiForm_apply]
+  -- `(v₁ w₁)² = (1 + ‖v₂‖²)(1 + ‖w₂‖²) ≥ (1 + ‖v₂‖ ‖w₂‖)²` and `⟪v₂, w₂⟫ ≤ ‖v₂‖ ‖w₂‖`
+  nlinarith [real_inner_le_norm v.2 w.2, mul_pos hv0 hw0, sq_nonneg (‖v.2‖ - ‖w.2‖),
+    mul_nonneg (norm_nonneg v.2) (norm_nonneg w.2)]
+
+/-- On the upper hyperboloid, the negative Minkowski pairing is `1` exactly at equal points. -/
+theorem Hyperboloid.neg_minkowskiForm_eq_one_iff (hv : v ∈ hyperboloid E)
+    (hw : w ∈ hyperboloid E) : -minkowskiForm E v w = 1 ↔ v = w := by
+  obtain ⟨hv0, hv1⟩ := mem_hyperboloid.mp hv
+  obtain ⟨hw0, hw1⟩ := mem_hyperboloid.mp hw
+  rw [minkowskiNormSq_def] at hv1 hw1
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [← h, minkowskiForm_apply_self]; linarith⟩
+  rw [minkowskiForm_apply] at h
+  have hcs := real_inner_le_norm v.2 w.2
+  have hab := mul_nonneg (norm_nonneg v.2) (norm_nonneg w.2)
+  -- Equality forces `v₁ w₁ = 1 + ‖v₂‖ ‖w₂‖`, hence `‖v₂‖ = ‖w₂‖` and `v₁ = w₁`.
+  have htw : v.1 * w.1 = 1 + ‖v.2‖ * ‖w.2‖ := by
+    nlinarith [mul_pos hv0 hw0, sq_nonneg (‖v.2‖ - ‖w.2‖)]
+  have hnorm : ‖v.2‖ = ‖w.2‖ := by nlinarith [sq_nonneg (‖v.2‖ - ‖w.2‖)]
+  have h1 : v.1 = w.1 := by nlinarith [hnorm]
+  -- and then equality in Cauchy–Schwarz gives `‖v₂ - w₂‖ = 0`
+  have h2 : ‖v.2 - w.2‖ ^ 2 = 0 := by rw [norm_sub_sq_real]; nlinarith [hnorm]
+  exact Prod.ext h1 (sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h2)))
+
+end InnerProduct
 
 variable [NormedSpace ℝ E]
 

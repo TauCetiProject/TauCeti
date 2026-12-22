@@ -75,6 +75,7 @@ onto the full weight-`(γ - λ)` fibre over `μ` (`fixedIntegerHiveEquivGTPatter
   `TauCeti.Hive.gt_completion_of_uniform_input_gap`, `TauCeti.Hive.exists_stable_gt_equiv`:
   automatic completion and full fibre equivalence in the stable range.
 * `TauCeti.Hive.isGTCompletable_two_iff`, `TauCeti.Hive.hiveCount_two_productBoundary`,
+  `TauCeti.Hive.hiveCount_two_std_dual_adjoint`, `TauCeti.Hive.hiveCount_two_std_dual_two_neg_two`,
   `TauCeti.Hive.hiveCount_three_zero_adjoint_zero`: low-rank classifications and concrete counts.
 
 ## References
@@ -210,6 +211,23 @@ theorem rowWeight_toGTPattern_of_productBoundary {lam μ γ : DominantWeight n} 
     (hb : h.boundary = productBoundary lam μ γ) : h.toGTPattern.rowWeight = γ.val - lam.val := by
   have hb2 : h.boundaryWeight 2 = γ.dual := Subtype.ext (by simp [coe_boundaryWeight, hb])
   rw [h.rowWeight_toGTPattern, hb2, DominantWeight.dual_dual, hb, productBoundary_zero]
+
+/-- If an integer hive has boundary `(λ, μ, γ*)`, then every entry of `γ - λ` lies between the last
+entry `μₙ` and the first entry `μ₁` of `μ`. -/
+theorem sub_mem_Icc_of_productBoundary {lam μ γ : DominantWeight n} {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (k : Fin n) :
+    γ.val k - lam.val k ∈
+      Set.Icc (μ.val ⟨n - 1, by have := k.isLt; omega⟩) (μ.val ⟨0, by have := k.isLt; omega⟩) := by
+  have hk := h.toGTPattern.rowWeight_mem_Icc k
+  rwa [topRow_toGTPattern_of_productBoundary hb, rowWeight_toGTPattern_of_productBoundary hb] at hk
+
+/-- If an integer hive has boundary `(λ, μ, γ*)` with `μ` polynomial, then `λ ≤ γ` entrywise. -/
+theorem le_of_productBoundary_of_isPolynomial {lam μ γ : DominantWeight n} {h : IntegerHive n}
+    (hb : h.boundary = productBoundary lam μ γ) (hμ : μ.IsPolynomial) (k : Fin n) :
+    lam.val k ≤ γ.val k := by
+  have hk := (sub_mem_Icc_of_productBoundary hb k).1
+  have := (μ.isPolynomial_def.mp hμ) ⟨n - 1, by have := k.isLt; omega⟩
+  linarith
 
 /-- Inverse chart formula `TauCeti.prefixSum j lam.1 + ∑ k ∈ Finset.range i, P k j` reconstructing
 the hive value at `(i, j)` (`0 ≤ i ≤ j ≤ n`) from the side-`0` dominant weight `lam` and a
@@ -648,6 +666,13 @@ def fixedIntegerHiveShiftEquiv (lam μ γ : DominantWeight n) (a b : ℤ) :
     ⇑((fixedIntegerHiveShiftEquiv lam μ γ a b).symm h).val = ⇑h.val - ⇑(affine n a (a + b)) := by
   rw [eq_sub_iff_add_eq, ← coe_add, ← fixedIntegerHiveShiftEquiv_apply_coe, Equiv.apply_symm_apply]
 
+/-- Determinant shifts act on the hive's Gelfand–Tsetlin pattern by `GTPattern.shift b`. -/
+theorem toGTPattern_fixedIntegerHiveShiftEquiv (lam μ γ : DominantWeight n) (a b : ℤ)
+    (h : FixedIntegerHive (productBoundary lam μ γ)) :
+    (fixedIntegerHiveShiftEquiv lam μ γ a b h).val.toGTPattern =
+      h.val.toGTPattern.shift b := by
+  simp [GTPattern.shift_eq_add_const]
+
 /-- Determinant shifts of the inputs by `a, b` and of the output by `a + b` preserve hive
 counts. -/
 theorem hiveCount_productBoundary_shift (lam μ γ : DominantWeight n) (a b : ℤ) :
@@ -655,6 +680,28 @@ theorem hiveCount_productBoundary_shift (lam μ γ : DominantWeight n) (a b : �
       hiveCount (productBoundary lam μ γ) := by
   simp only [← natCard_fixedIntegerHive]
   exact (Nat.card_congr (fixedIntegerHiveShiftEquiv lam μ γ a b)).symm
+
+/-- Signed rank-`2` check: `λ = (1, 0), μ = (0, -1), γ = (0, 0)` has `hiveCount = 1`
+(the trivial invariant in `V ⊗ V*`), whereas truncating negative entries to `0` would give
+`((1, 0), (0, 0), (0, 0))` with `hiveCount = 0`. -/
+theorem hiveCount_two_std_dual_triv :
+    hiveCount (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, -1], by decide⟩ ⟨![0, 0], by decide⟩) = 1
+      ∧ hiveCount
+        (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, 0], by decide⟩ ⟨![0, 0], by decide⟩) = 0 := by
+  let lam : DominantWeight 2 := ⟨![1, 0], by decide⟩
+  let μ : DominantWeight 2 := ⟨![0, -1], by decide⟩
+  let γ : DominantWeight 2 := ⟨![0, 0], by decide⟩
+  constructor
+  · have hsh : productBoundary (lam.shift 0) (μ.shift 1) (γ.shift (0 + 1)) =
+        productBoundary ⟨![1, 0], by decide⟩ ⟨![1, 0], by decide⟩ ⟨![1, 1], by decide⟩ := by
+      ext s i
+      fin_cases s <;> fin_cases i <;>
+        simp [productBoundary_zero, productBoundary_one, productBoundary_two, lam, μ, γ]
+    rw [← hiveCount_productBoundary_shift lam μ γ 0 1, hsh]
+    exact hiveCount_two_std_std_det
+  · refine hiveCount_eq_zero_iff.mpr ⟨fun ⟨_, hb⟩ => ?_⟩
+    have hsum := sum_eq_of_productBoundary hb
+    simp [Fin.sum_univ_two] at hsum
 
 /-- **Gelfand–Tsetlin reconstruction criterion**: a pattern `P` with top row `μ` and weight
 `γ - λ` is the difference pattern of a hive with boundary `productBoundary lam μ γ` (realized via
@@ -1004,6 +1051,23 @@ theorem hiveCount_two_productBoundary (lam μ γ : DominantWeight 2) :
   rw [heq, GTPattern.card_topRow_rowWeight_two μ.val (γ.val - lam.val)]
   simp only [Pi.sub_apply, max_le_iff]; split_ifs <;> omega
 
+/-- Rank-`2` hive classification for `λ = μ = (1, 0)`: `hiveCount (productBoundary λ μ γ)` is `1`
+for `γ = (2, 0)` and `γ = (1, 1)`, and `0` for every other dominant weight `γ`. -/
+theorem hiveCount_two_std_std_eq (γ : DominantWeight 2) :
+    hiveCount (productBoundary ⟨![1, 0], by decide⟩ ⟨![1, 0], by decide⟩ γ) =
+      if γ = ⟨![2, 0], by decide⟩ ∨ γ = ⟨![1, 1], by decide⟩ then 1 else 0 := by
+  rw [hiveCount_two_productBoundary]
+  refine if_congr ?_ rfl rfl
+  have hanti : γ.val 1 ≤ γ.val 0 := γ.antitone (by decide)
+  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one]
+  constructor
+  · rintro ⟨_, _, _⟩
+    rcases (by omega : (γ.val 0 = 2 ∧ γ.val 1 = 0) ∨ (γ.val 0 = 1 ∧ γ.val 1 = 1)) with
+      ⟨h0, h1⟩ | ⟨h0, h1⟩
+    · exact Or.inl (Subtype.ext (funext fun i => by fin_cases i <;> assumption))
+    · exact Or.inr (Subtype.ext (funext fun i => by fin_cases i <;> assumption))
+  · rintro (rfl | rfl) <;> simp
+
 /-- Rank-`2` exclusion outside the stable range: although the weight-`(1, 1)` Gelfand–Tsetlin fibre
 over `μ = (2, 0)` has cardinality `1` (`GTPattern.card_topRow_rowWeight_two_two_zero_one_one`), the
 remaining rhombus inequality `λ₁ + μ₀ ≤ γ₀` (`2 ≤ 1`) fails at `λ = (0, 0)` and `γ = (1, 1)`. -/
@@ -1051,6 +1115,18 @@ theorem hiveCount_three_zero_adjoint_zero :
   simp only [gtCompletion_zero_dominantWeight, Nat.reduceAdd, Finset.sum_range_zero,
     Finset.sum_range_one, zero_add, h03, hP01] at h00 h01
   omega
+
+/-- Rank-`2` signed check: `productBoundary (1, 0) (0, -1) (1, -1)` has hive count `1`. -/
+theorem hiveCount_two_std_dual_adjoint :
+    hiveCount
+      (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, -1], by decide⟩ ⟨![1, -1], by decide⟩) = 1 := by
+  rw [hiveCount_two_productBoundary]; decide
+
+/-- Rank-`2` signed exclusion check: `productBoundary (1, 0) (0, -1) (2, -2)` has hive count `0`. -/
+theorem hiveCount_two_std_dual_two_neg_two :
+    hiveCount
+      (productBoundary ⟨![1, 0], by decide⟩ ⟨![0, -1], by decide⟩ ⟨![2, -2], by decide⟩) = 0 := by
+  rw [hiveCount_two_productBoundary]; decide
 
 end LowRankAndChecks
 

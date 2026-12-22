@@ -181,7 +181,7 @@ theorem kernelOfMatrix_coefficientComparison_apply (Q : ι₁ → ι₂ → ι�
   rw [kernelOfMatrix_apply, coefficientComparison_apply, coeff_map]
   refine finsum_mem_congr ?_ fun _ _ => rfl
   ext A
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, AddMonoidHom.neg_apply,
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, neg_apply,
     neg_eq_iff_eq_neg, neg_sub]
   exact iff_of_eq (congrArg _ (by abel))
 
@@ -671,7 +671,7 @@ theorem novikovTrilinearOfMatrix_coefficientComparison_mem_map_cochain_gradeBy {
   obtain ⟨A, hA, rfl⟩ := support_coefficientComparison_subset q hq _ hγK
   rw [← map_add, ← map_add, ← map_add]
   congr 1
-  rw [hμ₀, hμ₁, hμ₂, hμ₃, map_add, map_add, map_add, AddMonoidHom.neg_apply, map_neg]
+  rw [hμ₀, hμ₁, hμ₂, hμ₃, map_add, map_add, map_add, neg_apply, map_neg]
   linarith [hK i j k l A hA]
 
 /-- The trilinear map of rigid homotopy counts has degree `-1` on capped generators regraded by

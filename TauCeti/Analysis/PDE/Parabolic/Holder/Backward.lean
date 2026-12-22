@@ -41,6 +41,10 @@ terminal-value problem.
   from the terminal time has the negated time derivative as its ordinary derivative.
 * `TauCeti.ParabolicC2HolderSpace.parabolicOperatorL_compLipschitzL_euclidean`: reversing the
   scalar coefficients in time commutes with assembling the Euclidean operator.
+* `TauCeti.ParabolicC2HolderSpace.continuous_euclideanBackwardParabolicOperatorL`: the Euclidean
+  backward operator depends continuously on its coefficients in operator norm, being the forward
+  operator with negated coefficients
+  (`euclideanBackwardParabolicOperatorL_eq_euclideanParabolicOperatorL_neg`).
 * `TauCeti.ParabolicC2HolderSpace.euclideanBackwardParabolicOperatorL` with the terminal-value
   bounds `le_exp_mul_mul_add_mul_of_le_euclideanBackwardParabolicOperatorL`,
   `abs_le_exp_mul_mul_add_mul_of_abs_euclideanBackwardParabolicOperatorL_le` and uniqueness
@@ -198,8 +202,8 @@ theorem bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff :
     funext u
     apply Prod.ext <;>
       simp only [Function.comp_apply, ContinuousLinearMap.prod_apply, initialDataL_fst,
-        initialDataL_snd, spatialTraceL_apply, hΦ, parabolicOperatorL_timeReverseLIE,
-        spatialTrace_timeReverseLIE_left, R]
+        initialDataL_snd, hΦ, parabolicOperatorL_timeReverseLIE,
+        spatialTraceL_timeReverseLIE_left, R]
   rw [← Function.Bijective.of_comp_iff' hΦb, ← hcomp,
     Function.Bijective.of_comp_iff _ (timeReverseLIE T ha hb).bijective]
 
@@ -299,6 +303,28 @@ theorem euclideanBackwardParabolicOperatorL_apply
         (EuclideanSpace.single j 1) + ∑ i, b i p * spatialFDerivL u p (EuclideanSpace.single i 1) +
         c p * u p) := by
   simp [euclideanBackwardParabolicOperatorL]
+
+/-- The backward operator is the forward operator with negated coefficients:
+`∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = ∂ₜu - (-aⁱʲ) ∂ᵢ∂ⱼu - (-bⁱ) ∂ᵢu - (-c) u`. -/
+theorem euclideanBackwardParabolicOperatorL_eq_euclideanParabolicOperatorL_neg
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
+    {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
+    {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ} :
+    euclideanBackwardParabolicOperatorL (ht := ht) hα a b c =
+      euclideanParabolicOperatorL hα (-a) (-b) (-c) := by
+  ext u p
+  simp [Finset.sum_neg_distrib]
+  ring
+
+/-- The Euclidean backward parabolic operator depends continuously on its scalar coefficients, in
+operator norm. -/
+theorem continuous_euclideanBackwardParabolicOperatorL :
+    Continuous fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) ×
+        (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) ×
+        HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ ↦
+      euclideanBackwardParabolicOperatorL (ht := ht) hα abc.1 abc.2.1 abc.2.2 := by
+  simp_rw [euclideanBackwardParabolicOperatorL_eq_euclideanParabolicOperatorL_neg]
+  exact (continuous_euclideanParabolicOperatorL hα).comp continuous_neg
 
 /-- **Time reversal of the Euclidean backward operator.** With `R (x, s) = (x, T - s)` and
 `v = u ∘ R`, the forward operator with the reversed coefficients `aⁱʲ ∘ R`, `bⁱ ∘ R`, `c ∘ R`

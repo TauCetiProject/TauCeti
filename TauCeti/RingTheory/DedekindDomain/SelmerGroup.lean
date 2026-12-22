@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
@@ -15,17 +16,17 @@ import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 
 Mathlib's `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero` is the `v`-adic valuation
 restricted to `Kˣ`, valued in `Multiplicative ℤ` rather than `ℤₘ₀`, and Mathlib relates it to
-`valuation` only through the coercion `valuationOfNeZero_eq`. This file adds the triviality
-criterion in the uncoerced form, and the corresponding criterion one level up, on the quotient
-`Kˣ ⧸ (Kˣ)ⁿ` where the Selmer group `K⟮S, n⟯` lives: there triviality of `valuationOfNeZeroMod`
-is divisibility by `n` of the valuation. That second criterion is what turns membership in
-`IsDedekindDomain.selmerGroup` from a statement about a quotient into an arithmetic condition on
-a representative.
+`valuation` through `valuationOfNeZero_eq` and `valuationOfNeZero_eq_iff`; one level up, on the
+quotient `Kˣ ⧸ (Kˣ)ⁿ` where the Selmer group `K⟮S, n⟯` lives, Mathlib's
+`valuationOfNeZeroMod_mk_eq_one_iff` turns membership in `IsDedekindDomain.selmerGroup` into an
+arithmetic condition on a representative. This file adds divisibility and finiteness complements
+to that criterion, and transports the valuation mod `n` along ring isomorphisms.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`: the class of a unit
-  has trivial `v`-adic `valuationOfNeZeroMod n` exactly when `n` divides its `v`-adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_ringEquivOfRingEquiv`,
+  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_equivOfRingEquiv`: the valuation mod `n`
+  transports along a ring isomorphism of Dedekind domains.
 * `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`: if the `v`-adic valuation of
   a unit is the `n`-th power of that of another unit, then `n` divides its `v`-adic order.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOfPred_valuation_ne_one`: a nonzero element has
@@ -34,12 +35,12 @@ a representative.
 Michael Stoll's elliptic-curves formalisation
 (`github.com/MichaelStollBayreuth/EllipticCurves`, at commit `66889eada51a`, Apache 2.0, by
 Michael Stoll) reaches for a
-`HeightOneSpectrum.valuationOfNeZero_eq_iff` in this role; no such lemma exists at our Mathlib
-pin, so it and its `m = 1` case `valuationOfNeZero_eq_one_iff` are supplied in
-`TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean`, which this file imports — they are
-generic, and the completion API needs them without needing the Selmer groups below.
-`valuationOfNeZeroMod_mk_eq_one_iff`, `dvd_toAdd_valuationOfNeZero` and
-`finite_setOfPred_valuation_ne_one` are adapted from that source's
+`HeightOneSpectrum.valuationOfNeZero_eq_iff` in this role; Mathlib now provides it, and its
+`m = 1` case `valuationOfNeZero_eq_one_iff` is supplied in
+`TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean`, which this file imports — it is
+generic, and the completion API needs it without needing the Selmer groups below.
+`dvd_toAdd_valuationOfNeZero` and `finite_setOfPred_valuation_ne_one` are adapted from that
+source's
 `EllipticCurves/Mathlib/Basic.lean`. Following this repository's convention for adapted material,
 the upstream authorship is credited here rather than in the copyright header.
 -/
@@ -50,24 +51,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- The class of a unit `u` in `Kˣ ⧸ (Kˣ)ⁿ` has trivial `v`-adic valuation mod `n` exactly when
-`n` divides the `v`-adic valuation of `u`. Membership in `IsDedekindDomain.selmerGroup` is the
-conjunction of these conditions over the primes away from `S`, so this is what expresses that
-membership as an arithmetic condition on a representative. -/
-@[simp]
-theorem valuationOfNeZeroMod_mk_eq_one_iff (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
-      (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  -- `erw`, not `rw`, for the reason Mathlib records at `valuationOfNeZeroMod` itself: that
-  -- definition passes between `Multiplicative (ℤ ⧸ _)` and `Multiplicative ℤ ⧸ _` by defeq, so
-  -- the two `MonoidHom`s are not syntactically composable. Mathlib's own
-  -- `valuation_of_unit_mod_eq` unfolds it the same way.
-  erw [valuationOfNeZeroMod, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, EmbeddingLike.map_eq_one_iff]
-  refine (QuotientGroup.eq_one_iff _).trans ?_
-  rw [Multiplicative.mem_toSubgroup, AddSubgroup.mem_zmultiples_iff]
-  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [← hk]; ring⟩, fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; ring⟩⟩
 
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
 `v`-adic order of `u` is divisible by `n`. -/
@@ -91,6 +74,38 @@ theorem finite_setOfPred_valuation_ne_one {x : K} (hx : x ≠ 0) :
       one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
     exact h
   · exact .inl h
+
+section RingEquivTransport
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K']
+
+/-- **The modulo-`n` adic valuation transports along a ring isomorphism.** Pushing a power class
+in `Kˣ ⧸ (powMonoidHom n).range` along `IsFractionRing.ringEquivOfRingEquiv e` commutes with
+taking the modulo-`n` valuation at `w` when `w` is the image of `v` under `e`. -/
+theorem valuationOfNeZeroMod_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (n : ℕ)
+    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
+    w.valuationOfNeZeroMod n
+        (QuotientGroup.congrRangePowMonoidHom
+          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
+      v.valuationOfNeZeroMod n x := by
+  induction x using QuotientGroup.induction_on with
+  | H u =>
+    rw [QuotientGroup.congrRangePowMonoidHom_mk, valuationOfNeZeroMod_mk, valuationOfNeZeroMod_mk,
+      valuationOfNeZero_ringEquivOfRingEquiv e hvw]
+
+/-- **The modulo-`n` adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
+theorem valuationOfNeZeroMod_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (n : ℕ)
+    (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :
+    (equivOfRingEquiv e v).valuationOfNeZeroMod n
+        (QuotientGroup.congrRangePowMonoidHom
+          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n x) =
+      v.valuationOfNeZeroMod n x :=
+  valuationOfNeZeroMod_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) n x
+
+end RingEquivTransport
 
 end IsDedekindDomain.HeightOneSpectrum
 

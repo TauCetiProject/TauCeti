@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # The polynomials in `z` of degree `< n` as a copy of `ℂⁿ`
@@ -34,8 +34,8 @@ variable {T : ℝ} [Fact (0 < T)]
 
 /-- The Fourier monomials `z⁰, …, z^{n-1}` are orthonormal in `L²(AddCircle T)`. -/
 theorem orthonormal_fourierLp_fin (n : ℕ) :
-    Orthonormal ℂ fun j : Fin n ↦ fourierLp (T := T) 2 (j : ℤ) :=
-  orthonormal_fourier.comp _ fun i j h ↦ Fin.ext (by exact_mod_cast h)
+    Orthonormal ℂ fun j : Fin n ↦ AddCircle.fourierLp (T := T) 2 (j : ℤ) :=
+  AddCircle.orthonormal_fourier.comp _ fun i j h ↦ Fin.ext (by exact_mod_cast h)
 
 /-- The isometric embedding of `ℂⁿ` onto the polynomials in `z` of degree `< n`,
 `span {z⁰, …, z^{n-1}}`, in `L²(AddCircle T)`: the synthesis isometry of the orthonormal family
@@ -47,10 +47,11 @@ noncomputable abbrev fourierEmbedding (n : ℕ) :
 /-- The adjoint of `fourierEmbedding n` sends the Fourier monomial `zᵏ` to the basis vector `eₖ`
 when `0 ≤ k < n`, and to `0` otherwise. -/
 theorem adjoint_fourierEmbedding_fourierLp (n : ℕ) (k : ℤ) :
-    (fourierEmbedding (T := T) n).adjoint (fourierLp (T := T) 2 k) =
+    (fourierEmbedding (T := T) n).adjoint (AddCircle.fourierLp (T := T) 2 k) =
       if h : 0 ≤ k ∧ k < n then EuclideanSpace.single ⟨k.toNat, by omega⟩ 1 else 0 := by
   ext j
-  rw [Orthonormal.adjoint_synthesisMapIsometry_apply, orthonormal_iff_ite.mp orthonormal_fourier]
+  rw [Orthonormal.adjoint_synthesisMapIsometry_apply,
+      orthonormal_iff_ite.mp AddCircle.orthonormal_fourier]
   split_ifs with hjk h h
   · simp [← hjk]
   · omega
@@ -63,8 +64,9 @@ theorem adjoint_fourierEmbedding_fourierLp (n : ℕ) (k : ℤ) :
 /-- Multiplication by the Fourier monomial `zᵐ` sends `zᵏ` to `z^{m+k}`. -/
 @[simp]
 theorem continuousMapMultiplication_fourier_fourierLp (m k : ℤ) :
-    continuousMapMultiplication haarAddCircle (fourier m) (fourierLp (T := T) 2 k) =
-      fourierLp (T := T) 2 (m + k) := by
+    continuousMapMultiplication haarAddCircle (AddCircle.fourier m) (AddCircle.fourierLp (T := T) 2
+        k) =
+      AddCircle.fourierLp (T := T) 2 (m + k) := by
   rw [continuousMapMultiplication_apply, Lp.multiplicationOperator_apply]
   exact fourierLp_smul_fourierLp m k
 

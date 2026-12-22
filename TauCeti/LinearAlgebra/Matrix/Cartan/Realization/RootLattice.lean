@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Cone
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Lattice
 
@@ -48,6 +49,8 @@ generated for a finite index set, and consists of the elements of `Q₊` that li
 * `TauCeti.CartanRealization.linearIndependent_nat_root`: the simple roots are independent over
   `ℕ`, so `Q₊` is the natural span of an independent family.
 * `TauCeti.CartanRealization.isPointed_posRootCone`: `Q₊ ∩ (-Q₊) = 0`.
+* `TauCeti.CartanRealization.finite_setOf_mem_posRootCone_sub_mem`: only finitely many elements
+  of `Q₊` lie below a given weight.
 * `TauCeti.CartanRealization.isAddFG_posRootCone`: for a finite index set `Q₊` is finitely
   generated.
 * `TauCeti.CartanRealization.height_eq_sum`: `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ`.
@@ -108,6 +111,20 @@ theorem root_mem_posRootCone (i : I) : R.root i ∈ R.posRootCone :=
 theorem mem_posRootCone_iff [Fintype I] {φ : Dual K H} :
     φ ∈ R.posRootCone ↔ ∃ c : I → ℕ, ∑ i, c i • R.root i = φ :=
   Submodule.mem_span_range_iff_exists_fun ℕ
+
+/-- An element of the root lattice is an integral combination of the simple roots, written with
+coefficients in `K`. -/
+theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.rootLattice) :
+    ∃ f : I →₀ ℤ,
+      Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ :=
+  Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
+
+/-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
+written with coefficients in `K`. -/
+theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posRootCone) :
+    ∃ f : I →₀ ℕ,
+      Finsupp.linearCombination K R.root (f.mapRange (Nat.cast : ℕ → K) Nat.cast_zero) = φ :=
+  Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
 
 /-- The positive root cone lies in the root lattice. -/
 theorem posRootCone_le_rootLattice : R.posRootCone ≤ R.rootLattice.restrictScalars ℕ :=
@@ -189,6 +206,14 @@ theorem linearIndependent_nat_root : LinearIndependent ℕ R.root :=
 /-- **The positive root cone is pointed**: `Q₊ ∩ (-Q₊) = 0`, even for a singular matrix. -/
 theorem isPointed_posRootCone : R.posRootCone.toAddSubmonoid.IsPointed :=
   fun _ h h' ↦ R.linearIndependent_nat_root.eq_zero_of_mem_natSpan_of_neg_mem h h'
+
+/-- An element of `Q₊` has only finitely many elements of `Q₊` below it; a weight outside `Q₊`
+has none. -/
+theorem finite_setOf_mem_posRootCone_sub_mem (ν : Dual K H) :
+    {α | α ∈ R.posRootCone ∧ ν - α ∈ R.posRootCone}.Finite :=
+  ((R.linearIndependent_nat_root.finite_pairs_sub_mem_natSpan ν 0 0).image Prod.fst).subset
+    fun α ⟨hα, hνα⟩ ↦ ⟨(α, -α), ⟨R.posRootCone_def ▸ hνα, by simpa [posRootCone_def] using hα,
+      add_neg_cancel α⟩, rfl⟩
 
 /-- The **height** `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ` of an element of the positive root cone, the sum of its
 unique natural coordinates in the simple roots. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Coadjoint.Height
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The root plane of `so(3)`

@@ -48,12 +48,8 @@ theorem isGradedEulerAdmissible_gradedArrowSum (i : Q)
     IsGradedEulerAdmissible.{t} k (GradedModuleCat.shift (integerGrade k Q))
       (gradedArrowSum k Q i) Y := by
   let _ := integerGradedAlgebra k Q
-  let hF (a : (j : Q) × (i ⟶ j)) :
-      Module.Finite (pathAlgebra k Q) ((gradedVertexProjective k Q a.1).shiftObj 1) :=
-    (gradedFiniteProjectiveModules_iff.1
-      (gradedFiniteProjectiveModules_shiftObj
-        (gradedFiniteProjectiveModules_gradedVertexProjective k Q a.1) 1)).1
-  let _ : Module.Finite (pathAlgebra k Q) (gradedArrowSum k Q i) := inferInstance
+  let _ : Module.Finite (pathAlgebra k Q) (gradedArrowSum k Q i) :=
+    gradedFiniteModules_iff.mp (gradedFiniteModules_gradedArrowSum k Q i)
   exact isGradedEulerAdmissible_of_projective k _ _ Y
     ((GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj _ Y).of_equiv
       fun j ↦ (GradedModuleCat.homShiftPowEquiv (integerGrade k Q) _ Y j).symm)
@@ -80,17 +76,10 @@ internal support. -/
 theorem isGradedEulerAdmissible_gradedVertexSimple (i : Q)
     (Y : GradedModuleCat.{max u v w} (integerGrade k Q)) [Module.Finite k Y] :
     IsGradedEulerAdmissible.{t} k (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimple k Q i) Y := by
-  have hA : IsGradedEulerAdmissible.{t} k (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimpleResolution k Q i).X₁ Y := by
-    simpa only [gradedVertexSimpleResolution_def] using
-      isGradedEulerAdmissible_gradedArrowSum k Q i Y
-  have hP : IsGradedEulerAdmissible.{t} k (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimpleResolution k Q i).X₂ Y := by
-    simpa only [gradedVertexSimpleResolution_def] using
-      isGradedEulerAdmissible_gradedVertexProjective k Q i Y
-  simpa only [gradedVertexSimpleResolution_def] using
-    hA.of_shortExact₃' (shortExact_gradedVertexSimpleResolution k Q i) hP
+      (gradedVertexSimple k Q i) Y :=
+  (isGradedEulerAdmissible_gradedArrowSum k Q i Y).of_shortExact₃'
+    (shortExact_gradedArrowSumToVertexProjective k Q i)
+    (isGradedEulerAdmissible_gradedVertexProjective k Q i Y)
 
 omit [∀ a b : Q, Finite (a ⟶ b)] in
 /-- **A finite graded module over a finite-dimensional path algebra has projective dimension at

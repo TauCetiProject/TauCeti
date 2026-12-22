@@ -72,6 +72,9 @@ term `p t` keeps `(1 + t) ^ p - 1` inside `r_0`, while beyond `r_0` the term `t�
 * `TauCeti.norm_one_add_pow_sub_one_lt_iff`: for a multiplicative norm, `‖t‖ < r_h` exactly when
   `‖(1 + t) ^ (pʰ) - 1‖ < r_0`; `TauCeti.norm_one_add_pow_sub_one_lt_of_norm_lt` is the sufficient
   direction for a submultiplicative norm.
+* `TauCeti.norm_sub_one_lt_amiceRadius_of_pow_eq_one`: for a multiplicative norm, a `pʰ`-th root
+  of unity `η` satisfies `‖η - 1‖ < r_h`; `TauCeti.norm_pow_sub_one_lt_one_of_pow_eq_one` is its
+  consequence `‖ζ ^ j - 1‖ < 1` in a normed field over `ℚ_p`.
 
 ## References
 
@@ -330,7 +333,24 @@ theorem norm_one_add_pow_sub_one_lt_iff {h : ℕ} {t : K} :
     rw [pow_succ', pow_mul, ← add_sub_cancel 1 ((1 + t) ^ p), ih,
       norm_one_add_pow_prime_sub_one_lt_iff]
 
+/-- **The `pʰ`-th roots of unity lie in the disc of radius `r_h` about one.** For a multiplicative
+ultrametric norm, `η ^ pʰ = 1` implies `‖η - 1‖ < r_h`. -/
+theorem norm_sub_one_lt_amiceRadius_of_pow_eq_one {h : ℕ} {η : K} (hη : η ^ p ^ h = 1) :
+    ‖η - 1‖ < amiceRadius p h := by
+  rw [← norm_one_add_pow_sub_one_lt_iff, add_sub_cancel, hη, sub_self, norm_zero]
+  exact amiceRadius_pos 0
+
 end OneAddPow
+
+/-- **The powers of a `pʰ`-th root of unity lie in the open unit disc about one**, in an
+ultrametric normed field over `ℚ_p`: if `ζ ^ pʰ = 1`, then `‖ζ ^ j - 1‖ < 1` for every `j`. -/
+theorem norm_pow_sub_one_lt_one_of_pow_eq_one {K : Type*} [NormedField K] [Module ℚ_[p] K]
+    [IsBoundedSMul ℚ_[p] K] [IsUltrametricDist K] {h : ℕ} {ζ : K} (hζ : ζ ^ p ^ h = 1) (j : ℕ) :
+    ‖ζ ^ j - 1‖ < 1 := by
+  have := NormedDivisionRing.toNormSMulClass (α := ℚ_[p]) (β := K)
+  refine (norm_sub_one_lt_amiceRadius_of_pow_eq_one (h := h) ?_).trans
+    (amiceRadius_lt_one (p := p) h)
+  rw [pow_right_comm, hζ, one_pow]
 
 /-! ### The expansion of a character on the discs of level `h` -/
 
@@ -428,13 +448,9 @@ theorem exists_eval_eq_addChar_iff {h : ℕ} {t : K} (hr : Tendsto (t ^ ·) atTo
     (∃ f : AnalyticStage p h K, ⇑(eval S f) = PadicInt.addChar_of_value_at_one t hr) ↔
       ‖t‖ < amiceRadius p h := by
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun ht ↦ ⟨_, eval_addCharExpansion S ht hr⟩⟩
-  -- The Mahler coefficients of `χ_t` are the powers `tⁿ`.
-  have hmahler (n : ℕ) : PadicInt.mahlerEquiv K (eval S f) n = t ^ n := by
-    rw [PadicInt.mahlerEquiv_apply, hf, PadicInt.coe_addChar_of_value_at_one]
-    exact PadicInt.fwdDiff_mahlerSeries hr n
   rw [← tendsto_amiceCharCoeff_iff]
   refine ((mem_range_eval_iff S).mp ⟨f, rfl⟩).congr fun n ↦ ?_
-  rw [hmahler, amiceCharCoeff_def]
+  rw [PadicInt.mahlerEquiv_eq_pow_of_coe_eq_addChar hr hf, amiceCharCoeff_def]
 
 /-- **Every continuous character of `ℤ_p` is analytic at some level**, when its values lie in a
 complete ultrametric normed `ℚ_p`-algebra with multiplicative norm, such as a complete normed field
@@ -444,7 +460,7 @@ theorem exists_eval_eq_addChar {κ : AddChar ℤ_[p] K} (hκ : Continuous κ) :
     ∃ h, ∃ f : AnalyticStage p h K, ‖f‖ = 1 ∧ ⇑(eval S f) = κ := by
   have hlim := AddChar.tendsto_eval_one_sub_pow hκ
   have hnorm := tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.mp hlim
-  obtain ⟨h, ht⟩ := (tendsto_amiceRadius (p := p)).eventually (lt_mem_nhds hnorm) |>.exists
+  obtain ⟨h, ht⟩ := exists_lt_amiceRadius (p := p) hnorm
   refine ⟨h, addCharExpansion p h _ ht, norm_addCharExpansion ht, ?_⟩
   rw [eval_addCharExpansion S ht hlim,
     ← PadicInt.eq_addChar_of_value_at_one hlim hκ (by abel)]

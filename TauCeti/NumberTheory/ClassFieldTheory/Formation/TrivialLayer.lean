@@ -133,7 +133,7 @@ def ofSubsingleton (F : Formation G) [Subsingleton G] : ClassFormation F where
   range_inv L := by
     rw [L.degree_eq_one_of_top_eq_ground L.top_eq_ground_of_subsingleton]
     ext x
-    simp [AddSubgroup.torsionBy, eq_comm]
+    simp [AddSubgroup.torsionBy]
   inv_restrict _ _ := by simp
   inv_infl _ _ := by simp
   inv_conj _ _ _ := by simp
@@ -150,7 +150,7 @@ theorem artinMap_trivialLayer (cf : ClassFormation F) (L : NormalLayer G)
     (hL : L.top = L.ground) : cf.artinMap L = 0 := by
   apply AddMonoidHom.ext
   intro a
-  rw [AddMonoidHom.zero_apply, cf.artinMap_eq_zero_iff L,
+  rw [zero_apply, cf.artinMap_eq_zero_iff L,
     L.normSubgroup_eq_top_of_top_eq_ground F hL]
   exact Submodule.mem_top
 

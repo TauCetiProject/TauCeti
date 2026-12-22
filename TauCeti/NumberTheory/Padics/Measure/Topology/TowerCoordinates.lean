@@ -45,7 +45,7 @@ theorem continuous_towerCoordinates_weak {R : Type*} [NormedCommRing R] :
   let : TopologicalSpace D(Γ, R) := WeakTopology
   refine continuous_pi fun n ↦ ?_
   simpa only [towerCoordinates_apply] using
-    continuous_finiteProjection (R := R) (T.q n : C(Γ, A n))
+    continuous_finiteProjection (R := R) (T.q n).toContinuousMap
 
 variable {p : ℕ} [Fact p.Prime]
 

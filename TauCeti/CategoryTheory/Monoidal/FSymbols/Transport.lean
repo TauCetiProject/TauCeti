@@ -44,9 +44,12 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
-  `TauCeti.FSymbols.map_id`, `TauCeti.FSymbols.map_map`, and the corresponding statements for
-  R-symbols, phrased through their R-matrices since their types depend on the F-symbols.
-* `TauCeti.FSymbols.map_reindex`: relabeling commutes with base change.
+  `TauCeti.FSymbols.map_id` and `TauCeti.FSymbols.map_map`. The corresponding laws
+  `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
+  and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
+  F-symbol equalities.
+* `TauCeti.FSymbols.map_reindex` and `TauCeti.RSymbols.map_reindex`: relabeling commutes with
+  base change.
 * `TauCeti.FSymbols.map_ofMul` and `TauCeti.FSymbols.reindex_ofMul`: the trivial F-symbols of a
   monoid are stable under base change and under relabeling along a monoid isomorphism.
 
@@ -284,9 +287,13 @@ def reindex (σ : N.Equiv N') (P : FSymbols R N) : FSymbols R N' where
     (σ.symm.rightCongr a b c d) (σ.symm.leftCongr a b c d)
   F_mul_Finv a b c d := by simp [P.F_mul_Finv]
   Finv_mul_F a b c d := by simp [P.Finv_mul_F]
-  pentagon A B C D E p q r s i₁ i₂ i₃ k m n := by
-    have h := P.pentagon (σ.symm A) (σ.symm B) (σ.symm C) (σ.symm D) (σ.symm E) (σ.symm p)
-      (σ.symm q) (σ.symm r) (σ.symm s) (σ.symm.finCongr _ _ _ i₁) (σ.symm.finCongr _ _ _ i₂)
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    intro p q r s i₁ i₂ i₃ k m n
+    have h := P.pentagon (σ.symm A) (σ.symm B) (σ.symm C) (σ.symm D) (σ.symm E)
+    rw [PreFSymbols.pentagonAt_iff] at h
+    specialize h (σ.symm p) (σ.symm q) (σ.symm r) (σ.symm s)
+      (σ.symm.finCongr _ _ _ i₁) (σ.symm.finCongr _ _ _ i₂)
       (σ.symm.finCongr _ _ _ i₃) (σ.symm.finCongr _ _ _ k) (σ.symm.finCongr _ _ _ m)
       (σ.symm.finCongr _ _ _ n)
     simp only [Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -366,8 +373,12 @@ def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
     rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
   Finv_mul_F a b c d := by
     rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
-  pentagon A B C D E p q r s i₁ i₂ i₃ k m n := by
-    simpa [map_sum, map_mul] using congrArg f (P.pentagon A B C D E p q r s i₁ i₂ i₃ k m n)
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    intro p q r s i₁ i₂ i₃ k m n
+    have h := P.pentagon A B C D E
+    rw [PreFSymbols.pentagonAt_iff] at h
+    simpa [map_sum, map_mul] using congrArg f (h p q r s i₁ i₂ i₃ k m n)
   triangle a c d j l := by
     simp [P.triangle, apply_ite f]
 
@@ -520,6 +531,19 @@ theorem reindex_reindex_R (σ : N.Equiv N') (τ : N'.Equiv N'') (Q : RSymbols P)
   ext a b c i j
   rfl
 
+/-- Relabeling R-symbols along the identity preserves them after transport along
+`FSymbols.reindex_refl`. -/
+theorem reindex_refl (Q : RSymbols P) :
+    cast (congrArg RSymbols P.reindex_refl) (Q.reindex (FusionRules.Equiv.refl N)) = Q := by
+  exact (Q.reindex (FusionRules.Equiv.refl N)).cast_eq_of_R_eq P.reindex_refl Q.reindex_refl_R
+
+/-- Two successive relabelings of R-symbols agree with relabeling along the composite after
+transport along `FSymbols.reindex_reindex`. -/
+theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (Q : RSymbols P) :
+    cast (congrArg RSymbols (P.reindex_reindex σ τ)) ((Q.reindex σ).reindex τ) =
+      Q.reindex (σ.trans τ) := by
+  exact ((Q.reindex σ).reindex τ).cast_eq_of_R_eq (P.reindex_reindex σ τ) (reindex_reindex_R σ τ Q)
+
 /-- Relabeling R-symbols along `σ` and then along `σ⁻¹` does not change the R-matrices. -/
 @[simp high]
 theorem reindex_symm_reindex_R (σ : N.Equiv N') (Q : RSymbols P) :
@@ -568,6 +592,22 @@ theorem map_reindex_R (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
     ((Q.reindex σ).map f).R = ((Q.map f).reindex σ).R := by
   ext
   simp
+
+/-- Base change along `RingHom.id` preserves the full R-symbol structure. -/
+theorem map_id (Q : RSymbols P) : cast (congrArg RSymbols P.map_id) (Q.map (RingHom.id K)) = Q := by
+  exact (Q.map (RingHom.id K)).cast_eq_of_R_eq P.map_id Q.map_id_R
+
+/-- Iterated base change of R-symbols agrees with base change along `RingHom.comp`. -/
+theorem map_map (f : K →+* L) (g : L →+* L') (Q : RSymbols P) :
+    cast (congrArg RSymbols (P.map_map f g)) ((Q.map f).map g) =
+      Q.map (g.comp f) := by
+  exact ((Q.map f).map g).cast_eq_of_R_eq (P.map_map f g) (map_map_R f g Q)
+
+/-- Base change `map` commutes with relabeling `reindex` after transporting the F-symbol index. -/
+theorem map_reindex (f : K →+* L) (σ : N.Equiv N') (Q : RSymbols P) :
+    cast (congrArg RSymbols (P.map_reindex f σ)) ((Q.reindex σ).map f) =
+      (Q.map f).reindex σ := by
+  exact ((Q.reindex σ).map f).cast_eq_of_R_eq (P.map_reindex f σ) (map_reindex_R f σ Q)
 
 end RSymbols
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Exactness from a contracting homotopy up to lower-order terms
@@ -66,8 +67,8 @@ theorem ker_le_range_of_isUnit (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (h : M 
     simp only [mul_assoc, hd', mul_zero, add_zero]
   obtain ⟨u, hu⟩ := hu
   have hinv : Commute d ↑u⁻¹ := (hu ▸ hcomm).units_inv_right
-  have hy : d ((↑u⁻¹ : Module.End S M) x) = 0 := by
-    rw [← mul_apply_eq_comp, hinv.eq, mul_apply_eq_comp, hx, map_zero]
+  have hy : d ((↑u⁻¹ : Module.End S M) x) = 0 :=
+    SemiconjBy.apply_eq_zero hinv.symm hx
   refine ⟨h ((↑u⁻¹ : Module.End S M) x), ?_⟩
   have hx' : ((u : Module.End S M) * ↑u⁻¹) x = x := by rw [Units.mul_inv, one_apply_eq_self]
   rw [hu] at hx'

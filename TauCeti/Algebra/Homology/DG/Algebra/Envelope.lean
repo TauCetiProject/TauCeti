@@ -142,7 +142,7 @@ theorem envelopeDifferential_mul (hd : IsNonUnitalDGAlgebra 𝒜 d) (n : ℤ) (u
       obtain ⟨y', rfl⟩ := (opLinearEquiv R).surjective y'
       simp only [coe_opLinearEquiv, Algebra.TensorProduct.tmul_mul_tmul, ← op_mul,
         envelopeDifferential_tmul, TensorProduct.map_tmul, LinearMap.id_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe, coe_opLinearEquiv_symm, unop_op,
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm, unop_op,
         hd.leibniz_koszulTwist, InternalGrading.koszulTwist_ofDecomposition_mul, op_add,
         TensorProduct.tmul_add, TensorProduct.add_tmul, smul_add, mul_add, mul_smul_comm]
       abel

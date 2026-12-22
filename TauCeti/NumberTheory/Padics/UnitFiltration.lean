@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+public import TauCeti.NumberTheory.Padics.PrincipalUnits
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The `p`-adic unit filtration in terms of the norm
@@ -25,10 +27,14 @@ exponential and logarithm on these discs are therefore the cases of
 `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt` and
 `TauCeti.log_mul_of_norm_sub_one_lt` given by that inequality.
 
+The depth-zero step `U(ℚ_p,0)`, the image of `ℤ_pˣ` in `ℚ_pˣ`, is the unit circle `‖x‖ = 1`.
+
 ## Main results
 
 * `Padic.mem_unitFiltration_iff_norm_sub_one_le`: the unit filtration `U(ℚ_p,i)` is the disc
   `‖x - 1‖ ≤ p ^ (-i)`.
+* `Padic.mem_unitFiltration_zero_iff_norm_eq_one`: the depth-zero step `U(ℚ_p,0)` consists of
+  the units of norm one.
 
 ## References
 
@@ -50,4 +56,39 @@ theorem mem_unitFiltration_iff_norm_sub_one_le {i : ℕ} (hi : i ≠ 0) {x : ℚ
   rw [TauCeti.mem_unitFiltration_iff_valuation_sub_one_le hi
     (TauCeti.Padic.irreducible_natCast_self p), valuation_le_valuation_natCast_pow_iff]
 
+/-- A unit of `ℚ_[p]` lies in the depth-zero step `U(ℚ_p,0)` of the unit filtration, that is, is
+a unit of `ℤ_[p]`, exactly when it has norm one. -/
+theorem mem_unitFiltration_zero_iff_norm_eq_one {x : ℚ_[p]ˣ} :
+    x ∈ TauCeti.unitFiltration ℚ_[p] 0 ↔ ‖(x : ℚ_[p])‖ = 1 := by
+  rw [TauCeti.mem_unitFiltration_zero, ← map_one (ValuativeRel.valuation ℚ_[p]),
+    valuation_eq_valuation_iff_norm_eq, norm_one]
+
 end Padic
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- Under the inclusion of integral units in `ℚ_pˣ`, the level-`n` principal units
+are exactly the local-field unit filtration at depth `n`, including depth zero. -/
+theorem map_unitsPrincipal_eq_unitFiltration (n : ℕ) :
+    (unitsPrincipal p n).map (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom) =
+      unitFiltration ℚ_[p] n := by
+  have hmem (u : ℤ_[p]ˣ) :
+      Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom u ∈ unitFiltration ℚ_[p] n ↔
+        u ∈ unitsPrincipal p n := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [Padic.mem_unitFiltration_zero_iff_norm_eq_one, unitsPrincipal_zero]
+      simp only [Subgroup.mem_top, iff_true]
+      exact (PadicInt.norm_coe _).trans (PadicInt.norm_units u)
+    · rw [Padic.mem_unitFiltration_iff_norm_sub_one_le hn, mem_unitsPrincipal_iff_norm,
+        PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one]
+      rfl
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun u hu ↦ (hmem u).2 hu) fun x hx ↦ ?_
+  have hnorm := Padic.mem_unitFiltration_zero_iff_norm_eq_one.mp
+    (unitFiltration_antitone (Nat.zero_le n) hx)
+  have heq : Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom (PadicInt.mkUnits hnorm) = x :=
+    PadicInt.units_map_coe_ringHom_mkUnits hnorm
+  exact ⟨PadicInt.mkUnits hnorm, (hmem _).1 (heq.symm ▸ hx), heq⟩
+
+end TauCeti

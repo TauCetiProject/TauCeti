@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Quaternion
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import Mathlib.Analysis.Quaternion
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -245,7 +245,7 @@ theorem coe_unitaryMatrixQuaternionUniqueHomeomorphSphere_apply
     (A : unitary (Matrix ι ι ℍ)) :
     (unitaryMatrixQuaternionUniqueHomeomorphSphere ι A : ℍ) = A.val default default := by
   rw [unitaryMatrixQuaternionUniqueHomeomorphSphere, Homeomorph.trans_apply,
-    Quaternion.coe_unitaryHomeomorphSphere_apply, ContinuousMulEquiv.toHomeomorph_eq_coe]
+    Quaternion.coe_unitaryHomeomorphSphere_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass]
   exact Matrix.coe_unitaryUniqueContinuousMulEquiv_apply A
 
 @[simp]
@@ -253,8 +253,7 @@ theorem coe_unitaryMatrixQuaternionUniqueHomeomorphSphere_symm_apply
     (q : sphere (0 : ℍ) 1) :
     ((unitaryMatrixQuaternionUniqueHomeomorphSphere ι).symm q).val =
       Matrix.of fun _ _ ↦ (q : ℍ) := by
-  rw [unitaryMatrixQuaternionUniqueHomeomorphSphere, Homeomorph.symm_trans_apply,
-    ContinuousMulEquiv.toHomeomorph_eq_coe, ContinuousMulEquiv.coe_toHomeomorph_symm]
+  rw [unitaryMatrixQuaternionUniqueHomeomorphSphere, Homeomorph.symm_trans_apply]
   exact (Matrix.coe_unitaryUniqueContinuousMulEquiv_symm_apply _).trans (by simp)
 
 variable (ι) in

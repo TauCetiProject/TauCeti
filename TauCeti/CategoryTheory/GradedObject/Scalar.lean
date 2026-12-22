@@ -87,6 +87,29 @@ lemma scaleTensorIso_hom (u : I → I → Rˣ) :
 lemma scaleTensorIso_inv (u : I → I → Rˣ) :
     (scaleTensorIso X Y u).inv = scaleTensorObj X Y fun i j ↦ (((u i j)⁻¹ : Rˣ) : R) := (rfl)
 
+variable {S : Type*} [CommSemiring S] [Linear S C] [MonoidalPreadditive C]
+  [MonoidalLinear S C] in
+/-- Degreewise scalar maps compare two tensor scalings whenever their scalars satisfy
+`u i j * t (i + j) = t i * t j * v i j`. This is the tensor compatibility equation for a
+scalar natural transformation. -/
+lemma scaleTensorObj_comp_smul_id (u v : I → I → S) (t : I → S)
+    (h : ∀ i j, u i j * t (i + j) = t i * t j * v i j) :
+    scaleTensorObj X Y u ≫ (fun n ↦ t n • 𝟙 (tensorObj X Y n)) =
+      tensorHom (fun i ↦ t i • 𝟙 (X i)) (fun j ↦ t j • 𝟙 (Y j)) ≫
+        scaleTensorObj X Y v := by
+  ext n i j hij
+  simp only [categoryOfGradedObjects_comp]
+  rw [ι_scaleTensorObj_assoc, ι_tensorHom_assoc]
+  simp only [MonoidalCategory.tensorHom_def, MonoidalLinear.smul_whiskerRight,
+    MonoidalLinear.whiskerLeft_smul, id_whiskerRight, whiskerLeft_id,
+    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    ι_scaleTensorObj, smul_smul, ← hij]
+  congr 1
+  calc
+    _ = u i j * t (i + j) := mul_comm _ _
+    _ = t i * t j * v i j := h i j
+    _ = _ := by ac_rfl
+
 end Binary
 
 section Triple

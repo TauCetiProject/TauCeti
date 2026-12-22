@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Normed.Ring.InfiniteProd
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 
 /-!
 # Uniform-tail convergence criterion for infinite products
@@ -46,6 +46,8 @@ stage `N` is at most `(N + 1)⁻¹`, whereas `∑_n ⨆_x ‖f n x‖ = ∑_n (n
   `SummableUniformlyOn.tprod_one_add_eq_zero_iff`: a sufficiently far cofinite tail product is
   uniformly within `ε` of `1` on `s`, only finitely many factors vanish anywhere on `s`, and at each
   `x ∈ s` the infinite product vanishes if and only if one factor vanishes.
+* `SummableUniformlyOn.exists_forall_norm_prod_one_add_le_exp`: the finite partial products are
+  uniformly bounded on `s`.
 * `SummableUniformlyOn.hasProdUniformlyOn_one_add`: uniform-tail product criterion on an arbitrary
   set `s` without topological or compactness hypotheses (supplementing the empty-set and
   finite-support cases in `TauCeti.Topology.Algebra.InfiniteSum.UniformOn`).
@@ -228,6 +230,28 @@ theorem tprod_one_add_eq_zero_iff [CompleteSpace R] [NormMulClass R] {f : ι →
     (∏' i, (1 + f i x)) = 0 ↔ ∃ i, 1 + f i x = 0 :=
   TauCeti.tprod_one_add_eq_zero_iff (htail.summable hx)
 
+/-- **Uniformly bounded partial products.** If each `f i` is bounded on `s` and the norm series
+`∑' i, ‖f i x‖` converges uniformly on `s`, then the finite partial products `∏ i ∈ b, (1 + f i x)`
+are bounded on `s` uniformly in the finite set `b`, by some `exp C`. -/
+theorem exists_forall_norm_prod_one_add_le_exp {f : ι → α → R} {s : Set α}
+    (htail : SummableUniformlyOn (fun i x ↦ ‖f i x‖) s)
+    (hbdd : ∀ i, ∃ M, ∀ x ∈ s, ‖f i x‖ ≤ M) :
+    ∃ C : ℝ, ∀ b : Finset ι, ∀ x ∈ s, ‖∏ i ∈ b, (1 + f i x)‖ ≤ Real.exp C := by
+  classical
+  choose M hM using hbdd
+  obtain ⟨t₀, ht₀⟩ := htail.exists_finset_forall_disjoint_norm_sum_lt zero_lt_one
+  refine ⟨(∑ i ∈ t₀, max (M i) 0) + 1, fun b x hx ↦ ?_⟩
+  have hsub : b ⊆ t₀ ∪ (b \ t₀) := fun i hi ↦ by by_cases h : i ∈ t₀ <;> simp [hi, h]
+  have hle₁ := (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ norm_nonneg _).trans_eq
+    (Finset.sum_union disjoint_sdiff_self_right (f := fun i ↦ ‖f i x‖))
+  have hhead : ∑ i ∈ t₀, ‖f i x‖ ≤ ∑ i ∈ t₀, max (M i) 0 :=
+    Finset.sum_le_sum fun i _ ↦ (hM i x hx).trans (le_max_left _ _)
+  have htail₀ : ∑ i ∈ b \ t₀, ‖f i x‖ < 1 :=
+    (Real.le_norm_self _).trans_lt (ht₀ (b \ t₀) sdiff_disjoint x hx)
+  exact (b.norm_prod_one_add_le_prod_one_add_norm fun i ↦ f i x).trans <|
+    (Real.prod_one_add_le_exp_sum b fun _ ↦ norm_nonneg _).trans
+      (Real.exp_le_exp.mpr (by linarith))
+
 /-- **Uniform-tail infinite-product criterion.** Let `s` be an arbitrary set (with no topology
 assumed on `α`). If each `f i` is bounded on `s` and the norm series `∑' i, ‖f i x‖` converges
 uniformly on `s`, then `∏' i, (1 + f i x)` converges uniformly on `s` along the unordered
@@ -237,22 +261,7 @@ theorem hasProdUniformlyOn_one_add [CompleteSpace R] {f : ι → α → R} {s : 
     (hbdd : ∀ i, ∃ M, ∀ x ∈ s, ‖f i x‖ ≤ M) :
     HasProdUniformlyOn (fun i x ↦ 1 + f i x) (fun x ↦ ∏' i, (1 + f i x)) s := by
   classical
-  choose M hM using hbdd
-  obtain ⟨t₀, ht₀⟩ := htail.exists_finset_forall_disjoint_norm_sum_lt zero_lt_one
-  let C : ℝ := (∑ i ∈ t₀, max (M i) 0) + 1
-  -- Every finite partial product on `s` has norm bounded by `exp C`.
-  have hprod_le : ∀ b : Finset ι, ∀ x ∈ s, ‖∏ i ∈ b, (1 + f i x)‖ ≤ Real.exp C := by
-    intro b x hx
-    have hsub : b ⊆ t₀ ∪ (b \ t₀) := fun i hi ↦ by by_cases h : i ∈ t₀ <;> simp [hi, h]
-    have hle₁ := (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ norm_nonneg _).trans_eq
-      (Finset.sum_union disjoint_sdiff_self_right (f := fun i ↦ ‖f i x‖))
-    have hhead : ∑ i ∈ t₀, ‖f i x‖ ≤ ∑ i ∈ t₀, max (M i) 0 :=
-      Finset.sum_le_sum fun i _ ↦ (hM i x hx).trans (le_max_left _ _)
-    have htail₀ : ∑ i ∈ b \ t₀, ‖f i x‖ < 1 :=
-      (Real.le_norm_self _).trans_lt (ht₀ (b \ t₀) sdiff_disjoint x hx)
-    exact (b.norm_prod_one_add_le_prod_one_add_norm fun i ↦ f i x).trans <|
-      (Real.prod_one_add_le_exp_sum b fun _ ↦ norm_nonneg _).trans
-        (Real.exp_le_exp.mpr (by linarith))
+  obtain ⟨C, hprod_le⟩ := htail.exists_forall_norm_prod_one_add_le_exp hbdd
   rw [hasProdUniformlyOn_iff_tendstoUniformlyOn, Metric.tendstoUniformlyOn_iff]
   intro ε hε
   let η : ℝ := Real.log (1 + ε / (2 * Real.exp C))

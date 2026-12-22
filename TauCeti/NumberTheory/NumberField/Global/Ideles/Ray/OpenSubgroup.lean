@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.Subgroup
 
-import TauCeti.NumberTheory.NumberField.Global.Places.Connected
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Group.Units
@@ -49,9 +49,6 @@ concentrated at `v` with component in `U(K_v, n)`
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.ofCompletion_mem_connectedComponentOfOne`: every idele concentrated
-  at a complex place and every positive idele concentrated at a real place lies in the identity
-  component of the idele group.
 * `TauCeti.GlobalNumberFields.ofCompletion_mem_of_isOpen`: an open subgroup of the idele group
   contains every idele concentrated at a complex place and every positive idele concentrated at a
   real place.
@@ -93,28 +90,6 @@ variable {K : Type*} [Field K]
 section
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
-
-/-- **The archimedean identity component of the idele group**: every idele concentrated at a
-complex place, and every positive idele concentrated at a real place, lies in the identity
-component of the idele group. -/
-theorem ofCompletion_mem_connectedComponentOfOne (w : InfinitePlace K) (u : w.Completionˣ)
-    (hu : ∀ hw : w.IsReal, 0 < InfinitePlace.Completion.extensionEmbeddingOfIsReal hw u) :
-    IdeleGroup.ofCompletion R K w u ∈ Subgroup.connectedComponentOfOne (IdeleGroup R K) := by
-  -- These ideles form the image of a preconnected set of units through `1`: the whole unit
-  -- group at a complex place and the positive half-line at a real place.
-  have hP : IsPreconnected {u : w.Completionˣ |
-      ∀ hw : w.IsReal, 0 < InfinitePlace.Completion.extensionEmbeddingOfIsReal hw u} := by
-    rcases w.isReal_or_isComplex with hw | hw
-    · convert InfinitePlace.Completion.isPreconnected_setOf_extensionEmbeddingOfIsReal_pos hw
-        using 1
-      ext v
-      exact ⟨fun h ↦ h hw, fun h _ ↦ h⟩
-    · have := InfinitePlace.Completion.connectedSpace_units_of_isComplex hw
-      convert isPreconnected_univ (α := w.Completionˣ) using 1
-      ext v
-      simpa using fun hw' ↦ (InfinitePlace.not_isReal_iff_isComplex.mpr hw hw').elim
-  have himg := hP.image _ (IdeleGroup.continuous_ofCompletion R K w).continuousOn
-  exact himg.subset_connectedComponent ⟨1, fun _ ↦ by simp, map_one _⟩ ⟨u, hu, rfl⟩
 
 /-- **An open subgroup of the idele group contains the archimedean identity component**: it
 contains every idele concentrated at a complex place and every positive idele concentrated at a real

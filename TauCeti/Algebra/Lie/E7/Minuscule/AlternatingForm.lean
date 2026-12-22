@@ -210,7 +210,7 @@ private theorem torusCoordinateMap_preserves_alternatingForm :
       (alternatingForm ℤ).map (algebraMap ℤ
         (DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup (Fin 7))).obj) := by
   rw [alternatingForm_map, GeneralLinear.map_genericMatrix_weightTorusCoordinateMap]
-  refine Matrix.diagonal_mul_mul_transpose_diagonal _ _ fun a b ↦ ?_
+  refine Matrix.diagonal_mul_mul_transpose_diagonal_eq_self_iff.2 fun a b ↦ ?_
   by_cases h : b = signedNegation.indexNeg a
   · subst h
     rw [alternatingForm_apply_indexNeg, mul_right_comm, e7MinusculeWeight_signedNegation_indexNeg,
@@ -253,7 +253,8 @@ theorem scalar_sq_eq_one_of_mem_points {g : Matrix.GeneralLinearGroup (Fin 56) R
   have h := mul_alternatingForm_mul_transpose_of_mem_points R hg
   rw [hc] at h
   have : Nonempty (Fin 56) := ⟨0⟩
-  exact Matrix.sq_eq_one_of_smul_one_mul_mul_transpose_eq (isUnit_alternatingForm R) h
+  exact (Matrix.smul_one_mul_mul_transpose_eq_self_iff
+    (isUnit_alternatingForm R).isRegular.left).1 h
 
 /-- The carrier maps to the subgroup scheme of `GL₅₆` preserving the minuscule form. -/
 noncomputable def toConstantForm :

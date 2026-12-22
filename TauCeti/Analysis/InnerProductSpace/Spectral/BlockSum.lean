@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 
@@ -28,12 +29,21 @@ the spectrum of `T₁ ⊕ T₂`. It sends the identity to `T₁ ⊕ T₂`, so by
 calculus it is the functional calculus of `T₁ ⊕ T₂`. In particular the spectral projections of a
 block sum are the block sums of the spectral projections.
 
+The block sum `Γ = 1 ⊕ -1` is the grading of `H₁ ⊕ H₂`: a self-adjoint involution whose
+`±1`-eigenspaces are the two summands.
+
 ## Main declarations
 
 * `ContinuousLinearMap.adjoint_withLpProdMap`: `(T₁ ⊕ T₂)† = T₁† ⊕ T₂†`.
 * `ContinuousLinearMap.withLpProdMapStarAlgHom`: the block sum as a star algebra homomorphism.
 * `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff`: `T₁ ⊕ T₂` is self-adjoint exactly when
   `T₁` and `T₂` are.
+* `ContinuousLinearMap.withLpProdMap_id_neg_mul_self`,
+  `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg`: the grading `Γ = 1 ⊕ -1` of `H₁ ⊕ H₂`
+  is a self-adjoint involution.
+* `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one`,
+  `ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one`: the `±1`-eigenspaces of `Γ` are
+  the summands `H₁` and `H₂`.
 * `ContinuousLinearMap.cfc_withLpProdMap`: `cfc f (T₁ ⊕ T₂) = cfc f T₁ ⊕ cfc f T₂`.
 -/
 
@@ -92,6 +102,55 @@ theorem isSelfAdjoint_withLpProdMap_iff :
     simpa using congrArg WithLp.fst (DFunLike.congr_fun h (toLp 2 (y, 0)))
   · ext y
     simpa using congrArg WithLp.snd (DFunLike.congr_fun h (toLp 2 (0, y)))
+
+/-! ### The grading `1 ⊕ -1` -/
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] in
+/-- The grading `Γ = 1 ⊕ -1` of `H₁ ⊕ H₂` is an involution: `Γ * Γ = 1`. -/
+theorem withLpProdMap_id_neg_mul_self :
+    (ContinuousLinearMap.id 𝕜 H₁).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 H₂) *
+      (ContinuousLinearMap.id 𝕜 H₁).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 H₂) = 1 :=
+  ext fun _ ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
+/-- The grading `Γ = 1 ⊕ -1` of `H₁ ⊕ H₂` is self-adjoint. -/
+theorem isSelfAdjoint_withLpProdMap_id_neg :
+    IsSelfAdjoint ((ContinuousLinearMap.id 𝕜 H₁).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 H₂)) :=
+  (isSelfAdjoint_withLpProdMap_iff _ _).2
+    ⟨IsSelfAdjoint.one _, (IsSelfAdjoint.one _).neg⟩
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] in
+/-- The `1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `H₁ ⊕ H₂` is the even summand `H₁`. -/
+theorem eigenspace_withLpProdMap_id_neg_one :
+    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 H₁).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 H₂) : Module.End 𝕜 (WithLp 2 (H₁ × H₂))) 1 =
+      LinearMap.range (WithLp.inlL2 𝕜 H₁ H₂ : H₁ →ₗ[𝕜] WithLp 2 (H₁ × H₂)) := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 H₂
+  ext u
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
+  constructor
+  · intro hΓ
+    -- The grading negates the second component, which is therefore `0`.
+    have hsnd : u.snd = 0 := self_eq_neg.1 (by simpa using (congrArg WithLp.snd hΓ).symm)
+    exact ⟨u.fst, WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp [hsnd]))⟩
+  · rintro ⟨x, rfl⟩
+    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] in
+/-- The `-1`-eigenspace of the grading `Γ = 1 ⊕ -1` of `H₁ ⊕ H₂` is the odd summand `H₂`. -/
+theorem eigenspace_withLpProdMap_id_neg_neg_one :
+    Module.End.eigenspace ((ContinuousLinearMap.id 𝕜 H₁).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 H₂) : Module.End 𝕜 (WithLp 2 (H₁ × H₂))) (-1) =
+      LinearMap.range (WithLp.inrL2 𝕜 H₁ H₂ : H₂ →ₗ[𝕜] WithLp 2 (H₁ × H₂)) := by
+  have := HasUniqueDiv.of_isTorsionFree 𝕜 H₁
+  ext u
+  simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_range]
+  constructor
+  · intro hΓ
+    -- The grading fixes the first component, which is therefore `0`.
+    have hfst : u.fst = 0 := self_eq_neg.1 (by simpa using congrArg WithLp.fst hΓ)
+    exact ⟨u.snd, WithLp.ofLp_injective 2 (Prod.ext (by simp [hfst]) (by simp))⟩
+  · rintro ⟨y, rfl⟩
+    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
 
 variable [Algebra ℝ (H₁ →L[𝕜] H₁)] [Algebra ℝ (H₂ →L[𝕜] H₂)]
   [Algebra ℝ (WithLp 2 (H₁ × H₂) →L[𝕜] WithLp 2 (H₁ × H₂))]

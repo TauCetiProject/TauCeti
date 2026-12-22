@@ -42,6 +42,8 @@ fractional ideals `b ⊆ b′` and `n` the exponent of `b′/b`, these are the p
   `ξ ∈ B` differ by a multiple of `n`.
 * `TauCeti.CyclotomicPhase.tracePhase_eq_of_sub_mem`: if moreover `ζ ^ n = 1`, the two characters
   agree.
+* `TauCeti.CyclotomicPhase.tracePhase_add_mul`: if `a` preserves `B`, the phase of `x + a y` at
+  `ξ` is the phase of `x` at `ξ` times the phase of `y` at `a ξ`.
 
 ## References
 
@@ -95,6 +97,16 @@ theorem dvd_traceExponent_sub {x x' : traceDual ℤ ℚ A} (h : (x' : K) - x ∈
   simp only [sub_mul, map_sub, mul_comm (ξ : K)]
   ring
 
+/-- The trace exponent of `x + a y` at `ξ` is the exponent of `x` at `ξ` plus the exponent of `y`
+at `a ξ`, whenever `a` preserves `B`. -/
+theorem traceExponent_add_mul {a : K} (ha : ∀ ξ ∈ B, a * ξ ∈ B) (x y : traceDual ℤ ℚ A)
+    (hxy : (x : K) + a * y ∈ traceDual ℤ ℚ A) (ξ : B) :
+    traceExponent hAB ⟨_, hxy⟩ ξ =
+      traceExponent hAB x ξ + traceExponent hAB y ⟨a * ξ, ha ξ ξ.property⟩ := by
+  refine Int.cast_injective (α := ℚ) ?_
+  have h : (ξ : K) * ((x : K) + a * y) = ξ * x + a * ξ * y := by ring
+  simp only [Int.cast_add, intCast_traceExponent, h, map_add, mul_add]
+
 variable {G : Type*} [Group G]
 
 /-- The cyclotomic trace phase `ξ ↦ ζ ^ (n · Tr_{K/ℚ}(ξ x))`, an additive character of `B` with
@@ -120,6 +132,17 @@ theorem tracePhase_eq_of_sub_mem {x x' : traceDual ℤ ℚ A} (h : (x' : K) - x 
   ext ξ
   obtain ⟨k, hk⟩ := dvd_traceExponent_sub hAB h ξ
   simp [sub_eq_iff_eq_add'.mp hk, zpow_add, zpow_mul, hζ]
+
+/-- **The phase cocycle.** If `a` preserves `B`, the trace phase of `x + a y` at `ξ` is the
+phase of `x` at `ξ` times the phase of `y` at `a ξ`. At a Hilbert cusp, where `a` is the multiplier
+`u² ε` of a stabilizer element and `x`, `y` are translation classes, this is the composition law
+`φ_{gh}(ξ) = φ_g(ξ) φ_h(a_g ξ)` of the phases of stabilizer elements. -/
+theorem tracePhase_add_mul {a : K} (ha : ∀ ξ ∈ B, a * ξ ∈ B) (x y : traceDual ℤ ℚ A)
+    (hxy : (x : K) + a * y ∈ traceDual ℤ ℚ A) (ζ : G) (ξ : B) :
+    tracePhase hAB ⟨_, hxy⟩ ζ ξ =
+      tracePhase hAB x ζ ξ + tracePhase hAB y ζ ⟨a * ξ, ha ξ ξ.property⟩ := by
+  apply Additive.toMul.injective
+  simp [traceExponent_add_mul hAB ha, zpow_add]
 
 /-- The trivial root of unity gives the trivial character. -/
 @[simp]

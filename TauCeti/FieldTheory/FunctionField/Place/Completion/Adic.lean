@@ -86,7 +86,7 @@ variable (P : Place k F) (hP : P.valuation = p.valuation F)
 /-- The completion of a place with the Dedekind model's valuation is its adic completion, over the
 constants `k` (with no `k`-algebra assumption on `R`). -/
 def completionEquivAdicCompletionOfValuationEq : P.Completion ≃A[k] p.adicCompletion F where
-  toAlgEquiv := AlgEquiv.ofRingEquiv (f := completionAdicRingEquiv F p _ hP) fun c ↦ by
+  toAlgEquiv := AlgEquiv.ofCommutes (e := completionAdicRingEquiv F p _ hP) fun c ↦ by
     rw [← P.completionEmbedding.commutes, completionEmbedding_apply,
       completionAdicRingEquiv_embedding, ← IsScalarTower.algebraMap_apply k F _]
   continuous_toFun := continuous_completionAdicRingEquiv F p _ hP
@@ -205,8 +205,8 @@ theorem completionEquivAdicCompletion_mem_integers_iff (x : (ofPrime k F p).Comp
 over the constants. -/
 def completionIntegersEquivAdicCompletionIntegers :
     (ofPrime k F p).completionPlace.integers ≃A[k] p.adicCompletionIntegers F where
-  toAlgEquiv := AlgEquiv.ofRingEquiv
-    (f := completionIntegersRingEquivAdicCompletionIntegersOfValuationEq k F p (ofPrime k F p)
+  toAlgEquiv := AlgEquiv.ofCommutes
+    (e := completionIntegersRingEquivAdicCompletionIntegersOfValuationEq k F p (ofPrime k F p)
       (valuation_ofPrime k F p)) fun c ↦ by
     apply Subtype.ext
     simp only [completionIntegersRingEquivAdicCompletionIntegersOfValuationEq_apply,

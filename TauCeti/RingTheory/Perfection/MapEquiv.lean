@@ -17,6 +17,12 @@ A ring isomorphism `e : R ≃+* S` of semirings of characteristic `p` induces a 
 ## Main definitions
 
 * `Perfection.mapEquiv`: the ring isomorphism of perfections induced by a ring isomorphism.
+
+## Main results
+
+* `Perfection.mapEquiv_quotQuotEquivQuotSup_map_quotientMap`: on perfections, reducing
+  `R ⧸ I` modulo the image of `J` and then identifying `(R ⧸ J) ⧸ I` with `R ⧸ (J ⊔ I)` is
+  reduction from `R ⧸ I` to `R ⧸ (J ⊔ I)`.
 -/
 
 public section
@@ -48,5 +54,18 @@ theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv p e).symm = mapEquiv p e.symm 
 theorem coeff_mapEquiv (e : R ≃+* S) (x : Perfection R p) (n : ℕ) :
     coeff S p n (mapEquiv p e x) = e (coeff R p n x) :=
   coeff_map p _ x n
+
+/-- On perfections, reducing `R ⧸ I` modulo the image of `J` and then identifying the double
+quotient with `R ⧸ (J ⊔ I)` is the reduction from `R ⧸ I` to `R ⧸ (J ⊔ I)`. -/
+theorem mapEquiv_quotQuotEquivQuotSup_map_quotientMap {R : Type*} [CommRing R] (I J : Ideal R)
+    [CharP (R ⧸ I) p] [CharP ((R ⧸ J) ⧸ I.map (Ideal.Quotient.mk J)) p] [CharP (R ⧸ (J ⊔ I)) p]
+    (x : Perfection (R ⧸ I) p) :
+    mapEquiv p (DoubleQuot.quotQuotEquivQuotSup J I)
+        (map p (Ideal.quotientMap _ (Ideal.Quotient.mk J) Ideal.le_comap_map) x) =
+      map p (Ideal.Quotient.factor le_sup_right) x := by
+  refine ext fun n ↦ ?_
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (coeff _ p n x)
+  rw [coeff_mapEquiv, coeff_map, coeff_map, ← hy]
+  exact DoubleQuot.quotQuotEquivQuotSup_quotQuotMk J I y
 
 end Perfection

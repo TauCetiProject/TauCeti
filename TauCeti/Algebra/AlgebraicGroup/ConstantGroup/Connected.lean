@@ -78,13 +78,9 @@ theorem bialgHom_eq_unit_comp_counit_of_connected
   -- put the target into that coordinate form before cancelling the function-algebra equivalence.
   change f.toAlgHom = (Algebra.ofId k H).comp
     (Bialgebra.counitAlgHom k (coordinateRing k G))
-  let e := functionAlgEquiv k G
-  have hf := (f.toAlgHom.comp e.symm.toAlgHom).eq_algebraMap_comp_of_connected
-    (Bialgebra.counitAlgHom k H)
-  rw [← AlgHom.comp_assoc (Bialgebra.counitAlgHom k H) f.toAlgHom e.symm.toAlgHom,
-    BialgHom.counitAlgHom_comp] at hf
-  apply_fun (·.comp e.toAlgHom) at hf
-  simpa only [AlgHom.comp_assoc, AlgEquiv.symm_comp, AlgHom.comp_id] using hf
+  simpa only [BialgHom.counitAlgHom_comp] using
+    f.toAlgHom.eq_algebraMap_comp_of_equiv_fun_of_connected (Bialgebra.counitAlgHom k H)
+      (functionAlgEquiv k G)
 
 /-- A connected affine group's map to a finite constant group sends every
 algebra-valued point to the identity. -/

@@ -26,8 +26,10 @@ follows from connectedness and the local path connectedness of charts; the highe
 vanishes by the compact-manifold local-homology theorem. Finite CW type is an explicit
 hypothesis, and also ensures the first homology is finite-dimensional.
 
-These statements do not assert evenness of `b₁` or construct a genus. Those require the
-nondegenerate alternating cup pairing supplied by Poincaré duality. Conversion of a smooth
+Evenness of `b₁`, from the nondegenerate alternating cup pairing of Poincaré duality, and the
+resulting identity `χ = 2 - 2 · genus` are in
+`TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus`
+(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`). Conversion of a smooth
 manifold orientation to a homological orientation and construction of a finite CW model are
 separate inputs.
 

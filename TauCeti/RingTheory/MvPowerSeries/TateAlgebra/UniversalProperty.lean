@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Restricted.GaussNorm
+public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 public import TauCeti.RingTheory.Huber.WeightedEval.UniversalProperty
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Reduction
 
@@ -53,6 +53,8 @@ and reduces to `‖bᵢ‖ ≤ 1` when the target is a complete nonarchimedean n
 
 ## Main results
 
+* `TauCeti.MvPowerSeries.isPowerBounded_algebraMap`: power-bounded coefficients remain
+  power-bounded as constant series.
 * `TauCeti.MvPowerSeries.isPowerBounded_X`: each variable `Xᵢ` is power-bounded.
 * `TauCeti.MvPowerSeries.restrictedLift_unique` and
   `TauCeti.MvPowerSeries.existsUnique_continuous_ringHom_isRestricted_subring`: the universal
@@ -83,6 +85,27 @@ namespace TauCeti.MvPowerSeries
 open _root_.MvPowerSeries TauCeti.Huber Topology
 
 variable {k : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+
+open scoped Pointwise in
+/-- A power-bounded coefficient remains power-bounded as a constant unit-radius series. -/
+theorem isPowerBounded_algebraMap {σ : Type*} {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (algebraMap R (IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) a) := by
+  refine isPowerBounded_iff.mpr (isBounded_iff.mpr fun U hU ↦ ?_)
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.mp hU
+  obtain ⟨V, hV, hVε⟩ := isBounded_iff.mp (isPowerBounded_iff.mp ha) _
+    (Metric.ball_mem_nhds 0 hε)
+  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_nhds_iff.mp hV
+  refine ⟨Metric.ball 0 δ, Metric.ball_mem_nhds 0 hδ, ?_⟩
+  rintro _ ⟨f, hf, _, ⟨n, rfl⟩, rfl⟩
+  apply hεU
+  rw [mem_ball_zero_iff, norm_lt_iff]
+  intro t
+  dsimp only
+  rw [← map_pow, Subring.coe_mul, coe_algebraMap_isRestrictedSubring, coeff_mul_C]
+  simp only [one_pow, Finsupp.prod, Finset.prod_const_one, mul_one]
+  exact mem_ball_zero_iff.mp (hVε (Set.mul_mem_mul
+    (hδV (mem_ball_zero_iff.mpr ((norm_coeff_le_norm f t).trans_lt (mem_ball_zero_iff.mp hf))))
+    ⟨n, rfl⟩))
 
 /-- Each variable `Xᵢ` of the Gauss-normed algebra `R⟨X₁, …, Xₖ⟩` is power-bounded. -/
 theorem isPowerBounded_X (i : Fin k) :
@@ -302,20 +325,20 @@ variable {T : Type*} [CommRing T] [UniformSpace T] [IsUniformAddGroup T] [Comple
   [T2Space T]
 
 /-- **Evaluation of `restrictedLift` commutes with open-ideal polynomial reduction.** -/
-theorem mk_restrictedLift_eq_eval₂_isRestrictedReduction [NonarchimedeanRing T] {φ : R →+* T}
+theorem mk_restrictedLift_eq_eval₂_isRestrictedSubringReduction [NonarchimedeanRing T] {φ : R →+* T}
     (hφ : Continuous φ) {b : Fin k → T} (hb : ∀ i, IsPowerBounded (b i))
     (I : Ideal R) (hI : IsOpen (I : Set R)) (J : Ideal T) (hJ : IsOpen (J : Set T))
     (hIJ : I ≤ J.comap φ) (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) :
     Ideal.Quotient.mk J (restrictedLift hφ hb f) =
-      (I.isRestrictedReduction hI f).eval₂ (Ideal.quotientMap J φ hIJ)
+      (I.isRestrictedSubringReduction hI f).eval₂ (Ideal.quotientMap J φ hIJ)
         (Ideal.Quotient.mk J ∘ b) := by
   let : DiscreteTopology (T ⧸ J) := Submodule.Quotient.discreteTopology_of_isOpen J hJ
   have h := isRestricted_subring_ringHom_ext_of_continuous
     (ψ₁ := (Ideal.Quotient.mk J).comp (restrictedLift hφ hb))
     (ψ₂ := (MvPolynomial.eval₂Hom (Ideal.quotientMap J φ hIJ)
-      (Ideal.Quotient.mk J ∘ b)).comp (I.isRestrictedReduction (σ := Fin k) hI))
+      (Ideal.Quotient.mk J ∘ b)).comp (I.isRestrictedSubringReduction (σ := Fin k) hI))
     (continuous_quot_mk.comp (continuous_restrictedLift hφ hb))
-    (I.continuous_comp_isRestrictedReduction hI
+    (I.continuous_comp_isRestrictedSubringReduction hI
       (MvPolynomial.eval₂Hom (Ideal.quotientMap J φ hIJ) (Ideal.Quotient.mk J ∘ b)))
     (fun r ↦ by simp)
     (fun i ↦ by simp)

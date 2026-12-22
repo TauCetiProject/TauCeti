@@ -43,6 +43,9 @@ images of homogeneous elements of `A` of the same degrees.
   sheaves along a localization in degree zero is bijective over opens disjoint from the submonoid.
 * `AlgebraicGeometry.Proj.twistingSheaf.bijective_comap_of_isLocalizationAway`: the same for the
   localization away from a degree-zero element `g`, over opens contained in `D(g)`.
+* `AlgebraicGeometry.Proj.isIso_twistingSheafMap_of_bijective`: a bijective graded ring
+  homomorphism, the localization at the trivial submonoid, induces isomorphisms of twisting
+  sheaves.
 
 ## References
 
@@ -299,5 +302,24 @@ theorem bijective_comap_of_isLocalizationAway {g : A} (hg : g ∈ 𝒜 0)
       (x.val : ProjectiveSpectrum 𝒜).isPrime.isRadical).mpr (hU x.property)
 
 end AlgebraicGeometry.Proj.twistingSheaf
+
+namespace AlgebraicGeometry.Proj
+
+/-- **A bijective graded ring homomorphism induces isomorphisms of twisting sheaves**: it exhibits
+`B` as the localization of `A` at the trivial submonoid, so the morphism of twisting sheaves
+`𝒪_{Proj 𝒜}(n) ⟶ (Proj.map f hf)_* 𝒪_{Proj ℬ}(n)` is bijective on sections over every open. -/
+theorem isIso_twistingSheafMap_of_bijective (hbij : Function.Bijective f) (n : ℤ) :
+    IsIso (twistingSheafMap f hf n) := by
+  let := f.toRingHom.toAlgebra
+  have hloc : IsLocalization (⊥ : Submonoid A) B :=
+    have : IsLocalization (⊥ : Submonoid A) A := IsLocalization.self bot_le
+    IsLocalization.isLocalization_of_algEquiv _ (AlgEquiv.ofBijective (Algebra.ofId A B) hbij)
+  refine Scheme.Modules.Hom.isIso_iff_isIso_app.mpr fun U ↦ ?_
+  rw [twistingSheafMap_app]
+  exact (ConcreteCategory.isIso_iff_bijective _).mpr <|
+    twistingSheaf.bijective_comap f hf hloc (by simp [SetLike.one_mem_graded])
+      fun x ↦ by simpa using x.val.isPrime.one_notMem
+
+end AlgebraicGeometry.Proj
 
 end universe_monomorphic

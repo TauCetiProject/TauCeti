@@ -14,10 +14,11 @@ A square in a linearly ordered ring has a nonnegative square root, by taking the
 value of any square root. Only compatibility of the order with addition is needed.
 
 Since squares in a linearly ordered ring are nonnegative, `-1` is not a square there
-(`TauCeti.not_isSquare_neg_one`). For the same reason a negated nonzero square `-c²` is never a
-nonzero square `d²`. So if the nonzero values `c k` have pairwise distinct squares on the indices
-in a set `s` and on those outside it, then `k ↦ -c k²` on `s` and `k ↦ c k²` off `s` is injective
-(`TauCeti.injective_ite_neg_sq`).
+(`TauCeti.not_isSquare_neg_one`), and neither is the negative `-n` of a nonzero natural number
+(`TauCeti.instFactNotIsSquareNegNatCast`, recorded as a `Fact` instance). For the same reason a
+negated nonzero square `-c²` is never a nonzero square `d²`. So if the nonzero values `c k` have
+pairwise distinct squares on the indices in a set `s` and on those outside it, then `k ↦ -c k²` on
+`s` and `k ↦ c k²` off `s` is injective (`TauCeti.injective_ite_neg_sq`).
 -/
 
 public section
@@ -34,6 +35,11 @@ namespace TauCeti
 theorem not_isSquare_neg_one {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
     ¬IsSquare (-1 : R) :=
   fun h ↦ neg_one_lt_zero.not_ge h.nonneg
+
+/-- The negative `-n` of a nonzero natural number is not a square in a linearly ordered ring. -/
+instance instFactNotIsSquareNegNatCast {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] (n : ℕ) [NeZero n] : Fact (¬ IsSquare (-(n : R))) :=
+  ⟨not_isSquare_of_neg (neg_neg_of_pos (Nat.cast_pos.mpr (NeZero.pos n)))⟩
 
 /-- If the values `c k` are nonzero and two indices that both lie in `s` or both lie outside it
 have distinct squares `c k²`, then `k ↦ -c k²` on `s` and `k ↦ c k²` off `s` is injective. -/

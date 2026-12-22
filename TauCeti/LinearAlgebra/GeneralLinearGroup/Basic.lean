@@ -18,6 +18,11 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
   `ofLinearEquiv f` is `f`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
   to the identity.
+* `LinearMap.GeneralLinearGroup.ofLinearEquiv_pow`: `ofLinearEquiv` sends powers to powers.
+* `LinearMap.GeneralLinearGroup.congrLinearEquiv_toLinearEquiv`: transporting along the linear
+  equivalence underlying `h` is conjugation by `h`.
+* `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
+  and its inverse undo each other on vectors.
 -/
 
 public section
@@ -25,6 +30,10 @@ public section
 namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- Applying the general linear group equivalence gives the underlying linear equivalence. -/
+theorem generalLinearEquiv_apply (g : GeneralLinearGroup R M) :
+    generalLinearEquiv R M g = g.toLinearEquiv := rfl
 
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
@@ -38,4 +47,38 @@ theorem val_ofLinearEquiv (f : M ≃ₗ[R] M) :
 theorem ofLinearEquiv_one : ofLinearEquiv (1 : M ≃ₗ[R] M) = (1 : GeneralLinearGroup R M) :=
   Units.ext (LinearMap.ext fun _ ↦ rfl)
 
+/-- `ofLinearEquiv` sends powers to powers. -/
+theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
+    ofLinearEquiv (f ^ n) = (ofLinearEquiv f : GeneralLinearGroup R M) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
+  | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
+
+/-- Transporting an automorphism along the linear equivalence underlying `h` is conjugation by
+`h`. -/
+theorem congrLinearEquiv_toLinearEquiv (h g : GeneralLinearGroup R M) :
+    congrLinearEquiv h.toLinearEquiv g = h * g * h⁻¹ := by
+  refine Units.ext <| LinearMap.ext fun v ↦ ?_
+  have hinv : h.toLinearEquiv.symm v = ((h⁻¹ : GeneralLinearGroup R M) : Module.End R M) v := by
+    simp [← coe_toLinearEquiv, toLinearEquiv_inv]
+  simp [hinv]
+
 end LinearMap.GeneralLinearGroup
+
+namespace Module.End
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- The inverse of a unit `a` of `Module.End R M` undoes `a`. -/
+@[simp]
+theorem units_inv_apply_apply (a : (Module.End R M)ˣ) (m : M) :
+    (↑a⁻¹ : Module.End R M) ((a : Module.End R M) m) = m := by
+  rw [← _root_.mul_apply_eq_comp, Units.inv_mul, _root_.one_apply_eq_self]
+
+/-- A unit `a` of `Module.End R M` undoes its inverse. -/
+@[simp]
+theorem units_apply_inv_apply (a : (Module.End R M)ˣ) (m : M) :
+    (a : Module.End R M) ((↑a⁻¹ : Module.End R M) m) = m := by
+  rw [← _root_.mul_apply_eq_comp, Units.mul_inv, _root_.one_apply_eq_self]
+
+end Module.End

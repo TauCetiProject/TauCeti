@@ -285,8 +285,9 @@ theorem regularizedIncompleteBeta_monotone (a b : ℝ) :
     have hle : min 1 (max x 0) ≤ min 1 (max y 0) := min_le_min le_rfl (max_le_max hxy le_rfl)
     have hadd := intervalIntegral.integral_add_adjacent_intervals
       (f := fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) (μ := volume)
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) hx)
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb hx hy)
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (u := 0) (v := min 1 (max x 0)))
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (u := min 1 (max x 0))
+        (v := min 1 (max y 0)))
     have hnonneg : 0 ≤ ∫ t in (min 1 (max x 0))..(min 1 (max y 0)),
         t ^ (a - 1) * (1 - t) ^ (b - 1) :=
       intervalIntegral.integral_nonneg hle fun t ht =>
@@ -329,7 +330,7 @@ theorem continuous_regularizedIncompleteBeta (ha : a ≠ 0) (b : ℝ) :
   · exact continuous_const.congr fun x =>
       (regularizedIncompleteBeta_eq_zero_of_nonpos_right hb a x).symm
   have hII := intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-    (u := 0) (v := 1) (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) (mem_Icc.2 ⟨zero_le_one, le_rfl⟩)
+    (u := 0) (v := 1)
   have hc : Continuous fun x : ℝ =>
       ∫ t in (0 : ℝ)..min 1 (max x 0), t ^ (a - 1) * (1 - t) ^ (b - 1) :=
     (intervalIntegral.continuousOn_primitive_interval' hII left_mem_uIcc).comp_continuous
@@ -349,7 +350,7 @@ theorem hasDerivAt_regularizedIncompleteBeta (ha : 0 < a) (hb : 0 < b)
     HasDerivAt (regularizedIncompleteBeta a b)
       (x ^ (a - 1) * (1 - x) ^ (b - 1) / beta a b) x := by
   have hII := intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-    (u := 0) (v := x) (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) (mem_Icc.2 ⟨hx0.le, hx1.le⟩)
+    (u := 0) (v := x)
   have hmble : Measurable fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1) := by fun_prop
   have hcont : ContinuousAt (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) x := by
     refine ContinuousAt.mul (Real.continuousAt_rpow_const x (a - 1) (Or.inl hx0.ne')) ?_
@@ -409,21 +410,11 @@ theorem integral_Ioo_rpow_one_sub_rpow_tail_eq {a b u0 : ℝ} (ha : 0 < a) (hb :
   · simp [Set.Ioo_eq_empty (not_lt.2 hu01),
       regularizedIncompleteBeta_eq_one_of_one_le ha.le hb hu01]
   let k : ℝ → ℝ := fun u => u ^ (a - 1) * (1 - u) ^ (b - 1)
-  have hmem01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have hmem11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have hmemu0 : u0 ∈ Icc (0 : ℝ) 1 := ⟨hu00, by linarith⟩
-  have hII : IntervalIntegrable k volume 0 1 :=
-    intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem01 hmem11
   have hIIu : IntervalIntegrable k volume 0 u0 :=
-    intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem01 hmemu0
-  have hmemu0' : u0 ∈ Set.uIcc (0 : ℝ) 1 := by
-    rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-    exact hmemu0
-  have hmem11' : (1 : ℝ) ∈ Set.uIcc (0 : ℝ) 1 := by
-    rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-    exact hmem11
+    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have hII1 : IntervalIntegrable k volume u0 1 :=
-    hII.mono_set (Set.uIcc_subset_uIcc hmemu0' hmem11')
+    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have h41 : Ioo u0 1 =ᵐ[volume] Ioc u0 1 :=
     Ioo_ae_eq_Ioc' Real.volume_singleton
   have h4 : ∫ u in Ioo u0 1, k u = ∫ u in u0..(1 : ℝ), k u := by
@@ -483,8 +474,8 @@ theorem regularizedIncompleteBeta_symm (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
     norm_num
   have hadd := intervalIntegral.integral_add_adjacent_intervals
     (f := fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) (μ := volume)
-    (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) hmem)
-    (intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem (mem_Icc.2 ⟨zero_le_one, le_rfl⟩))
+    (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (u := 0) (v := x))
+    (intervalIntegrable_rpow_mul_one_sub_rpow ha hb (u := x) (v := 1))
   rw [integral_rpow_mul_one_sub_rpow ha hb] at hadd
   rw [regularizedIncompleteBeta_def_of_mem_Icc ha hb hmem,
     regularizedIncompleteBeta_def_of_mem_Icc hb ha hmem', hsub, beta_comm b a,
@@ -784,12 +775,11 @@ theorem regularizedIncompleteBeta_add_one_left (ha : 0 < a) (hb : 0 < b)
   have hb1 : (0 : ℝ) < b + 1 := by linarith
   have hab : (0 : ℝ) < a + b := by linarith
   have hmem : x ∈ Icc (0 : ℝ) 1 := ⟨hx0, hx1⟩
-  have hzero : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   -- the two integrals produced by the derivative of `t ^ a * (1 - t) ^ b`
   have hJ : IntervalIntegrable (fun t : ℝ => t ^ a * (1 - t) ^ (b - 1)) volume 0 x := by
-    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha1 hb hzero hmem
+    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha1 hb (u := 0) (v := x)
   have hA : IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ b) volume 0 x := by
-    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha hb1 hzero hmem
+    simpa using intervalIntegrable_rpow_mul_one_sub_rpow ha hb1 (u := 0) (v := x)
   -- the fundamental theorem of calculus applied to `t ^ a * (1 - t) ^ b`, whose derivative is
   -- asked for only on the open interval, where neither endpoint singularity is met
   have hftc : ∫ t in (0 : ℝ)..x, (a * (t ^ (a - 1) * (1 - t) ^ b) -

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Shrink
 public import Mathlib.RingTheory.Smooth.NoetherianDescent
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Finite étale algebras have models of finite type
@@ -122,7 +123,7 @@ theorem exists_etale_finite_algEquiv_tensorProduct_of_factorization
   -- Finiteness keeps the stage model small even if the intermediate subring is larger.
   have : Small.{v} (A i ⊗[S₀] B₀) := Module.Finite.small (A i) _
   let e' := Shrink.algEquiv (A i) (A i ⊗[S₀] B₀)
-  exact ⟨i, Shrink.{v} (A i ⊗[S₀] B₀), inferInstance, inferInstance, .of_equiv e'.symm,
+  exact ⟨i, Shrink.{v} (A i ⊗[S₀] B₀), inferInstance, inferInstance, inferInstance,
     .equiv e'.symm.toLinearEquiv,
     ⟨e.trans <| (Algebra.TensorProduct.cancelBaseChange S₀ (A i) S S B₀).symm.trans <|
       Algebra.TensorProduct.congr .refl e'.symm⟩⟩

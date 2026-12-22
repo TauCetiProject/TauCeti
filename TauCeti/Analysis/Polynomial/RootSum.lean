@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Analytic.Multiset
 public import TauCeti.Analysis.Polynomial.SymmetricPower
@@ -14,6 +15,8 @@ import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Topology.ContinuousMap.Units
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -72,8 +75,12 @@ circle is a continuous linear functional on `C(sphere w r, ℂ)`.
 * `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt`: **a holomorphic
   coordinate change acts analytically on elementary symmetric coordinates**, colliding points
   included.
+* `TauCeti.eventually_forall_mem_nthRoots`: for `s` near `0`, all the `m`-th roots of `s` lie in
+  any prescribed neighbourhood of `0`.
 * `TauCeti.analyticAt_sum_map_nthRoots`: the sum of a holomorphic function over the `m`-th roots
   of `s` is analytic in `s` at `0`, where all the roots collide.
+* `TauCeti.analyticAt_prod_map_nthRoots` and `TauCeti.analyticOrderAt_prod_map_nthRoots`: so is
+  the product, and it vanishes at `0` to the order of the function at `0`.
 -/
 
 public section
@@ -104,11 +111,11 @@ private noncomputable def sphereIntegral (w : ℂ) {r : ℝ} (hr : 0 ≤ r) :
   LinearMap.mkContinuous
     { toFun := fun f => ∫ θ in 0..2 * π, circleMap 0 r θ * I * f (sphereCircleMap w hr θ)
       map_add' := fun f g => by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
           ((by fun_prop : Continuous _).intervalIntegrable _ _)
       map_smul' := fun a f => by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
         exact intervalIntegral.integral_const_mul a _ }
     (r * (2 * π)) fun f => by
       simp only [LinearMap.coe_mk, AddHom.coe_mk]
@@ -162,8 +169,8 @@ theorem analyticAt_circleIntegral_mul_derivative_div_monicOfCoeff {g : ℂ → �
   refine sphereIntegral_apply hr fun t => ?_
   have hinvt : Ring.inverse (B c) t = (B c t)⁻¹ := by
     refine eq_inv_of_mul_eq_one_left ?_
-    rw [← ContinuousMap.mul_apply, Ring.inverse_mul_cancel _ hc, ContinuousMap.one_apply]
-  rw [Pi.mul_apply, Pi.mul_apply, ContinuousMap.mul_apply, ContinuousMap.mul_apply, hinvt]
+    rw [← mul_apply, Ring.inverse_mul_cancel _ hc, one_apply]
+  rw [Pi.mul_apply, Pi.mul_apply, mul_apply, mul_apply, hinvt]
   have hG : G t = g t := rfl
   simp [hG, D, B, Λ, div_eq_mul_inv]
 
@@ -352,11 +359,8 @@ theorem analyticAt_sum_map_filter_coeffEquiv_symm {g : ℂ → ℂ} {U : Set ℂ
   have hV : ∀ z ∈ V, ∃ w ∈ T, z ∈ ball w r := fun z hz => by simpa [V] using hz
   -- Near `c₀`, every point of the tuple lies in one of the discs.
   have hN : ∀ᶠ c in 𝓝 c₀, ∀ z ∈ (coeffEquiv ℂ n).symm c, z ∈ V := by
-    have hcont : ContinuousAt (fun c => (coeffEquiv ℂ n).symm c) c₀ := by
-      have h : (fun c => (coeffEquiv ℂ n).symm c) = (coeffHomeomorph ℂ n).symm :=
-        funext fun c => (coeffHomeomorph_symm_apply ℂ n c).symm
-      rw [h]
-      exact (coeffHomeomorph ℂ n).symm.continuous.continuousAt
+    have hcont : ContinuousAt (fun c => (coeffEquiv ℂ n).symm c) c₀ :=
+      continuous_coeffEquiv_symm.continuousAt
     refine hcont.preimage_mem_nhds ((Sym.isOpen_setOf_forall_mem (n := n) ?_).mem_nhds
       fun z hz => ?_)
     · exact isOpen_biUnion fun _ _ => isOpen_ball
@@ -425,7 +429,19 @@ end Sym
 
 namespace TauCeti
 
-/-! ### Sums over the roots of `X ^ m - s` -/
+/-! ### Sums and products over the roots of `X ^ m - s` -/
+
+/-- **Small radicands have small roots.** For `0 < m`, if a property holds near `0`, then for
+every `s` near `0` it holds at all the `m`-th roots of `s`: those roots have norm `‖s‖ ^ (1 / m)`.
+-/
+theorem eventually_forall_mem_nthRoots {K : Type*} [NormedField K] {m : ℕ} (hm : 0 < m)
+    {P : K → Prop} (hP : ∀ᶠ w in 𝓝 0, P w) : ∀ᶠ s in 𝓝 0, ∀ w ∈ nthRoots m s, P w := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hP
+  filter_upwards [Metric.ball_mem_nhds 0 (pow_pos hr m)] with s hs w hw
+  refine hball w ?_
+  rw [Metric.mem_ball, dist_zero_right] at hs ⊢
+  refine lt_of_pow_lt_pow_left₀ m hr.le ?_
+  rwa [← norm_pow, (mem_nthRoots hm).1 hw]
 
 /-- **Sums over the `m`-th roots depend analytically on the radicand.** If `G` is holomorphic at
 the origin, then `s ↦ ∑ G(w)`, the sum running over the `m`-th roots `w` of `s` counted with
@@ -451,5 +467,52 @@ theorem analyticAt_sum_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) 
     (Sym.analyticAt_sum_map_coeffEquiv_symm fun z hz ↦ ?_) hc
   rw [← Sym.mem_coe, ← hroots, nthRoots_zero_right] at hz
   rwa [Multiset.eq_of_mem_replicate hz]
+
+/-- **Products over the `m`-th roots depend analytically on the radicand.** If `G` is holomorphic
+at the origin, then `s ↦ ∏ G(w)`, the product running over the `m`-th roots `w` of `s` counted with
+multiplicity, is analytic at `s = 0`. It is the top elementary symmetric function of the values
+`G(w)`. -/
+theorem analyticAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) (m : ℕ) :
+    AnalyticAt ℂ (fun s ↦ ((nthRoots m s).map G).prod) 0 := by
+  -- Over `ℂ` there are exactly `m` roots, so the product is the `m`-th elementary symmetric
+  -- function of the values.
+  have hprod (s : ℂ) : ((nthRoots m s).map G).prod = ((nthRoots m s).map G).esymm m := by
+    have hcard : Multiset.card ((nthRoots m s).map G) = m := by
+      rw [Multiset.card_map, nthRoots, ← (IsAlgClosed.splits _).natDegree_eq_card_roots,
+        natDegree_X_pow_sub_C]
+    rw [← Multiset.esymm_card_eq_prod, hcard]
+  simp_rw [hprod]
+  exact analyticAt_esymm_of_forall_analyticAt_sum_map_pow m fun j _ _ ↦ by
+    simpa only [Multiset.map_map, Function.comp_def] using
+      analyticAt_sum_map_nthRoots (hG.fun_pow j) m
+
+/-- **The product over the `m`-th roots vanishes to the order of the factor.** For `G` holomorphic
+at the origin and `0 < m`, the product `s ↦ ∏ G(w)` over the `m`-th roots `w` of `s`, counted with
+multiplicity, vanishes at `s = 0` to the same order as `G` at `0`, whatever the number `m` of
+colliding roots. -/
+theorem analyticOrderAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) {m : ℕ}
+    (hm : 0 < m) :
+    analyticOrderAt (fun s ↦ ((nthRoots m s).map G).prod) 0 = analyticOrderAt G 0 := by
+  cases h : analyticOrderAt G 0 with
+  | top =>
+    -- `G` vanishes near `0`, so every product over the (nonempty) set of roots vanishes.
+    rw [analyticOrderAt_eq_top] at h ⊢
+    filter_upwards [eventually_forall_mem_nthRoots hm h] with s hs
+    obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq s hm
+    have hw' : w ∈ nthRoots m s := (mem_nthRoots hm).2 hw
+    exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨w, hw', hs w hw'⟩)
+  | coe r =>
+    obtain ⟨H, hH, hH0, hGH⟩ := hG.analyticOrderAt_eq_natCast.1 h
+    refine (analyticAt_prod_map_nthRoots hG m).analyticOrderAt_eq_natCast.2
+      ⟨fun s ↦ (-1) ^ ((m + 1) * r) * ((nthRoots m s).map H).prod,
+        analyticAt_const.mul (analyticAt_prod_map_nthRoots hH m), ?_, ?_⟩
+    · dsimp only
+      rw [nthRoots_zero_right, Multiset.map_replicate, Multiset.prod_replicate]
+      exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) (pow_ne_zero _ hH0)
+    · filter_upwards [eventually_forall_mem_nthRoots hm hGH] with s hs
+      rw [Multiset.map_congr rfl hs]
+      simp only [sub_zero, smul_eq_mul, Multiset.prod_map_mul, Multiset.prod_map_pow,
+        Multiset.map_id', prod_nthRoots hm, pow_mul]
+      ring
 
 end TauCeti

@@ -11,9 +11,10 @@ public import TauCeti.Analysis.ODE.LyapunovPerron.Basic
 -- bound and the measurability of truncated integrals are used only inside the proofs below.
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The whole-line Green integral of an exponential dichotomy
@@ -321,9 +322,8 @@ theorem greenIntegral_deriv_sub_eq (hAP : Commute A P) {u : ℝ → X}
   have hgc : Continuous g := (hu.continuous_deriv le_rfl).sub (A.continuous.comp hu.continuous)
   have hgs : HasCompactSupport g := huc.deriv.sub (huc.comp_left (map_zero A))
   -- `exp (r A)` commutes with `A` and with `P`.
-  have hcA (r : ℝ) (v : X) : exp (r • A) (A v) = A (exp (r • A) v) := by
-    rw [← mul_apply_eq_comp, ((Commute.refl A).smul_right r).exp_right.eq.symm,
-      mul_apply_eq_comp]
+  have hcA (r : ℝ) (v : X) : exp (r • A) (A v) = A (exp (r • A) v) :=
+    ((Commute.refl A).smul_right r).exp_right.symm.apply_apply v
   have hexp (s : ℝ) : HasDerivAt (fun s ↦ exp ((t - s) • A)) (-(A * exp ((t - s) • A))) s := by
     simpa [Function.comp_def] using
       (hasDerivAt_exp_smul_const' A (t - s)).scomp s ((hasDerivAt_id s).const_sub t)
@@ -343,7 +343,7 @@ theorem greenIntegral_deriv_sub_eq (hAP : Commute A P) {u : ℝ → X}
       HasDerivAt (fun s ↦ exp ((t - s) • A) (L (u s))) (exp ((t - s) • A) (L (g s))) s := by
     refine ((hexp s).clm_apply (L.hasFDerivAt.comp_hasDerivAt s
       ((hu.differentiable one_ne_zero s).hasDerivAt))).congr_deriv ?_
-    rw [g_def, map_sub, map_sub, ← mul_apply_eq_comp L A, ← hL.eq, mul_apply_eq_comp, hcA]
+    rw [g_def, map_sub, map_sub, ← hL.apply_apply, hcA]
     simp only [neg_apply, mul_apply_eq_comp, Function.comp_apply]
     abel
   have hstable : (∫ s in Iic t, exp ((t - s) • A) (P (g s))) = P (u t) := by

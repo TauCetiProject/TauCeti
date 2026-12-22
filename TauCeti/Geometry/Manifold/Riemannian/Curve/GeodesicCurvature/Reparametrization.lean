@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Curve.GeodesicCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Curve.OrientedNormal
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import Mathlib.Basic.Sign.Basic
 
 /-!
 # Reparametrization of signed geodesic curvature
@@ -29,6 +30,9 @@ without any regularity assumption on the original curve.
 * `TauCeti.Manifold.geodesicCurvature_comp`: invariance relative to a transported normal field.
 * `TauCeti.Manifold.geodesicCurvature_orientedUnitNormal_comp`: the sign law for a general
   reparametrization, including at zero derivative.
+* `TauCeti.Manifold.geodesicCurvature_orientedUnitNormal_mul_norm_curveVelocity_comp`:
+  the corresponding transformation of signed curvature multiplied by speed.
+* `Filter.EventuallyEq.geodesicCurvature_orientedUnitNormal_eq`: locality of signed curvature.
 * `TauCeti.Manifold.geodesicCurvature_orientedUnitNormal_comp_const_sub`: reflecting a curve
   changes the sign of its curvature relative to the oriented unit normal.
 
@@ -91,6 +95,41 @@ theorem geodesicCurvature_orientedUnitNormal_comp (o : Orientation I M (Fin 2))
         (hφ.differentiableAt two_ne_zero), real_inner_smul_right, mul_div_assoc]
     rw [geodesicCurvature_def] at hcomp
     rw [hcomp]
+
+/-- The signed geodesic-curvature integrand transforms by the signed parameter derivative. -/
+theorem geodesicCurvature_orientedUnitNormal_mul_norm_curveVelocity_comp
+    (o : Orientation I M (Fin 2))
+    (hγ : ContMDiffAt 𝓘(ℝ) I 2 γ (φ t)) (hφ : ContDiffAt ℝ 2 φ t) :
+    geodesicCurvature (γ ∘ φ) (orientedUnitNormal o (γ ∘ φ)) t *
+        ‖curveVelocity I (γ ∘ φ) t‖ =
+      (geodesicCurvature γ (orientedUnitNormal o γ) (φ t) *
+        ‖curveVelocity I γ (φ t)‖) * deriv φ t := by
+  rw [geodesicCurvature_orientedUnitNormal_comp o hγ hφ,
+    curveVelocity_comp (hφ.differentiableAt two_ne_zero).hasDerivAt
+      (hγ.mdifferentiableAt two_ne_zero), norm_smul, Real.norm_eq_abs]
+  calc
+    _ = (geodesicCurvature γ (orientedUnitNormal o γ) (φ t) * ‖curveVelocity I γ (φ t)‖) *
+        ((SignType.sign (deriv φ t) : ℝ) * |deriv φ t|) := by ring
+    _ = _ := by rw [sign_mul_abs]
+
+/-- Signed geodesic curvature relative to the oriented unit normal is determined locally
+by the curve. -/
+theorem _root_.Filter.EventuallyEq.geodesicCurvature_orientedUnitNormal_eq
+    {η : ℝ → M} (h : γ =ᶠ[𝓝 t] η) (o : Orientation I M (Fin 2)) :
+    geodesicCurvature γ (orientedUnitNormal o γ) t =
+      geodesicCurvature η (orientedUnitNormal o η) t := by
+  have hv := TauCeti.norm_tangentSpace_congr (I := I) h.self_of_nhds h.curveVelocity_eq
+  have ha := TauCeti.inner_tangentSpace_congr (I := I) h.self_of_nhds
+    (h.acceleration_eq (leviCivitaConnection I M)) (h.orientedUnitNormal_eq o)
+  rw [geodesicCurvature_def, geodesicCurvature_def, hv, ha]
+
+/-- Signed curvature multiplied by speed is determined locally by the curve. -/
+theorem _root_.Filter.EventuallyEq.geodesicCurvature_orientedUnitNormal_mul_norm_curveVelocity_eq
+    {η : ℝ → M} (h : γ =ᶠ[𝓝 t] η) (o : Orientation I M (Fin 2)) :
+    geodesicCurvature γ (orientedUnitNormal o γ) t * ‖curveVelocity I γ t‖ =
+      geodesicCurvature η (orientedUnitNormal o η) t * ‖curveVelocity I η t‖ := by
+  rw [h.geodesicCurvature_orientedUnitNormal_eq o,
+    TauCeti.norm_tangentSpace_congr (I := I) h.self_of_nhds h.curveVelocity_eq]
 
 /-- An orientation-preserving regular reparametrization preserves signed geodesic curvature
 relative to the oriented unit normal. -/

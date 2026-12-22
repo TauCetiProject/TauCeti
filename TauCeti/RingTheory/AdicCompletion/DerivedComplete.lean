@@ -17,7 +17,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
-public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective
+public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
 public import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
@@ -72,6 +72,7 @@ closed under all limits that exist in `D(A)`, in particular products, and under 
 * `TauCeti.derivedComplete_iff_le`: `M` is derived `I`-complete iff `I ≤ derivedCompleteIdeal M`.
 * `TauCeti.derivedComplete_span_iff`: derived completeness can be tested on generators.
 * `TauCeti.derivedComplete_radical_iff`: derived completeness depends only on the radical.
+* `TauCeti.derivedComplete_sup`: completeness for `I ⊔ J` is completeness for `I` and for `J`.
 * `TauCeti.derivedComplete_singleFunctor_iff`: a module placed in one degree is derived
   `I`-complete iff it is a derived `I`-complete module.
 * `TauCeti.derivedComplete_iff_isDerivedComplete_homology`: `M` is derived `I`-complete iff every
@@ -383,6 +384,13 @@ theorem derivedComplete_eq_of_radical_eq {I J : Ideal A} (h : I.radical = J.radi
 theorem derivedComplete_antitone : Antitone (derivedComplete (A := A)) :=
   fun _ _ h _ hM ↦ derivedComplete_iff_le.2 (h.trans (derivedComplete_iff_le.1 hM))
 
+/-- An object is derived complete with respect to `I ⊔ J` if and only if it is derived complete with
+respect to both `I` and `J`. -/
+theorem derivedComplete_sup (I J : Ideal A) :
+    derivedComplete (I ⊔ J) = derivedComplete (A := A) I ⊓ derivedComplete J := by
+  ext M
+  simp only [ObjectProperty.prop_inf_iff, derivedComplete_iff_le, sup_le_iff]
+
 /-- Every object is derived complete with respect to the zero ideal. -/
 @[simp]
 theorem derivedComplete_bot (M : DerivedCategory (ModuleCat.{u} A)) : derivedComplete ⊥ M :=
@@ -486,14 +494,7 @@ theorem mem_derivedCompleteIdeal_iff_bijective_telescope {f : A} :
   have h := (awayPresentation_shortExact f).forall_singleFunctor_hom_eq_zero_iff M
   rw [awayPresentation_X₃] at h
   rw [mem_derivedCompleteIdeal, h]
-  refine forall_congr' fun n ↦ ?_
-  -- `H⁰(M⟦n⟧)` is `Hⁿ(M)`.
-  let e : (homologyFunctor (ModuleCat.{u} A) 0).obj (M⟦n⟧) ≅
-      (homologyFunctor (ModuleCat.{u} A) n).obj M :=
-    ((homologyFunctor (ModuleCat.{u} A) 0).isoShiftZero ℤ).symm.app _ ≪≫
-      ((homologyFunctor (ModuleCat.{u} A) 0).shiftIso n 0 n (add_zero n)).app M
-  rw [← bijective_telescope_iff_of_linearEquiv e.toLinearEquiv]
-  exact bijective_awayPresentation_f_comp_iff f _
+  exact forall_congr' fun n ↦ bijective_awayPresentation_f_comp_iff f _
 
 /-- **Derived completeness is detected on cohomology** (Stacks, Proposition 15.93.5, Tag 091T).
 An object `M` of `D(A)`, with no boundedness assumption, is derived `I`-complete if and only if

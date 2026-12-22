@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+public import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Continuous linear extension of coordinate functions by zero
@@ -19,6 +20,11 @@ has unused coordinates.
 This construction lets affine coordinate formulas pass to enlarged vertex sets of
 simplicial complexes. It uses Mathlib's existing extension by zero rather than choosing
 a different extension on unused coordinates.
+
+For dependent functions on finite sets, `Finset.extendByZero₂ t` extends a function on `s` by zero
+to `t`; `Finset.extendByZero₂L` bundles it as a continuous linear map. The restriction
+`Finset.restrict₂` along `s ⊆ t` is bundled as `Finset.restrict₂L`, Mathlib's `Pi.compRightL`
+along the inclusion.
 -/
 
 public section
@@ -76,3 +82,41 @@ theorem leftInverse_compRightL_continuousLinearMap (he : Function.Injective e) :
 end Extension
 
 end Function.ExtendByZero
+
+namespace Finset
+
+section Restrict
+
+variable {ι : Type*} (R : Type*) {M : ι → Type*} [Semiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)] {s t : Finset ι}
+
+/-- `Finset.restrict₂ h`, the restriction of dependent functions on `t` to `s ⊆ t`, as a
+continuous linear map between the product spaces: Mathlib's `Pi.compRightL` along the inclusion. -/
+def restrict₂L (h : s ⊆ t) : (∀ i : t, M i) →L[R] (∀ i : s, M i) :=
+  Pi.compRightL R (fun i : t ↦ M i) fun i : s ↦ ⟨i.val, h i.property⟩
+
+/-- The continuous linear restriction is `Finset.restrict₂`. -/
+@[simp]
+theorem restrict₂L_apply (h : s ⊆ t) (f : ∀ i : t, M i) : restrict₂L R h f = restrict₂ h f :=
+  (rfl)
+
+end Restrict
+
+variable {ι : Type*} [DecidableEq ι] (R : Type*) {M : ι → Type*} [Semiring R]
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
+  {s : Finset ι} (t : Finset ι)
+
+/-- `Finset.extendByZero₂ t`, the extension by zero of dependent functions on `s` to `t`, as a
+continuous linear map between the product spaces. -/
+def extendByZero₂L : (∀ i : s, M i) →L[R] (∀ i : t, M i) where
+  toFun := extendByZero₂ t
+  map_add' f g := funext fun i ↦ by by_cases h : i.val ∈ s <;> simp [h]
+  map_smul' c f := funext fun i ↦ by by_cases h : i.val ∈ s <;> simp [h]
+  cont := continuous_extendByZero₂ t
+
+/-- The continuous linear extension by zero is `Finset.extendByZero₂`. -/
+@[simp]
+theorem extendByZero₂L_apply (f : ∀ i : s, M i) : extendByZero₂L R t f = extendByZero₂ t f :=
+  (rfl)
+
+end Finset

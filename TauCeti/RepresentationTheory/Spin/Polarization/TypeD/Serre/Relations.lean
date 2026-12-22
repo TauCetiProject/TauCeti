@@ -13,8 +13,10 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.RootBivectors
 
 Let `P` be a polarization of a quadratic module and let `b` be a basis of its first isotropic
 summand. This file proves that the integral positive, negative, and coroot Clifford products
-attached to the Bourbaki simple roots of type `Dₙ` satisfy the complete Chevalley--Serre
-relations for `CartanMatrix.D n`.
+attached to the simple roots of type `Dₙ`, numbered as in `CartanMatrix.D n`, satisfy the complete
+Chevalley--Serre relations for `CartanMatrix.D n`. The computations are carried out for the
+Bourbaki-numbered representatives `typeDBourbakiRootBivector` and its companions, whose relations
+involve `CartanMatrix.D n i.rev j.rev`, and then transported.
 
 All relations are integral: they hold over an arbitrary commutative ring, including `ℤ` and
 rings of characteristic two. When `2` is invertible, the same generators lie in the canonical
@@ -72,16 +74,16 @@ private noncomputable def typeDRootProduct (hn : 2 ≤ n) (x y : Fin n → V) (i
   else
     ι Q (x ⟨n - 2, by omega⟩) * ι Q (x ⟨n - 1, by omega⟩)
 
-private theorem typeDSimpleRootBivector_eq_typeDRootProduct (hn : 2 ≤ n) (i : Fin n) :
-    P.typeDSimpleRootBivector b hn i =
+private theorem typeDBourbakiRootBivector_eq_typeDRootProduct (hn : 2 ≤ n) (i : Fin n) :
+    P.typeDBourbakiRootBivector b hn i =
       typeDRootProduct hn (fun k ↦ (b k : V)) (fun k ↦ P.dualVector b k) i := by
-  rw [P.typeDSimpleRootBivector_def b, typeDRootProduct]
+  rw [P.typeDBourbakiRootBivector_def b, typeDRootProduct]
 
-private theorem typeDSimpleNegativeRootBivector_eq_neg_typeDRootProduct
+private theorem typeDBourbakiNegativeRootBivector_eq_neg_typeDRootProduct
     (hn : 2 ≤ n) (i : Fin n) :
-    P.typeDSimpleNegativeRootBivector b hn i =
+    P.typeDBourbakiNegativeRootBivector b hn i =
       -typeDRootProduct hn (fun k ↦ (P.dualVector b k : V)) (fun k ↦ (b k : V)) i := by
-  rw [P.typeDSimpleNegativeRootBivector_def b, typeDRootProduct]
+  rw [P.typeDBourbakiNegativeRootBivector_def b, typeDRootProduct]
   split
   · rename_i h
     rw [ι_mul_ι_comm, P.polar_dualVector]
@@ -96,38 +98,38 @@ private theorem lie_diagonalProduct_diagonalProduct (i j : Fin n) :
     simp [P.polar_W_eq_zero, P.polar_W'_eq_zero]
   · simp [P.polar_W_eq_zero, P.polar_W'_eq_zero, hij, Ne.symm hij]
 
-private theorem typeDSimpleCorootBivector_eq_diagonalProduct (hn : 2 ≤ n) (i : Fin n) :
-    P.typeDSimpleCorootBivector b hn i =
+private theorem typeDBourbakiCorootBivector_eq_diagonalProduct (hn : 2 ≤ n) (i : Fin n) :
+    P.typeDBourbakiCorootBivector b hn i =
       if h : (i : ℕ) + 1 < n then
         P.diagonalProduct b i - P.diagonalProduct b ⟨(i : ℕ) + 1, h⟩
       else
         P.diagonalProduct b ⟨n - 2, by omega⟩ +
           P.diagonalProduct b ⟨n - 1, by omega⟩ - 1 := by
-  rw [P.typeDSimpleCorootBivector_def b]
+  rw [P.typeDBourbakiCorootBivector_def b]
   rfl
 
 /-- The simple coroot representatives commute over every commutative base ring. -/
 @[simp]
-theorem lie_typeDSimpleCorootBivector_typeDSimpleCorootBivector
+theorem lie_typeDBourbakiCorootBivector_typeDBourbakiCorootBivector
     (hn : 2 ≤ n) (i j : Fin n) :
-    ⁅P.typeDSimpleCorootBivector b hn i,
-      P.typeDSimpleCorootBivector b hn j⁆ = 0 := by
-  rw [P.typeDSimpleCorootBivector_eq_diagonalProduct b hn,
-    P.typeDSimpleCorootBivector_eq_diagonalProduct b hn]
+    ⁅P.typeDBourbakiCorootBivector b hn i,
+      P.typeDBourbakiCorootBivector b hn j⁆ = 0 := by
+  rw [P.typeDBourbakiCorootBivector_eq_diagonalProduct b hn,
+    P.typeDBourbakiCorootBivector_eq_diagonalProduct b hn]
   split <;> split <;>
     simp only [lie_sub, sub_lie, lie_add, add_lie,
       P.lie_diagonalProduct_diagonalProduct b, sub_self, add_zero] <;>
     simp [Ring.lie_def]
 
-private theorem lie_diagonalProduct_typeDSimpleRootBivector
+private theorem lie_diagonalProduct_typeDBourbakiRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
-    ⁅P.diagonalProduct b i, P.typeDSimpleRootBivector b (by omega) j⁆ =
-      algebraMap ℤ K (DynkinType.typeDSimpleRoot n (by omega) j i) •
-        P.typeDSimpleRootBivector b (by omega) j := by
-  rw [diagonalProduct, P.typeDSimpleRootBivector_def b]
+    ⁅P.diagonalProduct b i, P.typeDBourbakiRootBivector b (by omega) j⁆ =
+      algebraMap ℤ K (DynkinType.typeDBourbakiSimpleRoot n (by omega) j i) •
+        P.typeDBourbakiRootBivector b (by omega) j := by
+  rw [diagonalProduct, P.typeDBourbakiRootBivector_def b]
   split
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_W'_eq_zero, P.polar_dualVector,
       zero_smul, add_zero, sub_zero, Pi.sub_apply, Pi.single_apply]
     by_cases h1 : i = j
@@ -138,7 +140,7 @@ private theorem lie_diagonalProduct_typeDSimpleRootBivector
         simp [Fin.ext_iff, h1]
       · simp [h1, h2, Ne.symm h1]
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_dualVector,
       zero_smul, sub_zero, Pi.add_apply, Pi.single_apply]
     by_cases h1 : i = ⟨n - 2, by omega⟩
@@ -150,18 +152,18 @@ private theorem lie_diagonalProduct_typeDSimpleRootBivector
         simp [Fin.ext_iff, h1]
       · simp [h1, h2, Ne.symm h1, Ne.symm h2]
 
-private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
+private theorem lie_diagonalProduct_typeDBourbakiNegativeRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
-    ⁅P.diagonalProduct b i, P.typeDSimpleNegativeRootBivector b (by omega) j⁆ =
-      -algebraMap ℤ K (DynkinType.typeDSimpleRoot n (by omega) j i) •
-        P.typeDSimpleNegativeRootBivector b (by omega) j := by
+    ⁅P.diagonalProduct b i, P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ =
+      -algebraMap ℤ K (DynkinType.typeDBourbakiSimpleRoot n (by omega) j i) •
+        P.typeDBourbakiNegativeRootBivector b (by omega) j := by
   have polar_dual_basis (k l : Fin n) :
       polar Q (P.dualVector b k : V) (b l : V) = if l = k then 1 else 0 := by
     rw [polar_comm, P.polar_dualVector]
-  rw [diagonalProduct, P.typeDSimpleNegativeRootBivector_def b]
+  rw [diagonalProduct, P.typeDBourbakiNegativeRootBivector_def b]
   split
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) h]
     simp only [P.polar_W_eq_zero, P.polar_W'_eq_zero, P.polar_dualVector,
       zero_smul, add_zero, sub_zero, Pi.sub_apply, Pi.single_apply]
     by_cases h1 : i = ⟨(j : ℕ) + 1, h⟩
@@ -172,7 +174,7 @@ private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
         simp [Fin.ext_iff, h1]
       · simp [h1, h2, Ne.symm h1]
   · rename_i h
-    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) h]
+    rw [lie_ι_mul_ι_ι_mul_ι, DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) h]
     simp only [P.polar_W'_eq_zero, P.polar_dualVector, polar_dual_basis,
       zero_smul, add_zero, Pi.add_apply, Pi.single_apply]
     by_cases h1 : i = ⟨n - 1, by omega⟩
@@ -187,31 +189,33 @@ private theorem lie_diagonalProduct_typeDSimpleNegativeRootBivector
 /-- The `j`-th positive root representative is an eigenvector of the `i`-th simple coroot with
 eigenvalue given by the type-`D` Cartan matrix. -/
 @[simp]
-theorem lie_typeDSimpleCorootBivector_typeDSimpleRootBivector
+theorem lie_typeDBourbakiCorootBivector_typeDBourbakiRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
-    ⁅P.typeDSimpleCorootBivector b (by omega) i,
-        P.typeDSimpleRootBivector b (by omega) j⁆ =
-      algebraMap ℤ K (CartanMatrix.D n i j) •
-        P.typeDSimpleRootBivector b (by omega) j := by
-  rw [P.typeDSimpleCorootBivector_eq_diagonalProduct b (by omega)]
+    ⁅P.typeDBourbakiCorootBivector b (by omega) i,
+        P.typeDBourbakiRootBivector b (by omega) j⁆ =
+      algebraMap ℤ K (CartanMatrix.D n i.rev j.rev) •
+        P.typeDBourbakiRootBivector b (by omega) j := by
+  rw [P.typeDBourbakiCorootBivector_eq_diagonalProduct b (by omega)]
   by_cases hi : (i : ℕ) + 1 < n
   · rw [dite_eq_left hi, sub_lie,
-      P.lie_diagonalProduct_typeDSimpleRootBivector b hn,
-      P.lie_diagonalProduct_typeDSimpleRootBivector b hn]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
-    rw [DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
+      P.lie_diagonalProduct_typeDBourbakiRootBivector b hn,
+      P.lie_diagonalProduct_typeDBourbakiRootBivector b hn]
+    have hdot :=
+      DynkinType.typeDBourbakiSimpleRoot_dotProduct_typeDBourbakiSimpleRoot (by omega) i j
+    rw [DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     have hcoeff := congrArg (algebraMap ℤ K) hdot
     simp only [map_sub, one_mul] at hcoeff
     rw [← sub_smul, hcoeff]
   · rw [dite_eq_right hi, sub_lie, add_lie,
-      P.lie_diagonalProduct_typeDSimpleRootBivector b hn,
-      P.lie_diagonalProduct_typeDSimpleRootBivector b hn]
-    have hone : ⁅(1 : CliffordAlgebra Q), P.typeDSimpleRootBivector b (by omega) j⁆ = 0 := by
+      P.lie_diagonalProduct_typeDBourbakiRootBivector b hn,
+      P.lie_diagonalProduct_typeDBourbakiRootBivector b hn]
+    have hone : ⁅(1 : CliffordAlgebra Q), P.typeDBourbakiRootBivector b (by omega) j⁆ = 0 := by
       simp [Ring.lie_def]
     rw [hone, sub_zero]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
-    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
+    have hdot :=
+      DynkinType.typeDBourbakiSimpleRoot_dotProduct_typeDBourbakiSimpleRoot (by omega) i j
+    rw [DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     have hcoeff := congrArg (algebraMap ℤ K) hdot
     simp only [map_add, one_mul] at hcoeff
@@ -220,55 +224,57 @@ theorem lie_typeDSimpleCorootBivector_typeDSimpleRootBivector
 /-- The `j`-th negative root representative is an eigenvector of the `i`-th simple coroot with
 the negative type-`D` Cartan eigenvalue. -/
 @[simp]
-theorem lie_typeDSimpleCorootBivector_typeDSimpleNegativeRootBivector
+theorem lie_typeDBourbakiCorootBivector_typeDBourbakiNegativeRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
-    ⁅P.typeDSimpleCorootBivector b (by omega) i,
-        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ =
-      -(algebraMap ℤ K (CartanMatrix.D n i j) •
-        P.typeDSimpleNegativeRootBivector b (by omega) j) := by
-  rw [P.typeDSimpleCorootBivector_eq_diagonalProduct b (by omega)]
+    ⁅P.typeDBourbakiCorootBivector b (by omega) i,
+        P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ =
+      -(algebraMap ℤ K (CartanMatrix.D n i.rev j.rev) •
+        P.typeDBourbakiNegativeRootBivector b (by omega) j) := by
+  rw [P.typeDBourbakiCorootBivector_eq_diagonalProduct b (by omega)]
   by_cases hi : (i : ℕ) + 1 < n
   · rw [dite_eq_left hi, sub_lie,
-      P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn,
-      P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
-    rw [DynkinType.typeDSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
+      P.lie_diagonalProduct_typeDBourbakiNegativeRootBivector b hn,
+      P.lie_diagonalProduct_typeDBourbakiNegativeRootBivector b hn]
+    have hdot :=
+      DynkinType.typeDBourbakiSimpleRoot_dotProduct_typeDBourbakiSimpleRoot (by omega) i j
+    rw [DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     rw [← congrArg (algebraMap ℤ K) hdot]
     module
   · rw [dite_eq_right hi, sub_lie, add_lie,
-      P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn,
-      P.lie_diagonalProduct_typeDSimpleNegativeRootBivector b hn]
+      P.lie_diagonalProduct_typeDBourbakiNegativeRootBivector b hn,
+      P.lie_diagonalProduct_typeDBourbakiNegativeRootBivector b hn]
     have hone : ⁅(1 : CliffordAlgebra Q),
-        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
+        P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ = 0 := by
       simp [Ring.lie_def]
     rw [hone, sub_zero]
-    have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j
-    rw [DynkinType.typeDSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
+    have hdot :=
+      DynkinType.typeDBourbakiSimpleRoot_dotProduct_typeDBourbakiSimpleRoot (by omega) i j
+    rw [DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
       single_dotProduct, single_dotProduct, one_mul] at hdot
     rw [← congrArg (algebraMap ℤ K) hdot]
     module
 
 /-- Positive and negative type-`D` simple-root representatives at distinct nodes commute. -/
 @[simp]
-theorem lie_typeDSimpleRootBivector_typeDSimpleNegativeRootBivector_of_ne
+theorem lie_typeDBourbakiRootBivector_typeDBourbakiNegativeRootBivector_of_ne
     (hn : 4 ≤ n) (i j : Fin n) (hij : i ≠ j) :
-    ⁅P.typeDSimpleRootBivector b (by omega) i,
-        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
+    ⁅P.typeDBourbakiRootBivector b (by omega) i,
+        P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ = 0 := by
   have polar_dual_basis (k l : Fin n) :
       polar Q (P.dualVector b k : V) (b l : V) = if l = k then 1 else 0 := by
     rw [polar_comm, P.polar_dualVector]
   by_cases hi : (i : ℕ) + 1 < n
   · by_cases hj : (j : ℕ) + 1 < n
-    · rw [P.typeDSimpleRootBivector_def b, dite_eq_left hi,
-        P.typeDSimpleNegativeRootBivector_def b, dite_eq_left hj,
+    · rw [P.typeDBourbakiRootBivector_def b, dite_eq_left hi,
+        P.typeDBourbakiNegativeRootBivector_def b, dite_eq_left hj,
         lie_ι_mul_ι_ι_mul_ι]
       have hijVal : (i : ℕ) ≠ (j : ℕ) := by
         simpa [Fin.ext_iff] using hij
       simp [P.polar_W_eq_zero, P.polar_W'_eq_zero, P.polar_dualVector,
         hij, Ne.symm hijVal]
-    · rw [P.typeDSimpleRootBivector_def b, dite_eq_left hi,
-        P.typeDSimpleNegativeRootBivector_def b, dite_eq_right hj,
+    · rw [P.typeDBourbakiRootBivector_def b, dite_eq_left hi,
+        P.typeDBourbakiNegativeRootBivector_def b, dite_eq_right hj,
         lie_ι_mul_ι_ι_mul_ι]
       have hiLast : (i : ℕ) ≠ n - 1 := by omega
       by_cases hiPenultimate : (i : ℕ) = n - 2
@@ -283,8 +289,8 @@ theorem lie_typeDSimpleRootBivector_typeDSimpleNegativeRootBivector_of_ne
       · simp [P.polar_W'_eq_zero, P.polar_dualVector, polar_dual_basis,
           Fin.ext_iff, hiLast, hiPenultimate]
   · by_cases hj : (j : ℕ) + 1 < n
-    · rw [P.typeDSimpleRootBivector_def b, dite_eq_right hi,
-        P.typeDSimpleNegativeRootBivector_def b, dite_eq_left hj,
+    · rw [P.typeDBourbakiRootBivector_def b, dite_eq_right hi,
+        P.typeDBourbakiNegativeRootBivector_def b, dite_eq_left hj,
         lie_ι_mul_ι_ι_mul_ι]
       have hjLast : (j : ℕ) ≠ n - 1 := by omega
       by_cases hjPenultimate : (j : ℕ) = n - 2
@@ -380,13 +386,13 @@ private theorem lie_typeDRootProduct_lie_typeDRootProduct
 /-- Applying the adjoint action of a positive type-`D` simple-root representative twice to any
 other positive simple-root representative gives zero. -/
 @[simp]
-theorem lie_typeDSimpleRootBivector_lie_typeDSimpleRootBivector
+theorem lie_typeDBourbakiRootBivector_lie_typeDBourbakiRootBivector
     (hn : 2 ≤ n) (i j : Fin n) :
-    ⁅P.typeDSimpleRootBivector b hn i,
-      ⁅P.typeDSimpleRootBivector b hn i,
-        P.typeDSimpleRootBivector b hn j⁆⁆ = 0 := by
-  rw [P.typeDSimpleRootBivector_eq_typeDRootProduct b hn i,
-    P.typeDSimpleRootBivector_eq_typeDRootProduct b hn j]
+    ⁅P.typeDBourbakiRootBivector b hn i,
+      ⁅P.typeDBourbakiRootBivector b hn i,
+        P.typeDBourbakiRootBivector b hn j⁆⁆ = 0 := by
+  rw [P.typeDBourbakiRootBivector_eq_typeDRootProduct b hn i,
+    P.typeDBourbakiRootBivector_eq_typeDRootProduct b hn j]
   apply lie_typeDRootProduct_lie_typeDRootProduct
   · intro k l
     exact P.polar_W_eq_zero _ _
@@ -402,13 +408,13 @@ theorem lie_typeDSimpleRootBivector_lie_typeDSimpleRootBivector
 /-- Applying the adjoint action of a negative type-`D` simple-root representative twice to any
 other negative simple-root representative gives zero. -/
 @[simp]
-theorem lie_typeDSimpleNegativeRootBivector_lie_typeDSimpleNegativeRootBivector
+theorem lie_typeDBourbakiNegativeRootBivector_lie_typeDBourbakiNegativeRootBivector
     (hn : 2 ≤ n) (i j : Fin n) :
-    ⁅P.typeDSimpleNegativeRootBivector b hn i,
-      ⁅P.typeDSimpleNegativeRootBivector b hn i,
-        P.typeDSimpleNegativeRootBivector b hn j⁆⁆ = 0 := by
-  rw [P.typeDSimpleNegativeRootBivector_eq_neg_typeDRootProduct b hn i,
-    P.typeDSimpleNegativeRootBivector_eq_neg_typeDRootProduct b hn j]
+    ⁅P.typeDBourbakiNegativeRootBivector b hn i,
+      ⁅P.typeDBourbakiNegativeRootBivector b hn i,
+        P.typeDBourbakiNegativeRootBivector b hn j⁆⁆ = 0 := by
+  rw [P.typeDBourbakiNegativeRootBivector_eq_neg_typeDRootProduct b hn i,
+    P.typeDBourbakiNegativeRootBivector_eq_neg_typeDRootProduct b hn j]
   have hroot :
       ⁅typeDRootProduct (K := K) (Q := Q) hn
           (fun k ↦ (P.dualVector b k : V)) (fun k ↦ (b k : V)) i,
@@ -433,7 +439,7 @@ theorem lie_typeDSimpleNegativeRootBivector_lie_typeDSimpleNegativeRootBivector
       exact P.ι_basis_mul_ι_basis_eq_zero_of_eq b k k rfl
   simp only [lie_neg, neg_lie, neg_neg, hroot, neg_zero]
 
-/-- Whether two vertices are adjacent in the Bourbaki type-`D` Dynkin diagram. -/
+/-- Whether two Bourbaki-numbered vertices are adjacent in the type-`D` Dynkin diagram. -/
 private def typeDAdjacent (n : ℕ) (i j : Fin n) : Prop :=
   ((i : ℕ) + 1 = j ∧ (j : ℕ) + 2 < n) ∨
     ((j : ℕ) + 1 = i ∧ (i : ℕ) + 2 < n) ∨
@@ -459,10 +465,11 @@ private theorem not_typeDAdjacent_index_cases (i j : Fin n) (hij : ¬typeDAdjace
   split_ifs <;> omega
 
 private theorem neg_typeDCartan_toNat (hn : 4 ≤ n) (i j : Fin n) :
-    (-CartanMatrix.D n i j).toNat = if typeDAdjacent n i j then 1 else 0 := by
+    (-CartanMatrix.D n i.rev j.rev).toNat = if typeDAdjacent n i j then 1 else 0 := by
   classical
-  have hD : CartanMatrix.D n i j = if typeDAdjacent n i j then -1 else if i = j then 2 else 0 := by
-    simp only [CartanMatrix.D, Matrix.of_apply, typeDAdjacent]
+  have hD : CartanMatrix.D n i.rev j.rev =
+      if typeDAdjacent n i j then -1 else if i = j then 2 else 0 := by
+    simp only [CartanMatrix.D, Matrix.of_apply, typeDAdjacent, Fin.ext_iff, Fin.val_rev]
     split_ifs <;> omega
   rw [hD]
   split_ifs <;> norm_num
@@ -524,12 +531,12 @@ private theorem lie_typeDRootProduct_of_not_adjacent
       rw [lie_ι_mul_ι_ι_mul_ι]
       simp only [hxx, zero_smul, add_zero, sub_self]
 
-private theorem lie_typeDSimpleRootBivector_of_not_adjacent
+private theorem lie_typeDBourbakiRootBivector_of_not_adjacent
     (hn : 4 ≤ n) (i j : Fin n) (hij : ¬typeDAdjacent n i j) :
-    ⁅P.typeDSimpleRootBivector b (by omega) i,
-        P.typeDSimpleRootBivector b (by omega) j⁆ = 0 := by
-  rw [P.typeDSimpleRootBivector_eq_typeDRootProduct b (by omega) i,
-    P.typeDSimpleRootBivector_eq_typeDRootProduct b (by omega) j]
+    ⁅P.typeDBourbakiRootBivector b (by omega) i,
+        P.typeDBourbakiRootBivector b (by omega) j⁆ = 0 := by
+  rw [P.typeDBourbakiRootBivector_eq_typeDRootProduct b (by omega) i,
+    P.typeDBourbakiRootBivector_eq_typeDRootProduct b (by omega) j]
   apply lie_typeDRootProduct_of_not_adjacent hn
   · intro k l
     exact P.polar_W_eq_zero _ _
@@ -541,12 +548,12 @@ private theorem lie_typeDSimpleRootBivector_of_not_adjacent
     exact P.ι_basis_mul_ι_basis_eq_zero_of_eq b k k rfl
   · exact hij
 
-private theorem lie_typeDSimpleNegativeRootBivector_of_not_adjacent
+private theorem lie_typeDBourbakiNegativeRootBivector_of_not_adjacent
     (hn : 4 ≤ n) (i j : Fin n) (hij : ¬typeDAdjacent n i j) :
-    ⁅P.typeDSimpleNegativeRootBivector b (by omega) i,
-        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
-  rw [P.typeDSimpleNegativeRootBivector_eq_neg_typeDRootProduct b (by omega) i,
-    P.typeDSimpleNegativeRootBivector_eq_neg_typeDRootProduct b (by omega) j]
+    ⁅P.typeDBourbakiNegativeRootBivector b (by omega) i,
+        P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ = 0 := by
+  rw [P.typeDBourbakiNegativeRootBivector_eq_neg_typeDRootProduct b (by omega) i,
+    P.typeDBourbakiNegativeRootBivector_eq_neg_typeDRootProduct b (by omega) j]
   simp only [lie_neg, neg_lie, neg_neg]
   apply lie_typeDRootProduct_of_not_adjacent hn
   · intro k l
@@ -565,6 +572,114 @@ private theorem lie_typeDSimpleNegativeRootBivector_of_not_adjacent
 
 /-- The higher Serre relation for the positive type-`D` spin representatives. -/
 @[simp]
+theorem ad_pow_lie_typeDBourbakiRootBivector_typeDBourbakiRootBivector
+    (hn : 4 ≤ n) (i j : Fin n) :
+    (LieAlgebra.ad K (CliffordAlgebra Q)
+        (P.typeDBourbakiRootBivector b (by omega) i) ^
+      (-CartanMatrix.D n i.rev j.rev).toNat)
+        ⁅P.typeDBourbakiRootBivector b (by omega) i,
+          P.typeDBourbakiRootBivector b (by omega) j⁆ = 0 := by
+  classical
+  rw [neg_typeDCartan_toNat hn]
+  by_cases hij : typeDAdjacent n i j
+  · rw [ite_eq_left hij, pow_one, LieAlgebra.ad_apply]
+    exact P.lie_typeDBourbakiRootBivector_lie_typeDBourbakiRootBivector b (by omega) i j
+  · rw [ite_eq_right hij, pow_zero, one_apply_eq_self]
+    exact P.lie_typeDBourbakiRootBivector_of_not_adjacent b hn i j hij
+
+/-- The higher Serre relation for the negative type-`D` spin representatives. -/
+@[simp]
+theorem ad_pow_lie_typeDBourbakiNegativeRootBivector_typeDBourbakiNegativeRootBivector
+    (hn : 4 ≤ n) (i j : Fin n) :
+    (LieAlgebra.ad K (CliffordAlgebra Q)
+        (P.typeDBourbakiNegativeRootBivector b (by omega) i) ^
+      (-CartanMatrix.D n i.rev j.rev).toNat)
+        ⁅P.typeDBourbakiNegativeRootBivector b (by omega) i,
+          P.typeDBourbakiNegativeRootBivector b (by omega) j⁆ = 0 := by
+  classical
+  rw [neg_typeDCartan_toNat hn]
+  by_cases hij : typeDAdjacent n i j
+  · rw [ite_eq_left hij, pow_one, LieAlgebra.ad_apply]
+    exact P.lie_typeDBourbakiNegativeRootBivector_lie_typeDBourbakiNegativeRootBivector b
+      (by omega) i j
+  · rw [ite_eq_right hij, pow_zero, one_apply_eq_self]
+    exact P.lie_typeDBourbakiNegativeRootBivector_of_not_adjacent b hn i j hij
+
+/-! ### The relations in the numbering of `CartanMatrix.D` -/
+
+/-- The simple coroot representatives commute over every commutative base ring. -/
+@[simp]
+theorem lie_typeDSimpleCorootBivector_typeDSimpleCorootBivector
+    (hn : 2 ≤ n) (i j : Fin n) :
+    ⁅P.typeDSimpleCorootBivector b hn i,
+      P.typeDSimpleCorootBivector b hn j⁆ = 0 := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiCorootBivector_typeDBourbakiCorootBivector b hn i.rev j.rev
+
+/-- The `j`-th positive root representative is an eigenvector of the `i`-th simple coroot with
+eigenvalue given by the type-`D` Cartan matrix. -/
+@[simp]
+theorem lie_typeDSimpleCorootBivector_typeDSimpleRootBivector
+    (hn : 4 ≤ n) (i j : Fin n) :
+    ⁅P.typeDSimpleCorootBivector b (by omega) i,
+        P.typeDSimpleRootBivector b (by omega) j⁆ =
+      algebraMap ℤ K (CartanMatrix.D n i j) •
+        P.typeDSimpleRootBivector b (by omega) j := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiCorootBivector_typeDBourbakiRootBivector b hn i.rev j.rev
+
+/-- The `j`-th negative root representative is an eigenvector of the `i`-th simple coroot with
+the negative type-`D` Cartan eigenvalue. -/
+@[simp]
+theorem lie_typeDSimpleCorootBivector_typeDSimpleNegativeRootBivector
+    (hn : 4 ≤ n) (i j : Fin n) :
+    ⁅P.typeDSimpleCorootBivector b (by omega) i,
+        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ =
+      -(algebraMap ℤ K (CartanMatrix.D n i j) •
+        P.typeDSimpleNegativeRootBivector b (by omega) j) := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiCorootBivector_typeDBourbakiNegativeRootBivector b hn i.rev j.rev
+
+/-- Positive and negative type-`D` simple-root representatives at distinct nodes commute. -/
+@[simp]
+theorem lie_typeDSimpleRootBivector_typeDSimpleNegativeRootBivector_of_ne
+    (hn : 4 ≤ n) (i j : Fin n) (hij : i ≠ j) :
+    ⁅P.typeDSimpleRootBivector b (by omega) i,
+        P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiRootBivector_typeDBourbakiNegativeRootBivector_of_ne b hn i.rev j.rev
+      (Fin.rev_injective.ne hij)
+
+/-- Applying the adjoint action of a positive type-`D` simple-root representative twice to any
+other positive simple-root representative gives zero. -/
+@[simp]
+theorem lie_typeDSimpleRootBivector_lie_typeDSimpleRootBivector
+    (hn : 2 ≤ n) (i j : Fin n) :
+    ⁅P.typeDSimpleRootBivector b hn i,
+      ⁅P.typeDSimpleRootBivector b hn i,
+        P.typeDSimpleRootBivector b hn j⁆⁆ = 0 := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiRootBivector_lie_typeDBourbakiRootBivector b hn i.rev j.rev
+
+/-- Applying the adjoint action of a negative type-`D` simple-root representative twice to any
+other negative simple-root representative gives zero. -/
+@[simp]
+theorem lie_typeDSimpleNegativeRootBivector_lie_typeDSimpleNegativeRootBivector
+    (hn : 2 ≤ n) (i j : Fin n) :
+    ⁅P.typeDSimpleNegativeRootBivector b hn i,
+      ⁅P.typeDSimpleNegativeRootBivector b hn i,
+        P.typeDSimpleNegativeRootBivector b hn j⁆⁆ = 0 := by
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.lie_typeDBourbakiNegativeRootBivector_lie_typeDBourbakiNegativeRootBivector b hn i.rev j.rev
+
+/-- The higher Serre relation for the positive type-`D` spin representatives. -/
+@[simp]
 theorem ad_pow_lie_typeDSimpleRootBivector_typeDSimpleRootBivector
     (hn : 4 ≤ n) (i j : Fin n) :
     (LieAlgebra.ad K (CliffordAlgebra Q)
@@ -572,13 +687,9 @@ theorem ad_pow_lie_typeDSimpleRootBivector_typeDSimpleRootBivector
       (-CartanMatrix.D n i j).toNat)
         ⁅P.typeDSimpleRootBivector b (by omega) i,
           P.typeDSimpleRootBivector b (by omega) j⁆ = 0 := by
-  classical
-  rw [neg_typeDCartan_toNat hn]
-  by_cases hij : typeDAdjacent n i j
-  · rw [ite_eq_left hij, pow_one, LieAlgebra.ad_apply]
-    exact P.lie_typeDSimpleRootBivector_lie_typeDSimpleRootBivector b (by omega) i j
-  · rw [ite_eq_right hij, pow_zero, one_apply_eq_self]
-    exact P.lie_typeDSimpleRootBivector_of_not_adjacent b hn i j hij
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.ad_pow_lie_typeDBourbakiRootBivector_typeDBourbakiRootBivector b hn i.rev j.rev
 
 /-- The higher Serre relation for the negative type-`D` spin representatives. -/
 @[simp]
@@ -589,16 +700,13 @@ theorem ad_pow_lie_typeDSimpleNegativeRootBivector_typeDSimpleNegativeRootBivect
       (-CartanMatrix.D n i j).toNat)
         ⁅P.typeDSimpleNegativeRootBivector b (by omega) i,
           P.typeDSimpleNegativeRootBivector b (by omega) j⁆ = 0 := by
-  classical
-  rw [neg_typeDCartan_toNat hn]
-  by_cases hij : typeDAdjacent n i j
-  · rw [ite_eq_left hij, pow_one, LieAlgebra.ad_apply]
-    exact P.lie_typeDSimpleNegativeRootBivector_lie_typeDSimpleNegativeRootBivector b
-      (by omega) i j
-  · rw [ite_eq_right hij, pow_zero, one_apply_eq_self]
-    exact P.lie_typeDSimpleNegativeRootBivector_of_not_adjacent b hn i j hij
+  simpa only [typeDSimpleRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    typeDSimpleCorootBivector_eq, Fin.rev_rev] using
+    P.ad_pow_lie_typeDBourbakiNegativeRootBivector_typeDBourbakiNegativeRootBivector b hn
+      i.rev j.rev
 
-/-- The Bourbaki-numbered coroot and root representatives of the type-`D` spin representation
+/-- The coroot and root representatives of the type-`D` spin representation, numbered as in
+`CartanMatrix.D n`,
 satisfy the complete Chevalley--Serre relations over every commutative ring. -/
 theorem isSerreSystem_typeDSimpleRootBivector (hn : 4 ≤ n) :
     TauCeti.IsSerreSystem K (CartanMatrix.D n)

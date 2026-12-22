@@ -105,7 +105,6 @@ theorem polarizationForm_isAlt : (polarizationForm R X).IsAlt :=
 
 /-- The vectors `(x, 0)` form a Lagrangian for the standard polarized form: they pair trivially with
 each other, and a vector `(x', y')` orthogonal to all of them has `y' = 0`. -/
-@[simp]
 theorem orthogonal_range_inl_polarizationForm :
     (polarizationForm R X).orthogonal (LinearMap.range (LinearMap.inl R X (Dual R X))) =
       LinearMap.range (LinearMap.inl R X (Dual R X)) := by
@@ -122,7 +121,6 @@ variable [Projective R X]
 /-- The vectors `(0, y)` form a Lagrangian for the standard polarized form when `X` is projective:
 they pair trivially with each other, and a vector `(x', y')` orthogonal to all of them has
 `y x' = 0` for every functional `y`, hence `x' = 0`. -/
-@[simp]
 theorem orthogonal_range_inr_polarizationForm :
     (polarizationForm R X).orthogonal (LinearMap.range (LinearMap.inr R X (Dual R X))) =
       LinearMap.range (LinearMap.inr R X (Dual R X)) := by

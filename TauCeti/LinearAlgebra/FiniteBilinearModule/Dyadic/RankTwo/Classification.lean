@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.RankTwo.Basic
 
 import TauCeti.Data.ZMod.BinaryQuadraticForm
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -75,36 +76,19 @@ variable {k : ℕ}
 
 variable {A : FiniteQuadraticModule}
 
-/-- The homomorphism `ℤ/2^{k+1} → A` sending `1` to an element killed by `2^{k+1}`. -/
-private def zmodHom {x : A} (hx : 2 ^ (k + 1) • x = 0) : ZMod (2 ^ (k + 1)) →+ A :=
-  ZMod.lift _ ⟨zmultiplesHom A x, by rw [zmultiplesHom_apply, natCast_zsmul, hx]⟩
-
-private theorem zmodHom_intCast {x : A} (hx : 2 ^ (k + 1) • x = 0) (m : ℤ) :
-    zmodHom hx (m : ZMod (2 ^ (k + 1))) = m • x := by
-  simp [zmodHom]
-
-private theorem zmodHom_one {x : A} (hx : 2 ^ (k + 1) • x = 0) : zmodHom hx 1 = x := by
-  simpa using zmodHom_intCast hx 1
-
-private theorem zmodHom_mem_zmultiples {x : A} (hx : 2 ^ (k + 1) • x = 0)
-    (m : ZMod (2 ^ (k + 1))) : zmodHom hx m ∈ zmultiples x := by
-  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective m
-  rw [zmodHom_intCast]
-  exact zsmul_mem_zmultiples x m
-
 /-- With `q(x) = a / 2^{k+1}`, `q(y) = b / 2^{k+1}` and `b(x, y) = u / 2^{k+1}`, the value of `q`
 at `mx + ny` is `(am² + umn + bn²) / 2^{k+1}`. -/
-private theorem quadratic_zmodHom_add_zmodHom {x y : A} (hx : 2 ^ (k + 1) • x = 0)
+private theorem quadratic_liftOfNsmulEqZero_add {x y : A} (hx : 2 ^ (k + 1) • x = 0)
     (hy : 2 ^ (k + 1) • y = 0) {a b u : ZMod (2 ^ (k + 1))}
     (ha : A.quadratic x = ZMod.toRatAddCircle _ a) (hb : A.quadratic y = ZMod.toRatAddCircle _ b)
     (hu : A.toFiniteBilinearModule.pairing x y = ZMod.toRatAddCircle _ u)
     (m n : ZMod (2 ^ (k + 1))) :
-    A.quadratic (zmodHom hx m + zmodHom hy n) =
+    A.quadratic (liftOfNsmulEqZero x hx m + liftOfNsmulEqZero y hy n) =
       ZMod.toRatAddCircle _ (a * m ^ 2 + u * m * n + b * n ^ 2) := by
   obtain ⟨m, rfl⟩ := ZMod.intCast_surjective m
   obtain ⟨n, rfl⟩ := ZMod.intCast_surjective n
-  rw [zmodHom_intCast, zmodHom_intCast, quadratic_zsmul_add_zsmul, ha, hb, hu, ← map_zsmul,
-    ← map_zsmul, ← map_zsmul, ← map_add, ← map_add]
+  rw [liftOfNsmulEqZero_intCast, liftOfNsmulEqZero_intCast, quadratic_zsmul_add_zsmul, ha, hb, hu,
+    ← map_zsmul, ← map_zsmul, ← map_zsmul, ← map_add, ← map_add]
   congr 1
   simp only [zsmul_eq_mul]
   push_cast
@@ -117,19 +101,23 @@ private theorem nonempty_isometry_ofQuadraticMap_restrict_zmultiples_sup
     (P : QuadraticMap ℤ (ZMod (2 ^ (k + 1)) × ZMod (2 ^ (k + 1))) (AddCircle (1 : ℚ)))
     (hP : (ofQuadraticMap P).IsNondegenerate) {x y : A} (hx : 2 ^ (k + 1) • x = 0)
     (hy : 2 ^ (k + 1) • y = 0) (e₁ e₂ f₁ f₂ : ZMod (2 ^ (k + 1)))
-    (hval : ∀ m n, A.quadratic (zmodHom hx (m * e₁ + n * f₁) + zmodHom hy (m * e₂ + n * f₂)) =
-      P (m, n)) :
+    (hval : ∀ m n, A.quadratic (liftOfNsmulEqZero x hx (m * e₁ + n * f₁) +
+      liftOfNsmulEqZero y hy (m * e₂ + n * f₂)) = P (m, n)) :
     Nonempty (Isometry (ofQuadraticMap P) (A.restrict (zmultiples x ⊔ zmultiples y))) := by
   set H := zmultiples x ⊔ zmultiples y
   let Ψ : ZMod (2 ^ (k + 1)) × ZMod (2 ^ (k + 1)) →+ A :=
-    (zmodHom hx).comp ((AddMonoidHom.mulRight e₁).coprod (AddMonoidHom.mulRight f₁)) +
-      (zmodHom hy).comp ((AddMonoidHom.mulRight e₂).coprod (AddMonoidHom.mulRight f₂))
+    (liftOfNsmulEqZero x hx).comp
+        ((AddMonoidHom.mulRight e₁).coprod (AddMonoidHom.mulRight f₁)) +
+      (liftOfNsmulEqZero y hy).comp
+        ((AddMonoidHom.mulRight e₂).coprod (AddMonoidHom.mulRight f₂))
   have hΨ (p : ZMod (2 ^ (k + 1)) × ZMod (2 ^ (k + 1))) :
-      Ψ p = zmodHom hx (p.1 * e₁ + p.2 * f₁) + zmodHom hy (p.1 * e₂ + p.2 * f₂) := by
+      Ψ p = liftOfNsmulEqZero x hx (p.1 * e₁ + p.2 * f₁) +
+        liftOfNsmulEqZero y hy (p.1 * e₂ + p.2 * f₂) := by
     simp [Ψ]
   have hmem (p) : Ψ p ∈ H := by
     rw [hΨ]
-    exact add_mem_sup (zmodHom_mem_zmultiples hx _) (zmodHom_mem_zmultiples hy _)
+    exact add_mem_sup (liftOfNsmulEqZero_mem_zmultiples x hx _)
+      (liftOfNsmulEqZero_mem_zmultiples y hy _)
   -- The map is built on the bare quadratic map `P`, whose carrier is `(ℤ/2^{k+1})²` on the nose,
   -- and then read as a morphism out of `ofQuadraticMap P`.
   let g : P.Isometry (A.restrict H).quadratic :=
@@ -138,9 +126,9 @@ private theorem nonempty_isometry_ofQuadraticMap_restrict_zmultiples_sup
         ((congrArg A.quadratic (hΨ p)).trans (hval p.1 p.2)) }
   have hinj : Function.Injective g := Hom.injective (A := ofQuadraticMap P) g hP
   -- `H` is the image of `(m, n) ↦ mx + ny`, so it has at most `2^{2(k+1)}` elements.
-  let Φ := (zmodHom hx).coprod (zmodHom hy)
-  have hH : H ≤ Φ.range := sup_le (zmultiples_le.2 ⟨(1, 0), by simp [Φ, zmodHom_one]⟩)
-    (zmultiples_le.2 ⟨(0, 1), by simp [Φ, zmodHom_one]⟩)
+  let Φ := (liftOfNsmulEqZero x hx).coprod (liftOfNsmulEqZero y hy)
+  have hH : H ≤ Φ.range := sup_le (zmultiples_le.2 ⟨(1, 0), by simp [Φ]⟩)
+    (zmultiples_le.2 ⟨(0, 1), by simp [Φ]⟩)
   have hcard : Nat.card H ≤ Nat.card (ZMod (2 ^ (k + 1)) × ZMod (2 ^ (k + 1))) :=
     (card_le_of_le hH).trans (Nat.card_le_card_of_surjective _ Φ.rangeRestrict_surjective)
   exact ⟨Hom.toIsometryOfNondegenerate (A := ofQuadraticMap P) g hP
@@ -175,11 +163,11 @@ theorem nonempty_isometry_dyadicU_or_dyadicV_restrict_zmultiples_sup {x y : A}
     ZMod.BinaryQuadraticForm.exists_basis a b hunit
   · refine Or.inl (nonempty_isometry_ofQuadraticMap_restrict_zmultiples_sup _
       (isNondegenerate_dyadicU _) hx hy e₁ e₂ f₁ f₂ fun m n ↦ ?_)
-    rw [quadratic_zmodHom_add_zmodHom hx hy ha.symm hb.symm hu.symm, h]
+    rw [quadratic_liftOfNsmulEqZero_add hx hy ha.symm hb.symm hu.symm, h]
     exact (dyadicU_quadratic _ (m, n)).symm
   · refine Or.inr (nonempty_isometry_ofQuadraticMap_restrict_zmultiples_sup _
       (isNondegenerate_dyadicV _) hx hy e₁ e₂ f₁ f₂ fun m n ↦ ?_)
-    rw [quadratic_zmodHom_add_zmodHom hx hy ha.symm hb.symm hu.symm, h]
+    rw [quadratic_liftOfNsmulEqZero_add hx hy ha.symm hb.symm hu.symm, h]
     exact (dyadicV_quadratic _ (m, n)).symm
 
 /-- Under the hypotheses of

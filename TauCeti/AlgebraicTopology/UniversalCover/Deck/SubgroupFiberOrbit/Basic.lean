@@ -114,7 +114,7 @@ lemma subgroupFiberOrbitMapOfLE_refl (H : Subgroup (deck p)) :
     subgroupFiberOrbitMapOfLE (b := b) (le_rfl : H ≤ H) =
       id := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   rfl
 
@@ -125,7 +125,7 @@ lemma subgroupFiberOrbitMapOfLE_comp {H K L : Subgroup (deck p)} (hHK : H ≤ K)
         subgroupFiberOrbitMapOfLE (b := b) hHK =
       subgroupFiberOrbitMapOfLE (b := b) (hHK.trans hKL) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   rfl
 
@@ -239,7 +239,7 @@ lemma subgroupFiberOrbitQuotientEquiv_refl (H : Subgroup (deck p))
         (fun e => by change p e = p e; rfl) H b x) =
       x := by
   rw [← Equiv.cast_apply]
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   -- Quotient induction exposes the representative as `Quotient.mk''`; rewrite that
   -- definitional representative to the local class API before applying transport lemmas.
@@ -264,7 +264,7 @@ lemma subgroupFiberOrbitQuotientEquiv_trans (h : E ≃ₜ F) (k : F ≃ₜ G)
         (subgroupFiberOrbitQuotientEquiv k hqr
           (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) b
           (subgroupFiberOrbitQuotientEquiv h hpq H b x)) := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   -- Quotient induction exposes the representative as `Quotient.mk''`; rewrite that
   -- definitional representative to the local class API before applying transport lemmas.
@@ -294,7 +294,7 @@ lemma subgroupFiberOrbitQuotientEquiv_mapOfLE (h : E ≃ₜ F) (hpq : ∀ e, q (
         (f := ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) hHK) ∘
         subgroupFiberOrbitQuotientEquiv h hpq H b := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   rfl
 
@@ -409,7 +409,7 @@ lemma subgroupFiberOrbitMapToFiberOrbit_top :
     subgroupFiberOrbitMapToFiberOrbit (p := p) (b := b) (⊤ : Subgroup (deck p)) =
       subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   rfl
 
@@ -459,9 +459,9 @@ lemma subgroupFiberOrbitMapOfLE_eq_iff {H K L : Subgroup (deck p)} (hHL : H ≤ 
     subgroupFiberOrbitMapOfLE (b := b) hHL x = subgroupFiberOrbitMapOfLE (b := b) hKL y ↔
       ∃ e e' : p ⁻¹' {b}, x = subgroupFiberOrbitClass H e ∧
         y = subgroupFiberOrbitClass K e' ∧ e ∈ MulAction.orbit L e' := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
-  refine Quotient.inductionOn' y ?_
+  refine Quotient.inductionOn y ?_
   intro e'
   constructor
   · intro hxy
@@ -518,9 +518,9 @@ lemma subgroupFiberOrbitMapToFiberOrbit_eq_iff (H K : Subgroup (deck p))
     subgroupFiberOrbitMapToFiberOrbit H x = subgroupFiberOrbitMapToFiberOrbit K y ↔
       ∃ e e' : p ⁻¹' {b}, x = subgroupFiberOrbitClass H e ∧
         y = subgroupFiberOrbitClass K e' ∧ e ∈ MulAction.orbit (deck p) e' := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
-  refine Quotient.inductionOn' y ?_
+  refine Quotient.inductionOn y ?_
   intro e'
   constructor
   · intro hxy
@@ -537,7 +537,7 @@ lemma subgroupFiberOrbitMapToFiberOrbit_mapOfLE {H K : Subgroup (deck p)} (hHK :
     (x : SubgroupFiberOrbitQuotient H b) :
     subgroupFiberOrbitMapToFiberOrbit K (subgroupFiberOrbitMapOfLE (b := b) hHK x) =
       subgroupFiberOrbitMapToFiberOrbit H x := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   rfl
 

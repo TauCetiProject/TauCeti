@@ -31,10 +31,10 @@ open scoped nonZeroDivisors
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- A norm fibre has at most the linear ideal-count bound at the same cutoff. -/
-theorem IdealCountingLinearBounds.card_normFiber_le (b : IdealCountingLinearBounds K)
-    (n : ℕ) : ((normFiber K n).card : ℝ) ≤ b.upper * n := by
+theorem IdealCountingLinearBounds.card_absNormFiber_le (b : IdealCountingLinearBounds K)
+    (n : ℕ) : ((Ideal.absNormFiber (𝓞 K) n).card : ℝ) ≤ b.upper * n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [normFiber_zero]
+  · simp [Ideal.absNormFiber_zero]
   have hsingle : ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ ≤
       ∑ k ∈ Finset.Icc 1 n, ‖normCoeff K (1 : IdealArithmeticFunction K) k‖ :=
     Finset.single_le_sum (fun k _ ↦ norm_nonneg (normCoeff K
@@ -49,12 +49,12 @@ theorem IdealCountingLinearBounds.norm_normCoeff_le_of_bounded (b : IdealCountin
     (f : IdealArithmeticFunction K) (hf : ∀ I, ‖f I‖ ≤ 1) (n : ℕ) :
     ‖normCoeff K f n‖ ≤ b.upper * n := by
   calc
-    ‖normCoeff K f n‖ ≤ ∑ I ∈ normFiber K n, ‖f I‖ := by
-      rw [normCoeff_eq_sum_normFiber]
+    ‖normCoeff K f n‖ ≤ ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, ‖f I‖ := by
+      rw [normCoeff_eq_sum_absNormFiber]
       exact norm_sum_le _ _
-    _ ≤ ((normFiber K n).card : ℝ) := by
-      simpa using Finset.sum_le_sum fun I (_ : I ∈ normFiber K n) ↦ hf I
-    _ ≤ b.upper * n := b.card_normFiber_le n
+    _ ≤ ((Ideal.absNormFiber (𝓞 K) n).card : ℝ) := by
+      simpa using Finset.sum_le_sum fun I (_ : I ∈ Ideal.absNormFiber (𝓞 K) n) ↦ hf I
+    _ ≤ b.upper * n := b.card_absNormFiber_le n
 
 /-- The norm coefficient of a unitary ideal weight is bounded by the linear ideal-count
 constant. -/
@@ -65,13 +65,13 @@ theorem IdealCountingLinearBounds.norm_normCoeff_le (b : IdealCountingLinearBoun
     (fun I ↦ by simpa using χ.norm_le_one (I : Ideal (𝓞 K))) n
 
 /-- The number of ideals in a single norm fibre grows at most linearly. -/
-theorem card_normFiber_isBigO :
-    (fun n : ℕ ↦ ((normFiber K n).card : ℝ)) =O[atTop] fun n : ℕ ↦ (n : ℝ) := by
+theorem card_absNormFiber_isBigO :
+    (fun n : ℕ ↦ ((Ideal.absNormFiber (𝓞 K) n).card : ℝ)) =O[atTop] fun n : ℕ ↦ (n : ℝ) := by
   obtain ⟨b⟩ := idealCount_linearBounds K
   refine IsBigO.of_bound b.upper ?_
   filter_upwards [] with n
   simpa only [Real.norm_natCast, Real.norm_of_nonneg (Nat.cast_nonneg _)] using
-    b.card_normFiber_le (K := K) n
+    b.card_absNormFiber_le (K := K) n
 
 /-- The norm coefficients of an ideal arithmetic function bounded by one grow at most linearly. -/
 theorem normCoeff_isBigO_of_bounded (f : IdealArithmeticFunction K) (hf : ∀ I, ‖f I‖ ≤ 1) :

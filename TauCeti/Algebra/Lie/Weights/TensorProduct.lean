@@ -31,6 +31,11 @@ weight spaces of `M ⊗ N` and must agree with it termwise
 
 * `TauCeti.tmul_mem_maxGenEigenspace_add`: **generalized eigenvalues add on pure tensors**, the
   elementwise form of `LieModule.weight_vector_multiplication`.
+* `TauCeti.tmul_mem_eigenspace_add` and `TauCeti.map₂_mk_eigenspace_le`: **eigenvalues add on
+  pure tensors**, for the honest eigenspaces of a single element.
+* `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: over a field of characteristic
+  zero, if the integer eigenspaces of an element span both factors, then its eigenspace on `M ⊗ N`
+  at an integer `j` is the sum over `a` of the images of `M_a ⊗ N_(j - a)`.
 * `TauCeti.isTriangularizable_tensorProduct`: a tensor product of triangularizable modules is
   triangularizable, over any commutative ring and with no finiteness assumption.
 * `TauCeti.tmul_mem_genWeightSpace_add`: **weights add on pure tensors.** If `m` has weight `μ` and
@@ -58,7 +63,8 @@ than through a new definition: the supremum and monotonicity API the proofs need
 
 The weight spaces are Mathlib's *generalized* weight spaces `LieModule.genWeightSpace`, so the
 statements below are read in `Submodule R (M ⊗[R] N)` rather than in the lattice of Lie submodules;
-`LieSubmodule.toSubmodule` mediates. Nothing here needs the weight spaces to be honest eigenspaces.
+`LieSubmodule.toSubmodule` mediates. Nothing in the weight-space results needs the weight spaces to
+be honest eigenspaces; the eigenspace results for a single element are stated separately.
 
 The multiplicity count `dim (M ⊗ N)_χ = ∑_{μ + ν = χ} dim Mμ · dim Nν`, which is what a formal
 character consumes, needs in addition that the family indexed by *pairs* `(μ, ν)` is independent,
@@ -101,6 +107,21 @@ theorem tmul_mem_maxGenEigenspace_add {φ ψ : R} {x : L} {m : M} {n : N}
     (LieModuleHom.id : (M ⊗[R] N) →ₗ⁅R, L⁆ (M ⊗[R] N)) φ ψ x
     ⟨(⟨m, hm⟩ : _) ⊗ₜ[R] (⟨n, hn⟩ : _), ?_⟩
   simp [TensorProduct.mapIncl]
+
+/-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `x` at `μ` and `n` one
+at `ν`, then `m ⊗ₜ n` is an eigenvector of `x` at `μ + ν` on `M ⊗[R] N`. -/
+theorem tmul_mem_eigenspace_add {μ ν : R} {x : L} {m : M} {n : N}
+    (hm : m ∈ (toEnd R L M x).eigenspace μ) (hn : n ∈ (toEnd R L N x).eigenspace ν) :
+    m ⊗ₜ[R] n ∈ (toEnd R L (M ⊗[R] N) x).eigenspace (μ + ν) := by
+  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hm hn ⊢
+  rw [LieModule.lie_tmul_right, hm, hn, tmul_smul, ← smul_tmul', add_smul]
+
+/-- The image of `M_μ ⊗ N_ν` in `M ⊗[R] N` lies in the eigenspace of `x` at `μ + ν`. -/
+theorem map₂_mk_eigenspace_le {x : L} (μ ν : R) :
+    Submodule.map₂ (TensorProduct.mk R M N) ((toEnd R L M x).eigenspace μ)
+        ((toEnd R L N x).eigenspace ν) ≤
+      (toEnd R L (M ⊗[R] N) x).eigenspace (μ + ν) :=
+  Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_eigenspace_add hm hn
 
 /-- **A tensor product of triangularizable modules is triangularizable.** If every element of `L`
 acts on `M` and on `N` with its generalized eigenspaces spanning, then the same holds on `M ⊗ N`:
@@ -154,6 +175,42 @@ theorem map₂_mk_genWeightSpace_le (χ ψ : L → R) :
 end IsNilpotent
 
 end CommRing
+
+/-! ### Integer eigenspaces of a tensor product over a field -/
+
+section Eigenspace
+
+variable {K L M N : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup N] [Module K N] [LieRingModule L N] [LieModule K L N] {h : L}
+
+/-- **Eigenspaces of a tensor product.** If the eigenspaces of `h` at the integers span `M` and
+`N`, then the eigenspace of `h` on `M ⊗[K] N` at an integer `j` is the sum over `a` of the images
+of `M_a ⊗ N_(j - a)`. -/
+theorem eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top
+    (hM : ⨆ a : ℤ, (toEnd K L M h).eigenspace (a : K) = ⊤)
+    (hN : ⨆ b : ℤ, (toEnd K L N h).eigenspace (b : K) = ⊤) (j : ℤ) :
+    (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) =
+      ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N) ((toEnd K L M h).eigenspace (a : K))
+        ((toEnd K L N h).eigenspace ((j - a : ℤ) : K)) := by
+  -- The candidate sums lie in the eigenspaces, the eigenspaces are independent, and the
+  -- candidate sums together span the tensor product.
+  set S : ℤ → Submodule K (M ⊗[K] N) := fun j ↦ ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N)
+    ((toEnd K L M h).eigenspace (a : K)) ((toEnd K L N h).eigenspace ((j - a : ℤ) : K))
+  have hle : S ≤ fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) := fun j ↦
+    iSup_le fun a ↦ (map₂_mk_eigenspace_le _ _).trans_eq (by rw [← Int.cast_add, add_sub_cancel])
+  have htop : iSup S = ⊤ := by
+    refine top_unique ?_
+    rw [← map₂_mk_top_top_eq_top, ← hM, ← hN, Submodule.map₂_iSup_left]
+    refine iSup_le fun a ↦ ?_
+    rw [Submodule.map₂_iSup_right]
+    refine iSup_le fun b ↦ le_iSup_of_le (a + b) (le_iSup_of_le a ?_)
+    simp
+  have hind : iSupIndep fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) :=
+    (toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective
+  exact (congrFun ((hind.le_iff_eq_of_iSup_eq_top htop).1 hle) j).symm
+
+end Eigenspace
 
 /-! ### The weights of a tensor product over a field -/
 

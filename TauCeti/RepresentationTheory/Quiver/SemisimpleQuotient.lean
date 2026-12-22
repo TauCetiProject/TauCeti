@@ -88,9 +88,10 @@ variable (k : Type w) (Q : Type u) [CommSemiring k] [Quiver.{v} Q] [Finite Q]
 
 /-- **The kernel of the trivial-coefficient homomorphism is the arrow ideal**: an element has all
 its trivial coordinates zero exactly when it is supported on the paths of positive length. -/
-theorem ker_trivialCoeff : RingHom.ker (trivialCoeff k Q) = arrowIdeal k Q := by
+theorem ker_trivialCoeff :
+    RingHom.ker (trivialCoeff k Q : pathAlgebra k Q →+* (Q → k)) = arrowIdeal k Q := by
   ext f
-  rw [RingHom.mem_ker, mem_arrowIdeal_iff_repr_nil, funext_iff]
+  rw [RingHom.mem_ker, RingHom.coe_coe, mem_arrowIdeal_iff_repr_nil, funext_iff]
   simp only [trivialCoeff_apply, Pi.zero_apply]
 
 end TrivialCoeff
@@ -146,7 +147,8 @@ theorem quotientTrivialCoeff_surjective (hI : I ≤ arrowIdeal k Q) :
 
 /-- The kernel of the descended trivial-coefficient map is the image of the arrow ideal. -/
 theorem ker_quotientTrivialCoeff (hI : I ≤ arrowIdeal k Q) :
-    RingHom.ker (quotientTrivialCoeff hI) = (arrowIdeal k Q).map (Ideal.Quotient.mk I) := by
+    RingHom.ker (quotientTrivialCoeff hI : pathAlgebra k Q ⧸ I →+* (Q → k)) =
+      (arrowIdeal k Q).map (Ideal.Quotient.mk I) := by
   -- `liftₐ` and `lift` have the same underlying ring homomorphism.
   exact (Ideal.ker_quotient_lift (trivialCoeff k Q).toRingHom
     (hI.trans_eq (ker_trivialCoeff k Q).symm)).trans

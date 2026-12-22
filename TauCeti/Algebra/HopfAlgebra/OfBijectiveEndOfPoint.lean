@@ -84,7 +84,7 @@ private theorem baseChange_counit_endOfPoint_id (x : B ⊗[R] B) :
   | tmul a b =>
       have hb := LinearMap.congr_fun hcomm (comul (R := R) b)
       simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, rTensor_counit_comul, TensorProduct.lid_tmul, one_smul] at hb
+        LinearEquiv.coe_toLinearMap, rTensor_counit_comul, TensorProduct.lid_tmul, one_smul] at hb
       rw [endOfPoint_id_tmul, LinearMap.map_smul, hb, LinearMap.mul'_apply, smul_eq_mul]
 
 variable (h : Function.Bijective (Comodule.endOfPoint B (AlgHom.id R B)))
@@ -170,7 +170,7 @@ private theorem inverseCandidate_endOfPoint_id (x : B ⊗[R] B) :
       TensorProduct.ext' fun x y ↦ by
         simpa using inverseCandidate_comm h x y
     have hb := LinearMap.congr_fun hlin (comul (R := R) b)
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
       coassoc_apply] at hb
     rw [hb, ← LinearMap.comp_apply (LinearMap.lTensor B _), ← LinearMap.lTensor_comp,
       LinearMap.comp_assoc, mul_antipodeOfBijective_rTensor_comul, LinearMap.lTensor_comp,

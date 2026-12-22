@@ -176,7 +176,7 @@ private theorem ker_piBaseChange_eq_span {r : ℕ} (q : (Fin r → A) →ₗ[A] 
     suffices h : ⇑(TensorProduct.piScalarRight A (completion K A) (completion K A) (Fin r)) ''
           ((LinearMap.ker q).map (TensorProduct.mk A (completion K A) (Fin r → A) 1) : Set _) =
         algebraMap (Fin r → A) (Fin r → completion K A) '' (LinearMap.ker q : Set _) by
-      rw [LinearEquiv.coe_coe, h]
+      rw [LinearEquiv.coe_toLinearMap, h]
     rw [Submodule.map_coe, Set.image_image]
     exact Set.image_congr fun u _ ↦
       (LinearEquiv.eq_symm_apply _).mp
@@ -266,7 +266,7 @@ private theorem isEmbedding_toCompletionTensor_residue [Module.Finite A M] :
       (LinearMap.lTensor_surjective (completion K A) hq).comp
         (TensorProduct.piScalarRight A (completion K A) (completion K A) (Fin r)).symm.surjective
     let f := algebraMap (Fin r → A) (Fin r → completion K A)
-    have hf_iso : Isometry f := Isometry.postcomp_pi (α := Fin r) (isometry_toCompletion K A)
+    have hf_iso : Isometry f := Isometry.postcomp_pi (X := Fin r) (isometry_toCompletion K A)
     have hqf (v : Fin r → A) : q' (f v) = toCompletionTensor K A M (q v) := by
       simp [q', piBaseChange, f, TensorProduct.piScalarRight_symm_algebraMap]
     have hcl := closure_image_ker_eq_ker_piBaseChange (K := K) q hq

@@ -153,7 +153,7 @@ theorem orderOfVanishingOnOrbit_eq_zero_of_weight_mul_ellipticOrder_lt_twelve
     (hk : k * ModularGroup.ellipticOrder q < 12) :
     orderOfVanishingOnOrbit f q = 0 := by
   rcases eq_or_ne (⇑f : ℍ → ℂ) 0 with hf | hf
-  · induction q using Quotient.inductionOn' with
+  · induction q using Quotient.inductionOn with
     | _ p => simp [hf]
   · have hbound := twelve_mul_orderOfVanishingOnOrbit_le_weight_mul_ellipticOrder f hf q
     have := orderOfVanishingOnOrbit_nonneg f q

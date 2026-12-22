@@ -7,11 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Module.Ball
@@ -38,6 +33,8 @@ coincide. This uniqueness result and the corresponding filled-hull alternative a
 
 ## Main results
 
+* `TauCeti.isPathConnected_ball_sdiff_closedBall` — an open annulus with positive outer radius
+  larger than its inner radius is path-connected in a real normed space of dimension at least two.
 * `TauCeti.isPathConnected_compl_closedBall` — the exterior of a closed ball is path-connected in
   a real normed space of dimension at least two, and so preconnected
   (`TauCeti.isPreconnected_compl_closedBall`).
@@ -62,24 +59,45 @@ open Metric Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- The points whose distance from a fixed center lies in a path-connected set of positive
+radii form a path-connected set in real dimension greater than one. -/
+theorem _root_.IsPathConnected.preimage_norm_sub {I : Set ℝ} (hI : IsPathConnected I)
+    (h : 1 < Module.rank ℝ E) (x : E) (hpos : I ⊆ Ioi 0) :
+    IsPathConnected ((fun w ↦ ‖w - x‖) ⁻¹' I) := by
+  convert ((isPathConnected_sphere h 0 zero_le_one).prod hI).image
+    (f := fun p : E × ℝ ↦ x + p.2 • p.1) (by fun_prop) using 1
+  ext w
+  simp only [mem_preimage, mem_image, mem_prod, mem_sphere_zero_iff_norm, Prod.exists]
+  refine ⟨fun hw ↦ ?_, ?_⟩
+  · have hw' : w - x ≠ 0 := norm_pos_iff.mp (hpos hw)
+    exact ⟨‖w - x‖⁻¹ • (w - x), ‖w - x‖, ⟨by simp [norm_smul, hw'], hw⟩,
+      by simp [smul_smul, hw']⟩
+  · rintro ⟨u, t, ⟨hu, ht⟩, rfl⟩
+    simpa [norm_smul, hu, abs_of_pos (hpos ht)] using ht
+
+/-- An open annulus is path-connected in a real normed space of dimension greater than one
+when its outer radius is positive and strictly greater than its inner radius. -/
+theorem isPathConnected_ball_sdiff_closedBall (h : 1 < Module.rank ℝ E) (x : E)
+    {r R : ℝ} (hR : 0 < R) (hrR : r < R) :
+    IsPathConnected (ball x R \ closedBall x r) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · simpa only [closedBall_eq_empty.mpr hr, sdiff_empty] using
+      (isPathConnected_ball hR : IsPathConnected (ball x R))
+  convert ((convex_Ioo r R).isPathConnected (nonempty_Ioo.mpr hrR)).preimage_norm_sub h x
+    (fun _ ht ↦ hr.trans_lt ht.1) using 1
+  ext w
+  simp [dist_eq_norm, and_comm]
+
 /-- **The exterior of a closed ball is path-connected** in a real normed space of dimension at
 least two. -/
 theorem isPathConnected_compl_closedBall (h : 1 < Module.rank ℝ E) (x : E) (r : ℝ) :
     IsPathConnected (closedBall x r)ᶜ := by
   rcases lt_or_ge r 0 with hr | hr
   · simpa [closedBall_eq_empty.mpr hr] using isPathConnected_univ
-  have hIoi : IsPathConnected (Ioi r) := (convex_Ioi r).isPathConnected nonempty_Ioi
-  convert ((isPathConnected_sphere h 0 zero_le_one).prod hIoi).image
-    (f := fun p : E × ℝ => x + p.2 • p.1) (by fun_prop)
+  convert ((convex_Ioi r).isPathConnected nonempty_Ioi).preimage_norm_sub h x
+    (fun _ ht ↦ hr.trans_lt ht) using 1
   ext w
-  simp only [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le, mem_image, mem_prod,
-    mem_sphere_zero_iff_norm, mem_Ioi, Prod.exists]
-  refine ⟨fun hw => ?_, ?_⟩
-  · have hw' : w - x ≠ 0 := norm_pos_iff.mp (hr.trans_lt hw)
-    exact ⟨‖w - x‖⁻¹ • (w - x), ‖w - x‖, ⟨by simp [norm_smul, hw'], hw⟩,
-      by simp [smul_smul, hw']⟩
-  · rintro ⟨u, t, ⟨hu, ht⟩, rfl⟩
-    simpa [norm_smul, hu, abs_of_nonneg (hr.trans ht.le)] using ht
+  simp [dist_eq_norm]
 
 /-- The exterior of a closed ball is preconnected in a real normed space of dimension at least
 two. -/
@@ -115,12 +133,9 @@ theorem isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded
     · exact hs₁.trans (closedBall_subset_closedBall ((le_max_left R₁ R₂).trans (le_max_right 0 _)))
     · exact ht₁.trans (closedBall_subset_closedBall ((le_max_right R₁ R₂).trans (le_max_right 0 _)))
   obtain ⟨u₀, hu₀⟩ := exists_ne (0 : E)
-  let p₀ : E := ((R + 1) / ‖u₀‖) • u₀
-  have hp₀R : p₀ ∈ (closedBall (0 : E) R)ᶜ := by
-    rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_smul,
-      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hu₀)]
-    linarith
-  refine ⟨p₀, hRU hp₀R, fun z hz => ?_⟩
+  obtain ⟨T₀, -, hp₀R⟩ :=
+    exists_pos_add_smul_notMem_closedBall (0 : E) 0 (norm_ne_zero_iff.mpr hu₀) R
+  refine ⟨_, hRU hp₀R, fun z hz => ?_⟩
   rw [mem_compl_iff, mem_union, not_or] at hz
   obtain ⟨f₁, c₁, hfz₁, hfc₁⟩ := geometric_hahn_banach_point_closed hs hs_closed hz.1
   obtain ⟨f₂, c₂, hfz₂, hfc₂⟩ := geometric_hahn_banach_point_closed ht ht_closed hz.2
@@ -140,7 +155,7 @@ theorem isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded
     exact ⟨add_smul_notMem_of_linearMap_lt (fun y hy => hfz₁.trans (hfc₁ y hy)) hv_f₁ hτ0,
       add_smul_notMem_of_linearMap_lt (fun y hy => hfz₂.trans (hfc₂ y hy)) hv_f₂ hτ0⟩
   exact ((hjoin_ray.trans ((isPathConnected_compl_closedBall h 0 R).joinedIn
-    (z + T • v) hzT_R p₀ hp₀R |>.mono hRU)).symm)
+    (z + T • v) hzT_R _ hp₀R |>.mono hRU)).symm)
 
 /-- **The exterior of a union of two closed balls is path-connected** in a real normed space of
 dimension at least two. -/

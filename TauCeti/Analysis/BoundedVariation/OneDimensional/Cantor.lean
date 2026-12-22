@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.CantorFunction
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 public import TauCeti.Analysis.BoundedVariation.Space
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation
 import TauCeti.MeasureTheory.VectorMeasure.ScalarIntegral
 
@@ -55,10 +56,8 @@ theorem integral_deriv_mul_cantorFunction {φ : ℝ → ℝ} (hφ : ContDiff ℝ
     ∫ x, deriv φ x * cantorFunction x = -∫ x, φ x ∂cantorStieltjesFunction.measure := by
   have h := boundedVariationOn_cantorFunction.integral_deriv_smul_eq_neg_integral_vectorMeasure
     hφ hcφ
-  have hB : ContinuousLinearMap.lsmul ℝ ℝ (E := ℝ) = ContinuousLinearMap.mul ℝ ℝ := by
-    ext
-    simp
-  rw [vectorMeasure_cantorFunction, hB, VectorMeasure.integral_mul_toSignedMeasure] at h
+  rw [vectorMeasure_cantorFunction, ContinuousLinearMap.lsmul_eq_mul,
+    VectorMeasure.integral_mul_toSignedMeasure] at h
   simpa only [smul_eq_mul] using h
 
 /-- Distributional variation of the Cantor function on any open domain is the Cantor measure

@@ -15,7 +15,8 @@ A differential `d` acts on matrices over an algebra `A` entrywise, through `Matr
 matrix `F` whose entry `F x y` is homogeneous of degree `g y - f x`, the graded Leibniz rule of a
 differential graded algebra gives `d (F G) = (d F) G + τ(F) (d G)`, where the **sign twist**
 `τ(F) x y = (-1) ^ (g y - f x) • F x y` is the grading involution `a ↦ (-1) ^ |a| a` applied
-entrywise. The sign twist is multiplicative and fixes the identity matrix.
+entrywise. The sign twist is a multiplicative involution, fixes the identity matrix, and commutes
+with the entrywise action of additive maps such as `d`.
 
 This is the graded counterpart of `TauCeti.IsUngradedDGAlgebra.map_mul_matrix`. Matrices with
 entries of degree `g y - f x` are the matrices of twisting and continuation cocycles of
@@ -29,6 +30,11 @@ entries of degree `g y - f x` are the matrices of twisting and continuation cocy
 
 * `Matrix.signTwist_mul`, `Matrix.signTwist_one`: the sign twist is multiplicative and fixes the
   identity matrix.
+* `Matrix.signTwist_apply_mem`: the sign twist keeps each entry in its graded piece.
+* `Matrix.signTwist_signTwist`: the sign twist is an involution.
+* `Matrix.signTwist_zero`, `Matrix.signTwist_add`, `Matrix.signTwist_neg`,
+  `Matrix.signTwist_sub`: the sign twist is additive.
+* `Matrix.map_signTwist`: the sign twist commutes with additive maps applied entrywise.
 * `TauCeti.IsDGAlgebra.map_mul_matrix_of_mem`: `d (F G) = (d F) G + τ(F) (d G)`.
 * `TauCeti.IsDGAlgebra.map_one_matrix_eq_zero`: the differential of the identity matrix vanishes.
 -/
@@ -49,6 +55,14 @@ theorem signTwist_apply (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) (x : 
     F.signTwist f g x y = (g y - f x).negOnePow • F x y :=
   (rfl)
 
+/-- The sign twist keeps each entry in its graded piece: if `F x y` has degree `g y - f x`, so
+does the entry of `F.signTwist f g`. -/
+theorem signTwist_apply_mem {σ : Type*} [SetLike σ A] [AddSubgroupClass σ A] {𝒜 : ℤ → σ}
+    {F : Matrix P Q A} {f : P → ℤ} {g : Q → ℤ} (hF : ∀ x y, F x y ∈ 𝒜 (g y - f x)) (x : P)
+    (y : Q) : F.signTwist f g x y ∈ 𝒜 (g y - f x) := by
+  rw [signTwist_apply, Units.smul_def]
+  exact zsmul_mem (hF x y) _
+
 /-- The sign twist is multiplicative. -/
 theorem signTwist_mul [Fintype Q] (F : Matrix P Q A) (G : Matrix Q S A) (f : P → ℤ) (g : Q → ℤ)
     (k : S → ℤ) : (F * G).signTwist f k = F.signTwist f g * G.signTwist g k := by
@@ -66,6 +80,49 @@ theorem signTwist_one [DecidableEq P] (f : P → ℤ) : (1 : Matrix P P A).signT
   split_ifs with hxy
   · rw [hxy, sub_self, Int.negOnePow_zero, one_smul]
   · exact smul_zero _
+
+/-- The sign twist is an involution. -/
+@[simp]
+theorem signTwist_signTwist (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
+    (F.signTwist f g).signTwist f g = F := by
+  ext x y
+  rw [signTwist_apply, signTwist_apply, smul_smul, ← Int.negOnePow_add, ← two_mul,
+    Int.negOnePow_two_mul, one_smul]
+
+/-- The sign twist of the zero matrix is zero. -/
+@[simp]
+theorem signTwist_zero (f : P → ℤ) (g : Q → ℤ) : (0 : Matrix P Q A).signTwist f g = 0 := by
+  ext x y
+  simp only [signTwist_apply, Matrix.zero_apply, smul_zero]
+
+/-- The sign twist is additive. -/
+@[simp]
+theorem signTwist_add (F G : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
+    (F + G).signTwist f g = F.signTwist f g + G.signTwist f g := by
+  ext x y
+  simp only [signTwist_apply, Matrix.add_apply, smul_add]
+
+/-- The sign twist commutes with negation. -/
+@[simp]
+theorem signTwist_neg (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
+    (-F).signTwist f g = -F.signTwist f g := by
+  ext x y
+  simp only [signTwist_apply, Matrix.neg_apply, smul_neg]
+
+/-- The sign twist commutes with subtraction. -/
+@[simp]
+theorem signTwist_sub (F G : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
+    (F - G).signTwist f g = F.signTwist f g - G.signTwist f g := by
+  ext x y
+  simp only [signTwist_apply, Matrix.sub_apply, smul_sub]
+
+/-- The sign twist commutes with an additive map applied entrywise, such as the differential of a
+differential graded algebra. -/
+theorem map_signTwist {B F' : Type*} [Ring B] [FunLike F' A B] [AddMonoidHomClass F' A B]
+    (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) (φ : F') :
+    (F.signTwist f g).map φ = (F.map φ).signTwist f g := by
+  ext x y
+  simp only [map_apply, signTwist_apply, Units.smul_def, map_zsmul]
 
 end Matrix
 

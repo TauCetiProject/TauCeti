@@ -58,15 +58,24 @@ one-forms, such as the differentials of global action coordinates.
 ## Main definitions
 
 * `TauCeti.CotangentBundle.latticeForm α k`: the integer combination `∑ i, k i • α i`.
+* `TauCeti.CotangentBundle.latticeTranslate α k`: the translation of the fibres of `T*B` by it.
+* `TauCeti.CotangentBundle.coord hα`: the coordinates of a covector in a frame `α` of one-forms
+  over a set `U`.
 * `TauCeti.CotangentBundle.LatticeCover α hα`: the cotangent bundle, with the translation action
   of `Multiplicative (ι → ℤ)`.
 * `TauCeti.CotangentBundle.LatticeQuotient α hα`: its orbit space `T*B/Λ`.
 * `TauCeti.CotangentBundle.LatticeQuotient.mk`, `TauCeti.CotangentBundle.LatticeQuotient.proj`:
   the quotient map `T*B → T*B/Λ` and the projection `T*B/Λ → B`.
+* `TauCeti.CotangentBundle.LatticeQuotient.lift`: the map out of `T*B/Λ` descended from a map
+  on `T*B` invariant under the lattice translations.
 * `TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`: the descended symplectic form.
 
 ## Main results
 
+* `TauCeti.CotangentBundle.mpullback_latticeTranslate_symplecticForm_apply`: a lattice translation
+  preserves `ω` at the covectors over points where the `α i` are closed.
+* `TauCeti.CotangentBundle.exists_mem_Icc_eq_latticeTranslate`: over the domain of a frame, every
+  covector is a lattice translate of a covector with coordinates in the unit cube.
 * `TauCeti.CotangentBundle.LatticeQuotient.mk_eq_mk_iff`: two covectors have the same class
   exactly when they differ by a lattice vector.
 * `TauCeti.CotangentBundle.LatticeQuotient.isLocalDiffeomorph_mk`: the quotient map is a local
@@ -127,6 +136,12 @@ theorem degreeOneEquiv_latticeForm_apply (α : ι → SmoothForm I B ℝ 1) (k :
   rw [← ContMDiffSection.coeAddHom_apply, map_sum, Finset.sum_apply]
   simp
 
+/-- The exterior derivative of an integer combination of one-forms is the same combination of
+their exterior derivatives. -/
+theorem mextDerivₗ_latticeForm (α : ι → SmoothForm I B ℝ 1) (k : ι → ℤ) :
+    mextDerivₗ I 1 (latticeForm α k) = ∑ i, (k i : ℝ) • mextDerivₗ I 1 (α i) := by
+  simp only [latticeForm, map_sum, map_smul]
+
 /-- Integer combinations of closed one-forms are closed. -/
 theorem isClosed_latticeForm {α : ι → SmoothForm I B ℝ 1} (hclosed : ∀ i, (α i).IsClosed)
     (k : ι → ℤ) : (latticeForm α k).IsClosed := by
@@ -134,9 +149,127 @@ theorem isClosed_latticeForm {α : ι → SmoothForm I B ℝ 1} (hclosed : ∀ i
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [map_smul, (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 (hclosed i), smul_zero]
 
-/-! ### The translation action of the lattice -/
-
 variable {α : ι → SmoothForm I B ℝ 1}
+
+/-- The map `(x, c) ↦ ∑ i, c i • α i x` is smooth. -/
+theorem contMDiff_sum_smul :
+    ContMDiff (I.prod 𝓘(ℝ, ι → ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
+      (fun q : B × (ι → ℝ) ↦ (⟨q.1, ∑ i, q.2 i • SmoothForm.degreeOneEquiv (α i) q.1⟩ :
+        CotangentBundle I B)) :=
+  ContMDiff.sum_sectionAlong _ _ contMDiff_fst fun i _ ↦
+    ContMDiff.smul_totalSpace (a := fun q : B × (ι → ℝ) ↦ q.2 i)
+      (g := fun q : B × (ι → ℝ) ↦ (⟨q.1, SmoothForm.degreeOneEquiv (α i) q.1⟩ :
+        CotangentBundle I B))
+      ((contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).contMDiff.comp contMDiff_snd)
+      ((SmoothForm.degreeOneEquiv (α i)).contMDiff.comp contMDiff_fst)
+
+variable (α) in
+/-- The translation of the fibres of `T*B` by the integer combination `latticeForm α k` of the
+one-forms `α i`, as a diffeomorphism of `T*B`. -/
+def latticeTranslate (k : ι → ℤ) :
+    CotangentBundle I B ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ CotangentBundle I B :=
+  vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (latticeForm α k))
+    (SmoothForm.degreeOneEquiv (latticeForm α k)).contMDiff
+
+variable (α) in
+/-- The translation by `latticeForm α k` is the fibre translation by the covectors of this
+one-form. -/
+theorem latticeTranslate_def (k : ι → ℤ) :
+    latticeTranslate α k =
+      vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (latticeForm α k))
+        (SmoothForm.degreeOneEquiv (latticeForm α k)).contMDiff :=
+  (rfl)
+
+variable (α) in
+/-- The translation by `latticeForm α k` sends a covector `p` over `x` to
+`p + ∑ i, k i • α i x`. -/
+theorem latticeTranslate_apply (k : ι → ℤ) (z : CotangentBundle I B) :
+    latticeTranslate α k z =
+      ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ := by
+  rw [latticeTranslate, vectorBundleTranslateDiffeomorph_apply, degreeOneEquiv_latticeForm_apply]
+
+/-- **Lattice translations preserve the canonical symplectic form where the frame is closed.** At a
+covector over a point where the exterior derivatives of the one-forms `α i` vanish, the translation
+by `latticeForm α k` pulls the canonical symplectic form `ω = -dλ` back to itself. -/
+theorem mpullback_latticeTranslate_symplecticForm_apply {z : CotangentBundle I B}
+    (hz : ∀ i, (mextDerivₗ I 1 (α i)).val z.proj = 0) (k : ι → ℤ) :
+    (SmoothForm.mpullback _ (latticeTranslate α k).contMDiff (symplecticForm I B)).val z =
+      (symplecticForm I B).val z := by
+  rw [latticeTranslate_def]
+  refine mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_apply_eq_self _ ?_
+  have hz' (i : ι) : mextDeriv (α i).val z.proj = 0 := by simpa using hz i
+  simpa [hz'] using congrArg (fun β : SmoothForm I B ℝ 2 ↦ β.val z.proj)
+    (mextDerivₗ_latticeForm α k)
+
+/-! ### Coordinates of covectors in a frame of one-forms -/
+
+section Coord
+
+variable {U : Set B}
+
+omit [Fintype ι] in
+/-- The coordinates `c` of a covector `p = ∑ i, c i • α i x` in a frame `α` of `T*B` over a set
+`U`. They are meaningful for covectors over points of `U`. -/
+def coord (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    (z : CotangentBundle I B) : ι → ℝ :=
+  fun i ↦ hα.coeff i z.proj z.snd
+
+omit [Fintype ι] in
+/-- The coordinate `i` of a covector is its coefficient `i` in the frame. -/
+@[simp]
+theorem coord_apply
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    (z : CotangentBundle I B) (i : ι) : coord hα z i = hα.coeff i z.proj z.snd :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- Over an open set carrying a frame, the coordinates of a covector in the frame depend
+continuously on the covector. -/
+theorem continuousOn_coord [FiniteDimensional ℝ E]
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    (hU : IsOpen U) : ContinuousOn (coord hα) (TotalSpace.proj ⁻¹' U) :=
+  continuousOn_pi.mpr fun i ↦ hα.continuousOn_coeff_totalSpace hU i
+
+omit [Fintype ι] in
+/-- Over a point of the domain of the frame, two covectors with the same coordinates are equal. -/
+theorem eq_of_coord_eq [Finite ι]
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    {x : B} (hx : x ∈ U) {u v : TangentSpace I x →L[ℝ] ℝ}
+    (h : coord hα ⟨x, u⟩ = coord hα ⟨x, v⟩) : u = v :=
+  hα.eq_of_coeff_eq (t := fun _ ↦ u) (t' := fun _ ↦ v) hx fun i ↦ by
+    simpa only [coord_apply] using congrFun h i
+
+/-- Over a point of the domain of the frame, translating by the lattice vector of `k` shifts the
+coordinates by `k`. -/
+theorem coord_add_sum
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    {x : B} (hx : x ∈ U) (p : TangentSpace I x →L[ℝ] ℝ) (k : ι → ℤ) :
+    coord hα ⟨x, p + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) x⟩ =
+      coord hα ⟨x, p⟩ + fun i ↦ (k i : ℝ) := by
+  funext i
+  simp only [coord, map_add, hα.coeff_sum_smul hx, Pi.add_apply]
+
+/-- Over a point of the domain of the frame, every covector is the translate by an integer vector
+of a covector whose coordinates lie in the unit cube: the fractional parts of its coordinates. -/
+theorem exists_mem_Icc_eq_latticeTranslate
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    {z : CotangentBundle I B} (hz : z.proj ∈ U) :
+    ∃ c ∈ Set.pi univ fun _ : ι ↦ Icc (0 : ℝ) 1, ∃ k : ι → ℤ,
+      z = latticeTranslate α k ⟨z.proj, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) z.proj⟩ := by
+  obtain ⟨x, v⟩ := z
+  set c : ι → ℝ := fun i ↦ Int.fract (coord hα ⟨x, v⟩ i)
+  refine ⟨c, fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
+    fun i ↦ ⌊coord hα ⟨x, v⟩ i⌋, ?_⟩
+  have hc : coord hα ⟨x, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) x⟩ = c :=
+    funext fun i ↦ (coord_apply _ _ i).trans (hα.coeff_sum_smul hz c i)
+  rw [latticeTranslate_apply]
+  refine TotalSpace.mk_inj.mpr (eq_of_coord_eq hα hz ?_)
+  rw [coord_add_sum hα hz, hc]
+  exact funext fun i ↦ (Int.fract_add_floor _).symm
+
+end Coord
+
+/-! ### The translation action of the lattice -/
 
 variable (α) in
 /-- The cotangent bundle of `B`, carrying the action of `Multiplicative (ι → ℤ)` by which `k`
@@ -190,15 +323,11 @@ theorem contMDiff_ofCotangent_symm :
   contMDiff_id
 
 instance : SMul (Multiplicative (ι → ℤ)) (LatticeCover α hα) where
-  smul k z := ofCotangent hα (vectorBundleTranslateDiffeomorph
-    (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd))
-    (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd)).contMDiff ((ofCotangent hα).symm z))
+  smul k z := ofCotangent hα (latticeTranslate α k.toAdd ((ofCotangent hα).symm z))
 
 /-- The integer vector `k` acts on the cover by the fibre translation by `latticeForm α k`. -/
 theorem smul_def (k : Multiplicative (ι → ℤ)) (z : LatticeCover α hα) :
-    k • z = ofCotangent hα (vectorBundleTranslateDiffeomorph
-      (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd))
-      (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd)).contMDiff ((ofCotangent hα).symm z)) :=
+    k • z = ofCotangent hα (latticeTranslate α k.toAdd ((ofCotangent hα).symm z)) :=
   (rfl)
 
 /-- The integer vector `k` sends a covector `p` over `x` to `p + ∑ i, k i • α i x`. -/
@@ -206,8 +335,7 @@ theorem smul_def (k : Multiplicative (ι → ℤ)) (z : LatticeCover α hα) :
 theorem smul_ofCotangent (k : Multiplicative (ι → ℤ)) (z : CotangentBundle I B) :
     k • ofCotangent hα z = ofCotangent hα
       ⟨z.proj, z.snd + ∑ i, (k.toAdd i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ := by
-  rw [smul_def, Equiv.symm_apply_apply, vectorBundleTranslateDiffeomorph_apply,
-    degreeOneEquiv_latticeForm_apply]
+  rw [smul_def, Equiv.symm_apply_apply, latticeTranslate_apply]
 
 /-- `Multiplicative (ι → ℤ)` acts on the cover by translating each fibre by the integer
 combinations of the `α i`. -/
@@ -222,26 +350,10 @@ instance : MulAction (Multiplicative (ι → ℤ)) (LatticeCover α hα) where
     congr 2
     abel
 
-/-- The coordinates `c` of a covector `p = ∑ i, c i • α i x` in the frame. -/
-def coord (z : CotangentBundle I B) : ι → ℝ := fun i ↦ hα.coeff i z.proj z.snd
-
 omit [Fintype ι] in
-/-- The coordinate `i` of a covector is its coefficient `i` in the frame. -/
-@[simp]
-theorem coord_apply (z : CotangentBundle I B) (i : ι) : coord hα z i = hα.coeff i z.proj z.snd :=
-  (rfl)
-
-omit [Fintype ι] in
-/-- The coordinates of a covector in the frame depend continuously on the covector. -/
+/-- The coordinates of a covector in a global frame depend continuously on the covector. -/
 theorem continuous_coord [FiniteDimensional ℝ E] : Continuous (coord hα) :=
-  continuous_pi fun i ↦ continuousOn_univ.mp (hα.continuousOn_coeff_totalSpace isOpen_univ i)
-
-/-- Translating by the lattice vector of `k` shifts the coordinates by `k`. -/
-theorem coord_add_sum (x : B) (p : TangentSpace I x →L[ℝ] ℝ) (k : ι → ℤ) :
-    coord hα ⟨x, p + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) x⟩ =
-      coord hα ⟨x, p⟩ + fun i ↦ (k i : ℝ) := by
-  funext i
-  simp only [coord, map_add, hα.coeff_sum_smul (mem_univ x), Pi.add_apply]
+  continuousOn_univ.mp (by simpa using continuousOn_coord hα isOpen_univ)
 
 /-- The action is properly discontinuous: only finitely many integer vectors translate a compact
 set to meet another compact set. -/
@@ -265,25 +377,21 @@ instance [FiniteDimensional ℝ E] :
     refine ⟨(k • z, z), ⟨hkz, hz⟩, ?_⟩
     obtain ⟨z, rfl⟩ := (ofCotangent hα).surjective z
     simp only [c, smul_ofCotangent, Equiv.symm_apply_apply]
-    rw [coord_add_sum]
+    rw [coord_add_sum hα (mem_univ _)]
     simp
 
 /-- The action is by homeomorphisms. -/
 instance : ContinuousConstSMul (Multiplicative (ι → ℤ)) (LatticeCover α hα) where
   continuous_const_smul k := by
     simp_rw [smul_def]
-    exact (vectorBundleTranslateDiffeomorph (IB := I) (F := E →L[ℝ] ℝ)
-      (V := fun x : B ↦ TangentSpace I x →L[ℝ] ℝ) _
-      (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd)).contMDiff).continuous
+    exact (latticeTranslate α k.toAdd).continuous
 
 /-- The action is by smooth maps. -/
 instance : ContMDiffConstSMul (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (Multiplicative (ι → ℤ))
     (LatticeCover α hα) where
   contMDiff_const_smul k := by
     simp_rw [smul_def]
-    exact (vectorBundleTranslateDiffeomorph (IB := I) (F := E →L[ℝ] ℝ)
-      (V := fun x : B ↦ TangentSpace I x →L[ℝ] ℝ) _
-      (SmoothForm.degreeOneEquiv (latticeForm α k.toAdd)).contMDiff).contMDiff
+    exact (latticeTranslate α k.toAdd).contMDiff
 
 /-- The action is free, since the `α i` are linearly independent at every point. -/
 instance : IsCancelSMul (Multiplicative (ι → ℤ)) (LatticeCover α hα) where
@@ -350,6 +458,44 @@ theorem mk_mk_eq_mk_mk_iff {x : B} {p q : TangentSpace I x →L[ℝ] ℝ} :
   rw [mk_eq_mk_iff]
   exact exists_congr fun _ ↦ TotalSpace.mk_inj
 
+/-- The map `T*B/Λ → X` descended from a map `f : T*B → X` that is invariant under the lattice
+translations `ξ ↦ ξ + ∑ i, k i • α i`. -/
+def lift {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z) :
+    LatticeQuotient α hα → X :=
+  Quotient.lift (fun w ↦ f ((ofCotangent hα).symm w)) fun z w h ↦ by
+    have hzw : mk hα ((ofCotangent hα).symm z) = mk hα ((ofCotangent hα).symm w) := by
+      simpa only [mk_def, Equiv.apply_symm_apply] using Quotient.sound h
+    obtain ⟨k, hk⟩ := (mk_eq_mk_iff hα).1 hzw
+    rw [hk]
+    exact hf _ k
+
+/-- The descended map sends the class of a covector to the value of `f` at that covector. -/
+@[simp]
+theorem lift_mk {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z)
+    (z : CotangentBundle I B) : lift hα f hf (mk hα z) = f z :=
+  congrArg f ((ofCotangent hα).symm_apply_apply z)
+
+/-- The descended map lifts `f` through the quotient map. -/
+theorem lift_comp_mk {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z) :
+    lift hα f hf ∘ mk hα = f :=
+  funext (lift_mk hα f hf)
+
+/-- A map out of `T*B/Λ` that lifts `f` is the descended map. -/
+theorem lift_unique {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z)
+    {g : LatticeQuotient α hα → X} (hg : g ∘ mk hα = f) : g = lift hα f hf :=
+  funext fun y ↦ by
+    obtain ⟨z, rfl⟩ := mk_surjective hα y
+    rw [lift_mk]
+    exact congrFun hg z
+
 /-- The quotient map `T*B → T*B/Λ` is continuous. -/
 theorem continuous_mk : Continuous (mk hα) := continuous_quot_mk
 
@@ -374,18 +520,6 @@ theorem proj_comp_mk : proj hα ∘ mk hα = TotalSpace.proj :=
 
 /-! ### The fibres of the projection -/
 
-/-- The map `(x, c) ↦ ∑ i, c i • α i x` is smooth. -/
-theorem contMDiff_sum_smul :
-    ContMDiff (I.prod 𝓘(ℝ, ι → ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun q : B × (ι → ℝ) ↦ (⟨q.1, ∑ i, q.2 i • SmoothForm.degreeOneEquiv (α i) q.1⟩ :
-        CotangentBundle I B)) :=
-  ContMDiff.sum_sectionAlong _ _ contMDiff_fst fun i _ ↦
-    ContMDiff.smul_totalSpace (a := fun q : B × (ι → ℝ) ↦ q.2 i)
-      (g := fun q : B × (ι → ℝ) ↦ (⟨q.1, SmoothForm.degreeOneEquiv (α i) q.1⟩ :
-        CotangentBundle I B))
-      ((contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).contMDiff.comp contMDiff_snd)
-      ((SmoothForm.degreeOneEquiv (α i)).contMDiff.comp contMDiff_fst)
-
 private theorem continuous_mk_sum_smul :
     Continuous fun q : B × (ι → ℝ) ↦
       mk hα ⟨q.1, ∑ i, q.2 i • SmoothForm.degreeOneEquiv (α i) q.1⟩ :=
@@ -396,17 +530,8 @@ cube: the fractional parts of the coordinates of any representative. -/
 theorem exists_mem_Icc_mk_eq (z : CotangentBundle I B) :
     ∃ c ∈ Set.pi univ fun _ : ι ↦ Icc (0 : ℝ) 1,
       mk hα ⟨z.proj, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = mk hα z := by
-  obtain ⟨x, v⟩ := z
-  set b := hα.toBasisAt (mem_univ x)
-  set a : ι → ℝ := fun i ↦ b.repr v i
-  refine ⟨fun i ↦ Int.fract (a i), fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, ?_⟩
-  rw [mk_mk_eq_mk_mk_iff]
-  refine ⟨fun i ↦ -⌊a i⌋, ?_⟩
-  have hz : v = ∑ i, a i • SmoothForm.degreeOneEquiv (α i) x := by
-    simpa [b, a] using (b.sum_repr v).symm
-  rw [hz, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← add_smul, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
+  obtain ⟨c, hc, k, hk⟩ := exists_mem_Icc_eq_latticeTranslate hα (mem_univ z.proj)
+  exact ⟨c, hc, ((mk_eq_mk_iff hα).mpr ⟨k, hk.trans (latticeTranslate_apply α k _)⟩).symm⟩
 
 /-- The fibre of `T*B/Λ` over `x` is the image of the unit cube under
 `c ↦ [x, ∑ i, c i • α i x]`. -/
@@ -460,13 +585,10 @@ theorem contMDiff_proj : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I ∞ (pr
 /-- The projection `T*B/Λ → B` is a submersion, with the cotangent fibre as complement. -/
 theorem isSubmersionOfComplement_proj :
     Manifold.IsSubmersionOfComplement (E →L[ℝ] ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I ∞ (proj hα) := by
-  refine Manifold.isSubmersionOfComplement_iff.mpr fun y ↦ ?_
-  obtain ⟨z, rfl⟩ := mk_surjective hα y
-  refine (isLocalDiffeomorph_mk hα z).isSubmersionAtOfComplement_comp_iff.mp ?_
-  rw [proj_comp_mk]
-  exact Manifold.isSubmersionOfComplement_iff.mp
-    (Bundle.isSubmersionOfComplement_proj (IB := I) (F := E →L[ℝ] ℝ)
-      (V := fun x : B ↦ TangentSpace I x →L[ℝ] ℝ)) z
+  rw [← (isLocalDiffeomorph_mk hα).isSubmersionOfComplement_comp_iff (mk_surjective hα),
+    proj_comp_mk]
+  exact Bundle.isSubmersionOfComplement_proj (IB := I) (F := E →L[ℝ] ℝ)
+    (V := fun x : B ↦ TangentSpace I x →L[ℝ] ℝ)
 
 /-- The projection `T*B/Λ → B` is proper: the preimage of a compact set `K` is the image of
 `K` times the unit cube. -/
@@ -551,37 +673,14 @@ theorem isSymplectic_symplecticForm (hclosed : ∀ i, (α i).IsClosed) :
 
 /-- **The fibres of `T*B/Λ → B` are Lagrangian.** At every point the vertical tangent space, the
 kernel of the differential of the projection, is a Lagrangian subspace for the descended
-symplectic form. The differential of the quotient map carries the vertical tangent space of
-`T*B`, which is Lagrangian, onto it, and is a linear symplectomorphism. -/
+symplectic form. -/
 theorem isLagrangian_ker_mfderiv_proj (hclosed : ∀ i, (α i).IsClosed) (y : LatticeQuotient α hα) :
     ((isSymplectic_symplecticForm hα hclosed).isNondegenerate.symplecticFormAt y).IsLagrangian
       (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (proj hα) y).ker := by
   obtain ⟨z, rfl⟩ := mk_surjective hα y
-  obtain ⟨e, he⟩ := (isLocalDiffeomorph_mk hα).isInvertible_mfderiv (by simp) z
-  have hsymp :
-      (CotangentBundle.isSymplectic_symplecticForm.isNondegenerate.symplecticFormAt z).transport
-        e.toLinearEquiv =
-      (isSymplectic_symplecticForm hα hclosed).isNondegenerate.symplecticFormAt (mk hα z) := by
-    rw [← SymplecticForm.isSymplectomorphism_iff_transport_eq,
-      SymplecticForm.isSymplectomorphism_iff]
-    intro v w
-    rw [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
-      SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
-      ← mpullback_mk_symplecticForm hα hclosed, SmoothForm.eval₂_mpullback,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe, he]
-  have hcomp : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I B → B) z =
-      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (proj hα) (mk hα z)).comp (e : _ →L[ℝ] _) := by
-    rw [he, ← proj_comp_mk hα]
-    exact mfderiv_comp z ((contMDiff_proj hα).mdifferentiableAt (by simp))
-      ((contMDiff_mk hα).mdifferentiableAt (by simp))
-  have hker : (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (proj hα) (mk hα z)).ker =
-      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I B → B) z).ker.map
-        e.toLinearEquiv.toLinearMap := by
-    refine (Submodule.map_comap_eq_of_surjective e.surjective _).symm.trans (congrArg _ ?_)
-    rw [← LinearMap.ker_comp]
-    exact congrArg (fun f : _ →L[ℝ] _ ↦ f.toLinearMap.ker) hcomp.symm
-  rw [hker, ← hsymp, SymplecticForm.isLagrangian_map_transport_iff]
-  exact CotangentBundle.isLagrangian_ker_mfderiv_proj z
+  exact isLagrangian_ker_mfderiv_of_isLocalDiffeomorph (isLocalDiffeomorph_mk hα)
+    (isSymplectic_symplecticForm hα hclosed).isNondegenerate
+    (mpullback_mk_symplecticForm hα hclosed) (contMDiff_proj hα) (proj_comp_mk hα) z
 
 /-- **`T*B/Λ → B` is a regular Lagrangian torus fibration** for the descended symplectic form: a
 proper submersion with connected Lagrangian fibres. It is the model torus bundle of the period
@@ -604,10 +703,9 @@ theorem mpullback_mk_comp_section_symplecticForm (hclosed : ∀ i, (α i).IsClos
         (fun x ↦ mk hα (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x)))
         ((contMDiff_mk hα).comp (SmoothForm.degreeOneEquiv β).contMDiff)
         (symplecticForm hα hclosed) =
-      -mextDerivₗ I 1 β := by
-  rw [← mpullback_symplecticForm β, ← mpullback_mk_symplecticForm hα hclosed,
-    SmoothForm.mpullback_mpullback]
-  rfl
+      -mextDerivₗ I 1 β :=
+  mpullback_comp_section_eq_neg_mextDerivₗ (contMDiff_mk hα)
+    (mpullback_mk_symplecticForm hα hclosed) β
 
 /-- **Lagrangian sections.** The section `x ↦ [β x]` of `T*B/Λ` defined by a one-form `β` is a
 Lagrangian map exactly when `β` is closed. In particular the zero section of `T*B` descends to a
@@ -616,24 +714,9 @@ theorem isLagrangianMap_mk_comp_section_iff (hclosed : ∀ i, (α i).IsClosed)
     (β : SmoothForm I B ℝ 1) :
     (isSymplectic_symplecticForm hα hclosed).isNondegenerate.IsLagrangianMap I
         (fun x ↦ mk hα (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x))) ↔
-      β.IsClosed := by
-  have hs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun x ↦ mk hα (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x))) :=
-    (contMDiff_mk hα).comp (SmoothForm.degreeOneEquiv β).contMDiff
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← neg_eq_zero,
-      ← mpullback_mk_comp_section_symplecticForm hα hclosed β]
-    exact (SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero hs).1
-      h.isIsotropicMap
-  refine SmoothTwoForm.IsNondegenerate.IsIsotropicMap.isLagrangianMap_of_finrank
-    ((SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero hs).2 ?_)
-    (fun x ↦ ?_) ?_
-  · rw [mpullback_mk_comp_section_symplecticForm hα hclosed,
-      (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero β).1 h, neg_zero]
-  · -- The projection `T*B/Λ → B` is a left inverse of the section.
-    exact mfderiv_injective_of_leftInverse ((contMDiff_proj hα _).mdifferentiableAt (by simp))
-      ((hs x).mdifferentiableAt (by simp)) fun _ ↦ proj_mk hα _
-  · rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, two_mul]
+      β.IsClosed :=
+  isLagrangianMap_comp_section_iff (contMDiff_mk hα) _ (mpullback_mk_symplecticForm hα hclosed)
+    (contMDiff_proj hα) (proj_comp_mk hα) β
 
 end Manifold
 

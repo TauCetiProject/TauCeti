@@ -61,7 +61,7 @@ theorem exists_matrix_supported :
     fun i j ↦ ⟨B i j, hB i j⟩
   have hA : A.map (algebraMap (MvPolynomial.supported R (s : Set σ)) (MvPolynomial σ R)) = B :=
     rfl
-  have hg : B.mulVecLin = g := Matrix.toLin'_toMatrix' g
+  have hg : B.mulVecLin = g := LinearMap.mulVecLin_toMatrix' g
   have hrange : LinearMap.range g = LinearMap.ker f := hgf.linearMap_ker_eq.symm
   refine ⟨s, n, m, A, ⟨?_⟩⟩
   exact A.cokernelBaseChangeEquiv ≪≫ₗ

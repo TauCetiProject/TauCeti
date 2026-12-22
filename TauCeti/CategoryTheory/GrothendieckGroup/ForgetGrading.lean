@@ -154,9 +154,9 @@ theorem forgetGradingMap_injective_iff
     (hF : E.toExactStructure.IsConflationExact E' F) (comm : E.shift.functor ⋙ F ≅ F) :
     Function.Injective (forgetGradingMap hF comm) ↔
       LinearMap.ker (forgetGradingUnderlyingMap hF) =
-        ((RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ)) • ⊤ :
+        ((RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ) : ℤ[T;T⁻¹] →+* ℤ) • ⊤ :
           Submodule (LaurentPolynomial ℤ) (LaurentK0 E)).restrictScalars ℤ) := by
-  let p := ((RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ)) • ⊤ :
+  let p := ((RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ) : ℤ[T;T⁻¹] →+* ℤ) • ⊤ :
     Submodule (LaurentPolynomial ℤ) (LaurentK0 E)).restrictScalars ℤ)
   have hp : p ≤ LinearMap.ker (forgetGradingUnderlyingMap hF) := by
     intro x hx
@@ -170,7 +170,7 @@ theorem forgetGradingMap_injective_iff
   let g := p.liftQ (forgetGradingUnderlyingMap hF)
     (fun x hx ↦ LinearMap.mem_ker.mp (hp hx))
   let e := Submodule.Quotient.restrictScalarsEquiv ℤ
-    (RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ)) • ⊤ :
+    (RingHom.ker (laurentEval (R := ℤ) (1 : ℤˣ) : ℤ[T;T⁻¹] →+* ℤ) • ⊤ :
       Submodule (LaurentPolynomial ℤ) (LaurentK0 E))
   have hmap : forgetGradingMap hF comm = g.comp e.symm.toLinearMap := by
     apply LaurentSpecialization.hom_ext

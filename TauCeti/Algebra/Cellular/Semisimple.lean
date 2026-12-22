@@ -183,7 +183,7 @@ theorem sum_repr_cellBasis_mem_cellRadical {x : A} {μ : Λ} (hx0 : c.cellRep μ
     rw [smul_assoc, c.basis_smul, smul_smul]
   rw [hsum_eq] at hxw
   have hcoord := congrFun (congrArg (fun v : c.CellModule μ ↦ ⇑((c.cellBasis μ).repr v)) hxw) s₀
-  rw [(c.cellBasis μ).repr_sum_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoord
+  rw [(c.cellBasis μ).repr_sum_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at hcoord
   simpa [map_sum, map_smul, smul_eq_mul] using hcoord
 
 /-- Over any commutative ring, if every cell radical vanishes, the product of cell representations
@@ -204,7 +204,7 @@ theorem cellRepPiAlgHom_injective (h : ∀ μ, c.cellRadical μ = ⊥) :
   have hv0 : ∑ t, c.basis.repr x ⟨μ, s₀, t⟩ • c.cellBasis μ t = 0 :=
     (Submodule.eq_bot_iff _).mp (h μ) _ hv_rad
   have hcoord := congrFun (congrArg (fun v : c.CellModule μ ↦ ⇑((c.cellBasis μ).repr v)) hv0) t₀
-  rw [(c.cellBasis μ).repr_sum_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoord
+  rw [(c.cellBasis μ).repr_sum_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at hcoord
   exact hi₀ hcoord
 
 /-- Over any commutative ring, if every Gram determinant is a non-zero-divisor,

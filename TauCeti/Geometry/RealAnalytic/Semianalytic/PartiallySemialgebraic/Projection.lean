@@ -29,6 +29,9 @@ choice is made base point by base point.
 
 ## Main results
 
+* `TauCeti.IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem`: a Boolean combination
+  of analytic-coefficient polynomial sign conditions is a semialgebraic set with finitely many
+  analytic functions of the base substituted for some of its coordinates.
 * `TauCeti.IsAnalyticCoeffBooleanCombination.image_prodMap_comp_inl`: the projection forgetting
   finitely many fibre coordinates of a Boolean combination of analytic-coefficient polynomial sign
   conditions on `U` is again one.
@@ -55,12 +58,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ι κ : Type*}
 
 /-- **Separating the coefficients.** A Boolean combination `t` of analytic-coefficient polynomial
 sign conditions on `U` is the set of points `(u, x)` such that `(c u, x)` lies in a semialgebraic
-set `S`, for some functions `c · a` analytic on `U`. The coordinates `a = (i, d)` index the
-coefficient of the monomial `d` in the `i`-th polynomial of a sign-condition presentation of `t`. -/
-private theorem IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem {U : Set E}
+set `S`, for finitely many functions `c · j` analytic on `U`. The values `c u j` are coefficients of
+the polynomials of a sign-condition presentation of `t`. -/
+theorem IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem {U : Set E}
     {t : Set (E × (ι → ℝ))} (ht : IsAnalyticCoeffBooleanCombination U t) :
-    ∃ (m : ℕ) (c : E → Fin m × (ι →₀ ℕ) → ℝ), (∀ a, AnalyticOnNhd ℝ (c · a) U) ∧
-      ∃ S : Set (Fin m × (ι →₀ ℕ) ⊕ ι → ℝ), IsSemialgebraic S ∧
+    ∃ (N : ℕ) (c : E → Fin N → ℝ), (∀ j, AnalyticOnNhd ℝ (c · j) U) ∧
+      ∃ S : Set (Fin N ⊕ ι → ℝ), IsSemialgebraic S ∧
         t = {p | Sum.elim (c p.1) p.2 ∈ S} := by
   classical
   obtain ⟨m, f, hf, Φ, rfl⟩ := ht.exists_eq_setOf_sign
@@ -70,13 +73,15 @@ private theorem IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem {U
   -- `Sum.inl (i, d)`.
   let Q : Fin m → MvPolynomial (Fin m × (ι →₀ ℕ) ⊕ ι) ℝ := fun i =>
     ∑ d ∈ (P i).support, X (Sum.inl (i, d)) * rename Sum.inr (monomial d 1)
-  refine ⟨m, fun u a => (P a.1).coeff a.2 u, fun a => hP a.1 a.2, _,
-    isSemialgebraic_setOf_sign_eval Q Φ, ?_⟩
-  ext p
-  have hQ (i : Fin m) :
+  have hQ (p : E × (ι → ℝ)) (i : Fin m) :
       f i p = eval (Sum.elim (fun a => (P a.1).coeff a.2 p.1) p.2) (Q i) := by
     simp [Q, hfP, eval₂_eq, eval_rename, eval_monomial, Finsupp.prod]
+  -- Only finitely many of the coefficient variables `Sum.inl (i, d)` matter.
+  obtain ⟨N, a, S, hS, hSa⟩ := (isSemialgebraic_setOf_sign_eval Q Φ).exists_sumElim_mem_iff
+  refine ⟨N, fun u j => (P (a j).1).coeff (a j).2 u, fun j => hP (a j).1 (a j).2, S, hS, ?_⟩
+  ext p
   simp only [mem_ofPred_eq, hQ]
+  exact hSa _ p.2
 
 /-- Forgetting the coordinates `h p` of the set of points `p` with `(c (g p), h p) ∈ S`, where
 `p ↦ (g p, h p)` is surjective, leaves the set of points `q` with `c q ∈ (· ∘ Sum.inl) '' S`. -/

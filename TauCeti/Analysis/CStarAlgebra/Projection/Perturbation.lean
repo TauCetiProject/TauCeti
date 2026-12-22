@@ -8,15 +8,14 @@ module
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
 public import Mathlib.Analysis.CStarAlgebra.Unitization
-public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
+public import TauCeti.Analysis.CStarAlgebra.Projection.Rotation
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Projection.Pair
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
-import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrtOneSub
 
 /-!
 # Nearby and homotopic projections
@@ -34,7 +33,7 @@ mutually unitarily equivalent, through unitaries joined to `1`. In a C⋆-algebr
 applying this in the unitization shows that nearby projections, and the values of a continuous
 family of projections, are Murray–von Neumann equivalent. For matrices over a C⋆-algebra this says
 that matrix projections joined by a path of matrix projections are Murray–von Neumann equivalent,
-so they have the same class in the projection monoid `V(A)`. Conversely, over a unital C⋆-algebra,
+so they have the same class in the projection monoid `V(A)`. Conversely, even without a unit,
 equivalent matrix projections `p` and `q` are joined by a path of projections after
 stabilization, from `p ⊕ 0` to `0 ⊕ q`.
 
@@ -53,8 +52,8 @@ stabilization, from `p ⊕ 0` to `0 ⊕ q`.
   preconnected space are Murray–von Neumann equivalent.
 * `Continuous.isMurrayVonNeumannEquivalent`: the values of a continuous family of matrix
   projections over a C⋆-algebra are Murray–von Neumann equivalent matrix projections.
-* `Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks`: over a unital C⋆-algebra,
-  equivalent matrix projections `p` and `q` are joined by a path of projections from `p ⊕ 0` to
+* `Matrix.isMurrayVonNeumannEquivalent_iff_exists_path_fromBlocks`: over a C⋆-algebra,
+  `p` and `q` are equivalent exactly when a path of projections joins `p ⊕ 0` to
   `0 ⊕ q`.
 
 ## References
@@ -87,45 +86,8 @@ section Defect
 /-! In this section `h` is a self-adjoint element with `‖h‖ < 1`, so that `1 - h` has the
 inverse square root `cfc (fun t ↦ (√(1 - t))⁻¹) h`. -/
 
-variable {h : A}
-
-private theorem one_sub_eq_cfc (hh : IsSelfAdjoint h) : 1 - h = cfc (fun t : ℝ ↦ 1 - t) h := by
-  rw [cfc_sub (fun _ : ℝ ↦ (1 : ℝ)) (fun t : ℝ ↦ t) h, cfc_const_one ℝ h, cfc_id' ℝ h]
-
-variable (hh : IsSelfAdjoint h) (h₁ : ‖h‖ < 1)
-include h₁
-
-private theorem one_sub_pos_of_mem_spectrum {t : ℝ} (ht : t ∈ spectrum ℝ h) : 0 < 1 - t := by
-  have := spectrum.norm_le_norm_of_mem ht
-  rw [Real.norm_eq_abs] at this
-  linarith [le_abs_self t]
-
-private theorem continuousOn_inv_sqrt_one_sub :
-    ContinuousOn (fun t : ℝ ↦ (√(1 - t))⁻¹) (spectrum ℝ h) :=
-  ContinuousOn.inv₀ (by fun_prop) fun _ ht ↦
-    (Real.sqrt_pos.2 (one_sub_pos_of_mem_spectrum h₁ ht)).ne'
-
-include hh
-
-/-- `(1 - h) ^ (-1 / 2) * (1 - h) = (1 - h) ^ (1 / 2)`. -/
-private theorem cfc_inv_sqrt_one_sub_mul_one_sub :
-    cfc (fun t : ℝ ↦ (√(1 - t))⁻¹) h * (1 - h) = cfc (fun t : ℝ ↦ √(1 - t)) h := by
-  rw [one_sub_eq_cfc hh, ← cfc_mul _ _ h (continuousOn_inv_sqrt_one_sub h₁) (by fun_prop)]
-  refine cfc_congr fun t ht ↦ ?_
-  have h₀ := one_sub_pos_of_mem_spectrum h₁ ht
-  have := Real.sq_sqrt h₀.le
-  have := (Real.sqrt_pos.2 h₀).ne'
-  field_simp
-  linarith
-
-/-- `(1 - h) ^ (-1 / 2) * (1 - h) ^ (-1 / 2) * (1 - h) = 1`. -/
-private theorem cfc_inv_sqrt_one_sub_mul_self_mul_one_sub :
-    cfc (fun t : ℝ ↦ (√(1 - t))⁻¹) h * cfc (fun t : ℝ ↦ (√(1 - t))⁻¹) h * (1 - h) = 1 := by
-  have hc := continuousOn_inv_sqrt_one_sub h₁
-  rw [mul_assoc, cfc_inv_sqrt_one_sub_mul_one_sub hh h₁, ← cfc_mul _ _ h hc (by fun_prop),
-    ← cfc_const_one ℝ h]
-  refine cfc_congr fun t ht ↦ ?_
-  exact inv_mul_cancel₀ (Real.sqrt_pos.2 (one_sub_pos_of_mem_spectrum h₁ ht)).ne'
+variable {h : A} (hh : IsSelfAdjoint h) (h₁ : ‖h‖ < 1)
+include hh h₁
 
 /-- `‖2 - 2 * (1 - h) ^ (1 / 2)‖ ≤ 2 * ‖h‖`. -/
 private theorem norm_two_sub_two_mul_cfc_sqrt_one_sub_le :
@@ -159,7 +121,7 @@ theorem exists_mem_unitary_mul_mul_star_eq_of_norm_sub_lt_one (hp : IsStarProjec
   -- `c = (1 - h) ^ (-1 / 2)` commutes with `p`, `q`, `h`, `z` and `star z`.
   set c := cfc (fun t : ℝ ↦ (√(1 - t))⁻¹) h
   have hc : star c = c := IsSelfAdjoint.cfc.star_eq
-  have hcc : c * c * (1 - h) = 1 := cfc_inv_sqrt_one_sub_mul_self_mul_one_sub hh h₁
+  have hcc : c * c * (1 - h) = 1 := TauCeti.cfc_inv_sqrt_one_sub_mul_self_mul_one_sub hh h₁
   have hcp : Commute c p := Commute.cfc_real (hp'.commute_sub_sq_left hq').symm _
   have hcq : Commute c q := Commute.cfc_real (hp'.commute_sub_sq_right hq').symm _
   have hc₁ : Commute c (1 - h) := (Commute.one_right c).sub_right (Commute.cfc_real (.refl h) _)
@@ -187,7 +149,7 @@ theorem exists_mem_unitary_mul_mul_star_eq_of_norm_sub_lt_one (hp : IsStarProjec
     have hzs : z + star z = 2 * (1 - h) := hp.intertwiner_add_star_intertwiner hq
     have hre : z * c + star (z * c) = 2 * cfc (fun t : ℝ ↦ √(1 - t)) h := by
       rw [star_mul, hc, ← hcz.eq, ← mul_add, hzs, two_mul, mul_add, ← two_mul,
-        cfc_inv_sqrt_one_sub_mul_one_sub hh h₁]
+        TauCeti.cfc_inv_sqrt_one_sub_mul_one_sub hh h₁]
     rw [← hre, star_sub, star_one, sub_mul, mul_sub, mul_sub, hu₁, mul_one, one_mul, one_mul,
       ← one_add_one_eq_two]
     abel
@@ -290,53 +252,21 @@ theorem Continuous.isMurrayVonNeumannEquivalent {A : Type*} [NonUnitalCStarAlgeb
     rw [CStarMatrix.ofMatrix_eq_ofMatrixL]
     exact CStarMatrix.ofMatrixL.continuous.comp hf
   obtain ⟨v, hv₁, hv₂⟩ := hg.exists_star_mul_self_eq hfp' x y
-  refine ⟨hfp x, hfp y, CStarMatrix.ofMatrix.symm v, ?_, ?_⟩
-  · rw [← CStarMatrix.ofMatrix_symm_star, ← CStarMatrix.ofMatrix_symm_mul, hv₁,
-      Equiv.symm_apply_apply]
-  · rw [← CStarMatrix.ofMatrix_symm_star, ← CStarMatrix.ofMatrix_symm_mul, hv₂,
-      Equiv.symm_apply_apply]
+  simpa using CStarMatrix.isMurrayVonNeumannEquivalent_of_star_mul_self_eq (hfp' x) (hfp' y) hv₁ hv₂
 
 end Continuous
 
-/-- **Equivalent projections are homotopic after stabilization.** Murray–von Neumann equivalent
-matrix projections `p` and `q` over a unital C⋆-algebra are joined by a continuous path of
-projections from `p ⊕ 0` to `0 ⊕ q`. -/
-theorem Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks {A : Type*} [CStarAlgebra A]
-    {m n : Type*} [Fintype m] [Fintype n] {p : Matrix m m A} {q : Matrix n n A}
-    (h : Matrix.IsMurrayVonNeumannEquivalent p q) :
-    ∃ γ : Path (Matrix.fromBlocks p 0 0 0) (Matrix.fromBlocks 0 0 0 q),
-      ∀ t, IsStarProjection (γ t) := by
-  classical
-  -- `CStarMatrix (m ⊕ n) (m ⊕ n) A` is a C⋆-algebra for the spectral order on `A`.
-  let _ := CStarAlgebra.spectralOrder A
-  let _ := CStarAlgebra.spectralOrderedRing A
-  -- The path conjugates `p ⊕ 0` by a path of unitaries from `1` to a self-adjoint unitary `w`
-  -- carrying `p ⊕ 0` to `0 ⊕ q`.
-  obtain ⟨w, hw, hwu, hwpq⟩ := h.exists_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
-  set P := Matrix.fromBlocks p 0 0 (0 : Matrix n n A)
-  have hP : IsStarProjection P := h.isStarProjection_left.fromBlocks_zero₁₂_zero₂₁ (.zero _)
-  -- The unitary `w`, read in the C⋆-algebra `CStarMatrix (m ⊕ n) (m ⊕ n) A`.
-  have hW : CStarMatrix.ofMatrix w ∈ unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A) :=
-    CStarMatrix.ofMatrix_mem_unitary_iff.2 hwu
-  have hWsa : IsSelfAdjoint (CStarMatrix.ofMatrix w) := CStarMatrix.isSelfAdjoint_ofMatrix_iff.2 hw
-  let γ := (Unitary.joined_one_of_isSelfAdjoint ⟨_, hW⟩ hWsa).somePath
-  -- Conjugation of `P` by a unitary, read back as an ordinary matrix.
-  let f : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A) → Matrix (m ⊕ n) (m ⊕ n) A := fun u ↦
-    CStarMatrix.ofMatrix.symm
-      ((u : CStarMatrix (m ⊕ n) (m ⊕ n) A) * CStarMatrix.ofMatrix P * star (u : CStarMatrix _ _ A))
-  have hf : Continuous f := by
-    have : Continuous (CStarMatrix.ofMatrix.symm : CStarMatrix (m ⊕ n) (m ⊕ n) A → _) :=
-      CStarMatrix.ofMatrixL.symm.continuous
-    exact this.comp (by fun_prop)
-  have hf₁ (u : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A)) : f u =
-      CStarMatrix.ofMatrix.symm (u : CStarMatrix _ _ A) * P *
-        CStarMatrix.ofMatrix.symm (star (u : CStarMatrix _ _ A)) := by
-    simp only [f, CStarMatrix.ofMatrix_symm_mul, Equiv.symm_apply_apply]
-  refine ⟨(γ.map hf).cast ?_ ?_, fun t ↦ ?_⟩
-  · simp [hf₁]
-  · rw [hf₁, CStarMatrix.ofMatrix_symm_star]
-    simpa [Matrix.star_eq_conjTranspose] using hwpq.symm
-  · have hP' : IsStarProjection (CStarMatrix.ofMatrix P) :=
-      CStarMatrix.isStarProjection_ofMatrix_iff.2 hP
-    exact CStarMatrix.isStarProjection_ofMatrix_symm_iff.2
-      (CStarMatrix.murrayVonNeumannEquiv_unitary_conj hP' (γ t)).isStarProjection_right
+/-- Rectangular Murray–von Neumann equivalence over a possibly nonunital C⋆-algebra is
+equivalent to homotopy through projections after placing the matrices in opposite corners. -/
+theorem Matrix.isMurrayVonNeumannEquivalent_iff_exists_path_fromBlocks {A : Type*}
+    [NonUnitalCStarAlgebra A] {m n : Type*} [Fintype m] [Fintype n]
+    {p : Matrix m m A} {q : Matrix n n A} :
+    IsMurrayVonNeumannEquivalent p q ↔
+      ∃ γ : Path (fromBlocks p 0 0 0) (fromBlocks 0 0 0 q), ∀ t, IsStarProjection (γ t) := by
+  refine ⟨fun h ↦ h.exists_path_fromBlocks, ?_⟩
+  rintro ⟨γ, hγ⟩
+  have h := γ.continuous.isMurrayVonNeumannEquivalent hγ 0 1
+  rw [γ.source, γ.target] at h
+  have hp := (isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff.mp h.isStarProjection_left).1
+  have hq := (isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff.mp h.isStarProjection_right).2
+  exact (hp.isMurrayVonNeumannEquivalent_fromBlocks_iff hq).mp h

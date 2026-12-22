@@ -156,10 +156,7 @@ theorem IsMinimal.subsingleton_of_subsingleton_ext_simple (hr : r.IsMinimal)
     (hExt : ∀ N : GradedModuleCat.{v} 𝒜, Module.Finite k N → Simple N →
       Subsingleton (Ext.{w} M N n)) :
     Subsingleton (r.X n) := by
-  obtain ⟨b, hb⟩ := (r.grading n).finite_piece_ne_bot.bddBelow
-  have hbelow (p : ℤ) (hp : p < b) : (r.grading n).piece p = ⊥ := by
-    by_contra hne
-    exact absurd (hb hne) (not_le.mpr hp)
+  obtain ⟨b, hbelow⟩ := (r.grading n).exists_piece_eq_bot_of_lt_of_finite
   -- Every piece lies in `A₊ Xₙ`, so graded Nakayama forces `Xₙ = 0`.
   have h (p : ℤ) := hr.piece_le_positive_smul_top_of_subsingleton_ext_simple hneg n p
     fun N hN hs _ ↦ hExt N hN hs
@@ -177,17 +174,13 @@ private lemma forall_subsingleton_ext_simple_iff_shiftObj :
   constructor
   · intro hExt N hNfinite hsN hN n p hnp
     have : Module.Finite k (N.shiftObj p) := hNfinite
-    have : Simple (((GradedModuleCat.shift 𝒜) ^ p).functor.obj N) := simple_obj _ N
-    have hs : Simple (N.shiftObj p) :=
-      Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 p).app N).symm
+    have hs : Simple (N.shiftObj p) := GradedModuleCat.simple_shiftObj N p
     exact hExt n p hnp (N.shiftObj p) inferInstance hs
       (by simpa using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated hN p)
   · intro hExt n p hnp N hNfinite hsN hN
     have : Module.Finite k N := hNfinite
     have : Simple N := hsN
-    have : Simple (((GradedModuleCat.shift 𝒜) ^ (-p)).functor.obj N) := simple_obj _ N
-    have hs : Simple (N.shiftObj (-p)) :=
-      Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 (-p)).app N).symm
+    have hs : Simple (N.shiftObj (-p)) := GradedModuleCat.simple_shiftObj N (-p)
     have hzero (q : ℤ) (hq : q ≠ 0) : (N.shiftObj (-p)).grading.piece q = ⊥ := by
       simpa [sub_eq_add_neg] using hN (q + p) (by omega)
     have : Subsingleton (Ext.{w} M ((N.shiftObj (-p)).shiftObj p) n) :=

@@ -45,7 +45,8 @@ shown to be fundamental in `FundamentalDiscriminant/Examples.lean`.
 ## Main results
 
 * `TauCeti.Multiquadratic.IsPrimeDiscriminant.isFundamentalDiscr`: every prime
-  discriminant is a fundamental discriminant.
+  discriminant is a fundamental discriminant; in particular `-p` is one for every prime
+  `p ≡ 3 mod 4` (`isFundamentalDiscr_neg_of_prime_of_mod_four_eq_three`).
 * `TauCeti.Multiquadratic.isFundamentalDiscr_prod`: a product of distinct prime
   discriminants with at most one even value is a fundamental discriminant.
 * `TauCeti.Multiquadratic.isFundamentalDiscr_prod_of_pairwise_isCoprime`: the
@@ -75,6 +76,14 @@ theorem IsPrimeDiscriminant.isFundamentalDiscr {D : ℤ} (hD : IsPrimeDiscrimina
   · exact Int.isFundamentalDiscr_iff_squarefree.mpr (Or.inl
       ⟨oddPrimeDiscriminant_mod_four_eq_one_iff.mpr hodd,
         squarefree_oddPrimeDiscriminant_iff.mpr hp.squarefree⟩)
+
+/-- For a prime `p ≡ 3 mod 4`, the negative `-p` is a fundamental discriminant, being the odd
+prime discriminant at `p`. -/
+theorem isFundamentalDiscr_neg_of_prime_of_mod_four_eq_three {p : ℕ} (hp : p.Prime)
+    (h : p % 4 = 3) : Int.IsFundamentalDiscr (-(p : ℤ)) := by
+  rw [← oddPrimeDiscriminant_of_mod_four_eq_three h]
+  exact (isPrimeDiscriminant_oddPrimeDiscriminant hp
+    (hp.odd_of_ne_two (by omega))).isFundamentalDiscr
 
 /-- A prime discriminant is not a unit: its absolute value is `4`, `8`, or an odd prime. -/
 private theorem IsPrimeDiscriminant.not_isUnit {D : ℤ} (hD : IsPrimeDiscriminant D) :

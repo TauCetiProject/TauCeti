@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Flow
 
 /-!
@@ -209,9 +210,8 @@ theorem compContinuousLinearMap_fderiv_eq_of_curryLeft_eq_neg
     have e : (fun y ↦ (1 - t) • ω₀ y + t • ω₁ y) = (1 - t) • ω₀ + t • ω₁ := rfl
     rw [e, extDeriv_add h₀ h₁, extDeriv_smul, extDeriv_smul, hdω₀ t ht, hdω₁ t ht, smul_zero,
       smul_zero, add_zero]
-  have hneg : extDeriv (-α) y = -extDeriv α y := by
-    simpa using extDeriv_smul (-1 : ℝ) α (x := y)
-  rw [hdt, lieDerivForm_eq_curryLeft_extDeriv_add hω (hXd t ht), hd, (hX t ht).extDeriv_eq, hneg]
+  rw [hdt, lieDerivForm_eq_curryLeft_extDeriv_add hω (hXd t ht), hd, (hX t ht).extDeriv_eq,
+    extDeriv_neg α (x := y)]
   simp
 
 end Identity

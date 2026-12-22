@@ -26,6 +26,8 @@ second derivatives in `Lᵖ` estimates.
 ## Main declarations
 
 * `TauCeti.laplacian_eq_trace_iteratedGradientChain_one`: `Δ f x = tr (D∇f x)`.
+* `TauCeti.laplacian_eq_trace_fderiv_gradient`: the same identity with `D∇f x` written as
+  `fderiv ℝ (∇ f) x`.
 -/
 
 public section
@@ -33,7 +35,7 @@ public section
 namespace TauCeti
 
 open InnerProductSpace Laplacian
-open scoped InnerProductSpace
+open scoped InnerProductSpace Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -58,5 +60,13 @@ theorem laplacian_eq_trace_iteratedGradientChain_one (f : E → ℝ) (x : E) :
   rw [iteratedFDeriv_two_apply, ContinuousLinearMap.coe_coe, real_inner_comm,
     continuousLinearMapOfBilin_apply]
   simp
+
+/-- **The Laplacian is the trace of the derivative of the gradient.** The form of
+`TauCeti.laplacian_eq_trace_iteratedGradientChain_one` with the Hessian endomorphism written as
+`fderiv ℝ (∇ f) x`; no differentiability is needed. -/
+theorem laplacian_eq_trace_fderiv_gradient (f : E → ℝ) (x : E) :
+    Δ f x = LinearMap.trace ℝ E (fderiv ℝ (∇ f) x : E →ₗ[ℝ] E) := by
+  rw [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
+    iteratedGradientChain_zero]
 
 end TauCeti

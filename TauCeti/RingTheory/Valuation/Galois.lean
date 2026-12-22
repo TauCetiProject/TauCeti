@@ -147,6 +147,7 @@ to `K` are conjugate under `Gal(L/K)`. -/
 theorem exists_algEquiv_smul_eq_of_comap_eq [Normal K L] [Finite Gal(L/K)]
     {A B : ValuationSubring L} (h : A.comap (algebraMap K L) = B.comap (algebraMap K L)) :
     ∃ σ : Gal(L/K), σ • A = B :=
-  exists_smul_eq_of_comap_eq (fun _ hx ↦ TauCeti.mem_perfectClosure_iff_fixed.mpr hx) h
+  exists_smul_eq_of_comap_eq (G := Gal(L/K))
+    (fun _ hx ↦ TauCeti.mem_perfectClosure_iff_fixed.mpr fun σ ↦ hx σ) h
 
 end ValuationSubring

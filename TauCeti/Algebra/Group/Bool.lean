@@ -18,6 +18,9 @@ signed words are evaluated.
 
 * `Bool.cond_cond_inv`: applying the same sign twice, the second time to the result of the first,
   returns the element.
+* `Bool.inv_cond_inv`: inverting a signed element flips the sign.
+* `Bool.cond_inv_eq_of_mul_ne_one`: two signed copies of an element whose product is not the
+  identity have the same sign value.
 -/
 
 public section
@@ -26,3 +29,14 @@ public section
 theorem Bool.cond_cond_inv {G : Type*} [InvolutiveInv G] (s : Bool) (g : G) :
     cond s (cond s g g⁻¹) (cond s g g⁻¹)⁻¹ = g := by
   cases s <;> simp
+
+/-- Inverting a signed element flips the sign. -/
+theorem Bool.inv_cond_inv {G : Type*} [InvolutiveInv G] (s : Bool) (g : G) :
+    (cond s g g⁻¹)⁻¹ = cond (!s) g g⁻¹ := by
+  cases s <;> simp
+
+/-- Two signed copies of an element whose product is not the identity are equal: opposite signs
+would multiply to the identity. -/
+theorem Bool.cond_inv_eq_of_mul_ne_one {G : Type*} [Group G] {g : G} {s t : Bool}
+    (h : cond s g g⁻¹ * cond t g g⁻¹ ≠ 1) : cond t g g⁻¹ = cond s g g⁻¹ := by
+  cases s <;> cases t <;> simp_all

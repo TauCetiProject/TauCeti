@@ -216,7 +216,7 @@ theorem linearIndepOn_faceBarycenter (K : AbstractSimplicialComplex ι) {s : Set
     (Finsupp.support_nonempty_iff.mpr hne)
   obtain ⟨v, hvσ, hv⟩ := exists_mem_greatest_not_mem_of_ne_face K hca hσmax
   have hval := barycentricSubdivisionLinearMap_apply_eq_of_exposed K hσa hvσ hv
-  rw [barycentricSubdivisionLinearMap_eq_linearCombination, ha0, Finsupp.zero_apply] at hval
+  rw [barycentricSubdivisionLinearMap_eq_linearCombination, ha0, zero_apply] at hval
   exact mul_ne_zero (Finsupp.mem_support_iff.mp hσa) (inv_card_pos K σ).ne' hval.symm
 
 /-- The canonical map from the realization of the barycentric subdivision to the realization of

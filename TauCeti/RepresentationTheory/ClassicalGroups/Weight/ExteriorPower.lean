@@ -136,14 +136,16 @@ theorem weightChar_weightOfSubset (s : Finset (Fin n)) (t : Fin n → kˣ) :
 eigenvalue the product of the entries it selects.
 
 This is deliberately not a `simp` lemma: `Representation.exteriorPower_apply` already rewrites the
-left-hand side to `exteriorPower.map d (stdRep k n (diagGL t))`, so it is not in `simp` normal
+left-hand side to `exteriorPower.map d (stdRep k n (GeneralLinearGroup.diagonal t))`, so it is not
+in `simp` normal
 form. -/
 theorem extPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (s : Set.powersetCard (Fin n) d) :
-    extPowerRep k n d (diagGL t) ((Pi.basisFun k (Fin n)).exteriorPower d s) =
+    extPowerRep k n d (GeneralLinearGroup.diagonal t) ((Pi.basisFun k (Fin n)).exteriorPower d s) =
       (∏ i ∈ (s : Finset (Fin n)), (t i : k)) • (Pi.basisFun k (Fin n)).exteriorPower d s := by
   rw [Representation.exteriorPower_apply,
     (Pi.basisFun k (Fin n)).map_exteriorPower_of_apply
-      (stdRep k n (diagGL t)) (fun i => (t i : k)) (stdRep_diagGL_apply_basisFun t) d s]
+      (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i =>
+          (t i : k)) (stdRep_diagGL_apply_basisFun t) d s]
 
 /-- The wedge of the standard basis vectors indexed by `s` has weight the indicator of `s`. -/
 theorem basis_mem_weightSpace_extPowerRep (s : Set.powersetCard (Fin n) d) :

@@ -128,7 +128,7 @@ theorem toMatrix'_monomialEquiv [Fintype ι] [DecidableEq ι] [DecidableEq κ] (
     (e : ι ≃ κ) (k : κ) (i : ι) :
     LinearMap.toMatrix' (monomialEquiv u e : (ι → R) →ₗ[R] κ → R) k i =
       if e i = k then (u i : R) else 0 := by
-  rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_coe, monomialEquiv_apply]
+  rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_toLinearMap, monomialEquiv_apply]
   obtain rfl | h := eq_or_ne (e i) k
   · simp
   · simp [h, Equiv.symm_apply_eq, Ne.symm h]

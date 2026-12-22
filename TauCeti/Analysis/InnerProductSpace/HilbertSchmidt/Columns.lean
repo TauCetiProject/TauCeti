@@ -114,12 +114,12 @@ noncomputable def columnOperator : ℓ²(ι, F) →L[𝕜] E →L[𝕜] F :=
             exact tsum_const_smul'' c }
       map_add' f g := by
         ext x
-        simp only [lp.coeFn_add, Pi.add_apply, smul_add, LinearMap.add_apply, LinearMap.coe_mk,
+        simp only [FunLike.coe_add, Pi.add_apply, smul_add, LinearMap.add_apply, LinearMap.coe_mk,
           AddHom.coe_mk]
         exact (b.summable_inner_smul f x).tsum_add (b.summable_inner_smul g x)
       map_smul' c f := by
         ext x
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_comm _ c, LinearMap.smul_apply,
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ c, LinearMap.smul_apply,
           LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply]
         exact tsum_const_smul'' c }
     1 fun f x ↦ by rw [one_mul]; exact b.norm_tsum_inner_smul_le f x

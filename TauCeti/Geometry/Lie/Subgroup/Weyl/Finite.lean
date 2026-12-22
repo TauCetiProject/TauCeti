@@ -129,7 +129,7 @@ private theorem IsTorus.Ad_lieExp_smul_apply_eq_self_of_lieExp_eq_one {T : Subgr
     rw [sub_eq_add_neg, lieExp_add_of_lie_eq_zero
         (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup (hfT s) (neg_mem (hfT s₀))),
       lieExp_neg, hf1, hf1, inv_one, mul_one]
-  have h0 : f 0 = Y := by simp only [f, zero_smul, lieExp_zero, Ad_one, LieEquiv.refl_apply]
+  have h0 : f 0 = Y := by simp only [f, zero_smul, lieExp_zero, map_one, one_apply_eq_self]
   have hs := hloc.apply_eq_of_preconnectedSpace s 0
   rwa [h0] at hs
 

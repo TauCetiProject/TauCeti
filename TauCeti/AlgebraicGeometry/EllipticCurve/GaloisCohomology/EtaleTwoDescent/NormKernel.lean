@@ -150,7 +150,7 @@ private theorem descentCocycle_mem_Z1 [Fintype (W.TorsionCoeff 2)]
     refine W.torsionCoeffWeilPairing_nondegenerate 2 h2 fun S ↦ ?_
     have hgS := W.torsionCoeffWeilPairing_smul 2 h2 g (descentCocycle hsq h) (g⁻¹ • S)
     rw [smul_inv_smul] at hgS
-    rw [map_sub, map_add, AddMonoidHom.sub_apply, AddMonoidHom.add_apply, hgS, he, he, he,
+    rw [map_sub, map_add, sub_apply, add_apply, hgS, he, he, he,
       descentRatio_mul, sub_self]
   refine mem_Z1_iff.2 ⟨?_, hcoc⟩
   -- the cocycle vanishes on the open subgroup fixing every `β S` and every `S`

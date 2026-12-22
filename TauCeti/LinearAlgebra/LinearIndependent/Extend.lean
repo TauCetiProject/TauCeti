@@ -20,6 +20,11 @@ from an equal member of `e`. It is Mathlib's `exists_linearIndepOn_extension` ap
 
 The typical use completes a linearly independent family of linear forms on `ι → K` by coordinate
 forms, whose values at a point are bounded by its coordinates.
+
+Extending the empty family instead gives `TauCeti.exists_linearIndepOn_span_image_eq`: every family
+`v` has a linearly independent subfamily, indexed by a set `s`, spanning the same subspace as `v`.
+This is Mathlib's `exists_linearIndependent'` with the subfamily indexed by a set of the original
+indices rather than by a new type.
 -/
 
 public section
@@ -58,3 +63,17 @@ theorem exists_linearIndependent_sumElim {f : τ → V} (hf : LinearIndependent 
     exact span_mono hsub (hspan ⟨Sum.inr j, trivial, rfl⟩)
 
 end LinearIndependent
+
+namespace TauCeti
+
+variable {K V ι : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+
+/-- Every family `v` has a linearly independent subfamily, indexed by a set `s`, that spans the same
+subspace as the whole family. -/
+theorem exists_linearIndepOn_span_image_eq (v : ι → V) :
+    ∃ s : Set ι, LinearIndepOn K v s ∧ span K (v '' s) = span K (range v) := by
+  have h0 := linearIndepOn_empty K v
+  exact ⟨_, h0.linearIndepOn_extend (empty_subset univ), by
+    rw [h0.span_image_extend_eq_span_image, image_univ]⟩
+
+end TauCeti

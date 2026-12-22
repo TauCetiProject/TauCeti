@@ -99,12 +99,8 @@ theorem isSolvable_points_of_forall_stabilizerHopfIdeal_eq_bot_of_isClosed
           ⟨projectiveOrbitMap (H := H) v hv'
             (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)), Set.mem_univ _⟩
           fun _ ↦ Set.mapsTo_univ _ _
-      have hm0 : m ≠ 0 := by
-        rintro rfl
-        obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.mp hm
-        simp at hφ
       exact hasNonzeroWeightVector_of_toSubmodule_eq_span
-        ⟨k ∙ m, (Submodule.stabilizerHopfIdeal_eq_bot_iff _).mp (horbit V m hm hclosed)⟩ hm0
+        ⟨k ∙ m, (Submodule.stabilizerHopfIdeal_eq_bot_iff _).mp (horbit V m hm hclosed)⟩ hm.ne_zero
         rfl
   let _ := GeneralLinear.UpperTriangular.isSolvable_points k A n
   exact Group.isSolvable_of_isSolvable_injective

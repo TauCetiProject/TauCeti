@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Restrict
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 
 /-!
 # Completed group algebras are free over open subgroups
@@ -55,6 +57,9 @@ a free module of rank `[G : U]` over the Iwasawa algebra `Λ(U)` of an open subg
   on either side, is the index `[Γ : H]`, when `R[[H]]` satisfies the strong rank condition.
 * `TauCeti.completedGroupAlgebra.finite_iff_finite`: an `R[[Γ]]`-module is finitely generated
   exactly when it is finitely generated over `R[[H]]`.
+* `TauCeti.completedGroupAlgebra.isIntegral_algebraOfLeCenter`,
+  `TauCeti.completedGroupAlgebra.isTorsionFree_algebraOfLeCenter`: for `H` central, `R[[Γ]]` is
+  integral and torsion-free over `R[[H]]` for the algebra structure `algebraOfLeCenter`.
 
 ## References
 
@@ -184,6 +189,27 @@ theorem finite_iff_finite (M : Type*) [AddCommMonoid M] [Module (completedGroupA
   have := finite_of_isOpen R hH
   exact ⟨fun _ ↦ .of_restrictScalars_finite (completedGroupAlgebra R H) _ M,
     fun _ ↦ .trans (completedGroupAlgebra R Γ) M⟩
+
+include hH in
+/-- Over the completed group algebra of an open central subgroup `H` of finite index, `R[[Γ]]` is
+integral, being a finite `R[[H]]`-module. -/
+theorem isIntegral_algebraOfLeCenter [IsMulCommutative H] (hc : H ≤ Subgroup.center Γ) :
+    letI := algebraOfLeCenter R hc
+    Algebra.IsIntegral (completedGroupAlgebra R H) (completedGroupAlgebra R Γ) := by
+  let := algebraOfLeCenter R hc
+  have : Module.Finite (completedGroupAlgebra R H) (completedGroupAlgebra R Γ) :=
+    finite_of_isOpen R hH
+  infer_instance
+
+include hH in
+/-- Over the completed group algebra of an open central subgroup `H` of finite index, `R[[Γ]]` is
+torsion-free, being a free `R[[H]]`-module. -/
+theorem isTorsionFree_algebraOfLeCenter [IsMulCommutative H] (hc : H ≤ Subgroup.center Γ) :
+    letI := algebraOfLeCenter R hc
+    Module.IsTorsionFree (completedGroupAlgebra R H) (completedGroupAlgebra R Γ) := by
+  let := algebraOfLeCenter R hc
+  have : Module.Free (completedGroupAlgebra R H) (completedGroupAlgebra R Γ) := free_of_isOpen R hH
+  infer_instance
 
 /-! ### The right module -/
 

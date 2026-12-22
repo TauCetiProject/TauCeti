@@ -251,6 +251,12 @@ theorem chartCkSeminorm_le_of_le (x : U) (K : Compacts (extChartAt I x).target)
       chartCkSeminorm e hU x K l hl :=
   Seminorm.comp_mono _ (ContMDiffMap.chartCkSeminorm_le_of_le x K hkl hl)
 
+/-- Increasing the compact set increases the compact chart/frame `C^k` seminorm. -/
+theorem chartCkSeminorm_mono (x : U) {K L : Compacts (extChartAt I x).target}
+    (hKL : K ≤ L) (k : ℕ) (hk : k ≤ n) :
+    chartCkSeminorm (I := I) e hU x K k hk ≤ chartCkSeminorm e hU x L k hk :=
+  Seminorm.comp_mono _ (ContMDiffMap.chartCkSeminorm_mono x hKL k hk)
+
 /-- Each compact chart/frame derivative seminorm of order `m ≤ k` is bounded by the compact
 chart/frame `C^k` seminorm. -/
 theorem chartDerivativeSeminorm_le_chartCkSeminorm (x : U) (K : Compacts (extChartAt I x).target)

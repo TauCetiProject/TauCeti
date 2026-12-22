@@ -64,7 +64,7 @@ variable {R : Type*} [CommRing R] (W' : Projective R)
 
 private theorem irrelevant_ne_bot [Nontrivial R] : HomogeneousIdeal.irrelevant W'.grading ≠ ⊥ :=
   -- the irrelevant ideal contains `Y`, which is nonzero since it is `1` at the point `[0 : 1 : 0]`
-  mt (HomogeneousIdeal.eq_bot_iff _).mp <| (Submodule.ne_bot_iff _).mpr
+  mt HomogeneousIdeal.toIdeal_eq_bot.mpr <| (Submodule.ne_bot_iff _).mpr
     ⟨W'.coord 1, HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (W'.coord_mem_grading 1),
       ne_zero_of_map (f := W'.evalZero) (by simp)⟩
 
@@ -88,5 +88,11 @@ needed. -/
 instance geometricallyIntegral_projModelOver : GeometricallyIntegral W.projModelOver :=
   ⟨geometrically_iff_of_commRing.mpr fun K _ _ _ _ _ h ↦
     .of_isIso ((W.isPullback_projModelBaseChange (algebraMap R K)).isoIsPullback _ _ h).hom⟩
+
+/-- The inherited structure morphism `projModel W ⟶ Spec R` is geometrically integral. -/
+instance geometricallyIntegral_over_projModel :
+    GeometricallyIntegral (W.projModel ↘ Spec (.of R)) := by
+  rw [W.over_projModel]
+  infer_instance
 
 end WeierstrassCurve

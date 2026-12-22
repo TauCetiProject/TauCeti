@@ -125,10 +125,13 @@ theorem commutatorSubmodule_signlessPreprojectiveAlgebra_eq_ker
       LinearMap.ker (signlessPreprojectiveAugmentation (R := R) k).toLinearMap := by
   refine le_antisymm ((commutatorSubmodule_le_ker_iff _).2 fun x y => ?_) fun x hx => ?_
   · simp only [AlgHom.toLinearMap_apply, map_mul, mul_comm]
-  · rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, ← RingHom.mem_ker,
+  · rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, ← RingHom.coe_coe, ← RingHom.mem_ker,
       ker_signlessPreprojectiveAugmentation,
-      Ideal.mem_map_iff_of_surjective _ (signlessPreprojectiveMk_surjective k R)] at hx
-    obtain ⟨f, hf, rfl⟩ := hx
+      Ideal.mem_map_iff_of_surjective (π : pathAlgebra k R →+* Π)
+        (signlessPreprojectiveMk_surjective k R)] at hx
+    obtain ⟨f, hf, hfx⟩ := hx
+    rw [RingHom.coe_coe] at hfx
+    subst hfx
     rw [← (pathAlgebraBasis k R).linearCombination_repr f, Finsupp.linearCombination_apply,
       Finsupp.sum, map_sum]
     refine Submodule.sum_mem _ fun x hx => ?_

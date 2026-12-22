@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # Basic properties of polynomial spectral values and spectral norms
@@ -58,10 +60,16 @@ Mathlib's `NormedAlgebra.norm_eq_spectralNorm`), giving `‖x‖ ^ d = ‖a₀�
   and `TauCeti.norm_eq_spectralNorm`: multiplicativity on algebraic elements, unbundled normed
   field structure on algebraic extensions, and uniqueness of the norm on algebraic elements of
   normed field extensions over any complete ultrametric field.
+* `AlgHom.isometry`: a `K`-algebra map from an algebraic normed extension of a complete
+  ultrametric field `K` to a normed extension is an isometry.
+* `TauCeti.instIsIsometricSMulAlgEquiv`: the automorphisms of an algebraic normed extension
+  of a complete ultrametric field act by isometries.
 * `TauCeti.spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero` and
   `NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero`: `spectralNorm K L x ^ d = ‖a₀‖`
   and `‖x‖ ^ d = ‖a₀‖` for an algebraic element `x` with minimal polynomial of degree `d` and
   constant coefficient `a₀`.
+* `TauCeti.spectralNorm_pow_finrank_eq_norm_norm`: in a finite extension `L / K`,
+  `spectralNorm K L x ^ [L : K] = ‖N_{L/K}(x)‖`.
 -/
 
 public section
@@ -360,6 +368,17 @@ theorem spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero {K L : Type*} [Nor
           (isUnit_iff_ne_zero.2 (minpoly.coeff_zero_ne_zero hx.isIntegral hx0))
     rw [spectralNorm_eq_one_of_forall_norm_le_one h hx.isIntegral hx0, one_pow, hnorm0]
 
+/-- In a finite extension `L` of a complete ultrametric field `K`, the spectral norm of `x`
+raised to the degree `[L : K]` is the norm of the field norm `N_{L/K}(x)`. -/
+theorem spectralNorm_pow_finrank_eq_norm_norm {K L : Type*} [NormedField K]
+    [IsUltrametricDist K] [CompleteSpace K] [Field L] [Algebra K L] [FiniteDimensional K L]
+    (x : L) : spectralNorm K L x ^ Module.finrank K L = ‖Algebra.norm K x‖ := by
+  have hx : IsIntegral K x := .of_finite K x
+  obtain ⟨m, hm⟩ := minpoly.degree_dvd hx
+  rw [Algebra.norm_eq_coeff_zero_minpoly_pow]
+  simp [← spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero hx.isAlgebraic, ← pow_mul, hm,
+    minpoly.natDegree_pos hx]
+
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
 
@@ -437,7 +456,7 @@ theorem norm_eq_spectralNorm (K : Type*) {L : Type*} [NormedField K] [IsUltramet
     have hle : ∀ {y : L}, IsAlgebraic K y → ‖y‖ ≤ spectralNorm K L y := fun hy ↦ by
       simpa only [MulAlgebraNorm.coe_AlgebraNorm, NormedAlgebra.toMulAlgebraNorm_apply] using
         norm_le_spectralNorm (f := (NormedAlgebra.toMulAlgebraNorm K L).toAlgebraNorm)
-          (MulRingNorm.isPowMul (NormedAlgebra.toMulAlgebraNorm K L).toMulRingNorm) hna hy
+          (IsPowMul.ofHom (NormedAlgebra.toMulAlgebraNorm K L).toMulRingNorm) hna hy
     have hxinv : IsAlgebraic K x⁻¹ := hx.inv
     have hspec : spectralNorm K L x = 1 :=
       spectralNorm_eq_one_of_forall_norm_le_one h hx.isIntegral hx0
@@ -447,6 +466,28 @@ theorem norm_eq_spectralNorm (K : Type*) {L : Type*} [NormedField K] [IsUltramet
       ((inv_le_one₀ (norm_pos_iff.2 hx0)).1 (norm_inv x ▸ hinv))).trans hspec.symm
 
 end TauCeti
+
+namespace AlgHom
+
+/-- **`K`-algebra maps of algebraic extensions are isometries.** Let `K` be a complete field with
+an ultrametric absolute value. A `K`-algebra map from a normed field `E`, algebraic over `K`, to a
+normed field `L` over `K` preserves the norm: both norms are spectral norms. -/
+protected theorem isometry {K E L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+    [NormedField E] [NormedAlgebra K E] [Algebra.IsAlgebraic K E] [NormedField L]
+    [NormedAlgebra K L] (φ : E →ₐ[K] L) : Isometry φ :=
+  AddMonoidHomClass.isometry_of_norm φ fun x ↦ by
+    have hx := Algebra.IsAlgebraic.isAlgebraic (R := K) x
+    rw [TauCeti.norm_eq_spectralNorm K hx, TauCeti.norm_eq_spectralNorm K (hx.algHom φ),
+      AlgHom.spectralNorm_map]
+
+end AlgHom
+
+/-- Automorphisms of an algebraic normed extension of a complete ultrametric field act by
+isometries. Use low priority so more specific instances can apply first. -/
+instance (priority := 100) TauCeti.instIsIsometricSMulAlgEquiv {K L : Type*}
+    [NormedField K] [IsUltrametricDist K] [CompleteSpace K] [NormedField L]
+    [NormedAlgebra K L] [Algebra.IsAlgebraic K L] : IsIsometricSMul (L ≃ₐ[K] L) L :=
+  ⟨fun σ ↦ σ.toAlgHom.isometry⟩
 
 /-- For any element `x` algebraic over a complete ultrametric field `K` in a normed field extension
 `L`, the norm of `x` raised to the degree of its minimal polynomial equals the norm of the constant

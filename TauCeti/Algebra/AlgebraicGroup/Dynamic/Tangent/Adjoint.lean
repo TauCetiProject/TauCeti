@@ -63,7 +63,7 @@ theorem coeff_adDerivation_genericPoint
   generalize HopfAlgebra.conjugationAlgHom (R := R) (H := H) h = z
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, hx, hy]
+      add_apply, hx, hy]
   | tmul a b =>
     rw [TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply', map_mul]
     have hp : Bialgebra.CounitAlgebra.algEquivSelf R H (LaurentPolynomial B)

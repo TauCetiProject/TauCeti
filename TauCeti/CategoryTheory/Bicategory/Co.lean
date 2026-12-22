@@ -194,6 +194,12 @@ lemma eqToHom_unop {f g : a ⟶ b} (h : f = g) :
     (eqToHom h).unop = eqToHom (congrArg unop h.symm) :=
   CategoryTheory.eqToHom_unop h
 
+/-- For composable `2`-morphisms of `B`, the composite becomes the reversed composite of their
+images in the 2-cell dual. Mathlib's `CategoryTheory.op_comp` rewrites the left-hand side. -/
+example {a b : B} {f g h : a ⟶ b} (η : f ⟶ g) (θ : g ⟶ h) :
+    (η ≫ θ).op = CategoryStruct.comp (obj := co a ⟶ co b) θ.op η.op :=
+  rfl
+
 end Hom₂
 
 /-! ### Associators and unitors -/

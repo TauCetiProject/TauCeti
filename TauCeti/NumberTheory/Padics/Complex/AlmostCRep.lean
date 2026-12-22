@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.AlmostIso
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Almost `ℂ_p`-representations
@@ -38,6 +39,7 @@ height `1`, and the quotient `ℂ_p ⧸ ℚ_p` one of dimension `1` and height `
 
 * `TauCeti.IsAlmostCRep.of_almostIso`: a Banach representation almost isomorphic to an almost
   `ℂ_p`-representation is one.
+* `TauCeti.IsAlmostCRep.prod` gives closure under binary products.
 * `TauCeti.isAlmostCRep_of_finiteDimensional`: finite-dimensional Banach representations are
   almost `ℂ_p`-representations.
 * `TauCeti.exists_almostIso_padicComplexPow_zero_height_eq`: a finite-dimensional Banach
@@ -75,6 +77,34 @@ theorem padicComplexPow_ρ_apply (d : ℕ) (σ : PadicAlgCl p ≃ₐ[K] PadicAlg
     (x : Fin d → ℂ_[p]) (i : Fin d) : (padicComplexPow p K d).ρ σ x i = σ • x i :=
   congrFun (ContinuousRep.ofDistribMulAction_apply (A := ℚ_[p]) σ x) i
 
+/-- Splitting the coordinates of `ℂ_p^(m+n)` gives the product of the two smaller Galois
+representations. -/
+noncomputable def padicComplexPowAddIso (m n : ℕ) :
+    padicComplexPow p K (m + n) ≅ prod (padicComplexPow p K m) (padicComplexPow p K n) :=
+  let e := LinearEquiv.piFinAppend ℚ_[p] ℂ_[p] m n
+  let f : padicComplexPow p K (m + n) ⟶ prod (padicComplexPow p K m) (padicComplexPow p K n) :=
+    ⟨⟨e.toLinearMap, (Fin.appendHomeomorph (X := ℂ_[p]) m n).symm.continuous.congr
+        fun x => (LinearEquiv.piFinAppend_apply ℚ_[p] ℂ_[p] m n x).symm⟩,
+      fun σ x => by
+        ext <;> simp [e, ContinuousRep.prod_apply, ContinuousRep.ofDistribMulAction_apply]⟩
+  have := isIso_of_bijective f e.bijective
+  asIso f
+
+@[simp]
+theorem padicComplexPowAddIso_hom_apply (m n : ℕ) (x : Fin (m + n) → ℂ_[p]) :
+    (padicComplexPowAddIso p K m n).hom.hom x =
+      (fun i => x (Fin.castAdd n i), fun i => x (Fin.natAdd m i)) :=
+  LinearEquiv.piFinAppend_apply ℚ_[p] ℂ_[p] m n x
+
+@[simp]
+theorem padicComplexPowAddIso_inv_apply (m n : ℕ) (x : (Fin m → ℂ_[p]) × (Fin n → ℂ_[p])) :
+    (padicComplexPowAddIso p K m n).inv.hom x = Fin.append x.1 x.2 := by
+  let e := padicComplexPowAddIso p K m n
+  apply (bijective_of_isIso e.hom).1
+  have hx : e.hom.hom (e.inv.hom x) = x := congr($(e.inv_hom_id).hom x)
+  rw [hx, padicComplexPowAddIso_hom_apply]
+  simp
+
 /-- **Almost `ℂ_p`-representations**: the Banach representations of `G_K` over `ℚ_p` that are
 almost isomorphic to `ℂ_p^d` for some `d`. -/
 def IsAlmostCRep : ObjectProperty (BanachRep.{0} ℚ_[p] (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)) :=
@@ -91,6 +121,14 @@ theorem IsAlmostCRep.of_almostIso {W W' : BanachRep.{0} ℚ_[p] (PadicAlgCl p �
     (e : AlmostIso W W') (h : IsAlmostCRep p K W') : IsAlmostCRep p K W := by
   obtain ⟨d, ⟨f⟩⟩ := h
   exact ⟨d, ⟨e.trans f⟩⟩
+
+/-- Almost `ℂ_p`-representations are closed under binary products. -/
+theorem IsAlmostCRep.prod {X Z : BanachRep.{0} ℚ_[p] (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)}
+    (hX : IsAlmostCRep p K X) (hZ : IsAlmostCRep p K Z) :
+    IsAlmostCRep p K (BanachRep.prod X Z) := by
+  obtain ⟨m, ⟨a⟩⟩ := (isAlmostCRep_iff X).mp hX
+  obtain ⟨n, ⟨b⟩⟩ := (isAlmostCRep_iff Z).mp hZ
+  exact ⟨m + n, ⟨(a.prod b).trans (.ofIso (padicComplexPowAddIso p K m n).symm)⟩⟩
 
 instance : (IsAlmostCRep p K).IsClosedUnderIsomorphisms where
   of_iso e h := h.of_almostIso (AlmostIso.ofIso e.symm)

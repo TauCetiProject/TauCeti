@@ -148,14 +148,14 @@ instance nullSingletonClass_semicircleMeasure : NullSingletonClass semicircleMea
 theorem hasPDF_of_hasLaw_semicircleMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X semicircleMeasure P) : HasPDF X P := by
   rw [semicircleMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity measurable_semicirclePDF.aemeasurable hX
+  exact hX.hasPDF measurable_semicirclePDF.aemeasurable
 
 /-- The density of a variable with semicircle law agrees almost everywhere with its named pdf. -/
 theorem pdf_eq_semicirclePDF_of_hasLaw_semicircleMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X semicircleMeasure P) :
     pdf X P =ᵐ[volume] semicirclePDF := by
   rw [semicircleMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity measurable_semicirclePDF.aemeasurable hX
+  exact hX.pdf_eq measurable_semicirclePDF.aemeasurable
 
 /-- The Radon–Nikodym derivative of the semicircle law is its named pdf. -/
 theorem rnDeriv_semicircleMeasure :

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Escape
+import TauCeti.Topology.UniformSpace.UniformEmbedding
 
 /-!
 # Metric completeness gives geodesic completeness
@@ -73,17 +74,10 @@ theorem lipschitzOnWith_maximalGeodesic :
   have key : ∀ s ∈ geodesicInterval I M p v, ∀ t ∈ geodesicInterval I M p v, s ≤ t →
       edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t) ≤ ‖v‖₊ * edist s t := by
     intro s hs t ht hst
-    have hsm : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (maximalGeodesic I M p v) (Icc s t) :=
-      ((isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p
-        v).isGeodesicCurveOn.contMDiffOn.mono
-          (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
-    calc edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t)
-        ≤ pathELength I (maximalGeodesic I M p v) s t :=
-          IsRiemannianManifold.edist_le_pathELength hsm hst
-      _ = ‖v‖ₑ * ENNReal.ofReal (t - s) := pathELength_maximalGeodesic hs ht
-      _ = ‖v‖₊ * edist s t := by
-        rw [edist_dist, Real.dist_eq, abs_sub_comm,
-          abs_of_nonneg (by linarith : (0 : ℝ) ≤ t - s), eNorm_eq_nnNorm]
+    rw [IsRiemannianManifold.out (I := I), edist_dist, Real.dist_eq, abs_sub_comm,
+      abs_of_nonneg (sub_nonneg.mpr hst)]
+    simpa only [riemannianExp_smul, eNorm_eq_nnNorm] using
+      riemannianEDist_riemannianExp_smul_le hst hs ht
   intro s hs t ht
   rcases le_total s t with h | h
   · exact key s hs t ht h
@@ -156,10 +150,8 @@ private theorem isCompact_closure_image_maximalGeodesic [CompleteSpace M] {a b :
     (p : M) (v : TangentSpace I p) (hab : Ioo a b ⊆ geodesicInterval I M p v) :
     IsCompact (closure (maximalGeodesic I M p v '' Ioo a b)) := by
   have htb : TotallyBounded (maximalGeodesic I M p v '' Ioo a b) := by
-    have huniv : TotallyBounded (univ : Set (Ioo a b)) := by
-      simpa using totallyBounded_preimage
-        (f := (Subtype.val : Ioo a b → ℝ)) isUniformEmbedding_subtypeVal.isUniformInducing
-        ((isCompact_Icc (a := a) (b := b)).totallyBounded.subset Ioo_subset_Icc_self)
+    have huniv := ((isCompact_Icc (a := a) (b := b)).totallyBounded.subset
+      Ioo_subset_Icc_self).totallyBounded_univ
     have hlip : LipschitzWith ‖v‖₊ ((Ioo a b).domRestrict (maximalGeodesic I M p v)) :=
       ((lipschitzOnWith_maximalGeodesic (p := p) (v := v)).mono hab).to_restrict
     simpa using huniv.image hlip.uniformContinuous

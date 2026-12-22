@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.QuadraticForm.Global.Predicates
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.SquareClass
-import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
+import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
+import TauCeti.NumberTheory.QuadraticForm.Global.Ternary.Basic
 
 /-!
 # A finite obstruction invisible over `ℝ`
@@ -24,14 +25,18 @@ forms have the same rank and the same signature at every real place but are not 
 `ℚ`: real signatures alone do not classify forms over a number field, and isotropy at the real
 places does not imply global isotropy. The obstruction is visible at the finite place `3`.
 
+More precisely, `⟨1, 1, -3⟩` is anisotropic at exactly two finite places of `ℚ`, those above `2`
+and `3`. These are the finite places at which the Hilbert symbol `(-1, 3)` is `-1`; at every other
+prime both `-1` and `3` are units of odd residue characteristic, and the form is isotropic there.
+
 ## Main results
 
 All in the namespace `TauCeti.NumberField.QuadraticForm`:
 
 * `not_anisotropic_sumTwoSquaresSubThreeSq_atRealPlace`: `⟨1, 1, -3⟩` is isotropic at every real
   place of `ℚ`.
-* `anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace`: `⟨1, 1, -3⟩` is anisotropic at the finite
-  place `3`.
+* `anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace_iff`: `⟨1, 1, -3⟩` is anisotropic at the
+  finite place above `p` exactly when `p` is `2` or `3`.
 * `anisotropic_sumTwoSquaresSubThreeSq`: `⟨1, 1, -3⟩` is anisotropic over `ℚ`.
 * `equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atRealPlace`,
   `not_equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq`: `⟨1, 1, -3⟩` and `⟨1, 1, -1⟩` are
@@ -105,42 +110,21 @@ theorem not_anisotropic_sumTwoSquaresSubThreeSq_atRealPlace
     simp [weightedSumSquares_apply, Fin.sum_univ_three, ← pow_two, h3])
   simpa using congrFun h0 2
 
-/-- The form `⟨1, 1, -3⟩` is anisotropic at the finite place of `ℚ` above `3`. -/
-theorem anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace (v : HeightOneSpectrum (𝓞 ℚ))
-    (hv : (Rat.HeightOneSpectrum.primesEquiv v).val = 3) :
-    (sumTwoSquaresSubThreeSq.atFinitePlace v).Anisotropic := by
-  have h2 : (2 : v.adicCompletion ℚ) ≠ 0 :=
-    have := algebraRat.charZero (v.adicCompletion ℚ)
-    two_ne_zero
-  have h3 : (3 : v.adicCompletion ℚ) ≠ 0 :=
-    have := algebraRat.charZero (v.adicCompletion ℚ)
-    three_ne_zero
-  let : Invertible (2 : v.adicCompletion ℚ) := invertibleOfNonzero h2
-  have he : (sumTwoSquaresSubThreeSq.atFinitePlace v).IsometryEquiv
-      (weightedSumSquares (v.adicCompletion ℚ) fun i =>
-        algebraMap ℚ (v.adicCompletion ℚ) (![(1 : ℚ), 1, -3] i)) :=
-    _root_.QuadraticForm.atFinitePlaceWeightedSumSquares v ![(1 : ℚ), 1, -3]
-  have hcoeff : (fun i : Fin 3 =>
-      algebraMap ℚ (v.adicCompletion ℚ) (![(1 : ℚ), 1, -3] i)) =
-      ![1, -(((-1 : (v.adicCompletion ℚ)ˣ)) : v.adicCompletion ℚ),
-        -((Units.mk0 (3 : v.adicCompletion ℚ) h3 : (v.adicCompletion ℚ)ˣ) :
-          v.adicCompletion ℚ)] := by
-    funext i
-    fin_cases i <;> simp
-  rw [(QuadraticMap.Equivalent.anisotropic_iff ⟨he⟩), hcoeff]
-  by_contra h
-  rw [← hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares,
-    hilbertSymbol_eq_one_iff] at h
-  obtain ⟨x, y, hxy⟩ := h
-  -- Transport `3 = x² + y²` to `ℚ_3`, where `(-1, 3)_3 = -1` forbids it.
-  let p := Rat.HeightOneSpectrum.primesEquiv v
-  have hp : Fact p.val.Prime := ⟨p.property⟩
-  have hsymb := Padic.hilbertSymbol_neg_one_eq_neg_one_of_mod_four_eq_three p.val
-    (by simp [p, hv])
-  rw [hilbertSymbol_eq_neg_one_iff] at hsymb
-  let e := (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v).toRingEquiv
-  have h := congrArg e hxy
-  exact hsymb ⟨e x, e y, by simpa [p, hv, map_ofNat e 3] using h⟩
+open _root_.QuadraticForm in
+/-- **The anisotropic finite places of `⟨1, 1, -3⟩`.** The form `⟨1, 1, -3⟩` is anisotropic at the
+finite place of `ℚ` above a prime `p` exactly when `p` is `2` or `3`: these are the places where
+the Hilbert symbol `(-1, 3)` is `-1`. -/
+theorem anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace_iff (v : HeightOneSpectrum (𝓞 ℚ)) :
+    (sumTwoSquaresSubThreeSq.atFinitePlace v).Anisotropic ↔
+      (Rat.HeightOneSpectrum.primesEquiv v).val = 2 ∨
+        (Rat.HeightOneSpectrum.primesEquiv v).val = 3 := by
+  have hq : sumTwoSquaresSubThreeSq = weightedSumSquares ℚ ![1, -((-1 : ℚˣ) : ℚ),
+      -((Units.mk0 ((3 : ℕ) : ℚ) (Nat.cast_ne_zero.2 three_ne_zero) : ℚˣ) : ℚ)] := by
+    ext x
+    simp [sumTwoSquaresSubThreeSq, weightedSumSquares_apply, Fin.sum_univ_three]
+  rw [← hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff Nat.prime_three rfl,
+    ← Int.units_ne_iff_eq_neg, hq, ← not_iff_not, not_not,
+    not_anisotropic_atFinitePlace_weightedSumSquares_one_neg_neg_iff_hilbertSymbol_eq_one]
 
 /-- The form `⟨1, 1, -3⟩` is anisotropic over `ℚ`: an isotropic vector would remain isotropic in
 the completion at `3`. -/
@@ -151,7 +135,7 @@ theorem anisotropic_sumTwoSquaresSubThreeSq : sumTwoSquaresSubThreeSq.Anisotropi
     Equiv.apply_symm_apply _ _
   exact ((_root_.QuadraticForm.isLocallyIsotropic_iff _).mp
     (_root_.QuadraticForm.isLocallyIsotropic_of_not_anisotropic _ h)).1 v
-    (anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace v (by rw [hv]))
+    ((anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace_iff v).mpr (Or.inr (by rw [hv])))
 
 /-- At every real place, `⟨1, 1, -3⟩` is isometric to `⟨1, 1, -1⟩`. -/
 theorem equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atRealPlace

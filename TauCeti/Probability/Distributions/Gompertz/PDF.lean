@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gompertz.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Gompertz densities and support
@@ -201,16 +201,16 @@ instance nullSingletonClass_gompertzMeasure (η b : ℝ) :
 /-- A random variable with Gompertz law has a density. -/
 theorem hasPDF_of_hasLaw_gompertzMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} (hX : HasLaw X (gompertzMeasure η b) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_gompertzPDF η b).aemeasurable
-    (by rwa [gompertzMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [gompertzMeasure_eq_withDensity] at hX)
+    (measurable_gompertzPDF η b).aemeasurable
 
 /-- The canonical density of a Gompertz random variable equals its named density almost
 everywhere. -/
 theorem pdf_eq_gompertzPDF_of_hasLaw_gompertzMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X (gompertzMeasure η b) P) :
     pdf X P volume =ᵐ[volume] gompertzPDF η b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_gompertzPDF η b).aemeasurable
-    (by rwa [gompertzMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [gompertzMeasure_eq_withDensity] at hX)
+    (measurable_gompertzPDF η b).aemeasurable
 
 /-- The Gompertz Radon–Nikodym derivative is its named density. -/
 theorem rnDeriv_gompertzMeasure (η b : ℝ) :

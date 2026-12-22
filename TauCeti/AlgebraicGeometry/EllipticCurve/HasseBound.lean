@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace
 import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
@@ -63,6 +64,17 @@ theorem frobeniusTrace_sq_le_four_mul_card : W.frobeniusTrace ^ 2 ≤ 4 * Nat.ca
       (K := AlgebraicClosure F) W.toAffine W.frobeniusTrace (2 * Nat.card F)
   have hq : (0 : ℤ) < Nat.card F := Nat.cast_pos.mpr Nat.card_pos
   nlinarith
+
+omit [W.IsElliptic] in
+/-- The absolute Frobenius trace of any Weierstrass curve over a finite field is at most
+twice the square root of the field size. -/
+theorem abs_frobeniusTrace_le_two_mul_sqrt_card :
+    |(W.frobeniusTrace : ℝ)| ≤ 2 * Real.sqrt (Nat.card F) := by
+  have h : (W.frobeniusTrace : ℝ) ^ 2 ≤ 4 * (Nat.card F : ℝ) := by
+    exact_mod_cast W.frobeniusTrace_sq_le_four_mul_card
+  have hq : (0 : ℝ) ≤ Nat.card F := by positivity
+  apply (sq_le_sq₀ (abs_nonneg _) (by positivity)).mp
+  simpa only [sq_abs, mul_pow, Real.sq_sqrt hq, show (2 : ℝ) ^ 2 = 4 by norm_num] using h
 
 /-- **The Hasse bound** (Silverman V.1.1): an elliptic curve `E` over a field with `q` elements
 satisfies `(#E(𝔽_q) - (q + 1))² ≤ 4q`, that is `|#E(𝔽_q) - (q + 1)| ≤ 2√q`, where the count

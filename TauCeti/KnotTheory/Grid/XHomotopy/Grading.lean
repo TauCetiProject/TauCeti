@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Grading.SimplyBlocked
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Collapsed
 public import TauCeti.KnotTheory.Grid.XHomotopy.SimplyBlocked
 
 /-!
 # The bigrading of the `X`-marking homotopy
 
 Every rectangle `r` counted by the `X`-marking homotopy `H_k` is empty and covers the single
-`X`-marking `X_k`. Thus `H_k` lowers `(O-Maslov, Alexander)` bidegrees by `(1, 1)` on `GC⁻`
-(`OddComponentGridDiagram.XHomotopy_mem_bigradedChainMinusPiece`), as do its component-path sums
+`X`-marking `X_k`. Thus `H_k` lowers the (`O`-Maslov, collapsed Alexander) bidegrees of the
+unblocked complex `GC⁻` of any grid diagram by `(1, 1)`
+(`GridDiagram.XHomotopy_mem_collapsedBigradedChainMinusPiece`), as do its component-path sums
+(`GridDiagram.componentPathXHomotopy_mem_collapsedBigradedChainMinusPiece`). For a diagram with an
+odd number of components the same holds for the `(O-Maslov, Alexander)` bidegrees
+(`OddComponentGridDiagram.XHomotopy_mem_bigradedChainMinusPiece`), as for its component-path sums
 (`componentPathXHomotopy_mem_bigradedChainMinusPiece`) and specialization `hat H_k` at `V_i = 0`
 (`simplyBlockedXHomotopy_mem_bigradedChainHatPiece`), over any commutative semiring. In
 characteristic two, summing along a link component gives a bidegree-`(-1, -1)` homotopy between
@@ -28,18 +33,60 @@ Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Lemma 4.6.9 and
 
 public section
 
+namespace TauCeti.GridDiagram
+
+variable {n : ℕ} (G : GridDiagram n)
+
+/-- A rectangle counted by `H_k` lowers the collapsed Alexander grading by `1` once its weight
+`V^{O(r)}` is charged `-1` per variable, because it covers the single `X`-marking `X_k`. -/
+theorem collapsedAlexander_sub_card_OColumns_of_mem_XHomotopyRectangles {k : Fin n}
+    {x y : GridState n} {r : GridRectangleBetween x y} (hr : r ∈ G.XHomotopyRectangles k x y) :
+    G.collapsedAlexander y - ((G.OColumns r.toGridRectangle).card : ℤ) =
+      G.collapsedAlexander x - 1 := by
+  have hX : G.XSet ∩ r.toGridRectangle.coveredSquares = {(k, G.X k)} :=
+    (Finset.inter_comm _ _).trans ((G.mem_XHomotopyRectangles k r).mp hr).2
+  have h := G.collapsedAlexander_sub_collapsedAlexander_eq_card_sub_card r
+  rw [hX, Finset.card_singleton, Nat.cast_one, ← G.card_OColumns] at h
+  omega
+
+/-- Multiplying the basis element `V^e · x` by the weight of a rectangle counted by `H_k` and
+passing to the rectangle's target lowers the collapsed bidegree by `(1, 1)`. -/
+theorem collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles {k : Fin n} {x y : GridState n}
+    {r : GridRectangleBetween x y} (hr : r ∈ G.XHomotopyRectangles k x y) (e : Fin n →₀ ℕ) :
+    G.collapsedMonomialBidegree y (e + ∑ c ∈ G.OColumns r.toGridRectangle, Finsupp.single c 1) =
+      G.collapsedMonomialBidegree x e - (1, 1) := by
+  have hM := G.maslovOℤ_sub_two_mul_card_OColumns ((G.mem_XHomotopyRectangles k r).mp hr).1
+  exact G.collapsedMonomialBidegree_add_sum_eq_sub (1, 1) hM
+    (G.collapsedAlexander_sub_card_OColumns_of_mem_XHomotopyRectangles hr) e
+
+variable {R : Type*} [CommSemiring R]
+
+/-- **The `X`-marking homotopy `H_k` has collapsed bidegree `(-1, -1)`**: on the unblocked grid
+complex of any grid diagram it lowers both the `O`-Maslov grading and the collapsed Alexander
+grading of a homogeneous chain by `1`. -/
+theorem XHomotopy_mem_collapsedBigradedChainMinusPiece (k : Fin n) {g : ℤ × ℤ}
+    {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.XHomotopy R k c ∈ G.collapsedBigradedChainMinusPiece R (g - (1, 1)) := by
+  rw [collapsedBigradedChainMinusPiece_eq_monomialDegreePiece] at hc ⊢
+  exact GridChainMinus.matrixMap_mem_monomialDegreePiece (G.XHomotopy_apply_apply R k)
+    (φ := (· - (1, 1))) (fun _ _ _ hw e ↦ by
+      obtain ⟨r, hr, rfl⟩ :=
+        G.exists_mem_XHomotopyRectangles_of_mem_support_XHomotopyCoefficient R hw
+      exact G.collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles hr e) hc
+
+/-- The `m`-step component-path `X`-homotopy lowers collapsed chain bidegrees on `GC⁻` by
+`(1, 1)`. -/
+theorem componentPathXHomotopy_mem_collapsedBigradedChainMinusPiece (i : Fin n) (m : ℕ)
+    {g : ℤ × ℤ} {c : GridChainMinus R n} (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
+    G.componentPathXHomotopy R i m c ∈ G.collapsedBigradedChainMinusPiece R (g - (1, 1)) := by
+  rw [componentPathXHomotopy_apply]
+  exact Submodule.sum_mem _ fun _ _ => G.XHomotopy_mem_collapsedBigradedChainMinusPiece _ hc
+
+end TauCeti.GridDiagram
+
 namespace TauCeti.OddComponentGridDiagram
 
 variable {n : ℕ} (G : OddComponentGridDiagram n)
-
-/-- A rectangle counted by `H_k` lowers the integer Alexander grading by `1` once its weight
-`V^{O(r)}` is charged `-1` per variable, because it covers the single `X`-marking `X_k`. -/
-theorem alexanderℤ_sub_card_OColumns_of_mem_XHomotopyRectangles {k : Fin n} {x y : GridState n}
-    {r : GridRectangleBetween x y} (hr : r ∈ G.val.XHomotopyRectangles k x y) :
-    G.alexanderℤ y - ((G.val.OColumns r.toGridRectangle).card : ℤ) = G.alexanderℤ x - 1 := by
-  have hX : G.val.XSet ∩ r.toGridRectangle.coveredSquares = {(k, G.val.X k)} :=
-    (Finset.inter_comm _ _).trans ((G.val.mem_XHomotopyRectangles k r).mp hr).2
-  rw [G.alexanderℤ_sub_card_OColumns_eq_sub_card r, hX, Finset.card_singleton, Nat.cast_one]
 
 /-- Multiplying the basis element `V^e · x` by the weight of a rectangle counted by `H_k` and
 passing to the rectangle's target lowers the `(O-Maslov, Alexander)` bidegree by `(1, 1)`. -/
@@ -47,10 +94,10 @@ theorem monomialBidegree_add_of_mem_XHomotopyRectangles {k : Fin n} {x y : GridS
     {r : GridRectangleBetween x y} (hr : r ∈ G.val.XHomotopyRectangles k x y) (e : Fin n →₀ ℕ) :
     G.monomialBidegree y (e + ∑ c ∈ G.val.OColumns r.toGridRectangle, Finsupp.single c 1) =
       G.monomialBidegree x e - (1, 1) := by
-  have hM := G.val.maslovOℤ_sub_two_mul_card_OColumns ((G.val.mem_XHomotopyRectangles k r).mp hr).1
-  have hA := G.alexanderℤ_sub_card_OColumns_of_mem_XHomotopyRectangles hr
-  simpa [sub_eq_add_neg] using G.monomialBidegree_mapDomain_add_sum_eq_add G (Equiv.refl (Fin n)) e
-    (G.val.OColumns r.toGridRectangle) (-1, -1) (by omega) (by omega)
+  have h := G.val.collapsedMonomialBidegree_add_of_mem_XHomotopyRectangles hr e
+  rw [G.collapsedMonomialBidegree_eq_monomialBidegree_add,
+    G.collapsedMonomialBidegree_eq_monomialBidegree_add, ← sub_add_eq_add_sub] at h
+  exact add_right_cancel h
 
 section Semiring
 
@@ -61,12 +108,9 @@ grading and the Alexander grading of a homogeneous chain of `GC⁻` by `1`. -/
 theorem XHomotopy_mem_bigradedChainMinusPiece (k : Fin n) {g : ℤ × ℤ} {c : GridChainMinus R n}
     (hc : c ∈ G.bigradedChainMinusPiece R g) :
     G.val.XHomotopy R k c ∈ G.bigradedChainMinusPiece R (g - (1, 1)) := by
-  simpa only [sub_eq_add_neg] using G.matrixMap_mem_bigradedChainMinusPiece_add R G
-    (Equiv.refl (Fin n)) (G.val.XHomotopyCoefficient R k) (G.val.XHomotopy R k)
-    (fun d y => by simp [GridDiagram.XHomotopy_apply_apply]) (-(1, 1)) (fun x y w hw d => by
-      obtain ⟨r, hr, rfl⟩ :=
-        G.val.exists_mem_XHomotopyRectangles_of_mem_support_XHomotopyCoefficient R hw
-      simpa [sub_eq_add_neg] using G.monomialBidegree_add_of_mem_XHomotopyRectangles hr d) hc
+  rw [← collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece] at hc ⊢
+  rw [sub_add_eq_add_sub]
+  exact G.val.XHomotopy_mem_collapsedBigradedChainMinusPiece k hc
 
 /-- The `m`-step component-path `X`-homotopy lowers chain bidegrees on `GC⁻` by `(1, 1)`. -/
 theorem componentPathXHomotopy_mem_bigradedChainMinusPiece (i : Fin n) (m : ℕ) {g : ℤ × ℤ}

@@ -93,8 +93,10 @@ noncomputable def translationSymmetricAlgebraInvariantsEquiv (f : M →ₗ[R] R)
 `ρ.symmetricAlgebraInvariants` onto the contraction of the homogeneous irrelevant ideal. -/
 theorem map_translationSymmetricAlgebraInvariantsEquiv_under_ker_lift
     (f : M →ₗ[R] R) (hf : ∀ g : G, f ∘ₗ ρ g = f) :
-    Ideal.map (ρ.translationSymmetricAlgebraInvariantsEquiv f hf)
-      ((RingHom.ker (SymmetricAlgebra.lift f)).under ρ.symmetricAlgebraInvariants) =
+    Ideal.map (ρ.translationSymmetricAlgebraInvariantsEquiv f hf :
+        ρ.symmetricAlgebraInvariants →+* ρ.symmetricAlgebraInvariants)
+      ((RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R)).under
+        ρ.symmetricAlgebraInvariants) =
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal.under
         ρ.symmetricAlgebraInvariants := by
   let e := ρ.translationSymmetricAlgebraInvariantsEquiv f hf
@@ -103,7 +105,8 @@ theorem map_translationSymmetricAlgebraInvariantsEquiv_under_ker_lift
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]; unfold SymmetricAlgebra.algebraMapInv
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun _ hx ↦ ?_) fun y hy ↦ ?_
   · simpa [Ideal.mem_under, SymmetricAlgebra.lift_translation, hf0] using hx
-  · exact e.apply_symm_apply y ▸ Ideal.mem_map_of_mem e
+  · exact e.apply_symm_apply y ▸ Ideal.mem_map_of_mem
+      (e : ρ.symmetricAlgebraInvariants →+* ρ.symmetricAlgebraInvariants)
       (by simpa [e, Ideal.mem_under, SymmetricAlgebra.lift_translation, hfn] using hy)
 
 end Representation

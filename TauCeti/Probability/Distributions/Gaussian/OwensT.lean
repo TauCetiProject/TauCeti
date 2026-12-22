@@ -17,6 +17,7 @@ and cumulative distribution function. This file proves the identities that tie O
 `Real.owensT` to them:
 
 * the derivative in the first argument, `∂T(h, a)/∂h = -φ(h) * (Φ(a * h) - 1 / 2)`;
+* the special value `T(h, 1) = Φ(h) (1 - Φ(h)) / 2`;
 * the derivative `2 * φ(x) * Φ(α * x)` of `x ↦ Φ(x) - 2 * T(x, α)`, with limits `0` and `1` at
   `-∞` and `+∞`;
 * the Gaussian integral identity `∫ t in Iic x, 2 * φ(t) * Φ(α * t) = Φ(x) - 2 * T(x, α)` and the
@@ -28,6 +29,7 @@ The function `t ↦ 2 * φ(t) * Φ(α * t)` is the density of the standard skew-
 ## Main declarations
 
 * `Real.hasDerivAt_owensT_left` — the derivative of Owen's T function in `h`.
+* `Real.owensT_one_right` — Owen's T function at `a = 1`.
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal_sub_two_mul_owensT` and
   `TauCeti.Probability.tendsto_cdf_gaussianReal_sub_two_mul_owensT_atBot`,
   `TauCeti.Probability.tendsto_cdf_gaussianReal_sub_two_mul_owensT_atTop` — derivative and limits
@@ -61,15 +63,8 @@ theorem hasDerivAt_owensT_left (h a : ℝ) :
   -- The derivative of the integrand factors as `-2π * φ(h) * (h * φ(h * t))`.
   have hsplit (t : ℝ) : -h * rexp (-h ^ 2 * (1 + t ^ 2) / 2) =
       -(2 * π * gaussianPDFReal 0 1 h) * (h * gaussianPDFReal 0 1 (h * t)) := by
-    have hc : 2 * π * ((√(2 * π))⁻¹ * (√(2 * π))⁻¹) = 1 := by
-      rw [← mul_inv, mul_self_sqrt (by positivity), mul_inv_cancel₀ (by positivity)]
-    have hexp : rexp (-h ^ 2 * (1 + t ^ 2) / 2) = rexp (-h ^ 2 / 2) * rexp (-(h * t) ^ 2 / 2) := by
-      rw [← exp_add]
-      ring_nf
-    rw [gaussianPDFReal_zero_one, gaussianPDFReal_zero_one, hexp]
-    simp only [neg_div]
-    linear_combination
-      (h * rexp (-(h ^ 2 / 2)) * rexp (-((h * t) ^ 2 / 2))) * hc
+    rw [exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal]
+    ring
   -- Substituting `s = h * t` leaves the Gaussian mass of `[0, a * h]`.
   have hmass : h * ∫ t in (0 : ℝ)..a, gaussianPDFReal 0 1 (h * t) =
       cdf (gaussianReal 0 1) (a * h) - 1 / 2 := by
@@ -84,6 +79,26 @@ theorem hasDerivAt_owensT_left (h a : ℝ) :
     exact owensT_def x a
   · simp only [hsplit, intervalIntegral.integral_const_mul, hmass]
     field_simp
+
+/-- At `a = 1`, Owen's T function is `Φ(h) (1 - Φ(h)) / 2`, where `Φ` is the standard Gaussian
+cdf. -/
+@[simp]
+theorem owensT_one_right (h : ℝ) :
+    owensT h 1 = cdf (gaussianReal 0 1) h * (1 - cdf (gaussianReal 0 1) h) / 2 := by
+  -- Both sides have derivative `-φ(h) (Φ(h) - 1/2)` and agree at `h = 0`.
+  have hD (x : ℝ) : HasDerivAt (fun x =>
+      owensT x 1 - cdf (gaussianReal 0 1) x * (1 - cdf (gaussianReal 0 1) x) / 2) 0 x := by
+    have hΦ := hasDerivAt_cdf_gaussianReal 0 one_ne_zero x
+    convert (hasDerivAt_owensT_left x 1).sub ((hΦ.mul (hΦ.const_sub 1)).div_const 2) using 1
+    rw [one_mul]
+    ring
+  have h0 := is_const_of_deriv_eq_zero (fun x => (hD x).differentiableAt)
+    (fun x => (hD x).deriv) h 0
+  rw [owensT_zero_left, arctan_one, cdf_gaussianReal_self 0 one_ne_zero] at h0
+  have hπ : π ≠ 0 := pi_ne_zero
+  rw [← sub_eq_zero, h0]
+  field_simp
+  norm_num
 
 end Real
 

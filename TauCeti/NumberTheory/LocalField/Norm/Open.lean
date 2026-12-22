@@ -15,7 +15,7 @@ import TauCeti.GroupTheory.Index.NSmul
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
-import TauCeti.RingTheory.Norm.CharpolyRev
+import TauCeti.RingTheory.Norm.Charpoly.Rev
 
 /-!
 # Open norm groups of finite local-field extensions

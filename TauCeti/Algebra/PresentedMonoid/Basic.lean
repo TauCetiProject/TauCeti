@@ -14,7 +14,9 @@ The class in `PresentedMonoid rels` of the word `FreeMonoid.ofList l` is the pro
 generators listed by `l` (`PresentedMonoid.mk_ofList`). A function on words that is constant on
 the classes of the congruence `conGen rels` descends to `PresentedMonoid rels`
 (`PresentedMonoid.liftOn`), and its value on the class of a word is its value on the word
-(`PresentedMonoid.liftOn_mk`).
+(`PresentedMonoid.liftOn_mk`). A property of elements can be proved by induction on the generators
+(`PresentedMonoid.induction_on_of`), and every element other than `1` ends in a generator
+(`PresentedMonoid.eq_one_or_exists_eq_mul_of`).
 -/
 
 public section
@@ -41,5 +43,26 @@ its value on the word. -/
 theorem liftOn_mk {β : Sort*} (w : FreeMonoid α) (f : FreeMonoid α → β)
     (h : ∀ w v, conGen rels w v → f w = f v) : (mk rels w).liftOn f h = f w :=
   Con.liftOn_coe (conGen rels) f h w
+
+/-- Induction on the generators of a presented monoid: a property that holds for every generator
+`of rels a` and for `1`, and that is preserved by multiplication, holds for every element. -/
+@[elab_as_elim]
+theorem induction_on_of {motive : PresentedMonoid rels → Prop} (x : PresentedMonoid rels)
+    (of : ∀ a, motive (PresentedMonoid.of rels a)) (one : motive 1)
+    (mul : ∀ x y, motive x → motive y → motive (x * y)) : motive x :=
+  Submonoid.dense_induction (motive := motive) _ (closure_range_of rels)
+    (by rintro _ ⟨a, rfl⟩; exact of a) one mul x
+
+/-- Every element of a presented monoid other than `1` ends in a generator: it is `y * of rels a`
+for some element `y` and some generator `a`. -/
+theorem eq_one_or_exists_eq_mul_of (x : PresentedMonoid rels) :
+    x = 1 ∨ ∃ (y : PresentedMonoid rels) (a : α), x = y * of rels a := by
+  induction x using induction_on_of with
+  | of a => exact .inr ⟨1, a, (one_mul _).symm⟩
+  | one => exact .inl rfl
+  | mul x y hx hy =>
+    obtain rfl | ⟨z, a, rfl⟩ := hy
+    · rwa [mul_one]
+    · exact .inr ⟨x * z, a, (mul_assoc _ _ _).symm⟩
 
 end PresentedMonoid

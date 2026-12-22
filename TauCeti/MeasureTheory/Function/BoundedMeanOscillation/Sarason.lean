@@ -7,8 +7,11 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.Convolution
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Sarason's characterization of vanishing mean oscillation
@@ -46,8 +49,19 @@ bounds the double integral by the mean oscillations of `f` on the balls `B(y, t)
 
 ## Main declarations
 
+* `TauCeti.lintegral_lintegral_closedBall_enorm_sub_le`: the integral of `‖f x - f w‖` over the
+  pairs of points at distance at most `t` with `x` in a ball is controlled by `η_f(t)`.
+* `TauCeti.setLIntegral_enorm_sub_convolution_le`: the `L¹` norm of `f - ψ ⋆ f` on a ball of
+  radius `r ≥ t`, for a kernel `ψ` supported in `closedBall 0 t`, is controlled by `η_f(t)`.
 * `TauCeti.bmoSeminorm_sub_convolution_le`: the distance in BMO from `f` to its mollification is
   controlled by the VMO modulus at the scale of the kernel.
+* `ContDiffBump.eLpNorm_normed_convolution_sub_le` and
+  `ContDiffBump.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le`: on a bounded set, the
+  `L^q` distance, `1 ≤ q < ∞`, from a bounded function to its mollification is controlled by the
+  VMO modulus at the scale of the bump, uniformly in the function.
+* `ContDiffBump.vmoModulus_normed_convolution_le` and
+  `ContDiffBump.exists_tendsto_forall_vmoModulus_normed_convolution_le`: the mollifications by one
+  normalized bump of all functions bounded by `Λ` share one VMO modulus.
 * `TauCeti.MemBMO.uniformContinuous_convolution`: mollifying a function of bounded mean
   oscillation by a continuous kernel with compact support gives a uniformly continuous function.
 * `TauCeti.MemVMO.exists_tendsto_bmoSeminorm_sub` and
@@ -85,7 +99,7 @@ private theorem lintegral_lintegral_ball_enorm_sub_le (y : E) (t : ℝ) :
           lintegral_const_mul' _ _ hfin, measure_mul_setLAverage _ hfin]
     _ ≤ μ (ball y t) * (μ (ball y t) * (2 * vmoModulus f μ t)) := by
         gcongr
-        exact setLAverage_setLAverage_enorm_sub_le.trans
+        exact (setLAverage_setLAverage_enorm_sub_le (⨍ w in ball y t, f w ∂μ)).trans
           (by gcongr; exact setLAverage_enorm_sub_setAverage_le_vmoModulus f μ y le_rfl)
     _ = μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t) := by
         rw [Measure.addHaar_ball_center μ y t, ← mul_assoc, sq]
@@ -159,15 +173,16 @@ private theorem mul_enorm_sub_le_lintegral_nearPairIntegrand {c x w : E} {r t : 
   have h := lintegral_mono (μ := μ) hle
   rwa [lintegral_indicator_const measurableSet_ball, Measure.addHaar_ball_center, mul_comm] at h
 
-/-- The integral of `‖f x - f w‖ₑ` over the pairs `x ∈ B(c, r)`, `w ∈ closedBall x t` is
-controlled by the VMO modulus at scale `t`. Each such pair lies in `B(y, t)` for every `y` in the
-ball of radius `t / 2` about its midpoint, so averaging over these `y` reduces the estimate to the
-mean oscillation of `f` on the balls `B(y, t)`, `y ∈ B(c, r + t)`. -/
-private theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasurable f) {t : ℝ}
-    (ht : 0 < t) (c : E) (r : ℝ) :
+/-- `TauCeti.lintegral_lintegral_closedBall_enorm_sub_le` with the bound
+`μ(B(0, t / 2))⁻¹ μ(B(c, r + t)) μ(B(0, t))² · 2 η_f(t)` given by the averaging argument. -/
+private theorem lintegral_lintegral_closedBall_enorm_sub_le_inv_mul (hf : StronglyMeasurable f)
+    {t : ℝ} (ht : 0 < t) (c : E) (r : ℝ) :
     ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
       (μ (ball (0 : E) (t / 2)))⁻¹ *
         (μ (ball c (r + t)) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t))) := by
+  -- Each pair lies in `B(y, t)` for every `y` in the ball of radius `t / 2` about its midpoint, so
+  -- averaging over these `y` reduces the estimate to the mean oscillation of `f` on the balls
+  -- `B(y, t)`, `y ∈ B(c, r + t)`.
   set ρ := μ (ball (0 : E) (t / 2))
   have hρ0 : ρ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
   have hρtop : ρ ≠ ∞ := measure_ball_lt_top.ne
@@ -200,6 +215,25 @@ private theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasur
         gcongr
         refine (lintegral_mono (lintegral_lintegral_nearPairIntegrand_le c r t)).trans ?_
         rw [lintegral_indicator_const measurableSet_ball, mul_comm]
+
+/-- **Integrals over pairs of nearby points.** For `t > 0`, the integral of `‖f x - f w‖ₑ` over
+the pairs `x ∈ B(c, r)`, `w ∈ closedBall x t` is at most `2ⁿ⁺¹ η_f(t) μ(B(0, t)) μ(B(c, r + t))`,
+where `n` is the dimension of `E`, so it is controlled by the VMO modulus at scale `t`. -/
+theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasurable f) {t : ℝ}
+    (ht : 0 < t) (c : E) (r : ℝ) :
+    ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
+      2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * μ (ball c (r + t)) := by
+  set σ := μ (ball (0 : E) (t / 2))
+  have hσ0 : σ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
+  have hσtop : σ ≠ ∞ := measure_ball_lt_top.ne
+  have hρσ : μ (ball (0 : E) t) = 2 ^ finrank ℝ E * σ := by
+    rw [← Measure.addHaar_ball_two_mul μ (0 : E) (t / 2), mul_div_cancel₀ t two_ne_zero]
+  refine (lintegral_lintegral_closedBall_enorm_sub_le_inv_mul hf ht c r).trans_eq ?_
+  rw [hρσ]
+  calc σ⁻¹ * (μ (ball c (r + t)) * ((2 ^ finrank ℝ E * σ) ^ 2 * (2 * vmoModulus f μ t)))
+      = (σ⁻¹ * σ) * (2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * (2 ^ finrank ℝ E * σ) *
+          μ (ball c (r + t))) := by ring
+    _ = _ := by rw [ENNReal.inv_mul_cancel hσ0 hσtop, one_mul]
 
 /-! ### Mollification -/
 
@@ -242,7 +276,8 @@ private theorem setLAverage_setLAverage_enorm_convolution_sub_le {ψ : E → ℝ
     _ ≤ ∫⁻ z, ENNReal.ofReal (ψ z) * (2 * vmoModulus f μ r) ∂μ := by
         refine lintegral_mono fun z => mul_le_mul_right ?_ _
         simp only [ν, ← setLAverage_eq']
-        refine setLAverage_setLAverage_enorm_sub_le.trans (mul_le_mul_right ?_ _)
+        refine (setLAverage_setLAverage_enorm_sub_le (⨍ w in ball c s, f (w - z) ∂μ)).trans
+          (mul_le_mul_right ?_ _)
         simpa only [sub_eq_add_neg, vmoModulus_comp_add_right] using
           setLAverage_enorm_sub_setAverage_le_vmoModulus (fun x => f (x + -z)) μ c hs
     _ = 2 * vmoModulus f μ r := by
@@ -279,9 +314,10 @@ private theorem setLAverage_enorm_sub_convolution_sub_setAverage_le_of_le {ψ : 
         (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c hrt) hosc_g)
     _ = 3 * vmoModulus f μ t := by ring
 
-/-- On a ball of radius `r ≥ t`, the integral of `‖f - ψ ⋆ f‖ₑ` is at most
-`2 · 4ⁿ M μ(B(0, t)) η_f(t)` times the measure of the ball. -/
-private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Continuous ψ)
+/-- Let `ψ ≥ 0` be a continuous kernel with compact support in `closedBall 0 t`, integral one and
+`ψ ≤ M`, and let `n = finrank ℝ E`. On a ball of radius `r ≥ t`, the integral of `‖f - ψ ⋆ f‖ₑ` is
+at most `2 · 4ⁿ M μ(B(0, t)) η_f(t)` times the measure of the ball. -/
+theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Continuous ψ)
     (hψc : HasCompactSupport ψ) (hψ0 : ∀ x, 0 ≤ ψ x)
     (hψ1 : ∫ x, ψ x ∂μ = 1) {t : ℝ} (ht : 0 < t) (hψt : Function.support ψ ⊆ closedBall 0 t)
     {M : ℝ} (hψM : ∀ x, ψ x ≤ M) (hf : StronglyMeasurable f) (hfi : LocallyIntegrable f μ)
@@ -290,18 +326,10 @@ private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Co
       2 * 4 ^ finrank ℝ E * (ENNReal.ofReal M * μ (ball (0 : E) t) * vmoModulus f μ t) *
         μ (ball c r) := by
   set n := finrank ℝ E
-  set ρ := μ (ball (0 : E) (t / 2))
-  have hρ0 : ρ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
-  have hρtop : ρ ≠ ∞ := measure_ball_lt_top.ne
-  have hBt : μ (ball (0 : E) t) = 2 ^ n * ρ := by
-    have h := Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos (t / 2)
-    rwa [mul_div_cancel₀ t two_ne_zero, ENNReal.ofReal_pow zero_le_two,
-      ENNReal.ofReal_ofNat] at h
   have hV : μ (ball c (r + t)) ≤ 2 ^ n * μ (ball c r) := by
     calc μ (ball c (r + t)) ≤ μ (ball c (2 * r)) := measure_mono (ball_subset_ball (by linarith))
       _ = 2 ^ n * μ (ball c r) := by
-          rw [Measure.addHaar_ball_mul_of_pos μ c two_pos, ENNReal.ofReal_pow zero_le_two,
-            ENNReal.ofReal_ofNat, ← Measure.addHaar_ball_center μ c r]
+          rw [Measure.addHaar_ball_two_mul μ c r]
   calc ∫⁻ x in ball c r, ‖f x - (ψ ⋆[lsmul ℝ ℝ, μ] f) x‖ₑ ∂μ
       ≤ ∫⁻ x in ball c r, ENNReal.ofReal M * ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
         lintegral_mono (enorm_sub_convolution_lsmul_le_mul_lintegral hψ hψc hψ1 hψt
@@ -309,20 +337,15 @@ private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Co
     _ = ENNReal.ofReal M * ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
     _ ≤ ENNReal.ofReal M *
-          (ρ⁻¹ * (μ (ball c (r + t)) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t)))) := by
+          (2 ^ (n + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * μ (ball c (r + t))) := by
         gcongr
         exact lintegral_lintegral_closedBall_enorm_sub_le hf ht c r
     _ ≤ ENNReal.ofReal M *
-          (ρ⁻¹ * (2 ^ n * μ (ball c r) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t)))) := by
+          (2 ^ (n + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * (2 ^ n * μ (ball c r))) := by
         gcongr
-    _ = ENNReal.ofReal M * (ρ⁻¹ * ρ) *
-          (2 * (2 ^ n * 2 ^ n) * (2 ^ n * ρ) * vmoModulus f μ t * μ (ball c r)) := by
-        rw [hBt]
-        ring
     _ = 2 * 4 ^ n * (ENNReal.ofReal M * μ (ball (0 : E) t) * vmoModulus f μ t) *
           μ (ball c r) := by
-        rw [ENNReal.inv_mul_cancel hρ0 hρtop, ← mul_pow, hBt]
-        norm_num
+        rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, mul_pow]
         ring
 
 /-- `TauCeti.bmoSeminorm_sub_convolution_le` for a strongly measurable `f`. -/
@@ -472,11 +495,169 @@ theorem MemBMO.uniformContinuous_convolution (hf : MemBMO f μ) {ψ : E → ℝ}
         rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
         nlinarith [ENNReal.toReal_nonneg (a := C)]
 
+/-! ### Mollifying bounded functions -/
+
+/-- The `L^q(Ω)` distance, `1 ≤ q < ∞`, from a function bounded by `Λ` to its mollification by a
+normalized bump with `rOut ≤ 2 rIn`, for `Ω ⊆ B(c, R)` with `rOut ≤ R`: by logarithmic convexity of
+the `Lᵖ` norms it is at most `‖φ ⋆ f - f‖_{L¹(Ω)} ^ (1/q) (2 Λ) ^ (1 - 1/q)`, and
+`TauCeti.setLIntegral_enorm_sub_convolution_le` bounds the `L¹` norm by the VMO modulus at the
+radius `rOut`. -/
+theorem _root_.ContDiffBump.eLpNorm_normed_convolution_sub_le (φ : ContDiffBump (0 : E))
+    (hφ : φ.rOut ≤ 2 * φ.rIn) (hf : AEStronglyMeasurable f μ) {Λ : ℝ≥0}
+    (hfΛ : ∀ᵐ y ∂μ, ‖f y‖ ≤ Λ) {Ω : Set E} {c : E} {R : ℝ} (hΩR : Ω ⊆ ball c R)
+    (hR : φ.rOut ≤ R) {q : ℝ≥0∞} (hq1 : 1 ≤ q) (hq : q ≠ ⊤) :
+    eLpNorm (fun x => (φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x - f x) q (μ.restrict Ω) ≤
+      (2 * 4 ^ finrank ℝ E * (ENNReal.ofReal (2 ^ finrank ℝ E /
+        μ.real (closedBall (0 : E) φ.rOut)) * μ (ball (0 : E) φ.rOut) *
+          vmoModulus f μ φ.rOut) * μ (ball c R)) ^ q.toReal⁻¹ *
+        ENNReal.ofReal (2 * Λ) ^ (1 - q.toReal⁻¹) := by
+  have hf' := memLp_top_of_bound hf Λ hfΛ
+  have hf₁ : f =ᵐ[μ] hf.mk f := hf.ae_eq_mk
+  have hconv : φ.normed μ ⋆[lsmul ℝ ℝ, μ] f = φ.normed μ ⋆[lsmul ℝ ℝ, μ] hf.mk f :=
+    convolution_congr (lsmul ℝ ℝ) EventuallyEq.rfl hf₁
+  have hmeas : AEStronglyMeasurable
+      (fun x => (φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x - f x) (μ.restrict Ω) :=
+    ((φ.contDiff_normed_convolution (hf'.locallyIntegrable le_top)
+      (n := 0)).continuous.aestronglyMeasurable.sub hf).restrict
+  have hq1' : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq hq1
+  have hθ : 1 - q.toReal⁻¹ ∈ Icc (0 : ℝ) 1 :=
+    ⟨sub_nonneg.2 (inv_le_one_of_one_le₀ hq1'), by simp⟩
+  -- `1/q = (1/q) / 1 + (1 - 1/q) / ∞`.
+  have hp : q⁻¹ = ENNReal.ofReal (1 - (1 - q.toReal⁻¹)) * 1⁻¹ +
+      ENNReal.ofReal (1 - q.toReal⁻¹) * ⊤⁻¹ := by
+    rw [sub_sub_cancel, inv_one, mul_one, ENNReal.inv_top, mul_zero, add_zero,
+      ENNReal.ofReal_inv_of_pos (by linarith), ENNReal.ofReal_toReal hq]
+  refine (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp).trans ?_
+  rw [sub_sub_cancel]
+  have hθ0 := hθ.1
+  gcongr
+  · rw [eLpNorm_one_eq_lintegral_eNorm hmeas]
+    calc ∫⁻ x in Ω, ‖(φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x - f x‖ₑ ∂μ
+        = ∫⁻ x in Ω, ‖hf.mk f x - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] hf.mk f) x‖ₑ ∂μ :=
+          lintegral_congr_ae (ae_restrict_of_ae (hf₁.mono fun x hx => by
+            beta_reduce
+            rw [hconv, hx, eNorm_sub_rev]))
+      _ ≤ ∫⁻ x in ball c R, ‖hf.mk f x - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] hf.mk f) x‖ₑ ∂μ :=
+          lintegral_mono_set hΩR
+      _ ≤ _ := setLIntegral_enorm_sub_convolution_le φ.continuous_normed
+          φ.hasCompactSupport_normed φ.nonneg_normed φ.integral_normed φ.rOut_pos
+          (φ.support_normed_eq.trans_subset ball_subset_closedBall)
+          (φ.normed_le_div_measure_closedBall_rOut μ 2 hφ) hf.stronglyMeasurable_mk
+          ((hf'.ae_eq hf₁).locallyIntegrable le_top) c hR
+      _ = _ := by rw [vmoModulus_congr_ae hf₁]
+  · rw [eLpNorm_exponent_top hmeas]
+    refine eLpNormEssSup_le_of_ae_bound ((ae_restrict_of_ae hfΛ).mono fun x hx =>
+      (norm_sub_le _ _).trans ?_)
+    linarith [φ.norm_normed_convolution_le hfΛ x]
+
+/-- The `L^q(Ω)` distance, `1 ≤ q < ∞`, from a function bounded by `Λ` to its mollification by a
+normalized bump with `rOut ≤ 2 rIn`, on a bounded set `Ω`, tends to zero with the VMO modulus of
+the function at the radius `rOut`, uniformly in the function. -/
+theorem _root_.ContDiffBump.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
+    (φ : ContDiffBump (0 : E)) (hφ : φ.rOut ≤ 2 * φ.rIn) (Λ : ℝ≥0) {Ω : Set E}
+    (hΩ : Bornology.IsBounded Ω) {q : ℝ≥0∞} (hq1 : 1 ≤ q) (hq : q ≠ ⊤) :
+    ∃ e : ℝ → ℝ, Tendsto e (𝓝 0) (𝓝 0) ∧ (∀ δ, 0 ≤ e δ) ∧ ∀ (δ : ℝ) {g : E → F},
+      AEStronglyMeasurable g μ → (∀ᵐ y ∂μ, ‖g y‖ ≤ Λ) →
+        vmoModulus g μ φ.rOut ≤ ENNReal.ofReal δ →
+          eLpNorm (fun x => (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x - g x) q
+            (μ.restrict Ω) ≤ ENNReal.ofReal (e δ) := by
+  obtain ⟨R₀, hΩR₀⟩ := hΩ.subset_ball (0 : E)
+  have hΩR : Ω ⊆ ball 0 (max R₀ φ.rOut) := hΩR₀.trans (ball_subset_ball (le_max_left _ _))
+  -- The constants of `eLpNorm_normed_convolution_sub_le`.
+  set K : ℝ≥0∞ := ENNReal.ofReal (2 ^ finrank ℝ E /
+      μ.real (closedBall (0 : E) φ.rOut)) * μ (ball (0 : E) φ.rOut)
+  set V : ℝ≥0∞ := μ (ball (0 : E) (max R₀ φ.rOut))
+  have hK0 : K ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+  have hV0 : V ≠ ⊤ := measure_ball_lt_top.ne
+  have h4 : (2 : ℝ≥0∞) * 4 ^ finrank ℝ E ≠ ⊤ :=
+    ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
+  have hq1' : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq hq1
+  have hc : ENNReal.ofReal (2 * Λ) ^ (1 - q.toReal⁻¹) ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 (inv_le_one_of_one_le₀ hq1')) ENNReal.ofReal_ne_top
+  have hE (δ : ℝ) : (2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V) ^ q.toReal⁻¹ *
+      ENNReal.ofReal (2 * Λ) ^ (1 - q.toReal⁻¹) ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.mul_ne_top
+      (ENNReal.mul_ne_top h4 (ENNReal.mul_ne_top hK0 ENNReal.ofReal_ne_top)) hV0)) hc
+  refine ⟨fun δ => ((2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V) ^ q.toReal⁻¹ *
+    ENNReal.ofReal (2 * Λ) ^ (1 - q.toReal⁻¹)).toReal, ?_, fun _ => ENNReal.toReal_nonneg,
+    fun δ g hg hgΛ hη => ?_⟩
+  · have h0 : Tendsto (fun δ : ℝ => ENNReal.ofReal δ) (𝓝 0) (𝓝 0) := by
+      simpa using ENNReal.continuous_ofReal.tendsto 0
+    have h1 : Tendsto (fun δ : ℝ => 2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V)
+        (𝓝 0) (𝓝 0) := by
+      have := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul (a := 2 * 4 ^ finrank ℝ E)
+        (ENNReal.Tendsto.const_mul (a := K) h0 (Or.inr hK0)) (Or.inr h4)) (Or.inr hV0)
+      simp only [mul_zero, zero_mul] at this
+      exact this
+    have h2 := ENNReal.Tendsto.mul_const ((ENNReal.continuous_rpow_const (y := q.toReal⁻¹)).tendsto
+      0 |>.comp h1) (Or.inr hc)
+    rw [ENNReal.zero_rpow_of_pos (inv_pos.2 (by linarith)), zero_mul] at h2
+    have := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h2
+    rwa [ENNReal.toReal_zero] at this
+  · rw [ENNReal.ofReal_toReal (hE δ)]
+    refine (φ.eLpNorm_normed_convolution_sub_le hφ hg hgΛ hΩR (le_max_right _ _) hq1 hq).trans ?_
+    gcongr
+
+/-- The VMO modulus of the mollification of a function bounded by `Λ` by a normalized bump with
+Lipschitz constant `L`, at the radius `r`, is at most `2 Λ L (2 r) μ(B(0, rOut + 2 r))`, uniformly
+in the function. -/
+theorem _root_.ContDiffBump.vmoModulus_normed_convolution_le (φ : ContDiffBump (0 : E))
+    {L : ℝ≥0} (hL : LipschitzWith L (φ.normed μ)) (hf : AEStronglyMeasurable f μ) {Λ : ℝ≥0}
+    (hfΛ : ∀ᵐ y ∂μ, ‖f y‖ ≤ Λ) (r : ℝ) :
+    vmoModulus (φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) μ r ≤
+      2 * ENNReal.ofReal (Λ * (L * (2 * r) * μ.real (ball (0 : E) (φ.rOut + 2 * r)))) := by
+  have hloc : LocallyIntegrable f μ := (memLp_top_of_bound hf Λ hfΛ).locallyIntegrable le_top
+  refine vmoModulus_le_of_forall_dist_lt
+    (φ.contDiff_normed_convolution hloc (n := 0)).continuous.aestronglyMeasurable
+    fun x y hxy => ?_
+  have h := φ.norm_normed_convolution_add_sub_le hL hf hfΛ y (x - y)
+  rw [add_sub_cancel] at h
+  rw [dist_eq_norm] at hxy
+  refine h.trans ?_
+  have : 0 ≤ ‖x - y‖ := norm_nonneg _
+  have hfin : μ (ball (0 : E) (φ.rOut + 2 * r)) ≠ ⊤ := measure_ball_lt_top.ne
+  gcongr
+  nlinarith [L.coe_nonneg]
+
+/-- The mollifications by one normalized bump of all functions bounded by `Λ` share one VMO
+modulus `η`, with `η(r) → 0` as `r → 0⁺`. -/
+theorem _root_.ContDiffBump.exists_tendsto_forall_vmoModulus_normed_convolution_le
+    (φ : ContDiffBump (0 : E)) (Λ : ℝ≥0) :
+    ∃ η : ℝ → ℝ≥0∞, Tendsto η (𝓝[>] 0) (𝓝 0) ∧ ∀ {g : E → F},
+      AEStronglyMeasurable g μ → (∀ᵐ y ∂μ, ‖g y‖ ≤ Λ) →
+        ∀ r, vmoModulus (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) μ r ≤ η r := by
+  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport φ.hasCompactSupport_normed
+    (φ.contDiff_normed (μ := μ) (n := 1)) one_ne_zero
+  set M₀ := μ.real (ball (0 : E) (φ.rOut + 2))
+  -- Below the radius `1` the bound of `vmoModulus_normed_convolution_le` with the ball
+  -- `B(0, rOut + 2)`; above it, `⊤`.
+  refine ⟨fun r => if r ≤ 1 then 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀)) else ⊤, ?_,
+    fun hg hgΛ r => ?_⟩
+  · have hcont : Continuous fun r : ℝ => 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀)) :=
+      ENNReal.continuous_const_mul (by simp) |>.comp (ENNReal.continuous_ofReal.comp
+        (by fun_prop))
+    refine ((by simpa using hcont.tendsto 0 :
+      Tendsto (fun r : ℝ => 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀))) (𝓝 0) (𝓝 0)).mono_left
+        nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with r hr
+    simp [hr.2.le]
+  · by_cases hr : r ≤ 1
+    · simp only [hr, ↓reduceIte]
+      refine (φ.vmoModulus_normed_convolution_le hL hg hgΛ r).trans ?_
+      rcases le_or_gt r 0 with hr0 | hr0
+      · have : 0 ≤ μ.real (ball (0 : E) (φ.rOut + 2 * r)) := measureReal_nonneg
+        rw [ENNReal.ofReal_of_nonpos
+          (by nlinarith [mul_nonneg (mul_nonneg Λ.coe_nonneg L.coe_nonneg) this]), mul_zero]
+        exact zero_le
+      · gcongr
+        exact measureReal_mono (ball_subset_ball (by linarith)) measure_ball_lt_top.ne
+    · simp only [hr, ↓reduceIte, le_top]
+
 /-! ### Sarason's theorem -/
 
 /-- Mollifying by the normalized bump `φ.normed μ` of outer radius `φ.rOut ≤ 2 φ.rIn` moves `f`
 in BMO by at most `(3 + 4ⁿ⁺¹ 2ⁿ) η_f(φ.rOut)`. -/
-private theorem bmoSeminorm_sub_normed_convolution_le (φ : ContDiffBump (0 : E))
+theorem bmoSeminorm_sub_normed_convolution_le (φ : ContDiffBump (0 : E))
     (hφ : φ.rOut ≤ 2 * φ.rIn) (hf : LocallyIntegrable f μ) :
     bmoSeminorm (f - φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) μ ≤
       (3 + 4 ^ (finrank ℝ E + 1) * 2 ^ finrank ℝ E) * vmoModulus f μ φ.rOut := by

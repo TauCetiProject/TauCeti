@@ -14,7 +14,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 A `C^(n+1)` regular profile of nonzero radius determines a genuine `C^n` Riemannian metric
 on each open coordinate domain where it is regular. No global regularity, injectivity of the
-parametrization or completeness is required.
+parametrization or completeness is required. Conversely, a Riemannian metric given by the first
+fundamental form forces a nonzero radius and a regular profile
+(`TauCeti.SurfaceOfRevolution.radius_ne_zero_and_profileSpeedSq_pos`).
 
 Ported from Yangyang Li's formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/b442a9f3077a4be3823b712ec92b2335dd34e771/ForTauCeti/Geometry/Manifold/Riemannian/Surface/Revolution).
@@ -101,5 +103,39 @@ theorem riemannianMetric_inner {n : ℕ∞ω} {f g : ℝ → ℝ} (U : Opens P)
       ((hg p).differentiableAt (by simp)),
     metric_eq_inner_fderiv ((hf p).differentiableAt (by simp))
       ((hg p).differentiableAt (by simp))]
+
+section Regular
+
+variable {f g : ℝ → ℝ} {U : Opens P}
+  [RiemannianBundle (fun p : U ↦ TangentSpace IP p)]
+  (hmetric : ∀ (p : U) (w z : TangentSpace IP p), inner ℝ w z =
+    metric f g p.val
+      (NormedSpace.fromTangentSpace p.val (Manifold.tangentSpaceOpenEquiv (I := IP) p w))
+      (NormedSpace.fromTangentSpace p.val (Manifold.tangentSpaceOpenEquiv (I := IP) p z)))
+
+include hmetric
+
+/-- A Riemannian metric given by the first fundamental form forces a nonzero radius and a regular
+profile at every point of the coordinate domain. -/
+theorem radius_ne_zero_and_profileSpeedSq_pos (p : U) :
+    f p.val.2 ≠ 0 ∧ 0 < profileSpeedSq f g p.val.2 := by
+  let e := (Manifold.tangentSpaceOpenEquiv (I := IP) p).trans
+    (NormedSpace.fromTangentSpace p.val)
+  have hp (w : P) (hw : w ≠ 0) : 0 < metric f g p.val w w := by
+    have hne : e.symm w ≠ 0 := by simpa using hw
+    have h := real_inner_self_pos.mpr hne
+    rw [hmetric] at h
+    have he : NormedSpace.fromTangentSpace p.val
+        (Manifold.tangentSpaceOpenEquiv (I := IP) p (e.symm w)) = w := e.apply_symm_apply w
+    rwa [he] at h
+  have h₁ := hp (1, 0) (by norm_num)
+  have h₂ := hp (0, 1) (by norm_num)
+  simp only [metric_apply] at h₁ h₂
+  constructor
+  · intro hz
+    simp [hz] at h₁
+  · simpa using h₂
+
+end Regular
 
 end TauCeti.SurfaceOfRevolution

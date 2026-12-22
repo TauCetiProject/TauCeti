@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
+public import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # The tensor-automorphism group functor and natural Tannakian reconstruction
@@ -22,11 +23,18 @@ CommAlgCat R ⥤ GrpCat,    A ↦ Aut (FGComoduleCat.scalarExtensionMonoidalFunc
 with the action on morphisms given by base change of components
 (`TauCeti.Tannaka.tensorAutMapValue`).
 
-The functor needs no antipode: only the bialgebra structure enters. When `H` is moreover a Hopf
-algebra over a field and is commutative, the pointwise Tannakian equivalence
+The functor needs no antipode: only the bialgebra structure enters. When `H` is moreover a
+commutative Hopf algebra, flat over a noetherian ring `R` (for instance any commutative Hopf
+algebra over a field), the pointwise Tannakian equivalence
 `TauCeti.Tannaka.fgPointTensorIsoEquiv` is natural in `A`, so the functor of points of `H` is
 isomorphic to this tensor-automorphism functor. This is the group-functor form of Tannakian
 reconstruction: it identifies the two as functors of points, not merely group by group.
+
+Restricted to kernels, the equivalence identifies the points reducing to the identity along a
+morphism `f : A →ₐ[k] B` of value algebras with the tensor automorphisms whose base change along
+`f` is the identity (`TauCeti.Tannaka.fgPointTensorIsoKerEquiv`). Along the reduction
+`B[ε] → B` of the dual numbers this computes the tangent space at the identity from the
+comodules.
 
 Tensor automorphisms of scalar extension live one universe above the comodules, while the points
 of `H` live in the universe of the value algebra, so the comparison is stated after the standard
@@ -38,6 +46,8 @@ universe lift of the points functor.
   algebras.
 * `TauCeti.Tannaka.pointsFunctorIsoTensorAutFunctor`: the Tannakian equivalence as a natural
   isomorphism of group-valued functors.
+* `TauCeti.Tannaka.fgPointTensorIsoKerEquiv`: the Tannakian equivalence restricted to the
+  kernels of base change of the value algebra.
 
 ## References
 
@@ -120,7 +130,8 @@ end Functor
 
 section Reconstruction
 
-variable (k H : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
+variable (k H : Type u) [CommRing k] [IsNoetherianRing k] [CommRing H] [HopfAlgebra k H]
+  [Module.Flat k H]
 
 /-- The pointwise Tannakian equivalence commutes with base change of the value algebra. -/
 private theorem fgPointTensorIsoEquiv_mapValue {A B : CommAlgCat.{u} k} (φ : A ⟶ B)
@@ -189,5 +200,50 @@ theorem pointsFunctorIsoTensorAutFunctor_inv_app_apply (A : CommAlgCat.{u} k)
   exact h
 
 end Reconstruction
+
+section Kernel
+
+variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
+  [Module.Flat k H] {A B : Type u} [CommSemiring A] [Algebra k A] [CommSemiring B] [Algebra k B]
+
+/-- The tensor automorphism of a point reduces to the identity along `f : A →ₐ[k] B` exactly
+when the point does. -/
+theorem fgPointTensorIso_mem_ker_tensorAutMapValueHom_iff (f : A →ₐ[k] B)
+    {g : WithConv (H →ₐ[k] A)} :
+    fgPointTensorIso k H A g ∈ (tensorAutMapValueHom k H A B f).ker ↔
+      g ∈ (AlgHom.mapValue (H := H) f).ker := by
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, tensorAutMapValueHom_apply,
+    tensorAutMapValue_fgPointTensorIso, ← fgPointTensorIsoEquiv_apply,
+    MulEquiv.map_eq_one_iff]
+
+variable (k H) in
+/-- Tannakian reconstruction restricted to kernels of base change: along a morphism
+`f : A →ₐ[k] B` of value algebras, the `A`-points of `H` reducing to the identity `B`-point are
+the tensor automorphisms of scalar extension to `A` whose base change to `B` is the identity. -/
+noncomputable def fgPointTensorIsoKerEquiv (f : A →ₐ[k] B) :
+    (AlgHom.mapValue (H := H) f).ker ≃* (tensorAutMapValueHom k H A B f).ker :=
+  Subgroup.congrOfMapEq (fgPointTensorIsoEquiv k H A)
+    (Subgroup.map_equiv_eq_of_forall_mem_iff _ fun _ ↦ by
+      rw [fgPointTensorIsoEquiv_apply, fgPointTensorIso_mem_ker_tensorAutMapValueHom_iff])
+
+/-- `fgPointTensorIsoKerEquiv` sends a point to its tensor automorphism. -/
+@[simp]
+theorem coe_fgPointTensorIsoKerEquiv_apply (f : A →ₐ[k] B)
+    (g : (AlgHom.mapValue (H := H) f).ker) :
+    (fgPointTensorIsoKerEquiv k H f g :
+        Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A)) =
+      fgPointTensorIso k H A g := by
+  rw [fgPointTensorIsoKerEquiv, Subgroup.coe_congrOfMapEq_apply, fgPointTensorIsoEquiv_apply]
+
+/-- The inverse of `fgPointTensorIsoKerEquiv` reconstructs the point of a tensor automorphism. -/
+@[simp]
+theorem coe_fgPointTensorIsoKerEquiv_symm_apply (f : A →ₐ[k] B)
+    (η : (tensorAutMapValueHom k H A B f).ker) :
+    ((fgPointTensorIsoKerEquiv k H f).symm η : WithConv (H →ₐ[k] A)) =
+      reconstructedPoint k H A η := by
+  rw [fgPointTensorIsoKerEquiv, Subgroup.coe_congrOfMapEq_symm_apply,
+    fgPointTensorIsoEquiv_symm_apply]
+
+end Kernel
 
 end TauCeti.Tannaka

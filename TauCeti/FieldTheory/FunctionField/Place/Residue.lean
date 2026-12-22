@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -45,15 +46,22 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   are named after `TauCeti.Algebra.coe_normUnits`, the adjacent lemma of the same shape.
 * `TauCeti.Place.normResidueOrOne_of_ord_eq_zero` and
   `TauCeti.Place.normResidueOrOne_of_ord_ne_zero`: the two branches of the total extension.
+* `TauCeti.Place.normUnits_residueUnit_eq_normResidueOrOne`: the norm of the residue of a unit at
+  `P` is its total local factor.
+* `TauCeti.Place.normResidueOrOne_map_algebraMap`: the local factor of a nonzero constant `c` is
+  `c ^ deg P`.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`
   (in `Place/Basic.lean`): admissibility is a subgroup condition on `Fˣ`. They are public because
   `residueUnit` carries its admissibility proof as an argument, so a law about `f * g`, `f⁻¹` or
   `f / g` has to name a proof for the *composite* in its own left-hand side; these are those
   names. The identity case needs no such lemma — `((1 : Fˣ) : F)` is `1` definitionally, so
   `TauCeti.Place.ord_one` already has the right type.
-* The group laws in the function: `residueUnit_one`, `residueUnit_mul`, `residueUnit_inv`,
-  `residueUnit_div` and their `normResidue` counterparts, together with `normResidueOrOne_one`,
-  `normResidueOrOne_mul`, `normResidueOrOne_inv` and `normResidueOrOne_div` for the total form.
+* `TauCeti.Place.residueUnit_eq_map_unitGroupToResidueFieldUnits`: `residueUnit` is the residue
+  of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
+* The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
+  `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
+  `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
+  `normResidueOrOne_div` for the total form.
   Each partial law assumes only what its *inputs* need — `residueUnit_one` and `normResidue_one`
   assume nothing at all — and derives the composite's order itself. The total form is asymmetric:
   `normResidueOrOne_mul` and `normResidueOrOne_div` need both arguments admissible, while
@@ -112,6 +120,21 @@ theorem coe_residueUnit (P : Place k F) (f : Fˣ) (hf : P.ord (f : F) = 0) :
   -- ideal, not a fact about how the unit group is represented.
   rfl
 
+/-- The residue at a place of a function of order zero is its residue as a unit of the valuation
+subring of the valuation of `P`, read in `P.ResidueField` through
+`TauCeti.Place.residueFieldEquivValuationSubring`. This is how residues of units computed for a
+general valuation `F → ℤᵐ⁰`, such as tame symbols, are compared with `residueUnit`. -/
+theorem residueUnit_eq_map_unitGroupToResidueFieldUnits (P : Place k F) {f : Fˣ}
+    (hf : P.ord (f : F) = 0) :
+    P.residueUnit f hf =
+      Units.map (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)
+        (P.valuation.valuationSubring.unitGroupToResidueFieldUnits
+          ⟨f, (P.valuation.mem_unitGroup_iff_ord_eq_zero f).2 (by rwa [ord_valuation])⟩) := by
+  ext
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+    ← IsLocalRing.residue_def]
+  simp
+
 /-- **The norm to `k` of the residue of a function that is a unit at `P`.** The residue field
 varies with `P`; the norm is what puts the value in `k`, the one field all the local factors of
 `TauCeti.Divisor.eval` have to share.
@@ -145,6 +168,12 @@ noncomputable def normResidueOrOne (P : Place k F) (f : Fˣ) : kˣ :=
 theorem normResidueOrOne_of_ord_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) :
     P.normResidueOrOne f = P.normResidue f hf := by
   simp [normResidueOrOne, hf]
+
+/-- The norm of the residue of a function that is a unit at `P` is its total local factor. -/
+theorem normUnits_residueUnit_eq_normResidueOrOne {P : Place k F} {f : Fˣ}
+    (hf : P.ord (f : F) = 0) :
+    Algebra.normUnits k (P.residueUnit f hf) = P.normResidueOrOne f :=
+  (normResidueOrOne_of_ord_eq_zero hf).symm
 
 /-- Where `f` is not a unit at `P`, the total local factor is the neutral value `1`. -/
 @[simp]
@@ -189,6 +218,29 @@ theorem normResidue_mul {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
 theorem residueUnit_one (P : Place k F) :
     P.residueUnit 1 P.ord_one = 1 := by
   rw [residueUnit, ← map_one P.integers.unitGroupToResidueFieldUnits, unitGroupMk_one]
+
+/-- **The residue of the constant `-1` is `-1`.** -/
+@[simp]
+theorem residueUnit_neg_one (P : Place k F) :
+    P.residueUnit (-1) (by simp [ord_neg]) = -1 := by
+  rw [residueUnit_eq_map_unitGroupToResidueFieldUnits,
+    ValuationSubring.unitGroupToResidueFieldUnits_neg_one, Units.map_neg_one]
+
+/-- **The residue of a nonzero constant `c ∈ kˣ` is `c` itself**, read in the residue field. -/
+@[simp]
+theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
+    P.residueUnit (Units.map (algebraMap k F : k →* F) c) (by simp) =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
+  exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
+
+/-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose
+norm from the residue field is `c ^ [k(P) : k]`. -/
+theorem normResidueOrOne_map_algebraMap (P : Place k F) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c) = c ^ P.degree := by
+  rw [← normUnits_residueUnit_eq_normResidueOrOne (by simp), residueUnit_map_algebraMap,
+    Algebra.normUnits_unitsMap_algebraMap, degree_eq_finrank]
 
 /-- **The residue inverts with the function**: `f⁻¹(P) = f(P)⁻¹`. -/
 @[simp]

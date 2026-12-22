@@ -132,8 +132,10 @@ theorem hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero [StandardBorelSpace 
     exact hsub.mgf_le q
 
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
-for `a ≤ 0 ≤ b`, by Hoeffding's lemma applied to the mean-zero two-point law on `{a, b}`. -/
-theorem chord_le_exp {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (hab : a < b) (t : ℝ) :
+for `a < b` with `a ≤ 0 ≤ b`, by Hoeffding's lemma applied to the mean-zero two-point law on
+`{a, b}`. -/
+private theorem chord_exp_mul_le_exp_of_nonpos_of_nonneg {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b)
+    (hab : a < b) (t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
   have hba : 0 < b - a := sub_pos.2 hab
   have hp : b / (b - a) ∈ unitInterval :=
@@ -156,6 +158,34 @@ theorem chord_le_exp {a b : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b) (hab : a < b) (t 
   convert this using 2
   · field_simp; ring_nf
   · push_cast; rfl
+
+/-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
+for `a < b`: for `a ≤ 0 ≤ b` by Hoeffding's lemma, and when `0` lies outside `[a, b]` already by
+`1` (`Real.chord_exp_mul_le_one`). -/
+private theorem chord_exp_mul_le_exp_of_lt {a b : ℝ} (hab : a < b) (t : ℝ) :
+    (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  by_cases h : a ≤ 0 ∧ 0 ≤ b
+  · exact chord_exp_mul_le_exp_of_nonpos_of_nonneg h.1 h.2 hab t
+  · refine (chord_exp_mul_le_one ?_ t).trans (one_le_exp (by positivity))
+    rcases not_and_or.1 h with ha | hb
+    · have ha := not_le.1 ha
+      exact mul_nonneg ha.le (ha.trans hab).le
+    · have hb := not_le.1 hb
+      exact mul_nonneg_of_nonpos_of_nonpos (hab.le.trans hb.le) hb.le
+
+/-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
+for all real `a`, `b` and `t`: for `a ≤ 0 ≤ b` by Hoeffding's lemma applied to the mean-zero
+two-point law on `{a, b}`, and when `0` lies outside the interval between them already by `1` and
+convexity of `exp`. For `a = b` the left side is `0 / 0 = 0`. -/
+theorem _root_.Real.chord_exp_mul_le_exp (a b t : ℝ) :
+    (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  wlog hle : a ≤ b generalizing a b
+  · have h := this b a (not_le.1 hle).le
+    rwa [← neg_div_neg_eq, neg_sub, neg_sub, ← nnNorm_neg, neg_sub] at h
+  rcases hle.eq_or_lt with rfl | hab
+  · simp only [sub_self, div_zero]
+    positivity
+  · exact chord_exp_mul_le_exp_of_lt hab t
 
 /-- Conditional Hoeffding's lemma without regular conditional distributions: the conditional
 exponential moment of a conditionally centered random variable with values in `[a, b]`. -/
@@ -190,7 +220,7 @@ theorem condExp_exp_mul_le [IsProbabilityMeasure μ] {m : MeasurableSpace Ω} (h
     filter_upwards [h1, h2, h3, hmean] with ω h1 h2 h3 h4
     have h3' : μ[fun x ↦ (exp (t * b) - exp (t * a)) / (b - a) * X x | m] ω =
         (exp (t * b) - exp (t * a)) / (b - a) * μ[X | m] ω := h3
-    refine h1.trans ((le_of_eq (h2.trans ?_)).trans (chord_le_exp ha hb hab t))
+    refine h1.trans ((le_of_eq (h2.trans ?_)).trans (chord_exp_mul_le_exp a b t))
     rw [Pi.add_apply, h3', h4]
     simp
 

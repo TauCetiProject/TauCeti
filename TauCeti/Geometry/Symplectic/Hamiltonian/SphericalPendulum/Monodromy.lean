@@ -20,7 +20,7 @@ fibre `F⁻¹(h, j)` under the flow action of `F`, is the lattice of `ℝ²` spa
   rotation flow backwards through the rotation angle `Θ`;
 * `γ_J = (0, 2π)`: the rotation flow, the flow of `J`, for one full turn
 
-(`TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure`). Through the
+(`TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure`). Through the
 orbit map, these lattices are the first homology groups of the Liouville tori. This file
 transports them around the focus–focus value `(1, 0)` of `F` and derives what the **Hamiltonian
 monodromy** of the pendulum forces on continuous sections of these lattices: each gains `m γ_J`,
@@ -318,20 +318,20 @@ theorem exists_forall_eq_and_apply_two_mul_pi_eq_add_zsmul_of_mem_hamiltonianFlo
     (hγ : ∀ t, sin t ≠ 0 → (1 + r * cos t, r * sin t) ∈ sphericalPendulumTurningPointDomain)
     {x : ℝ → sphericalPendulumPhaseSpace}
     (hx : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
-      sphericalPendulumEnergyMomentum (x t) = (1 + r * cos t, r * sin t))
+      sphericalPendulumEnergyMomentumMap (x t) = (1 + r * cos t, r * sin t))
     {b : ℝ → Fin 2 → ℝ} (hb : ContinuousOn b (Icc 0 (2 * π)))
     (hbΛ : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
       b t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t)) :
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (x t)) :
     ∃ m n : ℤ, (∀ t ∈ Ioo 0 π, b t =
       m • ![sphericalPendulumPeriod (1 + r * cos t) (r * sin t),
         -sphericalPendulumRotationAngle (1 + r * cos t) (r * sin t)] + n • ![0, 2 * π]) ∧
       b (2 * π) = b 0 + m • ![0, 2 * π] :=
   exists_forall_eq_and_apply_two_mul_pi_eq_add_zsmul_of_mem_closure_sphericalPendulumPeriod hr hγ
     hb fun t ht hs ↦ by
-      rw [← hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem (hγ t hs)
+      rw [← hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem (hγ t hs)
         (hx t ht hs)]
       exact hbΛ t ht hs
 
@@ -564,18 +564,18 @@ theorem exists_eq_add_zsmul_of_mem_hamiltonianFlowStabilizer_sphericalPendulum (
     (hγ : ∀ t, sin t ≠ 0 → (1 + r * cos t, r * sin t) ∈ sphericalPendulumTurningPointDomain)
     {x : ℝ → sphericalPendulumPhaseSpace}
     (hx : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
-      sphericalPendulumEnergyMomentum (x t) = (1 + r * cos t, r * sin t))
+      sphericalPendulumEnergyMomentumMap (x t) = (1 + r * cos t, r * sin t))
     {v : ℝ → Fin 2 → ℝ} (hv : ContinuousOn v (Icc 0 (2 * π)))
     (hvΛ : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
       v t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t)) :
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (x t)) :
     ∃ m : ℤ, (∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
         v t 0 = m * sphericalPendulumPeriod (1 + r * cos t) (r * sin t)) ∧
       v (2 * π) = v 0 + m • ![0, 2 * π] :=
   exists_eq_add_zsmul_of_mem_closure_sphericalPendulumPeriod hr hγ hv fun t ht hs ↦ by
-    rw [← hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem (hγ t hs)
+    rw [← hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem (hγ t hs)
       (hx t ht hs)]
     exact hvΛ t ht hs
 
@@ -589,13 +589,13 @@ theorem apply_zero_eq_zero_of_mem_hamiltonianFlowStabilizer_sphericalPendulum (h
     (hγ : ∀ t, sin t ≠ 0 → (1 + r * cos t, r * sin t) ∈ sphericalPendulumTurningPointDomain)
     {x : ℝ → sphericalPendulumPhaseSpace}
     (hx : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
-      sphericalPendulumEnergyMomentum (x t) = (1 + r * cos t, r * sin t))
+      sphericalPendulumEnergyMomentumMap (x t) = (1 + r * cos t, r * sin t))
     {v : ℝ → Fin 2 → ℝ} (hv : ContinuousOn v (Icc 0 (2 * π)))
     (hvΛ : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
       v t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t))
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (x t))
     (hper : v (2 * π) = v 0) {t : ℝ} (ht : t ∈ Icc 0 (2 * π)) (hs : sin t ≠ 0) : v t 0 = 0 := by
   obtain ⟨m, hm, hv2π⟩ :=
     exists_eq_add_zsmul_of_mem_hamiltonianFlowStabilizer_sphericalPendulum hr hγ hx hv hvΛ
@@ -613,31 +613,32 @@ theorem closure_pair_ne_hamiltonianFlowStabilizer_sphericalPendulum (hr : 0 < r)
     (hγ : ∀ t, sin t ≠ 0 → (1 + r * cos t, r * sin t) ∈ sphericalPendulumTurningPointDomain)
     {x : ℝ → sphericalPendulumPhaseSpace}
     (hx : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
-      sphericalPendulumEnergyMomentum (x t) = (1 + r * cos t, r * sin t))
+      sphericalPendulumEnergyMomentumMap (x t) = (1 + r * cos t, r * sin t))
     {v w : ℝ → Fin 2 → ℝ} (hv : ContinuousOn v (Icc 0 (2 * π)))
     (hw : ContinuousOn w (Icc 0 (2 * π)))
     (hvΛ : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
       v t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t))
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (x t))
     (hwΛ : ∀ t ∈ Icc 0 (2 * π), sin t ≠ 0 →
       w t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t))
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (x t))
     (hvper : v (2 * π) = v 0) (hwper : w (2 * π) = w 0) {t : ℝ} (ht : t ∈ Icc 0 (2 * π))
     (hs : sin t ≠ 0) :
     AddSubgroup.closure {v t, w t} ≠
       isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (x t) := by
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
+        (x t) := by
   intro h
   have hγ₂ : ![sphericalPendulumPeriod (1 + r * cos t) (r * sin t),
       -sphericalPendulumRotationAngle (1 + r * cos t) (r * sin t)] ∈
       AddSubgroup.closure {v t, w t} := by
-    rw [h, hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem (hγ t hs)
+    rw [h, hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem (hγ t hs)
       (hx t ht hs)]
     exact AddSubgroup.subset_closure (mem_insert _ _)
   obtain ⟨a, b, hab⟩ := AddSubgroup.mem_closure_pair.1 hγ₂

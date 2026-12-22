@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+public import TauCeti.AlgebraicGeometry.LineBundle.Class
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 
 /-!
 # The structure sheaf of a geometrically integral scheme
@@ -25,7 +27,9 @@ importers do not also import the geometric-integrality theory of global sections
 * `TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral`:
   `dim_k H⁰(X, 𝒪_X) = 1`;
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral`:
-  `χ(𝒪_X) = 1 - g`.
+  `χ(𝒪_X) = 1 - g`;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one`:
+  a line bundle of trivial class has one-dimensional global sections.
 
 ## References
 
@@ -62,5 +66,15 @@ theorem eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   exact eulerCharBelow_trivial_eq_one_sub_genus_of_surjective k
     (X.baseRingToGlobalSections_bijective_of_geometricallyIntegral k).surjective
+
+/-- A trivial line bundle on a geometrically integral scheme universally closed over a field has
+a one-dimensional space of global sections. -/
+theorem InvertibleSheaf.finrank_cohomology_zero_eq_one_of_mk_eq_one (L : InvertibleSheaf X)
+    (hL : LineBundleClass.mk L = 1) : finrank k (Scheme.Modules.Cohomology L.obj 0) = 1 := by
+  have h : LineBundleClass.mk L = LineBundleClass.mk (InvertibleSheaf.trivial X) := by
+    simpa only [LineBundleClass.mk_trivial] using hL
+  obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp h
+  rw [Scheme.Modules.finrank_cohomology_congr k i 0]
+  exact finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral k
 
 end TauCeti.AlgebraicGeometry

@@ -48,6 +48,8 @@ invertible matrix commuting with `X` has the same determinant as `g`.
   preserves the trace and the determinant.
 * `Matrix.SpecialLinearGroup.trace_mul_mul_inv`: the product form `trace (P k P⁻¹) = trace k` of
   trace invariance, for `P k : SL(n, R)`.
+* `Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff`: the conjugate by `s` of the image of
+  `Γ ≤ SL(n, R)` in `GL(n, S)` consists of the images of the `s t s⁻¹` for `t ∈ Γ`.
 * `ConjAct.adjugate_specialLinearGroup_smul`: conjugation commutes with the adjugate.
 * `ConjAct.toConjAct_toGL_smul`: conjugating by `s ∈ SL(n, R)` is conjugating by its image in
   `GL(n, R)`.
@@ -124,6 +126,25 @@ theorem adjugate_specialLinearGroup_smul (g : ConjAct (SpecialLinearGroup n R))
 
 end ConjAct
 
+namespace Matrix.SpecialLinearGroup
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- Matrix conjugation by an element of `SL` is the action of its image in the units. -/
+theorem conj_eq_units_smul (g : SpecialLinearGroup ι R) (X : Matrix ι ι R) :
+    (g : Matrix ι ι R) * X * (g⁻¹ : SpecialLinearGroup ι R) =
+      ConjAct.toConjAct (toGL g) • X := by
+  rw [ConjAct.toConjAct_toGL_smul, ConjAct.specialLinearGroup_smul_def, ConjAct.ofConjAct_toConjAct]
+
+/-- Simultaneous conjugation preserves the trace of a product of arbitrary matrices. -/
+theorem trace_mul_conj (g : SpecialLinearGroup ι R) (X Y : Matrix ι ι R) :
+    (((g : Matrix ι ι R) * X * (g⁻¹ : SpecialLinearGroup ι R)) *
+      ((g : Matrix ι ι R) * Y * (g⁻¹ : SpecialLinearGroup ι R))).trace = (X * Y).trace := by
+  rw [conj_eq_units_smul, conj_eq_units_smul,
+    ← smul_mul', ConjAct.toConjAct_toGL_smul, ConjAct.trace_specialLinearGroup_smul]
+
+end Matrix.SpecialLinearGroup
+
 namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
@@ -172,6 +193,24 @@ theorem trace_mul_mul_inv (P k : SpecialLinearGroup n R) :
     ((P * k * P⁻¹ : SpecialLinearGroup n R) : Matrix n n R).trace = (k : Matrix n n R).trace := by
   simpa only [ConjAct.specialLinearGroup_smul_def, ConjAct.ofConjAct_toConjAct, coe_mul] using
     ConjAct.trace_specialLinearGroup_smul (ConjAct.toConjAct P) (k : Matrix n n R)
+
+open scoped Pointwise in
+/-- The conjugate by `s` of the image of `Γ ≤ SL(n, R)` in `GL(n, S)` consists of the images of
+the `s t s⁻¹` for `t ∈ Γ`. -/
+theorem mem_conj_map_mapGL_iff {S : Type*} [CommRing S] [Algebra R S]
+    {Γ : Subgroup (SpecialLinearGroup n R)} {s : SpecialLinearGroup n R} {A : GL n S} :
+    A ∈ ConjAct.toConjAct (mapGL S s) • Γ.map (mapGL S) ↔ ∃ t ∈ Γ, mapGL S (s * t * s⁻¹) = A := by
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv,
+    ConjAct.toConjAct_smul, inv_inv, Subgroup.mem_map]
+  refine exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
+  rw [map_mul, map_mul, map_inv]
+  constructor
+  · intro h
+    rw [h]
+    group
+  · intro h
+    rw [← h]
+    group
 
 end Matrix.SpecialLinearGroup
 

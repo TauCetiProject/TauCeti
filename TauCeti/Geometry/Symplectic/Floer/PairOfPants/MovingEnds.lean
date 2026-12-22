@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
-import TauCeti.Geometry.Symplectic.Floer.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
@@ -38,13 +42,20 @@ Suppose that the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and
 * off the supports of the input end data, in the disc `‖w‖ ≤ 2 exp (2π)`, the datum vanishes
   (`TauCeti.Floer.puncturedSpherePerturbation_eq_zero_of_le_norm_sub_of_norm_le`);
 * near each input end the datum is that end's datum alone, and far out on the end it is
-  `H i(t) dt` (`TauCeti.Floer.puncturedSpherePerturbation_cylindricalEndLift`); far out on the
-  output end it is `Hout(t) dt`
-  (`TauCeti.Floer.puncturedSpherePerturbation_cylindricalEndLift_inf`);
+  `H i(t) dt` (`TauCeti.Floer.puncturedSpherePerturbation_cylindricalEndLift`); its pullback along
+  the end chart `z ↦ c i + a i φ₀(z)`, in real coordinates, is `β(s - 1) H i(t) dt`
+  (`TauCeti.Floer.perturbationPullback_realChart_puncturedSpherePerturbation`), which is
+  `H i(t) dt` for `s ≥ 2`
+  (`TauCeti.Floer.perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le`); far out
+  on the output end it is `Hout(t) dt`
+  (`TauCeti.Floer.puncturedSpherePerturbation_cylindricalEndLift_inf`), and its pullback along the
+  positive end chart `φ'_∞` is `H'(t) dt` for `H'(t, x) = -Hout(-t, x)`
+  (`TauCeti.Floer.perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation`);
 * it is `C^n` jointly in the centers, the scales, the domain point and the target point, away
   from the punctures (`TauCeti.Floer.contMDiffAt_puncturedSpherePerturbation`), so it is a smooth
   family over any smooth path of configurations; for a fixed configuration and a normed target,
-  `TauCeti.Floer.contDiffAt_puncturedSpherePerturbation_prod` is the form in real coordinates, and
+  `TauCeti.Floer.contDiffAt_puncturedSpherePerturbation_prod` is the form in real coordinates,
+  `TauCeti.Floer.contDiffAt_uncurry_puncturedSpherePerturbation` that of its components, and
   `TauCeti.Floer.contMDiffAt_uncurry_puncturedSpherePerturbation` that of its components for a
   manifold target, with `TauCeti.Floer.differentiableAt_puncturedSpherePerturbation_domain` its
   consequence for the domain point alone; along a `C^n` family of configurations over a normed
@@ -67,6 +78,10 @@ The pair-of-pants datum itself is the case of the inputs `0` and `1` with scales
 (`TauCeti.Floer.puncturedSpherePerturbation_eq_pairOfPantsPerturbation`), and with one input
 switched off it is the case of the single input end of the other input
 (`TauCeti.Floer.pairOfPantsPerturbation_update_zero_eq_puncturedSpherePerturbation`).
+
+Under the disjointness hypotheses above, every end chart `TauCeti.Floer.movingEndChart c a e`
+lies in the plane minus the centers beyond the height `1`
+(`TauCeti.Floer.movingEndChart_mem_of_one_lt`).
 
 ## References
 
@@ -118,6 +133,16 @@ theorem inputEndPerturbation_eq_zero_of_le_norm_sub {w : ℂ}
     smoothTransition_endCoord_zero_eq_zero_of_le_norm_sub hw, zero_mul, zero_smul,
     ContinuousLinearMap.zero_comp]
 
+/-- The input end datum vanishes at the points of height at most `1` on its end, whatever its
+Hamiltonian. -/
+theorem inputEndPerturbation_eq_zero_of_re_le_one {w : ℂ}
+    (hw : (zero.endCoord ((w - c) / a)).re ≤ 1) (x : M) :
+    inputEndPerturbation c a H w x = 0 := by
+  ext v
+  simp [inputEndPerturbation_apply, positivePlanePerturbation_def,
+    smoothTransition.zero_of_nonpos
+      (show (zero.endCoord ((w - c) / a)).re - 1 ≤ 0 by linarith)]
+
 /-- At its center `c`, where the end coordinate takes the junk longitudinal value `0` (from
 `Complex.log 0 = 0`), the input end datum is `0`. -/
 @[simp]
@@ -133,6 +158,12 @@ theorem inputEndPerturbation_zero (c a : ℂ) (w : ℂ) (x : M) :
   ext v
   simp [inputEndPerturbation_apply, positivePlanePerturbation_def]
 
+/-- An input end of scale zero contributes the zero perturbation at every point. -/
+@[simp]
+theorem inputEndPerturbation_zero_scale (c : ℂ) (H : ℝ → M → ℝ) (w : ℂ) (x : M) :
+    inputEndPerturbation c 0 H w x = 0 :=
+  inputEndPerturbation_eq_zero_of_le_norm_sub (by simp) x
+
 /-- **Pushing an input end forward along an affine map.** The pushforward
 `v ↦ K((w - c₀) / f)(v / f)` of the datum of the input end with center `c` and scale `a` along
 `w ↦ c₀ + f w` is the datum of the input end with center `c₀ + f c` and scale `f a`. -/
@@ -141,9 +172,9 @@ theorem inputEndPerturbation_sub_div_comp (c₀ f c a : ℂ) (H : ℝ → M → 
       inputEndPerturbation (c₀ + f * c) (f * a) H w x := by
   ext v
   rcases eq_or_ne f 0 with rfl | hf
-  · simp [inputEndPerturbation_apply]
+  · simp
   rcases eq_or_ne a 0 with rfl | ha
-  · simp [inputEndPerturbation_apply]
+  · simp
   have hw : ((w - c₀) / f - c) / a = (w - (c₀ + f * c)) / (f * a) := by
     field_simp
     ring
@@ -178,6 +209,33 @@ theorem puncturedSpherePerturbation_def (c a : ι → ℂ) (H : ι → ℝ → M
     puncturedSpherePerturbation c a H Hout w x =
       ∑ i, inputEndPerturbation (c i) (a i) (H i) w x + negativePlanePerturbation Hout w x :=
   (rfl)
+
+/-- **Changing one input Hamiltonian.** The datum whose input Hamiltonian at `i` is `K` is the
+datum whose input Hamiltonian at `i` is `0`, plus the input end datum of `K` at `i`. -/
+theorem puncturedSpherePerturbation_update_eq_add [DecidableEq ι] {i : ι} (K : ℝ → M → ℝ) (w : ℂ)
+    (x : M) :
+    puncturedSpherePerturbation c a (update H i K) Hout w x =
+      puncturedSpherePerturbation c a (update H i 0) Hout w x +
+        inputEndPerturbation (c i) (a i) K w x := by
+  simp only [puncturedSpherePerturbation_def,
+    apply_update (fun j (K' : ℝ → M → ℝ) ↦ inputEndPerturbation (c j) (a j) K' w x),
+    Finset.sum_update_of_mem (Finset.mem_univ i), inputEndPerturbation_zero]
+  abel
+
+/-- Restricting the inputs to those of nonzero scale preserves the punctured-sphere datum. -/
+theorem puncturedSpherePerturbation_eq_subtype_ne_zero (c a : ι → ℂ) (H : ι → ℝ → M → ℝ)
+    (Hout : ℝ → M → ℝ) :
+    puncturedSpherePerturbation c a H Hout =
+      puncturedSpherePerturbation (fun i : {i // a i ≠ 0} ↦ c i) (fun i ↦ a i) (fun i ↦ H i)
+        Hout := by
+  classical
+  funext w x
+  simp only [puncturedSpherePerturbation_def]
+  congr 1
+  refine Finset.sum_congr_set {i | a i ≠ 0} _ _ (fun _ _ ↦ rfl) ?_
+  intro i hi
+  simp only [mem_ofPred_eq, not_not] at hi
+  simp [hi]
 
 /-- **Normalizing the Hamiltonians.** Adding functions `k i` and `kout` of time to the input and
 output Hamiltonians adds the datum of the target-independent Hamiltonians `k i` and `kout`. -/
@@ -358,6 +416,91 @@ theorem puncturedSpherePerturbation_cylindricalEndLift_inf
   rw [puncturedSpherePerturbation_cylindricalEndLift_inf_of_le hout hH (by linarith),
     smoothTransition.one_of_one_le (by linarith), one_mul]
 
+open TauCeti.Complex (realChart) in
+/-- On the part `s > 0` of the input end `i`, the datum of a sphere with moving input ends is the
+continuation datum `β(s - 1) H_i(t) dt` in the coordinates of the end lift
+`z ↦ c i + a i φ₀(z)`. -/
+theorem perturbationPullback_realChart_puncturedSpherePerturbation
+    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {w : ℝ × ℝ} (hw : 0 < w.1)
+    (v : ℝ × ℝ) (x : M) :
+    perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) v w x =
+      (Complex.equivRealProdCLM.symm v).im * (smoothTransition (w.1 - 1) * H i w.2 x) := by
+  rw [perturbationPullback_realChart _ (hasDerivAt_add_mul_cylindricalEndLift _ _ _), mul_assoc,
+    puncturedSpherePerturbation_cylindricalEndLift_of_pos hsep hout (hH i) (ha i)
+      (by simpa using hw)]
+  simp
+
+open TauCeti.Complex (realChart) in
+/-- On the part `s ≥ 2` of the input end `i`, the datum of a sphere with moving input ends is
+`H_i(t) dt` in the coordinates of the end lift `z ↦ c i + a i φ₀(z)`. -/
+theorem perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le
+    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (v : ℝ × ℝ) :
+    perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) v ζ = fun x ↦ (Complex.equivRealProdCLM.symm v).im * H i ζ.2 x :=
+  funext fun x ↦ by
+    rw [perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout i
+      (by linarith) v x, smoothTransition.one_of_one_le (by linarith), one_mul]
+
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` lie in the disc `‖w‖ ≤ 2 exp (2π)`, then on the part
+`s ≥ 2` of the output end, in the positive end chart `φ'_∞`, the datum of a sphere with moving
+input ends is `H'(t) dt` for `H'(t, x) = -Hout(-t, x)`. -/
+theorem perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation
+    (hHout : Periodic Hout 1) (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (v : ℝ × ℝ) (x : M) :
+    perturbationPullback (positiveEndChart inf)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) v ζ x =
+      -((Complex.equivRealProdCLM.symm v).im * Hout (-ζ.2) x) := by
+  have hre : (Complex.equivRealProdCLM.symm (inf.endSign • ζ)).re ≤ -2 := by
+    simpa only [endSign_inf, Complex.equivRealProdCLM_symm_apply_re, Prod.smul_fst, smul_eq_mul,
+      neg_one_mul, neg_le_neg_iff] using hζ
+  simp only [perturbationPullback_positiveEndChart,
+    perturbationPullback_endChart_eq_cylindricalEndLift,
+    puncturedSpherePerturbation_cylindricalEndLift_inf hout hHout hre]
+  simp
+
+omit [Fintype ι] in
+/-- If the centers lie in the disc `‖w‖ ≤ 2 exp (2π)`, then beyond `s = 1` the output end, in the
+positive end chart `φ'_∞`, lies outside that disc, so it misses every center. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_ne
+    (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) (j : ι) :
+    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c j := by
+  intro h
+  have h₁ := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
+  rw [Prod.mk.eta, h] at h₁
+  have : Real.exp (2 * π) < Real.exp (2 * π * ζ.1) :=
+    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  linarith [hc j]
+
+omit [Fintype ι] in
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc
+`‖w‖ ≤ 2 exp (2π)`, then beyond the height `1` every end chart `movingEndChart c a e`, of nonzero
+scale for an input end, lies in the plane minus the centers. -/
+theorem movingEndChart_mem_of_one_lt {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
+    movingEndChart c a e ζ ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact equivRealProdCLM_symm_positiveEndChart_inf_ne
+      (fun j ↦ by linarith [hout j, norm_nonneg (a j)]) hζ
+  | some i =>
+    rw [movingEndChart_some]
+    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i rfl)
+      (zero_lt_one.trans hζ)
+
 end Sphere
 
 section Smooth
@@ -519,6 +662,22 @@ theorem contDiffAt_puncturedSpherePerturbation_prod {ι : Type*} [Fintype ι] {n
     (f := fun p : ℂ × V => ((c, a), p)) (contMDiffAt_const.prodMk contMDiffAt_id)
   exact (contMDiffAt_prod_modelWithCornersSelf_iff.1 h).contDiffAt
 
+/-- Off the centers of the input ends, the components of the datum are `C^n` jointly in the domain
+point, in real coordinates, and the target point, for period-one `C^n` Hamiltonians and nonzero
+scales. -/
+theorem contDiffAt_uncurry_puncturedSpherePerturbation {ι : Type*} [Fintype ι] {n : ℕ∞}
+    {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) (x : V) (v : ℂ) :
+    ContDiffAt ℝ n
+      (uncurry fun z x ↦
+        puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x v) (z, x) :=
+  ((contDiffAt_puncturedSpherePerturbation_prod hH hHs hHout hHouts ha hz x).comp
+    (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
+    ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
+      contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
 /-- For a family of configurations `p ↦ (c p, a p)` over a normed space of parameters, the
 perturbation datum is `C^n` jointly in the parameter, the domain point and the target point, at
 parameters where the family is `C^n` and the scales do not vanish, and at domain points other than
@@ -583,7 +742,7 @@ private theorem mdifferentiableAt_inputEndPerturbation_target (hH : Periodic H 1
     (contMDiffAt_const.prodMk (contMDiffAt_const.prodMk contMDiffAt_id))).clm_apply
     contMDiffAt_const).mdifferentiableAt one_ne_zero
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- On the image under the affine chart of the plane without its origin, the integrated curvature
 of the input end datum is that of the positive plane datum of `H`, along the reparametrized map,

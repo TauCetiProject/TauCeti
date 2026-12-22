@@ -236,7 +236,7 @@ def cohomologyEquivHomology (MM : AInfinityRightModule AA M) :
       boundaries_def]
     refine ⟨fun ⟨w, hw, hwz⟩ ↦ ?_, fun hz ↦ ⟨⟨z, by rw [cycles_def]; exact z.property⟩, hz, ?_⟩⟩
     · rw [← hwz]
-      simpa only [LinearEquiv.coe_coe, LinearEquiv.coe_ofEq_apply] using hw
+      simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply] using hw
     · exact Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
 
 /-- The comparison sends the cohomology class of a cycle to its homology class. -/

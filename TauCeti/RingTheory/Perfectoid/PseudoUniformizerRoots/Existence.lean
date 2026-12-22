@@ -123,7 +123,6 @@ theorem exists_pow_dvd_rootPB_zero_sub_and_associated [T0Space R] [IsHuberRing R
   obtain ⟨u, hu⟩ : Associated ϖ₁ (Perfection.coeffMonoidHom _ p 0 ψ) := by
     have := IsUniform.isAdicComplete_span_singleton ϖ₁ hϖ₁
     have hj := IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self ϖ₁)
-    rw [← Ideal.jacobson_bot] at hj
     refine associated_of_mul_dvd_sub_of_mem_jacobson
       (Ideal.pow_mem_of_mem _ hj (p - 1) (Nat.sub_pos_of_lt hp.one_lt)) ?_
     rwa [← pow_succ', Nat.sub_add_cancel hp.one_le]

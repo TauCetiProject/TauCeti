@@ -146,8 +146,10 @@ private theorem eval_tateFormalX_expansion (u v : K) (hu : ‖u‖ < 1) (hv : �
   have he := eval_tate_expansion (tateFormalX ℤ) (fun d ↦ -2 * (σ 1 d : ℤ))
     (fun d ↦ (d : ℤ)) (fun d ↦ (d : ℤ)) hc u v hu hv
   simp only [Int.cast_natCast] at he
-  simp_rw [tsum_natCast_succ_mul_pow_succ _ (norm_pow_succ_mul_pow_lt_one u v hu hv.le _),
-    tsum_natCast_succ_mul_pow_succ _ (norm_pow_succ_mul_pow_lt_one v u hv hu.le _)] at he
+  simp_rw [tsum_natCast_succ_mul_pow_succ _
+      (norm_pow_mul_pow_lt_one u v hu hv.le (Nat.succ_ne_zero _) _),
+    tsum_natCast_succ_mul_pow_succ _
+      (norm_pow_mul_pow_lt_one v u hv hu.le (Nat.succ_ne_zero _) _)] at he
   rw [he]
   congr 2
   simp [divisorSumAt_def, ← tsum_mul_left, mul_assoc]
@@ -170,8 +172,10 @@ private theorem eval_tateFormalY_expansion (u v : K) (hu : ‖u‖ < 1) (hv : �
   have he := eval_tate_expansion (tateFormalY ℤ) (fun d ↦ (σ 1 d : ℤ))
     (fun d ↦ (d.choose 2 : ℤ)) (fun d ↦ -((d + 1).choose 2 : ℤ)) hc u v hu hv
   simp only [Int.cast_neg, Int.cast_natCast] at he
-  simp_rw [tsum_choose_two_mul_pow_succ _ (norm_pow_succ_mul_pow_lt_one u v hu hv.le _),
-    tsum_neg_choose_two_mul_pow_succ _ (norm_pow_succ_mul_pow_lt_one v u hv hu.le _)] at he
+  simp_rw [tsum_choose_two_mul_pow_succ _
+      (norm_pow_mul_pow_lt_one u v hu hv.le (Nat.succ_ne_zero _) _),
+    tsum_neg_choose_two_mul_pow_succ _
+      (norm_pow_mul_pow_lt_one v u hv hu.le (Nat.succ_ne_zero _) _)] at he
   simpa only [divisorSumAt_def, Int.cast_natCast] using he
 
 /-- Evaluation of the formal first Tate coordinate agrees with the bilateral coordinate when
@@ -181,7 +185,7 @@ theorem evalIntBivariateSeries_tateFormalX (u v : Kˣ)
     (hu : ‖(u : K)‖ < 1) (hv : ‖(v : K)‖ < 1) :
     evalIntBivariateSeries (u : K) hu (v : K) hv (tateFormalX ℤ) =
       tateUniformizationX (u * v) u := by
-  have hq : ‖((u * v : Kˣ) : K)‖ < 1 := norm_mul_lt_one _ _ hu hv
+  have hq : ‖((u * v : Kˣ) : K)‖ < 1 := norm_mul_lt_one _ _ hu hv.le
   have hs := summable_tateUniformizationX (u * v) hq u
   have hp : Summable (fun n : ℕ ↦ (u : K) ^ (n + 1) * (v : K) ^ n /
       (1 - (u : K) ^ (n + 1) * (v : K) ^ n) ^ 2) := by
@@ -211,7 +215,7 @@ theorem evalIntBivariateSeries_tateFormalY (u v : Kˣ)
     (hu : ‖(u : K)‖ < 1) (hv : ‖(v : K)‖ < 1) :
     evalIntBivariateSeries (u : K) hu (v : K) hv (tateFormalY ℤ) =
       tateUniformizationY (u * v) u := by
-  have hq : ‖((u * v : Kˣ) : K)‖ < 1 := norm_mul_lt_one _ _ hu hv
+  have hq : ‖((u * v : Kˣ) : K)‖ < 1 := norm_mul_lt_one _ _ hu hv.le
   have hs := summable_tateUniformizationY (u * v) hq u
   have hp : Summable (fun n : ℕ ↦ ((u : K) ^ (n + 1) * (v : K) ^ n) ^ 2 /
       (1 - (u : K) ^ (n + 1) * (v : K) ^ n) ^ 3) := by

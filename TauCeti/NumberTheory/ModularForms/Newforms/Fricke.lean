@@ -320,6 +320,11 @@ theorem Newform.norm_frickePseudoEigenvalue (f : Newform N k) :
     exact_mod_cast mul_right_cancel₀ hP (h.trans (one_mul _).symm)
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hsq
 
+/-- **The Fricke pseudo-eigenvalue is nonzero**, since it has absolute value `1`. -/
+@[simp] theorem Newform.frickePseudoEigenvalue_ne_zero (f : Newform N k) :
+    f.frickePseudoEigenvalue ≠ 0 :=
+  norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue.symm ▸ one_ne_zero)
+
 /-- **The pseudo-eigenvalues of a newform and of its conjugate multiply to `(-1) ^ k`**:
 `λ_N(f) λ_N(f_ρ) = (-1) ^ k`, because `𝒲_N f = λ_N(f) • f_ρ`, `𝒲_N f_ρ = λ_N(f_ρ) • f` and
 `𝒲_N ∘ 𝒲_N = (-1) ^ k`. -/

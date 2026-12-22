@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Measure.Support
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.Topology.MetricSpace.GromovHausdorff
+
+/-!
+# Measured isometries of the whole carrier
+
+Two metric spaces with measures are *measured-isometric* when a measurable isometric bijection of
+one whole carrier onto the other pushes the first measure to the second (Miermont, *Tessellations
+of random maps of arbitrary genus*, 2009, §1.3; compare the rooted formulation of
+Abraham–Delmas–Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance between (locally)
+compact metric measure spaces*, 2013, Definition 2.2 in arXiv:1202.5464v1). Points outside
+the support of the measure count: this is neither `TauCeti.MeasurePreservingIsometry`, which need
+not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory.
+
+`TauCeti.areMeasuredIsometric_iff` builds and takes apart the relation. On Borel spaces it is an
+equivalence relation and carries supports (open sets of the source need only be measurable); it
+always carries probability measures and diameters; and for nonempty compact spaces it implies
+equality of Gromov–Hausdorff classes.
+-/
+
+public section
+
+open MeasureTheory Set
+
+universe u v w
+
+namespace TauCeti
+
+variable {X : Type u} {Y : Type v} {Z : Type w}
+
+/-- `μ` on `X` and `ν` on `Y` are identified by a measure-preserving isometry of the whole
+carriers: an isometric bijection `X ≃ᵢ Y` that is measurable and pushes `μ` to `ν`. Points
+outside the supports count. -/
+def AreMeasuredIsometric [MetricSpace X] [MeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y]
+    (μ : Measure X) (ν : Measure Y) : Prop :=
+  ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν
+
+/-- The defining property of `AreMeasuredIsometric`: some isometric bijection of the whole
+carriers is measurable and pushes `μ` to `ν`. Use it to build the relation or to take it
+apart. -/
+theorem areMeasuredIsometric_iff [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} :
+    AreMeasuredIsometric μ ν ↔ ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν :=
+  Iff.rfl
+
+/-- Every space is measured-isometric to itself, by the identity. -/
+@[simp]
+theorem AreMeasuredIsometric.refl [MetricSpace X] [MeasurableSpace X] (μ : Measure X) :
+    AreMeasuredIsometric μ μ :=
+  ⟨IsometryEquiv.refl X, MeasurePreserving.id μ⟩
+
+/-- For Borel spaces the relation is symmetric: the inverse isometry pushes `ν` back to `μ`. -/
+theorem AreMeasuredIsometric.symm [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
+    [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
+    (h : AreMeasuredIsometric μ ν) : AreMeasuredIsometric ν μ := by
+  obtain ⟨e, he⟩ := h
+  -- Mathlib's `MeasurePreserving.symm`, for the measurable equivalence underlying `e`
+  exact ⟨e.symm, MeasurePreserving.symm e.toHomeomorph.toMeasurableEquiv he⟩
+
+/-- The relation is transitive, by composing the isometries. -/
+theorem AreMeasuredIsometric.trans [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] [MetricSpace Z] [MeasurableSpace Z] {μ : Measure X} {ν : Measure Y}
+    {ρ : Measure Z} (h : AreMeasuredIsometric μ ν) (h' : AreMeasuredIsometric ν ρ) :
+    AreMeasuredIsometric μ ρ := by
+  obtain ⟨e, he⟩ := h
+  obtain ⟨e', he'⟩ := h'
+  exact ⟨e.trans e', he'.comp he⟩
+
+/-- Measured-isometric spaces carry probability measures together. -/
+theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpace X]
+    [MetricSpace Y] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    (h : AreMeasuredIsometric μ ν) [IsProbabilityMeasure μ] : IsProbabilityMeasure ν := by
+  obtain ⟨e, he⟩ := h
+  rw [← he.map_eq]
+  infer_instance
+
+/-- A measured isometry maps the support of the first measure onto the support of the second,
+when open sets of the source are measurable and the target is a Borel space. -/
+theorem AreMeasuredIsometric.exists_image_support [MetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X}
+    {ν : Measure Y} (h : AreMeasuredIsometric μ ν) :
+    ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν ∧ e '' μ.support = ν.support := by
+  obtain ⟨e, he⟩ := h
+  refine ⟨e, he, ?_⟩
+  rw [← he.map_eq]
+  -- Tau Ceti's `support_map_homeomorph`, for the homeomorphism underlying `e`
+  exact (Measure.support_map_homeomorph μ e.toHomeomorph).symm
+
+/-- Measured-isometric spaces have the same extended diameter. -/
+theorem AreMeasuredIsometric.ediam_univ [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν) :
+    Metric.ediam (univ : Set X) = Metric.ediam (univ : Set Y) := by
+  obtain ⟨e, -⟩ := h
+  exact e.ediam_univ
+
+/-- Measured-isometric spaces have the same diameter. -/
+theorem AreMeasuredIsometric.diam_univ [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν) :
+    Metric.diam (univ : Set X) = Metric.diam (univ : Set Y) := by
+  obtain ⟨e, -⟩ := h
+  exact e.diam_univ
+
+/-- Measured-isometric nonempty compact spaces have the same class in Mathlib's
+Gromov–Hausdorff space. -/
+theorem AreMeasuredIsometric.toGHSpace_eq [MetricSpace X] [MeasurableSpace X] [CompactSpace X]
+    [Nonempty X] [MetricSpace Y] [MeasurableSpace Y] [CompactSpace Y] [Nonempty Y]
+    {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν) :
+    GromovHausdorff.toGHSpace X = GromovHausdorff.toGHSpace Y := by
+  obtain ⟨e, -⟩ := h
+  exact GromovHausdorff.toGHSpace_eq_toGHSpace_iff_isometryEquiv.mpr ⟨e⟩
+
+end TauCeti

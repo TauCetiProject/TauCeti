@@ -44,15 +44,35 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential`: the differential `D` of the twisted complex of a matrix.
 * `TauCeti.twistedCochainComplex`: the twisted complex as a cochain complex of `R`-modules.
 * `TauCeti.TwistingCocycle.twistedCochainComplex`: the same for a twisting cocycle.
+* `TauCeti.TwistingCocycle.twistedCochainComplexCoeff`: the coefficient of a generator in a chain
+  of the twisted complex of a twisting cocycle.
+* `TauCeti.TwistingCocycle.twistedCochainComplexGenerator`: the generator `x` of the twisted
+  complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground ring, with coefficients in the ground
+  ring.
 
 ## Main results
 
 * `TauCeti.twistedDifferential_single`: the formula on a homogeneous elementary tensor.
 * `TauCeti.twistedDifferential_trivialGrading_apply`: for coefficients concentrated in degree `0`,
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
-* `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one.
+* `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in the algebra itself,
+  in degree `0` and with zero differential, `(D v) y = Σ_x v x * m x y`; it squares to zero when
+  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`), it is carried
+  along a ring homomorphism and a relabelling of the generators
+  (`TauCeti.twistedDifferential_trivialGrading_zero_comp_comp_symm`), and
+  `TauCeti.twistedDifferential_trivialGrading_single_one_of_forall_le`: a generator of minimal
+  index is a cycle when `m` has entries only from a generator to one of index one less.
+* `TauCeti.koszulTwist_twistedTotalGrading_trivialGrading_apply`: for coefficients concentrated in
+  degree `0`, the Koszul twist of the total grading is the sign `(-1) ^ ind x` on the
+  `x`-component.
+* `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one, and
+  `TauCeti.isHomogeneous_twistedDifferential_trivialGrading` for a matrix over a trivially graded
+  algebra, with entries only from a generator to one of index one less.
 * `TauCeti.twistedDifferential_sq_zero`: `D ∘ D = 0` under the twisting equation, and
   `TauCeti.TwistingCocycle.twistedDifferential_sq_zero` for a twisting cocycle.
+* `TauCeti.twistedCochainComplex_d_eq_zero_iff`,
+  `TauCeti.mem_range_twistedCochainComplex_d_of_twistedDifferential_eq`: the cocycles and the
+  boundaries of the twisted complex, read on vectors `P → M`.
 
 ## References
 
@@ -86,6 +106,13 @@ theorem mem_twistedTotalGrading_iff {ℳ : ℤ → Submodule R M} {n : ℤ} {f :
   rw [twistedTotalGrading, Submodule.mem_pi]
   simp only [Set.mem_univ, true_implies]
 
+/-- Moving the grading of the generators by a constant `c` moves the total grading by `c`. -/
+theorem twistedTotalGrading_eq_of_add {ℳ : ℤ → Submodule R M} {ind' : P → ℤ} {c : ℤ}
+    (hc : ∀ x, ind' x = ind x + c) (n : ℤ) :
+    twistedTotalGrading ℳ ind' n = twistedTotalGrading ℳ ind (n + c) := by
+  ext f
+  simp only [mem_twistedTotalGrading_iff, hc, add_assoc, add_comm c]
+
 /-- Restriction from `P` to a set `S` of generators preserves the total degree. -/
 theorem domRestrict_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : ℤ} (S : Set P)
     {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
@@ -104,6 +131,17 @@ theorem extendByZero_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : 
     · rw [Function.ExtendByZero.linearMap_apply,
         Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)]
       exact zero_mem _
+
+/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
+theorem single_one_mem_twistedTotalGrading [DecidableEq P] [One M] {ℳ : ℤ → Submodule R M}
+    [SetLike.GradedOne ℳ] (x : P) :
+    Pi.single x (1 : M) ∈ twistedTotalGrading ℳ ind (-ind x) := by
+  refine mem_twistedTotalGrading_iff.2 fun y ↦ ?_
+  rcases eq_or_ne y x with rfl | hy
+  · rw [Pi.single_eq_same, neg_add_cancel]
+    exact SetLike.one_mem_graded ℳ
+  · rw [Pi.single_eq_of_ne hy]
+    exact zero_mem _
 
 section GradedSMul
 
@@ -266,7 +304,71 @@ theorem twistedDifferential_trivialGrading_apply (f : P → M) (y : P) :
     twistedDifferential m (trivialGrading R M) dM f y = dM (f y) + ∑ x, op (m x y) • f x := by
   simp [twistedDifferential_apply]
 
+/-- **The Koszul sign of the total grading for coefficients in degree zero.** For coefficients
+concentrated in degree `0`, the generator `x` has total degree `-ind x`, so the Koszul twist of
+parameter one of the total grading multiplies the `x`-component by `(-1) ^ ind x`. -/
+@[simp]
+theorem koszulTwist_twistedTotalGrading_trivialGrading_apply {P : Type uP} [Finite P]
+    {ind : P → ℤ} (f : P → M) (x : P) :
+    (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R M) ind)).koszulTwist 1
+      f x = (ind x).negOnePow • f x := by
+  classical
+  have := Fintype.ofFinite P
+  have hmem : ∀ y, (Pi.single y (f y) : P → M) ∈
+      twistedTotalGrading (trivialGrading R M) ind (-ind y) := fun y ↦ by
+    rw [mem_twistedTotalGrading_iff]
+    intro x
+    by_cases hx : x = y
+    · subst hx
+      simp
+    · simp [hx]
+  conv_lhs => rw [← Finset.univ_sum_single f]
+  rw [map_sum, Finset.sum_apply, Finset.sum_eq_single x (fun y _ hy ↦ ?_) (by simp)]
+  · rw [koszulTwist_one_eq_negOnePow_smul (R := R) (hmem x), Int.negOnePow_neg]
+    simp
+  · rw [koszulTwist_one_eq_negOnePow_smul (R := R) (hmem y)]
+    simp [Ne.symm hy]
+
 end Differential
+
+section AlgebraCoefficients
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A] {P : Type uP} [Fintype P]
+
+/-- With coefficients in the algebra `A` itself, concentrated in degree `0` and with zero
+differential, the twisted differential of a matrix `m` is right multiplication by it,
+`(D v) y = Σ_x v x * m x y`. -/
+theorem twistedDifferential_trivialGrading_zero_apply (m : P → P → A) (v : P → A) (y : P) :
+    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v y = ∑ x, v x * m x y := by
+  simp
+
+/-- With coefficients in the algebra itself, in degree `0` and with zero differential, the
+twisted differential of a matrix which squares to zero squares to zero. -/
+theorem twistedDifferential_twistedDifferential_trivialGrading_zero {m : P → P → A}
+    (hsq : ∀ x y, ∑ z, m x z * m z y = 0) (v : P → A) :
+    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A)
+      (twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v) = 0 := by
+  funext y
+  simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, mul_assoc,
+    Pi.zero_apply]
+  rw [Finset.sum_comm]
+  simp [← Finset.mul_sum, hsq]
+
+/-- With coefficients in the algebra itself, in degree `0` and with zero differential, the twisted
+differential is carried along a ring homomorphism `φ : A →+* B` and a bijection `e : P ≃ Q` of the
+generators, when the matrix `n` over `B` is the image of `m` under `φ`, read through `e`. -/
+theorem twistedDifferential_trivialGrading_zero_comp_comp_symm {B : Type*} [Ring B] [Algebra R B]
+    {Q : Type*} [Fintype Q] (φ : A →+* B) (e : P ≃ Q) {m : P → P → A} {n : Q → Q → B}
+    (hmn : ∀ x y, φ (m x y) = n (e x) (e y)) (v : P → A) :
+    twistedDifferential n (trivialGrading R B) (0 : B →ₗ[R] B) (φ ∘ v ∘ e.symm) =
+      φ ∘ twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v ∘ e.symm := by
+  funext y
+  simp only [Function.comp_apply, twistedDifferential_trivialGrading_zero_apply, map_sum, map_mul,
+    hmn, Equiv.apply_symm_apply]
+  rw [← e.sum_comp]
+  simp
+
+end AlgebraCoefficients
 
 section Homogeneity
 
@@ -304,6 +406,43 @@ theorem twistedDifferential_mem_twistedTotalGrading
     ring
 
 end Homogeneity
+
+section TrivialGrading
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {P : Type uP} [Fintype P] {ind : P → ℤ}
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the generator
+`q` of minimal index is a cycle of the twisted differential of a matrix with entries only from a
+generator to one of index one less. -/
+theorem twistedDifferential_trivialGrading_single_one_of_forall_le [DecidableEq P]
+    {m : P → P → A} (hm : ∀ x y, ind y + 1 ≠ ind x → m x y = 0) {q : P}
+    (hq : ∀ x, ind q ≤ ind x) :
+    twistedDifferential m (trivialGrading R A) 0 (Pi.single q 1) = 0 := by
+  funext y
+  simp only [twistedDifferential_trivialGrading_zero_apply, Pi.single_apply, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.zero_apply]
+  exact hm q y fun h ↦ by have := hq y; omega
+
+/-- With coefficients in `A` itself, trivially graded and with zero differential, the twisted
+differential of a matrix with entries only from a generator to one of index one less raises the
+total degree by one. -/
+theorem isHomogeneous_twistedDifferential_trivialGrading {m : P → P → A}
+    (hm : ∀ x y, ind y + 1 ≠ ind x → m x y = 0) :
+    LinearMap.IsHomogeneous (twistedDifferential m (trivialGrading R A) 0)
+      (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R A) ind)).piece
+      (InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R A) ind)).piece 1 := by
+  rw [LinearMap.isHomogeneous_def]
+  intro n v hv
+  rw [InternalGrading.ofDecomposition_piece] at hv ⊢
+  refine twistedDifferential_mem_twistedTotalGrading (𝒜 := trivialGrading R A) m 0
+    (fun x y ↦ ?_) (LinearMap.isHomogeneous_zero _ _ _) hv
+  rw [mem_trivialGrading_iff]
+  by_cases hxy : ind y + 1 = ind x
+  · exact Or.inl (by omega)
+  · exact Or.inr (hm x y hxy)
+
+end TrivialGrading
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
   [CommRing R] [Ring A] [Algebra R A]
@@ -383,6 +522,44 @@ theorem twistedCochainComplexXEquiv_d (n : ℤ) (f : (twistedCochainComplex hm h
   unfold twistedCochainComplexXEquiv
   exact gradedCochainComplexXEquiv_d n f
 
+/-- Under `twistedCochainComplexXEquiv`, the differential of the twisted complex between any two
+consecutive degrees is the twisted differential. -/
+theorem twistedCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n'
+        (((twistedCochainComplex hm htw hM).d n n').hom f) : P → M) =
+      twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) := by
+  unfold twistedCochainComplexXEquiv
+  exact gradedCochainComplexXEquiv_d_of_add_one_eq hn f
+
+/-- Under `twistedCochainComplexXEquiv`, the identification `XIsoOfEq` of two equal degrees of the
+twisted complex is the identity of the underlying families. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_XIsoOfEq_hom_apply {n n' : ℤ} (hn : n = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n'
+        (((twistedCochainComplex hm htw hM).XIsoOfEq hn).hom.hom f) : P → M) =
+      twistedCochainComplexXEquiv hm htw hM n f := by
+  subst hn
+  rfl
+
+/-- Under `twistedCochainComplexXEquiv`, `f` is a cocycle of the twisted complex exactly when its
+twisted differential vanishes. -/
+theorem twistedCochainComplex_d_eq_zero_iff {n n' : ℤ} (hn : n + 1 = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    ((twistedCochainComplex hm htw hM).d n n').hom f = 0 ↔
+      twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hn f
+
+/-- A term `f` of the twisted complex is a boundary as soon as its vector is the twisted
+differential of some vector `v`, homogeneous or not: the component of `v` of the right total
+degree is then a preimage. -/
+theorem mem_range_twistedCochainComplex_d_of_twistedDifferential_eq {n n' : ℤ}
+    (hn : n + 1 = n') (f : (twistedCochainComplex hm htw hM).X n') {v : P → M}
+    (hv : twistedDifferential m ℳ dM v = twistedCochainComplexXEquiv hm htw hM n' f) :
+    f ∈ LinearMap.range ((twistedCochainComplex hm htw hM).d n n').hom :=
+  mem_range_gradedCochainComplex_d_of_eq hn f hv
+
 end SqZero
 
 namespace TwistingCocycle
@@ -402,6 +579,15 @@ theorem twistedDifferential_mem_twistedTotalGrading (hdM : LinearMap.IsHomogeneo
     twistedDifferential m.m ℳ dM f ∈ twistedTotalGrading ℳ ind (n + 1) :=
   TauCeti.twistedDifferential_mem_twistedTotalGrading m.m dM m.mem_graded hdM hf
 
+omit [GradedAlgebra 𝒜] [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  in
+/-- On at most one generator the twisted differential of a twisting cocycle is the differential of
+the coefficients, applied pointwise. -/
+theorem twistedDifferential_of_subsingleton [Subsingleton P] (g : P → M) :
+    twistedDifferential m.m ℳ dM g = fun p ↦ dM (g p) := by
+  funext p
+  simp [twistedDifferential_apply, m_eq_zero_of_subsingleton]
+
 end Homogeneity
 
 variable [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
@@ -418,6 +604,72 @@ theorem twistedDifferential_sq_zero (hM : IsDGRightModule h ℳ dM) (f : P → M
 noncomputable abbrev twistedCochainComplex (hM : IsDGRightModule h ℳ dM) :
     CochainComplex (ModuleCat.{max uP uM} R) ℤ :=
   TauCeti.twistedCochainComplex m.mem_graded m.twisting hM
+
+/-- The identification of the twisted complexes of two equal twisting cocycles is the identity of
+the underlying functions. -/
+theorem twistedCochainComplexXEquiv_eqToHom_f {m m' : TwistingCocycle 𝒜 d P ind} (hm : m = m')
+    (hM : IsDGRightModule h ℳ dM) (n : ℤ) (g : (m.twistedCochainComplex dM hM).X n) :
+    (twistedCochainComplexXEquiv m'.mem_graded m'.twisting hM n
+        (((CategoryTheory.eqToHom (congrArg (twistedCochainComplex · dM hM) hm)).f n).hom g) :
+          P → M) =
+      twistedCochainComplexXEquiv m.mem_graded m.twisting hM n g := by
+  subst hm
+  rfl
+
+/-- The **coefficient** of a generator `x` in a chain of total degree `n` of the twisted complex
+`M ⊗ ⟨P⟩`: an element of degree `n + ind x` of the coefficients. -/
+noncomputable def twistedCochainComplexCoeff {m : TwistingCocycle 𝒜 d P ind} {dM : M →ₗ[R] M}
+    (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : P) :
+    (m.twistedCochainComplex dM hM).X n →ₗ[R]
+      (gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x).X (n + ind x) where
+  toFun f := (gradedCochainComplexXEquiv (n + ind x)).symm
+    ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x,
+      (mem_twistedTotalGrading_iff.mp
+        (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f).property) x⟩
+  map_add' f f' := by
+    rw [← map_add]
+    congr 1
+    ext
+    simp
+  map_smul' r f := by
+    rw [← map_smul]
+    congr 1
+    ext
+    simp
+
+@[simp]
+theorem gradedCochainComplexXEquiv_twistedCochainComplexCoeff {m : TwistingCocycle 𝒜 d P ind}
+    {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : P)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    (gradedCochainComplexXEquiv (n + ind x) (twistedCochainComplexCoeff hM n x f) : M) =
+      (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x := by
+  simp [twistedCochainComplexCoeff]
+
+section Generator
+
+variable (c : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
+
+open scoped Classical in
+/-- The **generator** `x` of the twisted complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground
+ring, with coefficients in the ground ring: the function `Pi.single x 1`, of degree `-ind x`. -/
+noncomputable def twistedCochainComplexGenerator (x : P) :
+    (c.twistedCochainComplex (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).X
+      (-ind x) :=
+  (twistedCochainComplexXEquiv c.mem_graded c.twisting _ (-ind x)).symm
+    ⟨Pi.single x 1, (mem_twistedTotalGrading_iff).mpr fun y ↦ by
+      rcases eq_or_ne y x with rfl | hy
+      · simp
+      · simp [Pi.single_eq_of_ne hy]⟩
+
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexGenerator [DecidableEq P] (x : P) :
+    (twistedCochainComplexXEquiv c.mem_graded c.twisting
+        (isDGAlgebra_trivialGrading R).isDGRightModule (-ind x)
+        (c.twistedCochainComplexGenerator x) : P → R) = Pi.single x 1 := by
+  rw [twistedCochainComplexGenerator, LinearEquiv.apply_symm_apply]
+  convert rfl
+
+end Generator
 
 end TwistingCocycle
 

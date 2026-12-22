@@ -120,11 +120,9 @@ theorem exists_cutoff_family (hα : α ≤ 1) {ρ : ℝ} (hρ : 0 < ρ) :
   · -- Inside the parabolic ball of radius `ρ / 2`, the spatial distance is at most `ρ / 2` ...
     exact (dist_space_le _ _).trans (mem_ball.1 hq).le
   · -- ... and the time distance at most `ρ² / 4`.
-    have hs := (sqrt_abs_time_sub_le_dist (q : ParabolicSpaceTime E) p).trans (mem_ball.1 hq).le
-    have hτ := Real.sq_sqrt (abs_nonneg ((q : ParabolicSpaceTime E).time -
-      (p : ParabolicSpaceTime E).time))
-    nlinarith [Real.sqrt_nonneg |(q : ParabolicSpaceTime E).time -
-      (p : ParabolicSpaceTime E).time|]
+    have hτ := (abs_time_sub_le_dist_sq (q : ParabolicSpaceTime E) p).trans
+      (pow_le_pow_left₀ dist_nonneg (mem_ball.1 hq).le 2)
+    linarith
   · -- At parabolic distance at least `2 ρ`, either the spatial distance is at least `ρ` or the
     -- time distance is at least `ρ²`.
     rw [Subtype.dist_eq, dist_eq] at hq

@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Beta
 /-!
 # Density API for the Beta distribution
@@ -25,13 +25,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A variable with a Beta law has a density. -/
 theorem hasPDF_of_hasLaw_betaMeasure {α β : ℝ} (hX : HasLaw X (betaMeasure α β) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_betaPDF α β).aemeasurable
-    (by simpa only [betaMeasure] using hX)
+  HasLaw.hasPDF (by simpa only [betaMeasure] using hX)
+    (measurable_betaPDF α β).aemeasurable
 /-- The density of a Beta law is `betaPDF`. -/
 theorem pdf_eq_betaPDF_of_hasLaw_betaMeasure {α β : ℝ} (hX : HasLaw X (betaMeasure α β) P) :
     pdf X P =ᵐ[volume] betaPDF α β :=
-  pdf_eq_of_hasLaw_withDensity (measurable_betaPDF α β).aemeasurable
-    (by simpa only [betaMeasure] using hX)
+  HasLaw.pdf_eq (by simpa only [betaMeasure] using hX)
+    (measurable_betaPDF α β).aemeasurable
 /-- The Radon--Nikodym derivative of a Beta law is `betaPDF`. -/
 theorem rnDeriv_betaMeasure (α β : ℝ) :
     (betaMeasure α β).rnDeriv volume =ᵐ[volume] betaPDF α β := by

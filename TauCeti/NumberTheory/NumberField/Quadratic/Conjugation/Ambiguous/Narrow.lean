@@ -155,12 +155,12 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
   obtain ⟨J, rfl⟩ := mk0_surjective C
   set σ := ringOfIntegersQuadraticConj hmin hgen with _
   have hJ0 : (J : Ideal (𝓞 K)) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp J.property
-  have hJm0 : Ideal.map σ (J : Ideal (𝓞 K)) ≠ 0 := by
+  have hJm0 : Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)) ≠ 0 := by
     rw [ne_eq, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_of_injective σ.injective,
       ← Ideal.zero_eq_bot]
     exact hJ0
   -- The class is `σ`-fixed, so `(x) σJ = (y) J` with `x y` totally positive.
-  have hfix : mk0 (⟨Ideal.map σ (J : Ideal (𝓞 K)),
+  have hfix : mk0 (⟨Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)),
       mem_nonZeroDivisors_iff_ne_zero.mpr hJm0⟩ : (Ideal (𝓞 K))⁰) = mk0 J := by
     rw [mk0_map_ringOfIntegersQuadraticConj_eq_inv hmin hgen rfl, inv_eq_iff_mul_eq_one, ← sq]
     exact hC
@@ -192,8 +192,8 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
   -- `(x) · σ((ε) J) = (x) · (ε) J`, and `(x) ≠ 0` cancels.
   refine mul_left_cancel₀ hspanx ?_
   rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton]
-  calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map σ (J : Ideal (𝓞 K)))
-      = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map σ (J : Ideal (𝓞 K))) := by ring
+  calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map (σ : _ →+* _) (J : Ideal (𝓞 K)))
+      = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map (σ : _ →+* _) (J : Ideal (𝓞 K))) := by ring
     _ = Ideal.span {σ ε} * (Ideal.span {y} * (J : Ideal (𝓞 K))) := by rw [hxy]
     _ = Ideal.span {y * σ ε} * (J : Ideal (𝓞 K)) := by
           rw [← Ideal.span_singleton_mul_span_singleton]; ring

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -30,9 +30,11 @@ Hopf-algebra isomorphism.
 Combined with the dimension formula for projective orbits, the bound gives a closedness criterion
 for orbits: if every line of a closed set `Z` of projective space has a stabilizer with solvable
 rational points, then the orbit in `Z` of a line whose stabilizer contains a Borel subgroup has
-minimal dimension among the orbits in `Z`, so it is closed and its orbit scheme is proper. This is
-the dimension count in the proof that `G/B` is complete, where `Z` is the variety of full flags of
-a representation.
+minimal dimension among the orbits in `Z`, so it is closed and its orbit scheme is proper.
+Applied with `Z` the whole projective space, the criterion shows that for a group `G` with solvable
+rational points the quotient by a closed subgroup containing a Borel subgroup is proper. This is
+the solvable base case of the completeness of `G/B`
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_hom`).
 
 ## Main declarations
 
@@ -71,7 +73,7 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
   let R := reduction k Q
   let _ : Algebra.Smooth k (Q ⧸ R.toIdeal) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k
         (FiniteTypeCommHopfAlgCat.quotient Q R).obj)
   let _ := R.smooth_identityComponent
   have hC : IsBorelCandidate k Q R.identityComponent :=

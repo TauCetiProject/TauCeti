@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Determinant
+public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Satake
 
 /-!
@@ -20,6 +21,8 @@ is the cohomological form of the same polynomial: it agrees with it for the Heck
 geometric Frobenius takes the normalized reciprocal: a two-dimensional determinant with this
 characteristic polynomial at a unit `u` has characteristic polynomial `(X - α⁻¹)(X - β⁻¹)` at
 `u⁻¹`, where `{α, β}` are the Satake parameters.
+The Hecke polynomial over the newform’s coefficient field maps to the complex polynomial
+under the inclusion of that field into `ℂ`.
 
 The comparison concerns the coefficient conventions only. The Galois representation of `f`
 and the identification of its Frobenius polynomials are not constructed here.
@@ -29,6 +32,8 @@ and the identification of its Frobenius polynomials are not constructed here.
 * `HeckeRing.GL2.Newform.glnHeckeEigenvalues`: the coefficients `(1, a_p, χ(p) p^{k-2})` of the
   `GL₂` Hecke polynomial of `f` at `p`.
 
+* `TauCeti.newformHeckePolynomial`: the Hecke polynomial over the coefficient field.
+
 ## Main results
 
 * `HeckeRing.GL2.Newform.glnHeckePolynomial_glnHeckeEigenvalues`: the Hecke polynomial is
@@ -37,6 +42,13 @@ and the identification of its Frobenius polynomials are not constructed here.
   parameters.
 * `HeckeRing.GL2.Newform.charpoly_inv_eq_prod_satakeParameters`: at geometric Frobenius the
   characteristic polynomial is `(X - α⁻¹)(X - β⁻¹)`.
+
+* `TauCeti.newformHeckePolynomial_eq`: the quadratic formula over the coefficient field.
+* `TauCeti.map_newformHeckePolynomial_ringHom`: the quadratic formula after mapping the
+  coefficients along a ring homomorphism.
+* `TauCeti.map_newformHeckePolynomial`: the image under the inclusion into `ℂ` is the complex
+  `GL₂` Hecke polynomial.
+* `TauCeti.roots_map_newformHeckePolynomial`: the roots of that image are the Satake parameters.
 
 ## References
 
@@ -134,3 +146,82 @@ theorem charpoly_inv_eq_prod_satakeParameters (f : Newform N k) {p : ℕ} {R : T
   ring
 
 end HeckeRing.GL2.Newform
+
+namespace TauCeti
+
+open HeckeRing.GL2
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- The `GL₂` Hecke polynomial at a positive index over the newform's coefficient field. The
+character term uses the nebentypus extended by zero. -/
+def newformHeckePolynomial (f : Newform N k) (p : ℕ+) : (CoefficientField f)[X] :=
+  glnHeckePolynomial 2 (p : CoefficientField f)
+    ![1, ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩,
+      ⟨f.dirichletLift p, dirichletLift_mem_CoefficientField f p⟩ *
+        (p : CoefficientField f) ^ (k - 2)]
+
+/-- The coefficient-field polynomial maps to the complex `GL₂` Hecke polynomial under the
+coefficient field's inclusion into `ℂ`. -/
+@[simp] theorem map_newformHeckePolynomial (f : Newform N k) (p : ℕ+) :
+    (newformHeckePolynomial f p).map (algebraMap (CoefficientField f) ℂ) =
+      glnHeckePolynomial 2 (p : ℂ) (f.glnHeckeEigenvalues p) := by
+  rw [newformHeckePolynomial, map_glnHeckePolynomial, map_natCast]
+  congr 1
+  funext i
+  -- Map products and powers before rewriting the algebra map as a coercion.
+  fin_cases i <;> simp [-IntermediateField.algebraMap_apply] <;> simp
+
+/-- The quadratic formula over the coefficient field, with the nebentypus extended by zero. -/
+theorem newformHeckePolynomial_eq (f : Newform N k) (p : ℕ+) :
+    newformHeckePolynomial f p =
+      X ^ 2 - C ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩ * X +
+        C (⟨f.dirichletLift p, dirichletLift_mem_CoefficientField f p⟩ *
+          (p : CoefficientField f) ^ (k - 1)) := by
+  apply Polynomial.map_injective _ (algebraMap (CoefficientField f) ℂ).injective
+  rw [map_newformHeckePolynomial, f.glnHeckePolynomial_glnHeckeEigenvalues p.ne_zero]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    map_X, map_C, map_mul, map_zpow₀, map_natCast, IntermediateField.algebraMap_apply]
+
+/-- At an index coprime to the level, the constant term uses the nebentypus at the corresponding
+unit of `ZMod N`. -/
+theorem newformHeckePolynomial_eq_of_coprime (f : Newform N k) (p : ℕ+)
+    (hpN : (p : ℕ).Coprime N) :
+    newformHeckePolynomial f p =
+      X ^ 2 - C ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩ * X +
+        C (⟨(f.χ (ZMod.unitOfCoprime p hpN) : ℂ), char_mem_CoefficientField f _⟩ *
+          (p : CoefficientField f) ^ (k - 1)) := by
+  have hχ : (⟨f.dirichletLift p, dirichletLift_mem_CoefficientField f p⟩ : CoefficientField f) =
+      ⟨(f.χ (ZMod.unitOfCoprime p hpN) : ℂ), char_mem_CoefficientField f _⟩ :=
+    Subtype.ext (f.dirichletLift_apply_of_coprime hpN)
+  rw [newformHeckePolynomial_eq, hχ]
+
+/-- At an index not coprime to the level, the constant term of the Hecke polynomial vanishes. -/
+theorem newformHeckePolynomial_eq_of_not_coprime (f : Newform N k) (p : ℕ+)
+    (hpN : ¬ (p : ℕ).Coprime N) :
+    newformHeckePolynomial f p =
+      X ^ 2 - C ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩ * X := by
+  have hχ : (⟨f.dirichletLift p, dirichletLift_mem_CoefficientField f p⟩ :
+      CoefficientField f) = 0 :=
+    Subtype.ext (f.dirichletLift_apply_eq_zero p hpN)
+  rw [newformHeckePolynomial_eq, hχ, zero_mul, C_0, add_zero]
+
+/-- The quadratic formula after mapping the coefficients along any ring homomorphism. -/
+theorem map_newformHeckePolynomial_ringHom (f : Newform N k) (p : ℕ+) {R : Type*} [Ring R]
+    (φ : CoefficientField f →+* R) :
+    (newformHeckePolynomial f p).map φ =
+      X ^ 2 - C (φ ⟨(qExpansion 1 f.toCuspForm).coeff p, coeff_mem_CoefficientField f p⟩) * X +
+        C (φ ⟨f.dirichletLift p, dirichletLift_mem_CoefficientField f p⟩ *
+          φ ((p : CoefficientField f) ^ (k - 1))) := by
+  simp only [newformHeckePolynomial_eq, Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul,
+    Polynomial.map_pow, map_X, map_C, map_mul]
+
+/-- The complex roots of the coefficient-field Hecke polynomial are the newform's Satake
+parameters. -/
+theorem roots_map_newformHeckePolynomial (f : Newform N k) (p : ℕ+) :
+    ((newformHeckePolynomial f p).map (algebraMap (CoefficientField f) ℂ)).roots =
+      f.satakeParameters p :=
+  (congrArg Polynomial.roots (map_newformHeckePolynomial f p)).trans
+    (f.roots_glnHeckePolynomial_glnHeckeEigenvalues p.ne_zero)
+
+end TauCeti

@@ -573,10 +573,10 @@ private theorem tetrahedronSpringMatrix_mulVec_modeBasis (m : Fin 12) :
     ← tetrahedronSpringMatrix_mulVec_affineFieldEquiv (tetrahedronModeCoord m).1]
 
 private theorem toMatrix_tetrahedronModeBasis :
-    LinearMap.toMatrix tetrahedronModeBasis tetrahedronModeBasis tetrahedronSpringMatrix.toLin' =
+    LinearMap.toMatrix tetrahedronModeBasis tetrahedronModeBasis tetrahedronSpringMatrix.mulVecLin =
       diagonal tetrahedronModeEigenvalue := by
   ext i j
-  rw [LinearMap.toMatrix_apply, toLin'_apply, tetrahedronSpringMatrix_mulVec_modeBasis, map_smul,
+  rw [LinearMap.toMatrix_apply, mulVecLin_apply, tetrahedronSpringMatrix_mulVec_modeBasis, map_smul,
     Module.Basis.repr_self]
   by_cases h : i = j <;> simp [h]
 
@@ -585,7 +585,7 @@ theorem charpoly_tetrahedronSpringMatrix :
     tetrahedronSpringMatrix.charpoly =
       Polynomial.X ^ 6 * (Polynomial.X + 2) ^ 2 * (Polynomial.X + 4) ^ 3 *
         (Polynomial.X + 8) := by
-  rw [← charpoly_toLin', ← LinearMap.charpoly_toMatrix _ tetrahedronModeBasis,
+  rw [← charpoly_mulVecLin, ← LinearMap.charpoly_toMatrix _ tetrahedronModeBasis,
     toMatrix_tetrahedronModeBasis, charpoly_diagonal]
   simp [Fin.prod_univ_succ, tetrahedronModeEigenvalue, map_ofNat Polynomial.C]
   ring
@@ -593,15 +593,15 @@ theorem charpoly_tetrahedronSpringMatrix :
 /-- The eigenspaces of the force matrix have dimensions `6`, `2`, `3` and `1` for the eigenvalues
 `0`, `-2`, `-4` and `-8`, and every other eigenspace is zero. -/
 theorem finrank_eigenspace_tetrahedronSpringMatrix (μ : ℝ) :
-    Module.finrank ℝ (Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ) =
+    Module.finrank ℝ (Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin μ) =
       (if μ = 0 then 6 else 0) + (if μ = -2 then 2 else 0) + (if μ = -4 then 3 else 0) +
         (if μ = -8 then 1 else 0) := by
   -- In the eigenbasis the eigenspaces are the maximal generalized eigenspaces, whose dimensions
   -- are the multiplicities of the roots of the characteristic polynomial.
   rw [← Matrix.toLin_toMatrix tetrahedronModeBasis tetrahedronModeBasis
-      tetrahedronSpringMatrix.toLin', toMatrix_tetrahedronModeBasis,
+      tetrahedronSpringMatrix.mulVecLin, toMatrix_tetrahedronModeBasis,
     ← maxGenEigenspace_toLin_diagonal_eq_eigenspace, LinearMap.finrank_maxGenEigenspace_eq,
-    ← toMatrix_tetrahedronModeBasis, Matrix.toLin_toMatrix, charpoly_toLin',
+    ← toMatrix_tetrahedronModeBasis, Matrix.toLin_toMatrix, charpoly_mulVecLin,
     charpoly_tetrahedronSpringMatrix, ← Polynomial.count_roots]
   have hX : (Polynomial.X ^ 6 * (Polynomial.X + 2) ^ 2 * (Polynomial.X + 4) ^ 3 *
       (Polynomial.X + 8) : Polynomial ℝ) = (Polynomial.X - Polynomial.C 0) ^ 6 *
@@ -620,10 +620,10 @@ theorem finrank_eigenspace_tetrahedronSpringMatrix (μ : ℝ) :
 private theorem mem_eigenspace_iff_affineFieldEquiv (μ : ℝ) (t : Fin 3 → ℝ)
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
     tetrahedronAffineFieldEquiv (t, A) ∈
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ ↔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin μ ↔
       μ • t = 0 ∧
         (-2 : ℝ) • (A + Aᵀ) + (2 : ℝ) • diagonal A.diag - (2 * A.trace) • 1 = μ • A := by
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply,
+  rw [Module.End.mem_eigenspace_iff, mulVecLin_apply,
     tetrahedronSpringMatrix_mulVec_affineFieldEquiv, ← map_smul,
     tetrahedronAffineFieldEquiv.injective.eq_iff, Prod.smul_mk, Prod.mk.injEq, eq_comm (a := 0)]
 
@@ -632,7 +632,7 @@ rotations `uᵢ = t + A qᵢ`, `Aᵀ = -A`. -/
 theorem tetrahedronAffineFieldEquiv_mem_eigenspace_zero_iff (t : Fin 3 → ℝ)
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
     tetrahedronAffineFieldEquiv (t, A) ∈
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 ↔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 ↔
       Aᵀ = -A := by
   rw [mem_eigenspace_iff_affineFieldEquiv, ← Matrix.ext_iff.eq, ← Matrix.ext_iff.eq]
   constructor <;> intro h <;>
@@ -643,7 +643,7 @@ diagonal of trace zero. -/
 theorem tetrahedronAffineFieldEquiv_mem_eigenspace_neg_two_iff (t : Fin 3 → ℝ)
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
     tetrahedronAffineFieldEquiv (t, A) ∈
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) ↔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) ↔
       t = 0 ∧ A.IsDiag ∧ A.trace = 0 := by
   rw [mem_eigenspace_iff_affineFieldEquiv, ← Matrix.ext_iff.eq, Matrix.isDiag_iff_diagonal_diag,
     ← Matrix.ext_iff.eq]
@@ -656,7 +656,7 @@ symmetric with zero diagonal. -/
 theorem tetrahedronAffineFieldEquiv_mem_eigenspace_neg_four_iff (t : Fin 3 → ℝ)
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
     tetrahedronAffineFieldEquiv (t, A) ∈
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) ↔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) ↔
       t = 0 ∧ A.IsSymm ∧ A.diag = 0 := by
   rw [mem_eigenspace_iff_affineFieldEquiv, ← Matrix.ext_iff.eq, Matrix.IsSymm,
     ← Matrix.ext_iff.eq]
@@ -668,7 +668,7 @@ theorem tetrahedronAffineFieldEquiv_mem_eigenspace_neg_four_iff (t : Fin 3 → �
 theorem tetrahedronAffineFieldEquiv_mem_eigenspace_neg_eight_iff (t : Fin 3 → ℝ)
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
     tetrahedronAffineFieldEquiv (t, A) ∈
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8) ↔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8) ↔
       t = 0 ∧ ∃ a : ℝ, A = a • 1 := by
   rw [mem_eigenspace_iff_affineFieldEquiv]
   refine and_congr (by simp) ⟨fun h ↦ ⟨A 0 0, ?_⟩, ?_⟩
@@ -682,16 +682,16 @@ theorem tetrahedronAffineFieldEquiv_mem_eigenspace_neg_eight_iff (t : Fin 3 → 
 /-- The eigenspaces of the force matrix for `0`, `-2`, `-4` and `-8` span `ℝ¹²`: every
 displacement is a sum of eigenvectors for these eigenvalues. -/
 theorem sup_eigenspace_tetrahedronSpringMatrix_eq_top :
-    Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 ⊔
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) ⊔
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) ⊔
-        Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8) = ⊤ := by
+    Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 ⊔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) ⊔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) ⊔
+        Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8) = ⊤ := by
   refine eq_top_iff.2 ?_
   rw [← tetrahedronModeBasis.span_eq, Submodule.span_le]
   rintro _ ⟨m, rfl⟩
   have hm : tetrahedronModeBasis m ∈
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (tetrahedronModeEigenvalue m) := by
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply, tetrahedronSpringMatrix_mulVec_modeBasis]
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (tetrahedronModeEigenvalue m) := by
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply, tetrahedronSpringMatrix_mulVec_modeBasis]
   obtain h | h | h | h : tetrahedronModeEigenvalue m = 0 ∨ tetrahedronModeEigenvalue m = -2 ∨
       tetrahedronModeEigenvalue m = -4 ∨ tetrahedronModeEigenvalue m = -8 := by
     fin_cases m <;> simp [tetrahedronModeEigenvalue]
@@ -704,8 +704,8 @@ theorem sup_eigenspace_tetrahedronSpringMatrix_eq_top :
 /-- **Distinct eigenspaces of the force matrix are orthogonal**, since `H` is symmetric
 (`Matrix.IsSymm.dotProduct_eq_zero_of_mem_eigenspace`). -/
 theorem dotProduct_eq_zero_of_mem_eigenspace_tetrahedronSpringMatrix {μ ν : ℝ} (h : μ ≠ ν)
-    {u v : Fin 4 × Fin 3 → ℝ} (hu : u ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ)
-    (hv : v ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' ν) : u ⬝ᵥ v = 0 :=
+    {u v : Fin 4 × Fin 3 → ℝ} (hu : u ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin μ)
+    (hv : v ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin ν) : u ⬝ᵥ v = 0 :=
   isSymm_tetrahedronSpringMatrix.dotProduct_eq_zero_of_mem_eigenspace h hu hv
 
 /-! ### Frequencies and normal-mode motions
@@ -730,7 +730,7 @@ for the vibrational angular frequencies `√(κ/m)`, `√(2κ/m)` and `2√(κ/m
 theorem finrank_eigenspace_smul_tetrahedronSpringMatrix {κ m ω : ℝ} (hκm : 0 < κ / m)
     (hω : 0 ≤ ω) :
     Module.finrank ℝ (Module.End.eigenspace
-        (Matrix.toLin' ((κ / (2 * m)) • tetrahedronSpringMatrix)) (-(ω ^ 2))) =
+        (((κ / (2 * m)) • tetrahedronSpringMatrix).mulVecLin) (-(ω ^ 2))) =
       (if ω = 0 then 6 else 0) + (if ω = √(κ / m) then 2 else 0) +
         (if ω = √(2 * κ / m) then 3 else 0) + (if ω = 2 * √(κ / m) then 1 else 0) := by
   have hc : κ / (2 * m) ≠ 0 := by
@@ -741,7 +741,8 @@ theorem finrank_eigenspace_smul_tetrahedronSpringMatrix {κ m ω : ℝ} (hκm : 
   have hev {μ s : ℝ} (hs : 0 ≤ s) (h : s ^ 2 = -(κ / (2 * m) * μ)) :
       -(ω ^ 2) / (κ / (2 * m)) = μ ↔ ω = s := by
     rw [← sq_eq_sq₀ hω hs, h, div_eq_iff hc, mul_comm μ, neg_eq_iff_eq_neg]
-  rw [map_smul, Module.End.eigenspace_smul_eq_div _ hc, finrank_eigenspace_tetrahedronSpringMatrix]
+  rw [← Matrix.toLin'_apply', map_smul, Matrix.toLin'_apply',
+    Module.End.eigenspace_smul_eq_div _ hc, finrank_eigenspace_tetrahedronSpringMatrix]
   simp only [hev (μ := 0) le_rfl (by simp), hev (Real.sqrt_nonneg _) h₂,
     hev (Real.sqrt_nonneg _) h₄, hev (by positivity) h₈]
 
@@ -755,26 +756,26 @@ theorem eq_normalModeMotion_tetrahedronSpringMatrix {κ m : ℝ} (hκm : 0 ≤ �
     {u u' : ℝ → Fin 4 × Fin 3 → ℝ} (hu : ∀ t, HasDerivAt u (u' t) t)
     (hu' : ∀ t, HasDerivAt u' ((κ / (2 * m)) • (tetrahedronSpringMatrix *ᵥ u t)) t)
     {x₀ x₂ x₄ x₈ y₀ y₂ y₄ y₈ : Fin 4 × Fin 3 → ℝ}
-    (hx₀ : x₀ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0)
-    (hy₀ : y₀ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0)
-    (hx₂ : x₂ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2))
-    (hy₂ : y₂ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2))
-    (hx₄ : x₄ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4))
-    (hy₄ : y₄ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4))
-    (hx₈ : x₈ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8))
-    (hy₈ : y₈ ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8))
+    (hx₀ : x₀ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0)
+    (hy₀ : y₀ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0)
+    (hx₂ : x₂ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2))
+    (hy₂ : y₂ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2))
+    (hx₄ : x₄ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4))
+    (hy₄ : y₄ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4))
+    (hx₈ : x₈ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8))
+    (hy₈ : y₈ ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8))
     (h₀ : u 0 = x₀ + x₂ + x₄ + x₈) (h₀' : u' 0 = y₀ + y₂ + y₄ + y₈) (t : ℝ) :
     u t = x₀ + t • y₀ + normalModeMotion √(κ / m) x₂ y₂ t +
       normalModeMotion √(2 * κ / m) x₄ y₄ t + normalModeMotion (2 * √(κ / m)) x₈ y₈ t := by
   let A : (Fin 4 × Fin 3 → ℝ) →L[ℝ] Fin 4 × Fin 3 → ℝ :=
-    LinearMap.toContinuousLinearMap (Matrix.toLin' ((κ / (2 * m)) • tetrahedronSpringMatrix))
+    LinearMap.toContinuousLinearMap (((κ / (2 * m)) • tetrahedronSpringMatrix).mulVecLin)
   have hA (v : Fin 4 × Fin 3 → ℝ) : A v = (κ / (2 * m)) • (tetrahedronSpringMatrix *ᵥ v) := by
     simp [A]
   -- An eigenvector of `H` for `μ` is an eigenvector of `A` for `-ω²` when `ω² = -(κ / (2m)) μ`.
   have key {μ ω : ℝ} {v : Fin 4 × Fin 3 → ℝ}
-      (hv : v ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ)
+      (hv : v ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin μ)
       (hω : ω ^ 2 = -(κ / (2 * m) * μ)) : A v = -(ω ^ 2) • v := by
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hv
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply] at hv
     rw [hA, hv, smul_smul, hω, neg_neg]
   obtain ⟨h₁, h₂, h₃⟩ := sq_frequencies_tetrahedron hκm
   have h := eq_sum_normalModeMotion (A := A) (ω := ![0, √(κ / m), √(2 * κ / m), 2 * √(κ / m)])

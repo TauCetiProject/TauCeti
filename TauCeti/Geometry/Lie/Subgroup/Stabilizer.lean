@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
 # Stabilizers of smooth actions and their Lie algebras
@@ -50,9 +52,16 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
+* `TauCeti.Lie.isotropy_fundamental_eq_of_stabilizer_eq`: the isotropy algebra depends only on the
+  stabilizer.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
   algebra `𝔤_x`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer`: in particular `dim G_x = dim 𝔤_x`.
+* `TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_fundamental_eq_zero`: a
+  left-invariant derivation lies in the Lie algebra of the kernel `⋂ₓ G_x` of the action exactly
+  when the fundamental vector field of its value at the identity vanishes.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`: the differential at `1` of the
+  inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
   exactly when the isotropy algebra is trivial.
 * `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
@@ -115,6 +124,15 @@ theorem mem_isotropy_fundamental_iff [CompleteSpace E'] {ξ : GroupLieAlgebra I 
     MulAction.mem_stabilizer_iff]
   exact mulInvariantExp_smul_smul_eq_iff.symm
 
+/-- **The isotropy algebra depends only on the stabilizer.** Two points with the same stabilizer
+have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_stabilizer_eq [CompleteSpace E'] {x y : M}
+    (hxy : MulAction.stabilizer G x = MulAction.stabilizer G y) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x =
+      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+  ext ξ
+  rw [mem_isotropy_fundamental_iff, mem_isotropy_fundamental_iff, hxy]
+
 /-- **Isotropy and closed one-parameter subgroups.** `ξ ∈ 𝔤_x` exactly when the closed
 one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`: the stabilizer is
 closed, so it contains `T_ξ` as soon as it contains every `exp (t ξ)`. -/
@@ -141,6 +159,21 @@ theorem lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E'] (h₁ : I.IsInteri
     leftInvariantDerivationLieEquivGroupLieAlgebra_apply, mem_isotropy_fundamental_iff]
   simp only [lieExp_eq_mulInvariantExp, map_smul]
 
+/-- **The Lie algebra of the kernel of an action.** For a smooth action of a Lie group `G`, a
+left-invariant derivation `D`, with value `ξ` at the identity, lies in the Lie algebra of the kernel
+`⋂ₓ G_x` of the action exactly when the fundamental vector field `ξ_M` vanishes. -/
+theorem _root_.TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_fundamental_eq_zero
+    [CompleteSpace E'] {D : LeftInvariantDerivation I G} :
+    D ∈ lieSubalgebraOfSubgroup (I := I) (MulAction.toPermHom G M).ker ↔
+      InfinitesimalAction.fundamental I G I' M (leftInvariantDerivationEquivGroupLieAlgebra
+        (I := I) (G := G) BoundarylessManifold.isInteriorPoint D) = 0 := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hK : IsClosed ((MulAction.toPermHom G M).ker : Set G) := isClosed_ker_toPermHom G M fun x ↦
+    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous
+  rw [← InfinitesimalAction.mem_ker_toLinearMap_iff,
+    InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff, mem_lieSubalgebraOfSubgroup hK]
+  simp [Equiv.Perm.ext_iff, lieExp_eq_mulInvariantExp]
+
 /-- **The dimension of the stabilizer.** The Lie algebra of `G_x` has the dimension of the
 isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}`. -/
 theorem finrank_lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E']
@@ -151,6 +184,31 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E']
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
   exact (e.toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
+
+omit [T2Space G] in
+/-- **The Lie algebra of the stabilizer maps onto the isotropy algebra.** For any embedded Lie
+subgroup structure on the stabilizer `G_x` with a finite-dimensional model, such as the one given
+by the closed-subgroup theorem, the differential at `1` of the inclusion `G_x → G` maps the Lie
+algebra of `G_x` onto `𝔤_x`. -/
+theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I (MulAction.stabilizer G x) F) :
+    let _ := d.chartedSpace
+    ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
+      ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := d.finiteDimensional
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange ⊢
+  rw [hrange, lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
+  -- Pushing forward along the Lie equivalence `e` undoes pulling back along it.
+  ext ξ
+  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  refine ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hξ ↦ ⟨e.symm ξ, ?_, ?_⟩⟩
+  · rwa [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, e.apply_symm_apply]
+  · rw [LieEquiv.coe_toLieHom, e.apply_symm_apply]
 
 /-- **Locally free points.** The stabilizer of `x` is discrete exactly when the isotropy algebra
 `𝔤_x` is trivial, that is, when `ξ ↦ ξ_M(x)` is injective

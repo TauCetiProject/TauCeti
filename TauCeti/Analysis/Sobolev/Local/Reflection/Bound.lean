@@ -361,8 +361,10 @@ theorem Wkp.exists_planarReflection_higherReflectionCoeff_norm_le {V : Opens ℂ
   have hC : C * ENNReal.ofReal ‖v‖ < ⊤ :=
     ENNReal.mul_lt_top (lt_top_iff_ne_top.2 (higherReflectionBound_ne_top _ _))
       ENNReal.ofReal_lt_top
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   obtain ⟨w, hw, -, hwn⟩ := Wkp.exists_value_iteratedGradient_ae_eq_of_chain (Omega := H) k
-    (h1.trans_lt hC) hf0 hfG (fun i hi => (h2 i hi).trans_lt hC)
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (h1.trans_lt hC)) hf0 hfG
+    (fun i hi => (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((h2 i hi).trans_lt hC))
   refine ⟨w, hwn.trans ?_, hw⟩
   calc _ ≤ C * ENNReal.ofReal ‖v‖ + ∑ _ ∈ Finset.range (k + 1), C * ENNReal.ofReal ‖v‖ :=
         add_le_add h1 (Finset.sum_le_sum fun i hi => h2 i (Finset.mem_range_succ_iff.1 hi))

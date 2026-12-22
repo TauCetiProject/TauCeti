@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -18,9 +20,9 @@ import TauCeti.RingTheory.TensorProduct.IsIntegral
 # Extension of scalars of multivariate polynomials
 
 Under the identification `A ⊗[R] R[X_σ] ≃ A[X_σ]` of `MvPolynomial.algebraTensorAlgEquiv`, the
-power `(u - a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
-tensor `∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
-linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = t`,
+power `(u + a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
+tensor `∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
+linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = -t`,
 coefficient functionals extract individual terms: the coefficient of `tⁿ` in `(u - t v) ^ i`
 is `(-1)ⁿ (i choose n) uⁱ⁻ⁿ vⁿ`.
 
@@ -39,8 +41,11 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 
 ## Main declarations
 
+* `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
+* `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
+  scalar extensions on arbitrary tensors.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
-  `(u - a v) ^ i` on the tensor side.
+  `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
   are equal.
 * `MvPolynomial.tensorEquivSum_tmul_one`, `MvPolynomial.tensorEquivSum_one_tmul`:
@@ -58,21 +63,58 @@ open scoped TensorProduct
 
 namespace MvPolynomial
 
+/-- Extending the coefficients of multivariate polynomials realizes base change
+along any homomorphism of commutative semirings. -/
+theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+    IsBaseChange A (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap := by
+  let polynomialAlgebra := MvPolynomial.algebraMvPolynomial (σ := σ) (R := R) (S := A)
+  have hmap : (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap =
+      (IsScalarTower.toAlgHom R (MvPolynomial σ R) (MvPolynomial σ A)).toLinearMap := by
+    apply LinearMap.ext
+    intro p
+    simp only [AlgHom.toLinearMap_apply, mapAlgHom_apply, IsScalarTower.toAlgHom_apply,
+      MvPolynomial.algebraMap_def, Algebra.toRingHom_ofId]
+  rw [hmap]
+  exact Algebra.IsPushout.out (R := R) (S := A) (R' := MvPolynomial σ R) (S' := MvPolynomial σ A)
+
+
+section LinearMap
+
+open TensorProduct
+
+variable {R S σ δ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  (f : MvPolynomial σ R →ₗ[R] (δ → R)) (g : MvPolynomial σ S →ₗ[S] (δ → S))
+  (h : ∀ p i, g (map (algebraMap R S) p) i = algebraMap R S (f p i))
+include h
+
+/-- For compatible polynomial linear maps with scalar-valued coordinates, evaluation after
+changing coefficients agrees with tensoring the original linear map and taking a coordinate. -/
+theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) (i : δ) :
+    g (algebraTensorAlgEquiv R S x) i =
+      TensorProduct.rid R S (piRightHom R S S (fun _ : δ ↦ R) (f.baseChange S x) i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s p =>
+    rw [algebraTensorAlgEquiv_tmul, map_smul, Pi.smul_apply, h, LinearMap.baseChange_tmul,
+      piRightHom_tmul, TensorProduct.rid_tmul, smul_eq_mul, Algebra.smul_def, mul_comm]
+  | add x y hx hy =>
+    simp only [map_add, Pi.add_apply, hx, hy]
+
+end LinearMap
+
 section Binomial
 
-variable {R : Type*} [CommRing R] {σ : Type*} {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type*} [CommSemiring R] {σ : Type*} {A : Type*} [CommSemiring A] [Algebra R A]
 
-/-- The binomial expansion of `(u - a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
-`∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
+/-- The binomial expansion of `(u + a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
+`∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
 theorem algebraTensorAlgEquiv_sum_tmul_pow_mul_pow (a : A) (u v : MvPolynomial σ R) (i : ℕ) :
     algebraTensorAlgEquiv R A
-        (∑ l ∈ Finset.range (i + 1),
-          (((-1) ^ l * (i.choose l : R)) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
-      (map (algebraMap R A) u - C a * map (algebraMap R A) v) ^ i := by
-  rw [sub_eq_neg_add, add_pow, map_sum]
+        (∑ l ∈ Finset.range (i + 1), ((i.choose l : R) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
+      (map (algebraMap R A) u + C a * map (algebraMap R A) v) ^ i := by
+  rw [add_comm (map _ u), add_pow, map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [algebraTensorAlgEquiv_tmul, smul_eq_C_mul, Algebra.smul_def]
-  simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+  simp only [map_mul, map_pow, map_natCast]
   ring
 
 end Binomial

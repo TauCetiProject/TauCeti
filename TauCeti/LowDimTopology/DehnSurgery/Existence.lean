@@ -78,7 +78,7 @@ variable {ι : Type} {E : Type} [TopologicalSpace E]
 
 /-- The boundary inclusion `S¹ × S¹ → D² × S¹` of a solid torus, as a map of `TopCat`. -/
 private abbrev boundaryInclusionHom : TopCat.of (Circle × Circle) ⟶ TopCat.of SolidTorus :=
-  TopCat.ofHom ⟨SolidTorus.boundaryInclusion, SolidTorus.isEmbedding_boundaryInclusion.continuous⟩
+  TopCat.ofHom SolidTorus.boundaryInclusionContinuousMap
 
 private theorem isClosedEmbedding_boundaryInclusionHom :
     IsClosedEmbedding boundaryInclusionHom :=

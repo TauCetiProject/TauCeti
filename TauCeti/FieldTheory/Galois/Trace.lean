@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -25,6 +26,10 @@ file states the first for an abstract finite Galois group and records consequenc
 
 * `IsGaloisGroup.algebraMap_trace_eq_sum`: for a finite Galois group `G` of `L/K`, the trace of
   `x` is the sum of the `g • x` over `g : G`.
+* `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
+  cyclic Galois extension is the sum of the powers of a generator.
+* `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
+  trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
   for `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the fibre of `f` over `σ`
   is the coset `σ.liftNormal M · Gal(M/L)`, so a product over it is a product over `Gal(M/L)`.
@@ -58,6 +63,48 @@ theorem algebraMap_trace_eq_sum (x : L) :
 
 end IsGaloisGroup
 
+namespace Algebra
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- In a Galois extension `L/K`, the trace of an `x` negated by an automorphism `τ` of
+order two vanishes: the automorphisms `g` and `g τ` pair off and `g x + (g τ) x = 0`. In
+characteristic two this says that `τ`-fixed elements have trace zero. Both hypotheses on `τ` are
+needed in characteristic two, for `τ = 1` on `L = K = 𝔽₂` and for the Frobenius of `𝔽₈/𝔽₂`, of
+order three, each with `x = 1`. -/
+theorem trace_eq_zero_of_apply_eq_neg [IsGalois K L] {τ : Gal(L/K)} (hτ : τ ≠ 1)
+    (hττ : τ * τ = 1) {x : L} (hx : τ x = -x) : trace K L x = 0 := by
+  by_cases hfin : FiniteDimensional K L
+  swap
+  · rw [trace_eq_zero_of_not_exists_basis K fun ⟨_, ⟨b⟩⟩ ↦ hfin (Module.Finite.of_basis b),
+      LinearMap.zero_apply]
+  refine FaithfulSMul.algebraMap_injective K L ?_
+  rw [trace_eq_sum_automorphisms, map_zero]
+  refine Finset.sum_involution (fun g _ ↦ g * τ) (fun g _ ↦ ?_) (fun g _ _ ↦ ?_)
+    (fun _ _ ↦ Finset.mem_univ _) (fun g _ ↦ by rw [mul_assoc, hττ, mul_one])
+  · rw [AlgEquiv.mul_apply, hx, map_neg, add_neg_cancel]
+  · simpa using hτ
+
+end Algebra
+
+namespace AlgEquiv
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+
+/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
+theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
+    (hσ : orderOf σ = Module.finrank K L) (x : L) :
+    algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
+  classical
+  have htop : Subgroup.zpowers σ = ⊤ := by
+    apply Subgroup.eq_top_of_card_eq
+    rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
+  rw [trace_eq_sum_automorphisms, ← hσ]
+  exact (TauCeti.sum_range_orderOf_eq_sum σ (fun g ↦ htop ▸ Subgroup.mem_top g)
+    (fun τ ↦ τ x)).symm
+
+end AlgEquiv
+
 namespace MonoidHom
 
 variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
@@ -82,7 +129,7 @@ theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDime
     rw [hf, h, AlgEquiv.one_apply]
   -- the kernel of `f` is `Gal(M/L)`, viewed inside `Gal(M/K)`
   let e : f.ker ≃ Gal(M/L) :=
-    { toFun t := AlgEquiv.ofRingEquiv (f := (t : Gal(M/K)).toRingEquiv) ((hker _).1 t.property)
+    { toFun t := AlgEquiv.ofCommutes (t : Gal(M/K)).toRingEquiv ((hker _).1 t.property)
       invFun τ := ⟨τ.restrictScalars K, (hker _).2 τ.commutes⟩
       left_inv _ := Subtype.ext <| AlgEquiv.ext fun _ ↦ rfl
       right_inv _ := AlgEquiv.ext fun _ ↦ rfl }

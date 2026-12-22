@@ -114,7 +114,7 @@ private theorem trivialEquiv_μ_comp_map_comp_η_tmul {A B : FDRep k G} (f : A �
         ((μ (ofFDRep k G) A B ≫ (ofFDRep k G).map f ≫ η (ofFDRep k G)).hom.hom (tmul k k[G] a b)) =
       f.hom.hom.hom (ofFDRepLinearEquiv A a ⊗ₜ ofFDRepLinearEquiv B b) := by
   simp only [hom_hom_comp, LinearMap.comp_apply, ofFDRep_η_hom_hom, ofFDRep_μ_hom_hom,
-    LinearEquiv.coe_coe, ofFDRepUnitEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, ofFDRepUnitEquiv_symm_apply, LinearEquiv.apply_symm_apply]
   rw [ofFDRepLinearEquiv_ofFDRep_map_apply, ofFDRepLinearEquiv_ofFDRepTensorEquiv_tmul]
 
 /-- The comparison `(ofFDRep k G).obj Vᘁ ≅ ((ofFDRep k G).obj V)ᘁ` between the image of the dual

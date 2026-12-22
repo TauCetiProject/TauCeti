@@ -179,7 +179,7 @@ lemma trace_smul_basis (p q : R[X]) :
       2 * p - q * (C W.a₁ * X + C W.a₃) := by
   simp_rw [Algebra.trace_eq_matrix_trace (CoordinateRing.basis W), Matrix.trace_fin_two,
     Algebra.leftMulMatrix_eq_repr_mul, basis_zero, mul_one, basis_one, smul_basis_mul_Y, map_add,
-    Finsupp.add_apply, map_smul, Finsupp.smul_apply, ← basis_zero, ← basis_one,
+    add_apply, map_smul, smul_apply, ← basis_zero, ← basis_one,
     Module.Basis.repr_self_apply, ite_eq_left, one_ne_zero, zero_ne_one, ite_false, smul_eq_mul]
   ring1
 

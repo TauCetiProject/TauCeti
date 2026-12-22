@@ -11,7 +11,12 @@ public import Mathlib.Topology.LocallyConstant.Basic
 # Locally constant functions with discrete codomain
 
 For a discrete codomain, locally constant functions are exactly continuous maps:
-`LocallyConstant.equivContinuousMap`.
+`LocallyConstant.equivContinuousMap`. More generally a continuous map to a `T₁` space whose range
+is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
+is then a finite, hence discrete, subspace. A function on a subset that near each of its points
+agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+Extension by one (or by zero) along an open embedding with closed range preserves local constancy
+(`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
 -/
 
 public section
@@ -50,3 +55,63 @@ theorem toContinuousMap_equivContinuousMap_symm {X Y : Type*} [TopologicalSpace 
   (rfl)
 
 end LocallyConstant
+
+namespace IsLocallyConstant
+
+/-- If precomposition with an open map makes a function locally constant, then the function
+is constant on an open neighbourhood of every point in the image. -/
+theorem exists_open_of_comp_of_isOpenMap {A B C : Type*} [TopologicalSpace A]
+    [TopologicalSpace B] (g : A → B) (d : B → C) (hg : IsOpenMap g) (x : A)
+    (hd : IsLocallyConstant (d ∘ g)) :
+    ∃ s : Set B, IsOpen s ∧ g x ∈ s ∧ ∀ y ∈ s, d y = d (g x) := by
+  refine ⟨g '' {v | (d ∘ g) v = (d ∘ g) x}, hg _ (hd.isOpen_fiber _), ⟨x, rfl, rfl⟩, ?_⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact hv
+
+/-- A function that is constant on the fibers of a locally constant function is locally
+constant. -/
+theorem of_factorsThrough {X Y Z : Type*} [TopologicalSpace X] {f : X → Y} {g : X → Z}
+    (hf : IsLocallyConstant f) (h : g.FactorsThrough f) : IsLocallyConstant g := by
+  refine (iff_eventually_eq _).2 fun x ↦ ?_
+  filter_upwards [hf.eventually_eq x] with y hy
+  exact h hy
+
+/-- A continuous map to a `T₁` space with finite range is locally constant. -/
+theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [T1Space Y] {f : X → Y} (hf : Continuous f) (hfin : (Set.range f).Finite) :
+    IsLocallyConstant f := by
+  refine iff_isOpen_fiber.2 fun y ↦ ?_
+  -- The fibre over `y` is the complement of the preimage of the finite, hence closed, set
+  -- `range f \ {y}`.
+  have hfib : f ⁻¹' {y} = (f ⁻¹' (Set.range f \ {y}))ᶜ := by
+    ext x
+    simp
+  rw [hfib]
+  exact (hfin.sdiff.isClosed.preimage hf).isOpen_compl
+
+open scoped Topology in
+/-- A function on a subset `s` is locally constant when, near each point `x` of `s` in the ambient
+space, it takes the value it has at `x` at every point of `s`. -/
+theorem of_eventually_subtype {X Y : Type*} [TopologicalSpace X] {s : Set X} {g : s → Y}
+    (h : ∀ x : s, ∀ᶠ y in 𝓝 (x : X), ∀ hy : y ∈ s, g ⟨y, hy⟩ = g x) : IsLocallyConstant g :=
+  (iff_eventually_eq g).2 fun x ↦ by
+    rw [nhds_subtype]
+    exact ((h x).comap Subtype.val).mono fun y hy ↦ hy y.property
+
+/-- Extension by one along an open embedding with closed range preserves local constancy. -/
+@[to_additive /-- Extension by zero along an open embedding with closed range preserves local
+constancy. -/]
+theorem extend_one {X Y C : Type*} [TopologicalSpace X] [TopologicalSpace Y] [One C]
+    {e : X → Y} {g : X → C} (hg : IsLocallyConstant g) (he : Topology.IsOpenEmbedding e)
+    (hc : IsClosed (Set.range e)) : IsLocallyConstant (Function.extend e g 1) := by
+  refine (iff_eventually_eq _).mpr fun x ↦ ?_
+  by_cases hx : x ∈ Set.range e
+  · obtain ⟨y, rfl⟩ := hx
+    obtain ⟨U, hU, hyU, hconst⟩ := (iff_exists_open g).mp hg y
+    filter_upwards [(he.isOpenMap U hU).mem_nhds (Set.mem_image_of_mem e hyU)]
+    rintro _ ⟨z, hz, rfl⟩
+    rw [he.injective.extend_apply, he.injective.extend_apply, hconst z hz]
+  · filter_upwards [hc.isOpen_compl.mem_nhds hx] with z hz
+    simp only [Function.extend_apply' _ _ _ hz, Function.extend_apply' _ _ _ hx, Pi.one_apply]
+
+end IsLocallyConstant

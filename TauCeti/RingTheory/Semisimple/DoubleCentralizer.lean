@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.RingTheory.SimpleRing.Basic
-public import TauCeti.LinearAlgebra.End.Centralizer
+public import TauCeti.LinearAlgebra.End.Centralizer.Basic
 public import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
@@ -150,7 +150,7 @@ noncomputable def algEquivEndEnd (K : Type*) [CommSemiring K] [Algebra K R] [Mod
     [IsScalarTower K R M] [IsSemisimpleModule R M] [FaithfulSMul R M]
     [Module.Finite (Module.End R M) M] :
     R ≃ₐ[K] Module.End (Module.End R M) M :=
-  AlgEquiv.ofRingEquiv (f := ringEquivEndEnd R M) fun k ↦ by
+  AlgEquiv.ofCommutes (e := ringEquivEndEnd R M) fun k ↦ by
     ext m
     rw [ringEquivEndEnd_apply, algebraMap_smul, Module.algebraMap_end_apply]
 

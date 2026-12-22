@@ -107,8 +107,8 @@ theorem Away.val_baseChangeMap (z : Away 𝒜 f) :
     (Away.baseChangeMap 𝒜 S f z).val =
       Localization.awayMap
         (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom f z.val := by
-  rw [Away.baseChangeMap, Away.map]
-  refine (val_map (TauCeti.GradedAlgebra.baseChangeMap S 𝒜) _ z).trans ?_
+  rw [Away.baseChangeMap]
+  refine (Away.val_map (TauCeti.GradedAlgebra.baseChangeMap S 𝒜) f z).trans ?_
   simp only [TauCeti.GradedAlgebra.baseChangeMap_toRingHom,
     Localization.awayMap, IsLocalization.Away.map]
   -- Both targets compute to localization away from `1 ⊗ₜ[R] f`; the powers witnesses are proofs.

@@ -136,7 +136,7 @@ class of every point of the level. -/
 @[elab_as_elim]
 protected theorem inductionOn {motive : DelzantQuotient i u c → Prop} (q : DelzantQuotient i u c)
     (h : ∀ x, motive (mk x)) : motive q :=
-  Quotient.inductionOn' q h
+  Quotient.inductionOn q h
 
 /-- Two points of the level have the same class exactly when they differ by an element of the
 kernel torus. -/

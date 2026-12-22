@@ -52,7 +52,9 @@ the forgetful naturality below, lives in `TauCeti.Topology.Homeomorph.Congr`.
 * `Diffeomorph.diffCongr_refl`: conjugating by the identity is the identity isomorphism.
 * `Diffeomorph.diffCongr_trans`: `diffCongr` turns `Diffeomorph.trans` into
   `MulEquiv.trans`, so it is functorial on the groupoid of diffeomorphisms.
-* `Diffeomorph.diffCongr_symm`: the inverse isomorphism conjugates by `e.symm`.
+* `Diffeomorph.diffCongr_symm`: the inverse isomorphism conjugates by `e.symm`, so conjugating
+  by `e` and by `e.symm` cancel (`Diffeomorph.diffCongr_diffCongr_symm`,
+  `Diffeomorph.diffCongr_symm_diffCongr`).
 * `Diffeomorph.toHomeomorphHom_comp_diffCongr` and
   `Diffeomorph.toPerm_comp_diffCongr`: naturality of `diffCongr` against the forgetful
   homomorphisms `toHomeomorphHom` and `toPerm`, as commutative squares of group homomorphisms
@@ -130,6 +132,18 @@ theorem diffCongr_trans (e : M ≃ₘ^n⟮I, J⟯ N) (e' : N ≃ₘ^n⟮J, K⟯ 
 theorem diffCongr_symm (e : M ≃ₘ^n⟮I, J⟯ N) : (diffCongr e).symm = diffCongr e.symm := by
   ext ψ x
   rfl
+
+/-- Conjugating by `e.symm` and then by `e` cancels: `e ∘ (e⁻¹ ∘ ψ ∘ e) ∘ e⁻¹ = ψ`. -/
+@[simp]
+theorem diffCongr_diffCongr_symm (e : M ≃ₘ^n⟮I, J⟯ N) (ψ : N ≃ₘ^n⟮J, J⟯ N) :
+    diffCongr e (diffCongr e.symm ψ) = ψ := by
+  rw [← diffCongr_symm, MulEquiv.apply_symm_apply]
+
+/-- Conjugating by `e` and then by `e.symm` cancels: `e⁻¹ ∘ (e ∘ φ ∘ e⁻¹) ∘ e = φ`. -/
+@[simp]
+theorem diffCongr_symm_diffCongr (e : M ≃ₘ^n⟮I, J⟯ N) (φ : M ≃ₘ^n⟮I, I⟯ M) :
+    diffCongr e.symm (diffCongr e φ) = φ := by
+  rw [← diffCongr_symm, MulEquiv.symm_apply_apply]
 
 /-- Naturality of `diffCongr` against the forgetful homomorphism to self-homeomorphisms, as a
 commutative square of group homomorphisms: conjugating diffeomorphisms by `e` and then forgetting

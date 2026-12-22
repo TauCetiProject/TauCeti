@@ -37,6 +37,7 @@ descent instead goes through the monoid congruence `Con.ker` and
   `ClassGroup.relNorm_comp_extendedHom` the same statement as an identity of monoid homomorphisms.
   The extension direction is Mathlib's `ClassGroup.extendedHom`; the composite itself is the
   source's `ClassGroup.relNorm_comp_map`, respelt against it.
+* `ClassGroup.relNorm_relNorm`: the relative norm is transitive along a tower of extensions.
 
 ## Provenance
 
@@ -162,5 +163,19 @@ theorem relNorm_comp_extendedHom :
     (relNorm R).comp (ClassGroup.extendedHom R S) = powMonoidHom (Module.finrank R S) := by
   ext c
   rw [MonoidHom.comp_apply, powMonoidHom_apply, relNorm_extendedHom]
+
+/-- **Transitivity of the relative norm on class groups**: for a tower `R → T → S` of finite
+torsion-free extensions of Dedekind domains, norming from `S` to `T` and then from `T` to `R` is
+norming from `S` to `R`. This is Mathlib's `Ideal.relNorm_relNorm` on ideal classes. -/
+@[simp]
+theorem relNorm_relNorm (T : Type*) [CommRing T] [IsDedekindDomain T] [Algebra R T] [Algebra T S]
+    [IsScalarTower R T S] [Module.Finite R T] [Module.Finite T S] [Module.IsTorsionFree R T]
+    [Module.IsTorsionFree T S] (c : ClassGroup S) :
+    relNorm R (relNorm T c) = relNorm R c := by
+  obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective c
+  simp only [relNorm_mk0]
+  congr 1
+  ext1
+  simp only [Ideal.coe_relNorm0, Ideal.relNorm_relNorm]
 
 end ClassGroup

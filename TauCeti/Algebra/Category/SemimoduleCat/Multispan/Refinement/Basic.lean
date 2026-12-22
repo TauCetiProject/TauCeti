@@ -143,7 +143,6 @@ theorem restrictSections_sectionsPullback
   ext ⟨j, a⟩
   simp only [(D.index I).restrictSections_apply, D.sectionsPullback_apply_right I,
     D.compatibleMap_apply I, I.restrictSections_apply]
-  rfl
 
 /-- Chamber restriction and subdivision pullback commute as linear maps. -/
 theorem restrictSections_comp_sectionsPullback :
@@ -294,7 +293,6 @@ theorem mem_range_sectionsPullback_iff [∀ b, Nonempty (D.faces b)]
   constructor
   · rintro ⟨s, rfl⟩ j c d
     simp only [D.sectionsPullback_apply_right I]
-    rfl
   · exact D.exists_sectionsPullback_eq_of_chambers_eq I hinj y
 
 /-- If every face has a copy, identity graphs are connected and old spans are

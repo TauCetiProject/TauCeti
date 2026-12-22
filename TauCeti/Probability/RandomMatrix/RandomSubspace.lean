@@ -588,10 +588,8 @@ private theorem measureReal_exists_mem_orthogonal_span_ne_leastCommonDenominator
     exact (hasLaw_map (measurable_id.const_mul 2).aemeasurable).fun_comp (hν r j)
   -- The law of `2 A r j` gives mass at most `1 - b` to open intervals of length `2`.
   have hBb (j : {j // j ≠ i}) (v : ℝ) : ((ν j).map (2 * ·)).real (ball v 1) ≤ 1 - b := by
-    rw [← (hBν j r₀).map_eq]
-    simp only [hBe]
     refine (((hA r₀ j).mono (le_add_of_nonneg_right zero_le_one)).measureReal_map_two_mul_ball_le
-      (hmom r₀ j) v).trans ?_
+      (hν r₀ j) (hmom r₀ j) v).trans ?_
     push_cast
     linarith
   -- The entries of `B` are sub-Gaussian with variance proxy `4 K`.

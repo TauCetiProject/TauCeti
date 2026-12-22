@@ -24,8 +24,10 @@ coordinate `t`, through the radial diffeomorphism
 `Φ : ℝ × S*M → T*M \ 0`, `Φ(t, z) = eᵗ z`
 
 (`TauCeti.CotangentBundle.cosphereSymplectizationDiffeomorph`). Its inverse sends a nonzero
-covector `q` to `(log ‖q‖, q / ‖q‖)`, so `r = eᵗ` is the norm of covectors. The punctured bundle
-does not depend on the metric; only `Φ` does.
+covector `q` to `(log ‖q‖, q / ‖q‖)`, so `r = eᵗ` is the norm of covectors, and `Φ(t, z)` lies in
+the unit codisc bundle `D*M` exactly when `t ≤ 0`
+(`TauCeti.CotangentBundle.coe_cosphereSymplectizationDiffeomorph_mem_codiscBundle_iff`). The
+punctured bundle does not depend on the metric; only `Φ` does.
 
 Since `Φ` multiplies a unit covector by `eᵗ` without moving its base point, it pulls `λ` back to
 `eᵗ λ|S*M`, the symplectization form `eᵗ α_g` of `TauCeti.SmoothForm.symplectization`
@@ -62,6 +64,8 @@ directly: the Liouville form is linear on fibres, so it pulls back along `(t, y)
 * `TauCeti.CotangentBundle.coe_cosphereSymplectizationDiffeomorph_apply`,
   `TauCeti.CotangentBundle.cosphereSymplectizationDiffeomorph_symm_apply`: the formulas for `Φ`
   and its inverse.
+* `TauCeti.CotangentBundle.coe_cosphereSymplectizationDiffeomorph_mem_codiscBundle_iff`: `Φ`
+  maps `(t, z)` into the unit codisc bundle exactly when `t ≤ 0`.
 * `TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_liouvilleForm`,
   `TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_neg_liouvilleForm`: `Φ`
   pulls `λ` and `-λ` back to `eᵗ α_g` and `eᵗ α_b`.
@@ -136,10 +140,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
 /-- The norm of `eᵗ z` is `eᵗ` for a unit covector `z`. -/
 private theorem norm_snd_radial (p : ℝ × cosphereBundle I M) :
     ‖(radial p).snd‖ = Real.exp p.1 := by
-  -- This is `norm_smul`; instance search does not find `NormSMulClass` for covectors of the
-  -- Riemannian fibre norm, so it is supplied from the `NormedSpace` instance.
-  rw [radial, expSMul_apply, ((NormedSpace.toNormSMulClass (𝕜 := ℝ)
-      (E := TangentSpace I p.2.val.proj →L[ℝ] ℝ)).norm_smul (Real.exp p.1) p.2.val.snd),
+  rw [radial, expSMul_apply, norm_smul_snd (Real.exp p.1) p.2.val,
     mem_cosphereBundle.1 p.2.property, mul_one, Real.norm_of_nonneg (Real.exp_pos p.1).le]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless]
@@ -172,10 +173,8 @@ private theorem radial_unradial (q : punctured I M) : radial (unradial q) = q.va
   have hq : 0 < ‖q.val.snd‖ := (norm_pos_iff (a := q.val.snd)).2 (mem_punctured.1 q.property)
   -- The radial map rescales the normalized covector `‖q‖⁻¹ • q` by `e^(log ‖q‖) = ‖q‖`.
   rw [radial, expSMul_apply]
-  refine CotangentBundle.ext (proj_normalize q.val) fun v ↦ ?_
-  simp only [unradial, snd_normalize, Real.exp_log hq]
-  exact congrArg (· v)
-    (NormedSpace.norm_smul_normalize (V := TangentSpace I q.val.proj →L[ℝ] ℝ) q.val.snd)
+  simp only [unradial, Real.exp_log hq]
+  exact mk_norm_smul_normalize q.val
 
 private theorem contMDiff_unradial :
     ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
@@ -232,6 +231,15 @@ symplectization is the norm of covectors. -/
 theorem norm_snd_cosphereSymplectizationDiffeomorph (p : ℝ × cosphereBundle I M) :
     ‖(cosphereSymplectizationDiffeomorph I M p).val.snd‖ = Real.exp p.1 :=
   norm_snd_radial p
+
+/-- **The radial diffeomorphism is the boundary collar of the unit codisc bundle.** The covector
+`eᵗ z` lies in the unit codisc bundle `D*M` exactly when `t ≤ 0`, so the radial diffeomorphism
+identifies `(-∞, 0] × S*M` with the nonzero covectors of `D*M`. -/
+theorem coe_cosphereSymplectizationDiffeomorph_mem_codiscBundle_iff
+    (p : ℝ × cosphereBundle I M) :
+    (cosphereSymplectizationDiffeomorph I M p : CotangentBundle I M) ∈ codiscBundle I M ↔
+      p.1 ≤ 0 := by
+  rw [mem_codiscBundle, norm_snd_cosphereSymplectizationDiffeomorph, Real.exp_le_one_iff]
 
 /-! ### Pullbacks of the Liouville and symplectic forms -/
 

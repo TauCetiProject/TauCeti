@@ -85,7 +85,8 @@ anything built here.
 * `TauCeti.YoungTableau.weylModule_eq_bot`: the Weyl module vanishes when the shape has more
   than `n` rows.
 * `TauCeti.YoungTableau.weylModule_eq_bot_iff`: the two directions combined, the vanishing
-  criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form.
+  criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form, and
+  `TauCeti.nontrivial_weylModuleOfShape_iff` the same criterion as nontriviality.
 * `TauCeti.YoungTableau.permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_eq_zero`:
   the symmetrizer kills a monomial basis vector that repeats a basis index on a column, and
   `...tensorPowerBasis_rowFilling_ne_zero`: it does not kill the one indexed by the row filling.
@@ -177,7 +178,7 @@ theorem weylRelabelRepEquiv_apply_coe (σ : Equiv.Perm (Fin μ.card)) (t : Young
     ((weylRelabelRepEquiv σ t x : (weylModule k n (relabel σ t)).toSubmodule) :
         ⨂[k]^μ.card (Fin n → k)) = permTensorAction k n μ.card σ x := by
   rw [weylRelabelRepEquiv, tensorPowerReindexEquiv_apply_coe, permTensorAction_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The Weyl modules of two tableaux of the same shape are isomorphic representations of
 `GL n k`: up to isomorphism the Weyl module depends only on the shape. -/
@@ -213,7 +214,7 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
     simp only [funext_iff, Fin.ext_iff, val_rowFilling, Equiv.Perm.inv_def]
   have hSNat : Nat.card (rowSubgroup t) = S.card := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hSNat, permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, Finset.sum_apply']
+  rw [hSNat, permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
   have hterm : ∀ σ ∈ (youngSymmetrizerOver k t).coeff.support,
       ((tensorPowerBasis k n μ.card).repr
           ((youngSymmetrizerOver k t).coeff σ •
@@ -222,7 +223,7 @@ private theorem repr_symmetrizer_tensorPowerBasis_eq_card_rowSubgroup (t : Young
     intro σ _
     rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_apply]
-    exact if_congr (hcond σ) rfl rfl
+    exact if_congr (eq_comm.trans (hcond σ)) rfl rfl
   rw [Finset.sum_congr rfl hterm]
   have hcoeff : ∀ σ ∈ rowSubgroup t, (youngSymmetrizerOver k t).coeff σ = 1 := by
     intro σ hσ
@@ -264,7 +265,7 @@ theorem permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_rowFilling_
     permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)
         (tensorPowerBasis k n μ.card (rowFilling t hn)) ≠ 0 := by
   intro h
-  exact repr_symmetrizer_tensorPowerBasis_ne_zero t hn (by rw [h, map_zero, Finsupp.zero_apply])
+  exact repr_symmetrizer_tensorPowerBasis_ne_zero t hn (by rw [h, map_zero, zero_apply])
 
 /-- The image under the Young symmetrizer of any monomial basis vector belongs to the Weyl
 module. -/
@@ -491,6 +492,14 @@ theorem weylModuleOfShape_eq_bot_iff [Nontrivial k] (μ : YoungDiagram) :
 theorem nontrivial_weylModuleOfShape [Nontrivial k] (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) :
     Nontrivial (weylModuleOfShape k n μ).toSubmodule :=
   YoungTableau.nontrivial_weylModule _ hn
+
+/-- The Weyl module of a shape is nontrivial exactly when the shape has at most `n` rows. -/
+theorem nontrivial_weylModuleOfShape_iff [Nontrivial k] (μ : YoungDiagram) :
+    Nontrivial (weylModuleOfShape k n μ).toSubmodule ↔ μ.colLen 0 ≤ n := by
+  refine ⟨fun h ↦ ?_, nontrivial_weylModuleOfShape k n μ⟩
+  by_contra! hn
+  exact Submodule.nontrivial_iff_ne_bot.mp h <| by
+    rw [(weylModuleOfShape_eq_bot_iff k n μ).mpr hn, Subrepresentation.toSubmodule_bot]
 
 end Shape
 

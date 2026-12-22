@@ -47,10 +47,7 @@ instance Amenable.affineEquiv {R : Type*} [CommRing R]
     (LinearMap.GeneralLinearGroup.generalLinearEquiv R R).symm.trans
       (Units.mapEquiv (RingEquiv.moduleEndSelf R).symm.toMulEquiv)
   have : Amenable (R ≃ₗ[R] R) := .of_injective e.toMonoidHom e.injective
-  refine .of_ker_le_range (AffineEquiv.constVAddHom R R) AffineEquiv.linearHom ?_
-  intro f hf
-  have hlinear : f.linear = 1 := MonoidHom.mem_ker.mp hf
-  refine ⟨Multiplicative.ofAdd (f 0), AffineEquiv.ext fun x => ?_⟩
-  simp [AffineEquiv.apply_eq_linear_add f x, hlinear, add_comm]
+  exact .of_ker_le_range (AffineEquiv.constVAddHom R R) AffineEquiv.linearHom
+    (AffineEquiv.ker_linearHom R R).le
 
 end TauCeti

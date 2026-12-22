@@ -45,12 +45,21 @@ namespace TauCeti.HopfIdeal
 
 variable {R H : Type*} [CommSemiring R] [CommRing H] [HopfAlgebra R H]
 
-/-- The quotient coaction regarded as a map over the coinvariant subalgebra. -/
-private noncomputable def coinvariantCoaction (I : HopfIdeal R H) :
+/-- The quotient coaction `h ↦ (id ⊗ π) (Δ h)` of `H ⧸ I` on `H`, regarded as a map of algebras
+over the coinvariant subalgebra. -/
+noncomputable def coinvariantCoaction (I : HopfIdeal R H) :
     H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal) where
   toRingHom := ((Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)).comp
     (Bialgebra.comulAlgHom R H)).toRingHom
   commutes' b := mem_coinvariants_iff.mp b.property
+
+/-- The quotient coaction over the coinvariants comultiplies and projects the right tensor factor
+to the quotient. -/
+@[simp]
+theorem coinvariantCoaction_apply (I : HopfIdeal R H) (h : H) :
+    I.coinvariantCoaction h = Algebra.TensorProduct.map (AlgHom.id R H)
+      (Ideal.Quotient.mkₐ R I.toIdeal) (Coalgebra.comul (R := R) h) :=
+  (rfl)
 
 /-- The canonical map for a Hopf quotient, with the tensor product balanced over
 the coinvariant subalgebra. It is linear over the first copy of `H`. -/
@@ -117,7 +126,8 @@ private theorem canonicalMap_injective_of_le_span [Module.Flat R H] (I : HopfIde
   let σ := HopfAlgebra.tensorShearMulRight (R := R) (H := H)
   let q := mapOfCompatibleSMul B R R H H
   -- Undoing the shear and balancing over `B` kills `H ⊗ I`.
-  have hker : Ideal.rightTensorIdeal R H I.toIdeal ≤ RingHom.ker (q.comp σ.symm.toAlgHom) := by
+  have hker : Ideal.rightTensorIdeal R H I.toIdeal ≤
+      RingHom.ker (q.comp σ.symm.toAlgHom : H ⊗[R] H →+* H ⊗[B] H) := by
     rw [Ideal.rightTensorIdeal_le_iff]
     refine hI.trans (Ideal.span_le.mpr ?_)
     rintro b ⟨hb, hb0⟩
@@ -139,7 +149,7 @@ private theorem canonicalMap_injective_of_le_span [Module.Flat R H] (I : HopfIde
       exact hq w
     apply Ideal.mem_comap.mpr
     apply RingHom.mem_ker.mpr
-    rw [AlgHom.comp_apply]
+    rw [RingHom.coe_coe, AlgHom.comp_apply]
     have hinclude : includeRight.toRingHom b = (1 : H) ⊗ₜ[R] b := by
       exact (congrFun (AlgHom.coe_toRingHom includeRight) b).trans
         (Algebra.TensorProduct.includeRight_apply (R := R) (A := H) b)

@@ -78,7 +78,8 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure {K : Set E}
     let U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) :=
       ⋂ f ∈ p.2 ∪ t p.1, {ψ | ‖ψ f - φ f‖ < 1 / ((n : ℝ) + 1)}
     have hU : IsOpen U := isOpen_biInter_finset fun f _ ↦
-      isOpen_lt ((WeakDual.eval_continuous f).sub continuous_const).norm continuous_const
+      isOpen_lt ((WeakDual.continuous_eval continuous_id f).sub continuous_const).norm
+        continuous_const
     have hφU : φ ∈ U := by
       simp only [U, mem_iInter, mem_ofPred_eq, sub_self, norm_zero]
       intro f _
@@ -105,7 +106,7 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure {K : Set E}
       have hf' : f ∈ (p m).2 := hmono₂ hm
         (by simpa only [hp] using Finset.mem_union_right (p n).2 hf)
       exact (happly m (p m) f (Finset.mem_union_left _ hf')).le
-    have h₁ := ((WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).tendsto
+    have h₁ := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f).tendsto
       (toWeakSpace 𝕜 E x)).comp hlim
     have h₂ := happrox.comp hσ.tendsto_atTop
     have : f x - Φ f = 0 := tendsto_nhds_unique (h₁.sub_const (Φ f)) h₂

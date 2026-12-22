@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.Topology.Constructions
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Raw Weil–Deligne parameters
@@ -41,6 +42,8 @@ are in `TauCeti.RepresentationTheory.WeilDeligne.Unramified`.
   isomorphisms, extending Mathlib's `Representation.IntertwiningMap` and
   `Representation.Equiv`.
 * `TauCeti.WeilDeligneParameter.transport`: transport along a linear equivalence.
+* `TauCeti.WeilDeligneParameter.castQ`: transport along an equality `q = q'` of Frobenius
+  scalings, keeping the action and the monodromy.
 
 ## Main results
 
@@ -49,7 +52,8 @@ are in `TauCeti.RepresentationTheory.WeilDeligne.Unramified`.
 * `TauCeti.WeilDeligneParameter.Iso.eq_transport`: an isomorphism `D ≅ D'` exhibits `D'` as the
   transport of `D` along its underlying linear equivalence.
 * `TauCeti.WeilDeligneParameter.Iso.isFrobeniusSemisimple_iff`: Frobenius semisimplicity is
-  invariant under isomorphism.
+  invariant under isomorphism, and
+  `TauCeti.WeilDeligneParameter.Hom.isFrobeniusSemisimple_of_injective`: it passes to subobjects.
 
 ## References
 
@@ -93,6 +97,13 @@ variable {E W V V' V'' V''' : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V''] [Module E V''] [AddCommGroup V'''] [Module E V''']
   {deg : W →* Multiplicative ℤ} {q : ℕ}
 
+/-- Two parameters with the same Weil action, as homomorphisms to the general linear group, and the
+same monodromy are equal. -/
+theorem ext_toHomUnits {D D' : WeilDeligneParameter E W V deg q}
+    (hr : ∀ w, D.r.toHomUnits w = D'.r.toHomUnits w) (hN : D.N = D'.N) : D = D' :=
+  WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simpa only [MonoidHom.coe_toHomUnits] using congrArg Units.val (hr w)) hN
+
 /-- For a continuous degree map, a homomorphism factoring through the degree has open kernel,
 because `Multiplicative ℤ` is discrete. -/
 theorem isOpen_ker_comp_deg {G : Type*} [MulOneClass G] (hdeg : Continuous deg)
@@ -110,6 +121,13 @@ theorem r_mul_N (D : WeilDeligneParameter E W V deg q) (w : W) :
 theorem r_apply_N_apply (D : WeilDeligneParameter E W V deg q) (w : W) (v : V) :
     D.r w (D.N v) = (q : E) ^ (deg w).toAdd • D.N (D.r w v) :=
   LinearMap.congr_fun (D.r_mul_N w) v
+
+/-- The conjugation relation in the form `N (r(w) v) = q ^ (-deg w) • r(w) (N v)`. -/
+theorem N_apply_r_apply (D : WeilDeligneParameter E W V deg q) (w : W) (v : V) :
+    D.N (D.r w v) = (q : E) ^ (-(deg w).toAdd) • D.r w (D.N v) := by
+  have h := D.r_apply_N_apply w⁻¹ (D.r w v)
+  rw [Representation.inv_self_apply, map_inv deg w, toAdd_inv] at h
+  rw [← Representation.self_inv_apply D.r w (D.N (D.r w v)), h, map_smul]
 
 /-- **Frobenius semisimplicity**: every element of the Weil group of nonzero degree acts
 semisimply (Deligne 1973, §§8.5–8.6, p. 570). -/
@@ -230,7 +248,131 @@ theorem comp_assoc (f : Hom D'' D''') (g : Hom D' D'') (h : Hom D D') :
   ext1
   simp [LinearMap.comp_assoc]
 
+/-- **Frobenius semisimplicity passes to subobjects**: a parameter with an injective morphism to a
+Frobenius-semisimple parameter is Frobenius semisimple. -/
+theorem isFrobeniusSemisimple_of_injective (f : Hom D D') (hf : Function.Injective f)
+    (hD' : D'.IsFrobeniusSemisimple) : D.IsFrobeniusSemisimple :=
+  fun w hw ↦ (hD'.isSemisimple hw).of_injective f.toLinearMap hf (f.comp_r w)
+
 end Hom
+
+/-! ### The additive group of morphisms -/
+
+namespace Hom
+
+variable {D : WeilDeligneParameter E W V deg q} {D' : WeilDeligneParameter E W V' deg q}
+  {D'' : WeilDeligneParameter E W V'' deg q}
+
+instance instZero : Zero (Hom D D') :=
+  ⟨⟨0, by ext; simp⟩⟩
+
+instance instAdd : Add (Hom D D') :=
+  ⟨fun f g ↦ ⟨f.toIntertwiningMap + g.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instNeg : Neg (Hom D D') :=
+  ⟨fun f ↦ ⟨-f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSub : Sub (Hom D D') :=
+  ⟨fun f g ↦ ⟨f.toIntertwiningMap - g.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSMulNat : SMul ℕ (Hom D D') :=
+  ⟨fun n f ↦ ⟨n • f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSMulInt : SMul ℤ (Hom D D') :=
+  ⟨fun n f ↦ ⟨n • f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+@[simp]
+theorem coe_zero : ⇑(0 : Hom D D') = 0 :=
+  rfl
+
+@[simp]
+theorem coe_add (f g : Hom D D') : ⇑(f + g) = f + g :=
+  rfl
+
+@[simp]
+theorem coe_neg (f : Hom D D') : ⇑(-f) = -f :=
+  rfl
+
+@[simp]
+theorem coe_sub (f g : Hom D D') : ⇑(f - g) = f - g :=
+  rfl
+
+@[simp]
+theorem coe_nsmul (n : ℕ) (f : Hom D D') : ⇑(n • f) = n • ⇑f :=
+  rfl
+
+@[simp]
+theorem coe_zsmul (n : ℤ) (f : Hom D D') : ⇑(n • f) = n • ⇑f :=
+  rfl
+
+/-- Morphisms of parameters form an additive group under pointwise operations. -/
+instance instAddCommGroup : AddCommGroup (Hom D D') :=
+  DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub
+    (fun _ _ ↦ coe_nsmul _ _) (fun _ _ ↦ coe_zsmul _ _)
+
+/-- Precomposition is additive. -/
+theorem add_comp (f f' : Hom D' D'') (g : Hom D D') : (f + f').comp g = f.comp g + f'.comp g :=
+  DFunLike.coe_injective rfl
+
+/-- Postcomposition is additive. -/
+theorem comp_add (f : Hom D' D'') (g g' : Hom D D') : f.comp (g + g') = f.comp g + f.comp g' :=
+  DFunLike.coe_injective (funext fun v ↦ map_add f (g v) (g' v))
+
+end Hom
+
+/-! ### Transport along an equality of Frobenius scalings -/
+
+section CastQ
+
+variable {q' : ℕ}
+
+/-- The **transport of a raw Weil–Deligne parameter** along an equality `q = q'` of Frobenius
+scalings: the same action and monodromy, as a parameter for `q'`. -/
+-- `@[expose]` is needed: the type of `LocalWeilDeligneParameter.ind` (in
+-- `WeilDeligne/Local/Extension.lean`) and its lemma `ind_r` rely on `(D.castQ h).r` unfolding
+-- definitionally to `D.r` in importing modules, which the lemma `castQ_r` cannot provide inside
+-- a type.
+@[expose]
+def castQ (h : q = q') (D : WeilDeligneParameter E W V deg q) :
+    WeilDeligneParameter E W V deg q' where
+  r := D.r
+  isOpen_ker := D.isOpen_ker
+  N := D.N
+  isNilpotent_N := D.isNilpotent_N
+  conj_N w := h ▸ D.conj_N w
+
+@[simp]
+theorem castQ_r (h : q = q') (D : WeilDeligneParameter E W V deg q) : (D.castQ h).r = D.r :=
+  (rfl)
+
+@[simp]
+theorem castQ_N (h : q = q') (D : WeilDeligneParameter E W V deg q) : (D.castQ h).N = D.N :=
+  (rfl)
+
+@[simp]
+theorem castQ_rfl (D : WeilDeligneParameter E W V deg q) : D.castQ rfl = D :=
+  (rfl)
+
+/-- Morphisms out of a transported parameter are morphisms into the transport of the target the
+other way: both are linear maps intertwining the same actions and monodromies. -/
+def homCastQEquiv (h : q = q') (D : WeilDeligneParameter E W V deg q)
+    (D' : WeilDeligneParameter E W V' deg q') : Hom (D.castQ h) D' ≃ Hom D (D'.castQ h.symm) where
+  toFun φ := ⟨φ.toIntertwiningMap, φ.comp_N⟩
+  invFun φ := ⟨φ.toIntertwiningMap, φ.comp_N⟩
+
+@[simp]
+theorem homCastQEquiv_apply_apply (h : q = q') (D : WeilDeligneParameter E W V deg q)
+    (D' : WeilDeligneParameter E W V' deg q') (φ : Hom (D.castQ h) D') (v : V) :
+    homCastQEquiv h D D' φ v = φ v :=
+  (rfl)
+
+@[simp]
+theorem homCastQEquiv_symm_apply_apply (h : q = q') (D : WeilDeligneParameter E W V deg q)
+    (D' : WeilDeligneParameter E W V' deg q') (φ : Hom D (D'.castQ h.symm)) (v : V) :
+    (homCastQEquiv h D D').symm φ v = φ v :=
+  (rfl)
+
+end CastQ
 
 /-- **An isomorphism of raw Weil–Deligne parameters**: a linear equivalence intertwining the Weil
 actions and the monodromy operators. -/
@@ -339,7 +481,8 @@ variable (D) in
   comp_N := by
     ext v
     apply f.injective
-    simp only [Representation.Equiv.toLinearMap_symm, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [Representation.Equiv.toLinearMap_symm, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, coe_toLinearEquiv, map_N_apply]
     rw [← coe_toLinearEquiv, LinearEquiv.apply_symm_apply]
 

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Map
 public import TauCeti.Analysis.Convex.Polyhedron.Face.Intersection
 
 /-!
@@ -170,5 +170,29 @@ theorem commonRefinement_comm (C D : FinitePolyhedralComplex h) :
 theorem commonRefinement_self (C : FinitePolyhedralComplex h) : C.commonRefinement C = C := by
   apply IsWeakRefinement.antisymm (commonRefinement_isWeakRefinement_left C C)
   exact isWeakRefinement_commonRefinement (IsWeakRefinement.refl C) (IsWeakRefinement.refl C)
+
+section Image
+
+variable {N' W : Type*} [AddCommGroup N'] [NormedAddCommGroup W] [NormedSpace ℝ W]
+  {i' : N' →+ W} {h' : Toric.IsIntegralLattice i'}
+
+/-- Integral affine transport commutes with common refinement. -/
+@[simp]
+theorem image_commonRefinement (C D : FinitePolyhedralComplex h)
+    (e : Toric.IntegralAffineEquiv h h') :
+    (C.commonRefinement D).image e = (C.image e).commonRefinement (D.image e) := by
+  apply IsWeakRefinement.antisymm
+  · exact isWeakRefinement_commonRefinement ((commonRefinement_isWeakRefinement_left C D).image e)
+      ((commonRefinement_isWeakRefinement_right C D).image e)
+  · let E := (C.image e).commonRefinement (D.image e)
+    have hC : (E.image e.symm).IsWeakRefinement C := by
+      simpa only [image_symm_image] using
+        (commonRefinement_isWeakRefinement_left (C.image e) (D.image e)).image e.symm
+    have hD : (E.image e.symm).IsWeakRefinement D := by
+      simpa only [image_symm_image] using
+        (commonRefinement_isWeakRefinement_right (C.image e) (D.image e)).image e.symm
+    simpa only [image_image_symm] using (isWeakRefinement_commonRefinement hC hD).image e
+
+end Image
 
 end TauCeti.FinitePolyhedralComplex

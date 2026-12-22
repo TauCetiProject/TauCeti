@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Topology.Frontier
 
@@ -15,6 +16,9 @@ import TauCeti.Topology.Frontier
 Positive real scalings and complex translations map horizontal strips bijectively
 onto the strips whose endpoints undergo the corresponding real affine map. These
 maps rescale logarithmic strip coordinates to arbitrary boundary heights.
+
+The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
+`TauCeti.convex_setOf_abs_im_lt`), hence preconnected.
 
 A map recovered up to integer multiples of `i`, such as an exponential end lift of a
 cylindrical end, is injective on every set whose imaginary parts vary by less than one, such as a
@@ -43,6 +47,16 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
       {w : ℂ | w.im ∈ Ioo l h} {w : ℂ | w.im ∈ Ioo (s * l + c.im) (s * h + c.im)} :=
   ((Equiv.mulLeft₀ (s : ℂ) (ofReal_ne_zero.mpr hs.ne')).trans (Equiv.addRight c)).bijOn
     fun w => by simp [hs]
+
+/-- The horizontal strip `|Im z| < a` is open. -/
+theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
+  isOpen_lt (continuous_abs.comp continuous_im) continuous_const
+
+/-- The horizontal strip `|Im z| < a` is convex. -/
+theorem convex_setOf_abs_im_lt (a : ℝ) : Convex ℝ {z : ℂ | |z.im| < a} := by
+  have hS : {z : ℂ | |z.im| < a} = {z | -a < z.im} ∩ {z | z.im < a} := by
+    ext; simp [abs_lt]
+  exact hS ▸ (convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)
 
 section StripEnds
 

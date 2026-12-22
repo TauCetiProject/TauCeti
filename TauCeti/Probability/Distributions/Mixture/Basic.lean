@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Integral.Bind
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 public import TauCeti.Probability.Distributions.Categorical.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 
 /-!
 # Probability mixtures
@@ -141,13 +141,30 @@ theorem finiteMixtureMeasure_def (p : StdSimplex NNReal I) (K : I → Measure B)
     finiteMixtureMeasure p K = ∑ i, (p.weights i : ℝ≥0∞) • K i :=
   (rfl)
 
+/-- A finite mixture is the categorical mixture of its components. -/
+theorem finiteMixtureMeasure_eq_bind [MeasurableSpace I] [MeasurableSingletonClass I]
+    (p : StdSimplex NNReal I) (K : I → Measure B) :
+    finiteMixtureMeasure p K = (categoricalMeasure p).bind K := by
+  ext s hs
+  rw [finiteMixtureMeasure_def, _root_.sum_apply,
+    Measure.bind_apply hs Measurable.of_discrete.aemeasurable, lintegral_fintype]
+  simp only [categoricalMeasure_singleton, _root_.smul_apply, smul_eq_mul, mul_comm]
+
+/-- A finite mixture is a probability measure as soon as its positive-weight components are.
+Nothing is assumed of a component of weight zero. -/
+theorem isProbabilityMeasure_finiteMixtureMeasure_of_pos
+    (hK : ∀ i, 0 < p.weights i → IsProbabilityMeasure (K i)) :
+    IsProbabilityMeasure (finiteMixtureMeasure p K) := by
+  let _ : MeasurableSpace I := ⊤
+  rw [finiteMixtureMeasure_eq_bind]
+  exact isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+    (ae_iff_of_countable.mpr fun i hi ↦
+      hK i (by simpa [pos_iff_ne_zero, categoricalMeasure_singleton] using hi))
+
 /-- A finite mixture of probability measures is a probability measure. -/
 instance isProbabilityMeasure_finiteMixtureMeasure
-    [hK : ∀ i, IsProbabilityMeasure (K i)] : IsProbabilityMeasure (finiteMixtureMeasure p K) := by
-  constructor
-  simp only [finiteMixtureMeasure_def, _root_.sum_apply, _root_.smul_apply, smul_eq_mul]
-  simp_rw [@measure_univ _ _ _ (hK _), mul_one]
-  exact_mod_cast p.total_of_fintype
+    [hK : ∀ i, IsProbabilityMeasure (K i)] : IsProbabilityMeasure (finiteMixtureMeasure p K) :=
+  isProbabilityMeasure_finiteMixtureMeasure_of_pos fun i _ ↦ hK i
 
 /-- Viewed as a finite measure, a probability mixture is the weighted sum of the finite
 measures associated to its components. -/
@@ -159,15 +176,6 @@ theorem toFiniteMeasure_finiteMixtureMeasure (p : StdSimplex ℝ≥0 I)
   apply FiniteMeasure.toMeasure_injective
   simp [finiteMixtureMeasure_def, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     ← ENNReal.smul_def]
-
-/-- A finite mixture is the categorical mixture of its components. -/
-theorem finiteMixtureMeasure_eq_bind [MeasurableSpace I] [MeasurableSingletonClass I]
-    (p : StdSimplex NNReal I) (K : I → Measure B) :
-    finiteMixtureMeasure p K = (categoricalMeasure p).bind K := by
-  ext s hs
-  rw [finiteMixtureMeasure_def, _root_.sum_apply,
-    Measure.bind_apply hs Measurable.of_discrete.aemeasurable, lintegral_fintype]
-  simp only [categoricalMeasure_singleton, _root_.smul_apply, smul_eq_mul, mul_comm]
 
 /-- The cdf of a finite probability mixture is the weighted sum of its component cdfs. Only the
 positive-weight components need to be probability measures. -/
@@ -258,7 +266,7 @@ the integrated component density. -/
 theorem hasPDF_of_hasLaw_bind_withDensity [SFinite rho] [SFinite nu]
     (hf : AEMeasurable f.uncurry (rho.prod nu)) (hKf : K =ᵐ[rho] fun a ↦ nu.withDensity (f a))
     (hX : HasLaw X (rho.bind K) P) : HasPDF X P nu := by
-  apply hasPDF_of_hasLaw_withDensity (f := fun b ↦ ∫⁻ a, f a b ∂rho)
+  refine HasLaw.hasPDF (f := fun b ↦ ∫⁻ a, f a b ∂rho) ?_
     hf.lintegral_prod_left
   rwa [← Measure.bind_eq_withDensity_of_ae_eq rho nu hf hKf]
 
@@ -268,7 +276,7 @@ theorem pdf_eq_of_hasLaw_bind_withDensity [SFinite rho] [SigmaFinite nu]
     (hf : AEMeasurable f.uncurry (rho.prod nu)) (hKf : K =ᵐ[rho] fun a ↦ nu.withDensity (f a))
     (hX : HasLaw X (rho.bind K) P) :
     pdf X P nu =ᵐ[nu] fun b ↦ ∫⁻ a, f a b ∂rho := by
-  apply pdf_eq_of_hasLaw_withDensity (f := fun b ↦ ∫⁻ a, f a b ∂rho)
+  refine HasLaw.pdf_eq (f := fun b ↦ ∫⁻ a, f a b ∂rho) ?_
     hf.lintegral_prod_left
   rwa [← Measure.bind_eq_withDensity_of_ae_eq rho nu hf hKf]
 

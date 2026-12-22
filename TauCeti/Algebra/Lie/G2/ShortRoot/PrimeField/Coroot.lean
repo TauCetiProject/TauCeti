@@ -54,12 +54,14 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 including the weight torus in the short-root carrier. -/
 def corootCocharacter (i : Fin 2) :
     carrierAlgebra →ₐc[ZMod 3] LaurentPolynomial (ZMod 3) :=
-  weightTorusCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  weightTorusCoordinateMap.hom.cocharacter
+    (FunLike.evalAddMonoidHom (Fin 2 →₀ ℤ) i).toMultiplicative
 
 /-- The numbered coroot cocharacter is induced by its fundamental-weight coordinate. -/
 theorem corootCocharacter_def (i : Fin 2) :
     corootCocharacter i =
-      weightTorusCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative :=
+      weightTorusCoordinateMap.hom.cocharacter
+        (FunLike.evalAddMonoidHom (Fin 2 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- These are the named simple coroots of the simply connected G₂ root datum, in Bourbaki
@@ -72,7 +74,7 @@ theorem corootCocharacter_eq_cocharacter_coroot_simpleIndex (i : Fin 2) :
   rw [corootCocharacter_def]
   congr 1
   apply SplitTorus.cocharEquiv.eq_symm_apply.mpr
-  have heval : SplitTorus.cocharEquiv (Finsupp.applyAddHom i).toMultiplicative =
+  have heval : SplitTorus.cocharEquiv (FunLike.evalAddMonoidHom (Fin 2 →₀ ℤ) i).toMultiplicative =
       (Pi.single i 1 : Fin 2 → ℤ) := by
     ext j
     simp [SplitTorus.cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]

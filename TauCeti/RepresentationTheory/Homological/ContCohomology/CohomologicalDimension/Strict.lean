@@ -146,16 +146,19 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
     exact (congrArg (fun f : I →+ M ↦ f (S₁.proj m))
       (DiscreteShortExact.ofAddSubgroup_incl I hI)).symm
   -- `Hⁱ(G, -)` is additive, so it sends `p • 𝟙` to `p • 𝟙`
-  have hmap : ContinuousCohomology.coeffMap (p • 𝟙 (ofDiscreteModule ℤ G M)) (j + 1) = p • 𝟙 _ :=
-    (ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
-      (congrArg (p • ·) ((ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
-  rw [hfac, ContinuousCohomology.coeffMap_comp] at hmap
+  have hmap : (continuousCohomologyFunctor _ _ (j + 1)).map (p • 𝟙 (ofDiscreteModule ℤ G M)) =
+    p • 𝟙 _ :=
+    (continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
+      (congrArg (p • ·) ((continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
   have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
-      p • x = ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant) (j + 1)
-          (ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) (j + 1) x) := by
-    simpa using (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
+      p • x = (continuousCohomologyFunctor _ _ (j + 1)).map
+        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant)
+          ((continuousCohomologyFunctor _ _ (j + 1)).map
+            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) x) := by
+    simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_nsmul, smul_apply,
+      continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
+      (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
   refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
   rw [← hcomp, ← hcomp]
   exact hxy

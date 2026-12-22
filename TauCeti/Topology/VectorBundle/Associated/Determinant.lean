@@ -199,9 +199,8 @@ theorem continuous_detMap (hn : finrank 𝕜 F = n) {η : F [⋀^Fin n]→ₗ[�
     (he.continuousAt ((trivializationAt 𝕜 _ w.proj).open_source.mem_nhds
       FiberBundle.mem_trivializationAt_proj_source)).snd.smul continuousAt_const, ?_⟩
   rintro ⟨x, v⟩ hx -
-  rw [DetBundle.trivializationAt_eq, DetBundle.trivialization_baseSet] at hx
-  rw [trivializationAt_detMap_snd hn hη hx, DetBundle.trivializationAt_eq,
-    DetBundle.trivialization_apply_mk _ hx]
+  rw [DetBundle.trivializationAt_baseSet] at hx
+  rw [trivializationAt_detMap_snd hn hη hx, DetBundle.trivializationAt_apply_mk hx]
 
 /-! ### The isomorphism of line bundles -/
 

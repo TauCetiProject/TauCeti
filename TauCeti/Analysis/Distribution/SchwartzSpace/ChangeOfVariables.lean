@@ -41,9 +41,11 @@ along `φ`, by transposition.
 
 The pushforward is functorial: `(χ ∘ φ)_* = χ_* ∘ φ_*` by the chain rule for the Jacobian
 determinant (`SchwartzMap.pushforwardCLM_trans`), and the identity pushes forward to the identity
-(`SchwartzMap.pushforwardCLM_refl`). Multiplication by `g ∘ φ` before the pushforward is
-multiplication by `g` after it (`SchwartzMap.pushforwardCLM_smulLeftCLM`), and continuous
-real-linear maps on the values commute with the pushforward
+(`SchwartzMap.pushforwardCLM_refl`). The pushforward along a translation `x ↦ x + a` is the
+translation `f ↦ f (· - a)` (`SchwartzMap.pushforwardCLM_addRight`). Multiplication by `g ∘ φ`
+before the pushforward is multiplication by `g` after it
+(`SchwartzMap.pushforwardCLM_smulLeftCLM`), and continuous real-linear maps on the values commute
+with the pushforward
 (`SchwartzMap.pushforwardCLM_postcompCLM`).
 
 The pushforward of a derivative is a sum of derivatives of pushforwards: for a basis `b` of `E`,
@@ -149,6 +151,19 @@ theorem pushforwardCLM_refl (h₁ : (Equiv.refl E : E → E).HasTemperateGrowth)
     pushforwardCLM 𝕜 (Equiv.refl E) h₁ h₂ (F := F) = ContinuousLinearMap.id 𝕜 _ := by
   ext f y
   simp
+
+/-- **The pushforward along a translation is a translation**: pushing a Schwartz function `f`
+forward along `x ↦ x + a`, whose Jacobian determinant is one, gives `f (· - a)`. -/
+@[simp]
+theorem pushforwardCLM_addRight (a : E) (hφ : (Equiv.addRight a : E → E).HasTemperateGrowth)
+    (hψ : ((Equiv.addRight a).symm : E → E).HasTemperateGrowth) (f : 𝓢(E, F)) :
+    pushforwardCLM 𝕜 (Equiv.addRight a) hφ hψ f = f.compSubConstCLM 𝕜 a := by
+  ext y
+  have hfd : fderiv ℝ ((Equiv.addRight a).symm : E → E) y = ContinuousLinearMap.id ℝ E := by
+    simp
+  rw [pushforwardCLM_apply, hfd, ContinuousLinearMap.det, ContinuousLinearMap.coe_id,
+    LinearMap.det_id]
+  simp [sub_eq_add_neg]
 
 /-- Multiplying by `g ∘ φ` and then pushing forward along `φ` is pushing forward and then
 multiplying by `g`. -/

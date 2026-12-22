@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.VectorField
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.OrthonormalTrivialization
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Euclidean
 
 /-!
@@ -54,6 +56,8 @@ diffeomorphisms (`TauCeti.nonempty_sphere_tangentBundle_diffeomorph`).
 * `TauCeti.exists_linearIndependent_contMDiff_sphere_tangentFrame`,
   `TauCeti.exists_linearIndependent_contMDiff_euclideanSphere_tangentFrame`: for `n ∈ {0, 1, 3, 7}`,
   the unit sphere admits `n` `C^m` linearly independent tangent vector fields.
+* `TauCeti.exists_contMDiff_sphere_ne_zero`: for odd `n`, the unit sphere admits a `C^m` tangent
+  vector field that vanishes nowhere, `x ↦ J x` for an orthogonal complex structure `J`.
 
 ## References
 
@@ -403,6 +407,40 @@ theorem exists_linearIndependent_contMDiff_euclideanSphere_tangentFrame {n : ℕ
   exact exists_linearIndependent_contMDiff_sphere_tangentFrame m hn
 
 end Parallelizable
+
+section OddSphere
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+  [Fact (finrank ℝ E = n + 1)]
+
+/-- **The odd-dimensional spheres carry vector fields that vanish nowhere.** For odd `n` and any
+regularity `m : ℕ∞ω`, on the unit sphere `Sⁿ` of an `(n + 1)`-dimensional real inner product space
+the field `x ↦ J x`, for an orthogonal complex structure `J` of the ambient space, is a `C^m`
+tangent field with no zero. -/
+theorem exists_contMDiff_sphere_ne_zero (m : ℕ∞ω) (hn : Odd n) :
+    ∃ v : (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x,
+      ContMDiff (𝓡 n) (𝓡 n).tangent m
+        (fun x ↦ (⟨x, v x⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) ∧ ∀ x, v x ≠ 0 := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  have hE : Even (finrank ℝ E) := by
+    rw [(Fact.out : finrank ℝ E = n + 1)]
+    exact hn.add_one
+  obtain ⟨J, hJ⟩ := AlmostComplexStructure.exists_forall_norm_apply_eq hE
+  -- A norm-preserving `J` preserves inner products, hence is skew-symmetric since `J² = -1`.
+  have hJi (v w : E) : ⟪J v, J w⟫_ℝ = ⟪v, w⟫_ℝ :=
+    (LinearIsometry.mk J.toLinearMap hJ).inner_map_map v w
+  let L : E →L[ℝ] E := LinearMap.toContinuousLinearMap J.toLinearMap
+  have hLJ (v : E) : L v = J v := by
+    rw [LinearMap.coe_toContinuousLinearMap']
+  have hL (v w : E) : ⟪L v, w⟫_ℝ = -⟪v, L w⟫_ℝ := by
+    rw [hLJ, hLJ, AlmostComplexStructure.inner_apply_left_eq_neg_swap hJi, real_inner_comm]
+  -- The field `x ↦ J x` has the length `‖J x‖ = ‖x‖ = 1` of the ambient vector.
+  refine ⟨_, L.contMDiff_sphereSkewField hL, fun x hx ↦ ?_⟩
+  have h := L.norm_sphereSkewField (n := n) hL x
+  rw [hx, norm_zero, hLJ, hJ, norm_eq_of_mem_sphere] at h
+  exact zero_ne_one h
+
+end OddSphere
 
 end TauCeti
 

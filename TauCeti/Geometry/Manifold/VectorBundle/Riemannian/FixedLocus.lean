@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cone
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SectionTopology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
@@ -52,6 +53,8 @@ sets of metrics, each obtained by perturbing away from `S`, is dense.
   these metrics are the positive-definite sections equal to `g₀` on `S`.
 * `Bundle.ContMDiffRiemannianMetric.exists_fixedOn_iUnion_eq_setOf`: the metrics equal to
   prescribed models on disjoint closed sets form a nonempty `fixedOn g₁ (⋃ i, A i)`.
+* `Bundle.ContMDiffRiemannianMetric.rescale_mem_fixedOn_iff`: a conformal rescaling `f • g` lies
+  in `fixedOn g S` exactly when `f = 1` on `S`, if the fibres over `S` are nonzero.
 * `Bundle.ContMDiffRiemannianMetric.convexCombination_mem_fixedOn`: `fixedOn g₀ S` is stable
   under convex combinations.
 * `Bundle.ContMDiffRiemannianMetric.isClosed_fixedOn`: it is closed for the compact derivative
@@ -138,6 +141,21 @@ theorem fixedOn_eq_of_mem {g₀ g₁ : ContMDiffRiemannianMetric IB n F V} {S : 
     (h : g₁ ∈ fixedOn g₀ S) : fixedOn g₁ S = fixedOn g₀ S := by
   rw [fixedOn_eq_preimage, fixedOn_eq_preimage,
     ContMDiffSection.fixedOn_eq_of_mem (toSymmetricSection_mem_fixedOn_iff.2 h)]
+
+/-- **A conformal rescaling is equal to the metric on `S` exactly when its factor is `1` there**,
+when the fibres over `S` are nonzero. -/
+theorem rescale_mem_fixedOn_iff [∀ x, ContinuousConstSMul ℝ (V x)]
+    (g : ContMDiffRiemannianMetric IB n F V) {f : B → ℝ} {hf : ContMDiff IB 𝓘(ℝ) n f}
+    {hf_pos : ∀ x, 0 < f x} {S : Set B} (hS : ∀ x ∈ S, Nontrivial (V x)) :
+    g.rescale f hf hf_pos ∈ fixedOn g S ↔ ∀ x ∈ S, f x = 1 := by
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · have := hS x hx
+    obtain ⟨v, hv⟩ := exists_ne (0 : V x)
+    have hx' := congrArg (fun β : V x →L[ℝ] V x →L[ℝ] ℝ ↦ β v v) (h x hx)
+    simp only [rescale_inner] at hx'
+    exact mul_left_eq_self₀.1 hx' |>.resolve_right (g.pos x v hv).ne'
+  · ext v w
+    simp [h x hx]
 
 /-- **Metrics with prescribed models on closed sets.** Let `A i` be a locally finite family of
 pairwise disjoint closed subsets of a σ-compact Hausdorff smooth manifold modelled on a

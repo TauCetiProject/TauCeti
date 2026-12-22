@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Map
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 
 /-!
@@ -42,6 +43,9 @@ of `φ`, of `[m]` and of `φ̂`, and so the Selmer groups `Sel_φ`, `Sel_m` and 
 ## Main results
 
 * `TauCeti.Isogeny.degree_nsmul_kerCoeff_eq_zero`: `E₁(Kˢ)[φ]` is killed by `deg φ`.
+* `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_dual_eq_zero`: `H¹(K, E₂[φ̂])` is killed by `deg φ`,
+  and `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero`: so is `H¹(L, E₂[φ̂])` for
+  every extension `L` of `K`.
 * `TauCeti.Isogeny.range_explicitCoeff1_kerCoeffToTorsionCoeff`: exactness of
   `H¹(G_K, E₁[φ]) → H¹(G_K, E₁[deg φ]) → H¹(G_K, E₂[φ̂])`.
 * `TauCeti.Isogeny.explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff`: a class of
@@ -73,15 +77,26 @@ theorem pointCoeffMap_dual_pointCoeffMap (P : W₁.PointCoeff) :
   rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_dual_comp_ofIsogeny,
     pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
 
+/-- **`φ ∘ φ̂ = [deg φ]` on the points over `Kˢ`.** -/
+@[simp]
+theorem pointCoeffMap_pointCoeffMap_dual (Q : W₂.PointCoeff) :
+    (ofIsogeny φ).pointCoeffMap ((ofIsogeny φ.dual).pointCoeffMap Q) = φ.degree • Q := by
+  rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_comp_ofIsogeny_dual,
+    pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
+
+/-- **A point of `E₁(Kˢ)` killed by `φ` is killed by `deg φ`**, since `φ̂ ∘ φ = [deg φ]`. -/
+theorem mem_torsionBy_of_pointCoeffMap_eq_zero {P : W₁.PointCoeff}
+    (hP : (ofIsogeny φ).pointCoeffMap P = 0) :
+    P ∈ AddSubgroup.torsionBy W₁.PointCoeff φ.degree := by
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]
+
 /-! ### The coefficient maps -/
 
 /-- **The inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)[deg φ]`**: a point killed by `φ` is killed by
 `deg φ`, since `φ̂ ∘ φ = [deg φ]`. -/
 def kerCoeffToTorsionCoeff :
     (ofIsogeny φ).KerCoeff →+[AbsoluteGaloisGroup K] W₁.TorsionCoeff φ.degree where
-  toFun P := ⟨P, by
-    have hP : (ofIsogeny φ).pointCoeffMap (P : W₁.PointCoeff) = 0 := P.property
-    rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]⟩
+  toFun P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero P.property⟩
   map_smul' σ P := Subtype.ext <| by rw [coe_smul_torsionCoeff, coe_smul_kerCoeff]; rfl
   map_zero' := (rfl)
   map_add' _ _ := (rfl)
@@ -98,6 +113,31 @@ theorem degree_nsmul_kerCoeff_eq_zero (P : (ofIsogeny φ).KerCoeff) : φ.degree 
   have h := congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (φ.kerCoeffToTorsionCoeff P))
   rw [AddSubgroup.coe_nsmul, coe_kerCoeffToTorsionCoeff, ZeroMemClass.coe_zero] at h
   exact Subtype.ext (by rw [AddSubgroup.coe_nsmul, h, ZeroMemClass.coe_zero])
+
+/-- `H¹(K, E₁[φ])` is killed by `deg φ`, since `E₁(Kˢ)[φ]` is. -/
+theorem degree_nsmul_H1_kerCoeff_eq_zero
+    (x : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) : φ.degree • x = 0 :=
+  nsmul_H1_eq_zero φ.degree_nsmul_kerCoeff_eq_zero x
+
+/-- For every extension `L` of `K`, `H¹(L, E₁[φ])` is killed by `deg φ`: this is
+`TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_eq_zero` for the base change of `φ` to `L`. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_eq_zero {L : Type*} [Field L] [Algebra K L]
+    (x : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L)).KerCoeff) :
+    φ.degree • x = 0 := by
+  simpa only [degree_baseChange] using (φ.baseChange L).degree_nsmul_H1_kerCoeff_eq_zero x
+
+/-- `H¹(K, E₂[φ̂])` is killed by `deg φ`, since `E₂(Kˢ)[φ̂]` is killed by `deg φ̂ = deg φ`. -/
+theorem degree_nsmul_H1_kerCoeff_dual_eq_zero
+    (y : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) : φ.degree • y = 0 :=
+  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual] using
+    degree_nsmul_kerCoeff_eq_zero φ.dual Q) y
+
+/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`: this is
+`TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_dual_eq_zero` for the base change of `φ` to `L`. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero {L : Type*} [Field L] [Algebra K L]
+    (y : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L).dual).KerCoeff) :
+    φ.degree • y = 0 := by
+  simpa only [degree_baseChange] using (φ.baseChange L).degree_nsmul_H1_kerCoeff_dual_eq_zero y
 
 /-- `E₁(Kˢ)[φ]` is finite: it lies in the finite group `E₁(Kˢ)[deg φ]`. Unlike
 `TauCeti.Isogeny.Hom.finite_kerCoeff`, which covers every nonzero morphism, this needs no input

@@ -8,9 +8,10 @@ module
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Hom
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 
 /-!
-# Composition in alternating-bundle coordinates
+# Composition and paired wedges in alternating-bundle coordinates
 
 Precomposing a fibrewise alternating map with a fibrewise linear map commutes with passing
 into bundle coordinates wherever the intermediate trivialization is valid. This identity
@@ -22,10 +23,18 @@ alternating maps of one variable also commutes with passing into coordinates, wi
 hypothesis. This compares regularity of degree-one forms with regularity of sections of the
 bundle of fibrewise linear maps.
 
+On valid coefficient trivializations, the paired wedge of two fibrewise alternating maps is
+the paired wedge of their coordinates with the pairing expressed in coordinates
+(`ContinuousAlternatingMap.inCoordinates_pairedWedge`).
+
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
 `x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
-with no base-set hypothesis.
+with no base-set hypothesis. On the base set, the inverse chart precomposes a model map with
+the forward trivialization of the domain
+(`FiberBundle.trivializationAt_continuousAlternatingMap_symm_apply`). The resulting fibre map
+has the original model map as its coordinates
+(`FiberBundle.compContinuousLinearMap_symm_continuousLinearEquivAt`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
 `ContinuousLinearMap.inCoordinates`.
@@ -74,6 +83,54 @@ theorem inCoordinates_ofSubsingleton [Subsingleton ι] (i : ι) {x₀ x : B₁} 
   ext v
   simp [inCoordinates, ContinuousLinearMap.inCoordinates]
 
+section PairedWedge
+
+/-- In valid coefficient trivializations, coordinates of a fibrewise paired wedge on an arbitrary
+source bundle are the paired wedge of the coordinates, with the pairing itself also expressed in
+coordinates. -/
+theorem inCoordinates_pairedWedge
+    {B F₀ F₁ F₂ F₃ : Type*} [TopologicalSpace B]
+    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+    {V₀ V₁ V₂ V₃ : B → Type*}
+    [∀ x, AddCommGroup (V₀ x)] [∀ x, Module ℝ (V₀ x)] [∀ x, TopologicalSpace (V₀ x)]
+    [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+    [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+    [∀ x, AddCommGroup (V₃ x)] [∀ x, Module ℝ (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+    [TopologicalSpace (TotalSpace F₀ V₀)] [FiberBundle F₀ V₀] [VectorBundle ℝ F₀ V₀]
+    [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+    [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+    [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
+    [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul ℝ (V₃ x)]
+    {k l : ℕ}
+    (μ : (y : B) → V₁ y →L[ℝ] V₂ y →L[ℝ] V₃ y)
+    (hμ : ∀ y, Continuous (Function.uncurry fun a b ↦ μ y a b))
+    (φ : ∀ y : B, V₀ y [⋀^Fin k]→L[ℝ] V₁ y)
+    (ψ : ∀ y : B, V₀ y [⋀^Fin l]→L[ℝ] V₂ y) (x₀ y : B)
+    (h₁ : y ∈ (trivializationAt F₁ V₁ x₀).baseSet)
+    (h₂ : y ∈ (trivializationAt F₂ V₂ x₀).baseSet)
+    (h₃ : y ∈ (trivializationAt F₃ V₃ x₀).baseSet) :
+    inCoordinates F₀ F₃ x₀ y x₀ y (pairedWedge (μ y) (hμ y) (φ y) (ψ y)) =
+      pairedWedgeCLM
+        (ContinuousLinearMap.inCoordinates F₁ V₁ (F₂ →L[ℝ] F₃)
+          (fun z ↦ V₂ z →L[ℝ] V₃ z) x₀ y x₀ y (μ y))
+        (inCoordinates F₀ F₁ x₀ y x₀ y (φ y))
+        (inCoordinates F₀ F₂ x₀ y x₀ y (ψ y)) := by
+  ext v
+  simp only [pairedWedgeCLM_apply, inCoordinates, compContinuousLinearMap_apply,
+    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
+    pairedWedge_apply, map_smul, _root_.map_sum]
+  congr 2
+  funext σ
+  rw [ContinuousLinearMap.map_smul_of_tower, inCoordinates_apply_eq₂ h₁ h₂ h₃]
+  simp only [Trivialization.continuousLinearMapAt_apply,
+    Trivialization.symm_linearMapAt _ h₁, Trivialization.symm_linearMapAt _ h₂,
+    Function.comp_def]
+
+end PairedWedge
+
 end ContinuousAlternatingMap
 
 namespace FiberBundle
@@ -93,5 +150,33 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
       ω.compContinuousLinearMap ((trivializationAt F₁ V x₀).symmL 𝕜 x) := by
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
+
+/-- On the base set, the inverse trivialization of the bundle of alternating maps to a fixed
+space turns a model map into a fibre map by precomposition with the domain trivialization. -/
+theorem trivializationAt_continuousAlternatingMap_symm_apply (x₀ : B) {x : B}
+    (hx : x ∈ (trivializationAt F₁ V x₀).baseSet) (ψ : F₁ [⋀^ι]→L[𝕜] F) :
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀).symm x ψ =
+      ψ.compContinuousLinearMap ((trivializationAt F₁ V x₀).continuousLinearMapAt 𝕜 x) := by
+  rw [trivializationAt_continuousAlternatingMap]
+  -- The induced atlas trivialization has the inverse of its underlying pretrivialization.
+  change (Pretrivialization.continuousAlternatingMap 𝕜 ι (trivializationAt F₁ V x₀)
+    (trivializationAt F (fun _ : B ↦ F) x₀)).symm x ψ = _
+  rw [Pretrivialization.continuousAlternatingMap_symm_apply' ⟨hx, by simp⟩]
+  simp [Trivial.fiberBundle_trivializationAt']
+
+/-- In the trivialization at `x₀` of the bundle of alternating maps from `V` to a fixed space `F`,
+the inverse chart at `x` sends a model map `ψ` to the fibre map whose coordinates are `ψ`: its
+precomposition with the inverse, at `x`, of the trivialization of `V` at `x₀` is `ψ`. -/
+theorem compContinuousLinearMap_symm_continuousLinearEquivAt (x₀ : B) {x : B}
+    (hx : x ∈ (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀).baseSet)
+    (ψ : F₁ [⋀^ι]→L[𝕜] F) :
+    ((Trivialization.continuousLinearEquivAt 𝕜 (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+      (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀) x hx).symm ψ).compContinuousLinearMap
+        ((trivializationAt F₁ V x₀).symmL 𝕜 x) = ψ := by
+  set e := trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀
+  rw [← trivializationAt_continuousAlternatingMap_apply_snd x₀,
+    ← Trivialization.continuousLinearEquivAt_apply' (R := 𝕜) e ⟨x, _⟩
+      ((Trivialization.mem_source _).2 hx),
+    ContinuousLinearEquiv.apply_symm_apply]
 
 end FiberBundle

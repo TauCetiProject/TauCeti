@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.PartitionOfUnity
+public import TauCeti.Topology.PartitionOfUnity.Basic
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -203,7 +203,7 @@ theorem eq_of_gap_pos_of_card_eq {E F : Finset ι} {x : X} (hE : 0 < ρ.gap E x)
 every `i ∈ E`. -/
 theorem IsSubordinate.mem_of_gap_pos {U : ι → Set X} (hU : ρ.IsSubordinate U) {E : Finset ι}
     {x : X} (h : 0 < ρ.gap E x) {i : ι} (hi : i ∈ E) : x ∈ U i :=
-  hU i <| subset_tsupport _ (pos_of_gap_pos h hi).ne'
+  hU.setOf_pos_subset i (pos_of_gap_pos h hi)
 
 /-! ### Continuity -/
 

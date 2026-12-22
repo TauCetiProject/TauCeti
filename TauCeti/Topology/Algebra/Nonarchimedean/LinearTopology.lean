@@ -9,25 +9,30 @@ public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
-# A linear topology is nonarchimedean and compatible with multiplication
+# A linear topology is nonarchimedean and compatible with the algebraic operations
 
-If the neighbourhoods of zero of a topological module `M` over `R` have a basis of open
-submodules (`IsLinearTopology R M`), then every neighbourhood of zero contains an open additive
-subgroup, namely the underlying subgroup of an open submodule. So `M` is a nonarchimedean additive
-group, and a linearly topologized ring is a nonarchimedean ring. A ring that is linearly
-topologized on both sides, with topological additive group, is a topological ring, because open
-ideals absorb multiplication.
+If the neighbourhoods of zero of a topological module `M` over `R` have a basis of submodules
+(`IsLinearTopology R M`) and the translations of `M` are continuous, then `M` is a topological
+additive group, because submodules are closed under addition and negation. Every neighbourhood of
+zero then contains an open additive subgroup, namely the underlying subgroup of an open submodule.
+So `M` is a nonarchimedean additive group, and a linearly topologized ring is a nonarchimedean
+ring. A ring that is linearly topologized on both sides, with continuous translations, is a
+topological ring, because open ideals absorb multiplication.
 
-These are theorems rather than instances: Tau Ceti has the converse instance
-`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring, and the two together would
-form an instance loop.
+These are theorems rather than instances, because each would form an instance loop. The
+topological group and topological ring results assume continuous translations, which their own
+conclusions supply, since `IsTopologicalAddGroup M` gives `ContinuousConstVAdd M M`. The
+nonarchimedean results would loop with Tau Ceti's converse instance
+`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring.
 
 ## Main results
 
-* `IsLinearTopology.nonarchimedeanAddGroup`: a linearly topologized module is a nonarchimedean
-  additive group.
-* `IsLinearTopology.isTopologicalRing`: a two-sided linearly topologized ring with topological
-  additive group is a topological ring.
+* `IsLinearTopology.isTopologicalAddGroup`: a linearly topologized module with continuous
+  translations is a topological additive group.
+* `IsLinearTopology.nonarchimedeanAddGroup`: a linearly topologized module with continuous
+  translations is a nonarchimedean additive group.
+* `IsLinearTopology.isTopologicalRing`: a two-sided linearly topologized ring with continuous
+  translations is a topological ring.
 * `IsLinearTopology.nonarchimedeanRing`: a linearly topologized ring is a nonarchimedean ring.
 -/
 
@@ -37,23 +42,40 @@ open Topology
 
 namespace IsLinearTopology
 
-/-- **A two-sided linearly topologised ring is a topological ring**, as soon as its additive group
-is topological. For a commutative ring the `Rᵐᵒᵖ` hypothesis is supplied automatically. -/
-theorem isTopologicalRing {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalAddGroup R]
+/-- **A linearly topologized module with continuous translations is a topological additive
+group**: addition and negation are continuous at zero because submodules are closed under them, and
+continuous translations carry this to every point. Not an instance, since `IsTopologicalAddGroup M`
+itself supplies continuous translations. -/
+theorem isTopologicalAddGroup (R : Type*) {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [ContinuousConstVAdd M M] [IsLinearTopology R M] :
+    IsTopologicalAddGroup M := by
+  have hb := hasBasis_submodule R (M := M)
+  refine .of_comm_of_nhds_zero ?_ ?_ fun x ↦ ?_
+  · exact (hb.prod_self.tendsto_iff hb).2 fun N hN ↦ ⟨N, hN, fun _ h ↦ N.add_mem h.1 h.2⟩
+  · exact (hb.tendsto_iff hb).2 fun N hN ↦ ⟨N, hN, fun _ ↦ N.neg_mem⟩
+  · have hx := (Homeomorph.vadd x).map_nhds_eq (0 : M)
+    simp only [Homeomorph.vadd_apply, vadd_eq_add, add_zero] at hx
+    exact hx.symm
+
+/-- **A two-sided linearly topologised ring is a topological ring**, as soon as its translations
+are continuous. For a commutative ring the `Rᵐᵒᵖ` hypothesis is supplied automatically. -/
+theorem isTopologicalRing {R : Type*} [Ring R] [TopologicalSpace R] [ContinuousConstVAdd R R]
     [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] : IsTopologicalRing R :=
+  have := isTopologicalAddGroup R (M := R)
   .of_addGroup_of_nhds_zero
     (tendsto_mul_zero_of_right (R := R) (f := 𝓝 0 ×ˢ 𝓝 0) Prod.fst Prod.snd Filter.tendsto_snd)
     (fun x₀ ↦ tendsto_mul_zero_of_right (R := R) (f := 𝓝 0) (fun _ ↦ x₀) id Filter.tendsto_id)
     fun x₀ ↦ tendsto_mul_zero_of_left (R := R) (f := 𝓝 0) id (fun _ ↦ x₀) Filter.tendsto_id
 
-/-- A linearly topologized module is a nonarchimedean additive group: each open submodule inside a
-neighbourhood of zero is an open additive subgroup. -/
+/-- A linearly topologized module with continuous translations is a nonarchimedean additive group:
+each open submodule inside a neighbourhood of zero is an open additive subgroup. -/
 theorem nonarchimedeanAddGroup (R : Type*) {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [TopologicalSpace M] [IsTopologicalAddGroup M] [IsLinearTopology R M] :
-    NonarchimedeanAddGroup M where
-  is_nonarchimedean U hU := by
-    obtain ⟨N, hN, hNU⟩ := (hasBasis_open_submodule R).mem_iff.1 hU
-    exact ⟨⟨N.toAddSubgroup, hN⟩, hNU⟩
+    [TopologicalSpace M] [ContinuousConstVAdd M M] [IsLinearTopology R M] :
+    NonarchimedeanAddGroup M :=
+  have := isTopologicalAddGroup R (M := M)
+  { is_nonarchimedean U hU := by
+      obtain ⟨N, hN, hNU⟩ := (hasBasis_open_submodule R).mem_iff.1 hU
+      exact ⟨⟨N.toAddSubgroup, hN⟩, hNU⟩ }
 
 /-- A linearly topologized ring is a nonarchimedean ring: each open ideal inside a neighbourhood of
 zero is an open additive subgroup. -/

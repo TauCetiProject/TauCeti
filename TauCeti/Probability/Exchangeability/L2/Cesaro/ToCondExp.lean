@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Exchangeability.CondExp
 public import TauCeti.Probability.Exchangeability.L2.TailMeasurability
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The Cesàro limit of an observable is its conditional expectation given the process tail

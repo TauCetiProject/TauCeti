@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JordanIntegral
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Jordan's lemma

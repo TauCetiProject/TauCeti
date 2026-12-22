@@ -145,9 +145,9 @@ section HexacodeOverlattice
 variable {F : Type*} [Field F] [Finite F] (hF : Nat.card F = 4) {ω : F} (hω : ω ^ 2 + ω + 1 = 0)
 
 /-- **The `D₄⁶` comparison on root lattices.** The isometry from the orthogonal sum of six `D₄`
-root lattices in Bourbaki simple-root coordinates to the coordinate power `(D₄)⁶` of the
-checkerboard lattice `D₄ ⊂ ℚ⁴` that identifies each component with `D₄` and applies the power of
-triality realizing the hexacode coordinate scaling `d4SixHexacodeScaling hω j` from
+root lattices in the simple-root coordinates of `CartanMatrix.D 4` to the coordinate power `(D₄)⁶`
+of the checkerboard lattice `D₄ ⊂ ℚ⁴` that identifies each component with `D₄` and applies the
+power of triality realizing the hexacode coordinate scaling `d4SixHexacodeScaling hω j` from
 `[ω, ω, 1, ω², ω², 1]`. -/
 noncomputable def d4SixRootIsometry :
     Isometry d4SixRootLattice ((checkerboardLattice 4).coordinatePower (Fin 6)) :=
@@ -166,7 +166,7 @@ theorem d4SixRootIsometry_apply (x : Fin 6 → Fin (D 4).rank → ℚ) (j : Fin 
   rw [d4SixRootIsometry, Isometry.pi_apply, Isometry.trans_apply]
 
 /-- The inverse of `d4SixRootIsometry` undoes the `j`-th hexacode triality scaling in checkerboard
-coordinates and passes back to Bourbaki simple-root coordinates. -/
+coordinates and passes back to the simple-root coordinates of `CartanMatrix.D 4`. -/
 -- Not `@[simp]`: `simp` rewrites `(D 4).rank` inside the ambient codomain type on the left-hand
 -- side by `rank_D`.
 theorem d4SixRootIsometry_symm_apply (y : Fin 6 → Fin 4 → ℚ) (j : Fin 6) :

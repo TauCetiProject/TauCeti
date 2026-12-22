@@ -102,12 +102,12 @@ theorem IsLinear.coeff_gradedExtEuler_neg_natCast
   obtain ⟨b, hb⟩ := h.bounded.exists_bound
   rw [hr.gradedExtEuler_eq_sum hN h (hb.mono (le_max_left b (n + 1)))]
   simp only [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_sum,
-    AddMonoidAlgebra.coeff_smul, Finset.sum_apply', Finsupp.smul_apply,
+    AddMonoidAlgebra.coeff_smul, sum_apply, smul_apply,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply, neg_inj, Nat.cast_inj]
   rw [Finset.sum_eq_single n]
   · simp
   · intro m _ hmn
-    simp [hmn]
+    simp [Ne.symm hmn]
   · intro hn
     exact (hn (Finset.mem_range.mpr (by omega))).elim
 

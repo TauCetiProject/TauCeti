@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeB.Two.Index
 
 /-!
 # The validated indices of the untwisted family `Bₙ(q)`
 
 The classification list carries the untwisted odd orthogonal family named `Bₙ(q)` for `n ≥ 2`,
 whose matrix name in Gorenstein--Lyons--Solomon is `Ω_{2n+1}(q)`. This file cuts that family out of
-`TauCeti.ValidLieTypeIndex`, in the shape the other families are cut out in
-`TauCeti/GroupTheory/SpecificGroups/CFSG/Index.lean`: a constructor selector, the subtype of
-validated indices it selects, an introduction form, and the diagram facts that hold of every index
-of the subtype.
+`TauCeti.ValidLieTypeIndex`, in the shape the other families are cut out in their `Index`
+modules: a constructor selector, the subtype of validated indices it selects, an introduction form,
+and the diagram facts that hold of every index of the subtype.
 
 The selector is false on the Suzuki family `²B₂(2^(2m+1))`, which shares the rank-two diagram `B₂`
 but takes an odd power of a half-Frobenius for its Steinberg map, and the two families on that

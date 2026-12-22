@@ -161,8 +161,9 @@ theorem memLp_one_add_norm_sq_rpow_mul_convolution {s : ℝ} (hs : 0 ≤ s) {f g
     (hwf : MemLp (fun x => (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * f x) 2)
     (hwg : MemLp (fun x => (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * g x) 2) :
     MemLp (fun x => (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * (f ⋆[mul ℂ ℂ] g) x) 2 := by
-  refine (eLpNorm_one_add_norm_sq_rpow_mul_convolution_le hs hf.aestronglyMeasurable
-    hg.aestronglyMeasurable).trans_lt ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (eLpNorm_one_add_norm_sq_rpow_mul_convolution_le hs hf.aestronglyMeasurable
+      hg.aestronglyMeasurable).trans_lt ?_
   have h1 := (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top
   have h2 := (memLp_one_iff_integrable.2 hg).eLpNorm_lt_top
   have h3 := hwf.eLpNorm_lt_top

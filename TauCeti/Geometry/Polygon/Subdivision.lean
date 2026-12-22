@@ -87,25 +87,11 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V] [Mod
 theorem IsSimple.insertVertex_edgePath {poly : Polygon P n} (hp : poly.IsSimple R)
     (i : Fin n) (hs : s ∈ Ioo (0 : R) 1) :
     (poly.insertVertex i (poly.edgePath R i s)).IsSimple R := by
-  have hinj := AffineMap.lineMap_injective R (hp.hasNondegenerateEdges i)
-  have hleft : poly i ≠ poly.edgePath R i s := by
-    intro h
-    have : (0 : R) = s := hinj ((AffineMap.lineMap_apply_zero _ _).trans h)
-    exact hs.1.ne' this.symm
-  have hright : poly.edgePath R i s ≠ poly (finRotate n i) := by
-    rw [edgePath, ne_eq, AffineMap.lineMap_eq_right_iff]
-    exact not_or.mpr ⟨hp.hasNondegenerateEdges i, hs.2.ne⟩
-  apply hp.insertVertex hleft hright
-  · refine Subset.antisymm ?_ ?_
-    · rintro x ⟨⟨u, hu, rfl⟩, v, hv, he⟩
-      rw [edgePath, AffineMap.lineMap_lineMap_right, AffineMap.lineMap_lineMap_left] at he
-      have hev := hinj he
-      have heu : u * s = s := by
-        nlinarith [mul_nonneg hv.1 (sub_nonneg.mpr hs.2.le),
-          mul_nonneg (sub_nonneg.mpr hu.2) hs.1.le]
-      simp only [edgePath, AffineMap.lineMap_lineMap_right, heu, mem_singleton_iff]
-    · rintro x rfl
-      exact ⟨right_mem_affineSegment _ _ _, left_mem_affineSegment _ _ _⟩
+  have h : Sbtw R (poly i) (poly.edgePath R i s) (poly (finRotate n i)) :=
+    sbtw_lineMap_iff.mpr ⟨hp.hasNondegenerateEdges i, hs⟩
+  apply hp.insertVertex h.left_ne h.ne_right
+  · rintro x ⟨hx, hy⟩
+    exact (h.wbtw.trans_left_right hx).swap_left_iff.mp hy
   · intro k hk x hx
     have hxold : x ∈ poly.edgeSet R i := by
       rw [poly.edgeSet_eq_affineSegment_union i ⟨hs.1.le, hs.2.le⟩]

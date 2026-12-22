@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+import TauCeti.Topology.Sober
 
 /-!
 # The smooth locus of dimension `d`
@@ -33,11 +36,16 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.iSup_smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.disjoint_smoothLocusOfDim`: the loci partition `X_sm`.
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq`: compatibility with open immersions.
+* `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isOpenImmersion`: density of
+  `X_sm^{(d)}` passes to open subschemes.
 * `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocus_eq_topologicalKrullDimAt`:
   over a field, the rank at a smooth point is the local dimension.
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocus_of_isPureDimensional`: for `X`
   pure of dimension `d`, `X_sm^{(d)} = X_sm`, and `Ω_{X/k}` has rank `d` on `X_sm`.
+* `TauCeti.AlgebraicGeometry.exists_genericPoint_specializes_of_mem_minimalPrimes_stalk`: when
+  the smooth locus is dense and `X` is pure of dimension `d`, minimal primes of stalks come from
+  generic points in `X_sm^{(d)}`.
 
 ## References
 
@@ -201,6 +209,18 @@ theorem preimage_smoothLocusOfDim_eq {U : Scheme.{u}} [U.Over (Spec (.of R))]
   · have hx : f u ∈ (X ↘ Spec (.of R)).smoothLocus := (hsm.symm ▸ hu :)
     exact ⟨hx, (hrk ⟨u, hu⟩ hx).symm.trans h⟩
 
+variable {R X} in
+/-- **Density of the smooth locus passes to open subschemes.** For an open immersion
+`f : U ⟶ X` over `Spec R`, the smooth locus of dimension `d` of `U` is the preimage of that of
+`X`, so it is dense in `U` when `X_sm^{(d)}` is dense in `X`. -/
+theorem dense_smoothLocusOfDim_of_isOpenImmersion {d : ℕ} {U : Scheme.{u}}
+    [U.Over (Spec (.of R))] [LocallyOfFinitePresentation (U ↘ Spec (.of R))] (f : U ⟶ X)
+    [IsOpenImmersion f] [f.IsOver (Spec (.of R))]
+    (hX : Dense (smoothLocusOfDim R X d : Set X)) :
+    Dense (smoothLocusOfDim R U d : Set U) := by
+  rw [← preimage_smoothLocusOfDim_eq R X f d]
+  exact hX.preimage f.isOpenEmbedding.isOpenMap
+
 section Field
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
@@ -243,6 +263,27 @@ theorem smoothLocusOfDim_eq_smoothLocus {d : ℕ} (h : IsPureDimensional d X) :
   le_antisymm (smoothLocusOfDim_le_smoothLocus k X d) fun x hx ↦
     mem_smoothLocusOfDim_iff.mpr
       ⟨hx, rank_relativeDifferentials_smoothLocus_of_isPureDimensional h ⟨x, hx⟩⟩
+
+/-- **Minimal primes of a stalk come from smooth generic points.** On a scheme pure of
+dimension `d` over a field with dense smooth locus, each minimal prime of `𝒪_{X,x}` is the
+prime lying under the maximal ideal at a generic point `η ⤳ x` in `X_sm^{(d)}`. -/
+theorem exists_genericPoint_specializes_of_mem_minimalPrimes_stalk {d : ℕ}
+    (h : IsPureDimensional d X)
+    (hsm : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X)) {x : X}
+    (P : Ideal (X.presheaf.stalk x)) [P.IsPrime]
+    (hP : P ∈ minimalPrimes (X.presheaf.stalk x)) :
+    ∃ η : X, η ∈ genericPoints X ∧ η ∈ smoothLocusOfDim k X d ∧ ∃ hηx : η ⤳ x,
+      (IsLocalRing.maximalIdeal (X.presheaf.stalk η)).comap
+        (X.presheaf.stalkSpecializes hηx).hom = P := by
+  obtain ⟨η, hcoh, hηx, hcomap⟩ :=
+    Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq P
+  have hmax : IsMax η := Order.coheight_eq_zero.mp (hcoh.trans (Ideal.height_eq_zero_iff.mpr hP))
+  have hη : η ∈ genericPoints X :=
+    TauCeti.mem_genericPoints_iff.mpr fun y (hy : y ⤳ η) ↦ (hy.antisymm (hmax hy)).eq
+  refine ⟨η, hη, ?_, hηx, hcomap⟩
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  rw [smoothLocusOfDim_eq_smoothLocus h]
+  exact _root_.AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense _ hsm hη
 
 end Field
 

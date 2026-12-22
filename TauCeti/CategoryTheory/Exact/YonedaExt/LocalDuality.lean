@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
 public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 public import TauCeti.CategoryTheory.Exact.YonedaExt.TrivialIdeal
@@ -59,11 +59,9 @@ No enough projectives or injectives are assumed, and `R` need not be Artinian.
 
 ## Main results
 
-* `TauCeti.ExactStructure.Extension.exists_pushout_eq_mk_of_isRightAlmostSplit`,
-  `TauCeti.ExactStructure.Extension.exists_pullback_eq_mk_of_isLeftAlmostSplit`,
-  `TauCeti.ExactStructure.Extension.exists_pullback_eq_mk_of_notMem_projectivelyTrivialIdeal` and
+* `TauCeti.ExactStructure.Extension.exists_pullback_eq_mk_of_notMem_projectivelyTrivialIdeal` and
   `TauCeti.ExactStructure.Extension.exists_pushout_eq_mk_of_notMem_injectivelyTrivialIdeal`: every
-  nonzero class and every nontrivial morphism reaches an almost-split class.
+  morphism outside the corresponding trivial ideal carries some class to the almost-split class.
 * `TauCeti.ExactStructure.bijective_stablePairing_of_isAlmostSplit` and
   `TauCeti.ExactStructure.bijective_costablePairing_of_isAlmostSplit`: an almost-split conflation
   gives the dualities `(E/𝒫)(A, B) ≅ D Ext¹_E(B, T)` and `Ext¹_E(A, X) ≅ D ((E/ℐ)(X, T))`.
@@ -97,35 +95,9 @@ namespace ExactStructure
 
 variable {E : ExactStructure C} {A T : C}
 
-/-! ### Every nonzero class reaches an almost-split class -/
+/-! ### Morphisms detecting the almost-split class -/
 
 namespace Extension
-
-/-- If the deflation of `e : T ⟶ Y ⟶ A` is right almost split, every nonzero class
-`ξ ∈ Ext¹_E(A, X)` is carried onto `[e]` by cobase change along some `a : X ⟶ T`. -/
-theorem exists_pushout_eq_mk_of_isRightAlmostSplit (e : E.Extension A T)
-    (he : IsRightAlmostSplit e.g) {X : C} {ξ : E.Ext1 A X} (hξ : ξ ≠ 0) :
-    ∃ a : X ⟶ T, ξ.pushout a = Ext1.mk e := by
-  induction ξ using Ext1.induction with
-  | h e' =>
-    rw [ne_eq, Ext1.mk_eq_zero_iff_isSplitEpi] at hξ
-    obtain ⟨t, ht⟩ := he.factors _ e'.g hξ
-    refine ⟨e.isKernelCokernelPair.lift (e'.f ≫ t) (by simp [ht]), ?_⟩
-    rw [Ext1.pushout_mk_eq_pullback_mk (c := 𝟙 A) t (e.isKernelCokernelPair.lift_f _ _).symm
-      (by rw [ht, Category.comp_id]), Ext1.pullback_id]
-
-/-- If the inflation of `e : T ⟶ Y ⟶ A` is left almost split, every nonzero class
-`η ∈ Ext¹_E(B, T)` is carried onto `[e]` by base change along some `c : A ⟶ B`. -/
-theorem exists_pullback_eq_mk_of_isLeftAlmostSplit (e : E.Extension A T)
-    (he : IsLeftAlmostSplit e.f) {B : C} {η : E.Ext1 B T} (hη : η ≠ 0) :
-    ∃ c : A ⟶ B, η.pullback c = Ext1.mk e := by
-  induction η using Ext1.induction with
-  | h e' =>
-    rw [ne_eq, Ext1.mk_eq_zero_iff_isSplitMono] at hη
-    obtain ⟨t, ht⟩ := he.factors _ e'.f hη
-    refine ⟨e.isKernelCokernelPair.desc (t ≫ e'.g) (by simp [reassoc_of% ht]), ?_⟩
-    rw [← Ext1.pushout_mk_eq_pullback_mk (a := 𝟙 T) t (by rw [ht, Category.id_comp])
-      (e.isKernelCokernelPair.g_desc _ _).symm, Ext1.pushout_id]
 
 /-- If the deflation of `e : T ⟶ Y ⟶ A` is right almost split, every morphism `c : A ⟶ B` that is
 not projectively trivial carries some class `η ∈ Ext¹_E(B, T)` onto `[e]` by base change. -/

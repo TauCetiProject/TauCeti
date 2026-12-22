@@ -94,6 +94,6 @@ theorem IsFiniteLisse.restrictScalars {Λ Λ' : Type u} [Ring Λ] [Ring Λ'] {φ
     ((composeAndSheafifyIsoSheafCompose (smallEtaleTopology S)
       (ModuleCat.restrictScalars.{u, u, u} φ)).app F) ?_
   exact hF.composeAndSheafify (ModuleCat.restrictCoextendScalarsAdj.{u, u, u} φ) fun M hM ↦
-    (ModuleCat.isFG_iff _).mp (φ.isFG_restrictScalars_of_finite hφ ((ModuleCat.isFG_iff M).mpr hM))
+    (φ.finite_restrictScalars_iff_of_finite hφ M).mpr hM
 
 end CategoryTheory.Sheaf

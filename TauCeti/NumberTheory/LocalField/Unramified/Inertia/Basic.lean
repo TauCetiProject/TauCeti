@@ -8,12 +8,13 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Quotient
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
+public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
 import TauCeti.NumberTheory.LocalField.Teichmuller
-import TauCeti.NumberTheory.LocalField.Unramified.ZHat
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -52,6 +53,8 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
 * `TauCeti.quotientInertiaSubgroupEquiv K`: the unramified quotient `G_K ⧸ I_K ≃ₜ* Gal(K^{ur}/K)`.
 * `TauCeti.IsArithFrobeniusLift K σ`: `σ ∈ G_K` restricts to the arithmetic Frobenius of `K^{ur}`.
 * `TauCeti.arithFrobLift K`: a chosen arithmetic Frobenius lift.
+* `TauCeti.unramifiedQuotientEquivZHat K`, `TauCeti.unramifiedZHatHom K`: the identification
+  `G_K ⧸ I_K ≃ₜ* ℤ̂` through `Gal(K^{ur}/K)`, and the projection `G_K →ₜ* ℤ̂`.
 
 ## Main results
 
@@ -89,6 +92,11 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
   subextension `L`, a Frobenius lift acts on the residue field of `L` by `x ↦ x ^ q`.
 * `TauCeti.IsArithFrobeniusLift.topologicalClosure_zpowers_sup_inertiaSubgroup`: a Frobenius lift
   and `I_K` generate `G_K` topologically.
+* `TauCeti.unramifiedZHatHom_surjective`, `TauCeti.ker_unramifiedZHatHom`,
+  `TauCeti.unramifiedZHatHom_eq_gen_iff`: the projection `G_K → ℤ̂` is surjective with kernel
+  `I_K`, and sends `σ` to `zHat.gen` exactly when `σ` is an arithmetic Frobenius lift.
+* `TauCeti.exists_eq_comp_unramifiedZHatHom`: a continuous homomorphism on `G_K` trivial on `I_K`
+  factors through `G_K → ℤ̂`.
 
 ## References
 
@@ -518,5 +526,109 @@ theorem topologicalClosure_zpowers_sup_inertiaSubgroup (hσ : IsArithFrobeniusLi
   rw [← Subgroup.comap_map_eq_self hker, hmap, Subgroup.comap_top]
 
 end IsArithFrobeniusLift
+
+end TauCeti
+
+/-! ### The unramified projection to `ℤ̂` -/
+
+namespace TauCeti
+
+universe u
+
+variable (K : Type u) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
+
+/-- The identification `G_K ⧸ I_K ≃ₜ* ℤ̂` of the unramified quotient with the profinite integers,
+through `Gal(K^{ur}/K)`. -/
+def unramifiedQuotientEquivZHat : unramifiedQuotient K ≃ₜ* zHat.{u} :=
+  (quotientInertiaSubgroupEquiv K).trans
+    (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K))
+
+/-- **The unramified projection** `G_K →ₜ* ℤ̂`: restriction to the maximal unramified extension
+`K^{ur}`, followed by the identification `Gal(K^{ur}/K) ≃ₜ* ℤ̂` sending arithmetic Frobenius to
+`zHat.gen`. -/
+def unramifiedZHatHom : Field.absoluteGaloisGroup K →ₜ* zHat.{u} :=
+  (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).toContinuousMonoidHom.comp
+    ⟨restrictMaximalUnramifiedHom K, continuous_restrictMaximalUnramifiedHom K⟩
+
+variable {K}
+
+/-- The unramified projection of `σ` is the image in `ℤ̂` of the restriction of `σ` to `K^{ur}`. -/
+theorem unramifiedZHatHom_apply (σ : Field.absoluteGaloisGroup K) :
+    unramifiedZHatHom K σ =
+      maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)
+        (restrictMaximalUnramifiedHom K σ) :=
+  (rfl)
+
+/-- Identifying the unramified quotient with `ℤ̂` carries the unramified degree of `σ` to its
+unramified projection. -/
+@[simp]
+theorem unramifiedQuotientEquivZHat_unramifiedDegree (σ : Field.absoluteGaloisGroup K) :
+    unramifiedQuotientEquivZHat K (unramifiedDegree K σ) = unramifiedZHatHom K σ := by
+  rw [unramifiedQuotientEquivZHat, ContinuousMulEquiv.trans_apply,
+    quotientInertiaSubgroupEquiv_unramifiedDegree, unramifiedZHatHom_apply]
+
+/-- Read back in `G_K ⧸ I_K`, the unramified projection of `σ` is its unramified degree. -/
+@[simp]
+theorem unramifiedQuotientEquivZHat_symm_unramifiedZHatHom (σ : Field.absoluteGaloisGroup K) :
+    (unramifiedQuotientEquivZHat K).symm (unramifiedZHatHom K σ) = unramifiedDegree K σ := by
+  rw [← unramifiedQuotientEquivZHat_unramifiedDegree, ContinuousMulEquiv.symm_apply_apply]
+
+/-- The unramified projection of `σ` is trivial exactly when `σ` lies in the inertia subgroup. -/
+@[simp]
+theorem unramifiedZHatHom_eq_one_iff {σ : Field.absoluteGaloisGroup K} :
+    unramifiedZHatHom K σ = 1 ↔ σ ∈ inertiaSubgroup K := by
+  rw [unramifiedZHatHom_apply,
+    map_eq_one_iff _ (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).injective,
+    ← MonoidHom.mem_ker, ker_restrictMaximalUnramifiedHom]
+
+/-- **Arithmetic normalization.** The unramified projection of `σ` is `zHat.gen` exactly when `σ`
+is an arithmetic Frobenius lift. -/
+@[simp]
+theorem unramifiedZHatHom_eq_gen_iff {σ : Field.absoluteGaloisGroup K} :
+    unramifiedZHatHom K σ = zHat.gen ↔ IsArithFrobeniusLift K σ := by
+  rw [unramifiedZHatHom_apply, isArithFrobeniusLift_def,
+    ← maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius K (AlgebraicClosure K),
+    EmbeddingLike.apply_eq_iff_eq]
+
+/-- The unramified projection sends every arithmetic Frobenius lift to the generator of `ℤ̂`. -/
+theorem unramifiedZHatHom_apply_of_isArithFrobeniusLift {σ : Field.absoluteGaloisGroup K}
+    (hσ : IsArithFrobeniusLift K σ) : unramifiedZHatHom K σ = zHat.gen :=
+  unramifiedZHatHom_eq_gen_iff.2 hσ
+
+variable (K) in
+/-- The unramified projection sends the chosen Frobenius lift `arithFrobLift K` to the generator
+of `ℤ̂`. -/
+@[simp]
+theorem unramifiedZHatHom_arithFrobLift : unramifiedZHatHom K (arithFrobLift K) = zHat.gen :=
+  unramifiedZHatHom_apply_of_isArithFrobeniusLift (isArithFrobeniusLift_arithFrobLift K)
+
+variable (K)
+
+/-- **The kernel of the unramified projection** `G_K → ℤ̂` is the inertia subgroup. -/
+theorem ker_unramifiedZHatHom : (unramifiedZHatHom K).toMonoidHom.ker = inertiaSubgroup K := by
+  ext σ
+  exact unramifiedZHatHom_eq_one_iff
+
+/-- **The unramified projection `G_K → ℤ̂` is surjective.** -/
+theorem unramifiedZHatHom_surjective : Function.Surjective (unramifiedZHatHom K) := by
+  intro z
+  obtain ⟨σ, hσ⟩ := restrictMaximalUnramifiedHom_surjective K
+    ((maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).symm z)
+  exact ⟨σ, by rw [unramifiedZHatHom_apply, hσ, ContinuousMulEquiv.apply_symm_apply]⟩
+
+variable {K}
+
+/-- **Unramified homomorphisms factor through `ℤ̂`.** A continuous homomorphism on `G_K` that is
+trivial on the inertia subgroup is a continuous homomorphism on `ℤ̂` composed with the unramified
+projection. -/
+theorem exists_eq_comp_unramifiedZHatHom {M : Type*} [Monoid M] [TopologicalSpace M]
+    (χ : Field.absoluteGaloisGroup K →ₜ* M) (hχ : ∀ σ ∈ inertiaSubgroup K, χ σ = 1) :
+    ∃ ψ : zHat.{u} →ₜ* M, χ = ψ.comp (unramifiedZHatHom K) := by
+  refine ⟨(ContinuousMonoidHom.quotientLift χ (inertiaSubgroup K)
+    fun σ hσ ↦ MonoidHom.mem_ker.2 (hχ σ hσ)).comp
+    ((unramifiedQuotientEquivZHat K).symm).toContinuousMonoidHom, ?_⟩
+  ext σ
+  simp [unramifiedDegree_apply]
 
 end TauCeti

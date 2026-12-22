@@ -7,7 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
+public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
 # Stalks of quasi-coherent modules
@@ -29,6 +32,8 @@ This is the affine computation of the stalks of a quasi-coherent module, and so 
   localization at the prime ideal of `x`;
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_germₗ`: equivalently, it is the base change along
   `Γ(X, U) ⟶ 𝒪_{X,x}`.
+* `AlgebraicGeometry.Scheme.Modules.finite_stalk`: every stalk of a quasi-coherent finite-type
+  `𝒪_X`-module is finite over `𝒪_{X,x}`.
 
 ## References
 
@@ -44,6 +49,8 @@ universe u
 noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+section Affine
 
 variable {X : Scheme.{u}} (M : X.Modules) {U : X.Opens} (x : U)
 
@@ -99,5 +106,17 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
   have := hU.isLocalization_stalk x
   have := M.isLocalizedModule_germₗ x hU
   IsLocalizedModule.isBaseChange (hU.primeIdealOf x).asIdeal.primeCompl _ _
+
+end Affine
+
+/-- Every stalk of a quasi-coherent finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
+instance finite_stalk {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+    (x : X) : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have := M.finite_sections_of_isAffineOpen U hU; let x' : U := ⟨x, hxU⟩
+  let := X.presheaf.algebra_section_stalk x'; let := M.moduleSectionStalk x'
+  let := M.isScalarTower_sectionStalk x'; have := hU.isLocalization_stalk x'
+  have := M.isLocalizedModule_germₗ x' hU
+  exact Module.Finite.of_isLocalizedModule (hU.primeIdealOf x').asIdeal.primeCompl (M.germₗ x')
 
 end AlgebraicGeometry.Scheme.Modules

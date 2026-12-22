@@ -9,26 +9,22 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.Transcendental.Lindemann.ExpSum
 
-import Mathlib.Algebra.Group.UniqueProds.VectorSpace
-import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.NumberTheory.NumberField.House
 import TauCeti.NumberTheory.Transcendental.Lindemann.AuxValue
 
 /-!
-# The Lindemann–Weierstrass theorem over a Galois number field
+# The weak Lindemann–Weierstrass theorem over a Galois number field
 
 Let `K` be a number field, Galois over `ℚ`, together with an embedding of `K` into `ℂ` (an
 `Algebra K ℂ` structure). A formal exponential sum `x = ∑ δ_γ [γ] ∈ K[K]` evaluates to the complex
-number `expEval K x = ∑ δ_γ exp γ`. This file proves that this evaluation is injective: distinct
-elements of `K` have `K`-linearly independent exponentials.
+number `expEval K x = ∑ δ_γ exp γ`.
 
 * `expEval_ne_zero_of_forall_galConj_eq`: the weak Lindemann–Weierstrass theorem. A nonzero
   formal sum fixed by the conjugations `galConj τ`, `τ ∈ Gal(K/ℚ)`, does not evaluate to `0`.
-* `expEval_injective`: the evaluation `expEval K : K[K] →ₐ[K] ℂ` is injective. The product of the
-  conjugates of a formal sum `x` is Galois-invariant, it is nonzero when `x` is since `K[K]` is a
-  domain, and its evaluation vanishes when that of `x` does.
-* `linearIndependent_exp_algebraMap`: the same statement as linear independence of the family
-  `γ ↦ exp γ` of exponentials of the elements of `K`.
+
+The injectivity of `expEval K` for every field `K` algebraic over `ℚ`, derived from Mathlib's
+`Complex.linearIndependent_exp`, is in
+`TauCeti.NumberTheory.Transcendental.Lindemann.LinearIndependent`.
 
 The weak theorem follows Hermite's argument. After clearing denominators, the coefficients `δ_γ`
 are algebraic integers and `l γ` is an algebraic integer for a positive integer `l` and every
@@ -42,10 +38,7 @@ large `p` (`eventually_norm_auxValue_lt_one`).
 
 ## References
 
-* J.-H. Evertse, *Diophantine Approximation* (2019), ch. 4, §4.2, Theorem 4.11 and its proof,
-  and the deduction of Theorem 4.8 from it.
-* Y. Zhao, formalization of the Lindemann–Weierstrass theorem in Lean, `Basic.lean`, which
-  reduces to Galois-invariant exponential sums by taking the product of all conjugates.
+* J.-H. Evertse, *Diophantine Approximation* (2019), ch. 4, §4.2, Theorem 4.11 and its proof.
 -/
 
 public section
@@ -121,29 +114,5 @@ theorem expEval_ne_zero_of_forall_galConj_eq {x : K[K]} (hx : x ≠ 0)
     (fun τ ↦ by rw [map_zsmul, hfix]) (fun γ ↦ by simpa only [coeff_smul_apply] using hint γ)
   rw [map_zsmul] at h
   exact right_ne_zero_of_smul h
-
-/-- **The Lindemann–Weierstrass theorem over a Galois number field.** Let `K` be a number field,
-Galois over `ℚ` and embedded in `ℂ`. Then the exponential evaluation
-`∑ δ_γ [γ] ↦ ∑ δ_γ exp γ` of formal sums in `K[K]` is injective: the exponentials of distinct
-elements of `K` are linearly independent over `K`. -/
-theorem expEval_injective : Function.Injective (expEval K) := by
-  refine (injective_iff_map_eq_zero _).2 fun x h0 ↦ by_contra fun hx ↦ ?_
-  -- The product of the conjugates of `x` is a nonzero Galois-invariant sum with value `0`.
-  refine expEval_ne_zero_of_forall_galConj_eq (x := ∏ τ : K ≃ₐ[ℚ] K, galConj τ x)
-    (prod_ne_zero_iff.2 fun τ _ ↦ (map_ne_zero_iff _ (galConj τ).injective).2 hx)
-    (fun σ ↦ galConj_prod_galConj σ x) ?_
-  rw [map_prod]
-  have h1 : galConj (1 : K ≃ₐ[ℚ] K) x = x := by
-    rw [AlgEquiv.aut_one, galConj_refl, AlgEquiv.coe_refl, id_eq]
-  exact prod_eq_zero (mem_univ 1) (by rwa [h1])
-
-/-- **The Lindemann–Weierstrass theorem over a Galois number field**, linear independence form.
-Let `K` be a number field, Galois over `ℚ` and embedded in `ℂ`. Then the exponentials of the
-elements of `K` are linearly independent over `K`. -/
-theorem linearIndependent_exp_algebraMap :
-    LinearIndependent K fun γ : K ↦ Complex.exp (algebraMap K ℂ γ) := by
-  convert (AddMonoidAlgebra.basis K K).linearIndependent.map' (expEval K).toLinearMap
-    (LinearMap.ker_eq_bot.2 expEval_injective) with γ
-  simp
 
 end TauCeti.LindemannWeierstrass

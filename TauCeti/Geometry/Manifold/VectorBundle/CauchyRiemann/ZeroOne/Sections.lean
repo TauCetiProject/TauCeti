@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+
+/-!
+# Smooth sections and forms of a real Cauchy–Riemann operator
+
+The smooth forms of type `(0,1)` on a complex curve form a real submodule. A smooth real
+Cauchy–Riemann operator is a real linear map from smooth sections into this submodule.
+-/
+
+public noncomputable section
+
+open Bundle CovariantDerivative Set
+open scoped ContDiff Manifold TauCeti.ComplexManifold
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, ContinuousSMul ℂ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V]
+
+local instance instVectorBundleRealSmoothZeroOne : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+variable (F V) in
+/-- The real submodule of smooth forms of type `(0,1)` on a complex curve. -/
+def smoothZeroOneSections :
+    Submodule ℝ (Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯) where
+  carrier := {s | ∀ x, s x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule x}
+  zero_mem' _ := Submodule.zero_mem _
+  add_mem' hs ht x := Submodule.add_mem _ (hs x) (ht x)
+  smul_mem' c _ hs x := Submodule.smul_mem
+    (((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).restrictScalars ℝ) c (hs x)
+
+@[simp]
+theorem mem_smoothZeroOneSections_iff
+    {s : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯} :
+    s ∈ smoothZeroOneSections F V ↔ ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (s x) := by
+  -- The carrier was defined by pointwise membership in the fibre submodules.
+  change (∀ x, s x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule x) ↔ _
+  simp only [mem_zeroOneFormSubmodule_iff]
+
+variable {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+
+namespace IsRealCauchyRiemannOperator
+
+/-- The real Cauchy–Riemann operator as a linear map on smooth sections. -/
+def smoothL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℝ] smoothZeroOneSections F V where
+  toFun s := ⟨⟨D s, hDs.contMDiff_univ (by simpa using s.contMDiff)⟩,
+    mem_smoothZeroOneSections_iff.2 (hD.isZeroOneForm s)⟩
+  map_add' s t := Subtype.ext <| ContMDiffSection.ext fun x ↦
+    hD.add ((s.contMDiff x).mdifferentiableAt (by simp))
+      ((t.contMDiff x).mdifferentiableAt (by simp))
+  map_smul' c s := Subtype.ext <| ContMDiffSection.ext fun x ↦
+    hD.smul_const c ((s.contMDiff x).mdifferentiableAt (by simp))
+
+@[simp]
+theorem smoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : M) :
+    (hD.smoothL hDs s).val x = D s x := by
+  simp [smoothL]
+
+end IsRealCauchyRiemannOperator
+
+end TauCeti

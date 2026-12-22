@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
 import TauCeti.LinearAlgebra.BilinearForm.Even.Basic
 import TauCeti.NumberTheory.IntegralLattice.Localization.Characteristic
 import TauCeti.NumberTheory.Padics.BilinearForm.Unimodular
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Lattices unimodular at `2`

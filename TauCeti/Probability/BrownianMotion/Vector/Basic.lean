@@ -20,7 +20,7 @@ import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Coordinate vector Brownian motion

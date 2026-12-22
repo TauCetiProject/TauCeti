@@ -14,8 +14,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Zariski.Coproduct
 An fppf sheaf `F` on schemes with representable diagonal, together with a family of étale
 morphisms `a i : h_{U i} ⟶ F` that is jointly surjective after every base change to a scheme, is
 an algebraic space: the morphisms glue to an étale atlas `h_{∐ U i} ⟶ F` (Stacks, Lemma 65.8.4
-(02WQ)). The gluing uses `TauCeti.AlgebraicGeometry.exists_yoneda_sigma_desc`, since an fppf sheaf
-is a Zariski sheaf.
+(02WQ)). The gluing uses `TauCeti.AlgebraicGeometry.existsUnique_uliftYoneda_sigma_desc`, since an
+fppf sheaf is a Zariski sheaf.
 
 ## Main results
 
@@ -82,7 +82,13 @@ theorem isAlgebraicSpace_of_etale_cover (hF : Presheaf.IsSheaf Scheme.fppfTopolo
     Presieve.isSheaf_of_le _ (Precoverage.toGrothendieck_mono
       Scheme.zariskiPrecoverage_le_fppfPrecoverage)
       ((isSheaf_iff_isSheaf_of_type _ _).1 hF)
-  obtain ⟨b, hab⟩ := exists_yoneda_sigma_desc hZ a
+  let e := uliftYonedaIsoYoneda.{0} (C := Scheme.{u})
+  obtain ⟨b', hb', -⟩ := existsUnique_uliftYoneda_sigma_desc hZ (fun i ↦ e.hom.app (U i) ≫ a i)
+  let b := e.inv.app (∐ U) ≫ b'
+  have hab (i : ι) : yoneda.map (Sigma.ι U i) ≫ b = a i := by
+    dsimp only [b]
+    rw [e.inv.naturality_assoc, hb' i]
+    simp
   exact ⟨hF, hΔ, _, b, .of_sigma (hΔ.relativelyRepresentable b) hab ha hs⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

@@ -29,6 +29,15 @@ This is how the continuity of a linear map from test functions to distributions 
 continuous bilinear form on two spaces of test functions supported in fixed compact sets, and
 hence finite-order bounds for it.
 
+Without first countability, a separately continuous bilinear map `B : E × F → G` with `E`
+barrelled is still **hypocontinuous**: `x ↦ B(x, ·)` is continuous from `E` to `F →L[𝕜] G` with the
+topology of uniform convergence on bounded sets
+(`LinearMap.continuous_of_barrelledSpace`). For a bounded set `S ⊆ F`, the continuous
+linear maps `B(·, y)`, `y ∈ S`, are pointwise bounded, since each `B(x, ·)` maps `S` to a bounded
+set, so they are equicontinuous by the Banach–Steinhaus theorem, and `B(x, y) → 0` uniformly in
+`y ∈ S` as `x → 0`. Spaces of test functions are not first countable; when they are barrelled,
+this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuous.
+
 ## Main results
 
 * `Bornology.IsVonNBounded.uniformEquicontinuous`, `Bornology.IsVonNBounded.equicontinuous`: von
@@ -36,6 +45,9 @@ hence finite-order bounds for it.
   polynormable space are uniformly equicontinuous and equicontinuous.
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
+* `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
+  product of a barrelled space and a topological vector space, with values in a locally convex
+  (polynormable) space, is hypocontinuous.
 
 ## References
 
@@ -90,6 +102,8 @@ end Topological
 
 end Bornology
 
+section FirstCountable
+
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E] [ContinuousSMul 𝕜 E]
   [BarrelledSpace 𝕜 E] [FirstCountableTopology E]
@@ -127,3 +141,52 @@ theorem continuous_uncurry_of_barrelledSpace (B : E →ₗ[𝕜] F →ₗ[𝕜] 
   convert h₀ using 2 <;> simp
 
 end LinearMap
+
+end FirstCountable
+
+section Hypocontinuity
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [PolynormableSpace 𝕜 G]
+
+namespace LinearMap
+
+/-- **Separately continuous bilinear maps on a barrelled space are hypocontinuous.** Let
+`B : E × F → G` be bilinear into a locally convex space, continuous in each variable, with `E`
+barrelled. In curried form, `x ↦ B(x, ·)` is then continuous from `E` to `F →L[𝕜] G` with the
+topology of uniform convergence on bounded sets: `B(x, y) → 0` uniformly in `y` in each bounded set
+as `x → 0`. Compare `ContinuousLinearMap.continuous_of_continuous_uncurry`, which assumes joint
+continuity of `B` instead of barrelledness of `E`. -/
+theorem continuous_of_barrelledSpace (B : E →ₗ[𝕜] F →L[𝕜] G)
+    (hB : ∀ y, Continuous fun x ↦ B x y) : Continuous B := by
+  let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  let _ : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
+  have _ : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
+  refine continuous_of_continuousAt_zero B.toAddMonoidHom ?_
+  rw [ContinuousAt, map_zero]
+  refine (ContinuousLinearMap.hasBasis_nhds_zero.tendsto_right_iff).2
+    fun ⟨S, U⟩ ⟨hS, hU⟩ ↦ ?_
+  -- The maps `B(·, y)`, `y ∈ S`, are pointwise bounded: `y ↦ B(x, y)` is continuous and linear,
+  -- so it maps the bounded set `S` to a bounded set. Hence they are equicontinuous.
+  let T : S → E →L[𝕜] G := fun y ↦
+    { toFun x := B x y
+      map_add' _ _ := by simp
+      map_smul' _ _ := by simp
+      cont := hB y }
+  have hT : UniformEquicontinuous ((↑) ∘ T) := PolynormableSpace.banach_steinhaus fun x ↦
+    (hS.image (B x)).subset (Set.range_subset_iff.2 fun y ↦ Set.mem_image_of_mem (B x) y.property)
+  -- Equicontinuity at `0` is the uniform smallness of `B(x, y)` for `y ∈ S`.
+  have hU' : {p : G × G | p.2 - p.1 ∈ U} ∈ 𝓤 G := by
+    rw [uniformity_eq_comap_nhds_zero G]
+    exact ⟨U, hU, fun _ h ↦ h⟩
+  filter_upwards [hT.equicontinuous 0 _ hU'] with x hx y hy
+  simpa [T] using hx ⟨y, hy⟩
+
+end LinearMap
+
+end Hypocontinuity

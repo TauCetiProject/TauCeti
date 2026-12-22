@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
-# Telescoping comparison of convergent sequences
+# Telescoping comparison of convergent sequences and right shifts
 
 Two sequences `f g : ℕ → α` in an ordered topological additive group that tend to the same limit
 can be compared through their decrements: if from index `m` on every decrement
@@ -18,9 +18,14 @@ Indeed `g n - f n` is then antitone from `m` on and tends to `0`, so it is nonne
 the usual way to turn a bound on consecutive differences into a bound on the terms, for instance
 for the error term of an asymptotic expansion whose limit is known.
 
+It also records that a translation `u ↦ c + u` maps the right neighbourhoods of `0` to the right
+neighbourhoods of `c`, the change of variables `t = c + u` used to move a one-sided limit at `c`
+to one at `0`.
+
 ## Main results
 
 * `TauCeti.le_of_tendsto_of_sub_succ_le` — the telescoping comparison above.
+* `TauCeti.tendsto_const_add_nhdsGT_zero` — `u ↦ c + u` maps `𝓝[>] 0` into `𝓝[>] c`.
 -/
 
 public section
@@ -44,5 +49,14 @@ theorem le_of_tendsto_of_sub_succ_le {f g : ℕ → α} {m : ℕ} {a : α} (hf :
   have hlim : Tendsto (fun k ↦ g (k + m) - f (k + m)) atTop (𝓝 0) := by
     simpa [Function.comp_def] using (hg.sub hf).comp (tendsto_add_atTop_nat m)
   simpa using hanti.le_of_tendsto hlim 0
+
+/-- The translation `u ↦ c + u` maps the right neighbourhoods of `0` into those of `c`. It needs
+only a continuous addition that is strictly monotone in its right argument. -/
+theorem tendsto_const_add_nhdsGT_zero {β : Type*} [AddZeroClass β] [Preorder β]
+    [AddLeftStrictMono β] [TopologicalSpace β] [ContinuousAdd β] (c : β) :
+    Tendsto (c + ·) (𝓝[>] 0) (𝓝[>] c) :=
+  tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 c
+    (add_zero c)).mono_left nhdsWithin_le_nhds,
+    eventually_nhdsWithin_of_forall fun _ ↦ lt_add_of_pos_right c⟩
 
 end TauCeti

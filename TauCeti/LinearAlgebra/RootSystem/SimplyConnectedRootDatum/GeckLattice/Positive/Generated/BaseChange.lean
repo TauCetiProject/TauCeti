@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLattice.Positive.Generated.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Free base change of the generated positive Geck subgroup
@@ -40,8 +41,9 @@ specialization of the integral toral closure is made.
 
 The construction follows the full generated subgroup comparison in
 `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLattice.Generated.Basic`, using
-the common-kernel base-change and quotient-transport constructions in
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`. The intrinsic-ideal transport follows
+the common-kernel base-change construction in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free` and the quotient-transport constructions
+in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`. The intrinsic-ideal transport follows
 `TauCeti.Algebra.Lie.E6.Minuscule.Generated.Positive.BaseChange`.
 -/
 

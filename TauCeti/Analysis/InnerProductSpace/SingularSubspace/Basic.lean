@@ -116,4 +116,93 @@ theorem pointSpectrumIn_leftSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set �
   simpa only [leftSingularSubspace_eq_pointSpectralSubspace] using
     Module.End.pointSpectrumIn_pointSpectralSubspace (A ∘ₗ A.adjoint) Ω
 
+/-- The orthogonal complement of the right singular subspace selected by `Ω` is the right
+singular subspace selected by the complement of `Ω`. -/
+@[simp]
+theorem orthogonal_rightSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set ℝ) :
+    (A.rightSingularSubspace Ω)ᗮ = A.rightSingularSubspace Ωᶜ :=
+  A.isSymmetric_adjoint_comp_self.orthogonal_pointSpectralSubspace Ω
+
+/-- The orthogonal complement of the left singular subspace selected by `Ω` is the left singular
+subspace selected by the complement of `Ω`. -/
+@[simp]
+theorem orthogonal_leftSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set ℝ) :
+    (A.leftSingularSubspace Ω)ᗮ = A.leftSingularSubspace Ωᶜ := by
+  simpa only [rightSingularSubspace_adjoint] using A.adjoint.orthogonal_rightSingularSubspace Ω
+
+/-- `A` maps the right singular subspace selected by `Ω` into the left singular subspace selected
+by `Ω`. -/
+theorem map_rightSingularSubspace_le_leftSingularSubspace (A : E →ₗ[𝕜] F) (Ω : Set ℝ) :
+    (A.rightSingularSubspace Ω).map A ≤ A.leftSingularSubspace Ω :=
+  Module.End.map_pointSpectralSubspace_le_of_comp_eq A (comp_assoc _ _ _) Ω
+
+/-- The adjoint `A†` maps the left singular subspace selected by `Ω` into the right singular
+subspace selected by `Ω`. -/
+theorem map_adjoint_leftSingularSubspace_le_rightSingularSubspace (A : E →ₗ[𝕜] F)
+    (Ω : Set ℝ) :
+    (A.leftSingularSubspace Ω).map A.adjoint ≤ A.rightSingularSubspace Ω := by
+  simpa only [rightSingularSubspace_adjoint, leftSingularSubspace_adjoint] using
+    A.adjoint.map_rightSingularSubspace_le_leftSingularSubspace Ω
+
+/-- The orthogonal projections onto the right and the left singular subspaces selected by the
+same set `Ω` intertwine `A`: `P_U A = A P_V`. -/
+theorem starProjection_leftSingularSubspace_apply (A : E →ₗ[𝕜] F) (Ω : Set ℝ) (x : E) :
+    (A.leftSingularSubspace Ω).starProjection (A x) =
+      A ((A.rightSingularSubspace Ω).starProjection x) := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal
+    (A.map_rightSingularSubspace_le_leftSingularSubspace Ω
+      (Submodule.mem_map_of_mem (Submodule.starProjection_apply_mem _ x))) ?_
+  rw [← map_sub, orthogonal_leftSingularSubspace]
+  refine A.map_rightSingularSubspace_le_leftSingularSubspace Ωᶜ (Submodule.mem_map_of_mem ?_)
+  rw [← orthogonal_rightSingularSubspace]
+  exact Submodule.sub_starProjection_mem_orthogonal x
+
+/-- The orthogonal projections onto the right and the left singular subspaces selected by the
+same set `Ω` intertwine the adjoint: `P_V A† = A† P_U`. -/
+theorem starProjection_rightSingularSubspace_adjoint_apply (A : E →ₗ[𝕜] F) (Ω : Set ℝ) (y : F) :
+    (A.rightSingularSubspace Ω).starProjection (A.adjoint y) =
+      A.adjoint ((A.leftSingularSubspace Ω).starProjection y) := by
+  simpa only [leftSingularSubspace_adjoint, rightSingularSubspace_adjoint] using
+    A.adjoint.starProjection_leftSingularSubspace_apply Ω y
+
+/-- If the selected squared singular values are at least `c²`, then `A` expands the right singular
+subspace by at least `c`: `c ‖x‖ ≤ ‖A x‖`. -/
+theorem mul_norm_le_norm_apply_of_mem_rightSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hΩ : Ω ⊆ Set.Ici (c ^ 2)) {x : E} (hx : x ∈ A.rightSingularSubspace Ω) :
+    c * ‖x‖ ≤ ‖A x‖ := by
+  have h := A.isSymmetric_adjoint_comp_self.le_re_inner_apply_self_of_pointSpectrumIn
+    (fun y hy ↦ A.map_rightSingularSubspace_le Ω ⟨y, hy, rfl⟩)
+    ((A.pointSpectrumIn_rightSingularSubspace Ω).mono le_rfl hΩ) hx
+  rw [comp_apply, adjoint_inner_left, inner_self_eq_norm_sq, ← mul_pow] at h
+  exact le_of_sq_le_sq h (norm_nonneg _)
+
+/-- If `c ≥ 0` and the selected squared singular values are at most `c²`, then `A` has norm at
+most `c` on the right singular subspace: `‖A x‖ ≤ c ‖x‖`. -/
+theorem norm_apply_le_mul_norm_of_mem_rightSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hc : 0 ≤ c) (hΩ : Ω ⊆ Set.Iic (c ^ 2)) {x : E}
+    (hx : x ∈ A.rightSingularSubspace Ω) :
+    ‖A x‖ ≤ c * ‖x‖ := by
+  have h := A.isSymmetric_adjoint_comp_self.re_inner_apply_self_le_of_pointSpectrumIn
+    (fun y hy ↦ A.map_rightSingularSubspace_le Ω ⟨y, hy, rfl⟩)
+    ((A.pointSpectrumIn_rightSingularSubspace Ω).mono le_rfl hΩ) hx
+  rw [comp_apply, adjoint_inner_left, inner_self_eq_norm_sq, ← mul_pow] at h
+  exact le_of_sq_le_sq h (by positivity)
+
+/-- If the selected squared singular values are at least `c²`, then the adjoint `A†` expands the
+left singular subspace by at least `c`: `c ‖y‖ ≤ ‖A† y‖`. -/
+theorem mul_norm_le_norm_adjoint_apply_of_mem_leftSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hΩ : Ω ⊆ Set.Ici (c ^ 2)) {y : F} (hy : y ∈ A.leftSingularSubspace Ω) :
+    c * ‖y‖ ≤ ‖A.adjoint y‖ :=
+  A.adjoint.mul_norm_le_norm_apply_of_mem_rightSingularSubspace hΩ
+    (by rwa [rightSingularSubspace_adjoint])
+
+/-- If `c ≥ 0` and the selected squared singular values are at most `c²`, then the adjoint `A†`
+has norm at most `c` on the left singular subspace: `‖A† y‖ ≤ c ‖y‖`. -/
+theorem norm_adjoint_apply_le_mul_norm_of_mem_leftSingularSubspace (A : E →ₗ[𝕜] F)
+    {Ω : Set ℝ} {c : ℝ} (hc : 0 ≤ c) (hΩ : Ω ⊆ Set.Iic (c ^ 2)) {y : F}
+    (hy : y ∈ A.leftSingularSubspace Ω) :
+    ‖A.adjoint y‖ ≤ c * ‖y‖ :=
+  A.adjoint.norm_apply_le_mul_norm_of_mem_rightSingularSubspace hc hΩ
+    (by rwa [rightSingularSubspace_adjoint])
+
 end LinearMap

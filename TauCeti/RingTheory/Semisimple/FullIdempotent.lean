@@ -66,7 +66,7 @@ theorem exists_isIdempotentElem_full_corner_ringEquiv_pi_divisionRing (R : Type 
       simpa [Set.image_singleton, E] using Matrix.twoSidedIdeal_span_single_one_eq_top (o i)
   refine ⟨φ.symm E, hE.map φ.symm, by simpa using TwoSidedIdeal.span_image_eq_top φ.symm hEfull,
     n, D, hD, ⟨?_⟩⟩
-  exact (hE.cornerEquiv φ.symm).symm.trans <| hE.cornerPiEquiv.trans <|
+  exact (hE.cornerEquiv (hE.map φ.symm) φ.symm rfl).symm.trans <| hE.cornerPiEquiv.trans <|
     RingEquiv.piCongrRight fun i ↦ Matrix.cornerSingleOneEquiv (o i)
 
 end IsSemisimpleRing

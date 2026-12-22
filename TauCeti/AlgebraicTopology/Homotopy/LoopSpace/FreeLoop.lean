@@ -257,8 +257,8 @@ theorem surjective_map_constContractibleLoop_iff (m : ℕ) :
   rw [hsurj, ← MonoidHom.ker_eq_bot_iff,
     ← range_contractibleLoopHomotopyGroupHom, MonoidHom.range_eq_bot_iff]
   exact ⟨fun h ↦ ⟨fun a b ↦ injective_contractibleLoopHomotopyGroupHom x m <| by
-      rw [h, MonoidHom.one_apply, MonoidHom.one_apply]⟩,
-    fun _ ↦ MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, MonoidHom.one_apply]⟩
+      rw [h, one_apply, one_apply]⟩,
+    fun _ ↦ MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, one_apply]⟩
 
 /-- **The constant loops `Q → 𝓛₀Q` are a weak homotopy equivalence exactly when every homotopy
 group of `Q` of dimension at least two vanishes, at every point.** They are a bijection on path

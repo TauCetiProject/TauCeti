@@ -121,4 +121,15 @@ theorem min_commonPrefixLength_le (l₁ l₂ l₃ : List α) :
     (commonPrefixLength l₂ l₃))
   exact le_commonPrefixLength_iff.2 ⟨h₁, h₃, h₁₂.trans h₂₃⟩
 
+/-- If the second and third words agree beyond the first disagreement with the first
+word, replacing the second by the third preserves the common prefix length. -/
+theorem commonPrefixLength_eq_of_lt {a b c : List α}
+    (h : commonPrefixLength a b < commonPrefixLength b c) :
+    commonPrefixLength a c = commonPrefixLength a b := by
+  have h₁ := min_commonPrefixLength_le a b c
+  rw [min_eq_left h.le] at h₁
+  have h₂ := min_commonPrefixLength_le a c b
+  rw [commonPrefixLength_comm c b] at h₂
+  exact le_antisymm (le_of_not_gt fun h' ↦ (lt_min h' h).not_ge h₂) h₁
+
 end List

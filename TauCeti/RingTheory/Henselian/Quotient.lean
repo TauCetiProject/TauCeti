@@ -36,17 +36,14 @@ condition on its kernel relative to the henselian ideal. -/
 theorem henselianRing_of_surjective (φ : R →+* S) (hφ : Function.Surjective φ)
     (I : Ideal R) [HenselianRing R I] : HenselianRing S (I.map φ) := by
   have hJac : I.map φ ≤ Ring.jacobson S := by
-    rw [← Ideal.jacobson_bot, Ideal.map_le_iff_le_comap,
-      Ideal.comap_jacobson_of_surjective hφ]
-    have hI : I ≤ Ideal.jacobson ⊥ := by
-      simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := R) (I := I))
-    exact hI.trans (Ideal.jacobson_mono bot_le)
+    have : RingHomSurjective φ := ⟨hφ⟩
+    exact Ideal.map_le_iff_le_comap.mpr (HenselianRing.jac.trans (Ring.le_comap_jacobson φ))
   refine ⟨hJac, fun f _ a₀ ha₀ hd => ?_⟩
   /- A polynomial over S lifts to a polynomial g over R, but its approximate root and
   invertible derivative need not lift with the same properties. Multiplying g by a
   lift of the inverse derivative and correcting its constant and linear terms in
   ker φ gives a polynomial with value in I and derivative exactly one. Apply
-  Polynomial.exists_isRoot_sub_mem, the nonmonic form of Hensel's lemma, to this
+  HenselianRing.exists_isRoot, the nonmonic form of Hensel's lemma, to this
   corrected polynomial. -/
   have := _root_.isLocalHom_of_le_jacobson hJac
   obtain ⟨u, hu⟩ := isUnit_of_map_unit (Ideal.Quotient.mk (I.map φ)) _ hd
@@ -66,7 +63,7 @@ theorem henselianRing_of_surjective (φ : R →+* S) (hφ : Function.Surjective 
     ring
   have hderiv : h.derivative.eval a = 1 := by
     simp [h]
-  obtain ⟨x, hx, hxa⟩ := Polynomial.exists_isRoot_sub_mem (J := I) h
+  obtain ⟨x, hx, hxa⟩ := HenselianRing.exists_isRoot (I := I) (f := h)
     (heval ▸ I.mul_mem_left b hi) (by simp [hderiv])
   have hroot : φ b * (g.map φ).eval (φ x) = 0 := by
     have heq := congrArg φ hx.eq_zero

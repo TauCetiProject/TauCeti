@@ -86,7 +86,7 @@ theorem isQuotientMap_sigma_subtype_faceInclusion {L : PreAbstractSimplicialComp
         (continuous_faceInclusion K ⟨σ.val, hL σ.property⟩).subtype_mk _
       exact hs.preimage hcont
     · intro hs
-      rw [(isClosed_setOf_support_mem hL).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed]
+      rw [(isClosed_setOf_support_mem L).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed]
       apply isClosed_of_faceInclusion hL
       · rintro x ⟨y, _, rfl⟩
         exact y.property

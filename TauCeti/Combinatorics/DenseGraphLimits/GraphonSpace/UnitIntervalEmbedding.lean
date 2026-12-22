@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.UnitIntervalModel
 public import TauCeti.Combinatorics.DenseGraphLimits.GraphonSpace.Basic
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.Topology.EMetricSpace.SeparationQuotient
 
 /-!
 # Every graphon space embeds isometrically in the unit-interval graphon space
@@ -127,9 +128,8 @@ theorem toGraphonSpaceI_mk (W : Graphon Ω μ) :
   SeparationQuotient.map_mk Graphon.isometry_unitIntervalRepr.uniformContinuous W
 
 /-- **Every graphon space embeds isometrically in the unit-interval graphon space.** -/
-theorem isometry_toGraphonSpaceI : Isometry (toGraphonSpaceI (μ := μ)) := by
-  refine Isometry.of_dist_eq (SeparationQuotient.surjective_mk.forall₂.2 fun U W => ?_)
-  simp
+theorem isometry_toGraphonSpaceI : Isometry (toGraphonSpaceI (μ := μ)) :=
+  Graphon.isometry_unitIntervalRepr.separationQuotient_map
 
 /-- On the unit-interval graphon space the embedding is the identity. -/
 @[simp]

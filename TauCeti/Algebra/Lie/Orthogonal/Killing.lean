@@ -181,15 +181,15 @@ theorem hasTrivialRadical_skewAdjointMatricesLieSubalgebra (hJ : J.IsSymm) (hJu 
     (hn : 3 ≤ Fintype.card n) :
     HasTrivialRadical K (skewAdjointMatricesLieSubalgebra J) := by
   let A := AlgebraicClosure K
-  let : Invertible (2 : A) := invertibleOfNonzero two_ne_zero
   have hJA : IsUnit (J.map (algebraMap K A)) := by
     simpa using hJu.map (algebraMap K A).mapMatrix
   have : IsIrreducible A (skewAdjointMatricesLieSubalgebra (J.map (algebraMap K A))) (n → A) :=
     isIrreducible_skewAdjointMatricesLieSubalgebra_standard (hJ.map _) hJA hn
   have : HasTrivialRadical A (skewAdjointMatricesLieSubalgebra (J.map (algebraMap K A))) :=
     hasTrivialRadical_of_isIrreducible_of_isFaithful A _ (n → A) fun ⟨x, hx⟩ ↦ by
-      simpa using Matrix.IsSkewAdjoint.trace_eq_zero hJA
-        ((mem_skewAdjointMatricesSubmodule _ x).mp hx)
+      simpa using Matrix.IsSkewAdjoint.trace_eq_zero
+        ((isUnit_iff_isUnit_det _).mp hJA).mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero two_ne_zero) ((mem_skewAdjointMatricesSubmodule _ x).mp hx)
   -- After extension of scalars to `A`, the orthogonal Lie algebra of `J` becomes that of its image.
   have : HasTrivialRadical A (A ⊗[K] skewAdjointMatricesLieSubalgebra J) :=
     hasTrivialRadical_of_equiv (skewAdjointMatricesLieSubalgebraBaseChangeEquiv A J).symm

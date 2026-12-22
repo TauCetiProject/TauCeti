@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 /-!
 # Base change and geometric fibres of finite étale schemes
@@ -44,17 +48,27 @@ torsor under `π₁(S, y)`; over a disconnected base,
 `TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Component` describes which geometric points are
 joined by paths.
 
+A finite étale scheme has as many points in a geometric fibre as its rank at the underlying
+base point (`FiniteEtaleScheme.natCard_fiber_obj`), so the count is locally constant.
+The formula uses `AlgebraicGeometry.Scheme.Hom.natCard_eq_finrank_of_etale` over the
+separably closed field and Mathlib's base-change theorem
+`AlgebraicGeometry.Scheme.Hom.finrank_pullback_snd`. Over a connected base, a count of one
+at a chosen geometric point characterizes isomorphisms by Mathlib's rank-one criterion
+`AlgebraicGeometry.Scheme.Hom.isIso_iff_finrank_eq`.
+
 The fibre functor is corepresented by the geometric point itself:
 `FiniteEtaleScheme.fiberCompInclIso` identifies `fiber x` with the set of lifts of `x` to
 `X`, that is, with morphisms `Over.mk x ⟶ X` in `Over S`. Its proof combines the adjunction
 `Over.map x ⊣ Over.pullback x` with `equivOfIsSepClosedFunctorCompInclIso`, which identifies
 the finite set attached to a finite étale `Spec Ω`-scheme with its set of sections; the lift
 attached to a point is that section composed with the projection `X ×_S Spec Ω ⟶ X`
-(`fiberCompInclIso_hom_app_left`).
+(`fiberCompInclIso_hom_app_left`), naturally in `X` (`fiberCompInclIso_hom_app_map`).
 Changing the geometric point along a morphism of bases is `pullbackCompFiberIso`, compatibly with
 identities and composites (`pullbackCompFiberIso_id_hom_app`, `pullbackCompFiberIso_comp_hom_app`).
 On lifts, `pullbackCompFiberIso` composes a lift to `X ×_S T` with the projection to `X`
-(`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left`).
+(`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left`); for a morphism `i : Z ⟶ X ×_S T`,
+the lift given by the image of a point under `i` is the lift given by the point, followed by `i`
+and the projection (`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_map_left`).
 These compatibilities make the étale fundamental group functorial in the scheme.
 
 ## Main definitions
@@ -265,6 +279,48 @@ theorem fiber_def (x : Spec (.of Ω) ⟶ S) :
     fiber x = pullback x ⋙ (equivOfIsSepClosed Ω).functor :=
   (rfl)
 
+/-- The cardinality of a geometric fibre of a finite étale scheme is its rank at the
+underlying point of the base. -/
+@[simp]
+theorem natCard_fiber_obj (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) :
+    Nat.card ((fiber x).obj Y) = Y.obj.hom.finrank (x default) := by
+  rw [fiber_def, Functor.comp_obj]
+  let Z := (pullback x).obj Y
+  let e : Z.obj ≅ Over.mk Z.obj.hom := Over.isoMk (Iso.refl _)
+  calc
+    Nat.card ((equivOfIsSepClosed Ω).functor.obj Z) = Nat.card (Over.mk (𝟙 _) ⟶ Z.obj) :=
+      Nat.card_congr ((equivOfIsSepClosedFunctorCompInclIso Ω).app Z).toEquiv
+    _ = Nat.card (Over.mk (𝟙 _) ⟶ Over.mk Z.obj.hom) :=
+      Nat.card_congr (Iso.homCongr (Iso.refl _) e)
+    _ = Z.obj.hom.finrank default := Z.obj.hom.natCard_eq_finrank_of_etale default
+    _ = Y.obj.hom.finrank (x default) := by
+      rw [pullback_obj_obj]
+      exact (congrArg (fun g ↦ Scheme.Hom.finrank g (default : Spec (.of Ω)))
+        (Over.pullback_obj_hom x Y.obj)).trans
+        (Y.obj.hom.finrank_pullback_snd x default)
+
+/-- The cardinality of the geometric fibre is locally constant along a family of geometric points
+whose underlying points vary continuously. -/
+theorem isLocallyConstant_natCard_fiber_obj_of_continuous (Y : FiniteEtaleScheme S)
+    {T : Type*} [TopologicalSpace T] {K : T → Type u} [∀ t, Field (K t)] [∀ t, IsSepClosed (K t)]
+    (x : ∀ t, Spec (.of (K t)) ⟶ S) (hx : Continuous fun t ↦ x t default) :
+    IsLocallyConstant fun t ↦ Nat.card ((fiber (x t)).obj Y) := by
+  simpa only [natCard_fiber_obj, Function.comp_def] using
+    Y.obj.hom.isLocallyConstant_finrank.comp_continuous hx
+
+/-- The cardinality of the fibre over the geometric point defined by an algebraic closure of the
+residue field is locally constant as the underlying base point varies. -/
+theorem isLocallyConstant_natCard_fiber_obj (Y : FiniteEtaleScheme S) :
+    IsLocallyConstant fun s : S ↦ Nat.card ((fiber (S.fromSpecAlgebraicClosure s)).obj Y) := by
+  apply Y.isLocallyConstant_natCard_fiber_obj_of_continuous
+  simpa only [Scheme.fromSpecAlgebraicClosure_apply] using (continuous_id' (X := S))
+
+/-- A finite étale scheme over a connected base maps isomorphically to the base exactly when
+its fibre at one chosen geometric point has cardinality one. -/
+theorem isIso_hom_iff_natCard_fiber_obj_eq_one [PreconnectedSpace S] (Y : FiniteEtaleScheme S)
+    (x : Spec (.of Ω) ⟶ S) : IsIso Y.obj.hom ↔ Nat.card ((fiber x).obj Y) = 1 := by
+  rw [natCard_fiber_obj, Y.obj.hom.isIso_iff_finrank_eq_one (x default)]
+
 /-- The **étale fundamental group** `π₁(S, x)` of a scheme `S` at a geometric point
 `x : Spec Ω ⟶ S`: the group of automorphisms of the geometric fibre functor at `x` on finite
 étale `S`-schemes. Its profinite topology is Mathlib's topology on automorphism groups of
@@ -322,6 +378,15 @@ theorem fiberCompInclIso_hom_app_left (x : Spec (.of Ω) ⟶ S) (X : FiniteEtale
   -- `Over.mapPullbackAdj` has no projection lemma for its hom-equivalence; this is the
   -- computation rule in its definition.
   rfl
+
+/-- Naturality of `fiberCompInclIso`: the lift of `x` given by the image of a point `z` of the
+fibre under `g : Y ⟶ Y'` is the lift given by `z`, followed by `g`. -/
+@[reassoc]
+theorem fiberCompInclIso_hom_app_map {x : Spec (.of Ω) ⟶ S} {Y Y' : FiniteEtaleScheme S}
+    (g : Y ⟶ Y') (z : (fiber x).obj Y) :
+    (fiberCompInclIso x).hom.app Y' ((fiber x).map g z) =
+      (fiberCompInclIso x).hom.app Y z ≫ g.hom := by
+  simpa using NatTrans.naturality_apply (fiberCompInclIso x).hom g z
 
 variable (Ω) in
 /-- The geometric fibre functor of `Spec Ω` at its identity point is the classification of
@@ -417,5 +482,18 @@ theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left (f : T ⟶ S)
   -- The coyoneda functor acts on a section by postcomposition, and the components of
   -- `pullbackComp` are those of `Over.pullbackComp` (`pullbackComp_inv_app_hom`).
   exact key _
+
+/-- For a morphism `i` from a finite étale `T`-scheme `Z` to the base change `Y ×_S T`, the lift of
+`x ≫ f` to `Y` given by the image of a point `z` of the fibre of `Z` at `x` is the lift of `x` to
+`Z` given by `z`, followed by `i` and the projection `Y ×_S T ⟶ Y`. -/
+theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_map_left {f : T ⟶ S}
+    {x : Spec (.of Ω) ⟶ T} {Y : FiniteEtaleScheme S} {Z : FiniteEtaleScheme T}
+    (i : Z ⟶ (pullback f).obj Y) (z : (fiber x).obj Z) :
+    ((fiberCompInclIso (x ≫ f)).hom.app Y
+      ((pullbackCompFiberIso f x).hom.app Y ((fiber x).map i z))).left =
+        ((fiberCompInclIso x).hom.app Z z).left ≫ i.hom.left ≫
+          Limits.pullback.fst Y.obj.hom f := by
+  rw [fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left, fiberCompInclIso_hom_app_map]
+  exact Category.assoc _ _ _
 
 end TauCeti.FiniteEtaleScheme

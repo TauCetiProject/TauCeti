@@ -11,19 +11,26 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.Algebra.Monoid
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
-# Integral polynomials are dense among polynomials over `ℤ_ℓ`
+# Polynomials and the density of the natural numbers in `ℤ_ℓ`
 
 The natural numbers are dense in `ℤ_ℓ`, so a polynomial `G ∈ ℤ_ℓ[X]` is the coefficientwise
 limit of integral polynomials `F_N ∈ ℤ[X]`. Consequently, at every point `r` of a normed
 `ℚ_ℓ`-algebra, the values `F_N(r)` converge to `G(r)`. This lets an identity between continuous
 functions of the values of test polynomials pass from integral test polynomials to `ℓ`-adic ones.
 
+The same density shows that an integer-valued rational polynomial, such as a binomial polynomial
+`X (X - 1) ⋯ (X - k + 1) / k!`, takes `ℓ`-adic integer values on all of `ℤ_ℓ`: the values at
+natural numbers are integers, and the closed unit ball of `ℚ_ℓ` is closed.
+
 ## Main results
 
 * `Polynomial.exists_seq_int_tendsto_aeval_map_coe`: a polynomial over `ℤ_ℓ` is the pointwise
   limit, on every normed `ℚ_ℓ`-algebra, of a sequence of integral polynomials.
+* `Polynomial.norm_aeval_coe_le_one_of_forall_eval_natCast_mem_range`: a rational polynomial with
+  integer values at the natural numbers has values of norm at most one on `ℤ_ℓ`.
 -/
 
 public section
@@ -59,5 +66,19 @@ theorem exists_seq_int_tendsto_aeval_map_coe {L : Type*} [SeminormedRing L]
       (𝓝 (algebraMap ℚ_[ℓ] L (G.coeff i))) :=
     ((continuous_algebraMap ℚ_[ℓ] L).tendsto _).comp ((continuous_subtypeVal.tendsto _).comp hc)
   simpa [Algebra.smul_def, coeff_map] using hcL.mul_const (r ^ i)
+
+/-- **Integer-valued polynomials on `ℤ_ℓ`.** If a rational polynomial `P` takes integer values
+at all natural numbers, then `‖P(x)‖ ≤ 1` for every `ℓ`-adic integer `x`. The natural numbers are
+dense in `ℤ_ℓ` and `x ↦ ‖P(x)‖` is continuous. -/
+theorem norm_aeval_coe_le_one_of_forall_eval_natCast_mem_range {P : ℚ[X]}
+    (hP : ∀ n : ℕ, P.eval (n : ℚ) ∈ Set.range (Int.cast : ℤ → ℚ)) (x : ℤ_[ℓ]) :
+    ‖aeval (x : ℚ_[ℓ]) P‖ ≤ 1 := by
+  refine PadicInt.denseRange_natCast.induction_on x
+    (isClosed_le (continuous_norm.comp ((Polynomial.continuous_aeval P).comp
+      continuous_subtypeVal)) continuous_const) fun n ↦ ?_
+  obtain ⟨z, hz⟩ := hP n
+  rw [PadicInt.coe_natCast, ← map_natCast (algebraMap ℚ ℚ_[ℓ]),
+    aeval_algebraMap_apply_eq_algebraMap_eval, ← hz, map_intCast]
+  exact Padic.norm_int_le_one z
 
 end Polynomial

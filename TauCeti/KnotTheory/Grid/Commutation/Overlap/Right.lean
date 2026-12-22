@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.TurnRow
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Terminal-side overlap promotion for the grid commutation map

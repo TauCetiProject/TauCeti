@@ -42,10 +42,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_mem_unstableSet_inter_stableSet_forall_flow_mem`: a broken trajectory is a limit of
   unbroken ones in the sense of Morse theory: some trajectory from `p` to `r` passes, at suitable
   times, through any prescribed neighbourhoods of the points `z j`.
+* `exists_seq_tendsto_broken`: so a broken trajectory is a limit of a sequence of unbroken ones,
+  passing at suitable times through points tending to each `z j`.
 * `morseBrokenTrajectoryRecords_subset_closure`: the records of broken trajectories are limits of
   records of unbroken ones.
 * `closure_morseTrajectoryRecords`: on countably many regular levels, the compactified space of
   trajectories from `p` to `r` is the space of broken trajectories.
+* `isClosed_morseBrokenTrajectoryRecords`: so the records of broken trajectories form a closed set.
 
 ## References
 
@@ -113,30 +116,44 @@ theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem {k : ℕ} {x : Fi
       exact interior_subset (mem_iInter.1 hv₂ j)
 
 include h hf in
+/-- **Broken trajectories are limits of sequences of unbroken ones.** Let `x 0, …, x (k + 1)` be a
+chain of critical points, consecutive ones distinct, and `z j` a point of a trajectory from `x j`
+to `x (j + 1)` for each `j`. Then there are points `u n` of `W^u(x 0) ∩ W^s(x (k + 1))` and times
+`s n j` such that `flow (s n j) (u n)` tends to `z j` for each `j`: apply
+`IsMorseSmale.exists_mem_unstableSet_inter_stableSet_forall_flow_mem` to countable neighbourhood
+bases of the `z j`. -/
+theorem exists_seq_tendsto_broken {k : ℕ} {x : Fin (k + 2) → M} {z : Fin (k + 1) → M}
+    (hxne : ∀ j : Fin (k + 1), x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin (k + 1),
+      z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ)) :
+    ∃ (u : ℕ → M) (s : ℕ → Fin (k + 1) → ℝ),
+      (∀ n, u n ∈ hX.flow.unstableSet (x 0) ∩ hX.flow.stableSet (x (Fin.last (k + 1)))) ∧
+      ∀ j, Tendsto (fun n ↦ hX.flow (s n j) (u n)) atTop (𝓝 (z j)) := by
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  choose B hB using fun j ↦ (𝓝 (z j)).exists_antitone_basis
+  choose u hu s hs using fun n ↦
+    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem hf hxne hz (N := fun j ↦ B j n)
+      fun j ↦ (hB j).mem n
+  exact ⟨u, s, hu, fun j ↦ (hB j).tendsto fun n ↦ hs n j⟩
+
+include h hf in
 /-- **Broken trajectories are limits of unbroken ones, on levels.** Record the trajectories from
 `p` to `r`, with `p ≠ r`, on levels `c i` strictly between `f r` and `f p`. Then every record of a
 broken trajectory from `p` to `r` is a limit of records of unbroken trajectories. -/
 theorem morseBrokenTrajectoryRecords_subset_closure {p r : M} (hpr : p ≠ r) {c : ι → ℝ}
     (hc : ∀ i, c i ∈ Ioo (f r) (f p)) :
     hX.morseBrokenTrajectoryRecords p r c ⊆ closure (hX.morseTrajectoryRecords p r c) := by
-  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
   intro w hw
   obtain ⟨k, x, z, hx0, hxk, -, hxne, hz, hwi⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
   -- A broken trajectory from `p` to `r ≠ p` has at least one component.
   obtain _ | k := k
   · exact absurd (hx0.symm.trans hxk) hpr
   subst hx0 hxk
-  -- Unbroken trajectories `u n` passing at times `s n j` through the `n`-th neighbourhoods of a
-  -- countable basis at each `z j`.
-  choose B hB using fun j ↦ (𝓝 (z j)).exists_antitone_basis
-  choose u hu s hs using fun n ↦
-    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem hf hxne hz (N := fun j ↦ B j n)
-      fun j ↦ (hB j).mem n
-  have hlim (j : Fin (k + 1)) : Tendsto (fun n ↦ hX.flow (s n j) (u n)) atTop (𝓝 (z j)) :=
-    (hB j).tendsto fun n ↦ hs n j
+  -- Unbroken trajectories `u n` passing at times `s n j` through points tending to each `z j`.
+  obtain ⟨u, s, hu, hlim⟩ := h.exists_seq_tendsto_broken hf hxne hz
   -- Their records.
   choose τ hτ using fun n i ↦
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr (hu n) (hc i).1 (hc i).2).exists
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hu n) (hc i).1 (hc i).2).exists
   refine mem_closure_of_tendsto (b := atTop) (f := fun n i ↦ hX.flow (τ n i) (u n))
     (tendsto_pi_nhds.2 fun i ↦ ?_)
     (.of_forall fun n ↦ hX.mem_morseTrajectoryRecords.2 ⟨u n, hu n, fun i ↦ ⟨hτ n i, τ n i, rfl⟩⟩)
@@ -159,6 +176,23 @@ theorem closure_morseTrajectoryRecords [Countable ι] {p r : M} (hpr : p ≠ r) 
     closure (hX.morseTrajectoryRecords p r c) = hX.morseBrokenTrajectoryRecords p r c :=
   (h.closure_morseTrajectoryRecords_subset hf hreg hc).antisymm
     (h.morseBrokenTrajectoryRecords_subset_closure hf hpr hc)
+
+include h hf in
+/-- **The records of broken trajectories form a closed set**, hence a compact one, on countably
+many levels strictly between `f r` and `f p` that contain no critical point. For `p ≠ r` they are
+the closure of the records of trajectories; for `p = r` there is no such level, and the set of
+records has at most one point. -/
+theorem isClosed_morseBrokenTrajectoryRecords [Countable ι] {p r : M} {c : ι → ℝ}
+    (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0)
+    (hc : ∀ i, c i ∈ Ioo (f r) (f p)) : IsClosed (hX.morseBrokenTrajectoryRecords p r c) := by
+  by_cases hpr : p = r
+  · have : IsEmpty ι := ⟨fun i ↦ by
+      have hi := (hc i).1.trans (hc i).2
+      rw [hpr] at hi
+      exact lt_irrefl _ hi⟩
+    exact subsingleton_of_subsingleton.isClosed
+  · rw [← h.closure_morseTrajectoryRecords hf hpr hreg hc]
+    exact isClosed_closure
 
 end IsMorseSmale
 

@@ -109,7 +109,7 @@ theorem measureReal_closedBall_le_integral_norm_charFun (v : ℝ) {ε : ℝ} (h�
       exact mul_le_of_le_one_right (by positivity)
         ((sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one _)))
   have hsymm : ∫ t in -T..T, ‖charFun μ t‖ = 2 * ∫ t in 0..T, ‖charFun μ t‖ := by
-    rw [intervalIntegral.integral_eq_two_smul_of_even (fun t ↦ by
+    rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun t ↦ by
       rw [charFun_neg, Complex.norm_conj]), smul_eq_mul]
   set c : ℝ := 2 * (24 / 23) ^ 2 / T with hc
   have hc₀ : 0 ≤ c := by positivity

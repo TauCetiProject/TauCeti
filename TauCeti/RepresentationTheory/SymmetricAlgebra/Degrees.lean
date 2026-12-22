@@ -33,7 +33,8 @@ Such systems are not unique, and this file proves that their numerical invariant
   which is integral over it.
 * The Hilbert series of the invariant algebra is
   `∑ₙ dim (A ∩ Symⁿ M) tⁿ = ∏ᵢ (1 - t ^ d i)⁻¹`.
-* Consequently the multiset of degrees `d i` does not depend on the system of basic invariants.
+* Consequently the multiset of degrees `d i` is determined by the dimensions of the invariants in
+  each degree; in particular it does not depend on the system of basic invariants.
   These are the *degrees* of the group; for the reflection representation of the symmetric group
   `S_{n+1}`, with `n + 1` invertible, they are `2, 3, …, n + 1`
   (`TauCeti.map_univ_eq_of_bijective_aeval_standardRepresentation_dual`).
@@ -61,6 +62,8 @@ average over `G` of `det(1 - t g)⁻¹` through the degrees.
   generating system of the invariants of a finite group has `finrank M` members.
 * `mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow` (in the
   namespace `Representation`): the Hilbert series of the invariants is `∏ᵢ (1 - t ^ d i)⁻¹`.
+* `Representation.map_univ_eq_of_finrank_eq`: the multiset of degrees is determined by the
+  dimensions of the invariants in each degree, even across different representations.
 * `Representation.map_univ_eq_of_bijective_aeval_symmetricAlgebraInvariants`: two systems of basic
   invariants have the same multiset of degrees.
 * `Representation.map_univ_eq_of_bijective_aeval_of_algEquiv_symmetricAlgebraInvariants`: the
@@ -85,12 +88,12 @@ namespace Representation
 
 variable {R k G M ι κ : Type*}
 
-section CommRing
+section CommSemiring
 
-variable [CommRing R] [Monoid G] [AddCommMonoid M] [Module R M]
+variable [CommSemiring R] [Monoid G] [AddCommMonoid M] [Module R M]
 variable (ρ : Representation R G M) {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
 
-/-- The invariants of degree zero are scalars. -/
+/-- Degree-zero elements of `ρ.symmetricAlgebraInvariants` lie in the scalar subalgebra `⊥`. -/
 private theorem mem_bot_of_mem_grading_zero
     (x : ρ.symmetricAlgebraInvariants)
     (hx : x ∈ ρ.symmetricAlgebraInvariants.grading (homogeneousSubmodule R M) 0) :
@@ -102,14 +105,19 @@ private theorem mem_bot_of_mem_grading_zero
 variable [Nontrivial R]
 
 /-- **Basic invariants have positive degrees.** If invariants `f i` homogeneous of degrees `d i`
-are algebraically independent, then every `d i` is nonzero. -/
+have injective polynomial evaluation `aeval`, then every `d i` is nonzero. -/
 theorem ne_zero_of_injective_aeval_symmetricAlgebraInvariants
     (hf : ∀ i, (f i : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i))
     (hinj : Function.Injective (aeval (R := R) f)) (i : ι) : d i ≠ 0 :=
   TauCeti.GradedAlgebra.ne_zero_of_injective_aeval _ ρ.mem_bot_of_mem_grading_zero
     (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (hf i)) hinj i
 
-variable [Fintype ι]
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R] [Nontrivial R] [Monoid G] [AddCommMonoid M] [Module R M] [Fintype ι]
+variable (ρ : Representation R G M) {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
 
 /-- **The Hilbert series of a polynomial invariant algebra.** If the invariant subalgebra is a
 polynomial algebra on invariants `f i` homogeneous of degrees `d i`, then its Hilbert series
@@ -128,6 +136,44 @@ theorem mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_
     (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (hf i)) hbij
     (ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants hf hbij.1)
 
+omit [Fintype ι] in
+/-- The dimensions of the homogeneous pieces of a polynomial invariant algebra count the exponent
+vectors of each weight for the degrees of its basic invariants. -/
+private theorem finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_natCard_weight
+    (hf : ∀ i, (f i : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i))
+    (hbij : Function.Bijective (aeval (R := R) f)) (n : ℕ) :
+    Module.finrank R
+        ↥(Subalgebra.toSubmodule ρ.symmetricAlgebraInvariants ⊓ homogeneousSubmodule R M n) =
+      Nat.card {e : ι →₀ ℕ // Finsupp.weight d e = n} := by
+  let := Subalgebra.gradedAlgebra ρ.isHomogeneous_symmetricAlgebraInvariants
+  rw [← Subalgebra.finrank_grading]
+  exact TauCeti.GradedAlgebra.finrank_eq_natCard_weight _
+    (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (hf i)) hbij n
+
+/-- **The degrees of basic invariants are determined by the Hilbert series.** Let `ρ` and `ρ'` be
+representations, possibly of different monoids over different nontrivial commutative rings, whose
+invariant algebras are polynomial algebras on homogeneous invariants of degrees `d i` and `d' j`.
+If the two invariant algebras have the same dimension in every degree, then the two families of
+degrees have the same multiset. -/
+theorem map_univ_eq_of_finrank_eq {R' G' M' : Type*} [CommRing R'] [Nontrivial R'] [Monoid G']
+    [AddCommMonoid M'] [Module R' M'] (ρ' : Representation R' G' M') [Fintype κ]
+    {f' : κ → ρ'.symmetricAlgebraInvariants} {d' : κ → ℕ}
+    (hf : ∀ i, (f i : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i))
+    (hbij : Function.Bijective (aeval (R := R) f))
+    (hf' : ∀ j, (f' j : SymmetricAlgebra R' M') ∈ homogeneousSubmodule R' M' (d' j))
+    (hbij' : Function.Bijective (aeval (R := R') f'))
+    (h : ∀ n, Module.finrank R
+        ↥(Subalgebra.toSubmodule ρ.symmetricAlgebraInvariants ⊓ homogeneousSubmodule R M n) =
+      Module.finrank R'
+        ↥(Subalgebra.toSubmodule ρ'.symmetricAlgebraInvariants ⊓ homogeneousSubmodule R' M' n)) :
+    Finset.univ.val.map d = Finset.univ.val.map d' :=
+  Multiset.map_univ_eq_of_natCard_weight_eq
+    (ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants hf hbij.1)
+    (ρ'.ne_zero_of_injective_aeval_symmetricAlgebraInvariants hf' hbij'.1) fun n ↦ by
+      rw [← ρ.finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_natCard_weight hf
+        hbij, h,
+        ρ'.finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_natCard_weight hf' hbij']
+
 /-- **The degrees of basic invariants are intrinsic.** Two systems of basic invariants, that is,
 two families of homogeneous invariants on which the invariant subalgebra is a polynomial algebra,
 have the same multiset of degrees. -/
@@ -138,13 +184,7 @@ theorem map_univ_eq_of_bijective_aeval_symmetricAlgebraInvariants [Fintype κ]
     (hf' : ∀ j, (f' j : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d' j))
     (hbij' : Function.Bijective (aeval (R := R) f')) :
     Finset.univ.val.map d = Finset.univ.val.map d' :=
-  let := Subalgebra.gradedAlgebra ρ.isHomogeneous_symmetricAlgebraInvariants
-  TauCeti.GradedAlgebra.map_univ_eq_of_bijective_aeval
-    (ρ.symmetricAlgebraInvariants.grading (homogeneousSubmodule R M))
-    (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (hf i)) hbij
-    (ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants hf hbij.1)
-    (fun j ↦ (Subalgebra.mem_grading_iff _ _).2 (hf' j)) hbij'
-    (ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants hf' hbij'.1)
+  ρ.map_univ_eq_of_finrank_eq ρ hf hbij hf' hbij' fun _ ↦ rfl
 
 /-- **The degrees of basic invariants are intrinsic**, comparing with a system of basic invariants
 given by an algebra isomorphism `e : R[Xⱼ] ≃ₐ[R] Sym(M)^G` that sends each `Xⱼ` to an invariant

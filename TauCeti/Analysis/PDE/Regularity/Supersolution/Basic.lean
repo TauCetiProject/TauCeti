@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Sobolev.W1p.Truncation
 
 /-!
@@ -147,9 +148,7 @@ private theorem exists_nonneg_mem_w1p0Submodule_gradient_posPart_neg_smul_deriv
   refine ⟨W1p.posPart hp T₀, W1p.posPart_mem_w1p0Submodule hp
       ((w1p0Submodule mu Omega 2).toSubmodule.neg_mem
         (W1p.testFunctionSMulComp_mem_w1p0Submodule hp φ hdF hM' u)), ?_, ?_⟩
-  · filter_upwards [(W1p.value_posPart hp T₀) ▸ Lp.coeFn_posPart (W1p.value T₀)] with x hx
-    rw [hx]
-    exact le_max_right _ _
+  · exact W1p.value_posPart_nonneg_ae hp T₀
   · filter_upwards [W1p.gradient_posPart_ae hp T₀, hvalT₀, hgradT₀] with x hgT hT₀ hgT₀
     rw [hgT, indicator_apply]
     simp only [mem_ofPred_eq, hT₀, hgT₀]
@@ -456,14 +455,14 @@ theorem exists_ae_inv_value_le_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_
     {q : ℝ≥0∞} (hq : 2 < q) :
     ∃ D : ℝ, 0 < D ∧ ∀ {S : ℝ≥0} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {m : ℝ}
-      {x₀ : EuclideanSpace ℝ ι} {R : ℝ}, 0 < S →
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
       (∀ v : W1p0 mu Omega 2,
         (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
           0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
       0 < m → (∀ᵐ x ∂mu.restrict Omega, m ≤ W1p.value u x) →
-      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       (∀ v ∈ w1p0Submodule mu ⟨ball x₀ R, isOpen_ball⟩ 2,
         eLpNorm (W1p.value v) q (mu.restrict (ball x₀ R)) ≤ S * ‖W1p.gradient v‖ₑ) →
       ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
@@ -472,12 +471,14 @@ theorem exists_ae_inv_value_le_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_
   obtain ⟨D, hD, hbound⟩ :=
     exists_ae_value_le_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_eLpNorm_le (mu := mu)
       (lam := lam) (Lam := Lam) hq
-  refine ⟨D, hD, fun hS0 h ha hu hm hum hR hball hS => ?_⟩
+  refine ⟨D, hD, fun {S Omega a u m x₀ R} h ha hu hm hum hball hS => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
   simpa only [Real.rpow_two, Real.sqrt_eq_rpow, inv_eq_one_div] using
     h.ae_inv_value_le_mul_setIntegral_rpow ha hu hm hum hR hball (by positivity)
       (by norm_num : (0 : ℝ) < 2) fun w hw => by
         simpa only [sub_zero, zero_add, Real.rpow_two, Real.sqrt_eq_rpow, inv_eq_one_div] using
-          hbound (u := w) (k := 0) hS0 h ha hw hR hball hS
+          hbound (u := w) (k := 0) h ha hw hball hS
 
 end PDE
 

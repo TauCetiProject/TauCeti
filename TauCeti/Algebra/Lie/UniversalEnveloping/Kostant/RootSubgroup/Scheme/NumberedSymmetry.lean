@@ -416,12 +416,13 @@ each block on which `d` is constant to a block on which `d'` takes the same valu
 conjugates `diag d` to `diag d'`. The symmetry need not permute the lattice basis. -/
 theorem kostantNumberedSymmetryMatrix_conj_diagGL (A : Type v) [CommRing A] (d d' : Fin n → Aˣ)
     (hd : ∀ i j, b.repr (θ.toAddEquiv.invariantRestrict M hθM (b j)) i ≠ 0 → d' i = d j) :
-    kostantNumberedSymmetryMatrix M b θ hθM A * diagGL d *
+    kostantNumberedSymmetryMatrix M b θ hθM A * Matrix.GeneralLinearGroup.diagonal d *
         (kostantNumberedSymmetryMatrix M b θ hθM A)⁻¹ =
-      diagGL d' := by
+      Matrix.GeneralLinearGroup.diagonal d' := by
   rw [mul_inv_eq_iff_eq_mul]
   ext i j
-  simp only [Matrix.GeneralLinearGroup.coe_mul, diagGL_coe, Matrix.mul_diagonal,
+  simp only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.mul_diagonal,
     Matrix.diagonal_mul, coe_kostantNumberedSymmetryMatrix_apply]
   by_cases hij : b.repr (θ.toAddEquiv.invariantRestrict M hθM (b j)) i = 0
   · simp [hij]
@@ -451,9 +452,9 @@ theorem kostantNumberedSymmetryMatrix_conj_diagGL_of_monomial (basisPerm : Equiv
     (hbasis : ∀ i, θ ((b i : M) : V) =
       (((basisScale i) • b (basisPerm i) : M) : V))
     (A : Type v) [CommRing A] (d : Fin n → Aˣ) :
-    kostantNumberedSymmetryMatrix M b θ hθM A * diagGL d *
+    kostantNumberedSymmetryMatrix M b θ hθM A * Matrix.GeneralLinearGroup.diagonal d *
         (kostantNumberedSymmetryMatrix M b θ hθM A)⁻¹ =
-      diagGL (fun i => d (basisPerm⁻¹ i)) := by
+      Matrix.GeneralLinearGroup.diagonal (fun i => d (basisPerm⁻¹ i)) := by
   refine kostantNumberedSymmetryMatrix_conj_diagGL M b θ hθM A d _ fun i j hij => ?_
   rw [AddEquiv.eq_of_repr_invariantRestrict_basis_ne_zero_of_monomial θ.toAddEquiv M hθM b
     basisPerm basisScale hbasis hij, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
@@ -486,7 +487,8 @@ theorem kostantNumberedSymmetryCoordinateIso_hom_comp_weightTorusCoordinateMap
       (R := ℤ) (H := GeneralLinear.coordinateHopfAlgebra ℤ n) (CommAlgCat.of ℤ T) :=
     toConv (q.ofConv.comp s.hom.toAlgHom)
   have htorus_r : GeneralLinear.pointsMulEquiv n f =
-      diagGL fun i => torusCharacter (SplitTorus.pointsMulEquiv q) (wt i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter (SplitTorus.pointsMulEquiv q)
+          (wt i) := by
     calc
       _ = GeneralLinear.pointsMulEquiv n
           ((CommHopfAlgCat.Hom.mapPointsFunctor r).app (CommAlgCat.of ℤ T) q) := by
@@ -494,7 +496,8 @@ theorem kostantNumberedSymmetryCoordinateIso_hom_comp_weightTorusCoordinateMap
       _ = _ := GeneralLinear.pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap
         wt (CommAlgCat.of ℤ T) q
   have htorus_s : GeneralLinear.pointsMulEquiv n g =
-      diagGL fun i => torusCharacter (SplitTorus.pointsMulEquiv q) (wt' i) := by
+      Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter (SplitTorus.pointsMulEquiv q)
+          (wt' i) := by
     calc
       _ = GeneralLinear.pointsMulEquiv n
           ((CommHopfAlgCat.Hom.mapPointsFunctor s).app (CommAlgCat.of ℤ T) q) := by

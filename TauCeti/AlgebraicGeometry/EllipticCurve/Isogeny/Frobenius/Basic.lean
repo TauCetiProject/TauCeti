@@ -32,7 +32,7 @@ on it. The instance Mathlib's map needs is installed locally where it is require
 
 * `AlgHom.comp_fieldPullback_frobeniusIsogeny`: an algebra homomorphism between function fields
   commutes with the Frobenius pullbacks.
-
+* `TauCeti.Isogeny.frobeniusIsogeny_comp`: Frobenius commutes with an isogeny.
 * `TauCeti.Isogeny.fieldPullback_frobeniusIsogeny`: the induced map of function fields is the
   `q`-power map `FiniteField.frobeniusAlgHom F W.FunctionField`.
 * `TauCeti.Isogeny.fieldPullback_frobeniusIsogeny_apply`: the same result pointwise, with no
@@ -172,6 +172,18 @@ theorem _root_.AlgHom.comp_fieldPullback_frobeniusIsogeny {W₁ W₂ : Weierstra
     σ.comp (frobeniusIsogeny W₁).fieldPullback = (frobeniusIsogeny W₂).fieldPullback.comp σ :=
   AlgHom.ext fun z ↦ by
     simp only [AlgHom.comp_apply, fieldPullback_frobeniusIsogeny_apply, map_pow]
+
+/-- Frobenius commutes with an isogeny defined over the finite ground field. -/
+theorem frobeniusIsogeny_comp {W₁ W₂ : WeierstrassCurve.Affine F} (φ : Isogeny W₁ W₂) :
+    (frobeniusIsogeny W₂).comp φ = φ.comp (frobeniusIsogeny W₁) := by
+  apply Isogeny.ext
+  apply AlgHom.ext
+  intro x
+  have h := congrArg
+    (fun σ : W₂.FunctionField →ₐ[F] W₁.FunctionField ↦
+      σ (algebraMap W₂.CoordinateRing W₂.FunctionField x))
+    (AlgHom.comp_fieldPullback_frobeniusIsogeny φ.fieldPullback)
+  simpa only [comp_pullback, AlgHom.comp_apply, fieldPullback_algebraMap] using h
 
 end Isogeny
 

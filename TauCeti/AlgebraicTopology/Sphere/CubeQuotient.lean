@@ -64,6 +64,7 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   constant on the boundary at each time, as a family of maps out of the sphere.
 * `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`.
 * `TauCeti.sphereGenLoop`: `TauCeti.cubeToSphere` as a generalized loop of the sphere.
+* `TauCeti.sphereGenLoopClass`: its class in `πₙ(Sⁿ)`.
 * `GenLoop.toSphere` and `GenLoop.sphereEquiv`: generalized loops are pointed maps out of the
   sphere, compatible with products (`GenLoop.toSphere_prod`); `p` is the image of
   `TauCeti.sphereGenLoop` under `GenLoop.toSphere p` (`GenLoop.map_toSphere_sphereGenLoop`).
@@ -83,6 +84,10 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   `TauCeti.diskBoundaryGenLoop` (`GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop`).
 * `GenLoop.diskMap`: a generalized loop `γ` of dimension `n` read on the disk `𝔻 n`, the map onto
   `γ` of a sphere formed by attaching an `n`-cell along a constant map.
+* `TauCeti.arcAttachingMap y w` and `Path.diskMap γ`: the attaching map of an arc from `y` to `w`,
+  along the boundary `S⁰` of the `1`-disk, and a path `γ` read on the `1`-disk, which extends it
+  (`Path.diskBoundaryInclusion_comp_diskMap`). A loop read on the disk as a path is the loop read
+  on the disk as a generalized loop (`Path.diskMap_genLoopEquivOfUnique`).
 * `GenLoop.homotopic_iff_toSphere` and `HomotopyGroup.sphereEquiv`: homotopy relative to the
   boundary of the cube is homotopy relative to the north pole, and `πₙ(X, x)` is the set of pointed
   homotopy classes of maps `Sⁿ → X`, the classes of `TauCeti.pointedHomotopySetoid`.
@@ -333,9 +338,8 @@ exactly the boundary of the cube, to the north pole (`TauCeti.cubeToSphere_eq_sp
 (`TauCeti.isQuotientMap_cubeToSphere`). -/
 def cubeToSphere : C(I^(Fin n), sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :=
   (closedBallToSphere n).comp <|
-    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      C(ULift.{0} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1), _)).comp
-      ((diskHomeomorphCube.{0} n).symm : C(I^(Fin n), TopCat.disk.{0} n))
+    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).toContinuousMap.comp
+      ((diskHomeomorphCube.{0} n).symm).toContinuousMap
 
 lemma cubeToSphere_apply (y : I^(Fin n)) :
     cubeToSphere n y =
@@ -369,6 +373,17 @@ def sphereGenLoop :
 
 @[simp]
 lemma sphereGenLoop_apply (y : I^(Fin n)) : sphereGenLoop n y = cubeToSphere n y :=
+  (rfl)
+
+variable (n) in
+/-- **The class `[ι] ∈ πₙ(Sⁿ)` of the tautological loop** `TauCeti.sphereGenLoop n`, the collapse
+`Iⁿ → Sⁿ` of the boundary of the cube to the north pole. -/
+def sphereGenLoopClass :
+    HomotopyGroup (Fin n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) :=
+  ⟦sphereGenLoop n⟧
+
+variable (n) in
+theorem sphereGenLoopClass_def : sphereGenLoopClass n = ⟦sphereGenLoop n⟧ :=
   (rfl)
 
 variable (n) in
@@ -412,10 +427,10 @@ theorem exists_genLoop_sphere {V : Type*} [NormedAddCommGroup V] [InnerProductSp
     (e₀.unitSphereIsometryEquiv (sphereNorthPole n)) u₀
   let F := e₀.unitSphereIsometryEquiv.toHomeomorph.trans r
   -- `F` applies `e₀` and then `r`, so this is `hr` by unfolding `Homeomorph.trans`.
-  have he : F (sphereNorthPole n) = u₀ := hr
-  refine ⟨GenLoop.map F he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
+  have he : F.toContinuousMap (sphereNorthPole n) = u₀ := hr
+  refine ⟨GenLoop.map F.toContinuousMap he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
   · obtain ⟨y, hy⟩ := exists_cubeToSphere_eq_of_ne (s := F.symm q) fun h ↦
-      hq (by rw [← F.apply_symm_apply q, h, he])
+      hq (by rw [← F.apply_symm_apply q, h]; exact he)
     exact ⟨y, by rw [GenLoop.map_apply, sphereGenLoop_apply, hy]; exact F.apply_symm_apply q⟩
   · rw [GenLoop.map_apply, GenLoop.map_apply, sphereGenLoop_apply, sphereGenLoop_apply] at h
     exact cubeToSphere_eq_cubeToSphere_iff.1 (F.injective h)
@@ -769,7 +784,7 @@ variable {n : ℕ} {X : TopCat.{u}} {x : X}
 `TauCeti.diskHomeomorphCube`. When `TopCat.diskBoundary n` is attached at `x` along a constant
 map, this is the map onto `γ` of the resulting sphere. -/
 def diskMap (γ : Ω^ (Fin n) X x) : TopCat.disk.{u} n ⟶ X :=
-  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n : C(TopCat.disk.{u} n, I^(Fin n))))
+  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n).toContinuousMap)
 
 @[simp]
 theorem diskMap_apply (γ : Ω^ (Fin n) X x) (s : TopCat.disk.{u} n) :
@@ -786,6 +801,85 @@ theorem diskBoundaryInclusion_comp_diskMap (γ : Ω^ (Fin n) X x) :
   exact γ.property _ ((diskHomeomorphCube_mem_boundary_iff _).2 ⟨s, rfl⟩)
 
 end GenLoop
+
+namespace TauCeti
+
+/-- The attaching map of an arc from `y` to `w`: the end of the boundary `S⁰` of the `1`-disk that
+`TauCeti.diskHomeomorphCube` sends to `0` goes to `y`, and the other end goes to `w`. -/
+def arcAttachingMap {Y : TopCat.{u}} (y w : Y) : TopCat.diskBoundary.{u} 1 ⟶ Y :=
+  TopCat.ofHom ⟨fun s ↦ if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y
+    else w, continuous_of_discreteTopology (X := TopCat.diskBoundary.{u} 1)⟩
+
+lemma arcAttachingMap_apply {Y : TopCat.{u}} (y w : Y) (s : TopCat.diskBoundary.{u} 1) :
+    arcAttachingMap y w s =
+      if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y else w :=
+  (rfl)
+
+/-- An arc from `y` to itself is attached along the constant map at `y`. -/
+lemma arcAttachingMap_self {Y : TopCat.{u}} (y : Y) :
+    arcAttachingMap y y = TopCat.ofHom (ContinuousMap.const _ y) := by
+  ext s
+  exact ite_self y
+
+/-- The arc from `y` to `w` starts at `y`: its attaching map sends the pole `sphereMinus` to `y`. -/
+@[simp]
+lemma arcAttachingMap_sphereMinus {Y : TopCat.{u}} (y w : Y) :
+    arcAttachingMap y w sphereMinus = y := by
+  rw [arcAttachingMap_apply,
+    diskHomeomorphCube_one_of_neg _ ⟨_, rfl⟩ (by rw [sphereMinus_coord]; norm_num), ite_eq_left rfl]
+
+/-- The arc from `y` to `w` ends at `w`: its attaching map sends the pole `spherePlus` to `w`. -/
+@[simp]
+lemma arcAttachingMap_spherePlus {Y : TopCat.{u}} (y w : Y) :
+    arcAttachingMap y w spherePlus = w := by
+  rw [arcAttachingMap_apply,
+    diskHomeomorphCube_one_of_pos _ ⟨_, rfl⟩ (by rw [spherePlus_coord]; norm_num),
+    ite_eq_right fun h ↦ by simpa using congrArg Subtype.val h]
+
+end TauCeti
+
+namespace Path
+
+open CategoryTheory TauCeti
+
+variable {X : TopCat.{u}} {a b : X}
+
+/-- A path `γ` from `a` to `b`, read on the `1`-disk through `TauCeti.diskHomeomorphCube`. Its
+restriction to the boundary `S⁰` of the disk is the attaching map `TauCeti.arcAttachingMap` of an
+arc from `a` to `b` (`Path.diskBoundaryInclusion_comp_diskMap`). -/
+def diskMap (γ : Path a b) : TopCat.disk.{u} 1 ⟶ X :=
+  TopCat.ofHom (γ.toContinuousMap.comp
+    ((ContinuousMap.eval 0).comp (diskHomeomorphCube 1).toContinuousMap))
+
+@[simp]
+lemma diskMap_apply (γ : Path a b) (s : TopCat.disk.{u} 1) :
+    γ.diskMap s = γ (diskHomeomorphCube 1 s 0) :=
+  (rfl)
+
+/-- A path from `g y` to `g w`, read on the `1`-disk, restricts on the boundary `S⁰` to the arc from
+`y` to `w` followed by `g`. -/
+lemma diskBoundaryInclusion_comp_diskMap {Y : TopCat.{u}} (g : Y ⟶ X) {y w : Y}
+    (γ : Path (g y) (g w)) :
+    TopCat.diskBoundaryInclusion 1 ≫ γ.diskMap = arcAttachingMap y w ≫ g := by
+  ext s
+  -- The boundary `S⁰` goes to the boundary `{0, 1}` of the interval `I^(Fin 1)`.
+  obtain ⟨i, hi⟩ := (diskHomeomorphCube_mem_boundary_iff _).2 ⟨s, rfl⟩
+  obtain rfl : i = 0 := Subsingleton.elim i 0
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, arcAttachingMap_apply,
+    diskMap_apply]
+  split_ifs with h
+  · rw [h, γ.source]
+  · rw [hi.resolve_left h, γ.target]
+
+/-- A loop read on the `1`-disk as a path is the loop read on the disk as a generalized loop. -/
+lemma diskMap_genLoopEquivOfUnique {x : X} (γ : Ω^ (Fin 1) X x) :
+    (genLoopEquivOfUnique (Fin 1) γ).diskMap = GenLoop.diskMap γ := by
+  ext s
+  rw [diskMap_apply, GenLoop.diskMap_apply]
+  -- The loop evaluates `γ` at the constant family of the coordinate, which is the point itself.
+  exact congrArg γ (funext fun i ↦ by rw [Subsingleton.elim i 0])
+
+end Path
 
 namespace HomotopyGroup
 

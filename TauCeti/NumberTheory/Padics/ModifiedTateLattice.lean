@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.RingTheory.Ideal.Colon
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!

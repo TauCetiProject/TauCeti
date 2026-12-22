@@ -77,7 +77,7 @@ measurable set `toMeasurable μ s`, which agrees with `s` almost everywhere. Its
 that is not null-measurable is zero. -/
 def completion (hm : ∀ s, MeasurableSet s → μ s = 0 → m s = 0) :
     AddContent G {s : Set α | NullMeasurableSet s μ} :=
-  isSetRing_nullMeasurableSet.addContent_of_union
+  isSetAlgebra_nullMeasurableSet.isSetRing.addContent_of_union
     (fun s => if NullMeasurableSet s μ then m (toMeasurable μ s) else 0)
     (by
       rw [ite_eq_left nullMeasurableSet_empty]
@@ -143,7 +143,7 @@ theorem completion_unique {m' : AddContent G {s : Set α | NullMeasurableSet s �
     (hs : NullMeasurableSet s μ) : m.completion μ hm s = m' s := by
   have ht := measurableSet_toMeasurable μ s
   rw [m.completion_apply_of_nullMeasurableSet hs, ← h _ ht]
-  exact addContent_congr_ae isSetRing_nullMeasurableSet (fun u _ hu => hm' u hu)
+  exact addContent_congr_ae isSetAlgebra_nullMeasurableSet.isSetRing (fun u _ hu => hm' u hu)
     ht.nullMeasurableSet hs hs.toMeasurable_ae_eq
 
 /-- A content on the null-measurable sets that agrees with `m` on measurable sets and vanishes on

@@ -9,7 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
-import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # Global properties of the relative Grassmannian
@@ -127,14 +128,28 @@ theorem isEmpty_grassmannian_of_rankAtStalk_lt [E.IsFiniteType]
     (h : ∀ (U : X.affineOpens) p, Module.rankAtStalk (R := Γ(X, U.val)) Γ(E, U.val) p < k) :
     IsEmpty (grassmannian E k) := by
   refine ⟨fun x ↦ ?_⟩
-  -- The point `x` lies over an affine open `U`, hence in the Grassmannian `G(k, Γ(E, U))`.
-  obtain ⟨U, hU⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((iSup_affineOpens_eq_top X).ge (Set.mem_univ (grassmannianToBase E k x)))
+  -- The point `x` lies in the part `G(k, Γ(E, U))` over some affine open `U`.
+  obtain ⟨U, y, -⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((iSup_opensRange_grassmannianι_eq_top E k).ge (Set.mem_univ x))
   have := E.finite_sections_of_isAffineOpen U.val U.property
   have := hE U
   have := Module.Grassmannian.isEmpty_scheme_of_rankAtStalk_lt (h U)
-  obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := U.val.ι)
-    (g := grassmannianToBase E k) ⟨_, hU⟩ x rfl
-  exact isEmptyElim ((isPullback_grassmannianι E k U).isoPullback.inv z)
+  exact isEmptyElim y
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry
+
+variable {X : Scheme.{u}} (Q : FiniteLocallyFreeSheaf X) {k : ℕ}
+
+/-- The Grassmannian of full-rank quotients of a vector bundle is the base scheme. -/
+theorem isIso_grassmannianToBase_of_rank_eq (hk : ∀ x, Q.rank x = k) :
+    IsIso (Scheme.Modules.grassmannianToBase Q.obj k) :=
+  Scheme.Modules.isIso_grassmannianToBase_of_rankAtStalk_eq
+    (fun U ↦ ((Q.obj.isFiniteLocallyFree_iff_forall_isAffineOpen).1
+      Q.property U U.property).2)
+    ((Q.forall_rankAtStalk_sections_iff (P := (· = k))).2 hk)
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

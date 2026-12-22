@@ -299,8 +299,8 @@ theorem tensorPowerBasis_repr_orthogonalCupCapAt_tensorPowerBasis {i j : Fin d}
       · rw [Function.update_of_ne htj, Function.update_of_ne hti, h t hti htj]
   rw [orthogonalCupCapAt_tensorPowerBasis]
   by_cases hu : u i = u j
-  · simp only [hu, ↓reduceIte, true_and, map_sum, Finsupp.finsetSum_apply,
-      Module.Basis.repr_self, Finsupp.single_apply, key, ite_and, Finset.sum_ite_eq',
+  · simp only [hu, ↓reduceIte, true_and, map_sum, sum_apply,
+      Module.Basis.repr_self, Finsupp.single_apply, @eq_comm _ w, key, ite_and, Finset.sum_ite_eq',
       Finset.mem_univ]
   · simp [hu]
 
@@ -393,7 +393,7 @@ theorem permTensorAction_swap_mul_orthogonalCupCapAt (i j : Fin d) :
   rw [LinearMap.compMultilinearMap_apply, LinearMap.compMultilinearMap_apply,
     mul_apply_eq_comp, orthogonalCupCapAt_tprod hij, map_smul, map_sum]
   refine congrArg _ (Finset.sum_congr rfl fun c _ => ?_)
-  rw [permTensorAction_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod, hfix c]
+  rw [permTensorAction_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod, hfix c]
 
 /-- **The relation `e s = e`**: the crossing of the two strands of the arc is absorbed by the cap
 at the bottom of the generator, the dot product being symmetric. -/
@@ -407,7 +407,7 @@ theorem orthogonalCupCapAt_mul_permTensorAction_swap (i j : Fin d) :
   refine PiTensorProduct.ext ?_
   ext v
   rw [LinearMap.compMultilinearMap_apply, LinearMap.compMultilinearMap_apply,
-    mul_apply_eq_comp, permTensorAction_apply, LinearEquiv.coe_coe,
+    mul_apply_eq_comp, permTensorAction_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.reindex_tprod, orthogonalCupCapAt_tprod hij, orthogonalCupCapAt_tprod hij]
   rw [Equiv.symm_swap, Equiv.swap_apply_left, Equiv.swap_apply_right,
     dotProduct_comm (v j) (v i)]
@@ -442,7 +442,7 @@ theorem permTensorAction_mul_orthogonalCupCapAt (σ : Equiv.Perm (Fin d)) (i j :
   refine PiTensorProduct.ext ?_
   ext v
   simp only [LinearMap.compMultilinearMap_apply, mul_apply_eq_comp, orthogonalCupCapAt,
-    LinearMap.sum_apply, map_sum, permTensorAction_apply, LinearEquiv.coe_coe,
+    LinearMap.sum_apply, map_sum, permTensorAction_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.reindex_tprod, PiTensorProduct.map_tprod]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun c _ => congrArg _ (funext ?_)
   exact fun t => LinearMap.congr_fun (cupCapStrand_symm_apply σ i j a c t) _

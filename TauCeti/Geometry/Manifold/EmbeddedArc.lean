@@ -126,10 +126,10 @@ theorem exists_isClosedEmbedding_hasHomotopyExtensionProperty_range [Nonempty M]
     (fun _ => mem_univ _)
   set Ψ := Φ.final.toHomeomorph
   -- The arc `γ = Ψ⁻¹ ∘ α`.
-  let γ : C(I, M) := (Ψ.symm : C(M, M)).comp α
+  let γ : C(I, M) := Ψ.symm.toContinuousMap.comp α
   have hemb : IsClosedEmbedding γ := γ.continuous.isClosedEmbedding (Ψ.symm.injective.comp hαinj)
   refine ⟨γ, hemb, fun z hz => ⟨τ ⟨z, hz⟩, ?_⟩, ?_, ?_⟩
-  · simp only [γ, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
+  · simp only [γ, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap]
     rw [← Function.comp_apply (f := α), ← hΦ]
     exact Ψ.symm_apply_apply z
   · rw [show range γ = Ψ.symm '' range α from range_comp (⇑Ψ.symm) (⇑α)]

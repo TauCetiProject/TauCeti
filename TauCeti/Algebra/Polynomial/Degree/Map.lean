@@ -18,7 +18,14 @@ cylindrical algebraic decomposition is sign-invariant.
 
 At the other extreme, a ring homomorphism sending every coefficient of a monic polynomial below
 the leading one to zero maps it to `X ^ p.natDegree`
-(`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`).
+(`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`). Conversely, a ring homomorphism mapping
+a polynomial to `X ^ n` sends every coefficient other than the `n`-th to zero
+(`Polynomial.map_coeff_eq_zero_of_map_eq_X_pow`).
+
+Monic polynomials, possibly over different semirings, with the same image under two ring
+homomorphisms have the same degree (`Polynomial.Monic.natDegree_eq_of_map_eq`, for a nontrivial
+target) and next-to-leading coefficients with the same image
+(`Polynomial.Monic.map_nextCoeff_eq_of_map_eq`).
 -/
 
 public section
@@ -60,5 +67,33 @@ theorem Monic.map_eq_X_pow_of_map_coeff_eq_zero (hp : p.Monic)
   · simp [h i hi, hi.ne]
   · simp [hp]
   · simp [coeff_eq_zero_of_natDegree_lt hi, hi.ne']
+
+/-- If `φ` maps `p` to `X ^ n`, then `φ` sends every coefficient of `p` other than the `n`-th to
+zero. For monic `p` and `n = p.natDegree`, this is the converse of
+`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`. -/
+theorem map_coeff_eq_zero_of_map_eq_X_pow {n i : ℕ} (hp : p.map φ = X ^ n) (hi : i ≠ n) :
+    φ (p.coeff i) = 0 := by
+  rw [← coeff_map, hp, coeff_X_pow, ite_eq_right hi]
+
+section Monic
+
+variable {R' : Type*} [Semiring R'] {f : R →+* T} {g : R' →+* T} {q : R'[X]}
+
+/-- Monic polynomials over `R` and `R'` with the same image under ring homomorphisms `f` and `g`
+to a nontrivial semiring have the same degree. -/
+theorem Monic.natDegree_eq_of_map_eq [Nontrivial T] (hp : p.Monic) (hq : q.Monic)
+    (h : p.map f = q.map g) : p.natDegree = q.natDegree := by
+  rw [← natDegree_map_eq_of_isUnit_leadingCoeff f (hp.leadingCoeff ▸ isUnit_one), h,
+    natDegree_map_eq_of_isUnit_leadingCoeff g (hq.leadingCoeff ▸ isUnit_one)]
+
+/-- Monic polynomials over `R` and `R'` with the same image under ring homomorphisms `f` and `g`
+have next-to-leading coefficients with the same image. -/
+theorem Monic.map_nextCoeff_eq_of_map_eq (hp : p.Monic) (hq : q.Monic)
+    (h : p.map f = q.map g) : f p.nextCoeff = g q.nextCoeff := by
+  nontriviality T
+  rw [← nextCoeff_map_eq_of_isUnit_leadingCoeff f (hp.leadingCoeff ▸ isUnit_one), h,
+    nextCoeff_map_eq_of_isUnit_leadingCoeff g (hq.leadingCoeff ▸ isUnit_one)]
+
+end Monic
 
 end Polynomial

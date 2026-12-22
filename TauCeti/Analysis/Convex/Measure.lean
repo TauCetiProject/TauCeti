@@ -48,6 +48,11 @@ translates of a convex body in the proof of the upper half of Minkowski's second
 M. Henk, *Successive minima and lattice points*, Rend. Circ. Mat. Palermo (2) Suppl. 70 (2002),
 377–384, §3, arXiv:math/0204158.
 
+For a simplex of positive dimension, the closed simplex minus the open simplex is the union of the
+closed facets, each contained in a proper affine subspace, so it is null for every additive Haar
+measure (`Affine.Simplex.addHaar_closedInterior_sdiff_interior`). Hence the open and closed
+simplices agree almost everywhere (`Affine.Simplex.interior_ae_eq_closedInterior`).
+
 A convex set containing a ball of radius `r > 0` and a point at distance `L` from its centre has
 measure at least `2 ^ (-(n + 1)) * μ (ball 0 1) * L * r ^ (n - 1)`, which is the order of the
 volume of the cone spanned by the ball and the point
@@ -292,6 +297,32 @@ theorem addHaar_iUnion_of_convex {ι : Type*} [Countable ι] {A : ι → Set E}
     fun i ↦ (hA i).nullMeasurableSet μ
 
 end TauCeti
+
+namespace Affine.Simplex
+
+variable {n : ℕ}
+
+variable (μ) in
+/-- The closed facets of a simplex of positive dimension, which make up the closed simplex minus
+the open simplex, form a null set for any additive Haar measure. -/
+theorem addHaar_closedInterior_sdiff_interior [NeZero n] (s : Simplex ℝ E n) :
+    μ (s.closedInterior \ s.interior) = 0 := by
+  rw [s.closedInterior_sdiff_interior]
+  refine measure_iUnion_null fun i => measure_mono_null
+    (s.faceOpposite i).closedInterior_subset_affineSpan
+    (Measure.addHaar_affineSubspace μ _ fun htop => s.points_notMem_affineSpan_faceOpposite i ?_)
+  rw [htop]
+  exact AffineSubspace.mem_top ℝ E _
+
+/-- The open and closed simplices of positive dimension agree almost everywhere for any additive
+Haar measure. -/
+theorem interior_ae_eq_closedInterior [NeZero n] (s : Simplex ℝ E n) :
+    s.interior =ᵐ[μ] s.closedInterior := by
+  rw [ae_eq_set]
+  exact ⟨by simp [sdiff_eq_empty.mpr s.interior_subset_closedInterior],
+    s.addHaar_closedInterior_sdiff_interior μ⟩
+
+end Affine.Simplex
 
 /-- **Volume of interior-disjoint translates.** If the translates `v i +ᵥ interior K` of the
 interior of a convex set `K` are pairwise disjoint, then the union of the finitely many translates

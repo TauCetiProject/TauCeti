@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.HermitianSignature.Matrix
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Matrix
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization
 
 /-!

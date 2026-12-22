@@ -39,13 +39,20 @@ Lie-group exponential.
 * `lieMap`: the Lie-algebra homomorphism induced by a smooth monoid morphism.
 * `ContMDiffMonoidMorphism.groupLieAlgebraMap_lie`: the differential at the identity of a smooth
   homomorphism preserves the Lie bracket.
+* `ContMDiffMonoidMorphism.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie`: so does the
+  equivalence of tangent Lie algebras induced by a local diffeomorphism at the identity.
+* `GroupLieAlgebra.fst_lie`, `GroupLieAlgebra.snd_lie`: the bracket of the tangent Lie algebra of
+  `G × G'` is componentwise.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap`: `lieMap` is the
   differential at the identity, read through the canonical equivalences.
+* `ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap`: a homomorphism with surjective
+  Lie map has surjective differential at every point.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap`: the differential formula
   in the model vector space.
 * `lieMap_id`, `lieMap_comp`: the identity and composition laws.
 * `lieMap_one`: the Lie map of the trivial homomorphism is zero.
-* `map_lieExp`: naturality with respect to the Lie-group exponential.
+* `ContMDiffMonoidMorphism.map_mulInvariantExp`, `map_lieExp`: naturality with respect to the
+  Lie-group exponential.
 * `continuous_lieMap`: the Lie map is continuous.
 * `ContMDiffMonoidMorphism.isLocalDiffeomorph_iff_lieMap_bijective` and
   `ContMDiffMonoidMorphism.isLocalDiffeomorph_of_lieMap_bijective`: the local-diffeomorphism
@@ -161,6 +168,44 @@ theorem ContMDiffMonoidMorphism.toLinearMap_groupLieAlgebraLieHom [CompleteSpace
       (φ.toMonoidHom.groupLieAlgebraMap I I' : GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I' G') :=
   (rfl)
 
+/-- The equivalence `Lie(G) ≃ Lie(G')` induced by a smooth homomorphism that is a local
+diffeomorphism at the identity preserves the Lie bracket: it is the differential at the identity. -/
+theorem ContMDiffMonoidMorphism.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie
+    [CompleteSpace E] [CompleteSpace E'] (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    {m : WithTop ℕ∞} (hφ : IsLocalDiffeomorphAt I I' m φ 1) (hm : m ≠ 0)
+    (X Y : GroupLieAlgebra I G) :
+    φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ hm ⁅X, Y⁆ =
+      ⁅φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ hm X,
+        φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ hm Y⁆ := by
+  simp only [← ContinuousLinearEquiv.coe_coe,
+    MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt]
+  exact φ.groupLieAlgebraMap_lie X Y
+
+/-- **The bracket of `Lie(G × G')` is componentwise**: its first component is the bracket of
+`Lie(G)`, since the projection `G × G' → G` is a smooth homomorphism whose differential at the
+identity is the linear projection. -/
+theorem GroupLieAlgebra.fst_lie [CompleteSpace E] [CompleteSpace E']
+    (X Y : GroupLieAlgebra (I.prod I') (G × G')) :
+    (⁅X, Y⁆ : GroupLieAlgebra (I.prod I') (G × G')).1 =
+      ⁅Prod.fst (α := GroupLieAlgebra I G) (β := GroupLieAlgebra I' G') X,
+        Prod.fst (α := GroupLieAlgebra I G) (β := GroupLieAlgebra I' G') Y⁆ := by
+  have h := (ContMDiffMonoidMorphism.fst (I := I) (I' := I') (n := ∞) (G := G)
+    (G' := G')).groupLieAlgebraMap_lie X Y
+  rw [ContMDiffMonoidMorphism.toMonoidHom_fst, MonoidHom.groupLieAlgebraMap_fst] at h
+  exact h
+
+/-- **The bracket of `Lie(G × G')` is componentwise**: its second component is the bracket of
+`Lie(G')`. -/
+theorem GroupLieAlgebra.snd_lie [CompleteSpace E] [CompleteSpace E']
+    (X Y : GroupLieAlgebra (I.prod I') (G × G')) :
+    (⁅X, Y⁆ : GroupLieAlgebra (I.prod I') (G × G')).2 =
+      ⁅Prod.snd (α := GroupLieAlgebra I G) (β := GroupLieAlgebra I' G') X,
+        Prod.snd (α := GroupLieAlgebra I G) (β := GroupLieAlgebra I' G') Y⁆ := by
+  have h := (ContMDiffMonoidMorphism.snd (I := I) (I' := I') (n := ∞) (G := G)
+    (G' := G')).groupLieAlgebraMap_lie X Y
+  rw [ContMDiffMonoidMorphism.toMonoidHom_snd, MonoidHom.groupLieAlgebraMap_snd] at h
+  exact h
+
 /-- The Lie functor on morphisms: the differential at the identity of a smooth homomorphism. -/
 noncomputable def lieMap [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') :
@@ -192,6 +237,22 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap
   change e' (e'.symm (φ.toMonoidHom.groupLieAlgebraMap I I' (e D))) = _
   rw [e'.apply_symm_apply]
   exact φ.toMonoidHom.groupLieAlgebraMap_apply I (e D)
+
+/-- **A smooth homomorphism with surjective Lie map has surjective differential at every point.**
+The Lie map is the differential at the identity, read on left-invariant derivations. -/
+theorem ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : Surjective (lieMap φ)) (g : G) :
+    Surjective (mfderiv I I' φ g) :=
+  φ.surjective_mfderiv_of_surjective_groupLieAlgebraMap (fun Y ↦ by
+    obtain ⟨D, hD⟩ := hφ ((leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).symm Y)
+    refine ⟨leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D, ?_⟩
+    have h := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap φ D
+    rw [hD, LieEquiv.apply_symm_apply] at h
+    rw [MonoidHom.groupLieAlgebraMap_apply]
+    exact h.symm) g
 
 /-- `lieMap` is the differential at the identity of the homomorphism, read through the canonical
 equivalences between left-invariant derivations and tangent spaces at the identity. -/
@@ -292,7 +353,9 @@ theorem lieMap_comp
   rw [LieHom.comp_apply]
   exact hleft.trans (hchain'.trans hright)
 
-private theorem monoidHom_mulInvariantExp
+/-- A smooth group homomorphism intertwines the exponentials `mulInvariantExp` through its
+differential at the identity: `φ (exp X) = exp (dφ X)`. -/
+theorem ContMDiffMonoidMorphism.map_mulInvariantExp
     [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (X : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -348,7 +411,7 @@ theorem map_lieExp [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   let _ : T2Space G' := I'.t2Space_of_lieGroup ∞
   dsimp only
   rw [lieExp_eq_mulInvariantExp, lieExp_eq_mulInvariantExp]
-  rw [monoidHom_mulInvariantExp (I := I) (I' := I') φ]
+  rw [φ.map_mulInvariantExp (I := I) (I' := I')]
   congr 1
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, MonoidHom.groupLieAlgebraMap_apply]

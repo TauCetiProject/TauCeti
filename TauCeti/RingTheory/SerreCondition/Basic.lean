@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Locus
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.CohenMacaulay.Localization
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Module
@@ -152,14 +153,15 @@ theorem satisfiesSerreS_one_iff [IsNoetherianRing R] [Module.Finite R M] :
       Submodule.annihilator_top (R := R) (M := M) ▸ hp.annihilator_le
     refine (supportDim_localizedModule_nonpos_iff hann).1 ?_
     have h1 := h p
-    rw [TauCeti.depth_localizedModule_eq_zero_iff.2 hp, min_le_iff] at h1
+    rw [(Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).2 hp,
+      min_le_iff] at h1
     exact h1.resolve_left (by decide)
   · by_cases hp : p ∈ associatedPrimes R M
     · rw [h] at hp
       exact (min_le_right _ _).trans <|
         ((supportDim_localizedModule_nonpos_iff hp.1.2).2 hp).trans (by exact_mod_cast zero_le)
     · refine (min_le_left _ _).trans ?_
-      exact_mod_cast TauCeti.one_le_depth_localizedModule_iff.2 hp
+      exact_mod_cast (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).2 hp
 
 /-- For the ring itself, Serre's condition `(S_n)` compares the depth of each local ring `R_p` with
 its dimension: `R` satisfies `(S_n)` exactly when `depth R_p ≥ min (n, dim R_p)` for every prime
@@ -170,6 +172,34 @@ theorem satisfiesSerreS_self_iff : SatisfiesSerreS n R R ↔ ∀ (p : Ideal R) [
   refine forall_congr' fun p ↦ forall_congr' fun _ ↦ ?_
   let e := LocalizedModule.equivLocalization p.primeCompl
   rw [supportDim_eq_of_equiv e, supportDim_self_eq_ringKrullDim, depth_eq_of_linearEquiv e]
+
+/-- In a domain `R` satisfying Serre's condition `(S₂)`, any open subset of `Spec R`
+containing the generic point and all primes of height one has depth at least two at every point
+outside it. -/
+theorem SatisfiesSerreS.two_le_depth_of_forall_height_eq_one [IsDomain R]
+    (hS₂ : Module.SatisfiesSerreS 2 R R) (W : TopologicalSpace.Opens (PrimeSpectrum R))
+    (hbot : (⊥ : PrimeSpectrum R) ∈ W)
+    (hheight : ∀ (p : Ideal R) (hp : p.IsPrime), p.height = 1 → (⟨p, hp⟩ : PrimeSpectrum R) ∈ W) :
+    ∀ p : PrimeSpectrum R, p ∉ W →
+      2 ≤ depth (ModuleCat.of (Localization.AtPrime p.asIdeal)
+        (Localization.AtPrime p.asIdeal)) := by
+  intro p hp
+  have hp_ne_bot : p.asIdeal ≠ ⊥ := fun h ↦
+    hp (PrimeSpectrum.ext (h.trans (PrimeSpectrum.asIdeal_bot).symm) ▸ hbot)
+  have hp_ht_ne_zero : p.asIdeal.height ≠ 0 := by
+    rwa [ne_eq, Ideal.height_eq_zero_iff_eq_bot]
+  have hp_ht_ne_one : p.asIdeal.height ≠ 1 := fun h ↦ hp (hheight p.asIdeal p.isPrime h)
+  have hp_ht_ge_two : 2 ≤ p.asIdeal.height := by
+    rcases lt_trichotomy p.asIdeal.height 1 with h0 | h1 | h2
+    · exact absurd (Order.lt_one_iff.mp h0) hp_ht_ne_zero
+    · exact absurd h1 hp_ht_ne_one
+    · exact Order.add_one_le_of_lt h2
+  have hdim : (2 : WithBot ℕ∞) ≤ ringKrullDim (Localization.AtPrime p.asIdeal) := by
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal]
+    exact WithBot.coe_le_coe.mpr hp_ht_ge_two
+  have hserre := (Module.satisfiesSerreS_self_iff.mp hS₂ p.asIdeal)
+  rw [min_eq_left (by exact_mod_cast hdim), ← WithBot.coe_natCast, WithBot.coe_le_coe] at hserre
+  exact_mod_cast hserre
 
 end Module
 

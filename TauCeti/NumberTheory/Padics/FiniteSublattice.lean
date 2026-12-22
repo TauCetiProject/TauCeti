@@ -84,6 +84,11 @@ theorem intVectorReduction_surjective : Function.Surjective (intVectorReduction 
 theorem padicVectorReduction_surjective : Function.Surjective (padicVectorReduction ι p k) :=
   Function.Surjective.piMap fun _ ↦ ZMod.ringHom_surjective (PadicInt.toZModPow k)
 
+/-- P-adic reduction modulo `pᵏ` is continuous for the product topologies, the residue vectors
+carrying the discrete topology. -/
+theorem continuous_padicVectorReduction : Continuous (padicVectorReduction ι p k) :=
+  continuous_pi fun i ↦ (PadicInt.continuous_toZModPow k).comp (continuous_apply i)
+
 /-- Reduction commutes with the inclusion of integral vectors into p-adic vectors. -/
 @[simp]
 theorem padicVectorReduction_intVectorToPadic (x : ι → ℤ) :

@@ -15,9 +15,10 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.OfDeriv
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.Inclusion
 import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.DirectionalDerivative
+import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.TimeReversal
 
 /-!
-# Higher regularity for the parabolic Cauchy problem
+# Higher regularity for the parabolic Cauchy and terminal-value problems
 
 On `ℝⁿ = EuclideanSpace ℝ ι` and a time slab `ℝⁿ × [0, T]`, let
 
@@ -33,6 +34,11 @@ lies in `C_b^{k+2,α}`, then `u` lies in `C_{par,b}^{k+2+α}`
 regularity half of the Schauder theory of the Cauchy problem in every order; no compatibility
 condition is needed on the whole space.
 
+The same holds for the terminal-value problem `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g`
+(`TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE`): with coefficients and forcing in
+`C_{par,b}^{k+α}` and terminal datum in `C_b^{k+2,α}`, its solution lies in `C_{par,b}^{k+2+α}`
+(`TauCeti.ParabolicC2HolderSpace.exists_coe_eq_euclideanTerminalDataCLE_symm_apply`).
+
 ## The argument
 
 The proof is by induction on `k`, the case `k = 0` being the base theory. For the step from `k` to
@@ -46,6 +52,13 @@ in `C_b^{k+2,α}`. So the induction hypothesis puts each `∂ₑu`, hence the gr
 `C_{par,b}^{k+2+α}`. The equation `∂ₜu = f + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u` then puts `∂ₜu` in
 `C_{par,b}^{k+1+α}`, and a map whose spatial and time derivatives lie in these two spaces lies in
 `C_{par,b}^{k+3+α}` (`TauCeti.ParabolicCkHolderSpace.ofSpatialFDerivTimeDeriv`).
+
+For the terminal-value problem, the time reversal `u ∘ R`, `R (x, s) = (x, T - s)`, of its
+solution solves the Cauchy problem with the reversed coefficients and data `(-f ∘ R, g)`
+(`TauCeti.ParabolicC2HolderSpace.timeReverseLIE_euclideanTerminalDataCLE_symm_apply`). Time
+reversal preserves every space `C_{par,b}^{k+α}`
+(`TauCeti.ParabolicCkHolderSpace.timeReverseLIE`), so the Cauchy result applies to `u ∘ R`, and
+reversing once more returns `u`.
 
 ## References
 
@@ -303,6 +316,51 @@ theorem exists_coe_eq_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) (hα�
         (fun i ↦ exists_coe_eq_of_exists_succ hα₁.le (hbk i))
         (exists_coe_eq_of_exists_succ hα₁.le hck) hf' hg')
       hak hbk hck hfk hgk
+
+omit [DecidableEq ι] in
+/-- A map of order `k` composed with the time reversal `R (x, s) = (x, T - s)` of
+`ℝⁿ × [0, T]` has order `k`. -/
+private theorem exists_coe_eq_compLipschitzL_slabTimeReverse {k : ℕ}
+    {v : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (hv : ∃ V : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑V = ⇑v) :
+    ∃ V : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT,
+      ⇑V = ⇑(HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+        (sub_zero (T : ℝ)).symm).isometry.lipschitzWith v) :=
+  hv.elim fun _ hV ↦
+    ⟨_, (ParabolicCkHolderSpace.coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE hV.symm).symm⟩
+
+/-- **Higher regularity for the parabolic terminal-value problem.** Let `0 < α < 1`, let `aⁱʲ`,
+`bⁱ`, `c` be coefficients in `C_b^{α,α/2}(ℝⁿ × [0, T])` with `a` uniformly elliptic, and let `u`
+be the solution in `C_b^{2+α,1+α/2}` of `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g`. If
+the coefficients and the forcing lie in the parabolic Hölder space `C_{par,b}^{k+α}` and the
+terminal datum lies in `C_b^{k+2,α}`, then `u` lies in `C_{par,b}^{k+2+α}`. -/
+theorem exists_coe_eq_euclideanTerminalDataCLE_symm_apply (hα₀ : 0 < α) (hα₁ : α < 1) (k : ℕ)
+    (hak : ∀ i j, ∃ A : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑A = ⇑(a i j))
+    (hbk : ∀ i, ∃ B : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑B = ⇑(b i))
+    (hck : ∃ C : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑C = ⇑c)
+    {f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (hfk : ∃ F : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑F = ⇑f)
+    {g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ}
+    (hgk : ∃ G : CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ, ⇑G = ⇑g) :
+    ∃ U : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
+      ⇑U = ⇑((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
+  -- The time reversal `u ∘ R` solves a Cauchy problem whose data have the same orders.
+  have h := timeReverseLIE_euclideanTerminalDataCLE_symm_apply (hα₀ := hα₀) (hα₁ := hα₁)
+    (hT := hT) (a := a) (b := b) (c := c) (ha := ha) (f, g)
+  obtain ⟨V, hV⟩ := exists_coe_eq_euclideanInitialDataCLE_symm_apply
+    (ha := ha.imp fun _ h ↦ ⟨h.1, mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩) hα₀ hα₁
+    k (fun i j ↦ exists_coe_eq_compLipschitzL_slabTimeReverse (hak i j))
+    (fun i ↦ exists_coe_eq_compLipschitzL_slabTimeReverse (hbk i))
+    (exists_coe_eq_compLipschitzL_slabTimeReverse hck)
+    (f := -HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith f)
+    ((exists_coe_eq_compLipschitzL_slabTimeReverse hfk).elim fun F hF ↦
+      ⟨-F, funext fun p ↦ by simp [hF, HolderSpace.neg_apply]⟩) hgk
+  -- Reversing time once more recovers `u`.
+  refine ⟨ParabolicCkHolderSpace.timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
+    (sub_zero (T : ℝ)).symm V, funext fun p ↦ ?_⟩
+  rw [ParabolicCkHolderSpace.timeReverseLIE_apply, hV, ← h, timeReverseLIE_apply,
+    slabTimeReverse_slabTimeReverse]
 
 end Euclidean
 

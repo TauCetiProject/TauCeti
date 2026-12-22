@@ -20,6 +20,9 @@ Mathlib's `IsAbelianGalois.tower_bot`, and `TauCeti.algEquiv_commute_of_isAbelia
 The file also extends Mathlib's `IsAbelianGalois.sup` from two subextensions to an arbitrary
 family: a compositum of abelian Galois subextensions is abelian Galois.
 
+A separable quadratic extension is abelian, its Galois group being cyclic of order two:
+`Algebra.IsQuadraticExtension.isAbelianGalois`.
+
 For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the restriction of
 `σ ∈ Gal(L/K)` to that fixed field has trivial image in the abelianization exactly when `σ ∈ H`.
 
@@ -29,6 +32,7 @@ For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the rest
 * `TauCeti.algEquiv_commute_of_isAbelianGalois`
 * `TauCeti.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
 * `IntermediateField.isAbelianGalois_iSup`
+* `Algebra.IsQuadraticExtension.isAbelianGalois`
 -/
 
 public section
@@ -116,3 +120,9 @@ instance _root_.IntermediateField.isAbelianGalois_iSup {ι : Type*} (E : ι → 
 end iSup
 
 end TauCeti
+
+/-- **A separable quadratic extension is abelian.** -/
+instance Algebra.IsQuadraticExtension.isAbelianGalois (F K : Type*) [Field F] [Field K]
+    [Algebra F K] [Algebra.IsQuadraticExtension F K] [Algebra.IsSeparable F K] :
+    IsAbelianGalois F K :=
+  .of_isCyclic F K

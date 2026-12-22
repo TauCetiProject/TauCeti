@@ -45,6 +45,8 @@ through products of translates `θ(u / a)`, whose zeros are located by the zero 
 * `TauCeti.hasSum_tateTheta`: the series converges for `‖q‖ < 1` in a complete normed field.
 * `TauCeti.tateTheta_zpow_mul`, `TauCeti.tateTheta_self_mul`: the transformation law under
   `u ↦ qᵏ u`.
+* `TauCeti.tateTheta_self_mul_div_tateTheta_self_mul`: translation by `q` multiplies
+  `θ(u a) / θ(u)` by `a⁻¹`.
 * `TauCeti.tateTheta_inv`: `θ(u⁻¹) = -u⁻¹ θ(u)`.
 * `TauCeti.tateTheta_one`: `θ(1) = 0`.
 * `TauCeti.norm_tateTheta`: `‖θ(u)‖ = ‖1 - u‖` on the fundamental annulus `‖q‖ < ‖u‖ ≤ 1`, over a
@@ -173,6 +175,15 @@ theorem tateTheta_zpow_mul (q u : Kˣ) (k : ℤ) :
 theorem tateTheta_self_mul (q u : Kˣ) :
     tateTheta q (q * u) = -(u : K)⁻¹ * tateTheta q u := by
   simpa using tateTheta_zpow_mul q u 1
+
+/-- **Translation by `q` multiplies `θ(u a) / θ(u)` by `a⁻¹`**, by `TauCeti.tateTheta_self_mul` at
+`u a` and at `u`. As quotients in `K`, both sides are `0` where `θ(u) = 0`. -/
+theorem tateTheta_self_mul_div_tateTheta_self_mul (q u a : Kˣ) :
+    tateTheta q (q * (u * a)) / tateTheta q (q * u) =
+      (a : K)⁻¹ * (tateTheta q (u * a) / tateTheta q u) := by
+  rw [tateTheta_self_mul, tateTheta_self_mul, mul_div_mul_comm, Units.val_mul]
+  congr 1
+  field_simp
 
 private theorem thetaTerm_one_sub (q u : Kˣ) (n : ℤ) :
     thetaTerm q u⁻¹ (1 - n) = -(u : K)⁻¹ * thetaTerm q u n := by

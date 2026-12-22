@@ -50,6 +50,9 @@ examples, and the transformation law of scalar curvature:
 * `TauCeti.Yamabe.conformalLaplacian`: the conformal Laplacian `L_g`.
 * `TauCeti.Yamabe.conformalLaplacian_add`, `TauCeti.Yamabe.conformalLaplacian_smul`: linearity
   on `C²` functions; `TauCeti.Yamabe.conformalLaplacian_const`: `L_g c = c Scal_g`.
+* `TauCeti.Yamabe.conformalLaplacian_eq_mul_neg_laplaceBeltrami_add`: for `n > 2`,
+  `L_g = aₙ (Δ⁺_g + Scal_g / aₙ)`, so `L_g u ≥ 0` gives `Δ_g u ≤ (Scal_g / aₙ) u`
+  (`TauCeti.Yamabe.laplaceBeltrami_le_of_conformalLaplacian_nonneg`).
 * `TauCeti.Yamabe.contMDiff_conformalLaplacian`: `L_g` maps `C^(k + 2)` functions to `C^k`
   functions.
 * `TauCeti.Yamabe.conformalLaplacian_eq_conformalCoefficient_mul_neg_laplacian`: on Euclidean
@@ -103,6 +106,27 @@ theorem conformalLaplacian_def (u : M → ℝ) (x : M) :
       conformalCoefficient (finrank ℝ E) * -laplaceBeltrami I u x +
         (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x * u x :=
   (rfl)
+
+/-- In dimension `n > 2` the conformal Laplacian is `aₙ` times the Schrödinger operator
+`Δ⁺ + Scal_g / aₙ`. -/
+theorem conformalLaplacian_eq_mul_neg_laplaceBeltrami_add (hn : 2 < finrank ℝ E)
+    (u : M → ℝ) (x : M) :
+    conformalLaplacian I u x = conformalCoefficient (finrank ℝ E) * (-laplaceBeltrami I u x +
+      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
+        conformalCoefficient (finrank ℝ E) * u x) := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  rw [conformalLaplacian_def]
+  field_simp
+
+variable {I} in
+/-- In dimension `n > 2`, at a point where `L_g u ≥ 0`, the Laplace–Beltrami operator satisfies
+`Δ u ≤ (Scal_g / aₙ) u`. -/
+theorem laplaceBeltrami_le_of_conformalLaplacian_nonneg (hn : 2 < finrank ℝ E)
+    {u : M → ℝ} {x : M} (h : 0 ≤ conformalLaplacian I u x) :
+    laplaceBeltrami I u x ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
+      conformalCoefficient (finrank ℝ E) * u x := by
+  rw [conformalLaplacian_eq_mul_neg_laplaceBeltrami_add I hn] at h
+  linarith [nonneg_of_mul_nonneg_right h (conformalCoefficient_pos hn)]
 
 /-- The conformal Laplacian of a constant `c` is `c` times the scalar curvature. -/
 @[simp]

@@ -8,7 +8,7 @@ module
 -- The presented algebra and its universal property occur throughout.
 public import TauCeti.Algebra.Lie.Presentation.Serre
 -- `TauCeti.submatrix_perm_trans` and `TauCeti.submatrix_perm_symm` occur in the statements below.
-public import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Automorphisms of a Serre presentation
@@ -74,7 +74,7 @@ The hypothesis that `σ` preserves `CM` is carried as the equation `CM.submatrix
 than as a new predicate: it is the Mathlib spelling, its entrywise form `CM (σ i) (σ j) = CM i j`
 holds by `rfl`, and the group law of such permutations is `Matrix.submatrix_submatrix`. That group
 law is `TauCeti.submatrix_perm_refl`, `TauCeti.submatrix_perm_trans` and
-`TauCeti.submatrix_perm_symm` of `TauCeti/LinearAlgebra/Matrix/Submatrix.lean`, so a composite
+`TauCeti.submatrix_perm_symm` of `TauCeti/LinearAlgebra/Matrix/Submatrix/Basic.lean`, so a composite
 automorphism builds the hypothesis it needs for `Equiv.refl B`, `σ.trans τ` or `σ.symm` rather than
 demanding it from the caller; proof irrelevance makes a caller's own proof interchangeable with the
 one built here.

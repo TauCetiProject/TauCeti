@@ -175,10 +175,10 @@ private theorem contMDiffOn_covariantDerivative_apply_of_isLeviCivitaConnection
   -- The fibrewise inverses of the metrics are jointly regular, and recover the vectors.
   have hinv := ContMDiffOn.clm_bundle_inverse (E₁ := TangentSpace I)
     (E₂ := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) (ϕ := fun q : P × M ↦ g q.1 q.2)
-    ((hg.mono hsW).of_le le_self_add) fun q _ ↦ (g q.1).isInvertible q.2
+    ((hg.mono hsW).of_le le_self_add) fun q _ ↦ (g q.1).isStrong.isInvertible q.2
   have hsharp := hinv.clm_bundle_apply hflat
   refine ((hsharp.congr fun q _ ↦ ?_).contMDiffAt (hW.mem_nhds hxW)).contMDiffWithinAt
-  simp only [((g q.1).isInvertible q.2).inverse_apply_self]
+  simp only [((g q.1).isStrong.isInvertible q.2).inverse_apply_self]
 
 /-- Levi-Civita connections of a family of nondegenerate metrics, jointly `C^(n+1)` in the
 parameter and the point, are jointly `C^n`: for a vector field `Y` which is `C^(n+1)` on the open
@@ -291,13 +291,13 @@ theorem contMDiff_covariantDerivative_of_isLeviCivitaConnection
 
 /-- **Joint regularity of Levi-Civita connections along a parameter curve.** Let `c` be a parameter
 curve which is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of the metric at `c s` for
-every `s`. For `X` which is `C²` and `Z` which is `C³` at `x`, the vector fields `∇ˢ_X Z` are
+`s` near `t`. For `X` which is `C²` and `Z` which is `C³` at `x`, the vector fields `∇ˢ_X Z` are
 jointly `C²` in `(s, y)` at `(t, x)`, as a map into the tangent bundle. -/
 theorem contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
     (g : ContMDiffNondegenerateMetricFamily I M IP P) {c : ℝ → P}
     {cov : ℝ → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} {t : ℝ} {x : M}
     (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
     {X Z : Π y : M, TangentSpace I y} (hX : CMDiffAt 2 (T% X) x) (hZ : CMDiffAt 3 (T% Z) x) :
     ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (cov q.1 Z q.2 (X q.2))) (t, x) := by
@@ -318,11 +318,12 @@ theorem contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
     (hc.comp (t, x) contMDiffAt_fst).prodMk contMDiffAt_snd
   refine (hApply.comp (t, x) hcurve).congr_of_eventuallyEq ?_
   -- Near `x`, `Z` is differentiable, so `∇ˢ_X Z` agrees with the canonical connection there.
-  filter_upwards [continuousAt_snd.preimage_mem_nhds (hu.mem_nhds hxu)] with q hq
+  filter_upwards [continuousAt_fst.preimage_mem_nhds hcov,
+    continuousAt_snd.preimage_mem_nhds (hu.mem_nhds hxu)] with q hq₁ hq
   have hZq : MDiffAt (T% Z) q.2 :=
     ((hZu q.2 hq).contMDiffAt (hu.mem_nhds hq)).mdifferentiableAt (by simp)
   simp only [Function.comp_apply]
-  rw [(hcov q.1).uniqueness (g.metric (c q.1)).isLeviCivitaConnection_leviCivitaConnection hZq]
+  rw [hq₁.uniqueness (g.metric (c q.1)).isLeviCivitaConnection_leviCivitaConnection hZq]
 
 end ContMDiffNondegenerateMetricFamily
 

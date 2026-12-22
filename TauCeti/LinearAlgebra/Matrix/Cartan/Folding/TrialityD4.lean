@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 # Folding the D₄ Cartan datum and Weyl reflections along triality to G₂
 
 Under the vertex-orbit enumeration `TauCeti.D4Triality.vertexOrbitEquiv` (`0` for the outer
-three-cycle `{0, 2, 3}` and `1` for the central fixed node `{1}`), folding `CartanMatrix.D 4`
+three-cycle `{0, 1, 3}` and `1` for the central fixed node `{2}`), folding `CartanMatrix.D 4`
 along `TauCeti.trialityPermD4` produces `CartanMatrix.G₂` on the nose, with Bourbaki's short simple
 root at index `0` and long simple root at index `1`. Both orbits have folding scale `1`.
 
@@ -53,12 +53,12 @@ open _root_.Matrix
 
 /-! ### Vertex orbits, simple-orbit embedding, and invariant Cartan coordinates -/
 
-/-- Orbit labels for `trialityPermD4`: `0` is the outer three-cycle `{0, 2, 3}` and `1` is the
-central fixed vertex `{1}`. -/
-@[expose] def vertexOrbit : Fin 4 → Fin 2 := ![0, 1, 0, 0]
+/-- Orbit labels for `trialityPermD4`: `0` is the outer three-cycle `{0, 1, 3}` and `1` is the
+central fixed vertex `{2}`. -/
+@[expose] def vertexOrbit : Fin 4 → Fin 2 := ![0, 0, 1, 0]
 
-/-- Chosen representatives `0` and `1` of the two `trialityPermD4`-orbits on `Fin 4`. -/
-@[expose] def vertexRepresentative : Fin 2 → Fin 4 := ![0, 1]
+/-- Chosen representatives `3` and `2` of the two `trialityPermD4`-orbits on `Fin 4`. -/
+@[expose] def vertexRepresentative : Fin 2 → Fin 4 := ![3, 2]
 
 @[simp]
 theorem vertexOrbit_vertexRepresentative (k : Fin 2) :
@@ -76,9 +76,9 @@ theorem sameCycle_trialityPermD4_iff (i j : Fin 4) :
   constructor
   · exact fun h ↦ h.apply_eq_of_apply_eq vertexOrbit_trialityPermD4
   · intro h
-    have h02 : trialityPermD4.SameCycle 0 2 := ⟨1, by simp⟩
-    have h23 : trialityPermD4.SameCycle 2 3 := ⟨1, by simp⟩
-    have h03 : trialityPermD4.SameCycle 0 3 := h02.trans h23
+    have h02 : trialityPermD4.SameCycle 0 3 := ⟨1, by simp⟩
+    have h23 : trialityPermD4.SameCycle 3 1 := ⟨1, by simp⟩
+    have h03 : trialityPermD4.SameCycle 0 1 := h02.trans h23
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] at h ⊢
     all_goals first
       | exact Equiv.Perm.SameCycle.refl _ _
@@ -86,7 +86,7 @@ theorem sameCycle_trialityPermD4_iff (i j : Fin 4) :
       | exact absurd h (by decide)
 
 /-- Explicit enumeration of the two vertex orbits of `trialityPermD4`: `0` corresponds to the
-outer three-cycle `{0, 2, 3}` and `1` to the central fixed vertex `{1}`. -/
+outer three-cycle `{0, 1, 3}` and `1` to the central fixed vertex `{2}`. -/
 def vertexOrbitEquiv : Fin 2 ≃ Quotient (Equiv.Perm.SameCycle.setoid trialityPermD4) where
   toFun k := Quotient.mk _ (vertexRepresentative k)
   invFun O := Quotient.liftOn O vertexOrbit fun _ _ h ↦ (sameCycle_trialityPermD4_iff _ _).mp h
@@ -132,9 +132,9 @@ theorem coe_simpleOrbit (k : Fin 2) : (simpleOrbit k : ℕ) = k :=
   rfl
 
 /-- Coordinates of the two primitive `trialityPermD4`-invariant Cartan vectors:
-`![1, 0, 1, 1]` for the outer three-cycle and `![0, 1, 0, 0]` for the central vertex. -/
+`![1, 1, 0, 1]` for the outer three-cycle and `![0, 0, 1, 0]` for the central vertex. -/
 @[expose] def invariantCartanVec : Fin 2 → Fin 4 → ℤ :=
-  ![![1, 0, 1, 1], ![0, 1, 0, 0]]
+  ![![1, 1, 0, 1], ![0, 0, 1, 0]]
 
 @[simp]
 theorem invariantCartanVec_comp_trialityPermD4_symm (k : Fin 2) :
@@ -195,8 +195,8 @@ theorem submatrix_transpose_foldedCartanMatrix_vertexOrbitEquiv :
 
 /-! ### Folded coroots, root functionals, and integral Weyl reflections -/
 
-/-- The normalized folded simple coroots of `D₄` triality are `invariantCartanVec 0 = ![1, 0, 1, 1]`
-and `invariantCartanVec 1 = ![0, 1, 0, 0]`. -/
+/-- The normalized folded simple coroots of `D₄` triality are `invariantCartanVec 0 = ![1, 1, 0, 1]`
+and `invariantCartanVec 1 = ![0, 0, 1, 0]`. -/
 @[simp]
 theorem coe_foldedCoroot_vertexOrbitEquiv (k : Fin 2) :
     ((CartanMatrix.D 4).foldedCoroot trialityPermD4 (vertexOrbitEquiv k) : Fin 4 → ℤ) =
@@ -278,8 +278,8 @@ theorem trialityFoldedReflection_mul_pow_three
       _ →ₗ[ℤ] _) = -LinearMap.id from DFunLike.congr_fun this v
   refine b.ext fun k ↦ ?_
   fin_cases k <;>
-    simp only [Fin.zero_eta, Fin.mk_one, hb, LinearEquiv.coe_coe, pow_succ, pow_zero, one_mul,
-      mul_apply_eq_comp, map_add, map_neg, map_zsmul,
+    simp only [Fin.zero_eta, Fin.mk_one, hb, LinearEquiv.coe_toLinearMap, pow_succ, pow_zero,
+      one_mul, mul_apply_eq_comp, map_add, map_neg, map_zsmul,
       trialityFoldedReflection_foldedCoroot_self,
       trialityFoldedReflection_zero_foldedCoroot_one,
       trialityFoldedReflection_one_foldedCoroot_zero, LinearMap.neg_apply, LinearMap.id_apply] <;>
@@ -316,7 +316,7 @@ theorem orderOf_trialityFoldedReflection_mul :
         trialityFoldedReflection_zero_foldedCoroot_one,
         trialityFoldedReflection_one_foldedCoroot_zero]
       module
-    have hval := congrFun (congrArg Subtype.val (LinearEquiv.congr_fun h2 h₀)) 1
+    have hval := congrFun (congrArg Subtype.val (LinearEquiv.congr_fun h2 h₀)) 2
     rw [hc2] at hval
     simp [h₀, h₁, invariantCartanVec] at hval
 

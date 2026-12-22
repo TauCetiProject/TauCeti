@@ -73,7 +73,8 @@ theorem map_quotient_mk_surjective_of_exists_mem_symplecticGroup_sub_mem (I : Id
       ((g : GL (l ⊕ l) (R ⧸ I)) : Matrix (l ⊕ l) (l ⊕ l) (R ⧸ I)) :=
     ⟨Matrix.of m, Matrix.ext hm⟩
   have hE : ∀ i j, (M * J l R * Mᵀ - J l R) i j ∈ I := by
-    rw [← Ideal.mk_ker (I := I), forall_mem_ker_iff_map_eq_zero]
+    rw [← Ideal.mk_ker (I := I)]
+    refine (forall_mem_ker_iff_map_eq_zero (f := Ideal.Quotient.mk I)).mpr ?_
     simp [Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.transpose_map, hM_map,
       Matrix.map_J, (GLSymplectic.mem_iff).mp g.property]
   obtain ⟨L, hL, hLM⟩ := h M hE

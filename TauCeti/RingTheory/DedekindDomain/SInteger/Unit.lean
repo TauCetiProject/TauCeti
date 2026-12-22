@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.DedekindDomain.SInteger
-public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.GroupTheory.Finiteness
+
+import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
 # Finite generation of the `S`-units
@@ -34,11 +35,12 @@ for global fields"*. This file supplies the finite-generation half.
   to a product" — but is not that statement: the map here is defined *on* the `S`-units and its
   kernel is the `∅`-units.
 
-The argument is one application of `Group.fg_of_fg_ker_of_fg_range`. Sending an `S`-unit to its
+The argument is one application of Mathlib's `IsMulFG.of_ker_le`. Sending an `S`-unit to its
 tuple of valuations at the primes *in* `S` gives `Set.unitValuation`, a homomorphism to `ℤ^S`; its
-image is a subgroup of a finitely generated commutative group and so is finitely generated, and its
-kernel is the group of `∅`-units (`Set.unitValuation_ker`), which is `Rˣ`
-(`Set.unitEmptyEquivUnits`). An extension of finitely generated groups is finitely generated.
+image is a subgroup of a finitely generated commutative group and so is finitely generated
+(Mathlib's `CommGroup.isMulFG_subgroup`), and its kernel is the group of `∅`-units
+(`Set.unitValuation_ker`), which is `Rˣ` (`Set.unitEmptyEquivUnits`). An extension of finitely
+generated groups is finitely generated.
 
 `Set.unit_mono` — the `S`-units grow with `S` — is what lets `unit_fg` identify the kernel
 subgroup with the `∅`-units along `Subgroup.subgroupOfEquivOfLe`; it is not in Mathlib.
@@ -76,8 +78,8 @@ bump time they must be re-homed onto Mathlib's `Set.unit_fg`, not dropped with t
   `unitEmptyEquivUnits` its consumer in the rank formula, which is not ported, so without this
   form the theorem is awkward to apply — a caller holds `Rˣ`, not the `∅`-units.
 * **`algebraMap_unitEmptyEquivUnits_apply` is new here**, with no counterpart in #40791: it is the
-  element-level characterisation of the three-fold composite `unitEmptyEquivUnits`, so that a
-  future user of that equiv need not unfold it.
+  element-level characterisation of the composite `unitEmptyEquivUnits`, so that a future user of
+  that equiv need not unfold it.
 
 The valuation lemma these proofs run on,
 `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_one_iff`, is not here: it mentions no
@@ -149,42 +151,40 @@ theorem unit_fg [Finite S] (hu : Group.FG ((∅ : Set (HeightOneSpectrum R)).uni
     Group.FG (S.unit K) := by
   -- `Group.FG (↥S → Multiplicative ℤ)` is Mathlib's `Pi.instGroupFG` composed with
   -- `Group.fg_of_mul_group_fg` and `AddGroup.FG ℤ`; instance search finds it from `[Finite S]`
-  -- and the range side from `Subgroup.fg_of_commGroup`, the only instance that can discharge it
+  -- and the range side from Mathlib's `CommGroup.isMulFG_subgroup`
   have : Group.FG (unitValuation S K).ker := by
     rw [unitValuation_ker]
     exact Group.fg_of_surjective
       (f := (Subgroup.subgroupOfEquivOfLe (unit_mono K S.empty_subset)).symm.toMonoidHom)
       (Subgroup.subgroupOfEquivOfLe (unit_mono K S.empty_subset)).symm.surjective
-  exact Group.fg_of_fg_ker_of_fg_range (unitValuation S K)
+  exact IsMulFG.of_ker_le (unitValuation S K) le_rfl
 
 /-- The `∅`-units are exactly the units of the base ring: `Set.unit ∅ K ≃* Rˣ`. The `∅`-integers
-are the base ring `R` (`IsDedekindDomain.integer_empty`), and `S`-units are the units of the
+are the base ring `R` (`IsDedekindDomain.integerEmptyEquiv`), and `S`-units are the units of the
 `S`-integers (`Set.unitEquivUnitsInteger`).
 
-It is a three-fold composite, so `algebraMap_unitEmptyEquivUnits_apply` below records what it
-does to the underlying element. -/
+It is a composite, so `algebraMap_unitEmptyEquivUnits_apply` below records what it does to the
+underlying element. -/
 noncomputable def unitEmptyEquivUnits : (∅ : Set (HeightOneSpectrum R)).unit K ≃* Rˣ :=
   (unitEquivUnitsInteger (∅ : Set (HeightOneSpectrum R)) K).trans
-    (Units.mapEquiv
-      ((Subalgebra.equivOfEq _ _ (IsDedekindDomain.integer_empty R K)).trans
-        (Algebra.botEquivOfInjective (IsFractionRing.injective R K))).toRingEquiv.toMulEquiv)
+    (Units.mapEquiv (IsDedekindDomain.integerEmptyEquiv R K).toMulEquiv)
 
 /-- **What `unitEmptyEquivUnits` does to the underlying element:** it sends an `∅`-unit to the
 unit of `R` with the same image in `K`.
 
-**New here**, with no counterpart in mathlib4#40791: `unitEmptyEquivUnits` is a three-fold
-composite whose value on an element is not readable off the definition, and this is that value,
-so a future user of the equiv need not unfold it. -/
+**New here**, with no counterpart in mathlib4#40791: `unitEmptyEquivUnits` is a composite whose
+value on an element is not readable off the definition, and this is that value, so a future user
+of the equiv need not unfold it. -/
 @[simp]
 theorem algebraMap_unitEmptyEquivUnits_apply (u : (∅ : Set (HeightOneSpectrum R)).unit K) :
     algebraMap R K ((unitEmptyEquivUnits K u : Rˣ) : R) = ((u : Kˣ) : K) := by
-  -- unfold the three-fold composite through its own equations rather than through defeq:
+  -- unfold the composite through its own equations rather than through defeq:
   -- `unitEquivUnitsInteger` and `Units.mapEquiv` down to the underlying element of `K`, then
-  -- `Algebra.algebraMap_botEquivOfInjective` for the identification of `⊥` with `R`
+  -- `IsDedekindDomain.algebraMap_integerEmptyEquiv` for the identification of the `∅`-integers
+  -- with `R`
   simp only [unitEmptyEquivUnits, RingEquiv.toMulEquiv_eq_coe, MulEquiv.trans_apply,
-    Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv, RingEquiv.coe_mk, AlgEquiv.toEquiv_eq_coe,
-    EquivLike.coe_coe, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    val_unitEquivUnitsInteger_apply_coe, Algebra.algebraMap_botEquivOfInjective]
+    Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv, IsDedekindDomain.algebraMap_integerEmptyEquiv,
+    val_unitEquivUnitsInteger_apply_coe]
 
 /-- The units outside the empty set of primes are exactly the images of base-ring units. -/
 theorem mem_unit_empty_iff {x : Kˣ} :

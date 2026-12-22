@@ -18,7 +18,8 @@ A quadratic map `Q` on a finite-dimensional normed space over a complete field i
 differentiable, and its derivative at `x` is the linear map `h ↦ polar Q x h`
 (`QuadraticMap.hasStrictFDerivAt`). This upgrades Mathlib's line derivative of a quadratic map
 (`QuadraticMap.hasLineDerivAt`), which requires no topology on the domain, to a Fréchet
-derivative.
+derivative. Consequently `Q` is smooth (`QuadraticMap.contDiff`), and its second derivative is
+its polar form at every point (`QuadraticMap.fderiv_fderiv_apply`).
 
 The proof writes `Q` as `x ↦ B x x` for a bilinear map `B`, which is possible because the
 space is free (`LinearMap.BilinMap.toQuadraticMap_surjective`); no assumption on the
@@ -56,6 +57,7 @@ theorem hasFDerivAt (Q : QuadraticMap 𝕜 E F) (x : E) :
   (Q.hasStrictFDerivAt x).hasFDerivAt
 
 /-- A quadratic map on a finite-dimensional space is differentiable. -/
+@[fun_prop]
 theorem differentiable (Q : QuadraticMap 𝕜 E F) : Differentiable 𝕜 Q :=
   fun x ↦ (Q.hasFDerivAt x).differentiableAt
 
@@ -63,6 +65,27 @@ theorem differentiable (Q : QuadraticMap 𝕜 E F) : Differentiable 𝕜 Q :=
 `h ↦ polar Q x h`. -/
 theorem fderiv_apply (Q : QuadraticMap 𝕜 E F) (x h : E) : fderiv 𝕜 Q x h = polar Q x h := by
   rw [(Q.hasFDerivAt x).fderiv]
+  simp
+
+/-- A quadratic map on a finite-dimensional space is critical at the origin. -/
+@[simp]
+theorem fderiv_at_zero (Q : QuadraticMap 𝕜 E F) : fderiv 𝕜 Q 0 = 0 :=
+  ContinuousLinearMap.ext fun h ↦ by simp [Q.fderiv_apply]
+
+/-- A quadratic map on a finite-dimensional space is `Cⁿ` for every `n`: it is `x ↦ B x x` for a
+continuous bilinear map `B`. -/
+@[fun_prop]
+theorem contDiff (Q : QuadraticMap 𝕜 E F) {n : WithTop ℕ∞} : ContDiff 𝕜 n Q := by
+  obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
+  exact B.toContinuousBilinearMap.contDiff_apply_self
+
+/-- The second derivative of a quadratic map on a finite-dimensional space is its polar form at
+every point: `D²Q(x)(v, w) = polar Q v w`. -/
+theorem fderiv_fderiv_apply (Q : QuadraticMap 𝕜 E F) (x v w : E) :
+    fderiv 𝕜 (fderiv 𝕜 Q) x v w = polar Q v w := by
+  have hD : fderiv 𝕜 Q = (polarBilin Q).toContinuousBilinearMap :=
+    funext fun y ↦ ContinuousLinearMap.ext fun h ↦ by simp [Q.fderiv_apply]
+  rw [hD, ContinuousLinearMap.fderiv]
   simp
 
 end QuadraticMap
@@ -87,12 +110,10 @@ theorem quadratic_polynomial_derivatives (y : E) (c : F) (α : E →L[ℝ] F)
   have hφ (z : E) : HasFDerivAt (fun z ↦ c + α (z - y) + (1 / 2 : ℝ) • B (z - y) (z - y))
       (α + B (z - y)) z := by
     have h := ((hasFDerivAt_const c z).add (α.hasFDerivAt.comp z (hsub z))).add
-      (((B.hasFDerivAt_apply_self (z - y)).comp z (hsub z)).const_smul (1 / 2 : ℝ))
-    refine h.congr_fderiv (ContinuousLinearMap.ext fun h ↦ ?_)
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.coe_comp,
-      Function.comp_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.flip_apply, zero_add]
-    rw [hB h (z - y), ← two_smul ℝ (B (z - y) h), smul_smul]
-    norm_num
+      ((B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB (z - y)).comp z (hsub z))
+    rw [ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_id, zero_add] at h
+    rw [one_div]
+    exact h
   have hD : fderiv ℝ (fun z ↦ c + α (z - y) + (1 / 2 : ℝ) • B (z - y) (z - y)) =
       fun z ↦ α + B (z - y) :=
     funext fun z ↦ (hφ z).fderiv

@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Zero sets of simple exponential sums
@@ -189,11 +190,10 @@ private lemma exists_blocks (m : ℤ) (S : Finset ι) (hS : ∑ i ∈ S, a i * (
   | H S ih =>
   rcases S.eq_empty_or_nonempty with rfl | hSne
   · exact ⟨id, fun _ ↦ rfl, fun _ _ ↦ rfl, fun _ h ↦ h, fun _ h ↦ absurd h (notMem_empty _)⟩
-  -- Take a vanishing nonempty subsum `I ⊆ S` of minimal cardinality and a base point `b ∈ I`.
-  set C := S.powerset.filter fun I ↦ I.Nonempty ∧ ∑ i ∈ I, a i * (α i : K) ^ m = 0
-  obtain ⟨I, hIC, hImin⟩ := C.exists_min_image card ⟨S, by simp [C, hSne, hS]⟩
-  simp only [C, mem_filter, mem_powerset] at hIC hImin
-  obtain ⟨hIS, ⟨b, hb⟩, hI⟩ := hIC
+  -- Take an inclusion-minimal vanishing nonempty subsum `I ⊆ S` and a base point `b ∈ I`.
+  obtain ⟨I, hIS, ⟨b, hb⟩, hI, hImin⟩ :=
+    exists_minimal_nonempty_subsum_eq hSne (fun i ↦ a i * (α i : K) ^ m)
+  rw [hS] at hI hImin
   -- Split the rest `S \ I` into blocks by induction, and make `I` one more block.
   have hS' : ∑ i ∈ S \ I, a i * (α i : K) ^ m = 0 := by
     rw [← sum_sdiff hIS, hI, add_zero] at hS
@@ -202,14 +202,11 @@ private lemma exists_blocks (m : ℤ) (S : Finset ι) (hS : ∑ i ∈ S, a i * (
   obtain ⟨hidem, hout, hin, hnew, hold⟩ := blockIndices_piecewise hIS hb hidem hout hin
   refine ⟨_, hidem, hout, hin, fun b' hb'S hb' ↦ ?_⟩
   by_cases hb'I : b' ∈ I
-  · -- The new block: `I` is a vanishing subsum of minimal cardinality.
+  · -- The new block is an inclusion-minimal vanishing subsum.
     have hbb : b' = b := hb'.symm.trans (piecewise_eq_of_mem _ _ _ hb'I)
     subst hbb
     rw [hnew, insert_erase hb]
-    refine ⟨hI, fun s hs hne hzero ↦ ?_⟩
-    have hcard := hImin s ⟨(hs.trans (erase_subset _ _)).trans hIS, hne, hzero⟩
-    have := card_lt_card (hs.trans_ssubset (erase_ssubset hb))
-    omega
+    exact ⟨hI, fun s hs ↦ hImin s (hs.trans_ssubset (erase_ssubset hb))⟩
   · -- An old block, unchanged by adding `I`.
     rw [hold b' hb'I]
     exact hblk b' (mem_sdiff.mpr ⟨hb'S, hb'I⟩)

@@ -129,7 +129,7 @@ theorem sum_localMultiplicity_compactifiedQuotientMap_fiber_ofQuotient
     ∑ᶠ y : {y : Δ.CompactifiedQuotient // compactifiedQuotientMap h y = .ofQuotient p},
       localMultiplicity (compactifiedQuotientMap h) y.val =
         (Δ.subgroupOf Γ).index := by
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | _ z => exact sum_localMultiplicity_compactifiedQuotientMap_fiber_mk h z
 
 end Subgroup

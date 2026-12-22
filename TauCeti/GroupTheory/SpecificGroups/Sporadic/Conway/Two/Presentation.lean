@@ -76,10 +76,10 @@ image also has the table of its preimages. The definitions are `noncomputable` f
 given in the model file, and their bodies are exposed so that importing modules can compute with
 the two permutations. -/
 
-/-- The image of the generator `a` of the presentation of `Co₂`, of index zero: an involution of
-the `2300` points. Entry `i` of the table is the image of the point `i`. -/
-@[expose] noncomputable def imageA : Equiv.Perm (Fin 2300) :=
-  let t : ℕ := Nat.ofDigits 4096
+/-- The table of images of `imageA`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] noncomputable def imageATable : ℕ :=
+  Nat.ofDigits 4096
     [[37, 14, 2, 3, 4, 36, 43, 38, 8, 10, 9, 28, 12, 17],
      [1, 32, 21, 13, 18, 19, 20, 16, 27, 23, 24, 25, 30, 22],
      [11, 42, 26, 31, 15, 34, 33, 35, 5, 0, 7, 39, 40, 41],
@@ -245,17 +245,20 @@ the `2300` points. Entry `i` of the table is the image of the point `i`. -/
      [1524, 1527, 1529, 1530, 1525, 1526, 1528, 1531, 1538, 1537, 1535, 1532, 1539, 1536],
      [1534, 1533, 2295, 2285, 2293, 2287, 2290, 2296, 2288, 2298, 2292, 2286, 2294, 2284],
      [2289, 2299, 2291, 2297]].flatten
-  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 t i)
+
+/-- The image of the generator `a` of the presentation of `Co₂`, of index zero: an involution of
+the `2300` points, with the images of the table `imageATable`. -/
+@[expose] noncomputable def imageA : Equiv.Perm (Fin 2300) :=
+  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 imageATable i)
   { toFun := f
     invFun := f
     left_inv := by decide +kernel
     right_inv := by decide +kernel }
 
-/-- The image of the generator `b` of the presentation of `Co₂`, of index one: a permutation of
-order `5` of the `2300` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] noncomputable def imageB : Equiv.Perm (Fin 2300) :=
-  let t : ℕ := Nat.ofDigits 4096
+/-- The table of images of `imageB`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] noncomputable def imageBTable : ℕ :=
+  Nat.ofDigits 4096
     [[1648, 1768, 1353, 302, 1760, 916, 820, 1708, 599, 100, 410, 630, 2, 1783],
      [1810, 1716, 1805, 1635, 1663, 1774, 1347, 1671, 919, 342, 849, 926, 590, 839],
      [870, 826, 846, 129, 1657, 1363, 1106, 1645, 874, 1819, 1678, 854, 1336, 343],
@@ -421,7 +424,11 @@ entry `i` of the second table is its preimage. -/
      [947, 1298, 1096, 1585, 1288, 2143, 1569, 221, 1268, 2265, 1518, 208, 2088, 457],
      [198, 705, 991, 1607, 1977, 1475, 1886, 1523, 2091, 775, 1971, 1485, 2041, 751],
      [2277, 782, 1031, 702]].flatten
-  let u : ℕ := Nat.ofDigits 4096
+
+/-- The table of preimages of `imageB`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] noncomputable def imageBInvTable : ℕ :=
+  Nat.ofDigits 4096
     [[1843, 1251, 12, 992, 1885, 973, 1923, 460, 1579, 850, 2056, 1284, 1102, 1115],
      [944, 864, 688, 2181, 1022, 588, 980, 722, 1552, 2231, 1415, 1974, 986, 1474],
      [1796, 2048, 312, 272, 480, 945, 1768, 745, 1214, 1040, 2256, 1048, 2125, 135],
@@ -587,8 +594,13 @@ entry `i` of the second table is its preimage. -/
      [556, 2010, 562, 954, 1731, 1535, 854, 1502, 1410, 2296, 598, 2239, 1809, 692],
      [1817, 1465, 1389, 1234, 186, 1171, 362, 1366, 328, 64, 1694, 570, 1753, 1634],
      [1463, 2003, 738, 2171]].flatten
-  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 t i)
-  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 u i)
+
+/-- The image of the generator `b` of the presentation of `Co₂`, of index one: a permutation of
+order `5` of the `2300` points, with the images of the table `imageBTable` and the preimages of
+the table `imageBInvTable`. -/
+@[expose] noncomputable def imageB : Equiv.Perm (Fin 2300) :=
+  let f (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 imageBTable i)
+  let g (i : Fin 2300) : Fin 2300 := Fin.ofNat 2300 (Nat.bitField 12 imageBInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel

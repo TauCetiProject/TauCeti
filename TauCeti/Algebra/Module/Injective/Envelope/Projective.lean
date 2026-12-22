@@ -44,7 +44,7 @@ theorem IsInjectiveEnvelope.finite_of_projective [Small.{w} R] [Module.Finite R 
   obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R Q›
   -- The finitely many coordinates `T` used by the image of `M`.
   obtain ⟨T, hT⟩ := (s ∘ₗ f).exists_finset_support_subset
-  let p : Q →ₗ[R] (T → R) := LinearMap.pi fun t ↦ Finsupp.lapply t.val ∘ₗ s
+  let p : Q →ₗ[R] (T → R) := LinearMap.pi fun t ↦ FunLike.evalLinearMap R (Q →₀ R) t.val ∘ₗ s
   have hpf : Function.Injective (p ∘ₗ f) := by
     refine (injective_iff_map_eq_zero _).2 fun m hm ↦ hf.injective ?_
     have hzero : s (f m) = 0 := by

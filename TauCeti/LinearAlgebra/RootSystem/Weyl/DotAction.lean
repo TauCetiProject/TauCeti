@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The dot action of the Weyl group on weights
@@ -44,6 +45,8 @@ needs: distinct dominant weights lie in distinct dot orbits.
   from which the action laws `TauCeti.dotAction_one` and `TauCeti.dotAction_mul` follow.
 * `TauCeti.dotAction_ofIdx`: a simple reflection acts by `sᵢ ⬝ x = x - (⟨x, αᵢ^∨⟩ + 1) αᵢ`, and
   `TauCeti.coroot'_dotAction_ofIdx`: it sends the pairing `⟨x, αᵢ^∨⟩` to `-⟨x, αᵢ^∨⟩ - 2`.
+* `RootPairing.dotAction_ofIdx_add_weylVector`: the reflection in any root `α` acts by
+  `sα ⬝ x + ρ = sα (x + ρ)`.
 * `TauCeti.dotAction_ofIdx_eq_self_iff`: the wall of `sᵢ` for the dot action is `⟨x, αᵢ^∨⟩ = -1`.
 * `TauCeti.eq_one_of_dotAction_eq_self_of_mem_openDotDominantChamber`,
   `TauCeti.eq_of_dotAction_eq_of_mem_openDotDominantChamber` and
@@ -56,6 +59,13 @@ needs: distinct dominant weights lie in distinct dot orbits.
 * `TauCeti.eq_of_dotAction_eq_of_mem_dominantChamber` and
   `TauCeti.dotAction_eq_dotAction_iff_of_mem_dominantChamber`: **a dominant weight is the only
   dominant weight in its dot orbit**, and it is reached by a unique Weyl-group element.
+* `TauCeti.dotAction_inv_zero`: `w⁻¹ ⬝ 0` is minus the sum of the inversion set of `w`.
+* `TauCeti.inversionsFinset_injective`: **a Weyl-group element is determined by its inversion set**.
+* `RootPairing.dotAction_sub_mem_rootSpan` and
+  `RootPairing.toLinearMap_dotAction_apply_of_mem_corootKer_flip`: the dot action moves a weight by
+  an element of the root span, so it preserves the pairing with every coweight killed by the roots.
+  For the root datum of a reductive group these are the cocharacters of the connected centre, and
+  all the weights of a dot orbit have the same restriction to the connected centre.
 
 Since the Weyl-vector shift is a sum of roots,
 `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α` (`TauCeti.smul_weylVector_sub_weylVector`),
@@ -259,6 +269,30 @@ theorem dotAction_eq_smul_sub_sum (w : P.weylGroup) (x : M) :
     dotAction P b w x = w • x - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i := by
   rw [dotAction_def, smul_add, add_sub_assoc, smul_weylVector_sub_weylVector, sub_eq_add_neg]
 
+/-- **The dot translate `w⁻¹ ⬝ 0` is minus the sum of the inversion set of `w`**:
+`w⁻¹ ⬝ 0 = -∑_{α > 0, w α < 0} α`. -/
+theorem dotAction_inv_zero (w : P.weylGroup) :
+    dotAction P b w⁻¹ 0 = -∑ i ∈ inversionsFinset P b w, P.root i := by
+  rw [dotAction_eq_smul_sub_sum, smul_zero, zero_sub, inv_inv]
+
+omit [Invertible (2 : R)] in
+/-- **A Weyl-group element is determined by its inversion set**: if `v` and `w` make the same
+positive roots negative, then `v w⁻¹` keeps every positive root positive, so it is the identity. -/
+theorem inversionsFinset_injective [IsDomain R] [P.IsCrystallographic] [P.IsReduced] :
+    Function.Injective fun w : P.weylGroup ↦ inversionsFinset P b w := by
+  let := P.indexNeg
+  intro v w h
+  have hmem (j : ι) : j ∈ inversions P b v ↔ j ∈ inversions P b w := by
+    simpa only [mem_inversionsFinset] using Finset.ext_iff.mp h j
+  refine mul_inv_eq_one.mp (eq_one_of_mapsTo_posRoots (b := b) fun i hi ↦ ?_)
+  obtain ⟨j, rfl⟩ := (P.weylGroupToPerm w).surjective i
+  have hj := hmem j
+  have hj' := hmem (-j)
+  simp only [mem_inversions, P.weylGroupToPerm_neg, RootPairing.Base.IsPos.neg_iff_not] at hj hj'
+  simp only [mem_posRoots] at hi ⊢
+  rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel_right]
+  tauto
+
 /-- **Any weight pairing to `1` with every simple coroot may replace `ρ` in the dot action**:
 if `⟨d, αᵢ^∨⟩ = 1` for every simple root, then `w ⬝ x = w (x + d) - d`. -/
 theorem dotAction_eq_smul_add_sub_of_forall_coroot'_eq_one [IsDomain R] [P.IsCrystallographic]
@@ -419,3 +453,35 @@ theorem dotAction_eq_dotAction_iff_of_mem_dominantChamber {v w : P.weylGroup} {x
 end Ordered
 
 end TauCeti
+
+namespace RootPairing
+
+open TauCeti
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] (P : RootPairing ι R M N) [CharZero R] (b : P.Base) [Finite ι] [Invertible (2 : R)]
+
+/-- **The dot action of the reflection in a root, on the `ρ`-shift**: `sα ⬝ x + ρ = sα (x + ρ)`
+for every root `α`, simple or not. -/
+theorem dotAction_ofIdx_add_weylVector (i : ι) (x : M) :
+    dotAction P b (weylGroup.ofIdx P i) x + weylVector P b =
+      P.reflection i (x + weylVector P b) := by
+  rw [dotAction_add_weylVector, weylGroup.ofIdx_smul, Equiv.reflection_smul]
+
+/-- **The dot action moves a weight by an element of the root span**: `w ⬝ x - x` is a combination
+of roots. -/
+theorem dotAction_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
+    dotAction P b w x - x ∈ P.rootSpan R := by
+  rw [dotAction_def, sub_sub, add_comm (weylVector P b) x]
+  exact weylGroup.smul_sub_mem_rootSpan w _
+
+/-- **The dot action preserves the pairing with a coweight killed by every root**: `x` and `w ⬝ x`
+pair to the same value with it. For the root datum of a reductive group these coweights are the
+cocharacters of the connected centre, so all the weights of a dot orbit have the same restriction
+to the connected centre. -/
+theorem toLinearMap_dotAction_apply_of_mem_corootKer_flip {z : N} (hz : z ∈ P.flip.corootKer)
+    (w : P.weylGroup) (x : M) : P.toLinearMap (dotAction P b w x) z = P.toLinearMap x z := by
+  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← map_sub]
+  exact toLinearMap_apply_eq_zero_of_mem_rootSpan hz (P.dotAction_sub_mem_rootSpan b w x)
+
+end RootPairing

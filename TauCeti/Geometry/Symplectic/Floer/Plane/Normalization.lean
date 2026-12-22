@@ -189,7 +189,7 @@ namespace SmoothTwoForm
 open Floer Floer.PSSPlane
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {p : PSSPlane} {H : ℝ → M → ℝ} {c : ℝ → ℝ}
 
 /-- **Normalizing the Hamiltonian does not change the Floer equation on a PSS plane, for a

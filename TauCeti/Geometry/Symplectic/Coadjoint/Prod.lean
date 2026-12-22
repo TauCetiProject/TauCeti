@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Prod
 public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Algebra.Monoid
 
 /-!
@@ -33,11 +34,17 @@ symplectic manifold.
   (`Subgroup.quotientProdDiffeomorph`).
 * It is equivariant for the action of `G × K`
   (`Module.Dual.coadjointOrbitProdDiffeomorph_smul`), and it intertwines the orbit maps into
-  `𝔤* × 𝔨*` (`Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`).
+  `𝔤* × 𝔨*` (`Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`). As sets, the coadjoint
+  orbit of `(ν, ν')` is the product of those of `ν` and `ν'`
+  (`Module.Dual.range_orbitMap_groupLieAlgebraDualProdDualEquivDual`).
 * **The KKS form of a product.** It pulls the product `ω_ν ⊕ ω_ν'` of the
   Kirillov–Kostant–Souriau forms back to the KKS form of `(ν, ν')`
   (`Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_prod`): the coadjoint orbit of a product is
   symplectomorphic to the product of the coadjoint orbits.
+* **Products of models.** Consequently, diffeomorphisms `Φ` and `Φ'` identifying the coadjoint
+  orbits of `ν` and `ν'` with manifolds carrying two-forms that pull back to the KKS forms combine
+  to a symplectomorphism from the coadjoint orbit of `(ν, ν')` onto the product of the manifolds
+  (`Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_trans_prodCongrOfModels_prod`).
 
 ## Main definitions
 
@@ -51,8 +58,12 @@ symplectic manifold.
 * `Module.Dual.coadjointOrbitProdDiffeomorph_smul`: the diffeomorphism is equivariant.
 * `Module.Dual.orbitMap_groupLieAlgebraDualProdDualEquivDual`: it intertwines the orbit
   maps.
+* `Module.Dual.range_orbitMap_groupLieAlgebraDualProdDualEquivDual`: as sets, the coadjoint orbit
+  of `(ν, ν')` is the product of the coadjoint orbits of `ν` and `ν'`.
 * `Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_prod`: it pulls `ω_ν ⊕ ω_ν'` back to
   `ω_{(ν, ν')}`.
+* `Module.Dual.mpullback_coadjointOrbitProdDiffeomorph_trans_prodCongrOfModels_prod`: products of
+  symplectic models of coadjoint orbits are symplectic models of the coadjoint orbit of the product.
 
 ## References
 
@@ -105,6 +116,21 @@ theorem leftInvariantKirillovForm_groupLieAlgebraDualProdDualEquivDual :
   simp only [ContMDiffMonoidMorphism.coe_fst, ContMDiffMonoidMorphism.coe_snd]
 
 /-! ### The product orbit -/
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+/-- **The coadjoint orbit of a product is the product of the coadjoint orbits, as sets.** Under
+`𝔤* × 𝔨* ≃ Lie(G × K)*`, the coadjoint orbit of `(ν, ν')` is the product of the coadjoint orbits
+of `ν` and `ν'`. -/
+theorem range_orbitMap_groupLieAlgebraDualProdDualEquivDual :
+    Set.range ((coadjointRepresentation ℝ (I.prod J) (G × K)).orbitMap
+        (groupLieAlgebraDualProdDualEquivDual ℝ I G J K (ν, ν'))) =
+      groupLieAlgebraDualProdDualEquivDual ℝ I G J K ''
+        (Set.range ((coadjointRepresentation ℝ I G).orbitMap ν) ×ˢ
+          Set.range ((coadjointRepresentation ℝ J K).orbitMap ν')) := by
+  rw [Representation.range_orbitMap, Representation.range_orbitMap,
+    Representation.range_orbitMap, ← Set.range_prodMap, ← Set.range_comp]
+  exact congrArg Set.range
+    (funext fun g ↦ coadjointRepresentation_groupLieAlgebraDualProdDualEquivDual g (ν, ν'))
 
 variable [I.Boundaryless] [J.Boundaryless]
 
@@ -195,5 +221,35 @@ theorem mpullback_coadjointOrbitProdDiffeomorph_prod :
   rw [SmoothTwoForm.mpullback_prodMap_prod hπ.contMDiff hπ'.contMDiff,
     mpullback_quotientMk_coadjointOrbitForm, mpullback_quotientMk_coadjointOrbitForm,
     leftInvariantKirillovForm_groupLieAlgebraDualProdDualEquivDual]
+
+/-- **Products of models of coadjoint orbits.** Let `Φ` and `Φ'` be diffeomorphisms from the
+coadjoint orbits of `ν` and `ν'` onto manifolds `M` and `N`, pulling two-forms `σ` and `τ` back to
+the KKS forms `ω_ν` and `ω_ν'`. Then `[(g, k)] ↦ (Φ [g], Φ' [k])` pulls the product form
+`pr_M^* σ + pr_N^* τ` back to the KKS form of `(ν, ν')`: the coadjoint orbit of `(ν, ν')` is
+symplectomorphic to `(M × N, σ ⊕ τ)`. -/
+theorem mpullback_coadjointOrbitProdDiffeomorph_trans_prodCongrOfModels_prod
+    {EM HM M EN HN N : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+    {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M]
+    [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold IN ∞ N]
+    (Φ : Diffeomorph
+      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) IM
+      (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) M ∞)
+    (Φ' : Diffeomorph
+      𝓘(ℝ, Subgroup.QuotientModelSpace J ((coadjointRepresentation ℝ J K).stabilizer ν')) IN
+      (K ⧸ (coadjointRepresentation ℝ J K).stabilizer ν') N ∞)
+    {σ : SmoothTwoForm IM M} {τ : SmoothTwoForm IN N}
+    (hσ : SmoothForm.mpullback Φ Φ.contMDiff σ = ν.coadjointOrbitForm)
+    (hτ : SmoothForm.mpullback Φ' Φ'.contMDiff τ = ν'.coadjointOrbitForm) :
+    SmoothForm.mpullback ((coadjointOrbitProdDiffeomorph ν ν').trans (Φ.prodCongrOfModels Φ'))
+        (Diffeomorph.contMDiff _) (SmoothTwoForm.prod σ τ) =
+      coadjointOrbitForm (groupLieAlgebraDualProdDualEquivDual ℝ I G J K (ν, ν')) := by
+  rw [SmoothForm.mpullback_congr _
+      (Φ.contMDiff.prodMap Φ'.contMDiff |>.comp (coadjointOrbitProdDiffeomorph ν ν').contMDiff)
+      (by rw [Diffeomorph.coe_trans, Diffeomorph.coe_prodCongrOfModels]),
+    ← SmoothForm.mpullback_mpullback _ _ (coadjointOrbitProdDiffeomorph ν ν').contMDiff
+      (Φ.contMDiff.prodMap Φ'.contMDiff),
+    SmoothTwoForm.mpullback_prodMap_prod Φ.contMDiff Φ'.contMDiff, hσ, hτ,
+    mpullback_coadjointOrbitProdDiffeomorph_prod]
 
 end Module.Dual

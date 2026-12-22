@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Hodge.WeightOne.Lattice
+public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Basic
 public import TauCeti.Geometry.Hodge.WeightOne.Polarization
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -43,6 +43,8 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
 * `TauCeti.AlmostComplexStructure.IsRiemannForm`: `E` is a Riemann form for `J`.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.nondegenerate`: a Riemann form is nondegenerate
   when `V` is flat over `ℤ`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.injective_neg`: on a flat integral module,
+  `x ↦ -E(x, ·)` is injective.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.not_neg`: the negative of a Riemann form is not
   a Riemann form when the realification is nonzero.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.isPolarization`: **when `V` is flat over `ℤ`,
@@ -53,9 +55,9 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
   the Riemann forms are exactly the polarizing forms.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.polarization`: the polarized effective weight-one
   Hodge structure of a lattice with a complex structure and a Riemann form.
-* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J`, while
-  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_isRiemannForm_neg`: when the realification is
-  nonzero (for instance for a nonzero free lattice), `-E` is not a Riemann form for `J`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J` (while `-E`
+  is not a Riemann form for `J` when the realification is nonzero,
+  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_neg`).
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.scale`: a positive integer multiple of a Riemann
   form is a Riemann form.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.pullback_of_injective_baseChange`: the pullback of
@@ -127,6 +129,11 @@ theorem nondegenerate [Module.Flat ℤ V] (h : IsRiemannForm J E) : E.Nondegener
     exact (h.positive _ hne).ne' hpair
   exact (LinearMap.IsRefl.nondegenerate_iff_separatingLeft h.isAlt.isRefl).mpr hleft
 
+/-- The map `x ↦ -E(x, ·)` is injective for a Riemann form `E`, on a flat integral module. -/
+theorem injective_neg [Module.Flat ℤ V] (h : IsRiemannForm J E) : Function.Injective (-E) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_neg]
+  exact LinearMap.separatingLeft_iff_ker_eq_bot.mp h.nondegenerate.1
+
 /-- **The negative of a Riemann form is not a Riemann form** once the realification is nonzero:
 `(-E)_ℝ (J x) x = -E_ℝ (J x) x` is negative for every nonzero real `x`, so positivity fails. -/
 theorem not_neg [Nontrivial (Hodge.Realification V)] (h : IsRiemannForm J E) :
@@ -186,16 +193,6 @@ theorem neg (h : J.IsRiemannForm E) : (-J).IsRiemannForm (-E) := by
   refine ⟨h.isAlt.neg, fun x y ↦ ?_, fun x hx ↦ ?_⟩
   · simp [h.invariant]
   · simpa using h.positive x hx
-
-/-- When the realification is nonzero (for instance for a nonzero free lattice), the negative of a
-Riemann form for `J` is not a Riemann form for `J`: it fails positivity. -/
-theorem not_isRiemannForm_neg [Nontrivial (Hodge.Realification V)] (h : J.IsRiemannForm E) :
-    ¬ J.IsRiemannForm (-E) := by
-  intro h'
-  obtain ⟨x, hx⟩ := exists_ne (0 : Hodge.Realification V)
-  have := h'.positive x hx
-  rw [LinearMap.BilinForm.baseChange_neg, LinearMap.neg_apply, LinearMap.neg_apply] at this
-  linarith [h.positive x hx]
 
 /-- **A positive integer multiple of a Riemann form is a Riemann form.** -/
 theorem scale (h : J.IsRiemannForm E) {n : ℕ} (hn : 0 < n) : J.IsRiemannForm (n • E) := by

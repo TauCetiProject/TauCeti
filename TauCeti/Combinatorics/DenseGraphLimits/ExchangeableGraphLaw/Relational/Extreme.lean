@@ -81,23 +81,32 @@ theorem mem_extremePoints_iff_map_toRelationalConfiguration_mem_extremePoints
     μ ∈ extremePoints ℝ≥0∞ exchangeableGraphProbabilityMeasures ↔
       μ.map SimpleGraph.toRelationalConfiguration ∈
         extremePoints ℝ≥0∞ (exchangeableRelationalProbabilityMeasures Language.graph) := by
-  have hf : ⇑(Measure.mapₗ SimpleGraph.toRelationalConfiguration) =
-      Measure.map (SimpleGraph.toRelationalConfiguration (V := ℕ)) :=
+  let f := Measure.mapₗ (SimpleGraph.toRelationalConfiguration (V := ℕ))
+  have hf : ⇑f = Measure.map (SimpleGraph.toRelationalConfiguration (V := ℕ)) :=
     funext (Measure.mapₗ_apply_of_measurable SimpleGraph.measurable_toRelationalConfiguration)
-  have h := TauCeti.mem_extremePoints_iff_linearMap_mem_extremePoints
-    (C := exchangeableGraphProbabilityMeasures) μ
-    (TauCeti.MeasureTheory.isExtreme_setOf_measure_eq_zero
-      (exchangeableRelationalProbabilityMeasures Language.graph) {c | IsSimpleGraph c}ᶜ)
-    (Measure.mapₗ SimpleGraph.toRelationalConfiguration)
-  simp only [hf] at h
-  apply h SimpleGraph.measurableEmbedding_toRelationalConfiguration.map_injective
-    (fun _ => map_toRelationalConfiguration_mem_iff)
-  · intro ν hν
-    exact ⟨map_toRelationalConfiguration_mem_iff.2 hν,
-      ae_iff.1 (SimpleGraph.ae_isSimpleGraph_map_toRelationalConfiguration ν)⟩
-  · intro ρ hρ
+  have hinj : Function.Injective f := by
+    simpa only [hf] using SimpleGraph.measurableEmbedding_toRelationalConfiguration.map_injective
+  have himg : f '' exchangeableGraphProbabilityMeasures =
+      {ρ ∈ exchangeableRelationalProbabilityMeasures Language.graph |
+        ρ {c | IsSimpleGraph c}ᶜ = 0} := by
+    ext ρ
+    simp only [Set.mem_image, hf, Set.mem_ofPred_eq]
+    refine ⟨by rintro ⟨ν, hν, rfl⟩; exact ⟨map_toRelationalConfiguration_mem_iff.2 hν,
+      ae_iff.1 (SimpleGraph.ae_isSimpleGraph_map_toRelationalConfiguration ν)⟩,
+      fun ⟨hρ, hzero⟩ ↦ ?_⟩
+    have heq : (ρ.comap SimpleGraph.toRelationalConfiguration).map
+        SimpleGraph.toRelationalConfiguration = ρ :=
+      SimpleGraph.map_comap_toRelationalConfiguration (ae_iff.2 hzero)
     exact ⟨ρ.comap SimpleGraph.toRelationalConfiguration,
-      SimpleGraph.map_comap_toRelationalConfiguration (ae_iff.2 hρ.2)⟩
+      map_toRelationalConfiguration_mem_iff.1 (heq.symm ▸ hρ), heq⟩
+  have hface : IsExtreme ℝ≥0∞ (exchangeableRelationalProbabilityMeasures Language.graph)
+      (f '' exchangeableGraphProbabilityMeasures) := by
+    rw [himg]
+    exact TauCeti.MeasureTheory.isExtreme_setOf_measure_eq_zero
+      (exchangeableRelationalProbabilityMeasures Language.graph) {c | IsSimpleGraph c}ᶜ
+  rw [← hinj.mem_set_image, f.image_extremePoints hinj, hface.extremePoints_eq, Set.mem_inter_iff,
+    hinj.mem_set_image, hf, and_iff_right_iff_imp]
+  exact fun h ↦ map_toRelationalConfiguration_mem_iff.1 (extremePoints_subset h)
 
 /-- An encoded exchangeable graph law is extreme among all exchangeable relational probability
 measures exactly when its finite graph law is dissociated. -/

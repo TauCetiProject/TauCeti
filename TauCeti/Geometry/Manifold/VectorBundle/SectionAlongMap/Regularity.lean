@@ -183,7 +183,7 @@ theorem MDifferentiableWithinAt.sub_sectionAlong
       (fun x ↦ TotalSpace.mk' F (b x) (t x)) u x₀) :
     MDifferentiableWithinAt IX (IB.prod 𝓘(𝕜, F))
       (fun x ↦ TotalSpace.mk' F (b x) (s x - t x)) u x₀ := by
-  rw [mdifferentiableWithinAt_totalSpace] at hs ht ⊢
+  rw [mdifferentiableWithinAt_totalSpace_iff] at hs ht ⊢
   obtain ⟨h, h₀⟩ :=
     (trivializationAt F V (b x₀)).toPretrivialization.snd_apply_mk_op_eventuallyEq_and_eq 𝕜
       (s := s) (t := t) (fun _ g ↦ g.map_sub) hs.1.continuousWithinAt

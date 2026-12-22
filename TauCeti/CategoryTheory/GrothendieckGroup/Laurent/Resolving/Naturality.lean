@@ -102,7 +102,7 @@ theorem map_comp_laurentResolutionEquiv_symm :
   have h := DFunLike.congr_fun
     (map_comp_laurentResolutionEquiv E P hPshift E' Q hQshift hF hPQ)
     ((laurentResolutionEquiv E P hPshift).symm x)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply] using h.symm
 
 /-- The alternating class of any finite resolution transports to that of any resolution of the
@@ -121,7 +121,7 @@ theorem map_foldAlternating {X : C}
   have h := DFunLike.congr_fun
     (map_comp_laurentResolutionEquiv_symm E P hPshift E' Q hQshift hF hPQ)
     (LaurentK0.of E X)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LaurentK0.map_of] using h
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LaurentK0.map_of] using h
 
 end Functor
 
@@ -154,7 +154,7 @@ theorem mapEquiv_comp_laurentResolutionEquiv_symm :
   have h' := DFunLike.congr_fun
     (mapEquiv_comp_laurentResolutionEquiv E P hPshift E' Q hQshift e h)
     ((laurentResolutionEquiv E P hPshift).symm x)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply] using h'.symm
 
 end Equivalence

@@ -96,7 +96,7 @@ of `f`. -/
 theorem map_iterateFrobeniusEquiv_frobeniusRootIdeal (f : R) (n : ℕ) :
     (frobeniusRootIdeal R p f).map (iterateFrobeniusEquiv R p n) = frobeniusRootIdeal R p f := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_) fun x hx ↦ ?_
-  · rw [Ideal.mem_comap, iterateFrobeniusEquiv_def]
+  · rw [Ideal.mem_comap, RingHom.coe_coe, iterateFrobeniusEquiv_def]
     exact Ideal.pow_mem_of_mem _ hx _ (pow_pos (expChar_pos R p) n)
   · -- The `p ^ n`-th root of a multiple of `f ^ (1 / p ^ m)` is a multiple of
     -- `f ^ (1 / p ^ (n + m))`.

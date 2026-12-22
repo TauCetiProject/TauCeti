@@ -83,8 +83,7 @@ topology. It is the inflation `ContinuousCohomology.comapInflation` of `B` to th
 read on `G_L` along `absoluteGaloisGroupExtendEquiv`. Its underlying module is identified with
 that of `B` by `shapiroGalRepLinearEquiv`. -/
 def shapiroGalRep (B : Rep (ZMod n) C) : GalRep n L :=
-  TopRep.res ((absoluteGaloisGroupExtendEquiv K L σ hσ :
-      Field.absoluteGaloisGroup L →ₜ* C.comap (QuotientGroup.mk' V.toSubgroup)) :
+  TopRep.res ((absoluteGaloisGroupExtendEquiv K L σ hσ).toContinuousMonoidHom :
       Field.absoluteGaloisGroup L →* C.comap (QuotientGroup.mk' V.toSubgroup))
     (ContinuousCohomology.comapInflation V C B).obj
 

@@ -51,7 +51,8 @@ are identities between the convergent series introduced here.
 * `TauCeti.multipleZeta_nil`: `ζ([]) = 1`.
 * `TauCeti.multipleZeta_singleton`, `TauCeti.ofReal_multipleZeta_singleton`: in depth one,
   `ζ([n]) = ∑_{m > 0} m^(-n)`, which is the value `riemannZeta n` of the Riemann zeta function
-  for `n ≥ 2`; in particular `ζ([2]) = π² / 6` (`TauCeti.multipleZeta_two`).
+  for `n ≥ 2`; in particular `ζ([2]) = π² / 6` (`TauCeti.multipleZeta_two`) and `ζ([4]) = π⁴ / 90`
+  (`TauCeti.multipleZeta_four`).
 
 ## References
 
@@ -109,6 +110,16 @@ theorem admissible_cons {a : ℕ} {k : List ℕ} :
 theorem Admissible.positiveIndex {k : List ℕ} (hk : Admissible k) : PositiveIndex k :=
   hk.1
 
+/-- A constant index `{a}^m = [a, …, a]` with `2 ≤ a` is admissible. -/
+@[simp]
+theorem admissible_replicate {a : ℕ} (ha : 2 ≤ a) (m : ℕ) : Admissible (List.replicate m a) := by
+  cases m with
+  | zero => exact admissible_nil
+  | succ m =>
+    refine admissible_cons.mpr ⟨ha, positiveIndex_iff.mpr fun n hn ↦ ?_⟩
+    rw [List.eq_of_mem_replicate hn]
+    omega
+
 /-- The summation range of a multiple zeta value of depth `r`: the strictly decreasing `r`-tuples
 `n₀ > n₁ > ⋯ > n_{r-1} > 0` of positive integers. -/
 def descendingTuples (r : ℕ) : Set (Fin r → ℕ) := {n | (∀ i, 0 < n i) ∧ StrictAnti n}
@@ -130,6 +141,18 @@ theorem ite_mem_descendingTuples (N r : ℕ) :
 theorem sub_mem_descendingTuples (r : ℕ) : (fun i : Fin r ↦ r - (i : ℕ)) ∈ descendingTuples r := by
   convert ite_mem_descendingTuples 0 r using 2 with i
   split_ifs with hi <;> simp [hi]
+
+/-- A strictly decreasing tuple of positive integers with first entry `x` and tail `t`:
+`(x, t₀, …, t_{r-1})` is a strictly decreasing tuple of positive integers exactly when `0 < x`,
+every entry of `t` is below `x`, and `t` is itself such a tuple. -/
+theorem cons_mem_descendingTuples {r x : ℕ} {t : Fin r → ℕ} :
+    (Fin.cons x t : Fin (r + 1) → ℕ) ∈ descendingTuples (r + 1) ↔
+      0 < x ∧ (∀ i, t i < x) ∧ t ∈ descendingTuples r := by
+  simp only [mem_descendingTuples, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+  -- `StrictAnti f` unfolds by definition to `Relator.LiftFun (· < ·) (· > ·) f f`, so
+  -- `Fin.liftFun_cons (· > ·)` is the `StrictAnti` part of the claim (as in `strictAnti_vecCons`).
+  rw [show StrictAnti (Fin.cons x t : Fin (r + 1) → ℕ) ↔ _ from Fin.liftFun_cons (· > ·)]
+  tauto
 
 /-- The term `∏ i, n_i ^ (-k_i)` of the multiple zeta series of the index `k` at the tuple `n`. -/
 def term (k : List ℕ) (n : Fin k.length → ℕ) : ℝ := ∏ i, ((n i : ℝ) ^ k[i])⁻¹
@@ -312,6 +335,12 @@ theorem ofReal_multipleZeta_singleton {n : ℕ} (hn : 2 ≤ n) :
 theorem multipleZeta_two : multipleZeta [2] = π ^ 2 / 6 := by
   have := ofReal_multipleZeta_singleton le_rfl
   rw [Nat.cast_ofNat, riemannZeta_two] at this
+  exact_mod_cast this
+
+/-- **Euler's evaluation** `ζ(4) = π⁴ / 90`. -/
+theorem multipleZeta_four : multipleZeta [4] = π ^ 4 / 90 := by
+  have := ofReal_multipleZeta_singleton (n := 4) (by norm_num)
+  rw [Nat.cast_ofNat, riemannZeta_four] at this
   exact_mod_cast this
 
 end TauCeti

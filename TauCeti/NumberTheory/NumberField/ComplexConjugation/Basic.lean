@@ -40,6 +40,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   name is justified.
 * `TauCeti.NumberField.complexConjugationAt_ne_one` and
   `TauCeti.NumberField.orderOf_complexConjugationAt`: it is nontrivial, of order two.
+* `TauCeti.NumberField.isUnramifiedAtInfinitePlaces_of_isMulTorsionFree`: a Galois extension
+  with torsion-free Galois group is unramified at all infinite places.
 * `TauCeti.NumberField.coe_stabilizer_eq_pair`: the stabilizer of `w` is exactly the pair
   `{1, c}`, with `TauCeti.NumberField.complexConjugationAt_mem_stabilizer` recording the
   membership, `TauCeti.NumberField.complexConjugationAt_smul_self` the same fact as the equation
@@ -107,6 +109,15 @@ theorem orderOf_complexConjugationAt (w : InfinitePlace L) (hw : w.IsRamified K)
     orderOf (complexConjugationAt K w hw) = 2 :=
   ComplexEmbedding.orderOf_isConj_two_of_ne_one (isConj_complexConjugationAt K w hw)
     (complexConjugationAt_ne_one K w hw)
+
+/-- In a Galois extension with torsion-free Galois group, every real place stays real.
+This applies to infinite as well as finite Galois extensions. -/
+theorem isUnramifiedAtInfinitePlaces_of_isMulTorsionFree [IsMulTorsionFree Gal(L/K)] :
+    IsUnramifiedAtInfinitePlaces K L := by
+  refine ⟨fun w ↦ ?_⟩
+  by_contra hw
+  exact complexConjugationAt_ne_one K w hw
+    (orderOf_ne_zero_iff.mp (by rw [orderOf_complexConjugationAt]; decide)).eq_one'
 
 /-- **The stabilizer of a ramified place is the pair `{1, c}`**, for `c` the conjugation at that
 place. -/

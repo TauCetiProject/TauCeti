@@ -49,7 +49,8 @@ is the form in which the double-coset formula for the multiplicative transfer co
 
 ## Main statements
 
-* `Subgroup.tensorInducedMackey_tprod`: the Mackey comparison on orbitwise pure tensors.
+* `Subgroup.tensorInducedMackey_tprod`, `Subgroup.tensorInducedMackey_symm_tprod`: the Mackey
+  comparison and its inverse on pure tensors.
 * `Subgroup.tensorInducedMackey_naturality`: naturality in the coefficient representation.
 * `Subgroup.tensorInducedMackey_tensorInducedDiagonal`: the Mackey comparison of invariant
   diagonals.
@@ -153,7 +154,7 @@ private theorem tensorInducedDoubleCosetLinearEquiv_comp_piTensorProduct (v : V)
         (tensorInducedDoubleCosetLinearEquiv U V r hr).toLinearMap := by
   apply PiTensorProduct.ext_sigma_tprod
   intro m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Representation.piTensorProduct_apply_tprod, tensorInducedRepresentation_apply_tprod,
     tensorInducedDoubleCosetLinearEquiv_tprod, MonoidHom.comp_apply]
   congr 1
@@ -196,8 +197,8 @@ noncomputable def tensorInducedMackey (s : U.LeftTransversal) :
       refine LinearMap.ext fun z ↦ ?_
       have h := LinearMap.congr_fun
         (tensorInducedDoubleCosetLinearEquiv_comp_piTensorProduct U V r hr t ρ v) z
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         MonoidHom.comp_apply, Subgroup.coe_subtype, h]
       simpa only [Representation.Equiv.coe_toIntertwiningMap,
         tensorInducedChangeTransversal_apply] using
@@ -237,6 +238,21 @@ theorem tensorInducedMackey_tprod (s : U.LeftTransversal)
             ((TauCeti.mackeyQuotientEquiv U V r hr).symm q).2) := by
   rw [tensorInducedMackey_apply, tensorInducedDoubleCosetLinearEquiv_tprod,
     tensorInducedChangeTransversalLinearEquiv_apply_tprod]
+
+/-- Inverse Mackey regrouping undoes the transversal correction in each slot and gathers
+the corrected factors into their double-coset orbits. -/
+@[simp]
+theorem tensorInducedMackey_symm_tprod (s : U.LeftTransversal) (m : G ⧸ U → M) :
+    (tensorInducedMackey U V r hr t ρ s).symm (PiTensorProduct.tprod R m) =
+      PiTensorProduct.tprod R fun D ↦ PiTensorProduct.tprod R fun q ↦
+        ρ (((U.monomialChangeTransversal s (U.mackeyLeftTransversal V r hr t)).left
+          (TauCeti.mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹)
+          (m (TauCeti.mackeyQuotientEquiv U V r hr ⟨D, q⟩)) := by
+  apply (LinearEquiv.symm_apply_eq (tensorInducedMackey U V r hr t ρ s).toLinearEquiv).2
+  simp only [Representation.Equiv.toLinearEquiv_apply,
+    Representation.Equiv.coe_toIntertwiningMap, tensorInducedMackey_tprod,
+    Sigma.eta, Equiv.apply_symm_apply, Representation.self_inv_apply]
+
 
 /-- The Mackey comparison is natural in an intertwining map of representations of `U`, applied
 in every inner tensor factor on the source and in every factor of tensor induction on the

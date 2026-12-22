@@ -45,6 +45,8 @@ The last statement is the infinitesimal input to the comparison of `G`-stable an
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
 * `Submodule.stabilizerHopfIdeal_eq_bot_iff`: it vanishes exactly when `W` is a subcomodule.
+* `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective morphism of representations
+  does not change stabilizers.
 * `Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff`: its Lie algebra is the stabilizer of
   `W` under the differentiated representation.
 
@@ -89,7 +91,7 @@ private theorem span_stabilizerGenerators_le_comap_antipode (W : Submodule k M) 
   rw [Ideal.span_le]
   rintro y (hy | ⟨z, hz, rfl⟩)
   · exact Ideal.subset_span (Or.inr ⟨y, hy, rfl⟩)
-  · rw [SetLike.mem_coe, Ideal.mem_comap, HopfAlgebra.antipodeAlgHom_apply,
+  · rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, HopfAlgebra.antipodeAlgHom_apply,
       TauCeti.HopfAlgebra.antipode_antipode]
     exact Ideal.subset_span (Or.inl hz)
 
@@ -197,12 +199,12 @@ def stabilizerHopfIdeal (W : Submodule k M) : HopfIdeal k H :=
         (Ideal.Quotient.mkₐ k (Ideal.span (stabilizerGenerators H W)))
         (Ideal.Quotient.mkₐ k (Ideal.span (stabilizerGenerators H W)))
         (Ideal.Quotient.mkₐ_surjective _ _) (Ideal.Quotient.mkₐ_surjective _ _)
-      have hI : RingHom.ker (Ideal.Quotient.mkₐ k (Ideal.span (stabilizerGenerators H W))) =
-          Ideal.span (stabilizerGenerators H W) := by
-        rw [← RingHom.ker_coe_toRingHom]
-        exact Ideal.Quotient.mkₐ_ker k _
+      have hI : RingHom.ker (Ideal.Quotient.mkₐ k (Ideal.span (stabilizerGenerators H W)) :
+          H →+* H ⧸ Ideal.span (stabilizerGenerators H W)) =
+          Ideal.span (stabilizerGenerators H W) :=
+        Ideal.Quotient.mkₐ_ker k _
       rw [hI] at hker
-      rw [← hker, RingHom.mem_ker]
+      rw [← hker, RingHom.mem_ker, RingHom.coe_coe]
       exact map_mkₐ_comul_stabilizerGenerators W hx)
     (fun _ hx ↦ counit_stabilizerGenerators W hx)
     (fun _ hx ↦ by
@@ -277,7 +279,7 @@ theorem mem_lieSubalgebra_stabilizerHopfIdeal_iff (W : Submodule k M)
 scalar extension of `W` onto itself. -/
 theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing A]
     [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       (W.baseChange A).map (Comodule.endOfPoint M g.ofConv) = W.baseChange A := by
   have hinv (x : H) : (g⁻¹).ofConv x = g.ofConv (HopfAlgebra.antipode k x) := by
     rw [WithConv.algHom_inv_def, WithConv.ofConv_toConv, AlgHom.antipodeComp_apply]
@@ -291,21 +293,10 @@ theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing
       rw [hinv]
       exact h (Or.inr ⟨_, ⟨(ψ, ⟨w, hw⟩), rfl⟩, rfl⟩)
   · intro h
-    have hg : Set.MapsTo (Comodule.endOfPoint M g.ofConv) (W.baseChange A) (W.baseChange A) :=
-      fun z hz ↦ h ▸ Submodule.mem_map_of_mem hz
-    have hginv :
-        Set.MapsTo (Comodule.endOfPoint M (g⁻¹).ofConv) (W.baseChange A) (W.baseChange A) := by
-      intro z hz
-      rw [SetLike.mem_coe, ← h] at hz
-      obtain ⟨z', hz', rfl⟩ := hz
-      have hz'' := LinearMap.congr_fun (Comodule.endOfPoint_convMul M g⁻¹ g) z'
-      rw [inv_mul_cancel, Comodule.endOfPoint_convOne, LinearMap.id_apply,
-        LinearMap.comp_apply] at hz''
-      rw [← hz'']
-      exact hz'
+    obtain ⟨hg, hginv⟩ := (Comodule.map_endOfPoint_eq_iff_mapsTo M g _).mp h
     rintro _ (⟨⟨ψ, w⟩, rfl⟩ | ⟨_, ⟨⟨ψ, w⟩, rfl⟩, rfl⟩)
     · exact (mapsTo_endOfPoint_baseChange_iff W g.ofConv).mp hg ψ w w.property
-    · rw [SetLike.mem_coe, RingHom.mem_ker, ← hinv]
+    · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← hinv]
       exact (mapsTo_endOfPoint_baseChange_iff W (g⁻¹).ofConv).mp hginv ψ w w.property
 
 /-- A rational point lies in the stabilizer of `W` exactly when its action carries `W` onto
@@ -326,15 +317,36 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
   have hcomp : Comodule.endOfPoint M g.ofConv ∘ₗ e =
       e ∘ₗ Comodule.basePointsRepresentation M g := by
     ext m
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_symm_apply]
+    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_symm_apply]
     rw [Comodule.endOfPoint_tmul, one_smul,
       Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
   have hker : (∀ h ∈ W.stabilizerHopfIdeal H, g.ofConv h = 0) ↔
-      (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g.ofConv :=
+      (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker (g.ofConv : H →+* k) :=
     ⟨fun h _ hx ↦ h _ hx, fun h _ hx ↦ h hx⟩
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, hker,
     W.stabilizerHopfIdeal_le_ker_iff g, hbc, ← map_comp, hcomp, map_comp]
   exact (map_injective_of_injective (TensorProduct.lid k M).symm.injective).eq_iff
+
+section Map
+
+variable {V W : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommGroup W]
+  [Module k W] [Comodule k H W]
+
+/-- **Stabilizers along an injective morphism.** An injective morphism `f : V → W` of
+representations does not change stabilizers: `f(L)` and `L` have the same stabilizer Hopf ideal. -/
+theorem stabilizerHopfIdeal_map_of_injective (f : Comodule.Hom k H V W)
+    (hf : Function.Injective f) (L : Submodule k V) :
+    (L.map f.toLinearMap).stabilizerHopfIdeal H = L.stabilizerHopfIdeal H := by
+  refine eq_of_forall_ge_iff fun J ↦ ?_
+  -- Test both stabilizers against the quotient point `H → H ⧸ J`, whose kernel is `J`.
+  let g := WithConv.toConv (Ideal.Quotient.mkₐ k J.toIdeal)
+  have hJ : RingHom.ker (g.ofConv : H →+* H ⧸ J.toIdeal) = J.toIdeal :=
+    Ideal.Quotient.mkₐ_ker k _
+  rw [← HopfIdeal.toIdeal_le_toIdeal, ← HopfIdeal.toIdeal_le_toIdeal, ← hJ,
+    stabilizerHopfIdeal_le_ker_iff, stabilizerHopfIdeal_le_ker_iff]
+  exact Comodule.Hom.map_endOfPoint_baseChange_eq_iff f hf L _
+
+end Map
 
 end Hopf
 

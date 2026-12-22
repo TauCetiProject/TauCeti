@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Square roots of prime discriminants in a field of roots of unity
@@ -80,11 +81,7 @@ theorem exists_mem_sq_eq_oddPrimeDiscriminant {p : ℕ} (hp : p.Prime) (hp2 : p 
   have hψ : ψ.IsPrimitive := AddChar.zmodChar_primitive_of_primitive_root p hζ
   have hχ₂ : χ.IsQuadratic := (quadraticChar_isQuadratic (ZMod p)).comp _
   have hrc : ringChar (ZMod p) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; exact hp2
-  have hχ₁ : χ ≠ 1 := by
-    obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' hrc
-    refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
-    simp only [hχ, MulChar.ringHomComp_apply, ha, eq_intCast, Int.cast_neg, Int.cast_one]
-    exact Ring.neg_one_ne_one_of_char_ne_two (by simp [ringChar.eq_zero])
+  have hχ₁ : χ ≠ 1 := quadraticChar_ringHomComp_ne_one hrc (by simp [ringChar.eq_zero])
   refine ⟨gaussSum χ ψ, sum_mem fun a _ => mul_mem ?_ ?_, ?_⟩
   · have hval : χ a = ((quadraticChar (ZMod p) a : ℤ) : L) := by
       simp [hχ, MulChar.ringHomComp_apply]

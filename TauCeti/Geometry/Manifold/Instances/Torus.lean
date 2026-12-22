@@ -28,13 +28,13 @@ noncomputable def torusChartedSpace :
     ChartedSpace (EuclideanSpace ℝ (Fin 2)) (Circle × Circle) :=
   prodEuclideanChartedSpace (n := 1) (m := 1)
 
-/-- The chart of `TauCeti.torusChartedSpace` at `x` is the product of the circle charts at `x.1`
-and `x.2`, followed by `EuclideanSpace.finAddEquivProd.symm`. -/
+/-- The chart of `TauCeti.torusChartedSpace` at `x` is the Euclidean product
+(`OpenPartialHomeomorph.prodEuclidean`) of the circle charts at `x.1` and `x.2`. -/
 @[simp, mfld_simps]
 theorem torusChartedSpace_chartAt (x : Circle × Circle) :
     @chartAt _ _ _ _ torusChartedSpace x =
-      ((chartAt (EuclideanSpace ℝ (Fin 1)) x.1).prod (chartAt (EuclideanSpace ℝ (Fin 1)) x.2)).trans
-        EuclideanSpace.finAddEquivProd.symm.toHomeomorph.toOpenPartialHomeomorph :=
+      (chartAt (EuclideanSpace ℝ (Fin 1)) x.1).prodEuclidean
+        (chartAt (EuclideanSpace ℝ (Fin 1)) x.2) :=
   prodEuclideanChartedSpace_chartAt x
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Limit
 import TauCeti.Analysis.Asymptotics.Sum.Divergence
 
@@ -690,7 +690,7 @@ theorem tendsto_convs_tricomiContFract {a : ℂ} (ha : ∀ k : ℕ, a + 1 ≠ -k
     filter_upwards [eventually_ge_atTop 1] with n hn
     exact (tricomiContFract_zero_right_convs_eq_Gamma_mul ha hn).symm
   · have hconv := TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum
-      (fun _ hn => tricomiContFractSol_recurrence ha z hn)
+      (TauCeti.isRecurrenceSolution_iff.2 fun _ hn => tricomiContFractSol_recurrence ha z hn)
       (by simp : tricomiContFractSol a z 0 ≠ 0)
       (eventually_tricomiContFractSol_ne_zero ha hz)
       (tendsto_norm_sum_tricomiContFractSol_atTop ha hz 0)

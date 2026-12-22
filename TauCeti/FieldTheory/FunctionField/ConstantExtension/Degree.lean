@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.IntermediateFi
 public import Mathlib.FieldTheory.PurelyInseparable.Tower
 public import Mathlib.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
@@ -231,13 +232,13 @@ theorem finiteDimensional_ratFunc_of_constantCompositum_eq_top [FiniteDimensiona
     (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap (RatFunc k') F' RatFunc.X) :
     FiniteDimensional (RatFunc k') F' := by
-  have : FiniteDimensional k⟮algebraMap (RatFunc k) F RatFunc.X⟯ F := Module.finite_of_finrank_pos
-    (finrank_adjoin_algebraMap_X (k := k) (F := F) ▸ Module.finrank_pos)
-  have := finiteDimensional_adjoin_simple_of_constantCompositum_eq_top (k := k) h
-    (algebraMap (RatFunc k) F RatFunc.X)
-  rw [hX] at this
-  exact Module.finite_of_finrank_pos
-    (finrank_adjoin_algebraMap_X (k := k') (F := F') ▸ Module.finrank_pos)
+  let _ := ratFuncMapAlgebra k k'
+  let _ : Algebra (RatFunc k) F' := ((algebraMap F F').comp (algebraMap (RatFunc k) F)).toAlgebra
+  have : IsScalarTower (RatFunc k) F F' := .of_algebraMap_eq' rfl
+  have : IsScalarTower (RatFunc k) (RatFunc k') F' :=
+    .of_algebraMap_eq fun r ↦ (algebraMap_ratFuncMapRingHom hX r).symm
+  exact finiteDimensional_of_finiteDimensional_of_constantCompositum_eq_top (RatFunc k)
+    (constantCompositum_eq_top_of_isScalarTower h)
 
 /-- **A separable algebraic extension of an exact constant field preserves the degree over the
 rational function field**: if `F' = F · k'` and the variable of `k'(t)` acts on `F'` as the

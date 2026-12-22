@@ -6,31 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-public import TauCeti.Algebra.Lie.Subalgebra.Automorphism
+
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
-# Negative conjugate transpose on the real matrix Lie algebra
+# Negative conjugate transpose on the matrix Lie algebra
 
-For `𝕜 = ℝ` or `ℂ`, negative conjugate transpose `X ↦ -Xᴴ` preserves the commutator bracket and is
-its own inverse, so it is an automorphism of `𝔤𝔩_n(𝕜)` viewed as a real Lie algebra. It restricts
-to every real Lie subalgebra closed under conjugate transpose. This is the conjugate-linear
+Negative conjugate transpose `X ↦ -Xᴴ` preserves the commutator bracket over any star ring `R`
+(not necessarily commutative) and is its own inverse, giving an `S`-Lie algebra automorphism
+`TauCeti.negConjTransposeLieEquiv n S R` of `Matrix n n R` whenever `R` is a star `S`-algebra
+over a commutative ring `S` with trivial star. It restricts to every `S`-Lie subalgebra closed
+under conjugate transpose (`LieSubalgebra.restrictNegConjTranspose`). This is the star-ring
 counterpart of `TauCeti.negTransposeLieEquiv`, and the candidate Cartan involution of matrix Lie
 algebras in `TauCeti.Algebra.Lie.CartanInvolution.Matrix`.
 
 ## Main definitions
 
-* `TauCeti.negConjTransposeLieEquiv`: `X ↦ -Xᴴ` as an automorphism of the real Lie algebra
-  `𝔤𝔩_n(𝕜)`.
-* `LieSubalgebra.restrictNegConjTranspose`: its restriction to a real Lie subalgebra closed under
-  conjugate transpose.
+* `TauCeti.negConjTransposeLieEquiv`: negative conjugate transpose `X ↦ -Xᴴ` as an `S`-Lie
+  algebra automorphism of `Matrix n n R`.
+* `LieSubalgebra.restrictNegConjTranspose`: its restriction to an `S`-Lie subalgebra of
+  `Matrix n n R` closed under conjugate transpose.
 
 ## Main results
 
-* `LieSubalgebra.restrictNegConjTranspose_involutive` and
-  `LieSubalgebra.restrictNegConjTranspose_symm`: the restriction is an involution, equal to its
-  inverse.
+* `TauCeti.negConjTransposeLieEquiv_involutive` and `TauCeti.negConjTransposeLieEquiv_symm`:
+  negative conjugate transpose is an involution, equal to its own inverse.
+* `LieSubalgebra.restrictNegConjTranspose_involutive`,
+  `LieSubalgebra.restrictNegConjTranspose_symm`,
+  `LieSubalgebra.restrictNegConjTranspose_eq_self_iff`, and
+  `LieSubalgebra.restrictNegConjTranspose_eq_neg_iff`: the restriction is an involution whose
+  fixed and negated vectors are the skew-Hermitian and Hermitian matrices in `L`.
 -/
 
 public section
@@ -41,31 +47,37 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti
 
-variable (𝕜 n : Type*) [RCLike 𝕜] [Fintype n] [DecidableEq n]
+variable (n S R : Type*) [Fintype n] [DecidableEq n] [CommRing S] [Star S] [TrivialStar S]
+  [Ring R] [StarRing R] [Algebra S R] [StarModule S R]
 
-/-- Negative conjugate transpose `X ↦ -Xᴴ` as an automorphism of `𝔤𝔩_n(𝕜)` viewed as a real Lie
-algebra. -/
-noncomputable def negConjTransposeLieEquiv : Matrix n n 𝕜 ≃ₗ⁅ℝ⁆ Matrix n n 𝕜 where
-  __ := ((conjTransposeLinearEquiv n n ℝ 𝕜).trans (LinearEquiv.neg ℝ) :
-    Matrix n n 𝕜 ≃ₗ[ℝ] Matrix n n 𝕜)
-  map_lie' {X Y} := by
-    -- Evaluate the underlying composite linear equivalence before using the bracket.
-    change -⁅X, Y⁆ᴴ = ⁅-Xᴴ, -Yᴴ⁆
-    simp only [Ring.lie_def, conjTranspose_sub, conjTranspose_mul, mul_neg, neg_mul, neg_neg,
-      neg_sub]
+/-- Negative conjugate transpose `X ↦ -Xᴴ` as an `S`-Lie algebra automorphism of
+`Matrix n n R`. -/
+def negConjTransposeLieEquiv : Matrix n n R ≃ₗ⁅S⁆ Matrix n n R where
+  toFun X := -Xᴴ
+  invFun X := -Xᴴ
+  left_inv X := by simp
+  right_inv X := by simp
+  map_add' X Y := by simp [add_comm]
+  map_smul' s X := by simp
+  map_lie' {X Y} := by simp [Ring.lie_def]
 
-variable {𝕜 n} in
+variable {n S R} in
 /-- The matrix value of negative conjugate transpose. -/
 @[simp]
-theorem negConjTransposeLieEquiv_apply (X : Matrix n n 𝕜) :
-    negConjTransposeLieEquiv 𝕜 n X = -Xᴴ :=
+theorem negConjTransposeLieEquiv_apply (X : Matrix n n R) :
+    negConjTransposeLieEquiv n S R X = -Xᴴ :=
   (rfl)
+
+/-- Negative conjugate transpose is an involution. -/
+theorem negConjTransposeLieEquiv_involutive :
+    Function.Involutive (negConjTransposeLieEquiv n S R) :=
+  fun X ↦ by simp
 
 /-- Negative conjugate transpose is its own inverse. -/
 @[simp]
 theorem negConjTransposeLieEquiv_symm :
-    (negConjTransposeLieEquiv 𝕜 n).symm = negConjTransposeLieEquiv 𝕜 n :=
-  LieEquiv.ext fun X ↦ (negConjTransposeLieEquiv 𝕜 n).symm_apply_eq.mpr (by simp)
+    (negConjTransposeLieEquiv n S R).symm = negConjTransposeLieEquiv n S R :=
+  (rfl)
 
 end TauCeti
 
@@ -73,20 +85,21 @@ namespace LieSubalgebra
 
 open TauCeti
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
-  (L : LieSubalgebra ℝ (Matrix n n 𝕜)) (hL : ∀ X ∈ L, Xᴴ ∈ L)
+variable {n S R : Type*} [Fintype n] [DecidableEq n] [CommRing S] [Star S] [TrivialStar S]
+  [Ring R] [StarRing R] [Algebra S R] [StarModule S R]
+  (L : LieSubalgebra S (Matrix n n R)) (hL : ∀ X ∈ L, Xᴴ ∈ L)
 
-/-- Negative conjugate transpose `X ↦ -Xᴴ` restricted to a real Lie subalgebra `L` of `𝔤𝔩_n(𝕜)`
+/-- Negative conjugate transpose `X ↦ -Xᴴ` restricted to an `S`-Lie subalgebra `L` of `𝔤𝔩_n(R)`
 closed under conjugate transpose. -/
-noncomputable def restrictNegConjTranspose : L ≃ₗ⁅ℝ⁆ L :=
-  (negConjTransposeLieEquiv 𝕜 n).ofSubalgebras L L
-    (map_eq_self_of_involutive _ (fun X ↦ by simp) fun X hX ↦ by
+def restrictNegConjTranspose : L ≃ₗ⁅S⁆ L :=
+  (negConjTransposeLieEquiv n S R).ofSubalgebras L L
+    (map_eq_self_of_involutive _ (negConjTransposeLieEquiv_involutive n S R) fun X hX ↦ by
       simpa using L.neg_mem (hL X hX))
 
 /-- The matrix value of `restrictNegConjTranspose` is negative conjugate transpose. -/
 @[simp]
 theorem coe_restrictNegConjTranspose_apply (X : L) :
-    (L.restrictNegConjTranspose hL X : Matrix n n 𝕜) = -(X : Matrix n n 𝕜)ᴴ := by
+    (L.restrictNegConjTranspose hL X : Matrix n n R) = -(X : Matrix n n R)ᴴ := by
   simp [restrictNegConjTranspose]
 
 /-- `X ↦ -Xᴴ` is an involution. -/
@@ -106,5 +119,17 @@ theorem restrictNegConjTranspose_symm :
     (L.restrictNegConjTranspose hL).symm = L.restrictNegConjTranspose hL :=
   LieEquiv.ext fun X ↦ (L.restrictNegConjTranspose hL).symm_apply_eq.mpr
     (L.restrictNegConjTranspose_involutive hL X).symm
+
+/-- Fixed vectors of `restrictNegConjTranspose` are the skew-Hermitian matrices in `L`. -/
+@[simp]
+theorem restrictNegConjTranspose_eq_self_iff (X : L) :
+    L.restrictNegConjTranspose hL X = X ↔ (X : Matrix n n R)ᴴ = -(X : Matrix n n R) := by
+  rw [← Subtype.coe_inj, coe_restrictNegConjTranspose_apply, neg_eq_iff_eq_neg]
+
+/-- Negated vectors of `restrictNegConjTranspose` are the Hermitian matrices in `L`. -/
+@[simp]
+theorem restrictNegConjTranspose_eq_neg_iff (X : L) :
+    L.restrictNegConjTranspose hL X = -X ↔ (X : Matrix n n R)ᴴ = (X : Matrix n n R) := by
+  rw [← Subtype.coe_inj, coe_restrictNegConjTranspose_apply, NegMemClass.coe_neg, neg_inj]
 
 end LieSubalgebra

@@ -107,6 +107,9 @@ the covering map `ℝ / (k d)ℤ → ℝ / dℤ` of the time circles, the factor
   image and `d` the least period of its closed orbit.
 * `exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt`: the factor through the orbit
   torus of a nonconstant horizontal pseudoholomorphic curve has positive degree.
+* `exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero`: a nonconstant
+  pseudoholomorphic curve of zero vertical area covers its orbit torus with positive degree `k`
+  and has `Ω`-area `k d`.
 * `integralTopForm_mpullback_suspensionForm_eq_degree_mul`: a curve through the orbit torus of a
   point of period `d` has `Ω`-area `deg(v) · d`.
 * `integralTopForm_mpullback_orbitTorus_comp_prodMap_coverMap_suspensionForm`: the `k`-fold cover
@@ -546,5 +549,45 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt [I.Boundar
   -- By the chain rule `du = dτ ∘ dv`, so `du` vanishes with `dv`.
   rw [← hτv, mfderiv_comp c₀ ((contMDiff_orbitTorus h).mdifferentiableAt (by simp))
     (hv.mdifferentiableAt (by simp)), h0, ContinuousLinearMap.comp_zero]
+
+
+/-- **Nonconstant pseudoholomorphic curves of zero vertical area cover their orbit torus.** Let
+`u` be a smooth pseudoholomorphic map from a compact connected boundaryless surface `C`, modelled
+on the plane `ℝ × ℝ` and oriented so that the frames `(e, j e)` are positive, into `X_φ` with an
+almost complex structure of block form along the image of `u` whose vertical restriction is tamed
+by `ω_v`. Suppose the vertical area `∫_C u^* ω_v` vanishes and the differential of `u` is nonzero
+somewhere, and let `(s, [t, x])` be a value of `u`, where `x` has least period `d`. Then `u = τ ∘ v`
+for the orbit torus `τ` of `x` and a smooth map `v` of positive degree `k`, and the `Ω`-area of `u`
+is `k d`. -/
+theorem exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero [I.Boundaryless]
+    [FiniteDimensional ℝ E] [I'.Boundaryless] [PreconnectedSpace C]
+    {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)} {j : SmoothAlmostComplexStructure I' C}
+    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u)
+    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
+    (hS : ∀ c, J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
+    (hV : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c),
+      J (u c) v ∈ suspensionVerticalSubspace φ (u c))
+    (htame : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c), v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) (u c) v (J (u c) v))
+    (h0 : integralTopForm o (SmoothForm.mpullback u hu
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val = 0)
+    {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0)
+    {c : C} {t : ℝ} (hc : (u c).2 = mk φ t x) (h : IsPeriodicPt φ d x)
+    (hd : minimalPeriod φ x = d) :
+    ∃ v : C → UnitAddCircle × AddCircle (d : ℝ),
+      ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v ∧ orbitTorus φ h ∘ v = u ∧
+      0 < degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v ∧
+      integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val =
+        degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d := by
+  obtain ⟨v, hv, -, hτv, hdeg⟩ := exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt hu
+    ho hhol hS ((integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff hu ho hhol hS hV
+      htame).1 h0) hne hc h hd
+  exact ⟨v, hv, hτv, hdeg, integralTopForm_mpullback_suspensionForm_eq_degree_mul hu hv h hτv⟩
 
 end TauCeti.SmoothMappingTorus

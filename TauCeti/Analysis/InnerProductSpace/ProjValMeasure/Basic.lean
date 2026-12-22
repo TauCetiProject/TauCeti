@@ -16,8 +16,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Measure.MutuallySingular
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Analysis.InnerProductSpace.Parallelogram
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Projection-valued measures
@@ -50,6 +53,10 @@ from the structure's laws.
   `diag_neg`, `diag_add_add_diag_sub`, `diag_add_le`, `diag_proj`: the finite diagonal scalar
   measures carried by the structure, their real/extended-real total masses, and
   their behavior under vector operations and spectral projections.
+* `diag_add_of_forall_inner_proj_eq_zero`: spectral orthogonality, if `⟪ξ, P(B) η⟫ = 0` for
+  every measurable `B` then `diag (ξ + η) = diag ξ + diag η`; `nullSingletonClass_diag_add` and
+  `mutuallySingular_diag_add`: zero singleton masses and mutual singularity to a fixed measure
+  pass to sums of vectors.
 * `ext_of_diag`, `ext`, `ext_iff_diag`, `ext_iff`: extensionality from either
   data field.
 
@@ -351,6 +358,34 @@ theorem diag_add_le (P : ProjValMeasure X H) (ξ η : H) :
   Measure.le_iff'.mpr fun B => by
     rw [← P.diag_add_add_diag_sub ξ η, add_apply]
     exact le_self_add
+
+/-- **Spectral orthogonality.** If `ξ` is orthogonal to `P(B) η` for every measurable `B`, the
+diagonal measure of `ξ + η` is the sum of the diagonal measures of `ξ` and `η`. -/
+theorem diag_add_of_forall_inner_proj_eq_zero (P : ProjValMeasure X H) {ξ η : H}
+    (h : ∀ (B : Set X) (hB : MeasurableSet B), ⟪ξ, P.proj B hB η⟫_ℂ = 0) :
+    P.diag (ξ + η) = P.diag ξ + P.diag η := by
+  have hsq (x : H) : ‖x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2) := by
+    rw [ENNReal.ofReal_pow (norm_nonneg x), ofReal_norm]
+  ext B hB
+  have hperp : ⟪P.proj B hB ξ, P.proj B hB η⟫_ℂ = 0 := by
+    rw [← P.inner_proj_eq_inner_proj_proj, h B hB]
+  rw [add_apply, ← P.enorm_sq_proj_apply B hB, ← P.enorm_sq_proj_apply B hB,
+    ← P.enorm_sq_proj_apply B hB, map_add, hsq, hsq, hsq, sq, sq, sq,
+    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ hperp,
+    ENNReal.ofReal_add (mul_self_nonneg _) (mul_self_nonneg _)]
+
+/-- Adding vectors whose diagonal measures have zero singleton masses gives a vector with the same
+property. -/
+instance nullSingletonClass_diag_add (P : ProjValMeasure X H) (ξ η : H)
+    [NullSingletonClass (P.diag ξ)] [NullSingletonClass (P.diag η)] :
+    NullSingletonClass (P.diag (ξ + η)) :=
+  NullSingletonClass.of_absolutelyContinuous (P.diag_add_le ξ η).absolutelyContinuous
+
+/-- Adding vectors whose diagonal measures are mutually singular to `ν` gives a vector with the
+same property. -/
+theorem mutuallySingular_diag_add (P : ProjValMeasure X H) {ν : Measure X} {ξ η : H}
+    (hξ : P.diag ξ ⟂ₘ ν) (hη : P.diag η ⟂ₘ ν) : P.diag (ξ + η) ⟂ₘ ν :=
+  ((hξ.smul 2).add_left (hη.smul 2)).mono_ac (P.diag_add_le ξ η).absolutelyContinuous .rfl
 
 /-- Applying a measurable-set projection restricts the diagonal scalar measure to that set. -/
 @[simp]

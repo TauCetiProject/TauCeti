@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -21,6 +22,8 @@ states them as matrix literals, so that `simp` reads their entries directly.
   `!![1, 0; c, 1]`.
 * `Matrix.SpecialLinearGroup.coe_transvection_zero_one`: the upper transvection is
   `!![1, b; 0, 1]`.
+* `Matrix.SpecialLinearGroup.mapGL_transvection_zero_one`: the image in `GL(2, S)` of the upper
+  transvection is Mathlib's translation `Matrix.GeneralLinearGroup.upperRightHom`.
 -/
 
 public section
@@ -40,5 +43,13 @@ theorem coe_transvection_zero_one (h : (0 : Fin 2) ≠ 1) (b : R) :
     (transvection h b : Matrix (Fin 2) (Fin 2) R) = !![1, b; 0, 1] := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [transvection_coe]
+
+/-- For an `R`-algebra `S`, the image in `GL(2, S)` of the transvection `!![1, b; 0, 1]` is
+Mathlib's translation `Matrix.GeneralLinearGroup.upperRightHom` by the image of `b` in `S`. -/
+theorem mapGL_transvection_zero_one {S : Type*} [CommRing S] [Algebra R S] (b : R) :
+    mapGL S (transvection (zero_ne_one' (Fin 2)) b) =
+      GeneralLinearGroup.upperRightHom (algebraMap R S b) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 end Matrix.SpecialLinearGroup

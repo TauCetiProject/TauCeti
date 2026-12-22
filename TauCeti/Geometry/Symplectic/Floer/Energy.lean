@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Rectangle
@@ -77,6 +78,8 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
 * `SymplecticForm.mul_norm_sq_add_norm_sq_perturbedFDeriv_le_mul_floerEnergyDensity` and
   `SymplecticForm.setLIntegral_norm_sq_add_norm_sq_perturbedFDeriv_le`: the energy controls the
   perturbed derivative, pointwise and in `L²`.
+* `SymplecticForm.mul_opNorm_sq_le_of_isComplexLinearMap`: the area of a complex-linear map from
+  the standard complex line controls its operator norm.
 * `SymplecticForm.norm_fderiv_stdComplexLineReal_sq_le`: the energy density and the Hamiltonian
   vector field control `‖∂_s u‖²`.
 * `SymplecticForm.integral_floerEnergyDensity`: the energy identity on a rectangle.
@@ -88,6 +91,11 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   that are not rectangles.
 * `SymplecticForm.isComplexLinearMap_perturbedFDeriv_iff`: the coordinate form of the Floer
   equation.
+* `SymplecticForm.IsSymplectomorphism.perturbedFDeriv_comp`,
+  `SymplecticForm.IsSymplectomorphism.isComplexLinearMap_perturbedFDeriv_comp_iff`: a continuous
+  linear symplectomorphism `e` carries the perturbed derivative of `u` for `K` to that of `e ∘ u`
+  for `K ∘ e⁻¹`, and so carries solutions of the Floer equation for `J` to solutions for the
+  transported complex structure.
 * `SymplecticForm.hamiltonianCurvature_zero_left`,
   `SymplecticForm.hamiltonianCurvature_cylindrical`,
   `SymplecticForm.hamiltonianCurvature_homotopy`,
@@ -95,6 +103,13 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   component. Its local form along a line near which the perturbation is cylindrical is
   `SymplecticForm.hamiltonianCurvature_eq_zero_of_cylindrical`, the constant-form case of the
   manifold statement in `TauCeti.Geometry.Symplectic.Floer.Manifold`.
+* `SymplecticForm.hamiltonianCurvature_autonomous`,
+  `SymplecticForm.floerEnergyDensity_fun_const`,
+  `SymplecticForm.floerEnergyDensity_fun_const_add_hamiltonianCurvature`: for a perturbation
+  `F ds + G dt` that does not depend on the domain point (as opposed to the target-independent
+  case `SymplecticForm.hamiltonianCurvature_const`), the curvature is `-{F, G}`; a constant map
+  has energy density `{K_s, K_t}`, so at constant maps the energy identity holds with no
+  regularity assumption.
 * `SymplecticForm.perturbedFDeriv_add_const`, `SymplecticForm.floerEnergyDensity_add_const`,
   `SymplecticForm.hamiltonianCurvature_add_const`: adding a target-independent one-form
   `k = k_s ds + k_t dt` to `K` changes neither the perturbed derivative nor the energy density,
@@ -105,7 +120,9 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   curvature over it, `SymplecticForm.setLIntegral_enorm_hamiltonianCurvature_congr_of_isOpen`),
   and likewise for the perturbed derivative
   (`SymplecticForm.perturbedFDeriv_congr_of_eventuallyEq`,
-  `SymplecticForm.perturbedFDeriv_comp_add_right`) and the energy density
+  `SymplecticForm.perturbedFDeriv_comp_add_right`, so a translate in `s` of a Floer cylinder is
+  again one, `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_add_right`) and the energy
+  density
   (`SymplecticForm.floerEnergyDensity_congr_of_eventuallyEq`,
   `SymplecticForm.floerEnergyDensity_comp_add_right`,
   `SymplecticForm.floerEnergyDensity_cylindrical_comp_add_right`), so that data and maps invariant
@@ -285,6 +302,14 @@ theorem hamiltonianCurvature_add_of_eq_zero_on (ω : SymplecticForm V)
       (hs.mono fun w hw ↦ by simp [hw]) (ht.mono fun w hw ↦ by simp [hw]),
       ω.hamiltonianCurvature_eq_zero_of_eventuallyEq_zero hs ht x, add_zero]
 
+/-- A perturbation `K = F ds + G dt` that does not depend on the domain point has curvature
+`R_K = -{F, G}`: only the Poisson bracket term remains. -/
+@[simp]
+theorem hamiltonianCurvature_autonomous (ω : SymplecticForm V) (F G : V → ℝ)
+    (z : ℝ × ℝ) (x : V) :
+    ω.hamiltonianCurvature (fun _ ↦ F) (fun _ ↦ G) z x = -ω.poissonBracket F G x := by
+  simp [hamiltonianCurvature_def]
+
 /-- Curvature commutes with translations of the domain. -/
 theorem hamiltonianCurvature_comp_add_right (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
     (v z : ℝ × ℝ) (x : V) :
@@ -367,6 +392,13 @@ theorem perturbedFDeriv_eq_sub (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V
     ω.perturbedFDeriv Ks Kt u z = fderiv ℝ u z - ω.hamiltonianOneForm Ks Kt z (u z) := by
   ext <;> simp [perturbedFDeriv_apply]
 
+/-- The perturbed derivative of a constant map is `-X_K` at its value. -/
+@[simp]
+theorem perturbedFDeriv_fun_const (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (x : V)
+    (z : ℝ × ℝ) :
+    ω.perturbedFDeriv Ks Kt (fun _ ↦ x) z = -ω.hamiltonianOneForm Ks Kt z x := by
+  simp [perturbedFDeriv_eq_sub]
+
 /-- The `∂_s` component of the perturbed derivative is `∂_s u - X_{K_s}(u)`. -/
 @[simp]
 theorem perturbedFDeriv_apply_stdComplexLineReal (ω : SymplecticForm V)
@@ -410,6 +442,23 @@ theorem perturbedFDeriv_comp_add_right (ω : SymplecticForm V) (Ks Kt : ℝ × �
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, fderiv_comp_add_right]
 
+/-- The translate `(s, t) ↦ u(s + s₀, t)` of a map `u` solves the Floer equation of a Hamiltonian
+`H_t` for an almost complex structure `J_t(x)` at `w` when `u` solves it at `w + (s₀, 0)`. So a
+translate of a Floer cylinder is again one. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_add_right {ω : SymplecticForm V}
+    {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} (s₀ : ℝ) (w : ℝ × ℝ)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (w + (s₀, 0)).2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u (w + (s₀, 0)) : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J w.2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w :
+        ℝ × ℝ →ₗ[ℝ] V) := by
+  have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s₀, 0) w
+  simp only [Prod.snd_add, add_zero] at h
+  have h2 : (w + (s₀, (0 : ℝ))).2 = w.2 := by rw [Prod.snd_add, add_zero]
+  rw [h, ← h2]
+  exact hfl
+
 /-- The perturbed derivative at `z` only depends on the germ of the map at `z`. -/
 theorem perturbedFDeriv_congr_of_eventuallyEq (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
     {u u' : ℝ × ℝ → V} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
@@ -423,6 +472,43 @@ theorem perturbedFDeriv_congr (ω : SymplecticForm V) {Ks Kt Ks' Kt' : ℝ × �
     ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z := by
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, hs, ht]
+
+section Transport
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W} {e : V ≃L[ℝ] W}
+
+/-- **Linear symplectomorphisms carry perturbed derivatives.** If `e : (V, ω₁) → (W, ω₂)` is a
+continuous linear symplectomorphism, the perturbed derivative of `e ∘ u` for the perturbation
+`K ∘ e⁻¹` is `e` composed with the perturbed derivative of `u` for `K`. -/
+theorem IsSymplectomorphism.perturbedFDeriv_comp
+    (he : IsSymplectomorphism ω₁ ω₂ e.toLinearEquiv) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
+    (z : ℝ × ℝ) :
+    ω₂.perturbedFDeriv (fun w ↦ Ks w ∘ e.symm) (fun w ↦ Kt w ∘ e.symm) (e ∘ u) z =
+      (e : V →L[ℝ] W).comp (ω₁.perturbedFDeriv Ks Kt u z) := by
+  have hX (K : V → ℝ) : ω₂.hamiltonianVectorField (K ∘ e.symm) (e (u z)) =
+      e (ω₁.hamiltonianVectorField K (u z)) :=
+    (he.map_hamiltonianVectorField K (u z)).symm
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [perturbedFDeriv_apply, e.comp_fderiv, hX]
+
+/-- **Linear symplectomorphisms carry Floer solutions.** If `e : (V, ω₁) → (W, ω₂)` is a
+continuous linear symplectomorphism, then `u` solves the Floer equation for `J` and `K` at `z`
+exactly when `e ∘ u` solves it for the transported complex structure and `K ∘ e⁻¹`. -/
+theorem IsSymplectomorphism.isComplexLinearMap_perturbedFDeriv_comp_iff
+    (he : IsSymplectomorphism ω₁ ω₂ e.toLinearEquiv) (J : AlmostComplexStructure V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J.transport e.toLinearEquiv)
+        (ω₂.perturbedFDeriv (fun w ↦ Ks w ∘ e.symm) (fun w ↦ Kt w ∘ e.symm) (e ∘ u) z :
+          ℝ × ℝ →ₗ[ℝ] W) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω₁.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) := by
+  rw [he.perturbedFDeriv_comp, ← e.toLinearEquiv.symm_symm,
+    LinearEquiv.isComplexLinearMap_transport_symm_iff]
+  convert Iff.rfl using 2
+  ext <;> simp
+
+end Transport
 
 end Differential
 
@@ -450,6 +536,27 @@ theorem floerEnergyDensity_zero (ω : SymplecticForm V) (u : ℝ × ℝ → V) (
       ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) := by
   simp [floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag]
+
+/-- The Floer energy density of a constant map is the Poisson bracket `{K_s, K_t}` at its value:
+`ω(-X_{K_s}, -X_{K_t}) = ω(X_{K_s}, X_{K_t})`. -/
+@[simp]
+theorem floerEnergyDensity_fun_const (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (x : V)
+    (z : ℝ × ℝ) :
+    ω.floerEnergyDensity Ks Kt (fun _ ↦ x) z = ω.poissonBracket (Ks z) (Kt z) x := by
+  simp [floerEnergyDensity_def, poissonBracket_def]
+
+/-- **The energy identity at a constant map.** The Floer energy density of a constant map plus the
+curvature is the exterior derivative `∂_s K_t - ∂_t K_s` of the perturbation at its value, with no
+regularity assumption. This is the constant-map case of the pointwise energy identity
+`floerEnergyDensity_eq`, where `∂_s u = ∂_t u = 0`, holding without its differentiability
+hypotheses. -/
+theorem floerEnergyDensity_fun_const_add_hamiltonianCurvature (ω : SymplecticForm V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (x : V) (z : ℝ × ℝ) :
+    ω.floerEnergyDensity Ks Kt (fun _ ↦ x) z + ω.hamiltonianCurvature Ks Kt z x =
+      fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal -
+        fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag := by
+  rw [floerEnergyDensity_fun_const, hamiltonianCurvature_def]
+  ring
 
 /-- The Floer energy density commutes with translations of the domain. -/
 theorem floerEnergyDensity_comp_add_right (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
@@ -598,6 +705,34 @@ theorem mul_norm_sq_add_norm_sq_perturbedFDeriv_le_mul_floerEnergyDensity
     exact pow_le_pow_left₀ (norm_nonneg _) (hJM a) 2
   nlinarith [hJc a, mul_le_mul_of_nonneg_left hM hc, sq_nonneg M, sq_nonneg ‖a‖]
 
+omit [FiniteDimensional ℝ V] in
+/-- **Coercivity of the area of a complex-linear map.** The operator norm of a complex-linear map
+`F` from the standard complex line, for a structure `J` with `‖J a‖ ≤ M ‖a‖` and
+`c ‖a‖² ≤ ω(a, J a)`, is controlled by its area: `c ‖F‖² ≤ (1 + M)² ω(F(1, 0), F(0, 1))`. Applied
+to `F = du`, this bounds `‖du‖²` by a multiple of the area density of a pseudoholomorphic map. -/
+theorem mul_opNorm_sq_le_of_isComplexLinearMap (ω : SymplecticForm V)
+    {J₀ : AlmostComplexStructure V} {c M : ℝ} (hc : 0 < c) (hJc : ∀ a, c * ‖a‖ ^ 2 ≤ ω a (J₀ a))
+    (hJM : ∀ a, ‖J₀ a‖ ≤ M * ‖a‖) {F : ℝ × ℝ →L[ℝ] V}
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀ (F : ℝ × ℝ →ₗ[ℝ] V)) :
+    c * ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ω (F stdComplexLineReal) (F stdComplexLineImag) := by
+  set a := F stdComplexLineReal
+  have hb : F stdComplexLineImag = J₀ a := by simpa using hF.apply_stdComplexLineImag
+  -- `‖F‖ ≤ ‖F(1, 0)‖ + ‖F(0, 1)‖ ≤ (1 + M) ‖a‖`.
+  have hF : ‖F‖ ≤ (1 + M) * ‖a‖ := by
+    have hM : 0 ≤ (1 + M) * ‖a‖ := by nlinarith [hJM a, norm_nonneg a, norm_nonneg (J₀ a)]
+    refine F.opNorm_le_bound hM fun z ↦ ?_
+    rw [F.apply_stdComplexLine z]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, hb]
+    have h1 := mul_le_mul_of_nonneg_right (norm_fst_le z) (norm_nonneg a)
+    have h2 := mul_le_mul (norm_snd_le z) (hJM a) (norm_nonneg _) (norm_nonneg z)
+    nlinarith
+  have hsq : ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ‖a‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg F) hF 2
+  rw [hb]
+  nlinarith [hJc a, sq_nonneg (1 + M)]
+
 /-- **The energy density bounds the derivative.** Let `u` solve the Floer equation at `z` for an
 almost complex structure `J` with `c ‖v‖² ≤ ω(v, J v)` for all `v`, where `0 < c`. Then `∂_s u` is
 controlled by the energy density and the Hamiltonian vector field:
@@ -743,6 +878,14 @@ theorem continuousOn_floerEnergyDensity (ω : SymplecticForm V) {U : Set (ℝ ×
     fun z _ ↦ ?_
   simp only [floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag, Pi.sub_apply]
+
+/-- For a map and perturbation data that are `C¹` over an open set `U` of the domain, the Floer
+energy density is integrable over every compact subset of `U`. -/
+theorem integrableOn_floerEnergyDensity (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hK : IsCompact K) (hKU : K ⊆ U) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) K :=
+  ((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono hKU).integrableOn_compact hK
 
 /-- **The energy-density pairing is continuous.** The Floer energy density is the pairing
 `ω((L - X) e₁, (L - X) e₂)` with `L = du(z)` and `X = X_K(z, u z)`. If `L` and `X` depend on a
@@ -989,8 +1132,8 @@ theorem exists_mem_Icc_mul_setIntegral_floerEnergyDensity_le (ω : SymplecticFor
     ∃ σ ∈ Icc s (s + h), h * ∫ t in Icc (0 : ℝ) 1, ω.floerEnergyDensity Ks Kt u (σ, t) ≤
       ∫ z in Icc s (s + h) ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z := by
   simpa only [add_sub_cancel_left] using exists_mem_Icc_mul_setIntegral_slice_le_setIntegral_rect
-    (lt_add_of_pos_right s hh) (((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono
-      hR).integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+    (lt_add_of_pos_right s hh)
+    (ω.integrableOn_floerEnergyDensity hU hu hKs hKt (isCompact_Icc.prod isCompact_Icc) hR)
 
 end Integral
 

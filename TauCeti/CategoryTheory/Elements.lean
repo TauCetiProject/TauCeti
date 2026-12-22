@@ -23,6 +23,11 @@ of the total arrows of `C` and the total space, along the source and the anchor
 (`CategoryTheory.Functor.Elements.totalEquiv`). This is the algebraic description behind the
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
+An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`); for
+instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
+(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`).
+
 ## References
 
 * I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Section 5.3.
@@ -102,7 +107,50 @@ theorem totalEquiv_symm_apply_right
 theorem act_totalEquiv (a : Quiver.Total F.Elements) : act F (totalEquiv F a) = a.right := by
   rw [← totalEquiv_symm_apply_right, Equiv.symm_apply_apply]
 
+section Initial
+
+variable {F}
+
+open Limits in
+/-- An element `x : F.obj X` is initial in the category of elements of `F` when every element
+of `F` is the image of `x` under a unique morphism. -/
+noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
+    (h : ∀ (U : C) (s : F.obj U), ∃! g : X ⟶ U, F.map g x = s) :
+    IsInitial (F.elementsMk X x) :=
+  IsInitial.ofUniqueHom
+    (fun e ↦ ⟨(h e.obj e.val).exists.choose, (h e.obj e.val).exists.choose_spec⟩)
+    (fun e f ↦ by
+      apply Functor.Elements.hom_ext
+      exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+
+open Limits in
+/-- The arrow from the universal element of a corepresentation `h` of `F` to an element `e` is the
+morphism that `h` attaches to `e`. -/
+@[simp]
+theorem isInitialOfCorepresentableBy_to_hom {X : C} (h : F.CorepresentableBy X) (e : F.Elements) :
+    ((isInitialOfCorepresentableBy h).to e).hom = h.homEquiv.symm e.val :=
+  congrArg Hom.hom ((isInitialOfCorepresentableBy h).hom_ext _
+    (homMk (h.homEquiv.symm e.val) (by simp [← h.homEquiv_comp])))
+
+open Limits Opposite in
+/-- The identity of `Z` is an initial element of the corepresentable functor `Hom(Z, -)`. This is
+the analogue for `coyoneda` of Mathlib's
+`CategoryTheory.Functor.Elements.isInitialShrinkCoyonedaObj`. -/
+def isInitialCoyonedaObj (Z : C) : IsInitial ((coyoneda.obj (op Z)).elementsMk Z (𝟙 Z)) :=
+  isInitialOfCorepresentableBy (Functor.CorepresentableBy.coyoneda (op Z))
+
+open Opposite in
+/-- The arrow from the identity of `Z` to an element `e` of `Hom(Z, -)` is `e` itself. -/
+@[simp]
+theorem isInitialCoyonedaObj_to_hom (Z : C) (e : (coyoneda.obj (op Z)).Elements) :
+    ((isInitialCoyonedaObj Z).to e).hom = e.val :=
+  isInitialOfCorepresentableBy_to_hom _ e
+
+end Initial
+
 section BaseChange
+
+universe w
 
 variable {D : Type*} [Category D] (K : D ⥤ C)
 
@@ -136,6 +184,64 @@ theorem precompEquiv_symm_apply_obj (q : K.obj.Pullback (Functor.Elements.obj (F
 theorem precomp_obj_precompEquiv_symm (q : K.obj.Pullback (Functor.Elements.obj (F := F))) :
     (precomp K F).obj ((precompEquiv F K).symm q) = q.val.2 := by
   exact congrArg (fun p => p.val.2) ((precompEquiv F K).apply_symm_apply q)
+
+end BaseChange
+
+section BaseChange
+
+universe w
+
+variable {D : Type*} [Category* D]
+variable {W : C ⥤ Type w} {V : D ⥤ Type w}
+
+/-- A natural transformation to a weight restricted along `F` induces a functor
+on the categories of elements over `F`. -/
+def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
+  α.mapElements ⋙ Functor.Elements.precomp F V
+
+/-- A stage element is sent to its image under the weight transformation. -/
+@[simp]
+theorem mapElementsAlong_obj (F : C ⥤ D) (α : W ⟶ F ⋙ V) (a : W.Elements) :
+    (mapElementsAlong F α).obj a = V.elementsMk (F.obj a.obj) (α.app a.obj a.val) := by
+  unfold mapElementsAlong
+  rfl
+
+/-- The induced functor of elements projects to the base functor on arrows. -/
+@[simp]
+theorem mapElementsAlong_map_hom (F : C ⥤ D) (α : W ⟶ F ⋙ V) {a b : W.Elements}
+    (f : a ⟶ b) :
+    eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+      ((mapElementsAlong F α).map f).hom ≫
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) = F.map f.hom := by
+  unfold mapElementsAlong
+  -- The defining composite has the required base objects. Both transports are identities.
+  change 𝟙 _ ≫ F.map f.hom ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
+/-- Mapping along a base functor commutes with the projection from elements to objects. -/
+def mapElementsAlongProjectionIso (F : C ⥤ D) (α : W ⟶ F ⋙ V) :
+    mapElementsAlong F α ⋙ π V ≅ π W ⋙ F :=
+  NatIso.ofComponents (fun a ↦ eqToIso (congrArg Elements.obj (mapElementsAlong_obj F α a)))
+    (fun {a b} f ↦ by
+      have h := mapElementsAlong_map_hom F α f
+      -- The naturality square is the transported equality of underlying arrows.
+      apply (cancel_epi (eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm)).mp
+      change eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          ((mapElementsAlong F α).map f).hom ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α b)) =
+        eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)).symm ≫
+          eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) ≫ F.map f.hom
+      rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      exact h)
+
+/-- The projection comparison is induced by the object equation on elements. -/
+@[simp]
+theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
+    (a : W.Elements) :
+    (mapElementsAlongProjectionIso F α).hom.app a =
+      eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) := by
+  unfold mapElementsAlongProjectionIso
+  rfl
 
 end BaseChange
 

@@ -283,3 +283,17 @@ theorem finsuppBilinForm_preReflection_single_linearCombination {A : Matrix I I 
 end CommRing
 
 end Matrix
+
+/-- Pulling a bilinear form back along restriction to the left summand gives a block
+matrix with the original form in the upper left and zero elsewhere. -/
+theorem LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl {I J R : Type*}
+    [CommSemiring R] [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
+    (Λ : LinearMap.BilinForm R (I →₀ R)) :
+    let p : (I ⊕ J →₀ R) →ₗ[R] I →₀ R :=
+      Finsupp.lcomapDomain Sum.inl Sum.inl_injective
+    (Λ.comp p p).toMatrix Finsupp.basisSingleOne =
+      Matrix.fromBlocks (Λ.toMatrix Finsupp.basisSingleOne) 0 0 0 := by
+  ext (i | j) (i' | j') <;>
+    simp [LinearMap.BilinForm.toMatrix_apply, Finsupp.coe_basisSingleOne,
+      LinearMap.BilinForm.comp_apply, Finsupp.lcomapDomain_apply,
+      Finsupp.comapDomain_single, Finsupp.comapDomain_single_of_notMem_range]

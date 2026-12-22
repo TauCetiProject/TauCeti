@@ -190,7 +190,7 @@ def invEquiv : ucbSubalgebra 𝕜 G ≃ₐ[𝕜] rightUcbSubalgebra 𝕜 G where
   right_inv f := by ext x; simp
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Inversion of a function is precomposition with the continuous inversion map. -/
 theorem coe_invEquiv (f : ucbSubalgebra 𝕜 G) :

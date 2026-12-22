@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
+import TauCeti.LinearAlgebra.Unimodular
 import Mathlib.RingTheory.HopfAlgebra.GroupLike
 
 /-!
@@ -54,12 +55,8 @@ theorem exists_isAffineOpen_range_projectiveOrbitMap_subset_of_isSolvable
         (Proj.basicOpen
           (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))
           (SymmetricAlgebra.ι k (Module.Dual k M) φ) : Set _) := by
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    obtain ⟨ψ, hψ⟩ := Module.isUnimodular_iff.mp hm
-    simp at hψ
   obtain ⟨φ, hφ⟩ := exists_isGroupLikeElem_matrixCoefficient_of_isSolvable
-    (k := k) (H := H) hm0
+    (k := k) (H := H) hm.ne_zero
   refine ⟨φ, Proj.isAffineOpen_basicOpen _ _
     (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k M) φ)
     (by decide : 0 < 1), ?_⟩

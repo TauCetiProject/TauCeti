@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Hodge.Tate.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Ring.Parity
+
 /-!
 # The Weil operator of a pure Hodge structure
 
@@ -188,22 +191,17 @@ theorem weilOperator_comp_weilOperator_of_even (hs : HodgeStructureOn W ω n) (h
     hs.weilOperator ∘ₗ hs.weilOperator = LinearMap.id := by
   rw [hs.weilOperator_comp_weilOperator, hn.neg_one_zpow, one_smul]
 
-/-- Doubling a power of `-1` gives one. -/
-private theorem negOne_zpow_mul_self (k : ℤ) : ((-1 : ℂ) ^ k) * ((-1 : ℂ) ^ k) = 1 := by
-  rw [← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), ← two_mul, zpow_mul]
-  norm_num
-
 /-- The Weil operator is inverted by `(-1)^n` times itself, on the right. -/
 theorem weilOperator_comp_smul_weilOperator (hs : HodgeStructureOn W ω n) :
     hs.weilOperator ∘ₗ (((-1 : ℂ) ^ n) • hs.weilOperator) = LinearMap.id := by
   rw [LinearMap.comp_smul, hs.weilOperator_comp_weilOperator, smul_smul,
-    negOne_zpow_mul_self, one_smul]
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_smul]
 
 /-- The Weil operator is inverted by `(-1)^n` times itself, on the left. -/
 theorem smul_weilOperator_comp_weilOperator (hs : HodgeStructureOn W ω n) :
     (((-1 : ℂ) ^ n) • hs.weilOperator) ∘ₗ hs.weilOperator = LinearMap.id := by
   rw [LinearMap.smul_comp, hs.weilOperator_comp_weilOperator, smul_smul,
-    negOne_zpow_mul_self, one_smul]
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_smul]
 
 /-- The Weil operator, bundled as a complex-linear automorphism of the ambient space. -/
 noncomputable def weilOperatorEquiv (hs : HodgeStructureOn W ω n) : W ≃ₗ[ℂ] W :=
@@ -237,7 +235,7 @@ theorem weilOperator_comap {W' : Type*} [AddCommGroup W'] [Module ℂ W'] {ω' :
       e.symm.toLinearMap ∘ₗ hs.weilOperator ∘ₗ e.toLinearMap := by
   symm
   refine (hs.comap e he).weilOperator_unique _ fun p x hx ↦ ?_
-  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_coe] at hx
+  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hx
   simpa using congrArg e.symm (hs.weilOperator_apply_of_mem hx)
 
 /-- In weight one the Weil operator acts on `H^{1,0}` by `i`. Together with the next lemma this
@@ -258,9 +256,9 @@ is what lets the Hermitian form `Q(C u, conj v)` be assembled from the scalars `
 @[simp]
 theorem conj_weilOperator (hs : HodgeStructureOn W ω n) (x : W) :
     ω.toEquiv (hs.weilOperator x) = hs.weilOperator (ω.toEquiv x) := by
-  refine hs.piece_induction_on
-    (motive := fun w ↦ ω.toEquiv (hs.weilOperator w) = hs.weilOperator (ω.toEquiv w)) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ by simp [map_add, hy, hz]
+  refine DirectSum.IsInternal.induction hs.isInternal_piece
+    (motive := fun w ↦ ω.toEquiv (hs.weilOperator w) = hs.weilOperator (ω.toEquiv w))
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by simp [map_add, hy, hz]) x
   have hconj : ω.toEquiv y ∈ hs.piece (n - p) := by
     rw [← hs.conj_piece p]
     exact ⟨y, hy, rfl⟩
@@ -439,9 +437,9 @@ Hodge component, on which both operators are the same scalar. -/
 @[simp]
 theorem commutes_weilOperator (f : Hom source target) (x : W₁) :
     f (source.weilOperator x) = target.weilOperator (f x) := by
-  refine source.piece_induction_on
-    (motive := fun w ↦ f (source.weilOperator w) = target.weilOperator (f w)) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ by simp [map_add, hy, hz]
+  refine DirectSum.IsInternal.induction source.isInternal_piece
+    (motive := fun w ↦ f (source.weilOperator w) = target.weilOperator (f w))
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by simp [map_add, hy, hz]) x
   rw [source.weilOperator_apply_of_mem hy, map_smul,
     target.weilOperator_apply_of_mem (f.map_mem_piece p hy)]
 

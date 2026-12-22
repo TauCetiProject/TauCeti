@@ -113,10 +113,10 @@ theorem tsum_leftTranslation (g : G) (u : lp (fun _ : X ↦ E) p) :
   simp_rw [leftTranslation_apply]
   exact (MulAction.toPerm g⁻¹).tsum_eq ⇑u
 
-/-- Left translation of `f.toLp p` pushes `f : X →₀ E` forward along `g • ·`. -/
+/-- Left translation of `Finsupp.toLp p f` pushes `f : X →₀ E` forward along `g • ·`. -/
 theorem leftTranslation_finsupp_toLp (g : G) (f : X →₀ E) :
-    leftTranslation p 𝕜 g (f.toLp p) = (f.mapDomain (g • ·)).toLp p := by
-  simp_rw [← MulAction.toPerm_apply g, f.toLp_mapDomain_equiv (MulAction.toPerm g) p]
+    leftTranslation p 𝕜 g (Finsupp.toLp p f) = Finsupp.toLp p (f.mapDomain (g • ·)) := by
+  simp_rw [← MulAction.toPerm_apply g, Finsupp.toLp_mapDomain_equiv (MulAction.toPerm g) f]
   rw [leftTranslation_eq_lpCongrLeft, LinearIsometryEquiv.coe_lpCongrLeft]
 
 /-- Left translation preserves and reflects the pointwise order on `ℓᵖ`. -/

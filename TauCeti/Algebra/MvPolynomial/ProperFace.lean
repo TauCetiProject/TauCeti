@@ -123,6 +123,7 @@ theorem coeff_properFacePolynomial (m : ι →₀ ℕ) (c : Finset ι → R) :
       ∑ s ∈ (univ : Finset ι).ssubsets with ∑ i ∈ s, Finsupp.single i 1 = m, c s := by
   simp only [properFacePolynomial, coeff_sum, X, ← monomial_sum_index, coeff_monomial,
     sum_filter]
+  exact sum_congr rfl fun _ _ ↦ if_congr eq_comm rfl rfl
 
 /-- The coefficient of the squarefree monomial `∏_{i ∈ s} X_i` in a proper-face polynomial is
 `c_s` for a proper subset `s` and zero for `s = univ`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Module.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CellResolution
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Basic
 
 /-!
 # Brown models of one cell attached along a cycle
@@ -140,7 +140,7 @@ theorem cubicalChainModuleAugmentation_cycleCellPathComparison
     cubicalChainModuleAugmentation (MoorePathFrom B b) H R (cycleCellPathComparison H R c u) =
       loopCellAugmentation B b R u := by
   have hc0 : cubicalChainModuleAugmentation (MoorePathFrom B b) H R c = 0 :=
-    ((mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem hc)).resolve_left (by omega)
+    cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) hc
   simp [cycleCellPathComparison_apply, pathFromChainAugmentation_smul, loopCellAugmentation_apply,
     hc0]
 

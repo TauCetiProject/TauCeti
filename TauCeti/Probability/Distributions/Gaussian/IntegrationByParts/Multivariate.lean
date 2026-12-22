@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Independence
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # Multivariate Gaussian integration by parts
@@ -29,6 +35,8 @@ The covariance may be singular. In the functional form the only integrability hy
 those of the two sides. The coordinate forms for a general covariance assume integrability of the
 centered side and of every partial derivative `∂ₗ f X`; the isotropic forms for `N(θ, v I)`
 assume integrability of the centered side and of the `i`-th partial derivative only.
+For independent Gaussian coordinates with possibly different variances, differentiability
+along the selected coordinate suffices, with the same two integrability conditions.
 
 ## Main results
 
@@ -41,6 +49,10 @@ assume integrability of the centered side and of the `i`-th partial derivative o
   the coordinate form for a jointly Gaussian finite family of real random variables.
 * `TauCeti.Probability.integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian`:
   the coordinate form for `multivariateGaussian m S`.
+* `TauCeti.Probability.integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal`:
+  integration by parts for `Measure.pi fun j ↦ gaussianReal (m j) (v j)`, assuming
+  `LineDifferentiableAt` everywhere along `Pi.single i 1` and integrability of the
+  centered product and that directional derivative.
 * `TauCeti.Probability.integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian`: Stein's
   identity `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]` for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable
   real `f` such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable.
@@ -49,6 +61,9 @@ assume integrability of the centered side and of the `i`-th partial derivative o
   `g` whose diagonal partial derivative `∂ᵢ gᵢ` is integrable; the integrability of
   `(xᵢ - θᵢ) gᵢ(x)` is `TauCeti.Probability.integrable_sub_mul_apply_of_memLp` from
   `TauCeti.Probability.Distributions.Gaussian.Multivariate`.
+* `TauCeti.Probability.integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian`:
+  Stein's identity in Laplacian form, `E[Df(X) (X - θ)] = v E[Δf(X)]` for `X ~ N(θ, v I)`,
+  the sum over the coordinates of Stein's identity applied to the partial derivatives `∂ᵢ f`.
 
 ## Implementation notes
 
@@ -243,6 +258,40 @@ end ProbabilityTheory.HasGaussianLaw
 
 namespace TauCeti.Probability
 
+/-- Gaussian integration by parts in one coordinate of a product of real Gaussian laws.
+The test function only needs to be differentiable along that coordinate, with integrable
+partial derivative and integrable centered product. -/
+theorem integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal {ι E : Type*}
+    [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (m : ι → ℝ) (v : ι → ℝ≥0) {f : (ι → ℝ) → E} (i : ι)
+    (hf : ∀ x, LineDifferentiableAt ℝ f x (Pi.single i 1))
+    (hxf : Integrable (fun x ↦ (x i - m i) • f x) (Measure.pi fun j ↦ gaussianReal (m j) (v j)))
+    (hdf : Integrable (fun x ↦ lineDeriv ℝ f x (Pi.single i 1))
+      (Measure.pi fun j ↦ gaussianReal (m j) (v j))) :
+    (∫ x, (x i - m i) • f x ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j))) =
+      (v i : ℝ) • ∫ x, lineDeriv ℝ f x (Pi.single i 1)
+        ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j)) := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
+  let μ j := gaussianReal (m j) (v j)
+  let update (p : (ι → ℝ) × ℝ) := Function.update p.1 i p.2
+  have hmp : MeasurePreserving update ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
+    measurePreserving_update_prod_pi μ i
+  have hd (x : ι → ℝ) (t : ℝ) :
+      HasDerivAt (fun y ↦ f (Function.update x i y))
+        (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) t := by
+    simpa only [Function.update_self, Function.update_idem] using
+      (hf (Function.update x i t)).hasLineDerivAt.hasDerivAt_update
+  have hh := integral_prod_gaussianReal_sub_smul_eq_smul_integral_deriv
+    (ν := Measure.pi μ) (m i) (v i) (fun x t ↦ f (Function.update x i t))
+    (fun x t ↦ (hd x t).differentiableAt)
+    (by simpa [update, Function.comp_def] using hmp.integrable_comp_of_integrable hxf)
+    (by simpa only [(hd _ _).deriv, update, Function.comp_def] using
+      hmp.integrable_comp_of_integrable hdf)
+  rw [← hmp.hasLaw.integral_comp hxf.aestronglyMeasurable,
+    ← hmp.hasLaw.integral_comp hdf.aestronglyMeasurable]
+  simpa [update, Function.comp_def, (hd _ _).deriv] using hh
+
 /-- **Gaussian integration by parts for a multivariate Gaussian.** For a positive-semidefinite
 covariance matrix `S` and a differentiable test function `f` such that `(x i - m i) • f x` and
 every partial derivative `∂ⱼ f` are integrable under `N(m, S)`,
@@ -263,9 +312,30 @@ theorem integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian {ι F
     (EuclideanSpace.basisFun ι ℝ).toBasis f hf i (by simpa using hxf) (by simpa using hdf)
   simpa [covariance_eval_multivariateGaussian hS] using h
 
+open scoped RealInnerProductSpace in
+/-- **Gaussian integration by parts along a direction.** For a standard Gaussian vector `X`, a
+vector `v` and a differentiable `F` such that both sides are integrable,
+`E[⟪v, X⟫ F(X)] = E[F'(X) v]`. -/
+theorem integral_inner_smul_stdGaussian {E V : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (v : E) {F : E → V} (hF : Differentiable ℝ F)
+    (h₁ : Integrable (fun x ↦ ⟪v, x⟫ • F x) (stdGaussian E))
+    (h₂ : Integrable (fun x ↦ fderiv ℝ F x v) (stdGaussian E)) :
+    ∫ x, ⟪v, x⟫ • F x ∂stdGaussian E = ∫ x, fderiv ℝ F x v ∂stdGaussian E := by
+  by_cases hV : CompleteSpace V
+  swap
+  · rw [integral_of_not_completeSpace hV, integral_of_not_completeSpace hV]
+  have hc (L : StrongDual ℝ E) : L v =
+      cov[fun x ↦ L (id x), fun x ↦ innerSL ℝ v (id x); stdGaussian E] := by
+    obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ E).surjective L
+    simp [InnerProductSpace.toDual_apply_apply]
+  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
+    (innerSL ℝ v) hc F hF (by simpa using h₁) h₂
+  simpa using h
+
 section Isotropic
 
-open _root_.Real
+open _root_.Real InnerProductSpace Laplacian
 open scoped RealInnerProductSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -318,6 +388,50 @@ theorem gaussian_integration_by_parts {v : ℝ} (hv : 0 ≤ v) {θ : EuclideanSp
   exact integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv
     ((differentiable_piLp 2).1 hg i) i
     (integrable_sub_mul_apply_of_memLp hg2 θ i) hdi
+
+/-- **Stein's identity in Laplacian form** for `X ~ N(θ, v I)`, `v ≥ 0`: for a function `f` with
+differentiable derivative such that `‖x - θ‖ ‖Df(x)‖` and `‖D²f(x)‖` are integrable,
+`E[Df(X) (X - θ)] = v E[Δf(X)]`. -/
+theorem integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
+    {θ : EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ} (hf' : Differentiable ℝ (fderiv ℝ f))
+    (hxf : Integrable (fun x ↦ ‖x - θ‖ * ‖fderiv ℝ f x‖)
+      (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))))
+    (hdf : Integrable (fun x ↦ ‖iteratedFDeriv ℝ 2 f x‖)
+      (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)))) :
+    ∫ x, fderiv ℝ f x (x - θ) ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
+      v * ∫ x, Δ f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
+  set P := multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))
+  set b := EuclideanSpace.basisFun ι ℝ
+  have hb (i : ι) : b i = EuclideanSpace.single i 1 := EuclideanSpace.basisFun_apply ι ℝ i
+  -- The partial derivatives `∂ᵢ f` and their derivatives along `eᵢ`, which sum to `Δ f`.
+  have hdi (i : ι) : Differentiable ℝ (fun x ↦ fderiv ℝ f x (b i)) :=
+    fun x ↦ (hf' x).clm_apply (differentiableAt_const _)
+  have hd2 (i : ι) (x : EuclideanSpace ℝ ι) :
+      fderiv ℝ (fun y ↦ fderiv ℝ f y (b i)) x (b i) = iteratedFDeriv ℝ 2 f x ![b i, b i] := by
+    rw [iteratedFDeriv_two_apply, fderiv_clm_apply (hf' x) (differentiableAt_const _)]
+    simp
+  have hA (i : ι) : Integrable (fun x ↦ (x i - θ i) * fderiv ℝ f x (b i)) P := by
+    refine hxf.mono' (((continuous_apply i).comp (PiLp.continuous_ofLp 2 _) |>.sub
+      continuous_const).mul (hdi i).continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    rw [norm_mul]
+    gcongr
+    · simpa using PiLp.norm_apply_le (x - θ) i
+    · exact ((fderiv ℝ f x).le_opNorm _).trans (by simp)
+  have hB (i : ι) : Integrable (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ f y (b i)) x (b i)) P := by
+    refine hdf.mono' (measurable_fderiv_apply_const ℝ _ (b i)).aestronglyMeasurable
+      (.of_forall fun x ↦ ?_)
+    rw [hd2]
+    exact ((iteratedFDeriv ℝ 2 f x).le_opNorm _).trans (by simp [Fin.prod_univ_two])
+  have hlhs (x : EuclideanSpace ℝ ι) :
+      fderiv ℝ f x (x - θ) = ∑ i, (x i - θ i) * fderiv ℝ f x (b i) := by
+    conv_lhs => rw [← b.sum_repr (x - θ)]
+    simp [b]
+  simp_rw [hlhs, laplacian_eq_sum_fderiv_fderiv_apply b (hf' _)]
+  rw [integral_finsetSum _ fun i _ ↦ hA i, integral_finsetSum _ fun i _ ↦ hB i, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv (hdi i) i (hA i)
+    (by simpa only [hb] using hB i)
+  simpa only [hb] using h
 
 end Isotropic
 

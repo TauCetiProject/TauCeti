@@ -111,10 +111,11 @@ public section
 
 namespace TauCeti
 
--- `TauCeti.LieModule` exists in the imports, so the root namespace is named explicitly.
+-- `TauCeti.LieModule` and `TauCeti.DirectSum` exist in the imports, so the root namespaces are
+-- named explicitly.
 open LieAlgebra _root_.LieModule Module
 
-open scoped DirectSum
+open scoped _root_.DirectSum
 
 universe u v w w₁
 

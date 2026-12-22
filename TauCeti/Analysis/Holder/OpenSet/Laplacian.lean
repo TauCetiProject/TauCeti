@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-public import TauCeti.Analysis.Holder.OpenSet.Basic
+public import TauCeti.Analysis.Holder.OpenSet.Const
 
 /-!
 # The Laplacian on the Hölder space `C^{2,α}(Ω)`
@@ -74,5 +74,13 @@ theorem norm_laplacianL_le : ‖laplacianL α Ω F‖ ≤ Module.finrank ℝ E :
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun m ↦ ?_
   refine (m.le_opNorm _).trans_eq ?_
   simp [Fin.prod_univ_two, (stdOrthonormalBasis ℝ E).orthonormal.1 i]
+
+/-- The Laplacian of a constant function is zero. -/
+@[simp]
+theorem laplacianL_const (c : F) : laplacianL α Ω F (const 2 α Ω c) = 0 := by
+  ext x
+  rw [laplacianL_apply _ x (extend_const_eventuallyEq c x.property)]
+  simp [InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis,
+    iteratedFDeriv_const_of_ne]
 
 end TauCeti.CkHolderSpaceOn

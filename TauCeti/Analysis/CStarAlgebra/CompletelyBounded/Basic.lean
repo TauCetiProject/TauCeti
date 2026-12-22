@@ -9,6 +9,8 @@ public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
+import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
 
 /-!
 # Completely bounded maps between C⋆-algebras
@@ -286,7 +288,7 @@ variable {F A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 
 private theorem norm_map_le (π : F) {n : ℕ} (x : CStarMatrix (Fin n) (Fin n) A) :
     ‖x.map (π : A →ₗ[ℂ] B)‖ ≤ 1 * ‖x‖ := by
-  simpa using norm_apply_le (CStarMatrix.mapₙₐ (n := Fin n) (ofClass π)) x
+  simpa using norm_apply_le (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π)) x
 
 /-- A star homomorphism of C⋆-algebras is completely bounded. -/
 theorem isCompletelyBounded (π : F) : (π : A →ₗ[ℂ] B).IsCompletelyBounded :=

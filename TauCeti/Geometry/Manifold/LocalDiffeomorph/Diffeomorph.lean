@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
@@ -26,6 +27,8 @@ nor boundarylessness hypotheses.
 * `Diffeomorph.isLocalDiffeomorphAt_diffeomorph_comp_iff`,
   `Diffeomorph.isLocalDiffeomorphOn_diffeomorph_comp_iff`,
   `Diffeomorph.isLocalDiffeomorph_diffeomorph_comp_iff`: postcomposing with a diffeomorphism.
+* `IsLocalDiffeomorphAt.of_comp_diffeomorph_eq`: transporting `IsLocalDiffeomorphAt` along an
+  intertwining equation `f ∘ e₁ = e₂ ∘ g` with diffeomorphisms `e₁`, `e₂`.
 
 ## References
 
@@ -62,13 +65,8 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `h x`. 
 @[simp]
 theorem isLocalDiffeomorphAt_comp_diffeomorph_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : N → P} {x : M}
     (hm : m ≤ n) :
-    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) := by
-  refine ⟨fun hfh ↦ ?_, fun hf ↦ (h.isLocalDiffeomorph_of_le hm x).comp (hg := hf)⟩
-  have hfh' : IsLocalDiffeomorphAt I K m (f ∘ h) (h.symm (h x)) := by
-    rwa [h.symm_apply_apply]
-  have hcomp := (h.symm.isLocalDiffeomorph_of_le hm (h x)).comp (hg := hfh')
-  have heq : (f ∘ ⇑h) ∘ ⇑h.symm = f := funext fun y ↦ congrArg f (h.apply_symm_apply y)
-  rwa [heq] at hcomp
+    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) :=
+  (h.isLocalDiffeomorph_of_le hm x).comp_iff_right
 
 /-- Precomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `h.symm ⁻¹' s`. -/
@@ -98,10 +96,9 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `x`. -/
 theorem isLocalDiffeomorphAt_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : P → M} (hm : m ≤ n)
     {x : P} :
     IsLocalDiffeomorphAt K J m (h ∘ f) x ↔ IsLocalDiffeomorphAt K I m f x := by
-  refine ⟨fun hhf ↦ ?_, fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
-  have hcomp := hhf.comp (hg := h.symm.isLocalDiffeomorph_of_le hm (h (f x)))
-  have heq : ⇑h.symm ∘ (⇑h ∘ f) = f := funext fun y ↦ h.symm_apply_apply (f y)
-  rwa [heq] at hcomp
+  refine ⟨fun hhf ↦ hhf.of_comp_left (h.isLocalDiffeomorph_of_le hm (f x)) ?_,
+    fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
+  exact (h.toHomeomorph.comp_continuousAt_iff f x).1 hhf.contMDiffAt.continuousAt
 
 /-- Postcomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `s`. -/
@@ -117,5 +114,19 @@ theorem isLocalDiffeomorphOn_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {
 theorem isLocalDiffeomorph_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : P → M} (hm : m ≤ n) :
     IsLocalDiffeomorph K J m (h ∘ f) ↔ IsLocalDiffeomorph K I m f :=
   forall_congr' fun _ ↦ h.isLocalDiffeomorphAt_diffeomorph_comp_iff hm
+
+/-- Transporting `IsLocalDiffeomorphAt` along an intertwining equation `f ∘ e₁ = e₂ ∘ g` with `C^n`
+diffeomorphisms `e₁`, `e₂` (`m ≤ n`). -/
+theorem _root_.IsLocalDiffeomorphAt.of_comp_diffeomorph_eq
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H''' : Type*} [TopologicalSpace H'''] {K' : ModelWithCorners 𝕜 E'' H'''}
+    {Q : Type*} [TopologicalSpace Q] [ChartedSpace H''' Q]
+    {f : N → P} {g : M → Q} {x : M}
+    (hg : IsLocalDiffeomorphAt I K' m g x)
+    (e₁ : M ≃ₘ^n⟮I, J⟯ N) (e₂ : Q ≃ₘ^n⟮K', K⟯ P) (hm : m ≤ n)
+    (hcomp : f ∘ e₁ = e₂ ∘ g) :
+    IsLocalDiffeomorphAt J K m f (e₁ x) :=
+  (e₁.isLocalDiffeomorphAt_comp_diffeomorph_iff hm).1
+    (hcomp ▸ (e₂.isLocalDiffeomorphAt_diffeomorph_comp_iff hm).2 hg)
 
 end Diffeomorph

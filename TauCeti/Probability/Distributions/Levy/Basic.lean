@@ -222,14 +222,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- A random variable with a Lévy law has a density. -/
 theorem hasPDF_of_hasLaw_levyMeasure (hX : HasLaw X (levyMeasure m c) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_levyPDF m c).aemeasurable
-    (by rwa [levyMeasure_eq_withDensity m c] at hX)
+  HasLaw.hasPDF (by rwa [levyMeasure_eq_withDensity m c] at hX)
+    (measurable_levyPDF m c).aemeasurable
 
 /-- The density of a random variable with a Lévy law is `levyPDF`. -/
 theorem pdf_eq_levyPDF_of_hasLaw_levyMeasure (hX : HasLaw X (levyMeasure m c) P) :
     pdf X P volume =ᵐ[volume] levyPDF m c :=
-  pdf_eq_of_hasLaw_withDensity (measurable_levyPDF m c).aemeasurable
-    (by rwa [levyMeasure_eq_withDensity m c] at hX)
+  HasLaw.pdf_eq (by rwa [levyMeasure_eq_withDensity m c] at hX)
+    (measurable_levyPDF m c).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Lévy law against Lebesgue measure. -/
 theorem rnDeriv_levyMeasure (m c : ℝ) :

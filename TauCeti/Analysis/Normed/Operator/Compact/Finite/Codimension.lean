@@ -68,7 +68,7 @@ theorem exists_norm_comp_subtypeL_le_two_mul_of_isCover (T : E →L[𝕜] F) {ε
     have hrange : Module.rank 𝕜 (LinearMap.range (A : E →ₗ[𝕜] N → 𝕜)) ≤ N.card :=
       (Submodule.rank_le _).trans (by simp)
     have h := (LinearMap.quotKerEquivRange (A : E →ₗ[𝕜] N → 𝕜)).lift_rank_eq
-    exact Cardinal.lift_le_nat_iff.mp (h.trans_le (Cardinal.lift_le_nat_iff.mpr hrange))
+    exact Cardinal.lift_le_natCast_iff.mp (h.trans_le (Cardinal.lift_le_natCast_iff.mpr hrange))
   refine opNorm_le_of_unit_norm (by positivity) fun x hx ↦ ?_
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 <| hN.subset_iUnion_closedBall <|
     mem_image_of_mem T (mem_closedBall_zero_iff.2 hx.le)

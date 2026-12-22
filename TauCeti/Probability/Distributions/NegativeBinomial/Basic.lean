@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Analysis.Analytic.Binomial
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.RingTheory.Binomial
 
 /-!
 # The negative-binomial distribution
@@ -28,7 +29,8 @@ and the additivity of the shape parameter under convolution.
 ## Main results
 
 * `negativeBinomialMeasure_singleton` and `negativeBinomialMeasure_real_singleton` compute the
-  native masses;
+  native masses, and `negativeBinomialMeasure_real_singleton_natCast` gives them the binomial
+  coefficient form `C(n + k - 1, k) p^n (1 - p)^k` at a natural-number shape `n`;
 * `negativeBinomialMeasure_zero` and
   `negativeBinomialMeasure_eq_dirac_of_successProbability_eq_one` identify the two Dirac boundary
   laws;
@@ -261,6 +263,18 @@ theorem negativeBinomialMeasure_real_singleton_zero {r p : ℝ} (hr : 0 ≤ r) (
     (hp1 : p ≤ 1) : (negativeBinomialMeasure r p).real {0} = p ^ r := by
   rw [negativeBinomialMeasure_real_singleton hr hp hp1, negativeBinomialWeightReal_eq_coeff hr]
   simp [Real.rpow_eq_pow]
+
+/-- At a natural-number shape `n`, the negative-binomial mass at `k` is
+`C(n + k - 1, k) p ^ n (1 - p) ^ k`, the probability of `k` failures before the `n`th success.
+At `n = 0` this is the Dirac mass at zero, since `C(k - 1, k) = 0` for `k ≠ 0`. -/
+@[simp]
+theorem negativeBinomialMeasure_real_singleton_natCast {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
+    (n k : ℕ) :
+    (negativeBinomialMeasure n p).real {k} =
+      ((n + k - 1).choose k : ℝ) * p ^ n * (1 - p) ^ k := by
+  rw [negativeBinomialMeasure_real_singleton n.cast_nonneg hp hp1,
+    negativeBinomialWeightReal_eq_coeff n.cast_nonneg, Real.rpow_eq_pow, Real.rpow_natCast]
+  rw [TauCeti.Ring.multichoose_natCast, Nat.multichoose_eq]
 
 /-- A valid negative-binomial law puts all its mass at zero exactly at the Dirac boundaries
 `r = 0` and `p = 1`. -/

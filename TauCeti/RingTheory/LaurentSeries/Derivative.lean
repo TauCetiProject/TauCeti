@@ -39,6 +39,9 @@ operation is introduced.
 
 * `TauCeti.laurentSeriesDerivation` and `TauCeti.laurentSeriesAlgebraDerivation`: `D` as a
   derivation for the coefficientwise and `Algebra.toModule` scalar actions.
+* `TauCeti.relativeLaurentSeriesDerivation k R`: `D` as a `k`-derivation of `R⸨X⸩` for a
+  `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it commutes with coefficient
+  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
 * `Derivation.laurentSeries_module_eq_algebraModule`: agreement of the coefficientwise and
   `Algebra.toModule` scalar actions of `R` on `R⸨X⸩`.
 * `Derivation.laurentSeriesLieRing` and `Derivation.laurentSeriesLieAlgebra`: the commutator
@@ -46,6 +49,8 @@ operation is introduced.
 * `LaurentSeries.lie_smul_laurentSeriesDerivation`: the coefficient formula for the commutator.
 * `LaurentSeries.weightDerivation_intCastAddHom`: the weight derivation of the integer cast is
   the Euler operator `X D`.
+* `LaurentSeries.coeff_neg_one_single_neg_mul_derivative`: `n` times the coefficient of `Xⁿ` in
+  `f` is the residue of `X⁻ⁿ D f`.
 * `LaurentSeries.coeff_derivative_order_sub_one`: the coefficient of `X ^ (r - 1)` in `D f` is
   `r` times the leading coefficient of `f`, where `r = f.order`.
 * `LaurentSeries.orderTop_le_orderTop_derivative_add_one`: `ord f ≤ ord (D f) + 1`.
@@ -312,6 +317,12 @@ theorem coeff_single_one_mul_derivative {R : Type*} [Ring R] (f : R⸨X⸩) (n :
     (single (1 : ℤ) (1 : R) * derivative R f).coeff n = n • f.coeff n := by
   rw [coeff_single_mul, one_mul, coeff_derivative_sub_one]
 
+/-- `n` times the coefficient of `Xⁿ` in `f` is the residue, the coefficient of `X⁻¹`, of
+`X⁻ⁿ D f`. -/
+theorem coeff_neg_one_single_neg_mul_derivative {R : Type*} [Ring R] (f : R⸨X⸩) (n : ℤ) :
+    (single (-n) (1 : R) * derivative R f).coeff (-1) = n • f.coeff n := by
+  rw [coeff_single_mul, one_mul, show (-1 : ℤ) - -n = n - 1 by ring, coeff_derivative_sub_one]
+
 /-- The weight derivation of the integer cast is the Euler operator `X D`. -/
 theorem weightDerivation_intCastAddHom {R : Type*} [CommRing R] (f : R⸨X⸩) :
     weightDerivation (Int.castAddHom R) f = single (1 : ℤ) (1 : R) * derivative R f := by
@@ -453,3 +464,42 @@ theorem continuous_derivative : Continuous (derivative K : K⸨X⸩ → K⸨X⸩
 end Field
 
 end LaurentSeries
+
+namespace TauCeti
+
+section Relative
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k R : Type*) [CommRing k] [CommRing R] [Algebra k R]
+
+/-- **The relative derivative** `d/dt` of Laurent series over a `k`-algebra `R`, as a
+`k`-derivation of `R⸨X⸩` with its coefficientwise `k`-algebra structure `HahnSeries.instAlgebra`.
+It is `R`-linear, so it kills the coefficients `R`. -/
+noncomputable def relativeLaurentSeriesDerivation : Derivation k R⸨X⸩ R⸨X⸩ where
+  toLinearMap := (_root_.LaurentSeries.derivative R).restrictScalars k
+  -- `laurentSeriesDerivation R` uses the default `R`-algebra structure on `R⸨X⸩`, not the local
+  -- coefficientwise one, so its `Algebra` argument is left to unification.
+  map_one_eq_zero' := @Derivation.map_one_eq_zero _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
+  leibniz' := @Derivation.leibniz _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
+
+/-- The relative derivative is the coefficientwise derivative. -/
+@[simp]
+theorem relativeLaurentSeriesDerivation_apply (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k R f = _root_.LaurentSeries.derivative R f :=
+  (rfl)
+
+variable {k R} in
+/-- **Coefficient maps commute with the relative derivative**: for a `k`-algebra map
+`φ : R → S`, applying `φ` to the coefficients of `f'` gives the derivative of the image of `f`. -/
+theorem relativeLaurentSeriesDerivation_mapAlgHom {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k S (HahnSeries.mapAlgHom φ f) =
+      HahnSeries.mapAlgHom φ (relativeLaurentSeriesDerivation k R f) := by
+  simpa only [relativeLaurentSeriesDerivation_apply, HahnSeries.mapAlgHom_apply] using
+    _root_.LaurentSeries.derivative_map_addMonoidHom (R := R) (S := S) φ f
+
+end Relative
+
+end TauCeti

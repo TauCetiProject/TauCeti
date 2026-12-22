@@ -42,6 +42,8 @@ homomorphism `μ_n(R[T;T⁻¹]) → μ_n(R)` on roots of unity, split by the con
 * `LaurentPolynomial.isUnit_iff`: over a commutative ring without zero divisors, the units of
   `R[T;T⁻¹]` are the monomials `C r * T n` with `r` a unit.
 * `LaurentPolynomial.isUnit_iff_exists_eq_T_or_neg_T`: the units of `ℤ[T;T⁻¹]` are the `±Tⁿ`.
+* `LaurentPolynomial.exists_eq_genericUnit_zpow`: over a commutative ring without zero divisors,
+  a unit of `R[T;T⁻¹]` with value `1` at `T = 1` is a power of `T`.
 * `TauCeti.laurentEval_genericUnit`: `laurentEval u` maps `LaurentPolynomial.genericUnit R` to `u`.
 * `TauCeti.restrictRootsOfUnity_laurentEval_surjective`: evaluation at any unit `u ∈ Rˣ` induces a
   surjective map `μ_n(R[T;T⁻¹]) → μ_n(R)` on roots of unity.
@@ -148,6 +150,16 @@ theorem laurentEval_genericUnit {R A : Type*} [CommSemiring R] [Semiring A] [Alg
     (u : Aˣ) :
     laurentEval (R := R) u (LaurentPolynomial.genericUnit R : R[T;T⁻¹]) = u := by
   rw [LaurentPolynomial.genericUnit_val, laurentEval_T_one]
+
+/-- Over a commutative ring without zero divisors, a unit of `R[T;T⁻¹]` with value `1` at `T = 1`
+is a power of the generic unit `T`. -/
+theorem _root_.LaurentPolynomial.exists_eq_genericUnit_zpow {R : Type*} [CommRing R]
+    [NoZeroDivisors R] {t : R[T;T⁻¹]ˣ}
+    (ht : laurentEval (R := R) (1 : Rˣ) (t : R[T;T⁻¹]) = 1) :
+    ∃ m : ℤ, t = LaurentPolynomial.genericUnit R ^ m := by
+  obtain ⟨r, -, m, h⟩ := LaurentPolynomial.isUnit_iff.1 t.isUnit
+  have hr : r = 1 := by simpa [← h] using ht
+  exact ⟨m, Units.ext (by rw [LaurentPolynomial.genericUnit_zpow_val, ← h, hr, map_one, one_mul])⟩
 
 /-- Evaluation at any unit `u ∈ Rˣ` induces a surjective homomorphism `μ_n(R[T;T⁻¹]) → μ_n(R)` on
 roots of unity, split by the constant inclusion `LaurentPolynomial.C : R →+* R[T;T⁻¹]`. -/

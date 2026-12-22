@@ -48,7 +48,7 @@ theorem extDeriv_smul_dzForm_apply (g : ℂ → ℂ) (z v w : ℂ) :
 theorem _root_.DifferentiableAt.extDeriv_smul_dzForm {g : ℂ → ℂ} {z : ℂ}
     (hg : DifferentiableAt ℂ g z) : extDeriv (fun y ↦ g y • dzForm) z = 0 := by
   ext v
-  rw [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, show v = ![v 0, v 1] from
+  rw [FunLike.coe_zero, Pi.zero_apply, show v = ![v 0, v 1] from
     funext fun i ↦ by fin_cases i <;> rfl, extDeriv_smul_dzForm_apply,
     hg.fderiv_restrictScalars_eq_smul_deriv ℝ, hg.fderiv_restrictScalars_eq_smul_deriv ℝ]
   simp only [smul_eq_mul]

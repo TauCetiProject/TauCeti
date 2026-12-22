@@ -67,11 +67,19 @@ the link of a simplex need not contain every vertex even when `K` does.
 * `PreAbstractSimplicialComplex.insert_mem_deletion_of_notMem` and
   `PreAbstractSimplicialComplex.deletion_deletion_singleton_of_mem`: deleting a face `σ` preserves
   domination of `v` by a vertex `w ∉ σ`, and does not affect a later deletion of `v ∈ σ`.
+* `PreAbstractSimplicialComplex.link_deletion_insert`: deleting the face `insert v σ`, for
+  `v ∉ σ`, deletes `σ` from the link of `v`.
 * `PreAbstractSimplicialComplex.closedStar_inf_deletion_singleton`,
   `PreAbstractSimplicialComplex.map_closedStar`, `PreAbstractSimplicialComplex.map_link`, and
   `PreAbstractSimplicialComplex.map_deletion`: the boundary of a vertex star is the vertex link, and
   injective relabelings commute with closed stars, links, and deletions.
+  For closed stars, it suffices to separate starred vertices from vertices used by `K`;
+  distinct vertices outside the starred set may have the same image.
 * monotonicity of all three constructions in `K`.
+* `PreAbstractSimplicialComplex.closedStar_eq_inf_of_isFullAt` and `link_eq_inf_of_isFullAt`:
+  in a subcomplex `P ≤ K` full at a vertex `v` (`PreAbstractSimplicialComplex.IsFullAt`), the
+  closed star and link of any face of `P` through `v` are those in `K` intersected with `P`.
+  Without fullness this fails, already for the two endpoints of an edge.
 -/
 
 public section
@@ -289,6 +297,13 @@ theorem closedStar_closedStar {σ τ : Finset ι} :
     union_comm τ σ]
   exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, h.1.mono subset_union_left, h.2⟩⟩
 
+/-- Restricting to the closed star of `σ` does not change the link of `σ`. -/
+@[simp]
+theorem link_closedStar_self : link (closedStar K σ) σ = link K σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_closedStar, union_assoc, union_self]
+  tauto
+
 /-- The link at the empty simplex is the whole complex. -/
 @[simp]
 theorem link_empty : link K ∅ = K := by
@@ -365,6 +380,19 @@ theorem deletion_deletion_singleton_of_mem {v : ι} (hvσ : v ∈ σ) :
   · rintro ⟨hτ, hvτ⟩
     exact ⟨⟨hτ, fun hστ => hvτ (hστ hvσ)⟩, hvτ⟩
 
+/-- Deleting the face `insert v σ` from `K`, for `v ∉ σ`, deletes `σ` from the link of `v`. -/
+theorem link_deletion_insert {v : ι} (hvσ : v ∉ σ) :
+    link (deletion K (insert v σ)) {v} = deletion (link K {v}) σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_deletion, Finset.disjoint_singleton_right, Finset.union_singleton,
+    Finset.insert_subset_iff, Finset.mem_insert_self, true_and,
+    Finset.subset_insert_iff_of_notMem hvσ]
+  constructor
+  · rintro ⟨⟨hρ, -⟩, hvρ, hρv, hσρ⟩
+    exact ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+  · rintro ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+    exact ⟨⟨hρ, fun h => hvρ h.1⟩, hvρ, hρv, hσρ⟩
+
 variable {ρ : Finset ι}
 
 private theorem sdiff_eq_empty_or_mem_link_of_mem_closedStar (hρ : ρ ∈ closedStar K σ) :
@@ -405,22 +433,42 @@ theorem mem_closedStar_inf_deletion_iff_sdiff (hσ : σ ∈ K) :
     have hstar := (mem_closedStar_iff_sdiff hσ).mpr ⟨hne, hlink⟩
     exact ⟨⟨hne, hlink⟩, closedStar_le hstar, hnot⟩
 
-/-- An injective relabeling commutes with taking the closed star. -/
-@[simp]
-theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ) (hf : Function.Injective f) :
+/-- A vertex map commutes with taking the closed star when it separates every starred vertex
+from the vertices used by the complex. Vertices outside the starred set may be identified. -/
+theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ)
+    (hf : ∀ x ∈ σ, ∀ y, ({y} : Finset ι) ∈ K → f x = f y → x = y) :
     (closedStar K σ).map f = closedStar (K.map f) (σ.image f) := by
   refine SetLike.ext fun τ => ?_
   constructor
   · rintro ⟨ρ, hρ, rfl⟩
-    obtain ⟨hρK, hρσK⟩ := mem_closedStar.mp hρ
-    rw [mem_closedStar, ← image_union, image_mem_map_iff hf,
-      image_mem_map_iff hf]
-    exact ⟨hρK, hρσK⟩
+    obtain ⟨hne, hρσ⟩ := mem_closedStar_nonempty.mp hρ
+    exact mem_closedStar_nonempty.mpr ⟨hne.image f,
+      mem_map_iff.mpr ⟨ρ ∪ σ, hρσ, image_union ρ σ⟩⟩
   · intro hτ
-    obtain ⟨hτK, hτσK⟩ := mem_closedStar.mp hτ
-    obtain ⟨ρ, hρK, rfl⟩ := mem_map_iff.mp hτK
-    rw [← image_union, image_mem_map_iff hf] at hτσK
-    exact mem_map_iff.mpr ⟨ρ, mem_closedStar.mpr ⟨hρK, hτσK⟩, rfl⟩
+    obtain ⟨hτne, hτσ⟩ := mem_closedStar_nonempty.mp hτ
+    obtain ⟨η, hη, hητ⟩ := mem_map_iff.mp hτσ
+    have hση : σ ⊆ η := by
+      intro x hx
+      have hfx : f x ∈ η.image f := hητ.symm ▸
+        Finset.mem_union_right τ (Finset.mem_image_of_mem f hx)
+      obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp hfx
+      exact (hf x hx y (singleton_mem_of_mem hη hy) hyx.symm).symm ▸ hy
+    have hτη : τ ⊆ η.image f := by
+      rw [hητ]
+      exact Finset.subset_union_left
+    obtain ⟨ρ, hρη, hρτ⟩ := Finset.subset_image_iff.mp hτη
+    have hρne : ρ.Nonempty := Finset.image_nonempty.mp (hρτ.symm ▸ hτne)
+    refine mem_map_iff.mpr ⟨ρ, mem_closedStar_nonempty.mpr ⟨hρne, ?_⟩, hρτ⟩
+    exact (K.isRelLowerSet_faces hη).2 (Finset.union_subset hρη hση)
+      (hρne.mono Finset.subset_union_left)
+
+/-- An injective relabeling commutes with taking the closed star. This specialization is
+registered for `simp`; the general separation theorem is used explicitly. -/
+@[simp]
+theorem map_closedStar_of_injective {κ : Type*} [DecidableEq κ] (f : ι → κ)
+    (hf : Function.Injective f) :
+    (closedStar K σ).map f = closedStar (K.map f) (σ.image f) :=
+  map_closedStar f (fun _ _ _ _ hxy => hf hxy)
 
 omit [DecidableEq ι] in
 /-- An injective relabeling commutes with taking the deletion: a face contains the image of `σ`
@@ -489,6 +537,38 @@ theorem isCone_deletion (h : IsCone K v) (hσ : σ.Nonempty) (hv : v ∉ σ) :
       hω.2 ((Finset.subset_insert_iff_of_notMem hv).mp hsub)⟩
 
 end IsCone
+
+section IsFullAt
+
+variable {v : ι}
+
+/-- **The closed star of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the
+face `σ` of `P`, the closed star of `σ` in `P` is the part of the closed star of `σ` in `K` lying
+in `P`.
+
+Fullness cannot be dropped. Let `K` be the edge `{a, b}` with its two vertices, and `P` the two
+vertices `{a}` and `{b}` alone. Then `{b}` lies in `P` and in the closed star of `a` in `K`, but
+not in the closed star of `a` in `P`, which is just `{a}`. -/
+theorem closedStar_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    closedStar P σ = closedStar K σ ⊓ P := by
+  refine le_antisymm (le_inf (closedStar_mono hPK) closedStar_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  exact mem_closedStar.mpr ⟨hρP, hfull.union_mem hσ hvσ hρP (mem_closedStar.mp hρK).2⟩
+
+/-- **The link of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the face `σ` of
+`P`, the link of `σ` in `P` is the part of the link of `σ` in `K` lying in `P`. The edge `{a, b}`
+and its two vertices show again that fullness is needed: `{b}` lies in the link of `a` in `K`
+and in `P`, but the link of `a` in `P` is void. -/
+theorem link_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    link P σ = link K σ ⊓ P := by
+  refine le_antisymm (le_inf (link_mono hPK) link_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  obtain ⟨-, hdis, hρσ⟩ := mem_link.mp hρK
+  exact mem_link.mpr ⟨hρP, hdis, hfull.union_mem hσ hvσ hρP hρσ⟩
+
+end IsFullAt
 
 end PreAbstractSimplicialComplex
 

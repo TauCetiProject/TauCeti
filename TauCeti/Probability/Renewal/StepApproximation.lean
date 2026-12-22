@@ -27,6 +27,10 @@ This is the step-function comparison used in renewal theory; see W. Feller,
 *An Introduction to Probability Theory and Its Applications*, volume II,
 second edition, Chapter XI. The results apply to any measure finite on the
 observation interval, not only to renewal measures.
+
+For the renewal measure `U` of an increment law not concentrated at zero,
+`MeasureTheory.Measure.renewalConv_indicator_Iio_one_renewalMeasure` evaluates the window
+forcing `1_{[0, c)}` at a time `t ≥ c` as the renewal-function increment `m(t) - m(t - c)`.
 -/
 
 public section
@@ -157,3 +161,26 @@ theorem renewalConv_le_sum_mul_measureReal_Ioc_of_antitoneOn
   exact hh ((hp (Nat.le_succ k)).trans (hp hk)) (hs.2.le.trans (hp hk)) hs.1
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+open TauCeti.Probability
+
+variable (F : Measure ℝ≥0) [IsProbabilityMeasure F]
+
+/-- The convolution of the window forcing `1_{[0, c)}` with the renewal measure at a time
+`t ≥ c` is the increment `m(t) - m(t - c)` of the renewal function, for every increment law not
+concentrated at zero. -/
+theorem renewalConv_indicator_Iio_one_renewalMeasure (hF : F {0} < 1) {c t : ℝ≥0}
+    (hct : c ≤ t) :
+    renewalConv ((Iio c).indicator 1) F.renewalMeasure t =
+      (F.renewalFunction t).toReal - (F.renewalFunction (t - c)).toReal := by
+  have := F.isLocallyFiniteMeasure_renewalMeasure hF
+  have hcell : Iio c = Ico 0 c := by
+    ext s
+    simp
+  rw [hcell, renewalConv_indicator_Ico zero_le hct, tsub_zero,
+    F.toReal_renewalFunction_sub tsub_le_self]
+  simp
+
+end MeasureTheory.Measure

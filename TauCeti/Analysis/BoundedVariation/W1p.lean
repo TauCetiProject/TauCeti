@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.BoundedVariation.Approximation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
@@ -22,16 +23,16 @@ additive Haar measure `μ`:
   variation, with total variation bounded above by the `L¹(Ω)` norm of its weak gradient
   `W1p.gradient u`. Bundling this construction produces the continuous linear map
   `TauCeti.W1p.toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω` of operator norm at most `2` satisfying
-  `BV.toL1CLM ∘L W1p.toBVL = W1p.valueL`.
+  `BV.toL1CLM ∘L W1p.toBVL = W1p.value`.
 * Conversely, under `[BorelSpace E]`, smooth strict approximation
   (`TauCeti.Analysis.BoundedVariation.Approximation`) produces for every `u ∈ BV μ Ω` a sequence
   `w : ℕ → W1p μ Ω 1` with `W1p.value (w n) → u.toL1` in `L¹(Ω)` and
   `‖W1p.gradient (w n)‖ → |Du|(Ω)` (`TauCeti.BV.exists_w1p_tendsto_value_and_norm_gradient`).
   Rescaling the approximants shows that for every radius `r`, the `L¹(Ω)` image of the closed ball
   of radius `r` in `BV μ Ω` lies in the `L¹(Ω)` closure of the image of the closed ball of radius
-  `r` in `W1p μ Ω 1` (`TauCeti.BV.toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall`),
-  so `BV.toL1CLM` is a compact operator if and only if `W1p.valueL` at `p = 1` is a compact
-  operator (`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL`).
+  `r` in `W1p μ Ω 1` (`TauCeti.BV.toL1CLM_image_closedBall_subset_closure_value_image_closedBall`),
+  so `BV.toL1CLM` is a compact operator if and only if `W1p.value` at `p = 1` is a compact
+  operator (`TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value`).
 
 No boundedness or boundary regularity of `Ω` is assumed in this file.
 
@@ -42,10 +43,10 @@ No boundedness or boundary regularity of `Ω` is assumed in this file.
 * `TauCeti.W1p.toBVL`: the continuous linear map `W1p μ Ω 1 →L[ℝ] BV μ Ω`.
 * `TauCeti.BV.exists_w1p_tendsto_value_and_norm_gradient`: strict approximation of any
   `u ∈ BV μ Ω` by elements of `W1p μ Ω 1`.
-* `TauCeti.BV.toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall`: density of the
+* `TauCeti.BV.toL1CLM_image_closedBall_subset_closure_value_image_closedBall`: density of the
   `W^{1,1}` closed ball of radius `r` in the `BV` closed ball of radius `r` with respect to `L¹(Ω)`.
-* `TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_valueL`: `BV.toL1CLM` on `Ω` is
-  compact if and only if `W1p.valueL` on `W1p μ Ω 1` is compact.
+* `TauCeti.BV.isCompactOperator_toL1CLM_iff_isCompactOperator_value`: `BV.toL1CLM` on `Ω` is
+  compact if and only if `W1p.value` on `W1p μ Ω 1` is compact.
 
 ## References
 
@@ -112,8 +113,8 @@ def toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω :=
     { toFun := toBVAux
       map_add' u v := BV.toL1_injective <| by simp [toL1_toBVAux]
       map_smul' c u := BV.toL1_injective <| by
-        simpa only [RingHom.id_apply, toL1_toBVAux, BV.toL1_smul, valueL_apply] using
-          map_smul valueL c u }
+        simpa only [RingHom.id_apply, toL1_toBVAux, BV.toL1_smul] using
+          map_smul value c u }
     2 fun u => by
       rw [LinearMap.coe_mk, AddHom.coe_mk]
       linarith [norm_toBVAux_le u, norm_value_le u, norm_gradient_le u]
@@ -123,10 +124,10 @@ def toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω :=
 theorem toL1_toBVL (u : W1p μ Ω 1) : (toBVL u).toL1 = value u :=
   toL1_toBVAux u
 
-/-- Composing `BV.toL1CLM` with `W1p.toBVL` recovers `W1p.valueL`. -/
+/-- Composing `BV.toL1CLM` with `W1p.toBVL` recovers `W1p.value`. -/
 @[simp]
 theorem toL1CLM_comp_toBVL :
-    (BV.toL1CLM : BV μ Ω →L[ℝ] _) ∘L (toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω) = valueL := by
+    (BV.toL1CLM : BV μ Ω →L[ℝ] _) ∘L (toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω) = value := by
   ext1 u
   simp [toL1_toBVL]
 
@@ -228,11 +229,11 @@ theorem exists_w1p_tendsto_value_and_norm_gradient (u : BV μ Ω) :
       (ENNReal.tendsto_toReal u.totalVariationOn_lt_top.ne).comp hD'
 
 /-- For every radius `r`, the `L¹(Ω)` image of the closed ball of radius `r` in `BV μ Ω` lies in
-the `L¹(Ω)` closure of the image under `W1p.valueL` of the closed ball of radius `r` in
+the `L¹(Ω)` closure of the image under `W1p.value` of the closed ball of radius `r` in
 `W1p μ Ω 1`. -/
-theorem toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall (r : ℝ) :
+theorem toL1CLM_image_closedBall_subset_closure_value_image_closedBall (r : ℝ) :
     (toL1CLM : BV μ Ω →L[ℝ] _) '' closedBall 0 r ⊆
-      closure ((W1p.valueL : W1p μ Ω 1 →L[ℝ] _) '' closedBall 0 r) := by
+      closure ((W1p.value : W1p μ Ω 1 →L[ℝ] _) '' closedBall 0 r) := by
   rintro _ ⟨u, hu, rfl⟩
   rw [mem_closedBall_zero_iff] at hu
   rcases lt_or_eq_of_le ((norm_nonneg u).trans hu) with hr | rfl
@@ -247,8 +248,8 @@ theorem toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall (r : ℝ
         simpa only [max_eq_left hu] using (tendsto_const_nhds (x := r)).max hsum
       simpa only [a, Pi.div_def, div_self hr.ne'] using
         (tendsto_const_nhds (x := r)).div hmax hr.ne'
-    have hlim : Tendsto (fun n => W1p.valueL (a n • w n)) atTop (𝓝 u.toL1) := by
-      simpa only [map_smul, W1p.valueL_apply, one_smul] using ha.smul hv
+    have hlim : Tendsto (fun n => W1p.value (a n • w n)) atTop (𝓝 u.toL1) := by
+      simpa only [map_smul, one_smul] using ha.smul hv
     rw [toL1CLM_apply]
     refine mem_closure_of_tendsto hlim (.of_forall fun n => ⟨a n • w n, ?_, rfl⟩)
     have hmpos : 0 < max r (‖W1p.value (w n)‖ + ‖W1p.gradient (w n)‖) :=
@@ -266,18 +267,18 @@ theorem toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall (r : ℝ
 
 /-- **Equivalence of global `L¹` compactness for `BV` and `W^{1,1}`.** On any open set `Ω`, the
 inclusion `BV.toL1CLM : BV μ Ω →L[ℝ] (E →₁[μ.restrict Ω] ℝ)` is a compact operator if and only if
-the Sobolev value projection `W1p.valueL : W1p μ Ω 1 →L[ℝ] Lp ℝ 1 (μ.restrict Ω)` is a compact
+the Sobolev value projection `W1p.value : W1p μ Ω 1 →L[ℝ] Lp ℝ 1 (μ.restrict Ω)` is a compact
 operator. -/
-theorem isCompactOperator_toL1CLM_iff_isCompactOperator_valueL :
+theorem isCompactOperator_toL1CLM_iff_isCompactOperator_value :
     IsCompactOperator (toL1CLM : BV μ Ω →L[ℝ] _) ↔
-      IsCompactOperator (W1p.valueL : W1p μ Ω 1 →L[ℝ] _) := by
+      IsCompactOperator (W1p.value : W1p μ Ω 1 →L[ℝ] _) := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · rw [← W1p.toL1CLM_comp_toBVL]
     exact h.comp_clm W1p.toBVL
   · exact (isCompactOperator_iff_totallyBounded_image_closedBall
       (toL1CLM : BV μ Ω →L[ℝ] _).toLinearMap zero_lt_one).mpr
       ((h.totallyBounded_image_closedBall 1).closure.subset
-        (toL1CLM_image_closedBall_subset_closure_valueL_image_closedBall 1))
+        (toL1CLM_image_closedBall_subset_closure_value_image_closedBall 1))
 
 end BV
 

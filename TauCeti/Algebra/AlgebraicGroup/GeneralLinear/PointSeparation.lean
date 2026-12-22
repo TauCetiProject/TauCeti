@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -49,24 +50,6 @@ namespace GeneralLinear
 
 variable {k : Type*} [Field k] {n : ℕ}
 
-/-- Every coordinate function on `GLₙ` is a polynomial in the matrix entries divided by a power
-of the determinant. -/
-private theorem exists_mul_det_pow_eq (x : coordinateHopfAlgebra k n) :
-    ∃ (m : ℕ) (P : MvPolynomial (Fin n × Fin n) k),
-      x * (genericMatrix k n).det ^ m =
-        coordinateHopfAlgebraAlgEquiv k n (coordinateRingMap k n P) := by
-  obtain ⟨m, P, hP⟩ := IsLocalization.Away.surj
-    (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) k))
-    ((coordinateHopfAlgebraAlgEquiv k n).symm x)
-  have hgen : genericMatrix k n =
-      ((coordinateHopfAlgebraAlgEquiv k n).toAlgHom.comp (coordinateRingMap k n)).mapMatrix
-        (Matrix.mvPolynomialX (Fin n) (Fin n) k) := by
-    ext i j
-    simp [genericMatrix_apply]
-  refine ⟨m, P, ?_⟩
-  rw [hgen, ← AlgHom.map_det]
-  simpa using congr(coordinateHopfAlgebraAlgEquiv k n $hP)
-
 /-- **The rational functions on `GL n k` are the coordinate functions**: a function
 `f : GL n k → k` is a polynomial in the matrix entries divided by a power of the determinant
 exactly when it is evaluation at the points of `GL n k` of an element of `O(GLₙ)`. -/
@@ -88,7 +71,7 @@ theorem mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq
     rw [hP g, map_mul, map_pow, hinv, inv_pow, generalLinearToPoint_coordinateRingMap,
       MvPolynomial.aeval_eq_eval]
   · rintro ⟨x, hx⟩
-    obtain ⟨m, P, hP⟩ := exists_mul_det_pow_eq x
+    obtain ⟨m, P, hP⟩ := exists_mul_det_genericMatrix_pow_eq k n x
     refine Matrix.GeneralLinearGroup.mem_rationalFunctions.mpr ⟨P, m, fun g ↦ ?_⟩
     have h := congr((generalLinearToPoint (R := k) n g).ofConv $hP)
     rw [map_mul, map_pow, hx, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap,
@@ -104,7 +87,7 @@ theorem eq_of_forall_generalLinearToPoint_apply_eq [Infinite k]
       (generalLinearToPoint n g).ofConv x = (generalLinearToPoint n g).ofConv y) :
     x = y := by
   rw [← sub_eq_zero]
-  obtain ⟨m, P, hP⟩ := exists_mul_det_pow_eq (x - y)
+  obtain ⟨m, P, hP⟩ := exists_mul_det_genericMatrix_pow_eq k n (x - y)
   have hP0 : P = 0 := MvPolynomial.eq_of_eval_eq_on_gl fun g ↦ by
     have hg := congr((generalLinearToPoint (R := k) n g).ofConv $hP)
     rw [map_mul, map_sub, h g, sub_self, zero_mul, generalLinearToPoint_coordinateRingMap,

@@ -35,7 +35,9 @@ proves that this total sign depends only on the topology of `X`:
 (`TauCeti.SeibergWitten.neg_one_pow_mul_neg_one_pow_eq_negOnePow`), and states the resulting
 comparison of determinant lines (`TauCeti.SeibergWitten.exists_neg_one_pow_smul_detLineCongr_eq`).
 The parity identity alone does not transport determinant lines along the homotopy from the
-linearization to `T ⊕ D`; that comparison is separate.
+linearization to `T ⊕ D`; that comparison is
+`TauCeti.SeibergWitten.exists_neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq`, in
+`TauCeti.Analysis.PDE.SeibergWitten.ConjugationSign.Transport`.
 
 ## Main results
 

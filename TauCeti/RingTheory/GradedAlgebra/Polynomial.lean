@@ -80,7 +80,7 @@ theorem coeff_toPolynomial (a : A) (n : ℕ) : (toPolynomial 𝒜 a).coeff n = d
     split_ifs with h
     · subst h
       rw [decompose_of_mem_same 𝒜 ha]
-    · rw [decompose_of_mem_ne 𝒜 ha h]
+    · rw [decompose_of_mem_ne 𝒜 ha (Ne.symm h)]
   | add a b ha hb => simp [ha, hb]
 
 variable {𝒜}

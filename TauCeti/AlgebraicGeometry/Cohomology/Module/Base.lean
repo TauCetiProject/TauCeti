@@ -72,6 +72,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_apply
     cohomologyMapBaseLinear R X f i x = (cohomologyFunctor X i).map f x :=
   by rfl
 
+/-- Multiplication by a base scalar induces the same scalar multiple of the identity
+on cohomology. -/
+@[simp↓]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base
+    (M : X.Modules) (i : ℕ) (r : R) :
+    cohomologyMapBaseLinear R X (M.globalSectionsSmul (baseRingToGlobalSections R X r)) i =
+      r • LinearMap.id := by
+  ext x
+  rw [cohomologyMapBaseLinear_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    base_smul_cohomology, cohomology_smul]
+
 @[simp]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_id
     (M : X.Modules) (i : ℕ) :
@@ -189,6 +200,15 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_appl
     (M : X.Modules) (x : Cohomology M 0) :
     cohomologyZeroBaseLinearEquiv R X M x = cohomologyZeroEquiv M x := by
   exact cohomologyZeroLinearEquiv_apply M x
+
+/-- The inverse base-linear comparison is the additive section-to-cohomology map. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_symm_apply
+    (M : X.Modules) (s : Γ(M, ⊤)) :
+    (cohomologyZeroBaseLinearEquiv R X M).symm s = (cohomologyZeroEquiv M).symm s := by
+  apply (cohomologyZeroBaseLinearEquiv R X M).injective
+  rw [LinearEquiv.apply_symm_apply, cohomologyZeroBaseLinearEquiv_apply,
+    AddEquiv.apply_symm_apply]
 
 /-- The base-linear identification of degree-zero cohomology with global sections is natural in
 the coefficient sheaf: it carries the degree-zero cohomology map of `f` to the global-sections

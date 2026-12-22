@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 public import TauCeti.Analysis.Convex.Lipschitz
-public import TauCeti.Topology.PL.Compact
+public import TauCeti.Topology.PL.Map
 
 /-!
 # Lipschitz regularity of piecewise-affine maps
@@ -16,25 +17,28 @@ The affine pieces can meet along faces where the map is not differentiable. The
 finite-closed-cover estimate combines their operator norm bounds without requiring
 any control on the number of pieces a segment crosses.
 
-Consequently a locally PL map on a compact convex subset of a finite real coordinate
-space is Lipschitz. This connects local polyhedral descriptions to the metric estimates
-used in comparing triangulations.
+Consequently a locally PL map on a convex subset of any real seminormed space is locally
+Lipschitz. On a compact convex set, Mathlib's compact local-to-global theorem gives one
+Lipschitz constant for all pairs of points. This connects local polyhedral descriptions to
+metric estimates without requiring finite-dimensional coordinates.
 
 ## References
 
 * C. P. Rourke, B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Chapters 1–2.
 * J. Munkres, *Elementary Differential Topology*, Chapter II, Section 9.
+* Sébastien Gouëzel, the compact local-to-global Lipschitz theorem in
+  [Mathlib's metric-space Lipschitz module](https://github.com/leanprover-community/mathlib4/blob/9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52/Mathlib/Topology/Algebra/MetricSpace/Lipschitz.lean).
 -/
 
 public section
 
-open Set
+open Set Metric
 open scoped NNReal
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {s : Set E}
+variable {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {s : Set E}
 
 /-- A finite piecewise-affine decomposition on a convex set gives a global Lipschitz
 bound. No finite-dimensionality or compactness assumption is needed. -/
@@ -52,11 +56,22 @@ theorem IsPiecewiseAffineOn.exists_lipschitzOnWith (hf : IsPiecewiseAffineOn f s
         (f := fun j : Fin n => ‖(A j).contLinear‖₊) (fun _ _ => zero_le)
         (Finset.mem_univ i)) (norm_nonneg _)
 
-/-- A locally PL map on a compact convex subset of a finite real coordinate space is
-Lipschitz on that set. -/
-theorem IsPLOn.exists_lipschitzOnWith_of_isCompact {ι : Type*} [Fintype ι]
-    {f : (ι → ℝ) → F} {s : Set (ι → ℝ)} (hf : IsPLOn f s)
+/-- A locally PL map on a convex subset of a real seminormed space is locally Lipschitz.
+No compactness or finite-dimensionality assumption is needed. -/
+theorem IsPLOn.locallyLipschitzOn (hf : IsPLOn f s) (hconv : Convex ℝ s) :
+    LocallyLipschitzOn s f := by
+  intro x hx
+  obtain ⟨V, hV, hpiece⟩ := isPLOn_iff.mp hf x hx
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.mp hV
+  have hpiece' : IsPiecewiseAffineOn f (s ∩ ball x r) :=
+    hpiece.mono fun y hy => hball ⟨hy.2, hy.1⟩
+  obtain ⟨K, hK⟩ := hpiece'.exists_lipschitzOnWith (hconv.inter (convex_ball x r))
+  exact ⟨K, s ∩ ball x r, inter_mem_nhdsWithin s (ball_mem_nhds x hr), hK⟩
+
+/-- A locally PL map on a compact convex set admits one Lipschitz constant for all pairs
+of points in that set. No finite-dimensionality assumption is needed. -/
+theorem IsPLOn.exists_lipschitzOnWith_of_isCompact (hf : IsPLOn f s)
     (hcompact : IsCompact s) (hconv : Convex ℝ s) : ∃ K, LipschitzOnWith K f s :=
-  (hf.isPiecewiseAffineOn_of_isCompact hcompact).exists_lipschitzOnWith hconv
+  LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hcompact (hf.locallyLipschitzOn hconv)
 
 end TauCeti

@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.Localization.Integral
 
 /-!
@@ -28,11 +30,19 @@ product of fields. It is the normality of the finite algebra attached to a finit
 the punctured spectrum of a normal local domain, whose generic fibre is a finite étale algebra
 over the fraction field.
 
+A reduced Artinian ring `E` is the finite product of its residue fields `E ⧸ 𝔪`
+(`IsArtinianRing.equivPi`), so the integral closure of any ring `R` in an `R`-algebra `E` of this
+kind, for instance a finite étale algebra over a field, is the product of the integral closures of
+`R` in the fields `E ⧸ 𝔪`.
+
 ## Main results
 
 * `IsIntegrallyClosedIn.isDomain_localization_atPrime` and
   `IsIntegrallyClosedIn.isIntegrallyClosed_localization_atPrime`: a ring integrally closed in a
   reduced Artinian ring is normal.
+* `IsArtinianRing.integralClosureEquivPi`: for a reduced Artinian `R`-algebra `E`, the integral
+  closure of `R` in `E` is the product of the integral closures of `R` in the residue fields of
+  `E`.
 
 ## References
 
@@ -64,10 +74,8 @@ private theorem eq_of_under_le [IsArtinianRing E] (Q : Ideal R) [Q.IsPrime] (P�
   have he₁ : e ∈ P₁ := hall P₁ inferInstance hne
   have : Nontrivial R := nontrivial_of_ne 0 1 fun h ↦
     ‹Q.IsPrime›.ne_top ((Ideal.eq_top_iff_one Q).mpr (h ▸ Q.zero_mem))
-  have hint : IsIntegral R e := by
-    refine ⟨Polynomial.X ^ 2 - Polynomial.X, ?_, ?_⟩
-    · exact Polynomial.monic_X_pow_sub (by rw [Polynomial.degree_X]; decide)
-    · simp [pow_two, hidem.eq]
+  have hint : IsIntegral R e :=
+    TauCeti.isIntegral_of_pow_eq_self (n := 2) (by norm_num) (by rw [sq, hidem.eq])
   obtain ⟨s, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hint
   -- Both `s` and `1 - s` lie in `Q`, since `s (1 - s) = 0` and `s ∉ P₂`.
   have hzero : algebraMap R E s * algebraMap R E (1 - s) = 0 := by
@@ -138,3 +146,24 @@ theorem isIntegrallyClosed_localization_atPrime [IsArtinianRing E] [IsReduced E]
   (isDomain_and_isIntegrallyClosed_localization_atPrime E Q).2
 
 end IsIntegrallyClosedIn
+
+namespace IsArtinianRing
+
+variable (R E : Type*) [CommRing R] [CommRing E] [Algebra R E] [IsArtinianRing E] [IsReduced E]
+
+/-- **Integral closure in a reduced Artinian algebra.** If `E` is a reduced Artinian `R`-algebra,
+for instance a finite étale algebra over a field, the integral closure of `R` in `E` is isomorphic
+to the product of the integral closures of `R` in the residue fields `E ⧸ 𝔪` of `E`, by reducing
+modulo each maximal ideal. -/
+noncomputable def integralClosureEquivPi :
+    integralClosure R E ≃ₐ[R] ∀ 𝔪 : MaximalSpectrum E, integralClosure R (E ⧸ 𝔪.asIdeal) :=
+  ((equivPi E).restrictScalars R).mapIntegralClosure.trans (TauCeti.integralClosurePiAlgEquiv R _)
+
+/-- The comparison `IsArtinianRing.integralClosureEquivPi` reduces an integral element modulo each
+maximal ideal. -/
+@[simp]
+theorem coe_integralClosureEquivPi_apply (x : integralClosure R E) (𝔪 : MaximalSpectrum E) :
+    (integralClosureEquivPi R E x 𝔪 : E ⧸ 𝔪.asIdeal) = Ideal.Quotient.mk 𝔪.asIdeal (x : E) := by
+  simp [integralClosureEquivPi, AlgEquiv.restrictScalars_apply]
+
+end IsArtinianRing

@@ -318,7 +318,7 @@ theorem topologicalGeneratorRank_pi_multiplicative_zmod :
 theorem isTopologicallyFinitelyGenerated_pi_multiplicative_zmod_iff :
     IsTopologicallyFinitelyGenerated (ι → Multiplicative (ZMod p)) ↔ Finite ι := by
   rw [← topologicalGeneratorRank_lt_aleph0_iff, topologicalGeneratorRank_pi_multiplicative_zmod,
-    Cardinal.lt_aleph0_iff_finite]
+    Cardinal.mk_lt_aleph0_iff]
 
 /-- **`d(∏_{i ∈ ℕ} ℤ/p) = ℵ₀`.** The countable product of copies of `ℤ/p` has countably infinite
 topological generator rank. -/

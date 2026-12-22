@@ -90,7 +90,7 @@ theorem norm_jacobiSum_eq_card_of_orderOf_eq_four {χ : MulChar F (𝓞 K)} (hχ
   have hinv : χ⁻¹ = χ.ringHomComp σ := by
     refine MulChar.ext fun u ↦ ?_
     dsimp only [σ]
-    rw [MulChar.ringHomComp_apply, RingEquiv.coe_toRingHom,
+    rw [MulChar.ringHomComp_apply, RingHom.coe_coe,
       hσ _ (by rw [← MulChar.pow_apply_coe, h4, MulChar.one_apply_coe]),
       inv_eq_of_mul_eq_one_right (b := χ ^ 3) (by rw [← pow_succ', h4]), MulChar.pow_apply_coe]
   -- Mathlib's `jacobiSum_mul_jacobiSum_inv`, applied in `K`, gives `J(χ, χ) J(χ⁻¹, χ⁻¹) = #F`.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.Frobenius
 public import TauCeti.FieldTheory.Finite.SepClosedSubfield
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Frobenius-fixed points of the full-weight type-D spin carrier
@@ -31,6 +32,8 @@ exponent.
   equivalence.
 * `TauCeti.TypeDSpinCarrier.coe_pointsMulEquivFixedSubgroupFrobenius_eq_map`: the forward
   map is the functorial map on carrier points induced by `A^F → A`.
+* `TauCeti.TypeDSpinCarrier.range_map_frobeniusFixedSubring`: the image of that point map
+  is the Frobenius-fixed subgroup.
 * `TauCeti.TypeDSpinCarrier.map_pointsMulEquivFixedSubgroupFrobenius_symm_apply`: the inverse
   map recovers a fixed point after applying that inclusion.
 * `TauCeti.TypeDSpinCarrier.finite_fixedSubgroup_frobenius_of_charP`: the fixed-point group over a
@@ -103,6 +106,19 @@ theorem coe_pointsMulEquivFixedSubgroupFrobenius_eq_map
         (pointsPresentation n hn A) (frobeniusFixedSubring A p k).subtype g :=
   Subtype.ext (by rw [coe_pointsMulEquivFixedSubgroupFrobenius,
     GeneralLinear.IntegralPointsPresentation.coe_map])
+
+/-- Extending coefficients from the Frobenius-fixed subring has image the Frobenius-fixed
+subgroup of the spin carrier. -/
+theorem range_map_frobeniusFixedSubring :
+    ((pointsPresentation n hn ↥(frobeniusFixedSubring A p k)).map
+      (pointsPresentation n hn A) (frobeniusFixedSubring A p k).subtype).range =
+        fixedSubgroup (frobenius n hn p k A) := by
+  let e := pointsMulEquivFixedSubgroupFrobenius n hn p k A
+  have hcomp : (fixedSubgroup (frobenius n hn p k A)).subtype.comp e.toMonoidHom =
+      (pointsPresentation n hn ↥(frobeniusFixedSubring A p k)).map
+        (pointsPresentation n hn A) (frobeniusFixedSubring A p k).subtype :=
+    MonoidHom.ext (coe_pointsMulEquivFixedSubgroupFrobenius_eq_map n hn p k A)
+  rw [← hcomp, MonoidHom.range_comp_of_surjective _ _ e.surjective, Subgroup.range_subtype]
 
 /-- Including the matrix underlying the inverse image of a Frobenius-fixed point returns the
 original matrix. -/

@@ -165,7 +165,7 @@ private theorem joinInverseFormula_joinFormula (hne : (geometricLink K v).Nonemp
   · rw [eq_starApex_of_not_lt K v hx] at hx' ⊢
     simp only [joinInverseFormula, Function.comp_apply]
     rw [hx', joinFormula_starApex, starApex_val, vertex_val]
-    simp [coneToJoin_apply, Finsupp.single_eq_pi_single]
+    simp [coneToJoin_apply, Finsupp.coe_single]
 
 /-- The join formula is piecewise linear on the closed-star coordinates. -/
 private theorem isPLOn_joinFormula (hK : IsCompact (closedStarRealization K {v}))

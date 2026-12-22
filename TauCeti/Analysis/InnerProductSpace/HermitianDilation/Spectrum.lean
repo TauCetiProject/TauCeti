@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularSubspace.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Data.Finset.Card
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Spectral transfer for the Hermitian dilation
@@ -31,7 +34,10 @@ Consequently:
   together with the kernel of `D` when `0 ∈ Λ`, is the product of the right and left singular
   subspaces of `A` selected by `Λ`;
 * if `A vᵢ = σᵢ uᵢ` and `A† uᵢ = σᵢ vᵢ` are the singular relations, then `(vᵢ, uᵢ)` and
-  `(vᵢ, -uᵢ)` are eigenvectors of `D` for `σᵢ` and `-σᵢ`.
+  `(vᵢ, -uᵢ)` are eigenvectors of `D` for `σᵢ` and `-σᵢ`;
+* with `N = dim E + dim F`, the decreasingly ordered eigenvalues of `D` are the singular values of
+  `A`, then zeros, then the negated singular values in increasing order: the eigenvalue at index
+  `i` is `σᵢ - σ_{N - 1 - i}`, since the ranks of `A` and `A†` are at most `N / 2`.
 
 These identities transfer spectral-subspace perturbation bounds for the self-adjoint operators
 `D(A)` and `D(Â)` to the left and right singular subspaces of rectangular maps.
@@ -50,11 +56,12 @@ These identities transfer spectral-subspace perturbation bounds for the self-adj
   onto singular subspaces of `A`.
 * `LinearMap.mem_pointSpectralSubspace_hermitianDilation_preimage_sq_iff`: the symmetric spectral
   block of `D` is the product of the corresponding singular subspaces.
+* `LinearMap.eigenvalues_hermitianDilation`: the ordered eigenvalues of `D`.
 
 ## References
 
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press (2013),
-  §7.3.
+  §7.3, Theorem 7.3.3.
 * Y. Yu, T. Wang, and R. J. Samworth, *A useful variant of the Davis--Kahan theorem for
   statisticians*, Biometrika **102** (2015), 315--323.
 -/
@@ -319,5 +326,68 @@ theorem mem_pointSpectralSubspace_hermitianDilation_preimage_sq_iff (Λ : Set �
       ext <;> simp
     rw [hz]
     exact S.add_mem (hfst hx) (hsnd hy)
+
+/-! ### The ordered eigenvalues of the dilation -/
+
+open Finset
+
+/-- **Eigenvalues of the Hermitian dilation.** With `N = dim E + dim F`, the decreasingly ordered
+eigenvalues of the Hermitian dilation are the singular values `σ₀ ≥ σ₁ ≥ ⋯` of `A`, then zeros,
+then the negated singular values in increasing order: the eigenvalue at index `i` is
+`σᵢ - σ_{N - 1 - i}`, and at most one of the two terms is nonzero. -/
+theorem eigenvalues_hermitianDilation {N : ℕ} (hN : finrank 𝕜 (WithLp 2 (E × F)) = N)
+    (i : Fin N) :
+    A.isSymmetric_hermitianDilation.eigenvalues hN i =
+      A.singularValues i - A.singularValues (N - 1 - i) := by
+  set r := finrank 𝕜 (range A)
+  -- The ranks of `A` and `A†` are at most `dim E` and `dim F`.
+  have hr : 2 * r ≤ N := by
+    rw [← hN, (WithLp.linearEquiv 2 𝕜 (E × F)).finrank_eq, Module.finrank_prod]
+    have := A.finrank_range_le
+    have := Submodule.finrank_le (range A)
+    omega
+  have hσ (k : ℕ) : A.singularValues k = 0 ↔ r ≤ k := A.singularValues_eq_zero_iff_le_finrank_range
+  set μ : Fin N → ℝ := fun i ↦ A.singularValues i - A.singularValues (N - 1 - i)
+  -- A positive value `s` occurs in `μ` exactly at the indices where `σᵢ = s`.
+  have hpos {s : ℝ} (hs : 0 < s) :
+      #{i | μ i = s} = {k | A.singularValues k = s}.ncard := by
+    have key (i : Fin N) : μ i = s ↔ A.singularValues i = s := by
+      by_cases hi : (i : ℕ) < r
+      · simp [μ, (hσ (N - 1 - i)).2 (by omega)]
+      · have h₀ : A.singularValues i = 0 := (hσ i).2 (by omega)
+        have := A.singularValues_nonneg (N - 1 - i)
+        simp only [μ, h₀]
+        constructor <;> intro h <;> linarith
+    have hset : {k | A.singularValues k = s} =
+        (({i | μ i = s} : Finset (Fin N)).map Fin.valEmbedding : Set ℕ) := by
+      ext k
+      simp only [Set.mem_ofPred_eq, coe_map, coe_filter, mem_univ, true_and, Set.mem_image,
+        Fin.valEmbedding_apply, key]
+      refine ⟨fun hk ↦ ⟨⟨k, ?_⟩, hk, rfl⟩, ?_⟩
+      · have : k < r := not_le.1 fun h ↦ hs.ne' (hk ▸ (hσ k).2 h)
+        omega
+      · exact fun ⟨_, hi, hik⟩ ↦ hik ▸ hi
+    rw [hset, Set.ncard_coe_finset, card_map]
+  have hcount {ν : ℝ} (hν : ν ≠ 0) :
+      #{i | A.isSymmetric_hermitianDilation.eigenvalues hN i = ν} = #{i | μ i = ν} := by
+    have h₁ := A.isSymmetric_hermitianDilation.card_filter_eigenvalues_eq hN (ν : 𝕜)
+    simp only [RCLike.ofReal_inj] at h₁
+    rw [h₁, A.finrank_eigenspace_hermitianDilation_eq_adjoint_comp_self hν, ← sq_abs,
+      ← A.ncard_ofPred_singularValues_eq (abs_pos.2 hν)]
+    rcases hν.lt_or_gt with hν | hν
+    · rw [abs_of_neg hν, ← hpos (neg_pos.2 hν)]
+      refine card_equiv Fin.revPerm fun i ↦ ?_
+      have h₂ : N - 1 - (N - (i + 1)) = (i : ℕ) := by omega
+      have h₃ : N - 1 - (i : ℕ) = N - (i + 1) := by omega
+      simp only [mem_filter, mem_univ, true_and, Fin.revPerm_apply, μ, Fin.val_rev, h₂, h₃]
+      constructor <;> intro h <;> linarith
+    · rw [abs_of_pos hν, hpos hν]
+  have hμ : Antitone μ := fun i j hij ↦
+    sub_le_sub (A.singularValues_antitone hij) (A.singularValues_antitone (by omega))
+  refine congrFun ((A.isSymmetric_hermitianDilation.eigenvalues_antitone hN).eq_of_card_filter_eq
+    hμ fun ν ↦ ?_) i
+  by_cases hν : ν = 0
+  · exact hν ▸ card_filter_eq_of_forall_ne fun a ha ↦ hcount ha
+  · exact hcount hν
 
 end LinearMap

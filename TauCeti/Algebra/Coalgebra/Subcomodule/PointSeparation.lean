@@ -170,6 +170,14 @@ theorem ofEndOfPointStable_toSubmodule (N : Submodule k M)
     (ofEndOfPointStable N hN).toSubmodule = N :=
   (rfl)
 
+/-- Membership in the point-stable subcomodule is membership in the prescribed submodule. -/
+@[simp]
+theorem mem_ofEndOfPointStable (N : Submodule k M)
+    (hN : ∀ (g : C →ₐ[k] K) {m : M}, m ∈ N →
+      Comodule.endOfPoint M g (1 ⊗ₜ[k] m) ∈ N.baseChange K) {m : M} :
+    m ∈ ofEndOfPointStable N hN ↔ m ∈ N :=
+  Iff.rfl
+
 end Subcomodule
 
 end TauCeti

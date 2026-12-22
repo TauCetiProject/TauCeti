@@ -18,7 +18,7 @@ operators `A† A` and `B† B` satisfy
 The same bound holds for the target Gram operators `A A†` and `B B†`. These estimates transfer
 control of a rectangular operator perturbation to its positive Gram operators, whose spectra
 determine the squared singular values. They apply in arbitrary dimension, including trivial
-source or target spaces. In finite dimension, pointwise bounds on algebraic linear maps give a
+source or target spaces. In finite dimension, pointwise bounds on algebraic linear maps give
 corresponding pointwise Gram perturbation estimates. The target-Gram version
 assumes a nontrivial source to infer nonnegativity of the pointwise bounds.
 
@@ -91,6 +91,26 @@ end ContinuousLinearMap
 
 namespace LinearMap
 
+/-- Pointwise bounds on two linear maps out of a nontrivial space, and on their difference,
+bound the factor `(‖A‖ + ‖B‖) * ‖A - B‖` of the operator-norm Gram perturbation estimates. -/
+private theorem norm_add_norm_mul_norm_sub_toContinuousLinearMap_le {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [Nontrivial E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (A B : E →ₗ[𝕜] F) {a b ε : ℝ}
+    (hA : ∀ x, ‖A x‖ ≤ a * ‖x‖) (hB : ∀ x, ‖B x‖ ≤ b * ‖x‖)
+    (hAB : ∀ x, ‖(A - B) x‖ ≤ ε * ‖x‖) :
+    (‖A.toContinuousLinearMap‖ + ‖B.toContinuousLinearMap‖) *
+      ‖A.toContinuousLinearMap - B.toContinuousLinearMap‖ ≤ (a + b) * ε := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : E)
+  have hc {f : E →ₗ[𝕜] F} {c : ℝ} (hf : ∀ x, ‖f x‖ ≤ c * ‖x‖) : 0 ≤ c :=
+    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hf y)) (norm_pos_iff.mpr hy)
+  rw [← map_sub]
+  exact mul_le_mul
+    (add_le_add (ContinuousLinearMap.opNorm_le_bound _ (hc hA) hA)
+      (ContinuousLinearMap.opNorm_le_bound _ (hc hB) hB))
+    (ContinuousLinearMap.opNorm_le_bound _ (hc hAB) hAB) (norm_nonneg _)
+    (add_nonneg (hc hA) (hc hB))
+
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
@@ -103,30 +123,13 @@ theorem norm_adjoint_comp_self_sub_adjoint_comp_self_apply_le (A B : E →ₗ[�
     (hA : ∀ x, ‖A x‖ ≤ a * ‖x‖) (hB : ∀ x, ‖B x‖ ≤ b * ‖x‖)
     (hAB : ∀ x, ‖(A - B) x‖ ≤ ε * ‖x‖) (x : E) :
     ‖((adjoint A ∘ₗ A) - (adjoint B ∘ₗ B)) x‖ ≤ (a + b) * ε * ‖x‖ := by
-  by_cases hx : x = 0
-  · simp [hx]
-  have hxpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have ha : 0 ≤ a :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg (A x)).trans (hA x)) hxpos
-  have hb : 0 ≤ b :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg (B x)).trans (hB x)) hxpos
-  have hε : 0 ≤ ε :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg ((A - B) x)).trans (hAB x)) hxpos
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have := nontrivial_of_ne x 0 hx
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  have hAop : ‖A.toContinuousLinearMap‖ ≤ a :=
-    A.toContinuousLinearMap.opNorm_le_bound ha hA
-  have hBop : ‖B.toContinuousLinearMap‖ ≤ b :=
-    B.toContinuousLinearMap.opNorm_le_bound hb hB
-  have hABop : ‖A.toContinuousLinearMap - B.toContinuousLinearMap‖ ≤ ε :=
-    (A.toContinuousLinearMap - B.toContinuousLinearMap).opNorm_le_bound hε hAB
-  have hGram :
-      ‖A.toContinuousLinearMap.adjoint ∘L A.toContinuousLinearMap -
-        B.toContinuousLinearMap.adjoint ∘L B.toContinuousLinearMap‖ ≤ (a + b) * ε :=
-    (ContinuousLinearMap.norm_adjoint_comp_self_sub_adjoint_comp_self_le
-      A.toContinuousLinearMap B.toContinuousLinearMap).trans
-      (mul_le_mul (add_le_add hAop hBop) hABop
-        (norm_nonneg _) (add_nonneg ha hb))
+  have hGram := (ContinuousLinearMap.norm_adjoint_comp_self_sub_adjoint_comp_self_le _ _).trans
+    (norm_add_norm_mul_norm_sub_toContinuousLinearMap_le A B hA hB hAB)
   simpa only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
     ← adjoint_toContinuousLinearMap, coe_toContinuousLinearMap',
     LinearMap.sub_apply, LinearMap.comp_apply] using
@@ -140,20 +143,10 @@ theorem norm_self_comp_adjoint_sub_self_comp_adjoint_apply_le [Nontrivial E]
     (hA : ∀ x, ‖A x‖ ≤ a * ‖x‖) (hB : ∀ x, ‖B x‖ ≤ b * ‖x‖)
     (hAB : ∀ x, ‖(A - B) x‖ ≤ ε * ‖x‖) (x : F) :
     ‖((A ∘ₗ A.adjoint) - (B ∘ₗ B.adjoint)) x‖ ≤ (a + b) * ε * ‖x‖ := by
-  obtain ⟨y, hy⟩ := exists_ne (0 : E)
-  have hypos := norm_pos_iff.mpr hy
-  have ha := nonneg_of_mul_nonneg_left ((norm_nonneg (A y)).trans (hA y)) hypos
-  have hb := nonneg_of_mul_nonneg_left ((norm_nonneg (B y)).trans (hB y)) hypos
-  have hε := nonneg_of_mul_nonneg_left ((norm_nonneg ((A - B) y)).trans (hAB y)) hypos
-  let : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
-  let : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
-  have hAop := A.toContinuousLinearMap.opNorm_le_bound ha hA
-  have hBop := B.toContinuousLinearMap.opNorm_le_bound hb hB
-  have hABop := (A.toContinuousLinearMap - B.toContinuousLinearMap).opNorm_le_bound hε hAB
-  have hGram := (ContinuousLinearMap.norm_self_comp_adjoint_sub_self_comp_adjoint_le
-    A.toContinuousLinearMap B.toContinuousLinearMap).trans
-      (mul_le_mul (add_le_add hAop hBop) hABop
-        (norm_nonneg _) (add_nonneg ha hb))
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  have hGram := (ContinuousLinearMap.norm_self_comp_adjoint_sub_self_comp_adjoint_le _ _).trans
+    (norm_add_norm_mul_norm_sub_toContinuousLinearMap_le A B hA hB hAB)
   simpa only [LinearMap.sub_apply, LinearMap.comp_apply,
     _root_.sub_apply, ContinuousLinearMap.comp_apply,
     ← adjoint_toContinuousLinearMap, coe_toContinuousLinearMap'] using

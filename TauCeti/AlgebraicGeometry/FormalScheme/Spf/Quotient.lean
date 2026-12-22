@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Spec
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Stalks
 
 /-!
 # The thickenings of the formal spectrum
@@ -53,20 +54,13 @@ private noncomputable def quotientPresheafedSpaceHom (hJ : IsAdic J) :
 private theorem quotientPresheafedSpaceHom_stalk_surjective (hJ : IsAdic J)
     (q : PrimeSpectrum (A ⧸ J)) :
     Function.Surjective ((quotientPresheafedSpaceHom hJ).stalkMap q) := by
-  have hsurj := (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp
-    (toQuotientSheaf_isLocallySurjective (IsAdicRing.ideal_spec A).2.1 hJ)
-    (quotientInclusion hJ q)
-  have := TopCat.Presheaf.stalkPushforward.stalkPushforward_iso_of_isInducing CommRingCat
-    (f := quotientInclusion hJ) (by
-      have h : (quotientInclusion hJ : _ → _) = (homeomorphSpecQuotient hJ).symm :=
-        funext (quotientInclusion_apply hJ)
-      rw [h]
-      exact (homeomorphSpecQuotient hJ).symm.isInducing)
-    (Spec.structureSheaf (A ⧸ J)).obj q
-  exact (ConcreteCategory.bijective_of_isIso
-    (TopCat.Presheaf.stalkPushforward CommRingCat (quotientInclusion hJ)
-      (Spec.structureSheaf (A ⧸ J)).obj q)).2.comp
-      hsurj
+  have hi : Topology.IsInducing (quotientPresheafedSpaceHom hJ).base := by
+    have h : (quotientInclusion hJ : _ → _) = (homeomorphSpecQuotient hJ).symm :=
+      funext (quotientInclusion_apply hJ)
+    exact h ▸ (homeomorphSpecQuotient hJ).symm.isInducing
+  have hc : TopCat.Presheaf.IsLocallySurjective (quotientPresheafedSpaceHom hJ).c :=
+    toQuotientSheaf_isLocallySurjective (IsAdicRing.ideal_spec A).2.1 hJ
+  exact PresheafedSpace.stalkMap_surjective_of_isInducing_of_isLocallySurjective _ hi hc q
 
 /-- The canonical morphism `Spec (A ⧸ J) → Spf A` for an ideal of definition `J`. It identifies
 all the points, and on structure sheaves is the quotient projection. -/

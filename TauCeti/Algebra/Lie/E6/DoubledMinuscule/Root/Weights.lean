@@ -145,7 +145,7 @@ theorem rootGeneratorWeight_mem_nontrivialAdjointWeights
     have hdiag := congrArg
       (fun c : Multiplicative (Fin 6 →₀ ℤ) ↦ Multiplicative.toAdd c (Sum.elim id id k)) h
     simp only [SplitTorus.toAdd_weightCharacter, toAdd_one,
-      Finsupp.zero_apply] at hdiag
+      zero_apply] at hdiag
     cases k <;> simp [E6.rootGeneratorWeight_inl, E6.rootGeneratorWeight_inr,
       CartanMatrix.E_diag] at hdiag
   · intro hbot

@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Exponential
 
 import TauCeti.Probability.Distributions.Gamma.PDF
@@ -29,14 +29,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- A variable with an exponential law has a density. -/
 theorem hasPDF_of_hasLaw_expMeasure {r : ℝ} (hX : HasLaw X (expMeasure r) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_gammaPDF 1 r).aemeasurable
-    (by simpa only [expMeasure, gammaMeasure] using hX)
+  HasLaw.hasPDF (by simpa only [expMeasure, gammaMeasure] using hX)
+    (measurable_gammaPDF 1 r).aemeasurable
 
 /-- The density of an exponential law is `exponentialPDF`. -/
 theorem pdf_eq_exponentialPDF_of_hasLaw_expMeasure {r : ℝ} (hX : HasLaw X (expMeasure r) P) :
     pdf X P =ᵐ[volume] exponentialPDF r := by
-  filter_upwards [pdf_eq_of_hasLaw_withDensity (measurable_gammaPDF 1 r).aemeasurable
-    (by simpa only [expMeasure, gammaMeasure] using hX)] with x hx
+  filter_upwards [HasLaw.pdf_eq (by simpa only [expMeasure, gammaMeasure] using hX)
+    (measurable_gammaPDF 1 r).aemeasurable] with x hx
   simpa only [exponentialPDF_eq, gammaPDF_eq, Real.rpow_one, Real.Gamma_one, div_one, sub_self,
     Real.rpow_zero, mul_one] using hx
 

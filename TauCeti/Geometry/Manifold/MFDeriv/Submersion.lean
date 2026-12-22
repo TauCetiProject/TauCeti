@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
-import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Surjective differentials in local coordinates
@@ -74,14 +74,7 @@ theorem _root_.MDifferentiableAt.surjective_fderiv_pi_comp {ι : Type*} [Finite 
     have h := HasMFDerivAt.comp v (hρ i).hasMFDerivAt hφ.hasMFDerivAt
     exact hasMFDerivAt_iff_hasFDerivAt.mp h
   rw [hd.fderiv]
-  have hpi : Function.Surjective (ContinuousLinearMap.pi ℓ) := by
-    have hlin' : LinearIndependent 𝕜 fun i ↦ (ℓ i : E →ₗ[𝕜] 𝕜) :=
-      LinearIndependent.map' (v := ℓ) hlin (ContinuousLinearMap.coeLM 𝕜)
-        (LinearMap.ker_eq_bot.mpr ContinuousLinearMap.coe_injective)
-    intro w
-    obtain ⟨u, hu⟩ := LinearIndependent.pi_surjective hlin' w
-    exact ⟨u, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hu⟩
-  exact hpi.comp hφs
+  exact (LinearIndependent.continuousLinearMap_pi_surjective (ℓ := ℓ) hlin).comp hφs
 
 /-- Finitely many scalar functions with linearly independent differentials at `e.symm v`, read
 in a chart `e` which is differentiable at `e.symm v` and whose inverse is differentiable at `v`,

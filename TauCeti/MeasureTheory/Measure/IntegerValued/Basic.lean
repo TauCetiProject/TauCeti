@@ -111,6 +111,12 @@ theorem IsIntegerValued.add (hμ : μ.IsIntegerValued) (hν : ν.IsIntegerValued
   obtain ⟨n, hn⟩ := hν hA ((le_add_left le_rfl).trans_lt hfin)
   exact ⟨m + n, by simp [hm, hn]⟩
 
+/-- A natural multiple of an integer-valued measure is integer-valued. -/
+theorem IsIntegerValued.nsmul (hμ : μ.IsIntegerValued) (n : ℕ) : (n • μ).IsIntegerValued := by
+  induction n with
+  | zero => simp
+  | succ n ih => simpa [succ_nsmul] using ih.add hμ
+
 /-- Arbitrary superpositions of integer-valued measures are integer-valued. On any measurable
 set of finite total mass only finitely many summands have nonzero mass. -/
 theorem IsIntegerValued.sum {μ : ι → Measure X} (hμ : ∀ i, (μ i).IsIntegerValued) :
@@ -254,7 +260,7 @@ theorem isIntegerValued_of_Iic {α : Type*} [TopologicalSpace α] [MeasurableSpa
       exact ⟨n, hxa⟩
     · intro n
       apply isIntegerValued_of_isPiSystem (μ := μ.restrict (Set.Iic (f n)))
-        (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic (α := α))) isPiSystem_Iic
+        (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic (X := α))) isPiSystem_Iic
       · rintro _ ⟨a, rfl⟩
         simpa [Measure.restrict_apply measurableSet_Iic, Set.Iic_inter_Iic] using hμ (min a (f n))
       · simpa [Measure.restrict_apply_univ] using hμ (f n)

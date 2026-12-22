@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!

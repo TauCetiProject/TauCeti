@@ -16,8 +16,9 @@ integrating resolvents: on the resolvent set, multiplication by the scalar `r` g
 `r (r1 - a)⁻¹ = 1 + a (r1 - a)⁻¹`, so that over a field `(r1 - a)⁻¹ - r⁻¹1 = r⁻¹ a (r1 - a)⁻¹`
 for `r ≠ 0`. The first resolvent identity
 `(r1 - a)⁻¹ - (s1 - a)⁻¹ = (s - r) (r1 - a)⁻¹ (s1 - a)⁻¹` turns products of resolvents into
-differences. Every element commuting with `a` commutes with all resolvents of `a`, and unital
-algebra homomorphisms preserve the resolvent on the resolvent set.
+differences. Every element commuting with `a` commutes with all resolvents of `a`, unital
+algebra homomorphisms preserve the resolvent on the resolvent set, and conjugation by a unit
+conjugates the resolvent.
 -/
 
 public section
@@ -51,6 +52,21 @@ theorem resolvent_sub_resolvent_eq_smul_mul {S : Type*} [CommRing S] [Algebra S 
   rw [resolvent, resolvent, Ring.inverse_sub_inverse
       (iff_of_true (mem_resolventSet_iff.mp hr) (mem_resolventSet_iff.mp hs)),
     sub_sub_sub_cancel_right, ← map_sub, Algebra.smul_def, mul_assoc, Algebra.left_comm]
+
+/-- The resolvent of a conjugate `u a u⁻¹` by a unit `u` is the conjugate of the resolvent:
+`(r1 - u a u⁻¹)⁻¹ = u (r1 - a)⁻¹ u⁻¹`, also on the spectrum, where both sides are `0`. -/
+@[simp]
+theorem resolvent_units_conjugate (a : A) (u : Aˣ) (r : R) :
+    resolvent (↑u * a * ↑u⁻¹) r = ↑u * resolvent a r * ↑u⁻¹ := by
+  have hconj : algebraMap R A r - ↑u * a * ↑u⁻¹ = ↑u * (algebraMap R A r - a) * ↑u⁻¹ := by
+    rw [mul_sub, sub_mul, ← Algebra.commutes, Units.mul_inv_cancel_right]
+  rw [resolvent, resolvent, hconj]
+  by_cases hu : IsUnit (algebraMap R A r - a)
+  · obtain ⟨v, hv⟩ := hu
+    rw [← hv, ← Units.val_mul, ← Units.val_mul, Ring.inverse_unit, Ring.inverse_unit]
+    simp [mul_assoc]
+  · rw [Ring.inverse_non_unit _ hu, mul_zero, zero_mul, Ring.inverse_non_unit]
+    rwa [Units.isUnit_mul_units, Units.isUnit_units_mul]
 
 end spectrum
 

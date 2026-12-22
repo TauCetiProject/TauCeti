@@ -35,13 +35,13 @@ public section
 
 open IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
 section Henselian
 
-variable (R Ω : Type u) [CommRing R] [HenselianLocalRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [HenselianLocalRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- The henselian lift of a residue-field identification is also a right inverse to the
 structure map. Thus no additional pointed étale elements are introduced. -/
@@ -84,7 +84,8 @@ end Henselian
 
 section StrictlyHenselian
 
-variable (R Ω : Type u) [CommRing R] [IsStrictlyHenselianLocalRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [IsStrictlyHenselianLocalRing R] [Field Ω]
+  [Algebra R Ω]
   [Algebra (ResidueField R) Ω] [IsScalarTower R (ResidueField R) Ω]
   [Algebra.IsSeparable (ResidueField R) Ω]
 

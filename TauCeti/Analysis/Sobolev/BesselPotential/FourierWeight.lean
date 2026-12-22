@@ -58,9 +58,15 @@ are dense in `H^s`, the completion of the Schwartz functions for any of these we
 * `BesselPotentialSpace.fourierFun`: the Fourier transform of `u ∈ H^s` as a function, with
   `BesselPotentialSpace.one_add_norm_sq_rpow_smul_fourierFun` relating it to `J^s u`; it is
   linear almost everywhere (`BesselPotentialSpace.fourierFun_add`,
-  `BesselPotentialSpace.fourierFun_smul`).
+  `BesselPotentialSpace.fourierFun_smul`, `BesselPotentialSpace.fourierFun_sum`); it determines
+  `u` (`BesselPotentialSpace.ext_of_fourierFun_ae_eq`) and does not depend on the order at which
+  `u` is regarded (`BesselPotentialSpace.fourierFun_inclusion`,
+  `BesselPotentialSpace.fourierFun_copy`); for `s ≥ 0` it is the `L²` Fourier transform of the
+  `L²` function of `u` (`BesselPotentialSpace.coeFn_fourier_inclusionLp`).
 * `BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq`:
-  Plancherel's formula for the `H^s` norm.
+  Plancherel's formula for the `H^s` norm; for an `L²` function `g ∈ H^s` with `s ≥ 0`,
+  `TemperedDistribution.MemSobolev.ofReal_norm_toBesselPotentialSpace_sq` writes it with the `L²`
+  Fourier transform of `g`.
 * `BesselPotentialSpace.mul_norm_sq_le_integral_mul_norm_fourierFun_sq`,
   `BesselPotentialSpace.integral_mul_norm_fourierFun_sq_le`: a weight comparable to `⟨ξ⟩ ^ (2s)`
   defines an equivalent norm on `H^s`.
@@ -148,6 +154,41 @@ theorem fourierFun_inclusion {r : ℝ} (h : r ≤ s) (u : H^{s}(E, F)) :
     fourierFun_apply]
   congr 4
   ring
+
+/-- An element of `Hˢ` is determined by its Fourier transform. -/
+theorem ext_of_fourierFun_ae_eq {u v : H^{s}(E, F)}
+    (h : u.fourierFun =ᵐ[volume] v.fourierFun) : u = v :=
+  ext_of_fourier_toLp_ae_eq (by
+    filter_upwards [h] with ξ hξ
+    rw [← one_add_norm_sq_rpow_smul_fourierFun, hξ, one_add_norm_sq_rpow_smul_fourierFun])
+
+/-- The Fourier transform does not see the order at which an element is regarded. -/
+@[simp]
+theorem fourierFun_copy {s' : ℝ} (u : H^{s}(E, F)) (h : s = s') :
+    (u.copy s' h).fourierFun = u.fourierFun := by
+  subst h
+  funext ξ
+  rw [fourierFun_apply, fourierFun_apply, toLp_copy u rfl]
+
+/-- The Fourier transform of a finite sum, almost everywhere. -/
+theorem fourierFun_sum {ι : Type*} (S : Finset ι) (u : ι → H^{s}(E, F)) :
+    ∀ᵐ ξ ∂volume, (∑ i ∈ S, u i).fourierFun ξ = ∑ i ∈ S, (u i).fourierFun ξ := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+    filter_upwards [fourierFun_smul (0 : ℂ) (0 : H^{s}(E, F))] with ξ hξ
+    simpa using hξ
+  | insert i S hi ih =>
+    filter_upwards [fourierFun_add (u i) (∑ j ∈ S, u j), ih] with ξ h₁ h₂
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, h₁, Pi.add_apply, h₂]
+
+/-- For `s ≥ 0`, the `L²` Fourier transform of the `L²` function of `u ∈ H^s` is, almost
+everywhere, the Fourier transform `BesselPotentialSpace.fourierFun u`. -/
+theorem coeFn_fourier_inclusionLp (hs : 0 ≤ s) (u : H^{s}(E, F)) :
+    ⇑(𝓕 (inclusionLp hs u) : Lp F 2 (volume : Measure E)) =ᵐ[volume] u.fourierFun := by
+  filter_upwards [fourierFun_inclusion hs u] with ξ hξ
+  rw [← hξ, fourierFun_apply, neg_zero, zero_div, Real.rpow_zero, Complex.ofReal_one, one_smul,
+    toLp_inclusion]
 
 /-- The pointwise form of Plancherel's formula: `‖𝓕 (J^s u) ξ‖² = ⟨ξ⟩ ^ (2s) ‖𝓕 u ξ‖²`. -/
 private theorem norm_fourier_toLp_sq (u : H^{s}(E, F)) (ξ : E) :
@@ -323,7 +364,7 @@ theorem fourierFun_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
     (toBesselPotentialSpaceCLM s 2 u).fourierFun =ᵐ[volume] ⇑(𝓕 u : 𝓢(E, F)) := by
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   filter_upwards [(smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
-    (𝓕 u)).coeFn_toLp 2 volume] with ξ hξ
+    (𝓕 u)).coeFn_toLp two_ne_zero volume] with ξ hξ
   rw [fourierFun_apply, fourier_toLp_toBesselPotentialSpaceCLM, hξ,
     smulLeftCLM_apply_apply hw, smul_smul, ← Complex.ofReal_mul,
     TauCeti.one_add_norm_sq_rpow_neg_mul_rpow, Complex.ofReal_one, one_smul]
@@ -350,3 +391,27 @@ theorem mul_norm_sq_le_integral_one_add_norm_two_pi_smul_rpow_mul_norm_fourier_s
   rw [hξ]
 
 end SchwartzMap
+
+namespace TemperedDistribution.MemSobolev
+
+/-- **Plancherel's formula for an `L²` function in `H^s`**, `s ≥ 0`: its squared norm in the
+Bessel-potential space is `∫ (1 + ‖ξ‖ ^ 2) ^ s ‖𝓕 g ξ‖² dξ`, with `𝓕 g` the `L²` Fourier
+transform of `g`. -/
+theorem ofReal_norm_toBesselPotentialSpace_sq (hs : 0 ≤ s) {g : Lp F 2 (volume : Measure E)}
+    (hg : MemSobolev s 2 (g : 𝓢'(E, F))) :
+    ENNReal.ofReal (‖hg.toBesselPotentialSpace‖ ^ 2) =
+      ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
+        ‖(𝓕 g : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  set u := hg.toBesselPotentialSpace
+  have hu : BesselPotentialSpace.inclusionLp hs u = g :=
+    (BesselPotentialSpace.inclusionLp_eq_iff hs).2 hg.toBesselPotentialSpace_toDistr.symm
+  rw [BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq,
+    ofReal_integral_eq_lintegral_ofReal
+      (BesselPotentialSpace.integrable_one_add_norm_sq_rpow_mul_norm_fourierFun_sq u)
+      (.of_forall fun ξ ↦ by positivity)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [BesselPotentialSpace.coeFn_fourier_inclusionLp hs u] with ξ hξ
+  rw [hu] at hξ
+  rw [← hξ, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+end TemperedDistribution.MemSobolev

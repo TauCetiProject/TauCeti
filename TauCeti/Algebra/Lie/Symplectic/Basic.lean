@@ -36,6 +36,7 @@ matrix past `J`.
   symplectic Lie algebra is stable under transpose, and under conjugate transpose over a star
   ring.
 * `LieAlgebra.Symplectic.J_mul_mem_sp`: `J` times a symmetric matrix lies in `sp l R`.
+* `LieAlgebra.Symplectic.J_mem_sp`: `J` itself lies in `sp l R`.
 * `LieAlgebra.Symplectic.J_conj_eq_neg_transpose`: on symplectic Lie matrices, conjugation by `J`
   is negative transpose.
 * `LieAlgebra.Symplectic.jConj` and `LieAlgebra.Symplectic.symmetrize`: the linear involution
@@ -136,6 +137,10 @@ theorem conjTranspose_mem_sp [StarRing R] {X : Matrix (l ⊕ l) (l ⊕ l) R} (hX
 Hamiltonians. -/
 theorem J_mul_mem_sp {S : Matrix (l ⊕ l) (l ⊕ l) R} (hS : S.IsSymm) : J l R * S ∈ sp l R := by
   simp [transpose_mul, hS.eq, Matrix.mul_assoc, ← Matrix.mul_assoc (J l R) (J l R), J_squared]
+
+/-- **`J` is a symplectic Lie matrix**: `J = J * 1` with `1` symmetric. -/
+theorem J_mem_sp : J l R ∈ sp l R := by
+  simpa only [Matrix.mul_one] using J_mul_mem_sp (l := l) (R := R) isSymm_one
 
 /-- On the symplectic Lie algebra, conjugation by `J` is negative transpose. -/
 theorem J_conj_eq_neg_transpose {X : Matrix (l ⊕ l) (l ⊕ l) R} (hX : X ∈ sp l R) :

@@ -86,16 +86,16 @@ omit hT in
 @[simp]
 theorem fourierIrrepModel_rep_apply (n : ℤ) (x : Multiplicative (AddCircle T))
     (v : EuclideanSpace ℂ (Fin (fourierIrrepModel T n).dim)) :
-    (fourierIrrepModel T n).rep x v = fourier n (Multiplicative.toAdd x) • v := by
+    (fourierIrrepModel T n).rep x v = AddCircle.fourier n (Multiplicative.toAdd x) • v := by
   -- The carrier `EuclideanSpace ℂ (Fin (fourierIrrepModel T n).dim)` depends on the model, so
   -- `rw`/`simp` cannot unfold `fourierIrrepModel` in the goal without breaking the type of `v`
   -- (the motive is not type correct). Both steps below only unfold `fourierIrrepModel` by
   -- definition: first in the type of `v`, then in the representation applied to it.
   change EuclideanSpace ℂ (Fin 1) at v
   change ContinuousLinearEquiv.congr IrrepModel.oneDimensionalEquiv.toContinuousLinearEquiv
-    (fourierRep T n) x v = fourier n (Multiplicative.toAdd x) • v
+    (fourierRep T n) x v = AddCircle.fourier n (Multiplicative.toAdd x) • v
   rw [ContinuousLinearEquiv.congr_apply, fourierRep_apply, ← smul_eq_mul, map_smul]
-  exact congrArg (fourier n (Multiplicative.toAdd x) • ·)
+  exact congrArg (AddCircle.fourier n (Multiplicative.toAdd x) • ·)
     (LinearIsometryEquiv.apply_symm_apply IrrepModel.oneDimensionalEquiv v)
 
 /-- **The Fourier models form a skeleton of the unitary dual of the circle.** They are pairwise
@@ -165,13 +165,13 @@ theorem peterWeylFamily_fourierIrrepModel (n : ℤ) :
       congrArg (· * ⟪(fourierIrrepModel T y.1).rep x
         ((fourierIrrepModel T y.1).basis y.2.1),
         (fourierIrrepModel T y.1).basis y.2.2⟫_ℂ) hsqrt
-    _ = fourier n (Multiplicative.toAdd x) := by
+    _ = AddCircle.fourier n (Multiplicative.toAdd x) := by
       rw [one_mul, fourierIrrepModel_rep_apply, hab, inner_smul_left,
         inner_self_eq_norm_sq_to_K, (fourierIrrepModel T y.1).basis.norm_eq_one]
       norm_num
       rw [fourierPeterWeylIndexEquiv_symm_apply_fst]
-      simpa only [fourier_apply, neg_neg] using
-        (fourier_neg (n := -n) (x := Multiplicative.toAdd x)).symm
+      simpa only [AddCircle.fourier_apply, neg_neg] using
+        (AddCircle.fourier_neg (n := -n) (x := Multiplicative.toAdd x)).symm
     _ = _ := by
       symm
       convert DFunLike.congr_fun (character_fourierRep T n) x using 1
@@ -189,7 +189,7 @@ theorem coeFn_peterWeylBasis_fourier (n : ℤ) :
     (peterWeylBasis (isIrrepSkeleton_fourierIrrepModel T)
       ((fourierPeterWeylIndexEquiv T).symm n) :
         Multiplicative (AddCircle T) → ℂ) =ᵐ[haarProb (Multiplicative (AddCircle T))]
-      fun x ↦ fourier n (Multiplicative.toAdd x) := by
+      fun x ↦ AddCircle.fourier n (Multiplicative.toAdd x) := by
   rw [coe_peterWeylBasis, peterWeylFamily_fourierIrrepModel]
   filter_upwards [ContRepresentation.coeFn_characterLp (fourierRep T n)
     (continuous_fourierRep T n)] with x hx
@@ -204,14 +204,14 @@ theorem coeFn_peterWeylBasis_fourier (n : ℤ) :
 theorem compMeasurePreserving_peterWeylBasis_fourier (n : ℤ) :
     Lp.compMeasurePreserving Multiplicative.ofAdd (measurePreserving_ofAdd_haarAddCircle T)
       (peterWeylBasis (isIrrepSkeleton_fourierIrrepModel T)
-        ((fourierPeterWeylIndexEquiv T).symm n)) = fourierBasis n := by
-  rw [coe_fourierBasis]
+        ((fourierPeterWeylIndexEquiv T).symm n)) = AddCircle.fourierBasis n := by
+  rw [AddCircle.coe_fourierBasis]
   apply Lp.ext
   filter_upwards [Lp.coeFn_compMeasurePreserving
       (peterWeylBasis (isIrrepSkeleton_fourierIrrepModel T) ((fourierPeterWeylIndexEquiv T).symm n))
       (measurePreserving_ofAdd_haarAddCircle T),
     (measurePreserving_ofAdd_haarAddCircle T).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_peterWeylBasis_fourier T n), coeFn_fourierLp 2 n] with x h₁ h₂ h₃
+      (coeFn_peterWeylBasis_fourier T n), AddCircle.coeFn_fourierLp 2 n] with x h₁ h₂ h₃
   rw [h₁, h₃]
   exact h₂
 

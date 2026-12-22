@@ -135,7 +135,7 @@ theorem singularValue_eq_zero_of_rank_le {T : E →L[𝕜] F} {n : ℕ} (hT : T.
 /-- **Dimension cutoff.** If the source has rank at most `n`, then `aₙ(T) = 0`. -/
 theorem singularValue_eq_zero_of_rank_domain_le (T : E →L[𝕜] F) {n : ℕ}
     (hE : Module.rank 𝕜 E ≤ n) : T.singularValue n = 0 :=
-  singularValue_eq_zero_of_rank_le <| Cardinal.lift_le_nat_iff.mp <|
+  singularValue_eq_zero_of_rank_le <| Cardinal.lift_le_natCast_iff.mp <|
     (lift_rank_range_le (T : E →ₗ[𝕜] F)).trans (by simpa using hE)
 
 /-- **Zeroth approximation number.** `a₀(T) = ‖T‖`, since only the zero map has rank `0`. -/

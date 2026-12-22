@@ -108,8 +108,8 @@ theorem eq_zero_of_mem_kerReduction_of_nsmul_eq_zero {n : ℕ} (hn : (n : A) ∉
     {P : (C.baseChange F_u).toAffine.Point} (hP : P ∈ C.kerReduction u) (h : n • P = 0) :
     P = 0 := by
   -- `n` is a unit of the completed valuation ring
-  have hunit : IsUnit (n : O_u) := by
-    simpa using (u.isUnit_algebraMap_adicCompletionIntegers_iff (K := F) (n : A)).mpr hn
+  have hunit : IsUnit (n : O_u) :=
+    (u.isUnit_natCast_adicCompletionIntegers_iff (K := F) n).mpr hn
   set e := C.formalPointAddEquivKerReduction u
   have hQ : n • e.symm ⟨P, hP⟩ = 0 := by
     rw [← map_nsmul, AddEquiv.map_eq_zero_iff]

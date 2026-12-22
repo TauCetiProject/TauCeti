@@ -79,8 +79,9 @@ private theorem relative_flat_neighborhood [IsNoetherianRing R] [Algebra.FiniteT
   intro q' _ hqq' hcd
   have hc' : c ∉ q' := fun h ↦ hcd (q'.mul_mem_right _ h)
   have hd' : algebraMap R S d ∉ q' := fun h ↦ hcd (q'.mul_mem_left _ h)
-  have hjac : p.map (algebraMap R (Localization.AtPrime q')) ≤ Ideal.jacobson ⊥ := by
-    rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top, Ideal.map_le_iff_le_comap]
+  have hjac : p.map (algebraMap R (Localization.AtPrime q')) ≤
+      Ring.jacobson (Localization.AtPrime q') := by
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal, Ideal.map_le_iff_le_comap]
     intro r hr
     rw [Ideal.mem_comap, IsScalarTower.algebraMap_apply R S (Localization.AtPrime q'),
       IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime q') q']

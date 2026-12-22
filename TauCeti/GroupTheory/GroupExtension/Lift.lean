@@ -40,6 +40,16 @@ theorem exists_eq_inl_mul_section (e : E) :
   obtain ⟨d, hd⟩ := he
   exact ⟨d, by rw [hd, inv_mul_cancel_right]⟩
 
+/-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
+section `s` at `q` to the value of any section `s'` of the target at `β q`, up to a kernel
+element on the left. -/
+theorem exists_map_section_eq_inl_mul {K' E' Q' : Type*} [Group K'] [Group E'] [Group Q']
+    {S' : GroupExtension K' E' Q'} (s' : S'.Section) (φ : E →* E') (β : Q →* Q')
+    (hright : S'.rightHom.comp φ = β.comp S.rightHom) (q : Q) :
+    ∃ d, φ (s q) = S'.inl d * s' (β q) := by
+  obtain ⟨d, hd⟩ := s'.exists_eq_inl_mul_section (φ (s q))
+  exact ⟨d, by rwa [s.rightHom_map_section φ β hright] at hd⟩
+
 /-- Extend compatible kernel and section maps to a homomorphism on the whole extension. -/
 noncomputable def lift : E →* H := by
   classical
@@ -64,8 +74,7 @@ noncomputable def lift : E →* H := by
     let r := S.rightHom e'
     have he : e * e' = S.inl (a * S.conjAct (s q) b * factorSetFun s (q, r)) * s (q * r) := by
       rw [ha, hb]
-      simp only [q, r, map_mul, S.inl_conjAct_comm, inl_factorSetFun]
-      group
+      exact s.inl_mul_section_mul_inl_mul_section a b q r
     rw [he, hcoord]
     simp only [map_mul, S.rightHom_inl, rightHom_section, one_mul]
     rw [ha, hb, hcoord, hcoord]

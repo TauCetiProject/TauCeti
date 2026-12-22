@@ -592,7 +592,7 @@ theorem laurentCover_exact_of_isUniform :
       S₂ S₁₂ (by simp) (by simp)
       (hasDenominatorPower_denom_one P ({f, 1} : Finset A) S₁) hden₂
   rintro ⟨x₁, x₂⟩
-  simp only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.sub_apply, AddMonoidHom.comp_apply,
+  simp only [RingHom.toAddMonoidHom_eq_coe, sub_apply, AddMonoidHom.comp_apply,
     AddMonoidHom.coe_fst, AddMonoidHom.coe_ofClass, AddMonoidHom.coe_snd, sub_eq_zero]
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- a pair agreeing on `U₁ ∩ U₂` lies in the closure of the image of `A`, which is closed

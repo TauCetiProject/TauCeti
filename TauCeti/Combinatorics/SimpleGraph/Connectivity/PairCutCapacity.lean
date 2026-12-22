@@ -108,7 +108,7 @@ theorem isSubmodular_pairCutCapacity [Fintype V] [DecidableEq V] [AddCommMonoid 
   simp only [Finset.coe_union, Finset.coe_inter]
   apply p.ite_crosses_union_add_ite_crosses_inter_le (c p) ?_ S T
   induction p using Sym2.inductionOn with
-  | _ x y => simpa using hc x y
+  | _ x y => exact fun h ↦ add_nonneg (hc x y (by simpa using h)) (hc x y (by simpa using h))
 
 /-- The cut function of weights nonnegative on pairs of distinct vertices is symmetric submodular.
 Diagonal weights are unrestricted. -/

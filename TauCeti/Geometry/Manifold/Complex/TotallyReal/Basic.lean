@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.TotallyReal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
+public import TauCeti.Geometry.Manifold.Immersion.NormalSpace.Basic
+public import TauCeti.LinearAlgebra.TotallyReal.Normal
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -26,6 +30,10 @@ assumes half-dimensionality or a nonempty source.
 * `IsTotallyRealEmbedding`: a native `C^n` embedding with maximal totally real tangent images.
 * `IsMaximalTotallyRealMap.mfderiv_injective`: half-dimensionality forces immersion pointwise;
   `IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective` reads this in extended charts.
+* `IsMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv`: the tangent images, read with the
+  fibre endomorphisms of an almost complex structure.
+* `IsMaximalTotallyRealMap.tangentEquivNormalSpace`: for a maximal totally real immersion, the
+  identification `v ↦ [A df_x v]` of each tangent space with the normal space.
 * `isTotallyRealEmbedding_of_contMDiff`: construct embeddings without supplying immersion.
 * `SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isTotallyRealEmbedding`: the pointwise tame
   comparison with an independently supplied `C^n` embedding.
@@ -108,6 +116,54 @@ theorem IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective
     Function.Injective (fderiv ℝ (writtenInExtChartAt I' I x₀ f) (extChartAt I' x₀ x₀)) := by
   rw [writtenInExtChartAt, ← hf.mfderiv_eq_fderiv_extChartAt_conj rfl]
   exact h.mfderiv_injective hdim x₀
+
+/-- For an almost complex structure `J`, every tangent image of a maximal totally real map is
+maximal totally real for the fibre endomorphism of `J`. -/
+theorem IsMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv [IsManifold I ∞ M] {n : ℕ∞}
+    {J : ContMDiffAlmostComplexStructure I n M}
+    (h : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f) (x : N) :
+    IsMaximalTotallyReal (J.toEndomorphism (f x)).toLinearMap
+      (LinearMap.range (mfderiv I' I f x).toLinearMap) := by
+  simpa using isMaximalTotallyRealMap_iff.1 h x
+
+/-- **The tangent space of a maximal totally real immersion is its normal space.** For an
+immersion `f` whose tangent images are maximal totally real for `A`, the identification
+`v ↦ [A df_x v]` of the tangent space `T_x N` with the normal space `T_{f x} M ⧸ df_x(T_x N)`
+(`TauCeti.IsMaximalTotallyRealMap.tangentEquivNormalSpace_apply`). It is the differential
+`T_x N ≃ range (df_x)` followed by the normal identification of the maximal totally real subspace
+`range (df_x)` (`TauCeti.IsMaximalTotallyReal.normalEquiv`). -/
+def IsMaximalTotallyRealMap.tangentEquivNormalSpace [FiniteDimensional ℝ F] {n : ℕ∞ω}
+    (h : IsMaximalTotallyRealMap I' I A f) (hf : IsImmersion I' I n f) (hn : n ≠ 0) (x : N) :
+    TangentSpace I' x ≃L[ℝ] hf.NormalSpace x hn :=
+  let e : TangentSpace I' x ≃ₗ[ℝ] hf.NormalSpace x hn :=
+    (hf.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
+      (IsMaximalTotallyReal.normalEquiv (L := hf.tangentRange x hn)
+        (by exact isMaximalTotallyRealMap_iff.1 h x) ((A (f x)).injective_domRestrict _))
+  e.toContinuousLinearEquiv
+
+/-- The identification of the tangent and normal spaces is the composite of the differential
+`T_x N ≃ range (df_x)` with the normal identification `range (df_x) ≃ N_x` of the maximal totally
+real subspace `range (df_x)`. -/
+theorem IsMaximalTotallyRealMap.toLinearEquiv_tangentEquivNormalSpace [FiniteDimensional ℝ F]
+    {n : ℕ∞ω} (h : IsMaximalTotallyRealMap I' I A f) (hf : IsImmersion I' I n f) (hn : n ≠ 0)
+    (x : N) :
+    (h.tangentEquivNormalSpace hf hn x).toLinearEquiv =
+      (hf.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
+        (IsMaximalTotallyReal.normalEquiv (L := hf.tangentRange x hn)
+          (by exact isMaximalTotallyRealMap_iff.1 h x) ((A (f x)).injective_domRestrict _)) :=
+  LinearEquiv.toLinearEquiv_toContinuousLinearEquiv _
+
+/-- The identification of the tangent and normal spaces sends `v` to the normal class of
+`A df_x v`. -/
+@[simp]
+theorem IsMaximalTotallyRealMap.tangentEquivNormalSpace_apply [FiniteDimensional ℝ F] {n : ℕ∞ω}
+    (h : IsMaximalTotallyRealMap I' I A f) (hf : IsImmersion I' I n f) (hn : n ≠ 0) (x : N)
+    (v : TangentSpace I' x) :
+    h.tangentEquivNormalSpace hf hn x v = hf.normalClass x hn (A (f x) (mfderiv I' I f x v)) := by
+  rw [← ContinuousLinearEquiv.coe_toLinearEquiv, h.toLinearEquiv_tangentEquivNormalSpace]
+  refine (IsMaximalTotallyReal.normalEquiv_apply _ _ _).trans ?_
+  rw [hf.normalClass_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+    hf.coe_tangentSpaceEquivTangentRange_apply]
 
 /-- A totally real `C^n` embedding has half the ambient dimension, and its tangent images are
 maximal totally real. The structure field imposes no regularity on the almost complex field. -/
@@ -211,8 +267,8 @@ images. -/
 theorem _root_.Diffeomorph.isMaximalTotallyRealMap_comp_diffeomorph_iff
     (φ : P ≃ₘ^n⟮I', I'⟯ N) (hn : n ≠ 0) :
     IsMaximalTotallyRealMap I' I A (f ∘ φ) ↔ IsMaximalTotallyRealMap I' I A f := by
-  simp only [isMaximalTotallyRealMap_iff, φ.range_mfderiv_comp_diffeomorph hn,
-    Function.comp_apply]
+  simp only [isMaximalTotallyRealMap_iff,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -249,6 +305,14 @@ theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap_of
   intro x
   have hx := (SmoothTwoForm.IsNondegenerate.isLagrangianMap_iff_forall).1 h x
   exact hx.isMaximalTotallyReal_of_tames (htame x)
+
+omit [FiniteDimensional ℝ F] in
+/-- A Lagrangian tangent image is maximal totally real for every smooth almost complex structure
+tamed by the ambient form. -/
+theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap
+    (h : hσ.IsLagrangianMap I' f) {J : SmoothAlmostComplexStructure I M} (htame : σ.Tames J) :
+    IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f :=
+  h.isMaximalTotallyRealMap_of_tames fun x ↦ hσ.tames_iff.1 htame (f x)
 
 /-- A half-dimensional `C^n` embedding with Lagrangian tangent images is totally real for
 any pointwise field tame along the image. This allows arbitrary finite embedding regularity. -/

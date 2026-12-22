@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 public import TauCeti.GroupTheory.GroupAlgGeom.Twist
 public import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.Discrimination
 

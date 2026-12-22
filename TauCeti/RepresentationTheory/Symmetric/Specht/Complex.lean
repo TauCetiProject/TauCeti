@@ -78,11 +78,6 @@ open scoped MonoidAlgebra
 
 variable {n : ℕ}
 
-/-- The order of `Sₙ` is invertible in `ℂ`, which is what puts the complex Specht modules in the
-scope of the character-orthogonality machinery. -/
-private noncomputable instance : Invertible ((Nat.card (Equiv.Perm (Fin n)) : ℂ)) :=
-  invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-
 /-! ### The complex Specht module -/
 
 /-- **The complex Specht module** `ℂ ⊗_ℚ S^μ`, the scalar extension of the rational Specht module

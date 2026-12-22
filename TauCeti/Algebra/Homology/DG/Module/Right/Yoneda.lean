@@ -278,7 +278,7 @@ noncomputable def dgYonedaEmbedding :
       rw [DGRightModuleCat.dgDifferential_eq]
       refine Subtype.ext (LinearMap.ext fun x ↦ ?_)
       rw [dgRightModuleCochains.differential_apply]
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [dgYonedaEmbeddingHomEquiv_apply, dgYonedaEmbeddingHomEquiv_apply,
         dgYonedaEmbeddingHomEquiv_apply, DGSingleObj.dgHomEquiv_dgDifferential,
         h.leibniz (DGSingleObj.dgHomEquiv X Y n f).property x, add_sub_cancel_right])
@@ -286,7 +286,7 @@ noncomputable def dgYonedaEmbedding :
       apply (DGRightModuleCat.dgHomLinearEquivCochains _ _ 0).injective
       rw [DGRightModuleCat.dgId_eq]
       refine Subtype.ext (LinearMap.ext fun x ↦ ?_)
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [dgYonedaEmbeddingHomEquiv_apply, DGSingleObj.dgHomEquiv_dgId, one_mul,
         dgRightModuleCochains.id_apply])
     (fun {X Y Z p q n} f g hpq ↦ by
@@ -294,7 +294,7 @@ noncomputable def dgYonedaEmbedding :
       apply (DGRightModuleCat.dgHomLinearEquivCochains _ _ n).injective
       rw [DGRightModuleCat.dgComp_eq]
       refine Subtype.ext (LinearMap.ext fun x ↦ ?_)
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [dgYonedaEmbeddingHomEquiv_apply, DGSingleObj.dgHomEquiv_dgComp, Units.smul_def,
         Units.smul_def, Submodule.coe_smul_of_tower, LinearMap.smul_apply,
         dgRightModuleCochains.comp_apply, dgYonedaEmbeddingHomEquiv_apply,

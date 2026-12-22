@@ -247,20 +247,13 @@ theorem inscribedPerimeter_eq_iff_of_forall_norm_eq [NormedSpace ℝ F] [StrictC
     rw [← sub_eq_add_neg, hk, norm_neg, h, h, two_mul]
   · rw [hk, ← neg_add', norm_neg, ← two_smul ℝ, norm_smul, h, Real.norm_two]
 
-/-- The perimeter of an inscribed triangle is the sum of its three sides. -/
-theorem inscribedPerimeter_three (χ : α → F) (s : ZMod 3 → α) :
-    inscribedPerimeter χ s =
-      ‖χ (s 1) - χ (s 0)‖ + ‖χ (s 2) - χ (s 1)‖ + ‖χ (s 0) - χ (s 2)‖ := by
-  rw [inscribedPerimeter_def, show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} by decide]
-  simp +decide [add_assoc, one_add_one_eq_two, show (2 : ZMod 3) + 1 = 0 by decide]
-
 variable [InnerProductSpace ℝ F]
 
 /-- The squared perimeter of a triangle is at most three times the sum of its squared sides. -/
 private theorem sq_inscribedPerimeter_three_le (χ : α → F) (s : ZMod 3 → α) :
     inscribedPerimeter χ s ^ 2 ≤ 3 * (3 * (‖χ (s 0)‖ ^ 2 + ‖χ (s 1)‖ ^ 2 + ‖χ (s 2)‖ ^ 2) -
       ‖χ (s 0) + χ (s 1) + χ (s 2)‖ ^ 2) := by
-  rw [inscribedPerimeter_three, ← norm_sub_sq_add_norm_sub_sq_add_norm_sub_sq]
+  rw [inscribedPerimeter_zmod_three, ← norm_sub_sq_add_norm_sub_sq_add_norm_sub_sq]
   nlinarith [sq_nonneg (‖χ (s 1) - χ (s 0)‖ - ‖χ (s 2) - χ (s 1)‖),
     sq_nonneg (‖χ (s 2) - χ (s 1)‖ - ‖χ (s 0) - χ (s 2)‖),
     sq_nonneg (‖χ (s 0) - χ (s 2)‖ - ‖χ (s 1) - χ (s 0)‖)]
@@ -291,7 +284,7 @@ theorem inscribedPerimeter_eq_three_mul_sqrt_three_iff (h : ∀ t, ‖χ t‖ = 
     rw [← norm_eq_zero, ← sq_eq_zero_iff]
     linarith [sq_nonneg ‖χ (s 0) + χ (s 1) + χ (s 2)‖]
   · intro h0
-    rw [inscribedPerimeter_three,
+    rw [inscribedPerimeter_zmod_three,
       norm_sub_eq_sqrt_three_mul_of_add_add_eq_zero (h _) (h _) (h _) h0,
       norm_sub_eq_sqrt_three_mul_of_add_add_eq_zero (h _) (h _) (h (s 0)) (by rw [← h0]; abel),
       norm_sub_eq_sqrt_three_mul_of_add_add_eq_zero (h _) (h _) (h (s 1)) (by rw [← h0]; abel)]

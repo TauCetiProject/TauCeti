@@ -120,11 +120,11 @@ theorem ncard_primesOver_congr (e : S ≃ₐ[R] T) (p : Ideal R) :
     fun Q hQ ↦ ⟨Q.comap e.symm, ?_, ?_⟩
   · have := hQ.1
     have := hQ.2
-    exact ⟨inferInstance, inferInstance⟩
-  · exact comap_injective_of_surjective e e.surjective h
+    exact ⟨inferInstance, comap_liesOver Q p (e : S →ₐ[R] T)⟩
+  · exact comap_injective_of_surjective (e : S →+* T) e.surjective h
   · have := hQ.1
     have := hQ.2
-    exact ⟨inferInstance, inferInstance⟩
+    exact ⟨inferInstance, comap_liesOver Q p (e.symm : T →ₐ[R] S)⟩
   · ext x
     simp
 

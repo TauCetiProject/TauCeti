@@ -10,8 +10,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -34,7 +35,19 @@ with `C^k` inverse agrees near each point of its source with such a global homeo
 (`OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor`). This replaces a local
 diffeomorphism near a point by a global diffeomorphism all of whose derivatives are invertible, for
 instance to apply a change of variables stated for diffeomorphisms of the whole space to the
-transition maps of the charts of a manifold. Mathlib's
+transition maps of the charts of a manifold.
+
+The same construction applies to a family `f (·, p)` of maps that is `C^k` jointly in the point
+and a parameter `p` in a finite-dimensional space: near `(x₀, p₀)` it agrees with a family of
+homeomorphisms `g p`, `C^k` jointly in `(x, p)`, whose derivatives all stay within
+`‖A⁻¹‖⁻¹ / 2` of the partial derivative `A` of `f (·, p₀)` at `x₀`
+(`ContDiffOn.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le`). Their inverses are
+jointly continuous, since maps approximating one linear equivalence are uniformly antilipschitz
+(`Continuous.symm_of_forall_approximatesLinearOn`). This reads families of local changes of
+coordinates, such as the chart transition maps of a smooth group action, as families of global
+diffeomorphisms.
+
+Mathlib's
 `ApproximatesLinearOn.exists_homeomorph_extension` extends a map approximating a linear equivalence
 to a homeomorphism by a Lipschitz extension; the cutoff construction here keeps the extension `C^k`.
 -/
@@ -175,12 +188,87 @@ theorem OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor
   obtain ⟨κ', hκ'c, hκ'κ, hκ'd⟩ := hκ.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le
     κ.open_source hk hx₀ hA.symm
   obtain ⟨N, hN, hNo, hx₀N⟩ := _root_.eventually_nhds_iff.1 (hκ'κ.and (κ.open_source.mem_nhds hx₀))
-  refine ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, fun y ↦ ?_, fun x y ↦ ?_,
-    fun y hy ↦ (hN y hy).1⟩
-  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hκ'd y))
-  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact norm_hadamardFactor_sub_le (hκ'c.continuous_fderiv (by exact_mod_cast hk')).continuousOn
-      fun z _ ↦ by exact_mod_cast hκ'd z
+  obtain ⟨hκ'u, hκ'Φ⟩ :=
+    (hκ'c.of_le (by exact_mod_cast hk)).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le
+      hκ'd
+  exact ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, hκ'u, hκ'Φ, fun y hy ↦ (hN y hy).1⟩
+
+/-! ### Families of local diffeomorphisms -/
+
+/-- **A family of local diffeomorphisms agrees near a point with a family of global
+homeomorphisms.** Let `f : E × P → F` be `C^k` (`k ≥ 1`) on an open set `U` of `E × P`, with
+`(x₀, p₀) ∈ U`, such that the partial derivative `A` of `x ↦ f (x, p₀)` at `x₀` is invertible. Then
+`f` agrees near `(x₀, p₀)` with `(x, p) ↦ g p x` for a family of homeomorphisms `g p : E ≃ₜ F` that
+is `C^k` jointly in `(x, p)`, whose inverses are jointly continuous, and whose derivatives stay
+within `‖A⁻¹‖⁻¹ / 2` of `A` everywhere, so that all of them are invertible
+(`ContinuousLinearMap.isInvertible_of_norm_sub_le_half`). This is the parametric form of
+`ContDiffOn.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le`. -/
+theorem ContDiffOn.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {f : E × P → F}
+    {U : Set (E × P)} {k : ℕ∞} (hf : ContDiffOn ℝ k f U) (hU : IsOpen U) (hk : 1 ≤ k) {x₀ : E}
+    {p₀ : P} (h₀ : (x₀, p₀) ∈ U) {A : E ≃L[ℝ] F} (hA : fderiv ℝ (fun x ↦ f (x, p₀)) x₀ = A) :
+    ∃ g : P → E ≃ₜ F, ContDiff ℝ k (fun q : E × P ↦ g q.2 q.1) ∧
+      Continuous (fun q : F × P ↦ (g q.2).symm q.1) ∧
+      (fun q : E × P ↦ g q.2 q.1) =ᶠ[𝓝 (x₀, p₀)] f ∧
+      ∀ p x, ‖fderiv ℝ (g p) x - A‖₊ ≤ ‖(A.symm : F →L[ℝ] E)‖₊⁻¹ / 2 := by
+  rcases A.subsingleton_or_nnNorm_symm_pos with hE | hpos
+  · have : Subsingleton F := A.toEquiv.symm.subsingleton
+    refine ⟨fun _ ↦ A.toHomeomorph, A.contDiff.comp contDiff_fst,
+      (A.symm.continuous.comp continuous_fst), .of_forall fun q ↦ Subsingleton.elim _ _,
+      fun p x ↦ ?_⟩
+    rw [Subsingleton.elim (fderiv ℝ _ x - _) 0, nnNorm_zero]
+    exact zero_le
+  set c : ℝ≥0 := ‖(A.symm : F →L[ℝ] E)‖₊⁻¹ / 2
+  have hc : c < ‖(A.symm : F →L[ℝ] E)‖₊⁻¹ := NNReal.half_lt_self (inv_pos.2 hpos).ne'
+  have hk' : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
+  obtain ⟨G, hG, hGf, hGd⟩ := hf.exists_contDiff_eventuallyEq_norm_fderiv_sub_le hU hk h₀
+    (ε := c) (NNReal.coe_pos.2 (half_pos (inv_pos.2 hpos)))
+  -- The partial derivatives in the first variable are the derivatives composed with `inl`.
+  have hf₀ : fderiv ℝ f (x₀, p₀) ∘L ContinuousLinearMap.inl ℝ E P = A := by
+    rw [← hA, TauCeti.fderiv_slice_left ((hf.differentiableOn hk' _ h₀).differentiableAt
+      (hU.mem_nhds h₀))]
+  have hGd' : ∀ p x, ‖fderiv ℝ (fun x ↦ G (x, p)) x - A‖₊ ≤ c := fun p x ↦ by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, TauCeti.fderiv_slice_left (hG.differentiable hk' (x, p)),
+      ← hf₀, ← ContinuousLinearMap.sub_comp]
+    have hinl := mul_le_mul (hGd (x, p)) (ContinuousLinearMap.norm_inl_le_one ℝ E P)
+      (norm_nonneg _) (NNReal.coe_nonneg c)
+    rw [mul_one] at hinl
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans hinl
+  have happrox : ∀ p, ApproximatesLinearOn (fun x ↦ G (x, p)) (A : E →L[ℝ] F) univ c :=
+    fun p ↦ convex_univ.approximatesLinearOn_of_nnnorm_fderiv_sub_le
+      (fun x _ ↦ (hG.differentiable hk' _).comp x (differentiableAt_id.prodMk
+        (differentiableAt_const p))) fun x _ ↦ hGd' p x
+  set g : P → E ≃ₜ F := fun p ↦ (happrox p).toHomeomorph _ (.inr hc)
+  -- By definition, `toHomeomorph` coerces to the map it is built from (through
+  -- `toOpenPartialHomeomorph`, whose coercion lemma `toOpenPartialHomeomorph_coe` is `rfl`).
+  have hgG : (fun q : E × P ↦ g q.2 q.1) = G := rfl
+  exact ⟨g, hgG ▸ hG,
+    (hgG ▸ hG.continuous).symm_of_forall_approximatesLinearOn happrox hc,
+    hgG ▸ hGf, hGd'⟩
+
+/-- **A family of local diffeomorphisms agrees near a point with a family of global
+diffeomorphisms with invertible averaged derivatives.** Let `f : E × P → E` be `C^k` (`k ≥ 1`) on
+an open set `U`, with `(x₀, p₀) ∈ U` and an invertible partial derivative of `x ↦ f (x, p₀)` at
+`x₀`. Then there are open neighbourhoods `N` of `x₀` and `O` of `p₀` and a family of
+homeomorphisms `g p` of `E`, `C^k` jointly in `(x, p)` with jointly continuous inverses, such that
+`g p = f (·, p)` on `N` for `p ∈ O`, and all derivatives and Hadamard factors
+`∫₀¹ D(g p)(y + t (x - y)) dt` of every `g p` are invertible. This is the parametric form of
+`OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor`. -/
+theorem ContDiffOn.exists_isOpen_eqOn_homeomorph_family_isUnit_hadamardFactor {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {f : E × P → E}
+    {U : Set (E × P)} {k : ℕ∞} (hf : ContDiffOn ℝ k f U) (hU : IsOpen U) (hk : 1 ≤ k) {x₀ : E}
+    {p₀ : P} (h₀ : (x₀, p₀) ∈ U) (hA : IsUnit (fderiv ℝ (fun x ↦ f (x, p₀)) x₀)) :
+    ∃ N : Set E, IsOpen N ∧ x₀ ∈ N ∧ ∃ O : Set P, IsOpen O ∧ p₀ ∈ O ∧
+      ∃ g : P → E ≃ₜ E, ContDiff ℝ k (fun q : E × P ↦ g q.2 q.1) ∧
+        Continuous (fun q : E × P ↦ (g q.2).symm q.1) ∧ (∀ p y, IsUnit (fderiv ℝ (g p) y)) ∧
+        (∀ p x y, IsUnit (hadamardFactor (g p) y x)) ∧ ∀ p ∈ O, ∀ x ∈ N, g p x = f (x, p) := by
+  obtain ⟨A, hA⟩ := ContinuousLinearMap.isInvertible_iff_isUnit.2 hA
+  obtain ⟨g, hgc, hgs, hgf, hgd⟩ :=
+    hf.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le hU hk h₀ hA.symm
+  obtain ⟨N, O, hN, hx₀, hO, hp₀, hNO⟩ := mem_nhds_prod_iff'.1 hgf
+  have hg (p : P) : ContDiff ℝ k (g p) := hgc.comp (contDiff_id.prodMk contDiff_const)
+  have hgu (p : P) :=
+    ((hg p).of_le (by exact_mod_cast hk)).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le
+      (hgd p)
+  exact ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, fun p ↦ (hgu p).1, fun p ↦ (hgu p).2,
+    fun p hp x hx ↦ hNO (mk_mem_prod hx hp)⟩

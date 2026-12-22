@@ -162,6 +162,7 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G}
 
 include hScalar
 
+omit [Nontrivial A] in
 /-- The construction behind `TauCeti.exists_isProjectiveInertiaExtension`: from a projective
 extension `ρ₀` of `A` to its inertia group, choose coset representatives `s t` and put
 `ρ t = ρ₀ (s t) ∘ A (m t)`. The result is a family of linear automorphisms of `A` that is `1`

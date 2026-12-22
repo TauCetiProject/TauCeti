@@ -28,6 +28,8 @@ assumed.
 ## Main declarations
 
 * `TauCeti.HasWeakLineDerivOn.comm`: weak derivatives in two directions commute.
+* `TauCeti.HasWeakFDerivOn.ae_flip_eq`: a second weak Fréchet derivative is almost everywhere a
+  symmetric bilinear map.
 * `TauCeti.HasWeakLineDerivOn.integral_inner_lineDeriv_comm`: the distributional symmetry of
   mixed partials, tested against vector-valued test functions.
 -/
@@ -62,6 +64,24 @@ theorem HasWeakLineDerivOn.comm (h₁ : HasWeakLineDerivOn μ Ω u u₁ v)
     _ = ∫ x, lineDeriv ℝ (φ : E → ℝ) x w • u₁ x ∂μ := by
         simp only [TestFunction.lineDerivOp_apply]
     _ = -∫ x, (φ : E → ℝ) x • u₁₂ x ∂μ := h₁₂.integral_lineDeriv_smul_eq_neg_integral_smul φ
+
+/-- **Second weak derivatives are symmetric.** If `u` has a weak derivative `U` on `Ω` and `U` has
+a weak derivative `V`, then for almost every `x ∈ Ω` the bilinear map `V x` is symmetric:
+`V x v w = V x w v` for all `v` and `w`. -/
+theorem HasWeakFDerivOn.ae_flip_eq [FiniteDimensional ℝ E] [BorelSpace E] {U : E → E →L[ℝ] F}
+    {V : E → E →L[ℝ] E →L[ℝ] F} (hu : HasWeakFDerivOn μ Ω u U) (hU : HasWeakFDerivOn μ Ω U V) :
+    ∀ᵐ x ∂μ.restrict Ω, (V x).flip = V x := by
+  have := hu.completeSpace
+  have hcomm (v w : E) : (fun x ↦ V x w v) =ᵐ[μ.restrict Ω] fun x ↦ V x v w :=
+    ((hu.hasWeakLineDerivOn v).comm
+      ((hU.clm_comp (ContinuousLinearMap.apply ℝ F v)).hasWeakLineDerivOn w)
+      (hu.hasWeakLineDerivOn w)).ae_eq
+      ((hU.clm_comp (ContinuousLinearMap.apply ℝ F w)).hasWeakLineDerivOn v)
+  let b := Module.finBasis ℝ E
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ hcomm (b i) (b j)] with x hx
+  refine ContinuousLinearMap.coe_injective (b.ext fun i ↦ ?_)
+  refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
+  simpa using (hx j i).symm
 
 section Inner
 

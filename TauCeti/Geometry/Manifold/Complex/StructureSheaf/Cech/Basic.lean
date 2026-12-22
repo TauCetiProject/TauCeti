@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 
 /-!
 # Pointwise holomorphic Čech identities

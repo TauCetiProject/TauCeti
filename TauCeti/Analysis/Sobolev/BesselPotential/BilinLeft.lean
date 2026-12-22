@@ -100,11 +100,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **Multiplication by a function with bounded derivatives is bounded on `H^s`.** Let `N` be a
 natural number with `|s| < N`. There is `C` with the following property. Let `g` be a scalar
-function of temperate growth whose derivatives of order at most `N` are bounded by `M`. Then for
-every `u ∈ H^s(E, H)` the product `g u` lies in `H^s(E, H)`, with `‖g u‖ ≤ C M ‖u‖`. -/
+function whose derivatives of order at most `N` are bounded by `M`. Then for every
+`u ∈ H^s(E, H)` the product `g u` lies in `H^s(E, H)`, with `‖g u‖ ≤ C M ‖u‖`. -/
 theorem exists_toDistr_eq_smulLeftCLM_and_norm_le {s : ℝ} {N : ℕ} (hN : |s| < N) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {g : E → ℂ} {M : ℝ}, g.HasTemperateGrowth →
-      (∀ n ≤ N, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ M) → ∀ u : H^{s}(E, H),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {g : E → ℂ} {M : ℝ}, (∀ n ≤ N, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ M) →
+      ∀ u : H^{s}(E, H),
       ∃ v : H^{s}(E, H), v.toDistr = smulLeftCLM H g u.toDistr ∧ ‖v‖ ≤ C * M * ‖u‖ := by
   -- Transport the Besov multiplier theorem along `B^s_{2,2} ≃ H^s`.
   let e := BesovSpace.besselPotentialSpaceEquiv H (default : ContDiffBump (0 : E)) s
@@ -112,8 +112,8 @@ theorem exists_toDistr_eq_smulLeftCLM_and_norm_le {s : ℝ} {N : ℕ} (hN : |s| 
     BesovSpace.exists_toDistr_eq_smulLeftCLM_and_norm_le (F := H) (default : ContDiffBump (0 : E))
       hN
   refine ⟨‖e.toContinuousLinearMap‖ * C * ‖e.symm.toContinuousLinearMap‖,
-    mul_nonneg (mul_nonneg (norm_nonneg _) hC) (norm_nonneg _), fun {g M} hg hgM u ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hmul hg hgM (p := 2) (q := 2) (e.symm u)
+    mul_nonneg (mul_nonneg (norm_nonneg _) hC) (norm_nonneg _), fun {g M} hgM u ↦ ?_⟩
+  obtain ⟨w, hw, hwn⟩ := hmul hgM (p := 2) (q := 2) (e.symm u)
   have hM := (nonneg_and_norm_le_of_norm_iteratedFDeriv_le hgM).1
   refine ⟨e w, ?_, ?_⟩
   · rw [BesovSpace.toDistr_besselPotentialSpaceEquiv, hw,
@@ -171,7 +171,7 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_bilinLeftCLM_le (s : ℝ) 
       ∀ n ≤ N, ∀ x, ‖iteratedFDeriv ℝ n (fun x ↦ b.repr (g x) k) x‖ ≤ ‖c k‖ * M :=
     (c k).norm_iteratedFDeriv_comp_left_le_of_forall_le (hg.1.of_le (mod_cast le_top)) hgM
   set U := SchwartzMap.toBesselPotentialSpaceCLM s 2 u
-  choose v hv hvn using fun k ↦ hmul (hg.basis_repr b k) (hgkM k) (postcomp E s 2 (B.flip (b k)) U)
+  choose v hv hvn using fun k ↦ hmul (hgkM k) (postcomp E s 2 (B.flip (b k)) U)
   -- Since `‖B.flip bₖ‖ ≤ ‖B‖ ‖bₖ‖`, the `k`-th term has norm at most `C₀ ‖c k‖ M ‖B‖ ‖bₖ‖ ‖U‖`.
   have hterm (k : Fin (Module.finrank ℂ G)) :
       ‖v k‖ ≤ C₀ * (‖c k‖ * ‖b k‖) * ‖B‖ * M * ‖U‖ := by
@@ -231,7 +231,7 @@ theorem toDistr_bilinLeftCLM_lsmul_flip {g : E → ℂ} (hg : g.HasTemperateGrow
   -- property by construction, on the dense subspace of Schwartz functions.
   let e := BesovSpace.besselPotentialSpaceEquiv K (default : ContDiffBump (0 : E)) s
   have h : bilinLeftCLM s (ContinuousLinearMap.lsmul ℂ ℂ).flip hg =
-      e.toContinuousLinearMap ∘L BesovSpace.smulLeftCLM K _ s 2 2 g hg hbd ∘L
+      e.toContinuousLinearMap ∘L BesovSpace.smulLeftCLM K _ s 2 2 g hbd ∘L
         e.symm.toContinuousLinearMap := by
     refine continuousLinearMap_ext ENNReal.ofNat_ne_top fun v ↦ ext ?_
     simp [bilinLeftCLM_toBesselPotentialSpaceCLM s _ hg hbd, e,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Hexacode.D4
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.GlueAlphabet.Quaternary
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The glue code of `D₄⁶` is the hexacode
@@ -161,7 +162,7 @@ private theorem closure_scaled_generators_eq_code :
     AddSubgroup.closure ((fun d j ↦ ![ω, ω, 1, ω ^ 2, ω ^ 2, 1] j * ![0, ω, 1, ω ^ 2] (d j)) ''
       insert ![2, 2, 2, 2, 2, 2] d4SixPrintedDigits) = (Hexacode.code ω).toAddSubgroup := by
   have h2 := two_eq_zero_of_natCard_eq_four hF
-  have h3 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have h3 := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   set v : (Fin 6 → Fin 4) → Fin 6 → F :=
     fun d j ↦ ![ω, ω, 1, ω ^ 2, ω ^ 2, 1] j * ![0, ω, 1, ω ^ 2] (d j) with hv
   apply le_antisymm
@@ -302,7 +303,7 @@ theorem natCard_d4SixGlueSubgroup : Nat.card d4SixGlueSubgroup = 64 := by
 its order `64` squares to the order `4⁶` of the module of glue words. -/
 theorem isLagrangian_d4SixGlueSubgroup : d4SixGlueModule.IsLagrangian d4SixGlueSubgroup := by
   have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 (by decide)
-  rw [← FiniteQuadraticModule.Isometry.isLagrangian_map_iff _
+  rw [← FiniteQuadraticModule.Isometry.isLagrangian_map_iff
       (d4SixHexacodeIsometry hF Hexacode.omega_sq_add_omega_add_one),
     map_d4SixGlueSubgroup_d4SixHexacodeIsometry]
   exact Hexacode.isLagrangian_typeD4 hF Hexacode.omega_sq_add_omega_add_one

@@ -9,8 +9,12 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A fundamental annulus for the quotient by powers of a contracting unit
@@ -37,10 +41,15 @@ Over an ultrametric field the quotient `Kˣ ⧸ q^ℤ` has infinitely many squar
 (`infinite_range_sq_quotient_zpowers`), as the classes of the norm-one units `1 - qᵏ` show. This
 is the room needed to move a triple of points of the Tate curve into general position.
 
+The powers of a unit of norm different from one form a discrete subgroup of the units:
+the open annulus between the norms of the unit and its inverse singles out the identity.
+
 In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
 relatively compact subgroup of the units exactly when `‖u‖ = 1`
 (`isCompact_closure_zpowers_iff_norm_eq_one`). Both positive and negative powers matter: the
-positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not.
+positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not. More generally,
+a monoid homomorphism into the units has relatively compact image exactly when every value has
+norm one (`isCompact_closure_range_iff_norm_eq_one`).
 -/
 
 public section
@@ -185,18 +194,25 @@ theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
     · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hgt
       exact (hb n).not_gt (by simpa using hn)
   · intro hu
-    -- The units of norm one form a compact set: their values form the unit sphere of `K`.
-    have hS : IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
-      rw [Units.isEmbedding_val₀.isCompact_iff]
-      convert isCompact_sphere (0 : K) 1 using 1
-      ext x
-      refine ⟨?_, fun hx ↦ ⟨Units.mk0 x (norm_ne_zero_iff.mp ?_), by simpa using hx, rfl⟩⟩
-      · rintro ⟨y, hy, rfl⟩
-        simpa using hy
-      · simp_all
-    refine hS.closure_of_subset ?_
+    refine isCompact_setOf_norm_val_eq_one.closure_of_subset ?_
     rintro _ ⟨n, rfl⟩
     simp [Units.val_zpow_eq_zpow_val, norm_zpow, hu]
+
+/-- A homomorphism into the units of a proper normed division ring has relatively compact
+image exactly when every value has norm one. -/
+theorem isCompact_closure_range_iff_norm_eq_one [ProperSpace K] {G F : Type*} [Monoid G]
+    [FunLike F G Kˣ] [MonoidHomClass F G Kˣ] (χ : F) :
+    IsCompact (closure (Set.range χ)) ↔ ∀ g, ‖(χ g : K)‖ = 1 := by
+  constructor
+  · intro h g
+    apply (isCompact_closure_zpowers_iff_norm_eq_one (χ g)).mp
+    apply (h.union (h.image continuous_inv)).closure_of_subset
+    rintro _ ⟨n, rfl⟩
+    obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
+    · exact Or.inl (subset_closure ⟨g ^ k, by simp⟩)
+    · exact Or.inr ⟨(χ g) ^ k, subset_closure ⟨g ^ k, map_pow χ g k⟩, by simp⟩
+  · intro h
+    exact isCompact_setOf_norm_val_eq_one.closure_of_subset (by rintro _ ⟨g, rfl⟩; exact h g)
 
 /-- Over an ultrametric field, the quotient `Kˣ ⧸ q^ℤ` by the powers of a unit with `‖q‖ < 1` has
 infinitely many squares. -/
@@ -229,5 +245,40 @@ theorem infinite_range_sq_quotient_zpowers {K : Type*} [NormedField K] [IsUltram
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (congrArg Units.val h) with h' | h'
   · exact Or.inl (Units.ext h')
   · exact Or.inr (Units.ext h')
+
+/-- The integer powers of a unit of norm different from one form a discrete subgroup. -/
+theorem discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivisionRing K]
+    {q : Kˣ} (hq : ‖(q : K)‖ ≠ 1) : DiscreteTopology (Subgroup.zpowers q) := by
+  obtain ⟨d, hd, heq⟩ := exists_one_lt_norm_zpowers_eq hq
+  rw [← heq]
+  let r := ‖(d : K)‖
+  have hmono : StrictMono fun n : ℤ ↦ r ^ n := zpow_right_strictMono₀ hd
+  refine discreteTopology_of_isOpen_singleton_one ?_
+  have hc : Continuous fun x : Subgroup.zpowers d ↦ ‖((x : Kˣ) : K)‖ :=
+    (Units.continuous_val.comp continuous_subtypeVal).norm
+  convert (isOpen_Ioo (a := r⁻¹) (b := r)).preimage hc using 1
+  ext x
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp x.property
+  have he : ‖((x : Kˣ) : K)‖ = r ^ n := by
+    rw [← hn, Units.val_zpow_eq_zpow_val, norm_zpow]
+  have hI : r ^ n ∈ Set.Ioo r⁻¹ r ↔ n = 0 := by
+    have h : r ^ (-1 : ℤ) < r ^ n ∧ r ^ n < r ^ (1 : ℤ) ↔ n = 0 := by
+      rw [hmono.lt_iff_lt, hmono.lt_iff_lt]
+      omega
+    simpa only [Set.mem_Ioo, zpow_one, zpow_neg_one] using h
+  rw [Set.mem_preimage, he, hI, Set.mem_singleton_iff]
+  constructor
+  · rintro rfl
+    by_contra hn0
+    exact norm_zpow_ne_one hd.ne' hn0 (by
+      rw [← Units.val_zpow_eq_zpow_val, hn]
+      exact norm_one)
+  · rintro rfl
+    exact Subtype.ext (by simpa using hn.symm)
+
+/-- The integer powers of a contracting unit form a discrete subgroup of the units. -/
+instance instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
+    (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] : DiscreteTopology (Subgroup.zpowers q) :=
+  discreteTopology_zpowers_of_norm_ne_one hq.out.ne
 
 end TauCeti

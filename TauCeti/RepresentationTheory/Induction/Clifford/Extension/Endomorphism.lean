@@ -54,7 +54,7 @@ must have semisimple isotypic restriction; the coefficient field need not split 
 noncomputable def cliffordMultiplicityEndAlgEquiv :
     End W ≃ₐ[k] End ((C).obj W) :=
   AlgEquiv.ofBijective ((C).mapEndAlgHom k W)
-    ((C).mapEndAlgHom_bijective k W (cliffordMultiplicityFunctor_map_bijective A s hs hW))
+    (((C).mapEndAlgHom_bijective_iff k W).2 (cliffordMultiplicityFunctor_map_bijective A s hs hW))
 
 /-- The forward algebra equivalence is the multiplicity functor on endomorphisms. -/
 @[simp]

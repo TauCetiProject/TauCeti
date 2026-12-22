@@ -8,7 +8,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Subalgebra
@@ -74,6 +73,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
+* `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
+  operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -277,36 +278,17 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
 
+/-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
+where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    adjoint (cfc Real.sqrt C) ∘L cfc Real.sqrt C = C := by
+  -- `C^{1/2}` is self-adjoint, and `√x * √x = x` on the spectrum of `C`, which is nonnegative.
+  conv_rhs => rw [← cfc_id' ℝ C hC.isSelfAdjoint]
+  rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
+  exact cfc_congr fun x hx ↦
+    Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+
 end RCLike
-
-/-- Adding a nonnegative operator to a strictly positive real Hilbert space operator preserves
-strict positivity. -/
-theorem _root_.IsStrictlyPositive.add_nonneg_real {S T : X →L[ℝ] X}
-    (hS : IsStrictlyPositive S) (hT : 0 ≤ T) : IsStrictlyPositive (S + T) := by
-  have hp : 0 ≤ S + T := add_nonneg hS.nonneg hT
-  -- Mathlib supplies the addition result for complex C⋆-algebras; complexification preserves
-  -- the spectrum of a self-adjoint real operator, hence also its invertibility.
-  let Φ := complexifyL2StarAlgHom X
-  have hΦ : IsStrictlyPositive (Φ (S + T)) := by
-    rw [map_add]
-    exact (hS.isUnit.map Φ |>.isStrictlyPositive (map_nonneg Φ hS.nonneg)).add_nonneg
-      (map_nonneg Φ hT)
-  refine IsStrictlyPositive.iff_of_unital.mpr ⟨hp, ?_⟩
-  rw [← spectrum.zero_notMem_iff ℝ, ← spectrum_complexifyL2 hp.isSelfAdjoint]
-  simpa only [Φ, complexifyL2StarAlgHom_apply] using
-    (spectrum.zero_notMem_iff ℝ).mpr hΦ.isUnit
-
-/-- Adding a strictly positive operator to a nonnegative real Hilbert space operator preserves
-strict positivity. -/
-theorem _root_.IsStrictlyPositive.nonneg_add_real {S T : X →L[ℝ] X}
-    (hS : 0 ≤ S) (hT : IsStrictlyPositive T) : IsStrictlyPositive (S + T) :=
-  add_comm T S ▸ hT.add_nonneg_real hS
-
-/-- Strictly positive operators on a real Hilbert space form a convex set. -/
-theorem convex_setOf_isStrictlyPositive :
-    Convex ℝ {T : X →L[ℝ] X | IsStrictlyPositive T} := by
-  refine convex_iff_forall_pos.mpr fun S hS T hT a b ha hb _ ↦ ?_
-  exact (IsStrictlyPositive.smul ha hS).add_nonneg_real (smul_nonneg hb.le hT.nonneg)
 
 /-- The inner product of two images under a positive operator's square root. -/
 theorem inner_sqrt_apply_sqrt_apply_eq_inner {T : X →L[ℝ] X} (hT : 0 ≤ T) (u v : X) :

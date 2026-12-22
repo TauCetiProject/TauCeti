@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.HessianMultiplier
+public import TauCeti.Analysis.Fourier.HessianMultiplier.Basic
 public import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -27,11 +28,15 @@ The symbol is bounded by `‖v‖` and homogeneous of degree `0`; for `v ≠ 0` 
 the origin. Hence:
 
 * `R_v` is bounded on `L²` with `‖R_v‖ = ‖v‖`, and skew-adjoint: `R_v† = -R_v`.
+* `R_v` commutes with every conjugate-linear isometric involution of `F`. In particular, for
+  `F = ℂ` it commutes with complex conjugation, so it maps real functions to real functions.
 * `R_v R_w = -T_{m_{v,w}}`, where `T_{m_{v,w}} = ∂_v ∂_w Δ⁻¹` is the Hessian multiplier with
   symbol `⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` (`TauCeti.hessianSymbolLp`). On Schwartz functions this is the
   classical identity `∂_v ∂_w u = -R_v R_w Δu`, through which `Lᵖ` bounds for the Riesz transforms
   give the Calderón–Zygmund estimate `‖D²u‖_p ≤ C ‖Δu‖_p`.
-* `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` for every orthonormal basis.
+* `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` for every orthonormal basis. In dimension one the
+  Hilbert symbol squares to `-1` off the origin, so its odd powers are the symbol up to sign
+  (`TauCeti.rieszSymbol_one_pow_of_odd`).
 * By the Mihlin–Hörmander theorem, `R_v` is bounded in every `Lᵖ` norm, `1 < p < ∞`:
   `‖R_v f‖_p ≤ C ‖v‖ ‖f‖_p` with `C` depending only on `E` and `p`.
 
@@ -45,6 +50,7 @@ identified in `TauCeti.Analysis.Fourier.RieszTransform.Kernel`.
 * `TauCeti.rieszTransform`: the Riesz transform `R_v` on `L²(E, F)`.
 * `TauCeti.norm_rieszTransform`, `TauCeti.adjoint_rieszTransform`: `‖R_v‖ = ‖v‖` and
   `R_v† = -R_v`.
+* `TauCeti.star_rieszTransform_apply`: `star (R_v f) = R_v (star f)`.
 * `TauCeti.rieszTransform_compL_rieszTransform`: `R_v R_w = -T_{m_{v,w}}`.
 * `TauCeti.sum_rieszTransform_compL_rieszTransform`,
   `TauCeti.sum_norm_rieszTransform_apply_sq`: `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²`.
@@ -108,6 +114,11 @@ theorem rieszSymbol_smul_right {t : ℝ} (ht : 0 < t) (v ξ : E) :
   simp only [rieszSymbol, real_inner_smul_left, norm_smul, Real.norm_of_nonneg ht.le,
     mul_div_mul_left _ _ ht.ne']
 
+/-- The symbol is odd. -/
+@[simp]
+theorem rieszSymbol_neg_right (v ξ : E) : rieszSymbol v (-ξ) = -rieszSymbol v ξ := by
+  simp [rieszSymbol, neg_div]
+
 /-- The symbol is bounded by `‖v‖`, by the Cauchy–Schwarz inequality. -/
 theorem norm_rieszSymbol_le (v ξ : E) : ‖rieszSymbol v ξ‖ ≤ ‖v‖ := by
   rw [rieszSymbol, norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
@@ -135,6 +146,16 @@ theorem rieszSymbol_mul_rieszSymbol (v w ξ : E) :
   have hI : -Complex.I * -Complex.I = -1 := by simp
   rw [rieszSymbol, rieszSymbol, hessianSymbol_apply, mul_mul_mul_comm, hI, ← Complex.ofReal_mul,
     div_mul_div_comm, ← sq, neg_one_mul]
+
+/-- On the line, an odd power of the Hilbert symbol `-i sgn t` is the symbol itself up to the
+sign `(-1) ^ (k / 2)`: its square is `-1` off the origin, and it vanishes at the origin. -/
+theorem rieszSymbol_one_pow_of_odd {k : ℕ} (hk : Odd k) (t : ℝ) :
+    rieszSymbol (1 : ℝ) t ^ k = (-1) ^ (k / 2) * rieszSymbol (1 : ℝ) t := by
+  obtain ⟨j, rfl⟩ := hk
+  rw [show (2 * j + 1) / 2 = j by omega, pow_succ, pow_mul, sq, rieszSymbol_mul_rieszSymbol]
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  · simp [hessianSymbol_apply, ← sq, ht]
 
 /-- For an orthonormal basis `eⱼ`, the squares of the symbols `-i ξⱼ / ‖ξ‖` sum to `-1` away
 from the origin. -/
@@ -289,6 +310,18 @@ theorem adjoint_rieszTransform (v : E) :
     Lp.fourierMultiplierCLM_smul]
   exact neg_one_smul ℂ _
 
+/-- **The Riesz transform is a real operator**: it commutes with every conjugate-linear isometric
+involution `star` of the values. For `F = ℂ` this is complex conjugation, so the Riesz transform
+maps real functions to real functions. -/
+@[simp]
+theorem star_rieszTransform_apply [StarAddMonoid F] [NormedStarGroup F] [StarModule ℂ F] (v : E)
+    (f : Lp F 2 (volume : Measure E)) :
+    star (rieszTransform F v f) = rieszTransform F v (star f) := by
+  refine Lp.star_fourierMultiplierCLM_apply ?_ f
+  filter_upwards [coeFn_rieszSymbolLp v, (Measure.measurePreserving_neg
+    volume).quasiMeasurePreserving.ae (coeFn_rieszSymbolLp v)] with ξ h₁ h₂
+  rw [h₁, h₂, rieszSymbol_neg_right, map_neg, starRingEnd_apply, star_rieszSymbol, neg_neg]
+
 /-- The composition of two Riesz transforms is minus the Hessian multiplier: `R_v R_w` is the
 Fourier multiplier `-∂_v ∂_w Δ⁻¹` with symbol `-⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²`. -/
 theorem rieszTransform_compL_rieszTransform (v w : E) :
@@ -359,7 +392,8 @@ theorem exists_eLpNorm_rieszTransform_le [Nontrivial E] {p : ℝ≥0∞} (hp : 1
   choose A hA using hA
   refine ⟨C * ∑ i, A i, fun v f ↦ ?_⟩
   have hi : ∀ i, eLpNorm (rieszTransform F (b i) f) p volume ≤ C * A i * eLpNorm f p volume :=
-    fun i ↦ hC (contDiffOn_rieszSymbol (b i)) (hA i) _ (coeFn_rieszSymbolLp (b i)) f
+    fun i ↦ hC ((contDiffOn_rieszSymbol (b i)).of_le (by exact_mod_cast le_top)) (hA i) _
+      (coeFn_rieszSymbolLp (b i)) f
   have hsum : ⇑(rieszTransform F v f) =ᵐ[volume]
       ∑ i, (⟪b i, v⟫ : ℂ) • ⇑(rieszTransform F (b i) f) := by
     have h : rieszTransform F v f = ∑ i, (⟪b i, v⟫ : ℂ) • rieszTransform F (b i) f := by

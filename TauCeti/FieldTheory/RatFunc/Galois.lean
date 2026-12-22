@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
-public import TauCeti.Algebra.Polynomial.Lifts
-public import TauCeti.FieldTheory.RatFunc.Map
-public import TauCeti.FieldTheory.RatFunc.NumDenom
+public import TauCeti.FieldTheory.RatFunc.FixedField
 
 /-!
 # Descent of rational functions under coefficient automorphisms
@@ -68,16 +66,11 @@ theorem mem_range_of_forall_mapRingEquiv_eq
     {S : Set (K ≃+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
     {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingEquiv σ z = z) :
     z ∈ Set.range (algebraMap (RatFunc F) (RatFunc K)) := by
-  -- The coefficient maps preserve the normalized numerator and denominator, so these are fixed.
-  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp <|
-    Polynomial.mem_lifts_of_forall_map_eq hS (p := z.num) fun σ hσ ↦ by
-      simpa only [coe_mapRingEquiv, num_mapRingHom] using congr(num $(hz σ hσ))
-  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp <|
-    Polynomial.mem_lifts_of_forall_map_eq hS (p := z.denom) fun σ hσ ↦ by
-      simpa only [coe_mapRingEquiv, denom_mapRingHom] using congr(denom $(hz σ hσ))
-  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
-  rw [map_div₀, algebraMap_ratFunc_algebraMap_polynomial hX,
-    algebraMap_ratFunc_algebraMap_polynomial hX, hp, hq, num_div_denom]
+  apply mem_range_of_forall_mapRingHom_eq hX (S := RingEquiv.toRingHom '' S)
+  · intro c hc
+    exact hS c fun σ hσ ↦ hc _ ⟨σ, hσ, rfl⟩
+  · rintro _ ⟨σ, hσ, rfl⟩
+    exact (congrFun (coe_mapRingEquiv σ) z).symm.trans (hz σ hσ)
 
 /-- **Rational functions fixed by a set of automorphisms.** Let `S` be a set of automorphisms of
 `K` whose common fixed points are exactly the image of `F`. A rational function over `K` is fixed
@@ -124,34 +117,28 @@ end TauCeti.RatFunc
 
 namespace RatFunc
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] [IsGalois F K]
+variable {F K : Type*} [Field F] [Field K] [Algebra F K]
+
+variable [IsGalois F K]
 
 /-- A rational function over a Galois extension comes from the ground field exactly when all
 coefficient automorphisms fix it. No finite-dimensionality assumption is needed. -/
 theorem mem_range_mapRingHom_iff_fixed (z : RatFunc K) :
-    z ∈ Set.range (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ (algebraMap F K).injective))) ↔
+    z ∈ Set.range (TauCeti.ratFuncMapRingHom F K) ↔
       ∀ σ : K ≃ₐ[F] K,
         mapRingHom (Polynomial.mapRingHom σ.toRingHom)
           (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
             (Polynomial.map_injective _ σ.injective)) z = z := by
-  -- Specialize the general descent theorem to `S = Gal(K/F)` and the map induced by `F → K`.
-  let : Algebra (RatFunc F) (RatFunc K) :=
-    (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ (algebraMap F K).injective))).toAlgebra
-  have hpoly (p : F[X]) : algebraMap (RatFunc F) (RatFunc K) (algebraMap F[X] _ p) =
-      algebraMap K[X] _ (p.map (algebraMap F K)) := by
-    rw [RingHom.algebraMap_toAlgebra, mapRingHom_algebraMap, Polynomial.coe_mapRingHom]
-  have := TauCeti.RatFunc.isScalarTower_of_algebraMap_C (F := F) (K := K) fun c ↦ by
-    rw [← algebraMap_C, ← algebraMap_C, hpoly, Polynomial.map_C]
-  have hX : algebraMap (RatFunc F) (RatFunc K) X = X := by
-    rw [← algebraMap_X, hpoly, Polynomial.map_X, algebraMap_X]
-  rw [← RingHom.algebraMap_toAlgebra (mapRingHom _ _),
-    ← TauCeti.RatFunc.forall_mapRingEquiv_eq_iff_mem_range hX (S := Set.range AlgEquiv.toRingEquiv)
-      fun c ↦ by simpa using (InfiniteGalois.mem_range_algebraMap_iff_fixed c).symm]
-  simp [TauCeti.RatFunc.coe_mapRingEquiv]
+  let _ := TauCeti.ratFuncMapAlgebra F K
+  have := TauCeti.isScalarTower_ratFuncMapAlgebra F K
+  let S := Set.range (fun σ : K ≃ₐ[F] K ↦ σ.toRingEquiv)
+  have hS (c : K) : (∀ σ ∈ S, σ c = c) ↔ c ∈ Set.range (algebraMap F K) := by
+    simpa only [S, Set.forall_mem_range, AlgEquiv.coe_toRingEquiv] using
+      (InfiniteGalois.mem_range_algebraMap_iff_fixed c).symm
+  simpa only [S, Set.forall_mem_range, TauCeti.RatFunc.coe_mapRingEquiv,
+    TauCeti.algebraMap_ratFuncMapAlgebra, RingEquiv.toRingHom_eq_coe] using
+    (TauCeti.RatFunc.forall_mapRingEquiv_eq_iff_mem_range
+      (TauCeti.ratFuncMapRingHom_X F K) hS (z := z)).symm
 
 end RatFunc
 

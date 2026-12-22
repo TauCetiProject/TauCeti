@@ -36,6 +36,14 @@ namespace ProbabilityTheory.Kernel
 variable {α : Type*} [MeasurableSpace α] {κ : Kernel α α} [IsMarkovKernel κ]
   {ν : Measure α} [IsFiniteMeasure ν]
 
+omit [IsFiniteMeasure ν] in
+/-- Every coordinate of a homogeneous chain started from an invariant measure has that law. -/
+theorem Invariant.markovChainLaw_map_eval_of_stationary (hν : κ.Invariant ν) (n : ℕ) :
+    (markovChainLaw ν κ).map (fun x ↦ x n) = ν := by
+  induction n with
+  | zero => exact markovChainLaw_map_eval_zero _ _
+  | succ n ih => rw [markovChainLaw_map_eval_succ, ih, hν.def]
+
 /-- Starting a homogeneous chain from an invariant finite measure makes the one-sided
 path shift measure preserving. -/
 theorem Invariant.measurePreserving_shift_markovChainLaw (hν : κ.Invariant ν) :

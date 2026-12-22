@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Monoidal functors: tensor comparisons, transport, and conjugates
 
@@ -42,6 +44,12 @@ isomorphisms between left adjoints, such as the composition isomorphism of pullb
 shown to respect their oplax monoidal structures from the corresponding facts about the right
 adjoints.
 
+When the relevant counit and tensorator components are invertible,
+`CategoryTheory.Adjunction.tensorIsoOfIsIsoCounit` identifies the target tensor product
+with the left adjoint applied to the tensor product of the right-adjoint images.
+Its inverse is natural in both objects
+(`CategoryTheory.Adjunction.tensorIsoOfIsIsoCounit_inv_naturality`).
+
 Along a monoidal adjunction `F ⊣ G`, transposition carries the oplax unit and tensor comparisons
 of `F` to the lax ones of `G` (`CategoryTheory.Adjunction.homEquiv_η_comp` and
 `CategoryTheory.Adjunction.homEquiv_δ_comp_tensorHom_comp`). These are the equations by which
@@ -58,6 +66,11 @@ open subset, is shown to have invertible oplax tensor comparisons.
 For a fully faithful monoidal functor `F`, morphisms `X ⊗ Y ⟶ Z` correspond to morphisms
 `F.obj X ⊗ F.obj Y ⟶ F.obj Z` (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`), by
 `e ↦ μ F X Y ≫ F.map e`. This is how a monoidal equivalence transports pairings `X ⊗ Y ⟶ Z`.
+
+A strong monoidal functor carries the morphism that inserts `𝟙_ C ⟶ Y ⊗ Z` to the right of an object
+and moves the object past `Y` to the morphism of the same shape in the target
+(`CategoryTheory.Functor.Monoidal.map_insert_comp_δ_comp_whiskerLeft_δ`). This compares the units
+of induction into the centre of a category and into the centre of a functor.
 
 An adjunction from a strong monoidal functor to a lax monoidal functor is monoidal as soon as its
 unit is a monoidal natural transformation
@@ -142,11 +155,8 @@ theorem isIso_δ_of_isColimit_left {J : Type*} [Category* J] (K : J ⥤ C)
     (c : Cocone K) (hc : IsColimit c) (B : C)
     [PreservesColimit K (tensorRight B ⋙ F)]
     [PreservesColimit K (F ⋙ tensorRight (F.obj B))]
-    (h : ∀ j, IsIso (δ F (K.obj j) B)) : IsIso (δ F c.pt B) := by
-  have : IsIso (whiskerLeft K (F.oplaxCommTensorRight B)) := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    exact h
-  exact isIso_app_coconePt_of_preservesColimit K (F.oplaxCommTensorRight B) c hc
+    (h : ∀ j, IsIso (δ F (K.obj j) B)) : IsIso (δ F c.pt B) :=
+  TauCeti.isIso_app_coconePt_of_forall_isIso_app (F.oplaxCommTensorRight B) hc h
 
 /-- An invertible unit comparison makes the tensor comparison at the right unit invertible. -/
 theorem isIso_δ_tensorUnit_right [IsIso (η F)] (A : C) :
@@ -162,11 +172,8 @@ theorem isIso_δ_of_isColimit_right {J : Type*} [Category* J] (K : J ⥤ C)
     (c : Cocone K) (hc : IsColimit c) (A : C)
     [PreservesColimit K (tensorLeft A ⋙ F)]
     [PreservesColimit K (F ⋙ tensorLeft (F.obj A))]
-    (h : ∀ j, IsIso (δ F A (K.obj j))) : IsIso (δ F A c.pt) := by
-  have : IsIso (whiskerLeft K (F.oplaxCommTensorLeft A)) := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    exact h
-  exact isIso_app_coconePt_of_preservesColimit K (F.oplaxCommTensorLeft A) c hc
+    (h : ∀ j, IsIso (δ F A (K.obj j))) : IsIso (δ F A c.pt) :=
+  TauCeti.isIso_app_coconePt_of_forall_isIso_app (F.oplaxCommTensorLeft A) hc h
 
 /-- The unit comparison of an oplax monoidal functor carries the image of the left unitor
 `λ_ X` to the left unitor of the target: for any `g : F.obj X ⟶ Y`, the composite
@@ -328,6 +335,28 @@ end Retract
 
 end OplaxMonoidal
 
+namespace Monoidal
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- A strong monoidal functor `F` carries the morphism `X ⟶ Y' ⊗ X' ⊗ Z` that inserts
+`c : 𝟙_ C ⟶ Y ⊗ Z` to the right of `X` and applies `b : X ⊗ Y ⟶ Y' ⊗ X'` to the morphism of the
+same shape built from the images of `c` and `b`, conjugated by the unit and tensorators of `F`. For
+`c` a coevaluation and `b` a half-braiding this is the component of the unit of induction into the
+centre. -/
+theorem map_insert_comp_δ_comp_whiskerLeft_δ (F : C ⥤ D) [F.Monoidal] {X X' Y Y' Z : C}
+    (c : 𝟙_ C ⟶ Y ⊗ Z) (b : X ⊗ Y ⟶ Y' ⊗ X') :
+    F.map ((ρ_ X).inv ≫ X ◁ c ≫ (α_ X Y Z).inv ≫ b ▷ Z ≫ (α_ Y' X' Z).hom) ≫
+        δ F Y' (X' ⊗ Z) ≫ F.obj Y' ◁ δ F X' Z =
+      (ρ_ (F.obj X)).inv ≫ F.obj X ◁ (ε F ≫ F.map c ≫ δ F Y Z) ≫
+        (α_ (F.obj X) (F.obj Y) (F.obj Z)).inv ≫
+          (μ F X Y ≫ F.map b ≫ δ F Y' X') ▷ F.obj Z ≫ (α_ _ _ _).hom := by
+  simp only [Functor.map_comp, map_rightUnitor_inv, map_whiskerLeft, map_associator_inv,
+    map_whiskerRight, map_associator, Category.assoc, μ_δ_assoc, whiskerLeft_μ_δ,
+    Category.comp_id, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+
+end Monoidal
+
 section FullyFaithful
 
 open MonoidalCategory
@@ -369,6 +398,51 @@ universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+section TensorIso
+
+variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.LaxMonoidal]
+  (X Y : D) [IsIso (adj.counit.app X)] [IsIso (adj.counit.app Y)]
+  [IsIso (μ F (G.obj X) (G.obj Y))]
+
+/-- The tensor of two objects with invertible counits is the left adjoint applied
+to the tensor of their right-adjoint images, provided its tensorator is invertible there.
+This abstracts the construction of `TauCeti.Almost.Module.tensorIsoElements` in
+`TauCeti.RingTheory.Almost.Monoidal` (Scholze, *Perfectoid spaces*, Proposition 4.5). -/
+noncomputable def tensorIsoOfIsIsoCounit : X ⊗ Y ≅ F.obj (G.obj X ⊗ G.obj Y) :=
+  (asIso (adj.counit.app X) ⊗ᵢ asIso (adj.counit.app Y)).symm ≪≫
+    asIso (μ F (G.obj X) (G.obj Y))
+
+/-- The tensor comparison first applies the inverse counits and then the lax tensorator. -/
+theorem tensorIsoOfIsIsoCounit_hom :
+    (adj.tensorIsoOfIsIsoCounit X Y).hom =
+      (inv (adj.counit.app X) ⊗ₘ inv (adj.counit.app Y)) ≫ μ F (G.obj X) (G.obj Y) := by
+  simp only [tensorIsoOfIsIsoCounit, Iso.trans_hom, Iso.symm_hom, tensorIso_inv,
+    asIso_inv, asIso_hom]
+
+/-- The inverse tensor comparison first applies the inverse tensorator and then the counits. -/
+theorem tensorIsoOfIsIsoCounit_inv :
+    (adj.tensorIsoOfIsIsoCounit X Y).inv =
+      inv (μ F (G.obj X) (G.obj Y)) ≫ (adj.counit.app X ⊗ₘ adj.counit.app Y) := by
+  simp only [tensorIsoOfIsIsoCounit, Iso.trans_inv, Iso.symm_inv, tensorIso_hom,
+    asIso_inv, asIso_hom]
+
+variable {X Y} in
+/-- The inverse tensor comparison commutes with the tensor product of two morphisms. -/
+theorem tensorIsoOfIsIsoCounit_inv_naturality {X' Y' : D}
+    [IsIso (adj.counit.app X')] [IsIso (adj.counit.app Y')]
+    [IsIso (μ F (G.obj X') (G.obj Y'))] (f : X ⟶ X') (g : Y ⟶ Y') :
+    F.map (G.map f ⊗ₘ G.map g) ≫ (adj.tensorIsoOfIsIsoCounit X' Y').inv =
+      (adj.tensorIsoOfIsIsoCounit X Y).inv ≫ (f ⊗ₘ g) := by
+  have hμ : F.map (G.map f ⊗ₘ G.map g) ≫ inv (μ F (G.obj X') (G.obj Y')) =
+      inv (μ F (G.obj X) (G.obj Y)) ≫ (F.map (G.map f) ⊗ₘ F.map (G.map g)) := by
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μ_natural]
+  have hcounit := NatTrans.tensor_naturality adj.counit adj.counit f g
+  simp only [Functor.comp_map, Functor.id_map] at hcounit
+  simp only [adj.tensorIsoOfIsIsoCounit_inv, Category.assoc, reassoc_of% hμ, hcounit]
+
+end TensorIso
+
 variable {F₁ F₂ : C ⥤ D} {G₁ G₂ : D ⥤ C} (adj₁ : F₁ ⊣ G₁) (adj₂ : F₂ ⊣ G₂)
   [F₁.OplaxMonoidal] [F₂.OplaxMonoidal] [G₁.LaxMonoidal] [G₂.LaxMonoidal]
   [adj₁.IsMonoidal] [adj₂.IsMonoidal] {σ : F₂ ⟶ F₁} {τ : G₁ ⟶ G₂} [NatTrans.IsMonoidal τ]

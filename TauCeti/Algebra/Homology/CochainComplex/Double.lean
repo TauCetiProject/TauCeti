@@ -32,6 +32,7 @@ receives `S.doubleι : X[0] ⟶ (Y ⟶ Z)`.
 
 ## Main results
 
+* `ComplexShape.ne_of_up_rel`: adjacent degrees of the cohomological complex shape are distinct.
 * `HomologicalComplex.homOfDegreewiseSplit_doubleSplitting_comp_shiftIso`: for cochain complexes
   indexed by `ℤ`, the connecting morphism of the split sequence `X₁[i₁] ⟶ (X₀ ⟶ X₁) ⟶ X₀[i₀]`
   is `g`.
@@ -47,6 +48,12 @@ universe v u
 
 /-- Degrees `0` and `1` are adjacent for the cohomological complex shape on `ℤ`. -/
 theorem ComplexShape.up_rel_zero_one : (ComplexShape.up ℤ).Rel 0 1 := by simp
+
+/-- Adjacent degrees of the cohomological complex shape are distinct. -/
+theorem ComplexShape.ne_of_up_rel {α : Type*} [AddCancelMonoid α] [One α] [NeZero (1 : α)]
+    {i j : α} (h : (ComplexShape.up α).Rel i j) : i ≠ j := by
+  rintro rfl
+  exact one_ne_zero (add_eq_left.1 h)
 
 namespace HomologicalComplex
 

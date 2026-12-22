@@ -360,16 +360,6 @@ namespace BraidedSubstitution
 
 open FreeBraided
 
-private theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
-    projectObj (D := S.FreeBraided) of X = ⟨X⟩ := by
-  induction X with
-  | of a => rfl
-  | unit => rfl
-  | tensor X Y hX hY =>
-    dsimp only [projectObj]
-    rw [hX, hY]
-    rfl
-
 private theorem projectObj_comp {D : Type u''} [Category.{v''} D] [MonoidalCategory D]
     (f : S.Obj → T.FreeBraided) (g : T.Obj → D) (X : FreeMonoidalCategory S.Obj) :
     projectObj (fun a ↦ projectObj g (f a).as) X = projectObj g (projectObj f X).as := by
@@ -387,8 +377,8 @@ def id (S : TensorSignature.{u, v}) : BraidedSubstitution S S where
   obj := FreeBraided.of
   coupon g :=
     cast (congrArg₂ FreeBraided.Hom
-      (congrArg FreeBraided.as (projectObj_of (S.src g))).symm
-      (congrArg FreeBraided.as (projectObj_of (S.tgt g))).symm)
+      (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.src g))).symm
+      (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.tgt g))).symm)
       (FreeBraided.Hom.coupon g)
 
 /-- The identity braided substitution sends each generating object `a` to `FreeBraided.of a`. -/
@@ -549,7 +539,7 @@ heterogeneously unchanged. -/
 theorem id_subst_heq {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y) :
     HEq (f.subst (id S)) f :=
   subst_heq_of _root_.id
-    (fun Z ↦ congrArg FreeBraided.as (projectObj_of Z))
+    (fun Z ↦ congrArg FreeBraided.as (FreeBraided.projectObj_of Z))
     (fun {_ _} f ↦ f) id_coupon_heq f
 
 /-- Substituting along a composite braided substitution `σ.comp τ` agrees heterogeneously with
@@ -569,10 +559,11 @@ on `S.FreeBraided`. -/
 @[simp]
 theorem id_toFunctor (S : TensorSignature.{u, v}) :
     (id S).toFunctor = 𝟭 S.FreeBraided := by
-  refine Functor.hext (fun X ↦ projectObj_of X.as) fun X Y f ↦ ?_
+  refine Functor.hext (fun X ↦ FreeBraided.projectObj_of X.as) fun X Y f ↦ ?_
   induction f using Quotient.inductionOn with | _ f
   exact (heq_of_eq ((id S).toFunctor_map_homMk f)).trans
-    (homMk_heq_of_heq (projectObj_of X.as) (projectObj_of Y.as) (id_subst_heq f))
+    (homMk_heq_of_heq (FreeBraided.projectObj_of X.as)
+      (FreeBraided.projectObj_of Y.as) (id_subst_heq f))
 
 /-- The strong braided functor induced by a composite braided substitution is the composite of the
 induced strong braided functors. -/
@@ -594,8 +585,9 @@ theorem id_comp (σ : BraidedSubstitution S T) : (id S).comp σ = σ := by
     (Function.hfunext rfl fun g _ hg ↦ ?_)
   cases eq_of_heq hg
   refine (comp_coupon_heq (id S) σ g).trans ?_
-  exact (FreeBraided.Hom.subst_congr_heq σ (congrArg FreeBraided.as (projectObj_of (S.src g)))
-    (congrArg FreeBraided.as (projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
+  exact (FreeBraided.Hom.subst_congr_heq σ
+    (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.src g)))
+    (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
     (heq_of_eq (FreeBraided.Hom.subst_coupon σ g))
 
 /-- Postcomposing with the identity braided substitution leaves a substitution unchanged. -/

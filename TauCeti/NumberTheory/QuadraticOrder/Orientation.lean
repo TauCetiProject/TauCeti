@@ -21,7 +21,9 @@ property characterizes `ι_K`, and that `ι_K` is natural in the presentation:
 
 * it is compatible with the model equivalences: on the model `ℚ(√d)` presented by `ω` it is the
   distinguished embedding, and its composite with the model equivalence `ℚ(√d) ≃ₐ[ℚ] K` is the
-  distinguished embedding of the model;
+  distinguished embedding of the model. Hence for presentations `θ` of `K` and `η` of `L` by
+  square roots of the same `d`, the generator-preserving isomorphism
+  `e_(K,L) = TauCeti.QuadraticOrder.sqrtAlgEquiv` satisfies `ι_L ∘ e_(K,L) = ι_K`;
 * along a `ℚ`-isomorphism `σ : K ≃ₐ[ℚ] L` it is transported to the embedding of `L` presented by
   `σ θ`. If `L` is presented by `η` with `η² = d`, then `σ θ = ±η`, and `ι_L ∘ σ` is `ι_K` when
   `σ θ = η` and the complex conjugate of `ι_K` when `σ θ = -η`;
@@ -45,11 +47,15 @@ further choices.
   `ι_K` exactly when it sends `θ` into the upper half-plane.
 * `TauCeti.QuadraticOrder.ringHom_eq_complexEmbeddingOfSqrt_or_eq_conjugate`: `ι_K` and its
   conjugate are the two complex embeddings of `K`.
+* `TauCeti.QuadraticOrder.not_isReal_complexEmbeddingOfSqrt`: the two embeddings are distinct.
 * `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_algEquivOfSqrt`,
   `TauCeti.QuadraticOrder.ringHom_comp_algEquivOfSqrt_eq_complexEmbedding_iff`,
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_omega`: compatibility with the model
   equivalences, whose composites with `ℚ`-isomorphisms are described by
   `TauCeti.QuadraticOrder.algEquivOfSqrt_trans`.
+* `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_sqrtAlgEquiv_apply`,
+  `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_comp_sqrtAlgEquiv`: `ι_L ∘ e_(K,L) = ι_K`,
+  pointwise and as an equality of `ℚ`-algebra maps.
 * `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_algEquiv_apply`,
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq`,
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq_neg`: naturality
@@ -170,6 +176,17 @@ theorem ringHom_eq_complexEmbeddingOfSqrt_or_eq_conjugate (φ : K →+* ℂ) :
     rw [ComplexEmbedding.conjugate_coe_eq, RingHom.coe_coe, complexEmbeddingOfSqrt_apply]
     simpa [e, ComplexEmbedding.conjugate_coe_eq] using RingHom.congr_fun h (e.symm x)
 
+/-- The distinguished embedding of a quadratic number field presented by a square root of a
+negative integer differs from its complex conjugate. -/
+@[simp]
+theorem not_isReal_complexEmbeddingOfSqrt :
+    ¬ ComplexEmbedding.IsReal (complexEmbeddingOfSqrt d hd θ hθ hK : K →+* ℂ) := by
+  have hd' : (d : ℚ) < 0 := by exact_mod_cast hd
+  have hθ' : θ ^ 2 = algebraMap ℚ K (d : ℚ) := by
+    simpa only [map_intCast] using hθ
+  let := isTotallyComplex_of_sq_ratCast_of_neg hθ' hd'
+  exact IsTotallyComplex.complexEmbedding_not_isReal _
+
 end Basic
 
 section Model
@@ -271,6 +288,27 @@ theorem complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq_neg (σ : K ≃ₐ[ℚ
   subst hη'
   rw [complexEmbeddingOfSqrt_neg_apply (sq_map_of_sq_eq_intCast σ hθ) hL hd,
     complexEmbeddingOfSqrt_algEquiv_apply hθ hK hd σ x]
+
+/-- **Naturality for the isomorphisms between presentations.** For presentations `θ` of `K` and
+`η` of `L` by square roots of the same negative integer `d`, the isomorphism
+`sqrtAlgEquiv d θ hθ hK η hη hL : K ≃ₐ[ℚ] L` between them carries the distinguished embedding of
+`L` to that of `K`: `ι_L ∘ e_(K,L) = ι_K`. -/
+@[simp]
+theorem complexEmbeddingOfSqrt_sqrtAlgEquiv_apply (x : K) :
+    haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
+    complexEmbeddingOfSqrt d hd η hη hL (sqrtAlgEquiv d θ hθ hK η hη hL x) =
+      complexEmbeddingOfSqrt d hd θ hθ hK x :=
+  haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
+  complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq hθ hK hd hη hL _
+    (sqrtAlgEquiv_apply_sqrt d θ hθ hK η hη hL) x
+
+/-- **Naturality for the isomorphisms between presentations**, as an equality of `ℚ`-algebra maps:
+`ι_L ∘ e_(K,L) = ι_K`. -/
+theorem complexEmbeddingOfSqrt_comp_sqrtAlgEquiv :
+    haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
+    (complexEmbeddingOfSqrt d hd η hη hL).comp (sqrtAlgEquiv d θ hθ hK η hη hL).toAlgHom =
+      complexEmbeddingOfSqrt d hd θ hθ hK :=
+  AlgHom.ext (complexEmbeddingOfSqrt_sqrtAlgEquiv_apply hθ hK hd hη hL)
 
 end Naturality
 

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 public import TauCeti.CategoryTheory.Skeletal
+public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 -- Non-public: the dimension–cardinality comparison is used only inside proofs.
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # The quiver of irreducible morphisms of a linear category
@@ -21,19 +23,27 @@ satisfying `P`. For each pair of vertices, choose representatives and a `k`-basi
 `rad / rad²` of irreducible morphisms, `TauCeti.irreducibleMorphismSpace`; the arrows index that
 basis.
 
-The number of arrows is independent of the representatives (`card_arrows_of`). Between objects
-with local endomorphism rings, in a category with binary biproducts, every basis vector is
-represented by an irreducible morphism
+The number of arrows is independent of the representatives (`card_arrows_of`, `mk_arrows_of`).
+Between objects with local endomorphism rings, in a category with binary biproducts, every basis
+vector is represented by an irreducible morphism
 (`exists_isIrreducibleMorphism_irreducibleMorphismMk_eq_arrowBasis`), and an arrow exists exactly
-when an irreducible morphism exists (`nonempty_arrows_of_iff`). No finiteness of
-the morphism spaces is needed for these statements; it is needed only for finiteness of the arrow
-sets.
+when an irreducible morphism exists (`nonempty_arrows_of_iff`). No finiteness of the morphism
+spaces is needed for these statements; it is needed only for finiteness of the arrow sets.
 
 When every indecomposable has endomorphism ring with residue division ring `k`, as over an
 algebraically closed field for finite-dimensional objects, this is the underlying quiver of the
 Auslander–Reiten quiver. Over other fields the arrows index a basis over the ground field, not
 over the residue division rings, so the valuations of the Auslander–Reiten quiver are not
 recorded.
+
+Let `C` and `D` be preadditive categories with binary biproducts, and let `E : C ≌ D` be an
+equivalence that identifies object properties `P` and `P'`, with `P'` closed under isomorphisms.
+Then `E` identifies the vertices of the two quivers
+(`CategoryTheory.Equivalence.irreducibleMorphismQuiverVertexEquiv`), and if `E` is `k`-linear over
+the division ring `k`, corresponding pairs of vertices are joined by arrow sets of the same
+cardinality (`CategoryTheory.Equivalence.lift_mk_arrows_irreducibleMorphismQuiverVertexEquiv`,
+and `CategoryTheory.Equivalence.card_arrows_irreducibleMorphismQuiverVertexEquiv` for
+`Nat.card`).
 
 The vertex type is a structure wrapping Mathlib's `CategoryTheory.Skeleton` of the full
 subcategory, identified with it by `IrreducibleMorphismQuiver.equivSkeleton`, so that the ground
@@ -155,21 +165,35 @@ instance (a b : IrreducibleMorphismQuiver k P)
     Finite (a ⟶ b) :=
   Module.Finite.finite_basis (arrowBasis a b)
 
+/-- The cardinality of the set of arrows is the rank of the irreducible morphism space. -/
+theorem mk_arrows (a b : IrreducibleMorphismQuiver k P) :
+    Cardinal.mk (a ⟶ b) =
+      Module.rank k (irreducibleMorphismSpace k a.representative b.representative) :=
+  (arrowBasis a b).mk_eq_rank''
+
+/-- The cardinality of the set of arrows can be computed on any representatives of the two
+classes. -/
+theorem mk_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
+    (hN : P N) (hJ : Indecomposable N) :
+    Cardinal.mk (of k hM hI ⟶ of k hN hJ) = Module.rank k (irreducibleMorphismSpace k M N) := by
+  rw [mk_arrows]
+  exact (irreducibleMorphismSpaceCongr k (representativeIso k hM hI)
+    (representativeIso k hN hJ)).rank_eq
+
 /-- The arrow count is the dimension of the irreducible morphism space. Both sides are `0` when
 that space is infinite-dimensional. -/
 theorem card_arrows (a b : IrreducibleMorphismQuiver k P) :
     Nat.card (a ⟶ b) =
-      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) :=
-  (Module.finrank_eq_nat_card_basis (arrowBasis a b)).symm
+      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) := by
+  simpa only [Cardinal.toNat_mk, Module.finrank] using congrArg Cardinal.toNat (mk_arrows a b)
 
 /-- The arrow count can be computed on any representatives of the two classes. -/
 theorem card_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
     (hN : P N) (hJ : Indecomposable N) :
     Nat.card (of k hM hI ⟶ of k hN hJ) =
       Module.finrank k (irreducibleMorphismSpace k M N) := by
-  rw [card_arrows]
-  exact (irreducibleMorphismSpaceCongr k (representativeIso k hM hI)
-    (representativeIso k hN hJ)).finrank_eq
+  simpa only [Cardinal.toNat_mk, Module.finrank] using
+    congrArg Cardinal.toNat (mk_arrows_of hM hI hN hJ)
 
 /-- There is an arrow between two vertices exactly when the irreducible morphism space between
 their representatives is nonzero. -/
@@ -201,3 +225,73 @@ theorem nonempty_arrows_of_iff {M N : C} (hM : P M) (hI : Indecomposable M)
 end IrreducibleMorphismQuiver
 
 end TauCeti
+
+/-! ### Transport along an equivalence of categories -/
+
+namespace CategoryTheory.Equivalence
+
+open TauCeti Limits IrreducibleMorphismQuiver
+
+universe w v v' u u'
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  {D : Type u'} [Category.{v'} D] [Preadditive D] [HasBinaryBiproducts D]
+  {P : ObjectProperty C} {P' : ObjectProperty D} [P'.IsClosedUnderIsomorphisms]
+  (E : C ≌ D) (k : Type w) (h : ∀ M : C, P' (E.functor.obj M) ↔ P M)
+
+/-- Let the categories be preadditive with binary biproducts, and let `P'` be closed under
+isomorphisms. An equivalence of categories that identifies the
+object properties `P` and `P'` identifies the vertices of their quivers of irreducible morphisms:
+the isomorphism class of an indecomposable object `M` is sent to the isomorphism class of its
+image. -/
+noncomputable def irreducibleMorphismQuiverVertexEquiv :
+    IrreducibleMorphismQuiver k P ≃ IrreducibleMorphismQuiver k P' :=
+  equivSkeleton.trans <|
+    (E.indecomposableEquivalence h).skeletonIsoCat.objEquiv.trans equivSkeleton.symm
+
+/-- The vertex correspondence sends the class of an object to the class of its image. -/
+@[simp]
+theorem irreducibleMorphismQuiverVertexEquiv_of {M : C} (hM : P M) (hI : Indecomposable M) :
+    E.irreducibleMorphismQuiverVertexEquiv k h (of k hM hI) =
+      of k ((h M).2 hM) (E.indecomposable_functor_obj hI) := by
+  let X : ObjectProperty.FullSubcategory (fun N : C ↦ P N ∧ Indecomposable N) := ⟨M, hM, hI⟩
+  let F := E.indecomposableEquivalence h
+  have hX : F.skeletonIsoCat.objEquiv (toSkeleton X) = toSkeleton (F.functor.obj X) :=
+    F.functor.mapSkeleton_obj_toSkeleton X
+  simp only [irreducibleMorphismQuiverVertexEquiv, Equiv.trans_apply, equivSkeleton_apply,
+    isoClass_of]
+  rw [hX, equivSkeleton_symm_toSkeleton, of_eq_of_iff]
+  exact ⟨eqToIso (E.indecomposableEquivalence_functor_obj_obj h X)⟩
+
+variable [DivisionRing k] [Linear k C] [Linear k D] [E.functor.Linear k]
+
+/-- Over a division ring `k`, a `k`-linear equivalence preserves the cardinality of the set of
+arrows between two vertices of the quiver of irreducible morphisms, as cardinals lifted to a
+common universe. No additivity hypothesis is needed: the functor of an equivalence between
+categories with binary biproducts is additive. -/
+theorem lift_mk_arrows_irreducibleMorphismQuiverVertexEquiv
+    (a b : IrreducibleMorphismQuiver k P) :
+    Cardinal.lift.{v} (Cardinal.mk (E.irreducibleMorphismQuiverVertexEquiv k h a ⟶
+        E.irreducibleMorphismQuiverVertexEquiv k h b)) =
+      Cardinal.lift.{v'} (Cardinal.mk (a ⟶ b)) := by
+  have : E.functor.Additive := Functor.additive_of_preserves_binary_products _
+  have ha := E.irreducibleMorphismQuiverVertexEquiv_of k h a.representative_property.1
+    a.representative_property.2
+  have hb := E.irreducibleMorphismQuiverVertexEquiv_of k h b.representative_property.1
+    b.representative_property.2
+  simp only [of_representative] at ha hb
+  rw [ha, hb, mk_arrows_of, mk_arrows]
+  exact (E.irreducibleMorphismSpaceEquiv k a.representative b.representative).lift_rank_eq.symm
+
+/-- Over a division ring `k`, a `k`-linear equivalence preserves the `Nat.card` of the set of
+arrows between two vertices of the quiver of irreducible morphisms. Here `Nat.card` of an infinite
+set is `0`, so the statement compares actual numbers of arrows only where the arrow sets are
+finite, that is, where the spaces of irreducible morphisms are finite-dimensional. -/
+@[simp]
+theorem card_arrows_irreducibleMorphismQuiverVertexEquiv (a b : IrreducibleMorphismQuiver k P) :
+    Nat.card (E.irreducibleMorphismQuiverVertexEquiv k h a ⟶
+        E.irreducibleMorphismQuiverVertexEquiv k h b) = Nat.card (a ⟶ b) := by
+  have hc := congrArg Cardinal.toNat (E.lift_mk_arrows_irreducibleMorphismQuiverVertexEquiv k h a b)
+  simpa only [Cardinal.toNat_lift, Cardinal.toNat_mk] using hc
+
+end CategoryTheory.Equivalence

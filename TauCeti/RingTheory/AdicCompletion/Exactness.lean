@@ -24,6 +24,12 @@ Surjectivity on the right is already supplied by `AdicCompletion.map_surjective`
 In particular, completion commutes with kernels of maps whose target and cokernel
 have bounded `r`-power torsion.
 
+Over a principal ideal ring, an injective map whose range is saturated (`a • y` lies in the range
+only if `y` does, for `a ≠ 0`) stays injective after completion at every ideal
+(`AdicCompletion.map_injective_of_smul_mem_range`). For abelian groups this is the injectivity of
+the completion of a subgroup with torsion-free quotient, such as the units of an integrally closed
+domain inside the units of its fraction field.
+
 These comparisons are used when completing complexes of sections: bounded torsion in the
 next cohomology group controls the discrepancy between reduction of a kernel and the kernel
 of reduction. This is the algebraic filtration step in the formal-section comparisons of
@@ -33,6 +39,15 @@ For an exact pair `(f, g)` extending to a complex `(g, h)`, bounds on `r`-power 
 `range g`, `range h`, and `ker h / range g` preserve middle exactness under `(r)`-adic
 completion; an annihilating power for homology is a special case. This does not assert a
 sheaf comparison or completeness of the section module.
+
+Over a Noetherian ring, the Artin–Rees lemma supplies the uniform shift for every injective map into
+a finite module (`AdicCompletion.exists_comap_pow_add_smul_top_le`), so the shift criteria recover
+exactness of completion on finite modules without Mathlib's constraint that the modules lie in the
+universe of the ring (`AdicCompletion.map_injective_of_injective`). In particular the completion of
+the kernel of a map between finite modules is the kernel of the completed map
+(`AdicCompletion.range_map_ker_subtype`, bundled as `AdicCompletion.kerEquiv`). With no
+hypotheses, the completion of a map has the same image as the completion of the inclusion of its
+image (`AdicCompletion.range_map_eq_range_map_subtype`).
 
 `Function.Exact.linearEquivOfInjective` (import `TauCeti.LinearAlgebra.Exact` directly)
 packages injectivity of the completed kernel inclusion
@@ -273,5 +288,109 @@ theorem map_span_singleton_exact_of_bounded_torsion_range_of_pow_smul_mem_range
   map_span_singleton_exact_of_bounded_torsion_range_of_bounded_torsion_homology
     hfg hgh hrange hrangeP
     (fun _ y hy _ ↦ hkill y hy)
+
+end AdicCompletion
+
+namespace AdicCompletion
+
+variable {R : Type*} [CommRing R] [IsPrincipalIdealRing R]
+variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- Over a principal ideal ring, completion at every ideal preserves injectivity of a map with
+saturated range: one such that `a • y` lies in the range only if `y` does, for every `a ≠ 0`.
+For abelian groups this applies to a subgroup `H ≤ G` with torsion-free quotient `G ⧸ H`,
+completed at any ideal of `ℤ`. Neither module need be finitely generated. For a single principal
+ideal `(r)` with `r ≠ 0`, only saturation under `r` is needed; that is the cokernel form
+`map_span_singleton_injective_of_isSMulRegular`. -/
+theorem map_injective_of_smul_mem_range (I : Ideal R) {f : M →ₗ[R] N}
+    (hf : Function.Injective f)
+    (hsat : ∀ a : R, a ≠ 0 → ∀ y : N, a • y ∈ LinearMap.range f → y ∈ LinearMap.range f) :
+    Function.Injective (map I f) := by
+  refine map_injective_of_comap_pow_smul_top_le (k := 0) fun n x hx ↦ ?_
+  obtain ⟨a, ha⟩ := Submodule.IsPrincipal.principal (I ^ n)
+  rw [Nat.add_zero, ha, Submodule.ideal_span_singleton_smul, Submodule.mem_comap,
+    Submodule.mem_smul_pointwise_iff_exists] at hx
+  rw [ha, Submodule.ideal_span_singleton_smul]
+  obtain ⟨y, -, hy⟩ := hx
+  rcases eq_or_ne a 0 with rfl | ha0
+  · rw [zero_smul, eq_comm, map_eq_zero_iff f hf] at hy
+    simp [hy]
+  · obtain ⟨z, rfl⟩ := hsat a ha0 y ⟨x, hy.symm⟩
+    exact (Submodule.mem_smul_pointwise_iff_exists ..).mpr
+      ⟨z, trivial, hf (by rw [map_smul, hy])⟩
+
+end AdicCompletion
+
+namespace AdicCompletion
+
+variable {R : Type*} [CommRing R] (I : Ideal R)
+variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **The Artin–Rees bound for an injective map.** Over a Noetherian ring, an injective linear map
+`f` into a finite module bounds the filtration induced on its source by a fixed shift of the adic
+filtration, which is the hypothesis of `AdicCompletion.map_injective_of_comap_pow_smul_top_le` and
+`AdicCompletion.map_exact_of_comap_pow_smul_top_le`. -/
+theorem exists_comap_pow_add_smul_top_le [IsNoetherianRing R] [Module.Finite R N]
+    {f : M →ₗ[R] N} (hf : Function.Injective f) :
+    ∃ k, ∀ n, (I ^ (n + k) • (⊤ : Submodule R N)).comap f ≤ I ^ n • ⊤ := by
+  obtain ⟨k, hk⟩ := Ideal.exists_pow_inf_eq_pow_smul I (LinearMap.range f)
+  refine ⟨k, fun n x hx ↦ ?_⟩
+  have hmem : f x ∈ I ^ (n + k) • ⊤ ⊓ LinearMap.range f := ⟨hx, x, rfl⟩
+  rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel] at hmem
+  obtain ⟨y, hy, hxy⟩ : f x ∈ (I ^ n • ⊤ : Submodule R M).map f := by
+    rw [Submodule.map_smul'', Submodule.map_top]
+    exact (smul_mono_right _ inf_le_right : I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range f) ≤ _) hmem
+  exact hf hxy ▸ hy
+
+/-- **Completion preserves injective maps into finite modules.** Over a Noetherian ring, the
+completion of an injective linear map into a finite module is injective. Unlike Mathlib's
+`AdicCompletion.map_injective`, the modules need not lie in the universe of the ring. -/
+theorem map_injective_of_injective [IsNoetherianRing R] [Module.Finite R N] {f : M →ₗ[R] N}
+    (hf : Function.Injective f) : Function.Injective (map I f) :=
+  have ⟨_, hk⟩ := exists_comap_pow_add_smul_top_le I hf
+  map_injective_of_comap_pow_smul_top_le hk
+
+/-- **The image of a completed map.** The completion of `f` has the same image as the completion of
+the inclusion of the image of `f`, because the completion of the corestriction of `f` to its image
+is surjective. No finiteness assumption is needed. -/
+theorem range_map_eq_range_map_subtype (f : M →ₗ[R] N) :
+    LinearMap.range (map I f) = LinearMap.range (map I (LinearMap.range f).subtype) := by
+  conv_lhs => rw [← f.subtype_comp_rangeRestrict]
+  rw [← map_comp, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (map_surjective I f.surjective_rangeRestrict))]
+
+/-- **The kernel of a completed map.** Over a Noetherian ring, for a linear map `f` between finite
+modules, the completion of the inclusion of the kernel of `f` has image the kernel of the
+completion of `f`. -/
+theorem range_map_ker_subtype [IsNoetherianRing R] [Module.Finite R M] [Module.Finite R N]
+    (f : M →ₗ[R] N) :
+    LinearMap.range (map I (LinearMap.ker f).subtype) = LinearMap.ker (map I f) := by
+  have hexact := (LinearMap.exact_subtype_ker_map f).rangeRestrict
+  obtain ⟨k, hk⟩ := exists_comap_pow_add_smul_top_le I (LinearMap.ker f).injective_subtype
+  have hinj := map_injective_of_injective I (LinearMap.range f).injective_subtype
+  conv_rhs => rw [← f.subtype_comp_rangeRestrict]
+  ext x
+  rw [← map_comp, LinearMap.mem_ker, LinearMap.comp_apply]
+  refine ((map_exact_of_comap_pow_smul_top_le hexact f.surjective_rangeRestrict hk)
+    x).symm.trans ⟨fun h ↦ by rw [h, _root_.map_zero], fun h ↦ hinj ?_⟩
+  rw [h, _root_.map_zero]
+
+/-- **The completed kernel.** Over a Noetherian ring, for a linear map `f` between finite modules,
+the completion of the kernel of `f` is the kernel of the completion of `f`, through the completion
+of the inclusion of the kernel. -/
+noncomputable def kerEquiv [IsNoetherianRing R] [Module.Finite R M] [Module.Finite R N]
+    (f : M →ₗ[R] N) :
+    AdicCompletion I (LinearMap.ker f) ≃ₗ[AdicCompletion I R] LinearMap.ker (map I f) :=
+  (LinearEquiv.ofInjective _
+    (map_injective_of_injective I (LinearMap.ker f).injective_subtype)).trans
+    (LinearEquiv.ofEq _ _ (range_map_ker_subtype I f))
+
+/-- `AdicCompletion.kerEquiv` sends a completed element of the kernel to its image under the
+completion of the inclusion of the kernel. -/
+@[simp]
+theorem coe_kerEquiv_apply [IsNoetherianRing R] [Module.Finite R M] [Module.Finite R N]
+    (f : M →ₗ[R] N) (k : AdicCompletion I (LinearMap.ker f)) :
+    (kerEquiv I f k : AdicCompletion I M) = map I (LinearMap.ker f).subtype k := by
+  simp [kerEquiv]
 
 end AdicCompletion

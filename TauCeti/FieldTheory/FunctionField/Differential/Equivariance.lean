@@ -73,8 +73,8 @@ theorem weilDifferentialRepresentation_weilDifferentialOfSeparating (hF : IsFunc
     (σ : F ≃ₐ[k] F) {x : F} (hx : Transcendental k x) [Algebra.IsSeparable k⟮x⟯ F]
     [Algebra.IsSeparable k⟮σ x⟯ F] :
     weilDifferentialRepresentation k k F σ (weilDifferentialOfSeparating hF hx) =
-      weilDifferentialOfSeparating hF (hx.algHom σ σ.injective) := by
-  have hy := hx.algHom σ σ.injective
+      weilDifferentialOfSeparating hF ((transcendental_algHom_iff σ σ.injective).2 hx) := by
+  have hy := (transcendental_algHom_iff σ σ.injective).2 hx
   -- The embedding `X ↦ x` and its instances.
   let A₁ := ratFuncAlgebraOfTranscendental hx
   have t₁ := isScalarTower_ratFuncAlgebraOfTranscendental hx
@@ -96,8 +96,7 @@ theorem weilDifferentialRepresentation_weilDifferentialOfSeparating (hF : IsFunc
   refine weilDifferentialCotrace_apply_eq_repartitionTrace (i₁ := A₁)
     (IsFunctionField.ratFunc k) hF σ
     (map_algebraMap_ratFuncAlgebraOfTranscendental σ hx) _ β _ fun P ↦ ?_
-  have hσ : σ.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ rfl
-  simp [Place.smul_eq_map, AlgEquiv.aut_inv, hσ]
+  simp [Place.smul_eq_map_self, AlgEquiv.aut_inv]
 
 /-! ### Equivariance of the Kähler–Weil comparison -/
 
@@ -110,7 +109,7 @@ theorem kaehlerDifferentialEquivWeilDifferentialOfSeparating_mapSemilinear
     (hx : Transcendental k x) [Algebra.IsSeparable k⟮x⟯ F] [Algebra.IsSeparable k⟮σ x⟯ F]
     (ω : Ω[F⁄k]) :
     kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex
-        (hx.algHom σ σ.injective) (mapSemilinear (σ : F →ₐ[k] F) ω) =
+        ((transcendental_algHom_iff σ σ.injective).2 hx) (mapSemilinear (σ : F →ₐ[k] F) ω) =
       weilDifferentialRepresentation k k F σ
         (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx ω) := by
   let _ := weilDifferentialSpaceModule hF
@@ -140,7 +139,7 @@ theorem kaehlerDifferentialEquivWeilDifferentialOfSeparating_mapSemilinear_self
         (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx ω) := by
   have := IntermediateField.isSeparable_adjoin_simple_map σ (x := x)
   conv_lhs => rw [kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq hF hex hx
-    (hx.algHom σ σ.injective)]
+    ((transcendental_algHom_iff σ σ.injective).2 hx)]
   exact kaehlerDifferentialEquivWeilDifferentialOfSeparating_mapSemilinear hF hex σ hx ω
 
 end TauCeti

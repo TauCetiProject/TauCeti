@@ -440,12 +440,12 @@ theorem hasPDF_of_hasLaw_inverseWishartMeasure (hX : HasLaw X (inverseWishartMea
     HasPDF X P (symmetricLebesgue p) := by
   by_cases hS : S.PosDef
   · by_cases hn : (p : ℝ) - 1 < n
-    · exact Probability.hasPDF_of_hasLaw_withDensity
-        (measurable_inverseWishartPDF n S).aemeasurable
+    · exact HasLaw.hasPDF
         (by rwa [← inverseWishartMeasure_of_posDef hS hn])
-    · refine Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+        (measurable_inverseWishartPDF n S).aemeasurable
+    · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
       rwa [withDensity_zero, ← inverseWishartMeasure_of_le S (not_lt.1 hn)]
-  · refine Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+  · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     rwa [withDensity_zero, ← inverseWishartMeasure_of_not_posDef n hS]
 
 /-- The density against `TauCeti.symmetricLebesgue` of a random symmetric matrix with an
@@ -453,8 +453,8 @@ inverse-Wishart law is `TauCeti.Probability.inverseWishartPDF`. -/
 theorem pdf_eq_inverseWishartPDF_of_hasLaw_inverseWishartMeasure (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) (hX : HasLaw X (inverseWishartMeasure n S) P) :
     pdf X P (symmetricLebesgue p) =ᵐ[symmetricLebesgue p] inverseWishartPDF n S :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_inverseWishartPDF n S).aemeasurable
-    (by rwa [← inverseWishartMeasure_of_posDef hS hn])
+  HasLaw.pdf_eq (by rwa [← inverseWishartMeasure_of_posDef hS hn])
+    (measurable_inverseWishartPDF n S).aemeasurable
 
 /-- **The Radon–Nikodym derivative of the inverse-Wishart law** against
 `TauCeti.symmetricLebesgue` is the inverse-Wishart density. -/

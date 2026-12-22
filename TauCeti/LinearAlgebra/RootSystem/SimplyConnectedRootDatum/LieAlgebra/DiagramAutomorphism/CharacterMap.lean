@@ -59,7 +59,7 @@ theorem isCharacterMap_scToralDiagramAutPoints (hσ : σ ∈ t.diagramSymmetry)
     have hsingle : LinearMap.funLeft ℤ ℤ σ (Pi.single j 1) =
         (Pi.single (σ.symm j) 1 : Fin t.rank → ℤ) :=
       Pi.single_comp_equiv σ j 1
-    simp only [torusPointMap_apply, diagramAut_inv_weightMap, LinearEquiv.coe_coe,
+    simp only [torusPointMap_apply, diagramAut_inv_weightMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.funCongrLeft_apply, hsingle, torusCharacter_single, zpow_one,
       Equiv.Perm.inv_def]
   simpa only [MulEquiv.coe_toMonoidHom, hs] using

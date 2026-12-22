@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.Presentation.GroupPresentation
 public import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 public import Mathlib.Data.Int.GCD

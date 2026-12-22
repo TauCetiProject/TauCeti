@@ -352,22 +352,32 @@ theorem summable_divisor_toNat_mul_re_one_div_sub {f : ℂ → ℂ}
   (summable_divisor_toNat_mul_re_one_div_sub_iff hsum s).mpr
     (summable_divisor_toNat_mul_re_one_div hsum hre)
 
-private theorem divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {s ρ : ℂ}
-    (hle : 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
-    0 ≤ ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
-  rcases le_or_gt (MeromorphicOn.divisor f Set.univ ρ) 0 with hd | hd
+/-- A weighted summand `m_ρ Re (1 / (s - ρ))` over the divisor of `f` on `U` is nonnegative
+if `Re ρ ≤ Re s` whenever `ρ` has positive multiplicity. -/
+theorem divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {U : Set ℂ} {s ρ : ℂ}
+    (hle : 0 < MeromorphicOn.divisor f U ρ → ρ.re ≤ s.re) :
+    0 ≤ ((MeromorphicOn.divisor f U ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
+  rcases le_or_gt (MeromorphicOn.divisor f U ρ) 0 with hd | hd
   · simp [Int.toNat_of_nonpos hd]
   · refine mul_nonneg (Nat.cast_nonneg _) ?_
     rw [one_div, Complex.inv_re_nonneg, sub_re, sub_nonneg]
     exact hle hd
 
+/-- A weighted summand `m_ρ Re (1 / (s - ρ))` at a point `ρ` of positive multiplicity of the divisor
+of `f` on `U` is positive if `Re ρ < Re s`. -/
+theorem divisor_toNat_mul_re_one_div_sub_pos {f : ℂ → ℂ} {U : Set ℂ} {s ρ : ℂ}
+    (hρ : 0 < MeromorphicOn.divisor f U ρ) (hre : ρ.re < s.re) :
+    0 < ((MeromorphicOn.divisor f U ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
+  refine mul_pos (Nat.cast_pos.mpr (Int.pos_iff_toNat_pos.mp hρ)) ?_
+  rwa [one_div, Complex.inv_re_pos, sub_re, sub_pos]
+
 /-- At any `s : ℂ` whose real part is at least that of every positive-multiplicity point of the
-whole-plane divisor of `f`, the `tsum` `∑' ρ, m_ρ * Re (1 / (s - ρ))` over the divisor support is
+divisor of `f` on `U`, the `tsum` `∑' ρ, m_ρ * Re (1 / (s - ρ))` over the divisor support is
 nonnegative. -/
-theorem tsum_divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {s : ℂ}
-    (hle : ∀ ρ : ℂ, 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
-    0 ≤ ∑' ρ : (MeromorphicOn.divisor f Set.univ).support,
-      ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re :=
+theorem tsum_divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {U : Set ℂ} {s : ℂ}
+    (hle : ∀ ρ : ℂ, 0 < MeromorphicOn.divisor f U ρ → ρ.re ≤ s.re) :
+    0 ≤ ∑' ρ : (MeromorphicOn.divisor f U).support,
+      ((MeromorphicOn.divisor f U ρ).toNat : ℝ) * (1 / (s - ρ)).re :=
   tsum_nonneg fun ρ ↦ divisor_toNat_mul_re_one_div_sub_nonneg (hle ρ)
 
 /-- When `ρ ↦ m_ρ * Re (1 / (s - ρ))` is summable on the whole-plane divisor support of `f` and

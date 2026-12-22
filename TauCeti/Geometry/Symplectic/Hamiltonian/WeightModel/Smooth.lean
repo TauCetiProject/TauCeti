@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 import Mathlib.Geometry.Manifold.Algebra.Structures
 
 /-!
@@ -100,7 +100,7 @@ theorem mfderiv_torusRotation_zero (z : EuclideanSpace ℝ ι × EuclideanSpace 
     funext fun t ↦ congrArg (· z) (torusRotation_coe t)
   have hc0 : (fun j ↦ ((0 : ι → ℝ) j : AddCircle (2 * π))) = 0 := funext fun _ ↦ rfl
   have hcomp := ((hF _).mdifferentiableAt (by simp)).hasMFDerivAt.comp (0 : ι → ℝ)
-    (AddCircle.hasMFDerivAt_coe_pi (2 * π) (0 : ι → ℝ))
+    (AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ 2 * π) (0 : ι → ℝ))
   rw [hg] at hcomp
   have hgd : DifferentiableAt ℝ g 0 :=
     mdifferentiableAt_iff_differentiableAt.1 (hcomp.mdifferentiableAt)

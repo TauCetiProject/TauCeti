@@ -11,11 +11,12 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Distributions.Beta.Quantile
 import TauCeti.Probability.Distributions.Uniform.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The uniform law on a ball
@@ -132,6 +133,16 @@ theorem isProbabilityMeasure_uniformBallMeasure (hr : 0 ≤ r) :
     exact cond_isProbabilityMeasure_of_finite (measure_ball_pos volume c hr).ne'
       measure_ball_lt_top.ne
 
+/-- In dimension zero every nonnegative-radius ball law is the point mass at its unique center;
+negative radii still give the zero measure. -/
+@[simp]
+theorem uniformBallMeasure_of_subsingleton [Subsingleton E] (c : E) (r : ℝ) :
+    uniformBallMeasure c r = if 0 ≤ r then Measure.dirac c else 0 := by
+  split_ifs with hr
+  · let _ := isProbabilityMeasure_uniformBallMeasure (c := c) hr
+    exact Measure.eq_dirac_of_subsingleton _ _
+  · exact uniformBallMeasure_of_neg (lt_of_not_ge hr)
+
 /-- The uniform law on a ball is a probability measure exactly when the radius is
 nonnegative. -/
 @[simp]
@@ -205,8 +216,8 @@ theorem isUniform_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
 /-- For nonzero radius a random vector with the uniform law on a ball has a density. -/
 theorem hasPDF_of_hasLaw_uniformBallMeasure (hr : r ≠ 0)
     (hX : HasLaw X (uniformBallMeasure c r) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_uniformPDF measurableSet_ball volume).aemeasurable
-    (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+  HasLaw.hasPDF (by rwa [uniformBallMeasure_eq_withDensity hr] at hX)
+    (measurable_uniformPDF measurableSet_ball volume).aemeasurable
 
 end Density
 
@@ -223,9 +234,9 @@ theorem map_const_add_uniformBallMeasure (a c : E) (r : ℝ) :
   have hpre : (a + ·) ⁻¹' ball (a + c) r = ball c r := by
     ext x
     simp [dist_eq_norm]
-  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre]
-  exact map_cond_preimage (measurable_const_add a) one_ne_zero ENNReal.one_ne_top
-    (fun A _ ↦ by rw [one_mul, measure_preimage_add]) measurableSet_ball
+  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre,
+    map_cond_preimage (measurable_const_add a).aemeasurable measurableSet_ball.nullMeasurableSet,
+    map_add_left_eq_self]
 
 /-- The uniform law on a ball is the translate by the center of the uniform law on the ball of
 the same radius centered at the origin. -/
@@ -243,9 +254,9 @@ theorem map_const_smul_uniformBallMeasure {s : ℝ} (hs : s ≠ 0) (c : E) (r : 
     ext x
     simp [dist_eq_norm, ← smul_sub, norm_smul, abs_pos.2 hs]
   rw [uniformBallMeasure_of_ne_zero hr,
-    uniformBallMeasure_of_ne_zero (mul_ne_zero (abs_ne_zero.2 hs) hr), ← hpre]
-  refine map_cond_preimage (measurable_const_smul s) ?_ ENNReal.ofReal_ne_top
-    (fun A _ ↦ Measure.addHaar_preimage_smul volume hs A) measurableSet_ball
+    uniformBallMeasure_of_ne_zero (mul_ne_zero (abs_ne_zero.2 hs) hr), ← hpre,
+    map_cond_preimage (measurable_const_smul s).aemeasurable measurableSet_ball.nullMeasurableSet,
+    Measure.map_addHaar_smul volume hs, cond_smul _ ENNReal.ofReal_ne_top]
   exact (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero (pow_ne_zero _ hs)))).ne'
 
 /-- Every uniform ball law of nonnegative radius is an affine image of the centered unit-ball
@@ -282,10 +293,9 @@ theorem map_uniformBallMeasure (f : E ≃ₗᵢ[ℝ] F) (c : E) (r : ℝ) :
   · simp [Measure.map_dirac' f.continuous.measurable]
   have hpre : f ⁻¹' ball (f c) r = ball c r := by
     rw [f.preimage_ball, f.symm_apply_apply]
-  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre]
-  exact map_cond_preimage f.continuous.measurable one_ne_zero ENNReal.one_ne_top
-    (fun A hA ↦ by rw [one_mul, f.measurePreserving.measure_preimage hA.nullMeasurableSet])
-    measurableSet_ball
+  rw [uniformBallMeasure_of_ne_zero hr, uniformBallMeasure_of_ne_zero hr, ← hpre,
+    map_cond_preimage f.continuous.measurable.aemeasurable measurableSet_ball.nullMeasurableSet,
+    f.measurePreserving.map_eq]
 
 end LinearIsometryEquiv
 

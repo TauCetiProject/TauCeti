@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Sites.Continuous
@@ -26,6 +27,13 @@ locally surjective morphisms (`CategoryTheory.Presheaf.isLocallySurjective_whisk
 `Type w`-valued sheaves when `K` admits sheafification (`[HasSheafify K (Type w)]`), and of
 `A`-valued sheaves under `[J.HasSheafCompose (forget A)]` and the standard hypotheses on `(D, K)`
 and `A` identifying epimorphisms in `Sheaf K A` with locally surjective morphisms.
+
+Pushforward along natural transformations of continuous functors is contravariant
+(`CategoryTheory.Functor.sheafPushforwardContinuousNatTrans_comp`). For adjunctions of continuous
+functors, the mate of a transformation of sheaf pushforwards can be computed by taking the mate on
+the underlying sites and then precomposing
+(`CategoryTheory.Adjunction.mateEquiv_sheafPushforwardContinuousNatTrans`); precomposition
+reverses the order of the two adjunctions.
 -/
 
 public section
@@ -101,3 +109,62 @@ instance preservesEpimorphisms_sheafPushforwardContinuous
     infer_instance
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] {F F' F'' : C ⥤ D}
+  (A : Type*) [Category* A] (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+  [F.IsContinuous J K] [F'.IsContinuous J K] [F''.IsContinuous J K]
+
+/-- Pushforward of sheaves along natural transformations of continuous functors reverses
+composition. -/
+theorem sheafPushforwardContinuousNatTrans_comp (α : F ⟶ F') (β : F' ⟶ F'') :
+    sheafPushforwardContinuousNatTrans (α ≫ β) A J K =
+      sheafPushforwardContinuousNatTrans β A J K ≫ sheafPushforwardContinuousNatTrans α A J K := by
+  apply NatTrans.ext
+  funext P
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext V
+  exact (congrArg P.obj.map op_comp).trans (P.obj.map_comp _ _)
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Adjunction
+
+variable {C D E F : Type*} [Category* C] [Category* D] [Category* E] [Category* F]
+    {L₁ : C ⥤ D} {R₁ : D ⥤ C} {L₂ : E ⥤ F} {R₂ : F ⥤ E}
+    {G : C ⥤ E} {H : D ⥤ F}
+
+/-- Precomposition of sheaves takes mates of site transformations to mates for the
+induced sheaf adjunctions, reversing the order of the two adjunctions. Thus the mate of a
+transformation of sheaf pushforwards is computed by taking the mate on the underlying sites and
+then precomposing. -/
+theorem mateEquiv_sheafPushforwardContinuousNatTrans (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
+    (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+    (M : GrothendieckTopology E) (N : GrothendieckTopology F)
+    [L₁.IsContinuous J K] [R₁.IsContinuous K J] [L₂.IsContinuous M N] [R₂.IsContinuous N M]
+    [G.IsContinuous J M] [H.IsContinuous K N] (A : Type*) [Category* A]
+    (α : TwoSquare G L₁ L₂ H) :
+    letI := G.isContinuous_comp L₂ J M N
+    letI := L₁.isContinuous_comp H J K N
+    letI := R₁.isContinuous_comp G K J M
+    letI := H.isContinuous_comp R₂ K N M
+    mateEquiv (G := H.sheafPushforwardContinuous A K N)
+        (H := G.sheafPushforwardContinuous A J M)
+        (adj₂.sheafPushforwardContinuous M N) (adj₁.sheafPushforwardContinuous J K)
+        (Functor.sheafPushforwardContinuousNatTrans α A J N) =
+      Functor.sheafPushforwardContinuousNatTrans (mateEquiv adj₁ adj₂ α) A K M := by
+  apply NatTrans.ext
+  funext P
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext V
+  -- `sheafPushforwardContinuousNatTrans α` has source `(L₁ ⋙ H).sheafPushforwardContinuous`, but
+  -- the mate uses it where `H.sheafPushforwardContinuous ⋙ L₁.sheafPushforwardContinuous` is
+  -- expected. These agree only up to unfolding, so `simp` cannot rewrite the middle component,
+  -- which is definitionally `P.obj.map (R₂.map (α.app _)).op`.
+  simp [mateEquiv]
+  rfl
+
+end CategoryTheory.Adjunction

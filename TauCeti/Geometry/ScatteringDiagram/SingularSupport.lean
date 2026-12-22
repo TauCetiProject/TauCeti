@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Singular support of wall families
@@ -67,6 +69,38 @@ theorem mem_singularSupport {W : ι → Set V} {x : V} :
   simp only [singularSupport, Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq,
     Set.mem_inter_iff, exists_prop]
 
+section Closure
+
+variable [FiniteDimensional ℝ V]
+
+/-- Away from singular support, closing a wall does not change membership. -/
+theorem mem_closure_iff_of_notMem_singularSupport {W : ι → Set V} {z : V}
+    (hz : z ∉ singularSupport W) (i : ι) : z ∈ closure (W i) ↔ z ∈ W i := by
+  refine ⟨fun h => ?_, fun h => subset_closure h⟩
+  have hfr : z ∉ intrinsicFrontier ℝ (W i) :=
+    fun hf => hz (mem_singularSupport.mpr (Or.inl ⟨i, hf⟩))
+  rw [← closure_sdiff_intrinsicInterior] at hfr
+  exact intrinsicInterior_subset (𝕜 := ℝ) (by_contra fun hi => hfr ⟨h, hi⟩)
+
+/-- Closing all walls does not enlarge the singular support. -/
+theorem singularSupport_closure_subset (W : ι → Set V) :
+    singularSupport (fun i => closure (W i)) ⊆ singularSupport W := by
+  intro z hs
+  by_contra hz
+  have hmem := mem_closure_iff_of_notMem_singularSupport hz
+  rcases mem_singularSupport.mp hs with ⟨i, hfr⟩ | ⟨i, j, hdir, hi, hj⟩
+  · rw [← closure_sdiff_intrinsicInterior, closure_closure] at hfr
+    apply hz
+    refine mem_singularSupport.mpr (Or.inl ⟨i, ?_⟩)
+    rw [← closure_sdiff_intrinsicInterior]
+    exact ⟨hfr.1, fun hi => hfr.2 (intrinsicInterior_mono_of_affineSpan_eq subset_closure
+      (affineSpan_closure (W i)).symm hi)⟩
+  · rw [affineSpan_closure, affineSpan_closure] at hdir
+    exact hz (mem_singularSupport.mpr
+      (Or.inr ⟨i, j, hdir, (hmem i).mp hi, (hmem j).mp hj⟩))
+
+end Closure
+
 /-- Members through a point outside singular support have the same affine span. -/
 theorem affineSpan_eq_of_notMem_singularSupport {W : ι → Set V} {i j : ι} {x : V}
     (hx : x ∉ singularSupport W) (hi : x ∈ W i) (hj : x ∈ W j) :
@@ -92,6 +126,13 @@ theorem singularSupport_subset_iUnion (W : ι → Set V) (hclosed : ∀ i, IsClo
   · exact Set.mem_iUnion.mpr ⟨i, intrinsicFrontier_subset (hclosed i) hxi⟩
   · exact Set.mem_iUnion.mpr ⟨i, hxi⟩
 
+/-- A point off every member of a closed wall family avoids its singular support. -/
+theorem notMem_singularSupport_of_forall_notMem {W : ι → Set V} {x : V}
+    (hclosed : ∀ i, IsClosed (W i)) (hx : ∀ i, x ∉ W i) : x ∉ singularSupport W := by
+  intro hs
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  exact hx i hi
+
 /-- Restricting or reindexing a wall family introduces no new singular points. -/
 theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → ι) :
     singularSupport (W ∘ f) ⊆ singularSupport W := by
@@ -99,6 +140,45 @@ theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → 
   rcases mem_singularSupport.mp hx with ⟨j, hj⟩ | ⟨j, k, hne, hj, hk⟩
   · exact mem_singularSupport.mpr (Or.inl ⟨f j, hj⟩)
   · exact mem_singularSupport.mpr (Or.inr ⟨f j, f k, hne, hj, hk⟩)
+
+variable {κ : Type*} {W : ι → Set V} {W' : κ → Set V} in
+/-- Covering each closed wall by pieces of the same affine span can only enlarge the
+singular support.
+
+Adapted from `Mei/Geometry/Convex/Polyhedron/SingularSupport.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0, Mei contributors). -/
+theorem singularSupport_subset_of_wall_cover
+    (hclosed : ∀ j, IsClosed (W j))
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧ W' a ⊆ W j ∧
+      affineSpan ℝ (W' a) = affineSpan ℝ (W j)) :
+    singularSupport W ⊆ singularSupport W' := by
+  intro x hx
+  by_contra hregular
+  rcases mem_singularSupport.mp hx with ⟨j, hxj⟩ | ⟨j, l, hne, hxj, hxl⟩
+  · obtain ⟨a, hxa, hsub, hspan⟩ := hcover j x (intrinsicFrontier_subset (hclosed j) hxj)
+    rw [← intrinsicClosure_sdiff_intrinsicInterior] at hxj
+    exact hxj.2 (intrinsicInterior_mono_of_affineSpan_eq hsub hspan
+      (mem_intrinsicInterior_of_notMem_singularSupport hxa hregular))
+  · obtain ⟨a, hxa, -, hspan⟩ := hcover j x hxj
+    obtain ⟨b, hxb, -, hspan'⟩ := hcover l x hxl
+    exact hregular (mem_singularSupport.mpr (Or.inr ⟨a, b, by rwa [hspan, hspan'], hxa, hxb⟩))
+
+/-- Inside a region, the singular support is determined by the closed walls that meet it. -/
+theorem sdiff_singularSupport_subtype (W : ι → Set V) (U : Set V)
+    (hclosed : ∀ i, IsClosed (W i)) :
+    U \ singularSupport (fun i : {i | (W i ∩ U).Nonempty} => W i) =
+      U \ singularSupport W := by
+  have hindex {x : V} (hx : x ∈ U) (i : ι) (hxi : x ∈ W i) :
+      i ∈ {j | (W j ∩ U).Nonempty} := ⟨x, hxi, hx⟩
+  ext x
+  refine ⟨fun ⟨hx, hreg⟩ => ⟨hx, ?_⟩, fun ⟨hx, hreg⟩ => ⟨hx, fun hs =>
+    hreg (singularSupport_comp_subset W Subtype.val hs)⟩⟩
+  intro hs
+  apply hreg
+  rw [mem_singularSupport] at hs ⊢
+  rcases hs with ⟨i, hi⟩ | ⟨i, j, hne, hi, hj⟩
+  · exact Or.inl ⟨⟨i, hindex hx i (intrinsicFrontier_subset (hclosed i) hi)⟩, hi⟩
+  · exact Or.inr ⟨⟨i, hindex hx i hi⟩, ⟨j, hindex hx j hj⟩, hne, hi, hj⟩
 
 /-- The singular support of finitely many closed walls is closed in finite
 dimension. No polyhedral or codimension hypothesis is needed. -/
@@ -110,6 +190,19 @@ theorem isClosed_singularSupport [FiniteDimensional ℝ V] [Finite ι]
     isClosed_intrinsicFrontier (affineSpan ℝ (W i)).isClosed_of_finiteDimensional).union
     (isClosed_iUnion_of_finite fun i => isClosed_iUnion_of_finite fun j =>
       isClosed_iUnion_of_finite fun _ => (hclosed i).inter (hclosed j))
+
+/-- A regular point has a ball disjoint from the singular support and every wall
+that does not contain the point. -/
+theorem exists_ball_subset_compl_singularSupport_and_walls [FiniteDimensional ℝ V] [Finite ι]
+    {W : ι → Set V} (hclosed : ∀ i, IsClosed (W i)) {p : V} (hp : p ∉ singularSupport W) :
+    ∃ r > 0, Metric.ball p r ⊆ (singularSupport W)ᶜ ∧
+      ∀ i, p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ := by
+  have hregular := (isClosed_singularSupport W hclosed).isOpen_compl.mem_nhds hp
+  have hwalls := (locallyFinite_of_finite W).iInter_compl_mem_nhds hclosed p
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hregular hwalls)
+  refine ⟨r, hr, fun _ hx => (hball hx).1, ?_⟩
+  intro i hi x hx
+  exact Set.mem_iInter₂.mp (hball hx).2 i hi
 
 /-- The singular support of finitely many codimension-one polyhedra has a
 finite affine cover of codimension at least two. The cover is obtained from

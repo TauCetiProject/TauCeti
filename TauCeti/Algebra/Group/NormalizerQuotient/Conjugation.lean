@@ -72,13 +72,6 @@ lemma normalizerEquivMap_trans_apply_coe (H : Subgroup G) (e : G ≃* K) (f : K 
       f (e (g : G)) :=
   rfl
 
-/-- Rephrasing the inverse of `normalizerEquivMap` as transport along the inverse group
-isomorphism sends a representative to its inverse image. -/
-lemma normalizerEquivMap_symm_apply_coe' (H : Subgroup G) (e : G ≃* K)
-    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
-    ((H.map (e : G →* K)).normalizerEquivMap e.symm k : G) = e.symm (k : K) :=
-  rfl
-
 /-- The copy of `H` inside its normalizer maps to the copy of `e(H)` inside the target
 normalizer. -/
 lemma subgroupOf_map_normalizerEquivMap (H : Subgroup G) (e : G ≃* K) :
@@ -172,16 +165,6 @@ lemma normalizerQuotientEquivMap_trans_mk_congr (H : Subgroup G) (e : G ≃* K) 
       H.normalizerQuotientEquivMap (e.trans f) (H.normalizerQuotientMk g) := by
   rw [normalizerQuotientEquivMap_mk, normalizerQuotientEquivMap_mk]
   rfl
-
-/-- Transporting a representative of `H.map e` along `e.symm` gives the stated inverse-image
-representative in `(H.map e).map e.symm`. -/
-lemma normalizerQuotientEquivMap_symm_mk' (H : Subgroup G) (e : G ≃* K)
-    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
-    (H.map (e : G →* K)).normalizerQuotientEquivMap e.symm
-        ((H.map (e : G →* K)).normalizerQuotientMk k) =
-      ((H.map (e : G →* K)).map (e.symm : K →* G)).normalizerQuotientMk
-        ((H.map (e : G →* K)).normalizerEquivMap e.symm k) := by
-  rw [normalizerQuotientEquivMap_mk]
 
 /-- On representatives, `normalizerQuotientEquivMap` applies the original group
 isomorphism. -/

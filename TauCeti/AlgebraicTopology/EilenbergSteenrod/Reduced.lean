@@ -48,7 +48,8 @@ cohomology; for instance `Eⁿ(X) ≅ Eⁿ(*) ⊞ E~ⁿ(X)`
   the split augmentation `Hᵢ(X) ≅ Hᵢ(*) ⊞ H~ᵢ(X)`.
 * `TopPair.HomologyPretheory.isIso_map_inr_comp_hFstToHₚ` and `addBasepointIso`: the relative
   homology of a coproduct relative to a summand, and `Hᵢ(B) ≅ H~ᵢ(B₊)`.
-* `TopPair.HomologyPretheory.cohomologyAugmentationIso`: the split augmentation in cohomology.
+* `TopPair.HomologyPretheory.cohomologyAugmentationIso`: the split augmentation in cohomology,
+  natural in based maps by `TopPair.HomologyPretheory.cohomologyAugmentationIso_hom_naturality`.
 
 ## References
 
@@ -375,6 +376,20 @@ lemma cohomologyAugmentationIso_inv_naturality (i : ι) {X Y : BasedTopologicalS
   · simp [← unop_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
   · simpa [← unop_comp] using
       congrArg Quiver.Hom.unop (E.hFstToHₚ_naturality (BasedTopologicalSpace.toTopPair.map f) i)
+
+/-- The forward map of `E.cohomologyAugmentationIso` is natural in based maps: the induced
+pullback is the identity on the coefficient summand and the reduced pullback on the other. -/
+@[reassoc]
+lemma cohomologyAugmentationIso_hom_naturality (i : ι) {X Y : BasedTopologicalSpace.{u}}
+    (f : X ⟶ Y) :
+    ((E.H i).map (TopCat.ofHom f.toContinuousMap)).unop ≫
+        (E.cohomologyAugmentationIso i X).hom =
+      (E.cohomologyAugmentationIso i Y).hom ≫
+        biprod.map (𝟙 _) ((E.Hₚ i).map (BasedTopologicalSpace.toTopPair.map f)).unop := by
+  apply (E.cohomologyAugmentationIso i Y).inv_comp_eq.mp
+  rw [← Category.assoc]
+  exact ((E.cohomologyAugmentationIso i X).comp_inv_eq.mp
+    (E.cohomologyAugmentationIso_inv_naturality i f)).symm
 
 end Cohomology
 

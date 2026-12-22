@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Algebra.Order.Group.PosPart
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Real.Sqrt
 
@@ -29,9 +32,12 @@ completion of smooth functions, with no larger energy than `u`.
 * `TauCeti.contDiff_smoothAbs`: its smoothness for `η ≠ 0`.
 * `TauCeti.hasDerivAt_smoothAbs`, `TauCeti.deriv_smoothAbs`: its derivative wherever
   `t ^ 2 + η ^ 2 ≠ 0`, and the unconditional `deriv` formula.
+* `TauCeti.deriv_deriv_smoothAbs_nonneg`: its second derivative is nonnegative.
 * `TauCeti.abs_deriv_smoothAbs_le_one`, `TauCeti.lipschitzWith_smoothAbs`: derivative and
   Lipschitz bounds by `1`.
 * `TauCeti.abs_smoothAbs_sub_abs_le`: `smoothAbs η` is within `η` of the absolute value for `η ≥ 0`.
+* `TauCeti.smoothPosPart`: the corresponding approximation of the positive part, positive and
+  smooth for nonzero parameters, with absolute derivative bounded by one.
 -/
 
 public section
@@ -76,11 +82,39 @@ theorem deriv_smoothAbs (η t : ℝ) :
     deriv (smoothAbs η) t = t / √(t ^ 2 + η ^ 2) := by
   by_cases h : t ^ 2 + η ^ 2 = 0
   · obtain ⟨rfl, rfl⟩ : t = 0 ∧ η = 0 := by
-      simpa [add_eq_zero_iff_of_nonneg (sq_nonneg t) (sq_nonneg η)] using h
+      simpa [add_eq_zero_iff_of_nonneg_left (sq_nonneg t) (sq_nonneg η)] using h
     have h0 : smoothAbs 0 = abs := funext smoothAbs_zero_left
     rw [h0, zero_div]
     exact deriv_abs_zero
   · exact (hasDerivAt_smoothAbs η t h).deriv
+
+/-- The second derivative of `smoothAbs η` is nonnegative for every `η`. At `t = η = 0`, where
+`deriv (smoothAbs 0)` is the sign function, this is the nonnegative derivative of a monotone
+function. -/
+theorem deriv_deriv_smoothAbs_nonneg (η t : ℝ) : 0 ≤ deriv (deriv (smoothAbs η)) t := by
+  rcases eq_or_ne (t ^ 2 + η ^ 2) 0 with h | h
+  · obtain rfl : η = 0 := pow_eq_zero_iff two_ne_zero |>.1 <| le_antisymm
+      (by nlinarith [sq_nonneg t]) (sq_nonneg η)
+    refine Monotone.deriv_nonneg fun a b hab ↦ ?_
+    simp only [deriv_smoothAbs, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+      Real.sqrt_sq_eq_abs]
+    rcases lt_or_ge a 0 with ha | ha
+    · rw [abs_of_neg ha, div_neg, div_self ha.ne]
+      exact neg_le_of_abs_le (by rw [abs_div, abs_abs]; exact div_self_le_one _)
+    · rw [abs_of_nonneg ha, abs_of_nonneg (ha.trans hab)]
+      rcases ha.eq_or_lt with rfl | ha
+      · rw [zero_div]
+        exact div_nonneg hab hab
+      · rw [div_self ha.ne', div_self (ha.trans_le hab).ne']
+  · rw [funext (deriv_smoothAbs η)]
+    have hpos : 0 < √(t ^ 2 + η ^ 2) := Real.sqrt_pos.2 (lt_of_le_of_ne (by positivity) h.symm)
+    have hd : HasDerivAt (fun x : ℝ ↦ x / √(x ^ 2 + η ^ 2)) _ t :=
+      (hasDerivAt_id t).div (Real.hasDerivAt_sqrt_sq_add (p := η ^ 2) t h) hpos.ne'
+    rw [hd.deriv]
+    refine div_nonneg (sub_nonneg.2 ?_) (sq_nonneg _)
+    simp only [id, one_mul]
+    rw [mul_comm t (t / _), div_mul_eq_mul_div, div_le_iff₀ hpos]
+    nlinarith [Real.sq_sqrt (by positivity : 0 ≤ t ^ 2 + η ^ 2)]
 
 /-- For every parameter, `smoothAbs η` is continuous, including at parameter zero. -/
 @[fun_prop]
@@ -153,5 +187,59 @@ theorem abs_smoothAbs_sub_abs_le {η : ℝ} (hη : 0 ≤ η) (t : ℝ) : |smooth
   exact ⟨by linarith [smoothAbs_def η t,
     Real.abs_le_sqrt (x := t) (le_add_of_nonneg_right (sq_nonneg η))],
     by linarith [smoothAbs_le_abs hη t]⟩
+
+/-- The square-root smoothing of the positive part `max x 0`. -/
+def smoothPosPart (ε x : ℝ) : ℝ := (x + smoothAbs ε x + ε) / 2
+
+/-- The explicit value of the smoothed positive part. -/
+theorem smoothPosPart_apply (ε x : ℝ) : smoothPosPart ε x = (x + √(x ^ 2 + ε ^ 2)) / 2 := by
+  rw [smoothPosPart, smoothAbs_def]
+  ring
+
+/-- The smoothed positive part is positive for a nonzero parameter. -/
+theorem smoothPosPart_pos {ε : ℝ} (hε : ε ≠ 0) (x : ℝ) : 0 < smoothPosPart ε x := by
+  rw [smoothPosPart_apply]
+  exact div_pos (Real.add_sqrt_sq_add_pos (sq_pos_of_ne_zero hε) x) two_pos
+
+open scoped ContDiff in
+/-- The smoothed positive part is `C^n` in its argument for a nonzero parameter. -/
+@[fun_prop]
+theorem contDiff_smoothPosPart {ε : ℝ} (hε : ε ≠ 0) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (smoothPosPart ε) :=
+  ((contDiff_id.add (contDiff_smoothAbs hε)).add contDiff_const).div_const 2
+
+/-- The derivative of the smoothed positive part where the radicand is nonzero. -/
+theorem hasDerivAt_smoothPosPart {ε x : ℝ} (h : x ^ 2 + ε ^ 2 ≠ 0) :
+    HasDerivAt (smoothPosPart ε) ((1 + x / √(x ^ 2 + ε ^ 2)) / 2) x :=
+  (((hasDerivAt_id' x).fun_add (hasDerivAt_smoothAbs ε x h)).add_const ε).div_const 2
+
+/-- The derivative formula for the smoothed positive part where the radicand is nonzero. -/
+theorem deriv_smoothPosPart {ε x : ℝ} (h : x ^ 2 + ε ^ 2 ≠ 0) :
+    deriv (smoothPosPart ε) x = (1 + x / √(x ^ 2 + ε ^ 2)) / 2 :=
+  (hasDerivAt_smoothPosPart h).deriv
+
+/-- The zero smoothing parameter recovers the positive part. -/
+@[simp]
+theorem smoothPosPart_zero_left (x : ℝ) : smoothPosPart 0 x = max x 0 := by
+  rw [smoothPosPart, smoothAbs_zero_left, add_zero,
+    add_abs_eq_two_nsmul_posPart, two_nsmul, add_self_div_two, posPart_def]
+
+/-- The derivative of the smoothed positive part has absolute value at most one.
+At the corner `ε = x = 0`, `deriv` takes its default value of zero. -/
+theorem abs_deriv_smoothPosPart_le_one (ε x : ℝ) : |deriv (smoothPosPart ε) x| ≤ 1 := by
+  by_cases hε : ε = 0
+  · subst ε
+    rw [show smoothPosPart 0 = (fun y : ℝ ↦ max y 0) from funext smoothPosPart_zero_left]
+    simpa only [Real.norm_eq_abs, NNReal.coe_one, id_eq] using
+      norm_deriv_le_of_lipschitz (x₀ := x) (LipschitzWith.id.max_const (0 : ℝ))
+  · rw [deriv_smoothPosPart (by positivity)]
+    obtain ⟨hlo, hhi⟩ := abs_le.mp (abs_deriv_smoothAbs_le_one ε x)
+    rw [deriv_smoothAbs] at hlo hhi
+    exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+/-- At each argument the smoothed positive part varies continuously with its parameter. -/
+theorem continuous_smoothPosPart_left (x : ℝ) : Continuous (fun ε ↦ smoothPosPart ε x) := by
+  simp only [smoothPosPart_apply]
+  fun_prop
 
 end TauCeti

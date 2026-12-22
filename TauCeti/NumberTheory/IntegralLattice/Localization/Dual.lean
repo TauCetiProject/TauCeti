@@ -95,7 +95,8 @@ theorem isBaseChange_localizationDualToCompletion :
 theorem localizationDualToCompletion_injective :
     Function.Injective (L.localizationDualToCompletion p) := by
   let : HasUniqueDiv V := .of_module_rat V
-  exact (L.isBaseChange_localizationDualToCompletion p).injective_of_tensorProduct_mk_injective
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective
+    (L.isBaseChange_localizationDualToCompletion p).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ_[p] (L.LocalDualCarrier p) ℚ_[p])
 
 /-- The localization at `p` of the inclusion of the carrier of `L` in its dual carrier. -/

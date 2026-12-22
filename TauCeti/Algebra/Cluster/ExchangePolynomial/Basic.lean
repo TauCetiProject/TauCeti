@@ -54,6 +54,30 @@ namespace ExchangePolynomial
 variable {K L M : Type*} [CommMonoidWithZero K] [CommMonoidWithZero L]
   [CommMonoidWithZero M]
 
+/-- Construct an exchange polynomial from its finite coefficient vector and unit endpoints. -/
+def ofCoefficients {n : ℕ} (hn : 0 < n) (a : Fin (n + 1) → K)
+    (hzero : IsUnit (a 0)) (hlast : IsUnit (a (Fin.last n))) : ExchangePolynomial K where
+  degree := n
+  degree_pos := hn
+  coeff i := if h : i ≤ n then a ⟨i, Nat.lt_succ_of_le h⟩ else 0
+  coeff_eq_zero i hi := dite_eq_right (Nat.not_le.mpr hi)
+  isUnit_coeff_zero := by simpa using hzero
+  isUnit_coeff_degree := by simpa [Fin.last] using hlast
+
+/-- The coefficient vector prescribes the degree. -/
+@[simp]
+theorem degree_ofCoefficients {n : ℕ} (hn : 0 < n) (a : Fin (n + 1) → K)
+    (hzero : IsUnit (a 0)) (hlast : IsUnit (a (Fin.last n))) :
+    (ofCoefficients hn a hzero hlast).degree = n :=
+  (rfl)
+
+/-- A coefficient within the degree is the corresponding entry of the vector. -/
+@[simp]
+theorem coeff_ofCoefficients {n : ℕ} (hn : 0 < n) (a : Fin (n + 1) → K)
+    (hzero : IsUnit (a 0)) (hlast : IsUnit (a (Fin.last n))) (i : Fin (n + 1)) :
+    (ofCoefficients hn a hzero hlast).coeff i = a i := by
+  simp [ofCoefficients, Nat.le_of_lt_succ i.isLt]
+
 @[simp↓] theorem degree_ne_zero (H : ExchangePolynomial K) : H.degree ≠ 0 :=
   H.degree_pos.ne'
 

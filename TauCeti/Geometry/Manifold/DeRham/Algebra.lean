@@ -92,7 +92,7 @@ theorem wedge_const (a : deRhamCohomology I M k) (r : ℝ) :
   funext x
   ext v
   simp only [Submodule.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply]
+    _root_.smul_apply]
   rw [SmoothForm.wedge_apply_zero_right]
   simp [coe_closedFormsZeroEquiv_symm_apply, mul_comm]
 

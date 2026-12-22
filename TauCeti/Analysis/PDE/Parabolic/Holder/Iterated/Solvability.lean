@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.CauchyProblem
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Backward
 import TauCeti.Analysis.Holder.Inclusion
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.DifferentiatedEquation
 
 /-!
@@ -26,10 +27,11 @@ isomorphism of Banach spaces
 (`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE`), and that the same holds for the
 terminal-data map `u ↦ (∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u, u(·, T))` of the backward operator
 (`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE`). No symmetry of `a`, no sign condition
-on `c` and no compatibility condition between the data is needed on the whole space. Since the
-initial-data operator is invertible, its inverse is continuous in operator norm as a function of
-the coefficients at every such triple
-(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL`).
+on `c` and no compatibility condition between the data is needed on the whole space. Since both
+operators are invertible, their inverses, the solution operators, are continuous in operator norm
+as functions of the scalar coefficients at every such triple
+(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL_euclidean` and
+`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_terminalDataL_euclidean`).
 
 The inverses are bounded uniformly in the coefficients: for an ellipticity constant `λ > 0`, a bound
 `K` on the norms of the coefficients in `C_{par,b}^{k+α}` and a bound `T₀` on the horizon, there is
@@ -81,13 +83,23 @@ norms of the coefficients and of the data.
 * `TauCeti.ParabolicCkHolderSpace.coe_euclideanInitialDataCLE_symm_of_le` and
   `coe_euclideanTerminalDataCLE_symm_of_le`: the isomorphisms at different orders agree on the
   smaller spaces.
+* `TauCeti.ParabolicCkHolderSpace.coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace` and
+  `coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace`: the solutions have the values of
+  the solutions in `C_b^{2+α,1+α/2}`.
 * `TauCeti.ParabolicCkHolderSpace.exists_norm_le_parabolicOperatorL`: the Schauder estimate at
   every order, uniform in the coefficients.
 * `TauCeti.ParabolicCkHolderSpace.exists_norm_euclideanInitialDataCLE_symm_le` and
   `exists_norm_euclideanTerminalDataCLE_symm_le`: the solution operators are bounded uniformly in
   the coefficients and the horizon.
+* `TauCeti.ParabolicCkHolderSpace.exists_norm_euclideanInitialDataCLE_symm_sub_le` and
+  `exists_norm_euclideanTerminalDataCLE_symm_sub_le`: the solution operators depend Lipschitz
+  continuously on the coefficients, in operator norm.
 * `TauCeti.ParabolicCkHolderSpace.timeReverseLIE_euclideanTerminalDataCLE_symm_apply`: the terminal
   solution operator is the reversed initial solution operator.
+* `TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL_euclidean` and
+  `continuousAt_inverse_terminalDataL_euclidean`: the solution operators depend continuously on the
+  coefficients, in operator norm; `inverse_initialDataL_euclidean` and
+  `inverse_terminalDataL_euclidean` identify them with the inverses of the isomorphisms.
 
 ## References
 
@@ -161,6 +173,18 @@ private def lowerTwo (hα : α ≤ 1) (u : ParabolicCkHolderSpace (k + 2) α (Eu
     ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT :=
   equivParabolicC2HolderSpace (inclusionOfLEL hα (Nat.le_add_left 2 k) u)
 
+omit [DecidableEq ι] in
+@[simp]
+private theorem coe_lower (hα : α ≤ 1) (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
+    ⇑(lower hα f) = ⇑f :=
+  funext fun p ↦ by simp [lower]
+
+omit [DecidableEq ι] in
+@[simp]
+private theorem coe_lowerTwo (hα : α ≤ 1)
+    (u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT) : ⇑(lowerTwo hα u) = ⇑u :=
+  funext fun p ↦ by simp [lowerTwo]
+
 /-- Reading the Euclidean operator of order `k` in `C_b^{α,α/2}` gives the operator of order two
 with the coefficients read in `C_b^{α,α/2}`. -/
 private theorem lower_parabolicOperatorL (hα : α ≤ 1)
@@ -207,8 +231,8 @@ private theorem initialDataL_euclidean_injective (hα₀ : 0 < α) (hα₁ : α 
       ParabolicC2HolderSpace.euclideanInitialDataCLE_apply, ← lower_parabolicOperatorL,
       ← lower_parabolicOperatorL, hP]
     refine Prod.ext rfl (CkHolderSpace.ext fun x ↦ ?_)
-    simpa [ParabolicC2HolderSpace.spatialTrace_apply, lowerTwo] using DFunLike.congr_fun hg x
-  exact ext fun p ↦ by simpa [lowerTwo] using congrArg (fun w ↦ w p) h
+    simpa [ParabolicC2HolderSpace.spatialTraceL_apply] using DFunLike.congr_fun hg x
+  exact ext fun p ↦ by simpa using congrArg (fun w ↦ w p) h
 
 /-- Existence for the Cauchy problem in `C_{par,b}^{k+2+α}`: the solution in `C_b^{2+α,1+α/2}` has
 order `k + 2` by higher regularity. -/
@@ -224,7 +248,7 @@ private theorem initialDataL_euclidean_surjective (hα₀ : 0 < α) (hα₁ : α
   obtain ⟨g₂, hg₂⟩ := CkHolderSpace.exists_coe_eq_of_le hα₁.le (Nat.le_add_left 2 k) g
   have hl (w : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
       ∃ W : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑W = ⇑(lower hα₁.le w) :=
-    ⟨w, funext fun p ↦ by simp [lower]⟩
+    ⟨w, by simp⟩
   obtain ⟨V, hV⟩ := ParabolicC2HolderSpace.exists_coe_eq_euclideanInitialDataCLE_symm_apply
     (a := fun i j ↦ lower hα₁.le (a i j)) (b := fun i ↦ lower hα₁.le (b i))
     (c := lower hα₁.le c) (ha := lower_elliptic hα₁.le ha) hα₀ hα₁ k
@@ -232,13 +256,13 @@ private theorem initialDataL_euclidean_surjective (hα₀ : 0 < α) (hα₁ : α
   have hVU : lowerTwo hα₁.le V = (ParabolicC2HolderSpace.euclideanInitialDataCLE hα₀ hα₁ hT
       (fun i j ↦ lower hα₁.le (a i j)) (fun i ↦ lower hα₁.le (b i)) (lower hα₁.le c)
       (lower_elliptic hα₁.le ha)).symm (lower hα₁.le f, g₂) :=
-    ParabolicC2HolderSpace.ext fun p ↦ by simpa [lowerTwo] using congrFun hV p
+    ParabolicC2HolderSpace.ext fun p ↦ by simpa using congrFun hV p
   refine ⟨V, Prod.ext ?_ ?_⟩
   · refine ext fun p ↦ ?_
     have h := lower_parabolicOperatorL hα₁.le a b c V
     rw [hVU, ParabolicC2HolderSpace.euclideanParabolicOperatorL_euclideanInitialDataCLE_symm_apply]
       at h
-    simpa [lower] using congrArg (fun w ↦ w p) h
+    simpa using congrArg (fun w ↦ w p) h
   · refine CkHolderSpace.ext fun x ↦ ?_
     have h := congrArg (fun w ↦ w (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩)) hVU
     simp only [lowerTwo, equivParabolicC2HolderSpace_apply, inclusionOfLEL_apply,
@@ -321,7 +345,7 @@ theorem parabolicOperatorL_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) 
 
 /-- The solution of the Cauchy problem with data `(f, g)` has initial trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) (hα₁ : α < 1)
+theorem spatialTraceL_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) (hα₁ : α < 1)
     (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
     (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
     (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
@@ -329,11 +353,25 @@ theorem spatialTrace_euclideanInitialDataCLE_symm_apply (hα₀ : 0 < α) (hα�
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
       CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm d).spatialTrace
-      ⟨0, left_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩
+      ((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm d) = d.2 := by
   have h := (euclideanInitialDataCLE hα₀ hα₁ a b c ha).apply_symm_apply d
   rw [euclideanInitialDataCLE_apply] at h
   simpa using congrArg Prod.snd h
+
+/-- The solution of the Cauchy problem with initial datum `g` takes the value `g x` at `(x, 0)`. -/
+@[simp]
+theorem euclideanInitialDataCLE_symm_apply_slabMk_zero (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
+      CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ) (x : EuclideanSpace ℝ ι) :
+    (euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm d (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) =
+      d.2 x := by
+  rw [← spatialTraceL_apply, spatialTraceL_euclideanInitialDataCLE_symm_apply]
 
 /-- **Consistency between orders.** For `m ≤ k`, the solution at order `k` with data `(f, g)` has
 the same values as the solution at order `m` with the coefficients read at order `m` and data
@@ -359,6 +397,97 @@ theorem coe_euclideanInitialDataCLE_symm_of_le (hα₀ : 0 < α) (hα₁ : α < 
       ← inclusionOfLEL_euclideanZerothOrderCoeff]
   exacts [initialDataL_inclusionOfLEL_fst _ _ _ _ _ _,
     coe_initialDataL_inclusionOfLEL_snd _ _ _ _ _ _]
+
+/-- **Consistency with the solution in `C_b^{2+α,1+α/2}`.** The solution at order `k` with data
+`(f, g)` has the values of the solution of
+`TauCeti.ParabolicC2HolderSpace.euclideanInitialDataCLE` for coefficients `a'`, `b'`, `c'` in
+`C_b^{α,α/2}` and data `(f', g')` with the values of `a`, `b`, `c` and `(f, g)`. -/
+theorem coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (haa' : ∀ i j, ⇑(a' i j) = ⇑(a i j)) (hbb' : ∀ i, ⇑(b' i) = ⇑(b i)) (hcc' : ⇑c' = ⇑c)
+    {f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+    {f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (hff' : ⇑f' = ⇑f)
+    {g : CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ}
+    {g' : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ} (hgg' : ⇑g' = ⇑g) :
+    ⇑((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm (f, g)) =
+      ⇑((ParabolicC2HolderSpace.euclideanInitialDataCLE hα₀ hα₁ hT a' b' c' ha').symm
+        (f', g')) := by
+  -- The coefficients of order two are those of order `k`, read in `C_b^{α,α/2}`.
+  obtain rfl : a' = fun i j ↦ lower hα₁.le (a i j) :=
+    funext fun i ↦ funext fun j ↦ HolderSpace.ext fun p ↦ by simp [← haa']
+  obtain rfl : b' = fun i ↦ lower hα₁.le (b i) :=
+    funext fun i ↦ HolderSpace.ext fun p ↦ by simp [← hbb']
+  obtain rfl : c' = lower hα₁.le c := HolderSpace.ext fun p ↦ by simp [← hcc']
+  set u := (euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm (f, g)
+  -- The solution of order `k`, read in `C_b^{2+α,1+α/2}`, has the data `(f', g')`.
+  have h : lowerTwo hα₁.le u =
+      (ParabolicC2HolderSpace.euclideanInitialDataCLE hα₀ hα₁ hT
+        (fun i j ↦ lower hα₁.le (a i j)) (fun i ↦ lower hα₁.le (b i)) (lower hα₁.le c)
+        ha').symm (f', g') := by
+    rw [ContinuousLinearEquiv.eq_symm_apply, ParabolicC2HolderSpace.euclideanInitialDataCLE_apply,
+      ← lower_parabolicOperatorL, parabolicOperatorL_euclideanInitialDataCLE_symm_apply]
+    refine Prod.ext (HolderSpace.ext fun p ↦ ?_) (CkHolderSpace.ext fun x ↦ ?_)
+    · simp [hff']
+    · rw [ParabolicC2HolderSpace.spatialTraceL_apply, coe_lowerTwo, hgg']
+      exact euclideanInitialDataCLE_symm_apply_slabMk_zero hα₀ hα₁ a b c ha (f, g) x
+  rw [← h]
+  exact funext fun p ↦ by simp
+
+/-- The coefficient fields assembled from scalar coefficients depend continuously on them. -/
+private theorem continuous_euclideanCoeff :
+    Continuous fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (euclideanSecondOrderCoeff abc.1, euclideanFirstOrderCoeff abc.2.1,
+        euclideanZerothOrderCoeff abc.2.2) := by
+  fun_prop
+
+/-- The inverse of the initial-data operator of order `k` with uniformly elliptic scalar
+coefficients is the inverse of the initial-data isomorphism
+`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE`. -/
+theorem inverse_initialDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    (initialDataL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
+      (euclideanZerothOrderCoeff c)).inverse =
+        (euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm := by
+  rw [← coe_euclideanInitialDataCLE hα₀ hα₁ a b c ha, ContinuousLinearMap.inverse_equiv]
+
+/-- **The Cauchy problem at every order: continuous dependence on the coefficients.** For
+`0 < α < 1`, `T > 0` and coefficients `aⁱʲ`, `bⁱ`, `c` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])` with `a`
+uniformly elliptic, the solution operator `(f, g) ↦ u` of
+`∂ₜu - a'ⁱʲ ∂ᵢ∂ⱼu - b'ⁱ ∂ᵢu - c' u = f`, `u(·, 0) = g` is continuous in operator norm as a function
+of the coefficients `(a', b', c')` at `(a, b, c)`. At `(a, b, c)` it is the inverse of
+`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE` (`inverse_initialDataL_euclidean`). This
+is the order-`k` form of the order-two theorem
+`continuousAt_inverse_euclideanParabolicOperatorL_prod_spatialTraceL` in the namespace
+`TauCeti.ParabolicC2HolderSpace`. -/
+theorem continuousAt_inverse_initialDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (initialDataL hα₁.le (euclideanSecondOrderCoeff abc.1) (euclideanFirstOrderCoeff abc.2.1)
+        (euclideanZerothOrderCoeff abc.2.2)).inverse) (a, b, c) :=
+  (continuousAt_inverse_initialDataL hα₁.le ⟨euclideanInitialDataCLE hα₀ hα₁ a b c ha,
+    coe_euclideanInitialDataCLE hα₀ hα₁ a b c ha⟩).comp_of_eq
+    continuous_euclideanCoeff.continuousAt rfl
 
 end Initial
 
@@ -450,7 +579,7 @@ theorem backwardParabolicOperatorL_euclideanTerminalDataCLE_symm_apply (hα₀ :
 
 /-- The solution of the terminal-value problem with data `(f, g)` has terminal trace `g`. -/
 @[simp]
-theorem spatialTrace_euclideanTerminalDataCLE_symm_apply (hα₀ : 0 < α) (hα₁ : α < 1)
+theorem spatialTraceL_euclideanTerminalDataCLE_symm_apply (hα₀ : 0 < α) (hα₁ : α < 1)
     (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
     (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
     (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
@@ -458,8 +587,8 @@ theorem spatialTrace_euclideanTerminalDataCLE_symm_apply (hα₀ : 0 < α) (hα�
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
       CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ) :
-    ((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm d).spatialTrace
-      ⟨T, right_mem_Icc.2 hT.le⟩ = d.2 := by
+    spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩
+      ((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm d) = d.2 := by
   have h := (euclideanTerminalDataCLE hα₀ hα₁ a b c ha).apply_symm_apply d
   rw [euclideanTerminalDataCLE_apply] at h
   simpa using congrArg Prod.snd h
@@ -513,6 +642,85 @@ theorem coe_euclideanTerminalDataCLE_symm_of_le (hα₀ : 0 < α) (hα₁ : α <
   exacts [terminalDataL_inclusionOfLEL_fst _ _ _ _ _ _,
     coe_terminalDataL_inclusionOfLEL_snd _ _ _ _ _ _]
 
+/-- **Consistency with the solution in `C_b^{2+α,1+α/2}`.** The solution of the terminal-value
+problem at order `k` with data `(f, g)` has the values of the solution of
+`TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE` for coefficients `a'`, `b'`, `c'` in
+`C_b^{α,α/2}` and data `(f', g')` with the values of `a`, `b`, `c` and `(f, g)`. -/
+theorem coe_euclideanTerminalDataCLE_symm_eq_parabolicC2HolderSpace (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (haa' : ∀ i j, ⇑(a' i j) = ⇑(a i j)) (hbb' : ∀ i, ⇑(b' i) = ⇑(b i)) (hcc' : ⇑c' = ⇑c)
+    {f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+    {f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (hff' : ⇑f' = ⇑f)
+    {g : CkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ}
+    {g' : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ} (hgg' : ⇑g' = ⇑g) :
+    ⇑((euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm (f, g)) =
+      ⇑((ParabolicC2HolderSpace.euclideanTerminalDataCLE hα₀ hα₁ hT a' b' c' ha').symm
+        (f', g')) := by
+  -- Both solutions reverse to solutions of Cauchy problems, which agree at the two orders.
+  have h := coe_euclideanInitialDataCLE_symm_eq_parabolicC2HolderSpace hα₀ hα₁
+    (fun i j ↦ timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm (a i j))
+    (fun i ↦ timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm (b i))
+    (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm c)
+    (ellipticity_timeReverseLIE ha)
+    (ha'.imp fun _ h ↦
+      ⟨h.1, ParabolicC2HolderSpace.mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)
+    (fun i j ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (haa' i j))
+    (fun i ↦ coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE (hbb' i))
+    (coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE hcc')
+    (f := -timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm f)
+    (f' := -HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith f')
+    (funext fun p ↦ by simp [HolderSpace.neg_apply, hff']) hgg'
+  refine funext fun p ↦ ?_
+  have hp := congrFun h (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm p)
+  rw [← timeReverseLIE_euclideanTerminalDataCLE_symm_apply hα₀ hα₁ a b c ha (f, g),
+    ← ParabolicC2HolderSpace.timeReverseLIE_euclideanTerminalDataCLE_symm_apply (f', g')] at hp
+  simpa using hp
+
+/-- The inverse of the terminal-data operator of order `k` with uniformly elliptic scalar
+coefficients is the inverse of the terminal-data isomorphism
+`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE`. -/
+theorem inverse_terminalDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    (terminalDataL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
+      (euclideanZerothOrderCoeff c)).inverse =
+        (euclideanTerminalDataCLE hα₀ hα₁ a b c ha).symm := by
+  rw [← coe_euclideanTerminalDataCLE hα₀ hα₁ a b c ha, ContinuousLinearMap.inverse_equiv]
+
+/-- **The terminal-value problem at every order: continuous dependence on the coefficients.** For
+`0 < α < 1`, `T > 0` and coefficients `aⁱʲ`, `bⁱ`, `c` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])` with `a`
+uniformly elliptic, the solution operator `(f, g) ↦ u` of
+`∂ₜu + a'ⁱʲ ∂ᵢ∂ⱼu + b'ⁱ ∂ᵢu + c' u = f`, `u(·, T) = g` is continuous in operator norm as a function
+of the coefficients `(a', b', c')` at `(a, b, c)`. At `(a, b, c)` it is the inverse of
+`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE` (`inverse_terminalDataL_euclidean`). -/
+theorem continuousAt_inverse_terminalDataL_euclidean (hα₀ : 0 < α) (hα₁ : α < 1)
+    (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) ×
+        ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ↦
+      (terminalDataL hα₁.le (euclideanSecondOrderCoeff abc.1) (euclideanFirstOrderCoeff abc.2.1)
+        (euclideanZerothOrderCoeff abc.2.2)).inverse) (a, b, c) :=
+  (continuousAt_inverse_terminalDataL hα₁.le ⟨euclideanTerminalDataCLE hα₀ hα₁ a b c ha,
+    coe_euclideanTerminalDataCLE hα₀ hα₁ a b c ha⟩).comp_of_eq
+    continuous_euclideanCoeff.continuousAt rfl
+
 end Terminal
 
 /-! ### The Schauder estimate at every order
@@ -538,11 +746,8 @@ private theorem exists_eq_sum_mul_and_norm_le (hα : α ≤ 1) {j : ℕ} {T : �
     (E := EuclideanSpace ℝ ι) (hab := hT) hα
   set c : ℝ := 21 * (j + 1) ^ 2 * 2 ^ j
   have hmul (X Y : ParabolicCkHolderSpace j α (EuclideanSpace ℝ ι) ℝ hT) :
-      ‖mulL X Y‖ ≤ c * (‖X‖ * ‖Y‖) := by
-    refine (ContinuousLinearMap.norm_compParabolicCkHolder₂_apply_le _ hα X Y).trans ?_
-    have h1 : ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ 1 := ContinuousLinearMap.opNorm_mul_le ℝ ℝ
-    calc c * ‖ContinuousLinearMap.mul ℝ ℝ‖ * ‖X‖ * ‖Y‖ ≤ c * 1 * ‖X‖ * ‖Y‖ := by gcongr
-      _ = c * (‖X‖ * ‖Y‖) := by ring
+      ‖mulL X Y‖ ≤ c * (‖X‖ * ‖Y‖) :=
+    ContinuousLinearMap.norm_mul_compParabolicCkHolder₂_apply_le hα X Y
   refine ⟨∑ i, ∑ l, mulL (A i l) (H i l) + ∑ i, mulL (B i) (G i) + mulL C V,
     fun p ↦ by simp [mulL, Finset.sum_apply], ?_⟩
   have h₁ : ‖∑ i, ∑ l, mulL (A i l) (H i l)‖ ≤ c * ∑ i, ∑ l, ‖A i l‖ * ‖H i l‖ := by
@@ -559,16 +764,6 @@ private theorem exists_eq_sum_mul_and_norm_le (hα : α ≤ 1) {j : ℕ} {T : �
   linarith
 
 omit [DecidableEq ι] in
-/-- Reading a map of order `k + 1` at order `k` costs at most `8 (k + 1)²`. -/
-private theorem norm_inclusionOfLEL_succ_le (hα : α ≤ 1) {k : ℕ} {T : ℝ≥0} {hT : (0 : ℝ) < T}
-    (f : ParabolicCkHolderSpace (k + 1) α (EuclideanSpace ℝ ι) ℝ hT) :
-    ‖inclusionOfLEL hα k.le_succ f‖ ≤ 8 * (k + 1) ^ 2 * ‖f‖ := by
-  have h := norm_inclusionOfLEL_le (E := EuclideanSpace ℝ ι) (F := ℝ) (hab := hT) hα k.le_succ
-  rw [show k.succ - k = 1 by omega, pow_one] at h
-  push_cast at h
-  exact ContinuousLinearMap.le_of_opNorm_le _ h f
-
-omit [DecidableEq ι] in
 /-- The inclusion of consecutive orders, applied to a scalar map on `ℝⁿ`. -/
 private theorem norm_inclusionL_apply_le (hα : α ≤ 1) {m : ℕ} {T : ℝ≥0} {hT : (0 : ℝ) < T}
     (f : ParabolicCkHolderSpace (m + 1) α (EuclideanSpace ℝ ι) ℝ hT) :
@@ -583,13 +778,13 @@ private theorem norm_spatialLineDerivL_single_apply_le {m : ℕ} {T : ℝ≥0} {
 
 omit [DecidableEq ι] in
 /-- The initial traces of a map of order `k + 3`, read at order `k + 2`. -/
-private theorem norm_spatialTrace_inclusionOfLEL_le (hα : α ≤ 1) {k : ℕ} {T : ℝ≥0}
+private theorem norm_spatialTraceL_inclusionOfLEL_le (hα : α ≤ 1) {k : ℕ} {T : ℝ≥0}
     {hT : (0 : ℝ) < T} (u : ParabolicCkHolderSpace (k + 1 + 2) α (EuclideanSpace ℝ ι) ℝ hT)
     (t : Icc (0 : ℝ) T) :
-    ‖(inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u).spatialTrace t‖ ≤
-      (k + 6) * ‖u.spatialTrace t‖ := by
-  have h : (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u).spatialTrace t =
-      CkHolderSpace.inclusionSuccL hα (u.spatialTrace t) :=
+    ‖spatialTraceL t (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u)‖ ≤
+      (k + 6) * ‖spatialTraceL t u‖ := by
+  have h : spatialTraceL t (inclusionOfLEL hα (Nat.add_le_add_right k.le_succ 2) u) =
+      CkHolderSpace.inclusionSuccL hα (spatialTraceL t u) :=
     CkHolderSpace.ext fun x ↦ by simp
   rw [h]
   refine (ContinuousLinearMap.le_of_opNorm_le _ (CkHolderSpace.norm_inclusionSuccL_le hα) _).trans
@@ -656,7 +851,7 @@ private def SchauderBound (α : ℝ≥0) (hα₁ : α < 1) (lam : ℝ) (k : ℕ)
       ∀ u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
         ‖u‖ ≤ C * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
           (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-          ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖)
+          ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖)
 
 /-- The Schauder estimate at order zero is the global Schauder estimate on `C_b^{2+α,1+α/2}`. -/
 private theorem schauderBound_zero (hα₀ : 0 < α) (hα₁ : α < 1) {lam : ℝ} (hlam : 0 < lam) :
@@ -684,12 +879,13 @@ private theorem schauderBound_zero (hα₀ : 0 < α) (hα₁ : α < 1) {lam : �
         (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c)
         u) :=
     (equivHolderSpace_euclideanParabolicOperatorL hα₁.le a b c u).symm
-  have htr : u₂.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ :=
+  have htr : ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u₂ =
+      spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u :=
     CkHolderSpace.ext fun x ↦ by
-      simp [u₂, ParabolicC2HolderSpace.spatialTrace_apply]
+      simp [u₂, ParabolicC2HolderSpace.spatialTraceL_apply]
   have h₂ : ‖e u₂‖ ≤ ‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
       (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-      ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ := by
+      ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ := by
     rw [ParabolicC2HolderSpace.euclideanInitialDataCLE_apply, Prod.norm_def, hP, htr]
     exact max_le (le_add_of_le_of_nonneg (norm_equivHolderSpace_le _) (norm_nonneg _))
       (le_add_of_nonneg_left (norm_nonneg _))
@@ -808,7 +1004,7 @@ private theorem norm_spatialLineDerivL_single_le (hα₁ : α < 1) {k : ℕ} {T 
         (euclideanSecondOrderCoeff fun i j ↦ inclusionOfLEL hα₁.le k.le_succ (a i j))
         (euclideanFirstOrderCoeff fun i ↦ inclusionOfLEL hα₁.le k.le_succ (b i))
         (euclideanZerothOrderCoeff (inclusionOfLEL hα₁.le k.le_succ c)) v‖ +
-        ‖v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖))
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v‖))
     (hC₁ : 0 ≤ C₁) (u : ParabolicCkHolderSpace (k + 1 + 2) α (EuclideanSpace ℝ ι) ℝ hT) (l : ι) :
     ‖spatialLineDerivL (EuclideanSpace.single l (1 : ℝ)) u‖ ≤
       C₁ * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
@@ -816,7 +1012,7 @@ private theorem norm_spatialLineDerivL_single_le (hα₁ : α < 1) {k : ℕ} {T 
         21 * (k + 1) ^ 2 * 2 ^ k * (Fintype.card ι * Fintype.card ι * K +
           Fintype.card ι * K * (8 * (k + 1) ^ 2) + K * (8 * (k + 1) ^ 2 * (8 * (k + 2) ^ 2))) *
           ‖inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   have hZn := norm_spatialOperatorL_spatialLineDerivL_le hα₁.le a b c hak hbk hck
     (inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u) l
   set e := EuclideanSpace.single l (1 : ℝ)
@@ -824,7 +1020,7 @@ private theorem norm_spatialLineDerivL_single_le (hα₁ : α < 1) {k : ℕ} {T 
   rw [parabolicOperatorL_spatialLineDerivL hα₁.le a b c u e] at hP
   have hf := norm_spatialLineDerivL_single_apply_le (parabolicOperatorL hα₁.le
     (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u) l
-  have ht := norm_spatialTrace_spatialLineDerivL_le e u ⟨0, left_mem_Icc.2 hT.le⟩
+  have ht := norm_spatialTraceL_spatialLineDerivL_le e u ⟨0, left_mem_Icc.2 hT.le⟩
   rw [show ‖e‖ = 1 by simp [e], one_mul] at ht
   refine hP.trans (mul_le_mul_of_nonneg_left
     ((add_le_add (norm_add_le _ _) le_rfl).trans ?_) hC₁)
@@ -884,22 +1080,24 @@ private theorem schauderBound_succ (hα₁ : α < 1) {lam : ℝ} {k : ℕ}
     fun T hT hTT₀ a b c ha hak hbk hck u ↦ ?_⟩
   set f := parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a) (euclideanFirstOrderCoeff b)
     (euclideanZerothOrderCoeff c) u
-  set g := u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩
+  set g := spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u
   set v := inclusionOfLEL hα₁.le (Nat.add_le_add_right k.le_succ 2) u
   -- The order-`k` estimate applies to the coefficients read at order `k`.
   have est' := est T hT hTT₀ (fun i j ↦ inclusionOfLEL hα₁.le k.le_succ (a i j))
     (fun i ↦ inclusionOfLEL hα₁.le k.le_succ (b i)) (inclusionOfLEL hα₁.le k.le_succ c)
     (by simpa only [inclusionOfLEL_apply] using ha)
-    (fun i j ↦ (norm_inclusionOfLEL_succ_le hα₁.le _).trans (by push_cast; gcongr; exact hak i j))
-    (fun i ↦ (norm_inclusionOfLEL_succ_le hα₁.le _).trans (by push_cast; gcongr; exact hbk i))
-    ((norm_inclusionOfLEL_succ_le hα₁.le _).trans (by push_cast; gcongr))
+    (fun i j ↦ (norm_inclusionOfLEL_succ_apply_le hα₁.le _).trans
+      (by push_cast; gcongr; exact hak i j))
+    (fun i ↦ (norm_inclusionOfLEL_succ_apply_le hα₁.le _).trans
+      (by push_cast; gcongr; exact hbk i))
+    ((norm_inclusionOfLEL_succ_apply_le hα₁.le _).trans (by push_cast; gcongr))
   -- It bounds `u` read at order `k + 2`, and the directional derivatives of `u`.
   have hv : ‖v‖ ≤ D₁ * (‖f‖ + ‖g‖) := by
     have h := est' v
     rw [← inclusionOfLEL_euclideanSecondOrderCoeff, ← inclusionOfLEL_euclideanFirstOrderCoeff,
       ← inclusionOfLEL_euclideanZerothOrderCoeff, ← inclusionOfLEL_parabolicOperatorL] at h
-    have h₁ := norm_inclusionOfLEL_succ_le hα₁.le f
-    have h₂ := norm_spatialTrace_inclusionOfLEL_le hα₁.le u ⟨0, left_mem_Icc.2 hT.le⟩
+    have h₁ := norm_inclusionOfLEL_succ_apply_le hα₁.le f
+    have h₂ := norm_spatialTraceL_inclusionOfLEL_le hα₁.le u ⟨0, left_mem_Icc.2 hT.le⟩
     refine h.trans ?_
     calc C₁ * (_ + _) ≤ C₁ * (8 * (k + 1) ^ 2 * ‖f‖ + (k + 6) * ‖g‖) := by gcongr
       _ ≤ D₁ * (‖f‖ + ‖g‖) := by
@@ -951,7 +1149,7 @@ theorem exists_norm_le_parabolicOperatorL (hα₀ : 0 < α) (hα₁ : α < 1) {l
         ∀ u : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * (‖parabolicOperatorL hα₁.le (euclideanSecondOrderCoeff a)
             (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) u‖ +
-            ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) :=
+            ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) :=
   schauderBound hα₀ hα₁ hlam k K T₀
 
 /-- **The Cauchy problem at every order: uniform bound on the solution operators.** For
@@ -978,7 +1176,7 @@ theorem exists_norm_euclideanInitialDataCLE_symm_le (hα₀ : 0 < α) (hα₁ : 
   have h := hest T hT hTT₀ a b c ha hak hbk hck
     ((euclideanInitialDataCLE hα₀ hα₁ a b c ⟨lam, hlam, ha⟩).symm d)
   rw [parabolicOperatorL_euclideanInitialDataCLE_symm_apply,
-    spatialTrace_euclideanInitialDataCLE_symm_apply] at h
+    spatialTraceL_euclideanInitialDataCLE_symm_apply] at h
   refine h.trans ?_
   have h₁ := norm_fst_le d
   have h₂ := norm_snd_le d
@@ -1022,6 +1220,113 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le (hα₀ : 0 < α) (hα₁ :
         rw [timeReverseLIE_euclideanTerminalDataCLE_symm_apply]
         exact ContinuousLinearMap.le_of_opNorm_le _ h _
     _ = C * ‖d‖ := by simp [Prod.norm_def]
+
+/-- The perturbation bound of the initial-data and terminal-data operators
+(`TauCeti.ParabolicCkHolderSpace.norm_initialDataL_sub_le`,
+`TauCeti.ParabolicCkHolderSpace.norm_terminalDataL_sub_le`), evaluated at the coefficient fields of
+two triples of scalar coefficients, is at most `1344 (k + 1)⁴ (k + 2)² 2ᵏ` times the total distance
+`∑ᵢⱼ ‖aⁱʲ - a'ⁱʲ‖ + ∑ᵢ ‖bⁱ - b'ⁱ‖ + ‖c - c'‖` between the triples. -/
+private theorem coeffPerturbation_le {k : ℕ} {T : ℝ≥0} {hT : (0 : ℝ) < T}
+    (a a' : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (b b' : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (c c' : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
+    21 * (k + 1) ^ 2 * 2 ^ k * (‖euclideanSecondOrderCoeff a - euclideanSecondOrderCoeff a'‖ +
+        8 * (k + 1) ^ 2 * ‖euclideanFirstOrderCoeff b - euclideanFirstOrderCoeff b'‖ +
+        64 * (k + 1) ^ 2 * (k + 2) ^ 2 *
+          ‖euclideanZerothOrderCoeff c - euclideanZerothOrderCoeff c'‖) ≤
+      1344 * (k + 1) ^ 4 * (k + 2) ^ 2 * 2 ^ k *
+        (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
+  rw [← euclideanSecondOrderCoeff_sub, ← euclideanFirstOrderCoeff_sub,
+    ← euclideanZerothOrderCoeff_sub]
+  set N : ℝ := 64 * (k + 1) ^ 2 * (k + 2) ^ 2
+  have hN₁ : 1 ≤ N := by simp only [N]; nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  have hN₈ : 8 * ((k : ℝ) + 1) ^ 2 ≤ N := by
+    simp only [N]; nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  have hA := (norm_euclideanSecondOrderCoeff_le (a - a')).trans
+    (le_mul_of_one_le_left (by positivity) hN₁)
+  have hB := mul_le_mul hN₈ (norm_euclideanFirstOrderCoeff_le (b - b')) (norm_nonneg _)
+    (by positivity)
+  have hC := mul_le_mul_of_nonneg_left (norm_euclideanZerothOrderCoeff_le (c - c'))
+    (by positivity : 0 ≤ N)
+  simp only [Pi.sub_apply] at hA hB
+  calc _ ≤ 21 * (k + 1) ^ 2 * 2 ^ k * (N * ∑ i, ∑ j, ‖a i j - a' i j‖ +
+        N * ∑ i, ‖b i - b' i‖ + N * ‖c - c'‖) :=
+        mul_le_mul_of_nonneg_left (add_le_add (add_le_add hA hB) hC) (by positivity)
+    _ = _ := by simp only [N]; ring
+
+/-- **The Cauchy problem at every order: Lipschitz dependence on the coefficients.** Under the
+bounds of `exists_norm_euclideanInitialDataCLE_symm_le`, the solution operators of two Cauchy
+problems on `ℝⁿ × [0, T]`, `T ≤ T₀`, differ in operator norm by at most
+`C (∑ᵢⱼ ‖aⁱʲ - a'ⁱʲ‖ + ∑ᵢ ‖bⁱ - b'ⁱ‖ + ‖c - c'‖)`, with the norms of `C_{par,b}^{k+α}`. This is the
+order-`k` form of `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanInitialDataCLE_symm_sub_le`.
+-/
+theorem exists_norm_euclideanInitialDataCLE_symm_sub_le (hα₀ : 0 < α) (hα₁ : α < 1) {lam : ℝ}
+    (hlam : 0 < lam) (k : ℕ) (K T₀ : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ →
+      ∀ (a a' : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (b b' : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (c c' : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+        (ha' : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ),
+        (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
+        (∀ i j, ‖a' i j‖ ≤ K) → (∀ i, ‖b' i‖ ≤ K) → ‖c'‖ ≤ K →
+        ‖(euclideanInitialDataCLE hα₀ hα₁ a b c ⟨lam, hlam, ha⟩).symm.toContinuousLinearMap -
+          (euclideanInitialDataCLE hα₀ hα₁ a' b' c'
+            ⟨lam, hlam, ha'⟩).symm.toContinuousLinearMap‖ ≤
+          C * (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
+  obtain ⟨C, hC, hest⟩ := exists_norm_euclideanInitialDataCLE_symm_le (ι := ι) hα₀ hα₁ hlam k K T₀
+  set M : ℝ := 1344 * (k + 1) ^ 4 * (k + 2) ^ 2 * 2 ^ k
+  refine ⟨C * M * C, by positivity,
+    fun T hT hTT₀ a a' b b' c c' ha ha' hak hbk hck hak' hbk' hck' ↦ ?_⟩
+  -- The two isomorphisms differ only in their forcing component.
+  have hdiff : ‖(euclideanInitialDataCLE hα₀ hα₁ a' b' c' ⟨lam, hlam, ha'⟩).toContinuousLinearMap -
+      (euclideanInitialDataCLE hα₀ hα₁ a b c ⟨lam, hlam, ha⟩).toContinuousLinearMap‖ ≤
+      M * (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
+    rw [norm_sub_rev, coe_euclideanInitialDataCLE, coe_euclideanInitialDataCLE]
+    exact (norm_initialDataL_sub_le hα₁.le).trans (coeffPerturbation_le a a' b b' c c')
+  exact (ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le_of_le
+    (hest T hT hTT₀ a b c ha hak hbk hck) (hest T hT hTT₀ a' b' c' ha' hak' hbk' hck')
+    hdiff).trans_eq (by ring)
+
+/-- **The terminal-value problem at every order: Lipschitz dependence on the coefficients.** Under
+the bounds of `exists_norm_euclideanTerminalDataCLE_symm_le`, the solution operators of two
+terminal-value problems on `ℝⁿ × [0, T]`, `T ≤ T₀`, differ in operator norm by at most
+`C (∑ᵢⱼ ‖aⁱʲ - a'ⁱʲ‖ + ∑ᵢ ‖bⁱ - b'ⁱ‖ + ‖c - c'‖)`, with the norms of `C_{par,b}^{k+α}`. This is the
+order-`k` form of `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanTerminalDataCLE_symm_sub_le`.
+-/
+theorem exists_norm_euclideanTerminalDataCLE_symm_sub_le (hα₀ : 0 < α) (hα₁ : α < 1) {lam : ℝ}
+    (hlam : 0 < lam) (k : ℕ) (K T₀ : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ →
+      ∀ (a a' : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (b b' : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (c c' : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+        (ha' : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ),
+        (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
+        (∀ i j, ‖a' i j‖ ≤ K) → (∀ i, ‖b' i‖ ≤ K) → ‖c'‖ ≤ K →
+        ‖(euclideanTerminalDataCLE hα₀ hα₁ a b c ⟨lam, hlam, ha⟩).symm.toContinuousLinearMap -
+          (euclideanTerminalDataCLE hα₀ hα₁ a' b' c'
+            ⟨lam, hlam, ha'⟩).symm.toContinuousLinearMap‖ ≤
+          C * (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
+  obtain ⟨C, hC, hest⟩ :=
+    exists_norm_euclideanTerminalDataCLE_symm_le (ι := ι) hα₀ hα₁ hlam k K T₀
+  set M : ℝ := 1344 * (k + 1) ^ 4 * (k + 2) ^ 2 * 2 ^ k
+  refine ⟨C * M * C, by positivity,
+    fun T hT hTT₀ a a' b b' c c' ha ha' hak hbk hck hak' hbk' hck' ↦ ?_⟩
+  -- The two isomorphisms differ only in their forcing component.
+  have hdiff : ‖(euclideanTerminalDataCLE hα₀ hα₁ a' b' c' ⟨lam, hlam, ha'⟩).toContinuousLinearMap -
+      (euclideanTerminalDataCLE hα₀ hα₁ a b c ⟨lam, hlam, ha⟩).toContinuousLinearMap‖ ≤
+      M * (∑ i, ∑ j, ‖a i j - a' i j‖ + ∑ i, ‖b i - b' i‖ + ‖c - c'‖) := by
+    rw [norm_sub_rev, coe_euclideanTerminalDataCLE, coe_euclideanTerminalDataCLE]
+    exact (norm_terminalDataL_sub_le hα₁.le _ _ _ _ _ _).trans
+      (coeffPerturbation_le a a' b b' c c')
+  exact (ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le_of_le
+    (hest T hT hTT₀ a b c ha hak hbk hck) (hest T hT hTT₀ a' b' c' ha' hak' hbk' hck')
+    hdiff).trans_eq (by ring)
 
 end Estimate
 

@@ -153,7 +153,9 @@ variable [PreconnectedSpace M]
 
 omit [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] [PreconnectedSpace M] in
 include o in
-private theorem finrank_prod_eq : finrank ℝ (ℝ × E) = 1 + m := by
+/-- The model space `ℝ × E` of the mapping torus of a manifold oriented over `Fin m` has dimension
+`1 + m`. -/
+theorem finrank_prod_eq : finrank ℝ (ℝ × E) = 1 + m := by
   rw [finrank_prod, finrank_self, ← o.card_eq, Fintype.card_fin]
 
 /-- If the mapping torus of `φ` carries some orientation, the quotient map `(t, x) ↦ [t, x]`

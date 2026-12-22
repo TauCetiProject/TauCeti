@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -48,8 +49,15 @@ they are multiples of the coordinates of the gradient `p ‖x‖ ^ (p - 2) x` of
 second weak derivatives of norm powers are their classical ones.
 
 The radial field `x ↦ ‖x‖ ^ p • x`, the gradient of `‖x‖ ^ (p + 2) / (p + 2)`, is weakly
-differentiable with its classical derivative for `p > -1`, where it is continuous, by the removable
-point lemma; at `p = -1`, the unit radial field, it is assembled from the coordinates above.
+differentiable with its classical derivative for `p > -max 1 d`: in dimension zero every function
+is constant, and otherwise, including the unit radial field at `p = -1`, it is assembled from the
+coordinates above.
+
+The logarithm of the norm, the limit of `(‖x‖ ^ s - 1) / s` as `s → 0`, is weakly
+differentiable in dimension at least `2`, with weak derivative its classical derivative
+`‖x‖⁻² ⟪x, ·⟫`, of size `‖x‖⁻¹`. Away from the origin this is the classical derivative, and the
+origin is removable because `|log ‖x‖| ≤ 2 ‖x‖ ^ (-1/2)` near it
+(`TauCeti.HasWeakFDerivOn.of_diff_singleton`).
 
 ## Main declarations
 
@@ -66,9 +74,13 @@ point lemma; at `p = -1`, the unit radial field, it is assembled from the coordi
   weakly differentiable on every open set, with their classical derivatives.
 * `TauCeti.abs_norm_rpow_mul_inner_le`, `TauCeti.norm_norm_rpow_smul_innerSL_add_le`: the products
   are bounded by `‖v‖ ‖x‖ ^ (s + 1)` and their derivatives by `(1 + |s|) ‖v‖ ‖x‖ ^ s`.
-* `TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`: for `p > -1`, the radial field `‖x‖ ^ p • x` is
-  weakly differentiable on every open set, with its classical derivative.
-* `TauCeti.hasWeakFDerivOn_norm_rpow_neg_one_smul_self`: for `d ≥ 2`, so is the unit radial field.
+* `TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`: for `p > -max 1 d`, the radial field
+  `‖x‖ ^ p • x` is weakly differentiable on every open set, with its classical derivative; for
+  `p ≤ -1` it is unbounded or discontinuous at the origin.
+* `TauCeti.locallyIntegrable_norm_rpow_smul_id_add_smulRight_pow`: for `p > -1`, the `d`-th power
+  of the norm of that derivative is locally integrable.
+* `TauCeti.hasWeakFDerivOn_log_norm`: for `d ≥ 2`, `log ‖x‖` is weakly differentiable on every
+  open set, with its classical derivative; on the plane `ℂ` its weak gradient is `z / ‖z‖²`.
 -/
 
 public section
@@ -133,7 +145,7 @@ private lemma continuous_regPowDeriv (s : ℝ) (v : E) {t : ℝ} (ht : 0 < t) :
 
 private lemma tendsto_regMulInner (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regMulInner s v t x) (𝓝[>] 0) (𝓝 (regMulInner s v 0 x)) :=
-  (tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) _).mul_const _
+  (tendsto_sq_add_rpow (.inl (norm_ne_zero_iff.mpr hx))).mul_const _
 
 private lemma tendsto_regPowDeriv (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regPowDeriv s v t x) (𝓝[>] 0) (𝓝 (regPowDeriv s v 0 x)) :=
@@ -163,7 +175,7 @@ private lemma abs_regPow_le (hs : s ≤ 0) {t : ℝ} (ht : 0 ≤ t) {x : E} (hx 
     |regPow s t x| ≤ |regPow s 0 x| := by
   rw [regPow_zero, regPow, abs_of_nonneg (Real.rpow_nonneg (add_nonneg (sq_nonneg ‖x‖) ht) _),
     abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
-  exact norm_sq_add_rpow_div_two_le ht hx hs
+  exact norm_sq_add_rpow_div_two_le ht (norm_ne_zero_iff.2 hx) hs
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For `s ≤ 0`, the regularizations of `‖x‖ ^ s ⟪x, v⟫` are dominated by the regularization at
@@ -229,7 +241,7 @@ theorem integral_norm_rpow_mul_fderiv_eq_neg (hs0 : s ≤ 0)
     (eventually_mem_nhdsWithin.mono fun t ht ↦ (continuous_regPow s ht).aestronglyMeasurable)
     (by simpa [regPow_zero] using hloc.integrable_smul_right_of_hasCompactSupport hg' hcg')
     (eventually_mem_nhdsWithin.mono fun t ht x hx ↦ abs_regPow_le hs0 (le_of_lt ht) hx)
-    (fun x hx ↦ tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) _)
+    (fun x hx ↦ tendsto_sq_add_rpow (.inl (norm_ne_zero_iff.mpr hx)))
   have hR := tendsto_integral_mul_of_dominated_away ((measure_singleton (0 : E)))
     (μ := μ) (l := 𝓝[>] (0 : ℝ)) (K := regPowDeriv s v) (K₀ := regPowDeriv s v 0)
     (eventually_mem_nhdsWithin.mono fun t ht ↦
@@ -336,8 +348,8 @@ private lemma continuous_regMulInnerDeriv (s : ℝ) (v : E) {t : ℝ} (ht : 0 < 
 
 private lemma tendsto_regMulInnerDeriv (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regMulInnerDeriv s v t x) (𝓝[>] 0) (𝓝 (regMulInnerDeriv s v 0 x)) :=
-  ((((continuousAt_sq_add_rpow (norm_ne_zero_iff.2 hx) _).smul continuousAt_const).add
-    (((continuousAt_const.mul (continuousAt_sq_add_rpow (norm_ne_zero_iff.2 hx) _)).mul
+  ((((continuousAt_sq_add_rpow (.inl (norm_ne_zero_iff.2 hx))).smul continuousAt_const).add
+    (((continuousAt_const.mul (continuousAt_sq_add_rpow (.inl (norm_ne_zero_iff.2 hx)))).mul
       continuousAt_const).smul continuousAt_const)).tendsto).mono_left nhdsWithin_le_nhds
 
 /-- The product `‖x‖ ^ s ⟪x, v⟫` is bounded by `‖v‖ ‖x‖ ^ (s + 1)`. -/
@@ -376,7 +388,8 @@ theorem norm_norm_rpow_smul_innerSL_add_le (s : ℝ) (v x : E) :
 private lemma norm_regMulInnerDeriv_le {s : ℝ} (hs : s ≤ 0) (v : E) {t : ℝ} (ht : 0 ≤ t)
     {x : E} (hx : x ≠ 0) : ‖regMulInnerDeriv s v t x‖ ≤ (1 + |s|) * ‖v‖ * ‖x‖ ^ s := by
   have hpos : 0 < ‖x‖ ^ 2 + t := by have := norm_pos_iff.2 hx; positivity
-  have h1 : (‖x‖ ^ 2 + t) ^ (s / 2) ≤ ‖x‖ ^ s := norm_sq_add_rpow_div_two_le ht hx hs
+  have h1 : (‖x‖ ^ 2 + t) ^ (s / 2) ≤ ‖x‖ ^ s :=
+    norm_sq_add_rpow_div_two_le ht (norm_ne_zero_iff.2 hx) hs
   have h3 : (‖x‖ ^ 2 + t) ^ (s / 2 - 1) * ‖x‖ ^ 2 ≤ (‖x‖ ^ 2 + t) ^ (s / 2) := by
     calc _ ≤ (‖x‖ ^ 2 + t) ^ (s / 2 - 1) * (‖x‖ ^ 2 + t) := by gcongr; linarith
       _ = _ := by rw [← Real.rpow_add_one hpos.ne']; norm_num
@@ -516,39 +529,54 @@ theorem locallyIntegrable_rpow_smul_id_add_smulRight {p : ℝ}
   rw [Real.norm_of_nonneg (by positivity)]
   exact norm_rpow_smul_id_add_smulRight_le p x
 
-/-- **The weak derivative of the radial field.** For `p > -1`, the radial field
+/-- For `p > -1` the `n`-th power of the norm of the classical derivative of the radial field
+`x ↦ ‖x‖ ^ p • x` away from the origin, `n = dim E`, is locally integrable: it is
+`O(‖x‖ ^ (p n))` and `p n > -n`. -/
+theorem locallyIntegrable_norm_rpow_smul_id_add_smulRight_pow {p : ℝ} (hp : -1 < p) :
+    LocallyIntegrable (fun x : E ↦ ‖‖x‖ ^ p • ContinuousLinearMap.id ℝ E +
+      ((p * ‖x‖ ^ (p - 2)) • innerSL ℝ x).smulRight x‖ ^ Module.finrank ℝ E) μ := by
+  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hd | hd
+  · simpa only [hd, pow_zero] using locallyIntegrable_const (μ := μ) (1 : ℝ)
+  have hd' : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
+  have hpow : LocallyIntegrable (fun x : E ↦ ‖x‖ ^ (p * Module.finrank ℝ E)) μ := by
+    simpa only [zero_sub, norm_neg] using
+      locallyIntegrable_norm_sub_rpow (mu := μ) (by nlinarith) (0 : E)
+  have hmeas := (locallyIntegrable_rpow_smul_id_add_smulRight (μ := μ)
+    (by linarith : -(Module.finrank ℝ E : ℝ) < p)).aestronglyMeasurable.norm.pow
+      (Module.finrank ℝ E)
+  refine (hpow.smul ((1 + |p|) ^ Module.finrank ℝ E)).mono hmeas (ae_of_all _ fun x ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul, norm_pow, norm_mul, Real.norm_eq_abs, abs_norm,
+    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _),
+    abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |p|), Real.rpow_mul_natCast (norm_nonneg x),
+    ← mul_pow]
+  gcongr
+  exact norm_rpow_smul_id_add_smulRight_le p x
+
+/-- **The weak derivative of the radial field.** For `p > -max 1 (dim E)`, that is for `p > -1` in
+every dimension, including zero, and for `p > -dim E` in positive dimension, the radial field
 `x ↦ ‖x‖ ^ p • x` has its classical derivative `‖x‖ ^ p id + p ‖x‖ ^ (p - 2) ⟪x, ·⟫ x`, taken away
-from the origin, as weak derivative on every open set. -/
-theorem hasWeakFDerivOn_norm_rpow_smul_self {p : ℝ} (hp : -1 < p) (Ω : Opens E) :
+from the origin, as weak derivative on every open set. For `p ≤ -1` the field is unbounded or
+discontinuous at the origin; at `p = -1` it is the unit radial field `x / ‖x‖`. The derivative has
+size `O(‖x‖ ^ p)`, locally integrable exactly when `p > -dim E`. -/
+theorem hasWeakFDerivOn_norm_rpow_smul_self {p : ℝ}
+    (hp : -max 1 (Module.finrank ℝ E : ℝ) < p) (Ω : Opens E) :
     HasWeakFDerivOn μ Ω (fun x : E ↦ ‖x‖ ^ p • x)
       (fun x ↦ ‖x‖ ^ p • ContinuousLinearMap.id ℝ E +
         ((p * ‖x‖ ^ (p - 2)) • innerSL ℝ x).smulRight x) := by
-  refine hasWeakFDerivOn_of_hasFDerivAt_off_countable (countable_singleton 0)
-    (continuous_norm_rpow_smul_self hp).continuousOn (LocallyIntegrable.locallyIntegrableOn ?_ _)
-    fun _ hx ↦ hasFDerivAt_norm_rpow_smul_self_of_ne p hx.2
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hd | hd
   · -- A space of dimension zero is a point, on which every function is constant.
     have : Subsingleton E := Module.finrank_zero_iff.1 hd
-    exact (continuous_of_const fun x y ↦ by rw [Subsingleton.elim x y]).locallyIntegrable
-  · have : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
-    exact locallyIntegrable_rpow_smul_id_add_smulRight (by linarith)
-
-/-- **The weak derivative of the unit radial field.** If `dim E ≥ 2`, the unit radial field
-`x ↦ ‖x‖⁻¹ • x`, which is discontinuous at the origin, has its classical derivative
-`‖x‖⁻¹ id - ‖x‖⁻³ ⟪x, ·⟫ x`, taken away from the origin, as weak derivative on every open set. This
-is the exponent `p = -1` of `TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`. -/
-theorem hasWeakFDerivOn_norm_rpow_neg_one_smul_self (hd : 1 < Module.finrank ℝ E)
-    (Ω : Opens E) :
-    HasWeakFDerivOn μ Ω (fun x : E ↦ ‖x‖ ^ (-1 : ℝ) • x)
-      (fun x ↦ ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
-        ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x) := by
+    exact hasWeakFDerivOn_of_hasFDerivAt_off_countable (countable_singleton 0)
+      (continuous_of_const fun x y ↦ by rw [Subsingleton.elim x y]).continuousOn
+      ((continuous_of_const fun x y ↦ by rw [Subsingleton.elim x y]).locallyIntegrable
+        |>.locallyIntegrableOn _)
+      fun _ hx ↦ hasFDerivAt_norm_rpow_smul_self_of_ne p hx.2
+  have hp' : -(Module.finrank ℝ E : ℝ) < p := by
+    rwa [max_eq_right (by exact_mod_cast hd)] at hp
   set b := stdOrthonormalBasis ℝ E
   refine (hasWeakFDerivOn_iff_coordinates b.toBasis).2 fun i ↦ ?_
-  -- The coordinates are the components `‖x‖⁻¹ ⟪x, bᵢ⟫` of the unit radial field.
-  have hs : -(Module.finrank ℝ E : ℝ) < -1 := by
-    have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
-    linarith
-  convert hasWeakFDerivOn_norm_rpow_mul_inner (μ := μ) hs (b i) Ω using 1
+  -- The coordinates are the products `‖x‖ ^ p ⟪x, bᵢ⟫`.
+  convert hasWeakFDerivOn_norm_rpow_mul_inner (μ := μ) hp' (b i) Ω using 1
   · funext x
     simp [OrthonormalBasis.repr_apply_apply, real_inner_comm]
   · funext x
@@ -556,12 +584,58 @@ theorem hasWeakFDerivOn_norm_rpow_neg_one_smul_self (hd : 1 < Module.finrank ℝ
     simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
       Module.Basis.coord_apply, OrthonormalBasis.coe_toBasis_repr_apply,
       OrthonormalBasis.repr_apply_apply]
-    rw [show (-1 : ℝ) - 2 = -3 by norm_num]
     simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply,
       ContinuousLinearMap.smulRight_apply, coe_innerSL_apply, smul_eq_mul, inner_add_right,
       inner_smul_right, real_inner_comm]
     ring
 
 end RadialField
+
+/-! ### The logarithm of the norm -/
+
+section LogNorm
+
+/-- **The logarithm of the norm is weakly differentiable.** In dimension at least `2`, on every
+open set the classical derivative `‖x‖⁻² ⟪x, ·⟫` of `x ↦ log ‖x‖`, which exists away from the
+origin, is a weak derivative of `log ‖x‖`, although the logarithm is unbounded near the origin. The
+derivative has size `‖x‖⁻¹`, which is locally integrable exactly in dimension at least `2`. -/
+theorem hasWeakFDerivOn_log_norm (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
+    HasWeakFDerivOn μ Ω (fun x : E ↦ Real.log ‖x‖) fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x := by
+  have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hpow (s : ℝ) (hs : -(Module.finrank ℝ E : ℝ) < s) :
+      LocallyIntegrable (fun x : E ↦ ‖x‖ ^ s) μ := by
+    simpa only [zero_sub, norm_neg] using locallyIntegrable_norm_sub_rpow (mu := μ) hs (0 : E)
+  -- The derivative has norm `‖x‖⁻¹ = ‖x‖ ^ (-1)`, both sides being `0` at the origin.
+  have hU : LocallyIntegrable (fun x : E ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x) μ := by
+    refine (hpow (-1) (by linarith)).mono (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rw [norm_smul, innerSL_apply_norm, norm_inv, norm_pow, norm_norm,
+      Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
+    exact le_of_eq (by field_simp)
+  have hlog : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) μ := locallyIntegrable_log_norm
+  have hcompl : HasWeakFDerivOn μ ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ Real.log ‖x‖)
+      fun x ↦ (‖x‖ ^ 2)⁻¹ • innerSL ℝ x :=
+    hasWeakFDerivOn_of_hasFDerivAt_off_countable countable_empty
+      (fun x hx ↦ (hasFDerivAt_log_norm_of_ne hx).continuousAt.continuousWithinAt)
+      (hU.locallyIntegrableOn _) fun x hx ↦ hasFDerivAt_log_norm_of_ne hx.1
+  -- The origin is removable: `|log t| ≤ 2 t ^ (-1/2)` for `0 ≤ t < 1`, and `-1/2 > 1 - dim E`.
+  refine hcompl.of_diff_singleton (p := 0) (fun x hx ↦ hx.2) (hlog.locallyIntegrableOn _)
+    (hU.locallyIntegrableOn _)
+    (tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (s := -(1 / 2)) (C := 2)
+      (by linarith) 0 one_pos ?_)
+  refine ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦ ?_
+  rw [zero_sub, norm_neg, Real.norm_eq_abs]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have h := Real.abs_log_mul_self_rpow_lt ‖x‖ (1 / 2) hx0 (mem_ball_zero_iff.1 hx).le
+    (by norm_num)
+  rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx0 _)] at h
+  rw [Real.rpow_neg hx0.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos hx0 _)]
+  linarith
+
+end LogNorm
 
 end TauCeti

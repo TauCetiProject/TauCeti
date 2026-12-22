@@ -19,6 +19,10 @@ filters in spaces with a closed order relation. The inequalities need only hold 
 so the result also applies to subsequences used in integral limit arguments. In particular, an
 almost everywhere bound `g ≤ C (f + δ)` for every `δ = 1/(k + 1)` gives `g ≤ C f` almost
 everywhere.
+
+A property holding almost everywhere holds at every point of positive mass
+(`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`), and almost every point lies in
+none of the null sets of a countable family (`TauCeti.ae_forall_notMem_of_measure_eq_zero`).
 -/
 
 public section
@@ -26,10 +30,25 @@ public section
 open Filter MeasureTheory
 open scoped ENNReal Topology
 
+variable {α : Type*} {M : Type*} [FunLike M (Set α) ℝ≥0∞] [OuterMeasureClass M α] {μ : M} in
+/-- A property holding almost everywhere holds at every point of positive mass. -/
+theorem Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero {p : α → Prop}
+    (h : ∀ᵐ y ∂μ, p y) {x : α} (hx : μ {x} ≠ 0) : p x := by
+  by_contra hne
+  exact hx (measure_mono_null (Set.singleton_subset_iff.2 hne) (ae_iff.1 h))
+
 namespace TauCeti
 
 variable {α ι M : Type*} [FunLike M (Set α) ℝ≥0∞] [OuterMeasureClass M α] {μ : M} {l : Filter ι}
   [l.IsCountablyGenerated]
+
+/-- Almost every point lies in none of the null sets of a countable family. -/
+theorem ae_forall_notMem_of_measure_eq_zero {κ : Type*} [Countable κ] (B : κ → Set α) :
+    ∀ᵐ a ∂μ, ∀ i, μ (B i) = 0 → a ∉ B i := by
+  refine ae_all_iff.2 fun i ↦ ?_
+  by_cases h : μ (B i) = 0
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with a ha _ using ha
+  · exact .of_forall fun a h' ↦ absurd h' h
 
 /-- Almost everywhere inequalities between two families of functions pass to their almost
 everywhere limits along a countably generated filter when the order relation is closed.

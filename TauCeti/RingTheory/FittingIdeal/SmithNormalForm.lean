@@ -69,7 +69,7 @@ theorem minorsIdeal_span_smul (b : Basis ι R M) (d : ι → R) (p : ℕ) :
         by_cases hij : i = j
         · subst j
           simp [Matrix.diagonal]
-        · simp [Matrix.diagonal, hij, Finsupp.single_apply]
+        · simp [Matrix.diagonal, hij, Ne.symm hij, Finsupp.single_apply]
       rw [hmatrix, Matrix.det_diagonal]
     exact Ideal.subset_span ⟨fun j ↦ b.coord (e j), fun i ↦ d (e i) • b (e i),
       fun i ↦ ⟨e i, rfl⟩, hdet⟩

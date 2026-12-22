@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Kahler
 import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Pairing
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
@@ -83,6 +84,8 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
 `TauCeti.LinearAlgebra.CliffordAlgebra.Kahler`. This file applies them to the eigenspaces of
 `P_α` in `W⁺`.
 
+* `TauCeti.SeibergWitten.exists_orthonormalBasis_of_cliffordProjection_apply_eq_self` gives a
+  positively oriented unitary frame whenever the canonical eigenspace is nonzero.
 * `TauCeti.SeibergWitten.cliffordProjection_kahlerForm_apply_eq_self_iff` and
   `TauCeti.SeibergWitten.cliffordProjection_kahlerForm_apply_eq_zero_iff`: `P_α ψ = ψ` iff
   `c(J v) ψ = i c(v) ψ` for all `v`, and `P_α β = 0` iff `c(J v) β = -i c(v) β` for all `v`,
@@ -97,9 +100,14 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
   `TauCeti.SeibergWitten.sum_apply_smul_ι_apply_eq_zero_iff_of_cliffordProjection_apply_eq_self`:
   it vanishes exactly when both `∂bar`-components vanish, that is when the covector is complex
   linear.
-* `TauCeti.SeibergWitten.pairedSpinor`, `TauCeti.SeibergWitten.norm_pairedSpinor` and
+* `TauCeti.SeibergWitten.pairedSpinor`, `TauCeti.SeibergWitten.norm_pairedSpinor`,
+  `TauCeti.SeibergWitten.inner_pairedSpinor_pairedSpinor` and
   `TauCeti.SeibergWitten.inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self`: the
   paired spinor completes `u₀` to a unitary frame.
+* `orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self` and
+  `inner_smul_add_inner_smul_pairedSpinor_of_cliffordProjection_apply_eq_self` (both in
+  `TauCeti.SeibergWitten`): for a unit `u₀` the frame `(u₀, β₀)` is orthonormal, and when `W⁺` has
+  rank two every positive spinor is expanded in it.
 * `TauCeti.SeibergWitten.sum_smul_ι_apply_pairedSpinor_of_cliffordProjection_apply_eq_self`: the
   Dirac symbol on the paired spinor in terms of the two `∂`-components.
 * `cliffordRestriction_ιMulti_zero_one_apply_of_cliffordProjection_apply_eq_self`,
@@ -125,6 +133,8 @@ noncomputable section
 namespace TauCeti.SeibergWitten
 
 open CliffordAlgebra Module
+open AlmostComplexStructure
+  (exists_orthonormalBasis_toBasis_orientation_eq_symplecticForm_orientation)
 open scoped RealInnerProductSpace InnerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
@@ -143,13 +153,37 @@ variable {J : AlmostComplexStructure V} (hQ : ∀ v, Q v = -‖v‖ ^ 2)
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
 include hQ hJ
 
+/-- A nonzero canonical spinor forces the complex orientation. In particular there is a
+unitary frame with orientation `o`, without a rank assumption on the half-spinors. -/
+theorem exists_orthonormalBasis_of_cliffordProjection_apply_eq_self
+    {ψ : positiveHalfSpinors o ρ} (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ)
+    (hψ₀ : ψ ≠ 0) :
+    ∃ e : OrthonormalBasis (Fin 4) ℝ V,
+      e.toBasis.orientation = o ∧ J (e 0) = e 1 ∧ J (e 2) = e 3 := by
+  obtain ⟨e, -, h₀, h₂⟩ := exists_orthonormalBasis_toBasis_orientation_eq_symplecticForm_orientation
+    (ω := J.symplecticForm hJ) (fun v w ↦ by rw [J.symplecticForm_apply hJ, hJ])
+  refine ⟨e, ?_, h₀, h₂⟩
+  rcases e.toBasis.orientation_eq_or_eq_neg o with h | h
+  · exact h.symm
+  · -- In the opposite orientation the Kähler action vanishes on all positive spinors.
+    have hmem : (ψ : W) ∈ End.eigenspace (ρ (chirality Q o)) 1 := by
+      rw [← positiveHalfSpinors_eq_eigenspace]
+      exact ψ.property
+    exfalso
+    apply hψ₀
+    exact Subtype.ext
+      (AlmostComplexStructure.eq_zero_of_bivectorExterior_apply_of_orientation_eq_neg
+        hQ h₀ h₂ h (ρ := ρ) (μ := -2 * Complex.I) (by simp) (ψ := ⟨_, hmem⟩)
+        (bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hψ))
+
 /-- **The canonical eigenspace is cut out by `J`**: a positive half-spinor `ψ` is fixed by `P_α`
 exactly when Clifford multiplication turns `J` into `i` on it, `c(J v) ψ = i c(v) ψ` for every
 `v`. -/
 theorem cliffordProjection_kahlerForm_apply_eq_self_iff {ψ : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ J.kahlerForm ψ = ψ ↔
       ∀ v, ρ (ι Q (J v)) ψ = Complex.I • ρ (ι Q v) ψ := by
-  obtain ⟨e, h₀, h₂⟩ := AlmostComplexStructure.exists_unitary_orthonormalBasis hJ
+  obtain ⟨e, -, h₀, h₂⟩ := exists_orthonormalBasis_toBasis_orientation_eq_symplecticForm_orientation
+    (ω := J.symplecticForm hJ) (fun v w ↦ by rw [J.symplecticForm_apply hJ, hJ])
   refine ⟨fun hψ ↦ AlmostComplexStructure.ι_apply_apply_of_bivectorExterior_apply hQ h₀ h₂
     (bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hψ), fun h ↦
     cliffordProjection_apply_eq_self_of_bivectorExterior_apply o ρ
@@ -170,7 +204,8 @@ every `v`. -/
 theorem cliffordProjection_kahlerForm_apply_eq_zero_iff {β : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ J.kahlerForm β = 0 ↔
       ∀ v, ρ (ι Q (J v)) β = -Complex.I • ρ (ι Q v) β := by
-  obtain ⟨e, h₀, h₂⟩ := AlmostComplexStructure.exists_unitary_orthonormalBasis hJ
+  obtain ⟨e, -, h₀, h₂⟩ := exists_orthonormalBasis_toBasis_orientation_eq_symplecticForm_orientation
+    (ω := J.symplecticForm hJ) (fun v w ↦ by rw [J.symplecticForm_apply hJ, hJ])
   refine ⟨fun hβ v ↦ ?_, fun h ↦ ?_⟩
   · have h := AlmostComplexStructure.two_smul_ι_apply_apply_of_bivectorExterior_apply_eq_smul
       hQ h₀ h₂ (by simp) (bivectorExterior_apply_of_cliffordProjection_apply_eq_zero o ρ hβ) v
@@ -267,16 +302,16 @@ theorem sum_apply_smul_ι_apply_eq_zero_iff_of_cliffordProjection_apply_eq_self
     {e : OrthonormalBasis κ ℝ V} {ψ : positiveHalfSpinors o ρ}
     (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →ₗ[ℝ] ℂ) :
     ∑ k, L (e k) • ρ (ι Q (e k)) ψ = 0 ↔ (ψ : W) = 0 ∨ ∀ v, L (J v) = Complex.I * L v := by
-  obtain ⟨b, h₀, h₂⟩ := AlmostComplexStructure.exists_unitary_orthonormalBasis hJ
-  -- The contraction `∑ₖ L(eₖ) c(eₖ) ψ` is the metric trace of `(u, v) ↦ L u • c(v) ψ`,
+  obtain ⟨b, -, h₀, h₂⟩ := exists_orthonormalBasis_toBasis_orientation_eq_symplecticForm_orientation
+    (ω := J.symplecticForm hJ) (fun v w ↦ by rw [J.symplecticForm_apply hJ, hJ])
+  -- The contraction `∑ₖ L(eₖ) c(eₖ) ψ` is the metric trace of `ρ.cliffordPairing (v ↦ L v • ψ)`,
   -- hence independent of the orthonormal basis `e`.
-  let B : LinearMap.BilinMap ℝ V W := LinearMap.mk₂ ℝ (fun u v ↦ L u • ρ (ι Q v) ψ)
-    (fun _ _ _ ↦ by rw [map_add, add_smul])
-    (fun _ _ _ ↦ by rw [map_smul, smul_assoc])
-    (fun _ _ _ ↦ by rw [map_add, map_add, LinearMap.add_apply, smul_add])
-    (fun _ _ _ ↦ by rw [map_smul, map_smul, LinearMap.smul_apply, smul_comm])
-  have hsum : ∑ k, L (e k) • ρ (ι Q (e k)) ψ = ∑ j, L (b j) • ρ (ι Q (b j)) ψ :=
-    (B.metricTrace_eq_sum e).symm.trans (B.metricTrace_eq_sum b)
+  have hsum : ∑ k, L (e k) • ρ (ι Q (e k)) ψ = ∑ j, L (b j) • ρ (ι Q (b j)) ψ := by
+    let B : LinearMap.BilinMap ℝ V W :=
+      ρ.cliffordPairing (((LinearMap.toSpanSingleton ℂ W (ψ : W)).restrictScalars ℝ).comp L)
+    simpa only [B, AlgHom.cliffordPairing_apply, LinearMap.comp_apply,
+      LinearMap.coe_restrictScalars, LinearMap.toSpanSingleton_apply, map_smul] using
+      (B.metricTrace_eq_sum e).symm.trans (B.metricTrace_eq_sum b)
   have h₁ : J (b 1) = -b 0 := by rw [← h₀, J.apply_apply]
   have h₃ : J (b 3) = -b 2 := by rw [← h₂, J.apply_apply]
   rw [hsum, sum_smul_ι_apply_eq_zero_iff_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hψ
@@ -293,13 +328,9 @@ theorem sum_apply_smul_ι_apply_eq_zero_iff_of_cliffordProjection_apply_eq_self
         linear_combination (-Complex.I) * h23 + L (b 3) * Complex.I_sq
       · simp only [Fin.reduceFinMk, h₃, map_neg]
         linear_combination -h23
-    have hv := b.sum_repr' v
-    calc L (J v) = ∑ i, ⟪b i, v⟫ • L (J (b i)) := by
-          conv_lhs => rw [← hv]
-          simp only [map_sum, map_smul]
-      _ = Complex.I * L v := by
-          conv_rhs => rw [← hv]
-          simp only [map_sum, map_smul, key, Finset.mul_sum, Complex.real_smul, mul_left_comm]
+    exact LinearMap.congr_fun
+      (b.toBasis.ext (f₁ := L.comp J.toLinearMap) (f₂ := (LinearMap.mulLeft ℝ Complex.I).comp L)
+        fun i ↦ by simpa using key i) v
   · have h0 := h (b 0)
     rw [h₀] at h0
     linear_combination Complex.I * h0 + L (b 0) * Complex.I_sq
@@ -370,6 +401,11 @@ theorem norm_pairedSpinor (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (�
   rw [← Submodule.norm_coe, coe_pairedSpinor, norm_map_ι_apply hQ hρ, norm_map_ι_apply hQ hρ,
     e.orthonormal.1 2, e.orthonormal.1 0, one_mul, one_mul, Submodule.norm_coe]
 
+/-- The paired spinor has the self inner product of `u₀`. -/
+theorem inner_pairedSpinor_pairedSpinor (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (u₀ : positiveHalfSpinors o ρ) : ⟪pairedSpinor e u₀, pairedSpinor e u₀⟫_ℂ = ⟪u₀, u₀⟫_ℂ := by
+  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, norm_pairedSpinor hQ hρ]
+
 section Canonical
 
 variable {J : AlmostComplexStructure V} (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
@@ -389,6 +425,29 @@ theorem inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self
 
 variable {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
 include hu₀
+
+/-- **The unitary frame `(u₀, β₀)`**: a unit canonical spinor `u₀` and its paired spinor
+`β₀ = c(e₂) c(e₀) u₀` are orthonormal. -/
+theorem orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (hu₀₁ : ‖u₀‖ = 1) :
+    Orthonormal ℂ ![u₀, pairedSpinor e u₀] := by
+  have h0 := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hρ hu₀
+  have h1 : ‖pairedSpinor e u₀‖ = 1 := by rw [norm_pairedSpinor hQ hρ, hu₀₁]
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [inner_self_eq_norm_sq_to_K, hu₀₁, h1, h0, ← inner_conj_symm (pairedSpinor e u₀)]
+
+/-- **Coordinates in the unitary frame `(u₀, β₀)`**: when `W⁺` has rank two, every positive spinor
+is `ζ = ⟪u₀, ζ⟫ u₀ + ⟪β₀, ζ⟫ β₀` for a unit canonical spinor `u₀` and its paired spinor `β₀`. -/
+theorem inner_smul_add_inner_smul_pairedSpinor_of_cliffordProjection_apply_eq_self
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
+    (ζ : positiveHalfSpinors o ρ) :
+    ⟪u₀, ζ⟫_ℂ • u₀ + ⟪pairedSpinor e u₀, ζ⟫_ℂ • pairedSpinor e u₀ = ζ := by
+  have hon := orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hu₀ hρ hu₀₁
+  have hsp := (hon.linearIndependent.span_eq_top_of_card_eq_finrank (by simp [hW])).ge
+  simpa [Fin.sum_univ_two] using (OrthonormalBasis.mk hon hsp).sum_repr' ζ
 
 /-- `c(e₁) β₀ = -i c(e₂) u₀` for the paired spinor `β₀ = c(e₂) c(e₀) u₀`
 (`AlmostComplexStructure.ι_apply_ι_zero_apply_ι_two_apply_of_bivectorExterior_apply`). -/

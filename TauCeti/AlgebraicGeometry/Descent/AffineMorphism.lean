@@ -308,7 +308,7 @@ private theorem isPullback_spec_equalizerSections [Flat p] {U : S.Opens} (hU : I
         CommRingCat.ofHom (D.pullbackAlong U.ι).toInvariants := by
     ext r
     simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom]
-    rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, D.coe_equalizerSectionsEquiv_apply,
+    rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, D.coe_equalizerSectionsEquiv_apply,
       Subalgebra.coe_algebraMap, Scheme.Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply,
       Scheme.Hom.pushforwardStructureAlgebra_algebraMap, coe_toInvariants]
     exact (isPullback_pullbackAlongObj (p := p) U.ι X).toCommSq.appLE_app_topIso_hom r

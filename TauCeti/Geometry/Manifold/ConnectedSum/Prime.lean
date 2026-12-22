@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ConnectedSum.Congr
-public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere
+public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Basic
+import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Reduction
 
+import TauCeti.Geometry.Manifold.ConnectedSum.Topology
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Connected-sum decompositions and prime manifolds
@@ -56,10 +59,17 @@ orientable `3`-manifolds have exactly one, up to order and diffeomorphism of the
 ## Main results
 
 * `TauCeti.IsConnectedSumOf.symm`: the summands of a connected-sum decomposition can be exchanged.
+* `TauCeti.IsConnectedSumOf.connectedSpace` and `TauCeti.IsIteratedConnectedSum.connectedSpace`:
+  binary and finite connected sums of connected manifolds are connected in dimension at least two.
 * `TauCeti.IsConnectedSumOf.congr`, `TauCeti.isConnectedSumOf_congr`: decompositions are invariant
   under diffeomorphisms of the manifold and of the summands.
 * `TauCeti.isConnectedSumOf_sphere`: every nonempty `n`-manifold `M` is a connected sum of `M` and
   `Sⁿ`.
+* `TauCeti.IsConnectedSumOf.nonempty_diffeomorph_left_of_sphere` and
+  `TauCeti.IsConnectedSumOf.nonempty_diffeomorph_right_of_sphere`: in positive dimension, a
+  connected sum with a spherical summand is diffeomorphic to the other summand.
+* `TauCeti.IsIteratedConnectedSum.nonempty_diffeomorph_sphere`: a finite connected sum of
+  manifolds diffeomorphic to the round sphere is diffeomorphic to the round sphere.
 * `TauCeti.not_isPrimeManifold_sphere`, `TauCeti.IsConnectedSumOf.not_isPrimeManifold`: the sphere,
   and a connected sum of two closed manifolds neither of which is a sphere, are not prime.
 * `Diffeomorph.isPrimeManifold_iff`: being prime is invariant under diffeomorphism.
@@ -114,6 +124,25 @@ variable {I k}
   {N₂ : Type*} [TopologicalSpace N₂] [T1Space N₂] [ChartedSpace H N₂]
   {N₁' : Type*} [TopologicalSpace N₁'] [T1Space N₁'] [ChartedSpace H N₁']
   {N₂' : Type*} [TopologicalSpace N₂'] [T1Space N₂'] [ChartedSpace H N₂']
+
+/-- A connected-sum decomposition is witnessed by two open coordinate embeddings
+that are `C^k` local diffeomorphisms and a `C^k` diffeomorphism from their connected sum to `M`. -/
+theorem isConnectedSumOf_iff :
+    IsConnectedSumOf I k M N₁ N₂ ↔
+      ∃ (e₁ : E → N₁) (e₂ : E → N₂) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂),
+        IsLocalDiffeomorph 𝓘(ℝ, E) I k e₁ ∧ IsLocalDiffeomorph 𝓘(ℝ, E) I k e₂ ∧
+          letI := ConnectedSum.chartedSpace (H := H) h₁ h₂
+          Nonempty (ConnectedSum e₁ e₂ ≃ₘ^k⟮I, I⟯ M) :=
+  Iff.rfl
+
+/-- A manifold presented as a connected sum of connected manifolds is connected
+in dimension at least two. -/
+theorem IsConnectedSumOf.connectedSpace [ConnectedSpace N₁] [ConnectedSpace N₂]
+    (hs : IsConnectedSumOf I k M N₁ N₂) (h : 1 < Module.rank ℝ E) : ConnectedSpace M := by
+  obtain ⟨e₁, e₂, h₁, h₂, _, _, hφ⟩ := isConnectedSumOf_iff.mp hs
+  let := ConnectedSum.chartedSpace (H := H) h₁ h₂
+  obtain ⟨φ⟩ := hφ
+  exact φ.toHomeomorph.connectedSpace_iff.mp (ConnectedSum.connectedSpace h h₁ h₂)
 
 /-- A connected sum along explicit coordinate balls, identified with `M` by a diffeomorphism,
 exhibits `M` as a connected sum. -/
@@ -203,6 +232,38 @@ theorem isConnectedSumOf_sphere [Nonempty M] :
     (isLocalDiffeomorph_sphereBall v k) (connectedSumSphereDiffeomorph he de v)
 
 end Sphere
+
+section RemoveSphere
+
+variable {n : ℕ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [Fact (Module.finrank ℝ F = n + 1)]
+  {M N N' : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin n)) M]
+  [TopologicalSpace N] [T2Space N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N]
+  [IsManifold (𝓡 n) ∞ N]
+  [TopologicalSpace N'] [T2Space N'] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N']
+  [IsManifold (𝓡 n) ∞ N']
+
+/-- A smooth connected sum with a right summand diffeomorphic to the round sphere is
+diffeomorphic to its left summand. -/
+theorem IsConnectedSumOf.nonempty_diffeomorph_left_of_sphere
+    (h : IsConnectedSumOf (𝓡 n) ⊤ M N N') (hn : 0 < n)
+    (φ : N' ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : F) 1) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ N) := by
+  have h' := h.congr (Diffeomorph.refl (𝓡 n) M ∞) (Diffeomorph.refl (𝓡 n) N ∞) φ
+  obtain ⟨e, s, he, hs, de, ds, ⟨ψ⟩⟩ := h'
+  let := ConnectedSum.chartedSpace (H := EuclideanSpace ℝ (Fin n)) he hs
+  obtain ⟨χ⟩ := ConnectedSum.nonempty_diffeomorph_sphere (F := F) hn he hs de ds
+  exact ⟨ψ.symm.trans χ⟩
+
+/-- A smooth connected sum with a left summand diffeomorphic to the round sphere is
+diffeomorphic to its right summand. -/
+theorem IsConnectedSumOf.nonempty_diffeomorph_right_of_sphere
+    (h : IsConnectedSumOf (𝓡 n) ⊤ M N N') (hn : 0 < n)
+    (φ : N ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : F) 1) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ N') :=
+  h.symm.nonempty_diffeomorph_left_of_sphere hn φ
+
+end RemoveSphere
 
 /-! ### Prime manifolds -/
 
@@ -307,6 +368,23 @@ theorem isIteratedConnectedSum_succ_iff {k : ℕ} (P : Fin (k + 1) → Type u)
         IsIteratedConnectedSum n (fun i ↦ P i.succ) N ∧ IsConnectedSumOf (𝓡 n) ⊤ M (P 0) N :=
   Iff.rfl
 
+/-- A finite connected sum of connected manifolds is connected in dimension at least two.
+The empty connected sum is diffeomorphic to the sphere. -/
+theorem IsIteratedConnectedSum.connectedSpace {j : ℕ} {P : Fin j → Type u}
+    [∀ i, TopologicalSpace (P i)] [∀ i, T1Space (P i)]
+    [∀ i, ChartedSpace (EuclideanSpace ℝ (Fin n)) (P i)] [∀ i, ConnectedSpace (P i)]
+    (hs : IsIteratedConnectedSum n P M) (hn : 2 ≤ n) : ConnectedSpace M := by
+  induction j generalizing M with
+  | zero =>
+    obtain ⟨φ⟩ := (isIteratedConnectedSum_zero_iff P).mp hs
+    exact φ.toHomeomorph.connectedSpace_iff.mpr
+      (connectedSpace_euclideanSphere (ι := Fin (n + 1)) (by rw [Fintype.card_fin]; omega))
+  | succ j ih =>
+    obtain ⟨N, _, _, _, _, _, hsN, hsum⟩ := (isIteratedConnectedSum_succ_iff P).mp hs
+    have : ConnectedSpace N := ih hsN
+    exact hsum.connectedSpace
+      (Module.lt_rank_of_lt_finrank (n := 1) (by rw [finrank_euclideanSpace_fin]; omega))
+
 /-- A presentation of `M` as a connected sum of finitely many manifolds is one of every manifold
 diffeomorphic to `M`. -/
 theorem IsIteratedConnectedSum.trans_diffeomorph {k : ℕ} {P : Fin k → Type u}
@@ -320,6 +398,22 @@ theorem IsIteratedConnectedSum.trans_diffeomorph {k : ℕ} {P : Fin k → Type u
   | succ k =>
     obtain ⟨N, _, _, _, _, _, hN, hM⟩ := h
     exact ⟨N, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hN, hM.trans_diffeomorph φ⟩
+
+/-- A finite connected sum of manifolds diffeomorphic to the round sphere is diffeomorphic
+to the sphere. The empty presentation already has this property by definition. -/
+theorem IsIteratedConnectedSum.nonempty_diffeomorph_sphere {k : ℕ} {P : Fin k → Type u}
+    [∀ i, TopologicalSpace (P i)] [∀ i, T2Space (P i)]
+    [∀ i, ChartedSpace (EuclideanSpace ℝ (Fin n)) (P i)] [∀ i, IsManifold (𝓡 n) ∞ (P i)]
+    (h : IsIteratedConnectedSum n P M) (hn : 0 < n)
+    (hP : ∀ i, Nonempty (P i ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
+  induction k generalizing M with
+  | zero => exact (isIteratedConnectedSum_zero_iff P).mp h
+  | succ k ih =>
+    obtain ⟨N, _, _, _, _, _, hN, hsum⟩ := (isIteratedConnectedSum_succ_iff P).mp h
+    obtain ⟨φ⟩ := ih hN (fun i ↦ hP i.succ)
+    obtain ⟨ψ⟩ := hsum.nonempty_diffeomorph_left_of_sphere hn φ
+    exact ⟨ψ.trans (hP 0).some⟩
 
 end Iterated
 

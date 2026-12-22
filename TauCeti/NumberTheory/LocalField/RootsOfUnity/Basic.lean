@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.RootsOfUnity.PPower
 
 The `p`-power roots of unity form the `p`-primary component of the multiplicative group.
 In a nonarchimedean local field of characteristic different from `p`, this group is finite:
-every root has valuation zero, and sufficiently deep principal units have no `p`-power
+every root has valuation zero (and is a principal unit when `p` is the residue
+characteristic), and sufficiently deep principal units have no `p`-power
 torsion. The resulting injection into a finite unit-filtration quotient proves finiteness.
 A finite subgroup of a field's unit group is cyclic. These facts make its order an arithmetic
 invariant of finite extensions of `ℚ_p`.
@@ -147,6 +148,30 @@ theorem pPowerRootsOfUnity_le_unitFiltration_zero (hp : p ≠ 0) :
     pPowerRootsOfUnity p K ≤ unitFiltration K 0 := by
   rw [pPowerRootsOfUnity_eq_iSup_rootsOfUnity]
   exact iSup_le fun n ↦ rootsOfUnity_le_unitFiltration_zero K (pow_ne_zero n hp)
+
+open _root_.ValuativeRel in
+omit [Fact p.Prime] in
+/-- **The `p`-power roots of unity are principal units.** In a nonarchimedean local field whose
+residue field has characteristic `p`, every root of unity of `p`-power order lies in `U(K,1)`:
+its reduction is a `p`-power root of unity of the residue field, which is `1` because the
+Frobenius of the residue field is injective. -/
+theorem pPowerRootsOfUnity_le_unitFiltration_one [CharP 𝓀[K] p] :
+    pPowerRootsOfUnity p K ≤ unitFiltration K 1 := by
+  have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[K] p⟩
+  intro x hx
+  obtain ⟨u, -, hux⟩ := mem_unitFiltration_iff_exists.mp
+    (pPowerRootsOfUnity_le_unitFiltration_zero (Fact.out : p.Prime).ne_zero hx)
+  have hx' : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = x := Units.ext hux
+  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p K x).mp hx
+  have hun : u ^ p ^ n = 1 := Units.map_injective (f := (Subring.subtype 𝒪[K] : 𝒪[K] →* K))
+    Subtype.val_injective (by rw [map_pow, hx', hn, map_one])
+  -- The reduction of `u` is a `p`-power root of unity of the residue field, hence trivial.
+  have hres : Units.map (IsLocalRing.residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u ∈
+      pPowerRootsOfUnity p 𝓀[K] :=
+    (mem_pPowerRootsOfUnity_iff p 𝓀[K] _).mpr ⟨n, by rw [← map_pow, hun, map_one]⟩
+  rw [pPowerRootsOfUnity_eq_bot, Subgroup.mem_bot, Units.ext_iff] at hres
+  rw [← hx', mem_unitFiltration_one_iff_residue_eq_one]
+  simpa using hres
 
 /-- A sufficiently deep principal-unit group contains no nontrivial `p`-power root of unity. -/
 theorem disjoint_pPowerRootsOfUnity_unitFiltration {i : ℕ} (hpK : (p : K) ≠ 0)

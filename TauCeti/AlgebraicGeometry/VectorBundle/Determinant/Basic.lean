@@ -17,12 +17,15 @@ packages the top exterior power as the determinant functor
 `FiniteLocallyFreeSheaf.determinant X r : FixedRank X r ⥤ InvertibleSheaf X`, and computes it in
 the basic cases: the determinant of the free sheaf of rank `r` is the trivial line bundle, the
 determinant of a sheaf of constant rank one is the sheaf itself, and every sheaf of rank zero has
-trivial determinant.
+trivial determinant. When the local rings of `X` are domains, the determinant of a monomorphism is
+a monomorphism.
 
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.determinant X r`: the determinant `E ↦ ⋀ʳ E` of finite locally free
   sheaves of constant rank `r`, with values in invertible sheaves;
+* `FiniteLocallyFreeSheaf.mono_determinant_map_hom`: when the local rings are domains,
+  the determinant of a monomorphism of vector bundles of constant rank is a monomorphism;
 * `FiniteLocallyFreeSheaf.determinantFreeIso`: the determinant of the free sheaf of rank `r` is
   the trivial invertible sheaf;
 * `FiniteLocallyFreeSheaf.determinantOneIso`: on sheaves of constant rank one, the determinant is
@@ -83,6 +86,15 @@ theorem determinant_map_hom {r : ℕ} {E F : FixedRank X r} (φ : E ⟶ F) :
   -- Both `eqToHom`s are identities, since `determinant` is a lift of the exterior power; they only
   -- record `determinant_obj_obj`, which is not a syntactic equality outside this file.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- **The determinant of a monomorphism is a monomorphism.** If the local rings of `X` are domains,
+the top exterior power `⋀ʳ φ : det E ⟶ det F` of a monomorphism `φ : E ⟶ F` of vector bundles of
+constant rank `r` is a monomorphism; this is the top-degree case of `mono_exteriorPower_map`. -/
+theorem mono_determinant_map_hom [∀ x : X, IsDomain (X.presheaf.stalk x)] {r : ℕ}
+    {E F : FixedRank X r} (φ : E ⟶ F) [Mono φ.hom.hom] : Mono ((determinant X r).map φ).hom :=
+  -- The transports in `determinant_map_hom` are identities (`determinant` is a lift of the exterior
+  -- power), so the morphism is definitionally `⋀ʳ φ` itself.
+  mono_exteriorPower_map r φ.hom
 
 variable (X) in
 /-- The determinant of the free sheaf of rank `r` is the trivial invertible sheaf: the top

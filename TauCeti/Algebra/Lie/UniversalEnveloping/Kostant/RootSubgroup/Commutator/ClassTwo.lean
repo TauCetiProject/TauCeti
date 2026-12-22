@@ -47,6 +47,7 @@ variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
   {i j : I}
 
 attribute [local instance high] Algebra.toModule
+attribute [local instance] HasUniqueDiv.of_module_rat
 
 include hM in
 /-- Divided powers of a bracket centralizing its two factors preserve a Kostant-stable lattice.
@@ -74,7 +75,7 @@ noncomputable def kostantBracketRootSubgroupParam
   (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[ℤ] M)).symm.toMonoidHom.comp
     (baseChangeExpHom (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ ⁅e i, e j⁆)) M
       (fun n _ hv ↦ dividedPower_lie_apply_mem e h ρ M hM hi hj n hv)
-      (isNilpotent_map_ι_lie_of_isNilpotent ρ hi hj hni))
+      (isNilpotent_map_ι_lie_of_isNilpotent ρ hj hni))
 
 /-- The bracket subgroup acts by the divided-power exponential of the bracket operator. -/
 theorem kostantBracketRootSubgroupParam_val
@@ -89,7 +90,7 @@ theorem kostantBracketRootSubgroupParam_val
       (kostantBracketRootSubgroupParam e h ρ M hM hi hj hni A t).toLinearEquiv =
         baseChangeExpHom (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ ⁅e i, e j⁆)) M
           (fun n _ hv ↦ dividedPower_lie_apply_mem e h ρ M hM hi hj n hv)
-          (isNilpotent_map_ι_lie_of_isNilpotent ρ hi hj hni) t := by
+          (isNilpotent_map_ι_lie_of_isNilpotent ρ hj hni) t := by
     rw [kostantBracketRootSubgroupParam]
     exact (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[ℤ] M)).apply_symm_apply _
   apply LinearMap.ext

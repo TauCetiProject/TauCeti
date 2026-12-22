@@ -139,7 +139,8 @@ theorem pointsMulEquiv_mapPointsFunctor_generatedWeightTorusCoordinateMap
     (generatedCoordinateMap R) (generatedWeightTorusCoordinateMap R) A q).symm.trans hp
   rw [he, GeneralLinear.pointsMulEquiv_comp_weightTorusCoordinateBialgHom]
   apply Units.ext
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- The closed generated torus maps to exactly the named weight-torus matrices in `GL₅₄`.
 The value algebra need not be reduced or a field. -/

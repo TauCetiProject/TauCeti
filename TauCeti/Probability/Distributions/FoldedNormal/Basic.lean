@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Folded normal distributions
@@ -624,7 +624,7 @@ theorem HasLaw.abs_gaussianReal_foldedNormalMeasure {v : ℝ≥0}
 theorem HasLaw.hasPDF_foldedNormalMeasure
     (hX : HasLaw X (foldedNormalMeasure m s) P) : HasPDF X P := by
   rw [foldedNormalMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_foldedNormalPDF m s).aemeasurable hX
+  exact hX.hasPDF (measurable_foldedNormalPDF m s).aemeasurable
 
 /-- The canonical density of a folded normal variable agrees almost everywhere with
 `foldedNormalPDF m s`. -/
@@ -632,7 +632,7 @@ theorem HasLaw.pdf_eq_foldedNormalPDF
     (hX : HasLaw X (foldedNormalMeasure m s) P) :
     pdf X P volume =ᵐ[volume] foldedNormalPDF m s := by
   rw [foldedNormalMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_foldedNormalPDF m s).aemeasurable hX
+  exact hX.pdf_eq (measurable_foldedNormalPDF m s).aemeasurable
 
 /-- Multiplying a folded normal variable by `c > 0` scales both its location and scale parameters
 by `c`. -/

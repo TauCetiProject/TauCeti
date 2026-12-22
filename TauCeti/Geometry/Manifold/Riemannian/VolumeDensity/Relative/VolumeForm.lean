@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 
 /-!
 # The relative volume density and oriented volume forms
@@ -53,11 +54,6 @@ theorem riemannianVolumeForm_apply_eq_relativeVolumeDensity_mul
   have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
   let b : Module.Basis (Fin m) ℝ (TangentSpace I x) :=
     Module.finBasisOfFinrankEq ℝ _ (o.fact_finrank_tangentSpace x).out
-  have hgram {k : ℕ∞ω} (h : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x)) :
-      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨h.toRiemannianMetric⟩;
-        Matrix.gram ℝ b) = Matrix.of fun i j ↦ h.inner x (b i) (b j) := by
-    ext i j
-    exact inner_riemannianBundle h x (b i) (b j)
   have hpos : 0 < (Matrix.of fun i j ↦ g.inner x (b i) (b j)).det := by
     convert b.det_bilinFormToMatrix_pos (B := (g.inner x).toBilinForm) (g.symm x) (g.pos x)
       using 2
@@ -70,7 +66,8 @@ theorem riemannianVolumeForm_apply_eq_relativeVolumeDensity_mul
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩;
       riemannianVolumeForm_apply_basis o x b),
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
-      riemannianVolumeForm_apply_basis o x b), hgram g', hgram g,
+      riemannianVolumeForm_apply_basis o x b), g'.gram_eq_matrix_inner x b,
+    g.gram_eq_matrix_inner x b,
     b.relativeVolumeDensity_eq_sqrt_div, Real.sqrt_div' _ hpos.le]
   split_ifs <;> field_simp
 

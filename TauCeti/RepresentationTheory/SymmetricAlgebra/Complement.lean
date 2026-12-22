@@ -55,12 +55,12 @@ theorem exists_isCompl_symmetricAlgebraHilbertIdeal_isHomogeneous
     rw [ρ.symmetricAlgebraHilbertIdeal_eq_span]
     apply Ideal.span_le.2
     intro f hf
-    simp only [SetLike.mem_coe, Ideal.mem_comap]
+    simp only [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe]
     rw [← symmetricAlgebra_apply, (ρ.mem_symmetricAlgebraInvariants f).1 hf.1 g]
     exact Ideal.subset_span hf
   intro f hf
   simpa only [SetLike.mem_coe, Submodule.restrictScalars_mem, Ideal.mem_comap,
-    symmetricAlgebra_apply]
+    RingHom.coe_coe, symmetricAlgebra_apply]
     using hle hf
 
 /-- For a faithful pseudoreflection group of order invertible in the field, there is a

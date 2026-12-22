@@ -30,6 +30,9 @@ localizations of a Cohen–Macaulay ring, it says that heights add along chains 
 
 ## Main results
 
+* `Module.IsCohenMacaulay.exists_isRegular_isAssociatedPrime`: every prime `p` is associated to
+  `R ⧸ (r₁, …, rₖ)` for an `R`-regular sequence `r₁, …, rₖ` in `p` of length at most `ht p`, so
+  `R ⧸ p` embeds into this quotient.
 * `Module.IsCohenMacaulay.height_add_ringKrullDim_quotient`: for a Noetherian local ring `R`
   that is Cohen–Macaulay over itself and a prime `p`, `ht p + dim (R ⧸ p) = dim R`
   (Stacks, Lemma 10.103.10 (0AAF)).
@@ -50,13 +53,12 @@ namespace Module.IsCohenMacaulay
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 
-/-- **The dimension formula in a Cohen–Macaulay local ring.** For a Noetherian local ring `R`
-that is Cohen–Macaulay over itself and a prime `p` of `R`, `ht p + dim (R ⧸ p) = dim R`.
-Stacks, Lemma 10.103.10 (0AAF); H. Matsumura, *Commutative Ring Theory*, Theorem 17.4 (i). -/
-@[stacks 0AAF]
-theorem height_add_ringKrullDim_quotient (h : IsCohenMacaulay R R) (p : Ideal R) [p.IsPrime] :
-    p.height + ringKrullDim (R ⧸ p) = ringKrullDim R := by
-  refine le_antisymm p.height_add_ringKrullDim_quotient_le ?_
+/-- In a Noetherian local ring `R` that is Cohen–Macaulay over itself, every prime `p` is an
+associated prime of `N = R ⧸ (r₁, …, rₖ)` for some `R`-regular sequence `r₁, …, rₖ` in `p` of
+length at most `ht p`. In particular `R ⧸ p` embeds into `N`. -/
+theorem exists_isRegular_isAssociatedPrime (h : IsCohenMacaulay R R) (p : Ideal R) [p.IsPrime] :
+    ∃ rs : List R, IsRegular R rs ∧ (∀ r ∈ rs, r ∈ p) ∧ (rs.length : ℕ∞) ≤ p.height ∧
+      IsAssociatedPrime p (R ⧸ ofList rs • (⊤ : Submodule R R)) := by
   -- The lengths of weakly `R`-regular sequences in `p` are bounded by `ht p`, so the longest one
   -- exists.
   let lengths : Set ℕ∞ := {(List.length rs : ℕ∞) | (rs : List R)
@@ -89,11 +91,21 @@ theorem height_add_ringKrullDim_quotient (h : IsCohenMacaulay R R) (p : Ideal R)
     simpa using mt (p.exists_mem_isSMulRegular_iff (M := N)).2 hnreg
   have hqp : q = p :=
     le_antisymm ((hN.associatedPrimes_eq_minimalPrimes ▸ hq).2 ⟨inferInstance, hann⟩ hpq) hpq
-  have hpN : IsAssociatedPrime p N := AssociatedPrimes.mem_iff.1 (hqp ▸ hq)
-  -- By unmixedness `dim (R ⧸ p) = dim N = dim R - k`, and `k ≤ ht p`.
+  exact ⟨rs, regR, mem, hlen ▸ hbound, AssociatedPrimes.mem_iff.1 (hqp ▸ hq)⟩
+
+/-- **The dimension formula in a Cohen–Macaulay local ring.** For a Noetherian local ring `R`
+that is Cohen–Macaulay over itself and a prime `p` of `R`, `ht p + dim (R ⧸ p) = dim R`.
+Stacks, Lemma 10.103.10 (0AAF); H. Matsumura, *Commutative Ring Theory*, Theorem 17.4 (i). -/
+@[stacks 0AAF]
+theorem height_add_ringKrullDim_quotient (h : IsCohenMacaulay R R) (p : Ideal R) [p.IsPrime] :
+    p.height + ringKrullDim (R ⧸ p) = ringKrullDim R := by
+  refine le_antisymm p.height_add_ringKrullDim_quotient_le ?_
+  obtain ⟨rs, regR, -, hlen, hpN⟩ := h.exists_isRegular_isAssociatedPrime p
+  have hN := (isCohenMacaulay_quotient_ofList_smul_iff rs regR).2 h
+  -- By unmixedness `dim (R ⧸ p) = dim N = dim R - k` for `N = R ⧸ (r₁, …, rₖ)`, and `k ≤ ht p`.
   rw [hN.ringKrullDim_quotient_eq_supportDim hpN, ← supportDim_self_eq_ringKrullDim,
     ← supportDim_add_length_eq_supportDim_of_isRegular rs regR, add_comm]
   gcongr
-  exact_mod_cast hlen ▸ hbound
+  exact_mod_cast hlen
 
 end Module.IsCohenMacaulay

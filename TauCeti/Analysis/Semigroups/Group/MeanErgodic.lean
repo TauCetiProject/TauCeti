@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Group.Eigenspace
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.Analysis.InnerProductSpace.MeanErgodic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Semigroups.Group.PhaseShift.Unitary
 
 /-!
@@ -36,8 +37,15 @@ the shift invariance of the time averages.
   bound `‖∫ t in a..b, U t v‖ ≤ ‖v‖ * |b - a|` for unitary C₀-groups.
 * `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.tendsto_average_starProjection`:
   continuous-time von Neumann mean ergodic theorem for unitary C₀-groups.
+* `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.tendsto_average_inner`: the averaged
+  correlations `T⁻¹ ∫₀ᵀ ⟪g, U t f⟫ dt` converge to the inner product of `g` with the projection of
+  `f`; `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.average_inner_of_forall_eq`: they are
+  constant when `g` is a fixed vector.
 * `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.tendsto_twistedAverage_starProjection`:
   twisted continuous-time mean ergodic projection onto `eigenspace`.
+* `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.exists_eq_smul_of_mem_eigenspace`: if every
+  vector orthogonal to a fixed vector `e` is orthogonal to the common eigenspace at `ω`, then every
+  element of that eigenspace is a multiple of `e`.
 
 ## References
 
@@ -161,21 +169,27 @@ private theorem norm_map_average_sub_average_le [CompleteSpace H] (hU : U.IsUnit
       ≤ ‖∫ t in T..(T + s), U t v‖ + ‖∫ t in (0 : ℝ)..s, U t v‖ := norm_sub_le _ _
     _ ≤ 2 * (‖v‖ * |s|) := by linarith
 
+/-- The averaged correlations `T⁻¹ ∫₀ᵀ ⟪F, U t G⟫ dt` with a vector `F` fixed by a unitary group
+`U` are equal to `⟪F, G⟫`, for every `T ≠ 0`. -/
+theorem average_inner_of_forall_eq (hU : U.IsUnitary) {F : H} (hF : ∀ t, U t F = F)
+    (G : H) {T : ℝ} (hT : T ≠ 0) :
+    (T⁻¹ : ℂ) * ∫ t in (0 : ℝ)..T, ⟪F, U t G⟫_ℂ = ⟪F, G⟫_ℂ := by
+  have h : ∀ t, ⟪F, U t G⟫_ℂ = ⟪F, G⟫_ℂ := fun t ↦ by
+    conv_lhs => rw [← hF t]
+    exact hU.inner_map_map t F G
+  have hT' : (T : ℂ) ≠ 0 := by exact_mod_cast hT
+  simp only [h, intervalIntegral.integral_const, sub_zero, Complex.real_smul]
+  field_simp
+
 /-- Every vector fixed by `U` is orthogonal to `v - T⁻¹ • ∫ t in (0 : ℝ)..T, U t v` for
 `T > 0`. -/
 private theorem inner_sub_average_eq_zero_of_mem_fixedSubmodule [CompleteSpace H]
     (hU : U.IsUnitary) {y v : H} (hy : y ∈ U.fixedSubmodule hU.isComplexLinear)
     {T : ℝ} (hT : 0 < T) :
     ⟪y, v - T⁻¹ • ∫ t in (0 : ℝ)..T, U t v⟫_ℂ = 0 := by
-  have hy_fix : ∀ t : ℝ, U t y = y := (mem_fixedSubmodule_iff U hU.isComplexLinear y).mp hy
-  have hinner_const : (fun t : ℝ ↦ ⟪y, U t v⟫_ℂ) = fun _ : ℝ ↦ ⟪y, v⟫_ℂ := by
-    funext t
-    rw [← hy_fix t, hU.inner_map_map, hy_fix t]
-  have havg : ⟪y, T⁻¹ • ∫ t in (0 : ℝ)..T, U t v⟫_ℂ = ⟪y, v⟫_ℂ := by
-    rw [inner_smul_right_eq_smul, U.inner_intervalIntegral_orbit, hinner_const,
-      intervalIntegral.integral_const]
-    simp [Complex.real_smul, hT.ne']
-  rw [inner_sub_right, havg, sub_self]
+  rw [inner_sub_right, inner_smul_right_eq_smul, U.inner_intervalIntegral_orbit, Complex.real_smul,
+    Complex.ofReal_inv, hU.average_inner_of_forall_eq
+      ((mem_fixedSubmodule_iff U hU.isComplexLinear y).mp hy) v hT.ne', sub_self]
 
 /-- **Continuous-time von Neumann mean ergodic theorem.** For a unitary C₀-group `U` on a complete
 complex Hilbert space `H` and any `v : H`, the time averages `T⁻¹ • ∫ t in (0 : ℝ)..T, U t v`
@@ -236,6 +250,17 @@ theorem tendsto_average_starProjection [CompleteSpace H] (hU : U.IsUnitary) (v :
     (Submodule.eq_starProjection_of_mem_orthogonal hL_mem hL_orth).symm
   rwa [hL_proj] at hA
 
+/-- **Averaged correlations of a unitary group.** For a unitary C₀-group `U` on a complete complex
+Hilbert space `H`, the averaged correlations `T⁻¹ ∫₀ᵀ ⟪g, U t f⟫ dt` converge to `⟪g, P f⟫`, where
+`P` is the orthogonal projection onto the common fixed subspace. -/
+theorem tendsto_average_inner [CompleteSpace H] (hU : U.IsUnitary) (f g : H) :
+    Tendsto (fun T : ℝ ↦ (T⁻¹ : ℂ) * ∫ t in (0 : ℝ)..T, ⟪g, U t f⟫_ℂ) atTop
+      (𝓝 ⟪g, (U.fixedSubmodule hU.isComplexLinear).starProjection f⟫_ℂ) := by
+  refine (((innerSL ℂ g).continuous.tendsto _).comp (hU.tendsto_average_starProjection f)).congr
+    fun T ↦ ?_
+  rw [Function.comp_apply, innerSL_apply_apply, inner_smul_right_eq_smul,
+    U.inner_intervalIntegral_orbit, Complex.real_smul, Complex.ofReal_inv]
+
 /-- **Twisted continuous-time mean ergodic projection.** For a unitary C₀-group `U` on a complete
 complex Hilbert space `H`, an angular frequency `ω : ℝ`, and `v : H`, the twisted averages
 `T⁻¹ • ∫ t in (0 : ℝ)..T, exp (-(ω * t * I)) • U t v` converge in norm as `T → ∞` to the orthogonal
@@ -247,21 +272,40 @@ theorem tendsto_twistedAverage_starProjection [CompleteSpace H] (hU : U.IsUnitar
   have h := (hU.phaseShift ω).tendsto_average_starProjection v
   -- `eigenspace` is not `@[expose]` across `module` boundaries, so `rfl` cannot unfold it here;
   -- transport `starProjection` along `eigenspace_eq_fixedSubmodule_phaseShift`.
-  have hproj : ((U.phaseShift hU.isComplexLinear ω).fixedSubmodule
-      (hU.phaseShift ω).isComplexLinear).starProjection v =
-      (U.eigenspace hU.isComplexLinear ω).starProjection v := by
-    have hcongr : ∀ {K₁ K₂ : Submodule ℂ H} [K₁.HasOrthogonalProjection]
-        [K₂.HasOrthogonalProjection], K₁ = K₂ → K₁.starProjection v = K₂.starProjection v := by
-      rintro K₁ _ _ _ rfl
-      rfl
-    exact hcongr (U.eigenspace_eq_fixedSubmodule_phaseShift hU.isComplexLinear ω).symm
-  rw [hproj] at h
+  rw [Submodule.starProjection_congr
+    (U.eigenspace_eq_fixedSubmodule_phaseShift hU.isComplexLinear ω).symm] at h
   refine h.congr fun T ↦ ?_
   congr 1
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   rw [phaseShift_apply_apply]
   congr 2
   ring
+
+/-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to the
+common eigenspace of `U` at `ω`, then every element of that eigenspace is a multiple of `e`. -/
+theorem exists_eq_smul_of_mem_eigenspace (hU : U.IsUnitary) {e : H} (he : ∀ t, U t e = e) {ω : ℝ}
+    (h : ∀ v : H, ⟪e, v⟫_ℂ = 0 → v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ) {u : H}
+    (hu : u ∈ U.eigenspace hU.isComplexLinear ω) : ∃ c : ℂ, u = c • e := by
+  have hu' := (U.mem_eigenspace_iff hU.isComplexLinear ω u).1 hu
+  -- A vector of an eigenspace that is orthogonal to `e` is orthogonal to itself.
+  have hself {v : H} (hv : v ∈ U.eigenspace hU.isComplexLinear ω) (hev : ⟪e, v⟫_ℂ = 0) : v = 0 :=
+    inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal (𝕜 := ℂ) hv (h v hev))
+  rcases eq_or_ne ω 0 with rfl | hω
+  · -- For `ω = 0` subtract from `u` its component along `e`.
+    refine ⟨⟪e, u⟫_ℂ / ⟪e, e⟫_ℂ, sub_eq_zero.1 (hself ?_ ?_)⟩
+    · refine (U.mem_eigenspace_iff hU.isComplexLinear 0 _).2 fun t ↦ ?_
+      rw [map_sub, hU.map_smul, he, hu' t]
+      simp
+    · rw [inner_sub_right, inner_smul_right, div_mul_cancel_of_imp fun h0 ↦ ?_, sub_self]
+      rw [inner_self_eq_zero.1 h0, inner_zero_left]
+  · -- At the time `π / ω` the group acts on `u` by `-1`, and it fixes `e`.
+    refine ⟨0, (hself hu ?_).trans (zero_smul ℂ e).symm⟩
+    have hneg : U (Real.pi / ω) u = -u := by
+      rw [hu', show (ω * (Real.pi / ω : ℝ) * Complex.I : ℂ) = Real.pi * Complex.I by
+        push_cast; field_simp [Complex.ofReal_ne_zero.2 hω], Complex.exp_pi_mul_I, neg_one_smul]
+    have hinv := hU.inner_map_map (Real.pi / ω) e u
+    rw [he, hneg, inner_neg_right] at hinv
+    linear_combination (-1 / 2 : ℂ) * hinv
 
 end IsUnitary
 

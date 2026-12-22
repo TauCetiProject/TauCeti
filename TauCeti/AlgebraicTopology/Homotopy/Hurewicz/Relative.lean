@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
-public import TauCeti.AlgebraicTopology.Homotopy.Relative.BasepointChange
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Hurewicz
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Pair
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Compression.Relative
@@ -37,6 +36,11 @@ theorem for `A` and `X` (`HomotopyGroup.bijective_hurewicz`), together with exac
 homology sequence of the pair at `Hₙ(X; ℤ)`, shows that a class in the kernel comes from
 `πₙ(A, a₀)`, hence is trivial in `πₙ(X, A, a₀)`. For `n ≥ 3` the relative Hurewicz theorem only
 needs `A` to be simply connected; that case is not covered here.
+
+The injectivity diagram chase only requires the preceding homotopy group of `A` to vanish,
+the absolute Hurewicz map of `A` to be surjective, and that of `X` to be injective. The criterion
+`TauCeti.RelHomotopyGroup.injective_hurewicz_of_absolute_hurewicz` records these conditions
+separately, and the highly connected case is its corollary.
 
 ## Proof
 
@@ -78,6 +82,9 @@ generators of `Hₙ(X, A; ℤ)`.
 * `TauCeti.RelHomotopyGroup.surjective_hurewicz`: the relative Hurewicz map
   `πₙ₊₂(X, A, a₀) → Hₙ₊₂(X, A; ℤ)` is surjective when `A` is path connected and the pair is
   `(n + 1)`-connected.
+* `TauCeti.RelHomotopyGroup.injective_hurewicz_of_absolute_hurewicz`: the injectivity criterion
+  from vanishing of the preceding homotopy group of the subspace, surjectivity of its absolute
+  Hurewicz map, and injectivity of the ambient absolute Hurewicz map.
 * `TauCeti.RelHomotopyGroup.injective_hurewicz_of_subsingleton_homotopyGroup`,
   `TauCeti.RelHomotopyGroup.bijective_hurewicz_of_subsingleton_homotopyGroup`: the relative
   Hurewicz map `πₙ₊₂(X, A, a₀) → Hₙ₊₂(X, A; ℤ)` is injective, and bijective, when `A` and `X`
@@ -125,7 +132,7 @@ theorem exists_hurewicz_eq_singularHomologyMap (b : B) (hB : IsPathConnected B) 
         (singularHomologyCubeBoundaryPairIso R (n + 1)).inv ≫
           TopPair.singularHomologyMap (cubeBoundaryPairHom c hc) R (n + 1) := by
   -- Read `c` on `I × Iⁿ` and deform it, through maps of pairs, to a relative cube at some `b'`.
-  let g : C(I × (I^(Fin n)), Y) := c.comp ((cubeSplitHomeomorph n).symm : C(_, _))
+  let g : C(I × (I^(Fin n)), Y) := c.comp ((cubeSplitHomeomorph n).symm).toContinuousMap
   have hg : MapsTo g (Cube.prodBoundary (Fin n)) B := fun x hx ↦ by
     have := hc (cubeSplitHomeomorph_symm_mem_boundary hx)
     rwa [TopPair.range_ofSubset_map] at this
@@ -143,7 +150,7 @@ theorem exists_hurewicz_eq_singularHomologyMap (b : B) (hB : IsPathConnected B) 
       fun f ↦ MapsTo f (Cube.prodBoundary (Fin n)) (range (TopPair.ofSubset B).map) := by
     rw [TopPair.range_ofSubset_map]
     exact (hgp.trans hpq).symm
-  have hcg : g.comp (cubeSplitHomeomorph n : C(_, _)) = c :=
+  have hcg : g.comp (cubeSplitHomeomorph n).toContinuousMap = c :=
     ContinuousMap.ext fun z ↦ congrArg c ((cubeSplitHomeomorph n).symm_apply_apply z)
   rw [RelGenLoop.toCubeBoundaryPairHom_def]
   convert singularHomologyMap_cubeBoundaryPairHom_eq R H
@@ -233,14 +240,16 @@ section Isomorphism
 
 variable {X : BasedTopPair.{0}} {n : ℕ}
 
-/-- **Injectivity of the relative Hurewicz map for highly connected spaces.** If `πₖ(A, a₀)` and
-`πₖ(X, a₀)` are trivial for every `k < n + 2`, then the relative Hurewicz map
-`πₙ₊₂(X, A, a₀) → Hₙ₊₂(X, A; ℤ)`, `[p] ↦ p_*[Iⁿ⁺²]`, is injective. In degree two, that is for
-`n = 0`, the hypotheses say that `A` and `X` are simply connected. -/
-theorem injective_hurewicz_of_subsingleton_homotopyGroup
-    (hA : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X.pair.snd X.basepoint))
-    (hX : ∀ k < n + 2,
-      Subsingleton (HomotopyGroup (Fin k) X.pair.fst (X.pair.map X.basepoint))) :
+/-- The relative Hurewicz map is injective when the preceding homotopy group of the
+subspace vanishes, its absolute Hurewicz map is surjective, and the absolute Hurewicz map
+of the ambient space is injective. -/
+theorem injective_hurewicz_of_absolute_hurewicz
+    (hπA : Subsingleton (HomotopyGroup (Fin (n + 1)) X.pair.snd X.basepoint))
+    (hA : Function.Surjective fun a : HomotopyGroup (Fin (n + 2)) X.pair.snd X.basepoint ↦
+      (HomotopyGroup.hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1)
+    (hX : Function.Injective fun a :
+      HomotopyGroup (Fin (n + 2)) X.pair.fst (X.pair.map X.basepoint) ↦
+      (HomotopyGroup.hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1) :
     Function.Injective fun a : RelHomotopyGroup (Fin (n + 1)) X ↦
       (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 := by
   let R := ModuleCat.of ℤ ℤ
@@ -254,7 +263,7 @@ theorem injective_hurewicz_of_subsingleton_homotopyGroup
     simpa [Function.comp_def] using this
   intro a ha
   -- As `πₙ₊₁(A, a₀)` is trivial, `a` comes from a class `α` of `πₙ₊₂(X, a₀)`.
-  obtain ⟨α, rfl⟩ := surjective_ofHomotopyGroup_of_subsingleton (hA (n + 1) (by lia)) a
+  obtain ⟨α, rfl⟩ := surjective_ofHomotopyGroup_of_subsingleton hπA a
   rw [hurewicz_ofHomotopyGroup] at ha
   -- So the absolute Hurewicz class of `α` lies in the kernel of `Hₙ₊₂(X; ℤ) ⟶ Hₙ₊₂(X, A; ℤ)`.
   -- The composite with this quotient map unfolds to function application.
@@ -264,16 +273,29 @@ theorem injective_hurewicz_of_subsingleton_homotopyGroup
   -- hence from the Hurewicz class of some `γ ∈ πₙ₊₂(A, a₀)`.
   obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
     (X.pair.singularHomology_exact_space R (n + 2)) ha'
-  obtain ⟨γ, rfl⟩ := (HomotopyGroup.bijective_hurewicz hA).2 y
+  obtain ⟨γ, rfl⟩ := hA y
   -- The Hurewicz map of `X` is injective, so `α` is the image of `γ`, which dies in
   -- `πₙ₊₂(X, A, a₀)`.
   have hγ : HomotopyGroup.map X.pair.map.hom rfl γ = e.symm α :=
-    (HomotopyGroup.bijective_hurewicz hX).1 <| by
+    hX <| by
       beta_reduce
       rw [HomotopyGroup.hurewicz_map]
       exact hy
   rw [← e.apply_symm_apply α, ← hγ, ← HomotopyGroup.map_congrEquiv,
     ofHomotopyGroup_homotopyGroupMap, one_eq_default]
+
+/-- **Injectivity of the relative Hurewicz map for highly connected spaces.** If `πₖ(A, a₀)` and
+`πₖ(X, a₀)` are trivial for every `k < n + 2`, then the relative Hurewicz map
+`πₙ₊₂(X, A, a₀) → Hₙ₊₂(X, A; ℤ)`, `[p] ↦ p_*[Iⁿ⁺²]`, is injective. In degree two, that is for
+`n = 0`, the hypotheses say that `A` and `X` are simply connected. -/
+theorem injective_hurewicz_of_subsingleton_homotopyGroup
+    (hA : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X.pair.snd X.basepoint))
+    (hX : ∀ k < n + 2,
+      Subsingleton (HomotopyGroup (Fin k) X.pair.fst (X.pair.map X.basepoint))) :
+    Function.Injective fun a : RelHomotopyGroup (Fin (n + 1)) X ↦
+      (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 := by
+  exact injective_hurewicz_of_absolute_hurewicz (hA (n + 1) (by lia))
+    (HomotopyGroup.bijective_hurewicz hA).2 (HomotopyGroup.bijective_hurewicz hX).1
 
 /-- **The relative Hurewicz isomorphism for highly connected spaces.** Let `B` be a subspace of
 `Y` and `b ∈ B`. If `πₖ(B, b)` and `πₖ(Y, b)` are trivial for every `k < n + 2`, then the

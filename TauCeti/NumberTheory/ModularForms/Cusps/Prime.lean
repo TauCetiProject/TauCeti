@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Cusps.Residue
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.Data.ZMod.Divisibility
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Constant terms at prime level

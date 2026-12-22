@@ -159,7 +159,7 @@ theorem extendScalars_η_comp_rootPowHom (n j : ℕ) :
       (ModuleCat.extendScalars (AdjoinRoot.mk (X ^ n : R[X]))).map
           ((X ^ j : Polynomial R) • 𝟙 (ModuleCat.of (Polynomial R) (Polynomial R))) ≫
         η (ModuleCat.extendScalars (AdjoinRoot.mk (X ^ n : R[X]))) := by
-  rw [rootPowHom_eq_smul_id, ModuleCat.extendScalars_map_smul_id]
+  rw [rootPowHom_eq_smul_id, ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
   simp [← AdjoinRoot.mk_X, ← map_pow]
   -- `𝟙` of the regular module is `𝟙` of the monoidal unit `𝟙_`, up to unfolding `𝟙_`.
   rfl

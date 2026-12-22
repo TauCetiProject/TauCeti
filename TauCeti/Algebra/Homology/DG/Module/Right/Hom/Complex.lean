@@ -262,8 +262,8 @@ theorem iSupIndep_dgRightModuleCochains :
     have h0 : ∑ i ∈ s, v i x = 0 := by
       rw [← LinearMap.sum_apply, hsum, LinearMap.zero_apply]
     have key := congrArg (fun y : N ↦ (decompose ℳN y (q + j) : N)) h0
-    simp only [decompose_sum, decompose_zero, DirectSum.sum_apply, DirectSum.zero_apply,
-      ZeroMemClass.coe_zero, Submodule.coe_sum] at key
+    simp only [DirectSum.coe_decompose_sum, decompose_zero, DirectSum.zero_apply,
+      ZeroMemClass.coe_zero] at key
     rw [Finset.sum_eq_single j (fun i hi hij ↦ decompose_of_mem_ne ℳN (hmem i hi)
       (by omega)) (fun h ↦ absurd hj h), decompose_of_mem_same ℳN (hmem j hj)] at key
     rw [key, LinearMap.zero_apply]

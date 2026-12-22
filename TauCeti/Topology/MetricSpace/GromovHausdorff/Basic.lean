@@ -25,6 +25,11 @@ open GromovHausdorff
 variable {X Y : Type*} [MetricSpace X] [MetricSpace Y]
   [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
 
+/-- The Gromov–Hausdorff distance between nonempty compact metric spaces is nonnegative. -/
+theorem ghDist_nonneg : 0 ≤ ghDist X Y := by
+  rw [ghDist]
+  exact dist_nonneg
+
 /-- If the Gromov–Hausdorff distance is less than `ε`, there is a map with distortion less
 than `2ε` and `2ε`-dense image. -/
 theorem exists_approximation_of_ghDist_lt {ε : ℝ} (h : ghDist X Y < ε) :

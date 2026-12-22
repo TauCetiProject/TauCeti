@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -20,8 +21,10 @@ scheme `Spec R[G]` is the *diagonalizable group* `D(G)`.
 This file records the functor-of-points calculation for `D(G)`: for every commutative
 `R`-algebra `A`, the convolution group of `R`-algebra homomorphisms `R[G] →ₐ[R] A` is the
 **character group** `G →* Aˣ`, with convolution corresponding to the pointwise product of
-characters. A point `f` is sent to the character `g ↦ f (single g 1)` (a unit of `A` with
-inverse `f (single g⁻¹ 1)`), and a character `χ` is sent to the algebra map extending it via
+characters. The point-character correspondence and its compatibility with convolution over
+commutative value algebras hold for any group `G`. A point `f` is sent to the character
+`g ↦ f (single g 1)` (a unit of `A` with inverse `f (single g⁻¹ 1)`), and a character `χ` is
+sent to the algebra map extending it via
 `MonoidAlgebra.lift`.
 
 Specializing to `G = Multiplicative ℤ` recovers the multiplicative group `𝔾ₘ` on the
@@ -32,7 +35,8 @@ by `AddMonoidAlgebra.toMultiplicativeAlgEquiv`.
 
 ## Main definitions
 
-* `TauCeti.DiagonalizableGroup.point`: the `R[G]`-point extending a character of `G`.
+* `TauCeti.DiagonalizableGroup.point`: the `R[G]`-point extending a character of `G` (from
+  `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs`).
 * `TauCeti.DiagonalizableGroup.charOfPoint`: the character of `G` read off from a point.
 * `TauCeti.DiagonalizableGroup.pointEquiv`: algebra maps `R[G] →ₐ[R] A` are equivalent to
   characters `G →* Aˣ`.
@@ -63,25 +67,11 @@ universe u v w
 namespace DiagonalizableGroup
 
 variable {R : Type u} {A : Type v} {G : Type w}
-variable [CommSemiring R] [CommSemiring A] [Algebra R A] [CommGroup G]
+variable [CommSemiring R] [Group G]
 
-/-- The `R[G]`-point of the diagonalizable group `D(G)` corresponding to a character of `G`.
-It is the algebra map extending `χ` via the universal property of the group algebra; it sends
-`single g r` to `r • χ g`. -/
-@[expose] noncomputable def point (χ : G →* Aˣ) : MonoidAlgebra R G →ₐ[R] A :=
-  MonoidAlgebra.lift R A G ((Units.coeHom A).comp χ)
+section PointCharacter
 
-/-- The point associated to a character sends `single g r` to `r • χ g`. -/
-@[simp]
-theorem point_single (χ : G →* Aˣ) (g : G) (r : R) :
-    point (R := R) χ (MonoidAlgebra.single g r) = r • (χ g : A) := by
-  rw [point, MonoidAlgebra.lift_single, MonoidHom.coe_comp, Function.comp_apply,
-    Units.coeHom_apply]
-
-/-- The point associated to a character sends the group-like `single g 1` to `χ g`. -/
-theorem point_single_one (χ : G →* Aˣ) (g : G) :
-    point (R := R) χ (MonoidAlgebra.single g 1) = (χ g : A) := by
-  rw [point_single, one_smul]
+variable [Semiring A] [Algebra R A]
 
 /-- The character of `G` read off from an `R[G]`-point: it sends `g` to the unit
 `f (single g 1)` of `A`, whose inverse is `f (single g⁻¹ 1)`. It is the monoid hom
@@ -120,20 +110,27 @@ theorem point_charOfPoint (f : MonoidAlgebra R G →ₐ[R] A) :
   · ext
 
 /-- Algebra maps out of `R[G]` are the same as characters `G →* Aˣ` of `G`. -/
-@[expose] noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
-  (MonoidAlgebra.lift R A G).symm.trans MonoidHom.toHomUnitsMulEquiv.toEquiv
+noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
+  { toFun := charOfPoint
+    invFun := point
+    left_inv := point_charOfPoint
+    right_inv := charOfPoint_point }
 
 /-- The equivalence sends a point to the character read off from it. -/
 @[simp]
 theorem pointEquiv_apply (f : MonoidAlgebra R G →ₐ[R] A) :
     pointEquiv (R := R) (A := A) (G := G) f = charOfPoint f :=
-  rfl
+  (rfl)
 
 /-- The inverse equivalence sends a character to the point extending it. -/
 @[simp]
 theorem pointEquiv_symm_apply (χ : G →* Aˣ) :
     (pointEquiv (R := R) (A := A) (G := G)).symm χ = point χ :=
-  rfl
+  (pointEquiv (R := R) (A := A) (G := G)).symm_apply_eq.mpr (charOfPoint_point χ).symm
+
+end PointCharacter
+
+variable [CommSemiring A] [Algebra R A]
 
 /-- Reading off characters turns the convolution product of points into the pointwise
 product of characters. -/
@@ -141,7 +138,7 @@ product of characters. -/
 theorem charOfPoint_convMul (f g : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     charOfPoint ((f * g).ofConv) = charOfPoint f.ofConv * charOfPoint g.ofConv := by
   ext x
-  rw [charOfPoint_apply_coe, MonoidHom.mul_apply, Units.val_mul, charOfPoint_apply_coe,
+  rw [charOfPoint_apply_coe, mul_apply, Units.val_mul, charOfPoint_apply_coe,
     charOfPoint_apply_coe, MonoidAlgebra.convMul_algHom_single_one]
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]

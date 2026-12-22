@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 
 /-!
 # Scalar extension of a generated field extension
@@ -23,6 +25,11 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 In particular, for fields `K ⊆ L ⊆ Ω`, the canonical inclusion `K(α) → L(α)` makes `L(α)` a field
 quotient of `K(α) ⊗[K] L` whenever `α` is algebraic over `L`
 (`TauCeti.IntermediateField.surjective_adjoinBaseChange_tensorProduct`).
+
+If `E = F(x)` and the minimal polynomial of an integral generator `x` over `F` lifts to `k`,
+then the multiplication map `F ⊗[k] k(x) → E` is an algebra equivalence
+(`TauCeti.adjoinSimpleBaseChangeEquiv`). Its simp lemmas identify pure tensors and the
+images of the two scalar factors and the primitive generator under the inverse.
 -/
 
 public section
@@ -146,3 +153,81 @@ theorem surjective_adjoinBaseChange_tensorProduct {α : Ω} (hα : IsAlgebraic L
 end AdjoinBaseChange
 
 end TauCeti.IntermediateField
+
+namespace TauCeti
+
+open _root_.Polynomial _root_.IntermediateField
+open scoped IntermediateField
+
+variable {k F E : Type*} [Field k] [Field F] [Field E]
+  [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E]
+
+private theorem productLeftAlgHom_bijective_of_minpoly_mem_lifts {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
+    Function.Bijective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val) := by
+  constructor
+  · have hmap : (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E)
+        (k⟮x⟯).val).restrictScalars k =
+        Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F E)
+          (IsScalarTower.toAlgHom k k⟮x⟯ E) := by
+      apply Algebra.TensorProduct.ext'
+      intro a b
+      simp [AlgHom.restrictScalars_apply, Algebra.TensorProduct.lift_tmul,
+        IsScalarTower.toAlgHom_apply, IntermediateField.algebraMap_apply]
+    rw [← AlgHom.coe_restrictScalars' k, hmap, productMap_injective_iff_linearDisjoint]
+    have hval : IsScalarTower.toAlgHom k k⟮x⟯ E = (k⟮x⟯).val := by
+      ext b
+      simp [IntermediateField.algebraMap_apply]
+    rw [hval, IntermediateField.fieldRange_val]
+    exact IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts h
+  · rw [← AlgHom.range_eq_top]
+    apply top_unique
+    have hgenAlg : Algebra.adjoin F {x} = ⊤ :=
+      Algebra.adjoin_eq_top_of_primitive_element hx.isAlgebraic hgen
+    rw [← hgenAlg]
+    apply Algebra.adjoin_le
+    intro y hy
+    rw [Set.mem_singleton_iff.mp hy]
+    exact ⟨(1 : F) ⊗ₜ[k] AdjoinSimple.gen k x, by simp⟩
+
+/-- When the minimal polynomial of a primitive element lifts, the canonical multiplication
+map from the scalar extension of the descended simple field is an algebra equivalence. -/
+noncomputable def adjoinSimpleBaseChangeEquiv {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
+    F ⊗[k] k⟮x⟯ ≃ₐ[F] E :=
+  AlgEquiv.ofBijective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val)
+    (productLeftAlgHom_bijective_of_minpoly_mem_lifts hx hgen h)
+
+/-- The scalar extension equivalence sends a pure tensor to the product of its factors. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_tmul {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F))
+    (a : F) (b : k⟮x⟯) :
+    adjoinSimpleBaseChangeEquiv hx hgen h (a ⊗ₜ[k] b) = algebraMap F E a * (b : E) := by
+  rw [adjoinSimpleBaseChangeEquiv, AlgEquiv.ofBijective_apply]
+  simp [Algebra.TensorProduct.productLeftAlgHom]
+
+/-- The inverse sends an element of the descended simple field to the right tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_coe {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (b : k⟮x⟯) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm (b : E) = (1 : F) ⊗ₜ[k] b := by
+  apply (adjoinSimpleBaseChangeEquiv hx hgen h).injective
+  simp
+
+/-- The inverse sends an element of the larger base field to the left tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_algebraMap {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (a : F) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm (algebraMap F E a) = a ⊗ₜ[k] (1 : k⟮x⟯) := by
+  apply (adjoinSimpleBaseChangeEquiv hx hgen h).injective
+  simp
+
+/-- The inverse sends the primitive element to the generator in the right tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_gen {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm x = (1 : F) ⊗ₜ[k] AdjoinSimple.gen k x := by
+  simpa using adjoinSimpleBaseChangeEquiv_symm_coe hx hgen h (AdjoinSimple.gen k x)
+
+end TauCeti

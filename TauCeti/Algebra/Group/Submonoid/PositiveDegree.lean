@@ -52,7 +52,8 @@ theorem FG.finite_degree_le (hP : P.FG) (δ : M →+ ℤ)
     exact hδ _ hi hne
   have hbound (u : t →₀ ℕ) :
       (u.degree : ℤ) ≤ δ (Finsupp.linearCombination ℕ a u) := by
-    rw [← Finsupp.weight_comp_eq_apply_linearCombination δ a u]
+    refine le_of_le_of_eq ?_ ((Finsupp.weight_comp δ a u).trans
+      (congrArg δ (Finsupp.weight_eq_linearCombination a u)))
     simp only [Finsupp.degree_apply, Finsupp.weight_apply, Finsupp.sum, Nat.cast_sum,
       nsmul_eq_mul, Function.comp_apply]
     exact Finset.sum_le_sum fun i _ ↦ le_mul_of_one_le_right (by positivity) (ha i)

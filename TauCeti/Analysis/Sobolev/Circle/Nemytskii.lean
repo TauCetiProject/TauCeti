@@ -106,9 +106,9 @@ theorem exists_toContinuousMap_eq_of_differentiableOn_strip (hs : 1 / 2 < s)
   have hdecay := norm_fourierCoeff_le_of_differentiableOn_strip hδ.le hfg hper hg hM
   have ha : 0 < 4 * π * δ / T := by have := hT.out; positivity
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by simp [hδ.le]))
-  have hsq (n : ℤ) : (weight s n * ‖fourierCoeff f n‖) ^ 2 ≤
+  have hsq (n : ℤ) : (weight s n * ‖AddCircle.fourierCoeff f n‖) ^ 2 ≤
       M ^ 2 * (weight (2 * s) n * Real.exp (-(4 * π * δ / T * |(n : ℝ)|))) := by
-    calc (weight s n * ‖fourierCoeff f n‖) ^ 2
+    calc (weight s n * ‖AddCircle.fourierCoeff f n‖) ^ 2
         ≤ (weight s n * (M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)))) ^ 2 :=
           pow_le_pow_left₀ (mul_nonneg (weight_nonneg s n) (norm_nonneg _))
             (mul_le_mul_of_nonneg_left (hdecay n) (weight_nonneg s n)) 2
@@ -121,13 +121,13 @@ theorem exists_toContinuousMap_eq_of_differentiableOn_strip (hs : 1 / 2 < s)
           mul_pow, ← Real.exp_natCast_mul, hexp]
         ring
   have hsum := summable_weight_mul_exp_neg (2 * s) ha
-  obtain ⟨w, hw⟩ := (exists_coeff_eq_iff (fourierCoeff f)).2 ((memℓp_weight_smul_iff _).2
+  obtain ⟨w, hw⟩ := (exists_coeff_eq_iff (AddCircle.fourierCoeff f)).2 ((memℓp_weight_smul_iff _).2
     (Summable.of_nonneg_of_le (fun n ↦ sq_nonneg _) hsq (hsum.mul_left _)))
   refine ⟨w, ?_, ?_⟩
-  · have hsumm : Summable (fourierCoeff f) := by
+  · have hsumm : Summable (AddCircle.fourierCoeff f) := by
       simpa only [hw] using (summable_norm_coeff hs w).of_norm
     refine (hasSum_toContinuousMap T hs w).unique ?_
-    convert hasSum_fourier_series_of_summable hsumm using 1
+    convert AddCircle.hasSum_fourier_series_of_summable hsumm using 1
     funext n
     ext x
     simp [hw, mul_comm]
@@ -578,10 +578,10 @@ private theorem exists_hasFPowerSeriesOnBall_nemytskiiPi {F : (Fin n → ℂ) �
         fun k ↦ ?_
       have hprod (α : Fin n → ℕ) : toContinuousMap T hs.out (∏ i, y i ^ α i) x =
           ∏ i, toContinuousMap T hs.out (y i) x ^ α i := by
-        simp only [← coe_toContinuousMapAlgHom T, map_prod, map_pow, ContinuousMap.coe_prod,
-          Finset.prod_apply, ContinuousMap.coe_pow, Pi.pow_apply]
+        simp only [← coe_toContinuousMapAlgHom T, map_prod, map_pow, FunLike.coe_prod,
+          Finset.prod_apply, FunLike.coe_pow, Pi.pow_apply]
       simp only [Function.comp_apply, ContinuousMap.evalCLM_apply, mvSeries_apply_const, map_sum,
-        toContinuousMap_mul, ContinuousMap.mul_apply, hprod]
+        toContinuousMap_mul, mul_apply, hprod]
       simp_rw [mul_comm (toContinuousMap T hs.out (w _) x)]
       rw [← Finset.sum_coe_sort]
       exact hasSum_fintype _
@@ -669,7 +669,7 @@ theorem hasFDerivAt_nemytskiiPi {F : (Fin n → ℂ) → ℂ} {U : Set (Fin n �
   have hsum : fderiv ℂ F ux vx = ∑ i, fderiv ℂ F ux (Pi.single i 1) * vx i := by
     conv_lhs => rw [pi_eq_sum_univ' vx]
     simp [map_sum, map_smul, mul_comm]
-  rw [← h, hsum, FunLike.coe_sum, Finset.sum_apply, map_sum, ContinuousMap.coe_sum,
+  rw [← h, hsum, FunLike.coe_sum, Finset.sum_apply, map_sum, FunLike.coe_sum,
     Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,

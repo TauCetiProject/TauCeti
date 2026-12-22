@@ -29,6 +29,9 @@ set, so the basis-free and matrix descriptions carry the same projective actions
 ## Main results
 
 * `TauCeti.IsProjectiveRep.toPGL_rescale`: rescaling a lift does not change its map to `PGL`.
+* `TauCeti.IsProjectiveRep.of_toGL_symm`: invertible matrices multiplicative up to scalars give a
+  projective representation, whose image in `PGL` is their image
+  (`TauCeti.IsProjectiveRep.toPGL_toGL_symm_apply`).
 * `MonoidHom.exists_isProjectiveRep_toPGL_eq`: every homomorphism to `PGL` is obtained from a
   projective representation on any module with a chosen basis of the same size.
 
@@ -89,6 +92,38 @@ theorem IsProjectiveRep.toPGL_rescale (h : IsProjectiveRep ρ α) (b : Module.Ba
     Matrix.ProjGenLinGroup.mk_scalar, one_mul]
 
 /-!
+## Projective representations from matrices
+
+A family of invertible matrices that is normalized and multiplicative up to scalars is, read
+through a basis, a projective representation, and its image in `PGL` is the image of the matrices.
+-/
+
+/-- **Matrices multiplicative up to scalars give a projective representation.** When `kˣ` acts
+faithfully on `V`, invertible matrices `A g` with `A 1 = 1` and
+`A g₁ * A g₂ = scalar (α g₁ g₂) * A (g₁ * g₂)`, read through a basis `b`, form a projective
+representation with factor set `α`. -/
+theorem IsProjectiveRep.of_toGL_symm [FaithfulSMul kˣ V] (b : Module.Basis ι k V) {A : G → GL ι k}
+    (h₁ : A 1 = 1)
+    (h₂ : ∀ g₁ g₂, A g₁ * A g₂ = Matrix.GeneralLinearGroup.scalar ι (α g₁ g₂) * A (g₁ * g₂)) :
+    IsProjectiveRep (fun g ↦ b.toGL.symm (A g)) α := by
+  refine of_map_one_mul_apply (by simp [h₁]) fun g₁ g₂ x ↦ ?_
+  have hmul : b.toGL.symm (A g₁) * b.toGL.symm (A g₂) =
+      LinearEquiv.smulOfUnit (α g₁ g₂) * b.toGL.symm (A (g₁ * g₂)) := by
+    apply b.toGL.injective
+    rw [map_mul, map_mul, Module.Basis.toGL_smulOfUnit, MulEquiv.apply_symm_apply,
+      MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+    exact h₂ g₁ g₂
+  simpa only [mul_apply_eq_comp, LinearEquiv.smulOfUnit_apply, Units.smul_def] using
+    DFunLike.congr_fun hmul x
+
+/-- The image in `PGL` of a projective representation read from matrices `A` through a basis `b`
+is the image of `A`. -/
+theorem IsProjectiveRep.toPGL_toGL_symm_apply (b : Module.Basis ι k V) {A : G → GL ι k}
+    (h : IsProjectiveRep (fun g ↦ b.toGL.symm (A g)) α) (g : G) :
+    h.toPGL b g = Matrix.ProjGenLinGroup.mk (A g) := by
+  rw [toPGL_apply, MulEquiv.apply_symm_apply]
+
+/-!
 ## Lifting a homomorphism from `PGL`
 
 A representative is chosen for every projective matrix, with the representative of the identity
@@ -136,31 +171,6 @@ private theorem pglLift_mul (q : G →* PGL(ι, k)) (g₁ g₂ : G) :
   rw [Matrix.GeneralLinearGroup.scalar_commute, map_inv, eq_mul_inv_iff_mul_eq]
   exact pglLift_mul_scalar q g₁ g₂
 
-private noncomputable def pglLinearLift (q : G →* PGL(ι, k)) (b : Module.Basis ι k V)
-    (g : G) : V ≃ₗ[k] V :=
-  b.toGL.symm (pglLift q g)
-
-private theorem toGL_pglLinearLift (q : G →* PGL(ι, k)) (b : Module.Basis ι k V) (g : G) :
-    b.toGL (pglLinearLift q b g) = pglLift q g :=
-  MulEquiv.apply_symm_apply _ _
-
-private theorem pglLinearLift_one (q : G →* PGL(ι, k)) (b : Module.Basis ι k V) :
-    pglLinearLift q b 1 = 1 := by
-  rw [pglLinearLift, pglLift_one, map_one]
-
-private theorem pglLinearLift_mul_apply (q : G →* PGL(ι, k)) (b : Module.Basis ι k V)
-    (g₁ g₂ : G) (x : V) :
-    pglLinearLift q b g₁ (pglLinearLift q b g₂ x) =
-      (((pglComparisonScalar q g₁ g₂)⁻¹ : kˣ) : k) • pglLinearLift q b (g₁ * g₂) x := by
-  have hmul : pglLinearLift q b g₁ * pglLinearLift q b g₂ =
-      LinearEquiv.smulOfUnit (pglComparisonScalar q g₁ g₂)⁻¹ *
-        pglLinearLift q b (g₁ * g₂) := by
-    apply b.toGL.injective
-    rw [map_mul, map_mul, Module.Basis.toGL_smulOfUnit, toGL_pglLinearLift, toGL_pglLinearLift,
-      toGL_pglLinearLift]
-    exact pglLift_mul q g₁ g₂
-  exact DFunLike.congr_fun hmul x
-
 end FromPGL
 
 end ToPGL
@@ -189,10 +199,8 @@ theorem exists_isProjectiveRep_toPGL_eq (q : G →* PGL(ι, k)) (b : Module.Basi
     exact Subsingleton.elim _ _
   | inr hι =>
     let : FaithfulSMul k V := .of_injective _ b.equivFun.symm.injective
-    refine ⟨pglLinearLift q b, fun g₁ g₂ ↦ (pglComparisonScalar q g₁ g₂)⁻¹,
-      IsProjectiveRep.of_map_one_mul_apply (pglLinearLift_one q b)
-        (pglLinearLift_mul_apply q b), ?_⟩
+    refine ⟨_, _, IsProjectiveRep.of_toGL_symm b (pglLift_one q) (pglLift_mul q), ?_⟩
     ext g
-    rw [IsProjectiveRep.toPGL_apply, toGL_pglLinearLift, mk_pglLift]
+    rw [IsProjectiveRep.toPGL_toGL_symm_apply, mk_pglLift]
 
 end MonoidHom

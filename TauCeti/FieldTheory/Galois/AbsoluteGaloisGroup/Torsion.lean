@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.FieldTheory.RealClosure.ArtinSchreier
 

@@ -62,9 +62,13 @@ form used by its explicit Dixon-prime certificate.
   conjugates every rotation to its inverse.
 * `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
   nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
-* `TauCeti.center_quaternionGroup_eq_zpowers`, `TauCeti.isMulCommutative_quaternionGroup_iff`: for
-  `n ≠ 1` the centre is `Subgroup.zpowers (QuaternionGroup.a n)` and `QuaternionGroup n` is
-  non-commutative.
+* `TauCeti.center_quaternionGroup_eq_zpowers`,
+  `TauCeti.center_quaternionGroup_le_quaternionRotations`,
+  `TauCeti.isMulCommutative_quaternionGroup_iff`: for `n ≠ 1` the centre is
+  `Subgroup.zpowers (QuaternionGroup.a n)`, it lies in the rotation subgroup, and
+  `QuaternionGroup n` is non-commutative.
+* `TauCeti.natCard_center_quaternionGroup`, `TauCeti.index_center_quaternionGroup`: for
+  `n ≠ 1` the centre has index `2 * n`, and for nonzero `n ≠ 1` it has order two.
 * `TauCeti.not_exists_isComplement'_zpowers_quaternionGroup_a`,
   `TauCeti.not_exists_isComplement'_center_quaternionGroup`,
   `TauCeti.not_exists_isComplement'_quaternionRotations`: for nonzero `n`, neither
@@ -76,6 +80,11 @@ form used by its explicit Dixon-prime certificate.
   `QuaternionGroup (2 ^ k)` contains `QuaternionGroup.a (2 ^ k)`, so only `⊥` and `⊤` admit
   complements.
 * `TauCeti.exponent_quaternionGroup_two`: `QuaternionGroup 2` has exponent four.
+* `TauCeti.commutatorElement_quaternionGroup_a_xa`,
+  `TauCeti.quaternionGroup_a_two_mul_mem_commutator`: `⁅a i, xa j⁆ = a (2 * i)`, so `a (2 * i)`
+  is a commutator; in `QuaternionGroup 2`, so is `-1 = a 2`.
+* `QuaternionGroup.semiconjBy_of_generators`, `QuaternionGroup.monoidHom_ext`: for nonzero `n`,
+  homomorphisms out of `QuaternionGroup n` are determined by their values on `a 1` and `xa 0`.
 
 ## References
 
@@ -269,6 +278,27 @@ theorem inv_quaternionGroup_xa (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n)⁻¹ = QuaternionGroup.xa ((n : ZMod (2 * n)) + i) :=
   inv_eq_of_mul_eq_one_left (by simp [sub_self])
 
+open scoped commutatorElement in
+/-- The commutator of `a i` and `xa j` is `a (2 * i)`. -/
+theorem commutatorElement_quaternionGroup_a_xa (i j : ZMod (2 * n)) :
+    ⁅(QuaternionGroup.a i : QuaternionGroup n), (QuaternionGroup.xa j : QuaternionGroup n)⁆ =
+      QuaternionGroup.a (2 * i) := by
+  have hn : ((n : ZMod (2 * n)) + n) = 0 := by
+    rw [← two_mul]
+    exact_mod_cast ZMod.natCast_self (2 * n)
+  simp only [commutatorElement_def, QuaternionGroup.a_mul_xa, QuaternionGroup.xa_mul_a,
+    QuaternionGroup.xa_mul_xa, inv_quaternionGroup_a, inv_quaternionGroup_xa]
+  congr 1
+  rw [← add_assoc, hn]
+  ring
+
+/-- The rotation `a (2 * i)` is the commutator of `a i` and `xa 0`; for `n = 2` and `i = 1` this is
+`-1 = a 2` as the commutator of `i = a 1` and `j = xa 0`. -/
+theorem quaternionGroup_a_two_mul_mem_commutator (i : ZMod (2 * n)) :
+    (QuaternionGroup.a (2 * i) : QuaternionGroup n) ∈ commutator (QuaternionGroup n) := by
+  rw [commutator_def, ← commutatorElement_quaternionGroup_a_xa i 0]
+  exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+
 /-- `QuaternionGroup n` has cardinality `4 * n` for every `n : ℕ`, including `n = 0` where both
 sides are zero. -/
 @[simp]
@@ -381,6 +411,27 @@ theorem center_quaternionGroup_eq_zpowers {n : ℕ} (hn : n ≠ 1) :
       · have hval : i.val = n := Nat.eq_of_mul_eq_mul_left zero_lt_two hi
         rw [← i.natCast_zmod_val, hval]
         exact Subgroup.mem_zpowers _
+
+/-- For `n ≠ 1`, the centre of `QuaternionGroup n` lies in the rotation subgroup. -/
+theorem center_quaternionGroup_le_quaternionRotations {n : ℕ} (hn : n ≠ 1) :
+    Subgroup.center (QuaternionGroup n) ≤ quaternionRotations n := by
+  rw [center_quaternionGroup_eq_zpowers hn, Subgroup.zpowers_le]
+  exact a_mem_quaternionRotations _
+
+/-- For nonzero `n ≠ 1`, the centre of `QuaternionGroup n` has order two. -/
+theorem natCard_center_quaternionGroup [NeZero n] (hn : n ≠ 1) :
+    Nat.card (Subgroup.center (QuaternionGroup n)) = 2 := by
+  rw [center_quaternionGroup_eq_zpowers hn, Nat.card_zpowers, orderOf_quaternionGroup_a_self]
+
+/-- For `n ≠ 1`, the centre of `QuaternionGroup n` has index `2 * n`. -/
+theorem index_center_quaternionGroup {n : ℕ} (hn : n ≠ 1) :
+    (Subgroup.center (QuaternionGroup n)).index = 2 * n := by
+  rcases eq_zero_or_neZero n with rfl | _
+  · rw [center_quaternionGroup_eq_zpowers hn, Nat.cast_zero, ← QuaternionGroup.one_def,
+      Subgroup.zpowers_one_eq_bot, Subgroup.index_bot, natCard_quaternionGroup, mul_zero, mul_zero]
+  have h := (Subgroup.center (QuaternionGroup n)).card_mul_index
+  rw [natCard_center_quaternionGroup hn, natCard_quaternionGroup] at h
+  omega
 
 /-- `QuaternionGroup n` is commutative if and only if `n = 1` (where it is cyclic of order four). -/
 @[simp]
@@ -670,3 +721,30 @@ theorem nonempty_quaternionGroup_mulEquiv (hs : s ^ 2 = r ^ n) (hconj : s * r * 
 end Recognition
 
 end TauCeti
+
+namespace QuaternionGroup
+
+variable {n : ℕ} [NeZero n] {M : Type*} [Monoid M] {f g : QuaternionGroup n →* M}
+
+/-- If `x` semiconjugates `f (a 1)` to `g (a 1)` and `f (xa 0)` to `g (xa 0)`, then it
+semiconjugates `f h` to `g h` for every `h : QuaternionGroup n`. -/
+theorem semiconjBy_of_generators {x : M} (ha : SemiconjBy x (f (a 1)) (g (a 1)))
+    (hxa : SemiconjBy x (f (xa 0)) (g (xa 0))) (h : QuaternionGroup n) :
+    SemiconjBy x (f h) (g h) := by
+  -- `a i = a 1 ^ i` and `xa i = xa 0 * a 1 ^ i`.
+  have hpow (k : ℕ) : SemiconjBy x (f (a k)) (g (a k)) := by
+    simpa only [← a_one_pow, map_pow] using ha.pow_right k
+  rcases h with i | i
+  · simpa only [ZMod.natCast_zmod_val] using hpow i.val
+  · simpa only [← map_mul, xa_mul_a, zero_add, ZMod.natCast_zmod_val] using
+      hxa.mul_right (hpow i.val)
+
+/-- Two homomorphisms out of `QuaternionGroup n` that agree on `a 1` and `xa 0` are equal. -/
+theorem monoidHom_ext (ha : f (a 1) = g (a 1)) (hxa : f (xa 0) = g (xa 0)) : f = g :=
+  MonoidHom.ext fun h ↦ by
+    simpa only [SemiconjBy, one_mul, mul_one] using
+      semiconjBy_of_generators (f := f) (g := g) (x := 1)
+        (by simpa only [SemiconjBy, one_mul, mul_one])
+        (by simpa only [SemiconjBy, one_mul, mul_one]) h
+
+end QuaternionGroup

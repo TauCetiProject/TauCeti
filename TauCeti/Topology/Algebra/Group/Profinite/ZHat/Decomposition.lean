@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.CharZero.Idempotent
 public import TauCeti.Data.Nat.Prime.Basic
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Component
 
 /-!
@@ -43,6 +43,8 @@ domain (`zHat.not_isDomain`). The finite sums of the prime idempotents tend to `
 
 * `TauCeti.zHat.ringEquivPiPadicInt`: the ring isomorphism
   `Additive zHat ≃+* ∀ ℓ : Nat.Primes, ℤ_[ℓ]` with components `zHat.component ℓ`.
+* `TauCeti.zHat.ofPadicInt`: the continuous inclusion `ℤ_[ℓ] →+ Additive zHat` of the `ℓ`-adic
+  factor, a section of `zHat.component ℓ`.
 * `TauCeti.zHat.idem`: the idempotent `ω_ℓ` of the `ℓ`-adic factor.
 
 ## Main results
@@ -60,6 +62,8 @@ domain (`zHat.not_isDomain`). The finite sums of the prime idempotents tend to `
 * `TauCeti.zHat.idem_ne_intCast`: `ω_ℓ` is not an integer.
 * `TauCeti.zHat.not_surjective_ofInt`: the integers are a proper subgroup of `ℤ̂`.
 * `TauCeti.zHat.not_isDomain`: the profinite integers are not a domain.
+* The `IsMulTorsionFree zHat` instance and `TauCeti.zHat.lift_gen_pow_injective`: the profinite
+  integers are torsion free, so raising to a nonzero power is injective.
 
 ## References
 
@@ -72,7 +76,7 @@ namespace TauCeti
 
 namespace zHat
 
-universe u
+universe u v
 
 open Additive Multiplicative
 
@@ -190,11 +194,65 @@ theorem continuous_ringEquivPiPadicInt_symm : Continuous ringEquivPiPadicInt.{u}
   rw [← RingEquiv.coe_coe_toEquiv_symm]
   exact continuous_ringEquivPiPadicInt.continuous_symm_of_equiv_compact_to_t2
 
+/-- The profinite integers are torsion free: by the product decomposition, `n • a = 0` with
+`n ≠ 0` forces every `ℓ`-adic component of `a` to vanish. -/
+instance : IsAddTorsionFree (Additive zHat.{u}) :=
+  Function.Injective.isAddTorsionFree ringEquivPiPadicInt.toAddMonoidHom
+    ringEquivPiPadicInt.injective
+
+/-- The profinite integers, written multiplicatively, are torsion free. -/
+instance : IsMulTorsionFree zHat.{u} :=
+  inferInstanceAs (IsMulTorsionFree (Multiplicative (Additive zHat.{u})))
+
+/-- Raising to a nonzero power `n` is injective on the profinite integers, also when composed
+with the change of universe `zHat.lift gen`: the lift of `gen ^ n` is injective. -/
+theorem lift_gen_pow_injective {n : ℕ} (hn : n ≠ 0) :
+    Function.Injective (lift (gen.{u} ^ n) : zHat.{v} →ₜ* zHat.{u}) := by
+  intro x y hxy
+  rw [← zpow_natCast, lift_zpow_apply, lift_zpow_apply, zpow_natCast, zpow_natCast] at hxy
+  have h := congrArg (lift gen.{v} : zHat.{u} →ₜ* zHat.{v})
+    (Commute.eq_of_pow_eq_pow (mul_comm' _ _) hn hxy)
+  rwa [map_lift, map_lift, lift_gen, lift_gen_apply, lift_gen_apply] at h
+
 end ProductDecomposition
 
 section Idempotents
 
 variable (ℓ : ℕ) [Fact ℓ.Prime]
+
+/-- **The inclusion of the `ℓ`-adic factor.** `zHat.ofPadicInt ℓ t` is the profinite integer with
+`ℓ`-adic component `t` and all other components `0`: the additive section
+`ℤ_[ℓ] → Additive zHat` of `zHat.component ℓ` (`zHat.component_ofPadicInt`), with vanishing
+components at the other primes (`zHat.component_ofPadicInt_of_ne`), given by the product
+decomposition (`zHat.ofPadicInt_apply`). It is continuous (`zHat.continuous_ofPadicInt`). -/
+noncomputable def ofPadicInt : ℤ_[ℓ] →+ Additive zHat.{u} :=
+  ringEquivPiPadicInt.symm.toAddMonoidHom.comp
+    (AddMonoidHom.single (fun ℓ' : Nat.Primes ↦ ℤ_[ℓ']) ⟨ℓ, Fact.out⟩)
+
+/-- Under the product decomposition, `zHat.ofPadicInt ℓ t` is the family with `t` at `ℓ` and `0`
+elsewhere. -/
+theorem ofPadicInt_apply (t : ℤ_[ℓ]) :
+    ofPadicInt.{u} ℓ t = ringEquivPiPadicInt.symm (Pi.single ⟨ℓ, Fact.out⟩ t) :=
+  (rfl)
+
+/-- The `ℓ`-adic component of `zHat.ofPadicInt ℓ t` is `t`. -/
+@[simp]
+theorem component_ofPadicInt (t : ℤ_[ℓ]) : component ℓ (ofPadicInt.{u} ℓ t) = t := by
+  rw [ofPadicInt_apply]
+  exact (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+
+/-- The components of `zHat.ofPadicInt ℓ t` at the other primes vanish. -/
+@[simp]
+theorem component_ofPadicInt_of_ne {ℓ' : ℕ} [Fact ℓ'.Prime] (h : ℓ' ≠ ℓ) (t : ℤ_[ℓ]) :
+    component ℓ' (ofPadicInt.{u} ℓ t) = 0 := by
+  rw [ofPadicInt_apply]
+  exact (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans
+    (Pi.single_eq_of_ne (ι := Nat.Primes) (fun h' ↦ h (Subtype.mk_eq_mk.mp h')) _)
+
+/-- The inclusion of the `ℓ`-adic factor is continuous. -/
+theorem continuous_ofPadicInt : Continuous (ofPadicInt.{u} ℓ) :=
+  continuous_ringEquivPiPadicInt_symm.comp
+    (continuous_single (A := fun ℓ' : Nat.Primes ↦ ℤ_[ℓ']) ⟨ℓ, Fact.out⟩)
 
 /-- **The idempotent of the `ℓ`-adic factor.** `zHat.idem ℓ`, written `ω_ℓ`, is the profinite
 integer with `ℓ`-adic component `1` and all other components `0` (`zHat.component_idem`). -/
@@ -207,17 +265,22 @@ theorem ringEquivPiPadicInt_idem :
     ringEquivPiPadicInt (idem.{u} ℓ) = (Pi.single ⟨ℓ, Fact.out⟩ 1 : ∀ ℓ : Nat.Primes, ℤ_[ℓ]) :=
   RingEquiv.apply_symm_apply _ _
 
+/-- `ω_ℓ` is the image of `1` under the inclusion of the `ℓ`-adic factor. -/
+@[simp]
+theorem ofPadicInt_one : ofPadicInt.{u} ℓ 1 = idem ℓ := by
+  rw [ofPadicInt_apply, idem]
+
 /-- The `ℓ`-adic component of `ω_ℓ` is `1`. -/
 @[simp]
 theorem component_idem_self : component ℓ (idem.{u} ℓ) = 1 :=
-  (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+  component_ofPadicInt ℓ 1
 
 /-- The components of `ω_ℓ` at the other primes vanish. -/
 @[simp]
 theorem component_idem_of_ne {ℓ' : ℕ} [Fact ℓ'.Prime] (h : ℓ' ≠ ℓ) :
     component ℓ' (idem.{u} ℓ) = 0 := by
-  refine (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans ?_
-  exact Pi.single_eq_of_ne (ι := Nat.Primes) (fun h' ↦ h (Subtype.mk_eq_mk.mp h')) _
+  rw [← ofPadicInt_one]
+  exact component_ofPadicInt_of_ne ℓ h 1
 
 /-- **The components of `ω_ℓ`**: `1` at `ℓ` and `0` at every other prime. -/
 theorem component_idem (ℓ' : ℕ) [Fact ℓ'.Prime] :

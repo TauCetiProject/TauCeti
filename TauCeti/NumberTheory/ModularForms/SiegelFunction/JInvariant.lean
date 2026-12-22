@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Eta
 import TauCeti.Algebra.Polynomial.Cubic.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 
 /-!
@@ -76,7 +76,7 @@ private theorem tprod_one_sub_pow_odd_pow_mul_neg {s : ℂ} (hs : ‖s‖ < 1) :
     (∏' n : ℕ, (1 - s ^ (2 * n + 1))) ^ 24 * (∏' n : ℕ, (1 - (-s) ^ (2 * n + 1))) ^ 24 =
       (∏' n : ℕ, (1 - (s ^ 2) ^ (2 * n + 1))) ^ 24 := by
   have hodd : ∏' n : ℕ, (1 - (-s) ^ (2 * n + 1)) = ∏' n : ℕ, (1 + s ^ (2 * n + 1)) :=
-    tprod_congr fun n ↦ one_sub_neg_pow_odd _ n
+    tprod_congr fun n ↦ sub_neg_pow_odd 1 _ n
   rw [hodd, ← mul_pow, tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd hs]
 
 private theorem exp_neg_pi_I_mul_div_three_pow_three (τ : ℂ) :

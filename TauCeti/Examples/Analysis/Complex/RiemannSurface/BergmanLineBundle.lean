@@ -126,7 +126,7 @@ def boundaryPoleBergman : bergmanSpace ℂ ((chartAt ℂ (0 : ℂ)).imageOpens p
 /-- The constructed Bergman representative recovers the pole function throughout the smaller
 disc. -/
 theorem boundaryPoleBergman_apply (x : poleShrink) :
-    BergmanSpace.representative boundaryPoleBergman (chartAt ℂ (0 : ℂ) x) =
+    WeightedBergmanSpace.representative boundaryPoleBergman (chartAt ℂ (0 : ℂ) x) =
       (1 - (x : ℂ))⁻¹ := by
   rw [boundaryPoleBergman]
   simpa only [boundaryPole, holomorphicStructureSheafModules.ofContMDiff_apply] using
@@ -158,7 +158,7 @@ theorem oOneRealization_injective (i : OnePoint ℂ) (U : Opens (OnePoint ℂ))
 /-- There are no artificial constraints or choices on an empty overlap. -/
 example {X : Type} [TopologicalSpace X] (e : OpenPartialHomeomorph X ℂ)
     (u : bergmanSpace ℂ (e.imageOpens ⊥)) : u = 0 := by
-  apply BergmanSpace.ext
+  apply WeightedBergmanSpace.ext
   intro z hz
   exact False.elim (OpenPartialHomeomorph.mem_imageOpens.1 hz).2
 

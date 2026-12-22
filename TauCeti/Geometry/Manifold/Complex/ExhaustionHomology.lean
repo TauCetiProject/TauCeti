@@ -103,8 +103,6 @@ section StronglyPseudoconvex
 
 variable [FiniteDimensional ℂ E]
 
-local instance : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-
 /-- **Relative Morse approximation preserving strong `q`-pseudoconvexity.** Let `f` be a smooth
 everywhere strongly `q`-pseudoconvex function on a Hausdorff sigma-compact complex manifold `M` of
 finite complex dimension `n`, already Morse on a closed set `C`. For every

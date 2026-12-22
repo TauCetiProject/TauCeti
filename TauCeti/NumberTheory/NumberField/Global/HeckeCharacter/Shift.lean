@@ -13,6 +13,7 @@ import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -90,6 +91,21 @@ theorem normPow_apply (s : ℂ) (c : IdeleClassGroup (𝓞 K) K) :
 theorem norm_normPow_apply (s : ℂ) (c : IdeleClassGroup (𝓞 K) K) :
     ‖((normPow K s c : ℂˣ) : ℂ)‖ = ((ideleClassNorm c : ℝ≥0) : ℝ) ^ s.re := by
   exact MonoidHom.norm_coe_cpowCharacter_apply _ _ s c
+
+/-- Every complex power of the idele class norm is trivial on the norm-one subgroup. -/
+@[simp]
+theorem normPow_apply_normOne (s : ℂ) (x : IdeleClassGroup.normOne K) : normPow K s x = 1 := by
+  apply Units.val_eq_one.mp
+  rw [normPow_apply, IdeleClassGroup.mem_normOne_iff.mp x.property]
+  simp
+
+open scoped AdeleGaloisAction in
+/-- The norm character on idele classes is invariant under field automorphisms over the base. -/
+theorem normPow_mk_smul {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    (s : ℂ) (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    normPow L s (QuotientGroup.mk (σ • x)) = normPow L s x := by
+  apply Units.ext
+  rw [normPow_apply, normPow_apply, ideleClassNorm_mk, ideleClassNorm_mk, ideleNorm_smul]
 
 /-- The zeroth power of the idele class norm is the trivial character. -/
 @[simp]
@@ -238,7 +254,7 @@ theorem shift_one : (1 : HeckeCharacter K).shift = 0 :=
 @[simp]
 theorem shift_mul (χ ψ : HeckeCharacter K) : (χ * ψ).shift = χ.shift + ψ.shift :=
   shift_eq_of_norm_apply_eq_rpow fun c ↦ by
-    rw [ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul, norm_apply_eq_rpow_shift,
+    rw [mul_apply, Units.val_mul, norm_mul, norm_apply_eq_rpow_shift,
       norm_apply_eq_rpow_shift, ← Real.rpow_add (coe_ideleClassNorm_pos c)]
 
 /-- The inverse of a Hecke character has the negated shift. -/
@@ -257,8 +273,8 @@ theorem shift_eq_zero_of_isOfFinOrder {χ : HeckeCharacter K} (hχ : IsOfFinOrde
     χ.shift = 0 := by
   obtain ⟨n, hn, hχn⟩ := hχ.exists_pow_eq_one
   refine (shift_eq_zero_iff χ).mpr fun c ↦ Complex.norm_eq_one_of_pow_eq_one ?_ hn.ne'
-  rw [← Units.val_pow_eq_pow_val, ← ContinuousMonoidHom.pow_apply, hχn,
-    ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one]
+  have hpow : (χ ^ n) c = χ c ^ n := pow_apply χ n c
+  rw [← Units.val_pow_eq_pow_val, ← hpow, hχn, FunLike.coe_one, Pi.one_apply, Units.val_one]
 
 /-- **Hecke characters coming from ray class characters have shift `0`.** -/
 @[simp]
@@ -283,7 +299,7 @@ theorem unitaryPart_def (χ : HeckeCharacter K) :
 theorem unitaryPart_apply (χ : HeckeCharacter K) (c : IdeleClassGroup (𝓞 K) K) :
     ((χ.unitaryPart c : ℂˣ) : ℂ) =
       (χ c : ℂ) * (((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ) ^ (-(χ.shift : ℂ)) := by
-  rw [unitaryPart_def, ContinuousMonoidHom.mul_apply, Units.val_mul, normPow_apply]
+  rw [unitaryPart_def, mul_apply, Units.val_mul, normPow_apply]
 
 /-- The unitary part of a Hecke character has shift `0`. -/
 @[simp]

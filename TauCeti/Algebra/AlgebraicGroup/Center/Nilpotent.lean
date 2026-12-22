@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Nilpotent
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Connected nilpotent groups have a positive-dimensional centre
@@ -69,14 +70,14 @@ private theorem exists_isCentral_isPrime_ne_augmentation_of_monoidHom
     ext g
     simp only [MonoidHom.coe_range, Set.mem_range, hφ]
     exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.ofConv, by rwa [toConv_ofConv]⟩, fun ⟨b, hb⟩ ↦ ⟨_, hb⟩⟩
-  rw [vanishingIdeal_toIdeal_eq_ker φ ψ.range hrange, RingHom.ker_eq_comap_bot]
-  -- A connected affine group over a perfect field is irreducible, so its zero ideal is prime.
-  have hirreducible : IrreducibleSpace (PrimeSpectrum H) :=
+  rw [vanishingIdeal_toIdeal_eq_ker φ ψ.range hrange]
+  -- A reduced connected affine group over a perfect field is irreducible, so its coordinate
+  -- algebra is a domain and the kernel of an endomorphism is prime.
+  have : IrreducibleSpace (PrimeSpectrum H) :=
     CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace k
       (_root_.CommHopfAlgCat.of k H)
-  have hprime := PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hirreducible
-  rw [nilradical_eq_zero] at hprime
-  exact hprime.comap φ
+  have : IsDomain H := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
+  exact RingHom.ker_isPrime (φ : H →+* H)
 
 /-- A rational point `y` in the second centre but not in the centre gives a nontrivial
 irreducible central closed subgroup: the closure of the commutators `⁅g, y⁆`. -/
@@ -137,7 +138,7 @@ theorem exists_isCentral_isPrime_ne_augmentation_of_isNilpotent
       refine lt_of_le_of_ne (Subgroup.upperCentralSeries_mono _ (by norm_num)) fun h ↦ htop ?_
       rw [← Subgroup.upperCentralSeries_one]
       exact Subgroup.upperCentralSeries.eq_top (by norm_num) h
-    obtain ⟨y, hy, hyc⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨y, hy, hyc⟩ := exists_mem_notMem_of_lt hlt
     rw [Subgroup.upperCentralSeries_one] at hyc
     exact exists_isCentral_isPrime_ne_augmentation_of_mem_upperCentralSeries_two hy hyc
 

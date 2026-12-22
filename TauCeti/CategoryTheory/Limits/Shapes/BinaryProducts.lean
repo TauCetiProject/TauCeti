@@ -31,6 +31,9 @@ preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
 * `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_obj` and
   `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_flip_obj`: `(X ⨯ -)` and `(- ⨯ X)`
   preserve epimorphisms when epimorphisms are stable under base change.
+* `CategoryTheory.Limits.prod.map_epi_of_isStableUnderBaseChange`: a product of two epimorphisms is
+  an epimorphism when epimorphisms are stable under base change.
+* `CategoryTheory.IsPullback.prodMap`: the product of two pullback squares is a pullback square.
 -/
 
 public section
@@ -122,5 +125,45 @@ instance preservesEpimorphisms_prod_functor_flip_obj [HasBinaryProducts C]
     (IsPullback.of_prod_fst_with_id f X) ‹_›
 
 end Limits
+
+/-- In a category with binary products whose epimorphisms are stable under base change, a product
+of two epimorphisms is an epimorphism. -/
+instance Limits.prod.map_epi_of_isStableUnderBaseChange [HasBinaryProducts C]
+    [(MorphismProperty.epimorphisms C).IsStableUnderBaseChange] {A B A' B' : C} (f : A ⟶ B)
+    (g : A' ⟶ B') [Epi f] [Epi g] : Epi (prod.map f g) := by
+  have h₁ : Epi (prod.map f (𝟙 A')) :=
+    MorphismProperty.of_isPullback (P := MorphismProperty.epimorphisms C)
+      (IsPullback.of_prod_fst_with_id f A') ‹_›
+  have h₂ : Epi (prod.map (𝟙 B) g) :=
+    MorphismProperty.of_isPullback (P := MorphismProperty.epimorphisms C)
+      (IsPullback.of_prod_snd_with_id B g) ‹_›
+  simpa using epi_comp (prod.map f (𝟙 A')) (prod.map (𝟙 B) g)
+
+/-- The product of two pullback squares is a pullback square. In particular the product of two
+kernel pairs is the kernel pair of the product of the two morphisms. -/
+theorem IsPullback.prodMap {W X Y Z W' X' Y' Z' : C} [HasBinaryProduct W W']
+    [HasBinaryProduct X X'] [HasBinaryProduct Y Y'] [HasBinaryProduct Z Z'] {a : W ⟶ X} {b : W ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} {a' : W' ⟶ X'} {b' : W' ⟶ Y'} {f' : X' ⟶ Z'} {g' : Y' ⟶ Z'}
+    (h : IsPullback a b f g) (h' : IsPullback a' b' f' g') :
+    IsPullback (prod.map a a') (prod.map b b') (prod.map f f') (prod.map g g') := by
+  refine IsPullback.mk' ?_ ?_ ?_
+  · ext <;> simp [h.w, h'.w]
+  · intro T φ φ' h₁ h₂
+    have e₁ := congrArg (· ≫ prod.fst) h₁
+    have e₂ := congrArg (· ≫ prod.snd) h₁
+    have e₃ := congrArg (· ≫ prod.fst) h₂
+    have e₄ := congrArg (· ≫ prod.snd) h₂
+    simp only [Category.assoc, prod.map_fst, prod.map_snd] at e₁ e₂ e₃ e₄
+    apply prod.hom_ext
+    · exact IsPullback.hom_ext h (by simpa using e₁) (by simpa using e₃)
+    · exact IsPullback.hom_ext h' (by simpa using e₂) (by simpa using e₄)
+  · intro T x y hxy
+    have h₁ : (x ≫ prod.fst) ≫ f = (y ≫ prod.fst) ≫ g := by
+      simpa using congrArg (· ≫ prod.fst) hxy
+    have h₂ : (x ≫ prod.snd) ≫ f' = (y ≫ prod.snd) ≫ g' := by
+      simpa using congrArg (· ≫ prod.snd) hxy
+    refine ⟨prod.lift (h.lift _ _ h₁) (h'.lift _ _ h₂), ?_, ?_⟩
+    · ext <;> simp
+    · ext <;> simp
 
 end CategoryTheory

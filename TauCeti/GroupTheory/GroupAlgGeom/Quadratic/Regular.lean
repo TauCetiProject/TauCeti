@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Discrimination
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 
 /-!
 # Regular standard quadratic equations
@@ -167,7 +167,7 @@ theorem IsRegular.of_isSeparatedBy {ι : G →* H} {ιK : G →* K} {S : Standar
   · -- the coefficient-free equation is solved by the trivial point
     refine ⟨hc', ⟨1, mem_V.2 fun _ hs => ?_⟩, .inr (.inr h3)⟩
     rw [Set.mem_singleton_iff.1 hs, eval_toWord_congr (ι' := 1) (v' := 1)
-      (by simp [coeffs_eq_nil_iff.2 h3.2.2]) fun _ _ => rfl, eval_one_one, MonoidHom.one_apply]
+      (by simp [coeffs_eq_nil_iff.2 h3.2.2]) fun _ _ => rfl, eval_one_one, one_apply]
 
 /-- Regularity is invariant under bijective `G`-homomorphisms. -/
 theorem isRegular_congr {ι : G →* H} {ιK : G →* K} {S : Standard G X} (f : GHom ι ιK)

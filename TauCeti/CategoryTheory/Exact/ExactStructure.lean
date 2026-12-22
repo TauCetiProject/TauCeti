@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Exact structures
@@ -31,6 +32,11 @@ constructed separately.
   conflation. `TauCeti.ConflationClass.IsInflation` and `TauCeti.ConflationClass.IsDeflation`
   are the corresponding predicates on a single morphism.
 * `TauCeti.ExactStructure` equips a conflation class with E0/E0op, E1/E1op, and E2/E2op.
+
+## Main results
+
+* `TauCeti.ExactStructure.isInflation_of_isIso` and `TauCeti.ExactStructure.isDeflation_of_isIso`:
+  isomorphisms are both inflations and deflations.
 
 ## Implementation notes
 
@@ -77,6 +83,13 @@ structure ConflationClass (C : Type u) [Category.{v} C] [Preadditive C] where
 attribute [instance] ConflationClass.isClosedUnderIsomorphisms
 
 namespace ConflationClass
+
+/-- Every conflation is short exact when the category has a zero object. -/
+theorem shortExact_of_conflation [HasZeroObject C] (E : ConflationClass C)
+    {S : ShortComplex C} (hS : E.Conflation S) : S.ShortExact := by
+  have hk := E.isKernelCokernelPair S hS
+  let := hk.hasHomology
+  exact hk.shortExact
 
 /-- Two conflation classes are equal when they distinguish the same short complexes. -/
 @[ext]
@@ -308,9 +321,30 @@ abbrev IsDeflation (E : ExactStructure C) {Y Z : C} (p : Y ⟶ Z) : Prop :=
 instance (E : ExactStructure C) : E.inflations.ContainsIdentities where
   id_mem := E.isInflation_id
 
+open scoped ZeroObject in
+/-- Every exact structure contains a zero conflation, by its identity inflation axiom. -/
+instance conflation_containsZero (E : ExactStructure C) : E.Conflation.ContainsZero where
+  exists_zero := by
+    obtain ⟨Z, p, w, hS⟩ := E.isInflation_id (0 : C)
+    let _ : Epi p := (E.isKernelCokernelPair _ hS).epi_g
+    have hZ := (isZero_zero C).of_epi p
+    refine ⟨_, (IsZero.iff_id_eq_zero _).mpr ?_, hS⟩
+    exact ShortComplex.hom_ext _ _
+      ((isZero_zero C).eq_of_src _ _) ((isZero_zero C).eq_of_src _ _) (hZ.eq_of_src _ _)
+
 /-- E0op, as the statement that the deflations contain the identities. -/
 instance (E : ExactStructure C) : E.deflations.ContainsIdentities where
   id_mem := E.isDeflation_id
+
+/-- **Isomorphisms are inflations** of every exact structure. -/
+theorem isInflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsInflation f :=
+  E.inflations.of_isIso f
+
+/-- **Isomorphisms are deflations** of every exact structure. -/
+theorem isDeflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsDeflation f :=
+  E.deflations.of_isIso f
 
 /-- E1, as the statement that the inflations are stable under composition. -/
 instance (E : ExactStructure C) : E.inflations.IsStableUnderComposition where

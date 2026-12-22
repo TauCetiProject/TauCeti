@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.FiberBundle.Associated.Principal
 public import TauCeti.Topology.FiberBundle.Associated.Pullback
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
 
 /-!
 # Extension of the structure group of a principal bundle
@@ -20,10 +21,13 @@ is the transition cocycle of `P`. It is built from an unexposed core `extendCore
 
 We establish the canonical `ρ`-equivariant map `inl : P → Extend P ρ hρ`, the universal property
 and comparison with any principal `H`-bundle receiving a `ρ`-equivariant map from `P`
-(`equivOfEquivariant`, `equivOfEquivariant_unique`, `homeomorphOfEquivariant`), congruence along
-equal homomorphisms (`congrHomeomorph`), functoriality under identity and composition
-(`idHomeomorph`, `compHomeomorph`), compatibility with pullback (`pullbackHomeomorph`), and
-identification of associated bundles `(P ×_ρ H) ×_H F ≃ₜ P ×_G F` (`associatedHomeomorph`).
+(`equivOfEquivariant`, `equivOfEquivariant_unique`, `homeomorphOfEquivariant`, and as an
+equivalence of principal bundles `principalEquivOfEquivariant`), congruence along equal
+homomorphisms (`congrHomeomorph`, `congrPrincipalEquiv`), functoriality under identity and
+composition (`idHomeomorph`, `compHomeomorph`, `compPrincipalEquiv`) and under equivalences of
+principal bundles (`TauCeti.PrincipalBundle.Equiv.extend`), compatibility with pullback
+(`pullbackHomeomorph`), and identification of associated bundles `(P ×_ρ H) ×_H F ≃ₜ P ×_G F`
+(`associatedHomeomorph`).
 
 ## References
 
@@ -80,7 +84,8 @@ instance instNonempty (ρ : G →* H) (hρ : Continuous ⇑ρ) (b : B) :
 
 /-- Each fibre of `(extendCore P ρ hρ).Fiber` carries the right-multiplication action of `H`. -/
 instance instMulActionOp (ρ : G →* H) (hρ : Continuous ⇑ρ) (b : B) :
-    MulAction Hᵐᵒᵖ ((extendCore P ρ hρ).Fiber b) := inferInstanceAs (MulAction Hᵐᵒᵖ H)
+    MulAction Hᵐᵒᵖ ((extendCore P ρ hρ).Fiber b) :=
+  (extendCore P ρ hρ).mulActionFiber Hᵐᵒᵖ b
 
 /-- The extension `Extend P ρ hρ` of a principal `G`-bundle along `ρ : G →* H` is a principal
 `H`-bundle. -/
@@ -88,6 +93,8 @@ instance instPrincipalBundle (ρ : G →* H) (hρ : Continuous ⇑ρ) :
     PrincipalBundle H (extendCore P ρ hρ).Fiber :=
   letI := compHom H ρ; haveI : ContinuousSMul G H := continuousSMul_compHom hρ
   haveI : SMulCommClass G Hᵐᵒᵖ H := SMul.comp.smulCommClass (⇑ρ)
+  -- `extendCore` is the associated core for this action. Both right actions use
+  -- `FiberBundleCore.mulActionFiber`, so the principal structure applies directly.
   AssociatedBundle.instPrincipalBundle
 
 section
@@ -148,14 +155,16 @@ theorem trivializationAt_inl {b' b : B} (hb : b ∈ (trivializationAt G P b').ba
   letI := compHom H ρ; haveI : ContinuousSMul G H := continuousSMul_compHom hρ
   AssociatedBundle.mk_smul p g h
 /-- Right multiplication by `h'` on `Extend P ρ hρ`: `[p, h] • h' = [p, h * h']`. -/
-@[simp] theorem smul_mk {b : B} (p : P b) (h h' : H) :
+@[simp] theorem op_smul_mk {b : B} (p : P b) (h h' : H) :
     op h' • mk ρ hρ p h = mk ρ hρ p (h * h') :=
   letI := compHom H ρ; haveI : ContinuousSMul G H := continuousSMul_compHom hρ
   haveI : SMulCommClass G Hᵐᵒᵖ H := SMul.comp.smulCommClass (⇑ρ)
-  AssociatedBundle.smul_mk p h h'
+  -- With this left action, `Extend.mk` is `AssociatedBundle.mk` and both fibre actions reduce
+  -- to right multiplication on `H`.
+  AssociatedBundle.op_smul_mk p h h'
 /-- Acting on `inl ρ hρ p = [p, 1]` on the right by `h` produces `[p, h]`. -/
 @[simp] theorem smul_inl {b : B} (p : P b) (h : H) :
-    op h • inl ρ hρ p = mk ρ hρ p h := by rw [inl_def, smul_mk, one_mul]
+    op h • inl ρ hρ p = mk ρ hρ p h := by rw [inl_def, op_smul_mk, one_mul]
 /-- The canonical map `inl ρ hρ : P → Extend P ρ hρ` is `ρ`-equivariant. -/
 @[simp] theorem inl_smul {b : B} (p : P b) (g : G) :
     inl ρ hρ (op g • p) = op (ρ g) • inl ρ hρ p := by rw [inl_def, mk_smul, mul_one, ← smul_inl]
@@ -167,7 +176,7 @@ theorem mk_bijective {b : B} (p : P b) : Function.Bijective (mk ρ hρ p : H →
 /-- Principal `H`-division on `Extend P ρ hρ` in terms of `division G` on `P`. -/
 theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
     division H (mk ρ hρ p h₁) (mk ρ hρ q h₂) = h₁⁻¹ * (ρ (division G p q) * h₂) :=
-  division_eq_iff.2 <| by rw [smul_mk, mul_inv_cancel_left, ← mk_smul, smul_division]
+  division_eq_iff.2 <| by rw [op_smul_mk, mul_inv_cancel_left, ← mk_smul, smul_division]
 /-- Principal `H`-division between two classes with the same `P`-representative. -/
 @[simp] theorem division_mk_same {b : B} (p : P b) (h₁ h₂ : H) :
     division H (mk ρ hρ p h₁) (mk ρ hρ p h₂) = h₁⁻¹ * h₂ := by
@@ -297,10 +306,12 @@ variable (ρ : G →* H) (hρ : Continuous ρ) (φ : ∀ b, P b → Q b)
 @[simp] theorem equivOfEquivariant_inl {b : B} (p : P b) :
     equivOfEquivariant ρ hρ φ hφ b (inl ρ hρ p) = φ b p := by
   rw [inl_def, equivOfEquivariant_mk, op_one, one_smul]
-@[simp] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
+-- Apply equivariance rules before `FiberBundleCore.fiber_op_smul` expands the argument
+-- in stored coordinates. The other fibre equivalences below use the same order.
+@[simp↓] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
     equivOfEquivariant ρ hρ φ hφ b (op h' • z) = op h' • equivOfEquivariant ρ hρ φ hφ b z := by
   obtain ⟨p, h, rfl⟩ := exists_mk z
-  rw [smul_mk, equivOfEquivariant_mk, equivOfEquivariant_mk, op_mul, mul_smul]
+  rw [op_smul_mk, equivOfEquivariant_mk, equivOfEquivariant_mk, op_mul, mul_smul]
 /-- Evaluating `(equivOfEquivariant ... b).symm` at `q : Q b` using any base representative `p`. -/
 theorem equivOfEquivariant_symm_apply {b : B} (p : P b) (q : Q b) :
     (equivOfEquivariant ρ hρ φ hφ b).symm q = mk ρ hρ p (division H (φ b p) q) :=
@@ -346,7 +357,7 @@ noncomputable def homeomorphOfEquivariant : TotalSpace H (Extend P ρ hρ) ≃�
       (hφc.comp continuous_fst) continuous_snd).congr fun ⟨⟨b, p⟩, h⟩ ↦
         congrArg (TotalSpace.mk b) (equivOfEquivariant_mk ρ hρ φ hφ p h).symm
   continuous_invFun := by
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
     set b₀ := q₀.proj; set eP := trivializationAt G P b₀
     have hσq : ContinuousAt (fun q : TotalSpace H Q ↦ TotalSpace.mk' G q.proj (eP.symm q.proj 1))
@@ -385,18 +396,34 @@ theorem homeomorphOfEquivariant_symm_apply (q : TotalSpace H Q) :
     (homeomorphOfEquivariant ρ hρ φ hφ hφc).symm (op h' • q) =
       op h' • (homeomorphOfEquivariant ρ hρ φ hφ hφc).symm q :=
   congrArg (TotalSpace.mk q.proj) (equivOfEquivariant_symm_smul ρ hρ φ hφ q.proj h' q.snd)
+
+/-- **Universal property of structure-group extension, as an equivalence of principal bundles.**
+If `φ : ∀ b, P b → Q b` is a continuous `ρ`-equivariant map into a principal `H`-bundle `Q` and `H`
+is a topological group, then `[p, h] ↦ φ b p • h` is an equivalence of principal `H`-bundles
+`Extend P ρ hρ ≃ Q`. -/
+noncomputable def principalEquivOfEquivariant :
+    PrincipalBundle.Equiv H (Extend P ρ hρ) Q where
+  toEquiv := equivOfEquivariant ρ hρ φ hφ
+  continuous_toFun := (homeomorphOfEquivariant ρ hρ φ hφ hφc).continuous.congr
+    (homeomorphOfEquivariant_apply ρ hρ φ hφ hφc)
+  continuous_invFun := (homeomorphOfEquivariant ρ hρ φ hφ hφc).symm.continuous.congr
+    (homeomorphOfEquivariant_symm_apply ρ hρ φ hφ hφc)
+  map_smul b z h := equivOfEquivariant_smul ρ hρ φ hφ b h z
+
+@[simp] theorem principalEquivOfEquivariant_toEquiv :
+    (principalEquivOfEquivariant ρ hρ φ hφ hφc).toEquiv = equivOfEquivariant ρ hρ φ hφ := (rfl)
 end ReductionHomeomorph
 
 section Congr
 variable [ContinuousMul H] {ρ₁ ρ₂ : G →* H}
 /-- Equal homomorphisms produce canonically equivalent extended fibres. -/
 noncomputable def congrEquiv (h : ρ₁ = ρ₂) (hρ₁ : Continuous ρ₁) (hρ₂ : Continuous ρ₂) (b : B) :
-    Extend P ρ₁ hρ₁ b ≃ Extend P ρ₂ hρ₂ b := h ▸ Equiv.refl _
+    Extend P ρ₁ hρ₁ b ≃ Extend P ρ₂ hρ₂ b := h ▸ _root_.Equiv.refl _
 /-- Equal homomorphisms produce canonically homeomorphic extended total spaces. -/
 noncomputable def congrHomeomorph (h : ρ₁ = ρ₂) (hρ₁ : Continuous ρ₁) (hρ₂ : Continuous ρ₂) :
     TotalSpace H (Extend P ρ₁ hρ₁) ≃ₜ TotalSpace H (Extend P ρ₂ hρ₂) := h ▸ Homeomorph.refl _
 @[simp] theorem congrEquiv_refl (ρ : G →* H) (hρ : Continuous ρ) (b : B) :
-    congrEquiv (P := P) rfl hρ hρ b = Equiv.refl _ := by unfold congrEquiv; rfl
+    congrEquiv (P := P) rfl hρ hρ b = _root_.Equiv.refl _ := by unfold congrEquiv; rfl
 @[simp] theorem congrHomeomorph_refl (ρ : G →* H) (hρ : Continuous ρ) :
     congrHomeomorph (P := P) rfl hρ hρ = Homeomorph.refl _ := by unfold congrHomeomorph; rfl
 section
@@ -411,9 +438,9 @@ variable (h : ρ₁ = ρ₂) (hρ₁ : Continuous ρ₁) (hρ₂ : Continuous ρ
     (congrEquiv h hρ₁ hρ₂ b).symm (inl ρ₂ hρ₂ p) = inl ρ₁ hρ₁ p := by subst h; rfl
 theorem congrEquiv_symm (b : B) :
     (congrEquiv (P := P) h hρ₁ hρ₂ b).symm = congrEquiv h.symm hρ₂ hρ₁ b := by subst h; rfl
-@[simp] theorem congrEquiv_smul (b : B) (x : H) (z : Extend P ρ₁ hρ₁ b) :
+@[simp↓] theorem congrEquiv_smul (b : B) (x : H) (z : Extend P ρ₁ hρ₁ b) :
     congrEquiv h hρ₁ hρ₂ b (op x • z) = op x • congrEquiv h hρ₁ hρ₂ b z := by subst h; rfl
-@[simp] theorem congrEquiv_symm_smul (b : B) (x : H) (z : Extend P ρ₂ hρ₂ b) :
+@[simp↓] theorem congrEquiv_symm_smul (b : B) (x : H) (z : Extend P ρ₂ hρ₂ b) :
     (congrEquiv h hρ₁ hρ₂ b).symm (op x • z) = op x • (congrEquiv h hρ₁ hρ₂ b).symm z := by
   subst h; rfl
 theorem trivializationAt_congrEquiv_snd (b' b : B) (z : Extend P ρ₁ hρ₁ b) :
@@ -426,6 +453,16 @@ theorem congrHomeomorph_symm_apply (z : TotalSpace H (Extend P ρ₂ hρ₂)) :
   subst h; rfl
 theorem congrHomeomorph_symm :
     (congrHomeomorph (P := P) h hρ₁ hρ₂).symm = congrHomeomorph h.symm hρ₂ hρ₁ := by subst h; rfl
+/-- Equal homomorphisms produce equivalent principal bundles: `congrEquiv` as an equivalence of
+principal `H`-bundles. -/
+noncomputable def congrPrincipalEquiv :
+    PrincipalBundle.Equiv H (Extend P ρ₁ hρ₁) (Extend P ρ₂ hρ₂) where
+  toEquiv := congrEquiv h hρ₁ hρ₂
+  continuous_toFun := by subst h; exact continuous_id
+  continuous_invFun := by subst h; exact continuous_id
+  map_smul b z x := congrEquiv_smul h hρ₁ hρ₂ b x z
+@[simp] theorem congrPrincipalEquiv_toEquiv :
+    (congrPrincipalEquiv (P := P) h hρ₁ hρ₂).toEquiv = congrEquiv h hρ₁ hρ₂ := (rfl)
 @[simp] theorem congrHomeomorph_proj (z : TotalSpace H (Extend P ρ₁ hρ₁)) :
     (congrHomeomorph h hρ₁ hρ₂ z).proj = z.proj := by subst h; rfl
 @[simp] theorem congrHomeomorph_symm_proj (z : TotalSpace H (Extend P ρ₂ hρ₂)) :
@@ -460,7 +497,7 @@ noncomputable def idEquiv (b : B) : Extend P (MonoidHom.id G) continuous_id b �
 @[simp] theorem idEquiv_symm_apply {b : B} (p : P b) :
     (idEquiv b).symm p = inl (MonoidHom.id G) continuous_id p :=
   (idEquiv b).symm_apply_eq.2 (idEquiv_inl p).symm
-@[simp] theorem idEquiv_smul (b : B) (g : G) (z : Extend P (MonoidHom.id G) continuous_id b) :
+@[simp↓] theorem idEquiv_smul (b : B) (g : G) (z : Extend P (MonoidHom.id G) continuous_id b) :
     idEquiv b (op g • z) = op g • idEquiv b z :=
   equivOfEquivariant_smul (MonoidHom.id G) continuous_id (fun _ p ↦ p) (fun _ _ _ ↦ rfl) b g z
 theorem idEquiv_symm_smul (b : B) (g : G) (p : P b) :
@@ -524,6 +561,10 @@ end Id
 section Comp
 variable [ContinuousMul H] [ContinuousMul K]
   (ρ : G →* H) (hρ : Continuous ρ) (σ : H →* K) (hσ : Continuous σ)
+/-- In an iterated extension, `[[p, h], k] = [[p, 1], σ h * k]`. -/
+theorem mk_mk {b : B} (p : P b) (h : H) (k : K) :
+    mk σ hσ (mk ρ hρ p h) k = mk σ hσ (inl ρ hρ p) (σ h * k) := by
+  rw [← smul_inl ρ hρ p h, mk_smul]
 /-- Extending along `ρ : G →* H` and then along `σ : H →* K` is fibrewise equivalent to extending
 along `σ.comp ρ`, sending `[[p, h], k]` to `[p, σ h * k]`. -/
 noncomputable def compEquiv (b : B) :
@@ -550,11 +591,11 @@ noncomputable def compEquiv (b : B) :
 @[simp] theorem compEquiv_symm_inl {b : B} (p : P b) :
     (compEquiv ρ hρ σ hσ b).symm (inl (σ.comp ρ) (hσ.comp hρ) p) = inl σ hσ (inl ρ hρ p) :=
   (compEquiv ρ hρ σ hσ b).symm_apply_eq.2 (compEquiv_inl ρ hρ σ hσ p).symm
-@[simp] theorem compEquiv_smul (b : B) (k' : K) (z : Extend (Extend P ρ hρ) σ hσ b) :
+@[simp↓] theorem compEquiv_smul (b : B) (k' : K) (z : Extend (Extend P ρ hρ) σ hσ b) :
     compEquiv ρ hρ σ hσ b (op k' • z) = op k' • compEquiv ρ hρ σ hσ b z := by
   obtain ⟨u, k, rfl⟩ := exists_mk z; obtain ⟨p, h, rfl⟩ := exists_mk u
-  rw [smul_mk, compEquiv_mk, compEquiv_mk, smul_mk, mul_assoc]
-@[simp] theorem compEquiv_symm_smul (b : B) (k' : K) (z : Extend P (σ.comp ρ) (hσ.comp hρ) b) :
+  rw [op_smul_mk, compEquiv_mk, compEquiv_mk, op_smul_mk, mul_assoc]
+@[simp↓] theorem compEquiv_symm_smul (b : B) (k' : K) (z : Extend P (σ.comp ρ) (hσ.comp hρ) b) :
     (compEquiv ρ hρ σ hσ b).symm (op k' • z) = op k' • (compEquiv ρ hρ σ hσ b).symm z :=
   (compEquiv ρ hρ σ hσ b).symm_apply_eq.2 <| by rw [compEquiv_smul, Equiv.apply_symm_apply]
 theorem trivializationAt_compEquiv_snd {b' b : B} (hb : b ∈ (trivializationAt G P b').baseSet)
@@ -609,6 +650,17 @@ theorem compHomeomorph_symm_apply (z : TotalSpace K (Extend P (σ.comp ρ) (hσ.
     compHomeomorph ρ hρ σ hσ (op k' • z) = op k' • compHomeomorph ρ hρ σ hσ z := by
   rw [compHomeomorph_apply, compHomeomorph_apply]
   exact congrArg (TotalSpace.mk z.proj) (compEquiv_smul ρ hρ σ hσ z.proj k' z.snd)
+/-- **Functoriality of structure-group extension under composition**, as an equivalence of
+principal `K`-bundles `(P ×_ρ H) ×_σ K ≃ P ×_{σ ∘ ρ} K`, sending `[[p, h], k]` to `[p, σ h * k]`. -/
+noncomputable def compPrincipalEquiv :
+    PrincipalBundle.Equiv K (Extend (Extend P ρ hρ) σ hσ) (Extend P (σ.comp ρ) (hσ.comp hρ)) where
+  toEquiv := compEquiv ρ hρ σ hσ
+  continuous_toFun := (compHomeomorph ρ hρ σ hσ).continuous.congr (compHomeomorph_apply ρ hρ σ hσ)
+  continuous_invFun :=
+    (compHomeomorph ρ hρ σ hσ).symm.continuous.congr (compHomeomorph_symm_apply ρ hρ σ hσ)
+  map_smul b z k := compEquiv_smul ρ hρ σ hσ b k z
+@[simp] theorem compPrincipalEquiv_toEquiv :
+    (compPrincipalEquiv (P := P) ρ hρ σ hσ).toEquiv = compEquiv ρ hρ σ hσ := (rfl)
 @[simp] theorem compHomeomorph_symm_smul (k' : K)
     (z : TotalSpace K (Extend P (σ.comp ρ) (hσ.comp hρ))) :
     (compHomeomorph (P := P) ρ hρ σ hσ).symm (op k' • z) =
@@ -638,12 +690,12 @@ noncomputable def pullbackEquiv (x : B') :
 @[simp] theorem pullbackEquiv_symm_inl (x : B') (p : P (f x)) :
     (pullbackEquiv f ρ hρ x).symm (inl (P := P) ρ hρ p) = inl (P := (f : B' → B) *ᵖ P) ρ hρ p :=
   pullbackEquiv_symm_mk f ρ hρ x p 1
-@[simp] theorem pullbackEquiv_smul (x : B') (h' : H) (z : Extend ((f : B' → B) *ᵖ P) ρ hρ x) :
+@[simp↓] theorem pullbackEquiv_smul (x : B') (h' : H) (z : Extend ((f : B' → B) *ᵖ P) ρ hρ x) :
     pullbackEquiv f ρ hρ x (op h' • z) = op h' • pullbackEquiv f ρ hρ x z := by
   obtain ⟨p, h, rfl⟩ := exists_mk z
-  rw [Pullback.smul_eq, smul_mk (P := (f : B' → B) *ᵖ P)]
+  rw [Pullback.smul_eq, op_smul_mk (P := (f : B' → B) *ᵖ P)]
   exact (pullbackEquiv_mk f ρ hρ x p (h * h')).trans <|
-    (smul_mk (P := P) ρ hρ p h h').symm.trans <|
+    (op_smul_mk (P := P) ρ hρ p h h').symm.trans <|
       congrArg (op h' • ·) (pullbackEquiv_mk f ρ hρ x p h).symm
 @[simp] theorem pullbackEquiv_symm_smul (x : B') (h' : H)
     (z : ((f : B' → B) *ᵖ (Extend P ρ hρ)) x) :
@@ -775,3 +827,65 @@ end
 end Associated
 
 end TauCeti.PrincipalBundle.Extend
+
+namespace TauCeti.PrincipalBundle.Equiv
+
+variable {G H B : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  {P P' : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)]
+  [FiberBundle G P'] [∀ b, MulAction Gᵐᵒᵖ (P' b)] [PrincipalBundle G P']
+
+/-- **Functoriality of structure-group extension under equivalences.** An equivalence
+`ψ : P ≃ P'` of principal `G`-bundles induces the equivalence of principal `H`-bundles
+`P ×_ρ H ≃ P' ×_ρ H` sending `[p, h]` to `[ψ p, h]`. -/
+noncomputable def extend (ψ : PrincipalBundle.Equiv G P P') (ρ : G →* H)
+    (hρ : Continuous ρ) :
+    PrincipalBundle.Equiv H (Extend P ρ hρ) (Extend P' ρ hρ) :=
+  Extend.principalEquivOfEquivariant ρ hρ (fun b p ↦ Extend.inl ρ hρ (ψ.toEquiv b p))
+    (fun b p g ↦ by rw [ψ.map_smul, Extend.inl_smul])
+    ((Extend.continuous_inl P' ρ hρ).comp ψ.continuous_toFun)
+
+variable (ψ : PrincipalBundle.Equiv G P P') (ρ : G →* H) (hρ : Continuous ρ)
+
+/-- The equivalence `ψ.extend ρ hρ` sends `[p, h]` to `[ψ p, h]`. -/
+@[simp]
+theorem extend_toEquiv_mk {b : B} (p : P b) (h : H) :
+    (ψ.extend ρ hρ).toEquiv b (Extend.mk ρ hρ p h) = Extend.mk ρ hρ (ψ.toEquiv b p) h := by
+  rw [extend, Extend.principalEquivOfEquivariant_toEquiv, Extend.equivOfEquivariant_mk,
+    Extend.smul_inl]
+
+/-- The equivalence `ψ.extend ρ hρ` sends `[p, 1]` to `[ψ p, 1]`. -/
+@[simp]
+theorem extend_toEquiv_inl {b : B} (p : P b) :
+    (ψ.extend ρ hρ).toEquiv b (Extend.inl ρ hρ p) = Extend.inl ρ hρ (ψ.toEquiv b p) := by
+  rw [Extend.inl_def, extend_toEquiv_mk, Extend.inl_def]
+
+/-- Extending the identity equivalence gives the identity equivalence. -/
+@[simp]
+theorem extend_refl : (refl G P).extend ρ hρ = refl H (Extend P ρ hρ) := by
+  ext b z
+  obtain ⟨p, h, rfl⟩ := Extend.exists_mk z
+  rw [extend_toEquiv_mk]
+  rfl
+
+/-- Extension is compatible with composition of equivalences. -/
+@[simp]
+theorem extend_trans {P'' : B → Type*} [TopologicalSpace (TotalSpace G P'')]
+    [∀ b, TopologicalSpace (P'' b)] [FiberBundle G P''] [∀ b, MulAction Gᵐᵒᵖ (P'' b)]
+    [PrincipalBundle G P''] (ψ' : PrincipalBundle.Equiv G P' P'') :
+    (ψ.trans ψ').extend ρ hρ = (ψ.extend ρ hρ).trans (ψ'.extend ρ hρ) := by
+  ext b z
+  obtain ⟨p, h, rfl⟩ := Extend.exists_mk z
+  simp only [trans_toEquiv, _root_.Equiv.trans_apply, extend_toEquiv_mk]
+
+/-- Extension is compatible with inverses of equivalences. -/
+@[simp]
+theorem extend_symm : ψ.symm.extend ρ hρ = (ψ.extend ρ hρ).symm := by
+  ext b z
+  obtain ⟨p, h, rfl⟩ := Extend.exists_mk z
+  rw [symm_toEquiv, _root_.Equiv.eq_symm_apply, extend_toEquiv_mk, extend_toEquiv_mk, symm_toEquiv,
+    _root_.Equiv.apply_symm_apply]
+
+end TauCeti.PrincipalBundle.Equiv

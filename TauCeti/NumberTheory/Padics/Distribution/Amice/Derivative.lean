@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.MulCoord
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mul.Coord
 
 /-!
 # The Amice transform of the transpose derivative

@@ -74,13 +74,6 @@ universe u v
 
 variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H]
 
-/-- An identity `f ▷ Z ≫ e = e'` of morphisms out of a tensor product, evaluated on a pure
-tensor. -/
-private theorem whiskerRight_comp_tmul {A B C Z : FiniteHopfModuleCat k H} {f : A ⟶ B}
-    {e : B ⊗ Z ⟶ C} {e' : A ⊗ Z ⟶ C} (h : f ▷ Z ≫ e = e') (a : A) (z : Z) :
-    e.hom.hom (tmul k H (f.hom.hom a) z) = e'.hom.hom (tmul k H a z) := by
-  rw [← h, hom_hom_comp, LinearMap.comp_apply, whiskerRight_tmul]
-
 variable (g : Hˣ) (hg : ∀ a : H, HopfAlgebra.antipode k (HopfAlgebra.antipode k a) = g * a * ↑g⁻¹)
 
 /-- If the unit `g` implements the square of the antipode, `m ↦ (φ ↦ φ(g m))` is an isomorphism

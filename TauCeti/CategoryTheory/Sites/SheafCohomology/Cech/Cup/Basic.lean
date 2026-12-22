@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The cup product on Čech complexes
@@ -349,27 +349,9 @@ theorem d_cechCup (a : (cechAlgebraComplex U F).X p) (b : (cechAlgebraComplex U 
   subst h
   refine cechCochain_ext fun k ↦ ?_
   rw [map_add, map_zsmul, cechComponent_d, cechComponent_cechCup, cechComponent_cechCup,
-    cechFace_d, cechFace_d, ← Fin.sum_congr' _ (show p + 1 + (q + 1) = p + q + 2 by omega),
-    Fin.sum_univ_add, Fin.sum_univ_castSucc (n := p + 1), Fin.sum_univ_succ (n := q + 1)]
+    cechFace_d, cechFace_d]
   simp only [cechFace_cechCup]
-  -- the faces `j ≤ p` of `a ⌣ b` are the faces of `d a`, the faces `j ≥ p + 1` those of `d b`,
-  -- and the last face of `d a` cancels the first face of `d b`
-  rw [add_mul, mul_add, smul_add, Finset.sum_mul, Finset.mul_sum, Finset.smul_sum]
-  have key {M : Type w} [AddCommGroup M] {P₁ P₂ Q₁ Q₂ X Y : M} (h₁ : P₁ = Q₁) (h₂ : P₂ = Q₂)
-      (h : X + Y = 0) : P₁ + P₂ = Q₁ + X + (Y + Q₂) := by
-    rw [h₁, h₂, add_assoc Q₁, ← add_assoc X, h, zero_add]
-  refine key (Finset.sum_congr rfl fun x _ ↦ ?_)
-    (Finset.sum_congr rfl fun x _ ↦ ?_) ?_
-  · rw [smul_mul_assoc]
-    congr 2 <;> exact cechFace_eq_of_val _ fun i ↦ by grind [Fin.val_succAbove]
-  · rw [mul_smul_comm, smul_smul, ← pow_add]
-    congr 2
-    · simp only [Fin.val_cast, Fin.val_natAdd, Fin.val_succ]
-      omega
-    all_goals exact cechFace_eq_of_val _ fun i ↦ by grind [Fin.val_succAbove]
-  · rw [Fin.val_last, Fin.val_zero, pow_zero, one_smul, pow_succ, mul_neg_one, neg_smul]
-    simp only [neg_mul, smul_mul_assoc, neg_add_eq_zero]
-    congr 2 <;> exact cechFace_eq_of_val _ fun i ↦ by grind [Fin.val_succAbove]
+  exact Fin.sum_neg_one_pow_zsmul_mul_succAbove (fun σ ↦ cechFace k σ a) (fun σ ↦ cechFace k σ b)
 
 /-- The cup product of two cocycles is a cocycle. -/
 theorem d_cechCup_eq_zero {a : (cechAlgebraComplex U F).X p} {b : (cechAlgebraComplex U F).X q}
@@ -504,18 +486,21 @@ the same index under `Q` applied to the comparison map
 theorem cechComponent_cechComplexCompIso_hom {m : ℕ} (k : Fin (m + 1) → ι)
     (c : (cechAlgebraComplex (fun i ↦ G.obj (U i)) Q).X m) :
     cechComponent (F := G.op ⋙ Q) k
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f m).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).hom.f m).hom
           c) =
       (Q.map (piComparison G fun j ↦ U (k j)).op).hom (cechComponent k c) :=
   congrArg (fun f ↦ f.hom c)
-    (cechComplexCompIso_hom_f_π G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG m k)
+    (CategoryTheory.Functor.cechComplexCompIso_hom_f_π G U (Q ⋙ forget₂ (AlgCat.{w} R)
+      (ModuleCat.{w} R)) hG m k)
 
 /-- The restrictions of the comparison `Č(G ∘ U, Q) ≅ Č(U, G.op ⋙ Q)` are the images of the
 restrictions under `Q` applied to the comparison maps of products. -/
 theorem cechFace_cechComplexCompIso_hom {m l : ℕ} (k : Fin (l + 1) → ι)
     (σ : Fin (m + 1) → Fin (l + 1)) (c : (cechAlgebraComplex (fun i ↦ G.obj (U i)) Q).X m) :
     cechFace (F := G.op ⋙ Q) k σ
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f m).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).hom.f m).hom
           c) =
       (Q.map (piComparison G fun j ↦ U (k j)).op).hom (cechFace k σ c) := by
   have : piComparison G (fun j ↦ U (k j)) ≫
@@ -532,12 +517,15 @@ the products of members preserves cup products. -/
 theorem cechComplexCompIso_hom_cechCup
     (a : (cechAlgebraComplex (fun i ↦ G.obj (U i)) Q).X p)
     (b : (cechAlgebraComplex (fun i ↦ G.obj (U i)) Q).X q) :
-    ((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f n).hom
+    ((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w}
+      R)) hG).hom.f n).hom
         (cechCup p q n h a b) =
       cechCup (U := U) (F := G.op ⋙ Q) p q n h
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f p).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).hom.f p).hom
           a)
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f q).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).hom.f q).hom
           b) := by
   refine cechCochain_ext (U := U) (F := G.op ⋙ Q) fun k ↦ ?_
   rw [cechComponent_cechComplexCompIso_hom, cechComponent_cechCup, cechComponent_cechCup, map_mul,
@@ -546,14 +534,18 @@ theorem cechComplexCompIso_hom_cechCup
 /-- The inverse comparison `Č(U, G.op ⋙ Q) ≅ Č(G ∘ U, Q)` preserves cup products. -/
 theorem cechComplexCompIso_inv_cechCup (a : (cechAlgebraComplex U (G.op ⋙ Q)).X p)
     (b : (cechAlgebraComplex U (G.op ⋙ Q)).X q) :
-    ((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).inv.f n).hom
+    ((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w}
+      R)) hG).inv.f n).hom
         (cechCup p q n h a b) =
       cechCup p q n h
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).inv.f p).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).inv.f p).hom
           a)
-        (((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).inv.f q).hom
+        (((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+          (ModuleCat.{w} R)) hG).inv.f q).hom
           b) := by
-  let e := cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG
+  let e := CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R)
+    (ModuleCat.{w} R)) hG
   have he (m : ℕ) (x) : (e.hom.f m).hom ((e.inv.f m).hom x) = x :=
     (HomologicalComplex.Hom.isoApp e m).inv_hom_id_apply x
   have he' (x) : (e.inv.f n).hom ((e.hom.f n).hom x) = x :=
@@ -564,7 +556,8 @@ theorem cechComplexCompIso_inv_cechCup (a : (cechAlgebraComplex U (G.op ⋙ Q)).
 /-- The comparison `Č(G ∘ U, Q) ≅ Č(U, G.op ⋙ Q)` of Čech complexes preserves the unit cochain. -/
 @[simp]
 theorem cechComplexCompIso_hom_cechOne :
-    ((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).hom.f 0).hom
+    ((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w}
+      R)) hG).hom.f 0).hom
         (cechOne (fun i ↦ G.obj (U i)) Q) =
       cechOne U (G.op ⋙ Q) :=
   cechCochain_ext (U := U) (F := G.op ⋙ Q) fun k ↦ by
@@ -574,7 +567,8 @@ theorem cechComplexCompIso_hom_cechOne :
 /-- The inverse comparison `Č(U, G.op ⋙ Q) ≅ Č(G ∘ U, Q)` preserves the unit cochain. -/
 @[simp]
 theorem cechComplexCompIso_inv_cechOne :
-    ((cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)) hG).inv.f 0).hom
+    ((CategoryTheory.Functor.cechComplexCompIso G U (Q ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w}
+      R)) hG).inv.f 0).hom
         (cechOne U (G.op ⋙ Q)) =
       cechOne (fun i ↦ G.obj (U i)) Q := by
   rw [← cechComplexCompIso_hom_cechOne G hG]

@@ -63,7 +63,7 @@ theorem cycleBaseChangeEquiv_tmul_eq (r : R) (c : (Γ.incidenceBoundary O ℤ).k
   rw [cycleChordCoordinates_apply, ← hF.cycleEquiv_apply, hcoord]
   rw [Module.Basis.baseChange_repr_tmul]
   simp only [IsSpanningForest.cycleBasis_repr, cycleChordCoordinates_apply,
-    map_smul, Finsupp.smul_apply, Finsupp.mapRange_apply,
+    map_smul, smul_apply, Finsupp.mapRange_apply,
     smul_eq_mul, zsmul_eq_mul]
   exact Int.cast_commute _ _
 

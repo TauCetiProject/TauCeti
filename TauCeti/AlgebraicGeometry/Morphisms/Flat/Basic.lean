@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
@@ -32,6 +33,8 @@ the generic fibre.
 ## Main results
 
 * `TauCeti.flat_respectsIso`: flat morphisms of schemes respect isomorphisms.
+* `TauCeti.flat_specAlgebraMap`, `TauCeti.surjective_specAlgebraMap`: if `S` is flat, resp.
+  faithfully flat, over `R`, then `Spec S ⟶ Spec R` is flat, resp. surjective.
 * `AlgebraicGeometry.Scheme.Hom.flat_restrict_iff`: the stalk criterion for flatness of a
   restriction.
 * `AlgebraicGeometry.flat_stalkMap_iff`: on affine opens `x ∈ V ⊆ f⁻¹ U`, the stalk map at `x` is
@@ -66,6 +69,17 @@ instance flat_respectsIso :
     MorphismProperty.RespectsIso (@Flat : MorphismProperty Scheme.{u}) :=
   MorphismProperty.respectsIso_of_isStableUnderComposition
     (fun _ _ f (_ : IsIso f) ↦ inferInstance)
+
+/-- If `S` is flat over `R`, then `Spec S ⟶ Spec R` is flat. -/
+instance flat_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Module.Flat R S] : Flat (Spec.algebraMap R S) :=
+  HasRingHomProperty.Spec_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+
+/-- If `S` is faithfully flat over `R`, then `Spec S ⟶ Spec R` is surjective. -/
+instance surjective_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] : Surjective (Spec.algebraMap R S) :=
+  ((flat_and_surjective_SpecMap_iff _).mpr
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
 
 /-- A flat morphism between irreducible schemes sends the generic point to the generic point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -156,5 +170,10 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
   Flat.of_stalkMap f fun x ↦ by
     obtain ⟨x', rfl⟩ := g.surjective x
     exact g.flat_stalkMap_of_comp f x' (Flat.stalkMap g x') (Flat.stalkMap (g ≫ f) x')
+
+/-- Every power of a flat endomorphism is flat. -/
+instance Flat.pow_asHom {X : Scheme} (f : End X) [Flat f.asHom] (n : ℕ) :
+    Flat (f ^ n).asHom :=
+  MorphismProperty.pow_asHom_mem @Flat f inferInstance n
 
 end AlgebraicGeometry

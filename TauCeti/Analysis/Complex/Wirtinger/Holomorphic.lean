@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
+public import Mathlib.Analysis.RCLike.Extend
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
@@ -29,11 +30,16 @@ that is locally a `Cⁿ` function plus a holomorphic one is `Cⁿ` with the same
 derivatives (`TauCeti.contDiffOn_and_conjWirtingerDeriv_eq_of_locally_eq_add`). This glues the
 local solutions in exhaustion proofs of the `\bar∂`-lemma.
 
-These statements connect the real differential and its type decomposition with holomorphy. In
-particular, two functions of one complex variable, continuous on the closure of an open set and real
-differentiable on it, with the same conjugate Wirtinger derivative there, differ by a function
-holomorphic on the set and continuous on its closure
+These statements connect the real differential and its type decomposition with holomorphy. Two
+real-differentiable functions on an open subset of `ℂ` with the same conjugate Wirtinger derivative
+differ by a holomorphic function (`TauCeti.differentiableOn_sub_of_conjWirtingerDeriv_eq`); if
+they are also continuous on the closure, so is their difference
 (`TauCeti.diffContOnCl_sub_of_conjWirtingerDeriv_eq`).
+
+A field `θ : ℂ → StrongDual ℝ W` of real covectors satisfying the Cauchy–Riemann equation
+`∂θ/∂x + (∂θ/∂y) ∘ i = 0` has holomorphic complex-linear extensions: for every vector `v`, the map
+`w ↦ θ(w) v - i θ(w) (i v)` given by `StrongDual.extendRCLike` is holomorphic
+(`TauCeti.differentiableAt_extendRCLike_apply`).
 
 ## References
 
@@ -106,6 +112,18 @@ theorem contDiffOn_and_conjWirtingerDeriv_eq_of_locally_eq_add {ι : Type*} {n :
         (hKz.restrictScalars ℝ), add_apply, hKz.conjWirtingerDeriv_eq_zero, zero_apply,
       add_zero, haf z hzO j]
 
+/-- Two real-differentiable functions on an open set `U ⊆ ℂ` with the same `∂/∂(conj z)` on `U`
+differ by a function holomorphic on `U`. -/
+theorem differentiableOn_sub_of_conjWirtingerDeriv_eq {U : Set ℂ} {u₁ u₂ : ℂ → W} (hU : IsOpen U)
+    (hd₁ : DifferentiableOn ℝ u₁ U) (hd₂ : DifferentiableOn ℝ u₂ U)
+    (heq : ∀ z ∈ U, conjWirtingerDeriv u₁ z 1 = conjWirtingerDeriv u₂ z 1) :
+    DifferentiableOn ℂ (u₁ - u₂) U := fun z hz ↦ by
+  have h₁ := (hd₁ z hz).differentiableAt (hU.mem_nhds hz)
+  have h₂ := (hd₂ z hz).differentiableAt (hU.mem_nhds hz)
+  refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero (h₁.sub h₂)).mpr
+    ?_).differentiableWithinAt
+  rw [conjWirtingerDeriv_sub h₁ h₂, sub_apply, heq z hz, sub_self]
+
 /-- Two functions, continuous on the closure of an open set `U ⊆ ℂ` and real differentiable on
 `U`, with the same `∂/∂(conj z)` on `U`, differ by a function holomorphic on `U` and continuous on
 its closure. -/
@@ -113,12 +131,32 @@ theorem diffContOnCl_sub_of_conjWirtingerDeriv_eq {U : Set ℂ} {u₁ u₂ : ℂ
     (hc₁ : ContinuousOn u₁ (closure U)) (hc₂ : ContinuousOn u₂ (closure U))
     (hd₁ : DifferentiableOn ℝ u₁ U) (hd₂ : DifferentiableOn ℝ u₂ U)
     (heq : ∀ z ∈ U, conjWirtingerDeriv u₁ z 1 = conjWirtingerDeriv u₂ z 1) :
-    DiffContOnCl ℂ (u₁ - u₂) U := by
-  refine ⟨fun z hz ↦ ?_, hc₁.sub hc₂⟩
-  have h₁ := (hd₁ z hz).differentiableAt (hU.mem_nhds hz)
-  have h₂ := (hd₂ z hz).differentiableAt (hU.mem_nhds hz)
-  refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero (h₁.sub h₂)).mpr
-    ?_).differentiableWithinAt
-  rw [conjWirtingerDeriv_sub h₁ h₂, sub_apply, heq z hz, sub_self]
+    DiffContOnCl ℂ (u₁ - u₂) U :=
+  ⟨differentiableOn_sub_of_conjWirtingerDeriv_eq hU hd₁ hd₂ heq, hc₁.sub hc₂⟩
+
+/-- **Complex-linear extensions of a Cauchy–Riemann covector field are holomorphic.** Let
+`θ : ℂ → StrongDual ℝ W` be a field of real covectors on a complex normed space `W`, real
+differentiable at `w`, satisfying `∂θ/∂x + (∂θ/∂y) ∘ i = 0` at `w`. Then for every vector `v`, the
+value at `v` of the complex-linear extension of `θ` (`StrongDual.extendRCLike`),
+`θ(w) v - i θ(w) (i v)`, is complex differentiable at `w`. -/
+theorem differentiableAt_extendRCLike_apply {θ : ℂ → StrongDual ℝ W} {w : ℂ}
+    (hθ : DifferentiableAt ℝ θ w)
+    (hcr : ∀ u, fderiv ℝ θ w 1 u + fderiv ℝ θ w I (I • u) = 0) (v : W) :
+    DifferentiableAt ℂ (fun w ↦ (θ w).extendRCLike (𝕜 := ℂ) v) w := by
+  simp only [StrongDual.extendRCLike_apply]
+  have hev (u : W) : HasFDerivAt (fun w : ℂ ↦ ((θ w u : ℝ) : ℂ))
+      (ofRealCLM.comp ((ContinuousLinearMap.apply ℝ ℝ u).comp (fderiv ℝ θ w))) w :=
+    ofRealCLM.hasFDerivAt.comp w
+      ((ContinuousLinearMap.apply ℝ ℝ u).hasFDerivAt.comp w hθ.hasFDerivAt)
+  have hφ := (hev v).sub ((hev (I • v)).const_mul I)
+  refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero hφ.differentiableAt).2 ?_
+  rw [conjWirtingerDeriv_apply, hφ.fderiv]
+  -- The real and imaginary parts are the Cauchy–Riemann equation at `v` and at `i v`.
+  have h₁ := hcr v
+  have h₂ := hcr (I • v)
+  rw [smul_smul, I_mul_I, neg_one_smul, map_neg] at h₂
+  simp only [sub_apply, ContinuousLinearMap.coe_comp, Function.comp_apply, FunLike.coe_smul,
+    Pi.smul_apply, mul_one, ContinuousLinearMap.apply_apply, ofRealCLM_apply, smul_eq_mul]
+  apply Complex.ext <;> simp <;> linarith
 
 end TauCeti

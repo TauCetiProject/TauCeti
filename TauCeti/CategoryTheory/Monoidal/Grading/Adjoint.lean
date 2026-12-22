@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
-public import TauCeti.CategoryTheory.Semisimple.Monoidal
+public import TauCeti.CategoryTheory.Semisimple.Monoidal.Basic
 public import TauCeti.CategoryTheory.Semisimple.Rigid
 
 /-!
@@ -87,7 +87,8 @@ namespace AdjointGrading
 
 /-! ### Simple constituents in a finite semisimple category
 
-The lemmas below restate the general facts of `TauCeti/CategoryTheory/Semisimple/Monoidal.lean`
+The lemmas below restate the general facts of
+`TauCeti/CategoryTheory/Semisimple/Monoidal/Basic.lean`
 and `TauCeti/CategoryTheory/Semisimple/Rigid.lean` for the predicate `Occurs` and for simple
 classes. -/
 

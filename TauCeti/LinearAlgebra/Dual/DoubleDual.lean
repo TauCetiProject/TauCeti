@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Localization.FractionRing
 
 import Mathlib.Algebra.Module.LocalizedModule.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Localization.Integer
+import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # The universal property of the double dual
@@ -28,13 +33,33 @@ nonzero points of `M` (`TauCeti.Module.Dual.injective_eval_iff`), and over any i
 this holds for every finitely generated torsion-free `R`-module
 (`TauCeti.Module.Dual.injective_eval_of_finite`), obtained by clearing denominators of a
 `FractionRing R`-linear functional on the localized module across a finite generating set.
+Applied to a domain quotient `S ⧸ q` with `q` lying over `0`, this gives every finite algebra `S`
+with injective structure map over an integral domain `R` an `R`-linear functional `S → R` that is
+nonzero at `1` (`TauCeti.exists_linearMap_map_one_ne_zero_of_injective`).
+Combined with base change to `k`, the same separation property shows that along a ring
+homomorphism `f : S →+* k` compatible with `[Algebra S k]` (`algebraMap S k = f`), for a finite
+`S`-module `M`, the existence of a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` implies
+the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
+(`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
 
 ## Main declarations
 
 * `TauCeti.Module.Dual.injective_eval_iff`: `Module.Dual.eval R M` is injective if and only if every
   nonzero element of `M` is not killed by some `R`-linear functional.
+* `TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero`: over an integral domain `R`, the
+  linear maps into the fraction field separate the points of every torsion-free module.
 * `TauCeti.Module.Dual.injective_eval_of_finite`: over any integral domain `R`, a finitely
   generated torsion-free `R`-module has injective double-dual evaluation.
+* `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: over an integral domain, if `P ⧸ L` is
+  finite and every functional on `P` vanishing on `L` is zero, then `P ⧸ L` is torsion.
+* `TauCeti.exists_linearMap_map_one_ne_zero_of_injective`: a finite algebra with injective
+  structure map over an integral domain has a functional to the base that is nonzero at `1`.
+* `TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional`: over a field, double-dual evaluation
+  is surjective exactly in finite dimension.
+* `RingHom.exists_semilinearMap_ne_zero_of_fractionRing`: for `f : S →+* k` into an integral domain
+  `k` compatible with `[Algebra S k]` (`algebraMap S k = f`) on a finite `S`-module `M`, the
+  existence of a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` implies the existence of a
+  nonzero `f`-semilinear functional into `k`.
 * `TauCeti.Module.Dual.evalHomEquiv`: precomposition with evaluation is a linear equivalence on maps
   to a reflexive target, provided the dual of the source is reflexive.
 -/
@@ -44,6 +69,14 @@ public section
 open Module Module.Dual
 
 namespace TauCeti.Module.Dual
+
+/-- Over a field, evaluation into the algebraic bidual is surjective exactly in finite dimension.
+The converse to finite-dimensional reflexivity is `Module.instFiniteDimensionalOfIsReflexive`. -/
+theorem surjective_eval_iff_finiteDimensional (k V : Type*) [Field k] [AddCommGroup V]
+    [Module k V] : Function.Surjective (eval k V) ↔ FiniteDimensional k V := by
+  refine ⟨fun hs ↦ ?_, fun _ ↦ (bijective_dual_eval k V).2⟩
+  let _ : IsReflexive k V := ⟨eval_apply_injective k, hs⟩
+  exact instFiniteDimensionalOfIsReflexive k V
 
 /-- The canonical evaluation map `Module.Dual.eval R M` into the double dual is injective if and
 only if `Module.Dual R M` separates nonzero points of `M`. -/
@@ -59,6 +92,20 @@ theorem injective_eval_iff {R : Type*} {M : Type*} [CommSemiring R] [AddCommGrou
     obtain ⟨φ, hφ⟩ := h x hx0
     exact hφ (by simpa using LinearMap.congr_fun hx φ)
 
+/-- **Functionals with values in the fraction field separate points.** Over an integral domain `R`,
+a nonzero element of a torsion-free module is not killed by some `R`-linear map into the fraction
+field. No finiteness is assumed. -/
+theorem exists_linearMap_fractionRing_ne_zero {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] {x : M} (hx : x ≠ 0) :
+    ∃ l : M →ₗ[R] FractionRing R, l x ≠ 0 := by
+  let f := LocalizedModule.mkLinearMap (nonZeroDivisors R) M
+  have hf : Function.Injective f :=
+    (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) f).mpr fun c ↦
+      (IsRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)).isSMulRegular
+  obtain ⟨ψ, hψ⟩ :=
+    Module.Projective.exists_dual_ne_zero (FractionRing R) ((map_ne_zero_iff f hf).mpr hx)
+  exact ⟨(ψ.restrictScalars R).comp f, hψ⟩
+
 /-- Over an integral domain `R`, `Module.Dual.eval R M` is injective for any finitely generated
 torsion-free `R`-module `M` (without requiring `IsNoetherianRing R`). -/
 theorem injective_eval_of_finite {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M]
@@ -66,30 +113,25 @@ theorem injective_eval_of_finite {R M : Type*} [CommRing R] [IsDomain R] [AddCom
     Function.Injective (Module.Dual.eval R M) := by
   classical
   let K := FractionRing R
-  let V := LocalizedModule (nonZeroDivisors R) M
-  let f : M →ₗ[R] V := LocalizedModule.mkLinearMap (nonZeroDivisors R) M
-  have hf : Function.Injective f :=
-    (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) f).mpr fun c ↦
-      (IsRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)).isSMulRegular
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   refine injective_eval_iff.mpr fun x hx ↦ ?_
-  obtain ⟨ψ, hψx⟩ := Module.Projective.exists_dual_ne_zero K ((map_ne_zero_iff f hf).mpr hx)
+  obtain ⟨l, hlx⟩ := exists_linearMap_fractionRing_ne_zero (R := R) hx
   obtain ⟨d, hd⟩ :=
-    IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) (fun y : s ↦ ψ (f y.val))
-  have hmem : ∀ m : M, (d : R) • ψ (f m) ∈ LinearMap.range (Algebra.linearMap R K) := by
+    IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) (fun y : s ↦ l y.val)
+  have hmem : ∀ m : M, (d : R) • l m ∈ LinearMap.range (Algebra.linearMap R K) := by
     suffices ⊤ ≤ (LinearMap.range (Algebra.linearMap R K)).comap
-        ((d : R) • (ψ.restrictScalars R).comp f) from fun m ↦ this trivial
+        ((d : R) • l) from fun m ↦ this trivial
     rw [← hs, Submodule.span_le]
     exact fun m hm ↦ hd ⟨m, hm⟩
   let φ : Module.Dual R M :=
-    ((d : R) • (ψ.restrictScalars R).comp f).codRestrictOfInjective
+    ((d : R) • l).codRestrictOfInjective
       (Algebra.linearMap R K) (IsFractionRing.injective R K) hmem
   refine ⟨φ, fun hφ0 ↦ ?_⟩
-  have hmap : algebraMap R K (φ x) = algebraMap R K (d : R) * ψ (f x) := by
+  have hmap : algebraMap R K (φ x) = algebraMap R K (d : R) * l x := by
     simpa [φ, Algebra.smul_def] using
-      LinearMap.codRestrictOfInjective_comp_apply ((d : R) • (ψ.restrictScalars R).comp f)
+      LinearMap.codRestrictOfInjective_comp_apply ((d : R) • l)
         (Algebra.linearMap R K) (IsFractionRing.injective R K) hmem x
-  exact mul_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property) hψx
+  exact mul_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property) hlx
     (by rwa [hφ0, map_zero, eq_comm] at hmap)
 
 universe u v w
@@ -151,3 +193,76 @@ theorem existsUnique_comp_eval_eq (f : M →ₗ[R] N) :
   (evalHomEquiv R M N).toEquiv.bijective.existsUnique f
 
 end TauCeti.Module.Dual
+
+namespace TauCeti
+
+/-- A finite algebra `S` with injective structure map over a domain `A` has an `A`-linear
+functional `S → A` that does not vanish at `1`. -/
+theorem exists_linearMap_map_one_ne_zero_of_injective {A S : Type*} [CommRing A] [IsDomain A]
+    [CommRing S] [Algebra A S] [Module.Finite A S] (hinj : Function.Injective (algebraMap A S)) :
+    ∃ l : S →ₗ[A] A, l 1 ≠ 0 := by
+  -- Pass to a domain quotient `S ⧸ q` into which `A` embeds, which is torsion-free over `A`.
+  obtain ⟨q, hq, hinj'⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective hinj
+  have : Module.IsTorsionFree A (S ⧸ q) := Module.isTorsionFree_iff_algebraMap_injective.2 hinj'
+  have : Nontrivial (S ⧸ q) := Ideal.Quotient.nontrivial_iff.2 hq.ne_top
+  obtain ⟨l, hl⟩ := Module.Dual.injective_eval_iff.1
+    (Module.Dual.injective_eval_of_finite (R := A) (M := S ⧸ q)) 1 one_ne_zero
+  exact ⟨l ∘ₗ (Ideal.Quotient.mkₐ A q).toLinearMap, by simpa using hl⟩
+
+end TauCeti
+
+namespace Submodule
+
+/-- For a submodule `L` of a module `P` over a domain with `P ⧸ L` finite, if every functional
+vanishing on `L` is zero, then `P ⧸ L` is torsion. -/
+theorem isTorsion_quotient_of_forall_dual_eq_zero {R P : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup P] [Module R P] {L : Submodule R P} [Module.Finite R (P ⧸ L)]
+    (h : ∀ φ : Module.Dual R P, (∀ x ∈ L, φ x = 0) → φ = 0) : Module.IsTorsion R (P ⧸ L) := by
+  intro q
+  by_contra hq
+  let T := torsion R (P ⧸ L)
+  have hqT : T.mkQ q ≠ 0 := by
+    rwa [Ne, mkQ_apply, Quotient.mk_eq_zero, mem_torsion_iff]
+  obtain ⟨ψ, hψ⟩ := TauCeti.Module.Dual.injective_eval_iff.1
+    (TauCeti.Module.Dual.injective_eval_of_finite (R := R)) _ hqT
+  have h0 := h (ψ ∘ₗ T.mkQ ∘ₗ L.mkQ) fun x hx => by simp [(Quotient.mk_eq_zero L).2 hx]
+  obtain ⟨c, rfl⟩ := L.mkQ_surjective q
+  exact hψ (by simpa using congr($h0 c))
+
+end Submodule
+
+namespace RingHom
+
+/-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` compatible with
+`[Algebra S k]` (`hf : algebraMap S k = f`), and a nonzero `S`-linear functional
+`M →ₗ[S] FractionRing k` on a finite `S`-module `M`, there exists a nonzero `f`-semilinear
+functional `M →ₛₗ[f] k`. -/
+theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] [CommRing k]
+    [IsDomain k] (f : S →+* k) [Algebra S k] (hf : algebraMap S k = f)
+    {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]
+    (l : M →ₗ[S] FractionRing k) (hl : l ≠ 0) :
+    ∃ l₀ : M →ₛₗ[f] k, l₀ ≠ 0 := by
+  have hs1 (s : S) : s • (1 : k) = f s := by
+    rw [Algebra.smul_def, mul_one, hf]
+  let L : TensorProduct S k M →ₗ[k] FractionRing k := l.liftBaseChange k
+  let R : Submodule k (FractionRing k) := LinearMap.range L
+  have : Module.Finite k R := Module.Finite.range L
+  obtain ⟨m, hm⟩ : ∃ m, l m ≠ 0 := by simpa [LinearMap.ext_iff] using hl
+  have hm_mem : l m ∈ R := ⟨1 ⊗ₜ[S] m, by simp [L]⟩
+  have hm_ne : (⟨l m, hm_mem⟩ : R) ≠ 0 := by simpa [Subtype.ext_iff] using hm
+  obtain ⟨φ, hφ⟩ :=
+    (TauCeti.Module.Dual.injective_eval_iff.mp
+      (TauCeti.Module.Dual.injective_eval_of_finite (R := k) (M := R)))
+      ⟨l m, hm_mem⟩ hm_ne
+  let ψ : M →ₛₗ[f] k :=
+    { toFun x := φ (L.rangeRestrict (1 ⊗ₜ[S] x))
+      map_add' x y := by simp [TensorProduct.tmul_add]
+      map_smul' s x := by
+        rw [← TensorProduct.smul_tmul, hs1, ← map_smul, ← map_smul]
+        simp [TensorProduct.smul_tmul'] }
+  refine ⟨ψ, fun h ↦ hφ ?_⟩
+  have hL : L.rangeRestrict (1 ⊗ₜ[S] m) = ⟨l m, hm_mem⟩ :=
+    Subtype.ext (LinearMap.liftBaseChange_one_tmul k l m)
+  simpa [ψ, hL] using DFunLike.congr_fun h m
+
+end RingHom

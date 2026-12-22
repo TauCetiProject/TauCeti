@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
 # Scalar extension of derivations
@@ -15,6 +17,9 @@ An `R`-derivation of a commutative `R`-algebra `A` extends to an `S`-derivation 
 by differentiating the second factor. The extension is linear in the derivation and is uniquely
 determined by its values on `1 ⊗ a`. This is the scalar-extension step for comparing traces of
 differentials after a coefficient extension.
+
+The iterates of the extension are the extensions of the iterates. Hence local nilpotence of a
+derivation passes to its scalar extension, and it is reflected whenever `a ↦ 1 ⊗ a` is injective.
 -/
 
 public section
@@ -61,6 +66,35 @@ theorem baseChange_tmul (D : Derivation R A A) (s : S) (a : A) :
 theorem baseChange_toLinearMap (D : Derivation R A A) :
     (D.baseChange S).toLinearMap = D.toLinearMap.baseChange S := by
   rfl
+
+/-- The iterates of the extended derivation are the scalar extensions of the iterates of the
+derivation. -/
+@[simp]
+theorem iterate_baseChange_tmul (D : Derivation R A A) (n : ℕ) (s : S) (a : A) :
+    (D.baseChange S)^[n] (s ⊗ₜ[R] a) = s ⊗ₜ[R] D^[n] a := by
+  induction n generalizing a with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ n ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply, baseChange_tmul, ih]
+
+/-- Local nilpotence of a derivation passes to its scalar extension. -/
+theorem exists_iterate_baseChange_eq_zero {D : Derivation R A A}
+    (hD : ∀ a, ∃ n, D^[n] a = 0) (x : S ⊗[R] A) : ∃ n, (D.baseChange S)^[n] x = 0 := by
+  refine exists_iterate_eq_zero_of_adjoin_eq_top ((D.baseChange S).restrictScalars R)
+    (Algebra.TensorProduct.adjoin_tmul_eq_top R S A) ?_ x
+  rintro _ ⟨s, a, rfl⟩
+  obtain ⟨n, hn⟩ := hD a
+  exact ⟨n, by rw [coe_restrictScalars, iterate_baseChange_tmul, hn, tmul_zero]⟩
+
+/-- **Local nilpotence of a derivation is invariant under scalar extension** along which
+`a ↦ 1 ⊗ a` is injective: for instance when `S` is faithfully flat over `R`, or when `A` is flat
+over `R` and `R → S` is injective, so along every extension of fields. -/
+theorem exists_iterate_baseChange_eq_zero_iff (D : Derivation R A A)
+    (hinj : Function.Injective (TensorProduct.mk R S A 1)) :
+    (∀ x : S ⊗[R] A, ∃ n, (D.baseChange S)^[n] x = 0) ↔ ∀ a, ∃ n, D^[n] a = 0 := by
+  refine ⟨fun hD a ↦ ?_, exists_iterate_baseChange_eq_zero⟩
+  obtain ⟨n, hn⟩ := hD (1 ⊗ₜ[R] a)
+  rw [iterate_baseChange_tmul] at hn
+  exact ⟨n, hinj (by simpa using hn)⟩
 
 /-- An `S`-derivation of `S ⊗[R] A` is determined by its values on the right factor. -/
 @[ext]

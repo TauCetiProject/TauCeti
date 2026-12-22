@@ -17,6 +17,7 @@ A ring homomorphism into a nontrivial semiring sends a monic polynomial of degre
 monic polynomial of degree `n`. Over a nontrivial ring, `X ^ n - a` is monic of degree `n` for
 every `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
 `n`, and so does the remainder of any polynomial on division by a monic polynomial of degree `n`.
+Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`.
 -/
 
 public section
@@ -47,5 +48,11 @@ theorem IsMonicOfDegree.degree_modByMonic_lt {R : Type*} [Ring R] {q : R[X]} {n 
   nontriviality R
   simpa [degree_eq_natDegree hq.ne_zero, hq.natDegree_eq] using
     Polynomial.degree_modByMonic_lt p hq.monic
+
+/-- Multiplying a monic polynomial `g` by `(X - r) ^ n` raises its degree by `n`. -/
+theorem Monic.natDegree_X_sub_C_pow_mul {R : Type*} [Ring R] [Nontrivial R] {g : R[X]}
+    (hg : g.Monic) (r : R) (n : ℕ) : ((X - C r) ^ n * g).natDegree = g.natDegree + n := by
+  rw [((monic_X_sub_C r).pow n).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
+    natDegree_X_sub_C, mul_one, add_comm]
 
 end Polynomial

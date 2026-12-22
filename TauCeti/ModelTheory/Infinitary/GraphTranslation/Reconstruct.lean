@@ -328,6 +328,17 @@ theorem BoundedFormulaInf.realize_relationalize_reconstructStructure {α : Type*
     cases hS
     exact (graphExpansion_reconstructStructure_relMap_graph hM (hφ hg) ys).symm
 
+/-- **Reconstruction preserves the translation of sentences.** On a model of the graph axioms of
+`F`, the translation of a sentence whose function symbols lie in `F` is realized exactly when the
+sentence is realized in the reconstruction. -/
+theorem Sentenceω.realize_relationalize_reconstructStructure (φ : L.Sentenceω)
+    (hM : (graphAxioms F).Model M) (hφ : φ.functionsIn ⊆ F) :
+    SentenceInf.Realize φ.relationalize M ↔
+      @SentenceInf.Realize L ℕ φ M (reconstructStructure L M) := by
+  let := reconstructStructure L M
+  rw [SentenceInf.realize_def, FormulaInf.realize_def, SentenceInf.realize_def,
+    FormulaInf.realize_def, BoundedFormulaInf.realize_relationalize_reconstructStructure φ hM hφ]
+
 /-- **Round trip.** Reconstructing the graph expansion of an `L`-structure gives back the
 structure. -/
 @[simp]

@@ -6,7 +6,6 @@ Authors: Chris Birkbeck
 module
 
 public import TauCeti.RingTheory.Huber.Basic
-public import TauCeti.RingTheory.Valuation.LtAddSubgroup
 public import TauCeti.RingTheory.Valuation.Continuous.Basic
 
 /-!
@@ -28,12 +27,14 @@ Mathlib's `Valuation.ltAddSubgroup` packages a sublevel set as an additive subgr
 indexed by `Γ₀ˣ` and so forces a `LinearOrderedCommGroupWithZero` codomain. `IsContinuous` is
 stated over a `LinearOrderedCommMonoidWithZero`, matching Mathlib's `Valuation`, and this
 criterion is stated over one too — the strict triangle inequality needs no inverses. The
-subgroup used below is therefore `Valuation.ltAddSubgroupOfNeZero`, the analogue of
-Mathlib's construction at the weaker codomain, rather than Mathlib's own.
+subgroup used is therefore `Valuation.ltAddSubgroupOfNeZero`, the analogue of Mathlib's
+construction at the weaker codomain, rather than Mathlib's own.
 
-Only separate continuity of addition is required on the domain: a subgroup containing an open
-subgroup is open because translation by each fixed element is continuous. No continuity of
-multiplication or joint continuity of addition is used.
+The criterion is the instance, for the ideal-of-definition basis, of the general test against a
+basis of neighbourhoods of `0` (`Valuation.isContinuous_iff_of_hasBasis_nhds_zero`). Only separate
+continuity of addition is required on the domain: a subgroup that is a neighbourhood of `0` is
+open because translation by each fixed element is continuous. No continuity of multiplication or
+joint continuity of addition is used.
 
 ## Main results
 
@@ -65,21 +66,13 @@ ideal of definition.
 
 The `b` with `v b = 0` are excluded because `{a | v a < 0}` is empty, hence not a subgroup;
 `Valuation.isContinuous_iff_forall_ne_zero` shows they cost nothing. Only separate continuity of
-addition is needed, to translate the neighbourhood of zero throughout the sublevel subgroup. -/
+addition is needed, to translate the neighbourhood of zero throughout the sublevel subgroup; this
+is `Valuation.isContinuous_iff_of_hasBasis_nhds_zero` for the basis
+`TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero`. -/
 theorem isContinuous_iff_forall_exists_idealImage_subset (P : PairOfDefinition A)
     (v : Valuation A Γ₀) :
     v.IsContinuous ↔
       ∀ b : A, v b ≠ 0 → ∃ n : ℕ, (P.idealImage n : Set A) ⊆ {a : A | v a < v b} := by
-  rw [Valuation.isContinuous_iff_forall_ne_zero]
-  refine ⟨fun h b hb ↦ ?_, fun h b hb ↦ ?_⟩
-  · obtain ⟨n, -, hn⟩ := P.hasBasis_nhds_zero.mem_iff.mp
-      ((h b hb).mem_nhds (by simpa using pos_iff_ne_zero.mpr hb))
-    exact ⟨n, hn⟩
-  · obtain ⟨n, hn⟩ := h b hb
-    -- the sublevel set is an additive subgroup, by the strict triangle inequality
-    have hopen := AddSubgroup.isOpen_mono (H₁ := P.idealImage n)
-      (H₂ := v.ltAddSubgroupOfNeZero hb)
-      (fun x hx ↦ (Valuation.mem_ltAddSubgroupOfNeZero hb).mpr (hn hx)) (P.isOpen_idealImage n)
-    rwa [Valuation.coe_ltAddSubgroupOfNeZero] at hopen
+  simp only [Valuation.isContinuous_iff_of_hasBasis_nhds_zero P.hasBasis_nhds_zero, true_and]
 
 end TauCeti.Huber.PairOfDefinition

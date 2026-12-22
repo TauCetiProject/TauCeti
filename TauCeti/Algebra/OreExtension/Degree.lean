@@ -17,7 +17,8 @@ The degree filtration of an Ore extension is preserved by multiplication. At the
 the skew derivation contributes nothing: the coefficient of degree `m + n` in a product with
 degree bounds `m` and `n` is `coeff p m * σ^[m] (coeff q n)`. Consequently an Ore extension
 over a semiring without zero divisors has no zero divisors when its coefficient endomorphism is
-injective. This is the leading-term calculation used in iterated Ore presentations.
+injective; in particular an Ore extension of a division ring is a domain. This is the leading-term
+calculation used in iterated Ore presentations, and in division with remainder.
 
 The convention `natDegree 0 = 0` agrees with ordinary polynomials.
 
@@ -117,6 +118,17 @@ theorem leadingCoeff_eq_zero {p : OreExtension σ δ} : p.leadingCoeff = 0 ↔ p
 @[simp]
 theorem leadingCoeff_zero : leadingCoeff (0 : OreExtension σ δ) = 0 :=
   leadingCoeff_eq_zero.mpr rfl
+
+/-- An Ore polynomial is zero or of degree less than `n` exactly when its coefficients vanish in
+degrees `n` and above. -/
+theorem eq_zero_or_natDegree_lt_iff {p : OreExtension σ δ} {n : ℕ} :
+    p = 0 ∨ p.natDegree < n ↔ ∀ i, n ≤ i → coeff p i = 0 := by
+  refine ⟨?_, fun h ↦ or_iff_not_imp_left.mpr fun hp ↦ lt_of_not_ge fun hn ↦ hp ?_⟩
+  · rintro (rfl | hp) i hi
+    · exact coeff_zero i
+    · exact coeff_eq_zero_of_natDegree_lt (hp.trans_le hi)
+  · rw [← leadingCoeff_eq_zero, leadingCoeff_def]
+    exact h _ hn
 
 /-- The leading coefficient of a monomial is its coefficient, including the zero monomial. -/
 @[simp]
@@ -230,9 +242,40 @@ theorem coeff_mul_degree_add_degree (p q : OreExtension σ δ) :
       p.leadingCoeff * (σ : R → R)^[p.natDegree] q.leadingCoeff :=
   coeff_mul_add_eq_of_natDegree_le le_rfl le_rfl
 
+/-- An Ore polynomial with no coefficients in degrees `n` and above is the sum of its monomials of
+degree less than `n`. -/
+theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n ≤ i → coeff B i = 0) :
+    B = ∑ i : Fin n, monomial (i : ℕ) (coeff B i) := by
+  ext j
+  rw [finsetSum_coeff]
+  simp only [coeff_monomial]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i = j then coeff B i else 0), Finset.sum_ite_eq']
+  split_ifs with hj
+  · rfl
+  · exact hB j (by simpa using hj)
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors R]
+
+/-- Left multiplication by a nonzero constant preserves the natural degree. -/
+theorem natDegree_C_mul {a : R} {p : OreExtension σ δ} (ha : a ≠ 0) :
+    (C a * p).natDegree = p.natDegree := by
+  refine (natDegree_le_iff.mpr fun i hi ↦ ?_).antisymm ?_
+  · rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt hi, mul_zero]
+  · by_cases hp : p = 0
+    · simp [hp]
+    refine le_natDegree_of_ne_zero ?_
+    rw [coeff_C_mul]
+    exact mul_ne_zero ha (leadingCoeff_eq_zero.not.mpr hp)
+
+/-- Left multiplication by a constant multiplies the leading coefficient on the left. -/
+@[simp]
+theorem leadingCoeff_C_mul (a : R) (p : OreExtension σ δ) :
+    (C a * p).leadingCoeff = a * p.leadingCoeff := by
+  by_cases ha : a = 0
+  · simp [ha]
+  rw [leadingCoeff_def, natDegree_C_mul ha, coeff_C_mul, leadingCoeff_def]
 
 /-- An Ore product has additive natural degree if both factors are nonzero and the coefficient
 endomorphism is injective. -/
@@ -274,5 +317,32 @@ theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
     IsDomain (OreExtension τ ε) := by
   let := noZeroDivisors (δ := ε) hτ
   exact NoZeroDivisors.to_isDomain _
+
+section Ring
+
+variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- Two Ore polynomials of the same natural degree and leading coefficient differ by zero or by a
+polynomial of smaller natural degree. -/
+theorem sub_eq_zero_or_natDegree_sub_lt {p q : OreExtension τ ε}
+    (h : p.natDegree = q.natDegree) (hl : p.leadingCoeff = q.leadingCoeff) :
+    p - q = 0 ∨ (p - q).natDegree < p.natDegree := by
+  refine eq_zero_or_natDegree_lt_iff.mpr fun i hi ↦ ?_
+  obtain rfl | hi := hi.eq_or_lt
+  · simpa [coeff_sub, sub_eq_zero, leadingCoeff_def, h] using hl
+  · rw [coeff_sub, coeff_eq_zero_of_natDegree_lt hi, coeff_eq_zero_of_natDegree_lt (h ▸ hi),
+      sub_self]
+
+end Ring
+
+section DivisionRing
+
+variable {S : Type*} [DivisionRing S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- An Ore extension of a division ring is a domain: the twist of a division ring is injective. -/
+instance : IsDomain (OreExtension τ ε) :=
+  isDomain τ.toRingHom.injective
+
+end DivisionRing
 
 end TauCeti.OreExtension

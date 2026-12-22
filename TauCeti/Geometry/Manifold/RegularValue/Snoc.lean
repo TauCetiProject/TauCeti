@@ -63,7 +63,6 @@ theorem IsRegularPoint.finSnoc {F : M → Fin k → 𝕜} {g : M → 𝕜} {x : 
   | cast j =>
     simp only [Fin.snoc_castSucc]
     rw [DFunLike.congr_fun (mvfderiv_apply hFd j)]
-    -- Keep `mvfderiv` folded so that `hFw` and `hv₀` apply.
-    simp [-mvfderiv_apply_eq_mfderiv_apply, hFw, hv₀, Fin.init]
+    simp [hFw, hv₀, Fin.init]
 
 end TauCeti

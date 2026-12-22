@@ -175,7 +175,8 @@ private theorem gradedMap_ρ {n : ℕ} (σ : L ≃ₐ[K] L) (x : hA.step hσ n) 
   obtain ⟨a, ha, hx⟩ := hA.mem_filtration_iff.1 ((hA.mem_step hσ).1 x.property)
   have hσx : (hA.toUnits hσ ((hA.rep hσ).ρ σ x) : L) = ((1 + ϖ ^ n • (σ • a) : 𝒪[L]) : L) := by
     rw [toUnits_ρ, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, hx,
-      ← AlgEquiv.coe_smul_integerRing, smul_add, smul_one, smul_comm]
+      ← AlgEquiv.coe_smul_integerRing]
+    simp
   rw [hA.gradedMap_apply hσ x ha hx, hA.gradedMap_apply hσ _ (hσ σ ha) hσx,
     Representation.restrictScalars_apply, Representation.quotSMulTop_apply_mk]
   simp [LinearMap.restrict_apply]

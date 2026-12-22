@@ -50,6 +50,8 @@ them; that classification, which runs through the action on the projective line,
   upper-triangular matrix rescales translations by the square of its top-left entry;
   `mul_zpow_mul_inv_eq_upperRightHom`: a conjugate of a translation by `w` has its `n`-th power
   conjugate to the translation by `n * w`.
+* `Matrix.ProjectiveSpecialLinearGroup.lowerLeftHom`: the lower transvections
+  `c ↦ !![1, 0; c, 1]`, as an additive character `R → PSL(2, R)`.
 
 * `Matrix.ProjectiveSpecialLinearGroup.mk_eq_upperRightHom`: an upper-triangular matrix with
   equal diagonal entries represents the translation by the product of its top-row entries.
@@ -250,6 +252,21 @@ def upperRightHom : AddChar R PSL(2, R) where
 omit [NoZeroDivisors R] in
 theorem upperRightHom_apply (x : R) :
     upperRightHom x = (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x : PSL(2, R)) :=
+  (rfl)
+
+omit [NoZeroDivisors R] in
+/-- The lower transvection `lowerLeftHom c ∈ PSL(2, R)`, the class of `!![1, 0; c, 1]`; it acts on
+the projective line by `z ↦ z / (c z + 1)`. -/
+def lowerLeftHom : AddChar R PSL(2, R) where
+  toFun c := (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c : PSL(2, R))
+  map_zero_eq_one' := by simp [SpecialLinearGroup.transvection_coeff_zero]
+  map_add_eq_mul' x y := by
+    rw [SpecialLinearGroup.transvection_add, QuotientGroup.mk_mul]
+
+omit [NoZeroDivisors R] in
+theorem lowerLeftHom_apply (c : R) :
+    lowerLeftHom c =
+      (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c : PSL(2, R)) :=
   (rfl)
 
 omit [NoZeroDivisors R] in

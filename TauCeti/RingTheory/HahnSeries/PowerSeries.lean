@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.HahnSeries.PowerSeries
 
 If `A⟦X⟧` is an `S`-algebra, the `S`-algebra structure on `A⟦Γ⟧` is inherited from `A⟦X⟧`
 through `HahnSeries.ofPowerSeries`. This file records that the resulting algebra actions form a
-scalar tower `S → A⟦X⟧ → A⟦Γ⟧`, and that the `R`-algebra map `HahnSeries.ofPowerSeriesAlg`, for the
+scalar tower `S → A⟦X⟧ → A⟦Γ⟧`, and a scalar tower `R → S → A⟦Γ⟧` over a scalar tower
+`R → S → A⟦X⟧`, and that the `R`-algebra map `HahnSeries.ofPowerSeriesAlg`, for the
 coefficientwise algebra structure of `A⟦Γ⟧`, is the ring map `HahnSeries.ofPowerSeries`.
 
 ## Main results
@@ -21,6 +22,8 @@ coefficientwise algebra structure of `A⟦Γ⟧`, is the ring map `HahnSeries.of
   `algebraMap S A⟦X⟧` recovers `algebraMap S A⟦Γ⟧`.
 * `TauCeti.hahnSeries_isScalarTower_powerSeries`: the algebra actions of `S` on `A⟦X⟧` and on
   Hahn series `A⟦Γ⟧` form a scalar tower.
+* `TauCeti.hahnSeries_isScalarTower_algebra`: for a scalar tower `R → S → A⟦X⟧`, the inherited
+  algebra actions of `R` and `S` on `A⟦Γ⟧` form a scalar tower.
 * `HahnSeries.coe_ofPowerSeriesAlg`: `HahnSeries.ofPowerSeriesAlg` is `HahnSeries.ofPowerSeries`.
 -/
 
@@ -56,5 +59,16 @@ instance hahnSeries_isScalarTower_powerSeries {Γ A S : Type*} [Semiring Γ] [Pa
     IsScalarTower S A⟦X⟧ (HahnSeries Γ A) :=
   .of_algebraMap_eq fun s ↦ by
     rw [HahnSeries.algebraMap_apply', HahnSeries.algebraMap_apply', Algebra.algebraMap_self_apply]
+
+/-- If `A⟦X⟧` is an algebra over `R` and over an `R`-algebra `S`, compatibly, then the algebra
+actions of `R` and `S` on the Hahn series `A⟦Γ⟧`, both inherited from `A⟦X⟧`, form a scalar
+tower. For example, `ℚ → ℂ → ℂ⸨X⸩` is a scalar tower. -/
+instance hahnSeries_isScalarTower_algebra {Γ A R S : Type*} [Semiring Γ] [PartialOrder Γ]
+    [IsStrictOrderedRing Γ] [CommSemiring A] [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Algebra R A⟦X⟧] [Algebra S A⟦X⟧] [IsScalarTower R S A⟦X⟧] :
+    IsScalarTower R S (HahnSeries Γ A) :=
+  .of_algebraMap_eq fun r ↦ by
+    rw [HahnSeries.algebraMap_apply', HahnSeries.algebraMap_apply',
+      IsScalarTower.algebraMap_apply R S A⟦X⟧]
 
 end TauCeti

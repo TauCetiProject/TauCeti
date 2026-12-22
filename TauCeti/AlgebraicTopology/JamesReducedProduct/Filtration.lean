@@ -112,6 +112,14 @@ section Topology
 
 variable [TopologicalSpace X]
 
+/-- The induced map on a stage applies the based map to each letter before reduction. -/
+@[simp]
+theorem filtrationMap_filtrationMk {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
+    (f : C(X, Y)) (hf : f x₀ = y₀) {r : ℕ} (v : Fin r → X) :
+    filtrationMap f hf r (filtrationMk x₀ v) = filtrationMk y₀ (f ∘ v) := by
+  apply Subtype.ext
+  simp
+
 /-- **The stage `J_r X` carries the quotient topology of `k(Xʳ)`.** When the basepoint is closed,
 a set of reduced words of length at most `r` is closed in `J X` as soon as its preimages under the
 reductions of the continuous families of words of length `r` over compact Hausdorff spaces are

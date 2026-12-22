@@ -141,7 +141,7 @@ theorem linearDisjoint_fieldRange_coeffIntermediateField :
   have h : (IsScalarTower.toAlgHom K (coeffIntermediateField D K) _).fieldRange =
       coeffIntermediateField D K := by
     ext F
-    simp [AlgHom.mem_fieldRange]
+    simp
   rw [h]
   exact linearDisjoint_coeffIntermediateField
 

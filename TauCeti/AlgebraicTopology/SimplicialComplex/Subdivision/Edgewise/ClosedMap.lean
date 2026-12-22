@@ -59,7 +59,7 @@ theorem edgewiseVertex_entries_mem_support_of_formula
   apply Finsupp.mem_support_iff.mpr
   apply ne_of_gt
   rw [hformula, Finsupp.linearCombination_apply]
-  simp only [Finsupp.sum, Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+  simp only [Finsupp.sum, sum_apply, smul_apply, smul_eq_mul]
   exact (mul_pos hxpos hupos).trans_le
     (Finset.single_le_sum (fun w _ => mul_nonneg (Realization.nonneg _ x w)
       (hnonneg w _)) hu)

@@ -133,10 +133,12 @@ theorem isReducedForm_iff_root_mem (f : posDef D) :
 /-- The root of a positive definite form is `i` exactly for the multiples `⟨a, 0, a⟩` of
 `x² + y²`. -/
 @[simp]
-theorem root_eq_I_iff (f : posDef D) : root f = I ↔ f.val.b = 0 ∧ f.val.a = f.val.c := by
+theorem root_eq_I_iff (f : posDef D) :
+    root f = UpperHalfPlane.I ↔ f.val.b = 0 ∧ f.val.a = f.val.c := by
   -- `a i² + b i + c = b i + (c - a)`
   rw [eq_comm, eq_root_iff]
-  convert ofReal_mul_add_eq_zero_iff I (m := f.val.b) (n := f.val.c - f.val.a) using 1
+  convert ofReal_mul_add_eq_zero_iff UpperHalfPlane.I (m := f.val.b) (n := f.val.c - f.val.a)
+    using 1
   · push_cast [coe_I, Complex.I_sq]
     ring_nf
   · norm_cast
@@ -213,7 +215,7 @@ theorem orbit_mk_reducedForms_bijective :
   -- `by exact` defers the two memberships until `h` has fixed the forms: checked first, they make
   -- the unifier solve for the forms inside `IsReducedForm`, which is slow
   refine ⟨fun f g h ↦ Subtype.ext <| Subtype.mk.inj <|
-    orbit_mk_injOn_isReducedForm (by exact hr f) (by exact hr g) h, Quotient.ind' fun f ↦ ?_⟩
+    orbit_mk_injOn_isReducedForm (by exact hr f) (by exact hr g) h, Quotient.ind fun f ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := exists_smul_isReducedForm f
   exact ⟨⟨(γ • f).val, (mem_reducedForms (NeZero.ne D)).2 ⟨(mem_posDef.1 (γ • f).property).1, hγ⟩⟩,
     Quotient.sound' ⟨γ, rfl⟩⟩

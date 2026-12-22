@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
-public import TauCeti.Algebra.Polynomial.AdditivePolynomial
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Primitive.Basis
 
 /-!
 # Primitive elements of the rank-one symmetric algebra
@@ -23,8 +23,9 @@ Identifying `R[x] ⊗[R] R[x]` with the bivariate polynomial ring `R[X][Y]`
 (`SymmetricAlgebra.tensorEquivBivariate`), the comultiplication
 sends `f(x)` to `f(X + Y)`, so `f(x)` is primitive exactly when `f(X + Y) = f(X) + f(Y)`, the
 additivity identity characterised in `TauCeti.Algebra.Polynomial.AdditivePolynomial`. Over a ring
-of prime characteristic `p` the primitive elements are therefore the `p`-polynomials, the
-`R`-linear combinations of the powers `x ^ p ^ i`, and every bialgebra endomorphism of `R[x]`
+of prime characteristic `p` the primitive elements are the `p`-polynomials, the `R`-linear
+combinations of the powers `x ^ p ^ i` (the rank-one case of
+`SymmetricAlgebra.isPrimitiveElem_iff_mem_span_ι_pow`), and every bialgebra endomorphism of `R[x]`
 sends `x` to one of them. Over a `ℚ`-algebra, the primitive elements are the multiples of `x`
 (`SymmetricAlgebra.isPrimitiveElem_iff_mem_range_ι`, for every module).
 
@@ -79,17 +80,9 @@ algebra `R[x]`, `x = ι R R 1`, are the `p`-polynomials: the `R`-linear combinat
 theorem isPrimitiveElem_iff_mem_span_ι_one_pow (p : ℕ) [Fact p.Prime] (hR : (p : R) = 0)
     {a : SymmetricAlgebra R R} :
     IsPrimitiveElem R a ↔ a ∈ Submodule.span R (Set.range fun i => ι R R 1 ^ p ^ i) := by
-  obtain ⟨f, rfl⟩ := equivPolynomial.symm.surjective a
-  have hspan : Submodule.span R (Set.range fun i => ι R R 1 ^ p ^ i) =
-      (Submodule.span R (Set.range fun i => (X : R[X]) ^ p ^ i)).map
-        ((equivPolynomial (R := R)).symm.toLinearEquiv : R[X] →ₗ[R] SymmetricAlgebra R R) := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    congr 1
-    ext i
-    simp [equivPolynomial_symm_apply]
-  rw [equivPolynomial_symm_apply, isPrimitiveElem_aeval_ι_one_iff,
-    aeval_C_X_add_Y_eq_iff_mem_span p hR, hspan, Submodule.mem_map_equiv]
-  simp [← equivPolynomial_symm_apply]
+  rw [isPrimitiveElem_iff_mem_span_ι_pow p hR (Module.Basis.singleton Unit R),
+    ← (Prod.snd_surjective (α := Unit) (β := ℕ)).range_comp]
+  simp [Function.comp_def]
 
 end SymmetricAlgebra
 

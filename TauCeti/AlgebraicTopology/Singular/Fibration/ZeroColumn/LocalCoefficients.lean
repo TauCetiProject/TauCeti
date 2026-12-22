@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.Basic
-public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
-public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EdgeIncidence
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Transport
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Homology
 
 /-!
@@ -31,10 +30,10 @@ The column `p = 0` of the second page is the quotient of the fibre homology over
 `E¹_{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R)` by the transport differences `a - τⱼ a` along the `1`-cells
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCokernel`). The cellular homology in degree
 zero is the quotient of the cellular chain group `H₀(X⁰, X⁻¹; Hq(F))` by the image of the cellular
-differential, which sends a `1`-cell to the difference of its two end points, each read through
-the transport along the cell
-(`TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`).
-The comparison has two steps.
+differential, which sends a coefficient over the end point `χⱼ(-1)` of a `1`-cell `j` to its class
+there minus the class at `χⱼ(1)` of its transport along the cell
+(`TauCeti.twistedOneCellChain_comp_twistedCellularDifferential_zero`). The comparison has two
+steps.
 
 * Both `E¹_{0,q}` and `H₀(X⁰, X⁻¹; Hq(F))` are the direct sum of the fibre homology over the
   centres of the `0`-cells (`TauCeti.TopCat.isColimitCofanFiberHomologyToPreimageSkeletonZero` and
@@ -44,10 +43,29 @@ The comparison has two steps.
   coefficients (`TauCeti.TopCat.fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom`):
   over a point of `X⁻¹` both vanish, and every other point of `X⁰` is the centre of a `0`-cell.
 * Under this isomorphism, the cellular differential of a `1`-cell `j` is the transport difference
-  along `j`. The two end points of `D¹` are joined in the simply connected disk, and the
-  characteristic map carries the segment between them to the path `TauCeti.cellPath` of the cell
-  along which the transport `τⱼ` is taken (`TauCeti.map_characteristicCellMap_eq_cellPath`). So
-  the two maps have the same image and the two quotients agree.
+  along `j`: the restricted system transports along the path `TauCeti.cellPathIn` of the cell in
+  `C` as the local system of fibre homology does along its image `TauCeti.cellPath` in the base.
+  The cellular `1`-chains are the direct sum of the fibres over the end points `χⱼ(-1)`
+  (`TauCeti.isColimitCofanTwistedOneCellChain`), so the two maps have the same image and the two
+  quotients agree.
+
+The same comparison identifies the first differential out of the `1`-cells with the cellular
+differential, in every fibre degree. The contribution `Hq+1(Pⱼ, ∂Pⱼ; R)` of a `1`-cell `j` to
+`E¹_{1,q} = Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R)` is the fibre homology over the end point `χⱼ(-1)` through the
+connecting map of the pair (`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`), and the cellular
+`1`-chains are the direct sum of these fibres, which gives an isomorphism
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` (`TauCeti.TopCat.serreOneChainsIso`). Through it,
+the first differential on the contribution of `j` is the transport difference `a ↦ a - τⱼ a`, which
+is the cellular differential of `j`. So under `serreOneChainsIso` and `serreZeroChainsIso` the first
+differential `E¹_{1,q} ⟶ E¹_{0,q}` is the cellular differential
+`H₁(X¹, X⁰; Hq(F)) ⟶ H₀(X⁰, X⁻¹; Hq(F))`
+(`TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`). The identification
+`serreOneChainsIso` is built from the connecting maps; it is not compared here with the
+identification `TauCeti.TopCat.serreChainsIso` of the first page with cellular chains in every
+column, which is built from the homology of a fibration over a disk. On a `1`-cell that
+identification is oriented by the half-lines of the line chosen through `Submodule.lineExtension`
+(in `TauCeti.TopCat.singularHomologyPreimageSphereIso`), a choice that no lemma determines, whereas
+`serreOneChainsIso` is oriented from `χⱼ(-1)` to `χⱼ(1)`.
 
 ## Main definitions
 
@@ -58,6 +76,7 @@ The comparison has two steps.
   the cellular homology `H₀(C, D; Hq(F))` of `C` relative to `D`.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoTwistedHomology`: `E²_{0,q}` is the
   relative singular homology `H₀(C, D; Hq(F))`.
+* `TauCeti.TopCat.serreOneChainsIso`: `Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))`.
 
 ## Main results
 
@@ -67,6 +86,8 @@ The comparison has two steps.
   says that on the second page the identification is induced by that of the first page, and
   `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedHomology_hom` says
   the same for the singular version.
+* `TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`: the first differential out of the
+  `1`-cells is the cellular differential with coefficients in the fibre homology.
 
 ## References
 
@@ -107,18 +128,14 @@ def fiberHomologyToTwistedZeroChains (q : ℕ) (y : skeletonObj C 1) :
         (ModuleCat.of R R)).obj (p.fiber (y : B)) ⟶
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0 :=
   (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (FundamentalGroupoid.mk (y : B))).inv ≫
-    LocalCoefficientSystem.ιTwistedHomology₀
-        (skeletonSystem C (serreFiberLocalSystemOn C R hp q) 1) y ≫
-      (skeletonPair C 0).twistedHomologyπ _ 0
+    twistedZeroCellChain C (serreFiberLocalSystemOn C R hp q) y
 
 /-- The class of a fibre homology class over a point `y` of the `0`-skeleton is the class in
 `H₀(X⁰, X⁻¹; Hq(F))` of the coefficient at `y`. -/
 lemma fiberHomologyToTwistedZeroChains_def (q : ℕ) (y : skeletonObj C 1) :
     fiberHomologyToTwistedZeroChains C R hp q y =
       (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (FundamentalGroupoid.mk (y : B))).inv ≫
-        LocalCoefficientSystem.ιTwistedHomology₀
-            (skeletonSystem C (serreFiberLocalSystemOn C R hp q) 1) y ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 :=
+        twistedZeroCellChain C (serreFiberLocalSystemOn C R hp q) y :=
   (rfl)
 
 variable (C) in
@@ -141,16 +158,8 @@ def serreZeroChainsIso (q : ℕ) :
 lemma fiberHomologyToTwistedZeroChains_eq_zero (q : ℕ) (y : skeletonObj C 1)
     (hy : (y : B) ∈ (skeletonLT C (0 : ℕ∞) : Set B)) :
     fiberHomologyToTwistedZeroChains C R hp q y = 0 := by
-  let y' : (skeletonPair C 0).snd := ⟨y, hy⟩
-  have h := LocalCoefficientSystem.ιTwistedHomology₀_homologyMap
-    (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (0 + 1)) (skeletonPair C 0).map y'
-  rw [fiberHomologyToTwistedZeroChains_def]
-  -- `skeletonSystem C _ 1` and `skeletonSystem C _ (0 + 1)` agree only up to unfolding, so the goal
-  -- is not type-correct at instance transparency and `rw` cannot reassociate; the composites are
-  -- matched by unification.
-  refine (congrArg (_ ≫ ·) ((congrArg (· ≫ _) h.symm).trans ((Category.assoc _ _ _).trans
-    (congrArg (_ ≫ ·) ((skeletonPair C 0).twistedHomologyMap_comp_twistedHomologyπ _ 0))))).trans ?_
-  exact (congrArg (_ ≫ ·) comp_zero).trans comp_zero
+  rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_eq_zero C _ y hy]
+  exact comp_zero
 
 variable (C) in
 /-- Through `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R) ≅ H₀(X⁰, X⁻¹; Hq(F))`, the class of a fibre homology class
@@ -161,179 +170,152 @@ theorem fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom
     fiberHomologyToPreimageSkeletonZero p C R q y.property ≫
         (serreZeroChainsIso C R hp q).hom =
       fiberHomologyToTwistedZeroChains C R hp q y := by
-  rcases mem_skeletonLT_or_exists_map (n := 0) y.property with h | ⟨k, z, -, hz⟩
+  rcases (mem_skeletonLT_succ_iff (n := 0)).1 y.property with h | ⟨k, z, -, hz⟩
   · rw [fiberHomologyToPreimageSkeletonZero_eq_zero R q y.property h, zero_comp,
       fiberHomologyToTwistedZeroChains_eq_zero R hp q y h]
   · obtain rfl : y = zeroCellCenter C k :=
       Subtype.ext (hz.symm.trans (congrArg (map 0 k) (Subsingleton.elim _ _)))
+    rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
     exact (isColimitCofanFiberHomologyToPreimageSkeletonZero C R hp q
       ).comp_coconePointUniqueUpToIso_hom _ ⟨k⟩
 
 end ZeroChains
 
-/-! ### The transport along a `1`-cell through its characteristic map -/
+/-! ### The transport along a `1`-cell -/
 
 section Edge
 
 variable (j : cell C 1) (R : Type u) [Ring R] (hp : serreFibrations p) (q : ℕ)
 
-/-- Along the characteristic map of a `1`-cell, the pulled-back local system of fibre homology acts
-by the local system of fibre homology of `p` on the image path classes. -/
-private lemma map_pullback_characteristicCellPairMap
-    {x y : FundamentalGroupoid (_root_.TopCat.disk.{u} 1)} (δ : x ⟶ y) :
-    ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-        (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1))).map δ =
-      (serreFiberLocalSystem hp (ModuleCat.of R R) q).map
-        ((FundamentalGroupoid.map (characteristicCellMap C j)).map δ) := by
-  -- The pulled-back system is presented on the ambient space of the disk pair, which is the disk
-  -- only up to unfolding `diskBoundaryPair`, so `pullback_obj_map` is applied as a term.
-  refine (LocalCoefficientSystem.pullback_obj_map _ _ δ).trans ?_
-  -- `skeletonSystem` and `serreFiberLocalSystemOn` are pullbacks along the inclusions of the
-  -- skeleton and of `C`, and `TauCeti.characteristicCellMap` is the composite of these inclusions
-  -- with the characteristic map, so on the class of a path both sides are transport along the same
-  -- path of the base.
-  induction δ using Path.Homotopic.Quotient.ind with | mk γ => rfl
-
-/-- A path class in `D¹` from the centre to a point. -/
-private def diskPathClass (x : _root_.TopCat.disk.{u} 1) :
-    FundamentalGroupoid.mk (diskCenter.{u} 1) ⟶ FundamentalGroupoid.mk x :=
-  Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath _ _)
-
-/-- The identification of the fibre of the pulled-back local system at the centre of `D¹` with the
-homology of the fibre of `p` over the end point `χⱼ(-1)` of a `1`-cell, by transport along the cell
-from the centre to `-e₀`. -/
-private def cellCenterToEndIso :
-    ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-        (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1))).obj
-          (FundamentalGroupoid.mk (diskCenter.{u} 1)) ≅
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1)) :=
-  (serreFiberLocalSystem hp (ModuleCat.of R R) q).mapIso
-      ((Groupoid.isoEquivHom _ _).symm
-        ((FundamentalGroupoid.map (characteristicCellMap C j)).map
-            (diskPathClass ((diskBoundaryPair.{u} 1).map sphereMinus)) ≫
-          eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMap_sphereMinus C j)))) ≪≫
-    serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q _
-
-/-- The forward map of `TauCeti.TopCat.cellCenterToEndIso` is the transport in the base. -/
-private lemma cellCenterToEndIso_hom :
-    (cellCenterToEndIso j R hp q).hom =
-      (serreFiberLocalSystem hp (ModuleCat.of R R) q).map
-          ((FundamentalGroupoid.map (characteristicCellMap C j)).map
-              (diskPathClass ((diskBoundaryPair.{u} 1).map sphereMinus)) ≫
-            eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMap_sphereMinus C j))) ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q _).hom :=
-  (rfl)
-
-/-- In the fundamental groupoid of the base, transport from the image of the centre of `D¹` to
-`χⱼ(-1)`, followed by the path of the cell, is transport from the image of the centre to
-`χⱼ(1)`. -/
-private lemma map_diskPathClass_comp_cellPath :
-    (FundamentalGroupoid.map (characteristicCellMap C j)).map
-        (diskPathClass ((diskBoundaryPair.{u} 1).map sphereMinus)) ≫
-      eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMap_sphereMinus C j)) ≫
-        (Path.Homotopic.Quotient.mk (cellPath C j) :
-          FundamentalGroupoid.mk (map 1 j fun _ ↦ -1) ⟶
-            FundamentalGroupoid.mk (map 1 j fun _ ↦ 1)) =
-      (FundamentalGroupoid.map (characteristicCellMap C j)).map
-          (diskPathClass ((diskBoundaryPair.{u} 1).map spherePlus)) ≫
-        eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMap_spherePlus C j)) := by
-  -- In the simply connected `D¹`, the class from the centre to `e₀` passes through `-e₀`.
-  have hδ : diskPathClass ((diskBoundaryPair.{u} 1).map spherePlus) =
-      diskPathClass ((diskBoundaryPair.{u} 1).map sphereMinus) ≫
-        Path.Homotopic.Quotient.mk diskSegment :=
-    Subsingleton.elim (α := Path.Homotopic.Quotient _ _) _ _
-  rw [hδ, Functor.map_comp]
-  -- The remaining identity is stated at points of `S⁰` read in `D¹`, which instance-level rewriting
-  -- does not see through, so it is assembled by unification.
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  refine congrArg (_ ≫ ·) (Eq.symm ?_)
-  refine (congrArg
-    (· ≫ eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMap_spherePlus C j)))
-    (map_characteristicCellMap_eq_cellPath C j (Path.Homotopic.Quotient.mk diskSegment))).trans ?_
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans (Category.comp_id _))))
-
-/-- **One end point of the edge formula.** A term of the cellular differential of a `1`-cell `j`
-with coefficients in the fibre homology, at an end point `s` of `D¹` that the characteristic map
-sends to the point `y` of the `0`-skeleton, is transport in the base along the image of the path
-class from the centre, followed by the class of the fibre homology over `y`. -/
-private lemma pullback_map_comp_ιTwistedHomology₀_eq (s : _root_.TopCat.diskBoundary.{u} 1)
-    (y : skeletonObj C 1) (hy : characteristicCellMap C j ((diskBoundaryPair.{u} 1).map s) = y)
-    (δ : FundamentalGroupoid.mk (diskCenter.{u} 1) ⟶
-      FundamentalGroupoid.mk ((diskBoundaryPair.{u} 1).map s)) :
-    ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-          (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1))).map δ ≫
-        (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
-          (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1))).hom.app
-          (FundamentalGroupoid.mk s) ≫
-        LocalCoefficientSystem.ιTwistedHomology₀
-            (skeletonSystem C (serreFiberLocalSystemOn C R hp q) 1)
-            (TopPair.Hom.snd (characteristicCellPairMap C j) s) ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 =
-      (serreFiberLocalSystem hp (ModuleCat.of R R) q).map
-          ((FundamentalGroupoid.map (characteristicCellMap C j)).map δ ≫
-            eqToHom (congrArg FundamentalGroupoid.mk hy)) ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q _).hom ≫
-          fiberHomologyToTwistedZeroChains C R hp q y := by
-  have hs : TopPair.Hom.snd (characteristicCellPairMap C j) s = y :=
-    Subtype.ext ((congrArg Subtype.val
-      (TopPair.Hom.w_apply (characteristicCellPairMap C j) s)).trans hy)
-  rw [map_pullback_characteristicCellPairMap, fiberHomologyToTwistedZeroChains_def,
-    Iso.hom_inv_id_assoc, Functor.map_comp_assoc]
-  -- The pulled-back systems on `D¹` and `S⁰` are presented on the spaces of the disk pair and the
-  -- subspace system on the `0`-skeleton is `skeletonSystem C _ 1` only up to unfolding, so the goal
-  -- is not type-correct at reducible transparency and the fibrewise lemmas are matched by `erw`.
-  erw [eqToHom_map, TopPair.subspaceSystemPullbackIso_hom_app,
-    ← LocalCoefficientSystem.eqToHom_comp_ιTwistedHomology₀ _ hs]
-  exact congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans
-    (eqToHom_trans_assoc _ _ _))
+omit [T2Space B] in
+/-- Transport in the restricted local system of fibre homology along the path of a `1`-cell in `C`
+is transport in the base along the path of the cell. -/
+private lemma serreFiberLocalSystemOn_map_cellPathIn :
+    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+        (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
+      (serreFiberLocalSystemOn C R hp q).map (Path.Homotopic.Quotient.mk (cellPathIn C j)) =
+    fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j) ≫
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+        (FundamentalGroupoid.mk (map 1 j fun _ ↦ 1))).inv := by
+  have hpath : (cellPathIn C j).map continuous_subtypeVal = cellPath C j := by
+    ext t
+    exact coe_cellPathIn_apply j t
+  -- The restricted system is the pullback along the inclusion of `C`, so its transport along a
+  -- path of `C` is transport along the image path in `B`.
+  refine (congrArg (_ ≫ ·) ((LocalCoefficientSystem.pullback_obj_map _ _ _).trans
+    ((congrArg (serreFiberLocalSystem hp (ModuleCat.of R R) q).map
+      (congrArg Path.Homotopic.Quotient.mk hpath)).trans
+        (serreFiberLocalSystem_map_mk hp _ q (cellPath C j))))).trans ?_
+  exact Iso.inv_hom_id_assoc _ _
 
 /-- **The cellular differential of a `1`-cell with coefficients in the fibre homology is the
-transport difference along the cell.** Read through the identification of the fibre at the centre
-of the disk with the fibre homology over the end point `χⱼ(-1)`, and through
+transport difference along the cell.** Read through the identification of the fibre over the end
+point `χⱼ(-1)` with the homology of the fibre of `p` there, and through
 `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R) ≅ H₀(X⁰, X⁻¹; Hq(F))`, the cellular differential of the `1`-cell `j` is
 the map `a ↦ a - τⱼ a` of `TauCeti.TopCat.oneCellTransportDifference`. -/
 @[reassoc]
 private lemma twistedCellularDifferential_zero_eq :
-    (twistedHomologyDiskBoundaryPairIso 1
-        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-          (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1)))).inv ≫
-      TopPair.twistedHomologyMap (characteristicCellPairMap C j)
-        (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (1 + 1)) 1 ≫
+    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+        (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
+      twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j ≫
       twistedCellularDifferential C (serreFiberLocalSystemOn C R hp q) 0 =
-    (cellCenterToEndIso j R hp q).hom ≫ Sigma.ι (fun j : cell C 1 ↦
+    Sigma.ι (fun j : cell C 1 ↦
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1))) j ≫
       oneCellTransportDifference C R hp q ≫
       (serreZeroChainsIso C R hp q).hom := by
-  -- Both sides are differences of two terms, one for each end point of the cell: the edge formula
-  -- of the cellular differential, and `a ↦ a - τⱼ a`. The terms are matched separately, through
-  -- the identification of the fibre classes over the end points with their cellular classes.
-  rw [twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero C _ j
-      (diskPathClass _) (diskPathClass _),
-    pullback_map_comp_ιTwistedHomology₀_eq j R hp q sphereMinus
-      ⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ (characteristicCellMap_sphereMinus C j),
-    pullback_map_comp_ιTwistedHomology₀_eq j R hp q spherePlus
-      ⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ (characteristicCellMap_spherePlus C j),
-    ι_oneCellTransportDifference_assoc, Preadditive.sub_comp, Preadditive.comp_sub,
-    Category.assoc, fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom C R hp q
+  -- The restricted system is presented on `C` and the fibre identification on `B`, so the goal is
+  -- not type-correct at instance transparency; the edge formula is applied as a term and the
+  -- remaining composites are rewritten by `erw`.
+  refine (congrArg (_ ≫ ·)
+    (twistedOneCellChain_comp_twistedCellularDifferential_zero C _ j)).trans ?_
+  rw [ι_oneCellTransportDifference_assoc, Preadditive.sub_comp, Category.assoc,
+    fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom C R hp q
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(-1 : ℝ)| = 1)⟩,
     fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom C R hp q
-      ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(1 : ℝ)| = 1)⟩,
-    cellCenterToEndIso_hom]
-  -- The terms at the end point `χⱼ(-1)` agree on the nose; at `χⱼ(1)`, the transport along the
-  -- cell is absorbed into the path class from the centre of the disk.
-  congr 1
-  -- The implicit objects of the goal still mention the pulled-back system on the disk pair, which
-  -- is not type-correct at instance transparency, so `rw` cannot abstract the composites; `erw`
-  -- rewrites at default transparency.
-  erw [← map_diskPathClass_comp_cellPath, Functor.map_comp_assoc, Functor.map_comp_assoc,
-    serreFiberLocalSystem_map_mk hp _ q (cellPath C j), Category.assoc, Category.assoc,
-    Iso.inv_hom_id_assoc, Functor.map_comp_assoc]
-  rfl
+      ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(1 : ℝ)| = 1)⟩]
+  erw [Preadditive.comp_sub]
+  rw [fiberHomologyToTwistedZeroChains_def, fiberHomologyToTwistedZeroChains_def]
+  -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`:
+  -- at `χⱼ(-1)` the two sides agree, and at `χⱼ(1)` the transport is moved from `C` to the base.
+  exact congrArg₂ (· - ·) rfl ((Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ _) (serreFiberLocalSystemOn_map_cellPathIn j R hp q)).trans
+      (Category.assoc _ _ _)))
 
 end Edge
+
+/-! ### The first differential out of the `1`-cells -/
+
+section OneChains
+
+variable (R : Type u) [Ring R] (hp : serreFibrations p)
+
+variable (C) in
+/-- **The relative homology of the preimage of the `1`-skeleton is the cellular chain group in
+degree one with coefficients in the fibre homology.** The isomorphism
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` is assembled cell by cell: on the contribution
+`Hq+1(Pⱼ, ∂Pⱼ; R)` of a `1`-cell `j` it is the identification with the fibre homology over the end
+point `χⱼ(-1)` through the connecting map
+(`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`), followed by the cellular chain of that
+coefficient (`TauCeti.twistedOneCellChain`); see
+`TauCeti.TopCat.singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom`. Under it
+and `TauCeti.TopCat.serreZeroChainsIso`, the first differential is the cellular differential
+(`TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`). -/
+def serreOneChainsIso (q : ℕ) :
+    (preimageSkeletonPair p C 1).singularHomology (ModuleCat.of R R) (q + 1) ≅
+      twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 1 :=
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).coconePointUniqueUpToIso
+    (((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦
+        cellDiskPullbackPairOneCellIso p R hp q j.as ≪≫ (serreFiberLocalSystemObjIso hp
+          (ModuleCat.of R R) q (FundamentalGroupoid.mk (map 1 j.as fun _ ↦ -1))).symm) _).symm
+      (isColimitCofanTwistedOneCellChain C (serreFiberLocalSystemOn C R hp q))).ofIsoColimit
+      (Cofan.ext (Iso.refl _) fun _ ↦ Category.comp_id _))
+
+variable (C) in
+/-- On the contribution of a `1`-cell `j`, the identification
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` is the identification
+`Hq+1(Pⱼ, ∂Pⱼ; R) ≅ Hq(p⁻¹(χⱼ(-1)); R)` through the connecting map, followed by the cellular chain
+of a coefficient over the end point `χⱼ(-1)`. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom (q : ℕ)
+    (j : cell C 1) :
+    (cellDiskPullbackPair p C 1 j).singularHomologyMap (cellDiskPullbackPairMap p C 1 j)
+        (ModuleCat.of R R) (q + 1) ≫ (serreOneChainsIso C R hp q).hom =
+      (cellDiskPullbackPairOneCellIso p R hp q j).hom ≫
+        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+          (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
+        twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j :=
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)
+    ).comp_coconePointUniqueUpToIso_hom _ ⟨j⟩
+
+variable (C) in
+/-- **The first differential of the Serre spectral sequence out of the `1`-cells is the cellular
+differential with coefficients in the fibre homology.** For a Serre fibration `p : E ⟶ B` and a
+relative CW complex `C ⊆ B`, the connecting map
+`d¹ : Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ⟶ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R)` of the triple of the first stages of
+the skeletal filtration, read through `TauCeti.TopCat.serreOneChainsIso` and
+`TauCeti.TopCat.serreZeroChainsIso`, is the cellular differential
+`H₁(X¹, X⁰; Hq(F)) ⟶ H₀(X⁰, X⁻¹; Hq(F))` with coefficients in the local system of fibre homology,
+in every fibre degree `q`. -/
+@[reassoc]
+theorem singularHomologyδ_comp_serreZeroChainsIso_hom (q : ℕ) :
+    (preimageSkeletonTriple p C 0).singularHomologyδ (ModuleCat.of R R) (q + 1) q ≫
+        (serreZeroChainsIso C R hp q).hom =
+      (serreOneChainsIso C R hp q).hom ≫
+        twistedCellularDifferential.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0 := by
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).hom_ext
+    fun ⟨j⟩ ↦ ?_
+  rw [Cofan.mk_ι_app, singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom_assoc]
+  -- On the cell `j` both sides are the transport difference along `j`. The target of the
+  -- connecting map is that of `serreZeroChainsIso` only up to unfolding the triple, and the
+  -- restricted system and the fibre identification live over `C` and `B`, so the two equations
+  -- are composed as terms.
+  exact (singularHomologyMap_cellDiskPullbackPairMap_comp_singularHomologyδ_assoc R hp q j
+    (serreZeroChainsIso C R hp q).hom).trans
+      ((cellDiskPullbackPairOneCellIso p R hp q j).hom ≫=
+        (twistedCellularDifferential_zero_eq j R hp q).symm)
+
+end OneChains
 
 /-! ### The column `p = 0` of the second page -/
 
@@ -349,17 +331,19 @@ private def cokernelOneCellTransportDifferenceIso (q : ℕ) :
         (serreZeroChainsIso C R hp q).hom) ≅
       cokernel (twistedCellularDifferential.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0) where
   hom := cokernel.desc _ (cokernel.π _) (Sigma.hom_ext _ _ fun j ↦ by
-    rw [← cancel_epi (cellCenterToEndIso j R hp q).hom]
     simp only [Category.assoc, comp_zero]
-    rw [← twistedCellularDifferential_zero_eq_assoc, cokernel.condition, comp_zero, comp_zero])
+    rw [← twistedCellularDifferential_zero_eq_assoc]
+    -- The restricted system is presented on `C` and the fibre identification on the base, so the
+    -- composite is not type-correct at instance transparency and is reassociated by `erw`.
+    erw [Category.assoc, cokernel.condition, comp_zero])
   inv := cokernel.desc _ (cokernel.π _)
-    ((isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C
-      (serreFiberLocalSystemOn C R hp q) 1).hom_ext fun ⟨j⟩ ↦ by
-    rw [← cancel_epi (twistedHomologyDiskBoundaryPairIso 1 _).inv]
+    ((isColimitCofanTwistedOneCellChain C (serreFiberLocalSystemOn C R hp q)).hom_ext fun ⟨j⟩ ↦ by
+    refine (cancel_epi (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+      (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv).1 ?_
     simp only [Cofan.mk_pt, Cofan.mk_ι_app, comp_zero]
-    rw [twistedCellularDifferential_zero_eq_assoc,
-      ← Category.assoc (oneCellTransportDifference C R hp q), cokernel.condition, comp_zero,
-      comp_zero])
+    erw [twistedCellularDifferential_zero_eq_assoc]
+    rw [← Category.assoc (oneCellTransportDifference C R hp q), cokernel.condition, comp_zero]
+    exact comp_zero.symm)
   hom_inv_id := by rw [← cancel_epi (cokernel.π _)]; simp
   inv_hom_id := by rw [← cancel_epi (cokernel.π _)]; simp
 

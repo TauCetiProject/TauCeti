@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
-public import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 
 /-!
@@ -210,11 +211,31 @@ theorem coe_oppositionPerm (i : b.support) :
     (oppositionPerm P b i : ι) = opposition P b i := by
   simp [oppositionPerm]
 
+/-- The longest element sends a simple root to the negative of its opposite simple root. -/
+theorem longestElement_smul_root_eq_neg_root_oppositionPerm (i : b.support) :
+    longestElement P b • P.root (i : ι) = -P.root (oppositionPerm P b i : ι) := by
+  rw [coe_oppositionPerm, root_opposition, neg_neg]
+
 /-- **The induced permutation of the base is an involution.** -/
 @[simp]
 theorem oppositionPerm_oppositionPerm (i : b.support) :
     oppositionPerm P b (oppositionPerm P b i) = i :=
   Subtype.ext (by simp)
+
+variable {P} in
+/-- Opposition permutes the root coefficients by its action on the simple roots. -/
+lemma _root_.RootPairing.Base.rootCoefficients_opposition (r : ι) (i : b.support) :
+    b.rootCoefficients (opposition P b r) (oppositionPerm P b i) = b.rootCoefficients r i := by
+  have hfun : b.rootCoefficients (opposition P b r) =
+      fun k : b.support ↦ b.rootCoefficients r (oppositionPerm P b k) := by
+    rw [b.rootCoefficients_eq_iff, root_opposition]
+    have hsum : -(longestElement P b • P.root r) =
+        ∑ k : b.support, b.rootCoefficients r k • P.root (oppositionPerm P b k : ι) := by
+      rw [← b.sum_rootCoefficients_smul_root r, Finset.smul_sum, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun k _ ↦ by
+        rw [smul_comm, ← smul_neg, coe_oppositionPerm, root_opposition]
+    rw [hsum]; exact Fintype.sum_equiv (oppositionPerm P b) _ _ fun k ↦ by simp
+  rw [congrFun hfun (oppositionPerm P b i)]; simp
 
 variable {P b} in
 /-- **A weight is fixed by `-w₀` exactly when its simple-coroot coordinates are constant on the

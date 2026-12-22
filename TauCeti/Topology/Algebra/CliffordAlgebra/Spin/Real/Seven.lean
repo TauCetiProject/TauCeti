@@ -86,7 +86,7 @@ private theorem ActsBySign.repr_apply {x : realCliffordSpinGroup 7 0} {s : Finse
   have h : negBasis.coord k ∘ₗ (spinVectorAction (realCliffordForm 7 0) x).toLinearMap =
       (if k ∈ s then -1 else 1 : ℝ) • negBasis.coord k := by
     refine negBasis.ext fun j ↦ ?_
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, hx j, map_smul, LinearMap.smul_apply]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx j, map_smul, LinearMap.smul_apply]
     rcases eq_or_ne j k with rfl | hjk
     · rfl
     · simp [hjk]
@@ -127,7 +127,7 @@ private theorem spinVectorAction_negBasis_zero_eq_smul {t : realCliffordSpinGrou
       rw [hw, spinVectorAction_apply_comm _ (ht x hxE).symm, hx 0]
       simp [h0]
     have := hx.repr_apply w k
-    simp only [hxw, hk, ↓reduceIte, one_mul, map_neg, Finsupp.coe_neg, Pi.neg_apply] at this
+    simp only [hxw, hk, ↓reduceIte, one_mul, map_neg, FunLike.coe_neg, Pi.neg_apply] at this
     linarith
   -- Every index other than `0` is missed by one of the supports containing `0`.
   have hzero (k : Fin (0 + 7)) (hk : k ≠ 0) : negBasis.repr w k = 0 := by

@@ -38,9 +38,13 @@ provided by
   directions. Its unit and counit are computed by the generic
   `CategoryTheory.Functor.dualityEquivalence_unitIso_hom_app` and its three companions; the
   specializations to `evalIso` hold by `rfl`.
+  In particular, `cartierDuality_counitIso_hom_app` and `cartierDuality_counitIso_inv_app`
+  identify the counit and its inverse with the two directions of `evalIso`.
 
 ## References
 
+* M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé VIIA, §3.3,
+  for Cartier duality.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 2.
 * J. S. Milne, *Algebraic Groups* (2017), Section 11.c, with Aside 11.17 for a base ring.
 -/
@@ -179,8 +183,10 @@ noncomputable def dualFunctor :
     simp only [unop_comp, toBialgHom_dualMap, toBialgHom_comp,
       ConvolutionDual.map_comp]
 
+-- Mark this and both functor projections of cartierDuality as definitional so that simp
+-- also reduces the implicit objects in composites of the counit and its inverse.
 /-- The object part of `dualFunctor` is the finite convolution dual. -/
-@[simp]
+@[defeq, simp]
 theorem dualFunctor_obj (H : (FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k)ᵒᵖ) :
     (dualFunctor (k := k)).obj H = dual H.unop :=
   (rfl)
@@ -305,15 +311,30 @@ noncomputable def cartierDuality :
   (dualFunctor (k := k)).dualityEquivalence evalNatIso isInvolutiveDual_dualFunctor
 
 /-- The forward functor of `cartierDuality` is finite dualization. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_functor : (cartierDuality (k := k)).functor = dualFunctor :=
   (rfl)
 
 /-- The inverse functor of `cartierDuality` is finite dualization again. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_inverse :
     (cartierDuality (k := k)).inverse = (dualFunctor (k := k)).rightOp :=
   (rfl)
+
+/-- The counit of Cartier duality is the inverse of evaluation into the double finite dual. -/
+@[simp]
+theorem cartierDuality_counitIso_hom_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.hom.app H = (evalIso H).inv :=
+  (Functor.dualityEquivalence_counitIso_hom_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_inv_app H)
+
+/-- The inverse counit of Cartier duality sends each element of `H` to evaluation at that
+element on the finite dual of `H`. -/
+@[simp]
+theorem cartierDuality_counitIso_inv_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.inv.app H = (evalIso H).hom :=
+  (Functor.dualityEquivalence_counitIso_inv_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_hom_app H)
 
 instance dualFunctorIsEquivalence : (dualFunctor (k := k)).IsEquivalence :=
   (cartierDuality (k := k)).isEquivalence_functor

@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.GroupWithZero.Defs
+
+/-!
+# Products of sorted lists in monoids with zero
+
+The product of a weakly increasing list in a monoid with zero vanishes when an entry whose square
+is zero occurs at least twice (`List.Pairwise.prod_map_eq_zero_of_two_le_count`).
+-/
+
+public section
+
+namespace List
+
+variable {β : Type*} [PartialOrder β] [DecidableEq β]
+
+/-- The product of a weakly increasing list vanishes when an entry whose square is zero occurs
+twice. -/
+theorem Pairwise.prod_map_eq_zero_of_two_le_count {R : Type*} [MonoidWithZero R]
+    {l : List β} (hl : l.Pairwise (· ≤ ·)) (x : β → R) {i : β} (hi : x i * x i = 0)
+    (hf : 2 ≤ l.count i) : (l.map x).prod = 0 := by
+  induction l with
+  | nil => simp at hf
+  | cons a l ih =>
+    rw [List.pairwise_cons] at hl
+    by_cases hai : a = i
+    · subst a
+      have hil : i ∈ l := List.count_pos_iff.1 (by
+        have : 2 ≤ l.count i + 1 := by simpa using hf
+        omega)
+      obtain ⟨b, l, rfl⟩ := l.exists_cons_of_ne_nil (List.ne_nil_of_mem hil)
+      have hib : i ≤ b := hl.1 b (by simp)
+      have hbi : b ≤ i := by
+        rcases List.mem_cons.1 hil with rfl | hil
+        · exact le_rfl
+        · exact (List.pairwise_cons.1 hl.2).1 i hil
+      have hb : b = i := le_antisymm hbi hib
+      subst b
+      simp only [List.map_cons, List.prod_cons]
+      rw [← mul_assoc, hi, zero_mul]
+    · have hf' : 2 ≤ l.count i := by
+        simpa [List.count_cons, hai] using hf
+      simp only [List.map_cons, List.prod_cons, ih hl.2 hf', mul_zero]
+
+end List

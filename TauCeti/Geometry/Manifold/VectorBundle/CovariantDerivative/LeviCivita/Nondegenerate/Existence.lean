@@ -66,8 +66,8 @@ private def connectionOfMDiffAt (hY : MDiffAt (T% Y) x) :
     TangentSpace I x →L[ℝ] TangentSpace I x :=
   (1 / 2 : ℝ) • ((g x).inverse ∘L
     TensorialAt.mkHom₂ (fun X Z ↦ g.koszul X Y Z x) x
-      (fun _ hZ ↦ g.tensorialAt_koszul_first hY hZ)
-      (fun _ hX ↦ g.tensorialAt_koszul_third hX hY))
+      (fun _ hZ ↦ g.tensorialAt_koszul_first (by simp) hY hZ)
+      (fun _ hX ↦ g.tensorialAt_koszul_third (by simp) hX hY))
 
 private theorem two_apply_connectionOfMDiffAt
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
@@ -94,7 +94,7 @@ private theorem isCovariantDerivativeOn_connection :
     have hsum := g.two_apply_connection hv (mdifferentiableAt_add_section hY hY') hZ
     have h₁ := g.two_apply_connection hv hY hZ
     have h₂ := g.two_apply_connection hv hY' hZ
-    rw [g.koszul_add_second hv hY hY' hZ] at hsum
+    rw [g.koszul_add_second (by simp) hv hY hY' hZ] at hsum
     simp only [extend_apply_self] at hsum h₁ h₂
     simp only [add_apply, map_add]
     linarith
@@ -105,7 +105,7 @@ private theorem isCovariantDerivativeOn_connection :
     have hv := mdifferentiableAt_extend I E v
     have hsmul := g.two_apply_connection hv (hf.smul_section hY) hZ
     have hbase := g.two_apply_connection hv hY hZ
-    rw [g.koszul_smul_second hf hv hY hZ] at hsmul
+    rw [g.koszul_smul_second (by simp) hf hv hY hZ] at hsmul
     simp only [extend_apply_self] at hsmul hbase
     simp only [add_apply, smul_apply,
       ContinuousLinearMap.smulRight_apply, map_add, map_smul, smul_eq_mul]

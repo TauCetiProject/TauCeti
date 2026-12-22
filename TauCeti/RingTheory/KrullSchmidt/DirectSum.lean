@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.DirectSum.Pi
 
 /-!
 # The Krull-Schmidt theorem for external direct sums
@@ -39,6 +41,11 @@ external direct sums.
 * `TauCeti.exists_equiv_linearEquiv_of_directSumEquiv`: the same for a family `N` of modules with
   local endomorphism rings and a finite family `Q` of indecomposable modules, compared by an
   isomorphism `(⨁ i, N i) ≃ₗ[A] ⨁ j, Q j`, with no ambient module.
+* `Module.sumIsoSetoid`: the isomorphism equivalence relation on the disjoint union `ι ⊕ κ` of two
+  indexed families of `A`-modules.
+* `LinearEquiv.nonempty_linearEquiv_of_fun_linearEquiv`:
+  Krull-Schmidt cancellation of a finite nonempty direct-power factor `(ι → M) ≃ₗ[A] (ι → N)` for a
+  finite-length module `M`.
 
 ## Implementation notes
 
@@ -222,3 +229,89 @@ theorem card_eq_card_of_directSum [IsNoetherian A M] [IsArtinian A M]
   Nat.card_eq_of_bijective e e.bijective
 
 end TauCeti
+
+/-- The isomorphism equivalence relation on the disjoint union `ι ⊕ κ` of two indexed families of
+`A`-modules `F` and `G` (possibly in different universes): two indices are related when their
+corresponding modules are `A`-linearly equivalent. -/
+def Module.sumIsoSetoid (A : Type*) [Semiring A] {ι κ : Type*} (F : ι → Type*) (G : κ → Type*)
+    [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
+    [∀ j, AddCommMonoid (G j)] [∀ j, Module A (G j)] : Setoid (ι ⊕ κ) where
+  r
+    | .inl i, .inl i' => Nonempty (F i ≃ₗ[A] F i')
+    | .inl i, .inr j => Nonempty (F i ≃ₗ[A] G j)
+    | .inr j, .inl i => Nonempty (G j ≃ₗ[A] F i)
+    | .inr j, .inr j' => Nonempty (G j ≃ₗ[A] G j')
+  iseqv :=
+    { refl := fun a ↦ by cases a <;> exact ⟨LinearEquiv.refl A _⟩
+      symm := fun {a b} h ↦ by cases a <;> cases b <;> obtain ⟨e⟩ := h <;> exact ⟨e.symm⟩
+      trans := fun {a b c} h₁ h₂ ↦ by
+        cases a <;> cases b <;> cases c <;>
+          obtain ⟨e₁⟩ := h₁ <;> obtain ⟨e₂⟩ := h₂ <;> exact ⟨e₁.trans e₂⟩ }
+
+section SumIsoSetoid
+
+variable (A : Type*) [Semiring A] {ι κ : Type*} (F : ι → Type*) (G : κ → Type*)
+  [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
+  [∀ j, AddCommMonoid (G j)] [∀ j, Module A (G j)]
+
+/-- Evaluation of `Module.sumIsoSetoid` on two left indices. -/
+@[simp]
+theorem Module.sumIsoSetoid_inl_inl (i i' : ι) :
+    (Module.sumIsoSetoid A F G) (.inl i) (.inl i') ↔ Nonempty (F i ≃ₗ[A] F i') :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on a left and a right index. -/
+@[simp]
+theorem Module.sumIsoSetoid_inl_inr (i : ι) (j : κ) :
+    (Module.sumIsoSetoid A F G) (.inl i) (.inr j) ↔ Nonempty (F i ≃ₗ[A] G j) :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on a right and a left index. -/
+@[simp]
+theorem Module.sumIsoSetoid_inr_inl (j : κ) (i : ι) :
+    (Module.sumIsoSetoid A F G) (.inr j) (.inl i) ↔ Nonempty (G j ≃ₗ[A] F i) :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on two right indices. -/
+@[simp]
+theorem Module.sumIsoSetoid_inr_inr (j j' : κ) :
+    (Module.sumIsoSetoid A F G) (.inr j) (.inr j') ↔ Nonempty (G j ≃ₗ[A] G j') :=
+  Iff.rfl
+
+end SumIsoSetoid
+
+namespace LinearEquiv
+
+open TauCeti
+
+/-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length and
+`(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/
+theorem nonempty_linearEquiv_of_fun_linearEquiv {A M N ι : Type*} [Ring A]
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+    [IsNoetherian A M] [IsArtinian A M]
+    [Finite ι] [Nonempty ι] (e : (ι → M) ≃ₗ[A] (ι → N)) : Nonempty (M ≃ₗ[A] N) := by
+  classical
+  let := Fintype.ofFinite ι
+  have : IsArtinian A (ι → N) := isArtinian_of_surjective (ι → M) e.toLinearMap e.surjective
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have : IsArtinian A N :=
+    isArtinian_of_surjective (ι → N) (LinearMap.proj (R := A) (φ := fun _ : ι ↦ N) i₀)
+      (Function.surjective_eval i₀)
+  obtain ⟨s, hs, ⟨d₁⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := M)
+  obtain ⟨t, ht, ⟨d₂⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := N)
+  obtain ⟨eMatch, heMatch⟩ := exists_equiv_linearEquiv_of_directSum
+    (d₁.piDirectSum (ι := ι)) (e.trans (d₂.piDirectSum (ι := ι)))
+    (fun p : Σ _ : ι, s ↦ hs p.snd p.snd.property) (fun q : Σ _ : ι, t ↦ ht q.snd q.snd.property)
+  obtain ⟨eST, heST⟩ := (Module.sumIsoSetoid A (fun i : s ↦ (i : Submodule A M))
+    (fun j : t ↦ (j : Submodule A N))).exists_equiv_of_sigma_equiv eMatch
+      fun p ↦ (Module.sumIsoSetoid_inl_inr A (fun i : s ↦ (i : Submodule A M))
+        (fun j : t ↦ (j : Submodule A N)) p.snd (eMatch p).snd).mpr (heMatch p)
+  exact ⟨d₁.trans <| (DirectSum.lequivCongrLeft A eST).trans <|
+    (DFinsupp.mapRange.linearEquiv fun j ↦
+      ((Module.sumIsoSetoid_inl_inr A (fun i : s ↦ (i : Submodule A M))
+        (fun j : t ↦ (j : Submodule A N)) (eST.symm j) (eST (eST.symm j))).mp
+        (heST (eST.symm j))).some.trans
+        (LinearEquiv.ofEq _ _ (by rw [eST.apply_symm_apply]))).trans
+      d₂.symm⟩
+
+end LinearEquiv

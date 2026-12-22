@@ -20,7 +20,8 @@ property, since it speaks about individual series. The packaging as a ring homom
 `weightedEval_mul` below, and its continuity is `TauCeti.Huber.continuous_weightedEvalHom` in
 `WeightedEval/Continuous.lean`. The uniqueness of the extension, which is what makes 5.50
 *universal*, is `TauCeti.Huber.weightedRestrictedSubring_ringHom_ext_of_continuous` in
-`WeightedRestrictedSeries/Basic.lean`, and `WeightedEval/UniversalProperty.lean` states 5.50 itself.
+`WeightedRestrictedSeries/Polynomial.lean`, and `WeightedEval/UniversalProperty.lean` states 5.50
+itself.
 
 The argument is the Cauchy product, and Mathlib supplies it:
 `Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` turns a product of sums into a sum over
@@ -51,14 +52,12 @@ section Term
 
 variable {k : ℕ} {A B : Type*} [CommSemiring A] [CommSemiring B] {φ : A →+* B} {b : Fin k → B}
 
-/-- The product of the `α`-th term of `f` and the `β`-th term of `g` is what the pair `(α, β)`
-contributes to `f * g`: the monomials multiply because `bα · bβ = b(α+β)`. Private: it exists for
-the Cauchy product below and says nothing a consumer needs. -/
-private theorem weightedEvalTerm_mul_weightedEvalTerm (f g : MvPowerSeries (Fin k) A)
+/-- The product of two weighted terms has weight indexed by the sum of their multi-indices. -/
+theorem weightedEvalTerm_mul_weightedEvalTerm (f g : MvPowerSeries (Fin k) A)
     (α β : Fin k →₀ ℕ) :
     weightedEvalTerm φ b f α * weightedEvalTerm φ b g β
       = φ (MvPowerSeries.coeff α f * MvPowerSeries.coeff β g) * ∏ i, b i ^ (α + β) i := by
-  simp only [weightedEvalTerm_def, map_mul, Finsupp.add_apply, pow_add, Finset.prod_mul_distrib]
+  simp only [weightedEvalTerm_def, map_mul, add_apply, pow_add, Finset.prod_mul_distrib]
   ring
 
 end Term

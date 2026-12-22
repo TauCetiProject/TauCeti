@@ -73,7 +73,7 @@ theorem sum_fderiv_adjugate_eq_zero_of_comm
       exact Matrix.adjugate_apply (A y) i j
     rw [heq]
     exact fderiv_det_updateRow
-      (fun y => A y) x hA j (Pi.single i 1) (e j)
+      (fun y => A y) x j (fun k _ => hA k) (Pi.single i 1) (e j)
   have hanti : ∀ j k, C j k = -C k j := by
     intro j k
     by_cases h : j = k

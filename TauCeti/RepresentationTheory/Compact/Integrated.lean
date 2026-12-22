@@ -33,7 +33,7 @@ Specializing `f` to `conj χ_π` turns the character orthogonality relations int
 projections; the irreducible block identities are in
 `TauCeti/RepresentationTheory/Compact/Character/Projection.lean`, and their assembly into the
 isotypic projector is in
-`TauCeti/RepresentationTheory/Compact/Character/IsotypicProjection.lean`.
+`TauCeti/RepresentationTheory/Compact/Character/Isotypic/Basic.lean`.
 
 ## Main definitions
 

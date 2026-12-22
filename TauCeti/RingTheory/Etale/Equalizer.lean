@@ -11,12 +11,12 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.TotallySplit
 public import Mathlib.RingTheory.TensorProduct.Pi
 
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Idempotents.Refinement
@@ -179,10 +179,8 @@ private theorem etale_and_finite_equalizer_pi {ι κ : Type*} [_root_.Finite ι]
   let e := eι.equalizerCongr eκ (Algebra.TensorProduct.map (AlgHom.id T' T') φ)
     (Algebra.TensorProduct.map (AlgHom.id T' T') ψ)
   obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_of_entries
-    ((eκ : (T' ⊗[T] (κ → T)) →ₐ[T'] (κ → T')).comp
-      ((Algebra.TensorProduct.map (AlgHom.id T' T') φ).comp (eι.symm : (ι → T') →ₐ[T'] _)))
-    ((eκ : (T' ⊗[T] (κ → T)) →ₐ[T'] (κ → T')).comp
-      ((Algebra.TensorProduct.map (AlgHom.id T' T') ψ).comp (eι.symm : (ι → T') →ₐ[T'] _)))
+    (eι.arrowCongr eκ (Algebra.TensorProduct.map (AlgHom.id T' T') φ))
+    (eι.arrowCongr eκ (Algebra.TensorProduct.map (AlgHom.id T' T') ψ))
     (fun i j ↦ by
       simpa [a, eι, eκ, Algebra.algebraMap_eq_smul_one] using
         hT' (true, i, j))
@@ -199,9 +197,7 @@ private theorem etale_and_finite_equalizer_of_isFiniteSplit {A B : Type*} [CommR
   obtain ⟨m, ⟨eA⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun T A
   obtain ⟨n, ⟨eB⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun T B
   let e := eA.equalizerCongr eB f g
-  obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_pi
-    ((eB : B →ₐ[T] (Fin n → T)).comp (f.comp (eA.symm : (Fin m → T) →ₐ[T] A)))
-    ((eB : B →ₐ[T] (Fin n → T)).comp (g.comp (eA.symm : (Fin m → T) →ₐ[T] A)))
+  obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_pi (eA.arrowCongr eB f) (eA.arrowCongr eB g)
   exact ⟨.of_equiv e.symm, .equiv e.symm.toLinearEquiv⟩
 
 end Split
@@ -302,11 +298,8 @@ private theorem etale_and_finite_equalizer {R : Type u} {A : Type v} {B : Type w
   have : Small.{u} B := Module.Finite.small R B
   let eA := (Shrink.algEquiv R A).symm
   let eB := (Shrink.algEquiv R B).symm
-  have : Algebra.Etale R (Shrink.{u} A) := .of_equiv eA
-  have : Algebra.Etale R (Shrink.{u} B) := .of_equiv eB
   let e := eA.equalizerCongr eB f g
-  obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_aux
-    (eB.toAlgHom.comp (f.comp eA.symm.toAlgHom)) (eB.toAlgHom.comp (g.comp eA.symm.toAlgHom))
+  obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_aux (eA.arrowCongr eB f) (eA.arrowCongr eB g)
   exact ⟨.of_equiv e.symm, .equiv e.symm.toLinearEquiv⟩
 
 section

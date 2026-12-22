@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Green.Comparison.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Outward
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Boundary
 public import Mathlib.Topology.Path
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Topology.Circle.Arc
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.Calculus.Deriv.Linear

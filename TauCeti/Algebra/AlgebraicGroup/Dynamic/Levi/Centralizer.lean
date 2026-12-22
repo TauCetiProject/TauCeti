@@ -52,7 +52,7 @@ theorem centralizerHopfIdeal_toMultiplicative_comp_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
     (centralizerHopfIdeal
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)).toIdeal ≤
-        RingHom.ker g.ofConv ↔ g ∈ levi A l := by
+        RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ levi A l := by
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   constructor
   · intro hg

@@ -12,11 +12,12 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 /-!
 # Corner words for the type-`D` preprojective algebra
 
-For `n ≥ 3`, in Bourbaki's labelling of `Dₙ`, put `c = n - 3`. The long arm is `0 — ⋯ — c`, and the
-fork leaves are `c + 1, c + 2`. The words below either stay on the long arm, or pass through
-`c` with an alternating word in the two leaf backtracks between their entry and exit paths.
-They give finite spanning families for the source/target corners of the signless preprojective
-algebra. Independence is not asserted: the families deliberately retain redundant words.
+For `n ≥ 3`, number the nodes of `Dₙ` as in `CartanMatrix.D`, and put `c = n - 3`. The fork leaves
+`0, 1` are attached to the fork `2`, and the long arm is `2, …, c + 2`. The words below either
+stay on the long arm, or pass through `2` with an alternating word in the two leaf backtracks
+between their entry and exit paths. They give finite spanning families for the source/target
+corners of the signless preprojective algebra. Independence is not asserted: the families
+deliberately retain redundant words.
 
 Products are later-factor-first. The entry path is on the right and the exit path on the left.
 The signless presentation agrees with the preprojective presentation of each orientation of this
@@ -49,24 +50,24 @@ local notation "c" => n - 3
 local notation "e" => fun a : Fin (DynkinType.D n).rank => π (vertexIdempotent k (vertex DG a))
 
 /-- The corner word which stays on the long arm, with valley bottom `m` counted from the fork.
-Its path interpretation requires `a, b ≤ n - 3` and `m ≤ min (n - 3 - a) (n - 3 - b)`. -/
+Its path interpretation requires `2 ≤ a, b` and `m ≤ min (a - 2) (b - 2)`. -/
 noncomputable def signlessPreprojectiveDValley (a b : Fin (DynkinType.D n).rank) (m : ℕ) : Π :=
-  e b * ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-    (fun r => signlessArrow k DG (c - r - 1) (c - r)) m
-    (c - a.val - m) (c - b.val - m) * e a
+  e b * ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+    (fun r => signlessArrow k DG (r + 3) (r + 2)) m
+    (a.val - 2 - m) (b.val - 2 - m) * e a
 
 /-- The projected arm-valley word. -/
 theorem signlessPreprojectiveDValley_def (a b : Fin (DynkinType.D n).rank) (m : ℕ) :
     signlessPreprojectiveDValley k a b m =
-      e b * ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-        (fun r => signlessArrow k DG (c - r - 1) (c - r)) m
-        (c - a.val - m) (c - b.val - m) * e a := by
+      e b * ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+        (fun r => signlessArrow k DG (r + 3) (r + 2)) m
+        (a.val - 2 - m) (b.val - 2 - m) * e a := by
   rw [signlessPreprojectiveDValley]
 
 /-- The zero-length arm word at `a` is its vertex idempotent. -/
 @[simp]
 theorem signlessPreprojectiveDValley_self (a : Fin (DynkinType.D n).rank) :
-    signlessPreprojectiveDValley k a a (c - a.val) = e a := by
+    signlessPreprojectiveDValley k a a (a.val - 2) = e a := by
   rw [signlessPreprojectiveDValley_def]
   simp only [Nat.sub_self, ladderValley_zero_zero, mul_one, ← map_mul,
     vertexIdempotent_mul_self]
@@ -87,33 +88,33 @@ with `t > 0` backtracks it is `x * (x + y)^(t - 1)` or `y * (x + y)^(t - 1)`, se
 Here `x, y` are the backtracks into the two fork leaves, each of path length two. -/
 noncomputable def signlessPreprojectiveDBranchWord
     (a b : Fin (DynkinType.D n).rank) (l : Bool) (t : ℕ) : Π :=
-  let turn := fun j => signlessArrow k DG j c * signlessArrow k DG c j
-  let entry := if a.val ≤ c then
-    ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-      (fun r => signlessArrow k DG (c - r - 1) (c - r)) 0 (c - a.val) 0
-    else signlessArrow k DG a.val c
-  let exit := if b.val ≤ c then
-    ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-      (fun r => signlessArrow k DG (c - r - 1) (c - r)) 0 0 (c - b.val)
-    else signlessArrow k DG c b.val
+  let turn := fun j => signlessArrow k DG j 2 * signlessArrow k DG 2 j
+  let entry := if 2 ≤ a.val then
+    ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+      (fun r => signlessArrow k DG (r + 3) (r + 2)) 0 (a.val - 2) 0
+    else signlessArrow k DG a.val 2
+  let exit := if 2 ≤ b.val then
+    ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+      (fun r => signlessArrow k DG (r + 3) (r + 2)) 0 0 (b.val - 2)
+    else signlessArrow k DG 2 b.val
   e b * exit * (if t = 0 then 1 else
-    (if l then turn (c + 1) else turn (c + 2)) * (turn (c + 1) + turn (c + 2)) ^ (t - 1)) *
+    (if l then turn 1 else turn 0) * (turn 1 + turn 0) ^ (t - 1)) *
       entry * e a
 
 /-- The projected fork word, with its entry, middle, and exit factors. -/
 theorem signlessPreprojectiveDBranchWord_def (a b : Fin (DynkinType.D n).rank) (l : Bool) (t : ℕ) :
     signlessPreprojectiveDBranchWord k a b l t =
-      let turn := fun j => signlessArrow k DG j c * signlessArrow k DG c j
-      let entry := if a.val ≤ c then
-        ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-          (fun r => signlessArrow k DG (c - r - 1) (c - r)) 0 (c - a.val) 0
-        else signlessArrow k DG a.val c
-      let exit := if b.val ≤ c then
-        ladderValley (fun r => signlessArrow k DG (c - r) (c - r - 1))
-          (fun r => signlessArrow k DG (c - r - 1) (c - r)) 0 0 (c - b.val)
-        else signlessArrow k DG c b.val
+      let turn := fun j => signlessArrow k DG j 2 * signlessArrow k DG 2 j
+      let entry := if 2 ≤ a.val then
+        ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+          (fun r => signlessArrow k DG (r + 3) (r + 2)) 0 (a.val - 2) 0
+        else signlessArrow k DG a.val 2
+      let exit := if 2 ≤ b.val then
+        ladderValley (fun r => signlessArrow k DG (r + 2) (r + 3))
+          (fun r => signlessArrow k DG (r + 3) (r + 2)) 0 0 (b.val - 2)
+        else signlessArrow k DG 2 b.val
       e b * exit * (if t = 0 then 1 else
-        (if l then turn (c + 1) else turn (c + 2)) * (turn (c + 1) + turn (c + 2)) ^ (t - 1)) *
+        (if l then turn 1 else turn 0) * (turn 1 + turn 0) ^ (t - 1)) *
           entry * e a := by
   rw [signlessPreprojectiveDBranchWord]
 
@@ -149,20 +150,20 @@ theorem signlessPreprojectiveDBranchWord_mem_cornerSubmodule
 away from the fork, fork words with at most `n - 3 + 1` backtracks (`n - 2` when `n ≥ 3`),
 and the empty path at a leaf when `a = b`. The families need not be independent. -/
 noncomputable def signlessPreprojectiveDNormalForms (a b : Fin (DynkinType.D n).rank) : Set Π :=
-  (if a.val ≤ c ∧ b.val ≤ c then
+  (if 2 ≤ a.val ∧ 2 ≤ b.val then
     signlessPreprojectiveDValley k a b ''
-      (Finset.Icc 1 (min (c - a.val) (c - b.val)) : Set ℕ) else ∅) ∪
+      (Finset.Icc 1 (min (a.val - 2) (b.val - 2)) : Set ℕ) else ∅) ∪
   (fun p : Bool × Fin (c + 2) => signlessPreprojectiveDBranchWord k a b p.1 p.2) '' Set.univ ∪
-  (if a = b ∧ c < a.val then {e a} else ∅)
+  (if a = b ∧ a.val < 2 then {e a} else ∅)
 
 /-- The normal-word family is the union of its three constituent families. -/
 theorem signlessPreprojectiveDNormalForms_def (a b : Fin (DynkinType.D n).rank) :
     signlessPreprojectiveDNormalForms k a b =
-      (if a.val ≤ c ∧ b.val ≤ c then
+      (if 2 ≤ a.val ∧ 2 ≤ b.val then
         signlessPreprojectiveDValley k a b ''
-          (Finset.Icc 1 (min (c - a.val) (c - b.val)) : Set ℕ) else ∅) ∪
+          (Finset.Icc 1 (min (a.val - 2) (b.val - 2)) : Set ℕ) else ∅) ∪
       (fun p : Bool × Fin (c + 2) => signlessPreprojectiveDBranchWord k a b p.1 p.2) '' Set.univ ∪
-      (if a = b ∧ c < a.val then {e a} else ∅) := by
+      (if a = b ∧ a.val < 2 then {e a} else ∅) := by
   rw [signlessPreprojectiveDNormalForms]
 
 /-- The normal-word family is finite over any commutative coefficient ring. -/

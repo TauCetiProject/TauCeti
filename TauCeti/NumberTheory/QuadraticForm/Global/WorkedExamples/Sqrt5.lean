@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.QuadraticForm.Global.FormInvariants
-public import TauCeti.NumberTheory.QuadraticForm.Global.Rank.Three
+public import TauCeti.NumberTheory.QuadraticForm.Global.LocalRealization
 import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Invariants
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Units
 import TauCeti.NumberTheory.QuadraticForm.Global.ArchimedeanSymbol
+import TauCeti.NumberTheory.QuadraticForm.Global.CompleteInvariant
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.QuadraticForm.Global.Realization.Basic
 
 /-!
 # A mixed-signature global form over `ℚ(√5)`
@@ -26,7 +28,7 @@ The single finite sign `-1` therefore makes the total Hasse product one. The two
 small-rank realization exceptions do not apply in rank three.
 
 The system has regular local realizations at every finite and real place, by the local
-realization theorem. The global existence theorem for admissible ternary systems then produces
+realization theorem. The global existence theorem for admissible systems then produces
 a regular global form with exactly these invariants, independently of an explicit formula.
 
 Separately, the system is realized by the explicit regular global form `⟨1, θ, θ⟩`. Its
@@ -36,14 +38,17 @@ is `(θ, θ)_v = (θ, -1)_v`. Away from `(2)` both entries are units at an odd p
 `1`. At `(2)` the sign comes from Hilbert's product formula for `θ` and `-1`: the two real symbols
 multiply to `-1`, so the remaining finite symbol at `(2)` is `-1`. Thus the explicit computation
 and the existence theorem give two independent ways of realizing the same local data.
+By `QuadraticForm.equivalent_iff_globalInvariants_eq`, they give the same isometry class.
 
 ## Main results
 
 * `TauCeti.NumberField.QuadraticForm.Sqrt5.globalInvariants_weightedSumSquares_one_self_self`:
   the system of local invariants of `⟨1, θ, θ⟩`.
+* `TauCeti.NumberField.QuadraticForm.Sqrt5.equivalent_weightedSumSquares_one_self_self_iff`:
+  a criterion for isometry to `⟨1, θ, θ⟩` in terms of these invariants.
 * `TauCeti.NumberField.QuadraticForm.Sqrt5.exists_admissible_rank_three`: the admissible
   mixed-signature system, its local realizations, and a global realization obtained from
-  admissibility.
+  admissibility and identified with `⟨1, θ, θ⟩`.
 
 ## References
 
@@ -58,7 +63,7 @@ open IsDedekindDomain NumberField NumberField.InfinitePlace Polynomial
 
 namespace TauCeti.NumberField.QuadraticForm.Sqrt5
 
-variable {K : Type} [Field K] [NumberField K] {θ : 𝓞 K}
+variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 
 open _root_.QuadraticMap
 
@@ -174,13 +179,39 @@ theorem globalInvariants_weightedSumSquares_one_self_self (hmin : minpoly ℤ θ
         fin_cases i <;> simp [hθ]
       rw [hset, Set.ncard_singleton]
 
+open scoped Classical in
+/-- A regular form over `ℚ(√5)` is isometric to `⟨1, θ, θ⟩` exactly when it has rank three,
+trivial discriminant, finite Hasse sign `-1` precisely at `(2)`, and positive index three
+where `θ` is positive and one where `θ` is negative. -/
+theorem equivalent_weightedSumSquares_one_self_self_iff
+    (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    {Q : _root_.QuadraticForm K V} (hQ : Q.Nondegenerate) :
+    Q.Equivalent (weightedSumSquares K ![1, (θ : K), (θ : K)]) ↔
+      Q.globalInvariants hQ =
+        { rank := 3, discr := 0,
+          finiteHasse := fun v => if v.asIdeal = Ideal.span {(2 : 𝓞 K)} then -1 else 1,
+          realPositiveIndex := fun w =>
+            if 0 < embedding_of_isReal w.property (θ : K) then 3 else 1 } := by
+  have hθ : IsRegular (θ : K) := by
+    simpa only [coe_thetaUnit] using (thetaUnit hmin).isUnit.isRegular
+  have hD : (weightedSumSquares K ![1, (θ : K), (θ : K)]).Nondegenerate := by
+    apply nondegenerate_weightedSumSquares_iff.mpr
+    intro i
+    fin_cases i
+    · exact isRegular_one
+    · exact hθ
+    · exact hθ
+  rw [_root_.QuadraticForm.equivalent_iff_globalInvariants_eq hQ hD,
+    globalInvariants_weightedSumSquares_one_self_self hmin hgen hD]
+
 end GlobalForm
 
 open scoped Classical in
 /-- Over `ℚ(√5)` there is an admissible rank-three system of trivial discriminant, with
 positive indices three and one at its two real places and Hasse sign `-1` exactly at the
 prime `(2)`. The system has regular local realizations and a regular global realization with
-these prescribed invariants. -/
+these prescribed invariants, isometric to `⟨1, θ, θ⟩`. -/
 theorem exists_admissible_rank_three
     (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
@@ -197,7 +228,8 @@ theorem exists_admissible_rank_three
           (R : {w : InfinitePlace K // w.IsReal} → _root_.QuadraticForm ℝ (Fin I.rank → ℝ)),
           I.IsLocalRealization U R) ∧
         ∃ (Q : _root_.QuadraticForm K (Fin 3 → K)) (hQ : Q.Nondegenerate),
-          Q.globalInvariants hQ = I := by
+          Q.globalInvariants hQ = I ∧
+            Q.Equivalent (weightedSumSquares K ![1, (θ : K), (θ : K)]) := by
   classical
   -- The inert prime above two is the principal ideal `(2)`.
   have hprime : (Ideal.span {(2 : 𝓞 K)}).IsPrime := by
@@ -205,9 +237,8 @@ theorem exists_admissible_rank_three
       TauCeti.NumberField.Sqrt5.isPrime_map_span_two hmin hgen
   let v₂ : HeightOneSpectrum (𝓞 K) :=
     ⟨Ideal.span {(2 : 𝓞 K)}, hprime, by simp⟩
-  -- Enumerate both real places, so the real Hasse product has exactly two factors.
-  -- Order them so that `θ` is positive at the first and negative at the second.
-  obtain ⟨w₁, w₂, hne, hw, -, -⟩ :=
+  -- Order the real places so that `θ` is positive at the first and negative at the second.
+  obtain ⟨w₁, w₂, hne, hw, hpos, hneg⟩ :=
     TauCeti.NumberField.Sqrt5.exists_realPlaces_pos_neg hmin hgen
   let I : GlobalFormInvariants K :=
     { rank := 3
@@ -215,9 +246,7 @@ theorem exists_admissible_rank_three
       finiteHasse := fun v => if v = v₂ then -1 else 1
       realPositiveIndex := fun w => if w = w₁ then 3 else 1 }
   have hs : Function.mulSupport I.finiteHasse ⊆ {v₂} := by
-    intro v hv
-    by_contra h
-    exact hv (by simp_all [I])
+    simp [Function.mulSupport, I]
   have hI : I.IsAdmissible := by
     refine
       { one_le_rank := by norm_num [I]
@@ -239,8 +268,16 @@ theorem exists_admissible_rank_three
     have : w ∈ (Finset.univ : Finset {w : InfinitePlace K // w.IsReal}) := Finset.mem_univ w
     simpa [hw] using this
   -- Produce the global form from admissibility, without using the explicit diagonal form.
-  exact ⟨v₂, w₁, w₂, rfl, hne, hw', I, hI, rfl, rfl, fun _ => rfl,
-    by simp [I], by simp [I, hne.symm], hI.exists_isLocalRealization,
-    hI.exists_globalForm_of_rank_eq_three rfl⟩
+  obtain ⟨Q, hQ, hQI⟩ := hI.exists_globalForm
+  refine ⟨v₂, w₁, w₂, rfl, hne, hw', I, hI, rfl, rfl, fun _ => rfl,
+    by simp [I], by simp [I, hne.symm], hI.exists_isLocalRealization, Q, hQ, hQI, ?_⟩
+  rw [equivalent_weightedSumSquares_one_self_self_iff hmin hgen hQ, hQI]
+  refine GlobalFormInvariants.ext rfl rfl ?_ ?_
+  · funext v
+    have hv : v.asIdeal = Ideal.span {(2 : 𝓞 K)} ↔ v = v₂ :=
+      HeightOneSpectrum.asIdeal_injective.eq_iff (a := v) (b := v₂)
+    simp [I, hv]
+  · funext w
+    rcases hw' w with rfl | rfl <;> simp [I, hpos, hneg.not_gt, hne.symm]
 
 end TauCeti.NumberField.QuadraticForm.Sqrt5

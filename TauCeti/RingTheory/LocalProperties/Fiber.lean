@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.Module.FinitePresentation
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Support
@@ -27,7 +28,9 @@ If moreover the target is projective, the same holds for bijectivity
 module splits, so its kernel is a finite direct summand of the source whose fibres are the kernels
 of the fibre maps. Thus a map between finite projective modules, for instance a bilinear pairing
 read as a map into the dual, is an isomorphism exactly when it is one at every point of
-`Spec R`.
+`Spec R`. In particular a surjection from a finite module onto a projective module is bijective
+when each fibre of its source has dimension at most the corresponding fibre of its target
+(`LinearMap.bijective_of_surjective_of_forall_finrank_residueField_le`).
 
 Faithfulness is also fibrewise: a finite flat module is faithful exactly when its fibre at every
 prime is nonzero (`Module.faithfulSMul_iff_forall_finrank_residueField_pos`). One direction holds
@@ -155,5 +158,23 @@ theorem bijective_iff_forall_bijective_lTensor_residueField [Module.Finite R M] 
   refine ⟨fun x y ↦ hinj ((h p).1 ?_)⟩
   rw [← comp_apply (f.lTensor _), ← comp_apply (f.lTensor _), hzero, LinearMap.zero_apply,
     LinearMap.zero_apply]
+
+/-- A surjection from a finite module onto a projective module is bijective as soon as, at every
+prime, the fibre of the source has dimension at most the fibre of the target. -/
+theorem bijective_of_surjective_of_forall_finrank_residueField_le [Module.Finite R M]
+    [Module.Projective R N] (f : M →ₗ[R] N) (hf : Function.Surjective f)
+    (h : ∀ p : PrimeSpectrum R,
+      Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] M) ≤
+        Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] N)) :
+    Function.Bijective f := by
+  have : Module.Finite R N := Module.Finite.of_surjective f hf
+  refine (bijective_iff_forall_bijective_lTensor_residueField f).mpr fun p ↦ ?_
+  -- The fibre map is a surjection between spaces of the same finite dimension.
+  rw [← baseChange_eq_lTensor]
+  have hsurj : Function.Surjective (f.baseChange p.asIdeal.ResidueField) := by
+    rw [baseChange_eq_lTensor]
+    exact lTensor_surjective _ hf
+  have heq := le_antisymm (h p) (finrank_le_finrank_of_surjective hsurj)
+  exact ⟨(injective_iff_surjective_of_finrank_eq_finrank heq).mpr hsurj, hsurj⟩
 
 end LinearMap

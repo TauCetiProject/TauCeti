@@ -182,15 +182,9 @@ private theorem atomicTrace_cycleWord_eq_cycleValue (q : Rˣ) (p : ι → R)
       cycleValue ((q : R) ^ 2) (fun k ↦ (univ.val.map p).esymm k) m := by
   let u := LaurentPolynomial.genericUnit R
   let f := LaurentPolynomial.eval₂ (RingHom.id R) q
-  have hu : Units.map f.toMonoidHom u = q := by
-    apply Units.ext
-    simp [f, u, LaurentPolynomial.eval₂_T]
-  have hreg : IsLeftRegular ((u : LaurentPolynomial R) ^ 2 - 1) := by
-    have h := (LaurentPolynomial.isRegular_toLaurent_of_isUnit_leadingCoeff
-      (p := Polynomial.X ^ 2 - (1 : Polynomial R)) (by
-        rw [Polynomial.monic_X_pow_sub_one (by decide)]
-        exact isUnit_one)).left
-    simpa [u, map_sub, Polynomial.toLaurent_X_pow] using h
+  have hu : Units.map f.toMonoidHom u = q :=
+    LaurentPolynomial.units_map_eval₂_genericUnit _ q
+  have hreg := (LaurentPolynomial.isRegular_genericUnit_pow_sub_one (R := R) two_ne_zero).left
   have h := congrArg f (atomicTrace_cycleWord_eq_cycleValue_of_regular u hreg
     (fun a ↦ LaurentPolynomial.C (p a)) hm)
   rw [map_atomicTrace_cycleWord, hu, map_cycleValue] at h

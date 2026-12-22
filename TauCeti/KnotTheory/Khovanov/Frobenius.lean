@@ -198,7 +198,8 @@ theorem coe_baseChangeCoalgEquiv :
 /-- `baseChangeCoalgEquiv` coincides with the general Frobenius transport
 `AlgEquiv.toFrobeniusCoalgEquiv` applied to `dualNumberAlgebraTensorAlgEquiv`. -/
 theorem toFrobeniusCoalgEquiv_dualNumberAlgebraTensorAlgEquiv :
-    (dualNumberAlgebraTensorAlgEquiv R S S).toFrobeniusCoalgEquiv
+    AlgEquiv.toFrobeniusCoalgEquiv (R := S) (A := S ⊗[R] R[ε]) (B := S[ε])
+        (dualNumberAlgebraTensorAlgEquiv R S S)
         (fun x => by simpa using CoalgHomClass.counit_comp_apply (baseChangeCoalgEquiv R S) x) =
       baseChangeCoalgEquiv R S :=
   CoalgEquiv.ext fun _ => by simp

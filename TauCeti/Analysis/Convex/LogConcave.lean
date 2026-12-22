@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 -- Proof-only: convexity of powers of a nonnegative convex function.
 import Mathlib.Analysis.Convex.Mul
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Log-concave functions
@@ -47,6 +49,10 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
   substitutions (in particular linear maps and translations) preserve log-concavity.
 * `TauCeti.LogConcave.apply_le_apply_zero`: an even log-concave function is largest at the
   origin.
+* `TauCeti.LogConcave.mul_le_mul_add_sub`: on `ℝ`, `f s * f t ≤ f u * f (s + t - u)` for
+  `s ≤ u ≤ t`; equivalently, `(x, y) ↦ f (x - y)` is totally positive of order two.
+* `TauCeti.LogConcave.measurable`: a log-concave function on `ℝ` is measurable, since its strict
+  superlevel sets are intervals.
 
 ## References
 
@@ -177,5 +183,51 @@ theorem logConcave_ofReal_exp_neg_mul_sq_norm {G : Type*} [SeminormedAddCommGrou
     (fun x _ ↦ norm_nonneg x) 2).neg.smul hc
   convert h using 2 with x
   simp [neg_mul, smul_eq_mul]
+
+namespace LogConcave
+
+variable {f : ℝ → ℝ≥0∞}
+
+/-- **Total positivity of order two.** For a log-concave `f` on `ℝ` and `s ≤ u ≤ t`, the pair
+`(u, s + t - u)`, which has the same sum as `(s, t)` and lies between its entries, has the larger
+product: `f s * f t ≤ f u * f (s + t - u)`. Equivalently, `(x, y) ↦ f (x - y)` is totally
+positive of order two. -/
+theorem mul_le_mul_add_sub (hf : LogConcave f) {s u t : ℝ} (hsu : s ≤ u) (hut : u ≤ t) :
+    f s * f t ≤ f u * f (s + t - u) := by
+  rcases (hsu.trans hut).eq_or_lt with rfl | hst
+  · obtain rfl : u = s := le_antisymm hut hsu
+    simp
+  -- `u = a s + b t` and `s + t - u = b s + a t` with `a = (t - u) / (t - s)`, `b = 1 - a`.
+  have hts : 0 < t - s := sub_pos.2 hst
+  set a := (t - u) / (t - s)
+  set b := (u - s) / (t - s)
+  have ha : 0 ≤ a := div_nonneg (sub_nonneg.2 hut) hts.le
+  have hb : 0 ≤ b := div_nonneg (sub_nonneg.2 hsu) hts.le
+  have hab : a + b = 1 := by
+    simp only [a, b]
+    field_simp
+    ring
+  have h₁ : a • s + b • t = u := by
+    simp only [a, b, smul_eq_mul]
+    field_simp
+    ring
+  have h₂ : b • s + a • t = s + t - u := by
+    simp only [a, b, smul_eq_mul]
+    field_simp
+    ring
+  calc f s * f t = (f s ^ a * f t ^ b) * (f s ^ b * f t ^ a) := by
+        rw [mul_mul_mul_comm, ← ENNReal.rpow_add_of_nonneg _ _ ha hb, mul_comm (f t ^ b),
+          ← ENNReal.rpow_add_of_nonneg _ _ ha hb, hab, ENNReal.rpow_one, ENNReal.rpow_one]
+    _ ≤ f u * f (s + t - u) := by
+        gcongr
+        · exact h₁ ▸ hf ha hb hab
+        · exact h₂ ▸ hf hb ha (by rw [add_comm, hab])
+
+/-- A log-concave function on `ℝ` is measurable: its strict superlevel sets are convex, hence
+intervals. -/
+theorem measurable (hf : LogConcave f) : Measurable f :=
+  measurable_of_Ioi fun r ↦ (convex_iff_ordConnected.1 (hf.convex_gt r)).measurableSet
+
+end LogConcave
 
 end TauCeti

@@ -440,8 +440,8 @@ theorem tendsto_tsum_term_mul_fourier_schwartz_atTop
   let b : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
   set u : ℝ → 𝓢(ℝ, ℂ) := fun R ↦ SchwartzMap.smulLeftCLM ℂ (fun y ↦ b (R⁻¹ • y)) g
   have hu : Tendsto u atTop (𝓝 g) :=
-    (SchwartzMap.tendsto_smulLeftCLM_comp_smul b.contDiff b.hasCompactSupport
-      b.eventuallyEq_one g).comp tendsto_inv_atTop_zero
+    (SchwartzMap.tendsto_smulLeftCLM_comp_smul (g := b.hasCompactSupport.toSchwartzMap b.contDiff)
+      g b.eventuallyEq_one.eq_of_nhds).comp tendsto_inv_atTop_zero
   have hFu : Tendsto (fun R ↦ 𝓕 (u R)) atTop (𝓝 (𝓕 g)) :=
     (ContinuousFourier.continuous_fourier.tendsto g).comp hu
   rw [(schwartz_withSeminorms ℝ ℝ ℂ).tendsto_nhds] at hFu

@@ -38,6 +38,7 @@ the factorization properties of almost-split conflations.
 ## Main definitions
 
 * `TauCeti.ExactStructure.Extension E Z X`: a conflation `X ⟶ Y ⟶ Z` of `E`.
+* `TauCeti.ExactStructure.Extension.ofConflation`: the extension carried by a conflation.
 * `TauCeti.ExactStructure.Extension.pullback` and `TauCeti.ExactStructure.Extension.pushout`:
   base change along `u : Z' ⟶ Z` and cobase change along `v : X ⟶ X'`.
 * `TauCeti.ExactStructure.Extension.trivial E Z X`: the split extension `X ⟶ X ⊞ Z ⟶ Z`.
@@ -125,6 +126,28 @@ theorem isKernelCokernelPair (e : E.Extension Z X) : IsKernelCokernelPair e.shor
 theorem shortExact (e : E.Extension Z X) : e.shortComplex.ShortExact :=
   have := e.isKernelCokernelPair.hasHomology
   e.isKernelCokernelPair.shortExact
+
+/-- The extension of `S.X₃` by `S.X₁` carried by a conflation `S` of `E`. -/
+def ofConflation (S : ShortComplex C) (hS : E.Conflation S) : E.Extension S.X₃ S.X₁ :=
+  ⟨S.X₂, S.f, S.g, S.zero, hS⟩
+
+/-- The middle term of `Extension.ofConflation S hS` is that of `S`. -/
+@[simp]
+theorem ofConflation_obj (S : ShortComplex C) (hS : E.Conflation S) :
+    (ofConflation S hS).obj = S.X₂ :=
+  (rfl)
+
+/-- The short complex underlying `Extension.ofConflation S hS` is `S`. -/
+@[simp]
+theorem ofConflation_shortComplex (S : ShortComplex C) (hS : E.Conflation S) :
+    (ofConflation S hS).shortComplex = S :=
+  (rfl)
+
+/-- Rebuilding an extension from its own conflation gives it back. -/
+@[simp]
+theorem ofConflation_shortComplex_conflation (e : E.Extension Z X) :
+    ofConflation e.shortComplex e.conflation = e :=
+  (rfl)
 
 /-- **A morphism of extensions is an isomorphism.** A morphism of middle terms compatible with
 the inflations and the deflations is invertible, by the short five lemma. -/

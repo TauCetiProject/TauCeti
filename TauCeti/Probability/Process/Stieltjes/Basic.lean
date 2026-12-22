@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Stieltjes
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 public import TauCeti.Probability.Kernel.Finite
 public import Mathlib.Probability.Process.Adapted
 

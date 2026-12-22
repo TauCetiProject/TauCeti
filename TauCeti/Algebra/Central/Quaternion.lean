@@ -206,8 +206,9 @@ applies in particular over a linearly ordered commutative ring.
 Together with `TauCeti.Quaternion.instIsCentral` and the simplicity of a division ring this says,
 for a field `R` over which `ℍ[R]` is a division ring, that the Brauer class of `ℍ[R]` is
 nontrivial; over `ℝ` it is the nonidentity element of the Brauer group. -/
-theorem isEmpty_algEquiv_matrix (n : Type*) [Fintype n] [DecidableEq n] :
+theorem isEmpty_algEquiv_matrix (n : Type*) [Fintype n] :
     IsEmpty (ℍ[R] ≃ₐ[R] Matrix n n R) := by
+  classical
   refine ⟨fun f ↦ ?_⟩
   rcases subsingleton_or_nontrivial n with hn | hn
   · -- At most one index: the matrix algebra, hence `ℍ[R]`, is commutative.

@@ -174,7 +174,7 @@ private theorem orderedCoordinates_nonneg {K : AbstractSimplicialComplex ι} (σ
     (ρ : Face K) : 0 ≤ orderedCoordinates σ e c ρ := by
   rw [orderedCoordinates]
   -- Expose evaluation of the finite `Finsupp` sum so nonnegativity reduces coordinatewise.
-  change 0 ≤ Finsupp.applyAddHom ρ
+  change 0 ≤ FunLike.evalAddMonoidHom _ ρ
     (∑ i : Fin σ.val.card, Finsupp.single (orderedPrefixFace σ e i) (orderedWeight c i))
   rw [map_sum]
   apply Finset.sum_nonneg
@@ -281,7 +281,7 @@ theorem barycentricSubdivisionRealizationMap_orderedSubdivisionPoint
   ext v
   rw [barycentricSubdivisionRealizationMap_val, orderedSubdivisionPoint_val, faceInclusion_val]
   rw [barycentricSubdivisionLinearMap_orderedCoordinates]
-  simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul, faceBarycenter_apply]
+  simp only [sum_apply, smul_apply, smul_eq_mul, faceBarycenter_apply]
   by_cases hv : v ∈ σ.val
   · let j : Fin σ.val.card := e.symm ⟨v, hv⟩
     calc
@@ -334,7 +334,7 @@ theorem continuous_orderedSubdivisionPoint {K : AbstractSimplicialComplex ι} {�
       ∑ i : Fin σ.val.card,
         if orderedPrefixFace σ e i = ρ then orderedWeight (c a) i else 0 by
     funext a
-    rw [orderedCoordinates, Finset.sum_apply']
+    rw [orderedCoordinates, sum_apply]
     apply Finset.sum_congr rfl
     intro i _
     simp [Finsupp.single_apply, eq_comm]]

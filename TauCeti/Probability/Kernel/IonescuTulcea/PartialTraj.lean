@@ -13,11 +13,14 @@ public import Mathlib.Probability.Kernel.IonescuTulcea.PartialTraj
 For a chain with state space `X j` at time `j`, a trajectory up to time `n` is a path
 `Π j : Iic n, X j`, and `TauCeti.Probability.pathEval i hi` evaluates it at a time `i ≤ n`.
 This file records how the law of the state at a fixed time behaves under Mathlib's
-`ProbabilityTheory.Kernel.partialTraj`.
+`ProbabilityTheory.Kernel.partialTraj`. For a fixed state space, `TauCeti.Probability.chainStep`
+lifts a family of state transition kernels to kernels on prefixes by reading their last state;
+this is shared by homogeneous and time-dependent Markov chains.
 
 ## Main definitions
 
 * `TauCeti.Probability.pathEval`: evaluation of a path indexed by `Finset.Iic n` at a time `i ≤ n`.
+* `TauCeti.Probability.chainStep`: a state transition lifted to the last state of a prefix.
 
 ## Main results
 
@@ -31,7 +34,7 @@ This file records how the law of the state at a fixed time behaves under Mathlib
 
 public section
 
-open MeasureTheory Finset
+open MeasureTheory ProbabilityTheory Finset
 
 namespace TauCeti.Probability
 
@@ -51,6 +54,36 @@ theorem pathEval_apply {n : ℕ} {X : Iic n → Type*} (i : ℕ) (hi : i ≤ n) 
 theorem measurable_pathEval {n : ℕ} {X : Iic n → Type*} [∀ j, MeasurableSpace (X j)] (i : ℕ)
     (hi : i ≤ n) : Measurable (pathEval (X := X) i hi) :=
   measurable_pi_apply _
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- The transition out of a finite path uses its last state. -/
+def chainStep (P : ℕ → Kernel E E) (n : ℕ) : Kernel (Iic n → E) E :=
+  (P n).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl)
+
+/-- The path transition is the comap of the state transition along the last coordinate. -/
+theorem chainStep_def (P : ℕ → Kernel E E) (n : ℕ) :
+    chainStep P n = (P n).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl) := (rfl)
+
+/-- Evaluation of the transition kernel on a finite path. -/
+@[simp]
+theorem chainStep_apply (P : ℕ → Kernel E E) (n : ℕ) (x : Iic n → E) :
+    chainStep P n x = P n (pathEval n le_rfl x) := (rfl)
+
+instance (P : ℕ → Kernel E E) (n : ℕ) [IsMarkovKernel (P n)] :
+    IsMarkovKernel (chainStep P n) := by
+  rw [chainStep_def]
+  infer_instance
+
+instance (P : ℕ → Kernel E E) (n : ℕ) [IsFiniteKernel (P n)] :
+    IsFiniteKernel (chainStep P n) := by
+  rw [chainStep_def]
+  infer_instance
+
+instance (P : ℕ → Kernel E E) (n : ℕ) [IsSFiniteKernel (P n)] :
+    IsSFiniteKernel (chainStep P n) := by
+  rw [chainStep_def]
+  infer_instance
 
 end TauCeti.Probability
 

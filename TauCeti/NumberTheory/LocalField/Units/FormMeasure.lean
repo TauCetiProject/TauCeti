@@ -6,8 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.ConvergenceFactor
-public import TauCeti.NumberTheory.LocalField.Units.Haar
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.NumberTheory.LocalField.NormedField
+import TauCeti.MeasureTheory.Group.Units
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The form measure on the units of a local field
@@ -32,11 +38,21 @@ and open. It is thus a Haar measure on `Kˣ`, and by uniqueness of Haar measure 
 * `TauCeti.unitsFormMeasure_eq_smul_unitsHaar`: `|dx/x|_K = (1 - q⁻¹) μ(𝒪[K]) d^×x`.
 * `TauCeti.unitsHaar_eq_smul_unitsFormMeasure`: `d^×x = (1 - q⁻¹)⁻¹ |dx/x|_K` when
   `μ 𝒪[K] = 1`.
+* `TauCeti.smul_unitsFormMeasure_unitFiltration_zero_eq_one_iff`: when `μ 𝒪[K] = 1`, the unique
+  scalar giving `𝒪[K]ˣ` mass one is `(1 - q⁻¹)⁻¹`.
+* `TauCeti.eventually_smul_unitsFormMeasure_eq_one_iff`: for a family of local fields with
+  additive volume one on the integers, the rescaled form measures give the integral units mass
+  one cofinitely iff the scalars agree cofinitely with `(1 - qᵢ⁻¹)⁻¹`.
+* `TauCeti.not_eventually_smul_unitsFormMeasure_eq_one`: no constant works for an infinite such
+  family in which each residue cardinality occurs only finitely often.
+* `TauCeti.integral_unitsFormMeasure`: `∫_{Kˣ} h(u) |u|_K d|dx/x|_K(u) = ∫_K h dμ`.
+* `TauCeti.exists_pos_forall_integral_eq_smul_integral_units`: for every Haar measure `ν` on
+  `Kˣ`, `∫_K h dμ = c ∫_{Kˣ} h(u) |u|_K dν(u)` for a constant `c > 0`.
 -/
 
 public section
 
-open MeasureTheory Measure TauCeti ValuativeRel
+open MeasureTheory Measure Filter TauCeti ValuativeRel
 open scoped NNReal ENNReal Pointwise
 
 namespace TauCeti
@@ -62,27 +78,12 @@ theorem unitsFormMeasure_apply (s : Set Kˣ) :
 /-- The pushforward of the form measure along `Units.val` is the measure `|x|_K⁻¹ μ` on `K`. -/
 theorem map_val_unitsFormMeasure :
     (unitsFormMeasure K μ).map Units.val =
-      μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ := by
-  rw [unitsFormMeasure, Units.measurableEmbedding_val₀.map_comap]
-  refine restrict_eq_self_of_ae_mem ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1
-    (withDensity_absolutelyContinuous μ _ (measure_singleton 0))] with x hx
-  exact ⟨Units.mk0 x hx, rfl⟩
+      μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ :=
+  Units.map_val_comap_val
 
-instance isMulLeftInvariant_unitsFormMeasure : (unitsFormMeasure K μ).IsMulLeftInvariant := by
-  refine ⟨fun u ↦ Measure.ext fun s hs ↦ ?_⟩
-  have himage : Units.val '' ((u * ·) ⁻¹' s) = ((u : K) • ·) ⁻¹' (Units.val '' s) := by
-    ext x
-    constructor
-    · rintro ⟨v, hv, rfl⟩
-      exact ⟨u * v, hv, rfl⟩
-    · rintro ⟨w, hw, hwx⟩
-      refine ⟨u⁻¹ * w, by simpa using hw, ?_⟩
-      simp [hwx]
-  rw [map_apply (measurable_const_mul u) hs, unitsFormMeasure_apply, unitsFormMeasure_apply,
-    himage, ← map_apply (measurable_const_smul _)
-      (Units.measurableEmbedding_val₀.measurableSet_image' hs),
-    map_smul_withDensity_inv_normalizedAbsoluteValue μ u.ne_zero]
+instance isMulLeftInvariant_unitsFormMeasure : (unitsFormMeasure K μ).IsMulLeftInvariant :=
+  Units.isMulLeftInvariant_comap_val fun u ↦
+    map_smul_withDensity_inv_normalizedAbsoluteValue μ u.ne_zero
 
 instance sigmaFinite_unitsFormMeasure : SigmaFinite (unitsFormMeasure K μ) := by
   have : SigmaFinite (μ.withDensity fun x ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹) := by
@@ -130,5 +131,80 @@ theorem unitsHaar_eq_smul_unitsFormMeasure (hμ : μ 𝒪[K] = 1) :
   rw [unitsFormMeasure_eq_smul_unitsHaar, hμ, mul_one, smul_smul,
     ENNReal.inv_mul_cancel (one_sub_inv_natCard_residueField_ne_zero K)
       (ENNReal.sub_ne_top ENNReal.one_ne_top), one_smul]
+
+/-- When the integers have additive volume one, scaling the form measure by `c` gives the
+integral units mass one exactly when `c = (1 - q⁻¹)⁻¹`, where `q` is the residue cardinality. -/
+theorem smul_unitsFormMeasure_unitFiltration_zero_eq_one_iff (hμ : μ 𝒪[K] = 1) (c : ℝ≥0∞) :
+    (c • unitsFormMeasure K μ) (unitFiltration K 0) = 1 ↔
+      c = (1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹)⁻¹ := by
+  constructor
+  · intro h
+    apply ENNReal.eq_inv_of_mul_eq_one_left
+    simpa only [smul_apply, smul_eq_mul, unitsFormMeasure_unitFiltration_zero, hμ, mul_one] using h
+  · rintro rfl
+    rw [← unitsHaar_eq_smul_unitsFormMeasure μ hμ, unitsHaar_unitFiltration_zero]
+
+/-- Integrating `h(u) |u|_K` against the form measure `|dx/x|_K` on `Kˣ` gives the additive
+integral of `h`. -/
+theorem integral_unitsFormMeasure (h : K → ℂ) :
+    ∫ u : Kˣ, h u * ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ∂unitsFormMeasure K μ =
+      ∫ x, h x ∂μ := by
+  have : NullSingletonClass μ := IsAddHaarMeasure.nullSingletonClass μ
+  have hm : Measurable fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ :=
+    (NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue :
+      Continuous fun x ↦ (normalizedAbsoluteValue K x : ℝ≥0)).measurable.coe_nnreal_ennreal.inv
+  rw [← Units.measurableEmbedding_val₀.integral_map
+      (g := fun x ↦ h x * ((normalizedAbsoluteValue K x : ℝ) : ℂ)),
+    map_val_unitsFormMeasure, integral_withDensity_eq_integral_toReal_smul hm ?_]
+  · refine integral_congr_ae ?_
+    filter_upwards [μ.ae_ne 0] with x hx
+    have hx' : ((normalizedAbsoluteValue K x : ℝ) : ℂ) ≠ 0 := by
+      exact_mod_cast (normalizedAbsoluteValue K).ne_zero hx
+    have hc : ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ) = normalizedAbsoluteValue K x := by
+      rw [← NNReal.coe_toRealHom, map_nnratCast]
+    simp only [ENNReal.toReal_inv, ENNReal.coe_toReal, hc, Complex.real_smul, Complex.ofReal_inv]
+    field_simp
+  · filter_upwards [μ.ae_ne 0] with x hx
+    simpa using (normalizedAbsoluteValue K).ne_zero hx
+
+/-- **Additive and multiplicative Haar measures.** For an additive Haar measure `μ` on `K` and a
+Haar measure `ν` on `Kˣ` there is a constant `c > 0` with `∫ h dμ = c ∫_{Kˣ} h(u) |u|_K dν(u)`
+for every `h : K → ℂ`: the form measure `|dx/x|_K` is a multiple of `ν`. -/
+theorem exists_pos_forall_integral_eq_smul_integral_units (ν : Measure Kˣ) [ν.IsHaarMeasure] :
+    ∃ c : ℝ, 0 < c ∧ ∀ h : K → ℂ,
+      ∫ x, h x ∂μ = c • ∫ u : Kˣ, h u * ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ∂ν := by
+  have := (Units.isEmbedding_val₀ (G₀ := K)).secondCountableTopology
+  have hρ := isMulLeftInvariant_eq_smul (unitsFormMeasure K μ) ν
+  set c := haarScalarFactor (unitsFormMeasure K μ) ν
+  refine ⟨c, NNReal.coe_pos.2 (haarScalarFactor_pos_of_isHaarMeasure _ _), fun h ↦ ?_⟩
+  rw [← integral_unitsFormMeasure μ h, hρ, integral_smul_nnreal_measure, NNReal.smul_def]
+
+section Family
+
+variable {ι : Type*} {F : ι → Type*} [∀ i, Field (F i)] [∀ i, ValuativeRel (F i)]
+  [∀ i, TopologicalSpace (F i)] [∀ i, IsNonarchimedeanLocalField (F i)]
+  [∀ i, MeasurableSpace (F i)] [∀ i, BorelSpace (F i)]
+  (ν : ∀ i, Measure (F i)) [∀ i, (ν i).IsAddHaarMeasure]
+
+/-- For local fields with additive volume one on the integers, rescaled form measures give
+unit mass to the integral units cofinitely exactly when the scalars agree cofinitely with
+`(1 - qᵢ⁻¹)⁻¹`, where `qᵢ` is the residue cardinality. -/
+theorem eventually_smul_unitsFormMeasure_eq_one_iff (hν : ∀ i, ν i 𝒪[F i] = 1)
+    (c : ι → ℝ≥0∞) :
+    (∀ᶠ i in cofinite, (c i • unitsFormMeasure (F i) (ν i)) (unitFiltration (F i) 0) = 1) ↔
+      ∀ᶠ i in cofinite, c i = (1 - (Nat.card 𝓀[F i] : ℝ≥0∞)⁻¹)⁻¹ :=
+  eventually_congr (.of_forall fun i ↦
+    smul_unitsFormMeasure_unitFiltration_zero_eq_one_iff (ν i) (hν i) (c i))
+
+/-- On an infinite family of local fields with only finitely many of each residue cardinality,
+no constant rescales the form measures to give the integral units mass one cofinitely, when
+the additive measures give the integers mass one. -/
+theorem not_eventually_smul_unitsFormMeasure_eq_one [Infinite ι] (hν : ∀ i, ν i 𝒪[F i] = 1)
+    (hq : ∀ n, {i | Nat.card 𝓀[F i] = n}.Finite) (c : ℝ≥0∞) :
+    ¬ ∀ᶠ i in cofinite, (c • unitsFormMeasure (F i) (ν i)) (unitFiltration (F i) 0) = 1 := by
+  simpa only [smul_apply, unitsFormMeasure_apply, image_unitFiltration_zero] using
+    not_eventually_smul_withDensity_setOf_valuation_eq_one ν hν hq c
+
+end Family
 
 end TauCeti

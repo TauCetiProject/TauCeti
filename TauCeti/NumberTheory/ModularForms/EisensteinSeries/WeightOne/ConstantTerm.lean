@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LValues
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Bernoulli
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Normalized
 public import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!

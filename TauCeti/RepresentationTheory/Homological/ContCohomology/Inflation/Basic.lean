@@ -54,6 +54,10 @@ at `H²(G, M)`.
 * `TauCeti.ContCohomology.explicitInfl1_injective`: inflation is injective in degree `1`.
 * `TauCeti.ContCohomology.explicitInfRes_exact`: the image of inflation is exactly the kernel of
   restriction in degree `1`.
+* `TauCeti.ContCohomology.explicitInfl1_bijective_of_subsingleton`: inflation is bijective in
+  degree `1` when `H¹(N, M)` vanishes.
+* `TauCeti.ContCohomology.explicitInfl1_bot_bijective`: for `N = 1`, inflation is bijective in
+  degree `1`.
 * `TauCeti.ContCohomology.finite_ker_explicitRes1`: for `N` of finite index with finite invariants
   `M ^ N`, the kernel of restriction in degree `1` is finite.
 * `TauCeti.ContCohomology.explicitInfl2_injective`: inflation is injective in degree `2` when
@@ -209,7 +213,7 @@ variable (G : Type u) [Group G] [TopologicalSpace G]
 `G → G ⧸ N`, with the invariants `M ^ N` as coefficients. -/
 noncomputable def explicitInfl1 :
     H1 (G ⧸ N) (FixedPoints.addSubgroup N M) →+ H1 G M :=
-  explicitMap1 (G ⧸ N) (FixedPoints.addSubgroup N M) G M (Subgroup.quotientMkContinuousMonoidHom N)
+  explicitMap1 (G ⧸ N) (FixedPoints.addSubgroup N M) G M (QuotientTopGroup.mk N)
     (FixedPoints.addSubgroup N M).subtype (continuous_fixedPoints_addSubgroup_subtype G M N)
     N.fixedPoints_subtype_quotientMk_smul
 
@@ -219,7 +223,7 @@ it inflates to; `TauCeti.ContCohomology.cocyclesMap1_apply` evaluates the latter
 theorem explicitInfl1_mk (c : Z1 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     explicitInfl1 G M N (c : H1 (G ⧸ N) (FixedPoints.addSubgroup N M)) =
       (cocyclesMap1 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-        (Subgroup.quotientMkContinuousMonoidHom N)
+        (QuotientTopGroup.mk N)
         (FixedPoints.addSubgroup N M).subtype (continuous_fixedPoints_addSubgroup_subtype G M N)
         N.fixedPoints_subtype_quotientMk_smul c : H1 G M) :=
   explicitMap1_mk _ _ _ _ _ _ _ _ c
@@ -229,7 +233,7 @@ theorem explicitInfl1_mk (c : Z1 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
 theorem explicitInfl1_eq_explicitMap1 :
     explicitInfl1 G M N =
       explicitMap1 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-        (Subgroup.quotientMkContinuousMonoidHom N)
+        (QuotientTopGroup.mk N)
         (FixedPoints.addSubgroup N M).subtype (continuous_fixedPoints_addSubgroup_subtype G M N)
         N.fixedPoints_subtype_quotientMk_smul := by
   rw [explicitInfl1]
@@ -242,7 +246,7 @@ theorem explicitRes1_comp_explicitInfl1 :
   refine AddMonoidHom.ext fun x => ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.comp_apply, explicitInfl1_mk, explicitRes1_mk, AddMonoidHom.zero_apply,
+    rw [AddMonoidHom.comp_apply, explicitInfl1_mk, explicitRes1_mk, zero_apply,
       H1pi_eq_zero_iff, mem_B1_iff]
     refine ⟨0, fun n => ?_⟩
     rw [cocyclesMap1_apply, cocyclesMap1_apply]
@@ -262,7 +266,7 @@ theorem explicitInfl1_injective : Function.Injective (explicitInfl1 G M N) := by
       refine (FixedPoints.mem_addSubgroup N M m).2 fun n => ?_
       have h := hm (n : G)
       rw [cocyclesMap1_apply] at h
-      simp only [Subgroup.quotientMkContinuousMonoidHom_apply, quotientMk_coe_eq_one,
+      simp only [QuotientTopGroup.mk_apply, quotientMk_coe_eq_one,
         map_one_of_mem_Z1 c.property, AddSubgroup.coe_subtype, ZeroMemClass.coe_zero,
             sub_eq_zero] at h
       exact h
@@ -279,14 +283,6 @@ theorem explicitInfl1_injective : Function.Injective (explicitInfl1 G M N) := by
 
 variable {G M N}
 
-omit [ContinuousSMul G M] [N.Normal]
-  [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)] in
-/-- A continuous `1`-cocycle vanishing on `N` is constant on the cosets of `N`. -/
-private theorem apply_mul_eq_self_of_vanishing {z : Z1 G M}
-    (hz : ∀ n : N, (z : G → M) (n : G) = 0) (g : G) (n : N) :
-    (z : G → M) (g * (n : G)) = (z : G → M) g := by
-  rw [(mem_Z1_iff.1 z.property).2 g (n : G), hz n, smul_zero, zero_add]
-
 omit [ContinuousSMul G M] [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)] in
 /-- The values of a continuous `1`-cocycle vanishing on `N` are fixed by `N`: the cocycle identity
 computes `z (n * g)` as `n • z g`, and `n * g = g * (g⁻¹ * n * g)` has its second factor in the
@@ -297,12 +293,12 @@ private theorem smul_apply_eq_self_of_vanishing {z : Z1 G M}
   have h := (mem_Z1_iff.1 z.property).2 (n : G) g
   rw [hz n, add_zero] at h
   have hconj : ((n : G) * g) = g * (g⁻¹ * (n : G) * g) := by group
-  rw [hconj, apply_mul_eq_self_of_vanishing hz g ⟨g⁻¹ * (n : G) * g,
-    ‹N.Normal›.conj_mem' (n : G) n.property g⟩] at h
+  rw [hconj, apply_mul_eq_of_mem_Z1 z.property g (hz ⟨g⁻¹ * (n : G) * g,
+    ‹N.Normal›.conj_mem' (n : G) n.property g⟩)] at h
   exact h.symm
 
 /-- The descent to `G ⧸ N` of a continuous `1`-cocycle vanishing on `N`. It is well defined by
-`apply_mul_eq_self_of_vanishing`, takes its values in `M ^ N` by
+`TauCeti.ContCohomology.apply_mul_eq_of_mem_Z1`, takes its values in `M ^ N` by
 `smul_apply_eq_self_of_vanishing`, and is continuous because `G ⧸ N` carries the quotient
 topology. Together with `TauCeti.ContCohomology.explicitInfl1_descendZ1` it says that a cocycle
 vanishing on `N` is *itself* inflated, with no coboundary subtracted. -/
@@ -314,7 +310,8 @@ def descendZ1 (z : Z1 G M) (hz : ∀ n : N, (z : G → M) (n : G) = 0) :
           FixedPoints.addSubgroup N M))
       fun a b hab => Subtype.ext <| by
         simpa using
-          (apply_mul_eq_self_of_vanishing hz a ⟨a⁻¹ * b, QuotientGroup.leftRel_apply.1 hab⟩).symm,
+          (apply_mul_eq_of_mem_Z1 z.property a
+            (hz ⟨a⁻¹ * b, QuotientGroup.leftRel_apply.1 hab⟩)).symm,
     mem_Z1_iff.2 ⟨(QuotientGroup.isQuotientMap_mk N).continuous_iff.2
         (((mem_Z1_iff.1 z.property).1).subtype_mk _), fun q q' => by
       induction q using QuotientGroup.induction_on with
@@ -343,7 +340,7 @@ theorem explicitInfl1_descendZ1 (z : Z1 G M) (hz : ∀ n : N, (z : G → M) (n :
       (z : H1 G M) := by
   rw [explicitInfl1_mk]
   refine congrArg (fun w : Z1 G M => (w : H1 G M)) (Subtype.ext (funext fun g => ?_))
-  rw [cocyclesMap1_apply, Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.coe_subtype,
+  rw [cocyclesMap1_apply, QuotientTopGroup.mk_apply, AddSubgroup.coe_subtype,
     coe_descendZ1_apply_mk]
 
 variable (G M N)
@@ -379,6 +376,21 @@ theorem explicitInfRes_exact :
     exact ⟨(descendZ1 z hzN : H1 (G ⧸ N) (FixedPoints.addSubgroup N M)),
       (explicitInfl1_descendZ1 z hzN).trans hzc⟩
 
+/-- **Inflation is bijective in degree one when `H¹(N, M)` vanishes.** Restriction to `N` is then
+zero, so by exactness of the inflation-restriction sequence every class is inflated, and inflation
+is injective. -/
+theorem explicitInfl1_bijective_of_subsingleton [Subsingleton (H1 N M)] :
+    Function.Bijective (explicitInfl1 G M N) :=
+  ⟨explicitInfl1_injective G M N, fun x ↦
+    (explicitInfRes_exact G M N).ge (Subsingleton.elim (explicitRes1 G M N x) 0)⟩
+
+/-- **Inflation-restriction for `N = 1`.** The trivial subgroup has vanishing `H¹`, so inflation
+`H¹(G ⧸ 1, M ^ 1) → H¹(G, M)` is bijective. -/
+theorem explicitInfl1_bot_bijective
+    [ContinuousSMul (G ⧸ (⊥ : Subgroup G)) (FixedPoints.addSubgroup (⊥ : Subgroup G) M)] :
+    Function.Bijective (explicitInfl1 G M ⊥) :=
+  explicitInfl1_bijective_of_subsingleton G M ⊥
+
 /-- **The kernel of restriction to a subgroup of finite index is finite** when the invariants
 `M ^ N` are finite. By exactness of the inflation-restriction sequence the kernel is the image of
 `H¹(G ⧸ N, M ^ N)`, whose cocycles are maps between two finite sets. -/
@@ -400,7 +412,7 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [ContinuousMul G]
 five-term exact sequence. -/
 noncomputable def explicitInfl2 :
     H2 (G ⧸ N) (FixedPoints.addSubgroup N M) →+ H2 G M :=
-  explicitMap2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M (Subgroup.quotientMkContinuousMonoidHom N)
+  explicitMap2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M (QuotientTopGroup.mk N)
     (FixedPoints.addSubgroup N M).subtype (continuous_fixedPoints_addSubgroup_subtype G M N)
     N.fixedPoints_subtype_quotientMk_smul
 
@@ -410,7 +422,7 @@ it inflates to; `TauCeti.ContCohomology.cocyclesMap2_apply` evaluates the latter
 theorem explicitInfl2_mk (c : Z2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     explicitInfl2 G M N (c : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) =
       (cocyclesMap2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-        (Subgroup.quotientMkContinuousMonoidHom N)
+        (QuotientTopGroup.mk N)
         (FixedPoints.addSubgroup N M).subtype (continuous_fixedPoints_addSubgroup_subtype G M N)
         N.fixedPoints_subtype_quotientMk_smul c : H2 G M) :=
   explicitMap2_mk _ _ _ _ _ _ _ _ c
@@ -420,7 +432,7 @@ theorem explicitInfl2_mk (c : Z2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
 theorem explicitInfl2_eq_explicitMap2 :
     explicitInfl2 G M N =
       explicitMap2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
-        (Subgroup.quotientMkContinuousMonoidHom N) (FixedPoints.addSubgroup N M).subtype
+        (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
         (continuous_fixedPoints_addSubgroup_subtype G M N)
         N.fixedPoints_subtype_quotientMk_smul := by
   rw [explicitInfl2]
@@ -433,7 +445,7 @@ theorem explicitRes2_comp_explicitInfl2 :
   refine AddMonoidHom.ext fun x => ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.comp_apply, explicitInfl2_mk, explicitRes2_mk, AddMonoidHom.zero_apply,
+    rw [AddMonoidHom.comp_apply, explicitInfl2_mk, explicitRes2_mk, zero_apply,
       H2pi_eq_zero_iff, mem_B2_iff']
     set m₀ : FixedPoints.addSubgroup N M :=
       (c : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (1, 1) with hm₀
@@ -441,7 +453,7 @@ theorem explicitRes2_comp_explicitInfl2 :
     have hfix := (FixedPoints.mem_addSubgroup N M (m₀ : M)).1 m₀.property n
     rw [cocyclesMap2_apply, cocyclesMap2_apply]
     simp only [ContinuousMonoidHom.subgroupSubtype_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply,
+      QuotientTopGroup.mk_apply,
       quotientMk_coe_eq_one, AddMonoidHom.id_apply, AddSubgroup.coe_subtype, ← hm₀, hfix]
     abel
 
@@ -509,8 +521,8 @@ theorem explicitInfl2_descendZ2 (z : Z2 G M)
       (z : H2 G M) := by
   rw [explicitInfl2_mk]
   refine congrArg (fun w : Z2 G M => (w : H2 G M)) (Subtype.ext (funext fun p => ?_))
-  rw [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-    AddSubgroup.coe_subtype, Subgroup.quotientMkContinuousMonoidHom_apply]
+  rw [cocyclesMap2_apply, QuotientTopGroup.mk_apply,
+    AddSubgroup.coe_subtype, QuotientTopGroup.mk_apply]
   exact coe_descendZ2_apply_mk z hright hfixed p.1 p.2
 
 end DegreeTwo
@@ -703,7 +715,7 @@ theorem explicitInfl2_injective [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgro
       fun q ↦ ((f : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) q : M) with hF
     have hcF (g h : G) : g • c h - c (g * h) + c g = F ((g : G ⧸ N), (h : G ⧸ N)) := by
       rw [hcf g h, cocyclesMap2_apply, AddSubgroup.coe_subtype,
-        Subgroup.quotientMkContinuousMonoidHom_apply, Subgroup.quotientMkContinuousMonoidHom_apply]
+        QuotientTopGroup.mk_apply, QuotientTopGroup.mk_apply]
     -- The normalizations of the cocycle `f`, read in `M`.
     have hF1 (g : G) : F ((g : G ⧸ N), 1) = g • F (1, 1) := by
       simp only [hF]

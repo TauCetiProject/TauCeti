@@ -71,7 +71,11 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
   depends only on the class of `E`, and is unchanged by juxtaposition with disk domains at the
   corners. So are both admissibility conditions, for instance
   `IsTriangleDomain.weaklyAdmissibleAt_iff_of_sub_mem` and
-  `IsAlphaBetaDomainBetween.stronglyAdmissible_add_iff`.
+  `IsAlphaBetaDomainBetween.stronglyAdmissible_add_iff`. By
+  `IsTriangleDomain.periodicMaslovIndex_eq_of_isTriangleDomain` it is even the same at all
+  triangle domains with the same corners, and so are both admissibility conditions
+  (`IsTriangleDomain.weaklyAdmissibleAt_iff_of_isTriangleDomain` and
+  `IsTriangleDomain.stronglyAdmissible_iff_of_isTriangleDomain`).
 * `WeaklyAdmissible.weaklyAdmissibleAt`, `StronglyAdmissible.weaklyAdmissibleAt` and
   `weaklyAdmissibleAt_iff_weaklyAdmissible`: the comparisons between the conditions.
 * `IsTriangleDomain.weaklyAdmissibleAt_iff_exists_pos_forall_sum_mul_eq_zero` and
@@ -203,16 +207,23 @@ theorem IsTriangleDomain.periodicMaslovIndex_add_zsmul_one
     (hE.add_of_mem hP).maslovIndex_zsmul_one_add hχ k]
   ring
 
+/-- The change of the Maslov index by a sum of doubly periodic domains `P` is the same at any two
+triangle domains with the same corners `x`, `y`, `w`, whether or not they lie in one class: by
+`IsTriangleDomain.periodicMaslovIndex_add_add_eq` it only depends on the corners. -/
+theorem IsTriangleDomain.periodicMaslovIndex_eq_of_isTriangleDomain (χ : Region → ℤ)
+    (hE : T.IsTriangleDomain x y w E) (hE' : T.IsTriangleDomain x y w E')
+    (hP : P ∈ T.doublyPeriodicDomains) :
+    T.periodicMaslovIndex χ x w E' P = T.periodicMaslovIndex χ x w E P := by
+  obtain ⟨P₁, h₁, P₂, h₂, P₃, h₃, rfl⟩ := mem_doublyPeriodicDomains_iff.mp hP
+  rw [hE.periodicMaslovIndex_add_add_eq χ h₁ h₂ h₃, hE'.periodicMaslovIndex_add_add_eq χ h₁ h₂ h₃]
+
 /-- The change of the Maslov index by a sum of doubly periodic domains `P` is the same at two
 triangle domains in one class, that is, when `E' - E` is a sum of doubly periodic domains. -/
 theorem IsTriangleDomain.periodicMaslovIndex_of_sub_mem (χ : Region → ℤ)
     (hE : T.IsTriangleDomain x y w E) (h : E' - E ∈ T.doublyPeriodicDomains)
     (hP : P ∈ T.doublyPeriodicDomains) :
-    T.periodicMaslovIndex χ x w E' P = T.periodicMaslovIndex χ x w E P := by
-  have hsum := hE.periodicMaslovIndex_add χ h hP
-  simp only [periodicMaslovIndex_def, show E + (E' - E + P) = E' + P by abel,
-    show E + (E' - E) = E' by abel] at hsum ⊢
-  linarith
+    T.periodicMaslovIndex χ x w E' P = T.periodicMaslovIndex χ x w E P :=
+  hE.periodicMaslovIndex_eq_of_isTriangleDomain χ (hE.of_sub_mem_doublyPeriodicDomains h).1 hP
 
 /-- Juxtaposing a disk domain from `x'` to `x` in `(Σ, α, β)` with a triangle domain `E` leaves the
 change `μ(E + P) - μ(E)` unchanged for every sum `P` of doubly periodic domains. -/
@@ -300,17 +311,35 @@ private theorem stronglyAdmissible_iff_of_forall {x' w' E'}
     T.StronglyAdmissible χ x' w' E' ↔ T.StronglyAdmissible χ x w E :=
   forall₂_congr fun P hP => by rw [h P hP]
 
+/-- Weak admissibility at a triangle domain only depends on its corners: it holds at one triangle
+domain with corners `x`, `y`, `w` exactly when it holds at another, whether or not they lie in one
+class. -/
+theorem IsTriangleDomain.weaklyAdmissibleAt_iff_of_isTriangleDomain
+    (hE : T.IsTriangleDomain x y w E) (hE' : T.IsTriangleDomain x y w E') :
+    T.WeaklyAdmissibleAt χ x w E' ↔ T.WeaklyAdmissibleAt χ x w E :=
+  weaklyAdmissibleAt_iff_of_forall fun _ hP =>
+    hE.periodicMaslovIndex_eq_of_isTriangleDomain χ hE' hP
+
+/-- Strong admissibility at a triangle domain only depends on its corners: it holds at one triangle
+domain with corners `x`, `y`, `w` exactly when it holds at another, whether or not they lie in one
+class. -/
+theorem IsTriangleDomain.stronglyAdmissible_iff_of_isTriangleDomain
+    (hE : T.IsTriangleDomain x y w E) (hE' : T.IsTriangleDomain x y w E') :
+    T.StronglyAdmissible χ x w E' ↔ T.StronglyAdmissible χ x w E :=
+  stronglyAdmissible_iff_of_forall fun _ hP =>
+    hE.periodicMaslovIndex_eq_of_isTriangleDomain χ hE' hP
+
 /-- Weak admissibility at a triangle domain only depends on its class. -/
 theorem IsTriangleDomain.weaklyAdmissibleAt_iff_of_sub_mem (hE : T.IsTriangleDomain x y w E)
     (h : E' - E ∈ T.doublyPeriodicDomains) :
     T.WeaklyAdmissibleAt χ x w E' ↔ T.WeaklyAdmissibleAt χ x w E :=
-  weaklyAdmissibleAt_iff_of_forall fun _ hP => hE.periodicMaslovIndex_of_sub_mem χ h hP
+  hE.weaklyAdmissibleAt_iff_of_isTriangleDomain (hE.of_sub_mem_doublyPeriodicDomains h).1
 
 /-- Strong admissibility at a triangle domain only depends on its class. -/
 theorem IsTriangleDomain.stronglyAdmissible_iff_of_sub_mem (hE : T.IsTriangleDomain x y w E)
     (h : E' - E ∈ T.doublyPeriodicDomains) :
     T.StronglyAdmissible χ x w E' ↔ T.StronglyAdmissible χ x w E :=
-  stronglyAdmissible_iff_of_forall fun _ hP => hE.periodicMaslovIndex_of_sub_mem χ h hP
+  hE.stronglyAdmissible_iff_of_isTriangleDomain (hE.of_sub_mem_doublyPeriodicDomains h).1
 
 /-- Weak admissibility at a triangle domain is unchanged by juxtaposition with a disk domain of
 `(Σ, α, β)` at its corner `x`. -/

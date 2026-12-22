@@ -17,6 +17,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
+import TauCeti.CategoryTheory.EqToHom
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Sigma
 import TauCeti.Topology.LocallyConstant.Fiber
@@ -90,6 +91,19 @@ abbrev StratumFiber (n : ℕ) (x : {x : X // E.rank x = n}) : Type w := E.Fiber 
 /-- Preferred continuous linear equivalence between `E.Fiber x` and `Fin (E.rank x) → 𝕜`. -/
 noncomputable def fiberContinuousLinearEquiv (x : X) : E.Fiber x ≃L[𝕜] (Fin (E.rank x) → 𝕜) :=
   VectorBundle.continuousLinearEquivAt 𝕜 (Fin (E.rank x) → 𝕜) (E.StratumFiber (E.rank x)) ⟨x, rfl⟩
+
+/-- The preferred fibre equivalence is the preferred trivialization of the rank stratum. -/
+theorem fiberContinuousLinearEquiv_apply (x : X) (v : E.Fiber x) :
+    E.fiberContinuousLinearEquiv x v =
+      (trivializationAt (Fin (E.rank x) → 𝕜) (E.StratumFiber (E.rank x)) ⟨x, rfl⟩
+        ⟨⟨x, rfl⟩, v⟩).2 := (rfl)
+
+/-- The inverse of the preferred fibre equivalence is the inverse of the preferred trivialization
+of the rank stratum. -/
+theorem fiberContinuousLinearEquiv_symm_apply (x : X) (v : Fin (E.rank x) → 𝕜) :
+    (E.fiberContinuousLinearEquiv x).symm v =
+      (trivializationAt (Fin (E.rank x) → 𝕜) (E.StratumFiber (E.rank x)) ⟨x, rfl⟩).symm
+        ⟨x, rfl⟩ v := (rfl)
 
 /-- Each fibre `E.Fiber x` is a topological additive group via its stratum vector bundle chart. -/
 instance (x : X) : IsTopologicalAddGroup (E.Fiber x) :=
@@ -398,10 +412,8 @@ def totalSpaceFunctor : FiniteRankBundle.{w} 𝕜 X ⥤ TopCat.{max u w} where
 /-- `totalSpaceFunctor` is faithful because bundle morphisms act injectively via total spaces. -/
 instance : (totalSpaceFunctor.{w} (𝕜 := 𝕜) (X := X)).Faithful where
   map_injective {E F} f g h := by
-    rw [totalSpaceFunctor_map, totalSpaceFunctor_map] at h
-    exact totalSpaceMap_injective <| congrArg TopCat.Hom.hom <|
-      (cancel_mono (eqToHom (totalSpaceFunctor_obj F).symm)).1 <|
-        (cancel_epi (eqToHom (totalSpaceFunctor_obj E))).1 h
+    rw [totalSpaceFunctor_map, totalSpaceFunctor_map, eqToHom_conjugate_inj] at h
+    exact totalSpaceMap_injective (congrArg TopCat.Hom.hom h)
 
 /-- Additive evaluation functor sending a genuine variable-rank bundle to its fibre at `x`. -/
 def fiberFunctor (x : X) : FiniteRankBundle.{w} 𝕜 X ⥤ ModuleCat.{w} 𝕜 where

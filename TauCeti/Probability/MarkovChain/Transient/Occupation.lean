@@ -42,7 +42,7 @@ variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 initial measure. The count includes times `1` through `n`, not time zero. -/
 theorem ae_tendsto_visitCount_div_of_return_lt_one
     (hy : markovChainLaw (dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     ∀ᵐ x ∂markovChainLaw ν κ,
       Tendsto (fun n : ℕ => (visitCount (fun k => x (k + 1)) y n : ℝ) / n) atTop (𝓝 0) := by
   classical
@@ -70,7 +70,7 @@ measure. Neither irreducibility nor aperiodicity is required. -/
 theorem tendsto_pow_comp_apply_singleton_zero_of_return_lt_one
     (κ : Kernel α α) [IsMarkovKernel κ] {y : α}
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1)
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1)
     (ν : Measure α) [IsFiniteMeasure ν] :
     Tendsto (fun n : ℕ => ((κ ^ n) ∘ₘ ν) {y}) atTop (𝓝 0) := by
   apply ENNReal.tendsto_atTop_zero_of_tsum_ne_top
@@ -104,7 +104,7 @@ variable {X : Ω → ℕ → α} {κ : Kernel α α} [IsMarkovKernel κ] {y : α
 theorem ae_tendsto_visitCount_div_of_return_lt_one
     (hX : HasLaw X (markovChainLaw ν κ) P)
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     ∀ᵐ ω ∂P,
       Tendsto (fun n : ℕ => (visitCount (fun k => X ω (k + 1)) y n : ℝ) / n) atTop (𝓝 0) := by
   have h := ν.ae_tendsto_visitCount_div_of_return_lt_one κ hy
@@ -122,7 +122,7 @@ realization of the chain, with any finite initial measure. -/
 theorem tendsto_integral_visitCount_div_zero_of_return_lt_one
     (hX : HasLaw X (markovChainLaw ν κ) P)
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     Tendsto (fun n : ℕ => ∫ ω, (visitCount (fun k => X ω (k + 1)) y n : ℝ) / n ∂P)
       atTop (𝓝 0) := by
   classical
@@ -149,7 +149,7 @@ theorem tendsto_integral_visitCount_div_zero_of_return_lt_one
 theorem tendsto_measureReal_apply_eq_zero_of_return_lt_one
     (hX : HasLaw X (markovChainLaw ν κ) P)
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     Tendsto (fun n : ℕ => P.real {ω | X ω n = y}) atTop (𝓝 0) := by
   have hm (n : ℕ) : P {ω | X ω n = y} = ((κ ^ n) ∘ₘ ν) {y} := by
     exact (hX.measure_eq ((measurableSet_singleton y).preimage (measurable_pi_apply n))).trans

@@ -26,7 +26,16 @@ constants. On a compact connected Riemann surface this produces a finite holomor
 the sphere, with the prescribed pole bound. This is the linear-algebra step converting a
 lower bound on the dimension of a divisor's section space into an actual finite map. When the
 divisor `D` bounding the poles is effective, the degree of this map is at most `deg D`, so a
-second section of the divisor of a single point gives a map of degree one.
+section space of dimension at least two for the divisor of a single point gives a map of degree
+one. More generally, for `D = n[p]`,
+`TauCeti.RiemannSurface.exists_finiteHolomorphicMap_singlePole_of_one_lt_finrank_divisorSections`
+specializes `TauCeti.RiemannSurface.exists_finiteHolomorphicMap_of_one_lt_finrank_divisorSections`:
+it gives a map whose sole pole is `p`, with order minus its degree and degree at most `n`.
+This converts a Riemann–Roch dimension bound into a map with a prescribed pole; the fibre and
+order conclusions come from
+`TauCeti.RiemannSurface.FiniteHolomorphicMap.singlePole_of_neg_le_meromorphicOrderAt` and its
+underlying pullback-divisor bound
+`FiniteHolomorphicMap.divisorPullback_ofPoint_infty_le_of_neg_le_meromorphicOrderAt`.
 
 If adding a point `x` to `D` enlarges the space of sections, a new section is a meromorphic
 function whose order at `x` is exactly the newly allowed `-(D(x) + 1)`.
@@ -173,7 +182,7 @@ theorem _root_.TauCeti.RiemannSurface.MeromorphicFunction.exists_order_eq_neg_of
     rw [LinearMap.finrank_range_of_inj (toMeromorphic_injective D),
       LinearMap.finrank_range_of_inj (toMeromorphic_injective E)] at this
     omega
-  obtain ⟨f, hfE, hfD⟩ := IsConcreteLE.not_le_iff_exists.mp hlt
+  obtain ⟨f, hfE, hfD⟩ := not_le_iff_exists_mem_notMem.mp hlt
   rw [mem_range_toMeromorphic_iff] at hfE hfD
   push Not at hfD
   obtain ⟨y, hy⟩ := hfD
@@ -181,7 +190,7 @@ theorem _root_.TauCeti.RiemannSurface.MeromorphicFunction.exists_order_eq_neg_of
   -- The bounds of `L(D)` and `L(D + [x])` differ only at `x`, so `f` violates the first there,
   -- which pins its order at `x` to `-(D(x) + 1)`.
   have hyE := hfE y
-  simp only [E, Finsupp.add_apply] at hyE
+  simp only [E, add_apply] at hyE
   rcases eq_or_ne y x with rfl | hyx
   · have hp : WeilDivisor.ofPoint y y = 1 := WeilDivisor.coeff_ofPoint_self y
     rw [hp] at hyE
@@ -220,7 +229,7 @@ theorem eq_zero_of_degree_neg [CompactSpace X] [T2Space X] (hD : WeilDivisor.deg
   have hne : toMeromorphic D f ≠ 0 := (map_ne_zero_iff _ (toMeromorphic_injective D)).2 hf
   let u : Additive (MeromorphicFunction X)ˣ := Additive.ofMul (Units.mk0 _ hne)
   have hle : -D ≤ (MeromorphicFunction.orderSystem X).principalDivisor u := fun x ↦ by
-    rw [Finsupp.neg_apply, ← WithTop.coe_le_coe]
+    rw [neg_apply, ← WithTop.coe_le_coe]
     exact (neg_le_order_toMeromorphic f x).trans_eq
       (MeromorphicFunction.coe_coeff_principalDivisor_orderSystem u x).symm
   have h := WeilDivisor.degree_nonneg (sub_nonneg.2 hle)
@@ -279,5 +288,16 @@ theorem exists_finiteHolomorphicMap_degree_eq_one_of_one_lt_finrank_divisorSecti
   rw [WeilDivisor.degree_ofPoint] at hle
   have := degree_pos F
   omega
+
+/-- If the global sections of `𝒪(n[p])` have complex dimension at least two, there is a finite
+holomorphic map of degree at most `n` whose fibre over infinity is `{p}` and whose affine part
+has meromorphic order minus its degree at `p`. -/
+theorem exists_finiteHolomorphicMap_singlePole_of_one_lt_finrank_divisorSections
+    [CompactSpace X] [T2Space X]
+    (p : X) (n : ℕ) (h : 1 < Module.finrank ℂ (divisorSections (n • WeilDivisor.ofPoint p) ⊤)) :
+    ∃ F : FiniteHolomorphicMap X (OnePoint ℂ), degree F ≤ n ∧ F ⁻¹' {(∞ : OnePoint ℂ)} = {p} ∧
+      meromorphicOrderAt (fun y ↦ affineChart (F y)) p = ((-(degree F : ℤ) : ℤ) : WithTop ℤ) := by
+  obtain ⟨F, hF⟩ := exists_finiteHolomorphicMap_of_one_lt_finrank_divisorSections _ h
+  exact ⟨F, F.singlePole_of_neg_le_meromorphicOrderAt p n hF⟩
 
 end TauCeti.RiemannSurface

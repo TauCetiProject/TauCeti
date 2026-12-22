@@ -67,6 +67,8 @@ that is linear in `f`. The general-weight transports on `functionCharSpace` are
 * `TauCeti.MaassForms.isAutomorphic_const_iff`: a nonzero constant is automorphic exactly for the
   trivial character.
 * `TauCeti.MaassForms.IsAutomorphic.apply_intCast_vadd`: automorphic functions have period `1`.
+* `TauCeti.MaassForms.IsAutomorphic.apply_smul_of_mem_Gamma1`: automorphic functions are
+  invariant under `Γ₁(N)`.
 * `TauCeti.MaassForms.IsAutomorphic.even`, `TauCeti.MaassForms.IsAutomorphic.eq_zero_of_odd`: the
   parity lemma.
 * `TauCeti.MaassForms.isAutomorphic_reflection_iff`: `ι` preserves the relation.
@@ -162,6 +164,12 @@ theorem IsAutomorphic.apply_intCast_vadd (hf : IsAutomorphic N χ f) (n : ℤ) (
   rw [← modular_T_zpow_smul, hf.apply_smul (Gamma1_le_Gamma0 N (T_zpow_mem_Gamma1 N n)),
     coe_T_zpow]
   simp
+
+/-- **Automorphic functions are `Γ₁(N)`-invariant**: the lower-right entry of an element of
+`Γ₁(N)` is `1` modulo `N`, where every Dirichlet character takes the value `1`. -/
+theorem IsAutomorphic.apply_smul_of_mem_Gamma1 (hf : IsAutomorphic N χ f) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma1 N) (z : ℍ) : f (γ • z) = f z := by
+  rw [hf.apply_smul (Gamma1_le_Gamma0 N hγ), ((Gamma1_mem N γ).mp hγ).2.1, map_one, one_mul]
 
 /-! ### Trivial character -/
 

@@ -28,6 +28,8 @@ integrable:
   and, eventually, against `μᵢ`, then `∫ q(g) dμᵢ` converges to `∫ q(g) dμ`;
 * `integrable_eval_of_forall_integrable_pow` — the all-moments corollary: every polynomial is
   integrable along `g` when every power of `g` is;
+* `integrable_eval_of_degree_lt` — the finite-order corollary: a polynomial of degree less than
+  `N` is integrable along `g` when `gᵏ` is for every `k < N`;
 * `memLp_eval_of_forall_mem_support` — likewise, `ω ↦ q(g ω)` lies in `Lᵖ` as soon as `gᵏ` does
   for every `k` in the support of `q`;
 * `memLp_pow_of_forall_integrable_pow` and `memLp_eval_of_forall_integrable_pow` — over a normed
@@ -38,6 +40,8 @@ integrable:
 * `integrable_pow_of_integrable_pow_two_mul` — on `ℝ`, against a finite measure, a finite moment
   of order `2k` makes every moment of order at most `2k` finite, so finiteness of the even moments
   gives the all-moments hypothesis.
+* `integrable_pow_of_forall_integral_pow_eq` — on `ℝ`, a measure with the moments of a measure
+  with finite moments that is not concentrated at `0` has finite moments itself.
 
 These results assume nothing about the measure beyond the moment hypotheses, so they apply
 verbatim to the Gaussian measure (all moments finite by Fernique) and to the compactly supported
@@ -116,6 +120,14 @@ theorem integrable_eval_of_forall_integrable_pow
     Integrable (fun ω => q.eval (g ω)) μ :=
   integrable_eval_of_forall_mem_support fun k _ => hmom k
 
+/-- A polynomial of degree less than `N` over a normed ring, evaluated along `g`, is integrable as
+soon as `gᵏ` is integrable for every `k < N`. -/
+theorem integrable_eval_of_degree_lt {N : ℕ}
+    (hmom : ∀ k < N, Integrable (fun ω => g ω ^ k) μ) {q : A[X]} (hq : q.degree < N) :
+    Integrable (fun ω => q.eval (g ω)) μ :=
+  integrable_eval_of_forall_mem_support fun k hk =>
+    hmom k (by exact_mod_cast (Polynomial.le_degree_of_mem_supp k hk).trans_lt hq)
+
 /-- A polynomial over a normed ring, evaluated along `g`, lies in `Lᵖ` as soon as `gᵏ` does for
 every `k` in its support, being a finite linear combination of these powers. -/
 theorem memLp_eval_of_forall_mem_support {p : ℝ≥0∞} {q : A[X]}
@@ -164,6 +176,25 @@ theorem integrable_pow_of_integrable_pow_two_mul {μ : Measure ℝ} [IsFiniteMea
   (integrable_norm_iff (by fun_prop)).1 <| by
     simpa only [norm_pow, id] using integrable_norm_pow_of_le (f := id) aestronglyMeasurable_id hn
       (by simpa only [id, Real.norm_eq_abs, (even_two_mul k).pow_abs] using h)
+
+/-- **Matching a measure with finite moments gives finite moments.** A measure `μ` on `ℝ` whose
+polynomial moments are those of a measure `ν` with finite moments that is not concentrated at `0`
+has finite moments of all orders. A nonintegrable even power of `μ`, in particular the constant `1`
+when `μ` is infinite, would have Bochner integral `0`, whereas the even moments of `ν` are
+positive. -/
+theorem integrable_pow_of_forall_integral_pow_eq {μ ν : Measure ℝ}
+    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν) (hν₀ : ¬∀ᵐ x ∂ν, x = 0)
+    (h : ∀ n : ℕ, ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν) (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) μ := by
+  have hEven (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ (2 * k)) μ := by
+    by_contra hk
+    have h0 := h (2 * k)
+    rw [integral_undef hk, eq_comm, integral_eq_zero_iff_of_nonneg
+      (fun x => (even_two_mul k).pow_nonneg x) (hν _)] at h0
+    refine hν₀ ?_
+    filter_upwards [h0] with x hx
+    exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using hEven 0
+  exact integrable_pow_of_integrable_pow_two_mul (k := n) (by omega) (hEven n)
 
 section Real
 

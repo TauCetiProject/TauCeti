@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -61,6 +62,14 @@ theorem finrank_orthogonal_span_singleton_add_one (L : IntegralLattice V) (x : L
   have hs : Module.finrank ℤ f.range = 1 := by omega
   rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton]
   simpa only [hs, add_comm, f] using hr
+
+/-- A nonzero vector in a nondegenerate lattice has a corank-one orthogonal complement. -/
+theorem finrank_orthogonal_span_singleton_add_one_of_ne_zero (L : IntegralLattice V)
+    [L.IsNondegenerate] {x : L} (hx : x ≠ 0) :
+    Module.finrank ℤ (L.integralForm.orthogonal (ℤ ∙ x)) + 1 = Module.finrank ℤ L :=
+  L.finrank_orthogonal_span_singleton_add_one x fun h ↦
+    hx <| ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
+      x fun y ↦ by simpa using DFunLike.congr_fun h y
 
 end IntegralLattice
 

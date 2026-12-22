@@ -72,10 +72,6 @@ private lemma intersection_nonneg_of_ne {i : T.Component} (hi : i ≠ e) :
     0 ≤ T.intersection i e :=
   T.offDiagonal_nonneg i e hi
 
-private lemma weight_dvd_intersection_left (i : T.Component) :
-    (T.weight e : ℤ) ∣ T.intersection i e :=
-  T.intersection_comm e i ▸ T.weight_dvd e i
-
 /-- The condition under which contracting the `(-1)`-index `e` halves the weight of the
 component `i`: `aᵢₑ / wₑ` is even and `aᵢₑ / wᵢ` is odd. -/
 def ContractHalvesWeight (e : T.Component) (i : {i // i ≠ e}) : Prop :=
@@ -195,7 +191,7 @@ private lemma contractGenusNumerator_spec {i : T.Component} (hi : i ≠ e) :
   -- Write `aᵢₑ = wₑc = wᵢd`, so that the numerator is `2wᵢ(gᵢ - 1) + wᵢd(c - 1)`. In both
   -- cases below it is `2w'ᵢ` times an integer that is at least `-1`.
   have hb := intersection_nonneg_of_ne hi
-  obtain ⟨c, hc⟩ := weight_dvd_intersection_left (e := e) i
+  obtain ⟨c, hc⟩ := T.weight_dvd_intersection i e
   obtain ⟨d, hd⟩ := T.weight_dvd i e
   have hwe := weight_pos e
   have hwi := weight_pos i
@@ -243,7 +239,7 @@ lemma contractGenus_eq {i : {i // i ≠ e}} :
         ((T.intersection i e : ℚ) ^ 2 - T.weight e * T.intersection i e) /
           (2 * T.contractWeight e i * T.weight e) := by
   have h := two_mul_contractWeight_mul_contractGenus_sub_one (T := T) (e := e) (i := i)
-  obtain ⟨c, hc⟩ := weight_dvd_intersection_left (e := e) i.val
+  obtain ⟨c, hc⟩ := T.weight_dvd_intersection i.val e
   rw [contractGenusNumerator, hc, Int.mul_ediv_cancel_left _ (weight_pos e).ne'] at h
   have h' := congrArg (Int.cast : ℤ → ℚ) h
   push_cast at h'
@@ -273,7 +269,7 @@ lemma weight_mul_contractIntersection (i j : {i // i ≠ e}) :
     (T.weight e : ℤ) * T.contractIntersection e i j =
       T.weight e * T.intersection i j + T.intersection i e * T.intersection j e := by
   rw [contractIntersection_apply, mul_add,
-    Int.mul_ediv_cancel' ((weight_dvd_intersection_left j.val).mul_left _)]
+    Int.mul_ediv_cancel' ((T.weight_dvd_intersection j.val e).mul_left _)]
 
 /-- The contracted intersection matrix is symmetric. -/
 lemma contractIntersection_isSymm : (T.contractIntersection e).IsSymm :=
@@ -290,7 +286,7 @@ lemma intersection_le_contractIntersection (i j : {i // i ≠ e}) :
 lemma contractIntersection_pos {i j : {i // i ≠ e}} (hij : i ≠ j) (hi : 0 < T.intersection i e)
     (hj : 0 < T.intersection j e) : 0 < T.contractIntersection e i j := by
   have := Int.ediv_pos_of_pos_of_dvd (mul_pos hi hj) (weight_pos e).le
-    ((weight_dvd_intersection_left j.val).mul_left _)
+    ((T.weight_dvd_intersection j.val e).mul_left _)
   have := T.offDiagonal_nonneg i j fun h ↦ hij (Subtype.ext h)
   rw [contractIntersection_apply]
   omega
@@ -387,7 +383,7 @@ def contract (T : NumericalType.{u}) {e : T.Component} (he : T.IsMinusOneIndex e
   weight_dvd i j := by
     refine (contractWeight_dvd_weight (e := e) i).trans ?_
     rw [contractIntersection_apply,
-      Int.mul_ediv_assoc _ (weight_dvd_intersection_left (e := e) j)]
+      Int.mul_ediv_assoc _ (T.weight_dvd_intersection j e)]
     exact dvd_add (T.weight_dvd i j) ((T.weight_dvd i e).mul_right _)
   genus i := T.contractGenus e i
 
@@ -417,7 +413,7 @@ lemma genusContribution_contract (i : {i // i ≠ e}) :
     (T.contract he).genusContribution i =
       T.genusContribution i - T.multiplicity i * T.intersection i e / 2 := by
   have h := two_mul_contractWeight_mul_contractGenus_sub_one (T := T) (e := e) (i := i)
-  obtain ⟨c, hc⟩ := weight_dvd_intersection_left (e := e) i.val
+  obtain ⟨c, hc⟩ := T.weight_dvd_intersection i.val e
   have hwe := (weight_pos e).ne'
   rw [contractGenusNumerator, hc, Int.mul_ediv_cancel_left _ hwe] at h
   have hself : T.contractIntersection e i i = T.intersection i i + T.weight e * c * c := by

@@ -72,35 +72,13 @@ theorem exists_localStableSet_chart_of_contDiffAt (h : IsNondegenerateCriticalPo
         MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) := by
   obtain ⟨r, hr, ρ, hρ, g, hg, hg0, hgd, hgs, hPg, _, hset, hconv⟩ :=
     h.exists_localStableSet_eq_lipschitzGraph_of_contDiffAt hf 1 one_pos
-  let q := h.stableProjection.projectionGraphChart g (U := ball 0 ρ)
-    isOpen_ball hg.continuous.continuousOn
-    (fun v _ ↦ hPg v)
-  have hsource : q.source = h.stableProjection ⁻¹' ball 0 ρ :=
-    ContinuousLinearMap.projectionGraphChart_source ..
-  have htarget : q.target = h.stableProjection ⁻¹' ball 0 ρ :=
-    ContinuousLinearMap.projectionGraphChart_target ..
-  have hformula (z : E) : q z = z - g (h.stableProjection z) :=
-    ContinuousLinearMap.projectionGraphChart_apply ..
-  refine ⟨r, hr, ρ, hρ, q, hsource, htarget, ?_, ?_, ?_, ?_, ?_, hconv⟩
-  · simp [hformula, hg0]
-  · have hd := h.stableProjection.hasFDerivAt_projectionGraphChart g (U := ball 0 ρ)
-      isOpen_ball hg.continuous.continuousOn (fun v _ ↦ hPg v)
-      (z := 0) (D := 0) (by simpa using hgd)
-    simpa using hd
-  · intro z hz
-    rw [hsource] at hz
-    exact h.stableProjection.contDiffAt_projectionGraphChart g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall hz))
-  · intro z hz
-    rw [htarget] at hz
-    exact h.stableProjection.contDiffAt_projectionGraphChart_symm g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall hz))
-  · intro z hz
-    rw [hsource] at hz
-    rw [hset, ← h.range_stableProjection]
-    exact (h.stableProjection.projectionGraphChart_mem_range_iff g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) h.isIdempotentElem_stableProjection
-      ball_subset_closedBall (fun v _ ↦ hPg v) hz).symm
+  obtain ⟨q, hsource, htarget, hformula, hqd, hqC, hqCs, hqP⟩ :=
+    h.stableProjection.exists_projectionGraphChart_ball g h.isIdempotentElem_stableProjection
+      hg.continuous hPg hgd hgs
+  refine ⟨r, hr, ρ, hρ, q, hsource, htarget, by simp [hformula, hg0], hqd, hqC, hqCs,
+    fun z hz ↦ ?_, hconv⟩
+  rw [hset, ← h.range_stableProjection]
+  exact (hqP z hz).symm
 
 /-- If `f` is `C^(n+1)` at `x`, the interior of a local unstable disk admits a `C^n` ambient
 straightening chart onto the unstable Hessian subspace, fixing zero with identity derivative. Its
@@ -121,35 +99,13 @@ theorem exists_localUnstableSet_chart_of_contDiffAt (h : IsNondegenerateCritical
         MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (𝓝 0)) := by
   obtain ⟨r, hr, ρ, hρ, g, hg, hg0, hgd, hgs, hPg, _, hset, hconv⟩ :=
     h.exists_localUnstableSet_eq_lipschitzGraph_of_contDiffAt hf 1 one_pos
-  let q := h.unstableProjection.projectionGraphChart g (U := ball 0 ρ)
-    isOpen_ball hg.continuous.continuousOn
-    (fun v _ ↦ hPg v)
-  have hsource : q.source = h.unstableProjection ⁻¹' ball 0 ρ :=
-    ContinuousLinearMap.projectionGraphChart_source ..
-  have htarget : q.target = h.unstableProjection ⁻¹' ball 0 ρ :=
-    ContinuousLinearMap.projectionGraphChart_target ..
-  have hformula (z : E) : q z = z - g (h.unstableProjection z) :=
-    ContinuousLinearMap.projectionGraphChart_apply ..
-  refine ⟨r, hr, ρ, hρ, q, hsource, htarget, ?_, ?_, ?_, ?_, ?_, hconv⟩
-  · simp [hformula, hg0]
-  · have hd := h.unstableProjection.hasFDerivAt_projectionGraphChart g (U := ball 0 ρ)
-      isOpen_ball hg.continuous.continuousOn (fun v _ ↦ hPg v)
-      (z := 0) (D := 0) (by simpa using hgd)
-    simpa using hd
-  · intro z hz
-    rw [hsource] at hz
-    exact h.unstableProjection.contDiffAt_projectionGraphChart g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall hz))
-  · intro z hz
-    rw [htarget] at hz
-    exact h.unstableProjection.contDiffAt_projectionGraphChart_symm g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) (hgs _ (ball_subset_closedBall hz))
-  · intro z hz
-    rw [hsource] at hz
-    rw [hset, ← h.range_unstableProjection]
-    exact (h.unstableProjection.projectionGraphChart_mem_range_iff g isOpen_ball
-      hg.continuous.continuousOn (fun v _ ↦ hPg v) h.isIdempotentElem_unstableProjection
-      ball_subset_closedBall (fun v _ ↦ hPg v) hz).symm
+  obtain ⟨q, hsource, htarget, hformula, hqd, hqC, hqCs, hqP⟩ :=
+    h.unstableProjection.exists_projectionGraphChart_ball g h.isIdempotentElem_unstableProjection
+      hg.continuous hPg hgd hgs
+  refine ⟨r, hr, ρ, hρ, q, hsource, htarget, by simp [hformula, hg0], hqd, hqC, hqCs,
+    fun z hz ↦ ?_, hconv⟩
+  rw [hset, ← h.range_unstableProjection]
+  exact (hqP z hz).symm
 
 end IsNondegenerateCriticalPoint
 end TauCeti

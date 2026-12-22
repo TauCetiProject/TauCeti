@@ -24,6 +24,11 @@ Inserting a first argument intertwines the action up to the action on that argum
 (`AlternatingMap.curryLeft_lie`); this is the identity `[L_x, ι_y] = ι_{[x, y]}` between Lie
 derivatives and interior products.
 
+If a second Lie algebra `L'` acts on `M`, `N` and `L` through derivations of the action of `L`
+(`IsLieTower L' L M` and `IsLieTower L' L N`), then it also acts on alternating maps through
+derivations of the action of `L` (`AlternatingMap.instIsLieTower`). For an ideal `L` of `L'`,
+this is how `L'` acts on the Chevalley–Eilenberg cochains of `L`.
+
 The action is natural: maps of arguments and values intertwining the action of `y` with that of
 `x` intertwine `⁅y, -⁆` with `⁅x, -⁆` on alternating maps
 (`AlternatingMap.compLinearMap_lie_eq_compAlternatingMap_lie`).
@@ -103,6 +108,39 @@ instance instLieModule : LieModule R L (M [⋀^ι]→ₗ[R] N) where
   lie_smul t x ω := by
     ext v
     simp [Finset.smul_sum, smul_sub]
+
+/-- If a second Lie algebra `L'` acts on `L`, `M` and `N` so that `L'` acts on `M` and on `N`
+through derivations of the action of `L` (`IsLieTower L' L M`, `IsLieTower L' L N`), then it acts on
+alternating maps from `M` to `N` through derivations of the action of `L`. For an ideal `L` of a Lie
+algebra `L'`, this is the action of `L'` on the Chevalley–Eilenberg cochains of `L`. -/
+instance instIsLieTower {L' : Type*} [LieRing L'] [LieAlgebra R L'] [Bracket L' L]
+    [LieRingModule L' M] [LieModule R L' M] [LieRingModule L' N] [LieModule R L' N]
+    [IsLieTower L' L M] [IsLieTower L' L N] : IsLieTower L' L (M [⋀^ι]→ₗ[R] N) where
+  leibniz_lie x y ω := by
+    -- As for `instLieRingModule`, the actions on values commute with the derivations, so only the
+    -- commutators of the actions on values and of the derivations remain.
+    have hcomm (g : N →ₗ[R] N) (f : M →ₗ[R] M) (ω : M [⋀^ι]→ₗ[R] N) :
+        LinearMap.compAlternatingMapₗ R g (f.alternatingDerivation ω) =
+          f.alternatingDerivation (LinearMap.compAlternatingMapₗ R g ω) :=
+      (f.alternatingDerivation_compAlternatingMap _ ω).symm
+    have hval : LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L' N x)
+        (LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N y) ω) =
+          LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N ⁅x, y⁆) ω +
+            LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N y)
+              (LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L' N x) ω) := by
+      ext v
+      simp [leibniz_lie x y]
+    have hXY : LieModule.toEnd R L M ⁅x, y⁆ =
+        LieModule.toEnd R L' M x ∘ₗ LieModule.toEnd R L M y -
+          LieModule.toEnd R L M y ∘ₗ LieModule.toEnd R L' M x := by
+      ext m
+      simp [leibniz_lie x y m]
+    have hder := (LieModule.toEnd R L' M x).alternatingDerivation_alternatingDerivation_sub
+      (LieModule.toEnd R L M y) ω
+    rw [sub_eq_iff_eq_add] at hder
+    simp only [lie_def, map_sub, hXY, LinearMap.alternatingDerivation_sub, LinearMap.sub_apply,
+      hcomm, hval, hder]
+    abel
 
 /-- Inserting `y` as the first argument of `⁅x, ω⁆` is the action of `x` on `ω.curryLeft y`,
 corrected by inserting `⁅x, y⁆` instead. -/

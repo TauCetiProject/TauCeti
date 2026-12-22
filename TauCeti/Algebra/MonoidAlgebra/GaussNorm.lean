@@ -165,7 +165,7 @@ theorem gaussNorm_eq_zero_iff (h : ∀ x : R, v x = 0 → x = 0) {f : R[M]} :
 theorem isNonarchimedean_gaussNorm (hna : IsNonarchimedean v) :
     IsNonarchimedean (gaussNorm v : R[M] → ℝ) := fun f g ↦
   (gaussNorm_le_iff v (le_max_of_le_left (gaussNorm_nonneg v f))).2 fun m ↦ by
-    rw [coeff_add, Finsupp.add_apply]
+    rw [coeff_add, add_apply]
     exact (hna _ _).trans (max_le_max (le_gaussNorm v f m) (le_gaussNorm v g m))
 
 /-- The Gauss norm is submultiplicative when `v` is ultrametric and submultiplicative. -/
@@ -258,7 +258,7 @@ theorem gaussNorm_mul [Add M] [UniqueSums M] (hna : IsNonarchimedean v) (f g : R
       _ = f₁ * (g₁ + g₂) + f₂ * g := by rw [add_mul, ← hg₁₂]
       _ = f₁ * g₁ + (f₁ * g₂ + f₂ * g) := by rw [mul_add, add_assoc]
   calc gaussNorm v f * gaussNorm v g = v ((f * g).coeff (a + b)) := by
-        rw [hsplit, coeff_add, Finsupp.add_apply,
+        rw [hsplit, coeff_add, add_apply,
           hna.add_eq_left_of_lt v.map_neg
             (lt_of_le_of_lt (le_gaussNorm v _ _) (hmain ▸ hrest)), hmain]
     _ ≤ gaussNorm v (f * g) := le_gaussNorm v _ _

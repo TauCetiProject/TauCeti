@@ -65,7 +65,7 @@ private lemma mpullback_areaForm_coeff {E : Type*} [NormedAddCommGroup E] [Norme
     mpullback 𝓘(ℝ, E) 𝓘(ℝ, ℂ) e (fun z ↦ g z • manifoldAreaForm z) y
       (fun i ↦ (NormedSpace.fromTangentSpace y).symm
         ((Complex.basisOneI.map e.symm.toLinearEquiv) i)) = g (e y) := by
-  rw [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [mpullback_apply, smul_apply, smul_eq_mul,
     manifoldAreaForm_apply, mfderiv_eq_fderiv, e.fderiv]
   have hv : (fun i ↦ NormedSpace.fromTangentSpace (e y)
       (((NormedSpace.fromTangentSpace (e y)).symm.toContinuousLinearMap.comp

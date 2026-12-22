@@ -216,7 +216,7 @@ theorem lid_map {F : Type u} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace 
         (Fin.cons LinearMap.id (fun _ => f))) = f.comp (lid p hp).toLinearMap := by
     apply linearMap_ext (scalarUnitSeminorms p)
     intro x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, tprod_apply, map_tprod, lid_tprod,
       Fin.cons_zero, Fin.cons_one, LinearMap.id_apply]
     exact (f.map_smul (x 0) (x 1)).symm

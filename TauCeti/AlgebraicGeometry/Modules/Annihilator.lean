@@ -111,7 +111,7 @@ theorem support_annihilator :
   -- Over `U`, the point `x` lies in the support of an ideal sheaf `I` iff `I(U) ⊆ p`.
   have hsupp (I : X.IdealSheafData) : x ∈ I.support ↔ I.ideal U' ≤ p.asIdeal := by
     simp [Scheme.IdealSheafData.mem_support_iff_of_mem (U := U') hxU, Scheme.mem_zeroLocus_iff,
-      IsConcreteLE.le_iff, p]
+      IsMemLE.le_iff_mem_imp_mem, p]
   simp only [SetLike.mem_coe, hsupp, Scheme.Modules.annihilator_ideal,
     Scheme.Modules.fittingIdeal_ideal]
   -- Both ideals lie in `p` exactly when the fibre `κ(p) ⊗ Γ(M, U)` is nonzero.

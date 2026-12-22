@@ -38,6 +38,8 @@ is unchanged up to almost everywhere equality.
 * `TauCeti.Wkp.lowerOrder_ofExponentLEL`, `TauCeti.Wkp.toOrderL_ofExponentLEL`,
   `TauCeti.Wkp.restrictL_ofExponentLEL`: compatibility with lower-order and order-truncation
   projections and with restriction.
+* `TauCeti.Wkp.iteratedGradient_lowerOrder_ofExponentLEL_ae`: the highest weak derivative of the
+  lower-order part is unchanged almost everywhere.
 * `TauCeti.Wkp.ofExponentLEL_injective`: the inclusion is injective.
 * `TauCeti.Wkp.opNorm_ofExponentLEL_le`, `TauCeti.Wkp.norm_ofExponentLEL_apply_le`: the bound
   `μ(Ω) ^ (1/p - 1/q)` on the operator norm.
@@ -165,6 +167,15 @@ theorem lowerOrder_ofExponentLEL (hpq : p ≤ q) (k : ℕ) (u : Wkp mu Omega q (
     lowerOrder k (ofExponentLEL hpq (k + 1) u) = ofExponentLEL hpq k (lowerOrder k u) :=
   lowerOrder_ofExponentLEFun hpq k u
 
+/-- Lowering the exponent does not change the highest weak derivative of the lower-order part of
+a Sobolev function. -/
+theorem iteratedGradient_lowerOrder_ofExponentLEL_ae (hpq : p ≤ q) (k : ℕ)
+    (u : Wkp mu Omega q (k + 2)) :
+    ⇑(iteratedGradient k (lowerOrder (k + 1) (ofExponentLEL hpq (k + 2) u)))
+      =ᵐ[mu.restrict Omega] iteratedGradient k (lowerOrder (k + 1) u) := by
+  rw [lowerOrder_ofExponentLEL]
+  exact iteratedGradient_ofExponentLEL_ae hpq k _
+
 /-- A Sobolev function `v` of exponent `p` is the image of a Sobolev function `u` of exponent `q`
 exactly when their values agree almost everywhere. -/
 theorem ofExponentLEL_eq_iff (hpq : p ≤ q) (k : ℕ) {u : Wkp mu Omega q k}
@@ -182,7 +193,8 @@ theorem ofExponentLEL_injective (hpq : p ≤ q) (k : ℕ) :
 /-- At first order, lowering the exponent is the first-order inclusion. -/
 @[simp]
 theorem ofExponentLEL_one (hpq : p ≤ q) :
-    ofExponentLEL (mu := mu) (Omega := Omega) hpq 1 = W1p.ofExponentLEL hpq :=
+    ofExponentLEL (mu := mu) (Omega := Omega) hpq 1 =
+      W1p.ofExponentLEL (mu := mu) (Omega := Omega) hpq :=
   ContinuousLinearMap.ext fun u => (W1p.ofExponentLEL_apply hpq u).symm
 
 /-- At order zero, lowering the exponent is the `Lᵖ` inclusion. -/

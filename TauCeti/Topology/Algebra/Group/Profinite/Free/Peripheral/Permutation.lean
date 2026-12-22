@@ -223,12 +223,13 @@ theorem IsPeripheralPermAut.unique (hr : 2 ≤ r) {σ σ' : Equiv.Perm (Fin (r +
     -- exponent vectors in the abelianization `ℤ_p ^ r` agree.
     have hc := (h i).trans (h' i).symm
     let f : F →ₜ* Multiplicative (Fin r → ℤ_[p]) :=
-      (freeProP.exponentSum p (Fin r)).comp (e : F →ₜ* freeProP p (Fin r))
+      (freeProP.exponentSum p (Fin r)).comp e.toContinuousMonoidHom
     have hf := isConj_iff_eq.mp ((f : F →* Multiplicative (Fin r → ℤ_[p])).map_isConj hc)
     -- in `ℤ_p ^ r` the `p`-adic power by `l` is the scalar action of `l`
     rw [MonoidHom.coe_ofClass, hF.map_padicPow_pi, hF.map_padicPow_pi,
       ofAdd.injective.eq_iff] at hf
-    simp only [f, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe,
+    simp only [f, ContinuousMonoidHom.comp_toFun,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
       toAdd_exponentSum_peripheralTuple] at hf
     exact eq_and_eq_of_smul_eq_smul hr hf
   exact ⟨Equiv.ext fun i ↦ (key i).1, (key 0).2⟩

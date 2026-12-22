@@ -8,8 +8,12 @@ module
 public import TauCeti.Analysis.Normed.Ring.IsBounded
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import Mathlib.Topology.ContinuousMap.Basic
+-- Supplies metrizability of the second countable spectrum of a separable ring.
+public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Analysis.Normed.Ring.Completion
+
+import TauCeti.Analysis.Normed.Group.Seminorm
 
 /-!
 # The Berkovich spectrum of a seminormed ring
@@ -31,17 +35,25 @@ it directly.
 ## Main definitions and results
 
 * `TauCeti.Spectrum A`: the norm-dominated multiplicative seminorms on `A`.
+* `TauCeti.Spectrum.isEmpty_of_norm_one_eq_zero`: if `‖1‖ = 0`, `M(A)` is empty.
+* `TauCeti.Spectrum.eq_zero_of_isNilpotent`, `TauCeti.Spectrum.map_add_eq_left_of_isNilpotent`,
+  `TauCeti.Spectrum.not_exists_apply_eq_norm_of_isNilpotent`: spectrum points vanish on
+  nilpotents and are invariant under nilpotent perturbations.
 * `TauCeti.Spectrum.ofIsBoundedWrt`: a multiplicative seminorm bounded by a constant
   multiple of the norm is a point; by the power trick
   (`RingHom.isBoundedWrt_norm_iff`) the bounded points of Berkovich's definition are exactly
   the dominated ones.
 * `TauCeti.Spectrum.isEmbedding_coe`: evaluation embeds `M(A)` into `A → ℝ`, and
-  `TauCeti.Spectrum.range_coe` describes the image by equations and inequalities.
+  `TauCeti.Spectrum.range_coe` describes the image as the functions underlying multiplicative
+  seminorms that are dominated by the norm.
 * `TauCeti.Spectrum.isClosed_range_coe`: that image is closed.
 * `TauCeti.Spectrum.instCompactSpace`: `M(A)` is compact, since the image lies in
   `∏ₐ [0, ‖a‖]`. No completeness or nontriviality is assumed; the spectrum of a ring with
   `‖1‖ < 1`, the zero ring for instance, is empty.
 * `TauCeti.Spectrum.instT2Space`: `M(A)` is Hausdorff.
+* `TauCeti.Spectrum.isClosedEmbedding_eval_of_denseRange`: evaluation on any dense family
+  embeds `M(A)` as a closed subspace of a product of real lines. For separable `A`, the
+  spectrum is second countable and hence metrizable.
 * `TauCeti.Spectrum.comap`: a bounded ring homomorphism `f : A →+* B` induces the
   continuous map `M(B) → M(A)`, `x ↦ x ∘ f`, contravariantly functorially.
 * `TauCeti.Spectrum.completionHomeomorph`: restriction from the completion `Â` of `A`
@@ -49,9 +61,12 @@ it directly.
   extends a point by continuity, which is possible since every point is `1`-Lipschitz
   (`TauCeti.Spectrum.lipschitzWith_one`). Statements about the spectra of complete
   normed rings thus transfer to arbitrary seminormed rings.
-* `TauCeti.Spectrum.normPoint`: the norm of a seminormed ring with multiplicative norm
-  and `‖1‖ = 1` is a point, and for a normed division ring it is the only point
-  (`TauCeti.Spectrum.eq_normPoint`).
+* `TauCeti.Spectrum.retractHomeomorph`: homeomorphism `M(B) ≃ₜ M(A)` for a bounded retraction
+  modulo nilpotents.
+* `TauCeti.Spectrum.normPoint`, `TauCeti.Spectrum.instPartialOrder`,
+  `TauCeti.Spectrum.instOrderTop`: the norm of a seminormed ring with multiplicative norm and
+  `‖1‖ = 1` is the top point for the pointwise domination order, and for a normed division ring it
+  is the only point (`TauCeti.Spectrum.eq_normPoint`).
 
 ## References
 
@@ -59,6 +74,8 @@ it directly.
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2.
 * M. Temkin, *Introduction to Berkovich analytic spaces*, Definition/Exercise 2.1.2.1(i),
   Definition 2.2.2.1(i), Fact 2.2.2.3(i) and Exercise 2.2.2.4(i).
+* J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
+  *Analytic de Rham stacks of Fargues–Fontaine curves*, arXiv:2510.15196v2, Remark 3.1.6.
 -/
 
 public section
@@ -123,6 +140,10 @@ theorem apply_le_norm (x : Spectrum A) (a : A) : x a ≤ ‖a‖ :=
 theorem one_le_norm_one (x : Spectrum A) : 1 ≤ ‖(1 : A)‖ := by
   simpa using x.apply_le_norm 1
 
+/-- If `‖(1 : A)‖ = 0`, then `Spectrum A` is empty. -/
+theorem isEmpty_of_norm_one_eq_zero (h : ‖(1 : A)‖ = 0) : IsEmpty (Spectrum A) :=
+  ⟨fun x ↦ absurd (h ▸ x.one_le_norm_one) (not_le_of_gt zero_lt_one)⟩
+
 /-- A ring whose Berkovich spectrum has a point is nontrivial. -/
 theorem nontrivial (x : Spectrum A) : Nontrivial A :=
   ⟨⟨1, 0, fun h => by simpa [h] using map_one x⟩⟩
@@ -130,6 +151,22 @@ theorem nontrivial (x : Spectrum A) : Nontrivial A :=
 /-- The zero ring has empty Berkovich spectrum. -/
 instance [Subsingleton A] : IsEmpty (Spectrum A) :=
   ⟨fun x => not_nontrivial A x.nontrivial⟩
+
+/-- Every point of `Spectrum A` vanishes on nilpotent elements. -/
+theorem eq_zero_of_isNilpotent (x : Spectrum A) {a : A} (ha : IsNilpotent a) : x a = 0 :=
+  x.toMulRingSeminorm.eq_zero_of_isNilpotent ha
+
+/-- Adding a nilpotent element leaves every point of `Spectrum A` unchanged. -/
+theorem map_add_eq_left_of_isNilpotent (x : Spectrum A) (a : A) {b : A} (hb : IsNilpotent b) :
+    x (a + b) = x a :=
+  map_add_eq_left_of_map_eq_zero x a (x.eq_zero_of_isNilpotent hb)
+
+/-- If a seminormed ring contains a nilpotent element of nonzero norm, no point of `Spectrum A`
+equals the ambient norm. -/
+theorem not_exists_apply_eq_norm_of_isNilpotent {a : A} (ha : IsNilpotent a)
+    (ha_norm : ‖a‖ ≠ 0) : ¬∃ x : Spectrum A, ∀ b, x b = ‖b‖ := by
+  rintro ⟨x, hx⟩
+  exact ha_norm (by rw [← hx a, x.eq_zero_of_isNilpotent ha])
 
 /-! ### Bounded points -/
 
@@ -171,36 +208,21 @@ theorem continuous_coe : Continuous (fun x : Spectrum A => (x : A → ℝ)) :=
 theorem continuous_eval (a : A) : Continuous fun x : Spectrum A => x a :=
   (_root_.continuous_apply a).comp continuous_coe
 
-/-- The image of the evaluation map: the functions `v : A → ℝ` with `v 0 = 0`, `v 1 = 1`,
-`v (a * b) = v a * v b`, `v (a + b) ≤ v a + v b`, `v (-a) = v a` and `v a ≤ ‖a‖`. -/
+/-- The image of the evaluation map: the functions underlying multiplicative seminorms
+(`MulRingSeminorm.range_coe`) with `v a ≤ ‖a‖` for every `a`. -/
 theorem range_coe : range (fun x : Spectrum A => (x : A → ℝ)) =
-    {v | v 0 = 0 ∧ v 1 = 1 ∧ (∀ a b, v (a * b) = v a * v b) ∧
-      (∀ a b, v (a + b) ≤ v a + v b) ∧ (∀ a, v (-a) = v a) ∧ ∀ a, v a ≤ ‖a‖} := by
+    range (fun p : MulRingSeminorm A => (p : A → ℝ)) ∩ {v | ∀ a, v a ≤ ‖a‖} := by
   ext v
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨map_zero x, map_one x, map_mul x, map_add_le_add x, map_neg_eq_map x, x.apply_le_norm⟩
-  · rintro ⟨h0, h1, hmul, hadd, hneg, hle⟩
-    let p : MulRingSeminorm A :=
-      { toFun := v
-        map_zero' := h0
-        add_le' := hadd
-        neg' := hneg
-        map_one' := h1
-        map_mul' := hmul }
-    exact ⟨⟨p, hle⟩, rfl⟩
+    exact ⟨⟨x.toMulRingSeminorm, rfl⟩, x.apply_le_norm⟩
+  · rintro ⟨⟨p, rfl⟩, hp⟩
+    exact ⟨⟨p, hp⟩, rfl⟩
 
 /-- The image of the evaluation map of the Berkovich spectrum is closed in `A → ℝ`. -/
 theorem isClosed_range_coe : IsClosed (range (fun x : Spectrum A => (x : A → ℝ))) := by
-  rw [range_coe]
-  simp only [ofPred_and, ofPred_forall]
-  refine .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_le (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_eq (by fun_prop) (by fun_prop)) <|
+  rw [range_coe, ofPred_forall]
+  exact MulRingSeminorm.isClosed_range_coe.inter <|
     isClosed_iInter fun a => isClosed_le (by fun_prop) (by fun_prop)
 
 /-- The evaluation map of the Berkovich spectrum is a closed embedding. -/
@@ -265,6 +287,17 @@ theorem uniformContinuous (x : Spectrum A) : UniformContinuous x :=
 protected theorem continuous (x : Spectrum A) : Continuous x :=
   x.lipschitzWith_one.continuous
 
+/-- Evaluation on a dense family is a closed embedding of the spectrum. -/
+theorem isClosedEmbedding_eval_of_denseRange {ι : Type*} {u : ι → A} (hu : DenseRange u) :
+    IsClosedEmbedding (fun x : Spectrum A ↦ fun i ↦ x (u i)) :=
+  (continuous_pi fun i ↦ continuous_eval (u i)).isClosedEmbedding fun x y h ↦
+    DFunLike.coe_injective (hu.equalizer x.continuous y.continuous h)
+
+/-- The spectrum of a separable ring is second countable. -/
+instance [TopologicalSpace.SeparableSpace A] : SecondCountableTopology (Spectrum A) := by
+  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq A
+  exact (isClosedEmbedding_eval_of_denseRange hu).isEmbedding.secondCountableTopology
+
 /-- The extension by continuity of a point of `M(A)` to the completion of `A`, a point of the
 Berkovich spectrum of the completion. -/
 noncomputable def extendCompletion (x : Spectrum A) :
@@ -318,6 +351,39 @@ theorem completionHomeomorph_symm_apply_coe (x : Spectrum A) (a : A) :
     completionHomeomorph.symm x a = x a := by
   simp
 
+/-- If `φ : A →+* B` and `ψ : B →+* A` are bounded ring homomorphisms with `ψ ∘ φ = id` such that
+`b - φ (ψ b)` is nilpotent for every `b : B`, then `comap φ` and `comap ψ` form a homeomorphism
+`Spectrum B ≃ₜ Spectrum A`. -/
+noncomputable def retractHomeomorph (φ : A →+* B) (hφ : φ.IsBounded) (ψ : B →+* A)
+    (hψ : ψ.IsBounded) (hψφ : ∀ a : A, ψ (φ a) = a)
+    (hnil : ∀ b : B, IsNilpotent (b - φ (ψ b))) :
+    Spectrum B ≃ₜ Spectrum A where
+  toFun := comap φ hφ
+  invFun := comap ψ hψ
+  left_inv y := ext fun b ↦ by
+    simp only [comap_apply]
+    conv_rhs => rw [(add_sub_cancel (φ (ψ b)) b).symm]
+    exact (y.map_add_eq_left_of_isNilpotent (φ (ψ b)) (hnil b)).symm
+  right_inv x := ext fun a ↦ by simp [hψφ a]
+  continuous_toFun := (comap φ hφ).continuous
+  continuous_invFun := (comap ψ hψ).continuous
+
+/-- Applying `retractHomeomorph` pulls back along `φ`. -/
+@[simp]
+theorem retractHomeomorph_apply (φ : A →+* B) (hφ : φ.IsBounded) (ψ : B →+* A)
+    (hψ : ψ.IsBounded) (hψφ : ∀ a : A, ψ (φ a) = a)
+    (hnil : ∀ b : B, IsNilpotent (b - φ (ψ b))) (y : Spectrum B) (a : A) :
+    retractHomeomorph φ hφ ψ hψ hψφ hnil y a = y (φ a) :=
+  comap_apply φ hφ y a
+
+/-- Applying `(retractHomeomorph ...).symm` pulls back along `ψ`. -/
+@[simp]
+theorem retractHomeomorph_symm_apply (φ : A →+* B) (hφ : φ.IsBounded) (ψ : B →+* A)
+    (hψ : ψ.IsBounded) (hψφ : ∀ a : A, ψ (φ a) = a)
+    (hnil : ∀ b : B, IsNilpotent (b - φ (ψ b))) (x : Spectrum A) (b : B) :
+    (retractHomeomorph φ hφ ψ hψ hψφ hnil).symm x b = x (ψ b) :=
+  comap_apply ψ hψ x b
+
 end SeminormedRing
 
 /-! ### The norm point -/
@@ -353,6 +419,56 @@ theorem eq_normPoint_iff {x : Spectrum A} : x = normPoint ↔ ∀ a, x a = ‖a�
   ⟨fun h a => h ▸ normPoint_apply a, fun h => ext fun a => (h a).trans (normPoint_apply a).symm⟩
 
 end NormPoint
+
+/-! ### Pointwise order -/
+
+section Order
+
+variable {A : Type*} [SeminormedRing A]
+
+/-- The pointwise domination order on `Spectrum A`, given by `x ≤ y ↔ ∀ a, x a ≤ y a`
+(distinct from the trivial topological specialization order of the Hausdorff topology on
+`Spectrum A`). -/
+instance instPartialOrder : PartialOrder (Spectrum A) :=
+  PartialOrder.lift (⇑·) DFunLike.coe_injective
+
+/-- Pointwise characterization of the order on `Spectrum A`. -/
+@[simp]
+theorem le_def {x y : Spectrum A} : x ≤ y ↔ ∀ a, x a ≤ y a :=
+  Iff.rfl
+
+section NormMulClass
+
+variable [NormOneClass A] [NormMulClass A]
+
+/-- When the ambient norm is multiplicative and normalized, `normPoint` is the greatest element
+of `Spectrum A`. -/
+noncomputable instance instOrderTop : OrderTop (Spectrum A) where
+  top := normPoint
+  le_top x := le_def.2 fun a ↦ by
+    rw [normPoint_apply]
+    exact x.apply_le_norm a
+
+/-- The top element of `Spectrum A` is `normPoint`. -/
+@[simp]
+theorem top_eq_normPoint : (⊤ : Spectrum A) = normPoint :=
+  (rfl)
+
+/-- When the ambient norm is multiplicative and normalized, `normPoint` attains the maximum of
+`x a` over `Spectrum A` for every `a : A` simultaneously. -/
+theorem isGreatest_range_eval_of_normMulClass (a : A) :
+    IsGreatest (Set.range fun x : Spectrum A ↦ x a) ‖a‖ :=
+  ⟨⟨normPoint, normPoint_apply a⟩, by rintro _ ⟨x, rfl⟩; exact x.apply_le_norm a⟩
+
+/-- When the ambient norm is multiplicative and normalized, the supremum over `Spectrum A` at `a`
+equals `‖a‖`. -/
+theorem sSup_range_eval_of_normMulClass (a : A) :
+    sSup (Set.range fun x : Spectrum A ↦ x a) = ‖a‖ :=
+  (isGreatest_range_eval_of_normMulClass a).csSup_eq
+
+end NormMulClass
+
+end Order
 
 section NormedDivisionRing
 

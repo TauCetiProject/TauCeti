@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.Peripheral.Lifting
 import Mathlib.Topology.Instances.ZMod
-import TauCeti.Topology.Algebra.Group.Heisenberg
+import TauCeti.Topology.Algebra.Group.Heisenberg.Basic
 
 /-!
 # A non-unit obstruction to the peripheral product identity
@@ -49,7 +49,7 @@ theorem level_two_eq_empty (hF : IsProP 2 F) (e : F ≃ₜ* freeProP 2 (Fin 2)) 
   let a : HeisenbergGroup (ZMod 2) := ⟨1, 0, 0⟩
   let b : HeisenbergGroup (ZMod 2) := ⟨0, 1, 0⟩
   let f : F →ₜ* HeisenbergGroup (ZMod 2) :=
-    (freeProP.lift hH ![a, b]).comp (e : F →ₜ* freeProP 2 (Fin 2))
+    (freeProP.lift hH ![a, b]).comp e.toContinuousMonoidHom
   have hf (i : Fin 2) : f (basis e i) = ![a, b] i := by
     simp [f, ContinuousMonoidHom.comp_toFun]
   have hz : f (cusp (basis e)) = (a * b)⁻¹ := by

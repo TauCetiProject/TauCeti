@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -40,6 +41,9 @@ with `(r + 1) C(n, r + 1) = (n - r) C(n, r)`. The case `k = 1` is the claim.
   `C(|s|, j + 1) * C(|s|, j) / |s|`.
 * `TauCeti.NoncrossingPartition.card_fin_mul_card_parts_eq` — the multiplied form
   `n * #{π ∈ NC(Fin n) | |π| = j + 1} = C(n, j + 1) * C(n, j)` for `Fin n`.
+* `TauCeti.NoncrossingPartition.sum_X_pow_card_parts_fin_succ` — the recurrence
+  `q_{n + 1} = t q_n + ∑_{i = 1}^{n} q_i q_{n - i}` of the generating polynomials of the number
+  of parts.
 * `TauCeti.NoncrossingPartition.card_filter_card_parts_eq_zero` — only the empty set has a
   noncrossing partition without parts.
 * `TauCeti.NoncrossingPartition.sum_comp_card_parts_eq_sum_range` — a sum over `NC(s)` of a
@@ -218,6 +222,22 @@ private theorem blockPoly_eq_narayanaPoly (s : Finset α) : blockPoly s = naraya
   refine (sum_congr rfl fun x hx => ?_).trans h
   rw [ih #{y ∈ s | y < x} (hlt hx (lt_irrefl x)) _ rfl,
     ih #{y ∈ s | x < y} (hlt hx (lt_irrefl x)) _ rfl]
+
+/-- The recurrence of the generating polynomial `q_n(t) = ∑_{π ∈ NC(n)} t ^ |π|` in `ℚ[t]` of the
+number of parts, by the part containing the first position:
+`q_{n + 1} = t q_n + ∑_{i = 1}^{n} q_i q_{n - i}`, with `q_0 = 1`. -/
+theorem sum_X_pow_card_parts_fin_succ (n : ℕ) :
+    ∑ π : NoncrossingPartition (univ : Finset (Fin (n + 1))), τ ^ #π.val.parts =
+      ∑ i ∈ range (n + 1),
+        (if i = 0 then τ else
+          ∑ π : NoncrossingPartition (univ : Finset (Fin i)), τ ^ #π.val.parts) *
+          ∑ π : NoncrossingPartition (univ : Finset (Fin (n - i))), τ ^ #π.val.parts := by
+  have h (m : ℕ) :
+      ∑ π : NoncrossingPartition (univ : Finset (Fin m)), τ ^ #π.val.parts = narayanaPoly m := by
+    have hm := blockPoly_eq_narayanaPoly (univ : Finset (Fin m))
+    rwa [blockPoly, card_univ, Fintype.card_fin] at hm
+  simp only [h]
+  exact narayanaPoly_succ n
 
 /-! ### The generating series and its powers -/
 

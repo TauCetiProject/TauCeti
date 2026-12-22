@@ -181,7 +181,7 @@ theorem analyticOnNhd_lerchIntegral :
           simpa [Complex.ofReal_exp] using Complex.one_sub_mul_ofReal_mem_slitPlane hp.2.1
             ⟨(Real.exp_pos (-t)).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht.le)⟩
       have hpow : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => (t : ℂ) ^ (q.1 - 1)) p :=
-        ((differentiableAt_fst.sub_const 1).const_cpow (Or.inl ht0)).comp p differentiableAt_id
+        (differentiableAt_fst.sub_const 1).const_cpow (Or.inl ht0)
       have hexp : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => Complex.exp (-(q.2.2 * t))) p := by
         fun_prop
       have hden_diff : DifferentiableAt ℂ

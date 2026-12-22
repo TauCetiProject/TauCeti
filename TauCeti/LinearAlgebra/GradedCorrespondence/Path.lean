@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.GradedCorrespondence.Hom
 public import Mathlib.Algebra.Category.ModuleCat.Semi
-public import Mathlib.CategoryTheory.PathCategory.MorphismProperty
+public import Mathlib.CategoryTheory.PathCategory.Basic
 
 /-!
 # Homogeneous transfer along admissible paths
@@ -20,16 +20,18 @@ Vertices may represent occurrences of a chamber with different selected degrees;
 neither the quiver nor its sets of arrows need to be finite.
 
 Morphisms of the edge correspondences over vertexwise degree maps, with a common
-chamber map at incident edges, induce a natural transformation of the transfer
-functors when the output degree maps are injective.
+chamber map at incident edges, intertwine the transfer functors along every path
+when the output degree maps are injective.
 This proves compatibility along arbitrary admissible sequences, including coefficient
-truncations. It does not assert invertibility of a selected homogeneous component.
+truncations. The comparison is stated on linear maps rather than as a natural
+transformation, so the two families of modules may live in different universes.
+It does not assert invertibility of a selected homogeneous component.
 
 Each arrow has independent left and right admissible sets. Only its source degree
 must be admissible on its left side. A terminal vertex needs no lift,
 so its selected degree may lie outside the admissible set. The prefunctor and functor
 bodies are exposed to compute their object types; value calculations use the public
-object, edge, and natural-transformation component lemmas below.
+object, edge, and path lemmas below.
 
 The construction uses Mathlib's `Paths.lift`; its one-step naturality is
 `GradedCorrespondence.Hom.transfer_map_of_injective`. Only the source degree
@@ -46,10 +48,8 @@ open CategoryTheory
 
 namespace TauCeti.GradedCorrespondence
 
-universe v
-
 variable {R Q : Type*} [Semiring R] [Quiver Q]
-  {M : Q → Type v} [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)]
+  {M : Q → Type*} [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)]
   {ι : Q → Type*} [∀ q, DecidableEq (ι q)]
   (𝒜 : ∀ q, ι q → Submodule R (M q)) [∀ q, DirectSum.Decomposition (𝒜 q)]
   {I : ∀ {u v : Q}, (u ⟶ v) → Set (ι u)}
@@ -98,9 +98,9 @@ theorem transferFunctor_map_toPath_hom {u v : Q} (e : u ⟶ v) :
   exact congrArg SemimoduleCat.Hom.hom
     (Paths.lift_toPath (transferPrefunctor 𝒜 C p hp) e)
 
-section Naturality
+section Intertwining
 
-variable {M' : Q → Type v} [∀ q, AddCommMonoid (M' q)] [∀ q, Module R (M' q)]
+variable {M' : Q → Type*} [∀ q, AddCommMonoid (M' q)] [∀ q, Module R (M' q)]
   {κ : Q → Type*} [∀ q, DecidableEq (κ q)]
   (𝒜' : ∀ q, κ q → Submodule R (M' q)) [∀ q, DirectSum.Decomposition (𝒜' q)]
   {B' : ∀ {u v : Q}, (u ⟶ v) → Type*}
@@ -137,37 +137,27 @@ private theorem restrict_transfer {u v : Q} (e : u ⟶ v) :
 admissible sequence under injective output regradings. Degree types and admissible
 sets may differ at every vertex. No reflection of admissibility or injectivity of
 coefficient maps is required. Identity degree maps recover coefficient truncation. -/
-noncomputable def transferNatTrans :
-    transferFunctor 𝒜 C p hp ⟶
-      transferFunctor 𝒜' D (fun q => σ q (p q)) (fun {_ _} e ↦ (f e).admissible_left (hp e)) :=
-  Paths.liftNatTrans
-    (fun q ↦ SemimoduleCat.ofHom ((r q).restrict (hr q (p q)))) (by
-      intro u v e
-      apply SemimoduleCat.hom_ext
-      have hleft : ((transferFunctor 𝒜 C p hp).map e.toPath ≫
-          SemimoduleCat.ofHom ((r v).restrict (hr v (p v)))).hom =
-          ((r v).restrict (hr v (p v))).comp ((C e).transfer ⟨p u, hp e⟩ (p v)) :=
-        (SemimoduleCat.hom_comp _ _).trans
-          (congrArg₂ LinearMap.comp (SemimoduleCat.hom_ofHom _)
-            (transferFunctor_map_toPath_hom 𝒜 C p hp e))
-      have hright : (SemimoduleCat.ofHom ((r u).restrict (hr u (p u))) ≫
-          (transferFunctor 𝒜' D (fun q => σ q (p q))
-            (fun {_ _} e ↦ (f e).admissible_left (hp e))).map e.toPath).hom =
-          ((D e).transfer ⟨σ u (p u), (f e).admissible_left (hp e)⟩ (σ v (p v))).comp
-            ((r u).restrict (hr u (p u))) :=
-        (SemimoduleCat.hom_comp _ _).trans
-          (congrArg₂ LinearMap.comp
-            (transferFunctor_map_toPath_hom 𝒜' D (fun q => σ q (p q))
-              (fun {_ _} e ↦ (f e).admissible_left (hp e)) e)
-            (SemimoduleCat.hom_ofHom _))
-      exact hleft.trans ((restrict_transfer 𝒜 C p hp 𝒜' D r σ hr hσ f hl hv e).trans hright.symm))
+theorem transferFunctor_naturality_apply {a b : Q} (q : Quiver.Path a b) (x : 𝒜 a (p a)) :
+    (r b).restrict (hr b (p b)) (((transferFunctor 𝒜 C p hp).map q).hom x) =
+      ((transferFunctor 𝒜' D (fun q => σ q (p q))
+        (fun {_ _} e ↦ (f e).admissible_left (hp e))).map q).hom
+          ((r a).restrict (hr a (p a)) x) := by
+  -- The vertex types of `transferFunctor` agree with the selected pieces only up to unfolding,
+  -- so `rw` cannot use `LinearMap.id_apply` and `LinearMap.comp_apply` here; they are applied
+  -- as terms after the functor laws are rewritten.
+  induction q using Paths.induction_fixed_source with
+  | id =>
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, SemimoduleCat.hom_id,
+      SemimoduleCat.hom_id]
+    exact (congrArg _ (LinearMap.id_apply x)).trans (LinearMap.id_apply ((r a).restrict _ x)).symm
+  | comp q e ih =>
+    rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, SemimoduleCat.hom_comp,
+      SemimoduleCat.hom_comp, Paths.of_map, transferFunctor_map_toPath_hom,
+      transferFunctor_map_toPath_hom]
+    exact (congrArg _ (LinearMap.comp_apply _ _ x)).trans
+      ((LinearMap.congr_fun (restrict_transfer 𝒜 C p hp 𝒜' D r σ hr hσ f hl hv e) _).trans
+        ((congrArg _ ih).trans (LinearMap.comp_apply _ _ _).symm))
 
-/-- A component of the propagation comparison is the restricted chamber map. -/
-@[simp]
-theorem transferNatTrans_app_hom (q : Q) :
-    ((transferNatTrans 𝒜 C p hp 𝒜' D r σ hr hσ f hl hv).app q).hom =
-      (r q).restrict (hr q (p q)) := (rfl)
-
-end Naturality
+end Intertwining
 
 end TauCeti.GradedCorrespondence

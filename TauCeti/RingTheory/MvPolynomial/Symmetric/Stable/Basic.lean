@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Stability
 
 /-!
@@ -21,12 +22,12 @@ symmetric functions `Λ_R` is this module.
 The point of the construction is that it loses nothing and adds nothing once the alphabet is large
 enough. The Schur polynomials are stable under setting a variable to zero
 (`TauCeti.aeval_snoc_zero_diagramSchurPoly`), so each partition `μ` of `n` gives a compatible family
-`TauCeti.stableSchur R μ`, the **Schur function** `s_μ`. In `d ≥ n` variables the Schur polynomials
-of *all* partitions of `n` are a basis of the symmetric polynomials of degree `n`, so setting a
-variable to zero is injective on them as long as `d ≥ n`
-(`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`). Consequently a compatible family
-is determined by its member in any alphabet with at least `n` letters, and every symmetric
-polynomial of degree `n` in any alphabet is such a member:
+`TauCeti.stableSchur R μ`, the **Schur function** `s_μ`. Setting the last of `d + 1` variables to
+zero is injective on symmetric polynomials of degree `n` as long as `d ≥ n`
+(`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`), and in `d ≥ n`
+variables the Schur polynomials of *all* partitions of `n` are a basis of them. Consequently a
+compatible family is determined by its member in any alphabet with at least `n` letters, and every
+symmetric polynomial of degree `n` in any alphabet is such a member:
 
 * `TauCeti.stableSymmetricProjEquiv`: for `n ≤ d`, projecting to the alphabet `Fin d` is a linear
   equivalence from the degree-`n` symmetric functions onto the symmetric polynomials of degree `n`
@@ -122,17 +123,6 @@ theorem stableSymmetricSubmodule_ext {f g : stableSymmetricSubmodule R n}
     (h : ∀ d, stableSymmetricProj R n d f = stableSymmetricProj R n d g) : f = g :=
   Subtype.ext (funext h)
 
-/-- If a symmetric function projects to zero in `d` variables, it projects to zero in every
-smaller alphabet. -/
-theorem stableSymmetricProj_eq_zero_of_le {f : stableSymmetricSubmodule R n} {d e : ℕ}
-    (hed : e ≤ d) (hf : stableSymmetricProj R n d f = 0) : stableSymmetricProj R n e f = 0 := by
-  induction d, hed using Nat.le_induction with
-  | base => exact hf
-  | succ d _ ih =>
-    refine ih (Subtype.ext ?_)
-    rw [← aeval_snoc_zero_stableSymmetricProj, hf, Submodule.coe_zero, map_zero,
-      Submodule.coe_zero]
-
 variable (R) in
 /-- **The Schur function** `s_μ` of a partition `μ` of `n`: the compatible family of the Schur
 polynomials of `μ` in all finite alphabets. -/
@@ -148,27 +138,27 @@ theorem coe_stableSymmetricProj_stableSchur (d : ℕ) (μ : n.Partition) :
       schurPoly (Fin d) R μ :=
   (rfl)
 
+/-- **A symmetric function of degree `n` is determined by its projection to any alphabet with at
+least `n` letters.** This is the step
+`TauCeti.injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule`, propagated to larger alphabets. -/
+theorem stableSymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
+    Function.Injective (stableSymmetricProj R n d) := by
+  intro f g hfg
+  refine stableSymmetricSubmodule_ext fun e => Subtype.ext <| congrFun (eq_of_aeval_snoc_zero_of_eq
+    (p := fun e => (stableSymmetricProj R n e f : MvPolynomial (Fin e) R))
+    (q := fun e => (stableSymmetricProj R n e g : MvPolynomial (Fin e) R))
+    (fun e => aeval_snoc_zero_stableSymmetricProj e f)
+    (fun e => aeval_snoc_zero_stableSymmetricProj e g) (fun e hde ih => ?_)
+    (congrArg Subtype.val hfg)) e
+  exact injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule (hn.trans hde)
+    (stableSymmetricProj R n (e + 1) f).property (stableSymmetricProj R n (e + 1) g).property
+    (by simp only [aeval_snoc_zero_stableSymmetricProj, ih])
+
 end CommSemiring
 
 section CommRing
 
 variable {R : Type*} [CommRing R] {n : ℕ}
-
-/-- **A symmetric function of degree `n` is determined by its projection to any alphabet with at
-least `n` letters.** -/
-theorem stableSymmetricProj_injective {d : ℕ} (hn : n ≤ d) :
-    Function.Injective (stableSymmetricProj R n d) := by
-  refine (injective_iff_map_eq_zero _).mpr fun f hf => stableSymmetricSubmodule_ext fun e => ?_
-  rw [map_zero]
-  rcases le_total e d with hed | hde
-  · exact stableSymmetricProj_eq_zero_of_le hed hf
-  · induction e, hde using Nat.le_induction with
-    | base => exact hf
-    | succ e hde ih =>
-      refine Subtype.ext (injOn_aeval_snoc_zero_symmetricHomogeneousSubmodule (hn.trans hde)
-        (Subtype.prop _) (Submodule.zero_mem _) ?_)
-      rw [aeval_snoc_zero_stableSymmetricProj, ih, Submodule.coe_zero, Submodule.coe_zero,
-        map_zero]
 
 /-- **Every symmetric polynomial of degree `n` in finitely many variables is the projection of a
 symmetric function of degree `n`**, in any alphabet, even one with fewer than `n` letters. Its

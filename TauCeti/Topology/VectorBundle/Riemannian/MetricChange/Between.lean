@@ -59,21 +59,17 @@ theorem continuous_metricChangeBetween :
       (continuous_subtypeVal.prodMk (continuous_const (y := e₀ w)))
       fun y ↦ ⟨y.property, Set.mem_univ _⟩).congr fun y ↦ ?_
     simp [σ]
-  let h' (y : e.baseSet) := (h.inner y).bilinearComp
+  -- Pulled back to the model fibre, each continuous metric varies continuously and stays positive.
+  let g' (g : ContinuousRiemannianMetric F E) (y : e.baseSet) := (g.inner y).bilinearComp
     (σ y : E p₀.proj →L[ℝ] E y) (σ y : E p₀.proj →L[ℝ] E y)
-  let k' (y : e.baseSet) := (k.inner y).bilinearComp
-    (σ y : E p₀.proj →L[ℝ] E y) (σ y : E p₀.proj →L[ℝ] E y)
-  have hT : Continuous fun y ↦ (h' y).metricChangeBetween (k' y) :=
-    (h.continuous_inner_bilinearComp (f := fun y : e.baseSet ↦ (y : B))
-      (fun y : e.baseSet ↦ (σ y : E p₀.proj →L[ℝ] E y))
-      hσ).metricChangeBetween
-      (k.continuous_inner_bilinearComp (f := fun y : e.baseSet ↦ (y : B))
-        (fun y : e.baseSet ↦ (σ y : E p₀.proj →L[ℝ] E y))
-        hσ)
-      (fun y ↦ ContinuousLinearMap.isStrictlyPositive_continuousLinearMapOfBilin_bilinearComp_equiv
-        (h.inner y) (σ y) (h.isStrictlyPositive_continuousLinearMapOfBilin_inner y))
-      (fun y ↦ ContinuousLinearMap.isStrictlyPositive_continuousLinearMapOfBilin_bilinearComp_equiv
-        (k.inner y) (σ y) (k.isStrictlyPositive_continuousLinearMapOfBilin_inner y))
+  have hg' (g : ContinuousRiemannianMetric F E) : Continuous (g' g) :=
+    g.continuous_inner_bilinearComp (f := fun y : e.baseSet ↦ (y : B))
+      (fun y : e.baseSet ↦ (σ y : E p₀.proj →L[ℝ] E y)) hσ
+  have hpos (g : ContinuousRiemannianMetric F E) (y : e.baseSet) :=
+    ContinuousLinearMap.isStrictlyPositive_continuousLinearMapOfBilin_bilinearComp_equiv
+      (g.inner y) (σ y) (g.isStrictlyPositive_continuousLinearMapOfBilin_inner y)
+  have hT : Continuous fun y ↦ (g' h y).metricChangeBetween (g' k y) :=
+    (hg' h).metricChangeBetween (hg' k) (hpos h) (hpos k)
   let U : Set (TotalSpace F E) := TotalSpace.proj ⁻¹' e.baseSet
   have hU : U ∈ 𝓝 p₀ := (e.open_baseSet.preimage (FiberBundle.continuous_proj F E)).mem_nhds hp₀
   refine ContinuousOn.continuousAt ?_ hU

@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.BlockAverage.Basic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Group.Arithmetic
 
 /-!
 # Measurability of block averages
 
 A finite block average is measurable whenever its sampled coordinates are measurable.
-This applies to arbitrary real-valued processes and finite selections, including repeated
-coordinates and the empty block. No measure or symmetry hypothesis is needed.
+This applies to arbitrary processes valued in a measurable `ℚ≥0`-module with measurable addition
+and constant `ℚ≥0`-scaling, and to arbitrary finite selections, including repeated coordinates and
+the empty block. No measure or symmetry hypothesis is needed.
 
 Keeping this API separate from integrability and conditional expectation lets arguments about
 future σ-algebras use it without importing those analytic dependencies.
@@ -27,15 +28,18 @@ open MeasureTheory
 
 namespace TauCeti.Probability
 
-variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {X : ℕ → Ω → ℝ}
+variable {Ω E : Type*} [mΩ : MeasurableSpace Ω] [AddCommMonoid E] [Module ℚ≥0 E]
+  [MeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℚ≥0 E]
 
 /-- A block average is measurable if its sampled coordinates are measurable. -/
 @[fun_prop]
-theorem measurable_blockAverage {n : ℕ} (k : Fin n → ℕ)
+theorem measurable_blockAverage {ι : Type*} {X : ι → Ω → E} {n : ℕ} (k : Fin n → ι)
     (hX : ∀ i, Measurable (X (k i))) : Measurable (blockAverage X k) := by
-  rw [blockAverage_eq_sum]
+  rw [blockAverage_eq_smul_sum ℚ≥0]
   simpa only [← Finset.sum_apply] using
-    (Finset.measurable_sum Finset.univ fun i _ => hX i).const_smul (n : ℝ)⁻¹
+    (Finset.measurable_sum Finset.univ fun i _ => hX i).const_smul (n : ℚ≥0)⁻¹
+
+variable {X : ℕ → Ω → E}
 
 /-- A prefix average is measurable if its first `n` coordinates are measurable. -/
 @[fun_prop]

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.Nemytskii
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
@@ -67,22 +66,13 @@ theorem exists_toContinuousMap_eq_of_forall_exp_eq {u : CircleSobolev s ℂ}
     ∃ F : CircleSobolev s ℂ, toContinuousMap T hs.out F = L := by
   -- The trigonometric polynomials are uniformly dense, so `L` is within `π` of the continuous
   -- representative of some `r ∈ H^s`.
-  have hdense : DenseRange (toContinuousMap T hs.out : CircleSobolev s ℂ →L[ℂ] _) := by
-    have hle : Submodule.span ℂ (range (fourier (T := T))) ≤
-        LinearMap.range ((toContinuousMap T hs.out : CircleSobolev s ℂ →L[ℂ] C(AddCircle T, ℂ)) :
-          CircleSobolev s ℂ →ₗ[ℂ] C(AddCircle T, ℂ)) :=
-      Submodule.span_le.2 <| by
-        rintro _ ⟨n, rfl⟩
-        exact ⟨single n 1, by ext; simp⟩
-    have := Submodule.topologicalClosure_mono hle
-    rw [span_fourier_closure_eq_top, top_le_iff] at this
-    exact Submodule.dense_iff_topologicalClosure_eq_top.2 this
-  obtain ⟨r, hr⟩ := Metric.denseRange_iff.1 hdense L π Real.pi_pos
+  obtain ⟨r, hr⟩ :=
+    Metric.denseRange_iff.1 (denseRange_toContinuousMap (E := ℂ) T hs.out) L π Real.pi_pos
   set w : C(AddCircle T, ℂ) := L - toContinuousMap T hs.out r
   have hw (x : AddCircle T) : |(w x).im| < π :=
     calc |(w x).im| ≤ ‖w x‖ := abs_im_le_norm _
       _ = dist (L x) (toContinuousMap T hs.out r x) := by
-        simp only [w, ContinuousMap.sub_apply, dist_eq_norm]
+        simp only [w, sub_apply, dist_eq_norm]
       _ ≤ dist L (toContinuousMap T hs.out r) := ContinuousMap.dist_apply_le_dist x
       _ < π := hr
   have hlog (x : AddCircle T) : log (exp (w x)) = w x :=
@@ -96,7 +86,7 @@ theorem exists_toContinuousMap_eq_of_forall_exp_eq {u : CircleSobolev s ℂ}
     rw [hv, mem_slitPlane_iff_arg, ← log_im, hlog]
     exact ⟨(abs_lt.1 (hw x)).2.ne, exp_ne_zero _⟩
   refine ⟨r + nemytskii log (u * nemytskii exp (-r)), ContinuousMap.ext fun x ↦ ?_⟩
-  rw [map_add, ContinuousMap.add_apply, toContinuousMap_nemytskii T isOpen_slitPlane
+  rw [map_add, add_apply, toContinuousMap_nemytskii T isOpen_slitPlane
     (fun z hz ↦ (differentiableAt_log hz).differentiableWithinAt) hslit, hv, hlog]
   simp [w]
 

@@ -104,8 +104,9 @@ variable (c : TwoCocycle K L)
 lifted base ring. This is an isomorphism of the actual algebras, not one defined via
 Brauer classes or cohomology. -/
 def uliftEquiv : CrossedProduct c.ulift ≃ₐ[ULift.{w} K] ULift.{w} (CrossedProduct c) :=
-  (AlgEquiv.ofRingEquiv (R := ULift.{w} K) (f := comapRingEquiv c ULift.ringEquiv.symm
-    AlgEquiv.uliftAutEquiv.symm AlgEquiv.uliftAutEquiv_symm_apply_up) (by
+  (AlgEquiv.ofCommutes (R := ULift.{w} K) (A₁ := CrossedProduct c.ulift)
+    (e := comapRingEquiv c (ULift.ringEquiv.symm : L ≃+* ULift.{w} L)
+      (AlgEquiv.uliftAutEquiv (R := K) (A := L)).symm AlgEquiv.uliftAutEquiv_symm_apply_up) (by
       rintro ⟨r⟩
       exact
         comapRingEquiv_algebraMap c ULift.ringEquiv.symm AlgEquiv.uliftAutEquiv.symm
@@ -116,6 +117,18 @@ def uliftEquiv : CrossedProduct c.ulift ≃ₐ[ULift.{w} K] ULift.{w} (CrossedPr
             simp [ULift.algebraMap_apply', ULift.algebraMap_eq, ULift.ringEquiv]) r)).trans
     ULift.algEquiv.symm
 
+private theorem uliftEquiv_down (a : CrossedProduct c.ulift) :
+    (uliftEquiv c a).down = comapRingEquiv c (ULift.ringEquiv.symm : L ≃+* ULift.{w} L)
+      (AlgEquiv.uliftAutEquiv (R := K) (A := L)).symm AlgEquiv.uliftAutEquiv_symm_apply_up a :=
+  rfl
+
+private theorem uliftEquiv_symm_up (a : CrossedProduct c) :
+    (uliftEquiv c).symm (ULift.up a) =
+      (comapRingEquiv c (ULift.ringEquiv.symm : L ≃+* ULift.{w} L)
+        (AlgEquiv.uliftAutEquiv (R := K) (A := L)).symm
+        AlgEquiv.uliftAutEquiv_symm_apply_up).symm a :=
+  rfl
+
 -- Normalize dependent source types locally: rewriting ulift_eq_comap in a basis or
 -- coefficient argument alone gives an ill-typed motive because uliftEquiv has that source.
 -- The public equation is available for consumers without exposing the definition's body.
@@ -123,17 +136,18 @@ def uliftEquiv : CrossedProduct c.ulift ≃ₐ[ULift.{w} K] ULift.{w} (CrossedPr
 theorem uliftEquiv_basis (σ : ULift.{w} L ≃ₐ[ULift.{w} K] ULift.{w} L) :
     uliftEquiv c (basis c.ulift σ) =
       ULift.up (basis c (AlgEquiv.uliftAutEquiv.symm σ)) := by
-  unfold TwoCocycle.ulift
   apply ULift.down_injective
-  simp [uliftEquiv, ULift.down_algEquiv_symm_apply]
+  rw [uliftEquiv_down]
+  unfold TwoCocycle.ulift
+  simp
 
 @[simp]
 theorem uliftEquiv_inc (x : ULift.{w} L) :
     uliftEquiv c (inc c.ulift x) = ULift.up (inc c x.down) := by
-  unfold TwoCocycle.ulift
   apply ULift.down_injective
-  simp only [uliftEquiv, AlgEquiv.trans_apply, ULift.down_algEquiv_symm_apply,
-    AlgEquiv.ofRingEquiv_apply, comapRingEquiv_inc, RingEquiv.symm_symm]
+  rw [uliftEquiv_down]
+  unfold TwoCocycle.ulift
+  simp only [comapRingEquiv_inc, RingEquiv.symm_symm]
   -- ULift.ringEquiv evaluates by down.
   rfl
 
@@ -141,10 +155,10 @@ theorem uliftEquiv_inc (x : ULift.{w} L) :
 @[simp]
 theorem uliftEquiv_smul (x : ULift.{w} L) (a : CrossedProduct c.ulift) :
     uliftEquiv c (x • a) = ULift.up (x.down • (uliftEquiv c a).down) := by
-  unfold TwoCocycle.ulift at a ⊢
   apply ULift.down_injective
-  simp only [uliftEquiv, AlgEquiv.trans_apply, ULift.down_algEquiv_symm_apply,
-    AlgEquiv.ofRingEquiv_apply, comapRingEquiv_smul, RingEquiv.symm_symm]
+  rw [uliftEquiv_down, uliftEquiv_down]
+  unfold TwoCocycle.ulift at a ⊢
+  simp only [comapRingEquiv_smul, RingEquiv.symm_symm]
   -- ULift.ringEquiv evaluates by down.
   rfl
 
@@ -152,16 +166,16 @@ theorem uliftEquiv_smul (x : ULift.{w} L) (a : CrossedProduct c.ulift) :
 theorem uliftEquiv_symm_basis (σ : L ≃ₐ[K] L) :
     (uliftEquiv c).symm (ULift.up (basis c σ)) =
       basis c.ulift (AlgEquiv.uliftAutEquiv σ) := by
+  rw [uliftEquiv_symm_up]
   unfold TwoCocycle.ulift
-  simp only [uliftEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, ULift.algEquiv_apply,
-    AlgEquiv.ofRingEquiv_symm_apply, comapRingEquiv_symm_basis, MulEquiv.symm_symm]
+  simp only [comapRingEquiv_symm_basis, MulEquiv.symm_symm]
 
 @[simp]
 theorem uliftEquiv_symm_inc (x : L) :
     (uliftEquiv c).symm (ULift.up (inc c x)) = inc c.ulift (ULift.up x) := by
+  rw [uliftEquiv_symm_up]
   unfold TwoCocycle.ulift
-  simp only [uliftEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, ULift.algEquiv_apply,
-    AlgEquiv.ofRingEquiv_symm_apply, comapRingEquiv_symm_inc]
+  simp only [comapRingEquiv_symm_inc]
   -- The inverse of ULift.ringEquiv evaluates by up.
   rfl
 
@@ -170,11 +184,9 @@ theorem uliftEquiv_symm_inc (x : L) :
 theorem repr_uliftEquiv (a : CrossedProduct c.ulift) (σ : L ≃ₐ[K] L) :
     (basis c).repr (uliftEquiv c a).down σ =
       ((basis c.ulift).repr a (AlgEquiv.uliftAutEquiv σ)).down := by
-  unfold TwoCocycle.ulift at a ⊢
-  simp only [uliftEquiv, AlgEquiv.trans_apply, ULift.down_algEquiv_symm_apply,
-    AlgEquiv.ofRingEquiv_apply]
-  exact repr_comapRingEquiv c ULift.ringEquiv.symm AlgEquiv.uliftAutEquiv.symm
-    AlgEquiv.uliftAutEquiv_symm_apply_up a σ
+  rw [uliftEquiv_down]
+  exact repr_comapRingEquiv c (ULift.ringEquiv.symm : L ≃+* ULift L)
+    (AlgEquiv.uliftAutEquiv (R := K) (A := L)).symm AlgEquiv.uliftAutEquiv_symm_apply_up a σ
 
 end CrossedProduct
 end TauCeti

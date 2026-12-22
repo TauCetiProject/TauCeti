@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Arcsine.Basic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Arcsine.Basic
 
 /-!
 # The arcsine law from uniform circle coordinates
@@ -17,6 +18,8 @@ unit-interval arcsine law. The cosine and sine of a Haar-uniform angle give the 
 construction. These measure identities connect the Beta realization of the arcsine
 law to uniform directions, and allow its density, cdf and quantiles to be used for
 circular observables.
+Conversely, `integral_arcsineMeasure_eq_intervalIntegral` writes an integral against
+the arcsine law as an average over a uniform angle of the rescaled cosine.
 
 The circle-coordinate law is the two-dimensional case of
 `map_add_one_div_two_eval_uniformSphereMeasure`. The homeomorphism
@@ -75,6 +78,45 @@ namespace TauCeti.Probability
   induction θ using QuotientAddGroup.induction_on with | H t =>
   simp
 
+/-- Integrals against the arcsine law are averages over a uniform angle of the rescaled
+cosine: `∫ g d arcsineMeasure = (2π)⁻¹ ∫₀^{2π} g ((cos θ + 1) / 2) dθ` for every `g : ℝ → ℝ`,
+with no integrability or measurability hypothesis. When the angle integrand is not integrable on
+`[0, 2π]`, both sides are `0`. -/
+theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ) :
+    ∫ y, g y ∂arcsineMeasure = (2 * π)⁻¹ * ∫ θ in 0..2 * π, g ((cos θ + 1) / 2) := by
+  set F : ℝ → ℝ := fun θ ↦ g ((cos θ + 1) / 2)
+  -- Over the half period `[0, π]` this is the Chebyshev substitution
+  -- `Polynomial.Chebyshev.integral_measureT_eq_integral_cos`, read through
+  -- `Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure`.
+  have hhalf : ∫ θ in 0..π, F θ = π * ∫ y, g y ∂arcsineMeasure := by
+    have h := Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure
+      (fun x ↦ g ((x + 1) / 2))
+    rw [Polynomial.Chebyshev.integral_measureT_eq_integral_cos, smul_eq_mul] at h
+    simpa only [F, sub_add_cancel, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using h
+  -- The reflection `θ ↦ 2π - θ` carries `[0, π]` onto `[π, 2π]`.
+  have hF : ∀ θ, F (2 * π - θ) = F θ := fun θ ↦ by simp only [F, cos_two_pi_sub]
+  have hπ : 2 * π - π = π := by ring
+  have hfull : ∫ θ in 0..2 * π, F θ = 2 * ∫ θ in 0..π, F θ := by
+    by_cases hint : IntervalIntegrable F volume 0 π
+    · have hint' : IntervalIntegrable F volume π (2 * π) := by
+        have h := hint.comp_sub_left (2 * π)
+        simp only [hF] at h
+        rw [sub_zero, hπ] at h
+        exact h.symm
+      have hrefl : ∫ θ in π..2 * π, F θ = ∫ θ in 0..π, F θ := by
+        have h := intervalIntegral.integral_comp_sub_left F (a := 0) (b := π) (2 * π)
+        simp only [hF] at h
+        rw [sub_zero, hπ] at h
+        exact h.symm
+      rw [← intervalIntegral.integral_add_adjacent_intervals hint hint', hrefl, two_mul]
+    · have hsub : Set.uIcc 0 π ⊆ Set.uIcc 0 (2 * π) := by
+        rw [Set.uIcc_of_le pi_pos.le, Set.uIcc_of_le two_pi_pos.le]
+        exact Set.Icc_subset_Icc le_rfl (by linarith [pi_pos])
+      rw [intervalIntegral.integral_undef hint,
+        intervalIntegral.integral_undef fun h ↦ hint (h.mono_set hsub), mul_zero]
+  rw [hfull, hhalf, ← mul_assoc, mul_inv_rev, mul_assoc π⁻¹, inv_mul_cancel₀ two_ne_zero,
+    mul_one, inv_mul_cancel_left₀ pi_pos.ne']
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory
@@ -99,7 +141,7 @@ theorem HasLaw.add_one_div_two_cos_haarAddCircle
     HasLaw (fun ω ↦ (cos_periodic.lift (X ω) + 1) / 2) arcsineMeasure P :=
   (HasLaw.mk (by
     have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) :=
-      Real.Angle.continuous_cos
+      Real.continuous_cos.quotient_liftOn' _
     have := hc.measurable
     fun_prop) map_add_one_div_two_cos_haarAddCircle).fun_comp hX
 
@@ -110,7 +152,7 @@ theorem HasLaw.add_one_div_two_sin_haarAddCircle
     HasLaw (fun ω ↦ (sin_periodic.lift (X ω) + 1) / 2) arcsineMeasure P :=
   (HasLaw.mk (by
     have hc : Continuous (sin_periodic.lift : AddCircle (2 * π) → ℝ) :=
-      Real.Angle.continuous_sin
+      Real.continuous_sin.quotient_liftOn' _
     have := hc.measurable
     fun_prop) map_add_one_div_two_sin_haarAddCircle).fun_comp hX
 

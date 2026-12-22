@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Morse.Stable
 -- Private: the gradient and the Fréchet derivative have the same norm.
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ContDiff.Translation
+import TauCeti.Dynamics.Flow.Chart
 
 /-!
 # Global stable and unstable sets are embedded `C^n` submanifolds
@@ -46,6 +47,8 @@ flow could otherwise break embeddedness. For a gradient flow they cannot.
 
 ## Main declarations
 
+* `IsNondegenerateCriticalPoint.exists_forall_le_norm_gradient`: the gradient is bounded below on
+  thin annuli around a nondegenerate critical point.
 * `IsNondegenerateCriticalPoint.eventually_forall_dist_le_of_mem_stableSet` and
   `IsNondegenerateCriticalPoint.eventually_forall_dist_le_of_mem_unstableSet`: near a
   nondegenerate critical point, stable and unstable trajectories stay in a given ball.
@@ -79,7 +82,7 @@ namespace IsNondegenerateCriticalPoint
 /-- Around a nondegenerate critical point the gradient is bounded below on thin annuli: inside
 any given radius there is an annulus `ρ / 2 < dist w x < ρ` on which `c ≤ ‖∇ f w‖` for some
 positive `c`. -/
-private theorem exists_forall_le_norm_gradient (h : IsNondegenerateCriticalPoint f x) {r : ℝ}
+theorem exists_forall_le_norm_gradient (h : IsNondegenerateCriticalPoint f x) {r : ℝ}
     (hr : 0 < r) :
     ∃ ρ > 0, ρ ≤ r ∧ ∃ c > 0, ∀ w, ρ / 2 < dist w x → dist w x < ρ → c ≤ ‖∇ f w‖ := by
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
@@ -132,48 +135,6 @@ theorem eventually_forall_dist_le_of_mem_unstableSet (h : IsNondegenerateCritica
     (mem_ball.1 hzb).le hzf ht).trans hρr
 
 variable {K : ℝ≥0}
-
-variable [CompleteSpace E] in
-omit [FiniteDimensional ℝ E] in
-/-- Transport of a straightening chart along the negative-gradient flow. Let `S` be an invariant
-set cut out on the source of a `C^n` chart `q` with `C^n` inverse by `q w ∈ L`. If the trajectory
-of `y` reaches the source of `q` at time `T`, then composing `q` with the time-`T` flow gives a
-`C^n` chart around `y` cutting out `S` by the same condition. -/
-private theorem exists_chart_of_isInvariant {n : ℕ} (hfs : ContDiff ℝ (n + 1) f)
-    (hf : LipschitzWith K (∇ f))
-    {S : Set E} (hS : IsInvariant (negativeGradientFlow f hf) S) {q : OpenPartialHomeomorph E E}
-    (hqC : ∀ z ∈ q.source, ContDiffAt ℝ n q z) (hqCs : ∀ z ∈ q.target, ContDiffAt ℝ n q.symm z)
-    {L : Set E} (hqS : ∀ w ∈ q.source, w ∈ S ↔ q w ∈ L) {y : E} {T : ℝ}
-    (hT : negativeGradientFlow f hf T y ∈ q.source) :
-    ∃ e : OpenPartialHomeomorph E E, y ∈ e.source ∧
-      (∀ z ∈ e.source, ContDiffAt ℝ n e z) ∧
-      (∀ z ∈ e.target, ContDiffAt ℝ n e.symm z) ∧
-      ∀ z ∈ e.source, z ∈ S ↔ e z ∈ L := by
-  set φ := negativeGradientFlow f hf
-  let e := (φ.toHomeomorph T).toOpenPartialHomeomorph.trans q
-  have hesource : e.source = {z | φ T z ∈ q.source} := by
-    ext z
-    simp [e]
-  have he : (e : E → E) = q ∘ φ T := by
-    ext z
-    simp [e]
-  have hes : (e.symm : E → E) = φ (-T) ∘ q.symm := by
-    ext z
-    simp [e]
-  refine ⟨e, by rw [hesource]; exact hT, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [hesource] at hz
-    rw [he]
-    exact (hqC _ hz).comp z (contDiff_negativeGradientFlow_apply f hf hfs T).contDiffAt
-  · rw [OpenPartialHomeomorph.trans_target] at hz
-    rw [hes]
-    exact (contDiff_negativeGradientFlow_apply f hf hfs (-T)).contDiffAt.comp z (hqCs z hz.1)
-  · rw [hesource] at hz
-    rw [he]
-    have hinv : z ∈ S ↔ φ T z ∈ S :=
-      ⟨fun hz ↦ hS T hz, fun hz ↦ by
-        simpa only [← _root_.Flow.map_add, neg_add_cancel, _root_.Flow.map_zero_apply] using
-          hS (-T) hz⟩
-    exact hinv.trans (hqS _ hz)
 
 /-- **A stable-set chart at the critical point, tangent to the identity.** For a globally
 `C^(n+1)` function with globally Lipschitz gradient and a nondegenerate critical point `x`, there
@@ -251,7 +212,8 @@ theorem exists_stableSet_chart (h : IsNondegenerateCriticalPoint f x) {n : ℕ}
         e z ∈ h.contDiffAt.stableLinearSubspace := by
   obtain ⟨e, hxe, -, heC, heCs, heS⟩ := h.exists_stableSet_chart_hasFDerivAt_id hfs hf
   obtain ⟨T, hT⟩ := ((Flow.mem_stableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
-  exact exists_chart_of_isInvariant hfs hf (Flow.isInvariant_stableSet _ x) heC heCs heS hT
+  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf hfs)
+    (Flow.isInvariant_stableSet _ x) heC heCs heS hT
 
 /-- **The unstable set of a Morse critical point is an embedded `C^n` submanifold.** The
 backward-time counterpart of `IsNondegenerateCriticalPoint.exists_stableSet_chart`:
@@ -268,7 +230,8 @@ theorem exists_unstableSet_chart (h : IsNondegenerateCriticalPoint f x) {n : ℕ
   obtain ⟨e, hxe, -, heC, heCs, heS⟩ := h.exists_unstableSet_chart_hasFDerivAt_id hfs hf
   obtain ⟨T, hT⟩ :=
     ((Flow.mem_unstableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
-  exact exists_chart_of_isInvariant hfs hf (Flow.isInvariant_unstableSet _ x) heC heCs heS hT
+  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf hfs)
+    (Flow.isInvariant_unstableSet _ x) heC heCs heS hT
 
 end IsNondegenerateCriticalPoint
 

@@ -41,6 +41,8 @@ trivializations of `p`, by induction over the cover from the trivial case.
   trivializing set.
 * `TopCat.lerayHirsch_bijective_of_trivializations`: **the Leray–Hirsch theorem** for a map with
   finitely many trivializations covering the base.
+* `TopCat.span_singularCohomologyMap_fiberInclusion_eq_top`: a class whose restriction to every
+  fibre `p⁻¹(x)` spans its cohomology also spans along the fibre inclusions of a trivialization.
 
 ## References
 
@@ -115,6 +117,20 @@ end Induction
 section Trivialization
 
 variable {E B F : TopCat.{w}} {p : E ⟶ B}
+
+/-- **A class spanning on the fibres spans along the fibre inclusions.** If the restriction of
+`c ∈ Hᵈ(E; k)` to the fibre `p⁻¹(x)` spans `Hᵈ(p⁻¹(x); k)`, then its restriction along the fibre
+inclusion `f ↦ t⁻¹(x, f)` of a trivialization `t` spans `Hᵈ(F; k)`: that inclusion is the inclusion
+of `p⁻¹(x)` after a homeomorphism `F ≅ p⁻¹(x)`. -/
+theorem span_singularCohomologyMap_fiberInclusion_eq_top (t : Bundle.Trivialization F p) {x : B}
+    (hx : x ∈ t.baseSet) {d : ℕ}
+    {c : E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
+    (hc : Submodule.span k {TopCat.singularCohomologyMap (p.fiberι x) d c} = ⊤) :
+    Submodule.span k {TopCat.singularCohomologyMap (t.fiberInclusion hx) d c} = ⊤ := by
+  rw [Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, hc,
+    Submodule.map_top, LinearMap.range_eq_top]
+  exact (ConcreteCategory.bijective_of_isIso _).2
 
 variable {ι : ℕ → Type u} [∀ d, DecidableEq (ι d)]
   (e : ∀ d, ι d → E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d)

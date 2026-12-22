@@ -139,14 +139,7 @@ nonnegative combination of the ray generators with coefficients vanishing outsid
 theorem mem_projectiveSpaceCone_iff {S : Set (Option ι)} {x : V} :
     x ∈ projectiveSpaceCone b i S ↔ ∃ c : Option ι → ℝ, (∀ k ∉ S, c k = 0) ∧ (∀ k, 0 ≤ c k) ∧
       ∑ k, c k • i (projectiveSpaceGenerator b k) = x := by
-  rw [projectiveSpaceCone_eq_hull, PointedCone.mem_hull_image_iff_linearCombination]
-  constructor
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨c, (Finsupp.mem_supported' ℝ c).1 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' ℝ _).2 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  rw [projectiveSpaceCone_eq_hull, PointedCone.mem_hull_image_iff_sum]
 
 @[simp]
 theorem projectiveSpaceCone_empty : projectiveSpaceCone b i ∅ = ⊥ := by
@@ -241,7 +234,7 @@ private theorem exists_basis_projectiveSpaceGenerator (k : Option ι) :
     -- Replace `b k` by `-∑ j, b j`, through the involution `x ↦ x - (b.coord k x) • u`.
     set u : N := b k + ∑ j, b j with hu
     have hcoord : b.coord k u = 2 := by
-      simp [hu, Finsupp.single_apply, Finset.sum_ite_eq', one_add_one_eq_two]
+      simp [hu, Finsupp.single_apply, one_add_one_eq_two]
     let L : N →ₗ[ℤ] N := LinearMap.id - (b.coord k).smulRight u
     have hL (x : N) : L x = x - b.coord k x • u := (rfl)
     have hinv : Function.Involutive L := fun x ↦ by

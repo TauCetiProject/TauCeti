@@ -185,7 +185,7 @@ include hf hg in
 /-- A cartesian overlap square makes the first chart pull back to the first chart. -/
 @[simp]
 lemma preimage_opensRange_pushout_inl_of_isPullback (square : IsPullback c g' g b) :
-    pushout.map f' g' f g a b c hf.symm hg.symm ⁻¹ᵁ (pushout.inl f g).opensRange =
+    pushout.map f' g' f g a b c hf hg ⁻¹ᵁ (pushout.inl f g).opensRange =
       (pushout.inl f' g').opensRange := by
   have overlap : b ⁻¹ᵁ g.opensRange = g'.opensRange := preimage_opensRange_of_isPullback square
   rw [pushout.map, preimage_pushout_desc]
@@ -198,7 +198,7 @@ include hf hg in
 /-- A cartesian overlap square makes the first chart square of the pushout map cartesian. -/
 lemma isPullback_pushout_map_inl_of_isPullback (square : IsPullback c g' g b) :
     IsPullback a (pushout.inl f' g') (pushout.inl f g)
-      (pushout.map f' g' f g a b c hf.symm hg.symm) :=
+      (pushout.map f' g' f g a b c hf hg) :=
   IsOpenImmersion.isPullback _ _ _ _ (pushout.inl_desc _ _ _)
     (preimage_opensRange_pushout_inl_of_isPullback f g f' g' a b c hf hg square)
 
@@ -206,7 +206,7 @@ include hf hg in
 /-- A cartesian overlap square makes the second chart pull back to the second chart. -/
 @[simp]
 lemma preimage_opensRange_pushout_inr_of_isPullback (square : IsPullback c f' f a) :
-    pushout.map f' g' f g a b c hf.symm hg.symm ⁻¹ᵁ (pushout.inr f g).opensRange =
+    pushout.map f' g' f g a b c hf hg ⁻¹ᵁ (pushout.inr f g).opensRange =
       (pushout.inr f' g').opensRange := by
   have overlap : a ⁻¹ᵁ f.opensRange = f'.opensRange := preimage_opensRange_of_isPullback square
   rw [pushout.map, preimage_pushout_desc]
@@ -219,7 +219,7 @@ include hf hg in
 /-- A cartesian overlap square makes the second chart square of the pushout map cartesian. -/
 lemma isPullback_pushout_map_inr_of_isPullback (square : IsPullback c f' f a) :
     IsPullback b (pushout.inr f' g') (pushout.inr f g)
-      (pushout.map f' g' f g a b c hf.symm hg.symm) :=
+      (pushout.map f' g' f g a b c hf hg) :=
   IsOpenImmersion.isPullback _ _ _ _ (pushout.inr_desc _ _ _)
     (preimage_opensRange_pushout_inr_of_isPullback f g f' g' a b c hf hg square)
 
@@ -231,9 +231,9 @@ lemma Hom.isPullback_pushout_map_desc_of_isPullback
     (hU : IsPullback c f' f a) (hV : IsPullback c g' g b)
     (hX : IsPullback a (pushout.inl f' g' ≫ s) p r)
     (hY : IsPullback b (pushout.inr f' g' ≫ s) q r) :
-    IsPullback (pushout.map f' g' f g a b c hU.w.symm hV.w.symm) s
+    IsPullback (pushout.map f' g' f g a b c hU.w hV.w) s
       (pushout.desc p q h) r := by
-  let m := pushout.map f' g' f g a b c hU.w.symm hV.w.symm
+  let m := pushout.map f' g' f g a b c hU.w hV.w
   have hx := isPullback_pushout_map_inl_of_isPullback f g f' g' a b c hU.w hV.w hV
   have hy := isPullback_pushout_map_inr_of_isPullback f g f' g' a b c hU.w hV.w hU
   apply Scheme.isPullback_of_openCover _ _ _ _ (Scheme.pushoutOpenCover f g)
@@ -437,7 +437,7 @@ lemma isPullback_pushout_desc_comp_inl (h : IsPullback i₁ i₂ j₁ j₂)
     (h₁ : CommSq k₁ f₁₂ f₁ i₁) (h₂ : IsPullback k₂ f₁₂ f₂ i₂)
     (w : k₁ ≫ f₁ ≫ j₁ = k₂ ≫ f₂ ≫ j₂) :
     IsPullback f₁ (pushout.inl k₁ k₂) j₁ (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) := by
-  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w h₂.w ≫ pushout.desc j₁ j₂ h.w =
+  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w.symm h₂.w.symm ≫ pushout.desc j₁ j₂ h.w =
       pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w := by
     ext <;> simp
   simpa [hmap] using (isPullback_pushout_map_inl_of_isPullback i₁ i₂ k₁ k₂ f₁ f₂ f₁₂
@@ -451,7 +451,7 @@ lemma isPullback_pushout_desc_comp_inr (h : IsPullback i₁ i₂ j₁ j₂)
     (h₁ : IsPullback k₁ f₁₂ f₁ i₁) (h₂ : CommSq k₂ f₁₂ f₂ i₂)
     (w : k₁ ≫ f₁ ≫ j₁ = k₂ ≫ f₂ ≫ j₂) :
     IsPullback f₂ (pushout.inr k₁ k₂) j₂ (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) := by
-  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w h₂.w ≫ pushout.desc j₁ j₂ h.w =
+  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w.symm h₂.w.symm ≫ pushout.desc j₁ j₂ h.w =
       pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w := by
     ext <;> simp
   simpa [hmap] using (isPullback_pushout_map_inr_of_isPullback i₁ i₂ k₁ k₂ f₁ f₂ f₁₂

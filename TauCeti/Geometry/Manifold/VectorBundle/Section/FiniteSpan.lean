@@ -54,7 +54,7 @@ theorem exists_fin_spanning_contMDiffSection [ENat.LEInfty n] :
     obtain ⟨f, hf, heq⟩ :=
       (e x).exists_contMDiff_eventuallyEq_localFrame (I := I) (n := n) b ENat.LEInfty.out
         (mem_baseSet_trivializationAt F V x)
-    obtain ⟨U, hU, hUopen, hxU⟩ := eventually_nhds_iff.mp (Filter.eventually_all.mpr heq)
+    obtain ⟨U, hU, hUopen, hxU⟩ := eventually_nhds_iff.mp heq
     refine ⟨fun i ↦ ⟨f i, hf i⟩, U ∩ (e x).baseSet,
       hUopen.inter (e x).open_baseSet, ⟨hxU, mem_baseSet_trivializationAt F V x⟩, ?_⟩
     intro y hy

@@ -71,7 +71,7 @@ theorem mdifferentiable_compactifiedQuotientMap [DiscreteTopology Γ] (h : Δ �
   intro x
   cases x with
   | ofQuotient p =>
-      induction p using Quotient.inductionOn' with
+      induction p using Quotient.inductionOn with
       | h z =>
           obtain ⟨ε, hε, hΔ, hΓ⟩ :=
             (eventually_mem_nhdsWithin.and

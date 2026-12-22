@@ -10,6 +10,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
@@ -40,6 +41,9 @@ quadratic involution `star`, which is then not complex conjugation.
 * `QuadraticAlgebra.sqrtEmbedding r`, `QuadraticAlgebra.negSqrtEmbedding r`: the algebra maps
   `σ₊ : ω ↦ s` and `σ₋ : ω ↦ -s`, which coincide at `r = 0`.
 * `QuadraticAlgebra.norm_embedding_le`: `‖σ z‖ ≤ |u| + |v| √|r|` for every `ℚ`-algebra map `σ`.
+* `QuadraticAlgebra.algHom_algebraMap_eq`, `QuadraticAlgebra.sqrtEmbedding_algebraMap_eq`,
+  `QuadraticAlgebra.negSqrtEmbedding_algebraMap_eq`: coordinate formulas for `σ`, `σ₊`, and
+  `σ₋` on `ℤ[√r]`.
 * `QuadraticAlgebra.norm_embedding_algebraMap_le`: the same bound on `ℤ[√r]`.
 * `QuadraticAlgebra.algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding`: every `ℚ`-algebra map to
   `ℂ` is `σ₊` or `σ₋`.
@@ -230,12 +234,34 @@ theorem norm_apply_omega (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) : ‖σ
 hypothesis is needed. -/
 theorem norm_embedding_le (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) (z : QuadraticAlgebra ℚ r 0) :
     ‖σ z‖ ≤ |(z.re : ℝ)| + |(z.im : ℝ)| * √|(r : ℝ)| := by
-  have hz : σ z = (z.re : ℂ) + z.im * σ ω := by
-    rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl
-    · simp [sqrtEmbedding_apply]
-    · simp [negSqrtEmbedding_apply, sub_eq_add_neg]
-  rw [hz, ← norm_ratCast, ← norm_ratCast, ← norm_apply_omega σ, ← norm_mul]
+  rw [algHom_apply, eq_ratCast, Rat.smul_def, ← norm_ratCast, ← norm_ratCast,
+    ← norm_apply_omega σ, ← norm_mul]
   exact norm_add_le _ _
+
+/-- Coordinate evaluation of a `ℚ`-algebra map `QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ` on the presented
+order `ℤ[√r]`. -/
+theorem algHom_algebraMap_eq {r : ℤ} (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ)
+    (z : QuadraticAlgebra ℤ r 0) :
+    σ (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) + (z.im : ℂ) * σ ω := by
+  rw [algHom_apply, eq_ratCast, Rat.smul_def,
+    QuadraticAlgebra.Int.re_algebraMap (a := r) (b := 0),
+    QuadraticAlgebra.Int.im_algebraMap (a := r) (b := 0)]
+  simp only [Rat.cast_intCast]
+
+/-- Coordinate evaluation of `QuadraticAlgebra.sqrtEmbedding` on `ℤ[√r]`. -/
+theorem sqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
+    sqrtEmbedding (r : ℚ)
+        (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) + (z.im : ℂ) * sqrtRadicand r := by
+  rw [algHom_algebraMap_eq, sqrtEmbedding_omega]
+
+/-- Coordinate evaluation of `QuadraticAlgebra.negSqrtEmbedding` on `ℤ[√r]`. -/
+theorem negSqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
+    negSqrtEmbedding (r : ℚ)
+        (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) - (z.im : ℂ) * sqrtRadicand r := by
+  rw [algHom_algebraMap_eq, negSqrtEmbedding_omega, mul_neg, ← sub_eq_add_neg]
 
 /-- **The coordinate bound on `ℤ[√r]`.** For an integer `r`, every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω` in the presented order

@@ -216,7 +216,7 @@ theorem le_one_of_mem_adjoin_plus (Aplus : Subring A) {u : Valuation S Γ₀}
   | mem y hy => obtain ⟨t, rfl⟩ := hy; exact hT t t.property
   | algebraMap r => rw [IsScalarTower.algebraMap_apply ↥Aplus A S]; exact hplus _ r.property
   | add y z _ _ hy hz => exact le_trans (Valuation.map_add _ _ _) (max_le hy hz)
-  | mul y z _ _ hy hz => rw [Valuation.map_mul]; exact mul_le_one' hy hz
+  | mul y z _ _ hy hz => rw [Valuation.map_mul]; exact mul_le_one hy hz
 
 omit [TopologicalSpace A] in
 /-- **A valuation on `Aₛ` that is `≤ 1` on the image of `A⁺` and on the distinguished fractions

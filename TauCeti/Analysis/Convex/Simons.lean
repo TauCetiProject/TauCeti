@@ -358,4 +358,29 @@ theorem exists_frequently_sub_lt_of_isMaxOn_tsum {s : Set β} {x : ℕ → β �
     (fun w hw0 hw ↦ (hc w hw0 hw).elim fun b ⟨hb, hcb⟩ ↦ ⟨⟨b, hb⟩, hcb⟩) hε
   exact ⟨b, b.property, hb⟩
 
+/-- At a maximizer, a countable convex combination of triangular rows is at least the
+common lower bound on and above the diagonal. -/
+theorem le_tsum_of_isMaxOn_triangular {s : Set β} {x : ℕ → β}
+    {f : ℕ → β → ℝ} {M θ : ℝ} (hx : ∀ j, x j ∈ s) (hle : ∀ i j, i ≤ j → θ ≤ f i (x j))
+    (hb : ∀ i j, |f i (x j)| ≤ M) {w : ℕ → ℝ} (hw₀ : ∀ i, 0 ≤ w i)
+    (hw : HasSum w 1) {a : β} (ha : IsMaxOn (fun y ↦ ∑' i, w i * f i y) s a) :
+    θ ≤ ∑' i, w i * f i a := by
+  -- Shift by M so the tail beyond each finite triangle is nonnegative.
+  have ht := hw.tendsto_sum_nat.mul_const (θ + M)
+  rw [one_mul] at ht
+  apply le_of_add_le_add_right (a := M)
+  refine le_of_tendsto ht (Eventually.of_forall fun j ↦ ?_)
+  have hs := (hw.summable.mul_of_abs_le (fun i ↦ hb i j)).hasSum.add (hw.mul_right M)
+  rw [one_mul] at hs
+  refine le_trans ?_ (add_le_add_left (ha (hx j)) M)
+  rw [Finset.sum_mul]
+  refine le_trans (Finset.sum_le_sum ?_) (sum_le_hasSum (Finset.range j) ?_ hs)
+  · intro i hi
+    rw [← mul_add]
+    exact mul_le_mul_of_nonneg_left
+      (add_le_add_left (hle i j (Finset.mem_range.mp hi).le) _) (hw₀ i)
+  · intro i _
+    rw [← mul_add]
+    exact mul_nonneg (hw₀ i) (neg_le_iff_add_nonneg.mp (abs_le.mp (hb i j)).1)
+
 end TauCeti

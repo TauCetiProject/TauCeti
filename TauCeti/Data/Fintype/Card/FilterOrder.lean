@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Order.Monotone.Defs
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -31,6 +32,9 @@ decreasing.
   equal to `j`.
 * `TauCeti.strictAnti_add_card_filter_lt`: `i ↦ μ i + #{j | i < j}` is strictly decreasing for
   a weakly decreasing integer function `μ`.
+* `TauCeti.card_subtype_lt_and_not`: for a downward-closed predicate `P` on a finite linear order,
+  the strictly ordered pairs `(i, j)` with `P i` and `¬P j` are counted by
+  `Fintype.card {i // P i} * Fintype.card {i // ¬P i}`.
 -/
 
 public section
@@ -82,5 +86,20 @@ theorem strictAnti_add_card_filter_lt [LinearOrder α] {μ : α → ℤ} (hμ : 
   have := hμ hii'.le
   dsimp only
   omega
+
+/-- For a downward-closed predicate `P` on a finite linear order `α`, the strictly ordered pairs
+`(i, j)` with `P i` and `¬P j` are in bijection with `{i // P i} × {j // ¬P j}`. -/
+theorem card_subtype_lt_and_not [LinearOrder α] {P : α → Prop} [DecidablePred P]
+    (hP : Antitone P) :
+    Fintype.card {p : {p : α × α // p.fst < p.snd} // P p.val.fst ∧ ¬P p.val.snd} =
+      Fintype.card {i : α // P i} * Fintype.card {i : α // ¬P i} := by
+  rw [← Fintype.card_prod]
+  refine Fintype.card_congr
+    { toFun := fun p ↦ (⟨p.val.val.fst, p.property.left⟩, ⟨p.val.val.snd, p.property.right⟩)
+      invFun := fun q ↦ ⟨⟨(q.fst.val, q.snd.val),
+        lt_of_not_ge fun h ↦ q.snd.property (hP h q.fst.property)⟩,
+        q.fst.property, q.snd.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
 
 end TauCeti

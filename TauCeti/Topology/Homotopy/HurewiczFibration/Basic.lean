@@ -18,9 +18,9 @@ universe implies it for every smaller one (`TauCeti.IsHurewiczFibration.down`), 
 lifting property depends on the space only up to homeomorphism.
 
 Every Hurewicz fibration is a Serre fibration (`TauCeti.IsHurewiczFibration.mem_serreFibrations`),
-since the cubes are test spaces.  Homeomorphisms, product projections and maps to a subsingleton
-are Hurewicz fibrations, and Hurewicz fibrations are closed under composition, products and base
-change.
+since the cubes are test spaces.  Homeomorphisms, the identity, product projections and maps to a
+subsingleton are Hurewicz fibrations, and Hurewicz fibrations are closed under composition,
+products and base change.
 
 ## Main definitions
 
@@ -37,9 +37,14 @@ change.
   a Hurewicz fibration.
 * `TauCeti.IsHurewiczFibration.comp_subtypeVal`: the restriction of a Hurewicz fibration to a
   subset of the total space closed under joining by paths is a Hurewicz fibration.
-* `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_fst`,
-  `TauCeti.isHurewiczFibration_of_subsingleton`: homeomorphisms, product projections and maps to a
-  subsingleton are Hurewicz fibrations.
+* `TauCeti.IsHurewiczFibration.codRestrict`: the corestriction of a Hurewicz fibration to a subset
+  of the base containing its range is a Hurewicz fibration.
+* `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_id`,
+  `TauCeti.isHurewiczFibration_fst`, `TauCeti.isHurewiczFibration_of_subsingleton`:
+  homeomorphisms, the identity, product projections and maps to a subsingleton are Hurewicz
+  fibrations.
+* `TauCeti.not_isHurewiczFibration_const_unit`: the inclusion of a point is not a Hurewicz
+  fibration when a path leaves the point.
 
 ## References
 
@@ -127,7 +132,17 @@ theorem comp_subtypeVal (hp : IsHurewiczFibration.{w} p) {S : Set E}
   ⟨hp.1.comp continuous_subtypeVal,
     fun A _ ↦ HasHomotopyLiftingProperty.comp_subtypeVal (hp.2 A) hS⟩
 
+/-- The corestriction of a Hurewicz fibration to a subset of the base containing its range, for
+instance a path component of the base containing the range, is a Hurewicz fibration. -/
+theorem codRestrict (hp : IsHurewiczFibration.{w} p) {S : Set B} (hS : ∀ e, p e ∈ S) :
+    IsHurewiczFibration.{w} (Set.codRestrict p S hS) :=
+  ⟨hp.1.codRestrict hS, fun A _ ↦ (hp.2 A).codRestrict hS⟩
+
 end IsHurewiczFibration
+
+/-- The identity of a space is a Hurewicz fibration. -/
+theorem isHurewiczFibration_id : IsHurewiczFibration.{w} (id : B → B) :=
+  (Homeomorph.refl B).isHurewiczFibration
 
 /-- A map to a subsingleton space is a Hurewicz fibration. -/
 theorem isHurewiczFibration_of_subsingleton [Subsingleton B] : IsHurewiczFibration.{w} p :=
@@ -138,5 +153,12 @@ theorem isHurewiczFibration_of_subsingleton [Subsingleton B] : IsHurewiczFibrati
 theorem isHurewiczFibration_fst (F : Type u') [TopologicalSpace F] :
     IsHurewiczFibration.{w} (Prod.fst : B × F → B) :=
   ⟨continuous_fst, fun A _ ↦ hasHomotopyLiftingProperty_fst F A⟩
+
+/-- **The inclusion of a point `x` is not a Hurewicz fibration** as soon as a path leaves `x`: a
+path from `x` to `y ≠ x` does not lift to the point. -/
+theorem not_isHurewiczFibration_const_unit {x y : B} (hxy : Joined x y) (hy : y ≠ x) :
+    ¬ IsHurewiczFibration.{w} (fun _ : Unit ↦ x) := fun h ↦ by
+  obtain ⟨⟨u, hu⟩, -⟩ := (h.hasHomotopyLiftingProperty PUnit).exists_joined_of_joined (y := ()) hxy
+  exact hy hu.symm
 
 end TauCeti

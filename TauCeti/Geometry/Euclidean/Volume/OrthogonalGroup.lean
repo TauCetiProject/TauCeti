@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BlockSucc
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Topology.Algebra.UnitaryGroup
-import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Reflection
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -159,18 +159,14 @@ private theorem measurable_sphereSection :
     Measurable fun u : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
       (sphereSection u : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
   refine Measurable.of_eval_matrix _ fun i j ↦ ?_
-  have hw : Continuous fun u : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
+  have hw : Measurable fun u : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
       EuclideanSpace.single (Fin.last n) (1 : ℝ) - u :=
-    continuous_const.sub continuous_subtypeVal
-  have hc : Measurable fun u : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
-      inner ℝ (EuclideanSpace.single (Fin.last n) (1 : ℝ) - u)
-        (EuclideanSpace.single j (1 : ℝ)) /
-        ‖EuclideanSpace.single (Fin.last n) (1 : ℝ) - u‖ ^ 2 :=
-    (hw.inner continuous_const).measurable.div (hw.norm.pow 2).measurable
-  simp only [sphereSection, Matrix.UnitaryGroup.ofLinearIsometryEquiv_apply, sphereReflection,
-    Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, PiLp.neg_apply,
-    PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-  fun_prop
+    measurable_const.sub measurable_subtypeVal
+  have h := hw.reflection_orthogonal_singleton_apply
+    (measurable_const (a := EuclideanSpace.single j (1 : ℝ)))
+  simpa only [sphereSection, Matrix.UnitaryGroup.ofLinearIsometryEquiv_apply, sphereReflection,
+    Function.comp_def]
+    using (PiLp.continuous_apply 2 (fun _ : Fin (n + 1) ↦ ℝ) i).measurable.comp h
 
 /-- The trivialization map `Sⁿ × O(n) → O(n + 1)`, `(u, h) ↦ s(u) h`. -/
 private def decompose

@@ -124,6 +124,27 @@ theorem trivializationAt_bilinearMap_snd {b b' : B}
   simp only [mkContinuousLinearEquiv_apply, bilinearMap_mk, trivializationAt_mk hb]
   exact (hβ _ v w).symm
 
+/-- In preferred associated charts, the descended operation sends the chart inverses of two model
+vectors to the chart inverse of their image under the model operation. -/
+theorem bilinearMap_symmL_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₂] [FiniteDimensional 𝕜 F₃] {b b' : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : F₁) (w : F₂) :
+    bilinearMap β hβ b ((trivializationAt F₁ (AssociatedBundle G P F₁) b').symmL 𝕜 b v)
+        ((trivializationAt F₂ (AssociatedBundle G P F₂) b').symmL 𝕜 b w) =
+      (trivializationAt F₃ (AssociatedBundle G P F₃) b').symmL 𝕜 b (β v w) := by
+  have hb₁ : b ∈ (trivializationAt F₁ (AssociatedBundle G P F₁) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₂ : b ∈ (trivializationAt F₂ (AssociatedBundle G P F₂) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₃ : b ∈ (trivializationAt F₃ (AssociatedBundle G P F₃) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  -- Read both sides in the chart of the third bundle, where the operation is the model one.
+  rw [Trivialization.symmL_apply _ hb₁, Trivialization.symmL_apply _ hb₂,
+    Trivialization.symmL_apply _ hb₃,
+    ← Trivialization.symm_apply_apply_mk _ hb₃ (bilinearMap β hβ b _ _),
+    trivializationAt_bilinearMap_snd β hβ hb, Trivialization.apply_mk_symm _ hb₁,
+    Trivialization.apply_mk_symm _ hb₂]
+
 section Hom
 
 variable [VectorBundle 𝕜 F₁ (AssociatedBundle G P F₁)]

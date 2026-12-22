@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 For submodule families `F` and `G`, the total degree `n` part of their tensor product is
 spanned by `x ⊗ y` with `x ∈ F i`, `y ∈ G j`, and `i + j ≤ n`. No flatness is needed:
 we use the images of the tensor factors, not an asserted embedding of their tensor product.
+Tensoring maps that preserve the factor families preserves the total filtration, and tensoring
+with a linear equivalence that matches them in both directions identifies the total filtrations.
 Multiplicative families give a multiplicative total filtration. This allows coproduct degree
 bounds to be stated with the sum of the two degrees, rather than separate bounds on each leg.
 Exhaustive factor families give an exhaustive tensor filtration. If the
@@ -52,6 +54,18 @@ theorem tmul_mem_tensorFiltration {F : ℕ → Submodule R M} {G : ℕ → Submo
     x ⊗ₜ[R] y ∈ tensorFiltration F G n :=
   tensorFiltration_le_iff.mp le_rfl i j hij x hx y hy
 
+/-- Tensoring linear maps preserving the factor families preserves the total filtration. -/
+theorem tensorFiltration_le_comap_map {M' N' : Type*}
+    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+    {F : ℕ → Submodule R M} {G : ℕ → Submodule R N}
+    {F' : ℕ → Submodule R M'} {G' : ℕ → Submodule R N'}
+    {f : M →ₗ[R] M'} {g : N →ₗ[R] N'}
+    (hf : ∀ i, F i ≤ (F' i).comap f) (hg : ∀ j, G j ≤ (G' j).comap g) (n : ℕ) :
+    tensorFiltration F G n ≤ (tensorFiltration F' G' n).comap (TensorProduct.map f g) :=
+  tensorFiltration_le_iff.mpr fun i j hij x hx y hy ↦ by
+    simpa only [Submodule.mem_comap, TensorProduct.map_tmul] using
+      tmul_mem_tensorFiltration hij (hf i hx) (hg j hy)
+
 /-- Total degree is increasing, even if the input families are not increasing. -/
 theorem tensorFiltration_mono (F : ℕ → Submodule R M) (G : ℕ → Submodule R N) :
     Monotone (tensorFiltration F G) := by
@@ -89,6 +103,19 @@ theorem exists_mem_tensorFiltration (F : ℕ → Submodule R M) (G : ℕ → Sub
     iSup_tensorFiltration_eq_top F G hFtop hGtop]
   exact Submodule.mem_top
 
+/-- A linear equivalence `e` matching families `G` and `G'` on its source and target in both
+directions matches the total filtrations of `F, G` and `F, G'` under `id ⊗ e`. -/
+theorem lTensor_mem_tensorFiltration_iff_of_linearEquiv {N' : Type*} [AddCommMonoid N']
+    [Module R N'] (e : N ≃ₗ[R] N') {F : ℕ → Submodule R M} {G : ℕ → Submodule R N}
+    {G' : ℕ → Submodule R N'} (he : ∀ j x, e x ∈ G' j ↔ x ∈ G j) {n : ℕ} {t : M ⊗[R] N} :
+    e.toLinearMap.lTensor M t ∈ tensorFiltration F G' n ↔ t ∈ tensorFiltration F G n := by
+  refine ⟨fun h ↦ ?_, fun h ↦ tensorFiltration_le_comap_map (f := LinearMap.id)
+    (g := e.toLinearMap) (fun _ ↦ le_rfl) (fun j x hx ↦ (he j x).mpr hx) n h⟩
+  have := tensorFiltration_le_comap_map (f := LinearMap.id) (g := e.symm.toLinearMap)
+    (F := F) (G := G') (G' := G) (fun _ ↦ le_rfl)
+    (fun j x hx ↦ (he j (e.symm x)).mp (by simpa using hx)) n h
+  simpa [← LinearMap.lTensor_comp_apply] using this
+
 section Algebra
 
 variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
@@ -115,7 +142,7 @@ theorem tensorFiltration_mul_le
   rw [tensorFiltration, tensorFiltration]
   simp only [Submodule.iSup_mul, Submodule.mul_iSup, iSup_le_iff]
   intro k l hkl i j hij
-  refine (Submodule.map₂_tmul_mul_le (F i) (F k) (G j) (G l)).trans ?_
+  refine (Submodule.map₂_mk_mul_map₂_mk (F i) (F k) (G j) (G l)).le.trans ?_
   refine (Submodule.map₂_le_map₂ (hF i k) (hG j l)).trans ?_
   exact Submodule.map₂_le.mpr fun x hx y hy ↦
     tmul_mem_tensorFiltration (by omega) hx hy

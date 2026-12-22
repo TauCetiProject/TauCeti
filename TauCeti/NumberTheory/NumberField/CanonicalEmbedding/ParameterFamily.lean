@@ -185,14 +185,14 @@ theorem linearIndependent_canonicalEmbedding_comp_iff {α : ι → K} :
     LinearIndependent ℂ (canonicalEmbedding K ∘ α) ↔ LinearIndependent ℚ α := by
   have hcard : Nat.card (K →ₐ[ℚ] ℂ) = finrank ℚ K := by
     rw [Nat.card_eq_fintype_card, AlgHom.card]
-  rw [← Algebra.linearIndependent_embeddingsMatrix_row_iff (F := ℚ) (Ω := ℂ) hcard]
+  rw [← Algebra.linearIndependent_embeddingsMatrix_row_iff (F := ℚ) (Ω := ℂ) hcard.ge]
   -- The conjugate vectors are the rows of the embeddings matrix, read through
   -- `K →+* ℂ ≃ K →ₐ[ℚ] ℂ`.
   let e := LinearEquiv.funCongrLeft ℂ ℂ (RingHom.equivRatAlgHom K ℂ)
   have he : e ∘ (Algebra.embeddingsMatrix ℚ ℂ α).row = canonicalEmbedding K ∘ α := by
     ext i τ
     simp [e, canonicalEmbedding.apply_at]
-  rw [← e.toLinearMap.linearIndependent_iff (LinearEquiv.ker e), LinearEquiv.coe_coe, he]
+  rw [← e.toLinearMap.linearIndependent_iff (LinearEquiv.ker e), LinearEquiv.coe_toLinearMap, he]
 
 /-- The vectors of conjugates `(τ x)_τ` of the elements `x` of a `ℚ`-subspace `W` of a number
 field span a complex subspace of dimension `finrank ℚ W`. -/

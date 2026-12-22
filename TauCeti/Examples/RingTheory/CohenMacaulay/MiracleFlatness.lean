@@ -52,9 +52,10 @@ example {x y : A} (hxy : maximalIdeal A = Ideal.span {x, y}) :
     exact ⟨C s.fst + C b * X, by ext <;> simp [hφp, hb]⟩
   -- A polynomial lies in the kernel iff its constant coefficient is zero and its linear
   -- coefficient lies in `𝔪 = (x, y)`.
-  have hker : RingHom.ker φ = Ideal.span {X ^ 2, C x * X, C y * X} := by
+  have hker : RingHom.ker (φ : A[X] →+* TrivSqZeroExt A (A ⧸ maximalIdeal A)) =
+      Ideal.span {X ^ 2, C x * X, C y * X} := by
     refine le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.2 ?_)
-    · rw [RingHom.mem_ker, hφp, TrivSqZeroExt.ext_iff] at hp
+    · rw [RingHom.mem_ker, RingHom.coe_coe, hφp, TrivSqZeroExt.ext_iff] at hp
       simp only [fst_add, fst_inl, fst_inr, add_zero, fst_zero, snd_add, snd_inl, snd_inr,
         zero_add, snd_zero, Ideal.Quotient.eq_zero_iff_mem, hxy, Ideal.mem_span_pair] at hp
       obtain ⟨h0, a, b, hab⟩ := hp
@@ -69,7 +70,7 @@ example {x y : A} (hxy : maximalIdeal A = Ideal.span {x, y}) :
       all_goals simp
     · have hx : x ∈ maximalIdeal A := hxy ▸ Ideal.subset_span (by simp)
       have hy : y ∈ maximalIdeal A := hxy ▸ Ideal.subset_span (by simp)
-      rintro _ (rfl | rfl | rfl) <;> rw [SetLike.mem_coe, RingHom.mem_ker, hφp] <;>
+      rintro _ (rfl | rfl | rfl) <;> rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, hφp] <;>
         ext <;> simp [coeff_X, coeff_X_pow, Ideal.Quotient.eq_zero_iff_mem, hx, hy]
   exact ⟨(Ideal.quotientEquivAlgOfEq A hker.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hφ)⟩
 

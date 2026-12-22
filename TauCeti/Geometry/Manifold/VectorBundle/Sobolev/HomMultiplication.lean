@@ -227,7 +227,7 @@ private theorem exists_hom_section_ae_eq_coord
     ∃ φ : ∀ x, V₁ x →L[ℝ] V₂ x, ∀ i,
       (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL μ p 0 i α
         =ᵐ[μ.restrict (A.image i)] (A.hom (𝕜 := ℝ) h).coord i φ := by
-  obtain ⟨φ, hφ⟩ := exists_section_ae_eq_coord (A.hom (𝕜 := ℝ) h) μ p 0 α
+  obtain ⟨φ, hφ⟩ := exists_ae_eq_coord α
   refine ⟨φ, fun i ↦ ?_⟩
   rw [← FiniteBundleAtlas.image_hom (A := A) (h := h) (𝕜 := ℝ) i]
   exact hφ i
@@ -300,7 +300,7 @@ private theorem pieceHomMulL_ae (hp : (finrank ℝ E : ℝ≥0) < p) (hqp : q �
         ((A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL μ p 0 j α y
           (A.sectionChartData.chartValueL μ q 1 j ξ y)) m := by
   obtain ⟨φ, hφ⟩ := exists_hom_section_ae_eq_coord A h μ α
-  obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A μ q 1 ξ
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord ξ
   have ht := pieceHomMulL_ae_coord A h μ hp hqp i j hQc hQ hP hPc hPD hPQ
     α ξ φ s (hφ i) (hs i) m
   have hg := chartHomProduct_ae_coord A h μ α ξ φ s j (hφ j) (hs j)
@@ -406,7 +406,7 @@ theorem exists_homMulL (hp : (finrank ℝ E : ℝ≥0) < p) (hqp : q ≤ p) :
   have hmem (α : SobolevSection (A.hom (𝕜 := ℝ) h) μ p 0) (ξ : SobolevSection A μ q 1) :
       D α ξ ∈ B.sectionChartData.sobolevSections μ q 0 := by
     obtain ⟨φ, hφ⟩ := exists_hom_section_ae_eq_coord A h μ α
-    obtain ⟨s, hs⟩ := exists_section_ae_eq_coord A μ q 1 ξ
+    obtain ⟨s, hs⟩ := exists_ae_eq_coord ξ
     have hcoord (j : Fin A.n) : B.sectionChartData.chartValueL μ q 0 j (D α ξ)
         =ᵐ[μ.restrict (B.image j)] B.sectionChartData.coord j (fun x ↦ φ x (s x)) := by
       have hg := chartHomProduct_ae_coord A h μ α ξ φ s j (hφ j) (hs j)

@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.WithMetric
 import TauCeti.Topology.Covering.LocalSection
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Topology.Covering.Clopen
+import TauCeti.Topology.Homotopy.Covering
 
 /-!
 # Local isometries from complete manifolds are coverings
@@ -39,6 +44,10 @@ of the metric of `N` dominates the metric of `M`, so it is geodesically complete
 it. This is the form of the criterion used in the Cartan–Hadamard theorem, for the exponential
 map of a manifold of nonpositive curvature.
 
+Completeness also upgrades the based lift of a local isometry through a local isometric covering
+to a Riemannian isometry when the two source manifolds are simply connected. The lift is a local
+isometry and hence a covering of its simply connected target.
+
 ## Main results
 
 * `TauCeti.IsLocalRiemannianIsometry.isCoveringMap`: a local Riemannian isometry from a
@@ -48,6 +57,8 @@ map of a manifold of nonpositive curvature.
 * `TauCeti.IsLocalRiemannianIsometry.isCoveringMap_of_completeSpace` and
   `TauCeti.IsLocalRiemannianIsometry.surjective_of_completeSpace`: the same for a source which is
   complete for its Riemannian distance.
+* `TauCeti.IsLocalRiemannianIsometry.exists_riemannianIsometry_comp_eq`: based comparison of a
+  local isometry and a local isometric covering with simply connected sources.
 * `TauCeti.Manifold.isCoveringMap_of_norm_le_norm_mfderiv`: a local diffeomorphism from a
   complete Riemannian manifold which does not decrease lengths is a covering map.
 * `TauCeti.Manifold.surjective_of_norm_le_norm_mfderiv`: it is surjective when the source is
@@ -136,6 +147,41 @@ manifold is surjective. -/
 theorem surjective_of_completeSpace [Nonempty M] [PreconnectedSpace N]
     (hf : IsLocalRiemannianIsometry I J f) : Surjective f :=
   hf.isCoveringMap_of_completeSpace.surjective
+
+omit [FiniteDimensional ℝ F] in
+/-- Let `p : M → X` be a local Riemannian isometry from a complete simply connected manifold
+and `q : N → X` a local isometric covering with `N` simply connected. For any points `a` and `b`
+with `p a = q b`, there is a Riemannian isometry from `M` to `N` over `X` taking `a` to `b`. -/
+theorem exists_riemannianIsometry_comp_eq
+    {G H'' X : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
+    [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold K ∞ X]
+    [RiemannianBundle (fun z : X ↦ TangentSpace K z)]
+    [SimplyConnectedSpace M] [SimplyConnectedSpace N]
+    {p : M → X} {q : N → X} {a : M} {b : N}
+    (hp : IsLocalRiemannianIsometry I K p) (hq : IsCoveringMap q)
+    (hq' : IsLocalRiemannianIsometry J K q) (hab : p a = q b) :
+    ∃ F : RiemannianIsometry I J M N, F a = b ∧ q ∘ F = p := by
+  -- Transport finite dimensionality through the differentials at the two basepoints.
+  obtain ⟨Dp, -⟩ := hp.exists_linearIsometryEquiv_eq_mfderiv a
+  let : FiniteDimensional ℝ G :=
+    (Dp.toLinearEquiv.trans (tangentSpaceCastModel K (p a)).toLinearEquiv).finiteDimensional
+  let : FiniteDimensional ℝ F :=
+    TauCeti.finiteDimensional_of_injective_mfderiv (hq'.mfderiv_injective b)
+  let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  obtain ⟨f, hf, hcomp, hbase⟩ := hq.exists_contMDiff_lift
+    (hq'.isLocalDiffeomorph (by simp) le_rfl) hp.contMDiff a hab.symm
+  have hlocal := of_comp_left (hcomp ▸ hp) hq' hf
+  have hcover := hlocal.isCoveringMap_of_completeSpace
+  have hbij : Bijective f := ⟨hcover.injective, hcover.surjective⟩
+  have hdiff := hlocal.isLocalDiffeomorph (n := ∞) (by simp) le_rfl
+  let e := hdiff.diffeomorphOfBijective hbij
+  have he : ⇑e = f := hdiff.coe_diffeomorphOfBijective hbij
+  refine ⟨⟨e, ?_⟩, ?_⟩
+  · rw [he]
+    exact hlocal.inner_mfderiv
+  · rw [← RiemannianIsometry.coe_toDiffeomorph, he]
+    exact ⟨hbase, hcomp⟩
 
 end Metric
 

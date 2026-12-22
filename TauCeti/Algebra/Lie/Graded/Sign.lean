@@ -62,11 +62,11 @@ def signSubalgebra (s : SignType) : LieSubalgebra R L :=
       rw [map_add]
       cases s with
       | zero => simp_all
-      | neg =>
-        simp only [SignType.neg_eq_neg_one, sign_eq_neg_one_iff] at hn hm ⊢
+      | neg_one =>
+        simp only [sign_eq_neg_one_iff] at hn hm ⊢
         exact Left.add_neg_of_neg_of_nonpos hn hm.le
-      | pos =>
-        simp only [SignType.pos_eq_one, sign_eq_one_iff] at hn hm ⊢
+      | one =>
+        simp only [sign_eq_one_iff] at hn hm ⊢
         exact Left.add_pos_of_pos_of_nonneg hn hm.le
   }
 
@@ -168,6 +168,18 @@ theorem signDecomposition_apply (x : L) (s : SignType) :
     DirectSum.decompose_map_eq_sum ℒ (fun s => (signSubalgebra ℒ θ s).toSubmodule)
       (AddMonoidHom.id L) (fun n => SignType.sign (θ n))
       (fun n _ hx => le_signSubalgebra ℒ θ n hx) x s
+
+/-- The sign component of a sum of elements of the three sign subalgebras is the
+corresponding summand. -/
+theorem signDecomposition_apply_sum (a : ∀ s, signSubalgebra ℒ θ s) (s : SignType) :
+    (signDecomposition ℒ θ (∑ t, (a t : L)) s : L) = a s := by
+  let ℳ := fun t => (signSubalgebra ℒ θ t).toSubmodule
+  have ha (t) : (a t : L) ∈ ℳ t := (a t).property
+  rw [signDecomposition, DirectSum.decomposeLinearEquiv_apply, DirectSum.coe_decompose_sum,
+    Finset.sum_eq_single s]
+  · exact DirectSum.decompose_of_mem_same ℳ (ha s)
+  · exact fun t _ hts => DirectSum.decompose_of_mem_ne ℳ (ha t) hts
+  · simp
 
 /-- Sign projections preserve homogeneous submodules. In particular, they preserve
 the homogeneous ideals used in graded nilpotent truncations. -/

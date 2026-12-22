@@ -279,7 +279,7 @@ theorem pbwBasis_repr_eq_zero_of_commute_e (hq : IsGenericQuantumParameter q)
     abel
   have h := (pbwBasis_repr_of_raise hψ hn).2 a b
   simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, hz.eq,
-    sub_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h
+    sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at h
   refine (mul_eq_zero.mp h.symm).resolve_left (sub_ne_zero.mpr fun h1 => hb ?_)
   have := hq.zpow_injective (h1.trans (zpow_zero q).symm)
   omega

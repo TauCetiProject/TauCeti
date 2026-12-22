@@ -116,10 +116,10 @@ theorem finrank_exteriorAlgebra_W_of_finrank_eq_two_mul_add_one {l : ℕ}
 dimension** in odd dimension: writing `finrank F V = 2 * l + 1`, that is `2 ^ (2 * l + 1 - 1)` on
 the left and `(2 ^ l) ^ 2` on the right.
 
-This is the odd-dimensional analogue of
-`TauCeti.SpinPolarizationData.finrank_cliffordAlgebra_eq_finrank_end`, and the shift of one power
-of two is exactly the difference between the two parities: in even dimension the *whole* Clifford
-algebra matches the operator algebra of `⋀·W`, while in odd dimension only its even half does. -/
+This is the odd-dimensional analogue of the even-dimensional count behind
+`TauCeti.spinAction_injective_of_line_eq_bot`, and the shift of one power of two is exactly the
+difference between the two parities: in even dimension the *whole* Clifford algebra matches the
+operator algebra of `⋀·W`, while in odd dimension only its even half does. -/
 theorem finrank_even_eq_finrank_end_of_odd_finrank
     (hodd : Odd (finrank F V)) :
     finrank F ↥(CliffordAlgebra.even Q) =

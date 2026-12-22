@@ -73,7 +73,8 @@ private theorem norm_iteratedFDeriv_smul_extend_le (f : CkHolderSpaceOn k α Ω 
     ‖_root_.iteratedFDeriv ℝ j (fun x ↦ χ x • f.extend x) x‖ ≤ (2 : ℝ) ^ j * N * ‖f‖₊ :=
   norm_iteratedFDeriv_cutoff_smul_le f.contDiffOn_extend (hχ.of_le (by simp)) Ω.isOpen
     (tsupport_subset hδ hχΩ) hj
-    (fun _ hi x hx ↦ (f.norm_iteratedFDeriv_extend_le hi ⟨x, hx⟩).trans_eq (coe_nnNorm f).symm)
+    (fun _ hi x hx ↦ (f.norm_iteratedFDeriv_extend_le hi ⟨x, tsupport_subset hδ hχΩ hx⟩).trans_eq
+      (coe_nnNorm f).symm)
     (fun i hi ↦ hχb i (by omega)) x
 
 include hχ hδ hχΩ hα hχb in

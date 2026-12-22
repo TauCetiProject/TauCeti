@@ -40,6 +40,8 @@ orientation.
 * `TauCeti.WithMetric.lintegral_riemannianVolume_rescale`,
   `TauCeti.WithMetric.integral_riemannianVolume_rescale`: integration against the volume of `f g`.
 * `TauCeti.WithMetric.riemannianTotalVolume_rescale`: `Vol(f g) = ∫ f ^ (N / 2) dV_g`.
+* `TauCeti.WithMetric.riemannianTotalVolume_rescale_const`: `Vol(c g) = c ^ (N / 2) Vol(g)` for a
+  constant `c > 0`.
 * `TauCeti.WithMetric.integral_abs_rpow_rescale_rpow`: for `ĝ = u ^ (4 / (N - 2)) g`,
   `∫ |v| ^ (2 N / (N - 2)) dV_ĝ = ∫ |u v| ^ (2 N / (N - 2)) dV_g`.
 * `TauCeti.WithMetric.riemannianTotalVolume_rescale_rpow`: `Vol(u ^ (4 / (N - 2)) g) =
@@ -209,6 +211,13 @@ theorem riemannianTotalVolume_rescale [CompactSpace M] :
         ∂riemannianVolume I (WithMetric g) := by
   simpa only [relativeVolumeDensity_rescale] using
     riemannianTotalVolume_eq_integral_relativeVolumeDensity g (g.rescale f hf hf_pos)
+
+/-- **Total volume under constant scaling.** On a compact manifold of real dimension `N`, the
+total volume of the metric `c g` is `c ^ (N / 2)` times the total volume of `g`. -/
+theorem riemannianTotalVolume_rescale_const [CompactSpace M] {c : ℝ} (hc : 0 < c) :
+    riemannianTotalVolume I (WithMetric (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc)) =
+      c ^ ((Module.finrank ℝ E : ℝ) / 2) * riemannianTotalVolume I (WithMetric g) := by
+  rw [riemannianTotalVolume_rescale, integral_const_riemannianVolume]
 
 /-- **Total volume of a Yamabe conformal metric.** On a compact manifold of real dimension `N`,
 let `u` be nonnegative and suppose that `u ^ (4 / (N - 2))` is `ContMDiff` of order `n` and

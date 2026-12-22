@@ -94,18 +94,10 @@ theorem isZero_singularHomology_preimage_of_homotopyRel (hp : serreFibrations p)
     (hg : ∀ x, (g x : B) ∈ A) {R : Type*} [Ring R] (M : ModuleCat.{u} R) (m : ℕ) :
     IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hAS)).singularHomology
       M m) := by
-  let A' : Set (_root_.TopCat.of S) := Subtype.val ⁻¹' A
-  have h₀ (b : _root_.TopCat.of S) : ∃ a ∈ A', Joined b a :=
-    ⟨g b, hg b, ⟨{ toFun t := H (t, b), source' := by simp, target' := by simp }⟩⟩
-  have h (k : ℕ) (_ : k + 1 < m + 1) (a : A') :
-      Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset A', a⟩) := by
-    refine RelHomotopyGroup.subsingleton_of_homotopyRel (g := g) ?_ fun x ↦ ?_
-    · rw [TopPair.range_ofSubset_map]
-      exact H
-    · rw [TopPair.range_ofSubset_map]
-      exact hg x
   have hz := isZero_singularHomology_preimage_of_relHomotopyGroup
-    (mem_serreFibrations_restrictPreimage hp S) h₀ h M (Nat.lt_succ_self m)
+    (mem_serreFibrations_restrictPreimage hp S) (fun b ↦ ⟨g b, hg b, ⟨H.evalAt b⟩⟩)
+    (fun _ _ ↦ RelHomotopyGroup.subsingleton_ofSubset_of_homotopyRel H hg)
+    M (Nat.lt_succ_self m)
   -- The preimage pair of the restriction of `p` over `S` is the pair `(p⁻¹(S), p⁻¹(A))`.
   exact hz.of_iso (asIso (TopPair.singularHomologyMap
     (TopPair.ofSubsetPreimageValIso (X := E) (preimage_mono (f := p) hAS)).hom M m)).symm

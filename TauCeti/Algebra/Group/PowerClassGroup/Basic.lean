@@ -23,7 +23,9 @@ the subgroup is Mathlib's `Subgroup.square G`, by `TauCeti.square_eq_range_powMo
 * `TauCeti.powerClassQuotient`, `TauCeti.powerClassHom`: the quotient `G ⧸ Gⁿ` and the map taking
   an element to its power class. It is surjective (`TauCeti.powerClassHom_surjective`) with kernel
   `Gⁿ` (`TauCeti.ker_powerClassHom`), so it presents `G ⧸ Gⁿ` as the quotient of `G` by the `n`th
-  powers.
+  powers. For `n = 1` the quotient is trivial.
+* `Units.powerClassHom_eq_one_iff_exists_pow` tests triviality of a unit's power class by taking
+  roots in the underlying monoid.
 * `Subgroup.powerSubgroup_index_le`: a subgroup of index `m` contains `Gᵐ`.
 * `TauCeti.powerClassMap`: the map `G ⧸ Gⁿ → H ⧸ Hⁿ` induced by a homomorphism `G →* H`, which
   carries `n`th powers to `n`th powers. It is functorial (`TauCeti.powerClassMap_id`,
@@ -76,10 +78,23 @@ theorem mem_powerSubgroup_iff {g : G} : g ∈ powerSubgroup G n ↔ ∃ h : G, h
   rw [powerSubgroup, MonoidHom.mem_range]
   exact exists_congr fun h => by rw [powMonoidHom_apply]
 
+/-- A unit has trivial power class exactly when its value has a `k`th root in the
+underlying monoid. This includes `k = 0`, when both sides say that the unit is one. -/
+theorem _root_.Units.powerClassHom_eq_one_iff_exists_pow {M : Type*} [CommMonoid M] {k : ℕ}
+    (u : Mˣ) :
+    powerClassHom Mˣ k u = 1 ↔ ∃ z : M, z ^ k = u := by
+  rw [← MonoidHom.mem_ker, ker_powerClassHom, powerSubgroup_eq_range_powMonoidHom,
+    ← QuotientGroup.eq_one_iff, powMonoidHom_range_mk_eq_one_iff_exists_pow]
+
 /-- **`n` kills the power classes**: every element of `G ⧸ Gⁿ` has `n`th power `1`. -/
 @[simp]
 theorem powerClassQuotient_pow_eq_one (x : powerClassQuotient G n) : x ^ n = 1 :=
   QuotientGroup.pow_eq_one_quotient_range_powMonoidHom n x
+
+/-- For exponent one, every element represents the same power class. -/
+instance instSubsingletonPowerClassQuotientOne : Subsingleton (powerClassQuotient G 1) :=
+  subsingleton_of_forall_eq 1 fun x ↦ by
+    simpa only [pow_one] using powerClassQuotient_pow_eq_one 1 x
 
 /-- **A subgroup contains the powers to the exponent of its index**: `(G ⧸ H)` has order
 `[G : H]`, so `g ^ [G : H] ∈ H` for every `g`. When `H` has infinite index the exponent is `0`

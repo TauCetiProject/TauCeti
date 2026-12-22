@@ -13,9 +13,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
 /-!
 # Constant speed and the length of curves of bounded variation
 
-Constant speed bounds distances by elapsed parameter time. Mathlib's natural parameterization
-therefore shows that the image of any curve of locally bounded variation has Hausdorff dimension
-at most one. In particular this applies to absolutely continuous planar curves.
+The natural parameterization of a curve of locally bounded variation is `1`-Lipschitz on the
+image of cumulative variation (`LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization`),
+so the image of any curve of locally bounded variation has Hausdorff dimension at most one. In
+particular this applies to absolutely continuous planar curves.
 
 The same factorization bounds the one-dimensional Hausdorff measure of the trace of a curve by
 its total variation, `H¹(f '' s) ≤ eVariationOn f s`, both for Mathlib's raw Hausdorff measure
@@ -39,22 +40,6 @@ public section
 open MeasureTheory Set
 open scoped NNReal ENNReal
 
-/-- A curve with constant speed is Lipschitz with that speed as its Lipschitz constant. -/
-theorem HasConstantSpeedOnWith.lipschitzOnWith {E : Type*} [PseudoEMetricSpace E]
-    {f : ℝ → E} {s : Set ℝ} {l : ℝ≥0} (hf : HasConstantSpeedOnWith f s l) :
-    LipschitzOnWith l f s := by
-  intro x hx y hy
-  wlog hxy : x ≤ y generalizing x y
-  · simpa only [edist_comm] using this hy hx (le_of_not_ge hxy)
-  have hdist := eVariationOn.edist_le f (s := s ∩ Icc x y)
-    ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
-  rw [hf hx hy] at hdist
-  have hmul : ENNReal.ofReal ((l : ℝ) * (y - x)) =
-      (l : ENNReal) * ENNReal.ofReal (y - x) := by
-    exact (ENNReal.ofReal_mul l.prop).trans (by simp)
-  simpa only [edist_dist, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hxy), neg_sub]
-    using hdist.trans_eq hmul
-
 /-- The image of a curve of locally bounded variation has Hausdorff dimension at most one,
 because its natural parameterization is Lipschitz on a subset of the real line. -/
 theorem LocallyBoundedVariationOn.dimH_image_le_one {α E : Type*} [LinearOrder α]
@@ -64,8 +49,7 @@ theorem LocallyBoundedVariationOn.dimH_image_le_one {α E : Type*} [LinearOrder 
   · simp
   let φ := naturalParameterization f s a
   let v := variationOnFromTo f s a
-  have hφ : LipschitzOnWith 1 φ (v '' s) :=
-    (has_unit_speed_naturalParameterization f hf ha).lipschitzOnWith
+  have hφ : LipschitzOnWith 1 φ (v '' s) := hf.lipschitzOnWith_naturalParameterization ha
   calc
     dimH (f '' s) = dimH (φ '' (v '' s)) := by
       rw [hf.image_naturalParameterization ha]
@@ -91,7 +75,7 @@ theorem hausdorffMeasure_image_le (f : α → E) (s : Set α) :
   let φ := naturalParameterization f s a
   let v := variationOnFromTo f s a
   have hφ : LipschitzOnWith 1 φ (v '' s) :=
-    (has_unit_speed_naturalParameterization f hf.locallyBoundedVariationOn ha).lipschitzOnWith
+    hf.locallyBoundedVariationOn.lipschitzOnWith_naturalParameterization ha
   calc
     μH[1] (f '' s) = μH[1] (φ '' (v '' s)) := by
       rw [hf.locallyBoundedVariationOn.image_naturalParameterization ha]

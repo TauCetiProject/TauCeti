@@ -61,7 +61,8 @@ section ShortExact
 combine, after lifting `Rᵇ → M₂` along `g`, to a surjection `Rᵃ × Rᵇ → M` whose kernel is an
 extension of the two kernels (the horseshoe step `TauCeti.exists_surjective_ker_exact`). The other
 two statements reduce to it through the short exact sequence `0 → ker π → ker (g ∘ π) → ker g → 0`
-attached to a surjection `π : Rᵏ → M` (`TauCeti.exact_ker_comp`). -/
+attached to a surjection `π : Rᵏ → M` (`LinearMap.exact_inclusion_kerCompToKer`,
+`LinearMap.surjective_kerCompToKer`). -/
 
 variable {M₁ M M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M] [Module R M]
   [AddCommGroup M₂] [Module R M₂] {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂}
@@ -132,10 +133,10 @@ theorem cokernel (hf : Function.Injective f) (hfg : Function.Exact f g)
   · exact zero_iff.mpr (.of_surjective g hg)
   -- For a surjection `π : Rᵏ → M`, `ker (g ∘ π)` is an extension of `ker g ≃ M₁` by `ker π`.
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨hi, hip, hp⟩ := exact_ker_comp hπ g
   rw [← tsub_add_cancel_of_le (Order.one_le_iff_pos.mpr hm)] at hM ⊢
   exact (succ_iff_ker (f := g ∘ₗ π) (hg.comp hπ)).mpr
-    (extension hi hip hp (hM.ker_of_projective hπ) ((h₁ hm).of_equiv e))
+    (extension (Submodule.inclusion_injective _) (π.exact_inclusion_kerCompToKer g)
+      (π.surjective_kerCompToKer g hπ) (hM.ker_of_projective hπ) ((h₁ hm).of_equiv e))
 
 /-- **A kernel loses at most one degree of pseudocoherence.** If `0 → M₁ → M → M₂ → 0` is exact,
 `M` is `m`-pseudocoherent and `M₂` is `(m + 1)`-pseudocoherent, then `M₁` is `m`-pseudocoherent
@@ -148,8 +149,8 @@ theorem kernel (hf : Function.Injective f) (hfg : Function.Exact f g)
   have e : M₁ ≃ₗ[R] ker g :=
     (LinearEquiv.ofInjective f hf).trans (.ofEq _ _ (exact_iff.mp hfg).symm)
   obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨hi, hip, hp⟩ := exact_ker_comp hπ g
-  refine (cokernel hi hip hp (fun hm ↦ ?_)
+  refine (cokernel (Submodule.inclusion_injective _) (π.exact_inclusion_kerCompToKer g)
+    (π.surjective_kerCompToKer g hπ) (fun hm ↦ ?_)
     (h₂.ker_of_projective (f := g ∘ₗ π) (hg.comp hπ))).of_equiv e.symm
   rw [← tsub_add_cancel_of_le (Order.one_le_iff_pos.mpr hm)] at hM
   exact hM.ker_of_projective hπ

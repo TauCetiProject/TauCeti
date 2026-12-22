@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.SemiconjBy
 
 /-!
-# Contractions that preserve the norm of a vector
+# Contractions on inner product spaces
 
 Let `S : E →L[𝕜] F` be a contraction from an inner product space, and let `u` be a vector whose
 norm `S` preserves. Then the functional `re ⟪·, u⟫` is dominated by `‖u‖` times the seminorm
@@ -19,6 +23,9 @@ boundary at `u / ‖u‖`, so the Euclidean support functional at that point als
 These are the inequalities satisfied at the contact points of John's position; see
 `TauCeti.Analysis.InnerProductSpace.JohnEllipsoid`.
 
+On a complex Hilbert space, the defect operator `D = √(1 - V⋆V)` of a contraction `V` satisfies
+`‖V x‖² + ‖D x‖² = ‖x‖²`.
+
 ## Main statements
 
 * `ContinuousLinearMap.re_inner_le_norm_mul_norm_apply`: if `‖S‖ ≤ 1` and `‖S u‖ = ‖u‖`, then
@@ -27,6 +34,8 @@ These are the inequalities satisfied at the contact points of John's position; s
   `‖⟪u, x⟫‖ ≤ ‖u‖ * ‖S x‖`.
 * `ContinuousLinearMap.norm_comp_id_sub_smul_le`: the perturbation estimate behind John's
   theorem, bounding the norm of `S ∘ (1 - δ H)` for a contraction `S` and small `δ > 0`.
+* `ContinuousLinearMap.norm_sq_add_norm_sq_sqrt_one_sub_star_mul_self`: the defect identity
+  `‖V x‖² + ‖√(1 - V⋆V) x‖² = ‖x‖²` for a contraction on a complex Hilbert space.
 
 ## References
 
@@ -138,5 +147,26 @@ theorem norm_comp_id_sub_smul_le {S : E →L[𝕜] F} (hS : ‖S‖ ≤ 1) (H : 
     calc ‖S (x - (δ : 𝕜) • H x)‖ ≤ ‖x - (δ : 𝕜) • H x‖ := by
           simpa using S.le_of_opNorm_le hS (x - (δ : 𝕜) • H x)
       _ ≤ 1 - δ * (s / 2) := (pow_le_pow_iff_left₀ (norm_nonneg _) hc.le two_ne_zero).1 hsq
+
+section Defect
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {V : H →L[ℂ] H}
+
+/-- **The defect identity.** For a contraction `V` on `H` and `D = √(1 - V⋆V)`,
+`‖V x‖² + ‖D x‖² = ‖x‖²`. -/
+theorem norm_sq_add_norm_sq_sqrt_one_sub_star_mul_self (hV : ‖V‖ ≤ 1) (x : H) :
+    ‖V x‖ ^ 2 + ‖CFC.sqrt (1 - star V * V) x‖ ^ 2 = ‖x‖ ^ 2 := by
+  set D := CFC.sqrt (1 - star V * V)
+  have hDx : ‖D x‖ ^ 2 = RCLike.re (inner ℂ ((D * D) x) x) := by
+    rw [apply_norm_sq_eq_inner_adjoint_left, (CFC.sqrt_nonneg _).isSelfAdjoint.adjoint_eq,
+      mul_def]
+  have hVx : ‖V x‖ ^ 2 = RCLike.re (inner ℂ ((star V * V) x) x) := by
+    rw [apply_norm_sq_eq_inner_adjoint_left, star_eq_adjoint, mul_def]
+  rw [hDx, hVx, CStarAlgebra.sqrt_mul_sqrt_one_sub_star_mul_self hV]
+  simp only [sub_apply, one_apply_eq_self, inner_sub_left, map_sub, add_sub_cancel]
+  exact inner_self_eq_norm_sq x
+
+end Defect
 
 end ContinuousLinearMap

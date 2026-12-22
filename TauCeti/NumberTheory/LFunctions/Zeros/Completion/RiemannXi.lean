@@ -5,6 +5,7 @@ Authors: Matteo Cipollina, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LogDeriv
 public import TauCeti.NumberTheory.LFunctions.Dirichlet.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 
@@ -21,6 +22,8 @@ than the pointwise product, which would vanish at `0` and `1`: here `ξ(0) = ξ(
 * `TauCeti.LFunctions.riemannXi`: the function `ξ`.
 * `TauCeti.LFunctions.differentiable_riemannXi`: `ξ` is entire.
 * `TauCeti.LFunctions.riemannXi_one_sub`: the reflection `ξ(1 - s) = ξ(s)`.
+* `TauCeti.LFunctions.logDeriv_riemannXi_eq_logDeriv_zetaEntireCompletion`: `ξ` and `2ξ` have the
+  same logarithmic derivative.
 * `TauCeti.LFunctions.riemannXi_eq_mul_completedRiemannZeta`,
   `TauCeti.LFunctions.riemannXi_eq_mul_Gammaℝ_mul_riemannZeta`: the product formulas away from
   the poles.
@@ -77,6 +80,16 @@ theorem differentiable_riemannXi : Differentiable ℂ riemannXi := by
     ring
   rw [h]
   exact differentiable_zetaEntireCompletion.div_const 2
+
+/-- `ξ` and `zetaEntireCompletion = 2ξ` have the same logarithmic derivative. -/
+theorem logDeriv_riemannXi_eq_logDeriv_zetaEntireCompletion :
+    logDeriv riemannXi = logDeriv zetaEntireCompletion := by
+  have hfun : riemannXi = fun z ↦ zetaEntireCompletion z * (1 / 2) := by
+    funext z
+    rw [← two_mul_riemannXi]
+    ring
+  funext s
+  rw [hfun, logDeriv_mul_const _ _ (by norm_num)]
 
 /-- The reflection `ξ(1 - s) = ξ(s)`. -/
 theorem riemannXi_one_sub (s : ℂ) : riemannXi (1 - s) = riemannXi s := by

@@ -168,7 +168,7 @@ theorem polynomial_coact_X (b : Basis ι R V) (i : ι) :
     SymmetricAlgebra.equivMvPolynomial_symm_X b.dualBasis i
   rw [polynomial, transport_coact_apply, he, symmetricAlgebra_coact, AlgHom.toLinearMap_apply,
     symmetricAlgebraCoact_ι, dual_coact, dualCoact_eq_sum b, map_sum, map_sum]
-  simp only [LinearMap.rTensor_tmul, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.rTensor_tmul, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
     AlgEquiv.toLinearEquiv_apply, SymmetricAlgebra.equivMvPolynomial_ι_apply, LinearMap.id_coe,
     id_eq]
   simp only [Basis.coe_dualBasis]

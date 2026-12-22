@@ -101,6 +101,19 @@ theorem endAlgEquivOfSimple_apply_eq_iff (f : End X) (c : k) :
 
 end Scalar
 
+variable {k} in
+/-- Conjugating an endomorphism of a simple object by an isomorphism preserves its Schur scalar. -/
+theorem _root_.CategoryTheory.Iso.endAlgEquivOfSimple_conj {X Y : C} [Simple X] [Simple Y]
+    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k (Y ⟶ Y)] (e : X ≅ Y) (f : X ⟶ X) :
+    endAlgEquivOfSimple k Y (End.of (e.inv ≫ f ≫ e.hom)) =
+      endAlgEquivOfSimple k X (End.of f) := by
+  have hf : endAlgEquivOfSimple k X (End.of f) • 𝟙 X = f :=
+    endAlgEquivOfSimple_smul_id (End.of f)
+  rw [endAlgEquivOfSimple_apply_eq_iff]
+  dsimp only
+  conv_lhs => rw [← hf]
+  rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, e.inv_hom_id]
+
 section Pairing
 
 /-- The composition pairing between morphisms out of and into a simple object `S`: the scalar

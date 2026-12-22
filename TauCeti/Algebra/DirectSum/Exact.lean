@@ -20,6 +20,7 @@ componentwise.
 
 * `DirectSum.exact_lmap_iff`: a pair of componentwise maps of direct sums is exact if and only if
   every component pair is.
+* `DirectSum.exact_map_iff`: the additive-monoid version for `DirectSum.map`.
 -/
 
 public section
@@ -43,5 +44,13 @@ theorem exact_lmap_iff :
   · rw [← (of_injective i).eq_iff' (map_zero _), ← lmap_of, h]
     exact ⟨fun ⟨x, hx⟩ ↦ ⟨x i, by simpa using congr($hx i)⟩, fun ⟨x, hx⟩ ↦ ⟨of M i x, by simp [hx]⟩⟩
   · simp_rw [ker_lmap, range_lmap, fun i ↦ LinearMap.exact_iff.mp (h i)]
+
+/-- A pair of componentwise additive maps of direct sums is exact if and only if every component
+pair is exact. -/
+theorem exact_map_iff {ι : Type uι} {M : ι → Type uM} {N : ι → Type uN} {P : ι → Type uP}
+    [∀ i, AddCommMonoid (M i)] [∀ i, AddCommMonoid (N i)] [∀ i, AddCommMonoid (P i)]
+    {f : ∀ i, M i →+ N i} {g : ∀ i, N i →+ P i} :
+    Function.Exact (map f) (map g) ↔ ∀ i, Function.Exact (f i) (g i) :=
+  exact_lmap_iff (R := ℕ) (f := fun i ↦ (f i).toNatLinearMap) (g := fun i ↦ (g i).toNatLinearMap)
 
 end DirectSum

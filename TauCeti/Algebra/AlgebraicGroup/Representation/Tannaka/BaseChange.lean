@@ -34,6 +34,8 @@ see `TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor`.
   value algebras.
 * `TauCeti.Tannaka.scalarExtensionComponent_tensorAutMapValue_comp_rTensor`: the transport
   square characterizing the base-changed components.
+* `TauCeti.Tannaka.mem_ker_tensorAutMapValueHom_iff`: the kernel of base change consists of the
+  tensor automorphisms whose components base change to the identity.
 * `TauCeti.Tannaka.tensorAutMapValue_fgPointTensorIso`: base change is compatible with the point
   action.
 
@@ -145,6 +147,20 @@ theorem tensorAutMapValueHom_apply (f : A →ₐ[R] B)
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) :
     tensorAutMapValueHom R H A B f η = tensorAutMapValue R H A B f η := by
   simp [tensorAutMapValueHom]
+
+/-- A tensor automorphism lies in the kernel of base change along `f` exactly when the base change
+of each of its components is the identity. -/
+theorem mem_ker_tensorAutMapValueHom_iff (f : A →ₐ[R] B)
+    {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
+    η ∈ (tensorAutMapValueHom R H A B f).ker ↔
+      ∀ M : FGComoduleCat.{u, v, u} R H,
+        Module.End.mapValue f (scalarExtensionComponent R H A η M) = 1 := by
+  rw [MonoidHom.mem_ker, tensorAutMapValueHom_apply]
+  refine ⟨fun h M ↦ ?_, fun h ↦ scalarExtensionComponent_ext _ _ _ _ _ fun M ↦ ?_⟩
+  · rw [← scalarExtensionComponent_tensorAutMapValue, h, scalarExtensionComponent_one,
+      Module.End.one_eq_id]
+  · rw [scalarExtensionComponent_tensorAutMapValue, h M, scalarExtensionComponent_one,
+      Module.End.one_eq_id]
 
 /-- The transport square characterizing the components of a base-changed tensor automorphism:
 they are compatible with the original components along the comparison of scalar extensions. -/

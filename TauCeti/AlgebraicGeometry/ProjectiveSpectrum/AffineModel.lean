@@ -70,8 +70,8 @@ theorem exists_projectiveClosedModel {R : Type u} [CommRing R] {X : Scheme.{u}}
   let := α.toAlgebra
   obtain ⟨n, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp hα
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-  let C := DenseCompactification.projectiveClosure (RingHom.ker π)
-  obtain ⟨E, hE⟩ := exists_projectiveClosureEmbedding (RingHom.ker π)
+  let C := DenseCompactification.projectiveClosure (RingHom.ker (RingHomClass.toRingHom π))
+  obtain ⟨E, hE⟩ := exists_projectiveClosureEmbedding (RingHom.ker (RingHomClass.toRingHom π))
   let j := X.isoSpec.hom ≫ Spec.map e.toRingEquiv.toCommRingCatIso.hom ≫ C.obj.j
   have hj : j ≫ C.obj.p = f := by
     have hC := C.obj.obj.ι_π

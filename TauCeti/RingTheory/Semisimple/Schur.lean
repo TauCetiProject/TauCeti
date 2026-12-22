@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
+-- Proof-only: inverses `(x - a)⁻¹` of a transcendental element are linearly independent.
+import Mathlib.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Schur's lemma for simple modules
@@ -26,6 +28,11 @@ an algebra is bijective; a finite-dimensional division algebra is a special case
 coming from finite dimensionality. The same collapse for the endomorphism ring of a
 finite-dimensional simple module is Mathlib's
 `IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed`, packaged here as an algebra equivalence.
+Without integrality, a division algebra of rank less than `#k` is still `k`: an element `x`
+outside `k` is transcendental, and the inverses `(x - a)⁻¹`, `a : k`, are linearly independent
+in the commutative double centralizer of `x`. Evaluation at a nonzero vector embeds the
+endomorphism ring of a simple module into the module, so Schur's lemma holds for simple modules
+of rank less than `#k`, such as modules of countable dimension over `ℂ`.
 
 Both forms are then read as statements about dimensions, for a `k`-algebra `A` acting on modules
 that are `k`-modules compatibly: the hom space between inequivalent simple modules has dimension
@@ -45,6 +52,12 @@ computation to an arbitrary equivalent target.
   field that is integral over that field is isomorphic to it as an algebra, with
   `TauCeti.nonempty_algEquiv_self_of_finiteDimensional_divisionRing` the finite-dimensional
   division algebra special case.
+* `IsAlgClosed.algebraMap_bijective_of_lift_rank_lt`: a division algebra over an algebraically
+  closed field `k` of rank less than `#k` is `k`; the inverses `(x - a)⁻¹` of an element outside
+  `k` would be `#k` many linearly independent elements.
+* `IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt`: consequently every endomorphism of
+  a simple module of rank less than `#k` is a scalar. This is Schur's lemma for modules of
+  countable dimension over `ℂ`, which need not be finite-dimensional.
 * `TauCeti.endAlgEquivSelfOfIsSimpleModule`: the endomorphism ring of a finite-dimensional simple
   module over an algebraically closed field collapses to that field, canonically, as the inverse
   of the structure map; `TauCeti.nonempty_end_algEquiv_self_of_isSimpleModule` is its existence
@@ -59,7 +72,9 @@ computation to an arbitrary equivalent target.
 ## References
 
 See N. Jacobson, *Basic Algebra II*, Chapter 3, or T. Y. Lam, *A First Course in Noncommutative
-Rings*, Chapter 1.
+Rings*, Chapter 1. For the cardinality form, see J. N. Bernstein, *Representations of p-adic
+groups*, lecture notes by K. E. Rumelhart, Harvard University, 1992, Chapter I, §4.2, Lemma 8
+and Schur's Lemma.
 -/
 
 public section
@@ -143,6 +158,33 @@ theorem nonempty_algEquiv_self_of_finiteDimensional_divisionRing [DivisionRing D
     [FiniteDimensional k D] : Nonempty (D ≃ₐ[k] k) :=
   nonempty_algEquiv_self_of_isIntegral
 
+/-- **A division algebra of rank less than the cardinality of an algebraically closed field `k`
+is `k`**: the structure map `k → D` is bijective. In particular a division algebra of countable
+dimension over an uncountable algebraically closed field, such as `ℂ`, is the field itself. -/
+theorem _root_.IsAlgClosed.algebraMap_bijective_of_lift_rank_lt [DivisionRing D] [Algebra k D]
+    (h : Cardinal.lift.{u} (Module.rank k D) < Cardinal.lift.{v} (Cardinal.mk k)) :
+    Function.Bijective (algebraMap k D) := by
+  refine ⟨(algebraMap k D).injective, fun x ↦ ?_⟩
+  by_contra hx
+  -- `x` is transcendental: over an algebraically closed field its minimal polynomial is linear.
+  have ht : Transcendental k x := fun halg ↦ hx <| minpoly.mem_range_of_degree_eq_one k x <|
+    IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible halg.isIntegral)
+  -- The double centralizer of `x` is a commutative division subalgebra, hence a field, in which
+  -- the `#k` many inverses `(x - a)⁻¹` are linearly independent.
+  let S := Subalgebra.centralizer k (Subalgebra.centralizer k ({x} : Set D) : Set D)
+  have hxS : x ∈ S := Set.subset_centralizer_centralizer rfl
+  have hcomm : ∀ a ∈ S, ∀ b ∈ S, a * b = b * a :=
+    Set.centralizer_centralizer_comm_of_comm (by simp)
+  let : Field S := IsField.toField
+    { exists_pair_ne := ⟨0, 1, zero_ne_one⟩
+      mul_comm a b := Subtype.ext (hcomm _ a.property _ b.property)
+      mul_inv_cancel {a} ha := ⟨⟨(a : D)⁻¹, Set.inv_mem_centralizer₀ a.property⟩,
+        Subtype.ext (mul_inv_cancel₀ fun h ↦ ha (Subtype.ext h))⟩ }
+  have htS : Transcendental k (⟨x, hxS⟩ : S) := fun halg ↦ ht (halg.algHom S.val)
+  have hli := (htS.linearIndependent_sub_inv.map' S.val.toLinearMap
+    (LinearMap.ker_eq_bot.2 Subtype.val_injective)).cardinal_lift_le_rank
+  exact hli.not_gt h
+
 end IsAlgClosed
 
 /-! ### Endomorphisms of a simple module over an algebraically closed field -/
@@ -190,6 +232,34 @@ theorem nonempty_end_algEquiv_self_of_isSimpleModule : Nonempty (Module.End A S 
   ⟨endAlgEquivSelfOfIsSimpleModule⟩
 
 end SimpleEnd
+
+/-! ### Endomorphisms of a simple module of small rank -/
+
+section SimpleEndRank
+
+variable (k : Type u) {A : Type v} {S : Type w} [Field k] [IsAlgClosed k] [Ring A] [Algebra k A]
+variable [AddCommGroup S] [Module k S] [Module A S] [IsScalarTower k A S] [IsSimpleModule A S]
+
+/-- **Schur's lemma for simple modules of rank less than the cardinality of the field.** If a
+simple module over a `k`-algebra, `k` algebraically closed, has `k`-rank less than `#k`, then
+every endomorphism is a scalar. This replaces the finite dimensionality assumed by Mathlib's
+`IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed` by a cardinality bound, which covers
+modules of countable dimension over `ℂ`. -/
+theorem _root_.IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt
+    (h : Cardinal.lift.{u} (Module.rank k S) < Cardinal.lift.{w} (Cardinal.mk k)) :
+    Function.Bijective (algebraMap k (Module.End A S)) := by
+  have : Nontrivial S := IsSimpleModule.nontrivial A S
+  obtain ⟨s, hs⟩ := exists_ne (0 : S)
+  -- Evaluation at `s` is injective: a nonzero endomorphism of a simple module is bijective.
+  let ev : Module.End A S →ₗ[k] S := LinearMap.applyₗ' k s
+  have hev : Function.Injective ev := by
+    refine (injective_iff_map_eq_zero ev).2 fun f hf ↦ by_contra fun hf0 ↦ hs ?_
+    rw [LinearMap.applyₗ'_apply_apply] at hf
+    exact (LinearMap.bijective_of_ne_zero hf0).injective (hf.trans (map_zero f).symm)
+  refine IsAlgClosed.algebraMap_bijective_of_lift_rank_lt (lt_of_le_of_lt ?_ h)
+  simpa using Cardinal.lift_le.{u}.2 (LinearMap.lift_rank_le_of_injective ev hev)
+
+end SimpleEndRank
 
 /-! ### Schur's lemma in dimension form -/
 

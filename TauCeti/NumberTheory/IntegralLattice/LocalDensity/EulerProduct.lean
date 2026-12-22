@@ -58,8 +58,10 @@ determines `α p` for every good prime.
 * `Matrix.tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_one`,
   `Matrix.tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_two`: the products are
   nonzero.
-* `Matrix.inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two`: in rank `2`, the
-  inverse normalized density at a good prime is the Euler factor at `s = 1` of `χ_L`.
+* `Matrix.inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two`,
+  `Matrix.inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two`: in rank `2`, the
+  inverse normalized density at a good prime `p` is the Euler factor at `s = 1` of `χ_L`, with
+  `χ_L(p) = (-det A | p)`.
 * `Matrix.forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two`: in rank `2`,
   every good local factor is `(1 - p⁻¹)⁻¹` exactly when `-det A` is a square.
 
@@ -79,11 +81,6 @@ open scoped LSeries.notation
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The modulus `(2 det A).natAbs` of the good primes is nonzero. -/
-private theorem neZero_natAbs_two_mul_det {A : Matrix n n ℤ} (hdet : A.det ≠ 0) :
-    NeZero (2 * A.det).natAbs :=
-  ⟨Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)⟩
 
 /-- A prime `p ∤ 2 det A` is odd, and the determinant of `A` is a unit in `ℤ_p`. -/
 private theorem ne_two_and_isUnit_det_map {A : Matrix n n ℤ} {p : ℕ} [Fact p.Prime]
@@ -114,6 +111,30 @@ private theorem kroneckerSym_eq_quadraticChar {A : Matrix n n ℤ} {p : ℕ} [Fa
 
 variable {A : Matrix n n ℤ}
 
+/-- The good-prime Euler product of `∏_{i=1}^{m} ζ^{(S)}(2i)`, where `S` is the set of primes
+dividing `2 det A`. -/
+private theorem hasProd_prod_even_zeta (hdet : A.det ≠ 0) (m : ℕ) :
+    HasProd (fun p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs} =>
+        ∏ i ∈ Finset.range m, (1 - ((p : ℕ) : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))⁻¹)
+      (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
+        (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) * riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) := by
+  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
+      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
+    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
+  exact hasProd_prod fun i _ =>
+    TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
+      hgood (by simp; norm_cast; omega)
+
+/-- The product `∏_{i=1}^{m} ζ^{(S)}(2i)` of truncated zeta values at the positive even integers
+is nonzero. -/
+private theorem prod_even_zeta_ne_zero (m : ℕ) :
+    (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
+      (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) *
+      riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun i _ =>
+    TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
+      (by simp; norm_cast; omega)
+
 /-- **The product of the normalized local densities over the good primes, in odd rank.** Let `A`
 be a symmetric `(2m + 1) × (2m + 1)` integer matrix with nonzero determinant, and let `α p` be
 its local density at every prime `p ∤ 2 det A`. Then the product of `(α p / 2)⁻¹` over those
@@ -127,10 +148,7 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one (hA : Aᵀ = A)
     HasProd (fun p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs} => ((α p : ℂ) / 2)⁻¹)
       (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
         (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) * riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) := by
-  have := neZero_natAbs_two_mul_det hdet
-  convert TauCeti.hasProd_prod_inv_one_sub_cpow (2 * A.det).natAbs (Finset.range m)
-    (fun i => ((2 * (i + 1) : ℕ) : ℂ)) (fun i _ => by simp; norm_cast; omega) using 1 with p
-  funext p
+  refine (hasProd_prod_even_zeta hdet m).congr_fun fun p => ?_
   have : Fact (p : ℕ).Prime := ⟨p.val.prop⟩
   obtain ⟨hp2, hu⟩ := ne_two_and_isUnit_det_map p.prop
   rw [tendsto_nhds_unique (hα p p.prop)
@@ -148,10 +166,8 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_one (hA : A�
       Tendsto (fun r => ((A.map (Int.castRingHom ℤ_[p])).localDensityCount r : ℚ) /
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
-  have := neZero_natAbs_two_mul_det hdet
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one hA hdet hn hα).tprod_eq]
-  exact TauCeti.prod_mul_riemannZeta_ne_zero _ _ (fun i _ => Nat.cast_ne_one.mpr (by omega))
-    fun i _ => by simp; norm_cast; omega
+  exact prod_even_zeta_ne_zero m
 
 /-- **The product of the normalized local densities over the good primes, in rank `1`**: every
 normalized density `α p / 2` is `1`, and the product is `1`. -/
@@ -187,9 +203,7 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two (hA : Aᵀ = A)
           (Or.inl (Int.modEq_zero_iff_dvd.mpr (dvd_mul_right 4 _)))
           (mul_ne_zero four_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
             hdet))) ((m + 1 : ℕ) : ℂ)) := by
-  have := neZero_natAbs_two_mul_det hdet
-  refine ((TauCeti.hasProd_prod_inv_one_sub_cpow (2 * A.det).natAbs (Finset.range m)
-    (fun i => ((2 * (i + 1) : ℕ) : ℂ)) fun i _ => by simp; norm_cast; omega).mul
+  refine ((hasProd_prod_even_zeta hdet m).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd_subtype _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)) fun p hp => ?_)).congr_fun
     fun p => ?_
@@ -221,10 +235,8 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_two (hA : A�
       Tendsto (fun r => ((A.map (Int.castRingHom ℤ_[p])).localDensityCount r : ℚ) /
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
-  have := neZero_natAbs_two_mul_det hdet
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two hA hdet hm hn hα).tprod_eq]
-  exact mul_ne_zero (TauCeti.prod_mul_riemannZeta_ne_zero _ _
-      (fun i _ => Nat.cast_ne_one.mpr (by omega)) fun i _ => by simp; norm_cast; omega)
+  exact mul_ne_zero (prod_even_zeta_ne_zero m)
     (DirichletCharacter.LSeries_ne_zero_of_one_lt_re _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)))
 
@@ -258,14 +270,31 @@ theorem inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two {K : T
   push_cast
   ring
 
-/-- **The split regime in rank `2`.** Let `A` be a symmetric `2 × 2` integer matrix with nonzero
-determinant, and let `α_p` be its local density at each prime `p`. Then every good local factor
+/-- **The local factor at a good prime, in rank `2`, as a Legendre symbol.** Let `A` be a symmetric
+`2 × 2` integer matrix, and let `α_p` be its local density at a prime `p ∤ 2 det A` (so that
+`det A ≠ 0`). Then `(α_p / 2)⁻¹ = (1 - (-det A | p) p⁻¹)⁻¹`. -/
+theorem inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two {K : Type*} [Field K]
+    [CharZero K] (hA : Aᵀ = A) (hn : Fintype.card n = 2)
+    (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * A.det).natAbs) :
+    (((A.map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ =
+      (1 - (legendreSym p (-A.det) : K) * (p : K)⁻¹)⁻¹ := by
+  have hdet : A.det ≠ 0 := fun h ↦ hp (by simp [h])
+  have hp2 := (ne_two_and_isUnit_det_map hp).1
+  -- write `4 * -det A` as `-det A * 2 ^ 2` so that `kroneckerSym_mul_sq` removes the square
+  rw [inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two hA hdet hn p hp,
+    TauCeti.kroneckerChar_natCast, show 4 * -A.det = -A.det * 2 ^ 2 by ring,
+    TauCeti.kroneckerSym_mul_sq two_ne_zero ?_, TauCeti.kroneckerSym_eq_legendreSym _ p hp2]
+  rw [← Nat.cast_ofNat, Int.gcd_natCast_natCast]
+  exact Nat.coprime_two_left.mpr ((Fact.out : p.Prime).odd_of_ne_two hp2)
+
+/-- **The split regime in rank `2`.** Let `A` be a symmetric `2 × 2` integer matrix, and let `α_p`
+be its local density at each prime `p`. Then every good local factor
 `(α_p / 2)⁻¹`, at a prime `p ∤ 2 det A`, is the Euler factor `(1 - p⁻¹)⁻¹` of `ζ` at `s = 1`
 exactly when `-det A` is a square. Otherwise some good prime has factor `(1 + p⁻¹)⁻¹`, and the
 character of the local factors is nontrivial (`TauCeti.kroneckerChar_eq_one_iff_isSquare`). The
 hyperbolic plane, with `-det = 1`, is split. -/
 theorem forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two {K : Type*}
-    [Field K] [CharZero K] (hA : Aᵀ = A) (hdet : A.det ≠ 0) (hn : Fintype.card n = 2) :
+    [Field K] [CharZero K] (hA : Aᵀ = A) (hn : Fintype.card n = 2) :
     (∀ (p : ℕ) [Fact p.Prime], ¬ p ∣ (2 * A.det).natAbs →
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ = (1 - (p : K)⁻¹)⁻¹) ↔
       IsSquare (-A.det) := by
@@ -276,16 +305,8 @@ theorem forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two {K :
     rw [← Int.natCast_dvd, (Nat.prime_iff_prime_int.mp Fact.out).dvd_mul, not_or,
       Int.natCast_dvd_ofNat, Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two]
   -- at a good prime the factor is `(1 - (-det A | p) p⁻¹)⁻¹`
-  have hfactor (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * A.det).natAbs) :
-      (((A.map (Int.castRingHom ℤ_[p])).localDensity : K) / 2)⁻¹ =
-        (1 - (legendreSym p (-A.det) : K) * (p : K)⁻¹)⁻¹ := by
-    have hp2 := ((hgood p).mp hp).1
-    -- write `4 * -det A` as `-det A * 2 ^ 2` so that `kroneckerSym_mul_sq` removes the square
-    rw [inv_half_localDensity_eq_inv_one_sub_kroneckerChar_of_card_eq_two hA hdet hn p hp,
-      TauCeti.kroneckerChar_natCast, show 4 * -A.det = -A.det * 2 ^ 2 by ring,
-      TauCeti.kroneckerSym_mul_sq two_ne_zero ?_, TauCeti.kroneckerSym_eq_legendreSym _ p hp2]
-    rw [← Nat.cast_ofNat, Int.gcd_natCast_natCast]
-    exact Nat.coprime_two_left.mpr ((Fact.out : p.Prime).odd_of_ne_two hp2)
+  have hfactor (p : ℕ) [Fact p.Prime] (hp : ¬ p ∣ (2 * A.det).natAbs) :=
+    inv_half_localDensity_eq_inv_one_sub_legendreSym_of_card_eq_two (K := K) hA hn p hp
   constructor
   · -- a nonresidue `p` of the nonsquare `-det A` is good, with factor `(1 + p⁻¹)⁻¹`
     intro h
@@ -313,14 +334,14 @@ example {A : Matrix (Fin 2) (Fin 2) ℤ} (hU : A = !![0, 1; 1, 0]) :
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : ℂ) / 2)⁻¹ = (1 - (p : ℂ)⁻¹)⁻¹ := by
   subst hU
   exact (forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two
-    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) (by simp [det_fin_two])
-    (Fintype.card_fin 2)).mpr ⟨1, by simp [det_fin_two]⟩
+    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) (Fintype.card_fin 2)).mpr
+    ⟨1, by simp [det_fin_two]⟩
 
 example {A : Matrix (Fin 2) (Fin 2) ℤ} (hI : A = 1) :
     ¬ ∀ (p : ℕ) [Fact p.Prime], ¬ p ∣ (2 * A.det).natAbs →
       (((A.map (Int.castRingHom ℤ_[p])).localDensity : ℂ) / 2)⁻¹ = (1 - (p : ℂ)⁻¹)⁻¹ := by
   subst hI
-  rw [forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two (by simp) (by simp)
+  rw [forall_inv_half_localDensity_eq_iff_isSquare_neg_det_of_card_eq_two (by simp)
     (Fintype.card_fin 2), det_one]
   rintro ⟨r, hr⟩
   nlinarith [mul_self_nonneg r]

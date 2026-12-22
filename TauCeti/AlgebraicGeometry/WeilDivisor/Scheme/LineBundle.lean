@@ -107,10 +107,10 @@ def classGroupToLineBundleClass :
     (WeilDivisor.OrderSystem.ofScheme X).ClassGroup → LineBundleClass X :=
   Quotient.lift (toLineBundleClass hX) fun D E hDE ↦ by
     apply toLineBundleClass_eq_of_linearlyEquivalent hX
-    apply WeilDivisor.OrderSystem.LinearlyEquivalent.symm
-    rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff]
-    simpa [sub_eq_add_neg, add_comm] using
-      (QuotientAddGroup.leftRel_apply.mp hDE)
+    rw [← WeilDivisor.OrderSystem.divisorClass_eq_iff, WeilDivisor.OrderSystem.divisorClass_eq_mk',
+      WeilDivisor.OrderSystem.divisorClass_eq_mk', QuotientAddGroup.mk'_apply,
+      QuotientAddGroup.mk'_apply]
+    exact QuotientAddGroup.eq.mpr (QuotientAddGroup.leftRel_apply.mp hDE)
 
 /-- The map from divisor classes to line-bundle classes sends the class of `D` to the class of
 `𝓞_X(D)`. -/

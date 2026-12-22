@@ -251,12 +251,13 @@ lemma pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom [Fintype I] [Fintyp
       (fun t ↦ (Scheme.Modules.pullback f).map t ≫ _) (ιFree_freeMatrixHom A i)))).trans ?_)
   rw [unitHomFreeEquiv_symm_apply, unitHomFreeEquiv_symm_apply, Functor.map_sum]
   -- The sums are formed in `Y.Modules`, where the free sheaf `𝒪_Y^J` has its additive structure.
+  refine (congrArg (u.inv ≫ ·)
+    (Preadditive.sum_comp (C := Y.Modules) (R := (free Y J).obj) _ _ _)).trans ?_
+  refine (Preadditive.comp_sum _ _ _).trans ?_
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
   exact (congrArg (u.inv ≫ ·)
-    (Preadditive.sum_comp (C := Y.Modules) (R := (free Y J).obj) _ _ _)).trans
-    ((Preadditive.comp_sum (C := Y.Modules) (R := (free Y J).obj) _ _ _).trans
-      (Finset.sum_congr rfl fun j _ ↦ (congrArg (u.inv ≫ ·)
-        (pullback_map_globalSectionsSmul_comp_ιFree_comp_pullbackObjFreeIso_hom f (A j i) j)).trans
-          (Iso.inv_hom_id_assoc u _)))
+    (pullback_map_globalSectionsSmul_comp_ιFree_comp_pullbackObjFreeIso_hom f (A j i) j)).trans
+      (Iso.inv_hom_id_assoc u _)
 
 end Pullback
 

@@ -168,18 +168,7 @@ theorem IsJacobiFieldOn.eq_zero_of_endpoints_eq_zero_of_sectionalCurvature_nonpo
     have hle := hc.le_max_of_mem_Icc ha hb hr
     simp only [hVa, hVb, norm_zero, sq, mul_zero, max_self] at hle
     exact norm_eq_zero.1 (by nlinarith [norm_nonneg (V r)])
-  -- Vanishing on the interval forces the covariant derivative to vanish at its left end.
-  have hd := (h.hasDerivWithinAt_inner_alongCurveWithin_self ha).mono (hs.Icc_subset ha hb)
-  have hd₀ : HasDerivWithinAt
-      (fun r ↦ ⟪alongCurveWithin (leviCivitaConnection I M) γ V s r, V r⟫_ℝ)
-      0 (Icc a b) a :=
-    (hasDerivWithinAt_const a (Icc a b) (0 : ℝ)).congr_of_mem
-      (fun r hr ↦ by simp [hz r hr]) (left_mem_Icc.2 hlt.le)
-  have heq := (uniqueDiffOn_Icc hlt a (left_mem_Icc.2 hlt.le)).eq_deriv _ hd hd₀
-  simp only [hVa, map_zero, LinearMap.zero_apply, inner_zero_right, sub_zero] at heq
-  have hDV : alongCurveWithin (leviCivitaConnection I M) γ V s a = 0 :=
-    norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 heq)
-  exact h.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero hs ha hVa hDV ht
+  exact h.eq_zero_of_forall_mem_Icc_eq_zero hs hlt (hs.Icc_subset ha hb) hz ht
 
 /-- Endpoint uniqueness for Jacobi fields in nonpositive sectional curvature. The two endpoint
 values, at distinct parameters, determine the field on the whole preconnected parameter set. -/

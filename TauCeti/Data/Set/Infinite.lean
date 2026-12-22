@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Basic.Countable.Defs
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Piecewise
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -19,6 +20,9 @@ coordinate subset while leaving distinguished coordinates unchanged.
 
 A set is infinite exactly when it contains injective tuples of every finite length
 (`Set.forall_exists_injective_iff_infinite`).
+
+The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
+fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
 -/
 
 public section
@@ -43,6 +47,14 @@ theorem exists_injective_into_eqOn_of_finite {ι : Type*} [Countable ι]
   · by_cases hk : k ∈ F
     · simpa [hk] using hFS hk
     · simpa [hk] using (hg k).1
+
+/-- **Pigeonhole principle for sets.** If `f` maps an infinite set `X` into a finite set `T`, then
+some `c ∈ T` is the value of `f` at infinitely many points of `X`. -/
+theorem exists_infinite_fiber_of_mapsTo {ι β : Type*} {X : Set ι} {T : Set β} {f : ι → β}
+    (hX : X.Infinite) (hf : MapsTo f X T) (hT : T.Finite) :
+    ∃ c ∈ T, {x ∈ X | f x = c}.Infinite := by
+  by_contra! h
+  exact hX ((hT.biUnion h).subset fun x hx ↦ mem_biUnion (hf hx) ⟨hx, rfl⟩)
 
 end Set.Infinite
 

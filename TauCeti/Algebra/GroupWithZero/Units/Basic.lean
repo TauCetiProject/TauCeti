@@ -10,11 +10,13 @@ public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Algebra.GroupWithZero.Hom
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.Data.Set.Countable
 public import Mathlib.Data.Set.Finite.Basic
 -- `Nat.card` occurs in the statement about a group with zero with two elements below.
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Nat.card_units` counts the units of a group with zero, in one proof only.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 
 /-!
 # Units and powers in groups with zero
@@ -70,6 +72,8 @@ values `z ≠ 0` and `x` contains those with values `z ^ k * x`.
   with values `z ≠ 0` and `x` contains the unit with value `z ^ k * x`.
 * `TauCeti.inv_ne_zero_and_inv_eq_iff_mul_eq_one`: `a⁻¹` is a nonzero `b` exactly when
   `a * b = 1`.
+* `Units.range_val_eq_compl_zero`: the values of the units of a group with zero are exactly its
+  nonzero elements.
 -/
 
 public section
@@ -171,3 +175,20 @@ theorem inv_ne_zero_and_inv_eq_iff_mul_eq_one {G₀ : Type*} [GroupWithZero G₀
     ⟨inv_ne_zero (left_ne_zero_of_mul_eq_one h), inv_eq_of_mul_eq_one_right h⟩⟩
 
 end TauCeti
+
+namespace Units
+
+/-- The units of a group with zero are exactly its nonzero elements. -/
+theorem range_val_eq_compl_zero {G₀ : Type*} [GroupWithZero G₀] :
+    Set.range (Units.val : G₀ˣ → G₀) = {0}ᶜ :=
+  Set.ext fun x ↦ ⟨by rintro ⟨u, rfl⟩; exact u.ne_zero, fun hx ↦ ⟨Units.mk0 x hx, rfl⟩⟩
+
+/-- Removing zero from an uncountable group with zero leaves uncountably many units. -/
+instance instUncountable {G₀ : Type*} [GroupWithZero G₀] [Uncountable G₀] : Uncountable G₀ˣ := by
+  constructor
+  intro h
+  have hc := (Set.countable_range (Units.val : G₀ˣ → G₀)).insert 0
+  rw [range_val_eq_compl_zero] at hc
+  exact Set.not_countable_univ (α := G₀) (hc.mono fun x _ ↦ eq_or_ne x 0)
+
+end Units

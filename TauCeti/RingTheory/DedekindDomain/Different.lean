@@ -86,9 +86,8 @@ theorem pow_dvd_differentIdeal_iff_of_isCoprime
   have : Module.Finite (A ⧸ p) (B ⧸ P) := .of_restrictScalars_finite A _ _
   -- the Chinese remainder decomposition of `B ⧸ pB`
   let ee : (B ⧸ Ideal.map (algebraMap A B) p) ≃ₐ[A ⧸ p] ((B ⧸ P ^ e) × B ⧸ Q) :=
-    { __ := (Ideal.quotEquivOfEq hmul.symm).trans
-        (Ideal.quotientMulEquivQuotientProd (P ^ e) Q hPQ)
-      commutes' := Quotient.ind fun _ ↦ rfl }
+    .ofCommutes ((Ideal.quotEquivOfEq hmul.symm).trans
+        (Ideal.quotientMulEquivQuotientProd (P ^ e) Q hPQ)) (Quotient.ind fun _ ↦ rfl)
   -- modulo `p`, the integral trace of an element of `Q` is `e` times its residue trace
   have htr (x : B) (hx : x ∈ Q) : Ideal.Quotient.mk p (Algebra.intTrace A B x) =
       e • Algebra.trace (A ⧸ p) (B ⧸ P) (Ideal.Quotient.mk P x) := by

@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.CExponential
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
@@ -71,6 +75,9 @@ which changes neither condition.
 
 ## Main statements
 
+* `ContDiffAt.mtwTensor_eq_iteratedFDerivAlong` — for a `C⁴` cost and a twice differentiable
+  momentum-line curve, the tensor is minus the fourth directional derivative plus its
+  acceleration correction;
 * `TauCeti.mtwTensor_smul_left` and `TauCeti.mtwTensor_smul_right` — the tensor is homogeneous of
   degree two in each direction;
 * `TauCeti.SatisfiesStrongMTW.mtwTensor_pos` — under the strong condition the tensor is positive
@@ -123,6 +130,48 @@ theorem mtwTensor_def : mtwTensor c V x y ξ η =
     -deriv (deriv fun s : ℝ ↦ deriv (deriv fun t : ℝ ↦
       c (x + t • ξ, cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) 0) 0 :=
   (rfl)
+
+omit [Nonempty Y] in
+/-- **The Ma–Trudinger–Wang tensor as a fourth directional derivative.** Let `c` be `C⁴` at
+`(x, y)` and let the curve `r ↦ cExp c V x (-Dₓ c (x, y) + r • η)` start at `y` with velocity `Z'`
+near `0` and acceleration `z₂` at `0`. Then `mtwTensor c V x y ξ η` equals minus the sum of the
+fourth directional derivative along `[(0, Z' 0), (0, Z' 0), (ξ, 0), (ξ, 0)]` and the third
+directional derivative along `[(0, z₂), (ξ, 0), (ξ, 0)]`. -/
+theorem _root_.ContDiffAt.mtwTensor_eq_iteratedFDerivAlong {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {c : E × F → ℝ} {V : Set F} {x : E} {y : F} {ξ : E} {η : StrongDual ℝ E}
+    {Z' : ℝ → F} {z₂ : F} (hc : ContDiffAt ℝ 4 c (x, y))
+    (hZ : ∀ᶠ r in 𝓝 0,
+      HasDerivAt (fun r ↦ cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + r • η)) (Z' r) r)
+    (hZ' : HasDerivAt Z' z₂ 0) (hZ0 : cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x) = y) :
+    mtwTensor c V x y ξ η =
+      -(iteratedFDerivAlong ℝ [(0, Z' 0), (0, Z' 0), (ξ, 0), (ξ, 0)] c (x, y) +
+        iteratedFDerivAlong ℝ [(0, z₂), (ξ, 0), (ξ, 0)] c (x, y)) := by
+  set Z : ℝ → F := fun r ↦ cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + r • η)
+  have hΦ : ContDiffAt ℝ 2 (iteratedFDerivAlong ℝ [(ξ, 0), (ξ, 0)] c) (x, y) :=
+    hc.iteratedFDerivAlong (m := 2) [(ξ, 0), (ξ, 0)] (by norm_num)
+  have hZtend : Tendsto (fun r ↦ (x, Z r)) (𝓝 0) (𝓝 (x, y)) := by
+    have h0 : (x, Z 0) = (x, y) := by simp [Z, hZ0]
+    exact h0 ▸ continuousAt_const.prodMk hZ.self_of_nhds.continuousAt
+  have hg : (fun r ↦ deriv (deriv fun t : ℝ ↦ c (x + t • ξ, Z r)) 0) =ᶠ[𝓝 0]
+      fun r ↦ iteratedFDerivAlong ℝ [(ξ, 0), (ξ, 0)] c (x, Z r) := by
+    filter_upwards [hZtend.eventually (hc.eventually (by simp))] with r hcz
+    have hdd : iteratedFDerivAlong ℝ [(ξ, 0), (ξ, 0)] c (x, Z r) =
+        fderiv ℝ (fderiv ℝ c) (x, Z r) (ξ, 0) (ξ, 0) := by
+      simpa only [iteratedFDerivAlong_nil] using
+        hcz.iteratedFDerivAlong_cons_cons_apply (ξ, 0) (ξ, 0) [] (by norm_num)
+    rw [hdd]
+    have hline : ContDiffAt ℝ 2 c ((x, Z r) + (0 : ℝ) • ((ξ, 0) : E × F)) := by
+      simpa using hcz.of_le (by norm_num)
+    simpa using hline.deriv_deriv_comp_add_smul
+  have hΦ0 : ContDiffAt ℝ 2 (iteratedFDerivAlong ℝ [(ξ, 0), (ξ, 0)] c) (x, Z 0) := by
+    simpa [Z, hZ0] using hΦ
+  obtain ⟨h1, h2⟩ := hΦ0.hasDerivAt_comp_and_fderiv_apply
+    (g := fun r ↦ (x, Z r)) (g' := fun r ↦ ((0 : E), Z' r)) (g'' := ((0 : E), z₂))
+    (hZ.mono fun r hr ↦ (hasDerivAt_const r x).prodMk hr)
+    ((hasDerivAt_const (0 : ℝ) (0 : E)).prodMk hZ')
+  rw [mtwTensor_def, hg.deriv.deriv_eq, deriv_deriv_eq_of_hasDerivAt h1 h2]
+  have hZ0' : Z 0 = y := by simpa [Z] using hZ0
+  simp only [hZ0', iteratedFDerivAlong_cons, iteratedFDerivAlong_nil]
 
 /-- The Ma–Trudinger–Wang tensor is homogeneous of degree two in the source direction. -/
 theorem mtwTensor_smul_left (a : ℝ) :

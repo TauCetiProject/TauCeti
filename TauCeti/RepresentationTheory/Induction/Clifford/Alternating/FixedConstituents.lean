@@ -169,10 +169,10 @@ theorem liesOver_alternatingGroupFourStandard_iff (W : FDRep k (Equiv.Perm (Fin 
       Nonempty (FDRep.of (standardRepresentation k (Fin 4)) ≅ W) ∨
         Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
           (standardRepresentation k (Fin 4))) ≅ W) := by
-  have hB : Simple (FDRep.of (standardRepresentation k (Fin 4))) := by
-    apply (FDRep.simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    exact isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+  have hB : Simple (FDRep.of (standardRepresentation k (Fin 4))) :=
+    have : (standardRepresentation k (Fin 4)).IsIrreducible :=
+      isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+    simple_of_of_isIrreducible _
   simpa only [alternatingGroupFourStandard_def, of_ρ'] using
     liesOver_res_alternatingGroup_iff W (FDRep.of (standardRepresentation k (Fin 4)))
 
@@ -191,10 +191,8 @@ theorem liesOver_trivial_alternatingGroup_iff (W : FDRep k (Equiv.Perm α)) [Sim
         (FDRep.ofLinearCharacter (1 : alternatingGroup α →* kˣ)) ↔
       Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅ W) ∨
         Nonempty (FDRep.ofLinearCharacter (signLinearCharacter k α) ≅ W) := by
-  have hB : Simple (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) := by
-    apply (FDRep.simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    infer_instance
+  have hB : Simple (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) :=
+    simple_of_of_isIrreducible _
   have h := liesOver_res_alternatingGroup_iff W
     (FDRep.of (Representation.trivial k (Equiv.Perm α) k))
   -- Restricting the trivial action preserves its carrier and trivial action by definition.
@@ -215,14 +213,9 @@ theorem not_nonempty_iso_trivial_sign (k : Type*) [CommRing k] [NeZero (2 : k)]
     (α : Type*) [Fintype α] [DecidableEq α] [Nontrivial α] :
     ¬ Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅
       FDRep.ofLinearCharacter (signLinearCharacter k α)) := by
-  rw [FDRep.nonempty_iso_ofLinearCharacter_iff]
-  intro h
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  have hswap := congrArg (fun χ : Equiv.Perm α →* kˣ => (χ (Equiv.swap i j) : k)) h
-  simp only [MonoidHom.one_apply, Units.val_one, signLinearCharacter_swap hij,
-    Units.val_neg] at hswap
-  have htwo : (2 : k) = 0 := by linear_combination hswap
-  exact NeZero.ne (2 : k) htwo
+  rw [FDRep.nonempty_iso_ofLinearCharacter_iff,
+    ← Representation.nonempty_equiv_ofLinearCharacter_iff, Representation.ofLinearCharacter_one]
+  exact not_nonempty_equiv_trivial_sign k α
 
 variable (k : Type*) [Field k] [NeZero (2 : k)]
 

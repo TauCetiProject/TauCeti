@@ -61,7 +61,7 @@ theorem exact_hom_projective (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k) :
     obtain ⟨T, hT⟩ := (s ∘ₗ f).exists_finset_support_subset
     -- Extend each coordinate in `T` along the differential, then map back to the retract `Q`.
     have hcoord (t : Q) : ∃ g : P.X k →ₗ[A] A,
-        g.comp (P.d j k).hom = (Finsupp.lapply t).comp (s.comp f) := by
+        g.comp (P.d j k).hom = (FunLike.evalLinearMap _ _ t).comp (s.comp f) := by
       apply (hP.exact_dual i j k hij hjk _).mp
       ext y
       have hy := LinearMap.congr_fun hf y
@@ -76,7 +76,7 @@ theorem exact_hom_projective (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k) :
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hsum, LinearMap.sum_apply]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
       have := LinearMap.congr_fun (hg t) y
-      simp only [LinearMap.comp_apply, Finsupp.lapply_apply] at this
+      simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply] at this
       simp [this]
     dsimp only
     rw [LinearMap.comp_assoc, heq, ← LinearMap.comp_assoc, hs, LinearMap.id_comp]

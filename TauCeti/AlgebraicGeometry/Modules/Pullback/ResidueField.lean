@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # The fibre of a quasi-coherent module at a point
@@ -73,7 +73,7 @@ function on `Spec κ(x)`. -/
 private lemma residueField_smul_fibre (c : X.residueField x)
     (t : Γ((pullback (X.fromSpecResidueField x)).obj M, ⊤)) :
     c • t = (Scheme.ΓSpecIso (X.residueField x)).inv c • t := by
-  rw [smul_Spec_def, TopCat.Presheaf.map_apply_eq_self]
+  rw [smul_Spec_def, Functor.map_apply_eq_self]
 
 /-- A function near `x` acts on pulled-back sections through its germ at `x`. -/
 private lemma pullbackSectionsLE_smul {V : X.Opens} (hx : x ∈ V) (r : Γ(X, V)) (m : Γ(M, V)) :
@@ -187,7 +187,7 @@ private lemma map_liftBaseChange_eq [M.IsQuasicoherent] (hU : IsAffineOpen U)
     have h1 : ((pullback (X.fromSpecResidueField y)).obj M).presheaf.map (homOfLE le_top).op
         (f m) = (X.fromSpecResidueField y).pullbackSections M U m := by
       rw [hf, Scheme.Hom.pullbackSectionsLE_apply, ← ConcreteCategory.comp_apply,
-        ← Functor.map_comp, TopCat.Presheaf.map_apply_eq_self]
+        ← Functor.map_comp, Functor.map_apply_eq_self]
     have h2 : preimageSectionsEquiv M y hU (1 ⊗ₜ m) =
         (X.fromSpecResidueField y).pullbackSections M U m :=
       (X.fromSpecResidueField y).pullbackSectionsEquiv_one_tmul M hU (isAffineOpen_preimage y) m

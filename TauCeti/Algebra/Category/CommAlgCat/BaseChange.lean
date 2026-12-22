@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 /-!
 # Base change of commutative algebras
@@ -112,5 +112,29 @@ lemma extendRestrictScalarsAdj_homEquiv (A : CommAlgCat.{max v w} R)
 noncomputable instance extendScalars_isLeftAdjoint :
     (extendScalars.{u, v, max v w} R S).IsLeftAdjoint :=
   (extendRestrictScalarsAdj R S).isLeftAdjoint
+
+section Self
+
+variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+
+/-- Base change of `R` itself along `R → S` is `S`: the isomorphism `S ⊗[R] R ≅ S` of
+`S`-algebras given by `Algebra.TensorProduct.rid`. -/
+noncomputable def extendScalarsObjSelfIso :
+    (extendScalars.{u, u, u} R S).obj (of R R) ≅ of S S :=
+  isoMk (Algebra.TensorProduct.rid R S S)
+
+/-- The isomorphism `S ⊗[R] R ≅ S` sends `s ⊗ r` to `r • s`. -/
+@[simp]
+lemma extendScalarsObjSelfIso_hom_hom :
+    (extendScalarsObjSelfIso R S).hom.hom = (Algebra.TensorProduct.rid R S S).toAlgHom :=
+  (rfl)
+
+/-- The inverse of `S ⊗[R] R ≅ S` sends `s` to `s ⊗ 1`. -/
+@[simp]
+lemma extendScalarsObjSelfIso_inv_hom :
+    (extendScalarsObjSelfIso R S).inv.hom = (Algebra.TensorProduct.rid R S S).symm.toAlgHom :=
+  (rfl)
+
+end Self
 
 end CommAlgCat

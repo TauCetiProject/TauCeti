@@ -300,7 +300,7 @@ private theorem exists_mem_farPoints_even [HenselianLocalRing v.valuationSubring
   have hderUnit : IsUnit (f.derivative.eval X₀) := by
     rw [hder]
     exact isUnit_add_of_dvd hϖ (hsimple X₀ hX₀) (dvd_mul_right _ _)
-  obtain ⟨X, hX, -⟩ := Polynomial.exists_isRoot_sub_mem f
+  obtain ⟨X, hX, -⟩ := HenselianRing.exists_isRoot (f := f)
     (a₀ := X₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hX₀)
     (hderUnit.map _)
   have hroot := hX.eq_zero

@@ -21,7 +21,8 @@ definite integral lattice.  This file constructs that lattice uniformly in `t`,
 t.rootLattice ht = ℤ^{rank t} ⊆ ℚ^{rank t},   ⟨x, y⟩ = xᵀ (cartanMatrix t) y,
 ```
 
-so that the standard coordinate vectors are the simple roots in Bourbaki numbering.  It proves the
+so that the standard coordinate vectors are the simple roots, numbered as in `t.cartanMatrix`.  It
+proves the
 properties every orthogonal sum of such lattices inherits: the simple roots form a `ℤ`-basis with
 Gram matrix `t.cartanMatrix`, the lattice has rank `t.rank`, it is even and positive definite, its
 determinant is `det t.cartanMatrix`, and its norm-`2` vectors span the whole carrier.
@@ -36,7 +37,8 @@ family-specific models that carry the discriminant-form computations:
   `typeE₈RootLattice`;
 * for `4 ≤ n`, `(D n).rootLattice _` is isometric to the Conway--Sloane checkerboard lattice
   `TauCeti.IntegralLattice.checkerboardLattice n`, by the isometry sending the `i`-th simple root
-  to the `i`-th Bourbaki simple root `TauCeti.IntegralLattice.checkerboardSimpleRoot n hn i`.
+  to the `i`-th simple root `TauCeti.IntegralLattice.checkerboardSimpleRoot n hn i`, numbered as in
+  `CartanMatrix.D`.
 
 The hypothesis is that the *type* is simply laced.  Only the symmetry and positive definiteness of
 the Cartan matrix are used, and these also hold for the degenerate names `B 0`, `B 1`, `C 0` and
@@ -81,7 +83,7 @@ variable (t : DynkinType) (ht : t.IsSimplyLaced)
 
 /-- **The positive root lattice of a simply-laced Dynkin type** `t`: the integral lattice on
 `Fin t.rank → ℚ` whose Gram matrix in the standard basis is the Cartan matrix `t.cartanMatrix`.
-The standard coordinate vectors are the simple roots, in Bourbaki numbering. -/
+The standard coordinate vectors are the simple roots, numbered as in `t.cartanMatrix`. -/
 noncomputable def rootLattice : IntegralLattice (Fin t.rank → ℚ) :=
   ofGramMatrix (Pi.basisFun ℚ (Fin t.rank)) t.cartanMatrix
     (cartanMatrix_isSymm_of_isSimplyLaced ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl ht)))
@@ -270,8 +272,9 @@ theorem rootLattice_E8 (ht : E8.IsSimplyLaced) : E8.rootLattice ht = typeE₈Roo
   exact h.trans (congrArg _ (congr_fun₂ cartanMatrix_E8 i j).symm)
 
 /-- **The root lattice of type `Dₙ` is the checkerboard lattice.**  For `4 ≤ n`, the isometry
-sends the `i`-th simple root to the `i`-th Bourbaki simple root of the Conway--Sloane coordinate
-model `{x ∈ ℤⁿ | ∑ xᵢ even}`; both bases have Gram matrix `CartanMatrix.D n`. -/
+sends the `i`-th simple root to the `i`-th simple root, numbered as in `CartanMatrix.D`, of the
+Conway--Sloane coordinate model `{x ∈ ℤⁿ | ∑ xᵢ even}`; both bases have Gram matrix
+`CartanMatrix.D n`. -/
 noncomputable def rootLatticeIsometryCheckerboard (n : ℕ) (hn : 4 ≤ n)
     (ht : (D n).IsSimplyLaced) :
     IntegralLattice.Isometry ((D n).rootLattice ht) (checkerboardLattice n) :=
@@ -280,7 +283,7 @@ noncomputable def rootLatticeIsometryCheckerboard (n : ℕ) (hn : 4 ≤ n)
       ((cartanMatrix_D n).trans (gramMatrix_checkerboardSimpleRootBasis hn).symm)
 
 /-- The isometry `rootLatticeIsometryCheckerboard` sends the `i`-th simple root to the `i`-th
-Bourbaki simple root of the checkerboard lattice. -/
+simple root of the checkerboard lattice. -/
 -- Not a `simp` lemma: `rank_D` rewrites the index type `Fin (D n).rank` of `Pi.single` on the
 -- left-hand side, so the statement is not in simp-normal form.
 theorem rootLatticeIsometryCheckerboard_single (n : ℕ) (hn : 4 ≤ n)
@@ -290,13 +293,13 @@ theorem rootLatticeIsometryCheckerboard_single (n : ℕ) (hn : 4 ≤ n)
     (Isometry.ofGramMatrixEq_apply_basis _ _ _ i).trans (coe_checkerboardSimpleRootBasis_apply hn i)
 
 /-- **Inverse simple-root coordinates on `Dₙ`.**  For `4 ≤ n`, the inverse of
-`rootLatticeIsometryCheckerboard` reads prefix sums `y₀ + ⋯ + yₖ` on the chain nodes `k + 2 < n`,
-`(∑ yⱼ) / 2 - y_{n-1}` at node `n - 2`, and `(∑ yⱼ) / 2` at node `n - 1`. -/
+`rootLatticeIsometryCheckerboard` reads prefix sums `y₀ + ⋯ + y_{n-1-k}` on the chain nodes
+`2 ≤ k`, `(∑ yⱼ) / 2 - y_{n-1}` at node `1`, and `(∑ yⱼ) / 2` at node `0`. -/
 theorem rootLatticeIsometryCheckerboard_symm_apply (n : ℕ) (hn : 4 ≤ n)
     (ht : (D n).IsSimplyLaced) (y : Fin n → ℚ) (k : Fin n) :
     (rootLatticeIsometryCheckerboard n hn ht).symm y k =
-      if (k : ℕ) + 2 < n then ∑ j ∈ Finset.Iic k, y j
-      else if (k : ℕ) + 1 < n then (∑ j, y j) / 2 - y ⟨n - 1, by omega⟩
+      if 2 ≤ (k : ℕ) then ∑ j ∈ Finset.Iic k.rev, y j
+      else if (k : ℕ) = 1 then (∑ j, y j) / 2 - y ⟨n - 1, by omega⟩
       else (∑ j, y j) / 2 := by
   let : Invertible (2 : ℚ) := invertibleOfNonzero two_ne_zero
   set e := rootLatticeIsometryCheckerboard n hn ht

@@ -46,6 +46,8 @@ canonically isomorphic to the chosen base change.
   isomorphism of pointed source curves commuting with the maps.
 * `TauCeti.AlgebraicGeometry.PrestableMap.autToCurve`: the injective homomorphism from the
   automorphism group of a prestable map to that of its pointed source curve.
+* `TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`: the automorphisms of a prestable
+  map constant through a section of the target are those of its source curve.
 * `TauCeti.AlgebraicGeometry.PrestableMap.postcompFunctor`: postcomposition as a functor.
 * `TauCeti.AlgebraicGeometry.PrestableMap.postcompAut`: for a monomorphism of targets `h`, the
   identification `Aut F ≃* Aut (F ≫ h)`.
@@ -74,6 +76,10 @@ canonically isomorphic to the chosen base change.
   an isomorphism exactly when its map of total spaces is one.
 * `TauCeti.AlgebraicGeometry.PrestableMap.mem_range_autToCurve_iff`: an automorphism of the
   pointed source curve comes from the prestable map exactly when it commutes with the map.
+* `TauCeti.AlgebraicGeometry.PrestableMap.subsingleton_hom_of_mono`: there is at most one morphism
+  into a prestable map whose map is a monomorphism.
+* `TauCeti.AlgebraicGeometry.PrestableMap.subsingleton_aut_of_mono`: a prestable map whose map is
+  a monomorphism has no nontrivial automorphisms.
 * The instances `(postcompFunctor h hh).Full` for a monomorphism `h` and
   `(postcompFunctor h hh).IsEquivalence` for an isomorphism `h`.
 * `TauCeti.AlgebraicGeometry.PrestableMap.pullbackMap_injective_of_epi`: base change is injective
@@ -230,6 +236,46 @@ theorem mem_range_autToCurve_iff (e : Aut F.curve) :
   · rintro ⟨e, rfl⟩
     simp
   · simp
+
+/-- Morphisms into a prestable map whose map is a monomorphism are unique: two morphisms of
+source curves commuting with a monomorphism to the target agree. -/
+instance subsingleton_hom_of_mono (F G : PrestableMap q n) [Mono G.map] : Subsingleton (F ⟶ G) :=
+  ⟨fun f g ↦ hom_ext <| PointedPrestableFamily.hom_ext <|
+    (cancel_mono G.map).1 <| f.hom_comp_map.trans g.hom_comp_map.symm⟩
+
+/-- **A prestable map whose map is a monomorphism has no nontrivial automorphisms**: an
+automorphism of the source curve commuting with a monomorphism to the target is the identity. -/
+theorem subsingleton_aut_of_mono (F : PrestableMap q n) [Mono F.map] : Subsingleton (Aut F) :=
+  ⟨fun _ _ ↦ Aut.ext <| Iso.ext <| Subsingleton.elim _ _⟩
+
+/-- Every automorphism of the source curve of a prestable map that is constant through a section
+`σ` of the target commutes with the map, so comes from an automorphism of the prestable map. -/
+theorem autToCurve_const_surjective (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) : Function.Surjective (autToCurve F) :=
+  fun e ↦ (mem_range_autToCurve_iff e).2 <| by
+    rw [hF]
+    exact e.asIso.hom.hom_comp_toBase_assoc σ
+
+/-- **The automorphisms of a constant prestable map are those of its source curve**: for a
+prestable map `F` constant through a section `σ` of the target, such as `const P σ`, forgetting
+the map is an isomorphism `Aut F ≃* Aut F.curve`. -/
+def autConstMulEquiv (F : PrestableMap q n) (σ : S ⟶ V) (hF : F.map = F.curve.toBase ≫ σ) :
+    Aut F ≃* Aut F.curve :=
+  MulEquiv.ofBijective (autToCurve F) ⟨autToCurve_injective _, autToCurve_const_surjective F σ hF⟩
+
+/-- `autConstMulEquiv` keeps the automorphism of the source curve. -/
+@[simp]
+theorem autConstMulEquiv_apply_asIso_hom (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) (e : Aut F) :
+    (autConstMulEquiv F σ hF e).asIso.hom = e.asIso.hom.curve :=
+  autToCurve_apply_asIso_hom e
+
+/-- The inverse of `autConstMulEquiv` keeps the automorphism of the source curve. -/
+@[simp]
+theorem autConstMulEquiv_symm_apply_asIso_hom_curve (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) (e : Aut F.curve) :
+    ((autConstMulEquiv F σ hF).symm e).asIso.hom.curve = e.asIso.hom := by
+  rw [← autConstMulEquiv_apply_asIso_hom F σ hF, MulEquiv.apply_symm_apply]
 
 /-! ### Postcomposition -/
 

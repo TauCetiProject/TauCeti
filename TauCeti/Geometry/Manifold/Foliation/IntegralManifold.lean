@@ -114,7 +114,8 @@ theorem range_leaf_distribution (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤
        fun hyz hzw ↦ F.isInvolutiveDistribution.range_leaf_eq_of_mem hm hmr hD hyz ▸ hzw⟩
     intro z hz
     refine F.sameLeaf_le hr (fun y z hyz ↦ ?_) x z (F.mem_leaf.mp hz)
-    obtain ⟨γ, hγ, htan, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hyz
+    obtain ⟨γ, hγ, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hyz
+    obtain ⟨hγ, htan⟩ := isLeafwisePath_iff.mp hγ
     have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
     let _ : PreconnectedSpace (Icc (0 : ℝ) 1) := Subtype.preconnectedSpace isPreconnected_Icc
     let g : Icc (0 : ℝ) 1 → M := γ ∘ Subtype.val

@@ -93,6 +93,17 @@ def classifyingSpaceSingularCohomologyIsoGroupCohomology (n : ℕ) :
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k M n
 
+/-- `classifyingSpaceSingularCohomologyIsoGroupCohomology` specializes
+`IsQuotientCoveringMap.singularCohomologyIsoGroupCohomology` to the orbit map of Milnor's
+countable join. -/
+theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_def (n : ℕ) :
+    classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n =
+      IsQuotientCoveringMap.singularCohomologyIsoGroupCohomology
+        (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k M n :=
+  (rfl)
+
 variable {M} {N : Type u} [AddCommGroup N] [Module k N]
 
 /-- **The comparison `Hⁿ(BG; M) ≅ Hⁿ(G, M)` is natural in the coefficients**: for a `k`-linear
@@ -102,16 +113,31 @@ induced by postcomposing cochains with `f` to Mathlib's map
 @[reassoc]
 theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality (f : M →ₗ[k] N)
     (n : ℕ) :
-    HomologicalComplex.homologyMap (((singularChains k).obj
-        (TopCat.of (classifyingSpace G))).linearYonedaObjMap k (ModuleCat.ofHom f)) n ≫
+    (TopCat.of (classifyingSpace G)).singularCohomologyValueMap k (ModuleCat.ofHom f) n ≫
         (classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n).hom =
       (classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n).hom ≫
         groupCohomology.map (MonoidHom.id G) ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f))
           n :=
+  -- The covering-space lemma is stated with `(singularChains k).obj`, which evaluates
+  -- definitionally to the chain complex `TopCat.singularCohomologyValueMap` is built from.
   IsQuotientCoveringMap.singularCohomologyIsoGroupCohomology_hom_naturality
     (E := TopCat.of (universalGSpace G))
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k M f n
+
+/-- The inverse comparisons `TauCeti.classifyingSpaceSingularCohomologyIsoGroupCohomology` carry
+Mathlib's map `groupCohomology.map (MonoidHom.id G)` induced by a `k`-linear map `f : M →ₗ[k] N`
+to the map on the singular cohomology of the classifying space induced by postcomposing cochains
+with `f`. -/
+@[reassoc]
+theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_naturality (f : M →ₗ[k] N)
+    (n : ℕ) :
+    (classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n).inv ≫
+        (TopCat.of (classifyingSpace G)).singularCohomologyValueMap k (ModuleCat.ofHom f) n =
+      groupCohomology.map (MonoidHom.id G) ((Rep.trivialFunctor k G).map (ModuleCat.ofHom f)) n ≫
+        (classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+    classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality]
 
 /-- **The comparison `Hⁿ(BG; M) ≅ Hⁿ(G, M)` respects the coefficient long exact sequences**: for a
 short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of `k`-modules, it carries the Bockstein
@@ -129,6 +155,20 @@ theorem singularCohomologyBockstein_comp_classifyingSpaceSingularCohomologyIsoGr
     (E := TopCat.of (universalGSpace G))
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k hS n m h
+
+/-- The inverse comparisons `TauCeti.classifyingSpaceSingularCohomologyIsoGroupCohomology` carry
+Mathlib's connecting map `groupCohomology.δ : Hⁿ(G, M₃) ⟶ Hᵐ(G, M₁)` of a short exact sequence of
+trivial representations to the Bockstein homomorphism `Hⁿ(BG; M₃) ⟶ Hᵐ(BG; M₁)`. -/
+@[reassoc]
+theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_comp_singularCohomologyBockstein
+    {S : ShortComplex (ModuleCat.{u} k)} (hS : S.ShortExact) (n m : ℕ) (h : n + 1 = m := by lia) :
+    (classifyingSpaceSingularCohomologyIsoGroupCohomology k G S.X₃ n).inv ≫
+        (TopCat.of (classifyingSpace G)).singularCohomologyBockstein (ModuleCat.of k k) k hS n m h =
+      groupCohomology.δ (Rep.shortExact_map_trivialFunctor hS) n m h ≫
+        (classifyingSpaceSingularCohomologyIsoGroupCohomology k G S.X₁ m).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+    singularCohomologyBockstein_comp_classifyingSpaceSingularCohomologyIsoGroupCohomology_hom k G hS
+      n m h]
 
 end TauCeti
 
@@ -163,5 +203,20 @@ theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality (φ 
     (isQuotientCoveringMap_classifyingSpaceProj H) (TopCat.ofHom φ.universalGSpaceMap)
     (fun g x ↦ φ.universalGSpaceMap_smul g x) _
     (ConcreteCategory.hom_ext _ _ fun x ↦ (φ.classifyingSpaceMap_proj x)) n
+
+/-- The inverse identifications `Hⁿ(H, M) ≅ Hⁿ(BH; M)` and `Hⁿ(G, M) ≅ Hⁿ(BG; M)` carry Mathlib's
+change-of-group map `groupCohomology.map φ`, with the identity on the trivial coefficients `M`, to
+the map on singular cohomology induced by `MonoidHom.classifyingSpaceMap φ`. -/
+@[reassoc]
+theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_naturality (φ : G →* H)
+    (k : Type u) [CommRing k] (M : Type u) [AddCommGroup M] [Module k M] (n : ℕ) :
+    (classifyingSpaceSingularCohomologyIsoGroupCohomology k H M n).inv ≫
+        TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k) (M := ModuleCat.of k M)
+          (TopCat.ofHom φ.classifyingSpaceMap) n =
+      groupCohomology.map φ (A := Rep.trivial k H M) (B := Rep.trivial k G M)
+          (𝟙 (Rep.trivial k G M)) n ≫
+        (classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+    φ.classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality]
 
 end MonoidHom

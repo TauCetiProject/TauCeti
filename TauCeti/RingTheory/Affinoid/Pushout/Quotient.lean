@@ -42,29 +42,31 @@ variable {A : Type*} [NormedCommRing A] [IsUltrametricDist A] [CompleteSpace A] 
 
 /-- The relations defining quotient factors extend to the sum of their images in the pushout. -/
 theorem map_pushoutIdeal_comap_quotient :
-    (pushoutIdeal (L.comap (Ideal.Quotient.mkₐ A I)) (M.comap (Ideal.Quotient.mkₐ A J))).map
-        (Ideal.Quotient.mkₐ A (pushoutIdeal I J)) =
-      L.map (inl I J) ⊔ M.map (inr I J) := by
-  have hl : (Ideal.Quotient.mkₐ A (pushoutIdeal I J)).comp
-      (restrictedRename (Fin.castAdd n)) = (inl I J).comp (Ideal.Quotient.mkₐ A I) := by
+    (pushoutIdeal (L.comap (Ideal.Quotient.mk I)) (M.comap (Ideal.Quotient.mk J))).map
+        (Ideal.Quotient.mk (pushoutIdeal I J)) =
+      L.map (RingHomClass.toRingHom (inl I J)) ⊔ M.map (RingHomClass.toRingHom (inr I J)) := by
+  have hl : (Ideal.Quotient.mk (pushoutIdeal I J)).comp
+      (RingHomClass.toRingHom (restrictedRename (R := A) (Fin.castAdd n))) =
+        (RingHomClass.toRingHom (inl I J)).comp (Ideal.Quotient.mk I) := by
     ext f
     simp
-  have hr : (Ideal.Quotient.mkₐ A (pushoutIdeal I J)).comp
-      (restrictedRename (Fin.natAdd m)) = (inr I J).comp (Ideal.Quotient.mkₐ A J) := by
+  have hr : (Ideal.Quotient.mk (pushoutIdeal I J)).comp
+      (RingHomClass.toRingHom (restrictedRename (R := A) (Fin.natAdd m))) =
+        (RingHomClass.toRingHom (inr I J)).comp (Ideal.Quotient.mk J) := by
     ext f
     simp
-  simp only [pushoutIdeal_def, Ideal.map_sup, Ideal.map_mapₐ]
-  rw [hl, hr]
-  simp only [← Ideal.map_mapₐ,
-    Ideal.map_comap_of_surjective (Ideal.Quotient.mkₐ A I) (Ideal.Quotient.mkₐ_surjective A I),
-    Ideal.map_comap_of_surjective (Ideal.Quotient.mkₐ A J) (Ideal.Quotient.mkₐ_surjective A J)]
+  rw [pushoutIdeal_def (L.comap (Ideal.Quotient.mk I)) (M.comap (Ideal.Quotient.mk J)),
+    Ideal.map_sup, Ideal.map_map, Ideal.map_map, hl, hr, ← Ideal.map_map,
+    ← Ideal.map_map, Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective,
+    Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
 
 /-- Quotienting the factors of an affinoid pushout is the same as quotienting the pushout
 by the sum of the extended ideals. The target is the restricted-series presentation of the
 pushout of `B / L` and `C / M`. -/
 noncomputable def quotientEquiv :
-    (AffinoidPushout I J ⧸ (L.map (inl I J) ⊔ M.map (inr I J))) ≃ₐ[A]
-      AffinoidPushout (L.comap (Ideal.Quotient.mkₐ A I)) (M.comap (Ideal.Quotient.mkₐ A J)) :=
+    (AffinoidPushout I J ⧸
+        (L.map (RingHomClass.toRingHom (inl I J)) ⊔ M.map (RingHomClass.toRingHom (inr I J)))) ≃ₐ[A]
+      AffinoidPushout (L.comap (Ideal.Quotient.mk I)) (M.comap (Ideal.Quotient.mk J)) :=
   (Ideal.quotientEquivAlgOfEq A (map_pushoutIdeal_comap_quotient I J L M).symm).trans
     (DoubleQuot.quotQuotEquivQuotOfLEₐ A (pushoutIdeal_mono
       (I.mk_ker.symm.trans_le (Ideal.ker_le_comap _))
@@ -93,7 +95,7 @@ theorem quotientEquiv_symm_mk
 @[simp]
 theorem quotientEquiv_mk_inl (x : IsRestricted.subring (R := A) (fun _ : Fin m ↦ 1) ⧸ I) :
     quotientEquiv I J L M (Ideal.Quotient.mk _ (inl I J x)) =
-      inl (L.comap (Ideal.Quotient.mkₐ A I)) (M.comap (Ideal.Quotient.mkₐ A J))
+      inl (L.comap (Ideal.Quotient.mk I)) (M.comap (Ideal.Quotient.mk J))
         (Ideal.Quotient.factorₐ A (I.mk_ker.symm.trans_le (Ideal.ker_le_comap _)) x) := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [inl_mk, quotientEquiv_mk_mk]
@@ -103,7 +105,7 @@ theorem quotientEquiv_mk_inl (x : IsRestricted.subring (R := A) (fun _ : Fin m �
 @[simp]
 theorem quotientEquiv_mk_inr (y : IsRestricted.subring (R := A) (fun _ : Fin n ↦ 1) ⧸ J) :
     quotientEquiv I J L M (Ideal.Quotient.mk _ (inr I J y)) =
-      inr (L.comap (Ideal.Quotient.mkₐ A I)) (M.comap (Ideal.Quotient.mkₐ A J))
+      inr (L.comap (Ideal.Quotient.mk I)) (M.comap (Ideal.Quotient.mk J))
         (Ideal.Quotient.factorₐ A (J.mk_ker.symm.trans_le (Ideal.ker_le_comap _)) y) := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [inr_mk, quotientEquiv_mk_mk]
@@ -115,14 +117,16 @@ theorem continuous_quotientEquiv : Continuous (quotientEquiv I J L M) := by
   apply (QuotientRing.isOpenQuotientMap_mk _).isQuotientMap.continuous_iff.mpr
   simpa only [Function.comp_def, quotientEquiv_mk_mk] using
     (QuotientRing.isOpenQuotientMap_mk
-      (pushoutIdeal (L.comap (Ideal.Quotient.mkₐ A I))
-        (M.comap (Ideal.Quotient.mkₐ A J)))).continuous
+      (pushoutIdeal (L.comap (Ideal.Quotient.mk I))
+        (M.comap (Ideal.Quotient.mk J)))).continuous
 
 /-- The inverse quotient comparison is continuous for the quotient topologies. -/
 theorem continuous_quotientEquiv_symm : Continuous (quotientEquiv I J L M).symm := by
   apply (QuotientRing.isOpenQuotientMap_mk _).isQuotientMap.continuous_iff.mpr
   simpa only [Function.comp_def, quotientEquiv_symm_mk] using
-    (QuotientRing.isOpenQuotientMap_mk (L.map (inl I J) ⊔ M.map (inr I J))).continuous.comp
+    (QuotientRing.isOpenQuotientMap_mk
+      (L.map (RingHomClass.toRingHom (inl I J)) ⊔
+        M.map (RingHomClass.toRingHom (inr I J)))).continuous.comp
       (QuotientRing.isOpenQuotientMap_mk (pushoutIdeal I J)).continuous
 
 /-- The algebraic quotient comparison also identifies the quotient topologies. -/

@@ -120,7 +120,7 @@ private theorem inner_alongCurve_variationField_radialVariation
   have ha : HasDerivAt (fun u : ℝ ↦ v + u • w) w 0 := by
     simpa using (hasDerivAt_id (0 : ℝ)).smul_const w |>.const_add v
   have hderiv_eq := hleft.unique ((ha.inner ℝ ha).congr_of_eventuallyEq heq)
-  rw [zero_smul, add_zero, real_inner_comm v w, ← two_mul] at hderiv_eq
+  rw [← variationField_def, zero_smul, add_zero, real_inner_comm v w, ← two_mul] at hderiv_eq
   exact mul_left_cancel₀ two_ne_zero hderiv_eq
 
 /-- For the radial variation `F`, at every `t ∈ geodesicInterval I M p v`, the inner product

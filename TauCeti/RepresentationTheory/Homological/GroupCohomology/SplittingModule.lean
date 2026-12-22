@@ -201,7 +201,7 @@ theorem splittingModuleIncl_injective : Function.Injective (splittingModuleIncl 
 theorem ker_splittingModuleProj_eq_range :
     LinearMap.ker (splittingModuleProj A u).hom.toLinearMap =
       LinearMap.range (splittingModuleIncl A u).hom.toLinearMap :=
-  LinearMap.ker_fst _ _ _
+  (LinearMap.ker_fst _ _ _).trans (LinearMap.range_inr _ _ _).symm
 
 /-- The short complex `A → A(u) → I_G` associated to the splitting module. -/
 def splittingModuleSES : ShortComplex (Rep k G) :=

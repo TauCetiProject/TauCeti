@@ -8,9 +8,12 @@ module
 public import TauCeti.FieldTheory.FunctionField.Differential.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
+import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.CoefficientField
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
-# The local components of `dx` on `k(x)` are residues
+# Residues of the canonical differential on `k(x)`
 
 Let `η` be the canonical Weil differential of the rational function field `k(x)`, the
 differential classically written `dx` (`TauCeti.ratFuncWeilDifferential`).  At every rational
@@ -24,6 +27,14 @@ This is the rational-function-field case of Stichtenoth's identification of loca
 with residues, and the base case from which it is transported to a separable extension of
 `k(x)` along the cotrace.
 
+If `z` is regular at every finite place except the place `P_q` of an irreducible
+polynomial `q`, then `η_{P_q} (z) = -η_{P_∞} (z)`. In particular, this applies to
+`z = r / q^n`. The component at infinity vanishes when the degree of `z` is at most
+`-2` and is minus its leading coefficient when the degree is `-1`. Consequently,
+the component of `r / q^n` at `P_q` is zero if the numerator degree is at least
+two below the denominator degree and is the quotient of the leading coefficients
+if the numerator degree is one below.
+
 Feeding the identification back into the abstract residue theorem gives the **residue theorem
 for `k(x)`**: if every pole of `z` is a rational place, then
 `∑_{a ∈ k} res_{P_a, x - a} (z) = res_{P_∞, x⁻¹} (x² z)`, the classical statement that the
@@ -32,13 +43,27 @@ rational, and the hypothesis disappears.
 
 ## Main results
 
-* `TauCeti.repartitionDualComponent_ratFuncWeilDifferential_infty`:
+The declarations below are in the `TauCeti` namespace.
+
+* `repartitionDualComponent_ratFuncWeilDifferential_infty`:
   `η_{P_∞} (z) = -res_{P_∞, x⁻¹} (x² z)`.
-* `TauCeti.repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_X_sub_C`:
+* `repartitionDualComponent_ratFuncWeilDifferential_infty_eq_zero_of_intDegree_le`
+  gives vanishing at infinity for degree at most `-2`.
+* `repartitionDualComponent_ratFuncWeilDifferential_infty_eq_neg_leadingCoeffHom_of_intDegree_eq`
+  gives minus the leading coefficient at infinity for degree `-1`.
+* `repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_eq_neg_infty`
+  pairs the components at `P_q` and infinity when `z` is regular at all other places.
+* `repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_neg_infty`
+  specializes this identity to `r / q^n`.
+* `repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_zero`
+  gives vanishing at `P_q` when `r.natDegree + 2 ≤ n * q.natDegree`.
+* `repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_leadingCoeff_div`
+  gives `r.leadingCoeff / q.leadingCoeff ^ n` when `r.natDegree + 1 = n * q.natDegree`.
+* `repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_X_sub_C`:
   `η_{P_a} (z) = res_{P_a, x - a} (z)`.
-* `TauCeti.finsum_residue_adicOfIrreducible_X_sub_C`: the residue theorem for a rational
+* `finsum_residue_adicOfIrreducible_X_sub_C`: the residue theorem for a rational
   function whose poles are rational places.
-* `TauCeti.finsum_residue_adicOfIrreducible_X_sub_C_of_isAlgClosed`: the residue theorem for
+* `finsum_residue_adicOfIrreducible_X_sub_C_of_isAlgClosed`: the residue theorem for
   `k(x)` over an algebraically closed field.
 
 ## References
@@ -95,55 +120,113 @@ theorem repartitionDualComponent_ratFuncWeilDifferential_infty (z : RatFunc k) :
       hpow, residue_zpow_uniformizer]
     split_ifs <;> first | omega | simp
 
-/-! ### The local components at the finite rational places -/
-
-/-- `x - a` is a unit at every place other than `P_a` and `P_∞`, so all its integer powers are
-integral there. -/
-private theorem zpow_X_sub_C_mem_integers {a : k} {P : Place k (RatFunc k)}
-    (ha : P ≠ adicOfIrreducible (irreducible_X_sub_C a)) (hinf : P ≠ infty k) (n : ℤ) :
-    (RatFunc.X - RatFunc.C a) ^ n ∈ P.integers := by
-  obtain ⟨q, hq, rfl⟩ := (eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hinf
-  have hassoc : ¬Associated q (X - C a) := fun h ↦
-    ha ((adicOfIrreducible_eq_adicOfIrreducible_iff hq (irreducible_X_sub_C a)).mpr h)
-  rw [mem_integers_iff_ord_nonneg, ord_zpow, ord_adicOfIrreducible_X_sub_C_of_not_associated hq
-    hassoc, mul_zero]
-
-/-- The residue at infinity of `x² (x - a)ⁿ` for `n < 0`: it is `1` for `n = -1`, where
-`x² / (x - a) = x + a + a² / (x - a)`, and `0` for `n ≤ -2`, where `x² (x - a)ⁿ` is integral. -/
-private theorem residue_infty_X_sq_mul_X_sub_C_zpow (a : k) {n : ℤ} (hn : n < 0) :
-    (infty k).residue (degree_infty k) ord_infty_inv_X
-        (RatFunc.X ^ 2 * (RatFunc.X - RatFunc.C a) ^ n) =
-      if n = -1 then 1 else 0 := by
-  set t : RatFunc k := RatFunc.X - RatFunc.C a
-  have htinf : (infty k).ord t = -1 := by
-    simp only [t]
-    rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
-      RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
-  have ht0 : t ≠ 0 := by
-    rintro h
-    simp [h] at htinf
-  split_ifs with h1
-  · -- `x² / (x - a) - x = a x / (x - a)` is integral at infinity, and `x = (x⁻¹)⁻¹`.
-    subst h1
-    have heq : RatFunc.X ^ 2 * t ^ (-1 : ℤ) - (RatFunc.X⁻¹)⁻¹ =
-        RatFunc.C a * RatFunc.X * t⁻¹ := by
-      field_simp
-      simp [t]
-    have hint : RatFunc.X ^ 2 * t ^ (-1 : ℤ) - (RatFunc.X⁻¹)⁻¹ ∈ (infty k).integers := by
-      rw [heq, mem_integers_iff_ord_nonneg]
-      rcases eq_or_ne a 0 with rfl | ha0
-      · simp
-      have hC : RatFunc.C a ≠ 0 := by simpa using ha0
-      rw [(infty k).ord_mul (mul_ne_zero hC RatFunc.X_ne_zero) (inv_ne_zero ht0),
-        (infty k).ord_mul hC RatFunc.X_ne_zero, ord_inv, htinf, ord_infty, ord_infty,
-        RatFunc.intDegree_C, RatFunc.intDegree_X]
-      norm_num
-    rw [residue_eq_of_sub_mem_integers _ _ _ hint, residue_inv_uniformizer]
-  · -- For `n ≤ -2`, `x² tⁿ` is integral at infinity.
-    refine residue_eq_zero_of_mem_integers _ _ _ ?_
-    rw [mem_integers_iff_ord_nonneg, (infty k).ord_mul (pow_ne_zero _ RatFunc.X_ne_zero)
-      (zpow_ne_zero _ ht0), ord_pow, ord_zpow, htinf, ord_infty, RatFunc.intDegree_X]
+/-- A rational function of degree at most `-2` has no residue at infinity as a
+coefficient of `dx`. -/
+theorem repartitionDualComponent_ratFuncWeilDifferential_infty_eq_zero_of_intDegree_le
+    {z : RatFunc k} (hz : z.intDegree ≤ -2) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (infty k) z = 0 := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · simp
+  have hmem : (RatFunc.X ^ 2 * z : RatFunc k) ∈ (infty k).integers := by
+    rw [mem_integers_iff_ord_nonneg, ord_infty, RatFunc.intDegree_mul
+      (pow_ne_zero _ RatFunc.X_ne_zero) hz0, pow_two, RatFunc.intDegree_mul
+      RatFunc.X_ne_zero RatFunc.X_ne_zero, RatFunc.intDegree_X]
     omega
+  rw [repartitionDualComponent_ratFuncWeilDifferential_infty,
+    residue_eq_zero_of_mem_integers _ _ _ hmem, neg_zero]
+
+/-- At degree `-1`, the residue of `z dx` at infinity is minus the leading
+coefficient of the rational function `z`. -/
+theorem
+    repartitionDualComponent_ratFuncWeilDifferential_infty_eq_neg_leadingCoeffHom_of_intDegree_eq
+    {z : RatFunc k} (hz : z.intDegree = -1) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (infty k) z =
+      -RatFunc.leadingCoeffHom z := by
+  have hz0 : z ≠ 0 := by rintro rfl; simp at hz
+  have hdeg : (RatFunc.X * z).intDegree = 0 := by
+    rw [RatFunc.intDegree_mul RatFunc.X_ne_zero hz0, RatFunc.intDegree_X, hz]
+    norm_num
+  have hmem : RatFunc.X * z ∈ (infty k).integers := by
+    rw [mem_integers_iff_ord_nonneg, ord_infty, hdeg]
+    simp
+  let u : (infty k).integers := ⟨RatFunc.X * z, hmem⟩
+  have hu : (u : RatFunc k) * (RatFunc.X⁻¹)⁻¹ = RatFunc.X ^ 2 * z := by
+    simp only [u, inv_inv, pow_two]
+    ring
+  have := (infty k).isSeparable_residueField_of_degree_eq_one (degree_infty k)
+  rw [repartitionDualComponent_ratFuncWeilDifferential_infty, neg_inj, ← hu]
+  apply (algebraMap k (infty k).ResidueField).injective
+  rw [← (infty k).residueResidueField_eq_algebraMap_residue
+      ord_infty_inv_X (degree_infty k),
+    (infty k).residueResidueField_mul_inv_uniformizer ord_infty_inv_X u,
+    residue_infty_eq_algebraMap_leadingCoeff (x := u) hdeg]
+  congr 1
+  rw [← RatFunc.leadingCoeffHom_apply]
+  simp [u]
+
+/-! ### Finite places and polynomial fractions -/
+
+/-- If a rational function is regular at all finite places except the place of `q`,
+the local components of its differential at that place and infinity sum to zero. -/
+theorem repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_eq_neg_infty
+    {q : k[X]} (hq : Irreducible q) (z : RatFunc k)
+    (hz : ∀ P : Place k (RatFunc k), P ≠ adicOfIrreducible hq → P ≠ infty k →
+      z ∈ P.integers) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (adicOfIrreducible hq) z =
+      -repartitionDualComponent (ratFuncWeilDifferential k) (infty k) z := by
+  classical
+  have hsum := finsum_repartitionDualComponent_eq_zero (IsFunctionField.ratFunc k)
+    (ratFuncWeilDifferential_mem k) z
+  rw [finsum_eq_sum_of_support_subset _ (s := {adicOfIrreducible hq, infty k}) (fun P hP ↦ by
+    by_contra hmem
+    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+      Set.mem_singleton_iff, not_or] at hmem
+    exact hP (repartitionDualComponent_ratFuncWeilDifferential_of_ne_infty hmem.2
+      (hz P hmem.1 hmem.2))),
+    Finset.sum_pair (adicOfIrreducible_ne_infty hq)] at hsum
+  exact eq_neg_of_add_eq_zero_left hsum
+
+/-- A fraction with denominator a power of `q` has opposite local components
+at the place of `q` and at infinity. -/
+theorem repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_neg_infty
+    {q : k[X]} (hq : Irreducible q) (r : k[X]) (n : ℕ) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (adicOfIrreducible hq)
+        (algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n) =
+      -repartitionDualComponent (ratFuncWeilDifferential k) (infty k)
+        (algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n) :=
+  repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_eq_neg_infty hq _
+    (algebraMap_div_pow_mem_integers_of_ne hq r n)
+
+/-- The residue of `r/q^n dx` at the place of an irreducible `q` is zero when
+the numerator has degree at least two less than the denominator. -/
+theorem repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_zero
+    {q : k[X]} (hq : Irreducible q) {r : k[X]} {n : ℕ}
+    (hdeg : r.natDegree + 2 ≤ n * q.natDegree) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (adicOfIrreducible hq)
+      (algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n) = 0 := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rw [repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_neg_infty,
+    repartitionDualComponent_ratFuncWeilDifferential_infty_eq_zero_of_intDegree_le, neg_zero]
+  rw [RatFunc.intDegree_algebraMap_div_pow hr hq.ne_zero]
+  omega
+
+/-- When the numerator has degree one less than the denominator, the residue at
+the place of an irreducible `q` is the quotient of their leading coefficients. -/
+theorem
+    repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_leadingCoeff_div
+    {q : k[X]} (hq : Irreducible q) {r : k[X]} {n : ℕ}
+    (hdeg : r.natDegree + 1 = n * q.natDegree) :
+    repartitionDualComponent (ratFuncWeilDifferential k) (adicOfIrreducible hq)
+      (algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n) =
+      r.leadingCoeff / q.leadingCoeff ^ n := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rw [repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_neg_infty,
+    repartitionDualComponent_ratFuncWeilDifferential_infty_eq_neg_leadingCoeffHom_of_intDegree_eq,
+    neg_neg, ← map_pow, RatFunc.leadingCoeffHom_div_algebraMap, leadingCoeff_pow]
+  rw [RatFunc.intDegree_algebraMap_div_pow hr hq.ne_zero]
+  omega
 
 /-- The local component of `dx` at `P_a` on the powers of `x - a`: `1` on `(x - a)⁻¹` and `0`
 on every other power. -/
@@ -160,19 +243,25 @@ private theorem repartitionDualComponent_ratFuncWeilDifferential_X_sub_C_zpow (a
     refine repartitionDualComponent_ratFuncWeilDifferential_of_ne_infty hPa ?_
     rw [mem_integers_iff_ord_nonneg, ord_zpow, ord_adicOfIrreducible_X_sub_C_self]
     simpa using hn
-  -- A negative power: by the abstract residue theorem only `P_a` and `P_∞` contribute, so
-  -- `η_{P_a} (tⁿ) = -η_{P_∞} (tⁿ) = res_{P_∞, x⁻¹} (x² tⁿ)`.
-  have hsum := finsum_repartitionDualComponent_eq_zero (IsFunctionField.ratFunc k)
-    (ratFuncWeilDifferential_mem k) ((RatFunc.X - RatFunc.C a) ^ n)
-  rw [finsum_eq_sum_of_support_subset _ (s := {Pa, infty k}) (fun P hP ↦ by
-    by_contra hmem
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-      Set.mem_singleton_iff, not_or] at hmem
-    exact hP (repartitionDualComponent_ratFuncWeilDifferential_of_ne_infty hmem.2
-      (zpow_X_sub_C_mem_integers hmem.1 hmem.2 n))),
-    Finset.sum_pair hPa, repartitionDualComponent_ratFuncWeilDifferential_infty,
-    add_neg_eq_zero] at hsum
-  rw [hsum, residue_infty_X_sq_mul_X_sub_C_zpow a hn]
+  -- Express the negative power as a fraction with numerator one.
+  have hpow : (RatFunc.X - RatFunc.C a) ^ n =
+      algebraMap k[X] (RatFunc k) (1 : k[X]) /
+        (algebraMap k[X] (RatFunc k) (X - C a)) ^ n.natAbs := by
+    have habs : n = -(n.natAbs : ℤ) := by omega
+    rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub]
+    simpa only [zpow_neg, zpow_natCast, map_one, one_div] using
+      congrArg (fun j : ℤ ↦ (algebraMap k[X] (RatFunc k) (X - C a)) ^ j) habs
+  rw [hpow]
+  split_ifs with he
+  · have hm : n.natAbs = 1 := by omega
+    rw [hm,
+      repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_leadingCoeff_div
+      (irreducible_X_sub_C a) (by simp only [natDegree_one, natDegree_X_sub_C, one_mul, zero_add]),
+      leadingCoeff_one, leadingCoeff_X_sub_C, one_pow, div_one]
+  · exact repartitionDualComponent_ratFuncWeilDifferential_adicOfIrreducible_div_pow_eq_zero
+      (irreducible_X_sub_C a) (by
+        rw [natDegree_one, natDegree_X_sub_C, mul_one]
+        omega)
 
 /-- **The local component of `dx` at the place of `x - a` is a residue** (Stichtenoth,
 Theorem 4.3.2(d), for `k(x)`): `η_{P_a} (z) = res_{P_a, x - a} (z)`, which is

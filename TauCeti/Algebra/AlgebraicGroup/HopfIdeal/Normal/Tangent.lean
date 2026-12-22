@@ -35,7 +35,7 @@ public section
 
 namespace TauCeti.HopfIdeal
 
-open WithConv TrivSqZeroExt
+open WithConv _root_.TrivSqZeroExt
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] {I : HopfIdeal R H}

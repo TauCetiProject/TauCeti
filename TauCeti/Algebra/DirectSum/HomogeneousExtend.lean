@@ -13,6 +13,8 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 Linear maps `𝒰 i →ₗ[R] M` prescribed on the pieces of an internal direct-sum decomposition
 of `U` extend uniquely to a linear map `U →ₗ[R] M`. The extension is the sum of the
 prescribed values on the homogeneous components of its input, which is a finite sum.
+Likewise, two bilinear maps out of decomposed modules agree as soon as they agree on pairs of
+homogeneous elements (`DirectSum.decompose_lhom_ext₂`).
 
 ## Main definitions
 
@@ -38,7 +40,7 @@ noncomputable def homogeneousExtend (f : ∀ i, 𝒰 i →ₗ[R] M) : U →ₗ[R
 /-- A homogeneous extension agrees with its prescribed homogeneous map. -/
 theorem homogeneousExtend_of_mem (f : ∀ i, 𝒰 i →ₗ[R] M) {i : ι} {a : U}
     (ha : a ∈ 𝒰 i) : homogeneousExtend 𝒰 f a = f i ⟨a, ha⟩ := by
-  simp only [homogeneousExtend, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [homogeneousExtend, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     decomposeLinearEquiv_apply, decompose_of_mem 𝒰 ha, ← lof_eq_of R, toModule_lof]
 
 /-- Evaluate a homogeneous extension directly on a homogeneous subtype. -/
@@ -67,5 +69,14 @@ theorem homogeneousExtend_unique (f : ∀ i, 𝒰 i →ₗ[R] M) (g : U →ₗ[R
   apply LinearMap.ext
   intro a
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, homogeneousExtend_coe]
+
+/-- Two bilinear maps out of modules with decompositions agree if they agree on every pair of
+homogeneous elements. -/
+theorem decompose_lhom_ext₂ {R M N P ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P] [DecidableEq ι] [DecidableEq κ]
+    (𝒜 : ι → Submodule R M) (ℬ : κ → Submodule R N) [Decomposition 𝒜] [Decomposition ℬ]
+    ⦃f g : M →ₗ[R] N →ₗ[R] P⦄ (h : ∀ i j, ∀ a ∈ 𝒜 i, ∀ b ∈ ℬ j, f a b = g a b) : f = g :=
+  decompose_lhom_ext 𝒜 fun i ↦ LinearMap.ext fun a ↦
+    decompose_lhom_ext ℬ fun j ↦ LinearMap.ext fun b ↦ h i j a a.property b b.property
 
 end DirectSum

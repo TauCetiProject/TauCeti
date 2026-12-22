@@ -71,6 +71,7 @@ private theorem ciInf_norm_seqTransHom_eq (α : ∀ n, A n →⋆ₙₐ[ℂ] A (
     ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
   have hbdd₂ : BddBelow (Set.range fun k ↦ ‖seqTransHom α (Nat.le_add_right n k) a‖) :=
     ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
+  have : Nonempty {j // n ≤ j} := ⟨⟨n, le_rfl⟩⟩
   refine le_antisymm (le_ciInf fun k ↦ ?_) (le_ciInf fun ⟨m, hm⟩ ↦ ?_)
   · exact ciInf_le hbdd₁ (⟨n + k, Nat.le_add_right n k⟩ : {j // n ≤ j})
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm

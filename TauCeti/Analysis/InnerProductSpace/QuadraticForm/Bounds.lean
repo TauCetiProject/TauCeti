@@ -20,6 +20,10 @@ The predicates, their monotonicity and the form of a real scalar operator only n
 seminormed inner product space; the comparison with Mathlib's `IsPositive` uses the normed
 setting in which that predicate is defined.
 
+The form is homogeneous of degree two under real scalars
+(`ContinuousLinearMap.re_inner_apply_real_smul`), and a lower bound on the unit sphere extends to
+the whole space (`ContinuousLinearMap.mul_norm_sq_le_re_inner_of_forall_mem_sphere`).
+
 A single-vector perturbation estimate complements them: the form stays nonnegative at a vector
 close, relative to its norm, to one at which it is coercive
 (`ContinuousLinearMap.re_inner_apply_nonneg_of_norm_sub_le`).
@@ -105,6 +109,13 @@ theorem UpperFormBoundOn.mono_subspace {A : E →L[𝕜] E} {U U' : Submodule �
   (upperFormBoundOn_iff A U' c).2 fun x hx =>
     (upperFormBoundOn_iff A U c).1 h x (hU hx)
 
+/-- The quadratic form `re ⟪A x, x⟫` is homogeneous of degree two under real scalars:
+`re ⟪A (r • x), r • x⟫ = r ^ 2 re ⟪A x, x⟫`. -/
+theorem re_inner_apply_real_smul [Module ℝ E] [IsScalarTower ℝ 𝕜 E] (A : E →L[𝕜] E) (r : ℝ)
+    (x : E) : RCLike.re ⟪A (r • x), r • x⟫_𝕜 = r ^ 2 * RCLike.re ⟪A x, x⟫_𝕜 := by
+  rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← reApplyInnerSelf_apply, reApplyInnerSelf_smul,
+    RCLike.norm_ofReal, sq_abs, reApplyInnerSelf_apply]
+
 end Seminormed
 
 section Normed
@@ -125,6 +136,19 @@ theorem isPositive_of_lowerFormBoundOn_top {A : E →L[𝕜] E} (hsym : A.IsSymm
   ⟨hsym, fun x => by
     simpa [ContinuousLinearMap.reApplyInnerSelf] using
       (lowerFormBoundOn_iff A ⊤ 0).1 h x Submodule.mem_top⟩
+
+/-- A lower bound `c ≤ re ⟪A x, x⟫` on the unit sphere extends to the whole space: the form is
+quadratic, so `c ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` for every `x`. -/
+theorem mul_norm_sq_le_re_inner_of_forall_mem_sphere (A : E →L[𝕜] E) {c : ℝ}
+    (h : ∀ x ∈ Metric.sphere (0 : E) 1, c ≤ RCLike.re ⟪A x, x⟫_𝕜) (x : E) :
+    c * ‖x‖ ^ 2 ≤ RCLike.re ⟪A x, x⟫_𝕜 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hc := h ((‖x‖⁻¹ : 𝕜) • x) (by simp [norm_smul, hx0.ne'])
+  rw [← reApplyInnerSelf_apply, reApplyInnerSelf_smul, norm_inv, RCLike.norm_ofReal,
+    abs_norm, inv_pow, reApplyInnerSelf_apply, le_inv_mul_iff₀ (by positivity), mul_comm] at hc
+  exact hc
 
 end Normed
 

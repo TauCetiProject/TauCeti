@@ -40,17 +40,11 @@ private theorem trivial_sign_not_equiv :
     IsEmpty ((Representation.ofLinearCharacter (1 : Equiv.Perm (Fin 3) →* kˣ)).asModule
       ≃ₗ[k[Equiv.Perm (Fin 3)]]
         (Representation.ofLinearCharacter (signLinearCharacter k (Fin 3))).asModule) := by
-  refine ⟨fun e ↦ ?_⟩
-  have h := Representation.char_iso (Representation.equivOfAsModuleLinearEquiv e)
-  have hswap := congrFun h (Equiv.swap (0 : Fin 3) 1)
-  have hne : (1 : k) ≠ -1 := by
-    intro h
-    have htwo : (2 : k) = 0 := by linear_combination h
-    have hdvd := (CharP.cast_eq_zero_iff k 3 2).mp htwo
-    norm_num at hdvd
-  apply hne
-  simpa only [Representation.char_ofLinearCharacter, MonoidHom.one_apply, Units.val_one,
-    signLinearCharacter_swap (show (0 : Fin 3) ≠ 1 by decide), Units.val_neg] using hswap
+  have : NeZero (2 : k) :=
+    ⟨CharP.cast_ne_zero_of_ne_of_prime k Nat.prime_two (by decide : 3 ≠ 2)⟩
+  refine ⟨fun e ↦ not_nonempty_equiv_trivial_sign k (Fin 3) ?_⟩
+  rw [← Representation.ofLinearCharacter_one]
+  exact ⟨Representation.equivOfAsModuleLinearEquiv e⟩
 
 /-- The trivial and sign classes form a basis of the exact Grothendieck group of S₃ over
 any field of characteristic three. The index `false` denotes the trivial class and `true`

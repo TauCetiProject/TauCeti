@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import Mathlib.Topology.Sheaves.Skyscraper
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
@@ -22,7 +23,9 @@ contains the point, and a morphism to a terminal object otherwise. Mathlib's
 epimorphisms; split epimorphisms are moreover preserved by products of any size, which is what
 makes products of skyscraper sheaves, such as Godement sheaves, flasque. A restriction map
 from `U` to `V ≤ U` is moreover an isomorphism when `V` contains the point whenever `U` does
-(`TauCeti.Topology.isIso_skyscraperPresheaf_map`).
+(`TauCeti.Topology.isIso_skyscraperPresheaf_map`). Over an open not containing the point, a
+skyscraper sheaf of modules has only the zero section
+(`TauCeti.Topology.subsingleton_skyscraperSheaf_obj_of_notMem`).
 
 The unit of Mathlib's adjunction `stalkSkyscraperSheafAdjunction x` between the stalk at `x` and
 the skyscraper sheaf at `x` sends a section over an open containing `x` to its germ at `x`
@@ -110,6 +113,14 @@ theorem isIso_skyscraperPresheaf_map {X : TopCat} (p₀ : X) [∀ U : Opens X, D
     exact Iso.isIso_hom (eqToIso (by simp [hV, leOfHom i.unop hV]))
   · exact isIso_of_isTerminal ((ite_eq_right (mt h hV)).symm.ndrec terminalIsTerminal)
       ((ite_eq_right hV).symm.ndrec terminalIsTerminal) _
+
+/-- Over an open not containing `p₀`, the skyscraper sheaf at `p₀` with value a module `A` has
+only the zero section: its sections there form a terminal, hence zero, module. -/
+theorem subsingleton_skyscraperSheaf_obj_of_notMem {X : TopCat} (p₀ : X)
+    [∀ U : Opens X, Decidable (p₀ ∈ U)] {R : Type*} [Ring R] (A : ModuleCat R) {U : Opens X}
+    (hU : p₀ ∉ U) : Subsingleton ((skyscraperSheaf p₀ A).obj.obj (op U)) :=
+  ModuleCat.isZero_iff_subsingleton.mp
+    (isTerminalSkyscraperSheafObjObjOfNotMem (p₀ := p₀) (A := A) (U := op U) hU).isZero
 
 /-- The unit of the adjunction between the stalk at `x` and the skyscraper sheaf at `x` sends a
 section over an open `U` containing `x` to its germ at `x`. -/

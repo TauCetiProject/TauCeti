@@ -139,9 +139,9 @@ theorem _root_.CategoryTheory.CommMon.isBaseChange_restrictGradedSections
     [∀ n, (A.X n).IsQuasicoherent] (hU : IsAffineOpen U) :
     let := A.algebraGradedSectionsBasicOpen f
     IsBaseChange Γ(X, X.basicOpen f)
-      (AlgHom.mk (R := Γ(X, U))
-        (A.restrictGradedSectionsGradedHom (homOfLE (X.basicOpen_le f))).toRingHom
-        (A.restrictGradedSections_algebraMap_basicOpen f)).toLinearMap := by
+      ({ toRingHom := (A.restrictGradedSectionsGradedHom (homOfLE (X.basicOpen_le f))).toRingHom
+         commutes' := A.restrictGradedSections_algebraMap_basicOpen f } :
+        (⨁ n, Γ(A.X n, U)) →ₐ[Γ(X, U)] ⨁ n, Γ(A.X n, X.basicOpen f)).toLinearMap := by
   intro
   let := (A.restrictGradedSections (homOfLE (X.basicOpen_le f))).toAlgebra
   have := IsScalarTower.of_algebraMap_eq (R := Γ(X, U)) (S := ⨁ n, Γ(A.X n, U))

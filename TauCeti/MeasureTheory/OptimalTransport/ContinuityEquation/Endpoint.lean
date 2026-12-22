@@ -152,7 +152,7 @@ theorem measure_univ_eq {ν : ℝ → FiniteMeasure E}
     (ν t : Measure E) univ = (ν s : Measure E) univ := by
   have := h.intervalIntegral_integral_fderiv_eq_sub hν (u := fun _ ↦ (1 : ℝ)) contDiff_const
     (M := 1) (fun _ ↦ by simp) (M' := 0) (fun _ ↦ by simp) hs ht
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, integral_zero,
+  simp only [fderiv_fun_const, zero_apply, integral_zero,
     intervalIntegral.integral_zero, integral_const, smul_eq_mul, mul_one] at this
   exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
     (sub_eq_zero.1 this.symm)

@@ -54,6 +54,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `TauCeti.TLCat.linearize_map_tensorHom`: linearization preserves tensor products of morphisms.
 * `TauCeti.TLCat.instMonoidalPreadditive`, `TauCeti.TLCat.instMonoidalLinear`: the tensor product
   is `R`-bilinear.
+* `TauCeti.TLCat.coeff_whiskerRight`, `TauCeti.TLCat.tensorRight_faithful`: adding straight
+  strands on the right preserves coefficients and is faithful at every loop value.
 * `TauCeti.TLCat.associator_hom`, `TauCeti.TLCat.leftUnitor_hom`, `TauCeti.TLCat.rightUnitor_hom`
   and their inverses: the monoidal structure is strict.
 * `TauCeti.TLCat.liftDiag_ε`, `TauCeti.TLCat.liftDiag_μ`: the structure morphisms of the
@@ -119,6 +121,24 @@ theorem tensorObj_as (X Y : TLCat R δ) : (X ⊗ Y).as = X.as + Y.as := rfl
 @[simp]
 theorem tensorUnit_as : (𝟙_ (TLCat R δ)).as = 0 := rfl
 
+/-- The tensor product of `of m` and `of n` is `of (m + n)`, by definition. It is not `@[simp]`.
+Together with `TLCat.tensorUnit_eq` it normalizes the objects typing a composite of morphisms
+between `of` objects, so that the structural isomorphisms, rewritten by `TLCat.associator_hom` and
+its relatives, are `eqToHom` of reflexivity: one call
+`simp only [TLCat.associator_hom, …, TLCat.tensorObj_of, TLCat.tensorUnit_eq, Nat.add_zero,
+eqToHom_refl, Category.id_comp, Category.comp_id]` removes them. -/
+theorem tensorObj_of (m n : ℕ) : (of m ⊗ of n : TLCat R δ) = of (m + n) := rfl
+
+/-- The monoidal unit is `of 0`, by definition. It is not `@[simp]`; see `TLCat.tensorObj_of`. -/
+theorem tensorUnit_eq : 𝟙_ (TLCat R δ) = of 0 := rfl
+
+/-- Whiskering on the left by `of (m + n)` is whiskering by `of m ⊗ of n`. The two objects are
+equal by definition (`TLCat.tensorObj_of`); rewriting with this lemma exposes the tensor product,
+so that `tensor_whiskerLeft` splits the `m + n` strands. -/
+theorem whiskerLeft_of_add (m n : ℕ) (f : X ⟶ Y) :
+    of (m + n) ◁ f = (of m ⊗ of n) ◁ f :=
+  (rfl)
+
 /-- The coefficients of a tensor product of morphisms are given by `tensorCoeff`. -/
 theorem coeff_tensorHom (f : X ⟶ Y) (g : X' ⟶ Y') :
     (f ⊗ₘ g).coeff = tensorCoeff f.coeff g.coeff := (rfl)
@@ -180,12 +200,6 @@ private theorem smul_tensorHom (r : R) (f : X ⟶ Y) (g : X' ⟶ Y') :
 private theorem tensorHom_smul (r : R) (f : X ⟶ Y) (g : X' ⟶ Y') :
     f ⊗ₘ (r • g) = r • (f ⊗ₘ g) :=
   hom_ext <| by simp [coeff_tensorHom]
-
-/-- Every basis morphism is the image of a circle-free diagram under linearization. -/
-private theorem diagBasis_eq_linearize_map (x : PlanarMatching (X.as + Y.as)) :
-    diagBasis X Y x =
-      (linearize R δ).map (TLDiagCat.Hom.mk ⟨x, 0⟩ : TLDiagCat.of X.as ⟶ TLDiagCat.of Y.as) := by
-  simp
 
 /-- **Linearization preserves tensor products of morphisms**: juxtaposition adds the circle counts
 of two diagrams, and `δ ^ (c + c') = δ ^ c * δ ^ c'`. -/
@@ -354,6 +368,30 @@ instance instMonoidalPreadditive : MonoidalPreadditive (TLCat R δ) where
 instance instMonoidalLinear : MonoidalLinear R (TLCat R δ) where
   whiskerLeft_smul _ _ _ r f := tensorHom_smul r _ f
   smul_whiskerRight r _ _ f _ := smul_tensorHom r f _
+
+/-- Adding straight strands on the right pushes coefficients forward along block insertion.
+No loops are created, so the coefficients do not depend on the loop parameter. -/
+theorem coeff_whiskerRight (f : X ⟶ Y) (Z : TLCat R δ) :
+    (f ▷ Z).coeff = Finsupp.mapDomain
+      (fun x => (TLDiagram.tensor ⟨x, 0⟩ (TLDiagram.id Z.as)).matching) f.coeff := by
+  induction f using hom_induction with
+  | zero => simp
+  | add f g hf hg => simp [hf, hg, Finsupp.mapDomain_add]
+  | smul r f hf => simp [hf, Finsupp.mapDomain_smul]
+  | basis x =>
+    simp only [diagBasis_whiskerRight, coeff_diagBasis, Finsupp.mapDomain_single]
+
+/-- Right tensoring by any boundary is faithful: the original matching can be recovered by
+deleting the added straight strands, independently of the loop value. -/
+instance tensorRight_faithful (Z : TLCat R δ) : (tensorRight Z).Faithful where
+  map_injective {X Y} f g h := by
+    apply hom_ext
+    apply Finsupp.mapDomain_injective (f := fun x : PlanarMatching (X.as + Y.as) =>
+      (TLDiagram.tensor ⟨x, 0⟩ (TLDiagram.id Z.as)).matching)
+      (fun _ _ hxy => (TLDiagram.matching_tensor_eq_iff.mp hxy).1)
+    have h' : f ▷ Z = g ▷ Z := by
+      simpa only [Functor.flip_obj_map, curriedTensor_map_app] using h
+    simpa only [coeff_whiskerRight] using congrArg Hom.coeff h'
 
 /-! ### Linearization is a monoidal functor -/
 

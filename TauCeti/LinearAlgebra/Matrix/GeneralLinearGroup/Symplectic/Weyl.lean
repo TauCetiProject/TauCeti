@@ -56,6 +56,9 @@ the signed permutation group, the Weyl group of the standard symplectic torus.
   diagonal-torus coordinates.
 * `differenceShortRootWeylElement_mem_normalizer_diagonalTorus`: the short-root representative
   belongs to the normalizer of the paired diagonal torus.
+* `isConj_diagonal_comp_perm` and `isConj_diagonal_of_forall_eq_or_eq_inv`: permuting the
+  parameters of a paired diagonal element, or inverting any of them, gives a conjugate element of
+  the symplectic group.
 
 ## References
 
@@ -371,27 +374,29 @@ theorem differenceShortRootWeylElement_mul_diagonal_mul_inv (hij : i ≠ j) (t :
     (differenceShortRoot_first_indices_ne hij) with hleft
   set right := TauCeti.transvectionWeylElement (A := R)
     (differenceShortRoot_second_indices_ne hij) with hright
-  have hsecond : right⁻¹ * diagGL (diagonalCoordinates t) * right =
-      diagGL (diagonalCoordinates t ∘
+  have hsecond : right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * right =
+      GeneralLinearGroup.diagonal (diagonalCoordinates t ∘
         Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) := by
     simpa only [hright, TauCeti.transvectionWeylElement_inv] using
       TauCeti.transvectionWeylElement_mul_diagGL_mul_inv
         (differenceShortRoot_second_indices_ne hij).symm (diagonalCoordinates t)
-  have hfirst : ∀ u : Fin (m + m) → Rˣ, left * diagGL u * left⁻¹ =
-      diagGL (u ∘ Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inl j))) := by
+  have hfirst : ∀ u : Fin (m + m) → Rˣ, left * GeneralLinearGroup.diagonal u * left⁻¹ =
+      GeneralLinearGroup.diagonal (u ∘ Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv
+          (Sum.inl j))) := by
     intro u
     simpa only [hleft, TauCeti.transvectionWeylElement_inv] using
       TauCeti.transvectionWeylElement_mul_diagGL_mul_inv
         (differenceShortRoot_first_indices_ne hij) u
-  calc left * right⁻¹ * diagGL (diagonalCoordinates t) * (left * right⁻¹)⁻¹ =
-        left * (right⁻¹ * diagGL (diagonalCoordinates t) * right) * left⁻¹ := by group
-    _ = left * diagGL (diagonalCoordinates t ∘
+  calc left * right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * (left * right⁻¹)⁻¹ =
+        left * (right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * right) *
+            left⁻¹ := by group
+    _ = left * GeneralLinearGroup.diagonal (diagonalCoordinates t ∘
           Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) * left⁻¹ := by
       rw [hsecond]
-    _ = diagGL ((diagonalCoordinates t ∘
+    _ = GeneralLinearGroup.diagonal ((diagonalCoordinates t ∘
           Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) ∘
           Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inl j))) := hfirst _
-    _ = diagGL (diagonalCoordinates (t ∘ Equiv.swap i j)) := by
+    _ = GeneralLinearGroup.diagonal (diagonalCoordinates (t ∘ Equiv.swap i j)) := by
       rw [diagonalCoordinates_comp_swaps t]
 
 private theorem differenceShortRootWeylElement_conj_mem_diagonalTorus (hij : i ≠ j)
@@ -639,5 +644,51 @@ theorem map_negativeLongRootWeylElement {S : Type v} [CommRing S]
     GLSymplecticFin.map m R f (negativeLongRootWeylElement i) =
       negativeLongRootWeylElement i := by
   simp [negativeLongRootWeylElement]
+
+/-! ### Conjugacy of paired diagonal elements -/
+
+/-- **Permuting the parameters of a paired diagonal element is a conjugation in the symplectic
+group.** For a permutation `σ` of the coordinates, `diag(t, t⁻¹)` and `diag(t ∘ σ, (t ∘ σ)⁻¹)`
+are conjugate in `TauCeti.GLSymplecticFin m R`. -/
+theorem isConj_diagonal_comp_perm (t : Fin m → Rˣ) (σ : Equiv.Perm (Fin m)) :
+    IsConj (diagonal t) (diagonal (t ∘ σ)) := by
+  induction σ using Equiv.Perm.swap_induction_on generalizing t with
+  | one => exact IsConj.refl _
+  | swap_mul σ i j hij ih =>
+    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc]
+    refine (isConj_iff.2 ⟨differenceShortRootWeylElement hij, ?_⟩).trans (ih (t ∘ Equiv.swap i j))
+    rw [differenceShortRootWeylElement_inv, differenceShortRootWeylElement_mul_diagonal_mul_inv]
+
+/-- Inverting one parameter of a paired diagonal element is a conjugation in the symplectic group,
+by a long-root Weyl representative. -/
+theorem isConj_diagonal_update_inv (t : Fin m → Rˣ) (i : Fin m) :
+    IsConj (diagonal t) (diagonal (Function.update t i (t i)⁻¹)) :=
+  isConj_iff.2 ⟨positiveLongRootWeylElement i, by
+    rw [positiveLongRootWeylElement_inv, positiveLongRootWeylElement_mul_diagonal_mul_inv]⟩
+
+/-- **Inverting any of the parameters of a paired diagonal element is a conjugation in the
+symplectic group.** If each `t' i` is `t i` or `(t i)⁻¹`, then `diag(t, t⁻¹)` and
+`diag(t', t'⁻¹)` are conjugate in `TauCeti.GLSymplecticFin m R`. -/
+theorem isConj_diagonal_of_forall_eq_or_eq_inv {t t' : Fin m → Rˣ}
+    (h : ∀ i, t' i = t i ∨ t' i = (t i)⁻¹) : IsConj (diagonal t) (diagonal t') := by
+  classical
+  -- Invert the parameters in a finite set `s` one at a time.
+  have key (s : Finset (Fin m)) :
+      IsConj (diagonal t) (diagonal fun i ↦ if i ∈ s then (t i)⁻¹ else t i) := by
+    induction s using Finset.induction_on with
+    | empty => simpa using IsConj.refl (diagonal t)
+    | insert a s ha ih =>
+      refine ih.trans ?_
+      convert isConj_diagonal_update_inv _ a using 2
+      funext i
+      by_cases hia : i = a
+      · subst hia
+        simp [ha]
+      · simp [hia]
+  convert key {i | t' i ≠ t i} using 2
+  funext i
+  by_cases hi : t' i = t i
+  · simp [hi]
+  · simpa [hi] using (h i).resolve_left hi
 
 end TauCeti.GLSymplecticFin

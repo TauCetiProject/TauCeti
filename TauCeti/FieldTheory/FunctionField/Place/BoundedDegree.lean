@@ -107,6 +107,12 @@ theorem finite_setOf_degree_le (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
   have : FiniteDimensional (RatFunc k) F := Module.Finite.trans k⟮x⟯ F
   exact finite_setOf_degree_le_of_tower r (finite_setOf_degree_le_ratFunc k r)
 
+/-- Over a finite constant field an algebraic function field has only finitely many places of
+each degree. -/
+theorem finite_setOf_degree_eq (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
+    {P : Place k F | P.degree = r}.Finite :=
+  (finite_setOf_degree_le hF r).subset fun _ hP ↦ le_of_eq hP
+
 end Place
 
 end TauCeti

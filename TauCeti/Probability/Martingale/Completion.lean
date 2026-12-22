@@ -53,14 +53,14 @@ theorem martingale_completion_iff :
   constructor
   · intro hX
     have hraw := (stronglyAdapted_monoAmbient_iff _).mp hX.stronglyAdapted
-    refine ⟨hraw, fun s t hst ↦ ?_⟩
+    refine ⟨hraw, fun {s t} hst ↦ ?_⟩
     have hf : AEStronglyMeasurable (X t) P :=
       ((hraw t).mono (ℱ.le t)).aestronglyMeasurable
     exact (TauCeti.MeasureTheory.condExp_completion (ℱ.le s) hf).symm.trans
       ((hX.condExp_ae_eq hst).filter_mono P.ae_completion.ge)
   · intro hX
     refine ⟨(stronglyAdapted_monoAmbient_iff _).mpr hX.stronglyAdapted,
-      fun s t hst ↦ ?_⟩
+      fun {s t} hst ↦ ?_⟩
     exact ((TauCeti.MeasureTheory.condExp_completion (ℱ.le s)
       (hX.integrable t).aestronglyMeasurable).trans
       (hX.condExp_ae_eq hst)).filter_mono P.ae_completion.le

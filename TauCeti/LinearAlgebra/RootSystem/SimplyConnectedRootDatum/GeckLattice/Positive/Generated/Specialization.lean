@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLattice.Positive.Generated.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Specialization of the positive generated Geck subgroup
@@ -20,7 +21,8 @@ For free extensions the map is the existing base-change isomorphism. Equality of
 schemes is not asserted for arbitrary extensions, nor is an identification with the specialization
 of the integral toral closure.
 
-The construction uses the common-kernel base-change inclusion and quotient transport of
+The construction uses the common-kernel base-change inclusion of
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free` and the quotient transport of
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`. The generator compatibility argument follows
 `TauCeti.Algebra.Lie.E7.Minuscule.Generated.RelativeBaseChange`.
 

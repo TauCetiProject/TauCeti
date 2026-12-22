@@ -230,7 +230,7 @@ theorem eventually_exists_ofStage_comp_eq (ρ : Set.Ioc (1 : ℝ) P.radius) :
   filter_upwards [eventually_all.2 hrel, eventually_le_atBot ρ₀] with ρ' hρ' h₀
   have hker (a) (ha : a ∈ P.stageIdeal ρ) : ((Q.stageMap h₀).comp Φ₀) a = 0 := by
     rw [stageIdeal_def] at ha
-    refine (Ideal.span_le (I := RingHom.ker ((Q.stageMap h₀).comp Φ₀))).mpr ?_ ha
+    refine (Ideal.span_le (I := RingHom.ker ((Q.stageMap h₀).comp Φ₀ : _ →+* Q.stage ρ'))).mpr ?_ ha
     rintro _ ⟨k, rfl⟩
     exact hρ' k h₀
   refine ⟨Ideal.Quotient.liftₐ _ ((Q.stageMap h₀).comp Φ₀) hker, Ideal.Quotient.algHom_ext K ?_⟩

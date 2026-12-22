@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.GenusField
 public import TauCeti.NumberTheory.Multiquadratic.CMField.Basic
-import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.OddPrime
 
 /-!
 # The genus field of `ℚ(√-5)`
@@ -36,13 +36,9 @@ namespace TauCeti.Multiquadratic
 /-- The prime discriminants of `ℚ(√-5)` are `-4` and `5`. -/
 @[simp] theorem genusPrimeDiscriminants_neg_five (hd : Squarefree (-5 : ℤ)) :
     genusPrimeDiscriminants hd = {-4, 5} := by
-  apply genusPrimeDiscriminants_eq hd
-  · intro P hP
-    fin_cases hP
-    · exact isPrimeDiscriminant_neg_four
-    · simpa [oddPrimeDiscriminant_of_mod_four_eq_one (by norm_num : 5 % 4 = 1)]
-        using isPrimeDiscriminant_oddPrimeDiscriminant (p := 5) (by decide) (by decide)
-  · norm_num [fundamentalDiscriminant_of_mod_four_ne_one (by decide : (-5 : ℤ) % 4 ≠ 1)]
+  rw [genusPrimeDiscriminants_eq_of_eq_neg_oddPrimeDiscriminant (p := 5) (by decide) (by decide)
+    hd (by norm_num), oddPrimeDiscriminant_of_mod_four_eq_one (by norm_num)]
+  norm_num
 
 /-- The explicit compositum `ℚ(i, √5)` is a number field. -/
 noncomputable instance numberField_adjoin_I_sqrt_five :
@@ -57,32 +53,8 @@ noncomputable instance numberField_adjoin_I_sqrt_five :
 /-- The canonical genus field of `ℚ(√-5)` is the explicit compositum `ℚ(i, √5)`. -/
 theorem candidateGenusField_neg_five_eq (hd : Squarefree (-5 : ℤ)) :
     candidateGenusField hd = adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ) := by
-  apply IntermediateField.eq_of_le_of_finrank_eq
-  · rw [candidateGenusField_le_iff]
-    intro P
-    have hP : P.val ∈ ({-4, 5} : Finset ℤ) := by
-      simpa only [genusPrimeDiscriminants_neg_five hd] using P.property
-    -- Each chosen root generates the splitting field of the same quadratic as the explicit root.
-    rcases (Finset.mem_insert.trans (or_congr_right Finset.mem_singleton)).mp hP with hP | hP
-    · have hroot : genusFieldRoot hd P ^ 2 = algebraMap ℚ ℂ (-1) := by
-        simp [hP]
-      have hI : Complex.I ^ 2 = algebraMap ℚ ℂ (-1) := by simp
-      have heq := (adjoin_rootSet_X_pow_two_sub_C hroot).symm.trans
-        (adjoin_rootSet_X_pow_two_sub_C hI)
-      exact (adjoin_simple_le_iff.mpr (subset_adjoin ℚ _ (by simp)))
-        (heq ▸ mem_adjoin_simple_self ℚ (genusFieldRoot hd P))
-    · have hroot : genusFieldRoot hd P ^ 2 = algebraMap ℚ ℂ (5 : ℚ) := by
-        simp [hP, primeDiscriminantRadicand]
-      have hsqrt : (Real.sqrt 5 : ℂ) ^ 2 = algebraMap ℚ ℂ (5 : ℚ) := by
-        norm_cast
-        norm_num
-      have heq := (adjoin_rootSet_X_pow_two_sub_C hroot).symm.trans
-        (adjoin_rootSet_X_pow_two_sub_C hsqrt)
-      exact (adjoin_simple_le_iff.mpr (subset_adjoin ℚ _ (by simp)))
-        (heq ▸ mem_adjoin_simple_self ℚ (genusFieldRoot hd P))
-  · rw [finrank_candidateGenusField, genusPrimeDiscriminants_neg_five,
-      finrank_adjoin_I_sqrt_five]
-    norm_num
+  simpa using candidateGenusField_eq_of_eq_neg_oddPrimeDiscriminant (p := 5) (by decide)
+    (by decide) hd (by norm_num)
 
 /-- **The genus field of `ℚ(√-5)` is `ℚ(i, √5)`.** The explicit compositum satisfies the
 all-places unramifiedness and maximality characterization, for a square root of `-5` in it. -/

@@ -207,7 +207,7 @@ theorem map_surjective {f : R →+* S} (hf : Function.Surjective f) (h : I ≤ J
 noncomputable def mapEquiv (e : R ≃+* S) (hIJ : I.map e = J) :
     I.ReesQuotient ≃+* J.ReesQuotient :=
   RingEquiv.ofRingHom (map (e : R →+* S) (hIJ ▸ le_comap_map))
-    (map (e.symm : S →+* R) (by rw [← hIJ, comap_coe, comap_symm]))
+    (map (e.symm : S →+* R) (by rw [← hIJ, comap_symm]))
     ((map_comp _ _ _ _ (by simp)).trans (by simp))
     ((map_comp _ _ _ _ (by simp)).trans (by simp))
 

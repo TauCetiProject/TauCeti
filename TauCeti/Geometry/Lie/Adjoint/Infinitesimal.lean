@@ -238,7 +238,8 @@ private theorem _root_.ContMDiffMap.spatialFDeriv_conj_mulInvariantExp_apply_one
     -- The exponential-line chain rule returns `mfderiv`; use the public bridge to the
     -- model-space directional derivative used by `q`.
     change mfderiv I 𝓘(ℝ, ℝ) (f : G → ℝ) 1 _ = mvfderiv I (f : G → ℝ) 1 _
-    exact (mvfderiv_apply_eq_mfderiv_apply (I := I) (f := (f : G → ℝ)) _ _).symm
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply]
+    exact NormedSpace.fromTangentSpace_symm_apply _ _
   exact hpartial.unique hdirection'
 
 /-- Varying the first parameter is the infinitesimal conjugation generator `R_X - L_X` along the
@@ -291,7 +292,8 @@ private theorem _root_.ContMDiffMap.deriv_mvfderiv_conjugationGenerator_mulInvar
   have hHcurve := HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_zero hHmf Y
   have hHcurve' : HasDerivAt (fun s => H (γY s)) (mvfderiv I H 1 Y) 0 := by
     apply hHcurve.congr_deriv
-    exact (mvfderiv_apply_eq_mfderiv_apply (I := I) (f := (H : G → ℝ)) _ _).symm
+    exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (I := I) (f := (H : G → ℝ)) _
+      _).trans (NormedSpace.fromTangentSpace_symm_apply _ _)
   -- `H` packages exactly the scalar generator displayed on the left.
   rw [show (fun s => mvfderiv I f (γY s)
       (mulRightInvariantVectorField X (γY s) -
@@ -388,7 +390,8 @@ theorem mvfderiv_tangentAd_apply_one (X Y : GroupLieAlgebra I G) :
       (fun t : ℝ => T (mulInvariantExp (I := I) (G := G) (t • X)))
       (mvfderiv I T 1 X) 0 := by
     apply hchainRaw.congr_deriv
-    exact (mvfderiv_apply_eq_mfderiv_apply (I := I) (f := T) _ _).symm
+    exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (I := I) (f := T) _ _).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)
   have hpath := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero
     (I := I) (G := G) X Y
   have hpathModel : HasDerivAt

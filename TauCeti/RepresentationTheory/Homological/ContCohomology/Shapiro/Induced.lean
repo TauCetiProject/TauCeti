@@ -47,35 +47,38 @@ with their smooth discrete topology. -/
 noncomputable def inducedShapiroMap (n : ℕ) :
     continuousCohomology n (algebraicIndAsSmooth.{max u v, v, 0} R G U A).obj ⟶
       continuousCohomology n A.obj :=
-  _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) n
 
 /-- The compatible pair defining induced Shapiro consists of subgroup inclusion and the
 induced evaluation counit. -/
 theorem inducedShapiroMap_def (n : ℕ) :
     inducedShapiroMap.{u, v} U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
         (algebraicIndCounit.{max u v, v, 0} R G U A) n := (rfl)
 
 /-- The finite-index induction/coinduction comparison intertwines their canonical continuous
 Shapiro maps in every degree. -/
 @[reassoc]
 theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap (n : ℕ) :
-    coeffMap (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom n ≫ algebraicShapiroMap U A n =
+    (continuousCohomologyFunctor _ _ n).map (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
+      algebraicShapiroMap U A n =
       inducedShapiroMap.{u, v} U A n := by
   have h := map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) (TopRep.ofHom (algebraicCoindCounit R G U A))
     (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom (𝟙 A.obj)
     ((algebraicIndCounit_def R G U A).symm.trans (Category.comp_id _).symm) n
-  simpa only [coeffMap_id, Category.comp_id, algebraicShapiroMap_def,
-    inducedShapiroMap_def] using h.symm
+  simp only [CategoryTheory.Functor.map_id, continuousCohomologyFunctor_obj, Category.comp_id] at h
+  simpa only [algebraicShapiroMap_def, inducedShapiroMap_def] using h.symm
 
 /-- Induced Shapiro is an isomorphism for an open subgroup of a profinite group. -/
 theorem isIso_inducedShapiroMap [TotallyDisconnectedSpace G] (n : ℕ) :
     IsIso (inducedShapiroMap.{u, v} U A n) := by
   let e := (smoothDiscreteι R G).mapIso (algebraicIndCoindIso.{max u v, v, 0} R G U A)
-  let eH := (continuousCohomologyFunctor (R := R) G n).mapIso e
-  have : IsIso (coeffMap (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom n) :=
+  let eH := (continuousCohomologyFunctor R G n).mapIso e
+  have : IsIso
+    ((continuousCohomologyFunctor _ _ n).map
+      (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom) :=
     inferInstanceAs (IsIso eH.hom)
   have := isIso_algebraicShapiroMap U A n
   rw [← coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap.{u, v}]
@@ -99,10 +102,11 @@ theorem inducedShapiroIso_hom [TotallyDisconnectedSpace G] (n : ℕ) :
 the canonical coinduced Shapiro map. -/
 @[reassoc]
 theorem coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep (n : ℕ) :
-    coeffMap (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom n ≫
+    (continuousCohomologyFunctor _ _ n).map (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom
+      ≫
         shapiroMapTopRep U.toSubgroup A n = inducedShapiroMap.{u, v} U A n := by
   rw [← coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap,
-    ← Category.assoc, ← coeffMap_comp]
+    ← Category.assoc, ← CategoryTheory.Functor.map_comp]
   rw [topologicalIndCoindIso_hom_comp_topologicalCoindIsoAlgebraic,
     coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap.{u, v}]
 
@@ -111,7 +115,8 @@ induction–coinduction coefficient comparison. -/
 @[reassoc]
 theorem coeffMap_topologicalIndCoindIso_comp_shapiroIso [TotallyDisconnectedSpace G]
     (n : ℕ) :
-    coeffMap (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom n ≫
+    (continuousCohomologyFunctor _ _ n).map (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom
+      ≫
       (shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom =
         (inducedShapiroIso.{u, v} U A n).hom := by
   rw [shapiroIsoTopRep_hom]
@@ -124,8 +129,9 @@ variable {A}
 /-- Induced continuous Shapiro is natural in the smooth discrete coefficient representation. -/
 @[reassoc]
 theorem inducedShapiroMap_naturality (f : A ⟶ B) (n : ℕ) :
-    coeffMap (algebraicIndMap.{max u v, v, 0} R G U f).hom n ≫ inducedShapiroMap.{u, v} U B n =
-      inducedShapiroMap.{u, v} U A n ≫ coeffMap f.hom n := by
+    (continuousCohomologyFunctor _ _ n).map (algebraicIndMap.{max u v, v, 0} R G U f).hom ≫
+      inducedShapiroMap.{u, v} U B n =
+      inducedShapiroMap.{u, v} U A n ≫ (continuousCohomologyFunctor _ _ n).map f.hom := by
   exact (map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) (algebraicIndCounit.{max u v, v, 0} R G U B)
     (algebraicIndMap.{max u v, v, 0} R G U f).hom f.hom

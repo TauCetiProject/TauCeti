@@ -118,7 +118,7 @@ private theorem gauss_torus_first {A : Type*} [CommRing A]
   simp only [Subgroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul,
     coe_rootSubgroupPoints_inl, coe_rootSubgroupPoints_inr,
     coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    diagGL_coe, torusCharacter_mulSingle, toAdd_ofAdd]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply, torusCharacter_mulSingle, toAdd_ofAdd]
   rw [mul_assoc]
   ext r s
   rw [Matrix.diagonal_mul]

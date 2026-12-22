@@ -24,6 +24,11 @@ with `f` near every compact set converge to `f`
 (`ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet`), however far they
 move points outside it.
 Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff.
+The bundled forgetful map from the weak Whitney topology to the compact-open topology is
+provided by the evaluation module.
+Regarding a `C^n₁` map as a `C^n₂` map, for `n₂ ≤ n₁`, is continuous
+(`ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney`): the topology of the smoother maps is the
+finer one.
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 
@@ -34,7 +39,7 @@ On compact source manifolds this is also the strong Whitney topology.
 
 public section
 
-open Set Filter Topology
+open Set Filter Manifold Topology
 open scoped Manifold
 
 namespace ContMDiffMap
@@ -185,6 +190,19 @@ theorem t2Space_manifoldWeakWhitney [T2Space N] : T2Space C^n⟮I, M; J, N⟯ :=
   T2Space.of_injective_continuous DFunLike.coe_injective
     (continuous_pi (fun x ↦ continuous_eval_const_manifoldWeakWhitney x))
 
+/-- **Lowering the order of differentiability is continuous**: for `n₂ ≤ n₁`, regarding a `C^n₁`
+map as a `C^n₂` map is continuous for the weak Whitney topologies. -/
+theorem continuous_mk_of_le_manifoldWeakWhitney {n₁ n₂ : WithTop ℕ∞} [IsManifold I n₁ M]
+    [IsManifold J n₁ N] [IsManifold I n₂ M] [IsManifold J n₂ N] (h : n₂ ≤ n₁) :
+    Continuous (X := C^n₁⟮I, M; J, N⟯) (Y := C^n₂⟮I, M; J, N⟯)
+      fun f ↦ ⟨f, f.contMDiff.of_le h⟩ := by
+  refine continuous_manifoldWeakWhitney_iff.2 fun x y m hm K hK V hV ↦ ?_
+  convert isOpen_chartJetSet (I := I) (J := J) (M := M) (N := N) (n := n₁) x y m (hm.trans h) hK
+    hV using 1
+  -- A derivative test only reads the underlying function, whatever the order of the map space.
+  ext f
+  exact Iff.rfl
+
 end Topology
 
 section VectorTarget
@@ -320,6 +338,27 @@ theorem tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv {ι : Type*} {l : Fi
   · funext i
     exact compactChartJet_apply (f i) ⟨x, ⟨m, hm⟩, K⟩
   · exact congrArg nhds (compactChartJet_apply h ⟨x, ⟨m, hm⟩, K⟩)
+
+/-- Convergence in the weak Whitney topology gives locally uniform convergence of ordinary
+coordinate derivatives on the open target of every chart. -/
+theorem tendstoLocallyUniformlyOn_iteratedFDeriv_of_tendsto_manifoldWeakWhitney
+    [I.Boundaryless] [LocallyCompactSpace E] {ι : Type*} {l : Filter ι}
+    {f : ι → C^n⟮I, M; 𝓘(𝕜, F), F⟯}
+    {g : C^n⟮I, M; 𝓘(𝕜, F), F⟯} (h : Tendsto f l (𝓝 g)) (x : M) (m : ℕ) (hm : m ≤ n) :
+    TendstoLocallyUniformlyOn (fun i ↦ iteratedFDeriv 𝕜 m (f i ∘ (extChartAt I x).symm))
+      (iteratedFDeriv 𝕜 m (g ∘ (extChartAt I x).symm)) l (extChartAt I x).target := by
+  let T := (extChartAt I x).target
+  have hT : IsOpen T := isOpen_extChartAt_target x
+  have := hT.locallyCompactSpace
+  have eq (a : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
+      ⇑(chartIteratedFDeriv a x m hm) = iteratedFDeriv 𝕜 m (a ∘ (extChartAt I x).symm) ∘
+        (Subtype.val : T → E) := by
+    funext y
+    exact (chartIteratedFDeriv_self_target_apply a x m hm y).trans
+      (iteratedFDerivWithin_of_isOpen m hT y.property)
+  rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe]
+  simpa only [eq, Function.comp_def] using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp
+    (tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv.mp h x m hm)
 
 /-- Subtraction of vector-valued maps is continuous in the weak Whitney topology. -/
 theorem continuous_sub_manifoldWeakWhitney :

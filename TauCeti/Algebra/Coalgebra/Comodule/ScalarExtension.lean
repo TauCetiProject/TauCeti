@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
+public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 
 import Mathlib.CategoryTheory.EqToHom
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Scalar extension of comodules
@@ -31,6 +34,8 @@ No finiteness or bialgebra structure is needed for either construction.
 
 * `TauCeti.ComoduleCat.scalarExtensionFunctor`: scalar extension of underlying semimodules.
 * `TauCeti.ComoduleCat.baseChange`: scalar extension of comodules and their coefficient coalgebra.
+* `TauCeti.ComoduleCat.faithful_baseChange`: scalar extension along a faithfully flat algebra is a
+  faithful functor.
 -/
 
 public section
@@ -149,6 +154,28 @@ theorem baseChange_comp_forget₂ :
     exact baseChange_map_toLinearMap R C A f
 
 end CommSemiring
+
+section CommRing
+
+/-- Scalar extension of comodules is an additive functor. -/
+instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] :
+    (baseChange.{u, v, w, x} R C A).Additive where
+  map_add {_ _ f g} := Comodule.Hom.toLinearMap_injective <| by
+    simp only [baseChange_map_toLinearMap, toLinearMap_add, LinearMap.baseChange_add]
+
+/-- Scalar extension of comodules along a faithfully flat algebra is a faithful functor. -/
+instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
+    (baseChange.{u, v, w, x} R C A).Faithful where
+  map_injective {M N} f g h := by
+    -- `LinearMap.baseChange_injective` is stated for additive groups.
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+    let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+    exact Comodule.Hom.toLinearMap_injective <| LinearMap.baseChange_injective (A := A) <| by
+      rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
+
+end CommRing
 
 end ComoduleCat
 

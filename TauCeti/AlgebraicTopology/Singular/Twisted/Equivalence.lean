@@ -82,18 +82,10 @@ isomorphism, with the source system pulled back along its ambient component. -/
 theorem isIso_relativeTwistedHomologyMap_of_homotopyInverse (f : P ⟶ Q) (g : Q ⟶ P)
     (H : TopPair.Homotopic (f ≫ g) (𝟙 P))
     (K : TopPair.Homotopic (g ≫ f) (𝟙 Q)) (n : ℕ) :
-    IsIso (TopPair.twistedHomologyMap f L n) := by
-  let e : ContinuousMap.HomotopyEquiv P.fst Q.fst :=
-    { toFun := (TopPair.Hom.fst f).hom
-      invFun := (TopPair.Hom.fst g).hom
-      left_inv := ⟨H.some.fst⟩
-      right_inv := ⟨K.some.fst⟩ }
-  let eSub : ContinuousMap.HomotopyEquiv P.snd Q.snd :=
-    { toFun := (TopPair.Hom.snd f).hom
-      invFun := (TopPair.Hom.snd g).hom
-      left_inv := ⟨H.some.snd⟩
-      right_inv := ⟨K.some.snd⟩ }
-  exact L.isIso_relativeTwistedHomologyMap f e eSub rfl rfl n
+    IsIso (TopPair.twistedHomologyMap f L n) :=
+  L.isIso_relativeTwistedHomologyMap f (TopPair.homotopyEquivFst f g H K)
+    (TopPair.homotopyEquivSnd f g H K) (TopPair.homotopyEquivFst_toFun f g H K)
+    (TopPair.homotopyEquivSnd_toFun f g H K) n
 
 /-- An isomorphism of pairs induces isomorphisms on relative singular homology with local
 coefficients, with the source system pulled back along its ambient component. -/

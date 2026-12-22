@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Rename
+public import TauCeti.Algebra.MvPolynomial.TotalQuotient
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.WithZero
 public import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
-public import TauCeti.RingTheory.Localization.TotalQuotient
-import TauCeti.Algebra.MvPolynomial.ZeroSumFree
 import TauCeti.Data.Nat.Cast.ZeroSumFree
-import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # The universal coefficient semifield
@@ -22,7 +19,9 @@ natural-coefficient polynomials in variables `X i`, `i : K`. It is a semifield i
 only when every summand does, and its units form the coefficient semifield `TauCeti.Qsf K` of
 subtraction-free rational functions. These are the universal coefficients of Fomin and
 Zelevinsky: for every family `y` in a coefficient semifield `P` there is exactly one homomorphism
-`TauCeti.Qsf.eval y : Qsf K → P` sending `X i` to `y i` (`TauCeti.Qsf.evalEquiv`).
+`TauCeti.Qsf.eval y : Qsf K → P` sending `X i` to `y i` (`TauCeti.Qsf.eval_X`,
+`TauCeti.Qsf.hom_ext`). In categorical form, `Qsf` is the free coefficient semifield, left adjoint
+to the forgetful functor (`TauCeti.Algebra.Category.CoefficientSemifieldCat.Free`).
 
 Evaluation is constructed on the semiring `QsfZero K`. A nonzero natural-coefficient polynomial,
 evaluated at units of a semifield in which sums vanish only when every summand does, is nonzero
@@ -84,11 +83,11 @@ namespace Qsf
 
 /-- The variable indexed by `i`, as a unit. -/
 def X (i : K) : Qsf K :=
-  Units.mk0 (QsfZero.X i) (QsfZero.X_ne_zero i)
+  TotalQuotient.polynomialX i
 
 @[simp]
 theorem val_X (i : K) : (X i : QsfZero K) = QsfZero.X i :=
-  (rfl)
+  TotalQuotient.val_polynomialX i
 
 end Qsf
 
@@ -101,23 +100,17 @@ section Eval
 variable {S T : Type*} [Semifield S] [Subsingleton (AddUnits S)] [Semifield T]
   [Subsingleton (AddUnits T)]
 
-/-- A nonzero natural-coefficient polynomial takes unit values at units. -/
-private theorem isUnit_aeval (y : K → Sˣ) (p : regulars (MvPolynomial K ℕ)) :
-    IsUnit (MvPolynomial.aeval (fun i ↦ (y i : S)) (p : MvPolynomial K ℕ)) := by
-  refine isUnit_iff_ne_zero.mpr fun h ↦ mem_regulars_iff_ne_zero.mp p.property ?_
-  rwa [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq_zero_iff (fun a ↦ by simp)
-    fun i ↦ (y i).isUnit.mem_nonZeroDivisors] at h
-
 /-- Evaluation of subtraction-free rational functions at units of a semifield in which sums
 vanish only when every summand does. -/
 def eval (y : K → Sˣ) : QsfZero K →+* S :=
-  IsLocalization.lift (g := (MvPolynomial.aeval fun i ↦ (y i : S)).toRingHom) (isUnit_aeval y)
+  TotalQuotient.polynomialEval (algebraMap ℕ S)
+    (fun n h ↦ natCast_eq_zero_iff.mp (by simpa using h : (n : S) = 0)) y
 
 @[simp]
 theorem eval_algebraMap (y : K → Sˣ) (p : MvPolynomial K ℕ) :
     eval y (algebraMap (MvPolynomial K ℕ) (QsfZero K) p) =
-      MvPolynomial.aeval (fun i ↦ (y i : S)) p :=
-  IsLocalization.lift_eq _ p
+      MvPolynomial.aeval (fun i ↦ (y i : S)) p := by
+  rw [eval, TotalQuotient.polynomialEval_algebraMap, MvPolynomial.aeval_def]
 
 @[simp]
 theorem eval_X (y : K → Sˣ) (i : K) : eval y (X i) = y i := by
@@ -134,8 +127,8 @@ theorem eval_mk' (y : K → Sˣ) (p : MvPolynomial K ℕ) (q : regulars (MvPolyn
 @[ext]
 theorem hom_ext {A : Type*} [Semiring A] {f g : QsfZero K →+* A} (h : ∀ i, f (X i) = g (X i)) :
     f = g :=
-  IsLocalization.ringHom_ext (regulars (MvPolynomial K ℕ)) <|
-    MvPolynomial.ringHom_ext (fun n ↦ by simp) fun i ↦ by simpa using h i
+  TotalQuotient.polynomial_hom_ext (fun n ↦ by simp) fun i ↦ by
+    simpa only [TotalQuotient.val_polynomialX, algebraMap_X] using h i
 
 /-- Evaluation at the variables is the identity. -/
 @[simp]
@@ -179,35 +172,31 @@ section Rename
 
 /-- Rename the variables along a function `r : K → L`. -/
 def rename (r : K → L) : QsfZero K →+* QsfZero L :=
-  eval fun i ↦ Qsf.X (r i)
+  TotalQuotient.polynomialRename r
 
 @[simp]
 theorem rename_X (r : K → L) (i : K) : rename r (X i) = X (r i) := by
-  simp [rename]
+  simpa only [rename, TotalQuotient.val_polynomialX, algebraMap_X] using
+    TotalQuotient.polynomialRename_X (R := ℕ) r i
 
 @[simp]
 theorem rename_algebraMap (r : K → L) (p : MvPolynomial K ℕ) :
     rename r (algebraMap (MvPolynomial K ℕ) (QsfZero K) p) =
-      algebraMap (MvPolynomial L ℕ) (QsfZero L) (MvPolynomial.rename r p) := by
-  have : (rename r).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =
-      (algebraMap (MvPolynomial L ℕ) (QsfZero L)).comp (MvPolynomial.rename r).toRingHom :=
-    MvPolynomial.ringHom_ext (fun n ↦ by simp) fun i ↦ by simp
-  exact DFunLike.congr_fun this p
+      algebraMap (MvPolynomial L ℕ) (QsfZero L) (MvPolynomial.rename r p) :=
+  TotalQuotient.polynomialRename_algebraMap r p
 
 @[simp]
-theorem rename_id : rename (id : K → K) = RingHom.id (QsfZero K) := by
-  ext
-  simp
+theorem rename_id : rename (id : K → K) = RingHom.id (QsfZero K) :=
+  TotalQuotient.polynomialRename_id
 
 @[simp]
 theorem rename_rename (r : K → L) (s : L → M) (a : QsfZero K) :
-    rename s (rename r a) = rename (s ∘ r) a := by
-  rw [← RingHom.comp_apply]
-  exact DFunLike.congr_fun (hom_ext (g := rename _) fun i ↦ by simp) a
+    rename s (rename r a) = rename (s ∘ r) a :=
+  TotalQuotient.polynomialRename_polynomialRename r s a
 
 theorem rename_comp_rename (r : K → L) (s : L → M) :
     (rename s).comp (rename r) = rename (s ∘ r) :=
-  RingHom.ext (rename_rename r s)
+  TotalQuotient.polynomialRename_comp_polynomialRename r s
 
 variable {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
 
@@ -227,21 +216,19 @@ variable (K) in
 /-- The comparison of subtraction-free rational functions with the rational functions with
 integer coefficients, induced by mapping natural coefficients to `ℤ`. -/
 def toFractionRing : QsfZero K →+* FractionRing (MvPolynomial K ℤ) :=
-  IsLocalization.lift (M := regulars (MvPolynomial K ℕ))
-    (g := (algebraMap (MvPolynomial K ℤ) (FractionRing (MvPolynomial K ℤ))).comp
-      (MvPolynomial.map (Nat.castRingHom ℤ))) fun p ↦ by
-    refine isUnit_iff_ne_zero.mpr ?_
-    rw [RingHom.comp_apply, ne_eq, IsFractionRing.to_map_eq_zero_iff,
-      ← map_zero (MvPolynomial.map (Nat.castRingHom ℤ)),
-      (MvPolynomial.map_injective _ Nat.cast_injective).eq_iff]
-    exact mem_regulars_iff_ne_zero.mp p.property
+  TotalQuotient.liftToSemifield
+    ((algebraMap (MvPolynomial K ℤ) (FractionRing (MvPolynomial K ℤ))).comp
+      (MvPolynomial.map (Nat.castRingHom ℤ))) fun p hp ↦ by
+    rw [RingHom.comp_apply, IsFractionRing.to_map_eq_zero_iff,
+      map_eq_zero_iff _ (MvPolynomial.map_injective _ Nat.cast_injective)] at hp
+    exact hp
 
 @[simp]
 theorem toFractionRing_algebraMap (p : MvPolynomial K ℕ) :
     toFractionRing K (algebraMap (MvPolynomial K ℕ) (QsfZero K) p) =
       algebraMap (MvPolynomial K ℤ) (FractionRing (MvPolynomial K ℤ))
         (MvPolynomial.map (Nat.castRingHom ℤ) p) :=
-  IsLocalization.lift_eq _ p
+  TotalQuotient.liftToSemifield_algebraMap _ _ p
 
 @[simp]
 theorem toFractionRing_X (i : K) :
@@ -251,7 +238,7 @@ theorem toFractionRing_X (i : K) :
 
 /-- Subtraction-free rational functions embed in the rational functions. -/
 theorem toFractionRing_injective : Function.Injective (toFractionRing K) :=
-  IsLocalization.lift_injective_of_injective _ <| by
+  TotalQuotient.liftToSemifield_injective _ <| by
     rw [RingHom.coe_comp]
     exact (IsFractionRing.injective _ _).comp (MvPolynomial.map_injective _ Nat.cast_injective)
 
@@ -293,8 +280,7 @@ variable {P Q : Type*} [CoefficientSemifield P] [CoefficientSemifield Q]
 /-- Evaluation of subtraction-free rational functions in a coefficient semifield, sending the
 variable `X i` to `y i`. -/
 def eval (y : K → P) : CoefficientSemifieldHom (Qsf K) P :=
-  unitsWithZeroRingEquiv.toCoefficientSemifieldHom.comp
-    (QsfZero.eval fun i ↦ unitsWithZeroRingEquiv.symm (y i)).mapUnits
+  (QsfZero.eval fun i ↦ unitsWithZeroRingEquiv.symm (y i)).mapUnitsWithZero
 
 /-- Evaluation in a coefficient semifield is evaluation in the semifield obtained by adjoining
 zero. -/
@@ -317,23 +303,6 @@ theorem hom_ext {f g : CoefficientSemifieldHom (Qsf K) P} (h : ∀ i, f (X i) = 
   simpa [RingHom.comp_assoc] using
     congrArg (·.comp (withZeroUnitsRingEquiv (QsfZero K)).toRingHom) this
 
-/-- **Universal property of `Qsf K`.** Homomorphisms from `Qsf K` to a coefficient semifield
-correspond to families of elements, by evaluation. -/
-def evalEquiv : (K → P) ≃ CoefficientSemifieldHom (Qsf K) P where
-  toFun := eval
-  invFun f i := f (X i)
-  left_inv y := funext (eval_X y)
-  right_inv f := by ext; simp
-
-@[simp]
-theorem evalEquiv_apply (y : K → P) : evalEquiv y = eval y :=
-  (rfl)
-
-@[simp]
-theorem evalEquiv_symm_apply (f : CoefficientSemifieldHom (Qsf K) P) (i : K) :
-    evalEquiv.symm f i = f (X i) :=
-  (rfl)
-
 /-- Evaluation at the variables is the identity. -/
 @[simp]
 theorem eval_X_left : eval (X : K → Qsf K) = CoefficientSemifieldHom.id (Qsf K) := by
@@ -346,10 +315,6 @@ theorem map_eval (f : CoefficientSemifieldHom P Q) (y : K → P) (a : Qsf K) :
     f (eval y a) = eval (f ∘ y) a := by
   rw [← CoefficientSemifieldHom.comp_apply]
   exact DFunLike.congr_fun (hom_ext (g := eval _) fun i ↦ by simp) a
-
-theorem comp_eval (f : CoefficientSemifieldHom P Q) (y : K → P) :
-    f.comp (eval y) = eval (f ∘ y) :=
-  CoefficientSemifieldHom.ext fun a ↦ (f.comp_apply _ a).trans (map_eval f y a)
 
 section Semifield
 
@@ -385,13 +350,14 @@ theorem val_rename (r : K → L) (a : Qsf K) :
     (rename r a : QsfZero L) = QsfZero.rename r a :=
   RingHom.val_mapUnits _ a
 
-/-- Renaming is evaluation at the renamed variables. -/
-theorem rename_eq_eval (r : K → L) : rename r = eval fun i ↦ X (r i) :=
-  mapUnits_eval _
-
 @[simp]
 theorem rename_X (r : K → L) (i : K) : rename r (X i) = X (r i) :=
   Units.ext <| by simp
+
+/-- Renaming is evaluation at the renamed variables. -/
+theorem rename_eq_eval (r : K → L) : rename r = eval fun i ↦ X (r i) := by
+  apply hom_ext
+  simp
 
 @[simp]
 theorem rename_id : rename (id : K → K) = CoefficientSemifieldHom.id (Qsf K) := by
@@ -402,10 +368,6 @@ theorem rename_id : rename (id : K → K) = CoefficientSemifieldHom.id (Qsf K) :
 theorem rename_rename (r : K → L) (s : L → M) (a : Qsf K) :
     rename s (rename r a) = rename (s ∘ r) a :=
   Units.ext <| by simp
-
-theorem rename_comp_rename (r : K → L) (s : L → M) :
-    (rename s).comp (rename r) = rename (s ∘ r) :=
-  CoefficientSemifieldHom.ext fun a ↦ ((rename s).comp_apply _ a).trans (rename_rename r s a)
 
 @[simp]
 theorem eval_rename (r : K → L) (y : L → P) (a : Qsf K) :

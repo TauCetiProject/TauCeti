@@ -39,7 +39,7 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
 variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
 
 /-- The local Neumann series converges in operator norm to the resolvent at `mu`. -/
-theorem hasSum_resolvent (h : lambda ∈ A.resolventSet)
+theorem hasSum_resolvent (h : lambda ∈ A.continuousResolventSet)
     (hmu : ‖mu - lambda‖ * ‖A.resolvent lambda‖ < 1) :
     HasSum (fun n : ℕ ↦ (lambda - mu) ^ n • A.resolvent lambda ^ (n + 1))
       (A.resolvent mu) := by
@@ -52,7 +52,7 @@ theorem hasSum_resolvent (h : lambda ∈ A.resolventSet)
 
 /-- The resolvent equals its local Neumann series whenever the change of parameter is small
 against the norm of the original resolvent. -/
-theorem resolvent_eq_tsum (h : lambda ∈ A.resolventSet)
+theorem resolvent_eq_tsum (h : lambda ∈ A.continuousResolventSet)
     (hmu : ‖mu - lambda‖ * ‖A.resolvent lambda‖ < 1) :
     A.resolvent mu = ∑' n : ℕ, (lambda - mu) ^ n • A.resolvent lambda ^ (n + 1) :=
   (hasSum_resolvent h hmu).tsum_eq.symm
@@ -60,7 +60,7 @@ theorem resolvent_eq_tsum (h : lambda ∈ A.resolventSet)
 /-- Truncating the local resolvent series after `N` terms has the geometric error bound
 `‖R(lambda)‖ q^N / (1-q)`, where `q = ‖mu-lambda‖ ‖R(lambda)‖ < 1`. This includes the empty
 truncation `N = 0` and the unchanged-parameter case `mu = lambda`. -/
-theorem norm_resolvent_sub_sum_le (h : lambda ∈ A.resolventSet)
+theorem norm_resolvent_sub_sum_le (h : lambda ∈ A.continuousResolventSet)
     (hmu : ‖mu - lambda‖ * ‖A.resolvent lambda‖ < 1) (N : ℕ) :
     ‖A.resolvent mu -
       ∑ n ∈ Finset.range N, (lambda - mu) ^ n • A.resolvent lambda ^ (n + 1)‖ ≤

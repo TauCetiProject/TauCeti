@@ -28,11 +28,12 @@ For a holomorphic factor `J` the product rule takes the form `Δ (J H) = J ΔH +
 * `TauCeti.conjWirtingerDeriv_fderiv_sub_I_mul_fderiv_apply_one`: `bar∂ (∂ₛφ - i ∂ₜφ) = Δφ / 2`.
 * `TauCeti.laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv`: the product rule
   `Δ (J H) = J ΔH + 4 J' bar∂H` for a holomorphic factor `J`.
+* `TauCeti.laplacian_pow_mul_conj`: `Δ (zˡ \bar z) = 4 l zˡ⁻¹`, the weight of the mixed moments.
 -/
 
 public section
 
-open Complex InnerProductSpace
+open Complex InnerProductSpace ComplexConjugate
 open scoped Laplacian
 
 namespace TauCeti
@@ -72,5 +73,25 @@ theorem laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv {J H
   rw [(hJ.restrict_scalars ℝ).laplacian_fun_mul_complex hH, hJ.harmonicAt.2.self_of_nhds, hd, hd,
     Pi.zero_apply]
   linear_combination (2 * deriv J z) * h
+
+/-- **The Laplacian of `zˡ \bar z`.** `Δ (zˡ \bar z) = 4 l zˡ⁻¹`, since `zˡ` is holomorphic,
+`\bar z` is harmonic and `bar∂ \bar z = 1`. These are the weights of the mixed moments
+`∫ zˡ \bar z dμ` of a measure on the plane. -/
+theorem laplacian_pow_mul_conj (l : ℕ) (z : ℂ) :
+    Δ (fun w : ℂ ↦ w ^ l * conj w) z = 4 * l * z ^ (l - 1) := by
+  have hconj : (conj id : ℂ → ℂ) = fun w ↦ conj w := by ext; simp
+  have hΔ : Δ (fun w : ℂ ↦ conj w) z = 0 := by
+    rw [← hconj]
+    exact (analyticAt_id.harmonicAt_conj (x := z)).2.self_of_nhds
+  have hd : conjWirtingerDeriv (fun w : ℂ ↦ conj w) z 1 = 1 := by
+    rw [conjWirtingerDeriv_conj_comp_apply (fun w : ℂ ↦ w), show (fun w : ℂ ↦ w) = id from rfl,
+      wirtingerDeriv_id]
+    simp
+  have hJ : ContDiffAt ℂ 2 (fun w : ℂ ↦ w ^ l) z := (contDiff_id.pow l).contDiffAt
+  have hH : ContDiffAt ℝ 2 (fun w : ℂ ↦ conj w) z :=
+    conjCLE.contDiff.contDiffAt.congr_of_eventuallyEq (.of_forall fun w ↦ (conjCLE_apply w).symm)
+  rw [laplacian_fun_mul_eq_mul_laplacian_add_deriv_mul_conjWirtingerDeriv hJ hH, hΔ, hd]
+  simp only [mul_zero, zero_add, deriv_pow_field, mul_one]
+  ring
 
 end TauCeti

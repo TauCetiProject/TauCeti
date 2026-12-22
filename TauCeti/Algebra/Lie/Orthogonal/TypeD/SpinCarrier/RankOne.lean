@@ -196,7 +196,8 @@ theorem rankOneMatrixHom_diag2nUnit (i : Fin n) (R : Type*) [CommRing R] (u : R�
   rw [rankOneMatrixHom, Sl2.coe_squareZeroSL2Hom_diagonal,
     ← Matrix.map_mul_intCast, ← Matrix.map_mul_intCast]
   obtain ⟨hp, hq⟩ := integral_rankOne_projections n hn i
-  rw [hp, hq, coe_weightTorusPoints, kostantTorusMatrix_apply, diagGL_coe]
+  rw [hp, hq, coe_weightTorusPoints, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext a b
   rw [Matrix.diagonal_map (Int.cast_zero (R := R)),
     Matrix.diagonal_map (Int.cast_zero (R := R))]

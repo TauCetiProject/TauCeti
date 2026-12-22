@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Iwasawa
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Perfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Primitive
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Projective
+import TauCeti.GroupTheory.NormalSubgroup.Perfect.Basic
 
 /-!
 # Simplicity of the projective symplectic groups
@@ -33,6 +34,8 @@ simple over a field with a nonzero element whose square is not one.
 
 ## Main results
 
+* `TauCeti.GLSymplecticFin.le_center_of_normal_of_ne_top` shows that every proper normal
+  subgroup of a perfect symplectic group is central.
 * `TauCeti.GLSymplecticFin.isSimpleGroup_quotient_center`: `PSp_{2m}(K)` is simple when
   `Sp_{2m}(K)` is perfect and `m ≠ 0`.
 * `TauCeti.GLSymplecticFin.isSimpleGroup_quotient_center_of_two_le` and
@@ -67,6 +70,20 @@ theorem isSimpleGroup_quotient_center [NeZero m] (h : commutator (GLSymplecticFi
     (QuotientGroup.mk'_surjective (Subgroup.center (GLSymplecticFin m K))).nontrivial
   iwasawaStructure.isSimpleGroup_quotient_center fun g hg ↦
     (forall_projective_smul_eq_iff_mem_center g).mp hg
+
+/-- Every proper normal subgroup of a perfect symplectic group is contained in its centre. -/
+theorem le_center_of_normal_of_ne_top (hperfect : commutator (GLSymplecticFin m K) = ⊤)
+    (N : Subgroup (GLSymplecticFin m K)) [N.Normal] (hN : N ≠ ⊤) :
+    N ≤ Subgroup.center (GLSymplecticFin m K) := by
+  by_cases hm : m = 0
+  · subst m
+    have := subsingleton_zero K
+    exact (hN (Subsingleton.elim _ _)).elim
+  have : NeZero m := ⟨hm⟩
+  have : Group.IsPerfect (GLSymplecticFin m K) := ⟨hperfect⟩
+  have := isSimpleGroup_quotient_center hperfect
+  by_contra h
+  exact hN (Subgroup.Normal.eq_top_of_not_le_center N h)
 
 /-- **`PSp_{2m}(K)` is simple for `m ≥ 2` unless `m = 2` and `K = 𝔽₂`.** The second hypothesis
 says that the rank is at least three or the field has an element other than `0` and `1`. -/

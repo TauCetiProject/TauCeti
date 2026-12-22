@@ -20,6 +20,15 @@ A `c`-periodic function on an Archimedean linearly ordered additive group that i
 (`Function.Periodic.injOn_Ico`): two points of `[s, s + c)` with the same value reduce modulo `c`
 to the same point of `[0, c)`, hence to the same point of `[s, s + c)`. Such a function descends to
 an injective function on the quotient `α ⧸ zmultiples c` (`Function.Periodic.lift_injective`).
+
+On a densely ordered Archimedean group, a function having every period in an interval `(0, ε)` is
+constant (`Function.apply_eq_of_forall_periodic_Ioo`): each point differs from `0` by a multiple of
+such a period `c` plus its remainder modulo `c`, which lies in `[0, c)` and so is either `0` or
+another such period.
+
+On the circle `α ⧸ zmultiples p`, with its circular order, a point `b` lies strictly between `a`
+and `a + δ`, for `0 < δ < p`, exactly when its representative in `[a, a + p)` lies in
+`(a, a + δ)` (`QuotientAddGroup.sbtw_coe_add_iff`).
 -/
 
 public section
@@ -64,4 +73,59 @@ theorem Periodic.lift_injective (hf : Periodic f c) (hc : 0 < c) (h : Set.InjOn 
       (by rw [toIcoMod, hf.sub_zsmul_eq]; exact hxy.symm)
   exact (AddCommGroup.modEq_iff_eq_mod_zmultiples.1 ((toIcoMod_inj hc).1 hst)).symm
 
+/-- **A function with all small periods is constant.** On a densely ordered Archimedean group, a
+function having every period in an interval `(0, ε)` takes the same value at every point. -/
+theorem apply_eq_of_forall_periodic_Ioo [DenselyOrdered α] {ε : α} (hε : 0 < ε)
+    (h : ∀ c ∈ Set.Ioo 0 ε, Periodic f c) (x y : α) : f x = f y := by
+  -- Reduce every point modulo one small period `c`; the remainder is `0` or a smaller period.
+  obtain ⟨c, hc, hcε⟩ := exists_between hε
+  have h₀ (x : α) : f x = f 0 := by
+    have hr := toIcoMod_mem_Ico' hc x
+    rw [← toIcoMod_add_toIcoDiv_zsmul hc 0 x, ((h c ⟨hc, hcε⟩).zsmul _) _]
+    rcases hr.1.eq_or_lt with hr₀ | hr₀
+    · rw [← hr₀]
+    · exact (h _ ⟨hr₀, hr.2.trans hcε⟩).eq
+  rw [h₀ x, h₀ y]
+
 end Function
+
+namespace QuotientAddGroup
+
+variable {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α] [Archimedean α]
+  {p : α} [hp : Fact (0 < p)]
+
+/-- **Strict betweenness on a circle.** For `0 < δ < p`, a point `b` of the circle
+`α ⧸ zmultiples p` lies strictly between `a` and `a + δ` in its circular order exactly when the
+representative of `b` in `[a, a + p)` lies in the open interval `(a, a + δ)`. -/
+theorem sbtw_coe_add_iff {a b δ : α} (hδ₀ : 0 < δ) (hδ : δ < p) :
+    sbtw (a : α ⧸ AddSubgroup.zmultiples p) b ↑(a + δ) ↔
+      a < toIcoMod hp.out a b ∧ toIcoMod hp.out a b < a + δ := by
+  have hδp : a + δ < a + p := by gcongr
+  have hpδ : a + p ≤ a + δ + p := by
+    gcongr; exact le_add_of_nonneg_right hδ₀.le
+  have hIoc : toIocMod hp.out a (a + δ) = a + δ :=
+    (toIocMod_eq_self _).2 ⟨lt_add_of_pos_right a hδ₀, hδp.le⟩
+  -- Seen from `a + δ`, the point `a` has the representative `a + p` in `(a + δ, a + δ + p]`.
+  have hIoc' : toIocMod hp.out (a + δ) a = a + p :=
+    (toIocMod_eq_iff _).2 ⟨⟨hδp, hpδ⟩, -1, by rw [neg_one_zsmul, add_neg_cancel_right]⟩
+  obtain ⟨⟨ht₀, ht₁⟩, z, hz⟩ := (toIcoMod_eq_iff hp.out).1 (rfl : toIcoMod hp.out a b = _)
+  set t := toIcoMod hp.out a b
+  -- Seen from `a + δ`, the representative `t ∈ [a, a + p)` of `b` moves up to `t + p` when
+  -- `t < a + δ`, and stays otherwise.
+  have hlow (htδ : t < a + δ) : toIcoMod hp.out (a + δ) b = t + p :=
+    (toIcoMod_eq_iff _).2 ⟨⟨hδp.le.trans (by gcongr), by gcongr⟩, z - 1, by
+        rw [hz, sub_zsmul, one_zsmul]; abel⟩
+  have hhigh (htδ : a + δ ≤ t) : toIcoMod hp.out (a + δ) b = t :=
+    (toIcoMod_eq_iff _).2 ⟨⟨htδ, ht₁.trans_le hpδ⟩, z, hz⟩
+  rw [sbtw_iff_btw_not_btw, btw_coe_iff, btw_coe_iff, hIoc, hIoc', not_le]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun ⟨h₁, h₂⟩ ↦ ⟨h₂.le, ?_⟩⟩
+  · rcases h₁.lt_or_eq with h₁ | h₁
+    · refine ⟨ht₀.lt_of_ne fun h ↦ ?_, h₁⟩
+      rw [hlow h₁, ← h] at h₂
+      exact h₂.false
+    · rw [hhigh h₁.ge] at h₂
+      exact absurd h₂ (not_lt.2 (h₁.le.trans hδp.le))
+  · rw [hlow h₂]
+    gcongr
+
+end QuotientAddGroup

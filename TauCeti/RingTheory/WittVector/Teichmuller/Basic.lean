@@ -8,13 +8,22 @@ module
 public import Mathlib.RingTheory.WittVector.Teichmuller
 
 /-!
-# Multiplication by a Teichmüller representative
+# Basic properties of Teichmüller representatives
 
-Multiplication by `[a]` scales the `i`-th Witt coordinate by `a ^ (p ^ i)`. This formula
-allows denominators in finitely many Witt coordinates to be cleared by one Teichmüller power.
+The Teichmüller representative map `a ↦ [a]` is injective over any commutative ring
+(`WittVector.teichmuller_injective`), and multiplication by `[a]` scales the `i`-th Witt
+coordinate by `a ^ (p ^ i)` (`WittVector.teichmuller_mul_coeff`). This formula allows
+denominators in finitely many Witt coordinates to be cleared by one Teichmüller power.
 
-The proof uses the same passage to rational ghost components and specialization as Mathlib's
-construction of `WittVector.teichmuller`.
+## Main results
+
+* `WittVector.teichmuller_injective`: the Teichmüller representative map `a ↦ [a]` is
+  injective over any commutative ring.
+* `WittVector.teichmuller_mul_coeff`: multiplying by `[a]` scales the `i`-th Witt coordinate
+  by `a ^ (p ^ i)`.
+
+The proof of `teichmuller_mul_coeff` uses the same passage to rational ghost components and
+specialization as Mathlib's construction of `WittVector.teichmuller`.
 -/
 
 public section
@@ -22,6 +31,12 @@ public section
 namespace WittVector
 
 open MvPolynomial
+
+/-- The Teichmüller representative map `a ↦ [a]` is injective over any commutative ring, since
+`[a]₀ = a`. -/
+theorem teichmuller_injective (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] :
+    Function.Injective (teichmuller p : R → WittVector p R) :=
+  fun _ _ h ↦ by simpa using congrArg (·.coeff 0) h
 
 variable {p : ℕ} [Fact p.Prime]
 

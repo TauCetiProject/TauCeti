@@ -196,7 +196,8 @@ theorem gradedExtForget_zero (X Y : GradedModuleCat.{uA} 𝒜) [GradedAlgebra �
   obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective X (((shift 𝒜) ^ j).functor.obj Y)).2 x
   have hf : Ext.linearEquiv₀ (R := k) (Ext.mk₀ f) = f :=
     (Ext.linearEquiv₀ (R := k)).apply_symm_apply f
-  simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap,
     gradedExtZeroForgetEquiv_of, gradedExtForget_of, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀,
     hf, homShiftPowEquiv_apply]
   congr 1
@@ -280,10 +281,7 @@ theorem gradedExtForget_bijective [GradedAlgebra 𝒜] [IsNoetherianRing A]
     have : Module.Finite A (kernelObj π) :=
       inferInstanceAs (Module.Finite A (LinearMap.ker π.hom))
     let S := ShortComplex.mk (kernelι π) π (kernelι_comp π)
-    have hS : S.ShortExact :=
-      { exact := exact_iff.2 (by simpa [S, hom_kernelι] using LinearMap.exact_subtype_ker_map π.hom)
-        mono_f := (mono_iff_injective _).2 (by simp [S, hom_kernelι])
-        epi_g := (epi_iff_surjective _).2 hπ }
+    have hS : S.ShortExact := shortExact_kernelι π hπ
     have : Module.Projective A (free 𝒜 d) := inferInstanceAs (Module.Projective A (⨁ _ : I, A))
     have : Projective S.X₂ := projective_of_module_projective _
     have : Projective (S.map toModuleCat).X₂ :=

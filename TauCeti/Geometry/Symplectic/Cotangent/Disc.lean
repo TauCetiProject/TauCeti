@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Action
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Rigidity
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Holomorphic discs with boundary on an exact cotangent graph

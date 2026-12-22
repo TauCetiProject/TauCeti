@@ -37,6 +37,9 @@ functions.
   (`TauCeti.IsZeroMultiplicity.eventually_rel_dist_lt_of_tendstoLocallyUniformly`). For divisors
   of degree `m`, read as points of the symmetric power `Sym ℂ m`, this is convergence in its
   quotient topology (`TauCeti.IsZeroMultiplicity.tendsto_of_tendstoLocallyUniformly`).
+* **Rouché's theorem for polynomials.** Under the boundary inequality, two complex polynomials
+  have equal root counts in the open disc, including multiplicities
+  (`Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add`).
 
 For the section of a framed degree-`m` plane vortex the divisor has `m` points
 (`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`), so Hurwitz's theorem says that the
@@ -62,7 +65,7 @@ On the circles of radius `ρ` about the points of `D`, `|f|` is bounded below by
 locally uniform convergence makes `‖g i - f‖ < δ` there eventually. Rouché's theorem then puts
 exactly `count z D` points of `E i` in the disc of radius `ρ` about each `z ∈ D`; since the discs
 are disjoint and `E i` has as many points as `D`, no point of `E i` lies outside them
-(`Multiset.rel_of_forall_countP_eq_count_of_card_eq`).
+(`Multiset.rel_iff_forall_countP_eq_count_and_card_eq`).
 
 ## References
 
@@ -193,8 +196,8 @@ theorem eventually_rel_dist_lt_of_tendstoLocallyUniformly {ι : Type*} {l : Filt
       exact ⟨‖f w₀‖, norm_pos_iff.2 (hfK w₀ hw₀), fun w hw ↦ hmin hw⟩
   have hunif := tendstoLocallyUniformly_iff_forall_isCompact.1 hgf K hK
   filter_upwards [hg, hcard, Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with i hgi hci hδi
-  refine (Multiset.rel_of_forall_countP_eq_count_of_card_eq (r := fun a b ↦ dist a b < ρ)
-    (fun b _ a ha a' ha' hab ha'b ↦ ?_) (fun z hz ↦ ?_) hci).mono
+  refine ((Multiset.rel_iff_forall_countP_eq_count_and_card_eq (r := fun a b ↦ dist a b < ρ)
+    fun b _ a ha a' ha' hab ha'b ↦ ?_).2 ⟨fun z hz ↦ ?_, hci⟩).mono
       fun _ _ _ _ h ↦ h.trans_le hρε
   · -- a point is within `ρ` of at most one point of `D`
     exact eq_of_dist_lt_of_dist_lt (hsep a ha a' ha') (by rwa [dist_comm]) (by rwa [dist_comm])
@@ -225,5 +228,26 @@ theorem tendsto_of_tendstoLocallyUniformly {m : ℕ} {ι : Type*} {l : Filter ι
     eventually_rel_dist_lt_of_tendstoLocallyUniformly hf hg (.of_forall fun i ↦ by simp) hgf hε
 
 end IsZeroMultiplicity
+
+/-- **Rouché's theorem for complex polynomials.** If `‖p w - q w‖ < ‖p w‖ + ‖q w‖` on the circle
+of radius `r` about `c`, then `p` and `q` have the same number of roots in the open disc
+`dist z c < r`, counted with multiplicity. For `r ≤ 0` both counts are zero. -/
+theorem _root_.Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add (p : Polynomial ℂ)
+    {q : Polynomial ℂ} {c : ℂ} {r : ℝ}
+    (hlt : ∀ w ∈ sphere c r, ‖p.eval w - q.eval w‖ < ‖p.eval w‖ + ‖q.eval w‖) :
+    (q.roots.countP fun z ↦ dist z c < r) = p.roots.countP fun z ↦ dist z c < r := by
+  rcases lt_or_ge r 0 with hr | hr
+  · have hball : ∀ z, ¬ dist z c < r := fun z hz ↦ (dist_nonneg.trans_lt hz).not_ge hr.le
+    rw [Multiset.countP_eq_zero.2 fun z _ ↦ hball z, Multiset.countP_eq_zero.2 fun z _ ↦ hball z]
+  obtain ⟨w, hw⟩ := (NormedSpace.sphere_nonempty (x := c)).2 hr
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simpa using hlt w hw
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simpa using hlt w hw
+  exact IsZeroMultiplicity.countP_dist_lt_eq_of_norm_sub_lt_add
+    (by simpa only [Polynomial.count_roots] using isZeroMultiplicity_eval_rootMultiplicity hp)
+    (by simpa only [Polynomial.count_roots] using isZeroMultiplicity_eval_rootMultiplicity hq) hlt
 
 end TauCeti

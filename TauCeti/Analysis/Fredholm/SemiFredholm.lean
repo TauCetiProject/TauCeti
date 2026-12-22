@@ -42,12 +42,18 @@ connected family of such operators Fredholmness and the index propagate from a s
   `‖m‖² = re ⟪S x - T x, m⟫ ≤ 2 C ‖S - T‖ ‖m‖²`, so it vanishes when `2 C ‖S - T‖ < 1`. Hence
   `(range T)ᗮ` injects into `F ⧸ S X`, which is finite-dimensional when `S` is Fredholm since
   `range S = S X + S (ker T)`. So `range T` has finite codimension and `T` is Fredholm.
+* **Fredholmness from the orthogonal complement.** Into a Hilbert space, an operator with closed
+  range and finite-dimensional kernel is Fredholm once the orthogonal complement of its range is
+  finite-dimensional, as the cokernel is isomorphic to that complement
+  (`ContinuousLinearMap.IsFredholm.of_finite_ker_of_isClosed_range_of_finite_orthogonal`).
 * **Connected families.** Along a family `T x` of operators with closed range and
   finite-dimensional kernel, continuous on a preconnected set `s`, Fredholmness is constant on
   `s`: if one member is Fredholm, every member is
   (`ContinuousOn.isFredholm_of_isPreconnected`), since by the previous point the Fredholm members
   form a relatively clopen subset of `s`. The index, locally constant on Fredholm operators, is
-  then constant on `s` as well (`ContinuousOn.index_eq_of_isPreconnected`).
+  then constant on `s` as well (`ContinuousOn.index_eq_of_isPreconnected`). Over a preconnected
+  parameter space, any two members are thus Fredholm together
+  (`Continuous.isFredholm_iff_of_preconnectedSpace`).
 
 With the connected-family statement, the Fredholm property of an elliptic operator can be
 obtained from semi-Fredholm estimates without proving the regularity of weak cokernel elements:
@@ -146,6 +152,16 @@ section Hilbert
 
 variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
+/-- **Fredholm operators into a Hilbert space.** An operator into a Hilbert space with
+finite-dimensional kernel and closed range is Fredholm as soon as the orthogonal complement of its
+range is finite-dimensional: the cokernel is isomorphic to that complement. -/
+theorem IsFredholm.of_finite_ker_of_isClosed_range_of_finite_orthogonal (T : E →L[𝕜] F)
+    (hker : FiniteDimensional 𝕜 T.ker) (hrange : IsClosed (T.range : Set F))
+    (horth : FiniteDimensional 𝕜 T.rangeᗮ) : IsFredholm T := by
+  have : CompleteSpace T.range := hrange.completeSpace_coe
+  exact .of_finite_ker_coker T hker
+    (Module.Finite.equiv (Submodule.quotientEquivOfIsCompl _ _ T.range.isCompl_orthogonal).symm)
+
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- The image under `S` of the complement `ker P` of `ker T` meets the orthogonal complement of
 `range T` only in `0`, when `S` is close to `T`. -/
@@ -198,12 +214,8 @@ theorem eventually_nhds_isFredholm_iff {T : E →L[𝕜] F} [FiniteDimensional �
     refine Subtype.ext (eq_zero_of_mem_orthogonal_range_of_mem_map hS
         (fun x hx ↦ ?_) m.property hmM)
     simpa [hx] using hSx x
-  have : FiniteDimensional 𝕜 T.rangeᗮ := Module.Finite.of_injective _ hinj
-  have : CompleteSpace T.range := hrange.completeSpace_coe
-  have hcoker : FiniteDimensional 𝕜 (F ⧸ T.range) :=
-    Module.Finite.equiv
-      (Submodule.quotientEquivOfIsCompl _ _ T.range.isCompl_orthogonal).symm
-  exact IsFredholm.of_finite_ker_coker T inferInstance hcoker
+  exact .of_finite_ker_of_isClosed_range_of_finite_orthogonal T inferInstance hrange
+    (Module.Finite.of_injective _ hinj)
 
 end Hilbert
 
@@ -229,5 +241,21 @@ theorem ContinuousOn.isFredholm_of_isPreconnected {𝕜 E F X : Type*} [RCLike �
     filter_upwards [(hT y hy).eventually (eventually_nhds_isFredholm_iff (hrange y hy))] with z hz
     simp [hz]
   simpa [h₀] using hs.constant hφ hx hx₀
+
+open ContinuousLinearMap in
+/-- **Fredholmness over a preconnected parameter space.** Let `T x` be operators from a Banach
+space to a Hilbert space with closed range and finite-dimensional kernel, depending continuously on
+`x` in a preconnected space. Then `T x` is Fredholm if and only if `T y` is. By
+`Continuous.index_eq_of_preconnectedSpace` they then have the same index. -/
+theorem Continuous.isFredholm_iff_of_preconnectedSpace {𝕜 E F X : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] [TopologicalSpace X]
+    [PreconnectedSpace X] {T : X → E →L[𝕜] F} (hT : Continuous T)
+    (hker : ∀ x, FiniteDimensional 𝕜 (T x).ker) (hrange : ∀ x, IsClosed ((T x).range : Set F))
+    (x y : X) : IsFredholm (T x) ↔ IsFredholm (T y) :=
+  have h (x y : X) (hx : IsFredholm (T x)) : IsFredholm (T y) :=
+    hT.continuousOn.isFredholm_of_isPreconnected (fun x _ ↦ hker x) (fun x _ ↦ hrange x)
+      isPreconnected_univ (Set.mem_univ x) hx (Set.mem_univ y)
+  ⟨h x y, h y x⟩
 
 end

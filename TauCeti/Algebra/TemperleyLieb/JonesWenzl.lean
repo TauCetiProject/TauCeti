@@ -39,6 +39,8 @@ left and one on the right, are therefore equal.
 
 * `TauCeti.TemperleyLieb.jonesWenzl_add_two`: Wenzl's quadratic recursion.
 * `TauCeti.TemperleyLieb.aug_jonesWenzl`: the augmentation of `f_n` is `1`.
+* `TauCeti.TemperleyLieb.mapRingHom_jonesWenzl`: a coefficient change along a ring homomorphism
+  reflecting units carries `f_n` to `f_n`.
 * `TauCeti.TemperleyLieb.star_jonesWenzl`: for a self-adjoint loop value, `f_n` is fixed by the
   analytic adjoint.
 * `TauCeti.TemperleyLieb.isIdempotentElem_jonesWenzl`, `TauCeti.TemperleyLieb.e_mul_jonesWenzl`,
@@ -154,6 +156,18 @@ theorem aug_jonesWenzl : ∀ n, aug (jonesWenzl δ n) = 1
   | 0 => by simp
   | 1 => by simp
   | m + 2 => by simp [jonesWenzl_add_two, aug_jonesWenzl (m + 1)]
+
+/-- The coefficient change along a ring homomorphism `φ` that reflects units carries the
+Jones–Wenzl projection at `δ` to the Jones–Wenzl projection at `δ' = φ δ`, with no invertibility
+assumption on the quantum integers. Reflecting units makes `φ` commute with `Ring.inverse`. -/
+@[simp]
+theorem mapRingHom_jonesWenzl {S : Type*} [CommRing S] {δ' : S} (φ : R →+* S) [IsLocalHom φ]
+    (hδ : φ δ = δ') : ∀ n : ℕ, mapRingHom n φ hδ (jonesWenzl δ n) = jonesWenzl δ' n
+  | 0 => by simp
+  | 1 => by simp
+  | m + 2 => by
+    have hq (k : ℕ) : φ (qInt R δ k) = qInt S δ' k := by rw [← hδ, RingHom.map_qInt]
+    simp [jonesWenzl_add_two, mapRingHom_jonesWenzl φ hδ (m + 1), map_ringInverse φ, hq]
 
 section Star
 

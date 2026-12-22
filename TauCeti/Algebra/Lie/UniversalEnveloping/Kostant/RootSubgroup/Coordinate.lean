@@ -121,7 +121,7 @@ theorem repr_kostantRootSubgroupPoints_baseChange {A : Type*} [CommRing A]
               e h ρ hM i k hv) (b s)) r •
           Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv f) ^ k := by
   rw [Module.Basis.baseChange_apply, kostantRootSubgroupPoints_tmul, map_sum,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Module.Basis.baseChange_repr_tmul, mul_one]
 
@@ -179,9 +179,9 @@ theorem kostantRootSubgroupMatrix_eq_sum {A : Type*} [CommRing A]
   intro k hk
   rw [Matrix.smul_apply, Matrix.map_apply, haction k (Finset.mem_range.1 hk) s,
     map_sum]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, map_zsmul, Module.Basis.repr_self,
+  simp only [FunLike.coe_sum, Finset.sum_apply, map_zsmul, Module.Basis.repr_self,
     Finsupp.smul_single, Finsupp.single_apply, smul_eq_mul, mul_one]
-  rw [Finset.sum_ite_eq' Finset.univ r fun x => X k x s]
+  rw [Finset.sum_ite_eq Finset.univ r fun x => X k x s]
   simp [mul_comm]
 
 section Naturality

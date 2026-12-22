@@ -66,6 +66,59 @@ theorem mem_openStarRealization_iff_mem_support {v : ι} {x : Realization K} :
 theorem isOpen_openStarRealization (v : ι) : IsOpen (K.openStarRealization v) :=
   isOpen_lt continuous_const ((continuous_apply v).comp (continuous_realization_coe K))
 
+/-- A point lies in the open stars of all vertices of `σ` exactly when its carrier contains
+`σ`. -/
+theorem mem_biInter_openStarRealization_iff {σ : Finset ι} {x : Realization K} :
+    x ∈ ⋂ v ∈ σ, K.openStarRealization v ↔ σ ⊆ x.val.support := by
+  simp only [mem_iInter₂, mem_openStarRealization_iff_mem_support, Finset.subset_iff]
+
+/-- The intersection of the open stars of the vertices of a finite set is open. -/
+theorem isOpen_biInter_openStarRealization (σ : Finset ι) :
+    IsOpen (⋂ v ∈ σ, K.openStarRealization v) :=
+  isOpen_biInter_finset fun v _ => K.isOpen_openStarRealization v
+
+/-- The points all of whose coordinates outside a finite set `s` are smaller than `ε` form an
+open subset of the realization. -/
+theorem isOpen_setOf_forall_notMem_lt (s : Finset ι) (ε : ℝ) :
+    IsOpen {y : Realization K | ∀ v ∉ s, y.val v < ε} := by
+  classical
+  rcases le_or_gt ε 0 with hε | hε
+  · -- Coordinates are nonnegative, so the condition does not depend on the point.
+    convert isOpen_const (p := ∀ v, v ∈ s) using 1
+    ext y
+    refine ⟨fun h v ↦ by_contra fun hv ↦ ?_, fun h v hv ↦ absurd (h v) hv⟩
+    linarith [h v hv, Realization.nonneg K y v]
+  rw [← isClosed_compl_iff, isClosed_iff_faceInclusion]
+  intro σ
+  -- Over the closed simplex of `σ`, only the finitely many vertices of `σ` outside `s` matter.
+  have heq : faceInclusion K σ ⁻¹' {y : Realization K | ∀ v ∉ s, y.val v < ε}ᶜ =
+      ⋃ w ∈ σ.val \ s, {z | ε ≤ (faceInclusion K σ z).val w} := by
+    ext z
+    simp only [mem_preimage, mem_compl_iff, mem_ofPred_eq, not_forall, not_lt, mem_iUnion,
+      exists_prop, Finset.mem_sdiff]
+    constructor
+    · rintro ⟨w, hw, hle⟩
+      refine ⟨w, ⟨?_, hw⟩, hle⟩
+      by_contra hwσ
+      have hz : (faceInclusion K σ z).val w = 0 := by
+        rw [faceInclusion_val]
+        exact Finsupp.notMem_support_iff.mp fun h ↦ hwσ (StandardSimplex.support_subset z h)
+      linarith
+    · rintro ⟨w, ⟨-, hw⟩, hle⟩
+      exact ⟨w, hw, hle⟩
+  rw [heq]
+  exact isClosed_biUnion_finset fun w _ ↦ isClosed_le continuous_const
+    ((continuous_apply w).comp ((continuous_realization_coe K).comp (continuous_faceInclusion K σ)))
+
+/-- The open simplex of a maximal face, the points whose carrier is that face, is open: by
+maximality it is the intersection of the open stars of the vertices of the face. -/
+theorem isOpen_setOf_support_eq_of_maximal {σ : Finset ι} (hσ : Maximal (· ∈ K) σ) :
+    IsOpen {x : Realization K | x.val.support = σ} := by
+  convert K.isOpen_biInter_openStarRealization σ using 1
+  ext x
+  rw [mem_biInter_openStarRealization_iff]
+  exact ⟨fun h => h.ge, fun h => (hσ.2 (support_mem K x) h).antisymm h⟩
+
 /-- Every realization point belongs to an open vertex star. -/
 theorem exists_mem_openStarRealization (x : Realization K) :
     ∃ v, x ∈ K.openStarRealization v := by
@@ -118,13 +171,10 @@ theorem mem_closedStarRealization_iff {σ : Finset ι} {x : Realization K} :
 finite vertex set. In particular this applies to the face barycentre. -/
 theorem closedStarRealization_mem_nhds {σ : Finset ι} {x : Realization K}
     (hx : σ ⊆ x.val.support) : K.closedStarRealization σ ∈ 𝓝 x := by
-  have hopen := isOpen_biInter_finset fun i (_ : i ∈ σ) => K.isOpen_openStarRealization i
-  have hmem : x ∈ ⋂ i ∈ σ, K.openStarRealization i :=
-    mem_iInter₂.mpr fun i hi => K.mem_openStarRealization_iff_mem_support.mpr (hx hi)
-  refine Filter.mem_of_superset (hopen.mem_nhds hmem) fun y hy => ?_
-  have hsub : σ ⊆ y.val.support := fun i hi =>
-    K.mem_openStarRealization_iff_mem_support.mp (mem_iInter₂.mp hy i hi)
-  rw [mem_closedStarRealization_iff, Finset.union_eq_left.mpr hsub]
+  refine Filter.mem_of_superset ((K.isOpen_biInter_openStarRealization σ).mem_nhds
+    (K.mem_biInter_openStarRealization_iff.mpr hx)) fun y hy => ?_
+  rw [mem_closedStarRealization_iff,
+    Finset.union_eq_left.mpr (K.mem_biInter_openStarRealization_iff.mp hy)]
   exact support_mem K y
 
 variable (v : ι)
@@ -275,6 +325,12 @@ theorem starLinkProjection_apply (x : puncturedClosedStar K v) (w : ι) :
       if w = v then 0 else (1 - x.val.val v)⁻¹ * x.val.val w :=
   normalizedLinkCoordinates_apply K v x w
 
+/-- The carrier of the radial projection is the carrier of the point with the apex removed. -/
+@[simp]
+theorem support_starLinkProjection (x : puncturedClosedStar K v) :
+    (starLinkProjection K v x).val.val.support = x.val.val.support.erase v :=
+  normalizedLinkCoordinates_support K v x
+
 /-- Move from a link point towards the apex, with apex coordinate `t < 1`. -/
 def starRay (y : geometricLink K v) (t : Ico (0 : ℝ) 1) : puncturedClosedStar K v := by
   classical
@@ -309,7 +365,7 @@ def starRay (y : geometricLink K v) (t : Ico (0 : ℝ) 1) : puncturedClosedStar 
 @[simp]
 theorem starRay_apply (y : geometricLink K v) (t : Ico (0 : ℝ) 1) (w : ι) :
     (starRay K v y t).val.val w = (1 - t.val) * y.val.val w + if v = w then t.val else 0 := by
-  simp [starRay, Finsupp.single_apply]
+  simp [starRay, Finsupp.single_apply, eq_comm]
 
 /-- Radial projection recovers the link point of a ray. -/
 @[simp]
@@ -450,13 +506,11 @@ theorem continuous_starRay
       (continuous_subtypeVal.comp continuous_fst))
   have ht : Continuous (fun p : geometricLink K v × Ico (0 : ℝ) 1 => (p.2 : ℝ)) :=
     continuous_subtypeVal.comp continuous_snd
-  simp only [Function.comp_apply, Finsupp.add_apply, Finsupp.smul_apply,
+  simp only [Function.comp_apply, add_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
-  by_cases h : v = w
-  · simp only [h, ↓reduceIte]
-    exact ((continuous_const.sub ht).mul hc).add ht
-  · simp only [h, ↓reduceIte]
-    exact ((continuous_const.sub ht).mul hc).add continuous_const
+  split_ifs
+  · exact ((continuous_const.sub ht).mul hc).add ht
+  · exact ((continuous_const.sub ht).mul hc).add continuous_const
 
 /-- A vertex star with its apex removed is homeomorphic to its geometric link cross `[0, 1)`,
 provided the realization has its coordinate topology. The homeomorphism uses radial barycentric
@@ -500,14 +554,11 @@ theorem setOf_support_mem_closedStar_mem_nhds (K : PreAbstractSimplicialComplex 
     {x : {x : Realization A // x.val.support ∈ K}} (hx : σ ⊆ x.val.val.support) :
     {y : {x : Realization A // x.val.support ∈ K} |
       y.val.val.support ∈ closedStar K σ} ∈ 𝓝 x := by
-  have hopen := (isOpen_biInter_finset fun i (_ : i ∈ σ) =>
-    A.isOpen_openStarRealization i).preimage
-      (continuous_subtypeVal (p := fun x : Realization A => x.val.support ∈ K))
-  have hmem : x.val ∈ ⋂ i ∈ σ, A.openStarRealization i :=
-    mem_iInter₂.mpr fun i hi => A.mem_openStarRealization_iff_mem_support.mpr (hx hi)
-  refine Filter.mem_of_superset (hopen.mem_nhds hmem) fun y hy => ?_
-  have hsub : σ ⊆ y.val.val.support := fun i hi =>
-    A.mem_openStarRealization_iff_mem_support.mp (mem_iInter₂.mp hy i hi)
+  have hopen := (A.isOpen_biInter_openStarRealization σ).preimage
+    (continuous_subtypeVal (p := fun x : Realization A => x.val.support ∈ K))
+  refine Filter.mem_of_superset
+    (hopen.mem_nhds (A.mem_biInter_openStarRealization_iff.mpr hx)) fun y hy => ?_
+  have hsub : σ ⊆ y.val.val.support := A.mem_biInter_openStarRealization_iff.mp hy
   exact mem_closedStar.mpr ⟨y.property,
       by simpa only [Finset.union_eq_left.mpr hsub] using y.property⟩
 

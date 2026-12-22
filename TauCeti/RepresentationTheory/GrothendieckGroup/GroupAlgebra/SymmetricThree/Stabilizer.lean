@@ -63,7 +63,7 @@ noncomputable def symmetricThreeStabilizerSimpleClassBasis :
       (Representation.char_iso (Representation.equivOfAsModuleLinearEquiv e')) t
     have hone : (1 : k) = -1 := by
       simpa only [Representation.char_ofLinearCharacter,
-        MonoidHom.one_apply, Units.val_one, hχ, Units.val_neg] using h
+        one_apply, Units.val_one, hχ, Units.val_neg] using h
     have htwo : (2 : k) = 0 := by linear_combination hone
     exact NeZero.ne (2 : k) htwo
   have hpair : Pairwise fun b c ↦ IsEmpty ((S b : Type u) ≃ₗ[k[H]] S c) := by

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # Singular homology with universe-lifted ring coefficients
@@ -32,6 +34,12 @@ homology group vanishes if and only if the other does (`TopCat.isZero_singularHo
 When `R = ℤ : Type 0`, `max 0 u` is definitionally `u`, so these declarations apply directly to
 `X : TopCat.{u}` with coefficients in `ModuleCat.of ℤ (ULift.{u} ℤ)`.
 
+In the lowest universe the `ℤ`-module `ULift ℤ`, the coefficients of fundamental classes, is
+isomorphic to `ℤ` itself (`TauCeti.uliftIntIso`), so singular homology with either coefficients is
+the same, naturally in the space (`TauCeti.uliftIntHomologyIso`). This isomorphism carries the
+multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSelfIso`) to the left unitor of
+`ℤ`.
+
 ## Main declarations
 
 * `TopCat.singularHomologyUliftIso`: `Hₙ(X; ModuleCat.of R (ULift.{u} R))` is isomorphic to the
@@ -39,6 +47,14 @@ When `R = ℤ : Type 0`, `max 0 u` is definitionally `u`, so these declarations 
 * `TopCat.singularHomologyUliftAddEquiv`: the induced natural additive equivalence with the
   homology of `TauCeti.singularChains (ULift.{u} R)`.
 * `TopCat.isZero_singularHomology_ulift_iff`: vanishing equivalence between the two models.
+* `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ` is singular
+  homology with coefficients in `ℤ`.
+* `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
+  carries the multiplication of `ULift ℤ` to the multiplication of `ℤ`, and
+  `TauCeti.uliftIntIso_inv_comp_uliftTensorSelfIso_inv` carries the diagonal `n ↦ 1 ⊗ n` of
+  `ULift ℤ` to the inverse left unitor of `ℤ`.
+* `TauCeti.uliftIntHomologyIso_hom_singularHomology₀Section`: reading coefficients `ULift ℤ` as
+  `ℤ` sends the weighted class of a point to the weighted class of the point.
 
 ## References
 
@@ -195,5 +211,105 @@ theorem singularHomologyUliftAddEquiv_symm_naturality (R : Type v) [Ring R]
   ConcreteCategory.congr_hom (singularHomologyUliftIso_inv_naturality R f n) c
 
 end TopCat
+
+namespace TauCeti
+
+/-! ### Integer coefficients
+
+Fundamental classes have coefficients in the `ℤ`-module `ULift ℤ`. Constructions with coefficients
+in a ring `R` regarded as an `R`-module, such as homology twisted by a local system of
+`R`-modules, take `R = ℤ` itself; the two coefficient modules give naturally isomorphic singular
+homology. -/
+
+/-- The integers and their lift to a universe, as isomorphic `ℤ`-modules. -/
+def uliftIntIso : ModuleCat.of ℤ (ULift.{0} ℤ) ≅ ModuleCat.of ℤ ℤ :=
+  ULift.moduleEquiv.toModuleIso
+
+/-- The isomorphism `ULift ℤ ≅ ℤ` forgets the lift. -/
+@[simp]
+theorem uliftIntIso_hom_apply (x : ULift.{0} ℤ) : uliftIntIso.hom.hom x = x.down :=
+  (rfl)
+
+/-- The inverse of the isomorphism `ULift ℤ ≅ ℤ` lifts an integer. -/
+@[simp]
+theorem uliftIntIso_inv_apply (x : ℤ) : uliftIntIso.inv.hom x = ULift.up x :=
+  (rfl)
+
+open MonoidalCategory in
+/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
+lift. -/
+@[reassoc]
+theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
+    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
+      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ConcreteCategory.comp_apply]
+  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
+  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
+  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
+    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
+  exact smul_eq_mul _ _
+
+open MonoidalCategory in
+/-- The diagonal `n ↦ 1 ⊗ n` of `ULift ℤ`, read on `ℤ` through `ℤ ≅ ULift ℤ`, is the inverse of the
+left unitor of `ℤ`. This is `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom` with both
+sides inverted. -/
+@[reassoc]
+theorem uliftIntIso_inv_comp_uliftTensorSelfIso_inv :
+    uliftIntIso.inv ≫ (ModuleCat.uliftTensorSelfIso ℤ).inv =
+      (λ_ (ModuleCat.of ℤ ℤ)).inv ≫ (uliftIntIso.inv ⊗ₘ uliftIntIso.inv) :=
+  (congrArg Iso.inv (Iso.ext (α := tensorIso uliftIntIso uliftIntIso ≪≫ λ_ (ModuleCat.of ℤ ℤ))
+    (β := ModuleCat.uliftTensorSelfIso ℤ ≪≫ uliftIntIso)
+    tensorHom_uliftIntIso_hom_comp_leftUnitor_hom)).symm
+
+/-- Singular homology with coefficients in `ULift ℤ` is singular homology with coefficients in
+`ℤ`, naturally in the space. -/
+def uliftIntHomologyIso (X : TopCat.{0}) (k : ℕ) :
+    (TopCat.toSSet.obj X).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≅
+      (TopCat.toSSet.obj X).homology (ModuleCat.of ℤ ℤ) k :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).mapIso uliftIntIso).app X
+
+/-- The identification of singular homology with coefficients in `ULift ℤ` and in `ℤ` is the map
+induced on homology by the coefficient isomorphism `uliftIntIso`. -/
+theorem uliftIntHomologyIso_hom (X : TopCat.{0}) (k : ℕ) :
+    (uliftIntHomologyIso X k).hom =
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).app X :=
+  (rfl)
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by continuous
+maps. -/
+@[reassoc]
+theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) :
+    SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫
+        (uliftIntHomologyIso Y k).hom =
+      (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
+
+/-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
+corresponding class with coefficients `ℤ`. -/
+theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)
+    (k : ℕ) (x : (TopCat.toSSet.obj X).homology (C := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) k) :
+    (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k).hom x = 0 ↔
+      (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k).hom
+        ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
+  rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
+
+/-- **Changing coefficients from `ULift ℤ` to `ℤ` keeps the class of a point.** The identification
+`H₀(X; ULift ℤ) ≅ H₀(X; ℤ)` sends the class of `z` weighted by `r` to the class of `z` weighted by
+the integer `r.down`. -/
+@[simp]
+theorem uliftIntHomologyIso_hom_singularHomology₀Section (X : TopCat.{0}) (z : X)
+    (r : ULift.{0} ℤ) :
+    (uliftIntHomologyIso X 0).hom
+        (singularHomology₀Section (ModuleCat.of ℤ (ULift.{0} ℤ)) z r) =
+      singularHomology₀Section (ModuleCat.of ℤ ℤ) z r.down := by
+  rw [uliftIntHomologyIso_hom]
+  refine (congr(($(singularHomology₀Section_coefficient_naturality uliftIntIso.hom z)).hom
+    r)).trans ?_
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntIso_hom_apply]
+
+end TauCeti
 
 end

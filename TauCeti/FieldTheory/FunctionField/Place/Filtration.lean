@@ -262,8 +262,7 @@ Defining the map needs nothing beyond `hs`; it is only its kernel and its surjec
 at `s = 0`, so those carry the nonvanishing hypothesis. -/
 noncomputable def filtrationResidue (hs : P.ord s = -a) :
     P.filtration a →ₗ[k] P.ResidueField where
-  toFun z := IsScalarTower.toAlgHom k P.integers P.ResidueField
-    ⟨s * (z : F), mul_mem_integers_of_mem_filtration hs z.property⟩
+  toFun z := P.eval ⟨s * (z : F), mul_mem_integers_of_mem_filtration hs z.property⟩
   map_add' z w := by
     rw [← map_add]
     exact congrArg _ (Subtype.ext (by push_cast; ring))
@@ -274,9 +273,9 @@ noncomputable def filtrationResidue (hs : P.ord s = -a) :
 @[simp]
 theorem filtrationResidue_apply (hs : P.ord s = -a) (z : P.filtration a) :
     filtrationResidue hs z =
-      IsLocalRing.residue P.integers ⟨s * (z : F), mul_mem_integers_of_mem_filtration hs z.property⟩
-          :=
-  (rfl)
+      IsLocalRing.residue P.integers
+        ⟨s * (z : F), mul_mem_integers_of_mem_filtration hs z.property⟩ :=
+  P.eval_apply _
 
 /-- The evaluation `z ↦ (s · z)(P)` vanishes exactly on the next step of the filtration. -/
 theorem filtrationResidue_eq_zero_iff (hs : P.ord s = -a) (hs0 : s ≠ 0) (z : P.filtration a) :

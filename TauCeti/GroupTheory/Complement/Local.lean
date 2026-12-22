@@ -24,7 +24,16 @@ subgroup containing `N` restricts both projections, and on `⊤` the local decom
 projections agree with Mathlib's global complement decomposition. For `N` normal in `G`,
 conjugating a local complement `K` of `N` in `H` by `g` gives a local complement of `N` in
 `g H g⁻¹` whose left projection is `x ↦ g • c (g⁻¹ * x * g)`, where `c` is the left projection
-along `K` and `G` acts on `N` by conjugation.
+along `K` and `G` acts on `N` by conjugation. Every conjugate of a global complement `K` of `N`
+is already a conjugate of `K` by an element of `N`.
+
+A global complement `K` of `N` also restricts to a complement of `N.subgroupOf L` in any subgroup
+`L ≥ K` (`Subgroup.IsComplement'.subgroupOf_of_le`). If the order of `N` is coprime to its
+index, so is the order of `N ⊓ L` to its index in such an `L`
+(`Subgroup.IsComplement'.coprime_card_subgroupOf_of_le`, through
+`Subgroup.coprime_card_subgroupOf_of_index_eq`). The complement `K` is also carried to a complement
+by a surjective homomorphism whose kernel lies in `N` or in `K`
+(`Subgroup.IsComplement'.map_of_ker_le_left`, `Subgroup.IsComplement'.map_of_ker_le_right`).
 
 These constructions reuse Mathlib's `Subgroup.IsComplement.equiv` for global complements.
 Restriction of a complement to an intermediate subgroup uses Dedekind's modular law, and local
@@ -149,6 +158,13 @@ theorem IsComplement'.conj_smul [N.Normal] {D : Subgroup G} (h : N.IsComplement'
   rw [← isLocalComplement_top_iff] at h ⊢
   simpa only [conj_smul_eq_self_of_mem (mem_top g)] using h.conj_smul g
 
+/-- Every conjugate of a complement `H` of `N` is conjugate to `H` by an element of `N`, since
+`G = N H`. -/
+theorem IsComplement'.exists_mem_conj_smul_eq_conj_smul (hH : N.IsComplement' H) (g : G) :
+    ∃ n ∈ N, MulAut.conj n • H = MulAut.conj g • H := by
+  obtain ⟨⟨n, h⟩, rfl⟩ := hH.surjective g
+  exact ⟨n, n.property, by rw [map_mul, mul_smul, conj_smul_eq_self_of_mem h.property]⟩
+
 /-- A global complement restricts to a local complement in every intermediate subgroup. -/
 theorem IsComplement'.isLocalComplement_inf (h : N.IsComplement' K) (hNH : N ≤ H) :
     N.IsLocalComplement (K ⊓ H) H := by
@@ -162,6 +178,38 @@ theorem IsComplement'.isLocalComplement_inf (h : N.IsComplement' K) (hNH : N ≤
     rw [← hnk]
     exact (N ⊔ K ⊓ H).mul_mem (mem_sup_left n.property)
       (mem_sup_right ⟨k.property, hkH⟩)
+
+/-- A complement `K` of `N` contained in a subgroup `L` is, inside `L`, a complement of
+`N ⊓ L`. -/
+theorem IsComplement'.subgroupOf_of_le (hK : N.IsComplement' K) (hKL : K ≤ L) :
+    (N.subgroupOf L).IsComplement' (K.subgroupOf L) := by
+  refine isComplement'_of_disjoint_and_mul_eq_univ ?_ (Set.eq_univ_of_forall fun x => ?_)
+  · exact disjoint_def.mpr fun hxN hxK => Subtype.ext (disjoint_def.mp hK.disjoint hxN hxK)
+  -- Write `x = n k` in `G`; then `k ∈ L`, hence also `n = x k⁻¹ ∈ L`.
+  obtain ⟨⟨n, k⟩, hnk⟩ := hK.surjective x
+  have hkL : (k : G) ∈ L := hKL k.property
+  have hnL : (n : G) ∈ L := by
+    simpa [← hnk] using L.mul_mem x.property (L.inv_mem hkL)
+  exact Set.mem_mul.mpr ⟨⟨n, hnL⟩, n.property, ⟨k, hkL⟩, k.property, Subtype.ext hnk⟩
+
+/-- If `N ⊓ L` has the same index in `L` as `N` has in `G`, its order is coprime to that index as
+soon as the order of `N` is, because it divides the order of `N`. -/
+theorem coprime_card_subgroupOf_of_index_eq (hcop : Nat.Coprime (Nat.card N) N.index)
+    (hindex : (N.subgroupOf L).index = N.index) :
+    Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index := by
+  rw [hindex]
+  refine hcop.coprime_dvd_left ?_
+  rw [← card_map_of_injective L.subtype_injective, subgroupOf_map_subtype]
+  exact card_dvd_of_le inf_le_left
+
+/-- If the order of `N` is coprime to its index and a complement `K` of `N` lies in `L`, then
+inside `L` the order of `N ⊓ L` is coprime to its index, which is the order of `K`. -/
+theorem IsComplement'.coprime_card_subgroupOf_of_le (hcop : Nat.Coprime (Nat.card N) N.index)
+    (hK : N.IsComplement' K) (hKL : K ≤ L) :
+    Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index :=
+  coprime_card_subgroupOf_of_index_eq hcop <| by
+    rw [(hK.subgroupOf_of_le hKL).symm.index_eq_card,
+      Nat.card_congr (subgroupOfEquivOfLe hKL).toEquiv, hK.symm.index_eq_card]
 
 /-- A complement of the image of a subgroup pulls back along an injective homomorphism. -/
 theorem IsComplement'.of_map {f : G →* G'} {D : Subgroup G'}
@@ -181,6 +229,27 @@ theorem IsComplement'.of_map {f : G →* G'} {D : Subgroup G'}
       rw [map_mul, map_inv, he, ← hd, inv_mul_cancel_left]
     refine ⟨n, hn, n⁻¹ * x, ?_, by simp⟩
     exact mem_comap.mpr (hfd.symm ▸ d.property)
+
+/-- A surjective homomorphism whose kernel lies in `N` carries complements of `N` to complements
+of the image of `N`. -/
+theorem IsComplement'.map_of_ker_le_left (h : N.IsComplement' K) {f : G →* G'}
+    (hf : Function.Surjective f) (hker : f.ker ≤ N) :
+    (N.map f).IsComplement' (K.map f) := by
+  refine isComplement'_of_disjoint_and_mul_eq_univ ?_ ?_
+  · rw [disjoint_def]
+    rintro _ ⟨n, hn, rfl⟩ ⟨k, hk, hkn⟩
+    have hkN : k ∈ N := by
+      have : n⁻¹ * k ∈ f.ker := by simp [MonoidHom.mem_ker, hkn]
+      simpa using N.mul_mem hn (hker this)
+    rw [← hkn, disjoint_def.mp h.disjoint hkN hk, map_one]
+  · rw [coe_map, coe_map, ← Set.image_mul, h.mul_eq, Set.image_univ_of_surjective hf]
+
+/-- A surjective homomorphism whose kernel lies in `K` carries complements `K` of `N` to
+complements of the image of `N`. -/
+theorem IsComplement'.map_of_ker_le_right (h : N.IsComplement' K) {f : G →* G'}
+    (hf : Function.Surjective f) (hker : f.ker ≤ K) :
+    (N.map f).IsComplement' (K.map f) :=
+  (h.symm.map_of_ker_le_left hf hker).symm
 
 /-- A local complement of the image of a subgroup in the image of an ambient subgroup pulls back
 along an injective homomorphism. -/

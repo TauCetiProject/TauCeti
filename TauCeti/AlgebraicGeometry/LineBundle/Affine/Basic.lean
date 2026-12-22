@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Dual
 public import TauCeti.RingTheory.PicardGroup.RankOne
+import TauCeti.AlgebraicGeometry.Modules.Localization
 
 /-!
 # Invertible sheaves on an affine scheme
@@ -91,6 +92,14 @@ instance invertible_moduleSpecΓ_of {R₀ : Type u} [CommRing R₀]
     (L : InvertibleSheaf (Spec (.of R₀))) :
     Module.Invertible R₀ ((moduleSpecΓFunctor (R := .of R₀)).obj L.obj) :=
   invertible_moduleSpecΓ L
+
+/-- The sections of a line bundle over an affine open form an invertible module. -/
+theorem invertible_sections_of_isAffineOpen {X : Scheme.{u}} (L : InvertibleSheaf X)
+    {U : X.Opens} (hU : IsAffineOpen U) : Module.Invertible Γ(X, U) Γ(L.obj, U) := by
+  let L' : InvertibleSheaf (Spec Γ(X, U)) := ⟨L.obj.restrict hU.fromSpec, inferInstance⟩
+  let : Module.Invertible Γ(X, U) Γ(L.obj.restrict hU.fromSpec, ⊤) :=
+    invertible_moduleSpecΓ L'
+  exact Module.Invertible.congr (L.obj.fromSpecSectionsEquiv hU).symm
 
 end InvertibleSheaf
 

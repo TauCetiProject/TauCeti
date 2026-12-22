@@ -44,7 +44,7 @@ theorem signedInChartAt_fun_smul_manifoldAreaForm (f : ℂ → ℝ)
     simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
       PartialEquiv.refl_coe, id_eq]
   simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_eq, Units.val_one,
-    Int.cast_one, one_mul, he, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+    Int.cast_one, one_mul, he, smul_apply, smul_eq_mul] using
     RoughForm.signedInChartAt_apply_of_mem_source
       (I := 𝓘(ℝ, ℂ)) (fun x ↦ f x • manifoldAreaForm x) b c (fun _ ↦ 1) hz
 
@@ -89,7 +89,7 @@ theorem _root_.HasCompactSupport.integrableTopForm_fun_smul_manifoldAreaForm {f 
     rw [heq]
     have he := Complex.basisOneI.integrable_apply_basis_iff b
       (fun z ↦ f z • Complex.orientation.volumeFormL)
-    simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    simp only [smul_apply, smul_eq_mul,
       Complex.coe_basisOneI, Complex.orientation_volumeFormL_one_I, mul_one,
       Complex.addHaar_basisOneI] at he
     exact he.mpr hf

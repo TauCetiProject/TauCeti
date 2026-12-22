@@ -61,11 +61,13 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `sum_ιMulti_apply_eq_two_smul_kahlerForm`: `∑ᵢ bᵢ ∧ J bᵢ = 2 ω` in every orthonormal basis.
 * `coe_kahlerForm`: `ω = (1/2) ∑ᵢ bᵢ ∧ J bᵢ` in the exterior algebra, for every orthonormal
   basis `b`.
+* `commute_kahlerForm`: `ω` is central in the exterior algebra, `ω ∧ x = x ∧ ω`.
 * `inner_apply_left`: an orthogonal `J` is skew-adjoint.
-* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`.
+* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`, so `⟪ω, v ∧ J v⟫ = ‖v‖²`
+  (`inner_kahlerForm_ιMulti_self`).
 * `twoVectorContraction_kahlerForm`: the contraction by `ω` is `J`, `v ⌟ ω = J v`.
 * `inner_kahlerForm_self`: `⟪ω, ω⟫ = dim V / 2`, so `‖ω‖² = 2` in dimension four
-  (`norm_kahlerForm_sq_eq_two`).
+  (`norm_kahlerForm_sq_eq_two`) and `ω ≠ 0` on a nonzero space (`kahlerForm_ne_zero`).
 * `norm_ιMulti_apply_sq`: `‖v ∧ J v‖² = ‖v‖⁴`.
 * `lieMap_kahlerForm`: `D_J ω = 0`.
 * `map_kahlerForm_of_isComplexLinearMap`: complex-linear isometries preserve `ω`.
@@ -162,6 +164,13 @@ theorem coe_kahlerForm (J : AlmostComplexStructure V) {ι : Type*} [Fintype ι]
     (J.sum_ιMulti_apply_eq_two_smul_kahlerForm b)
   simpa [ExteriorAlgebra.ιMulti_apply, smul_smul] using h.symm
 
+/-- **The Kähler two-vector is central in the exterior algebra**: being of even degree, `ω`
+commutes with every multivector, `ω ∧ x = x ∧ ω`. -/
+theorem commute_kahlerForm (J : AlmostComplexStructure V) (x : ExteriorAlgebra ℝ V) :
+    Commute (J.kahlerForm : ExteriorAlgebra ℝ V) x :=
+  Subalgebra.mem_center_iff.1 (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even
+    J.kahlerForm.property even_two) x |>.symm
+
 /-! ### The derivation action of `J` on two-vectors -/
 
 /-- `D_J² (u ∧ w) = 2 (J u ∧ J w) - 2 (u ∧ w)`. -/
@@ -226,6 +235,12 @@ theorem inner_kahlerForm_ιMulti (u w : V) :
   rw [kahlerForm, real_inner_smul_left, inner_sum_ιMulti_apply hJ]
   ring
 
+/-- **The Kähler two-vector tames an orthogonal almost complex structure** with constant `1`:
+`⟪ω, v ∧ J v⟫ = ‖v‖²`. -/
+theorem inner_kahlerForm_ιMulti_self (v : V) :
+    ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫ = ‖v‖ ^ 2 := by
+  rw [inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
+
 /-- **The contraction by the Kähler two-vector is `J`**: `v ⌟ ω = J v`. -/
 @[simp]
 theorem twoVectorContraction_kahlerForm (v : V) : twoVectorContraction J.kahlerForm v = J v :=
@@ -247,6 +262,12 @@ theorem norm_kahlerForm_sq : ‖J.kahlerForm‖ ^ 2 = finrank ℝ V / 2 := by
 theorem norm_kahlerForm_sq_eq_two [Fact (finrank ℝ V = 4)] : ‖J.kahlerForm‖ ^ 2 = 2 := by
   rw [norm_kahlerForm_sq hJ, Fact.out (p := finrank ℝ V = 4)]
   norm_num
+
+/-- The Kähler two-vector of an orthogonal `J` on a nonzero space is nonzero, since
+`‖ω‖² = dim V / 2`. -/
+theorem kahlerForm_ne_zero [Nontrivial V] : J.kahlerForm ≠ 0 := by
+  rw [← norm_ne_zero_iff, ← pow_ne_zero_iff two_ne_zero, norm_kahlerForm_sq hJ]
+  exact div_ne_zero (Nat.cast_ne_zero.2 Module.finrank_pos.ne') two_ne_zero
 
 /-- `‖v ∧ J v‖² = ‖v‖⁴` for an orthogonal `J`, since `J v` is orthogonal to `v` and has the same
 norm. -/
@@ -523,7 +544,8 @@ private theorem lieMap_lieMap_add_hodgeStar
         (4 : ℝ) • (LinearMap.id + (o.hodgeStar hkl).toLinearMap) := by
     refine linearMap_ext_inner_ιMulti_two fun a b u w ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe, LinearMap.smulRight_apply,
+      LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+          LinearMap.smulRight_apply,
       innerₗ_apply_apply, hD, D, exteriorPower.lieMap_two_apply_ιMulti, map_add,
       J.apply_apply, inner_add_left, inner_add_right, inner_sub_left, real_inner_smul_left,
       inner_kahlerForm_ιMulti hJ, o.inner_hodgeStar_ιMulti_two hkl, inner_ιMulti_two,
@@ -531,10 +553,10 @@ private theorem lieMap_lieMap_add_hodgeStar
     simp only [e.inner_eq_sum_repr, conj_trivial, Fin.sum_univ_four, Basis.toMatrix_apply,
       OrthonormalBasis.coe_toBasis_repr_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, map_neg,
-      Finsupp.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
+      _root_.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
     ring
   simpa only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_coe, LinearMap.smulRight_apply,
+    LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearMap.smulRight_apply,
     innerₗ_apply_apply, smul_smul] using LinearMap.congr_fun key x
 
 include he h₀ h₂ in
@@ -561,7 +583,7 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
   have key : D ∘ₗ (LinearMap.id - (o.hodgeStar hkl).toLinearMap) = 0 := by
     refine linearMap_ext_inner_ιMulti_two fun a b u w ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      LinearEquiv.coe_coe, LinearMap.zero_apply, inner_zero_left,
+      LinearEquiv.coe_toLinearMap, LinearMap.zero_apply, inner_zero_left,
       inner_lieMap_left (inner_apply_left hJ), D, exteriorPower.lieMap_two_apply_ιMulti,
       inner_add_right, inner_sub_left, o.inner_hodgeStar_ιMulti_two hkl, inner_ιMulti_two,
       o.volumeForm_robust e he, Basis.det_apply, Matrix.det_fin_four]
@@ -571,7 +593,8 @@ theorem lieMap_of_hodgeStar_eq_neg {η : ⋀[ℝ]^2 V} (hη : o.hodgeStar hkl η
       repr_apply h₀ h₂]
     ring
   have h := LinearMap.congr_fun key η
-  rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, hη,
+  rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+      hη,
     sub_neg_eq_add, map_add, LinearMap.zero_apply] at h
   rwa [← two_smul ℝ (D η), smul_eq_zero, or_iff_right two_ne_zero] at h
 

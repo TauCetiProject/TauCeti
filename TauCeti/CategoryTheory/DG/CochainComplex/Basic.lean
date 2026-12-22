@@ -31,6 +31,9 @@ conventions of every later differential graded construction.
 * `TauCeti.dgDifferential_linearHomComplex`, `TauCeti.dgId_linearHomComplex` and
   `TauCeti.dgComp_linearHomComplex`: the differential, identity and composition of this
   differential graded category.
+* `TauCeti.dgComp_degree_zero_right`, `TauCeti.dgComp_degree_zero_left`,
+  `TauCeti.dgComp_degree_neg_one_right` and `TauCeti.dgComp_degree_neg_one_left`: the Koszul sign
+  of composition when one factor has degree `0` or `-1`.
 * `TauCeti.xIsoOfEq_hom_v` and `TauCeti.dgComp_v`: component formulas for degree transport and
   composition.
 
@@ -87,6 +90,32 @@ theorem dgComp_linearHomComplex {F G K : CochainComplex C ℤ} {p q n : ℤ}
     exact ι_linearHomComplexEnrichedComp R F G K p q n h
   rw [← dgCompMap_tmul, hmap]
   exact cochainCompTensor_braiding_tmul R F G K p q n h z₁ z₂
+
+/-- Composition with a degree-`0` cochain on the right carries no Koszul sign. -/
+theorem dgComp_degree_zero_right {F G K : CochainComplex C ℤ} {n : ℤ} (z : DGHom R n F G)
+    (e : DGHom R 0 G K) :
+    dgComp R z e (add_zero n) = Cochain.comp z e (add_zero n) := by
+  simp
+
+/-- Composition with a degree-`0` cochain on the left carries no Koszul sign. -/
+theorem dgComp_degree_zero_left {F G K : CochainComplex C ℤ} {n : ℤ} (e : DGHom R 0 F G)
+    (z : DGHom R n G K) :
+    dgComp R e z (zero_add n) = Cochain.comp e z (zero_add n) := by
+  simp
+
+/-- Composition with a degree-`-1` cochain on the right carries the sign `(-1) ^ n`, where `n` is
+the degree of the left factor. -/
+theorem dgComp_degree_neg_one_right {F G K : CochainComplex C ℤ} {n m : ℤ}
+    (z : DGHom R n F G) (γ : DGHom R (-1) G K) (h : n + -1 = m) :
+    dgComp R z γ h = (n.negOnePow • Cochain.comp z γ h : Cochain F K m) := by
+  simp
+
+/-- Composition with a degree-`-1` cochain on the left carries the sign `(-1) ^ n`, where `n` is
+the degree of the right factor. -/
+theorem dgComp_degree_neg_one_left {F G K : CochainComplex C ℤ} {n m : ℤ}
+    (γ : DGHom R (-1) F G) (z : DGHom R n G K) (h : -1 + n = m) :
+    dgComp R γ z h = (n.negOnePow • Cochain.comp γ z h : Cochain F K m) := by
+  simp
 
 /-- Degree transport of a cochain does not change its components. -/
 theorem xIsoOfEq_hom_v {K L : CochainComplex C ℤ} {a b : ℤ} (h : a = b)

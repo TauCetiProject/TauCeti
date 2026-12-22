@@ -45,14 +45,6 @@ section Blocks
 variable {κ η D : Type*} [Finite η]
 variable [AddCommGroup D] [LinearOrder D]
 
-/-- An equivalence numbering the distinct weights in `Set.range wt` by decreasing `degree`. -/
-noncomputable def weightBlockEquiv (degree : (κ → ℤ) →+ D)
-    (wt : η → κ → ℤ) : Set.range wt ≃ Fin (Nat.card (Set.range wt)) := by
-  classical
-  letI := Fintype.ofFinite (Set.range wt)
-  exact (orderedWeightIndexEquiv degree (fun μ : Set.range wt => μ.val)).trans
-    (finCongr (Nat.card_eq_fintype_card (α := Set.range wt)).symm)
-
 /-- The distinct weights, numbered by decreasing degree, with arbitrary tie-breaking among
 weights of the same degree. Its value at a weight is the block number of every basis index
 carrying that weight. -/
@@ -93,17 +85,6 @@ theorem orderedWeightBlockEquiv_symm_orderedWeightBlock (degree : (κ → ℤ) �
     (orderedWeightBlockEquiv degree wt).symm (orderedWeightBlock degree wt x) =
       ⟨wt x, Set.mem_range_self x⟩ := by
   rw [orderedWeightBlock_def, Equiv.symm_apply_apply]
-
-/-- Evaluating `weightBlockEquiv` at the weight of a basis index recovers `orderedWeightBlock`.
-
-Downstream this lemma is not optional: `orderedWeightBlock` is not `@[expose]`d, so outside this
-module the two sides are not definitionally equal and `rfl` does not close the goal. Not a `simp`
-lemma because `Nat.card_coe_set_eq` rewrites `Nat.card (Set.range wt)` inside the dependent
-codomain type `Fin (Nat.card (Set.range wt))`. -/
-theorem weightBlockEquiv_mk (degree : (κ → ℤ) →+ D) (wt : η → κ → ℤ) (x : η)
-    (hx : wt x ∈ Set.range wt := ⟨x, rfl⟩) :
-    weightBlockEquiv degree wt ⟨wt x, hx⟩ = orderedWeightBlock degree wt x :=
-  (rfl)
 
 /-- Two basis indices belong to the same weight block exactly when their weights are equal. -/
 @[simp]

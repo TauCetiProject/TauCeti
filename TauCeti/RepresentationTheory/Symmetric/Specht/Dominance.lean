@@ -27,7 +27,7 @@ The proof has two steps beyond that lemma.
 * **Producing a preimage of the polytabloid inside `S^{lam}`.** The polytabloid is `e_t = b_t·{t}`,
   but the tabloid `{t}` is not in the Specht module, so `b_t` cannot be moved across a map defined
   only on `S^{lam}`.  The tabloid form supplies an invariant complement `M^{lam} = S^{lam} ⊕ W`
-  (`TauCeti.isCompl_orthogonalSubrepresentation_permutationModule`); splitting `{t}` along it and
+  (`TauCeti.isCompl_orthogonalSubrepresentation`); splitting `{t}` along it and
   applying `b_t` to both summands, the `W`-part lands in `S^{lam} ⊓ W = ⊥`, so the `S^{lam}`-part
   `e` already satisfies `b_t·e = e_t`
   (`TauCeti.YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid`).
@@ -81,7 +81,7 @@ theorem exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid (t : YoungT
         polytabloid (R := ℚ) t := by
   have hc : IsCompl (spechtSubrepresentation (R := ℚ) lam)
       (orthogonalSubrepresentation (spechtSubrepresentation (R := ℚ) lam)) :=
-    isCompl_orthogonalSubrepresentation_permutationModule (shapePartition lam) _
+    isCompl_orthogonalSubrepresentation _
   have hstable : ∀ (σ : Subrepresentation (permutationModule (R := ℚ) (shapePartition lam)).ρ)
       (g : Equiv.Perm (Fin lam.card)), ∀ v ∈ σ.toSubmodule,
       (permutationModule (R := ℚ) (shapePartition lam)).ρ g v ∈ σ.toSubmodule :=

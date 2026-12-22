@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Deformation
 public import TauCeti.Topology.Homotopy.Extension.Sublevel
 public import TauCeti.Topology.Homotopy.Extension.Tower
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Sublevels at regular values are closed cofibrations

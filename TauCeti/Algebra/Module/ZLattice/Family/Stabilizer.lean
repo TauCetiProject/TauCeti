@@ -62,6 +62,9 @@ If `y` is fixed by every element of `Γ`, these affine automorphisms form an act
   `TauCeti.pow_smul_torusFamilyFiberMap`: over a fixed point `y` of `g`, the element `g` acts on
   `T_y` by the affine automorphism with these linear and translation parts, and `g ^ k` by its
   `k`-th iterate.
+* `TauCeti.torusFamilyFiberTranslationPart_mul`, `TauCeti.torusFamilyFiberTranslationPart_inv`:
+  the translation parts over a fixed point satisfy the cocycle law `t_{gh} = A_g t_h + t_g`, so the
+  translation part of `g⁻¹` is `-A_g⁻¹ t_g`.
 * `TauCeti.exists_pow_smul_torusFamilyFiberMap_eq_self_iff`: `g ^ k` fixes a point of `T_y`
   exactly when the `k`-th partial norm of the translation part lies in the image of `1 - A^k`.
 * `TauCeti.affineEquiv_torusFamilyFiber_iterate_eq_id_of_pow_eq_one`: if `g ^ m = 1`, the affine
@@ -158,6 +161,15 @@ theorem torusFamilyFiberLinearPart_eq_refl {g : Γ} {y : Y} (hy : g • y = y)
   induction x using Quotient.inductionOn with
   | h v => simp [hR]
 
+/-- The linear part of `g⁻¹` on the fibre over a fixed point `y` of `g` is the inverse of the
+linear part of `g`: both are induced by `R g⁻¹ y`. -/
+theorem torusFamilyFiberLinearPart_inv {g : Γ} {y : Y} (hy : g • y = y) :
+    torusFamilyFiberLinearPart R hone hmul P ρ hP (inv_smul_eq_iff.2 hy.symm) =
+      (torusFamilyFiberLinearPart R hone hmul P ρ hP hy).symm := by
+  ext x
+  induction x using Quotient.inductionOn with
+  | h v => simp
+
 variable (b : Γ → Y → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E))
   (hb : ∀ (g : Γ) (y : Y), torusFamilyProjection P (b g y) = g • y)
 
@@ -217,6 +229,47 @@ theorem torusFamilyAffineMap_fiberMap {g : Γ} {y : Y} (hy : g • y = y)
       ← Submodule.orbitRelQuotient_mk_add, torusFamilyFiberMap_mk, hy]
 
 variable (hbmul : ∀ (g h : Γ) (y : Y), b (g * h) y = torusFamilyAffineMap R P ρ hP b hb g (b h y))
+
+include hone hbmul in
+/-- The translation part of `1` on the fibre over any point is zero. -/
+theorem torusFamilyFiberTranslationPart_one (y : Y) :
+    torusFamilyFiberTranslationPart P b hb (one_smul Γ y) = 0 := by
+  rw [torusFamilyFiberTranslationPart_eq_mk P b hb (one_smul Γ y)
+    (translationSection_one_eq_mk_zero R hone P ρ hP b hb hbmul y),
+    Submodule.orbitRelQuotient_mk_zero]
+
+include hbmul in
+/-- **The cocycle law of translation parts.** If `g` and `h` fix `y`, the translation part of
+`g * h` on the fibre over `y` is `A t_h + t_g`, where `A` is the linear part of `g` and `t_g`,
+`t_h` are the translation parts of `g` and `h`: the composite of `x ↦ A x + t_g` and
+`x ↦ B x + t_h` translates by `A t_h + t_g`. -/
+theorem torusFamilyFiberTranslationPart_mul {g h : Γ} {y : Y} (hg : g • y = y)
+    (hh : h • y = y) :
+    torusFamilyFiberTranslationPart P b hb (by rw [mul_smul, hh, hg] : (g * h) • y = y) =
+      torusFamilyFiberLinearPart R hone hmul P ρ hP hg
+          (torusFamilyFiberTranslationPart P b hb hh) +
+        torusFamilyFiberTranslationPart P b hb hg :=
+  torusFamilyFiberMap_injective P y <| by
+    rw [torusFamilyFiberMap_fiberTranslationPart, hbmul,
+      ← torusFamilyFiberMap_fiberTranslationPart P b hb hh,
+      torusFamilyAffineMap_fiberMap R hone hmul P ρ hP b hb hg, AddEquiv.affineEquiv_apply]
+
+include hbmul in
+/-- **The translation part of an inverse.** If `g` fixes `y`, with linear part `A` and translation
+part `t` on the fibre over `y`, then `g⁻¹` acts there by the inverse affine automorphism
+`x ↦ A⁻¹ x - A⁻¹ t`, so its translation part is `-A⁻¹ t`. -/
+theorem torusFamilyFiberTranslationPart_inv {g : Γ} {y : Y} (hg : g • y = y) :
+    torusFamilyFiberTranslationPart P b hb (inv_smul_eq_iff.2 hg.symm) =
+      -(torusFamilyFiberLinearPart R hone hmul P ρ hP hg).symm
+        (torusFamilyFiberTranslationPart P b hb hg) := by
+  have hg' : g⁻¹ • y = y := inv_smul_eq_iff.2 hg.symm
+  have h := torusFamilyFiberTranslationPart_mul R hone hmul P ρ hP b hb hbmul hg' hg
+  -- The left side is the translation part of `g⁻¹ * g = 1`, which is zero.
+  have h₁ : ∀ {k : Γ} (hk : k • y = y), k = 1 → torusFamilyFiberTranslationPart P b hb hk = 0 := by
+    rintro _ _ rfl
+    exact torusFamilyFiberTranslationPart_one R hone P ρ hP b hb hbmul y
+  rw [h₁ _ (inv_mul_cancel g), torusFamilyFiberLinearPart_inv] at h
+  exact (neg_eq_of_add_eq_zero_right h.symm).symm
 
 /-- **The iterates on a fibre over a fixed point.** If `g • y = y`, then `g ^ k` acts on the fibre
 `E / LinearMap.range (P y)` by the `k`-th iterate of the affine automorphism `x ↦ A x + t` of

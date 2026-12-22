@@ -30,7 +30,9 @@ obeys a potential bound, so it has a Novikov-linear map
 `cₖ = ∑ᵢ aᵢ Mᵢₖ`. Relative to the reference bases it is Mathlib's `Matrix.toLin` of the transpose
 of `M` (`TauCeti.NovikovModule.novikovMapOfMatrix_eq_toLin`), so it is linear in `M`, composition
 of maps is multiplication of matrices (`TauCeti.NovikovModule.novikovMapOfMatrix_mul`), and the
-identity matrix gives the identity map.
+identity matrix gives the identity map. The same holds for the kernels themselves: the composite
+of the kernels of two matrices is the kernel of their product
+(`TauCeti.NovikovModule.kernelComp_mapKernelOfMatrix`), whatever the potentials.
 
 This is the one-input counterpart of `TauCeti.NovikovModule.kernelOfMatrix` and
 `TauCeti.NovikovModule.novikovProductOfMatrix`. In Floer theory the generators are capped
@@ -54,6 +56,8 @@ which is the form that the energy estimate takes for class-indexed counts.
   Novikov series determine each other.
 * `TauCeti.NovikovModule.coordinates_novikovMapOfMatrix`: the matrix formula for the map of a
   matrix.
+* `TauCeti.NovikovModule.kernelComp_mapKernelOfMatrix`: the composite of the kernels of two
+  matrices is the kernel of their product.
 * `TauCeti.NovikovModule.mapKernelOfMatrix_vadd_single_mul`,
   `TauCeti.NovikovModule.novikovMapOfMatrix_vadd_single_mul`: moving the reference generators by
   `g₁` and `g₀` and multiplying the entries by `e^(g₁ - g₀)` gives the same kernel and map.
@@ -190,7 +194,103 @@ theorem mapKernelOfMatrix_vadd_single_mul (M : Matrix ι₁ ι₀ (NovikovSeries
   congr 1
   abel
 
+/-- The kernel of the zero matrix is the zero kernel. -/
+@[simp]
+theorem mapKernelOfMatrix_zero :
+    mapKernelOfMatrix r₁ r₀ (0 : Matrix ι₁ ι₀ (NovikovSeries R H N)) = 0 := by
+  funext ⟨i, p₁⟩ ⟨k, p₀⟩
+  simp
+
+/-- The kernel of a sum of matrices is the sum of their kernels. -/
+@[simp]
+theorem mapKernelOfMatrix_add (A B : Matrix ι₁ ι₀ (NovikovSeries R H N)) :
+    mapKernelOfMatrix r₁ r₀ (A + B) = mapKernelOfMatrix r₁ r₀ A + mapKernelOfMatrix r₁ r₀ B := by
+  funext ⟨i, p₁⟩ ⟨k, p₀⟩
+  simp [NovikovSeries.coeff_add]
+
+/-- The kernel of the identity matrix, relative to the same reference generators on both sides, is
+the identity kernel. -/
+@[simp]
+theorem mapKernelOfMatrix_one [DecidableEq ι₁] [DecidableEq (Σ i, P₁ i)] :
+    mapKernelOfMatrix r₁ r₁ (1 : Matrix ι₁ ι₁ (NovikovSeries R H N)) =
+      fun p q ↦ if p = q then 1 else 0 := by
+  classical
+  funext ⟨i, p₁⟩ ⟨k, p₀⟩
+  by_cases hik : i = k
+  · subst hik
+    have h : ((⟨i, p₁⟩ : Σ i, P₁ i) = ⟨i, p₀⟩) ↔ p₀ -ᵥ r₁ i - (p₁ -ᵥ r₁ i) = 0 := by
+      rw [vsub_sub_vsub_cancel_right, vsub_eq_zero_iff_eq, sigma_mk_injective.eq_iff, eq_comm]
+    simp only [mapKernelOfMatrix_apply, Matrix.one_apply_eq, NovikovSeries.coeff_one, h]
+  · have h : (⟨i, p₁⟩ : Σ i, P₁ i) ≠ ⟨k, p₀⟩ := fun h ↦ hik (congrArg Sigma.fst h)
+    simp [Matrix.one_apply_ne hik, h]
+
+/-- In one orbit `k` of the middle generators, the products of the coefficients of the kernels of
+`A` and `B` are finitely supported, and they add up to the coefficient of `A i k * B k l`. -/
+private theorem finsum_mapKernelOfMatrix_mul_mapKernelOfMatrix
+    (A : Matrix ι₁ ι₀ (NovikovSeries R H N)) (B : Matrix ι₀ ι₂ (NovikovSeries R H N)) {i : ι₁}
+    (p₁ : P₁ i) (k : ι₀) {l : ι₂} (p₂ : P₂ l) :
+    (Function.support fun p₀ : P₀ k ↦ mapKernelOfMatrix r₁ r₀ A ⟨i, p₁⟩ ⟨k, p₀⟩ *
+        mapKernelOfMatrix r₀ r₂ B ⟨k, p₀⟩ ⟨l, p₂⟩).Finite ∧
+      ∑ᶠ p₀ : P₀ k,
+          mapKernelOfMatrix r₁ r₀ A ⟨i, p₁⟩ ⟨k, p₀⟩ * mapKernelOfMatrix r₀ r₂ B ⟨k, p₀⟩ ⟨l, p₂⟩ =
+        (A i k * B k l).coeff (p₂ -ᵥ r₂ l - (p₁ -ᵥ r₁ i)) := by
+  classical
+  set x := p₂ -ᵥ r₂ l - (p₁ -ᵥ r₁ i)
+  -- The middle generator `(u + (p₁ -ᵥ r₁ i)) +ᵥ r₀ k` contributes the product of the
+  -- coefficients of `A i k` at `u` and of `B k l` at `x - u`.
+  let e : H ≃ P₀ k := (Equiv.addRight (p₁ -ᵥ r₁ i)).trans (Equiv.vaddConst (r₀ k))
+  have he (u : H) : mapKernelOfMatrix r₁ r₀ A ⟨i, p₁⟩ ⟨k, e u⟩ *
+      mapKernelOfMatrix r₀ r₂ B ⟨k, e u⟩ ⟨l, p₂⟩ = (A i k).coeff u * (B k l).coeff (x - u) := by
+    simp only [e, Equiv.trans_apply, Equiv.coe_addRight, Equiv.coe_vaddConst,
+      mapKernelOfMatrix_apply, vadd_vsub, add_sub_cancel_right, x]
+    congr 2
+    abel
+  let s := (NovikovSeries.finite_setOf_add_eq (A i k) (B k l) x).toFinset.image Prod.fst
+  have hs (u : H) (hu : (A i k).coeff u ≠ 0) (hv : (B k l).coeff (x - u) ≠ 0) : u ∈ s :=
+    Finset.mem_image.2 ⟨(u, x - u), (Set.Finite.mem_toFinset _).2 ⟨add_sub_cancel u x, hu, hv⟩, rfl⟩
+  have hsupp : (Function.support fun p₀ : P₀ k ↦ mapKernelOfMatrix r₁ r₀ A ⟨i, p₁⟩ ⟨k, p₀⟩ *
+      mapKernelOfMatrix r₀ r₂ B ⟨k, p₀⟩ ⟨l, p₂⟩) ⊆ s.image e := fun p₀ hp₀ ↦ by
+    rw [Function.mem_support, ← e.apply_symm_apply p₀, he] at hp₀
+    exact Finset.mem_image.2
+      ⟨e.symm p₀, hs _ (left_ne_zero_of_mul hp₀) (right_ne_zero_of_mul hp₀), e.apply_symm_apply p₀⟩
+  refine ⟨(s.image e).finite_toSet.subset hsupp, ?_⟩
+  rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_image fun _ _ _ _ h ↦ e.injective h]
+  simp only [he]
+  exact (NovikovSeries.coeff_mul_eq_sum_of_injOn (f := fun u ↦ (u, x - u))
+    (fun _ _ ↦ add_sub_cancel _ x)
+    (fun u v huv hu hv ↦ ⟨u, hs u hu (by rwa [← huv, add_sub_cancel_left]), by
+      rw [← huv, add_sub_cancel_left]⟩)
+    fun _ _ _ _ h ↦ congrArg Prod.fst h).symm
+
+/-- **Composition of kernels is multiplication of matrices.** The composite of the kernels of
+matrices `A` and `B`, relative to the same reference generators `r₀` in the middle, is the kernel
+of `A * B`. -/
+@[simp]
+theorem kernelComp_mapKernelOfMatrix [Fintype ι₀] (A : Matrix ι₁ ι₀ (NovikovSeries R H N))
+    (B : Matrix ι₀ ι₂ (NovikovSeries R H N)) :
+    kernelComp (mapKernelOfMatrix r₁ r₀ A) (mapKernelOfMatrix r₀ r₂ B) =
+      mapKernelOfMatrix r₁ r₂ (A * B) := by
+  funext ⟨i, p₁⟩ ⟨l, p₂⟩
+  have h := fun k ↦ finsum_mapKernelOfMatrix_mul_mapKernelOfMatrix r₁ r₂ r₀ A B p₁ k p₂
+  have hfin : (Function.support fun p₀ : Σ k, P₀ k ↦
+      mapKernelOfMatrix r₁ r₀ A ⟨i, p₁⟩ p₀ * mapKernelOfMatrix r₀ r₂ B p₀ ⟨l, p₂⟩).Finite :=
+    (Set.finite_univ.sigma fun k _ ↦ (h k).1).subset fun ⟨_, _⟩ hp₀ ↦ ⟨Set.mem_univ _, hp₀⟩
+  rw [kernelComp_apply, finsum_sigma _ hfin, finsum_eq_sum_of_fintype, mapKernelOfMatrix_apply,
+    Matrix.mul_apply, NovikovSeries.coeff_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ (h k).2
+
 end Semiring
+
+section Ring
+
+/-- The kernel of a difference of matrices is the difference of their kernels. -/
+@[simp]
+theorem mapKernelOfMatrix_sub [Ring R] (A B : Matrix ι₁ ι₀ (NovikovSeries R H N)) :
+    mapKernelOfMatrix r₁ r₀ (A - B) = mapKernelOfMatrix r₁ r₀ A - mapKernelOfMatrix r₁ r₀ B := by
+  funext ⟨i, p₁⟩ ⟨k, p₀⟩
+  simp [NovikovSeries.coeff_sub]
+
+end Ring
 
 include hF₁ hF₀ in
 /-- **The potential bound of the kernel of a matrix.** If the `(i, k)` entry of the matrix lies

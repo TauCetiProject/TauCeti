@@ -12,6 +12,7 @@ import TauCeti.Algebra.Algebra.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Function-field pullbacks of isogenies
@@ -81,11 +82,6 @@ namespace Isogeny
 
 variable {W₁ W₂ : WeierstrassCurve.Affine F}
 
-private theorem isIntegral_eval_of_isIntegral {K : Type*} [CommRing K] [Algebra F K]
-    {x : K} (hx : IsIntegral F x) (p : F[X]) : IsIntegral F (aeval x p) := by
-  rw [← mem_integralClosure_iff]
-  exact adjoin_le_integralClosure hx (Polynomial.aeval_mem_adjoin_singleton F x)
-
 -- Integrality descends along a ring hom with integral image. Kept here rather than exported,
 -- since the pullback-integrality arguments in this file are its only consumers.
 private theorem isIntegral_of_isIntegral_map {R A K : Type*} [CommRing R] [CommRing A] [CommRing K]
@@ -114,7 +110,7 @@ private theorem isIntegral_pullback_of_isIntegral_X (φ : Isogeny W₁ W₂)
   apply isIntegral_of_isIntegral_map e.toRingHom (x := φ.pullback a)
   · intro p
     rw [he]
-    exact isIntegral_eval_of_isIntegral hX p
+    exact hX.aeval fun _ ↦ isIntegral_algebraMap
   · refine ⟨P, hPmonic, ?_⟩
     rw [e.toRingHom.algebraMap_toAlgebra, he_ring]
     exact

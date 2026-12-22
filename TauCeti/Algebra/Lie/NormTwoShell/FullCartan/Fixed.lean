@@ -207,7 +207,7 @@ theorem fixedSubmoduleBaseChange_surjective_iff :
       (rootReindex σ hσ).toLinearMap.fixedSubmodule
   have h := congrArg DFunLike.coe
     (fixedCartanRootBaseChangeEquiv_comp_fixedSubmoduleBaseChange D σ hσ γ A)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_prodMap] at h
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearMap.coe_prodMap] at h
   rw [← EquivLike.comp_surjective _ (fixedCartanRootBaseChangeEquiv D σ hσ γ A), h]
   exact (EquivLike.surjective_comp e _).trans Prod.map_surjective
 

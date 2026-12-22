@@ -34,6 +34,8 @@ This is the scheme-side representer for the component group; it is used in
   coordinate points and scheme-valued points.
 * `TauCeti.ConstantGroup.isFinite_groupScheme`: the structural morphism is finite.
 * `TauCeti.ConstantGroup.etale_groupScheme`: the structural morphism is étale.
+* `TauCeti.ConstantGroup.isCommMonObj_groupScheme`: the constant group scheme of a commutative
+  group is commutative.
 
 ## References
 
@@ -233,6 +235,13 @@ instance etale_groupScheme : Etale (groupScheme R G).X.hom := by
       (Spec.map (CommRingCat.ofHom (algebraMap R (coordinateRing R G)))) :=
     (HasRingHomProperty.Spec_iff (P := @Etale)).2
       (RingHom.etale_algebraMap.mpr inferInstance)
+  infer_instance
+
+/-- The constant group scheme of a finite commutative group is commutative: its coordinate ring,
+the finite dual of the commutative group algebra, is cocommutative. -/
+instance isCommMonObj_groupScheme (G : Type u) [CommGroup G] [Finite G] :
+    IsCommMonObj (groupScheme R G).X := by
+  rw [groupScheme_def]
   infer_instance
 
 end TauCeti.ConstantGroup

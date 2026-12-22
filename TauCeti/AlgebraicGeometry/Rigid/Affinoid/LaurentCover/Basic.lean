@@ -88,7 +88,7 @@ private noncomputable def overlapRelation (f : A) : Ideal (W(2)) :=
 
 private theorem overlapRelation_eq_map (f : A) :
     laurentCoverOverlapIdeal A f =
-      (overlapRelation f).map (Ideal.Quotient.mkₐ A (laurentIdeal A)) := by
+      (overlapRelation f).map (Ideal.Quotient.mk (laurentIdeal A)) := by
   simp [overlapRelation, laurentCoverOverlapIdeal_def, Ideal.map_span,
     ← algebraMap_weightedRestrictedSubring, Ideal.Quotient.mk_algebraMap]
 
@@ -141,7 +141,7 @@ theorem huberOverlapAlgEquiv_mk_mk (f : A) (g : W(2)) :
         (restrictedMvPowerSeriesGaussEquiv g) := by
   have hdouble :
       (DoubleQuot.quotQuotEquivQuotSupₐ A (laurentIdeal A) (overlapRelation f))
-        (Ideal.Quotient.mk ((overlapRelation f).map (Ideal.Quotient.mkₐ A (laurentIdeal A)))
+        (Ideal.Quotient.mk ((overlapRelation f).map (Ideal.Quotient.mk (laurentIdeal A)))
           (Ideal.Quotient.mk (laurentIdeal A) g)) =
         Ideal.Quotient.mk (laurentIdeal A ⊔ overlapRelation f) g :=
     DoubleQuot.quotQuotEquivQuotSup_quotQuotMk (laurentIdeal A) (overlapRelation f) g

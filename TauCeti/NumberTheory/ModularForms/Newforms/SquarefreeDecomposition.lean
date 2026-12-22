@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.CoprimeFilter.Basic
 public import TauCeti.NumberTheory.ModularForms.Newforms.Descent.CharacterSpace
 import Mathlib.Data.Nat.Squarefree
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
 /-!
@@ -340,16 +341,7 @@ private theorem qExpansion_coeff_sum_levelRaise {l : ℕ}
           (F q.val q.property) : CuspForm ((Gamma1 (M * l ^ 2)).map (mapGL ℝ)) k)).coeff n =
       ∑ q ∈ l.primeFactors.attach,
         if q.val ∣ n then (qExpansion 1 (F q.val q.property)).coeff (n / q.val) else 0 := by
-  have hsum := map_sum ((PowerSeries.coeff n).comp
-    ((ModularForm.qExpansionLinearMap (h := 1) one_pos (one_mem_strictPeriods_Gamma1_map _)
-      k).comp CuspForm.toModularFormₗ))
-    (fun q : {x // x ∈ l.primeFactors} ↦
-      haveI : NeZero q.val := ⟨(Nat.prime_of_mem_primeFactors q.property).ne_zero⟩
-      CuspForm.levelRaise q.val (Gamma1_map_le_conjAct_scaleGL_of_mem_primeFactors q.property)
-        (F q.val q.property)) l.primeFactors.attach
-  simp only [LinearMap.comp_apply, ModularForm.qExpansionLinearMap_apply,
-    CuspForm.toModularFormₗ_eq_coe, ModularFormClass.coe_modularForm] at hsum
-  rw [hsum]
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map _)]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   have : NeZero q.val := ⟨(Nat.prime_of_mem_primeFactors q.property).ne_zero⟩
   exact CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map _) _ _ n

@@ -86,18 +86,6 @@ theorem tensorObj_hom_ext {P : DGBimoduleCat hA hC} {f g : tensorObj M N ⟶ P}
   | ht m n => exact h m n
   | ha x y hx hy => simp only [map_add, hx, hy]
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
-local instance (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB) :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-      (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) :
-    SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- A pure tensor of homogeneous elements has the sum of their degrees. -/
 theorem tmul_mem_tensorObj_grading {p q : ℤ} {m : M} {n : N}
     (hm : m ∈ M.grading p) (hn : n ∈ N.grading q) :
@@ -106,6 +94,20 @@ theorem tmul_mem_tensorObj_grading {p q : ℤ} {m : M} {n : N}
     (InternalGrading.ofDecomposition N.grading)
     (by simpa only [InternalGrading.ofDecomposition_piece] using hm)
     (by simpa only [InternalGrading.ofDecomposition_piece] using hn)
+
+/-- The balanced tensor of composable bimodules concentrated in degree zero is concentrated
+in degree zero. -/
+theorem isConcentratedInDegreeZero_tensorObj
+    (hM : M.toDGRightModuleCat.IsConcentratedInDegreeZero)
+    (hN : N.toDGRightModuleCat.IsConcentratedInDegreeZero) :
+    (tensorObj M N).toDGRightModuleCat.IsConcentratedInDegreeZero := by
+  apply DGRightModuleCat.IsConcentratedInDegreeZero.of_forall_mem_grading_zero
+  intro x
+  induction x using BalancedTensorProduct.induction_on with
+  | ht m n =>
+    exact tmul_mem_tensorObj_grading (M := M) (N := N) (p := 0) (q := 0)
+      (hM.mem_grading_zero m) (hN.mem_grading_zero n)
+  | ha x y hx hy => exact add_mem hx hy
 
 /-- Tensoring degree-zero closed bimodule morphisms preserves both outer actions,
 the grading and the differential. -/

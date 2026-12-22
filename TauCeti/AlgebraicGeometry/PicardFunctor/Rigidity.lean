@@ -33,6 +33,12 @@ it exists.
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.autSubgroup_eq_bot_of_universallyClosed`:
   rigidity over every base change, for a proper (more generally, universally closed and
   quasi-separated) integral scheme over a field with a rational point.
+* `HasTrivialRigidifiedAutomorphisms`: every line bundle rigidified along a base-changed
+  section has only the identity rigidified automorphism.
+* `hasTrivialRigidifiedAutomorphisms_of_surjective_appTop`: universal surjectivity on global
+  functions suffices.
+* `hasTrivialRigidifiedAutomorphisms_of_universallyClosed`: the rigidity hypothesis for a
+  universally closed, quasi-separated integral scheme over a field with a rational point.
 
 ## References
 
@@ -80,6 +86,43 @@ theorem autSubgroup_eq_bot_of_universallyClosed {K : Type u} [Field K] {X : Sche
     ((ConcreteCategory.isIso_iff_bijective _).mp this).2
 
 end RigidifiedLineBundle
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) (s : S ⟶ X) (hs : s ≫ f = 𝟙 S)
+
+/-- Every rigidified line bundle on every base change along `f` has trivial rigidified
+automorphisms. -/
+def HasTrivialRigidifiedAutomorphisms : Prop :=
+  ∀ (T : Over S) (P : RigidifiedLineBundle (baseChangeSection f s hs T)), P.autSubgroup = ⊥
+
+/-- Trivial automorphisms can be checked on rigidified line bundles over each base change. -/
+theorem hasTrivialRigidifiedAutomorphisms_iff :
+    HasTrivialRigidifiedAutomorphisms f s hs ↔
+      ∀ (T : Over S) (P : RigidifiedLineBundle (baseChangeSection f s hs T)),
+        P.autSubgroup = ⊥ :=
+  Iff.rfl
+
+/-- Evaluate triviality of the automorphism subgroup on a given base change. -/
+theorem HasTrivialRigidifiedAutomorphisms.autSubgroup_eq_bot
+    {f : X ⟶ S} {s : S ⟶ X} {hs : s ≫ f = 𝟙 S}
+    (h : HasTrivialRigidifiedAutomorphisms f s hs) (T : Over S)
+    (P : RigidifiedLineBundle (baseChangeSection f s hs T)) : P.autSubgroup = ⊥ :=
+  (hasTrivialRigidifiedAutomorphisms_iff f s hs).mp h T P
+
+/-- Universal surjectivity on global functions implies trivial rigidified automorphisms. -/
+theorem hasTrivialRigidifiedAutomorphisms_of_surjective_appTop
+    (hΓ : ∀ V : Over S, Function.Surjective (pullback.fst V.hom f).appTop) :
+    HasTrivialRigidifiedAutomorphisms f s hs :=
+  fun T P ↦ P.autSubgroup_eq_bot_of_comp_eq_id (baseChangeSection_fst f s hs T) (hΓ T)
+
+/-- A universally closed, quasi-separated integral scheme over a field with a rational point
+has trivial rigidified automorphisms after every base change. -/
+theorem hasTrivialRigidifiedAutomorphisms_of_universallyClosed {K : Type u} [Field K]
+    {Y : Scheme.{u}} (g : Y ⟶ Spec (.of K)) [IsIntegral Y] [UniversallyClosed g]
+    [QuasiSeparated g] (t : Spec (.of K) ⟶ Y) (ht : t ≫ g = 𝟙 (Spec (.of K))) :
+    HasTrivialRigidifiedAutomorphisms g t ht :=
+  (hasTrivialRigidifiedAutomorphisms_iff g t ht).mpr
+    (fun T P ↦ P.autSubgroup_eq_bot_of_universallyClosed g t ht T)
+
 
 end AlgebraicGeometry
 

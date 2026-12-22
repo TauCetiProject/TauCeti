@@ -127,7 +127,7 @@ private theorem toFrobeniusCoalgEquiv_map_comp_comul :
         Coalgebra.comul (R := R) =
       Coalgebra.comul (R := R) ∘ₗ e.toLinearEquiv.toLinearMap := by
   ext a; refine Coalgebra.IsFrobenius.tensor_eq_of_forall_lid_rTensor_counit_mulLeft fun b => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_toLinearMap,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap,
     Coalgebra.IsFrobenius.lid_rTensor_counit_mulLeft_comul]
   have hmap (t : A ⊗[R] A) : (_root_.TensorProduct.lid R B)
       (((Coalgebra.counit (R := R) ∘ₗ LinearMap.mulLeft R b).rTensor B)
@@ -380,7 +380,7 @@ theorem traceDualBasis_tensorProduct {ι κ : Type*} [Finite ι] [Finite κ]
   simp only [toPerfPair_apply, compr₂_apply, mul_apply_apply, traceDualBasis_mul,
     Module.Basis.repr_self, Module.Basis.tensorProduct_apply, Algebra.TensorProduct.tmul_mul_tmul,
     εAB, TensorProduct.dualDistrib_apply, Finsupp.single_apply]
-  by_cases h1 : j₁ = i₁ <;> by_cases h2 : j₂ = i₂ <;> simp [h1, h2]
+  by_cases h1 : i₁ = j₁ <;> by_cases h2 : i₂ = j₂ <;> simp [h1, h2]
 
 end TensorTrace
 

@@ -107,7 +107,7 @@ private theorem ne_formalInverseEval_self {t : O_v} (ht : t ∈ m_v) (ht0 : t �
       Valued.v (t : K_v) ^ 3 = Valued.v (t : K_v) * Valued.v (t : K_v) ^ 2 :=
         pow_succ' _ 2
       _ ≤ Valued.v (t : K_v) * 1 :=
-        mul_le_mul' le_rfl (pow_le_one' t.property 2)
+        mul_le_mul' le_rfl (pow_le_one t.property 2)
       _ = Valued.v (t : K_v) := mul_one _
   have hE : PowerSeries.HasEval t :=
     (v.isAdic_maximalIdeal_adicCompletionIntegers (K := K)).isTopologicallyNilpotent_of_mem ht

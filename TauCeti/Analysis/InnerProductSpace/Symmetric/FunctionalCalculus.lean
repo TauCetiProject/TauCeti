@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The functional calculus of a symmetric operator in finite dimension
@@ -41,17 +42,26 @@ calculus of a Hermitian matrix.
 * `LinearMap.IsSymmetric.cfc_eq_sum`: the spectral sum formula over any ordered eigenbasis.
 * `LinearMap.IsSymmetric.isSymmetric_cfc`, `LinearMap.IsSymmetric.cfc_congr`,
   `LinearMap.IsSymmetric.cfc_id`, `LinearMap.IsSymmetric.cfc_add`,
-  `LinearMap.IsSymmetric.cfc_mul`, `LinearMap.IsSymmetric.cfc_comp`: the algebraic laws of the
-  calculus.
+  `LinearMap.IsSymmetric.cfc_mul`, `LinearMap.IsSymmetric.cfc_pow`,
+  `LinearMap.IsSymmetric.cfc_comp`: the algebraic laws of the calculus.
+* `LinearMap.IsSymmetric.cfc_comp_sq`: `(s ↦ f (s²))(S) = f(T)` for a symmetric `S` with
+  `S S = T`.
+* `LinearMap.IsSymmetric.cfc_eq_comp_cfc_div`: `f(T) = T g(T)` for `g t = f t / t` when
+  `f 0 = 0`.
 * `LinearMap.IsSymmetric.isPositive_cfc_iff`: `f(T)` is positive if and only if `f` is
   nonnegative at the eigenvalues of `T`.
 * `LinearMap.IsSymmetric.comp_cfc_eq_cfc_comp` and `LinearMap.IsSymmetric.commute_cfc`:
   intertwiners of symmetric operators intertwine their functional calculi; in particular the
   commutant of `T` commutes with `f(T)`.
+* `LinearMap.comp_cfc_adjoint_comp_self`: a linear map `A` intertwines the functional calculi of
+  its Gram operators, `A f(A† A) = f(A A†) A`.
 * `LinearMap.IsSymmetric.norm_cfc_apply_le`: `‖f(T)x‖ ≤ c‖x‖` when `|f| ≤ c` on the eigenvalues
   of `T`.
 * `LinearMap.IsSymmetric.norm_cfc_apply_sq_add_norm_cfc_apply_sq`: `‖f(T)x‖² + ‖g(T)x‖² = ‖x‖²`
   when `f² + g² = 1` on the eigenvalues of `T`.
+* `LinearMap.IsSymmetric.norm_cfc_rpow_apply_le`: `‖T^s x‖ ≤ ‖T‖^s ‖x‖` for `s ≥ 0`.
+* `LinearMap.IsPositive.cfc_rpow_mul_cfc_rpow`: `T^a T^b = T^(a + b)` for a positive operator `T`
+  and `a, b ≥ 0`.
 
 ## References
 
@@ -189,6 +199,23 @@ theorem cfc_mul (hT : T.IsSymmetric) (f g : ℝ → ℝ) : hT.cfc (f * g) = hT.c
   ((hT.eq_cfc_iff _).mpr fun _ _ hx ↦ by
     simp [hT.cfc_apply_of_apply_eq_smul _ hx, smul_smul, mul_comm]).symm
 
+/-- **Power law.** The functional calculus commutes with powers: `(fᵏ)(T) = f(T)ᵏ`. -/
+theorem cfc_pow (hT : T.IsSymmetric) (f : ℝ → ℝ) (k : ℕ) : hT.cfc (f ^ k) = hT.cfc f ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, hT.cfc_mul, ih, pow_succ]
+
+/-- A function `f` with `f 0 = 0` factors through `T`: `f(T) = T g(T)` for `g t = f t / t`. -/
+theorem cfc_eq_comp_cfc_div (hT : T.IsSymmetric) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    hT.cfc f = T ∘ₗ hT.cfc (fun t ↦ f t / t) := by
+  have h : f = (fun t ↦ t) * fun t ↦ f t / t := by
+    funext t
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp [hf]
+    · simp [mul_div_cancel₀ _ ht]
+  calc hT.cfc f = hT.cfc ((fun t ↦ t) * fun t ↦ f t / t) := congrArg _ h
+    _ = _ := by rw [hT.cfc_mul, hT.cfc_id', mul_eq_comp]
+
 /-- Composition of functions corresponds to iterating the functional calculus:
 `(g ∘ f)(T) = g(f(T))`. -/
 theorem cfc_comp (hT : T.IsSymmetric) (f g : ℝ → ℝ) :
@@ -196,6 +223,19 @@ theorem cfc_comp (hT : T.IsSymmetric) (f g : ℝ → ℝ) :
   ((hT.eq_cfc_iff _).mpr fun _ _ hx ↦
     (hT.isSymmetric_cfc f).cfc_apply_of_apply_eq_smul g
       (hT.cfc_apply_of_apply_eq_smul f hx)).symm
+
+/-- Composing a function with squaring corresponds to squaring the operator: if `S` is symmetric
+and `S S = T`, then `(s ↦ f (s²))(S) = f(T)`. This is the finite-dimensional analogue of
+Mathlib's `cfc_comp_pow` for the exponent `2`. -/
+theorem cfc_comp_sq {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric) (hT : T.IsSymmetric)
+    (h : S ∘ₗ S = T) (f : ℝ → ℝ) :
+    hS.cfc (fun s ↦ f (s ^ 2)) = hT.cfc f := by
+  -- `(s ↦ s²)(S) = S S = T`, so `f(T)` is `f` applied to the calculus `(s ↦ s²)(S)`.
+  have hsq : hS.cfc (_root_.id ^ 2) = T := by rw [hS.cfc_pow, hS.cfc_id, sq, mul_eq_comp, h]
+  have key : ∀ {T' : E →ₗ[𝕜] E} (hT' : T'.IsSymmetric), T' = T → hT'.cfc f = hT.cfc f := by
+    rintro _ _ rfl
+    rfl
+  exact (hS.cfc_comp (_root_.id ^ 2) f).trans (key _ hsq)
 
 /-- A linear map intertwining two symmetric operators intertwines their functional calculi:
 if `S T = T' S`, then `S f(T) = f(T') S`. -/
@@ -265,3 +305,53 @@ theorem isPositive_cfc_iff (hT : T.IsSymmetric) {f : ℝ → ℝ} :
   exact inner_self_nonneg
 
 end LinearMap.IsSymmetric
+
+namespace LinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- **Intertwining the Gram operators.** A linear map `A` intertwines the functional calculi of
+its source and target Gram operators: `A f(A† A) = f(A A†) A` for every real function `f`. -/
+theorem comp_cfc_adjoint_comp_self (A : E →ₗ[𝕜] F) (f : ℝ → ℝ) :
+    A ∘ₗ (isSymmetric_adjoint_comp_self A).cfc f =
+      (isSymmetric_self_comp_adjoint A).cfc f ∘ₗ A :=
+  (isSymmetric_adjoint_comp_self A).comp_cfc_eq_cfc_comp (isSymmetric_self_comp_adjoint A)
+    (comp_assoc _ _ _).symm f
+
+end LinearMap
+
+namespace LinearMap.IsSymmetric
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E}
+
+/-- **Norm bound for powers**: `‖T^s x‖ ≤ ‖T‖^s ‖x‖` for a symmetric operator `T` and `s ≥ 0`, the
+power being `Real.rpow` in the functional calculus. -/
+theorem norm_cfc_rpow_apply_le (hT : T.IsSymmetric) {s : ℝ} (hs : 0 ≤ s) (x : E) :
+    ‖hT.cfc (· ^ s) x‖ ≤ ‖T.toContinuousLinearMap‖ ^ s * ‖x‖ := by
+  refine hT.norm_cfc_apply_le _ (fun μ hμ ↦ ?_) x
+  refine (Real.abs_rpow_le_abs_rpow μ s).trans (Real.rpow_le_rpow (abs_nonneg μ) ?_ hs)
+  -- An eigenvalue is bounded by the operator norm.
+  obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
+  have h := T.toContinuousLinearMap.le_opNorm v
+  rw [coe_toContinuousLinearMap', mem_eigenspace_iff.1 hv, norm_smul, RCLike.norm_ofReal] at h
+  exact le_of_mul_le_mul_right h (norm_pos_iff.2 hv0)
+
+end LinearMap.IsSymmetric
+
+namespace LinearMap.IsPositive
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E}
+
+/-- **Powers of a positive operator add**: `T^a T^b = T^(a + b)` for `a, b ≥ 0`, with `0^0 = 1`. -/
+theorem cfc_rpow_mul_cfc_rpow (hT : T.IsPositive) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    hT.isSymmetric.cfc (· ^ a) * hT.isSymmetric.cfc (· ^ b) =
+      hT.isSymmetric.cfc (· ^ (a + b)) := by
+  rw [← IsSymmetric.cfc_mul]
+  exact hT.isSymmetric.cfc_congr fun μ hμ ↦ (Real.rpow_add_of_nonneg
+    (eigenvalue_nonneg_of_nonneg hμ hT.re_inner_nonneg_right) ha hb).symm
+
+end LinearMap.IsPositive

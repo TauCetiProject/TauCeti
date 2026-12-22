@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.Distributions.Multinomial.Aggregation
 public import TauCeti.Probability.Distributions.Multinomial.Marginal
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Moments of the multinomial distribution
@@ -104,7 +104,7 @@ private theorem weights_map_pairCellMap_apply [Finite ι]
   classical
   let _ := Fintype.ofFinite ι
   rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
+  simp only [FunLike.coe_sum, Finset.sum_apply, Finsupp.single_apply, @eq_comm Bool true]
   rw [← Finset.sum_filter, filter_pairCellMap_eq_pair]
   simp [hij]
 

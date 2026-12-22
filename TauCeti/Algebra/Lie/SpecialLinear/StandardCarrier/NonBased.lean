@@ -144,7 +144,7 @@ theorem isCharacterMap_rankOneWeylFrobenius :
 
 /-- Over a ring with divisible units, in particular an algebraically closed field, the
 Weyl-conjugated Frobenius maps the weight torus onto itself. -/
-theorem map_rankOneWeylFrobenius_range_weightTorusPoints [RootableBy Aˣ ℕ] :
+theorem map_rankOneWeylFrobenius_range_weightTorusPoints [IsRootableBy Aˣ ℕ] :
     (weightTorusPoints 1 A).range.map (rankOneWeylFrobenius p k A) =
       (weightTorusPoints 1 A).range := by
   apply (isCharacterMap_rankOneWeylFrobenius p k A).map_range_eq

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.PointMaps
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
@@ -64,31 +64,17 @@ section Points
 
 variable {A : Type v} [CommRing A] [Algebra R A]
 
-/-- The abstract cocharacter action agrees with the concrete weight cocharacter on points. -/
-theorem pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
-    Cocharacter.pointsHom A (weightCocharacter (R := R) w) t =
-      weightCocharacterPoints w
-        ((MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm t) := by
-  rw [Cocharacter.pointsHom_apply, mapDomain_weightCocharacter,
-    ← MultiplicativeGroup.pointsMulEquiv_symm_apply]
-
-/-- The cocharacter with weights `w` sends `t` to `diag(t ^ w i)`. -/
-theorem pointsMulEquiv_pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
-    pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) w) t) =
-      diagGL (weightDiagonalUnits w t) := by
-  rw [pointsHom_weightCocharacter, pointsMulEquiv_weightCocharacterPoints,
-    MulEquiv.apply_symm_apply]
-
 /-- Conjugation by the weight cocharacter is conjugation by the diagonal matrix
 `diag(T ^ w i)`. -/
 theorem pointsMulEquiv_conjugate_weightCocharacter (w : Fin N → ℤ)
     (g : WithConv (coordinateHopfAlgebra R N →ₐ[R] A)) :
     pointsMulEquiv N (Cocharacter.conjugate A (weightCocharacter (R := R) w) g) =
-      diagGL (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)) *
+      Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)) *
         Matrix.GeneralLinearGroup.map
           (IsScalarTower.toAlgHom R A (LaurentPolynomial A) : A →+* LaurentPolynomial A)
           (pointsMulEquiv N g) *
-        (diagGL (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)))⁻¹ := by
+        (Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w
+            (LaurentPolynomial.genericUnit A)))⁻¹ := by
   rw [Cocharacter.conjugate_apply, map_mul, map_mul, map_inv,
     Cocharacter.genericPoint_eq_pointsHom,
     pointsMulEquiv_pointsHom_weightCocharacter, Cocharacter.constPoint_apply,
@@ -103,7 +89,8 @@ theorem pointsMulEquiv_conjugate_weightCocharacter_apply (w : Fin N → ℤ)
       LaurentPolynomial.C ((pointsMulEquiv N g : Matrix (Fin N) (Fin N) A) i j) *
         LaurentPolynomial.T (w i - w j) := by
   rw [pointsMulEquiv_conjugate_weightCocharacter]
-  simp only [Units.val_mul, ← map_inv diagGL, diagGL_coe,
+  simp only [Units.val_mul, ← map_inv Matrix.GeneralLinearGroup.diagonal,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.GeneralLinearGroup.map_apply,
     Pi.inv_apply, weightDiagonalUnits_apply]
   have hinv :

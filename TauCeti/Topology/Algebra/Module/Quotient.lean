@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.LinearAlgebra.Quotient.Prod
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Quotients of topological modules
@@ -21,7 +22,9 @@ the product of the two quotient topological modules.
 
 The quotient of a topological module by an open submodule is discrete; in particular the quotient
 of a discrete topological module by any submodule is discrete, since in a discrete module every
-submodule is open.
+submodule is open. Consequently only finitely many submodules `L ≤ P` contain `U ⊓ P` and lie in a
+compact set, for an open submodule `U` (`Submodule.finite_setOf_inf_le_le_subset`): their images
+in the discrete quotient by `U` lie in a finite set and determine them.
 
 Mathlib's `QuotientAddGroup.discreteTopology` is the statement for the quotient of a topological
 additive group by an *open* subgroup, and supplies the whole proof; because it is a theorem
@@ -38,7 +41,11 @@ carrier for quotients such as complex tori, is second countable when `M` is
 (`Submodule.instIsTopologicalAddGroupOrbitRelQuotient`), and it is isomorphic to `M ⧸ p` as a
 topological additive group (`Submodule.orbitRelQuotientContinuousAddEquiv`). The map of orbit
 spaces induced by a continuous semilinear map is continuous
-(`Submodule.continuous_orbitRelQuotientMap`).
+(`Submodule.continuous_orbitRelQuotientMap`). If a group `Γ` acts on `E / L` so that the orbits
+are the classes of the cosets of a submodule `L'`, then the orbit space `(E / L) / Γ` is
+homeomorphic to `E / L'` (`Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph`); for instance
+the quotient of a torus by translations by a finite subgroup, or by a cyclic group acting by
+translations by multiples of a torsion point, is again a torus.
 -/
 
 public section
@@ -100,6 +107,31 @@ instance discreteTopology [DiscreteTopology M] (p : Submodule R M) : DiscreteTop
   discreteTopology_of_isOpen p (isOpen_discrete _)
 
 end Submodule.Quotient
+
+namespace Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  [SeparatelyContinuousAdd M]
+
+/-- **Finitely many submodules are squeezed between an open submodule and a compact set.** For an
+open submodule `U`, a submodule `P` and a compact set `C`, only finitely many submodules `L ≤ P`
+contain `U ⊓ P` and lie in `C`. Such an `L` is recovered from its image in the discrete quotient
+`M ⧸ U` as `(L ⊔ U) ⊓ P`, and that image lies in the finite image of `C`. -/
+theorem finite_setOf_inf_le_le_subset {U : Submodule R M} (hU : IsOpen (U : Set M))
+    (P : Submodule R M) {C : Set M} (hC : IsCompact C) :
+    {L : Submodule R M | U ⊓ P ≤ L ∧ L ≤ P ∧ (L : Set M) ⊆ C}.Finite := by
+  have := Quotient.discreteTopology_of_isOpen U hU
+  have hfin : (U.mkQ '' C).Finite := (hC.image U.continuous_mkQ).finite_of_discrete
+  -- `L` is the preimage of its image, cut down to `P`, by the modular law.
+  have hrec {L : Submodule R M} (hUL : U ⊓ P ≤ L) (hLP : L ≤ P) :
+      (L.map U.mkQ).comap U.mkQ ⊓ P = L := by
+    rw [comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U hLP, sup_eq_left.2 hUL]
+  refine Set.Finite.of_injOn (f := fun L : Submodule R M ↦ ((L.map U.mkQ : Submodule R (M ⧸ U)) :
+    Set (M ⧸ U))) (fun L hL ↦ (map_coe U.mkQ L).trans_subset (Set.image_mono hL.2.2))
+    (fun L hL L' hL' h ↦ ?_) hfin.finite_subsets
+  rw [← hrec hL.1 hL.2.1, ← hrec hL'.1 hL'.2.1, SetLike.coe_injective h]
+
+end Submodule
 
 /-- The quotient of a second countable topological module by translations by a submodule is
 second countable. -/
@@ -172,6 +204,58 @@ theorem Submodule.continuous_orbitRelQuotientMap {R M R₂ M₂ : Type*} [Ring R
     Continuous (p.orbitRelQuotientMap q f h) :=
   isQuotientMap_quotient_mk'.continuous_iff.2 <|
     (continuous_quotient_mk'.comp hf).congr fun x ↦ (p.orbitRelQuotientMap_mk q f h x).symm
+
+section OrbitRelQuotientOrbitRelQuotient
+
+variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
+  {L L' : Submodule R E} {Γ : Type*} [Group Γ] [MulAction Γ (AddAction.orbitRel.Quotient L E)]
+
+variable (L L' Γ) in
+/-- **The quotient of `E / L` by an action whose orbits are the cosets of `L'` is `E / L'`.** If
+two classes `[v]` and `[w]` of `E / L` lie in one orbit of `Γ` exactly when `w - v ∈ L'`, then the
+orbit space `(E / L) / Γ` is homeomorphic to `E / L'`, by the map sending the orbit of `[v]` to the
+class of `v` modulo `L'`. This is `Topology.IsQuotientMap.orbitRelQuotientHomeomorph` for the
+reduction `E / L → E / L'`, a quotient map whose fibres are the orbits of `Γ`. -/
+noncomputable def Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph
+    (h : ∀ v w : E, (_root_.Quotient.mk _ w : AddAction.orbitRel.Quotient L E) ∈
+      MulAction.orbit Γ (_root_.Quotient.mk _ v) ↔ w - v ∈ L') :
+    MulAction.orbitRel.Quotient Γ (AddAction.orbitRel.Quotient L E) ≃ₜ
+      AddAction.orbitRel.Quotient L' E :=
+  (Topology.IsQuotientMap.of_comp (f := _root_.Quotient.mk (AddAction.orbitRel L E))
+    continuous_quotient_mk'
+    (L.continuous_orbitRelQuotientMap L' (f := LinearMap.id)
+      (L.le_of_mem_orbit_orbitRelQuotient_mk_iff h) continuous_id)
+    (by
+      simp only [Function.comp_def, orbitRelQuotientMap_mk, LinearMap.id_apply]
+      exact isQuotientMap_quotient_mk')).orbitRelQuotientHomeomorph
+    fun x y ↦ by
+      induction x, y using _root_.Quotient.inductionOn₂ with | h w v =>
+      rw [orbitRelQuotientMap_mk, orbitRelQuotientMap_mk, LinearMap.id_apply, LinearMap.id_apply,
+        orbitRelQuotient_mk_eq_mk_iff, h v w]
+
+variable (h : ∀ v w : E, (_root_.Quotient.mk _ w : AddAction.orbitRel.Quotient L E) ∈
+  MulAction.orbit Γ (_root_.Quotient.mk _ v) ↔ w - v ∈ L')
+
+/-- The homeomorphism `(E / L) / Γ ≃ₜ E / L'` sends the orbit of the class of `v` to the class of
+`v`. -/
+@[simp]
+theorem Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_mk (v : E) :
+    orbitRelQuotientOrbitRelQuotientHomeomorph L L' Γ h
+        (_root_.Quotient.mk _ (_root_.Quotient.mk _ v)) =
+      _root_.Quotient.mk _ v := by
+  rw [orbitRelQuotientOrbitRelQuotientHomeomorph,
+    Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk, orbitRelQuotientMap_mk,
+    LinearMap.id_apply]
+
+/-- The inverse of the homeomorphism `(E / L) / Γ ≃ₜ E / L'` sends the class of `v` to the orbit
+of the class of `v`. -/
+@[simp]
+theorem Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_symm_mk (v : E) :
+    (orbitRelQuotientOrbitRelQuotientHomeomorph L L' Γ h).symm (_root_.Quotient.mk _ v) =
+      _root_.Quotient.mk _ (_root_.Quotient.mk _ v) :=
+  (Homeomorph.symm_apply_eq _).2 (orbitRelQuotientOrbitRelQuotientHomeomorph_mk h v).symm
+
+end OrbitRelQuotientOrbitRelQuotient
 
 namespace ContinuousLinearEquiv
 

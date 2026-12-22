@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.FilledIn
+import TauCeti.Topology.Compactness.SigmaCompact
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -62,6 +63,8 @@ real seminormed spaces.
 * `TauCeti.isCompact_filledExhaustion`: compactness of each stage in a proper space.
 * `IsOpen.isFilledIn_closedBall_sdiff_thickening` and `IsOpen.isFilledIn_filledExhaustion`:
   filledness of `closedBall a r \ thickening δ Ωᶜ` and of each exhaustion stage in an open `Ω`.
+* `IsOpen.filledCompactExhaustion`: the stages of an open set `Ω` in a proper space, as a
+  Mathlib `CompactExhaustion` of the subtype `Ω`.
 * `IsOpen.exists_isFilledIn_compact_exhaustion`: an open set in a proper real seminormed space has
   a compact exhaustion by sets filled in it.
 
@@ -269,6 +272,28 @@ theorem isCompact_filledExhaustion (Ω : Set E) (n : ℕ) : IsCompact (filledExh
 end Compact
 
 end TauCeti
+
+section CompactExhaustion
+
+open TauCeti
+
+variable {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] {Ω : Set E}
+
+/-- The stages `filledExhaustion Ω n` of an open set `Ω` in a proper space, as a compact exhaustion
+of the subtype `Ω`. -/
+noncomputable def IsOpen.filledCompactExhaustion (hΩ : IsOpen Ω) : CompactExhaustion Ω :=
+  CompactExhaustion.subtype Ω (filledExhaustion Ω) (isCompact_filledExhaustion Ω)
+    (filledExhaustion_subset Ω) (filledExhaustion_subset_interior_succ Ω)
+    hΩ.iUnion_filledExhaustion.superset
+
+/-- A point of `Ω` lies in the `n`-th stage of `hΩ.filledCompactExhaustion` exactly when it lies in
+`filledExhaustion Ω n`. -/
+@[simp]
+theorem IsOpen.mem_filledCompactExhaustion_iff (hΩ : IsOpen Ω) {n : ℕ} {x : Ω} :
+    x ∈ hΩ.filledCompactExhaustion n ↔ (x : E) ∈ filledExhaustion Ω n := by
+  rw [IsOpen.filledCompactExhaustion, CompactExhaustion.subtype_apply, mem_preimage]
+
+end CompactExhaustion
 
 section Filled
 

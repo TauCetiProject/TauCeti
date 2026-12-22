@@ -74,7 +74,7 @@ theorem contMDiffWithinAt_continuousAlternatingMap_apply :
   let β := Module.Free.chooseBasis 𝕜 F
   have hF (A : E [⋀^ι]→L[𝕜] F) (v : ι → E) : A v = ∑ t, c t v • A fun i ↦ b (t i) := by
     refine β.ext_elem fun j ↦ ?_
-    simpa [Finsupp.coe_finsetSum, Basis.coord_apply] using
+    simpa [FunLike.coe_sum, Basis.coord_apply] using
       hscalar ((β.coord j).compAlternatingMap A.toAlternatingMap) v
   -- Each coefficient form gives the continuous linear map `z ↦ c t (·) • z`.
   let L (t : ι → Fin (finrank 𝕜 E)) : F →L[𝕜] E [⋀^ι]→L[𝕜] F :=

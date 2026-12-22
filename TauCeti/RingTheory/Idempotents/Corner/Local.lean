@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Idempotents.Hom
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 public import TauCeti.RingTheory.Jacobson.Basic
 public import Mathlib.RingTheory.HopkinsLevitzki
+public import TauCeti.RingTheory.Jacobson.Semilocal
 
 /-!
 # Local corners
@@ -27,11 +28,15 @@ since units lift modulo the radical (`TauCeti.Ring.isLocalHom_mk_jacobson`).
 * `IsIdempotentElem.isLocalRing_corner_of_isLocalRing_end` and
   `IsIdempotentElem.isLocalRing_end_of_isLocalRing_corner`: the corner `eAe` is local exactly when
   the endomorphism ring of `Ae` is.
+* `IsIdempotentElem.isLocalRing_corner_pi_single`: an idempotent of a factor with local corner
+  gives, extended by zero, an idempotent of the product with local corner.
 * `TauCeti.IsPrimitiveIdempotent.isLocalRing_corner`: a primitive idempotent of an Artinian ring
   has a local corner.
 * `IsIdempotentElem.isLocalRing_corner_of_isPrimitiveIdempotent_mk`: an idempotent that is
   primitive modulo the Jacobson radical has a local corner, when the radical quotient is
   semisimple.
+* `TauCeti.IsPrimitiveIdempotent.exists_mul_mul_eq_or`: for a primitive idempotent `e` of a
+  commutative Artinian ring and every `w`, one of `w e` and `(1 - w) e` is invertible in `eA`.
 * `IsIdempotentElem.exists_mem_of_mem_iSup` (Rosenberg's lemma): an idempotent with local corner
   that lies in a sum of two-sided ideals lies in one of them; for a primitive idempotent of an
   Artinian ring, such as a finite-dimensional algebra, this is
@@ -62,6 +67,37 @@ theorem isLocalRing_end_of_isLocalRing_corner (he : IsIdempotentElem e) [IsLocal
   have := he.endSpanSingletonRingEquiv.symm.isLocalRing
   (RingEquiv.opOp (Module.End A (Ideal.span {e} : Ideal A))).symm.isLocalRing
 
+/-- **A local corner of a factor is a local corner of the product**: if `x` is an idempotent of
+the factor `L i` with local corner `x (L i) x`, then the idempotent `Pi.single i x` of the product
+`∀ j, L j` has a local corner too, isomorphic to that of `x`. -/
+theorem isLocalRing_corner_pi_single {ι : Type*} [DecidableEq ι] {L : ι → Type*}
+    [∀ i, Ring (L i)] {i : ι} {x : L i} (hx : IsIdempotentElem x)
+    (hs : IsIdempotentElem (Pi.single i x : ∀ j, L j)) [IsLocalRing hx.Corner] :
+    IsLocalRing hs.Corner := by
+  -- The corner of `x` is nontrivial, so `x ≠ 0` and the corner of `Pi.single i x` is nontrivial.
+  have hx0 : x ≠ 0 := fun h ↦ one_ne_zero (α := hx.Corner) (Subtype.ext h)
+  have := Corner.nontrivial hs (Pi.single_eq_zero_iff.not.mpr hx0)
+  -- Extending by zero maps the corner of `x` onto the corner of `Pi.single i x`.
+  let φ : hx.Corner →+* hs.Corner :=
+    { toFun c := ⟨Pi.single i c.val, (Subsemigroup.mem_corner_iff hs).2
+        ⟨by rw [← Pi.single_mul, hx.mul_corner_val], by rw [← Pi.single_mul, hx.corner_val_mul]⟩⟩
+      map_one' := Subtype.ext (by simp)
+      map_mul' a b := Subtype.ext (Pi.single_mul i a.val b.val)
+      map_zero' := Subtype.ext (by simp)
+      map_add' a b := Subtype.ext (Pi.single_add i a.val b.val) }
+  have hφ (c : hx.Corner) : (φ c).val = Pi.single i c.val := (rfl)
+  refine IsLocalRing.of_surjective' φ fun y ↦ ?_
+  have hy (j : ι) : Pi.single i x j * y.val j = y.val j := congrFun (hs.mul_corner_val y) j
+  have hy' : y.val i * x = y.val i := by simpa using congrFun (hs.corner_val_mul y) i
+  refine ⟨⟨y.val i, (Subsemigroup.mem_corner_iff hx).2 ⟨by simpa using hy i, hy'⟩⟩,
+    Subtype.ext (funext fun j ↦ ?_)⟩
+  refine (congrFun (hφ _) j).trans ?_
+  -- Away from `i`, the components of `y` vanish.
+  by_cases hj : j = i
+  · subst hj
+    rw [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hj, ← hy j, Pi.single_eq_of_ne hj, zero_mul]
+
 end IsIdempotentElem
 
 namespace TauCeti
@@ -77,6 +113,20 @@ theorem IsPrimitiveIdempotent.isLocalRing_corner [IsArtinianRing A] (he : IsPrim
   have := (isPrimitiveIdempotent_iff_isLocalRing_end he.isIdempotentElem hfin).1 he
   exact he.isIdempotentElem.isLocalRing_corner_of_isLocalRing_end
 
+/-- **The corner of a primitive idempotent of a commutative Artinian ring is local**, read in
+`A`: for every `w`, one of `w e` and `(1 - w) e` is invertible in `eA`, that is, there is a `z`
+with `w z e = e`, or one with `(1 - w) z e = e`. -/
+theorem IsPrimitiveIdempotent.exists_mul_mul_eq_or {A : Type*} [CommRing A] [IsArtinianRing A]
+    {e : A} (he : IsPrimitiveIdempotent e) (w : A) :
+    (∃ z, w * z * e = e) ∨ ∃ z, (1 - w) * z * e = e := by
+  have := he.isLocalRing_corner
+  have hi := he.isIdempotentElem
+  have hsum : hi.compress w + hi.compress (1 - w) = 1 := by
+    rw [← IsIdempotentElem.compress_add, add_sub_cancel, IsIdempotentElem.compress_one]
+  exact (IsLocalRing.isUnit_or_isUnit_of_add_one hsum).imp
+    (hi.exists_mul_mul_eq_of_isUnit_compress (Commute.all _ _))
+    (hi.exists_mul_mul_eq_of_isUnit_compress (Commute.all _ _))
+
 end TauCeti
 
 namespace IsIdempotentElem
@@ -87,7 +137,7 @@ variable {A : Type*} [Ring A] {e : A}
 
 /-- **An idempotent that is primitive modulo the Jacobson radical has a local corner**, when the
 radical quotient is semisimple. -/
-theorem isLocalRing_corner_of_isPrimitiveIdempotent_mk [IsSemisimpleRing (A ⧸ Ring.jacobson A)]
+theorem isLocalRing_corner_of_isPrimitiveIdempotent_mk [IsSemilocalRing A]
     (he : IsIdempotentElem e)
     (hp : IsPrimitiveIdempotent (Ideal.Quotient.mk (Ring.jacobson A) e)) :
     IsLocalRing he.Corner := by

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Converse
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Simple
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
@@ -478,10 +478,7 @@ theorem exists_minimal_projective_surjection_of_finite [Module.Finite k A]
       Function.Surjective π.hom ∧
       (∀ x, π.hom x = 0 → x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k P)) ∧
       Module.Finite k P := by
-  obtain ⟨b, hb⟩ := M.grading.finite_piece_ne_bot.bddBelow
-  have hbelow (p : ℤ) (hp : p < b) : M.grading.piece p = ⊥ := by
-    by_contra hne
-    exact absurd (hb hne) (not_le.mpr hp)
+  obtain ⟨b, hbelow⟩ := M.grading.exists_piece_eq_bot_of_lt_of_finite
   obtain ⟨J, e, d, m, he, he₀, hm, hme, hm0, hind, hgen⟩ := exists_generators M
   -- The generators are linearly independent over `k`, hence finitely many: a scalar `c` with
   -- `c • eⱼ = 0` vanishes, since `eⱼ • mⱼ = mⱼ ≠ 0`.
@@ -495,7 +492,7 @@ theorem exists_minimal_projective_surjection_of_finite [Module.Finite k A]
       rw [← Finsupp.linearCombination_apply, hc]
     have h := hind _ (hc' ▸ zero_mem _) j
     rw [Finsupp.mapRange_apply, Subalgebra.coe_algebraMap, ← Algebra.smul_def] at h
-    rw [Finsupp.coe_zero, Pi.zero_apply]
+    rw [FunLike.coe_zero, Pi.zero_apply]
     by_contra hcj
     exact hm0 j (by rw [← hme j, (smul_eq_zero.mp h).resolve_left hcj, zero_smul])
   have : Finite J := hli.finite_of_isNoetherian

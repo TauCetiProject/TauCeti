@@ -7,7 +7,7 @@ module
 
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.Covering.Quotient
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -20,7 +20,7 @@ The integers act on `ℂ` by translation through the discrete subgroup
 biholomorphisms, so its orbit space, the cylinder `ℂ / ℤ`, receives Mathlib's quotient atlas, and
 the installed quotient-manifold results apply to it with no further input:
 
-* the cylinder is a Hausdorff complex analytic manifold (`TauCeti.instIsManifoldAddQuotient`);
+* the cylinder is a Hausdorff complex analytic manifold (`AddAction.instIsManifoldQuotient`);
 * the orbit projection `ℂ → ℂ / ℤ` is a local biholomorphism
   (`TauCeti.isLocalDiffeomorph_addQuotientMk`) and a covering map with deck group `ℤ`
   (`isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd`);

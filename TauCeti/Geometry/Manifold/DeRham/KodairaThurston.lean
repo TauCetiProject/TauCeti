@@ -273,7 +273,7 @@ private theorem periods_injective : Function.Injective periods := by
     have hv : ((m, n, k) : ℤ × ℤ × ℤ) = m • (1, 0, 0) + n • (0, 1, 0) + k • (0, 0, 1) := by
       ext <;> simp
     simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom, Function.comp_apply,
-      AddMonoidHom.zero_apply]
+      zero_apply]
     simp only [hv, map_add, map_zsmul, e₁, e₂, e₃, hx, hy, ht, smul_zero, add_zero]
   ext z
   simpa using DFunLike.congr_fun key (firstHomologyAddEquiv z)

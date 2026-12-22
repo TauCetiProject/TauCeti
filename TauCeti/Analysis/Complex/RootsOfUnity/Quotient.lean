@@ -189,6 +189,13 @@ theorem image_pow_ball {r : ℝ} (hr : 0 ≤ r) :
     obtain ⟨u, rfl⟩ := (Complex.isOpenQuotientMap_pow m).surjective w
     exact ⟨u, hlt.mp (by rwa [← norm_pow]), rfl⟩
 
+/-- For `0 ≤ r ≤ 1` and `m ≤ n`, every point of the disc of radius `r ^ n` about `0` is the
+`m`-th power of a point of the disc of radius `r`. -/
+theorem ball_subset_image_pow_ball {r : ℝ} {n : ℕ} (hr : 0 ≤ r) (hr1 : r ≤ 1) (hmn : m ≤ n) :
+    Metric.ball (0 : ℂ) (r ^ n) ⊆ (· ^ m) '' Metric.ball (0 : ℂ) r := by
+  rw [image_pow_ball hr]
+  exact Metric.ball_subset_ball (pow_le_pow_of_le_one hr hr1 hmn)
+
 namespace rootsOfUnityBall
 
 variable {r : ℝ}

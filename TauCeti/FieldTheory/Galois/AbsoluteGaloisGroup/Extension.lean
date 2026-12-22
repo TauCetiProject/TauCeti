@@ -39,8 +39,15 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.separableClosureRingEquiv K L σ`: a chosen ring isomorphism `Lˢ ≃+* Kˢ` extending `σ`.
 * `TauCeti.absoluteGaloisGroupEquivFixingSubgroup K L σ`: the isomorphism of topological groups
   `G_L ≃ₜ* σ.fieldRange.fixingSubgroup` obtained by transport along that identification.
+* `IntermediateField.absoluteGaloisGroupEquivFixingSubgroup`: for a separable
+  intermediate field of `AlgebraicClosure K`, the fixing-subgroup model in
+  `Field.absoluteGaloisGroup K`, using the comparison with the separable-closure model.
 * `TauCeti.separableClosureAlgEquiv K L σ`: the inverse identification, as a `K`-algebra
   isomorphism `Kˢ ≃ₐ[K] Lˢ`.
+* `IntermediateField.separableClosureAlgEquiv F` and
+  `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F`: for an intermediate field `F` of
+  `Kˢ / K`, the identification `Fˢ ≃ₐ[F] Kˢ` and the isomorphism of topological groups
+  `F.fixingSubgroup ≃ₜ* G_F` along the inclusion of `F`.
 
 ## Main results
 
@@ -50,6 +57,14 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
+* `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
+  isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
+  model up to conjugation by an element of `G_K` fixing `σ(L)`.
+* `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroup_mapOfAlgebra_eq_conj`: so, when the
+  embedding `Kᵃˡᵍ → Lᵃˡᵍ` is compatible with `σ`, Mathlib's
+  `Field.absoluteGaloisGroup.mapOfAlgebra K L`, which is conjugation by the inverse of
+  `TauCeti.algebraicClosureAlgEquiv K L`, is the fixing-subgroup model conjugated by such an
+  element.
 
 ## References
 
@@ -121,8 +136,8 @@ It is named so that the structure field and the continuity proofs below refer to
 term rather than to separately built copies identified by definitional unfolding. -/
 private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange.fixingSubgroup where
   toFun g :=
-    ⟨AlgEquiv.ofRingEquiv (R := K)
-      (f := (separableClosureRingEquiv K L σ).symm.trans
+    ⟨AlgEquiv.ofCommutes (R := K)
+      (e := (separableClosureRingEquiv K L σ).symm.trans
         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
       fun c ↦ by
         simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
@@ -133,8 +148,8 @@ private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange
         rintro _ ⟨x, rfl⟩
         simp⟩
   invFun h :=
-    AlgEquiv.ofRingEquiv (R := L)
-      (f := (separableClosureRingEquiv K L σ).trans
+    AlgEquiv.ofCommutes (R := L)
+      (e := (separableClosureRingEquiv K L σ).trans
         ((h : AbsoluteGaloisGroup K).toRingEquiv.trans (separableClosureRingEquiv K L σ).symm))
       fun x ↦ by
         have hx : (h : AbsoluteGaloisGroup K) (σ x) = σ x :=
@@ -215,6 +230,106 @@ theorem absoluteGaloisGroupEquivFixingSubgroup_symm_apply (h : ↥σ.fieldRange.
   rw [absoluteGaloisGroupEquivFixingSubgroup_apply, RingEquiv.symm_apply_apply,
     RingEquiv.symm_apply_apply]
 
+/-! ### Conjugation by an isomorphism of algebraic closures -/
+
+/-- **The fixing-subgroup model is conjugation by any extension of the embedding, up to an inner
+automorphism fixing `σ(L)`.** Let `e : AlgebraicClosure L ≃+* AlgebraicClosure K` be a ring
+isomorphism of algebraic closures that extends `σ : L →ₐ[K] Kˢ`. There is `γ` in the subgroup of
+`G_K` fixing `σ(L)` such that, whenever `τ' ∈ G_K` corresponds to `τ ∈ G_L` under `e` (that is,
+`e ∘ τ = τ' ∘ e`), the image of `τ` under `absoluteGaloisGroupEquivFixingSubgroup K L σ` is
+`γ * τ' * γ⁻¹`, read on separable closures. No finiteness of `L/K` is needed. The element `γ` is
+the automorphism of `Kˢ` carrying the restriction of `e` to the separable closures to
+`separableClosureRingEquiv K L σ`; both restrict to `σ` on `L`, so `γ` fixes `σ(L)`. -/
+theorem exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj
+    (e : AlgebraicClosure L ≃+* AlgebraicClosure K)
+    (he : ∀ x : L, e (algebraMap L (AlgebraicClosure L) x) = σ x) :
+    ∃ γ ∈ σ.fieldRange.fixingSubgroup, ∀ (τ : Field.absoluteGaloisGroup L)
+      (τ' : Field.absoluteGaloisGroup K), (∀ y, e (τ.toRingEquiv y) = τ'.toRingEquiv (e y)) →
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ (absoluteGaloisGroupRestrictEquiv L τ) :
+          AbsoluteGaloisGroup K) = γ * absoluteGaloisGroupRestrictEquiv K τ' * γ⁻¹ := by
+  -- Through `σ`, `e` is an `L`-algebra isomorphism, and `L/K` is separable, so `e` matches the
+  -- separable closures of `L` and of `K`.
+  have : Algebra.IsSeparable K L := Algebra.IsSeparable.of_algHom K (SeparableClosure K) σ
+  let _ : Algebra L (AlgebraicClosure K) :=
+    ((separableClosure K (AlgebraicClosure K)).val.toRingHom.comp σ.toRingHom).toAlgebra
+  have : IsScalarTower K L (AlgebraicClosure K) :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ by
+      simp [RingHom.algebraMap_toAlgebra]
+  let eL : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure K := AlgEquiv.ofCommutes (e := e) he
+  have hmem (y : AlgebraicClosure L) : e y ∈ separableClosure K (AlgebraicClosure K) ↔
+      y ∈ separableClosure L (AlgebraicClosure L) := by
+    rw [← map_mem_separableClosure_iff (eL : AlgebraicClosure L →ₐ[L] AlgebraicClosure K),
+      separableClosure.eq_restrictScalars_of_isSeparable K L, IntermediateField.mem_restrictScalars]
+    -- `eL` is `e` as a function.
+    exact Iff.rfl
+  let eS : SeparableClosure L ≃+* SeparableClosure K :=
+    { toFun := fun y ↦ ⟨e y, (hmem y).2 y.property⟩
+      invFun := fun z ↦ ⟨e.symm z, (hmem _).1 (by simp)⟩
+      left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y)
+      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul e (a : AlgebraicClosure L) b)
+      map_add' := fun a b ↦ Subtype.ext (map_add e (a : AlgebraicClosure L) b) }
+  have heS (y : SeparableClosure L) : (eS y : AlgebraicClosure K) = e y := rfl
+  -- `eS` restricts to `σ` on `L`.
+  have heσ (x : L) : eS (algebraMap L (SeparableClosure L) x) = σ x :=
+    Subtype.ext <| by rw [heS, IntermediateField.coe_algebraMap_apply, he]
+  let s := separableClosureRingEquiv K L σ
+  -- `g = s ∘ eS⁻¹` fixes `K`, so it is an element of `G_K`.
+  let g : AbsoluteGaloisGroup K := AlgEquiv.ofCommutes (e := eS.symm.trans s) fun c ↦ by
+    have hc : eS (algebraMap K (SeparableClosure L) c) = algebraMap K (SeparableClosure K) c := by
+      rw [IsScalarTower.algebraMap_apply K L (SeparableClosure L), heσ, σ.commutes]
+    rw [RingEquiv.trans_apply, eS.symm_apply_eq.2 hc.symm,
+      separableClosureRingEquiv_algebraMap_base]
+  have hg (w : SeparableClosure L) : g (eS w) = s w := by simp [g]
+  refine ⟨g, (IntermediateField.mem_fixingSubgroup_iff _ g).2 fun y hy ↦ ?_, fun τ τ' hτ ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := AlgHom.mem_fieldRange.1 hy
+    exact (congrArg g (heσ x).symm).trans
+      ((hg _).trans (separableClosureRingEquiv_algebraMap K L σ x))
+  refine AlgEquiv.ext fun y ↦ ?_
+  obtain ⟨w, rfl⟩ := s.surjective y
+  have hg' : g⁻¹ (s w) = eS w := by rw [← hg, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+  have hτ' : absoluteGaloisGroupRestrictEquiv K τ' (eS w) =
+      eS (absoluteGaloisGroupRestrictEquiv L τ w) :=
+    Subtype.ext <| (coe_absoluteGaloisGroupRestrictEquiv_apply K τ' (eS w)).trans <|
+      (hτ w).symm.trans (congrArg e (coe_absoluteGaloisGroupRestrictEquiv_apply L τ w).symm)
+  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hg', hτ', hg,
+    absoluteGaloisGroupEquivFixingSubgroup_apply, RingEquiv.symm_apply_apply]
+
+section MapOfAlgebra
+
+variable [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
+  [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)]
+
+variable {K L} in
+/-- **Mathlib's map and the fixing-subgroup model differ by an inner automorphism**: for a
+`K`-embedding `σ : L → Kˢ` with which the embedding `Kᵃˡᵍ → Lᵃˡᵍ` is compatible, there is `c` in
+the subgroup of `G_K` fixing `σ(L)` such that, read on separable closures,
+`Field.absoluteGaloisGroup.mapOfAlgebra K L g` is the conjugate by `c` of the image of `g` under
+`absoluteGaloisGroupEquivFixingSubgroup K L σ`, for every `g ∈ G_L`. Mathlib's map is conjugation
+by the isomorphism `algebraicClosureAlgEquiv K L`, whose inverse extends `σ`, so this is
+`exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`. -/
+theorem exists_mem_fixingSubgroup_absoluteGaloisGroup_mapOfAlgebra_eq_conj
+    (hσ : ∀ x : L, algebraMap (AlgebraicClosure K) (AlgebraicClosure L) (σ x) =
+      algebraMap L (AlgebraicClosure L) x) :
+    ∃ c ∈ σ.fieldRange.fixingSubgroup, ∀ g : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupRestrictEquiv K (Field.absoluteGaloisGroup.mapOfAlgebra K L g) =
+        c * absoluteGaloisGroupEquivFixingSubgroup K L σ (absoluteGaloisGroupRestrictEquiv L g) *
+          c⁻¹ := by
+  have : Algebra.IsSeparable K L := Algebra.IsSeparable.of_algHom K (SeparableClosure K) σ
+  let E := algebraicClosureAlgEquiv K L
+  -- `E⁻¹` extends `σ`, and conjugation by it is Mathlib's map; `E⁻¹` is read as a ring
+  -- isomorphism through `AlgEquiv.toRingEquiv`, which does not change it as a function.
+  obtain ⟨γ, hγ, hconj⟩ :=
+    exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj K L σ
+      E.symm.toRingEquiv fun x ↦
+        (congrArg E.symm (hσ x)).symm.trans (algebraicClosureAlgEquiv_symm_algebraMap K L _)
+  refine ⟨γ⁻¹, inv_mem hγ, fun g ↦ ?_⟩
+  rw [hconj g (Field.absoluteGaloisGroup.mapOfAlgebra K L g) fun y ↦
+    (absoluteGaloisGroup_mapOfAlgebra_apply_algebraicClosureAlgEquiv_symm K L g y).symm]
+  group
+
+end MapOfAlgebra
+
 /-! ### The induced map of absolute Galois groups -/
 
 /-- **The inverse identification `Kˢ ≃ₐ[K] Lˢ`**: the inverse of
@@ -222,7 +337,7 @@ theorem absoluteGaloisGroupEquivFixingSubgroup_symm_apply (h : ↥σ.fieldRange.
 `absoluteGaloisGroupMap` realizes `G_L` as the subgroup of `G_K` fixing `σ(L)`
 (`absoluteGaloisGroupMap_separableClosureAlgEquiv`). -/
 def separableClosureAlgEquiv : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-  AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
+  AlgEquiv.ofCommutes (e := (separableClosureRingEquiv K L σ).symm)
     (separableClosureRingEquiv_symm_algebraMap_base K L σ)
 
 /-- `separableClosureAlgEquiv K L σ` is the inverse of `separableClosureRingEquiv K L σ`. -/
@@ -237,8 +352,136 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
     absoluteGaloisGroupMap
         (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) =
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) :=
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
+
+variable {K}
+
+/-- The absolute Galois group of a separable intermediate field `M` of `AlgebraicClosure K`
+is topologically isomorphic to `M.fixingSubgroup` in `Field.absoluteGaloisGroup K`.
+The isomorphism uses `TauCeti.absoluteGaloisGroupEquivFixingSubgroup` for the inclusion of `M`
+in `SeparableClosure K`. -/
+def _root_.IntermediateField.absoluteGaloisGroupEquivFixingSubgroup
+    (M : IntermediateField K (AlgebraicClosure K)) [Algebra.IsSeparable K M] :
+    Field.absoluteGaloisGroup M ≃ₜ* ↥M.fixingSubgroup :=
+  let hM := le_separableClosure K (AlgebraicClosure K) M
+  ((absoluteGaloisGroupRestrictEquiv M).trans
+    (TauCeti.absoluteGaloisGroupEquivFixingSubgroup K M (inclusion hM))).trans
+      (M.fixingSubgroupSeparableClosureRestrictEquiv hM).symm
+
+/-- On `SeparableClosure K`, the fixing-subgroup comparison acts by conjugating the
+restriction of the automorphism to `SeparableClosure M`. -/
+@[simp]
+theorem _root_.IntermediateField.absoluteGaloisGroupEquivFixingSubgroup_apply
+    (M : IntermediateField K (AlgebraicClosure K)) [Algebra.IsSeparable K M]
+    (g : Field.absoluteGaloisGroup M) (y : SeparableClosure K) :
+    (M.absoluteGaloisGroupEquivFixingSubgroup g : Gal(AlgebraicClosure K/K)) y =
+      ↑(separableClosureRingEquiv K M (inclusion (le_separableClosure K (AlgebraicClosure K) M))
+        (absoluteGaloisGroupRestrictEquiv M g
+          ((separableClosureRingEquiv K M
+            (inclusion (le_separableClosure K (AlgebraicClosure K) M))).symm y))) := by
+  let hM := le_separableClosure K (AlgebraicClosure K) M
+  let a : ↥(restrict hM).fixingSubgroup :=
+    TauCeti.absoluteGaloisGroupEquivFixingSubgroup K M (inclusion hM)
+      (absoluteGaloisGroupRestrictEquiv M g)
+  have h : M.absoluteGaloisGroupEquivFixingSubgroup g =
+      (M.fixingSubgroupSeparableClosureRestrictEquiv hM).symm a := rfl
+  rw [h, M.fixingSubgroupSeparableClosureRestrictEquiv_symm_apply_coe hM a,
+    separableClosureRestrictEquiv_symm_apply_coe]
+  exact congrArg Subtype.val
+    (TauCeti.absoluteGaloisGroupEquivFixingSubgroup_apply K M (inclusion hM) _ y)
+
+/-- After restriction to `SeparableClosure M`, the inverse fixing-subgroup comparison acts
+by conjugating the restriction of the given automorphism of `AlgebraicClosure K`. -/
+@[simp]
+theorem _root_.IntermediateField.absoluteGaloisGroupEquivFixingSubgroup_symm_apply
+    (M : IntermediateField K (AlgebraicClosure K)) [Algebra.IsSeparable K M]
+    (g : ↥M.fixingSubgroup) (x : SeparableClosure M) :
+    absoluteGaloisGroupRestrictEquiv M (M.absoluteGaloisGroupEquivFixingSubgroup.symm g) x =
+      (separableClosureRingEquiv K M
+        (inclusion (le_separableClosure K (AlgebraicClosure K) M))).symm
+        (separableClosureRestrictEquiv K (AlgebraicClosure K) g
+          (separableClosureRingEquiv K M (inclusion (le_separableClosure K (AlgebraicClosure K) M))
+            x)) := by
+  let hM := le_separableClosure K (AlgebraicClosure K) M
+  let a : ↥(inclusion hM).fieldRange.fixingSubgroup :=
+    M.fixingSubgroupSeparableClosureRestrictEquiv hM g
+  have ha : (a : AbsoluteGaloisGroup K) = separableClosureRestrictEquiv K (AlgebraicClosure K) g :=
+    M.fixingSubgroupSeparableClosureRestrictEquiv_apply_coe hM g
+  have h : M.absoluteGaloisGroupEquivFixingSubgroup.symm g =
+      (absoluteGaloisGroupRestrictEquiv M).symm
+        ((TauCeti.absoluteGaloisGroupEquivFixingSubgroup K M (inclusion hM)).symm a) := rfl
+  rw [h, ContinuousMulEquiv.apply_symm_apply,
+    TauCeti.absoluteGaloisGroupEquivFixingSubgroup_symm_apply, ha]
+
+/-! ### Intermediate fields of the separable closure -/
+
+section IntermediateField
+
+variable (F : IntermediateField K (SeparableClosure K))
+
+/-- The `F`-algebra structure of `Fˢ` for an intermediate field `F` of `Kˢ / K`. This shortcut
+is the instance found by the default search, which first explores the algebra structures that
+`F` inherits from `Kˢ` and its algebraic closure and runs out of its time budget before reaching
+it. -/
+instance _root_.IntermediateField.instAlgebraSeparableClosure :
+    Algebra F (SeparableClosure F) :=
+  IntermediateField.algebra' _
+
+/-- **The separable closure of an intermediate field `F` of `Kˢ / K` is `Kˢ`**, as an
+`F`-algebra isomorphism `Fˢ ≃ₐ[F] Kˢ`: the identification `TauCeti.separableClosureRingEquiv`
+along the inclusion of `F`, which is `F`-linear for the `F`-algebra structure of `Kˢ` as an
+intermediate field. -/
+def _root_.IntermediateField.separableClosureAlgEquiv :
+    SeparableClosure F ≃ₐ[F] SeparableClosure K :=
+  AlgEquiv.ofCommutes (e := separableClosureRingEquiv K F F.val)
+    (separableClosureRingEquiv_algebraMap K F F.val)
+
+/-- `IntermediateField.separableClosureAlgEquiv F` is `TauCeti.separableClosureRingEquiv` along
+the inclusion of `F`. -/
+@[simp]
+theorem _root_.IntermediateField.separableClosureAlgEquiv_apply (x : SeparableClosure F) :
+    F.separableClosureAlgEquiv x = separableClosureRingEquiv K F F.val x :=
+  (rfl)
+
+/-- The inverse of `IntermediateField.separableClosureAlgEquiv F` is the inverse of
+`TauCeti.separableClosureRingEquiv` along the inclusion of `F`. -/
+@[simp]
+theorem _root_.IntermediateField.separableClosureAlgEquiv_symm_apply (y : SeparableClosure K) :
+    F.separableClosureAlgEquiv.symm y = (separableClosureRingEquiv K F F.val).symm y :=
+  (rfl)
+
+/-- **The fixing subgroup of an intermediate field `F` of `Kˢ / K` is the absolute Galois group of
+`F`**, as topological groups: `TauCeti.absoluteGaloisGroupEquivFixingSubgroup` along the inclusion
+of `F`, whose image `F.val.fieldRange` is `F`, inverted. It conjugates by
+`IntermediateField.separableClosureAlgEquiv F`. -/
+def _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup :
+    F.fixingSubgroup ≃ₜ* AbsoluteGaloisGroup F :=
+  let e := absoluteGaloisGroupEquivFixingSubgroup K F F.val
+  have h : F.val.fieldRange.fixingSubgroup = F.fixingSubgroup := by rw [fieldRange_val]
+  { toMulEquiv := (e.toMulEquiv.trans (MulEquiv.subgroupCongr h)).symm
+    continuous_toFun := e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _)
+    continuous_invFun := e.continuous.subtypeVal.subtype_mk _ }
+
+/-- `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F` conjugates by the identification
+`IntermediateField.separableClosureAlgEquiv F` of separable closures. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup_apply
+    (h : F.fixingSubgroup) (x : SeparableClosure F) :
+    F.fixingSubgroupEquivAbsoluteGaloisGroup h x =
+      F.separableClosureAlgEquiv.symm
+        ((h : AbsoluteGaloisGroup K) (F.separableClosureAlgEquiv x)) :=
+  absoluteGaloisGroupEquivFixingSubgroup_symm_apply K F F.val ⟨h.val, by simp⟩ x
+
+/-- The inverse of `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F` conjugates back by
+the identification `IntermediateField.separableClosureAlgEquiv F` of separable closures. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup_symm_apply
+    (g : AbsoluteGaloisGroup F) (y : SeparableClosure K) :
+    (F.fixingSubgroupEquivAbsoluteGaloisGroup.symm g : AbsoluteGaloisGroup K) y =
+      F.separableClosureAlgEquiv (g (F.separableClosureAlgEquiv.symm y)) :=
+  absoluteGaloisGroupEquivFixingSubgroup_apply K F F.val g y
+
+end IntermediateField
 
 end TauCeti

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Radical.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
-import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!
@@ -155,11 +154,9 @@ theorem reductiveCommHopfAlgProperty_of_geometricFiber_iso_of_smooth_connected
   have hbaseSmooth : smoothCommHopfAlgProperty K
       (FiniteTypeCommHopfAlgCat.baseChange (K := K) H).obj :=
     (smoothCommHopfAlgProperty K).prop_of_iso e' hsmooth
-  let _ : Algebra.Smooth K (K ⊗[k] H.obj) :=
-    FiniteTypeCommHopfAlgCat.smooth_baseChange_obj
-      ((smoothCommHopfAlgProperty_iff _).mp hbaseSmooth)
   exact reductiveCommHopfAlgProperty_of_geometricFiber_iso k H G
-    (Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj) K)
+    (FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mp
+      ((smoothCommHopfAlgProperty_iff _).mp hbaseSmooth))
     (geometricallyConnectedCommHopfAlgProperty.of_baseChange k K H.obj
       ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso e' hconnected))
     e htrivial

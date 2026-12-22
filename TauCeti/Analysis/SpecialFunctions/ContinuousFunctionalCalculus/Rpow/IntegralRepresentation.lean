@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Integral
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # The resolvent integral of real powers between `0` and `1`
@@ -39,6 +39,10 @@ with `(a + t)⁻¹ = Ring.inverse (a + t • 1)` (`CFC.rpow_neg_eq_integral_ring
 `CFC.exists_measure_rpow_eq_integral_cfc_rpowIntegrand₁₀` is a related representation of the
 negative powers `a ^ p`, `-1 < p < 0`, of a strictly positive `a`, with the integrand
 `t ^ p (t + a)⁻¹` and an unspecified multiple of Lebesgue measure.
+
+The complex powers of a nonnegative element of a C⋆-algebra have the same resolvent integral
+(`CFC.cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse` in
+`TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.IntegralRepresentation`).
 
 ## References
 
@@ -73,7 +77,7 @@ private theorem continuousOn_rpow_neg_mul_div_one_add_mul (ha : 0 ≤ a) :
 
 /-- On the spectrum of a nonnegative element, the integrand `t ^ (-σ) x / (1 + t x)` is
 dominated by its value at the largest spectral value. -/
-private theorem norm_rpow_neg_mul_div_one_add_mul_le [CompleteSpace A] (ha : 0 ≤ a) {t : ℝ}
+theorem norm_rpow_neg_mul_div_one_add_mul_le [CompleteSpace A] (ha : 0 ≤ a) {t : ℝ}
     (ht : 0 < t) {x : ℝ} (hx : x ∈ spectrum ℝ a) :
     ‖t ^ (-σ) * (x / (1 + t * x))‖ ≤
       t ^ (-σ) * (sSup (spectrum ℝ a) / (1 + t * sSup (spectrum ℝ a))) := by

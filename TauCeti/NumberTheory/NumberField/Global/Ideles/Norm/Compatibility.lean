@@ -67,16 +67,9 @@ theorem completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap (v : Infini
 private theorem prod_infiniteFactors_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     (∏ v, completionNormalizedAbsValue v (v.ideleInfiniteCoord (ideleNormMap K L x))) =
       ∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord x) := by
-  classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  apply Finset.prod_congr rfl
-  intro v _
-  rw [completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap]
-  let e : {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-      {w : InfinitePlace L // w.LiesOver v} := Equiv.subtypeEquivRight fun w ↦
-    ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ LiesOver.comap_eq w v⟩
-  rw [finprod_eq_prod_of_fintype]
-  exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  rw [prod_eq_prod_finprod_liesOver (K := L) K]
+  exact Finset.prod_congr rfl fun v _ ↦
+    completionNormalizedAbsValue_ideleInfiniteCoord_ideleNormMap v x
 
 private theorem prod_finiteFactors_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     (∏ᶠ v : HeightOneSpectrum (𝓞 K),
@@ -103,6 +96,12 @@ theorem ideleNorm_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
   apply NNReal.eq
   simp only [coe_ideleNorm]
   rw [prod_infiniteFactors_ideleNormMap, prod_finiteFactors_ideleNormMap]
+
+/-- A relative norm-one idele has absolute norm one. -/
+@[simp]
+theorem ideleNorm_eq_one_of_normOneIdeles (x : normOneIdeles K L) :
+    ideleNorm x.val = 1 := by
+  rw [← ideleNorm_ideleNormMap (K := K) x.val, mem_normOneIdeles_iff.mp x.property, map_one]
 
 /-- The relative norm of idele classes preserves their global norm. In particular it sends
 norm-one classes to norm-one classes. -/

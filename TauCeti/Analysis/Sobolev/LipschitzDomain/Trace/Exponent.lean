@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+import TauCeti.Analysis.Sobolev.W1p.Exponent
+
+/-!
+# The trace of a bounded Lipschitz domain does not depend on the exponent
+
+Let `U` be a bounded Lipschitz domain (`Set.IsLipschitzDomain`) of a nontrivial finite-dimensional
+real inner product space, such as `EuclideanSpace ℝ (Fin (n + 1))`, with an additive Haar measure,
+and let `1 ≤ p ≤ q < ∞`. Since `U` has finite measure, `W^{1,q}(U) ⊆ W^{1,p}(U)`, and each of the
+two spaces has its trace operator `TauCeti.W1p.frontierTraceOfIsLipschitzDomain` onto the frontier.
+This file proves that they agree: if `u ∈ W^{1,q}(U)` and `v ∈ W^{1,p}(U)` have the same value
+almost everywhere on `U`, then their traces agree almost everywhere on the frontier for surface
+measure (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq`). Both traces are
+limits of the boundary values of the same test functions, which approximate `u` in `W^{1,q}(U)` and
+hence also in `W^{1,p}(U)`, and limits in measure are unique. A bounded Lipschitz domain `Ω` of the
+model space `ℝ × E` (`Set.IsLipschitzDomainWith`) is such a `U`
+(`Set.IsLipschitzDomainWith.isLipschitzDomain`).
+
+Zero boundary values do not depend on the exponent either: on every bounded open set whose
+complement has density at least `θ > 0` at its points up to a scale `r₀ > 0`, bounded Lipschitz
+domains among them, an element of `W^{1,q}(U)` with the value of an element of `W^{1,p}_0(U)` lies
+in `W^{1,q}_0(U)`, and a function `v ∈ W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)`,
+`q < ∞`, is an element of `W^{1,q}_0(U)`
+(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff` and
+`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`).
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.5, Theorems 1 and 2 (the trace
+  operator and its kernel).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set TopologicalSpace Filter Module
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-! ### Bounded Lipschitz domains of a Euclidean space -/
+
+section Intrinsic
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {mu : Measure F} [mu.IsAddHaarMeasure]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {U : Opens F}
+
+/-- The traces at two exponents `p ≤ q` agree: the restrictions `aₖ` of test functions that tend
+to `u` in `W^{1,q}(U)` tend to `v` in `W^{1,p}(U)`, and both traces of `aₖ` are the restrictions
+of the test functions to the frontier. -/
+private theorem frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_of_le (hp : p ≠ ∞)
+    (hq : q ≠ ∞) (hpq : p ≤ q) (hU : (U : Set F).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (U : Set F)) {u : W1p mu U q} {v : W1p mu U p}
+    (huv : W1p.value v =ᵐ[mu.restrict (U : Set F)] W1p.value u) :
+    W1p.frontierTraceOfIsLipschitzDomain hp hU hb v =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict
+      (frontier (U : Set F))] W1p.frontierTraceOfIsLipschitzDomain hq hU hb u := by
+  have : IsFiniteMeasure (mu.restrict (U : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  obtain ⟨a, ha, hau⟩ := mem_closure_iff_seq_limit.1
+    (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain hq hU hb u)
+  choose φ hφ using ha
+  have hv : W1p.ofExponentLEL hpq u = v := W1p.ext_value <| Lp.ext <| by
+    rw [W1p.value_ofExponentLEL, Lp.coeFn_ofExponentLEL]
+    exact huv.symm
+  have hav := ((W1p.ofExponentLEL hpq).continuous.tendsto u).comp hau
+  rw [hv] at hav
+  have hφa : ∀ k, (W1p.frontierTraceOfIsLipschitzDomain hp hU hb (W1p.ofExponentLEL hpq (a k)) :
+      F → ℝ) =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (U : Set F))]
+        W1p.frontierTraceOfIsLipschitzDomain hq hU hb (a k) := fun k => by
+    have hval : W1p.value (a k) =ᵐ[mu.restrict (U : Set F)] φ k := by
+      rw [← hφ k]
+      exact W1p.value_restrictL_ofTestFunctionₗ_ae le_top (φ k)
+    refine (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hU hb
+      (φ k).continuous.continuousOn ?_).trans
+      (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hq hU hb
+        (φ k).continuous.continuousOn hval).symm
+    rw [W1p.value_ofExponentLEL, Lp.coeFn_ofExponentLEL]
+    exact hval
+  have hp' := tendstoInMeasure_of_tendsto_Lp
+    (((W1p.frontierTraceOfIsLipschitzDomain hp hU hb).continuous.tendsto v).comp hav)
+  have hq' := tendstoInMeasure_of_tendsto_Lp
+    (((W1p.frontierTraceOfIsLipschitzDomain hq hU hb).continuous.tendsto u).comp hau)
+  exact tendstoInMeasure_ae_unique (hp'.congr_left fun k => hφa k) hq'
+
+/-- **The trace does not depend on the exponent**, on a bounded Lipschitz domain `U` of a
+nontrivial finite-dimensional real inner product space, for every additive Haar measure. Let
+`1 ≤ p, q < ∞`. If `u ∈ W^{1,q}(U)` and `v ∈ W^{1,p}(U)` have almost everywhere equal values on
+`U`, then their traces agree almost everywhere on the frontier for surface measure. -/
+theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq (hp : p ≠ ∞) (hq : q ≠ ∞)
+    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
+    {u : W1p mu U q} {v : W1p mu U p} (huv : W1p.value v =ᵐ[mu.restrict (U : Set F)] W1p.value u) :
+    W1p.frontierTraceOfIsLipschitzDomain hp hU hb v =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict
+      (frontier (U : Set F))] W1p.frontierTraceOfIsLipschitzDomain hq hU hb u := by
+  rcases le_total p q with hpq | hqp
+  · exact frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_of_le hp hq hpq hU hb huv
+  · exact (frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_of_le hq hp hqp hU hb
+      huv.symm).symm
+
+end Intrinsic
+
+end TauCeti
+
+end

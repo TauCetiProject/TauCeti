@@ -69,7 +69,7 @@ theorem unipotentRadicalDefiningIdeal_eq_of_multiplicativeType_coinvariants
   let D : FiniteTypeCommHopfAlgCat.{u, u} k :=
     ⟨CommHopfAlgCat.coinvariants hI.isNormal,
       (finiteTypeCommHopfAlgProperty_iff _).mpr hI.isNormal.finiteType_coinvariants⟩
-  have hker := CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hI.isNormal
+  have hker := CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hI.isNormal
   let _ : Algebra.IsGeometricallyReduced k D :=
     Algebra.IsGeometricallyReduced.of_injective
       (CommHopfAlgCat.coinvariantsι hI.isNormal).hom.toAlgHom

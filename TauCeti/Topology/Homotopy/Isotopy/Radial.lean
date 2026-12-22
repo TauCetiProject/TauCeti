@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 public import Mathlib.Topology.Order.ProjIcc
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Absorbing an isotopy of the boundary into a radial collar
@@ -107,11 +108,8 @@ private theorem radialMap_smul (Ψ : AmbientIsotopy (sphere (0 : E) 1 × Z))
     radialMap Ψ (r • (u : E), z) =
       (r • ((Ψ.toContinuousMap (collarTime r, (u, z))).1 : E),
         (Ψ.toContinuousMap (collarTime r, (u, z))).2) := by
-  have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
-  have h : r • (u : E) ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le]
-    exact hr.ne'
-  have hn : ‖r • (u : E)‖ = r := by rw [norm_smul, hu, mul_one, Real.norm_of_nonneg hr.le]
+  have hn : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
+  have h : r • (u : E) ≠ 0 := norm_ne_zero_iff.1 (hn.trans_ne hr.ne')
   rw [radialMap_of_ne_zero Ψ h]
   simp only [direction_smul u hr h, hn]
 

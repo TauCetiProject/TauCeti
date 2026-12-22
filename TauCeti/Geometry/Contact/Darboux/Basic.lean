@@ -156,7 +156,7 @@ private theorem hasDerivAt_compContinuousLinearMap_fderiv_contactMoser
   rw [hsum]
   ext v
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.add_apply, smul_eq_mul]
+    _root_.smul_apply, _root_.add_apply, smul_eq_mul]
 
 variable [FiniteDimensional ℝ V]
 
@@ -229,7 +229,7 @@ private theorem exists_contDiffOn_contactMoserField
       (α₁ y).map_coord_zero (m := ![(0 : V)]) 0 rfl,
       (extDeriv α₀ y).map_coord_zero (m := ![_, (0 : V)]) 1 rfl,
       (extDeriv α₁ y).map_coord_zero (m := ![_, (0 : V)]) 1 rfl] at h
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
     linarith
   · -- Testing against `(0, u)` gives `ι_{Yₜ} dαₜ = -(α₁ - α₀) - σₜ αₜ`.
     ext m
@@ -239,9 +239,9 @@ private theorem exists_contDiffOn_contactMoserField
       rfl
     have h := hXeq' t ht y hy 0 (m 0)
     rw [hm]
-    simp only [ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
-      ContinuousAlternatingMap.neg_apply, smul_eq_mul]
+    simp only [ContinuousAlternatingMap.curryLeft_apply_apply, _root_.add_apply,
+      _root_.smul_apply, _root_.sub_apply,
+      _root_.neg_apply, smul_eq_mul]
     linear_combination h
   · -- Where `α₀ = α₁`, the right-hand side vanishes, and so does the solution.
     have h := (hXeq (t, ((0 : ℝ), y)) ⟨ht, hy⟩ 0).1 fun w ↦ by simp [β, hαy]
@@ -445,7 +445,7 @@ theorem exists_diffeomorph_eventually_innerProductContactForm_apply_fderiv_eq_mu
     fin_cases i
     rfl
   have h := congrArg (fun β ↦ β ![fderiv ℝ ψ.symm y v]) hy
-  simp only [hα₀_def, compContinuousLinearMap_apply, ContinuousAlternatingMap.smul_apply, hcomp,
+  simp only [hα₀_def, compContinuousLinearMap_apply, _root_.smul_apply, hcomp,
     (hfd _).fderiv, hvec1, ψ.fderiv_apply_fderiv_symm_apply hr0, smul_eq_mul] at h
   have key : σ (Φ y) ![fderiv ℝ Φ y v] = (g (ψ.symm y))⁻¹ * α y ![v] := by
     rw [hΦd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hΦ,

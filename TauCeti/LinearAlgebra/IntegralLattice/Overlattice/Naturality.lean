@@ -643,9 +643,6 @@ theorem isEven_orthogonalSumIntermediateCarrier_iff (P : L.IntermediateCarrier)
     (Q : M.IntermediateCarrier) :
     IntermediateCarrier.IsEven (orthogonalSumIntermediateCarrier L M P Q) ↔
       IntermediateCarrier.IsEven P ∧ IntermediateCarrier.IsEven Q := by
-  have hnorm : ∀ p : V × W,
-      (L.orthogonalSum M).norm p = L.norm p.1 + M.norm p.2 := fun p ↦ by
-    rw [norm_apply, norm_apply, norm_apply, orthogonalSum_form, LinearMap.BilinForm.prod_apply]
   rw [IntermediateCarrier.isEven_def, IntermediateCarrier.isEven_def,
     IntermediateCarrier.isEven_def]
   constructor
@@ -654,19 +651,19 @@ theorem isEven_orthogonalSumIntermediateCarrier_iff (P : L.IntermediateCarrier)
     · intro x hx
       obtain ⟨n, hn⟩ := h (x, 0) (by simp [hx])
       refine ⟨n, ?_⟩
-      rw [hnorm] at hn
+      rw [norm_orthogonalSum] at hn
       simpa using hn
     · intro y hy
       obtain ⟨n, hn⟩ := h (0, y) (by simp [hy])
       refine ⟨n, ?_⟩
-      rw [hnorm] at hn
+      rw [norm_orthogonalSum] at hn
       simpa using hn
   · rintro ⟨hP, hQ⟩ p hp
     rw [mem_orthogonalSumIntermediateCarrier_iff] at hp
     obtain ⟨m, hm⟩ := hP p.1 hp.1
     obtain ⟨n, hn⟩ := hQ p.2 hp.2
     refine ⟨m + n, ?_⟩
-    rw [hnorm, hm, hn]
+    rw [norm_orthogonalSum, hm, hn]
     push_cast
     ring
 

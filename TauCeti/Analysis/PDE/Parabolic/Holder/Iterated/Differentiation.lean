@@ -326,7 +326,7 @@ private theorem timeSliceL_spatialFDeriv_apply (u : ParabolicCkHolderSpace (k + 
   · rw [timeSliceL_of_ne (k := k) (α := α) (F := E →L[ℝ] F) (hab := hab) h,
       timeSliceL_of_ne (k := k + 1) (α := α) (F := F) (hab := hab) (r := r) (m := m + 1)
         (by omega)]
-    simp only [zero_apply, lp.coeFn_zero, Pi.zero_apply, HolderSpace.zero_apply,
+    simp only [zero_apply, HolderSpace.zero_apply,
       ContinuousMultilinearMap.curryRight_zero]
 
 private theorem mixedDerivHolderL_spatialFDeriv_apply

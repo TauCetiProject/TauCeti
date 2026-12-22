@@ -59,13 +59,13 @@ fundamental-weight coordinate of the generated group's weight torus. -/
 def generatedCorootCocharacter (i : Fin 6) :
     generatedCoordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative
 
 /-- The cocharacter evaluates the `i`-th fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin 6) :
     generatedCorootCocharacter R i =
       (generatedWeightTorusCoordinateMap R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the Bourbaki-numbered simple coroot of the named
@@ -105,7 +105,7 @@ theorem tangentMatrix_derivationComp_generatedCorootCocharacter (i : Fin 6)
   rw [generatedCorootCocharacter_def,
     GeneralLinear.tangentMatrix_derivationComp_cocharacter_of_weightTorus _ _ _ hπ]
   simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-    Finsupp.applyAddHom_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
+    FunLike.evalAddMonoidHom_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
 
 /-- The normalized differential of the numbered simple-coroot cocharacter, with values in
 any commutative coefficient algebra. The tangent parameter of `𝔾ₘ` is one. -/

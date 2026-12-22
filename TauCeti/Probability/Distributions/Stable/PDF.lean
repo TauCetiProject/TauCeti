@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
@@ -269,8 +269,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m 
 /-- A random variable with a positive-scale stable law has a density. -/
 theorem hasPDF_of_hasLaw_stableMeasure (hs : 0 < s) (hX : HasLaw X (stableMeasure α β s m) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_stablePDF α β s m).aemeasurable
-    (by rwa [stableMeasure_eq_withDensity α β hs] at hX)
+  HasLaw.hasPDF (by rwa [stableMeasure_eq_withDensity α β hs] at hX)
+    (measurable_stablePDF α β s m).aemeasurable
 
 /-- Every zero-scale stable measure is singular with respect to Lebesgue measure. For invalid
 shape or skewness parameters, this is the singularity of the zero measure. -/

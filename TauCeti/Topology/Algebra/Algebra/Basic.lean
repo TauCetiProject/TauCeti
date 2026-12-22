@@ -30,7 +30,7 @@ namespace ContinuousAlgHom
 /-- The kernel of a continuous algebra homomorphism into a `T₁` space is closed. -/
 instance isClosed_ker {R A B : Type*} [CommSemiring R] [Semiring A] [TopologicalSpace A]
     [Semiring B] [TopologicalSpace B] [T1Space B] [Algebra R A] [Algebra R B] (f : A →A[R] B) :
-    IsClosed (RingHom.ker f : Set A) :=
+    IsClosed (RingHom.ker (f : A →+* B) : Set A) :=
   RingHom.isClosed_ker f.continuous
 
 end ContinuousAlgHom

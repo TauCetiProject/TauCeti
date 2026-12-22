@@ -22,6 +22,8 @@ continuous linear map, so that the spaces `H^{s,p}` for different `s` can be com
 * `BesselPotentialSpace.toDistrCLM`: the inclusion `H^{s,p}(E, F) →L[ℂ] 𝓢'(E, F)`.
 * `BesselPotentialSpace.toDistrCLM_injective`: it is injective.
 * `BesselPotentialSpace.toDistr_sum`: it commutes with finite sums.
+* `BesselPotentialSpace.toDistrPiCLM`: the componentwise inclusion
+  `(J → H^{s,p}(E, F)) →L[ℂ] (J → 𝓢'(E, F))` of tuples.
 * `BesselPotentialSpace.toDistr_eq_toDistr_iff`: elements of `H^{s,p₀}` and `H^{s,p₁}` are the
   same tempered distribution exactly when their `Lᵖ` functions agree almost everywhere.
 * `BesselPotentialSpace.norm_copy`, `BesselPotentialSpace.memSobolev_toDistr_of_eq`: moving an
@@ -61,6 +63,17 @@ theorem toDistrCLM_apply {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{s, 
     toDistrCLM E F s p u = u.toDistr := by
   simp [toDistrCLM]
 
+/-- Pairing the tempered distribution of `u ∈ H^{s,p}` with a Schwartz function `φ`, as a
+continuous linear functional on `H^{s,p}`: evaluation at `φ` after `toDistrCLM`. -/
+theorem evalCLM_comp_toDistrCLM_apply {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (φ : 𝓢(E, ℂ))
+    (u : H^{s, p}(E, F)) :
+    (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F φ ∘L toDistrCLM E F s p) u = u.toDistr φ := by
+  rw [ContinuousLinearMap.comp_apply, toDistrCLM_apply]
+  -- `PointwiseConvergenceCLM.evalCLM` evaluates through the coercion of `𝓢(E, ℂ) →L[ℂ] F`, while
+  -- `𝓢'(E, F)` is the type synonym `𝓢(E, ℂ) →Lₚₜ[ℂ] F` with its own coercion to functions; the
+  -- two agree by definition.
+  rfl
+
 theorem toDistrCLM_injective {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     Function.Injective (toDistrCLM E F s p) := fun u v h ↦
   ext (by simpa using h)
@@ -70,6 +83,34 @@ theorem toDistrCLM_injective {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] :
 theorem toDistr_sum {ι : Type*} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (t : Finset ι)
     (u : ι → H^{s, p}(E, F)) : (∑ i ∈ t, u i).toDistr = ∑ i ∈ t, (u i).toDistr := by
   simpa only [toDistrCLM_apply] using map_sum (toDistrCLM E F s p) u t
+
+section Pi
+
+variable {J : Type*} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+variable (E F s p) in
+/-- The componentwise inclusion of the tuples of elements of `H^{s,p}(E, F)` into the tuples of
+tempered distributions: `toDistrCLM` applied to each component. -/
+def toDistrPiCLM : (J → H^{s, p}(E, F)) →L[ℂ] (J → 𝓢'(E, F)) :=
+  ContinuousLinearMap.piMap fun _ ↦ toDistrCLM E F s p
+
+@[simp]
+theorem toDistrPiCLM_apply (u : J → H^{s, p}(E, F)) :
+    toDistrPiCLM E F s p u = fun k ↦ (u k).toDistr :=
+  funext fun _ ↦ by
+    rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply, toDistrCLM_apply]
+
+theorem toDistrPiCLM_injective : Function.Injective (toDistrPiCLM E F s p (J := J)) := by
+  rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap']
+  exact Function.Injective.piMap fun _ ↦ toDistrCLM_injective
+
+theorem toDistrPiCLM_single [DecidableEq J] (k : J) (x : H^{s, p}(E, F)) :
+    toDistrPiCLM E F s p (Pi.single k x) = Pi.single k x.toDistr := by
+  ext1 l
+  rw [toDistrPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply,
+    Pi.apply_single (fun _ ↦ toDistrCLM E F s p) (fun _ ↦ map_zero _), toDistrCLM_apply]
+
+end Pi
 
 section Exponents
 

@@ -124,6 +124,6 @@ theorem noncentralBetaMeasure {a b : T → ℝ} {l : T → ℝ≥0}
         TauCeti.Probability.isProbabilityMeasure_noncentralBetaMeasure (ha₀ t) (hb₀ t) (l t)⟩ :
           ProbabilityMeasure ℝ)) := by
   exact TauCeti.Probability.continuous_noncentralBetaMeasure.comp
-    ((ha.subtype_mk ha₀).prodMk ((hb.subtype_mk hb₀).prodMk hl))
+    ((ha.nnRealMk ha₀).prodMk ((hb.subtype_mk hb₀).prodMk hl))
 
 end Continuous

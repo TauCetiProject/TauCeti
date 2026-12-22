@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.StrandDiagram
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Resolution
 
 /-!
 # Adding horizontal strands to strand diagrams
@@ -35,11 +35,21 @@ crossings to both sides of the equation `inv (φ.trans ψ) = inv φ + inv ψ`, a
 whether two diagrams have a nonzero product in the strands algebra
 (`TauCeti.StrandDiagram.composable_addHorizontal_iff`).
 
+For a single chord `i ↦ j` these crossings are those with the horizontal strands strictly between
+`i` and `j` (`TauCeti.StrandDiagram.inversionCount_single_addHorizontal`). Two chords, each
+completed by a horizontal strand at an end of the other, are composable unless they overlap
+(`TauCeti.StrandDiagram.composable_single_addHorizontal_iff`). Resolving the crossing of a chord
+`i ↦ j` with the horizontal strand at `u` splits it into the abutting chords `i ↦ u` and `u ↦ j`
+(`TauCeti.StrandDiagram.resolve_single_addHorizontal`), with exactly one crossing fewer
+(`TauCeti.StrandDiagram.inversionCount_resolve_single_addHorizontal_add_one`).
+
 ## Main definitions
 
 * `TauCeti.StrandDiagram.addHorizontal`: add horizontal strands along a finite set.
 * `TauCeti.StrandDiagram.eraseHorizontal`: remove the horizontal strands.
 * `TauCeti.StrandDiagram.horizontals`: the points with a horizontal strand.
+* `TauCeti.StrandDiagram.horizontalCrossings`: the crossings of the strands of a diagram with
+  horizontal strands at given points.
 
 ## Main results
 
@@ -49,6 +59,13 @@ whether two diagrams have a nonzero product in the strands algebra
   factors pass through the composite.
 * `TauCeti.StrandDiagram.composable_addHorizontal_iff`: adding common horizontal strands does not
   change composability.
+* `TauCeti.StrandDiagram.inversionCount_addHorizontal`: the crossings of a diagram with added
+  horizontal strands.
+* `TauCeti.StrandDiagram.composable_single_addHorizontal_iff`: when two chords, completed by
+  horizontal strands at each other's ends, are composable.
+* `TauCeti.StrandDiagram.resolve_single_addHorizontal`,
+  `TauCeti.StrandDiagram.inversionCount_resolve_single_addHorizontal_add_one`: resolving a crossing
+  of a chord with a horizontal strand.
 * `TauCeti.StrandDiagram.addHorizontal_eraseHorizontal_horizontals`,
   `TauCeti.StrandDiagram.eraseHorizontal_addHorizontal`,
   `TauCeti.StrandDiagram.horizontals_addHorizontal`: a diagram splits into its horizontal strands
@@ -140,6 +157,38 @@ theorem addHorizontal_trans_addHorizontal {φ ψ : StrandDiagram α} {W : Finset
   have := h i
   grind
 
+/-- The strands of a chord `i ↦ j` completed by horizontal strands at the points of a set `U`
+avoiding its ends. -/
+theorem mem_single_addHorizontal {i j : α} (h : i ≤ j) {U : Finset α} (hiU : i ∉ U) (hjU : j ∉ U)
+    {k l : α} : l ∈ (single i j h).addHorizontal U k ↔ k ∈ U ∧ l = k ∨ k = i ∧ l = j := by
+  rw [mem_addHorizontal, mem_single]
+  grind
+
+/-- The diagram of two chords `a ↦ b` and `c ↦ e`, written as the composite of the first chord
+with a horizontal strand at `c` and the second with a horizontal strand at `b`. -/
+theorem mem_single_addHorizontal_trans {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
+    (hbc : b ≠ c) (hbe : b ≠ e) {k l : α} :
+    l ∈ ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) k ↔
+      k = a ∧ l = b ∨ k = c ∧ l = e := by
+  simp only [mem_trans, mem_addHorizontal, mem_single, mem_singleton]
+  constructor
+  · rintro ⟨j, h₁, h₂⟩
+    grind
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · exact ⟨l, by grind⟩
+    · exact ⟨k, by grind⟩
+
+/-- **Two chords with distinct ends commute as diagrams**: the chord `a ↦ b` followed by `c ↦ e`
+and the chord `c ↦ e` followed by `a ↦ b` are the same diagram with two strands. -/
+theorem single_addHorizontal_trans_comm {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
+    (hbc : b ≠ c) (hae : a ≠ e) (hbe : b ≠ e) :
+    ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) =
+      ((single c e hce).addHorizontal {a}).trans ((single a b hab).addHorizontal {e}) := by
+  refine ext fun k ↦ Option.ext fun l ↦ ?_
+  rw [← Option.mem_def, ← Option.mem_def, mem_single_addHorizontal_trans hac hbc hbe,
+    mem_single_addHorizontal_trans hac.symm hae.symm hbe.symm]
+  tauto
+
 /-- If `φ` has no horizontal strands, the horizontal strands of `φ.addHorizontal U` are exactly
 those at the points of `U`. -/
 theorem mem_addHorizontal_self {φ : StrandDiagram α} {U : Finset α} {i : α}
@@ -224,10 +273,10 @@ theorem addHorizontal_apply_of_notMem {φ : StrandDiagram α} {U : Finset α}
 
 /-- The crossings of the strands of `φ` with horizontal strands at the points of `W`: pairs
 `(i, w)` with `w ∈ W` and a strand `i ↦ j` of `φ` with `i < w < j`. -/
-private def horizontalCrossings (φ : StrandDiagram α) (W : Finset α) : Finset (α × α) :=
+def horizontalCrossings (φ : StrandDiagram α) (W : Finset α) : Finset (α × α) :=
   (φ.source ×ˢ W).filter fun p ↦ p.1 < p.2 ∧ p.2 < (φ p.1).getD p.1
 
-private theorem mem_horizontalCrossings {φ : StrandDiagram α} {W : Finset α} {p : α × α} :
+theorem mem_horizontalCrossings {φ : StrandDiagram α} {W : Finset α} {p : α × α} :
     p ∈ horizontalCrossings φ W ↔ p.2 ∈ W ∧ p.1 < p.2 ∧ ∃ j ∈ φ p.1, p.2 < j := by
   rw [horizontalCrossings, mem_filter, mem_product, mem_source]
   constructor
@@ -238,32 +287,39 @@ private theorem mem_horizontalCrossings {φ : StrandDiagram α} {W : Finset α} 
     rw [Option.mem_def] at hj
     exact ⟨⟨⟨j, hj⟩, hw⟩, hlt, by simpa [hj] using hwj⟩
 
-/-- **Crossings with horizontal strands.** If `W` avoids the source and target of `φ`, the
+/-- **The crossings with horizontal strands.** If `W` avoids the source and target of `φ`, the
 crossings of `φ.addHorizontal W` are those of `φ` together with one crossing for each strand
 `i ↦ j` of `φ` and each `w ∈ W` with `i < w < j`. -/
-private theorem inversionCount_addHorizontal {φ : StrandDiagram α} {W : Finset α}
+theorem inversions_addHorizontal {φ : StrandDiagram α} {W : Finset α}
     (hs : Disjoint φ.source W) (ht : Disjoint φ.target W) :
-    (φ.addHorizontal W).inversionCount = φ.inversionCount + #(horizontalCrossings φ W) := by
+    (φ.addHorizontal W).inversions = φ.inversions ∪ horizontalCrossings φ W := by
   have hnotW {i j : α} (hij : j ∈ φ i) : i ∉ W ∧ j ∉ W :=
     ⟨notMem_of_mem_of_disjoint_source hs hij, notMem_of_mem_of_disjoint_target ht hij⟩
-  have heq : (φ.addHorizontal W).inversions = φ.inversions ∪ horizontalCrossings φ W := by
-    ext ⟨i, k⟩
-    simp only [mem_union, mem_inversions, mem_horizontalCrossings, mem_addHorizontal]
-    constructor
-    · rintro ⟨hik, a, (⟨hiW, rfl⟩ | ⟨_, _, hia⟩), b, (⟨hkW, rfl⟩ | ⟨_, _, hkb⟩), hba⟩
-      · exact absurd (hik.trans hba) (lt_irrefl _)
-      · exact absurd (hik.trans_le (φ.le_of_mem hkb)) (not_lt.2 hba.le)
-      · exact Or.inr ⟨hkW, hik, a, hia, hba⟩
-      · exact Or.inl ⟨hik, a, hia, b, hkb, hba⟩
-    · rintro (⟨hik, a, hia, b, hkb, hba⟩ | ⟨hkW, hik, a, hia, hka⟩)
-      · exact ⟨hik, a, Or.inr ⟨(hnotW hia).1, (hnotW hia).2, hia⟩, b,
-          Or.inr ⟨(hnotW hkb).1, (hnotW hkb).2, hkb⟩, hba⟩
-      · exact ⟨hik, a, Or.inr ⟨(hnotW hia).1, (hnotW hia).2, hia⟩, k, Or.inl ⟨hkW, rfl⟩, hka⟩
-  rw [inversionCount_def, inversionCount_def, heq, card_union_of_disjoint]
+  ext ⟨i, k⟩
+  simp only [mem_union, mem_inversions, mem_horizontalCrossings, mem_addHorizontal]
+  constructor
+  · rintro ⟨hik, a, (⟨hiW, rfl⟩ | ⟨_, _, hia⟩), b, (⟨hkW, rfl⟩ | ⟨_, _, hkb⟩), hba⟩
+    · exact absurd (hik.trans hba) (lt_irrefl _)
+    · exact absurd (hik.trans_le (φ.le_of_mem hkb)) (not_lt.2 hba.le)
+    · exact Or.inr ⟨hkW, hik, a, hia, hba⟩
+    · exact Or.inl ⟨hik, a, hia, b, hkb, hba⟩
+  · rintro (⟨hik, a, hia, b, hkb, hba⟩ | ⟨hkW, hik, a, hia, hka⟩)
+    · exact ⟨hik, a, Or.inr ⟨(hnotW hia).1, (hnotW hia).2, hia⟩, b,
+        Or.inr ⟨(hnotW hkb).1, (hnotW hkb).2, hkb⟩, hba⟩
+    · exact ⟨hik, a, Or.inr ⟨(hnotW hia).1, (hnotW hia).2, hia⟩, k, Or.inl ⟨hkW, rfl⟩, hka⟩
+
+/-- **Counting crossings with horizontal strands.** If `W` avoids the source and target of `φ`,
+the diagram `φ.addHorizontal W` has the crossings of `φ` and one more for each strand `i ↦ j` of
+`φ` and each `w ∈ W` with `i < w < j`. -/
+theorem inversionCount_addHorizontal {φ : StrandDiagram α} {W : Finset α}
+    (hs : Disjoint φ.source W) (ht : Disjoint φ.target W) :
+    (φ.addHorizontal W).inversionCount = φ.inversionCount + #(horizontalCrossings φ W) := by
+  rw [inversionCount_def, inversionCount_def, inversions_addHorizontal hs ht,
+    card_union_of_disjoint]
   rw [disjoint_left]
   rintro ⟨i, k⟩ hφ hW
   obtain ⟨-, -, -, b, hkb, -⟩ := mem_inversions.1 hφ
-  exact (hnotW hkb).1 (mem_horizontalCrossings.1 hW).1
+  exact notMem_of_mem_of_disjoint_source hs hkb (mem_horizontalCrossings.1 hW).1
 
 /-- Crossings with horizontal strands are additive under composition: a strand `i ↦ j ↦ k` of
 `φ.trans ψ` crosses a horizontal strand at `w ≠ j` in exactly one of the two halves. -/
@@ -337,6 +393,154 @@ theorem composable_addHorizontal_iff {φ ψ : StrandDiagram α} {W : Finset α}
     inversionCount_addHorizontal (by rwa [source_trans_of_target_eq hφψ])
       (by rwa [target_trans_of_target_eq hφψ]), card_horizontalCrossings_trans hφψ hφt]
   omega
+
+/-! ### Chords with horizontal strands -/
+
+/-- The crossings of a chord `i ↦ j` with horizontal strands at the points of `U` are those with
+the points of `U` strictly between `i` and `j`. -/
+theorem horizontalCrossings_single {i j : α} (h : i ≤ j) (U : Finset α) :
+    horizontalCrossings (single i j h) U =
+      ({u ∈ U | i < u ∧ u < j} : Finset α).image (Prod.mk i) := by
+  ext ⟨p, q⟩
+  simp only [mem_horizontalCrossings, mem_single, mem_image, mem_filter, Prod.mk.injEq]
+  constructor
+  · rintro ⟨hq, hpq, l, ⟨rfl, rfl⟩, hql⟩
+    exact ⟨q, ⟨hq, hpq, hql⟩, rfl, rfl⟩
+  · rintro ⟨u, ⟨hu, h₁, h₂⟩, rfl, rfl⟩
+    exact ⟨hu, h₁, j, ⟨rfl, rfl⟩, h₂⟩
+
+/-- The crossings of a chord `i ↦ j` with horizontal strands at the points of a set `U` avoiding
+its ends: the chord crosses each horizontal strand strictly between its ends. -/
+theorem inversions_single_addHorizontal {i j : α} (h : i ≤ j) {U : Finset α} (hiU : i ∉ U)
+    (hjU : j ∉ U) :
+    ((single i j h).addHorizontal U).inversions =
+      ({u ∈ U | i < u ∧ u < j} : Finset α).image (Prod.mk i) := by
+  rw [inversions_addHorizontal (by rwa [source_single, disjoint_singleton_left])
+    (by rwa [target_single, disjoint_singleton_left]),
+    inversions_eq_empty_of_card_source_le_one (by rw [source_single, card_singleton]),
+    empty_union, horizontalCrossings_single]
+
+/-- A chord `i ↦ j` with horizontal strands at the points of a set `U` avoiding its ends has one
+crossing for each point of `U` strictly between `i` and `j`. -/
+theorem inversionCount_single_addHorizontal {i j : α} (h : i ≤ j) {U : Finset α} (hiU : i ∉ U)
+    (hjU : j ∉ U) :
+    ((single i j h).addHorizontal U).inversionCount = #{u ∈ U | i < u ∧ u < j} := by
+  rw [inversionCount_addHorizontal (by rwa [source_single, disjoint_singleton_left])
+    (by rwa [target_single, disjoint_singleton_left]), inversionCount_single, zero_add,
+    horizontalCrossings_single, card_image_of_injective _ (Prod.mk_right_injective i)]
+
+/-- **When a chord can be followed by another.** For distinct points `a`, `b`, `c` and a point `e`
+other than `b`, with `a < b` and `c < e`, the chord `a ↦ b`, completed by a horizontal strand at
+`c`, is composable with the chord `c ↦ e`, completed by a horizontal strand at `b`, unless the
+chords overlap with `a < c < b < e`: then each piece has one crossing with the horizontal strand
+and the composite has none. -/
+theorem composable_single_addHorizontal_iff {a b c e : α} (hab : a < b) (hce : c < e) (hac : a ≠ c)
+    (hbc : b ≠ c) (hbe : b ≠ e) :
+    ((single a b hab.le).addHorizontal {c}).Composable ((single c e hce.le).addHorizontal {b}) ↔
+      ¬(a < c ∧ c < b ∧ b < e) := by
+  have h₁ : ((single a b hab.le).addHorizontal {c}).source = {a, c} := by
+    rw [source_addHorizontal (by simpa [target_single] using hbc), source_single,
+      ← insert_eq]
+  have h₂ : ((single c e hce.le).addHorizontal {b}).source = {c, b} := by
+    rw [source_addHorizontal (by simpa [target_single, eq_comm] using hbe), source_single,
+      ← insert_eq]
+  have ht : ((single a b hab.le).addHorizontal {c}).target =
+      ((single c e hce.le).addHorizontal {b}).source := by
+    rw [target_addHorizontal (by simpa [source_single] using hac), target_single, h₂, pair_comm,
+      ← insert_eq]
+  rw [composable_iff, and_iff_right ht,
+    inversionCount_eq_ite_of_source_eq_pair
+      ((mem_single_addHorizontal hab.le (by simpa using hac) (by simpa using hbc)).2
+        (.inr ⟨rfl, rfl⟩))
+      (mem_addHorizontal.2 (.inl ⟨mem_singleton_self c, rfl⟩)) h₁,
+    inversionCount_eq_ite_of_source_eq_pair
+      ((mem_single_addHorizontal hce.le (by simpa using hbc.symm) (by simpa using hbe.symm)).2
+        (.inr ⟨rfl, rfl⟩))
+      (mem_addHorizontal.2 (.inl ⟨mem_singleton_self b, rfl⟩)) h₂,
+    inversionCount_eq_ite_of_source_eq_pair (x' := b) (y' := e)
+      ((mem_single_addHorizontal_trans hac hbc hbe).2 (.inl ⟨rfl, rfl⟩))
+      ((mem_single_addHorizontal_trans hac hbc hbe).2 (.inr ⟨rfl, rfl⟩))
+      (by rw [source_trans_of_target_eq ht, h₁])]
+  split_ifs <;> grind
+
+/-- **A chord followed by the chord ending at its start.** For `i < w < j`, the chord `w ↦ j`,
+completed by a horizontal strand at `i`, is composable with the chord `i ↦ w`, completed by a
+horizontal strand at `j`; the composite is the pair of abutting strands `i ↦ w` and `w ↦ j`
+(`TauCeti.StrandDiagram.mem_single_addHorizontal_trans`). -/
+theorem composable_single_addHorizontal_of_lt {i w j : α} (hiw : i < w) (hwj : w < j) :
+    ((single w j hwj.le).addHorizontal {i}).Composable ((single i w hiw.le).addHorizontal {j}) :=
+  (composable_single_addHorizontal_iff hwj hiw hiw.ne' (hiw.trans hwj).ne' hwj.ne').2
+    fun h ↦ lt_asymm hiw h.1
+
+/-! ### Resolving a crossing of a chord with a horizontal strand -/
+
+section ChordHorizontal
+
+variable {i j : α} (h : i < j) {U : Finset α}
+
+variable {u : α} (hu : u ∈ U) (hiu : i < u) (huj : u < j)
+include h hu hiu huj
+
+/-- Resolving the crossing of the chord `i ↦ j` with the horizontal strand at `u` gives the strands
+`i ↦ u` and `u ↦ j`, keeping the other horizontal strands. -/
+theorem mem_resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) {k l : α} :
+    l ∈ ((single i j h.le).addHorizontal U).resolve (i, u) k ↔
+      k = i ∧ l = u ∨ k = u ∧ l = j ∨ k ∈ U.erase u ∧ l = k := by
+  have hp : (i, u) ∈ ((single i j h.le).addHorizontal U).inversions := by
+    rw [inversions_single_addHorizontal h.le hiU hjU]
+    exact mem_image_of_mem _ (mem_filter.2 ⟨hu, hiu, huj⟩)
+  rw [Option.mem_def, resolve_apply hp, ← Option.mem_def, mem_single_addHorizontal h.le hiU hjU,
+    Equiv.swap_apply_def, mem_erase]
+  split_ifs <;> grind
+
+/-- The resolution of the crossing of the chord `i ↦ j` with the horizontal strand at `u` is the
+pair of abutting chords `i ↦ u` and `u ↦ j`, completed by the other horizontal strands. -/
+theorem resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) :
+    ((single i j h.le).addHorizontal U).resolve (i, u) =
+      (((single u j huj.le).addHorizontal {i}).trans
+        ((single i u hiu.le).addHorizontal {j})).addHorizontal (U.erase u) := by
+  refine ext fun k ↦ Option.ext fun l ↦ ?_
+  rw [← Option.mem_def, ← Option.mem_def, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
+    mem_addHorizontal, mem_single_addHorizontal_trans hiu.ne' (hiu.trans huj).ne' huj.ne']
+  grind
+
+/-- **Each crossing of a chord with a horizontal strand is resolvable**: the resolution has exactly
+one crossing fewer, since every other horizontal strand strictly between `i` and `j` crosses
+exactly one of the strands `i ↦ u` and `u ↦ j`. -/
+theorem inversionCount_resolve_single_addHorizontal_add_one (hiU : i ∉ U) (hjU : j ∉ U) :
+    (((single i j h.le).addHorizontal U).resolve (i, u)).inversionCount + 1 =
+      ((single i j h.le).addHorizontal U).inversionCount := by
+  set A : Finset α := {v ∈ U | i < v ∧ v < u}
+  set B : Finset α := {v ∈ U | u < v ∧ v < j}
+  have hinv : (((single i j h.le).addHorizontal U).resolve (i, u)).inversions =
+      A.image (Prod.mk i) ∪ B.image (Prod.mk u) := by
+    ext ⟨p, q⟩
+    simp only [StrandDiagram.mem_inversions, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
+      mem_union, mem_image, mem_filter, A, B, mem_erase, Prod.mk.injEq]
+    constructor
+    · rintro ⟨hpq, a, ha, b, hb, hba⟩
+      grind
+    · rintro (⟨v, ⟨hv, h₁, h₂⟩, rfl, rfl⟩ | ⟨v, ⟨hv, h₁, h₂⟩, rfl, rfl⟩)
+      · exact ⟨h₁, u, .inl ⟨rfl, rfl⟩, v, .inr (.inr ⟨⟨h₂.ne, hv⟩, rfl⟩), h₂⟩
+      · exact ⟨h₁, j, .inr (.inl ⟨rfl, rfl⟩), v, .inr (.inr ⟨⟨h₁.ne', hv⟩, rfl⟩), h₂⟩
+  have hdisj : Disjoint (A.image (Prod.mk i)) (B.image (Prod.mk u)) := by
+    simp only [disjoint_left, mem_image]
+    rintro _ ⟨v, -, rfl⟩ ⟨v', -, he⟩
+    exact hiu.ne' (congrArg Prod.fst he)
+  have hsplit : ({v ∈ U | i < v ∧ v < j} : Finset α) = insert u (A ∪ B) := by
+    ext v
+    simp only [mem_filter, mem_insert, mem_union, A, B]
+    grind
+  have huAB : u ∉ A ∪ B := by simp [A, B]
+  have hAB : Disjoint A B := by
+    simp only [disjoint_left, mem_filter, A, B]
+    exact fun _ h₁ h₂ ↦ lt_asymm h₁.2.2 h₂.2.1
+  rw [inversionCount_single_addHorizontal h.le hiU hjU, inversionCount_def, hinv,
+    card_union_of_disjoint hdisj, card_image_of_injective _ (Prod.mk_right_injective i),
+    card_image_of_injective _ (Prod.mk_right_injective u), hsplit, card_insert_of_notMem huAB,
+    card_union_of_disjoint hAB]
+
+end ChordHorizontal
 
 /-! ### Splitting a diagram into its horizontal and other strands -/
 

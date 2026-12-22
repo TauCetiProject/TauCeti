@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # A smooth compactly supported function with nonnegative Fourier transform
@@ -62,7 +63,7 @@ theorem exists_contDiff_hasCompactSupport_fourier_nonneg :
     rw [Real.fourier_mul_convolution_eq hgi hgi, hre, Complex.ofReal_mul, Complex.ofReal_re]
   have h0 : (𝓕 g 0).re = ∫ v, φ v := by
     have : 𝓕 g 0 = ((∫ v, φ v : ℝ) : ℂ) := by
-      simp only [Real.fourier_eq, inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul, g]
+      rw [Real.fourier_apply_zero]
       exact integral_ofReal
     rw [this, Complex.ofReal_re]
   have hconv : g ⋆[ContinuousLinearMap.mul ℂ ℂ] g = g ⋆[ContinuousLinearMap.mul ℝ ℂ] g := by

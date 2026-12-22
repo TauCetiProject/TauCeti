@@ -102,6 +102,12 @@ noncomputable def EMap :
     X.E f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂ ⟶ Y.E f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂ :=
   ShortComplex.homologyMap (shortComplexMapOfHom φ f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂)
 
+/-- `EMap φ` is the map in homology of `shortComplexMapOfHom φ`. -/
+lemma EMap_eq_homologyMap :
+    EMap φ f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂ =
+      ShortComplex.homologyMap (shortComplexMapOfHom φ f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂) := by
+  rw [EMap]
+
 @[simp]
 lemma EMap_id :
     EMap (𝟙 X) f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂ = 𝟙 _ := by

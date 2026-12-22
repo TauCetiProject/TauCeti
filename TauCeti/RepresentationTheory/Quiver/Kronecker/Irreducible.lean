@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.AlmostSplit.Irreducible
+public import TauCeti.CategoryTheory.AlmostSplit.Irreducible.Basic
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.AlmostSplit
 
 /-!
@@ -80,13 +80,17 @@ theorem isIrreducibleMorphism_kroneckerARSequence_f :
     IsIrreducibleMorphism (kroneckerARSequence k A).f := by
   have hf := isLeftAlmostSplit_kroneckerARSequence_f k A
   exact hf.isIrreducibleMorphism_of_minimal hf.not_isSplitEpi
-    (fun u hu => by rw [end_eq_id_of_comp_kroneckerARSequence_f u hu]; infer_instance)
+    (IsLeftMinimal.mk fun u hu ↦ by
+      rw [end_eq_id_of_comp_kroneckerARSequence_f u hu]
+      infer_instance)
 
 /-- The projection `P₁ ⟶ S₁` in the `A₂` almost-split sequence is irreducible. -/
 theorem isIrreducibleMorphism_kroneckerARSequence_g :
     IsIrreducibleMorphism (kroneckerARSequence k A).g := by
   have hg := isRightAlmostSplit_kroneckerARSequence_g k A
   exact hg.isIrreducibleMorphism_of_minimal hg.not_isSplitMono
-    (fun u hu => by rw [end_eq_id_of_kroneckerARSequence_g_comp u hu]; infer_instance)
+    (IsRightMinimal.mk fun u hu ↦ by
+      rw [end_eq_id_of_kroneckerARSequence_g_comp u hu]
+      infer_instance)
 
 end TauCeti

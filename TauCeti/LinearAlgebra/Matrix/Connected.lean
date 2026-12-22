@@ -32,6 +32,8 @@ on the intersection matrix of a numerical type.
 * `Matrix.eq_smul_of_mulVec_eq_zero`: if a matrix over a linear ordered field has nonnegative
   off-diagonal entries and strongly connected positive-entry graph, then every vector in its
   kernel is proportional to any strictly positive vector in its kernel.
+* `Matrix.reflTransGen_of_pow_apply_ne_zero`: a nonzero entry of a power of a matrix over any
+  semiring is joined to its row index by a walk along nonzero entries.
 -/
 
 public section
@@ -116,5 +118,22 @@ lemma eq_smul_of_mulVec_eq_zero {C K : Type*} [Fintype C]
     | tail _ hjk ih => exact hadj ih hjk
   refine ⟨r i, funext fun j ↦ ?_⟩
   rw [Pi.smul_apply, smul_eq_mul, ← hr_eq j, hx_eq]
+
+/-- **Walks from nonzero entries of powers.** If the `(i, j)` entry of a power `A ^ n` of a
+square matrix over a semiring is nonzero, then `j` is reachable from `i` along the nonzero entries
+of `A`: some summand `(A ^ (n - 1)) i l * A l j` of the entry is nonzero, so both of its factors
+are. No order or absence of zero divisors is needed in this direction. -/
+theorem reflTransGen_of_pow_apply_ne_zero {C R : Type*} [Fintype C] [DecidableEq C]
+    [Semiring R] {A : Matrix C C R} {n : ℕ} {i j : C} (h : (A ^ n) i j ≠ 0) :
+    Relation.ReflTransGen (fun a b ↦ A a b ≠ 0) i j := by
+  induction n generalizing j with
+  | zero =>
+    rcases eq_or_ne i j with rfl | hij
+    · exact .refl
+    · simp [one_apply_ne hij] at h
+  | succ n ih =>
+    rw [pow_succ, Matrix.mul_apply] at h
+    obtain ⟨l, -, hl⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    exact (ih (left_ne_zero_of_mul hl)).tail (right_ne_zero_of_mul hl)
 
 end Matrix

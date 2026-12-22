@@ -168,10 +168,11 @@ theorem generatedCoefficientMatrix_eq_zero_of_summand_ne (a b : Fin 24)
   rw [Comodule.coefficientMatrix_corestrict, Matrix.map_apply,
     GeneralLinear.coefficientMatrix_basisFun, BialgHom.toCoalgHom_apply,
     GeneralLinear.genericMatrix_apply]
-  apply RingHom.mem_ker.mp
+  apply (RingHom.mem_ker (f := RingHomClass.toRingHom (generatedCoordinateMap R).hom)).mp
   rw [generatedCoordinateMap_ker]
   apply baseChangeDefiningIdeal_le_generatedDefiningIdeal R
-  have h := RingHom.mem_ker.mpr (coordinateMap_X_eq_zero R hab)
+  have h := (RingHom.mem_ker (f := RingHomClass.toRingHom (coordinateMap R).hom)).mpr
+    (coordinateMap_X_eq_zero R hab)
   rw [coordinateMap_ker] at h
   exact h
 

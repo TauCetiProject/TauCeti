@@ -78,6 +78,20 @@ theorem isSmoothMetricFamilyOn_iff_toSymmetricSection :
         (E := fun x ↦ symmetricBilinearMaps ℝ (V x) ℝ) q.2
         ((g q.1).toSymmetricSection q.2))).symm
 
+/-- A smooth change of time whose image lies in the coefficient domain gives a jointly
+`C^n` family on the whole product. -/
+theorem contMDiff_inner_comp_time (g : ℝ → ContMDiffRiemannianMetric I ∞ F V)
+    {f : ℝ → ℝ} {n : ℕ∞ω}
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p : ℝ × M ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) p.2 ((g p.1).inner p.2)) (s ×ˢ univ))
+    (hf : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n f) (hfs : ∀ t, f t ∈ s) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p : ℝ × M ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) p.2 ((g (f p.1)).inner p.2)) :=
+  hg.comp_contMDiff ((hf.comp contMDiff_fst).prodMk contMDiff_snd)
+    (fun p ↦ ⟨hfs p.1, mem_univ p.2⟩)
+
 namespace IsSmoothMetricFamilyOn
 
 /-- The coefficient field of a smooth metric family is jointly smooth on its time set. -/

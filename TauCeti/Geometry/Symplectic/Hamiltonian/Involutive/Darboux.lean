@@ -118,9 +118,12 @@ private theorem injective_mvfderiv_prodMk [DecidableEq ι]
   rw [injective_iff_map_eq_zero]
   intro v hv
   rw [(T.mdifferentiableAt.comp x hg).mvfderiv_prodMk_apply hreg.mdifferentiableAt,
-    T.mvfderiv_comp_apply hg, mvfderiv_apply_eq_mfderiv_apply, Prod.mk_eq_zero] at hv
+    T.mvfderiv_comp_apply hg, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    Prod.mk_eq_zero] at hv
   have hker : v ∈ (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker := by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← mvfderiv_apply_eq_mfderiv_apply]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply]
     exact hv.2
   rw [hσ.isNondegenerate.ker_mfderiv_eq_span_hamiltonianVectorField hreg hcommx hdim,
     Submodule.mem_span_range_iff_exists_fun] at hker
@@ -167,7 +170,7 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
     have h := congrArg (fun f ↦ f ⟨u i, Submodule.subset_span (mem_range_self i)⟩) hg
     simp only [LinearMap.coe_comp, Submodule.coe_subtype, comp_apply] at h
     rw [LinearMap.coe_toContinuousLinearMap', h, hu.repr_eq_single i _ rfl]
-    simp [Finsupp.single_eq_pi_single]
+    simp [Finsupp.coe_single]
   -- By the inverse function theorem, `y ↦ (T(I(e y)), F y)` is a local diffeomorphism at `x`.
   have hes : ContMDiffOn I 𝓘(ℝ, E) ∞ (I ∘ e) e.source := by
     simpa only [OpenPartialHomeomorph.extend_coe] using e.contMDiffOn_extend he
@@ -184,12 +187,13 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
   have hxU : x ∈ U := ⟨hxe, mem_interior_iff_mem_nhds.2 <|
     eventually_all.2 fun i ↦ eventually_all.2 (hcomm i)⟩
   obtain ⟨Φ, hxΦ, hΦU, hΦκ⟩ := hloc.exists_partialDiffeomorph_eqOn
-    (e.open_source.inter isOpen_interior) hxU
+    ((e.open_source.inter isOpen_interior).mem_nhds hxU)
   refine ⟨Φ, hxΦ, fun y hy ↦ ⟨(hΦκ hy).symm ▸ rfl, fun i ↦ ?_⟩⟩
   have hyU := hΦU hy
   rw [(eventuallyEq_of_mem (Φ.open_source.mem_nhds hy) fun z hz ↦ (hΦκ hz).symm).mvfderiv_eq,
     (T.mdifferentiableAt.comp y (hed hyU.1)).mvfderiv_prodMk_apply (hFd y),
-    T.mvfderiv_comp_apply (hed hyU.1), mvfderiv_apply_eq_mfderiv_apply, heu y hyU.1, hT]
+    T.mvfderiv_comp_apply (hed hyU.1), mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, heu y hyU.1, hT]
   congr 1
   funext k
   rw [mvfderiv_apply_apply (hFd y), ← σ.poissonBracket_eq_mvfderiv]
@@ -246,7 +250,7 @@ private theorem exists_darbouxChart_of_shear (hx : I.IsInteriorPoint x)
   have hloc := isLocalDiffeomorphAt_of_injective_mfderiv
     (hχs.contMDiffOn.comp (Φ.contMDiffOn_toFun.mono inter_subset_left) fun _ hy ↦ hy.2) hSo hxS
     hx (by simp) (injective_mvfderiv_iff.1 hinj) (by simp [finrank_prod, ← hdim, two_mul])
-  obtain ⟨chart, hxc, hcS, hcκ⟩ := hloc.exists_partialDiffeomorph_eqOn hSo hxS
+  obtain ⟨chart, hxc, hcS, hcκ⟩ := hloc.exists_partialDiffeomorph_eqOn (hSo.mem_nhds hxS)
   refine ⟨chart, hxc, ?_, fun y hy ↦ ?_, ⟨fun y hy v w ↦ ?_⟩⟩
   · have ha0' : a (F x) = 0 := hΦF x hxΦ ▸ ha0
     rw [← hcκ hxc]

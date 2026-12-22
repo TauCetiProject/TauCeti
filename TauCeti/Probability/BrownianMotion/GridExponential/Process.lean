@@ -199,7 +199,7 @@ private theorem martingale_stepExponential (hW : IsFilteredPreBrownianReal ℱ W
     (ha : Measurable[ℱ u] a) :
     Martingale (stepExponential a W u) ℱ P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  refine ⟨stronglyMeasurable_stepExponential hW.adapted ha, fun s t hst ↦ ?_⟩
+  refine ⟨stronglyMeasurable_stepExponential hW.adapted ha, fun {s t} hst ↦ ?_⟩
   by_cases hus : u ≤ s
   · exact condExp_stepExponential_of_le hW ha hus hst
   have hsu : s ≤ u := le_of_not_ge hus

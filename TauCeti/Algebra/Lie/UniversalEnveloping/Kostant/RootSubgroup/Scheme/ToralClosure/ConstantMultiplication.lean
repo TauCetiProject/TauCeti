@@ -69,9 +69,9 @@ section TorusGenericMatrix
 variable {κ : Type} {V : Type} [AddCommGroup V] (M : AddSubgroup V)
 variable {n : ℕ} (b : Module.Basis (Fin n) ℤ M) (wt : Fin n → κ → ℤ)
 
-/-- The generic matrix of the represented weight-torus coordinate map is the weight-diagonal
-matrix at the universal point of the split torus. -/
-private theorem exists_map_genericMatrix_weightTorusCoordinateMap [Fintype κ] :
+/-- The generic matrix of the represented weight-torus coordinate map is a weight-diagonal matrix
+`kostantTorusMatrix M b wt s` for some units `s` of the coordinate ring of the split torus. -/
+theorem exists_map_genericMatrix_weightTorusCoordinateMap [Fintype κ] :
     ∃ s : κ → ((DiagonalizableGroup.coordinateRing ℤ (SplitTorus.characterGroup κ)).obj)ˣ,
       (GeneralLinear.genericMatrix ℤ n).map
           (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom =

@@ -189,7 +189,8 @@ theorem weylForm_gtBasis_of_ne {P Q : {P : GTPattern n // P.topWeight = l}} (h :
 theorem gtBasis_repr_apply (x : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule)
     (P : {P : GTPattern n // P.topWeight = l}) :
     (gtBasis l).repr x P = weylForm n _ (gtBasis l P) x := by
-  have h : (Finsupp.lapply P) ∘ₗ ((gtBasis l).repr : _ →ₗ[ℂ] _) =
+  have h : (FunLike.evalLinearMap ℂ ({P : GTPattern n // P.topWeight = l} →₀ ℂ) P) ∘ₗ
+      ((gtBasis l).repr : _ →ₗ[ℂ] _) =
       weylForm n _ (gtBasis l P) := by
     refine (gtBasis l).ext fun Q ↦ ?_
     by_cases hQ : Q = P

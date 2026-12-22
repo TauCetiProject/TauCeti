@@ -95,6 +95,15 @@ theorem det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff (n : ℕ) :
   rw [← ModuleCat.hom_comp, ← homologyMap_comp, monodromyChainMap_comp_monodromyChainMap_symm,
     homologyMap_id, ModuleCat.hom_id]
 
+omit [IsDomain k] in
+variable {φ} in
+/-- If `det (𝟙 - φ_*) ≠ 0` on `Hₙ(F)`, then `det (𝟙 - (φ⁻¹)_*) ≠ 0` there. -/
+theorem det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero {n : ℕ}
+    (h : (LinearMap.id - (homologyMap (monodromyChainMap φ (ModuleCat.of k k)) n).hom).det ≠ 0) :
+    (LinearMap.id -
+      (homologyMap (monodromyChainMap φ.symm (ModuleCat.of k k)) n).hom).det ≠ 0 :=
+  (det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff φ n).2 h
+
 /-- **The kernel of the Wang connecting morphism is the torsion.** If `H₁(F)` is free of finite
 rank and `det (𝟙 - φ_*) ≠ 0` on it, the kernel of `δ : H₁(T_φ) ⟶ H₀(F)` is the torsion
 submodule of `H₁(T_φ)`. -/

@@ -57,10 +57,14 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
   (ψ : ringCatSheaf R ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj (ringCatSheaf S))
-  (H₁ : Functor.whiskerRight (NatTrans.op adj.counit) (ringCatSheaf R).obj =
-    ψ.hom ≫ G.op.whiskerLeft φ.hom)
-  (H₂ : φ.hom ≫ F.op.whiskerLeft ψ.hom ≫
-    Functor.whiskerRight (NatTrans.op adj.unit) (ringCatSheaf S).obj = 𝟙 (ringCatSheaf S).obj)
+  (H₁ : haveI := Functor.isContinuous_comp G F K J K
+    _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf R) ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app (ringCatSheaf R) =
+      _root_.SheafOfModules.pushforwardCompHom ψ φ)
+  (H₂ : haveI := Functor.isContinuous_comp F G J K J
+    _root_.SheafOfModules.pushforwardCompHom φ ψ ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app (ringCatSheaf S) =
+      _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf S))
 
 -- Adapted from `TauCeti.SheafOfModules.pushforwardPushforwardAdj_unit_app_symmetricPower`.
 /-- The unit `⋀ⁿ M ⟶ ψ_* φ_* (⋀ⁿ M)` of the adjunction between pushforwards is the exterior
@@ -80,13 +84,6 @@ theorem pushforwardPushforwardAdj_unit_app_exteriorPower (n : ℕ)
   apply exteriorPower_hom_ext n M
   intro V m
   let η := (_root_.SheafOfModules.pushforwardPushforwardAdj adj φ ψ H₁ H₂).unit
-  let ε := (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-      ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) n).obj M.val) ≫
-    (_root_.SheafOfModules.forget _).map (_root_.SheafOfModules.exteriorPowerIso n M).inv
-  -- On sections over `V`, the unit of `⋀ⁿ M` is restriction along the counit `F (G V) ⟶ V`,
-  -- which commutes with sheafifying the wedge of `m`.
-  refine Eq.trans ?_ (PresheafOfModules.naturality_apply ε (adj.counit.app V.unop).op
-    (ModuleCat.exteriorPower.mk (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val V) m))
   -- Evaluate `⋀ⁿ` of the unit of `M` and the two pushforward comparisons on the wedge.
   refine (congrArg (((_root_.SheafOfModules.pushforward ψ).map
     ((pushforwardExteriorPowerComparison φ n).app M)).val.app V)
@@ -95,10 +92,8 @@ theorem pushforwardPushforwardAdj_unit_app_exteriorPower (n : ℕ)
           (_root_.SheafOfModules.exteriorPower_map_val_app_mk n (η.app M) V m)).trans
         (pushforwardExteriorPowerComparison_app_val_app_mk ψ n _ V _))).trans ?_
   refine (pushforwardExteriorPowerComparison_app_val_app_mk φ n M (G.op.obj V) _).trans ?_
-  -- Both sides now sheafify a wedge over `F (G V)` whose factors are the restrictions of `m`.
-  exact congrArg (fun y ↦ ε.app (F.op.obj (G.op.obj V)) y)
-    (PresheafOfModulesOfCommRing.exteriorPower_obj_map_mk n M.val
-      (adj.counit.app V.unop).op m).symm
+  -- The adjunction unit restricts along the counit of the underlying site adjunction.
+  exact (M.exteriorPower_obj_map_mk (R := R) (adj.counit.app V.unop).op m).symm
 
 end
 

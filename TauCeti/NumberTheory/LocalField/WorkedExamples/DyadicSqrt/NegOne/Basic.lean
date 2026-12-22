@@ -52,8 +52,6 @@ open scoped QuadraticAlgebra
 
 namespace TauCeti
 
-local instance instFactPrimeTwoDyadicSqrtNegOne : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-
 /-- The quadratic dyadic field `ℚ₂(i)`, with `i² = -1`. -/
 abbrev DyadicSqrtNegOne := QuadraticAlgebra ℚ_[2] (-1) 0
 

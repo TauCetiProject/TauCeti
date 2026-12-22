@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.InnerProductSpace.Transvection
 import Mathlib.Analysis.InnerProductSpace.NormDet
+import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -35,16 +38,26 @@ conditions on single coordinates, such as polydiscs, are measured.
 * `TauCeti.volume_parallelepiped`: the parallelepiped spanned by `v` has volume `√(det G)`.
 * `TauCeti.volume_eq_one_of_subsingleton`: in a zero-dimensional space every nonempty set has
   volume one.
+* `TauCeti.volume_setOf_apply_mem_eq_zero`: in `EuclideanSpace ℝ ι`, the points whose `i`-th
+  coordinate lies in a null set of `ℝ` form a null set.
+* `TauCeti.lintegral_le_lintegral_of_forall_lintegral_update_le`: in `EuclideanSpace ℝ ι`, with any
+  additive Haar measure, integrals compare as their integrals along the lines of one coordinate do.
 * `TauCeti.volume_ball_eq_of_finrank_eq`, `TauCeti.volume_closedBall_eq_of_finrank_eq`: in
   finite-dimensional real inner product spaces of the same dimension, open (respectively closed)
   balls of the same radius have equal volume.
 * `Module.Basis.ofReal_sqrt_det_gram_mul_addHaar_preimage_ball`: the Gram density times the
   measure of a linear preimage of a ball is its Euclidean volume.
 * `Module.Basis.volume_eq_smul_addHaar`: the volume measure is `√(det G) • b.addHaar`.
+* `TauCeti.measurePreserving_transvectionL`: a transvection `x ↦ x + ⟪ν, x⟫ s` with
+  `⟪ν, s⟫ = 0` preserves every additive Haar measure.
+* `TauCeti.measurableEmbedding_transvectionL`: such a transvection is a measurable embedding.
 * `AffineIsometryEquiv.measurePreserving`: affine isometries preserve the volume measure, extending
   Mathlib's `LinearIsometryEquiv.measurePreserving` by a translation.
 * `AffineIsometryEquiv.isFiniteMeasure_volume_restrict_preimage`: an affine-isometric preimage of
   a bounded set has finite volume.
+* `LinearIsometryEquiv.nullMeasurableSet_preimage_restrict_comap`: a linear-isometric preimage of a
+  set null-measurable on an open set for an additive Haar measure is null-measurable on the
+  preimage of the open set for the volume.
 * `Submodule.ae_of_ae_orthogonalProjectionOnto_prod`: a property of almost every point of a
   space linearly isomorphic to `K × Kᗮ` holds, for almost every `a`, at the image of the
   components of `a` along `K` and `Kᗮ`.
@@ -105,7 +118,7 @@ theorem volume_closedBall_eq_of_finrank_eq {F : Type*} [NormedAddCommGroup F]
 as many vectors as the dimension has volume the square root of the Gram determinant of the
 family. -/
 theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ E) :
-    volume (parallelepiped v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
+    volume (parallelepiped ℝ v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
   let o : OrthonormalBasis ι ℝ E :=
     (stdOrthonormalBasis ℝ E).reindex (Fintype.equivFinOfCardEq hv).symm
   -- The linear map sending the orthonormal basis `o` to `v` carries one parallelepiped to the
@@ -117,6 +130,57 @@ theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ
     simpa [hfo] using f.normDet_sq_eq_det_gram o
   rw [← hf, ← image_parallelepiped, Measure.addHaar_image_linearMap, o.volume_parallelepiped,
     mul_one, ← f.normDet_eq_abs_det, hf, ← hsq, Real.sqrt_sq f.normDet_nonneg]
+
+open scoped RealInnerProductSpace in
+/-- For `⟪ν, s⟫ = 0`, the transvection `x ↦ x + ⟪ν, x⟫ s` has determinant one, so it preserves
+every additive Haar measure. -/
+theorem measurePreserving_transvectionL (μ : Measure E) [μ.IsAddHaarMeasure] {ν s : E}
+    (h : ⟪ν, s⟫ = 0) : MeasurePreserving (transvectionL ν s) μ μ := by
+  simpa using (ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one μ
+    (transvectionL ν s).toContinuousAffineMap).2 (by simp [h])
+
+omit [FiniteDimensional ℝ E] in
+open scoped RealInnerProductSpace in
+/-- For `⟪ν, s⟫ = 0`, the transvection `x ↦ x + ⟪ν, x⟫ s` is a measurable embedding, being a
+homeomorphism with inverse `x ↦ x - ⟪ν, x⟫ s`. -/
+theorem measurableEmbedding_transvectionL {ν s : E} (h : ⟪ν, s⟫ = 0) :
+    MeasurableEmbedding (transvectionL ν s) := by
+  have he : ⇑(transvectionEquivL h) = ⇑(transvectionL ν s) := funext (transvectionEquivL_apply h)
+  rw [← he]
+  exact (transvectionEquivL h).toHomeomorph.measurableEmbedding
+
+omit [DecidableEq ι] in
+/-- In `EuclideanSpace ℝ ι`, the set of points whose `i`-th coordinate lies in a null set of `ℝ`
+is null. -/
+theorem volume_setOf_apply_mem_eq_zero {s : Set ℝ} (hs : volume s = 0) (i : ι) :
+    volume {x : EuclideanSpace ℝ ι | x i ∈ s} = 0 := by
+  have hpi := Measure.pi_eval_preimage_null (μ := fun _ : ι ↦ (volume : Measure ℝ)) (i := i) hs
+  rw [← volume_pi] at hpi
+  exact (PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving.preimage_null hpi
+
+omit [Fintype ι] in
+/-- **Comparison of integrals along the lines of one coordinate.** On `EuclideanSpace ℝ ι` with an
+additive Haar measure `μ`, if the integral of `f` along every line parallel to the `i`-th
+coordinate axis is at most that of `g`, then `∫⁻ f ∂μ ≤ ∫⁻ g ∂μ`. This is Tonelli's theorem,
+integrating first in the `i`-th coordinate. -/
+theorem lintegral_le_lintegral_of_forall_lintegral_update_le [Finite ι]
+    (μ : Measure (EuclideanSpace ℝ ι)) [μ.IsAddHaarMeasure] {f g : EuclideanSpace ℝ ι → ENNReal}
+    (hf : Measurable f) (hg : Measurable g) (i : ι)
+    (h : ∀ x : ι → ℝ, ∫⁻ t, f (WithLp.toLp 2 (Function.update x i t)) ≤
+      ∫⁻ t, g (WithLp.toLp 2 (Function.update x i t))) :
+    ∫⁻ x, f x ∂μ ≤ ∫⁻ x, g x ∂μ := by
+  have := Fintype.ofFinite ι
+  -- `μ` is a multiple of the volume, which is the product measure on the coordinates.
+  rw [Measure.isAddLeftInvariant_eq_smul μ volume, lintegral_smul_measure,
+    lintegral_smul_measure]
+  refine mul_le_mul_right ?_ _
+  have he := PiLp.volume_preserving_toLp ι
+  rw [← he.lintegral_comp_emb (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding,
+    ← he.lintegral_comp_emb (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding, volume_pi]
+  refine lintegral_le_of_lmarginal_le {i} (hf.comp (MeasurableEquiv.toLp 2 (ι → ℝ)).measurable)
+    (hg.comp (MeasurableEquiv.toLp 2 (ι → ℝ)).measurable) fun x => ?_
+  simp only [lmarginal_singleton]
+  exact h x
 
 end TauCeti
 
@@ -183,6 +247,24 @@ theorem isFiniteMeasure_volume_restrict_preimage (g : E ≃ᵃⁱ[ℝ] F) {t : S
   isFiniteMeasure_restrict.2 (g.isometry.antilipschitzWith.isBounded_preimage ht).measure_lt_top.ne
 
 end AffineIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+open TopologicalSpace in
+/-- The preimage under a linear isometry equivalence `e` of a set that is null-measurable on an
+open set `Ω` for an additive Haar measure is null-measurable on `e ⁻¹' Ω` for the volume. -/
+theorem nullMeasurableSet_preimage_restrict_comap {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (e : E ≃ₗᵢ[ℝ] F) {μ : Measure F} [μ.IsAddHaarMeasure] {Ω : Opens F} {s : Set F}
+    (hs : NullMeasurableSet s (μ.restrict Ω)) :
+    NullMeasurableSet (e ⁻¹' s)
+      (volume.restrict (Opens.comap (ContinuousMap.ofClass e) Ω : Opens E)) := by
+  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
+  rw [Opens.coe_comap]
+  exact (hs.mono_ac (hvμ.restrict _)).preimage
+    (e.measurePreserving.restrict_preimage Ω.isOpen.measurableSet).quasiMeasurePreserving
+
+end LinearIsometryEquiv
 
 namespace Submodule
 

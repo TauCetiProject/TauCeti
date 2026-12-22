@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ResidueSequence.Basic
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
@@ -95,10 +95,10 @@ theorem surjective_residueMap_of_high_degree :
     letI : IsLocallyNoetherian X :=
       LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     ∀ {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X} {g : X.functionField}
-    (hg0 : g ≠ 0) (hg : X.ord g y = WeilDivisor.coeff D y + 1)
+    (_hg0 : g ≠ 0) (hg : X.ord g y = WeilDivisor.coeff D y + 1)
     (_hD : 2 * (finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) : ℤ) - 2 <
       relativeDegree (X ↘ Spec (.of k)) D),
-    Function.Surjective (residueMap D y hg0 hg) := by
+    Function.Surjective (residueMap D y hg) := by
   let : IsLocallyNoetherian X :=
     LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   intro D y g hg0 hg hD a

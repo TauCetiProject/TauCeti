@@ -12,10 +12,11 @@ public import TauCeti.RingTheory.Perfectoid.PerfectRing
 # When the tilt of a uniform Tate ring is Tate
 
 The integral tilt of a ring of integral elements is open and bounded for the inverse-limit
-topology. Units and topological nilpotence can be tested on the zeroth coordinate. Consequently,
-if a compatible system of roots has a pseudouniformiser as zeroth coordinate, the tilt is a Tate
-ring. Since it is perfect of characteristic `p`, it is then perfectoid. No perfectoidness of the
-original ring is needed, nor any divisibility condition on the pseudouniformiser.
+topology. Units, topological nilpotence and pseudouniformisers can be tested on the zeroth
+coordinate. Consequently, if a compatible system of roots has a pseudouniformiser as zeroth
+coordinate, the tilt is a Tate ring. Since it is perfect of characteristic `p`, it is then
+perfectoid. No perfectoidness of the original ring is needed, nor any divisibility condition on
+the pseudouniformiser.
 
 This supplies the Tate-ring structure needed to use the integral tilt as a ring of definition.
 It also identifies the power-bounded elements of the tilt by their zeroth coordinates.
@@ -37,14 +38,19 @@ variable {p : ℕ} [hp : Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
   [IsUniform B] [Fact (IsTopologicallyNilpotent (p : B))]
 
+/-- Being a pseudouniformiser of the tilt is detected by the zeroth coordinate. -/
+theorem isPseudoUniformizer_iff_coeff_zero {x : uniformTilt p B} :
+    IsPseudoUniformizer x ↔ IsPseudoUniformizer (coeff p B 0 x) := by
+  simp only [isPseudoUniformizer_iff, isUnit_iff_coeff_zero,
+    isTopologicallyNilpotent_iff_coeff_zero]
+
 /-- A compatible system whose zeroth coordinate is a pseudouniformiser makes the tilt Tate. -/
 theorem isTateRing_of_sharp {ϖ : uniformTilt p B}
     (hϖ : IsPseudoUniformizer (coeff p B 0 ϖ)) : IsTateRing (uniformTilt p B) :=
   IsTateRing.of_isOpen_isBounded
     (plusSubring p (isRingOfIntegralElements_powerBoundedSubring B))
     (isOpen_plusSubring _) (isBounded_plusSubring _)
-    (isPseudoUniformizer_iff.mpr ⟨isUnit_iff_coeff_zero.mpr hϖ.isUnit,
-      isTopologicallyNilpotent_iff_coeff_zero.mpr hϖ.isTopologicallyNilpotent⟩)
+    (isPseudoUniformizer_iff_coeff_zero.mpr hϖ)
 
 /-- Under the compatible-pseudouniformiser hypothesis, power-boundedness in the tilt is detected
 by the zeroth coordinate. -/
@@ -78,10 +84,8 @@ theorem powerBoundedSubring_le_plusSubring [IsTateRing (uniformTilt p B)] :
     powerBoundedSubring (uniformTilt p B) ≤
       plusSubring p (isRingOfIntegralElements_powerBoundedSubring B) := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
-  have hsharp : IsPseudoUniformizer (coeff p B 0 ϖ) := isPseudoUniformizer_iff.mpr
-    ⟨isUnit_iff_coeff_zero.mp hϖ.isUnit,
-      isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent⟩
-  exact fun _ hx ↦ mem_plusSubring_iff_coeff_zero.mpr ((mem_powerBoundedSubring_iff hsharp).mp hx)
+  exact fun _ hx ↦ mem_plusSubring_iff_coeff_zero.mpr
+    ((mem_powerBoundedSubring_iff (isPseudoUniformizer_iff_coeff_zero.mp hϖ)).mp hx)
 
 /-- A tilt containing a compatible pseudouniformiser is perfectoid, even if the original complete
 uniform Tate ring is not perfectoid. The zero ring is included. -/

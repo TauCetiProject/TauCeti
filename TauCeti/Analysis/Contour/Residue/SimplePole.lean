@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Residue.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Contour.Residue.RegularPart
 
 /-!
 # The residue at a simple pole as a limit
@@ -37,6 +38,8 @@ direction one uses in practice to read off a residue.
   f z₀` (at most a simple pole); the analytic case gives the limit `0 = residue f z₀`.
 * `TauCeti.Contour.residue_eq_of_tendsto_sub_mul` — the converse: if `f` is meromorphic at `z₀` and
   `(z − z₀) · f z` converges to `L`, then `residue f z₀ = L`.
+* `TauCeti.Contour.residue_mul_of_neg_one_le` — at most a simple pole weighted by a function `w`
+  analytic at `z₀`: `residue (f · w) z₀ = residue f z₀ · w z₀`.
 * `TauCeti.Contour.meromorphicAt_of_tendsto_sub_mul` — if `f` is holomorphic on a punctured
   neighbourhood of `z₀` and `(z − z₀) · f z` converges, then `f` is meromorphic at `z₀`, so the
   converse applies without a separate meromorphy hypothesis.
@@ -161,7 +164,7 @@ theorem tendsto_sub_mul_nhds_residue (hf : MeromorphicAt f z₀)
     Tendsto (fun z => (z - z₀) * f z) (𝓝[≠] z₀) (𝓝 (residue f z₀)) := by
   rcases eq_neg_one_or_zero_le hord with hpole | hge
   · exact tendsto_sub_mul_nhds_residue_of_order_eq_neg_one hpole
-  · rw [residue_eq_zero_of_meromorphicOrderAt_nonneg hge]
+  · rw [residue_eq_zero_of_meromorphicOrderAt_nonneg hf hge]
     obtain ⟨c, hc⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg hf hge
     have hsub : Tendsto (fun z : ℂ => z - z₀) (𝓝[≠] z₀) (𝓝 0) := by
       have h0 : Tendsto (fun z : ℂ => z - z₀) (𝓝 z₀) (𝓝 0) := by
@@ -177,6 +180,16 @@ theorem residue_eq_of_tendsto_sub_mul {L : ℂ} (hf : MeromorphicAt f z₀)
     residue f z₀ = L := by
   exact tendsto_nhds_unique
     (tendsto_sub_mul_nhds_residue hf (neg_one_le_meromorphicOrderAt_of_tendsto_sub_mul h)) h
+
+/-- **Weighting a simple pole by an analytic function.** If `f` has at most a simple pole at `z₀`
+(`−1 ≤ meromorphicOrderAt f z₀`) and `w` is analytic at `z₀`, then the residue of `f · w` at `z₀`
+is `residue f z₀ · w z₀`. -/
+theorem residue_mul_of_neg_one_le {w : ℂ → ℂ} (hf : MeromorphicAt f z₀)
+    (hord : -1 ≤ meromorphicOrderAt f z₀) (hw : AnalyticAt ℂ w z₀) :
+    residue (fun z => f z * w z) z₀ = residue f z₀ * w z₀ :=
+  residue_eq_of_tendsto_sub_mul (hf.mul hw.meromorphicAt)
+    (((tendsto_sub_mul_nhds_residue hf hord).mul
+      (hw.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)).congr fun z => by ring)
 
 /-- The reciprocal `(· − z₀)⁻¹` of the simple factor `(· − z₀)` is meromorphic at `z₀`. -/
 theorem meromorphicAt_sub_inv (z₀ : ℂ) : MeromorphicAt (fun z => (z - z₀)⁻¹) z₀ :=
@@ -258,13 +271,10 @@ theorem MeromorphicAt.isBigO_sub_inv_smul_residue {E : Type*} [NormedAddCommGrou
     [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {z₀ : ℂ} (hf : MeromorphicAt f z₀)
     (horder : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f z₀) :
     (f - fun z ↦ (z - z₀)⁻¹ • residue f z₀) =O[𝓝[≠] z₀] (1 : ℂ → ℂ) := by
-  obtain ⟨g, hg, hfg⟩ := exists_analyticAt_eventuallyEq_zpow_smul hf horder
-  have hres : residue f z₀ = g z₀ := by
-    simpa using residue_eq_of_eventuallyEq_zpow_smul (n := -1) (by decide) hg hfg
-  have hbound := hg.differentiableAt.hasDerivAt.tendsto_slope.isBigO_one ℂ
-  refine hbound.congr' ?_ .rfl
-  filter_upwards [hfg] with z hz
-  simp only [Pi.sub_apply, slope_def_module, zpow_neg_one] at hz ⊢
-  rw [hz, hres, smul_sub]
+  obtain ⟨h, hh, hfh⟩ :=
+    hf.exists_analyticAt_eventuallyEq_inv_smul_residue_add (by simpa using horder)
+  refine ((hh.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).isBigO_one ℂ).congr' ?_ .rfl
+  filter_upwards [hfh] with z hz
+  rw [Pi.sub_apply, hz, add_sub_cancel_left]
 
 end
