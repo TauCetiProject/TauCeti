@@ -39,7 +39,7 @@ of degree at most the degree of that polynomial; a monic such polynomial of degr
 the extension is the minimal polynomial. If `1 ∈ s` and `t` contains a nonzero element, adjoining
 the pointwise product `s * t` yields the same intermediate field as adjoining `s ∪ t`. Every
 element of `K⟮x⟯` is a quotient `r(x) / s(x)` of coprime polynomials with `s(x) ≠ 0`
-(`IntermediateField.exists_isCoprime_eq_aeval_div_aeval`).
+(`TauCeti.IntermediateField.exists_isCoprime_eq_aeval_div_aeval`).
 
 `TauCeti.IntermediateField.adjoin_mul_eq_adjoin_union` is adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -185,6 +185,34 @@ theorem isScalarTower_adjoinAlgHom (F : Type*) {L Ω : Type*} [Field F] [Field L
   .of_algebraMap_eq fun _ ↦ by
     simp [RingHom.algebraMap_toAlgebra]
 
+open _root_.Polynomial in
+/-- Every element of the simple intermediate field `K⟮x⟯` is a quotient `r(x) / s(x)` of coprime
+polynomials over `K` whose denominator does not vanish at `x`. -/
+theorem exists_isCoprime_eq_aeval_div_aeval {x y : L} (hy : y ∈ K⟮x⟯) :
+    ∃ r s : K[X], IsCoprime r s ∧ aeval x s ≠ 0 ∧ y = aeval x r / aeval x s := by
+  classical
+  obtain ⟨r, s, rfl⟩ := (mem_adjoin_simple_iff K y).mp hy
+  by_cases hs : aeval x s = 0
+  · exact ⟨0, 1, isCoprime_zero_left.mpr isUnit_one, by simp, by simp [hs]⟩
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    simp at hs
+  have hg0 : GCDMonoid.gcd r s ≠ 0 := gcd_ne_zero_of_right hs0
+  have hr : r = GCDMonoid.gcd r s * (r / GCDMonoid.gcd r s) :=
+    (EuclideanDomain.mul_div_cancel' hg0 (gcd_dvd_left r s)).symm
+  have hs' : s = GCDMonoid.gcd r s * (s / GCDMonoid.gcd r s) :=
+    (EuclideanDomain.mul_div_cancel' hg0 (gcd_dvd_right r s)).symm
+  have hg : aeval x (GCDMonoid.gcd r s) ≠ 0 := by
+    intro h
+    apply hs
+    rw [hs', map_mul, h, zero_mul]
+  refine ⟨r / GCDMonoid.gcd r s, s / GCDMonoid.gcd r s, isCoprime_div_gcd_div_gcd hs0, ?_, ?_⟩
+  · intro h
+    apply hs
+    rw [hs', map_mul, h, mul_zero]
+  · rw [← mul_div_mul_left (aeval x (r / GCDMonoid.gcd r s)) (aeval x (s / GCDMonoid.gcd r s)) hg,
+      ← map_mul, ← map_mul, ← hr, ← hs']
+
 end TauCeti.IntermediateField
 
 namespace IntermediateField
@@ -230,36 +258,6 @@ theorem exists_finset_polynomials_mem_lifts_of_iSup_eq_top {K F ι : Type*}
     (isCompactElement_iff_le_of_directed_sSup_le _).mp (adjoin_finite_isCompactElement ht)
       (Set.range S) (Set.range_nonempty S) hdir.directedOn_range hle
   exact ⟨i, fun j hij ↦ hL (S j) (hi.trans hij)⟩
-
-open Polynomial in
-open scoped IntermediateField in
-/-- Every element of the simple intermediate field `K⟮x⟯` is a quotient `r(x) / s(x)` of coprime
-polynomials over `K` whose denominator does not vanish at `x`. -/
-theorem exists_isCoprime_eq_aeval_div_aeval {K L : Type*} [Field K] [Field L] [Algebra K L]
-    {x y : L} (hy : y ∈ K⟮x⟯) :
-    ∃ r s : K[X], IsCoprime r s ∧ aeval x s ≠ 0 ∧ y = aeval x r / aeval x s := by
-  classical
-  obtain ⟨r, s, rfl⟩ := (mem_adjoin_simple_iff K y).mp hy
-  by_cases hs : aeval x s = 0
-  · exact ⟨0, 1, isCoprime_zero_left.mpr isUnit_one, by simp, by simp [hs]⟩
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    simp at hs
-  have hg0 : GCDMonoid.gcd r s ≠ 0 := gcd_ne_zero_of_right hs0
-  have hr : r = GCDMonoid.gcd r s * (r / GCDMonoid.gcd r s) :=
-    (EuclideanDomain.mul_div_cancel' hg0 (gcd_dvd_left r s)).symm
-  have hs' : s = GCDMonoid.gcd r s * (s / GCDMonoid.gcd r s) :=
-    (EuclideanDomain.mul_div_cancel' hg0 (gcd_dvd_right r s)).symm
-  have hg : aeval x (GCDMonoid.gcd r s) ≠ 0 := by
-    intro h
-    apply hs
-    rw [hs', map_mul, h, zero_mul]
-  refine ⟨r / GCDMonoid.gcd r s, s / GCDMonoid.gcd r s, isCoprime_div_gcd_div_gcd hs0, ?_, ?_⟩
-  · intro h
-    apply hs
-    rw [hs', map_mul, h, mul_zero]
-  · rw [← mul_div_mul_left (aeval x (r / GCDMonoid.gcd r s)) (aeval x (s / GCDMonoid.gcd r s)) hg,
-      ← map_mul, ← map_mul, ← hr, ← hs']
 
 end IntermediateField
 

@@ -36,7 +36,8 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
   At a prime modulus this group is cyclic
-  (`isCyclic_hilbertClassField_rayClassField`).
+  (`isCyclic_hilbertClassField_rayClassField`), and each of its elements fixes the Hilbert class
+  field embedded by inclusion (`algEquiv_apply_inclusion_hilbertClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -163,6 +164,27 @@ theorem kerRayClassToClassGroupArtinEquiv_apply (𝔪 : Modulus K)
     (x : (rayClassToClassGroup 𝔪).ker) (y : rayClassField 𝔪) :
     kerRayClassToClassGroupArtinEquiv 𝔪 x y = rayClassArtinEquiv 𝔪 x y := by
   rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_kerRayClassToClassGroupArtinEquiv]
+
+/-- Every automorphism of `rayClassField 𝔪` over `hilbertClassField K`, for any tower structure,
+fixes the Hilbert class field embedded in `rayClassField 𝔪` by inclusion. -/
+theorem algEquiv_apply_inclusion_hilbertClassField (𝔪 : Modulus K)
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
+    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)]
+    (σ : Gal(rayClassField 𝔪/hilbertClassField K)) (h : hilbertClassField K) :
+    σ (IntermediateField.inclusion (hilbertClassField_le_rayClassField 𝔪) h) =
+      IntermediateField.inclusion (hilbertClassField_le_rayClassField 𝔪) h := by
+  -- The algebra structure is a `K`-embedding of `H_K`, which is normal over `K`, so it has the
+  -- same image as the inclusion.
+  obtain ⟨h', hh'⟩ : (h : SeparableClosure K) ∈ ((rayClassField 𝔪).val.comp
+      (IsScalarTower.toAlgHom K (hilbertClassField K) (rayClassField 𝔪))).fieldRange := by
+    rw [AlgHom.fieldRange_of_normal]
+    exact h.property
+  have hinc : IntermediateField.inclusion (hilbertClassField_le_rayClassField 𝔪) h =
+      algebraMap (hilbertClassField K) (rayClassField 𝔪) h' := by
+    apply Subtype.ext
+    rw [IntermediateField.coe_inclusion, ← hh', AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, IntermediateField.coe_val]
+  rw [hinc, AlgEquiv.commutes]
 
 /-- **Residue-unit reciprocity over the Hilbert class field**: when `𝔪.infinitePart = ∅`, the
 quotient of `(𝓞 K ⧸ 𝔪.finitePart)ˣ` by the image of `(𝓞 K)ˣ` maps isomorphically onto

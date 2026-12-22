@@ -25,7 +25,7 @@ lies in every field containing `ℚ(ζ_N)` and `j(τ)`. Suppose `L` is a field w
 `ι, ι' : L → ℂ` that both send some `y₀ ∈ L` to `j(τ)`, and that differ on a copy of `ℚ(ζ_N)` in
 `L` by `ζ_N ↦ ζ_N^(det γ)`. Then `F^γ` has a pole at `τ` exactly when `F` has, and
 `F(τ) = ι(y)` implies `F^γ(τ) = ι'(y)`
-(`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_of_forall_eq`).
+(`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_eq`).
 
 This is the shape of the reciprocity law at a CM point on the subfield `ℚ(ζ_N)(j)` of `F_N`. There
 `L` is a ray class field, `ι'` is `ι` composed with an Artin symbol, and the value `j(τ)` is
@@ -36,10 +36,10 @@ fixed because it lies in the Hilbert class field
 
 * `TauCeti.unop_modularFunctionFieldGLAction_eval₂`: the action of `GL(2, ℤ/Nℤ)` on polynomials
   in `j` with cyclotomic coefficients.
-* `TauCeti.mem_of_apply_ofQuotient_eq_of_forall_eq`: the finite values of `ℚ(ζ_N)(j)` at `τ` lie
+* `TauCeti.mem_of_forall_eq_of_apply_ofQuotient_eq`: the finite values of `ℚ(ζ_N)(j)` at `τ` lie
   in every subfield of `ℂ` containing `ℚ(ζ_N)` and `j(τ)`.
 * `TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_infty_iff_of_forall_eq` and
-  `TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_of_forall_eq`: the action of `γ` on
+  `TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_eq`: the action of `γ` on
   these values is the change of embedding.
 
 ## References
@@ -172,7 +172,7 @@ private theorem exists_isCoprime_eq_div_of_forall_eq {F : modularFunctionField N
       Set.union_singleton]
     exact forall_unop_modularFunctionFieldActionZMod_apply_eq_iff.mp hF
   simpa only [aeval_def, RingHom.algebraMap_toAlgebra] using
-    IntermediateField.exists_isCoprime_eq_aeval_div_aeval hF'
+    TauCeti.IntermediateField.exists_isCoprime_eq_aeval_div_aeval hF'
 
 /-- A quotient `P(j) / Q(j)` of coprime polynomials with cyclotomic coefficients has a pole at
 `τ` exactly when `Q(j(τ)) = 0`. -/
@@ -207,9 +207,19 @@ private theorem apply_eval₂_eq {ι : L →+* ℂ}
     ι (P.eval₂ κ y₀) = (P.map c).eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype w := by
   rw [hom_eval₂, hκ, hy₀, eval₂_map]
 
+omit [NeZero N] in
+/-- Evaluating a polynomial with cyclotomic coefficients through an embedding `ι : L → ℂ`
+that is the identity on a copy `κ` of `ℚ(ζ_N)` in `L`. -/
+private theorem apply_eval₂_eq_of_comp_eq_subtype {ι : L →+* ℂ}
+    {κ : Subfield.closure {z : ℂ | z ^ N = 1} →+* L}
+    (hκ : ι.comp κ = (Subfield.closure {z : ℂ | z ^ N = 1}).subtype) {y₀ : L} {w : ℂ}
+    (hy₀ : ι y₀ = w) (P : (Subfield.closure {z : ℂ | z ^ N = 1})[X]) :
+    ι (P.eval₂ κ y₀) = P.eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype w := by
+  rw [hom_eval₂, hκ, hy₀]
+
 /-- **The finite values of `ℚ(ζ_N)(j)` at `τ`.** Every finite value at `τ` of an element of
 `F_N` fixed by `SL(2, ℤ/Nℤ)` lies in every subfield of `ℂ` containing `ℚ(ζ_N)` and `j(τ)`. -/
-theorem mem_of_apply_ofQuotient_eq_of_forall_eq {E : Subfield ℂ}
+theorem mem_of_forall_eq_of_apply_ofQuotient_eq {E : Subfield ℂ}
     (hk : Subfield.closure {z : ℂ | z ^ N = 1} ≤ E) {τ : ℍ} (hj : ModularForm.j τ ∈ E)
     {F : modularFunctionField N}
     (hF : ∀ g : SL(2, ZMod N), unop (modularFunctionFieldActionZMod N g) F = F) {z : ℂ}
@@ -217,15 +227,17 @@ theorem mem_of_apply_ofQuotient_eq_of_forall_eq {E : Subfield ℂ}
       (ofQuotient (Quotient.mk _ τ)) = z) :
     z ∈ E := by
   obtain ⟨P, Q, hPQ, hQ, rfl⟩ := exists_isCoprime_eq_div_of_forall_eq hF
+  -- `Subfield.inclusion` keeps the underlying element; Mathlib has no `coe_inclusion` for it.
   have hκ : E.subtype.comp (Subfield.inclusion hk) =
-      (Subfield.closure {z : ℂ | z ^ N = 1}).subtype.comp (RingHom.id _) := rfl
+      (Subfield.closure {z : ℂ | z ^ N = 1}).subtype :=
+    RingHom.ext fun _ ↦ rfl
   have hy₀ : E.subtype ⟨ModularForm.j τ, hj⟩ = ModularForm.j τ := rfl
   by_cases h0 : Q.eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype (ModularForm.j τ) = 0
   · rw [div_eval₂_apply_ofQuotient_of_eq_zero hPQ hQ h0] at hz
     exact absurd hz.symm (OnePoint.coe_ne_infty z)
   rw [div_eval₂_apply_ofQuotient_of_ne_zero P Q h0] at hz
-  rw [← OnePoint.coe_injective hz, ← Polynomial.map_id (p := P), ← Polynomial.map_id (p := Q),
-    ← apply_eval₂_eq hκ hy₀, ← apply_eval₂_eq hκ hy₀, ← map_div₀]
+  rw [← OnePoint.coe_injective hz, ← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀ P,
+    ← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀ Q, ← map_div₀]
   exact (P.eval₂ (Subfield.inclusion hk) ⟨ModularForm.j τ, hj⟩ /
     Q.eval₂ (Subfield.inclusion hk) ⟨ModularForm.j τ, hj⟩).property
 
@@ -246,7 +258,6 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_infty_iff_of_foral
       (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = ∞ := by
   obtain ⟨P, Q, hPQ, hQ, rfl⟩ := exists_isCoprime_eq_div_of_forall_eq hF
-  have hκ₁ : ι.comp κ = (Subfield.closure {z : ℂ | z ^ N = 1}).subtype.comp (RingHom.id _) := hκ
   have hQγ : (Q.map (det γ).cyclotomicConjugate).eval₂ (modularFunctionFieldConst N)
       (modularFunctionFieldMapOfLevelOne N ⟨ModularGroup.jMeromorphicFunction,
         ModularGroup.jMeromorphicFunction_mem_coeffSubfield ⊥⟩) ≠ 0 := by
@@ -257,14 +268,13 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_infty_iff_of_foral
   rw [map_div₀, unop_modularFunctionFieldGLAction_eval₂, unop_modularFunctionFieldGLAction_eval₂,
     div_eval₂_apply_ofQuotient_eq_infty_iff hPQγ hQγ,
     div_eval₂_apply_ofQuotient_eq_infty_iff hPQ hQ, ← apply_eval₂_eq hκ' hy₀',
-    ← Polynomial.map_id (R := Subfield.closure {z : ℂ | z ^ N = 1}) (p := Q),
-    ← apply_eval₂_eq hκ₁ hy₀, map_eq_zero, map_eq_zero, Polynomial.map_id]
+    ← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀, map_eq_zero, map_eq_zero]
 
 /-- **`γ ∈ GL(2, ℤ/Nℤ)` on the values of `ℚ(ζ_N)(j)` at `τ`.** Let `ι, ι' : L → ℂ` be embeddings
 of a field that send `y₀` to `j(τ)` and that, on a copy `κ` of `ℚ(ζ_N)` in `L`, differ by
 `ζ_N ↦ ζ_N^(det γ)`. If an element `F` of `F_N` fixed by `SL(2, ℤ/Nℤ)` takes the value `ι(y)` at
 `τ`, then `F^γ` takes the value `ι'(y)` there. -/
-theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_of_forall_eq
+theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_eq
     {ι ι' : L →+* ℂ} {κ : Subfield.closure {z : ℂ | z ^ N = 1} →+* L} {γ : GL (Fin 2) (ZMod N)}
     (hκ : ι.comp κ = (Subfield.closure {z : ℂ | z ^ N = 1}).subtype)
     (hκ' : ι'.comp κ = (Subfield.closure {z : ℂ | z ^ N = 1}).subtype.comp
@@ -277,23 +287,19 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_of_forall_eq
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = ι' y := by
   obtain ⟨P, Q, hPQ, hQ, rfl⟩ := exists_isCoprime_eq_div_of_forall_eq hF
-  have hκ₁ : ι.comp κ = (Subfield.closure {z : ℂ | z ^ N = 1}).subtype.comp (RingHom.id _) := hκ
-  have hι (R : (Subfield.closure {z : ℂ | z ^ N = 1})[X]) :
-      ι (R.eval₂ κ y₀) = R.eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype
-        (ModularForm.j τ) := by
-    rw [apply_eval₂_eq hκ₁ hy₀, Polynomial.map_id]
   have h0 : Q.eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype (ModularForm.j τ) ≠ 0 := by
     intro h0
     rw [div_eval₂_apply_ofQuotient_of_eq_zero hPQ hQ h0] at hy
     exact OnePoint.coe_ne_infty _ hy.symm
-  rw [div_eval₂_apply_ofQuotient_of_ne_zero P Q h0, ← hι, ← hι, ← map_div₀] at hy
+  rw [div_eval₂_apply_ofQuotient_of_ne_zero P Q h0, ← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀ P,
+    ← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀ Q, ← map_div₀] at hy
   rw [ι.injective (OnePoint.coe_injective hy).symm, map_div₀,
     unop_modularFunctionFieldGLAction_eval₂, unop_modularFunctionFieldGLAction_eval₂, map_div₀,
     apply_eval₂_eq hκ' hy₀',
     apply_eval₂_eq hκ' hy₀']
   refine div_eval₂_apply_ofQuotient_of_ne_zero _ _ ?_
   rw [← apply_eval₂_eq hκ' hy₀', _root_.map_ne_zero]
-  rw [← hι, _root_.map_ne_zero] at h0
+  rw [← apply_eval₂_eq_of_comp_eq_subtype hκ hy₀, _root_.map_ne_zero] at h0
   exact h0
 
 end TauCeti
