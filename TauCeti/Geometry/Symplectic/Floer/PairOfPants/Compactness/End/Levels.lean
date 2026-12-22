@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -42,7 +43,10 @@ converges to the same orbit `x₁` as the solutions.
 A limit `v` of the solutions pointwise on `S` off finitely many points, whose loops in the end chart
 `φ_q` converge to an orbit of `H_q`, is such a limit
 (`exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`), so its loops in `φ'_q`
-converge to `γ 0` (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). The end
+converge to `γ 0` (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). Along the
+output end read through `(s, t) ↦ φ_∞(-s, t)`, a pointwise limit on any set containing the far part
+of the end likewise has its loops, run backwards, converge to `γ 0`
+(`tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq`). The end
 structures `J_q(t)` are those of the structures along one circle of the end, so they are as regular
 as the structures, tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the
 chain of levels requires of them.
@@ -255,6 +259,51 @@ theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
     exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he q hpt hy hyu hyp
   obtain rfl := hbase hux hx ((he.tendsto _).comp (hvp 0))
   exact ⟨hvu, hvp⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along the output end starts at the end orbit of the limit, run backwards.** Let
+maps `uₙ` converge to `v` pointwise on a set `D` off a finite set `Z`, and let the points
+`φ_∞(-s, t)` far out on the output end lie in `D`. Let the loops `t ↦ v(φ_∞(-s, t))` converge to
+some one-periodic orbit `y` of `Hout`, pointwise in `M` and uniformly after applying a continuous
+`e`. Let `γ₀` be equal to every one-periodic orbit of `-Hout(-t)` that is the end orbit of a limit
+`g` of the `uₙ` at the points `φ_∞(-s, 0)`, measured through `e`, as the first orbit of the chain of
+levels along the output end is. Then the loops `t ↦ v(φ_∞(-s, -t))` converge to `γ₀`, which is
+`t ↦ y(-t)`. -/
+theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq (he : Continuous e)
+    {Hout : ℝ → M → ℝ} {D : Set (ℝ × ℝ)} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)} (hpt : ∀ z ∈ D \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {b : ℝ} (hD : ∀ s t, b < s → endChart .inf (-s, t) ∈ D)
+    (hend : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t)))) (e ∘ y) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t))) atTop (𝓝 (y t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart .inf (-(s, 0))))) atTop
+        (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → M⦄,
+      x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
+    TendstoUniformly (fun s t ↦ e (v (endChart .inf (-(s, t))))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart .inf (-(s, t)))) atTop (𝓝 (γ₀ t)) := by
+  obtain ⟨y, hy, hyu, hyp⟩ := hend
+  -- Run backwards, `y` is an orbit of `-Hout(-t)`.
+  have hyr : (fun t ↦ y (-t)) ∈
+      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1 :=
+    (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω fun t y ↦ -Hout (-t) y).2
+      (by simpa only [neg_neg] using hy)
+  -- Far out along the output end, the points lie in `D` and off `Z`, where the `uₙ` converge to
+  -- `v`.
+  obtain ⟨a, ha, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt inf Z b
+  obtain rfl : γ₀ = fun t ↦ y (-t) := by
+    refine hbase (g := fun ζ ↦ v (endChart .inf (-ζ))) ?_ hyr ?_
+    · filter_upwards [eventually_gt_atTop a] with s hs
+      have hsZ := (hUZ (hU (s, 0) hs)).2
+      rw [positiveEndChart_inf] at hsZ
+      rw [Prod.neg_mk]
+      exact (he.tendsto _).comp (hpt _ ⟨hD s _ (by linarith), hsZ⟩)
+    · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (hyp 0)
+  exact ⟨by simpa only [Prod.neg_mk, Function.comp_def] using hyu.comp fun t : ℝ ↦ -t,
+    fun t ↦ by simpa only [Prod.neg_mk] using hyp (-t)⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **Structures read along a loop.** Let `J_p(z, x)` be structures on the tangent spaces of `M`,
