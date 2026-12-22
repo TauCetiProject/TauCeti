@@ -179,7 +179,8 @@ theorem le_gelfandWidth_l1Ball {m N : ℕ} (hmN : m < N) :
   obtain ⟨A, hA⟩ := exists_matrix_of_rank_quotient_le hM
   have hcount := mul_log_le_of_forall_norm_le p (A := A) hmN hs0 (by positivity) hd fun v hv ↦ by
     have hle := (T ∘L M.subtypeL).le_opNorm ⟨_, hA v hv⟩
-    have hTv : (T ∘L M.subtypeL) ⟨_, hA v hv⟩ = WithLp.toLp p (WithLp.ofLp v) := rfl
+    have hTv : (T ∘L M.subtypeL) ⟨_, hA v hv⟩ = WithLp.toLp p (WithLp.ofLp v) := by
+      simp [T, PiLp.coe_continuousLinearEquiv]
     have hv1 : ‖(⟨_, hA v hv⟩ : M)‖ = v.restrictedL1Norm univ := by
       simp [restrictedL1Norm_def, PiLp.norm_eq_of_L1]
     rw [hTv, hv1] at hle
