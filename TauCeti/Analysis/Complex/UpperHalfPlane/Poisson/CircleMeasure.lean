@@ -30,6 +30,9 @@ the harmonic functions gives weak convergence of the circle measures.
 ## Main results
 
 * `TauCeti.IsPoissonFinite.toCircle`: the circle measure of `(β, μ)`.
+* `TauCeti.IsPoissonFinite.toCircle_singleton_one`,
+  `TauCeti.IsPoissonFinite.cayleyPushforward_toCircle`: its atom at `1` is `β` and its real-line
+  part is `dμ / (π (1 + x²))`.
 * `TauCeti.IsPoissonFinite.re_herglotzTransform_toCircle`: the real part of its Herglotz transform.
 * `TauCeti.IsPoissonFinite.eq_re_add_I_mul_herglotzTransform_toCircle`: a holomorphic function with
   imaginary part `β Im z + P[μ](z)`, as a Herglotz transform.
@@ -77,31 +80,27 @@ theorem IsPoissonFinite.coe_toCircle (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
         (β : ℝ≥0∞) • Measure.dirac 1 := (rfl)
 
 /-- The atom of the circle measure at `1`, the image of the point at infinity, is `β`. -/
+@[simp]
 theorem IsPoissonFinite.toCircle_singleton_one (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
     (hμ.toCircle β : Measure Circle) {1} = β := by
   simp [hμ.coe_toCircle, Measure.map_boundaryCayley_apply_one]
+
+/-- The real-line part of the circle measure of `(β, μ)` is `dμ / (π (1 + x²))`. -/
+@[simp]
+theorem IsPoissonFinite.cayleyPushforward_toCircle (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
+    (hμ.toCircle β : Measure Circle).cayleyPushforward =
+      μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹ := by
+  rw [hμ.coe_toCircle, Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac]
 
 /-- Integration of a continuous function against the circle measure of `(β, μ)`. -/
 theorem IsPoissonFinite.integral_toCircle {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (hμ : IsPoissonFinite μ) (β : ℝ≥0) {g : Circle → E} (hg : Continuous g) :
     ∫ ζ, g ζ ∂(hμ.toCircle β : Measure Circle) =
       ∫ x, (π * (1 + x ^ 2))⁻¹ • g (boundaryCayley x) ∂μ + (β : ℝ) • g 1 := by
-  have hgi (ν : Measure Circle) [IsFiniteMeasure ν] : Integrable g ν :=
-    hg.integrable_of_hasCompactSupport (.of_compactSpace g)
-  have hfin : IsFiniteMeasure ((μ.withDensity fun x ↦
-      ENNReal.ofReal (π * (1 + x ^ 2))⁻¹).map boundaryCayley +
-        (β : ℝ≥0∞) • Measure.dirac (1 : Circle)) := by
-    rw [← hμ.coe_toCircle]
-    infer_instance
-  have hf1 := isFiniteMeasure_of_le _ (Measure.le_add_right (le_refl
-    ((μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹).map boundaryCayley))
-      (ν' := (β : ℝ≥0∞) • Measure.dirac (1 : Circle)))
-  have hf2 : IsFiniteMeasure ((β : ℝ≥0∞) • Measure.dirac (1 : Circle)) :=
-    Measure.smul_finite _ ENNReal.coe_ne_top
-  rw [hμ.coe_toCircle, integral_add_measure (hgi _) (hgi _), integral_smul_measure,
-    integral_dirac, ENNReal.coe_toReal, integral_map (by fun_prop) hg.aestronglyMeasurable,
+  rw [integral_circle_eq_atom_add_integral_cayleyPushforward _ _ hg, measureReal_def,
+    hμ.toCircle_singleton_one, ENNReal.coe_toReal, hμ.cayleyPushforward_toCircle,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), add_comm]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [ENNReal.toReal_ofReal (show 0 ≤ (π * (1 + x ^ 2))⁻¹ by positivity)]
@@ -121,18 +120,18 @@ theorem IsPoissonFinite.re_herglotzTransform_toCircle (hμ : IsPoissonFinite μ)
     congr 1
     field_simp
   have h := (hμ.toCircle β : Measure Circle).im_I_mul_herglotzTransform_cayley_eq hz
-  rwa [I_mul_im, measureReal_def, hμ.toCircle_singleton_one, hμ.coe_toCircle,
-    Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac, hd,
-    upperHalfPlanePoissonIntegral_smul_measure, ENNReal.toReal_ofReal (by positivity),
-    mul_inv_cancel_left₀ Real.pi_ne_zero, ← hμ.coe_toCircle, ENNReal.coe_toReal] at h
+  rwa [I_mul_im, measureReal_def, hμ.toCircle_singleton_one, ENNReal.coe_toReal,
+    hμ.cayleyPushforward_toCircle, hd, upperHalfPlanePoissonIntegral_smul_measure,
+    ENNReal.toReal_ofReal (by positivity), mul_inv_cancel_left₀ Real.pi_ne_zero] at h
 
 /-- The total mass of the circle measure of `(β, μ)` is the value `β + P[μ](i)` at `i` of the
 positive harmonic function `β Im z + P[μ](z)`. -/
+@[simp]
 theorem IsPoissonFinite.coe_mass_toCircle (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
     ((hμ.toCircle β).mass : ℝ) = β + upperHalfPlanePoissonIntegral μ I := by
   have h := hμ.re_herglotzTransform_toCircle β (z := I) (by simp)
-  rw [sub_self, zero_div, Measure.herglotzTransform_zero, ofReal_re, I_im, mul_one] at h
-  exact h
+  rwa [sub_self, zero_div, Measure.herglotzTransform_zero, ofReal_re, I_im, mul_one,
+    Measure.real_def, ← FiniteMeasure.ennreal_mass, ENNReal.coe_toReal] at h
 
 /-- **The Herglotz representation in half-plane coordinates**: a holomorphic function `F` on the
 upper half-plane with imaginary part `β Im z + P[μ](z)` is

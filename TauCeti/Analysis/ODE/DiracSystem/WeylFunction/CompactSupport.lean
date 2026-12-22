@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
+import TauCeti.Analysis.ODE.DiracSystem.ChainRule
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -25,7 +26,9 @@ scattering matrix does not change between `T` and `t`
 (`TauCeti.neg_div_diracHermiteBiehler_eq_of_ae_eq_zero`). Since `-E~(t, z) / E(t, z) → m(z)`
 (`TauCeti.tendsto_neg_div_diracWeylFunction`), a potential vanishing almost everywhere on
 `(T, ∞)`, `T ≥ 0`, has `m = -E~(T, ·) / E(T, ·)` on the upper half-plane
-(`TauCeti.diracWeylFunction_eq_of_ae_eq_zero`).
+(`TauCeti.diracWeylFunction_eq_of_ae_eq_zero`). In particular the Weyl function of `q` cut off to
+`[0, T]` is `-E~(T, ·) / E(T, ·)` (`TauCeti.diracWeylFunction_indicator_Icc`), and these converge to
+`m` as `T → ∞` (`TauCeti.tendsto_diracWeylFunction_indicator_Icc`).
 
 ## References
 
@@ -77,5 +80,28 @@ theorem diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0)) 
   refine (neg_div_diracHermiteBiehler_eq_of_ae_eq_zero
     (hq.integrableOn_Icc_of_Ici t) ⟨hT, ht⟩ ?_ z).symm
   filter_upwards [h] with u hu hmem using hu hmem.1
+
+
+/-- **The Weyl function of a truncated potential** is the Weyl approximant: for the potential cut
+off to `[0, T]`, `m_T(z) = -E~(T, z) / E(T, z)`. -/
+theorem diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T)
+    (hz : 0 < z.im) :
+    diracWeylFunction ((Icc 0 T).indicator q) z =
+      -diracHermiteBiehlerDirichlet q T z / diracHermiteBiehler q T z := by
+  rw [diracWeylFunction_eq_of_ae_eq_zero
+    ((hq.integrableOn_Icc_of_Ici T).locallyIntegrableOn_indicator
+      measurableSet_Icc.nullMeasurableSet) hT
+    (.of_forall fun _ hu ↦ indicator_of_notMem (s := Icc 0 T) (fun h ↦ h.2.not_gt hu) q) hz,
+    diracHermiteBiehler_def, diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator hT,
+    ← diracHermiteBiehler_def, ← diracHermiteBiehlerDirichlet_def]
+
+/-- The Weyl functions of the truncated potentials converge to that of the potential. -/
+theorem tendsto_diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0))
+    (hz : 0 < z.im) :
+    Tendsto (fun T ↦ diracWeylFunction ((Icc 0 T).indicator q) z) atTop
+      (𝓝 (diracWeylFunction q z)) :=
+  (tendsto_neg_div_diracWeylFunction hq hz).congr' <| by
+    filter_upwards [eventually_ge_atTop 0] with T hT
+    exact (diracWeylFunction_indicator_Icc hq hT hz).symm
 
 end TauCeti
