@@ -85,7 +85,9 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
     refine le_antisymm (AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hq
       (fun y hy hyq ⟨n, hn⟩ ↦ ?_))
       (StrongDual.posPartSupOn_nonneg hq)
-    rw [eq_zero_of_le_nsmul_of_le_disjoint hpq n hy hn hyq, map_zero]
+    have hy₀ := le_antisymm ((le_inf hn hyq).trans_eq
+      (nsmul_inf_eq_zero_of_inf_eq_zero hpq n)) hy
+    rw [hy₀, map_zero]
   have hmul (x : E) : g x = g e * φ x :=
     he.apply_eq_mul_of_mem_extremePoints_stateSpace hφ
       (g := g.toContinuousLinearMap) g.monotone hle x
@@ -116,7 +118,7 @@ end TauCeti.IsOrderUnitNorm
 
 namespace TauCeti.OrderUnit
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E] {e : E}
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Lattice E] {e : E}
 
 /-- The state space restricted to the functionals preserving lattice suprema. -/
 def latticeStateSpace (e : E) : Set (WeakDual ℝ E) :=

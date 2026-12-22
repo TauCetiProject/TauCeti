@@ -29,9 +29,8 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 `0` form the unordered closed interval between the reciprocals of its endpoints
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
 
-`TauCeti.eq_zero_of_le_nsmul_of_le_disjoint` shows that a nonnegative vector below both
-`n • p` and `q` is zero when `p ⊓ q = 0`. This bound enters the supremum
-formula for extreme states.
+`TauCeti.nsmul_inf_eq_zero_of_inf_eq_zero` shows that taking a natural multiple of one
+of two disjoint positive elements preserves disjointness.
 -/
 
 public section
@@ -139,22 +138,23 @@ theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeS
 end Set
 
 open Set in
-/-- A nonnegative vector dominated by disjoint positive directions is zero, even if one
-direction is scaled by a natural number. -/
-theorem TauCeti.eq_zero_of_le_nsmul_of_le_disjoint {E : Type*}
+/-- Taking a natural multiple of the first of two disjoint positive elements preserves
+disjointness. -/
+theorem TauCeti.nsmul_inf_eq_zero_of_inf_eq_zero {E : Type*}
     [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {p q : E}
-    (hpq : p ⊓ q = 0) (n : ℕ) {y : E}
-    (hy : 0 ≤ y) (hyp : y ≤ n • p) (hyq : y ≤ q) : y = 0 := by
+    (hpq : p ⊓ q = 0) (n : ℕ) : n • p ⊓ q = 0 := by
   have hp : 0 ≤ p := hpq.ge.trans inf_le_left
-  induction n generalizing y with
-  | zero =>
-    exact le_antisymm (by simpa using hyp) hy
+  have hq : 0 ≤ q := hpq.ge.trans inf_le_right
+  induction n with
+  | zero => rw [zero_smul, inf_eq_left.mpr hq]
   | succ n ih =>
-    have hy' : y ∈ Icc (0 : E) (n • p) + Icc 0 p := by
+    have hmem : (n + 1) • p ⊓ q ∈ Icc (0 : E) (n • p) + Icc 0 p := by
       rw [Icc_add_Icc_of_semilatticeSup (nsmul_nonneg hp n) hp, zero_add, ← succ_nsmul]
-      exact ⟨hy, hyp⟩
-    obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_add.1 hy'
-    have hqv := (le_add_of_nonneg_left hu.1).trans hyq
-    have hv₀ := le_antisymm ((le_inf hv.2 hqv).trans_eq hpq) hv.1
-    rw [hv₀, add_zero] at hyq ⊢
-    exact ih hu.1 hu.2 hyq
+      exact ⟨le_inf (nsmul_nonneg hp _) hq, inf_le_left⟩
+    obtain ⟨u, hu, v, hv, heq⟩ := Set.mem_add.1 hmem
+    have huv : u + v ≤ q := heq.le.trans inf_le_right
+    have huq := (le_add_of_nonneg_right hv.1).trans huv
+    have hvq := (le_add_of_nonneg_left hu.1).trans huv
+    have hu₀ := le_antisymm ((le_inf hu.2 huq).trans_eq ih) hu.1
+    have hv₀ := le_antisymm ((le_inf hv.2 hvq).trans_eq hpq) hv.1
+    rw [← heq, hu₀, hv₀, zero_add]
