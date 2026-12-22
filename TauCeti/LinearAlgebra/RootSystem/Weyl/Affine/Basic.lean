@@ -254,10 +254,8 @@ theorem surjective_of_mulSingle_affineCoreflection_mem_range {κ S G : Type*} [F
     (hf : ∀ k i (c : ℤ), Pi.mulSingle k ⟨(Q k).affineCoreflection i c,
       (Q k).affineCoreflection_mem_affineWeylGroup i c⟩ ∈ f.range) :
     Function.Surjective f := by
-  have := Fintype.ofFinite κ
   refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun g _ ↦ ?_)
-  rw [← Finset.noncommProd_mulSingle g]
-  refine Subgroup.noncommProd_mem _ _ fun k _ ↦ ?_
+  refine Subgroup.pi_mem_of_mulSingle_mem g fun k ↦ ?_
   generalize g k = gk
   induction gk using (Q k).affineWeylGroup_induction with
   | mem i c => exact hf k i c
