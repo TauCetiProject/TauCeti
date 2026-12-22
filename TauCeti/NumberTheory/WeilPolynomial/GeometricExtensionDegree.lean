@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Power
+import TauCeti.Data.Nat.GCD
 
 /-!
 # The geometric extension degree of a polynomial
@@ -32,7 +33,8 @@ of the least extension over which all geometric endomorphisms are defined.
   the degree is the least positive such `s`, and it is `1` exactly when every torsion ratio is `1`.
 * `Polynomial.geometricExtensionDegree_dvd_iff_forall_pow_eq`,
   `Polynomial.geometricExtensionDegree_dvd_iff_forall_countP_eq`: the degree divides `s` exactly
-  when passing from `s` to a multiple of `s` creates no new coincidence between powers of roots.
+  when, for every `t > 0`, passing from `s`-th to `(s * t)`-th powers creates no new coincidence
+  between powers of roots.
 * `Polynomial.geometricExtensionDegree_weilPower`: the degree of the `r`-th Weil power of a monic
   `P` whose geometric extension degree is `m` is `m / gcd m r`.
 * `Polynomial.geometricExtensionDegree_eq_one_of_natDegree_le_one`,
@@ -71,10 +73,18 @@ noncomputable def geometricExtensionDegree (P : k[X]) : ℕ :=
   (((P.rootSet P.SplittingField).toFinset / (P.rootSet P.SplittingField).toFinset).filter
     IsOfFinOrder).lcm orderOf
 
+open scoped Classical Pointwise in
+/-- The defining formula of `geometricExtensionDegree`. -/
+theorem geometricExtensionDegree_def (P : k[X]) :
+    geometricExtensionDegree P =
+      (((P.rootSet P.SplittingField).toFinset / (P.rootSet P.SplittingField).toFinset).filter
+        IsOfFinOrder).lcm orderOf := by
+  rw [geometricExtensionDegree]
+
 /-- The geometric extension degree is positive. -/
 theorem geometricExtensionDegree_pos (P : k[X]) : 0 < geometricExtensionDegree P := by
   classical
-  rw [geometricExtensionDegree, Nat.pos_iff_ne_zero, Ne, Finset.lcm_eq_zero_iff]
+  rw [geometricExtensionDegree_def, Nat.pos_iff_ne_zero, Ne, Finset.lcm_eq_zero_iff]
   rintro ⟨ρ, hρ, h⟩
   exact (Finset.mem_filter.1 hρ).2.orderOf_pos.ne' h
 
@@ -90,10 +100,10 @@ theorem geometricExtensionDegree_dvd_iff (hs : (P.map (algebraMap k L)).Splits) 
   classical
   have key : geometricExtensionDegree P ∣ s ↔ ∀ α ∈ P.rootSet P.SplittingField,
       ∀ β ∈ P.rootSet P.SplittingField, IsOfFinOrder (α / β) → (α / β) ^ s = 1 := by
-    simp only [geometricExtensionDegree, Finset.lcm_dvd_iff, Finset.mem_filter, Finset.mem_div,
-      Set.mem_toFinset, orderOf_dvd_iff_pow_eq_one]
-    exact ⟨fun h α hα β hβ hfin ↦ h _ ⟨⟨α, hα, β, hβ, rfl⟩, hfin⟩,
-      fun h _ ⟨⟨α, hα, β, hβ, hρ⟩, hfin⟩ ↦ hρ ▸ h α hα β hβ (hρ ▸ hfin)⟩
+    simp only [geometricExtensionDegree_def, Finset.lcm_dvd_iff, Finset.mem_filter, and_imp,
+      orderOf_dvd_iff_pow_eq_one]
+    simp only [← Finset.mem_coe, Finset.coe_div, Set.coe_toFinset, ← Set.image2_div,
+      Set.forall_mem_image2]
   let φ := SplittingField.lift P hs
   have hinj : Function.Injective (φ : P.SplittingField →* L) := φ.toRingHom.injective
   rw [key, ← (SplittingField.splits P).image_rootSet φ]
@@ -111,7 +121,7 @@ theorem geometricExtensionDegree_eq_sInf (hs : (P.map (algebraMap k L)).Splits) 
     ⟨⟨geometricExtensionDegree_pos P, (geometricExtensionDegree_dvd_iff hs).1 dvd_rfl⟩,
       fun _ h ↦ Nat.le_of_dvd h.1 ((geometricExtensionDegree_dvd_iff hs).2 h.2)⟩
 
-/-- The geometric extension degree is `1` exactly when the only quotient of finite order of two
+/-- The geometric extension degree is `1` exactly when every quotient of finite order of two
 roots of `P`, in a field where `P` splits, is `1`. -/
 theorem geometricExtensionDegree_eq_one_iff (hs : (P.map (algebraMap k L)).Splits) :
     geometricExtensionDegree P = 1 ↔ ∀ α ∈ P.rootSet L, ∀ β ∈ P.rootSet L,
@@ -259,9 +269,8 @@ theorem geometricExtensionDegree_weilPower (hP : P.Monic) (r : ℕ) :
       geometricExtensionDegree P / (geometricExtensionDegree P).gcd r := by
   have hs : (P.map (algebraMap k P.SplittingField)).Splits := SplittingField.splits P
   refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
-  rw [Nat.div_dvd_iff_dvd_mul (Nat.gcd_dvd_left _ _)
-      (Nat.gcd_pos_of_pos_left _ (geometricExtensionDegree_pos P)),
-    ← gcd_eq_nat_gcd, dvd_gcd_mul_iff_dvd_mul, geometricExtensionDegree_dvd_iff hs,
+  rw [← Nat.dvd_mul_left_iff_div_gcd_dvd (geometricExtensionDegree_pos P).ne',
+    geometricExtensionDegree_dvd_iff hs,
     geometricExtensionDegree_dvd_iff (splits_map_weilPower hP hs r),
     rootSet_weilPower_of_splits hP hs]
   simp only [Set.forall_mem_image, ← div_pow, ← pow_mul, isOfFinOrder_pow]
