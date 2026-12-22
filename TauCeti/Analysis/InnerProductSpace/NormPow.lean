@@ -795,11 +795,11 @@ theorem iteratedFDeriv_two_norm_rpow_apply (p : ℝ) (x v w : E) :
   rw [hinner]
   ring_nf
 
-/-- For `t ≥ 0`, `t ^ (p - 4) * t ^ 2 = t ^ (p - 2)` after multiplication by `p - 2`. The factor is
+/-- `t ^ (p - 4) * t ^ 2 = t ^ (p - 2)` after multiplication by `p - 2`. The factor is
 needed only for `t = 0` and `p = 2`, where the two sides without it are `0` and `1`. -/
-private theorem sub_two_mul_rpow_sub_four_mul_sq (p : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+private theorem sub_two_mul_rpow_sub_four_mul_sq (p t : ℝ) :
     (p - 2) * (t ^ (p - 4) * t ^ 2) = (p - 2) * t ^ (p - 2) := by
-  have h := Real.mul_rpow_sub_two_mul_sq (p - 2) ht
+  have h := Real.mul_rpow_sub_two_mul_sq (p - 2) t
   rwa [show p - 2 - 2 = p - 4 by ring] at h
 
 /-- The Hessian of `x ↦ ‖x‖ ^ p` has operator norm at most `|p| (|p - 2| + 1) ‖x‖ ^ (p - 2)`, at
@@ -825,7 +825,7 @@ theorem norm_iteratedFDeriv_two_norm_rpow_le (p : ℝ) (x : E) :
         · rw [abs_mul, abs_mul, abs_of_nonneg hY]
           gcongr
     _ = |p| * (|p - 2| + 1) * ‖x‖ ^ (p - 2) * (‖m 0‖ * ‖m 1‖) := by
-        have h := congrArg abs (sub_two_mul_rpow_sub_four_mul_sq p (norm_nonneg x))
+        have h := congrArg abs (sub_two_mul_rpow_sub_four_mul_sq p ‖x‖)
         simp only [abs_mul, abs_of_nonneg hX, abs_of_nonneg hY, abs_of_nonneg (sq_nonneg ‖x‖)] at h
         linear_combination |p| * ‖m 0‖ * ‖m 1‖ * h
 
@@ -1065,7 +1065,7 @@ theorem iteratedFDeriv_two_norm_rpow_smul_apply (p : ℝ) {e : E} (he : ‖e‖ 
     iteratedFDeriv ℝ 2 (fun y : E ↦ ‖y‖ ^ p) (t • e) ![e, e] = p * (p - 1) * t ^ (p - 2) := by
   rw [iteratedFDeriv_two_norm_rpow_apply, norm_smul, he, mul_one, Real.norm_of_nonneg ht,
     real_inner_smul_left, real_inner_self_eq_norm_sq, he]
-  linear_combination p * sub_two_mul_rpow_sub_four_mul_sq p ht
+  linear_combination p * sub_two_mul_rpow_sub_four_mul_sq p t
 
 /-- For `p > 2` and `β > p - 2` the Hessian of `x ↦ ‖x‖ ^ p` is not `β`-Hölder on any
 neighbourhood of the origin, whatever the constant: it vanishes at the origin, and along a ray it
@@ -1156,7 +1156,7 @@ theorem laplacian_norm_rpow (p : ℝ) (x : E) :
   simp_rw [real_inner_self_eq_norm_sq,
     (stdOrthonormalBasis ℝ E).orthonormal.norm_eq_one, one_pow]
   simp only [mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  linear_combination p * sub_two_mul_rpow_sub_four_mul_sq p (norm_nonneg x)
+  linear_combination p * sub_two_mul_rpow_sub_four_mul_sq p ‖x‖
 
 open Gradient in
 /-- **The radial Laplacian.** Away from the origin, a radial function `x ↦ F ‖x‖` has Laplacian
