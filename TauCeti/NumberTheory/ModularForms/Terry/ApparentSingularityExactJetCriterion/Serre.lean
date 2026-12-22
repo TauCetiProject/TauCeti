@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ApparentSingularityExactJetCriterion.Analytic
+public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
+public import TauCeti.NumberTheory.ModularForms.Derivative.NormalizedWronskian
 
 /-!
 # Normalized and changing-weight Serre forms of the exact jet criterion
@@ -21,14 +23,12 @@ namespace ApparentSingularity
 
 @[expose] public noncomputable section
 
+open TauCeti (derivWronskian)
+
 /-- Ordinary derivative coefficients after replacing `d/dz` by `2πi D`. -/
 noncomputable def normalizedCoefficient {s : ℕ} (a : Fin (s + 1) → ℂ → ℂ)
     (j : Fin (s + 1)) (z : ℂ) : ℂ :=
   (2 * Real.pi * Complex.I) ^ (j : ℕ) * a j z
-
-/-- The triangular Serre correction in one step, retaining the exact `E₂` constant. -/
-noncomputable def serreCorrection (k : ℤ) (z : UpperHalfPlane) : ℂ :=
-  (k : ℂ) / 12 * EisensteinSeries.E2 z
 
 theorem normalizedCoefficient_zero {s : ℕ} (a : Fin (s + 1) → ℂ → ℂ) (z : ℂ) :
     normalizedCoefficient a 0 z = a 0 z := by
@@ -37,9 +37,8 @@ theorem normalizedCoefficient_zero {s : ℕ} (a : Fin (s + 1) → ℂ → ℂ) (
 /-- The nonzero conversion constant `2πi` between the ordinary derivative and `D`. -/
 noncomputable def normalizedDerivativeScale : ℂ := 2 * Real.pi * Complex.I
 
-theorem normalizedDerivativeScale_ne_zero : normalizedDerivativeScale ≠ 0 := by
-  exact mul_ne_zero (mul_ne_zero (by norm_num)
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
+theorem normalizedDerivativeScale_ne_zero : normalizedDerivativeScale ≠ 0 :=
+  Complex.two_pi_I_ne_zero
 
 /-- The normalized order-`n` jet at a complex point. -/
 noncomputable def normalizedJet (f : ℂ → ℂ) (n : ℕ) (z : ℂ) : ℂ :=
@@ -75,46 +74,40 @@ theorem ordinaryEquation_iff_normalizedEquation {s : ℕ}
   rw [← ordinaryEquation_div_scale_eq_normalizedEquation]
   simp [pow_ne_zero s normalizedDerivativeScale_ne_zero]
 
+/-- The ordinary-to-`D` normalization multiplies each coefficient by a nonzero constant. -/
+theorem ordinaryToNormalizedMonicCoefficient_eq_smul {s : ℕ}
+    (a : Fin s → ℂ → ℂ) (j : Fin s) :
+    ordinaryToNormalizedMonicCoefficient a j =
+      (normalizedDerivativeScale ^ (j : ℕ) / normalizedDerivativeScale ^ s) • a j := by
+  funext z
+  simp only [ordinaryToNormalizedMonicCoefficient, Pi.smul_apply, smul_eq_mul]
+  ring
+
+theorem normalizedDerivativeScale_pow_div_pow_ne_zero (m n : ℕ) :
+    normalizedDerivativeScale ^ m / normalizedDerivativeScale ^ n ≠ 0 :=
+  div_ne_zero (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
+    (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
+
 /-- Multiplication by the exact nonzero normalization constants preserves coefficient
 removability at every interior point. -/
 theorem ordinaryToNormalizedMonicCoefficient_analyticAt_iff {s : ℕ}
     (a : Fin s → ℂ → ℂ) (j : Fin s) (z₀ : ℂ) :
     AnalyticAt ℂ (ordinaryToNormalizedMonicCoefficient a j) z₀ ↔
       AnalyticAt ℂ (a j) z₀ := by
-  constructor
-  · intro h
-    have hscale : AnalyticAt ℂ (fun _ : ℂ ↦
-        normalizedDerivativeScale ^ s / normalizedDerivativeScale ^ (j : ℕ)) z₀ :=
-      analyticAt_const
-    apply (hscale.mul h).congr
-    exact Filter.Eventually.of_forall fun z ↦ by
-      change (normalizedDerivativeScale ^ s / normalizedDerivativeScale ^ (j : ℕ)) *
-        (a j z * normalizedDerivativeScale ^ (j : ℕ) /
-          normalizedDerivativeScale ^ s) = a j z
-      field_simp [normalizedDerivativeScale_ne_zero]
-  · intro h
-    have h' := (h.mul (analyticAt_const : AnalyticAt ℂ
-      (fun _ : ℂ ↦ normalizedDerivativeScale ^ (j : ℕ)) z₀)).div
-        (analyticAt_const : AnalyticAt ℂ
-          (fun _ : ℂ ↦ normalizedDerivativeScale ^ s) z₀)
-        (pow_ne_zero s normalizedDerivativeScale_ne_zero)
-    exact h'.congr (Filter.Eventually.of_forall fun z ↦ rfl)
+  have hc := normalizedDerivativeScale_pow_div_pow_ne_zero (j : ℕ) s
+  rw [ordinaryToNormalizedMonicCoefficient_eq_smul]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul⟩
+  simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using
+    h.const_smul (c := (normalizedDerivativeScale ^ (j : ℕ) / normalizedDerivativeScale ^ s)⁻¹)
 
 /-- The ordinary-to-`D` normalization preserves meromorphicity, not merely removability. -/
 theorem ordinaryToNormalizedMonicCoefficient_meromorphicAt_iff {s : ℕ}
     (a : Fin s → ℂ → ℂ) (j : Fin s) (z₀ : ℂ) :
     MeromorphicAt (ordinaryToNormalizedMonicCoefficient a j) z₀ ↔
       MeromorphicAt (a j) z₀ := by
-  let c := normalizedDerivativeScale ^ (j : ℕ) / normalizedDerivativeScale ^ s
-  have hc : c ≠ 0 := div_ne_zero
-    (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
-    (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
-  have hfun : ordinaryToNormalizedMonicCoefficient a j = c • a j := by
-    funext z
-    simp only [ordinaryToNormalizedMonicCoefficient, c, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [hfun]
-  exact meromorphicAt_fun_const_smul_iff_meromorphicAt hc
+  rw [ordinaryToNormalizedMonicCoefficient_eq_smul]
+  exact meromorphicAt_fun_const_smul_iff_meromorphicAt
+    (normalizedDerivativeScale_pow_div_pow_ne_zero _ _)
 
 /-- Hence a genuine coefficient pole survives the exact ordinary-to-`D` rescaling. -/
 theorem ordinaryToNormalizedMonicCoefficient_pole_iff {s : ℕ}
@@ -122,20 +115,15 @@ theorem ordinaryToNormalizedMonicCoefficient_pole_iff {s : ℕ}
     (MeromorphicAt (ordinaryToNormalizedMonicCoefficient a j) z₀ ∧
         meromorphicOrderAt (ordinaryToNormalizedMonicCoefficient a j) z₀ < 0) ↔
       (MeromorphicAt (a j) z₀ ∧ meromorphicOrderAt (a j) z₀ < 0) := by
-  exact and_congr (ordinaryToNormalizedMonicCoefficient_meromorphicAt_iff a j z₀)
-    (by
-      let c := normalizedDerivativeScale ^ (j : ℕ) / normalizedDerivativeScale ^ s
-      have hc : c ≠ 0 := div_ne_zero
-        (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
-        (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
-      have hfun : ordinaryToNormalizedMonicCoefficient a j = c • a j := by
-        funext z
-        simp only [ordinaryToNormalizedMonicCoefficient, c, Pi.smul_apply, smul_eq_mul]
-        ring
-      rw [hfun, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc])
+  refine and_congr (ordinaryToNormalizedMonicCoefficient_meromorphicAt_iff a j z₀) ?_
+  rw [ordinaryToNormalizedMonicCoefficient_eq_smul,
+    meromorphicOrderAt_const_smul_eq_meromorphicOrderAt
+      (normalizedDerivativeScale_pow_div_pow_ne_zero _ _)]
 
 /-- One native changing-weight Serre step, carrying the current weight together with the
-current function. Arbitrary jets use `Function.iterate` of this state transition directly. -/
+current function. Arbitrary jets use `Function.iterate` of this state transition directly.
+The weight is an arbitrary complex number; for integer weights the iterates are
+`TauCeti.serreIter` (`changingWeightSerreStep_iterate_intCast_snd`). -/
 noncomputable def changingWeightSerreStep :
     ℂ × (UpperHalfPlane → ℂ) → ℂ × (UpperHalfPlane → ℂ) :=
   fun state ↦ (state.1 + 2, Derivative.serreDerivative state.1 state.2)
@@ -159,6 +147,18 @@ noncomputable def changingWeightSerreStep :
   rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
   simp [changingWeightSerreStep]
 
+/-- At an integer starting weight, the changing-weight Serre jets are the iterated Serre
+derivatives `TauCeti.serreIter`. -/
+theorem changingWeightSerreStep_iterate_intCast_snd (k : ℤ) (F : UpperHalfPlane → ℂ) (n : ℕ) :
+    ((changingWeightSerreStep^[n]) ((k : ℂ), F)).2 = TauCeti.serreIter k n F := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [Function.iterate_succ_apply', TauCeti.serreIter_succ, ← ih]
+      simp only [changingWeightSerreStep, changingWeightSerreStep_iterate_fst]
+      push_cast
+      ring_nf
+
 /-- Every changing-weight Serre jet remains analytic on the upper half-plane. -/
 theorem changingWeightSerreIterate_mdifferentiable (k : ℂ) {F : UpperHalfPlane → ℂ}
     (hF : MDiff F) (n : ℕ) :
@@ -168,14 +168,6 @@ theorem changingWeightSerreIterate_mdifferentiable (k : ℂ) {F : UpperHalfPlane
   | succ n ih =>
       rw [Function.iterate_succ_apply, changingWeightSerreStep_iterate_succ_snd]
       exact Derivative.serreDerivative_mdifferentiable (k + 2 * n) ih
-
-/-- One inverse triangular step, with the exact `E₂` constant retained. -/
-theorem normalizedDeriv_eq_serre_add (k : ℂ) (F : UpperHalfPlane → ℂ)
-    (z : UpperHalfPlane) :
-    Derivative.normalizedDerivOfComplex F z =
-      ((changingWeightSerreStep^[1]) (k, F)).2 z +
-        k * 12⁻¹ * EisensteinSeries.E2 z * F z := by
-  simp [changingWeightSerreStep]
 
 @[simp] theorem normalizedDerivOfComplex_zero :
     Derivative.normalizedDerivOfComplex (0 : UpperHalfPlane → ℂ) = 0 := by
@@ -260,64 +252,21 @@ theorem serreToNormalizedCoefficient_diag (k : ℂ) (n : ℕ) :
       rw [serreToNormalizedCoefficient_eq_zero_of_lt k (Nat.lt_succ_self n), ih]
       simp
 
-/-- Iteration of the native normalized derivative. -/
-noncomputable def normalizedDerivativeIterate (F : UpperHalfPlane → ℂ) :
-    ℕ → UpperHalfPlane → ℂ
-  | 0 => F
-  | n + 1 => Derivative.normalizedDerivOfComplex (normalizedDerivativeIterate F n)
-
 /-- Every ordinary normalized jet equals the corresponding native normalized-derivative
-iterate.  Locality and the exact constant-scaling rule also cover nondifferentiable functions. -/
-theorem normalizedJet_eq_normalizedDerivativeIterate (F : UpperHalfPlane → ℂ)
+iterate; this is `TauCeti.iterate_normalizedDerivOfComplex_apply` in the notation of
+`normalizedJet`, so no regularity of `F` is needed. -/
+theorem normalizedJet_eq_iterate_normalizedDerivOfComplex (F : UpperHalfPlane → ℂ)
     (n : ℕ) (z : UpperHalfPlane) :
     normalizedJet (F ∘ UpperHalfPlane.ofComplex) n z =
-      normalizedDerivativeIterate F n z := by
-  induction n generalizing z with
-  | zero =>
-      simp [normalizedJet, normalizedDerivativeIterate, iteratedDeriv_zero,
-        Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos z.im_pos]
-  | succ n ih =>
-      have heq : (normalizedDerivativeIterate F n ∘ UpperHalfPlane.ofComplex)
-          =ᶠ[nhds (z : ℂ)]
-          (fun w ↦ iteratedDeriv n (F ∘ UpperHalfPlane.ofComplex) w /
-            normalizedDerivativeScale ^ n) := by
-        filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
-        have h := ih (⟨w, hw⟩ : UpperHalfPlane)
-        simpa only [normalizedJet, Function.comp_apply,
-          UpperHalfPlane.ofComplex_apply_of_im_pos hw] using h.symm
-      change iteratedDeriv (n + 1) (F ∘ UpperHalfPlane.ofComplex) z /
-          normalizedDerivativeScale ^ (n + 1) =
-        normalizedDerivativeScale⁻¹ *
-          deriv (normalizedDerivativeIterate F n ∘ UpperHalfPlane.ofComplex) z
-      rw [iteratedDeriv_succ, heq.deriv_eq, deriv_div_const, pow_succ]
-      field_simp [normalizedDerivativeScale_ne_zero]
-
-theorem normalizedDerivativeIterate_mdifferentiable {F : UpperHalfPlane → ℂ}
-    (hF : MDiff F) (n : ℕ) : MDiff (normalizedDerivativeIterate F n) := by
-  induction n with
-  | zero => exact hF
-  | succ n ih => exact Derivative.normalizedDerivOfComplex_mdifferentiable ih
+      Derivative.normalizedDerivOfComplex^[n] F z := by
+  rw [TauCeti.iterate_normalizedDerivOfComplex_apply, normalizedJet, inv_pow, div_eq_inv_mul]
+  rfl
 
 /-- The finite Serre-jet expression determined by the triangular coefficients. -/
 noncomputable def serreJetExpansion (k : ℂ) (F : UpperHalfPlane → ℂ) (n : ℕ) :
     UpperHalfPlane → ℂ :=
   ∑ j ∈ Finset.range (n + 1),
     serreToNormalizedCoefficient k n j * ((changingWeightSerreStep^[j]) (k, F)).2
-
-/-- Normalized differentiation commutes with a finite sum of analytic functions. -/
-theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι)
-    (f : ι → UpperHalfPlane → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) :
-    Derivative.normalizedDerivOfComplex (∑ i ∈ s, f i) =
-      ∑ i ∈ s, Derivative.normalizedDerivOfComplex (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha]
-      rw [Derivative.normalizedDerivOfComplex_add]
-      · exact congrArg₂ (· + ·) rfl (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-      · exact hf a (Finset.mem_insert_self a s)
-      · exact MDifferentiable.sum fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
 
 theorem serreJetExpansion_mdifferentiable (k : ℂ) {F : UpperHalfPlane → ℂ}
     (hF : MDiff F) (n : ℕ) : MDiff (serreJetExpansion k F n) := by
@@ -375,7 +324,7 @@ theorem normalizedDeriv_serreJetExpansion (k : ℂ) {F : UpperHalfPlane → ℂ}
     Derivative.normalizedDerivOfComplex (serreJetExpansion k F n) =
       serreJetExpansion k F (n + 1) := by
   rw [serreJetExpansion]
-  rw [normalizedDerivOfComplex_sum]
+  rw [TauCeti.UpperHalfPlane.normalizedDerivOfComplex_sum]
   · rw [serreJetExpansion]
     ext z
     simp only [Finset.sum_apply, Pi.mul_apply]
@@ -419,15 +368,15 @@ theorem normalizedDeriv_serreJetExpansion (k : ℂ) {F : UpperHalfPlane → ℂ}
 
 /-- Full arbitrary-order changing-weight Serre conversion, with every analytic `E₂` correction
 retained in the recursively defined unit-triangular coefficients. -/
-theorem normalizedDerivativeIterate_eq_serreJetExpansion (k : ℂ)
+theorem iterate_normalizedDerivOfComplex_eq_serreJetExpansion (k : ℂ)
     {F : UpperHalfPlane → ℂ} (hF : MDiff F) (n : ℕ) :
-    normalizedDerivativeIterate F n = serreJetExpansion k F n := by
+    Derivative.normalizedDerivOfComplex^[n] F = serreJetExpansion k F n := by
   induction n with
   | zero =>
       ext z
-      simp [normalizedDerivativeIterate, serreJetExpansion, serreToNormalizedCoefficient]
+      simp [serreJetExpansion, serreToNormalizedCoefficient]
   | succ n ih =>
-      rw [normalizedDerivativeIterate, ih, normalizedDeriv_serreJetExpansion k hF]
+      rw [Function.iterate_succ', Function.comp_apply, ih, normalizedDeriv_serreJetExpansion k hF]
 
 /-- Coefficient of the `j`th changing-weight Serre jet after substituting the full triangular
 conversion into a normalized monic equation of order `s`.  The definition also includes `j = s`,
@@ -488,14 +437,14 @@ theorem serreJetExpansion_eq_sum_range_of_le (k : ℂ) (F : UpperHalfPlane → �
 theorem normalizedMonicExpression_eq_serreExpression {s : ℕ} (k : ℂ)
     (a : Fin s → UpperHalfPlane → ℂ) {F : UpperHalfPlane → ℂ} (hF : MDiff F)
     (z : UpperHalfPlane) :
-    normalizedDerivativeIterate F s z +
-        ∑ n : Fin s, a n z * normalizedDerivativeIterate F (n : ℕ) z =
+    Derivative.normalizedDerivOfComplex^[s] F z +
+        ∑ n : Fin s, a n z * Derivative.normalizedDerivOfComplex^[(n : ℕ)] F z =
       ∑ j ∈ Finset.range (s + 1),
         normalizedToSerreEquationCoefficient k a j z *
           ((changingWeightSerreStep^[j]) (k, F)).2 z := by
-  rw [congrFun (normalizedDerivativeIterate_eq_serreJetExpansion k hF s) z]
+  rw [congrFun (iterate_normalizedDerivOfComplex_eq_serreJetExpansion k hF s) z]
   rw [serreJetExpansion_eq_sum_range_of_le k F (le_refl s) z]
-  simp_rw [congrFun (normalizedDerivativeIterate_eq_serreJetExpansion k hF _) z]
+  simp_rw [congrFun (iterate_normalizedDerivOfComplex_eq_serreJetExpansion k hF _) z]
   have hpad : ∀ n : Fin s, serreJetExpansion k F (n : ℕ) z =
       ∑ j ∈ Finset.range (s + 1),
         serreToNormalizedCoefficient k (n : ℕ) j z *
@@ -529,7 +478,7 @@ theorem ordinaryMonicExpression_div_scale_eq_serreExpression {s : ℕ} (k : ℂ)
           (fun n w ↦ ordinaryToNormalizedMonicCoefficient a n w) j z *
             ((changingWeightSerreStep^[j]) (k, F)).2 z := by
   rw [ordinaryEquation_div_scale_eq_normalizedEquation]
-  simp_rw [normalizedJet_eq_normalizedDerivativeIterate]
+  simp_rw [normalizedJet_eq_iterate_normalizedDerivOfComplex]
   exact normalizedMonicExpression_eq_serreExpression k
     (fun n w ↦ ordinaryToNormalizedMonicCoefficient a n w) hF z
 
@@ -542,15 +491,6 @@ theorem analyticAt_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
     simpa only [add_sub_cancel_right] using h.sub hq
   · exact fun h ↦ h.add hq
 
-/-- An analytic lower-order triangular correction also preserves meromorphicity. -/
-theorem meromorphicAt_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
-    (hq : AnalyticAt ℂ q z₀) :
-    MeromorphicAt (a + q) z₀ ↔ MeromorphicAt a z₀ := by
-  constructor
-  · intro h
-    simpa only [add_sub_cancel_right] using h.sub hq.meromorphicAt
-  · exact fun h ↦ h.add hq.meromorphicAt
-
 /-- Thus analytic triangular Serre corrections preserve a genuine pole in both directions. -/
 theorem pole_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
     (hq : AnalyticAt ℂ q z₀) :
@@ -558,7 +498,7 @@ theorem pole_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
       (MeromorphicAt a z₀ ∧ meromorphicOrderAt a z₀ < 0) := by
   constructor
   · rintro ⟨hm, ho⟩
-    refine ⟨(meromorphicAt_add_analytic_iff_left a q z₀ hq).mp hm, ?_⟩
+    refine ⟨(hq.meromorphicAt.meromorphicAt_add_iff_meromorphicAt₂).mp hm, ?_⟩
     have heq := meromorphicOrderAt_add_eq_left_of_lt hq.neg.meromorphicAt
       (ho.trans_le hq.neg.meromorphicOrderAt_nonneg)
     have hneg : meromorphicOrderAt ((a + q) + -q) z₀ < 0 := by
@@ -566,7 +506,7 @@ theorem pole_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
       exact ho
     simpa only [add_neg_cancel_right] using hneg
   · rintro ⟨hm, ho⟩
-    refine ⟨(meromorphicAt_add_analytic_iff_left a q z₀ hq).mpr hm, ?_⟩
+    refine ⟨(hq.meromorphicAt.meromorphicAt_add_iff_meromorphicAt₂).mpr hm, ?_⟩
     rw [meromorphicOrderAt_add_eq_left_of_lt hq.meromorphicAt
       (ho.trans_le hq.meromorphicOrderAt_nonneg)]
     exact ho
