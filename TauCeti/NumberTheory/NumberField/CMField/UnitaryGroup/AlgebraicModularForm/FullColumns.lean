@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FullColumns
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.FullColumns
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 
 /-!
 # Full columns of the weights of the infinite unitary group
