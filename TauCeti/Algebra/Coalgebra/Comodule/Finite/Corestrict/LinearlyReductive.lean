@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Surjective
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Corestriction to a linearly reductive coalgebra
@@ -54,19 +55,15 @@ theorem exists_retract_corestrict_of_isLinearlyReductive (f : C →ₗc[k] D)
       Nonempty (Retract M ((FGComoduleCat.corestrict f).obj Y)) := by
   obtain ⟨Y, Z, i, p, hi, hp⟩ := exists_mono_epi_of_surjective.{u, v, w, x} f hf M
   -- The monomorphism `i` and the epimorphism `p` split, because `D` is linearly reductive.
-  let S : ShortComplex (FGComoduleCat.{u, w, max u x} k D) :=
-    .mk (kernel.ι p) p (kernel.condition p)
-  have hS : S.ShortExact :=
-    { exact := S.exact_of_f_is_kernel (kernelIsKernel p)
-      mono_f := inferInstanceAs (Mono (kernel.ι p))
-      epi_g := hp }
-  obtain ⟨σ⟩ := S.nonempty_splitting_of_isCompletelyReducible hS hD.isCompletelyReducible
+  obtain ⟨σ⟩ := (ShortComplex.kernelSequence p).nonempty_splitting_of_isCompletelyReducible
+    (kernelSequence_shortExact p) hD.isCompletelyReducible
+  obtain ⟨s, hs⟩ : ∃ s : M ⟶ Z, s ≫ p = 𝟙 M := ⟨σ.s, σ.s_g⟩
   have := FGComoduleCat.isSplitMono_of_isCompletelyReducible
     (hD.isCompletelyReducible (V := (FGComoduleCat.corestrict f).obj Y)) i
   exact ⟨Y, ⟨{
-    i := σ.s ≫ i
+    i := s ≫ i
     r := retraction i ≫ p
-    retract := by rw [Category.assoc, IsSplitMono.id_assoc]; exact σ.s_g }⟩⟩
+    retract := by rw [Category.assoc, IsSplitMono.id_assoc]; exact hs }⟩⟩
 
 /-- A morphism `f : C → D` of coalgebras over a field, where `D` is linearly reductive, is
 surjective exactly when every finite `D`-comodule is a retract of the corestriction along `f` of a
