@@ -287,7 +287,8 @@ admits a maximal ideal different from `globalVanishingIdeal 𝓘(ℂ) ℂ a` for
 theorem exists_isMaximal_ne_globalVanishingIdeal_complex :
     ∃ M : Ideal ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)),
       M.IsMaximal ∧ ∀ a : ℂ, M ≠ globalVanishingIdeal 𝓘(ℂ) ℂ a := by
-  obtain ⟨M, hM, hle⟩ := cofiniteIntVanishingIdeal.exists_le_maximal cofiniteIntVanishingIdeal_ne_top
+  obtain ⟨M, hM, hle⟩ :=
+    cofiniteIntVanishingIdeal.exists_le_maximal cofiniteIntVanishingIdeal_ne_top
   exact ⟨M, hM, fun a hMa ↦
     not_cofiniteIntVanishingIdeal_le_globalVanishingIdeal a (hMa ▸ hle)⟩
 
