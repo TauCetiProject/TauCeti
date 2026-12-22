@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import TauCeti.Analysis.Calculus.WeightedGradientPairing
+public import TauCeti.Analysis.Calculus.Gradient.WeightedPairing
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
@@ -239,7 +239,7 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
   rw [← weightedGradientPairing_gasKernelExtension, weightedGradientPairing_eq_fderiv _ _ hφ,
     gradient_gasKernelExtension, deriv_gasKernelExtension]
   generalize (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) = c
-  change _ * fderiv ℝ φ p (-c • p) = _
+  rw [← smul_eq_mul (-c) p.2, ← Prod.smul_mk, Prod.mk.eta]
   rw [map_smul, smul_eq_mul, neg_mul, mul_neg]
 
 private def verticalGaussian (γ y : ℝ) : ℝ := |y| ^ γ * Real.exp (-(y ^ 2))
