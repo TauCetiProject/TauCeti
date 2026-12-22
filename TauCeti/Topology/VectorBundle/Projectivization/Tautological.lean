@@ -321,6 +321,22 @@ noncomputable def tautologicalBundleEquivOfFinrankEqOne (h : finrank 𝕜 F = 1)
   continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
+/-- The isomorphism `TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne` is the
+inclusion of the tautological line into the fibre of `E`. -/
+@[simp]
+theorem tautologicalBundleEquivOfFinrankEqOne_apply (h : finrank 𝕜 F = 1)
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) (v : TautologicalBundle 𝕜 F E V y) :
+    tautologicalBundleEquivOfFinrankEqOne h y v = v.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne` sends a vector
+of the fibre of `E` to itself, as a vector of the tautological line. -/
+@[simp]
+theorem coe_tautologicalBundleEquivOfFinrankEqOne_symm_apply (h : finrank 𝕜 F = 1)
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) (v : E y.proj) :
+    ((tautologicalBundleEquivOfFinrankEqOne h y).symm v).val = v :=
+  (rfl)
+
 /-- The isomorphism `TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne` of the
 tautological line bundle of a line bundle `E` with the pullback of `E` is continuous on total
 spaces. -/

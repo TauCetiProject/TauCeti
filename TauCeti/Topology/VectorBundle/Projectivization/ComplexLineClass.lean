@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.ComplexProjective
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+public import TauCeti.Topology.VectorBundle.Projectivization.DirectSum
 public import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
@@ -60,6 +60,9 @@ change of the model space `V`. The real analogue, with coefficients in `𝔽₂`
   `TauCeti.ProjectiveBundle.singularCohomologyMap_mapOfInjective_complexLineClass`,
   `TauCeti.ProjectiveBundle.singularCohomologyMap_modelChange_complexLineClass`: naturality for
   bundle isometries, for injective bundle maps and for changes of the model space.
+* `TauCeti.ProjectiveBundle.singularCohomologyMap_inl_complexLineClass`,
+  `TauCeti.ProjectiveBundle.singularCohomologyMap_inr_complexLineClass`: the inclusions of the
+  projectivizations of the summands of a direct sum pull the line class back to the line class.
 
 ## References
 
@@ -233,8 +236,7 @@ theorem span_singularCohomologyMap_fiberι_complexLineClass_eq_top (x : B) :
   obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF.ne'
   have e : (Fin (N + 1) → ℂ) ≃L[ℂ] E x :=
     (ContinuousLinearEquiv.ofFinrankEq (by rw [Module.finrank_fin_fun, hN])).trans
-      ((trivializationAt F E x).continuousLinearEquivAt ℂ x
-        (FiberBundle.mem_baseSet_trivializationAt' x)).symm
+      (VectorBundle.continuousLinearEquivAt ℂ F E x).symm
   -- Pulled back along the homeomorphism with `CPᴺ`, the restriction is `c₁` of the Hopf line.
   have h := singularCohomologyMap_complexLineClass_of_fiberwise
     (g := ⟨fiberPoint F E V x e, continuous_fiberPoint x e⟩)
@@ -338,5 +340,49 @@ theorem singularCohomologyMap_modelChange_complexLineClass :
 end ModelChange
 
 end Naturality
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+variable {B : Type} [TopologicalSpace B]
+  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
+  [ContinuousFiberNorm F₁ E₁]
+  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
+  [ContinuousFiberNorm F₂ E₂]
+  {V₁ : Type} [NormedAddCommGroup V₁] [InnerProductSpace ℂ V₁] [CompleteSpace V₁]
+  [FiniteDimensional ℂ V₁] [Fact (finrank ℂ V₁ = finrank ℂ F₁)]
+  {V₂ : Type} [NormedAddCommGroup V₂] [InnerProductSpace ℂ V₂] [CompleteSpace V₂]
+  [FiniteDimensional ℂ V₂] [Fact (finrank ℂ V₂ = finrank ℂ F₂)]
+  {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ (F₁ × F₂))]
+
+/-- **The line class restricted to `P(E₁)`.** The inclusion `P(E₁) → P(E₁ ⊕ E₂)` pulls the line
+class of `P(E₁ ⊕ E₂)` back to the line class of `P(E₁)`. -/
+theorem singularCohomologyMap_inl_complexLineClass :
+    TopCat.singularCohomologyMap
+      (TopCat.ofHom ⟨inl (𝕜 := ℂ) (F₁ := F₁) (E₁ := E₁) (V₁ := V₁) F₂ E₂ V, continuous_inl⟩) 2
+      (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) = complexLineClass F₁ E₁ V₁ :=
+  singularCohomologyMap_mapOfInjective_complexLineClass
+    (φ := fun b ↦ (HermitianSum.inl ℂ E₂ b).toLinearMap)
+    (hφ := fun b ↦ (HermitianSum.inl ℂ E₂ b).injective)
+    (HermitianSum.continuous_totalSpaceMk_inl F₂)
+
+/-- **The line class restricted to `P(E₂)`.** The inclusion `P(E₂) → P(E₁ ⊕ E₂)` pulls the line
+class of `P(E₁ ⊕ E₂)` back to the line class of `P(E₂)`. -/
+theorem singularCohomologyMap_inr_complexLineClass :
+    TopCat.singularCohomologyMap
+      (TopCat.ofHom ⟨inr (𝕜 := ℂ) (F₂ := F₂) (E₂ := E₂) (V₂ := V₂) F₁ E₁ V, continuous_inr⟩) 2
+      (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) = complexLineClass F₂ E₂ V₂ :=
+  singularCohomologyMap_mapOfInjective_complexLineClass
+    (φ := fun b ↦ (HermitianSum.inr ℂ E₁ b).toLinearMap)
+    (hφ := fun b ↦ (HermitianSum.inr ℂ E₁ b).injective)
+    (HermitianSum.continuous_totalSpaceMk_inr F₁)
+
+end DirectSum
 
 end TauCeti.ProjectiveBundle

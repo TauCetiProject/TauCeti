@@ -396,11 +396,8 @@ theorem singularCohomologyMap_chernClass {g : C(B', B)} {Φ : ∀ b, E' b ≃ₗ
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of B') (2 * i))).elim _ _
   -- The fibres `E' b ≃ E (g b)` have the dimension of both `F'` and `F`.
   have hF : finrank ℂ F' = finrank ℂ F :=
-    ((trivializationAt F' E' b).continuousLinearEquivAt ℂ b
-      (mem_baseSet_trivializationAt F' E' b)).toLinearEquiv.finrank_eq.symm.trans
-      ((Φ b).toLinearEquiv.finrank_eq.trans
-        ((trivializationAt F E (g b)).continuousLinearEquivAt ℂ (g b)
-          (mem_baseSet_trivializationAt F E (g b))).toLinearEquiv.finrank_eq)
+    (VectorBundle.finrank_eq ℂ F' E' b).symm.trans
+      ((Φ b).toLinearEquiv.finrank_eq.trans (VectorBundle.finrank_eq ℂ F E (g b)))
   have : Fact (finrank ℂ V = finrank ℂ F') := ⟨(Fact.out : finrank ℂ V = finrank ℂ F).trans hF.symm⟩
   rw [chernClass_modelSpace_eq (F := F') (E := E') (V := V') (V' := V)]
   exact singularCohomologyMap_chernClass_of_complexLineClass hF
@@ -422,11 +419,8 @@ theorem chernClass_eq_of_continuousLinearEquiv {E' : B → Type}
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of B) (2 * i))).elim _ _
   -- The fibres `E' b ≃ E b` have the dimension of both `F'` and `F`.
   have hF : finrank ℂ F' = finrank ℂ F :=
-    ((trivializationAt F' E' b).continuousLinearEquivAt ℂ b
-      (mem_baseSet_trivializationAt F' E' b)).toLinearEquiv.finrank_eq.symm.trans
-      ((Φ b).toLinearEquiv.finrank_eq.trans
-        ((trivializationAt F E b).continuousLinearEquivAt ℂ b
-          (mem_baseSet_trivializationAt F E b)).toLinearEquiv.finrank_eq)
+    (VectorBundle.finrank_eq ℂ F' E' b).symm.trans
+      ((Φ b).toLinearEquiv.finrank_eq.trans (VectorBundle.finrank_eq ℂ F E b))
   have h := singularCohomologyMap_chernClass_of_complexLineClass (F := F) (E := E) (V := V)
     (F' := F') (E' := E') (V' := V') hF (g := 𝟙 _)
     (m := TopCat.ofHom ⟨mapOfInjective F V (fun b ↦ (Φ b).toLinearEquiv.toLinearMap)
@@ -505,9 +499,7 @@ theorem chernClass_eq_zero_of_continuousLinearEquiv [CompactSpace B] {F' : Type}
   -- The fibres of `E` have the dimension of both `F` and `F'`.
   have : Fact (finrank ℂ V = finrank ℂ F') :=
     ⟨(Fact.out : finrank ℂ V = finrank ℂ F).trans
-      (((trivializationAt F E b).continuousLinearEquivAt ℂ b
-        (mem_baseSet_trivializationAt F E b)).toLinearEquiv.finrank_eq.symm.trans
-        (Φ b).toLinearEquiv.finrank_eq)⟩
+      ((VectorBundle.finrank_eq ℂ F E b).symm.trans (Φ b).toLinearEquiv.finrank_eq)⟩
   have hΦ' : Continuous fun v : TotalSpace F E ↦
       TotalSpace.mk' F' (E := Trivial B F') v.proj (Φ v.proj v.snd) :=
     (Trivial.isInducing_toProd B F').continuous_iff.2 ((FiberBundle.continuous_proj F E).prodMk hΦ)

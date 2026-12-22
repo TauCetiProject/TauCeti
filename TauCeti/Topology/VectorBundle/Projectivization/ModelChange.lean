@@ -217,6 +217,23 @@ def tautologicalModelChangeEquiv
   ContinuousLinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ mem_pullbackTautologicalLine_iff.trans <|
     (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.symm
 
+/-- The isomorphism `TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv` is the identity on the
+underlying vectors of `E y.proj`. -/
+@[simp]
+theorem coe_tautologicalModelChangeEquiv_apply
+    (y : TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V')) (v : TautologicalBundle 𝕜 F E V' y) :
+    (tautologicalModelChangeEquiv (V := V) y v).val = v.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.ProjectiveBundle.tautologicalModelChangeEquiv` is the identity on the
+underlying vectors of `E y.proj`. -/
+@[simp]
+theorem coe_tautologicalModelChangeEquiv_symm_apply
+    (y : TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V'))
+    (v : TautologicalBundle 𝕜 F E V (modelChange V y)) :
+    ((tautologicalModelChangeEquiv (V := V) y).symm v).val = v.val :=
+  (rfl)
+
 /-- The isomorphism of tautological lines over the change of model space is continuous on total
 spaces: the total spaces of the tautological line bundles are subspaces of `P(E) × E`. -/
 theorem continuous_tautologicalModelChangeEquiv :

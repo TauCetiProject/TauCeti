@@ -84,30 +84,6 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ (F₁ × F₂))]
 
-omit [CompactSpace B] in
-/-- **The line class restricted to `P(E₁)`.** The inclusion `P(E₁) → P(E₁ ⊕ E₂)` pulls the line
-class of `P(E₁ ⊕ E₂)` back to the line class of `P(E₁)`. -/
-theorem ProjectiveBundle.singularCohomologyMap_inl_complexLineClass :
-    TopCat.singularCohomologyMap
-      (TopCat.ofHom ⟨inl (𝕜 := ℂ) (F₁ := F₁) (E₁ := E₁) (V₁ := V₁) F₂ E₂ V, continuous_inl⟩) 2
-      (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) = complexLineClass F₁ E₁ V₁ :=
-  singularCohomologyMap_mapOfInjective_complexLineClass
-    (φ := fun b ↦ (HermitianSum.inl ℂ E₂ b).toLinearMap)
-    (hφ := fun b ↦ (HermitianSum.inl ℂ E₂ b).injective)
-    (HermitianSum.continuous_totalSpaceMk_inl F₂)
-
-omit [CompactSpace B] in
-/-- **The line class restricted to `P(E₂)`.** The inclusion `P(E₂) → P(E₁ ⊕ E₂)` pulls the line
-class of `P(E₁ ⊕ E₂)` back to the line class of `P(E₂)`. -/
-theorem ProjectiveBundle.singularCohomologyMap_inr_complexLineClass :
-    TopCat.singularCohomologyMap
-      (TopCat.ofHom ⟨inr (𝕜 := ℂ) (F₂ := F₂) (E₂ := E₂) (V₂ := V₂) F₁ E₁ V, continuous_inr⟩) 2
-      (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) = complexLineClass F₂ E₂ V₂ :=
-  singularCohomologyMap_mapOfInjective_complexLineClass
-    (φ := fun b ↦ (HermitianSum.inr ℂ E₁ b).toLinearMap)
-    (hφ := fun b ↦ (HermitianSum.inr ℂ E₁ b).injective)
-    (HermitianSum.continuous_totalSpaceMk_inr F₁)
-
 /-- **The relations of the summands have zero product** in the even integral cohomology ring of
 `P(E₁ ⊕ E₂)`: that of `E₁` vanishes on the lines with a nonzero first component and that of `E₂` on
 the lines with a nonzero second component, which cover `P(E₁ ⊕ E₂)`. -/
