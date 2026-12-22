@@ -275,10 +275,17 @@ noncomputable def hochschildBarSection : A →ₗ[k] hochschildBarChains k A 0 :
 
 variable {k A} in
 /-- The section is `a ↦ 1 ⊗ a`. -/
-theorem hochschildBarSection_apply (a : A) (v : Fin 0 → A) :
-    hochschildBarSection k A a = .of (1 ⊗ₜ op a) ⊗ₜ tprod k v := by
-  rw [Subsingleton.elim v isEmptyElim]
+@[simp]
+theorem hochschildBarSection_apply (a : A) :
+    hochschildBarSection k A a = .of (1 ⊗ₜ op a) ⊗ₜ tprod k isEmptyElim := by
   simp [hochschildBarSection, innerRight_apply]
+
+variable {k A} in
+/-- The section is `a ↦ 1 ⊗ a`, with any function `v : Fin 0 → A` as the empty tuple of inner
+factors. -/
+theorem hochschildBarSection_eq_tmul_tprod (a : A) (v : Fin 0 → A) :
+    hochschildBarSection k A a = .of (1 ⊗ₜ op a) ⊗ₜ tprod k v := by
+  rw [hochschildBarSection_apply, Subsingleton.elim v isEmptyElim]
 
 /-- The contracting homotopy `h : Bₙ(A) → Bₙ₊₁(A)`, `a₀ ⊗ ⋯ ⊗ aₙ₊₁ ↦ 1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ₊₁`. It is
 linear over `k` and commutes with the right action of `A`
@@ -302,10 +309,9 @@ theorem hochschildBarHomotopy_tmul_tprod {n : ℕ} (a b : A) (v : Fin n → A) :
 variable {k A}
 
 /-- `μ (1 ⊗ a) = a`. -/
-@[simp]
 theorem hochschildBarAugmentation_hochschildBarSection (a : A) :
     hochschildBarAugmentation k A (hochschildBarSection k A a) = a := by
-  rw [hochschildBarSection_apply _ isEmptyElim, hochschildBarAugmentation_tmul_tprod, one_mul]
+  rw [hochschildBarSection_apply, hochschildBarAugmentation_tmul_tprod, one_mul]
 
 /-- The zeroth face undoes the contracting homotopy. -/
 @[simp]
@@ -321,7 +327,9 @@ theorem hochschildBarFace_one_hochschildBarHomotopy (x : hochschildBarChains k A
       hochschildBarSection k A (hochschildBarAugmentation k A x) := by
   induction x using hochschildBarChains_induction with
   | tmul a b v =>
-    simp [← hochschildBarSection_apply, -op_mul]
+    rw [hochschildBarHomotopy_tmul_tprod, hochschildBarFace_one_tmul_tprod, Fin.cons_zero,
+      hochschildBarAugmentation_tmul_tprod]
+    exact (hochschildBarSection_eq_tmul_tprod _ _).symm
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- In positive degrees, the contracting homotopy shifts the faces by one. -/

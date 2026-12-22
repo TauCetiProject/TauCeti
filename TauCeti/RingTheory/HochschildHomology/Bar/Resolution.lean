@@ -39,14 +39,19 @@ not a global instance; it is a local instance in this file.
 * `TauCeti.hochschildBarExtraDegeneracy`: the contraction over `k`, as an extra degeneracy.
 * `TauCeti.hochschildBarChainsEquiv`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`.
 * `TauCeti.hochschildBarResolution`: the bar resolution of a `k`-projective algebra.
+* `TauCeti.hochschildBarComplexRestrictScalarsIso`: over `k`, the bar complex is the Hochschild
+  chain complex with coefficients in `InnerBimodule k A`.
+* `TauCeti.hochschildBarRestrictScalarsπ`: the augmentation over `k`.
 * `TauCeti.hochschildBarChainsMap`, `TauCeti.hochschildBarComplexMap`: functoriality in the
-  algebra.
+  algebra, on the terms and on the bar complexes over `k`.
 
 ## Main results
 
 * `TauCeti.quasiIso_hochschildBarπ`: the augmentation is a quasi-isomorphism.
 * `TauCeti.projective_hochschildBarChains`: the terms are projective when `A` is projective over
   `k`.
+* `TauCeti.hochschildBarComplexMap_comp_hochschildBarRestrictScalarsπ`: the augmentation is natural
+  in the algebra.
 
 ## References
 
@@ -216,6 +221,62 @@ resolution of `A` as a module over its enveloping algebra. -/
     (inferInstanceAs (Module.Projective (A ⊗[k] Aᵐᵒᵖ) (hochschildBarChains k A n)))
   π := hochschildBarπ k A
 
+/-! ### The bar complex over the base ring -/
+
+/-- Over `k`, the bar complex of `A` is the Hochschild chain complex with coefficients in
+`InnerBimodule k A`. In each degree the isomorphism is the identity of the bar chains. -/
+noncomputable def hochschildBarComplexRestrictScalarsIso :
+    ((ModuleCat.restrictScalars (algebraMap k (A ⊗[k] Aᵐᵒᵖ))).mapHomologicalComplex _).obj
+        (hochschildBarComplex k A) ≅
+      hochschildChainComplex k A (InnerBimodule k A) :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ ModuleCat.restrictScalarsAlgebraMapIso (hochschildBarChains k A n)) (by
+      rintro _ n rfl
+      refine ModuleCat.hom_ext (LinearMap.ext fun (x : hochschildBarChains k A (n + 1)) ↦ ?_)
+      have hx := ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _ x
+      have hb := ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _
+        (hochschildBarBoundary k A n x)
+      -- As in `hochschildBarExtraDegeneracy`, the composites in `ModuleCat k` are definitionally
+      -- composites of the underlying maps, so the steps are composed as terms.
+      exact congr(ModuleCat.Hom.hom
+          $(hochschildChainComplex_d k A (InnerBimodule k A) n) $hx).trans <|
+        (hochschildBarBoundary_apply k A n x).symm.trans <| hb.symm.trans <|
+          congrArg (ModuleCat.restrictScalarsAlgebraMapIso (hochschildBarChains k A n)).hom
+            congr(ModuleCat.Hom.hom $(hochschildBarComplex_d k A n) x).symm)
+
+/-- In each degree, the comparison with the Hochschild chain complex is the identity. -/
+@[simp]
+theorem hochschildBarComplexRestrictScalarsIso_hom_f_hom_apply (n : ℕ)
+    (x : hochschildBarChains k A n) :
+    ((hochschildBarComplexRestrictScalarsIso k A).hom.f n).hom x = x :=
+  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _ x
+
+/-- In each degree, the inverse comparison with the Hochschild chain complex is the identity. -/
+@[simp]
+theorem hochschildBarComplexRestrictScalarsIso_inv_f_hom_apply (n : ℕ)
+    (x : hochschildBarChains k A n) :
+    ((hochschildBarComplexRestrictScalarsIso k A).inv.f n).hom x = x :=
+  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) _ x
+
+/-- The augmentation `B•(A) ⟶ A` of the bar complex, as a chain map of complexes of `k`-modules. -/
+noncomputable def hochschildBarRestrictScalarsπ :
+    ((ModuleCat.restrictScalars (algebraMap k (A ⊗[k] Aᵐᵒᵖ))).mapHomologicalComplex _).obj
+        (hochschildBarComplex k A) ⟶
+      (ChainComplex.single₀ _).obj (ModuleCat.of k A) :=
+  ((ModuleCat.restrictScalars (algebraMap k (A ⊗[k] Aᵐᵒᵖ))).mapHomologicalComplex _).map
+      (hochschildBarπ k A) ≫
+    (HomologicalComplex.singleMapHomologicalComplex _ _ 0).hom.app _ ≫
+      (ChainComplex.single₀ _).map (ModuleCat.restrictScalarsAlgebraMapIso A).hom
+
+/-- In degree zero, the augmentation over `k` is the multiplication. -/
+theorem hochschildBarRestrictScalarsπ_f_zero_hom_apply (x : hochschildBarChains k A 0) :
+    ((hochschildBarRestrictScalarsπ k A).f 0).hom x = hochschildBarAugmentation k A x := by
+  rw [← hochschildBarπ_f_zero_hom_apply, hochschildBarRestrictScalarsπ,
+    HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    HomologicalComplex.singleMapHomologicalComplex_hom_app_self]
+  -- The components of `singleObjXSelf` in degree zero are identities by definition.
+  exact ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := A ⊗[k] Aᵐᵒᵖ) A _
+
 /-! ### Functoriality -/
 
 section Map
@@ -273,32 +334,67 @@ theorem hochschildBarAugmentation_hochschildBarChainsMap (x : hochschildBarChain
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The chain map `B•(A) ⟶ B•(B)` of bar complexes over `k` induced by an algebra homomorphism, in
-degree `n` the map `TauCeti.hochschildBarChainsMap`. Over `k`, the bar complex of `A` is the
-Hochschild chain complex with coefficients in `InnerBimodule k A`. -/
+degree `n` the map `TauCeti.hochschildBarChainsMap`. The bar complexes are complexes of modules over
+different enveloping algebras, so their scalars are restricted to `k`. -/
 noncomputable def hochschildBarComplexMap :
-    hochschildChainComplex k A (InnerBimodule k A) ⟶
-      hochschildChainComplex k B (InnerBimodule k B) :=
-  hochschildChainComplexMap φ (InnerBimodule.map φ) (InnerBimodule.map_smul_left φ)
-    (InnerBimodule.map_smul_right φ)
+    ((ModuleCat.restrictScalars (algebraMap k (A ⊗[k] Aᵐᵒᵖ))).mapHomologicalComplex _).obj
+        (hochschildBarComplex k A) ⟶
+      ((ModuleCat.restrictScalars (algebraMap k (B ⊗[k] Bᵐᵒᵖ))).mapHomologicalComplex _).obj
+        (hochschildBarComplex k B) :=
+  (hochschildBarComplexRestrictScalarsIso k A).hom ≫
+    hochschildChainComplexMap φ (InnerBimodule.map φ) (InnerBimodule.map_smul_left φ)
+      (InnerBimodule.map_smul_right φ) ≫
+    (hochschildBarComplexRestrictScalarsIso k B).inv
+
+/-- The chain map of bar complexes is the chain map of Hochschild chain complexes induced by
+`InnerBimodule.map φ`. -/
+theorem hochschildBarComplexMap_comp_hochschildBarComplexRestrictScalarsIso_hom :
+    hochschildBarComplexMap φ ≫ (hochschildBarComplexRestrictScalarsIso k B).hom =
+      (hochschildBarComplexRestrictScalarsIso k A).hom ≫
+        hochschildChainComplexMap φ (InnerBimodule.map φ) (InnerBimodule.map_smul_left φ)
+          (InnerBimodule.map_smul_right φ) := by
+  simp only [hochschildBarComplexMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- In degree `n`, the chain map of bar complexes is the map of bar chains. -/
 @[simp]
-theorem hochschildBarComplexMap_f_hom (n : ℕ) :
-    ((hochschildBarComplexMap φ).f n).hom = hochschildBarChainsMap φ n :=
-  hochschildChainComplexMap_f_hom _ _ _ _ n
+theorem hochschildBarComplexMap_f_hom_apply (n : ℕ) (x : hochschildBarChains k A n) :
+    ((hochschildBarComplexMap φ).f n).hom x = hochschildBarChainsMap φ n x :=
+  (hochschildBarComplexRestrictScalarsIso_inv_f_hom_apply k B n _).trans
+    congr($(hochschildChainComplexMap_f_hom φ (InnerBimodule.map φ) (InnerBimodule.map_smul_left φ)
+      (InnerBimodule.map_smul_right φ) n)
+        $(hochschildBarComplexRestrictScalarsIso_hom_f_hom_apply k A n x))
 
 /-- The identity of `A` induces the identity chain map of bar complexes. -/
 @[simp]
-theorem hochschildBarComplexMap_id :
-    hochschildBarComplexMap (AlgHom.id k A) = 𝟙 _ :=
-  by simp only [hochschildBarComplexMap, InnerBimodule.map_id, hochschildChainComplexMap_id]
+theorem hochschildBarComplexMap_id : hochschildBarComplexMap (AlgHom.id k A) = 𝟙 _ := by
+  simp only [hochschildBarComplexMap, InnerBimodule.map_id, hochschildChainComplexMap_id,
+    Category.id_comp, Iso.hom_inv_id]
 
 /-- The chain maps of bar complexes compose. -/
 theorem hochschildBarComplexMap_comp {C : Type u} [Ring C] [Algebra k C] (ψ : B →ₐ[k] C) :
-    hochschildBarComplexMap (ψ.comp φ) = hochschildBarComplexMap φ ≫ hochschildBarComplexMap ψ :=
-  by
-    simp only [hochschildBarComplexMap, InnerBimodule.map_comp]
-    exact hochschildChainComplexMap_comp ψ φ _ _ _ _ _ _ _ _
+    hochschildBarComplexMap (ψ.comp φ) =
+      hochschildBarComplexMap φ ≫ hochschildBarComplexMap ψ := by
+  simp only [hochschildBarComplexMap, InnerBimodule.map_comp, Category.assoc,
+    Iso.inv_hom_id_assoc]
+  rw [hochschildChainComplexMap_comp ψ φ _ _ (InnerBimodule.map_smul_left ψ)
+    (InnerBimodule.map_smul_right ψ) (InnerBimodule.map_smul_left φ)
+    (InnerBimodule.map_smul_right φ), Category.assoc]
+
+/-- **Naturality of the augmentation.** The chain map of bar complexes induced by `φ` lies over
+`φ`. -/
+@[reassoc (attr := simp)]
+theorem hochschildBarComplexMap_comp_hochschildBarRestrictScalarsπ :
+    hochschildBarComplexMap φ ≫ hochschildBarRestrictScalarsπ k B =
+      hochschildBarRestrictScalarsπ k A ≫
+        (ChainComplex.single₀ _).map (ModuleCat.ofHom φ.toLinearMap) := by
+  refine HomologicalComplex.to_single_hom_ext
+    (ModuleCat.hom_ext (LinearMap.ext fun (x : hochschildBarChains k A 0) ↦ ?_))
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ChainComplex.single₀_map_f_zero]
+  exact congr(((hochschildBarRestrictScalarsπ k B).f 0).hom
+      $(hochschildBarComplexMap_f_hom_apply φ 0 x)).trans <|
+    (hochschildBarRestrictScalarsπ_f_zero_hom_apply k B _).trans <|
+      (hochschildBarAugmentation_hochschildBarChainsMap φ x).trans
+        congr(φ $(hochschildBarRestrictScalarsπ_f_zero_hom_apply k A x)).symm
 
 end Map
 

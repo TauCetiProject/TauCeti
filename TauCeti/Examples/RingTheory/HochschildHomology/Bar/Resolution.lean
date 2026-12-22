@@ -37,7 +37,7 @@ example (a b : A) (v : Fin 0 → A) :
     hochschildBarBoundary k A 0 (hochschildBarHomotopy k A 0 (.of (a ⊗ₜ op b) ⊗ₜ tprod k v)) =
       (.of (a ⊗ₜ op b) : InnerBimodule k A) ⊗ₜ tprod k v -
         (.of (1 ⊗ₜ op (a * b)) : InnerBimodule k A) ⊗ₜ tprod k v := by
-  rw [eq_sub_iff_add_eq, ← hochschildBarSection_apply (k := k) (a * b) v,
+  rw [eq_sub_iff_add_eq, ← hochschildBarSection_eq_tmul_tprod (k := k) (a * b) v,
     ← hochschildBarAugmentation_tmul_tprod (k := k) a b v]
   exact hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarSection _
 
