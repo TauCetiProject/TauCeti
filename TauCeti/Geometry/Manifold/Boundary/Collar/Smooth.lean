@@ -394,8 +394,8 @@ theorem opensRange_reparam_le : (c.reparam ψ hψ hψi hψ0).opensRange ≤ c.op
   c.opensRange_precomp_le _ _ _
 
 /-- The image of the reparametrized collar is the image under the collar of `∂M × range ψ`. -/
-theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ range ψ) := by
-  rw [reparam, range_precomp, range_prodMap, range_id]
+theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ range ψ) :=
+  (c.range_precomp _ _ _).trans (by rw [range_prodMap, range_id])
 
 /-- Reparametrizing the depth by a surjective `ψ` does not change the image of a collar. -/
 theorem opensRange_reparam (hψs : Surjective ψ) :
