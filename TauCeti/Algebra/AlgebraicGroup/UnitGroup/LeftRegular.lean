@@ -107,8 +107,8 @@ theorem map_genericElement {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
       GeneralLinear.pointsMulEquiv N (toConv p)) :
     Algebra.TensorProduct.map p (AlgHom.id R C) (genericElement b) = x := by
   rw [genericElement, map_valueAtOne, GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear,
-    ← GeneralLinear.pointsMulEquiv_apply, ← hx]
-  simp [valueAtOne]
+    ← GeneralLinear.pointsMulEquiv_apply, ← hx, valueAtOne, coe_unitsLeftMulMatrix,
+    Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply, mul_one]
 
 /-- At a point of `GL_N` which is left multiplication by `x`, the generic inverse is `x⁻¹`. -/
 theorem map_genericInverse {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
@@ -118,8 +118,8 @@ theorem map_genericInverse {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
       ((x⁻¹ : (A ⊗[R] C)ˣ) : A ⊗[R] C) := by
   rw [genericInverse, map_valueAtOne, GeneralLinear.map_inv_genericMatrix,
     GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear,
-    ← GeneralLinear.pointsMulEquiv_apply, ← hx, ← Matrix.coe_units_inv, ← map_inv]
-  simp [valueAtOne]
+    ← GeneralLinear.pointsMulEquiv_apply, ← hx, ← Matrix.coe_units_inv, ← map_inv, valueAtOne,
+    coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply, mul_one]
 
 /-- **The points of `unitsIdeal b T`** are the left multiplications by units at which every element
 of `T` vanishes. -/
