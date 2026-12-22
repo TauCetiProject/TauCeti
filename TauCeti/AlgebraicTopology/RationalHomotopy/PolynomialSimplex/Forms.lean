@@ -8,10 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
-import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Finsupp.Sum
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+import TauCeti.Data.Fin.SuccAbove
+import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
 
 /-!
 # Polynomial differential forms on the standard simplices
@@ -29,7 +27,10 @@ simplicial set are built as compatible families. This file also shows that `A_PL
 graded-commutative algebra on `t₁, …, tₙ` in degree `0` and `dt₁, …, dtₙ` in degree `1`, over an
 arbitrary commutative ring `K`, so that the API of `TauCeti.IsFreeGradedCommutative` applies to it
 (graded commutativity, vanishing in negative degrees, maps out of it); and that it vanishes in
-degrees above `n`.
+degrees above `n`. Both are the corresponding facts about the de Rham algebra of a polynomial ring
+(`TauCeti.KaehlerDeRham.isFreeGradedCommutative_mvPolynomial`,
+`TauCeti.KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt`), read in the
+coordinates `tᵢ`.
 
 ## Main definitions
 
@@ -121,14 +122,12 @@ theorem dt_def (i : Fin (n + 1)) :
   (rfl)
 
 /-- The positive barycentric coordinates are the polynomial variables. -/
-@[simp]
 theorem t_succ (j : Fin n) :
     t (K := K) j.succ = algebraMap (MvPolynomial (Fin n) K) (Forms K n) (MvPolynomial.X j) := by
   rw [t_def, coordinate_succ]
 
 /-- The differentials of the positive barycentric coordinates are the differentials of the
 polynomial variables. -/
-@[simp]
 theorem dt_succ (j : Fin n) :
     dt (K := K) j.succ = ExteriorAlgebra.ι (MvPolynomial (Fin n) K)
       (KaehlerDifferential.D K (MvPolynomial (Fin n) K) (MvPolynomial.X j)) := by
@@ -209,73 +208,13 @@ theorem map_pullback_predAbove_t_self (i : Fin (n + 1)) :
   have : Finset.univ.filter (fun j ↦ i.predAbove j = i) = {i.castSucc, i.succ} := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton, Fin.ext_iff, Fin.predAbove, Fin.val_castSucc, Fin.val_succ]
-    split_ifs with h <;> simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_pred,
-      Fin.coe_castPred] at h ⊢ <;> omega
+      Finset.mem_singleton, Fin.ext_iff, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ]
+    split_ifs <;> omega
   rw [map_pullback_t, this, Finset.sum_pair (Fin.castSucc_lt_succ (i := i)).ne]
 
 section Free
 
 /-! ### The free graded-commutative structure -/
-
-open Finsupp
-
-variable (n) in
-/-- The degrees of the generators `t₁, …, tₙ, dt₁, …, dtₙ`. -/
-private abbrev genDeg : Fin n ⊕ₗ Fin n → ℕ := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1) ∘ ofLex
-
-/-- The exponent vector of `X^a dX_s`: the exponents of `a` on the coordinates and the indicator
-of `s` on their differentials. -/
-private noncomputable def toExponentVector (x : (Fin n →₀ ℕ) × Finset (Fin n)) :
-    ExponentVector (genDeg n) :=
-  ⟨sumLexFinsuppEquivProdFinsupp.symm (x.1, ∑ j ∈ x.2, single j 1),
-    fun i hi ↦ by
-      obtain ⟨i | j, rfl⟩ := toLex.surjective i
-      · simp at hi
-      · rw [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, finsetSum_single_one_apply]
-        split_ifs <;> simp⟩
-
-private theorem toExponentVector_apply_inl (x : (Fin n →₀ ℕ) × Finset (Fin n)) (j : Fin n) :
-    (toExponentVector x).val (toLex (Sum.inl j)) = x.1 j :=
-  sumLexFinsuppEquivProdFinsupp_symm_toLex_inl ..
-
-private theorem toExponentVector_apply_inr (x : (Fin n →₀ ℕ) × Finset (Fin n)) (j : Fin n) :
-    (toExponentVector x).val (toLex (Sum.inr j)) = if j ∈ x.2 then 1 else 0 := by
-  rw [toExponentVector, sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, finsetSum_single_one_apply]
-
-/-- Every exponent vector is of the form `toExponentVector (a, s)`. -/
-private theorem surjective_toExponentVector : Function.Surjective (toExponentVector (n := n)) := by
-  intro f
-  refine ⟨((sumLexFinsuppEquivProdFinsupp f.val).1,
-    Finset.univ.filter fun j ↦ f.val (toLex (Sum.inr j)) ≠ 0), Subtype.ext (Finsupp.ext fun i ↦ ?_)⟩
-  obtain ⟨i | j, rfl⟩ := toLex.surjective i
-  · rw [toExponentVector_apply_inl, fst_sumLexFinsuppEquivProdFinsupp]
-  · rw [toExponentVector_apply_inr]
-    have := f.prop (toLex (Sum.inr j)) (by simp)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    split_ifs with h <;> omega
-
-/-- The exponent vectors `toExponentVector (a, s)` are pairwise distinct. -/
-private theorem injective_toExponentVector : Function.Injective (toExponentVector (n := n)) := by
-  intro x y h
-  have := Prod.ext_iff.1 (sumLexFinsuppEquivProdFinsupp.symm.injective (congrArg Subtype.val h))
-  exact Prod.ext this.1 (sum_single_one_injective this.2)
-
-/-- The standard monomial of `toExponentVector (a, s)` in `t₁, …, tₙ, dt₁, …, dtₙ` is the
-monomial form `X^a dX_s`. -/
-private theorem standardMonomial_toExponentVector (x : (Fin n →₀ ℕ) × Finset (Fin n)) :
-    standardMonomial
-        (Sum.elim (fun j : Fin n ↦ t (K := K) j.succ) (fun j : Fin n ↦ dt j.succ) ∘ ofLex)
-        (toExponentVector x).val = KaehlerDeRham.mvPolynomialFormBasis K (Fin n) x := by
-  rw [toExponentVector, Subtype.coe_mk, sumLexFinsuppEquivProdFinsupp_symm_apply,
-    standardMonomial_sumElim_ofLex, KaehlerDeRham.mvPolynomialFormBasis_apply,
-    Module.Basis.exteriorAlgebra_eq_prod_map_sort, Algebra.smul_def]
-  congr 1
-  · simp only [t_succ]
-    rw [← Function.comp_def (algebraMap _ _), ← map_standardMonomial, standardMonomial_eq_prod,
-      MvPolynomial.monomial_eq, MvPolynomial.C_1, one_mul]
-  · rw [standardMonomial_def, toMultiset_sum_single, one_smul, Finset.sort_val, List.map_map]
-    simp [Function.comp_def]
 
 /-- **The polynomial forms on the `n`-simplex are free graded-commutative** on the coordinates
 `t₁, …, tₙ` in degree `0` followed by their differentials `dt₁, …, dtₙ` in degree `1`: the forms
@@ -285,43 +224,14 @@ theorem isFreeGradedCommutative :
       (restrictScalarsIntegerGrading K (MvPolynomial (Fin n) K) Ω[MvPolynomial (Fin n) K⁄K])
       (Sum.elim (fun j : Fin n ↦ t (K := K) j.succ) (fun j : Fin n ↦ dt j.succ) ∘ ofLex)
       (Sum.elim (fun _ ↦ 0) (fun _ ↦ 1) ∘ ofLex) := by
-  have hsm : (fun f : ExponentVector (genDeg n) ↦ standardMonomial
-      (Sum.elim (fun j : Fin n ↦ t (K := K) j.succ) (fun j : Fin n ↦ dt j.succ) ∘ ofLex) f.val) ∘
-        toExponentVector = KaehlerDeRham.mvPolynomialFormBasis K (Fin n) :=
-    funext standardMonomial_toExponentVector
-  have hbij : Function.Bijective (toExponentVector (n := n)) :=
-    ⟨injective_toExponentVector, surjective_toExponentVector⟩
-  refine ⟨fun i ↦ ?_, fun i j ↦ ?_, ?_, ?_⟩
-  · obtain ⟨i | i, rfl⟩ := toLex.surjective i
-    · exact t_mem_restrictScalarsIntegerGrading_zero _
-    · exact dt_mem_restrictScalarsIntegerGrading_one _
-  · obtain ⟨i | i, rfl⟩ := toLex.surjective i <;> obtain ⟨j | j, rfl⟩ := toLex.surjective j
-    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl, t_succ, Nat.cast_zero,
-        mul_zero, Int.negOnePow_zero, one_smul, ← map_mul, mul_comm]
-    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl, Sum.elim_inr, t_succ,
-        Nat.cast_zero, zero_mul, Int.negOnePow_zero, one_smul]
-      exact Algebra.commutes _ _
-    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl, Sum.elim_inr, t_succ,
-        Nat.cast_zero, mul_zero, Int.negOnePow_zero, one_smul]
-      exact (Algebra.commutes _ _).symm
-    · simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inr, Nat.cast_one, mul_one,
-        Int.negOnePow_one, Units.neg_smul, one_smul]
-      exact eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap _ _)
-  · exact (linearIndependent_equiv (Equiv.ofBijective _ hbij)).1
-      (hsm ▸ (KaehlerDeRham.mvPolynomialFormBasis K (Fin n)).linearIndependent)
-  · rw [← hbij.2.range_comp, hsm, Module.Basis.span_eq]
+  simp only [t_succ, dt_succ]
+  exact KaehlerDeRham.isFreeGradedCommutative_mvPolynomial K (Fin n)
 
 /-- There are no polynomial forms on the `n`-simplex of degree above `n`. -/
 theorem restrictScalarsIntegerGrading_eq_bot_of_lt {p : ℤ} (hp : n < p) :
-    restrictScalarsIntegerGrading K (MvPolynomial (Fin n) K) Ω[MvPolynomial (Fin n) K⁄K] p = ⊥ := by
-  lift p to ℕ using by omega
-  rw [Submodule.eq_bot_iff]
-  intro x hx
-  rw [mem_restrictScalarsIntegerGrading_natCast] at hx
-  have := exteriorPower.subsingleton_of_span_eq_top_of_card_lt
-    (KaehlerDifferential.mvPolynomialBasis K (Fin n))
-    (KaehlerDifferential.mvPolynomialBasis K (Fin n)).span_eq p (by simpa using hp)
-  exact congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : ⋀[MvPolynomial (Fin n) K]^p _) 0)
+    restrictScalarsIntegerGrading K (MvPolynomial (Fin n) K) Ω[MvPolynomial (Fin n) K⁄K] p = ⊥ :=
+  KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt
+    (by rwa [Nat.card_eq_fintype_card, Fintype.card_fin])
 
 /-- The polynomial forms on the `0`-simplex are the constants: `A_PL(Δ⁰) = K`. -/
 theorem bijective_algebraMap_forms_zero : Function.Bijective (algebraMap K (Forms K 0)) :=

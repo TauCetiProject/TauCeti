@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Finsupp.Multiset
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Sum.Order
@@ -175,6 +176,12 @@ theorem standardMonomial_single (i : ι) (n : ℕ) : standardMonomial x (single 
   rw [standardMonomial_def, toMultiset_single, Multiset.nsmul_singleton, ← Multiset.coe_replicate,
     ((Multiset.eq_sort_iff _).2 ⟨List.pairwise_replicate.2 (Or.inr le_rfl), rfl⟩).symm]
   simp
+
+/-- The standard monomial of the indicator `∑ j ∈ s, single j 1` of a finset `s` is the product of
+the `x j`, `j ∈ s`, in increasing order. -/
+theorem standardMonomial_finsetSum_single_one (s : Finset ι) :
+    standardMonomial x (∑ j ∈ s, single j 1) = (s.sort.map x).prod := by
+  rw [standardMonomial_def, toMultiset_sum_single, one_smul, Finset.sort_val]
 
 /-- A monoid homomorphism maps standard monomials in the `x i` to standard monomials in their
 images. -/
