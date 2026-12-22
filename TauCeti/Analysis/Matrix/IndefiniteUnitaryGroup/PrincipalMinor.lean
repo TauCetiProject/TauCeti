@@ -7,20 +7,21 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
-public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
 /-!
 # Principal minors of positive definite elements of an indefinite unitary group
 
-Let `ε : ι → ℤˣ` be signs, `J = diagonal (fun i ↦ (ε i : ℂ))`, and let `z` be a positive definite
-complex matrix with `zᴴ * J * z = J`. Then `z⁻¹ = J * z * J`, so `z` has determinant `1`, and by
-Jacobi's identity its principal minors on complementary sets of indices are equal.
+Let `ε : ι → ℤˣ` be signs, let `J = diagonal (fun i ↦ (ε i : 𝕜))` for `𝕜 = ℝ` or `ℂ`, and let `z`
+be a positive definite matrix over `𝕜` with `zᴴ * J * z = J`. Then `z⁻¹ = J * z * J`, so `z` has
+determinant `1`, and by Jacobi's identity its principal minors on complementary sets of indices are
+equal.
 
 Let `a` be the block diagonal part of `z` for the signs. If the entries of an integer weight `μ` at
 indices of different signs are at least `c` apart, then `|det a| ^ c ≤ |m_μ(z)| ^ 2`, where `m_μ`
@@ -56,11 +57,12 @@ open scoped ComplexOrder
 
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {z : Matrix ι ι ℂ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+  {𝕜 : Type*} [RCLike 𝕜] {z : Matrix ι ι 𝕜}
 
 /-- A positive definite `z` that preserves the form of signs `ε` has determinant `1`. -/
 private theorem det_eq_one (hz : z.PosDef)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) : z.det = 1 :=
+    (h : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜))) : z.det = 1 :=
   det_eq_one_of_mem_unitaryGroupOf_of_posDef (g := hz.isUnit.unit)
     (IsUnit.of_mul_eq_one _ (TauCeti.diagonal_intCast_units_mul_self ε))
     (mem_unitaryGroupOf_iff.2 h) hz
@@ -68,7 +70,7 @@ private theorem det_eq_one (hz : z.PosDef)
 /-- For a positive definite `z` that preserves the form of signs `ε`, complementary principal minors
 are equal. -/
 theorem PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq (hz : z.PosDef)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) (s : Finset ι) :
+    (h : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜))) (s : Finset ι) :
     z.principalMinor sᶜ = z.principalMinor s := by
   have hinv := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε h
   rw [hz.isHermitian.eq] at hinv
@@ -87,7 +89,7 @@ theorem PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq (hz : z
 sign, then the minor of the block diagonal part of `z` on `{t ≤ μ + c}` is at most the product of
 its minor on `{t ≤ μ}` and the minors of `z` on `{t ≤ μ}` and `{t ≤ μ + c}`. -/
 private theorem norm_principalMinor_compactPart_le (hz : z.PosDef)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ)))
+    (h : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜)))
     {μ : ι → ℤ} {c : ℕ} (hgap : ∀ i j, ε i ≠ ε j → (c : ℤ) ≤ |μ i - μ j|) (t : ℤ) :
     ‖(compactPart ε z).principalMinor {i | t ≤ c + μ i}‖ ≤
       ‖(compactPart ε z).principalMinor {i | t ≤ μ i}‖ *
@@ -133,7 +135,7 @@ whose entries at indices of different signs are at least `c` apart. Then
 `|det a| ^ c ≤ |m_μ(z)| ^ 2`, where `a` is the block diagonal part of `z` and `m_μ` the product of
 principal minors of weight `μ`. -/
 theorem PosDef.norm_det_compactPart_pow_le (hz : z.PosDef)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ)))
+    (h : zᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * z = diagonal (fun i ↦ (ε i : 𝕜)))
     {μ : ι → ℤ} {c : ℕ} (hgap : ∀ i j, ε i ≠ ε j → (c : ℤ) ≤ |μ i - μ j|) :
     ‖(compactPart ε z).det‖ ^ c ≤ ‖z.principalMinorProd μ‖ ^ 2 := by
   let a := compactPart ε z
@@ -162,6 +164,12 @@ theorem PosDef.norm_det_compactPart_pow_le (hz : z.PosDef)
     simpa [principalMinorProd_const_add ha0, principalMinorProd_const_add hz0, hz1, sq,
       mul_comm (‖a.det‖ ^ c)] using key
   refine le_of_mul_le_mul_left key' (norm_pos_iff.2 ?_)
-  exact (hz.posDef_compactPart ε).isStrictlyAccretive.principalMinorProd_ne_zero μ
+  -- `a` is positive definite, so its principal minors are nonzero.
+  have ha := hz.posDef_compactPart ε
+  have hminor := (posDef_iff_forall_principalMinor_pos ha.isHermitian).1 ha
+  rw [principalMinorProd_eq_prod_Ioc ha0 hμ]
+  refine prod_ne_zero_iff.2 fun t _ ↦ div_ne_zero (hminor _).ne' ?_
+  split_ifs
+  exacts [ha0, one_ne_zero]
 
 end Matrix

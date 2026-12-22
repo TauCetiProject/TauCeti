@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group
@@ -29,8 +28,6 @@ strictly accretive one is what makes the products of principal minors
 
 ## Main results
 
-* `Matrix.PosDef.posDef_compactPart`: the compact part of a positive definite matrix is positive
-  definite.
 * `Matrix.isStrictlyAccretive_inv_compactPart_mul`: if `gᴴ * J * g = J`, then
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
 
@@ -51,13 +48,6 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-omit [Fintype n] [DecidableEq n] in
-/-- The compact part of a positive definite matrix is positive definite. -/
-theorem PosDef.posDef_compactPart [Finite n] {α 𝕜 : Type*} [DecidableEq α] [RCLike 𝕜]
-    {z : Matrix n n 𝕜} (hz : z.PosDef) (ε : n → α) : (compactPart ε z).PosDef := by
-  rw [compactPart_eq_blockDiagonalPart]
-  exact hz.blockDiagonalPart ε
 
 /-- For `g` preserving `J = diagonal (fun i ↦ (ε i : ℂ))` (`gᴴ * J * g = J`) and its compact part
 `a_g = compactPart ε g`, the matrix `a_g⁻¹ * g` is strictly accretive. In particular its

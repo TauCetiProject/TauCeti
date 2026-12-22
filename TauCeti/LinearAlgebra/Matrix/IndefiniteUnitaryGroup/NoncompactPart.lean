@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -28,6 +30,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add_noncompactPart`: `compactPart ε A + noncompactPart ε A = A`.
 * `Matrix.conjTranspose_compactPart`, `Matrix.conjTranspose_noncompactPart`:
   commutation with `ᴴ`.
+* `Matrix.PosDef.posDef_compactPart`: the compact part of a positive definite matrix is positive
+  definite.
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
@@ -106,6 +110,14 @@ theorem compactPart_add_noncompactPart [AddZeroClass R] (ε : n → α) (A : Mat
 @[simp] theorem conjTranspose_noncompactPart [AddMonoid R] [StarAddMonoid R] (ε : n → α)
     (A : Matrix n n R) : (noncompactPart ε A)ᴴ = noncompactPart ε Aᴴ := by
   ext i j; by_cases h : ε i = ε j <;> simp [h, eq_comm]
+
+/-- The compact part of a positive definite matrix is positive definite, for every labelling `ε` of
+the indices. -/
+theorem PosDef.posDef_compactPart [Finite n] [Ring R] [PartialOrder R] [StarRing R]
+    [IsOrderedCancelAddMonoid R] {A : Matrix n n R} (hA : A.PosDef) (ε : n → α) :
+    (compactPart ε A).PosDef := by
+  rw [compactPart_eq_blockDiagonalPart]
+  exact hA.blockDiagonalPart ε
 
 /-- The compact part of `0` is `0`. -/
 @[simp] theorem compactPart_zero [Zero R] (ε : n → α) : compactPart ε (0 : Matrix n n R) = 0 := by
