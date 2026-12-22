@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -62,12 +61,18 @@ namespace TauCeti.MulSemiringAction
 variable {G B N : Type*} [Group G] [CommRing B] [MulSemiringAction G B]
   [AddCommGroup N] [Module B N] [DistribMulAction G N] [SMulDistribClass G B N]
 
-section Point
+section Ring
 
-variable (K : Type*) [Field K] [Algebra B K]
+variable (K : Type*) [CommRing K] [Algebra B K]
 
-/-- If the invariants of a semilinear action generate the fibre at a point, then the inertia group
-of the point acts trivially on the fibre. -/
+/-- In `K ⊗[B] N`, the scalar of `g • (a • n)` comes out as the image of `g • a` in `K`. -/
+private theorem one_tmul_smul_smul (g : G) (a : B) (n : N) :
+    (1 : K) ⊗ₜ[B] (g • (a • n)) = algebraMap B K (g • a) • (1 : K) ⊗ₜ[B] (g • n) := by
+  rw [smul_distrib_smul, TensorProduct.tmul_smul, algebraMap_smul]
+
+/-- Let `K` be a commutative ring over `B`. If the invariants of a semilinear action generate
+`K ⊗[B] N`, then the inertia group of the kernel of `B → K` acts trivially on `K ⊗[B] N`. For a
+field `K`, this is a statement on the fibre at a point. -/
 theorem one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top
     (h : Submodule.span K (TensorProduct.mk B K N 1 '' MulAction.fixedPoints G N) = ⊤)
     {g : G} (hg : g ∈ (RingHom.ker (algebraMap B K)).inertia G) (n : N) :
@@ -77,14 +82,19 @@ theorem one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top
       map_add' x y := by rw [smul_add, TensorProduct.tmul_add]
       map_smul' a x := by
         have ha : algebraMap B K (g • a) = algebraMap B K a := by
-          simpa [AddSubgroup.mem_inertia, RingHom.mem_ker, sub_eq_zero] using hg a
-        rw [smul_distrib_smul, TensorProduct.tmul_smul, ← algebraMap_smul K (g • a), ha,
-          algebraMap_smul, RingHom.id_apply] }
+          simpa [RingHom.mem_ker, sub_eq_zero] using Ideal.mem_inertia.1 hg a
+        rw [one_tmul_smul_smul, ha, algebraMap_smul, RingHom.id_apply] }
   have hL : L.liftBaseChange K = LinearMap.id := by
     refine LinearMap.ext_on h ?_
     rintro _ ⟨x, hx, rfl⟩
     simp [L, hx g]
   simpa [L] using LinearMap.congr_fun hL (1 ⊗ₜ n)
+
+end Ring
+
+section Point
+
+variable (K : Type*) [Field K] [Algebra B K]
 
 /-- **Invariants generate the fibre at a tame point.** Let a finite group `G` act semilinearly
 on `N`, and let `K` be a field over `B`. If the inertia group of the point `B → K` acts trivially on
@@ -102,7 +112,7 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
   refine hf (LinearMap.ext_one_tmul fun n ↦ ?_)
   let χ (g : G) : B →* K := (algebraMap B K).toMonoidHom.comp (MulDistribMulAction.toMonoidHom B g)
   have hχ (g : G) : χ g = χ 1 ↔ g ∈ (RingHom.ker (algebraMap B K)).inertia G := by
-    simp [χ, MonoidHom.ext_iff, AddSubgroup.mem_inertia, RingHom.mem_ker, sub_eq_zero]
+    simp [χ, MonoidHom.ext_iff, RingHom.mem_ker, sub_eq_zero]
   have hrel : ∑ ψ ∈ Finset.univ.image χ,
       (∑ g with χ g = ψ, f (1 ⊗ₜ (g • n))) • (ψ : B → K) = 0 := by
     ext a
@@ -115,9 +125,8 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
     refine Finset.sum_congr rfl fun ψ _ ↦ ?_
     rw [Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun g hg ↦ ?_
-    rw [← (Finset.mem_filter.1 hg).2, smul_distrib_smul,
-      TensorProduct.tmul_smul (g • a), ← algebraMap_smul K (g • a), map_smul, smul_eq_mul, mul_comm]
-    simp [χ]
+    obtain rfl := (Finset.mem_filter.1 hg).2
+    simp [χ, one_tmul_smul_smul, Algebra.smul_def, mul_comm]
   have h1 := linearIndependent_iff'.1 (linearIndependent_monoidHom B K) _ _ hrel (χ 1)
     (Finset.mem_image_of_mem χ (Finset.mem_univ 1))
   rw [Finset.sum_congr rfl fun g hg ↦ by rw [h g ((hχ g).1 (Finset.mem_filter.1 hg).2) n],
@@ -150,8 +159,7 @@ theorem span_fixedPoints_eq_top_iff [Finite G] [Module.Finite B N]
   have hker (m : Ideal B) : RingHom.ker (algebraMap B (B ⧸ m)) = m := by
     rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
   constructor
-  · intro h m hm g hg n
-    let := Ideal.Quotient.field m
+  · intro h m _ g hg n
     refine one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top (B ⧸ m) ?_ (by rwa [hker]) n
     rw [← Submodule.baseChange_span, h, Submodule.baseChange_top]
   · refine fun h ↦ Submodule.eq_top_of_forall_isMaximal_baseChange_eq_top fun m hm ↦ ?_
