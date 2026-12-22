@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace.Conformal
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
@@ -102,12 +103,7 @@ def symmetricSpaceHomeomorph :
   -- `GL(2, ℝ)` is σ-compact, as the matrices `Fin 2 → Fin 2 → ℝ` are
   have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
     inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
-  Homeomorph.trans
-    { Subgroup.quotientEquivOfEq stabilizer_I_eq_similitudeSubgroup.symm with
-      continuous_toFun := continuous_id.quotient_map' fun _ _ h ↦
-        stabilizer_I_eq_similitudeSubgroup.symm ▸ h
-      continuous_invFun := continuous_id.quotient_map' fun _ _ h ↦
-        stabilizer_I_eq_similitudeSubgroup ▸ h }
+  (Subgroup.quotientHomeomorphOfEq stabilizer_I_eq_similitudeSubgroup.symm).trans
     (quotientStabilizerHomeomorphOfSigmaCompact (GL (Fin 2) ℝ) UpperHalfPlane.I)
 
 /-- The class of `g` corresponds to `g • i`. -/
@@ -116,7 +112,7 @@ theorem symmetricSpaceHomeomorph_mk (g : GL (Fin 2) ℝ) :
     symmetricSpaceHomeomorph (QuotientGroup.mk g) = g • UpperHalfPlane.I := by
   have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
     inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
-  rw [symmetricSpaceHomeomorph, Homeomorph.trans_apply]
+  rw [symmetricSpaceHomeomorph, Homeomorph.trans_apply, Subgroup.quotientHomeomorphOfEq_mk]
   exact quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
 
 /-- The point `z` corresponds to the class of `x + i y ↦ !![y, x; 0, 1]` at `z`. -/
@@ -132,8 +128,7 @@ theorem symmetricSpaceHomeomorph_smul (g : GL (Fin 2) ℝ)
     (q : GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup) :
     symmetricSpaceHomeomorph (g • q) = g • symmetricSpaceHomeomorph q := by
   induction q using QuotientGroup.induction_on with | H h => ?_
-  have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
-    inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
-  exact quotientStabilizerHomeomorphOfSigmaCompact_smul _ UpperHalfPlane.I g (QuotientGroup.mk h)
+  rw [MulAction.Quotient.smul_mk, symmetricSpaceHomeomorph_mk, symmetricSpaceHomeomorph_mk,
+    smul_eq_mul, mul_smul]
 
 end TauCeti.UpperHalfPlane
