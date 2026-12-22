@@ -9,9 +9,11 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.LeadingEigenvector.Perturbation
 
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Simple leading eigenvalues of Hermitian matrices
@@ -24,12 +26,14 @@ simple leading eigenvalue enters statements about the spectral projection of `S`
 eigenvalues at least `c`, such as the principal subspaces of a second-moment matrix: that
 projection then has rank one.
 
-Over `ℝ` the hypothesis persists under small perturbations. If `θ` is a unit eigenvector of `S`
-for `γ`, the quadratic form of `S` on `θ^⟂` is at most `γ - ν`, and `‖S' - S‖ < ν / 2` in operator
-norm, then the Davis–Kahan theorem `IsSelfAdjoint.leading_eigenvector_perturbation` gives a
-leading unit eigenvector `θ̂` of `S'`, unique up to sign and close to `θ`. Uniqueness up to sign
-makes the quadratic form of `S'` strictly smaller than the largest eigenvalue `γ'` of `S'` on
-`θ̂^⟂`, so exactly one eigenvalue of `S'` is at least `γ'`.
+Over `ℝ`, simplicity of the leading eigenvalue persists under small symmetric perturbations,
+with the count taken at the new eigenvalue. If `θ` is a unit eigenvector of `S` for `γ`, the
+quadratic form of `S` is at most `(γ - ν) ‖u‖²` at every `u` orthogonal to `θ`, and `S'` is
+symmetric with `‖S' - S‖ < ν / 2` in operator norm, then the Davis–Kahan theorem
+`IsSelfAdjoint.leading_eigenvector_perturbation` gives a leading unit eigenvector `θ̂` of `S'`, for
+its largest eigenvalue `γ'`, unique up to sign and close to `θ`. Uniqueness up to sign makes the
+quadratic form of `S'` strictly less than `γ' ‖u‖²` at every nonzero `u` orthogonal to `θ̂`, so
+exactly one eigenvalue of `S'` is at least `γ'`.
 
 ## Main results
 
@@ -67,25 +71,17 @@ theorem card_le_eigenvalues_eq_one {S : Matrix ι ι 𝕜} (hS : S.IsHermitian)
   -- `card ι - 1`, so at least `card ι - 1` sorted eigenvalues are below `c`.
   have hle : #{i | c ≤ hS.eigenvalues i} ≤ 1 := by
     set W := (𝕜 ∙ θ)ᗮ.map (WithLp.linearEquiv 2 𝕜 (ι → 𝕜) : EuclideanSpace 𝕜 ι →ₗ[𝕜] ι → 𝕜)
-    have hW : finrank 𝕜 W + 1 = Fintype.card ι := by
-      have h1 := finrank_span_singleton (K := 𝕜) hθ
-      have h2 := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ θ)
-      rw [finrank_euclideanSpace, h1] at h2
-      rw [LinearEquiv.finrank_map_eq, add_comm]
-      exact h2
+    have hW : finrank 𝕜 W = Fintype.card ι - 1 := by
+      rw [LinearEquiv.finrank_map_eq,
+        Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hθ, finrank_euclideanSpace]
     have hlt := hS.finrank_le_card_eigenvalues₀_lt (θ := c) (W := W) fun v hv hv0 ↦ by
       obtain ⟨u, hu, rfl⟩ := Submodule.mem_map.1 hv
       simp only [LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv] at hv0 ⊢
       have hu0 : u ≠ 0 := by rintro rfl; exact hv0 rfl
-      have huθ : inner 𝕜 u θ = 0 :=
-        inner_eq_zero_symm.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 hu)
-      have hform : star u.ofLp ⬝ᵥ S *ᵥ u.ofLp = inner 𝕜 u (toEuclideanCLM (𝕜 := 𝕜) S u) := by
-        rw [EuclideanSpace.inner_eq_star_dotProduct, ofLp_toEuclideanCLM, dotProduct_comm]
-      have hnorm : RCLike.re (star u.ofLp ⬝ᵥ u.ofLp) = ‖u‖ ^ 2 := by
-        rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), EuclideanSpace.inner_eq_star_dotProduct,
-          dotProduct_comm]
-      rw [hform, hnorm]
-      exact h u huθ hu0
+      rw [← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec, inner_re_symm,
+        EuclideanSpace.star_dotProduct_self_eq_norm_sq, RCLike.ofReal_re,
+        ← coe_toEuclideanCLM_eq_toEuclideanLin, ContinuousLinearMap.coe_coe]
+      exact h u (Submodule.mem_orthogonal_singleton_iff_inner_left.1 hu) hu0
     have hcard := hS.card_eigenvalues_eq_card_eigenvalues₀ (c ≤ ·)
     rw [Fintype.card_subtype] at hcard
     have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hS.eigenvalues₀ i < c
@@ -96,6 +92,7 @@ theorem card_le_eigenvalues_eq_one {S : Matrix ι ι 𝕜} (hS : S.IsHermitian)
     have hmem : γ ∈ spectrum ℝ S := by
       apply spectrum.of_algebraMap_mem 𝕜
       rw [← Matrix.spectrum_toLpLin 2]
+      rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin] at hγ
       exact Module.End.hasEigenvalue_of_hasEigenvector
         ⟨Module.End.mem_eigenspace_iff.2 hγ, hθ⟩ |>.mem_spectrum
     obtain ⟨i, hi⟩ := hS.spectrum_real_eq_range_eigenvalues ▸ hmem
@@ -127,7 +124,7 @@ theorem leading_eigenvector_perturbation {S S' : Matrix ι ι ℝ} (hS : S.IsHer
     hSig.leading_eigenvector_perturbation hPsa hθ hγ hgap hP
   rw [← map_add, add_sub_cancel] at hθh huniq
   have hM : (toEuclideanCLM (𝕜 := ℝ) S' : EuclideanSpace ℝ ι →ₗ[ℝ] _).IsSymmetric :=
-    isSymmetric_toEuclideanLin_iff.mpr hS'
+    coe_toEuclideanCLM_eq_toEuclideanLin S' ▸ isSymmetric_toEuclideanLin_iff.mpr hS'
   have hθh0 : θh ≠ 0 := by
     rintro rfl
     simpa using hθh.norm_eq_one

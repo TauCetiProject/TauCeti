@@ -155,7 +155,7 @@ theorem le_of_apply_eq_smul (hu : M.IsLeadingUnitEigenvector u) {x : E}
     have h := hu.inner_apply_add_inner_apply y
     rw [hy, inner_smul_right, huy, hyu] at h
     linarith
-  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
   set z := ⟪y, x⟫ • u - ⟪u, x⟫ • y
   have hzx : ⟪z, x⟫ = 0 := by
     simp only [z, inner_sub_left, inner_smul_left, conj_trivial]
@@ -184,7 +184,7 @@ eigenvector for the largest eigenvalue `⟪u, M u⟫`, then every leading unit e
 theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
     (h : ∀ y, ⟪y, u⟫ = 0 → M y = ⟪u, M u⟫ • y → y = 0) (hv : M.IsLeadingUnitEigenvector v) :
     v = u ∨ v = -u := by
-  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
   set b := ⟪u, M u⟫
   have hMu : M u = b • u := hu.apply_eq_smul hM
   have hMv : M v = b • v := by rw [hv.apply_eq_smul hM, hu.inner_self_apply_eq hv]
@@ -208,13 +208,12 @@ theorem inner_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u
   have hy : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy0
   -- The normalization of `y` attains the largest value of the Rayleigh quotient.
   have hv : M.IsLeadingUnitEigenvector (‖y‖⁻¹ • y) := by
-    refine of_norm_eq_one_of_le (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hy])
-      fun w ↦ ?_
+    refine of_norm_eq_one_of_le (norm_smul_inv_norm (𝕜 := ℝ) hy0) fun w ↦ ?_
     rw [map_smul, inner_smul_left, inner_smul_right, conj_trivial, heq]
     field_simp
     exact hu.inner_self_apply_le w
   have hvu : ⟪‖y‖⁻¹ • y, u⟫ = 0 := by rw [inner_smul_left, hyu, mul_zero]
-  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
   rcases h _ hv with h' | h' <;> rw [h'] at hvu
   · exact one_ne_zero (hu1 ▸ hvu)
   · rw [inner_neg_left, hu1] at hvu
