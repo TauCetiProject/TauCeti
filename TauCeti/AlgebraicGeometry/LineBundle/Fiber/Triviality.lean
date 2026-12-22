@@ -74,7 +74,7 @@ on a scheme whose global sections form a field, a global section generates the o
 along the image of that scheme. -/
 theorem exists_section_of_surjective_cohomologyBaseChange {R K : Type u} [CommRing R] [CommRing K]
     [Algebra R K] [X.Over (Spec (.of R))] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
-    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+    {g : Y ⟶ X} (H : CommSq g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R K)))) (L : InvertibleSheaf X)
     (h : Function.Surjective (cohomologyBaseChange H L.obj 0))
     (hΓ : IsField Γ(Y, ⊤)) (hL : LineBundleClass.pullback g (LineBundleClass.mk L) = 1) :
@@ -177,7 +177,7 @@ theorem exists_notMem_section_of_fiber_trivial (L : InvertibleSheaf X)
   have hsurj := (bijective_cohomologyBaseChange_zero_of_subsingleton_cohomology_one
     Hj M.obj (hU.preimage d) (hV.preimage d)
       (by rw [← Scheme.Hom.preimage_inf]; exact hUV.preimage d) hcover).surjective
-  exact ⟨a, ha, j, hj, M.exists_section_of_surjective_cohomologyBaseChange Hj hsurj hΓ hM⟩
+  exact ⟨a, ha, j, hj, M.exists_section_of_surjective_cohomologyBaseChange Hj.toCommSq hsurj hΓ hM⟩
 
 end BasicOpen
 

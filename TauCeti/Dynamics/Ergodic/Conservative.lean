@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Topology.Order.CountableSeparating
 import TauCeti.Dynamics.ForwardOrbit
-import TauCeti.Topology.Sets.OuterInnerLimit
+public import TauCeti.Topology.Sets.OuterInnerLimit
+public import Mathlib.Algebra.Module.Submodule.Map
 
 /-!
 # Poincaré recurrence for open sets and invariance of sub-invariant functions
@@ -57,6 +58,11 @@ Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elemen
   Springer, 2001, Theorem 5.3.
 * V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Graduate Texts in
   Mathematics 60, Springer, 1989, Section 16.
+
+The application to stabilizers uses G. A. Margulis and G. M. Tomanov, *Invariant
+measures for actions of unipotent groups over local fields on homogeneous spaces*,
+Invent. Math. 116 (1994), proof of Theorem 1, §10, pp. 386–387. The inner limit
+formulation here isolates the recurrence argument for real linear maps.
 -/
 
 public section
@@ -204,3 +210,55 @@ theorem Ergodic.ae_frequently_image_mem [IsFiniteMeasure μ] (hT : Ergodic T μ)
   hT.toMeasurePreserving.conservative.ae_frequently_image_mem hT.toPreErgodic hA hp
 
 end
+
+open TopologicalSpace
+
+namespace MeasureTheory.Conservative
+
+variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X}
+  [TopologicalSpace E] [SecondCountableTopology E]
+
+/-- For a conservative map, almost every initial set contains the inner limit of
+the iterates in its closure. Only the open hit events must be null-measurable. -/
+theorem ae_innerLimit_subset_closure (ht : Conservative T μ) {D : X → Set E}
+    (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ D x).Nonempty} μ) :
+    ∀ᵐ x ∂μ, TauCeti.innerLimit atTop (fun n : ℕ ↦ D (T^[n] x)) ⊆ closure (D x) := by
+  obtain ⟨B, hb, _, hB⟩ := exists_countable_basis E
+  have hr : ∀ᵐ x ∂μ, ∀ U ∈ B, ¬(U ∩ D x).Nonempty →
+      ∃ᶠ n in atTop, ¬(U ∩ D (T^[n] x)).Nonempty :=
+    (ae_ball_iff hb).mpr fun U hu ↦ ht.ae_mem_imp_frequently_image_mem
+      (hm _ (hB.isOpen hu)).compl
+  filter_upwards [hr] with x hrx v hv
+  by_contra hn
+  obtain ⟨U, hu, hvU, hU⟩ := hB.mem_nhds_iff.mp (isClosed_closure.isOpen_compl.mem_nhds hn)
+  have hmiss : ¬(U ∩ D x).Nonempty := fun ⟨_, ht, hw⟩ ↦ hU ht (subset_closure hw)
+  have hit := TauCeti.mem_innerLimit_iff.mp hv U ((hB.isOpen hu).mem_nhds hvU)
+  obtain ⟨n, h₁, w, hw, hU'⟩ := ((hrx U hu hmiss).and_eventually hit).exists
+  exact h₁ ⟨w, hU', hw⟩
+
+/-- For a conservative map and a forward invariant family of almost surely closed
+submodules, almost every initial submodule contains the inner limit of its successive images. -/
+theorem ae_innerLimit_map_pow_subset {𝕜 : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    (ht : Conservative T μ) {D : X → Submodule 𝕜 E} {F : Module.End 𝕜 E}
+    (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ (D x : Set E)).Nonempty} μ)
+    (hc : ∀ᵐ x ∂μ, IsClosed (D x : Set E))
+    (he : ∀ᵐ x ∂μ, (D x).map F ≤ D (T x)) :
+    ∀ᵐ x ∂μ, TauCeti.innerLimit atTop (fun n : ℕ ↦ ((D x).map (F ^ n) : Set E)) ⊆ D x := by
+  have hi : ∀ᵐ x ∂μ, ∀ n : ℕ, (D x).map (F ^ n) ≤ D (T^[n] x) := by
+    rw [ae_all_iff]
+    intro n
+    induction n with
+    | zero =>
+      refine Eventually.of_forall fun x ↦ ?_
+      rw [pow_zero, Module.End.one_eq_id, Submodule.map_id, Function.iterate_zero_apply]
+    | succ n ih =>
+      filter_upwards [ih, (ht.toQuasiMeasurePreserving.iterate n).ae he] with x hx h
+      rw [Function.iterate_succ_apply', pow_succ', Module.End.mul_eq_comp, Submodule.map_comp]
+      exact (Submodule.map_mono hx).trans h
+  filter_upwards [hi, hc, ht.ae_innerLimit_subset_closure (D := fun x ↦ (D x : Set E)) hm]
+    with x hx hclosed h
+  rw [hclosed.closure_eq] at h
+  exact (TauCeti.innerLimit_mono (fun i ↦ show ((D x).map (F ^ i) : Set E) ⊆
+    D (T^[i] x) from hx i)).trans h
+
+end MeasureTheory.Conservative

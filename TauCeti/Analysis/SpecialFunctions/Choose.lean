@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.SpecialFunctions.Choose
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -310,5 +313,33 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
+
+open Asymptotics
+
+/-- The ratio of two binomial coefficients tends to zero when the upper index grows and
+the numerator has smaller fixed lower index. -/
+theorem tendsto_choose_div_choose_of_lt {j k : ℕ} (h : j < k) :
+    Tendsto (fun n : ℕ ↦ (n.choose j : ℝ) / n.choose k) atTop (𝓝 0) := by
+  have ht := (isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) h).comp_tendsto
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact (((isTheta_choose j).isBigO.trans_isLittleO ht).trans_isBigO
+    (isTheta_choose k).isBigO_symm).tendsto_div_nhds_zero
+
+/-- Division by the last binomial coefficient recovers the leading vector coefficient. -/
+theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+    (v : ℕ → E) (k : ℕ) :
+    Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range (k + 1),
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 (v k)) := by
+  have ht : Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.range k,
+      ((n.choose j : ℝ) / n.choose k) • v j) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum (Finset.range k) fun j hj ↦
+      (tendsto_choose_div_choose_of_lt (Finset.mem_range.mp hj)).smul_const (v j)
+    simpa using h
+  have hh := ht.add (tendsto_const_nhds (x := v k))
+  rw [zero_add] at hh
+  refine hh.congr' ((eventually_ge_atTop k).mono fun n hn ↦ ?_)
+  dsimp only
+  rw [Finset.sum_range_succ, div_self (by exact_mod_cast (Nat.choose_pos hn).ne'), one_smul]
 
 end TauCeti
