@@ -122,17 +122,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
 theorem addHaar_image_complexLinearMap (L : E →ₗ[ℂ] E) (s : Set E) :
     μ (L '' s) = ENNReal.ofReal (Complex.normSq L.det) * μ s := by
   have : FiniteDimensional ℝ E := .complexToReal E
-  have h := addHaar_image_linearMap μ (L.restrictScalars ℝ) s
-  rwa [LinearMap.abs_det_restrictScalars_eq_normSq] at h
+  simpa only [LinearMap.coe_restrictScalars, LinearMap.abs_det_restrictScalars_eq_normSq] using
+    addHaar_image_linearMap μ (L.restrictScalars ℝ) s
 
 /-- The pushforward of additive Haar measure under a complex-linear map `L` with nonzero determinant
 is `|det L|⁻² • μ`. -/
 theorem map_complexLinearMap_addHaar_eq_smul_addHaar {L : E →ₗ[ℂ] E} (hL : L.det ≠ 0) :
     μ.map L = ENNReal.ofReal (Complex.normSq L.det)⁻¹ • μ := by
   have : FiniteDimensional ℝ E := .complexToReal E
-  have h := map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
-    (LinearMap.det_restrictScalars_pos hL).ne'
-  rwa [abs_inv, LinearMap.abs_det_restrictScalars_eq_normSq] at h
+  simpa only [LinearMap.coe_restrictScalars, abs_inv,
+    LinearMap.abs_det_restrictScalars_eq_normSq] using
+    map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
+      (LinearMap.det_restrictScalars_pos hL).ne'
 
 end ComplexLinear
 
@@ -165,7 +166,7 @@ theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} 
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
   have h := μ.map_complexLinearMap_addHaar_eq_smul_addHaar (L := u.mulVecLin)
     (by rwa [Matrix.det_mulVecLin])
-  rwa [Matrix.det_mulVecLin, Complex.normSq_eq_norm_sq,
+  rwa [Matrix.coe_mulVecLin, Matrix.det_mulVecLin, Complex.normSq_eq_norm_sq,
     ENNReal.ofReal_inv_of_pos (by positivity)] at h
 
 /-- Change of variables on `ι → ℂ` for any additive Haar measure `μ`: for an invertible complex
