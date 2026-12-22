@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
@@ -14,11 +15,12 @@ import TauCeti.Topology.VectorBundle.Splitting
 /-!
 # Fibrewise linear isometries are embeddings of total spaces
 
-Let `W` and `E` be vector bundles over the same base whose fibres are inner product spaces over
-`𝕜 = ℝ` or `ℂ`, with `W` of finite rank, and let `ι x : W x →ₗᵢ[𝕜] E x` be fibrewise linear
-isometries, continuous as a map of total spaces. Then this map of total spaces is a topological
-embedding (`Continuous.isEmbedding_totalSpaceMk_linearIsometry`): a family of vectors of `W` is
-continuous as soon as its image under `ι` is.
+Let `W` and `E` be vector bundles over the same base whose fibres are normed spaces over
+`𝕜 = ℝ` or `ℂ`, with `W` of finite rank, and let `ι x : W x →L[𝕜] E x` be fibrewise injective
+continuous linear maps, continuous as a map of total spaces. Then this map of total spaces is a
+topological embedding (`Continuous.isEmbedding_totalSpaceMk_continuousLinearMap`): a family of
+vectors of `W` is continuous as soon as its image under `ι` is. In particular this holds for
+fibrewise linear isometries (`Continuous.isEmbedding_totalSpaceMk_linearIsometry`).
 
 As a section of the Hom bundle, `ι` is continuous (`TauCeti.continuous_hom_bundle_iff`) and
 injective at every point, so near every point of the base it has a left inverse which is a
@@ -41,19 +43,20 @@ namespace Continuous
 
 variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [∀ x, NormedSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F'] {W : B → Type*}
-  [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace 𝕜 (W x)]
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, NormedSpace 𝕜 (W x)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle 𝕜 F' W]
-  {ι : ∀ x, W x →ₗᵢ[𝕜] E x}
 
-/-- A continuous fibrewise linear isometry `ι` has, near the image of each point, a continuous left
-inverse on total spaces: a left inverse of `ι` as a section of the Hom bundle, continuous near the
-base point (`ContinuousOn.exists_continuousOn_clm_bundle_leftInverse`), applied fibrewise. -/
-private theorem exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry
+/-- A continuous fibrewise continuous linear map `ι`, injective at the base point of `v₀`, has near
+the image of `v₀` a continuous left inverse on total spaces: a left inverse of `ι` as a section of
+the Hom bundle, continuous near the base point
+(`ContinuousOn.exists_continuousOn_clm_bundle_leftInverse`), applied fibrewise. -/
+private theorem exists_leftInverse_continuousAt_totalSpaceMk_continuousLinearMap
+    {ι : ∀ x, W x →L[𝕜] E x}
     (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
-    (v₀ : TotalSpace F' W) :
+    (v₀ : TotalSpace F' W) (hinj : Function.Injective (ι v₀.proj)) :
     ∃ L : TotalSpace F E → TotalSpace F' W, ContinuousAt L ⟨v₀.proj, ι v₀.proj v₀.snd⟩ ∧
       ∃ U ∈ 𝓝 v₀.proj, ∀ v : TotalSpace F' W, v.proj ∈ U → L ⟨v.proj, ι v.proj v.snd⟩ = v := by
   have : CompleteSpace F' := FiniteDimensional.completeSpace 𝕜 F'
@@ -61,25 +64,25 @@ private theorem exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry
     (VectorBundle.continuousLinearEquivAt 𝕜 F' W v₀.proj).symm.toLinearEquiv.finiteDimensional
   -- `ι` is a continuous section of the Hom bundle, injective at the base point of `v₀`, so it has a
   -- left inverse `t` which is a Hom-bundle section continuous on a neighbourhood `U`.
-  have hιc := (continuous_hom_bundle_iff fun x ↦ (ι x).toContinuousLinearMap).2 hι
+  have hιc := (continuous_hom_bundle_iff ι).2 hι
   obtain ⟨U, hU, t, ht, htι⟩ := hιc.continuousOn.exists_continuousOn_clm_bundle_leftInverse
-    univ_mem (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain
-      (ι v₀.proj).injective)
+    univ_mem (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain hinj)
   refine ⟨fun u ↦ ⟨u.proj, t u.proj u.snd⟩, ?_, U, hU, fun v hv ↦ ?_⟩
   · exact ContinuousAt.clm_bundle_apply ((ht.continuousAt hU).comp_of_eq
       (FiberBundle.continuous_proj F E).continuousAt rfl) continuousAt_id
   · exact congrArg (TotalSpace.mk v.proj) (ContinuousLinearMap.ext_iff.1 (htι v.proj hv) v.snd)
 
-/-- **A continuous fibrewise linear isometry is an embedding of total spaces.** For fibrewise
-linear isometries `ι x : W x → E x` from a finite-rank bundle, continuous on total spaces, the map
-`⟨x, w⟩ ↦ ⟨x, ι x w⟩` is a topological embedding. -/
-theorem isEmbedding_totalSpaceMk_linearIsometry
-    (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E)) :
+/-- **A continuous fibrewise injective continuous linear map is an embedding of total spaces.**
+For fibrewise injective continuous linear maps `ι x : W x → E x` from a finite-rank bundle,
+continuous on total spaces, the map `⟨x, w⟩ ↦ ⟨x, ι x w⟩` is a topological embedding. -/
+theorem isEmbedding_totalSpaceMk_continuousLinearMap {ι : ∀ x, W x →L[𝕜] E x}
+    (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
+    (hinj : ∀ x, Function.Injective (ι x)) :
     IsEmbedding fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E) := by
   refine ⟨Topology.isInducing_iff_nhds.2 fun v₀ ↦ le_antisymm (hι.tendsto v₀).le_comap ?_,
     fun v v' h ↦ ?_⟩
   · obtain ⟨L, hL, U₀, hU₀, hLT⟩ :=
-      hι.exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry v₀
+      hι.exists_leftInverse_continuousAt_totalSpaceMk_continuousLinearMap v₀ (hinj v₀.proj)
     intro U hU
     -- Near the image of `v₀`, `L` inverts `ι` and sends the image into `U`.
     refine ⟨L ⁻¹' U ∩ TotalSpace.proj ⁻¹' U₀, inter_mem
@@ -91,5 +94,16 @@ theorem isEmbedding_totalSpaceMk_linearIsometry
     obtain ⟨x, w⟩ := v
     obtain ⟨x', w'⟩ := v'
     obtain rfl : x = x' := congrArg TotalSpace.proj h
-    exact congrArg (TotalSpace.mk x) ((ι x).injective (TotalSpace.mk_inj.1 h))
+    exact congrArg (TotalSpace.mk x) (hinj x (TotalSpace.mk_inj.1 h))
+
+/-- **A continuous fibrewise linear isometry is an embedding of total spaces.** For fibrewise
+linear isometries `ι x : W x → E x` from a finite-rank bundle, continuous on total spaces, the map
+`⟨x, w⟩ ↦ ⟨x, ι x w⟩` is a topological embedding
+(`Continuous.isEmbedding_totalSpaceMk_continuousLinearMap`). -/
+theorem isEmbedding_totalSpaceMk_linearIsometry {ι : ∀ x, W x →ₗᵢ[𝕜] E x}
+    (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E)) :
+    IsEmbedding fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E) :=
+  isEmbedding_totalSpaceMk_continuousLinearMap (ι := fun x ↦ (ι x).toContinuousLinearMap) hι
+    fun x ↦ (ι x).injective
+
 end Continuous

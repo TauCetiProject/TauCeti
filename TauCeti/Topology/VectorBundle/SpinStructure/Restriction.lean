@@ -11,7 +11,6 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.SectionComplement
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.UnitSection
 import TauCeti.Topology.VectorBundle.Associated.Extension
-import TauCeti.Topology.VectorBundle.Associated.LinearMap
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
@@ -104,7 +103,8 @@ section Fiber
 /-- The points of `s` over `x` adapted to `σ`: those whose frames send the last coordinate vector
 to `σ x`. With the subspace topology of the fibre of `s`, and the right action of `Spinᶜ(n)`
 through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`, they are the fibres of a principal
-`Spinᶜ(n)`-bundle (`TauCeti.SpinCStructure.principalBundle_sectionFiber`). -/
+`Spinᶜ(n)`-bundle when `n ≥ 1` and `σ` is a continuous section of unit vectors
+(`TauCeti.SpinCStructure.principalBundle_sectionFiber`). -/
 abbrev SectionFiber (x : X) : Type w :=
   SubsetFiber (s.sectionPoints σ) x
 
@@ -389,11 +389,11 @@ theorem restrict_frameAt_toLp {x : X} (p : s.SectionFiber σ x) (v : Fin n → �
 
 end Restrict
 
-/-! ### The first Chern class of the restriction -/
+/-! ### The determinant line of the restriction -/
 
-section FirstChernClass
+section DeterminantLine
 
-variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
   {n : ℕ} [NeZero n] (s : SpinCStructure F E (n + 1)) {σ : ∀ x, E x}
@@ -478,6 +478,23 @@ theorem continuous_determinantLineRestrictEquiv :
     (P := (s.restrict hσ hσ₁ hισ hF' hι).P) _
     (realCliffordSpinCInclusionContinuousMonoidHom n).continuous determinantModelEquiv
     determinantModelEquiv_smul).comp h₁
+
+end DeterminantLine
+
+/-! ### The first Chern class of the restriction -/
+
+section FirstChernClass
+
+variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
+  {n : ℕ} [NeZero n] (s : SpinCStructure F E (n + 1)) {σ : ∀ x, E x}
+  (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E)) (hσ₁ : ∀ y, ‖σ y‖ = 1)
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {W : X → Type}
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  {ι : ∀ x, W x →ₗᵢ[ℝ] E x} (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0) (hF' : finrank ℝ F' = n)
+  (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
 
 /-- **Restriction to the complement of a unit section preserves the first Chern class**:
 `c₁(s.restrict) = c₁(s)`, by the continuous identification of determinant lines
