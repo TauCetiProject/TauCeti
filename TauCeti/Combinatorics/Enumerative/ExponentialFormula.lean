@@ -64,6 +64,8 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) as exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
+* `PowerSeries.factorial_mul_coeff_prod`: over any commutative semiring, `n! [Xⁿ] ∏ᵢ gᵢ` is the
+  sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
   `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_egf_pow`: if `c 0 = 0`, then `n! [Xⁿ] (egf c)^k` is `k!` times the
@@ -163,24 +165,9 @@ theorem _root_.RingHom.map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R �
 exponential generating function of the binomial convolution `hurwitzMul a b` of `a` and `b`. -/
 theorem egf_mul_egf (a b : ℕ → R) : egf a * egf b = egf (hurwitzMul a b) := by
   ext n
-  rw [coeff_mul, coeff_egf, hurwitzMul_eq_sum_antidiagonal, mul_sum]
-  refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
-  obtain rfl : i + j = n := mem_antidiagonal.1 hij
-  have hC : ((i + j).choose j : ℚ) ≠ 0 := by
-    exact_mod_cast (Nat.choose_pos (Nat.le_add_left j i)).ne'
-  have h : (1 / (i + j)! : ℚ) * ((i + j).choose i : ℕ) = 1 / i ! * (1 / j !) := by
-    rw [← Nat.add_choose_mul_factorial_mul_factorial i j, Nat.choose_symm_add]
-    push_cast
-    field_simp
-  have h' : algebraMap ℚ R (1 / (i + j)!) * ((i + j).choose i : R) =
-      algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) := by
-    rw [← map_natCast (algebraMap ℚ R), ← map_mul, h, map_mul]
-  dsimp only
-  -- `algebraMap ℚ R` is central, so the scalars move to the front.
-  have hcomm : algebraMap ℚ R (1 / i !) * a i * (algebraMap ℚ R (1 / j !) * b j) =
-      algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) * (a i * b j) := by
-    rw [mul_assoc, Algebra.left_comm, ← mul_assoc]
-  rw [nsmul_eq_mul, coeff_egf, coeff_egf, hcomm, ← h', mul_assoc]
+  have h := factorial_mul_coeff_mul (egf a) (egf b) n
+  simp only [factorial_mul_coeff_egf] at h
+  rw [coeff_egf, ← h, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ), one_mul]
 
 end Semiring
 
@@ -228,6 +215,48 @@ theorem derivative_egf (a : ℕ → R) : d⁄dX (egf a) = egf fun n => a (n + 1)
   rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm,
     ← Nat.algebraMap_one_div_factorial_eq_mul]
 
+omit [Algebra ℚ R] in
+/-- **Labelled products of power series.** For a finite family `g` of power series, `n!` times
+the coefficient of `Xⁿ` in `∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of
+`∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #f⁻¹ {i}`: the maps `f` are the ordered partitions of `Fin n` into
+possibly empty blocks indexed by `ι`. -/
+theorem _root_.PowerSeries.factorial_mul_coeff_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ι → R⟦X⟧) (n : ℕ) :
+    (n ! : R) * coeff n (∏ i, g i) =
+      ∑ f : Fin n → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) := by
+  induction n generalizing g with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply, map_prod]
+  | succ n ih =>
+    -- `g' a` differentiates the factor labelled `a`, which adds one point to its block.
+    set g' : ι → ι → R⟦X⟧ := fun a i => if a = i then d⁄dX (g i) else g i
+    have hg' (a i : ι) (m : ℕ) : (m ! : R) * coeff m (g' a i) =
+        ((m + if a = i then 1 else 0)! : R) * coeff (m + if a = i then 1 else 0) (g i) := by
+      by_cases h : a = i
+      · simp only [g', h, ite_true, coeff_derivative, Nat.factorial_succ, Nat.cast_mul,
+          Nat.cast_succ]
+        ring
+      · simp [g', h]
+    have hsum : ∑ f : Fin (n + 1) → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) =
+        ∑ a, ∑ h : Fin n → ι, ∏ i, ((#{j | h j = i})! : R) * coeff #{j | h j = i} (g' a i) := by
+      rw [← (Fin.consEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type]
+      refine sum_congr rfl fun a _ => sum_congr rfl fun h _ => prod_congr rfl fun i _ => ?_
+      -- `Fin.cons a h` sends one more point to `a` than `h` does.
+      have hc : #{j | (Fin.consEquiv fun _ => ι) (a, h) j = i} =
+          #{j | h j = i} + if a = i then 1 else 0 := by
+        rw [card_filter, card_filter, Fin.sum_univ_succ]
+        simp [add_comm]
+      rw [hg', hc]
+    have hderiv : d⁄dX (∏ i, g i) = ∑ a, ∏ i, g' a i := by
+      rw [Derivation.leibniz_prod]
+      refine sum_congr rfl fun a _ => ?_
+      rw [← mul_prod_erase univ _ (mem_univ a), smul_eq_mul, mul_comm]
+      congr 1
+      · simp [g']
+      · exact prod_congr rfl fun i hi => by simp [g', (ne_of_mem_erase hi).symm]
+    rw [hsum, ← sum_congr rfl fun a _ => ih (g' a), ← mul_sum, ← map_sum, ← hderiv,
+      coeff_derivative, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+    ring
+
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps
 `f : Fin n → ι` of `∏ᵢ cᵢ (#f⁻¹ {i})`: the maps `f` are the ordered partitions of `Fin n` into
@@ -235,30 +264,7 @@ possibly empty blocks indexed by `ι`. -/
 theorem factorial_mul_coeff_prod_egf {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℕ → R)
     (n : ℕ) :
     (n ! : R) * coeff n (∏ i, egf (c i)) = ∑ f : Fin n → ι, ∏ i, c i #{j | f j = i} := by
-  induction n generalizing c with
-  | zero => simp [coeff_zero_eq_constantCoeff_apply, map_prod]
-  | succ n ih =>
-    -- `c' a` adds one point to the block labelled `a`.
-    set c' : ι → ι → ℕ → R := fun a i m => c i (m + if a = i then 1 else 0)
-    have hsum : ∑ f : Fin (n + 1) → ι, ∏ i, c i #{j | f j = i} =
-        ∑ a, ∑ g : Fin n → ι, ∏ i, c' a i #{j | g j = i} := by
-      rw [← (Fin.consEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type]
-      refine sum_congr rfl fun a _ => sum_congr rfl fun g _ => prod_congr rfl fun i _ => ?_
-      -- `Fin.cons a g` sends one more point to `a` than `g` does.
-      simp only [c']
-      congr 1
-      rw [card_filter, card_filter, Fin.sum_univ_succ]
-      simp [add_comm]
-    have hderiv : d⁄dX (∏ i, egf (c i)) = ∑ a, ∏ i, egf (c' a i) := by
-      rw [Derivation.leibniz_prod]
-      refine sum_congr rfl fun a _ => ?_
-      rw [← mul_prod_erase univ _ (mem_univ a), smul_eq_mul, mul_comm]
-      congr 1
-      · simp [c', derivative_egf]
-      · exact prod_congr rfl fun i hi => by simp [c', (ne_of_mem_erase hi).symm]
-    rw [hsum, ← sum_congr rfl fun a _ => ih (c' a), ← mul_sum, ← map_sum, ← hderiv,
-      coeff_derivative, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-    ring
+  simp only [PowerSeries.factorial_mul_coeff_prod, factorial_mul_coeff_egf]
 
 /-- **The exponential formula with `k` blocks.** If `c 0 = 0`, then `n!` times the coefficient
 of `Xⁿ` in `(egf c)^k` is `k!` times the sum, over the partitions `P` of `Fin n` into exactly `k`

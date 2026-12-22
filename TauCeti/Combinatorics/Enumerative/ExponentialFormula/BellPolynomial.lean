@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Insert
+import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -231,8 +232,9 @@ theorem eval_partialBell_mul_pow (a b : R) (x : ℕ → R) (n k : ℕ) :
     Finset.prod_pow_eq_pow_sum, P.sum_card_parts, (Finset.mem_filter.mp hP).2]
   simp
 
-/-- **The recurrence** (Charalambides, Theorem 11.2(b), (11.11), pp. 414–415), by removing the
-block of the last element: `B_{n+1,k+1} = ∑ᵣ (n choose r) x_{r+1} B_{n-r,k}`. -/
+/-- **The recurrence** (Charalambides, Theorem 11.2(b), (11.11), pp. 414–415):
+`B_{n+1,k+1} = ∑ᵣ (n choose r) x_{r+1} B_{n-r,k}`; here `r + 1` is the size of the block containing
+the last element. -/
 theorem partialBell_succ_succ (n k : ℕ) :
     partialBell R (n + 1) (k + 1) =
       ∑ r ∈ range (n + 1), C (n.choose r : R) * X (r + 1) * partialBell R (n - r) k := by
@@ -338,42 +340,11 @@ theorem factorial_mul_coeff_pow {R : Type*} [CommSemiring R] {g : R⟦X⟧}
       (k.factorial : R) *
         MvPolynomial.eval (fun m ↦ (m.factorial : R) * coeff m g)
           (MvPolynomial.partialBell R n k) := by
-  induction k generalizing n with
-  | zero =>
-    rcases n with _ | n
-    · simp
-    · simp [coeff_one]
-  | succ k ih =>
-    rcases n with _ | n
-    · simp [coeff_zero_eq_constantCoeff, hg]
-    -- Differentiate `g ^ (k + 1)` and expand the product `g ^ k * g'` by `factorial_mul_coeff_mul`.
-    have hd : (fun m ↦ (m.factorial : R) * coeff m (d⁄dX g)) =
-        fun m ↦ ((m + 1).factorial : R) * coeff (m + 1) g := by
-      ext m
-      rw [coeff_derivative, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-      ring
-    have hpow : ((n + 1).factorial : R) * coeff (n + 1) (g ^ (k + 1)) =
-        (k + 1 : R) * ((n.factorial : R) * coeff n (g ^ k * d⁄dX g)) := by
-      have h := coeff_derivative (g ^ (k + 1)) n
-      simp only [derivative_pow, Nat.add_sub_cancel, mul_assoc, ← map_natCast (C (R := R)),
-        coeff_C_mul] at h
-      calc ((n + 1).factorial : R) * coeff (n + 1) (g ^ (k + 1))
-          = (n.factorial : R) * (coeff (n + 1) (g ^ (k + 1)) * (n + 1)) := by
-            rw [Nat.factorial_succ]
-            push_cast
-            ring
-        _ = _ := by
-            rw [← h]
-            push_cast
-            ring
-    rw [hpow, factorial_mul_coeff_mul, hd, TauCeti.hurwitzMul_comm,
-      TauCeti.hurwitzMul_eq_sum_cast, MvPolynomial.partialBell_succ_succ, map_sum, mul_sum,
-      mul_sum]
-    refine sum_congr rfl fun r _ ↦ ?_
-    simp only [ih, MvPolynomial.eval_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
-      Nat.factorial_succ k]
-    push_cast
-    ring
+  have h := Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber (ι := Fin k)
+    (fun B : Finset (Fin n) ↦ ((#B).factorial : R) * coeff #B g) (by simpa using hg)
+  rw [Fintype.card_fin] at h
+  rw [MvPolynomial.eval_partialBell, h, ← factorial_mul_coeff_prod, prod_const, card_univ,
+    Fintype.card_fin]
 
 /-- **The Faa di Bruno formula** (Comtet, Theorem 3.4A, [4c], p. 137; Charalambides,
 Theorem 11.4, (11.18), p. 420), over every commutative ring: with `fₖ = k! [tᵏ] f` and

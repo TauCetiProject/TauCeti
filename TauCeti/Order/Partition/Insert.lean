@@ -107,10 +107,11 @@ private theorem extendInsert_inj (ha : a ∉ s) {u₁ u₂ : Finset α} (hu₁ :
     simpa only [erase_insert (fun h ↦ ha (mem_sdiff.mp h).1)] using congrArg (erase · a) hb
   obtain rfl : u₁ = u₂ := by
     rw [← Finset.sdiff_sdiff_eq_self hu₁, ← Finset.sdiff_sdiff_eq_self hu₂, hsd]
-  have hP : P₁.parts = P₂.parts := by
-    simpa only [erase_insert (insert_sdiff_notMem_parts ha hu₁ _)] using
-      congrArg (erase · (insert a (s \ u₁))) hp
-  rw [Finpartition.ext hP]
+  -- `extendInsert` is `extend`, which `restrict` inverts.
+  have hr := congrArg (fun Q : Finpartition (insert a s) ↦
+    Q.restrict (hu₁.trans (subset_insert a s))) h
+  simp only [extendInsert, restrict_extend] at hr
+  rw [hr]
 
 /-- **Decomposition by the block of a new element.** For `a ∉ s` and every function `f` on sets
 of blocks, the sum of `f Q.parts` over the partitions `Q` of `insert a s` is the sum, over the
