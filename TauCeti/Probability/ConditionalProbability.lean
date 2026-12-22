@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
@@ -101,7 +102,8 @@ elementary coupling bound between a law and its conditioning.
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
 * `ProbabilityTheory.integrable_cond_iff` and `ProbabilityTheory.integrable_cond_of_norm_le`
-* `ProbabilityTheory.isProbabilityMeasure_cond_compl`
+* `ProbabilityTheory.isProbabilityMeasure_cond_compl` and
+  `ProbabilityTheory.isProbabilityMeasure_cond_compl_of_ne_one`
 * `MeasurableEmbedding.map_cond_preimage` and `MeasurableEmbedding.map_cond`
 * `ProbabilityTheory.map_cond_preimage`
 * `ProbabilityTheory.cond_univ_restrict`
@@ -144,8 +146,8 @@ theorem cond_congr_ae {μ : Measure Ω} {s t : Set Ω} (h : s =ᵐ[μ] t) :
 @[simp]
 theorem cond_smul {k : ℝ≥0∞} (hk₀ : k ≠ 0) (hk : k ≠ ⊤) (μ : Measure Ω) (s : Set Ω) :
     (k • μ)[|s] = μ[|s] := by
-  rw [cond, cond, Measure.restrict_smul, smul_apply, smul_eq_mul,
-    ENNReal.mul_inv (.inl hk₀) (.inl hk), smul_smul, mul_right_comm,
+  simp only [cond, Measure.restrict_smul, smul_apply, smul_eq_mul, smul_smul]
+  rw [ENNReal.mul_inv (.inl hk₀) (.inl hk), mul_right_comm k⁻¹ _ k,
     ENNReal.inv_mul_cancel hk₀ hk, one_mul]
 
 /-- The product of two conditional measures is the product of the restrictions, rescaled by the
@@ -297,50 +299,50 @@ variable {α δ : Type*} [MeasurableSpace α] [Preorder δ] [TopologicalSpace δ
   [OpensMeasurableSpace δ] [SecondCountableTopology δ] [OrderClosedTopology δ]
   {μ : α → Measure Ω} {g : Ω → δ} {l r : α → δ}
 
-private theorem measurableSet_le_preorder {u v : α → δ} (hu : Measurable u)
-    (hv : Measurable v) : MeasurableSet {x | u x ≤ v x} :=
-  OrderClosedTopology.isClosed_le'.measurableSet.preimage (hu.prodMk hv)
+open TauCeti (measurableSet_le_of_preorder measurableSet_lt_of_preorder)
 
-private theorem measurableSet_lt_preorder {u v : α → δ} (hu : Measurable u)
-    (hv : Measurable v) : MeasurableSet {x | u x < v x} := by
-  simpa only [lt_iff_le_not_ge] using!
-    (measurableSet_le_preorder hu hv).inter (measurableSet_le_preorder hv hu).compl
+-- In each proof the section of the joint event at `a` is the desired preimage by `rfl`.
+-- Splitting interval membership gives two measurable comparisons on the product.
 
 /-- Conditioning on the inverse image of a moving closed interval `[l, r]` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Icc (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Icc (l a) (r a)) := by
-  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Icc (l p.1) (r p.1)})
-    ((measurableSet_le_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-      (measurableSet_le_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
+  refine hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Icc (l p.1) (r p.1)}) ?_
+  simpa only [Function.comp_apply, Set.mem_Icc, Set.ofPred_and] using
+    (measurableSet_le_of_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_le_of_preorder (hg.comp measurable_snd) (hr.comp measurable_fst))
 
 /-- Conditioning on the inverse image of a moving half-open interval `(l, r]` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ioc (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ioc (l a) (r a)) := by
-  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioc (l p.1) (r p.1)})
-    ((measurableSet_lt_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-      (measurableSet_le_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
+  refine hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioc (l p.1) (r p.1)}) ?_
+  simpa only [Function.comp_apply, Set.mem_Ioc, Set.ofPred_and] using
+    (measurableSet_lt_of_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_le_of_preorder (hg.comp measurable_snd) (hr.comp measurable_fst))
 
 /-- Conditioning on the inverse image of a moving open interval `(l, r)` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ioo (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ioo (l a) (r a)) := by
-  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioo (l p.1) (r p.1)})
-    ((measurableSet_lt_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-      (measurableSet_lt_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
+  refine hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioo (l p.1) (r p.1)}) ?_
+  simpa only [Function.comp_apply, Set.mem_Ioo, Set.ofPred_and] using
+    (measurableSet_lt_of_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_lt_of_preorder (hg.comp measurable_snd) (hr.comp measurable_fst))
 
 /-- Conditioning on the inverse image of a moving half-open interval `[l, r)` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ico (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ico (l a) (r a)) := by
-  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ico (l p.1) (r p.1)})
-    ((measurableSet_le_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-      (measurableSet_lt_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
+  refine hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ico (l p.1) (r p.1)}) ?_
+  simpa only [Function.comp_apply, Set.mem_Ico, Set.ofPred_and] using
+    (measurableSet_le_of_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_lt_of_preorder (hg.comp measurable_snd) (hr.comp measurable_fst))
 
 end MovingIntervals
 
@@ -410,10 +412,11 @@ theorem _root_.MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable
     Measure.sum (fun b => μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}]) = μ := by
   have hrest (b : γ) : μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}] = μ.restrict (f ⁻¹' {b}) := by
     have h := measurableSet_toMeasurable μ (f ⁻¹' {b})
+    rw [← Measure.restrict_toMeasurable (hμ b), ← cond_toMeasurable_eq,
+      ← measure_toMeasurable (μ := μ) (f ⁻¹' {b})]
     ext E
-    rw [_root_.smul_apply, smul_eq_mul, mul_comm, ← cond_toMeasurable_eq,
-      ← measure_toMeasurable (μ := μ) (f ⁻¹' {b}), cond_mul_eq_inter' h (by simpa using hμ b),
-      ← Measure.restrict_toMeasurable (hμ b), Measure.restrict_apply' h, inter_comm]
+    rw [_root_.smul_apply, smul_eq_mul, mul_comm (μ _), Measure.restrict_apply' h, inter_comm E]
+    exact cond_mul_eq_inter' h (by simpa using hμ b) E
   simp_rw [hrest]
   rw [← Measure.restrict_iUnion_ae (pairwise_disjoint_fiber f).aedisjoint hfib,
     ← preimage_iUnion, iUnion_of_singleton, preimage_univ, Measure.restrict_univ]
@@ -423,6 +426,12 @@ when the complement has finite mass. No measurability assumption is needed. -/
 theorem isProbabilityMeasure_cond_compl {μ : Measure Ω} {s : Set Ω} (h : μ s ≠ μ univ)
     (hfin : μ sᶜ ≠ ∞ := by finiteness) : IsProbabilityMeasure μ[|sᶜ] :=
   cond_isProbabilityMeasure_of_finite (fun h' ↦ h (measure_of_measure_compl_eq_zero h')) hfin
+
+/-- Conditioning a probability measure outside an event of mass different from one
+gives a probability measure. The event need not be measurable. -/
+theorem isProbabilityMeasure_cond_compl_of_ne_one {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {s : Set Ω} (h : μ s ≠ 1) : IsProbabilityMeasure μ[|sᶜ] :=
+  isProbabilityMeasure_cond_compl (h.trans_eq measure_univ.symm)
 
 /-! ### Conditioning away from a point -/
 
