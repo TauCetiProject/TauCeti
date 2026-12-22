@@ -21,7 +21,8 @@ Degree-bounded polynomials provide Lᵖ representatives on closed simplices for 
 reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls
 pointwise evaluation, including on the boundary. Under an injective affine change of
 variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
-also bounds squared polynomial values by the integral of the square.
+also bounds squared polynomial values by the integral of the square. The intrinsic
+`polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
 -/
 
 public section
@@ -50,6 +51,81 @@ theorem memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
     MemLp f p (μHE[n].restrict K.closedInterior) := by
   rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
   exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).smul_measure_nnreal
+
+section Pairing
+
+open MvPolynomial
+open scoped Gradient InnerProductSpace
+
+variable (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+
+/-- Products of polynomial traces are integrable for the intrinsic measure. -/
+theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :
+    IntegrableOn (fun x ↦ polynomialEvalₗ ι p x * polynomialEvalₗ ι q x)
+      K.closedInterior μHE[n] := by
+  have h (r : MvPolynomial ι ℝ) :=
+    K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
+      ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ r).2 le_rfl) 2
+  exact (h p).integrable_mul (h q)
+
+/-- The intrinsic `L²` pairing of polynomials on a closed simplex. On a lower-dimensional
+simplex this is only semidefinite, since it sees just the traces. -/
+noncomputable def polynomialL2 : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) := by
+  refine LinearMap.mk₂ ℝ (fun p q ↦ ∫ x in K.closedInterior,
+    polynomialEvalₗ ι p x * polynomialEvalₗ ι q x ∂μHE[n]) ?_ ?_ ?_ ?_
+  · intro p q r
+    simp only [map_add, Pi.add_apply, add_mul]
+    exact integral_add (K.integrableOn_polynomialEvalₗ_mul p r)
+      (K.integrableOn_polynomialEvalₗ_mul q r)
+  · intro c p q
+    simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+  · intro p q r
+    simp only [map_add, Pi.add_apply, mul_add]
+    exact integral_add (K.integrableOn_polynomialEvalₗ_mul p q)
+      (K.integrableOn_polynomialEvalₗ_mul p r)
+  · intro c p q
+    simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
+theorem polynomialL2_apply (p q : MvPolynomial ι ℝ) :
+    K.polynomialL2 p q = ∫ x in K.closedInterior,
+      polynomialEvalₗ ι p x * polynomialEvalₗ ι q x ∂μHE[n] := by
+  rw [polynomialL2, LinearMap.mk₂_apply]
+
+theorem polynomialL2_comm (p q : MvPolynomial ι ℝ) :
+    K.polynomialL2 p q = K.polynomialL2 q p := by
+  simp only [polynomialL2_apply, mul_comm]
+
+theorem polynomialL2_self_nonneg (p : MvPolynomial ι ℝ) : 0 ≤ K.polynomialL2 p p := by
+  rw [polynomialL2_apply]
+  exact integral_nonneg fun _ ↦ mul_self_nonneg _
+
+/-- The cell integral of the scalar product of two polynomial gradients, computed
+componentwise with the intrinsic measure on the simplex. -/
+noncomputable def polynomialGradientForm : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) :=
+  ∑ l : ι, K.polynomialL2.compl₁₂ (pderiv l).toLinearMap (pderiv l).toLinearMap
+
+theorem polynomialGradientForm_apply (p q : MvPolynomial ι ℝ) :
+    K.polynomialGradientForm p q = ∑ l, K.polynomialL2 (pderiv l p) (pderiv l q) := by
+  simp only [polynomialGradientForm, LinearMap.sum_apply, LinearMap.compl₁₂_apply,
+    Derivation.coeFn_coe]
+
+theorem polynomialGradientForm_self_nonneg (p : MvPolynomial ι ℝ) :
+    0 ≤ K.polynomialGradientForm p p := by
+  rw [polynomialGradientForm_apply]
+  exact Finset.sum_nonneg fun _ _ ↦ K.polynomialL2_self_nonneg _
+
+/-- The componentwise gradient form integrates the scalar product of the ambient
+gradients against the intrinsic measure. -/
+theorem polynomialGradientForm_eq_setIntegral (p q : MvPolynomial ι ℝ) :
+    K.polynomialGradientForm p q = ∫ x in K.closedInterior,
+      ⟪∇ (polynomialEvalₗ ι p) x, ∇ (polynomialEvalₗ ι q) x⟫_ℝ ∂μHE[n] := by
+  classical
+  simp only [polynomialGradientForm_apply, polynomialL2_apply, q.gradient_polynomialEvalₗ,
+    inner_sum, inner_smul_right, inner_gradient_left, p.fderiv_polynomialEvalₗ_single,
+    mul_comm (polynomialEvalₗ ι (pderiv _ q) _)]
+  exact (integral_finsetSum _ fun _ _ ↦ K.integrableOn_polynomialEvalₗ_mul _ _).symm
+
+end Pairing
 
 /-- A bound on pointwise polynomial evaluation by the intrinsic Lᵖ seminorm on a closed
 `n`-simplex with constant `C` gives the bound with constant `C * (L ^ n) ^ (1 / p).toReal`
