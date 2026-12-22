@@ -48,11 +48,6 @@ theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGr
     (h : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, f (x ⊗ₜ y) = g (x ⊗ₜ y)) : f = g :=
   TensorProduct.ext (decompose_lhom_ext₂ G.piece H.piece h)
 
-/-- If `N_q = 0`, then `M_p ⊗ N_q = 0`. -/
-theorem bipiece_eq_bot_of_right (G : InternalGrading R M ι) (H : InternalGrading R N κ) (p : ι)
-    {q : κ} (hq : H.piece q = ⊥) : G.bipiece H p q = ⊥ := by
-  rw [bipiece, hq, Submodule.map₂_bot_right]
-
 /-- The operator on `M` which multiplies the piece of degree `p` by `c p`. -/
 noncomputable def scale (G : InternalGrading R M ι) (c : ι → R) : M →ₗ[R] M :=
   homogeneousExtend G.piece fun p => c p • (G.piece p).subtype

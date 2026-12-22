@@ -46,7 +46,8 @@ private theorem finite_shift (ha : Function.Injective a) (hH : {q | H.piece q �
   exact ⟨(q, q + a ν), ⟨h, h'⟩, add_sub_cancel_left _ _⟩
 
 variable {T : (ι →₀ ℕ) → Module.End R (M ⊗[R] N)}
-  (hT : ∀ ν p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, T ν (x ⊗ₜ y) ∈ G.bipiece H (p - a ν) (q + a ν))
+  (hT : ∀ ν p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, T ν (x ⊗ₜ y) ∈
+    Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν)))
 include hT
 
 /-- Only finitely many operators `T ν` shifting the degree by `(-a ν, a ν)` are nonzero. -/
@@ -60,7 +61,7 @@ theorem finite_support_of_shift (ha : Function.Injective a) (hH : {q | H.piece q
   · rw [hq, Submodule.mem_bot] at hy
     simp [hy]
   · have := hT ν p q x hx y hy
-    rw [G.bipiece_eq_bot_of_right H _ (h q hq), Submodule.mem_bot] at this
+    rw [h q hq, Submodule.map₂_bot_right, Submodule.mem_bot] at this
     simpa using this
 
 /-- The sum of the operators `T ν` is invertible when `T 0 = 1`. -/
@@ -74,7 +75,8 @@ theorem isUnit_finsum_of_shift (ha : Function.Injective a) (hH : {q | H.piece q 
       ← Finset.add_sum_erase _ _ (Finset.mem_insert_self _ _), h0, Finset.erase_insert_eq_erase]
   -- `W n p q` is the sum of the `M_(p - a ν) ⊗ N_(q + a ν)` with `ν` of degree at least `n`.
   let W (n : ℕ) (p q : X) : Submodule R (M ⊗[R] N) :=
-    ⨆ (ν : ι →₀ ℕ) (_ : n ≤ ν.degree), G.bipiece H (p - a ν) (q + a ν)
+    ⨆ (ν : ι →₀ ℕ) (_ : n ≤ ν.degree),
+      Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν))
   have hpow (n : ℕ) : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q,
       ((∑ ν ∈ s, T ν) ^ n) (x ⊗ₜ y) ∈ W n p q := by
     induction n with
@@ -109,7 +111,7 @@ theorem isUnit_finsum_of_shift (ha : Function.Injective a) (hH : {q | H.piece q 
         by_contra h
         have := hB (Set.mem_image_of_mem _ ⟨q, hq, h⟩)
         omega
-      exact G.bipiece_eq_bot_of_right H _ this
+      rw [this, Submodule.map₂_bot_right]
     have := hpow (B + 1) p q x hx y hy
     rw [hW, Submodule.mem_bot] at this
     rw [this, LinearMap.zero_apply]
