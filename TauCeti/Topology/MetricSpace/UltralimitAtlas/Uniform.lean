@@ -79,7 +79,8 @@ theorem continuousOn_proj_comp_of_eventually_dist_le (p : X → A.carrier) {s : 
   intro x hx
   refine A.tendsto_proj_comp fun ε hε ↦ ?_
   obtain ⟨δ, hδ, hmul⟩ := exists_pos_mul_lt hε (max C 0)
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hδ)] with y hy hnear
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hδ)]
+    with y hy hnear
   filter_upwards [h x hx y hy] with i hi
   exact hi.trans_lt (((mul_le_mul_of_nonneg_right (le_max_left C 0) dist_nonneg).trans
     (mul_le_mul_of_nonneg_left (mem_ball.1 hnear).le (le_max_right C 0))).trans_lt hmul)
