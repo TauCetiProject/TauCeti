@@ -166,6 +166,19 @@ theorem familyBound_le_of_forall_mem_closedAbsConvexHull [IsProbabilityMeasure �
     insert_subset (habs.1.zero_mem ((hS.image _).mono hsub)) hsub
   exact closedAbsConvexHull_min hzero habs (isClosed_setOf_lawNorm_update_le y j M) (hT F hF x)
 
+/-- For a field-symmetric probability law and `1 ≤ p`, adjoining the zero operator to a family
+does not change its bound. -/
+@[simp]
+theorem familyBound_insert_zero [IsProbabilityMeasure ν] (hν : SymmetricLaw 𝕜 id ν)
+    (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (insert 0 S) = familyBound ν p q S := by
+  refine le_antisymm (familyBound_le_of_forall_mem_closedAbsConvexHull hν hp fun F hF x ↦ ?_)
+    (familyBound_mono (Set.subset_insert 0 S))
+  refine subset_closedAbsConvexHull ?_
+  rcases hF with rfl | hF
+  · exact Set.mem_insert _ _
+  · exact Set.mem_insert_of_mem _ ⟨F, hF, rfl⟩
+
 /-- **Scalar test.** For a field-symmetric probability law `ν` and `1 ≤ p`, if every continuous
 linear functional `f` satisfies `‖f (F x)‖ₑ ≤ ⨆ G ∈ S, ‖f (G x)‖ₑ` for all `F ∈ T` and all inputs
 `x`, then the bound of `T` is at most that of `S`. -/

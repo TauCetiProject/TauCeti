@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
+public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -62,6 +64,34 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by
   simp [doubleNorm_def]
 
+section Normed
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Scaling an array scales its double random norm by the norm of the scalar. -/
+@[simp]
+theorem doubleNorm_smul (c : 𝕜) (x : ι × κ → F) :
+    doubleNorm ν s (c • x) = ‖c‖ₑ * doubleNorm ν s x := by
+  have h : (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • (c • x) (i, j)) =
+      c • fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j) := by
+    ext z
+    simp [Finset.smul_sum, smul_comm c]
+  rw [doubleNorm_def, doubleNorm_def, h, eLpNorm_const_smul]
+
+end Normed
+
+/-- The double random norm satisfies the triangle inequality at moments at least one. -/
+theorem doubleNorm_add_le (hs : 1 ≤ s) (x y : ι × κ → E) :
+    doubleNorm ν s (x + y) ≤ doubleNorm ν s x + doubleNorm ν s y := by
+  simp_rw [doubleNorm_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  exact eLpNorm_add_le hs
+
+/-- The double random norm of a finite sum of arrays is at most the sum of their double random
+norms, at moments at least one. -/
+theorem doubleNorm_sum_le {α : Type*} (hs : 1 ≤ s) (t : Finset α) (x : α → ι × κ → E) :
+    doubleNorm ν s (∑ a ∈ t, x a) ≤ ∑ a ∈ t, doubleNorm ν s (x a) :=
+  Finset.le_sum_of_subadditive _ doubleNorm_zero.le (doubleNorm_add_le hs) t x
+
 section Bounded
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
@@ -106,6 +136,50 @@ theorem doubleNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
 theorem doubleNorm_ne_top_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (x : ι × κ → E) :
     doubleNorm ν s x ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.ofReal_ne_top (doubleNorm_le_sum_norm_of_ae_norm_le_one hν x)
+
+omit [IsProbabilityMeasure ν] in
+/-- **Conditioning on the column coefficients.** The double random norm of an array is the
+`Lˢ` norm, in the column coefficients `ε'`, of the random norm of the tuple of row sums
+`i ↦ ∑ j, ε'ⱼ • x (i, j)`. This holds at every exponent, including infinity. -/
+theorem doubleNorm_eq_eLpNorm_lawNorm [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s x = eLpNorm (fun w : κ → 𝕜 ↦ lawNorm ν s (fun i ↦ ∑ j, w j • x (i, j))) s
+      (Measure.pi fun _ : κ ↦ ν) := by
+  rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+  simp_rw [lawNorm_def, Finset.smul_sum, smul_smul]
+
+omit [IsProbabilityMeasure ν] in
+/-- The random norm of the tuple of row sums `i ↦ ∑ j, ε'ⱼ • x (i, j)` depends measurably on
+the column coefficients `ε'`. -/
+theorem measurable_lawNorm_sum_smul [SigmaFinite ν] (x : ι × κ → E) :
+    Measurable fun w : κ → 𝕜 ↦ lawNorm ν s (fun i ↦ ∑ j, w j • x (i, j)) := by
+  have hf : Measurable fun zw : (κ → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • ∑ j, zw.1 j • x (i, j)‖ₑ :=
+    (by fun_prop : Continuous fun zw : (κ → 𝕜) × (ι → 𝕜) ↦
+      ‖∑ i, zw.2 i • ∑ j, zw.1 j • x (i, j)‖ₑ).measurable
+  convert hf.eLpNorm_prod_right (p := s) (ν := Measure.pi fun _ : ι ↦ ν) using 1
+  funext w
+  rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+
+omit [IsProbabilityMeasure ν] in
+/-- Changing the signs of some rows and columns of an array does not change its double random
+norm, for a σ-finite coefficient law invariant under negation, at every exponent. -/
+@[simp]
+theorem doubleNorm_units_smul [BorelSpace 𝕜] [SigmaFinite ν] [ν.IsNegInvariant] (ε : ι → ℤˣ)
+    (δ : κ → ℤˣ) (x : ι × κ → E) :
+    doubleNorm ν s (fun ij ↦ (ε ij.1 * δ ij.2) • x ij) = doubleNorm ν s x := by
+  have hcomp := eLpNorm_comp_measurePreserving (p := s)
+    (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) x).aestronglyMeasurable
+    ((measurePreserving_pi_units_smul (ν := ν) ε).prod
+      (measurePreserving_pi_units_smul (ν := ν) δ))
+  rw [doubleNorm_def, doubleNorm_def, ← hcomp]
+  congr 1
+  ext z
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [Prod.map_fst, Prod.map_snd, Units.smul_def,
+    ← Int.cast_smul_eq_zsmul 𝕜, smul_smul, smul_eq_mul]
+  congr 1
+  push_cast
+  ring
 
 end Bounded
 
