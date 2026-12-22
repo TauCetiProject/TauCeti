@@ -353,7 +353,7 @@ theorem lipschitzSmoothWith_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E]
     LipschitzSmoothWith ℝ ‖a‖₊ fun x : E ↦ a / 2 * ‖x‖ ^ 2 + c := by
   have hA : ‖a • ContinuousLinearMap.id ℝ E‖₊ ≤ ‖a‖₊ :=
     (nnNorm_smul_le a _).trans <| mul_le_of_le_one_right (by positivity) <|
-      NNReal.coe_le_coe.1 (ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := E))
+      ContinuousLinearMap.nnNorm_id_le
   have h := (((a • ContinuousLinearMap.id ℝ E).lipschitzSmoothWith_inner_self_div_two).mono
     hA).add (lipschitzSmoothWith_const (𝕜 := ℝ) (F := E) c)
   rw [add_zero] at h

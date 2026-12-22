@@ -54,9 +54,7 @@ theorem gradientStep_mul_norm_sq_add (K c η : ℝ) (x : E) :
 `(1 - η * K) ^ k • x₀`. -/
 theorem gradientDescent_mul_norm_sq_add (K c η : ℝ) (x₀ : E) (k : ℕ) :
     gradientDescent (fun x : E ↦ K / 2 * ‖x‖ ^ 2 + c) η x₀ k = (1 - η * K) ^ k • x₀ := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [gradientDescent_succ, ih, gradientStep_mul_norm_sq_add, smul_smul, pow_succ']
+  rw [gradientDescent_def, funext (gradientStep_mul_norm_sq_add K c η), smul_iterate_apply]
 
 /-! ### The step `1 / K` -/
 
@@ -127,8 +125,8 @@ example {K : ℝ} (hK : K ≠ 0) (c : ℝ) {x₀ : E} (hx₀ : x₀ ≠ 0) :
   have hnorm (k : ℕ) : ‖∇ f (gradientDescent f (2 / K) x₀ k)‖ = |K| * ‖x₀‖ := by
     simp only [f, gradientDescent_mul_norm_sq_add, gradient_mul_norm_sq_add, div_mul_cancel₀ _ hK]
     norm_num [norm_smul]
-  have h' := (continuous_norm.tendsto _).comp h
-  simp only [Function.comp_def, hnorm, norm_zero] at h'
+  have h' := h.norm
+  simp only [hnorm, norm_zero] at h'
   exact mul_ne_zero (abs_ne_zero.2 hK) (norm_ne_zero_iff.2 hx₀) (tendsto_const_nhds_iff.1 h')
 
 /-! ### The cosine -/
