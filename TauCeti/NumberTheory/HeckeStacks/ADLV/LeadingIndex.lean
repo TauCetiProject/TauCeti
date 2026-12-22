@@ -23,8 +23,10 @@ least `i + h * v(x i)`, with `v π = 1`. We use indices starting at zero. The sh
 is the linear standard block of exponent one. The superbasic operator applies the field
 Frobenius **once** and then shifts by `m` places.
 
-For a nonzero finitely generated submodule over integral scalars stable under this operator,
-`Submodule.isSemiModule_leadingIndices` gives Viehmann's semi-module of leading indices.
+For a nonzero submodule stable under this operator, `Submodule.isSemiModule_leadingIndices`
+gives Viehmann's semi-module of leading indices provided they are bounded below.
+`Submodule.FG.bddBelow_leadingIndices` supplies this bound for finitely generated submodules
+over integral scalars.
 The stability hypothesis is the lattice inclusion for nonnegative Hodge entries. Neither
 coprimality nor a choice of determinant component is needed for this construction.
 
@@ -62,6 +64,35 @@ theorem le_leadingIndex_iff {a : WithTop ℤ} {x : Fin h → L} :
     a ≤ v.leadingIndex x ↔ ∀ i, a ≤ h • v (x i) + (i.val : WithTop ℤ) := by
   simp [leadingIndex_def]
 
+/-- Each coordinate gives an upper bound for the leading index. -/
+theorem leadingIndex_le (x : Fin h → L) (i : Fin h) :
+    v.leadingIndex x ≤ h • v (x i) + (i.val : WithTop ℤ) :=
+  v.le_leadingIndex_iff.mp le_rfl i
+
+/-- A finite leading index `a` is attained at the coordinate of residue `a % h`. -/
+theorem exists_leadingIndex_eq {x : Fin h → L} {a : ℤ} (hx : v.leadingIndex x = a) :
+    ∃ i : Fin h, (i.val : ℤ) = a % h ∧ (a : WithTop ℤ) = h • v (x i) + i.val := by
+  have hle := hx.le
+  rw [leadingIndex_def, Finset.inf_le_iff (WithTop.coe_lt_top a)] at hle
+  obtain ⟨i, _, hi⟩ := hle
+  have he := (hx.ge.trans (v.leadingIndex_le x i)).antisymm hi
+  refine ⟨i, ?_, he⟩
+  cases hv : v (x i) with
+  | top => simp [hv, WithTop.nsmul_top_of_ne_zero i.pos.ne'] at he
+  | coe b =>
+    rw [hv, ← WithTop.coe_nsmul, ← WithTop.coe_natCast, ← WithTop.coe_add,
+      WithTop.coe_eq_coe, nsmul_eq_mul, add_comm] at he
+    rw [he, Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
+
+/-- A vector supported at a single coordinate has that coordinate's weighted index. -/
+@[simp] theorem leadingIndex_single (i : Fin h) (c : L) :
+    v.leadingIndex (Pi.single i c) = h • v c + (i.val : WithTop ℤ) := by
+  refine le_antisymm ?_ (v.le_leadingIndex_iff.mpr fun j => ?_)
+  · simpa using v.leadingIndex_le (Pi.single i c) i
+  · by_cases hj : j = i
+    · simp [hj]
+    · simp [Pi.single_eq_of_ne hj, WithTop.nsmul_top_of_ne_zero i.pos.ne']
+
 @[simp] theorem leadingIndex_eq_top_iff {x : Fin h → L} : v.leadingIndex x = ⊤ ↔ x = 0 := by
   rw [leadingIndex_def, Finset.inf_eq_top_iff, funext_iff]
   simp only [Finset.mem_univ, forall_const, Pi.zero_apply]
@@ -79,9 +110,9 @@ theorem min_le_leadingIndex_add (x y : Fin h → L) :
   refine v.le_leadingIndex_iff.mpr fun i => ?_
   rw [Pi.add_apply]
   rcases v.map_add' (x i) (y i) with hx | hy
-  · exact (min_le_left ..).trans ((v.le_leadingIndex_iff.mp le_rfl i).trans
+  · exact (min_le_left ..).trans ((v.leadingIndex_le x i).trans
       (add_le_add_left (nsmul_le_nsmul_right hx h) _))
-  · exact (min_le_right ..).trans ((v.le_leadingIndex_iff.mp le_rfl i).trans
+  · exact (min_le_right ..).trans ((v.leadingIndex_le y i).trans
       (add_le_add_left (nsmul_le_nsmul_right hy h) _))
 
 /-- Scalar multiplication translates the leading index by `h` times the valuation. -/
@@ -161,7 +192,8 @@ variable {R : Type*} [CommSemiring R] [Algebra R L] {M : Submodule R (Fin h → 
 def leadingIndices (M : Submodule R (Fin h → L)) (v : AddValuation L (WithTop ℤ)) : Set ℤ :=
   {a | ∃ x ∈ M, v.leadingIndex x = a}
 
-theorem mem_leadingIndices_iff : a ∈ M.leadingIndices v ↔ ∃ x ∈ M, v.leadingIndex x = a :=
+@[simp] theorem mem_leadingIndices_iff :
+    a ∈ M.leadingIndices v ↔ ∃ x ∈ M, v.leadingIndex x = a :=
   Iff.rfl
 
 /-- A submodule has a finite leading index exactly when it is nonzero. -/
@@ -193,15 +225,14 @@ theorem FG.bddBelow_leadingIndices (hM : M.FG) (hR : ∀ c : R, 0 ≤ v (algebra
     rw [← IsScalarTower.algebraMap_smul L c x, v.leadingIndex_smul]
     exact hx.trans (le_add_of_nonneg_right (nsmul_nonneg (hR c) _))
 
-/-- The leading indices of a nonzero finitely generated submodule over integral scalars,
-stable under the superbasic Frobenius, form a semi-module for `m` and `h`. -/
+/-- If a nonzero submodule is stable under the superbasic Frobenius and its leading
+indices are bounded below, they form a semi-module for `m` and `h`. -/
 theorem isSemiModule_leadingIndices {π : R} (hπ : v (algebraMap R L π) = 1)
-    (hσ : ∀ c, v (σ c) = v c) (hR : ∀ c : R, 0 ≤ v (algebraMap R L c))
-    (hM : M.FG) (hne : M ≠ ⊥)
+    (hσ : ∀ c, v (σ c) = v c) (hbdd : BddBelow (M.leadingIndices v)) (hne : M ≠ ⊥)
     (hF : Set.MapsTo (superbasicFrobenius σ (algebraMap R L π) m h) M M) :
     IsSemiModule m h (M.leadingIndices v) where
   nonempty := leadingIndices_nonempty_iff.mpr hne
-  bddBelow := hM.bddBelow_leadingIndices hR
+  bddBelow := hbdd
   add_m_mem := by
     rintro a ⟨x, hx, he⟩
     exact ⟨_, hF hx, by simp [v.leadingIndex_superbasicFrobenius hπ hσ, he]⟩
@@ -236,10 +267,7 @@ private theorem le_semiModuleJump_of_superbasicFrobenius_mem {x : Fin h → L}
     (hx : v.leadingIndex x = a)
     (hdiv : superbasicFrobenius σ (algebraMap R L π) m h x ∈ π ^ n • M) :
     n ≤ semiModuleJump m h (M.leadingIndices v) a := by
-  have hh : 0 < h := by
-    by_contra! hz
-    have hx0 : x = 0 := funext fun i => (not_lt_of_ge hz i.pos).elim
-    simp [hx0] at hx
+  obtain ⟨i, -, -⟩ := v.exists_leadingIndex_eq hx
   obtain ⟨y, hy, he⟩ := (mem_smul_pointwise_iff_exists ..).mp hdiv
   -- Compare the indices of `π^n y` and `bσ(x)` to recover the index of the quotient `y`.
   have hind := congrArg v.leadingIndex he
@@ -252,7 +280,7 @@ private theorem le_semiModuleJump_of_superbasicFrobenius_mem {x : Fin h → L}
   have hmem : a + m - n * h ∈ M.leadingIndices v := by
     refine ⟨y, hy, (WithTop.add_right_inj (WithTop.coe_ne_top (a := (n : ℤ) * h))).mp ?_⟩
     rw [hind, ← WithTop.coe_add, sub_add_cancel, WithTop.coe_add, WithTop.coe_natCast]
-  exact (isGreatest_semiModuleJump hh hbdd ⟨n, hmem⟩).2 hmem
+  exact (isGreatest_semiModuleJump i.pos hbdd ⟨n, hmem⟩).2 hmem
 
 /-- Frobenius divisibility cannot exceed the jump of the leading-index set. -/
 theorem superbasicPhi_le_semiModuleJump (a : ℤ) (m : ℕ) :
@@ -300,8 +328,8 @@ theorem coe_le_superbasicPhi_iff : (n : WithBot ℕ) ≤ M.superbasicPhi v σ π
     obtain ⟨x, hx, hi, _⟩ := (coe_le_superbasicPhi_iff hπ hσ hbdd).mp hk.le
     exact ha ⟨x, hx, hi⟩
 
-/-- If Frobenius fixes the uniformizer, multiplying a witness by it gains one level
-of divisibility and translates the leading index by `h`. -/
+/-- If `σ` fixes the uniformizer, then `φ_M(a) + 1 ≤ φ_M(a + h)`: Frobenius divisibility
+grows by at least one under translation by `h`. -/
 theorem superbasicPhi_add_one_le (hfix : σ (algebraMap R L π) = algebraMap R L π)
     (a : ℤ) (m : ℕ) :
     M.superbasicPhi v σ π m a + 1 ≤ M.superbasicPhi v σ π m (a + h) := by
