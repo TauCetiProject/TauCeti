@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth.RealPla
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Complex
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.OrthogonalRows
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthonormalColumns
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Common bounds at the complex place
@@ -78,20 +78,19 @@ private theorem norm_star_dotProduct_splitGram_mulVec_le (u v : BesselIndex ϱ �
 private theorem inv_volume_le_of_closedBall_subset {W : Set ℂ} {r : ℝ} (hr : 0 < r)
     (hW : Metric.closedBall 0 (√r / 2) ⊆ W) : (volume W)⁻¹ ≤ (ENNReal.ofReal (r / 36))⁻¹ := by
   refine ENNReal.inv_le_inv.2 (le_trans ?_ (measure_mono hW))
-  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow (by positivity), div_pow,
-    Real.sq_sqrt hr.le, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [← ofReal_measureReal measure_closedBall_lt_top.ne,
+    Complex.volume_real_closedBall 0 (by positivity), div_pow, Real.sq_sqrt hr.le]
   exact ENNReal.ofReal_le_ofReal (by nlinarith [Real.pi_gt_three])
 
 /-- A subset of the disc of radius `2 / √r` has area at most `36 / r`. -/
 private theorem volume_le_of_subset_closedBall {W : Set ℂ} {r : ℝ} (hr : 0 < r)
     (hW : W ⊆ Metric.closedBall 0 (2 / √r)) : volume W ≤ (ENNReal.ofReal (r / 36))⁻¹ := by
   refine (measure_mono hW).trans ?_
-  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow (by positivity), div_pow,
-    Real.sq_sqrt hr.le, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_inv_of_pos (by positivity), inv_div]
+  rw [← ofReal_measureReal measure_closedBall_lt_top.ne,
+    Complex.volume_real_closedBall 0 (by positivity), div_pow, Real.sq_sqrt hr.le,
+    ← ENNReal.ofReal_inv_of_pos (by positivity), inv_div]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [div_mul_eq_mul_div]
+  rw [← mul_div_assoc]
   gcongr
   linarith [Real.pi_le_four]
 
@@ -271,10 +270,10 @@ private theorem closedBall_subset_image_commonVectors
 
 /-- **Common bounds at the complex place.** Let the close pairs of `F` be the pairs with
 `|ω₁|² + |ω₂|² < 1`, let the level have modulus at least `1`, and let size `j` mean modulus at most
-`L ^ j`, where `L` is at least the dimension of `X'`. If this dimension is at least
-`3 (ϱ + 1) + 1 + m`, then for points `g`, `g z` and at most `ϱ + 1` linear forms on `X'` there is a
-common bound, with loss `L ^ 2`, for the vectors of `X'` killed by the forms and short from `g` and
-`g z`. -/
+`L ^ j`, where `L` is at least the dimension of `X'`. If `m ≤ 9 (ϱ + 1)` and this dimension is at
+least `3 (ϱ + 1) + 1 + m`, then for points `g`, `g z` and at most `ϱ + 1` linear forms on `X'` there
+is a common bound, with loss `L ^ 2`, for the vectors of `X'` killed by the forms and short from `g`
+and `g z`. -/
 theorem exists_isCommonBound_complex
     (hF : F.closePairs = euclideanClosePairs (BesselIndex ϱ κ) ℂ) (hlevel : 1 ≤ ‖(F.level : ℂ)‖)
     {S : GramSize J} {L : ℝ≥0} (hS : ∀ j, S.ofSize j = {c : ℂ | ‖c‖ ≤ L ^ j})
