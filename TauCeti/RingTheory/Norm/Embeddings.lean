@@ -20,7 +20,7 @@ restrict to `σ` (`RingHom.apply_norm_eq_finprod_comp_algebraMap_eq`). There are
 such `τ`, although there may be infinitely many embeddings `L →+* E`. This is Mathlib's
 `Algebra.norm_eq_prod_embeddings` with the `K`-algebra structure on `E` given by `σ`, stated for
 ring embeddings; it computes norm pullbacks of monomials in the embeddings. Its product over a
-set of embeddings `σ` is `RingHom.finprod_mem_apply_norm_eq`.
+set of embeddings `σ` is `Set.finprod_mem_ringHom_apply_norm_eq`.
 
 The field `E` need not be algebraically closed: it suffices that it receives `[L : K]` embeddings
 of `L` over `K`, which forces `L / K` to be separable, as a coefficient field containing the
@@ -61,41 +61,45 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
       right_inv _ := rfl }
   exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
 
+end RingHom
+
+namespace Set
+
 /-- **Products of images of a norm.** For a finite separable `L / K` and a set `S` of embeddings of
 `K` into an algebraically closed field, `∏_{σ ∈ S} σ (N_{L/K} x)` is the product of `τ x` over the
 embeddings `τ` of `L` whose restriction to `K` lies in `S`. If `S` is infinite, both sides are the
 junk value `1`. -/
-theorem finprod_mem_apply_norm_eq {K L E : Type*} [Field K] [Field L] [Field E]
+theorem finprod_mem_ringHom_apply_norm_eq {K L E : Type*} [Field K] [Field L] [Field E]
     [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L] [IsAlgClosed E]
     (S : Set (K →+* E)) (x : L) :
     ∏ᶠ σ ∈ S, σ (Algebra.norm K x) =
       ∏ᶠ (τ : L →+* E) (_ : τ.comp (algebraMap K L) ∈ S), τ x := by
   by_cases hS : S.Finite
   case neg =>
-    rw [finprod_mem_apply_eq_one_of_infinite hS]
-    refine (finprod_mem_apply_eq_one_of_infinite
+    rw [Infinite.finprod_mem_ringHom_apply_eq_one hS]
+    refine (Infinite.finprod_mem_ringHom_apply_eq_one
       (S := {τ : L →+* E | τ.comp (algebraMap K L) ∈ S}) (fun h ↦ hS ?_) x).symm
     -- Every `σ ∈ S` extends to `L`.
     refine (h.image fun τ ↦ τ.comp (algebraMap K L)).subset fun σ hσ ↦ ?_
     let _ := σ.toAlgebra
     have e : ((IsAlgClosed.lift : L →ₐ[K] E) : L →+* E).comp (algebraMap K L) = σ :=
       RingHom.ext fun k ↦ (IsAlgClosed.lift : L →ₐ[K] E).commutes k
-    exact ⟨_, by rwa [Set.mem_ofPred_eq, e], e⟩
+    exact ⟨_, by rwa [mem_ofPred_eq, e], e⟩
   have hfin (σ : K →+* E) : {τ : L →+* E | τ.comp (algebraMap K L) = σ}.Finite := by
     let _ := σ.toAlgebra
-    refine (Set.finite_range fun φ : L →ₐ[K] E ↦ (φ : L →+* E)).subset fun τ hτ ↦ ?_
+    refine (finite_range fun φ : L →ₐ[K] E ↦ (φ : L →+* E)).subset fun τ hτ ↦ ?_
     exact ⟨{ τ with commutes' k := congr($hτ k) }, rfl⟩
   have hdisj : S.PairwiseDisjoint fun σ ↦ {τ : L →+* E | τ.comp (algebraMap K L) = σ} :=
-    fun σ _ σ' _ hne ↦ Set.disjoint_left.mpr fun τ h h' ↦ hne (h.symm.trans h')
+    fun σ _ σ' _ hne ↦ disjoint_left.mpr fun τ h h' ↦ hne (h.symm.trans h')
   calc
     _ = ∏ᶠ σ ∈ S, ∏ᶠ τ ∈ {τ : L →+* E | τ.comp (algebraMap K L) = σ}, τ x :=
-      finprod_mem_congr rfl fun σ _ ↦ apply_norm_eq_finprod_comp_algebraMap_eq σ x
+      finprod_mem_congr rfl fun σ _ ↦ σ.apply_norm_eq_finprod_comp_algebraMap_eq x
     _ = ∏ᶠ τ ∈ ⋃ σ ∈ S, {τ : L →+* E | τ.comp (algebraMap K L) = σ}, τ x :=
       (finprod_mem_biUnion hdisj hS fun σ _ ↦ hfin σ).symm
     _ = _ := finprod_mem_congr (t := {τ : L →+* E | τ.comp (algebraMap K L) ∈ S})
       (by ext τ; simp) fun _ _ ↦ rfl
 
-end RingHom
+end Set
 
 namespace Algebra
 

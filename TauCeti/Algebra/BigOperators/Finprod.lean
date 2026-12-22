@@ -128,8 +128,8 @@ infinite.
   `∑ᶠ x ∈ s, g (f x)`) equals `(m.map g).prod` (or `(m.map g).sum`) for some multiset `m`.
 * `Set.finprod_mem_const` and `Set.finsum_mem_const`: the product of a constant `c` over any set
   `s` is `c ^ s.ncard`, and the sum is `s.ncard • c`.
-* `RingHom.finprod_mem_apply_eq_one_of_infinite`: the product of `σ x` over an infinite set of ring
-  homomorphisms `σ` out of a division ring is the junk value `1`.
+* `Set.Infinite.finprod_mem_ringHom_apply_eq_one`: the product of `σ x` over an infinite set of
+  ring homomorphisms `σ` out of a division ring is the junk value `1`.
 -/
 
 public section
@@ -691,15 +691,15 @@ theorem finprod_mem_const {α M : Type*} [CommMonoid M] (s : Set α) (c : M) :
 
 end Set
 
-namespace RingHom
+namespace Set.Infinite
 
 /-- The product of `σ x` over an infinite set of ring homomorphisms `σ` out of a division ring is
 the junk value `1`: for `x ≠ 1` every factor differs from `1`. -/
-theorem finprod_mem_apply_eq_one_of_infinite {K R : Type*} [DivisionRing K] [CommSemiring R]
+theorem finprod_mem_ringHom_apply_eq_one {K R : Type*} [DivisionRing K] [CommSemiring R]
     [Nontrivial R] {S : Set (K →+* R)} (hS : S.Infinite) (x : K) : ∏ᶠ σ ∈ S, σ x = 1 := by
   rcases eq_or_ne x 1 with rfl | hx
   · simp
   refine finprod_mem_eq_one_of_infinite fun h ↦ hS (h.subset fun σ hσ ↦ ⟨hσ, ?_⟩)
   rwa [Function.mem_mulSupport, map_ne_one_iff σ σ.injective]
 
-end RingHom
+end Set.Infinite

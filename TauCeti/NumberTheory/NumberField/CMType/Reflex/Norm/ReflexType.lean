@@ -111,7 +111,7 @@ private theorem exists_apply_reflexNorm_pow_eq (Φ : CMType E) (τ : E →+* ℂ
   have h := apply_reflexNorm_eq_finprod_of_fieldRange_le Φ τ hk (algebraMap Φ.reflexField k x)
   rw [reflexNorm_apply_eq_reflexNorm_norm, Algebra.norm_algebraMap, map_pow, map_pow] at h
   have h' : ∏ᶠ ψ ∈ Φ.reflexType τ, ψ (Algebra.norm Φ.reflexField (algebraMap _ k x)) = _ :=
-    RingHom.finprod_mem_apply_norm_eq (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)) _
+    Set.finprod_mem_ringHom_apply_norm_eq (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)) _
   simp only [Algebra.norm_algebraMap, map_pow] at h'
   exact (h.trans h'.symm).trans ((powMonoidHom _).map_finprod_mem _ hfin).symm
 
@@ -163,6 +163,6 @@ theorem apply_reflexNorm_eq_finprod_comp_mem_reflexType (Φ : CMType E) (τ : E 
   have : IsScalarTower ℚ Φ.reflexField k := .of_algebraMap_eq fun _ ↦ rfl
   have : FiniteDimensional Φ.reflexField k := .right ℚ _ _
   rw [reflexNorm_apply_eq_reflexNorm_norm, apply_reflexNorm_eq_finprod_mem_reflexType]
-  exact RingHom.finprod_mem_apply_norm_eq (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)) a
+  exact Set.finprod_mem_ringHom_apply_norm_eq (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)) a
 
 end TauCeti.CMType
