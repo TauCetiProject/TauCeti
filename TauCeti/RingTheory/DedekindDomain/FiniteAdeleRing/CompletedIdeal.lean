@@ -334,7 +334,6 @@ theorem cardQuot_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
 
 variable (K) in
 /-- For `N ≠ ⊥`, the quotient `Ô ⧸ NÔ` has `Ideal.absNorm N` elements. -/
-@[simp]
 theorem natCard_quotient_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     Nat.card (integralAdeles R K ⧸ completedIdeal K N) = Ideal.absNorm N := by
   rw [← Submodule.cardQuot_apply, cardQuot_completedIdeal K hN, Ideal.absNorm_of_ne_bot hN]
