@@ -78,11 +78,10 @@ variable {n m X S : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq 
 `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. The weights of `l` are at most `-B` in these rows,
 and the real part of the phase, a difference of weighted traces, is zero. -/
 theorem frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le
-    (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 1 ≤ B) (s : S) :
+    (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) (s : S) :
     ‖(subOnePair j s).1.submatrix (e ∘ .inr) id‖ ^ 2 ≤
       6 * (‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
         ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2) := by
-  have hB₀ : 0 < B := zero_lt_one.trans_le hB
   -- the indicator function of the rows off `X`
   let v : n → ℝ := fun i ↦ (e.symm i).elim 0 1
   have h_rows : ‖diagonal (fun i ↦ (RCLike.ofReal (v i) : ℂ)) * (((j s).1 : GL n ℂ).val - 1)‖ ^ 2 =
@@ -99,7 +98,7 @@ theorem frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le
         linarith)
     (fun i _ _ ↦ by
       obtain ⟨x | a, rfl⟩ := e.surjective i
-      · simp [h.weight_inl, hB₀.le]
+      · simp [h.weight_inl, hB.le]
       · linarith [(h.weight_inr_mem_Icc a).1])
   have h_snd := mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le η
     (mem_unitaryGroupOf_iff.1 (j s).2.property) 0 (3 * B) 0 (fun i ↦ (lowestKType η k i : ℝ))
@@ -115,13 +114,13 @@ theorem frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le
   rw [h_rows, h_neg] at h_fst
   simp only [RCLike.ofReal_intCast, RCLike.re_eq_complex_re, zero_mul, zero_add] at h_snd
   simp only [subOnePair_fst, subOnePair_snd] at h_phase h_fst ⊢
-  exact le_of_mul_le_mul_left (by linarith) hB₀
+  exact le_of_mul_le_mul_left (by linarith) hB
 
 /-- **Columns off `X`.** For `(g, g') = j s` with noncompact parts `y`, `y'`, the columns of `g - 1`
 off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. They are, up to signs, the conjugates of the
 rows of `g⁻¹ - 1`. -/
 theorem frobenius_norm_subOnePair_fst_submatrix_id_inr_sq_le
-    (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 1 ≤ B) (s : S) :
+    (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) (s : S) :
     ‖(subOnePair j s).1.submatrix id (e ∘ .inr)‖ ^ 2 ≤
       6 * (‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
         ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2) := by
@@ -171,7 +170,7 @@ theorem frobenius_norm_subOnePair_snd_sq (h : IsLaplaceDatum ε l η k j τ B e 
 
 /-- If the noncompact parts at `t` satisfy `‖y‖² + ‖y'‖² ≤ r²` and the block of `g - 1` on `X` has
 norm at most `r`, then both components of `j t - 1` have norm at most `4 r`. -/
-private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 1 ≤ B)
+private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B)
     {r : ℝ} (hr : 0 ≤ r) {t : S} (ht : ‖noncompactPart ε ((j t).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j t).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2)
     (h_block : ‖(subOnePair j t).1.submatrix (e ∘ .inl) (e ∘ .inl)‖ ≤ r) :
@@ -187,11 +186,11 @@ private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ 
       sq_nonneg ‖noncompactPart ε ((j t).1 : GL n ℂ).val‖]
   constructor <;> refine le_of_sq_le_sq ?_ (by positivity) <;> nlinarith [sq_nonneg r]
 
-/-- **Localization.** Let `1 ≤ B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the
+/-- **Localization.** Let `0 < B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the
 components of `j s` satisfy `‖y‖² + ‖y'‖² ≤ r²`. There are a unitary `u` on `ℂ^X` and an element
 `s₀` of phase `0` over the diagonal copy of `u`, such that both components of `j (s₀ s) - 1` have
 Frobenius norm at most `4 r`. -/
-theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 1 ≤ B) {r : ℝ}
+theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) {r : ℝ}
     (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S} (hs : ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2) :
     ∃ u ∈ unitaryGroup X ℂ, ∃ s₀ : S,
@@ -248,10 +247,10 @@ theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
     simpa only [subOnePair_fst, map_mul, Prod.fst_mul, Subgroup.coe_mul, Units.val_mul, h_eq] using
       h_near.trans h_gram
 
-/-- Let `1 ≤ B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the components of
+/-- Let `0 < B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the components of
 `j s` satisfy `‖y‖² + ‖y'‖² ≤ r²`. Some `t` has the same phase as `s`, and both components of
 `j t - 1` have Frobenius norm at most `4 r`. -/
-theorem exists_phase_eq_and_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 1 ≤ B)
+theorem exists_phase_eq_and_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B)
     {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S}
     (hs : ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2) :
