@@ -100,14 +100,18 @@ theorem isTotallyReal_or_isCMField_of_isCyclotomicExtension (S : Set ℕ) (K L :
   | mul y z _ _ hy hz => simp only [map_mul, hy, hz]
 
 open IntermediateField in
-/-- **A fixed field containing the products of complex conjugations is CM.** Let `E` be a CM field
+/-- **The fixed field of a subgroup containing every product of two complex conjugations is CM.**
+Let `E` be a CM field
 in a normal extension `Ω` of `ℚ`. If a subgroup `H` of `Gal(Ω/E)` contains every product `c₁ c₂`
 of two complex conjugations of `Ω`, then the fixed field of `H` is CM. -/
-theorem isCMField_fixedField {E Ω : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E]
-    [IsCMField E] [Field Ω] [CharZero Ω] [Normal ℚ Ω] [Algebra E Ω] {H : Subgroup (Ω ≃ₐ[E] Ω)}
+theorem isCMField_fixedField {E Ω : Type*} [Field E] [CharZero E] [IsCMField E] [Field Ω]
+    [CharZero Ω] [Normal ℚ Ω] [Algebra E Ω] {H : Subgroup (Ω ≃ₐ[E] Ω)}
     (hH : ∀ c₁ ∈ complexConjugations Ω, ∀ c₂ ∈ complexConjugations Ω, ∀ g : Ω ≃ₐ[E] Ω,
       (∀ x, g x = c₁ (c₂ x)) → g ∈ H) :
     IsCMField (fixedField H) := by
+  -- `E` embeds into `Ω`, which is algebraic over `ℚ`.
+  have : Algebra.IsIntegral ℚ E :=
+    .of_injective (IsScalarTower.toAlgHom ℚ E Ω) (algebraMap E Ω).injective
   have : IsTotallyComplex (fixedField H) := isTotallyComplex_of_algebra E _
   have : Algebra.IsIntegral ℚ (fixedField H) :=
     .of_injective (IsScalarTower.toAlgHom ℚ (fixedField H) Ω) (fixedField H).val.injective

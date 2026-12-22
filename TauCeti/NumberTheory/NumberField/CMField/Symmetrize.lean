@@ -19,9 +19,12 @@ complex conjugation of `E`, for instance a complex conjugation of `Ω`. Conjugat
 `χ^{sym}(g) = χ(g) χ(g^c)`. It does not depend on the choice of `c`. When `Ω` is normal over `ℚ`,
 the field `E_χ ⊂ Ω` fixed by the kernel of `χ^{sym}` is CM: for complex conjugations `c₁`, `c₂`
 of `Ω`, the element `g = c₁ c₂` of `Gal(Ω/E)` satisfies `g g^{c₂} = 1`, so `χ^{sym}(g) = 1`.
-If `χ` has open kernel, the degree `[E_χ : E]` is the order of the image of `χ^{sym}`; if
-moreover `χ^p = 1` for a prime `p`, `χ^{sym} ≠ 1` and `C` has exactly `p` elements killed by `p`
-(as `ℂˣ` has), then `[E_χ : E] = p`.
+If `Ω / E` is Galois and `χ` has open kernel, the degree `[E_χ : E]` is the order of the image of
+`χ^{sym}`; if moreover `χ^p = 1` for a prime `p`, `χ^{sym} ≠ 1` and `C` has exactly `p` elements
+killed by `p` (as `ℂˣ` has), then `[E_χ : E] = p`. Both are the case `ψ = χ^{sym}` of the
+corresponding statements for any character `ψ` with open kernel
+(`IntermediateField.finrank_fixedField_ker_of_isOpen`,
+`IntermediateField.finrank_fixedField_ker_eq_prime`).
 
 ## Main definitions
 
@@ -38,9 +41,10 @@ moreover `χ^p = 1` for a prime `p`, `χ^{sym} ≠ 1` and `C` has exactly `p` el
 * `TauCeti.NumberField.isCMField_fixedField_ker_symmetrize`: the field fixed by the kernel of
   `χ^{sym}` is CM.
 * `TauCeti.NumberField.isOpen_ker_symmetrize`: the kernel of `χ^{sym}` is open when that of `χ` is.
-* `TauCeti.NumberField.finrank_fixedField_ker_symmetrize`: its fixed field has degree the order of
-  the image of `χ^{sym}`, and `TauCeti.NumberField.finrank_fixedField_ker_symmetrize_eq_prime`:
-  degree `p` when `χ^p = 1`, `χ^{sym} ≠ 1` and `C` has exactly `p` elements killed by `p`.
+* `TauCeti.NumberField.finrank_fixedField_ker_symmetrize`: for `Ω / E` Galois, its fixed field has
+  degree the order of the image of `χ^{sym}`, and
+  `TauCeti.NumberField.finrank_fixedField_ker_symmetrize_eq_prime`: degree `p` when `χ^p = 1`,
+  `χ^{sym} ≠ 1` and `C` has exactly `p` elements killed by `p`.
 
 ## Provenance
 
@@ -162,28 +166,23 @@ section CommGroup
 variable [CommGroup C]
 
 /-- **The degree of the field cut out by a symmetrised character** with open kernel, over `E`, is
-the order of the image of the symmetrised character. -/
+the order of the image of the symmetrised character, for `Ω / E` Galois. -/
 theorem finrank_fixedField_ker_symmetrize [IsGalois E Ω] {χ : (Ω ≃ₐ[E] Ω) →* C}
     (hχ : IsOpen (χ.ker : Set (Ω ≃ₐ[E] Ω))) :
-    Module.finrank E (fixedField (symmetrize hc χ).ker) = Nat.card (symmetrize hc χ).range := by
-  rw [finrank_fixedField_of_isOpen (isOpen_ker_symmetrize hc hχ), Subgroup.index_ker]
+    Module.finrank E (fixedField (symmetrize hc χ).ker) = Nat.card (symmetrize hc χ).range :=
+  finrank_fixedField_ker_of_isOpen (isOpen_ker_symmetrize hc hχ)
 
 /-- **The field cut out by a symmetrised character of prime exponent has prime degree.** Let `p`
-be a prime and `χ` a character of `Gal(Ω/E)` with open kernel and `χ^p = 1`, with values in a
-commutative group `C` with exactly `p` elements killed by `p`, such as `ℂˣ`. If `χ^{sym} ≠ 1`, the
-field fixed by the kernel of `χ^{sym}` has degree `p` over `E`. -/
+be a prime, `Ω / E` Galois and `χ` a character of `Gal(Ω/E)` with open kernel and `χ^p = 1`, with
+values in a commutative group `C` with exactly `p` elements killed by `p`, such as `ℂˣ`. If
+`χ^{sym} ≠ 1`, the field fixed by the kernel of `χ^{sym}` has degree `p` over `E`. -/
 theorem finrank_fixedField_ker_symmetrize_eq_prime [IsGalois E Ω] {p : ℕ} (hp : p.Prime)
     (hC : Nat.card (powMonoidHom p : C →* C).ker = p) {χ : (Ω ≃ₐ[E] Ω) →* C}
     (hχ : IsOpen (χ.ker : Set (Ω ≃ₐ[E] Ω))) (hχp : ∀ g, χ g ^ p = 1)
     (hsym : symmetrize hc χ ≠ 1) :
-    Module.finrank E (fixedField (symmetrize hc χ).ker) = p := by
-  rw [finrank_fixedField_ker_symmetrize hc hχ]
-  -- The image is a subgroup of the `p` elements killed by `p`, and it is not trivial.
-  have hle : (symmetrize hc χ).range ≤ (powMonoidHom p : C →* C).ker := by
-    rintro _ ⟨g, rfl⟩
-    simp [mul_pow, hχp]
-  refine ((Nat.dvd_prime hp).mp (hC ▸ Subgroup.card_dvd_of_le hle)).resolve_left fun h ↦ hsym ?_
-  rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
+    Module.finrank E (fixedField (symmetrize hc χ).ker) = p :=
+  finrank_fixedField_ker_eq_prime hp hC (isOpen_ker_symmetrize hc hχ)
+    (fun g ↦ by simp [mul_pow, hχp]) hsym
 
 end CommGroup
 
