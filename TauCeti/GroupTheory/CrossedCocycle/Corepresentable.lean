@@ -30,6 +30,7 @@ crossed cocycles.
 * `TauCeti.crossedCocycleFunctor.corepresentableByCoequalizer`: the same for the coequalizer of two
   maps between coproducts.
 * `TauCeti.crossedCocycleFunctor.universalCocycle`: the crossed cocycle classified by the identity.
+* `TauCeti.crossedCocycleFunctor.coequalizerUniversalCocycle`: the same for the coequalizer.
 
 ## Main results
 
@@ -259,6 +260,47 @@ theorem ι_π_comp_corepresentableByCoequalizer_homEquiv_symm {B : C}
   -- The points of `crossedCocycleFunctor P φ hφ` at `B` are the crossed cocycles of `φ B`.
   exact (corepresentableByCoequalizer_homEquiv_apply P φ hφ e _ γ).symm.trans
     (congrArg (fun w : CrossedCocycle (φ B) ↦ w γ) (Equiv.apply_symm_apply _ z))
+
+/-- The universal crossed cocycle with values in `P` at the coequalizer: the cocycle that the
+identity classifies. -/
+noncomputable def coequalizerUniversalCocycle :
+    CrossedCocycle (φ
+      (coequalizer
+        (relationLeft (Cofan.mk _ (Sigma.ι fun _ : Γ ↦ A)) _
+          (coproductIsCoproduct fun _ : Γ × Γ ↦ A))
+        (relationRight P φ e (Cofan.mk _ (Sigma.ι fun _ : Γ ↦ A)) _
+          (coproductIsCoproduct fun _ : Γ × Γ ↦ A)))) :=
+  (corepresentableByCoequalizer P φ hφ e).homEquiv (𝟙 _)
+
+/-- The identity of the coequalizer classifies the universal crossed cocycle. -/
+@[simp]
+theorem corepresentableByCoequalizer_homEquiv_id :
+    (corepresentableByCoequalizer P φ hφ e).homEquiv (𝟙 _) =
+      coequalizerUniversalCocycle P φ hφ e :=
+  (rfl)
+
+/-- The morphism out of the coequalizer that classifies the universal crossed cocycle is the
+identity. -/
+@[simp]
+theorem corepresentableByCoequalizer_homEquiv_symm_coequalizerUniversalCocycle :
+    (corepresentableByCoequalizer P φ hφ e).homEquiv.symm
+      (coequalizerUniversalCocycle P φ hφ e) = 𝟙 _ :=
+  Equiv.symm_apply_apply _ _
+
+/-- The universal crossed cocycle at the coequalizer takes at `γ` the point classified by
+`Sigma.ι _ γ` followed by the coequalizer map. -/
+@[simp]
+theorem coequalizerUniversalCocycle_apply (γ : Γ) :
+    coequalizerUniversalCocycle P φ hφ e γ =
+      e.homEquiv (Sigma.ι (fun _ : Γ ↦ A) γ ≫ coequalizer.π _ _) := by
+  rw [coequalizerUniversalCocycle, corepresentableByCoequalizer_homEquiv_apply, Category.comp_id]
+
+/-- The cocycle that a morphism `f` out of the coequalizer classifies is the change of coefficients
+of the universal crossed cocycle along `P f`. -/
+theorem coequalizerUniversalCocycle_map {B : C} (f) :
+    (coequalizerUniversalCocycle P φ hφ e).map (P.map f).hom (hφ (Y := B) f) =
+      (corepresentableByCoequalizer P φ hφ e).homEquiv f :=
+  ((corepresentableByCoequalizer P φ hφ e).homEquiv_eq f).symm
 
 end Coequalizer
 
