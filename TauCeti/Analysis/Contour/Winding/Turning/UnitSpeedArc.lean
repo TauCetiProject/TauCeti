@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.IntegrableSecondDeriv
-public import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
@@ -22,10 +21,6 @@ the line with unit tangents on `[a, b]`. The curvature may be unbounded near the
 
 ## Main results
 
-* `DifferentiableAt.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one`: a locally unit-norm
-  complex-valued function is orthogonal to its derivative.
-* `DifferentiableAt.norm_deriv_eq_abs_im_of_eventually_norm_eq_one`: the derivative norm is the
-  absolute value of the imaginary part of its product with the conjugated function value.
 * `DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one`: `γ''` is interval
   integrable if `k` is.
 * `ContinuousOn.exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one`: the `C¹` extension.
@@ -37,24 +32,6 @@ open Set MeasureTheory
 open scoped ComplexConjugate Topology
 
 variable {a b t : ℝ} {γ : ℝ → ℂ}
-
-/-- A differentiable complex-valued function of locally unit norm is orthogonal to its
-derivative. -/
-theorem DifferentiableAt.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one
-    {v : ℝ → ℂ} (hd : DifferentiableAt ℝ v t) (hunit : ∀ᶠ s in 𝓝 t, ‖v s‖ = 1) :
-    (deriv v t * conj (v t)).re = 0 := by
-  have h := hd.inner_deriv_eq_zero_of_eventually_norm_eq hunit
-  rw [real_inner_comm, Complex.inner] at h
-  exact h
-
-/-- For a differentiable complex-valued function of locally unit norm, the derivative norm equals
-the absolute value of the imaginary part of the derivative times the conjugated function value. -/
-theorem DifferentiableAt.norm_deriv_eq_abs_im_of_eventually_norm_eq_one
-    {v : ℝ → ℂ} (hd : DifferentiableAt ℝ v t) (hunit : ∀ᶠ s in 𝓝 t, ‖v s‖ = 1) :
-    ‖deriv v t‖ = |(deriv v t * conj (v t)).im| := by
-  rw [Complex.abs_im_eq_norm.2 (hd.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one hunit),
-    norm_mul,
-    RCLike.norm_conj, hunit.self_of_nhds, mul_one]
 
 /-- The second derivative of a planar curve of unit speed with interval-integrable signed
 curvature is interval integrable. -/
