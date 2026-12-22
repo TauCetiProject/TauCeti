@@ -186,6 +186,7 @@ theorem isRegularValue_iff_notMem_range_of_subsingleton [Subsingleton E] [Nontri
     IsRegularValue I J f y ↔ y ∉ range f :=
   ⟨fun h ⟨x, hx⟩ ↦ not_isRegularPoint_of_subsingleton (h x hx), isRegularValue_of_notMem_range⟩
 
+variable (I J) in
 /-- Read in the extended charts at `x₀` and `y₀`, whose sources contain `x` and `f x`, a point
 `x` at which `f` is continuous is regular exactly when the Fréchet derivative within `range I` of
 the coordinate expression of `f` is surjective at the chart image of `x`. The charts need not be
@@ -201,7 +202,10 @@ theorem isRegularPoint_iff_surjective_fderivWithin [IsManifold I 1 M] [IsManifol
     have hd := fun hd ↦ hf ((mdifferentiableAt_iff_of_mem_source hx hfx).2 ⟨hc, hd⟩)
     rw [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hf,
       fderivWithin_zero_of_not_differentiableWithinAt hd]
-    constructor <;> intro h v <;> obtain ⟨_, hv⟩ := h v <;> exact ⟨0, hv⟩
+    -- Both sides say that the zero map is surjective, that is, that every `v` is `0`. The tangent
+    -- space `TangentSpace J (f x)` is `E'` by definition.
+    simp only [Surjective, zero_apply, exists_const]
+    exact Iff.rfl
   have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
   have hfx' : f x ∈ (extChartAt J y₀).source := by rwa [extChartAt_source]
   have hmem : extChartAt I x₀ x ∈ range I :=
@@ -244,7 +248,7 @@ theorem IsRegularValue.mfderiv_ne_zero [Nontrivial E'] (hy : IsRegularValue I J 
     (hx : f x = y) : mfderiv I J f x ≠ 0 := fun h ↦
   have : Nontrivial (TangentSpace J (f x)) := inferInstanceAs (Nontrivial E')
   LinearMap.ne_zero_of_surjective (isRegularPoint_iff.1 (hy.isRegularPoint hx))
-    (congrArg ContinuousLinearMap.toLinearMap h)
+    (by simp [h])
 
 /-- For a map between normed spaces, a regular point is a point at which the Fréchet derivative
 is surjective. -/
@@ -496,6 +500,7 @@ section Boundaryless
 
 variable [I.Boundaryless]
 
+variable (I J) in
 /-- On a boundaryless source, read in the extended charts at `x₀` and `y₀`, whose sources contain
 `x` and `f x`, a point `x` at which `f` is continuous is regular exactly when the Fréchet
 derivative of the coordinate expression of `f` is surjective at the chart image of `x`. -/
@@ -505,7 +510,7 @@ theorem isRegularPoint_iff_surjective_fderiv_extChartAt [IsManifold I 1 M] [IsMa
     IsRegularPoint I J f x ↔ Surjective (fderiv 𝕜
       (extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm) (extChartAt I x₀ x)) := by
   simpa only [I.range_eq_univ, fderivWithin_univ] using
-    isRegularPoint_iff_surjective_fderivWithin (I := I) (J := J) hc hx hfx
+    isRegularPoint_iff_surjective_fderivWithin I J hc hx hfx
 
 /-- At a regular point of a map into a normed space on a boundaryless manifold, the coordinate
 expression in the preferred extended chart has surjective derivative. -/

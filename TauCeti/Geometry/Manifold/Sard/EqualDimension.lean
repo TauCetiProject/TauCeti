@@ -74,7 +74,7 @@ theorem isNullSet_image_of_not_isRegularPoint [LindelofSpace M] [MeasurableSpace
     rw [extChartAt_coe]
     exact mem_range_self _
   · rintro _ ⟨x, hx, rfl⟩
-    rw [← isRegularPoint_iff_surjective_fderivWithin (I := I) (J := J)
+    rw [← isRegularPoint_iff_surjective_fderivWithin I J
       (hf x hx.1.1).continuousAt hx.1.2 hx.2]
     exact hs x hx.1.1
 
