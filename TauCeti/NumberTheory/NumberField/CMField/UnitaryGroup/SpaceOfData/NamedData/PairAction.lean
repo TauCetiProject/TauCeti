@@ -23,9 +23,9 @@ therefore preserves the box of the vectors integral at `S` and commutes with the
 `P^S`. Hence
 `ω_{a,b}(g, h)(Ψ·f) = (Ψ ∘ u⁻¹)·ω_{a,b}(g, h) f`, where `u` is the finite part of `x ↦ h x g⁻¹`
 and `u⁻¹` acts on matrices by `X ↦ h_f⁻¹ X g_f`
-(`TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`). If moreover `g`, `h` are finite
-points equal to `1` outside `S ∪ conj S` and `P^S f = f`, then `x ↦ h x g⁻¹` fixes `f`, and
-`ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ · f`.
+(`TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`). The companion law for integral
+finite points on the image of `P^S` is `TauCeti.WeilData.pairWeilRep_ofFinite_eq_smul_of_projOn_eq`
+in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws`.
 
 ## Main results
 
@@ -33,13 +33,10 @@ points equal to `1` outside `S ∪ conj S` and `P^S f = f`, then `x ↦ h x g⁻
   `ω_{a,b}(g, h)(Ψ·f) = (Ψ ∘ u⁻¹)·ω_{a,b}(g, h) f` for `g_f`, `h_f` integral at the places of `S`.
 * `TauCeti.WeilData.pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul`: the same with the new
   name written on matrices as `X ↦ Ψ(h_f⁻¹ X g_f)`.
-* `TauCeti.WeilData.pairWeilRep_ofFinite_eq_smul_of_projOn_eq`:
-  `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ · f` for `g, h ∈ K₀` equal to `1` outside `S ∪ conj S` and
-  `P^S f = f`.
 
 ## Attribution
 
-Ported from `New.pairWeil_schrodingerOp_of_mem` and `New.pairWeil_eq_smul_of_projOn_eq` in
+Ported from `New.pairWeil_schrodingerOp_of_mem` in
 `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
 Copyright 2026 Anthropic, PBC).
@@ -84,7 +81,7 @@ theorem pairWeilRep_schrodingerOp_of_mem_integralOn
 /-- **Integral pairs on named data, on matrices.** Let `S` be disjoint from its conjugate, `Ψ`
 Schwartz–Bruhat above `S`, and `g ∈ G(s)`, `h ∈ G(s′)` with `(g_f)_w ∈ GL_n(𝒪_w)` and
 `(h_f)_w ∈ GL_{n′}(𝒪_w)` at every place `w ∈ S`. Reading a vector on `n′ × n` as a matrix `X`,
-`ω_{a,b}(g, h)(Ψ·f) = Ψ(h_f⁻¹ X g_f)·ω_{a,b}(g, h) f`. -/
+`ω_{a,b}(g, h)(Ψ·f) = (X ↦ Ψ(h_f⁻¹ X g_f))·ω_{a,b}(g, h) f`. -/
 theorem pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {g : adelicUnitaryGroup E s}
@@ -105,25 +102,5 @@ theorem pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul
   rw [W.pairWeilRep_schrodingerOp_of_mem_integralOn a b h₄ h₇ hc hΨ hg hh]
   exact congrArg (W.schrodingerOp _ hc · _) (Subtype.ext (funext fun x ↦ congrArg Ψ
     (adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry (g, h) (Matrix.of (Function.curry x)))))
-
-/-- **Integral pairs on the image of a vacuum projection.** Let `k ∈ K₀ ⊆ G_f(n)` and
-`k′ ∈ K₀ ⊆ G_f(n′)` be equal to `1` outside `S ∪ conj S`, and `P^S f = f`. Then, for the finite
-points `g = (1, k)` and `h = (1, k′)`, `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ · f`. -/
-theorem pairWeilRep_ofFinite_eq_smul_of_projOn_eq {k : finiteAdelicUnitaryGroup E n}
-    (hk : k ∈ integralAdelicUnitaryGroup E n)
-    (hkS : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S ∪ conjPlace ⁻¹' S))
-    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n')
-    (hk'S : k' ∈ finiteAdelicUnitaryGroup.supportedOn E n' (S ∪ conjPlace ⁻¹' S))
-    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn _ S f = f) :
-    W.pairWeilRep s s' a b h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') f =
-      (pairCharacter s s' a b
-        (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E s' k') : ℂ) • f := by
-  rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite,
-    W.dataWeilRep_ofFinite_eq_self h₄ h₇
-      (adelicUnitaryGroup.finitePart_onHom_mem_supportedOn (p := (_, _))
-        (by rwa [adelicUnitaryGroup.finitePart_ofFinite])
-        (by rwa [adelicUnitaryGroup.finitePart_ofFinite]))
-      (adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk') hf]
 
 end TauCeti.WeilData

@@ -39,10 +39,6 @@ multiple of `ω_V(g) vac`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn`: `g ∈ G_f`
-  integral at the places of `S` acts on the places of `S ∪ conj S` as an element of `K₀`, and
-  `TauCeti.finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn`: it preserves the
-  box `B_S`.
 * `TauCeti.WeilData.dataWeilRep_projOn`: `ω_V(g) P^S = P^S ω_V(g)` if `g_w ∈ GL_n(𝒪_w)` for
   every `w ∈ S`.
 * `TauCeti.WeilData.projOn_dataWeilRep_ofFinite`: if `g ∈ G_f` is `1` outside `S ∪ conj S` and
@@ -84,11 +80,6 @@ community Riemann Hypothesis repository at the same commit.
 `grh/src/New/Derivatives/Vacuum/JetIntegrality.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC), generalized from the integral vacuum to any scalar multiple `c • W.dataVacuum s`.
-`TauCeti.finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn` is adapted from
-`New.Gf.mulVec_mem_integralBox` in `grh/src/Lib/Weil/Construction/VacuumProjections.lean` of
-grh-lean (same commit), and
-`TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn` factors out
-the cut step of `dataWeilRep_projOn`.
 -/
 
 public section
@@ -106,46 +97,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
 local notation3 "Ôⁿ" => piIntegralAdeles (𝓞 E) E n
-
-/-! ### Integrality at `S` -/
-
-variable {S : Set (HeightOneSpectrum (𝓞 E))}
-
-/-- **Integrality at `S` through a cut.** If `g ∈ G_f` has `g_w ∈ GL_n(𝒪_w)` at every place
-`w ∈ S`, there is `k ∈ K₀` with `g · e_T y = e_T (k y)` for every vector `y`, where `e_T` is the
-projection onto the places of `T = S ∪ conj S`: `k` is the cut of `g` along `T`. -/
-theorem _root_.TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn
-    {g : finiteAdelicUnitaryGroup E n} (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n S) :
-    ∃ k ∈ integralAdelicUnitaryGroup E n, ∀ y : n → 𝔸ᶠ[E],
-      g • projectPlaces (S ∪ conjPlace ⁻¹' S) y = projectPlaces (S ∪ conjPlace ⁻¹' S) (k • y) := by
-  have hT : conjPlace ⁻¹' (S ∪ conjPlace ⁻¹' S) = S ∪ conjPlace ⁻¹' S :=
-    Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
-  refine ⟨finiteAdelicUnitaryGroup.cut E n _ hT g,
-    (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hT).2
-      (by rwa [finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace]), fun y ↦ ?_⟩
-  have he := isIdempotentElem_indicatorOne (K := E) (S ∪ conjPlace ⁻¹' S)
-  simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
-    finiteAdelicUnitaryGroup.coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
-
-/-- An element `g ∈ G_f` with `g_w ∈ GL_n(𝒪_w)` at every place `w ∈ S` preserves the box `B_S` of
-the vectors integral at the places of `S`: `g x ∈ B_S ↔ x ∈ B_S`. -/
-theorem _root_.TauCeti.finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn
-    {g : finiteAdelicUnitaryGroup E n} (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n S)
-    {x : n → 𝔸ᶠ[E]} : g • x ∈ integralBox S ↔ x ∈ integralBox S := by
-  obtain ⟨k, hk, hmove⟩ :=
-    finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn hg
-  obtain ⟨m, hm⟩ := mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk
-  -- Membership in `B_S` only sees the places of `S ⊆ S ∪ conj S`, where `g` acts as `k ∈ K₀`.
-  have hbox (y : n → 𝔸ᶠ[E]) :
-      y ∈ integralBox S ↔ projectPlaces (S ∪ conjPlace ⁻¹' S) y ∈ integralBox S := by
-    rw [projectPlaces_mem_integralBox_iff_mem_integralBox_inter,
-      Set.inter_eq_right.2 Set.subset_union_left]
-  have hcomm : projectPlaces (S ∪ conjPlace ⁻¹' S) (g • x) =
-      g • projectPlaces (S ∪ conjPlace ⁻¹' S) x := by
-    simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
-      mulVec_smul]
-  rw [hbox, hcomm, hmove, ← hbox, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, ← hm,
-    FiniteAdeleRing.coe_integralGL, GeneralLinearGroup.map_mulVec_mem_integralBox_iff]
 
 /-! ### `ω_V` and the vacuum projections -/
 

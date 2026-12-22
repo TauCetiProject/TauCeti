@@ -495,18 +495,6 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
   rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
 
-/-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
-integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
-theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
-    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
-    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
-    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
-      integralAdelicUnitaryGroup E (n' × n) := by
-  refine mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦ ?_
-  rw [coe_finitePart_onHom_ofFinite, kronecker_apply, transpose_apply]
-  exact mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hk' _ _)
-    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) _ _)
-
 /-- The finite part of `onHom (g, h)` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` of invertible
 matrices. -/
 theorem coe_finitePart_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
@@ -533,6 +521,18 @@ theorem finitePart_onHom_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
   refine ⟨GeneralLinearGroup.kroneckerHom (v, GeneralLinearGroup.inverseTranspose u), ?_⟩
   simp only [GeneralLinearGroup.map_kroneckerHom, GeneralLinearGroup.map_inverseTranspose, hu, hv,
     finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart_onHom]
+
+/-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
+integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
+theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
+    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
+      integralAdelicUnitaryGroup E (n' × n) := by
+  simpa only [finiteAdelicUnitaryGroup.integralOn_univ, finitePart_ofFinite] using
+    finitePart_onHom_mem_integralOn (A := Set.univ) (p := (ofFinite E s k, ofFinite E s' k'))
+      (by rwa [finitePart_ofFinite, finiteAdelicUnitaryGroup.integralOn_univ])
+      (by rwa [finitePart_ofFinite, finiteAdelicUnitaryGroup.integralOn_univ])
 
 /-- `x ↦ h x g⁻¹` is supported on a set `T` of finite places for `g ∈ G(s)`, `h ∈ G(s′)` whose
 finite parts are supported on `T`: at `w ∉ T`, the component of `h_f ⊗ (g_f⁻¹)ᵀ` is `1 ⊗ 1 = 1`. -/
