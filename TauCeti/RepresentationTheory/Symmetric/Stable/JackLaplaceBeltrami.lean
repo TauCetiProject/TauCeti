@@ -199,7 +199,7 @@ theorem stableLaplaceBeltrami_mul (α : R) {N : ℕ} {x y : SymmetricFunction R}
         α • ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R (r + s) *
           (skew R (psumOrZero R r) x * skew R (psumOrZero R s) y) := by
   have hxy : ∀ r, N ≤ r → skew R (psumOrZero R r) (x * y) = 0 := fun r hr => by
-    rw [skew_psumOrZero_mul, hx r hr, hy r hr, zero_mul, mul_zero, add_zero]
+    rw [skew_psumOrZero_apply_mul, hx r hr, hy r hr, zero_mul, mul_zero, add_zero]
   rw [stableLaplaceBeltrami_apply α hx, stableLaplaceBeltrami_apply α hy,
     stableLaplaceBeltrami_apply α hxy]
   have h₁ : ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R (r + s) *
@@ -219,7 +219,7 @@ theorem stableLaplaceBeltrami_mul (α : R) {N : ℕ} {x y : SymmetricFunction R}
       exact sum_congr rfl fun r _ => sum_congr rfl fun s _ => by rw [add_comm]
     rw [two_smul]
     nth_rw 1 [← hswap]
-    simp only [skew_psumOrZero_mul, map_add, sum_mul, mul_sum, ← sum_add_distrib]
+    simp only [skew_psumOrZero_apply_mul, map_add, sum_mul, mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun r _ => sum_congr rfl fun s _ => by ring
   have h₂ : ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R r * psumOrZero R s *
       skew R (psumOrZero R (r + s)) (x * y) =
@@ -227,12 +227,12 @@ theorem stableLaplaceBeltrami_mul (α : R) {N : ℕ} {x y : SymmetricFunction R}
         skew R (psumOrZero R (r + s)) x) * y +
       x * ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R r * psumOrZero R s *
         skew R (psumOrZero R (r + s)) y := by
-    simp only [skew_psumOrZero_mul, sum_mul, mul_sum, ← sum_add_distrib]
+    simp only [skew_psumOrZero_apply_mul, sum_mul, mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun r _ => sum_congr rfl fun s _ => by ring
   have h₃ : ∑ r ∈ range N, ((r : R) - 1) • (psumOrZero R r * skew R (psumOrZero R r) (x * y)) =
       (∑ r ∈ range N, ((r : R) - 1) • (psumOrZero R r * skew R (psumOrZero R r) x)) * y +
       x * ∑ r ∈ range N, ((r : R) - 1) • (psumOrZero R r * skew R (psumOrZero R r) y) := by
-    simp only [skew_psumOrZero_mul, sum_mul, mul_sum, ← sum_add_distrib, Algebra.smul_def]
+    simp only [skew_psumOrZero_apply_mul, sum_mul, mul_sum, ← sum_add_distrib, Algebra.smul_def]
     exact sum_congr rfl fun r _ => by ring
   rw [h₁, h₂, h₃]
   simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, smul_add, smul_smul,

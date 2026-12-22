@@ -85,7 +85,7 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
-  a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_mul`
+  a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_apply_mul`
   is the case of a power sum `p_r` with `r = 0` allowed.
 * `TauCeti.SymmetricFunction.skew_apply_of_isPrimitiveElem`: `f^⊥ p = ε(f) p + ⟨f, p⟩` for a
   primitive `p`.
@@ -374,7 +374,7 @@ theorem skew_of_stablePsum_apply_mul {n : ℕ} (hn : n ≠ 0) (g h : SymmetricFu
 
 /-- **Skewing by a power sum is a derivation**: `p_r^⊥ (x y) = (p_r^⊥ x) y + x (p_r^⊥ y)`. This is
 `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul` with `r = 0` allowed. -/
-theorem skew_psumOrZero_mul (r : ℕ) (x y : SymmetricFunction R) :
+theorem skew_psumOrZero_apply_mul (r : ℕ) (x y : SymmetricFunction R) :
     skew R (psumOrZero R r) (x * y) =
       skew R (psumOrZero R r) x * y + x * skew R (psumOrZero R r) y := by
   obtain rfl | hr := eq_or_ne r 0
