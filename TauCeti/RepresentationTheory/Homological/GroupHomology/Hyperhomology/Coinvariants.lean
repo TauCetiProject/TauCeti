@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Functoriality
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
 # From group hyperhomology to the homology of the coinvariants
@@ -27,7 +29,6 @@ in degree `0` is the canonical isomorphism `H_0(G, A) ≅ A_G`
 
 ## Main definitions
 
-* `Rep.coinvariantsRes`: the natural map `(res f B)_G ⟶ B_H` for `f : G →* H`.
 * `Rep.barCoinvariantsAugmentation`: the augmentation `(A ⊗ P_0)_G ⟶ A_G`.
 * `HomologicalComplex.coinvariantsMap`: the map `C_G ⟶ D_H` induced by `f : G →* H` and
   `C ⟶ res f D`.
@@ -52,49 +53,6 @@ universe u
 variable {k G H K : Type u} [CommRing k] [Group G] [Group H] [Group K]
 
 namespace Rep
-
-/-- Change of groups on coinvariants: for a group homomorphism `f : G →* H` and a representation
-`B` of `H`, the natural map `(res f B)_G ⟶ B_H`, the identity on representatives. -/
-def coinvariantsRes (f : G →* H) :
-    resFunctor.{u} (k := k) f ⋙ coinvariantsFunctor k G ⟶ coinvariantsFunctor k H where
-  app B := ModuleCat.ofHom <|
-    Representation.Coinvariants.lift _ (Representation.Coinvariants.mk B.ρ) fun g ↦
-      LinearMap.ext fun b ↦ Representation.Coinvariants.mk_self_apply B.ρ (f g) b
-  naturality B B' b := by
-    refine ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (LinearMap.ext fun x ↦ ?_))
-    simp
-
-/-- Change of groups on coinvariants sends the class of `b` to the class of `b`. -/
--- Not a simp lemma: the coercion on the left-hand side is that of the composite functor
--- `resFunctor f ⋙ coinvariantsFunctor k G`, which `simp` does not see through.
-lemma coinvariantsRes_app_mk (f : G →* H) (B : Rep.{u} k H) (b : B) :
-    ((coinvariantsRes f).app B).hom (Representation.Coinvariants.mk (B.ρ.comp f) b) =
-      Representation.Coinvariants.mk B.ρ b :=
-  (rfl)
-
-/-- Change of groups on coinvariants commutes with the quotient maps from `B` to `(res f B)_G` and
-`B_H`. -/
-@[reassoc (attr := simp)]
-lemma coinvariantsMk_app_comp_coinvariantsRes_app (f : G →* H) (B : Rep.{u} k H) :
-    (coinvariantsMk k G).app (res f B) ≫ (coinvariantsRes f).app B = (coinvariantsMk k H).app B :=
-  ModuleCat.hom_ext (LinearMap.ext fun b ↦ coinvariantsRes_app_mk f B b)
-
-/-- Change of groups on coinvariants along the identity homomorphism is the identity. -/
-@[simp]
-lemma coinvariantsRes_id_app (A : Rep.{u} k G) :
-    (coinvariantsRes (MonoidHom.id G)).app A = 𝟙 ((coinvariantsFunctor k G).obj A) :=
-  ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (LinearMap.ext fun a ↦
-    coinvariantsRes_app_mk (MonoidHom.id G) A a))
-
-/-- Change of groups on coinvariants along a composite is the composite of the changes of groups. -/
-lemma coinvariantsRes_comp_app (f : G →* H) (g : H →* K) (B : Rep.{u} k K) :
-    (coinvariantsRes (g.comp f)).app B =
-      (coinvariantsRes f).app (res g B) ≫ (coinvariantsRes g).app B :=
-  ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (LinearMap.ext fun b ↦ by
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    exact (coinvariantsRes_app_mk (g.comp f) B b).trans (by
-      rw [← coinvariantsRes_app_mk g B b]
-      exact congrArg _ (coinvariantsRes_app_mk f (res g B) b).symm)))
 
 open groupHomology in
 /-- The augmentation `(A ⊗ P_0)_G ⟶ A_G` of the bar coinvariants of a representation `A`, induced
@@ -142,7 +100,7 @@ lemma coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation {A A
     (φ : A ⟶ A') :
     ((barComplex k G).coinvariantsTensorFunctor.map φ).f 0 ≫ barCoinvariantsAugmentation A' =
       barCoinvariantsAugmentation A ≫ (coinvariantsFunctor k G).map φ := by
-  rw [← MonoidHom.barCoinvariantsMap_id_left]
+  rw [← MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map]
   refine (barCoinvariantsMap_f_zero_comp_barCoinvariantsAugmentation (MonoidHom.id G) φ).trans ?_
   rw [coinvariantsRes_id_app]
   exact congrArg _ (Category.comp_id _)
@@ -210,12 +168,16 @@ lemma coinvariantsMap_comp (f : G →* H) (g : H →* K)
         (φ ≫ ((Rep.resFunctor f).mapHomologicalComplex _).map ψ) =
       coinvariantsMap f φ ≫ coinvariantsMap g ψ :=
   hom_ext _ _ fun p ↦ by
-    refine (coinvariantsMap_f (D := E) (g.comp f) _ p).trans ?_
-    refine (congrArg (· ≫ _) ((Rep.coinvariantsFunctor k G).map_comp (φ.f p)
-      ((Rep.resFunctor f).map (ψ.f p)))).trans ?_
-    rw [Rep.coinvariantsRes_comp_app, comp_f, coinvariantsMap_f, coinvariantsMap_f,
-      Category.assoc, Category.assoc]
-    exact congrArg _ ((Rep.coinvariantsRes f).naturality_assoc (ψ.f p) _)
+    calc
+      _ = (Rep.coinvariantsFunctor k G).map (φ.f p ≫ (Rep.resFunctor f).map (ψ.f p)) ≫
+          (Rep.coinvariantsRes f).app (Rep.res g (E.X p)) ≫
+            (Rep.coinvariantsRes g).app (E.X p) :=
+        -- Restriction along `g.comp f` is by definition restriction along `g`, then along `f`.
+        congrArg (_ ≫ ·) (Rep.coinvariantsRes_comp_app f g (E.X p))
+      _ = _ := by
+        have h := (Rep.coinvariantsRes f).naturality_assoc (ψ.f p)
+          ((Rep.coinvariantsRes g).app (E.X p))
+        simpa using (Rep.coinvariantsFunctor k G).map (φ.f p) ≫= h
 
 variable (C) in
 /-- The augmentation of the row `0` of the bicomplex `(C_p ⊗ P_q)_G` computing group hyperhomology
@@ -225,11 +187,8 @@ def groupHyperhomologyRowAugmentation :
       ((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C where
   f p := (C.groupHyperhomologyBicomplexXIso p).hom.f 0 ≫ Rep.barCoinvariantsAugmentation (C.X p)
   comm' p p' _ := by
-    -- The differential of the row `0` is by definition the component in degree `0` of the
-    -- horizontal differential of the bicomplex.
-    have h : (C.groupHyperhomologyBicomplex.flip.X 0).d p p' =
-        (C.groupHyperhomologyBicomplex.d p p').f 0 := rfl
-    rw [h, groupHyperhomologyBicomplex_d, Functor.mapHomologicalComplex_obj_d, Category.assoc,
+    rw [HomologicalComplex₂.flip_X_d, groupHyperhomologyBicomplex_d,
+      Functor.mapHomologicalComplex_obj_d, Category.assoc,
       ← Rep.coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation]
     simp only [comp_f, Category.assoc, inv_hom_id_f_assoc]
 
@@ -248,9 +207,7 @@ vertical differential. -/
 lemma flip_d_comp_groupHyperhomologyRowAugmentation :
     C.groupHyperhomologyBicomplex.flip.d 1 0 ≫ C.groupHyperhomologyRowAugmentation = 0 := by
   ext p : 1
-  have h : (C.groupHyperhomologyBicomplex.flip.d 1 0).f p =
-      (C.groupHyperhomologyBicomplex.X p).d 1 0 := rfl
-  rw [comp_f, h, groupHyperhomologyRowAugmentation, ← Hom.comm_assoc,
+  rw [comp_f, HomologicalComplex₂.flip_d_f, groupHyperhomologyRowAugmentation, ← Hom.comm_assoc,
     Rep.d_comp_barCoinvariantsAugmentation, comp_zero, zero_f]
 
 variable (C) in
@@ -287,10 +244,7 @@ lemma groupHyperhomologyMap_comp_groupHyperhomologyToCoinvariants (f : G →* H)
       HomologicalComplex₂.totalRowAugmentation_comp]
     congr 1
     ext p : 1
-    have h : (((HomologicalComplex₂.flipFunctor _ _ _).map
-        (groupHyperhomologyBicomplexMap f φ)).f 0).f p =
-          ((groupHyperhomologyBicomplexMap f φ).f p).f 0 := rfl
-    rw [comp_f, comp_f, h, groupHyperhomologyBicomplexMap_f]
+    rw [comp_f, comp_f, HomologicalComplex₂.flipFunctor_map_f_f, groupHyperhomologyBicomplexMap_f]
     simp only [groupHyperhomologyRowAugmentation, coinvariantsMap, comp_f, Category.assoc,
       inv_hom_id_f_assoc,
       Rep.barCoinvariantsMap_f_zero_comp_barCoinvariantsAugmentation]
@@ -314,27 +268,6 @@ namespace Rep
 
 open HomologicalComplex
 
-/-- The quotient map `A ⟶ A_G`, as a chain map from the inhomogeneous chains of `A` to `A_G` placed
-in degree `0`. -/
-private def inhomogeneousChainsToCoinvariants (A : Rep.{u} k G) :
-    groupHomology.inhomogeneousChains A ⟶
-      (single _ (ComplexShape.down ℕ) 0).obj ((coinvariantsFunctor k G).obj A) :=
-  (ChainComplex.toSingle₀Equiv _ _).symm ⟨(groupHomology.chainsIso₀ A).hom ≫
-    (coinvariantsMk k G).app A, by
-      rw [← reassoc_of% groupHomology.comp_d₁₀_eq, groupHomology.d₁₀_comp_coinvariantsMk,
-        comp_zero]⟩
-
-private lemma homologyMap_inhomogeneousChainsToCoinvariants (A : Rep.{u} k G) :
-    homologyMap (inhomogeneousChainsToCoinvariants A) 0 ≫
-        (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom =
-      (groupHomology.H0Iso A).hom := by
-  rw [← cancel_epi (groupHomology.π A 0), groupHomology.π_comp_H0Iso_hom,
-    homologyπ_naturality_assoc, homologyπ_singleObjHomologySelfIso_hom, singleObjCyclesSelfIso_hom,
-    cyclesMap_i_assoc, ← cancel_epi (groupHomology.cyclesIso₀ A).inv,
-    groupHomology.cyclesIso₀_inv_comp_iCycles_assoc, Iso.inv_hom_id_assoc,
-    inhomogeneousChainsToCoinvariants, ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
-  simp
-
 /-- **The map to coinvariants in degree `0`.** For a representation `A` placed in degree `0`, the
 map `H_0(G; A[0]) ⟶ H_0(A[0]_G) = A_G` is the canonical isomorphism `H_0(G, A) ≅ A_G`. -/
 @[reassoc]
@@ -343,34 +276,30 @@ lemma groupHyperhomologyToCoinvariants_single_zero (A : Rep.{u} k G) :
         homologyMap ((singleMapHomologicalComplex (coinvariantsFunctor k G) _ 0).hom.app A) 0 ≫
           (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom =
       (groupHyperhomologySingleIso A 0).hom ≫ (groupHomology.H0Iso A).hom := by
-  rw [← homologyMap_inhomogeneousChainsToCoinvariants, groupHyperhomologySingleIso_hom,
-    groupHyperhomologyToCoinvariants]
+  rw [← TauCeti.groupHomology.homologyMap_inhomogeneousChainsToCoinvariants,
+    groupHyperhomologySingleIso_hom, groupHyperhomologyToCoinvariants]
   have h : HomologicalComplex₂.totalRowAugmentation _ _
         (flip_d_comp_groupHyperhomologyRowAugmentation
           ((single _ (ComplexShape.down ℕ) 0).obj A)) ≫
         (singleMapHomologicalComplex (coinvariantsFunctor k G) _ 0).hom.app A =
-      HomologicalComplex₂.totalAugmentation
-          ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex (𝟙 _)
-          (by simp [groupHyperhomologyBicomplex_single_d_one_zero]) ≫
-        ((((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0).hom ≫
-          (barComplex k G).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 A).hom ≫
-            (groupHomology.inhomogeneousChainsIso A).inv) ≫
-              inhomogeneousChainsToCoinvariants A := by
+      groupHyperhomologySingleToInhomogeneousChains A ≫
+        TauCeti.groupHomology.inhomogeneousChainsToCoinvariants A := by
+    rw [groupHyperhomologySingleToInhomogeneousChains_def]
     refine to_single_hom_ext (HomologicalComplex₂.total.hom_ext _ fun p q hpq ↦ ?_)
     obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by simpa using hpq
     rw [comp_f, HomologicalComplex₂.ιTotal_totalRowAugmentation_f_zero_assoc, comp_f,
       HomologicalComplex₂.ιTotal_totalAugmentation_f_zero_assoc]
     have hA : (groupHomology.inhomogeneousChainsIso A).inv.f 0 ≫
-        (inhomogeneousChainsToCoinvariants A).f 0 =
+        (TauCeti.groupHomology.inhomogeneousChainsToCoinvariants A).f 0 =
           barCoinvariantsAugmentation A ≫ (singleObjXSelf (ComplexShape.down ℕ) 0 _).inv := by
-      rw [inhomogeneousChainsToCoinvariants, ChainComplex.toSingle₀Equiv_symm_apply_f_zero,
+      rw [TauCeti.groupHomology.inhomogeneousChainsToCoinvariants_f_zero,
         barCoinvariantsAugmentation]
       simp
-    simp only [id_f, Category.id_comp, comp_f, Category.assoc, hA,
+    simp only [comp_f, Category.assoc, hA,
       singleMapHomologicalComplex_hom_app_self, groupHyperhomologyRowAugmentation]
     rw [coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation_assoc]
   have hn := congrArg (homologyMap · 0) h
-  rw [homologyMap_comp, homologyMap_comp, homologyMap_comp] at hn
+  rw [homologyMap_comp, homologyMap_comp] at hn
   exact ((reassoc_of% hn) _).trans (Category.assoc _ _ _).symm
 
 end Rep

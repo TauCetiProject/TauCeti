@@ -50,9 +50,10 @@ vanishes.
 * `TauCeti.configurationComplex.isIso_groupHyperhomologyAugmentation`: for infinite `X`,
   `H_n(G; C_*(X)) ≅ H_n(G, k)`.
 * `TauCeti.configurationComplex.groupHyperhomologyMap_comp_groupHyperhomologyAugmentation` and
-  `TauCeti.configurationComplex.map_comp_groupHomologyToCoinvariants`: naturality.
-* `TauCeti.configurationComplex.groupHomologyToCoinvariants_zero_comp` and
-  `TauCeti.configurationComplex.isIso_groupHomologyToCoinvariants_zero`: the map in degree `0`.
+  `TauCeti.configurationComplex.groupHomologyMap_comp_groupHomologyToCoinvariants`: naturality.
+* `groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation` and
+  `isIso_groupHomologyToCoinvariants_zero`, in the namespace `TauCeti.configurationComplex`: the
+  map in degree `0`.
 
 ## References
 
@@ -141,7 +142,7 @@ lemma pOpcycles_comp_homologyZeroCoinvariantsAugmentation :
 /-- The map to coinvariants in degree `0`, followed by the augmentation of `H_0(C_*(X)_G)`, is the
 augmentation `H_0(G; C_*(X)) ⟶ H_0(G, k)`, up to the canonical isomorphism `H_0(G, k) ≅ k_G`. -/
 @[reassoc]
-lemma groupHyperhomologyToCoinvariants_zero_comp :
+lemma groupHyperhomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation :
     (configurationComplex k G X).groupHyperhomologyToCoinvariants 0 ≫
         homologyZeroCoinvariantsAugmentation k G X =
       groupHyperhomologyAugmentation k G X 0 ≫ (groupHomology.H0Iso (Rep.trivial k G k)).hom := by
@@ -152,12 +153,12 @@ lemma groupHyperhomologyToCoinvariants_zero_comp :
 /-- **The map `H_n(G, k) ⟶ H_n(C_*(X)_G)` in degree `0`**: followed by the augmentation of
 `H_0(C_*(X)_G)`, it is the canonical isomorphism `H_0(G, k) ≅ k_G`. -/
 @[reassoc (attr := simp)]
-lemma groupHomologyToCoinvariants_zero_comp [Infinite X] :
+lemma groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation [Infinite X] :
     groupHomologyToCoinvariants k G X 0 ≫ homologyZeroCoinvariantsAugmentation k G X =
       (groupHomology.H0Iso (Rep.trivial k G k)).hom := by
   rw [← cancel_epi (groupHyperhomologyAugmentation k G X 0),
     groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants_assoc,
-    groupHyperhomologyToCoinvariants_zero_comp]
+    groupHyperhomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation]
 
 /-- For infinite `X`, the map `H_0(G, k) ⟶ H_0(C_*(X)_G)` is an isomorphism, since coinvariants are
 right exact. -/
@@ -172,7 +173,7 @@ instance isIso_groupHomologyToCoinvariants_zero [Infinite X] :
     infer_instance
   have : IsIso (groupHomologyToCoinvariants k G X 0 ≫
       homologyZeroCoinvariantsAugmentation k G X) := by
-    rw [groupHomologyToCoinvariants_zero_comp]
+    rw [groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation]
     infer_instance
   exact IsIso.of_isIso_comp_right _ (homologyZeroCoinvariantsAugmentation k G X)
 
@@ -192,13 +193,16 @@ lemma groupHyperhomologyMap_comp_groupHyperhomologyAugmentation (f : X →ₑ[φ
   have h : configurationComplex.map k f hf ≫
       ((Rep.resFunctor φ).mapHomologicalComplex _).map (εToSingle₀ k H Y) =
         εToSingle₀ k G X ≫ (single _ (ComplexShape.down ℕ) 0).map (𝟙 (Rep.trivial k G k)) ≫
-          (singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).inv.app (Rep.trivial k H k) := by
-    have h₁ : (single _ (ComplexShape.down ℕ) 0).map (𝟙 (Rep.trivial k G k)) ≫
-        (singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).inv.app (Rep.trivial k H k) =
           (singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).inv.app (Rep.trivial k H k) :=
-      (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)
-    exact ((Iso.eq_comp_inv ((singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).app _)).2
-      ((Category.assoc _ _ _).trans (map_comp_εToSingle₀ f hf))).trans (congrArg _ h₁.symm)
+    calc
+      _ = εToSingle₀ k G X ≫
+          (singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).inv.app (Rep.trivial k H k) :=
+        (Iso.eq_comp_inv ((singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).app _)).2
+          (by simpa using map_comp_εToSingle₀ f hf)
+      _ = _ := by
+        rw [CategoryTheory.Functor.map_id]
+        -- The trivial representation of `G` is by definition the restriction of that of `H`.
+        exact congrArg _ (Category.id_comp _).symm
   rw [groupHyperhomologyAugmentation_def, groupHyperhomologyAugmentation_def,
     groupHyperhomologyMap_comp_groupHyperhomologyFunctor_map_assoc, h,
     ← groupHyperhomologyFunctor_map_comp_groupHyperhomologyMap, Category.assoc, Category.assoc]
@@ -208,7 +212,7 @@ lemma groupHyperhomologyMap_comp_groupHyperhomologyAugmentation (f : X →ₑ[φ
 /-- **Naturality of the map `H_n(G, k) ⟶ H_n(C_*(X)_G)`** for a group homomorphism `φ : G →* H` and
 an injection `f : X → Y` equivariant along `φ`. -/
 @[reassoc]
-lemma map_comp_groupHomologyToCoinvariants [Infinite X] [Infinite Y] (f : X →ₑ[φ] Y)
+lemma groupHomologyMap_comp_groupHomologyToCoinvariants [Infinite X] [Infinite Y] (f : X →ₑ[φ] Y)
     (hf : Function.Injective f) (n : ℕ) :
     groupHomology.map φ (𝟙 (Rep.trivial k G k)) n ≫ groupHomologyToCoinvariants k H Y n =
       groupHomologyToCoinvariants k G X n ≫

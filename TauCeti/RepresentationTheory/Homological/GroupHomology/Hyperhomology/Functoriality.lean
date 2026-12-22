@@ -118,7 +118,8 @@ lemma groupHyperhomologyBicomplexMap_id (φ : C ⟶ C') :
     groupHyperhomologyBicomplexMap (MonoidHom.id G) φ =
       (groupHyperhomologyBicomplexFunctor k G).map φ :=
   hom_ext _ _ fun p ↦ by
-    rw [groupHyperhomologyBicomplexFunctor_map_f, ← MonoidHom.barCoinvariantsMap_id_left]
+    rw [groupHyperhomologyBicomplexFunctor_map_f,
+      ← MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map]
     exact groupHyperhomologyBicomplexMap_f (MonoidHom.id G) φ p
 
 /-- The map of bicomplexes induced by a composite is the composite of the induced maps. -/
@@ -245,18 +246,11 @@ lemma groupHyperhomologySingleIso_hom_naturality (f : G →* H) (φ : A ⟶ res 
   have h : HomologicalComplex₂.total.map (groupHyperhomologyBicomplexMap f
         ((single _ (ComplexShape.down ℕ) 0).map φ ≫
           (singleMapHomologicalComplex (resFunctor f) _ 0).inv.app B)) (ComplexShape.down ℕ) ≫
-      HomologicalComplex₂.totalAugmentation _ (𝟙 _)
-          (by simp [groupHyperhomologyBicomplex_single_d_one_zero]) ≫
-        (((single _ (ComplexShape.down ℕ) 0).obj B).groupHyperhomologyBicomplexXIso 0).hom ≫
-          (barComplex k H).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 B).hom ≫
-            (groupHomology.inhomogeneousChainsIso B).inv =
-      HomologicalComplex₂.totalAugmentation _ (𝟙 _)
-          (by simp [groupHyperhomologyBicomplex_single_d_one_zero]) ≫
-        (((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0).hom ≫
-          (barComplex k G).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 A).hom ≫
-            (groupHomology.inhomogeneousChainsIso A).inv ≫ groupHomology.chainsMap f φ := by
-    rw [HomologicalComplex₂.total_map_totalAugmentation_assoc,
-      HomologicalComplex₂.totalAugmentation_comp, HomologicalComplex₂.totalAugmentation_comp]
+      groupHyperhomologySingleToInhomogeneousChains B =
+      groupHyperhomologySingleToInhomogeneousChains A ≫ groupHomology.chainsMap f φ := by
+    rw [groupHyperhomologySingleToInhomogeneousChains_def,
+      groupHyperhomologySingleToInhomogeneousChains_def,
+      HomologicalComplex₂.total_map_totalAugmentation, HomologicalComplex₂.totalAugmentation_comp]
     congr 1
     have hφ : ((single _ (ComplexShape.down ℕ) 0).map φ ≫
           (singleMapHomologicalComplex (resFunctor f) _ 0).inv.app B).f 0 ≫
@@ -264,8 +258,7 @@ lemma groupHyperhomologySingleIso_hom_naturality (f : G →* H) (φ : A ⟶ res 
         (singleObjXSelf (ComplexShape.down ℕ) 0 A).hom ≫ φ := by
       have hB : resMap f (𝟙 B) = 𝟙 (res f B) := (resFunctor f).map_id B
       simp [hB]
-    simp only [groupHyperhomologyBicomplexMap_f, Category.comp_id, Category.id_comp,
-      Category.assoc, Iso.inv_hom_id_assoc]
+    simp only [groupHyperhomologyBicomplexMap_f, Category.assoc, Iso.inv_hom_id_assoc]
     rw [← MonoidHom.barCoinvariantsMap_inhomogeneousChainsIso_inv,
       MonoidHom.barCoinvariantsMap_comp_coinvariantsTensorFunctor_map_assoc, hφ,
       MonoidHom.coinvariantsTensorFunctor_map_comp_barCoinvariantsMap_assoc]

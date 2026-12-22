@@ -28,6 +28,8 @@ symmetry is the identity on the summands of the row `0`.
 * `HomologicalComplex₂.totalRowAugmentation_comp`,
   `HomologicalComplex₂.total_map_totalRowAugmentation`: its naturality in the target and in the
   bicomplex.
+* `HomologicalComplex₂.quasiIso_totalRowAugmentation_iff`: it is a quasi-isomorphism if and only if
+  the augmentation of the column `0` of the flip is one.
 -/
 
 public section
@@ -84,13 +86,18 @@ lemma total_map_totalRowAugmentation
     total.map φ (ComplexShape.down ℕ) ≫ L.totalRowAugmentation η hη =
       K.totalRowAugmentation (((flipFunctor C _ _).map φ).f 0 ≫ η)
         (by
-          rw [← Category.assoc]
-          exact (congrArg (· ≫ η) (((flipFunctor C _ _).map φ).comm 1 0).symm).trans
-            (by rw [Category.assoc]; exact (congrArg _ hη).trans Limits.comp_zero)) := by
+          rw [← HomologicalComplex.Hom.comm_assoc]
+          simp only [flipFunctor_obj, hη, Limits.comp_zero]) := by
   ext n p q h
   rcases q with _ | q
   · obtain rfl : p = n := by simpa using h
     simp
   · simp
+
+/-- The augmentation of the total complex along the row `0` is a quasi-isomorphism if and only if
+the augmentation of the total complex of the flip along its column `0` is one. -/
+lemma quasiIso_totalRowAugmentation_iff [CategoryWithHomology C] :
+    QuasiIso (K.totalRowAugmentation ε hε) ↔ QuasiIso (K.flip.totalAugmentation ε hε) := by
+  rw [totalRowAugmentation, quasiIso_iff_comp_left]
 
 end HomologicalComplex₂

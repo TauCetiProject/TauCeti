@@ -154,7 +154,7 @@ variable {A' : Rep k G} {B' : Rep k H}
 
 /-- Along the identity homomorphism, the map on bar coinvariants is the functorial map in the
 coefficients. -/
-theorem barCoinvariantsMap_id_left (φ : A ⟶ A') :
+theorem barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map (φ : A ⟶ A') :
     (MonoidHom.id G).barCoinvariantsMap φ =
       (barComplex k G).coinvariantsTensorFunctor.map φ := by
   rw [← cancel_epi (inhomogeneousChainsIso A).hom, inhomogeneousChainsIso_hom_barCoinvariantsMap]
@@ -166,7 +166,7 @@ theorem coinvariantsTensorFunctor_map_comp_barCoinvariantsMap (f : G →* H) (a 
     (φ : A ⟶ res f B) :
     (barComplex k G).coinvariantsTensorFunctor.map a ≫ f.barCoinvariantsMap φ =
       f.barCoinvariantsMap (a ≫ φ) := by
-  rw [← barCoinvariantsMap_id_left]
+  rw [← barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map]
   exact (barCoinvariantsMap_comp (MonoidHom.id G) f a φ).symm
 
 /-- Change of groups on bar coinvariants is natural in the target coefficients. -/
@@ -175,7 +175,7 @@ theorem barCoinvariantsMap_comp_coinvariantsTensorFunctor_map (f : G →* H)
     (φ : A ⟶ res f B) (b : B ⟶ B') :
     f.barCoinvariantsMap φ ≫ (barComplex k H).coinvariantsTensorFunctor.map b =
       f.barCoinvariantsMap (φ ≫ (resFunctor f).map b) := by
-  rw [← barCoinvariantsMap_id_left]
+  rw [← barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map]
   exact (barCoinvariantsMap_comp f (MonoidHom.id H) φ b).symm
 
 /-- The induced map on the homology of bar coinvariants is Mathlib's change-of-group map
