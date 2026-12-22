@@ -261,7 +261,7 @@ theorem principalSubgroup_le_comap_ideleNormMap :
 ideles. -/
 def ideleClassNormMap : IdeleClassGroup (𝓞 L) L →ₜ* IdeleClassGroup (𝓞 K) K :=
   ContinuousMonoidHom.quotientLift
-    ((Subgroup.quotientMkContinuousMonoidHom (IdeleGroup.principalSubgroup (𝓞 K) K)).comp
+    ((QuotientTopGroup.mk (IdeleGroup.principalSubgroup (𝓞 K) K)).comp
       (ideleNormMap K L)) (IdeleGroup.principalSubgroup (𝓞 L) L) (by
         intro x hx
         simpa using principalSubgroup_le_comap_ideleNormMap K L hx)

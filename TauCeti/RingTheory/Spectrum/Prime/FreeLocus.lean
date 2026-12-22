@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
 
@@ -426,15 +427,6 @@ theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
   have hU : U ≤ q.asIdeal.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  let : Algebra B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localizationAlgebraOfSubmonoidLe _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower S B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localization_isScalarTower_of_submonoid_le _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower R B (Localization.AtPrime q.asIdeal) :=
-    IsScalarTower.of_algebraMap_eq' (by
-      rw [IsScalarTower.algebraMap_eq R S B, ← RingHom.comp_assoc,
-        ← IsScalarTower.algebraMap_eq S B (Localization.AtPrime q.asIdeal),
-        ← IsScalarTower.algebraMap_eq R S (Localization.AtPrime q.asIdeal)])
   have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl S) := hq
   have : Flat R (Localization.AtPrime p.asIdeal) :=
     IsLocalization.flat _ p.asIdeal.primeCompl
@@ -442,12 +434,7 @@ theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
     Flat.trans R (Localization.AtPrime p.asIdeal) _
   have : Flat R B := Flat.of_linearEquiv
     (IsLocalizedModule.iso p.asIdeal.primeCompl (IsScalarTower.toAlgHom R S B).toLinearMap).symm
-  have : IsLocalization (q.asIdeal.primeCompl.map (algebraMap S B))
-      (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.isLocalization_of_submonoid_le B _ U q.asIdeal.primeCompl hU
-  have : Flat B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.flat _ (q.asIdeal.primeCompl.map (algebraMap S B))
-  exact Flat.trans R B _
+  exact .of_isLocalization_of_le hU B (Localization.AtPrime q.asIdeal)
 
 end PrimeSpectrum
 

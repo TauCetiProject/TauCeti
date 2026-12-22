@@ -9,13 +9,18 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Valuation.ExtendToLocalization
 public import TauCeti.Algebra.MonoidAlgebra.Grading
 
+import TauCeti.RingTheory.Valuation.AddValuation
+
 /-!
 # Weight valuations of additive monoid algebras
 
 An additive weight on the exponents gives a valuation by taking the least weight of a
 supported exponent. Its value at zero is `⊤`. Over a domain this valuation extends to
 the fraction field, where the value of a nonzero fraction is the difference of the
-least weights of its numerator and denominator.
+least weights of its numerator and denominator. If a ring homomorphism multiplies each monomial
+`r z^a` by `H ^ k a`, where `H` has value `γ`, then the value of the image of `f` is at least the
+value of `f` for the shifted weight `w + γ • k`
+(`AddMonoidAlgebra.weightValuation_le_fractionWeightValuation_of_map_single`).
 -/
 
 public section
@@ -111,6 +116,26 @@ theorem fractionWeightValuation_div {p q : AddMonoidAlgebra R M} (hp : p ≠ 0) 
   rw [AddValuation.map_div, fractionWeightValuation_algebraMap,
     fractionWeightValuation_algebraMap, weightValuation_eq_minDeg w hp,
     weightValuation_eq_minDeg w hq, WithTop.LinearOrderedAddCommGroup.coe_sub]
+
+/-- Let `φ : R[M] →+* F` multiply each monomial `r z^a` by `H ^ k a`, where `H` has value `γ`.
+Then the `w`-value of `φ f` is at least the value of `f` for the shifted weight `w + γ • k`. -/
+theorem weightValuation_le_fractionWeightValuation_of_map_single (k : M →+ ℤ) {H : F} {γ : Γ}
+    (hH : fractionWeightValuation R w H = γ) (φ : AddMonoidAlgebra R M →+* F)
+    (hφ : ∀ a r, φ (single a r) = algebraMap (AddMonoidAlgebra R M) F (single a r) * H ^ k a)
+    (f : AddMonoidAlgebra R M) :
+    weightValuation (w + (zmultiplesHom Γ γ).comp k) f ≤ fractionWeightValuation R w (φ f) := by
+  conv_rhs => rw [← sum_coeff_single f, Finsupp.sum, map_sum]
+  refine AddValuation.map_le_sum _ fun a ha ↦ ?_
+  rw [hφ, AddValuation.map_mul, fractionWeightValuation_algebraMap,
+    weightValuation_single _ _ (Finsupp.mem_support_iff.mp ha), AddValuation.map_zpow, hH]
+  -- The value of the monomial is the shifted weight of its exponent; `WithTop.addHom` moves the
+  -- integer multiple inside the coercion.
+  have hk : ((k a • γ : Γ) : WithTop Γ) = k a • (γ : WithTop Γ) := by
+    simpa using map_zsmul WithTop.addHom (k a) γ
+  rw [weightValuation_apply]
+  refine le_of_le_of_eq
+    (Finset.inf_le (f := fun m ↦ ((w + (zmultiplesHom Γ γ).comp k) m : WithTop Γ)) ha) ?_
+  simp [hk]
 
 end FractionRing
 
