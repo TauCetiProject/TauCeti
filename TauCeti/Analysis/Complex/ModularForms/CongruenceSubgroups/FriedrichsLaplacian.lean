@@ -65,9 +65,8 @@ variable (Γ : Subgroup SL(2, ℤ))
 
 /-! ### Density of the periodized test functions -/
 
-/-- **The periodized test functions are dense in `L²(Γ \ ℍ, μ_Γ)`.** A class orthogonal to all of
-them lifts to a function on `ℍ` that, by the unfolding identity `Subgroup.integral_mul_periodize`,
-integrates to zero against every test function. -/
+/-- **The periodized test functions are dense in `L²(Γ \ ℍ, μ_Γ)`**: the operator
+`Subgroup.periodizedLaplacian Γ`, whose domain they are, is densely defined. -/
 theorem dense_domain_periodizedLaplacian :
     Dense (Γ.periodizedLaplacian.domain : Set (Lp ℂ 2 Γ.quotientVolume)) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
@@ -75,7 +74,7 @@ theorem dense_domain_periodizedLaplacian :
   intro u hu
   have hloc : LocallyIntegrable u Γ.quotientVolume := (Lp.memLp u).locallyIntegrable one_le_two
   rw [Lp.eq_zero_iff_ae_eq_zero]
-  refine Γ.ae_quotientMk_iff.mp (ae_eq_zero_of_integral_mul_testFunction
+  refine Γ.ae_quotientMk_iff.mp (ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero
     (Γ.locallyIntegrable_comp_quotientMk hloc) fun φ ↦ ?_)
   have h0 := (Submodule.mem_orthogonal _ _).mp hu _
     (Γ.periodizeLp_restrictTestFunction_mem_domain φ)

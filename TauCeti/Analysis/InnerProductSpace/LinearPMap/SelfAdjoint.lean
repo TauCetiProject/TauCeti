@@ -198,10 +198,7 @@ theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFo
     _ = inner 𝕜 (x : E) (A x) := hA x x
 
 /-- The quadratic form of a nonnegative symmetric operator vanishes only on its kernel: if `A` is
-symmetric with dense domain and `0 ≤ re ⟪A u, u⟫`, then `re ⟪A u, u⟫ = 0` exactly when `A u = 0`.
-By the kernel identity for the nonnegative Hermitian form `⟪A u, v⟫` on `D(A)`
-(`LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero`), `re ⟪A u, u⟫ = 0` makes `A u`
-orthogonal to the dense domain. -/
+symmetric with dense domain and `0 ≤ re ⟪A u, u⟫`, then `re ⟪A u, u⟫ = 0` exactly when `A u = 0`. -/
 theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero {A : E →ₗ.[𝕜] E}
     (hA : A.IsFormalAdjoint A) (hd : Dense (A.domain : Set E))
     (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜) {u : A.domain} :
@@ -219,8 +216,7 @@ theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero {A : E →ₗ.[
     (LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero ha hpos).2 hu ⟨v, hv⟩
 
 /-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
-with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`,
-by `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero`. -/
+with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. -/
 theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
     (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
     (hker : A.ker = ⊥) {u : A.domain} :

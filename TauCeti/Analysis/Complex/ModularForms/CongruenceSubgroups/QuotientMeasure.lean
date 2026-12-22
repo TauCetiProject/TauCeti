@@ -179,8 +179,7 @@ instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotie
   simp only [hinv]
   exact tsum_eq_zero_iff.mpr fun _ ↦ h0
 
-/-- The hyperbolic measure on `Γ \ ℍ` is locally finite: a point has a neighbourhood that is the
-image of a set of finite area in `ℍ`. -/
+/-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
 instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
   refine ⟨fun x ↦ ?_⟩
   induction x using Quotient.inductionOn with | _ z =>

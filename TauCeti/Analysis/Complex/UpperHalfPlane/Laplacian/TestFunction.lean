@@ -28,8 +28,9 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
   continuous function on `ℍ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
-* `TauCeti.UpperHalfPlane.ae_eq_zero_of_integral_mul_testFunction`: a locally integrable function
-  on `ℍ` that integrates to zero against every test function vanishes almost everywhere.
+* `TauCeti.UpperHalfPlane.ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero`: a locally
+  integrable function `v` on `ℍ` with `∫ v * conj φ = 0` for every test function `φ` vanishes
+  almost everywhere.
 * `TauCeti.UpperHalfPlane.exists_testFunction_hyperbolicLaplacian_eq`: near every point `z₀` there
   is a test function with `Δ φ (z₀) = -2 (im z₀)²`.
 
@@ -121,8 +122,8 @@ theorem coe_hyperbolicLaplacianTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)
 /-- **The fundamental lemma of the calculus of variations on `ℍ`.** A locally integrable function
 on `ℍ` that integrates to zero against every smooth compactly supported function vanishes almost
 everywhere. -/
-theorem ae_eq_zero_of_integral_mul_testFunction {v : ℍ → ℂ} (hv : LocallyIntegrable v)
-    (h : ∀ φ : 𝓓(upperHalfPlaneOpens, ℂ), ∫ z, v z * conj (φ z) = 0) :
+theorem ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero {v : ℍ → ℂ}
+    (hv : LocallyIntegrable v) (h : ∀ φ : 𝓓(upperHalfPlaneOpens, ℂ), ∫ z, v z * conj (φ z) = 0) :
     ∀ᵐ z : ℍ, v z = 0 := by
   have hemb := UpperHalfPlane.measurableEmbedding_coe
   have hloc : LocallyIntegrableOn (v ∘ ofComplex) upperHalfPlaneOpens
@@ -164,7 +165,7 @@ theorem exists_testFunction_hyperbolicLaplacian_eq {z₀ : ℍ} {U : Set ℍ} (h
       hsub.trans <| hrU.trans <| by
         rintro _ ⟨z, -, rfl⟩
         exact mem_upperHalfPlaneOpens.mpr z.im_pos⟩
-  have hφ (w : ℂ) : φ w = (b w : ℂ) * (w.im : ℂ) ^ 2 := rfl
+  have hφ (w : ℂ) : φ w = (b w : ℂ) * (w.im : ℂ) ^ 2 := congrFun TestFunction.coe_mk w
   refine ⟨φ, ?_, ?_⟩
   · have hclosed : IsClosed (UpperHalfPlane.coe ⁻¹' Metric.closedBall (z₀ : ℂ) r) :=
       Metric.isClosed_closedBall.preimage UpperHalfPlane.continuous_coe
@@ -176,7 +177,7 @@ theorem exists_testFunction_hyperbolicLaplacian_eq {z₀ : ℍ} {U : Set ℍ} (h
   · have hcongr : restrictTestFunction φ ∘ ofComplex =ᶠ[𝓝 (z₀ : ℂ)]
         (fun τ : ℍ ↦ (τ.im : ℂ) ^ (2 : ℂ)) ∘ ofComplex := by
       filter_upwards [b.eventuallyEq_one, isOpen_upperHalfPlaneSet.mem_nhds z₀.im_pos] with w hw hw0
-      have hbw : b w = 1 := hw
+      have hbw : b w = 1 := hw.trans (Pi.one_apply w)
       simp [hφ, hbw, ofComplex_apply_of_im_pos (show 0 < w.im from hw0)]
     rw [hyperbolicLaplacianTestFunction_apply, hyperbolicLaplacian_congr_nhds hcongr,
       hyperbolicLaplacian_im_cpow, ← Complex.cpow_ofNat]
