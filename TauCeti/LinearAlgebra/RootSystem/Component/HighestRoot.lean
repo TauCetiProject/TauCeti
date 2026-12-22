@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.Algebra.Group.Submonoid.Closure
+import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
 import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Basic
@@ -274,24 +275,12 @@ section Order
 
 variable {b}
 
-/-- An additive map which is nonnegative on `s` is monotone along the sums of elements of `s`. -/
-private theorem le_of_sub_mem_closure {A B : Type*} [AddCommGroup A] [AddCommGroup B] [Preorder B]
-    [IsOrderedAddMonoid B] {s : Set A} {g : A →+ B} (hg : ∀ a ∈ s, 0 ≤ g a) {x y : A}
-    (h : y - x ∈ AddSubmonoid.closure s) : g x ≤ g y := by
-  have h0 : 0 ≤ g (y - x) := by
-    generalize y - x = z at h ⊢
-    induction h using AddSubmonoid.closure_induction with
-    | mem a ha => exact hg a ha
-    | zero => exact (map_zero g).ge
-    | add a c _ _ ha hc => exact map_add g a c ▸ add_nonneg ha hc
-  rwa [map_sub, sub_nonneg] at h0
-
 /-- **The highest root of `C` takes the largest value of all roots of `C`** at a point where every
 simple root of `C` is nonnegative. -/
 theorem root'_le_root'_componentHighestRoot [Preorder K] [IsOrderedAddMonoid K] {x : N}
     (hx : ∀ i ∈ b.support, P.componentOf i = C → 0 ≤ P.root' i x) {j : ι}
     (hj : P.componentOf j = C) : P.root' j x ≤ P.root' (b.componentHighestRoot C) x :=
-  le_of_sub_mem_closure (g := (P.toLinearMap.flip x).toAddMonoidHom)
+  AddSubmonoid.map_le_map_of_sub_mem_closure (g := (P.toLinearMap.flip x).toAddMonoidHom)
     (by rintro _ ⟨i, ⟨hi, hiC⟩, rfl⟩; exact hx i hi hiC)
     (b.root_componentHighestRoot_sub_mem_closure hj)
 
@@ -301,7 +290,7 @@ theorem coroot'_le_coroot'_componentHighestShortRoot [Preorder K] [IsOrderedAddM
     (hy : ∀ i ∈ b.support, P.componentOf i = C → 0 ≤ P.coroot' i y) {j : ι}
     (hj : P.componentOf j = C) :
     P.coroot' j y ≤ P.coroot' (b.componentHighestShortRoot C) y :=
-  le_of_sub_mem_closure (g := (P.toLinearMap y).toAddMonoidHom)
+  AddSubmonoid.map_le_map_of_sub_mem_closure (g := (P.toLinearMap y).toAddMonoidHom)
     (by rintro _ ⟨i, ⟨hi, hiC⟩, rfl⟩; exact hy i hi hiC)
     (b.coroot_componentHighestShortRoot_sub_mem_closure hj)
 
@@ -319,7 +308,8 @@ theorem mul_coroot'_le_mul_coroot'_componentHighestRoot [Preorder K] [IsOrderedA
   let g : M →+ K := ((P.toLinearMap y).comp ψ).toAddMonoidHom
   have hg (i : ι) : g (P.root i) = d i * P.coroot' i y := by simp [g, hψ, coroot']
   rw [← hg, ← hg]
-  refine le_of_sub_mem_closure ?_ (b.root_componentHighestRoot_sub_mem_closure hj)
+  refine AddSubmonoid.map_le_map_of_sub_mem_closure ?_
+    (b.root_componentHighestRoot_sub_mem_closure hj)
   rintro _ ⟨i, ⟨hi, hiC⟩, rfl⟩
   rw [hg, ← nsmul_eq_mul]
   exact nsmul_nonneg (hy i hi hiC) _
