@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.Braid
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Integral
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
 
 /-!
 # Demazure's character formula for the longest element
@@ -74,6 +75,8 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
 * `RootPairing.isWeylInvariant_weylCharacter`: `χ(λ)` is Weyl invariant.
 * `RootPairing.weylCharacter_add_of_mem_corootKer`: `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by
   every coroot.
+* `RootPairing.weylCharacter_mul_weightOrbitSum`: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, where
+  `m_x = ∑_{ν ∈ W x} e^ν` is the orbit sum of a weight `x` (`RootPairing.weightOrbitSum`).
 
 ## References
 
@@ -267,5 +270,19 @@ theorem weylCharacter_add_of_mem_corootKer {z : M} (hz : z ∈ P.corootKer) (lam
   refine ((eq_weylCharacter_iff P b).mpr ?_).symm
   rw [mul_left_comm, weylDenominator_mul_weylCharacter,
     ← dotAlternatization_mul_of_isWeylInvariant P b hinv, single_mul_single, one_mul, add_comm]
+
+omit [Fintype P.weylGroup] in
+/-- The product of a Weyl character and an orbit sum: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, for
+arbitrary weights `λ` and `x`. -/
+theorem weylCharacter_mul_weightOrbitSum [Finite P.weylGroup] (lam x : M) :
+    weylCharacter P b lam * P.weightOrbitSum x =
+      ∑ ν ∈ P.weylWeightOrbit x, weylCharacter P b (lam + ν) := by
+  let _ := Fintype.ofFinite P.weylGroup
+  refine (isRegular_weylDenominator P b).left ?_
+  simp only
+  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
+    ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
+    weightOrbitSum_def, Finset.sum_mul, map_sum, Finset.mul_sum]
+  simp only [single_mul_single, mul_one, add_comm lam, weylDenominator_mul_weylCharacter]
 
 end RootPairing

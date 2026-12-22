@@ -41,6 +41,10 @@ variable {b : P.Base} {x lam : M}
 /-- The defining property of a minuscule weight. -/
 theorem isMinuscule_iff : P.IsMinuscule x ↔ ∀ i, |P.coroot' i x| ≤ 1 := Iff.rfl
 
+/-- The zero weight is minuscule. -/
+@[simp]
+theorem isMinuscule_zero : P.IsMinuscule (0 : M) := fun i ↦ by simp
+
 /-- The Weyl translates of a minuscule weight are minuscule. -/
 theorem IsMinuscule.smul (hx : P.IsMinuscule x) (w : P.weylGroup) : P.IsMinuscule (w • x) :=
   fun i ↦ by

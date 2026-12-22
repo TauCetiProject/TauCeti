@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
-import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 
 /-!
 # The Pieri formula for a minuscule weight of a root datum
@@ -24,7 +23,8 @@ every weight `λ`, dominant or not, and let `m_x = ∑_{ν ∈ W x} e^ν` be the
   (`RootPairing.IsMinuscule.weylCharacter_eq_weightOrbitSum`).
 * **The Pieri formula**: for a dominant weight `λ` and a minuscule weight `x`,
   `χ(λ) m_x = ∑_ν χ(λ + ν)`, the sum over the `ν` in the orbit of `x` with `λ + ν` dominant
-  (`RootPairing.IsMinuscule.weylCharacter_mul_weightOrbitSum`).
+  (`RootPairing.IsMinuscule.weylCharacter_mul_weightOrbitSum`). It follows from the product formula
+  for arbitrary weights, `RootPairing.weylCharacter_mul_weightOrbitSum`.
 
 For modules over a semisimple Lie algebra the Pieri formula is in
 `TauCeti.Algebra.Lie.HighestWeight.Pieri`. Here there are no modules, `P` need not be semisimple,
@@ -44,19 +44,6 @@ open AddMonoidAlgebra TauCeti
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   [P.IsReduced] [Finite P.weylGroup] {b : P.Base} {x lam : M}
 
-/-- The product of a Weyl character and an orbit sum: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, for
-arbitrary weights `λ` and `x`. -/
-theorem weylCharacter_mul_weightOrbitSum (b : P.Base) (lam x : M) :
-    weylCharacter P b lam * P.weightOrbitSum x =
-      ∑ ν ∈ P.weylWeightOrbit x, weylCharacter P b (lam + ν) := by
-  let _ := Fintype.ofFinite P.weylGroup
-  refine (isRegular_weylDenominator P b).left ?_
-  simp only
-  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
-    ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
-    weightOrbitSum_def, Finset.sum_mul, map_sum, Finset.mul_sum]
-  simp only [single_mul_single, mul_one, add_comm lam, weylDenominator_mul_weylCharacter]
-
 /-- **The Pieri formula for a minuscule weight**: if `λ` is dominant and `x` is minuscule, then
 `χ(λ) m_x = ∑_ν χ(λ + ν)`, the sum over the weights `ν` in the orbit of `x` such that `λ + ν` is
 dominant. -/
@@ -65,7 +52,7 @@ theorem IsMinuscule.weylCharacter_mul_weightOrbitSum [DecidablePred (· ∈ domi
     weylCharacter P b lam * P.weightOrbitSum x =
       ∑ ν ∈ P.weylWeightOrbit x with lam + ν ∈ dominantChamber P b,
         weylCharacter P b (lam + ν) := by
-  rw [RootPairing.weylCharacter_mul_weightOrbitSum b lam x]
+  rw [RootPairing.weylCharacter_mul_weightOrbitSum P b lam x]
   refine (Finset.sum_filter_of_ne fun ν hν hne ↦ ?_).symm
   obtain hdom | ⟨i, hi, hi'⟩ := (hx.of_mem_weylWeightOrbit hν).add_mem_dominantChamber_or hlam
   · exact hdom
