@@ -490,26 +490,34 @@ def smulL (q : ℝ≥0∞) [Fact (1 ≤ q)] :
         rw [toDistr_add]
         refine ((smulAux_spec hs h₁ h₂ h₀ u₁ v).2.1.add
           (smulAux_spec hs h₁ h₂ h₀ u₂ v).2.1).congr_fun fun x ↦ ?_
-        simp only [block_add, Lp.smul_add, ← Lp.toTemperedDistributionCLM_apply, map_add])
+        simp only [block_add, Lp.smul_add, Lp.toTemperedDistribution_add])
       (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
         rw [toDistr_smul]
         refine ((smulAux_spec hs h₁ h₂ h₀ u v).2.1.const_smul c).congr_fun fun x ↦ ?_
-        simp only [block_smul, Lp.smul_assoc, ← Lp.toTemperedDistributionCLM_apply, map_smul])
+        simp only [block_smul, Lp.smul_assoc, Lp.toTemperedDistribution_smul])
       (fun u v₁ v₂ ↦ smulAux_eq hs h₁ h₂ h₀ <| by
         rw [toDistr_add]
         refine ((smulAux_spec hs h₁ h₂ h₀ u v₁).2.1.add
           (smulAux_spec hs h₁ h₂ h₀ u v₂).2.1).congr_fun fun x ↦ ?_
-        simp only [block_add, Lp.add_smul, ← Lp.toTemperedDistributionCLM_apply, map_add])
+        simp only [block_add, Lp.add_smul, Lp.toTemperedDistribution_add])
       (fun c u v ↦ smulAux_eq hs h₁ h₂ h₀ <| by
         rw [toDistr_smul]
         refine ((smulAux_spec hs h₁ h₂ h₀ u v).2.1.const_smul c).congr_fun fun x ↦ ?_
-        simp only [block_smul, ← Lp.smul_comm, ← Lp.toTemperedDistributionCLM_apply, map_smul]))
+        simp only [block_smul, ← Lp.smul_comm, Lp.toTemperedDistribution_smul]))
     _ fun u v ↦ ((smulAux_spec hs h₁ h₂ h₀ u v).2.2).trans_eq (mul_assoc _ _ _).symm
+
+private theorem smulL_apply (q : ℝ≥0∞) [Fact (1 ≤ q)] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
+    (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    smulL hs h₁ h₂ h₀ q u v = inclusion F φ s 2 Fact.out (smulAux hs h₁ h₂ h₀ u v) :=
+  -- Definitional unfolding of `compL`, `comp`, `mkContinuous₂` and `mk₂`. Rewriting with their
+  -- `_apply` lemmas fails: the bound passed to `mkContinuous₂` is stated for `smulAux` itself,
+  -- so the motive is not type correct once `mk₂` is unfolded.
+  rfl
 
 private theorem toDistr_smulL_eq (q : ℝ≥0∞) [Fact (1 ≤ q)] (u : HomogeneousBesovSpace ℂ φ s₁ 2 2)
     (v : HomogeneousBesovSpace F φ s₂ 2 2) :
-    (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulAux hs h₁ h₂ h₀ u v).toDistr :=
-  toDistr_inclusion _ _
+    (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulAux hs h₁ h₂ h₀ u v).toDistr := by
+  rw [smulL_apply, toDistr_inclusion]
 
 /-- **The product is the double series `∑_{j, l} Pⱼ u · Pₗ v`**, which converges unconditionally in
 the tempered distributions. So every regrouping of the pairs `(j, l)`, for instance Bony's
