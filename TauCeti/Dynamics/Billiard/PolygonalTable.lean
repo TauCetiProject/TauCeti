@@ -404,8 +404,9 @@ theorem side_inter_side_symm_next (s : T.Side) :
   rw [Equiv.symm_apply_apply, Side.next_mk]
   have hj : finRotate _ j ≠ j := fun h =>
     Side.start_ne_finish T ⟨i, j⟩ (by rw [Side.start_mk, Side.finish_mk, h])
+  have := NeZero.of_pos j.pos
   have h : (T.side ⟨i, finRotate _ j⟩ ∩ T.side ⟨i, j⟩).Subsingleton :=
-    (T.component i).isSimple.subsingleton_edgeSet_inter hj
+    (T.component i).isSimple.subsingleton_edgeSet_inter (T.component i).isSimple.three_le hj
   exact h.eq_singleton_of_mem ⟨Side.start_mem_side _, Side.finish_mem_side _⟩
 
 /-- A point of the relative interior of a side lies on no other side. -/
