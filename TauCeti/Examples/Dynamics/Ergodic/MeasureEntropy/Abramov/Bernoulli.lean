@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
-import Mathlib.Probability.ConditionalProbability
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
 import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator
 import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Information
@@ -30,7 +30,7 @@ For the one-sided fair shift, which is ergodic and not invertible, take the path
 public section
 
 open MeasureTheory Real Set TauCeti TauCeti.Probability TauCeti.MeasureEntropyExamples
-open scoped ENNReal
+open scoped ENNReal ProbabilityTheory
 
 namespace TauCeti.Examples.AbramovBernoulli
 
@@ -59,7 +59,7 @@ theorem fairBernoulli_startFalse : fairBernoulli startFalse = 2⁻¹ := by
 /-- **Check.** Under the normalized restriction of the fair law, the return time to the paths
 starting with `false` equals `k` with probability `2⁻¹ ^ k`, for `k ≥ 1`. -/
 theorem normalized_positiveReturnTime_eq {k : ℕ} (hk : 0 < k) :
-    ((fairBernoulli startFalse)⁻¹ • fairBernoulli.restrict startFalse)
+    fairBernoulli[|startFalse]
       {x | positiveReturnTime (shift Bool) startFalse x = k} = 2⁻¹ ^ k := by
   -- The event is the cylinder of the word `false, true, …, true, false` of length `k + 1`.
   have h := fairBernoulli_iteratedPartitionLabel_preimage_singleton (k + 1)
@@ -82,15 +82,15 @@ theorem normalized_positiveReturnTime_eq {k : ℕ} (hk : 0 < k) :
     · intro hx
       refine ⟨⟨by simpa using hx ⟨k, by omega⟩, fun i hi hik ↦ ?_⟩, by simpa using hx 0⟩
       simpa [hi.ne', hik.ne] using hx ⟨i, by omega⟩
-  rw [← ProbabilityTheory.cond, ProbabilityTheory.cond_apply measurableSet_startFalse, inter_comm,
+  rw [ProbabilityTheory.cond_apply measurableSet_startFalse, inter_comm,
     hset, h, fairBernoulli_startFalse, inv_inv, pow_succ', ← mul_assoc,
     ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
 /-- **Check.** The map induced by the one-sided fair shift on the paths starting with `false` has
 entropy `2 log 2`. -/
 theorem measureEntropy_inducedMap_startFalse :
-    measureEntropy ((fairBernoulli startFalse)⁻¹ • fairBernoulli.restrict startFalse)
-      (inducedMap (shift Bool) startFalse) = ENNReal.ofReal (2 * log 2) := by
+    measureEntropy fairBernoulli[|startFalse] (inducedMap (shift Bool) startFalse) =
+      ENNReal.ofReal (2 * log 2) := by
   have hT : Ergodic (shift Bool) fairBernoulli := Measure.ergodic_shift_infinitePi_const fairBit
   rw [hT.measureEntropy_inducedMap measurableSet_startFalse
       (by rw [fairBernoulli_startFalse]; simp),

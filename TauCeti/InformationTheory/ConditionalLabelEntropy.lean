@@ -31,7 +31,7 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
-* `TauCeti.atomInformation_anti`, `TauCeti.atomInformation_le_atomInformation`: information
+* `TauCeti.atomInformation_antitone`, `TauCeti.atomInformation_le_atomInformation`: information
   decreases as the probability increases.
 * `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
@@ -144,7 +144,7 @@ theorem atomInformation_le_atomInformation {p q : ℝ≥0∞} (hpq : p ≤ q) :
       · simpa using ENNReal.toReal_mono hqt hq.le
 
 /-- Information is an antitone function of the probability. -/
-theorem atomInformation_anti : Antitone atomInformation :=
+theorem atomInformation_antitone : Antitone atomInformation :=
   fun _ _ ↦ atomInformation_le_atomInformation
 
 /-- Raising an atom weight to a natural power multiplies its information by that power. -/

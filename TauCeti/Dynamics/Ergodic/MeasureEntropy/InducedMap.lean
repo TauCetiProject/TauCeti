@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Dynamics.Ergodic.InducedMap.Kac
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-import Mathlib.Probability.ConditionalProbability
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman.ENNReal
@@ -22,11 +22,10 @@ import TauCeti.Probability.Ergodic.PointwiseErgodic
 
 Let `T` preserve a probability measure `μ`, and let `A` be a measurable set whose forward
 saturation `⋃ n, T^[n] ⁻¹' A` has full measure, so that `A` has positive measure. The induced map
-`TauCeti.inducedMap T A` preserves the normalized restriction `(μ A)⁻¹ • μ.restrict A`, and its
-Kolmogorov–Sinai entropy for that measure is `h_μ(T) / μ A`
-(`TauCeti.measureEntropy_inducedMap`). Neither ergodicity nor invertibility is assumed, and both
-sides may be infinite. For ergodic `T` the covering hypothesis is automatic
-(`Ergodic.measureEntropy_inducedMap`).
+`TauCeti.inducedMap T A` preserves the normalized restriction `μ[|A]`, and its Kolmogorov–Sinai
+entropy for that measure is `h_μ(T) / μ A` (`TauCeti.measureEntropy_inducedMap`). Neither
+ergodicity nor invertibility is assumed, and both sides may be infinite. For ergodic `T` the
+covering hypothesis is automatic (`Ergodic.measureEntropy_inducedMap`).
 
 The covering hypothesis cannot be dropped: see
 `TauCeti.Examples.AbramovCovering.measureEntropy_inducedMap_ne_div`.
@@ -38,8 +37,8 @@ The proof compares names of orbits under `T` with names of orbits under `U = ind
 converges almost everywhere on `A` to the conditional mean return time, and by the nonergodic
 Shannon–McMillan–Breiman theorem the information of the `T`-name of length `S_n x`, divided by
 `n`, converges to the information rate times that mean. By Kac's formula with an invariant density
-(`TauCeti.lintegral_mul_positiveReturnTime_of_invariant`) the limit has integral
-`partitionEntropyRate μ T P / μ A` over `A`.
+(`TauCeti.lintegral_mul_positiveReturnTime_of_invariant`), for a finite label `P` the limit has
+integral `partitionEntropyRate μ T P / μ A` against the normalized restriction `μ[|A]`.
 
 * For a finite label `α`, the `T`-name of length `S_n x` for the label `z ↦ (z ∈ A, α z)`
   determines the `α`-name of length `n` under `U`. Hence `h(U, α) ≤ h_μ(T) / μ A`.
@@ -57,7 +56,7 @@ Shannon–McMillan–Breiman theorem the information of the `T`-name of length `
 public section
 
 open MeasureTheory Set Filter Function
-open scoped ENNReal Topology
+open scoped ENNReal ProbabilityTheory Topology
 
 namespace TauCeti
 
@@ -182,10 +181,8 @@ namespace Setup
 open ProbabilityTheory
 
 /-- The covering hypothesis forces `A` to have positive measure. -/
-private theorem hμA (h : Setup μ T A) : μ A ≠ 0 := fun h0 ↦ by
-  have := h.prob
-  simpa [measure_iUnion_null fun n ↦
-    ((h.hT.iterate n).measure_preimage h.hA.nullMeasurableSet).trans h0] using h.hsat
+private theorem hμA (h : Setup μ T A) : μ A ≠ 0 :=
+  h.hT.quasiMeasurePreserving.measure_ne_zero_of_iUnion_preimage_iterate (by simp [h.hsat])
 
 private theorem hsat' (h : Setup μ T A) : μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
   have := h.prob
@@ -198,6 +195,16 @@ private theorem prob_cond (h : Setup μ T A) : IsProbabilityMeasure μ[|A] :=
 private theorem mp (h : Setup μ T A) : MeasurePreserving (inducedMap T A) μ[|A] μ[|A] :=
   have := h.prob
   measurePreserving_inducedMap_smul h.hT h.hA
+
+private theorem ae_forall_ne_top (h : Setup μ T A) :
+    ∀ᵐ x ∂μ[|A], ∀ j, positiveReturnTime T A ((inducedMap T A)^[j] x) ≠ ⊤ :=
+  have := h.prob
+  Measure.ae_smul_measure (ae_forall_positiveReturnTime_iterate_inducedMap_ne_top h.hT h.hA) _
+
+private theorem integrable_toNat (h : Setup μ T A) :
+    Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) μ[|A] :=
+  have := h.prob
+  (integrable_toNat_positiveReturnTime h.hT h.hA).smul_measure (ENNReal.inv_ne_top.2 h.hμA)
 
 /-- The asymptotic mean return time: the conditional expectation of the return time given the
 sets invariant under the induced map. -/
@@ -212,7 +219,7 @@ private theorem ae_tendsto_returnSum_div (h : Setup μ T A) :
   have := h.prob_cond
   have := h.prob
   filter_upwards [h.mp.ae_tendsto_birkhoffAverage_condExp
-    (integrable_cond_toNat_positiveReturnTime h.hT h.hA)] with x hx
+    h.integrable_toNat] with x hx
   refine ((ENNReal.continuous_ofReal.tendsto _).comp hx).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
@@ -233,7 +240,7 @@ private theorem lintegral_mul_meanReturn (h : Setup μ T A) {f : X → ℝ≥0�
   refine (MeasureTheory.lintegral_mul_ofReal_condExp (MeasurableSpace.invariants_le _)
     (MeasurableSpace.measurable_invariants_dom.2 ⟨hf, fun s _ ↦ by rw [hfU]⟩)
     (.of_forall fun _ ↦ Nat.cast_nonneg _)
-    (integrable_cond_toNat_positiveReturnTime h.hT h.hA)).trans ?_
+    h.integrable_toNat).trans ?_
   simp only [ENNReal.ofReal_natCast]
 
 /-! ### Information along the returns -/
@@ -250,7 +257,7 @@ private theorem ae_tendsto_atomInformation_returnSum (h : Setup μ T A) (hP : Me
   filter_upwards
     [cond_absolutelyContinuous.ae_le (ae_tendsto_atomInformation_div_informationRate h.hT hP),
     h.ae_tendsto_returnSum_div,
-    ae_forall_positiveReturnTime_iterate_inducedMap_ne_top h.hT h.hA] with x hx hR hfin
+    h.ae_forall_ne_top] with x hx hR hfin
   have hge := le_returnSum hfin
   refine (ENNReal.Tendsto.mul (hx.comp (tendsto_atTop_mono hge tendsto_id))
     (.inr ENNReal.ofReal_ne_top) hR (.inr ENNReal.ofReal_ne_top)).congr' ?_
@@ -275,7 +282,10 @@ private theorem lintegral_informationRate_mul (h : Setup μ T A) (hP : Measurabl
     congrFun (iterate_invariant informationRate_comp k) x
   rw [h.lintegral_mul_meanReturn hg
       (funext fun x ↦ by simp only [comp_apply, inducedMap_def, hiter]),
-    lintegral_cond_mul_toNat_positiveReturnTime_of_invariant h.hT h.hA h.hsat' hg hgT,
+    ProbabilityTheory.cond, lintegral_smul_measure,
+    lintegral_mul_toNat_positiveReturnTime h.hT h.hA,
+    lintegral_mul_positiveReturnTime_of_invariant h.hT h.hA h.hsat' hg hgT, smul_eq_mul,
+    ← ENNReal.div_eq_inv_mul,
     ← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
     integral_informationRate h.hT hP,
     ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite P)]
@@ -298,7 +308,7 @@ private theorem partitionEntropyRate_inducedMap_le (h : Setup μ T A) {α : X �
         refine lintegral_mono_ae ?_
         filter_upwards [ae_tendsto_atomInformation_div_informationRate h.mp hα,
           h.ae_tendsto_atomInformation_returnSum hP, ae_cond_mem h.hA,
-          ae_forall_positiveReturnTime_iterate_inducedMap_ne_top h.hT h.hA]
+          h.ae_forall_ne_top]
           with x h₁ h₂ hx hfin
         refine le_of_tendsto_of_tendsto h₁ h₂ ?_
         filter_upwards [eventually_gt_atTop 0] with n hn
@@ -340,9 +350,9 @@ private theorem countablePartitionEntropy_excursionLabel_ne_top (h : Setup μ T 
   · rw [Fintype.card_fun, Fintype.card_fin]
     exact (Nat.pow_le_pow_left (Nat.le_succ _) n).trans
       (Nat.pow_le_pow_right (Nat.succ_pos _) (Nat.le_succ n))
-  · simp only [excursionLabel, lintegral_cond_toNat_positiveReturnTime h.hT h.hA h.hsat',
-      measure_univ]
-    exact ENNReal.div_ne_top ENNReal.one_ne_top h.hμA
+  · simp only [excursionLabel, ProbabilityTheory.cond, lintegral_smul_measure,
+      lintegral_toNat_positiveReturnTime h.hT h.hA, h.hsat, smul_eq_mul, mul_one]
+    exact ENNReal.inv_ne_top.2 h.hμA
 
 /-- The entropy rate of a finite label under `T`, divided by the measure of `A`, is at most the
 entropy of the induced map. -/
@@ -403,10 +413,9 @@ to `A`, is the entropy of `T` divided by `μ A`. Neither ergodicity nor invertib
 assumed, and the entropies may be infinite. -/
 theorem measureEntropy_inducedMap [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ)
     (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = 1) :
-    measureEntropy ((μ A)⁻¹ • μ.restrict A) (inducedMap T A) = measureEntropy μ T / μ A := by
+    measureEntropy μ[|A] (inducedMap T A) = measureEntropy μ T / μ A := by
   have h : Setup μ T A := ⟨‹_›, hT, hA, hsat⟩
   have := h.prob_cond
-  rw [← ProbabilityTheory.cond]
   refine le_antisymm ?_ ?_
   · rw [measureEntropy_eq_iSup_fin h.mp]
     exact iSup₂_le fun n α ↦ iSup_le fun hα ↦ h.partitionEntropyRate_inducedMap_le hα
@@ -419,7 +428,7 @@ measurable set `A` of positive measure, the entropy of the induced map on `A`, f
 restriction, is the entropy of the map divided by `μ A`. -/
 theorem _root_.Ergodic.measureEntropy_inducedMap [IsProbabilityMeasure μ] (hT : Ergodic T μ)
     (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
-    measureEntropy ((μ A)⁻¹ • μ.restrict A) (inducedMap T A) = measureEntropy μ T / μ A :=
+    measureEntropy μ[|A] (inducedMap T A) = measureEntropy μ T / μ A :=
   TauCeti.measureEntropy_inducedMap hT.toMeasurePreserving hA
     ((hT.measure_iUnion_preimage_iterate_eq_measure_univ hA hμA).trans
       measure_univ)
