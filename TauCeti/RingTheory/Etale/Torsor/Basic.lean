@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Invariant.Free
 public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.RingTheory.Etale.FiniteDescent
 public import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -157,18 +158,10 @@ instance isGaloisGroup [Nontrivial A] [h : IsFiniteEtaleTorsor G A B] : IsGalois
 `Module.rankAtStalk` is constantly `Nat.card G`. -/
 theorem rankAtStalk_eq_card [h : IsFiniteEtaleTorsor G A B] (p : PrimeSpectrum A) :
     Module.rankAtStalk (R := A) B p = Nat.card G := by
-  have := h.finite
   have := h.faithfullyFlat
-  have := Fintype.ofFinite G
-  -- Over a prime of `B` lying over `p`, the rank of `B` at `p` is the rank of
-  -- `B ⊗[A] B ≃ (G → B)` over `B`.
-  obtain ⟨q, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := A) (B := B) p
-  have : Nontrivial B := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨q⟩
-  let e : B ⊗[A] B ≃ₗ[B] (G → B) :=
-    (AlgEquiv.ofBijective _ h.bijective_tensorToPi).toLinearEquiv
-  rw [← Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_of_equiv e,
-    Module.rankAtStalk_eq_finrank_of_free]
-  simp [Nat.card_eq_fintype_card]
+  -- The Galois map splits `B` after the faithfully flat base change `A → B`.
+  exact congrFun (etale_and_finite_and_rankAtStalk_eq_of_algEquiv_pi
+    (AlgEquiv.ofBijective _ h.bijective_tensorToPi)).2.2 p
 
 /-- **Transport of a torsor along an equivariant isomorphism.** Let `B` be a finite étale
 `G`-torsor over `A`, and let a finite group `H` act on an `A`-algebra `C`. An isomorphism of

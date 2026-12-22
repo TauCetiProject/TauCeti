@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
@@ -20,7 +21,7 @@ develops the tools that eliminate diagrams from the list, and proves that the Ca
 base of a finite crystallographic root system satisfies it.
 
 Positive definiteness is asked for over `ℚ`, not over `ℤ`.
-`TauCeti.Matrix.posDef_map_intCast` shows that positive definiteness over `ℤ` implies positive
+`Matrix.posDef_map_intCast_iff` shows that positive definiteness over `ℤ` agrees with positive
 definiteness over `ℚ`, and the rational form is the one downstream arguments use, since a test
 vector produced by a diagram computation need not have integer entries. The symmetrizer `d` is
 likewise rational: it is the vector of inverse root lengths, which is integral only after clearing
@@ -182,7 +183,7 @@ theorem isFiniteType_of_conjTranspose_mul_self_of_det_ne_zero [Fintype B] [Decid
     exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hd i).ne')
       (Int.cast_ne_zero.mpr hdet)
   rw [hgram] at hunit ⊢
-  exact Matrix.posDef_conjTranspose_mul_self_of_isUnit C hunit
+  exact (Matrix.posSemidef_conjTranspose_mul_self C).posDef_iff_isUnit.mpr hunit
 
 namespace IsFiniteType
 
@@ -779,12 +780,12 @@ theorem isFiniteType_cartanMatrix [Finite ι] [CharZero R] [IsDomain R]
     IsFiniteType b.cartanMatrix := by
   classical
   -- Mathlib packages the positive definite symmetrization over `ℤ`, and
-  -- `TauCeti.Matrix.posDef_map_intCast` carries it over `ℚ`.
+  -- `Matrix.posDef_map_intCast_iff` carries it over `ℚ`.
   obtain ⟨d, hd, hpd⟩ := b.exists_cartanMatrix_diagonal_mul_posDef
   refine isFiniteType_of (fun i ↦ b.cartanMatrix_apply_same i)
     (fun i j hij ↦ b.cartanMatrix_le_zero_of_ne i j hij)
     (d := fun i ↦ (d i : ℚ)) (fun i ↦ by exact_mod_cast hd i) ?_
-  convert Matrix.posDef_map_intCast hpd using 1
+  convert Matrix.posDef_map_intCast_iff (K := ℚ).2 hpd using 1
   ext i j
   simp [Matrix.diagonal_mul]
 
