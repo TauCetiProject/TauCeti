@@ -146,23 +146,6 @@ theorem ConvexOrderLE.antisymm [IsProbabilityMeasure μ] [IsProbabilityMeasure �
   eq_of_integral_max_sub_zero_eq h₁.integrable_left h₁.integrable_right fun t ↦
     (h₁.integral_max_sub_zero_le t).antisymm (h₂.integral_max_sub_zero_le t)
 
-/-- `|x - t| = 2 (x - t)⁺ - (x - t)`, integrated against a probability measure with finite first
-moment. -/
-private theorem integral_abs_sub_eq [IsProbabilityMeasure ρ] (hρ : Integrable id ρ) (t : ℝ) :
-    ∫ x, |x - t| ∂ρ = 2 * ∫ x, max (x - t) 0 ∂ρ - (∫ x, x ∂ρ - t) := by
-  have hpt (x : ℝ) : |x - t| = 2 * max (x - t) 0 - (x - t) := by
-    rcases le_total 0 (x - t) with hx | hx
-    · rw [abs_of_nonneg hx, max_eq_left hx]
-      ring
-    · rw [abs_of_nonpos hx, max_eq_right hx]
-      ring
-  simp_rw [hpt]
-  rw [integral_sub (f := fun x ↦ 2 * max (x - t) 0) (g := fun x ↦ x - t)
-    ((hρ.max_sub_zero (measure_ne_top _ _)).const_mul 2)
-    (hρ.sub (integrable_const t)), integral_const_mul,
-    integral_sub (f := fun x ↦ x) hρ (integrable_const t), integral_const, probReal_univ,
-    one_smul]
-
 /-- **Absolute-deviation form of the convex order.** Probability measures on `ℝ` are in the
 convex order exactly when both have finite first moment, their means agree, and
 `∫ |x - t| dμ ≤ ∫ |x - t| dν` for every `t`. -/

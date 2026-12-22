@@ -45,6 +45,8 @@ approximants gives integrability under the smaller law.
   `-ρ (t, ∞)`.
 * `TauCeti.eq_of_integral_max_sub_zero_eq`: the stop-loss transform determines a probability
   measure with finite first moment.
+* `TauCeti.integral_abs_sub_eq`: the absolute deviation `∫ |x - t| dρ` in terms of the stop-loss
+  transform and the mean.
 
 ## References
 
@@ -136,20 +138,12 @@ theorem tendsto_integral_max_sub_zero_sub_div {ρ : Measure ℝ} [IsFiniteMeasur
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
     (Eventually.of_forall fun ε ↦ (((hint t).sub (hint (t + ε))).div_const ε).aestronglyMeasurable)
     ?_ (integrable_const 1) (ae_of_all _ fun x ↦ ?_)
-  · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  · -- The positive part is 1-Lipschitz, so the difference quotients are bounded by `1`.
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     refine ae_of_all _ fun x ↦ ?_
-    rw [Real.norm_eq_abs, abs_le, le_div_iff₀ hε, div_le_iff₀ hε]
-    constructor
-    · rcases le_total (x - t) 0 with h | h
-      · rw [max_eq_right h, max_eq_right (by linarith)]
-        linarith
-      · rw [max_eq_left h]
-        linarith [max_le (by linarith : x - (t + ε) ≤ x - t) h]
-    · rcases le_total (x - (t + ε)) 0 with h | h
-      · rw [max_eq_right h]
-        linarith [max_le (by linarith : x - t ≤ ε) hε.le]
-      · rw [max_eq_left h, max_eq_left (by linarith)]
-        linarith
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hε, div_le_one hε]
+    refine (abs_max_sub_max_le_abs (x - t) (x - (t + ε)) 0).trans_eq ?_
+    rw [show x - t - (x - (t + ε)) = ε by ring, abs_of_pos hε]
   · refine tendsto_const_nhds.congr' ?_
     by_cases hx : x ∈ Ioi t
     · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 (mem_Ioi.1 hx))] with ε hε
@@ -174,6 +168,23 @@ theorem eq_of_integral_max_sub_zero_eq [IsProbabilityMeasure μ] [IsProbabilityM
     (by simpa only [h] using tendsto_integral_max_sub_zero_sub_div hν t)
   rw [cdf_eq_real, cdf_eq_real, ← compl_Ioi, probReal_compl_eq_one_sub measurableSet_Ioi,
     probReal_compl_eq_one_sub measurableSet_Ioi, this]
+
+/-- The absolute deviation `∫ |x - t| dρ` of a probability measure with finite first moment is
+`2 ∫ (x - t)⁺ dρ - (∫ x dρ - t)`, by `|x - t| = 2 (x - t)⁺ - (x - t)`. -/
+theorem integral_abs_sub_eq {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : Integrable id ρ)
+    (t : ℝ) : ∫ x, |x - t| ∂ρ = 2 * ∫ x, max (x - t) 0 ∂ρ - (∫ x, x ∂ρ - t) := by
+  have hpt (x : ℝ) : |x - t| = 2 * max (x - t) 0 - (x - t) := by
+    rcases le_total 0 (x - t) with hx | hx
+    · rw [abs_of_nonneg hx, max_eq_left hx]
+      ring
+    · rw [abs_of_nonpos hx, max_eq_right hx]
+      ring
+  simp_rw [hpt]
+  rw [integral_sub (f := fun x ↦ 2 * max (x - t) 0) (g := fun x ↦ x - t)
+    ((hρ.max_sub_zero (measure_ne_top _ _)).const_mul 2)
+    (hρ.sub (integrable_const t)), integral_const_mul,
+    integral_sub (f := fun x ↦ x) hρ (integrable_const t), integral_const, probReal_univ,
+    one_smul]
 
 end TauCeti
 
@@ -312,6 +323,14 @@ private theorem grid_mul_add_one (N : ℕ) : grid N (N * (N + 1)) = 0 := by
   push_cast
   rw [mul_div_assoc, div_self (by positivity), mul_one, sub_self]
 
+/-- The tangent line at `0`, a point of every grid, lies below the maxima of the tangent lines at
+the grid points. -/
+private theorem tangent_zero_le_approx_grid (hφ : ConvexOn ℝ univ φ) (N : ℕ) (y : ℝ) :
+    tangent φ 0 y ≤ approx φ (grid N) (2 * N * (N + 1)) y := by
+  have h := (approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))).1 (N * (N + 1))
+    (Nat.mul_le_mul_right (N + 1) (by omega))
+  rwa [grid_mul_add_one] at h
+
 /-- For `|y| ≤ N`, the grid point of index `⌊(y + N) (N + 1)⌋₊ ≤ 2 N (N + 1)` lies in
 `(y - 1 / (N + 1), y]`. -/
 private theorem grid_floor_spec {y : ℝ} {N : ℕ} (hyN : |y| ≤ N) :
@@ -393,9 +412,8 @@ theorem integral_le_integral_of_integral_max_sub_zero_le [IsProbabilityMeasure �
   -- The approximants lie between `φ` and its tangent line at `0`, a point of every grid.
   have hbound (N : ℕ) (y : ℝ) :
       ‖approx φ (grid N) (2 * N * (N + 1)) y‖ ≤ |φ y| + |tangent φ 0 y| := by
-    obtain ⟨h₁, h₂, -⟩ := approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))
-    have h₀ := h₁ (N * (N + 1)) (Nat.mul_le_mul_right (N + 1) (by omega))
-    rw [grid_mul_add_one] at h₀
+    have h₀ := tangent_zero_le_approx_grid hφ N y
+    have h₂ := (approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))).2.1
     rw [Real.norm_eq_abs, abs_le]
     constructor <;> linarith [neg_abs_le (tangent φ 0 y), le_abs_self (φ y),
       abs_nonneg (φ y), abs_nonneg (tangent φ 0 y)]
@@ -421,11 +439,7 @@ theorem integrable_of_integral_max_sub_zero_le [IsProbabilityMeasure μ] [IsProb
   -- The approximants minus the tangent line `ℓ` at `0` are nonnegative, lie below `φ - ℓ` and
   -- converge to it; their `μ`-integrals are bounded, so Fatou's lemma bounds `∫⁻ (φ - ℓ) dμ`.
   set g : ℕ → ℝ → ℝ := fun N y ↦ approx φ (grid N) (2 * N * (N + 1)) y - tangent φ 0 y
-  have hg₀ (N : ℕ) (y : ℝ) : 0 ≤ g N y := by
-    have h := (approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))).1 (N * (N + 1))
-      (Nat.mul_le_mul_right (N + 1) (by omega))
-    rw [grid_mul_add_one] at h
-    exact sub_nonneg.2 h
+  have hg₀ (N : ℕ) (y : ℝ) : 0 ≤ g N y := sub_nonneg.2 (tangent_zero_le_approx_grid hφ N y)
   have hgint (N : ℕ) : Integrable (g N) μ :=
     (integrable_approx hμ _ _).sub (integrable_tangent hμ φ 0)
   have hgle (N : ℕ) : ∫ y, g N y ∂μ ≤ ∫ y, φ y ∂ν - ∫ y, tangent φ 0 y ∂μ := by
