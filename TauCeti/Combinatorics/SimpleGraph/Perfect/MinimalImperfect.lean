@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Berge
 
+import TauCeti.Combinatorics.SetFamily.SetPairs
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
@@ -50,6 +51,8 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
 * `SimpleGraph.IsMinimalImperfect.cliqueNum_le_degree`,
   `SimpleGraph.IsMinimalImperfect.five_le_natCard`: every vertex has at least `ω(G)` neighbours,
   and `G` has at least five vertices.
+* `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`: Gasparian's bound
+  `α(G) · ω(G) < |V|`.
 * `SimpleGraph.isMinimalImperfect_compl_iff`, `SimpleGraph.isMinimumImperfect_compl_iff`: both
   notions are invariant under complementation.
 * `SimpleGraph.IsMinimumImperfect.isMinimalImperfect`: a minimum imperfect graph is minimal
@@ -65,6 +68,8 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
   Annals of Mathematics 164 (2006), 51–229, p. 52, for minimum imperfect graphs.
 * N. Trotignon, *Perfect graphs: a survey*, arXiv:1301.5149, 2013, for minimal imperfect
   graphs.
+* G. S. Gasparian, *Minimal imperfect graphs: a simple approach*, Combinatorica **16** (1996),
+  209–212, for `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`.
 -/
 
 public section
@@ -222,6 +227,87 @@ theorem IsMinimalImperfect.five_le_natCard (hG : G.IsMinimalImperfect) : 5 ≤ N
   have h₂ := hG.compl.two_le_cliqueNum
   have := hG.cliqueNum_add_indepNum_lt_natCard
   rw [cliqueNum_compl] at h₂
+  omega
+
+/-! ### Gasparian's bound -/
+
+open Classical Finset in
+/-- The independent sets of Gasparian's argument, indexed by `Option (A₀ × Fin ω(G))`: the set
+`A₀` itself, and for `v ∈ A₀` and a colour `k` the colour class `k` of the colouring `c v` of
+`G - v`. -/
+private noncomputable def gasparianIndep [Fintype V] (A₀ : Finset V)
+    (c : ∀ v : V, (G.induce {v}ᶜ).Coloring (Fin G.cliqueNum)) :
+    Option (A₀ × Fin G.cliqueNum) → Finset V
+  | none => A₀
+  | some (v, k) => {x | ∃ hx : x ≠ v, ⟨x, hx⟩ ∈ (c v).colorClass k}
+
+open Finset in
+/-- In a minimal imperfect graph `G`, given an independent set `A₀` and colourings `c v` of `G - v`
+with `ω(G)` colours, there are sets `K i` with `gasparianIndep A₀ c i` and `K i` disjoint for every
+`i`, while `gasparianIndep A₀ c i` and `K j` meet in exactly one vertex whenever `i ≠ j`. -/
+private theorem exists_card_gasparianIndep_inter_eq_one [Fintype V] [DecidableEq V]
+    (hG : G.IsMinimalImperfect) {A₀ : Finset V} (hA₀ : G.IsIndepSet A₀)
+    (c : ∀ v : V, (G.induce {v}ᶜ).Coloring (Fin G.cliqueNum)) :
+    ∃ K : Option (A₀ × Fin G.cliqueNum) → Finset V, (∀ i, Disjoint (gasparianIndep A₀ c i) (K i)) ∧
+      ∀ i j, i ≠ j → #(gasparianIndep A₀ c i ∩ K j) = 1 := by
+  have hindep : ∀ i, G.IsIndepSet (gasparianIndep A₀ c i)
+    | none => by simpa [gasparianIndep] using hA₀
+    | some (v, k) => fun x hx y hy hxy hadj ↦ by
+      simp only [gasparianIndep, coe_filter, mem_univ, true_and] at hx hy
+      exact (c v).isIndepSet_colorClass k hx.2 hy.2 (Subtype.coe_ne_coe.1 hxy) (induce_adj.2 hadj)
+  -- an `ω(G)`-clique disjoint from each independent set; any one will do for an empty set
+  have hK (i) : ∃ K : Finset V, G.IsNClique G.cliqueNum K ∧ Disjoint (gasparianIndep A₀ c i) K := by
+    rcases (gasparianIndep A₀ c i).eq_empty_or_nonempty with h | h
+    · obtain ⟨K, hK⟩ := G.exists_isNClique_cliqueNum
+      exact ⟨K, hK, by simp [h]⟩
+    · obtain ⟨K, hK, hd⟩ := hG.exists_isNClique_cliqueNum_disjoint (hindep i) (coe_nonempty.2 h)
+      exact ⟨K, hK, disjoint_coe.1 hd.symm⟩
+  choose K hK hdisj using hK
+  -- an `ω(G)`-clique missing two colour classes `k`, `k₀` of `c w` contains `w`, and `k = k₀`
+  have key {w : A₀} {k k₀ S} (hS : G.IsNClique G.cliqueNum S)
+      (hk : Disjoint (gasparianIndep A₀ c (some (w, k))) S)
+      (hk₀ : Disjoint (gasparianIndep A₀ c (some (w, k₀))) S) : k = k₀ ∧ w.val ∈ S := by
+    refine hS.eq_and_mem_of_coloring_induce_compl (c w) (fun x hx hxS hxk ↦ ?_)
+      fun x hx hxS hxk ↦ ?_
+    · exact Finset.disjoint_left.1 hk (by simpa [gasparianIndep] using ⟨hx, hxk⟩) hxS
+    · exact Finset.disjoint_left.1 hk₀ (by simpa [gasparianIndep] using ⟨hx, hxk⟩) hxS
+  have hK₀ : Disjoint A₀ (K none) := by simpa [gasparianIndep] using hdisj none
+  -- each `v ∈ A₀` lies in every clique `K (some (v, k))`
+  have hmem (v : A₀) (k) : v.val ∈ K (some (v, k)) := (key (hK _) (hdisj _) (hdisj _)).2
+  refine ⟨K, hdisj, fun i j hij ↦ le_antisymm (card_le_one.2 fun x hx y hy ↦ by_contra fun hxy ↦
+    hindep i (mem_inter.1 hx).1 (mem_inter.1 hy).1 hxy
+      ((hK j).isClique (mem_inter.1 hx).2 (mem_inter.1 hy).2 hxy)) (card_pos.2 ?_)⟩
+  rcases i with _ | ⟨w, k'⟩ <;> rcases j with _ | ⟨v, k⟩
+  · exact (hij rfl).elim
+  · exact ⟨v.val, mem_inter.2 ⟨by simp [gasparianIndep], hmem v k⟩⟩
+  · -- `K none` avoids `A₀ ∋ w`, so it meets every colour class of `c w`
+    refine not_disjoint_iff_nonempty_inter.1 fun h ↦ Finset.disjoint_left.1 hK₀ w.property ?_
+    exact (key (k₀ := k') (hK none) h h).2
+  · refine not_disjoint_iff_nonempty_inter.1 fun h ↦ ?_
+    by_cases hwv : w = v
+    · subst hwv
+      exact hij (by rw [(key (hK _) h (hdisj _)).1])
+    -- otherwise `K (some (v, k))` would contain the two non-adjacent vertices `w, v ∈ A₀`
+    have hne : w.val ≠ v.val := Subtype.coe_ne_coe.2 hwv
+    exact hA₀ w.property v.property hne ((hK _).isClique
+      (key (k₀ := k') (hK _) h h).2 (hmem v k) hne)
+
+/-- **Gasparian's bound**: a minimal imperfect graph satisfies `α(G) · ω(G) < Nat.card V`. -/
+theorem IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard (hG : G.IsMinimalImperfect) :
+    G.indepNum * G.cliqueNum < Nat.card V := by
+  classical
+  have := hG.finite
+  have := Fintype.ofFinite V
+  have := hG.nonempty
+  obtain ⟨A₀, hA₀⟩ := G.exists_isNIndepSet_indepNum
+  obtain ⟨K, hdisj, hone⟩ := exists_card_gasparianIndep_inter_eq_one hG hA₀.isIndepSet
+    fun v ↦ (hG.colorable_induce_compl (Set.singleton_nonempty v)).some
+  have hcard : Fintype.card (Option (A₀ × Fin G.cliqueNum)) = G.indepNum * G.cliqueNum + 1 := by
+    simp [hA₀.card_eq]
+  -- the `α(G) · ω(G) + 1` pairs give at most `|V|` indices
+  have := Fintype.card_le_card_of_card_inter_eq_one _ K hdisj hone
+    (by simp [hcard, G.indepNum_pos.ne', G.cliqueNum_ne_zero_of_finite])
+  rw [hcard, ← Nat.card_eq_fintype_card] at this
   omega
 
 /-- An odd cycle on at least five vertices is minimal imperfect: it is not perfect, and deleting a

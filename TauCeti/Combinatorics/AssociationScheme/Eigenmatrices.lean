@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
 # The eigenmatrices of an association scheme
@@ -128,6 +129,31 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
     (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
+
+/-- The absolute value of each eigenvalue `P_ij` is at most the valency of `A_j`. -/
+theorem abs_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : |eigenmatrix rel E i j| ≤ valency rel j := by
+  obtain ⟨y, _, hyy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hE.trace_ne_zero i)
+  have hz : (fun x ↦ E i x y) ≠ 0 := by
+    intro hz
+    exact hyy (congrFun hz y)
+  have hAz : adjMat rel j *ᵥ (fun x ↦ E i x y) =
+      eigenmatrix rel E i j • (fun x ↦ E i x y) := by
+    funext x
+    simpa only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.smul_apply, Pi.smul_apply]
+      using congrArg (fun M : Matrix X X ℝ ↦ M x y)
+        (adjMat_mul_eq_eigenmatrix_smul h hE j i)
+  rw [← Real.norm_eq_abs]
+  refine Matrix.norm_le_of_norm_le_of_mulVec_le_smul (adjMat rel j)
+    (B := adjMat rel j) (v := 1) ?_ (fun _ ↦ zero_lt_one) ?_ hz hAz
+  · intro x y
+    rw [Real.norm_of_nonneg]
+    rw [adjMat_apply]
+    exact ite_nonneg zero_le_one le_rfl
+  · intro x
+    rw [Matrix.mulVec, dotProduct_one, h.sum_adjMat_apply_eq_valency]
+    simp
 
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
@@ -289,6 +315,27 @@ theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X →
     _ = _ := by
       rw [hjk]
       by_cases hjk' : j = k <;> simp [hjk', mul_comm]
+
+/-- The dual orthogonality relations `∑_l v_l Q_li Q_lj = |X| m_i δ_ij`, where `m_i = tr E_i`. -/
+theorem sum_valency_mul_dualEigenmatrix_apply_mul_dualEigenmatrix_apply
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
+    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      if i = j then (Fintype.card X : ℝ) * (E i).trace else 0 := by
+  have hPQ := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M i j)
+    (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE)
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hPQ
+  simp_rw [← trace_mul_eigenmatrix_apply h hE i, mul_assoc, ← Finset.mul_sum, hPQ]
+  split_ifs <;> ring
+
+/-- The row sums of the second eigenmatrix: `∑_j Q_lj = |X| δ_l0`, the entrywise form of
+`∑_j E_j = I`. -/
+theorem sum_dualEigenmatrix_apply {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (l : Fin (d + 1)) :
+    ∑ j, dualEigenmatrix rel E l j = if l = 0 then (Fintype.card X : ℝ) else 0 := by
+  have hQP := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M l 0)
+    (dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE)
+  simpa [Matrix.mul_apply, Matrix.one_apply, eigenmatrix_apply_zero_right h hE] using hQP
 
 /-- The eigenmatrices satisfy the inverse identities `P Q = Q P = |X| I` and the weighted
 orthogonality formula `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, where `m_i = tr E_i`. -/

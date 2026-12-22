@@ -60,12 +60,15 @@ naturally in the DG local system
 * `twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply` and
   `twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the isomorphism and its inverse on coefficients.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negMorseTwistingChainSystem_m`: the entries
+  of the Barraud–Cornea cocycle of `-f` are those of the Barraud–Cornea cochain cocycle of `f`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_hom_naturality`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_inv_naturality` and
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom_naturality`: the
   isomorphisms are natural in the DG local system.
-* `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
-  isomorphism on homology classes.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom` and
+  `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
+  isomorphism on homology, and on homology classes.
 
 ## References
 
@@ -96,6 +99,24 @@ variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+
+/-- **The Barraud–Cornea cocycle of `-f` is the Barraud–Cornea cochain cocycle of `f`.** The entry
+from `x` to `y` of the Barraud–Cornea cocycle of the backward reading
+`negMorseTwistingChainSystem S`, graded by the Morse index of `-f`, is the entry from `x` to `y` of
+the Barraud–Cornea cochain cocycle of `S`, at the same points. -/
+theorem barraudCorneaCocycle_negMorseTwistingChainSystem_m (x y : criticalPoints 𝓘(ℝ, E) (-f)) :
+    ((hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)).m
+        x y =
+      (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m (Set.equivOfEq criticalPoints_neg x)
+        (Set.equivOfEq criticalPoints_neg y) := by
+  rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S,
+    TwistingCocycle.regrade_m, hX.barraudCorneaCocycle_negTwistingChainSystem_m hf hdense hθ hc S,
+    barraudCorneaCochainCocycle_def, TwistingCocycle.map_m]
 
 /-- **Chain-level Poincaré duality for DG Morse homology.** For a twisting chain system `S` on the
 trajectory spaces of `X`, graded by the Morse index of `f`, and a DG local system `𝓕`, the DG Morse
@@ -257,6 +278,18 @@ noncomputable def dgMorsePoincareDualityHomologyIso (𝓕 : DGLocalSystem Y y₀
       (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕) ≪≫
     ((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
       (Module.finrank ℝ E : ℤ) k _ rfl).app _
+
+/-- Poincaré duality on homology is the map that `dgMorsePoincareDualityIso` induces on homology in
+degree `k`, followed by the identification of the homology of the shifted DG Morse cochain complex
+in degree `k` with its homology in degree `n + k`. -/
+theorem dgMorsePoincareDualityHomologyIso_hom (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
+    (hX.dgMorsePoincareDualityHomologyIso hf hdense hθ hc S 𝓕 k).hom =
+      HomologicalComplex.homologyMap (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).hom k ≫
+        ((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
+          (Module.finrank ℝ E : ℤ) k _ rfl).hom.app
+          (hX.dgMorseCochainComplex hf hdense hθ hc S 𝓕) := by
+  rw [dgMorsePoincareDualityHomologyIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    HomologicalComplex.homologyFunctor_map]
 
 /-- **Poincaré duality on homology classes.** `dgMorsePoincareDualityHomologyIso` sends the class of
 a cycle in degree `k` of the DG Morse complex of `-f` to the class of its image under

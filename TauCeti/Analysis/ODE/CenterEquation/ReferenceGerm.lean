@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+public import TauCeti.Analysis.ODE.CenterEquation.LpSection
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
+public import TauCeti.Analysis.ODE.CenterEquation.Truncation
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.ZPow
@@ -53,15 +56,27 @@ with an amplitude `a`, an origin `s₁` and a second-order coefficient `h`. Its 
   `σ^{1/2} r = O(s⁻²)`, so both lie in `L^q` on every far tail for `1 < q < ∞`
   (`TauCeti.memLp_tailWeight_smul_residual_foldReferenceGerm`,
   `TauCeti.memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm`). Since the longitudinal
-  projections have norm at most one, `σ Π_L r` is bounded pointwise by `σ r`.
+  projections have norm at most one, `σ Π_L r` is bounded pointwise by `σ r`. So the residual on
+  such a tail, extended by zero, has both weighted components in `L^q`
+  (`TauCeti.DegenerateEndWeight.memLp_sqrt_weight_smul_indicator_residual_foldReferenceGerm`,
+  `TauCeti.DegenerateEndWeight.memLp_weight_smul_proj_indicator_residual_foldReferenceGerm`), so
+  for `H` complete it is an element of `L_u` (`TauCeti.DegenerateEndWeight.ofMemLp`), which
+  contains every section with finite weighted norms.
 * **The amplitude is a separate parameter.** The variation of the germ in the amplitude `a` is
   `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h` (`TauCeti.hasDerivAt_foldReferenceGerm_amplitude`), which
   decays only like `s⁻¹` when `e ≠ 0`. So `σ^{1/2}` times it lies in no `L^q` on any tail
   (`TauCeti.not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude`): the leading
   coefficient is not represented by the weighted difference space, and an affine chart around the
-  germ has to carry it as a finite-dimensional parameter. Variations of the origin `s₁` are
-  translations, of order `s⁻²`, like the translation variation `u_s` of the trajectory, which
-  does lie in that space (`TauCeti.memLp_sqrt_tailWeight_smul`).
+  germ has to carry it as a finite-dimensional parameter.
+* **The origin is represented by the weighted space.** Changing the origin from `s₁` to `s₂`
+  changes the germ by `O(s⁻²)`, with derivative `O(s⁻³)`
+  (`TauCeti.isBigO_foldReferenceGerm_sub`, `TauCeti.isBigO_deriv_foldReferenceGerm_sub`): the
+  decay of the translation variation `u_s` of the trajectory. A smooth cut-off of this difference
+  (`TauCeti.exists_contDiff_eq_foldReferenceGerm_sub`) therefore defines an element of `W_u`
+  (`TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_of_eventuallyEq_foldReferenceGerm_sub`),
+  by the truncation criterion `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_ofVelocity`.
+  So on the tail, affine charts around two germs that differ only in their origin differ by a
+  translation by an element of `W_u`.
 
 ## Main definitions
 
@@ -189,6 +204,13 @@ theorem deriv_foldReferenceGerm (hs : s ≠ s₁) :
 theorem differentiableOn_foldReferenceGerm :
     DifferentiableOn ℝ (foldReferenceGerm a s₁ e h) {s₁}ᶜ :=
   fun _ hs ↦ (hasDerivAt_foldReferenceGerm hs).differentiableAt.differentiableWithinAt
+
+/-- The fold reference germ is smooth off its origin. -/
+theorem contDiffOn_foldReferenceGerm {n : WithTop ℕ∞} :
+    ContDiffOn ℝ n (foldReferenceGerm a s₁ e h) {s₁}ᶜ := by
+  have hβ : ContDiffOn ℝ n (fun s ↦ a / (s - s₁)) {s₁}ᶜ :=
+    contDiffOn_const.div (contDiffOn_id.sub contDiffOn_const) fun s hs ↦ sub_ne_zero.2 hs
+  exact (hβ.smul contDiffOn_const).add ((hβ.pow 2).smul contDiffOn_const)
 
 /-- The fold reference germ is continuous off its origin. -/
 theorem continuousOn_foldReferenceGerm : ContinuousOn (foldReferenceGerm a s₁ e h) {s₁}ᶜ :=
@@ -363,10 +385,8 @@ theorem memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm (hAe : A e = 0)
   refine ((continuous_tailWeight hγc hne).sqrt.continuousOn.smul
     ((continuousOn_residual_foldReferenceGerm hAe hnc).mono
       fun s hs ↦ hs₀.trans_le hs)).memLp_Ioi_of_isBigO_rpow (r := -2) ?_ ?_
-  · have hsqrt : (fun s ↦ √(tailWeight γ c₀ a₀ s)) =O[atTop] fun s ↦ s :=
-      ((isBigO_tailWeight hγ).sqrt (Eventually.of_forall fun s ↦ sq_nonneg s)).trans_eventuallyEq
-        ((eventually_ge_atTop 0).mono fun _ hs ↦ Real.sqrt_sq hs)
-    refine (hsqrt.smul (isBigO_residual_foldReferenceGerm hAe hAh hn hκa s₁)).trans_eventuallyEq ?_
+  · refine ((isBigO_sqrt_tailWeight hγ).smul
+      (isBigO_residual_foldReferenceGerm hAe hAh hn hκa s₁)).trans_eventuallyEq ?_
     filter_upwards [eventually_gt_atTop 0] with s hs
     rw [smul_eq_mul, Real.rpow_neg hs.le, Real.rpow_two]
     field_simp
@@ -403,5 +423,225 @@ theorem not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude {γ : �
   ring
 
 end Weighted
+
+/-! ### Changes of origin -/
+
+section Origin
+
+open scoped ContDiff
+
+variable {a s₁ s₂ : ℝ} {e h : E}
+
+/-- **Changing the origin of the germ costs `O(s⁻²)`.** Two fold reference germs with the same
+amplitude and different origins differ by `O(s⁻²)` at `+∞`, the order of a translation
+variation. -/
+theorem isBigO_foldReferenceGerm_sub :
+    (fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s) =O[atTop]
+      fun s : ℝ ↦ (s ^ 2)⁻¹ := by
+  -- with `x = (s - s₂)⁻¹` and `y = (s - s₁)⁻¹`, the difference is
+  -- `a (s₂ - s₁) x y e + a² (s₂ - s₁) x y (x + y) h`
+  have hx : (fun s : ℝ ↦ (s - s₂)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+    simpa using (isTheta_inv_sub_pow_atTop s₂ 1).isBigO
+  have hy : (fun s : ℝ ↦ (s - s₁)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+    simpa using (isTheta_inv_sub_pow_atTop s₁ 1).isBigO
+  have h₁ : (fun s ↦ (a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹)) • e) =O[atTop]
+      fun s : ℝ ↦ (s ^ 2)⁻¹ :=
+    (isBigO_smul_const_self _ e fun r ↦ (norm_smul r e).le).trans
+      (((hx.mul hy).const_mul_left _).congr_right fun s ↦ by ring)
+  have h₂ : (fun s ↦ (a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ *
+      ((s - s₂)⁻¹ + (s - s₁)⁻¹))) • h) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹ :=
+    (isBigO_smul_const_self _ h fun r ↦ (norm_smul r h).le).trans
+      ((((hx.mul hy).mul (hx.add hy)).const_mul_left _).trans
+        ((isAsymptoticScale_inv_pow_atTop.isLittleO 2).isBigO.congr_left fun s ↦ by ring))
+  refine (h₁.add h₂).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_gt_atTop s₁, eventually_gt_atTop s₂] with s hs₁ hs₂
+  have hs₁' : s - s₁ ≠ 0 := sub_ne_zero.2 hs₁.ne'
+  have hs₂' : s - s₂ ≠ 0 := sub_ne_zero.2 hs₂.ne'
+  simp only [foldReferenceGerm_def]
+  rw [show a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹) = a / (s - s₂) - a / (s - s₁) by
+      field_simp; ring,
+    show a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ * ((s - s₂)⁻¹ + (s - s₁)⁻¹)) =
+      (a / (s - s₂)) ^ 2 - (a / (s - s₁)) ^ 2 by field_simp; ring]
+  module
+
+/-- **The velocity of a change of origin is `O(s⁻³)`.** The derivative of the difference of two
+fold reference germs with the same amplitude and different origins is `O(s⁻³)` at `+∞`. -/
+theorem isBigO_deriv_foldReferenceGerm_sub :
+    deriv (fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s) =O[atTop]
+      fun s : ℝ ↦ (s ^ 3)⁻¹ := by
+  -- with `x = (s - s₂)⁻¹` and `y = (s - s₁)⁻¹`, the derivative is
+  -- `-a (s₂ - s₁) x y (x + y) e - 2 a² (s₂ - s₁) x y (x² + x y + y²) h`
+  have hx : (fun s : ℝ ↦ (s - s₂)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+    simpa using (isTheta_inv_sub_pow_atTop s₂ 1).isBigO
+  have hy : (fun s : ℝ ↦ (s - s₁)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+    simpa using (isTheta_inv_sub_pow_atTop s₁ 1).isBigO
+  have h₁ : (fun s ↦ (-a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ *
+      ((s - s₂)⁻¹ + (s - s₁)⁻¹))) • e) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+    (isBigO_smul_const_self _ e fun r ↦ (norm_smul r e).le).trans
+      ((((hx.mul hy).mul (hx.add hy)).const_mul_left _).congr_right fun s ↦ by ring)
+  have h₂ : (fun s ↦ (-2 * a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ *
+      ((s - s₂)⁻¹ * (s - s₂)⁻¹ + (s - s₂)⁻¹ * (s - s₁)⁻¹ + (s - s₁)⁻¹ * (s - s₁)⁻¹))) • h)
+      =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ := by
+    refine (isBigO_smul_const_self _ h fun r ↦ (norm_smul r h).le).trans
+      ((((hx.mul hy).mul (((hx.mul hx).add (hx.mul hy)).add (hy.mul hy))).const_mul_left
+        _).trans ?_)
+    refine ((isAsymptoticScale_inv_pow_atTop.isLittleO 3).isBigO.congr_left fun s ↦ ?_)
+    ring
+  refine (h₁.add h₂).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_gt_atTop s₁, eventually_gt_atTop s₂] with s hs₁ hs₂
+  have hs₁' : s - s₁ ≠ 0 := sub_ne_zero.2 hs₁.ne'
+  have hs₂' : s - s₂ ≠ 0 := sub_ne_zero.2 hs₂.ne'
+  rw [show deriv (fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s) s = _ from
+    ((hasDerivAt_foldReferenceGerm hs₂.ne').sub (hasDerivAt_foldReferenceGerm hs₁.ne')).deriv]
+  rw [show -a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ * ((s - s₂)⁻¹ + (s - s₁)⁻¹)) =
+      -(a / (s - s₂) ^ 2) - -(a / (s - s₁) ^ 2) by field_simp; ring,
+    show -2 * a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ *
+      ((s - s₂)⁻¹ * (s - s₂)⁻¹ + (s - s₂)⁻¹ * (s - s₁)⁻¹ + (s - s₁)⁻¹ * (s - s₁)⁻¹)) =
+      2 * (a / (s - s₂)) * -(a / (s - s₂) ^ 2) - 2 * (a / (s - s₁)) * -(a / (s - s₁) ^ 2) by
+      field_simp; ring]
+  module
+
+/-- **A smooth cut-off of a change of origin.** For `b > max s₁ s₂`, the difference of the fold
+reference germs with origins `s₂` and `s₁`, multiplied by the smooth transition
+`Real.smoothTransition (s - b)`, is smooth on the whole line, vanishes on `(-∞, b]` and equals the
+difference on `[b + 1, ∞)`. -/
+theorem exists_contDiff_eq_foldReferenceGerm_sub {b : ℝ} (hb : max s₁ s₂ < b) :
+    ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ (∀ s ≤ b, f s = 0) ∧
+      ∀ s ≥ b + 1, f s = foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s := by
+  have hU (c : ℝ) (hc : c ≤ max s₁ s₂) :
+      ContDiffOn ℝ ∞ (foldReferenceGerm a c e h) (Ioi (max s₁ s₂)) :=
+    contDiffOn_foldReferenceGerm.mono fun s hs ↦ (hc.trans_lt hs).ne'
+  have hψ : ContDiff ℝ ∞ fun s ↦ Real.smoothTransition (s - b) :=
+    Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)
+  have hsupp : tsupport (fun s ↦ Real.smoothTransition (s - b)) ⊆ Ioi (max s₁ s₂) :=
+    (closure_minimal (fun s hs ↦ not_lt.1 fun hsb ↦
+      Function.mem_support.1 hs (Real.smoothTransition.zero_of_nonpos (by linarith)))
+        isClosed_Ici).trans
+        fun s hs ↦ hb.trans_le hs
+  refine ⟨fun s ↦ Real.smoothTransition (s - b) •
+      (foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s),
+    ContDiffOn.contDiff_smul_of_tsupport_subset
+      ((hU s₂ (le_max_right _ _)).sub (hU s₁ (le_max_left _ _))) isOpen_Ioi hψ.contDiffOn hsupp,
+    fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · dsimp only
+    rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul]
+  · dsimp only
+    rw [Real.smoothTransition.one_of_one_le (by linarith), one_smul]
+
+end Origin
+
+/-! ### Changes of origin in the weighted space -/
+
+section WeightedOrigin
+
+open scoped ContDiff
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (q : ℝ≥0∞) [Fact (1 ≤ q)]
+
+namespace DegenerateEndWeight
+
+/-- **A change of origin of the germ lies in `W_u`.** Let the velocity `v` of a trajectory be
+smooth and never vanish, with the fold estimates `s⁻² = O(‖v s‖)` and `v' = O(s⁻³)` at `+∞`, and
+take its weight data `TauCeti.DegenerateEndWeight.ofVelocity`. Let `f` be a smooth section that
+vanishes on `(-∞, b)` and agrees at `+∞` with the difference of the fold reference germs with
+origins `s₂` and `s₁`, such as the cut-off of `TauCeti.exists_contDiff_eq_foldReferenceGerm_sub`.
+Then, for `1 < q < ∞`, there is an element of `W_u` whose components are the classes of
+`σ^{1/2} f`, `(σ^{1/2} f)'` and `σ (Π_L f)'`. So, on the tail, affine charts around reference germs
+that differ only in their origin differ by a translation by an element of the weighted difference
+space. -/
+theorem exists_mem_weightedSobolev_of_eventuallyEq_foldReferenceGerm_sub
+    (hq : 1 < q) (hq' : q ≠ ⊤) {v : ℝ → H} {c₀ a₀ : ℝ} (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c₀)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {a s₁ s₂ b : ℝ} {e h : H} {f : ℝ → H}
+    (hf : ContDiff ℝ ∞ f) (hfb : ∀ s < b, f s = 0)
+    (hfU : f =ᶠ[atTop] fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s) :
+    ∃ x ∈ (ofVelocity v c₀ a₀ hv hne hc).weightedSobolev q,
+      x 0 =ᵐ[volume] (fun s ↦ √(tailWeight v c₀ a₀ s) • f s) ∧
+      x 1 =ᵐ[volume] (deriv fun s ↦ √(tailWeight v c₀ a₀ s) • f s) ∧
+      x 2 =ᵐ[volume] fun s ↦
+        tailWeight v c₀ a₀ s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s := by
+  -- the derivatives agree on the open tail where `f` is the difference of the germs
+  obtain ⟨T, hT⟩ := eventually_atTop.1 hfU
+  have hderiv : deriv f =ᶠ[atTop]
+      deriv fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s :=
+    (eventually_gt_atTop T).mono fun s hs ↦
+      (show f =ᶠ[𝓝 s] fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s from
+        Filter.eventually_of_mem (Ioi_mem_nhds hs) fun r hr ↦ hT r (le_of_lt hr)).deriv_eq
+  exact exists_mem_weightedSobolev_ofVelocity q hq hq' hv hne hc hfold hfold' hf hfb
+    (isBigO_foldReferenceGerm_sub.congr' hfU.symm EventuallyEq.rfl)
+    (isBigO_deriv_foldReferenceGerm_sub.congr' hderiv.symm EventuallyEq.rfl)
+
+end DegenerateEndWeight
+
+end WeightedOrigin
+
+/-! ### The residual in `L_u` -/
+
+section WeightedTarget
+
+open scoped ContDiff
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {q : ℝ≥0∞}
+  {ι : E →L[ℝ] H} {A : E →ₗ[ℝ] H} {n : E → H} {Q : E →L[ℝ] E →L[ℝ] H} {κ a s₁ : ℝ} {e h : E}
+
+namespace DegenerateEndWeight
+
+/-- **The residual of the germ on a tail, transverse weight.** Let the velocity `v` of a trajectory
+be smooth and never vanish, with the fold estimate `s⁻² = O(‖v s‖)` at `+∞`, and take its weight
+data `TauCeti.DegenerateEndWeight.ofVelocity`. For a matched fold reference germ, `κ a = 1`, and a
+continuous nonlinearity, let `r = ι U' + A U + n(U)` be the residual of the germ `U`, restricted to
+a far tail `(s₀, ∞)`, `s₀ > s₁`, and extended by zero. Then `σ^{1/2} r` lies in `L^q` for
+`1 < q < ∞`. With
+`TauCeti.DegenerateEndWeight.memLp_weight_smul_proj_indicator_residual_foldReferenceGerm`, this
+makes `r` an element of `L_u`, `TauCeti.DegenerateEndWeight.ofMemLp`, when `H` is complete. -/
+theorem memLp_sqrt_weight_smul_indicator_residual_foldReferenceGerm (hAe : A e = 0)
+    (hAh : A h + Q e e = κ • ι e) (hn : (fun x ↦ n x - Q x x) =O[𝓝 0] fun x ↦ ‖x‖ ^ 3)
+    (hnc : Continuous n) (hκa : κ * a = 1) {v : ℝ → H} {c₀ a₀ : ℝ} (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c₀)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖) (hq : 1 < q) (hq' : q ≠ ⊤)
+    {s₀ : ℝ} (hs₀ : s₁ < s₀) :
+    MemLp (fun s ↦ √((ofVelocity v c₀ a₀ hv hne hc).weight s) • (Ioi s₀).indicator (fun s ↦
+      ι (deriv (foldReferenceGerm a s₁ e h) s) + A (foldReferenceGerm a s₁ e h s) +
+        n (foldReferenceGerm a s₁ e h s)) s) q volume := by
+  rw [ofVelocity_weight]
+  exact ((memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet).2
+    (memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm hAe hAh hn hnc hκa hv.continuous
+      (fun s _ ↦ hne s) hfold hq hq' hs₀)).ae_eq
+    (.of_eq (funext fun s ↦ indicator_smul_apply _ _ _ s))
+
+/-- **The residual of the germ on a tail, longitudinal weight.** Under the hypotheses of
+`TauCeti.DegenerateEndWeight.memLp_sqrt_weight_smul_indicator_residual_foldReferenceGerm`, `σ Π_L r`
+lies in `L^q` for `1 < q < ∞`, where `r` is the residual of the germ on the tail `(s₀, ∞)` extended
+by zero: the longitudinal projections have norm at most one, and `σ r` lies in `L^q`. -/
+theorem memLp_weight_smul_proj_indicator_residual_foldReferenceGerm (hAe : A e = 0)
+    (hAh : A h + Q e e = κ • ι e) (hn : (fun x ↦ n x - Q x x) =O[𝓝 0] fun x ↦ ‖x‖ ^ 3)
+    (hnc : Continuous n) (hκa : κ * a = 1) {v : ℝ → H} {c₀ a₀ : ℝ} (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c₀)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖) (hq : 1 < q) (hq' : q ≠ ⊤)
+    {s₀ : ℝ} (hs₀ : s₁ < s₀) :
+    MemLp (fun s ↦ (ofVelocity v c₀ a₀ hv hne hc).weight s • (ofVelocity v c₀ a₀ hv hne hc).proj s
+      ((Ioi s₀).indicator (fun s ↦ ι (deriv (foldReferenceGerm a s₁ e h) s) +
+        A (foldReferenceGerm a s₁ e h s) + n (foldReferenceGerm a s₁ e h s)) s)) q volume := by
+  set r : ℝ → H := fun s ↦ ι (deriv (foldReferenceGerm a s₁ e h) s) +
+    A (foldReferenceGerm a s₁ e h s) + n (foldReferenceGerm a s₁ e h s)
+  have g₁ : MemLp (fun s ↦ tailWeight v c₀ a₀ s • (Ioi s₀).indicator r s) q volume :=
+    ((memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet).2
+      (memLp_tailWeight_smul_residual_foldReferenceGerm hAe hAh hn hnc hκa hv.continuous
+        (fun s _ ↦ hne s) hfold hq hq' hs₀)).ae_eq
+      (.of_eq (funext fun s ↦ indicator_smul_apply _ _ _ s))
+  have hrm : AEStronglyMeasurable ((Ioi s₀).indicator r) volume :=
+    (ofVelocity v c₀ a₀ hv hne hc).aestronglyMeasurable_of_sqrt_weight_smul
+      (memLp_sqrt_weight_smul_indicator_residual_foldReferenceGerm hAe hAh hn hnc hκa hv hne hc
+        hfold hq hq' hs₀).aestronglyMeasurable
+  -- the longitudinal projections have norm at most one
+  refine g₁.of_le ((ofVelocity v c₀ a₀ hv hne hc).aestronglyMeasurable_weight_smul_proj hrm)
+    (ae_of_all _ fun s ↦ ?_)
+  rw [ofVelocity_weight, ofVelocity_proj, norm_smul, norm_smul]
+  exact mul_le_mul_of_nonneg_left ((ℝ ∙ v s).norm_starProjection_apply_le _) (norm_nonneg _)
+
+end DegenerateEndWeight
+
+end WeightedTarget
 
 end TauCeti
