@@ -51,8 +51,9 @@ operators; freeness and the rank come from the group algebra.
   the composite of `θ` with `O → k`.
 * `Representation.charCoinvariantsResidualEquiv`: characters with the same composite to `k` have
   isomorphic `k ⊗[O] M_θ`.
-* `Representation.charCoinvariantsResidualEquivOfPowEqOne`: in characteristic `p`, multiplying `θ`
-  by a character of `p`-power order does not change `k ⊗[O] M_θ`.
+* `Representation.charCoinvariantsResidualEquivOfPowEqOne`: for a reduced `k` of exponential
+  characteristic `p`, multiplying `θ` by a character of `p`-power order does not change
+  `k ⊗[O] M_θ`.
 * `Representation.charEigenspaceEquivCharCoinvariants`,
   `Representation.charEigenspaceRepEquivCharCoinvariantsRep`: when `A` is a finite commutative group
   whose order is a unit in `O` and `θ` takes values in `Oˣ`, the projection identifies the
@@ -60,8 +61,8 @@ operators; freeness and the rank come from the group algebra.
 
 ## Main results
 
-* `Representation.CharCoinvariants.finrank_eq`: for `M` free over `R[A]`, the rank of `M_θ` over
-  `O` is the rank of `M` over `R[A]`.
+* `Representation.CharCoinvariants.finrank_eq`: for `O` nontrivial and `M` free over `R[A]`,
+  the rank of `M_θ` over `O` is the rank of `M` over `R[A]`.
 * `Representation.isEigenQuotient_charCoinvariantsRep`: `M_θ` is the universal eigenquotient.
 
 ## References
@@ -289,8 +290,8 @@ instance [Module.Finite R[A] δ.asModule] : Module.Finite O (CharCoinvariants δ
   letI := charAlgebra R θ
   Module.Finite.base_change R[A] O δ.asModule
 
-/-- **Every character has coinvariants of the same rank**: if `M` is free over `R[A]`, the rank of
-`M_θ` over `O` is the rank of `M` over `R[A]`. -/
+/-- **Every character has coinvariants of the same rank**: if `O` is nontrivial and `M` is free
+over `R[A]`, the rank of `M_θ` over `O` is the rank of `M` over `R[A]`. -/
 theorem finrank_eq [Nontrivial O] [Module.Free R[A] δ.asModule] :
     Module.finrank O (CharCoinvariants δ θ) = Module.finrank R[A] δ.asModule :=
   letI := charAlgebra R θ
