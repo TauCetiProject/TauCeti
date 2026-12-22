@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivation
-import Mathlib.Data.Nat.Choose.Dvd
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.CharP.LinearMaps
 public import TauCeti.Algebra.Lie.AdjointAction.Frobenius
@@ -19,10 +18,11 @@ public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- Non-public: `TauCeti.Algebra.CharP.Lemmas`, `TauCeti.Algebra.Polynomial.Derivative`, and
 -- `TauCeti.RingTheory.Derivation.MapCoeffs` support Hochschild's formula; `FirstOrder` supports
--- unit conjugation.
+-- unit conjugation; `LocallyNilpotent` supplies the Leibniz rule for the `p`-th iterate.
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Derivation.FirstOrder
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
@@ -135,36 +135,26 @@ section CommSemiring
 
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
+/-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
+`(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies
+`D^[p] (a * b) = a * D^[p] b + b * D^[p] a`. Here `A` need not have characteristic `p`: it may be
+the zero ring. This is `Module.End.pow_leibniz_of_nsmul_eq_zero` for the linear map underlying
+`D`. -/
+theorem iterate_leibniz_of_natCast_eq_zero (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
+    (D : Derivation R A A) (a b : A) : D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
+  simpa [_root_.pow_apply_eq_iterate, mul_comm, add_comm] using
+    Module.End.pow_leibniz_of_nsmul_eq_zero (f := (D : Module.End R A))
+      (fun x y ↦ by simp [D.leibniz, add_comm, mul_comm])
+      (fun x ↦ by rw [nsmul_eq_mul, hA, zero_mul]) a b
+
 /-- **The Leibniz rule for the `p`-th iterate.** In exponential characteristic `p`, the `p`-th
 iterate of a derivation `D` satisfies `D^[p] (a * b) = a * D^[p] b + b * D^[p] a`. -/
 theorem iterate_leibniz (p : ℕ) [hp : ExpChar A p] (D : Derivation R A A) (a b : A) :
     D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
   obtain _ | ⟨hp⟩ := hp
   · simp [leibniz]
-  rw [iterate_apply_mul, Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
-  · simp [mul_comm, add_comm]
-  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
-    rw [Finset.mem_antidiagonal] at hij
-    have hi : i ≠ 0 := by rintro rfl; simp_all
-    have hi' : i < p := by
-      refine lt_of_le_of_ne (by omega) ?_
-      rintro rfl
-      exact hp' (by simp_all)
-    simp [nsmul_eq_mul, (CharP.cast_eq_zero_iff A p _).mpr
-      (Nat.Prime.dvd_choose_self hp hi hi')]
-  · simp
-  · simp
-
-/-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
-`(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies
-`D^[p] (a * b) = a * D^[p] b + b * D^[p] a`. Unlike in `iterate_leibniz`, `A` need not have
-characteristic `p`: it may be the zero ring. -/
-theorem iterate_leibniz_of_natCast_eq_zero (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0)
-    (D : Derivation R A A) (a b : A) : D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact Subsingleton.elim _ _
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hA
-  exact iterate_leibniz p D a b
+  have : Fact p.Prime := ⟨hp⟩
+  exact iterate_leibniz_of_natCast_eq_zero p (CharP.cast_eq_zero A p) D a b
 
 variable (p : ℕ) [ExpChar A p]
 

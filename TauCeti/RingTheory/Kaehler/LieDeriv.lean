@@ -32,7 +32,8 @@ Whenever the condition holds, `δ.kaehlerLieDeriv hδ : Module.End k Ω[S⁄R]` 
 descending `single x c ↦ δ c • D R S x + c • D R S (δ x)` through
 `TauCeti.KaehlerDifferential.liftOfKerTotal`, obeys the module Leibniz rule
 `L (s • ω) = δ s • ω + s • L ω`, is uniquely characterized by these two properties, respects
-linearity, commutators (`Derivation.kaehlerLieDeriv_commutator`), and pullback along `R`-algebra
+linearity, commutators (`Derivation.kaehlerLieDeriv_commutator`), `p`-th powers in exponential
+characteristic `p` (`Derivation.kaehlerLieDeriv_pPow`), and pullback along `R`-algebra
 homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
 
 ## Main definitions
@@ -55,12 +56,16 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
   `Derivation.smul_kaehlerLieDeriv`: congruence and linearity in the derivation.
 * `Derivation.kaehlerLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).kaehlerLieDeriv` is the commutator of
   `δ₁.kaehlerLieDeriv` and `δ₂.kaehlerLieDeriv`.
+* `Derivation.kaehlerLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
+  `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.mapSemilinear_kaehlerLieDeriv`: naturality with `KaehlerDifferential.mapSemilinear`.
 
 ## References
 
 * N. Bourbaki, *Algebra*, Chapter III, §10.
 * I. M. Anderson, *The Variational Bicomplex*, Chapter 1.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, (3.4.2.3).
 -/
 
 public section
@@ -333,6 +338,48 @@ theorem kaehlerLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
   · simp only [LinearMap.sub_apply, LinearMap.comp_apply, kaehlerLieDeriv_smul, map_add,
       Derivation.commutator_apply, sub_smul, smul_sub]
     abel
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- **The `p`-th power identity `(L_δ)^p = L_{δ^p}` on `Ω[S⁄R]`.** In exponential characteristic
+`p`, the Lie derivative on `Ω[S⁄R]` along the `p`-th power `δ.pPow p` of `δ` is the `p`-th power of
+the Lie derivative along `δ` (Katz, (3.4.2.3)). In prime characteristic the module Leibniz rule for
+`L ^ p` comes from the Frobenius commutator identity
+`TauCeti.LieAlgebra.ad_pow_expChar_pow_apply` in `Module.End k Ω[S⁄R]`, since the commutator of `L`
+with multiplication by `t : S` is multiplication by `δ t`. -/
+theorem kaehlerLieDeriv_pPow (p : ℕ) [ExpChar S p] (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    (δ.pPow p).kaehlerLieDeriv (D_pPow_algebraMap_eq_zero p hδ) = δ.kaehlerLieDeriv hδ ^ p := by
+  refine (kaehlerLieDeriv_unique _ _ (fun s ↦ ?_) (fun s ω ↦ ?_)).symm
+  · rw [pow_apply_eq_iterate, pPow_apply]
+    exact (Function.Semiconj.iterate_right
+      (fun s ↦ (δ.kaehlerLieDeriv_D hδ s).symm) p s).symm
+  rcases expChar_is_prime_or_one S p with hp | rfl
+  · rcases subsingleton_or_nontrivial Ω[S⁄R] with _ | _
+    · exact Subsingleton.elim _ _
+    have : CharP S p := (expChar_prime_iff S hp).mp ‹ExpChar S p›
+    have : CharP (Module.End k Ω[S⁄R]) p := Module.charP_end_of_nsmul_eq_zero hp
+      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero S p))
+    have : ExpChar (Module.End k Ω[S⁄R]) p := ExpChar.prime hp
+    -- The commutator of `L` with multiplication by `t` is multiplication by `δ t`.
+    have had (n : ℕ) (t : S) : (LieAlgebra.ad k _ (δ.kaehlerLieDeriv hδ) ^ n)
+        (t • (1 : Module.End k Ω[S⁄R])) = δ^[n] t • (1 : Module.End k Ω[S⁄R]) := by
+      induction n generalizing t with
+      | zero => simp
+      | succ n ih =>
+        have h1 : LieAlgebra.ad k _ (δ.kaehlerLieDeriv hδ) (t • (1 : Module.End k Ω[S⁄R])) =
+            δ t • (1 : Module.End k Ω[S⁄R]) := by
+          rw [LieAlgebra.ad_apply, Ring.lie_def]
+          refine LinearMap.ext fun ω ↦ ?_
+          simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
+            one_apply_eq_self, kaehlerLieDeriv_smul, add_sub_cancel_right]
+        rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
+    have h := LinearMap.congr_fun
+      (TauCeti.LieAlgebra.ad_pow_expChar_pow_apply (R := k) p (δ.kaehlerLieDeriv hδ)
+        (s • (1 : Module.End k Ω[S⁄R])) 1) ω
+    simp only [pow_one, had, LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
+      one_apply_eq_self] at h
+    rw [pPow_apply, h, sub_add_cancel]
+  · simp
 
 /-- **Naturality of `kaehlerLieDeriv` along an `R`-algebra homomorphism**: if `f : A →ₐ[R] B`
 intertwines derivations `δA` and `δB`, then `KaehlerDifferential.mapSemilinear f` intertwines
