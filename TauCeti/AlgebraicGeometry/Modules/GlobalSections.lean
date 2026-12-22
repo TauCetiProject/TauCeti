@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Global-functions actions on sheaves of modules
@@ -200,11 +202,8 @@ lemma pushforward_map_globalSectionsSmul
   refine hom_ext _ _ fun U ↦ ?_
   rw [pushforward_map_app, globalSectionsSmul_app, globalSectionsSmul_app]
   ext x
-  simp only [smul_apply]
-  -- The sections of the pushforward over `U` are the sections of `N` over `f ⁻¹ᵁ U`, with scalars
-  -- restricted along `f.app U`; no lemma exposes this, so record it explicitly.
-  change X.presheaf.map (f ⁻¹ᵁ U).leTop.op (f.appTop r) • x =
-    f.app U (Y.presheaf.map U.leTop.op r) • x
+  -- Sections of the pushforward over `U` are definitionally sections over `f ⁻¹ᵁ U`.
+  erw [smul_apply, smul_apply, TauCeti.AlgebraicGeometry.pushforward_obj_smul]
   congr 1
   exact (ConcreteCategory.comp_apply _ _ r).symm.trans
     (congrArg (· r) (f.naturality U.leTop.op)).symm
@@ -435,9 +434,7 @@ theorem baseRingToStructurePresheaf_app_algebraMap
       (X ↘ Spec (.of R))) (U : X.Opens) (r : R) :
     (X.baseRingToStructurePresheaf S).app (op U) (algebraMap R S r) =
       (X.baseRingToStructurePresheaf R).app (op U) r := by
-  have hid : (𝟙 X : X ⟶ X).appLE U U le_rfl = 𝟙 _ :=
-    (Scheme.Hom.appLE_eq_app (𝟙 X)).trans (Scheme.Hom.id_app U)
-  simpa only [hid, ConcreteCategory.id_apply] using
+  simpa only [Scheme.Hom.appLE_eq_id_of_eq_id rfl U le_rfl, ConcreteCategory.id_apply] using
     (baseRingToStructurePresheaf_app_comp_appLE_apply (g := 𝟙 X) (φ := algebraMap R S)
       (by rw [Category.id_comp, h]) (W := U) (W' := U) le_rfl r).symm
 
