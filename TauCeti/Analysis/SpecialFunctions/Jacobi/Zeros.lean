@@ -24,9 +24,9 @@ polynomials applies because the Jacobi weight is concentrated on `(-1, 1)`.
 For `α, β ≥ -1` with `α + β > -2`, as `n → ∞` the zeros of `Pₙ^{(α,β)}` are distributed by the
 arcsine law `dx / (π √(1 - x²))` of `[-1, 1]`, that is `π⁻¹ • Polynomial.Chebyshev.measureT`,
 with a limit that does not depend on `α` and `β`: the average of a continuous function over the
-zeros tends to its integral against the arcsine law. This is not the limit of Gauss–Jacobi
-quadrature, which weights each zero by its Christoffel number and converges to the Jacobi weight
-itself.
+zeros tends to its integral against the arcsine law. For `α, β > -1`, where the Jacobi weight
+has finite mass, this is not the limit of Gauss–Jacobi quadrature, which weights each zero by
+its Christoffel number and converges to the Jacobi weight itself.
 
 ## Main results
 
