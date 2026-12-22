@@ -51,6 +51,11 @@ random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
 
+More generally, sampling along a random time reduces to sets: if the event that `τ` is finite and
+`(τ ω, ω) ∈ B` is `m'`-measurable for every `m`-measurable `B ⊆ ι × Ω`, then for every `m`-strongly
+measurable `f` the function equal to `f (τ ω, ω)` on `{τ ≠ ⊤}` and to `0` elsewhere is `m'`-strongly
+measurable (`MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet`).
+
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
 over the pieces `A ∩ {τ = j}` (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum`), and Markov's
@@ -67,6 +72,13 @@ indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
+
+## Provenance
+
+The statement of `MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet` is adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/GeneralTheory/Optional.lean` by Rémy Degenne. The proof is new.
 -/
 
 public section
@@ -168,6 +180,34 @@ omit [Nonempty ι] in
 /-- A random time that never takes the value `⊤` is covered by its finite level sets. -/
 theorem iUnion_setOf_eq_coe_eq_univ (hτ : ∀ ω, τ ω ≠ ⊤) : ⋃ i : ι, {ω | τ ω = i} = Set.univ :=
   Set.iUnion_eq_univ_iff.2 fun ω ↦ (WithTop.ne_top_iff_exists.1 (hτ ω)).imp fun _ ↦ Eq.symm
+
+/-- Sampling along a random time `τ` reduces to sets: if for every `mp`-measurable `B ⊆ ι × Ω` the
+event that `τ` is finite and `(τ ω, ω) ∈ B` is `m'`-measurable, then for every `mp`-strongly
+measurable `f` the function equal to `f (τ ω, ω)` on `{τ ≠ ⊤}` and to `0` elsewhere is
+`m'`-strongly measurable. No measurability of `τ` and no metrizability of the values is assumed. -/
+theorem stronglyMeasurable_indicator_comp_of_measurableSet {E : Type*} [TopologicalSpace E]
+    [Zero E] {mp : MeasurableSpace (ι × Ω)} {m' : MeasurableSpace Ω}
+    (h : ∀ B, MeasurableSet[mp] B →
+      MeasurableSet[m'] {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B})
+    {f : ι × Ω → E} (hf : StronglyMeasurable[mp] f) :
+    StronglyMeasurable[m'] ({ω | τ ω ≠ ⊤}.indicator fun ω ↦ f ((τ ω).untopA, ω)) := by
+  have hs : MeasurableSet[m'] {ω | τ ω ≠ ⊤} := by
+    simpa [WithTop.ne_top_iff_exists] using h Set.univ .univ
+  -- on the event `{τ ≠ ⊤}` the sampling map is measurable, since the preimage of `B` is the trace
+  -- of the event in the hypothesis
+  have hg : Measurable[Subtype.instMeasurableSpace, mp]
+      fun ω : {ω | τ ω ≠ ⊤} ↦ ((τ ω).untopA, (ω : Ω)) := by
+    refine fun B hB ↦ ⟨_, h B hB, ?_⟩
+    ext ⟨ω, hω⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
+    simp [← ht]
+  convert (MeasurableEmbedding.subtypeVal hs).stronglyMeasurable_extend (hf.comp_measurable hg)
+    (stronglyMeasurable_const (b := (0 : E))) using 1
+  ext ω
+  by_cases hω : ω ∈ {ω | τ ω ≠ ⊤}
+  · lift ω to {ω | τ ω ≠ ⊤} using hω
+    rw [Subtype.val_injective.extend_apply, Set.indicator_of_mem ω.property, Function.comp_apply]
+  · rw [Set.indicator_of_notMem hω, Function.extend_apply' _ _ _ (by simpa using hω)]
 
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
