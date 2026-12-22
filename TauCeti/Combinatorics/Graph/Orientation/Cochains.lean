@@ -23,10 +23,10 @@ weight, including when a positive rational length casts to zero in positive char
 
 The basic differential works in any additive commutative group. A semiring action on that
 group makes the differential linear, and weighted divergence works over a division ring.
-Changing selected edge directions changes the signs of their cochain coordinates. Relabelling
-vertices and edges along equivalences compatible with the endpoint maps, such as those of a graph
-isomorphism transporting an orientation, commutes with the differential and, when the lengths are
-relabelled too, with divergence, and it preserves exactness.
+Changing selected edge directions changes the signs of their cochain coordinates. Maps of
+vertices and edges compatible with the endpoint maps commute with the differential. Relabelling
+along such equivalences, for instance those of a graph isomorphism transporting an orientation,
+also commutes with divergence when the lengths are relabelled too, and it preserves exactness.
 
 ## Main declarations
 
@@ -36,8 +36,9 @@ relabelled too, with divergence, and it preserves exactness.
   sums the potential at the vertex minus that at the opposite incident endpoint, divided by
   the edge length.
 - `Graph.signedIncMatrix` gives the signed incidence matrix for these operators.
-- `Graph.edgeDifferential_comp_equiv`, `Graph.edgeDivergence_comp_equiv` and
-  `Graph.comp_equiv_mem_exactCochains_iff`: compatibility with relabelling vertices and edges.
+- `Graph.edgeDifferential_comp`, `Graph.edgeDivergence_comp_equiv` and
+  `Graph.comp_equiv_mem_exactCochains_iff`: compatibility with maps and relabellings of vertices
+  and edges.
 -/
 
 public section
@@ -353,12 +354,12 @@ variable {V' : Type*} {E' : Type*} {G' : Graph V' E'} (eV : G.vertexSet ≃ G'.v
   (eE : G.edgeSet ≃ G'.edgeSet) {tail head : G.edgeSet → G.vertexSet}
   {tail' head' : G'.edgeSet → G'.vertexSet}
 
-/-- Relabelling vertices and edges compatibly with the endpoint maps commutes with the edge
+/-- Maps of vertices and edges compatible with the endpoint maps commute with the edge
 differential: the differential of a pulled-back potential is the pulled-back differential. -/
-theorem edgeDifferential_comp_equiv {A : Type w} [AddCommGroup A]
-    (htail : ∀ e, tail' (eE e) = eV (tail e)) (hhead : ∀ e, head' (eE e) = eV (head e))
-    (f : G'.vertexSet → A) :
-    edgeDifferential tail head (f ∘ eV) = edgeDifferential tail' head' f ∘ eE := by
+theorem edgeDifferential_comp {A : Type w} [AddCommGroup A] {fV : G.vertexSet → G'.vertexSet}
+    {fE : G.edgeSet → G'.edgeSet} (htail : ∀ e, tail' (fE e) = fV (tail e))
+    (hhead : ∀ e, head' (fE e) = fV (head e)) (f : G'.vertexSet → A) :
+    edgeDifferential tail head (f ∘ fV) = edgeDifferential tail' head' f ∘ fE := by
   funext e
   simp [htail, hhead]
 
@@ -373,10 +374,10 @@ theorem comp_equiv_mem_exactCochains_iff (R : Type*) [Semiring R] {A : Type w}
   · rintro ⟨f, hf⟩
     refine ⟨f ∘ eV.symm, eE.surjective.injective_comp_right ?_⟩
     dsimp only
-    rw [← edgeDifferential_comp_equiv eV eE htail hhead, Function.comp_assoc,
+    rw [← edgeDifferential_comp htail hhead, Function.comp_assoc,
       Equiv.symm_comp_self, Function.comp_id, hf]
   · rintro ⟨f, rfl⟩
-    exact ⟨f ∘ eV, edgeDifferential_comp_equiv eV eE htail hhead f⟩
+    exact ⟨f ∘ eV, edgeDifferential_comp htail hhead f⟩
 
 /-- Relabelling vertices and edges compatibly with the endpoint maps commutes with weighted
 divergence, when the lengths are relabelled along with the cochain. -/

@@ -321,10 +321,9 @@ theorem oneCochainsEquiv_oneCochainsRelabel [Semiring R] [Module R A]
       o.oneCochainsEquiv R A σ ∘ φ.toGraphIso.edgeEquiv.symm := by
   ext e
   obtain ⟨e, rfl⟩ := φ.toGraphIso.edgeEquiv.surjective e
-  have hd (d : H.Dart) : φ.symm.toHom.mapDart (φ.toHom.mapDart d) = d := by
-    ext <;> simp [SimpleGraph.Hom.mapDart_apply]
   simp only [Function.comp_apply, Equiv.symm_apply_apply, oneCochainsEquiv_apply,
-    toMul_ofMul, SimpleGraph.oneCochainsRelabel_apply, dart_orientationEquiv_toGraphIso, hd]
+    toMul_ofMul, SimpleGraph.oneCochainsRelabel_apply, dart_orientationEquiv_toGraphIso,
+    SimpleGraph.Iso.symm_mapDart_mapDart]
 
 /-- The value-preserving identification commutes with relabelling first cohomology along a
 simple-graph isomorphism: the relabelled class of a dart cochain corresponds to the class of its
@@ -336,13 +335,8 @@ theorem firstCohomologyEquiv_firstCohomologyRelabel [Ring R] [Module R A]
         (.ofMul (SimpleGraph.firstCohomologyRelabel (Multiplicative A) φ
           (SimpleGraph.FirstCohomology.mkLinear H R A σ).toMul)) =
       Submodule.Quotient.mk (o.oneCochainsEquiv R A σ ∘ φ.toGraphIso.edgeEquiv.symm) := by
-  -- The class of the relabelled cochain, with `mkLinear` unfolded to match
-  -- `firstCohomologyRelabel_mk`.
-  have h := (φ.toGraphIso.orientationEquiv o).firstCohomologyEquiv_mkLinear (R := R)
-    (.ofMul (SimpleGraph.oneCochainsRelabel (Multiplicative A) φ σ.toMul))
-  rw [SimpleGraph.FirstCohomology.mkLinear_apply, toMul_ofMul] at h
-  rw [SimpleGraph.FirstCohomology.mkLinear_apply, toMul_ofMul,
-    SimpleGraph.firstCohomologyRelabel_mk, h, oneCochainsEquiv_oneCochainsRelabel]
+  rw [SimpleGraph.firstCohomologyRelabel_mkLinear, firstCohomologyEquiv_mkLinear,
+    oneCochainsEquiv_oneCochainsRelabel]
 
 /-- **Harmonic representatives are natural under relabelling.** For positive rational edge
 lengths transported along a simple-graph isomorphism, the harmonic representative of a relabelled
@@ -358,15 +352,8 @@ theorem harmonicCochainsEquivFirstCohomology_symm_firstCohomologyRelabel (K : Ty
       ((o.harmonicCochainsEquivFirstCohomology K length hpos).symm x :
         (Graph.ofSimpleGraph H).edgeSet → K) ∘ φ.toGraphIso.edgeEquiv.symm := by
   obtain ⟨σ, rfl⟩ := SimpleGraph.FirstCohomology.mkLinear_surjective (R := K) x
-  -- Rewrite the relabelled class as the class of the relabelled cochain.
-  have h : (.ofMul (SimpleGraph.firstCohomologyRelabel (Multiplicative K) φ
-      (SimpleGraph.FirstCohomology.mkLinear H K K σ).toMul) :
-        Additive (H'.FirstCohomology (Multiplicative K))) =
-      SimpleGraph.FirstCohomology.mkLinear H' K K
-        (.ofMul (SimpleGraph.oneCochainsRelabel (Multiplicative K) φ σ.toMul)) := by
-    rw [SimpleGraph.FirstCohomology.mkLinear_apply, SimpleGraph.FirstCohomology.mkLinear_apply,
-      toMul_ofMul, toMul_ofMul, SimpleGraph.firstCohomologyRelabel_mk]
-  rw [h, harmonicCochainsEquivFirstCohomology_symm_mkLinear,
+  rw [SimpleGraph.firstCohomologyRelabel_mkLinear,
+    harmonicCochainsEquivFirstCohomology_symm_mkLinear,
     harmonicCochainsEquivFirstCohomology_symm_mkLinear, oneCochainsEquiv_oneCochainsRelabel]
   exact harmonicProjectionOnto_comp_equiv φ.toGraphIso.vertexEquiv.symm
     φ.toGraphIso.edgeEquiv.symm K (fun e ↦ by simp) (fun e ↦ by simp) length hpos _

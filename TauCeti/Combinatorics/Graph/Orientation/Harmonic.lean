@@ -195,7 +195,8 @@ theorem harmonicProjectionOnto_comp_equiv {V' : Type*} {E' : Type*} {G' : Graph 
     (harmonicProjectionOnto K tail head (length ∘ eE) (fun e ↦ hpos (eE e)) (c ∘ eE) :
         G.edgeSet → K) =
       (harmonicProjectionOnto K tail' head' length hpos c : G'.edgeSet → K) ∘ eE := by
-  have hφ (f : G'.edgeSet → K) : (LinearMap.funLeft K K eE).toAddMonoidHom f = f ∘ eE := (rfl)
+  have hφ (f : G'.edgeSet → K) : (LinearMap.funLeft K K eE).toAddMonoidHom f = f ∘ eE :=
+    funext (LinearMap.funLeft_apply K K eE f)
   simp only [harmonicProjectionOnto_def, Submodule.coe_projectionOnto_apply, ← hφ]
   refine Submodule.projection_map_apply_of_mem (isCompl_harmonic_exact K tail' head' length hpos)
     (isCompl_harmonic_exact K tail head _ fun e ↦ hpos (eE e)) _ (fun h hh ↦ ?_) (fun r hr ↦ ?_) c

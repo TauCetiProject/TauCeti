@@ -776,6 +776,21 @@ theorem coe_toGraphIso_edgeEquiv_apply (φ : G ≃g G') (e : (Graph.ofSimpleGrap
     (φ.toGraphIso.edgeEquiv e : Sym2 W) = Sym2.map φ e :=
   (rfl)
 
+/-- The inverse of the induced multigraph isomorphism acts on vertices as the inverse of the
+simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_vertexEquiv_symm_apply (φ : G ≃g G')
+    (x : (Graph.ofSimpleGraph G').vertexSet) :
+    (φ.toGraphIso.vertexEquiv.symm x : V) = φ.symm x :=
+  (rfl)
+
+/-- The inverse of the induced multigraph isomorphism maps the unordered pair of ends of an edge
+along the inverse of the simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_edgeEquiv_symm_apply (φ : G ≃g G') (e : (Graph.ofSimpleGraph G').edgeSet) :
+    (φ.toGraphIso.edgeEquiv.symm e : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
 /-- The identity simple-graph isomorphism induces the identity multigraph isomorphism. -/
 @[simp]
 theorem toGraphIso_refl : (Iso.refl : G ≃g G).toGraphIso = Graph.Iso.refl _ := by
@@ -784,13 +799,7 @@ theorem toGraphIso_refl : (Iso.refl : G ≃g G).toGraphIso = Graph.Iso.refl _ :=
 /-- Inverting a simple-graph isomorphism inverts the induced multigraph isomorphism. -/
 @[simp]
 theorem toGraphIso_symm (φ : G ≃g G') : φ.symm.toGraphIso = φ.toGraphIso.symm := by
-  ext x : 2
-  · apply φ.toGraphIso.vertexEquiv.injective
-    apply Subtype.ext
-    simp
-  · apply φ.toGraphIso.edgeEquiv.injective
-    apply Subtype.ext
-    simp [Sym2.map_map]
+  ext x : 2 <;> apply Subtype.ext <;> simp
 
 /-- Composing simple-graph isomorphisms composes the induced multigraph isomorphisms. -/
 @[simp]
