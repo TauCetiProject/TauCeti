@@ -33,6 +33,8 @@ their coherence are those of `CategoryTheory.GradedObject.Monoidal`.
 
 ## Main results
 
+* `CategoryTheory.Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts`: a functor which
+  preserves finite coproducts preserves zero morphisms.
 * `CategoryTheory.Limits.preservesColimit_of_finite_setOf_not_isZero`: a functor which preserves
   zero morphisms and finite coproducts preserves the coproduct of a family with only finitely many
   nonzero members.
@@ -64,6 +66,22 @@ theorem Limits.preservesColimit_of_finite_setOf_not_isZero {C D J : Type*} [Cate
       · exact Cofan.IsColimit.fac h (fun j ↦ t.inj j) ⟨j, hj⟩
     · exact (hm j).trans (Cofan.IsColimit.fac h (fun j ↦ t.inj j) j).symm
 
+private theorem preservesColimit_empty {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+    [PreservesFiniteCoproducts F] : PreservesColimit (Functor.empty.{0} C) F :=
+  (preservesColimitsOfShape_of_equiv
+    (Discrete.equivalence (Equiv.equivOfIsEmpty (Fin 0) PEmpty.{1})) F).preservesColimit
+
+/-- A functor which preserves finite coproducts preserves zero morphisms, because it preserves the
+zero object. -/
+theorem Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts {C D : Type*} [Category* C]
+    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] [HasFiniteCoproducts C]
+    [HasFiniteCoproducts D] (F : C ⥤ D) [PreservesFiniteCoproducts F] :
+    F.PreservesZeroMorphisms :=
+  have := preservesColimit_empty F
+  have : HasZeroObject C := hasZeroObject_of_hasInitial_object
+  have : HasZeroObject D := hasZeroObject_of_hasInitial_object
+  Functor.preservesZeroMorphisms_of_preserves_initial_object
+
 namespace GradedObject
 
 /-- The category of finitely supported `I`-graded objects of `C`. -/
@@ -80,11 +98,6 @@ private theorem finite_setOf_not_isZero_comp {J : Type*} {X : GradedObject I C}
   (((hasFiniteSupport_iff_finite X).mp hX).preimage he.injOn).subset fun _ hj ↦
     (mem_support X _).mpr hj
 
-private theorem preservesColimit_empty (F : C ⥤ C) [PreservesFiniteCoproducts F] :
-    PreservesColimit (Functor.empty.{0} C) F :=
-  (preservesColimitsOfShape_of_equiv
-    (Discrete.equivalence (Equiv.equivOfIsEmpty (Fin 0) PEmpty.{1})) F).preservesColimit
-
 variable [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C] [HasFiniteCoproducts C]
 
 private theorem fact_tensorUnit [DecidableEq I] :
@@ -92,9 +105,10 @@ private theorem fact_tensorUnit [DecidableEq I] :
   ⟨hasFiniteSupport_single 0 _⟩
 
 attribute [local instance] fact_obj preservesColimit_empty fact_tensorUnit
+  Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts
 
-variable [∀ A : C, (tensorLeft A).PreservesZeroMorphisms]
-  [∀ A : C, (tensorRight A).PreservesZeroMorphisms]
+variable [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)]
+  [∀ A : C, PreservesFiniteCoproducts (tensorRight A)]
 
 section Hypotheses
 
@@ -113,20 +127,17 @@ private theorem fact_tensorObj : Fact (Monoidal.tensorObj X Y).HasFiniteSupport 
 
 attribute [local instance] fact_tensorObj
 
-variable [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)]
-  [∀ A : C, PreservesFiniteCoproducts (tensorRight A)]
-
-omit hZ [HasFiniteCoproducts C] [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)] in
+omit hZ in
 private theorem hasGoodTensor₁₂Tensor_of_fact : HasGoodTensor₁₂Tensor X Y Z := fun _ _ ↦
   preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
     (hX.out.mapBifunctor (curriedTensor C) hY.out) Subtype.val_injective)
 
-omit hX [HasFiniteCoproducts C] [∀ A : C, PreservesFiniteCoproducts (tensorRight A)] in
+omit hX in
 private theorem hasGoodTensorTensor₂₃_of_fact : HasGoodTensorTensor₂₃ X Y Z := fun _ _ ↦
   preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
     (hY.out.mapBifunctor (curriedTensor C) hZ.out) Subtype.val_injective)
 
-omit hX [HasFiniteCoproducts C] [∀ A : C, PreservesFiniteCoproducts (tensorRight A)] in
+omit hX in
 private theorem hasTensor₄ObjExt_of_fact : HasTensor₄ObjExt X Y Z W := fun _ _ ↦
   preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
     (hY.out.mapBifunctor (curriedTensor C) (hZ.out.mapBifunctor (curriedTensor C) hW.out))
@@ -139,7 +150,10 @@ variable [DecidableEq I]
 
 /-- **The finitely supported `I`-graded objects of `C` form a monoidal category**, with
 `(X ⊗ Y) n = ∐_{i + j = n} X i ⊗ Y j`, if the tensor product of `C` preserves finite coproducts in
-each variable. No coproducts over the fibres of the addition of `I` are assumed. -/
+each variable. No coproducts over the fibres of the addition of `I` are assumed.
+
+If `GradedObject I C` is itself monoidal, for instance if `I` is finite, then the finitely supported
+objects should not be given a second monoidal structure as a full subcategory of it. -/
 @[no_expose]
 noncomputable instance finiteSupportMonoidalCategory :
     MonoidalCategory (FinitelySupported I C) where
@@ -253,6 +267,11 @@ theorem ι_rightUnitor_hom (i : I) :
 end finiteSupportMonoidalCategory
 
 end Hypotheses
+
+/-- The assumptions hold for a preadditive monoidal category with finite biproducts. -/
+noncomputable example {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C]
+    [MonoidalPreadditive C] [HasFiniteBiproducts C] : MonoidalCategory (FinitelySupported ℤ C) :=
+  inferInstance
 
 end GradedObject
 
