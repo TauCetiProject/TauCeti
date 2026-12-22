@@ -897,7 +897,8 @@ theorem laplaceBeltrami_mul {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
 
 /-- The Laplacian of the square of a function `C²` at a point:
 `Δ (f²) = 2 f Δ f + 2 |grad f|²`. -/
-theorem laplaceBeltrami_sq_of_contMDiffAt {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+theorem _root_.ModelWithCorners.laplaceBeltrami_sq_of_contMDiffAt {f : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
     laplaceBeltrami I (fun y ↦ f y ^ 2) x =
       2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
   have h := laplaceBeltrami_mul_of_contMDiffAt I hf hf
@@ -906,10 +907,10 @@ theorem laplaceBeltrami_sq_of_contMDiffAt {f : M → ℝ} {x : M} (hf : ContMDif
   ring
 
 /-- The Laplacian of the square of a `C²` function: `Δ (f²) = 2 f Δ f + 2 |grad f|²`. -/
-theorem laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
+theorem _root_.ModelWithCorners.laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
     laplaceBeltrami I (fun y ↦ f y ^ 2) x =
       2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 :=
-  laplaceBeltrami_sq_of_contMDiffAt I (hf x)
+  I.laplaceBeltrami_sq_of_contMDiffAt (hf x)
 
 /-- The Laplace–Beltrami operator commutes with real scalar multiplication at a point where the
 gradient is differentiable. -/
