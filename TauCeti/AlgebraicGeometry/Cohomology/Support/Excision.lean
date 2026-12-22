@@ -32,10 +32,6 @@ the image of `j`. No hypothesis on `X` or `M` is needed.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportRestrict`: the restriction map
-  `H^q_Z(W, M) →ₗ H^q_Z(W', M)` for `W' ≤ W`, compatible with the long exact sequences of supports
-  by `Scheme.Modules.cohomologyWithSupportToCohomologyOn_cohomologyWithSupportRestrict` and
-  `Scheme.Modules.cohomologyWithSupportRestrict_cohomologyWithSupportδ`;
 * `AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportExcisionLinearEquiv`: excision
   `H^q_Z(W, M) ≃ₗ H^q_Z(W', M)` when `Z ∩ W ⊆ W'`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyWithSupportPullback_bijective_of_le_opensRange_sup_compl`:
@@ -62,68 +58,7 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} (M : X.Modules) (Z : Closeds X) {W'' W' W : X.Opens}
-
-/-- The restriction map `H^q_Z(W, M) ⟶ H^q_Z(W', M)` of cohomology with supports in `Z` to a smaller
-open `W' ≤ W`, as a linear map over global functions. -/
-def cohomologyWithSupportRestrict (h : W' ≤ W) (q : ℕ) :
-    M.cohomologyWithSupport Z W q →ₗ[Γ(X, ⊤)] M.cohomologyWithSupport Z W' q where
-  toFun := ((toSheaf X).obj M).supportedHRestrict Z h q
-  map_add' := map_add _
-  map_smul' r x := by
-    rw [RingHom.id_apply, cohomologyWithSupport_smul_def, cohomologyWithSupport_smul_def,
-      Sheaf.supportedHRestrict_comp]
-
-/-- Restriction of cohomology with supports is that of the underlying abelian sheaf. -/
-lemma cohomologyWithSupportRestrict_apply (h : W' ≤ W) (q : ℕ)
-    (x : M.cohomologyWithSupport Z W q) :
-    M.cohomologyWithSupportRestrict Z h q x = ((toSheaf X).obj M).supportedHRestrict Z h q x :=
-  (rfl)
-
-@[simp]
-lemma cohomologyWithSupportRestrict_self (q : ℕ) :
-    M.cohomologyWithSupportRestrict Z (le_refl W) q = LinearMap.id :=
-  LinearMap.ext fun x ↦ Sheaf.supportedHRestrict_self _ Z W x
-
-@[simp]
-lemma cohomologyWithSupportRestrict_cohomologyWithSupportRestrict (h' : W'' ≤ W') (h : W' ≤ W)
-    (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
-    M.cohomologyWithSupportRestrict Z h' q (M.cohomologyWithSupportRestrict Z h q x) =
-      M.cohomologyWithSupportRestrict Z (h'.trans h) q x :=
-  Sheaf.supportedHRestrict_supportedHRestrict _ Z h' h x
-
-/-- Restriction of cohomology with supports is natural in the coefficient sheaf. -/
-lemma cohomologyWithSupportRestrict_cohomologyWithSupportMap {M N : X.Modules} (φ : M ⟶ N)
-    (h : W' ≤ W) (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
-    N.cohomologyWithSupportRestrict Z h q (cohomologyWithSupportMap Z W φ q x) =
-      cohomologyWithSupportMap Z W' φ q (M.cohomologyWithSupportRestrict Z h q x) := by
-  rw [cohomologyWithSupportMap_apply, cohomologyWithSupportMap_apply,
-    cohomologyWithSupportRestrict_apply, cohomologyWithSupportRestrict_apply,
-    Sheaf.supportedHRestrict_comp]
-
-/-- Forgetting the support commutes with restriction to a smaller open. -/
-lemma cohomologyWithSupportToCohomologyOn_cohomologyWithSupportRestrict (h : W' ≤ W) (q : ℕ)
-    (x : M.cohomologyWithSupport Z W q) :
-    M.cohomologyWithSupportToCohomologyOn Z W' q (M.cohomologyWithSupportRestrict Z h q x) =
-      cohomologyOnResLinear M q h (M.cohomologyWithSupportToCohomologyOn Z W q x) := by
-  rw [cohomologyOnResLinear_apply, cohomologyWithSupportToCohomologyOn_apply,
-    cohomologyWithSupportToCohomologyOn_apply, cohomologyWithSupportRestrict_apply,
-    Sheaf.supportedHRestrict_apply]
-  exact Sheaf.relativeH'.toH'_map _ (Z.complInclusion W) (Z.complInclusion W')
-    (homOfLE (inf_le_inf_right Z.compl h)) (homOfLE h) rfl x
-
-/-- The connecting maps `H^q(W ∖ Z, M) ⟶ H^{q+1}_Z(W, M)` of the long exact sequences of supports
-commute with restriction to a smaller open. -/
-lemma cohomologyWithSupportRestrict_cohomologyWithSupportδ (h : W' ≤ W) {q₀ q₁ : ℕ}
-    (hq : 1 + q₀ = q₁) (x : cohomologyOn M q₀ (W ⊓ Z.compl)) :
-    M.cohomologyWithSupportRestrict Z h q₁ (M.cohomologyWithSupportδ Z W hq x) =
-      M.cohomologyWithSupportδ Z W' hq
-        (cohomologyOnResLinear M q₀ (inf_le_inf_right Z.compl h) x) := by
-  rw [cohomologyWithSupportδ_apply, cohomologyWithSupportδ_apply,
-    cohomologyWithSupportRestrict_apply, Sheaf.supportedHRestrict_apply,
-    cohomologyOnResLinear_apply]
-  exact Sheaf.relativeH'.map_δ _ (Z.complInclusion W) (Z.complInclusion W')
-    (homOfLE (inf_le_inf_right Z.compl h)) (homOfLE h) rfl hq x
+variable {X : Scheme.{u}} (M : X.Modules) (Z : Closeds X) {W' W : X.Opens}
 
 /-- **Excision** for cohomology with supports: if `W' ≤ W` and `Z ∩ W ⊆ W'` (that is,
 `W ≤ W' ⊔ (X ∖ Z)`), restriction is an isomorphism `H^q_Z(W, M) ≃ₗ H^q_Z(W', M)` over global
@@ -150,19 +85,6 @@ end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}}
-
-/-- The pullback on cohomology with supports commutes with restriction to smaller opens. -/
-lemma cohomologyWithSupportPullback_cohomologyWithSupportRestrict (g : Y ⟶ X) (M : X.Modules)
-    (Z : Closeds X) {W' W : X.Opens} (h : W' ≤ W) (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
-    g.cohomologyWithSupportPullback M Z W' q (M.cohomologyWithSupportRestrict Z h q x) =
-      ((Scheme.Modules.pullback g).obj M).cohomologyWithSupportRestrict (Z.preimage g.continuous)
-        (g.preimage_mono h) q (g.cohomologyWithSupportPullback M Z W q x) := by
-  rw [cohomologyWithSupportPullback_apply, cohomologyWithSupportPullback_apply,
-    cohomologyWithSupportRestrict_apply, cohomologyWithSupportRestrict_apply,
-    Sheaf.supportedHRestrict_comp, Sheaf.supportedHRestrict_apply, Sheaf.supportedHRestrict_apply,
-    Sheaf.relativeH'.pullback_map, Sheaf.relativeH'.map_pullback]
-  -- both sides pull back along a square of inclusions of opens, which agree in a thin category
-  rfl
 
 variable (j : Y ⟶ X) [IsOpenImmersion j] (M : X.Modules) (Z : Closeds X) {W : X.Opens}
 
