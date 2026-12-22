@@ -70,12 +70,11 @@ theorem exists_isEquivalence_of_forall_comp_π {ι : Type*} {K : SSet.{u}}
     apply (Edge.isEquivalence_iff_forall_isEquivalence_map_π _).2
     intro i
     refine (Edge.isEquivalence_iff_of_edge_eq (e' := α i) ?_).2 (hα i)
-    rw [Edge.map_edge, Edge.map_edge, ← NatTrans.comp_app_apply, piComparison_comp_π,
+    rw [β.map_map_edge_of_comp_eq (piComparison_comp_π _ _ _), Edge.map_edge,
       ihom_map_app_ihomEdgeEquiv_symm_edge, Homotopy.mk'_h, Pi.lift_comp_π,
       ← ihomEdgeEquiv_symm_apply_edge, Equiv.symm_apply_apply]
   refine ⟨β, (Edge.isEquivalence_iff_of_edge_eq (e := (β.map c).map (inv c)) ?_).1
     (hc.map (inv c))⟩
-  simp only [Edge.map_edge, ← NatTrans.comp_app_apply, IsIso.hom_inv_id, NatTrans.id_app,
-    ConcreteCategory.id_apply]
+  simp [β.map_map_edge_of_comp_eq (IsIso.hom_inv_id c)]
 
 end SSet

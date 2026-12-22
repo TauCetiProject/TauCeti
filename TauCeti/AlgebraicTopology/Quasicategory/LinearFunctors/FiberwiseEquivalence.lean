@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.LinearFunctors
-public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FiberwiseEquivalence
 
 /-!
 # Detection of fibrewise equivalences of linear functors
@@ -14,8 +13,9 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FiberwiseEquiv
 A linear functor between two left-tensored quasicategories over the same monoidal quasicategory
 induces categorical equivalences on every fibre over `LM` exactly when its underlying functor
 on the module fibre is a categorical equivalence. The two algebra restrictions are exhibited by
-pullback squares. The algebra fibre map is then an isomorphism, while the Segal condition
-reduces all other fibres to products of the algebra and module fibres.
+pullback squares. The algebra fibre map is then an isomorphism, while categorical equivalences on
+all fibres are detected on the algebra and module fibres
+(`SSet.CoCartesianFunctor.isCategoricalEquivalence_fiberMap_of_colors`).
 
 ## References
 
@@ -32,20 +32,6 @@ namespace SSet
 
 variable {A X Y : SSet.{u}} {p : X ⟶ nerve LM.{u}} {q : Y ⟶ nerve LM.{u}}
   [LeftTensoredQuasicategory p] [LeftTensoredQuasicategory q]
-
-/-- For a coCartesian functor of left-tensored quasicategories, categorical equivalences on
-the two colour fibres imply categorical equivalences on all the fibres over `LM`. -/
-theorem CoCartesianFunctor.isCategoricalEquivalence_fiberMap_of_colors
-    (F : CoCartesianFunctor p q)
-    (h : ∀ c : LM.Color, QCat.IsCategoricalEquivalence
-      (X := ⟨fiber p c.vertex, inferInstance⟩) (Y := ⟨fiber q c.vertex, inferInstance⟩)
-      (ObjectProperty.homMk (F.fiberMap c.vertex))) (b : (nerve LM.{u}) _⦋0⦌) :
-    QCat.IsCategoricalEquivalence (X := ⟨fiber p b, inferInstance⟩)
-      (Y := ⟨fiber q b, inferInstance⟩) (ObjectProperty.homMk (F.fiberMap b)) := by
-  obtain ⟨w, rfl⟩ := nerveEquiv.symm.surjective b
-  exact F.isCategoricalEquivalence_fiberMap_of_isSegalAlong
-    ((leftTensoredQuasicategory_iff p).1 inferInstance w)
-    ((leftTensoredQuasicategory_iff q).1 inferInstance w) (fun i ↦ h (w.color i))
 
 namespace linearFunctors
 

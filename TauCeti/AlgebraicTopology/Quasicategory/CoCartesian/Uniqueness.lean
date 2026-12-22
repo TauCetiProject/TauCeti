@@ -27,7 +27,8 @@ edge, and the functors of fibers associated to an edge, are unique up to equival
   `Fun(X_s, X_t)`. More generally, families of coCartesian lifts parametrized by any
   simplicial set `K` have naturally equivalent final maps when the initial maps coincide
   (`SSet.Homotopy.exists_isEquivalence_of_isCoCartesian`). Their homotopies form a family of
-  horns `Λ[2, 0]` parametrized by `K`. Such a family is filled by the relative, parametrized
+  horns `Λ[2, 0]` parametrized by `K`, which has a filling
+  (`SSet.Homotopy.exists_lift_stdSimplex_two_of_isCoCartesian`) by the relative, parametrized
   form of horn filling along coCartesian edges
   (`SSet.exists_lift_ihomOver_pre_horn_zero`), whose case over a point is the parametrized form
   of Joyal's theorem (`SSet.Quasicategory.exists_lift_pre_horn_zero`). The components of the
@@ -161,68 +162,15 @@ namespace CoCartesianTransport
 
 variable {X S : SSet.{u}} {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
 
-/-- The homotopies of two transports along `e` are the faces `2` and `1` of a family
-`K ⊗ Δ[2] ⟶ X` of `2`-simplices over the degenerate `2`-simplex `s₁ e`. -/
-private lemma exists_lift_homotopies [InnerFibration p] {K : SSet.{u}} {f g g' : K ⟶ X}
-    (H : Homotopy f g) (H' : Homotopy f g')
-    (hH : H.h ≫ p = snd _ _ ≫ yonedaEquiv.symm e.edge)
-    (hH' : H'.h ≫ p = snd _ _ ≫ yonedaEquiv.symm e.edge)
-    (hc : ∀ x : K _⦋0⦌,
-      (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h))).IsCoCartesian p) :
-    ∃ l : K ⊗ Δ[2] ⟶ X, K ◁ stdSimplex.δ 2 ≫ l = H.h ∧
-      K ◁ stdSimplex.δ 1 ≫ l = H'.h ∧
-      l ≫ p = snd _ _ ≫ yonedaEquiv.symm (S.σ 1 e.edge) := by
-  -- The family of horns `Λ[2, 0]` with faces the two homotopies, over `s₁ e`.
-  let σ : (Λ[2, 0] : SSet) ⟶ (ihom K).obj X :=
-    horn₂₀.isPushout.desc (curry H.h) (curry H'.h) (by
-      rw [← curry_natural_left, ← curry_natural_left, whiskerLeft_stdSimplex_δ_one,
-        Category.assoc, Category.assoc, H.h₀, H'.h₀])
-  have hσ₀₁ : horn₂₀.ι₀₁ ≫ σ = curry H.h := horn₂₀.isPushout.inl_desc _ _ _
-  have hσ₀₂ : horn₂₀.ι₀₂ ≫ σ = curry H'.h := horn₂₀.isPushout.inr_desc _ _ _
-  have hσp : σ ≫ (ihom K).map p =
-      curry (snd _ _ ≫ Λ[2, 0].ι ≫ yonedaEquiv.symm (S.σ 1 e.edge)) := by
-    refine horn₂₀.isPushout.hom_ext ?_ ?_
-    · rw [reassoc_of% hσ₀₁, ← curry_natural_right, ← curry_natural_left, hH,
-        whiskerLeft_snd_assoc, horn.ι_ι_assoc, stdSimplex.δ_comp_yonedaEquiv_symm]
-      exact congrArg (fun φ ↦ curry (snd _ _ ≫ yonedaEquiv.symm φ))
-        (δ_comp_σ_succ_apply (1 : Fin 2) _).symm
-    · rw [reassoc_of% hσ₀₂, ← curry_natural_right, ← curry_natural_left, hH',
-        whiskerLeft_snd_assoc, horn.ι_ι_assoc, stdSimplex.δ_comp_yonedaEquiv_symm]
-      exact congrArg (fun φ ↦ curry (snd _ _ ≫ yonedaEquiv.symm φ))
-        (δ_comp_σ_self_apply (1 : Fin 2) _).symm
-  have hface₀₁ : K ◁ horn₂₀.ι₀₁ ≫ uncurry σ = H.h := by
-    rw [← uncurry_natural_left, hσ₀₁, uncurry_curry]
-  have hface₀₂ : K ◁ horn₂₀.ι₀₂ ≫ uncurry σ = H'.h := by
-    rw [← uncurry_natural_left, hσ₀₂, uncurry_curry]
-  -- Its initial edges are the coCartesian edges of `H`.
-  obtain ⟨l, hl, hlp⟩ := exists_lift_tensor_horn_zero p _ (uncurry σ)
-    (by rw [← uncurry_natural_right, hσp, uncurry_curry]) fun z ↦ by
-      refine (hc z).of_edge_eq ?_
-      rw [Edge.mk'_edge, Edge.mk'_edge, horn.edge_two_zero_eq_ι_app,
-        ← Category.id_comp (lift (const z) (𝟙 Δ[1])), Category.assoc, yonedaEquiv_comp]
-      -- Both sides are `H.h` applied to the `1`-simplex `(s₀ z, 𝟙)` of `K ⊗ Δ[1]`.
-      change H.h.app _ ((lift (const z) (𝟙 Δ[1])).app _ _) =
-        (K ◁ horn₂₀.ι₀₁ ≫ uncurry σ).app _
-          (K.σ 0 z, yonedaEquiv (𝟙 Δ[1]))
-      rw [hface₀₁]
-      exact congrArg (H.h.app _) (Prod.ext (const_app_one (W := Δ[1]) z _) rfl)
-  refine ⟨l, ?_, ?_, hlp⟩
-  · rw [← horn.ι_ι (0 : Fin 3) 2 (by decide), MonoidalCategory.whiskerLeft_comp_assoc, hl,
-      hface₀₁]
-  · rw [← horn.ι_ι (0 : Fin 3) 1 (by decide), MonoidalCategory.whiskerLeft_comp_assoc, hl,
-      hface₀₂]
-
-/-- The components of the face opposite to `0` of a family `l` as in `exists_lift_homotopies`
-are equivalences of `X_t`, by uniqueness of coCartesian lifts. -/
+/-- Let `H` and `H'` be families of lifts of `e` with the same initial map, which are the faces `2`
+and `1` of a family `l` of `2`-simplices over the degenerate `2`-simplex `s₁ e`. If the edges of `H`
+and of `H'` at a vertex `x` are both coCartesian, then the component at `x` of the face `0` of `l`
+is an equivalence of `X_t`, by uniqueness of coCartesian lifts. -/
 private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
     {g₀ g₁ : K ⟶ (fiber p t : SSet)}
-    (H : Homotopy f (g₀ ≫ (fiber p t).ι)) (H' : Homotopy f (g₁ ≫ (fiber p t).ι))
-    (hH : H.h ≫ p = snd _ _ ≫ yonedaEquiv.symm e.edge)
-    (x : K _⦋0⦌)
-    (hc :
-      (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h))).IsCoCartesian p)
-    (hc' :
-      (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H'.h))).IsCoCartesian p)
+    (H : Homotopy f (g₀ ≫ (fiber p t).ι)) (H' : Homotopy f (g₁ ≫ (fiber p t).ι)) (x : K _⦋0⦌)
+    (hc : (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h))).IsCoCartesian p)
+    (hc' : (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H'.h))).IsCoCartesian p)
     {l : K ⊗ Δ[2] ⟶ X} (hl₂ : K ◁ stdSimplex.δ 2 ≫ l = H.h)
     (hl₁ : K ◁ stdSimplex.δ 1 ≫ l = H'.h)
     (hlp : l ≫ p = snd _ _ ≫ yonedaEquiv.symm (S.σ 1 e.edge))
@@ -230,47 +178,35 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
     (hg : (g.map (fiber p t).ι).edge =
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ K ◁ stdSimplex.δ 0 ≫ l)) :
     g.IsEquivalence := by
-  have hlc {n m : ℕ} (v : Δ[m] ⟶ Δ[n]) :
-      v ≫ lift (const x) (𝟙 Δ[n]) = lift (const x) (𝟙 Δ[m]) ≫ K ◁ v := by
-    rw [comp_lift, comp_const, Category.comp_id, lift_whiskerLeft, Category.id_comp]
-  -- The coCartesian edges of `H` and `H'` at `x`, with their endpoints in the fibers.
-  have hsrc {k : K ⟶ (fiber p t : SSet)}
-      (U : Homotopy f (k ≫ (fiber p t).ι)) :
-      X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h)) = f.app _ x := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc,
-      whiskerLeft_stdSimplex_δ_one, Category.assoc, U.h₀, lift_fst_assoc, const_comp,
-      yonedaEquiv_const]
-  have htgt {k : K ⟶ (fiber p t : SSet)}
-      (U : Homotopy f (k ≫ (fiber p t).ι)) :
-      X.δ 0 (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h)) = (k.app _ x).val := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc,
-      whiskerLeft_stdSimplex_δ_zero, Category.assoc, U.h₁, lift_fst_assoc,
-      ← Category.assoc, const_comp, const_comp,
-      yonedaEquiv_const]
-    -- The inclusion `(fiber p t).ι` sends a vertex to its underlying vertex, by definition.
-    rfl
-  let F : Edge (f.app _ x) (g₀.app _ x).val := Edge.mk _ (hsrc H) (htgt H)
-  let F' : Edge (f.app _ x) (g₁.app _ x).val := Edge.mk _ (hsrc H') (htgt H')
-  -- The `2`-simplex of `l` at `x` exhibits `F'` as a composite of `F` and `g`.
-  have hc₂ : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = F.edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₂]
-    -- `F.edge` is this simplex, by definition of `Edge.mk`.
-    rfl
-  have hc₁ : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = F'.edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₁]
-    -- `F'.edge` is this simplex, by definition of `Edge.mk`.
-    rfl
-  have hc₀ : X.δ 0 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = (g.map (fiber p t).ι).edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hg]
-  have hcp : p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = S.σ 1 (p.app _ F.edge) := by
-    -- The edge `F` is by definition the image of `(x, 𝟙)` under the homotopy `H`.
-    change _ = S.σ 1 (p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h)))
-    rw [← yonedaEquiv_comp, ← yonedaEquiv_comp, Category.assoc, Category.assoc, hlp,
-      hH, lift_snd_assoc, lift_snd_assoc, Category.id_comp, Category.id_comp,
-      Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  have hF : F.IsCoCartesian p := hc.of_edge_eq rfl
-  have hF' : F'.IsCoCartesian p := hc'.of_edge_eq rfl
-  exact hF.isEquivalence_of_compStruct hF' (Edge.CompStruct.mk _ hc₂ hc₀ hc₁) hcp
+  -- The faces of the `2`-simplex of `l` at `x` are the edges at `x` of the faces of `l`.
+  have hface (j : Fin 3) : X.δ j (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
+      yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ K ◁ stdSimplex.δ j ≫ l) := by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift_assoc, comp_const, Category.comp_id,
+      lift_whiskerLeft_assoc, Category.id_comp]
+  -- The edge at `x` of a homotopy ending in the fiber, with its endpoints: it is the evaluation at
+  -- `x` of the edge of `Fun(K, X)` given by the homotopy.
+  let F {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
+      Edge (f.app _ x) (k.app _ x).val :=
+    (((ihomEdgeEquiv _ _).symm U).map (evalAt x X)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x _)
+  have hF {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
+      (F U).edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h) :=
+    ihomEdgeEquiv_symm_map_evalAt_edge K U x
+  have hl₂x : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
+      yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by rw [hface, hl₂]
+  have hl₁x : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
+      yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H'.h) := by rw [hface, hl₁]
+  -- This `2`-simplex lies over `s₁ e`, hence its face `2`, the edge of `H`, lies over `e`.
+  have hσ : p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = S.σ 1 e.edge := by
+    rw [← yonedaEquiv_comp, Category.assoc, hlp, lift_snd_assoc, Category.id_comp,
+      Equiv.apply_symm_apply]
+  have he : p.app _ (F H).edge = e.edge := by
+    rw [hF, ← hl₂x, δ_naturality_apply, hσ]
+    exact δ_comp_σ_succ_apply (1 : Fin 2) _
+  -- It exhibits `F H'` as a composite of `F H` and `g`.
+  exact (hc.of_edge_eq (hF H).symm).isEquivalence_of_compStruct (hc'.of_edge_eq (hF H').symm)
+    (.mk _ (hl₂x.trans (hF H).symm) ((hface 0).trans hg.symm) (hl₁x.trans (hF H').symm))
+    (hσ.trans (congrArg (S.σ 1) he.symm))
 
 /-- Two families of coCartesian lifts over the same base edge, parametrized by an arbitrary
 simplicial set and with the same initial map, have naturally equivalent final maps to the target
@@ -290,7 +226,15 @@ theorem _root_.SSet.Homotopy.exists_isEquivalence_of_isCoCartesian [InnerFibrati
   -- The two homotopies are faces of a family `l` of `2`-simplices over `s₁ e`, whose face
   -- opposite to `0` lies over the degenerate edge on `t`, hence in `X_t`: it is a natural
   -- transformation `g' : g₀ ⟶ g₁`.
-  obtain ⟨l, hl₂, hl₁, hlp⟩ := exists_lift_homotopies H H' hH hH' hc
+  obtain ⟨l, hl₂, hl₁, hlp⟩ := H.exists_lift_stdSimplex_two_of_isCoCartesian H'
+    (yonedaEquiv.symm (S.σ 1 e.edge))
+    (by rw [hH, stdSimplex.δ_comp_yonedaEquiv_symm]
+        exact congrArg (fun φ ↦ snd _ _ ≫ yonedaEquiv.symm φ)
+          (δ_comp_σ_succ_apply (1 : Fin 2) _).symm)
+    (by rw [hH', stdSimplex.δ_comp_yonedaEquiv_symm]
+        exact congrArg (fun φ ↦ snd _ _ ≫ yonedaEquiv.symm φ)
+          (δ_comp_σ_self_apply (1 : Fin 2) _).symm)
+    hc
   have hconst : (yonedaEquiv.symm (S.δ 0 (S.σ 1 e.edge)) : Δ[1] ⟶ S) = const t := by
     rw [Equiv.symm_apply_eq, yonedaEquiv_const_one, Edge.id_edge]
     exact (δ_comp_σ_of_le_apply (i := (0 : Fin 2)) (j := 0) (Fin.zero_le _) _).trans
@@ -322,7 +266,7 @@ theorem _root_.SSet.Homotopy.exists_isEquivalence_of_isCoCartesian [InnerFibrati
   refine ⟨α, (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt α).2 fun x ↦ ?_⟩
   rw [← Edge.isEquivalence_ofEq_iff (evalAt_app_ihomObj₀Equiv_symm x g₀)
     (evalAt_app_ihomObj₀Equiv_symm x g₁)]
-  refine isEquivalence_of_lift H H' hH x (hc x) (hc' x) hl₂ hl₁ hlp ?_
+  refine isEquivalence_of_lift H H' x (hc x) (hc' x) hl₂ hl₁ hlp ?_
   -- Unfold `Edge.map` at the evaluation and fibre inclusion and `Edge.mk` at `α`:
   -- the component is the evaluation of `curry g'` at `x`.
   change (fiber p t).ι.app _ ((evalAt x _).app _ (yonedaEquiv (curry g'))) = _

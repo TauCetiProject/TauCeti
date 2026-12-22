@@ -20,7 +20,7 @@ public section
 
 universe u v
 
-open CategoryTheory Limits MonoidalClosed
+open CategoryTheory Limits
 
 namespace SSet.QCat
 
@@ -36,12 +36,10 @@ lemma nonempty_iso_piMap {f g : ∀ i, (⟨X i, inferInstance⟩ : QCat) ⟶ ⟨
       ObjectProperty.homMk (Limits.Pi.map fun i ↦ (g i).hom)) := by
   obtain ⟨α, hα⟩ := exists_isEquivalence_of_forall_comp_π
     (f := Limits.Pi.map fun i ↦ (f i).hom) (g := Limits.Pi.map fun i ↦ (g i).hom) (fun i ↦ by
-      obtain ⟨e, he⟩ := exists_isEquivalence_of_iso (h i).some
-      let e' := e.map ((pre (Pi.π X i)).app (Y i))
-      have h₀ := pre_app_app_ihomObj₀Equiv_symm (Pi.π X i) (f i).hom
-      have h₁ := pre_app_app_ihomObj₀Equiv_symm (Pi.π X i) (g i).hom
       rw [Limits.Pi.map_π, Limits.Pi.map_π]
-      exact ⟨e'.ofEq h₀ h₁, (Edge.isEquivalence_ofEq_iff h₀ h₁).2 (he.map _)⟩)
+      exact exists_isEquivalence_of_iso (Bicategory.whiskerLeftIso
+        (ObjectProperty.homMk (Pi.π X i) : (⟨∏ᶜ X, inferInstance⟩ : QCat) ⟶ ⟨X i, inferInstance⟩)
+        (h i).some))
   exact nonempty_iso_of_isEquivalence hα
 
 /-- A product of categorical equivalences is a categorical equivalence. -/
