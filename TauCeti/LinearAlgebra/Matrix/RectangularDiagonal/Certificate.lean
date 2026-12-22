@@ -68,7 +68,7 @@ variable {m n : ℕ} (r : RawIntegerCertificate m n)
 `D = U * M * V`, and `D` is rectangular diagonal. -/
 @[expose] def Valid (M : Matrix (Fin m) (Fin n) ℤ) : Prop :=
   r.Ui * r.U = 1 ∧ r.U * r.Ui = 1 ∧ r.Vi * r.V = 1 ∧ r.V * r.Vi = 1 ∧ r.D = r.U * M * r.V ∧
-    r.D.IsRectangularDiagonal
+    r.D.IsRectDiag
 
 instance (M : Matrix (Fin m) (Fin n) ℤ) : Decidable (r.Valid M) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
@@ -76,7 +76,7 @@ instance (M : Matrix (Fin m) (Fin n) ℤ) : Decidable (r.Valid M) :=
 variable {r} {M : Matrix (Fin m) (Fin n) ℤ}
 
 /-- The matrix `D` of a valid certificate is rectangular diagonal. -/
-theorem Valid.isRectangularDiagonal (hv : r.Valid M) : r.D.IsRectangularDiagonal :=
+theorem Valid.isRectDiag (hv : r.Valid M) : r.D.IsRectDiag :=
   hv.2.2.2.2.2
 
 /-- The proposed inverse `Vi` of a valid certificate is the matrix inverse of `V`. -/
@@ -113,7 +113,7 @@ theorem coe_toGLFactorization_V (hv : r.Valid M) :
 /-- The target `t` passes the row checks of `r`: every entry `(U *ᵥ t) i` is divisible by the
 diagonal entry of row `i` of `D`. On a row without a diagonal column this says `(U *ᵥ t) i = 0`. -/
 @[expose] def Compatible (t : Fin m → ℤ) : Prop :=
-  ∀ i, r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i
+  ∀ i, r.D.rectDiag i ∣ (r.U *ᵥ t) i
 
 instance (t : Fin m → ℤ) : Decidable (r.Compatible t) :=
   inferInstanceAs (Decidable (∀ _, _))
@@ -122,13 +122,13 @@ instance (t : Fin m → ℤ) : Decidable (r.Compatible t) :=
 integer solution. -/
 theorem compatible_iff_exists_mulVec_eq (hv : r.Valid M) (t : Fin m → ℤ) :
     r.Compatible t ↔ ∃ a, M *ᵥ a = t := by
-  rw [(r.toGLFactorization M hv).exists_mulVec_eq_iff (by simpa using hv.isRectangularDiagonal),
+  rw [(r.toGLFactorization M hv).exists_mulVec_eq_iff (by simpa using hv.isRectDiag),
     toGLFactorization_D, coe_toGLFactorization_U, Compatible]
 
 /-- The candidate integer solution `V *ᵥ y` of `M *ᵥ a = t`, where `y` resizes the vector of
 quotients `(U *ᵥ t) i / D i i` (which are `0` where `D i i = 0`). -/
 @[expose] def integerSolutionVector (t : Fin m → ℤ) : Fin n → ℤ :=
-  r.V *ᵥ vecResize fun i ↦ (r.U *ᵥ t) i / r.D.rectangularDiagonal i
+  r.V *ᵥ vecResize fun i ↦ (r.U *ᵥ t) i / r.D.rectDiag i
 
 variable {r} {M}
 
@@ -136,8 +136,8 @@ variable {r} {M}
 `r.integerSolutionVector t` solves `M *ᵥ a = t`. -/
 theorem mulVec_integerSolutionVector (hv : r.Valid M) {t : Fin m → ℤ} (ht : r.Compatible t) :
     M *ᵥ r.integerSolutionVector t = t := by
-  have hy : r.D *ᵥ vecResize (fun i ↦ (r.U *ᵥ t) i / r.D.rectangularDiagonal i) = r.U *ᵥ t := by
-    rw [hv.isRectangularDiagonal.mulVec_vecResize]
+  have hy : r.D *ᵥ vecResize (fun i ↦ (r.U *ᵥ t) i / r.D.rectDiag i) = r.U *ᵥ t := by
+    rw [hv.isRectDiag.mulVec_vecResize]
     exact funext fun i ↦ Int.mul_ediv_cancel' (ht i)
   have hx := (r.toGLFactorization M hv).mulVec_V_mulVec_of_D_mulVec (by simpa using hy)
   simpa only [integerSolutionVector, coe_toGLFactorization_V] using hx

@@ -52,20 +52,20 @@ of row `i` of `D` does not divide `(U *ᵥ t) i`, and `some (.inl (r.integerSolu
 there is no such row. -/
 @[expose] def checkedIntegerDecision : Option ((Fin n → ℤ) ⊕ Fin m) :=
   if r.Valid M then
-    some (((List.finRange m).find? fun i ↦ !decide (r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i)).elim
+    some (((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)).elim
       (.inl (r.integerSolutionVector t)) .inr)
   else none
 
 /-- The search for a failed row finds none iff `t` passes all row checks. -/
 private theorem find?_eq_none_iff :
-    ((List.finRange m).find? fun i ↦ !decide (r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i)) =
+    ((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)) =
       none ↔ r.Compatible t := by
   simp [List.find?_eq_none, Compatible]
 
 /-- A row found by the search fails its divisibility check. -/
 private theorem not_dvd_of_find?_eq_some {i : Fin m}
-    (h : ((List.finRange m).find? fun i ↦ !decide (r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i)) =
-      some i) : ¬r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i := by
+    (h : ((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)) =
+      some i) : ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i := by
   simpa using List.find?_some h
 
 /-- The decision is `none` exactly when the certificate is not valid for `M`. -/
@@ -81,7 +81,7 @@ theorem checkedIntegerDecision_eq_some_inl_iff (a : Fin n → ℤ) :
   by_cases hv : r.Valid M
   · simp only [checkedIntegerDecision, hv, ite_true, Option.some.injEq, true_and,
       ← r.find?_eq_none_iff t]
-    cases (List.finRange m).find? fun i ↦ !decide (r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i) <;>
+    cases (List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i) <;>
       simp
   · simp [checkedIntegerDecision, hv]
 
@@ -89,12 +89,12 @@ theorem checkedIntegerDecision_eq_some_inl_iff (a : Fin n → ℤ) :
 row `i` of `D` does not divide `(U *ᵥ t) i`. -/
 theorem valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr {i : Fin m}
     (h : r.checkedIntegerDecision M t = some (.inr i)) :
-    r.Valid M ∧ ¬r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i := by
+    r.Valid M ∧ ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i := by
   by_cases hv : r.Valid M
   · refine ⟨hv, r.not_dvd_of_find?_eq_some t ?_⟩
     simp only [checkedIntegerDecision, hv, ite_true, Option.some.injEq] at h
     revert h
-    cases (List.finRange m).find? fun i ↦ !decide (r.D.rectangularDiagonal i ∣ (r.U *ᵥ t) i) <;>
+    cases (List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i) <;>
       simp
   · simp [checkedIntegerDecision, hv] at h
 
@@ -111,7 +111,7 @@ theorem mulVec_eq_of_checkedIntegerDecision_eq_some_inl {a : Fin n → ℤ}
 def toCongruenceObstruction {i : Fin m} (h : r.checkedIntegerDecision M t = some (.inr i)) :
     CongruenceObstruction M t :=
   have hv := (r.valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr M t h).1
-  (r.toGLFactorization M hv).congruenceObstruction (by simpa using hv.isRectangularDiagonal) i
+  (r.toGLFactorization M hv).congruenceObstruction (by simpa using hv.isRectDiag) i
     (by simpa using (r.valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr M t h).2)
 
 /-- If the decision returns a row, then `M *ᵥ a = t` has no integer solution. -/
