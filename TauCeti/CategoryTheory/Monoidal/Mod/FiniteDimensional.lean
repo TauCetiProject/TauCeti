@@ -5,31 +5,36 @@ Authors: Jin-Cheng Guu (jcguu95@gmail.com)
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
+
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Enrichment
-public import Mathlib.CategoryTheory.Monoidal.Mod
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
-# Finite-dimensional morphisms of modules in an action category
+# Finite spaces of module morphisms
 
-The actual forgetful linear map embeds module morphisms in ambient morphisms.
-This establishes only the morphism-space condition of DSPS, arXiv:1406.4204v3,
-Definition 1.2 (printed page 3).
+The linear forgetful functor embeds module morphisms in the ambient morphism space.
+This is the injective-map argument for the morphism-space condition of Definition 1.2
+in Douglas–Schommer-Pries–Snyder, [arXiv:1406.4204v3](https://arxiv.org/abs/1406.4204v3),
+Lemma 1.6 (printed page 3). A Noetherian ambient hom module suffices for this argument
+over a semiring.
 -/
-public section
-noncomputable section
-open CategoryTheory MonoidalCategory MonoidalLeftAction
-namespace CategoryTheory.Mod
-variable {K : Type*} [DivisionRing K] {C D : Type*}
-  [Category* C] [MonoidalCategory C] [Category* D] [MonoidalLeftAction C D]
-  [Preadditive D] [Linear K D] (A : C) [MonObj A]
-  [(actionLeft D A).Additive] [(actionLeft D A).Linear K]
 
-/-- Module Hom is finite-dimensional when its ambient carrier Hom is. -/
-instance homFiniteDimensional (M N : Mod D A)
-    [FiniteDimensional K (M.X ⟶ N.X)] : FiniteDimensional K (M ⟶ N) := by
-  let F : (M ⟶ N) →ₗ[K] (M.X ⟶ N.X) := (Mod.forget A).mapLinearMap K
-  exact FiniteDimensional.of_injective F (by
-    intro f g h
-    exact Mod.hom_ext _ _ h)
+public section
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction
+
+namespace CategoryTheory.Mod
+
+variable {R C D : Type*} [Semiring R]
+  [Category* C] [MonoidalCategory C] [Category* D] [MonoidalLeftAction C D]
+  [Preadditive D] [Linear R D] (A : C) [MonObj A]
+  [(actionLeft D A).Additive] [(actionLeft D A).Linear R]
+
+/-- Module homs are finitely generated when the ambient hom module is Noetherian. -/
+instance homFinite (M N : Mod D A) [IsNoetherian R (M.X ⟶ N.X)] :
+    Module.Finite R (M ⟶ N) := by
+  let F : (M ⟶ N) →ₗ[R] (M.X ⟶ N.X) := (Mod.forget A).mapLinearMap R
+  exact Module.Finite.of_injective F (Mod.forget A).map_injective
+
 end CategoryTheory.Mod

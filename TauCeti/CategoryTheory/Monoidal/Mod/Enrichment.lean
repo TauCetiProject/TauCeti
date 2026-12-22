@@ -5,7 +5,8 @@ Authors: Jin-Cheng Guu (jcguu95@gmail.com)
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
-public import Mathlib.CategoryTheory.Monoidal.Mod
+
+public import TauCeti.CategoryTheory.Monoidal.Mod.EndofunctorAlgebra
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
@@ -14,73 +15,133 @@ public import Mathlib.CategoryTheory.Preadditive.Transfer
 /-!
 # Enrichment of modules in an action category
 
-The existing category `Mod D A` inherits additive and scalar structures from `D`.
-Only the action by `A` must preserve addition and scalars. Equivariant carrier maps
-form a submodule of the ambient morphism space.
+The category `Mod D A` inherits additive and scalar structures from `D`.
+Only the action by `A` must preserve addition and scalars. The scalar construction
+adapts the equivariant submodule and hom equivalences of
+`TauCeti.CategoryTheory.Monoidal.Bimod.Enrichment` to a single action.
 -/
+
 public section
+
 noncomputable section
+
 open CategoryTheory MonoidalCategory MonoidalLeftAction MonObj
+
 namespace CategoryTheory.Mod
+
 variable {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D]
   [MonoidalLeftAction C D] (A : C) [MonObj A]
-
-/-- Forget the unit and multiplication laws, keeping the same action and carrier maps. -/
-@[expose] def toEndofunctorAlgebra : Mod D A ⥤ Endofunctor.Algebra (actionLeft D A) where
-  obj M := ⟨M.X, γ[A, M.X]⟩
-  map f := ⟨f.hom, IsModHom.smul_hom.symm⟩
-
-/-- Native module maps are exactly the maps commuting with the underlying action. -/
-@[expose] def toEndofunctorAlgebraFullyFaithful :
-    (toEndofunctorAlgebra (D := D) A).FullyFaithful where
-  preimage f := Mod.Hom.mk' f.f f.h.symm
-  map_preimage _f := Endofunctor.Algebra.Hom.ext rfl
-  preimage_map _f := Mod.hom_ext _ _ rfl
-
-variable [Preadditive D] [(actionLeft D A).Additive]
-
-/-- The actual equivariant carrier maps form a scalar submodule. -/
-@[expose] def homSubmodule (R : Type*) [Semiring R] [Linear R D]
-    [(actionLeft D A).Linear R] (M N : Mod D A) : Submodule R (M.X ⟶ N.X) :=
-  LinearMap.eqLocus (Linear.leftComp R N.X γ[A, M.X])
-    ((Linear.rightComp R (A ⊙ₗ M.X) γ[A, N.X]).comp
-      ((actionLeft D A).mapLinearMap R))
-
-/-- Native module maps are the actual equivariant carrier submodule. -/
-@[expose] def homEquiv (R : Type*) [Semiring R] [Linear R D]
-    [(actionLeft D A).Linear R] (M N : Mod D A) :
-    (M ⟶ N) ≃ homSubmodule A R M N where
-  toFun f := ⟨f.hom, IsModHom.smul_hom⟩
-  invFun f := Mod.Hom.mk' f.val f.property
-  left_inv _f := Mod.hom_ext _ _ rfl
-  right_inv _f := Subtype.ext rfl
+  [Preadditive D] [(actionLeft D A).Additive]
 
 /-- Modules over A in an additive action category form a preadditive category. -/
 instance preadditive : Preadditive (Mod D A) :=
   Preadditive.ofFullyFaithful (toEndofunctorAlgebraFullyFaithful A)
 
-/-- The existing module forgetful functor preserves addition. -/
-instance forget_additive : (Mod.forget (D := D) A).Additive where
-  map_add := by intros; rfl
+/-- The module forgetful functor preserves addition. -/
+instance forget_additive : (Mod.forget (D := D) A).Additive := by
+  let _ := (toEndofunctorAlgebraFullyFaithful (D := D) A).additive_ofFullyFaithful
+  rw [← toEndofunctorAlgebra_comp_forget]
+  infer_instance
+
+/-- The zero module morphism has zero carrier map. -/
+@[simp] theorem zero_hom (M N : Mod D A) : (0 : M ⟶ N).hom = 0 :=
+  (Mod.forget A).map_zero M N
+
+/-- Addition of module morphisms adds their carrier maps. -/
+@[simp] theorem add_hom {M N : Mod D A} (f g : M ⟶ N) :
+    (f + g).hom = f.hom + g.hom :=
+  (Mod.forget A).map_add
+
+/-- Negation of a module morphism negates its carrier map. -/
+@[simp] theorem neg_hom {M N : Mod D A} (f : M ⟶ N) :
+    (-f).hom = -f.hom :=
+  (Mod.forget A).map_neg
+
+/-- Subtraction of module morphisms subtracts their carrier maps. -/
+@[simp] theorem sub_hom {M N : Mod D A} (f g : M ⟶ N) :
+    (f - g).hom = f.hom - g.hom :=
+  (Mod.forget A).map_sub
+
+/-- Natural multiples of module morphisms act on their carrier maps. -/
+@[simp] theorem nsmul_hom {M N : Mod D A} (n : ℕ) (f : M ⟶ N) :
+    (n • f).hom = n • f.hom :=
+  (Mod.forget A).map_nsmul
+
+/-- Integer multiples of module morphisms act on their carrier maps. -/
+@[simp] theorem zsmul_hom {M N : Mod D A} (n : ℤ) (f : M ⟶ N) :
+    (n • f).hom = n • f.hom :=
+  (Mod.forget A).map_zsmul
+
+/-- The carrier of a finite sum of module morphisms is the sum of the carrier maps. -/
+@[simp] theorem sum_hom {ι : Type*} {M N : Mod D A} (f : ι → (M ⟶ N)) (s : Finset ι) :
+    (s.sum f).hom = s.sum fun i => (f i).hom :=
+  (Mod.forget A).map_sum f s
 
 variable (R : Type*) [Semiring R] [Linear R D] [(actionLeft D A).Linear R]
 
-/-- The native hom bijection preserves the inherited additive structure. -/
-@[expose] def homAddEquiv (M N : Mod D A) : (M ⟶ N) ≃+ homSubmodule A R M N where
-  toEquiv := homEquiv A R M N
-  map_add' _f _g := Subtype.ext rfl
+/-- The equivariant carrier maps form a scalar submodule. -/
+def homSubmodule (M N : Mod D A) : Submodule R (M.X ⟶ N.X) :=
+  LinearMap.eqLocus (Linear.leftComp R N.X γ[A, M.X])
+    ((Linear.rightComp R (A ⊙ₗ M.X) γ[A, N.X]).comp
+      ((actionLeft D A).mapLinearMap R))
 
-/-- Modules over A inherit scalar-linear hom spaces from the actual action category. -/
+/-- Membership in the carrier submodule is equivariance for the action. -/
+@[simp] theorem mem_homSubmodule {M N : Mod D A} (f : M.X ⟶ N.X) :
+    f ∈ homSubmodule A R M N ↔ γ[A, M.X] ≫ f = (A ⊴ₗ f) ≫ γ[A, N.X] := Iff.rfl
+
+/-- Module morphisms are exactly the equivariant carrier maps. -/
+def homEquiv (M N : Mod D A) : (M ⟶ N) ≃ homSubmodule A R M N where
+  toFun f := ⟨f.hom, (mem_homSubmodule A R f.hom).mpr IsModHom.smul_hom⟩
+  invFun f := Mod.Hom.mk' f.val ((mem_homSubmodule A R f.val).mp f.property)
+  left_inv _f := Mod.hom_ext _ _ rfl
+  right_inv _f := Subtype.ext rfl
+
+/-- The hom bijection keeps the carrier map. -/
+@[simp] theorem homEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
+    (homEquiv A R M N f).val = f.hom := (rfl)
+
+/-- The inverse hom bijection keeps the carrier map. -/
+@[simp] theorem homEquiv_symm_apply_hom {M N : Mod D A} (f : homSubmodule A R M N) :
+    ((homEquiv A R M N).symm f).hom = f.val := (rfl)
+
+/-- The hom bijection preserves the inherited additive structure. -/
+def homAddEquiv (M N : Mod D A) : (M ⟶ N) ≃+ homSubmodule A R M N where
+  toEquiv := homEquiv A R M N
+  map_add' f g := Subtype.ext (by
+    simp only [Equiv.toFun_as_coe, homEquiv_apply, Submodule.coe_add, add_hom])
+
+/-- The additive hom equivalence keeps the carrier map. -/
+@[simp] theorem homAddEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
+    (homAddEquiv A R M N f).val = f.hom := (rfl)
+
+/-- The inverse additive hom equivalence keeps the carrier map. -/
+@[simp] theorem homAddEquiv_symm_apply_hom {M N : Mod D A} (f : homSubmodule A R M N) :
+    ((homAddEquiv A R M N).symm f).hom = f.val := (rfl)
+
+private theorem transported_smul_hom {M N : Mod D A} (r : R) (f : M ⟶ N) :
+    letI := (homAddEquiv A R M N).module R
+    (r • f).hom = r • f.hom := by
+  let _ := (homAddEquiv A R M N).module R
+  simpa only [AddEquiv.linearEquiv_apply, homAddEquiv_apply, Submodule.coe_smul] using
+    congrArg Subtype.val ((homAddEquiv A R M N).linearEquiv R |>.map_smul r f)
+
+/-- Modules over A inherit scalar-linear hom spaces from the action category. -/
 instance linear : Linear R (Mod D A) where
   homModule M N := (homAddEquiv A R M N).module R
   smul_comp _ _ _ r f g := by
     apply Mod.hom_ext
-    exact Linear.smul_comp _ _ _ r f.hom g.hom
+    simp only [transported_smul_hom, Mod.comp_hom', Linear.smul_comp]
   comp_smul _ _ _ f r g := by
     apply Mod.hom_ext
-    exact Linear.comp_smul _ _ _ f.hom r g.hom
+    simp only [transported_smul_hom, Mod.comp_hom', Linear.comp_smul]
 
-/-- The existing module forgetful functor preserves scalar multiplication. -/
+/-- The module forgetful functor preserves scalar multiplication. -/
 instance forget_linear : (Mod.forget (D := D) A).Linear R where
-  map_smul f r := congrArg Subtype.val ((homAddEquiv A R _ _).linearEquiv R |>.map_smul r f)
+  map_smul f r := transported_smul_hom A R r f
+
+/-- Scalar multiplication of module morphisms acts on their carrier maps. -/
+@[simp] theorem smul_hom {M N : Mod D A} (r : R) (f : M ⟶ N) :
+    (r • f).hom = r • f.hom :=
+  (Mod.forget A).map_smul r f
+
 end CategoryTheory.Mod
