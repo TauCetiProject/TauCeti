@@ -49,6 +49,7 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `Matrix.natCard_SL_zmod_eq_prod_factorization`: the order of `SL n (ℤ/N)` as a product over the
   prime powers exactly dividing `N`.
 * `TauCeti.natCard_SL_fin_two`, `TauCeti.natCard_SL_fin_two_zmod`: `|SL₂(𝔽_q)| = q (q² - 1)`.
+* `TauCeti.not_sq_dvd_natCard_SL_fin_two_zmod`: `p²` does not divide `|SL₂(𝔽_p)|`.
 * `Subgroup.index_SL_fin_two_of_natCard_eq`: a subgroup of `SL₂(𝔽_q)` of order `q` has index
   `q² - 1`.
 * `TauCeti.natCard_SL_fin_two_zmod_prime_pow`: `|SL₂(ℤ/p^kℤ)| = p^(3k - 2) (p² - 1)` for `1 ≤ k`.
@@ -172,6 +173,19 @@ theorem natCard_SL_fin_two (F : Type*) [Field F] :
 theorem natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
     Nat.card SL(2, ZMod p) = p * (p ^ 2 - 1) := by
   rw [natCard_SL_fin_two, Nat.card_zmod]
+
+/-- `p ^ 2` does not divide `|SL₂(𝔽_p)| = p (p ^ 2 - 1)`. -/
+theorem not_sq_dvd_natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
+    ¬ p ^ 2 ∣ Nat.card SL(2, ZMod p) := by
+  have hp : p.Prime := Fact.out
+  rw [natCard_SL_fin_two_zmod]
+  intro h
+  have h1 : p ∣ p ^ 2 - 1 := Nat.dvd_of_mul_dvd_mul_left hp.pos (by rwa [← pow_two])
+  have h2 : p ∣ p ^ 2 := dvd_pow_self p two_ne_zero
+  have : p ∣ 1 := by
+    have := Nat.dvd_sub h2 h1
+    rwa [Nat.sub_sub_self (Nat.one_le_pow _ _ hp.pos)] at this
+  exact hp.one_lt.ne' (Nat.dvd_one.1 this)
 
 /-- **The order of `SL₂(ℤ/p^kℤ)`** for a prime `p` and `1 ≤ k` is `p ^ (3 * k - 2) * (p ^ 2 - 1)`.
 -/

@@ -9,8 +9,10 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.RepresentationTheory.OfGL
 
+import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # The trace-zero adjoint representation of the special linear group
@@ -53,9 +55,8 @@ contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an ex
 * `TauCeti.invariants_adZeroRepresentation_eq_bot_of_innerAut_map`: the same conclusion when the
   image contains conjugates of `U` and `Uᵀ` only after an injective change of coefficients, for
   instance when it is conjugate to `SL(2, 𝔽_p)` over an algebraic closure.
-* `TauCeti.natCard_range_eq_of_range_eq_mapGL`: if the image of `ρ` is conjugate to
-  `SL(2, 𝔽_p)` after an injective change of coefficients, it has `|SL(2, 𝔽_p)|` elements.
-* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL`: for odd `p`, `ad⁰ ρ` then
+* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL`: if the image of `ρ` is
+  conjugate to `SL(2, 𝔽_p)` after an injective change of coefficients and `p` is odd, `ad⁰ ρ`
   has no nonzero invariants.
 * `TauCeti.invariants_adZeroRepresentation_toGL_eq_bot_iff`: `ad⁰` of `SL(2, A)` has no nonzero
   invariants exactly when `2` is a non-zero-divisor of `A`.
@@ -222,74 +223,28 @@ section RangeEqMapGL
 
 /-! ### Representations whose image is conjugate to `SL(2, 𝔽_p)` -/
 
-variable {k G : Type*} [CommRing k] [Group G] {p : ℕ}
-  {K : Type*} [CommRing K] [Algebra (ZMod p) K] (ρ : G →* GL (Fin 2) k) {f : k →+* K}
-  (Q : GL (Fin 2) K)
-
-/-- Conjugating by `Q` after the change of coefficients `f` acts on matrices by
-`X ↦ Q f(X) Q⁻¹`. -/
-private theorem coe_conj_map (g : GL (Fin 2) k) :
-    ((MulAut.conj Q).toMonoidHom.comp (GeneralLinearGroup.map f) g : Matrix (Fin 2) (Fin 2) K) =
-      GeneralLinearGroup.innerAut Q ((g : Matrix (Fin 2) (Fin 2) k).map f) := by
-  simp [GeneralLinearGroup.innerAut_apply]
-
-variable {ρ Q}
-
-/-- If the image of `ρ`, after `f` and conjugation by `Q`, is `SL(2, 𝔽_p)`, then every matrix of
-`SL(2, 𝔽_p)` is of the form `Q f(ρ g) Q⁻¹`. -/
-private theorem exists_innerAut_map_eq_of_range_eq_mapGL
-    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
-      (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range) (s : SL(2, ZMod p)) :
-    ∃ g, GeneralLinearGroup.innerAut Q ((ρ g : Matrix (Fin 2) (Fin 2) k).map f) =
-      (s : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) := by
-  obtain ⟨g, hg⟩ : SpecialLinearGroup.mapGL K s ∈
-      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range :=
-    hρ ▸ ⟨s, rfl⟩
-  refine ⟨g, (coe_conj_map Q (ρ g)).symm.trans ?_⟩
-  rw [← MonoidHom.comp_assoc, MonoidHom.comp_apply] at hg
-  exact (congrArg Units.val hg).trans (SpecialLinearGroup.mapGL_coe_matrix s)
-
-/-- **An image conjugate to `SL(2, 𝔽_p)` has its order.** If `f : k →+* K` is injective, `K` is a
-nontrivial `𝔽_p`-algebra and the image of `ρ`, after `f` and conjugation by `Q`, is
-`SL(2, 𝔽_p)`, then the image of `ρ` has `|SL(2, 𝔽_p)|` elements. -/
-theorem natCard_range_eq_of_range_eq_mapGL [Fact p.Prime] [Nontrivial K] (hf : Function.Injective f)
-    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
-      (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range) :
-    Nat.card ρ.range = Nat.card SL(2, ZMod p) := by
-  have hφ : Function.Injective ((MulAut.conj Q).toMonoidHom.comp (GeneralLinearGroup.map f)) :=
-    fun g h hgh ↦ by
-      have := congrArg (fun y : GL (Fin 2) K ↦ (y : Matrix (Fin 2) (Fin 2) K)) hgh
-      simp only [coe_conj_map] at this
-      exact Units.ext (Matrix.map_injective hf ((GeneralLinearGroup.innerAut Q).injective this))
-  have : FaithfulSMul (ZMod p) K :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 (algebraMap (ZMod p) K).injective
-  rw [← Subgroup.card_map_of_injective hφ, ← MonoidHom.range_comp, MonoidHom.comp_assoc, hρ,
-    ← Nat.card_congr (MonoidHom.ofInjective SpecialLinearGroup.mapGL_injective).toEquiv]
-
-/-- `2` is a non-zero-divisor of every algebra over `𝔽_p` for an odd prime `p`. -/
-private theorem two_mem_nonZeroDivisors [Fact p.Prime] (hp2 : p ≠ 2) : (2 : K) ∈ K⁰ := by
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 (by exact_mod_cast h)
-    exact hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 hdvd)
-  have hu : IsUnit (algebraMap (ZMod p) K 2) := (Ne.isUnit h2).map _
-  rw [map_ofNat] at hu
-  exact hu.mem_nonZeroDivisors
-
 /-- **An image conjugate to `SL(2, 𝔽_p)` fixes no trace-zero matrix.** Let `p` be an odd prime.
 If `f : k →+* K` is injective and the image of `ρ`, after `f` and conjugation by `Q`, is
 `SL(2, 𝔽_p)`, then `ad⁰ ρ` has no nonzero invariants. -/
-theorem invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL [Fact p.Prime] (hp2 : p ≠ 2)
-    (hf : Function.Injective f)
+theorem invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL {k G : Type*} [CommRing k]
+    [Group G] {p : ℕ} [Fact p.Prime] {K : Type*} [CommRing K] [Algebra (ZMod p) K] (hp2 : p ≠ 2)
+    {ρ : G →* GL (Fin 2) k} {f : k →+* K} (hf : Function.Injective f) {Q : GL (Fin 2) K}
     (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
       (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range) :
     (adZeroRepresentation ρ).invariants = ⊥ := by
+  -- `2` is a unit of `𝔽_p`, hence of `K`.
+  have h2 : IsUnit (algebraMap (ZMod p) K 2) :=
+    ((CharP.isUnit_ofNat_iff Fact.out).2
+      ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).not.2 hp2)).map _
+  rw [map_ofNat] at h2
   -- The conjugated image contains `U = [[1, 1], [0, 1]]` and its transpose.
-  obtain ⟨u, hu⟩ := exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 1; 0, 1], by simp⟩
-  obtain ⟨v, hv⟩ := exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 0; 1, 1], by simp⟩
+  obtain ⟨u, hu⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 1; 0, 1], by simp⟩
+  obtain ⟨v, hv⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 0; 1, 1], by simp⟩
   exact invariants_adZeroRepresentation_eq_bot_of_innerAut_map ρ hf Q
     (hu.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp))
-    (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) (two_mem_nonZeroDivisors hp2)
+    (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) h2.mem_nonZeroDivisors
 
 end RangeEqMapGL
 

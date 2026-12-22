@@ -9,8 +9,10 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
 public import TauCeti.RepresentationTheory.OfGL
+import Mathlib.Algebra.Field.ZMod
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Detection
 import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
@@ -29,7 +31,8 @@ The case of interest is a rank-two `ρ` whose image is conjugate to `SL(2, 𝔽_
 `p`, possibly only after an injective change of coefficients `f : k →+* K` to an `𝔽_p`-algebra,
 such as an algebraic closure of `k`, and `A = ad⁰ ρ`. The image has order `p (p ^ 2 - 1)`,
 and `ad⁰ ρ` has no nonzero invariants because the conjugated image contains
-`[[1, 1], [0, 1]]` and its transpose (`TauCeti.natCard_range_eq_of_range_eq_mapGL`,
+`[[1, 1], [0, 1]]` and its transpose
+(`Matrix.SpecialLinearGroup.natCard_range_eq_of_range_eq_mapGL`,
 `TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL`).
 
 The intended application is to a residual Galois representation `ρ : G_F →* GL₂(k)` with image
@@ -90,18 +93,6 @@ theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_isNilpotent {A : Rep k
     (hpI.coprime_relIndex_of_not_sq_dvd hI (I.map_le_range ρ) hcard) ?_ hj hIx
   rw [← Nat.cast_smul_eq_nsmul k, hp, zero_smul]
 
-/-- `p ^ 2` does not divide `|SL(2, 𝔽_p)| = p (p ^ 2 - 1)`. -/
-private theorem not_sq_dvd_natCard_SL : ¬ p ^ 2 ∣ Nat.card SL(2, ZMod p) := by
-  have hp : p.Prime := Fact.out
-  rw [natCard_SL_fin_two_zmod]
-  intro h
-  have h1 : p ∣ p ^ 2 - 1 := Nat.dvd_of_mul_dvd_mul_left hp.pos (by rwa [← pow_two])
-  have h2 : p ∣ p ^ 2 := dvd_pow_self p two_ne_zero
-  have : p ∣ 1 := by
-    have := Nat.dvd_sub h2 h1
-    rwa [Nat.sub_sub_self (Nat.one_le_pow _ _ hp.pos)] at this
-  exact hp.one_lt.ne' (Nat.dvd_one.1 this)
-
 /-- **The trace-zero adjoint `H¹` of an image `SL(2, 𝔽_p)` is detected by a unipotent subgroup.**
 Let `p` be an odd prime and `ρ : G →* GL₂(k)`. Suppose that, after an injective change of
 coefficients `f : k →+* K` to an `𝔽_p`-algebra and conjugation by `Q ∈ GL₂(K)`, the image of `ρ`
@@ -125,12 +116,16 @@ theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_range_eq_mapGL {K : Ty
     exact Subsingleton.elim x 0
   have hpK : (p : K) = 0 := by
     rw [← map_natCast (algebraMap (ZMod p) K), ZMod.natCast_self, map_zero]
+  have : FaithfulSMul (ZMod p) K :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 (algebraMap (ZMod p) K).injective
   refine eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_isNilpotent ρ
     (hf (by rw [map_natCast, hpK, map_zero]))
     (fun g hg ↦ MonoidHom.mem_ker.2 (adZeroRepresentation_eq_one_of_mem_center ρ
       (by rw [MonoidHom.mem_ker.1 hg]; exact one_mem _)))
     (invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL hp2 hf hρ)
-    (by rw [natCard_range_eq_of_range_eq_mapGL hf hρ]; exact not_sq_dvd_natCard_SL) χ hI hIu hj hIx
+    (by
+      rw [SpecialLinearGroup.natCard_range_eq_of_range_eq_mapGL hf hρ]
+      exact not_sq_dvd_natCard_SL_fin_two_zmod p) χ hI hIu hj hIx
 
 end groupCohomology
 
