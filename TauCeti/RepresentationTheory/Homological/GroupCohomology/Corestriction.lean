@@ -62,6 +62,9 @@ restrictions.
   of `f⁻¹(S)` onto those of `S`.
 * `TauCeti.groupCohomology.map_subtype_id_comp_corestriction`: corestriction after restriction is
   multiplication by `[G : S]`.
+* `TauCeti.groupCohomology.map_subtype_comp_corestriction`: more generally, corestriction after
+  the map along the inclusion of `S` induced by `f : Res_S X ⟶ Res_S Y` is the map induced by the
+  relative trace of `f`.
 * `TauCeti.groupCohomology.index_nsmul_eq_zero_of_map_eq_zero`: a class whose restriction to `S`
   vanishes is killed by `[G : S]`.
 * `TauCeti.groupCohomology.eq_zero_of_nsmul_eq_zero_of_map_eq_zero`,
@@ -185,6 +188,22 @@ theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
     CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
       CategoryTheory.Functor.map_id]
   exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
+
+open scoped Classical in
+/-- **Corestriction after a change-of-group map along the inclusion.** For `G`-representations `X`
+and `Y` and a morphism `f : Res_S X ⟶ Res_S Y` of `S`-representations, the map
+`Hⁿ(G, X) ⟶ Hⁿ(S, Res_S Y)` along the inclusion of `S` induced by `f`, followed by corestriction,
+is the map induced by the relative trace `x ↦ ∑ g⁻¹ • f (g • x)` of `f`: the adjunct
+`X ⟶ Coind_S^G Res_S Y` of `f` followed by the trace `Coind_S^G Res_S Y ⟶ Y`. For `f` the identity
+the relative trace is `[G : S]` (`map_subtype_id_comp_corestriction`). -/
+@[reassoc]
+theorem map_subtype_comp_corestriction {X Y : Rep.{u} k G}
+    (f : res S.subtype X ⟶ res S.subtype Y) (n : ℕ) :
+    map S.subtype f n ≫ corestriction S Y n =
+      map (MonoidHom.id G) (resCoindToHom S.subtype X (res S.subtype Y) f ≫
+        (coindResAdjunction.{u, u, u} k S).counit.app Y) n := by
+  rw [← map_resCoindToHom_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction,
+    ← map_id_comp]
 
 omit [S.FiniteIndex] in
 /-- A class in `Hⁿ(G, A)` whose restriction to the subgroup `S` vanishes is killed by the index of
