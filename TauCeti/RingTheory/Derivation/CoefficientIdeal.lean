@@ -337,9 +337,9 @@ theorem coefficientAlgebra_eq_adjoin (I : Ideal R) (a : ℕ) :
 
 /-- The coefficient algebra grows with `I`: if `I ≤ J`, then `G(I, a) ≤ G(J, a)`. -/
 theorem coefficientAlgebra_mono (h : I ≤ J) :
-    I.coefficientAlgebra k a ≤ J.coefficientAlgebra k a := fun _ hf ↦
-  mem_coefficientAlgebra_iff.mpr fun j ↦
-    coefficientFiltration_ideal_mono h j (mem_coefficientAlgebra_iff.mp hf j)
+    I.coefficientAlgebra k a ≤ J.coefficientAlgebra k a :=
+  TauCeti.coeffSubalgebra_le_coeffSubalgebra_iff.mpr fun j ↦
+    Submodule.restrictScalars_mono R (coefficientFiltration_ideal_mono h j)
 
 /-- If the iterated derivative ideals `D^i(I)` with `i < a` are finitely generated, for instance
 over a Noetherian ring, then the coefficient algebra is a finitely generated `R`-algebra. -/
@@ -349,19 +349,10 @@ theorem coefficientAlgebra_fg (I : Ideal R) (a : ℕ)
   have hfin : (⋃ i : Fin a, monomial (a - i) '' (t i : Set R)).Finite :=
     Set.finite_iUnion fun i ↦ (t i).finite_toSet.image _
   refine ⟨hfin.toFinset, ?_⟩
-  rw [coefficientAlgebra_eq_adjoin, Set.Finite.coe_toFinset]
-  refine le_antisymm (Algebra.adjoin_mono (Set.iUnion_mono fun i ↦ Set.image_mono ?_))
-    (Algebra.adjoin_le ?_)
-  · rw [← ht i]
-    exact Submodule.subset_span
-  · simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
-    intro i x hx
-    rw [← ht i] at hx
-    have hmem : monomial (a - i) x ∈ Submodule.span R (monomial (a - i) '' (t i : Set R)) := by
-      rw [← Submodule.map_span]
-      exact Submodule.mem_map_of_mem hx
-    exact Algebra.span_le_adjoin R _ (Submodule.span_mono
-      (Set.subset_iUnion (fun i : Fin a ↦ monomial (a - i) '' (t i : Set R)) i) hmem)
+  rw [coefficientAlgebra_eq_adjoin, Set.Finite.coe_toFinset, Algebra.adjoin_iUnion,
+    Algebra.adjoin_iUnion]
+  refine iSup_congr fun i ↦ ?_
+  rw [← ht i, ← Submodule.map_coe, Submodule.map_span, Algebra.adjoin_span]
 
 end CommSemiring
 
