@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -67,6 +68,10 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   the closure of the set of the points.
 * `MeasureTheory.Measure.support_finset_sum_smul_dirac` — in a T1 space, a finite sum of Dirac
   masses with nonzero weights has as support its finite set of points.
+* `MeasureTheory.Measure.lintegral_sum_indicator_dirac`,
+  `MeasureTheory.Measure.sum_indicator_dirac_apply` — a sum of Dirac masses at the values of a
+  family over a set `S` of indices integrates as a sum over `S`, and, for a countable index type,
+  gives every set the number of indices of `S` it receives.
 * `TauCeti.MeasureTheory.measurePreserving_const_dirac` — a constant map out of a probability
   space onto a point `b` is measure preserving onto `Measure.dirac b`.
 * `MeasureTheory.Measure.eq_smul_dirac_of_forall_notMem` — a measure vanishing on measurable sets
@@ -269,6 +274,29 @@ theorem support_finset_sum_smul_dirac [OpensMeasurableSpace X] [T1Space X] (s : 
     s.finite_toSet.isClosed.closure_eq
 
 end SumDirac
+
+section IndicatorDirac
+
+variable {ι : Type*} [MeasurableSingletonClass X]
+
+/-- Integration against the sum of the Dirac masses at the values of `F` over a set `S` of
+indices is a sum over `S`. -/
+theorem lintegral_sum_indicator_dirac (S : Set ι) (F : ι → X) (g : X → ℝ≥0∞) :
+    ∫⁻ x, g x ∂sum (fun i ↦ S.indicator (fun i ↦ dirac (F i)) i) =
+      ∑' i, S.indicator (fun i ↦ g (F i)) i := by
+  rw [lintegral_sum_measure]
+  congr 1 with i
+  by_cases hi : i ∈ S <;> simp [hi, lintegral_dirac]
+
+/-- Over a countable index type, the sum of the Dirac masses at the values of `F` over a set `S`
+of indices gives every set `s`, measurable or not, the number of indices of `S` sent into `s`. -/
+theorem sum_indicator_dirac_apply [Countable ι] (S : Set ι) (F : ι → X) (s : Set X) :
+    sum (fun i ↦ S.indicator (fun i ↦ dirac (F i)) i) s = {i | i ∈ S ∧ F i ∈ s}.encard := by
+  rw [sum_apply_of_countable, ← ENNReal.tsum_indicator_one]
+  congr 1 with i
+  by_cases hi : i ∈ S <;> by_cases hs : F i ∈ s <;> simp [hi, hs]
+
+end IndicatorDirac
 
 end MeasureTheory.Measure
 

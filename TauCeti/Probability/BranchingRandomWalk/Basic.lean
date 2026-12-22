@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.NCard
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.MeasurableSpace.Option
--- Non-public: measurability of countable sums of measures and the counting form of a sum of
--- indicators are used inside proofs only.
+-- Non-public: measurability of countable sums of measures and the integration and counting
+-- rules for sums of Dirac masses are used inside proofs only.
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # The field of a branching random walk and its path measures
@@ -53,8 +53,10 @@ the population measure of a compact set can be infinite.
   the concatenation rules for presence and for positions.
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: measurability of the measure-valued maps.
-* `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure`: the expected path integral is
-  a countable sum over addresses.
+* `TauCeti.BranchingRandomWalk.lintegral_tsum_indicator_generation`: the expectation of a sum of
+  measurable field-dependent observables over generation `n` is a countable sum over addresses;
+  `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure` specializes it to the expected
+  path integral.
 * `MeasureTheory.Measure.fieldLaw_map_population_one`: the first population has the law of
   the point measure of one family.
 * `TauCeti.BranchingRandomWalk.fieldLaw_map_population_one_sameSign`: when both children of the
@@ -371,27 +373,6 @@ private theorem indicator_generation_apply {β : Type*} [Zero β] (n : ℕ) (u :
     (generation n ω).indicator (F ω) u = {ω | u ∈ generation n ω}.indicator (fun ω ↦ F ω u) ω := by
   by_cases hu : u ∈ generation n ω <;> simp [-mem_generation, hu]
 
-/-! The path measure and the population measure are both sums of Dirac masses at the values of
-an observable `F` over a set `S` of addresses; the following lemmas treat this common form. -/
-
-/-- Integration against a sum of Dirac masses at the values of `F` over `S` is a sum over `S`. -/
-private theorem lintegral_sum_indicator_dirac {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (S : Set Address) (F : Address → α) (g : α → ℝ≥0∞) :
-    ∫⁻ x, g x ∂Measure.sum (fun u ↦ S.indicator (fun u ↦ Measure.dirac (F u)) u) =
-      ∑' u, S.indicator (fun u ↦ g (F u)) u := by
-  rw [lintegral_sum_measure]
-  congr 1 with u
-  by_cases hu : u ∈ S <;> simp [hu, lintegral_dirac]
-
-/-- A sum of Dirac masses at the values of `F` over `S` counts the members of `S` sent into `s`. -/
-private theorem sum_indicator_dirac_apply {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (S : Set Address) (F : Address → α) (s : Set α) :
-    Measure.sum (fun u ↦ S.indicator (fun u ↦ Measure.dirac (F u)) u) s =
-      {u | u ∈ S ∧ F u ∈ s}.encard := by
-  rw [Measure.sum_apply_of_countable, ← ENNReal.tsum_indicator_one]
-  congr 1 with u
-  by_cases hu : u ∈ S <;> by_cases hp : F u ∈ s <;> simp [hu, hp]
-
 /-- The sum of the Dirac masses at the values of a measurable observable over generation `n` is a
 measurable function of the field. -/
 private theorem measurable_sum_indicator_generation {α : Type*} [MeasurableSpace α] (n : ℕ)
@@ -404,7 +385,7 @@ private theorem measurable_sum_indicator_generation {α : Type*} [MeasurableSpac
 
 /-- The expectation of a sum over generation `n` of measurable observables is the sum over
 addresses of their expectations on the events of presence. -/
-private theorem lintegral_tsum_indicator_generation (n : ℕ) (μ : Measure Environment)
+theorem lintegral_tsum_indicator_generation (n : ℕ) (μ : Measure Environment)
     {F : Environment → Address → ℝ≥0∞} (hF : ∀ u, Measurable fun ω ↦ F ω u) :
     ∫⁻ ω, ∑' u, (generation n ω).indicator (F ω) u ∂μ =
       ∑' u, ∫⁻ ω in {ω | u ∈ generation n ω}, F ω u ∂μ := by
@@ -416,22 +397,22 @@ private theorem lintegral_tsum_indicator_generation (n : ℕ) (μ : Measure Envi
 /-- Integration against the path measure is a countable sum over generation `n`. -/
 theorem lintegral_pathMeasure (n : ℕ) (ω : Environment) (g : (Fin (n + 1) → ℝ) → ℝ≥0∞) :
     ∫⁻ x, g x ∂pathMeasure n ω = ∑' u, (generation n ω).indicator (fun u ↦ g (path n ω u)) u :=
-  lintegral_sum_indicator_dirac _ _ g
+  Measure.lintegral_sum_indicator_dirac _ _ g
 
 /-- Integration against the population measure is a countable sum over generation `n`. -/
 theorem lintegral_population (n : ℕ) (ω : Environment) (g : ℝ → ℝ≥0∞) :
     ∫⁻ x, g x ∂population n ω = ∑' u, (generation n ω).indicator (fun u ↦ g (position ω u)) u :=
-  lintegral_sum_indicator_dirac _ _ g
+  Measure.lintegral_sum_indicator_dirac _ _ g
 
 /-- The path measure of a set counts the vertices of generation `n` whose path lies in it. -/
 theorem pathMeasure_apply (n : ℕ) (ω : Environment) (s : Set (Fin (n + 1) → ℝ)) :
     pathMeasure n ω s = {u | u ∈ generation n ω ∧ path n ω u ∈ s}.encard :=
-  sum_indicator_dirac_apply _ _ s
+  Measure.sum_indicator_dirac_apply _ _ s
 
 /-- The population measure of a set counts the vertices of generation `n` located in it. -/
 theorem population_apply (n : ℕ) (ω : Environment) (s : Set ℝ) :
     population n ω s = {u | u ∈ generation n ω ∧ position ω u ∈ s}.encard :=
-  sum_indicator_dirac_apply _ _ s
+  Measure.sum_indicator_dirac_apply _ _ s
 
 /-- The total mass of the population measure is the size of the generation. -/
 theorem population_univ (n : ℕ) (ω : Environment) :
