@@ -13,15 +13,13 @@ import TauCeti.RingTheory.Ideal.RealRadical
 # Valuations with formally real residue field
 
 If the residue field of a valuation is formally real, then a sum of squares of integral elements is
-in the maximal ideal only if each of the elements is. If the residue field has characteristic zero,
-then no nonzero integer is in the maximal ideal.
+in the maximal ideal only if each of the elements is.
 
 The residue field is that of `v.valuationSubring`.
 
-## Main results
+## Main result
 
-* `Valuation.lt_one_of_sum_mul_self_lt_one`: the statement on sums of squares.
-* `Valuation.eq_zero_of_intCast_lt_one`: the statement on integers.
+* `Valuation.lt_one_of_sum_mul_self_lt_one`: this statement.
 -/
 
 public section
@@ -47,14 +45,5 @@ theorem lt_one_of_sum_mul_self_lt_one
     (.sum_mul_self (Finset.univ.erase ⟨i, hi⟩) g) ?_
   rw [sq, Finset.add_sum_erase _ (fun j ↦ g j * g j) (Finset.mem_univ _)]
   exact v.mem_maximalIdeal_iff.2 hval
-
-/-- If the residue field has characteristic zero, then no nonzero integer is in the maximal
-ideal. -/
-theorem eq_zero_of_intCast_lt_one [CharZero (IsLocalRing.ResidueField v.valuationSubring)] {n : ℤ}
-    (h : v (n : K) < 1) : n = 0 := by
-  have hval : v ((n : v.valuationSubring) : K) < 1 := by simpa using h
-  have h0 : IsLocalRing.residue v.valuationSubring n = 0 :=
-    (IsLocalRing.residue_eq_zero_iff _).2 (v.mem_maximalIdeal_iff.2 hval)
-  rwa [map_intCast, Int.cast_eq_zero] at h0
 
 end Valuation

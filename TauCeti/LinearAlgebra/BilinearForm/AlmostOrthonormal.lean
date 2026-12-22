@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FormallyReal
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Almost orthonormal families over a valued field
@@ -166,6 +167,8 @@ theorem exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq 
   -- Their squares add up to `1`.
   have hsum : ∑ i : l.support, n i ^ 2 = 1 := by
     rw [Finset.sum_coe_sort l.support fun i ↦ n i ^ 2]
+    -- The residue field has characteristic zero: `Mathlib.Algebra.Ring.Semireal.Basic` has the
+    -- instance `IsFormallyReal → IsSemireal`, and semireal rings have characteristic zero.
     refine sub_eq_zero.1 (v.eq_zero_of_intCast_lt_one ?_)
     have h := v.map_sub_lt hx (valuation_apply_self_sub_sum_lt_one hb hle)
     rw [sub_sub_sub_cancel_left] at h
