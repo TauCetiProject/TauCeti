@@ -100,9 +100,8 @@ map `i^!` of the tube `Φ i`. So
 (`TauCeti.poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass`), with no hypothesis
 on the cores beyond those above. When the cores are closed connected oriented `p`-manifolds,
 `2 + p = m`, the class `i^![Y]_ℤ` is `[S i]_ℤ` or `-[S i]_ℤ`
-(`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), according as the orientation of `S i`
-agrees with the one that the orientations of `Y` and `N i` induce on it, so
-`PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ` for signs `εᵢ = ±1`
+(`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), for a sign depending on the
+orientations, so `PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ` for signs `εᵢ = ±1`
 (`TauCeti.exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum`). This
 is the integral comparison `PD(c₁(E)) = Σ wᵢ [Cᵢ]` for cores whose normal bundles need not be
 trivial, such as exceptional spheres.
@@ -480,8 +479,9 @@ such that, with `c₁(E)` read in unit coefficients,
 
 `PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ`,
 
-where `wᵢ` is the winding number of `s` around the core of `Φ i`. The sign `εᵢ` compares the
-orientation of `S i` with the one that the orientations of `Y` and `N i` induce on it. -/
+where `wᵢ` is the winding number of `s` around the core of `Φ i`. The proof takes for `εᵢ` the
+sign with `i^![Y]_ℤ = εᵢ • [S i]_ℤ` (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), for
+the shriek map `i^!` of the tube `Φ i`. -/
 theorem exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum
     {G : ι → Type} [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace ℝ (G i)]
     [∀ i, FiniteDimensional ℝ (G i)] [∀ i, ChartedSpace (G i) (S i)] [∀ i, T2Space (S i)]
