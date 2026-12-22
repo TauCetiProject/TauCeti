@@ -133,41 +133,6 @@ private theorem setOf_near_hasGrazingBy_eq {r : ℝ} (hr : ENNReal.ofReal r < ra
   · rintro ⟨hlt, hg, h⟩
     exact ⟨(norm_shortLift hlt).symm.trans_le h, hg⟩
 
-/-- Below the injectivity radius, the contacts of two particles that are not outgoing are described
-by a condition on the relative state. -/
-private theorem setOf_contact_normalVelocity_nonpos_eq (hρ : ENNReal.ofReal ε < radius d X)
-    (i j : Fin N) :
-    {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | dist (Z i).1 (Z j).1 = ε ∧
-        normalVelocity d ε Z i j ≤ 0} =
-      {Z | ‖(Z i).1 - (Z j).1‖ₑ < radius d X ∧
-        ((shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2) :
-          EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) ∈
-          {p | ‖p.1‖ = ε} ∩ {p | inner ℝ p.2 (ε⁻¹ • p.1) ≤ 0}} := by
-  ext Z
-  simp only [mem_ofPred_eq, mem_inter_iff, dist_eq_norm, normalVelocity_def, contactNormal_def]
-  constructor
-  · rintro ⟨h, hv⟩
-    have hlt : ‖(Z i).1 - (Z j).1‖ₑ < radius d X := by rwa [← ofReal_norm, h]
-    exact ⟨hlt, (norm_shortLift hlt).trans h, hv⟩
-  · rintro ⟨hlt, h, hv⟩
-    exact ⟨(norm_shortLift hlt).symm.trans h, hv⟩
-
-private theorem measurableSet_near_hasGrazingBy {r : ℝ} (hε : 0 ≤ ε)
-    (hr : ENNReal.ofReal r < radius d X) (δ : ℝ) (i j : Fin N) :
-    MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | dist (Z i).1 (Z j).1 ≤ r ∧
-      HasGrazingBy ε δ (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)} := by
-  rw [setOf_near_hasGrazingBy_eq hr]
-  exact measurableSet_relativeState_mem ((measurableSet_hasGrazingBy hε δ).inter
-    (measurableSet_le (by fun_prop) (by fun_prop))) i j
-
-private theorem measurableSet_contact_normalVelocity_nonpos (hρ : ENNReal.ofReal ε < radius d X)
-    (i j : Fin N) :
-    MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | dist (Z i).1 (Z j).1 = ε ∧
-      normalVelocity d ε Z i j ≤ 0} := by
-  rw [setOf_contact_normalVelocity_nonpos_eq hρ]
-  exact measurableSet_relativeState_mem ((measurableSet_eq_fun (by fun_prop) (by fun_prop)).inter
-    (measurableSet_le (by fun_prop) (by fun_prop))) i j
-
 /-- **The near pairs whose motion grazes are null.** -/
 private theorem volume_near_hasGrazingBy_eq_zero {r : ℝ} (hε : 0 < ε)
     (hr : ENNReal.ofReal r < radius d X) (δ : ℝ) {i j : Fin N} (hij : i ≠ j) :
@@ -182,14 +147,10 @@ private theorem volume_near_hasGrazingBy_eq_zero {r : ℝ} (hε : 0 < ε)
 
 /-! ### Measurability and the volume of the complement -/
 
-/-- **The set `S_{δ,R}` is Borel**, for `0 ≤ ε`, `0 ≤ R δ` and `ε + 2 R δ` below the injectivity
-radius. -/
-theorem measurableSet_shortTimeSet (hε : 0 ≤ ε) (hRδ : 0 ≤ R * δ)
-    (hρ : ENNReal.ofReal (ε + 2 * R * δ) < radius d X) :
+/-- **The set `S_{δ,R}` is Borel**, for `0 ≤ ε`. -/
+theorem measurableSet_shortTimeSet (hε : 0 ≤ ε) :
     MeasurableSet (shortTimeSet (X := X) d ε δ R N) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
-  have hρ' : ENNReal.ofReal ε < radius d X :=
-    (ENNReal.ofReal_le_ofReal (by linarith)).trans_lt hρ
   have hS : shortTimeSet (X := X) d ε δ R N = hardCoreSet ε N ∩
       {Z | ∑ l, ‖(Z l).2‖ ^ 2 ≤ R ^ 2} ∩
       (⋂ (i) (j) (k) (_ : i ≠ j) (_ : i ≠ k) (_ : j ≠ k),
@@ -200,17 +161,22 @@ theorem measurableSet_shortTimeSet (hε : 0 ≤ ε) (hRδ : 0 ≤ R * δ)
     ext Z
     simp only [mem_shortTimeSet_iff, mem_inter_iff, mem_iInter, mem_compl_iff, mem_ofPred_eq,
       not_and, not_le, mk_mem_contactPairs, and_imp, and_assoc]
+  have h (l m : Fin N) : MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) |
+      dist (Z l).1 (Z m).1 ≤ ε + 2 * R * δ} := measurableSet_le (by fun_prop) (by fun_prop)
   rw [hS]
   refine ((((isClosed_hardCoreSet ε N).measurableSet.inter
     (measurableSet_le (by fun_prop) (by fun_prop))).inter ?_).inter ?_).inter ?_
-  · have h (l m : Fin N) : MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) |
-        dist (Z l).1 (Z m).1 ≤ ε + 2 * R * δ} := measurableSet_le (by fun_prop) (by fun_prop)
-    exact .iInter fun i ↦ .iInter fun j ↦ .iInter fun k ↦ .iInter fun _ ↦ .iInter fun _ ↦
+  · exact .iInter fun i ↦ .iInter fun j ↦ .iInter fun k ↦ .iInter fun _ ↦ .iInter fun _ ↦
       .iInter fun _ ↦ ((h i j).inter (h i k)).compl
-  · exact .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦
-      (measurableSet_contact_normalVelocity_nonpos hρ' i j).compl
-  · exact .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦
-      (measurableSet_near_hasGrazingBy hε hρ δ i j).compl
+  · refine .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦ .compl ?_
+    simp only [ofPred_and, normalVelocity_def, contactNormal_def]
+    exact (measurableSet_eq_fun (by fun_prop) (by fun_prop)).inter
+      (measurableSet_le (by fun_prop) (by fun_prop))
+  · refine .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦ .compl ?_
+    rw [ofPred_and]
+    exact (h i j).inter ((measurableSet_hasGrazingBy hε δ).preimage
+      (f := fun Z : Fin N → X × _ ↦ (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2))
+      (by fun_prop))
 
 /-- A weakly separated configuration with velocities in the ball of radius `R` that is not in
 `S_{δ,R}` has a particle near to two others, a contact, or a near pair whose motion grazes. -/
