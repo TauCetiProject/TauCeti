@@ -65,6 +65,10 @@ local notation "𝔸" => Circle × Icc (1 : ℝ) 2
 def annulusChartedSpace : ChartedSpace (EuclideanHalfSpace 2) 𝔸 :=
   (𝓡 1).prodIccBandChartedSpace Circle finrank_euclideanSpace_fin 1 2
 
+theorem annulusChartedSpace_def :
+    annulusChartedSpace = (𝓡 1).prodIccBandChartedSpace Circle finrank_euclideanSpace_fin 1 2 :=
+  (rfl)
+
 attribute [local instance] annulusChartedSpace
 
 /-- The boundary of the annulus consists of its two end circles. -/
