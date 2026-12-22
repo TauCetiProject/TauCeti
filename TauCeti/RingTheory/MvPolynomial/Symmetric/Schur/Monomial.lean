@@ -70,6 +70,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
 * `TauCeti.eq_sum_smul_msymm_of_coeff`: a homogeneous polynomial whose coefficients depend only on
   the partition of the exponents is the corresponding combination of monomial symmetric
   polynomials.
+* `TauCeti.coeff_partWeight_sum_smul_msymm`: the coefficient of `∑_ξ c ξ • m_ξ` at the sorted
+  monomial of a partition `ν` that fits in the alphabet is `c ν`.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
@@ -574,6 +576,15 @@ monomials, and the reason they are linearly independent. -/
 theorem coeff_msymm_partWeight (ν ξ : n.Partition) (hξ : ξ.parts.card ≤ Fintype.card σ) :
     (msymm σ R ν).coeff (partWeight σ ξ) = if ξ = ν then 1 else 0 := by
   rw [coeff_msymm R ν (degree_partWeight ξ hξ), weightPartition_partWeight ξ]
+
+variable {R} in
+/-- **The coefficients of a combination of monomial symmetric polynomials at sorted monomials**:
+the coefficient of `∑_ξ c ξ • m_ξ` at the sorted monomial of a partition `ν` with at most as many
+parts as the alphabet has letters is `c ν`. -/
+theorem coeff_partWeight_sum_smul_msymm (c : n.Partition → R) {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) :
+    (∑ ξ : n.Partition, c ξ • msymm σ R ξ).coeff (partWeight σ ν) = c ν := by
+  rw [coeff_sum_smul_msymm R c (degree_partWeight ν hν), weightPartition_partWeight]
 
 /-- Over a nontrivial commutative semiring, `msymm σ R ν` is zero exactly when
 `ν.parts.card` exceeds the size of the alphabet. -/
