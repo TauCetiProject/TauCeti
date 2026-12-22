@@ -134,8 +134,13 @@ def normalizedBimoduleHochschildChainComplexSelfIso :
       simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id,
         normalizedHochschildChains.chainComplex_d, Iso.inv_hom_id_assoc,
         normalizedBimoduleHochschildChainComplex_d_assoc]
-      exact whisker_eq _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-        (normalizedBimoduleHochschildChainsSelfEquiv_normalizedBimoduleHochschildBoundary x).symm
+      refine whisker_eq _ ?_
+      rw [LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_hom, ← ModuleCat.ofHom_comp,
+        ← ModuleCat.ofHom_comp]
+      refine congrArg ModuleCat.ofHom <| LinearMap.ext fun x ↦ ?_
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
+        normalizedBimoduleHochschildChainsSelfEquiv_normalizedBimoduleHochschildBoundary]
 
 /-- In each degree the comparison of complexes moves the coefficient to the zeroth slot. -/
 @[simp]
@@ -144,8 +149,11 @@ theorem normalizedBimoduleHochschildChainComplexSelfIso_hom_f_apply {n : ℕ}
     (normalizedHochschildChains.chainComplexXIso k A n).hom
         ((normalizedBimoduleHochschildChainComplexSelfIso k A).hom.f n x) =
       normalizedBimoduleHochschildChainsSelfEquiv k A n
-        ((normalizedBimoduleHochschildChainComplexXIso k A A n).hom x) :=
-  Iso.inv_hom_id_apply _ _
+        ((normalizedBimoduleHochschildChainComplexXIso k A A n).hom x) := by
+  rw [normalizedBimoduleHochschildChainComplexSelfIso,
+    HomologicalComplex.Hom.isoOfComponents_hom_f _ _, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Iso.inv_hom_id_apply,
+    LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
 
 variable (k A) in
 /-- **Hochschild homology of `A` is the homology of
