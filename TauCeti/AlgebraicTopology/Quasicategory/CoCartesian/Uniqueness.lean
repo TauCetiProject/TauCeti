@@ -41,6 +41,8 @@ condition `SSet.IsSegal` is stated, are unique up to equivalence.
 * `SSet.Edge.IsCoCartesian.exists_isEquivalence`: **uniqueness of coCartesian lifts**, two
   coCartesian edges with the same source over the same edge are joined by an equivalence of the
   fiber.
+* `SSet.CoCartesianTransport.exists_isCoCartesian`: a transport along `e` supplies a coCartesian
+  edge over `e` from each vertex of the source fiber to its transported value.
 * `SSet.CoCartesianTransport.exists_isEquivalence`: **uniqueness of coCartesian transports**, two
   coCartesian transports along an edge are equivalent in the functor quasicategory of the fibers.
 * `SSet.CoCartesianTransport.exists_isEquivalence_piFunctor`: the maps to the product of target
@@ -157,6 +159,22 @@ end Edge
 namespace CoCartesianTransport
 
 variable {X S : SSet.{u}} {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
+
+/-- A coCartesian transport along `e` supplies, for every vertex `x` of the source fiber, a
+`p`-coCartesian edge over `e` from `x` to its transported value. -/
+lemma exists_isCoCartesian (T : CoCartesianTransport p e) (x : (fiber p s : SSet) _⦋0⦌) :
+    ∃ f : Edge x.val (T.functor.app _ x).val, f.IsCoCartesian p ∧ (f.map p).edge = e.edge := by
+  let H := Homotopy.mk' T.homotopy T.ι₀_homotopy T.ι₁_homotopy
+  let f := ((ihomEdgeEquiv _ _).symm H).map (evalAt x X)
+  have h₀ : (evalAt x X).app _ ((ihomObj₀Equiv _ _).symm (fiber p s).ι) = x.val := by simp
+  have h₁ : (evalAt x X).app _ ((ihomObj₀Equiv _ _).symm (T.functor ≫ (fiber p t).ι)) =
+      (T.functor.app _ x).val := by simp [NatTrans.comp_app]
+  let g : Edge x.val (T.functor.app _ x).val := f.ofEq h₀ h₁
+  have hg : g.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) :=
+    (Edge.ofEq_edge f h₀ h₁).trans (ihomEdgeEquiv_symm_map_evalAt_edge _ H x)
+  refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_⟩
+  rw [Edge.map_edge, hg, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp,
+    lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
 
 /-- The homotopies of two transports along `e` are the faces `2` and `1` of a family
 `X_s ⊗ Δ[2] ⟶ X` of `2`-simplices over the degenerate `2`-simplex `s₁ e`. -/
