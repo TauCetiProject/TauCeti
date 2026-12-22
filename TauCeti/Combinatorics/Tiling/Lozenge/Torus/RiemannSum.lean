@@ -386,9 +386,8 @@ private theorem smul_measureReal_gridCell_smul_eq {n₁ n₂ : ℕ} (a b : Fin 2
   rw [measureReal_restrict_apply ((measurableSet_gridCell _ _).prod (measurableSet_gridCell _ _)),
     inter_eq_left.2 (prod_mono (gridCell_subset _) (gridCell_subset _)),
     Measure.volume_eq_prod, measureReal_prod_prod, volume_real_gridCell, volume_real_gridCell,
-    hexp, gridPoint, lozengeCharFun_twistedRoot, smul_smul, hvol, real_smul]
-  push_cast
-  rfl
+    hexp, gridPoint, lozengeCharFun_twistedRoot, smul_smul, hvol, real_smul, ofReal_inv,
+    ofReal_mul, ofReal_natCast, ofReal_natCast]
 
 /-- `TauCeti.IsLiquidWeights.tendsto_sum_twistedRoot` along a countably generated filter, as
 needed for dominated convergence. -/
