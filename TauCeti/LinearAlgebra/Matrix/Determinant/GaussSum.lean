@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Matrix.Trace.Fourier
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.Algebra.Group.AddChar.Reduction
 
 /-!
 # Determinant Gauss sums over finite commutative rings
@@ -28,6 +30,8 @@ determinant-equivariant function everywhere from its value at the identity matri
   `χ⁻¹ (det y)` times the transform at the identity, singular `y` included.
 * `AddChar.traceFourier_eq_zero_of_not_isUnit_det`: so the transform vanishes at `y` unless `det y`
   is a unit.
+* `AddChar.sum_mul_trace_lift_eq_zero_of_not_isUnit_det`: the same vanishing for an additive
+  character `ψ` of a ring `A ⊇ O` with `R = O / ϖ O`, for the sum of `χ (det r) ψ (ϖ⁻¹ tr (T r))`.
 * `AddChar.IsPrimitive.exists_traceFourier_eq_mul_inv_det`: if moreover `ψ` is primitive and the
   characters are complex valued, the transform at `y` is `γ χ⁻¹ (det y) f 1` for a determinant
   Gauss sum `γ` with `‖γ‖ ^ 2` equal to the number of matrices. Without primitivity of `ψ` this
@@ -43,6 +47,11 @@ Riemann hypothesis for Dirichlet L-functions,
 https://github.com/leanprover-community/riemann-hypothesis (commit
 `af5639fc3c5697fd8050d3fb58515e2efc606139`). Here the twisting identity is stated for characters
 with values in any domain and the primitivity condition on `χ` is unfolded.
+
+`AddChar.sum_mul_trace_lift_eq_zero_of_not_isUnit_det` adapts
+`New.Exchange.sum_mul_addChar_lift_eq_zero` in
+`src/New/Determinant/Exchange/StableSpacesStandardData.lean` of the same repository, at commit
+`bc0e48a9c6`.
 -/
 
 public section
@@ -97,6 +106,30 @@ theorem traceFourier_eq_zero_of_not_isUnit_det {Λ : Type*} [CommRing Λ] [IsDom
     (hf : ∀ (g : (Matrix n n R)ˣ) (x : Matrix n n R), f (g.val * x) = χ g.val.det * f x)
     {y : Matrix n n R} (hy : ¬IsUnit y.det) : ψ.traceFourier f y = 0 := by
   rw [traceFourier_eq_inv_det_mul ψ hχ f hf, χ⁻¹.map_nonunit hy, zero_mul]
+
+/-- Let `O` be a subring of a commutative ring `A`, let `ϖ ∈ O` be a unit of `A` and let `π : O → R`
+be surjective with kernel `ϖ O`. Let `ψ` be an additive character of `A` with conductor `O`, let `T`
+be integral and let `l r` lift the matrix `r` over `R` to `O`. The Gauss sum of
+`r ↦ χ (det r) ψ (tr (T ϖ⁻¹ l(r)))` over the matrices `r` vanishes if `det T` is not a unit modulo
+`ϖ`. -/
+theorem sum_mul_trace_lift_eq_zero_of_not_isUnit_det {A Λ : Type*} [CommRing A] [CommRing Λ]
+    [IsDomain Λ] {O : Subring A} {π : O →+* R} {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩}) {χ : MulChar R Λ}
+    (hχ : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1) {ψ : AddChar A Λ}
+    (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {l : Matrix n n R → Matrix n n O}
+    (hl : ∀ r, (l r).map π = r) {T : Matrix n n O} (hT : ¬IsUnit (T.map π).det) :
+    ∑ r : Matrix n n R, χ r.det *
+      ψ (T.map Subtype.val * ((ϖ⁻¹ : Aˣ) : A) • (l r).map Subtype.val).trace = 0 := by
+  obtain ⟨φ, -, hφ⟩ := TauCeti.exists_isPrimitive_addChar_apply_eq hϖ hπ hker hψ
+  rw [← φ.traceFourier_eq_zero_of_not_isUnit_det hχ (fun r ↦ χ r.det) (by simp) hT,
+    traceFourier_apply]
+  refine Finset.sum_congr rfl fun r _ ↦ congrArg _ ?_
+  have htr : (T.map π * r).trace = π (T * l r).trace := by
+    conv_lhs => rw [← hl r, ← Matrix.map_mul]
+    exact (AddMonoidHom.map_trace π.toAddMonoidHom _).symm
+  rw [htr, hφ]
+  congr 1
+  simp [Matrix.trace, Matrix.mul_apply, Finset.mul_sum, mul_left_comm]
 
 /-- Pairing the transform of a determinant-equivariant function with the transform of the
 determinant character recovers the value of the function at the identity. -/

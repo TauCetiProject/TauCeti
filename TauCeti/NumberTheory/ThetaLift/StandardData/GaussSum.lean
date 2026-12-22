@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
-import TauCeti.Algebra.Group.AddChar.Reduction
 import TauCeti.LinearAlgebra.Matrix.Determinant.GaussSum
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
@@ -38,8 +37,7 @@ for some integral `k`.
 
 ## References
 
-Adapted from `New.Exchange.sum_mul_addChar_lift_eq_zero`,
-`New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul` and
+Adapted from `New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul` and
 `New.Exchange.IntegralFrame.match_mem_of_isPrimitiveMatrix_vanishing` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -91,33 +89,6 @@ section GaussSum
 variable [Field C] {χ : MulChar O C} {R : Type*} [CommRing R] {π : O →+* R}
   {η : MulChar R C}
 
-/-- Let `ψ` be an additive character of `A` with conductor `O`, let `T` be integral and let `l r`
-lift the matrix `r` over `R = O / ϖ O` to `O`. If `det T` is not a unit of `O`, the Gauss sum of
-`r ↦ η (det r) ψ (ϖ⁻¹ tr (T l(r)))` over the matrices `r` vanishes. -/
-private theorem sum_mul_addChar_lift_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
-    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
-    (hη : ∀ c : R, c ≠ 0 → ∃ d : R, IsUnit (1 + d * c) ∧ η (1 + d * c) ≠ 1)
-    (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A C}
-    (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {l : Matrix b b R → Matrix b b O}
-    (hl : ∀ r, (l r).map π = r) {T : Matrix b b O} (hT : ¬IsUnit T.det) :
-    ∑ r : Matrix b b R, η r.det *
-      ψ (T.map Subtype.val * ((ϖ⁻¹ : Aˣ) : A) • (l r).map Subtype.val).trace = 0 := by
-  obtain ⟨φ, -, hφ⟩ := TauCeti.exists_isPrimitive_addChar_apply_eq hϖ hπ hker hψ
-  have hdet : ¬IsUnit (T.map π).det := by
-    rw [← MulChar.apply_ne_zero_iff (χ := η), not_not, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      hχ, χ.map_nonunit hT, _root_.inv_zero]
-  calc
-    _ = φ.traceFourier (fun r ↦ η r.det) (T.map π) := by
-      rw [AddChar.traceFourier_apply]
-      refine Finset.sum_congr rfl fun r _ ↦ congrArg _ ?_
-      have htr : (T.map π * r).trace = π (T * l r).trace := by
-        conv_lhs => rw [← hl r, ← Matrix.map_mul]
-        exact (AddMonoidHom.map_trace π.toAddMonoidHom _).symm
-      rw [htr, hφ]
-      congr 1
-      simp [trace, Matrix.mul_apply, Finset.mul_sum, mul_left_comm]
-    _ = 0 := φ.traceFourier_eq_zero_of_not_isUnit_det hη _ (by simp) hdet
-
 /-- Let `Λ` be a linear functional that multiplies by `ψ (tr (T z))` under the shears
 `S_z(y) = Ψ_s (y + u z s y)` of the standard column datum `Ψ_s`, and that kills `Ψ_s` when
 `T ∈ GL_b(O)`. Then `Λ` kills the Gauss sum of the shears. -/
@@ -151,7 +122,10 @@ private theorem map_sum_shear_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈
   obtain ⟨T, rfl⟩ : ∃ T₀ : Matrix b b O, T₀.map Subtype.val = T := ⟨of fun i j ↦ ⟨_, hTO i j⟩, rfl⟩
   have hdet : ¬IsUnit T.det := fun h ↦ h₀ (hT ⟨GeneralLinearGroup.mk'' T h, rfl⟩)
   simp only [map_sum, map_smul, hΛ, smul_eq_mul, ← mul_assoc, ← Finset.sum_mul]
-  rw [sum_mul_addChar_lift_eq_zero hϖ hπ hker hη hχ hψ hl hdet, zero_mul]
+  have hdet' : ¬IsUnit (T.map π).det := by
+    rw [← MulChar.apply_ne_zero_iff (χ := η), not_not, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+      hχ, χ.map_nonunit hdet, _root_.inv_zero]
+  rw [AddChar.sum_mul_trace_lift_eq_zero_of_not_isUnit_det hϖ hπ hker hη hψ hl hdet', zero_mul]
 
 omit [DecidableEq b] [Field C] in
 /-- Let `x` be the shear by `ϖ⁻¹ l` of `-ϖ⁻¹ y`, that is `x = -ϖ⁻¹ y + u (ϖ⁻¹ l) s (-ϖ⁻¹ y)`, with
