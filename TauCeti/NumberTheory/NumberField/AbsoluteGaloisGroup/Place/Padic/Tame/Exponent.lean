@@ -117,15 +117,6 @@ private def rootsOfUnityEquiv {m : ℕ} (hm : m ≠ 0) :
   rootsOfUnityEquivOfPrimitiveRoots
     (toAlgebraicClosure K e).injective (HasEnoughRootsOfUnity.primitiveRoots_nonempty Ω m)
 
-/-- The homomorphism from `I_A` to the inertia group of `K_v` given by the inverse of
-`absoluteGaloisGroupEquivDecompositionSubgroup K e`. -/
-private def inertiaHom : ((integerValuationSubring p).comap e).inertiaSubgroup K →*
-    inertiaSubgroup Kᵥ :=
-  ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm.toMonoidHom.comp
-    (Subgroup.subtype _)).codRestrict _ fun s ↦
-      (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e _).mpr <| by
-        simp
-
 /-- **The Kummer character of inertia at a place of `Ω`.** For `m` prime to `p` and `a ∈ K_vˣ`, the
 homomorphism `I_A →* μ_m(Ω)` that `e` identifies with the Kummer character
 `TauCeti.inertiaKummerCharacter` of `a` on the inertia group of `K_v`
@@ -135,7 +126,8 @@ def inertiaKummerCharacterAt (m : ℕ) (hm : m.Coprime p) (a : (Kᵥ)ˣ) :
   ((rootsOfUnityEquiv K e
       (ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm))).symm :
       rootsOfUnity m (AlgebraicClosure Kᵥ) →* rootsOfUnity m Ω).comp
-    ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a).comp (inertiaHom K e))
+    ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a).comp
+      (inertiaSubgroupEquiv K e).symm.toMonoidHom)
 
 variable {K e} {m : ℕ} {hm : m.Coprime p}
 
@@ -143,19 +135,15 @@ variable {K e} {m : ℕ} {hm : m.Coprime p}
 inertial element `τ` of `G_{K_v}` to the value at `τ` of the Kummer character of `a`. -/
 theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} {τ : Field.absoluteGaloisGroup Kᵥ}
     (hτ : τ ∈ inertiaSubgroup Kᵥ) :
-    e ((inertiaKummerCharacterAt K e m hm a ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
-        absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩ : Ωˣ) : Ω) =
+    e ((inertiaKummerCharacterAt K e m hm a (inertiaSubgroupEquiv K e ⟨τ, hτ⟩) : Ωˣ) : Ω) =
       algebraicClosureEquiv K e
         ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a ⟨τ, hτ⟩ :
           (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)⟩
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
-  have hinv : inertiaHom K e ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
-      absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩ = ⟨τ, hτ⟩ :=
-    Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm_apply_apply τ)
   apply (algebraicClosureEquiv K e).symm.injective
   rw [AlgEquiv.symm_apply_apply, inertiaKummerCharacterAt, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, hinv]
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
   exact rootsOfUnityEquivOfPrimitiveRoots_symm_apply (toAlgebraicClosure K e).injective
     (HasEnoughRootsOfUnity.primitiveRoots_nonempty Ω m) _
 
@@ -166,12 +154,9 @@ theorem coe_inertiaKummerCharacterAt_apply {a : (Kᵥ)ˣ} {b : K} (hab : (a : K�
     {z : Ω} (hz : z ^ m = algebraMap K Ω b)
     (s : ((integerValuationSubring p).comap e).inertiaSubgroup K) :
     ((inertiaKummerCharacterAt K e m hm a s : Ωˣ) : Ω) = ((s : _) : Ω ≃ₐ[K] Ω) z / z := by
-  obtain ⟨s, hs⟩ := s
-  obtain ⟨τ, rfl⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective s
-  have hτ : τ ∈ inertiaSubgroup Kᵥ :=
-    (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e τ).mpr hs
+  obtain ⟨⟨τ, hτ⟩, rfl⟩ := (inertiaSubgroupEquiv K e).surjective s
   apply e.injective
-  rw [apply_inertiaKummerCharacterAt hτ,
+  rw [apply_inertiaKummerCharacterAt hτ, coe_inertiaSubgroupEquiv_apply,
     algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e _ hab hz hτ]
 
 /-- The Kummer character of a uniformizer of `K_v` maps `I_A` onto the `m`-th roots of unity
@@ -179,12 +164,8 @@ of `Ω`. -/
 theorem inertiaKummerCharacterAt_surjective {π : (Kᵥ)ˣ} (hπ : IsUniformizer Kᵥ π) :
     Function.Surjective (inertiaKummerCharacterAt K e m hm π) := by
   have hm0 := ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
-  refine (rootsOfUnityEquiv K e hm0).symm.surjective.comp
-    ((inertiaKummerCharacter_surjective hπ m _).comp ?_)
-  rintro ⟨τ, hτ⟩
-  exact ⟨⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
-    absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩,
-    Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm_apply_apply τ)⟩
+  exact (rootsOfUnityEquiv K e hm0).symm.surjective.comp
+    ((inertiaKummerCharacter_surjective hπ m _).comp (inertiaSubgroupEquiv K e).symm.surjective)
 
 /-- All uniformizers of `K_v` have the same Kummer character on `I_A`. -/
 theorem inertiaKummerCharacterAt_eq_of_isUniformizer {π π' : (Kᵥ)ˣ} (hπ : IsUniformizer Kᵥ π)
