@@ -66,6 +66,10 @@ applied to endomorphism rings.
 * `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
   `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
   idempotents intertwined along an exact sequence.
+* `LinearMap.IsIdempotentElem.inf_range_eq_map`: a submodule `N` mapped into itself by an
+  idempotent `e` meets the range of `e` in `e N`.
+* `LinearMap.IsIdempotentElem.comap_subtype_range_smul_top`: for an ideal `J`, the range of an
+  idempotent `e` meets `J • ⊤` in `J • range e`.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
@@ -164,6 +168,24 @@ theorem map_range_of_exact (he : IsIdempotentElem e) (hfg : Function.Exact f g)
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     exact ⟨e' y, mem_range_self e' y,
       (LinearMap.congr_fun hf y).symm.trans ((mem_range_iff he).mp hxe)⟩
+
+/-- If an idempotent `e` maps a submodule `N` into itself, the vectors of `N` lying in the range
+of `e` are exactly the image of `N` under `e`. For instance `J • ⊤ ⊓ range e = J • range e` for an
+ideal `J`. -/
+theorem inf_range_eq_map (he : IsIdempotentElem e) {N : Submodule R M} (hN : N.map e ≤ N) :
+    N ⊓ range e = N.map e :=
+  le_antisymm (fun x ⟨hxN, hxe⟩ ↦ ⟨x, hxN, (mem_range_iff he).mp hxe⟩)
+    (le_inf hN (map_le_range))
+
+/-- For an idempotent `e` and an ideal `J`, the vectors of the range of `e` lying in `J • ⊤` form
+the submodule `J • ⊤` of the range: `J • M ⊓ e M = J • e M`. -/
+theorem comap_subtype_range_smul_top (he : IsIdempotentElem e) (J : Ideal R) :
+    (J • ⊤ : Submodule R M).comap (range e).subtype = J • ⊤ := by
+  have hmap : (J • ⊤ : Submodule R M).map e = J • range e := by
+    rw [Submodule.map_smul'', Submodule.map_top]
+  refine Submodule.map_injective_of_injective (range e).injective_subtype ?_
+  rw [Submodule.map_comap_subtype, Submodule.map_smul'', Submodule.map_subtype_top, inf_comm,
+    inf_range_eq_map he (hmap.trans_le (smul_mono_right _ le_top)), hmap]
 
 end Semiring
 
