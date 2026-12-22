@@ -31,6 +31,7 @@ universe u r
 namespace TauCeti.KaehlerDeRham
 
 /-- The algebraic de Rham DG algebra, functorially in a commutative algebra over `R`. -/
+@[expose]
 noncomputable def functor (R : Type r) [CommRing R] :
     CommAlgCat.{u} R ⥤ DGAlgCat.{u} R where
   obj A := DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A)

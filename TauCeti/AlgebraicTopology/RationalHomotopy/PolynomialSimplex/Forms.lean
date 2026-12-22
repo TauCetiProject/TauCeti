@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
+import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Finsupp.Sum
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
 
@@ -38,8 +40,6 @@ degrees above `n`.
 
 ## Main results
 
-* `TauCeti.PolynomialSimplex.simplicialDGAlgebra_eq_comp`: `A_PL(Δ•)` is the de Rham functor
-  applied to the simplicial algebra of polynomial coordinates.
 * `TauCeti.PolynomialSimplex.sum_t`, `TauCeti.PolynomialSimplex.sum_dt`: the two relations
   `∑ tᵢ = 1` and `∑ dtᵢ = 0`.
 * `TauCeti.PolynomialSimplex.extDeriv_t`: `d tᵢ = dtᵢ`.
@@ -75,22 +75,13 @@ abbrev Forms (n : ℕ) : Type _ :=
   ExteriorAlgebra (MvPolynomial (Fin n) K) Ω[MvPolynomial (Fin n) K⁄K]
 
 /-- The simplicial DG algebra `A_PL(Δ•)` of polynomial differential forms on the standard
-simplices: in simplicial degree `n` it is `TauCeti.PolynomialSimplex.Forms K n`, and a map
-`θ : [m] → [n]` of the simplex category acts by the de Rham map of the vertex pullback
-`tᵢ ↦ ∑_{θ j = i} tⱼ`. It is the composite of `TauCeti.PolynomialSimplex.simplicialAlgebra` with
-the de Rham functor (`TauCeti.PolynomialSimplex.simplicialDGAlgebra_eq_comp`). -/
+simplices: the de Rham functor applied to the simplicial algebra
+`TauCeti.PolynomialSimplex.simplicialAlgebra` of polynomial coordinates. In simplicial degree `n`
+it is `TauCeti.PolynomialSimplex.Forms K n`, and a map `θ : [m] → [n]` of the simplex category acts
+by the de Rham map of the vertex pullback `tᵢ ↦ ∑_{θ j = i} tⱼ`. -/
 @[expose]
-noncomputable def simplicialDGAlgebra : SimplexCategoryᵒᵖ ⥤ DGAlgCat K where
-  obj n := DGAlgCat.of K (KaehlerDeRham.isDGAlgebra K (MvPolynomial (Fin n.unop.len) K))
-  map f := DGAlgCat.ofHom (KaehlerDeRham.map (pullback K f.unop.toOrderHom))
-  map_id n := by
-    apply DGAlgCat.hom_ext
-    simp only [unop_id, SimplexCategory.id_toOrderHom, OrderHom.id_coe, pullback_id,
-      KaehlerDeRham.map_id, DGAlgCat.hom_ofHom, DGAlgCat.hom_id]
-  map_comp f g := by
-    apply DGAlgCat.hom_ext
-    simp only [unop_comp, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, DGAlgCat.hom_comp,
-      DGAlgCat.hom_ofHom, ← KaehlerDeRham.map_comp, pullback_comp]
+noncomputable def simplicialDGAlgebra : SimplexCategoryᵒᵖ ⥤ DGAlgCat K :=
+  simplicialAlgebra K ⋙ KaehlerDeRham.functor K
 
 /-- In simplicial degree `n`, the simplicial DG algebra is the de Rham DG algebra
 `TauCeti.PolynomialSimplex.Forms K n`. -/
@@ -105,19 +96,6 @@ pullback of polynomial coordinates. -/
 theorem simplicialDGAlgebra_map_hom {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     ((simplicialDGAlgebra K).map f).hom = KaehlerDeRham.map (pullback K f.unop.toOrderHom) :=
   (rfl)
-
-/-- The simplicial DG algebra of polynomial forms is the de Rham functor applied to the simplicial
-algebra of polynomial coordinates. -/
-theorem simplicialDGAlgebra_eq_comp :
-    simplicialDGAlgebra K = simplicialAlgebra K ⋙ KaehlerDeRham.functor K := by
-  -- The de Rham functor is not exposed, so its objects and maps are reached through
-  -- `functor_obj` and `functor_map_eq`; the remaining identification is the carrier of
-  -- `CommAlgCat.of`.
-  refine CategoryTheory.Functor.hext
-    (fun n ↦ by rw [Functor.comp_obj, KaehlerDeRham.functor_obj]; rfl) fun m n f ↦ ?_
-  rw [Functor.comp_map, KaehlerDeRham.functor_map_eq]
-  exact ((conj_eqToHom_iff_heq _ _ (KaehlerDeRham.functor_obj ((simplicialAlgebra K).obj m))
-    (KaehlerDeRham.functor_obj ((simplicialAlgebra K).obj n))).1 rfl).symm
 
 variable {K} {n : ℕ}
 
@@ -242,27 +220,6 @@ section Free
 
 open Finsupp
 
-/-- The value at a left index of an exponent vector assembled from its left and right parts. -/
-private theorem add_mapDomain_apply_inl (a b : Fin n →₀ ℕ) (j : Fin n) :
-    (a.mapDomain (toLex ∘ Sum.inl) + b.mapDomain (toLex ∘ Sum.inr) : Fin n ⊕ₗ Fin n →₀ ℕ)
-      (toLex (Sum.inl j)) = a j := by
-  rw [add_apply, ← Function.comp_apply (f := toLex) (g := Sum.inl),
-    mapDomain_apply_of_injective (toLex.injective.comp Sum.inl_injective),
-    mapDomain_of_notMem_range _ _ (by simp), add_zero]
-
-/-- The value at a right index of an exponent vector assembled from its left and right parts. -/
-private theorem add_mapDomain_apply_inr (a b : Fin n →₀ ℕ) (j : Fin n) :
-    (a.mapDomain (toLex ∘ Sum.inl) + b.mapDomain (toLex ∘ Sum.inr) : Fin n ⊕ₗ Fin n →₀ ℕ)
-      (toLex (Sum.inr j)) = b j := by
-  rw [add_apply, ← Function.comp_apply (f := toLex) (g := Sum.inr),
-    mapDomain_apply_of_injective (toLex.injective.comp Sum.inr_injective),
-    mapDomain_of_notMem_range _ _ (by simp), zero_add]
-
-/-- The indicator `∑_{j ∈ s} single j 1` of a finite set. -/
-private theorem sum_single_one_apply (s : Finset (Fin n)) (j : Fin n) :
-    (∑ k ∈ s, single k 1 : Fin n →₀ ℕ) j = if j ∈ s then 1 else 0 := by
-  simp only [sum_apply, single_apply, Finset.sum_ite_eq]
-
 variable (n) in
 /-- The degrees of the generators `t₁, …, tₙ, dt₁, …, dtₙ`. -/
 private abbrev genDeg : Fin n ⊕ₗ Fin n → ℕ := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1) ∘ ofLex
@@ -271,28 +228,28 @@ private abbrev genDeg : Fin n ⊕ₗ Fin n → ℕ := Sum.elim (fun _ ↦ 0) (fu
 of `s` on their differentials. -/
 private noncomputable def toExponentVector (x : (Fin n →₀ ℕ) × Finset (Fin n)) :
     ExponentVector (genDeg n) :=
-  ⟨x.1.mapDomain (toLex ∘ Sum.inl) + (∑ j ∈ x.2, single j 1).mapDomain (toLex ∘ Sum.inr),
+  ⟨sumLexFinsuppEquivProdFinsupp.symm (x.1, ∑ j ∈ x.2, single j 1),
     fun i hi ↦ by
       obtain ⟨i | j, rfl⟩ := toLex.surjective i
       · simp at hi
-      · rw [add_mapDomain_apply_inr, sum_single_one_apply]
+      · rw [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, finsetSum_single_one_apply]
         split_ifs <;> simp⟩
 
 private theorem toExponentVector_apply_inl (x : (Fin n →₀ ℕ) × Finset (Fin n)) (j : Fin n) :
     (toExponentVector x).val (toLex (Sum.inl j)) = x.1 j :=
-  add_mapDomain_apply_inl ..
+  sumLexFinsuppEquivProdFinsupp_symm_toLex_inl ..
 
 private theorem toExponentVector_apply_inr (x : (Fin n →₀ ℕ) × Finset (Fin n)) (j : Fin n) :
     (toExponentVector x).val (toLex (Sum.inr j)) = if j ∈ x.2 then 1 else 0 := by
-  rw [toExponentVector, add_mapDomain_apply_inr, sum_single_one_apply]
+  rw [toExponentVector, sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, finsetSum_single_one_apply]
 
 /-- Every exponent vector is of the form `toExponentVector (a, s)`. -/
 private theorem surjective_toExponentVector : Function.Surjective (toExponentVector (n := n)) := by
   intro f
-  refine ⟨(equivFunOnFinite.symm fun j ↦ f.val (toLex (Sum.inl j)),
+  refine ⟨((sumLexFinsuppEquivProdFinsupp f.val).1,
     Finset.univ.filter fun j ↦ f.val (toLex (Sum.inr j)) ≠ 0), Subtype.ext (Finsupp.ext fun i ↦ ?_)⟩
   obtain ⟨i | j, rfl⟩ := toLex.surjective i
-  · rw [toExponentVector_apply_inl, coe_equivFunOnFinite_symm]
+  · rw [toExponentVector_apply_inl, fst_sumLexFinsuppEquivProdFinsupp]
   · rw [toExponentVector_apply_inr]
     have := f.prop (toLex (Sum.inr j)) (by simp)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -301,11 +258,8 @@ private theorem surjective_toExponentVector : Function.Surjective (toExponentVec
 /-- The exponent vectors `toExponentVector (a, s)` are pairwise distinct. -/
 private theorem injective_toExponentVector : Function.Injective (toExponentVector (n := n)) := by
   intro x y h
-  refine Prod.ext (Finsupp.ext fun j ↦ ?_) (Finset.ext fun j ↦ ?_)
-  · simpa only [toExponentVector_apply_inl] using congrArg (·.val (toLex (Sum.inl j))) h
-  · have := congrArg (·.val (toLex (Sum.inr j))) h
-    simp only [toExponentVector_apply_inr] at this
-    split_ifs at this <;> simp_all
+  have := Prod.ext_iff.1 (sumLexFinsuppEquivProdFinsupp.symm.injective (congrArg Subtype.val h))
+  exact Prod.ext this.1 (sum_single_one_injective this.2)
 
 /-- The standard monomial of `toExponentVector (a, s)` in `t₁, …, tₙ, dt₁, …, dtₙ` is the
 monomial form `X^a dX_s`. -/
@@ -313,7 +267,8 @@ private theorem standardMonomial_toExponentVector (x : (Fin n →₀ ℕ) × Fin
     standardMonomial
         (Sum.elim (fun j : Fin n ↦ t (K := K) j.succ) (fun j : Fin n ↦ dt j.succ) ∘ ofLex)
         (toExponentVector x).val = KaehlerDeRham.mvPolynomialFormBasis K (Fin n) x := by
-  rw [toExponentVector, standardMonomial_sumElim_ofLex, KaehlerDeRham.mvPolynomialFormBasis_apply,
+  rw [toExponentVector, Subtype.coe_mk, sumLexFinsuppEquivProdFinsupp_symm_apply,
+    standardMonomial_sumElim_ofLex, KaehlerDeRham.mvPolynomialFormBasis_apply,
     Module.Basis.exteriorAlgebra_eq_prod_map_sort, Algebra.smul_def]
   congr 1
   · simp only [t_succ]
