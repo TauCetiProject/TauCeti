@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Projective
 
 /-!
