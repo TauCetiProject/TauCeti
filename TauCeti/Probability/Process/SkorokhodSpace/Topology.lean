@@ -107,7 +107,7 @@ theorem instTopologicalSpace_eq_generateFrom :
     instTopologicalSpace (E := E) = TopologicalSpace.generateFrom
       {U | ∃ x : Cadlag E, ∃ ε : ℝ≥0∞, 0 < ε ∧ U = {y | j1EDist x y < ε}} := by
   let := j1PseudoEMetricSpace (E := E)
-  refine (isTopologicalBasis_of_nhds_hasBasis nhds_basis_j1EDist fun x ε _ ↦ ?_).eq_generateFrom
+  refine (isTopologicalBasis_of_hasBasis_nhds nhds_basis_j1EDist fun x ε _ ↦ ?_).eq_generateFrom
   simpa only [eball_j1PseudoEMetricSpace] using (Metric.isOpen_eball (x := x) (r := ε))
 
 /-- J1 convergence along any filter is equivalent to convergence of `j1EDist` to zero. -/

@@ -403,7 +403,7 @@ theorem toTopologicalSpace_eq_generateFrom :
     ext g
     rw [Metric.mem_ball', dist_eq_j1Dist, mem_ofPred]
   simp only [hball]
-  exact (isTopologicalBasis_of_nhds_hasBasis (fun _ ↦ Metric.nhds_basis_ball)
+  exact (isTopologicalBasis_of_hasBasis_nhds (fun _ ↦ Metric.nhds_basis_ball)
     fun _ _ _ ↦ Metric.isOpen_ball).eq_generateFrom
 
 end PseudoMetric

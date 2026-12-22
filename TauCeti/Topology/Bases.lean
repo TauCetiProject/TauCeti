@@ -21,7 +21,7 @@ topology.
 
 ## Main results
 
-* `TauCeti.isTopologicalBasis_of_nhds_hasBasis`: the union of neighbourhood bases of open sets at
+* `TauCeti.isTopologicalBasis_of_hasBasis_nhds`: the union of neighbourhood bases of open sets at
   all points is a basis of the topology.
 * `Subtype.instSecondCountableTopology`: every subtype `Subtype p` of a second-countable space is
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
@@ -59,7 +59,7 @@ namespace TauCeti
 
 /-- If every point has a neighbourhood basis of open sets, then these sets together form a basis of
 the topology. For instance, the balls of positive radius of a pseudometric space do. -/
-theorem isTopologicalBasis_of_nhds_hasBasis {X : Type*} {ι : Sort*} [TopologicalSpace X]
+theorem isTopologicalBasis_of_hasBasis_nhds {X : Type*} {ι : Sort*} [TopologicalSpace X]
     {p : X → ι → Prop} {s : X → ι → Set X} (h : ∀ x, (𝓝 x).HasBasis (p x) (s x))
     (ho : ∀ x i, p x i → IsOpen (s x i)) :
     IsTopologicalBasis {U | ∃ x i, p x i ∧ U = s x i} := by
