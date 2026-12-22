@@ -121,14 +121,18 @@ theorem stdModel_models_ACA0 : stdModel ⊨ ACA0 :=
 theorem stdModel_models_RCA0 : stdModel ⊨ RCA0 :=
   models_RCA0_of_models_ACA0 stdModel_models_ACA0
 
+/-- The standard model `(ℕ, P(ℕ))` satisfies the separation instance of every pair of
+formulas. -/
+theorem stdModel_satisfies_sepInstance {n s : ℕ} (φ₀ φ₁ : BareFormula L2 (n + 1) s) :
+    stdModel ⊨ sepInstance φ₀ φ₁ :=
+  (stdModel.satisfies_sepInstance φ₀ φ₁).mpr fun ρ σ hdisj => by
+    -- The set defined by `φ₀` separates.
+    obtain ⟨X, hX⟩ := (stdModel.satisfies_caInstance φ₀).mp (stdModel_satisfies_caInstance φ₀) ρ σ
+    exact ⟨X, fun x => ⟨(hX x).mpr, fun h₁ h₀ => hdisj ⟨x, (hX x).mp h₀, h₁⟩⟩⟩
+
 /-- The standard model `(ℕ, P(ℕ))` satisfies `Σ⁰₁` separation. -/
 theorem stdModel_models_sigma01Sep : stdModel ⊨ sigma01Sep :=
-  models_sigma01Sep_iff.mpr fun _ _ φ₀ φ₁ _ _ =>
-    (stdModel.satisfies_sepInstance φ₀ φ₁).mpr fun ρ σ hdisj =>
-      -- The set defined by `φ₀` separates.
-      ⟨⟨{x | φ₀.Realize stdModel (Fin.snoc ρ x) σ}, mem_sets_stdModel _⟩,
-        fun x => ⟨fun h₀ => (CodedSet.mem_mk _ x).mpr (Set.mem_ofPred.mpr h₀),
-          fun h₁ h₀ => hdisj ⟨x, Set.mem_ofPred.mp ((CodedSet.mem_mk _ x).mp h₀), h₁⟩⟩⟩
+  models_sigma01Sep_iff.mpr fun _ _ φ₀ φ₁ _ _ => stdModel_satisfies_sepInstance φ₀ φ₁
 
 end Standard
 

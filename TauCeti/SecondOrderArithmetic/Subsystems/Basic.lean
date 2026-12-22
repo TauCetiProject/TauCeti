@@ -466,12 +466,8 @@ below a common bound `w`. -/
         (∀ x : N, L2.lt x z → ∃ y : N, φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ) →
         ∃ w : N, ∀ x : N, L2.lt x z →
           ∃ y : N, L2.lt y w ∧ φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ := by
-  have key : ∀ {m k : ℕ} (q : Fin m → L2.Term (Empty ⊕ Fin k)) (t : L2.Term (Empty ⊕ Fin k))
-      (v : Empty ⊕ Fin k → N),
-      (fun i => (Fin.snoc (α := fun _ => L2.Term (Empty ⊕ Fin k)) q t i).realize v) =
-        Fin.snoc (fun i => (q i).realize v) (t.realize v) :=
-    fun q t v => Fin.comp_snoc (FirstOrder.Language.Term.realize v) q t
-  simp [boundInstance, key, Fin.snoc_castSucc]
+  simp [boundInstance, BoundedFormula.realize_substBoundN_snoc_snoc,
+    -BoundedFormula.realize_substBoundN, Fin.snoc_castSucc]
 
 end Schemes
 
@@ -485,6 +481,26 @@ open scoped FirstOrder TauCeti.SecondOrder
 /-- The `Σ⁰ₖ` induction schemes increase with `k`. -/
 theorem sigma0kInd_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kInd k ⊆ sigma0kInd k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
+
+/-- The `Π⁰ₖ` induction schemes increase with `k`. -/
+theorem pi0kInd_mono {k k' : ℕ} (hk : k ≤ k') : pi0kInd k ⊆ pi0kInd k' :=
+  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
+
+/-- The `Σ⁰ₖ` bounding schemes increase with `k`. -/
+theorem sigma0kBound_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kBound k ⊆ sigma0kBound k' :=
+  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
+
+/-- The `Δ⁰ₖ` comprehension schemes increase with `k`. -/
+theorem delta0kCA_mono {k k' : ℕ} (hk : k ≤ k') : delta0kCA k ⊆ delta0kCA k' :=
+  fun _ ⟨n, s, φ, ψ, hφ, hψ, hσ⟩ => ⟨n, s, φ, ψ, hφ.of_le hk, hψ.of_le hk, hσ⟩
+
+/-- The `Σ⁰ₖ` comprehension schemes increase with `k`. -/
+theorem sigma0kCA_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kCA k ⊆ sigma0kCA k' :=
+  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
+
+/-- Every `Σ⁰ₖ` comprehension scheme is part of arithmetical comprehension. -/
+theorem sigma0kCA_subset_arithCA (k : ℕ) : sigma0kCA k ⊆ arithCA :=
+  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.isSetQF, hσ⟩
 
 section Relations
 
@@ -522,25 +538,37 @@ theorem models_setInd_of_models_sigma0kInd {k : ℕ} (h : M ⊨ sigma0kInd k) : 
 theorem models_setInd_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ setInd :=
   models_setInd_of_models_sigma0kInd (models_RCA0_iff.mp hM).2.1
 
-/-- Every model of `setInd` and arithmetical comprehension, in particular every model of
-`ACA₀`, satisfies the induction instance of every arithmetical formula [S, III.1]. -/
-theorem satisfies_indInstance_of_models_arithCA (hInd : M ⊨ setInd) (hCA : M ⊨ arithCA)
-    {n s : ℕ} {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsArithmetical) : M ⊨ indInstance φ := by
-  -- Arithmetical comprehension turns `φ` into a coded set, to which `setInd` applies.
+/-- In a model of `setInd`, the comprehension instance of a formula implies its induction
+instance. In particular every model of `ACA₀` satisfies the induction instance of every
+arithmetical formula [S, III.1]. -/
+theorem satisfies_indInstance_of_satisfies_caInstance (hInd : M ⊨ setInd) {n s : ℕ}
+    {φ : BareFormula L2 (n + 1) s} (hCA : M ⊨ caInstance φ) : M ⊨ indInstance φ := by
+  -- Comprehension turns `φ` into a coded set, to which `setInd` applies.
   refine (M.satisfies_indInstance φ).mpr fun ρ σ h0 hs x => ?_
-  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hCA n s φ hφ) ρ σ
+  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp hCA ρ σ
   exact (hX x).mp <| (M.satisfies_setInd).mp hInd X ((hX _).mpr h0)
     (fun y hy => (hX _).mpr (hs y ((hX y).mp hy))) x
+
+/-- The comprehension instance of a formula `φ` implies the `Δ⁰ₖ` comprehension instance of `φ`
+and any `ψ`. -/
+theorem satisfies_deltaCAInstance_of_satisfies_caInstance {n s : ℕ}
+    {φ : BareFormula L2 (n + 1) s} (ψ : BareFormula L2 (n + 1) s) (h : M ⊨ caInstance φ) :
+    M ⊨ deltaCAInstance φ ψ :=
+  (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ _ => (M.satisfies_caInstance φ).mp h ρ σ
+
+/-- Arithmetical comprehension implies `Δ⁰ₖ` comprehension, for every `k`. -/
+theorem models_delta0kCA_of_models_arithCA (k : ℕ) (h : M ⊨ arithCA) : M ⊨ delta0kCA k :=
+  models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
+    satisfies_deltaCAInstance_of_satisfies_caInstance ψ
+      (models_arithCA_iff.mp h n s φ hφ.isSetQF)
 
 /-- Every model of `ACA₀` is a model of `RCA₀` [S, III.1]. -/
 theorem models_RCA0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ RCA0 := by
   obtain ⟨hBasic, hInd, hCA⟩ := models_ACA0_iff.mp hM
-  refine models_RCA0_iff.mpr ⟨hBasic, ?_, ?_⟩
-  · exact models_sigma0kInd_iff.mpr fun n s φ hφ =>
-      satisfies_indInstance_of_models_arithCA hInd hCA hφ.isSetQF
-  · refine models_delta0kCA_iff.mpr fun n s φ ψ hφ _ => ?_
-    have hca := (M.satisfies_caInstance φ).mp (models_arithCA_iff.mp hCA n s φ hφ.isSetQF)
-    exact (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ _ => hca ρ σ
+  refine models_RCA0_iff.mpr ⟨hBasic, ?_, models_delta0kCA_of_models_arithCA 1 hCA⟩
+  exact models_sigma0kInd_iff.mpr fun n s φ hφ =>
+    satisfies_indInstance_of_satisfies_caInstance hInd
+      (models_arithCA_iff.mp hCA n s φ hφ.isSetQF)
 
 end Relations
 
