@@ -64,4 +64,12 @@ theorem stalkMap_toStalk_apply {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}
   rw [h]
   exact stalkMap_germ_apply g ⊤ x (TopologicalSpace.Opens.mem_top _) _
 
+/-- Two morphisms of locally ringed spaces to `Spec R` are equal when they pull the elements of `R`
+back to the same global sections. For schemes this is `AlgebraicGeometry.ext_to_Spec`. -/
+theorem hom_ext_of_toSpecΓ_comp_Γ_map_eq {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}}
+    {f g : X ⟶ Spec.locallyRingedSpaceObj R}
+    (h : toSpecΓ R ≫ Γ.map f.op = toSpecΓ R ≫ Γ.map g.op) : f = g :=
+  (ΓSpec.locallyRingedSpaceAdjunction.homEquiv X (op R)).symm.injective <|
+    Opposite.unop_injective h
+
 end AlgebraicGeometry.LocallyRingedSpace

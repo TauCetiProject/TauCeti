@@ -43,8 +43,14 @@ at all nearby points `w` lie in `J_w` (`TopCat.Presheaf.exists_germ_eq_forall_ge
 
 ## Main results
 
+* `TopCat.Presheaf.exists_germ_eq_mem_map`: a germ in `J_x` is the germ of a section near `x`
+  lying in the extension of `J`.
 * `TopCat.Presheaf.exists_germ_eq_forall_germ_mem`: membership in `J_x` spreads to the stalk
   ideals at nearby points.
+* `TopCat.Presheaf.exists_map_le_map_of_le_stalkIdeal`: if the germs at `x` of a finitely generated
+  ideal of sections lie in `J_x`, the ideal lies in the extension of `J` near `x`.
+* `TopCat.Presheaf.quotientIdealSheaf.exists_eq_mk_germ`: finitely many global sections of
+  `(F ⧸ J F)|_Z` lift, near a point, to sections of `F` over one open subset.
 * `TopCat.Presheaf.quotientIdealSheaf.stalkEquiv`: the stalk at `z` is `F_z ⧸ J_z`.
 * `TopCat.Presheaf.quotientIdealSheaf.isLocalRing_stalk`: the stalk at `z` is local when `F_z` is
   local and `J_z` is proper.
@@ -106,29 +112,44 @@ theorem stalkIdeal_span (s : Set (F.obj (op ⊤))) (x : X) :
 theorem stalkIdeal_bot (x : X) : F.stalkIdeal ⊥ x = ⊥ :=
   Ideal.map_bot
 
-/-- The germs at `x` with a representative near `x` whose germs at every point `w` of its domain
-lie in `J_w`. -/
-private def spreadIdeal (x : X) : Ideal (F.stalk x) where
-  carrier := {s | ∃ (U : Opens X) (hx : x ∈ U) (g : F.obj (op U)),
-    F.germ U x hx g = s ∧ ∀ (w : X) (hw : w ∈ U), F.germ U w hw g ∈ F.stalkIdeal J w}
-  zero_mem' := ⟨⊤, Opens.mem_top _, 0, map_zero _, fun w _ ↦ by
-    rw [map_zero]
-    exact zero_mem _⟩
-  add_mem' := by
-    rintro - - ⟨U, hxU, g, rfl, hg⟩ ⟨V, hxV, h, rfl, hh⟩
-    refine ⟨U ⊓ V, Opens.mem_inf.2 ⟨hxU, hxV⟩,
-      F.map (homOfLE inf_le_left).op g + F.map (homOfLE inf_le_right).op h, ?_, fun w hw ↦ ?_⟩
-    · rw [map_add, germ_res_apply, germ_res_apply]
-    · rw [map_add, germ_res_apply, germ_res_apply]
-      exact add_mem (hg w (Opens.mem_inf.1 hw).1) (hh w (Opens.mem_inf.1 hw).2)
-  smul_mem' := by
-    rintro c - ⟨U, hxU, g, rfl, hg⟩
-    obtain ⟨V, hxV, h, rfl⟩ := F.exists_germ_eq c
-    refine ⟨V ⊓ U, Opens.mem_inf.2 ⟨hxV, hxU⟩,
-      F.map (homOfLE inf_le_left).op h * F.map (homOfLE inf_le_right).op g, ?_, fun w hw ↦ ?_⟩
-    · rw [map_mul, germ_res_apply, germ_res_apply, smul_eq_mul]
-    · rw [map_mul, germ_res_apply, germ_res_apply]
-      exact Ideal.mul_mem_left _ _ (hg w (Opens.mem_inf.1 hw).2)
+variable {F J} in
+/-- Restricting a section in the extension of `J` to an open subset gives a section in the
+extension of `J`. -/
+private theorem map_mem_map_of_le {V W : Opens X} (i : V ≤ W) {g : F.obj (op W)}
+    (hg : g ∈ J.map (F.map (homOfLE (le_top : W ≤ ⊤)).op).hom) :
+    F.map (homOfLE i).op g ∈ J.map (F.map (homOfLE (le_top : V ≤ ⊤)).op).hom := by
+  have h : (F.map (homOfLE (le_top : V ≤ ⊤)).op).hom =
+      (F.map (homOfLE i).op).hom.comp (F.map (homOfLE (le_top : W ≤ ⊤)).op).hom := by
+    rw [← CommRingCat.hom_comp, ← F.map_comp]
+    rfl
+  rw [h, ← Ideal.map_map]
+  exact Ideal.mem_map_of_mem _ hg
+
+variable {F J} in
+/-- A germ in `J_x` is the germ of a section near `x` lying in the extension of `J`. -/
+theorem exists_germ_eq_mem_map {x : X} {s : F.stalk x} (hs : s ∈ F.stalkIdeal J x) :
+    ∃ (W : Opens X) (hx : x ∈ W) (h : F.obj (op W)),
+      F.germ W x hx h = s ∧ h ∈ J.map (F.map (homOfLE (le_top : W ≤ ⊤)).op).hom := by
+  rw [stalkIdeal_eq_map] at hs
+  induction hs using Submodule.span_induction with
+  | mem s hs =>
+    obtain ⟨f, hf, rfl⟩ := hs
+    exact ⟨⊤, Opens.mem_top _, _, germ_res_apply _ _ _ _ _, Ideal.mem_map_of_mem _ hf⟩
+  | zero => exact ⟨⊤, Opens.mem_top _, 0, map_zero _, zero_mem _⟩
+  | add s t _ _ hs ht =>
+    obtain ⟨V, hV, g, rfl, hg⟩ := hs
+    obtain ⟨W, hW, h, rfl, hh⟩ := ht
+    refine ⟨V ⊓ W, Opens.mem_inf.2 ⟨hV, hW⟩,
+      F.map (homOfLE inf_le_left).op g + F.map (homOfLE inf_le_right).op h, ?_,
+      add_mem (map_mem_map_of_le _ hg) (map_mem_map_of_le _ hh)⟩
+    rw [map_add, germ_res_apply, germ_res_apply]
+  | smul c s _ hs =>
+    obtain ⟨V, hV, g, rfl, hg⟩ := hs
+    obtain ⟨W, hW, c, rfl⟩ := F.exists_germ_eq c
+    refine ⟨W ⊓ V, Opens.mem_inf.2 ⟨hW, hV⟩,
+      F.map (homOfLE inf_le_left).op c * F.map (homOfLE inf_le_right).op g, ?_,
+      Ideal.mul_mem_left _ _ (map_mem_map_of_le _ hg)⟩
+    rw [map_mul, germ_res_apply, germ_res_apply, smul_eq_mul]
 
 variable {F J} in
 /-- **Membership in the stalk ideals spreads.** A germ in `J_x` is the germ of a section near `x`
@@ -136,10 +157,41 @@ whose germs at all points `w` of its domain lie in `J_w`. -/
 theorem exists_germ_eq_forall_germ_mem {x : X} {s : F.stalk x} (hs : s ∈ F.stalkIdeal J x) :
     ∃ (U : Opens X) (hx : x ∈ U) (g : F.obj (op U)),
       F.germ U x hx g = s ∧ ∀ (w : X) (hw : w ∈ U), F.germ U w hw g ∈ F.stalkIdeal J w := by
-  have hle : F.stalkIdeal J x ≤ spreadIdeal F J x :=
-    stalkIdeal_le_iff.mpr fun f hf ↦ ⟨⊤, Opens.mem_top _, f, rfl, fun w _ ↦
-      germ_mem_stalkIdeal hf w⟩
-  exact hle hs
+  obtain ⟨U, hx, g, hg, hgJ⟩ := exists_germ_eq_mem_map hs
+  refine ⟨U, hx, g, hg, fun w hw ↦ ?_⟩
+  have hle : J.map (F.map (homOfLE (le_top : U ≤ ⊤)).op).hom ≤
+      (F.stalkIdeal J w).comap (F.germ U w hw).hom :=
+    Ideal.map_le_iff_le_comap.mpr fun f hf ↦ Ideal.mem_comap.mpr (Ideal.mem_comap.mpr
+      ((germ_res_apply F (homOfLE le_top) w hw f).symm ▸ germ_mem_stalkIdeal hf w))
+  exact hle hgJ
+
+variable {F J} in
+/-- **Containment in the stalk ideal spreads.** If the germs at `x` of the elements of a finitely
+generated ideal `K` of sections over a neighbourhood `U` of `x` lie in `J_x`, then on a smaller
+neighbourhood `V` of `x` the extension of `K` to `F(V)` lies in the extension of `J`. -/
+theorem exists_map_le_map_of_le_stalkIdeal {x : X} {U : Opens X} (hx : x ∈ U)
+    {K : Ideal (F.obj (op U))} (hK : K.FG)
+    (h : K ≤ (F.stalkIdeal J x).comap (F.germ U x hx).hom) :
+    ∃ (V : Opens X) (i : V ≤ U), x ∈ V ∧
+      K.map (F.map (homOfLE i).op).hom ≤ J.map (F.map (homOfLE (le_top : V ≤ ⊤)).op).hom := by
+  induction K, hK using Submodule.fg_induction with
+  | singleton g =>
+    obtain ⟨W, hW, k, hk, hkJ⟩ := exists_germ_eq_mem_map (h (Submodule.mem_span_singleton_self g))
+    obtain ⟨V, hV, iW, iU, e⟩ := F.germ_eq x hW hx _ _ hk
+    refine ⟨V, iU.le, hV, Ideal.map_le_iff_le_comap.mpr
+      ((Submodule.span_singleton_le_iff_mem ..).mpr (Ideal.mem_comap.mpr ?_))⟩
+    exact e ▸ map_mem_map_of_le iW.le hkJ
+  | sup K₁ K₂ _ _ h₁ h₂ =>
+    obtain ⟨V₁, i₁, hV₁, h₁⟩ := h₁ (le_sup_left.trans h)
+    obtain ⟨V₂, i₂, hV₂, h₂⟩ := h₂ (le_sup_right.trans h)
+    refine ⟨V₁ ⊓ V₂, inf_le_left.trans i₁, Opens.mem_inf.2 ⟨hV₁, hV₂⟩, ?_⟩
+    rw [Ideal.map_sup]
+    refine sup_le (Ideal.map_le_iff_le_comap.mpr fun g hg ↦ ?_)
+      (Ideal.map_le_iff_le_comap.mpr fun g hg ↦ ?_)
+    · have := map_mem_map_of_le (inf_le_left : V₁ ⊓ V₂ ≤ V₁) (h₁ (Ideal.mem_map_of_mem _ hg))
+      rwa [← CommRingCat.comp_apply, ← F.map_comp] at this
+    · have := map_mem_map_of_le (inf_le_right : V₁ ⊓ V₂ ≤ V₂) (h₂ (Ideal.mem_map_of_mem _ hg))
+      rwa [← CommRingCat.comp_apply, ← F.map_comp] at this
 
 variable (Z : Set X)
 
@@ -378,6 +430,33 @@ def stalkEquiv (z : TopCat.of Z) :
     (F.quotientIdealSheaf J Z).presheaf.stalk z ≃+* F.stalk z.val ⧸ F.stalkIdeal J z.val :=
   RingEquiv.ofBijective (stalkToFiberRingHom F J Z z).hom
     ⟨stalkToFiberRingHom_injective F J Z z, stalkToFiberRingHom_surjective F J Z z⟩
+
+variable {F J Z} in
+/-- **Finitely many sections lift near a point.** Near a point `z` of `Z`, finitely many global
+sections of `(F ⧸ J F)|_Z` are the families of classes of the germs of sections of `F` over one
+open neighbourhood of `z` in `X`. -/
+theorem exists_eq_mk_germ {ι : Type*} [Finite ι]
+    (s : ι → (F.quotientIdealSheaf J Z).presheaf.obj (op ⊤)) (z : Z) :
+    ∃ (S : Opens X) (_ : z.val ∈ S) (g : ι → F.obj (op S)), ∀ i, ∀ (w : Z) (hw : w.val ∈ S),
+      (sectionsEquiv F J Z ⊤ (s i)).val ⟨w, Opens.mem_top _⟩ =
+        Ideal.Quotient.mk _ (F.germ S w.val hw (g i)) := by
+  have (i : ι) : ∃ (S : Opens X) (_ : z.val ∈ S) (g : F.obj (op S)), ∀ (w : Z) (hw : w.val ∈ S),
+      (sectionsEquiv F J Z ⊤ (s i)).val ⟨w, Opens.mem_top _⟩ =
+        Ideal.Quotient.mk _ (F.germ S w.val hw g) := by
+    obtain ⟨V, hzV, j, U, hU, g, hg⟩ := isLocallyRestriction_pred_iff.mp
+      (mem_sectionsSubring_iff.mp (sectionsEquiv F J Z ⊤ (s i)).property) ⟨z, Opens.mem_top _⟩
+    obtain ⟨S, hS, hSV⟩ := isOpen_induced_iff.mp V.isOpen
+    have hmem (w : Z) : w.val ∈ S ↔ w ∈ V := Set.ext_iff.mp hSV w
+    refine ⟨⟨S, hS⟩ ⊓ U, Opens.mem_inf.2 ⟨(hmem z).mpr hzV, hU ⟨z, hzV⟩⟩,
+      F.map (homOfLE inf_le_right).op g, fun w hw ↦ ?_⟩
+    rw [germ_res_apply]
+    exact hg ⟨w, (hmem w).mp (Opens.mem_inf.1 hw).1⟩
+  choose S hS g hg using this
+  let T : Opens X := ⟨⋂ i, S i, isOpen_iInter_of_finite fun i ↦ (S i).isOpen⟩
+  have hT (i : ι) : T ≤ S i := Set.iInter_subset (fun i ↦ (S i : Set X)) i
+  refine ⟨T, Set.mem_iInter.mpr hS, fun i ↦ F.map (homOfLE (hT i)).op (g i), fun i w hw ↦ ?_⟩
+  rw [germ_res_apply]
+  exact hg i w _
 
 variable {F J Z} in
 /-- The stalk isomorphism sends the germ of a section to its class at the base point. -/
