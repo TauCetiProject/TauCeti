@@ -108,8 +108,8 @@ private theorem exists_isBaseChange_pullbackSectionsLE {V : T.affineOpens} {V' :
   have hψ (s : Γ((Modules.pullback g).obj E, V)) :
       ψ s = ((Modules.pullbackComp h g).hom.app E).app V' (h.pullbackSectionsLE _ V V' hV'V s) := by
     rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply]
-  exact ⟨ψ, hψ, h.isBaseChange_pullbackSectionsLE_of_iso _ ((Modules.pullbackComp h g).app E)
-    V.property V'.property hV'V (fun _ ↦ rfl) ψ hψ⟩
+  exact ⟨ψ, hψ, h.isBaseChange_app_pullbackSectionsLE_of_isIso _
+    ((Modules.pullbackComp h g).hom.app E) V.property V'.property hV'V (fun _ ↦ rfl) ψ hψ⟩
 
 /-- Over affine opens `V` of `T` and `V' ≤ h⁻¹ V` of `T'`, the kernel of a pullback `q'` of `q`
 along `h` is spanned by the image of the kernel of `q` under pulling sections of `g^* E` back to
@@ -136,8 +136,8 @@ private theorem ker_appₗ_eq_span_image {Q' : FiniteLocallyFreeSheaf T'}
       fun r s ↦ by rw [← algebraMap_smul Γ(T', V') r s, hA]
   rw [← Set.image_congr fun s _ ↦ hψ s]
   refine IsBaseChange.ker_eq_span_image_ker_of_surjective hψbc
-    (h.isBaseChange_pullbackSectionsLE_of_iso Q.obj e V.property V'.property hV'V hA j fun _ ↦ by
-      rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply])
+    (h.isBaseChange_app_pullbackSectionsLE_of_isIso Q.obj e.hom V.property V'.property hV'V hA j
+      fun _ ↦ by rw [LinearMap.coe_toLinearMapOfCompHom, LinearMap.comp_apply, Hom.appₗ_apply])
     (q.appₗ_surjective_of_epi_of_isAffineOpen V V.property) (q'.appₗ V') fun t ↦ ?_
   subst he
   simp only [Hom.appₗ_apply, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, hψ, j,
