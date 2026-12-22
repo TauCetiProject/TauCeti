@@ -73,60 +73,6 @@ universe u
 
 variable {R H X : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
 
-/-- The constant coefficient of the product `(1 + ε d) * g` is the point `g`. -/
-private theorem fstHom_comp_tangentPoint_mul {B : Type*} [CommRing B] [Algebra R B]
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
-    (g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)) :
-    (fstHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)).toLinearMap ∘ₗ
-      ((derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val *
-        dualNumberConstantPoint R H B g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  let q := dualNumberConstantPoint R H B g
-  let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
-  let F := (fstHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)).toLinearMap
-  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    rw [show q = _ from dualNumberConstantPoint_def R H B g]
-    exact WithConv.fstHom_comp_mapValue_inlAlgHom g
-  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
-  change F ∘ₗ (p * q).ofConv.toLinearMap = _
-  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-  dsimp only [F]
-  rw [LinearMap.algHom_comp_convMul_distrib, hpF, hqF]
-  simp only [toConv_ofConv, one_mul, ofConv_toConv]
-
-/-- The infinitesimal coefficient of the product `(1 + ε d) * g` is the convolution product of
-the tangent vector `d` and the point `g`. -/
-private theorem sndHom_comp_tangentPoint_mul {B : Type*} [CommRing B] [Algebra R B]
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
-    (g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)) :
-    (sndHom (Bialgebra.CounitAlgebra R H B)
-        (Bialgebra.CounitAlgebra R H B)).restrictScalars R ∘ₗ
-      ((derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val *
-        dualNumberConstantPoint R H B g).ofConv.toLinearMap =
-      (toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B) *
-        toConv g.ofConv.toLinearMap).ofConv := by
-  let q := dualNumberConstantPoint R H B g
-  let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
-  let F := (fstHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)).toLinearMap
-  let S := (sndHom (Bialgebra.CounitAlgebra R H B)
-    (Bialgebra.CounitAlgebra R H B)).restrictScalars R
-  let D := toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)
-  let G := toConv g.ofConv.toLinearMap
-  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    rw [show q = _ from dualNumberConstantPoint_def R H B g]
-    exact WithConv.fstHom_comp_mapValue_inlAlgHom g
-  have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 := by
-    rw [show q = _ from dualNumberConstantPoint_def R H B g]
-    exact WithConv.sndHom_comp_mapValue_inlAlgHom g
-  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
-  have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
-  change S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv
-  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-  dsimp only [S]
-  rw [WithConv.snd_comp_convMul, hpF, hqS, hpS, hqF]
-  simp only [toConv_ofConv, toConv_zero, mul_zero, zero_add]
-  rfl
-
 /-- Conjugating a point by the dual-number tangent point of a tangent vector: the infinitesimal
 coefficient of the conjugate is the convolution commutator of the tangent vector with the point.
 This mirrors `Derivation.snd_conjugate_tangentPoint`, which conjugates the tangent point by the
@@ -162,9 +108,9 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
     ext c
     simp [(Coalgebra.Repr.arbitrary R c).convMul_apply]
   have hpqF : F ∘ₗ (p * q).ofConv.toLinearMap = g.ofConv.toLinearMap :=
-    fstHom_comp_tangentPoint_mul d g
+    Derivation.fstHom_comp_tangentPoint_mul d g
   have hpqS : S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv :=
-    sndHom_comp_tangentPoint_mul d g
+    Derivation.sndHom_comp_tangentPoint_mul d g
   have hc : S ∘ₗ (p * q * p⁻¹).ofConv.toLinearMap = (D * G - G * D).ofConv := by
     rw [← ofConv_toConv ((p * q * p⁻¹).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
     dsimp only [S]

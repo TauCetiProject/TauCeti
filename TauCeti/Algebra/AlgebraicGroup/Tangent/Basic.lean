@@ -502,6 +502,26 @@ lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitA
     (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
   simp [dualNumberConstantPoint, AlgHom.mapValue_apply]
 
+/-- The classical component of the constant point of `g` is `g`. -/
+@[simp]
+lemma fstHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+      (dualNumberConstantPoint R A B g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
+  ext x
+  simp
+
+/-- The infinitesimal component of a constant point is `0`. -/
+@[simp]
+lemma sndHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+      (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
+  ext x
+  simp
+
 @[simp]
 lemma dualNumberReduction_dualNumberConstantPoint
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
