@@ -36,12 +36,9 @@ function of the class of `V` modulo the diagonal torus `T`. -/
 def unitaryOfEigenflag (z : n → Circle) (q : unitaryGroup n ℂ ⧸ unitaryTorus n) :
     unitaryGroup n ℂ :=
   Quotient.liftOn' q (fun V ↦ V * unitaryTorusHom n z * V⁻¹) fun V W h ↦ by
-    rw [QuotientGroup.leftRel_apply] at h
-    obtain ⟨w, hw⟩ := mem_unitaryTorus_iff_exists_unitaryTorusHom.1 h
-    have hcomm : unitaryTorusHom n w * unitaryTorusHom n z =
-        unitaryTorusHom n z * unitaryTorusHom n w := by rw [← map_mul, mul_comm, map_mul]
-    rw [← mul_inv_cancel_left V W, ← hw, _root_.mul_inv_rev, mul_assoc V (unitaryTorusHom n w),
-      hcomm]
+    have hcomm := setLike_mul_comm (QuotientGroup.leftRel_apply.1 h)
+      (unitaryTorusHom_mem_unitaryTorus z)
+    rw [← mul_inv_cancel_left V W, _root_.mul_inv_rev, mul_assoc V (V⁻¹ * W), hcomm]
     group
 
 /-- The unitary matrix with the eigenvalues `z` and the eigenflag of `V` is `V diag(z) V⁻¹`. -/

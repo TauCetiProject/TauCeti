@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+import TauCeti.GroupTheory.Perm.DomMulAct
 
 /-!
 # Fundamental domains for permutations of the coordinates
@@ -26,15 +27,7 @@ open scoped ENNReal Nat
 
 namespace TauCeti
 
-variable {ι α : Type*}
-
-/-- The domain action of a permutation on a tuple reindexes the tuple. -/
-private theorem domMulAct_perm_smul_eq (g : (Equiv.Perm ι)ᵈᵐᵃ) (x : ι → α) :
-    g • x = x ∘ ⇑(DomMulAct.mk.symm g : Equiv.Perm ι) := by
-  funext i
-  rw [DomMulAct.smul_apply, Equiv.Perm.smul_def, Function.comp_apply]
-
-variable [MeasurableSpace α] {ρ : Measure (ι → α)} {C : Set (ι → α)}
+variable {ι α : Type*} [MeasurableSpace α] {ρ : Measure (ι → α)} {C : Set (ι → α)}
 
 /-- A null-measurable set `C` of tuples is a fundamental domain for the permutations of the
 coordinates when almost every tuple has exactly one reordering in `C`. -/
@@ -43,9 +36,9 @@ theorem isFundamentalDomain_domMulAct_perm (hC : NullMeasurableSet C ρ)
     IsFundamentalDomain (Equiv.Perm ι)ᵈᵐᵃ C ρ where
   nullMeasurableSet := hC
   ae_covers := hexists.mono fun _ hx ↦ hx.exists.imp' DomMulAct.mk fun σ hσ ↦ by
-    rwa [domMulAct_perm_smul_eq, Equiv.symm_apply_apply]
+    rwa [DomMulAct.perm_smul_eq_comp, Equiv.symm_apply_apply]
   aedisjoint g h hgh := measure_eq_zero_iff_ae_notMem.2 <| hexists.mono fun x hx ⟨hxg, hxh⟩ ↦ by
-    rw [Set.mem_smul_set_iff_inv_smul_mem, domMulAct_perm_smul_eq] at hxg hxh
+    rw [Set.mem_smul_set_iff_inv_smul_mem, DomMulAct.perm_smul_eq_comp] at hxg hxh
     exact hgh <| inv_injective <| DomMulAct.mk.symm.injective <| hx.unique hxg hxh
 
 /-- **Folding a symmetric integral onto a chamber.** Let `ρ` be a measure on tuples that is
@@ -59,13 +52,13 @@ theorem lintegral_eq_factorial_mul_setLIntegral_of_comp_perm [Fintype ι]
     ∫⁻ x, F x ∂ρ = (Fintype.card ι)! * ∫⁻ x in C, F x ∂ρ := by
   classical
   have hg (g : (Equiv.Perm ι)ᵈᵐᵃ) : MeasurePreserving (fun x : ι → α ↦ g • x) ρ ρ := by
-    simpa only [domMulAct_perm_smul_eq] using hρ (DomMulAct.mk.symm g)
+    simpa only [DomMulAct.perm_smul_eq_comp] using hρ (DomMulAct.mk.symm g)
   have : MeasurableConstSMul (Equiv.Perm ι)ᵈᵐᵃ (ι → α) := ⟨fun g ↦ (hg g).measurable⟩
   have : SMulInvariantMeasure (Equiv.Perm ι)ᵈᵐᵃ (ι → α) ρ :=
     ⟨fun g _ hs ↦ (hg g).measure_preimage hs.nullMeasurableSet⟩
   have : Fintype (Equiv.Perm ι)ᵈᵐᵃ := .ofEquiv _ DomMulAct.mk
   rw [(isFundamentalDomain_domMulAct_perm hC hexists).lintegral_eq_tsum'', tsum_fintype]
-  simp only [domMulAct_perm_smul_eq, hF]
+  simp only [DomMulAct.perm_smul_eq_comp, hF]
   rw [Finset.sum_const, Finset.card_univ, ← Fintype.card_congr DomMulAct.mk, Fintype.card_perm,
     nsmul_eq_mul]
 

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Eigenangles
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.Weyl
 import Mathlib.Probability.IdentDistrib
 import TauCeti.Analysis.Matrix.SpectralMeasure.PointMeasure
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
 /-!
 # The eigenangles of a Haar unitary matrix
@@ -109,18 +108,16 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k)).map
           fun θ ↦ particleCount θ {θ : ℝ | exp (θ * I) ∈ A} := by
-  classical
   rw [map_haarProb_unitaryGroup_of_conjInvariant
     (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
     fun U V ↦ by rw [UnitaryGroup.coe_mul_mul_inv, charpoly_units_conj]]
   congr 1
   funext θ
-  rw [coe_unitaryTorusHom, roots_charpoly_diagonal, Multiset.filter_map, Multiset.card_map,
-    particleCount_def]
-  simp only [Function.comp_def, Circle.coe_exp, Set.mem_ofPred_eq, Finset.card_def,
-    Finset.filter_val]
-  -- The two sides differ only in the decidability instance of the filter.
-  congr
+  apply Nat.cast_injective (R := ℕ∞)
+  rw [← count_eigenvaluePointMeasure, coe_unitaryTorusHom, eigenvaluePointMeasure_diagonal,
+    PointMeasure.count_ofTuple_eq_particleCount _ hA]
+  simp only [Circle.coe_exp]
+  exact congrArg _ (particleCount_preimage (fun θ : ℝ ↦ exp (θ * I)) θ A)
 
 /-- The angles `θ` with `e^{iθ}` in a Borel set form a Borel set. -/
 private theorem measurableSet_setOf_exp_mul_I_mem {A : Set ℂ} (hA : MeasurableSet A) :

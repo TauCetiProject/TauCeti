@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Measurable sets of strictly increasing families
@@ -40,12 +41,9 @@ variable [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology
 
 /-- Strictly increasing families indexed by a countable preorder form a measurable set. -/
 theorem measurableSet_setOf_strictMono :
-    MeasurableSet {x : ι → α | StrictMono x} := by
-  refine measurableSet_setOf_strictMono_of_measurableSet_lt ?_
-  -- `a < b` holds on the closed set `a ≤ b` minus the closed set `b ≤ a`.
-  simp only [lt_iff_le_not_ge, ofPred_and, ← compl_ofPred]
-  exact (isClosed_le continuous_fst continuous_snd).measurableSet.inter
-    (isClosed_le continuous_snd continuous_fst).measurableSet.compl
+    MeasurableSet {x : ι → α | StrictMono x} :=
+  measurableSet_setOf_strictMono_of_measurableSet_lt
+    (measurableSet_lt_of_preorder measurable_fst measurable_snd)
 
 /-- Strictly increasing families with every entry in a measurable set `s` form a measurable
 set. -/

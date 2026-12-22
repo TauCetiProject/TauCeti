@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 import TauCeti.Analysis.Matrix.SpectralMeasure.PointMeasure
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.MeasureTheory.Function.ToIntervalMod
 
 /-!
@@ -85,8 +86,8 @@ theorem eigenanglePointMeasure_units_conj (M : (Matrix ι ι ℂ)ˣ) (A : Matrix
 theorem count_univ_eigenanglePointMeasure (A : Matrix ι ι ℂ) :
     A.eigenanglePointMeasure.count Set.univ = Fintype.card ι := by
   classical
-  rw [count_eigenanglePointMeasure]
-  simp [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
+  rw [count_eigenanglePointMeasure, Multiset.filter_eq_self.2 fun _ _ ↦ Set.mem_univ _,
+    card_roots_charpoly_of_isAlgClosed]
 
 /-- All eigenangles lie in `[0, 2π)`: their number there is the size of the matrix. -/
 @[simp]
