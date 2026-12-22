@@ -12,9 +12,9 @@ public import Mathlib.Topology.UnitInterval
 # The unit interval inside the nonnegative reals
 
 Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: its values are at most one, it sends the reversal `σ s` to `1 - s`, and
-clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in `ℝ≥0` gives
-`min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+nonnegative reals: it is strictly increasing with range `[0, 1]`, it sends the reversal `σ s`
+to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in
+`ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
@@ -28,10 +28,17 @@ open Set
 
 namespace unitInterval
 
+/-- The inclusion of the unit interval into the half-line is strictly increasing. -/
+theorem strictMono_toNNReal : StrictMono toNNReal := fun _ _ h ↦ h
+
 /-- The inclusion of the unit interval into `ℝ≥0` takes values at most one. -/
 @[simp]
 theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
   NNReal.coe_le_one.1 (le_one s)
+
+/-- The times of the half-line that come from the unit interval are those up to `1`. -/
+theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
+  ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
