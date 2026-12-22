@@ -34,6 +34,11 @@ When `X` and `Y` are reflexive (for instance free of finite rank), the transpose
 nondegenerate, and the discriminant pairing is perfect: both of its adjoints are bijective onto
 the `ℚ / ℤ`-duals `Hom(componentGroup u.flip, ℚ / ℤ)` and `Hom(componentGroup u, ℚ / ℤ)`.
 
+The discriminant pairing is compatible with adjoint pairs: if `a : Y → Y'` and `b : X' → X`
+satisfy `u' (a y) x' = u y (b x')`, the map `componentGroup u → componentGroup u'` induced by `b`
+and the map `componentGroup u'.flip → componentGroup u.flip` induced by `a` are adjoint for the two
+discriminant pairings.
+
 For the rank-one pairing `rankOne n`, `n ≠ 0`, the pairing of the rank-one classes of `r` and `s`
 is `r s / n`, with the positive sign: at `n = 5` the classes of `1, 1` pair to `1/5` and those of
 `1, 2` to `2/5`. This is the normalisation of Grothendieck's pairing on the component groups of a
@@ -48,6 +53,8 @@ Tate curve with parameter of valuation `n` (Werner, §4).
 * `TauCeti.LatticePairing.bijective_discriminantPairing` and
   `TauCeti.LatticePairing.bijective_discriminantPairing_flip`: perfectness.
 * `TauCeti.LatticePairing.natCard_componentGroup_flip`: the two cokernels have the same order.
+* `TauCeti.LatticePairing.discriminantPairing_componentGroupMap`: compatibility with the maps
+  induced by an adjoint pair.
 * `TauCeti.LatticePairing.discriminantPairing_rankOne`: the rank-one value `r s / n`.
 
 ## References
@@ -267,6 +274,41 @@ theorem bijective_discriminantPairing_flip [Module.IsReflexive ℤ X] [Module.Is
     Function.Bijective u.discriminantPairing.flip :=
   u.injective_discriminantPairing_flip.bijective_of_nat_card_le
     ((natCard_characterModule (componentGroup u)).trans_le u.natCard_componentGroup_flip.ge)
+
+/-! ### Adjoint pairs -/
+
+section Adjoint
+
+variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+variable (u' : LatticePairing X' Y') [u'.IsNondegenerate]
+
+/-- **The discriminant pairings are compatible with adjoint pairs.** Let `a : Y → Y'` and
+`b : X' → X` be adjoint, `u' (a y) x' = u y (b x')`. Then `b^*` maps `componentGroup u` to
+`componentGroup u'`, `a^*` maps the transpose cokernel of `u'` to that of `u`, and these two maps
+are adjoint for the discriminant pairings. -/
+theorem discriminantPairing_componentGroupMap {a : Y →ₗ[ℤ] Y'} {b : X' →ₗ[ℤ] X}
+    (hab : ∀ y x', u' (a y) x' = u y (b x')) (c : u.componentGroup)
+    (d : componentGroup u'.flip)
+    (hb : LinearMap.range u ≤ (LinearMap.range u').comap b.dualMap :=
+      range_le_comap_dualMap a b hab)
+    (ha : LinearMap.range u'.flip ≤ (LinearMap.range u.flip).comap a.dualMap :=
+      range_le_comap_dualMap b a fun x' y => (hab y x').symm) :
+    u'.discriminantPairing (componentGroupMap b hb c) d =
+      u.discriminantPairing c (componentGroupMap a ha d) := by
+  induction c using Submodule.Quotient.induction_on with | H f => ?_
+  induction d using Submodule.Quotient.induction_on with | H g => ?_
+  -- Write `n f = u♯ y` with `n = |componentGroup u| ≠ 0`; then `n (f ∘ b) = u'♯ (a y)`.
+  obtain ⟨y, hy⟩ := u.natCard_smul_mem_range f
+  have hn : (Nat.card u.componentGroup : ℤ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (natCard_componentGroup_ne_zero u)
+  have hy' : u y = (Nat.card u.componentGroup : ℤ) • f := by rw [hy, natCast_zsmul]
+  have hay : u' (a y) = (Nat.card u.componentGroup : ℤ) • (f ∘ₗ b) := by
+    ext x'
+    simp [hab, hy']
+  rw [componentGroupMap_mk, componentGroupMap_mk, discriminantPairing_mk u' hn hay,
+    discriminantPairing_mk u hn hy', LinearMap.comp_apply]
+
+end Adjoint
 
 /-! ### The rank-one pairings -/
 
