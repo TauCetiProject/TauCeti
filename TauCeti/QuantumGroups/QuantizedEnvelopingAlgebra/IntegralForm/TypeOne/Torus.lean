@@ -13,8 +13,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Type
 
 Let `U_k = k ⊗_A U_A` be the specialized integral form over a field `k`, and let `M` be a
 `U_k`-module with a family of subspaces `M_μ` satisfying the type-1 weight laws. These laws give the
-action on `M_μ` of the generators of the torus of `U_A`. This file shows that the whole torus acts on
-`M_μ` through the character `e_y ↦ v^⟨μ, y⟩`, whose values on the torus of `U_A` are in
+action on `M_μ` of the generators of the torus of `U_A`. This file shows that the whole torus acts
+on `M_μ` through the character `e_y ↦ v^⟨μ, y⟩`, whose values on the torus of `U_A` are in
 `A = ℤ[v, v⁻¹]`.
 
 ## Main results
@@ -72,13 +72,15 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
   | mem x hx =>
     rcases hx with ⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩
     · refine ⟨T (D.pairing μ y), ?_, fun hU => ?_⟩
-      · rw [torusWeightCharacter_single, one_mul, val_laurentParameterUnit, algebraMap_T_eq_laurentParameter_zpow]
+      · rw [torusWeightCharacter_single, one_mul, val_laurentParameterUnit,
+          algebraMap_T_eq_laurentParameter_zpow]
       · rw [algebraMap_T_eq_laurentParameter_zpow, ← h.k_smul hm y, specializedK_def]
         refine congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
           (Subtype.ext ?_))
         simp
     · refine ⟨signedLaurentQuantumBinomial (D.pairing μ y + c) n, ?_, fun hU => ?_⟩
-      · rw [torusWeightCharacter_groupAlgebraEval, laurentEval_zpow_toralBinomialPolynomial_laurentParameter]
+      · rw [torusWeightCharacter_groupAlgebraEval,
+          laurentEval_zpow_toralBinomialPolynomial_laurentParameter]
         exact quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K₀) n
       · rw [← h.toralBinomial_smul hm y c n, specializedToralBinomial_def]
         refine congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
@@ -140,7 +142,8 @@ theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M 
         exact quantumFactorial_ne_zero (hv.pow hd) t)
     rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h1
     rw [← h1, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]
-  rw [← algebraMap_laurentEval_genericUnit_pow, ← hval, ← ha' (hz' ▸ toralBinomial_pow_mem_integralForm D d y c t)]
+  rw [← algebraMap_laurentEval_genericUnit_pow, ← hval,
+    ← ha' (hz' ▸ toralBinomial_pow_mem_integralForm D d y c t)]
   exact congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
     (Subtype.ext hz'.symm))
 
