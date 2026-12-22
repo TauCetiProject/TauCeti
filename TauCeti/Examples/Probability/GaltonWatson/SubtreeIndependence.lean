@@ -135,7 +135,7 @@ theorem bgwLaw_generationSize_one :
     bgwLaw offspringLaw {T | T.generationSize 1 = 0} = 2⁻¹ := by
   have h : {T : LocallyFiniteTree | T.generationSize 1 = 0} = rootDegree ⁻¹' {0} := by
     ext T
-    simp [generationSize_succ 0]
+    simp
   rw [h, ← map_apply measurable_rootDegree (measurableSet_singleton 0), map_rootDegree_bgwLaw]
   simp [offspringLaw_eq]
 

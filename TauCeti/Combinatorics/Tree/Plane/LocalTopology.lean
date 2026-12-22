@@ -30,7 +30,9 @@ instance is installed on finite plane trees.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
 * `TauCeti.LocallyFiniteTree.isLocallyConstant_generationSize`: the size of a fixed generation is
-  locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`).
+  locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`), and
+  the finite trees form a measurable set
+  (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`).
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
@@ -106,6 +108,11 @@ theorem isLocallyConstant_generationSize (n : ℕ) :
 theorem measurable_generationSize (n : ℕ) :
     Measurable fun T : LocallyFiniteTree ↦ T.generationSize n :=
   (isLocallyConstant_generationSize n).continuous.measurable
+
+/-- The finite trees form a measurable set. -/
+theorem measurableSet_setOf_isFinite : MeasurableSet {T : LocallyFiniteTree | T.IsFinite} := by
+  simp only [isFinite_iff_exists_generationSize_eq_zero, Set.ofPred_exists]
+  exact .iUnion fun n ↦ measurable_generationSize n (measurableSet_singleton 0)
 
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/
