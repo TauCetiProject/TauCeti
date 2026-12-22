@@ -57,8 +57,12 @@ index `0` of `-f₁`, the maxima of `f₁`.
   and `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`).
 
 Only the critical points `x` of index `0` of `-f₀`, the maxima of `f₀`, contribute to that
-condition, since the other `0`-chains vanish. Identifying `r` with the degree of `φ` from the
-Morse–Smale counts of the configurations between the maxima is not done here.
+condition, since the other `0`-chains vanish. Over a ring whose only unit is `1`, such as `ZMod 2`,
+when the DG Morse complex of `-f₁` is a Brown model, the condition holds with `r` the mod 2 degree
+of `φ` for chains of fundamental classes, which gives `φ_* φ_! = deg₂(φ) · Id`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`).
+Identifying `r` with the integral degree of `φ` from the signed counts of the configurations
+between the maxima is not done here.
 
 ## Main definitions
 

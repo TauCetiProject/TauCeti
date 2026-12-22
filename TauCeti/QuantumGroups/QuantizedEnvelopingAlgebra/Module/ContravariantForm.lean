@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
 # The contravariant form on `V(λ)`
@@ -192,37 +193,30 @@ end Module
 
 /-! ### The coefficient of the highest vector -/
 
-variable (D q lam) in
-/-- The surjection `f → V(λ)`, `x ↦ x⁻ u_λ`. -/
-private def halfToModule : H →ₗ[K] V :=
-  ((LinearMap.toSpanSingleton U V (highestVector D q lam)).restrictScalars K) ∘ₗ
-    (negativeHalf D q).toLinearMap
-
-private theorem halfToModule_apply (x : H) :
-    halfToModule D q lam x = negativeHalf D q x • highestVector D q lam := by
-  simp [halfToModule]
-
-private theorem ker_halfToModule_le (hq : q ≠ 0) (hlam : D.IsDominant lam) :
-    (halfToModule D q lam).ker ≤
+private theorem ker_negativeHalfSmul_le (hq : q ≠ 0) (hlam : D.IsDominant lam) :
+    (negativeHalfSmul (D := D) (q := q) (highestVector D q lam)).ker ≤
       (halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap.ker := fun x hx => by
-  rw [LinearMap.mem_ker, halfToModule_apply,
+  rw [LinearMap.mem_ker, negativeHalfSmul_apply,
     negativeHalf_smul_highestVector_eq_zero_iff hq hlam] at hx
   exact integrableKernel_le_ker_halfAugmentation D q lam hx
 
 /-- The functional `x⁻ u_λ ↦ ε(x)` on `V(λ)`. -/
 private def highestCoeff (hq : q ≠ 0) (hlam : D.IsDominant lam) : V →ₗ[K] K :=
-  (halfToModule D q lam).liftOfSurjective
-    (exists_negativeHalf_smul_highestVector_eq (D := D) (lam := lam) hq)
-    ⟨(halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap, ker_halfToModule_le hq hlam⟩
+  (negativeHalfSmul (highestVector D q lam)).liftOfSurjective
+    (negativeHalfSmul_surjective highestVector_mem_weightSpace e_smul_highestVector
+      span_highestVector)
+    ⟨(halfAugmentation _ (cartanBraiding_symm D q)).toLinearMap,
+      ker_negativeHalfSmul_le hq hlam⟩
 
 variable (hq : q ≠ 0) (hlam : D.IsDominant lam)
 
 private theorem highestCoeff_negativeHalf_smul (x : H) :
     highestCoeff hq hlam (negativeHalf D q x • highestVector D q lam) =
       halfAugmentation _ _ x := by
-  rw [← halfToModule_apply, highestCoeff,
-    LinearMap.equivOfSurjective_apply (f := halfToModule D q lam)
-      (exists_negativeHalf_smul_highestVector_eq hq) (ker_halfToModule_le hq hlam),
+  rw [← negativeHalfSmul_apply, highestCoeff,
+    LinearMap.equivOfSurjective_apply (f := negativeHalfSmul (highestVector D q lam))
+      (negativeHalfSmul_surjective highestVector_mem_weightSpace e_smul_highestVector
+        span_highestVector) (ker_negativeHalfSmul_le hq hlam),
     AlgHom.toLinearMap_apply]
 
 private theorem highestCoeff_highestVector :
@@ -230,7 +224,7 @@ private theorem highestCoeff_highestVector :
   simpa using highestCoeff_negativeHalf_smul hq hlam 1
 
 private theorem highestCoeff_f_smul (i : ι) (v : V) : highestCoeff hq hlam (f D q i • v) = 0 := by
-  obtain ⟨x, rfl⟩ := exists_negativeHalf_smul_highestVector_eq hq v
+  obtain ⟨x, rfl⟩ := exists_negativeHalf_smul_highestVector_eq v
   rw [← negativeHalf_generator, ← mul_smul, ← map_mul, highestCoeff_negativeHalf_smul, map_mul,
     halfAugmentation_generator, zero_mul]
 
@@ -316,9 +310,8 @@ theorem isContravariant_contravariantForm : IsContravariant D q (contravariantFo
 
 /-! ### Uniqueness and symmetry -/
 
-include hq in
-/-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for `q ≠ 0`
-and every weight `λ`. -/
+/-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for every
+weight `λ`. -/
 theorem IsContravariant.ext_highestVector {B B' : LinearMap.BilinForm K V}
     (hB : IsContravariant D q B) (hB' : IsContravariant D q B')
     (h : B (highestVector D q lam) (highestVector D q lam) =
@@ -326,7 +319,7 @@ theorem IsContravariant.ext_highestVector {B B' : LinearMap.BilinForm K V}
   ext v w
   obtain ⟨P, rfl⟩ := exists_smul_highestVector_eq v
   rw [hB.apply_smul_left, hB'.apply_smul_left]
-  obtain ⟨x, hx⟩ := exists_negativeHalf_smul_highestVector_eq hq
+  obtain ⟨x, hx⟩ := exists_negativeHalf_smul_highestVector_eq
     (unop (kashiwaraPhi D q P) • w)
   rw [← hx, hB.apply_negativeHalf_smul_right e_smul_highestVector,
     hB'.apply_negativeHalf_smul_right e_smul_highestVector, h]
@@ -335,7 +328,7 @@ theorem IsContravariant.ext_highestVector {B B' : LinearMap.BilinForm K V}
 theorem IsContravariant.eq_contravariantForm {B : LinearMap.BilinForm K V}
     (hB : IsContravariant D q B) (h : B (highestVector D q lam) (highestVector D q lam) = 1) :
     B = contravariantForm hq hlam :=
-  hB.ext_highestVector hq (isContravariant_contravariantForm hq hlam) (by simpa using h)
+  hB.ext_highestVector (isContravariant_contravariantForm hq hlam) (by simpa using h)
 
 /-- The contravariant form is symmetric. -/
 theorem contravariantForm_isSymm : (contravariantForm hq hlam).IsSymm :=
