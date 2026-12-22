@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
@@ -261,17 +262,6 @@ private theorem exists_seq_ball_cover {W : Set (U →L[ℝ] V)} (hW : W.Nonempty
     fun k => hδ (b k), fun k => hK (b k), fun C hC => ?_⟩
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ := hcover C hC
   exact ⟨k, hk⟩
-
-/-- Refining pairwise disjoint sets `D k` by families `t k n` that are pairwise disjoint in `n`
-gives sets `D k ∩ t k n` that are pairwise disjoint in `(k, n)`. -/
-private theorem pairwise_disjoint_inter_prod {α ι κ : Type*} {D : ι → Set α} {t : ι → κ → Set α}
-    (hD : Pairwise (Disjoint on D)) (ht : ∀ k, Pairwise (Disjoint on t k)) :
-    Pairwise (Disjoint on fun p : ι × κ => D p.1 ∩ t p.1 p.2) := by
-  rintro ⟨k, n⟩ ⟨k', n'⟩ hne
-  by_cases hk : k = k'
-  · subst hk
-    exact (ht k fun hn => hne (Prod.ext rfl hn)).mono inter_subset_right inter_subset_right
-  · exact (hD hk).mono inter_subset_left inter_subset_left
 
 /-- A measurable set `s` on which `f` has injective derivative splits into countably many disjoint
 measurable pieces, on each of which the area formula holds up to the factor `τ³`. -/
