@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.MonoidAlgebra.PowMonoidHom
 
 /-!
 # Multisets determined by the products `∏ (1 - α ^ r)`
@@ -19,7 +19,8 @@ greater than `1`. Then `s` is determined by the numbers `∏ α ∈ s, (1 - α ^
 
 The proof works in the monoid algebra of the multiplicative monoid of `K`. The element
 `∏ α ∈ s, (1 - [α])` evaluates to `∏ α ∈ s, (1 - α ^ r)` under the character `[θ] ↦ θ ^ r`, so
-the independence of characters recovers it from these numbers. If `β ≠ 0` has norm at most the
+these numbers determine it
+(`MonoidAlgebra.eq_zero_of_lift_powMonoidHom_eq_zero`). If `β ≠ 0` has norm at most the
 norm of every element of `s`, and `1 < ‖β‖`, then the coefficient of this element at `β` is minus
 the multiplicity of `β` in `s`.
 
@@ -52,23 +53,6 @@ private theorem lift_oneSubProd (s : Multiset K) (r : ℕ) :
 private theorem oneSubProd_cons (a : K) (s : Multiset K) :
     oneSubProd (a ::ₘ s) = oneSubProd s - single a 1 * oneSubProd s := by
   simp [oneSubProd, sub_mul]
-
-/-- An element of the monoid algebra of `(K, *)` without a term at `0` vanishes if all the
-characters `[θ] ↦ θ ^ r` with `0 < r` vanish on it. -/
-private theorem eq_zero_of_lift_powMonoidHom_eq_zero [IsDomain K] {x : MonoidAlgebra K K}
-    (h0 : x.coeff 0 = 0) (h : ∀ r, 0 < r → lift K K K (powMonoidHom r) x = 0) : x = 0 := by
-  have hli := (linearIndependent_monoidHom (Multiplicative ℕ) K).comp (powersHom K)
-    (powersHom K).injective
-  have hsum : ∑ θ ∈ x.coeff.support, (x.coeff θ * θ) • ⇑(powersHom K θ) = 0 := by
-    funext n
-    rw [Finset.sum_apply, Pi.zero_apply, ← h (n.toAdd + 1) n.toAdd.succ_pos, lift_apply,
-      Finsupp.sum]
-    exact Finset.sum_congr rfl fun θ _ ↦ by simp [pow_succ', mul_assoc]
-  ext θ
-  by_cases hθ : θ ∈ x.coeff.support
-  · have := linearIndependent_iff'.mp hli _ _ hsum θ hθ
-    exact (mul_eq_zero.mp this).elim id fun hθ0 ↦ hθ0 ▸ h0
-  · simpa using hθ
 
 end CommRing
 
