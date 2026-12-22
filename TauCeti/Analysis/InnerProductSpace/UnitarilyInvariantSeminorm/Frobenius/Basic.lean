@@ -53,6 +53,7 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius`: the Frobenius seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply`: `‖A‖_F = √(∑ᵢ ‖A bᵢ‖²)` for every
   orthonormal basis `(bᵢ)`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff`: `‖A‖_F = 0 ↔ A = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_le_frobenius_of_norm_le`: pointwise domination
   `‖A x‖ ≤ ‖B x‖` gives `‖A‖_F ≤ ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
@@ -169,6 +170,15 @@ source. -/
 theorem sq_frobenius_apply (b : OrthonormalBasis ι 𝕜 E) (A : E →ₗ[𝕜] F) :
     frobenius 𝕜 E F A ^ 2 = ∑ i, ‖A (b i)‖ ^ 2 := by
   rw [frobenius_apply b, Real.sq_sqrt (by positivity)]
+
+/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. -/
+@[simp]
+theorem frobenius_apply_eq_zero_iff {A : E →ₗ[𝕜] F} : frobenius 𝕜 E F A = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ (stdOrthonormalBasis 𝕜 E).toBasis.ext fun i ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  have hsum := sq_frobenius_apply (stdOrthonormalBasis 𝕜 E) A
+  rw [h, zero_pow two_ne_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _]
+    at hsum
+  simpa using hsum i (Finset.mem_univ i)
 
 /-- **Domination of Frobenius seminorms.** If `‖A x‖ ≤ ‖B x‖` for every `x`, then
 `‖A‖_F ≤ ‖B‖_F`. -/

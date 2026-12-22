@@ -32,5 +32,6 @@ example {E F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
     (A : E →ₗ[ℂ] F) : LinearMap.traceInner A (Complex.I • A) = 0 := by
   rw [LinearMap.traceInner_def, LinearMap.comp_smul, map_smul,
-    ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_trace, smul_eq_mul, RCLike.re_to_complex,
-    Complex.I_mul_re, ← RCLike.im_to_complex, RCLike.ofReal_im, neg_zero]
+    ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_trace]
+  simp only [smul_eq_mul, RCLike.re_to_complex, RCLike.ofReal_eq_complex_ofReal,
+    Complex.I_mul_re, Complex.ofReal_im, neg_zero]
