@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
 import TauCeti.LinearAlgebra.RootSystem.CorootKer
 import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominant
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 
 /-!
@@ -238,7 +239,7 @@ theorem mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove [Finite ι]
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_rootLevelAlcove_iff, P.mem_fundamentalAlcove_levelPairing_iff hd ℓ b]
   refine and_congr_right fun hx ↦ forall₂_congr fun j hj ↦ (and_iff_right ?_).symm
-  exact coroot'_add_weylVector_pos_of_integral hx hj
+  exact coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hx) hj
 
 variable [Fintype ι]
 
