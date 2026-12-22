@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Orientation.Isomorphism
-public import TauCeti.Combinatorics.Graph.Orientation.Subdivision
+public import TauCeti.Combinatorics.Graph.Orientation.Subdivision.Basic
 
 /-!
 # Successive subdivisions and their common refinement
