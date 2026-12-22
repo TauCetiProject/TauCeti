@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 
 /-!
@@ -37,9 +38,7 @@ theorem form_pos_of_form_pos_of_sigPos_le_one (hL : L.form.Nondegenerate) (hsig 
     {x z h : V} (hx : 0 ≤ L.form x x) (hx0 : x ≠ 0) (hz : 0 < L.form z z) (hh : 0 < L.form h h)
     (hxz : 0 < L.form x z) (hzh : 0 < L.form z h) : 0 < L.form x h := by
   have := L.finiteDimensional
-  have hpolar (a b : V) : QuadraticMap.polar L.form.toQuadraticMap a b = 2 * L.form a b := by
-    rw [LinearMap.BilinMap.polar_toQuadraticMap, L.isSymm.eq b a]
-    ring
+  have hpolar := L.isSymm.polar_toQuadraticMap
   have hsign := QuadraticForm.sign_polar_eq_sign_polar (x := x) (y := z) (z := h)
     ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff L.isSymm).2 hL) hsig
     (by rwa [LinearMap.BilinMap.toQuadraticMap_apply]) hx0

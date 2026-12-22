@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.Data.Matrix.DotProduct
@@ -105,6 +106,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
+* `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
+  block diagonal part for a labelling of the indices.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
 
@@ -490,6 +493,23 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
+/-- A null vector of a positive semidefinite matrix annihilates it by left multiplication. -/
+theorem star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) {z : ι → R} (hz : star z ⬝ᵥ (A *ᵥ z) = 0) : star z ᵥ* A = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  simpa only [hA.isHermitian.eq, star_star, hzero, star_zero] using
+    vecMul_conjTranspose A (star z)
+
+/-- Infinitesimal congruence contributes zero to the quadratic form at a null vector of
+a positive semidefinite matrix. -/
+theorem dotProduct_mul_add_mul_conjTranspose_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) (z : ι → R) (hz : star z ⬝ᵥ (A *ᵥ z) = 0) (L : Matrix ι ι R) :
+    star z ⬝ᵥ ((L * A + A * Lᴴ) *ᵥ z) = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  have hleft := hA.star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero hz
+  rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, hzero, mulVec_zero, dotProduct_zero,
+    zero_add, ← mulVec_mulVec, dotProduct_mulVec, hleft, zero_dotProduct]
+
 /-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
 with nonzero determinant is positive definite. -/
 theorem posDef_of_det_ne_zero {n R : Type*} [Fintype n] [CommRing R] [LinearOrder R]
@@ -677,3 +697,55 @@ theorem nonneg_of_mul_eq_smul (hM : M.PosSemidef)
   · rw [← col_mul_eq_mulVec_col, h, col_smul, Pi.smul_apply]
 
 end Matrix.PosSemidef
+
+/-! ### Block diagonal parts -/
+
+namespace Matrix
+
+variable {n α R : Type*} [DecidableEq α] [Ring R] [PartialOrder R] [StarRing R]
+
+omit [PartialOrder R] in
+/-- The quadratic form of the block diagonal part is the sum over the blocks `a` of the quadratic
+form at the restriction of the vector to `a`. -/
+private theorem star_dotProduct_blockDiagonalPart_mulVec [Fintype n] (A : Matrix n n R)
+    (b : n → α) (x : n → R) :
+    star x ⬝ᵥ A.blockDiagonalPart b *ᵥ x = ∑ a ∈ Finset.univ.image b,
+      star (fun i ↦ if b i = a then x i else 0) ⬝ᵥ A *ᵥ fun i ↦ if b i = a then x i else 0 := by
+  simp only [dotProduct, mulVec, Finset.mul_sum, blockDiagonalPart_apply, Pi.star_apply]
+  rw [Finset.sum_comm (s := Finset.univ.image b)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_eq_single (b i) (fun a _ ha ↦ by simp [ha.symm])
+    fun h ↦ absurd (Finset.mem_image_of_mem b (Finset.mem_univ i)) h]
+  by_cases h : b i = b j <;> simp [h, eq_comm]
+
+/-- The block diagonal part of a positive semidefinite matrix is positive semidefinite, for every
+labelling `b` of the indices. -/
+theorem PosSemidef.blockDiagonalPart [AddLeftMono R] {A : Matrix n n R} (hA : A.PosSemidef)
+    (b : n → α) : (A.blockDiagonalPart b).PosSemidef := by
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have h : (A.blockDiagonalPart b).submatrix ((↑) : s → n) (↑) =
+      (A.submatrix ((↑) : s → n) (↑)).blockDiagonalPart (b ∘ (↑)) := by
+    ext i j
+    simp
+  rw [h]
+  have hs := hA.submatrix ((↑) : s → n)
+  refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.blockDiagonalPart _) fun x ↦ ?_
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  exact Finset.sum_nonneg fun a _ ↦ hs.dotProduct_mulVec_nonneg _
+
+/-- The block diagonal part of a positive definite matrix is positive definite, for every labelling
+`b` of the indices. -/
+theorem PosDef.blockDiagonalPart [Finite n] [IsOrderedCancelAddMonoid R] {A : Matrix n n R}
+    (hA : A.PosDef) (b : n → α) : (A.blockDiagonalPart b).PosDef := by
+  have := Fintype.ofFinite n
+  refine .of_dotProduct_mulVec_pos (hA.isHermitian.blockDiagonalPart b) fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  -- The block of an index `i` with `x i ≠ 0` contributes a positive term.
+  refine Finset.sum_pos' (fun a _ ↦ hA.posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨b i, Finset.mem_image_of_mem b (Finset.mem_univ i), hA.dotProduct_mulVec_pos ?_⟩
+  exact Function.ne_iff.2 ⟨i, by simpa using hi⟩
+
+end Matrix

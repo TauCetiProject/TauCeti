@@ -52,6 +52,9 @@ element of `S_ι(ℤ)` is a product of signed unit roots `x_{ij}(±1)`.
 ## Main results
 
 * `TauCeti.WeylSteinbergGroup.mk_w_mul_x_mul_inv_ji`: the Weyl relation holds.
+* `TauCeti.WeylSteinbergGroup.mk_w_symm_neg_inv`,
+  `TauCeti.WeylSteinbergGroup.mk_w_mul_x_mul_inv_ij`: consequently `w_{ji}(-u⁻¹) = w_{ij}(u)`, and
+  conjugation by `w_{ij}(u)` sends `x_{ij}(a)` to `x_{ji}(-(u⁻¹ a u⁻¹))`, with no third index.
 * `TauCeti.WeylSteinbergGroup.subsingleton`: `S_ι(R)` is trivial for at most one index.
 * `TauCeti.IndexedSteinbergGroup.weylNormalClosure_eq_bot`, `TauCeti.WeylSteinbergGroup.mkEquiv`:
   with a third index the Weyl relators are trivial, and `St_ι(R) ≃* S_ι(R)`.
@@ -179,6 +182,28 @@ theorem mk_w_mul_x_mul_inv_ji {i j : ι} (hij : i ≠ j) (u : Rˣ) (a : R) :
   rw [← mul_inv_eq_one]
   simp only [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, QuotientGroup.eq_one_iff]
   exact Subgroup.subset_normalClosure ⟨i, j, hij, u, a, rfl⟩
+
+/-- The Weyl element of the reversed pair: `w_{ji}(-u⁻¹) = w_{ij}(u)` holds in the Weyl quotient.
+This is the braid relation `x_{ji}(-u⁻¹) x_{ij}(u) x_{ji}(-u⁻¹) = x_{ij}(u) x_{ji}(-u⁻¹) x_{ij}(u)`,
+which `TauCeti.IndexedSteinbergGroup.w_symm_neg_inv` gives in `St_ι(R)` only when a third index
+exists. -/
+theorem mk_w_symm_neg_inv {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    (w hij.symm (-u⁻¹) : WeylSteinbergGroup ι R) = w hij u := by
+  have h := mk_w_mul_x_mul_inv_ji hij u (-(u⁻¹ : Rˣ) : R)
+  rw [mul_neg, neg_mul, neg_neg, Units.mul_inv, one_mul, mul_inv_eq_iff_eq_mul] at h
+  simp only [IndexedSteinbergGroup.w_def, Units.val_neg, inv_neg, inv_inv, neg_neg,
+    QuotientGroup.mk_mul] at h ⊢
+  simpa only [mul_assoc, mul_right_inj] using h
+
+/-- Conjugating `x_{ij}(a)` by `w_{ij}(u)` gives `x_{ji}(-(u⁻¹ a u⁻¹))` in the Weyl quotient, the
+analogue of `TauCeti.IndexedSteinbergGroup.w_mul_x_mul_inv_ij` without a third index. -/
+@[simp]
+theorem mk_w_mul_x_mul_inv_ij {i j : ι} (hij : i ≠ j) (u : Rˣ) (a : R) :
+    (w hij u : WeylSteinbergGroup ι R) * (x hij a : WeylSteinbergGroup ι R) *
+        (w hij u : WeylSteinbergGroup ι R)⁻¹ =
+      (x hij.symm (-(((u⁻¹ : Rˣ) : R) * a * (u⁻¹ : Rˣ))) : WeylSteinbergGroup ι R) := by
+  rw [← mk_w_symm_neg_inv hij u, mk_w_mul_x_mul_inv_ji hij.symm (-u⁻¹) a]
+  simp
 
 /-- **With a third index the Weyl quotient is the Steinberg group**: the quotient map
 `St_ι(R) →* S_ι(R)` is an isomorphism, the quotient by the trivial subgroup. -/

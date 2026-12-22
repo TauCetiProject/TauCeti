@@ -432,8 +432,7 @@ theorem mpullback_stdSymplecticForm_of_angularMomentum_eq {EZ HZ Z : Type*}
     contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp hf)
   -- In polar canonical coordinates, `ω₀ = dr ∧ dp_r + dθ ∧ dL`.
   rw [← SmoothForm.mpullback_symm_eq_of_mpullback_eq (mpullback_polarCanonicalDiffeomorph b),
-    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback, SmoothTwoForm.prod_def,
-    map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback, SmoothTwoForm.mpullback_prod]
   rw [SmoothForm.mpullback_wedge (k := 1) (l := 1) _ (contMDiff_snd.comp hG)]
   -- The coordinate `L` is constant along `f`, so `dL` pulls back to zero.
   have hL : SmoothForm.mpullback _ (contMDiff_snd.comp hG)

@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.Grid.Average
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Log
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Haar shifts on dyadic grids of the line
@@ -192,6 +192,54 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
   congr 2
   field_simp
 
+/-- On any top cell of a translated dyadic grid, the sum of the first `N` generations
+is the corresponding unit-interval Haar block sum after rescaling the input to that cell. -/
+theorem sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i))
+    {f : ℝ → X} {L : ℝ} (hL : 0 < L) (a : ℝ) (q : ℤ) (N : ℕ)
+    {t : I} (ht : (t : ℝ) < 1)
+    (hg : Integrable (fun s : I ↦ f (a + q • L + L * s))) :
+    (∑ ℓ ∈ Finset.range N, haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y))
+      (a / (L / 2 ^ ℓ)) ((a + q • L + L * t) / (L / 2 ^ ℓ))) =
+      ∑ ℓ ∈ Finset.range N, ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)),
+        haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) t •
+          haarCoeff (fun s : I ↦ f (a + q • L + L * s)) J := by
+  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  have hoff : a / (L / 2 ^ ℓ) =
+      (a + q • L) / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
+    simp only [zsmul_eq_mul]
+    push_cast
+    field_simp
+    ring
+  rw [hoff, haarShiftGeneration_add_intCast]
+  exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ ht hg
+
+/-- On a top cell, the first `N` generations of a line shift are the first `2 ^ N - 1`
+terms of the ordered block martingale on the unit interval. -/
+theorem sum_haarShiftGeneration_eq_sum_range_haarBlockGenerator_smul_haarCoeff
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i))
+    {f : ℝ → X} {L : ℝ} (hL : 0 < L) (a : ℝ) (q : ℤ) (N : ℕ)
+    {t : I} (ht : (t : ℝ) < 1)
+    (hg : Integrable (fun s : I ↦ f (a + q • L + L * s))) :
+    (∑ ℓ ∈ Finset.range N, haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y))
+      (a / (L / 2 ^ ℓ)) ((a + q • L + L * t) / (L / 2 ^ ℓ))) =
+      ∑ n ∈ Finset.range (2 ^ N - 1), haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) n t •
+        haarCoeff (fun s : I ↦ f (a + q • L + L * s)) (n + 1) := by
+  rw [sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff hk hL a q N ht hg]
+  let F := fun J : ℕ ↦ haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) t •
+    haarCoeff (fun s : I ↦ f (a + q • L + L * s)) J
+  have hsum : (∑ ℓ ∈ Finset.range N, ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)), F J) =
+      ∑ J ∈ Finset.Ico 1 (2 ^ N), F J := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [Finset.sum_range_succ, ih, Finset.sum_Ico_consecutive _ Nat.one_le_two_pow
+        (Nat.pow_le_pow_right (by omega) (by omega))]
+  refine hsum.trans ?_
+  rw [Finset.sum_Ico_eq_sum_range]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  simp only [F, add_comm 1 n, Nat.add_sub_cancel]
+
 variable [CompleteSpace X] {p : ℝ≥0∞}
 
 /-- **Haar shifts on a fixed dyadic grid of the line.** Let the top cells of the grid be
@@ -210,29 +258,12 @@ theorem eLpNorm_sum_haarShiftGeneration_le
         p volume ≤ (A * B : ℝ≥0) * eLpNorm f p volume := by
   set S : ℝ → X := fun x ↦ ∑ ℓ ∈ Finset.range N,
     haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y)) (a / (L / 2 ^ ℓ)) (x / (L / 2 ^ ℓ))
-  have hSm : AEStronglyMeasurable S volume := by
-    refine (Finset.stronglyMeasurable_fun_sum _ fun ℓ _ ↦ ?_).aestronglyMeasurable
-    exact (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk)
-      (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ ℓ ≠ 0))).comp_measurable
-        (measurable_const.prodMk (measurable_id.div_const _))
   -- The top cells partition the line.
-  set b : ℤ → ℝ := fun q ↦ a + q • L with hb
   rw [volume_eq_sum_restrict_Ico_add_zsmul a hL]
   refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun q ↦ ?_
   -- On one top cell, transfer the unit-interval block shift bound.
-  set φ : I → ℝ := fun s ↦ b q + L * (s : ℝ)
-  have hφe : MeasurableEmbedding φ := measurableEmbedding_unitInterval_add_mul (b q) hL
-  have hν := map_volume_unitInterval_add_mul (b := b q) hL
-  set C : ℝ≥0∞ := ENNReal.ofReal L⁻¹
-  have hg : MemLp (f ∘ φ) p volume := by
-    rw [← hφe.memLp_map_measure_iff, hν]
-    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
-  -- Norms on the cell are norms on the unit interval, up to the factor of the measure.
-  have htransport {g : ℝ → X} (hgm : AEStronglyMeasurable g volume) :
-      eLpNorm (g ∘ φ) p volume =
-        C ^ (1 / p).toReal * eLpNorm g p (volume.restrict (Ico (b q) (b q + L))) := by
-    rw [← hφe.eLpNorm_map_measure, hν, eLpNorm_smul_measure_of_ne_top hp_top _ _ hgm.restrict,
-      smul_eq_mul]
+  let φ : I → ℝ := fun s ↦ a + q • L + L * (s : ℝ)
+  have hg : MemLp (f ∘ φ) p volume := (memLp_comp_unitInterval_add_mul_iff hL).2 (hf.restrict _)
   -- The shift sum on the cell is the unit-interval block shift.
   have hshift : ∀ᵐ s : I ∂volume, (S ∘ φ) s = ∑ i : Fin N,
       ∑ J ∈ Finset.Ico (2 ^ i.val) (2 ^ (i.val + 1)), haarBlockGenerator d
@@ -240,27 +271,18 @@ theorem eLpNorm_sum_haarShiftGeneration_le
     filter_upwards [unitInterval.ae_coe_lt_one] with s hs
     rw [Fin.sum_univ_eq_sum_range (fun ℓ ↦ ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)),
       haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) s • haarCoeff (f ∘ φ) J) N]
-    refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-    have hshift : a / (L / 2 ^ ℓ) = b q / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
-      simp only [hb, zsmul_eq_mul]
-      push_cast
-      field_simp
-      ring
-    rw [hshift, haarShiftGeneration_add_intCast]
-    exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ hs
-      (hg.integrable hp)
-  have hblock := unitInterval.eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
+    exact sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
+      hk hL a q N hs (hg.integrable hp)
+  rw [← eLpNorm_comp_unitInterval_add_mul_le_mul_iff hL, eLpNorm_congr_ae hshift]
+  exact unitInterval.eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
     (τ := fun i ↦ 2 ^ i) (pow_right_monotone one_le_two) (by positivity)
     (r := d) (a := fun j ↦ c (j % 2 ^ d)) (fun j _ ↦ hc _ (Nat.mod_lt _ (by positivity)))
     hA hB hp hp_top hg
-  rw [← eLpNorm_congr_ae hshift, htransport hSm, htransport hf.aestronglyMeasurable,
-    mul_left_comm] at hblock
-  exact (ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)).1 hblock
 
 omit [CompleteSpace X] in
 /-- A generation of a random dyadic grid lies on the grid whose top cells are the cells of any
 coarser generation of the same grid. -/
-private theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
+theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
     {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (T : ℤ) (ℓ : ℕ) (x : ℝ) :
     randomHaarShiftGeneration k f r (T - ℓ) ω x =
       haarShiftGeneration k (fun y ↦ f ((2 : ℝ) ^ T * r / 2 ^ ℓ * y))
@@ -277,6 +299,24 @@ private theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → �
     field_simp
   rw [randomHaarShiftGeneration_def, hlen, hoff, haarShiftGeneration_add_intCast]
 
+omit [CompleteSpace X] in
+/-- Read a scale window from coarse to fine on the fixed grid of its top generation.
+With the upper cutoff fixed, the lower cutoff changes only the length of the partial sum. -/
+theorem sum_randomHaarShiftGeneration_eq_sum_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
+    {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (m n : ℤ) (x : ℝ) :
+    (∑ j ∈ Finset.Ico m n, randomHaarShiftGeneration k f r j ω x) =
+      ∑ ℓ ∈ Finset.range (n - m).toNat,
+        haarShiftGeneration k (fun y ↦ f ((2 : ℝ) ^ (n - 1) * r / 2 ^ ℓ * y))
+          (r * randomDyadicOffset ω (n - 1) / ((2 : ℝ) ^ (n - 1) * r / 2 ^ ℓ))
+          (x / ((2 : ℝ) ^ (n - 1) * r / 2 ^ ℓ)) := by
+  have hw : Finset.Ico m n = Finset.Ioc (n - 1 - ↑(n - m).toNat) (n - 1) := by
+    ext j
+    simp only [Finset.mem_Ico, Finset.mem_Ioc]
+    omega
+  rw [hw, Finset.sum_Ioc_sub_eq_sum_range]
+  exact Finset.sum_congr rfl fun ℓ _ ↦
+    randomHaarShiftGeneration_eq_haarShiftGeneration k f hr ω (n - 1) ℓ x
+
 /-- **Haar shifts on random dyadic grids of the line.** For every realization of the grid
 digits and every scale `r > 0`, a finite sum of consecutive generations of a Haar shift whose
 generator is a combination with coefficients of modulus at most one of the Haar steps of
@@ -289,26 +329,7 @@ theorem eLpNorm_sum_randomHaarShiftGeneration_le
     (hf : MemLp f p volume) {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (m n : ℤ) :
     eLpNorm (fun x ↦ ∑ j ∈ Finset.Ico m n, randomHaarShiftGeneration k f r j ω x) p volume ≤
       (A * B : ℝ≥0) * eLpNorm f p volume := by
-  have hre (x : ℝ) : ∑ j ∈ Finset.Ico m n, randomHaarShiftGeneration k f r j ω x =
-      ∑ ℓ ∈ Finset.range (n - m).toNat,
-        randomHaarShiftGeneration k f r (n - 1 - ℓ) ω x := by
-    refine Finset.sum_nbij' (fun j ↦ (n - 1 - j).toNat) (fun ℓ ↦ n - 1 - ℓ) ?_ ?_ ?_ ?_ ?_
-    · intro j hj
-      simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
-      omega
-    · intro ℓ hℓ
-      simp only [Finset.mem_Ico, Finset.mem_range] at hℓ ⊢
-      omega
-    · intro j hj
-      simp only [Finset.mem_Ico] at hj
-      omega
-    · intro ℓ _
-      simp
-    · intro j hj
-      simp only [Finset.mem_Ico] at hj
-      congr 1
-      omega
-  simp_rw [hre, randomHaarShiftGeneration_eq_haarShiftGeneration k f hr ω (n - 1)]
+  simp_rw [sum_randomHaarShiftGeneration_eq_sum_haarShiftGeneration k f hr ω m n]
   exact eLpNorm_sum_haarShiftGeneration_le hk hc hA hB hp hp_top hf (by positivity) _ _
 
 end Line

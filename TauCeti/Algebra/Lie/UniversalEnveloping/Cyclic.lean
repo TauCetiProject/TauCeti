@@ -126,12 +126,8 @@ theorem cyclicModule_ι_smul (x : L) (m : CyclicModule J) : (ι R x : U) • m =
 action of `U(L)` induced by the `L`-action, `TauCeti.UniversalEnvelopingAlgebra.representation`, is
 the scalar action of `U(L)` on the quotient `U(L) ⧸ J`. -/
 theorem representation_cyclicModule_apply (u : U) (m : CyclicModule J) :
-    representation R L (CyclicModule J) u m = u • m := by
-  induction u using induction_ι generalizing m with
-  | ι x => rw [representation_ι_apply, cyclicModule_ι_smul]
-  | algebraMap r => rw [AlgHom.commutes, Module.algebraMap_end_apply, algebraMap_smul]
-  | add u w hu hw => rw [map_add, LinearMap.add_apply, hu, hw, add_smul]
-  | mul u w hu hw => rw [map_mul, mul_apply_eq_comp, hw, hu, mul_smul]
+    representation R L (CyclicModule J) u m = u • m :=
+  representation_apply_eq_smul (cyclicModule_ι_smul J) u m
 
 /-- **The canonical projection** `U(L) → U(L) ⧸ J`, as a `U(L)`-linear map. -/
 noncomputable def cyclicMk : U →ₗ[U] CyclicModule J :=

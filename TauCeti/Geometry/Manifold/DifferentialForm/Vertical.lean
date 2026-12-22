@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -27,7 +28,9 @@ Coordinate expressions on `N × M` are read in product charts. The coordinate ex
 vertical form is that of the family member read in the chart of `M`, precomposed with the second
 projection (`TauCeti.inChartAt_verticalForm`). So a vertical form is `C^n` as soon as these
 coordinate expressions are jointly `C^n` in the chart coordinates of the parameter and the point
-(`TauCeti.contMDiffAt_verticalForm`, `TauCeti.isSmoothForm_verticalForm`). In particular a family
+(`TauCeti.contMDiffAt_verticalForm`, `TauCeti.isSmoothForm_verticalForm`), in particular as soon as
+the family is a jointly `C^n` section of the bundle of forms of `M`
+(`TauCeti.isSmoothForm_verticalForm_of_contMDiff`). A family
 of flat forms pulled back along a chart and cut off by a function supported in the chart domain is
 `C^n` as soon as the flat family is jointly `C^n`
 (`TauCeti.isSmoothForm_verticalForm_smul_mpullback_extChartAt`), the family version of
@@ -45,6 +48,8 @@ of flat forms pulled back along a chart and cut off by a function supported in t
   chart.
 * `TauCeti.contMDiffAt_verticalForm` and `TauCeti.isSmoothForm_verticalForm`: a vertical form is
   `C^n` where the coordinate expressions of the family are jointly `C^n`.
+* `TauCeti.isSmoothForm_verticalForm_of_contMDiff`: a vertical form is `C^n` if its family is a
+  jointly `C^n` section of the bundle of forms of `M`.
 * `TauCeti.contMDiffAt_verticalForm_mpullback_extChartAt` and
   `TauCeti.isSmoothForm_verticalForm_smul_mpullback_extChartAt`: the vertical form of a family of
   flat forms pulled back along a chart, and cut off by a function supported in the chart domain, is
@@ -149,6 +154,30 @@ theorem isSmoothForm_verticalForm {n : WithTop ℕ∞} [IsManifold I 1 M] [IsMan
       (range J ×ˢ range I) (extChartAt J z.1 z.1, extChartAt I z.2 z.2)) :
     IsSmoothForm (J.prod I) n (verticalForm J σ) :=
   (isSmoothForm_def _ _).mpr fun z ↦ contMDiffAt_verticalForm (mem_extChartAt_source z) (hσ z)
+
+/-- The vertical form of a family `σ` is, at `z`, the pullback of the member `σ z.1` along the
+projection `N × M → M`, whose derivative is the second projection of tangent vectors. -/
+theorem verticalForm_eq_mpullback_snd (σ : N → RoughForm I M F k) :
+    verticalForm J σ = fun z ↦ mpullback (J.prod I) I Prod.snd (σ z.1) z := by
+  ext z v
+  simp only [verticalForm_apply, mpullback_apply, mfderiv_snd]
+  -- The second projection of tangent vectors of `N × M` is the second component.
+  rfl
+
+/-- **A vertical form is smooth if its family is jointly smooth.** If the family `σ` is a jointly
+`C^n` section `(p, y) ↦ σ p y` of the bundle of `k`-forms of `M` over `N × M`, then its vertical
+form is a `C^n` form on `N × M`. -/
+theorem isSmoothForm_verticalForm_of_contMDiff {n : WithTop ℕ∞} [IsManifold I 1 M]
+    [IsManifold J 1 N] {σ : N → RoughForm I M F k}
+    (hσ : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (σ q.1 q.2))) :
+    IsSmoothForm (J.prod I) n (verticalForm J σ) := by
+  rw [verticalForm_eq_mpullback_snd, isSmoothForm_def]
+  -- The vertical form is the pullback of the family along the constant family of projections.
+  exact fun z ↦ ContMDiffAt.mpullback_form_family_of_family (f := fun _ ↦ Prod.snd) (g := id)
+    (hσ.comp ((contMDiff_fst.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt
+    (contMDiff_snd.comp contMDiff_snd).contMDiffAt contMDiffAt_id le_rfl
 
 /-- The vertical form of a family `K p` of flat forms pulled back along the chart at `x` is `C^n` at
 a point `z` over the chart domain if `K p`, for the point `p` of `N` with coordinate `X.1` in the
