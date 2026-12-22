@@ -39,9 +39,9 @@ structure.
   proper, for the opposite classes of morphisms.
 * Properness passes to the categories `Over S` and `Under S` with the classes of morphisms of
   `Mathlib.AlgebraicTopology.ModelCategory.Over`. Pushouts in `Under S` and pullbacks in `Over S`
-  are computed in `C`; pushouts in `Over S` and pullbacks in `Under S` are computed in `C` when
-  the pushouts of weak equivalences along cofibrations, respectively the pullbacks of weak
-  equivalences along fibrations, exist in `C`, which is the case in a model category.
+  are computed in `C`. The pushouts in `Over S` of weak equivalences along cofibrations, and the
+  pullbacks in `Under S` of weak equivalences along fibrations, are computed in `C` when these
+  exist in `C`, which is the case in a model category.
 
 ## References
 
