@@ -195,6 +195,21 @@ theorem X_mul_eq_recurrence (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal
   refine ⟨?_, X_mul_eq hμ hp (n + 1)⟩
   simpa using X_mul_eq hμ hp 0
 
+/-- The recurrence `x p_0 = a_0 p_1 + b_0 p_0` at a point. -/
+theorem eval_mul_eq_recurrence_zero (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) (x : ℝ) :
+    x * (p 0).eval x = recA p 0 * (p 1).eval x + recB μ p 0 * (p 0).eval x := by
+  simpa only [eval_mul, eval_X, eval_add, eval_C] using
+    congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
+
+/-- The recurrence `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n` at a point. -/
+theorem eval_mul_eq_recurrence_succ (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) (n : ℕ) (x : ℝ) :
+    x * (p (n + 1)).eval x = recA p (n + 1) * (p (n + 2)).eval x +
+      recB μ p (n + 1) * (p (n + 1)).eval x + recC μ p (n + 1) * (p n).eval x := by
+  simpa only [eval_mul, eval_X, eval_add, eval_C] using
+    congrArg (eval x) (X_mul_eq_recurrence hμ hp n).2
+
 /-- The coefficient of `x^k` in the recurrence. -/
 private theorem coeff_X_mul_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
     (n k : ℕ) :

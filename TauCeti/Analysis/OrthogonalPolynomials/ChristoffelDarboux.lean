@@ -141,13 +141,11 @@ private theorem sub_mul_cdKernel_eq_recA (hμ : IsOrthogonalityMeasure μ) (hp :
     rw [hc]
     cases k with
     | zero =>
-      have e := congrArg (eval z) (X_mul_eq_recurrence hμ hp 0).1
-      simp only [eval_mul, eval_add, eval_C, eval_X] at e
+      have e := eval_mul_eq_recurrence_zero hμ hp z
       rw [recC_zero]
       linear_combination (-(normSq μ p 0)⁻¹) * e
     | succ k =>
-      have e := congrArg (eval z) (X_mul_eq_recurrence hμ hp k).2
-      simp only [eval_mul, eval_add, eval_C, eval_X] at e
+      have e := eval_mul_eq_recurrence_succ hμ hp k z
       rw [Nat.add_sub_cancel]
       linear_combination (-(normSq μ p (k + 1))⁻¹) * e
   have h := christoffelDarboux_of_recurrence (fun k z ↦ (p k).eval z)

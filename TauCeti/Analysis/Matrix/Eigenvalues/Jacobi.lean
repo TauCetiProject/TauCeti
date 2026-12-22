@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.Analysis.Matrix.SymmetrizeJacobi
 
 /-!
 # Simple eigenvalues of Jacobi matrices
@@ -66,6 +67,22 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
       Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
   simpa using LinearMap.finrank_le_finrank_of_injective hf
 
+/-- The Jacobi matrix with diagonal `α_k` and off-diagonal entries `√β_k` is Hermitian. -/
+theorem isHermitian_jacobiMatrix_sqrt_beta (α β : ℕ → ℝ) (n : ℕ) :
+    (jacobiMatrix (fun i ↦ √(β (i + 1))) α (fun i ↦ √(β i)) n).IsHermitian := by
+  apply Matrix.isHermitian_iff_isSymm.2
+  simpa only [one_mul] using isSymm_jacobiMatrix_sqrt_mul (fun _ ↦ 1) α β n
+
+/-- The characteristic polynomial of the symmetric Jacobi matrix is the monic recurrence
+polynomial when the coefficients `β_k` used in the recurrence are nonnegative. -/
+theorem charpoly_jacobiMatrix_sqrt_beta (α β : ℕ → ℝ) {n : ℕ}
+    (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) :
+    (jacobiMatrix (fun i ↦ √(β (i + 1))) α (fun i ↦ √(β i)) n).charpoly =
+      monicThreeTerm α β n := by
+  rw [charpoly_jacobiMatrix]
+  refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
+  rw [Nat.sub_add_cancel hk, Real.mul_self_sqrt (hβ k hk hkn)]
+
 end TauCeti
 
 namespace Matrix.IsHermitian
@@ -104,16 +121,8 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
   cases n with
   | zero => exact ⟨Fin.elim0, fun i ↦ i.elim0, by simp⟩
   | succ n =>
-  set s : ℕ → ℝ := fun k ↦ √(β (k + 1)) with hs
-  set t : ℕ → ℝ := fun k ↦ √(β k) with ht
-  have hJ : (jacobiMatrix s α t (n + 1)).IsHermitian :=
-    Matrix.isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by
-      simp [hs, ht, Nat.sub_add_cancel hk])
-  have hcp : monicThreeTerm α β (n + 1) = (jacobiMatrix s α t (n + 1)).charpoly := by
-    rw [charpoly_jacobiMatrix]
-    refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
-    simp only [hs, ht, Nat.sub_add_cancel hk]
-    exact (Real.mul_self_sqrt (hβ k hk hkn).le).symm
+  have hJ := isHermitian_jacobiMatrix_sqrt_beta α β (n + 1)
+  have hcp := charpoly_jacobiMatrix_sqrt_beta α β (n := n + 1) fun k hk hkn ↦ (hβ k hk hkn).le
   have hanti := hJ.eigenvalues₀_strictAnti_of_jacobiMatrix fun i hi ↦
     (Real.sqrt_pos.2 (hβ (i + 1) (by omega) (by omega))).ne'
   -- Reverse the decreasing enumeration `eigenvalues₀`, indexed by `Fin (card (Fin (n + 1)))`.
@@ -121,7 +130,7 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
     Fin.revPerm.trans (finCongr (Fintype.card_fin _).symm)
   refine ⟨hJ.eigenvalues₀ ∘ σ, fun i j hij ↦ hanti ?_, ?_⟩
   · simpa [σ, Fin.lt_def] using Fin.rev_lt_rev.2 hij
-  · rw [hcp, hJ.charpoly_eq_prod_eigenvalues₀]
+  · rw [← hcp, hJ.charpoly_eq_prod_eigenvalues₀]
     exact (Fintype.prod_equiv σ _ _ fun i ↦ by simp).symm
 
 end Polynomial

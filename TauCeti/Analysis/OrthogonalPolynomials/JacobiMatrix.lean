@@ -5,9 +5,10 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # The Jacobi matrix of a measure and the zeros as eigenvalues
@@ -38,14 +39,10 @@ Jacobi matrix `J_n = jacobiMatrix a b c n` has `b_i` on the diagonal, `a_i` at `
   `J_n`, with eigenvector `(p_0(x), …, p_{n-1}(x))`.
 * `jacobiMatrix_orthonormal`: the Jacobi matrix of the orthonormal system has diagonal `α_k` and
   off-diagonal entries `√β_k`.
-* `isSymm_jacobiMatrix_sqrt_beta`, `isHermitian_jacobiMatrix_sqrt_beta`: this matrix is symmetric,
-  for every measure.
 * `IsOrthogonalityMeasure.charpoly_jacobiMatrix_sqrt_beta`: its characteristic polynomial is
   `monic μ n`.
 * `IsOrthogonalityMeasure.roots_monic_eq_eigenvalues`: the roots of `monic μ n` are the
   eigenvalues of the symmetric Jacobi matrix, with multiplicity.
-* `IsOrthogonalityMeasure.roots_monic_eq_eigenvalues₀`: the same with the decreasing enumeration
-  `Matrix.IsHermitian.eigenvalues₀`.
 * `IsOrthogonalityMeasure.zeros_eq_eigenvalues₀`: `zeros μ n i` is the `i`-th smallest
   eigenvalue.
 
@@ -72,18 +69,6 @@ namespace TauCeti.OrthogonalPolynomials
 variable {μ : Measure ℝ} {p : ℕ → ℝ[X]}
 
 /-! ## The symmetric Jacobi matrix of a measure -/
-
-/-- The Jacobi matrix with diagonal `α_k` and off-diagonal entries `√β_k` is symmetric, for every
-measure `μ`. -/
-theorem isSymm_jacobiMatrix_sqrt_beta (μ : Measure ℝ) (n : ℕ) :
-    (jacobiMatrix (fun i ↦ √(beta μ (i + 1))) (alpha μ) (fun i ↦ √(beta μ i)) n).IsSymm :=
-  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
-
-/-- The Jacobi matrix with diagonal `α_k` and off-diagonal entries `√β_k` is Hermitian, for every
-measure `μ`. -/
-theorem isHermitian_jacobiMatrix_sqrt_beta (μ : Measure ℝ) (n : ℕ) :
-    (jacobiMatrix (fun i ↦ √(beta μ (i + 1))) (alpha μ) (fun i ↦ √(beta μ i)) n).IsHermitian :=
-  Matrix.isHermitian_iff_isSymm.2 (isSymm_jacobiMatrix_sqrt_beta μ n)
 
 /-- **The Jacobi matrix of the orthonormal system** (Gautschi, Definition 1.30). For every
 measure, the Jacobi matrix of the coefficients of the second form of the recurrence
@@ -136,19 +121,6 @@ theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix (hp : IsOrthogonal μ p) (n 
       (C (recA p n) * C (recC μ p (n + 1)) * M n - (X - C (recB μ p (n + 1))) * M (n + 1)) *
         hk (n + 1) + C (recC μ p (n + 1)) * M n * hk n
 
-/-- The recurrence `x p_0 = a_0 p_1 + b_0 p_0` at a point. -/
-private theorem eval_mul_eq_recurrence_zero (hp : IsOrthogonal μ p) (x : ℝ) :
-    x * (p 0).eval x = recA p 0 * (p 1).eval x + recB μ p 0 * (p 0).eval x := by
-  simpa only [eval_mul, eval_X, eval_add, eval_C] using
-    congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-
-/-- The recurrence `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n` at a point. -/
-private theorem eval_mul_eq_recurrence_succ (hp : IsOrthogonal μ p) (n : ℕ) (x : ℝ) :
-    x * (p (n + 1)).eval x = recA p (n + 1) * (p (n + 2)).eval x +
-      recB μ p (n + 1) * (p (n + 1)).eval x + recC μ p (n + 1) * (p n).eval x := by
-  simpa only [eval_mul, eval_X, eval_add, eval_C] using
-    congrArg (eval x) (X_mul_eq_recurrence hμ hp n).2
-
 /-- **The truncated eigenvector relation** (Gautschi, (1.3.18); DLMF 18.2.11_9). For an
 orthogonal system `p` of an orthogonality measure and `v(x) = (p_0(x), …, p_n(x))`,
 `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`, where `J_{n+1}` is the Jacobi matrix of the
@@ -180,29 +152,20 @@ characteristic polynomial `monic μ n`. -/
 theorem charpoly_jacobiMatrix_sqrt_beta (n : ℕ) :
     (jacobiMatrix (fun i ↦ √(beta μ (i + 1))) (alpha μ) (fun i ↦ √(beta μ i)) n).charpoly =
       monic μ n := by
-  rw [charpoly_jacobiMatrix, monic_eq_monicThreeTerm hμ]
-  refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk _ ↦ ?_
+  rw [monic_eq_monicThreeTerm hμ]
+  refine TauCeti.charpoly_jacobiMatrix_sqrt_beta _ _ fun k hk _ ↦ ?_
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
-  rw [Nat.add_sub_cancel, Real.mul_self_sqrt (beta_pos hμ k).le]
+  exact (beta_pos hμ k).le
 
 /-- **The zeros are the eigenvalues** (Gautschi, Theorem 1.31; DLMF 18.2.18). For an
 orthogonality measure, the multiset of roots of `monic μ n` is the multiset of eigenvalues of the
 symmetric Jacobi matrix with diagonal `α_k` and off-diagonal entries `√β_k`. -/
 theorem roots_monic_eq_eigenvalues (n : ℕ) :
     (monic μ n).roots =
-      Finset.univ.val.map (isHermitian_jacobiMatrix_sqrt_beta μ n).eigenvalues := by
+      Finset.univ.val.map
+        (isHermitian_jacobiMatrix_sqrt_beta (alpha μ) (beta μ) n).eigenvalues := by
   rw [← hμ.charpoly_jacobiMatrix_sqrt_beta,
-    (isHermitian_jacobiMatrix_sqrt_beta μ n).roots_charpoly_eq_eigenvalues,
-    RCLike.ofReal_real_eq_id, Function.id_comp]
-
-/-- The multiset of roots of `monic μ n` is the multiset of the eigenvalues of the symmetric Jacobi
-matrix with diagonal `α_k` and off-diagonal entries `√β_k`, in the decreasing enumeration
-`Matrix.IsHermitian.eigenvalues₀`, for an orthogonality measure. -/
-theorem roots_monic_eq_eigenvalues₀ (n : ℕ) :
-    (monic μ n).roots =
-      Finset.univ.val.map (isHermitian_jacobiMatrix_sqrt_beta μ n).eigenvalues₀ := by
-  rw [← hμ.charpoly_jacobiMatrix_sqrt_beta,
-    (isHermitian_jacobiMatrix_sqrt_beta μ n).roots_charpoly_eq_eigenvalues₀,
+    (isHermitian_jacobiMatrix_sqrt_beta (alpha μ) (beta μ) n).roots_charpoly_eq_eigenvalues,
     RCLike.ofReal_real_eq_id, Function.id_comp]
 
 /-- **The zeros in increasing order are the eigenvalues in increasing order** (Gautschi,
@@ -211,23 +174,17 @@ Theorem 1.31). For an orthogonality measure, `zeros μ n i`, the `i`-th smallest
 and off-diagonal entries `√β_k`: Mathlib's `Matrix.IsHermitian.eigenvalues₀` lists the eigenvalues
 in decreasing order, so this is its entry at the reversed index. -/
 theorem zeros_eq_eigenvalues₀ (n : ℕ) (i : Fin n) :
-    zeros μ n i = (isHermitian_jacobiMatrix_sqrt_beta μ n).eigenvalues₀
+    zeros μ n i = (isHermitian_jacobiMatrix_sqrt_beta (alpha μ) (beta μ) n).eigenvalues₀
       (Fin.cast (Fintype.card_fin n).symm i.rev) := by
-  set hJ := isHermitian_jacobiMatrix_sqrt_beta μ n
-  have hroots := hμ.roots_monic_eq_eigenvalues₀ n
-  set g : Fin n → ℝ := fun i ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm i.rev)
-  have hinj : Function.Injective hJ.eigenvalues₀ :=
-    Fintype.nodup_map_univ_iff_injective.1 (hroots ▸ hμ.nodup_roots_monic n)
-  have hg : StrictMono g := fun i j hij ↦
-    (hJ.eigenvalues₀_antitone (Fin.cast_le_cast _ |>.2 (Fin.rev_le_rev.2 hij.le))).lt_of_ne
-      (hinj.ne (by simpa using hij.ne))
-  -- both enumerations are increasing with the same range, the set of roots of `monic μ n`
-  refine congrFun ((hμ.zeros_strictMono n).range_inj_of_wellFoundedLT hg |>.1 ?_) i
-  ext x
-  rw [Set.mem_range, ← mem_roots_monic_iff hμ, hroots, Multiset.mem_map]
-  simp only [Finset.mem_val, Finset.mem_univ, true_and, Set.mem_range, g]
-  exact ⟨fun ⟨j, hj⟩ ↦ ⟨(Fin.cast (Fintype.card_fin n) j).rev, by simpa using hj⟩,
-    fun ⟨j, hj⟩ ↦ ⟨_, hj⟩⟩
+  let σ := (finCongr (Fintype.card_fin n)).trans Fin.revPerm
+  have hanti : Antitone (zeros μ n ∘ σ) := fun _ _ h ↦
+    (hμ.zeros_strictMono n).monotone
+      (Fin.rev_le_rev.2 ((Fin.cast_le_cast (Fintype.card_fin n)).2 h))
+  have hJ := isHermitian_jacobiMatrix_sqrt_beta (alpha μ) (beta μ) n
+  rw [hJ.eigenvalues₀_eq_of_charpoly_eq hanti]
+  · simp [σ]
+  · rw [hμ.charpoly_jacobiMatrix_sqrt_beta, hμ.monic_eq_prod_zeros]
+    exact (Fintype.prod_equiv σ _ _ fun j ↦ by simp).symm
 
 end IsOrthogonalityMeasure
 
