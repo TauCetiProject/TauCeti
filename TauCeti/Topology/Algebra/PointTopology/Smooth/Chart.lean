@@ -12,9 +12,9 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
 public import TauCeti.Topology.Algebra.PointTopology.Localization
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Implicit
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
+import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 

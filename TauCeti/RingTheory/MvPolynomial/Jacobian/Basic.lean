@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!

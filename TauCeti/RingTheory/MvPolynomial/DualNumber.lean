@@ -8,13 +8,13 @@ module
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 
 /-!
 # Evaluating multivariate polynomials at dual numbers
 
-The square-zero evaluation formula in `TauCeti.Algebra.MvPolynomial.PDeriv` specializes
+The square-zero evaluation formula in `TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt` specializes
 to dual numbers `A[ε]` over a commutative `R`-algebra `A`, where `ε² = 0`. At an
 infinitesimal point `ε x` with `x : σ → A`, a polynomial `p` over `R` has value `p(0) + ε ℓ(x)`,
 where `ℓ` is its homogeneous component of degree one. If `p(0) = 0`, a direction `x` is tangent
