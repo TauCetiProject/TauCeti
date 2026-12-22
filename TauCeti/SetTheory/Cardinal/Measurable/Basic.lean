@@ -97,6 +97,7 @@ theorem Cardinal.IsMeasurable.aleph0_lt (h : κ.IsMeasurable) : ℵ₀ < κ :=
   h.1
 
 /-- `ℵ₀` is not measurable: the definition requires uncountability. -/
+@[simp]
 theorem Cardinal.not_isMeasurable_aleph0 : ¬ (ℵ₀ : Cardinal.{u}).IsMeasurable :=
   fun h ↦ h.aleph0_lt.false
 
@@ -126,6 +127,7 @@ theorem Cardinal.IsMeasurable.isInaccessible (h : κ.IsMeasurable) : κ.IsInacce
 
 /-- No cardinal of the form `2 ^ μ` is measurable, as it is not a strong limit. In particular
 `2 ^ ℵ₀` is not measurable. -/
+@[simp]
 theorem Cardinal.not_isMeasurable_two_power (μ : Cardinal.{u}) :
     ¬ (2 ^ μ : Cardinal).IsMeasurable :=
   fun h ↦ (h.isStrongLimit.isStrongPrelimit (cantor μ)).false
