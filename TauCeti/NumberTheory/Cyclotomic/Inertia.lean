@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
-import TauCeti.RingTheory.Valuation.Ramification.Group
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
 # The cyclotomic character on inertia groups of Galois groups
@@ -18,16 +18,15 @@ Let `L/K` be an extension of fields and `A` a valuation subring of `L`. Mathlib'
 of `A` in `Gal(L/K)` (`ValuationSubring.inertiaSubgroup`, a subgroup of the decomposition
 subgroup) and Tau Ceti's inertia group of `A` for the action of `Gal(L/K)` on `L`
 (`ValuationSubring.inertiaGroup`, the Frobenius elements for `q = 1`) are the same subgroup of
-`Gal(L/K)`. So the triviality of the cyclotomic characters on the inertia groups at places prime
-to `ℓ` (`ValuationSubring.cyclotomicCharacter_eq_one_of_mem_inertiaGroup`) holds on Mathlib's
-inertia subgroups, on the tame generators of inertia, and, for a number field `E` and a field `Ω`
+`Gal(L/K)` (`ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup`). So the triviality
+of the cyclotomic characters on the inertia groups at places prime to `ℓ`
+(`ValuationSubring.cyclotomicCharacter_eq_one_of_mem_inertiaGroup`) holds on Mathlib's inertia
+subgroups, on the tame generators of inertia, and, for a number field `E` and a field `Ω`
 containing `E`, on the inertia `inertiaAbove E Ω T` above a set `T` of finite places of `E` not
 above `ℓ`.
 
 ## Main results
 
-* `ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup`: Tau Ceti's inertia group of
-  `A` in `Gal(L/K)` is the image of Mathlib's inertia subgroup.
 * `ValuationSubring.cyclotomicCharacter_eq_one_of_mem_map_inertiaSubgroup`,
   `ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_map_inertiaSubgroup`: the `ℓ`-adic and
   the mod `N` cyclotomic characters are trivial on Mathlib's inertia subgroup of `A` when `ℓ`, or
@@ -45,7 +44,9 @@ The last two statements are adapted from `New.Selmer.cyclotomicChar_eq_one_of_me
 (`src/New/Congruences/FirstOrder/EvenClasses.lean`), in the folder `grh` of
 leanprover-community/riemann-hypothesis at bc0e48a9c6. Here they are stated for any field `Ω`
 containing `E` and Mathlib's inertia subgroups, and are proved through the comparison of the two
-inertia groups, which is new.
+inertia groups. For the inertia groups of primes of the integral closure of `𝓞 F` in `F^alg`,
+`TauCeti.GaloisRep.inertiaGroup_le_ker_localModularCyclotomicCharacter` gives the mod `N` form by
+the ramification of cyclotomic fields instead.
 -/
 
 public section
@@ -57,21 +58,7 @@ namespace ValuationSubring
 
 section Comparison
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L)
-
-/-- **The two inertia groups of a valuation subring agree.** The inertia group of `A` for the
-action of `Gal(L/K)` on `L`, made of the elements of the decomposition group acting trivially on
-the residue field, is the image in `Gal(L/K)` of Mathlib's inertia subgroup of `A`. -/
-theorem inertiaGroup_algEquiv_eq_map_inertiaSubgroup :
-    A.inertiaGroup (L ≃ₐ[K] L) = (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype := by
-  ext σ
-  rw [mem_inertiaGroup_iff, isFrob_iff, mem_map_inertiaSubgroup_iff]
-  -- both decomposition groups are the stabilizer of `A`
-  refine and_congr ?_ (forall₂_congr fun x _ ↦ ?_)
-  · rw [mem_decompositionGroup_iff, MulAction.mem_stabilizer_iff]
-  · rw [pow_one, AlgEquiv.smul_def]
-
-variable {A} {σ : L ≃ₐ[K] L}
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] {A : ValuationSubring L} {σ : L ≃ₐ[K] L}
 
 /-- **The `ℓ`-adic cyclotomic character is trivial on Mathlib's inertia subgroup** of `A` when the
 prime `ℓ` is a unit at `A`. -/

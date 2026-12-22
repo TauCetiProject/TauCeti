@@ -158,32 +158,24 @@ theorem tateTwistChar_algAutCongr {c : Ω ≃+* Ω} {τ : E ≃+* E}
   rw [tateTwistChar_apply, tateTwistChar_apply, cyclotomicCharacter_algAutCongr]
 
 /-- **The Tate twists act locally constantly**: for `y ∈ (O/ℓ^ν)(−e)`, the map
-`g ↦ cyc(g)^{−e} • y` is locally constant on `Gal(Ω/E)`. As `ℓ^ν` kills `y`, it depends only on
-`cyc(g)^{−e}` modulo `ℓ^ν`, and `cyc` is continuous (`cyclotomicCharacter.continuous`). -/
+`g ↦ cyc(g)^{−e} • y` is locally constant on `Gal(Ω/E)`. As `ℓ^ν` kills `y`, `cyc(g)^{−e}` acts
+as its approximation modulo `ℓ^ν` (`PadicInt.smul_eq_appr_nsmul`), which is locally constant in
+`g` as `cyc` is continuous (`cyclotomicCharacter.continuous`). -/
 theorem isLocallyConstant_tateTwistChar_smul {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
     (e : ℕ) (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
     IsLocallyConstant fun g : Ω ≃ₐ[E] Ω ↦ tateTwistChar ℓ E Ω O e g • y := by
   have hkill : (ℓ : ℤ_[ℓ]) ^ ν • y = 0 :=
     Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) y
-  -- `a • y` only depends on `a` modulo `ℓ ^ ν`
-  have hmod (a : ℤ_[ℓ]) : a • y = ((PadicInt.toZModPow ν a).val : ℤ_[ℓ]) • y := by
-    have h : a - ((PadicInt.toZModPow ν a).val : ℤ_[ℓ]) ∈
-        RingHom.ker (PadicInt.toZModPow (p := ℓ) ν) := by
-      rw [RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val, sub_self]
-    rw [PadicInt.ker_toZModPow, Ideal.mem_span_singleton'] at h
-    obtain ⟨b, hb⟩ := h
-    rw [← sub_eq_zero, ← sub_smul, ← hb, mul_smul, hkill, smul_zero]
-  have hcont : Continuous fun g : Ω ≃ₐ[E] Ω ↦
-      PadicInt.toZModPow (p := ℓ) ν ↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) :=
-    (PadicInt.continuous_toZModPow ν).comp
-      (Units.continuous_val.comp (((cyclotomicCharacter.continuous ℓ E Ω).inv).pow e))
+  -- `a • y` is `a.appr ν • y`, and `appr ν` is locally constant on `ℤ_[ℓ]`
   have heq : (fun g : Ω ≃ₐ[E] Ω ↦ tateTwistChar ℓ E Ω O e g • y) =
-      (fun k : ZMod (ℓ ^ ν) ↦ (k.val : ℤ_[ℓ]) • y) ∘ fun g : Ω ≃ₐ[E] Ω ↦
-        PadicInt.toZModPow (p := ℓ) ν ↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) := by
+      (fun n : ℕ ↦ n • y) ∘ fun g : Ω ≃ₐ[E] Ω ↦
+        (↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) : ℤ_[ℓ]).appr ν := by
     funext g
-    rw [Function.comp_apply, tateTwistChar_apply, algebraMap_smul, hmod]
+    rw [Function.comp_apply, tateTwistChar_apply, algebraMap_smul,
+      PadicInt.smul_eq_appr_nsmul _ hkill]
   rw [heq]
-  exact ((IsLocallyConstant.iff_continuous _).mpr hcont).comp _
+  exact ((IsLocallyConstant.iff_continuous _).mpr ((PadicInt.continuous_appr ν).comp
+    (Units.continuous_val.comp ((cyclotomicCharacter.continuous ℓ E Ω).inv.pow e)))).comp _
 
 end TateTwist
 
