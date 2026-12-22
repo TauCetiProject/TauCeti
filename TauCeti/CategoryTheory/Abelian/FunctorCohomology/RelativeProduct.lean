@@ -141,9 +141,9 @@ lemma relFreeProdToTensor_app_of {V X : C ⥤ Type w} (U : Subfunctor V) (W : Su
 end Subfunctor
 
 /-- Relative free abelian functors `ℤ[V] / ℤ[V']`, the cokernels of `ℤ[u]` for `u : V' ⟶ V`, have
-flat values: on each object the quotient of `ℤ[V(c)]` by the image of `ℤ[V'(c)]` is torsion-free
-(`FreeAddCommGroup.isTorsionFree_quotient_range_map`). For a subfunctor `U` of `V`, this applies
-to `ℤ[V] / ℤ[U]` with `u = U.ι`. -/
+flat values: on each object the quotient of `ℤ[V(c)]` by the image of `ℤ[V'(c)]` has unique
+division, so it is torsion-free (`FreeAddCommGroup.hasUniqueDiv_quotient_range_map`). For a
+subfunctor `U` of `V`, this applies to `ℤ[V] / ℤ[U]` with `u = U.ι`. -/
 instance Functor.hasFlatValues_cokernel_whiskerRight_free {V' V : C ⥤ Type w} (u : V' ⟶ V) :
     (cokernel (Functor.whiskerRight u AddCommGrpCat.free)).HasFlatValues := by
   refine ⟨fun c ↦ ?_⟩
@@ -152,16 +152,14 @@ instance Functor.hasFlatValues_cokernel_whiskerRight_free {V' V : C ⥤ Type w} 
     FreeAddCommGroup.lift_ext _ _ fun x ↦ AddCommGrpCat.whiskerRight_free_app_of u c x
   let e := PreservesCokernel.iso ((evaluation C AddCommGrpCat.{w}).obj c) φ ≪≫
     AddCommGrpCat.cokernelIsoQuotient (φ.app c)
-  have h := FreeAddCommGroup.isTorsionFree_quotient_range_map (u.app c)
+  have h := FreeAddCommGroup.hasUniqueDiv_quotient_range_map (u.app c)
   rw [← hφ] at h
   -- The carrier of `AddCommGrpCat.of G` is `G`.
-  have : Module.IsTorsionFree ℤ
+  have : HasUniqueDiv
       (AddCommGrpCat.of (((V ⋙ AddCommGrpCat.free).obj c) ⧸ (φ.app c).hom.range)) := h
-  have : Module.IsTorsionFree ℤ ((cokernel φ).obj c) :=
+  have : HasUniqueDiv ((cokernel φ).obj c) :=
     -- `e` starts at the value at `c` of `cokernel φ`.
-    Function.Injective.moduleIsTorsionFree e.hom
-      ((AddCommGrpCat.mono_iff_injective e.hom).1 inferInstance)
-      fun r x ↦ _root_.map_zsmul e.hom.hom r x
+    ((AddCommGrpCat.mono_iff_injective e.hom).1 inferInstance).hasUniqueDiv e.hom.hom
   infer_instance
 
 end CategoryTheory

@@ -26,8 +26,9 @@ directions, by `FreeCommGroup.freeCommGroupEquivMultiplicative` and by the inver
 * `FreeAddCommGroup.instHasUniqueDiv`: a free abelian group has unique division.
 * `FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul`: the two identifications of
   `FreeCommGroup α` with `FreeAddCommGroup α` agree.
-* `FreeAddCommGroup.isTorsionFree_quotient_range_map`: for a map `g : α → β`, the quotient of
-  `FreeAddCommGroup β` by the image of `FreeAddCommGroup α` is torsion-free.
+* `FreeAddCommGroup.hasUniqueDiv_quotient_range_map`: for a map `g : α → β`, the quotient of
+  `FreeAddCommGroup β` by the image of `FreeAddCommGroup α` has unique division, so it is
+  torsion-free.
 -/
 
 public section
@@ -65,11 +66,11 @@ theorem equivFinsupp_of {ι : Type*} (i : ι) :
 
 end FreeCommGroup
 
-/-- For a map `g : α → β`, the quotient of `ℤ[β]` by the image of `ℤ[α]` is torsion-free: it
-embeds into `ℤ[β]` by sending the generators of points outside the range of `g` to themselves and
-the others to zero. -/
-instance FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : α → β) :
-    Module.IsTorsionFree ℤ (FreeAddCommGroup β ⧸ (FreeAddCommGroup.map g).range) := by
+/-- For a map `g : α → β`, the quotient of `ℤ[β]` by the image of `ℤ[α]` has unique division,
+so it is torsion-free: it embeds into `ℤ[β]` by sending the generators of points outside the range
+of `g` to themselves and the others to zero. -/
+instance FreeAddCommGroup.hasUniqueDiv_quotient_range_map {α β : Type*} (g : α → β) :
+    HasUniqueDiv (FreeAddCommGroup β ⧸ (FreeAddCommGroup.map g).range) := by
   classical
   let R := (FreeAddCommGroup.map g).range
   let p : FreeAddCommGroup β →+ FreeAddCommGroup β :=
@@ -100,4 +101,4 @@ instance FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : 
     refine (QuotientAddGroup.eq_zero_iff z).2 ?_
     have hz : p z = 0 := by simpa [s, QuotientAddGroup.lift_mk] using hx
     simpa [s, hz] using hsub z
-  exact hs.moduleIsTorsionFree s (fun r x ↦ map_zsmul s r x)
+  exact hs.hasUniqueDiv s
