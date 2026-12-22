@@ -142,9 +142,7 @@ theorem massMeasure_massRestrict_integrationCurrent_comp_extDerivCLM_eq_variatio
     massMeasure (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
       TauCeti.variationMeasure volume Ω (A.indicator 1) := by
-  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
-    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
   rw [← o.weightedIntegrationCurrent_indicator_one hA]
-  exact o.massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure hAi
+  exact o.massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure _
 
 end Orientation
