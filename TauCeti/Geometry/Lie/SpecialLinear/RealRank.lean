@@ -20,10 +20,11 @@ the real rank of `SL_{r+1}(ℝ)` is `r`. In particular `SL_{r+1}(ℝ)` has highe
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.isSemisimple_leftInvariantDerivation`: the Lie algebra of `SL_n(ℝ)` is
-  semisimple.
-* `Matrix.SpecialLinearGroup.groupRealRank_eq`: the real rank of `SL_{r+1}(ℝ)` is `r`.
-* `Matrix.SpecialLinearGroup.isHigherRank_iff`: `SL_{r+1}(ℝ)` has higher rank exactly when `2 ≤ r`.
+* `TauCeti.Lie.isSemisimple_leftInvariantDerivation_specialLinearGroup`: the Lie algebra of
+  `SL_n(ℝ)` is semisimple.
+* `TauCeti.Lie.groupRealRank_specialLinearGroup`: the real rank of `SL_{r+1}(ℝ)` is `r`.
+* `TauCeti.Lie.isHigherRank_specialLinearGroup_iff`: `SL_{r+1}(ℝ)` has higher rank exactly when
+  `2 ≤ r`.
 
 ## References
 
@@ -32,10 +33,11 @@ the real rank of `SL_{r+1}(ℝ)` is `r`. In particular `SL_{r+1}(ℝ)` has highe
 
 public section
 
-open LieAlgebra LieAlgebra.SpecialLinear TauCeti TauCeti.Lie
+open LieAlgebra LieAlgebra.SpecialLinear Matrix
+open Matrix.SpecialLinearGroup (Model realLieAlgebraLieEquiv)
 open scoped ContDiff Manifold Matrix.Norms.Operator
 
-namespace Matrix.SpecialLinearGroup
+namespace TauCeti.Lie
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -44,32 +46,24 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 variable (n : Type*) [Fintype n] [DecidableEq n]
 
-/-- The Lie algebra of `SL_n(ℝ)` is `𝔰𝔩_n(ℝ)`, without the restriction of scalars that
-`Matrix.SpecialLinearGroup.lieAlgebraLieEquiv` needs over a general `RCLike` field. -/
-private noncomputable def realLieEquiv :
-    LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ) ≃ₗ⁅ℝ⁆ sl n ℝ :=
-  (lieAlgebraLieEquiv n ℝ).trans
-    ((LieEquiv.ofInjective _ ((sl n ℝ).restrictScalarsIncl_injective ℝ)).trans
-      (LieEquiv.ofEq _ _ <| congrArg _ <| LieSubalgebra.ext _ _ fun x ↦
-        (sl n ℝ).mem_range_restrictScalarsIncl ℝ x))
-
 /-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
-instance isSemisimple_leftInvariantDerivation :
+instance isSemisimple_leftInvariantDerivation_specialLinearGroup :
     IsSemisimple ℝ (LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :=
   have : IsKilling ℝ (sl n ℝ) :=
     (isCartanInvolution_cartanInvolution (n := n) (K := ℝ)).isKilling
-  have := (realLieEquiv n).symm.isKilling
+  have := (realLieAlgebraLieEquiv n).symm.isKilling
   inferInstance
 
 /-- **The real rank of `SL_{r+1}(ℝ)` is `r`.** -/
 @[simp]
-theorem groupRealRank_eq (r : ℕ) :
-    groupRealRank 𝓘(ℝ, Model (Fin (r + 1)) ℝ) (SpecialLinearGroup (Fin (r + 1)) ℝ) = r :=
-  (realRank_congr (realLieEquiv _)).trans (realRank_sl r)
+theorem groupRealRank_specialLinearGroup (r : ℕ) :
+    groupRealRank 𝓘(ℝ, Model (Fin (r + 1)) ℝ) (SpecialLinearGroup (Fin (r + 1)) ℝ) = r := by
+  rw [groupRealRank_def, realRank_congr (realLieAlgebraLieEquiv _),
+    realRank_sl r]
 
 /-- `SL_{r+1}(ℝ)` has higher rank exactly when `2 ≤ r`. -/
-theorem isHigherRank_iff (r : ℕ) :
+theorem isHigherRank_specialLinearGroup_iff (r : ℕ) :
     IsHigherRank 𝓘(ℝ, Model (Fin (r + 1)) ℝ) (SpecialLinearGroup (Fin (r + 1)) ℝ) ↔ 2 ≤ r := by
-  rw [TauCeti.Lie.isHigherRank_iff, groupRealRank_eq]
+  rw [isHigherRank_iff, groupRealRank_specialLinearGroup]
 
-end Matrix.SpecialLinearGroup
+end TauCeti.Lie

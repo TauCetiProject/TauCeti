@@ -30,8 +30,9 @@ is a local diffeomorphism. An open subgroup, for instance, may carry the charts 
 charts of the closed-subgroup theorem. A discrete normal subgroup of a connected group is central,
 so for connected groups the quotients are those by discrete central subgroups.
 
-The real rank is additive over products of groups with semisimple Lie algebras. It is `0` exactly
-when the Killing form is negative definite, and in particular it is `0` for every compact group.
+The real rank is additive over products of groups with semisimple Lie algebras. For a group with
+semisimple Lie algebra it is `0` exactly when the Killing form is negative definite. Every compact
+group has real rank `0`.
 
 ## Main definitions
 
@@ -47,8 +48,10 @@ when the Killing form is negative definite, and in particular it is `0` for ever
   `TauCeti.Lie.groupRealRank_of_isOpen` (open subgroups) and
   `TauCeti.Lie.groupRealRank_quotient` (quotients by discrete normal subgroups).
 * `TauCeti.Lie.groupRealRank_prod`: additivity over products.
-* `TauCeti.Lie.groupRealRank_eq_zero_iff`: the real rank is `0` exactly when the Killing form is
-  negative definite.
+* `TauCeti.Lie.groupRealRank_eq_zero_iff`: for a group with semisimple Lie algebra, the real rank
+  is `0` exactly when the Killing form is negative definite.
+* `TauCeti.Lie.groupRealRank_eq_zero_of_not_isSemisimple`: the real rank is `0` when the Lie algebra
+  is not semisimple.
 * `TauCeti.Lie.groupRealRank_eq_zero_of_compactSpace`: a compact group has real rank `0`.
 
 ## References
@@ -76,8 +79,19 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable (I G) in
 /-- The **real rank** of a real Lie group with semisimple Lie algebra: the real rank of its Lie
 algebra. It is `0` when the Lie algebra is not semisimple. -/
-noncomputable abbrev groupRealRank : ℕ :=
+noncomputable def groupRealRank : ℕ :=
   realRank (LeftInvariantDerivation I G)
+
+variable (I G) in
+/-- The real rank of a real Lie group is the real rank of its Lie algebra. -/
+theorem groupRealRank_def : groupRealRank I G = realRank (LeftInvariantDerivation I G) :=
+  (rfl)
+
+variable (I G) in
+/-- A real Lie group whose Lie algebra is not semisimple has real rank `0`. -/
+theorem groupRealRank_eq_zero_of_not_isSemisimple
+    (h : ¬IsSemisimple ℝ (LeftInvariantDerivation I G)) : groupRealRank I G = 0 :=
+  realRank_eq_zero_of_not_isSemisimple h
 
 variable (I G) in
 /-- A real Lie group with semisimple Lie algebra has **higher rank** if its real rank is at
@@ -141,17 +155,14 @@ theorem groupRealRank_universalCover [IsTopologicalGroup G] [LocallyPathConnecte
 
 /-! ### Products -/
 
-private theorem finiteDimensional : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-  have := I.t2Space_of_lieGroup ∞ (G := G)
-  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-
 variable (I G I' G') in
 /-- **The real rank is additive over products** of real Lie groups with semisimple Lie algebras. -/
+@[simp]
 theorem groupRealRank_prod [IsSemisimple ℝ (LeftInvariantDerivation I G)]
     [IsSemisimple ℝ (LeftInvariantDerivation I' G')] :
     groupRealRank (I.prod I') (G × G') = groupRealRank I G + groupRealRank I' G' :=
-  have := finiteDimensional (I := I) (G := G)
-  have := finiteDimensional (I := I') (G := G')
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  have := I'.t2Space_of_lieGroup ∞ (G := G')
   (realRank_congr prodLieEquiv).trans realRank_prod
 
 /-! ### Real rank zero -/
@@ -161,18 +172,19 @@ its Lie algebra is negative definite. -/
 theorem groupRealRank_eq_zero_iff [IsSemisimple ℝ (LeftInvariantDerivation I G)] :
     groupRealRank I G = 0 ↔ ∀ X : LeftInvariantDerivation I G, X ≠ 0 →
       killingForm ℝ (LeftInvariantDerivation I G) X X < 0 :=
-  have := finiteDimensional (I := I) (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
   let ⟨_, hθ⟩ := exists_isCartanInvolution (LeftInvariantDerivation I G)
   realRank_eq_zero_iff_of_isCartanInvolution hθ
 
 variable (I G) in
 /-- A compact real Lie group has real rank `0`. -/
+@[simp]
 theorem groupRealRank_eq_zero_of_compactSpace [CompactSpace G] : groupRealRank I G = 0 := by
   by_cases h : IsSemisimple ℝ (LeftInvariantDerivation I G)
   · refine realRank_eq_zero_of_killingForm_neg fun X hX ↦
       (LeftInvariantDerivation.killingForm_self_nonpos X).lt_of_ne fun h0 ↦ hX ?_
     rwa [LeftInvariantDerivation.killingForm_self_eq_zero_iff, center_eq_bot,
       LieSubmodule.mem_bot] at h0
-  · exact realRank_eq_zero_of_not_isSemisimple h
+  · exact groupRealRank_eq_zero_of_not_isSemisimple I G h
 
 end TauCeti.Lie

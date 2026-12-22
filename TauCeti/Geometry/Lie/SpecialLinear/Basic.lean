@@ -38,6 +38,8 @@ Matrix statements use the `L∞` operator norm. Enable `open scoped Matrix.Norms
 * `Matrix.SpecialLinearGroup.toGLRealSmoothHom_apply`: the inclusion on group elements.
 * `Matrix.SpecialLinearGroup.lieAlgebraLieEquiv`: the real Lie algebra is the trace-zero algebra.
 * `Matrix.SpecialLinearGroup.coe_lieAlgebraLieEquiv_apply`: the inclusion differential formula.
+* `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`: for `𝕜 = ℝ`, the Lie algebra is `𝔰𝔩_n(ℝ)`
+  itself, with `Matrix.SpecialLinearGroup.coe_realLieAlgebraLieEquiv_apply`.
 * `Matrix.SpecialLinearGroup.mvfderiv_subtypeVal_adjointContinuousLinearMap`: the adjoint action
   in matrix coordinates is conjugation.
 
@@ -185,6 +187,27 @@ theorem coe_lieAlgebraLieEquiv_apply (D : LeftInvariantDerivation 𝓘(ℝ, E) S
     (lieMap_comp (comparisonSmoothHom n 𝕜) (closedData n 𝕜).subtypeVal) D
   rw [comparison_comp_inclusion] at hcomp
   exact congrArg (unitsLieAlgebraLieEquiv (R := Matrix n n 𝕜)) hcomp.symm
+
+/-- The real Lie algebra of the real special linear group is `𝔰𝔩_n(ℝ)`, without the restriction of
+scalars from `ℝ` to `ℝ` in `Matrix.SpecialLinearGroup.lieAlgebraLieEquiv`. -/
+def realLieAlgebraLieEquiv :
+    LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ) ≃ₗ⁅ℝ⁆
+      LieAlgebra.SpecialLinear.sl n ℝ :=
+  (lieAlgebraLieEquiv n ℝ).trans
+    ((LieEquiv.ofInjective _
+      ((LieAlgebra.SpecialLinear.sl n ℝ).restrictScalarsIncl_injective ℝ)).trans
+      (LieEquiv.ofEq _ _ <| congrArg _ <| LieSubalgebra.ext _ _ fun x ↦
+        (LieAlgebra.SpecialLinear.sl n ℝ).mem_range_restrictScalarsIncl ℝ x))
+
+/-- In matrix coordinates, `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv` is the real
+differential of the inclusion into the general linear group. -/
+@[simp]
+theorem coe_realLieAlgebraLieEquiv_apply
+    (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
+    ((realLieAlgebraLieEquiv n D : LieAlgebra.SpecialLinear.sl n ℝ) : Matrix n n ℝ) =
+      unitsLieAlgebraLieEquiv (lieMap (toGLRealSmoothHom n ℝ) D) :=
+  ((LieAlgebra.SpecialLinear.sl n ℝ).restrictScalarsIncl_apply ℝ _).trans
+    (coe_lieAlgebraLieEquiv_apply n ℝ D)
 
 variable {n 𝕜} in
 /-- **The adjoint action of the special linear group is conjugation.** The differential at the
