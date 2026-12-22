@@ -115,7 +115,16 @@ theorem copairing_comp_tensorHom (f : A ⟶ B) [IsMonHom f] [IsComonHom f] :
   rw [copairing_def, copairing_def, Category.assoc, ← IsComonHom.hom_comul,
     IsMonHom.one_hom_assoc]
 
-variable (A) [BraidedCategory C]
+variable (A)
+
+/-- For a special Frobenius object, the copairing followed by the pairing is the closed loop
+`η ≫ ε`. -/
+@[reassoc (attr := simp)]
+theorem copairing_comp_pairing [SpecialFrobeniusObj A] :
+    copairing A ≫ pairing A = η[A] ≫ ε[A] := by
+  rw [copairing_def, pairing_def, Category.assoc, SpecialFrobeniusObj.comul_mul_assoc]
+
+variable [BraidedCategory C]
 
 /-- The pairing of a commutative monoid object is symmetric. -/
 @[reassoc (attr := simp)]
@@ -133,8 +142,7 @@ a linear category, `A` has categorical dimension `t`. -/
 @[reassoc]
 theorem copairing_braiding_pairing [IsCommMonObj A] [SpecialFrobeniusObj A] :
     copairing A ≫ (β_ A A).hom ≫ pairing A = η[A] ≫ ε[A] := by
-  rw [braiding_comp_pairing, copairing_def, pairing_def, Category.assoc,
-    SpecialFrobeniusObj.comul_mul_assoc]
+  rw [braiding_comp_pairing, copairing_comp_pairing]
 
 end Pairing
 
@@ -248,9 +256,8 @@ theorem copairing_comp_braiding_inv : copairing A ≫ (β_ A A).inv = copairing 
 
 /-- The copairing of a commutative Frobenius object is invariant under the braiding. -/
 @[reassoc (attr := simp)]
-theorem copairing_comp_braiding : copairing A ≫ (β_ A A).hom = copairing A := by
-  rw [← copairing_comp_braiding_inv A, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    copairing_comp_braiding_inv]
+theorem copairing_comp_braiding : copairing A ≫ (β_ A A).hom = copairing A :=
+  ((Iso.comp_inv_eq _).1 (copairing_comp_braiding_inv A)).symm
 
 /-- A commutative Frobenius object in a braided monoidal category is cocommutative. -/
 instance isCommComonObj : IsCommComonObj A where
