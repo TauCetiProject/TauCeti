@@ -143,6 +143,14 @@ lemma abelianSheafToGrpSheafPushforwardIso_hom_app_hom_app (G : Sheaf K AddCommG
       abelianSheafToGrpSheafObjEquiv G (F.op.obj U) a :=
   (rfl)
 
+/-- The inverse pushforward comparison is the identity on sections. -/
+lemma abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app (G : Sheaf K AddCommGrpCat.{w})
+    (U : Cᵒᵖ) (a : Multiplicative (G.obj.obj (F.op.obj U))) :
+    (((abelianSheafToGrpSheafPushforwardIso J K F).inv.app G).hom.app U).hom
+        (abelianSheafToGrpSheafObjEquiv G (F.op.obj U) a) =
+      abelianSheafToGrpSheafObjEquiv ((F.sheafPushforwardContinuous _ J K).obj G) U a :=
+  (rfl)
+
 end Pushforward
 
 section Ulift
