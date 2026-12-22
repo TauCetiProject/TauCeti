@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Gray.Distribution
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
 import TauCeti.Geometry.Contact.Gray.Stationary
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 
 /-!
@@ -66,7 +66,9 @@ At a fixed point `x` the differential of Gray's partial isotopy preserves `ξ_s 
 the contact line `T_x M ⧸ ξ_s x`. If near `x` the hyperplanes are, at all times, the kernels of one
 local defining family whose value at `x` does not move, this action is the identity
 (`TauCeti.IsContactDistributionFamily.mkQ_mfderiv_grayPartialDiffeomorph`): on that open set the
-Gray vector field is the one of the family, whose flow pulls the family back exactly at `x`
+Gray vector field is the one of the family, so the differentials of the two flows agree there
+(`TauCeti.IsContactDistributionFamily.mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily`),
+and the flow of the family pulls it back exactly at `x`
 (`TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`). This
 is how relative Gray stability fixes the contact line along the set where two contact structures
 agree to first order.
@@ -252,6 +254,13 @@ from which the flow is defined up to time `t`. -/
 def grayPartialDiffeomorph (s t : ℝ) : PartialDiffeomorph I I M M ∞ :=
   timeDependentFlowPartialDiffeomorph le_top hξ.contMDiff_distributionGrayVectorField s t
 
+/-- Gray's partial isotopy is the time map of the Gray vector field as a partial
+diffeomorphism. -/
+theorem grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph (s t : ℝ) :
+    hξ.grayPartialDiffeomorph s t =
+      timeDependentFlowPartialDiffeomorph le_top hξ.contMDiff_distributionGrayVectorField s t :=
+  (rfl)
+
 /-- Gray's partial isotopy is the time-dependent flow of the Gray vector field. -/
 @[simp]
 theorem grayPartialDiffeomorph_apply (s t : ℝ) (x : M) :
@@ -329,6 +338,23 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 
     (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
+/-- **The differential of the Gray flow of a family of contact structures is that of a local
+defining family.** On an open set `U` on which `α` is a local defining family of `ξ` at all times,
+the differential at a point `y` of `U` of the flow of the Gray vector field of `ξ` is that of the
+flow of the Gray vector field of `α`, provided the latter is defined at `y` between two times. -/
+theorem mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily {U : Opens M}
+    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1} (hα : ∀ t, IsLocalContactFormFamily ξ U α t)
+    {y : U} {s t : ℝ}
+    (hy : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) α.grayVectorField)
+    (v : TangentSpace I y) :
+    mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) s t) y v =
+      mfderiv I I (timeDependentFlowOf α.grayVectorField s t) y v := by
+  have hZ : (fun u (z : U) ↦ distributionGrayVectorField ξ u z) = α.grayVectorField :=
+    funext fun u ↦ funext fun z ↦ ((hα u).grayVectorField_eq_distributionGrayVectorField z).symm
+  rw [← hZ] at hy ⊢
+  exact mfderiv_timeDependentFlowOf_restrict_opens_apply
+    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hy v
+
 /-- **Gray's partial isotopy induces the identity on the contact line where a defining family does
 not move.** Let `α` be a local defining family of `ξ` near every time, on an open set `U ∋ x`, whose
 value at `x` does not depend on the time. Then Gray's partial isotopy from `s` to `t`, which fixes
@@ -343,23 +369,15 @@ theorem mkQ_mfderiv_grayPartialDiffeomorph {U : Opens M} {x : M} (hxU : x ∈ U)
     (ξ s x).mkQ (mfderiv I I (hξ.grayPartialDiffeomorph s t) x v) = (ξ s x).mkQ v := by
   set y : U := ⟨x, hxU⟩
   have hc (u : ℝ) := (hα u).isContactForm
-  -- On `U`, the Gray vector field of `ξ` is the Gray vector field of `α`, at all times.
-  have hZ : (fun u (z : U) ↦ distributionGrayVectorField ξ u z) = α.grayVectorField :=
-    funext fun u ↦ funext fun z ↦ ((hα u).grayVectorField_eq_distributionGrayVectorField z).symm
-  -- The flow of the Gray vector field of `α` is defined at `y` from `s` up to `t`.
-  have hdom : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U)
-      (fun u (z : U) ↦ distributionGrayVectorField ξ u z) := by
-    rw [hZ]
-    exact (SmoothForm.mem_grayPartialDiffeomorph_source_iff hc).1
-      (SmoothForm.mem_grayPartialDiffeomorph_source hc
-        (SmoothForm.kerDistribution_eq_of_forall_apply_eq hx) s t)
-  -- So the differential at `x` of the flow on `M` is that of the flow of `α` on `U`, which
+  -- On `U` the Gray vector field of `ξ` is that of `α`, whose flow is defined at `y` from `s` up to
+  -- `t`. So the differential at `x` of the flow on `M` is that of the flow of `α` on `U`, which
   -- preserves the value of `α_0` at `x`.
   have hd : mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) s t) x v =
-      mfderiv I I (timeDependentFlowOf α.grayVectorField s t) y v := by
-    have h := mfderiv_timeDependentFlowOf_restrict_opens_apply
-      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hdom v
-    rwa [hZ] at h
+      mfderiv I I (timeDependentFlowOf α.grayVectorField s t) y v :=
+    hξ.mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily hα
+      ((SmoothForm.mem_grayPartialDiffeomorph_source_iff hc).1
+        (SmoothForm.mem_grayPartialDiffeomorph_source hc
+          (SmoothForm.kerDistribution_eq_of_forall_apply_eq hx) s t)) v
   have hpres :=
     SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq hc hx s t v
   refine (Submodule.Quotient.eq (ξ s x)).2 (((hα s).mem_kerDistribution_iff (z := y)).1

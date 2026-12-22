@@ -152,7 +152,7 @@ theorem chernTransgression_refl_torusSymplecticForm_eq_zero (G : Type*) [NormedA
   -- The torus swept out by the loop of free loops `q`.
   let w : C(Fin 2 → unitInterval, ∀ i, AddCircle (p i)) :=
     ⟨fun z ↦ (q fun _ ↦ z 1).val (z 0), by fun_prop⟩
-  rw [AddMonoidHom.zero_apply, ← ofMul_toMul a, ← hq,
+  rw [zero_apply, ← ofMul_toMul a, ← hq,
     chernTransgression_refl_ofMul_mk _ _ G (compatible_torusAlmostComplexStructure p).tames
       (ι → ℂ) q w fun _ ↦ rfl,
     ← (isSymplectic_torusSymplecticForm p).isNondegenerate.torusChernNumber_eq_torusClutchingNumber

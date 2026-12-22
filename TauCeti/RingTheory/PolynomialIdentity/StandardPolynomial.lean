@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.PolynomialIdentity.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.MultilinearPolynomial
 import Mathlib.LinearAlgebra.ExteriorPower.Basic
 import Mathlib.LinearAlgebra.Matrix.StdBasis
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!

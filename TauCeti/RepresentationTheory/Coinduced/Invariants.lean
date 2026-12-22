@@ -8,8 +8,10 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -29,7 +31,9 @@ representatives is an isomorphism
 
 (`Representation.invariantsCoindEquiv`). No topology and no finiteness of the double coset space
 is used. When `G = H K`, there is one double coset, and the isomorphism is evaluation at `1`,
-`(coind_H^G σ)^K ≃ σ^{H ∩ K}` (`Representation.invariantsCoindEquivOfMulEqUniv`).
+`(coind_H^G σ)^K ≃ σ^{H ∩ K}` (`Representation.invariantsCoindEquivOfMulEqUniv`). When `σ` is
+trivial on all the groups `H ∩ x K x⁻¹`, the invariants are the families of vectors of `V` indexed
+by the double cosets (`Representation.invariantsCoindEquivFun`).
 
 For the support modulo `H` (`Representation.coindSupport`) of a `K`-invariant function `f`, the
 same decomposition shows that it is the union, over the double cosets `q` with `f (c q) ≠ 0`, of
@@ -44,6 +48,9 @@ This is what identifies the compactly supported ones when `G` is a topological g
   `f ↦ (q ↦ f (c q))`.
 * `Representation.invariantsCoindEquivOfMulEqUniv σ hHK`: under `G = H K`, the isomorphism
   `(coind_H^G σ)^K ≃ σ^{H ∩ K}`, `f ↦ f 1`.
+* `Representation.invariantsCoindEquivFun σ hx hσ`: for elements `x j` that represent each double
+  coset once (`hx`), and `σ` trivial on the groups `H ∩ x j K (x j)⁻¹` (`hσ`), the isomorphism
+  `(coind_H^G σ)^K ≃ (ι → V)`, `f ↦ (j ↦ f (x j))`.
 
 ## Main results
 
@@ -59,6 +66,8 @@ This is what identifies the compactly supported ones when `G` is a topological g
   the isomorphism is evaluation at the representatives, and its inverse sends a family `w` to the
   function `h * c q * k ↦ σ h (w q)`; in particular its value at `c q` is `w q`
   (`Representation.invariantsCoindEquiv_symm_apply_rep`).
+* `Representation.finrank_invariants_coind`: if `σ` is trivial on the groups `H ∩ x K x⁻¹`, the
+  dimension of the `K`-invariants is the number of double cosets times the dimension of `σ`.
 * `Representation.exists_mem_invariants_coind_forall_apply_eq`: for `K' ≤ K` normal in `K`, a
   family of vectors fixed by the groups `H ∩ c q K' (c q)⁻¹` extends to a `K'`-invariant coinduced
   function whose values are translates of the family.
@@ -299,6 +308,63 @@ theorem invariantsCoindEquivOfMulEqUniv_symm_apply_mul
     ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).val.val (h * k) = σ h w := by
   simpa using σ.coindV_val_mul_mul_of_mem_invariants
     ((σ.invariantsCoindEquivOfMulEqUniv K hHK).symm w).property h 1 hk
+
+/-! ### Representations trivial on the groups `H ∩ x K x⁻¹` -/
+
+section Family
+
+variable {ι : Type*} {x : ι → G}
+
+/-- **Invariants of coinduction as families of vectors.** Let the elements `x j` represent each
+double coset in `H \ G / K` once, and let `σ` be trivial on the groups `H ∩ x j K (x j)⁻¹`.
+Evaluation at the `x j` identifies the `K`-invariants of the coinduced representation
+`σ.coind H.subtype` with the families `ι → V`. -/
+noncomputable def invariantsCoindEquivFun
+    (hx : Function.Bijective fun j ↦ DoubleCoset.mk H K (x j))
+    (hσ : ∀ j, ∀ h : H, (x j)⁻¹ * h * x j ∈ K → σ h = 1) :
+    invariants ((σ.coind H.subtype).comp K.subtype) ≃ₗ[A] (ι → V) :=
+  let e := Equiv.ofBijective _ hx
+  (σ.invariantsCoindEquiv K (c := x ∘ e.symm) e.apply_symm_apply) ≪≫ₗ
+    (LinearEquiv.piCongrRight fun q ↦ LinearEquiv.ofTop _ <|
+      -- `σ` is trivial on the group `H ∩ x K x⁻¹` of each representative `x`
+      have : IsTrivial (σ.comp ((mackeySubgroup ((x ∘ e.symm) q) K H).subgroupOf H).subtype) :=
+        ⟨fun h ↦ hσ _ _ (mem_mackeySubgroup_iff.1 (Subgroup.mem_subgroupOf.1 h.property)).2⟩
+      invariants_eq_top _) ≪≫ₗ
+    LinearEquiv.funCongrLeft A V e
+
+variable (hx : Function.Bijective fun j ↦ DoubleCoset.mk H K (x j))
+  (hσ : ∀ j, ∀ h : H, (x j)⁻¹ * h * x j ∈ K → σ h = 1)
+
+/-- The isomorphism `invariantsCoindEquivFun` evaluates at the representative `x j`. -/
+@[simp]
+theorem invariantsCoindEquivFun_apply (f : invariants ((σ.coind H.subtype).comp K.subtype))
+    (j : ι) : σ.invariantsCoindEquivFun hx hσ f j = f.val.val (x j) := by
+  simp [invariantsCoindEquivFun]
+
+/-- The inverse of `invariantsCoindEquivFun` takes the value `w j` at the representative `x j`. -/
+@[simp]
+theorem invariantsCoindEquivFun_symm_apply_rep (w : ι → V) (j : ι) :
+    ((σ.invariantsCoindEquivFun hx hσ).symm w).val.val (x j) = w j := by
+  rw [← σ.invariantsCoindEquivFun_apply hx hσ, LinearEquiv.apply_symm_apply]
+
+/-- The inverse of `invariantsCoindEquivFun` sends a family `w` to the function with value
+`σ h (w j)` at every point `g` of the coset `h * x j * K`. -/
+theorem invariantsCoindEquivFun_symm_apply (w : ι → V) {g : G} {h : H} {j : ι}
+    (hg : ((h * x j : G) : G ⧸ K) = g) :
+    ((σ.invariantsCoindEquivFun hx hσ).symm w).val.val g = σ h (w j) := by
+  rw [σ.coindV_val_eq_of_mem_invariants (Subtype.property _) h (x j) hg,
+    σ.invariantsCoindEquivFun_symm_apply_rep]
+
+include hx hσ in
+/-- **The dimension of the invariants of coinduction.** If the elements `x j` represent each double
+coset in `H \ G / K` once and `σ` is trivial on the groups `H ∩ x j K (x j)⁻¹`, the dimension of
+the `K`-invariants of `σ.coind H.subtype` is the number of double cosets times that of `σ`. -/
+theorem finrank_invariants_coind [Nontrivial A] [Module.Free A V] :
+    Module.finrank A (invariants ((σ.coind H.subtype).comp K.subtype)) =
+      Nat.card ι * Module.finrank A V := by
+  rw [(σ.invariantsCoindEquivFun hx hσ).finrank_eq, Module.finrank_fun_eq_nat_card_mul]
+
+end Family
 
 /-! ### Support modulo `H` -/
 
