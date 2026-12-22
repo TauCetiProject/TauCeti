@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
-import Mathlib.Data.Bool.Count
+import TauCeti.Data.List.AppendCons
 
 /-!
 # Dyck words as words in `true` and `false`, and their peaks
@@ -43,10 +43,26 @@ def boolWord (p : DyckWord) : List Bool := p.toList.map fun s ↦ decide (s = Dy
 theorem boolWord_def (p : DyckWord) :
     p.boolWord = p.toList.map fun s ↦ decide (s = DyckStep.U) := (rfl)
 
+@[simp]
+theorem boolWord_zero : boolWord 0 = [] := by
+  rw [boolWord_def, toList_eq_nil.2 rfl, List.map_nil]
+
+@[simp]
+theorem boolWord_add (p q : DyckWord) : (p + q).boolWord = p.boolWord ++ q.boolWord := by
+  simp only [boolWord_def, ← List.map_append]
+  rfl
+
+@[simp]
+theorem boolWord_nest (p : DyckWord) : p.nest.boolWord = true :: (p.boolWord ++ [false]) := by
+  simp [boolWord_def, nest]
+
+private theorem decide_eq_U_injective :
+    Function.Injective fun s : DyckStep ↦ decide (s = DyckStep.U) := fun s t h ↦ by
+  cases s <;> cases t <;> simp_all
+
 /-- A Dyck word is determined by its list of booleans. -/
-theorem boolWord_injective : Function.Injective boolWord := fun p p' h ↦
-  DyckWord.ext <| List.map_injective_iff.2
-    (fun s t hst ↦ by cases s <;> cases t <;> simp_all) h
+theorem boolWord_injective : Function.Injective boolWord := fun _ _ h ↦
+  DyckWord.ext (List.map_injective_iff.2 decide_eq_U_injective h)
 
 /-- The list of booleans of a Dyck word has twice its semilength as length. -/
 @[simp]
@@ -56,10 +72,9 @@ theorem length_boolWord (p : DyckWord) : p.boolWord.length = 2 * p.semilength :=
 
 private theorem count_map_eq_U (l : List DyckStep) :
     (l.map (fun s ↦ decide (s = DyckStep.U))).count true = l.count .U ∧
-      (l.map (fun s ↦ decide (s = DyckStep.U))).count false = l.count .D := by
-  induction l with
-  | nil => simp
-  | cons s l ih => cases s <;> simp [ih]
+      (l.map (fun s ↦ decide (s = DyckStep.U))).count false = l.count .D :=
+  ⟨by simpa using List.count_map_of_injective l _ decide_eq_U_injective .U,
+    by simpa using List.count_map_of_injective l _ decide_eq_U_injective .D⟩
 
 /-- A Dyck word has as many letters `true` as letters `false`. -/
 theorem count_true_boolWord (p : DyckWord) : p.boolWord.count true = p.boolWord.count false := by
@@ -81,40 +96,22 @@ theorem exists_boolWord_eq {l : List Bool} (h : l.count true = l.count false)
     rw [List.map_map]
     exact (List.map_congr_left fun b _ ↦ by cases b <;> rfl).trans (List.map_id l)
   have hc (l : List Bool) : (l.map f).count .U = l.count true ∧
-      (l.map f).count .D = l.count false := by
-    have := count_map_eq_U (l.map f)
-    rw [hf] at this
-    exact ⟨this.1.symm, this.2.symm⟩
+      (l.map f).count .D = l.count false :=
+    have hinj : Function.Injective f := fun b c h ↦ by cases b <;> cases c <;> simp_all [f]
+    ⟨List.count_map_of_injective l f hinj true, List.count_map_of_injective l f hinj false⟩
   refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩, hf l⟩
   rw [← List.map_take, (hc _).1, (hc _).2]
   exact hl _ (List.take_prefix i l)
-
-/-- A list that starts with `true` and contains `false` has a `true` followed immediately by a
-`false`. -/
-private theorem exists_eq_append_true_false :
-    ∀ l : List Bool, false ∈ l → ∃ a c, true :: l = a ++ true :: false :: c
-  | false :: l, _ => ⟨[], l, rfl⟩
-  | true :: l, h => by
-    obtain ⟨a, c, hac⟩ := exists_eq_append_true_false l (by simpa using h)
-    exact ⟨true :: a, c, by rw [hac]; rfl⟩
 
 /-- **A nonempty Dyck word has a peak**, and removing it leaves a Dyck word. -/
 theorem exists_boolWord_eq_append_true_false {p : DyckWord} (hp : p ≠ 0) :
     ∃ (q : DyckWord) (a c : List Bool),
       p.boolWord = a ++ true :: false :: c ∧ q.boolWord = a ++ c := by
   obtain ⟨a, c, h⟩ : ∃ a c, p.boolWord = a ++ true :: false :: c := by
-    have hc := p.count_true_boolWord
-    have hpre {l : List Bool} := p.count_false_le_count_true_of_prefix (l := l)
-    match hl : p.boolWord with
-    | [] => exact absurd (toList_eq_nil.1 (List.map_eq_nil_iff.1 hl)) hp
-    | false :: l =>
-      rw [hl] at hpre
-      simpa using hpre (l := [false]) (by simp)
-    | true :: l =>
-      rw [hl] at hc
-      refine exists_eq_append_true_false l (List.count_pos_iff.1 ?_)
-      simp at hc
-      omega
+    rw [boolWord_def, ← p.cons_tail_dropLast_concat hp, List.map_append, List.map_cons,
+      List.cons_append]
+    simp only [decide_true]
+    exact List.exists_cons_eq_append_cons_cons_of_mem (fun x _ ↦ by cases x <;> simp) (by simp)
   have hc := p.count_true_boolWord
   have hpre {l : List Bool} := p.count_false_le_count_true_of_prefix (l := l)
   rw [h] at hc hpre

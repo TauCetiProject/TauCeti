@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Spin.CupVector
 public import TauCeti.Combinatorics.Enumerative.DyckWord.BoolWord
 import TauCeti.Algebra.TemperleyLieb.Category.Presentation
-import TauCeti.Data.List.Lex
+import TauCeti.Data.List.LexInsert
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import Mathlib.Data.Set.Finite.List
 import Mathlib.RingTheory.FiniteType
@@ -62,25 +62,6 @@ namespace TauCeti.TemperleyLieb
 
 variable {R : Type*} [CommRing R] (q : Rˣ)
 
-/-- Inserting `true, false` in the greater of two words, and two distinct letters at the same
-position in the smaller one, keeps the lexicographic order. -/
-private theorem append_le_append {x y : Bool} (hxy : x ≠ y) {a a' c c' : List Bool}
-    (hl : a'.length = a.length) (h : a' ++ c' ≤ a ++ c) :
-    a' ++ x :: y :: c' ≤ a ++ true :: false :: c := by
-  rcases lt_trichotomy a' a with ha | rfl | ha
-  · exact (List.Lex.append_of_length_eq ha hl _ _ : _ < _).le
-  · have hc : c' ≤ c := by
-      by_contra! hc
-      exact h.not_gt (List.append_left_lt hc)
-    rcases hc.eq_or_lt with rfl | hc
-    · cases x <;> cases y <;> try contradiction
-      · exact (List.append_left_lt (List.Lex.rel (by decide))).le
-      · exact le_rfl
-    · cases x <;> cases y <;> try contradiction
-      · exact (List.append_left_lt (List.Lex.rel (by decide))).le
-      · exact (List.append_left_lt (List.Lex.cons (List.Lex.cons hc))).le
-  · exact absurd h (not_le.2 (List.Lex.append_of_length_eq ha hl.symm _ _))
-
 /-- For each Dyck word there is a cup vector with that word as leading term. -/
 private theorem exists_isCupVector (n : ℕ) (p : DyckWord) (hp : p.semilength = n) :
     ∃ v : SpinFun R, IsCupVector q n v ∧ IsUnit (v (p.boolWord ++ₛ .const false)) ∧
@@ -112,10 +93,13 @@ private theorem exists_isCupVector (n : ℕ) (p : DyckWord) (hp : p.semilength =
           exact ⟨d.take a.length, x, y, c', by simp; omega, by rw [← hd', List.take_append_drop]⟩
       rw [Stream'.append_append_stream, Stream'.cons_append_stream, Stream'.cons_append_stream,
         ← ha, cupAt_append, ← Stream'.append_append_stream] at h
+      have hxy : [x, y] ≤ [true, false] := by
+        have hne : x ≠ y := fun hxy ↦ h (by rw [hxy, spinCup_self, zero_mul])
+        revert hne
+        cases x <;> cases y <;> decide
       rw [hpac]
-      refine append_le_append (fun hxy ↦ h ?_) ha
-        (hle _ (by simp at hd ⊢; omega) (right_ne_zero_of_mul h))
-      rw [hxy, spinCup_self, zero_mul]
+      exact List.append_append_le_append_append_of_length_eq (m := [x, y]) (m' := [true, false])
+        ha rfl hxy (hle _ (by simp at hd ⊢; omega) (right_ne_zero_of_mul h))
 
 section Eval
 
@@ -144,9 +128,9 @@ private theorem dyckEval_surjective : Function.Surjective (dyckEval (n := n) q h
     Subtype.ext (DyckWord.boolWord_injective (congrArg Subtype.val h))
   choose v hv hu hle using fun p : {p : DyckWord // p.semilength = n} ↦
     exists_isCupVector (R := R) q n p.val p.property
-  choose x hx using fun p ↦ (hv p).mem_cupOrbit q hδ
-  have hval (p p') : dyckEval q hδ n (x p) p' = v p (p'.val.boolWord ++ₛ .const false) :=
-    congrFun (hx p) _
+  choose x hx using fun p ↦ (mem_cupOrbit_iff q hδ).1 ((hv p).mem_cupOrbit q hδ)
+  have hval (p p') : dyckEval q hδ n (x p) p' = v p (p'.val.boolWord ++ₛ .const false) := by
+    rw [dyckEval_apply, hx]
   let b := Pi.basisFun R {p : DyckWord // p.semilength = n}
   refine b.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt w
     (v := fun p ↦ dyckEval q hδ n (x p)) (u := fun p ↦ dyckEval q hδ n (x p) p)
@@ -167,16 +151,11 @@ private theorem dyckEval_surjective : Function.Surjective (dyckEval (n := n) q h
 strands is determined by the values at the Dyck words of its action on `n` nested cups, and these
 values are arbitrary. -/
 theorem dyckEval_bijective : Function.Bijective (dyckEval (n := n) q hδ) := by
-  refine ⟨?_, dyckEval_surjective q hδ⟩
   let E : JonesWord n ≃ {p : DyckWord // p.semilength = n} := Fintype.equivOfCardEq <| by
     rw [card_jonesWord, DyckWord.card_dyckWord_semilength_eq_catalan]
   let B := (basisJonesWord (linearIndependent_jonesWord_eval R δ n)).reindex E
-  have h := OrzechProperty.injective_of_surjective_endomorphism
-    ((dyckEval q hδ n).comp B.equivFun.symm.toLinearMap)
-    ((dyckEval_surjective q hδ).comp B.equivFun.symm.surjective)
-  intro x y hxy
-  refine B.equivFun.injective (h ?_)
-  simpa using hxy
+  exact OrzechProperty.bijective_of_surjective_of_injective B.equivFun.toLinearMap _
+    B.equivFun.injective (dyckEval_surjective q hδ)
 
 /-- **The spin model is faithful.** Over every commutative ring and for every unit `q`, the spin
 representation of the Temperley–Lieb algebra on `n` strands at the loop value `-(q + q⁻¹)` is
@@ -184,8 +163,7 @@ injective. -/
 theorem spinRep_injective : Function.Injective (spinRep (n := n) q hδ) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ (dyckEval_bijective q hδ).injective ?_
   ext p
-  rw [dyckEval_apply, streamRep_eq_zero q hδ hx, map_zero]
-  rfl
+  simp [streamRep_eq_zero q hδ hx]
 
 end Eval
 
