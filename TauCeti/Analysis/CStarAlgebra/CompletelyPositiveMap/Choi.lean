@@ -30,6 +30,10 @@ operators. Hence `φ` is a Kraus map with Kraus operators indexed by `ι` exactl
 matrix is positive semidefinite of rank at most `Fintype.card ι`, so the least number of Kraus
 operators of a completely positive map is the rank of its Choi matrix.
 
+The criterion holds for maps `φ : M_n(ℂ) → B` into any C⋆-algebra `B`: the Choi matrix is then the
+matrix `[φ(e_ij)]_ij` over `B`, and sending `φ` to it is a bijection from the completely positive
+maps onto the positive matrices in `M_n(B)`.
+
 ## Main declarations
 
 * `TauCeti.IsNPositive.posSemidef_choiMatrix`: an `n`-positive map has a positive semidefinite
@@ -37,8 +41,14 @@ operators of a completely positive map is the rank of its Choi matrix.
 * `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
   exactly when the Choi matrix is positive semidefinite of rank at most `Fintype.card ι`.
 * `LinearMap.isNPositive_choiMatrix_tfae`: Choi's theorem.
-* `TauCeti.isNPositive_card_iff_forall_isNPositive`: an `n`-positive map on `M_n(ℂ)` is
-  completely positive.
+* `TauCeti.isNPositive_card_iff_map_matrixUnit_nonneg`: Choi's criterion for maps of `M_n(ℂ)` into
+  any C⋆-algebra.
+* `TauCeti.isNPositive_card_iff_forall_isNPositive`: an `n`-positive map of `M_n(ℂ)` into any
+  C⋆-algebra is completely positive.
+* `CompletelyPositiveMap.ofChoiMatrix`: the completely positive map `a ↦ ∑ aᵢⱼ yᵢⱼ` with a given
+  positive Choi matrix `y`.
+* `CompletelyPositiveMap.choiEquiv`: completely positive maps `M_n(ℂ) → B` are the same as positive
+  matrices in `M_n(B)`.
 * `CompletelyPositiveMap.exists_krausMap_eq`: a completely positive map has a Kraus decomposition
   with as many operators as the rank of its Choi matrix.
 
@@ -49,6 +59,10 @@ Applying an `n`-positive map to it gives the Choi matrix, which is therefore pos
 semidefinite Choi matrix is a Gram matrix
 (`Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self`), and unvectorizing the rows of its
 Gram factor produces Kraus operators. Kraus maps are completely positive, which closes the cycle.
+
+For an arbitrary codomain, factor a positive matrix over `B` as `y = z⋆z`. The quadratic forms of
+`[∑ aᵢⱼ yᵢⱼ]`, for a positive matrix of matrices `a`, are sums over the rows of `z` of
+expressions `∑ Pᵢⱼ vᵢ⋆ vⱼ` with `P` a positive scalar matrix.
 
 ## References
 
@@ -136,14 +150,134 @@ theorem _root_.LinearMap.isNPositive_choiMatrix_tfae
     exact (Matrix.krausMap V).isNPositive
   tfae_finish
 
+section Codomain
+
+/-! ### Arbitrary codomain
+
+For a linear map `φ : M_n(ℂ) → B` into any C⋆-algebra, the Choi matrix is the matrix `[φ(e_ij)]_ij`
+over `B`, that is `(ofMatrix (Matrix.of matrixUnit)).map φ : CStarMatrix n n B`. -/
+
+variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+omit [PartialOrder B] [StarOrderedRing B] in
+/-- A linear map of `M_n(ℂ)` is determined by its values on the matrix units:
+`φ a = ∑ aᵢⱼ φ(e_ij)`. -/
+private theorem map_eq_sum_smul_map_matrixUnit (φ : CStarMatrix n n ℂ →ₗ[ℂ] B)
+    (a : CStarMatrix n n ℂ) : φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) := by
+  conv_lhs => rw [eq_sum_smul_ofMatrix_single_one a]
+  simp [map_sum, ← ofMatrix_symm_matrixUnit]
+
 omit [DecidableEq n] in
-/-- A linear map of `M_n(ℂ)` that is `n`-positive, `n` the number of rows, is completely
+/-- For a positive scalar matrix `P` and elements `v i` of a C⋆-algebra, `∑ Pᵢⱼ vᵢ⋆ vⱼ` is
 positive. -/
-theorem isNPositive_card_iff_forall_isNPositive
-    {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+private theorem sum_smul_star_mul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) (v : n → B) :
+    0 ≤ ∑ i, ∑ j, P i j • (star (v i) * v j) := by
+  have h := nonneg_iff_forall_sum_nonneg.mp
+    (ofMatrix_smul_nonneg hP (zero_le_one' (Unitization ℂ B))) fun i => (v i : Unitization ℂ B)
+  rw [← Unitization.inr_nonneg_iff ℂ]
+  convert h using 1
+  refine (map_sum (Unitization.inrNonUnitalStarAlgHom ℂ B) _ _).trans <|
+    Finset.sum_congr rfl fun i _ => (map_sum (Unitization.inrNonUnitalStarAlgHom ℂ B) _ _).trans <|
+      Finset.sum_congr rfl fun j _ => ?_
+  simp
+
+omit [DecidableEq n] in
+/-- The map `a ↦ ∑ aᵢⱼ yᵢⱼ` of `M_n(ℂ)` defined by a positive matrix `y` over a C⋆-algebra is
+completely positive. -/
+private theorem map_sum_sum_smul_nonneg {y : CStarMatrix n n B} (hy : 0 ≤ y) {k : ℕ}
+    {M : CStarMatrix (Fin k) (Fin k) (CStarMatrix n n ℂ)} (hM : 0 ≤ M) :
+    0 ≤ M.map fun a => ∑ i, ∑ j, a i j • y i j := by
+  obtain ⟨z, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hy
+  refine nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
+  have hP : 0 ≤ compStarAlgEquiv ℂ (Fin k) n ℂ M := map_nonneg _ hM
+  -- The quadratic form at `w` is a sum over the rows `r` of `z` of scalar quadratic forms.
+  have key : ∑ p, ∑ q, star (w p) * (M.map fun a => ∑ i, ∑ j, a i j • (star z * z) i j) p q * w q =
+      ∑ r, ∑ a : Fin k × n, ∑ b : Fin k × n, compStarAlgEquiv ℂ (Fin k) n ℂ M a b •
+        (star (z r a.2 * w a.1) * (z r b.2 * w b.1)) := by
+    simp only [Fintype.sum_prod_type, compStarAlgEquiv_apply, map_apply, CStarMatrix.mul_apply,
+      star_apply, Finset.mul_sum, Finset.sum_mul, Finset.smul_sum, star_mul, mul_smul_comm,
+      smul_mul_assoc, mul_assoc]
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    conv_rhs => rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    conv_rhs => rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun q _ => Finset.sum_comm
+  rw [key]
+  exact Finset.sum_nonneg fun r _ => sum_smul_star_mul_nonneg hP _
+
+end Codomain
+
+end TauCeti
+
+namespace CompletelyPositiveMap
+
+variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+omit [DecidableEq n] in
+/-- **The completely positive map with a given Choi matrix**: for a positive matrix `y` over a
+C⋆-algebra `B`, the map `M_n(ℂ) → B`, `a ↦ ∑ aᵢⱼ yᵢⱼ`, which sends `e_ij` to `yᵢⱼ`. -/
+def ofChoiMatrix (y : CStarMatrix n n B) (hy : 0 ≤ y) : CStarMatrix n n ℂ →CP B where
+  toFun a := ∑ i, ∑ j, a i j • y i j
+  map_add' a b := by simp [add_smul, Finset.sum_add_distrib]
+  map_smul' c a := by simp [Finset.smul_sum, smul_smul]
+  map_cstarMatrix_nonneg' _ _ hM := TauCeti.map_sum_sum_smul_nonneg hy hM
+
+omit [DecidableEq n] in
+theorem ofChoiMatrix_apply (y : CStarMatrix n n B) (hy : 0 ≤ y) (a : CStarMatrix n n ℂ) :
+    ofChoiMatrix y hy a = ∑ i, ∑ j, a i j • y i j :=
+  (rfl)
+
+@[simp]
+theorem ofChoiMatrix_matrixUnit (y : CStarMatrix n n B) (hy : 0 ≤ y) (i j : n) :
+    ofChoiMatrix y hy (matrixUnit i j) = y i j := by
+  simp [ofChoiMatrix_apply, matrixUnit_apply, ite_and, ite_smul]
+
+/-- The value at `1` of the completely positive map with Choi matrix `y` is the trace of `y`. -/
+theorem ofChoiMatrix_one (y : CStarMatrix n n B) (hy : 0 ≤ y) :
+    ofChoiMatrix y hy 1 = ∑ i, y i i := by
+  simp [ofChoiMatrix_apply, CStarMatrix.one_apply, ite_smul]
+
+/-- A completely positive map of `M_n(ℂ)` is determined by its values on the matrix units:
+`φ a = ∑ aᵢⱼ φ(e_ij)`. -/
+theorem apply_eq_sum_smul_matrixUnit (φ : CStarMatrix n n ℂ →CP B) (a : CStarMatrix n n ℂ) :
+    φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) :=
+  TauCeti.map_eq_sum_smul_map_matrixUnit φ.toLinearMap a
+
+end CompletelyPositiveMap
+
+namespace TauCeti
+
+section Codomain
+
+variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- A linear map with positive Choi matrix is the completely positive map with that Choi matrix. -/
+private theorem toLinearMap_ofChoiMatrix_map {φ : CStarMatrix n n ℂ →ₗ[ℂ] B}
+    (h : 0 ≤ (ofMatrix (Matrix.of matrixUnit)).map φ) :
+    (CompletelyPositiveMap.ofChoiMatrix _ h).toLinearMap = φ := by
+  ext a
+  simp [CompletelyPositiveMap.ofChoiMatrix_apply, map_eq_sum_smul_map_matrixUnit φ a]
+
+/-- **Choi's criterion for an arbitrary codomain.** A linear map `φ : M_n(ℂ) → B` into a C⋆-algebra
+is `n`-positive, `n` the number of rows, exactly when its Choi matrix `[φ(e_ij)]_ij ∈ M_n(B)` is
+positive. -/
+theorem isNPositive_card_iff_map_matrixUnit_nonneg {φ : CStarMatrix n n ℂ →ₗ[ℂ] B} :
+    IsNPositive (Fintype.card n) φ ↔ 0 ≤ (ofMatrix (Matrix.of matrixUnit)).map φ :=
+  ⟨fun h => h.map_cstarMatrix_nonneg_of_card_le le_rfl ofMatrix_of_matrixUnit_nonneg,
+    fun h => toLinearMap_ofChoiMatrix_map h ▸ CompletelyPositiveMap.isNPositive _ _⟩
+
+omit [DecidableEq n] in
+/-- A linear map of `M_n(ℂ)` into a C⋆-algebra that is `n`-positive, `n` the number of rows, is
+completely positive. -/
+theorem isNPositive_card_iff_forall_isNPositive {φ : CStarMatrix n n ℂ →ₗ[ℂ] B} :
     IsNPositive (Fintype.card n) φ ↔ ∀ k, IsNPositive k φ := by
   classical
-  exact (φ.isNPositive_choiMatrix_tfae.out 1 2).symm
+  exact ⟨fun h k => toLinearMap_ofChoiMatrix_map (isNPositive_card_iff_map_matrixUnit_nonneg.mp h) ▸
+    CompletelyPositiveMap.isNPositive _ k, fun h => h _⟩
+
+end Codomain
 
 /-- A linear map of `M_n(ℂ)` is `n`-positive, `n` the number of rows, exactly when its Choi matrix
 is positive semidefinite. -/
@@ -155,6 +289,34 @@ theorem isNPositive_card_iff_posSemidef_choiMatrix
 end TauCeti
 
 namespace CompletelyPositiveMap
+
+section Codomain
+
+variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- **Choi's correspondence.** Sending a completely positive map `φ : M_n(ℂ) → B` to its Choi matrix
+`[φ(e_ij)]_ij` is a bijection onto the positive matrices over `B`. -/
+def choiEquiv : (CStarMatrix n n ℂ →CP B) ≃ {y : CStarMatrix n n B // 0 ≤ y} where
+  toFun φ := ⟨(ofMatrix (Matrix.of matrixUnit)).map φ,
+    TauCeti.isNPositive_card_iff_map_matrixUnit_nonneg.mp (φ.isNPositive _)⟩
+  invFun y := ofChoiMatrix y.val y.property
+  left_inv φ := by
+    exact DFunLike.ext _ _ fun a => by simp [ofChoiMatrix_apply, φ.apply_eq_sum_smul_matrixUnit a]
+  right_inv y := by
+    ext i j
+    simp
+
+@[simp]
+theorem coe_choiEquiv_apply (φ : CStarMatrix n n ℂ →CP B) (i j : n) :
+    (choiEquiv φ : CStarMatrix n n B) i j = φ (matrixUnit i j) :=
+  (rfl)
+
+@[simp]
+theorem choiEquiv_symm_apply (y : {y : CStarMatrix n n B // 0 ≤ y}) :
+    choiEquiv.symm y = ofChoiMatrix y.val y.property :=
+  (rfl)
+
+end Codomain
 
 /-- The Choi matrix of a completely positive map of `M_n(ℂ)` is positive semidefinite. -/
 theorem posSemidef_choiMatrix (φ : CStarMatrix n n ℂ →CP CStarMatrix m m ℂ) :
