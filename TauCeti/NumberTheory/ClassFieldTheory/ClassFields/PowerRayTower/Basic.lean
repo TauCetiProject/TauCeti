@@ -45,6 +45,8 @@ and under the Artin identifications it is the coordinatewise transition map of r
 
 ## Main results
 
+* `dvd_rayTowerModulus` and `spanNat_dvd_rayTowerModulus` prove divisibility by the base
+  and power moduli, giving the arguments to the corresponding `classMap` projections.
 * `TauCeti.ClassFieldTheory.mem_rayTowerField_iff`: `K(p^∞ 𝔣)` is the union of the `K(pⁿ 𝔣)`.
 * `TauCeti.ClassFieldTheory.isAbelianGalois_rayTowerField`: `K(p^∞ 𝔣)` is abelian over `K`.
 * `TauCeti.ClassFieldTheory.hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField`: the kernels
@@ -76,7 +78,9 @@ open IntermediateField IsDedekindDomain NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p]
+section
+
+variable {K : Type*} [Field K] [NumberField K] (p : ℕ) [NeZero p]
 
 /-! ### The moduli `pⁿ 𝔣` -/
 
@@ -87,6 +91,17 @@ def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
 theorem rayTowerModulus_def (𝔣 : Modulus K) (n : ℕ) :
     rayTowerModulus p 𝔣 n = Modulus.spanNat K (p ^ n) * 𝔣 :=
   (rfl)
+
+/-- The base modulus divides every level. -/
+theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n := by
+  rw [rayTowerModulus_def]
+  exact 𝔣.dvd_mul_left _
+
+/-- The power modulus divides the corresponding level for every base. -/
+theorem spanNat_dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) :
+    Modulus.spanNat K (p ^ n) ∣ rayTowerModulus p 𝔣 n := by
+  rw [rayTowerModulus_def]
+  exact Modulus.dvd_mul_right _ _
 
 /-- The modulus `p⁰ 𝔣` is `𝔣`. -/
 @[simp]
@@ -127,6 +142,12 @@ theorem rayTowerModulus_dvd_rayTowerModulus (𝔣 : Modulus K) {m n : ℕ} (h : 
 theorem rayTowerModulus_dvd_rayTowerModulus_of_dvd {𝔣 𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') (n : ℕ) :
     rayTowerModulus p 𝔣 n ∣ rayTowerModulus p 𝔣' n :=
   Modulus.mul_dvd_mul (Modulus.dvd_refl _) h
+
+end
+
+section
+
+variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p]
 
 /-! ### The field `K(p^∞ 𝔣)` -/
 
@@ -210,6 +231,12 @@ instance compactSpace_ker_restrictNormalHom_rayTowerField (m : ℕ) :
   isCompact_iff_compactSpace.mp
     (Subgroup.isClosed_of_isOpen _ (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m)).isCompact
 
+end
+
+section
+
+variable {K : Type*} [Field K] [NumberField K] (p : ℕ) [NeZero p] (𝔣 : Modulus K)
+
 /-! ### The Artin isomorphism with the inverse limit of ray class groups -/
 
 /-- **The tower of ray class groups** `Cl_𝔣 ← Cl_{p 𝔣} ← Cl_{p² 𝔣} ← ⋯` along the transition maps
@@ -225,14 +252,19 @@ theorem rayTowerClassGroupTower_apply (n : ℕ) (x : RayClassGroup (rayTowerModu
 
 /-- The coordinates of an element of the inverse limit `lim_n Cl_{pⁿ 𝔣}` are compatible along every
 `m ≤ n`, not only along consecutive indices. -/
+@[simp]
 theorem classMap_rayTowerClassGroupTower_lim (x : (rayTowerClassGroupTower p 𝔣).lim) {m n : ℕ}
     (h : m ≤ n) :
-    classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x.val n) = x.val m := by
-  induction n, h using Nat.le_induction with
-  | base => exact classMap_refl_apply _ _
-  | succ n hmn ih =>
-    rw [← ih, ← (rayTowerClassGroupTower p 𝔣).map_coe_succ n x, rayTowerClassGroupTower_apply,
-      classMap_classMap]
+    classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (x.val n) = x.val m :=
+  (rayTowerClassGroupTower p 𝔣).map_coe_of_le
+    (fun h ↦ classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h))
+    (fun _ ↦ classMap_refl _) (fun _ ↦ classMap_comp_classMap _ _) x h
+
+end
+
+section
+
+variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p] (𝔣 : Modulus K)
 
 /-- Restriction from `K(p^∞ 𝔣)` to the ray class fields `K(pⁿ 𝔣)`, read in the ray class groups
 through the Artin isomorphisms, lands in the inverse limit. Its inverse is
@@ -332,9 +364,13 @@ theorem antitone_ker_restrictNormalHom_rayTowerField :
   rw [MonoidHom.mem_ker, GroupTower.proj_apply] at hx ⊢
   rw [← classMap_rayTowerClassGroupTower_lim p 𝔣 x hmn, hx, map_one]
 
-/-! ### Changing `𝔣` -/
+end
 
-variable {p 𝔣}
+section
+
+variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [NeZero p] {𝔣 : Modulus K}
+
+/-! ### Changing `𝔣` -/
 
 /-- **The morphism of towers of ray class groups** for `𝔣 ∣ 𝔣'`: the transition maps
 `classMap : Cl_{pⁿ 𝔣'} →* Cl_{pⁿ 𝔣}` at every level. Its `GroupTower.Hom.limMap` is the transition
@@ -349,6 +385,10 @@ theorem rayTowerClassGroupTowerHom_app {𝔣' : Modulus K} (h : 𝔣 ∣ 𝔣') 
     (rayTowerClassGroupTowerHom (p := p) h).app n =
       classMap (rayTowerModulus_dvd_rayTowerModulus_of_dvd p h n) :=
   (rfl)
+
+end
+
+variable {K : Type} [Field K] [NumberField K] {p : ℕ} [NeZero p] {𝔣 : Modulus K}
 
 /-- **Restriction between the fields `K(p^∞ 𝔣)` is surjective**: for `𝔣 ∣ 𝔣'`, every automorphism
 of `K(p^∞ 𝔣)` is the restriction of one of `K(p^∞ 𝔣')`. -/

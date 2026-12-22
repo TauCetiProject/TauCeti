@@ -34,6 +34,9 @@ one.  The idele norm is a group homomorphism to the positive reals, and the prod
 exactly that it is trivial on the principal ideles, which is what lets it descend to the idele
 class group.
 
+The finite coordinates of `integralUnitIdele` are those of the integral adelic unit,
+and its infinite coordinates are one.
+
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.ideleNorm`: the idele norm, a homomorphism to `ℝ≥0ˣ`.
@@ -216,6 +219,30 @@ theorem IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele
     v.ideleFiniteCoord (IdeleGroup.ofFiniteIdele R K a) = FiniteAdeleRing.unitsProj K v a :=
   Units.ext <| by
     rw [coe_ideleFiniteCoord, IdeleGroup.coe_ofFiniteIdele, FiniteAdeleRing.coe_unitsProj_apply]
+
+namespace TauCeti.GlobalNumberFields
+
+open IsDedekindDomain.FiniteAdeleRing
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+-- Evaluate this coordinate before expanding the coercion of a general idele.
+@[simp high]
+theorem coe_ideleFiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
+    (v : HeightOneSpectrum R) :
+    (v.ideleFiniteCoord (integralUnitIdele R K x)).val =
+      (x.val : FiniteAdeleRing R K) v := by
+  rw [integralUnitIdele_apply, HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele,
+    coe_unitsProj_apply, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.val_apply]
+
+@[simp]
+theorem ideleInfiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
+    (w : InfinitePlace K) : w.ideleInfiniteCoord (integralUnitIdele R K x) = 1 := by
+  rw [integralUnitIdele_apply, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+
+end TauCeti.GlobalNumberFields
 
 /-- The finite coordinate of the idele built from the principal finite idele of `x ∈ Kˣ` is the
 image of `x` in the completion. -/

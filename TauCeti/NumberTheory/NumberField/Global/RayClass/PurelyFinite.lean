@@ -30,7 +30,8 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
 of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`. On a principal ideal `(α)`
 prime to `𝔪`, `residueRayClass` at the reduction of `α` is the ray class of `(α)`
-(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`).
+(`idealClass_eq_residueRayClass_of_infinitePart_eq_empty`). With trivial class group and
+surjective unit reduction the ray class group is trivial.
 
 For purely finite moduli `𝔮 i` with pairwise coprime finite parts dividing `𝔫`,
 `exists_mem_ker_rayClassToClassGroup_forall_classMap_eq` lifts a family of classes in the kernels
@@ -117,12 +118,8 @@ theorem idealClass_eq_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K
     (h : 𝔪.infinitePart = ∅) {J : integralIdealsPrimeTo 𝔪} {α : 𝓞 K}
     (hJ : (J : Ideal (𝓞 K)) = Ideal.span {α}) {u : (𝓞 K ⧸ 𝔪.finitePart)ˣ}
     (hu : Ideal.Quotient.mk 𝔪.finitePart α = u) :
-    idealClass 𝔪 J = residueRayClass 𝔪 u := by
-  obtain ⟨x, hxα, hJx⟩ := exists_idealClass_eq_principalRayClass hJ
-  rw [hJx, ← residueSignRayClass_residueSignHom, residueRayClass_apply]
-  refine congrArg _ (Prod.ext (Units.ext ?_) (eq_one_of_infinitePart_eq_empty h _))
-  rw [residueSignHom_fst, coe_residueHom, ← hu]
-  exact residue_eq x (b := 1) (by simp) (by rw [map_one, one_mul, hxα])
+    idealClass 𝔪 J = residueRayClass 𝔪 u :=
+  idealClass_eq_residueRayClass_of_pos hJ hu (by simp [h])
 
 /-- When `𝔪.infinitePart = ∅`, the image of `residueRayClass 𝔪` is the kernel of
 `rayClassToClassGroup 𝔪`. -/
@@ -134,6 +131,20 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   refine ⟨fun ⟨u, hu⟩ ↦ ⟨(u, 1), ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a.1, ?_⟩⟩
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
+
+/-- Surjective unit reduction kills every purely finite ray class if the class group is trivial. -/
+theorem subsingleton_rayClassGroup_of_surjective_unitsMap [Subsingleton (ClassGroup (𝓞 K))]
+    {𝔪 : Modulus K} (h : 𝔪.infinitePart = ∅)
+    (hs : Function.Surjective (Units.map (Ideal.Quotient.mk 𝔪.finitePart).toMonoidHom)) :
+    Subsingleton (RayClassGroup 𝔪) := by
+  rw [subsingleton_iff_forall_eq 1]
+  intro c
+  have hc : c ∈ (residueRayClass 𝔪).range := by
+    rw [range_residueRayClass_of_infinitePart_eq_empty h, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
+  obtain ⟨u, rfl⟩ := hc
+  rw [← MonoidHom.mem_ker, ker_residueRayClass_of_infinitePart_eq_empty h]
+  exact hs u
 
 /-- **Kernel classes at coprime purely finite moduli lift together.** Let the moduli `𝔮 i` have
 empty infinite parts and pairwise coprime finite parts, and let each divide `𝔫`. Then every family
@@ -155,8 +166,8 @@ theorem exists_mem_ker_rayClassToClassGroup_forall_classMap_eq {ι : Type*} [Fin
   refine ⟨residueRayClass 𝔫 v, ?_, fun i ↦ ?_⟩
   · rw [← range_residueSignRayClass]
     exact ⟨(v, 1), (residueRayClass_apply 𝔫 v).symm⟩
-  · rw [← hu i, residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-    refine congrArg (residueSignRayClass (𝔮 i)) (Prod.ext (Units.ext ?_) rfl)
+  · rw [← hu i, classMap_residueRayClass]
+    refine congrArg (residueRayClass (𝔮 i)) (Units.ext ?_)
     rw [coe_finiteUnitsMap, ← hv i, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass]
 

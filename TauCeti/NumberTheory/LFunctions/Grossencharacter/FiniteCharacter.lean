@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Compatibility
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation

@@ -28,6 +28,8 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   the transition map `classMap h : Cl_𝔫 →* Cl_𝔪` (`restrictNormalHom_rayClassArtinEquiv`), and
   restriction to `hilbertClassField K` corresponds to `rayClassToClassGroup 𝔪`
   (`restrictNormalHom_hilbertClassField_rayClassArtinEquiv`).
+  `restrictNormalHom_eq_rayClassArtinEquiv_of_dvd` also applies when the automorphism
+  comes from an intermediate field containing the larger ray class field.
 * Restricting scalars identifies `Gal(rayClassField 𝔫 / rayClassField 𝔪)` with the kernel of
   restriction to `rayClassField 𝔪`, yielding the canonical relative Artin isomorphisms
   `kerClassMapArtinEquiv : (classMap h).ker ≃* Gal(rayClassField 𝔫 / rayClassField 𝔪)` and
@@ -93,6 +95,17 @@ theorem restrictNormalHom_inclusion_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   rw [← restrictNormalHom_rayClassArtinEquiv h, ← AlgHom.restrictNormalHom_toAlgHom]
   rfl
+
+/-- If an automorphism restricts to the Artin symbol of `c`, its restriction at
+a divisor of the modulus is the Artin symbol of the projected class. -/
+theorem restrictNormalHom_eq_rayClassArtinEquiv_of_dvd {𝔪 𝔫 : Modulus K}
+    {E : IntermediateField K (SeparableClosure K)} (d : 𝔪 ∣ 𝔫) (hle : rayClassField 𝔫 ≤ E)
+    {σ : Gal(E/K)} {c : RayClassGroup 𝔫}
+    (h : (IntermediateField.inclusion hle).restrictNormalHom σ = rayClassArtinEquiv _ c) :
+    (IntermediateField.inclusion ((rayClassField_mono d).trans hle)).restrictNormalHom σ =
+      rayClassArtinEquiv 𝔪 (classMap d c) := by
+  rw [← IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion
+    (rayClassField_mono d) hle, h, restrictNormalHom_inclusion_rayClassArtinEquiv]
 
 /-- **Restriction from a ray class field to the Hilbert class field** sends the Artin symbol of a
 ray class `x` to the Hilbert-class Artin symbol of its ordinary ideal class

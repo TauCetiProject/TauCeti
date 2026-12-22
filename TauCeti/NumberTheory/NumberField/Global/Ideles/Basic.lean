@@ -26,7 +26,8 @@ It also defines the finite component `NumberField.IdeleGroup.toFiniteIdele` of a
 the finite adele ring, and the idele `NumberField.IdeleGroup.ofFiniteIdele` with a given finite
 component and trivial infinite components, and its counterpart
 `NumberField.IdeleGroup.ofInfiniteIdele` with a given infinite component and trivial finite
-components.  The finite component is how ideles are handed to and from the
+components. The continuous map `TauCeti.GlobalNumberFields.integralUnitIdele` extends
+an integral adelic unit by one at infinity. The finite component connects ideles to the
 finite-idele theory of fractional ideals: on a principal idele the finite component is the
 principal finite idele of the same element. The infinite component, read in the mixed space
 `ℝ^{r₁} × ℂ^{r₂}`, is the homomorphism `NumberField.IdeleGroup.toMixedUnits`; multiplication by it
@@ -244,6 +245,40 @@ theorem continuous_ofInfiniteIdele : Continuous (ofInfiniteIdele R K) :=
   (continuous_id.prodMk continuous_const).units_map _
 
 end NumberField.IdeleGroup
+
+namespace TauCeti.GlobalNumberFields
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+open IsDedekindDomain.FiniteAdeleRing
+
+variable (R K) in
+/-- An integral adelic unit viewed as an idele with infinite component one. -/
+def integralUnitIdele :
+    (integralAdeles R K)ˣ →* IdeleGroup R K :=
+  (IdeleGroup.ofFiniteIdele R K).comp
+    (Units.map (integralAdeles R K).val.toRingHom.toMonoidHom)
+
+theorem integralUnitIdele_apply (x : (integralAdeles R K)ˣ) :
+    integralUnitIdele R K x = IdeleGroup.ofFiniteIdele R K
+      (Units.map (integralAdeles R K).val.toRingHom.toMonoidHom x) :=
+  MonoidHom.comp_apply _ _ _
+
+/-- Extending an integral adelic unit by one at infinity is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_integralUnitIdele : Continuous (integralUnitIdele R K) :=
+  (IdeleGroup.continuous_ofFiniteIdele R K).comp
+    (continuous_subtypeVal.units_map (integralAdeles R K).val.toRingHom.toMonoidHom)
+
+@[simp]
+theorem toFiniteIdele_integralUnitIdele (x : (integralAdeles R K)ˣ) :
+    IdeleGroup.toFiniteIdele R K (integralUnitIdele R K x) =
+      Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K) x := by
+  rw [integralUnitIdele_apply]
+  exact IdeleGroup.toFiniteIdele_ofFiniteIdele R K _
+
+end TauCeti.GlobalNumberFields
 
 namespace NumberField.IdeleClassGroup
 

@@ -43,7 +43,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`: the diagonal ring
   isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient`: the reduction `Ô → R ⧸ N`
-  extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`.
+  extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`. Two residues agree precisely when
+  the difference belongs to `NÔ`, and reduction commutes with quotient maps for divisors.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_quotient_completedIdeal`: `#(Ô ⧸ NÔ) = N(N)` for
   `N ≠ ⊥`.
@@ -317,6 +318,26 @@ theorem ker_integralAdelesToQuotient {N : Ideal R} (hN : N ≠ ⊥) :
   ext x
   rw [RingHom.mem_ker, ← (quotientEquivQuotientCompletedIdeal K hN).injective.eq_iff, map_zero,
     quotientEquivQuotientCompletedIdeal_integralAdelesToQuotient, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Two integral adeles have the same residue precisely when their difference
+belongs to the completed ideal. -/
+theorem integralAdelesToQuotient_eq_iff {I : Ideal R} (hi : I ≠ ⊥)
+    {x y : integralAdeles R K} :
+    integralAdelesToQuotient K hi x = integralAdelesToQuotient K hi y ↔
+      x - y ∈ completedIdeal K I := by
+  rw [← RingHom.sub_mem_ker_iff, ker_integralAdelesToQuotient]
+
+/-- Reduction modulo a smaller divisor factors through reduction modulo the original ideal. -/
+@[simp]
+theorem factor_integralAdelesToQuotient {I J : Ideal R} (h : I ≤ J)
+    (hi : I ≠ ⊥) (x : integralAdeles R K) :
+    Ideal.Quotient.factor h (integralAdelesToQuotient K hi x) =
+      integralAdelesToQuotient K (ne_bot_of_le_ne_bot hi h) x := by
+  obtain ⟨a, ha⟩ := exists_sub_mem_completedIdeal hi x
+  have hb := completedIdeal_mono K h ha
+  rw [← integralAdelesToQuotient_eq_iff hi] at ha
+  rw [← integralAdelesToQuotient_eq_iff (ne_bot_of_le_ne_bot hi h)] at hb
+  simp only [ha, hb, integralAdelesToQuotient_algebraMap, Ideal.Quotient.factor_mk]
 
 /-- The reduction `Ô → R ⧸ N` is surjective. -/
 theorem integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ ⊥) :

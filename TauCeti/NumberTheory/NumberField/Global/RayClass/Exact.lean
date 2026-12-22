@@ -59,6 +59,11 @@ the input to the ray class number formula.
   surjective.
 * `TauCeti.GlobalNumberFields.classMap_residueSignRayClass`: reducing residue units and
   restricting signs commutes with transition of ray class groups.
+* `TauCeti.GlobalNumberFields.classMap_residueRayClass` gives the corresponding formula
+  for a residue unit with trivial signs.
+* `idealClass_eq_residueRayClass_of_pos` computes a principal class when the generator
+  is positive at the selected real places. Every transition kernel lies in the image of
+  `residueSignRayClass` by `ker_classMap_le_range_residueSignRayClass`.
 * `TauCeti.GlobalNumberFields.unitsResidueSignHom_fst`: the finite component of
   `unitsResidueSignHom` is reduction modulo `𝔪.finitePart`.
 * `TauCeti.GlobalNumberFields.ker_unitsResidueSignHom`,
@@ -349,6 +354,19 @@ theorem residueRayClass_apply (𝔪 : Modulus K) (u : (𝓞 K ⧸ 𝔪.finitePar
     residueRayClass 𝔪 u = residueSignRayClass 𝔪 (u, 1) :=
   (rfl)
 
+/-- A generator positive at the real places of the modulus represents its residue class. -/
+theorem idealClass_eq_residueRayClass_of_pos {𝔪 : Modulus K} {J : integralIdealsPrimeTo 𝔪}
+    {α : 𝓞 K} (hJ : (J : Ideal (𝓞 K)) = Ideal.span {α}) {u : (𝓞 K ⧸ 𝔪.finitePart)ˣ}
+    (hu : Ideal.Quotient.mk 𝔪.finitePart α = u)
+    (hpos : ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (α : K)) :
+    idealClass 𝔪 J = residueRayClass 𝔪 u := by
+  obtain ⟨x, hx, hJx⟩ := exists_idealClass_eq_principalRayClass hJ
+  rw [hJx, ← residueSignRayClass_residueSignHom, residueRayClass_apply]
+  refine congrArg _ (Prod.ext (Units.ext ?_) ?_)
+  · rw [residueSignHom_fst, coe_residueHom, ← hu]
+    exact residue_eq x (b := 1) (by simp) (by rw [map_one, one_mul, hx])
+  · rwa [residueSignHom_snd, modulusSignHom_eq_one_iff, hx]
+
 /-- The residue-and-sign ray class map is natural in the modulus. Its finite component is
 `finiteUnitsMap`, and its infinite component restricts the prescribed signs. -/
 @[simp]
@@ -367,6 +385,17 @@ theorem classMap_residueSignRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
       (finiteUnitsMap_residueHom (Modulus.dvd_iff.mp h).1 x).symm
   · ext w
     simp only [residueSignHom_snd, modulusSignHom_apply, Subgroup.coe_inclusion]
+
+/-- Projection of a residue ray class reduces its finite unit and preserves trivial signs. -/
+@[simp]
+theorem classMap_residueRayClass {𝔮 𝔯 : Modulus K} (h : 𝔮 ∣ 𝔯)
+    (u : (𝓞 K ⧸ 𝔯.finitePart)ˣ) :
+    classMap h (residueRayClass 𝔯 u) =
+      residueRayClass 𝔮 (finiteUnitsMap (Modulus.dvd_iff.mp h).1 u) := by
+  rw [residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
+  refine congrArg _ (Prod.ext rfl ?_)
+  funext _
+  simp only [Pi.one_apply]
 
 /-- **Exactness at the residue units and signs**: a residue unit and sign pattern has trivial ray
 class exactly when it is the residue and sign pattern of an integer unit. -/
@@ -392,6 +421,13 @@ theorem range_residueSignRayClass (𝔪 : Modulus K) :
     (residueSignRayClass 𝔪).range = (rayClassToClassGroup 𝔪).ker := by
   rw [ker_rayClassToClassGroup, ← residueSignRayClass_comp_residueSignHom, MonoidHom.range_comp,
     MonoidHom.range_eq_top.mpr (residueSignHom_surjective 𝔪), ← MonoidHom.range_eq_map]
+
+/-- Every class killed by projection is represented by a residue unit and signs. -/
+theorem ker_classMap_le_range_residueSignRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) :
+    (classMap h).ker ≤ (residueSignRayClass 𝔫).range := by
+  rw [range_residueSignRayClass, ker_rayClassToClassGroup_eq_ker_classMap_one_dvd,
+    ← classMap_comp_classMap (Modulus.one_dvd 𝔪) h, ← MonoidHom.comap_ker]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- Exactness at the residue units and signs, as a `Function.MulExact` statement. -/
 theorem mulExact_unitsResidueSignHom_residueSignRayClass (𝔪 : Modulus K) :

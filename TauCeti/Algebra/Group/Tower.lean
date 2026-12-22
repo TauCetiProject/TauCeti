@@ -128,6 +128,16 @@ lemma proj_apply (n : ℕ) (g : r.lim) : r.proj n g = (g : ∀ n, G n) n :=
 lemma map_coe_succ (n : ℕ) (g : r.lim) : r n ((g : ∀ n, G n) (n + 1)) = (g : ∀ n, G n) n :=
   g.property n
 
+/-- If transitions over arbitrary intervals are the identity on equal levels and compose
+with the tower maps, they preserve the coordinates of every compatible family. -/
+lemma map_coe_of_le (f : ∀ {m n : ℕ}, m ≤ n → G n →* G m)
+    (hrefl : ∀ n, f (le_refl n) = MonoidHom.id _)
+    (hcomp : ∀ {m n : ℕ} (h : m ≤ n), (f h).comp (r n) = f (h.trans n.le_succ))
+    (x : r.lim) {m n : ℕ} (h : m ≤ n) : f h (x.val n) = x.val m := by
+  induction n, h using Nat.le_induction with
+  | base => rw [hrefl, MonoidHom.id_apply]
+  | succ n hmn ih => rw [← hcomp hmn, MonoidHom.comp_apply, r.map_coe_succ, ih]
+
 /-- Two compatible families are equal when all their coordinates agree. -/
 @[ext]
 lemma lim_ext {g g' : r.lim} (h : ∀ n, r.proj n g = r.proj n g') : g = g' :=

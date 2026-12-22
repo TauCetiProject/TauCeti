@@ -10,13 +10,14 @@ public import Mathlib.Data.ZMod.Units
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
-import Mathlib.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Data.Nat.Totient
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # The ray class group of `ℚ` modulo `(n)·∞`
@@ -71,6 +72,10 @@ and a class with positive sign is determined by its residue.
   a nonzero integral ideal prime to `n` is its absolute norm modulo `n`, up to sign.
 * `TauCeti.GlobalNumberFields.two_mul_card_rayClassGroup_spanNat_rat`: for `n > 2`, the ray
   class group modulo `(n)` has order `φ(n) / 2`.
+* The ray group modulo `(n)` without the real place is trivial whenever `φ(n) ≤ 2`.
+  `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup_one_rat` and
+  `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup_spanNat_rat` give congruence units
+  `{±1}` at `(1)` and `{1}` at every `(n)` with `n > 2`.
 * `TauCeti.GlobalNumberFields.mem_support_rat_iff`,
   `TauCeti.GlobalNumberFields.image_absNorm_support_rat`, and
   `TauCeti.GlobalNumberFields.isPrimeTo_span_natCast_support_iff`: finite prime support of
@@ -418,6 +423,38 @@ theorem two_mul_card_rayClassGroup_spanNat_rat [NeZero n] (h2 : 2 < n) :
   rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv, ← Subgroup.index,
     ← orderOf_eq_prime neg_one_sq hne, ← Nat.card_zpowers, Subgroup.card_mul_index,
     Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+
+/-- The congruence units for the trivial rational modulus are exactly the two signs. -/
+theorem unitsCongruenceSubgroup_one_rat :
+    unitsCongruenceSubgroup (Modulus.one ℚ) = Subgroup.zpowers (-1) := by
+  rw [unitsCongruenceSubgroup_one, eq_comm, eq_top_iff]
+  intro u _
+  rw [Subgroup.mem_zpowers_neg_one_iff]
+  exact Rat.RingOfIntegers.units_eq_one_or_neg_one u
+
+/-- For `n > 2`, the only rational integer unit congruent to one modulo `n` is one. -/
+theorem unitsCongruenceSubgroup_spanNat_rat (h2 : 2 < n) :
+    letI : NeZero n := ⟨(zero_lt_two.trans h2).ne'⟩
+    unitsCongruenceSubgroup (Modulus.spanNat ℚ n) = ⊥ := by
+  let : NeZero n := ⟨(zero_lt_two.trans h2).ne'⟩
+  rw [Subgroup.eq_bot_iff_forall]
+  intro u hu
+  rcases Rat.RingOfIntegers.units_eq_one_or_neg_one u with h | rfl
+  · exact h
+  rw [neg_one_mem_unitsCongruenceSubgroup_iff, Modulus.spanNat_finitePart,
+    Ideal.mem_span_singleton] at hu
+  exact False.elim (Nat.not_dvd_of_pos_of_lt Nat.zero_lt_two h2 (by exact_mod_cast hu.1))
+
+/-- If `φ(n) ≤ 2`, the ray class group of `ℚ` modulo `(n)` without the real place is trivial. -/
+theorem subsingleton_rayClassGroup_spanNat_rat [NeZero n] (h : n.totient ≤ 2) :
+    Subsingleton (RayClassGroup (Modulus.spanNat ℚ n)) := by
+  rcases h.eq_or_lt with h | h
+  · apply (Nat.card_eq_one_iff_unique.mp _).1
+    have := two_mul_card_rayClassGroup_spanNat_rat (Nat.two_lt_of_totient_eq_two h)
+    omega
+  have : Subsingleton (ZMod n)ˣ := Fintype.card_le_one_iff_subsingleton.mp
+    (by rw [ZMod.card_units_eq_totient]; exact Nat.le_of_lt_succ h)
+  exact ((ratSpanNatEquivZMod n).symm.surjective.comp QuotientGroup.mk_surjective).subsingleton
 
 /-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
 -- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.

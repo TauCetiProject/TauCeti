@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.Global.Cyclotomic.RayClass
@@ -79,6 +79,9 @@ Galois-stable subgroup of `A[l]`.
   `ℚ(ζ_n)/ℚ`.
 * `TauCeti.ClassFieldTheory.rayClassArtinMap_ratModulus`: the ray-class Artin map of `ℚ(ζ_n)/ℚ`
   at `(n)·∞` is `ratModulusEquivGal`.
+* `IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin` and
+  `TauCeti.ClassFieldTheory.isCyclotomicExtension_rayClassField_ratModulus` identify the ray
+  class field of `(n)·∞` with the full cyclotomic field of level `n`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_abelianConductor_dvd_ratModulus`: a finite abelian
   extension `E/ℚ` embeds in `ℚ(ζ_n)` exactly when its conductor divides `(n)·∞`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd` and
@@ -176,6 +179,33 @@ theorem rayClassArtinMap_ratModulus [IsAbelianGalois ℚ F]
     rayClassArtinMap _ (isAdmissibleModulus_ratModulus n F) c = ratModulusEquivGal n F c := by
   rw [rayClassArtinMap_eq_ratModulusEquivGal_classMap n F _ (Modulus.dvd_refl _),
     classMap_refl_apply]
+
+open _root_.IntermediateField in
+/-- Including the real place gives the full cyclotomic field. -/
+theorem _root_.IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin {N : ℕ} [NeZero N]
+    {ζ : SeparableClosure ℚ} (hζ : IsPrimitiveRoot ζ N) :
+    rayClassField (ratModulus N (NeZero.ne N)) = ℚ⟮ζ⟯ := by
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have : NumberField ℚ⟮ζ⟯ := IsCyclotomicExtension.numberField {N} ℚ _
+  have := IsCyclotomicExtension.isAbelianGalois {N} ℚ ℚ⟮ζ⟯
+  symm
+  rw [← fieldRange_val ℚ⟮ζ⟯, fieldRange_eq_rayClassField_iff]
+  exact range_ideleClassNormMap_eq_raySubgroup_ratModulus N _
+
+/-- The ray field including the real place is cyclotomic of the specified level. -/
+instance isCyclotomicExtension_rayClassField_ratModulus (N : ℕ) [NeZero N] :
+    IsCyclotomicExtension {N} ℚ (rayClassField (ratModulus N (NeZero.ne N))) := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure ℚ) N
+  rw [hζ.rayClassField_ratModulus_eq_adjoin]
+  exact hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+
+/-- The ray class field of `(N)·∞` contains every `N`-th root of unity. -/
+theorem mem_rayClassField_ratModulus_of_pow_eq_one {N : ℕ} [NeZero N]
+    {ζ : SeparableClosure ℚ} (hζ : ζ ^ N = 1) :
+    ζ ∈ rayClassField (ratModulus N (NeZero.ne N)) :=
+  IsCyclotomicExtension.mem_of_pow_eq_one {N}
+    (rayClassField (ratModulus N (NeZero.ne N))).toSubalgebra
+    (h := isCyclotomicExtension_rayClassField_ratModulus N) (Set.mem_singleton N) (NeZero.ne N) hζ
 
 end Cyclotomic
 

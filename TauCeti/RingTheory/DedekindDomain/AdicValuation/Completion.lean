@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # The ring of integers of a single adic completion
@@ -198,6 +199,14 @@ theorem isUnit_algebraMap_adicCompletionIntegers_iff (v : HeightOneSpectrum R) (
     IsUnit (algebraMap R (v.adicCompletionIntegers K) r) ↔ r ∉ v.asIdeal := by
   rw [← IsLocalRing.notMem_maximalIdeal, ← Ideal.mem_under,
     v.under_maximalIdeal_adicCompletionIntegers]
+
+/-- A representative of a residue unit is a unit in every completion over the ideal. -/
+theorem isUnit_algebraMap_adicCompletionIntegers_of_isUnit_mk
+    (v : HeightOneSpectrum R) {I : Ideal R}
+    (h : I ≤ v.asIdeal) {a : R} (ha : IsUnit (Ideal.Quotient.mk I a)) :
+    IsUnit (algebraMap R (v.adicCompletionIntegers K) a) := by
+  rw [v.isUnit_algebraMap_adicCompletionIntegers_iff]
+  exact Ideal.Quotient.isUnit_mk_iff_forall_isPrime.mp ha _ v.isPrime h
 
 /-- A natural number is a unit in the ring of integers of the completion at `v` exactly when it
 does not belong to `v`. -/

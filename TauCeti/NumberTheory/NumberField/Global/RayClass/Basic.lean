@@ -325,6 +325,10 @@ noncomputable def oneEquivClassGroup :
     (idealsPrimeToEquiv Modulus.support_one) map_ray_one).trans
     (ClassGroup.equiv (K := K)).symm
 
+/-- A trivial class group gives a trivial ray class group at modulus one. -/
+theorem subsingleton_rayClassGroup_one [Subsingleton (ClassGroup (𝓞 K))] :
+    Subsingleton (RayClassGroup (Modulus.one K)) := oneEquivClassGroup.injective.subsingleton
+
 /-- **The equivalence at the trivial modulus carries a ray class to the class of the same
 fractional ideal.** -/
 @[simp] theorem oneEquivClassGroup_rayClassMk (I : idealsPrimeTo (Modulus.one K)) :

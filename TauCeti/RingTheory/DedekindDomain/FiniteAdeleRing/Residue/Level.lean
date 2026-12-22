@@ -237,4 +237,13 @@ theorem quotientMk_completedIdeal_eq_of_forall_integralProj_eq {R K : Type*} [Co
   Ideal.Quotient.eq.2 <| mem_completedIdeal_of_forall_integralProj_eq_zero fun v hv ↦ by
     rw [map_sub, h v hv, sub_self]
 
+/-- Reduction modulo a nonzero ideal depends only on the components at its prime divisors. -/
+theorem integralAdelesToQuotient_eq_of_forall_integralProj_eq {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {N : Ideal R}
+    (hN : N ≠ ⊥) {x y : integralAdeles R K}
+    (h : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → integralProj K v x = integralProj K v y) :
+    integralAdelesToQuotient K hN x = integralAdelesToQuotient K hN y := by
+  rw [integralAdelesToQuotient_apply, integralAdelesToQuotient_apply,
+    quotientMk_completedIdeal_eq_of_forall_integralProj_eq h]
+
 end IsDedekindDomain.FiniteAdeleRing

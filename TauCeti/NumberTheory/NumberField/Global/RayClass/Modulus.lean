@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.DedekindDomain.Ideal.UnitsAway
 import TauCeti.RingTheory.DedekindDomain.SInteger.Quotient
 
@@ -60,6 +61,8 @@ away from a finite set of primes.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Modulus.spanNat_pow_finitePart` identifies the finite part of
+  `(pⁿ)` with `(p)ⁿ`, so coprimality with `(p)` suffices for all these moduli.
 * `TauCeti.GlobalNumberFields.Modulus.wellFounded_dvd_and_ne`: strict divisibility of moduli is
   well founded.
 * `TauCeti.GlobalNumberFields.Modulus.mem_support_iff`: membership in the support is divisibility
@@ -94,6 +97,7 @@ away from a finite set of primes.
   ideal prime to the modulus exactly when it is a unit at the finite part.
 * `TauCeti.GlobalNumberFields.Modulus.isCoprimeTo_iff_sup_eq_top`: being prime to the support is
   comaximality with the finite part.
+* `span_singleton_mem_integralIdealsPrimeTo_iff` tests a nonzero generator by its residue.
 
 ## References
 
@@ -347,6 +351,11 @@ def one (K : Type*) [Field K] [NumberField K] : Modulus K where
 
 @[simp] theorem one_finitePart : (one K).finitePart = ⊤ := (rfl)
 
+/-- The trivial base modulus is coprime to every ideal. -/
+theorem isCoprime_one_finitePart (I : Ideal (𝓞 K)) :
+    IsCoprime (one K).finitePart I := by
+  simp [Ideal.isCoprime_iff_sup_eq]
+
 @[simp] theorem one_infinitePart : (one K).infinitePart = ∅ := (rfl)
 
 /-- The trivial modulus has empty support: no height-one prime divides the unit ideal. -/
@@ -411,6 +420,18 @@ theorem spanNat_def (n : ℕ) [NeZero n] :
 theorem spanNat_finitePart (n : ℕ) [NeZero n] :
     (spanNat K n).finitePart = Ideal.span {(n : 𝓞 K)} := (rfl)
 
+/-- The finite part of the modulus of a power is the corresponding ideal power. -/
+theorem spanNat_pow_finitePart (p : ℕ) [NeZero p] (n : ℕ) :
+    (spanNat K (p ^ n)).finitePart = Ideal.span {(p : 𝓞 K)} ^ n := by
+  rw [spanNat_finitePart, Nat.cast_pow, Ideal.span_singleton_pow]
+
+/-- An ideal prime to `(p)` is prime to every power of `(p)`. -/
+theorem isCoprime_spanNat_pow_finitePart (p : ℕ) [NeZero p] {I : Ideal (𝓞 K)}
+    (hc : IsCoprime I (Ideal.span {(p : 𝓞 K)})) (n : ℕ) :
+    IsCoprime (spanNat K (p ^ n)).finitePart I := by
+  rw [spanNat_pow_finitePart]
+  exact hc.symm.pow_left
+
 /-- The infinite part of `spanNat K n` is empty. -/
 @[simp]
 theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart = ∅ := (rfl)
@@ -433,6 +454,11 @@ theorem spanNat_dvd_spanNat_iff {m n : ℕ} [NeZero m] [NeZero n] :
   rw [dvd_iff, spanNat_finitePart, spanNat_finitePart, spanNat_infinitePart, Ideal.dvd_iff_le,
     Ideal.span_singleton_le_span_singleton, NumberField.RingOfIntegers.natCast_dvd_natCast]
   simp
+
+/-- The power moduli increase under divisibility. -/
+theorem spanNat_pow_dvd_spanNat_pow (p : ℕ) [NeZero p] {m n : ℕ} (h : m ≤ n) :
+    spanNat K (p ^ m) ∣ spanNat K (p ^ n) :=
+  spanNat_dvd_spanNat_iff.mpr (pow_dvd_pow p h)
 
 end Modulus
 
@@ -766,6 +792,13 @@ noncomputable abbrev integralIdealsPrimeTo (𝔪 : Modulus K) : Submonoid (Ideal
 theorem Modulus.mem_integralIdealsPrimeTo {𝔪 : Modulus K} {I : Ideal (𝓞 K)} :
     I ∈ integralIdealsPrimeTo 𝔪 ↔ 𝔪.IsCoprimeTo I :=
   NumberFieldArithmetic.mem_integralIdealsAway_iff.trans Modulus.isCoprimeTo_iff.symm
+
+/-- A nonzero generator gives an ideal prime to the modulus precisely when its
+residue is a unit. -/
+theorem span_singleton_mem_integralIdealsPrimeTo_iff {𝔮 : Modulus K} {a : 𝓞 K} (ha : a ≠ 0) :
+    Ideal.span {a} ∈ integralIdealsPrimeTo 𝔮 ↔ IsUnit (Ideal.Quotient.mk 𝔮.finitePart a) := by
+  rw [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff_sup_eq_top,
+    ne_eq, Ideal.span_singleton_eq_bot, and_iff_right ha, Ideal.Quotient.isUnit_mk_iff]
 
 /-- A generator of an integral ideal prime to a modulus is nonzero, since such an ideal is. -/
 theorem ne_zero_of_coe_eq_span_singleton {𝔪 : Modulus K} {J : integralIdealsPrimeTo 𝔪} {β : 𝓞 K}

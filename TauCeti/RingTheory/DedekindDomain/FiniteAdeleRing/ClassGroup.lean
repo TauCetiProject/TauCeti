@@ -532,6 +532,14 @@ theorem ker_toFractionalIdeal :
   simp only [MonoidHom.mem_ker, toFractionalIdeal_eq_one_iff, mem_integralUnits_iff,
     adicOrd_eq_zero_iff]
 
+/-- An integral adelic unit defines the trivial fractional ideal. -/
+@[simp]
+theorem toFractionalIdeal_unitsMap_val (x : (integralAdeles R K)ˣ) :
+    toFractionalIdeal (Units.map ((integralAdeles R K).val : integralAdeles R K →* 𝔸ᶠ[R, K]) x) =
+      1 := by
+  rw [← MonoidHom.mem_ker, ker_toFractionalIdeal, ← range_units_map_val_eq_integralUnits]
+  exact ⟨x, rfl⟩
+
 /-! ### Principal finite ideles and the class group -/
 
 /-- The fractional ideal of a principal finite idele is the corresponding principal fractional

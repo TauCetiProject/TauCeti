@@ -224,6 +224,19 @@ theorem coe_finiteUnitsMap {𝔪 𝔫 : Modulus K} (h : 𝔪.finitePart ∣ 𝔫
         (x : (𝓞 K) ⧸ 𝔫.finitePart) := by
   rfl
 
+/-- Reducing a global unit commutes with passage to a smaller finite part. -/
+@[simp]
+theorem finiteUnitsMap_unitsMap_mk {𝔮 𝔯 : Modulus K} (h : 𝔮.finitePart ∣ 𝔯.finitePart)
+    (u : (𝓞 K)ˣ) :
+    finiteUnitsMap h (Units.map (Ideal.Quotient.mk 𝔯.finitePart) u) =
+      Units.map (Ideal.Quotient.mk 𝔮.finitePart) u := by
+  ext
+  simp
+
+@[simp] theorem finiteUnitsMap_neg_one {𝔮 𝔯 : Modulus K} (h : 𝔮.finitePart ∣ 𝔯.finitePart) :
+    finiteUnitsMap h (-1) = -1 := by
+  simpa only [Units.map_neg_one] using finiteUnitsMap_unitsMap_mk h (-1)
+
 /-- Every residue unit modulo the smaller finite part lifts to a residue unit modulo the larger
 finite part. The lift need not be the reduction of a global integer unit. -/
 theorem finiteUnitsMap_surjective {𝔪 𝔫 : Modulus K} (h : 𝔪.finitePart ∣ 𝔫.finitePart) :
@@ -245,6 +258,14 @@ theorem finiteUnitsMap_comp_finiteUnitsMap {𝔪 𝔫 𝔭 : Modulus K}
       finiteUnitsMap (h₁.trans h₂) := by
   ext x
   simp [finiteUnitsMap, Ideal.Quotient.factor_comp_apply]
+
+/-- Successive reductions of a residue unit agree with direct reduction. -/
+@[simp]
+theorem finiteUnitsMap_finiteUnitsMap {𝔪 𝔫 𝔭 : Modulus K}
+    (h₁ : 𝔪.finitePart ∣ 𝔫.finitePart) (h₂ : 𝔫.finitePart ∣ 𝔭.finitePart)
+    (u : (𝓞 K ⧸ 𝔭.finitePart)ˣ) :
+    finiteUnitsMap h₁ (finiteUnitsMap h₂ u) = finiteUnitsMap (h₁.trans h₂) u := by
+  rw [← MonoidHom.comp_apply, finiteUnitsMap_comp_finiteUnitsMap]
 
 /-- Reduction of a prime-to element commutes with passing to a modulus with smaller finite part. -/
 @[simp]

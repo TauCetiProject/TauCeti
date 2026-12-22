@@ -26,6 +26,7 @@ positive powers of any `n > 1` are strictly increasing.
 
 * `TauCeti.Nat.totient_prime_pow_eq_one_iff`: for a prime `p`, `φ(p ^ k) = 1` iff `k = 0`, or
   `p = 2` and `k = 1`.
+* `Nat.two_lt_of_totient_eq_two`: if `φ(n) = 2`, then `2 < n`.
 * `TauCeti.Nat.totient_le_two_iff`: `φ(n) ≤ 2` iff `n ∈ {0, 1, 2, 3, 4, 6}`.
 * `Nat.cast_totient_mul_prod_primeFactors`: Mathlib's `Nat.totient_mul_prod_primeFactors`,
   `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring.
@@ -120,6 +121,10 @@ theorem prod_inv_one_sub_inv_eq_div_totient {K : Type*} [Field K] {n : ℕ} (hn 
 end TauCeti.Nat
 
 namespace Nat
+
+/-- A natural number with totient two exceeds two. -/
+theorem two_lt_of_totient_eq_two {n : ℕ} (h : n.totient = 2) : 2 < n :=
+  h.symm.trans_lt (n.totient_lt (one_lt_two.trans_le (h ▸ n.totient_le)))
 
 /-- Multiplying `n` by a factor `k` supported on the primes of `n` multiplies its totient by `k`.
 The formula includes `n = 0` and `k = 0`. For nonzero `n` and `k`, the subset hypothesis means
