@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.TiltedLaw
 public import TauCeti.Probability.GaltonWatson.VertexCount
-public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
@@ -37,6 +37,7 @@ that do not see rotations into statements about independent numbers.
 ## Main results
 
 * `MeasureTheory.Measure.sizeConditionedLaw_singleton`: its mass at a tree.
+* `MeasureTheory.Measure.ae_size_eq_sizeConditionedLaw`: almost every tree has `n` vertices.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
@@ -93,6 +94,12 @@ has the conditioned size, and is zero otherwise. -/
     ν.sizeConditionedLaw n {t} = if t.size = n then
       t.weight (fun k ↦ ν {k}) / TauCeti.PlaneTree.partitionFunction (fun k ↦ ν {k}) n else 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_singleton]
+
+/-- Under the size-conditioned law of size `n`, almost every tree has `n` vertices. -/
+theorem ae_size_eq_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
+    ∀ᵐ t ∂ν.sizeConditionedLaw n, t.size = n := by
+  rw [sizeConditionedLaw_def]
+  exact TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw _ n
 
 /-- Every size-conditioned law is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
