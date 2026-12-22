@@ -207,14 +207,18 @@ variable (R p) in
 noncomputable def counitAlgHom : MilnorHopfAlgebra R p →ₐ[R] R :=
   lift fun _ ↦ 0
 
-private theorem comulAlgHom_xi (n : ℕ) :
+/-- Milnor's comultiplication on the generators: `ξₙ ↦ ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`. -/
+@[simp]
+theorem comulAlgHom_xi (n : ℕ) :
     comulAlgHom R p (xi n) = ∑ q ∈ antidiagonal n,
       (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R] (xi q.2 : MilnorHopfAlgebra R p) := by
   cases n with
   | zero => simp [comulAlgHom, Algebra.TensorProduct.one_def]
   | succ n => simp [comulAlgHom]
 
-private theorem counitAlgHom_xi (n : ℕ) :
+/-- The counit on the generators: `ξ₀ ↦ 1` and `ξ (n + 1) ↦ 0`. -/
+@[simp]
+theorem counitAlgHom_xi (n : ℕ) :
     counitAlgHom R p (xi n) = if n = 0 then 1 else 0 := by
   cases n with
   | zero => simp
