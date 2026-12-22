@@ -46,6 +46,8 @@ vanishes, and so does the `j`-invariant of the generic fibre when it is an ellip
 * `WeierstrassCurve.reflect W d`: the Weierstrass equation in the chart at infinity.
 * `WeierstrassCurve.reflect_reflect`, `WeierstrassCurve.hasWeightAtMost_reflect_iff`: passing to
   the chart at infinity is an involution preserving the weight bound.
+* `WeierstrassCurve.HasWeightAtMost.map_toLaurent_reflect`: over `R[t, t⁻¹]` the two charts are
+  glued by `t ↦ t⁻¹` and the change of variables with `u = t^(-d)`.
 * `WeierstrassCurve.HasWeightAtMost.reflect_Δ`: the discriminant on the chart at infinity is the
   reflection of the discriminant at weight `12d`.
 * `WeierstrassCurve.HasWeightAtMost.mapDegree_j_le`: the functional `j`-invariant has map degree
@@ -224,13 +226,16 @@ namespace HasWeightAtMost
 
 variable {W : WeierstrassCurve R[X]} {d : ℕ}
 
-/-- In the Laurent polynomials, the chart at infinity is the image of the substitution
-`T ↦ T⁻¹` under the change of variables with `u = T^(-d)` and `r = s = t = 0`; the unit `u` is
-the one given by Mathlib's `LaurentPolynomial.invertibleT`. -/
-private theorem map_toLaurent_reflect (hW : W.HasWeightAtMost d) :
+/-- The gluing of the two charts: in the Laurent polynomials `R[T, T⁻¹]`, the chart at infinity
+of a Weierstrass equation of weight at most `d` is obtained from the affine chart by the
+substitution `T ↦ T⁻¹` followed by the change of variables with `u = T^(-d)` and the translation
+parameters `r`, `s`, `t` of `VariableChange` all zero. The unit `u` is the one given by Mathlib's
+`LaurentPolynomial.invertibleT`. -/
+theorem map_toLaurent_reflect (hW : W.HasWeightAtMost d) :
     (W.reflect d).map toLaurent =
       (⟨unitOfInvertible (T (-d)), 0, 0, 0⟩ : VariableChange R[T;T⁻¹]) •
-        W.map ((invert (R := R)).toRingEquiv.toRingHom.comp toLaurent) := by
+        (W.map toLaurent).map (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) := by
+  rw [map_map]
   ext
   · simp [variableChange_a₁, toLaurent_reflect hW.natDegree_a₁_le]
   · simp [variableChange_a₂, toLaurent_reflect hW.natDegree_a₂_le, T_pow]
@@ -241,42 +246,42 @@ private theorem map_toLaurent_reflect (hW : W.HasWeightAtMost d) :
 /-- On the chart at infinity, `b₂` is the reflection of `b₂` at the bound `2d`. -/
 theorem reflect_b₂ (hW : W.HasWeightAtMost d) : (W.reflect d).b₂ = W.b₂.reflect (2 * d) := by
   apply toLaurent_injective
-  rw [← map_b₂, map_toLaurent_reflect hW, variableChange_b₂, map_b₂,
+  rw [← map_b₂, hW.map_toLaurent_reflect, variableChange_b₂, map_b₂, map_b₂,
     toLaurent_reflect hW.natDegree_b₂_le]
   simp [T_pow]
 
 /-- On the chart at infinity, `b₄` is the reflection of `b₄` at the bound `4d`. -/
 theorem reflect_b₄ (hW : W.HasWeightAtMost d) : (W.reflect d).b₄ = W.b₄.reflect (4 * d) := by
   apply toLaurent_injective
-  rw [← map_b₄, map_toLaurent_reflect hW, variableChange_b₄, map_b₄,
+  rw [← map_b₄, hW.map_toLaurent_reflect, variableChange_b₄, map_b₄, map_b₄,
     toLaurent_reflect hW.natDegree_b₄_le]
   simp [T_pow]
 
 /-- On the chart at infinity, `b₆` is the reflection of `b₆` at the bound `6d`. -/
 theorem reflect_b₆ (hW : W.HasWeightAtMost d) : (W.reflect d).b₆ = W.b₆.reflect (6 * d) := by
   apply toLaurent_injective
-  rw [← map_b₆, map_toLaurent_reflect hW, variableChange_b₆, map_b₆,
+  rw [← map_b₆, hW.map_toLaurent_reflect, variableChange_b₆, map_b₆, map_b₆,
     toLaurent_reflect hW.natDegree_b₆_le]
   simp [T_pow]
 
 /-- On the chart at infinity, `b₈` is the reflection of `b₈` at the bound `8d`. -/
 theorem reflect_b₈ (hW : W.HasWeightAtMost d) : (W.reflect d).b₈ = W.b₈.reflect (8 * d) := by
   apply toLaurent_injective
-  rw [← map_b₈, map_toLaurent_reflect hW, variableChange_b₈, map_b₈,
+  rw [← map_b₈, hW.map_toLaurent_reflect, variableChange_b₈, map_b₈, map_b₈,
     toLaurent_reflect hW.natDegree_b₈_le]
   simp [T_pow]
 
 /-- On the chart at infinity, `c₄` is the reflection of `c₄` at the bound `4d`. -/
 theorem reflect_c₄ (hW : W.HasWeightAtMost d) : (W.reflect d).c₄ = W.c₄.reflect (4 * d) := by
   apply toLaurent_injective
-  rw [← map_c₄, map_toLaurent_reflect hW, variableChange_c₄, map_c₄,
+  rw [← map_c₄, hW.map_toLaurent_reflect, variableChange_c₄, map_c₄, map_c₄,
     toLaurent_reflect hW.natDegree_c₄_le]
   simp [T_pow]
 
 /-- On the chart at infinity, `c₆` is the reflection of `c₆` at the bound `6d`. -/
 theorem reflect_c₆ (hW : W.HasWeightAtMost d) : (W.reflect d).c₆ = W.c₆.reflect (6 * d) := by
   apply toLaurent_injective
-  rw [← map_c₆, map_toLaurent_reflect hW, variableChange_c₆, map_c₆,
+  rw [← map_c₆, hW.map_toLaurent_reflect, variableChange_c₆, map_c₆, map_c₆,
     toLaurent_reflect hW.natDegree_c₆_le]
   simp [T_pow]
 
@@ -284,7 +289,7 @@ theorem reflect_c₆ (hW : W.HasWeightAtMost d) : (W.reflect d).c₆ = W.c₆.re
 the discriminant at the bound `12d`. -/
 theorem reflect_Δ (hW : W.HasWeightAtMost d) : (W.reflect d).Δ = W.Δ.reflect (12 * d) := by
   apply toLaurent_injective
-  rw [← map_Δ, map_toLaurent_reflect hW, variableChange_Δ, map_Δ,
+  rw [← map_Δ, hW.map_toLaurent_reflect, variableChange_Δ, map_Δ, map_Δ,
     toLaurent_reflect hW.natDegree_Δ_le]
   simp [T_pow]
 
