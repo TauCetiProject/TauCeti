@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
@@ -54,6 +55,9 @@ distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
 
+For `1 ≤ p`, convex combinations preserve bounds on the `Lᵖ` seminorm
+(`Convexity.StdSimplex.eLpNorm_sum_weights_smul_le`).
+
 For every exponent `p`, adding a function in `Lᵖ` does not change membership in `Lᵖ`: if `g` is in
 `Lᵖ`, then `f + g` and `f - g` are in `Lᵖ` exactly when `f` is
 (`MeasureTheory.memLp_add_iff_memLp_left`, `MeasureTheory.memLp_sub_iff_memLp_left`), and
@@ -64,6 +68,26 @@ public section
 
 open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
+
+/-- A convex combination of functions whose `Lᵖ` seminorm is at most `C`, for `1 ≤ p`, has `Lᵖ`
+seminorm at most `C`. -/
+theorem Convexity.StdSimplex.eLpNorm_sum_weights_smul_le {α E ι : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (w : Convexity.StdSimplex ℝ ι) {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ι → α → E} {C : ℝ≥0∞}
+    (hf : ∀ i, w.weights i ≠ 0 → eLpNorm (f i) p μ ≤ C) :
+    eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ ≤ C := by
+  calc eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ
+      ≤ ∑ i ∈ w.weights.support, eLpNorm (w.weights i • f i) p μ := eLpNorm_sum_le hp
+    _ ≤ ∑ i ∈ w.weights.support, ENNReal.ofReal (w.weights i) * C := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (w.weights_nonneg i)]
+        gcongr
+        exact hf i (Finsupp.mem_support_iff.1 hi)
+    _ = C := by
+        rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ w.weights_nonneg i]
+        have := w.total
+        rw [Finsupp.sum] at this
+        simp [this]
 
 namespace ENNReal
 

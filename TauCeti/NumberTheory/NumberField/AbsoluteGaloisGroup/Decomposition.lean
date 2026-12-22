@@ -201,4 +201,10 @@ theorem isArithFrobAtIntegralPrime_iff {σ : Field.absoluteGaloisGroup F} :
     IsArithFrobAtIntegralPrime σ Q ↔ (toIntegralClosure F σ).toAlgHom.IsArithFrobAt Q := by
   rw [toAlgHom_toIntegralClosure]
 
+/-- The inertia group `I_Q` viewed inside the decomposition group `D_Q` is a normal subgroup. -/
+instance instNormalInertiaGroupSubgroupOfDecompositionGroup :
+    ((inertiaGroup F Q).subgroupOf (decompositionGroup F Q)).Normal := by
+  rw [inertiaGroup, AddSubgroup.subgroupOf_inertia]
+  exact inferInstanceAs (Q.inertia (decompositionGroup F Q)).Normal
+
 end TauCeti.GaloisRep

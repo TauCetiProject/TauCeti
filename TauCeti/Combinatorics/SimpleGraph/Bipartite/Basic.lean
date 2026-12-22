@@ -97,6 +97,8 @@ two shorter closed walks, one of them of odd length.
   additive group, a nonzero function whose values add to zero along every edge exists exactly
   when some connected component is bipartite; its sign is a proper `2`-colouring of each
   component where it does not vanish.
+* `SimpleGraph.Colorable.dist_ne_of_adj`: in a `2`-colourable graph, adjacent vertices lie at
+  different distances from every vertex of their component.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -598,6 +600,16 @@ theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p 
   have := (c.even_dist_iff (Reachable.of_dist_ne_zero (u := p) (v := q) (by rw [h]; decide))).1
     (by rw [h]; decide)
   simpa using this
+
+/-- In a `2`-colourable graph, two adjacent vertices `v` and `w`, with `v` reachable from `x`, lie
+at different distances from `x`. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hG : G.Colorable 2) {x v w : V}
+    (h : G.Adj v w) (hr : G.Reachable x v) : G.dist x v ≠ G.dist x w := by
+  let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hG.some
+  intro hd
+  have hv := c.even_dist_iff hr
+  rw [hd, c.even_dist_iff (hr.trans h.reachable)] at hv
+  exact c.valid h (by rw [Bool.eq_iff_iff]; tauto)
 
 end SimpleGraph
 

@@ -140,7 +140,7 @@ theorem map_eq_zero_of_mem_openSegment_of_mem_stateSpace {ψ₁ ψ₂ : WeakDual
   obtain ⟨s, t, hs, ht, -, rfl⟩ := hφ
   have hsum : (s : ℂ) * ψ₁ x + (t : ℂ) * ψ₂ x = 0 := by simpa [Complex.real_smul] using hφx
   -- Both terms are nonnegative, and their sum vanishes.
-  obtain ⟨e₁, e₂⟩ := (add_eq_zero_iff_of_nonneg
+  obtain ⟨e₁, e₂⟩ := (add_eq_zero_iff_of_nonneg_left
     (mul_nonneg (Complex.zero_le_real.2 hs.le) (map_nonneg_of_mem_stateSpace hψ₁ hx))
     (mul_nonneg (Complex.zero_le_real.2 ht.le) (map_nonneg_of_mem_stateSpace hψ₂ hx))).1 hsum
   exact ⟨(mul_eq_zero.1 e₁).resolve_left (Complex.ofReal_ne_zero.2 hs.ne'),
