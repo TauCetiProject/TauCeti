@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.ProductTrace
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.ProductState
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.AsymptoticDomain
 import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
@@ -60,17 +60,6 @@ namespace PositiveContinuousLinearMap
 
 open CStarMatrix
 
-/-- The elementary tensors generate `A ⊗min B` as a C⋆-algebra. -/
-private theorem topologicalClosure_adjoin_tmul (A B : Type*) [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] :
-    (NonUnitalStarAlgebra.adjoin ℂ (Set.range fun p : A × B ↦
-      of (minCStarTensorNorm A B) (p.1 ⊗ₜ p.2))).topologicalClosure = ⊤ := by
-  refine eq_top_iff.2 fun u _ ↦ closure_mono ?_ (denseRange_of u)
-  rintro _ ⟨x, rfl⟩
-  induction x using TensorProduct.inductionOn with
-  | tmul a b => exact NonUnitalStarAlgebra.subset_adjoin ℂ _ ⟨(a, b), rfl⟩
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] [PartialOrder A]
   [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
 
@@ -79,43 +68,6 @@ section Approximant
 /-! ### The approximants `φ ⊗ ψ` with values in `M_{kl}` -/
 
 variable {k l : ℕ}
-
-/-- The identification `M_k ⊗min M_l ≃ M_{kl}`. -/
-private noncomputable def finKroneckerEquiv (k l : ℕ) :
-    MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ) ≃⋆ₐ[ℂ]
-      CStarMatrix (Fin (k * l)) (Fin (k * l)) ℂ :=
-  (kroneckerEquiv (Fin k) (Fin l)).trans (reindexₐ ℂ ℂ finProdFinEquiv)
-
-private theorem norm_finKroneckerEquiv_apply
-    (u : MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ)) :
-    ‖finKroneckerEquiv k l u‖ = ‖u‖ :=
-  NonUnitalStarAlgHom.norm_map _ (EquivLike.injective (finKroneckerEquiv k l)) u
-
-/-- The matrix `x ⊗ y ∈ M_{kl}`. -/
-private noncomputable def kron (x : CStarMatrix (Fin k) (Fin k) ℂ)
-    (y : CStarMatrix (Fin l) (Fin l) ℂ) : CStarMatrix (Fin (k * l)) (Fin (k * l)) ℂ :=
-  finKroneckerEquiv k l (of _ (x ⊗ₜ y))
-
-private theorem kron_eq (x : CStarMatrix (Fin k) (Fin k) ℂ) (y : CStarMatrix (Fin l) (Fin l) ℂ) :
-    kron x y = reindexₐ ℂ ℂ finProdFinEquiv
-      (ofMatrix (Matrix.kroneckerMap (· * ·) (ofMatrix.symm x) (ofMatrix.symm y))) := by
-  rw [kron, finKroneckerEquiv, StarAlgEquiv.trans_apply, kroneckerEquiv_of_tmul]
-
-private theorem normalizedTrace_kron (x : CStarMatrix (Fin k) (Fin k) ℂ)
-    (y : CStarMatrix (Fin l) (Fin l) ℂ) :
-    normalizedTrace (kron x y) = normalizedTrace x * normalizedTrace y := by
-  rw [kron_eq, normalizedTrace_reindexₐ]
-  exact normalizedTrace_kronecker x y
-
-private theorem normalizedTwoNorm_kron (x : CStarMatrix (Fin k) (Fin k) ℂ)
-    (y : CStarMatrix (Fin l) (Fin l) ℂ) :
-    normalizedTwoNorm (kron x y) = normalizedTwoNorm x * normalizedTwoNorm y := by
-  rw [kron_eq, normalizedTwoNorm_reindexₐ]
-  exact normalizedTwoNorm_kronecker x y
-
-private theorem norm_kron (x : CStarMatrix (Fin k) (Fin k) ℂ)
-    (y : CStarMatrix (Fin l) (Fin l) ℂ) : ‖kron x y‖ = ‖x‖ * ‖y‖ := by
-  rw [kron, norm_finKroneckerEquiv_apply, norm_of_tmul]
 
 variable [PartialOrder (MinTensorProduct A B)] [StarOrderedRing (MinTensorProduct A B)]
 
@@ -136,13 +88,13 @@ private theorem approximant_apply (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ)
     (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
   let := CStarAlgebra.spectralOrderedRing
     (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
-  rw [approximant, CompletelyPositiveMap.comp_apply, coe_mapCompletelyPositiveMap]
-  rfl
+  rw [approximant, CompletelyPositiveMap.comp_apply, coe_mapCompletelyPositiveMap,
+    CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap]
 
 private theorem approximant_of_tmul (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ)
     (ψ : B →CP CStarMatrix (Fin l) (Fin l) ℂ) (a : A) (b : B) :
-    approximant φ ψ (of _ (a ⊗ₜ b)) = kron (φ a) (ψ b) := by
-  rw [approximant_apply, mapCP_of_tmul, kron]
+    approximant φ ψ (of _ (a ⊗ₜ b)) = finKroneckerEquiv k l (of _ (φ a ⊗ₜ ψ b)) := by
+  rw [approximant_apply, mapCP_of_tmul]
 
 /-- `φ ⊗ ψ` is a contraction when `φ` and `ψ` are. -/
 private theorem norm_approximant_apply_le {φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ}
@@ -152,7 +104,7 @@ private theorem norm_approximant_apply_le {φ : A →CP CStarMatrix (Fin k) (Fin
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a ↦ by simpa using hφ a
   have h2 : ‖ψ.toContinuousLinearMap‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun b ↦ by simpa using hψ b
-  rw [approximant_apply, norm_finKroneckerEquiv_apply]
+  rw [approximant_apply, StarAlgEquiv.norm_map]
   simpa using (mapCP φ ψ).le_of_opNorm_le
     ((norm_mapCP_le φ ψ).trans <|
       (mul_le_mul h1 h2 (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)) u
@@ -163,10 +115,10 @@ private theorem approximant_mul_sub (φ : A →CP CStarMatrix (Fin k) (Fin k) �
     (ψ : B →CP CStarMatrix (Fin l) (Fin l) ℂ) (a a' : A) (b b' : B) :
     approximant φ ψ (of _ (a ⊗ₜ b) * of _ (a' ⊗ₜ b')) -
         approximant φ ψ (of _ (a ⊗ₜ b)) * approximant φ ψ (of _ (a' ⊗ₜ b')) =
-      kron (φ (a * a') - φ a * φ a') (ψ (b * b')) +
-        kron (φ a * φ a') (ψ (b * b') - ψ b * ψ b') := by
+      finKroneckerEquiv k l (of _ ((φ (a * a') - φ a * φ a') ⊗ₜ ψ (b * b'))) +
+        finKroneckerEquiv k l (of _ ((φ a * φ a') ⊗ₜ (ψ (b * b') - ψ b * ψ b'))) := by
   rw [← map_mul (of _), Algebra.TensorProduct.tmul_mul_tmul]
-  simp only [approximant_of_tmul, kron, ← map_mul, ← map_sub, ← map_add,
+  simp only [approximant_of_tmul, ← map_mul, ← map_sub, ← map_add,
     Algebra.TensorProduct.tmul_mul_tmul]
   congr 2
   rw [TensorProduct.sub_tmul, TensorProduct.tmul_sub]
@@ -180,7 +132,13 @@ private theorem normalizedTrace_approximant (φ : A →CP CStarMatrix (Fin k) (F
   have h : ((normalizedTrace.comp (.ofClass (approximant φ ψ)) :
       MinTensorProduct A B →P[ℂ] ℂ) : MinTensorProduct A B →L[ℂ] ℂ) =
       productFunctional (normalizedTrace.comp (.ofClass φ)) (normalizedTrace.comp (.ofClass ψ)) :=
-    continuousLinearMap_ext fun a b ↦ by simp [approximant_of_tmul, normalizedTrace_kron]
+    continuousLinearMap_ext fun a b ↦ by
+      -- `normalizedTrace_finKroneckerEquiv` is stated for an order on `M_k ⊗min M_l`
+      let := CStarAlgebra.spectralOrder
+        (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
+      let := CStarAlgebra.spectralOrderedRing
+        (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
+      simp [approximant_of_tmul]
   simpa using DFunLike.congr_fun h u
 
 end Approximant
@@ -202,9 +160,9 @@ private theorem tendsto_defect_approximant {N : ∀ {n : ℕ}, CStarMatrix (Fin 
     (h0 : ∀ {n} (x : CStarMatrix (Fin n) (Fin n) ℂ), 0 ≤ N x)
     (hadd : ∀ {n} (x y : CStarMatrix (Fin n) (Fin n) ℂ), N (x + y) ≤ N x + N y)
     (hl : ∀ {n p} (x : CStarMatrix (Fin n) (Fin n) ℂ) (y : CStarMatrix (Fin p) (Fin p) ℂ),
-      N (kron x y) ≤ N x * ‖y‖)
+      N (finKroneckerEquiv n p (of _ (x ⊗ₜ y))) ≤ N x * ‖y‖)
     (hr : ∀ {n p} (x : CStarMatrix (Fin n) (Fin n) ℂ) (y : CStarMatrix (Fin p) (Fin p) ℂ),
-      N (kron x y) ≤ ‖x‖ * N y)
+      N (finKroneckerEquiv n p (of _ (x ⊗ₜ y))) ≤ ‖x‖ * N y)
     (hφ : ∀ i a, ‖φ i a‖ ≤ ‖a‖) (hψ : ∀ j b, ‖ψ j b‖ ≤ ‖b‖)
     (hφm : ∀ a a', Tendsto (fun i ↦ N (φ i (a * a') - φ i a * φ i a')) l₁ (𝓝 0))
     (hψm : ∀ b b', Tendsto (fun j ↦ N (ψ j (b * b') - ψ j b * ψ j b')) l₂ (𝓝 0))
@@ -230,15 +188,15 @@ private theorem tendsto_normalizedTwoNorm_approximant (hφ : ∀ i a, ‖φ i a�
       approximant (φ p.1) (ψ p.2) u * approximant (φ p.1) (ψ p.2) v)) (l₁ ×ˢ l₂) (𝓝 0) := by
   have key := tendsto_defect_approximant (N := fun {_} ↦ normalizedTwoNorm)
     (fun _ ↦ normalizedTwoNorm_nonneg _) normalizedTwoNorm_add_le
-    (fun x y ↦ (normalizedTwoNorm_kron x y).trans_le
+    (fun x y ↦ (normalizedTwoNorm_finKroneckerEquiv_of_tmul x y).trans_le
       (mul_le_mul_of_nonneg_left (normalizedTwoNorm_le_norm y) (normalizedTwoNorm_nonneg x)))
-    (fun x y ↦ (normalizedTwoNorm_kron x y).trans_le
+    (fun x y ↦ (normalizedTwoNorm_finKroneckerEquiv_of_tmul x y).trans_le
       (mul_le_mul_of_nonneg_right (normalizedTwoNorm_le_norm x) (normalizedTwoNorm_nonneg y)))
     hφ hψ hφm hψm
   refine tendsto_normalizedTwoNorm_map_mul_sub_of_adjoin
     (φ := fun p : ι × κ ↦ approximant (φ p.1) (ψ p.2))
     (fun p ↦ norm_approximant_apply_le (hφ p.1) (hψ p.2))
-    (topologicalClosure_adjoin_tmul A B) ?_ ?_ u v
+    topologicalClosure_adjoin_tmul ?_ ?_ u v
   · rintro _ ⟨⟨a, b⟩, rfl⟩
     simpa only [← map_star, TensorProduct.star_tmul] using key (star a) a (star b) b
   · rintro _ ⟨⟨a, b⟩, rfl⟩
@@ -250,11 +208,14 @@ private theorem tendsto_norm_approximant (hφ : ∀ i a, ‖φ i a‖ ≤ ‖a�
     (u v : MinTensorProduct A B) :
     Tendsto (fun p : ι × κ ↦ ‖approximant (φ p.1) (ψ p.2) (u * v) -
       approximant (φ p.1) (ψ p.2) u * approximant (φ p.1) (ψ p.2) v‖) (l₁ ×ˢ l₂) (𝓝 0) := by
+  have hn {n p : ℕ} (x : CStarMatrix (Fin n) (Fin n) ℂ) (y : CStarMatrix (Fin p) (Fin p) ℂ) :
+      ‖finKroneckerEquiv n p (of _ (x ⊗ₜ y))‖ ≤ ‖x‖ * ‖y‖ := by
+    rw [StarAlgEquiv.norm_map, norm_of_tmul]
   have key := tendsto_defect_approximant (N := fun {_} x ↦ ‖x‖) (fun _ ↦ norm_nonneg _)
-    norm_add_le (fun x y ↦ (norm_kron x y).le) (fun x y ↦ (norm_kron x y).le) hφ hψ hφm hψm
+    norm_add_le (fun x y ↦ hn x y) (fun x y ↦ hn x y) hφ hψ hφm hψm
   refine tendsto_norm_map_mul_sub_of_adjoin (φ := fun p : ι × κ ↦ approximant (φ p.1) (ψ p.2))
     (fun p ↦ norm_approximant_apply_le (hφ p.1) (hψ p.2))
-    (topologicalClosure_adjoin_tmul A B) ?_ ?_ u v
+    topologicalClosure_adjoin_tmul ?_ ?_ u v
   · rintro _ ⟨⟨a, b⟩, rfl⟩
     simpa only [← map_star, TensorProduct.star_tmul] using key (star a) a (star b) b
   · rintro _ ⟨⟨a, b⟩, rfl⟩
@@ -282,7 +243,7 @@ private theorem tendsto_normalizedTrace_approximant (hφ : ∀ i a, ‖φ i a‖
   · rintro _ ⟨x, rfl⟩
     induction x using TensorProduct.inductionOn with
     | tmul a b =>
-      simpa [hf, approximant_of_tmul, normalizedTrace_kron] using
+      simpa [hf, normalizedTrace_approximant] using
         ((hφt a).comp tendsto_fst).mul ((hψt b).comp tendsto_snd)
     | add x y hx hy => simpa only [map_add] using hx.add hy
 
@@ -335,13 +296,15 @@ theorem IsUniformAmenableTrace.productFunctional (hτ : τ.IsUniformAmenableTrac
   obtain ⟨a, ha, hau⟩ :=
     exists_productFunctional_eq_apply_left (normalizedTrace.comp (.ofClass (ψ p.2))) u
   obtain ⟨b, hb, hbu⟩ := exists_productFunctional_eq_apply_right τ u
-  have h1 := hp.1 a
-  have h2 := hp.2 b
-  rw [normalizedTrace_approximant, hau, hbu γ, ← sub_add_sub_cancel _ (τ a) _]
-  nth_rw 2 [← hau τ]
-  rw [hbu]
-  calc _ ≤ δ * ‖a‖ + δ * ‖b‖ := (norm_add_le _ _).trans (add_le_add (by simpa using h1)
-        (by simpa using h2))
+  have hdec : MinTensorProduct.productFunctional (normalizedTrace.comp (.ofClass (φ p.1)))
+        (normalizedTrace.comp (.ofClass (ψ p.2))) u - MinTensorProduct.productFunctional τ γ u =
+      (normalizedTrace.comp (.ofClass (φ p.1)) a - τ a) +
+        (normalizedTrace.comp (.ofClass (ψ p.2)) b - γ b) := by
+    rw [hau, hbu γ, ← hau τ, hbu]
+    ring
+  rw [normalizedTrace_approximant, hdec]
+  calc _ ≤ δ * ‖a‖ + δ * ‖b‖ := (norm_add_le _ _).trans (add_le_add (by simpa using hp.1 a)
+        (by simpa using hp.2 b))
     _ ≤ δ * (1 * ‖u‖) + δ * (‖(τ : A →L[ℂ] ℂ)‖ * ‖u‖) := by
         gcongr
         exact ha.trans (by gcongr)

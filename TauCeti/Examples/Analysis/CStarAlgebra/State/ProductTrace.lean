@@ -11,8 +11,9 @@ public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Tensor
 /-!
 # Examples of product traces
 
-Under `M_k ⊗min M_l ≃ M_{kl}` the product `tr_k ⊗ tr_l` of the normalized traces is the normalized
-trace `tr_{kl}`. For the matrix unit `e₁₁ ∈ M_2`, the product trace of `e₁₁ ⊗ e₁₁` is `1/4` and its
+The product `tr_k ⊗ tr_l` of the normalized traces, which is the normalized trace `tr_{kl}` under
+`M_k ⊗min M_l ≃ M_{kl}` (`TauCeti.MinTensorProduct.normalizedTrace_kroneckerEquiv`), is an amenable
+trace. For the matrix unit `e₁₁ ∈ M_2`, the product trace of `e₁₁ ⊗ e₁₁` is `1/4` and its
 normalized 2-norm is `1/2`.
 -/
 
@@ -29,20 +30,6 @@ open CStarMatrix CStarTensorProduct MinTensorProduct
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
   [PartialOrder (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
   [StarOrderedRing (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
-
-/-- `tr_k ⊗ tr_l` is `tr_{kl}` under `M_k ⊗min M_l ≃ M_{kl}`. -/
-theorem normalizedTrace_kroneckerEquiv
-    (u : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ)) :
-    normalizedTrace (kroneckerEquiv m n u) =
-      productFunctional normalizedTrace normalizedTrace u := by
-  let φ : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ) →CP
-    CStarMatrix (m × n) (m × n) ℂ :=
-      .ofClass (kroneckerEquiv m n).toNonUnitalStarAlgHom
-  have hφ (v) : φ v = kroneckerEquiv m n v := StarAlgEquiv.toNonUnitalStarAlgHom_apply _ _
-  have h : normalizedTrace.comp (.ofClass φ) =
-      productFunctional (normalizedTrace (n := m)) (normalizedTrace (n := n)) :=
-    eq_productFunctional fun x y ↦ by simp [hφ]
-  simpa [hφ] using DFunLike.congr_fun h u
 
 /-- `tr_k ⊗ tr_l` is an amenable trace. -/
 example [DecidableEq n] : (productFunctional (normalizedTrace (n := m))
