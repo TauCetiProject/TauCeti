@@ -20,12 +20,14 @@ Bessel map `𝔟_x : H → E` (`TauCeti.besselModelMap`) for the representation
 `s ↦ ψ(σ(s)) • π(p(s))` of `S` (`TauCeti.besselSRepresentation`). Where its integral diverges,
 `𝔟_x` is `0` by convention, so the transformation law below holds for every vector, and is a
 statement about convergent integrals on the span of the `τ(g) η` when the orbital integrals of
-`c` converge absolutely (`TauCeti.integrable_besselModelMap_integrand_of_mem_span`).
+`c` converge absolutely (`TauCeti.integrable_besselModelMap_integrand_of_mem_span`). Since
+`𝔟_x(τ(y) η)` is the Bessel average of `c` at `y`
+(`TauCeti.besselModelMap_apply_eq_besselAverage`), `TauCeti.isBesselFunction_besselAverage` shows
+that `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π` when the orbital integrals of `‖c‖` are
+bounded uniformly.
 
 ## Main results
 
-* `TauCeti.isBesselFunction_besselModelMap`: if the orbital integrals of `‖c‖` are bounded
-  uniformly, then `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π`.
 * `TauCeti.inner_besselModelMap_besselSRepresentation`: the sesquilinear form
   `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its value at `(w, z)`,
   for every `s ∈ S`: it transforms by the character `ψ ∘ σ` of `S`. On `U`, where `p(s) = 1`
@@ -58,17 +60,6 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
   {τ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) →* (H ≃ₗᵢ[ℂ] H)}
   {ν : Measure (besselS ϱ (middleGram (κ := κ) N))} [ν.IsMulRightInvariant]
   {ξ η : H} {v : E} {x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
-
-/-- If the orbital integrals of the norm of a measurable matrix coefficient `⟪ξ, τ(g) η⟫` are
-bounded uniformly, then `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π`. -/
-theorem isBesselFunction_besselModelMap [SFinite ν]
-    (hc : Measurable fun g ↦ ⟪ξ, τ g η⟫_ℂ)
-    (hv : AEStronglyMeasurable (fun s ↦ besselSRepresentation π s⁻¹ v) ν) {C : ℝ}
-    (hC : ∀ y, ∫ s, ‖⟪ξ, τ (x⁻¹ * s.val * y) η⟫_ℂ‖ ∂ν ≤ C) :
-    IsBesselFunction ϱ N π fun y ↦ besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype
-      τ (besselSRepresentation π) ξ v x (τ y η) := by
-  simpa only [besselModelMap_apply_eq_besselAverage] using
-    isBesselFunction_besselAverage hc hv hC
 
 /-- **The transformation law of the Bessel map.** For every `s` in the Bessel subgroup, the
 sesquilinear form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its

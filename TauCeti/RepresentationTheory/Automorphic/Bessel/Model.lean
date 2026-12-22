@@ -75,7 +75,8 @@ variable {ν : Measure S} {j : S →* G} {τ : G →* H ≃ₗᵢ[ℂ] H} {ρ : 
   {ξ η : H} {v : E} {x : G}
 
 /-- At `τ(y) w`, the Bessel map is the Bessel average of the matrix coefficient
-`g ↦ ⟪ξ, τ(g) w⟫` at `y`. -/
+`g ↦ ⟪ξ, τ(g) w⟫` at `y`. On the indefinite unitary group, together with
+`TauCeti.isBesselFunction_besselAverage` this shows that `y ↦ 𝔟_x(τ(y) w)` is a Bessel function. -/
 theorem besselModelMap_apply_eq_besselAverage (y : G) (w : H) :
     besselModelMap ν j τ ρ ξ v x (τ y w) =
       besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g w⟫_ℂ) v x y := by
