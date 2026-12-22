@@ -18,7 +18,7 @@ points in each dyadic annulus. If the separation scale `δ` is positive and ever
 `δ` from the centre, inverse powers above the dimension are summable, with a bound depending
 only on the dimension, exponent and `δ`. For natural exponents `p` the bound simplifies to
 `(5 / δ)^p`. Consequently a sum over such a family, with terms bounded by inverse powers of the
-distances, is close to its term at the centre (`TauCeti.norm_sub_apply_le_of_hasSum`).
+distances, is close to its term at the centre (`HasSum.norm_sub_apply_le_of_separated`).
 -/
 
 open Finset Metric Module
@@ -141,12 +141,14 @@ theorem summable_and_tsum_inv_dist_pow_le_of_separated {v : ι → E} {x : E} {�
     _ ≤ 5 ^ p := pow_le_pow_right₀ (by norm_num) hp
 
 /-- **A sum dominated by one of its terms**: let `f` have sum `K` and vanish off a set `S`, and let
-`Y` send `S` to an `m`-separated family in a real space of dimension below `N`, at distance at
-least `m` from `x` away from the index `q₀`. If `dist (Y q) x ^ N · ‖f q‖ ≤ C` on `S` away from
+`Y` send `S` away from the index `q₀` to an `m`-separated family in a real space of dimension
+below `N`, at distance at least `m` from `x`. If `dist (Y q) x ^ N · ‖f q‖ ≤ C` on `S` away from
 `q₀`, then `‖K - f q₀‖ ≤ C · (5 / m) ^ N`. -/
-theorem norm_sub_apply_le_of_hasSum {Q F : Type*} [SeminormedAddCommGroup F] {f : Q → F}
-    {K : F} (hf : HasSum f K) {S : Set Q} (hS : ∀ q ∉ S, f q = 0) (q₀ : Q) (Y : Q → E) (x : E)
-    {m : ℝ} (hm : 0 < m) (hsep : ∀ q ∈ S, ∀ q' ∈ S, q ≠ q' → m ≤ dist (Y q) (Y q'))
+theorem _root_.HasSum.norm_sub_apply_le_of_separated {Q F : Type*} [SeminormedAddCommGroup F]
+    {f : Q → F} {K : F} (hf : HasSum f K) {S : Set Q} (hS : ∀ q ∉ S, f q = 0) (q₀ : Q)
+    (Y : Q → E) (x : E)
+    {m : ℝ} (hm : 0 < m)
+    (hsep : ∀ q ∈ S, q ≠ q₀ → ∀ q' ∈ S, q' ≠ q₀ → q ≠ q' → m ≤ dist (Y q) (Y q'))
     (hfar : ∀ q ∈ S, q ≠ q₀ → m ≤ dist (Y q) x) {N : ℕ} (hN : finrank ℝ E < N) {C : ℝ}
     (hC0 : 0 ≤ C) (hC : ∀ q ∈ S, q ≠ q₀ → dist (Y q) x ^ N * ‖f q‖ ≤ C) :
     ‖K - f q₀‖ ≤ C * (5 / m) ^ N := by
@@ -167,7 +169,8 @@ theorem norm_sub_apply_le_of_hasSum {Q F : Type*} [SeminormedAddCommGroup F] {f 
     exact (Function.update_of_ne q.prop.2 _ _).symm
   -- Bound the terms by the packing bound for the separated points `Y q`.
   obtain ⟨hsum, hle⟩ := summable_and_tsum_inv_dist_pow_le_of_separated (v := fun q : s ↦ Y q)
-    (x := x) hm (fun q q' hqq' ↦ hsep q q.prop.1 q' q'.prop.1 fun h ↦ hqq' (Subtype.ext h))
+    (x := x) hm (fun q q' hqq' ↦
+      hsep q q.prop.1 q.prop.2 q' q'.prop.1 q'.prop.2 fun h ↦ hqq' (Subtype.ext h))
     (fun q ↦ hfar q q.prop.1 q.prop.2) hN
   refine (h2.norm_le_of_bounded (hsum.mul_left C).hasSum fun q ↦ ?_).trans ?_
   · have hpos : 0 < dist (Y q) x := hm.trans_le (hfar q q.prop.1 q.prop.2)

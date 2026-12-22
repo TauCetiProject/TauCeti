@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Summation
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Equivariance
 public import TauCeti.Analysis.Normed.Module.SeparatedSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair.Decay
@@ -24,8 +24,9 @@ finite family `Ψ_t` of functions of residues modulo `𝔪 Ô`, a polynomial `P`
 `γ′`. At `x = y = 1` this is the sum of the squared moduli `|θ^{a,b}[Ψ_t, P](p)|²`.
 
 If `θ` is a theta functional of the rational vectors `Λ` of `Hom(S, T)`, the summation formula
-writes each product `θ_{a,b}(f; p) · conj θ_{a,b}(f′; p)` as the sum over `q ∈ Λ` of
-`⟨f′, ϱ(p⁻¹ q) f⟩`. For the family of the characters `x ↦ ψ_𝔪(x·c)` modulo `𝔪`, the sum over the
+(`TauCeti.WeilData.hasSum_innerSL_dataHeisenbergRep_onHom_inv`) writes each product
+`θ_{a,b}(f; p) · conj θ_{a,b}(f′; p)` as the sum over `q ∈ Λ` of `⟨f′, ϱ(p⁻¹ q) f⟩`. For the
+family of the characters `x ↦ ψ_𝔪(x·c)` modulo `𝔪`, the sum over the
 characters of these coefficients keeps only the `q` with `(p⁻¹ q)_f` divisible by `𝔪`
 (`TauCeti.WeilData.sum_innerSL_modDatum_completedIdealAddChar_dataHeisenbergRep`), so the kernel
 of `Ψ` at `p (x, y)` is a sum over those `q` of Fock coefficients `⟨v_P, ϱ(κ⁻¹ z_∞) Ω(x, y) v_P⟩`,
@@ -34,10 +35,9 @@ no short vectors, the decay of Fock coefficients and a packing bound bound the o
 
 ## Main results
 
-* `TauCeti.WeilData.modKernel_sum_conj_smul_mul_ofInfinite`: the kernel of a conjugate-weighted
-  sum at `p (x, y)`, and `TauCeti.WeilData.modKernel_sum_conj_smul`: its value at `p`.
-* `TauCeti.WeilData.hasSum_innerSL_dataHeisenbergRep_onHom_inv`: the summation formula for theta
-  kernels.
+* `TauCeti.WeilData.modKernel_sum_smul_mul_ofInfinite`: the kernel of a weighted sum at
+  `p (x, y)`, and `TauCeti.WeilData.modKernel_sum_conj_smul`: the kernel of the conjugate-weighted
+  sum at `p`.
 * `TauCeti.WeilData.hasSum_sum_pairTheta_modDatum_completedIdealAddChar`,
   `TauCeti.WeilData.hasSum_modKernel_sum_conj_smul_completedIdealAddChar`: the sums over the
   characters modulo `𝔪`, as sums over the lattice.
@@ -47,7 +47,7 @@ no short vectors, the decay of Fock coefficients and a packing bound bound the o
   `c · ⟨v_P, Ω(x, y) v_P⟩`, where `c = #(Ô / 𝔪 Ô)^{n′ × n}` and `σ` is the unitary of
   `z ↦ y_w z x_w⁻¹`. The proof uses the decay of Fock coefficients
   (`TauCeti.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_realPairWeil_le`) and the packing bound
-  for separated families (`TauCeti.norm_sub_apply_le_of_hasSum`).
+  for separated families (`HasSum.norm_sub_apply_le_of_separated`).
 
 ## Attribution
 
@@ -83,25 +83,23 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 variable {γ γ' : InfinitePlace E → ℤ}
 
-/-- **Kernels of conjugate-weighted sums**: if `a`, `b` have weights `γ`, `γ′` and
-`Ψ = Σ_t conj θ^{a,b}[Ψ_t, P](p) · Ψ_t`, then for real points `x`, `y`
-`θ^{a,b}[Ψ, P](p (x, y)) = Σ_t θ_{a,b}(Ω(x, y) v_P ⊗ (lift Ψ_t · vac); p) · c_t`, where
-`c_t = conj θ^{a,b}[Ψ_t, P](p)` and `Ω` is the real Weil action of the pair with weights `γ`,
-`γ′`. -/
-theorem modKernel_sum_conj_smul_mul_ofInfinite [Fintype ι]
+/-- **Kernels of weighted sums at real points**: if `a`, `b` have weights `γ`, `γ′`, then for
+real points `x`, `y` and weights `c_t`,
+`θ^{a,b}[Σ_t c_t Ψ_t, P](p (x, y)) = Σ_t θ_{a,b}(Ω(x, y) v_P ⊗ (lift Ψ_t · vac); p) · c_t`, where
+`Ω` is the real Weil action of the pair with weights `γ`, `γ′`. -/
+theorem modKernel_sum_smul_mul_ofInfinite [Fintype ι]
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
     (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (b.val u : ℂ) = Φ.normOneWeightCharacter γ' u)
+    (c : ι → ℂ)
     (Ψ : ι → (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
     (x : infiniteAdelicUnitaryGroup E s) (y : infiniteAdelicUnitaryGroup E s') :
-    W.modKernel a b h₄ h₇ θ h𝔪 (∑ t, conj (W.modKernel a b h₄ h₇ θ h𝔪 (Ψ t) P p) • Ψ t) P
-        (p * (ofInfinite E s x, ofInfinite E s' y)) =
+    W.modKernel a b h₄ h₇ θ h𝔪 (∑ t, c t • Ψ t) P (p * (ofInfinite E s x, ofInfinite E s' y)) =
       ∑ t, W.pairTheta a b h₄ h₇ θ (W.modDatum (ε := pairSigns s' s) h𝔪 (Ψ t)
-          (realPairWeil Φ s s' γ γ' (x, y) (Fock.polyVector _ P))) p *
-        conj (W.modKernel a b h₄ h₇ θ h𝔪 (Ψ t) P p) := by
+          (realPairWeil Φ s s' γ γ' (x, y) (Fock.polyVector _ P))) p * c t := by
   rw [modKernel_sum_smul_left _ _ _ _ _ _ h𝔪]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   rw [modKernel_mul, W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, mul_comm]
@@ -147,26 +145,6 @@ variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
     (S.hom T).rationalVectors.range)}
   [MeasurableAdd (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
     (S.hom T).rationalVectors.range)] [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
-
-omit [DecidableEq (InfinitePlace E)] in
-/-- **The summation formula for theta kernels**: for a theta functional `θ` of the rational vectors
-`Λ` of `Hom(S, T)`, `θ_{a,b}(f; p) · conj θ_{a,b}(f′; p) = Σ_{q ∈ Λ} ⟨f′, ϱ(p⁻¹ q) f⟩`, the
-series converging absolutely. -/
-theorem hasSum_innerSL_dataHeisenbergRep_onHom_inv
-    (hθ : ReproducingModel.IsThetaFunctional (S.hom T).rationalVectors ν θ)
-    (f f' : W.spaceOfData (pairSigns s' s))
-    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
-    HasSum (fun q ↦ ReproducingModel.innerSL f' (W.dataHeisenbergRep (pairSigns s' s)
-        (onHom E s s' p⁻¹ • (S.hom T).rationalVectors q) f))
-      (W.pairTheta a b h₄ h₇ θ f p * conj (W.pairTheta a b h₄ h₇ θ f' p)) := by
-  have h := hθ.hasSum_innerSL (W.isSelfDualLattice_rationalVectors (S.hom T))
-    (W.pairWeilRep s s' a b h₄ h₇ p f) (W.pairWeilRep s s' a b h₄ h₇ p f')
-  rw [pairTheta_apply, pairTheta_apply]
-  convert h using 1
-  funext q
-  -- Apply the unitary `ω_{a,b}(p)`, which moves `ϱ(p⁻¹ q)` to `ϱ(q)`.
-  rw [← W.innerSL_pairWeilRep a b h₄ h₇ p, W.pairWeilRep_dataHeisenbergRep, smul_smul, ← map_mul,
-    mul_inv_cancel, map_one, one_smul, dataHeisenbergRep_eq]
 
 variable {t : (𝔸ᶠ[E])ˣ} (ht : toFractionalIdeal t = FractionalIdeal.mk0 E
   ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩)
@@ -247,7 +225,7 @@ theorem hasSum_modKernel_sum_conj_smul_completedIdealAddChar
           fun x ↦ (completedIdealAddChar W.selfDualAddChar
             W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht (x ⬝ᵥ c) : ℂ)) P
         (p * (ofInfinite E s x, ofInfinite E s' y))) := by
-  rw [W.modKernel_sum_conj_smul_mul_ofInfinite h𝔪 ha hb]
+  rw [W.modKernel_sum_smul_mul_ofInfinite h𝔪 ha hb]
   simp only [modKernel_apply]
   exact W.hasSum_sum_pairTheta_modDatum_completedIdealAddChar h𝔪 ht hθ _ _ p
 
@@ -366,12 +344,12 @@ theorem norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le
     fun q ↦ onHom E s s' p⁻¹ • (S.hom T).rationalVectors q with hZ
   have hZsub (q q' : n' × n → E) : Z (q - q') = Z q - Z q' := by
     simp only [hZ, map_sub, smul_sub]
-  refine norm_sub_apply_le_of_hasSum h
+  refine h.norm_sub_apply_le_of_separated
     (S := {q | ∃ z : n' × n → integralAdeles (𝓞 E) E,
       (∀ i, z i ∈ completedIdeal E 𝔪.finitePart) ∧ (fun i ↦ (z i : 𝔸ᶠ[E])) = W.α⁻¹ • (Z q).2})
     (fun q hq ↦ mul_eq_zero_of_right _ (ite_eq_right_of_eq_false _ _ (eq_false hq))) 0
     (fun q ↦ WithLp.toLp 2 (W.realCoord.symm (Z q).1)) 0 hm
-    (fun q hq q' hq' hne ↦ by
+    (fun q hq _ q' hq' _ hne ↦ by
       rw [dist_eq_norm, ← WithLp.toLp_sub, ← map_sub, ← Prod.fst_sub, ← hZsub]
       exact hfar _ (sub_ne_zero.2 hne) (by
         have := W.exists_coe_eq_smul_snd_sub hq hq'

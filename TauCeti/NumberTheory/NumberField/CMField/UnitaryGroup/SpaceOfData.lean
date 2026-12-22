@@ -474,7 +474,7 @@ theorem innerSL_finHeisenbergOp_dataVacuum_eq_zero (s : n → ℤˣ) {y y' : n �
 open scoped Classical in
 /-- **Coefficients of translates of the vacuum**: for finite vectors `Y`, `y`,
 `⟨ϱ(finVec Y) vac, ϱ_f(y) ϱ(finVec Y) vac⟩` is `ψ₀(Y* y)` if `y ∈ Ôⁿ` and `0` otherwise. -/
-theorem innerSL_dataHeisenbergRep_finVec_finHeisenbergOp (s : n → ℤˣ) (Y y : n → 𝔸ᶠ[E]) :
+theorem innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp (s : n → ℤˣ) (Y y : n → 𝔸ᶠ[E]) :
     ReproducingModel.innerSL (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))
         (W.finHeisenbergOp s y (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))) =
       if y ∈ piIntegralAdeles (𝓞 E) E n then (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) else 0 := by

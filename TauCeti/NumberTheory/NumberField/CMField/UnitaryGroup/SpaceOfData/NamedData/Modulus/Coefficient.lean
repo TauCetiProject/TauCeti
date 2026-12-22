@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
-import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Coefficients of data modulo an ideal
@@ -25,10 +24,10 @@ finite part. Coefficients of data modulo `𝔪` split into a real and a finite f
 For the characters `x ↦ ψ_𝔪(x·b)` of `R_𝔪^ι`, with `ψ_𝔪` the primitive character of `R_𝔪`
 (`IsDedekindDomain.FiniteAdeleRing.completedIdealAddChar`), `F_b` is a translate `ϱ(finVec Y_b) vac`
 of the vacuum. Its coefficient against `ϱ_f(y)` is the phase `ψ₀(Y_b^* y)` if `y ∈ Ôⁱ` and `0`
-otherwise (`TauCeti.WeilData.innerSL_dataHeisenbergRep_finVec_finHeisenbergOp`). The phases are
-the characters `b ↦ ψ_𝔪(b·(y mod 𝔪 Ô))`, so by orthogonality the sum over all `b` is `#R_𝔪^ι` if
-`y ∈ (𝔪 Ô)ⁱ` and `0` otherwise: summing over the characters keeps only the translations divisible
-by `𝔪`.
+otherwise (`TauCeti.WeilData.innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp`). The
+phases are the characters `b ↦ ψ_𝔪(b·(y mod 𝔪 Ô))`, so by orthogonality the sum over all `b` is
+`#R_𝔪^ι` if `y ∈ (𝔪 Ô)ⁱ` and `0` otherwise: summing over the characters keeps only the
+translations divisible by `𝔪`.
 
 ## Main results
 
@@ -159,7 +158,8 @@ theorem innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_coe
   have hz : (fun i ↦ (z i : 𝔸ᶠ[E])) ∈ piIntegralAdeles (𝓞 E) E ι :=
     mem_piIntegralAdeles.2 fun i ↦ (z i).prop
   rw [W.modDatum_completedIdealAddChar_dotProduct_vacuum h𝔪 ht,
-    innerSL_dataHeisenbergRep_finVec_finHeisenbergOp, ← integralBoxResidue_coe_eq_mk hS z]
+    innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp,
+    ← integralBoxResidue_coe_eq_mk hS z]
   simp only [hz, ite_true]
   simp only [dotProduct, Function.comp_apply, integralBoxResidue_apply, ← map_mul, ← map_sum,
     completedIdealAddChar_mk, star_star]
@@ -186,7 +186,7 @@ theorem innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_of_notMem
             ReproducingModel.vacuum)) = 0 := by
   obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left b
   rw [W.modDatum_completedIdealAddChar_dotProduct_vacuum h𝔪 ht,
-    innerSL_dataHeisenbergRep_finVec_finHeisenbergOp]
+    innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp]
   simp only [hy, ite_false]
 
 open scoped Classical in
