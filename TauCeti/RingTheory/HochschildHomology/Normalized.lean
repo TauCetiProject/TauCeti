@@ -342,6 +342,11 @@ theorem normalizedBimoduleHochschildChainComplexπ_f_surjective (n : ℕ) :
     Function.Surjective ((normalizedBimoduleHochschildChainComplexπ k A M).f n) :=
   (hochschildSimplicial k A M).normalizedQuotientComplexπ_f_surjective n
 
+/-- In each degree the quotient map onto the normalized complex is an epimorphism. -/
+instance epi_normalizedBimoduleHochschildChainComplexπ_f (n : ℕ) :
+    Epi ((normalizedBimoduleHochschildChainComplexπ k A M).f n) :=
+  (hochschildSimplicial k A M).epi_normalizedQuotientComplexπ_f n
+
 /-- The quotient map onto the normalized complex is an epimorphism. -/
 instance epi_normalizedBimoduleHochschildChainComplexπ :
     Epi (normalizedBimoduleHochschildChainComplexπ k A M) :=
@@ -355,28 +360,13 @@ theorem normalizedBimoduleHochschildChainComplex_d (n : ℕ) :
         (normalizedBimoduleHochschildChainComplexXIso k A M n).hom =
       (normalizedBimoduleHochschildChainComplexXIso k A M (n + 1)).hom ≫
         ModuleCat.ofHom (normalizedBimoduleHochschildBoundary k A M n) := by
-  have h (x : hochschildChains k A M (n + 1)) :
-      (normalizedBimoduleHochschildChainComplex k A M).d (n + 1) n
-          ((normalizedBimoduleHochschildChainComplexπ k A M).f (n + 1) x) =
-        (normalizedBimoduleHochschildChainComplexπ k A M).f n (hochschildBoundary k A M n x) := by
-    have hd (y : (hochschildChainComplex k A M).X (n + 1)) :
-        (normalizedBimoduleHochschildChainComplex k A M).d (n + 1) n
-            ((normalizedBimoduleHochschildChainComplexπ k A M).f (n + 1) y) =
-          (normalizedBimoduleHochschildChainComplexπ k A M).f n
-            ((hochschildChainComplex k A M).d (n + 1) n y) := by
-      rw [← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply,
-        (normalizedBimoduleHochschildChainComplexπ k A M).comm]
-    -- `x` is an element of the term of degree `n + 1` of the complex by `hochschildChainComplex_X`.
-    exact (hd x).trans
-      (congrArg _ (ConcreteCategory.congr_hom (hochschildChainComplex_d k A M n) x))
-  ext y
-  obtain ⟨x, rfl⟩ : ∃ x : hochschildChains k A M (n + 1),
-      (normalizedBimoduleHochschildChainComplexπ k A M).f (n + 1) x = y :=
-    normalizedBimoduleHochschildChainComplexπ_f_surjective k A M (n + 1) y
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h,
-    normalizedBimoduleHochschildChainComplexπ_f_apply,
-    normalizedBimoduleHochschildChainComplexπ_f_apply, ModuleCat.ofHom_apply,
-    normalizedBimoduleHochschildBoundary_mk]
+  rw [← cancel_epi ((normalizedBimoduleHochschildChainComplexπ k A M).f (n + 1)),
+    (normalizedBimoduleHochschildChainComplexπ k A M).comm_assoc,
+    normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom,
+    normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom_assoc, hochschildChainComplex_d]
+  -- `x` is an element of the term of degree `n + 1` of the complex by `hochschildChainComplex_X`.
+  exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (normalizedBimoduleHochschildBoundary_mk x).symm
 
 /-- **The normalization theorem for Hochschild chains**: the quotient map onto the normalized
 complex is a homotopy equivalence, for every commutative ring `k`, algebra `A` and bimodule
@@ -473,6 +463,29 @@ theorem normalizedBimoduleHochschildChainComplexπ_naturality (φ : A →ₐ[k] 
   rw [hochschildChainComplexMap_def]
   exact SimplicialObject.normalizedQuotientComplexπ_naturality _
 
+/-- In each degree the map of normalized complexes is the map induced on the quotients by the map
+of chains. -/
+@[reassoc]
+theorem normalizedBimoduleHochschildChainComplexMap_f_comp_XIso_hom (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    (normalizedBimoduleHochschildChainComplexMap φ f hl hr).f n ≫
+        (normalizedBimoduleHochschildChainComplexXIso k B N n).hom =
+      (normalizedBimoduleHochschildChainComplexXIso k A M n).hom ≫
+        ModuleCat.ofHom (Submodule.mapQ _ _ (hochschildChainsMap φ f n)
+          fun _ ↦ hochschildChainsMap_mem_degenerateBimoduleHochschildChains φ f) := by
+  rw [← cancel_epi ((normalizedBimoduleHochschildChainComplexπ k A M).f n),
+    ← HomologicalComplex.comp_f_assoc, ← normalizedBimoduleHochschildChainComplexπ_naturality,
+    HomologicalComplex.comp_f_assoc, normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom,
+    normalizedBimoduleHochschildChainComplexπ_f_comp_XIso_hom_assoc]
+  -- `x` is an element of the term of degree `n` of the complex by `hochschildChainComplex_X`.
+  exact ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildChains k A M n) ↦
+    (congrArg (degenerateBimoduleHochschildChains k B N n).mkQ
+      (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) x)).trans
+      (Submodule.mapQ_apply (degenerateBimoduleHochschildChains k A M n) _
+        (hochschildChainsMap φ f n) x
+        (h := fun _ ↦ hochschildChainsMap_mem_degenerateBimoduleHochschildChains φ f)).symm
+
 /-- On the classes of chains, the map of normalized complexes is induced by the map of chains. -/
 @[simp]
 theorem normalizedBimoduleHochschildChainComplexMap_f_apply (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
@@ -483,25 +496,9 @@ theorem normalizedBimoduleHochschildChainComplexMap_f_apply (φ : A →ₐ[k] B)
         ((normalizedBimoduleHochschildChainComplexMap φ f hl hr).f n y) =
       Submodule.mapQ _ _ (hochschildChainsMap φ f n)
         (fun _ ↦ hochschildChainsMap_mem_degenerateBimoduleHochschildChains φ f)
-        ((normalizedBimoduleHochschildChainComplexXIso k A M n).hom y) := by
-  obtain ⟨x, rfl⟩ : ∃ x : hochschildChains k A M n,
-      (normalizedBimoduleHochschildChainComplexπ k A M).f n x = y :=
-    normalizedBimoduleHochschildChainComplexπ_f_surjective k A M n y
-  have h : (normalizedBimoduleHochschildChainComplexMap φ f hl hr).f n
-        ((normalizedBimoduleHochschildChainComplexπ k A M).f n x) =
-      (normalizedBimoduleHochschildChainComplexπ k B N).f n (hochschildChainsMap φ f n x) := by
-    have hn (y : (hochschildChainComplex k A M).X n) :
-        (normalizedBimoduleHochschildChainComplexMap φ f hl hr).f n
-            ((normalizedBimoduleHochschildChainComplexπ k A M).f n y) =
-          (normalizedBimoduleHochschildChainComplexπ k B N).f n
-            ((hochschildChainComplexMap φ f hl hr).f n y) := by
-      rw [← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, ← HomologicalComplex.comp_f,
-        ← HomologicalComplex.comp_f, normalizedBimoduleHochschildChainComplexπ_naturality]
-    rw [← hochschildChainComplexMap_f_hom φ f hl hr n]
-    -- `x` is an element of the term of degree `n` of the complex by `hochschildChainComplex_X`.
-    exact hn x
-  rw [h, normalizedBimoduleHochschildChainComplexπ_f_apply,
-    normalizedBimoduleHochschildChainComplexπ_f_apply, Submodule.mapQ_apply]
+        ((normalizedBimoduleHochschildChainComplexXIso k A M n).hom y) :=
+  ConcreteCategory.congr_hom
+    (normalizedBimoduleHochschildChainComplexMap_f_comp_XIso_hom φ f hl hr n) y
 
 /-- The identities induce the identity of the normalized complex. The intertwining hypotheses are
 arguments, so that any proof of them can be used. -/

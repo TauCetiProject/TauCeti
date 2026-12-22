@@ -136,13 +136,8 @@ def normalizedBimoduleHochschildChainComplexSelfIso :
       simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id,
         normalizedHochschildChains.chainComplex_d, Iso.inv_hom_id_assoc,
         normalizedBimoduleHochschildChainComplex_d_assoc]
-      refine whisker_eq _ ?_
-      rw [LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_hom, ← ModuleCat.ofHom_comp,
-        ← ModuleCat.ofHom_comp]
-      refine congrArg ModuleCat.ofHom <| LinearMap.ext fun x ↦ ?_
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap,
-        normalizedBimoduleHochschildChainsSelfEquiv_normalizedBimoduleHochschildBoundary]
+      refine whisker_eq _ (ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_)
+      simp [normalizedBimoduleHochschildChainsSelfEquiv_normalizedBimoduleHochschildBoundary]
 
 /-- In each degree the comparison of complexes moves the coefficient to the zeroth slot. -/
 @[simp]
