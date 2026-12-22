@@ -197,19 +197,23 @@ theorem nonparametricTilts_score (P : Measure X) [IsProbabilityMeasure P]
 @[simp]
 theorem toSubmodule_tangentSpace_nonparametricTilts (P : Measure X) [IsProbabilityMeasure P] :
     (nonparametricTilts P).tangentSpace.toSubmodule = P.meanZeroL2 ℝ := by
-  -- the tilts by the scores have the same tangent space
-  rw [← toSubmodule_tangentSpace_boundedTilts P (nonparametricTilts P).score (fun p ↦ p.val.2)
-    (fun p ↦ by
-      filter_upwards [nonparametricTilts_score P p] with x hx
-      exact hx ▸ p.property.2.1 x)
-    (integral_score_eq_zero _) fun u hu ⟨c, hc⟩ ↦ ?_, tangentSpace_def, tangentSpace_def]
-  · congr 2
   -- every bounded element of `L²₀(P)` has a bounded measurable representative, so is a score
-  obtain ⟨v, hv, hvu, hb⟩ :=
-    (Lp.aestronglyMeasurable u).exists_stronglyMeasurable_ae_eq_norm_le (C := c) (by simpa)
-  refine ⟨⟨(v, max c 0), hv.measurable, fun x ↦ by simpa using hb x, ?_⟩,
-    Lp.ext ((nonparametricTilts_score P _).trans hvu.symm)⟩
-  rw [← integral_congr_ae hvu, ← Measure.mem_meanZeroL2_iff.mp hu]
+  have hcov : ∀ u ∈ P.meanZeroL2 ℝ, (∃ c, ∀ᵐ x ∂P, |u x| ≤ c) →
+      u ∈ range (nonparametricTilts P).score := by
+    rintro u hu ⟨c, hc⟩
+    obtain ⟨v, hv, hvu, hb⟩ :=
+      (Lp.aestronglyMeasurable u).exists_stronglyMeasurable_ae_eq_norm_le (C := c) (by simpa)
+    refine ⟨⟨(v, max c 0), hv.measurable, fun x ↦ by simpa using hb x, ?_⟩,
+      Lp.ext ((nonparametricTilts_score P _).trans hvu.symm)⟩
+    exact (integral_congr_ae hvu).symm.trans (Measure.mem_meanZeroL2_iff.mp hu)
+  have hC : ∀ p, ∀ᵐ x ∂P, |(nonparametricTilts P).score p x| ≤ p.val.2 := fun p ↦ by
+    filter_upwards [nonparametricTilts_score P p] with x hx
+    exact hx ▸ p.property.2.1 x
+  -- the tilts by the scores have the same tangent space, since they have the same scores
+  have hscore : (boundedTilts P _ _ hC (integral_score_eq_zero _)).score =
+      (nonparametricTilts P).score := funext fun p ↦ boundedTilts_score ..
+  rw [← toSubmodule_tangentSpace_boundedTilts P _ _ hC (integral_score_eq_zero _) hcov,
+    tangentSpace_def, tangentSpace_def, hscore]
 
 end PathFamily
 
