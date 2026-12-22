@@ -76,49 +76,6 @@ namespace TauCeti.AmbientIsotopy
 
 variable {Y : Type*} [TopologicalSpace Y]
 
-private noncomputable def continuousFamilyTotalHomeomorph
-    (F : I → Y ≃ₜ Y)
-    (hF : Continuous fun p : I × Y => F p.1 p.2)
-    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2) : I × Y ≃ₜ I × Y where
-  toFun p := (p.1, F p.1 p.2)
-  invFun p := (p.1, (F p.1).symm p.2)
-  left_inv p := Prod.ext rfl ((F p.1).symm_apply_apply p.2)
-  right_inv p := Prod.ext rfl ((F p.1).apply_symm_apply p.2)
-  continuous_toFun := continuous_fst.prodMk hF
-  continuous_invFun := continuous_fst.prodMk hFs
-
-/-- A jointly continuous family of homeomorphisms, whose inverse family is jointly continuous
-and whose time-zero slice is the identity, determines an ambient isotopy. -/
-noncomputable def ofContinuousFamily
-    (F : I → Y ≃ₜ Y)
-    (hF : Continuous fun p : I × Y => F p.1 p.2)
-    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
-    (h0 : F 0 = Homeomorph.refl Y) : AmbientIsotopy Y where
-  toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
-  isHomeomorph_total' := (continuousFamilyTotalHomeomorph F hF hFs).isHomeomorph
-  map_zero_left' y := by
-    simpa using congrArg (fun f : Y ≃ₜ Y => f y) h0
-
-@[simp]
-theorem ofContinuousFamily_apply
-    (F : I → Y ≃ₜ Y)
-    (hF : Continuous fun p : I × Y => F p.1 p.2)
-    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
-    (h0 : F 0 = Homeomorph.refl Y) (t : I) (y : Y) :
-    (ofContinuousFamily F hF hFs h0).toContinuousMap (t, y) = F t y :=
-  (rfl)
-
-/-- Each time slice of `ofContinuousFamily F` is `F t`. -/
-@[simp]
-theorem homeomorph_ofContinuousFamily
-    (F : I → Y ≃ₜ Y)
-    (hF : Continuous fun p : I × Y => F p.1 p.2)
-    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
-    (h0 : F 0 = Homeomorph.refl Y) (t : I) :
-    (ofContinuousFamily F hF hFs h0).homeomorph t = F t := by
-  ext y
-  rw [homeomorph_apply, ofContinuousFamily_apply]
-
 variable {E : Type*} [NormedAddCommGroup E]
 
 /-- Convert sphere-fixing for an ambient isotopy to sphere-fixing for its bundled time slices. -/

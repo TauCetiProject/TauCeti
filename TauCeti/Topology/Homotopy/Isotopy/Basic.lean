@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Maps.Basic
 import TauCeti.Data.Set.Function
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Isotopy and ambient isotopy
@@ -471,6 +472,39 @@ theorem reparamHomeomorph_symm_apply {T : Type*} [TopologicalSpace T] (ρ : C(T,
 @[simp]
 theorem finalHomeomorph_symm : Φ.symm.finalHomeomorph = Φ.finalHomeomorph.symm := by
   rw [finalHomeomorph, finalHomeomorph, homeomorph_symm]
+
+/-- A jointly continuous family of homeomorphisms, whose inverse family is jointly continuous
+and whose time-zero slice is the identity, determines an ambient isotopy. -/
+def ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) : AmbientIsotopy Y where
+  toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
+  isHomeomorph_total' :=
+    (Homeomorph.prodShear (Homeomorph.refl I) (fun t ↦ (F t).toEquiv) hF hFs).isHomeomorph
+  map_zero_left' y := by
+    simpa using congrArg (fun f : Y ≃ₜ Y => f y) h0
+
+@[simp]
+theorem ofContinuousFamily_apply
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) (y : Y) :
+    (ofContinuousFamily F hF hFs h0).toContinuousMap (t, y) = F t y :=
+  (rfl)
+
+/-- Each time slice of `ofContinuousFamily F` is `F t`. -/
+@[simp]
+theorem homeomorph_ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) :
+    (ofContinuousFamily F hF hFs h0).homeomorph t = F t := by
+  ext y
+  rw [homeomorph_apply, ofContinuousFamily_apply]
 
 end AmbientIsotopy
 
