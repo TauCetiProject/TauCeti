@@ -482,6 +482,12 @@ def rationalPoints : Subgroup (adelicUnitaryGroup E s) :=
 theorem rationalPoints_def : V.rationalPoints = V.rationalEmbedding.range :=
   (rfl)
 
+/-- The rational embedding takes values in the rational points. -/
+@[simp]
+theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
+    V.rationalEmbedding γ ∈ V.rationalPoints :=
+  ⟨γ, rfl⟩
+
 /-- The **finite rational points** `Γ_{V,f}` of a space with an adelic frame: the image in the
 finite adelic unitary group `G_f` of `U(J)(E⁺)` under the finite rational embedding
 `γ ↦ x_f⁻¹ γ x_f`, that is the image of the rational points `Γ_V` in `G_f`
@@ -646,6 +652,20 @@ theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
       ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *
         (V.frame.2 : Matrix ι ι _)⁻¹ := by
   simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- At the infinite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).1 = (V.rationalCoords g).1⁻¹ := by
+  simp [rationalCoords_fst, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
+/-- At the finite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
+  simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
 
 /-! ### The moved space -/
 

@@ -28,6 +28,8 @@ products of the underlying objects.
 
 * `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`, and
   `Bimod.tensorDesc`, the factorization of a balanced morphism through it.
+* `Bimod.whiskerLeftTensorDesc X`: the factorization through `X ⊗ (P ⊗_S Q)` of a morphism out of
+  `X ⊗ (P ⊗ Q)` that is balanced over `S`.
 * `Bimod.BalancedHom P Q W`: the `S`-balanced morphisms `P ⊗ Q ⟶ W` compatible with the left
   action of `R` and the right action of `T`.
 * `Bimod.tensorBimodHomEquiv`: the universal property
@@ -210,6 +212,24 @@ theorem whiskerLeft_tensorπ_actLeft (P : Bimod R S) (Q : Bimod S T) :
     R.X ◁ tensorπ P Q ≫ TensorBimod.actLeft P Q =
       (α_ R.X P.X Q.X).inv ≫ P.actLeft ▷ Q.X ≫ tensorπ P Q :=
   TensorBimod.whiskerLeft_π_actLeft P Q
+
+/-- Since tensoring on the left with `X` preserves the coequalizer `P ⊗_S Q`, a morphism out of
+`X ⊗ (P ⊗ Q)` identifying the right action of `S` on `P` with its left action on `Q` factors
+through `X ⊗ (P ⊗_S Q)`. -/
+noncomputable def whiskerLeftTensorDesc (X : C) {P : Bimod R S} {Q : Bimod S T} {Z : C}
+    (f : X ⊗ (P.X ⊗ Q.X) ⟶ Z)
+    (hf : X ◁ P.actRight ▷ Q.X ≫ f = X ◁ (α_ P.X S.X Q.X).hom ≫ X ◁ P.X ◁ Q.actLeft ≫ f) :
+    X ⊗ TensorBimod.X P Q ⟶ Z :=
+  (PreservesCoequalizer.iso (tensorLeft X) _ _).inv ≫ coequalizer.desc f (by
+    simpa using hf)
+
+/-- The factorization through `X ⊗ (P ⊗_S Q)` restricts to the given morphism. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_tensorπ_whiskerLeftTensorDesc (X : C) {P : Bimod R S} {Q : Bimod S T}
+    {Z : C} (f : X ⊗ (P.X ⊗ Q.X) ⟶ Z)
+    (hf : X ◁ P.actRight ▷ Q.X ≫ f = X ◁ (α_ P.X S.X Q.X).hom ≫ X ◁ P.X ◁ Q.actLeft ≫ f) :
+    X ◁ tensorπ P Q ≫ whiskerLeftTensorDesc X f hf = f :=
+  id_tensor_π_preserves_coequalizer_inv_desc _ _ _ _
 
 end TensorLeft
 
