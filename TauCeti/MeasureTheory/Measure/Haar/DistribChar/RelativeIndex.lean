@@ -49,7 +49,7 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
   have hscaled : μ U = (distribHaarChar A g : ℝ≥0∞) * μ K := by
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using
       (distribHaarChar_mul μ g (K : Set A)).symm
-  rw [AddSubgroup.indexRatio_eq_of_measure_eq (.of_isCompact_of_isOpen hUc hUo hc ho)
+  rw [AddSubgroup.eq_indexRatio_of_measure_eq (.of_isCompact_of_isOpen hUc hUo hc ho)
     ho.measurableSet hUo.measurableSet μ (ho.measure_pos μ ⟨0, K.zero_mem⟩).ne' hc.measure_ne_top
     hscaled, ← NNRat.cast_inv,
     AddSubgroup.inv_indexRatio, AddSubgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast,

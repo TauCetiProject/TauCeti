@@ -113,10 +113,13 @@ compact.
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
+* `Subgroup.relIndex_mul_measure_inf_of_measurableSet`,
+  `AddSubgroup.relIndex_mul_measure_inf_of_measurableSet`: `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for
+  measurable `H` and `K` with `H ∩ K` of finite index in `K` and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_eq`, `AddSubgroup.relIndex_mul_measure_eq`:
   `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable `U` and `V` and
   left-invariant `μ`.
-* `Subgroup.indexRatio_eq_of_measure_eq`, `AddSubgroup.indexRatio_eq_of_measure_eq`: if
+* `Subgroup.eq_indexRatio_of_measure_eq`, `AddSubgroup.eq_indexRatio_of_measure_eq`: if
   `μ(W) = c · μ(U)` for measurable commensurable `U` and `W`, then `c` is the index ratio
   `[W : W ∩ U] / [U : W ∩ U]`.
 * `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
@@ -648,6 +651,20 @@ theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpa
   rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
     Subtype.range_coe] at h_index
 
+/-- For measurable subgroups `H` and `K` with `H ∩ K` of finite index in `K`,
+`[K : H ∩ K] · μ(H ∩ K) = μ(K)` for every left-invariant measure `μ`. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_inf_of_measurableSet
+/-- For measurable additive subgroups `H` and `K` with `H ∩ K` of finite index in `K`,
+`[K : H ∩ K] · μ(H ∩ K) = μ(K)` for every additively left-invariant measure `μ`. -/]
+theorem Subgroup.relIndex_mul_measure_inf_of_measurableSet {G : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableMul G] {H K : Subgroup G} (hH : MeasurableSet (H : Set G))
+    (hK : MeasurableSet (K : Set G)) [H.IsFiniteRelIndex K] (μ : Measure G)
+    [μ.IsMulLeftInvariant] : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
+  have : (H ⊓ K).IsFiniteRelIndex K :=
+    ⟨(Subgroup.inf_relIndex_right H K).symm ▸ Subgroup.relIndex_ne_zero⟩
+  rw [← Subgroup.inf_relIndex_right H K]
+  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK (hH.inter hK) μ
+
 /-- **The measures of two commensurable subgroups are in the ratio of their relative indices**:
 `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable subgroups `U`, `V` and every
 left-invariant measure `μ`. Neither subgroup has to contain the other. Compact open subgroups are
@@ -662,13 +679,10 @@ theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [MeasurableSpace 
     [MeasurableMul G] {U V : Subgroup G} (h : U.Commensurable V) (hU : MeasurableSet (U : Set G))
     (hV : MeasurableSet (V : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] :
     U.relIndex V * μ U = V.relIndex U * μ V := by
-  have key {H K : Subgroup G} (hH : MeasurableSet (H : Set G)) (hK : MeasurableSet (K : Set G))
-      (hHK : H.IsFiniteRelIndex K) : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-    have : (H ⊓ K).IsFiniteRelIndex K :=
-      ⟨(Subgroup.inf_relIndex_right H K).symm ▸ hHK.relIndex_ne_zero⟩
-    rw [← Subgroup.inf_relIndex_right H K]
-    exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK (hH.inter hK) μ
-  rw [← key hV hU h.2, ← key hU hV h.1, inf_comm V U, mul_left_comm]
+  have := h.1
+  have := h.2
+  rw [← Subgroup.relIndex_mul_measure_inf_of_measurableSet hV hU μ,
+    ← Subgroup.relIndex_mul_measure_inf_of_measurableSet hU hV μ, inf_comm V U, mul_left_comm]
 
 /-- **Measure ratios of commensurable subgroups are index ratios**: if `μ(W) = c · μ(U)` for
 measurable commensurable subgroups `U` and `W` and a left-invariant measure `μ` with
@@ -677,7 +691,7 @@ measurable commensurable subgroups `U` and `W` and a left-invariant measure `μ`
 /-- **Measure ratios of commensurable additive subgroups are index ratios**: if `μ(W) = c · μ(U)`
 for measurable commensurable additive subgroups `U` and `W` and an additively left-invariant measure
 `μ` with `0 < μ(U) < ∞`, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/]
-theorem Subgroup.indexRatio_eq_of_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
+theorem Subgroup.eq_indexRatio_of_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
     [MeasurableMul G] {U W : Subgroup G} (hWU : W.Commensurable U) (hU : MeasurableSet (U : Set G))
     (hW : MeasurableSet (W : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] (h0 : μ U ≠ 0)
     (htop : μ U ≠ ∞) {c : ℝ≥0} (h : μ W = c * μ U) :
@@ -708,13 +722,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 `K`. -/]
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
-    H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-  have : (H ⊓ K).IsFiniteRelIndex K :=
-    ⟨(Subgroup.inf_relIndex_right H K).symm ▸
-      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
-  rw [← Subgroup.inf_relIndex_right H K]
-  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK.isClosed.measurableSet
-    (hH.measurableSet.inter hK.isClosed.measurableSet) μ
+    H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K :=
+  have : H.IsFiniteRelIndex K := ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
+  Subgroup.relIndex_mul_measure_inf_of_measurableSet hH.measurableSet hK.isClosed.measurableSet μ
 
 /-- For `K` compact with `μ(K) = 1`, `H` open and `μ` left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/
 @[to_additive AddSubgroup.measure_inf_eq_inv_relIndex
