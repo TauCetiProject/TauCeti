@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Characteristic polynomials and unipotence of transvections
@@ -94,17 +95,11 @@ theorem existsUnique_transvection_of_sub_mem_span {v : M}
     (hv : Function.Injective fun r : R ↦ r • v) {g : M →ₗ[R] M} (hfix : g v = v)
     (h : ∀ x, g x - x ∈ R ∙ v) :
     ∃! f : (M ⧸ R ∙ v) →ₗ[R] R, g = transvection (f.comp (R ∙ v).mkQ) v := by
-  let i := toSpanSingleton R M v
   let b := g - (LinearMap.id : M →ₗ[R] M)
-  have hr : ∀ x, b x ∈ LinearMap.range i := by
-    simpa [b, i, range_toSpanSingleton] using h
-  -- The bundled codRestrictOfInjective requires commutative scalars.
-  let e := LinearEquiv.ofInjective i hv
-  let d := e.symm.toLinearMap.comp (b.codRestrict (LinearMap.range i) hr)
-  have hd (x : M) : d x • v = g x - x := by
-    -- The underlying map of e sends a coefficient to its multiple of v.
-    exact congrArg Subtype.val
-      (e.apply_symm_apply (b.codRestrict (LinearMap.range i) hr x))
+  let d := (LinearEquiv.toSpanSingletonOfInjective v hv).symm.toLinearMap.comp
+    (b.codRestrict (R ∙ v) h)
+  have hd (x : M) : d x • v = g x - x :=
+    LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul v hv ⟨b x, h x⟩
   have hdv : d v = 0 := hv (by simp only [hd, hfix, sub_self, zero_smul])
   refine ⟨liftQSpanSingleton v d hdv, ?_, ?_⟩
   · ext x
