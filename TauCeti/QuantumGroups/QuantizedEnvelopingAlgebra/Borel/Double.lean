@@ -40,7 +40,7 @@ So they induce an algebra map `D_φ(B₊, B₋) → U`, which is surjective and 
   maps out of `B₊` and `B₋` is compatible with the Borel pairing exactly when it satisfies the four
   families of relations above.
 * `TauCeti.QuantizedEnvelopingAlgebra.borelDouble_e_mul_f_sub_f_mul_e`,
-  `borelDouble_k_mul_e`, `borelDouble_f_mul_k`, `borelDouble_k_mul_k`: these relations in the
+  `borelDouble_k_mul_e`, `borelDouble_f_mul_k`, `borelDouble_commute_k_k`: these relations in the
   double itself.
 * `TauCeti.QuantizedEnvelopingAlgebra.borelDoubleHom`: the algebra map from the double of the Borel
   pairing with norms `γᵢ = (qᵢ⁻¹ - qᵢ)⁻¹` to `U`, restricting to the inclusions of `B₊` and `B₋`.
@@ -82,27 +82,25 @@ private def negativeGen : ι ⊕ Y → negativeBorel D q :=
   Sum.elim (fun i ↦ ⟨f D q i, f_mem_negativeBorel D q i⟩)
     fun y ↦ ⟨k D q y, k_mem_negativeBorel D q y⟩
 
+/-- A family in a subalgebra `S` of `U` generates `S` when its values generate `S` in `U`. -/
+private theorem adjoin_range_eq_top {α : Type*} {S : Subalgebra K (QuantizedEnvelopingAlgebra D q)}
+    (g : α → S)
+    (hg : Algebra.adjoin K (Set.range fun a ↦ (g a : QuantizedEnvelopingAlgebra D q)) = S) :
+    Algebra.adjoin K (Set.range g) = ⊤ :=
+  Subalgebra.map_injective (f := S.val) Subtype.val_injective <| by
+    rwa [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val, ← Set.range_comp]
+
 private theorem adjoin_range_positiveGen :
-    Algebra.adjoin K (Set.range (positiveGen (D := D) (q := q))) = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hx : (x : QuantizedEnvelopingAlgebra D q) ∈ (Algebra.adjoin K (Set.range
-      (positiveGen (D := D) (q := q)))).map (positiveBorel D q).val := by
-    refine (positiveBorel_le_iff D q).mpr ⟨fun i ↦ ?_, fun y ↦ ?_⟩ x.property
-    · exact ⟨_, Algebra.subset_adjoin ⟨.inl i, rfl⟩, rfl⟩
-    · exact ⟨_, Algebra.subset_adjoin ⟨.inr y, rfl⟩, rfl⟩
-  obtain ⟨y, hy, hxy⟩ := hx
-  rwa [← Subtype.val_injective hxy]
+    Algebra.adjoin K (Set.range (positiveGen (D := D) (q := q))) = ⊤ :=
+  adjoin_range_eq_top _ <| by
+    rw [positiveGen, ← Function.comp_def, Sum.comp_elim, Set.Sum.elim_range]
+    exact (positiveBorel_def D q).symm
 
 private theorem adjoin_range_negativeGen :
-    Algebra.adjoin K (Set.range (negativeGen (D := D) (q := q))) = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hx : (x : QuantizedEnvelopingAlgebra D q) ∈ (Algebra.adjoin K (Set.range
-      (negativeGen (D := D) (q := q)))).map (negativeBorel D q).val := by
-    refine (negativeBorel_le_iff D q).mpr ⟨fun i ↦ ?_, fun y ↦ ?_⟩ x.property
-    · exact ⟨_, Algebra.subset_adjoin ⟨.inl i, rfl⟩, rfl⟩
-    · exact ⟨_, Algebra.subset_adjoin ⟨.inr y, rfl⟩, rfl⟩
-  obtain ⟨y, hy, hxy⟩ := hx
-  rwa [← Subtype.val_injective hxy]
+    Algebra.adjoin K (Set.range (negativeGen (D := D) (q := q))) = ⊤ :=
+  adjoin_range_eq_top _ <| by
+    rw [negativeGen, ← Function.comp_def, Sum.comp_elim, Set.Sum.elim_range]
+    exact (negativeBorel_def D q).symm
 
 /-- The representations `Δ Eᵢ = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ` and `Δ K_y = K_y ⊗ K_y` in `B₊ ⊗ B₊`. -/
 private def positiveRepr : ∀ x : ι ⊕ Y, Coalgebra.Repr K (positiveGen (D := D) (q := q) x) (Fin 2)
@@ -185,26 +183,6 @@ private def crossRight (x y : ι ⊕ Y) : C :=
     borelPairing D hq γ β ((positiveRepr x).right a) ((negativeRepr y).right b) •
       (fA ((positiveRepr x).left a) * fB ((negativeRepr y).left b))
 
-private theorem counit_positiveBorel_e (i : ι) :
-    Coalgebra.counit (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) = 0 := by
-  rw [(isHopfSubalgebra_positiveBorel D q).counit_apply]
-  simp
-
-private theorem counit_positiveBorel_k (y : Y) :
-    Coalgebra.counit (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) = 1 := by
-  rw [(isHopfSubalgebra_positiveBorel D q).counit_apply]
-  simp
-
-private theorem counit_negativeBorel_f (i : ι) :
-    Coalgebra.counit (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) = 0 := by
-  rw [(isHopfSubalgebra_negativeBorel D q).counit_apply]
-  simp
-
-private theorem counit_negativeBorel_k (y : Y) :
-    Coalgebra.counit (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) = 1 := by
-  rw [(isHopfSubalgebra_negativeBorel D q).counit_apply]
-  simp
-
 /-- The cross rule at `(Eᵢ, Fⱼ)` is the commutator relation. -/
 private theorem crossLeft_eq_crossRight_e_f_iff (i j : ι) :
     crossLeft hq γ β fA fB (.inl i) (.inl j) = crossRight hq γ β fA fB (.inl i) (.inl j) ↔
@@ -219,7 +197,7 @@ private theorem crossLeft_eq_crossRight_e_f_iff (i j : ι) :
     zero_smul, one_smul, add_zero, zero_add]
   split_ifs with hij
   · subst hij
-    rw [smul_sub, sub_eq_iff_eq_add, sub_add_eq_add_sub, eq_sub_iff_add_eq, add_comm, eq_comm]
+    constructor <;> intro h <;> linear_combination (norm := module) -h
   · simp only [zero_smul, zero_add, add_zero]
     rw [sub_eq_zero, eq_comm]
 
@@ -233,8 +211,8 @@ private theorem crossLeft_eq_crossRight_e_k_iff (i : ι) (z : Y) :
   simp only [crossLeft, crossRight, positiveRepr, negativeRepr, Fin.sum_univ_two,
     Finset.sum_singleton, Matrix.cons_val_zero, Matrix.cons_val_one, borelPairing_e_k,
     borelPairing_k_k, borelPairing_one_left, counit_negativeBorel_k, map_one, mul_one, zero_smul,
-    one_smul, zero_add, add_zero, hβl]
-  rw [eq_comm, ← inv_smul_eq_iff₀ (zpow_ne_zero _ hq), ← zpow_neg, eq_comm, neg_neg]
+    one_smul, zero_add, add_zero, hβl, zpow_neg]
+  exact inv_smul_eq_iff₀ (zpow_ne_zero _ hq)
 
 include hβr in
 /-- The cross rule at `(K_y, Fⱼ)` is the toral conjugation of `Fⱼ`. -/
@@ -353,12 +331,10 @@ theorem borelDouble_f_mul_k (y : Y) (j : ι) :
     Double.isCompatible_includeA_includeB |>.2.2.1 y j
 
 /-- The two copies of the torus in the double commute. -/
-theorem borelDouble_k_mul_k (y z : Y) :
-    Double.includeB (φ := borelSkewHopfPairing hq γ β hβl hβr)
-          ⟨k D q z, k_mem_negativeBorel D q z⟩ *
-        Double.includeA ⟨k D q y, k_mem_positiveBorel D q y⟩ =
-      Double.includeA ⟨k D q y, k_mem_positiveBorel D q y⟩ *
-        Double.includeB ⟨k D q z, k_mem_negativeBorel D q z⟩ :=
+theorem borelDouble_commute_k_k (y z : Y) :
+    Commute (Double.includeB (φ := borelSkewHopfPairing hq γ β hβl hβr)
+        ⟨k D q z, k_mem_negativeBorel D q z⟩)
+      (Double.includeA ⟨k D q y, k_mem_positiveBorel D q y⟩) :=
   (isCompatible_borelSkewHopfPairing_iff hq γ β hβl hβr).mp
     Double.isCompatible_includeA_includeB |>.2.2.2 y z
 
@@ -380,8 +356,8 @@ theorem isCompatible_borelSkewHopfPairing_val :
     rw [e_mul_f_sub_f_mul_e]
     split_ifs with hij
     · subst hij
-      rw [simpleK_def, simpleKInv_def, ← neg_sub (k D q (D.simpleTorus i)), smul_neg, ← neg_smul,
-        ← inv_neg, neg_sub]
+      rw [simpleK_def, simpleKInv_def, ← neg_sub (q ^ D.symmetrizer i)⁻¹, inv_neg]
+      module
     · rfl
   · exact k_mul_e D q z i
   · exact f_mul_k D q y j

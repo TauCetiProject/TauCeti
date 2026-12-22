@@ -685,8 +685,7 @@ private theorem liftLinear_includeB_mul_includeA (f : A →ₐ[R] C) (g : B →�
 
 private theorem isCompatible_iff_liftLinear {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
     φ.IsCompatible f g ↔ ∀ a b, g b * f a = liftLinear f g (includeB (φ := φ) b * includeA a) := by
-  simp only [liftLinear_includeB_mul_includeA]
-  exact Iff.rfl
+  simp only [IsCompatible, liftLinear_includeB_mul_includeA]
 
 /-- `F((1 ⊗ b)(a ⊗ 1))` as a convolution product. -/
 private theorem liftLinear_includeB_mul_includeA_eq_conv (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A)
