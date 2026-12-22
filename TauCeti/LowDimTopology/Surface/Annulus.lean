@@ -96,7 +96,7 @@ theorem continuous_annulusEmbedding : Continuous annulusEmbedding :=
     (continuous_subtypeVal.comp (Complex.closedAnnulusHomeomorph one_pos).symm.continuous)
 
 /-- The embedding of the annulus in the plane is injective. -/
-theorem injective_annulusEmbedding : Function.Injective annulusEmbedding :=
+theorem annulusEmbedding_injective : Function.Injective annulusEmbedding :=
   Complex.orthonormalBasisOneI.repr.injective.comp
     (Subtype.val_injective.comp (Complex.closedAnnulusHomeomorph one_pos).symm.injective)
 
@@ -105,7 +105,7 @@ theorem isOpenEmbedding_annulusEmbedding_interior :
     Topology.IsOpenEmbedding fun x : (𝓡∂ 2).interior 𝔸 ↦ annulusEmbedding x :=
   Continuous.isOpenEmbedding_of_injective (E := EuclideanSpace ℝ (Fin 2))
     (F := EuclideanSpace ℝ (Fin 2)) (continuous_annulusEmbedding.comp continuous_subtypeVal)
-    (injective_annulusEmbedding.comp Subtype.val_injective) rfl
+    (annulusEmbedding_injective.comp Subtype.val_injective) rfl
 
 /-- The orientation of the annulus induced from the standard orientation of the plane by the
 embedding `(z, t) ↦ t z`. -/
