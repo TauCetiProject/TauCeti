@@ -29,10 +29,11 @@ descended from `D.pullbackAlong q`, up to a unique isomorphism, as `Y₀ ×_S T`
 (`TauCeti.DescentDatum.Hom.descendIso`).
 
 The comparison is compatible with the converse construction
-`TauCeti.DescentDatum.Hom.ofPullbackAlong`, which turns an isomorphism from a canonical descent
-datum to `D.pullbackAlong q` back into a morphism of descent data relative to `p`: applied to
-`g.baseChangePullbackAlong q`, it gives `g` precomposed with the base change along `p` of the
-projection `Y₀ ×_S T ⟶ Y₀` (`TauCeti.DescentDatum.Hom.ofPullbackAlong_baseChangePullbackAlong`).
+`TauCeti.DescentDatum.Hom.ofPullbackAlong`, which turns a morphism of descent data from a
+canonical descent datum to `D.pullbackAlong q` back into a morphism of descent data relative to
+`p`: applied to `g.baseChangePullbackAlong q`, it gives `g` precomposed with the base change along
+`p` of the projection `Y₀ ×_S T ⟶ Y₀`
+(`TauCeti.DescentDatum.Hom.ofPullbackAlong_baseChangePullbackAlong`).
 
 This is the base-change coherence of effective descent: an object constructed by descent along
 `p`, such as the scheme descended from a polarised descent datum, base changes along any
@@ -67,31 +68,16 @@ section Comparison
 
 variable (q : T ⟶ S) (Y₀ : Over S)
 
-/-- The map from `(Y₀ ×_S S') ×_{S'} (T ×_S S')`, the carrier of the base change along `q` of the
-canonical descent datum on `Y₀ ×_S S'`, to `(Y₀ ×_S T) ×_T (T ×_S S')`, the carrier of the
-canonical descent datum on the base change of `Y₀ ×_S T` along `T ×_S S' ⟶ T`. On points it sends
-`((y, s), (t, s))` to `((y, t), (t, s))`. -/
-private noncomputable def baseChangePullbackAlongLeft :
-    pullback (pullback.snd Y₀.hom p) (pullback.snd q p) ⟶
+/-- The isomorphism from `(Y₀ ×_S S') ×_{S'} (T ×_S S')`, the carrier of the base change along
+`q` of the canonical descent datum on `Y₀ ×_S S'`, to `(Y₀ ×_S T) ×_T (T ×_S S')`, the carrier of
+the canonical descent datum on the base change of `Y₀ ×_S T` along `T ×_S S' ⟶ T`, through
+`Y₀ ×_S (T ×_S S')`. On points it sends `((y, s), (t, s))` to `((y, t), (t, s))`. -/
+private noncomputable def baseChangePullbackAlongIso :
+    pullback (pullback.snd Y₀.hom p) (pullback.snd q p) ≅
       pullback (pullback.snd Y₀.hom q) (pullback.fst q p) :=
-  pullback.lift
-    (pullback.lift (pullback.fst _ _ ≫ pullback.fst Y₀.hom p) (pullback.snd _ _ ≫ pullback.fst q p)
-      (by
-        simp only [Category.assoc, pullback.condition]
-        rw [pullback.condition_assoc]))
-    (pullback.snd _ _) (by simp)
-
-/-- The inverse of `baseChangePullbackAlongLeft`, sending `((y, t), (t, s))` to
-`((y, s), (t, s))`. -/
-private noncomputable def baseChangePullbackAlongLeftInv :
-    pullback (pullback.snd Y₀.hom q) (pullback.fst q p) ⟶
-      pullback (pullback.snd Y₀.hom p) (pullback.snd q p) :=
-  pullback.lift
-    (pullback.lift (pullback.fst _ _ ≫ pullback.fst Y₀.hom q) (pullback.snd _ _ ≫ pullback.snd q p)
-      (by
-        simp only [Category.assoc, pullback.condition]
-        rw [pullback.condition_assoc, pullback.condition]))
-    (pullback.snd _ _) (by simp)
+  pullbackLeftPullbackSndIso Y₀.hom p (pullback.snd q p) ≪≫
+    pullback.congrHom rfl pullback.condition.symm ≪≫
+      (pullbackLeftPullbackSndIso Y₀.hom q (pullback.fst q p)).symm
 
 /-- **Base change of a canonical descent datum is canonical.** The base change along `q : T ⟶ S`
 of the canonical descent datum on `Y₀ ×_S S'` is isomorphic
@@ -101,15 +87,15 @@ the base change of `Y₀ ×_S T` along `T ×_S S' ⟶ T`. On points the comparis
 noncomputable def baseChangePullbackAlongHom :
     Hom ((baseChange p Y₀).pullbackAlong q)
       (baseChange (pullback.fst q p) ((Over.pullback q).obj Y₀)) :=
-  Hom.toBaseChange _ (Over.homMk (baseChangePullbackAlongLeft q Y₀)
-      (by simp [baseChangePullbackAlongLeft])) <| by
+  Hom.toBaseChange _ (Over.homMk (baseChangePullbackAlongIso q Y₀).hom
+      (by simp [baseChangePullbackAlongIso])) <| by
     have hfst := pullbackAlong_act_fst q (baseChange p Y₀)
     have hsnd := pullbackAlong_act_snd q (baseChange p Y₀)
     have hc := pullbackAlongActionComparison_snd (p := p) q ((Over.pullback p).obj Y₀)
     simp only [Over.pullback_obj_hom, Over.pullback_obj_left] at hfst hsnd hc
     refine pullback.hom_ext ?_ ?_
-    · simp [baseChangePullbackAlongLeft, reassoc_of% hfst, reassoc_of% hc]
-    · simp [baseChangePullbackAlongLeft, reassoc_of% hsnd, pullback.condition]
+    · simp [baseChangePullbackAlongIso, reassoc_of% hfst, reassoc_of% hc]
+    · simp [baseChangePullbackAlongIso, reassoc_of% hsnd, pullback.condition]
 
 /-- The underlying map of `baseChangePullbackAlongHom q Y₀`, followed by the projection to
 `Y₀ ×_S T` and then to `Y₀`, is the projection to `Y₀ ×_S S'` followed by the projection to
@@ -119,7 +105,7 @@ theorem baseChangePullbackAlongHom_hom_left_fst_fst :
     (baseChangePullbackAlongHom (p := p) q Y₀).hom.left ≫
       pullback.fst (pullback.snd Y₀.hom q) (pullback.fst q p) ≫ pullback.fst Y₀.hom q =
         pullback.fst (pullback.snd Y₀.hom p) (pullback.snd q p) ≫ pullback.fst Y₀.hom p := by
-  simp [baseChangePullbackAlongHom, baseChangePullbackAlongLeft]
+  simp [baseChangePullbackAlongHom, baseChangePullbackAlongIso]
 
 /-- The underlying map of `baseChangePullbackAlongHom q Y₀`, followed by the projection to
 `Y₀ ×_S T` and then to `T`, is the projection to `T ×_S S'` followed by the projection to `T`. -/
@@ -128,7 +114,7 @@ theorem baseChangePullbackAlongHom_hom_left_fst_snd :
     (baseChangePullbackAlongHom (p := p) q Y₀).hom.left ≫
       pullback.fst (pullback.snd Y₀.hom q) (pullback.fst q p) ≫ pullback.snd Y₀.hom q =
         pullback.snd (pullback.snd Y₀.hom p) (pullback.snd q p) ≫ pullback.fst q p := by
-  simp [baseChangePullbackAlongHom, baseChangePullbackAlongLeft]
+  simp [baseChangePullbackAlongHom, baseChangePullbackAlongIso]
 
 /-- The underlying map of `baseChangePullbackAlongHom q Y₀` lies over `T ×_S S'`. -/
 @[reassoc (attr := simp)]
@@ -136,17 +122,14 @@ theorem baseChangePullbackAlongHom_hom_left_snd :
     (baseChangePullbackAlongHom (p := p) q Y₀).hom.left ≫
       pullback.snd (pullback.snd Y₀.hom q) (pullback.fst q p) =
         pullback.snd (pullback.snd Y₀.hom p) (pullback.snd q p) := by
-  simp [baseChangePullbackAlongHom, baseChangePullbackAlongLeft]
+  simp [baseChangePullbackAlongHom, baseChangePullbackAlongIso]
 
 /-- The comparison `baseChangePullbackAlongHom q Y₀` is an isomorphism of descent data. -/
 instance isIso_baseChangePullbackAlongHom_hom :
     IsIso (baseChangePullbackAlongHom (p := p) q Y₀).hom :=
-  have : IsIso (baseChangePullbackAlongHom (p := p) q Y₀).hom.left :=
-    ⟨baseChangePullbackAlongLeftInv q Y₀,
-      by refine pullback.hom_ext (pullback.hom_ext ?_ ?_) ?_ <;>
-        simp [baseChangePullbackAlongLeftInv, pullback.condition],
-      by refine pullback.hom_ext (pullback.hom_ext ?_ ?_) ?_ <;>
-        simp [baseChangePullbackAlongLeftInv, pullback.condition]⟩
+  have : IsIso (baseChangePullbackAlongHom (p := p) q Y₀).hom.left := by
+    simp only [baseChangePullbackAlongHom, Hom.toBaseChange_hom, Over.homMk_left]
+    infer_instance
   Over.isIso_of_isIso_left _
 
 end Comparison
@@ -166,7 +149,7 @@ noncomputable def Hom.baseChangePullbackAlong (g : Hom (baseChange p Y₀) D) (q
 /-- `Hom.baseChangePullbackAlong` is the base change of `g` along `q`, after the comparison
 `baseChangePullbackAlongHom`. -/
 @[simp]
-theorem Hom.comp_baseChangePullbackAlong (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
+theorem Hom.baseChangePullbackAlong_comp (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
     (g.baseChangePullbackAlong q).comp (baseChangePullbackAlongHom q Y₀) = g.pullbackAlong q := by
   rw [Hom.baseChangePullbackAlong, Hom.comp_assoc, Hom.inv_comp_self, Hom.comp_id]
 
@@ -182,7 +165,7 @@ theorem Hom.baseChangePullbackAlong_hom_left_fst (g : Hom (baseChange p Y₀) D)
           simp only [Category.assoc, pullback.condition]
           rw [pullback.condition_assoc, pullback.condition]) ≫ g.hom.left := by
   rw [← cancel_epi (baseChangePullbackAlongHom q Y₀).hom.left, ← Over.comp_left_assoc,
-    ← Hom.comp_hom, Hom.comp_baseChangePullbackAlong, Hom.pullbackAlong_hom]
+    ← Hom.comp_hom, Hom.baseChangePullbackAlong_comp, Hom.pullbackAlong_hom]
   simp only [Over.pullback_map_left, pullback.lift_fst]
   rw [← Category.assoc]
   refine congrArg (· ≫ g.hom.left) (pullback.hom_ext ?_ ?_) <;> simp [pullback.condition]
@@ -204,6 +187,7 @@ instance Hom.isIso_baseChangePullbackAlong_hom (g : Hom (baseChange p Y₀) D) [
 /-- **Compatibility with `Hom.ofPullbackAlong`.** Turning `g.baseChangePullbackAlong q` back into a
 morphism of descent data relative to `p` gives `g`, precomposed with the base change along `p` of
 the projection `Y₀ ×_S T ⟶ Y₀`. -/
+@[simp]
 theorem Hom.ofPullbackAlong_baseChangePullbackAlong (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
     (g.baseChangePullbackAlong q).ofPullbackAlong =
       g.comp (baseChangeHom p ((Over.mapPullbackAdj q).counit.app Y₀)) := by
