@@ -204,7 +204,7 @@ theorem image_ballMap_horoball {g : indefiniteUnitaryGroup (Fin 1) q ℂ} {p : S
   have h2 : horosphericalHeight ℂ (siegelPole e : EuclideanSpace ℂ q) 0 = 1 := by
     simp [horosphericalHeight_def]
   rw [h2, mul_one, mul_one] at h1
-  rw [image_ballMap_horoball_of_ballMap_eq g.property hb hgb, h1]
+  rw [indefiniteUnitaryGroup.image_ballMap_horoball g.property hb, hgb, h1]
 
 end SiegelParabolic
 

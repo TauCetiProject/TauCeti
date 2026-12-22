@@ -85,8 +85,8 @@ noncomputable def similarity :
         rw [← of_right_left g, ← of_right_left h, of_mul_of]
         simp only [similarityFun, of_right, of_left, toAdd_ofAdd, of_mul_of, of_inj, map_add,
           smul_add, true_and]
-        rw [inner_smul_left, inner_smul_right, LinearIsometryEquiv.inner_map_map, conj_ofReal,
-          ← mul_assoc, ← ofReal_mul, im_ofReal_mul]
+        simp only [inner_smul_left, inner_smul_right, LinearIsometryEquiv.inner_map_map,
+          conj_ofReal, mul_im, ofReal_re, ofReal_im]
         ring }
   map_one' := MulEquiv.ext similarityFun_one
   map_mul' x y := MulEquiv.ext (similarityFun_mul x y)
@@ -126,7 +126,7 @@ theorem scale_pos (g : SiegelParabolic E) : 0 < g.scale := g.right.2.property
 theorem scale_inl (n : SiegelHeisenberg E) : scale (E := E) (.inl n) = 1 :=
   (rfl)
 
-/-- The dilation by `s` has scaling factor `s`. -/
+/-- The rotation `U` composed with the dilation by `s` has scaling factor `s`. -/
 @[simp]
 theorem scale_inr (U : E ≃ₗᵢ[ℂ] E) (s : {s : ℝ // 0 < s}) :
     scale (E := E) (.inr (U, s)) = s :=
@@ -192,9 +192,8 @@ the height. -/
 @[simp]
 theorem siegelHeight_smul (g : SiegelParabolic E) (p : E × ℂ) :
     siegelHeight (g • p) = g.scale ^ 2 * siegelHeight p := by
-  rw [smul_def, SiegelHeisenberg.siegelHeight_smul, siegelHeight_def, siegelHeight_def,
-    norm_smul, norm_real, LinearIsometryEquiv.norm_map, Real.norm_eq_abs, abs_of_pos g.scale_pos,
-    ← ofReal_pow, im_ofReal_mul]
+  rw [smul_def, SiegelHeisenberg.siegelHeight_smul, siegelHeight_def, siegelHeight_def]
+  simp [norm_smul, abs_of_pos g.scale_pos, ← ofReal_pow]
   ring
 
 /-- **The parabolic group permutes the horoballs at infinity**: `(n, U, s)` maps `{ρ > c}` onto
@@ -256,7 +255,7 @@ theorem smul_zero_I_eq_iff {g : SiegelParabolic E} :
       rw [smul_def, hs] at h
       exact IsCancelSMul.eq_one_of_smul (x := ((0, I) : E × ℂ)) (by simpa using h)
     refine SemidirectProduct.ext hn ?_
-    exact Prod.ext rfl (Subtype.ext hs)
+    exact Prod.ext rfl (Subtype.ext ((scale_def g).symm.trans hs))
   · intro h
     rw [h]
     simp

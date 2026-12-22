@@ -202,8 +202,8 @@ open Matrix.GeneralLinearGroup
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {g : GL (Fin 1 ⊕ q) 𝕜} {b w : EuclideanSpace 𝕜 q}
 
-/-- **The transformation rule of the height**: an element `g` of `U(1, q)` multiplies the height at
-`b` by the constant `‖ballMapDenom g b‖²`. -/
+/-- **The transformation rule of the height**: for an element `g` of `U(1, q)`, the height at
+`g · b` of `g · w` is `‖ballMapDenom g b‖²` times the height at `b` of `w`. -/
 theorem horosphericalHeight_ballMap (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hb : ‖b‖ ≤ 1)
     (hw : ‖w‖ ≤ 1) :
     horosphericalHeight 𝕜 (ballMap g b) (ballMap g w) =
@@ -236,12 +236,6 @@ theorem image_ballMap_horoball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜
     rw [← hgw, horosphericalHeight_ballMap hg hb (mem_ball_zero_iff.1 hball).le] at h
     exact lt_of_mul_lt_mul_left h hd.le
 
-/-- **The stabilizer of a boundary point permutes the horoballs at that point.** -/
-theorem image_ballMap_horoball_of_ballMap_eq (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
-    (hb : ‖b‖ ≤ 1) (hgb : ballMap g b = b) (c : ℝ) :
-    ballMap g '' horoball 𝕜 b c = horoball 𝕜 b (‖ballMapDenom g b‖ ^ 2 * c) := by
-  rw [image_ballMap_horoball hg hb, hgb]
-
 end Matrix.indefiniteUnitaryGroup
 
 namespace Matrix.ProjectiveIndefiniteUnitaryGroup
@@ -261,8 +255,8 @@ theorem exists_image_ballMap_horoball_eq {b : sphere (0 : EuclideanSpace 𝕜 q)
       horoball 𝕜 (b : EuclideanSpace 𝕜 q) (k * c) := by
   have hb : ‖(b : EuclideanSpace 𝕜 q)‖ ≤ 1 := by simp
   have := norm_pos_iff.2 (ballMapDenom_ne_zero g.property hb)
-  exact ⟨_, by positivity, image_ballMap_horoball_of_ballMap_eq g.property hb
-    (mk_mem_stabilizer_iff.1 hg)⟩
+  exact ⟨‖ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) b‖ ^ 2, by positivity, fun c ↦ by
+    rw [image_ballMap_horoball g.property hb, mk_mem_stabilizer_iff.1 hg]⟩
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 
