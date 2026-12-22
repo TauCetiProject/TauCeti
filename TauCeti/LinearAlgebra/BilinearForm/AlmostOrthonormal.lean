@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Data.Int.SumSquares
@@ -35,6 +36,8 @@ fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
 ## Main results
 
 * `LinearMap.BilinForm.valuation_apply_self_eq_sup_sq`: the theorem.
+* `LinearMap.BilinForm.linearIndependent_of_valuation_apply_sub_lt_one`: an almost orthonormal
+  family is linearly independent.
 * `LinearMap.BilinForm.exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence
   for integral coefficients.
 
@@ -110,6 +113,16 @@ theorem valuation_apply_self_eq_sup_sq [DecidableEq ι]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_mul, map_inv₀] at h
   rw [hsup, sq]
   rwa [inv_mul_eq_one₀ hvc.ne', eq_comm, inv_mul_eq_iff_eq_mul₀ hvc.ne'] at h
+
+/-- An almost orthonormal family is linearly independent, if the residue field of `v` is formally
+real. -/
+theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
+  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.support_eq_empty.1 ?_
+  refine Finset.eq_empty_of_forall_notMem fun i hi ↦ Finsupp.mem_support_iff.1 hi ?_
+  have h := valuation_apply_self_eq_sup_sq hb l
+  rw [hl, map_zero, map_zero, eq_comm, sq_eq_zero_iff] at h
+  exact v.zero_iff.1 (nonpos_iff_eq_zero.1 (h ▸ Finset.le_sup (f := fun i ↦ v (l i)) hi))
 
 /-- Let `b` be almost orthonormal, with formally real residue field. If `x` is a combination of the
 `b i` whose coefficients are integers as soon as their value is at most `1`, and `B x x ≡ 1` modulo
