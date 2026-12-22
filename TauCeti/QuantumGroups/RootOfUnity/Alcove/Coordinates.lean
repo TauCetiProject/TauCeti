@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.RootOfUnity.Alcove
+public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.HighestRoot
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.RationalHighestRoot
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Rational.HighestRoot
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HighestRoot
 
 /-!
@@ -121,8 +121,9 @@ end B2
 
 /-! ### `F₄` at `ℓ = 26`
 
-The rank of `F4` reduces to `4` and its number of roots to `48`. The `change` steps below replace
-sums and quantifiers over `Fin F4.rank` and `Fin F4.numRoots` by those over `Fin 4` and `Fin 48`. -/
+Since `26 = 2 (4 + 9)`, the alcove is given by the inequality `⟨x, θ^∨⟩ ≤ 4`, and the coefficients
+of `θ^∨` on the simple coroots are `2, 3, 2, 1`. The rank of `F4` reduces to `4`; the `change` step
+below replaces the sum over `Fin F4.rank` by one over `Fin 4`. -/
 
 section F4
 

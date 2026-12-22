@@ -31,12 +31,12 @@ namespace RootPairing.Base
 variable {ι R M N : Type*} [Finite ι] [Nonempty ι] [CommRing R] [CharZero R]
   [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {b : P.Base}
-  {F A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] {c : A}
+  {F A : Type*} [AddCommGroup A] [PartialOrder A] [IsOrderedAddMonoid A] {c : A}
 
 /-- **Recognizing the highest root**: let `P` be a finite, reduced, irreducible, crystallographic
-root pairing over a domain of characteristic zero, and `f` an additive map to a linearly ordered
-commutative group, with the same value `c > 0` on every simple root. If `f` takes its largest value
-on the roots at `αⱼ`, then `αⱼ` is the highest root. -/
+root pairing over a domain of characteristic zero, and `f` an additive map to a partially
+ordered commutative group, with the same value `c > 0` on every simple root. If `f(αᵢ) ≤ f(αⱼ)` for
+every root `αᵢ`, then `αⱼ` is the highest root. -/
 theorem highestRoot_eq_of_forall_apply_le [FunLike F M A] [AddMonoidHomClass F M A] {j : ι}
     (f : F) (hc : 0 < c) (hf : ∀ i ∈ b.support, f (P.root i) = c)
     (hj : ∀ i, f (P.root i) ≤ f (P.root j)) :
@@ -48,8 +48,8 @@ theorem highestRoot_eq_of_forall_apply_le [FunLike F M A] [AddMonoidHomClass F M
 
 /-- **Recognizing the highest short root**: let `P` be a finite, reduced, irreducible,
 crystallographic root pairing over a domain of characteristic zero, and `f` an additive map to a
-linearly ordered commutative group, with the same value `c > 0` on every simple coroot. If `f` takes
-its largest value on the coroots at `αⱼ^∨`, then `αⱼ` is the highest short root. -/
+partially ordered commutative group, with the same value `c > 0` on every simple coroot. If
+`f(αᵢ^∨) ≤ f(αⱼ^∨)` for every coroot `αᵢ^∨`, then `αⱼ` is the highest short root. -/
 theorem highestShortRoot_eq_of_forall_apply_le [FunLike F N A] [AddMonoidHomClass F N A] {j : ι}
     (f : F) (hc : 0 < c) (hf : ∀ i ∈ b.support, f (P.coroot i) = c)
     (hj : ∀ i, f (P.coroot i) ≤ f (P.coroot j)) :

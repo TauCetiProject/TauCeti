@@ -20,8 +20,6 @@ table of roots, or of coroots.
 
 ## Main results
 
-* `TauCeti.DynkinType.forall_mem_support_exists_natCast_coroot'_iff`: the dominant integral weights
-  are the vectors of natural numbers.
 * `TauCeti.DynkinType.weylVector_rationalRootSystem`
 * `TauCeti.DynkinType.highestRoot_rationalBase_eq`
 * `TauCeti.DynkinType.highestShortRoot_rationalBase_eq`
@@ -35,35 +33,12 @@ open _root_.Matrix
 
 variable (t : DynkinType) (ht : t.Valid)
 
-/-- A coroot of the pinned rational root system is evaluated by the dot product. -/
-theorem coroot'_rationalRootSystem_apply (i : Fin t.numRoots) (x : Fin t.rank → ℚ) :
-    (t.rationalRootSystem ht).coroot' i x =
-      ∑ k, x k * ((t.simplyConnectedRootDatum ht).coroot i k : ℚ) := by
-  rw [LinearMap.flip_apply, toLinearMap_rationalRootSystem, dotProduct]
-  simp only [coroot_rationalRootSystem]
-
-/-- A simple coroot of the pinned rational root system reads off a coordinate. -/
-theorem coroot'_rationalRootSystem_simpleIndex (k : Fin t.rank) (x : Fin t.rank → ℚ) :
-    (t.rationalRootSystem ht).coroot' (t.simpleIndex ht k) x = x k := by
-  rw [LinearMap.flip_apply, toLinearMap_rationalRootSystem, coroot_rationalRootSystem_simpleIndex,
-    dotProduct_single, mul_one]
-
 /-- The Weyl vector of the pinned rational root system has every coordinate `1`. -/
 theorem weylVector_rationalRootSystem :
     weylVector (t.rationalRootSystem ht) (t.rationalBase ht) = fun _ ↦ 1 := by
   ext k
   exact (coroot'_rationalRootSystem_simpleIndex t ht k _).symm.trans
     (coroot'_weylVector _ _ (simpleIndex_mem_support k))
-
-/-- For the pinned rational root system, a weight takes natural values on the simple coroots exactly
-when its coordinates are natural numbers. -/
-theorem forall_mem_support_exists_natCast_coroot'_iff {x : Fin t.rank → ℚ} :
-    (∀ i ∈ (t.rationalBase ht).support, ∃ n : ℕ, (t.rationalRootSystem ht).coroot' i x = n) ↔
-      ∀ k, ∃ n : ℕ, x k = n := by
-  refine ⟨fun h k ↦ ?_, fun h i hi ↦ ?_⟩
-  · simpa only [coroot'_rationalRootSystem_simpleIndex] using h _ (simpleIndex_mem_support k)
-  · obtain ⟨k, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
-    simpa only [coroot'_rationalRootSystem_simpleIndex] using h k
 
 variable [Nonempty (Fin t.numRoots)]
 
@@ -76,11 +51,12 @@ theorem highestRoot_rationalBase_eq {j : Fin t.numRoots} {a : ℚ} (ha : 0 < a)
     (hj : ∀ i, ∑ m, ((t.simplyConnectedRootDatum ht).root i m : ℚ) * c m ≤
       ∑ m, ((t.simplyConnectedRootDatum ht).root j m : ℚ) * c m) :
     (t.rationalBase ht).highestRoot = j := by
-  let f : (Fin t.rank → ℚ) →ₗ[ℚ] ℚ := ∑ m, c m • LinearMap.proj m
-  have hf (i : Fin t.numRoots) : f ((t.rationalRootSystem ht).root i) =
-      ∑ m, ((t.simplyConnectedRootDatum ht).root i m : ℚ) * c m := by
-    simp [f, mul_comm]
-  refine RootPairing.Base.highestRoot_eq_of_forall_apply_le f ha (fun i hi ↦ ?_) fun i ↦ ?_
+  have hf (i : Fin t.numRoots) :
+      (t.rationalRootSystem ht).toLinearMap.flip c ((t.rationalRootSystem ht).root i) =
+        ∑ m, ((t.simplyConnectedRootDatum ht).root i m : ℚ) * c m := by
+    simp [dotProduct]
+  refine RootPairing.Base.highestRoot_eq_of_forall_apply_le
+    ((t.rationalRootSystem ht).toLinearMap.flip c) ha (fun i hi ↦ ?_) fun i ↦ ?_
   · obtain ⟨k, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
     rw [hf, ← hc k]
     simp only [root_simpleIndex]
@@ -94,11 +70,10 @@ theorem highestShortRoot_rationalBase_eq {j : Fin t.numRoots}
     (hj : ∀ i, ∑ m, (t.simplyConnectedRootDatum ht).coroot i m ≤
       ∑ m, (t.simplyConnectedRootDatum ht).coroot j m) :
     (t.rationalBase ht).highestShortRoot = j := by
-  let f : (Fin t.rank → ℚ) →ₗ[ℚ] ℚ := ∑ m, LinearMap.proj m
-  refine RootPairing.Base.highestShortRoot_eq_of_forall_apply_le f one_pos (fun i hi ↦ ?_)
-    fun i ↦ ?_
+  refine RootPairing.Base.highestShortRoot_eq_of_forall_apply_le
+    ((t.rationalRootSystem ht).toLinearMap 1) one_pos (fun i hi ↦ ?_) fun i ↦ ?_
   · obtain ⟨k, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
-    simp [f]
-  · simpa [f] using (Int.cast_le (R := ℚ)).mpr (hj i)
+    simp
+  · simpa [one_dotProduct] using (Int.cast_le (R := ℚ)).mpr (hj i)
 
 end TauCeti.DynkinType

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Recognition
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HighestRoot
 
@@ -69,13 +70,9 @@ theorem highestShortRoot_rationalBase_B_two :
 /-- The lacing number of `B₂` is `2`. -/
 @[simp]
 theorem lacingNumber_rationalBase_B_two : ((B 2).rationalBase ht).lacingNumber = 2 := by
-  have h (a c : Fin 8) : ((B 2).rationalRootSystem ht).pairingIn ℤ (b2RootIndex a) (b2RootIndex c) =
-      b2Root a ⬝ᵥ b2Coroot c := by
-    rw [pairingIn_rationalRootSystem, ← pairing_b2RootIndex ht]
-    exact RootPairing.algebraMap_pairingIn _ ℤ _ _
   apply RootPairing.Base.lacingNumber_eq_of_pairingIn_eq_mul <;>
-    rw [highestRoot_rationalBase_B_two, highestShortRoot_rationalBase_B_two, h]
-  · decide
-  · rw [h]; decide
+    simp only [highestRoot_rationalBase_B_two, highestShortRoot_rationalBase_B_two,
+      pairingIn_rationalRootSystem, RootPairing.pairingIn_eq_pairing, pairing_b2RootIndex] <;>
+    decide
 
 end TauCeti.DynkinType

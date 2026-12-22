@@ -7,9 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.DualCoxeterNumber
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Rational
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Rational.Basic
 import TauCeti.LinearAlgebra.RootSystem.HighestRoot.CoxeterNumber
 import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Recognition
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HighestRoot
 
 /-!
@@ -17,8 +18,8 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.HighestRoot
 
 In the pinned root system of type `F₄` the highest root is the first fundamental weight and the
 highest short root is the fourth. The lacing number is `2` and the dual Coxeter number is `9`. The
-rank of `F4` reduces to `4` and its number of roots to `48`; the `change` steps below replace sums
-and quantifiers over `Fin F4.rank` and `Fin F4.numRoots` by those over `Fin 4` and `Fin 48`.
+rank of `F4` reduces to `4` and its number of roots to `48`; the `change` steps below replace
+`Fin F4.rank` and `Fin F4.numRoots` by `Fin 4` and `Fin 48`.
 
 ## Main results
 
@@ -67,15 +68,16 @@ theorem highestShortRoot_rationalBase_F4 :
 /-- The lacing number of `F₄` is `2`. -/
 @[simp]
 theorem lacingNumber_rationalBase_F4 : (F4.rationalBase ht).lacingNumber = 2 := by
-  have h (i j : Fin F4.numRoots) : (F4.rationalRootSystem ht).pairingIn ℤ i j =
-      f4Root i ⬝ᵥ f4Coroot j := by
-    rw [pairingIn_rationalRootSystem, simplyConnectedRootDatum_F4]
-    exact (RootPairing.algebraMap_pairingIn f4SimplyConnectedRootDatum ℤ i j).trans
-      (f4SimplyConnectedRootDatum_pairing i j)
   apply RootPairing.Base.lacingNumber_eq_of_pairingIn_eq_mul <;>
-    rw [highestRoot_rationalBase_F4, highestShortRoot_rationalBase_F4, h]
-  · decide
-  · rw [h]; decide
+    simp only [highestRoot_rationalBase_F4, highestShortRoot_rationalBase_F4,
+      pairingIn_rationalRootSystem, simplyConnectedRootDatum_F4]
+  · change f4SimplyConnectedRootDatum.pairingIn ℤ (20 : Fin 48) (23 : Fin 48) ≠ 0
+    rw [RootPairing.pairingIn_eq_pairing, f4SimplyConnectedRootDatum_pairing]
+    decide
+  · change f4SimplyConnectedRootDatum.pairingIn ℤ (23 : Fin 48) (20 : Fin 48) =
+      2 * f4SimplyConnectedRootDatum.pairingIn ℤ (20 : Fin 48) (23 : Fin 48)
+    simp only [RootPairing.pairingIn_eq_pairing, f4SimplyConnectedRootDatum_pairing]
+    decide
 
 /-- **The dual Coxeter number of `F₄` is `9`.** -/
 @[simp]
