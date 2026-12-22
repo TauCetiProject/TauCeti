@@ -18,9 +18,9 @@ condition in the second axiom of Artin and Whaples, beside the discreteness cond
 `AbsoluteValue.IsDiscrete`.
 
 The condition depends only on the equivalence class of `v`
-(`AbsoluteValue.IsEquiv.hasFiniteResidueField_iff`). For a nonarchimedean absolute value on a
-field it says that the residue field of the valuation subring `{x | v x ≤ 1}` is finite
-(`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`).
+(`AbsoluteValue.IsEquiv.hasFiniteResidueField_iff`, on any ring). For a
+nonarchimedean absolute value on a field it says that the residue field of the valuation subring
+`{x | v x ≤ 1}` is finite (`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`).
 
 ## References
 
@@ -44,12 +44,16 @@ theorem hasFiniteResidueField_iff {R : Type*} [Ring R] {v : AbsoluteValue R ℝ}
     v.HasFiniteResidueField ↔ ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1 :=
   Iff.rfl
 
-variable {K : Type*} [Field K] {v w : AbsoluteValue K ℝ}
-
 /-- Equivalent absolute values have finite residue field simultaneously. -/
-theorem IsEquiv.hasFiniteResidueField_iff (h : v.IsEquiv w) :
-    v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
+theorem IsEquiv.hasFiniteResidueField_iff {R : Type*} [Ring R] {v w : AbsoluteValue R ℝ}
+    (h : v.IsEquiv w) : v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
+  -- On the zero ring every absolute value is zero.
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · obtain rfl : v = w := AbsoluteValue.ext fun x ↦ by simp [Subsingleton.elim x 0]
+    rfl
   simp only [HasFiniteResidueField, h.le_one_iff, h.lt_one_iff]
+
+variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
 
 /-- A nonarchimedean absolute value on a field has finite residue field if and only if the
 residue field of its valuation subring is finite. -/

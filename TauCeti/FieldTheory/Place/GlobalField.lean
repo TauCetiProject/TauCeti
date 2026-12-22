@@ -10,9 +10,9 @@ public import TauCeti.Analysis.AbsoluteValue.Discrete
 public import TauCeti.FieldTheory.Place.ProductFormula
 
 import Mathlib.Analysis.Normed.Field.Ultra
-import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.FieldTheory.Place.Rat
 
 /-!
 # Global fields
@@ -25,10 +25,10 @@ The number fields and the function fields in one variable over a finite field ar
 and Artin and Whaples prove that there are no others.
 
 The class `TauCeti.IsGlobalField K` takes values in `Prop` and carries no data: the family in the
-axioms is not part of the structure. The places, completions and normalized absolute values of a
-global field are functions of the field alone, defined for every field (`TauCeti.Field.Place`), so
-a field that is global in two ways, for instance a number field regarded as a finite extension of
-two different subfields, has nothing to compare. This is also how Mathlib encodes `NumberField`.
+axioms is not part of the structure. The places and completions of a global field are functions
+of the field alone, defined for every field (`TauCeti.Field.Place`), so a field that is global in
+two ways, for instance a number field regarded as a finite extension of two different subfields,
+has nothing to compare. This is also how Mathlib encodes `NumberField`.
 
 This file proves the consequences of the axioms that need no classification of global fields:
 
@@ -111,43 +111,7 @@ namespace Rat.AbsoluteValue
 theorem satisfiesAxiomTwo_real : real.SatisfiesAxiomTwo :=
   AbsoluteValue.satisfiesAxiomTwo_of_not_isNonarchimedean not_isNonarchimedean_real
 
-variable (p : ℕ) [hp : Fact p.Prime]
-
-/-- The `p`-adic absolute value of `ℚ` is discrete: its values below `1` are at most `1 / p`. -/
-theorem isDiscrete_padic : (padic p).IsDiscrete := by
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.out.one_lt
-  refine AbsoluteValue.isDiscrete_iff.2 ⟨(p : ℝ)⁻¹, inv_lt_one_of_one_lt₀ hp1, fun x hx ↦ ?_⟩
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp
-  rw [padic_eq_padicNorm, padicNorm.eq_zpow_of_ne_zero hx0] at hx ⊢
-  push_cast at hx ⊢
-  -- A value `p ^ (-k)` below `1` has `k ≥ 1`.
-  have hk : 0 < padicValRat p x := by
-    by_contra! hk
-    exact hx.not_ge (one_le_zpow₀ hp1.le (by omega))
-  calc (p : ℝ) ^ (-padicValRat p x) ≤ (p : ℝ) ^ (-1 : ℤ) := zpow_le_zpow_right₀ hp1.le (by omega)
-    _ = (p : ℝ)⁻¹ := zpow_neg_one _
-
-/-- The `p`-adic absolute value of `ℚ` has finite residue field: every rational number of
-`p`-adic absolute value at most `1` is congruent to one of `0, 1, …, p - 1` modulo elements of
-absolute value less than `1`. -/
-theorem hasFiniteResidueField_padic : (padic p).HasFiniteResidueField := by
-  refine AbsoluteValue.hasFiniteResidueField_iff.2
-    ⟨(Finset.range p).image (Nat.cast : ℕ → ℚ), fun x hx ↦ ?_⟩
-  have hx' : ‖(x : ℚ_[p])‖ ≤ 1 := by
-    rw [Padic.eq_padicNorm]
-    rw [padic_eq_padicNorm] at hx
-    exact_mod_cast hx
-  -- Reduce the `p`-adic integer `x` modulo `p`.
-  let z : ℤ_[p] := ⟨x, hx'⟩
-  obtain ⟨n, hnp, hn⟩ := PadicInt.exists_mem_range z
-  refine ⟨n, Finset.mem_image_of_mem _ (Finset.mem_range.2 hnp), ?_⟩
-  have heq : ((z - n : ℤ_[p]) : ℚ_[p]) = ((x - n : ℚ) : ℚ_[p]) := by
-    rw [PadicInt.coe_sub, PadicInt.coe_natCast, Rat.cast_sub, Rat.cast_natCast]
-  rw [IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits, PadicInt.norm_def, heq,
-    Padic.eq_padicNorm] at hn
-  rw [padic_eq_padicNorm]
-  exact_mod_cast hn
+variable (p : ℕ) [Fact p.Prime]
 
 /-- The `p`-adic absolute value of `ℚ` satisfies Axiom 2: it is nonarchimedean, discrete and has
 finite residue field. -/
@@ -220,9 +184,9 @@ theorem charZero_iff_exists_isArchimedean :
 
 variable (F : Type*) [Field F] [Finite F] [Algebra F K]
 
-/-- For a product formula family with a member satisfying Axiom 2 on a global field `K` with a
-finite subfield `F`, every member is nonarchimedean and the field of constants is the algebraic
-closure of `F` in `K`. -/
+/-- A global field `K` with a finite subfield `F` has a product formula family, indexed by a
+nonempty type, of nonarchimedean members whose field of constants is finite and equal to the
+algebraic closure of `F` in `K`. -/
 private theorem exists_constants_eq_algebraicClosure :
     ∃ (ι : Type u) (v : ι → AbsoluteValue K ℝ) (e : ι → ℝ) (h : IsProductFormulaFamily v e)
       (hv : ∀ i, IsNonarchimedean (v i)) (_ : Nonempty ι),
@@ -241,8 +205,9 @@ private theorem exists_constants_eq_algebraicClosure :
 an `F` exists exactly in positive characteristic, for instance the prime field `ZMod p`. -/
 theorem finite_algebraicClosure : Finite (algebraicClosure F K) := by
   obtain ⟨ι, v, e, h, hv, -, hfin, heq⟩ := exists_constants_eq_algebraicClosure (K := K) F
-  rw [heq] at hfin
-  exact hfin
+  have hmem (x : K) : x ∈ h.constants hv ↔ x ∈ algebraicClosure F K := by
+    rw [heq, IntermediateField.mem_toSubfield]
+  exact Finite.of_equiv _ (Equiv.subtypeEquivRight hmem)
 
 /-- A global field is not algebraic over a finite subfield. -/
 theorem algebraicClosure_ne_top : algebraicClosure F K ≠ ⊤ := fun htop ↦ by
