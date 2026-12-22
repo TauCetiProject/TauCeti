@@ -8,19 +8,15 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectrumParts
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.PpSpectrum
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.ApproximatePointSpectrum
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Eigenbasis
 
 /-!
-# Approximate eigenvectors, eigenvalues and atoms of the spectral measure
+# Eigenvalues and atoms of the spectral measure
 
-Let `A` be a self-adjoint partial linear map on a Hilbert space. Its spectrum is its approximate
-point spectrum: `z ∈ σ(A)` exactly when there are unit vectors `x n` in the domain of `A` with
-`A (x n) - z • x n → 0` (`IsSelfAdjoint.spectrum_eq_approximatePointSpectrum`).
-
-Over `ℂ`, let `P_A` be the spectral measure of `A`. A real `t` lies in the spectrum exactly when
+Let `A` be a self-adjoint partial linear map on a complex Hilbert space, with spectral measure
+`P_A`. A real `t` lies in the spectrum exactly when
 `P_A` charges every neighbourhood of `t` (`IsSelfAdjoint.ofReal_mem_spectrum_iff`). This file shows
 that the eigenvalues are the atoms of `P_A`: the range of `P_A({t})` is the eigenspace
 `ker (A - t I)`, so `t` is an eigenvalue exactly when `P_A({t}) ≠ 0`, and `t` lies in the continuous
@@ -28,8 +24,6 @@ spectrum exactly when `P_A({t}) = 0` while `P_A` charges every neighbourhood of 
 
 ## Main results
 
-* `IsSelfAdjoint.spectrum_eq_approximatePointSpectrum`: the spectrum of a self-adjoint operator is
-  its approximate point spectrum.
 * `IsSelfAdjoint.range_spectralPVM_proj_singleton`: `P_A({t})` projects onto the eigenspace of `t`.
 * `IsSelfAdjoint.ofReal_mem_pointSpectrum_iff`, `IsSelfAdjoint.ofReal_mem_continuousSpectrum_iff`:
   the point and continuous spectra in terms of `P_A`.
@@ -42,7 +36,7 @@ spectrum exactly when `P_A({t}) = 0` while `P_A` charges every neighbourhood of 
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, Graduate Studies in Mathematics 99,
-  AMS 2009, Lemma 2.16, Theorem 3.8 and Problem 3.10.
+  AMS 2009, Theorem 3.8 and Problem 3.10.
 -/
 
 public section
@@ -50,19 +44,6 @@ public section
 open TauCeti MeasureTheory LinearPMap Set
 
 namespace IsSelfAdjoint
-
-/-! ### Approximate eigenvectors -/
-
-/-- **The spectrum of a self-adjoint operator is its approximate point spectrum**: `z` lies in the
-spectrum of `A` exactly when there are unit vectors `x n` in the domain of `A` with
-`A (x n) - z • x n → 0`. -/
-theorem spectrum_eq_approximatePointSpectrum {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [CompleteSpace E] {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) :
-    A.spectrum = A.approximatePointSpectrum := by
-  refine Subset.antisymm (fun z hz ↦ ?_) approximatePointSpectrum_subset_spectrum
-  by_contra h
-  obtain ⟨c, hc, hle⟩ := notMem_approximatePointSpectrum_iff.1 h
-  exact (A.mem_spectrum_iff z).1 hz (hA.mem_continuousResolventSet_of_norm_le hc hle)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {A : H →ₗ.[ℂ] H}
@@ -101,11 +82,16 @@ self-adjoint operator exactly when `P_A({t}) ≠ 0`. -/
 theorem ofReal_mem_pointSpectrum_iff (hA : IsSelfAdjoint A) (t : ℝ) :
     (t : ℂ) ∈ A.pointSpectrum ↔
       (A.spectralPVM hA).proj {t} (measurableSet_singleton t) ≠ 0 := by
-  rw [ne_eq, ProjValMeasure.proj_eq_zero_iff_range_eq_bot, ← ne_eq, Submodule.ne_bot_iff,
-    mem_pointSpectrum_iff_exists]
-  change _ ↔ ∃ x ∈ ((A.spectralPVM hA).proj {t} (measurableSet_singleton t)).range, x ≠ 0
-  simp only [hA.range_spectralPVM_proj_singleton, mem_ker_subScalar_iff]
-  exact ⟨fun ⟨x, hx, hAx⟩ ↦ ⟨x, ⟨x.property, hAx⟩, hx⟩, fun ⟨x, ⟨hx, hAx⟩, h0⟩ ↦ ⟨⟨x, hx⟩, h0, hAx⟩⟩
+  rw [mem_pointSpectrum_iff_exists]
+  refine ⟨fun ⟨x, hx, hAx⟩ h0 ↦ hx ?_, fun h ↦ ?_⟩
+  · have h := (hA.spectralPVM_proj_singleton_apply_eq_self_iff t x).2
+      (mem_ker_subScalar_iff.2 ⟨x.property, hAx⟩)
+    rwa [h0, _root_.zero_apply, eq_comm] at h
+  · obtain ⟨y, hy⟩ := ContinuousLinearMap.exists_ne_zero h
+    obtain ⟨hx, hAx⟩ := mem_ker_subScalar_iff.1
+      ((hA.spectralPVM_proj_singleton_apply_eq_self_iff t _).1
+        ((A.spectralPVM hA).proj_apply_proj _ _ y))
+    exact ⟨⟨_, hx⟩, hy, hAx⟩
 
 /-- The set of eigenvalues of a self-adjoint operator is the set of atoms of its spectral
 measure. -/

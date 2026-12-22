@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # The approximate point spectrum of a partial linear map
@@ -79,11 +80,13 @@ theorem notMem_approximatePointSpectrum_iff :
   refine exists_congr fun c ↦ and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x hx ↦ ?_⟩
   · rcases eq_or_ne (x : E) 0 with hx | hx
     · simp [hx]
-    have hx' : ‖(x : E)‖ ≠ 0 := norm_ne_zero_iff.2 hx
-    have hle := h ((‖(x : E)‖⁻¹ : 𝕜) • x) (by simp [norm_smul, hx'])
-    rw [LinearPMap.map_smul, Submodule.coe_smul, smul_comm z, ← smul_sub, norm_smul, norm_sub_rev,
-      norm_inv, RCLike.norm_ofReal, abs_norm, le_inv_mul_iff₀ (norm_pos_iff.2 hx)] at hle
-    rwa [mul_comm]
+    have hle := h ((‖(x : E)‖⁻¹ : 𝕜) • x) (norm_smul_inv_norm hx)
+    have hres : A ((‖(x : E)‖⁻¹ : 𝕜) • x) - z • (((‖(x : E)‖⁻¹ : 𝕜) • x : A.domain) : E) =
+        (‖(x : E)‖⁻¹ : 𝕜) • (A x - z • (x : E)) := by
+      simp only [LinearPMap.map_smul, Submodule.coe_smul, smul_sub, smul_comm z]
+    have hnorm : ‖(‖(x : E)‖⁻¹ : 𝕜)‖ = ‖(x : E)‖⁻¹ := by simp
+    rw [hres, norm_smul, hnorm, ← div_eq_inv_mul, le_div_iff₀ (norm_pos_iff.2 hx)] at hle
+    rwa [norm_sub_rev]
   · simpa [hx, norm_sub_rev] using h x
 
 /-- Every eigenvalue lies in the approximate point spectrum. -/
@@ -118,12 +121,7 @@ theorem IsClosed.apply_eq_smul_of_tendsto (hA : A.IsClosed) {x : ℕ → A.domai
     ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
   have hAx : Tendsto (fun n ↦ A (x n)) atTop (𝓝 (z • y)) := by
     simpa using hlim.add (hx.const_smul z)
-  have hg : (y, z • y) ∈ A.graph :=
-    _root_.IsClosed.mem_of_tendsto hA (hx.prodMk_nhds hAx) (.of_forall fun n ↦ A.mem_graph (x n))
-  obtain ⟨w, hw, hw'⟩ := A.mem_graph_iff.1 hg
-  dsimp only at hw hw'
-  subst hw
-  exact ⟨w.property, hw'⟩
+  exact hA.mem_domain_of_tendsto (fun n ↦ (x n).property) hx hAx
 
 /-- If `A` is closed and approximate eigenvectors for `z` converge to a nonzero vector, then `z` is
 an eigenvalue. -/
@@ -136,11 +134,11 @@ theorem IsClosed.mem_pointSpectrum_of_tendsto (hA : A.IsClosed) {x : ℕ → A.d
 /-- For an everywhere-defined bounded operator, the approximate point spectrum is that of the
 operator. -/
 @[simp]
-theorem approximatePointSpectrum_toPMap_top (T : E →L[𝕜] E) :
+theorem _root_.ContinuousLinearMap.approximatePointSpectrum_toPMap_top (T : E →L[𝕜] E) :
     ((T : E →ₗ[𝕜] E).toPMap ⊤).approximatePointSpectrum = T.approximatePointSpectrum := by
   ext z
   rw [mem_approximatePointSpectrum_iff_forall_pos, T.mem_approximatePointSpectrum_iff_forall_pos]
-  exact forall₂_congr fun ε _ ↦
-    ⟨fun ⟨x, hx⟩ ↦ ⟨x, hx⟩, fun ⟨x, hx⟩ ↦ ⟨⟨x, Submodule.mem_top⟩, hx⟩⟩
+  simp only [Subtype.exists, LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe,
+    LinearMap.toPMap_domain, Submodule.mem_top, exists_true_left]
 
 end LinearPMap
