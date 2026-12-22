@@ -11,7 +11,6 @@ import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.WeakForm
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
-import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
 # Integral reduction to weight zero
@@ -219,13 +218,14 @@ private theorem laurentQExpansion_weightReductionForm_base :
     rw [← map_ofNat HahnSeries.C 16]
     exact HahnSeries.C_ne_zero (by norm_num)
   have hs : (HahnSeries.single (1 : ℤ) (1 : ℂ) : ℂ⸨X⸩) ≠ 0 := by simp
+  have hsplit : (HahnSeries.single (12 : ℤ) (1 : ℂ) : ℂ⸨X⸩) =
+      HahnSeries.single 11 1 * HahnSeries.single 1 1 := by
+    rw [HahnSeries.single_mul_single, one_mul]
+    norm_num
   refine mul_right_cancel₀
     (mul_ne_zero h16 (mul_ne_zero hs expand_pentagonalSeries_sq_ne_zero)) (h.trans ?_)
   simp only [map_mul, map_pow, map_X, map_pentagonalSeries, HahnSeries.ofPowerSeries_X,
-    LaurentSeries.expand_single]
-  rw [show ((12 : ℕ+) : ℤ) * 1 = 11 + 1 by norm_num, ← one_mul (1 : ℂ),
-    ← HahnSeries.single_mul_single]
-  simp only [one_mul]
+    LaurentSeries.expand_single, PNat.val_ofNat, Nat.cast_ofNat, mul_one, hsplit]
   ring
 
 /-- **The expansion of `h₀ ^ k` at period `24 N`.** In `t = exp (2 π i τ / (24 N))` it is
@@ -244,13 +244,18 @@ theorem laurentQExpansion_weightReductionForm_zpow (N : ℕ+) (k : ℤ) :
         ℤ⟦X⟧ →+* ℂ⸨X⸩)
     exact (congrArg Units.val (map_zpow (Units.map φ) weightReductionSeries k)).trans
       (Units.val_zpow_eq_zpow_val _ k)
+  have hsingle (a b : ℤ) :
+      (HahnSeries.single (a * b) (1 : ℂ) : ℂ⸨X⸩) = HahnSeries.single a 1 ^ b := by
+    rw [RatFunc.single_zpow, RatFunc.single_zpow a, zpow_mul]
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hk.1 hk.2,
     TauCeti.UpperHalfPlane.laurentQExpansion_zpow
       (periodic_and_meromorphicAt_of_isWeakForm_Gamma isWeakForm_weightReductionForm).2,
     laurentQExpansion_weightReductionForm_base, hu, map_zpow₀, map_zpow₀, map_mul,
-    LaurentSeries.expand_single, LaurentSeries.expand_expand, mul_zpow,
-    RatFunc.single_zpow (11 * (N : ℕ) * k), RatFunc.single_zpow ((N : ℕ) * 11), ← zpow_mul,
-    mul_comm ((N : ℕ) : ℤ) 11]
+    LaurentSeries.expand_single, LaurentSeries.expand_expand, mul_zpow]
+  congr 1
+  rw [← hsingle]
+  congr 2
+  ring
 
 /-! ### Multiplication by `h₀ ^ k` -/
 
