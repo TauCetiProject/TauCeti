@@ -43,7 +43,8 @@ def suspensionEquiv : Additive (UnitizationKOne ℂ A) ≃+ UnitizationKZero ℂ
   .ofBijective (indexMap toCone evalOne toCone_injective evalOne_surjective exact_toCone_evalOne)
     ⟨by
       rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, unitizationKOne_map_evalOne]
-      exact AddMonoidHom.range_eq_bot_iff.2 rfl, by
+      -- `toAdditive` of the trivial homomorphism is the zero map
+      exact AddMonoidHom.range_eq_bot_iff.2 (AddMonoidHom.ext fun _ ↦ by simp), by
       rw [← AddMonoidHom.range_eq_top, range_indexMap_eq_ker_map, unitizationKZero_map_toCone]
       exact AddMonoidHom.ker_zero⟩
 

@@ -135,8 +135,9 @@ theorem lidStarAlgEquiv_apply (u : MinTensorProduct ℂ B) : lidStarAlgEquiv B u
 
 @[simp]
 theorem lidStarAlgEquiv_symm_apply (b : B) :
-    (lidStarAlgEquiv B).symm b = of (minCStarTensorNorm ℂ B) (1 ⊗ₜ b) :=
-  projectionTmul_apply (B := B) (.one ℂ) b
+    (lidStarAlgEquiv B).symm b = of (minCStarTensorNorm ℂ B) (1 ⊗ₜ b) := by
+  rw [lidStarAlgEquiv, StarAlgEquiv.symm_symm]
+  exact (StarAlgEquiv.ofBijective_apply _ b).trans (projectionTmul_apply (B := B) (.one ℂ) b)
 
 /-- Under `ℂ ⊗min B ≃ B`, the corner embedding `z ↦ z ⊗ p` of a projection `p` is `z ↦ z p`. -/
 theorem lidStarAlgEquiv_symm_comp_smulProjection {p : B} (hp : IsStarProjection p) :

@@ -301,8 +301,12 @@ lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
 /-- Applying maps entrywise preserves exactness: if `f` and `g` are exact, so are the entrywise
 maps `M ↦ M.map f` and `M ↦ M.map g`. -/
 theorem exact_map {m B C : Type*} [Zero C] {f : A → B} {g : B → C} (h : Function.Exact f g) :
-    Function.Exact (fun M : CStarMatrix m n A ↦ M.map f) (fun M : CStarMatrix m n B ↦ M.map g) :=
-  Function.Exact.piMap fun _ ↦ Function.Exact.piMap fun _ ↦ h
+    Function.Exact (fun M : CStarMatrix m n A ↦ M.map f) (fun M : CStarMatrix m n B ↦ M.map g) := by
+  intro M
+  simp only [← ext_iff, map_apply, zero_apply, h _, Set.mem_range]
+  refine ⟨fun hM ↦ ?_, fun ⟨N, hN⟩ i j ↦ ⟨N i j, hN i j⟩⟩
+  choose N hN using hM
+  exact ⟨ofMatrix (.of N), fun i j ↦ by rw [ofMatrix_apply, Matrix.of_apply, hN]⟩
 
 /-- `CStarMatrix.ofMatrixₗ` is `CStarMatrix.ofMatrix`. -/
 @[simp]

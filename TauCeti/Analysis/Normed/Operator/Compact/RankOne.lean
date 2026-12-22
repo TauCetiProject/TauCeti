@@ -91,16 +91,18 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem {κ : Type*} (b : H
 theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertBasis κ ℂ H) :
     Dense (Submodule.span ℂ (Set.range (Function.uncurry fun i j ↦
       compactRankOne (b i) (b j))) : Set (compactOperatorIdeal ℂ H)) := by
-  let c : compactOperatorIdeal ℂ H →ₗ[ℂ] H →L[ℂ] H :=
-    { toFun T := T, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  let c : compactOperatorIdeal ℂ H →ₗ[ℂ] H →L[ℂ] H := .ofClass (compactOperatorIdeal ℂ H).starAlgHom
+  have hc : ⇑c = Subtype.val := funext fun T ↦ by
+    rw [LinearMap.coe_ofClass, TwoSidedIdeal.starAlgHom_apply]
   refine Topology.IsInducing.subtypeVal.dense_iff.2 fun T ↦ ?_
   have hT := mem_of_isCompactOperator_of_forall_rankOne_basis_mem b
     (Submodule.isClosed_topologicalClosure ((Submodule.span ℂ (Set.range (Function.uncurry fun i j ↦
       compactRankOne (b i) (b j)))).map c))
-    (fun i j ↦ Submodule.le_topologicalClosure _
-      (Submodule.mem_map_of_mem (Submodule.subset_span (Set.mem_range_self (i, j)))))
+    (fun i j ↦ Submodule.le_topologicalClosure _ <| by
+      rw [← coe_compactRankOne, ← hc]
+      exact Submodule.mem_map_of_mem (Submodule.subset_span (Set.mem_range_self (i, j))))
     (mem_compactOperatorIdeal.1 T.property)
-  rwa [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Submodule.map_coe] at hT
+  rwa [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Submodule.map_coe, hc] at hT
 
 /-- Rank-one projections in the algebra of compact operators are the operators `x ⊗ x*` for unit
 vectors `x`. -/
@@ -128,8 +130,6 @@ omit [CompleteSpace H] in
 /-- The rank-one operator `x ⊗ x*` vanishes only for `x = 0`. -/
 @[simp]
 theorem compactRankOne_self_eq_zero_iff {x : H} : compactRankOne x x = 0 ↔ x = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (by simp [h])⟩
-  have := congrArg (fun T : compactOperatorIdeal ℂ H ↦ (T : H →L[ℂ] H) x) h
-  simpa using this
+  rw [Subtype.ext_iff, ZeroMemClass.coe_zero, coe_compactRankOne, rankOne_eq_zero, or_self]
 
 end TauCeti
