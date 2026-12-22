@@ -15,9 +15,12 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 Let `G` be the unitary group of the split form of `diag(1_κ, -N)` over `ℂ`, `S` its Bessel
 subgroup, `U` the unipotent Bessel group, `p : S → U(κ)` the projection and `π` a unitary
 representation of `U(κ)` on `E`. Let `τ` be an isometric representation of `G` on `H` and
-`c(g) = ⟪ξ, τ(g) η⟫` a matrix coefficient of it. For a right-invariant measure on `S`, the
-Bessel function of one vector `𝔟_x` (`TauCeti.besselModelMap`) for the representation
-`s ↦ ψ(σ(s)) • π(p(s))` of `S` (`TauCeti.besselSRepresentation`) gives:
+`c(g) = ⟪ξ, τ(g) η⟫` a matrix coefficient of it. For a right-invariant measure on `S`, take the
+Bessel map `𝔟_x : H → E` (`TauCeti.besselModelMap`) for the representation
+`s ↦ ψ(σ(s)) • π(p(s))` of `S` (`TauCeti.besselSRepresentation`). Where its integral diverges,
+`𝔟_x` is `0` by convention, so the transformation laws below hold for every vector, and are
+statements about convergent integrals on the span of the `τ(g) η` when the orbital integrals of
+`c` converge absolutely (`TauCeti.integrable_besselModelMap_integrand_of_mem_span`).
 
 ## Main results
 
@@ -25,7 +28,7 @@ Bessel function of one vector `𝔟_x` (`TauCeti.besselModelMap`) for the repres
   uniformly, then `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π`.
 * `TauCeti.inner_besselModelMap_besselSRepresentation`: the sesquilinear form
   `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its value at `(w, z)`,
-  for every `s ∈ S`: it is a Bessel functional for the character `ψ ∘ σ` of `S`.
+  for every `s ∈ S`: it transforms by the character `ψ ∘ σ` of `S`.
 * `TauCeti.inner_besselModelMap_of_mem_besselU` and
   `TauCeti.inner_besselModelMap_splitInclusion`: the cases `s ∈ U` and `s ∈ ι(U(κ))`.
 
@@ -64,10 +67,10 @@ theorem isBesselFunction_besselModelMap [SFinite ν]
     (hC : ∀ y, ∫ s, ‖⟪ξ, τ (x⁻¹ * s.val * y) η⟫_ℂ‖ ∂ν ≤ C) :
     IsBesselFunction ϱ N π fun y ↦ besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype
       τ (besselSRepresentation π) ξ v x (τ y η) := by
-  simpa only [besselModelMap_apply_map_eq_besselAverage] using
+  simpa only [besselModelMap_apply_eq_besselAverage] using
     isBesselFunction_besselAverage hc hv hC
 
-/-- **The Bessel functional of one vector.** For every `s` in the Bessel subgroup, the
+/-- **The transformation law of the Bessel map.** For every `s` in the Bessel subgroup, the
 sesquilinear form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its
 value at `(w, z)`. -/
 theorem inner_besselModelMap_besselSRepresentation
