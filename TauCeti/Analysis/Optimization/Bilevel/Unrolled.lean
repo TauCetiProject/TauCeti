@@ -11,12 +11,12 @@ import Mathlib.Algebra.Ring.GeomSum
 /-!
 # Unrolled iterations of a parametrized map from a fixed point
 
-Let `Φ : Λ × W → W` be a family of maps on a real normed space `W`, indexed by a hyperparameter
-`l : Λ`, and let `E : Λ × W → ℝ` be an outer objective. Unrolled differentiation computes the
-derivative in `l` of the `t`-th iterate of `Φ (l, ·)` from a fixed start `w₀`. This file shows
-that when `w₀` is a fixed point of `Φ (l₀, ·)`, this derivative at `l₀` is the truncated
-Neumann series `(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ`, and that the derivative of
-`l ↦ E (l, w_t l)` at `l₀` is the truncated Neumann hypergradient with `t` terms.
+Let `Φ : Λ × W → W` be a family of maps on a normed space `W` over a nontrivially normed field
+`𝕜`, indexed by a hyperparameter `l : Λ`, and let `E : Λ × W → 𝕜` be an outer objective.
+Unrolled differentiation computes the derivative in `l` of the `t`-th iterate of `Φ (l, ·)` from a
+fixed start `w₀`. This file shows that when `w₀` is a fixed point of `Φ (l₀, ·)`, this derivative
+at `l₀` is the truncated Neumann series `(∑_{j < t} (∂_w Φ)^j) ∘ ∂_l Φ`, and that the derivative
+of `l ↦ E (l, w_t l)` at `l₀` is the truncated Neumann hypergradient with `t` terms.
 
 The derivative in the hyperparameter is `TauCeti.parameterFDeriv`, and the derivative in the
 state is `spatialFDeriv`.
@@ -58,6 +58,11 @@ variable {Λ : Type*}
 /-- The `t`-th iterate of `Φ (l, ·)` from `w₀`, as a function of the hyperparameter `l`. -/
 def unrolled {W : Type*} (Φ : Λ × W → W) (w₀ : W) (t : ℕ) (l : Λ) : W :=
   (fun w ↦ Φ (l, w))^[t] w₀
+
+/-- The `t`-th iterate of `Φ (l, ·)` from `w₀`, unfolded to `Function.iterate`. -/
+theorem unrolled_def {W : Type*} (Φ : Λ × W → W) (w₀ : W) (t : ℕ) (l : Λ) :
+    unrolled Φ w₀ t l = (fun w ↦ Φ (l, w))^[t] w₀ :=
+  (rfl)
 
 /-- The zeroth iterate is the starting point. -/
 @[simp]
@@ -103,41 +108,42 @@ theorem hasFDerivAt_unrolled {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Norm
 
 end Unrolled
 
-variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace 𝕜 Λ]
 
 /-- The truncated Neumann hypergradient with `k` terms at `(l, w)`:
 `∂_l E + ∂_w E ∘ (∑_{i < k} (∂_w Φ)^i) ∘ ∂_l Φ`, all at `(l, w)`. -/
-def neumannHypergradient {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (Φ : Λ × W → W) (E : Λ × W → ℝ) (k : ℕ) (w : W) (l : Λ) : StrongDual ℝ Λ :=
-  parameterFDeriv (𝕜 := ℝ) E w l + spatialFDeriv (𝕜 := ℝ) E w l ∘L
-    ((∑ i ∈ Finset.range k, spatialFDeriv (𝕜 := ℝ) Φ w l ^ i) ∘L
-      parameterFDeriv (𝕜 := ℝ) Φ w l)
+def neumannHypergradient {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (Φ : Λ × W → W) (E : Λ × W → 𝕜) (k : ℕ) (w : W) (l : Λ) : StrongDual 𝕜 Λ :=
+  parameterFDeriv (𝕜 := 𝕜) E w l + spatialFDeriv (𝕜 := 𝕜) E w l ∘L
+    ((∑ i ∈ Finset.range k, spatialFDeriv (𝕜 := 𝕜) Φ w l ^ i) ∘L
+      parameterFDeriv (𝕜 := 𝕜) Φ w l)
 
 /-- The truncated Neumann hypergradient, unfolded. -/
-theorem neumannHypergradient_def {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (Φ : Λ × W → W) (E : Λ × W → ℝ) (k : ℕ) (w : W) (l : Λ) :
+theorem neumannHypergradient_def {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (Φ : Λ × W → W) (E : Λ × W → 𝕜) (k : ℕ) (w : W) (l : Λ) :
     neumannHypergradient Φ E k w l =
-      parameterFDeriv (𝕜 := ℝ) E w l + spatialFDeriv (𝕜 := ℝ) E w l ∘L
-        ((∑ i ∈ Finset.range k, spatialFDeriv (𝕜 := ℝ) Φ w l ^ i) ∘L
-          parameterFDeriv (𝕜 := ℝ) Φ w l) :=
+      parameterFDeriv (𝕜 := 𝕜) E w l + spatialFDeriv (𝕜 := 𝕜) E w l ∘L
+        ((∑ i ∈ Finset.range k, spatialFDeriv (𝕜 := 𝕜) Φ w l ^ i) ∘L
+          parameterFDeriv (𝕜 := 𝕜) Φ w l) :=
   (rfl)
 
 /-- With no terms, the truncated Neumann hypergradient is the derivative of `E` in the
 hyperparameter. -/
 @[simp]
-theorem neumannHypergradient_zero {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (Φ : Λ × W → W) (E : Λ × W → ℝ) (w : W) (l : Λ) :
-    neumannHypergradient Φ E 0 w l = parameterFDeriv (𝕜 := ℝ) E w l := by
+theorem neumannHypergradient_zero {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (Φ : Λ × W → W) (E : Λ × W → 𝕜) (w : W) (l : Λ) :
+    neumannHypergradient Φ E 0 w l = parameterFDeriv (𝕜 := 𝕜) E w l := by
   simp [neumannHypergradient_def]
 
 /-- **The hypergradient of unrolling from a fixed point.** If `w₀` is a fixed point of
 `Φ (l₀, ·)` and `Φ`, `E` are differentiable at `(l₀, w₀)`, then `l ↦ E (l, w_t l)`, with `w_t`
 the `t`-th iterate from `w₀`, has derivative `neumannHypergradient Φ E t w₀ l₀` at `l₀`. -/
-theorem hasFDerivAt_comp_unrolled {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {Φ : Λ × W → W} {E : Λ × W → ℝ} {l₀ : Λ} {w₀ : W} (hΦ : DifferentiableAt ℝ Φ (l₀, w₀))
-    (hfix : Φ (l₀, w₀) = w₀) (hE : DifferentiableAt ℝ E (l₀, w₀)) (t : ℕ) :
+theorem hasFDerivAt_comp_unrolled {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {Φ : Λ × W → W} {E : Λ × W → 𝕜} {l₀ : Λ} {w₀ : W} (hΦ : DifferentiableAt 𝕜 Φ (l₀, w₀))
+    (hfix : Φ (l₀, w₀) = w₀) (hE : DifferentiableAt 𝕜 E (l₀, w₀)) (t : ℕ) :
     HasFDerivAt (fun x ↦ E (x, unrolled Φ w₀ t x)) (neumannHypergradient Φ E t w₀ l₀) l₀ := by
-  have hEt : DifferentiableAt ℝ E (l₀, unrolled Φ w₀ t l₀) := by
+  have hEt : DifferentiableAt 𝕜 E (l₀, unrolled Φ w₀ t l₀) := by
     rwa [unrolled_of_isFixedPt hfix]
   have h := hEt.hasFDerivAt_comp_graph (hasFDerivAt_unrolled hΦ hfix t)
   rwa [unrolled_of_isFixedPt hfix, ← neumannHypergradient_def] at h
