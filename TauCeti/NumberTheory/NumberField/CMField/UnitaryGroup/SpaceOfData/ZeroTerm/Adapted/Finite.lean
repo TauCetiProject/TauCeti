@@ -128,7 +128,7 @@ include h₄ h₇ in
 /-- **The finite zero term computes the zero term on pure tensors.** Let `T` have the mixed law
 of `D` and `g` be adapted to `t`. For an adelic vector `y` and a real Fock vector `v` of `V` there
 is a real Fock vector `v₀` of `V₀`, independent of `f`, with
-`T_0(ϱ(y)(v ⊗ f)) = v₀ ⊗ Z_f(ϱ_f(y_f) f)`. -/
+`T_0(ϱ(y)(v ⊗ f)) = v₀ ⊗ Z_f(ϱ(0, y_f) f)`. -/
 theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
     {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
     (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]))
