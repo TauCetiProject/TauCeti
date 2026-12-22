@@ -160,10 +160,11 @@ theorem Transcendental.exists_isTranscendenceBasis_mem {R A : Type*} [CommRing R
 /-- An algebraically independent family of units of a field `M` extends to a transcendence basis
 consisting of units, indexed by a type in the universe of `M`. -/
 theorem AlgebraicIndependent.exists_isTranscendenceBasis_units {R : Type*} {M : Type u}
-    {ι : Type*} [CommRing R] [Nontrivial R] [Field M] [Algebra R M] {x : ι → Mˣ}
+    {ι : Type*} [CommRing R] [Field M] [Algebra R M] {x : ι → Mˣ}
     (hx : AlgebraicIndependent R fun i ↦ (x i : M)) :
     ∃ (T : Type u) (y : T → Mˣ) (f : ι → T), Function.Injective f ∧ y ∘ f = x ∧
       IsTranscendenceBasis R fun i ↦ (y i : M) := by
+  have : Nontrivial R := (algebraMap R M).domain_nontrivial
   obtain ⟨S, hS, hT⟩ := exists_isTranscendenceBasis_superset hx.to_subtype_range
   refine ⟨S, fun s ↦ Units.mk0 s (hT.1.ne_zero s), fun i ↦ ⟨x i, hS ⟨i, rfl⟩⟩,
     fun i j h ↦ hx.injective (congrArg Subtype.val h), funext fun i ↦ Units.ext rfl, ?_⟩
