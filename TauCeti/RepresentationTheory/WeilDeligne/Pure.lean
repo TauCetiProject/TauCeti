@@ -37,7 +37,7 @@ direct sum is pure of weight `w` exactly when both summands are.
 ## Main results
 
 * `TauCeti.WeilDeligneParameter.IsPure.unique`: on a nonzero space, the weight of a pure parameter
-  is unique.
+  is unique as soon as a geometric Frobenius lift exists.
 * `TauCeti.WeilDeligneParameter.isPure_iff_of_N_eq_zero`: without monodromy, purity is purity
   of the geometric Frobenius lifts.
 * `TauCeti.WeilDeligneParameter.Iso.isPure_iff`: purity is invariant under isomorphism.
@@ -157,64 +157,34 @@ private theorem mem_specialGrading {k : ℤ} {x : Fin n → E} :
     ⟨fun h hx ↦ by_contra fun hk ↦ hx (h hk), fun h hk ↦ by_contra fun hx ↦ hk (h hx)⟩
 
 omit [Algebra ℚ E] in
-private theorem iSup_specialGrading : ⨆ k, specialGrading E n k = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  rw [← Finset.univ_sum_single x]
-  refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem (-2 * (i : ℤ)) ?_
-  refine mem_specialGrading.2 fun j hj ↦ ?_
-  rw [Pi.single_apply] at hj
-  split_ifs at hj with h
-  · rw [h]
-  · exact absurd rfl hj
-
-omit [Algebra ℚ E] in
-private theorem map_finShift_specialGrading_le (k : ℤ) :
-    (specialGrading E n k).map (finShift E n) ≤ specialGrading E n (k - 2) := by
-  rintro _ ⟨x, hx, rfl⟩
-  refine mem_specialGrading.2 fun i hi ↦ ?_
-  rw [finShift_apply] at hi
-  split_ifs at hi with h
-  · exact absurd rfl hi
-  · have := mem_specialGrading.1 hx _ hi
-    simp only at this
+/-- The monodromy filtration of the shift on `Eⁿ`, read off from its Jordan-chain basis: in degree
+`a` it is spanned by the `eᵢ` with `n - 1 - 2 i ≤ a`, that is by the pieces of weight at most
+`1 - n + a`. -/
+private theorem monodromyFiltration_finShift (hn : 0 < n) (a : ℤ) :
+    (finShift E n).monodromyFiltration a = ⨆ k ≤ 1 - (n : ℤ) + a, specialGrading E n k := by
+  let b := (Pi.basisFun E (Fin n)).reindex (Equiv.uniqueSigma fun _ : Unit ↦ Fin n).symm
+  have hb (p : Σ _ : Unit, Fin n) : b p = Pi.single p.2 1 := by
+    simp [b, Basis.reindex_apply, Equiv.uniqueSigma_apply]
+  have hspan : (finShift E n).monodromyFiltration a =
+      Submodule.span E (b '' {p | (n : ℤ) - 1 - 2 * (p.2 : ℕ) ≤ a}) := by
+    rw [finShift_eq_chainShift, (b.jordanChainBasis fun _ ↦ hn).monodromyFiltration_eq_span,
+      Basis.basis_jordanChainBasis]
+    -- The chains of `Basis.jordanChainBasis` have length `n` by definition.
+    rfl
+  rw [hspan]
+  refine le_antisymm (Submodule.span_le.2 ?_) (iSup₂_le fun k hk x hx ↦ ?_)
+  · rintro _ ⟨p, hp, rfl⟩
+    refine Submodule.mem_iSup_of_mem (-2 * (p.2 : ℤ)) (Submodule.mem_iSup_of_mem
+      (by simp only [Set.mem_ofPred_eq] at hp; omega) (mem_specialGrading.2 fun j hj ↦ ?_))
+    rw [hb, Pi.single_apply] at hj
+    split_ifs at hj with h
+    · rw [h]
+    · exact absurd rfl hj
+  · rw [Basis.mem_span_image]
+    rintro p hp
+    have := mem_specialGrading.1 hx p.2 (by simpa [b, Equiv.uniqueSigma_apply] using hp)
+    simp only [Set.mem_ofPred_eq]
     omega
-
-omit [Algebra ℚ E] in
-private theorem specialGrading_le_map_finShift_pow (j : ℕ) :
-    specialGrading E n (1 - n - j) ≤ (specialGrading E n (1 - n + j)).map (finShift E n ^ j) := by
-  intro y hy
-  rw [mem_specialGrading] at hy
-  -- The coordinates of `y` below `j` vanish, so `y` is `x` shifted up by `j`.
-  refine ⟨fun i ↦ if h : (i : ℕ) + j < n then y ⟨i + j, h⟩ else 0,
-    mem_specialGrading.2 fun i hi ↦ ?_, funext fun m ↦ ?_⟩
-  · split_ifs at hi with h
-    · have := hy _ hi
-      simp only [Nat.cast_add] at this
-      omega
-    · exact absurd rfl hi
-  · rw [finShift_pow_apply]
-    split_ifs with h₁ h₂
-    · congr 1
-      ext
-      simp only
-      omega
-    · simp only at h₂
-      omega
-    · by_contra hym
-      have := hy m (Ne.symm hym)
-      omega
-
-omit [Algebra ℚ E] in
-private theorem disjoint_specialGrading_ker_finShift_pow (j : ℕ) :
-    Disjoint (specialGrading E n (1 - n + j)) (LinearMap.ker (finShift E n ^ j)) := by
-  refine disjoint_iff_inf_le.2 fun x ⟨hx, hNx⟩ ↦ (Submodule.mem_bot E).2 (funext fun i ↦ ?_)
-  by_contra hxi
-  have hi := mem_specialGrading.1 hx i hxi
-  have hlt : (i : ℕ) + j < n := by omega
-  have := congrFun (LinearMap.mem_ker.1 hNx) ⟨i + j, hlt⟩
-  simp only [finShift_pow_apply, le_add_iff_nonneg_left, zero_le, ↓reduceDIte,
-    add_tsub_cancel_right, Fin.eta, Pi.zero_apply] at this
-  exact hxi this
 
 /-- For `q ≥ 2`, the special parameter `Sp(n)` is pure of weight `1 - n`: at a geometric
 Frobenius lift the basis vector `eᵢ` has weight `-2 i` and spans the graded piece of degree
@@ -222,15 +192,15 @@ Frobenius lift the basis vector `eᵢ` has weight `-2 i` and spans the graded pi
 its Frobenius weights `0` and `-2` differ. -/
 theorem isPure_special (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (hq₁ : 1 < q) (n : ℕ) :
     (special q n hdeg hq).IsPure (1 - n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact isPure_of_subsingleton _
   intro Φ hΦ
-  rw [special_N]
+  rw [special_N, funext (monodromyFiltration_finShift hn)]
   have hφ (k : ℤ) :
       specialGrading E n k ≤ (specialGrading E n k).comap ((special q n hdeg hq).r Φ) :=
     fun x hx ↦ mem_specialGrading.2 fun i hi ↦ mem_specialGrading.1 hx i fun h ↦ by
       simp [h] at hi
-  refine isGradedPure_monodromyFiltration_of_iSup_eq_top iSup_specialGrading
-    map_finShift_specialGrading_le (fun j ↦ specialGrading_le_map_finShift_pow j)
-    disjoint_specialGrading_ker_finShift_pow hφ fun k ↦ ?_
+  refine isGradedPure_biSup_le hφ fun k ↦ ?_
   -- On the piece of weight `k`, the Frobenius lift is multiplication by `q ^ (k / 2)`.
   have hrestrict : ((special q n hdeg hq).r Φ).restrict (hφ k) =
       ((q : E) ^ (k / 2)) • (1 : Module.End E (specialGrading E n k)) := by

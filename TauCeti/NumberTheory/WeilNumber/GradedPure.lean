@@ -33,7 +33,7 @@ pieces `Vₖ` of a decomposition `V = ⨁ₖ Vₖ` and is pure of weight `k` on 
 weight `w` on the filtration `a ↦ ⨆_{k ≤ w + a} Vₖ`. When moreover the `Vₖ` span `V`, `N` lowers
 the grading by two
 and `N ^ j` maps `V_{w + j}` isomorphically onto `V_{w - j}`, this filtration is the monodromy
-filtration of `N` (`Module.End.monodromyFiltration_eq_iSup_le`), so `φ` is pure of weight `w` on
+filtration of `N` (`Module.End.monodromyFiltration_eq_biSup_le`), so `φ` is pure of weight `w` on
 the graded pieces of the monodromy filtration.
 
 ## Main definitions
@@ -53,7 +53,7 @@ the graded pieces of the monodromy filtration.
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
   the product filtration exactly when both factors are.
-* `TauCeti.isGradedPure_iSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
+* `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
 * `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
   monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
@@ -255,7 +255,7 @@ variable {G : ℤ → Submodule K V}
 `G : ℤ → Submodule K V` and be pure of weight `k` on `G k`. Then `φ` is pure of weight `w` on the
 graded pieces of the filtration `a ↦ ⨆_{k ≤ w + a} G k`: the piece `G (w + a)` maps onto the
 graded piece of degree `a`. -/
-theorem isGradedPure_iSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
+theorem isGradedPure_biSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
     (hpure : ∀ k, IsPure q k (φ.restrict (hφ k))) :
     IsGradedPure q w (fun a ↦ ⨆ k ≤ w + a, G k) φ := by
   have hle : ∀ a, ⨆ k ≤ w + a, G k ≤ (⨆ k ≤ w + a, G k).comap φ := fun a ↦
@@ -278,8 +278,7 @@ theorem isGradedPure_iSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
     refine ⟨⟨z, hz⟩, (Submodule.Subquotient.mk_eq_mk_iff _ _).2 ?_⟩
     simpa using hy'
   · simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
-      GradedPiece.map_mk]
-    rfl
+      GradedPiece.map_mk, LinearMap.restrict_apply, Submodule.inclusion_apply]
 
 /-- **Purity from a grading by weights.** Let `N` be an endomorphism and `(Vₖ)_{k ∈ ℤ}` subspaces
 spanning `V`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps `V_{w + j}`
@@ -298,9 +297,9 @@ theorem isGradedPure_monodromyFiltration_of_iSup_eq_top {N : End K V}
     ((iSupIndep_weightPart (q := q) (F := φ)).mono fun k ↦
       le_weightPart_of_isPure (hφ k) (hpure k)) hG
   have : N.monodromyFiltration = fun a ↦ ⨆ k ≤ w + a, G k :=
-    funext (N.monodromyFiltration_eq_iSup_le hint hmap hsurj hinj)
+    funext (N.monodromyFiltration_eq_biSup_le hint hmap hsurj hinj)
   rw [this]
-  exact isGradedPure_iSup_le hφ hpure
+  exact isGradedPure_biSup_le hφ hpure
 
 end Grading
 

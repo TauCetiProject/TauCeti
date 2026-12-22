@@ -29,9 +29,9 @@ weights of the eigenvalues of `Φ` by `2`. When `N ^ j` identifies the parts of 
 
 ## Main results
 
-* `Module.End.isMonodromyFiltration_iSup_le`: the filtration of a grading by degrees `≤ a` is a
+* `Module.End.isMonodromyFiltration_biSup_le`: the filtration of a grading by degrees `≤ a` is a
   monodromy filtration centred at `c`.
-* `Module.End.monodromyFiltration_eq_iSup_le`: the monodromy filtration in degree `a` is the sum
+* `Module.End.monodromyFiltration_eq_biSup_le`: the monodromy filtration in degree `a` is the sum
   of the graded pieces of degree at most `c + a`.
 
 ## References
@@ -55,7 +55,7 @@ variable [DivisionRing K] [Module K V] {N : Module.End K V} {G : ℤ → Submodu
 indexed by `ℤ`, with `N (Vₖ) ⊆ Vₖ₋₂`, such that for every `j ≥ 0` the power `N ^ j` maps
 `V_{c + j}` onto `V_{c - j}` and is injective on `V_{c + j}`. Then the filtration by degrees,
 `a ↦ ⨆_{k ≤ a} Vₖ`, is the monodromy filtration of `N` centred at `c`. -/
-theorem isMonodromyFiltration_iSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
+theorem isMonodromyFiltration_biSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
     (hmap : ∀ k, (G k).map N ≤ G (k - 2)) (hsurj : ∀ j : ℕ, G (c - j) ≤ (G (c + j)).map (N ^ j))
     (hinj : ∀ j : ℕ, Disjoint (G (c + j)) (LinearMap.ker (N ^ j))) :
     N.IsMonodromyFiltration c fun a ↦ ⨆ k ≤ a, G k := by
@@ -114,13 +114,13 @@ end DivisionRing
 variable [Field K] [Module K V] {N : Module.End K V} {G : ℤ → Submodule K V}
 
 /-- **The monodromy filtration of a grading**, in degree `a`. Under the hypotheses of
-`Module.End.isMonodromyFiltration_iSup_le`, the monodromy filtration of `N`, centred at `0`, is
+`Module.End.isMonodromyFiltration_biSup_le`, the monodromy filtration of `N`, centred at `0`, is
 the sum of the pieces of degree at most `c + a`. -/
-theorem monodromyFiltration_eq_iSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
+theorem monodromyFiltration_eq_biSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
     (hmap : ∀ k, (G k).map N ≤ G (k - 2)) (hsurj : ∀ j : ℕ, G (c - j) ≤ (G (c + j)).map (N ^ j))
     (hinj : ∀ j : ℕ, Disjoint (G (c + j)) (LinearMap.ker (N ^ j))) (a : ℤ) :
     N.monodromyFiltration a = ⨆ k ≤ c + a, G k := by
-  have hF := isMonodromyFiltration_iSup_le hG hmap hsurj hinj
+  have hF := isMonodromyFiltration_biSup_le hG hmap hsurj hinj
   have := congrFun (hF.unique (isMonodromyFiltration_monodromyFiltration hF.isNilpotent c)) (c + a)
   rw [this, add_sub_cancel_left]
 
