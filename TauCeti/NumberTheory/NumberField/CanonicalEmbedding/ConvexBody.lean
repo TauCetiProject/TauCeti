@@ -160,18 +160,23 @@ theorem minkowskiBound_eq_ofReal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     minkowskiBound K I = ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
       2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|) := by
   classical
-  have hsqrt : (NNReal.sqrt ‖discr K‖₊ : ℝ≥0∞) = ENNReal.ofReal √|(discr K : ℝ)| := by
+  have hN : (0 : ℝ) ≤ FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
+    exact_mod_cast FractionalIdeal.absNorm_nonneg _
+  have hsqrt : ENNReal.ofReal √|(discr K : ℝ)| = NNReal.sqrt ‖discr K‖₊ := by
     rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
-  have htwo : (2 : ℝ≥0∞)⁻¹ * 2 ^ 2 = 2 := by
-    rw [pow_two, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ofNat_ne_top, one_mul]
-  have hpow : (2 : ℝ≥0∞) ^ (nrRealPlaces K + nrComplexPlaces K) =
-      2⁻¹ ^ nrComplexPlaces K * 2 ^ (nrRealPlaces K + 2 * nrComplexPlaces K) := by
-    rw [pow_add, pow_add, pow_mul, mul_left_comm, ← mul_pow, htwo]
-  rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
-    volume_fundamentalDomain_latticeBasis, mixedEmbedding.finrank,
-    ← card_add_two_mul_card_eq_rank, hsqrt, ENNReal.ofReal_mul' (Real.sqrt_nonneg _),
-    ENNReal.ofReal_mul' (pow_nonneg zero_le_two _), ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat, hpow]
+  have hofReal : ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|) =
+      ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K)) *
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) * NNReal.sqrt ‖discr K‖₊ := by
+    rw [ENNReal.ofReal_mul (mul_nonneg hN (by positivity)), ENNReal.ofReal_mul hN,
+      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, hsqrt]
+  have htwo : (2 : ℝ≥0∞) ^ nrComplexPlaces K =
+      2⁻¹ ^ nrComplexPlaces K * (2 ^ 2) ^ nrComplexPlaces K := by
+    rw [← mul_pow, pow_two, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ofNat_ne_top, one_mul]
+  rw [hofReal, minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
+    volume_fundamentalDomain_latticeBasis]
+  rw [mixedEmbedding.finrank, ← card_add_two_mul_card_eq_rank]
+  simp only [pow_add, pow_mul, htwo]
   ring
 
 open scoped Classical nonZeroDivisors in
@@ -182,24 +187,21 @@ nonzero element `a` with `w a ≤ f w` at every infinite place `w`. This is the 
 theorem exists_ne_zero_mem_ideal_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {f : InfinitePlace K → ℝ}
     (h : minkowskiBound K I ≤ volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w}) :
     ∃ a ∈ (I : FractionalIdeal (𝓞 K)⁰ K), a ≠ 0 ∧ ∀ w : InfinitePlace K, w a ≤ f w := by
+  set L := Submodule.span ℤ (Set.range (fractionalIdealLatticeBasis K I)) with hL
+  set B := {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} with hB
   have hfund := ZSpan.isAddFundamentalDomain' (fractionalIdealLatticeBasis K I) volume
-  have : Countable (Submodule.span ℤ
-      (Set.range (fractionalIdealLatticeBasis K I))).toAddSubgroup :=
-    inferInstanceAs (Countable (Submodule.span ℤ
-      (Set.range (fractionalIdealLatticeBasis K I))))
-  have : DiscreteTopology (Submodule.span ℤ
-      (Set.range (fractionalIdealLatticeBasis K I))).toAddSubgroup :=
-    inferInstanceAs (DiscreteTopology (Submodule.span ℤ
-      (Set.range (fractionalIdealLatticeBasis K I))))
-  have hsymm : ∀ x ∈ {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w},
-      -x ∈ {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := fun x hx w ↦ by
+  -- The subtypes of `L.toAddSubgroup` and `L` agree definitionally, so the instances on `L`
+  -- transfer, as in Mathlib's `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_lt`.
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
+  have hsymm : ∀ x ∈ B, -x ∈ B := fun x hx w ↦ by
     simpa only [normAtPlace_neg] using hx w
-  have hconv : Convex ℝ {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := by
-    rw [setOf_forall_normAtPlace_le_eq_prod]
+  have hconv : Convex ℝ B := by
+    rw [hB, setOf_forall_normAtPlace_le_eq_prod]
     exact (convex_pi fun _ _ ↦ convex_closedBall _ _).prod
       (convex_pi fun _ _ ↦ convex_closedBall _ _)
-  have hcpt : IsCompact {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := by
-    rw [setOf_forall_normAtPlace_le_eq_prod]
+  have hcpt : IsCompact B := by
+    rw [hB, setOf_forall_normAtPlace_le_eq_prod]
     exact (isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _).prod
       (isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _)
   obtain ⟨⟨x, hx⟩, hx0, hxf⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_le_measure

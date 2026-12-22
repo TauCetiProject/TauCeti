@@ -97,31 +97,35 @@ private theorem minkowskiBound_le_volume_box (hE : Module.finrank K (K ⊗[𝓞 
   have hp (w : InfinitePlace K) : 0 < h.placeNorm w s := by
     rw [← w.mk_embedding, placeNorm_mk]
     exact h.norm_pos (ComplexEmbedding.Codomain.one_tmul_ne_zero _ hs)
-  have hN : (0 : ℝ) < FractionalIdeal.absNorm (ofSection hE ht) := by
+  set N : ℝ := (FractionalIdeal.absNorm (ofSection hE ht) : ℝ) with hNdef
+  have hN : 0 < N := by
+    rw [hNdef]
     exact_mod_cast FractionalIdeal.absNorm_pos (ofSection_ne_zero hE ht)
   have hsum : ∑ w : InfinitePlace K, (w.mult : ℝ) * Real.log (h.placeNorm w s) =
       ∑ σ : K →+* ℂ, Real.log (h.norm σ (1 ⊗ₜ s)) :=
     sub_right_inj.1 ((h.sectionDegree_eq_sum_infinitePlace s).symm.trans (h.sectionDegree_def s))
   have hprod : ∏ w : InfinitePlace K, h.placeNorm w s ^ w.mult =
-      (FractionalIdeal.absNorm (ofSection hE ht) : ℝ)⁻¹ * Real.exp (-h.lineDegree) := by
+      N⁻¹ * Real.exp (-h.lineDegree) := by
     have hdeg := h.lineDegree_eq_neg_log_absNorm_ofSection_sub_sum_log_genericNorm hE ht
     simp only [genericNorm_one_tmul, ← hsum] at hdeg
-    have hexp : -Real.log (FractionalIdeal.absNorm (ofSection hE ht) : ℝ) + -h.lineDegree =
+    rw [← hNdef] at hdeg
+    have hexp : -Real.log N + -h.lineDegree =
         ∑ w : InfinitePlace K, (w.mult : ℝ) * Real.log (h.placeNorm w s) := by
       linarith
     rw [← Real.exp_log hN, ← Real.exp_neg, ← Real.exp_add, hexp, Real.exp_sum]
     exact Finset.prod_congr rfl fun w _ ↦ by rw [Real.exp_natCast_mul, Real.exp_log (hp w)]
   have hr (w : InfinitePlace K) : 0 ≤ c / h.placeNorm w s := div_nonneg hc0 (hp w).le
-  rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le,
-    ← ENNReal.ofReal_coe_nnreal, coe_convexBodyLTFactor]
-  simp_rw [← ENNReal.ofReal_pow (hr _)]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun w _ ↦ pow_nonneg (hr w) _,
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-  simp_rw [div_pow]
-  rw [Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum, sum_mult_eq, hc, hprod,
-    Units.val_mk0, pow_add, div_pow]
-  field_simp
+  have hvol : N * 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| =
+      2 ^ nrRealPlaces K * π ^ nrComplexPlaces K *
+        ∏ w : InfinitePlace K, (c / h.placeNorm w s) ^ w.mult := by
+    simp only [div_pow, Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum, sum_mult_eq, hc, hprod]
+    field_simp
+    ring
+  rw [← coe_convexBodyLTFactor] at hvol
+  rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le, Units.val_mk0, ← hNdef]
+  refine (ENNReal.ofReal_le_ofReal hvol.le).trans_eq ?_
+  simp only [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_prod_of_nonneg fun w _ ↦ pow_nonneg (hr w) _, ENNReal.ofReal_pow (hr _)]
 
 /-- **Minkowski's theorem for a hermitian line**: there is a nonzero section `s` with
 `‖s‖_σ ≤ exp (-deg^(E) / d) * ((2 / π) ^ r₂ * √|D|) ^ (1 / d)` at every embedding `σ`, where
