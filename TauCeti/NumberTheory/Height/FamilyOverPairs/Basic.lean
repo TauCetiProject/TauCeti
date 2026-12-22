@@ -42,8 +42,8 @@ finite set `S` of primes. Only this upper bound is defined.
 * `TauCeti.PrimePadicIso.exists_prime_eq`,
   `TauCeti.PrimePadicIso.den_eq_one_of_forall_ratCast_mem_integers`: every prime carries a pair,
   and a rational number integral at every pair is an integer.
-* `TauCeti.PrimePadicIso.norm_iso_natCast_eq`: a positive integer `D` has
-  `|ι(D)| = ℓ(ι) ^ (-v_ℓ(D))`.
+* `TauCeti.PrimePadicIso.norm_natCast_eq`, `TauCeti.PrimePadicIso.norm_intCast_eq`: a nonzero
+  integer `D` has `|ι(D)| = ℓ(ι) ^ (-v_ℓ(D))`.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
@@ -228,15 +228,21 @@ theorem norm_natCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.Coprim
   exact hN
 
 /-- The image of a positive integer `D` has norm `ℓ ^ (-v_ℓ(D))` in `PadicAlgCl ℓ`. -/
-theorem norm_iso_natCast_eq (ι : PrimePadicIso) {D : ℕ} (hD : D ≠ 0) :
+theorem norm_natCast_eq (ι : PrimePadicIso) {D : ℕ} (hD : D ≠ 0) :
     ‖ι.iso (D : ℂ)‖ = (ι.prime : ℝ) ^ (-(D.factorization ι.prime : ℝ)) := by
-  have hsplit := Nat.ordProj_mul_ordCompl_eq_self D ι.prime
-  have hcop := Nat.coprime_ordCompl ι.fact_prime.out hD
-  conv_lhs => rw [← hsplit]
-  rw [Nat.cast_mul, map_mul, norm_mul, ι.norm_natCast_eq_one hcop, mul_one, Nat.cast_pow,
-    map_pow, norm_pow, map_natCast,
-    TauCeti.norm_natCast_p (p := ι.prime) (K := PadicAlgCl ι.prime), Real.rpow_neg
-      (Nat.cast_nonneg _), Real.rpow_natCast, inv_pow]
+  have hp := ι.fact_prime.out
+  have hlt : ‖(ι.prime : PadicAlgCl ι.prime)‖ < 1 := by
+    rw [TauCeti.norm_natCast_p]
+    exact inv_lt_one_of_one_lt₀ TauCeti.one_lt_natCast_p
+  rw [map_natCast, TauCeti.norm_natCast_eq_pow_multiplicity hp hlt hD,
+    Nat.multiplicity_eq_factorization hp, TauCeti.norm_natCast_p,
+    Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast, inv_pow]
+
+/-- The image of a nonzero integer `z` has norm `ℓ ^ (-v_ℓ(z))` in `PadicAlgCl ℓ`. -/
+theorem norm_intCast_eq (ι : PrimePadicIso) {z : ℤ} (hz : z ≠ 0) :
+    ‖ι.iso (z : ℂ)‖ = (ι.prime : ℝ) ^ (-(z.natAbs.factorization ι.prime : ℝ)) := by
+  rw [← ι.norm_natCast_eq (Int.natAbs_ne_zero.mpr hz)]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z <;> simp
 
 /-- Every prime is the prime of some pair. -/
 theorem exists_prime_eq (ℓ : ℕ) [Fact ℓ.Prime] : ∃ ι : PrimePadicIso, ι.prime = ℓ :=

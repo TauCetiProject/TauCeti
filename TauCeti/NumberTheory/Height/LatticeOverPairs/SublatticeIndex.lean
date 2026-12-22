@@ -21,15 +21,15 @@ coordinates are rational vectors `r`, independent over `ℚ`, and let
 `A = ℤ·r ∩ L` have finite index `[ℤ·r : A]` in `ℤ·r`. Then `y` has index at most
 `log [ℤ·r : A]`: at every pair, the matrix expressing a `ℤ`-basis of `A` in `r` (from the Smith
 normal form) makes `y` integral, and its determinant is `±[ℤ·r : A]`, whose norm at a pair over
-`ℓ` is `ℓ ^ (-v_ℓ [ℤ·r : A])` (`TauCeti.PrimePadicIso.norm_iso_natCast_eq`).
+`ℓ` is `ℓ ^ (-v_ℓ [ℤ·r : A])` (`TauCeti.PrimePadicIso.norm_intCast_eq`).
 
 When `y` is a basis of the ambient space, the lower bound for covolume and index
 (`TauCeti.TwistedLattice.CovolumeLE.add_two_mul_index_nonneg_of_span_union_eq_top`) applies with
 no auxiliary vectors and the trivial twist at every pair, and gives `0 ≤ c + 2 δ` whenever `y`
-has covolume at most `c` and index at most `δ`. With the covolume of a rational family
-(`TauCeti.TwistedLattice.covolumeLE_iff_det_le`) and the index bound above, this reads
-`disc(ℤ·r) [ℤ·r : A] ^ 2 ≥ 1`, that is `disc(A) ≥ 1`, where `disc` is the Gram determinant for
-`G`: the Euclidean lattice `A` has Arakelov degree at most `0`.
+has covolume at most `c` and index at most `δ`. For `y` with rational coordinates `r`, the
+covolume of `y` is the Gram determinant `disc(ℤ·r) = det (rᵀ G r)`
+(`TauCeti.TwistedLattice.covolumeLE_iff_det_le`), so with the index bound above this lower
+bound gives `disc(ℤ·r) [ℤ·r : A] ^ 2 ≥ 1`, that is `disc(A) ≥ 1`.
 
 ## Main results
 
@@ -37,8 +37,6 @@ has covolume at most `c` and index at most `δ`. With the covolume of a rational
   `r` has index at most `log [ℤ·r : ℤ·r ∩ L]`.
 * `TauCeti.TwistedLattice.ofLattice_add_two_mul_index_nonneg`: for a basis `y`, covolume at most
   `c` and index at most `δ` give `0 ≤ c + 2 δ`.
-* `TauCeti.TwistedLattice.one_le_det_mul_relIndex_sq`: for a basis `y` with rational
-  coordinates `r`, `1 ≤ det (rᵀ G r) [ℤ·r : ℤ·r ∩ L] ^ 2`.
 -/
 
 public section
@@ -102,16 +100,13 @@ theorem indexLe_ofLattice_log_relIndex {y : n → V} {r : n → C → ℚ}
   refine indexLe_iff.mpr ⟨fun p ↦ (D.factorization p : ℝ), fun p _ ↦ Nat.cast_nonneg _,
     fun S _ ↦ Nat.sum_factorization_mul_log_le_log D S, fun ι ↦ ?_⟩
   refine ⟨U.map (Int.castRingHom ι.integers), ?_, fun i ↦ ?_⟩
-  · have hD0 : D ≠ 0 := hfin
+  · have hU0 : U.det ≠ 0 := by
+      rw [hU]
+      exact Int.natAbs_ne_zero.mp (hdet ▸ hfin)
     have hdetC : ((U.map (Int.castRingHom ι.integers)).det : ℂ) = (U.det : ℂ) := by
       rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
       simp
-    rw [hdetC, ← ι.norm_iso_natCast_eq hD0, ← hdet, ← hU]
-    rcases Int.natAbs_eq U.det with h | h
-    · conv_rhs => rw [h]
-      simp
-    · conv_rhs => rw [h]
-      simp
+    rw [hdetC, ι.norm_intCast_eq hU0, hU, hdet]
   · rw [mem_integralVectors_ofLattice_iff]
     refine Submodule.subset_span ⟨(bN i : M), (bN i).property, ?_⟩
     rw [← hrow i, map_sum, map_sum]
@@ -159,52 +154,6 @@ theorem ofLattice_add_two_mul_index_nonneg (hlift : Function.Injective lift) {y 
     rw [← finrank_span_eq_card hy, hspan, finrank_top]
   rw [hcard, sub_self, zero_mul, add_zero, add_zero] at h
   exact h
-
-include hpos hinner hL in
-/-- **The discriminant of `ℤ·r ∩ L`.** For the twisted lattice of `L` with injective `lift`,
-let `y` be a basis of `V` whose coordinates are rational vectors `r`, with `ℤ·r ∩ L` of finite
-index in `ℤ·r`. Then `1 ≤ det (rᵀ G r) [ℤ·r : ℤ·r ∩ L] ^ 2`, by the lower bound for covolume
-and index; the left side is the discriminant of `ℤ·r ∩ L`. -/
-theorem one_le_det_mul_relIndex_sq (hlift : Function.Injective lift) {y : n → V}
-    (hy : LinearIndependent ℂ y) (hspan : Submodule.span ℂ (Set.range y) = ⊤)
-    {r : n → C → ℚ} (hyr : ∀ i, coord (lift (y i)) = fun c ↦ (r i c : ℂ))
-    (hfin : L.toAddSubgroup.relIndex (Submodule.span ℤ (Set.range r)).toAddSubgroup ≠ 0) :
-    1 ≤ (((Matrix.of fun i j ↦ r j i)ᵀ * G * Matrix.of fun i j ↦ r j i).det : ℝ) *
-      (L.toAddSubgroup.relIndex (Submodule.span ℤ (Set.range r)).toAddSubgroup : ℝ) ^ 2 := by
-  set Y : Matrix C n ℚ := Matrix.of fun i j ↦ r j i
-  set D := L.toAddSubgroup.relIndex (Submodule.span ℤ (Set.range r)).toAddSubgroup
-  -- The rational coordinates are independent, as `coord ∘ lift` is injective.
-  have hcoord : Function.Injective coord := by
-    refine (injective_iff_map_eq_zero coord).mpr fun x hx ↦ ?_
-    have h := hinner x x
-    rw [hx, star_zero, zero_dotProduct] at h
-    exact inner_self_eq_zero.mp h
-  have hC : LinearIndependent ℂ (fun i c ↦ (r i c : ℂ)) := by
-    have h := hy.map' (coord ∘ₗ lift) (LinearMap.ker_eq_bot.mpr (hcoord.comp hlift))
-    convert h using 1
-    funext i
-    exact (hyr i).symm
-  let castQ : (C → ℚ) →ₗ[ℚ] (C → ℂ) := (Algebra.linearMap ℚ ℂ).compLeft C
-  have hr : LinearIndependent ℚ r :=
-    LinearIndependent.of_comp castQ (hC.restrict_scalars' ℚ)
-  have hY : ∀ i j, (ofLattice lift coord G hpos hinner L hL).coord
-      ((ofLattice lift coord G hpos hinner L hL).lift 1 (y j)) i = Y i j := by
-    intro i j
-    simp [Y, hyr]
-  have hδ := indexLe_ofLattice_log_relIndex lift coord G hpos hinner L hL hyr hr hfin
-  have hdet0 : 0 ≤ ((Yᵀ * G * Y).det : ℝ) := by
-    exact_mod_cast Matrix.det_transpose_mul_mul_nonneg hpos.posSemidef Y
-  have hbound (c : ℝ) (hc : ((Yᵀ * G * Y).det : ℝ) ≤ Real.exp c) : 0 ≤ c + 2 * Real.log D :=
-    ofLattice_add_two_mul_index_nonneg lift coord G hpos hinner L hL hlift hy hspan
-      ((covolumeLE_iff_det_le hY).mpr (by simpa using hc)) hδ
-  rcases hdet0.eq_or_lt with h0 | h0
-  · -- A vanishing determinant would allow every covolume bound.
-    have := hbound (-2 * Real.log D - 1) (by rw [← h0]; exact (Real.exp_pos _).le)
-    linarith
-  · have h := hbound (Real.log (Yᵀ * G * Y).det) (Real.exp_log h0).ge
-    rw [← Real.log_nonneg_iff (by positivity), Real.log_mul h0.ne' (by positivity),
-      Real.log_pow, Nat.cast_ofNat]
-    linarith
 
 end Basis
 
