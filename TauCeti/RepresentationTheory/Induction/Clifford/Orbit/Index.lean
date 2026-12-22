@@ -57,6 +57,7 @@ The indexed component `Representation.conjSubrepIsotypicComponent` is defined in
   group of a constituent exactly when its translate carries an equivalent `k[N]`-submodule.
 * `Representation.conjSubmoduleHom_isotypicComponent`: translation carries the isotypic component
   of a constituent onto that of its translate.
+* `Representation.finrank_conjSubmoduleHom`: a translated submodule has the same dimension.
 * `Representation.isPretransitive_isotypicComponents` and
   `Representation.stabilizer_conjSubrepIsotypicComponent_one`: the action on components is
   transitive, with the inertia group of a constituent as stabilizer of its component.
@@ -176,6 +177,15 @@ theorem conjSubmoduleHom_isotypicComponent (g : G) (σ : Subrepresentation (ρ.c
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, conjSubmoduleHom_symm,
     Subrepresentation.subrepresentationSubmoduleOrderIso_apply, conjSubmoduleHom_asSubmodule]
   rw [← nonempty_linearEquiv_conjSubrep_iff ρ g, conjSubrep_conjSubrep_inv]
+
+/-- A translate of a `k[N]`-submodule of the restriction has the same dimension over `k`. -/
+@[simp]
+theorem finrank_conjSubmoduleHom (g : G)
+    (S : Submodule k[N] (_root_.Representation.asModule (ρ.comp N.subtype))) :
+    Module.finrank k ↥(conjSubmoduleHom ρ g S) = Module.finrank k ↥S := by
+  obtain ⟨σ, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective S
+  rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply, conjSubmoduleHom_asSubmodule,
+    finrank_asSubmodule_conjSubrep]
 
 /-- Translation sends isotypic components of the restriction to isotypic components. -/
 theorem conjSubmoduleHom_mem_isotypicComponents (g : G)
