@@ -94,18 +94,8 @@ theorem span_uliftIntegralCohomologyEquiv_eulerClass_eq_top {m : ℕ}
   have h2 := span_eulerClass_eq_top h
   have hspan := span_eulerClass_eq_top_of_finrank_eq hF _ h2
   -- Its Euler class is the Euler class of `o` with the coefficients changed along `ULift ℤ ≅ ℤ`.
-  have hcoeff : (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyValueMap ℤ
-      integralCoeffIso.hom (m + 1) (o.eulerClass hF) =
-      (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyChainCoefficientMap ℤ
-        (ModuleCat.of ℤ ℤ) uliftIntIso.hom (m + 1)
-        (eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) ℂ
-          (AssociatedBundle Circle (MapFiber (mk n)) ℂ) (m + 1)
-          ((thomPair ℂ (AssociatedBundle Circle (MapFiber (mk n)) ℂ)).uliftIntCoeffMap (m + 1)
-            (o.thomClass hF))) := by
-    rw [VectorBundleOrientation.eulerClass_def, ← uliftIntIso_hom_eq_integralCoeffIso_hom]
-    exact (singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap (m + 1)
-      (o.thomClass hF)).symm
-  rw [TopCat.uliftIntegralCohomologyEquiv_apply, TopCat.integralCohomologyEquiv_apply, hcoeff]
+  rw [TopCat.uliftIntegralCohomologyEquiv_apply, TopCat.integralCohomologyEquiv_apply,
+    o.singularCohomologyValueMap_eulerClass hF]
   -- Every remaining map is an isomorphism.
   rw [← TopCat.singularCohomologyChainCoefficientIso_inv]
   refine (ModuleCat.span_singleton_apply_eq_top_iff _).2 ?_

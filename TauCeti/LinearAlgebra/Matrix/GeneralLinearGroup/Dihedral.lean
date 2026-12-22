@@ -326,25 +326,18 @@ variable {G : Type*} [Monoid G] {K : Type*} [Field K] {ρ : G →* GL (Fin 2) K}
 
 /-- **The special dihedral representations are irreducible.** A two-dimensional representation
 taking the value `diag(μ, μ⁻¹)` with `μ² ≠ 1` and the value `J = !![0, 1; -1, 0]` has no invariant
-line: the only lines invariant under `diag(μ, μ⁻¹)` are the coordinate axes, which `J` exchanges. -/
+line: the only lines invariant under `diag(μ, μ⁻¹)` are the coordinate axes, which `J` exchanges.
+This is the dihedral obstruction `MonoidHom.not_hasInvariantLine_of_mul_eq_inv_mul`, since `J`
+conjugates `diag(μ, μ⁻¹)` to its inverse. -/
 theorem not_hasInvariantLine_of_eq_diagInvGL_of_eq_transvectionWeylElement {g h : G} {μ : Kˣ}
     (hμ : μ ^ 2 ≠ 1) (hg : ρ g = diagInvGL μ) (hh : ρ h = transvectionWeylElement zero_ne_one) :
     ¬ρ.HasInvariantLine := by
-  rw [hasInvariantLine_iff_exists_mulVec_eq_smul]
-  rintro ⟨v, hv, hρ⟩
-  obtain ⟨a, ha⟩ := hρ g
-  obtain ⟨b, hb⟩ := hρ h
-  rw [hg, coe_diagInvGL] at ha
-  rw [hh, coe_transvectionWeylElement_fin_two] at hb
-  have ha0 : (μ : K) = a ∨ v 0 = 0 := by
-    simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun ha 0
-  have ha1 : (μ : K)⁻¹ = a ∨ v 1 = 0 := by
-    simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun ha 1
-  have hb0 : v 1 = b * v 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun hb 0
-  have hb1 : -v 0 = b * v 1 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun hb 1
-  have h0 : v 0 ≠ 0 := fun h0 ↦ hv (by ext i; fin_cases i <;> simp [h0, hb0])
-  have h1 : v 1 ≠ 0 := fun h1 ↦ h0 (by simpa [h1] using hb1)
-  have e : (μ : K) = (μ : K)⁻¹ := (ha0.resolve_right h0).trans (ha1.resolve_right h1).symm
-  exact hμ (Units.ext (by simpa [sq, ← e] using mul_inv_cancel₀ μ.ne_zero))
+  refine not_hasInvariantLine_of_mul_eq_inv_mul (g := g) (h := h)
+    (by rw [hg, hh, transvectionWeylElement_mul_diagInvGL, map_inv]) ?_
+  have hμ' : (μ : K) * μ - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ hμ (Units.ext (by simpa [sq] using h))
+  have hμ'' : ((μ : K) * μ)⁻¹ - 1 ≠ 0 :=
+    sub_ne_zero.2 fun h ↦ hμ' (sub_eq_zero.2 (inv_eq_one.1 h))
+  simp only [hg, coe_diagInvGL, sq, mul_fin_two, one_fin_two, det_fin_two]
+  simpa [hμ', mul_inv] using hμ''
 
 end MonoidHom
