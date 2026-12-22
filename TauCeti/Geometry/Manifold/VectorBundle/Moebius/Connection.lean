@@ -43,7 +43,8 @@ round circle, is minus the second derivative of the angular coefficient.
 public noncomputable section
 
 open Bundle CovariantDerivative Filter Function Manifold Metric Module Real Set
-open scoped Bundle ContDiff InnerProductSpace Manifold Real RealInnerProductSpace TauCeti.RoundCircle Topology
+open scoped Bundle ContDiff InnerProductSpace Manifold Real RealInnerProductSpace
+  TauCeti.RoundCircle Topology
 
 namespace TauCeti
 
@@ -182,7 +183,8 @@ private theorem mfderiv_circleExp_one (t : ℝ) :
     exact (hasDerivAt_coe_circleExp t).deriv
   have hv := congrArg (mvfderiv (𝓡 1) ((↑) : Circle → ℂ) (Circle.exp t))
     (Manifold.curveVelocity_apply (I := 𝓡 1) (γ := Circle.exp) (t := t)).symm
-  exact hv.trans (hchain.symm.trans (hderiv.trans (mvfderiv_coe_circleRotationField (Circle.exp t)).symm))
+  exact hv.trans (hchain.symm.trans
+    (hderiv.trans (mvfderiv_coe_circleRotationField (Circle.exp t)).symm))
 
 /-- In the base-angle coordinate the metric covariant derivative along the rotation field is
 the ordinary derivative of the angular coefficient. -/
