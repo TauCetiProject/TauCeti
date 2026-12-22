@@ -98,7 +98,7 @@ theorem galoisAction_tateLogarithm (g : G) (x : TateModule p (Additive Oˣ)) :
     galoisAction hξ g (tateLogarithm p hξ x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p hξ x := by
   rw [galoisAction_apply, map_tateLogarithm, ← TateModule.mapLinearMap_apply,
-    g.mapLinearMap_galoisEquiv, LinearMap.smul_apply, LinearMap.id_apply, map_smul]
+    g.tateModuleMapLinearMap_galoisEquiv, LinearMap.smul_apply, LinearMap.id_apply, map_smul]
 
 end ACris
 
@@ -127,7 +127,7 @@ theorem galoisAction_rationalTateLogarithm (g : G)
     galoisAction hξ g (rationalTateLogarithm p hξ x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val •
         rationalTateLogarithm p hξ x := by
-  rw [galoisAction_apply, map_rationalTateLogarithm, g.mapLinearMap_galoisEquiv,
+  rw [galoisAction_apply, map_rationalTateLogarithm, g.tateModuleMapLinearMap_galoisEquiv,
     LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
     LinearMap.id_apply, LinearMap.map_smul_of_tower]
 

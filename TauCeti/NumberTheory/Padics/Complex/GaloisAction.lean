@@ -240,7 +240,7 @@ theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] Padi
 
 /-- The Galois action on the Tate module of the units of the integers of `ℂ_p` is
 scalar multiplication by the cyclotomic character. -/
-theorem _root_.AlgEquiv.mapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+theorem _root_.AlgEquiv.tateModuleMapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     TateModule.mapLinearMap (p := p) (Units.map (galoisEquiv g).toRingHom.toMonoidHom).toAdditive =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • LinearMap.id := by
   apply LinearMap.ext
