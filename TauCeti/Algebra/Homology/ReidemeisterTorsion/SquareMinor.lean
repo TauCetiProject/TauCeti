@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -43,7 +44,9 @@ additional sign when each `Eᵢ` precedes `Dᵢ` in the basis `c i`. Coordinate 
 position are obtained by reordering the bases, which multiplies the torsion by the product of the
 signs of the reorderings (`HomologicalComplex.reidemeisterTorsion_reindex`). For a complex
 concentrated in degrees `1` and `0`, the only nontrivial minor is the matrix of the differential
-itself, recovering the normalization `τ = det (d)⁻¹`.
+itself, recovering the normalization `τ = det (d)⁻¹`. When both terms have rank one and the
+differential is multiplication by `a`, the torsion is `a⁻¹`, with the convention `0⁻¹ = 0` covering
+the complex that is not acyclic (`HomologicalComplex.reidemeisterTorsion_eq_inv_of_rank_one`).
 
 The arguments only involve one differential `Cⱼ → Cᵢ` at a time, so they are first carried out
 for a complex of any shape and two arbitrary degrees, with the condition `p j = q i` as a
@@ -75,6 +78,9 @@ hypothesis. The two-periodic square-minor formula in
 * `HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`: a `ℤ`-graded complex is
   acyclic exactly when its square minors are invertible after reordering its bases.
 * `HomologicalComplex.reidemeisterTorsion_eq_finprod_det_torsionMinor`: the square-minor formula.
+* `HomologicalComplex.reidemeisterTorsion_eq_inv_of_rank_one`: a complex with one basis vector in
+  each of the degrees `1` and `0`, and none elsewhere, whose differential is multiplication by `a`,
+  has torsion `a⁻¹`.
 
 ## References
 
@@ -401,6 +407,8 @@ end Existence
 
 /-! ### Chain complexes graded by `ℤ` -/
 
+section Graded
+
 variable {C : ChainComplex (ModuleCat F) ℤ} {n q p : ℤ → ℕ}
   (c : ∀ i, Basis (Fin (n i)) F (C.X i)) (hn : ∀ i, n i = q i + p i)
   (hpq : ∀ j, p (j + 1) = q j)
@@ -470,5 +478,72 @@ theorem reidemeisterTorsion_eq_finprod_det_torsionMinor (hfin : {i | n i ≠ 0}.
   rw [torsionBracket_eq_det_squareMinor c hn _ _ _ _ _
     (coe_squareMinorBoundaryBasis (hA' (j + 1)) (hA' (j + 1 + 1)))]
   simp only [Int.negOnePow_succ, neg_neg, torsionMinor_eq_squareMinor]
+
+end Graded
+
+/-! ### Complexes of rank one in degrees `1` and `0` -/
+
+section RankOne
+
+variable {C : ChainComplex (ModuleCat F) ℤ} {n : ℤ → ℕ} {c : ∀ i, Basis (Fin (n i)) F (C.X i)}
+
+/-- The first block of the split bases of a complex of rank one in degrees `1` and `0`: the basis
+vector in degree `0`. -/
+private abbrev rankOneRows (i : ℤ) : ℕ := if i = 0 then 1 else 0
+
+/-- The second block of the split bases of a complex of rank one in degrees `1` and `0`: the basis
+vector in degree `1`. -/
+private abbrev rankOneCols (i : ℤ) : ℕ := if i = 1 then 1 else 0
+
+/-- **The torsion of a complex of rank one in degrees `1` and `0`.** If `C` has one basis vector in
+each of the degrees `1` and `0`, and none elsewhere, and its differential `C₁ → C₀` is
+multiplication by `a` in these bases, then its torsion is `a⁻¹`. When `a = 0` the complex is not
+acyclic, and both sides are `0`. -/
+theorem reidemeisterTorsion_eq_inv_of_rank_one
+    (hn : ∀ i, n i = if i = 0 ∨ i = 1 then 1 else 0) {a : F}
+    (ha : ∀ r k, LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom r k = a) :
+    C.reidemeisterTorsion c = a⁻¹ := by
+  have hn' (i : ℤ) : n i = rankOneRows i + rankOneCols i := by
+    simp only [hn, rankOneRows, rankOneCols]; split_ifs <;> omega
+  have hpq (j : ℤ) : rankOneCols (j + 1) = rankOneRows j := by
+    simp only [rankOneRows, rankOneCols]; split_ifs <;> omega
+  have hfin : {i | n i ≠ 0}.Finite :=
+    (Set.toFinite {0, 1}).subset fun i hi ↦ by
+      by_contra h
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+      exact hi (by simp [hn, h])
+  -- The only square minor that is not empty is the `1 × 1` matrix `a` of `C₁ → C₀`.
+  have hdet (j : ℤ) : (torsionMinor c hn' hpq j).det = if j = 0 then a else 1 := by
+    split_ifs with hj
+    · subst hj
+      rw [Matrix.det_eq_elem_of_card_eq_one (by simp [rankOneRows]) ⟨0, by simp [rankOneRows]⟩,
+        torsionMinor_apply, ← LinearMap.toMatrix_apply]
+      exact ha _ _
+    · exact Matrix.det_eq_one_of_card_eq_zero (by simp [rankOneRows, hj])
+  by_cases h : a = 0
+  · rw [h, inv_zero, reidemeisterTorsion_eq_zero_iff _ _ hfin]
+    intro hC
+    -- In degree `0` the incoming differential vanishes, and so does the outgoing one, into the
+    -- zero space in degree `-1`, while the term is one-dimensional.
+    have (i : ℤ) : Module.Finite F (C.X i) := Module.Finite.of_basis (c i)
+    have hX (i : ℤ) : finrank F (C.X i) = n i := by
+      rw [finrank_eq_card_basis (c i), Fintype.card_fin]
+    have hin : (C.d (0 + 1) 0).hom = 0 :=
+      (LinearMap.toMatrix (c 1) (c 0)).injective (by ext r k; simp [ha, h])
+    have hout : finrank F (LinearMap.range (C.d 0 (0 - 1)).hom) = 0 :=
+      Nat.eq_zero_of_le_zero ((Submodule.finrank_le _).trans (by simp [hX, hn]))
+    have := (exactAt_iff_finrank_add_finrank C (ChainComplex.prev ℤ 0)
+      (ChainComplex.next ℤ 0)).1 (hC 0)
+    rw [hin, LinearMap.range_zero, finrank_bot, hout, hX] at this
+    simp [hn] at this
+  · have hA (j : ℤ) : (torsionMinor c hn' hpq j).det ≠ 0 := by
+      rw [hdet]
+      split_ifs
+      exacts [h, one_ne_zero]
+    rw [reidemeisterTorsion_eq_finprod_det_torsionMinor hA hfin,
+      finprod_eq_single _ 0 fun j hj ↦ by simp [hdet, hj]]
+    simp [hdet]
+
+end RankOne
 
 end HomologicalComplex
