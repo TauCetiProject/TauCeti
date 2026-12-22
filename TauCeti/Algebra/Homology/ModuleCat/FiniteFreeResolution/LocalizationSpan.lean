@@ -230,9 +230,8 @@ private lemma δ_α (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ) n)
   obtain rfl : p = q := by lia
   by_cases hp : p = n + 1
   · subst hp
-    rw [δ_v (-1) 0 (by simp) _ (n + 1) (n + 1) hpq n (n + 1 + 1) (by lia) rfl, Cochain.ofHom_v,
-      single_obj_d, zero_comp, smul_zero, add_zero, α, Cochain.single_v, Category.assoc,
-      β_comp_d, v, comp_f, mkHomFromSingle_f, Category.assoc]
+    rw [δ_v (-1) 0 (by simp) _ (n + 1) (n + 1) hpq n (n + 1 + 1) (by lia) rfl]
+    simp [α, v, β_comp_d]
   · exact (isZero_single_obj_X _ _ _ p hp).eq_of_src _ _
 
 /-- The element of the free module on the generators with coordinates `r`, in degree `n + 1`. -/
