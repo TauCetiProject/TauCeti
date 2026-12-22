@@ -319,7 +319,7 @@ theorem serreDerivative_serreLagrangeConcomitant (k : ℂ) (r : ℕ) {g y : ℍ 
       rw [hbase]
       ext x
       simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, pow_succ]
-      ring
+      ring_nf
 
 /-- The Serre derivative commutes with finite sums of holomorphic functions. -/
 theorem serreDerivative_finsetSum {ι : Type*} (t : Finset ι) (a : ℂ)
@@ -974,7 +974,7 @@ theorem ChangingSerreOperator.concomitantJetMatrix_det_ne_zero {s : ℕ}
 
 /-- Continuation of two indexed families by matrices `A` and `B`, together with invariance of a
 bilinear pairing, gives the exact matrix identity `Aᵀ P B = P`. -/
-theorem LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq {s : ℕ}
+theorem _root_.LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq {s : ℕ}
     (β : LinearMap.BilinForm ℂ (Fin s → ℂ))
     (u v : Fin s → (Fin s → ℂ)) (A B : Matrix (Fin s) (Fin s) ℂ)
     (hInv : ∀ i j,

@@ -375,7 +375,7 @@ theorem weightedAdjointTaylorContinuation_contragredient {s : ℕ}
       homogeneousLinearSystemTaylorSolutionBasis,
       homogeneousLinearSystemTaylorSolutionEquiv, β, u, v] using h
   have hMatrix :=
-    ModularForm.LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq β u v A B hInv
+    LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq β u v A B hInv
   have hP : LinearMap.toMatrix₂Aux ℂ u v β =
       weightedAdjointTaylorSolutionBasisMatrix L k x As Bs := by
     rw [weightedAdjointTaylorSolutionBasisMatrix_eq]
@@ -438,7 +438,7 @@ theorem weightedAdjointActualContinuation_contragredient {s : ℕ}
     dsimp only [β, u, v]
     simpa only [hyγ i, hzγ j, hyInit i, hzInit j] using hpair
   have hMatrix :=
-    ModularForm.LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq β u v A B hInv
+    LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq β u v A B hInv
   have hPactual : weightedAdjointActualSolutionBasisMatrix L k x y z =
       ModularForm.ChangingSerreOperator.concomitantJetMatrix L k x := by
     ext i j
@@ -498,7 +498,7 @@ theorem weightedAdjointActualBasisContinuation_contragredient {s : ℕ}
       ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply L] at hpair
     simpa only [hyγ i, hzγ j, hyInit i, hzInit j] using hpair
   have hMatrix :=
-    ModularForm.LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq
+    LinearMap.BilinForm.transpose_mul_basisPairingMatrix_mul_eq
       β u v A B hInv
   have hPactual : weightedAdjointActualSolutionBasisMatrix L k x y z =
       LinearMap.toMatrix₂ u v β := by
