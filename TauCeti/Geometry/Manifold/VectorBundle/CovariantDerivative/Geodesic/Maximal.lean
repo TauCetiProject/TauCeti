@@ -19,7 +19,8 @@ initial point `p` and initial velocity `v` is the projection to `M` of the maxim
 of the geodesic spray `CovariantDerivative.geodesicSpray` through `(p, v)`, and its interval of
 definition is the maximal interval of that integral curve. Both definitions make sense for every
 connection. For a `C¹` connection on a smooth Hausdorff manifold without boundary the curve is a
-geodesic on its interval, and every geodesic with the same initial data is a restriction of it.
+geodesic on its interval, and every geodesic with the same initial data on an open interval around
+`0` is a restriction of it.
 Uniqueness of geodesics needs only a `C¹` spray on a Hausdorff manifold of class `C³`.
 
 The geodesics assemble into a flow on `TM`. Its domain is open in `TM × ℝ`, it is `C^n` for a `C^n`
@@ -46,7 +47,7 @@ introduced locally with `have`.
   geodesics** on a preconnected parameter set, whose endpoints may belong to it.
 * `CovariantDerivative.isGeodesicOn_maximalGeodesic` and
   `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic`: the maximal geodesic is a geodesic and
-  extends every geodesic with the same initial data.
+  extends every geodesic with the same initial data on an open interval containing `0`.
 * `CovariantDerivative.mem_geodesicInterval_iff`: the maximal interval is the union of the open
   intervals on which there is a geodesic with the given initial data.
 * `CovariantDerivative.isOpen_setOfPred_mem_geodesicInterval` and
@@ -238,7 +239,8 @@ theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
 
 variable [I.Boundaryless]
 
-/-- **The maximal geodesic extends every geodesic with the same initial data.** -/
+/-- **The maximal geodesic extends every geodesic with the same initial data** defined on an open
+interval containing `0`. -/
 theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
     (h0 : (0 : ℝ) ∈ Ioo a b) (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) :
     EqOn (cov.maximalGeodesic p v) γ (Ioo a b) := by

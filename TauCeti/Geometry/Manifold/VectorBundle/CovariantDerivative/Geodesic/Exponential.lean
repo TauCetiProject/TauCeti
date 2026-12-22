@@ -90,7 +90,7 @@ theorem exp_def (p : M) (v : TangentSpace I p) : cov.exp p v = cov.maximalGeodes
 /-- Outside its domain the exponential map takes the base point as junk value. -/
 @[simp]
 theorem exp_of_notMem (hv : v ∉ cov.expDomain p) : cov.exp p v = p :=
-  cov.maximalGeodesic_of_notMem hv
+  (cov.exp_def p v).trans (cov.maximalGeodesic_of_notMem (mt cov.mem_expDomain_iff.2 hv))
 
 /-- The zero vector lies in the domain of the exponential map. -/
 @[simp]
@@ -134,8 +134,8 @@ protected theorem starConvex_expDomain (p : M) :
     StarConvex ℝ (0 : TangentSpace I p) (cov.expDomain p) := by
   intro v hv a b ha hb hab
   rw [smul_zero, zero_add, smul_mem_expDomain_iff]
-  exact (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v) hv
-    ⟨hb, by linarith⟩
+  exact (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
+    (cov.mem_expDomain_iff.1 hv) ⟨hb, by linarith⟩
 
 /-! ### Regularity -/
 
@@ -152,8 +152,8 @@ protected theorem contMDiffOn_exp_tangentBundle {n : ℕ∞} (hn : 1 ≤ n)
     [ContMDiffCovariantDerivative cov n] :
     ContMDiffOn I.tangent I n (fun z : TangentBundle I M ↦ cov.exp z.proj z.snd)
       {z | z.snd ∈ cov.expDomain z.proj} :=
-  (cov.contMDiffOn_maximalGeodesic hn).comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
-    fun _ hz ↦ hz
+  ((cov.contMDiffOn_maximalGeodesic hn).comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
+    fun _ hz ↦ cov.mem_expDomain_iff.1 hz).congr fun z _ ↦ cov.exp_def z.proj z.snd
 
 /-- The domain of the exponential map at a point is open in the tangent space. -/
 protected theorem isOpen_expDomain (p : M) : IsOpen (cov.expDomain p) :=

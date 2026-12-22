@@ -382,11 +382,16 @@ theorem isOpen_expDomain [T2Space M] (p : M) :
 theorem contMDiffOn_riemannianExp [T2Space M] (p : M) :
     ContMDiffOn 𝓘(ℝ, TangentSpace I p) I ∞
       (riemannianExp I M p) (expDomain I M p) := by
-  have hinitial : ContMDiff 𝓘(ℝ, TangentSpace I p) I.tangent ∞
-      (fun v : TangentSpace I p ↦ TotalSpace.mk' E p v) :=
-    contMDiff_tangentBundle_mk_constBase (I := I) (M := M) (n := ∞)
-      ((tangentSpaceCastModel I p).toContinuousLinearMap.contMDiff (n := ∞)) p
-  exact contMDiffOn_riemannianExp_tangentBundle.comp hinitial.contMDiffOn fun _ hv ↦ hv
+  rw [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_leviCivitaConnection]
+  -- The general statement is on the model space `E`; read it on `T_p M` through the identification
+  -- `tangentSpaceCastModel I p`.
+  refine (((leviCivitaConnection I M).contMDiffOn_exp (n := ⊤) le_top p).comp
+    ((tangentSpaceCastModel I p).toContinuousLinearMap.contMDiff (n := ∞)).contMDiffOn
+    fun v hv ↦ ?_).congr fun v _ ↦ ?_
+  · simpa only [mem_preimage, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply] using hv
+  · simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply]
 
 /-- The Riemannian exponential map is continuous on its natural domain. -/
 theorem continuousOn_riemannianExp [T2Space M] (p : M) :

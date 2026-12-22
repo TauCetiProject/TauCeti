@@ -178,26 +178,14 @@ variable [T2Space M]
 /-- The maximal geodesic has the prescribed initial data on its maximal interval. -/
 theorem isGeodesicCurveOnFrom_maximalGeodesic (p : M) (v : TangentSpace I p) :
     IsGeodesicCurveOnFrom I (maximalGeodesic I M p v) (geodesicInterval I M p v) p v := by
-  have hdomains := maximalIntegralCurveInterval_geodesicSpray (I := I) (M := M) p v
-  have hz : IsMIntegralCurveOn
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v)) (geodesicSpray I M)
-      (geodesicInterval I M p v) := by
-    rw [← hdomains]
-    exact isMIntegralCurveOn_maximalIntegralCurve
-      (contMDiff_one_geodesicSpray (I := I) (M := M))
-  have hgeo : IsGeodesicCurveOn I (maximalGeodesic I M p v)
-      (geodesicInterval I M p v) :=
-    isGeodesicCurveOn_proj_of_isMIntegralCurveOn isOpen_geodesicInterval.uniqueDiffOn hz
   have h0 : (0 : ℝ) ∈ geodesicInterval I M p v := zero_mem_geodesicInterval
-  have hlift := eq_curveVelocityLiftWithin_of_isMIntegralCurveOn
-    (I := I) (M := M) (s := geodesicInterval I M p v) (t := (0 : ℝ))
-    (isOpen_geodesicInterval.uniqueDiffOn 0 h0) hz h0
-  have hz0 : maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) 0 =
-      TotalSpace.mk' E p v :=
-    maximalIntegralCurve_zero
-  refine ⟨hgeo, h0, ?_⟩
-  unfold maximalGeodesic
-  simpa only [curveVelocityLiftWithin_apply] using hlift.symm.trans hz0
+  refine ⟨?_, h0, ?_⟩
+  · rw [isGeodesicCurveOn_iff_isGeodesicOn, maximalGeodesic_eq_leviCivitaConnection,
+      geodesicInterval_eq_leviCivitaConnection]
+    exact (leviCivitaConnection I M).isGeodesicOn_maximalGeodesic p v
+  · rw [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds h0),
+      maximalGeodesic_eq_leviCivitaConnection, ← curveVelocityLift_apply]
+    exact (leviCivitaConnection I M).curveVelocityLift_maximalGeodesic_zero p v
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The maximal geodesic starts at its prescribed base point. -/
@@ -209,10 +197,8 @@ omit [I.Boundaryless] [T2Space M] in
 @[simp]
 theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
     curveVelocity I (maximalGeodesic I M p v) 0 = v := by
-  have hv := (isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v).velocity_heq
-  rw [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds
-    (zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := v)))] at hv
-  exact eq_of_heq hv
+  rw [maximalGeodesic_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).curveVelocity_maximalGeodesic_zero p v
 
 /-- Every geodesic with initial data `(p, v)` on an open interval around zero agrees there with
 the maximal geodesic. -/
@@ -220,17 +206,13 @@ theorem IsGeodesicCurveOnFrom.eqOn_maximalGeodesic
     {p : M} {v : TangentSpace I p} {γ : ℝ → M} {a b : ℝ}
     (hγ : IsGeodesicCurveOnFrom I γ (Ioo a b) p v) :
     EqOn (maximalGeodesic I M p v) γ (Ioo a b) := by
-  have hlift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ (Ioo a b))
-      (geodesicSpray I M) (Ioo a b) :=
-    (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo a b)
-      hγ.isGeodesicCurveOn.contMDiffOn).2 hγ.isGeodesicCurveOn
-  have hinitial : curveVelocityLiftWithin I γ (Ioo a b) 0 = TotalSpace.mk' E p v := by
-    simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq
-  have heq := hlift.eqOn_maximalIntegralCurve
-    (contMDiff_one_geodesicSpray (I := I) (M := M)) hγ.zero_mem hinitial
-  intro t ht
-  rw [maximalGeodesic]
-  simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj (heq ht)
+  have hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v := by
+    rw [← curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hγ.zero_mem),
+      curveVelocityLiftWithin_apply]
+    exact hγ.initial_eq
+  rw [maximalGeodesic_eq_leviCivitaConnection]
+  exact (isGeodesicCurveOn_iff_isGeodesicOn.1 hγ.isGeodesicCurveOn).eqOn_maximalGeodesic
+    hγ.zero_mem hv
 
 /-- A geodesic defined for all time with initial data `(p, v)` is the maximal geodesic. -/
 theorem IsGeodesicCurveOnFrom.eq_maximalGeodesic_of_univ
@@ -253,23 +235,8 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  have hconst : IsMIntegralCurve
-      (fun _ : ℝ ↦ TotalSpace.mk' E p (0 : TangentSpace I p)) (geodesicSpray I M) :=
-    isMIntegralCurve_const (geodesicSpray_zero (I := I) (M := M) p)
-  have hdomain : maximalIntegralCurveInterval (geodesicSpray I M)
-      (TotalSpace.mk' E p (0 : TangentSpace I p)) = univ :=
-    (maximalIntegralCurveInterval_eq_univ_iff
-      (contMDiff_one_geodesicSpray (I := I) (M := M))).2 ⟨_, rfl, hconst⟩
-  have hmax : IsMIntegralCurve
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p (0 : TangentSpace I p)))
-      (geodesicSpray I M) :=
-    isMIntegralCurve_maximalIntegralCurve_of_eq_univ
-      (contMDiff_one_geodesicSpray (I := I) (M := M)) hdomain
-  have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless
-    (contMDiff_one_geodesicSpray (I := I) (M := M)) hmax hconst
-    maximalIntegralCurve_zero
-  funext t
-  exact congrArg TotalSpace.proj (congrFun heq t)
+  rw [maximalGeodesic_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic:
 `γ_{a v}(t) = γ_v (a t)` for all real `a` and `t`. Where one side is outside its maximal interval
@@ -286,18 +253,10 @@ theorem maximalIntegralCurve_geodesicSpray {p : M} {v : TangentSpace I p} {t : �
     maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t =
       TotalSpace.mk' E (maximalGeodesic I M p v t)
         (curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t) := by
-  have hz : IsMIntegralCurveOn
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v)) (geodesicSpray I M)
-      (geodesicInterval I M p v) := by
-    rw [← maximalIntegralCurveInterval_geodesicSpray]
-    exact isMIntegralCurveOn_maximalIntegralCurve
-      (contMDiff_one_geodesicSpray (I := I) (M := M))
-  have hproj : (fun r ↦
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) r).proj) =
-      maximalGeodesic I M p v :=
-    funext fun r ↦ (maximalGeodesic_def p v r).symm
-  rw [eq_curveVelocityLiftWithin_of_isMIntegralCurveOn
-    (isOpen_geodesicInterval.uniqueDiffOn t ht) hz ht, hproj, curveVelocityLiftWithin_apply]
+  rw [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht)]
+  rw [geodesicInterval_eq_leviCivitaConnection] at ht
+  rw [geodesicSpray_eq_leviCivitaConnection, maximalGeodesic_eq_leviCivitaConnection,
+    (leviCivitaConnection I M).maximalIntegralCurve_geodesicSpray ht, curveVelocityLift_apply]
 
 /-- **The flow law for maximal geodesics.**  Restarting the maximal geodesic from `p` with initial
 velocity `v` at a time `t` of its maximal interval, from the point and velocity it has there, and
@@ -323,11 +282,11 @@ velocity it has there, translates the maximal interval by `-t`. -/
     s ∈ geodesicInterval I M (maximalGeodesic I M p v t)
         (curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t) ↔
       t + s ∈ geodesicInterval I M p v := by
-  rw [← maximalIntegralCurveInterval_geodesicSpray, ← maximalIntegralCurve_geodesicSpray ht,
-    mem_maximalIntegralCurveInterval_maximalIntegralCurve_iff
-      (contMDiff_one_geodesicSpray (I := I) (M := M))
-      ((maximalIntegralCurveInterval_geodesicSpray (I := I) (M := M) p v).symm ▸ ht),
-    maximalIntegralCurveInterval_geodesicSpray]
+  rw [curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht)]
+  rw [geodesicInterval_eq_leviCivitaConnection] at ht
+  rw [geodesicInterval_eq_leviCivitaConnection (maximalGeodesic I M p v t),
+    geodesicInterval_eq_leviCivitaConnection p v, maximalGeodesic_eq_leviCivitaConnection p v]
+  exact (leviCivitaConnection I M).mem_geodesicInterval_maximalGeodesic_iff ht
 
 /-- The unrestricted covariant acceleration of a maximal geodesic vanishes at every point of its
 maximal interval. -/
