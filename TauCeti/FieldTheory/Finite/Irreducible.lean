@@ -7,6 +7,10 @@ module
 
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
+import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.RingTheory.Norm.Basic
+import TauCeti.RingTheory.AdjoinRoot.Card
+import TauCeti.RingTheory.Polynomial.Order
 
 /-!
 # Irreducible polynomials over finite fields
@@ -31,6 +35,9 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
   the root lies in `Lˣ`.
+* `Irreducible.dvd_X_pow_sub_C`: over a field with `q` elements, a monic irreducible `f` of
+  degree `m` divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`, since the class of `X`
+  in `K[X]/(f)` has norm `(-1) ^ m * f(0)`.
 * `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
   `AdjoinRoot p` is finite.
 
@@ -85,6 +92,23 @@ theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type
     rw [Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hx
     exact h0 ((algebraMap K L).injective (by simpa using hx))
   exact ⟨Units.mk0 x hx0, hx⟩
+
+/-- Over a finite field with `q` elements, a monic irreducible polynomial `f` of degree `m`
+divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`: the class of `X` in `K[X]/(f)` has
+norm `(-1) ^ m * f(0)`, and the norm of an extension of finite fields is this power. -/
+theorem Irreducible.dvd_X_pow_sub_C {K : Type*} [Field K] [Finite K] {f : K[X]}
+    (hirr : Irreducible f) (hf : f.Monic) :
+    f ∣ X ^ ((Nat.card K ^ f.natDegree - 1) / (Nat.card K - 1)) -
+      C ((-1) ^ f.natDegree * f.coeff 0) := by
+  have := Fact.mk hirr
+  have : Module.Finite K (AdjoinRoot f) := hf.finite_adjoinRoot
+  have : Finite (AdjoinRoot f) := Module.finite_of_finite K
+  have hnorm : Algebra.norm K (AdjoinRoot.root f) = (-1) ^ f.natDegree * f.coeff 0 := by
+    have := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly (AdjoinRoot.powerBasis hirr.ne_zero)
+    rwa [AdjoinRoot.powerBasis_gen, AdjoinRoot.powerBasis_dim,
+      AdjoinRoot.minpoly_root hirr.ne_zero, hf.leadingCoeff, inv_one, C_1, mul_one] at this
+  rw [dvd_X_pow_sub_C_iff_root_pow_eq, ← hnorm, ← AdjoinRoot.algebraMap_eq,
+    FiniteField.algebraMap_norm_eq_pow, AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
 
 /-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
 being a finite-dimensional `K`-vector space. -/

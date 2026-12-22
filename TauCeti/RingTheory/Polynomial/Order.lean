@@ -21,8 +21,7 @@ For degree `m > 0`, the upper bound `q ^ m - 1` from Lemma 3.1 of Lidl and Niede
 *Finite Fields*, holds even for rings with zero divisors, where `q` is the size of the ring.
 
 Over a field, if `r` is the least positive exponent for which `X ^ r` is congruent to a constant
-`a` modulo `f`, then the order of `f` is `orderOf a * r`: the exponents `n` with `X ^ n`
-congruent to a constant are the multiples of `r` (Lidl and Niederreiter, Lemma 3.17).
+`a` modulo `f`, then the order of `f` is `orderOf a * r` (Lidl and Niederreiter, Lemma 3.17).
 -/
 
 public section
@@ -36,6 +35,12 @@ theorem order_eq_orderOf_root {R : Type*} [CommRing R] (f : R[X]) :
   intro n
   rw [← dvd_X_pow_sub_one_iff_order_dvd, orderOf_dvd_iff_pow_eq_one,
     ← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, map_one, sub_eq_zero]
+
+/-- `f` divides `X ^ n - C c` exactly when the `n`-th power of the class of `X` modulo `f` is the
+class of the constant `c`. -/
+theorem dvd_X_pow_sub_C_iff_root_pow_eq {R : Type*} [CommRing R] {f : R[X]} {n : ℕ} {c : R} :
+    f ∣ X ^ n - C c ↔ AdjoinRoot.root f ^ n = AdjoinRoot.of f c := by
+  rw [← AdjoinRoot.mk_eq_mk, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C]
 
 variable {R : Type*} [CommRing R] [Finite R] {f : R[X]}
 
@@ -80,13 +85,11 @@ theorem order_eq_orderOf_mul_sInf {K : Type*} [Field K] {f : K[X]} (hf : f.degre
   set S := {r : ℕ | 0 < r ∧ ∃ c : K, f ∣ X ^ r - C c}
   set r := sInf S
   set α := AdjoinRoot.root f
-  have hmk (n : ℕ) (c : K) : f ∣ X ^ n - C c ↔ α ^ n = AdjoinRoot.of f c := by
-    rw [← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C, sub_eq_zero]
   have := AdjoinRoot.nontrivial f hf
   have hinj := AdjoinRoot.of.injective_of_degree_ne_zero hf
   have hord (b : K) : orderOf (AdjoinRoot.of f b) = orderOf b :=
     orderOf_injective (AdjoinRoot.of f).toMonoidHom hinj b
-  rw [hmk] at ha
+  rw [dvd_X_pow_sub_C_iff_root_pow_eq] at ha
   rw [order_eq_orderOf_root]
   rcases Nat.eq_zero_or_pos (orderOf α) with h0 | hN
   · -- If `α` has infinite order, so has `a` unless `r = 0`.
@@ -97,7 +100,8 @@ theorem order_eq_orderOf_mul_sInf {K : Type*} [Field K] {f : K[X]} (hf : f.degre
     refine orderOf_eq_zero_iff'.mp h0 _ hpos ?_
     rw [mul_comm, pow_mul, ha, ← map_pow, pow_orderOf_eq_one, map_one]
   -- Otherwise `orderOf α ∈ S`, so `r ∈ S`, and `r` divides `orderOf α`.
-  have hNS : orderOf α ∈ S := ⟨hN, 1, by rw [hmk, map_one, pow_orderOf_eq_one]⟩
+  have hNS : orderOf α ∈ S :=
+    ⟨hN, 1, by rw [dvd_X_pow_sub_C_iff_root_pow_eq, map_one, pow_orderOf_eq_one]⟩
   have hr : r ∈ S := Nat.sInf_mem ⟨_, hNS⟩
   have hdvd : r ∣ orderOf α := by
     by_contra hnd
@@ -109,7 +113,7 @@ theorem order_eq_orderOf_mul_sInf {K : Type*} [Field K] {f : K[X]} (hf : f.degre
       rw [← Nat.sub_add_cancel (Nat.sInf_le hNS), pow_add, ha, h, map_zero, mul_zero] at h1
       exact zero_ne_one h1
     have hmem : orderOf α % r ∈ S := by
-      refine ⟨ht, (a ^ (orderOf α / r))⁻¹, (hmk _ _).mpr ?_⟩
+      refine ⟨ht, (a ^ (orderOf α / r))⁻¹, dvd_X_pow_sub_C_iff_root_pow_eq.mpr ?_⟩
       have h1 : α ^ (orderOf α % r) * AdjoinRoot.of f (a ^ (orderOf α / r)) = 1 := by
         rw [map_pow, ← ha, ← pow_mul, ← pow_add, Nat.mod_add_div, pow_orderOf_eq_one]
       rw [← mul_one (α ^ _), ← map_one (AdjoinRoot.of f), ← mul_inv_cancel₀ ha0, map_mul,

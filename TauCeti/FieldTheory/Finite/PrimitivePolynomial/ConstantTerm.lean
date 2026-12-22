@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Order
-import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Fintype
-import Mathlib.RingTheory.Norm.Basic
+import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Finite.Order
 
@@ -16,9 +15,8 @@ import TauCeti.RingTheory.Finite.Order
 # Primitive polynomials and their constant term
 
 Let `K` be a finite field with `q` elements and `f` a monic polynomial of degree `m` over `K`,
-and write `R = (q ^ m - 1) / (q - 1)`. If `f` is irreducible, the class `α` of `X` in the field
-`K[X]/(f)` has norm `(-1) ^ m * f(0)`, and over finite fields the norm is the power `α ^ R`; so
-`X ^ R` is congruent to the constant `(-1) ^ m * f(0)` modulo `f`.
+and write `R = (q ^ m - 1) / (q - 1)`. If `f` is irreducible, `X ^ R` is congruent to the
+constant `(-1) ^ m * f(0)` modulo `f`, by the norm computation `Irreducible.dvd_X_pow_sub_C`.
 
 This gives Lidl and Niederreiter's characterization of primitive polynomials by their constant
 term: `f` is primitive exactly when `(-1) ^ m * f(0)` has multiplicative order `q - 1` in `K` and
@@ -31,7 +29,6 @@ units `α ^ i * c`, `0 ≤ i < R`, `c ∈ Kˣ`, pairwise distinct, so every nonz
 
 ## Main results
 
-* `Irreducible.dvd_X_pow_sub_C`: a monic irreducible `f` divides `X ^ R - C ((-1) ^ m * f(0))`.
 * `Polynomial.isPrimitivePolynomial_iff_orderOf_coeff_zero`: the characterization of primitive
   polynomials by their constant term.
 
@@ -43,29 +40,6 @@ units `α ^ i * c`, `0 ≤ i < R`, `c ∈ Kˣ`, pairwise distinct, so every nonz
 public section
 
 open Polynomial
-
-namespace Irreducible
-
-variable {K : Type*} [Field K] [Finite K] {f : K[X]}
-
-/-- Over a finite field with `q` elements, a monic irreducible polynomial `f` of degree `m`
-divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`: the class of `X` in `K[X]/(f)` has
-norm `(-1) ^ m * f(0)`, and the norm of an extension of finite fields is this power. -/
-theorem dvd_X_pow_sub_C (hirr : Irreducible f) (hf : f.Monic) :
-    f ∣ X ^ ((Nat.card K ^ f.natDegree - 1) / (Nat.card K - 1)) -
-      C ((-1) ^ f.natDegree * f.coeff 0) := by
-  have := Fact.mk hirr
-  have : Module.Finite K (AdjoinRoot f) := hf.finite_adjoinRoot
-  have : Finite (AdjoinRoot f) := Module.finite_of_finite K
-  have hnorm : Algebra.norm K (AdjoinRoot.root f) = (-1) ^ f.natDegree * f.coeff 0 := by
-    have := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly (AdjoinRoot.powerBasis hirr.ne_zero)
-    rwa [AdjoinRoot.powerBasis_gen, AdjoinRoot.powerBasis_dim,
-      AdjoinRoot.minpoly_root hirr.ne_zero, hf.leadingCoeff, inv_one, C_1, mul_one] at this
-  rw [← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C, sub_eq_zero,
-    ← hnorm, ← AdjoinRoot.algebraMap_eq, FiniteField.algebraMap_norm_eq_pow,
-    AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
-
-end Irreducible
 
 namespace Polynomial
 
@@ -94,8 +68,7 @@ private theorem card_pow_sub_one_le_natCard_units (h0 : f.coeff 0 ≠ 0) (hdeg :
       exact ⟨rfl, hι h⟩
     have hmem : k ∈ {r : ℕ | 0 < r ∧ ∃ c : K, f ∣ X ^ r - C c} := by
       refine ⟨hk, ((c * d⁻¹ : Kˣ) : K), ?_⟩
-      rw [← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
-        sub_eq_zero]
+      rw [dvd_X_pow_sub_C_iff_root_pow_eq]
       have h' : u ^ k = ι (c * d⁻¹) := by rw [map_mul, map_inv, h, mul_inv_cancel_right]
       simpa [u, ι] using congrArg Units.val h'
     have := Nat.sInf_le hmem
