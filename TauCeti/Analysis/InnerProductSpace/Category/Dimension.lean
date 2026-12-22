@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
-public import TauCeti.Analysis.CStarAlgebra.Category.Standard
+public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 import TauCeti.Analysis.InnerProductSpace.TensorProduct.Coevaluation
@@ -25,7 +25,8 @@ A complex-linear dagger functor `F` from a C*-category `C` to `FDHilbertCat ℂ`
 monoidal structure, such as a unitary fiber functor, is contractive on Hom spaces and carries an
 exact pairing of `X` and `Y` to one of `F X` and `F Y` whose cups are the images of the original
 cups up to unitary comparisons. So the Hilbert dimension of `F X` is at most `‖η‖ ‖ε‖` for every
-solution of the conjugate equations for `X`; for a standard solution this is `‖η‖ ^ 2`. When `C`
+solution of the conjugate equations for `X`, hence at most the intrinsic dimension of `X`, the
+infimum of these norm products; for a standard solution the norm product is `‖η‖ ^ 2`. When `C`
 is moreover a C*-tensor category (its tensor product bilinear and compatible with the dagger) and
 `X` has scalar endomorphisms, `‖η‖ ^ 2` is the intrinsic dimension of `X`
 (`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). The Hilbert dimension can be
@@ -38,6 +39,8 @@ strictly smaller: a fiber functor need not carry standard solutions to standard 
 * `CategoryTheory.Functor.finrank_obj_le_norm_coevaluation_mul_norm_evaluation`,
   `CategoryTheory.Functor.finrank_obj_le_norm_coevaluation_sq_of_isStandard`: a unitary fiber
   functor bounds Hilbert dimensions by the norm products of conjugate solutions.
+* `CategoryTheory.Functor.finrank_obj_le_intrinsicDimension`: it bounds Hilbert dimensions by
+  intrinsic dimensions.
 
 ## References
 
@@ -121,5 +124,13 @@ theorem finrank_obj_le_norm_coevaluation_sq_of_isStandard {X Y : C} {P : ExactPa
   rw [sq]
   nth_rw 2 [hP.norm_coevaluation_eq_norm_evaluation]
   exact F.finrank_obj_le_norm_coevaluation_mul_norm_evaluation X Y
+
+/-- A complex-linear dagger functor to finite-dimensional Hilbert spaces with a unitary monoidal
+structure, such as a unitary fiber functor, bounds the Hilbert dimension of the image of an object
+with a right dual by its intrinsic dimension. -/
+theorem finrank_obj_le_intrinsicDimension (X : C) [HasRightDual X] :
+    (finrank ℂ (F.obj X) : ℝ) ≤ intrinsicDimension X :=
+  (le_intrinsicDimension_iff _).2 fun Y _ ↦
+    F.finrank_obj_le_norm_coevaluation_mul_norm_evaluation X Y
 
 end CategoryTheory.Functor
