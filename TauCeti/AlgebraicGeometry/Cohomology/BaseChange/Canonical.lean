@@ -275,6 +275,16 @@ theorem epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_ze
   obtain ⟨x, hx⟩ := (EquivLike.comp_surjective _ _).1 h y
   exact ⟨_, hx⟩
 
+/-- If the degree-zero cohomology comparison is surjective, pulled-back global sections span
+the global sections of the pulled-back sheaf over the receiving base ring. -/
+theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules) (h : Function.Surjective (cohomologyBaseChange H M 0)) :
+    letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ ⊤)
+    Submodule.span R' (Set.range (g.pullbackSections M ⊤)) = ⊤ := by
+  exact (range_sectionsPullbackExtend_app H M ⊤).symm.trans
+    ((ModuleCat.epi_iff_range_eq_top _).mp
+      (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
+
 /-- Under surjective zeroth cohomology base change, some global section has nonzero
 pullback if the base-changed module has nontrivial zeroth cohomology. -/
 theorem exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero

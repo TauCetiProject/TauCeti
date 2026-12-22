@@ -207,6 +207,24 @@ lemma isScalarTower_sections (M : X.Modules) (U : X.Opens) :
 abbrev sectionsBaseModule (M : X.Modules) (W : X.Opens) : Module R Γ(M, W) :=
   Module.compHom Γ(M, W) ((X.baseRingToStructurePresheaf R).app (op W)).hom
 
+/-- The base-ring action on sections over `U` factors through the functions on `U`. -/
+lemma isScalarTower_sectionsBaseModule (M : X.Modules) (U : X.Opens) :
+    letI := X.algebraOfOver R U
+    letI := sectionsBaseModule R M U
+    IsScalarTower R Γ(X, U) Γ(M, U) :=
+  letI := X.algebraOfOver R U
+  letI := sectionsBaseModule R M U
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+/-- Sections that span over the base ring also span over the functions on their open. -/
+theorem span_eq_top_of_sectionsBaseModule (M : X.Modules) {U : X.Opens} {s : Set Γ(M, U)}
+    (h : letI := sectionsBaseModule R M U; Submodule.span R s = ⊤) :
+    Submodule.span Γ(X, U) s = ⊤ := by
+  let := X.algebraOfOver R U
+  let := sectionsBaseModule R M U
+  have := isScalarTower_sectionsBaseModule R M U
+  exact Submodule.span_eq_top_of_span_eq_top R Γ(X, U) s h
+
 /-- Restriction of sections commutes with the action of the base ring through
 `Scheme.baseRingToStructurePresheaf`. -/
 lemma presheaf_map_baseRingToStructurePresheaf_smul (M : X.Modules) {W V : X.Opens}
