@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.RingTheory.MatrixAlgebra
+import Mathlib.RingTheory.TensorProduct.Pi
+import Mathlib.RingTheory.Jacobson.Semiprimary
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.RingTheory.SimpleRing.Pi
 import TauCeti.RingTheory.Semisimple.IsotypicEnd
@@ -30,6 +36,12 @@ left ideal isomorphic to the base field. Thus scalar endomorphisms characterize
 split semisimple algebras over arbitrary fields, including nonclosed fields and
 positive characteristic. A central element of a split algebra is a scalar matrix in every
 factor (`TauCeti.SplitWedderburnAlgebraPresentation.exists_equiv_apply_eq_scalar`).
+
+Splitting passes to field extensions of the base
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`). A split presentation of the quotient of
+an algebra by its Jacobson radical makes the endomorphism algebra of every simple module of the
+algebra one-dimensional (`TauCeti.SplitWedderburnAlgebraPresentation.finrank_end_eq_one`), since
+the radical acts as zero on simple modules.
 
 ## References
 
@@ -135,3 +147,67 @@ theorem nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one :
   rw [e.toLinearEquiv.finrank_eq, Module.finrank_self]
 
 end IsSemisimpleRing
+
+namespace TauCeti.SplitWedderburnAlgebraPresentation
+
+open scoped TensorProduct
+
+variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
+
+/-- **Splitting passes to field extensions.** A split presentation `A ≃ ∏ᵢ Mₙᵢ(k)` of a
+`k`-algebra gives the split presentation `L ⊗[k] A ≃ ∏ᵢ Mₙᵢ(L)` of its scalar extension to a
+field `L` over `k`, with the same number of blocks and the same degrees. -/
+noncomputable def baseChange (L : Type*) [Field L] [Algebra k L]
+    (P : SplitWedderburnAlgebraPresentation k A) :
+    SplitWedderburnAlgebraPresentation L (L ⊗[k] A) where
+  blockCount := P.blockCount
+  degree := P.degree
+  equiv := (Algebra.TensorProduct.congr AlgEquiv.refl P.equiv).trans <|
+    (Algebra.TensorProduct.piRight k L L _).trans <| AlgEquiv.piCongrRight fun i ↦
+      AlgEquiv.ofCommutes (matrixEquivTensor (Fin (P.degree i)) k L).symm.toRingEquiv
+        fun r ↦ by
+          change (matrixEquivTensor (Fin (P.degree i)) k L).symm (r ⊗ₜ 1) = _
+          rw [matrixEquivTensor_apply_symm]
+          ext a b
+          by_cases h : a = b <;> simp [Matrix.algebraMap_matrix_apply, h]
+
+/-- **Simple modules of an algebra whose radical quotient is split.** If the quotient of `A` by
+its Jacobson radical is a product of matrix algebras over `k`, then every simple `A`-module has a
+one-dimensional space of `A`-linear endomorphisms. -/
+theorem finrank_end_eq_one (P : SplitWedderburnAlgebraPresentation k (A ⧸ Ring.jacobson A))
+    (M : Type*) [AddCommGroup M] [Module A M] [Module k M] [IsScalarTower k A M]
+    [IsSimpleModule A M] : Module.finrank k (Module.End A M) = 1 := by
+  -- The radical acts as zero on `M`, so `M` is a module over the quotient.
+  have hM : Module.IsTorsionBySet A M (Ring.jacobson A : Set A) := fun m a ↦ by
+    have h := Ring.jacobson_smul_top_le (R := A) (M := M)
+      (Submodule.smul_mem_smul a.property (Submodule.mem_top (x := m)))
+    rwa [IsSimpleModule.jacobson_eq_bot, Submodule.mem_bot] at h
+  let _ : Module (A ⧸ Ring.jacobson A) M := hM.module
+  have hsmul (a : A) (m : M) : Ideal.Quotient.mk (Ring.jacobson A) a • m = a • m := rfl
+  have : IsScalarTower k (A ⧸ Ring.jacobson A) M := hM.isScalarTower
+  have : RingHomSurjective (Ideal.Quotient.mk (Ring.jacobson A)) := ⟨Ideal.Quotient.mk_surjective⟩
+  let l : M →ₛₗ[Ideal.Quotient.mk (Ring.jacobson A)] M :=
+    { AddMonoidHom.id M with map_smul' := fun a m ↦ (hsmul a m).symm }
+  have : IsSimpleModule (A ⧸ Ring.jacobson A) M :=
+    (l.isSimpleModule_iff_of_bijective Function.bijective_id).1 inferInstance
+  have : IsSemisimpleRing (A ⧸ Ring.jacobson A) := P.equiv.symm.toRingEquiv.isSemisimpleRing
+  obtain ⟨S, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule
+    (A ⧸ Ring.jacobson A) M
+  have : IsSimpleModule (A ⧸ Ring.jacobson A) S := .congr e.symm
+  -- `A`-linear endomorphisms and endomorphisms over the quotient agree.
+  let E : Module.End A M ≃ₗ[k] Module.End (A ⧸ Ring.jacobson A) M :=
+    { toFun f := { f.toAddMonoidHom with
+        map_smul' x m := by
+          obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+          exact f.map_smul a m }
+      invFun f := { f.toAddMonoidHom with
+        map_smul' a m := f.map_smul (Ideal.Quotient.mk (Ring.jacobson A) a) m }
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [E.finrank_eq, (e.conjAlgEquiv k).toLinearEquiv.finrank_eq]
+  exact (IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one
+    k (A ⧸ Ring.jacobson A)).mp ⟨P⟩ S inferInstance
+
+end TauCeti.SplitWedderburnAlgebraPresentation
