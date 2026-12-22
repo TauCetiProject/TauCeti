@@ -73,7 +73,9 @@ theorem waldschmidtDerivation_X_none :
     waldschmidtDerivation (n := n) (K := K) (X none) = X none := by
   simp [waldschmidtDerivation, pderiv_X]
 
-/-- The invariant direction differentiates `Yᵏ` to `k Yᵏ`. -/
+/-- The invariant direction differentiates `Yᵏ` to `k Yᵏ`. It takes precedence over the
+general `Derivation.leibniz_pow`, whose output `k • Y ^ (k - 1) • Y` is not normalized. -/
+@[simp high]
 theorem waldschmidtDerivation_X_none_pow (k : ℕ) :
     waldschmidtDerivation (n := n) (K := K) (X none ^ k) = C (k : K) * X none ^ k := by
   rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]

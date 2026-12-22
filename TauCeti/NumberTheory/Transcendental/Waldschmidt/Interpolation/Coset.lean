@@ -361,12 +361,15 @@ theorem exists_waldschmidtDerivation_sub_one_mem_waldschmidtCosetIdeal_iff [Char
       have hD : waldschmidtDerivation (n := n)
             (C ((N : K) * a ^ N)⁻¹ * (X none ^ N - C (a ^ N))) - 1 =
           C (a ^ N)⁻¹ * (X none ^ N - C (a ^ N)) := by
-        have hc : ((N : K) * a ^ N)⁻¹ * N = (a ^ N)⁻¹ := by
-          rw [mul_inv_rev, inv_mul_cancel_right₀ (Nat.cast_ne_zero.mpr hN)]
-        rw [Derivation.leibniz, map_sub, waldschmidtDerivation_X_none_pow, derivation_C,
-          derivation_C]
-        simp only [sub_zero, smul_eq_mul, mul_zero, add_zero]
-        rw [← mul_assoc, ← C_mul, hc, mul_sub, ← C_mul, inv_mul_cancel₀ hb, C_1]
+        have hc : (C ((N : K) * a ^ N)⁻¹ * C (N : K) : MvPolynomial (Option (Fin (n + 1))) K) =
+            C (a ^ N)⁻¹ := by
+          rw [← C_mul]
+          field_simp
+        have hb' : (C (a ^ N)⁻¹ * C (a ^ N) : MvPolynomial (Option (Fin (n + 1))) K) = 1 := by
+          rw [← C_mul, inv_mul_cancel₀ hb, C_1]
+        simp only [Derivation.leibniz, map_sub, waldschmidtDerivation_X_none_pow, derivation_C,
+          smul_eq_mul]
+        linear_combination X none ^ N * hc + hb'
       rw [hD]
       exact Ideal.mul_mem_left _ _ Submodule.X_none_pow_sub_C_mem_waldschmidtCosetIdeal
 
