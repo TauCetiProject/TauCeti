@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.Cayley
 public import TauCeti.Analysis.Matrix.SelfAdjoint
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -110,11 +109,14 @@ theorem normSq_det_one_sub_I_smul_selfAdjointConj_diagonal {n : ℕ} (V : unitar
     (x : Fin n → ℝ) :
     normSq (1 - I • (selfAdjointConj V (selfAdjointDiagonal x) :
       Matrix (Fin n) (Fin n) ℂ)).det = ∏ j, (1 + x j ^ 2) := by
-  rw [coe_selfAdjointConj_apply, ← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul,
-    ← Matrix.mul_assoc, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 V.property,
-    Matrix.one_mul, coe_selfAdjointDiagonal, ← diagonal_one, ← diagonal_smul, diagonal_sub,
-    det_diagonal, map_prod]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp [normSq_apply, sq]
+  have hdiag : 1 - I • diagonal (fun j ↦ (x j : ℂ)) = diagonal fun j ↦ 1 - I * x j := by
+    ext i j
+    by_cases h : i = j <;> simp [h]
+  calc
+    _ = normSq ((Unitary.toUnits V).val * (1 - I • diagonal fun j ↦ (x j : ℂ)) *
+          (Unitary.toUnits V)⁻¹.val).det := by
+      simp [Matrix.mul_sub, Matrix.sub_mul, ← star_eq_conjTranspose]
+    _ = normSq (diagonal fun j ↦ 1 - I * (x j : ℂ)).det := by rw [det_units_conj, hdiag]
+    _ = ∏ j, (1 + x j ^ 2) := by simp [normSq_apply, sq]
 
 end Matrix.UnitaryGroup

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.Eigenangles
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # Checks for Weyl's integration formula on `U(n)`
@@ -33,10 +34,9 @@ example {f : unitaryGroup (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ U, f U ∂haarProb (unitaryGroup (Fin 1) ℂ) =
       ENNReal.ofReal (2 * Real.pi)⁻¹ *
         ∫⁻ θ in Set.Ico 0 (2 * Real.pi), f (unitaryTorusHom (Fin 1) fun _ ↦ Circle.exp θ) := by
-  have hcomm (U V : unitaryGroup (Fin 1) ℂ) : V * U = U * V := by
-    ext i j
-    rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-    simp [Matrix.mul_apply, mul_comm]
+  have hcomm (U V : unitaryGroup (Fin 1) ℂ) : V * U = U * V :=
+    (Commute.of_map (f := Unitary.toUnits) Unitary.toUnits_injective
+      (GeneralLinearGroup.commute_of_subsingleton (Unitary.toUnits V) (Unitary.toUnits U))).eq
   have h (θ : Fin 1 → ℝ) : (fun j ↦ Circle.exp (θ j)) = fun _ ↦ Circle.exp (θ default) :=
     funext fun j ↦ by rw [Unique.eq_default j]
   have hp : MeasurePreserving (fun θ : Fin 1 → ℝ ↦ θ default)

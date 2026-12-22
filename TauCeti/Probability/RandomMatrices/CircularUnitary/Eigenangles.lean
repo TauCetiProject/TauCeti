@@ -88,7 +88,9 @@ theorem map_eigenanglePointMeasure_haarProb (n : ℕ) :
         (fun k : Fin n ↦ cueFunction k)).map PointMeasure.ofTuple := by
   rw [map_haarProb_unitaryGroup_of_conj_eq measurable_eigenanglePointMeasure_coe.aemeasurable
     fun U V ↦ by
-      rw [eigenanglePointMeasure_def, eigenanglePointMeasure_def, charpoly_coe_mul_mul_inv]]
+      simpa only [Submonoid.coe_mul, ← Unitary.val_inv_toUnits_apply, coe_units_inv,
+        Unitary.val_toUnits_apply] using
+        eigenanglePointMeasure_units_conj (Unitary.toUnits V) (U : Matrix (Fin n) (Fin n) ℂ)]
   exact Measure.map_congr ((ae_mem_Ico_determinantalEnsemble_cueFunction n).mono fun θ hθ ↦
     eigenanglePointMeasure_unitaryTorusHom_circleExp hθ)
 

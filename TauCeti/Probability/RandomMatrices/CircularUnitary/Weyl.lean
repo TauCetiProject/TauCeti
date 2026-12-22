@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 import TauCeti.Analysis.Matrix.UnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl
 import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Unitary
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
@@ -335,10 +336,8 @@ theorem integral_haarProb_unitaryGroup_of_conj_eq {E : Type*} [NormedAddCommGrou
   rw [(IdentDistrib.mk hf.aemeasurable hT
       (map_haarProb_unitaryGroup_of_conj_eq hf.aemeasurable hfc)).integral_eq,
     Probability.determinantalEnsemble_cueFunction,
-    integral_withDensity_eq_integral_toReal_smul hw.ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_smul]
-  refine integral_congr_ae (.of_forall fun θ ↦ ?_)
-  simp only [ENNReal.toReal_ofReal (show 0 ≤ ((2 * Real.pi) ^ n * n !)⁻¹ * ∏ i : Fin n,
-    ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2 by positivity), mul_smul]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hw.aemeasurable
+      (.of_forall fun _ ↦ by positivity), ← integral_smul]
+  simp only [mul_smul]
 
 end TauCeti
