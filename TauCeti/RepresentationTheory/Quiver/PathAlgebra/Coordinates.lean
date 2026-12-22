@@ -44,11 +44,8 @@ theorem pathCoords_apply (x : pathAlgebra k Q) :
     Finsupp.lsubtypeDomain_apply]
 
 /-- Extending the coefficients by zero gives a preimage under restriction. -/
-theorem pathCoords_surjective : Function.Surjective (pathCoords k s) := by
-  classical
-  intro y
-  refine ⟨(pathAlgebraBasis k Q).repr.symm y.extendDomain, ?_⟩
-  rw [pathCoords_apply, LinearEquiv.apply_symm_apply, Finsupp.subtypeDomain_extendDomain]
+theorem pathCoords_surjective : Function.Surjective (pathCoords k s) :=
+  (pathAlgebraBasis k Q).lsubtypeDomain_comp_repr_surjective s
 
 /-- An element is in the kernel exactly when its support avoids the selected paths. -/
 theorem mem_ker_pathCoords_iff {x : pathAlgebra k Q} :
@@ -64,11 +61,8 @@ variable {k : Type w} [Ring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 include h in
 private theorem span_image_compl_eq :
-    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k := by
-  rw [← h]
-  ext x
-  rw [Module.Basis.mem_span_image, mem_ker_pathCoords_iff]
-  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
+    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k :=
+  ((pathAlgebraBasis k Q).ker_lsubtypeDomain_comp_repr s).symm.trans h
 
 /-- The selected paths give a basis of the quotient by the kernel of coordinate restriction. -/
 noncomputable def pathQuotientBasis : Module.Basis s k (pathAlgebra k Q ⧸ I) :=
@@ -87,8 +81,8 @@ theorem pathQuotientBasis_repr_mk (x : pathAlgebra k Q) :
       Submodule.Quotient.restrictScalarsEquiv_mk]
   ext p
   rw [pathQuotientBasis, Module.Basis.map_repr, LinearEquiv.trans_apply, hx,
-    Module.Basis.repr_reindex_apply, Module.Basis.quotientSpanImage_repr_mk, pathCoords_apply,
-    Finsupp.subtypeDomain_apply, Set.equivOfEq_symm_apply]
+    Module.Basis.repr_reindex_apply]
+  simp
 
 /-- The same coordinates are obtained using the ring quotient map for a two-sided ideal. -/
 @[simp]

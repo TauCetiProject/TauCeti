@@ -10,6 +10,8 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 
 /-!
 # Monomial ideals of additive monoid algebras
@@ -165,42 +167,20 @@ theorem ideal_span_of'_image_nsmul (A : Set M) (k : ℕ) :
 
 end CommSemiring
 
-section Coeff
-
-variable [Semiring R] (D : Set M)
-
-/-- The coefficients off `D`, as an `R`-linear map. Its kernel is the monomial ideal of a
-translation-stable `D`. -/
-private noncomputable def coeffCompl : AddMonoidAlgebra R M →ₗ[R] ↥Dᶜ →₀ R :=
-  Finsupp.lcomapDomain Subtype.val Subtype.val_injective ∘ₗ (coeffLinearEquiv R).toLinearMap
-
-private theorem coeffCompl_apply (p : AddMonoidAlgebra R M) (m : ↥Dᶜ) :
-    coeffCompl D p m = p.coeff m := by
-  simp [coeffCompl]
-
-private theorem coeffCompl_surjective : Function.Surjective (coeffCompl (R := R) D) := by
-  intro g
-  obtain ⟨f, rfl⟩ := Finsupp.comapDomain_surjective (α := ↥Dᶜ) Subtype.val_injective g
-  obtain ⟨p, rfl⟩ := (coeffLinearEquiv R).surjective f
-  exact ⟨p, Finsupp.ext fun m ↦ by simp [coeffCompl_apply]⟩
-
-variable [AddMonoid M] {D}
-
-private theorem coeffCompl_eq_zero_iff (hD : ∀ d m, m ∈ D → d + m ∈ D) (p : AddMonoidAlgebra R M) :
-    coeffCompl D p = 0 ↔ p ∈ Ideal.span (of' R M '' D) := by
-  simp [mem_ideal_span_of'_image_iff hD, Finsupp.ext_iff, coeffCompl_apply]
-
-end Coeff
-
 section CommRing
 
 variable [CommRing R] [AddCommMonoid M] {D : Set M} (hD : ∀ d m, m ∈ D → d + m ∈ D)
 
+private theorem basis_repr_apply (p : AddMonoidAlgebra R M) (m : M) :
+    (AddMonoidAlgebra.basis M R).repr p m = p.coeff m := rfl
+
 include hD in
-private theorem ker_coeffCompl :
-    LinearMap.ker (coeffCompl (R := R) D) = (Ideal.span (of' R M '' D)).restrictScalars R :=
+private theorem span_basis_image_eq :
+    Submodule.span R (AddMonoidAlgebra.basis M R '' D) =
+      (Ideal.span (of' R M '' D)).restrictScalars R :=
   Submodule.ext fun p ↦ by
-    rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, coeffCompl_eq_zero_iff hD]
+    simp only [Module.Basis.mem_span_image_iff_repr_eq_zero, Submodule.restrictScalars_mem,
+      mem_ideal_span_of'_image_iff hD, basis_repr_apply]
 
 variable (R) in
 /-- The quotient of `R[M]` by the ideal spanned by the monomials with exponent in a
@@ -208,16 +188,22 @@ translation-stable set `D` is free over `R`, with basis the classes of the coeff
 monomials with exponent outside `D`. -/
 noncomputable def quotientSpanOf'ImageBasis :
     Module.Basis ↥Dᶜ R (AddMonoidAlgebra R M ⧸ Ideal.span (of' R M '' D)) :=
-  .ofRepr <| (Submodule.Quotient.restrictScalarsEquiv R _).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_coeffCompl hD).symm ≪≫ₗ
-    (coeffCompl (R := R) D).quotKerEquivOfSurjective (coeffCompl_surjective D)
+  ((AddMonoidAlgebra.basis M R).quotientSpanImage D).map
+    (Submodule.quotEquivOfEq _ _ (span_basis_image_eq hD) ≪≫ₗ
+      Submodule.Quotient.restrictScalarsEquiv R _)
 
 /-- The coordinates of the class of `p` in the monomial basis are the coefficients of `p` off
 `D`. -/
 @[simp]
 theorem quotientSpanOf'ImageBasis_repr_mk (p : AddMonoidAlgebra R M) (m : ↥Dᶜ) :
     (quotientSpanOf'ImageBasis R hD).repr (Ideal.Quotient.mk _ p) m = p.coeff m := by
-  simp [quotientSpanOf'ImageBasis, ← Ideal.Quotient.mk_eq_mk, coeffCompl_apply]
+  have hp : (Submodule.quotEquivOfEq _ _ (span_basis_image_eq hD) ≪≫ₗ
+      Submodule.Quotient.restrictScalarsEquiv R _).symm (Submodule.Quotient.mk p) =
+        Submodule.Quotient.mk p := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      Submodule.Quotient.restrictScalarsEquiv_mk]
+  rw [← Ideal.Quotient.mk_eq_mk, quotientSpanOf'ImageBasis, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, hp, Module.Basis.quotientSpanImage_repr_mk, basis_repr_apply]
 
 /-- The basis vector indexed by `m ∉ D` is the class of the monomial `single m 1`. -/
 @[simp]

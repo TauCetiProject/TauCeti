@@ -31,7 +31,7 @@ open Submodule
 theorem Submodule.span_image_sup_span_image_compl {A M ι : Type*} [Semiring A] [AddCommMonoid M]
     [Module A M] (v : ι → M) (s : Set ι) :
     span A (v '' s) ⊔ span A (v '' sᶜ) = span A (Set.range v) := by
-  rw [← span_union, ← Set.image_union, Set.union_compl_self, Set.image_univ]
+  rw [← span_union, Set.image_union_image_compl_eq_range]
 
 namespace LinearIndependent
 
@@ -47,14 +47,17 @@ theorem disjoint_span_image_of_isScalarTower (hv : LinearIndependent R v) {s t :
     (span_le_restrictScalars A R _ hx) (span_le_restrictScalars A R _ hx')
 
 variable (A) in
-/-- **The span of part of a linearly independent family is a direct summand.** Inside the `A`-span
-of `v`, the `A`-spans of the `v i` with `i ∈ s` and with `i ∉ s` are complementary submodules. -/
-theorem isCompl_submoduleOf_span_image (hv : LinearIndependent R v) (s : Set ι) :
+/-- **The span of part of a linearly independent family is a direct summand.** For complementary sets
+`s` and `t` of indices, the `A`-spans of the `v i` with `i ∈ s` and with `i ∈ t` are complementary
+submodules of the `A`-span of `v`. -/
+theorem isCompl_submoduleOf_span_image (hv : LinearIndependent R v) {s t : Set ι}
+    (hst : IsCompl s t) :
     IsCompl ((span A (v '' s)).submoduleOf (span A (Set.range v)))
-      ((span A (v '' sᶜ)).submoduleOf (span A (Set.range v))) := by
+      ((span A (v '' t)).submoduleOf (span A (Set.range v))) := by
   refine ⟨disjoint_def.2 fun x hx hx' ↦ Subtype.ext (disjoint_def.1
-    (hv.disjoint_span_image_of_isScalarTower A disjoint_compl_right) x hx hx'), ?_⟩
+    (hv.disjoint_span_image_of_isScalarTower A hst.disjoint) x hx hx'), ?_⟩
   rw [codisjoint_iff, ← submoduleOf_sup_of_le (span_mono (Set.image_subset_range v s))
-    (span_mono (Set.image_subset_range v sᶜ)), span_image_sup_span_image_compl, submoduleOf_self]
+    (span_mono (Set.image_subset_range v t)), ← hst.compl_eq, span_image_sup_span_image_compl,
+    submoduleOf_self]
 
 end LinearIndependent
