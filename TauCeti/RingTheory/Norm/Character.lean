@@ -9,8 +9,8 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.RingTheory.Norm.Equiv
-import Mathlib.Topology.Algebra.Group.Neighborhood
 import TauCeti.RingTheory.NormTrace.Prod
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The norm character of an algebra
@@ -25,13 +25,15 @@ onto.
 
 The index condition is not built into the type. When it fails (as for a quadratic extension of
 number fields, whose norm group has infinite index) `normCharacter K L` is defined to be the
-trivial character; every statement below that reads off its values assumes the index condition.
-This keeps the character a total function of `L`, so that a family of local norm characters,
-one at each place of a global field, needs no accompanying family of proofs.
+trivial character. It is `1` on the norms unconditionally (`TauCeti.normCharacter_normUnits`);
+the statements below that identify its values off the norms, its kernel or its image assume the
+index condition, or derive it. This keeps the character a total function of `L`, so that a
+family of local norm characters, one at each place of a global field, needs no accompanying
+family of proofs.
 
 The characteristic facts are that its kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), that
 it is onto when this subgroup has index two (`TauCeti.normCharacter_surjective_of_index_eq_two`),
-that it depends on `L` only up to `K`-isomorphism (`TauCeti.normCharacter_congr`), and that it is
+that it depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`), and that it is
 continuous as soon as the norm group is open (`TauCeti.continuous_normCharacter`). The split case
 is computed here: for `K × K` the norm `(x, y) ↦ x y` is onto, so `η_{K × K / K} = 1`
 (`TauCeti.normCharacter_prod_self`).
@@ -139,7 +141,7 @@ theorem normCharacter_eq_one_iff_range_eq_top
   rw [← ker_normCharacter h, h1, MonoidHom.ker_one]
 
 /-- **The norm character depends on `L` only up to `K`-isomorphism.** -/
-theorem normCharacter_congr {L' : Type*} [Ring L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
+theorem _root_.AlgEquiv.normCharacter_eq {L' : Type*} [Ring L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
     normCharacter K L = normCharacter K L' := by
   by_cases h : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
   · have h' : (Algebra.normUnits K : L'ˣ →* Kˣ).range.index ∣ 2 := e.range_normUnits_eq ▸ h
@@ -156,10 +158,7 @@ theorem continuous_normCharacter [TopologicalSpace K] [ContinuousMul K]
     (h : IsOpen ((Algebra.normUnits K : Lˣ →* Kˣ).range : Set Kˣ)) :
     Continuous (normCharacter K L) := by
   by_cases h2 : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2
-  · refine continuous_of_continuousAt_one _ ?_
-    rw [ContinuousAt, map_one, nhds_discrete ℤˣ, Filter.tendsto_pure]
-    filter_upwards [h.mem_nhds (Subgroup.one_mem _)] with a ha
-    exact (normCharacter_eq_one_iff h2).2 ha
+  · exact (normCharacter K L).continuous_of_isOpen_ker (by rwa [ker_normCharacter h2])
   · rw [normCharacter_of_not_index_dvd_two h2]
     exact continuous_const
 

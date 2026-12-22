@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.NumberTheory.HilbertSymbol.NormCharacter
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Character
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 
 /-!

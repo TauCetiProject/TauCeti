@@ -31,7 +31,7 @@ extension. By local reciprocity the norm group `N_{L/K}(Lˣ)` has index `[L : K]
 
 The descriptions that need no class field theory are in
 `TauCeti.NumberTheory.LocalField.Norm.Character` (continuity, and the unramified case
-`η_{L/K}(a) = (-1) ^ v(a)`) and `TauCeti.NumberTheory.LocalField.QuadraticForm.NormCharacter`
+`η_{L/K}(a) = (-1) ^ v(a)`) and `TauCeti.NumberTheory.LocalField.QuadraticForm.Norm.Character`
 (the norm character of `K[√d]` is the Hilbert symbol `a ↦ (d, a)`).
 
 ## References
@@ -54,10 +54,6 @@ section Quadratic
 
 variable (L : Type*) [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
   [Algebra.IsSeparable K L]
-
-/-- A quadratic extension is finite-dimensional. -/
-local instance : FiniteDimensional K L :=
-  Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
 
 /-- **The norm group of a separable quadratic extension has index two.** -/
 theorem index_normGroup_eq_two : (normGroup K L).index = 2 := by
@@ -158,7 +154,7 @@ theorem normCharacter_ne_one_iff_isField (L : Type*) [CommRing L] [Algebra K L]
     have : Algebra.IsQuadraticExtension K (A default) :=
       ⟨by simpa [Fintype.sum_unique] using hsum⟩
     let e' : L ≃ₐ[K] A default := e.trans (.ofCommutes (RingEquiv.piUnique A) fun _ ↦ rfl)
-    rw [normCharacter_congr e']
+    rw [e'.normCharacter_eq]
     exact iff_of_true (normCharacter_ne_one K (A default))
       (e'.toMulEquiv.isField (Field.toIsField _))
   · -- two factors of degree one: projecting to one of them is a `K`-point of `L`, so every unit
@@ -173,8 +169,6 @@ theorem normCharacter_ne_one_iff_isField (L : Type*) [CommRing L] [Algebra K L]
     let q : A i ≃ₐ[K] K := (AlgEquiv.ofBijective (Algebra.ofId K (A i))
       (Module.Free.bijective_algebraMap_of_finrank_eq_one hone)).symm
     let f : L →ₐ[K] K := (q : A i →ₐ[K] K).comp ((Pi.evalAlgHom K A i).comp e.toAlgHom)
-    have : Module.Finite K L :=
-      Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
     have : IsReduced L := Algebra.FormallyUnramified.isReduced_of_field K L
     refine iff_of_false (not_not.2 (normCharacter_eq_one_of_range_eq_top
       (MonoidHom.range_eq_top.2 f.normUnits_surjective))) fun hL ↦ ?_

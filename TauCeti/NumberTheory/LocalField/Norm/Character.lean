@@ -27,7 +27,8 @@ alone, without local class field theory.
 
 ## References
 
-* J. S. Milne, *Class Field Theory*, Chapter III, Theorem 3.1 (the case `r = -2`).
+* J.-P. Serre, *Local Fields*, Chapter V, §2 (norms in an unramified extension).
+* J. Neukirch, *Algebraic Number Theory*, Chapter II, §5 (norm groups are open).
 -/
 
 public section
@@ -58,8 +59,6 @@ normalized valuation `v` of `K`: the norms are exactly the elements of even valu
 uniformizer. -/
 theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
     normCharacter K L a = (-1) ^ (normalizedValuation K a).toAdd := by
-  have : FiniteDimensional K L :=
-    Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
   -- the norm group is the kernel of `a ↦ (-1) ^ v(a)`, whose index divides `#ℤˣ = 2`
   let χ : Kˣ →* ℤˣ := (zpowersHom ℤˣ (-1)).comp (normalizedValuation K)
   have hmem (b : Kˣ) : b ∈ normGroup K L ↔ χ b = 1 := by
@@ -73,13 +72,13 @@ theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
     rw [← normGroup_def, hker, Subgroup.index_ker, ← Fintype.card_units_int,
       ← Nat.card_eq_fintype_card]
     exact Subgroup.card_subgroup_dvd_card _
-  have hiff : normCharacter K L a = 1 ↔ χ a = 1 := by
-    rw [normCharacter_eq_one_iff hindex, ← normGroup_def, hmem]
-  -- both sides are signs, and they are `1` together
-  change normCharacter K L a = χ a
-  rcases Int.units_eq_one_or (χ a) with h | h
-  · rw [h, hiff, h]
-  · rw [h, ← Int.units_ne_iff_eq_neg, ne_eq, hiff, h]
+  have hχ : χ a = (-1) ^ (normalizedValuation K a).toAdd := by
+    simp only [χ, MonoidHom.comp_apply, zpowersHom_apply]
+  -- `χ a` is a sign, and the norm character takes the same sign since its kernel is `ker χ`
+  rw [← hχ]
+  obtain h | h := Int.units_eq_one_or (χ a)
+  · rw [h, normCharacter_eq_one_iff hindex, ← normGroup_def, hmem, h]
+  · rw [h, normCharacter_eq_neg_one_iff hindex, ← normGroup_def, hmem, h]
     decide
 
 end Unramified

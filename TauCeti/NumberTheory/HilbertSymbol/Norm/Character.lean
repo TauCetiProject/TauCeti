@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 public import TauCeti.RingTheory.Norm.Character
 import Mathlib.RingTheory.QuadraticAlgebra
 
@@ -22,7 +22,7 @@ Over a field `K`, the Hilbert symbol `(a, b)` is the sign indicator of that subg
 norm character of `K[√a]` is `b ↦ (a, b)` whenever the quadratic norm subgroup has index dividing
 two (`TauCeti.normCharacter_quadraticAlgebra_apply`): it is the Hilbert symbol with its first
 argument fixed. When `2` is invertible and `a` is a square, `K[√a]` is split, every unit is a norm
-and the character is trivial (`TauCeti.normCharacter_quadraticAlgebra_of_isSquare`).
+and the character is trivial (`TauCeti.normCharacter_quadraticAlgebra_eq_one_of_isSquare`).
 
 ## References
 
@@ -63,7 +63,7 @@ theorem normCharacter_quadraticAlgebra_apply (a : Kˣ)
 
 /-- **The norm character of a split `K[√a]` is trivial**: if `2` is invertible and `a` is a
 square, every unit of `K` is a norm from `K[√a]`. -/
-theorem normCharacter_quadraticAlgebra_of_isSquare [Invertible (2 : K)] {a : Kˣ}
+theorem normCharacter_quadraticAlgebra_eq_one_of_isSquare [Invertible (2 : K)] {a : Kˣ}
     (ha : IsSquare a) : normCharacter K (QuadraticAlgebra K (a : K) 0) = 1 :=
   normCharacter_eq_one_of_range_eq_top <| by
     rw [range_normUnits_quadraticAlgebra, quadraticNormSubgroup_eq_top_of_isSquare ha]
