@@ -38,8 +38,8 @@ end pieces shorter than `h`, on which `f` is compared with its value at the neig
 
 ## References
 
-* J. Büthe, *An analytic method for bounding ψ(x)*, Math. Comp. 87 (2018), 1991–2009,
-  arXiv:1511.02032, Lemma 3.1.
+* J. Büthe, *A Brun–Titchmarsh inequality for weighted sums over prime numbers*, Acta Arith.
+  166 (2014), 289–299, arXiv:1410.7561, Lemma 3.1.
 -/
 
 public section
@@ -59,36 +59,6 @@ private theorem abs_integral_sub_mul_le_mul {s t c h : ℝ}
   have := hf.norm_integral_sub_smul_le hc
   simp only [Real.norm_eq_abs, smul_eq_mul] at this
   exact this.trans (mul_le_mul_of_nonneg_right hh (integral_nonneg hst fun _ _ ↦ abs_nonneg _))
-
-/-- The trapezoidal rule with step `h` and `K` cells, written as a sum of the values of `f` at the
-points `p₀ + j h`, `0 ≤ j ≤ K`; the case `K = 0` is included. -/
-private theorem abs_integral_sub_mul_sum_range_sub_le {p₀ h : ℝ} {K : ℕ}
-    (hf : AbsolutelyContinuousOnInterval f p₀ (p₀ + K * h)) :
-    |(∫ t in p₀..p₀ + K * h, f t) -
-        h * (∑ j ∈ Finset.range (K + 1), f (p₀ + j * h) - (f p₀ + f (p₀ + K * h)) / 2)| ≤
-      h * ∫ t in p₀..p₀ + K * h, |deriv f t| := by
-  rcases Nat.eq_zero_or_pos K with rfl | hK
-  · simp
-  -- The sum of the values is the sum of the trapezoid averages plus half of the end values.
-  have htrap : ∀ n : ℕ, ∑ j ∈ Finset.range (n + 1), f (p₀ + j * h) =
-      ∑ j ∈ Finset.range n, (f (p₀ + j * h) + f (p₀ + (j + 1) * h)) / 2 +
-        (f p₀ + f (p₀ + n * h)) / 2 := fun n ↦ by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, ih, Finset.sum_range_succ]
-      push_cast
-      ring
-  have hT : trapezoidal_integral f K p₀ (p₀ + K * h) =
-      h * (∑ j ∈ Finset.range (K + 1), f (p₀ + j * h) - (f p₀ + f (p₀ + K * h)) / 2) := by
-    rw [← sum_trapezoidal_integral_adjacent_intervals hK, htrap, add_sub_cancel_right,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [trapezoidal_integral_one]
-    ring
-  have := hf.abs_trapezoidal_error_le hK
-  rwa [trapezoidal_error, hT, abs_sub_comm, add_sub_cancel_left,
-    mul_div_cancel_left₀ _ (by exact_mod_cast hK.ne' : (K : ℝ) ≠ 0)] at this
 
 /-- The comparison for the points `p₀ + j h`, `0 ≤ j ≤ K`, when they are exactly the points of
 the progression in `[a, b]`: the trapezoidal rule on `[p₀, p₀ + K h]`, and on each of the two end
@@ -120,8 +90,8 @@ private theorem abs_integral_sub_mul_sum_range_le (hf : AbsolutelyContinuousOnIn
   have e₁ := abs_integral_sub_mul_le_mul
     (hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc hl) (Icc_subset_uIcc hp₀)))
     (right_mem_Icc.2 h₁) (by linarith : p₀ - a ≤ h)
-  have e₂ := abs_le.1 (abs_integral_sub_mul_sum_range_sub_le
-    (hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc hp₀) (Icc_subset_uIcc hq))))
+  have e₂ := abs_integral_sub_mul_sum_range_sub_le
+    (hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc hp₀) (Icc_subset_uIcc hq)))
   have e₃ := abs_integral_sub_mul_le_mul
     (hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc hq) (Icc_subset_uIcc hr)))
     (left_mem_Icc.2 h₃) (by linarith : b - q ≤ h)
@@ -134,8 +104,16 @@ private theorem abs_integral_sub_mul_sum_range_le (hf : AbsolutelyContinuousOnIn
     rw [abs_mul]
     exact mul_le_mul (abs_le.2 ⟨by linarith, by linarith⟩) (hM _ hq) (abs_nonneg _)
       (by linarith)
-  rw [abs_le] at e₁ e₃ e₄ e₅ ⊢
-  constructor <;> nlinarith [e₁.1, e₁.2, e₂.1, e₂.2, e₃.1, e₃.2, e₄.1, e₄.2, e₅.1, e₅.2]
+  -- The total error is the sum of the three piece errors and the two leftover boundary terms.
+  set S := ∑ j ∈ Finset.range (K + 1), f (p₀ + j * h)
+  set I₁ := ∫ t in a..p₀, f t
+  set I₂ := ∫ t in p₀..q, f t
+  set I₃ := ∫ t in q..b, f t
+  rw [show I₁ + I₂ + I₃ - h * S = (I₁ - (p₀ - a) * f p₀) + (I₂ - h * (S - (f p₀ + f q) / 2)) +
+      (I₃ - (b - q) * f q) + (p₀ - a - h / 2) * f p₀ + (b - q - h / 2) * f q by ring]
+  refine ((abs_add_three _ _ _).trans (add_le_add_three (abs_add_three _ _ _) le_rfl le_rfl)).trans
+    ?_
+  linarith
 
 /-- On an interval of length at most `h`, the integral of a function bounded by `M` is at most
 `h M`. -/
@@ -178,12 +156,18 @@ theorem abs_inv_mul_integral_sub_sum_le (hf : AbsolutelyContinuousOnInterval f a
       ⟨(⌊(b - u) / h⌋ - ⌈(a - u) / h⌉).toNat, by omega⟩
     have hsum : ∑ j ∈ Finset.Icc ⌈(a - u) / h⌉ ⌊(b - u) / h⌋, f (u + j * h) =
         ∑ i ∈ Finset.range (K + 1), f ((u + ⌈(a - u) / h⌉ * h) + i * h) := by
-      rw [Int.Icc_eq_finset_map, Finset.sum_map, show (⌊(b - u) / h⌋ + 1 - ⌈(a - u) / h⌉).toNat =
-        K + 1 by omega]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
-      push_cast
-      ring_nf
+      refine Finset.sum_nbij' (fun j ↦ (j - ⌈(a - u) / h⌉).toNat) (fun i ↦ ⌈(a - u) / h⌉ + i)
+        (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_) <;>
+        simp only [Finset.mem_Icc, Finset.mem_range] at hx ⊢
+      · omega
+      · omega
+      · omega
+      · omega
+      · have hx' : ((x - ⌈(a - u) / h⌉).toNat : ℝ) = x - ⌈(a - u) / h⌉ := by
+          exact_mod_cast Int.toNat_of_nonneg (by omega)
+        rw [hx']
+        congr 1
+        ring
     have hKr : (⌊(b - u) / h⌋ : ℝ) = ⌈(a - u) / h⌉ + K := by exact_mod_cast hK
     have c₁ := (div_le_iff₀ hh).1 (Int.le_ceil ((a - u) / h))
     have c₂ : (⌈(a - u) / h⌉ : ℝ) * h < a - u + h :=
