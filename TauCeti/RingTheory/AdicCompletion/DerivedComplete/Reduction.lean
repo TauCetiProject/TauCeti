@@ -97,7 +97,8 @@ theorem isSMulRegular_homology_of_isGE_derivedReduction (n : ℤ)
     [((derivedReduction.{w, w'} (Ideal.span {f})).obj M).IsGE n] :
     IsSMulRegular ((homologyFunctor (ModuleCat.{u} A) n).obj M) f := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
-  exact isSMulRegular_homology.{w, w'} hf (isZero_of_isGE _ (m + 1) m (by lia))
+  exact isSMulRegular_homology_add_one_of_isZero_homology_derivedReduction.{w, w'} hf
+    (isZero_of_isGE _ (m + 1) m (by lia))
 
 /-- If the derived reduction of a derived `(f)`-complete object `M` has no cohomology in degrees
 `< n`, then `Hⁿ(M)` is complete and separated for the `(f)`-adic topology. -/
@@ -106,9 +107,8 @@ theorem isAdicComplete_homology_of_isGE_derivedReduction
     [((derivedReduction.{w, w'} (Ideal.span {f})).obj M).IsGE n] :
     IsAdicComplete (Ideal.span {f}) ((homologyFunctor (ModuleCat.{u} A) n).obj M) := by
   have h := derivedComplete_iff_isDerivedComplete_homology.1 hM n
-  exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
-    ⟨h, h.isHausdorff_span_singleton_of_isSMulRegular
-      (isSMulRegular_homology_of_isGE_derivedReduction.{w, w'} hf n)⟩
+  exact h.isAdicComplete_span_singleton_of_isSMulRegular
+    (isSMulRegular_homology_of_isGE_derivedReduction.{w, w'} hf n)
 
 /-- For a derived `(f)`-complete object `M`, if `Hⁱ⁺¹(M ⊗^L_A A/f) = 0` then
 `Hⁱ(M) ⟶ Hⁱ(M ⊗^L_A A/f)` is surjective. Its kernel is `f Hⁱ(M)`

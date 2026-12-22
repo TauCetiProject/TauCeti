@@ -48,8 +48,8 @@ zero. Conversely injectivity of `f` on `N` is detected by `H⁻¹(N ⊗^L_A A/f)
   derived reduction of an `f`-regular module in degree zero.
 * `TauCeti.DerivedDeRham.homologyReduction_eq_zero_iff`,
   `TauCeti.DerivedDeRham.homologyReduction_surjective` and
-  `TauCeti.DerivedDeRham.isSMulRegular_homology`: the long exact cohomology sequence of the
-  triangle.
+  `TauCeti.DerivedDeRham.isSMulRegular_homology_add_one_of_isZero_homology_derivedReduction`:
+  the long exact cohomology sequence of the triangle.
 * `TauCeti.DerivedDeRham.isZero_homology_neg_one_derivedReduction_single_iff`: `f` acts injectively
   on a module `N` exactly when `H⁻¹(N ⊗^L_A A/f) = 0`.
 
@@ -251,15 +251,6 @@ end Homology
 section LongExactSequence
 
 variable [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-
-private theorem mono_homologyFunctor_map_smul_iff {M : DerivedCategory (ModuleCat.{u} A)} {i : ℤ} :
-    Mono ((homologyFunctor (ModuleCat.{u} A) i).map (f • 𝟙 M)) ↔
-      IsSMulRegular ((homologyFunctor (ModuleCat.{u} A) i).obj M) f := by
-  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ModuleCat.mono_iff_injective]
-  -- the underlying function of `f • 𝟙` is `x ↦ f • x`, whose injectivity is `IsSMulRegular`
-  rfl
-
-variable
   [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ Ideal.span {f}))]
   (hf : f ∈ A⁰) {M : DerivedCategory (ModuleCat.{u} A)} {i : ℤ}
 include hf
@@ -282,19 +273,19 @@ theorem homologyReduction_surjective
     (h : IsSMulRegular ((homologyFunctor (ModuleCat.{u} A) (i + 1)).obj M) f) :
     Function.Surjective (homologyReduction.{w, w'} (Ideal.span {f}) M i).hom := by
   obtain ⟨δ, hT⟩ := exists_distTriang_smul_unit.{w, w'} hf M
-  have := mono_homologyFunctor_map_smul_iff.2 h
+  have := mono_homologyFunctor_map_smul_id_iff.2 h
   have := (HomologySequence.epi_homologyMap_mor₂_iff _ hT i (i + 1)).2
     ((HomologySequence.mono_homologyMap_mor₁_iff _ hT i (i + 1)).1 this)
   dsimp only [Triangle.mk_mor₂] at this
   exact (ModuleCat.epi_iff_surjective _).1 (epi_comp _ _)
 
 /-- If `Hⁱ(M ⊗^L_A A/f) = 0` then `f` acts injectively on `Hⁱ⁺¹(M)`. -/
-theorem isSMulRegular_homology
+theorem isSMulRegular_homology_add_one_of_isZero_homology_derivedReduction
     (h : IsZero ((homologyFunctor (ModuleCat.{u} (A ⧸ Ideal.span {f})) i).obj
       ((derivedReduction.{w, w'} (Ideal.span {f})).obj M))) :
     IsSMulRegular ((homologyFunctor (ModuleCat.{u} A) (i + 1)).obj M) f := by
   obtain ⟨δ, hT⟩ := exists_distTriang_smul_unit.{w, w'} hf M
-  exact mono_homologyFunctor_map_smul_iff.1
+  exact mono_homologyFunctor_map_smul_id_iff.1
     ((HomologySequence.mono_homologyMap_mor₁_iff _ hT i (i + 1)).2
       (((ModuleCat.restrictScalars.{u} _).isZero_homologyFunctor_obj_mapDerivedCategory_obj
         h).eq_of_src _ _))
@@ -309,7 +300,8 @@ theorem isZero_homology_neg_one_derivedReduction_single_iff {N : ModuleCat.{u} A
       IsSMulRegular N f := by
   refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
   · exact (((singleFunctorCompHomologyFunctorIso (ModuleCat.{u} A)
-      0).app N).toLinearEquiv.isSMulRegular_congr f).1 (isSMulRegular_homology hf h)
+      0).app N).toLinearEquiv.isSMulRegular_congr f).1
+        (isSMulRegular_homology_add_one_of_isZero_homology_derivedReduction hf h)
   · have := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf hN
     exact (isZero_of_isGE ((singleFunctor (ModuleCat.{u} (A ⧸ Ideal.span {f})) 0).obj _) 0 (-1)
       (by lia)).of_iso ((homologyFunctor _ (-1)).mapIso (derivedExtendScalarsSingleIso _ N))

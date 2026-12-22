@@ -91,9 +91,7 @@ variable (hC : IsDerivedComplete (Ideal.span {f}) C) (hfC : IsSMulRegular C f)
 include hC hfC in
 private theorem isAdicComplete_map :
     IsAdicComplete ((Ideal.span {f}).map (algebraMap B C)) C :=
-  (IsAdicComplete.map_algebraMap_iff _ _).2 <|
-    (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
-      ⟨hC, hC.isHausdorff_span_singleton_of_isSMulRegular hfC⟩
+  (IsAdicComplete.map_algebraMap_iff _ _).2 (hC.isAdicComplete_span_singleton_of_isSMulRegular hfC)
 
 /-- The map `Ê → C` lifting the comparison `D ≃ (B ⧸ (f)) ⊗[B] C` of the markings. -/
 private def completionLift : L.completion →ₐ[B] C :=
@@ -226,6 +224,7 @@ def derivedReductionCompletionIso (hf : f ∈ B⁰) :
 
 /-- Under `derivedReductionCompletionIso`, the unit `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`,
 `x ↦ ε̂ (1 ⊗ x)`, for the marking `ε̂` of `Ê`. -/
+@[reassoc]
 theorem unit_app_comp_derivedReductionCompletionIso (hf : f ∈ B⁰) :
     (derivedExtendScalarsAdj.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).unit.app
         ((singleFunctor _ 0).obj (ModuleCat.of B L.completion)) ≫

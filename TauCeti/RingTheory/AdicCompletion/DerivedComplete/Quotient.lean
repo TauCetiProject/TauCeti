@@ -19,6 +19,8 @@ import TauCeti.RingTheory.Regular.IsSMulRegular
   intersection of the powers is divisible by `f` by `IsSMulRegular.smul_iInf_pow_smul_top`,
   so it vanishes by
   `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`.
+* `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_of_isSMulRegular`: such a module is
+  classically `(f)`-adically complete.
 * `TauCeti.IsDerivedComplete.isAdicComplete_quotient_range_of_isSMulRegular`: the cokernel
   of a map of derived `(f)`-complete modules is classically `(f)`-adically complete if `f`
   acts injectively on it. The derived completeness input is
@@ -64,17 +66,22 @@ theorem isHausdorff_span_singleton_of_isSMulRegular
       using hx n
   rwa [hzero, Submodule.mem_bot] at hxK
 
+/-- A derived `(f)`-complete module on which `f` acts injectively is classically `(f)`-adically
+complete. -/
+theorem isAdicComplete_span_singleton_of_isSMulRegular
+    (hM : IsDerivedComplete (Ideal.span {f}) M) (hf : IsSMulRegular M f) :
+    IsAdicComplete (Ideal.span {f}) M :=
+  (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
+    ⟨hM, hM.isHausdorff_span_singleton_of_isSMulRegular hf⟩
+
 /-- The cokernel of a map between derived `(f)`-complete modules is classically
 `(f)`-adically complete if `f` acts injectively on it. For `N / gN`, see
 `isAdicComplete_quotSMulTop_of_isSMulRegular`. -/
 theorem isAdicComplete_quotient_range_of_isSMulRegular
     (hM : IsDerivedComplete (Ideal.span {f}) M) (hN : IsDerivedComplete (Ideal.span {f}) N)
     (g : M →ₗ[R] N) (hf : IsSMulRegular (N ⧸ LinearMap.range g) f) :
-    IsAdicComplete (Ideal.span {f}) (N ⧸ LinearMap.range g) := by
-  have hQ : IsDerivedComplete (Ideal.span {f}) (N ⧸ LinearMap.range g) :=
-    hM.quotient_range hN g
-  exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
-    ⟨hQ, hQ.isHausdorff_span_singleton_of_isSMulRegular hf⟩
+    IsAdicComplete (Ideal.span {f}) (N ⧸ LinearMap.range g) :=
+  (hM.quotient_range hN g).isAdicComplete_span_singleton_of_isSMulRegular hf
 
 /-- **Derived Nakayama for isomorphisms.** Let `u : M → N` be a linear map between derived
 `I`-complete modules and `f ∈ I` an element acting injectively on `N`. If `u` is bijective modulo
@@ -125,9 +132,7 @@ theorem mem_of_forall_mem_sup_span_pow {g : R} (hR : IsDerivedComplete (Ideal.sp
 Bhatt–Ma–Patakfalvi–Schwede–Tucker–Waldron–Witaszek, Lemma 2.8. -/
 theorem isAdicComplete_quotSMulTop_of_isSMulRegular
     (hN : IsDerivedComplete (Ideal.span {f}) N) {g : R} (hf : IsSMulRegular (QuotSMulTop g N) f) :
-    IsAdicComplete (Ideal.span {f}) (QuotSMulTop g N) := by
-  have hQ := hN.quotSMulTop g
-  exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
-    ⟨hQ, hQ.isHausdorff_span_singleton_of_isSMulRegular hf⟩
+    IsAdicComplete (Ideal.span {f}) (QuotSMulTop g N) :=
+  (hN.quotSMulTop g).isAdicComplete_span_singleton_of_isSMulRegular hf
 
 end TauCeti.IsDerivedComplete
