@@ -36,6 +36,8 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
 * `AlgebraicGeometry.Scheme.Modules.coe_numericalIntersection_eq_coeff`: it is the coefficient of
   `∏ᵢ nᵢ` in the polynomial `χ(X, M ⊗ ∏ᵢ aᵢ^{nᵢ})`.
 * `AlgebraicGeometry.Scheme.Modules.numericalIntersection_comp_equiv`: symmetry.
+* `AlgebraicGeometry.Scheme.Modules.numericalIntersection_option`: adding the class of `L` to the
+  family is the difference of the numbers with `M ⊗ L` and with `M`.
 * `AlgebraicGeometry.Scheme.Modules.numericalIntersection_eq_zero_of_lt`: it vanishes if the support
   of `M` has dimension less than `|ι|`.
 * `AlgebraicGeometry.Scheme.Modules.numericalIntersectionForm`: for `M` with support of dimension at
@@ -52,7 +54,7 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory MonoidalCategory TopologicalSpace
 open AlgebraicGeometry TauCeti TauCeti.AlgebraicGeometry
 
 universe u
@@ -75,8 +77,8 @@ def numericalIntersection (a : ι → LineBundleClass X) : ℤ :=
 
 theorem numericalIntersection_def (a : ι → LineBundleClass X) :
     numericalIntersection k M a = ∑ s : Finset ι,
-      (-1) ^ (Fintype.card ι - s.card) * twistedEulerChar k M (∏ i ∈ s, a i) :=
-  mixedDifference_def _ _
+      (-1) ^ (Fintype.card ι - s.card) * twistedEulerChar k M (∏ i ∈ s, a i) := by
+  simp only [numericalIntersection, mixedDifference_def, smul_eq_mul]
 
 /-- The numerical intersection number is the mixed difference of `c ↦ χ(X, M ⊗ c)`. -/
 theorem numericalIntersection_eq_mixedDifference (a : ι → LineBundleClass X) :
@@ -105,6 +107,15 @@ theorem numericalIntersection_of_isEmpty [IsEmpty ι] (a : ι → LineBundleClas
 theorem numericalIntersection_eq_zero_of_eq_one {a : ι → LineBundleClass X} {i : ι}
     (hi : a i = 1) : numericalIntersection k M a = 0 :=
   mixedDifference_eq_zero_of_eq_one _ hi
+
+/-- Adding the class of a line bundle `L` to the family takes the difference of the numerical
+intersection numbers with `M ⊗ L` and with `M`. -/
+theorem numericalIntersection_option (L : InvertibleSheaf X) (a : ι → LineBundleClass X) :
+    numericalIntersection k M (fun o : Option ι ↦ o.elim (.mk L) a) =
+      numericalIntersection k (M ⊗ L.obj) a - numericalIntersection k M a := by
+  rw [numericalIntersection_eq_mixedDifference, numericalIntersection_eq_mixedDifference,
+    numericalIntersection_eq_mixedDifference, mixedDifference_option, mixedDifference_sub]
+  simp only [← twistedEulerChar_tensor]
 
 variable {M}
 
@@ -182,9 +193,8 @@ theorem numericalIntersection_update_mul [DecidableEq ι] (a : ι → LineBundle
   have h := numericalIntersection_eq_zero_of_lt k (ι := Option ι) (M := M)
     (hM.trans_lt (by rw [Fintype.card_option]; exact_mod_cast Nat.lt_succ_self _))
     fun o ↦ o.elim c (Function.update a i b)
-  rw [numericalIntersection_eq_mixedDifference] at h ⊢
+  simp only [numericalIntersection_eq_mixedDifference] at h ⊢
   rw [mixedDifference_update_mul, h, add_zero]
-  rfl
 
 /-- For a coherent module `M` whose support has dimension at most `|ι|` on a proper scheme over
 `k`, the numerical intersection number `(∏ᵢ aᵢ · M)` as a multilinear form on the additively written
@@ -277,6 +287,15 @@ theorem numericalIntersection_of_isEmpty [IsEmpty ι] (a : ι → LineBundleClas
 theorem numericalIntersection_eq_zero_of_eq_one {a : ι → LineBundleClass X} {i : ι}
     (hi : a i = 1) : numericalIntersection k a = 0 :=
   Scheme.Modules.numericalIntersection_eq_zero_of_eq_one k _ hi
+
+/-- Adding the class of a line bundle `L` to the family takes the difference of the numerical
+intersection numbers with `L` and with `𝒪_X`. -/
+theorem numericalIntersection_option (L : InvertibleSheaf X) (a : ι → LineBundleClass X) :
+    numericalIntersection k (fun o : Option ι ↦ o.elim (.mk L) a) =
+      L.obj.numericalIntersection k a - numericalIntersection k a := by
+  rw [numericalIntersection_def, numericalIntersection_def,
+    Scheme.Modules.numericalIntersection_option, Scheme.Modules.numericalIntersection_congr
+      (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
 
 omit [X.Over (Spec (.of k))] in
 /-- The support of the structure sheaf has dimension at most that of the scheme. -/

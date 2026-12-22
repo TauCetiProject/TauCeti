@@ -55,14 +55,16 @@ theorem numericalIntersection_eq_eulerDegree {ι : Type*} [Fintype ι] [Unique �
     numericalIntersection k a = eulerDegree k (a default) := by
   have h := twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 2)
     (hX.trans_lt (by exact_mod_cast Nat.one_lt_two))
-  let a' : Option Empty → LineBundleClass X := fun o ↦ o.elim (a default) Empty.elim
-  have : a = a' ∘ Equiv.ofUnique ι (Option Empty) := funext fun i ↦ by
-    rw [Unique.eq_default i]
-    rfl
-  rw [this, numericalIntersection_comp_equiv, numericalIntersection_def,
-    Scheme.Modules.numericalIntersection_eq_mixedDifference, mixedDifference_option,
-    mixedDifference_of_isEmpty, mul_one, h, h, eulerDegree_eq_eulerCharBelow_sub]
-  rfl
+  obtain ⟨L, hL⟩ := mk_surjective (a default)
+  have : a = (fun o : Option Empty ↦ o.elim (.mk L) Empty.elim) ∘
+      Equiv.ofUnique ι (Option Empty) := funext fun i ↦ by
+    rw [Function.comp_apply, Subsingleton.elim (Equiv.ofUnique ι (Option Empty) i) none,
+      Option.elim_none, Unique.eq_default i, hL]
+  conv_lhs => rw [this]
+  rw [numericalIntersection_comp_equiv, numericalIntersection_option,
+    Scheme.Modules.numericalIntersection_of_isEmpty, numericalIntersection_of_isEmpty,
+    ← Scheme.Modules.twistedEulerChar_trivial_mk k L, ← Scheme.Modules.twistedEulerChar_one, h, h,
+    hL, eulerDegree_eq_eulerCharBelow_sub]
 
 /-- **Intersection numbers on surfaces.** On a projective scheme of dimension at most two, the
 numerical intersection number of two classes is their surface intersection number. -/

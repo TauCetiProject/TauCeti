@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.NumberTheory.BernoulliPolynomials
+import TauCeti.NumberTheory.Bernoulli.Polynomials
 
 /-!
 # Rational polynomial functions on `ℤ^ι`
@@ -49,6 +49,7 @@ variable {ι : Type*}
 noncomputable def latticeEval (ι : Type*) : MvPolynomial ι ℚ →ₗ[ℚ] ((ι → ℤ) → ℚ) :=
   LinearMap.pi fun v ↦ (aeval fun i ↦ (v i : ℚ)).toLinearMap
 
+@[simp]
 theorem latticeEval_apply (p : MvPolynomial ι ℚ) (v : ι → ℤ) :
     latticeEval ι p v = eval (fun i ↦ (v i : ℚ)) p := by
   simp [latticeEval]
@@ -98,21 +99,6 @@ theorem const_mem_polynomialFunctionLT_succ (n : ℕ) (c : ℚ) :
   mem_polynomialFunctionLT_succ_iff.mpr
     ⟨C c, by simp, _root_.funext fun v ↦ by simp [latticeEval_apply]⟩
 
-/-- For each `m`, some rational polynomial `B` of degree at most `m + 1` satisfies
-`B(x + 1) - B(x) = xᵐ`. -/
-private theorem exists_polynomial_eval_add_one_sub (m : ℕ) :
-    ∃ B : Polynomial ℚ, B.natDegree ≤ m + 1 ∧ ∀ x : ℚ, B.eval (x + 1) - B.eval x = x ^ m := by
-  refine ⟨Polynomial.C ((m + 1 : ℚ)⁻¹) * Polynomial.bernoulli (m + 1), ?_, fun x ↦ ?_⟩
-  · refine (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
-      fun N hN ↦ ?_)
-    rw [Polynomial.coeff_bernoulli, ite_eq_right (by omega)]
-  · have h := Polynomial.bernoulli_eval_one_add (m + 1) x
-    rw [add_comm x 1, Polynomial.eval_C_mul, Polynomial.eval_C_mul, h]
-    have : (m + 1 : ℚ) ≠ 0 := by positivity
-    field_simp
-    push_cast
-    simp
-
 variable [DecidableEq ι]
 
 /-- A monomial of degree less than `n` is the difference in the `i`-th direction of a polynomial
@@ -120,7 +106,7 @@ function of total degree less than `n + 1`. -/
 private theorem exists_sub_eq_monomial (i : ι) {n : ℕ} {m : ι →₀ ℕ} (hm : m.degree < n) :
     ∃ g ∈ polynomialFunctionLT ι (n + 1),
       ∀ v, g (v + Pi.single i 1) - g v = latticeEval ι (monomial m 1) v := by
-  obtain ⟨B, hBdeg, hB⟩ := exists_polynomial_eval_add_one_sub (m i)
+  obtain ⟨B, hBdeg, hB⟩ := Polynomial.exists_eval_add_one_sub_eval_eq_pow (m i)
   -- `Xᵐ = X^{m - mᵢ eᵢ} Xᵢ^{mᵢ}`, and only the last factor changes with the `i`-th coordinate.
   have hsplit (v : ι → ℤ) : latticeEval ι (monomial m 1) v =
       eval (fun j ↦ (v j : ℚ)) (monomial (m.erase i) 1) * (v i : ℚ) ^ m i := by

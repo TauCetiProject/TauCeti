@@ -17,12 +17,12 @@ import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.TensorSupport
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.SupportedKernel.Basic
-import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.SupportedKernel.Coherent
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
@@ -173,79 +173,6 @@ theorem twistedEulerChar_add_cokernel {M N : X.Modules} [M.IsFinitePresentation]
 
 /-! ### Snapper's theorem -/
 
-omit [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] in
-/-- Near a point, a module is isomorphic to its twist by a line bundle. -/
-private theorem exists_restrict_iso_tensor (M : X.Modules) (L : InvertibleSheaf X) (x : X) :
-    ∃ U : X.Opens, x ∈ U ∧ Nonempty (M.restrict U.ι ≅ (M ⊗ L.obj).restrict U.ι) := by
-  obtain ⟨U, -, hxU, -, ⟨e⟩⟩ := exists_isAffineOpen_mem_trivialization_le L.obj (Opens.mem_top x)
-  refine ⟨U, hxU, ⟨(ρ_ (M.restrict U.ι)).symm ≪≫ whiskerLeftIso _ e ≪≫
-    asIso (Functor.LaxMonoidal.μ (restrictFunctor U.ι) M L.obj)⟩⟩
-
-omit [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] in
-/-- The support of a twist by a line bundle is contained in the support. -/
-private theorem setOf_nontrivial_stalk_tensor_subset [IsNoetherian X] (M : X.Modules)
-    [M.IsFinitePresentation] (L : InvertibleSheaf X) :
-    {x : X | Nontrivial ((M ⊗ L.obj).presheaf.stalk x)} ⊆
-      {x : X | Nontrivial (M.presheaf.stalk x)} := by
-  intro x (hx : Nontrivial _)
-  obtain ⟨U, hxU, ⟨e⟩⟩ := exists_restrict_iso_tensor M L x
-  obtain ⟨H, _, a, b, hab, -⟩ := exists_roof_of_restrict_iso U.ι e
-  obtain ⟨ha, hb⟩ := hab x (by simpa using hxU)
-  have := hb.2.nontrivial
-  exact ha.1.nontrivial
-
-omit [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] in
-/-- If the support of a coherent module `M` lies in the union of closed sets `T₁` and `T₂`, then
-`M` is an extension of a coherent module supported in `T₁` by a coherent module supported in
-`T₂`. -/
-private theorem exists_shortExact_of_support_subset_union [IsNoetherian X] (M : X.Modules)
-    [M.IsFinitePresentation] {T₁ T₂ : Closeds X}
-    (hM : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T₁ ∪ T₂) :
-    ∃ S : ShortComplex X.Modules, S.ShortExact ∧ S.X₂ = M ∧ S.X₁.IsFinitePresentation ∧
-      S.X₃.IsFinitePresentation ∧ {x : X | Nontrivial (S.X₁.presheaf.stalk x)} ⊆ T₂ ∧
-      {x : X | Nontrivial (S.X₃.presheaf.stalk x)} ⊆ T₁ := by
-  let U : X.Opens := T₂.compl
-  let j := U.ι
-  let π := M.supportedQuotientπ j
-  let φ : M ⟶ (pushforward j).obj (M.restrict j) := (restrictAdjunction j).unit.app M
-  have hQ : (M.supportedQuotient j).IsFinitePresentation :=
-    inferInstanceAs (cokernel (kernel.ι φ)).IsFinitePresentation
-  refine ⟨ShortComplex.mk (kernel.ι π) π (kernel.condition π),
-    { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel π)
-      mono_f := inferInstanceAs (Mono (kernel.ι π))
-      epi_g := inferInstanceAs (Epi π) }, rfl, inferInstanceAs (kernel π).IsFinitePresentation, hQ,
-    fun x (hx : Nontrivial _) ↦ ?_, fun x (hx : Nontrivial _) ↦ ?_⟩
-  · -- `π` is an isomorphism on the complement of `T₂`.
-    by_contra hxT
-    have hbij := π.stalkₗ_bijective_of_isIso_restrictFunctor_map j (y := x)
-      (by rw [Scheme.Opens.opensRange_ι]; exact hxT)
-    exact not_nontrivial_iff_subsingleton.mpr
-      (π.subsingleton_stalk_kernel_of_injective_stalkₗ hbij.1) hx
-  · by_contra hxT
-    refine not_nontrivial_iff_subsingleton.mpr (subsingleton_of_forall_eq 0 fun q ↦ ?_) hx
-    obtain ⟨m, rfl⟩ := π.stalkₗ_surjective_of_epi x q
-    obtain ⟨V, hxV, s, rfl⟩ := M.presheaf.exists_germ_eq m
-    let W : X.Opens := V ⊓ T₁.compl
-    have hxW : x ∈ W := ⟨hxV, hxT⟩
-    let t := M.presheaf.map (homOfLE (inf_le_left : W ≤ V)).op s
-    -- A section of `M` over `W ⊆ T₁ᶜ` vanishes on `W ∩ T₂ᶜ`, which misses the support of `M`.
-    have ht : π.app W t = 0 := by
-      rw [supportedQuotientπ_app_eq_zero_iff, mem_range_supportedKernelι_app_iff]
-      refine TopCat.Presheaf.section_ext (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-        _ _ _ fun y hy ↦ ?_
-      have hyW : y ∈ W := j.image_preimage_le W hy
-      have hyT₂ : y ∉ T₂ := by
-        have := ((Scheme.Hom.image_preimage_eq_opensRange_inf j W).le hy).1
-        rw [Scheme.Opens.opensRange_ι] at this
-        exact this
-      have : Subsingleton (M.presheaf.stalk y) := by
-        by_contra h
-        exact (hM (not_subsingleton_iff_nontrivial.mp h)).elim hyW.2 hyT₂
-      exact Subsingleton.elim (α := M.presheaf.stalk y) _ _
-    have hgerm : M.presheaf.germ V x hxV s = M.presheaf.germ W x hxW t :=
-      (M.presheaf.germ_res_apply (homOfLE inf_le_left) x hxW s).symm
-    rw [hgerm, Hom.stalkₗ_germ, ht, map_zero]
-
 /-- The function `n ↦ χ(X, M ⊗ ∏ᵢ aᵢ^{nᵢ})` on `ℤ^ι`, with values in `ℚ`. -/
 private def twistFunction {ι : Type*} [Fintype ι] (M : X.Modules) (a : ι → LineBundleClass X)
     (v : ι → ℤ) : ℚ :=
@@ -287,10 +214,10 @@ private theorem twistFunction_sub_mem [IsNoetherian X] {ι : Type*} [Fintype ι]
       polynomialFunctionLT ι n := by
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective (a i)
   obtain ⟨U, hξU, ⟨e⟩⟩ := exists_restrict_iso_tensor M L ξ
-  obtain ⟨H, _, f, g, hfg, hH⟩ := exists_roof_of_restrict_iso U.ι e
+  obtain ⟨H, _, f, g, -, hfg, hH⟩ := exists_roof_of_restrict_iso U.ι e
   obtain ⟨hf, hg⟩ := hfg ξ (by simpa using hξU)
   have hML : {x : X | Nontrivial ((M ⊗ L.obj).presheaf.stalk x)} ⊆ T :=
-    (setOf_nontrivial_stalk_tensor_subset M L).trans hM
+    (setOf_nontrivial_stalk_tensor M L).le.trans hM
   have hHT : {x : X | Nontrivial (H.presheaf.stalk x)} ⊆ T := fun y hy ↦
     (hH y hy).elim (fun h ↦ hM h) fun h ↦ hML h
   rw [twistFunction_sub_eq k a hL f g]
@@ -340,7 +267,7 @@ private theorem twistFunction_mem {ι : Type*} [Fintype ι] (a : ι → LineBund
       have hdim := IsIrreducible.topologicalKrullDim_add_one_le ⟨⟨ξ, hξ⟩, hirr⟩ T'.isClosed
         (SetLike.coe_ssubset_coe.mpr hlt)
       exact ih T' hlt E le_rfl n
-        (lt_of_add_lt_add_right (hdim.trans_lt (hn.trans_eq (by push_cast; rfl))))
+        (lt_of_add_lt_add_right (hdim.trans_lt (hn.trans_eq (Nat.cast_succ n))))
     exact mem_polynomialFunctionLT_succ_of_forall_sub_mem
       (twistFunction_sub_mem k a M (T : Set X) ξ hM hsmall)
   · -- `T` is a union of two smaller closed subsets.
