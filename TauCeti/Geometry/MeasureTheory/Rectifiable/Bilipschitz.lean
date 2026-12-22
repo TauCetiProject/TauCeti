@@ -41,8 +41,7 @@ differentiable within `U` is countably `k`-rectifiable
 (`TauCeti.CountablyRectifiable.of_hasFDerivWithinAt`), since `U` is covered by countably many pieces
 on which `f` is Lipschitz. When `U` is measurable and `f` is an immersion, a map with injective
 derivatives within `U`, the image is covered by the images of countably many measurable pieces of
-`U` on which `f` is bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`), and it
-is therefore measurable (`TauCeti.measurableSet_image_of_injective_fderiv`).
+`U` on which `f` is bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`).
 
 ## References
 
@@ -95,15 +94,6 @@ theorem CountablyRectifiable.of_hasFDerivWithinAt
     f U f' hd (fun _ ↦ 1) fun _ ↦ one_ne_zero
   rw [← inter_eq_left.2 hU, inter_iUnion, image_iUnion]
   exact .iUnion fun n ↦ .of_lipschitzOnWith (lipschitzOnWith_iff_restrict.2 (hA n).lipschitzWith)
-
-/-- The image of a measurable set of parameters under an immersion, injective or not, is
-measurable. -/
-theorem measurableSet_image_of_injective_fderiv (hU : MeasurableSet U)
-    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) (hi : ∀ u ∈ U, Function.Injective (f' u)) :
-    MeasurableSet (f '' U) := by
-  obtain ⟨B, K, L, hB, h⟩ := exists_bilipschitz_cover_of_injective_fderiv hU hd hi
-  rw [← hB, image_iUnion]
-  exact .iUnion fun p ↦ (h p).2.2.2.1
 
 end Immersion
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 
 /-!
 # Rectifiable and integral Euclidean varifolds
