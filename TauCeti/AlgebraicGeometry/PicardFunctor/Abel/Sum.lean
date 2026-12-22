@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.Cover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 
 /-!
@@ -21,6 +22,7 @@ the value of the normalized degree-`n` Abel map on the sum of its graph divisors
 * `homEquiv_lift_comp_orderedAbelJacobi` evaluates it as a sum of coordinate classes.
 * `homEquiv_lift_comp_orderedAbelJacobi_eq_app_prod_graphDivisor` identifies that sum with the
   normalized Abel map of the sum of graph divisors.
+* `lift_π_comp_orderedAbelJacobi` expresses this comparison as an equality of morphisms.
 
 ## References
 
@@ -149,6 +151,22 @@ theorem homEquiv_lift_comp_orderedAbelJacobi_eq_app_prod_graphDivisor (n : ℕ) 
     ← abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor]
   exact abelJacobiMapOfDegreeToPicZeroFppf_app_congr f hx₀
     (by simp only [Finset.card_univ, Fintype.card_fin]) _ _ rfl
+
+/-- The sum of the pointwise Abel–Jacobi maps agrees with the normalized Abel morphism
+applied to the ordered tuple's graph divisor. -/
+theorem lift_π_comp_orderedAbelJacobi {D : ℕ → Over S}
+    (rD : ∀ n, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.RepresentableBy (D n))
+    (d : ℕ) :
+    Pi.lift (tensorPow.π (Over.mk f) d) ≫ orderedAbelJacobi f hx₀ hPic d =
+      orderedDivisorCover f rD d ≫ abelJacobiMorphismOfDegree f hx₀ hPic (rD d) := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_lift_comp_orderedAbelJacobi_eq_app_prod_graphDivisor,
+    homEquiv_comp_abelJacobiMorphismOfDegree]
+  congr 1
+  apply congrArg ULift.up
+  apply Subtype.ext
+  simpa only [tensorPow.lift_π, Category.id_comp, Equiv.toFun_as_coe] using
+    (homEquiv_lift_comp_orderedDivisorCover_val f rD d (tensorPow.π (Over.mk f) d)).symm
 
 end
 

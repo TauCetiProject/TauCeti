@@ -192,7 +192,7 @@ private theorem tendsto_morseUnstableRecords_morseLatourCellComp_base
     rw [concatUnstableRecords_of_lt _ _ _ hzi]
     obtain ⟨hfa, t, ht⟩ := hap ⟨i, hzi, i.property⟩
     refine hX.tendsto_upperLevelPoint_of_tendsto_flow hy₁ hzi i.property i.property
-      (t := t - T₁) ?_ hfa he heT (hfe.eventually (gt_mem_nhds hzi))
+      (t := t - T₁) ?_ hfa (.of_forall he) heT (hfe.eventually (gt_mem_nhds hzi))
     rw [← ht, ← Flow.map_add, sub_add_cancel]
 
 variable (hX) in

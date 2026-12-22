@@ -60,6 +60,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   point and vanishing there decays exponentially along the orbits converging to it.
 * `integrable_orbitIntegrand`: a smooth `1`-form evaluated on the velocity of an orbit is
   integrable over the line.
+* `orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero`: the orbit integral of a `1`-form vanishes
+  along an orbit on which the form vanishes.
 * `orbitIntegral_mextDerivₗ`: the orbit integral of an exact form `dψ` along a trajectory from `p`
   to `q` is `ψ(q) - ψ(p)`.
 
@@ -195,6 +197,14 @@ private theorem apply_eq_zero_of_mfderiv_eq_zero (hX : IsAdaptedPseudoGradient f
     (φ.val z fun _ ↦ X z) = 0 := by
   rw [hX.eq_zero_of_mfderiv_eq_zero hz]
   exact (φ.val z).map_coord_zero 0 rfl
+
+/-- The orbit integral of a `1`-form vanishes along every orbit on which the form vanishes. -/
+theorem orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {y : M}
+    (hy : ∀ s, φ.val (hX.flow s y) = 0) :
+    hX.orbitIntegral φ y = 0 := by
+  rw [orbitIntegral_def]
+  refine (integral_congr_ae (Filter.Eventually.of_forall fun s ↦ ?_)).trans (integral_zero ℝ ℝ)
+  simp [orbitIntegrand_apply, hy s]
 
 /-- The orbit integrand is continuous. -/
 theorem continuous_orbitIntegrand (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) :

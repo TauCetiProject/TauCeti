@@ -79,8 +79,8 @@ example {X : sl (Fin 2) ℝ} (hX : X ≠ 0) :
 /-- **`θ = 1` is not a Cartan involution of `𝔰𝔩₂(ℝ)`**: for `H = diag(1, -1)`,
 `B_θ(H, H) = -B(H, H) = -8 < 0`. -/
 example :
-    ¬ (LieEquiv.refl : sl (Fin 2) ℝ ≃ₗ⁅ℝ⁆ sl (Fin 2) ℝ).IsCartanInvolution :=
-  SpecialLinear.not_isCartanInvolution_refl (by simp)
+    ¬ (LieEquiv.refl : sl (Fin 2) ℝ ≃ₗ⁅ℝ⁆ sl (Fin 2) ℝ).IsCartanInvolution := by
+  simp [SpecialLinear.isCartanInvolution_refl_iff]
 
 /-- **No involution of the abelian Lie algebra `ℝ` is a Cartan involution**: its Killing form
 vanishes. -/

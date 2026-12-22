@@ -114,6 +114,10 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
+`holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
+`det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
+`src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
 
 ## References
 
@@ -165,6 +169,11 @@ theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ
 @[simp]
 theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
   simp [signMatrix_eq_diagonal]
+
+/-- Negating the signs negates the sign matrix. -/
+@[simp]
+theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
+  simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
 
 variable {ε}
 
@@ -494,6 +503,13 @@ theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
 
+/-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
+theorem conj_heisenbergDatum (x y : ι → ℂ) :
+    conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
+  -- Conjugation swaps the arguments, and negating `ε` swaps the two terms of the exponent back.
+  rw [HeisenbergDatum.conj_apply, heisenbergDatum_apply, heisenbergDatum_apply, signMatrix_neg]
+  simp only [neg_mulVec, dotProduct_neg, neg_sub_neg]
+
 end HeisenbergDatum
 
 /-! ### The Gaussian and the normalized measure -/
@@ -619,6 +635,12 @@ theorem holomorphicCoord_sub (x y : ι → ℂ) :
 theorem norm_holomorphicCoord_apply (x : ι → ℂ) (i : ι) : ‖holomorphicCoord ε x i‖ = ‖x i‖ := by
   simp only [holomorphicCoord]
   split_ifs <;> simp
+
+/-- Negating the signs conjugates the holomorphic coordinates: `ζ_{-ε}(x) = conj ∘ ζ_ε(x)`. -/
+theorem holomorphicCoord_neg_left (x : ι → ℂ) :
+    holomorphicCoord (-ε) x = conj ∘ holomorphicCoord ε x := by
+  funext i
+  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
 
 @[simp]
 theorem holomorphicCoord_holomorphicCoord (x : ι → ℂ) :
@@ -824,6 +846,10 @@ theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : �
     ext i j
     simp
   rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of `uᵀ` has the determinant of that of `u`. -/
+theorem det_negBlock_transpose (u : Matrix ι ι ℂ) : (negBlock ε uᵀ).det = (negBlock ε u).det := by
+  rw [negBlock, negBlock, ← transpose_submatrix, det_transpose]
 
 /-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
 concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/

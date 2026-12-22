@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.TensorPower.Flat
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Further results on exterior powers
@@ -55,6 +56,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
+* `exteriorPower.ιMulti_family_smul`: entrywise scaling multiplies each indexed wedge by the
+  product of the selected scalars.
 * `exteriorPower.ιMulti_family_eq_ιMulti`: the term of `exteriorPower.ιMulti_family R n v` at
   the only `n`-element subset of `Fin n` is the exterior product of `v`.
 * `exteriorPower.ιMulti_ne_zero_iff`: over a field, an exterior product of vectors is nonzero
@@ -315,6 +318,23 @@ theorem range_toTensorPower :
     LinearMap.range_eq_top.mpr (fromTensorPower_surjective n), Submodule.map_top]
 
 end FromTensorPower
+
+/-- Scaling a family entrywise scales each exterior product by the product of the selected
+scalars. -/
+theorem ιMulti_family_smul [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (c : ι → R) (v : ι → M) (J : Set.powersetCard ι n) :
+    ιMulti_family R n (fun i ↦ c i • v i) J =
+      (∏ i ∈ J.val, c i) • ιMulti_family R n v J := by
+  simp only [ιMulti_family, Function.comp_def, AlternatingMap.map_smul_univ,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
+
+/-- The exterior product over a selected set vanishes if one of its entries is zero. -/
+theorem ιMulti_family_eq_zero_of_mem [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (v : ι → M) (J : Set.powersetCard ι n)
+    {i : ι} (hi : i ∈ J.val) (hv : v i = 0) : ιMulti_family R n v J = 0 := by
+  obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J i).mpr hi
+  rw [ιMulti_family]
+  exact (ιMulti R n).map_coord_zero j (by simpa only [Function.comp_apply, hj] using hv)
 
 /-! ### Exterior products of `n` vectors in degree `n` -/
 

@@ -132,20 +132,11 @@ theorem mul_val_ringInverse_compress_mul_mul (he : IsIdempotentElem e) (hf : IsI
 theorem commute_val_ringInverse_compress (he : IsIdempotentElem e) {c x : A} (hce : Commute c e)
     (hcx : Commute c x) : Commute c (Ring.inverse (he.compress x)).val := by
   -- The compressions of `c` and `x` commute in the corner, hence so do that of `c` and the inverse.
-  have hex : Commute e (he.compress x).val :=
-    (he.mul_corner_val _).trans (he.corner_val_mul _).symm
   have hcx' : Commute c (he.compress x).val := by
     rw [val_compress]
     exact (hce.mul_right hcx).mul_right hce
-  have hc : Commute (he.compress c) (he.compress x) := Subtype.ext <| by
-    rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hce.symm]
-    exact (hex.mul_left hcx').eq
-  have h := congrArg Subtype.val hc.ringInverse_right.eq
-  rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hce.symm] at h
-  generalize Ring.inverse (he.compress x) = w at h ⊢
-  calc c * w.val = e * c * w.val := by rw [hce.symm.eq, mul_assoc, he.mul_corner_val]
-    _ = w.val * (e * c) := h
-    _ = w.val * c := by rw [← mul_assoc, he.corner_val_mul]
+  have hc : Commute (he.compress c) (he.compress x) := (he.commute_compress_iff hce.symm).2 hcx'
+  exact (he.commute_compress_iff hce.symm).1 hc.ringInverse_right
 
 /-- **Unit compressions along a chain.** Let `e` and `f` be idempotents whose compressions
 `e f e` and `f e f` are units of the corners `eAe` and `fAf`, and let `g` be an element with

@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -13,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Riemannian volume on normal domains via Euclidean coordinates
@@ -28,7 +30,7 @@ measurable subset `s ⊆ A ⁻¹' U` reduces to a Euclidean integral over `s` we
 `normDet (d(exp_p)_{A x})`. Specializing to the constant integrand `1` gives the Riemannian volume
 of `exp_p '' (A '' s)`, and on a boundaryless Riemannian metric manifold Gauss's lemma identifies
 the exponential image of `Metric.ball 0 r ⊆ U` with `Metric.ball p r`, expressing the volume of a
-normal geodesic ball as a Euclidean ball integral.
+normal geodesic ball as a Euclidean ball integral or, in positive dimension, a polar integral.
 
 ## Main results
 
@@ -42,11 +44,16 @@ normal geodesic ball as a Euclidean ball integral.
 * `TauCeti.Manifold.IsNormalDomain.riemannianVolume_ball_eq_setLIntegral_normDet`: Riemannian
   volume of a normal geodesic ball `Metric.ball p r` as a Euclidean ball integral of
   `normDet (d exp_p)`.
+* `TauCeti.Manifold.IsNormalDomain.riemannianVolume_ball_eq_lintegral_toSphere`: volume of a
+  normal geodesic ball in polar coordinates, as a sphere integral of radial lower integrals
+  of `t ^ (n - 1) * normDet (d exp_p)`.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018),
   Chapters 2, 5, and 6.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -245,5 +252,43 @@ theorem riemannianVolume_ball_eq_setLIntegral_normDet [I.Boundaryless]
   have hmap : MapsTo A (Metric.ball (0 : F) r) U := fun x hx ↦ hU (him ▸ mem_image_of_mem A hx)
   rw [← h.image_riemannianExp_ball_eq_ball hU, ← him]
   exact h.riemannianVolume_image_eq_setLIntegral_normDet A measurableSet_ball hmap
+
+/-- The polar form of the exponential volume integral on a normal ball. -/
+theorem riemannianVolume_ball_eq_lintegral_toSphere [I.Boundaryless]
+    {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {p : M} {U : Set (TangentSpace I p)} (h : IsNormalDomain I M p U) [Nontrivial F]
+    (A : F ≃ₗᵢ[ℝ] TangentSpace I p) {r : ℝ}
+    (hsub : Metric.ball (0 : TangentSpace I p) r ⊆ U) :
+    riemannianVolume I M (Metric.ball p r) =
+      ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
+        ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * ENNReal.ofReal
+          (LinearMap.normDet (U := TangentSpace I p)
+            (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (A (t • (u : F)))).toLinearMap))
+        ∂(volume : Measure F).toSphere := by
+  let D : TangentSpace I p → ℝ := fun v ↦ LinearMap.normDet (U := TangentSpace I p)
+    (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v).toLinearMap
+  let g : F → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (D (A x))
+  have hD : ContinuousOn D U := by
+    have hc := continuousOn_riemannianJacobian (I := I)
+      (stdOrthonormalBasis ℝ (TangentSpace I p)).toBasis
+      ((contMDiffOn_riemannianExp (I := I) (M := M) p).of_le (by simp)) (isOpen_expDomain p)
+    exact (hc.mono h.subset_expDomain).congr fun x _ ↦ (riemannianJacobian_eq_normDet _ _ _).symm
+  have hmap : MapsTo A (Metric.ball (0 : F) r) U := by
+    intro x hx
+    apply hsub
+    rwa [mem_ball_zero_iff, A.norm_map, ← mem_ball_zero_iff]
+  have hg : Measurable ((Metric.ball (0 : F) r).indicator g) := by
+    classical
+    rw [← Set.piecewise_eq_indicator]
+    exact (ENNReal.continuous_ofReal.comp_continuousOn
+      (hD.comp A.continuous.continuousOn hmap)).measurable_piecewise
+        continuousOn_const measurableSet_ball
+  rw [h.riemannianVolume_ball_eq_setLIntegral_normDet A hsub]
+  exact setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo hg
+
 
 end TauCeti.Manifold.IsNormalDomain

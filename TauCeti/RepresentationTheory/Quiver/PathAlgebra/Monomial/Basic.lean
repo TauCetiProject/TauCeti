@@ -30,6 +30,21 @@ section Monomial
 
 variable [Semiring k] [Finite Q]
 
+/-- The basis paths killed by the relations. -/
+def zeroPaths (I : Ideal (pathAlgebra k Q)) : Set (pathAlgebra k Q) :=
+  {y | y ∈ I ∧ ∃ p : Quiver.TotalPath Q, y = ofPath p}
+
+@[simp]
+theorem mem_zeroPaths_iff {I : Ideal (pathAlgebra k Q)} {x : pathAlgebra k Q} :
+    x ∈ zeroPaths I ↔ x ∈ I ∧ ∃ p : Quiver.TotalPath Q, x = ofPath p := Iff.rfl
+
+theorem ofPath_mem_zeroPaths {I : Ideal (pathAlgebra k Q)} {p : Quiver.TotalPath Q}
+    (hp : ofPath p ∈ I) : ofPath p ∈ zeroPaths I :=
+  mem_zeroPaths_iff.mpr ⟨hp, p, rfl⟩
+
+theorem zeroPaths_subset (I : Ideal (pathAlgebra k Q)) : zeroPaths I ⊆ I :=
+  fun _ hx ↦ (mem_zeroPaths_iff.mp hx).1
+
 /-- An ideal is monomial when it contains each path in the support of any of its elements. -/
 def IsMonomialIdeal (I : Ideal (pathAlgebra k Q)) : Prop :=
   ∀ x ∈ I, ∀ p : Quiver.TotalPath Q, (pathAlgebraBasis k Q).repr x p ≠ 0 →
