@@ -24,8 +24,8 @@ The similitude group `GSp₆` of the symplectic form `e = x₁₆ + x₂₅ + x�
 quotient `PGSp₆` by the central pairs `(z, z²)`. This file sets up the Siegel parabolic `P₃`, the
 stabilizer of the standard Lagrangian `⟨e₁, e₂, e₃⟩`, and identifies its Levi subgroup `M₃`
 modulo the central pairs `(z, z²)` with `GL₃` through the action on the vectors `x₁₂, x₁₃, x₂₃`
-spanning `∧²⟨e₁, e₂, e₃⟩`, as Gan and Savin do. These coordinates on `M₃` are those in which the roots,
-coroots and Weyl chamber of `TauCeti.PGSp6.simpleCoroot` and its companions are written.
+spanning `∧²⟨e₁, e₂, e₃⟩`, as Gan and Savin do. These coordinates on `M₃` are those in which the
+roots, coroots and Weyl chamber of `TauCeti.PGSp6.simpleCoroot` and its companions are written.
 
 * An element `(h, r)` of `P₃`, with upper-left block `A`, maps `∧²⟨e₁, e₂, e₃⟩` to itself and acts
   there by the matrix `r⁻¹ ∧²A` in the basis `x₁₂, x₁₃, x₂₃`
