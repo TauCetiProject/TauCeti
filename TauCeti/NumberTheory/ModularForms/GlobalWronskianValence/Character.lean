@@ -28,6 +28,7 @@ namespace TauCeti.GlobalWronskianValence
 def determinantCharacter {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) : SL(2, ℤ) →* ℂˣ :=
   Matrix.GeneralLinearGroup.det.comp ρ
 
+/-- Evaluating the determinant character gives the determinant of the representation matrix. -/
 @[simp] theorem determinantCharacter_apply {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ)
     (γ : SL(2, ℤ)) :
     ((determinantCharacter ρ γ : ℂˣ) : ℂ) =
