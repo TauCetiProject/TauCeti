@@ -191,6 +191,9 @@ theorem localizationHomToLim_bijective
     have := congr_fun (congrArg Subtype.val hφ) n
     rw [localizationHomToLim_apply_coe, localizationHomToLim_apply_coe, Localization.mk_eq_mk',
       ← LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app] at this
+    -- The elements `φ` and `ψ` of `(ihom _).obj Y` are by definition morphisms `S⁻¹R ⟶ Y`, and the
+    -- composite of the `n`-th leg with one of them is, by definition (`ModuleCat.hom_comp`), the
+    -- composite of linear maps, whose value at `1` is the one in `this`.
     exact this
   · intro y
     let s : Limits.Cocone ((ModuleCat.of R R).smulSequence fun n ↦ (a n : R)) :=
@@ -211,7 +214,7 @@ theorem localizationHomToLim_bijective
           (1 : R) := by
       rw [LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app, Localization.mk_eq_mk']
     refine (localizationHomToLim_apply_coe a Y _ n).trans ((congrArg _ hn).trans ?_)
-    refine (ConcreteCategory.congr_hom (hc.fac s n) (1 : R)).trans ?_
+    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, hc.fac s n]
     simp only [s, NatTrans.ofSequence_app]
     exact (LinearMap.toSpanSingleton_apply R Y _ _).trans (one_smul R _)
 

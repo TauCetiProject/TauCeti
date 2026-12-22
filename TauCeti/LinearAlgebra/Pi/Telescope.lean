@@ -248,11 +248,13 @@ theorem surjective_seqTelescope_of_injective_module {R : Type u} [CommRing R] (a
     { toFun x := (x : (Filter.atTop : Filter ℕ).Germ M)
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
+  -- The constant germ `j y` is by definition the germ of the constant sequence `y`.
+  have hj (y : M) : j y = ((fun _ ↦ y : ℕ → M) : (Filter.atTop : Filter ℕ).Germ M) := rfl
   obtain ⟨r, hr⟩ := Module.Injective.out j (fun _ _ h ↦ Filter.Germ.const_inj.1 h) LinearMap.id
   let x (n : ℕ) : (Filter.atTop : Filter ℕ).Germ M :=
     ↑(fun k ↦ ∑ i ∈ Ico n k, (∏ l ∈ Ico n i, a l) • c i)
   have hx (n : ℕ) : x n - a n • x (n + 1) = j (c n) := by
-    refine Filter.Germ.coe_eq.2 ?_
+    rw [hj, ← Filter.Germ.coe_smul, ← Filter.Germ.coe_sub, Filter.Germ.coe_eq]
     filter_upwards [Filter.eventually_ge_atTop (n + 1)] with k hk
     have h : ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico n i, a l) • c i =
         a n • ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico (n + 1) i, a l) • c i := by
