@@ -9,7 +9,7 @@ public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
-import TauCeti.QuantumGroups.QuantumInteger.RootOfUnityString
+import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity.String
 
 /-!
 # The Serre relations of the modified datum at a root of unity
@@ -22,9 +22,10 @@ Let `ℓᵢ` be the order of `ζᵢ²`, and let `D*` be the modified datum, with
 
   `∑_(s ≤ 1 - aᵢⱼ*) (-1)^s Eᵢ^(ℓᵢ (1 - aᵢⱼ* - s)) Eⱼ^(ℓⱼ) Eᵢ^(ℓᵢ s) = 0`,
 
-and the same for the `Fᵢ`. These are the relations that make `Xᵢ^(n) ↦ Eᵢ^(ℓᵢ n)` the splitting of
-the quantum Frobenius map on the positive half. Every Cartan datum and every order `L ≥ 1` is
-allowed.
+and the same for the `Fᵢ`. These are the Serre relations needed for the splitting
+`Xᵢ^(n) ↦ Eᵢ^(ℓᵢ n)` of the quantum Frobenius map on the positive half. They hold for every Cartan
+datum and every `L ≥ 1`. The products of the `Eᵢ^(ℓᵢ n)` can differ by signs from those of the
+classical divided powers.
 
 The relation comes from the generic relations `S_n(Eⱼ^(m)) = 0` for `n > -aᵢⱼ m`, where `S_n` is the
 `q`-commutator string with `Eᵢ`. They follow from the Serre relation by the Leibniz rule, have

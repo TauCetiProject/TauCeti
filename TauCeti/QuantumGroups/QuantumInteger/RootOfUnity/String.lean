@@ -17,13 +17,18 @@ Let `S_r^a(w)` be the `q`-commutator string `qCommString q a z w r`, that is
 `∑_(t ≤ r) (-1)^t q^(t(a + r - 1)) z^(r-t) w z^(t)` in divided powers.
 
 The first result is the Leibniz rule
-`S_r^(a+b)(w w') = ∑_(i+j=r) q^(j(a+i)) S_i^a(w) S_j^b(w')`. Consequently, if the strings of `w`
-vanish for `r > m` and those of `w'` for `r > n`, those of `w w'` vanish for `r > m + n`. For the
-quantized enveloping algebra this turns the Serre relation of `Eᵢ` and `Eⱼ` into the relations
+`S_r^(a+b)(w w') = ∑_(i+j=r) q^(j(a+i)) S_i^a(w) S_j^b(w')`, for `[r]_q! ≠ 0`. Consequently, if the
+string of `w` of length `m + 1` and that of `w'` of length `n + 1` vanish, those of `w w'` of length
+`r > m + n` vanish when `[r]_q! ≠ 0`. For the quantized
+enveloping algebra this turns the Serre relation of `Eᵢ` and `Eⱼ` into the relations
 `S_r(Eⱼ^(m)) = 0`, `r > -aᵢⱼ m`.
 
 The second result concerns a root of unity, `q²` of order `ℓ`. Let `x 0, x 1, …` multiply like
-divided powers in `q`. If `S_r^(-ℓc)(y) = 0` for all `r > ℓc`, then
+divided powers in `q`. If
+
+  `∑_(s ≤ n) (-1)^s q^(s(n - 1 - ℓc)) x(n - s) y x(s) = 0`
+
+for all `n > ℓc`, then
 
   `∑_(s ≤ c + 1) (-1)^s x(ℓ(c + 1 - s)) y x(ℓ s) = 0`.
 
@@ -73,7 +78,7 @@ private theorem mul_qCommString_mul_sub {q : K} (hq : q ≠ 0) (a b : ℤ) (z w 
 
 -- Public versions of `string_mul` and `string_eq_zero_of_le`
 -- are in https://github.com/TauCetiProject/TauCeti/pull/65140
-/-- **The Leibniz rule** for `q`-commutator strings. -/
+/-- **The Leibniz rule** for `q`-commutator strings of length `r`, when `[r]_q! ≠ 0`. -/
 private theorem string_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantumFactorial q r ≠ 0) :
     qCommString q (a + b) z (w * w') r = ∑ p ∈ antidiagonal r,
       q ^ ((p.2 : ℤ) * (a + p.1)) • (qCommString q a z w p.1 * qCommString q b z w' p.2) := by
@@ -109,7 +114,7 @@ private theorem string_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quan
       smul_smul, ← mul_assoc, ← zpow_add₀ hq]
     congr 4 <;> · push_cast; ring
 
-/-- If the string of length `m` vanishes, so do all longer ones. -/
+/-- If the string of length `m` vanishes, so do all longer ones of length `r` with `[r]_q! ≠ 0`. -/
 private theorem string_eq_zero_of_le {q : K} {a : ℤ} {z w : A} {m r : ℕ}
     (h : qCommString q a z w m = 0) (hmr : m ≤ r) (hr : quantumFactorial q r ≠ 0) :
     qCommString q a z w r = 0 := by
@@ -122,8 +127,8 @@ private theorem string_eq_zero_of_le {q : K} {a : ℤ} {z w : A} {m r : ℕ}
     exact (smul_eq_zero.1 h1.symm).resolve_left
       (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)
 
-/-- If the strings of `w` of length above `m` vanish, and those of `w'` of length above `n`, then
-those of `w * w'` of length above `m + n` vanish. -/
+/-- If the string of `w` of length `m + 1` and that of `w'` of length `n + 1` vanish, then those of
+`w * w'` of length `r > m + n` vanish when `[r]_q! ≠ 0`. -/
 theorem qCommString_mul_eq_zero {q : K} {a b : ℤ} {z w w' : A} {m n r : ℕ}
     (hw : qCommString q a z w (m + 1) = 0) (hw' : qCommString q b z w' (n + 1) = 0)
     (hr : quantumFactorial q r ≠ 0) (hmn : m + n < r) :
@@ -137,8 +142,8 @@ theorem qCommString_mul_eq_zero {q : K} {a b : ℤ} {z w w' : A} {m n r : ℕ}
   · rw [string_eq_zero_of_le hw' h (quantumFactorial_ne_zero_of_le (by omega) hr), mul_zero,
       smul_zero]
 
-/-- If the strings of `w` of length above `m` vanish, those of `w ^ n` of length above `n * m`
-vanish. -/
+/-- If the string of `w` of length `m + 1` vanishes, then those of `w ^ n` of length `r > n * m`
+vanish when `[r]_q! ≠ 0`. -/
 theorem qCommString_pow_eq_zero {q : K} {a : ℤ} {z w : A} {m : ℕ}
     (hw : qCommString q a z w (m + 1) = 0) (n : ℕ) {r : ℕ} (hr : quantumFactorial q r ≠ 0)
     (hmn : n * m < r) : qCommString q (n * a) z (w ^ n) r = 0 := by
