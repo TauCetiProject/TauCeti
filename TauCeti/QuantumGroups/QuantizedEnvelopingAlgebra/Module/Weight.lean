@@ -545,6 +545,12 @@ theorem InOint.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
   .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
 
+/-- Being a type-1 weight module depends only on the isomorphism class of the module. -/
+theorem isTypeOneWeightModule_congr (g : N ≃ₗ[QuantizedEnvelopingAlgebra D q] M) :
+    IsTypeOneWeightModule D q N ↔ IsTypeOneWeightModule D q M :=
+  ⟨.of_surjective g.toLinearMap g.surjective,
+    .of_surjective g.symm.toLinearMap g.symm.surjective⟩
+
 /-- A direct sum of type-1 weight modules is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.directSum
     (h : ∀ a, IsTypeOneWeightModule D q (P a)) : IsTypeOneWeightModule D q (⨁ a, P a) :=
