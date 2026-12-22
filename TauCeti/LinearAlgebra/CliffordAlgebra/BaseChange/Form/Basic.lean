@@ -91,20 +91,13 @@ theorem baseChangeHom_mem_evenOdd {i : ZMod 2} {x : CliffordAlgebra q} (hx : x �
     baseChangeHom q A x ∈ evenOdd (baseChangeForm q A) i := by
   induction x, hx using evenOdd_induction with
   | range_ι_pow v hv =>
-    have hpow {k : ℕ} {y : CliffordAlgebra q} (hy : y ∈ LinearMap.range (ι q) ^ k) :
-        baseChangeHom q A y ∈ LinearMap.range (ι (baseChangeForm q A)) ^ k := by
-      induction hy using Submodule.pow_induction_on_left' with
-      | algebraMap r =>
-        rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R A, pow_zero]
-        exact Submodule.algebraMap_mem _
-      | add x y k _ _ hx hy =>
-        rw [map_add]
-        exact add_mem hx hy
-      | mem_mul m hm k x _ hx =>
-        obtain ⟨m, rfl⟩ := hm
-        rw [map_mul, baseChangeHom_ι, pow_succ']
-        exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
-    exact Submodule.mem_iSup_of_mem ⟨i.val, i.natCast_zmod_val⟩ (hpow hv)
+    obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) i
+    · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (pow_zero (LinearMap.range (ι q)) ▸ hv)
+      rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R A]
+      exact SetLike.algebraMap_mem_graded _ _
+    · obtain ⟨m, rfl⟩ := pow_one (LinearMap.range (ι q)) ▸ hv
+      rw [baseChangeHom_ι]
+      exact ι_mem_evenOdd_one _ _
   | add x y _ _ hx hy =>
     rw [map_add]
     exact add_mem hx hy

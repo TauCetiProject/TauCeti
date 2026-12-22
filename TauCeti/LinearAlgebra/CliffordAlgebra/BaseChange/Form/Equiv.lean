@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
-public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form
+public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Basic
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # The Clifford algebra of `q_A` is the scalar extension of the Clifford algebra of `q`
@@ -61,17 +62,6 @@ private theorem tensorVector_algebraMap_comp (x : n → R) :
   simp only [tensorVector_apply, Function.comp_apply, map_sum, map_smul, TensorProduct.tmul_sum,
     TensorProduct.tmul_smul, algebraMap_smul]
 
-/-- A sum `Σᵢⱼ (mᵢ mⱼ) • cᵢⱼ` over an alternating array `c` vanishes: the terms at `(i, j)` and
-`(j, i)` cancel, and the diagonal terms are zero. -/
-private theorem sum_mul_smul_eq_zero_of_alternating {ι S X : Type*} [Fintype ι] [CommSemiring S]
-    [AddCommMonoid X] [Module S X] (m : ι → S) {c : ι → ι → X} (hdiag : ∀ i, c i i = 0)
-    (hswap : ∀ i j, c i j + c j i = 0) : ∑ p : ι × ι, (m p.1 * m p.2) • c p.1 p.2 = 0 := by
-  refine Finset.sum_involution (fun p _ ↦ p.swap) (fun p _ ↦ ?_) (fun p _ hp h ↦ hp ?_)
-    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ Prod.swap_swap _)
-  · rw [Prod.fst_swap, Prod.snd_swap, mul_comm (m p.2), ← smul_add, hswap, smul_zero]
-  · have h12 : p.1 = p.2 := by simpa using (congrArg Prod.fst h).symm
-    rw [h12, hdiag, smul_zero]
-
 /-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`: the products `ι(eᵢ) ι(eⱼ)` differ from the
 coefficients of `q` by an alternating array. -/
 private theorem tensorVector_mul_self (m : n → A) :
@@ -94,9 +84,12 @@ private theorem tensorVector_mul_self (m : n → A) :
     · rw [hdiag, add_zero]
     · rw [add_comm]
       exact hlt h
-  have hzero := sum_mul_smul_eq_zero_of_alternating m (c := fun i j ↦ (1 : A) ⊗ₜ[R] c i j)
-    (fun i ↦ by rw [hdiag, TensorProduct.tmul_zero])
-    (fun i j ↦ by rw [← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero])
+  have hzero : ∑ p : n × n, (m p.1 * m p.2) • ((1 : A) ⊗ₜ[R] c p.1 p.2) = 0 := by
+    rw [Fintype.sum_prod_type]
+    refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ ?_) fun i _ j _ _ ↦ ?_
+    · rw [hdiag, TensorProduct.tmul_zero, smul_zero]
+    · rw [mul_comm (m j), ← smul_add, ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero,
+        smul_zero]
   rw [tensorVector_apply, Finset.sum_mul_sum, ← Finset.sum_product', Finset.univ_product_univ,
     ← sub_eq_zero, ← hzero, baseChangeForm_apply, dotProduct, map_sum]
   simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum]

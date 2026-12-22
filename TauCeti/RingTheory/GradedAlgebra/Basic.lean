@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.Data.ZMod.Defs
 
 /-!
 # Basic results on graded algebras
@@ -53,6 +54,9 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
+* `TauCeti.GradedAlgebra.proj_zero_mul`: in a `ZMod 2`-graded algebra, the even part of `x * y` is
+  `x₀ * y₀ + x₁ * y₁`; `TauCeti.GradedAlgebra.proj_mul_proj_add_of_mul_eq_one` is the case
+  `x * y = 1`.
 * `TauCeti.GradedAlgebra.apply_coe_decompose_mul_of_forall_ne`: for a functional vanishing off
   one degree `d`, pairing with an element of degree `l` only sees the component of degree `i`,
   where `i + l = d`.
@@ -285,6 +289,58 @@ theorem proj_of_mem_ne {i j : ι} {a : A} (ha : a ∈ 𝒜 i) (hij : i ≠ j) :
   rw [_root_.GradedAlgebra.proj_apply, decompose_of_mem_ne 𝒜 ha hij]
 
 end Proj
+
+section ZModTwo
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (𝒜 : ZMod 2 → Submodule R A)
+  [_root_.GradedAlgebra 𝒜]
+
+/-- In a `ZMod 2`-graded algebra, the even part of a product is the sum of the product of the even
+parts and the product of the odd parts. -/
+theorem proj_zero_mul (x y : A) :
+    _root_.GradedAlgebra.proj 𝒜 0 (x * y) =
+      _root_.GradedAlgebra.proj 𝒜 0 x * _root_.GradedAlgebra.proj 𝒜 0 y +
+        _root_.GradedAlgebra.proj 𝒜 1 x * _root_.GradedAlgebra.proj 𝒜 1 y := by
+  have h01 : (0 : ZMod 2) ≠ 1 := by decide
+  induction x using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | add x x' hx hx' =>
+    simp only [add_mul, map_add, hx, hx']
+    abel
+  | @homogeneous i x =>
+    obtain ⟨x, hx⟩ := x
+    induction y using DirectSum.Decomposition.inductionOn 𝒜 with
+    | zero => simp
+    | add y y' hy hy' =>
+      simp only [mul_add, map_add, hy, hy']
+      abel
+    | @homogeneous j y =>
+      obtain ⟨y, hy⟩ := y
+      dsimp only
+      have hxy : x * y ∈ 𝒜 (i + j) := SetLike.mul_mem_graded hx hy
+      obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) i <;>
+        obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) j
+      · rw [add_zero] at hxy
+        rw [proj_of_mem_same hxy, proj_of_mem_same hx, proj_of_mem_same hy,
+          proj_of_mem_ne hx h01, zero_mul, add_zero]
+      · rw [proj_of_mem_ne hxy (by decide), proj_of_mem_ne hx h01, proj_of_mem_ne hy h01.symm,
+          mul_zero, zero_mul, add_zero]
+      · rw [proj_of_mem_ne hxy (by decide), proj_of_mem_ne hx h01.symm, proj_of_mem_ne hy h01,
+          mul_zero, zero_mul, add_zero]
+      · rw [show (1 : ZMod 2) + 1 = 0 from rfl] at hxy
+        rw [proj_of_mem_same hxy, proj_of_mem_same hx, proj_of_mem_same hy,
+          proj_of_mem_ne hx h01.symm, zero_mul, zero_add]
+
+variable {𝒜}
+
+/-- In a `ZMod 2`-graded algebra, the even part of the identity `x * y = 1` is
+`x₀ * y₀ + x₁ * y₁ = 1`. -/
+theorem proj_mul_proj_add_of_mul_eq_one {x y : A} (hxy : x * y = 1) :
+    _root_.GradedAlgebra.proj 𝒜 0 x * _root_.GradedAlgebra.proj 𝒜 0 y +
+      _root_.GradedAlgebra.proj 𝒜 1 x * _root_.GradedAlgebra.proj 𝒜 1 y = 1 := by
+  rw [← proj_zero_mul, hxy, proj_of_mem_same (SetLike.one_mem_graded 𝒜)]
+
+end ZModTwo
 
 section Functional
 

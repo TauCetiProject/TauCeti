@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
-public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.FormEquiv
+public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading

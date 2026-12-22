@@ -35,33 +35,7 @@ namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
-open TauCeti.GradedAlgebra (proj_mem proj_of_mem_same proj_of_mem_ne)
-
-/-- The even part of the identity `x y = 1` is `x₀ y₀ + x₁ y₁ = 1`. -/
-private theorem proj_mul_proj_add_of_mul_eq_one {x y : CliffordAlgebra Q} (hxy : x * y = 1) :
-    GradedAlgebra.proj (evenOdd Q) 0 x * GradedAlgebra.proj (evenOdd Q) 0 y +
-      GradedAlgebra.proj (evenOdd Q) 1 x * GradedAlgebra.proj (evenOdd Q) 1 y = 1 := by
-  set p := GradedAlgebra.proj (evenOdd Q)
-  have hmem (i : ZMod 2) (z : CliffordAlgebra Q) : p i z ∈ evenOdd Q i := proj_mem _ i z
-  have h00 : ((0 : ZMod 2) + 0) = 0 := rfl
-  have h11 : ((1 : ZMod 2) + 1) = 0 := rfl
-  have h01 : ((0 : ZMod 2) + 1) = 1 := rfl
-  have h10 : ((1 : ZMod 2) + 0) = 1 := rfl
-  have hdec (z : CliffordAlgebra Q) : p 0 z + p 1 z = z :=
-    TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) z
-  have hsum : (p 0 x * p 0 y + p 1 x * p 1 y) + (p 0 x * p 1 y + p 1 x * p 0 y) = 1 := by
-    rw [← hxy]
-    conv_rhs => rw [← hdec x, ← hdec y]
-    noncomm_ring
-  have hev : p 0 x * p 0 y + p 1 x * p 1 y ∈ evenOdd Q 0 :=
-    add_mem (h00 ▸ SetLike.GradedMul.mul_mem (hmem 0 _) (hmem 0 _))
-      (h11 ▸ SetLike.GradedMul.mul_mem (hmem 1 _) (hmem 1 _))
-  have hodd : p 0 x * p 1 y + p 1 x * p 0 y ∈ evenOdd Q 1 :=
-    add_mem (h01 ▸ SetLike.GradedMul.mul_mem (hmem 0 _) (hmem 1 _))
-      (h10 ▸ SetLike.GradedMul.mul_mem (hmem 1 _) (hmem 0 _))
-  have h := congrArg (p 0) hsum
-  rwa [map_add, proj_of_mem_same hev, proj_of_mem_ne hodd (by decide), add_zero,
-    proj_of_mem_same (SetLike.one_mem_graded (evenOdd Q))] at h
+open TauCeti.GradedAlgebra (proj_mem proj_mul_proj_add_of_mul_eq_one proj_of_mem_ne)
 
 /-- **Local homogeneity of a Clifford unit is a closed condition.** A unit `x` of the Clifford
 algebra of a form on a projective module is locally homogeneous exactly when every coordinate of
