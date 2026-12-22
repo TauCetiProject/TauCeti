@@ -83,6 +83,10 @@ private theorem atGL_det (g : GL (Fin n) k) :
     rw [of_apply, Matrix.map_apply]
   rw [eval_det_mvPolynomialX, RingHom.map_det, RingHom.mapMatrix_apply, ← h]
 
+private theorem atGL_det_pow (g : GL (Fin n) k) (s : ℕ) :
+    atGL g ((mvPolynomialX (Fin n) (Fin n) A).det ^ s) = algebraMap k A (g.val.det ^ s) := by
+  rw [map_pow, atGL_det, map_pow]
+
 /-- Evaluation at a matrix over `k` commutes with a change of coefficients that fixes `k`. -/
 private theorem atGL_map {A' : Type*} [CommRing A'] [Algebra k A'] (φ : A →+* A')
     (hφ : ∀ c : k, φ (algebraMap k A c) = algebraMap k A' c) (g : GL (Fin n) k)
@@ -106,8 +110,9 @@ private theorem exists_orbit_polynomials {p : ℕ} (hp : p.Prime)
     (Nat.le_sub_one_of_lt (Nat.lt_pow_self hp.one_lt))
   refine ⟨r, fun i ↦ P i * (mvPolynomialX (Fin n) (Fin n) A).det ^ (p ^ r - 1 - d i),
     fun i g ↦ ?_⟩
-  rw [map_mul, map_pow, atGL_det, hP, ← map_pow, mul_right_comm, ← map_mul, ← pow_add,
-    Nat.add_sub_of_le (hr i)]
+  have hdet : g.val.det ^ d i * g.val.det ^ (p ^ r - 1 - d i) = g.val.det ^ (p ^ r - 1) := by
+    rw [← pow_add, Nat.add_sub_of_le (hr i)]
+  rw [map_mul, atGL_det_pow, hP, mul_right_comm, ← map_mul, hdet]
 
 /-- Substituting `g * X` into the orbit polynomial `F` of an element gives `det g ^ s` times the
 polynomial that is obtained by letting `g` act on the coefficients of `F`. -/
@@ -133,7 +138,10 @@ private theorem mvPolynomialMulLeft_orbit [Infinite k] {b : A} {s : ℕ}
       MulSemiringAction.toRingHom_apply]
   have hdet : (GeneralLinearGroup.map (algebraMap k A) g).val.det = algebraMap k A g.val.det := by
     simpa only [val_det_apply] using val_det_map (algebraMap k A) g
-  rw [h1, hF, hdet, map_mul, eval_C, h2, hF]
+  have h3 : atGL h (C ((GeneralLinearGroup.map (algebraMap k A) g).val.det ^ s) *
+      MvPolynomial.map (MulSemiringAction.toRingHom (GL (Fin n) k) A g) F) =
+      algebraMap k A g.val.det ^ s * g • atGL h F := by rw [map_mul, eval_C, hdet, h2]
+  rw [h1, hF, h3, hF]
   simp [smul_mul', smul_smul, det_mul, mul_pow, mul_assoc]
 
 /-- The certificate polynomial `det (h - ∑ t i * T (F i))` of a scalar `h` and a family of
@@ -184,12 +192,11 @@ private theorem map_toRingHom_certificate [Infinite k] {ι : Type*} [Fintype ι]
   refine hV.mul_right_cancel ?_
   rw [certificate, certificate, ← det_mul, mul_comm, ← det_mul]
   congr 1
-  rw [sub_mul, mul_sub, Matrix.smul_mul, Matrix.mul_smul, one_mul, mul_one, Finset.sum_mul,
+  simp only [sub_mul, mul_sub, Matrix.smul_mul, Matrix.mul_smul, one_mul, mul_one, Finset.sum_mul,
     Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.map_mul, ← Matrix.map_mul,
-    hU _ _ (mvPolynomialMulLeft_orbit (hF i) g)]
+  rw [← Matrix.map_mul, ← Matrix.map_mul, hU _ _ (mvPolynomialMulLeft_orbit (hF i) g)]
 
 omit [SMulCommClass (GL (Fin n) k) k A] in
 /-- A relation with invariant coefficients gives a relation between orbit polynomials. -/
@@ -202,10 +209,22 @@ private theorem sum_smul_orbit [Infinite k] {ι : Type*} [Fintype ι] {s : ℕ}
   refine eq_of_eval_algebraMap_eq_on_gl (k := k) fun g ↦ ?_
   have hg := congrArg (g • ·) hbf
   simp only [Finset.smul_sum, smul_mul', hf, hh] at hg
-  rw [map_sum, smul_eval, map_pow, atGL_det, ← map_pow, ← hg, Finset.sum_mul]
+  rw [map_sum, smul_eval, atGL_det_pow, ← hg, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_eval, hF]
   ring
+
+omit [SMulCommClass (GL (Fin n) k) k A] in
+/-- The certificate of a relation `∑ b i * f i = h` with invariant `h` and `f i` has the value `0`
+at `f`. -/
+private theorem eval_certificate_eq_zero [Infinite k] {ι : Type*} [Fintype ι] {q : ℕ} (hq : 0 < q)
+    {F : ι → MvPolynomial (Fin n × Fin n) A} {b f : ι → A} {h : A}
+    (hF : ∀ i, ∀ g : GL (Fin n) k,
+      atGL g (F i) = algebraMap k A (g.val.det ^ (q - 1)) * g • b i)
+    (hf : ∀ (g : GL (Fin n) k) i, g • f i = f i) (hh : ∀ g : GL (Fin n) k, g • h = h)
+    (hbf : ∑ i, b i * f i = h) : eval f (certificate q h F) = 0 := by
+  rw [eval_certificate, sum_smul_orbit hF hf hh hbf, map_smul, ← smul_sub]
+  rw [det_smul, det_one_sub_detTransfer_det_pow hq, mul_zero]
 
 /-- **Extended ideals and invariants of the general linear group.** Let `GL n k` act on
 a commutative `k`-algebra `A`, where `k` is an infinite field of characteristic `p`, and let the
@@ -244,20 +263,20 @@ theorem comap_map_le_radical [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
     exact ⟨⟨_, FixedPoints.mem_subalgebra.mpr hc⟩, Subalgebra.algebraMap_mk _ _⟩
   have hf : eval f' Q = 0 := by
     refine hinj ?_
-    rw [map_eval, hQ, map_zero, show algebraMap B A ∘ f' = fun i ↦ (f i : A) from funext hff',
-      eval_certificate, sum_smul_orbit hF hfix (fun g ↦ smul_algebraMap g h) hbf, map_smul,
-      ← smul_sub, det_smul, det_one_sub_detTransfer_det_pow (pow_pos (Fact.out : p.Prime).pos r),
-      mul_zero]
+    rw [map_eval, hQ, map_zero, show algebraMap B A ∘ f' = fun i ↦ (f i : A) from funext hff']
+    exact eval_certificate_eq_zero (pow_pos (Fact.out : p.Prime).pos r) hF hfix
+      (fun g ↦ smul_algebraMap g h) hbf
   have h0 : eval 0 Q = h ^ Fintype.card (Fin n × Fin n → Fin (p ^ r)) := by
     refine hinj ?_
     rw [map_eval, hQ, map_pow,
       show (algebraMap B A ∘ (0 : Fin m → B)) = 0 from funext fun _ ↦ map_zero _, eval_certificate]
     simp
   refine ⟨Fintype.card (Fin n × Fin n → Fin (p ^ r)), ?_⟩
-  rw [← h0, ← Ideal.Quotient.eq_zero_iff_mem, map_eval, ← map_zero (Ideal.Quotient.mk I), ← hf,
-    map_eval]
-  congr 2
-  exact funext fun i ↦ ((map_zero _).trans (Ideal.Quotient.eq_zero_iff_mem.mpr (hfI i)).symm)
+  have h0f : Ideal.Quotient.mk I (eval 0 Q) = Ideal.Quotient.mk I (eval f' Q) := by
+    rw [map_eval, map_eval]
+    congr 2
+    exact funext fun i ↦ ((map_zero _).trans (Ideal.Quotient.eq_zero_iff_mem.mpr (hfI i)).symm)
+  rw [← h0, ← Ideal.Quotient.eq_zero_iff_mem, h0f, hf, map_zero]
 
 /-- Let `GL n k` act on a commutative `k`-algebra `A`, where `k` is an infinite field of
 characteristic `p`, and let the orbit map of each element be a polynomial in the matrix entries over
@@ -280,10 +299,12 @@ private theorem smul_coeff_charpoly_detTransfer [Infinite k] {p r : ℕ} [Fact p
     g • (detTransfer (p ^ r) F).charpoly.coeff i = (detTransfer (p ^ r) F).charpoly.coeff i := by
   obtain ⟨U, hU⟩ := exists_detTransfer_mul_eq (p := p) (r := r)
     (GeneralLinearGroup.map (algebraMap k A) g)
-  rw [← MulSemiringAction.toRingHom_apply, ← Polynomial.coeff_map, ← charpoly_map,
-    ← detTransfer_map, ← charpoly_units_conj U (detTransfer (p ^ r) F),
-    ← hU _ _ (mvPolynomialMulLeft_orbit hF g), mul_assoc, ← coe_units_inv, U.mul_inv,
-    mul_one]
+  have hconj : (detTransfer (p ^ r) F).map (MulSemiringAction.toRingHom (GL (Fin n) k) A g) =
+      U.val * detTransfer (p ^ r) F * U.val⁻¹ := by
+    rw [← hU _ _ (mvPolynomialMulLeft_orbit hF g),
+      mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).mp U.isUnit), detTransfer_map]
+  rw [← MulSemiringAction.toRingHom_apply, ← Polynomial.coeff_map, ← charpoly_map, hconj,
+    charpoly_units_conj]
 
 omit [SMulCommClass (GL (Fin n) k) k A] in
 /-- If `a` is invariant modulo `J`, then the transfer of its orbit polynomial is modulo `J` the
@@ -299,9 +320,35 @@ private theorem detTransfer_map_mk [Infinite k] {q s : ℕ} {F : MvPolynomial (F
   refine eq_of_eval_algebraMap_eq_on_gl (k := k) fun g ↦ ?_
   have hg : Ideal.Quotient.mk J (g • a) = Ideal.Quotient.mk J a :=
     (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr (ha g)
-  rw [smul_eval, atGL_map _ (Ideal.Quotient.mk_algebraMap k J), hF, map_mul, hg,
-    Ideal.Quotient.mk_algebraMap, atGL_map _ (fun c ↦ by rw [Algebra.algebraMap_self_apply]),
-    map_pow (atGL g), atGL_det, Algebra.algebraMap_self_apply, mul_comm]
+  have hl : atGL g (MvPolynomial.map (Ideal.Quotient.mk J) F) =
+      algebraMap k (A ⧸ J) (g.val.det ^ s) * Ideal.Quotient.mk J a := by
+    rw [atGL_map _ (Ideal.Quotient.mk_algebraMap k J), hF, map_mul, hg,
+      Ideal.Quotient.mk_algebraMap]
+  have hr : atGL g (Ideal.Quotient.mk J a • MvPolynomial.map (algebraMap k (A ⧸ J))
+      ((mvPolynomialX (Fin n) (Fin n) k).det ^ s)) =
+      Ideal.Quotient.mk J a * algebraMap k (A ⧸ J) (g.val.det ^ s) := by
+    rw [smul_eval, atGL_map _ (fun c ↦ by rw [Algebra.algebraMap_self_apply]), atGL_det_pow,
+      Algebra.algebraMap_self_apply]
+  rw [hl, hr, mul_comm]
+
+omit [SMulCommClass (GL (Fin n) k) k A] in
+/-- If `a` is invariant modulo `J`, then the characteristic coefficients of the transfer of its
+orbit polynomial are modulo `J` multiples of powers of `a`. The factors are the characteristic
+coefficients of the transfer of a determinant power over `k`. -/
+private theorem mk_coeff_charpoly_detTransfer [Infinite k] {q s : ℕ}
+    {F : MvPolynomial (Fin n × Fin n) A} {J : Ideal A} {a : A}
+    (hF : ∀ g : GL (Fin n) k, atGL g F = algebraMap k A (g.val.det ^ s) * g • a)
+    (ha : ∀ g : GL (Fin n) k, g • a - a ∈ J) {P : Polynomial k}
+    (hP : P = (detTransfer q ((mvPolynomialX (Fin n) (Fin n) k).det ^ s)).charpoly) (i : ℕ) :
+    Ideal.Quotient.mk J ((detTransfer q F).charpoly.coeff i) =
+      algebraMap k (A ⧸ J) (P.coeff i) * Ideal.Quotient.mk J a ^ (P.natDegree - i) := by
+  nontriviality A ⧸ J
+  have hdeg : (P.map (algebraMap k (A ⧸ J))).natDegree = P.natDegree :=
+    (hP ▸ charpoly_monic _ : P.Monic).natDegree_map _
+  have hscale : (detTransfer q F).charpoly.map (Ideal.Quotient.mk J) =
+      (P.map (algebraMap k (A ⧸ J))).scaleRoots (Ideal.Quotient.mk J a) := by
+    rw [← charpoly_map, detTransfer_map_mk hF ha, charpoly_smul_eq_scaleRoots, charpoly_map, hP]
+  rw [← Polynomial.coeff_map, hscale, Polynomial.coeff_scaleRoots, Polynomial.coeff_map, hdeg]
 
 /-- The transfer `T` of a power of the determinant with `det (1 - T) = 0` has a nonzero
 characteristic coefficient below the leading one. -/
@@ -337,13 +384,11 @@ theorem exists_pow_sub_mem [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
     (P.coeff i)⁻¹ • (detTransfer (p ^ r) (F ())).charpoly.coeff i,
     FixedPoints.mem_subalgebra.mpr fun g ↦ ?_, ?_⟩
   · rw [smul_comm, smul_coeff_charpoly_detTransfer (hF ()) g i]
-  · rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem]
-    nontriviality A ⧸ J
-    rw [Algebra.smul_def, map_mul, Ideal.Quotient.mk_algebraMap, ← Polynomial.coeff_map,
-      ← charpoly_map, detTransfer_map_mk (hF ()) ha, charpoly_smul_eq_scaleRoots,
-      Polynomial.coeff_scaleRoots, charpoly_map, ← hP, Polynomial.coeff_map,
-      (charpoly_monic _).natDegree_map, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hc, map_one,
-      one_mul, map_pow (Ideal.Quotient.mk J)]
+  · have hinv : algebraMap k (A ⧸ J) (P.coeff i)⁻¹ * algebraMap k (A ⧸ J) (P.coeff i) = 1 := by
+      rw [← map_mul, inv_mul_cancel₀ hc, map_one]
+    rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, Algebra.smul_def, map_mul,
+      Ideal.Quotient.mk_algebraMap, mk_coeff_charpoly_detTransfer (hF ()) ha hP]
+    rw [← mul_assoc, hinv, one_mul, map_pow]
 
 /-- **Invariants separate stable ideals.** Let `GL n k` act on a commutative `k`-algebra `A`, where
 `k` is an infinite field of characteristic `p`, and let the orbit map of each element be a

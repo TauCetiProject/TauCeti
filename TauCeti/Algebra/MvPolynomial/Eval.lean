@@ -116,27 +116,30 @@ namespace MvPolynomial
 
 variable {σ : Type*}
 
-/-- Let `S` be an algebra over `R` and let `f : S → R` be `R`-linear. The polynomial that is
+/-- Let `S` and `T` be algebras over `R` and let `f : S → T` be `R`-linear. The polynomial that is
 obtained from `p` by applying `f` to each coefficient has the value `f (p x)` at each point `x`
 over `R`. -/
-theorem eval_map_linearMap {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-    (f : S →ₗ[R] R) (p : MvPolynomial σ S) (x : σ → R) :
-    eval x (AddMonoidAlgebra.map f.toAddMonoidHom p : MvPolynomial σ R) =
+theorem eval_map_linearMap {R S T : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [CommSemiring T] [Algebra R T] (f : S →ₗ[R] T) (p : MvPolynomial σ S) (x : σ → R) :
+    eval (algebraMap R T ∘ x) (AddMonoidAlgebra.map f.toAddMonoidHom p : MvPolynomial σ T) =
       f (eval (algebraMap R S ∘ x) p) := by
   induction p using MvPolynomial.induction_on' with
   | monomial d a =>
-    rw [← single_eq_monomial, AddMonoidAlgebra.map_single, single_eq_monomial, single_eq_monomial,
-      eval_monomial, eval_monomial]
-    simp only [Finsupp.prod, Function.comp_apply, ← map_pow, ← map_prod]
-    rw [mul_comm a, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm,
-      LinearMap.toAddMonoidHom_coe]
-  | add p q hp hq => rw [AddMonoidAlgebra.map_add, map_add, hp, hq, map_add, map_add]
+    have hmap : (AddMonoidAlgebra.map f.toAddMonoidHom (monomial d a) : MvPolynomial σ T) =
+        monomial d (f a) := by
+      simp only [monomial, AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.map_single,
+        LinearMap.toAddMonoidHom_coe]
+    simp only [hmap, eval_monomial, Finsupp.prod, Function.comp_apply, ← map_pow, ← map_prod]
+    rw [mul_comm, mul_comm a, ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+  | add p q hp hq => simp only [AddMonoidAlgebra.map_add, map_add, hp, hq]
 
 /-- A base-linear image of a polynomial evaluation at base points is again polynomial. -/
 theorem exists_eval_eq_linearMap {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
     (f : S →ₗ[R] R) (p : MvPolynomial σ S) :
     ∃ q : MvPolynomial σ R, ∀ x : σ → R, eval x q = f (eval (algebraMap R S ∘ x) p) :=
-  ⟨_, eval_map_linearMap f p⟩
+  ⟨AddMonoidAlgebra.map f.toAddMonoidHom p, fun x ↦ by
+    simpa only [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] using
+      eval_map_linearMap f p x⟩
 
 /-- Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target:
 it is evaluation along `Int.castRingHom`. -/
