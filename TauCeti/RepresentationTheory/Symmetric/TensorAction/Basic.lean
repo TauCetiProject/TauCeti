@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 
 /-!
@@ -41,7 +42,7 @@ The construction reuses `PiTensorProduct.reindex`; the convention is
 * `Matrix.piTensorProductMap_tensorPowerBasis` and
   `Matrix.toMatrix_piTensorProductMap_tensorPowerBasis`: in the monomial basis, a matrix `A` acting
   in every tensor factor has the Kronecker power `Matrix.kroneckerPower (Fin d) A` as its matrix.
-* `PiTensorProduct.toMatrix_reindexRepresentation`: in the basis of tensor products of basis
+* `Module.Basis.toMatrix_reindexRepresentation`: in the basis of tensor products of basis
   vectors, a permutation of the tensor factors has a factor-permutation matrix
   `Matrix.permMatrixHom` as its matrix.
 * `TauCeti.toMatrix_permTensorAction`: in the monomial basis, a permutation of the tensor factors
@@ -136,21 +137,21 @@ theorem map_reindex_range_reindexRepresentation_asAlgebraHom {κ : Type*} (e : �
 /-- **The matrix of a factor permutation.** For a basis `b` of `M` indexed by `κ`, a permutation
 `σ` of the factors of the `ι`-indexed tensor power of `M` has the matrix
 `Matrix.permMatrixHom (Equiv.piCongrLeft' _ σ)` in the basis of tensor products of vectors of `b`:
-the entry at `(i, j)` is `1` exactly when `i = j ∘ σ⁻¹`. -/
-theorem toMatrix_reindexRepresentation {R : Type u} {M : Type v} {ι : Type w} {κ : Type*}
-    [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι] [Fintype κ]
-    [DecidableEq κ] (b : Module.Basis κ R M) (σ : Equiv.Perm ι) :
+the entry at `(i, j)` is `1` when `i = j ∘ σ⁻¹`, and `0` otherwise. -/
+theorem _root_.Module.Basis.toMatrix_reindexRepresentation {R : Type u} {M : Type v} {ι : Type w}
+    {κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (b : Module.Basis κ R M) (σ : Equiv.Perm ι) :
     LinearMap.toMatrix (Basis.piTensorProduct fun _ : ι ↦ b) (Basis.piTensorProduct fun _ : ι ↦ b)
         (reindexRepresentation R M ι σ) =
       Matrix.permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ κ) σ) := by
-  ext i j
-  have key : (∀ x, i x = j (σ.symm x)) ↔ ∀ x, j x = i (σ x) :=
-    ⟨fun h x ↦ by simp [h], fun h x ↦ by simp [h]⟩
-  have h : reindexRepresentation R M ι σ (Basis.piTensorProduct (fun _ : ι ↦ b) j) =
-      Basis.piTensorProduct (fun _ : ι ↦ b) fun x ↦ j (σ.symm x) := by
-    simp [Basis.piTensorProduct_apply]
-  rw [LinearMap.toMatrix_apply, h, Module.Basis.repr_self, Finsupp.single_apply]
-  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, funext_iff, eq_comm, key]
+  let B := Basis.piTensorProduct fun _ : ι ↦ b
+  have h : reindexRepresentation R M ι σ =
+      (B.equiv B (Equiv.piCongrLeft' (fun _ ↦ κ) σ)).toLinearMap := by
+    refine B.ext fun j ↦ ?_
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+    simp [B, Basis.piTensorProduct_apply]
+  rw [h]
+  exact Module.Basis.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm B B _
 
 end PiTensorProduct
 
@@ -307,13 +308,13 @@ theorem permTensorAction_tensorPowerBasis (σ : Equiv.Perm (Fin d)) (f : Fin d �
 /-- **The matrix of a factor permutation in the monomial basis.** In the basis
 `TauCeti.tensorPowerBasis`, the permutation `σ` of the tensor factors of `(Rⁿ)^{⊗d}` has the
 factor-permutation matrix `Matrix.permMatrixHom (Equiv.piCongrLeft' _ σ)` as its matrix: the entry
-at `(i, j)` is `1` exactly when `i = j ∘ σ⁻¹`. -/
+at `(i, j)` is `1` when `i = j ∘ σ⁻¹`, and `0` otherwise. -/
 theorem toMatrix_permTensorAction (σ : Equiv.Perm (Fin d)) :
     LinearMap.toMatrix (tensorPowerBasis R n d) (tensorPowerBasis R n d)
         (permTensorAction R n d σ) =
       Matrix.permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ) := by
   rw [permTensorAction_def, tensorPowerBasis_def]
-  exact PiTensorProduct.toMatrix_reindexRepresentation _ σ
+  exact Module.Basis.toMatrix_reindexRepresentation _ σ
 
 /-- A group-algebra basis element acts on a monomial basis vector by precomposition and
 scaling. -/
