@@ -83,16 +83,8 @@ private noncomputable def tmulHom {M : Type u} [AddCommMonoid M] [Module k M]
 
 private theorem tmulHom_apply {M : Type u} [AddCommMonoid M] [Module k M]
     (N : Subcomodule k H H) (q : M) (n : N) : tmulHom N q n = q ⊗ₜ[k] (n : H) := by
-  rw [tmulHom, Comodule.Hom.cofreeLift_apply, ← LinearMap.toSpanSingleton_comp,
-    LinearMap.rTensor_comp_apply, LinearMap.rTensor_comp_apply,
-    Subcomodule.subtype_rTensor_coact, Comodule.instSelf_coact, Coalgebra.rTensor_counit_comul,
-    LinearMap.rTensor_tmul, LinearMap.toSpanSingleton_apply, one_smul]
-
-private theorem cofreeCounit_comp_tmulHom {M : Type u} [AddCommMonoid M] [Module k M]
-    (N : Subcomodule k H H) (q : M) :
-    Comodule.cofreeCounit k H M ∘ₗ (tmulHom N q).toLinearMap =
-      ((Coalgebra.counit (R := k) (A := H)).comp (SMulMemClass.subtype N)).smulRight q :=
-  Comodule.Hom.cofreeCounit_comp_cofreeLift _
+  simp [tmulHom, Comodule.Hom.cofreeLift_apply, ← LinearMap.toSpanSingleton_comp,
+    LinearMap.rTensor_comp_apply, Comodule.instSelf_coact, Coalgebra.rTensor_counit_comul]
 
 omit [Module.Flat k H] in
 /-- Scalar extension of `n ↦ ε(n) q` is counit evaluation followed by `a ↦ a ⊗ q`. -/
@@ -104,10 +96,7 @@ private theorem baseChange_smulRight_counit (A : Type u) [CommSemiring A] [Algeb
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, map_add, hx, hy, add_smul]
   | tmul a n =>
-    rw [LinearMap.baseChange_tmul, counitEvaluation_tmul, LinearMap.smulRight_apply,
-      TensorProduct.tmul_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul',
-      smul_eq_mul, mul_one, Algebra.smul_def, mul_comm]
-    rfl
+    simp [counitEvaluation_tmul, TensorProduct.smul_tmul', Algebra.smul_def, Algebra.commutes]
 
 omit [Module.Flat k H] in
 /-- The component of a tensor automorphism on `M` is determined by its component on `K` when
@@ -151,7 +140,7 @@ private theorem cofreeCounit_scalarExtensionComponent_tmulHom (A : Type u) [Comm
       ((Coalgebra.counit (R := k) (A := H)).comp (SMulMemClass.subtype N.val)).smulRight q := by
     ext n
     rw [LinearMap.comp_apply, LinearMap.comp_apply, SMulMemClass.subtype_apply, hι_apply]
-    exact LinearMap.congr_fun (cofreeCounit_comp_tmulHom N.val q) n
+    exact LinearMap.congr_fun (Comodule.Hom.cofreeCounit_comp_cofreeLift _) n
   have h1 : ((1 : A) ⊗ₜ[k] (⟨tmulHom N.val q n, hq n⟩ : K)) =
       ι.hom.toLinearMap.baseChange A ((1 : A) ⊗ₜ[k] n) := by
     rw [LinearMap.baseChange_tmul]
@@ -239,11 +228,12 @@ private theorem cofreeCounit_comp_scalarExtensionComponent_tmulSpan (A : Type u)
           (cofreeCounit_scalarExtensionComponent_tmulHom A θ N _ q
             (tmulHom_mem_tmulSpan N.val q) n).symm)
   · intro hy
-    rw [show (⟨0, hy⟩ : tmulSpan M N.val) = 0 from rfl, TensorProduct.tmul_zero, map_zero,
-      map_zero, map_zero, map_zero]
+    rw [show (⟨0, hy⟩ : tmulSpan M N.val) = 0 from Subtype.ext (ZeroMemClass.coe_zero _).symm,
+      TensorProduct.tmul_zero, map_zero, map_zero, map_zero, map_zero]
   · intro x z hx hz ihx ihz hy
     rw [show (⟨x + z, hy⟩ : tmulSpan M N.val) =
-        ⟨x, mem_tmulSpan_iff.mpr hx⟩ + ⟨z, mem_tmulSpan_iff.mpr hz⟩ from rfl,
+        ⟨x, mem_tmulSpan_iff.mpr hx⟩ + ⟨z, mem_tmulSpan_iff.mpr hz⟩ from
+          Subtype.ext (AddMemClass.coe_add (tmulSpan M N.val) ⟨x, _⟩ ⟨z, _⟩).symm,
       TensorProduct.tmul_add, map_add, map_add, map_add, map_add, ihx, ihz]
 
 /-- **A tensor automorphism is determined by its local functionals.** Over a noetherian ring and

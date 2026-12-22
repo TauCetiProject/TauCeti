@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.LocalFunctional
+import TauCeti.Algebra.Coalgebra.Comodule.Regular
 
 /-!
 # The unit law for Tannakian local functionals

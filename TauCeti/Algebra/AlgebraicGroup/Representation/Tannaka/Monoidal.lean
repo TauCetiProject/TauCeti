@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Monoidal
 import TauCeti.CategoryTheory.EqToHom
 
@@ -22,16 +22,16 @@ FGComoduleCat R H ⥤ SemimoduleCat A,    M ↦ A ⊗[R] M.
 
 Every `A`-valued point of `H` already acts naturally on this functor. This file proves that
 the action preserves the tensor product and tensor unit, and therefore packages it as an
-automorphism of the corresponding bundled lax monoidal functor. Over a principal ideal domain,
-when `H` is free as an `R`-module, this map from points to tensor automorphisms is injective.
+automorphism of the corresponding bundled lax monoidal functor.
 
 Assembling an automorphism of scalar extension from a natural family of linear automorphisms is
 `TauCeti.FGComoduleCat.autOfComponents`, which needs only the coalgebra structure; adding the
 tensor comparison upgrades it to a tensor automorphism here; the tensor-unit comparison follows.
 
-This is the faithful direction of the tensor-automorphism formulation of Tannakian
-reconstruction. The converse, recovering a point from every tensor automorphism, remains a
-separate theorem.
+This is the point-to-automorphism direction of the tensor-automorphism formulation of Tannakian
+reconstruction. For a Hopf algebra that is flat over a noetherian ring, this map is bijective by
+`TauCeti.Tannaka.fgPointTensorIsoHom_bijective` in
+`TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence`.
 
 ## Main declarations
 
