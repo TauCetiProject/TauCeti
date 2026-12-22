@@ -14,6 +14,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -81,29 +82,31 @@ theorem isPermutationPolynomial_X_pow_iff {k : ℕ} (hk : 1 ≤ k) :
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective]
   simp only [eval_pow, eval_X]
   constructor
-  · -- A prime `p` dividing `k` and `q - 1` gives a unit `u ≠ 1` with `u ^ k = 1`.
+  · -- Injectivity on `K` restricts to the units, so the `k`-th power map of `Kˣ` is onto.
     intro h
-    by_contra hc
-    obtain ⟨p, hp, hpk, hpq⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
-    have := Fact.mk hp
-    obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card' (G := Kˣ) p (hcard ▸ hpq)
-    have h1 : (u : K) ^ k = 1 ^ k := by
-      rw [one_pow, ← Units.val_pow_eq_pow_val, orderOf_dvd_iff_pow_eq_one.mp (hu ▸ hpk),
-        Units.val_one]
-    have := h h1
-    rw [← Units.val_one, Units.val_inj] at this
-    rw [this, orderOf_one] at hu
-    exact hp.one_lt.ne hu
+    have hinj : Function.Injective (powMonoidHom k : Kˣ →* Kˣ) := fun u v huv ↦ by
+      refine Units.val_injective (h ?_)
+      simpa only [powMonoidHom_apply, Units.val_pow_eq_pow_val] using congrArg Units.val huv
+    rw [← hcard]
+    exact ((TauCeti.powMonoidHom_range_eq_top_iff_coprime (G := Kˣ)).1
+      (MonoidHom.range_eq_top.2 (Finite.injective_iff_surjective.1 hinj))).symm
   · intro hc
     exact (TauCeti.pow_left_bijective_of_coprime (Nat.ne_of_gt hk) hc.symm).injective
 
+omit [Finite K] in
 /-- **A family of permutation polynomials through `X ^ s`.** If `r ≥ 1` is coprime to `q - 1`,
 `s` divides `q - 1` and `g(X ^ s)` has no nonzero root in `𝔽_q`, then
-`X ^ r g(X ^ s) ^ ((q - 1) / s)` is a permutation polynomial of `𝔽_q`. -/
+`X ^ r g(X ^ s) ^ ((q - 1) / s)` is a permutation polynomial of `𝔽_q`. For an infinite field,
+where `Nat.card K = 0`, the hypotheses force `r = 1` and the polynomial is `X`. -/
 theorem isPermutationPolynomial_X_pow_mul_comp_pow {r s : ℕ} (hr : 0 < r)
     (hrq : Nat.Coprime r (Nat.card K - 1)) (hs : s ∣ Nat.card K - 1) {g : K[X]}
     (hg : ∀ c : K, c ≠ 0 → (g.comp (X ^ s)).eval c ≠ 0) :
     IsPermutationPolynomial (X ^ r * (g.comp (X ^ s)) ^ ((Nat.card K - 1) / s)) := by
+  cases finite_or_infinite K
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, zero_tsub, Nat.coprime_zero_right] at hrq
+    rw [Nat.card_eq_zero_of_infinite, zero_tsub, Nat.zero_div, pow_zero, mul_one, hrq, pow_one]
+    exact isPermutationPolynomial_X
   have := Fintype.ofFinite K
   have hpow := (TauCeti.pow_left_bijective_of_coprime hr.ne' hrq.symm).injective
   set m := (Nat.card K - 1) / s
@@ -310,10 +313,18 @@ private theorem exists_pow_eq_one_ne {F : Type*} [Field F] {r : ℕ} {ζ : F}
     rw [mul_one, ← sq, h]
   · exact ⟨ζ, hζ.pow_eq_one, h1, hv⟩
 
+omit [Finite K] in
 /-- If `u ^ (q + 1) = a` in an extension `L` of `K = 𝔽_q`, then `u + a / u` lies in `K`. -/
 private theorem exists_algebraMap_eq_add_div {L : Type*} [Field L] [Algebra K L]
-    {a : K} {u : L} (hu : u ≠ 0) (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
+    {a : K} {u : L} (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
     ∃ b : K, algebraMap K L b = u + algebraMap K L a / u := by
+  cases finite_or_infinite K
+  swap
+  · -- For infinite `K`, `Nat.card K = 0` and the hypothesis says `u = a`.
+    rw [Nat.card_eq_zero_of_infinite, zero_add, pow_one] at hua
+    exact ⟨a + a / a, by rw [map_add, map_div₀, hua]⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · exact ⟨0, by simp⟩
   have := Fintype.ofFinite K
   have hq : u ^ Fintype.card K = algebraMap K L a / u := by
     rw [eq_div_iff hu, ← pow_succ, ← hua, Nat.card_eq_fintype_card]
@@ -325,16 +336,15 @@ private theorem exists_algebraMap_eq_add_div {L : Type*} [Field L] [Algebra K L]
     rw [← h1, div_div_cancel₀ ha0, add_comm]
   exact (TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap _).mp key
 
-/-- `q ^ 2 - 1 = (q + 1) (q - 1)` for the cardinality `q` of a finite field. -/
+omit [Field K] [Finite K] in
+/-- `q ^ 2 - 1 = (q + 1) (q - 1)` for the cardinality `q` of `K`, by Mathlib's `Nat.sq_sub_sq`. -/
 private theorem natCard_sq_sub_one :
     Nat.card K ^ 2 - 1 = (Nat.card K + 1) * (Nat.card K - 1) := by
-  have hq : 1 ≤ Nat.card K := Finite.one_lt_card.le
-  have hq2 : 1 ≤ Nat.card K ^ 2 := Nat.one_le_pow _ _ hq
-  zify [hq, hq2]
-  ring
+  simpa using Nat.sq_sub_sq (Nat.card K) 1
 
-/-- The `⇐` direction of the Dickson criterion. -/
-private theorem injective_dickson_of_coprime {k : ℕ} {a : K} (ha : a ≠ 0)
+/-- The `⇐` direction of the Dickson criterion. It holds for `a = 0` as well, where the
+Dickson polynomial is `X ^ k`. -/
+private theorem injective_dickson_of_coprime {k : ℕ} {a : K}
     (hc : Nat.Coprime k (Nat.card K ^ 2 - 1)) :
     Function.Injective fun c : K ↦ (dickson 1 a k).eval c := by
   have := Fact.mk (CharP.char_is_prime K (ringChar K))
@@ -348,6 +358,15 @@ private theorem injective_dickson_of_coprime {k : ℕ} {a : K} (ha : a ≠ 0)
     have : 1 < (Nat.card K + 1) * (Nat.card K - 1) :=
       lt_of_lt_of_le (by omega) (Nat.mul_le_mul_right _ (by omega : 2 ≤ Nat.card K + 1))
     omega
+  rcases eq_or_ne a 0 with rfl | ha
+  · -- For `a = 0` the values are `k`-th powers, and `k` is prime to `q - 1`.
+    intro b c hbc
+    have hc' := hc.coprime_dvd_right (natCard_sq_sub_one (K := K) ▸ dvd_mul_left _ _)
+    have h := hbc
+    dsimp only at h
+    rw [← add_zero b, ← add_zero c, dickson_one_eval_add (mul_zero b),
+      dickson_one_eval_add (mul_zero c), zero_pow (Nat.ne_of_gt hk), add_zero, add_zero] at h
+    exact (TauCeti.pow_left_bijective_of_coprime (Nat.ne_of_gt hk) hc'.symm).injective h
   have hpow := (TauCeti.pow_left_bijective_of_coprime (G₀ := L) (Nat.ne_of_gt hk)
     (hcL ▸ hc.symm)).injective
   intro b c hbc
@@ -397,8 +416,8 @@ private theorem not_injective_dickson_of_dvd_card_add_one {k r : ℕ} (hr3 : 3 �
   have hβq : β ^ (Nat.card K + 1) = 1 := by
     obtain ⟨m, hm⟩ := hrq
     rw [hm, pow_mul, hβr, one_pow]
-  obtain ⟨b, hb⟩ := exists_algebraMap_eq_add_div hγ0 hγA
-  obtain ⟨c, hc⟩ := exists_algebraMap_eq_add_div (mul_ne_zero hβ0 hγ0)
+  obtain ⟨b, hb⟩ := exists_algebraMap_eq_add_div hγA
+  obtain ⟨c, hc⟩ := exists_algebraMap_eq_add_div (u := β * γ)
     (by rw [mul_pow, hβq, one_mul, hγA])
   obtain ⟨h1, h2⟩ := dickson_eval_add_div_mul hγ0 hβ0 hβk hβ1 hβA
   refine h2 (hb ▸ hc ▸ congrArg (algebraMap K L) (hinj ?_))
@@ -427,7 +446,7 @@ private theorem not_injective_dickson_of_dvd_card_sub_one {k r : ℕ} (hr3 : 3 �
 theorem isPermutationPolynomial_dickson_iff (k : ℕ) {a : K} (ha : a ≠ 0) :
     IsPermutationPolynomial (dickson 1 a k) ↔ Nat.Coprime k (Nat.card K ^ 2 - 1) := by
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective]
-  refine ⟨fun hinj ↦ ?_, injective_dickson_of_coprime ha⟩
+  refine ⟨fun hinj ↦ ?_, injective_dickson_of_coprime⟩
   by_contra hc
   obtain ⟨r, hr, hrk, hrq⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
   have hq : 1 < Nat.card K := Finite.one_lt_card
