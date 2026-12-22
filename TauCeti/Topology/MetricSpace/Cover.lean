@@ -12,7 +12,7 @@ import TauCeti.Basic.Rel.Separated
 # Existence of maximal separated covers
 
 This file proves, via `SetRel.IsSeparated.exists_le_maximal` and
-`SetRel.IsCover.of_maximal_isSeparated`, that every subset `s` of a pseudo-emetric space admits an
+`Metric.IsCover.of_maximal_isSeparated`, that every subset `s` of a pseudo-emetric space admits an
 `ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`. This is the standard maximal
 separated net ingredient used to construct dyadic systems on spaces of homogeneous type
 (Christ 1990, Theorem 11; Hytönen–Kairema 2012, Theorem 2.2).
@@ -45,7 +45,8 @@ theorem exists_isSeparated_isCover (ε : ℝ≥0) (s : Set X) :
   obtain ⟨N, -, hmax⟩ :=
     (SetRel.IsSeparated.empty (R := {(x, y) : X × X | edist x y ≤ ε})).exists_le_maximal
       (Set.empty_subset s)
-  exact ⟨N, hmax.prop.1, Metric.isSeparated_iff_setRelIsSeparated.mpr hmax.prop.2,
-    SetRel.IsCover.of_maximal_isSeparated hmax⟩
+  have hmax' : Maximal (fun N ↦ N ⊆ s ∧ Metric.IsSeparated ε N) N := by
+    simpa only [Metric.isSeparated_iff_setRelIsSeparated] using hmax
+  exact ⟨N, hmax'.prop.1, hmax'.prop.2, Metric.IsCover.of_maximal_isSeparated hmax'⟩
 
 end TauCeti.Metric
