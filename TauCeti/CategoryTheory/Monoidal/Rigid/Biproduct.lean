@@ -29,26 +29,28 @@ finite biproducts of copies of the unit, are dualizable.
 
 In the other direction, the right dual of a binary biproduct is the biproduct of the right duals,
 `(X ⊞ Y)ᘁ ≅ Xᘁ ⊞ Yᘁ`: the projections of `(X ⊞ Y)ᘁ` are the mates of the inclusions of `X ⊞ Y`,
-and its inclusions are the mates of the projections. The same mates make the right dual of a
-finite biproduct `⨁ X` a biproduct of the right duals of the summands, with no biproduct of
-these duals assumed to exist.
+and its inclusions are the mates of the projections. The same mates make the right dual of the
+point of any finite limit bicone over `X` a biproduct of the right duals of the summands, with no
+biproduct of these duals assumed to exist.
 
 ## Main declarations
 
 * `TauCeti.ExactPairing.biproduct`: the exact pairing between `⨁ X` and `⨁ Y` induced by exact
   pairings between `X i` and `Y i`;
-* `TauCeti.ExactPairing.ofIsBilimit`: the same pairing between the points of any limit bicones
-  over `X` and `Y`, with `TauCeti.ExactPairing.ofIsBilimit_coevaluation` and
-  `TauCeti.ExactPairing.ofIsBilimit_evaluation` giving the same formulas in terms of their
-  inclusions and projections;
+* `CategoryTheory.Limits.Bicone.IsBilimit.exactPairing`: the same pairing between the points of
+  any limit bicones over `X` and `Y`, with
+  `CategoryTheory.Limits.Bicone.IsBilimit.exactPairing_coevaluation` and
+  `CategoryTheory.Limits.Bicone.IsBilimit.exactPairing_evaluation` giving the same formulas in
+  terms of their inclusions and projections;
 * `TauCeti.ExactPairing.biproduct_ι_tensorHom_biproduct_ι_evaluation` and
   `TauCeti.ExactPairing.coevaluation_biproduct_π_tensorHom_biproduct_π`, with their `_of_ne`
   variants: the evaluation and coevaluation are, componentwise, those of the summands on the
   diagonal and zero off it;
 * `TauCeti.rightDualBiprodIso`: the right dual of a binary biproduct is the biproduct of the right
   duals;
-* `TauCeti.rightDualBicone`, `TauCeti.isBilimitRightDualBicone`: the right dual of a finite
-  biproduct is a biproduct of the right duals of the summands.
+* `CategoryTheory.Limits.Bicone.rightDual`, `CategoryTheory.Limits.Bicone.IsBilimit.rightDual`:
+  the right dual of the point of a finite limit bicone is a biproduct of the right duals of the
+  summands.
 -/
 
 public section
@@ -120,39 +122,49 @@ end BinaryBiproduct
 
 section RightDualBicone
 
-variable [Preadditive C] [MonoidalPreadditive C] {ι : Type w} (X : ι → C)
-  [HasBiproduct X] [∀ i, HasRightDual (X i)] [HasRightDual (⨁ X)]
+variable [Preadditive C] [MonoidalPreadditive C] {ι : Type w} {X : ι → C}
+  [∀ i, HasRightDual (X i)]
 
-/-- The right dual of a finite biproduct as a bicone over the right duals of the summands: its
-projections are the mates of the inclusions of `⨁ X`, and its inclusions are the mates of the
-projections. -/
-@[expose] noncomputable def rightDualBicone : Bicone fun i ↦ (X i)ᘁ where
-  pt := (⨁ X)ᘁ
-  π i := (biproduct.ι X i)ᘁ
-  ι i := (biproduct.π X i)ᘁ
+/-- The right dual of the point of a bicone over `X` as a bicone over the right duals of the
+summands: its projections are the mates of the inclusions of `c`, and its inclusions are the mates
+of the projections. -/
+@[expose] noncomputable def _root_.CategoryTheory.Limits.Bicone.rightDual (c : Bicone X)
+    [HasRightDual c.pt] : Bicone fun i ↦ (X i)ᘁ where
+  pt := c.ptᘁ
+  π i := (c.ι i)ᘁ
+  ι i := (c.π i)ᘁ
   ι_π i j := by
     rw [← comp_rightAdjointMate]
     obtain rfl | h := eq_or_ne i j
     · simp
-    · rw [biproduct.ι_π_ne _ h.symm, rightAdjointMate_zero]
+    · rw [bicone_ι_π_ne _ h.symm, rightAdjointMate_zero]
       simp [h]
 
-/-- The point of `rightDualBicone X` is the right dual of `⨁ X`. -/
-@[simp] theorem rightDualBicone_pt : (rightDualBicone X).pt = (⨁ X)ᘁ := (rfl)
+variable (c : Bicone X) [HasRightDual c.pt]
 
-/-- The projections of `rightDualBicone X` are the mates of the inclusions of `⨁ X`. -/
-@[simp] theorem rightDualBicone_π (i : ι) : (rightDualBicone X).π i = (biproduct.ι X i)ᘁ := (rfl)
+/-- The point of `c.rightDual` is the right dual of the point of `c`. -/
+@[simp] theorem _root_.CategoryTheory.Limits.Bicone.rightDual_pt : c.rightDual.pt = c.ptᘁ := (rfl)
 
-/-- The inclusions of `rightDualBicone X` are the mates of the projections of `⨁ X`. -/
-@[simp] theorem rightDualBicone_ι (i : ι) : (rightDualBicone X).ι i = (biproduct.π X i)ᘁ := (rfl)
+/-- The projections of `c.rightDual` are the mates of the inclusions of `c`. -/
+@[simp] theorem _root_.CategoryTheory.Limits.Bicone.rightDual_π (i : ι) :
+    c.rightDual.π i = (c.ι i)ᘁ := (rfl)
 
-/-- The right dual of a finite biproduct is a biproduct of the right duals of the summands. -/
-noncomputable def isBilimitRightDualBicone [Fintype ι] : (rightDualBicone X).IsBilimit :=
+/-- The inclusions of `c.rightDual` are the mates of the projections of `c`. -/
+@[simp] theorem _root_.CategoryTheory.Limits.Bicone.rightDual_ι (i : ι) :
+    c.rightDual.ι i = (c.π i)ᘁ := (rfl)
+
+variable {c} in
+/-- The right dual of the point of a finite limit bicone is a limit bicone over the right duals
+of the summands. -/
+noncomputable def _root_.CategoryTheory.Limits.Bicone.IsBilimit.rightDual [Finite ι]
+    (hc : c.IsBilimit) : c.rightDual.IsBilimit :=
+  let _ : Fintype ι := Fintype.ofFinite ι
   isBilimitOfTotal _ <| by
-    -- The total identity of the bicone is the mate of the total identity of `⨁ X`.
-    change ∑ i, (biproduct.ι X i)ᘁ ≫ (biproduct.π X i)ᘁ = 𝟙 (⨁ X)ᘁ
-    rw [Finset.sum_congr rfl fun i _ ↦ comp_rightAdjointMate.symm, ← rightAdjointMate_sum,
-      biproduct.total, rightAdjointMate_id]
+    -- The total identity of the bicone is the mate of the total identity of `c`.
+    have h : ∑ i, (c.ι i)ᘁ ≫ (c.π i)ᘁ = 𝟙 c.ptᘁ := by
+      rw [Finset.sum_congr rfl fun i _ ↦ comp_rightAdjointMate.symm, ← rightAdjointMate_sum,
+        IsBilimit.total hc, rightAdjointMate_id]
+    exact h
 
 end RightDualBicone
 
@@ -229,48 +241,44 @@ end Formula
 
 section Bicone
 
-namespace ExactPairing
-
-variable [Fintype ι] {X Y : ι → C} [∀ i, ExactPairing (X i) (Y i)] {c : Bicone X}
-  {c' : Bicone Y}
+variable {X Y : ι → C} [∀ i, ExactPairing (X i) (Y i)] {c : Bicone X} {c' : Bicone Y}
 
 /-- The exact pairing between the points of limit bicones over `X` and `Y` induced by exact
 pairings between `X i` and `Y i`: `TauCeti.ExactPairing.biproduct`, transported to the given
 limit bicones. -/
 @[instance_reducible]
-noncomputable def ofIsBilimit (hc : c.IsBilimit) (hc' : c'.IsBilimit) : ExactPairing c.pt c'.pt :=
+noncomputable def _root_.CategoryTheory.Limits.Bicone.IsBilimit.exactPairing [Finite ι]
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) : ExactPairing c.pt c'.pt :=
   haveI : HasBiproduct X := .mk ⟨c, hc⟩
   haveI : HasBiproduct Y := .mk ⟨c', hc'⟩
   exactPairingCongr (biproduct.uniqueUpToIso X hc) (biproduct.uniqueUpToIso Y hc')
 
+variable [Fintype ι]
+
 /-- The coevaluation of the pairing of limit bicones is the sum of the coevaluations of the
 summands, followed by the inclusions. -/
-theorem ofIsBilimit_coevaluation (hc : c.IsBilimit) (hc' : c'.IsBilimit) :
-    @CategoryTheory.ExactPairing.coevaluation C _ _ _ _ (ofIsBilimit hc hc') =
+theorem _root_.CategoryTheory.Limits.Bicone.IsBilimit.exactPairing_coevaluation
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) :
+    @CategoryTheory.ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc') =
       ∑ i, η_ (X i) (Y i) ≫ (c.ι i ⊗ₘ c'.ι i) := by
   have : HasBiproduct X := .mk ⟨c, hc⟩
   have : HasBiproduct Y := .mk ⟨c', hc'⟩
-  rw [ofIsBilimit, exactPairingCongr_coevaluation, biproduct_coevaluation, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Category.assoc, tensorHom_def, ← MonoidalCategory.whiskerLeft_comp_assoc,
-    biproduct.uniqueUpToIso_inv, biproduct.ι_desc]
-  rw [← whisker_exchange_assoc, ← comp_whiskerRight, biproduct.ι_desc, whisker_exchange]
+  rw [Bicone.IsBilimit.exactPairing, exactPairingCongr_coevaluation, ← tensorHom_def',
+    ExactPairing.biproduct_coevaluation, Preadditive.sum_comp]
+  simp only [Category.assoc, tensorHom_comp_tensorHom, biproduct.uniqueUpToIso_inv,
+    biproduct.ι_desc]
 
 /-- The evaluation of the pairing of limit bicones is the sum of the projections followed by the
 evaluations of the summands. -/
-theorem ofIsBilimit_evaluation (hc : c.IsBilimit) (hc' : c'.IsBilimit) :
-    @CategoryTheory.ExactPairing.evaluation C _ _ _ _ (ofIsBilimit hc hc') =
+theorem _root_.CategoryTheory.Limits.Bicone.IsBilimit.exactPairing_evaluation
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) :
+    @CategoryTheory.ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc') =
       ∑ i, (c'.π i ⊗ₘ c.π i) ≫ ε_ (X i) (Y i) := by
   have : HasBiproduct X := .mk ⟨c, hc⟩
   have : HasBiproduct Y := .mk ⟨c', hc'⟩
-  rw [ofIsBilimit, exactPairingCongr_evaluation, biproduct_evaluation]
-  simp only [Preadditive.comp_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [biproduct.uniqueUpToIso_hom, tensorHom_def, Category.assoc,
-    ← comp_whiskerRight_assoc, biproduct.lift_π]
-  rw [whisker_exchange_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, biproduct.lift_π]
-
-end ExactPairing
+  rw [Bicone.IsBilimit.exactPairing, exactPairingCongr_evaluation, ← Category.assoc,
+    ← tensorHom_def', ExactPairing.biproduct_evaluation, Preadditive.comp_sum]
+  simp only [tensorHom_comp_tensorHom_assoc, biproduct.uniqueUpToIso_hom, biproduct.lift_π]
 
 end Bicone
 
