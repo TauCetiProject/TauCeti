@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 -- Proof-only: uniqueness of Haar measures on a compact group.
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: fundamental domains have finite measure when the quotient is compact.
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
 -- Proof-only: continuity of parametric integrals over a compact space.
@@ -430,13 +430,11 @@ theorem quotientMean_comp_mul_right {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x
     H.quotientMean (fun x ↦ F (x * a)) = H.quotientMean F := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- the right translates of the Haar probability measure are Haar probability measures
-  have hmap : (haarMeasure ⊤ : Measure (G ⧸ H)).map (· * (a : G ⧸ H)) = haarMeasure ⊤ :=
-    isHaarMeasure_eq_of_isProbabilityMeasure _ _
+  have := isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure (haarMeasure ⊤ : Measure (G ⧸ H))
   rw [quotientMean_eq_integral_lift H (haarMeasure ⊤)
       (QuotientGroup.apply_mul_mul_right_of_normal hF a),
     quotientMean_eq_integral_lift H (haarMeasure ⊤) hF]
-  conv_rhs => rw [← hmap, (measurableEmbedding_mulRight (a : G ⧸ H)).integral_map]
+  conv_rhs => rw [← integral_mul_right_eq_self _ (a : G ⧸ H)]
   congr with q
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]

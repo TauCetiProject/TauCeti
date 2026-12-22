@@ -35,8 +35,8 @@ The change of variables and the iterated mean are `New.quotMean_comp` and `New.q
 in `src/Lib/Adelic/QuotientMeasure/Basic.lean` of leanprover-community/riemann-hypothesis at
 revision `bc0e48a9c6` (Apache 2.0), which descends from grh-lean
 (https://github.com/lsernau/grh-lean). There the groups are abelian, the functions are complex
-valued and one factor is second countable; the proofs here, by averaging over translations, need
-none of this.
+valued and one factor is second countable. Here the change of variables follows from uniqueness of
+the Haar probability measure, and the iterated mean from averaging over translations.
 -/
 
 public section
@@ -92,30 +92,24 @@ theorem quotientMean_comp_of_surjective {π : G →* G₁} (hπ : Continuous π)
     (hH : H ≤ H₁.comap π) (hsurj : Function.Surjective (QuotientGroup.map H H₁ π hH)) {F : G₁ → E}
     (hF : ∀ x, ∀ h ∈ H₁, F (x * h) = F x) (hc : Continuous F) :
     H.quotientMean (fun x ↦ F (π x)) = H₁.quotientMean F := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [quotientMean_of_not_completeSpace _ hE]
-  have hFπ (a : G₁) (x h : G) (hh : h ∈ H) : F (a * π (x * h)) = F (a * π x) := by
-    rw [map_mul, ← mul_assoc, hF _ _ (hH hh)]
-  -- the mean of `F ∘ π` is that of its translates; average over the translations
-  have h (a : G₁) : H.quotientMean (fun x ↦ F (a * π x)) = H.quotientMean fun x ↦ F (π x) := by
-    -- write `a = π g * k` with `k ∈ H₁`; the factor `k` can be moved past `π x` and dropped
-    obtain ⟨q, hq⟩ := hsurj a
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    rw [QuotientGroup.map_mk, QuotientGroup.eq] at hq
-    have hk (x : G) : F (a * π x) = F (π g * π x) := by
-      simpa only [mul_inv_cancel_left] using
-        QuotientGroup.apply_mul_mul_right_of_normal hF (π x) (π g) _ hq
-    simpa only [hk, map_mul] using H.quotientMean_comp_mul_left
-      (F := fun x ↦ F (π x)) (fun x k hk ↦ by simpa using hFπ 1 x k hk) g
-  calc H.quotientMean (fun x ↦ F (π x))
-      = H₁.quotientMean fun a ↦ H.quotientMean fun x ↦ F (a * π x) := by
-        simp only [h, quotientMean_const]
-    _ = H.quotientMean fun x ↦ H₁.quotientMean fun a ↦ F (a * π x) :=
-        quotientMean_quotientMean_swap H₁ H
-          (fun a x ↦ QuotientGroup.apply_mul_mul_right_of_normal hF (π x) a) hFπ (by fun_prop)
-    _ = H₁.quotientMean F := by
-        simp only [H₁.quotientMean_comp_mul_right hF, quotientMean_const]
+  -- the image of the Haar probability measure of `G ⧸ H` is that of `G₁ ⧸ H₁`
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  let : MeasurableSpace (G₁ ⧸ H₁) := borel _
+  have : BorelSpace (G₁ ⧸ H₁) := ⟨rfl⟩
+  have hφ := QuotientGroup.continuous_map H H₁ π hπ hH
+  set ν : Measure (G₁ ⧸ H₁) := (haarMeasure ⊤ : Measure (G ⧸ H)).map (QuotientGroup.map H H₁ π hH)
+  have : ν.IsHaarMeasure := isHaarMeasure_map_of_isFiniteMeasure _ _ hφ hsurj
+  have : IsProbabilityMeasure ν :=
+    (isProbabilityMeasure_map_iff hφ.aemeasurable).2 inferInstance
+  rw [quotientMean_eq_integral_lift H₁ ν hF, integral_map hφ.aemeasurable
+      ((QuotientGroup.continuous_liftPeriodic hc hF).stronglyMeasurable_of_hasCompactSupport
+        (.of_compactSpace _)).aestronglyMeasurable,
+    quotientMean_eq_integral_lift H (haarMeasure ⊤)
+      fun x h hh ↦ by rw [map_mul, hF _ _ (hH hh)]]
+  congr with q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [QuotientGroup.map_mk, QuotientGroup.liftPeriodic_mk, QuotientGroup.liftPeriodic_mk]
 
 /-- **Fubini for the mean over a compact quotient.** For a continuous function `F` on `G₁ × G₂`
 invariant under right multiplication by `H₁ × H₂`, the mean of `F` over `(G₁ × G₂) ⧸ (H₁ × H₂)` is
