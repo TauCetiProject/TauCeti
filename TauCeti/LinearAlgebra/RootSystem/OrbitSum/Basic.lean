@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
@@ -73,6 +74,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   of simple roots, and no orbit sum vanishes (`RootPairing.zero_notMem_foldedIndices`).
 * `RootPairing.heightLinearMap_orbitSum`: the height of an orbit sum is the total height of the
   roots in the orbit.
+* `RootPairing.orbitSum_autFlip`: the orbit sums of the flipped pairing, under the automorphism
+  induced by `σ`, are the sums of the coroots over the `σ`-orbits.
 
 ## References
 
@@ -257,6 +260,26 @@ theorem sum_range_root_pow_apply_eq_nsmul {m : ℕ} (hm : (σ.indexEquiv ^ m) i 
 theorem orbitSum_mem {S : Type*} [SetLike S M] [AddSubmonoidClass S M] {L : S}
     (hL : ∀ j, P.root j ∈ L) : P.orbitSum σ i ∈ L :=
   sum_mem fun j _ ↦ hL j
+
+/-! ### Coroot orbits -/
+
+variable (P σ i) in
+/-- The automorphism `RootPairing.Equiv.autFlip P σ` of the flipped pairing, which permutes the
+root indices as `σ` does, has the same root orbits as `σ`. -/
+@[simp]
+theorem orbitIndices_autFlip :
+    P.flip.orbitIndices (Equiv.autFlip P σ) i = P.orbitIndices σ i := by
+  ext j
+  rw [mem_orbitIndices, mem_orbitIndices, Equiv.indexEquiv_autFlip]
+
+variable (P σ i) in
+/-- **Coroot orbit sums.** The orbit sum of `αᵢ^∨` in the flipped pairing, under the automorphism
+`RootPairing.Equiv.autFlip P σ` induced by `σ`, is the sum of the coroots indexed by the `σ`-orbit
+of `i`, each counted once. -/
+@[simp]
+theorem orbitSum_autFlip :
+    P.flip.orbitSum (Equiv.autFlip P σ) i = ∑ j ∈ P.orbitIndices σ i, P.coroot j := by
+  rw [orbitSum_def, orbitIndices_autFlip, flip_root]
 
 /-! ### Transport along equivalences -/
 
