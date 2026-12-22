@@ -69,8 +69,8 @@ theorem ribbonCategory_iff_forall_hasSelfDualTwist :
     RibbonCategory C ↔ ∀ X : C, hasSelfDualTwist C X :=
   ⟨fun h => h.twist_rightDual, fun h => ⟨h⟩⟩
 
-/-- The twist of `X` is self-dual if and only if it slides across the evaluation of some exact
-pairing of `X` with an object `X'`. -/
+/-- The twist of `X` is self-dual if and only if it slides across the evaluation of any given
+exact pairing of `X` with an object `X'`. -/
 theorem hasSelfDualTwist_iff_evaluation {X : C} (X' : C) [ExactPairing X X'] :
     hasSelfDualTwist C X ↔
       twist.hom.app X' ▷ X ≫ ε_ X X' = X' ◁ twist.hom.app X ≫ ε_ X X' := by
