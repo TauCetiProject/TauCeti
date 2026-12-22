@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Split
-import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.WorkedExamples.FifthCyclotomic.Invariants
 
@@ -41,7 +40,9 @@ variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {5} ℚ K]
 
 private theorem exists_primitive_root_mem_reflexField (Φ : CMType K) :
     ∃ z ∈ Φ.reflexField, IsPrimitiveRoot z 5 := by
-  have hc : (Φ : Set (K →+* ℂ)).ncard = 2 := card_eq_two Φ
+  have hc : (Φ : Set (K →+* ℂ)).ncard = 2 := by
+    rw [← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+    exact card_eq_two Φ
   obtain ⟨φ, ψ, hne, hpair⟩ := Set.ncard_eq_two.mp hc
   let ζ := IsCyclotomicExtension.zeta 5 ℚ K
   have hζ : IsPrimitiveRoot ζ 5 := IsCyclotomicExtension.zeta_spec 5 ℚ K
@@ -60,16 +61,14 @@ private theorem exists_primitive_root_mem_reflexField (Φ : CMType K) :
       ((mem_nthRootsFinset (by decide : 0 < 5) (1 : ℂ)).mpr
         (by rw [mul_pow, hφ.pow_eq_one, hψ.pow_eq_one, one_mul])) ?_
     intro h
-    have he : ψ ζ = conj (φ ζ) := by
-      apply mul_left_cancel₀ (hφ.ne_zero (by decide))
-      rw [h, Complex.mul_conj, Complex.normSq_eq_norm_sq, hφ.norm'_eq_one (by decide)]
-      simp
+    have he : ψ ζ = conj (φ ζ) :=
+      (inv_eq_of_mul_eq_one_right h).symm.trans (Complex.inv_eq_conj (hφ.norm'_eq_one (by decide)))
     have heq : ψ.toRatAlgHom = (star φ).toRatAlgHom := by
       apply (hζ.powerBasis ℚ).algHom_ext
       rw [IsPrimitiveRoot.powerBasis_gen]
       exact he
     have heq' : ψ = star φ :=
-      RingHom.ext fun x => DFunLike.congr_fun heq x
+      (RingHom.equivRatAlgHom K ℂ).injective heq
     have hstar : star φ ∈ Φ := by rw [← heq']; simp [← SetLike.mem_coe, hpair]
     exact (Φ.star_mem_iff φ).mp hstar (by simp [← SetLike.mem_coe, hpair])
 
