@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compati
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.GKModule
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2.GKModule
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # The classification of irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-modules
@@ -326,27 +327,13 @@ private theorem exists_least_weight [Nontrivial V] (h : M.HasCompactWeights) :
     simp [hall'] at this
   exact ⟨Nat.find hex, Nat.find_spec hex, fun j hj ↦ not_not.1 (Nat.find_min hex hj)⟩
 
-omit [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V] [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] in
-/-- If `T (T v) = c ^ 2 • v` for a nonzero `v`, then `T` has an eigenvector for `c` or `-c` in any
-subspace containing `v` and `T v`: either `T v = -(c • v)`, or `T v + c • v` is a nonzero
-eigenvector for `c`. -/
-private theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule ℂ V} {T : V →ₗ[ℂ] V}
-    {c : ℂ} {v : V} (hT : T (T v) = c ^ 2 • v) (hv : v ∈ W) (hTv : T v ∈ W) (hv0 : v ≠ 0) :
-    ∃ w ∈ W, w ≠ 0 ∧ (T w = c • w ∨ T w = -(c • w)) := by
-  by_cases h : T v = -(c • v)
-  · exact ⟨v, hv, hv0, .inr h⟩
-  · refine ⟨T v + c • v, add_mem hTv (W.smul_mem c hv),
-      fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
-    rw [map_add, hT, map_smul]
-    module
-
 /-- The reflection `A` acts on the weight space of `0` with eigenvalues `±1`. -/
 private theorem exists_ladderCloses_zero (k : ℂ) {v : V} (hv : v ∈ M.compactWeightSpace (0 : ℕ))
     (hv0 : v ≠ 0) :
     ∃ (δ : ZMod 2) (w : V), w ≠ 0 ∧ w ∈ M.compactWeightSpace (0 : ℕ) ∧ LadderCloses M k 0 δ w := by
   have hAv := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
   rw [Nat.cast_zero, neg_zero] at hAv
-  obtain ⟨w, hw, hw0, h | h⟩ := exists_eigenvector_of_apply_apply_eq_sq_smul (c := 1)
+  obtain ⟨w, hw, hw0, h | h⟩ := Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul (c := 1)
     (by rw [ρ_orthogonalDiagonalReflection_apply_self, one_pow, one_smul]) hv hAv hv0
   · exact ⟨0, w, hw0, hw, .inl ⟨rfl, by simpa using h⟩⟩
   · exact ⟨1, w, hw0, hw, .inl ⟨rfl, by simpa [ZMod.val_one] using h⟩⟩
@@ -371,7 +358,8 @@ private theorem exists_ladderCloses_one (h : M.HasCompactWeights) {k : ℂ}
     have := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
       (lie_compactCartanY_mem_compactWeightSpace hv)
     rwa [Nat.cast_one, show -((1 : ℤ) - 2) = 1 by norm_num] at this
-  obtain ⟨w, hw, hw0, h | h⟩ := exists_eigenvector_of_apply_apply_eq_sq_smul hT hv hTv hv0
+  obtain ⟨w, hw, hw0, h | h⟩ :=
+    Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul hT hv hTv hv0
   · refine ⟨0, w, hw0, hw, .inr (.inl ⟨rfl, ?_⟩)⟩
     rw [← hT_apply, h, ZMod.val_zero, pow_zero, one_smul]
   · refine ⟨1, w, hw0, hw, .inr (.inl ⟨rfl, ?_⟩)⟩
