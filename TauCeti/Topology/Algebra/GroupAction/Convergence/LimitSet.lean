@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
+import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset
-import Mathlib.Topology.Perfect
+import TauCeti.Topology.Algebra.MulAction.Orbit
 
 /-!
 # Limit sets of convergence groups
@@ -72,16 +73,7 @@ theorem smul_mem_limitSet_iff [ContinuousConstSMul G Y] (g : G) :
 theorem limitSet_eq_empty_of_finite [Finite G] [T1Space Y] : limitSet G Y = ∅ := by
   refine eq_empty_of_forall_notMem fun x hx ↦ ?_
   obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
-  exact Set.Infinite.of_accPt hy (Set.finite_range fun g : G ↦ g • y)
-
-/-- If a point `y` of a T1 space has an orbit accumulating at `x`, infinitely many elements of the
-group move `y` into a given neighbourhood of `x`. -/
-private theorem infinite_setOf_smul_mem_of_accPt [T1Space Y] {y : Y} {V : Set Y}
-    (hy : AccPt x (𝓟 (orbit G y))) (hV : V ∈ 𝓝 x) : {g : G | g • y ∈ V}.Infinite := by
-  refine fun hfin ↦ (hfin.image (· • y)).not_infinite ?_
-  refine (Set.Infinite.of_accPt (hy.nhds_inter hV)).mono ?_
-  rintro _ ⟨hgV, g, rfl⟩
-  exact ⟨g, hgV, rfl⟩
+  exact Set.Infinite.of_accPt hy (Finite.finite_mulAction_orbit y)
 
 /-- On a compact space with at least three points, the limit set contains the closure of the set of
 attracting points of infinite collapsing sets. -/
@@ -94,7 +86,7 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
   suffices h : AccPt x (𝓟 (orbit G (p 0)) ⊔ 𝓟 (orbit G (p 1)) ⊔ 𝓟 (orbit G (p 2))) by
     rw [accPt_sup, accPt_sup] at h
     rcases h with (h | h) | h
-    exacts [⟨_, h⟩, ⟨_, h⟩, ⟨_, h⟩]
+    exacts [mem_limitSet_iff.2 ⟨_, h⟩, mem_limitSet_iff.2 ⟨_, h⟩, mem_limitSet_iff.2 ⟨_, h⟩]
   rw [sup_principal, sup_principal, accPt_iff_nhds]
   intro U hU
   obtain ⟨b, hbU, Φ, hΦ, a, h⟩ := mem_closure_iff_nhds.1 hx _ (interior_mem_nhds.2 hU)
@@ -103,11 +95,9 @@ theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
     fin_cases i <;> simp
   -- Two of the three points differ from the repelling point.
   obtain ⟨i, j, hij, hi, hj⟩ : ∃ i j, i ≠ j ∧ p i ≠ a ∧ p j ≠ a := by
-    by_cases h0 : p 0 = a
-    · exact ⟨1, 2, by decide, h0 ▸ hp.ne (by decide), h0 ▸ hp.ne (by decide)⟩
-    · by_cases h1 : p 1 = a
-      · exact ⟨0, 2, by decide, h0, h1 ▸ hp.ne (by decide)⟩
-      · exact ⟨0, 1, by decide, h0, h1⟩
+    have hp' := hp
+    simp only [Injective, Fin.forall_fin_succ, Fin.exists_fin_succ] at hp' ⊢
+    grind
   have := hΦ.cofinite_inf_principal_neBot
   have hbU : U ∈ 𝓝 b := mem_interior_iff_mem_nhds.1 hbU
   obtain ⟨g, hgi, hgj⟩ :=
@@ -170,7 +160,8 @@ theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactS
         (mul_left_injective g₁⁻¹).injOn).subset fun g hg ↦ ?_
       exact ⟨mem_univ _, g • y, ⟨g₁ • y, hg₁, by simp [mul_smul]⟩, hg⟩
   refine Subset.antisymm ?_ (singleton_subset_iff.2 ?_)
-  · rintro x ⟨y, hy⟩
+  · intro x hx
+    obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
     by_contra hxp
     obtain ⟨V, hV, hVp, hVc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hxp)
     exact infinite_setOf_smul_mem_of_accPt hy hV (hfin hVc (fun hp ↦ hVp hp rfl) y)

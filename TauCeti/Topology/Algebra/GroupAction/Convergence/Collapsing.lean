@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
 import TauCeti.Topology.Algebra.GroupAction.SubMulAction
-import TauCeti.Topology.Separation.CompactSubset
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The convergence property
@@ -165,17 +165,10 @@ theorem HasConvergenceProperty.isConvergenceAction [T2Space Y] (h : HasConvergen
     (huΨ.mono fun g hg ↦ (hk g hg).2)
   -- Some coordinate of the limits avoids both `a` and `b`.
   obtain ⟨i, hsi, hti⟩ : ∃ i, s i ≠ a ∧ t i ≠ b := by
-    have hsa {i j : Fin 3} (hi : s i = a) (hij : j ≠ i) : s j ≠ a := hi ▸ (hKi s hs).ne hij
-    have htb {i j : Fin 3} (hi : t i = b) (hij : j ≠ i) : t j ≠ b := hi ▸ (hLi t ht).ne hij
-    by_cases h0 : s 0 = a
-    · by_cases h1 : t 1 = b
-      · exact ⟨2, hsa h0 (by decide), htb h1 (by decide)⟩
-      · exact ⟨1, hsa h0 (by decide), h1⟩
-    · by_cases h0' : t 0 = b
-      · by_cases h1 : s 1 = a
-        · exact ⟨2, hsa h1 (by decide), htb h0' (by decide)⟩
-        · exact ⟨1, h1, htb h0' (by decide)⟩
-      · exact ⟨0, h0, h0'⟩
+    have hsi := hKi s hs
+    have hti := hLi t ht
+    simp only [Injective, Fin.forall_fin_succ, Fin.exists_fin_succ] at hsi hti ⊢
+    grind
   obtain ⟨K', hK', haK', hKK'⟩ :=
     (hK.image (continuous_apply i)).exists_isCompact_notMem_eventually hsi
   obtain ⟨L', hL', hbL', hLL'⟩ :=

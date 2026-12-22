@@ -7,9 +7,14 @@ module
 
 public import TauCeti.Topology.Constructible.Jacobson
 public import Mathlib.Topology.Algebra.ConstMulAction
+import Mathlib.Topology.DiscreteSubset
+import Mathlib.Topology.Perfect
 
 /-!
-# Constructible orbits are locally closed
+# Accumulation points and local closedness of orbits
+
+If an orbit in a T1 space accumulates at `x`, infinitely many elements of the acting type move the
+base point into any given neighbourhood of `x` (`TauCeti.infinite_setOf_smul_mem_of_accPt`).
 
 For an action by homeomorphisms, local closedness of an orbit at one of its points implies
 local closedness everywhere on that orbit. If the orbit is constructible inside its closure,
@@ -33,11 +38,24 @@ The constructible-set argument reuses `Topology.IsConstructible.dense_interior`.
 
 public section
 
-open Set Topology TopologicalSpace
+open Filter Set Topology TopologicalSpace
 open scoped Set.Notation
 open scoped Pointwise
 
 namespace TauCeti
+
+/-- If the orbit of a point `y` of a T1 space accumulates at `x`, infinitely many scalars move `y`
+into a given neighbourhood of `x`. -/
+@[to_additive /-- If the additive orbit of a point `y` of a T1 space accumulates at `x`, infinitely
+many elements of the acting type move `y` into a given neighbourhood of `x`. -/]
+theorem infinite_setOf_smul_mem_of_accPt {M X : Type*} [SMul M X] [TopologicalSpace X] [T1Space X]
+    {x y : X} {V : Set X} (hy : AccPt x (𝓟 (MulAction.orbit M y))) (hV : V ∈ 𝓝 x) :
+    {m : M | m • y ∈ V}.Infinite := by
+  refine fun hfin ↦ (hfin.image (· • y)).not_infinite ?_
+  refine (Set.Infinite.of_accPt (hy.nhds_inter hV)).mono ?_
+  rintro z ⟨hzV, hz⟩
+  obtain ⟨m, rfl⟩ := MulAction.mem_orbit_iff.1 hz
+  exact ⟨m, hzV, rfl⟩
 
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
   [ContinuousConstSMul G X]
