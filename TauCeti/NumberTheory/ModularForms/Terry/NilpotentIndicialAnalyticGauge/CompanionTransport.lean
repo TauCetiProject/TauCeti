@@ -18,9 +18,12 @@ section CompanionTransport
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
 
-/-- An exact companion transport turns the constructed vector fundamental matrix into a unique
-local scalar basis and transports its deck action. The transport is universally quantified: no
-particular MLDE implementation or external proof file is assumed here. -/
+/-- An exact companion transport turns the constructed vector fundamental matrix into a local
+scalar basis: the recovered columns `recover (Y *ᵥ Pi.single i 1)` are scalar solutions, every
+scalar solution is a unique constant linear combination of them on `U`, and the deck shift acts
+on the coefficient vector by the local monodromy. The recovery map is complex-linear. The
+transport is universally quantified: no particular MLDE implementation or external proof file is
+assumed here. -/
 theorem existsUnique_eqOn_companionSolution_and_deck
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ}
     {r : ℂ} {N : Matrix d d ℂ} {k : ℕ} {R : ℝ≥0∞}
@@ -31,7 +34,7 @@ theorem existsUnique_eqOn_companionSolution_and_deck
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
     (ScalarSolution : (ℂ → ℂ) → Prop)
     (jet : (ℂ → ℂ) → ℂ → d → ℂ)
-    (recover : (ℂ → d → ℂ) → ℂ → ℂ)
+    (recover : (ℂ → d → ℂ) →ₗ[ℂ] (ℂ → ℂ))
     (hjet_solution : ∀ f, ScalarSolution f → ∀ z ∈ U,
       HasDerivAt (jet f) (Bfun (Complex.exp z) *ᵥ jet f z) z)
     (hrecover_solution : ∀ v : ℂ → d → ℂ,
@@ -51,8 +54,8 @@ theorem existsUnique_eqOn_companionSolution_and_deck
     {f : ℂ → ℂ} (hf : ScalarSolution f) :
     (∀ c : d → ℂ, ScalarSolution
       (recover (fun z ↦ nilpotentLogFundamentalMatrix B r N k z *ᵥ c))) ∧
-    (∃! c : d → ℂ, Set.EqOn f
-      (recover (fun z ↦ nilpotentLogFundamentalMatrix B r N k z *ᵥ c)) U) ∧
+    (∃! c : d → ℂ, Set.EqOn f (fun z ↦ ∑ i, c i *
+      recover (fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ Pi.single i 1) z) U) ∧
     ∀ (c : d → ℂ) z, z ∈ U → z + 2 * Real.pi * Complex.I ∈ U →
       recover (fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ c)
           (z + 2 * Real.pi * Complex.I) =
@@ -66,7 +69,18 @@ theorem existsUnique_eqOn_companionSolution_and_deck
     exact (hrecover_jet f hf).symm.trans (hrecover_congr hc)
   refine ⟨fun e ↦ hrecover_solution _ fun z hz ↦
       hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN e (hdom z hz), ?_, ?_⟩
-  · refine ⟨c, hscalar, fun e he ↦ ?_⟩
+  · have hcols (e : d → ℂ) (z : ℂ) :
+        recover (fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ e) z =
+          ∑ i, e i * recover (fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ
+            Pi.single i 1) z := by
+      have hY : (fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ e) =
+          ∑ i, e i • fun u ↦ nilpotentLogFundamentalMatrix B r N k u *ᵥ Pi.single i 1 := by
+        funext u j
+        simp [Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]
+      rw [hY, map_sum]
+      simp [Finset.sum_apply]
+    simp only [← hcols]
+    refine ⟨c, hscalar, fun e he ↦ ?_⟩
     apply hc_unique e
     apply hrecover_injective (hjet_solution f hf)
       (fun z hz ↦ hasDerivAt_nilpotentLogFundamentalVec hB hB0 hN e (hdom z hz))
@@ -96,7 +110,7 @@ theorem existsUnique_eqOn_analytic_companionSolution_and_deck
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (hdom : ∀ z ∈ U, ‖Complex.exp z‖ₑ < R)
     (ScalarSolution : (ℂ → ℂ) → Prop)
     (jet : (ℂ → ℂ) → ℂ → d → ℂ)
-    (recover : (ℂ → d → ℂ) → ℂ → ℂ)
+    (recover : (ℂ → d → ℂ) →ₗ[ℂ] (ℂ → ℂ))
     (hjet_solution : ∀ f, ScalarSolution f → ∀ z ∈ U,
       HasDerivAt (jet f) (Bfun (Complex.exp z) *ᵥ jet f z) z)
     (hrecover_solution : ∀ v : ℂ → d → ℂ,
@@ -117,9 +131,9 @@ theorem existsUnique_eqOn_analytic_companionSolution_and_deck
     (∀ c : d → ℂ, ScalarSolution
       (recover (fun z ↦ nilpotentLogFundamentalMatrix
         (analyticMatrixTaylorCoeff Bfun) r N k z *ᵥ c))) ∧
-    (∃! c : d → ℂ, Set.EqOn f
-      (recover (fun z ↦ nilpotentLogFundamentalMatrix
-        (analyticMatrixTaylorCoeff Bfun) r N k z *ᵥ c)) U) ∧
+    (∃! c : d → ℂ, Set.EqOn f (fun z ↦ ∑ i, c i *
+      recover (fun u ↦ nilpotentLogFundamentalMatrix
+        (analyticMatrixTaylorCoeff Bfun) r N k u *ᵥ Pi.single i 1) z) U) ∧
     ∀ (c : d → ℂ) z, z ∈ U → z + 2 * Real.pi * Complex.I ∈ U →
       recover (fun u ↦ nilpotentLogFundamentalMatrix
           (analyticMatrixTaylorCoeff Bfun) r N k u *ᵥ c)
