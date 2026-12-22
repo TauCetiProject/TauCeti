@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Torsion
 
 /-!
@@ -50,6 +51,8 @@ torsion and so is every compact induction of a torsion module
   `Representation.IsFinitelyPresented.finite_asModule`,
   `Representation.IsFinitelyPresented.isTorsion`: a finitely presented representation is smooth,
   finitely generated over `A[G]`, and, over a domain that is not a field, torsion.
+* `Representation.IsFinitelyPresented.exists_isTorsionBySet`: a finitely presented
+  representation is killed by an ideal `I` with `A ⧸ I` Artinian.
 
 ## References
 
@@ -158,6 +161,17 @@ theorem isTorsion [IsDomain A] (hA : ¬IsField A) (h : IsFinitelyPresented ρ) :
   have : IsArtinian A W.obj.V := (isFiniteLength_iff_isNoetherian_isArtinian.1 hW).2
   exact (isTorsion_compactInduction U.isOpen W.obj.ρ
     (Module.isTorsion_of_isArtinian hA)).of_surjective (f := g.toLinearMap) hg
+
+/-- **A finitely presented representation is killed by an ideal of finite colength**: by the
+annihilator of the coefficients of a compact induction of finite length mapping onto it. -/
+theorem exists_isTorsionBySet (h : IsFinitelyPresented ρ) :
+    ∃ I : Ideal A, IsArtinianRing (A ⧸ I) ∧ Module.IsTorsionBySet A V I := by
+  obtain ⟨U, W, -, hW, g, hg⟩ := h.exists_surjective
+  have hI := isTorsionBySet_compactInduction W.obj.ρ
+    (Module.isTorsionBySet_annihilator (R := A) (M := W.obj.V))
+  refine ⟨_, TauCeti.isArtinianRing_quotient_annihilator hW, fun v a ↦ ?_⟩
+  obtain ⟨w, rfl⟩ := hg v
+  rw [← map_smul, hI, map_zero]
 
 end IsFinitelyPresented
 

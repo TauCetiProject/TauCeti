@@ -201,6 +201,8 @@ the associated `A[G]`-linear map is a finitely generated submodule. -/
 theorem IntertwiningMap.finite_asModule_ker_iff (f : IntertwiningMap ρ σ) :
     Module.Finite A[G] f.ker.toRepresentation.asModule ↔
       (LinearMap.ker (equivLinearMapAsModule ρ σ f)).FG := by
+  -- `ρ.asModule` is a type synonym for `V`, and both memberships unfold to `f x = 0`
+  -- (`IntertwiningMap.mem_ker`, `equivLinearMapAsModule_apply` and `LinearMap.mem_ker`).
   have hker : f.ker.asSubmodule = LinearMap.ker (equivLinearMapAsModule ρ σ f) :=
     Submodule.ext fun _ ↦ Iff.rfl
   rw [← hker, ← Module.Finite.iff_fg]
@@ -254,10 +256,13 @@ theorem IntertwiningMap.finite_asModule_ker_of_ker_le {f : IntertwiningMap ρ σ
     Module.Finite A[G] f.ker.toRepresentation.asModule := by
   rw [finite_asModule_ker_iff] at h ⊢
   convert h.map (equivLinearMapAsModule _ _ S.subtype) using 1
+  -- `ρ.asModule` and `S.toRepresentation.asModule` are type synonyms for `V` and `S`, on which
+  -- `equivLinearMapAsModule` is the intertwiner itself (`equivLinearMapAsModule_apply`). So
+  -- membership in the kernels below unfolds (`LinearMap.mem_ker`) to `f x = 0`, that is to
+  -- `x ∈ f.ker`, and to `f (S.subtype y) = 0`.
   have hsub (y : S.toSubmodule) : S.subtype y = y := by rw [Subrepresentation.coe_subtype]
   refine le_antisymm (fun x hx ↦ ⟨⟨x, hS hx⟩, ?_, hsub _⟩) ?_
-  · -- `f.comp S.subtype` is `f` applied to the inclusion of `S`.
-    rintro _ ⟨y, hy, rfl⟩
+  · rintro _ ⟨y, hy, rfl⟩
     exact hy
   · have hx' : f x = 0 := hx
     have hfx : f (S.subtype ⟨x, hS hx⟩) = 0 := by rw [hsub]; exact hx'
