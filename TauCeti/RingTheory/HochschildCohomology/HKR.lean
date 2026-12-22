@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.CupDerivations
+public import TauCeti.LinearAlgebra.Multilinear.Comp.Basic
+public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Derivations
 public import TauCeti.RingTheory.Kaehler.Polyvector
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.AlternatingLift
@@ -48,6 +49,9 @@ to `n!` times the cup product `TauCeti.cupDerivations` of the `Dᵢ`.
 
 ## References
 
+* B. Antieau and G. Vezzosi, *A remark on the Hochschild–Kostant–Rosenberg theorem in
+  characteristic p*, arXiv:1710.06039, Ann. Sc. Norm. Super. Pisa Cl. Sci. (2020), proof of
+  Lemma 3.5 (the factor `n!`).
 * V. Ginzburg, *Lectures on noncommutative geometry*, arXiv:math/0506603, §9.2.
 * G. Hochschild, B. Kostant and A. Rosenberg, *Differential forms on regular affine algebras*,
   Trans. Amer. Math. Soc. 102 (1962), §5.
@@ -72,8 +76,8 @@ noncomputable def formsToHochschildCochains (n : ℕ) :
     (⋀[A]^n Ω[A⁄k] →ₗ[A] M) →ₗ[A] ((Fin n → A) →ₘₗ[k] M) where
   toFun φ := ((φ.compAlternatingMap (exteriorPower.ιMulti A n)).toMultilinearMap.restrictScalars
     k).compLinearMap fun _ ↦ (D k A).toLinearMap
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
 
 variable {k A M} {n : ℕ}
 
@@ -169,8 +173,8 @@ lemma hkrMap_one_apply (ξ : Polyvector k A 1) :
       (exteriorPower.oneEquiv A (Derivation k A A) ξ).toLinearMap := by
   ext a
   rw [hkrMap_apply, polyvectorPairing_one, exteriorPower.oneEquiv_ιMulti,
-    Derivation.liftKaehlerDifferential_comp_D, MultilinearMap.ofSubsingleton_apply_apply]
-  rfl
+    Derivation.liftKaehlerDifferential_comp_D, MultilinearMap.ofSubsingleton_apply_apply,
+    Derivation.coeFn_coe]
 
 variable (k A n) in
 /-- **The Hochschild–Kostant–Rosenberg map is injective** when the module of Kähler differentials
@@ -185,11 +189,10 @@ theorem hkrMap_injective [Module.Finite A Ω[A⁄k]] [Module.Projective A Ω[A�
 conjugates its Hochschild cochain by `e`. -/
 theorem hkrMap_polyvectorMap {B : Type*} [CommRing B] [Algebra k B] (e : A ≃ₐ[k] B)
     (ξ : Polyvector k A n) :
-    hkrMap k B n (polyvectorMap e n ξ) = e.toLinearMap.compMultilinearMap
-      ((hkrMap k A n ξ).compLinearMap fun _ ↦ e.symm.toLinearMap) := by
+    hkrMap k B n (polyvectorMap e n ξ) =
+      MultilinearMap.mapLinearMap (fun _ ↦ e.symm.toLinearMap) e.toLinearMap (hkrMap k A n ξ) := by
   ext b
-  simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
-    AlgEquiv.toLinearMap_apply]
+  simp only [MultilinearMap.mapLinearMap_apply, AlgEquiv.toLinearMap_apply]
   induction exteriorPower.mem_span_ιMulti ξ using Submodule.span_induction with
   | mem ξ hξ =>
     obtain ⟨derivs, rfl⟩ := hξ

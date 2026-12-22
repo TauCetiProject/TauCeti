@@ -123,19 +123,11 @@ section Transport
 
 variable {k A} {B C : Type*} [CommRing B] [Algebra k B] [CommRing C] [Algebra k C]
 
-/-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[k] B`, as a map
-semilinear over `e`. -/
-private noncomputable def conjDerivation (e : A ≃ₐ[k] B) :
-    Derivation k A A →ₛₗ[(e : A →+* B)] Derivation k B B where
-  toFun D := D.conjAlgEquiv e
-  map_add' _ _ := by ext; simp
-  map_smul' _ _ := by ext; simp
-
 /-- The transport of polyvector fields along an isomorphism `e : A ≃ₐ[k] B` of `k`-algebras: the
 map, semilinear over `e`, sending `D₁ ∧ ⋯ ∧ Dₙ` to the wedge of the conjugates `e ∘ Dᵢ ∘ e⁻¹`. -/
 noncomputable def polyvectorMap (e : A ≃ₐ[k] B) (n : ℕ) :
     Polyvector k A n →ₛₗ[(e : A →+* B)] Polyvector k B n where
-  toFun ξ := ⟨ExteriorAlgebra.semilinearMap (conjDerivation e) ξ,
+  toFun ξ := ⟨ExteriorAlgebra.semilinearMap (Derivation.conjAlgEquivₛₗ e) ξ,
     ExteriorAlgebra.semilinearMap_mem_exteriorPower _ ξ.property⟩
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
@@ -145,7 +137,8 @@ noncomputable def polyvectorMap (e : A ≃ₐ[k] B) (n : ℕ) :
 lemma polyvectorMap_ιMulti (e : A ≃ₐ[k] B) (n : ℕ) (derivs : Fin n → Derivation k A A) :
     polyvectorMap e n (exteriorPower.ιMulti A n derivs) =
       exteriorPower.ιMulti B n fun i ↦ (derivs i).conjAlgEquiv e :=
-  Subtype.ext (ExteriorAlgebra.semilinearMap_ιMulti _ _ _)
+  Subtype.ext <| (ExteriorAlgebra.semilinearMap_ιMulti _ _ _).trans <| by
+    simp only [Function.comp_def, Derivation.conjAlgEquivₛₗ_apply, exteriorPower.ιMulti_apply_coe]
 
 /-- Transport along the identity is the identity. -/
 @[simp]
@@ -172,6 +165,12 @@ lemma polyvectorMap_trans (e : A ≃ₐ[k] B) (f : B ≃ₐ[k] C) (n : ℕ) (ξ 
 lemma polyvectorMap_symm_polyvectorMap (e : A ≃ₐ[k] B) (n : ℕ) (ξ : Polyvector k A n) :
     polyvectorMap e.symm n (polyvectorMap e n ξ) = ξ := by
   rw [← polyvectorMap_trans, AlgEquiv.self_trans_symm, polyvectorMap_refl]
+
+/-- Transport along `e⁻¹` and back along `e` is the identity. -/
+@[simp]
+lemma polyvectorMap_polyvectorMap_symm (e : A ≃ₐ[k] B) (n : ℕ) (η : Polyvector k B n) :
+    polyvectorMap e n (polyvectorMap e.symm n η) = η := by
+  rw [← polyvectorMap_trans, AlgEquiv.symm_trans_self, polyvectorMap_refl]
 
 end Transport
 

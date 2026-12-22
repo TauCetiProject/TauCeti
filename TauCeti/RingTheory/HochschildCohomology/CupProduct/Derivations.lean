@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.CupProduct
+public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Determinant
 import Mathlib.GroupTheory.Perm.Sign
 
@@ -38,6 +38,9 @@ the permutation, and the determinant cocycle is cohomologous to `n! · (D₁ ∪
 
 ## References
 
+* B. Antieau and G. Vezzosi, *A remark on the Hochschild–Kostant–Rosenberg theorem in
+  characteristic p*, arXiv:1710.06039, Ann. Sc. Norm. Super. Pisa Cl. Sci. (2020), proof of
+  Lemma 3.5 (the factor `n!`).
 * V. Ginzburg, *Lectures on noncommutative geometry*, arXiv:math/0506603, §§6.6 and 9.2.
 * G. Hochschild, B. Kostant and A. Rosenberg, *Differential forms on regular affine algebras*,
   Trans. Amer. Math. Soc. 102 (1962), §5.
@@ -143,6 +146,20 @@ private lemma cupDerivations_append_append_add_mem {p q : ℕ} (l : Fin p → De
   rw [← neg_mem_iff, ← hochschildBimoduleCoboundary_derivation_comp]
   exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨_, rfl⟩
 
+/-- A family indexed by `Fin (p + 2 + q)` is the concatenation of its first `p` entries, its
+entries at `p` and `p + 1`, and its last `q` entries. -/
+private lemma eq_append_append {X : Type*} {p q : ℕ} (f : Fin (p + 2 + q) → X) :
+    f = Fin.append (Fin.append (fun t ↦ f (Fin.castAdd q (Fin.castAdd 2 t)))
+      ![f (Fin.castAdd q (Fin.natAdd p 0)), f (Fin.castAdd q (Fin.natAdd p 1))])
+      fun t ↦ f (Fin.natAdd (p + 2) t) := by
+  ext1 t
+  induction t using Fin.addCases with
+  | left t =>
+    induction t using Fin.addCases with
+    | left t => simp
+    | right t => fin_cases t <;> simp
+  | right t => simp
+
 /-- Interchanging two neighbouring derivations changes the sign of the class of their cup
 product. -/
 private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
@@ -150,40 +167,20 @@ private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
     cupDerivations (derivs ∘ Equiv.swap i j) + cupDerivations derivs ∈
       hochschildBimoduleCoboundaries k A A n := by
   subst hn
-  let l : Fin p → Derivation k A A := fun t ↦ derivs (Fin.castAdd q (Fin.castAdd 2 t))
-  let r : Fin q → Derivation k A A := fun t ↦ derivs (Fin.natAdd (p + 2) t)
-  obtain rfl : Fin.castAdd q (Fin.natAdd p 0) = i := Fin.ext (by simp [hi])
-  obtain rfl : Fin.castAdd q (Fin.natAdd p 1) = j := Fin.ext (by simp [hj])
-  let x := derivs (Fin.castAdd q (Fin.natAdd p 0))
-  let y := derivs (Fin.castAdd q (Fin.natAdd p 1))
-  have h₁ : derivs = Fin.append (Fin.append l ![x, y]) r := by
-    ext1 t
-    induction t using Fin.addCases with
-    | left t =>
-      induction t using Fin.addCases with
-      | left t => simp [l]
-      | right t => fin_cases t <;> simp [x, y]
-    | right t => simp [r]
-  have h₂ : derivs ∘ Equiv.swap (Fin.castAdd q (Fin.natAdd p 0))
-      (Fin.castAdd q (Fin.natAdd p 1)) =
-      Fin.append (Fin.append l ![y, x]) r := by
-    ext1 t
-    induction t using Fin.addCases with
-    | left t =>
-      induction t using Fin.addCases with
-      | left t =>
-        rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne
-          (Fin.ne_of_val_ne (by simp only [Fin.val_castAdd, Fin.val_natAdd]; omega))
-          (Fin.ne_of_val_ne (by simp only [Fin.val_castAdd, Fin.val_natAdd]; omega))]
-        simp [l]
-      | right t => fin_cases t <;> simp [x, y]
-    | right t =>
-      rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne
-        (Fin.ne_of_val_ne (by simp only [Fin.val_natAdd]; omega))
-        (Fin.ne_of_val_ne (by simp only [Fin.val_natAdd]; omega))]
-      simp [r]
-  have h := cupDerivations_append_append_add_mem l y x r
-  rwa [← h₁, ← h₂] at h
+  have hfix (t : Fin (p + 2 + q)) (ht : (t : ℕ) < p ∨ p + 2 ≤ t) :
+      derivs (Equiv.swap i j t) = derivs t :=
+    congrArg derivs <| Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne (by omega))
+      (Fin.ne_of_val_ne (by omega))
+  have hi' : Fin.castAdd q (Fin.natAdd p 0) = i := Fin.ext (by simp [hi])
+  have hj' : Fin.castAdd q (Fin.natAdd p 1) = j := Fin.ext (by simp [hj])
+  convert cupDerivations_append_append_add_mem
+    (fun t ↦ derivs (Fin.castAdd q (Fin.castAdd 2 t))) (derivs j) (derivs i)
+    (fun t ↦ derivs (Fin.natAdd (p + 2) t)) using 3
+  · rw [eq_append_append (derivs ∘ Equiv.swap i j), hi', hj']
+    simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
+    congr 2 <;> funext t <;> exact hfix _ (by simp)
+  · rw [← hi', ← hj']
+    exact eq_append_append derivs
 
 /-- **Permuting derivations multiplies the class of their cup product by the sign**:
 `D_{σ(1)} ∪ ⋯ ∪ D_{σ(n)} - sgn(σ) (D₁ ∪ ⋯ ∪ Dₙ)` is a Hochschild coboundary. -/

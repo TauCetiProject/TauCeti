@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.HochschildCohomology.HKR
 import Mathlib.RingTheory.Kaehler.Polynomial
@@ -91,8 +90,7 @@ theorem detCochain_two_mem_coboundaries {k A : Type*} [CommRing k] [CommRing A] 
     detCochain derivs ∈ hochschildBimoduleCoboundaries k A A 2 := by
   have h := detCochain_sub_factorial_smul_cupDerivations_mem derivs
   have h₂ : Nat.factorial 2 • cupDerivations derivs = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul k, show ((Nat.factorial 2 : ℕ) : k) = 0 from
-      CharP.cast_eq_zero k 2, zero_smul]
+    rw [Nat.factorial_two, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
   rwa [h₂, sub_zero] at h
 
 /-- Over `𝔽₂` the cocycle of `∂/∂x ∧ ∂/∂y` is a coboundary, although it is nonzero. -/
