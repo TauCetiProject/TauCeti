@@ -158,6 +158,13 @@ theorem coe_edges_zero :
   ext e
   simp
 
+/-- The three sides `s(pᵢ, pᵢ₊₁)` of the triangle are different edges. -/
+theorem injective_side :
+    Function.Injective fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
+  intro i j h
+  have hcoord := congrArg (Sym2.map fun x : Plane ↦ x 0) h
+  fin_cases i <;> fin_cases j <;> norm_num [Sym2.eq_iff, corner_apply_zero] at hcoord <;> rfl
+
 theorem mem_edges_succ {m : ℕ} {e : Sym2 Plane} :
     e ∈ edges (m + 1) ↔ ∃ i, ∃ e' ∈ edges m, e'.map (cellMap i) = e := by
   constructor
