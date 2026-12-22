@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Multilinear.SMulFinAdd
+public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 
