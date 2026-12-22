@@ -62,7 +62,8 @@ theorem rowLen_ofColCounts_add (n : ℕ) (c c' : ℕ → ℕ) (i : ℕ) :
       (ofColCounts n c).rowLen i + (ofColCounts n c').rowLen i := by
   simp only [rowLen_ofColCounts, sum_add_distrib]
 
-/-- The diagram of column counts fits into the rectangle with `n` rows and as many columns. -/
+/-- The diagram of column counts fits into the rectangle with `n` rows and as many columns as the
+diagram. -/
 theorem ofColCounts_le_rect (n : ℕ) (c : ℕ → ℕ) :
     ofColCounts n c ≤ rect n ((ofColCounts n c).rowLen 0) :=
   -- Row `n` is the empty sum over `Ioo n n`, so there are at most `n` rows.

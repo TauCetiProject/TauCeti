@@ -102,23 +102,25 @@ theorem weightShape_def (τ : InfinitePlace E) :
     O.weightShape τ = YoungDiagram.ofColCounts n (O.columnWeight τ) :=
   (rfl)
 
-/-- The diagram of `k⁺` fits into the rectangle with `n` rows and as many columns. -/
+/-- The diagram of `k⁺` fits into the rectangle with `n` rows and as many columns as the
+diagram. -/
 theorem plusShape_le_rect (τ : InfinitePlace E) :
     O.plusShape τ ≤ YoungDiagram.rect n ((O.plusShape τ).rowLen 0) :=
   YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ)
 
-/-- The diagram of `k⁻` fits into the rectangle with `n` rows and as many columns. -/
+/-- The diagram of `k⁻` fits into the rectangle with `n` rows and as many columns as the
+diagram. -/
 theorem minusShape_le_rect (τ : InfinitePlace E) :
     O.minusShape τ ≤ YoungDiagram.rect n ((O.minusShape τ).rowLen 0) :=
   YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)
 
 /-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
-`n` rows and as many columns. -/
+`n` rows and as many columns as the diagram of `k⁻`. -/
 def complementShape (τ : InfinitePlace E) : YoungDiagram :=
   (YoungDiagram.rectComplement ⟨O.minusShape τ, O.minusShape_le_rect τ⟩).val
 
 /-- `complementShape` is the half-turned complement of `minusShape` in the rectangle with `n` rows
-and as many columns. -/
+and as many columns as `minusShape`. -/
 theorem complementShape_def (τ : InfinitePlace E) :
     O.complementShape τ =
       (YoungDiagram.rectComplement ⟨O.minusShape τ, O.minusShape_le_rect τ⟩).val :=
@@ -195,13 +197,13 @@ theorem fockMatrix_apply
     Equiv.arrowProdEquivProdArrow_symm_apply]
 
 open Classical in
-/-- **`fockMatrix` is split over `ℤ`.** It has a left inverse with integer entries: the Kronecker
-product of left inverses of the mixed Cartan matrices
-(`TauCeti.DualWeylModule.exists_mul_mixedCartanMatrix_eq_one`), with its columns reindexed. -/
+/-- **`fockMatrix` is split over `ℤ`.** It has a left inverse with integer entries. -/
 theorem exists_mul_fockMatrix_eq_one :
     ∃ L : Matrix (∀ τ, BoundedSSYT n (O.weightShape τ))
       ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ))) ℤ,
       L * O.fockMatrix = 1 := by
+  -- The left inverse is the Kronecker product of left inverses of the mixed Cartan matrices, with
+  -- its columns reindexed.
   choose L hL using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one
     (O.rowLen_zero_complementShape τ) (O.colLen_complementShape_add_colLen_minusShape τ)
     (O.rowLen_weightShape τ)
