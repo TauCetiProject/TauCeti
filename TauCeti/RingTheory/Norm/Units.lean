@@ -38,6 +38,7 @@ finiteness where the value is computed.
 * `TauCeti.Algebra.normUnits_comp_normUnits`: the norm on units is transitive in a tower.
 * `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange`: powers by the rank of a
   free algebra are norms after any commutative base change.
+* `AlgEquiv.range_normUnits_eq`: isomorphic algebras have the same norms.
 * `AlgHom.normGroup_le_normGroup`: a larger extension has a smaller norm group.
 * `TauCeti.pow_finrank_mem_normGroup`: the `[L : K]`-th power of an element of `Kˣ` is a norm.
 -/
@@ -89,6 +90,18 @@ theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Al
       Algebra.normUnits R :=
   MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
 
+variable {R} in
+/-- **Isomorphic algebras have the same norms**: a `R`-algebra isomorphism `S ≃ₐ[R] S'` identifies
+the ranges of the norms on units, `N_{S/R}(Sˣ) = N_{S'/R}(S'ˣ)`. -/
+theorem _root_.AlgEquiv.range_normUnits_eq {S' : Type*} [Ring S'] [Algebra R S'] (e : S ≃ₐ[R] S') :
+    (Algebra.normUnits R : Sˣ →* Rˣ).range = (Algebra.normUnits R : S'ˣ →* Rˣ).range := by
+  ext a
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨Units.map e.toMonoidHom y, ?_⟩,
+    fun ⟨y, hy⟩ ↦ ⟨Units.map e.symm.toMonoidHom y, ?_⟩⟩ <;>
+  · rw [← hy]
+    ext
+    simp [Algebra.norm_eq_of_algEquiv]
+
 section BaseChange
 
 open scoped TensorProduct
@@ -118,6 +131,11 @@ norm on units, `Algebra.normUnits K : Lˣ →* Kˣ`. Finiteness is required beca
 is identically `1` on an infinite extension. -/
 noncomputable def normGroup [_hfin : Module.Finite K L] : Subgroup Kˣ :=
   (Algebra.normUnits K : Lˣ →* Kˣ).range
+
+/-- The norm group is the range of the norm on units. -/
+theorem normGroup_def [Module.Finite K L] :
+    normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
+  (rfl)
 
 variable {K L} in
 /-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. -/
