@@ -12,12 +12,12 @@ import Mathlib.Algebra.MvPolynomial.Basic
 /-!
 # The powers of the projective line are proper
 
-The functor `TauCeti.projLine` of the projective line, and its powers `TauCeti.projLinePow ι`, are
-proper over every ring in the sense of `CategoryTheory.Functor.IsProperOver`: their diagonal is
-closed, two points agreeing exactly where the determinants of their chosen rows vanish, and they
-satisfy the valuative criterion with one universal point. For the latter, every point of the line
-over a field `K` comes from a point over any valuation subring `O` of `K`, since one of the two
-homogeneous coordinates of a row is a multiple of the other by an element of `O`.
+The functor `TauCeti.projLine` of the projective line and its powers `TauCeti.projLinePow ι` have
+closed diagonals, two points agreeing exactly where the determinants of their chosen rows vanish,
+and the powers are proper over every ring in the sense of `CategoryTheory.Functor.IsProperOver`:
+they also satisfy the valuative criterion with one universal point. For the latter, every point of
+the line over a field `K` comes from a point over any valuation subring `O` of `K`, since one of
+the two homogeneous coordinates of a row is a multiple of the other by an element of `O`.
 
 ## Main results
 
@@ -56,11 +56,13 @@ theorem map_subtype_surjective {K : Type u} [Field K] (O : ValuationSubring K) :
   | h a =>
     rcases le_total (O.valuation a.2) (O.valuation (1 + a.1 * a.2)) with h | h
     · obtain ⟨c, hc⟩ := (O.valuation_le_iff _ _).mp h
-      refine ⟨Quotient.mk _ (0, c), Quotient.sound ?_⟩
-      simp [projLineSetoid_r, hc]
+      refine ⟨Quotient.mk _ (0, c), ?_⟩
+      rw [projLine_map_mk]
+      exact Quotient.sound (by simp [projLineSetoid_r, hc])
     · obtain ⟨c, hc⟩ := (O.valuation_le_iff _ _).mp h
-      refine ⟨Quotient.mk _ (c - 1, 1), Quotient.sound ?_⟩
-      simp [projLineSetoid_r, hc]
+      refine ⟨Quotient.mk _ (c - 1, 1), ?_⟩
+      rw [projLine_map_mk]
+      exact Quotient.sound (by simp [projLineSetoid_r, hc])
 
 end projLine
 
@@ -107,8 +109,8 @@ theorem isProperOver_projLinePow (ι : Type u) {D : CommRingCat.{u}}
       rw [projLine_map_mk]
       exact congrArg (Quotient.mk _) (Prod.ext (by simp [g]) (by simp [g]))
     refine ⟨g, funext fun i ↦ ?_⟩
-    rw [← hr i, ← hg i, Functor.map_comp]
-    -- `(ℙ¹)^ι` acts on a family coordinatewise.
-    rfl
+    refine (projLinePow_map_apply ι _ _ i).trans ?_
+    rw [Functor.map_comp]
+    exact (ConcreteCategory.comp_apply _ _ _).trans ((congrArg _ (hg i)).trans (hr i))
 
 end TauCeti
