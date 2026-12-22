@@ -8,17 +8,17 @@ module
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Convex.Exhaustion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
@@ -490,9 +490,7 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball {c : E} {R : ℝ}
         (mu.restrict Omega) ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * R) * ‖W1p.gradient u‖ₑ := by
   have h := (W1p.hasWeakFDerivOn u).eLpNorm_sub_setAverage_ball_le hOmega.ge (Fact.out : 1 ≤ p)
-  rwa [show (fun y ↦ innerSL ℝ (W1p.gradient u y)) =
-      fun y ↦ InnerProductSpace.toDualMap ℝ E (W1p.gradient u y) from rfl,
-    LinearIsometry.eLpNorm_comp, ← hOmega, ← Lp.eNorm_def] at h
+  rwa [eLpNorm_innerSL_comp, ← hOmega, ← Lp.eNorm_def] at h
 
 /-- **The Poincaré–Wirtinger inequality on a ball inside the domain, in `L²`.**  If
 `u ∈ H¹(Ω)` and `B(c, R) ⊆ Ω`, then `∫_{B(c, R)} |u - ⨍_{B(c, R)} u|²` is at most
@@ -560,9 +558,7 @@ theorem W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset {c : E} {R : 
   have hsub := hint.sub (integrable_const (⨍ y in ball c R, W1p.value u y ∂mu))
   -- Both sides of the inequality for weakly differentiable maps are the integrals here.
   have hP := (W1p.hasWeakFDerivOn u).eLpNorm_sub_setAverage_ball_le hball le_rfl
-  rw [show (fun y ↦ innerSL ℝ (W1p.gradient u y)) =
-      fun y ↦ InnerProductSpace.toDualMap ℝ E (W1p.gradient u y) from rfl,
-    LinearIsometry.eLpNorm_comp,
+  rw [eLpNorm_innerSL_comp,
     eLpNorm_one_eq_lintegral_eNorm
       (f := fun x ↦ W1p.value u x - ⨍ y in ball c R, W1p.value u y ∂mu) hsub.aestronglyMeasurable,
     eLpNorm_one_eq_lintegral_eNorm hgint.aestronglyMeasurable] at hP

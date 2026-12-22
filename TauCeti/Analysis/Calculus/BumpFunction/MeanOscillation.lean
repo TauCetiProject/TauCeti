@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Analysis.Calculus.BumpFunction.Normed
-import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.InfEDist
 
 /-!
@@ -34,6 +32,26 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- As a weight in the variable `z`, the kernel `φ.normed μ (x - z)` of the mollification at `x`
+vanishes off the ball `B` of radius `φ.rOut` about `x`, is at most `K ^ n / μ(B)` on `B`, where `n`
+is the dimension, and has integral `1`. -/
+private theorem ContDiffBump.normed_sub_weight (φ : ContDiffBump (0 : E)) {K : ℝ}
+    (hK : φ.rOut ≤ K * φ.rIn) (x : E) :
+    (∀ z ∉ ball x φ.rOut, φ.normed μ (x - z) = 0) ∧
+      (∀ z ∈ ball x φ.rOut, ‖φ.normed μ (x - z)‖ ≤
+        (K ^ finrank ℝ E).toNNReal / μ.real (ball x φ.rOut)) ∧
+      ∫ z, φ.normed μ (x - z) ∂μ = 1 := by
+  have hK0 : 0 < K := pos_of_mul_pos_left (φ.rOut_pos.trans_le hK) φ.rIn_pos.le
+  have hball : μ.real (ball x φ.rOut) = μ.real (closedBall (0 : E) φ.rOut) := by
+    rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x φ.rOut_pos,
+      Measure.addHaar_closedBall μ 0 φ.rOut_pos.le]
+  refine ⟨fun z hz ↦ ?_, fun z _ ↦ ?_, ?_⟩
+  · rw [← notMem_support, φ.support_normed_eq, mem_ball_zero_iff, ← dist_eq_norm, dist_comm]
+    exact hz
+  · rw [Real.norm_of_nonneg (φ.nonneg_normed _), hball, Real.coe_toNNReal _ (by positivity)]
+    exact φ.normed_le_div_measure_closedBall_rOut μ K hK _
+  · rw [integral_sub_left_eq_self (φ.normed μ) μ x, φ.integral_normed]
+
 /-- **A mollification is close to the average.** Let `φ` be a smooth bump centred at `0` with
 `φ.rOut ≤ K φ.rIn`, and `B` the ball of radius `φ.rOut` about `x`. The mollification of `u` at `x`
 differs from the average of `u` over `B` by at most `K ^ n` times the mean oscillation of `u` on
@@ -44,18 +62,9 @@ theorem ContDiffBump.enorm_normed_convolution_sub_setAverage_le (φ : ContDiffBu
     ‖(φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x - ⨍ z in ball x φ.rOut, u z ∂μ‖ₑ ≤
       ENNReal.ofReal (K ^ finrank ℝ E) *
         ⨍⁻ y in ball x φ.rOut, ‖u y - ⨍ z in ball x φ.rOut, u z ∂μ‖ₑ ∂μ := by
-  have hK0 : 0 < K := pos_of_mul_pos_left (φ.rOut_pos.trans_le hK) φ.rIn_pos.le
-  have hball : μ.real (ball x φ.rOut) = μ.real (closedBall (0 : E) φ.rOut) := by
-    rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x φ.rOut_pos,
-      Measure.addHaar_closedBall μ 0 φ.rOut_pos.le]
+  obtain ⟨hs, hc, h1⟩ := φ.normed_sub_weight (μ := μ) hK x
   rw [convolution_lsmul_swap]
-  refine TauCeti.enorm_integral_smul_sub_setAverage_le (ρ := fun z ↦ φ.normed μ (x - z))
-    (c := (K ^ finrank ℝ E).toNNReal) measurableSet_ball (fun z hz ↦ ?_) (fun z _ ↦ ?_) ?_
-  · rw [← notMem_support, φ.support_normed_eq, mem_ball_zero_iff, ← dist_eq_norm, dist_comm]
-    exact hz
-  · rw [Real.norm_of_nonneg (φ.nonneg_normed _), hball, Real.coe_toNNReal _ (by positivity)]
-    exact φ.normed_le_div_measure_closedBall_rOut μ K hK _
-  · rw [integral_sub_left_eq_self (φ.normed μ) μ x, φ.integral_normed]
+  exact TauCeti.enorm_integral_smul_sub_setAverage_le measurableSet_ball hs hc h1
 
 /-- **Oscillation about the mollification.** Let `φ` be a smooth bump centred at `0` with
 `φ.rOut ≤ K φ.rIn`, and `B` the ball of radius `φ.rOut` about `x`. The mean over `B` of the distance
@@ -67,18 +76,6 @@ theorem ContDiffBump.setLAverage_enorm_sub_normed_convolution_le (φ : ContDiffB
       ENNReal.ofReal (1 + K ^ finrank ℝ E) *
         ⨍⁻ y in ball x φ.rOut, ‖u y - ⨍ z in ball x φ.rOut, u z ∂μ‖ₑ ∂μ := by
   have hK0 : 0 < K := pos_of_mul_pos_left (φ.rOut_pos.trans_le hK) φ.rIn_pos.le
-  set c := ⨍ z in ball x φ.rOut, u z ∂μ
-  set M := ⨍⁻ y in ball x φ.rOut, ‖u y - c‖ₑ ∂μ
-  set v := (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x
-  calc ⨍⁻ y in ball x φ.rOut, ‖u y - v‖ₑ ∂μ
-      ≤ ⨍⁻ y in ball x φ.rOut, (‖u y - c‖ₑ + ‖v - c‖ₑ) ∂μ := by
-        refine laverage_mono_ae (.of_forall fun y ↦ ?_)
-        simp only [← eDist_eq_eNorm_sub]
-        exact edist_triangle_right _ _ _
-    _ = M + ‖v - c‖ₑ := TauCeti.setLAverage_add_const (measure_ball_pos μ x φ.rOut_pos).ne'
-        measure_ball_lt_top.ne _ _
-    _ ≤ M + ENNReal.ofReal (K ^ finrank ℝ E) * M := by
-        gcongr
-        exact φ.enorm_normed_convolution_sub_setAverage_le hK u x
-    _ = ENNReal.ofReal (1 + K ^ finrank ℝ E) * M := by
-        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul, one_mul]
+  obtain ⟨hs, hc, h1⟩ := φ.normed_sub_weight (μ := μ) hK x
+  rw [convolution_lsmul_swap, ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one]
+  exact TauCeti.setLAverage_enorm_sub_integral_smul_le measurableSet_ball hs hc h1

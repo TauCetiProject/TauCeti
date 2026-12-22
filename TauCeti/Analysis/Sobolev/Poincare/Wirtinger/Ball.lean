@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
-public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-public import Mathlib.Analysis.Calculus.BumpFunction.Normed
-public import Mathlib.Analysis.Convolution
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.Analysis.Convolution
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Calculus.BumpFunction.MeanOscillation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompactExhaustion
-import TauCeti.MeasureTheory.Function.MemLpLoc.Ball
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -39,14 +37,6 @@ not be. For `1 ≤ p ≤ ∞`:
   normalization of `μ` (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le`). At
   `p = n` the power of the radius disappears
   (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`).
-* If `φ` is a smooth bump centred at `0` with outer radius `r ≤ K φ.rIn`, the same bound holds with
-  `u_B` replaced by the value `(φ ⋆ u) x` of the mollification at the centre of `B`, and the
-  constant multiplied by `1 + K ^ n`
-  (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le`).
-
-At `p = n` the last bound is `C ‖Du‖_{Lⁿ(B)}`, with no power of the radius. For
-`u ∈ W^{1,n}_loc(Ω; F)` it tends to `0` with the radius, uniformly for `x` in a compact subset of
-`Ω` (`TauCeti.MemW1pLoc.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le`).
 
 ## Implementation
 
@@ -116,17 +106,6 @@ private theorem eLpNorm_fderiv_normed_convolution_ball_le (φ : ContDiffBump (0 
         refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
         exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
-/-- On a set of finite measure, a map at finite `Lᵖ` distance from an integrable one is
-integrable, for `p ≥ 1`. -/
-private theorem integrableOn_of_eLpNorm_sub_lt_top {s : Set E} (hs : μ s < ∞) (hp : 1 ≤ p)
-    {v w : E → F} (hw : IntegrableOn w s μ)
-    (h : eLpNorm (fun y ↦ v y - w y) p (μ.restrict s) < ∞) : IntegrableOn v s μ := by
-  have : Fact (μ s < ∞) := ⟨hs⟩
-  have hvw := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
-  exact (hvw.add hw).congr (.of_forall fun y ↦ sub_add_cancel (v y) (w y))
-
 /-- The Poincaré–Wirtinger inequality on a ball, for averages over a smaller concentric ball `B_s`
 and with the derivative on a larger concentric ball. The proof applies the `C¹` inequality to the
 mollifications of `u`, whose derivatives on `B_t` are bounded by that of `u` on `B_r`. -/
@@ -137,6 +116,7 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
       ENNReal.ofReal ((2 * r) ^ (finrank ℝ E + 1) / s ^ finrank ℝ E) *
         eLpNorm Du p (μ.restrict (ball x r)) := by
   have := h.completeSpace
+  have : Fact (μ (ball x t) < ∞) := ⟨measure_ball_lt_top⟩
   have ht : 0 < t := hs.trans_le hst
   have hc : IsCompact (closure (ball x t)) := isBounded_ball.isCompact_closure
   have hcΩ : closure (ball x t) ⊆ Ω := (closure_ball_subset_closedBall).trans
@@ -154,14 +134,15 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
         ENNReal.one_ne_top Ω.isOpen hφ hc hcΩ
   have hvm : ∀ᶠ k in atTop, IntegrableOn (v k) (ball x t) μ := by
     filter_upwards [hv.eventually_ne ENNReal.zero_ne_top] with k hk
-    exact integrableOn_of_eLpNorm_sub_lt_top measure_ball_lt_top le_rfl huint hk.lt_top
+    exact huint.of_eLpNorm_sub_lt_top le_rfl hk.lt_top
   have havg : Tendsto (fun k ↦ ⨍ z in ball x s, v k z ∂μ) atTop (𝓝 (⨍ z in ball x s, u z ∂μ)) := by
     have := (tendsto_setIntegral_of_L1' u hvm hv (ball x s)).const_smul (μ.real (ball x s))⁻¹
     simpa only [setAverage_eq,
       Measure.restrict_restrict_of_subset (ball_subset_ball hst)] using this
   have hsm := h.eventually_contDiffAt_and_hasFDerivAt_normed_convolution hφ hc hcΩ
   -- Apply the `C¹` inequality to the mollifications, and pass to the limit.
-  refine eLpNorm_sub_const_le_of_tendsto hv havg (hvm.mono fun k hk ↦ hk.aestronglyMeasurable) ?_
+  refine (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hv).eLpNorm_sub_const_le havg
+    (hvm.mono fun k hk ↦ hk.aestronglyMeasurable) ?_
   filter_upwards [hsm, hφ.eventually (eventually_le_nhds (sub_pos.2 htr))] with k hk hkr
   have hvC : ContDiffOn ℝ 1 (v k) (ball x t) := fun y hy ↦
     ((hk y hy).1.of_le (by exact_mod_cast le_top)).contDiffWithinAt
@@ -177,6 +158,7 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ
     (hB : ball x r ⊆ Ω) (hp : 1 ≤ p) (hp' : p ≠ ∞) (hr : 0 < r) :
     eLpNorm (fun y ↦ u y - ⨍ z in ball x r, u z ∂μ) p (μ.restrict (ball x r)) ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * eLpNorm Du p (μ.restrict (ball x r)) := by
+  have : Fact (μ (ball x r) < ∞) := ⟨measure_ball_lt_top⟩
   set N := eLpNorm Du p (μ.restrict (ball x r))
   rcases eq_or_ne N ∞ with hN | hN
   · rw [hN, ENNReal.mul_top (by positivity)]
@@ -196,8 +178,7 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ
       (max_lt htr hs.2)
   -- In particular `u` is integrable on `B_r`, so its averages over `B_s` converge as `s → r`.
   have huint : IntegrableOn u (ball x r) μ :=
-    integrableOn_of_eLpNorm_sub_lt_top measure_ball_lt_top hp
-      (integrableOn_const measure_ball_lt_top.ne)
+    (integrable_const _).of_eLpNorm_sub_lt_top hp
       ((hbound (r / 2) ⟨by positivity, by linarith⟩).trans_lt
         (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hN.lt_top))
   obtain ⟨s, hsm, hsr, hs⟩ := exists_seq_strictMono_tendsto' hr
@@ -324,61 +305,9 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank
 on `B(x, r)`, although the closed ball need not lie in `Ω`. -/
 theorem HasWeakFDerivOn.integrableOn_ball (h : HasWeakFDerivOn μ Ω u Du) (hB : ball x r ⊆ Ω)
     (hDu : IntegrableOn Du (ball x r) μ) : IntegrableOn u (ball x r) μ :=
-  integrableOn_of_eLpNorm_sub_lt_top measure_ball_lt_top le_rfl
-    (integrableOn_const measure_ball_lt_top.ne)
+  have : Fact (μ (ball x r) < ∞) := ⟨measure_ball_lt_top⟩
+  (integrable_const _).of_eLpNorm_sub_lt_top le_rfl
     ((h.eLpNorm_sub_setAverage_ball_le hB le_rfl).trans_lt (ENNReal.mul_lt_top
       ENNReal.ofReal_lt_top (memLp_one_iff_integrable.2 hDu).eLpNorm_lt_top))
-
-/-- **Oscillation about the mollification.** Let `φ` be a smooth bump centred at `0` with outer
-radius `ε = φ.rOut ≤ K φ.rIn`, and let `u` have a weak derivative `Du` on an open set containing the
-ball `B = B(x, ε)`. For `1 ≤ p ≤ ∞` the mean over `B` of the distance from `u` to `(φ ⋆ u) x` is at
-most `C ε ^ (1 - n/p) ‖Du‖_{Lᵖ(B)}`, with `C = (1 + K ^ n) 2 ^ (n + 1) μ(B(0, 1)) ^ (-1/p)`, where
-`n` is the dimension of the source and `n/p = 0` for `p = ∞`. -/
-theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le
-    (h : HasWeakFDerivOn μ Ω u Du) (φ : ContDiffBump (0 : E)) {K : ℝ} (hK : φ.rOut ≤ K * φ.rIn)
-    (hB : ball x φ.rOut ⊆ Ω) (hp : 1 ≤ p) :
-    ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ ≤
-      ENNReal.ofReal (1 + K ^ finrank ℝ E) * 2 ^ (finrank ℝ E + 1) *
-        μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) *
-          ENNReal.ofReal (φ.rOut ^ (1 - finrank ℝ E / p.toReal)) *
-            eLpNorm Du p (μ.restrict (ball x φ.rOut)) := by
-  refine (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans ?_
-  simp only [mul_assoc]
-  gcongr
-  simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hp
-
-/-- **Vanishing mean oscillation at the critical exponent.** For `u ∈ W^{1,n}_loc(Ω; F)`, where `n`
-is the dimension of the source, the mean oscillation of `u` about its mollifications tends to `0`
-with the radius, uniformly for centres in a compact subset of `Ω` and for bumps with
-`φ.rOut ≤ K φ.rIn`. No power of the radius appears in the bound; the decay comes from the absolute
-continuity of the integral of `‖Du‖ⁿ`. -/
-theorem MemW1pLoc.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le
-    (hu : MemW1pLoc (finrank ℝ E) Ω u μ) {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Ω) (K : ℝ)
-    {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ r₀ > 0, ∀ x ∈ S, ∀ φ : ContDiffBump (0 : E), φ.rOut ≤ r₀ → φ.rOut ≤ K * φ.rIn →
-      ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ ≤ ε := by
-  obtain ⟨Du, hDu, hLp⟩ := hu.exists_hasWeakFDerivOn
-  obtain ⟨δ, hδ, hδΩ⟩ := hS.exists_cthickening_subset_open Ω.isOpen hSΩ
-  have hball {x : E} (hx : x ∈ S) {φ : ContDiffBump (0 : E)} (hφ : φ.rOut ≤ δ) :
-      ball x φ.rOut ⊆ Ω := (ball_subset_closedBall.trans (closedBall_subset_closedBall hφ)).trans
-    ((closedBall_subset_cthickening hx δ).trans hδΩ)
-  set A : ℝ≥0∞ := ENNReal.ofReal (1 + K ^ finrank ℝ E) *
-    (2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹))
-  have hA : A ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Measure.two_pow_mul_addHaar_ball_rpow_ne_top μ)
-  obtain ⟨r₁, hr₁, h⟩ := hLp.exists_pos_forall_eLpNorm_finrank_restrict_ball_le Ω.isOpen hS hSΩ
-    (ENNReal.div_pos hε.ne' hA)
-  refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx φ hφ hK ↦ ?_⟩
-  calc ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ
-      ≤ A * eLpNorm Du (finrank ℝ E) (μ.restrict (ball x φ.rOut)) := by
-        refine (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans ?_
-        rw [mul_assoc]
-        gcongr
-        exact hDu.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank
-          (hball hx (hφ.trans (min_le_left _ _)))
-    _ ≤ A * (ε / A) := by
-        gcongr
-        exact h x hx _ (hφ.trans (min_le_right _ _))
-    _ ≤ ε := ENNReal.mul_div_le
 
 end TauCeti

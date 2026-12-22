@@ -63,7 +63,8 @@ theorem MemWkpLoc.exists_pos_forall_integral_smul_mem_thickening
     ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, ∀ ρ : E → ℝ, (∀ y ∉ ball x r, ρ y = 0) →
       (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
         ∫ y, ρ y • O y ∂μ ∈ thickening ε (((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) := by
-  obtain ⟨r₀, hr₀, hr₀ε⟩ := (h.memW1pLoc le_rfl).exists_pos_forall_infEDist_integral_smul_lt
+  obtain ⟨D, hD, hDp⟩ := (h.memW1pLoc le_rfl).exists_hasWeakFDerivOn
+  obtain ⟨r₀, hr₀, hr₀ε⟩ := hD.exists_pos_forall_infEDist_integral_smul_lt hDp
     h.ae_mem hS hSΩ c (ENNReal.ofReal_pos.2 hε)
   exact ⟨r₀, hr₀, fun x hx r hrr₀ ρ hρs hρc hρ1 =>
     mem_thickening_iff_infEDist_lt.2 (hr₀ε x hx r hrr₀ ρ hρs hρc hρ1)⟩

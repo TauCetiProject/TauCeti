@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -109,7 +109,7 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow {x :
     ⨍⁻ y in ball x r, ‖W1p.value u y - ⨍ z in ball x r, W1p.value u z ∂mu‖ₑ ∂mu ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * mu (ball x r) ^ (-p.toReal⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
-  rw [← (InnerProductSpace.toDualMap ℝ E).eLpNorm_comp (W1p.gradient u)]
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hball
     Fact.out
 
@@ -127,7 +127,7 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le (hp : p = finrank ℝ
       2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
   subst hp
-  rw [← (InnerProductSpace.toDualMap ℝ E).eLpNorm_comp (W1p.gradient u)]
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hball
 
 /-- **The embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)`.** If `u ∈ W^{1,n}` on the whole space, where `n` is
