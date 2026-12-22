@@ -112,9 +112,10 @@ theorem mem_of_mk_compl_lt [CardinalInterFilter (U : Filter I) κ]
 every point with fewer than κ predecessors. -/
 theorem Ioi_mem_of_mk_Iio_lt [LinearOrder I] [CardinalInterFilter (U : Filter I) κ]
     (hU : ∀ a, U ≠ pure a) {a : I} (ha : #(Iio a) < κ) : Ioi a ∈ U := by
-  rw [← compl_notMem_iff, compl_Ioi, ← insert_Iio, insert_eq, union_mem_iff, not_or]
-  exact ⟨fun h ↦ hU a (eq_of_le (Filter.le_pure_iff.mpr h)),
-    fun h ↦ ha.not_ge (le_mk_of_mem hU h)⟩
+  have hIci : Ici a ∈ U := mem_of_mk_compl_lt hU (by rwa [compl_Ici])
+  have hne : {a}ᶜ ∈ U :=
+    compl_mem_iff_notMem.mpr fun h ↦ hU a (eq_of_le (Filter.le_pure_iff.mpr h))
+  filter_upwards [hIci, hne] with x h1 h2 using h1.lt_of_ne' (mem_compl_singleton_iff.mp h2)
 
 /-- The carrier of a nonprincipal κ-complete ultrafilter has more than `2 ^ μ` elements for
 every `μ < κ`. -/
@@ -135,8 +136,12 @@ theorem two_power_lt_mk [CardinalInterFilter (U : Filter I) κ] (hU : ∀ a, U �
   obtain ⟨a, ha⟩ := U.nonempty_of_mem hmem
   have hsub : ⋂ j, B j ⊆ {a} := fun i hi ↦ f.injective <| Set.ext fun j ↦ by
     have hi := mem_iInter.mp hi j
-    have ha := mem_iInter.mp ha j
-    by_cases hj : {i | j ∈ f i} ∈ U <;> simp_all [B]
+    have haj := mem_iInter.mp ha j
+    by_cases hj : {i | j ∈ f i} ∈ U
+    · simp only [B, hj, ↓reduceIte, mem_ofPred_eq] at hi haj
+      exact iff_of_true hi haj
+    · simp only [B, hj, ↓reduceIte, mem_compl_iff, mem_ofPred_eq] at hi haj
+      exact iff_of_false hi haj
   exact hU a (eq_of_le (Filter.le_pure_iff.mpr (U.mem_of_superset hmem hsub)))
 
 /-- The least size of a family of members with intersection outside the ultrafilter.
