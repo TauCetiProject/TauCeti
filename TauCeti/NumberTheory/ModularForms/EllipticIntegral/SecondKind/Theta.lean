@@ -253,12 +253,14 @@ theorem ellipticSecondKindTheta_add_two (τ : ℂ) :
   rw [ellipticSecondKindTheta_def, ellipticSecondKindTheta_def, jacobiThetaThree_add_two,
     jacobiThetaFour_add_two, hD τ]
 
-/-- On the upper half-plane, the theta expression is `(1 - λ) θ₃² + 4 θ θ₃ / θ₃³`, since
-`1 - λ = (θ₄/θ₃)⁴`. -/
-theorem ellipticSecondKindTheta_eq_one_sub_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
+/-- The theta expression is `(1 - λ) θ₃² + 4 θ θ₃ / θ₃³`, since `1 - λ = (θ₄/θ₃)⁴` on the upper
+half-plane; off the upper half-plane `θ₃(0|τ) = 0` and both sides are `0`. -/
+theorem ellipticSecondKindTheta_eq_one_sub_modularLambda (τ : ℂ) :
     ellipticSecondKindTheta τ =
       (1 - modularLambda τ) * jacobiThetaThree 0 τ ^ 2 +
         4 * nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ / jacobiThetaThree 0 τ ^ 3 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [ellipticSecondKindTheta_def, jacobiThetaThree_undef _ hτ]
   rw [ellipticSecondKindTheta_def,
     one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four hτ]
   field_simp [jacobiThetaThree_zero_ne_zero hτ]
@@ -277,7 +279,7 @@ theorem ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combina
     ellipticSecondKindTheta z =
       (1 - modularLambda z) * jacobiThetaThree 0 z ^ 2 +
         secondKindE2Combination z / 3 / jacobiThetaThree 0 z ^ 2 := by
-  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda z.im_pos,
+  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda (z : ℂ),
     nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination]
   field_simp [jacobiThetaThree_zero_ne_zero z.im_pos]
   ring

@@ -533,7 +533,7 @@ private theorem ellipticSecondKindE0_eq_theta_of_cusp_data {τ : ℂ} (hτ : 0 <
         ring
   -- then `E₀(X) = (1 - 16 X) (K₀(X) + 2 X K₀′(X))` is the theta expression
   rw [← lambdaCusp_qParam hτ, ellipticSecondKindE0_eq_one_sub_mul_add_deriv hsmall,
-    ellipticSecondKindTheta_eq_one_sub_modularLambda hτ, hKval, thetaSquareCusp_qParam hτ,
+    ellipticSecondKindTheta_eq_one_sub_modularLambda τ, hKval, thetaSquareCusp_qParam hτ,
     show modularLambda τ = 16 * lambdaCusp (Function.Periodic.qParam 2 τ) by
       rw [lambdaCusp_qParam hτ]; ring]
   field_simp
