@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.Wave.Operator
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
 
 /-!
 # Wave maps
@@ -30,6 +31,8 @@ maps and writes the equation for a hypersurface `N = {g = 0}` explicitly.
   `TauCeti.IsWaveMapOn.contDiffOn`, `TauCeti.IsWaveMapOn.mem`,
   `TauCeti.IsWaveMapOn.inner_waveOp_eq_zero`: the characterization of wave maps, the introduction
   rule and the projections.
+* `TauCeti.waveOp_fun_comp`: the chain rule
+  `P(g ∘ u) = Dg(u)(Pu) + D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu)`.
 * `TauCeti.fderiv_apply_waveOp_of_comp_eq`: if `g ∘ u` is constant, then
   `Dg(u)(Pu) = -(D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu))`.
 * `TauCeti.isWaveMapOn_setOf_eq_zero_iff`: for `N = {g = 0}` with `g` of class `C²` and `∇g ≠ 0` at
@@ -105,6 +108,25 @@ theorem IsWaveMapOn.inner_waveOp_eq_zero (h : IsWaveMapOn N I u) {t : ℝ} (ht :
 
 end API
 
+/-- **The chain rule for the wave operator.** If `g` is `C²` at `u(t, x)` and the time and space
+sections of `u` through `(t, x)` are `C²`, then
+`P(g ∘ u) = Dg(u)(Pu) + D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu)` at `(t, x)`, where `∂ᵢ` is the
+derivative along the `i`-th vector of the standard orthonormal basis of `E`. -/
+theorem waveOp_fun_comp {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {g : F → G} {u : ℝ → E → F} {t : ℝ} {x : E}
+    (hg : ContDiffAt ℝ 2 g (u t x)) (hut : ContDiffAt ℝ 2 (fun s ↦ u s x) t)
+    (hux : ContDiffAt ℝ 2 (u t) x) :
+    waveOp (fun s y ↦ g (u s y)) t x = fderiv ℝ g (u t x) (waveOp u t x) +
+      (fderiv ℝ (fderiv ℝ g) (u t x) (timeDeriv u t x) (timeDeriv u t x) -
+        ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))
+          (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))) := by
+  have hT := fderiv_fderiv_comp_apply (φ := fun s ↦ u s x) hg hut 1 1
+  rw [Function.comp_def, fderiv_fderiv_apply_one_one, fderiv_fderiv_apply_one_one,
+    fderiv_apply_one_eq_deriv] at hT
+  simp only [waveOp_def, hT, hg.laplacian_fun_comp hux (stdOrthonormalBasis ℝ E),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, timeDeriv_def, map_sub]
+  abel
+
 /-- If `g ∘ u` is constant on `I × E` for a map `g` of class `C²` at `u(t, x)`, then
 `Dg(u)(Pu) = -(D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu))`. -/
 theorem fderiv_apply_waveOp_of_comp_eq {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -118,20 +140,15 @@ theorem fderiv_apply_waveOp_of_comp_eq {F G : Type*} [NormedAddCommGroup F] [Nor
           (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))) := by
   have hC : ContDiffAt ℝ 2 (Function.uncurry u) (t, x) :=
     hu.contDiffAt ((hI.prod isOpen_univ).mem_nhds ⟨ht, trivial⟩)
-  -- the time section
-  have hγ : ContDiffAt ℝ 2 (fun s ↦ u s x) t :=
-    hC.comp t (contDiffAt_id.prodMk contDiffAt_const)
-  have hT := fderiv_apply_fderiv_fderiv_of_eventually_comp_eq (φ := fun s ↦ u s x) hg hγ
-    (eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ hc s hs x) 1 1
-  -- the space section
-  have hf : ContDiffAt ℝ 2 (u t) x := hC.comp x (contDiffAt_const.prodMk contDiffAt_id)
-  have hS (v : E) := fderiv_apply_fderiv_fderiv_of_eventually_comp_eq hg hf
-    (Eventually.of_forall (hc t ht)) v v
-  rw [waveOp_def, map_sub, ← fderiv_fderiv_apply_one_one, hT,
-    laplacian_eq_iteratedFDeriv_stdOrthonormalBasis, map_sum]
-  simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hS,
-    timeDeriv_def, Finset.sum_neg_distrib, fderiv_apply_one_eq_deriv]
-  abel
+  -- `g ∘ u` is constant near the time section and on the space section, so `P(g ∘ u) = 0`
+  have hT : (fun s ↦ g (u s x)) =ᶠ[𝓝 t] fun _ ↦ c :=
+    eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ hc s hs x
+  have hP : waveOp (fun s y ↦ g (u s y)) t x = 0 := by
+    rw [waveOp_def, hT.deriv.deriv_eq, funext (hc t ht)]
+    simp
+  have hut : ContDiffAt ℝ 2 (fun s ↦ u s x) t := hC.comp t (contDiffAt_id.prodMk contDiffAt_const)
+  have hux : ContDiffAt ℝ 2 (u t) x := hC.comp x (contDiffAt_const.prodMk contDiffAt_id)
+  rw [eq_neg_iff_add_eq_zero, ← hP, waveOp_fun_comp hg hut hux]
 
 /-- **Wave maps into a hypersurface.** Let `N = {g = 0}` with `g` of class `C²` at every point of
 `N` and `∇g ≠ 0` on `N`. A smooth map `u` into `N` is a wave map exactly when
