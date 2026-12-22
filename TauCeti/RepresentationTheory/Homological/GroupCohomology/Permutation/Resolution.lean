@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 import TauCeti.RepresentationTheory.Induction.Permutation
+public import TauCeti.RepresentationTheory.Rep.Kernel
 
 /-!
 # Permutation resolutions that are surjective on invariants
@@ -21,13 +21,8 @@ These resolutions are a step in the construction of coflasque resolutions of lat
 
 ## Main results
 
-* `Rep.epi_of_surjective_invariantsFunctor_map`: a morphism that is surjective on invariants of the
-  trivial subgroup is an epimorphism.
 * `Rep.isZero_H1_kernel_of_surjective_invariantsFunctor_map`: for any morphism `f : k[X] ⟶ A` that
   is surjective on `H`-invariants for every subgroup `H`, `H¹(H, ker f) = 0` for every `H`.
-* `Rep.finite_kernel` and `Rep.free_kernel`: the kernel of a morphism out of a finitely generated
-  representation is finitely generated over a Noetherian ring, and free over a principal ideal
-  domain if the source is free.
 * `Rep.exists_ofMulAction_surjective_invariantsFunctor_map`: the morphism `k[X] ⟶ A`.
 * `Rep.exists_ofMulAction_isZero_H1_kernel`: the properties of its kernel.
 
@@ -47,17 +42,6 @@ namespace Rep
 
 variable {k G : Type u} [CommRing k] [Group G]
 
-/-- A morphism of representations that is surjective on the invariants of the trivial subgroup
-is an epimorphism. -/
-theorem epi_of_surjective_invariantsFunctor_map {M A : Rep.{u} k G} (f : M ⟶ A)
-    (hf : Function.Surjective ((invariantsFunctor k (⊥ : Subgroup G)).map
-      ((resFunctor (⊥ : Subgroup G).subtype).map f))) : Epi f :=
-  (Rep.epi_iff_surjective f).2 fun a ↦ by
-    obtain ⟨v, hv⟩ := hf ⟨a, fun h ↦ by rw [Subsingleton.elim h 1, map_one, one_apply_eq_self]⟩
-    have h := congrArg Subtype.val hv
-    rw [invariantsFunctor_map_hom_apply_coe] at h
-    exact ⟨v.val, h⟩
-
 /-- Let `G` be a finite group and `k` a ring without additive torsion. If a morphism
 `f : k[X] ⟶ A` is surjective on `H`-invariants for every subgroup `H` of `G`, then
 `H¹(H, ker f) = 0` for every subgroup `H`. -/
@@ -72,23 +56,6 @@ theorem isZero_H1_kernel_of_surjective_invariantsFunctor_map [Finite G] [IsAddTo
   exact TauCeti.groupCohomology.isZero_H1_of_surjective_invariantsFunctor_map
     ((shortExact_res H.subtype).2 hS) (hf H)
     (TauCeti.groupCohomology.isZero_H1_ofMulAction (G := H))
-
-/-- Over a Noetherian ring, the kernel of a morphism out of a finitely generated representation is
-finitely generated. -/
-theorem finite_kernel [IsNoetherianRing k] {M A : Rep.{u} k G} [Module.Finite k M] (f : M ⟶ A) :
-    Module.Finite k (kernel f : Rep k G) :=
-  Module.Finite.of_injective (kernel.ι f).hom.toLinearMap
-    ((Rep.mono_iff_injective (kernel.ι f)).1 inferInstance)
-
-/-- Over a principal ideal domain, the kernel of a morphism out of a finite free representation is
-free. -/
-theorem free_kernel [IsDomain k] [IsPrincipalIdealRing k] {M A : Rep.{u} k G} [Module.Finite k M]
-    [Module.Free k M] (f : M ⟶ A) : Module.Free k (kernel f : Rep k G) :=
-  have := finite_kernel f
-  have : Module.IsTorsionFree k (kernel f : Rep k G) :=
-    ((Rep.mono_iff_injective (kernel.ι f)).1 inferInstance).moduleIsTorsionFree _
-      fun r x ↦ map_smul (kernel.ι f).hom.toLinearMap r x
-  inferInstance
 
 variable [Finite G]
 
