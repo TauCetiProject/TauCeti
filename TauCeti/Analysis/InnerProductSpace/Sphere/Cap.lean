@@ -28,9 +28,6 @@ the unit sphere.
   around `u` when `⟪a, u⟫ ≥ 0` and `1 - ⟪a, u⟫² < r²`.
 * `TauCeti.exists_finset_forall_exists_le_inner`: for `κ < 1`, finitely many caps at height `κ`
   cover the unit sphere of a finite-dimensional space.
-* `TauCeti.exists_finset_forall_exists_mul_norm_le_inner`: in a finite-dimensional space, for
-  every `K : ℝ` there is a finite set `s` such that every `q` satisfies `K * ‖q‖ ≤ ⟪p, q⟫` for
-  some `p ∈ s`.
 -/
 
 public section
@@ -86,26 +83,5 @@ theorem exists_finset_forall_exists_le_inner [FiniteDimensional ℝ F] {κ : ℝ
   obtain ⟨θ, hθS, hvθ⟩ := Set.mem_iUnion₂.1 (hcov (by simpa using hv))
   have hd : ‖v - θ‖ < 1 - κ := by simpa [dist_eq_norm] using hvθ
   exact ⟨θ, hθS, by linarith [one_sub_norm_sub_le_inner (by simpa using hSs θ hθS) v]⟩
-
-/-- **Finite norming family.** In a finite-dimensional real inner product space, for every
-`K : ℝ` there is a finite set `s` such that every vector `q` satisfies `K * ‖q‖ ≤ ⟪p, q⟫` for
-some `p ∈ s`. -/
-theorem exists_finset_forall_exists_mul_norm_le_inner [FiniteDimensional ℝ F] (K : ℝ) :
-    ∃ s : Finset F, ∀ q : F, ∃ p ∈ s, K * ‖q‖ ≤ ⟪p, q⟫ := by
-  classical
-  obtain ⟨u, -, hu⟩ := exists_finset_forall_exists_le_inner (F := F) (κ := 1 / 2) (by norm_num)
-  let R : ℝ := max K 0
-  refine ⟨insert 0 (u.image fun v ↦ (2 * R) • v), fun q ↦ ?_⟩
-  rcases eq_or_ne q 0 with rfl | hq0
-  · exact ⟨0, Finset.mem_insert_self 0 _, by simp⟩
-  have hqn : 0 < ‖q‖ := norm_pos_iff.2 hq0
-  obtain ⟨v, hvu, hvq⟩ := hu (‖q‖⁻¹ • q) (norm_smul_inv_norm hq0)
-  refine ⟨(2 * R) • v, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hvu), ?_⟩
-  calc K * ‖q‖ ≤ R * ‖q‖ := mul_le_mul_of_nonneg_right (le_max_left K 0) hqn.le
-    _ = 2 * R * ‖q‖ * (1 / 2) := by ring
-    _ ≤ 2 * R * ‖q‖ * ⟪v, ‖q‖⁻¹ • q⟫ := by gcongr
-    _ = ⟪(2 * R) • v, q⟫ := by
-        simp only [real_inner_smul_left, real_inner_smul_right]
-        field_simp
 
 end TauCeti

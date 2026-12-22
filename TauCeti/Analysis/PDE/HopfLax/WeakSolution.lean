@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.PDE.HamiltonJacobi.SemiconcaveWeakSolution
 public import TauCeti.Analysis.PDE.HopfLax.Basic
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convex.Superlinear
@@ -80,7 +81,9 @@ theorem _root_.LipschitzWith.isSemiconcaveWeakSolution_update_hopfLax (hg : Lips
   exists_lipschitzOnWith := by
     have hHc : Continuous H := continuousOn_univ.1 (hH.continuousOn isOpen_univ)
     have hfin := hHc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
-    obtain ⟨M, hM⟩ := exists_forall_mul_norm_sub_le_legendreTransformToReal hfin K
+    obtain ⟨M, hM⟩ := (continuous_legendreTransformToReal hfin).lowerSemicontinuous
+      |>.exists_forall_mul_norm_sub_le_of_superlinear
+        (hHc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) K
     exact ⟨_, (hg.lipschitzOnWith_uncurry_update_hopfLax hM
       (convexOn_legendreTransformToReal hfin)).mono (prod_mono Icc_subset_Ici_self subset_rfl)⟩
   initial := update_self ..

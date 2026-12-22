@@ -10,19 +10,16 @@ public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
-import TauCeti.Analysis.InnerProductSpace.Sphere.Cap
 
 /-!
 # Convexity, continuity and growth of the real Legendre transform
 
 When the extended-real conjugate is finite everywhere, its real representative is convex.
-It is continuous on a Baire real inner product space. A bound on the original function over
-the closed ball of radius `K` bounds its transform below by `K ‖q‖` up to a constant; this
-is the growth that keeps the Hopf–Lax formula finite for `K`-Lipschitz initial data. On a
-proper real inner product space, every finite real Legendre transform dominates every linear
-growth of the norm (`TauCeti.exists_forall_mul_norm_sub_le_legendreTransformToReal`), and is
-therefore superlinear (`TauCeti.tendsto_legendreTransformToReal_div_norm_cocompact_atTop`).
-The half squared norm is its own Legendre transform.
+It is continuous on a Baire real inner product space. On a proper real inner product space,
+upper semicontinuity of the original function implies superlinear growth of its finite conjugate.
+A bound on the original function over the closed ball of radius `K` bounds its transform below
+by `K ‖q‖` up to a constant; this is the growth that keeps the Hopf–Lax formula finite for
+`K`-Lipschitz initial data. The half squared norm is its own Legendre transform.
 
 Attainment for lower semicontinuous superlinear functions on proper spaces is in
 `TauCeti.Analysis.Convex.Superlinear`. Involution for lower semicontinuous convex functions
@@ -35,7 +32,7 @@ public section
 
 noncomputable section
 
-open Filter Set
+open Filter Metric Set
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -95,28 +92,27 @@ theorem mul_norm_sub_le_legendreTransformToReal {K M : ℝ} (hK : 0 ≤ K)
     field_simp
   linarith [inner_le_add_legendreTransformToReal hq ((K / ‖q‖) • q), hH _ hp.le]
 
-/-- On a proper real inner product space, a finite real Legendre transform grows at least with
-every slope `K`: there is `M` such that `K ‖q‖ - M ≤ H* q` for every `q`. -/
-theorem exists_forall_mul_norm_sub_le_legendreTransformToReal [ProperSpace E]
-    (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) (K : ℝ) :
-    ∃ M, ∀ q, K * ‖q‖ - M ≤ legendreTransformToReal H q := by
-  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
-  obtain ⟨s, hs⟩ := exists_finset_forall_exists_mul_norm_le_inner (F := E) K
-  obtain ⟨p₀, hp₀, _⟩ := hs 0
-  refine ⟨s.sup' ⟨p₀, hp₀⟩ H, fun q ↦ ?_⟩
-  obtain ⟨p, hps, hpq⟩ := hs q
-  linarith [Finset.le_sup' H hps, inner_le_add_legendreTransformToReal (hfin q) p]
-
-/-- On a proper real inner product space, a finite real Legendre transform is superlinear. -/
-theorem tendsto_legendreTransformToReal_div_norm_cocompact_atTop [ProperSpace E]
+/-- On a proper space the finite conjugate of an upper semicontinuous function is superlinear. -/
+theorem _root_.UpperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop
+    [ProperSpace E]
+    (hH : UpperSemicontinuous H)
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
     Tendsto (fun q ↦ legendreTransformToReal H q / ‖q‖) (cocompact E) atTop := by
   refine tendsto_atTop.2 fun A ↦ ?_
-  obtain ⟨M, hM⟩ := exists_forall_mul_norm_sub_le_legendreTransformToReal hfin (A + 1)
-  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop (max 1 M)] with q hq
-  have hn : 0 < ‖q‖ := zero_lt_one.trans_le ((le_max_left 1 M).trans hq)
-  have hMq : M ≤ ‖q‖ := (le_max_right 1 M).trans hq
-  exact (le_div_iff₀ hn).2 (by linarith [hM q, add_mul A 1 ‖q‖, one_mul ‖q‖])
+  -- Evaluate the tilted objective at radius `R` on the ray through `q`
+  -- to obtain a lower bound with slope greater than `A`.
+  let R : ℝ := max A 0 + 1
+  have hR : 0 ≤ R := by dsimp [R]; positivity
+  have hAR : A + 1 ≤ R := add_le_add_left (le_max_left A 0) 1
+  obtain ⟨C, hC⟩ := (hH.upperSemicontinuousOn _).bddAbove_of_isCompact
+    (isCompact_closedBall (0 : E) R)
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop (max 1 C)] with q hq
+  have hn : 0 < ‖q‖ := zero_lt_one.trans_le ((le_max_left 1 C).trans hq)
+  have hFenchel := mul_norm_sub_le_legendreTransformToReal hR
+    (fun p hp ↦ hC ⟨p, mem_closedBall_zero_iff.2 hp, rfl⟩) (hfin q)
+  apply (le_div_iff₀ hn).2
+  have hCq : C ≤ ‖q‖ := (le_max_right 1 C).trans hq
+  linarith [mul_le_mul_of_nonneg_right hAR (norm_nonneg q)]
 
 /-- The half squared norm is its own Legendre transform. -/
 @[simp↓]

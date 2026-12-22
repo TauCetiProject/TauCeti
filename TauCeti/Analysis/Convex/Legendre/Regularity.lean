@@ -86,7 +86,8 @@ theorem ConvexOn.strictConvexOn_legendreTransformToReal_iff_of_superlinear
   refine ⟨fun hL ↦ ?_, fun hd ↦ hd.strictConvexOn_legendreTransformToReal_of_superlinear hs⟩
   have hcont := continuousOn_univ.1 (hc.continuousOn isOpen_univ)
   have hfin := hcont.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hs
-  have hdual := tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin
+  have hdual := hcont.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop
+    hfin
   have h := hL.contDiff_legendreTransformToReal_of_superlinear hdual
   rw [hc.legendreTransformToReal_legendreTransformToReal hcont.lowerSemicontinuous hfin] at h
   exact h.differentiable one_ne_zero
