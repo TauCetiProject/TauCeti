@@ -166,6 +166,7 @@ components; this is the converse of `isIso_of_isEquivalence_ofSheafMap_app`. -/
 instance isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)} (β : F ⟶ G)
     [IsIso β] (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
   have : IsIso β.hom := inferInstanceAs (IsIso ((sheafToPresheaf _ _).map β))
   rw [ofSheafMap_def]
   exact Pseudofunctor.isEquivalence_ofPresheafMap_app_of_bijective β.hom S
