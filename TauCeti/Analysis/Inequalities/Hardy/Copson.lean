@@ -158,13 +158,19 @@ private theorem add_one_mul_rpow_neg_sub_le (s : ℝ) (n : ℕ) :
       · linarith
       · exact n.le_succ
   have hm : 0 < (n : ℝ) + 1 := by positivity
-  have h := Real.add_one_rpow_sub_rpow_div_le_rpow (show -s - 1 ≤ 0 by linarith) hm
-  rw [sub_add_cancel, div_neg, ← neg_div, neg_sub, div_le_iff₀ hs, Real.rpow_sub_one hm.ne'] at h
-  rw [← ENNReal.ofReal_sub _ (by positivity), ← ENNReal.ofReal_mul hs.le, ← Nat.cast_add_one n,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity), Nat.cast_add_one n]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc _ ≤ ((n : ℝ) + 1) * (((n : ℝ) + 1) ^ (-s) / ((n : ℝ) + 1) * s) := by gcongr
-    _ = _ := by field_simp
+  -- the real inequality, from `(m + 1) ^ (-s) - m ^ (-s) ≥ -s m ^ (-s - 1)` at `m = n + 1`
+  have hreal : ((n : ℝ) + 1) * (((n : ℝ) + 1) ^ (-s) - ((n : ℝ) + 1 + 1) ^ (-s)) ≤
+      s * ((n : ℝ) + 1) ^ (-s) := by
+    have h := Real.add_one_rpow_sub_rpow_div_le_rpow (α := -s - 1) (by linarith) hm
+    have hα : -s - 1 + 1 = -s := by ring
+    rw [hα, Real.rpow_sub_one hm.ne'] at h
+    field_simp at h
+    linarith
+  have hcast : ((n : ℝ≥0∞) + 1) = ENNReal.ofReal ((n : ℝ) + 1) := by
+    rw [ENNReal.ofReal_add n.cast_nonneg zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+  rw [hcast, ← ENNReal.ofReal_sub _ (by positivity), ← ENNReal.ofReal_mul hm.le,
+    ← ENNReal.ofReal_mul hs.le]
+  exact ENNReal.ofReal_le_ofReal (by push_cast; exact hreal)
 
 /-- **The constant in Copson's inequality is best possible.** For `p > 0` and every `c < p ^ p`
 there is a sequence `a` in `ℝ≥0∞` with `∑ₙ ((n + 1) aₙ) ^ p < ∞` and
@@ -178,9 +184,13 @@ theorem tsum_copson_sharp {p : ℝ} (hp : 0 < p) {c : ℝ≥0∞} (hc : c < ENNR
     have hcont : Continuous fun s : ℝ ↦ c * ENNReal.ofReal (s ^ p) :=
       (ENNReal.continuous_const_mul hc.ne_top).comp (ENNReal.continuous_ofReal.comp
         (Real.continuous_rpow_const hp.le))
+    -- `c (1 / p) ^ p = c / p ^ p < 1`
+    have hinv : ENNReal.ofReal (p⁻¹ ^ p) = (ENNReal.ofReal (p ^ p))⁻¹ := by
+      rw [Real.inv_rpow hp.le, ENNReal.ofReal_inv_of_pos (by positivity)]
     have hlt : c * ENNReal.ofReal (p⁻¹ ^ p) < 1 := by
-      rwa [Real.inv_rpow hp.le, ENNReal.ofReal_inv_of_pos (by positivity), ← div_eq_mul_inv,
-        ENNReal.div_lt_iff (Or.inl (by positivity)) (Or.inl ENNReal.ofReal_ne_top), one_mul]
+      rw [hinv, ← div_eq_mul_inv]
+      exact (ENNReal.div_lt_iff (Or.inl (by positivity)) (Or.inl ENNReal.ofReal_ne_top)).2
+        (by rwa [one_mul])
     exact ((hcont.tendsto _).eventually_lt_const hlt).exists_gt
   have hs : 0 < s := (inv_pos.2 hp).trans hsp
   -- The tails of `a` are `f n = (n + 1) ^ (-s)`.
