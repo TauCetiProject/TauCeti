@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.MeasureTheory.Integral.Lebesgue.BallComparison
 import TauCeti.Topology.MetricSpace.SeparatedBalls
