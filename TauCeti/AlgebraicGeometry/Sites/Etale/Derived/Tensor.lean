@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Monoidal.Pullback
 public import TauCeti.CategoryTheory.Sites.Monoidal.KFlat
-public import TauCeti.CategoryTheory.Sites.Point.ComposeAndSheafify
 public import TauCeti.CategoryTheory.Sites.Point.DerivedTensor
 
 /-!
@@ -30,8 +29,8 @@ site, and the isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s` is
 
 Flatness of an étale sheaf of `Λ`-modules is a condition on geometric stalks
 (`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`).
-This is how the free covers `Λ[F]`, whose stalks are free modules, are seen to have flat inverse
-images.
+This is how inverse images of flat sheaves, such as the free covers `Λ[F]`, are seen to be
+flat.
 
 ## Main declarations
 
@@ -57,22 +56,18 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (Λ : Type u) [CommRing Λ]
 
+/-- **Inverse images of flat sheaves are flat.** If tensoring with an étale sheaf of `Λ`-modules
+`G` on `Y` preserves finite limits, then so does tensoring with its inverse image `f^* G`: the
+geometric stalks of `f^* G` are geometric stalks of `G`, hence flat. -/
+instance preservesFiniteLimits_tensorLeft_smallEtalePullback_obj
+    (G : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) [PreservesFiniteLimits (tensorLeft G)] :
+    PreservesFiniteLimits (tensorLeft ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj G)) :=
+  (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk _).2 fun _ _ _ s ↦
+    have := (pointSmallEtale (s ≫ f)).flat_sheafFiber_obj G
+    Module.Flat.of_linearEquiv ((f.smallEtalePullbackCompEtaleStalkIso Λ s).app G).toLinearEquiv
+
 variable [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
-
-/-- The inverse images of the free covers `Λ[F]` are flat: their stalks are free. -/
-instance preservesFiniteLimits_tensorLeft_smallEtalePullback_freeCover_obj
-    (F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) :
-    PreservesFiniteLimits (tensorLeft ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj
-      ((Sheaf.freeCover (smallEtaleTopology Y) Λ).obj F))) := by
-  refine (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk _).2 fun Ω _ _ s ↦ ?_
-  have : PreservesColimitsOfSize.{u, u} (ModuleCat.free Λ) :=
-    (ModuleCat.adj Λ).leftAdjoint_preservesColimits
-  let e := (f.smallEtalePullbackCompEtaleStalkIso Λ s).app
-    ((Sheaf.freeCover (smallEtaleTopology Y) Λ).obj F) ≪≫
-      ((pointSmallEtale (s ≫ f)).composeAndSheafifyCompSheafFiberIso (ModuleCat.free Λ)).app
-        ((sheafCompose _ (CategoryTheory.forget (ModuleCat.{u} Λ))).obj F)
-  exact Module.Flat.of_linearEquiv (M := (ModuleCat.free Λ).obj _) e.toLinearEquiv
 
 /-- The canonical comparison `f^* M ⊗ᴸ f^* N ⟶ f^* (M ⊗ᴸ N)` is invertible. -/
 instance isIso_mapDerivedTensorComparison_smallEtalePullback :
