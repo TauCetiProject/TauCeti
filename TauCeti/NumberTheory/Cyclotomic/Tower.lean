@@ -59,6 +59,7 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
   pointwise form.
 * `TauCeti.range_cyclotomicTowerCharacter`: the image of `cyclotomicTowerCharacter` is that of the
   cyclotomic character of the absolute Galois group of `K`.
+* `TauCeti.range_cyclotomicTowerCharacter_rat`: over `ℚ` the image is all of `ℤ_pˣ`.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter`: for `K` finite over `ℚ_p` the image is open.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter_of_numberField`: the same holds for number fields.
 
@@ -345,6 +346,13 @@ theorem range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)] 
     ← MonoidHom.range_eq_map, range_cyclotomicTowerCharacter_eq_of_normal]
   -- The absolute Galois group of `K` is `Gal(AlgebraicClosure K/K)`.
   exact congrArg MonoidHom.range (MonoidHom.ext fun σ ↦ (localCyclotomicCharacter_apply p K σ).symm)
+
+/-- The cyclotomic character of `ℚ(μ_{p^∞}) / ℚ` is surjective onto `ℤ_pˣ`. -/
+@[simp]
+theorem range_cyclotomicTowerCharacter_rat [CharZero L] [∀ i, HasEnoughRootsOfUnity L (p ^ i)] :
+    (cyclotomicTowerCharacter p ℚ L).range = ⊤ := by
+  rw [range_cyclotomicTowerCharacter, MonoidHom.range_eq_top]
+  exact surjective_localCyclotomicCharacter_rat p
 
 /-- An open image for the absolute cyclotomic character gives an open image for the tower
 character whenever `L` contains all `p`-power roots of unity. -/
