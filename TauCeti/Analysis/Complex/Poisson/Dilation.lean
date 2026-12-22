@@ -17,10 +17,10 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 Poisson kernel, using normalized Haar measure. At radius one it is the identity; at
 radius zero it is averaging. Constants are preserved for every radius in `[0, 1]`.
 
-The operator contracts every extended `Lᵖ` seminorm for `1 ≤ p ≤ ∞`. Its norm is
-dominated pointwise by the same operator applied to the norm. These facts allow scalar
-estimates for Poisson dilation to pass to Banach-valued functions, and include the
-averaging endpoint of hypercontractivity. On a nonzero Banach space the admissible
+The operator contracts every extended `Lᵖ` seminorm for `1 ≤ p ≤ ∞`. It is monotone on real
+functions, and its norm is dominated pointwise by the same operator applied to the norm. These
+facts allow scalar estimates for Poisson dilation to pass to Banach-valued functions, and include
+the averaging endpoint of hypercontractivity. On a nonzero Banach space the admissible
 seminorm bounds are exactly the scalar ones. The contraction uses
 `MeasureTheory.eLpNorm_convolution_le` and the kernel normalization
 `integral_poissonKernel_toCircle`.
@@ -170,6 +170,16 @@ theorem continuous_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
   exact (HasCompactSupport.of_compactSpace _).continuous_convolution_left (lsmul ℝ ℝ)
     (continuous_poissonKernel_toCircle hr) hf.locallyIntegrable
 
+/-- Below radius one, the Poisson kernel convolves with every integrable function. -/
+private theorem convolutionExists_poissonKernel {ρ : ℝ} (hr : ‖(ρ : ℂ)‖ < 1)
+    {u : UnitAddCircle → E} (hu : Integrable u AddCircle.haarAddCircle) :
+    ConvolutionExists (fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)) u (lsmul ℝ ℝ)
+      AddCircle.haarAddCircle := by
+  have hk := continuous_poissonKernel_toCircle (T := 1) hr
+  obtain ⟨M, hM⟩ := (isCompact_range hk).isBounded.exists_norm_le
+  exact convolutionExists_of_ae_norm_le_of_integrable (lsmul ℝ ℝ) hk.aestronglyMeasurable
+    (.of_forall fun t ↦ hM _ ⟨t, rfl⟩) hu
+
 /-- Poisson dilation is additive on integrable functions at radii in `[0, 1]`. -/
 theorem poissonDilation_add {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
     {f g : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle)
@@ -178,16 +188,8 @@ theorem poissonDilation_add {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
   by_cases hρ : ρ = 1
   · simp [hρ]
   have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
-  let k : UnitAddCircle → ℝ :=
-    fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
-  have hk : Continuous k := continuous_poissonKernel_toCircle hr
-  obtain ⟨M, hM⟩ := (isCompact_range hk).isBounded.exists_norm_le
-  have hex {u : UnitAddCircle → E} (hu : Integrable u AddCircle.haarAddCircle) :
-      ConvolutionExists k u (lsmul ℝ ℝ) AddCircle.haarAddCircle :=
-    convolutionExists_of_ae_norm_le_of_integrable (lsmul ℝ ℝ) hk.aestronglyMeasurable
-      (.of_forall fun t ↦ hM _ ⟨t, rfl⟩) hu
   simp only [poissonDilation_eq_convolution hρ]
-  exact (hex hf).distrib_add (hex hg)
+  exact (convolutionExists_poissonKernel hr hf).distrib_add (convolutionExists_poissonKernel hr hg)
 
 /-- The norm of a Poisson average is bounded by the Poisson average of the norm.
 No integrability assumption is needed for this pointwise inequality. -/
@@ -202,6 +204,19 @@ theorem norm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
   filter_upwards with t
   rw [norm_smul, norm_poissonKernel_toCircle ((Complex.norm_of_nonneg hρ0).trans_le hρ1),
     smul_eq_mul]
+
+/-- Poisson dilation is monotone on integrable real functions. -/
+theorem poissonDilation_mono {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {f g : UnitAddCircle → ℝ}
+    (hf : Integrable f AddCircle.haarAddCircle) (hg : Integrable g AddCircle.haarAddCircle)
+    (hfg : f ≤ g) : poissonDilation ρ f ≤ poissonDilation ρ g := by
+  by_cases hρ : ρ = 1
+  · simpa [hρ] using hfg
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  intro x
+  rw [poissonDilation_eq_convolution hρ, poissonDilation_eq_convolution hρ]
+  exact convolution_mono_right (convolutionExists_poissonKernel hr hf x)
+    (convolutionExists_poissonKernel hr hg x)
+    (fun t ↦ poissonKernel_nonneg (by simpa using hr.le)) hfg
 
 /-- At radius zero, Poisson dilation contracts from every `Lᵖ`, `p ≥ 1`, into every
 positive moment space, including `L∞`. -/

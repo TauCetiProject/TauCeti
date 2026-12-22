@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
+import TauCeti.Analysis.Complex.Poisson.Holomorphic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.RingTheory.Binomial
 
@@ -20,7 +21,8 @@ import TauCeti.RingTheory.Binomial
 
 For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
 complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
-`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary.
+`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary, and
+that at equal exponents `p = q` the dilation is contractive exactly when `|ρ| ≤ 1`.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -37,6 +39,13 @@ two expansions use `Asymptotics.IsLittleO.rpow_sub_one_add_mul` and
 `Asymptotics.IsLittleO.sq_mul_le_of_le`. The argument adapts the sharpness proof of Bonami's
 two-point inequality for a random sign (`TauCeti.isLittleO_twoPointNorm_one_sub` and
 `TauCeti.twoPointNorm_mul_le_iff`) to a uniform phase.
+
+At equal exponents the dilation contracts every `Lᵖ` norm, `0 < p ≤ ∞`, for `|ρ| ≤ 1`
+(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`). Even for `p < 1` this follows from the
+domination of `‖x + w • y‖ ^ p` on the closed disc by the Poisson dilation of its boundary values
+(`TauCeti.norm_add_smul_rpow_le_poissonDilation`), because Poisson dilation contracts `L¹`.
+Together with the necessary threshold this gives
+`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`.
 
 ## References
 
@@ -184,5 +193,79 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
   have := (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp).sq_mul_le_of_le
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
+
+/-- On the additive circle, the `r`-th power of the `L^(s r)` norm of `x + ρ z • y`, `s ≥ 1`, is at
+most that of `x + z • y`: the Poisson domination of `‖x + w • y‖ ^ r` and the `Lˢ` contractivity
+of Poisson dilation. -/
+private theorem eLpNorm_add_mul_toCircle_smul_rpow_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] (x y : E) {s : ENNReal} (hs : 1 ≤ s) {r : ℝ} (hr : 0 < r) {ρ : ℝ}
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    eLpNorm (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
+        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r ≤
+      eLpNorm (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
+        (s * ENNReal.ofReal r) AddCircle.haarAddCircle ^ r := by
+  rw [← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + ((ρ : ℂ) * AddCircle.toCircle t) • y)
+    (by fun_prop) hr,
+    ← eLpNorm_eNorm_rpow (fun t : UnitAddCircle ↦ x + (AddCircle.toCircle t : ℂ) • y)
+      (by fun_prop) hr]
+  calc
+    _ ≤ eLpNorm (TauCeti.poissonDilation ρ fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r)
+        s AddCircle.haarAddCircle :=
+      eLpNorm_mono_eNorm (by fun_prop) fun t ↦ by
+        rw [eNorm_eq_self, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le,
+          ← ofReal_norm, Real.norm_eq_abs]
+        exact ENNReal.ofReal_le_ofReal ((TauCeti.norm_add_smul_rpow_le_poissonDilation x y hr.le
+          hρ0 hρ1 t).trans (le_abs_self _))
+    _ ≤ eLpNorm (fun t ↦ ‖x + (AddCircle.toCircle t : ℂ) • y‖ ^ r) s AddCircle.haarAddCircle :=
+      TauCeti.eLpNorm_poissonDilation_le hρ0 hρ1
+        (Continuous.aestronglyMeasurable (by fun_prop (disch := exact fun _ ↦ Or.inr hr.le))) hs
+    _ = _ := by
+      refine eLpNorm_congr_eNorm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ ?_)
+      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (by positivity),
+        ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le, ofReal_norm, eNorm_eq_self]
+
+/-- **Contractivity of the affine phase dilation at one exponent.** For vectors `x`, `y` of a
+complex seminormed space, `|ρ| ≤ 1` and every exponent `p`, replacing a uniform phase `z` by
+`ρ z` in `x + z • y` does not increase the `Lᵖ` norm. For `p < 1` this is the `Lᵖ` quasinorm. -/
+theorem eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] (x y : E) (p : ENNReal) {ρ : ℝ} (hρ : |ρ| ≤ 1) :
+    eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) p phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw := by
+  wlog hρ0 : 0 ≤ ρ generalizing ρ
+  · -- The uniform phase law is invariant under `z ↦ -z`.
+    have hneg := phaseLaw_map_const_mul (a := -1) (by simp)
+    calc
+      _ = eLpNorm (fun z : ℂ ↦ x + (((-ρ : ℝ) : ℂ) * z) • y) p phaseLaw := by
+        conv_lhs => rw [← hneg]
+        rw [eLpNorm_map_measure (by fun_prop) (by fun_prop)]
+        congr 1
+        ext z
+        simp
+      _ ≤ _ := this (by rwa [abs_neg]) (by linarith)
+  have hρ1 : ρ ≤ 1 := (le_abs_self ρ).trans hρ
+  have he : Measurable (AddCircle.fourier 1 : UnitAddCircle → ℂ) := by fun_prop
+  rw [phaseLaw_def, eLpNorm_map_measure (by fun_prop) he.aemeasurable,
+    eLpNorm_map_measure (by fun_prop) he.aemeasurable]
+  simp only [Function.comp_def, AddCircle.fourier_one]
+  rcases eq_or_ne p ⊤ with rfl | hp
+  · simpa using eLpNorm_add_mul_toCircle_smul_rpow_le x y le_top one_pos hρ0 hρ1
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero (by fun_prop), eLpNorm_exponent_zero (by fun_prop)]
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  have := eLpNorm_add_mul_toCircle_smul_rpow_le x y le_rfl hq hρ0 hρ1
+  rwa [one_mul, ENNReal.ofReal_toReal hp, ENNReal.rpow_le_rpow_iff hq] at this
+
+/-- **The affine phase threshold at equal exponents.** On a complex seminormed space with a vector
+of nonzero seminorm (for instance a nonzero normed space) and for `0 < p`, the dilation
+`x + z • y ↦ x + ρ z • y` of affine functions of a uniform phase `z` does not increase `Lᵖ` norms
+exactly when `|ρ| ≤ 1`. -/
+theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] [NontrivialTopology E] {p ρ : ℝ} (hp : 0 < p) :
+    (∀ x y : E, eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) (ENNReal.ofReal p) phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) (ENNReal.ofReal p) phaseLaw) ↔ |ρ| ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun h x y ↦ eLpNorm_add_mul_smul_phaseLaw_le x y _ h⟩
+  have hsq := sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le hp h
+  rw [← sq_le_one_iff_abs_le_one]
+  nlinarith
 
 end TauCeti.Probability
