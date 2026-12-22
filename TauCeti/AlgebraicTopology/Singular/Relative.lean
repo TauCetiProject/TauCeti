@@ -47,7 +47,9 @@ the zero objects of its form modulo a Serre class, in
 A morphism of coefficients `φ : R ⟶ R'` induces maps of relative singular homology
 (`TopPair.singularHomologyCoefficientMap`), additive in `φ`
 (`TopPair.singularHomologyCoefficientMap_add`), compatible with the maps induced by maps of pairs
-and with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`).
+and with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`); an
+isomorphism of coefficients induces mutually inverse maps
+(`TopPair.singularHomologyCoefficientMap_hom_inv_id`).
 
 The construction follows the quotient-chain presentation in Eilenberg--Steenrod, *Foundations of
 Algebraic Topology*, Chapters I--III, and is implemented using Mathlib's `SSetPair` relative-chain
@@ -974,6 +976,40 @@ lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopP
     P.singularHomologyCoefficientMap (φ ≫ φ') n =
       P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyCoefficientMap φ' n := by
   simp [singularHomologyCoefficientMap, HomologicalComplex.homologyMap_comp]
+
+/-- Changing the coefficients of relative singular homology along an isomorphism `e : R ≅ R'` and
+back along its inverse is the identity. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCoefficientMap_hom_inv_id (e : R ≅ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap e.hom n ≫ P.singularHomologyCoefficientMap e.inv n = 𝟙 _ := by
+  rw [← singularHomologyCoefficientMap_comp, e.hom_inv_id, singularHomologyCoefficientMap_id]
+
+/-- Changing the coefficients of relative singular homology along the inverse of an isomorphism
+`e : R ≅ R'` and back along `e` is the identity. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCoefficientMap_inv_hom_id (e : R ≅ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap e.inv n ≫ P.singularHomologyCoefficientMap e.hom n = 𝟙 _ := by
+  rw [← singularHomologyCoefficientMap_comp, e.inv_hom_id, singularHomologyCoefficientMap_id]
+
+/-- Element-wise form of `TopPair.singularHomologyCoefficientMap_hom_inv_id`, in a concrete
+category. -/
+@[simp]
+lemma singularHomologyCoefficientMap_hom_inv_id_apply {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (e : R ≅ R') (P : TopPair.{w})
+    (n : ℕ) (z : ToType (P.singularHomology R n)) :
+    P.singularHomologyCoefficientMap e.inv n (P.singularHomologyCoefficientMap e.hom n z) = z := by
+  rw [← ConcreteCategory.comp_apply, singularHomologyCoefficientMap_hom_inv_id,
+    ConcreteCategory.id_apply]
+
+/-- Element-wise form of `TopPair.singularHomologyCoefficientMap_inv_hom_id`, in a concrete
+category. -/
+@[simp]
+lemma singularHomologyCoefficientMap_inv_hom_id_apply {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (e : R ≅ R') (P : TopPair.{w})
+    (n : ℕ) (z : ToType (P.singularHomology R' n)) :
+    P.singularHomologyCoefficientMap e.hom n (P.singularHomologyCoefficientMap e.inv n z) = z := by
+  rw [← ConcreteCategory.comp_apply, singularHomologyCoefficientMap_inv_hom_id,
+    ConcreteCategory.id_apply]
 
 /-- The map of relative singular homology induced by a morphism of coefficients is additive in
 the morphism. -/
