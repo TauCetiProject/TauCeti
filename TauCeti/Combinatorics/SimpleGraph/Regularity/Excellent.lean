@@ -60,6 +60,8 @@ itself, so the bridge needs a vertex.
   good, and forms a uniform pair with every good set.
 * `SimpleGraph.isExcellent_singleton`: a singleton is excellent at every positive tolerance.
 * `SimpleGraph.IsGood.pos`: on a nonempty vertex type the tolerance of a good set is positive.
+* `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
+  neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
   `η`-good set is `δ`-excellent.
 
@@ -173,6 +175,16 @@ theorem isExcellent_iff {ε : ℝ} {A : Finset V} :
 theorem IsGood.mono {η η' : ℝ} {P : Finset V} (h : G.IsGood η P) (hη : η ≤ η') :
     G.IsGood η' P :=
   fun b => (h b).imp fun _ hv => hv.trans_le (mul_le_mul_of_nonneg_right hη (by positivity))
+
+/-- A set `X` that is not `η`-good has a vertex `b` without a vote: both its neighbours and its
+non-neighbours in `X` number at least `η · #X`. -/
+theorem exists_le_card_of_not_isGood {η : ℝ} {X : Finset V} (h : ¬ G.IsGood η X) :
+    ∃ b, η * #X ≤ #{a ∈ X | G.Adj b a} ∧ η * #X ≤ #{a ∈ X | ¬ G.Adj b a} := by
+  simp only [isGood_iff, not_forall, not_exists, not_lt] at h
+  obtain ⟨b, hb⟩ := h
+  refine ⟨b, ?_, ?_⟩
+  · simpa [G.adj_comm] using hb false
+  · simpa [G.adj_comm] using hb true
 
 /-- On a nonempty vertex type a good set is nonempty: a vote on the empty set would need fewer than
 `0` disagreements. -/

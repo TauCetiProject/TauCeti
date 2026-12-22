@@ -9,7 +9,6 @@ public import Mathlib.Order.Partition.Finpartition
 public import TauCeti.Combinatorics.SimpleGraph.Regularity.Excellent
 public import TauCeti.Combinatorics.SimpleGraph.SpecialTree
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -32,8 +31,6 @@ height `n + 1`.
 
 ## Main statements
 
-* `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
-  neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.exists_isGood_or_hasSpecialTreeIn`: a set of `q ^ n * s` vertices has a
   `q⁻¹`-good subset of `q ^ j * s` vertices for some `j ≤ n`, or contains the leaves of a special
   tree of height `n + 1`.
@@ -57,16 +54,6 @@ open Finset
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] {q s t : ℕ}
-
-/-- A set `X` that is not `η`-good has a vertex `b` without a vote: both its neighbours and its
-non-neighbours in `X` number at least `η · #X`. -/
-theorem exists_le_card_of_not_isGood {η : ℝ} {X : Finset V} (h : ¬ G.IsGood η X) :
-    ∃ b, η * #X ≤ #{a ∈ X | G.Adj b a} ∧ η * #X ≤ #{a ∈ X | ¬ G.Adj b a} := by
-  simp only [isGood_iff, not_forall, not_exists, not_lt] at h
-  obtain ⟨b, hb⟩ := h
-  refine ⟨b, ?_, ?_⟩
-  · simpa [G.adj_comm] using hb false
-  · simpa [G.adj_comm] using hb true
 
 variable (G) in
 /-- **Extraction**, tree form (the tree argument of Malliaris–Shelah, Claim 5.4). For `q, s > 0`, a
