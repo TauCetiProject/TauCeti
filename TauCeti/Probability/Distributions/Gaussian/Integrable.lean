@@ -155,6 +155,7 @@ theorem integrable_clm_apply_of_norm_le {G : Type*} [NormedAddCommGroup G] [Norm
         ((mul_le_mul (hLC x) (hgD x) (norm_nonneg _) ((norm_nonneg _).trans (hLC x))).trans_eq
           (by ring))
 
+omit [CompleteSpace E] [SecondCountableTopology E] in
 /-- If the second derivative of `f` grows at most polynomially, `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`, then
 `D²f = iteratedFDeriv ℝ 2 f` is integrable for a Gaussian measure on a finite-dimensional space.
 No differentiability is assumed: `D²f` is always measurable. -/
