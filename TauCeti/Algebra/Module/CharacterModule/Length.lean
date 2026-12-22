@@ -18,12 +18,11 @@ that vanish on `N` reverses inclusions strictly, since a character of `M ⧸ N'`
 vanish at the class of `m ∉ N'` separates `N'` from `m`. So `M` is no longer than its character
 module `CharacterModule M = Hom_ℤ(M, ℚ/ℤ)` (`TauCeti.length_le_length_characterModule`). When `M`
 is finite, evaluation identifies `M` with its double character module
-(`TauCeti.CharacterModule.evalLinearEquiv`), so `M` and `CharacterModule M` have the same length
-(`TauCeti.length_characterModule`).
+(`TauCeti.CharacterModule.evalLinearEquiv`, in `TauCeti/Algebra/Module/CharacterModule.lean`), so
+`M` and `CharacterModule M` have the same length (`TauCeti.length_characterModule`).
 
 ## Main results
 
-* `TauCeti.CharacterModule.evalLinearEquiv`: for finite `M`, evaluation `M ≃ₗ[A] (M^*)^*`.
 * `TauCeti.length_le_length_characterModule`: `length M ≤ length (CharacterModule M)`.
 * `TauCeti.length_characterModule`: equality for finite `M`.
 
@@ -42,22 +41,6 @@ public section
 namespace TauCeti
 
 variable (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
-
-/-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
-isomorphism of `A`-modules. -/
-noncomputable def CharacterModule.evalLinearEquiv [Finite M] :
-    M ≃ₗ[A] CharacterModule (CharacterModule M) :=
-  LinearEquiv.ofBijective
-    ({ toFun m := (AddMonoidHom.eval m : CharacterModule (CharacterModule M))
-       map_add' := map_add _
-       map_smul' _ _ := rfl } : M →ₗ[A] CharacterModule (CharacterModule M))
-    (CharacterModule.eval_bijective M)
-
-/-- `CharacterModule.evalLinearEquiv` evaluates characters. -/
-@[simp]
-theorem CharacterModule.evalLinearEquiv_apply_apply [Finite M] (m : M) (y : CharacterModule M) :
-    CharacterModule.evalLinearEquiv A M m y = y m :=
-  (rfl)
 
 /-- **A module is no longer than its character module.** The characters vanishing on a
 submodule reverse strict inclusions of submodules. -/

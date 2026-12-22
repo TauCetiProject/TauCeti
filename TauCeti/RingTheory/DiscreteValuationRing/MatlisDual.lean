@@ -117,21 +117,9 @@ omit [Field K] [Algebra O K] [IsFractionRing O K] in
 theorem length_torsionBy_pi_quotient_span_singleton_le {ι : Type*} [Fintype ι] (a c : O) :
     Module.length O (Submodule.torsionBy O (ι → O ⧸ Ideal.span {a}) c) ≤
       Fintype.card ι * addVal O c := by
-  -- The coordinates of a `c`-torsion vector are `c`-torsion.
-  let f : Submodule.torsionBy O (ι → O ⧸ Ideal.span {a}) c →ₗ[O]
-      (ι → Submodule.torsionBy O (O ⧸ Ideal.span {a}) c) :=
-    LinearMap.pi fun j ↦ (LinearMap.proj j).restrict fun w hw ↦ by
-      rw [Submodule.mem_torsionBy_iff] at hw ⊢
-      simpa using congr_fun hw j
-  have hf : Function.Injective f := fun x y h ↦
-    Subtype.ext (funext fun j ↦ congrArg Subtype.val (congr_fun h j))
-  calc _ ≤ Module.length O (ι → Submodule.torsionBy O (O ⧸ Ideal.span {a}) c) :=
-        Module.length_le_of_injective f hf
-    _ = ∑ _ : ι, Module.length O (Submodule.torsionBy O (O ⧸ Ideal.span {a}) c) :=
-        Module.length_pi_of_fintype O _
-    _ ≤ ∑ _ : ι, addVal O c :=
-        Finset.sum_le_sum fun _ _ ↦ length_torsionBy_quotient_span_singleton_le a c
-    _ = Fintype.card ι * addVal O c := by simp
+  rw [Submodule.length_torsionBy_pi]
+  exact (Finset.sum_le_sum fun _ _ ↦ length_torsionBy_quotient_span_singleton_le a c).trans_eq
+    (by simp)
 
 variable {ι : Type*} [Fintype ι]
 

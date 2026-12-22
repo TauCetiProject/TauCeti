@@ -155,7 +155,7 @@ theorem span_range_smul_single_eq_top (hρ : span O (Set.range ρ) = ⊤) (a : O
   have hrange : (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) =
       L '' Set.range ρ := by
     rw [← Set.range_comp]
-    rfl
+    simp [L, Function.comp_def]
   rw [hrange, ← Submodule.map_span, hρ, Submodule.map_top, LinearMap.range_eq_top]
   intro w
   choose w' hw' using fun j ↦ Ideal.Quotient.mk_surjective (I := Ideal.span {a}) (w j)
@@ -205,7 +205,8 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
         simp only [LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply] at this
         rw [hη', map_zero, reductionRepresentation_apply] at this
         simpa using this
-    exact Representation.IntertwiningMap.ext (by rw [h]; rfl)
+    refine Representation.IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)
+    simpa using LinearMap.congr_fun h w
   have : Finite (W ⧸ (Ideal.span {Δ} • ⊤ : Submodule O W)) :=
     Finite.of_surjective _ (Submodule.mkQ_surjective _)
   calc _ ≤ Module.length O (torsionBy O (CharacterModule W) Δ) :=
