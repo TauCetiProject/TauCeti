@@ -66,6 +66,7 @@ private def derivedExtendScalarsSingleIsoResolution (P : ProjectiveResolution M)
   (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M ≪≫
       (asIso (DerivedCategory.Q.map P.π')).symm) ≪≫
     derivedExtendScalarsKFlatIso f P.cochainComplex ≪≫
+    -- `P.cochainComplex` is `P.complex.extend ComplexShape.embeddingDownNat` by definition.
     DerivedCategory.Q.mapIso (HomologicalComplex.mapExtendIso (ModuleCat.extendScalars f)
       P.complex ComplexShape.embeddingDownNat)
 
