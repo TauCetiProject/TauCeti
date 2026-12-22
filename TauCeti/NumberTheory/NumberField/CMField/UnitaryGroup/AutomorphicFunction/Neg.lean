@@ -7,10 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neg
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -198,10 +198,8 @@ theorem identDistrib_cutoffMeasure_comp_negEquiv
   have : Countable W.rationalPoints := σ.symm.injective.countable
   let σm : V.rationalPoints ≃ᵐ W.rationalPoints :=
     ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
-  have hσ : MeasurePreserving σm (Measure.count : Measure V.rationalPoints) Measure.count := by
-    refine ⟨σm.measurable, Measure.ext fun A hA ↦ ?_⟩
-    rw [σm.map_apply, Measure.count_apply (σm.measurable hA), Measure.count_apply hA,
-      Set.encard_preimage_of_bijective σm.bijective]
+  have hσ : MeasurePreserving σm (Measure.count : Measure V.rationalPoints) Measure.count :=
+    σ.measurePreserving_count
   let T : adelicUnitaryGroup E s ≃ᵐ adelicUnitaryGroup E (-s) :=
     ⟨(adelicUnitaryGroup.negEquiv E s).toEquiv,
       adelicUnitaryGroup.continuous_negEquiv.measurable,

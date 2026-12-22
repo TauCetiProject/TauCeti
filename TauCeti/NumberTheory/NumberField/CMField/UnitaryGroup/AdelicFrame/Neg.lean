@@ -74,11 +74,26 @@ theorem gram_neg : (V.neg hc).gram = -V.gram :=
 theorem frame_fst_neg : (V.neg hc).frame.1 = V.frame.1 :=
   (rfl)
 
-/-- The finite frame of `V⁻` is `x_f c`. -/
+/-- The finite frame of `V⁻` is the product of `x_f` with the scalar matrix of the unit `c`. -/
+theorem frame_snd_neg :
+    (V.neg hc).frame.2 = V.frame.2 * GeneralLinearGroup.scalar ι
+      (Units.mkOfMulEqOne c (-star c) (by rw [mul_neg, mul_comm, hc, neg_neg])) :=
+  (rfl)
+
+/-- The matrix of the finite frame of `V⁻` is `x_f c`. -/
 @[simp]
 theorem val_frame_snd_neg :
     ((V.neg hc).frame.2 : Matrix ι ι 𝔸ᶠ[E]) = c • (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   GeneralLinearGroup.coe_mul_scalar _ _
+
+/-- Multiplying `x` by a scalar matrix does not change the conjugate `x⁻¹ M x`. -/
+private theorem conj_mul_scalar {R : Type*} [CommRing R] (x M : GL ι R) (a : Rˣ) :
+    (x * GeneralLinearGroup.scalar ι a)⁻¹ * M * (x * GeneralLinearGroup.scalar ι a) =
+      x⁻¹ * M * x := by
+  calc (x * GeneralLinearGroup.scalar ι a)⁻¹ * M * (x * GeneralLinearGroup.scalar ι a)
+      = (GeneralLinearGroup.scalar ι a)⁻¹ * (x⁻¹ * M * x * GeneralLinearGroup.scalar ι a) := by
+        group
+    _ = x⁻¹ * M * x := by rw [← GeneralLinearGroup.scalar_commute, inv_mul_cancel_left]
 
 /-- **`V` and `V⁻` have the same rational points**: `g⁻ ∈ G(-s)` lies in `Γ_{V⁻}` exactly when
 `g ∈ Γ_V`. -/
@@ -88,19 +103,12 @@ theorem negEquiv_mem_rationalPoints_neg_iff (g : adelicUnitaryGroup E s) :
   have hU : unitaryGroupOf (V.neg hc).gram = unitaryGroupOf V.gram := by
     rw [gram_neg, unitaryGroupOf_neg]
   -- The frames `x_f` and `x_f c` differ by a scalar, so they conjugate `γ` to the same matrix.
-  obtain ⟨a, ha⟩ : ∃ a, (V.neg hc).frame.2 = V.frame.2 * GeneralLinearGroup.scalar ι a := ⟨_, rfl⟩
   have hemb (γ : unitaryGroupOf V.gram) :
       (V.neg hc).rationalEmbedding ((MulEquiv.subgroupCongr hU).symm γ) =
-        adelicUnitaryGroup.negEquiv E s (V.rationalEmbedding γ) := by
-    refine Subtype.ext ?_
-    rw [adelicUnitaryGroup.coe_negEquiv, coe_rationalEmbedding, coe_rationalEmbedding, ha,
-      frame_fst_neg, MulEquiv.subgroupCongr_symm_apply,
-      ← GeneralLinearGroup.scalar_commute a V.frame.2]
-    refine Prod.ext rfl ?_
-    simp only [_root_.mul_inv_rev, mul_assoc]
-    rw [← mul_assoc _ (GeneralLinearGroup.scalar ι a),
-      ← GeneralLinearGroup.scalar_commute a]
-    simp [mul_assoc]
+        adelicUnitaryGroup.negEquiv E s (V.rationalEmbedding γ) :=
+    Subtype.ext <| by
+      rw [coe_rationalEmbedding, frame_snd_neg, conj_mul_scalar]
+      simp
   rw [rationalPoints_def, rationalPoints_def, MonoidHom.mem_range, MonoidHom.mem_range]
   refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨MulEquiv.subgroupCongr hU γ, ?_⟩, fun ⟨γ, hγ⟩ ↦ ⟨_, hγ ▸ hemb γ⟩⟩
   exact (adelicUnitaryGroup.negEquiv E s).injective (by rw [← hemb, MulEquiv.symm_apply_apply, hγ])
