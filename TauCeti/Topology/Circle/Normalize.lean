@@ -48,6 +48,7 @@ vanish somewhere and is continuous wherever they do not.
 * `ContinuousMap.exists_path_eq_div_norm`: normalization on the unit interval with equal
   endpoint directions gives a loop in `Circle`.
 * `Circle.ne_zero_of_coe_eq_div_norm`: a point of the circle equal to `w / ‖w‖` forces `w ≠ 0`.
+* `Circle.norm_ofReal_mul_coe`: for `0 ≤ R` and `u` on the circle, `‖(R : ℂ) * u‖ = R`.
 * `Complex.coe_circleDirection`, `Complex.circleDirection_zero`,
   `Complex.circleDirection_eq_exp_arg`, `Complex.ofReal_norm_mul_circleDirection`: the direction
   of `z ≠ 0` is `z / ‖z‖`, that of `0` is `1`, it is `exp (i arg z)`, and `z = ‖z‖ ·` its
@@ -135,6 +136,11 @@ namespace Circle
 theorem ne_zero_of_coe_eq_div_norm {z : Circle} {w : ℂ} (h : (z : ℂ) = w / ‖w‖) : w ≠ 0 := by
   rintro rfl
   simp at h
+
+/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R` and `u` on the unit circle, has
+norm `R`. -/
+theorem norm_ofReal_mul_coe {R : ℝ} (hR : 0 ≤ R) (u : Circle) : ‖(R : ℂ) * u‖ = R := by
+  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
 
 end Circle
 

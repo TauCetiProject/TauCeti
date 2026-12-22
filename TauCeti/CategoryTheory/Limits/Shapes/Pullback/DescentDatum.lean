@@ -640,6 +640,27 @@ theorem Hom.lift_act_comp_fst {X : Over S'} {X₀ : Over S} {D : DescentDatum p 
   rw [← f.map_act_assoc, baseChange_act_fst]
   simp
 
+/-- A morphism over `S'` into a base change respects the descent actions if its projection
+to the original object is invariant under the source action. -/
+noncomputable def Hom.toBaseChange {X : Over S'} {Y : Over S} (D : DescentDatum p X)
+    (i : X ⟶ (Over.pullback p).obj Y)
+    (h : D.act ≫ i.left ≫ pullback.fst Y.hom p =
+      pullback.snd p (X.hom ≫ p) ≫ i.left ≫ pullback.fst Y.hom p) :
+    Hom D (baseChange p Y) where
+  hom := i
+  map_act := by
+    apply pullback.hom_ext
+    · simpa only [Category.assoc, baseChange_act_fst, pullback.lift_snd_assoc] using h.symm
+    · simp only [Category.assoc, baseChange_act_snd, pullback.lift_fst, Category.comp_id]
+      have hi : i.left ≫ pullback.snd Y.hom p = X.hom := Over.w i
+      rw [hi, D.act_hom]
+
+/-- The underlying morphism of the comparison into a base change is the given morphism. -/
+@[simp]
+theorem Hom.toBaseChange_hom {X : Over S'} {Y : Over S} (D : DescentDatum p X)
+    (i : X ⟶ (Over.pullback p).obj Y) (h) : (Hom.toBaseChange D i h).hom = i :=
+  (rfl)
+
 variable (p) in
 /-- The morphism of canonical descent data induced by a morphism `f : X ⟶ Y` over `S`: its
 underlying morphism over `S'` is the base change `(x, s) ↦ (f x, s)`. -/

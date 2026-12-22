@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Dimension
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
 import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
@@ -61,8 +62,7 @@ namespace TauCeti.Examples.Nebentypus
 @[simp]
 theorem finrank_cuspFormCharSpace_one_eleven :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)) = 1 := by
-  rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
+  rw [finrank_cuspFormCharSpace_two_one, genus_compactifiedQuotient_Gamma0_eleven]
 
 /-- **There are no old forms of weight two and trivial nebentypus at level `11`**: the only
 proper divisor level is `1`, and `S₂(1) = 0`. -/
@@ -127,8 +127,8 @@ theorem two_mul_eleven_dvd_twentyTwo : 2 * 11 ∣ 22 := by norm_num
 @[simp]
 theorem finrank_cuspFormCharSpace_one_twentyTwo :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 22)ˣ →* ℂˣ)) = 2 := by
-  rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two]
+  rw [finrank_cuspFormCharSpace_two_one,
+    Examples.Dimension.genus_compactifiedQuotient_Gamma0_twentyTwo]
 
 section TwentyTwo
 

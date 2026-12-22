@@ -39,10 +39,13 @@ vanishing statement of McDuff–Salamon's proof of Proposition 3.2.1:
   `η z₀ = 0`
   (`TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`);
 * **for a simple closed curve.** If `f` is somewhere injective and `S` is compact and connected,
-  a continuous `(0,1)`-form `η` orthogonal to all variation forms vanishes
-  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`),
+  a continuous `(0,1)`-form `η` orthogonal to the variation forms of the variations supported in an
+  open set `U` vanishes at every point mapped into `U`
+  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem`),
   since the injective points of `f` are dense
-  (`TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`).
+  (`TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`), hence dense in the open set
+  `f⁻¹(U)`. For `U = N`, an `η` orthogonal to all variation forms vanishes
+  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`).
 
 The proof reads the pairing pointwise. For `(0,1)`-forms `η` and `θ`, compatible metrics and a
 nonzero tangent vector `v`, `⟪η, θ⟫_HS = 2 ⟪η v, θ v⟫ / ⟪v, v⟫`
@@ -71,8 +74,12 @@ near the injective point gives a positive pairing
 * `TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`: it vanishes where `df = 0`.
 * `TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`: a
   one-form orthogonal to the variation forms vanishes at injective points.
+* `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem`:
+  for a somewhere injective closed curve, a one-form orthogonal to the variation forms of the
+  variations supported in an open set `U` vanishes over `U`.
 * `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: for a
-  somewhere injective closed curve, it vanishes everywhere.
+  somewhere injective closed curve, a one-form orthogonal to all variation forms vanishes
+  everywhere.
 
 ## References
 
@@ -405,6 +412,51 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
   simp only [variationPairing_apply] at hYpos
   exact hYpos.ne' (h Y hYc hYW hYJ)
 
+/-- **A `(0,1)`-form orthogonal to the variations of `J` supported in an open set vanishes over
+it** (the relative form of McDuff–Salamon, the proof of Proposition 3.2.1). Let `f : S → N` be a
+smooth somewhere injective pseudoholomorphic map from a compact connected Riemann surface into a
+Hausdorff manifold with a smooth almost complex structure `J`, with metrics on `TS`, for which the
+complex structure `j` of `S` is orthogonal, and on `TN`, and let `U` be an open subset of `N`. A
+continuous `f^*(TN, J)`-valued `(0,1)`-form `η` which is `L²`-orthogonal to the variation form
+`½ Y(f) ∘ df ∘ j` of every smooth variation `Y` of `J` with compact support in `U` vanishes at
+every point `z` with `f z ∈ U`. -/
+theorem eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem
+    [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S] [MeasurableSpace S]
+    [OpensMeasurableSpace S]
+    {μ : Measure S} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z}
+    (hη : Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z))
+    (hη01 : ∀ z, (ofComplexManifold ℂ S).IsZeroOneForm (η z)) {U : Set N} (hU : IsOpen U)
+    (h : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport → Y.tsupport ⊆ U →
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (J.almostComplexStructureAt x).tangentSpace) →
+      ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0)
+    {z : S} (hz : f z ∈ U) :
+    η z = 0 := by
+  -- `η` vanishes at every injective point of `f` over `U`.
+  have h₀ (y : S) (hy : IsInjectivePoint 𝓘(ℝ, ℂ) I f y) (hyU : f y ∈ U) : η y = 0 := by
+    have hinj : (𝓝 (f y)).comap f ≤ 𝓝 y := by
+      simpa only [(isInjectivePoint_iff.1 hy).2, nhdsSet_singleton] using
+        f.contMDiff.continuous.isClosedMap.comap_nhds_le (y := f y)
+    exact eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero (μ := μ) hj
+      (Eventually.of_forall hf.isPseudoholomorphicAt) (Eventually.of_forall fun y ↦ hη.continuousAt)
+      (Eventually.of_forall hη01) hinj (mfderiv_ne_zero_of_injective hy.injective_mfderiv)
+      (hU.mem_nhds hyU) h
+  -- The injective points are dense, so those over the open set `f⁻¹(U)` are dense in it, and the
+  -- zero set of the continuous section `η` is closed.
+  have hD := hfi.dense_setOf_isInjectivePoint (f.contMDiff.of_le (by simp)) hf
+  have hcl := isClosed_eq hη (Bundle.Trivialization.continuous_zeroSection ℝ (F := ℂ →L[ℝ] G)
+    (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z))
+  have hz' := hcl.closure_subset_iff.2 (fun y hy ↦ by simp [zeroSection, h₀ y hy.2 hy.1])
+    (hD.open_subset_closure_inter (hU.preimage f.contMDiff.continuous) hz)
+  simpa [zeroSection] using hz'
+
 /-- **A `(0,1)`-form orthogonal to all variations of `J` vanishes** (McDuff–Salamon, the proof of
 Proposition 3.2.1). Let `f : S → N` be a smooth somewhere injective
 pseudoholomorphic map from a compact connected Riemann surface into a Hausdorff manifold with a
@@ -429,23 +481,10 @@ theorem eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_e
       (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
         (J.almostComplexStructureAt x).tangentSpace) →
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
-    η = 0 := by
-  -- `η` vanishes at every injective point of `f`.
-  have h₀ (z : S) (hz : IsInjectivePoint 𝓘(ℝ, ℂ) I f z) : η z = 0 := by
-    have hinj : (𝓝 (f z)).comap f ≤ 𝓝 z := by
-      simpa only [(isInjectivePoint_iff.1 hz).2, nhdsSet_singleton] using
-        f.contMDiff.continuous.isClosedMap.comap_nhds_le (y := f z)
-    exact eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero (μ := μ) hj
-      (Eventually.of_forall hf.isPseudoholomorphicAt) (Eventually.of_forall fun y ↦ hη.continuousAt)
-      (Eventually.of_forall hη01) hinj (mfderiv_ne_zero_of_injective hz.injective_mfderiv)
-      univ_mem fun Y hYc _ hYJ ↦ h Y hYc hYJ
-  -- The injective points are dense, and the zero set of the continuous section `η` is closed.
-  have hD := hfi.dense_setOf_isInjectivePoint (f.contMDiff.of_le (by simp)) hf
-  funext z
-  have hcl := isClosed_eq hη (Bundle.Trivialization.continuous_zeroSection ℝ (F := ℂ →L[ℝ] G)
-    (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z))
-  have hz := hcl.closure_subset_iff.2 (fun y hy ↦ by simp [zeroSection, h₀ y hy]) (hD z)
-  simpa [zeroSection] using hz
+    η = 0 :=
+  funext fun _ ↦
+    eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem (μ := μ)
+      hj hf hfi hη hη01 isOpen_univ (fun Y hYc _ hYJ ↦ h Y hYc hYJ) (mem_univ _)
 
 end Cokernel
 
