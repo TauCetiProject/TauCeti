@@ -72,8 +72,9 @@ These formulas adapt the change of variables in grh-lean,
 measurable, then `(v, w) ↦ (u v + c, w + f v)` preserves the product of an additive Haar measure and
 a right-invariant measure (`TauCeti.measurePreserving_mulVec_add_prod_add`).
 
-More generally than these matrix formulas, a complex-linear map `L` of a finite-dimensional complex normed space multiplies
-every additive Haar measure by `|det L|²` (`MeasureTheory.Measure.addHaar_image_complexLinearMap`),
+More generally than these matrix formulas, a complex-linear map `L` of a finite-dimensional
+complex normed space multiplies every additive Haar measure by `|det L|²`
+(`MeasureTheory.Measure.addHaar_image_complexLinearMap`),
 and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` times the measure
 (`MeasureTheory.Measure.map_complexLinearMap_addHaar_eq_smul_addHaar`).
 
