@@ -578,6 +578,14 @@ theorem pullbackLeftPullbackSndIso_inv_snd :
       pullbackSnd f (g₁ ≫ g₂) hg :=
   IsPullback.isoIsPullback_inv_snd ..
 
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`B`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_fst_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackFst _ g₁ hg₁ ≫
+      pullbackSnd f g₂ hg₂ = pullbackSnd f (g₁ ≫ g₂) hg ≫ g₁ := by
+  rw [pullback_condition (pullbackSnd f g₂ hg₂) g₁ hg₁, pullbackLeftPullbackSndIso_inv_snd_assoc]
+
 end Paste
 
 end Pullback
