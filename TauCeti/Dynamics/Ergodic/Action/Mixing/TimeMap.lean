@@ -20,7 +20,8 @@ is, along `cocompact ℝ`. By invariance of `μ` the correlation of `(A, B)` at 
 
 For `t ≠ 0` the flow is mixing exactly when the single map `x ↦ t +ᵥ x` is
 (`TauCeti.addMixingAlong_real_cocompact_iff_isMixingOfOrder_one`). In particular mixing of one
-time map, such as the time-`1` map, gives mixing of all the others. The analogous statement for
+time map with nonzero time, such as the time-`1` map, gives mixing of every time-`t` map with
+`t ≠ 0`. The analogous statement for
 ergodicity fails: the translation flow on `ℝ / ℤ` is ergodic, and its time-`1` map is the identity.
 Here the correlations are uniformly continuous in time, so their limit is determined by the values
 along the progressions `n t + r`, and these are correlations of the time-`t` map between `A` and

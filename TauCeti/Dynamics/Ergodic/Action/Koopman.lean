@@ -48,8 +48,7 @@ and is dominated by `2 ∫₀² g (u +ᵥ x) du`.
 * `TauCeti.koopmanGroup_indicatorConstLp`: the Koopman operator at time `t` sends the indicator
   of `A` to the indicator of `(t +ᵥ ·)⁻¹' A`; `TauCeti.koopmanGroup_const`: it fixes constants;
 * `TauCeti.inner_indicatorConstLp_koopmanGroup`: the Koopman correlation of the indicators of `C`
-  and `A` is `μ((t +ᵥ ·)⁻¹' A ∩ C)`, which depends continuously on `t`
-  (`TauCeti.continuous_measureReal_preimage_vadd_inter`), and even uniformly continuously
+  and `A` is `μ((t +ᵥ ·)⁻¹' A ∩ C)`, which depends uniformly continuously on `t`
   (`TauCeti.uniformContinuous_measureReal_preimage_vadd_inter`).
 
 The s-finiteness of `μ` cannot be dropped: for the action of `ℝ` on itself by translation with
@@ -451,18 +450,6 @@ theorem inner_indicatorConstLp_koopmanGroup {A C : Set X} (hA : MeasurableSet A)
     (by rwa [(measurePreserving_vadd t μ).measure_preimage hA.nullMeasurableSet]),
     Set.inter_comm C]
   simp
-
-/-- For a jointly measurable action of `ℝ` preserving an s-finite measure `μ`, and sets `A`, `C`
-of finite measure, the measure `μ((t +ᵥ ·)⁻¹' A ∩ C)` depends continuously on `t`. -/
-theorem continuous_measureReal_preimage_vadd_inter {A C : Set X} (hA : MeasurableSet A)
-    (hC : MeasurableSet C) (hμA : μ A ≠ ∞) (hμC : μ C ≠ ∞) :
-    Continuous fun t : ℝ => μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ C) := by
-  have h : Continuous fun t : ℝ => ⟪indicatorConstLp 2 hC hμC (1 : ℂ),
-      koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top t (indicatorConstLp 2 hA hμA (1 : ℂ))⟫_ℂ :=
-    continuous_const.inner ((koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).continuous_orbit _)
-  have h' := Complex.continuous_re.comp h
-  simpa only [Function.comp_def, inner_indicatorConstLp_koopmanGroup μ hA hC hμA hμC,
-    Complex.ofReal_re] using h'
 
 /-- For a jointly measurable action of `ℝ` preserving an s-finite measure `μ`, a measurable set `A`
 of finite measure and any set `C`, the measure `μ((t +ᵥ ·)⁻¹' A ∩ C)` is uniformly continuous in
