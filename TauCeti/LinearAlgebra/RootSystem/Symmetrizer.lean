@@ -7,11 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.RootSystem.BaseChange
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
-import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
@@ -39,6 +39,8 @@ reflections permute the roots of each length.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
+* `RootPairing.IsSymmetrizer.restrictScalars'`: a symmetrizer of `P` is a symmetrizer of the root
+  system `P.restrictScalars' K` on the spans of the roots and of the coroots over a subfield `K`.
 * `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
   base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
 * `RootPairing.IsSymmetrizer.exists_linearEquiv`: for a finite reduced pairing over a field, whose
@@ -126,6 +128,16 @@ theorem IsSymmetrizer.exists_linearMap [Finite ι] {K : Type*} [Field K] [CharZe
   exact b.induction_reflect (p := fun j ↦ ψ (Q.root j) = (d j : K) • Q.coroot j) i
     (fun j hj ↦ hrefl j j hj hj) hsimple fun j k hj hk ↦ hrefl j k hj (hsimple k hk)
 
+/-- **A symmetrizer of a root pairing is a symmetrizer of its restriction to the spans** of the
+roots and of the coroots over a subfield `K` in which the pairings take values. -/
+theorem IsSymmetrizer.restrictScalars' {ι L M N : Type*} [Field L] [CharZero L] [AddCommGroup M]
+    [Module L M] [AddCommGroup N] [Module L N] {P : RootPairing ι L M N} [P.IsCrystallographic]
+    {d : ι → ℕ} (hd : P.IsSymmetrizer d) (K : Type*) [Field K] [CharZero K] [Algebra K L]
+    [Module K M] [Module K N] [IsScalarTower K L M] [IsScalarTower K L N] [P.IsBalanced]
+    [P.IsValuedIn K] : (P.restrictScalars' K).IsSymmetrizer d where
+  pos := hd.pos
+  mul_pairingIn i j := by simpa using hd.mul_pairingIn i j
+
 section WeightEquivCoweight
 
 variable {ι K M N : Type*} [Finite ι] [Field K] [CharZero K] [AddCommGroup M] [Module K M]
@@ -161,44 +173,6 @@ theorem IsSymmetrizer.weightEquivCoweight_symm_coroot [P.IsRootSystem] (i : ι) 
   have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
   rw [LinearEquiv.symm_apply_eq, map_smul, weightEquivCoweight_root, inv_smul_smul₀ hi]
 
-variable (P) in
-omit [Finite ι] [CharZero K] [P.IsReduced] in
-private theorem isCrystallographic_restrictScalars' [P.IsBalanced] :
-    (P.restrictScalars' K).IsCrystallographic := ⟨fun i j ↦ by
-  rw [← Algebra.algebraMap_self_apply (R := K) ((P.restrictScalars' K).pairing i j),
-    P.restrictScalars_pairing K]
-  exact P.exists_value i j⟩
-
-variable (P) in
-omit [Finite ι] [CharZero K] [P.IsCrystallographic] in
-private theorem isReduced_restrictScalars' [P.IsBalanced] :
-    (P.restrictScalars' K).IsReduced := ⟨fun i j h ↦ by
-  refine (IsReduced.eq_or_eq_neg (P := P) i j fun hli ↦ h ?_).imp Subtype.ext Subtype.ext
-  refine LinearIndependent.of_comp (P.rootSpan K).subtype ?_
-  convert hli using 1
-  ext k
-  fin_cases k <;> rfl⟩
-
-omit [Finite ι] [CharZero K] [P.IsCrystallographic] [P.IsReduced] in
-private theorem coroot'_eq_zero_of_mem_ker_rootForm (Q : RootPairing ι K M N) [Fintype ι]
-    [Q.IsAnisotropic] {x : M} (hx : x ∈ Q.RootForm.ker) (i : ι) : Q.coroot' i x = 0 := by
-  rw [ker_rootForm_eq_dualAnnihilator, corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot'] at hx
-  exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
-
-omit [Finite ι] [P.IsReduced] in
-include hd in
-private theorem IsSymmetrizer.restrictScalars' [P.IsBalanced]
-    [(P.restrictScalars' K).IsCrystallographic] :
-    (P.restrictScalars' K).IsSymmetrizer d where
-  pos := hd.pos
-  mul_pairingIn i j := by
-    have h (i j : ι) : (P.restrictScalars' K).pairingIn ℤ i j = P.pairingIn ℤ i j := by
-      apply FaithfulSMul.algebraMap_injective ℤ K
-      rw [algebraMap_pairingIn, algebraMap_pairingIn]
-      exact P.restrictScalars_pairing K i j
-    rw [h, h]
-    exact hd.mul_pairingIn i j
-
 include hd in
 /-- **A symmetrizer is the scaling of a linear isomorphism of weights with coweights**: for a finite
 reduced pairing over a field, some linear isomorphism `ψ : M ≃ N` satisfies `ψ β = d_β β^∨` for
@@ -207,38 +181,35 @@ not span `M`; if they do, `ψ` is unique (`RootPairing.IsSymmetrizer.weightEquiv
 theorem IsSymmetrizer.exists_linearEquiv :
     ∃ ψ : M ≃ₗ[K] N, (∀ i, ψ (P.root i) = (d i : K) • P.coroot i) ∧
       ∀ i x, P.root' i (ψ x) = d i * P.coroot' i x := by
-  have := Fintype.ofFinite ι
   -- on the span of the roots, `ψ` is the isomorphism for the root system there; the complements
-  -- `ker P.RootForm` and `ker P.CorootForm` of the spans have the same dimension
-  have := P.isCrystallographic_restrictScalars'
-  have := P.isReduced_restrictScalars'
+  -- `P.corootKer` and `P.flip.corootKer` of the spans have the same dimension
   have : Module.IsReflexive K M := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive K N := .of_isPerfPair P.flip.toLinearMap
-  have hM := P.isCompl_rootSpan_ker_rootForm
-  have hN := P.isCompl_corootSpan_ker_corootForm
-  have hrank : Module.finrank K P.RootForm.ker = Module.finrank K P.CorootForm.ker := by
+  have hM := P.isCompl_rootSpan_corootKer
+  have hN : IsCompl (P.corootSpan K) P.flip.corootKer := P.flip.isCompl_rootSpan_corootKer
+  have hrank : Module.finrank K P.corootKer = Module.finrank K P.flip.corootKer := by
     have h₁ := Submodule.finrank_add_eq_of_isCompl hM
     have h₂ := Submodule.finrank_add_eq_of_isCompl hN
     have h₃ := Module.finrank_of_isPerfPair P.toLinearMap
-    have h₄ := P.finrank_corootSpan_eq'
+    have h₄ := P.finrank_rootSpan_eq_finrank_corootSpan_of_charZero
     lia
-  let e₁ : P.rootSpan K ≃ₗ[K] P.corootSpan K := hd.restrictScalars'.weightEquivCoweight
-  let e₂ : P.RootForm.ker ≃ₗ[K] P.CorootForm.ker := .ofFinrankEq _ _ hrank
+  let e₁ : P.rootSpan K ≃ₗ[K] P.corootSpan K := (hd.restrictScalars' K).weightEquivCoweight
+  let e₂ : P.corootKer ≃ₗ[K] P.flip.corootKer := .ofFinrankEq _ _ hrank
   let ψ : M ≃ₗ[K] N := (Submodule.prodEquivOfIsCompl _ _ hM).symm ≪≫ₗ
     (e₁.prodCongr e₂) ≪≫ₗ Submodule.prodEquivOfIsCompl _ _ hN
   have hψ₁ (x : P.rootSpan K) : ψ x = e₁ x := by
     simp [ψ]
-  have hψ₂ (x : P.RootForm.ker) : ψ x = e₂ x := by
+  have hψ₂ (x : P.corootKer) : ψ x = e₂ x := by
     simp [ψ]
   have hroot (i : ι) : ψ (P.root i) = (d i : K) • P.coroot i :=
     (hψ₁ ((P.restrictScalars' K).root i)).trans
-      (congrArg Subtype.val (hd.restrictScalars'.weightEquivCoweight_root i))
+      (congrArg Subtype.val ((hd.restrictScalars' K).weightEquivCoweight_root i))
   refine ⟨ψ, hroot, fun i x ↦ ?_⟩
   obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (hM.sup_eq_top ▸ Submodule.mem_top (x := x))
-  have hz₁ : P.coroot' i z = 0 := P.coroot'_eq_zero_of_mem_ker_rootForm hz i
+  have hz₁ : P.coroot' i z = 0 := P.mem_corootKer.mp hz i
   have hz₂ : P.root' i (ψ z) = 0 := by
     rw [hψ₂ ⟨z, hz⟩]
-    exact P.flip.coroot'_eq_zero_of_mem_ker_rootForm (e₂ ⟨z, hz⟩).property i
+    exact P.flip.mem_corootKer.mp (e₂ ⟨z, hz⟩).property i
   rw [map_add, map_add, map_add, hz₁, hz₂, add_zero, add_zero]
   induction hy using Submodule.span_induction with
   | mem y hy =>
