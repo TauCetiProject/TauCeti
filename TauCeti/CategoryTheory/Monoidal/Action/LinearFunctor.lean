@@ -141,6 +141,12 @@ noncomputable def ofLaxLeftLinear (F : D ⥤ D') [F.LaxLeftLinear C]
   μₗ_comp_δₗ _ _ := IsIso.hom_inv_id _
   δₗ_comp_μₗ _ _ := IsIso.inv_hom_id _
 
+/-- Strengthening a lax functor keeps its lax left-linear structure. -/
+lemma ofLaxLeftLinear_toLaxLeftLinear (F : D ⥤ D') [inst : F.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (μₗ F c d)] :
+    (ofLaxLeftLinear (C := C) F).toLaxLeftLinear = inst :=
+  (rfl)
+
 /-- Strengthening a lax functor keeps its forward lineators. -/
 lemma ofLaxLeftLinear_μₗ (F : D ⥤ D') [F.LaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (μₗ F c d)] (c : C) (d : D) :

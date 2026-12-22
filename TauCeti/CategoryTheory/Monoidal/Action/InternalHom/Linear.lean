@@ -66,9 +66,10 @@ theorem internalHomLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : M) :
 theorem internalHomLeftLinear_δₗ [RightRigidCategory C] (X : C) (n : M) :
     letI := internalHomLeftLinear adj
     Functor.OplaxLeftLinear.δₗ R X n = inv (internalHomTensorStrength adj X n) := by
-  let := internalHomLeftLinear adj
-  apply IsIso.eq_inv_of_hom_inv_id
-  rw [← internalHomLeftLinear_μₗ]
-  exact Functor.LeftLinear.μₗ_comp_δₗ R X n
+  have h := internalHomLeftLinear_μₗ adj X n
+  unfold internalHomLeftLinear at h ⊢
+  rw [Adjunction.rightAdjointLeftLinear_μₗ] at h
+  rw [Adjunction.rightAdjointLeftLinear_δₗ, IsIso.inv_eq_inv]
+  exact h
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

@@ -37,6 +37,12 @@ variable (X Y : C) [ExactPairing X Y]
 noncomputable def actionPairingUnit (m : M) : m ⟶ X ⊙ₗ Y ⊙ₗ m :=
   (λₗ m).inv ≫ η_ X Y ⊵ₗ m ≫ (αₗ X Y m).hom
 
+/-- The acted-on coevaluation is the composite of the inverse action unitor, the coevaluation
+acting on the object, and the action associator. -/
+@[reassoc] theorem actionPairingUnit_eq_inv_comp_coevaluation (m : M) :
+    actionPairingUnit X Y m = (λₗ m).inv ≫ η_ X Y ⊵ₗ m ≫ (αₗ X Y m).hom := by
+  rw [actionPairingUnit]
+
 /-- The counit of the adjunction induced by an exact pairing acting on a category. -/
 noncomputable def actionPairingCounit (m : M) : Y ⊙ₗ X ⊙ₗ m ⟶ m :=
   (αₗ Y X m).inv ≫ ε_ X Y ⊵ₗ m ≫ (λₗ m).hom
