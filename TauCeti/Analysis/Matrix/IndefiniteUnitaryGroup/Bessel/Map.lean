@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Average
-public import TauCeti.RepresentationTheory.Automorphic.Bessel.Model
+public import TauCeti.RepresentationTheory.Automorphic.Bessel.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -16,19 +16,20 @@ Let `G` be the unitary group of the split form of `diag(1_κ, -N)` over `ℂ`, `
 subgroup, `U` the unipotent Bessel group, `p : S → U(κ)` the projection and `π` a unitary
 representation of `U(κ)` on `E`. Let `τ` be an isometric representation of `G` on `H` and
 `c(g) = ⟪ξ, τ(g) η⟫` a matrix coefficient of it. For a right-invariant measure on `S`, take the
-Bessel map `𝔟_x : H → E` (`TauCeti.besselModelMap`) for the representation
+Bessel map `𝔟_x : H → E` (`TauCeti.besselMap`) for the representation
 `s ↦ ψ(σ(s)) • π(p(s))` of `S` (`TauCeti.besselSRepresentation`). Where its integral diverges,
 `𝔟_x` is `0` by convention, so the transformation law below holds for every vector, and is a
 statement about convergent integrals on the span of the `τ(g) η` when the orbital integrals of
-`c` converge absolutely (`TauCeti.integrable_besselModelMap_integrand_of_mem_span`). Since
+`c` converge absolutely (`TauCeti.integrable_besselMap_integrand_of_mem_span`). Since
 `𝔟_x(τ(y) η)` is the Bessel average of `c` at `y`
-(`TauCeti.besselModelMap_apply_eq_besselAverage`), `TauCeti.isBesselFunction_besselAverage` shows
-that `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π` when the orbital integrals of `‖c‖` are
-bounded uniformly.
+(`TauCeti.besselMap_apply_eq_besselAverage`), `TauCeti.isBesselFunction_besselAverage` shows
+that `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π` under its hypotheses: `ν` s-finite, `c`
+measurable (for instance when `τ` is strongly continuous and the σ-algebra is Borel), the orbit
+`s ↦ ρ(s)⁻¹ v` a.e. strongly measurable, and the orbital integrals of `‖c‖` bounded uniformly.
 
 ## Main results
 
-* `TauCeti.inner_besselModelMap_besselSRepresentation`: the sesquilinear form
+* `TauCeti.inner_besselMap_besselSRepresentation`: the sesquilinear form
   `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its value at `(w, z)`,
   for every `s ∈ S`: it transforms by the character `ψ ∘ σ` of `S`. On `U`, where `p(s) = 1`
   (`TauCeti.besselSProj_eq_one_of_mem_besselU`), it says that `w ↦ ⟪z, 𝔟_x(w)⟫` transforms by
@@ -55,23 +56,23 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
   {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
-  [MeasurableMul₂ (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+  [MeasurableMul (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
   {τ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) →* (H ≃ₗᵢ[ℂ] H)}
   {ν : Measure (besselS ϱ (middleGram (κ := κ) N))} [ν.IsMulRightInvariant]
-  {ξ η : H} {v : E} {x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+  {ξ : H} {v : E} {x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
 
 /-- **The transformation law of the Bessel map.** For every `s` in the Bessel subgroup, the
 sesquilinear form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its
 value at `(w, z)`. -/
-theorem inner_besselModelMap_besselSRepresentation
+theorem inner_besselMap_besselSRepresentation
     (s : besselS ϱ (middleGram (κ := κ) N)) (w : H) (z : E) :
-    ⟪π (besselSProj ϱ κ N s) z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
+    ⟪π (besselSProj ϱ κ N s) z, besselMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
         (besselSRepresentation π) ξ v x (τ s w)⟫_ℂ =
       besselAddChar (besselSimpleRootSum s.val) *
-        ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
+        ⟪z, besselMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
           (besselSRepresentation π) ξ v x w⟫_ℂ := by
-  rw [← Subgroup.subtype_apply, besselModelMap_map, besselSRepresentation_apply,
+  rw [← Subgroup.subtype_apply, besselMap_map, besselSRepresentation_apply,
     inner_smul_right, LinearIsometryEquiv.inner_map_map, Subgroup.subtype_apply]
 
 end TauCeti
