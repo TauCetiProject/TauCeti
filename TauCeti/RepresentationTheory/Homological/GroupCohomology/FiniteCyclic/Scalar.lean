@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Divisible
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.GroupAction.Trivial
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 
 /-!
 # Scalar associator classes for a group of order two
@@ -20,12 +18,6 @@ square to be one. `TauCeti.groupCohomology.cyclicTwoH3Equiv` identifies the grou
 of square roots of unity with ordinary third cohomology by this explicit cocycle.
 Even an unnormalized change of gauge cannot identify two distinct signs.
 
-For the obstruction in degree four we use the periodic resolution. In positive even
-degrees the cohomology with trivial coefficients vanishes exactly when every
-element is an `n`-th power, where `n` is the order of the finite cyclic group.
-This holds for units of an algebraically closed field with the instance
-from `TauCeti.FieldTheory.IsAlgClosed.Units`.
-
 ## References
 
 * P. Etingof, D. Nikshych and V. Ostrik, *Fusion categories and homotopy theory*,
@@ -33,28 +25,6 @@ from `TauCeti.FieldTheory.IsAlgClosed.Units`.
 -/
 
 public section
-
-open Rep.FiniteCyclicGroup
-
-/-- For a finite cyclic group the positive even cohomology vanishes precisely
-when raising an element to the order of the group is surjective. -/
-theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_pow
-    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M]
-    (i : ℕ) [NeZero i] (hi : Even i) :
-    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) ↔
-      Function.Surjective (fun u : M => u ^ Nat.card G) := by
-  rw [subsingleton_groupCohomology_even_iff_surjective_smul ℤ (Additive M) i hi]
-  -- On Additive M, natural scalar multiplication reduces to powering.
-  simp only [natCast_zsmul]
-  exact Iff.rfl
-
-/-- In particular, divisible coefficients give zero cohomology in every positive even degree. -/
-theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_of_isRootableBy
-    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ]
-    (i : ℕ) [NeZero i] (hi : Even i) :
-    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) :=
-  (subsingleton_groupCohomology_even_iff_surjective_pow G M i hi).mpr
-    (IsRootableBy.surjective_pow M ℕ (Nat.card_pos (α := G)).ne')
 
 namespace TauCeti.groupCohomology
 
@@ -76,8 +46,7 @@ def cyclicTwoCocycle : Additive (rootsOfUnity 2 R) →+
     obtain ⟨g, hg, hu⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
     have gg : g * g = 1 := by rw [← sq, ← hG, pow_card_eq_one']
     have hz : Additive.ofMul (ζ.toMul : Rˣ) + Additive.ofMul (ζ.toMul : Rˣ) = 0 := by
-      rw [← ofMul_mul, ← sq, (mem_rootsOfUnity _ _).mp ζ.toMul.property]
-      rfl
+      rw [← ofMul_mul, ← sq, (mem_rootsOfUnity _ _).mp ζ.toMul.property, ofMul_one]
     have casesG (x : G) : x = 1 ∨ x = g := or_iff_not_imp_left.mpr (hu x)
     rcases casesG a with rfl | rfl <;> rcases casesG b with rfl | rfl <;>
       rcases casesG c with rfl | rfl <;> rcases casesG d with rfl | rfl <;>
@@ -129,13 +98,14 @@ private theorem exists_cyclicTwoCocycle (f : cocycles₃ (Rep.trivial ℤ G (Add
     funext ⟨a, b, c⟩
     rw [cyclicTwoCocycle_apply, Function.comp_apply]
     by_cases h : a = 1 ∨ b = 1 ∨ c = 1
-    · rw [ite_eq_left h, hn a b c h]; rfl
+    · rw [ite_eq_left h, hn a b c h, ofMul_one]
     · rw [ite_eq_right h]
       push Not at h
       rw [hu a h.1, hu b h.2.1, hu c h.2.2]
-      rfl
+      simp [ζ]
   refine ⟨ζ, Eq.symm ?_⟩
   rw [H3π_eq_iff, he]
+  -- Pointwise division becomes subtraction under ofMul, and ofMul cancels toMul on f.val.
   exact (mem_coboundaries₃_ofMulDistribMulAction_iff
     (((Additive.toMul (α := Rˣ)) ∘ f.val) / w)).mpr hb
 
