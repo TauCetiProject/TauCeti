@@ -91,6 +91,12 @@ theorem degenerateChains_le_ker_iff {n : ℕ} {T : ModuleCat.{u} R} (f : G _⦋n
     refine forall_congr' fun i ↦ LinearMap.range_le_ker_iff.trans ⟨fun h ↦ ModuleCat.hom_ext h,
       fun h ↦ congrArg ModuleCat.Hom.hom h⟩
 
+private theorem QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero {n : ℕ} {x : G _⦋n⦌}
+    (hx : (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = 0) : (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x := by
+  have h : (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x + (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x :=
+    ConcreteCategory.congr_hom (PInfty_f_add_QInfty_f (X := G) n) x
+  rwa [hx, zero_add] at h
+
 /-- **The degenerate chains are the kernel of the idempotent `PInfty`.** -/
 theorem mem_degenerateChains_iff {n : ℕ} (x : G _⦋n⦌) :
     x ∈ G.degenerateChains n ↔ (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = 0 := by
@@ -100,23 +106,18 @@ theorem mem_degenerateChains_iff {n : ℕ} (x : G _⦋n⦌) :
   have hQ := (degeneraciesVanish_iff_QInfty_f_comp
     (ModuleCat.ofHom (G.degenerateChains n).mkQ)).1
       ((G.degenerateChains_le_ker_iff _).1 (Submodule.ker_mkQ _).ge)
-  have hx' : (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x := by
-    have h := congr(($(PInfty_f_add_QInfty_f (X := G) n)).hom x)
-    rw [ModuleCat.hom_add, LinearMap.add_apply] at h
-    exact (zero_add _).symm.trans ((congrArg (· + _) hx.symm).trans h)
-  have h := congr(($hQ).hom x)
-  exact (Submodule.Quotient.mk_eq_zero _).1 ((congrArg (G.degenerateChains n).mkQ hx').symm.trans h)
+  have h := ConcreteCategory.congr_hom hQ x
+  rw [ConcreteCategory.comp_apply, G.QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero hx] at h
+  exact (Submodule.Quotient.mk_eq_zero _).1 h
 
 /-- **The degenerate chains are the image of the idempotent `QInfty`.** -/
 theorem range_QInfty_f (n : ℕ) :
     LinearMap.range (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌).hom = G.degenerateChains n := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨x, ?_⟩
-  · rintro _ ⟨x, rfl⟩
-    exact (G.mem_degenerateChains_iff _).2 congr(($(QInfty_f_comp_PInfty_f (X := G) n)).hom x)
-  · have h := congr(($(PInfty_f_add_QInfty_f (X := G) n)).hom x)
-    rw [ModuleCat.hom_add, LinearMap.add_apply] at h
-    exact (zero_add _).symm.trans
-      ((congrArg (· + _) ((G.mem_degenerateChains_iff x).1 hx).symm).trans h)
+  refine le_antisymm ?_ fun x hx ↦
+    ⟨x, G.QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero ((G.mem_degenerateChains_iff x).1 hx)⟩
+  rintro _ ⟨x, rfl⟩
+  exact (G.mem_degenerateChains_iff _).2
+    (ConcreteCategory.congr_hom (QInfty_f_comp_PInfty_f (X := G) n) x)
 
 /-- The degenerate chains form a subcomplex of the alternating face map complex. -/
 theorem d_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌} (hx : x ∈ G.degenerateChains (n + 1)) :
@@ -183,6 +184,7 @@ def normalizedQuotientComplexπ : K[G] ⟶ G.normalizedQuotientComplex where
     rfl
 
 /-- In each degree the quotient map sends a chain to its class. -/
+@[simp]
 theorem normalizedQuotientComplexπ_f_apply {n : ℕ} (x : G _⦋n⦌) :
     (G.normalizedQuotientComplexXIso n).hom (G.normalizedQuotientComplexπ.f n x) =
       Submodule.Quotient.mk x :=
