@@ -126,20 +126,20 @@ theorem subset_dsupport_integrationCurrent (o : Orientation ℝ E (Fin m))
     (Ω : Set E) ⊆ dsupport
       (o.integrationCurrent Ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   let b := finBasisOfFinrankEq ℝ E hm
-  intro x hx
-  have hx' : x ∈ dsupport (ofFun Ω (fun _ ↦ (1 : ℝ)) b.addHaar n) :=
-    subset_dsupport_ofFun_const one_ne_zero hx
-  refine (mem_dsupport_iff_forall_exists_ne x).2 fun U hxU hU ↦ ?_
-  obtain ⟨φ, hφ, hval⟩ := (mem_dsupport_iff_forall_exists_ne x).1 hx' U hxU hU
-  refine ⟨b.testTopFormEquiv.symm φ, by rwa [b.tsupport_testTopFormEquiv_symm], ?_⟩
-  have hφint : (∫ y, φ y ∂b.addHaar) ≠ 0 := by
-    intro hz
-    apply hval
-    rw [ofFun_apply ((locallyIntegrable_const (1 : ℝ)).locallyIntegrableOn _)]
-    simpa only [smul_eq_mul, mul_one] using hz
-  rw [o.integrationCurrent_apply_eq_signBasis_mul Ω b]
-  simp_rw [Basis.testTopFormEquiv_symm_apply_self]
-  exact mul_ne_zero (by exact_mod_cast (o.signBasis b).ne_zero) hφint
+  let T : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ := o.integrationCurrent Ω
+  let f := ofFun Ω (fun _ ↦ (1 : ℝ)) b.addHaar n
+  have hcomp : ⇑T ∘ b.testTopFormEquiv.symm = (o.signBasis b : ℝ) • ⇑f := by
+    funext φ
+    simp only [Function.comp_apply, T, f, Pi.smul_apply, smul_eq_mul]
+    rw [o.integrationCurrent_apply_eq_signBasis_mul Ω b,
+      ofFun_apply ((locallyIntegrable_const (1 : ℝ)).locallyIntegrableOn _)]
+    simp only [Basis.testTopFormEquiv_symm_apply_self, smul_eq_mul, mul_one]
+  have hsign : (o.signBasis b : ℝ) ≠ 0 := by exact_mod_cast (o.signBasis b).ne_zero
+  calc
+    (Ω : Set E) ⊆ dsupport f := subset_dsupport_ofFun_const one_ne_zero
+    _ = dsupport (⇑T ∘ b.testTopFormEquiv.symm) := by rw [hcomp, dsupport_smul_of_ne_zero hsign]
+    _ ⊆ dsupport T :=
+      dsupport_comp_subset_of_tsupport_subset _ fun φ ↦ (b.tsupport_testTopFormEquiv_symm φ).le
 
 /-- On a finite-dimensional inner product space, the integration current `[[Ω]]` evaluated on a
 test top form `ω` is the integral of `ω x b` against the volume, for every orthonormal basis `b` of
