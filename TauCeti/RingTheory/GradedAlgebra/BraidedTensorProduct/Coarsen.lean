@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
-public import TauCeti.RingTheory.GradedAlgebra.Coarsen
 
 /-!
 # Braided tensor products and change of grading
@@ -94,38 +93,46 @@ theorem coarsen_symm_tmul (a : A) (b : B) :
 
 end Coarsen
 
+section Grading
+
+variable {R G H A B : Type*} [CommSemiring R] [AddMonoid G] [AddMonoid H]
+  [DecidableEq G] [DecidableEq H] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  (𝒜 : G → Submodule R A) [GradedAlgebra 𝒜] (ℬ : G → Submodule R B) [GradedAlgebra ℬ]
+  {χ : AddChar G (AddChar G R)} {χ' : AddChar H (AddChar H R)} {φ : G →+ H}
+  (hχ : ∀ j i, χ j i = χ' (φ j) (φ i))
+
+/-- The comparison isomorphism carries total degree `g` to total degree `φ g`. The grading monoids
+need not be commutative. -/
+theorem coarsen_mem_grading {g : G} {x : BraidedTensorProduct R 𝒜 ℬ χ}
+    (hx : x ∈ grading 𝒜 ℬ χ g) :
+    coarsen 𝒜 ℬ hχ x ∈ grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' (φ g) := by
+  refine grading_induction hx (fun i j hij a ha b hb ↦ ?_) (by simp) fun y z hy hz ↦ ?_
+  · rw [coarsen_tmul, ← hij, map_add]
+    exact tmul_mem_grading _ _ χ' (mem_coarsenGrading_of_mem φ ha) (mem_coarsenGrading_of_mem φ hb)
+  · simpa only [map_add] using Submodule.add_mem _ hy hz
+
+end Grading
+
 section Hom
 
 variable {R G H A B C : Type*} [CommSemiring R] [AddCommMonoid G] [AddCommMonoid H]
   [DecidableEq G] [DecidableEq H] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [Semiring C] [Algebra R C]
-  (𝒜 : G → Submodule R A) [GradedAlgebra 𝒜] (ℬ : G → Submodule R B) [GradedAlgebra ℬ]
+  {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
   {𝒞 : G → Submodule R C} [GradedAlgebra 𝒞]
   {χ : AddChar G (AddChar G R)} {χ' : AddChar H (AddChar H R)} {φ : G →+ H}
   (hχ : ∀ j i, χ j i = χ' (φ j) (φ i))
-
-/-- The comparison isomorphism carries total degree `g` to total degree `φ g`. -/
-theorem coarsen_mem_grading {g : G} {x : BraidedTensorProduct R 𝒜 ℬ χ}
-    (hx : x ∈ grading 𝒜 ℬ χ g) :
-    coarsen 𝒜 ℬ hχ x ∈ grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' (φ g) := by
-  refine grading_le 𝒜 ℬ χ (M := (grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ'
-    (φ g)).comap (coarsen 𝒜 ℬ hχ).toAlgHom.toLinearMap) (fun i j hij a ha b hb ↦ ?_) hx
-  rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, AlgEquiv.toAlgHom_apply, coarsen_tmul, ← hij,
-    map_add]
-  exact tmul_mem_grading _ _ χ' (mem_coarsenGrading_of_mem φ ha) (mem_coarsenGrading_of_mem φ hb)
-
-variable {𝒜 ℬ}
 
 /-- A graded homomorphism to a braided tensor product, regraded through `φ`. -/
 def coarsenHom (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) :
     coarsenGrading 𝒞 φ →ₐᵍ[R] grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ' where
   toAlgHom := (coarsen 𝒜 ℬ hχ).toAlgHom.comp Δ.toAlgHom
   map_mem {k x} hx := by
-    refine coarsenGrading_le_iff (N := (grading (coarsenGrading 𝒜 φ) (coarsenGrading ℬ φ) χ'
-      k).comap ((coarsen 𝒜 ℬ hχ).toAlgHom.comp Δ.toAlgHom).toLinearMap) |>.mpr
-        (fun i hi y hy ↦ ?_) hx
-    subst hi
-    exact coarsen_mem_grading 𝒜 ℬ hχ (Δ.map_mem hy)
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply]
+    refine coarsenGrading_induction hx (fun i hi y hy ↦ ?_) (by simp) fun y z hy hz ↦ ?_
+    · rw [← hi]
+      exact coarsen_mem_grading 𝒜 ℬ hχ (Δ.map_mem hy)
+    · simpa only [map_add] using Submodule.add_mem _ hy hz
 
 @[simp]
 theorem coarsenHom_apply (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) (c : C) :
