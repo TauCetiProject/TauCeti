@@ -9,6 +9,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
+public import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 
 /-!
 # The primitive central idempotents of a group algebra
@@ -64,6 +65,8 @@ completeness of the irreducible characters.
   is the rescaled form for `e_ρ`.
 * `Representation.mul_characterSum_coeff`:
   `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`.
+* `Representation.IsMatrixCoeffOrthogonal.asAlgebraHom_smul_characterSum`: if the matrix
+  coefficients of `ρ` are orthogonal with constant `c`, then `c ∑_g χ(g⁻¹) g` acts on `ρ` as `1`.
 * `Representation.mapRingHom_characterSum`: the character sum commutes with extension of scalars.
 * `Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero`: over any
   field, an irreducible representation on which the character sum of an irreducible `ρ` is not zero
@@ -185,6 +188,29 @@ theorem asAlgebraHom_characterSum :
     σ.asAlgebraHom (characterSum ρ) = ∑ g : G, ρ.character g⁻¹ • σ g := by
   simp [characterSum_eq_sum, map_sum, _root_.Representation.asAlgebraHom_single]
 
+/-- The action of the character sum of `ρ` on a representation `σ`, in terms of the diagonal matrix
+coefficients of `ρ`. -/
+theorem asAlgebraHom_characterSum_eq_sum_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (β : Module.Basis ι k V) : σ.asAlgebraHom (characterSum ρ) =
+      ∑ i, ∑ g : G, LinearMap.toMatrix β β (ρ g⁻¹) i i • σ g := by
+  rw [asAlgebraHom_characterSum, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  rw [_root_.Representation.character, LinearMap.trace_eq_matrix_trace k β, Matrix.trace,
+    Finset.sum_smul]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [Matrix.diag_apply]
+
+variable {ρ} in
+/-- If the matrix coefficients of `ρ` satisfy the orthogonality relations with constant `c`, then
+`c ∑_g χ(g⁻¹) g` acts on `ρ` as the identity. -/
+theorem _root_.Representation.IsMatrixCoeffOrthogonal.asAlgebraHom_smul_characterSum {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {β : Module.Basis ι k V} {c : k}
+    (h : ρ.IsMatrixCoeffOrthogonal β c) : ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
+  rw [map_smul, asAlgebraHom_characterSum_eq_sum_toMatrix ρ ρ β]
+  simp_rw [Finset.smul_sum, smul_smul, h.sum_smul_eq_toLin_single, ← map_sum]
+  apply (LinearMap.toMatrix β β).injective
+  rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_one]
+  exact Matrix.sum_single_one
+
 /-- **Trace formula for multiplication by a character sum.** For any `a : k[G]` and `g : G`, the
 coefficient of `g` in `a * characterSum ρ` is `Tr(ρ(g⁻¹) ∘ ρ(a))`. -/
 theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
@@ -199,6 +225,7 @@ theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
 /-- **Compatibility with scalar extension.** For a representation on a finite free module over a
 commutative ring `k`, and a commutative `k`-algebra `A`, the image of `∑_g χ(g⁻¹) g` in `A[G]` is
 the character sum of the base change. -/
+@[simp]
 theorem _root_.Representation.mapRingHom_characterSum [Module.Free k V] [Module.Finite k V]
     (A : Type*) [CommRing A] [Algebra k A] :
     MonoidAlgebra.mapRingHom G (algebraMap k A) (characterSum ρ) =
@@ -225,11 +252,8 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_chara
   -- the matrix coefficients of `ρ` give intertwining maps to `σ`, one of which is not zero
   have hs : σ.asAlgebraHom (characterSum ρ) w =
       ∑ i, ∑ g, β.repr (ρ g⁻¹ (β i)) i • σ g w := by
-    rw [asAlgebraHom_characterSum, Finset.sum_comm, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [_root_.Representation.character, LinearMap.trace_eq_matrix_trace k β, Matrix.trace,
-      LinearMap.smul_apply, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [Matrix.diag_apply, LinearMap.toMatrix_apply]
+    simp only [asAlgebraHom_characterSum_eq_sum_toMatrix ρ σ β, LinearMap.sum_apply,
+      LinearMap.smul_apply, LinearMap.toMatrix_apply]
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hs ▸ hw)
   let f : V →ₗ[k] W := ∑ g, (β.coord i ∘ₗ ρ g⁻¹).smulRight (σ g w)
   have hf (v : V) : f v = ∑ g, β.repr (ρ g⁻¹ v) i • σ g w := by simp [f]

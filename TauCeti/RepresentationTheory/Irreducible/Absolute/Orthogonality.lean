@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.Algebra.Central.Matrix
 
@@ -27,6 +28,12 @@ divisions cleared.
 * `Representation.IsAbsolutelyIrreducible.finrank_smul_sum_conj`: the average of an endomorphism.
 * `Representation.IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul`: the orthogonality
   relations.
+* `Representation.IsMatrixCoeffOrthogonal`: the orthogonality relations with a constant `c`, over a
+  commutative ring. They persist under extension of scalars
+  (`Representation.IsMatrixCoeffOrthogonal.baseChange`), and imply that the operators `ρ g` span all
+  endomorphisms (`Representation.IsMatrixCoeffOrthogonal.span_range_eq_top`), hence over a field
+  that `ρ` is absolutely irreducible
+  (`Representation.IsMatrixCoeffOrthogonal.isAbsolutelyIrreducible`).
 
 ## References
 
@@ -38,6 +45,73 @@ public section
 open Module
 
 namespace Representation
+
+open LinearMap (toMatrix)
+
+section Relations
+
+variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Module R L]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The matrix coefficients of `ρ`, in the basis `β` of a free module over a commutative ring `R`,
+satisfy the orthogonality relations with constant `c`: with `M g` the matrix of `ρ g`,
+`c ∑ g, M(g⁻¹) i j · M(g) l m` is `1` if `i = m` and `j = l`, and `0` otherwise. For an absolutely
+irreducible representation of dimension `n` over a field, `c` is `n / |G|` when this makes sense
+(`Representation.IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul`). -/
+structure IsMatrixCoeffOrthogonal (ρ : Representation R G L) (β : Basis ι R L) (c : R) : Prop where
+  /-- The orthogonality relations. -/
+  mul_sum_toMatrix_mul : ∀ i j l m, c * ∑ g, toMatrix β β (ρ g⁻¹) i j * toMatrix β β (ρ g) l m =
+    if i = m ∧ j = l then 1 else 0
+
+variable {β : Basis ι R L} {c : R} {ρ : Representation R G L}
+
+/-- The orthogonality relations persist under extension of scalars. -/
+theorem IsMatrixCoeffOrthogonal.baseChange (h : ρ.IsMatrixCoeffOrthogonal β c) (A : Type*)
+    [CommRing A] [Algebra R A] :
+    (ρ.baseChange A).IsMatrixCoeffOrthogonal (Algebra.TensorProduct.basis A β)
+      (algebraMap R A c) := by
+  refine ⟨fun i j l m ↦ ?_⟩
+  have := congrArg (algebraMap R A) (h.mul_sum_toMatrix_mul i j l m)
+  simpa [baseChange_apply, LinearMap.toMatrix_baseChange, apply_ite] using this
+
+/-- Fourier inversion for the elementary matrices: the operator with matrix `Eⱼᵢ` is a combination
+of the operators `ρ g`. -/
+theorem IsMatrixCoeffOrthogonal.sum_smul_eq_toLin_single
+    (h : ρ.IsMatrixCoeffOrthogonal β c) (i j : ι) :
+    ∑ g, (c * toMatrix β β (ρ g⁻¹) i j) • ρ g = Matrix.toLin β β (Matrix.single j i 1) := by
+  apply (toMatrix β β).injective
+  ext l m
+  rw [map_sum, LinearMap.toMatrix_toLin, Matrix.sum_apply]
+  simp only [map_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc]
+  rw [← Finset.mul_sum, h.mul_sum_toMatrix_mul i j l m, Matrix.single_apply]
+  simp [and_comm]
+
+/-- A representation satisfying the orthogonality relations spans the endomorphisms. -/
+theorem IsMatrixCoeffOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoeffOrthogonal β c) :
+    Submodule.span R (Set.range ρ) = ⊤ := by
+  refine eq_top_iff.2 fun X _ ↦ ?_
+  have hX : X = ∑ j, ∑ i, toMatrix β β X j i •
+      Matrix.toLin β β (Matrix.single j i 1) := by
+    apply (toMatrix β β).injective
+    simp only [map_sum, map_smul, LinearMap.toMatrix_toLin, Matrix.smul_single, smul_eq_mul,
+      mul_one]
+    exact Matrix.matrix_eq_sum_single _
+  rw [hX]
+  refine Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
+  rw [← h.sum_smul_eq_toLin_single i j]
+  exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
+
+/-- Over a field, a representation satisfying the orthogonality relations is absolutely
+irreducible. -/
+theorem IsMatrixCoeffOrthogonal.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGroup V]
+    [Module k V] [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V}
+    (h : ρ.IsMatrixCoeffOrthogonal β c) :
+    ρ.IsAbsolutelyIrreducible :=
+  ⟨by rw [finrank_eq_card_basis β]; exact Fintype.card_pos, h.span_range_eq_top⟩
+
+end Relations
+
+section Field
 
 variable {k G V : Type*} [Field k] [Group G] [Fintype G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
@@ -65,7 +139,6 @@ theorem IsAbsolutelyIrreducible.finrank_smul_sum_conj (hρ : ρ.IsAbsolutelyIrre
   rw [← hc, map_smul, LinearMap.trace_one, smul_eq_mul] at htr
   rw [← hc, smul_smul, ← htr, mul_comm]
 
-open LinearMap (toMatrix) in
 /-- **Orthogonality of matrix coefficients** for an absolutely irreducible representation of
 dimension `n` with matrices `M g`, over any field:
 `n ∑ g, M(g⁻¹) i j · M(g) l m` is `|G|` if `i = m` and `j = l`, and `0` otherwise. -/
@@ -88,5 +161,7 @@ theorem IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul (hρ : ρ.IsAbsolut
   rw [h]
   by_cases hi : i = m <;> by_cases hj : j = l <;>
     simp [hi, hj, Matrix.one_apply, eq_comm]
+
+end Field
 
 end Representation

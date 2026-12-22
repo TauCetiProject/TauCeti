@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.MonoidAlgebra.Center
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Spanning
-import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Absolute irreducibility under extension of scalars
@@ -80,24 +80,13 @@ theorem asAlgebraHom_eq_zero_or_one_of_mem_center [Module.Free A V] (K : Type*) 
     {f : MonoidAlgebra A G} (hf : IsIdempotentElem f)
     (hfc : f ∈ Subalgebra.center A (MonoidAlgebra A G)) :
     ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
-  have := hρ.isIrreducible.nontrivial
-  have hcomm (g : G) : Commute ((ρ.asAlgebraHom f).baseChange K) (baseChange K ρ g) := by
-    have h : Commute (ρ.asAlgebraHom f) (ρ g) := by
-      rw [← ρ.asAlgebraHom_of g]
-      exact Commute.map (show Commute f (.of A G g) from (Subalgebra.mem_center_iff.1 hfc _).symm) _
-    rw [baseChange_apply]
-    exact h.map (Module.End.baseChangeHom A K V)
-  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top hρ.span_range_eq_top hcomm
-  have hidem : IsIdempotentElem ((ρ.asAlgebraHom f).baseChange K) :=
-    (hf.map ρ.asAlgebraHom).map (Module.End.baseChangeHom A K V)
-  have hcc : IsIdempotentElem c := by
-    rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at hidem
-    exact smul_left_injective K (M := Module.End K (TensorProduct A K V)) one_ne_zero hidem
-  rcases IsIdempotentElem.iff_eq_zero_or_one.1 hcc with rfl | rfl
+  rcases asAlgebraHom_eq_zero_or_one_of_span_range_eq_top hρ.span_range_eq_top
+    (hf.map (MonoidAlgebra.mapAlgHom G (Algebra.ofId A K)))
+    (MonoidAlgebra.mapRingHom_mem_center G (algebraMap A K) hfc) with h | h
   · exact .inl ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
-      (by simpa using hc.symm))
+      (by rw [← asAlgebraHom_baseChange_mapAlgHom, h, LinearMap.baseChange_zero]))
   · exact .inr ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
-      (by simpa [Module.End.one_eq_id] using hc.symm))
+      (by rw [← asAlgebraHom_baseChange_mapAlgHom, h, LinearMap.baseChange_one]))
 
 end Ring
 

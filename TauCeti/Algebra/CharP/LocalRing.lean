@@ -29,7 +29,7 @@ ideal because iterated Frobenius on the residue field is injective.
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
 * `IsLocalRing.exists_mul_natCast_eq_iff_ordProj_dvd`: in a local domain of characteristic `0` and
-  residue characteristic `p`, the integer `N` divides the integer `n` exactly when the `p`-part of
+  residue characteristic `p`, the natural number `N` divides `n` in `R` exactly when the `p`-part of
   `N` divides `n` in `ℕ`.
 * `IsLocalRing.natCast_ringChar_mem_maximalIdeal`: the residue characteristic lies in the
   maximal ideal.

@@ -239,21 +239,6 @@ theorem Representation.exists_nonempty_equiv_baseChange [IsDomain O] [IsPrincipa
   let E := L.toRepresentation.transportEquiv (Module.finBasis O L.toSubmodule).equivFun
   exact ⟨_, _, ⟨(E.symm.baseChange K).trans L.rationalizationEquiv⟩⟩
 
-/-- An element of `O[G]` which acts nontrivially on a representation `σ` over `A` also acts
-nontrivially on every representation over `O` whose base change is equivalent to `σ`. -/
-theorem Representation.Equiv.asAlgebraHom_ne_zero_of_baseChange {A : Type*} [CommRing A]
-    [Algebra O A] {L V : Type*} [AddCommGroup L] [Module O L] [AddCommGroup V] [Module A V]
-    {ρ : Representation O G L} {σ : Representation A G V} (E : (ρ.baseChange A).Equiv σ)
-    {x : MonoidAlgebra O G}
-    (h : σ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) ≠ 0) :
-    ρ.asAlgebraHom x ≠ 0 := by
-  refine fun h0 ↦ h (LinearMap.ext fun v ↦ ?_)
-  have h1 : (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) = 0 :=
-    (ρ.asAlgebraHom_baseChange_mapAlgHom (A := A) x).trans (by rw [h0, LinearMap.baseChange_zero])
-  have h2 := E.apply_asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) (E.symm v)
-  rw [h1, LinearMap.zero_apply, map_zero] at h2
-  simpa using h2.symm
-
 section StableLatticeChoice
 
 variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] {G : Type*} [Monoid G]

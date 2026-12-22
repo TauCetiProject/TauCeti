@@ -101,48 +101,11 @@ section Relations
 
 variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Module R L]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The matrix coefficients of `ρ` satisfy the orthogonality relations with constant `c`, which
-stands for `χ(1) / |G|`. -/
-private def Rel (β : Basis ι R L) (c : R) (ρ : Representation R G L) : Prop :=
-  ∀ i j l m, c * ∑ g, toMatrix β β (ρ g⁻¹) i j * toMatrix β β (ρ g) l m =
-    if i = m ∧ j = l then 1 else 0
-
-variable {β : Basis ι R L} {c : R} {ρ : Representation R G L}
-
-private theorem Rel.baseChange (h : Rel β c ρ) (A : Type*) [CommRing A] [Algebra R A] :
-    Rel (Algebra.TensorProduct.basis A β) (algebraMap R A c)
-      (Representation.baseChange A ρ) := by
-  intro i j l m
-  have := congrArg (algebraMap R A) (h i j l m)
-  simpa [Representation.baseChange_apply, LinearMap.toMatrix_baseChange, apply_ite] using this
-
-/-- Fourier inversion for the elementary matrices. -/
-private theorem Rel.sum_smul (h : Rel β c ρ) (i j : ι) :
-    ∑ g, (c * toMatrix β β (ρ g⁻¹) i j) • ρ g = Matrix.toLin β β (Matrix.single j i 1) := by
-  apply (toMatrix β β).injective
-  ext l m
-  rw [map_sum, LinearMap.toMatrix_toLin, Matrix.sum_apply]
-  simp only [map_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc]
-  rw [← Finset.mul_sum, h i j l m, Matrix.single_apply]
-  simp [and_comm]
-
-private theorem Rel.asAlgebraHom_characterSum (h : Rel β c ρ) :
-    ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
-  have hs : ρ.asAlgebraHom (c • characterSum ρ) =
-      ∑ i, ∑ g, (c * toMatrix β β (ρ g⁻¹) i i) • ρ g := by
-    rw [map_smul, TauCeti.Representation.asAlgebraHom_characterSum, Finset.sum_comm,
-      Finset.smul_sum]
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    simp only [Representation.character, LinearMap.trace_eq_matrix_trace R β, Matrix.trace,
-      Matrix.diag_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
-  simp_rw [hs, h.sum_smul, ← map_sum]
-  apply (toMatrix β β).injective
-  rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_one]
-  exact Matrix.sum_single_one
+  {β : Basis ι R L} {c : R} {ρ : Representation R G L}
 
 /-- `c ∑ g, χ(g⁻¹) g` is a relative trace from the trivial subgroup. -/
-private theorem Rel.sum_conj (h : Rel β c ρ) (i : ι) :
+private theorem sum_conjRepresentation_eq_smul_characterSum
+    (h : ρ.IsMatrixCoeffOrthogonal β c) (i : ι) :
     ∑ x, conjRepresentation R G x (∑ g, single g (c * (c * toMatrix β β (ρ g⁻¹) i i))) =
       c • characterSum ρ := by
   have key (g : G) : c * ∑ x, toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
@@ -161,10 +124,10 @@ private theorem Rel.sum_conj (h : Rel β c ρ) (i : ι) :
     rw [Finset.sum_comm, Finset.mul_sum, LinearMap.trace_eq_matrix_trace R β, Matrix.trace]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Finset.sum_comm, Finset.mul_sum, Finset.sum_eq_single j]
-    · rw [← Finset.mul_sum, mul_left_comm, h i j j i]
+    · rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j j i]
       simp
     · intro l _ hl
-      rw [← Finset.mul_sum, mul_left_comm, h i j l i]
+      rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j l i]
       simp [hl.symm]
     · simp
   have hcoeff (f : G → R) (g : G) : (∑ g, single g (f g) : MonoidAlgebra R G).coeff g = f g := by
@@ -175,73 +138,38 @@ private theorem Rel.sum_conj (h : Rel β c ρ) (i : ι) :
     Finset.mul_sum, Finset.mul_sum, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun x _ ↦ by rw [coeff_conjRepresentation, hcoeff]
 
-/-- A representation satisfying the orthogonality relations spans the endomorphisms. -/
-private theorem Rel.span_range_eq_top (h : Rel β c ρ) : Submodule.span R (Set.range ρ) = ⊤ := by
-  refine eq_top_iff.2 fun X _ ↦ ?_
-  have hX : X = ∑ j, ∑ i, toMatrix β β X j i •
-      Matrix.toLin β β (Matrix.single j i 1) := by
-    apply (toMatrix β β).injective
-    simp only [map_sum, map_smul, LinearMap.toMatrix_toLin, Matrix.smul_single, smul_eq_mul,
-      mul_one]
-    exact Matrix.matrix_eq_sum_single _
-  rw [hX]
-  refine Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-  rw [← h.sum_smul i j]
-  exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
-
-/-- Over a field, a representation satisfying the orthogonality relations is absolutely
-irreducible. -/
-private theorem Rel.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-    [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V} (h : Rel β c ρ) :
-    ρ.IsAbsolutelyIrreducible :=
-  ⟨by rw [finrank_eq_card_basis β]; exact Fintype.card_pos, h.span_range_eq_top⟩
-
 /-- **Primitivity of the idempotent of a character of defect zero**: `c ∑ g, χ(g⁻¹) g` is a block
 idempotent when the matrix coefficients satisfy the orthogonality relations with constant `c`, over
 a domain. -/
-private theorem Rel.isBlockIdempotent [IsDomain R] [Nonempty ι] (h : Rel β c ρ) :
+private theorem isBlockIdempotent_smul_characterSumCenter [IsDomain R] [Nonempty ι]
+    (h : ρ.IsMatrixCoeffOrthogonal β c) :
     IsBlockIdempotent (c • characterSumCenter ρ) := by
   have hcoe : ((c • characterSumCenter ρ : Subalgebra.center R (MonoidAlgebra R G)) :
       MonoidAlgebra R G) = c • characterSum ρ := by
     rw [Subalgebra.coe_smul, characterSumCenter_coe]
   have : Module.Free R L := .of_basis β
-  have : Module.Finite R L := .of_basis β
   have : Nontrivial L := β.repr.toEquiv.nontrivial
-  -- a central element acts as a scalar `a`, and multiplies `c ∑ g, χ(g⁻¹) g` by `a`
-  have hscalar (f : Subalgebra.center R (MonoidAlgebra R G)) :
-      ∃ a : R, ρ.asAlgebraHom f = a • 1 ∧
-        f * (c • characterSumCenter ρ) = a • (c • characterSumCenter ρ) := by
-    obtain ⟨a, ha⟩ := Representation.exists_smul_eq_of_commute_of_span_range_eq_top
-      h.span_range_eq_top (f := ρ.asAlgebraHom f) fun g ↦ by
-        rw [← ρ.asAlgebraHom_of g]
-        exact Commute.map
-          (show Commute (f : MonoidAlgebra R G) (of R G g) from
-            (Subalgebra.mem_center_iff.1 f.property _).symm) _
-    refine ⟨a, ha.symm, Subtype.ext ?_⟩
+  -- an element acting as the scalar `a` multiplies `c ∑ g, χ(g⁻¹) g` by `a`
+  have hmul (f : Subalgebra.center R (MonoidAlgebra R G)) {a : R}
+      (ha : ρ.asAlgebraHom f = a • 1) :
+      f * (c • characterSumCenter ρ) = a • (c • characterSumCenter ρ) := by
+    refine Subtype.ext ?_
     rw [Subalgebra.coe_mul, hcoe, Subalgebra.coe_smul, hcoe, mul_smul_comm, smul_comm a c]
     congr 1
     ext g
-    rw [ρ.mul_characterSum_coeff, ← ha, mul_smul_comm, mul_one, map_smul, coeff_smul_apply,
+    rw [ρ.mul_characterSum_coeff, ha, mul_smul_comm, mul_one, map_smul, coeff_smul_apply,
       characterSum_coeff, Representation.character]
-  have hone : (1 : End R L) ≠ 0 := one_ne_zero
-  have hact := h.asAlgebraHom_characterSum
+  have hact := h.asAlgebraHom_smul_characterSum
   rw [← hcoe] at hact
   refine isPrimitiveIdempotent_of_eq_zero_or_eq ?_ (fun h0 ↦ ?_) fun f hf _ hfe ↦ ?_
-  · obtain ⟨a, ha, he⟩ := hscalar (c • characterSumCenter ρ)
-    rw [hact] at ha
-    obtain rfl : (1 : R) = a := smul_left_injective R hone (by simpa using ha)
-    rw [IsIdempotentElem, he, one_smul]
+  · rw [IsIdempotentElem, hmul _ (hact.trans (one_smul R _).symm), one_smul]
   · rw [h0, ZeroMemClass.coe_zero, map_zero] at hact
-    exact hone hact.symm
-  · obtain ⟨a, ha, he⟩ := hscalar f
-    have haa : IsIdempotentElem a := smul_left_injective R hone (by
-      have := (hf.map (Subalgebra.val _)).map ρ.asAlgebraHom
-      rw [Subalgebra.val_apply, ha, IsIdempotentElem, smul_mul_smul_comm, one_mul] at this
-      exact this)
-    rw [hfe] at he
-    rcases IsIdempotentElem.iff_eq_zero_or_one.1 haa with rfl | rfl
-    · exact .inl (by rw [he, zero_smul])
-    · exact .inr (by rw [he, one_smul])
+    exact one_ne_zero hact.symm
+  · rw [← hfe]
+    rcases Representation.asAlgebraHom_eq_zero_or_one_of_span_range_eq_top h.span_range_eq_top
+      (hf.map (Subalgebra.val _)) f.property with h0 | h1
+    · exact .inl ((hmul f (h0.trans (zero_smul R _).symm)).trans (zero_smul R _))
+    · exact .inr ((hmul f (h1.trans (one_smul R _).symm)).trans (one_smul R _))
 
 end Relations
 
@@ -258,15 +186,16 @@ variable {O G L : Type*} [CommRing O] [IsLocalRing O] [Group G] [AddCommGroup L]
 
 include K in
 /-- If `|G|_p ∣ χ(1)`, the orthogonality relations hold over `O` with the constant `χ(1) / |G|`. -/
-private theorem exists_rel [Fintype G]
+private theorem exists_isMatrixCoeffOrthogonal [Fintype G]
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
-    ∃ c : O, c * Nat.card G = finrank O L ∧ Rel (finBasis O L) c ρ := by
+    ∃ c : O, c * Nat.card G = finrank O L ∧
+      ρ.IsMatrixCoeffOrthogonal (finBasis O L) c := by
   have hG : (Nat.card G : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : CharZero O := (algebraMap O K).charZero
   obtain ⟨c, hc⟩ := (exists_mul_natCast_eq_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').2 h
-  refine ⟨c, hc, fun i j l m ↦ FaithfulSMul.algebraMap_injective O K (mul_right_cancel₀ hG ?_)⟩
+  refine ⟨c, hc, ⟨fun i j l m ↦ FaithfulSMul.algebraMap_injective O K (mul_right_cancel₀ hG ?_)⟩⟩
   have hc' : algebraMap O K c * Nat.card G = finrank O L := by
     simpa using congrArg (algebraMap O K) hc
   have key := hρ.finrank_mul_sum_toMatrix_mul (Algebra.TensorProduct.basis K (finBasis O L)) i j l m
@@ -280,20 +209,21 @@ namespace IsBlockIdempotent
 
 variable {b : Subalgebra.center O (MonoidAlgebra O G)}
 
-private theorem exists_rel_and_eq [Fintype G] (hb : IsBlockIdempotent b)
+private theorem exists_isMatrixCoeffOrthogonal_and_eq [Fintype G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
-    ∃ c : O, c * Nat.card G = finrank O L ∧ Rel (finBasis O L) c ρ ∧
+    ∃ c : O, c * Nat.card G = finrank O L ∧
+      ρ.IsMatrixCoeffOrthogonal (finBasis O L) c ∧
       b = c • characterSumCenter ρ := by
-  obtain ⟨c, hc, hr⟩ := exists_rel K hρ h
+  obtain ⟨c, hc, hr⟩ := exists_isMatrixCoeffOrthogonal K hρ h
   have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
-  refine ⟨c, hc, hr, hb.eq_of_commute_of_mul_ne_zero hr.isBlockIdempotent (Commute.all _ _)
-    fun h0 ↦ hbρ ?_⟩
+  refine ⟨c, hc, hr, hb.eq_of_commute_of_mul_ne_zero
+    (isBlockIdempotent_smul_characterSumCenter hr) (Commute.all _ _) fun h0 ↦ hbρ ?_⟩
   have h1 : ρ.asAlgebraHom (b * (c • characterSumCenter ρ) : Subalgebra.center O _) =
       ρ.asAlgebraHom (0 : Subalgebra.center O (MonoidAlgebra O G)) := by rw [h0]
   rwa [Subalgebra.coe_mul, map_mul, Subalgebra.coe_smul, characterSumCenter_coe,
-    hr.asAlgebraHom_characterSum, mul_one, ZeroMemClass.coe_zero, map_zero] at h1
+    hr.asAlgebraHom_smul_characterSum, mul_one, ZeroMemClass.coe_zero, map_zero] at h1
 
 omit [IsLocalRing O] [Module.Finite O L] [CharZero K] in
 /-- A block idempotent acting nontrivially on a lattice `L` with `K ⊗_O L` absolutely irreducible
@@ -317,7 +247,7 @@ theorem card_smul_eq_of_ordProj_dvd_finrank [Fintype G] (hb : IsBlockIdempotent 
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
     Nat.card G • (b : MonoidAlgebra O G) =
       ∑ g, single g (finrank O L * LinearMap.trace O L (ρ g⁻¹)) := by
-  obtain ⟨c, hc, -, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
+  obtain ⟨c, hc, -, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
   rw [hbc, Subalgebra.coe_smul, characterSumCenter_coe,
     TauCeti.Representation.characterSum_eq_sum, Finset.smul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
@@ -334,7 +264,7 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempot
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
+  obtain ⟨c, -, hr, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
   have hbc' : centerMapRingHom G (residue O) b = algebraMap O (ResidueField O) c •
       characterSumCenter (Representation.baseChange (ResidueField O) ρ) := by
     rw [hbc, centerMapRingHom_smul, IsLocalRing.ResidueField.algebraMap_eq]
@@ -344,9 +274,9 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempot
   have hpos : 0 < finrank O L := by simpa using hρ.finrank_pos
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, hpos⟩⟩
   have hr' := hr.baseChange (ResidueField O)
-  have hblock := hr'.isBlockIdempotent
+  have hblock := isBlockIdempotent_smul_characterSumCenter hr'
   rw [hbc', hblock.isDefectGroup_bot_iff, Subalgebra.coe_smul, characterSumCenter_coe]
-  exact ⟨_, hr'.sum_conj ⟨0, hpos⟩⟩
+  exact ⟨_, sum_conjRepresentation_eq_smul_characterSum hr' ⟨0, hpos⟩⟩
 
 /-- If the reduction of a block `b` of `O[G]` has defect group `1`, then `b = Tr_1^G(a)` for some
 `a ∈ O[G]`. -/
@@ -358,16 +288,14 @@ private theorem exists_sum_conjRepresentation_eq [Fintype G] [HenselianRing O (m
   have hblock := (isBlockIdempotent_centerMapRingHom_iff (maximalIdeal O) residue_surjective
     ker_residue hb.isIdempotentElem).2 hb
   let z : conjInvariants O (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
-  have hz : z ∈ relTraceIdeal O (le_top : (⊥ : Subgroup G) ≤ ⊤) := by
-    rw [mem_relTraceIdeal_iff_conjInvariantsMap_mem (π := residue O) residue_surjective
+  have hzb : conjInvariantsMap (residue O) ⊤ z =
+      ⟨centerMapRingHom G (residue O) b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
+    Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
+  have hz : z ∈ relTraceIdeal O (le_top : (⊥ : Subgroup G) ≤ ⊤) :=
+    ((isDefectGroup_conjInvariantsMap_iff_minimal residue_surjective
       (by rw [ker_residue, ringJacobson_eq_maximalIdeal])
-      hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem]
-    have hzb : conjInvariantsMap (residue O) ⊤ z =
-        ⟨centerMapRingHom G (residue O) b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
-      Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
-    rw [hzb]
-    exact ((TauCeti.isDefectGroup_iff_minimal hblock.isPrimitiveIdempotent_conjInvariants).1
-      hD).prop
+      hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
+      (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants)).1 (hzb ▸ hD)).prop
   obtain ⟨a, ha⟩ := (mem_relTraceIdeal_iff le_top).1 hz
   exact ⟨a, (coe_relTrace_bot_top a).symm.trans (congrArg Subtype.val ha)⟩
 
@@ -432,7 +360,7 @@ theorem _root_.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_
     (h : ordProj[p] (Nat.card G) ∣ finrank O L) (F : Type*) [Field F] [Algebra O F] :
     (Representation.baseChange F ρ).IsAbsolutelyIrreducible := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr⟩ := exists_rel K hρ h
+  obtain ⟨c, -, hr⟩ := exists_isMatrixCoeffOrthogonal K hρ h
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
   exact (hr.baseChange F).isAbsolutelyIrreducible
 
@@ -450,7 +378,7 @@ theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBloc
     (hbσ : σ.asAlgebraHom (centerMapRingHom G (algebraMap O F) b) ≠ 0) :
     Nonempty (σ.Equiv (Representation.baseChange F ρ)) := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, -, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
+  obtain ⟨c, -, -, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
   refine ((Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank K hρ h
     F).isIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero hσ fun h0 ↦ hbσ ?_).map
       (·.symm)
@@ -476,6 +404,21 @@ namespace IsBlockIdempotent
 
 variable {b : Subalgebra.center O (MonoidAlgebra O G)}
 
+omit [CharZero K] in
+/-- An absolutely irreducible representation over `K` on which `b` acts nontrivially is the base
+change of a representation over `O` of the same rank, on which `b` acts nontrivially. -/
+private theorem exists_lattice (hχ : χ.IsAbsolutelyIrreducible)
+    (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0) :
+    ∃ (n : ℕ) (ρ : Representation O G (Fin n → O)),
+      Nonempty ((Representation.baseChange K ρ).Equiv χ) ∧
+        (Representation.baseChange K ρ).IsAbsolutelyIrreducible ∧ ρ.asAlgebraHom b ≠ 0 ∧
+          finrank O (Fin n → O) = finrank K V := by
+  have := hχ.finiteDimensional
+  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
+  rw [coe_centerMapRingHom] at hbχ
+  exact ⟨n, ρ, ⟨E⟩, E.isAbsolutelyIrreducible_iff.2 hχ, E.asAlgebraHom_ne_zero_of_baseChange hbχ,
+    by rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange]⟩
+
 /-- **Characters of degree divisible by `|G|_p` lie in blocks of defect zero.** Let `O` be a local
 principal ideal domain with residue field of characteristic `p` and fraction field `K` of
 characteristic `0`, and `χ` an absolutely irreducible representation over `K` on which the block
@@ -487,12 +430,8 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
     (h : ordProj[p] (Nat.card G) ∣ finrank K V) :
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ := by
-  have := hχ.finiteDimensional
-  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
-  rw [coe_centerMapRingHom] at hbχ
-  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange] at h
-  exact hb.isDefectGroup_bot_of_ordProj_dvd_finrank K (E.isAbsolutelyIrreducible_iff.2 hχ)
-    (E.asAlgebraHom_ne_zero_of_baseChange hbχ) h
+  obtain ⟨n, ρ, -, hρ, hbρ, hn⟩ := exists_lattice hχ hbχ
+  exact hb.isDefectGroup_bot_of_ordProj_dvd_finrank K hρ hbρ (hn ▸ h)
 
 /-- **Defect zero is read off from character degrees.** Let `O` be a Henselian local principal
 ideal domain with residue field of characteristic `p` and fraction field `K` of characteristic `0`,
@@ -509,12 +448,8 @@ theorem isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
         ordProj[p] (Nat.card G) ∣ finrank K V := by
   refine ⟨fun hD ↦ ?_, hb.isDefectGroup_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible hχ
     hbχ⟩
-  have := hχ.finiteDimensional
-  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
-  rw [coe_centerMapRingHom] at hbχ
-  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange]
-  exact hb.ordProj_dvd_finrank_of_isDefectGroup_bot K (E.isAbsolutelyIrreducible_iff.2 hχ)
-    (E.asAlgebraHom_ne_zero_of_baseChange hbχ) hD
+  obtain ⟨n, ρ, -, hρ, hbρ, hn⟩ := exists_lattice hχ hbχ
+  exact hn ▸ hb.ordProj_dvd_finrank_of_isDefectGroup_bot K hρ hbρ hD
 
 /-- **A character of degree divisible by `|G|_p` is alone in its block.** Let `O` be a local
 principal ideal domain with residue field of characteristic `p` and fraction field `K` of
@@ -528,13 +463,9 @@ theorem nonempty_equiv_of_ordProj_dvd_finrank (hb : IsBlockIdempotent b)
     {W : Type*} [AddCommGroup W] [Module K W] {ψ : Representation K G W} (hψ : ψ.IsIrreducible)
     (hbψ : ψ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0) :
     Nonempty (ψ.Equiv χ) := by
-  have := hχ.finiteDimensional
-  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
-  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange] at h
-  rw [coe_centerMapRingHom] at hbχ
-  exact (hb.nonempty_equiv_baseChange_of_ordProj_dvd_finrank K
-    (E.isAbsolutelyIrreducible_iff.2 hχ) (E.asAlgebraHom_ne_zero_of_baseChange hbχ) h hψ
-    hbψ).map (·.trans E)
+  obtain ⟨n, ρ, ⟨E⟩, hρ, hbρ, hn⟩ := exists_lattice hχ hbχ
+  exact (hb.nonempty_equiv_baseChange_of_ordProj_dvd_finrank K hρ hbρ (hn ▸ h) hψ hbψ).map
+    (·.trans E)
 
 /-- **`Irr(B) = {χ}` for a block of defect zero.** Let `O` be a Henselian local principal ideal
 domain. If the reduction of the block idempotent `b` of `O[G]` has defect group `1` and `b` acts
