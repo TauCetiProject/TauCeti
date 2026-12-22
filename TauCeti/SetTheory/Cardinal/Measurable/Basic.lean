@@ -16,10 +16,9 @@ nonprincipal ultrafilter. Thus every countably complete nonprincipal ultrafilter
 measurable cardinal no larger than its carrier, even if the carrier is much larger than
 the first size at which intersections fail.
 
-A measure on a measurable cardinal `κ` contains every final segment of `κ` and every set whose
-complement has fewer than `κ` elements. A measurable cardinal is inaccessible: completeness of a
-measure makes `κ` regular, and its nonprincipality makes `κ` a strong limit. In particular no
-cardinal of the form `2 ^ μ` is measurable.
+A measure on a measurable cardinal `κ` contains every final segment of `κ`. A measurable
+cardinal is inaccessible: completeness and nonprincipality of a measure together make `κ`
+regular and a strong limit. In particular no cardinal of the form `2 ^ μ` is measurable.
 
 See Kanamori and Magidor, *The evolution of large cardinal axioms in set theory*, §1,
 pp. 108–109, Jech, *Set Theory*, Chapter 10, and Kanamori, *The Higher Infinite*, §2.
@@ -102,7 +101,7 @@ theorem Cardinal.not_isMeasurable_aleph0 : ¬ (ℵ₀ : Cardinal.{u}).IsMeasurab
   fun h ↦ h.aleph0_lt.false
 
 /-- A measure on `κ` contains every final segment of `κ`. -/
-theorem Ultrafilter.Ioi_mem_of_ne_pure {U : Ultrafilter κ.ord.ToType}
+theorem Ultrafilter.Ioi_mem_ord_toType_of_ne_pure {U : Ultrafilter κ.ord.ToType}
     [CardinalInterFilter (U : Filter κ.ord.ToType) κ] (hU : ∀ a, U ≠ pure a)
     (a : κ.ord.ToType) : Ioi a ∈ U :=
   U.Ioi_mem_of_mk_Iio_lt hU (by simpa using Cardinal.mk_Iio_lt a (by simp))
@@ -113,7 +112,7 @@ theorem Cardinal.IsMeasurable.isRegular (h : κ.IsMeasurable) : κ.IsRegular := 
   refine ⟨hk.le, ?_⟩
   rw [← Ordinal.cof_toType]
   exact Filter.le_cof_of_forall_Ioi_mem (l := (U : Filter κ.ord.ToType))
-    (U.Ioi_mem_of_ne_pure hU)
+    (U.Ioi_mem_ord_toType_of_ne_pure hU)
 
 /-- A measurable cardinal is a strong limit. -/
 theorem Cardinal.IsMeasurable.isStrongLimit (h : κ.IsMeasurable) : κ.IsStrongLimit := by

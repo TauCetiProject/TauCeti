@@ -32,10 +32,10 @@ open Set Filter Cardinal
 universe u
 
 /-- A κ-complete proper filter containing every final segment `Set.Ioi a` of a preorder
-forces the cofinality of the order to be at least κ: the final segments above the members of a
-cofinal set have empty intersection. -/
+forces the cofinality of the order to be at least κ. -/
 theorem Filter.le_cof_of_forall_Ioi_mem {α : Type u} [Preorder α] {l : Filter α} [l.NeBot]
     {κ : Cardinal.{u}} [CardinalInterFilter l κ] (h : ∀ a, Ioi a ∈ l) : κ ≤ Order.cof α := by
+  -- The final segments above the members of a small cofinal set would have empty intersection.
   refine Order.le_cof_iff.mpr fun s hs ↦ le_of_not_gt fun hlt ↦ ?_
   have hmem := (cardinal_bInter_mem hlt).mpr fun a _ ↦ h a
   refine l.empty_notMem (l.mem_of_superset hmem fun x hx ↦ ?_)
