@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 
 /-!
 # Weighted seesaw identities for theta lifts
@@ -22,19 +21,19 @@ Then a period of a lift for `Θ'` is a period of a lift for `Θ`:
 
   `∫ N(g) y(g) L'_{φ'} f (n g) dg = ∫ M(x) f(x) L_φ y (m x) dx`
 
-for `y` and `f` of rapid decay. For the equality of kernels of a seesaw of dual pairs, with weights
-`1`, this is the seesaw identity of Kudla. When `L_φ y` is a convolution `R(α) U` over the real
-points, the right side is the average against `α` of the periods of `f` against the translates of
-`U`. So if finite sums of these periods are proportional to a fixed vector, the same holds for the
-sums of the periods of the lifts for `Θ'`, and by continuity the proportionality extends from a set
-of data to the closure of its span.
+for `y` and `f` of rapid decay; this is
+`TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_of_kernel_eq`. For the equality
+of kernels of a seesaw of dual pairs, with weights `1`, it is the seesaw identity of Kudla. When
+`L_φ y` is a convolution `R(α) U` over the real points, the right side is the average against `α` of
+the periods of `f` against the translates of `U`. So if finite linear combinations of these periods,
+with coefficients `u j i`, are proportional to a fixed vector, the same holds for the combinations
+of the periods of the lifts for `Θ'` with the same coefficients. By continuity the proportionality
+extends from a set of data whose span is dense to all data.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_of_kernel_eq`: the weighted
-  seesaw identity.
-* `TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_integral_infiniteConv`: the
-  seesaw identity when the lift for `Θ` is a convolution over the real points.
+* `ThetaKernel.integral_mul_lift_comp_eq_integral_mul_integral_of_eq_infiniteConv`:
+  the seesaw identity when the lift for `Θ` is a convolution over the real points.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_forall_sum_integral_mul_lift_comp_eq`:
   proportional periods for `Θ` give proportional periods for `Θ'`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_integral_mul_lift_comp`:
@@ -60,8 +59,7 @@ public section
 
 noncomputable section
 
-open BoundedContinuousFunction MeasureTheory NumberField
-open scoped BoundedContinuousFunction
+open MeasureTheory NumberField
 
 namespace TauCeti.FramedHermitianSpace.ThetaKernel
 
@@ -85,30 +83,6 @@ variable (Θ : ThetaKernel S T X) (Θ' : ThetaKernel S' T' X')
   {N y : adelicUnitaryGroup E s → ℂ} {n : adelicUnitaryGroup E s → adelicUnitaryGroup E t'}
   {M f : adelicUnitaryGroup E s' → ℂ} {m : adelicUnitaryGroup E s' → adelicUnitaryGroup E t}
 
-/-- **The weighted seesaw identity.** Suppose that the theta kernels `Θ` and `Θ'` agree up to
-weights, `N(g) θ' (ω' (x, n g) φ') = M(x) θ (ω (g, m x) φ)`, where `N` has moderate growth, `n` is
-measurable and the height of `n g` is at most a multiple of the height of `g`. Then
-`∫ N(g) y(g) L'_{φ'} f (n g) dν = ∫ M(x) f(x) L_φ y (m x) dν'` for `y` and `f` of rapid decay, if
-`N`, `y` and `f` are almost everywhere strongly measurable. Nothing else is asked of `M` and `m`. -/
-theorem integral_mul_lift_comp_eq_of_kernel_eq (hN : S.HasModerateGrowth N)
-    (hNm : AEStronglyMeasurable N ν) (hn : Measurable n)
-    (hnB : ∃ B : ℝ, ∀ g, T'.height (n g) ≤ B * S.height g) (hy : S.HasRapidDecay y)
-    (hym : AEStronglyMeasurable y ν) (hf : S'.HasRapidDecay f) (hfm : AEStronglyMeasurable f ν')
-    {φ : X} {φ' : X'}
-    (hker : ∀ g x, N g * Θ'.θ (Θ'.ω (x, n g) φ') = M x * Θ.θ (Θ.ω (g, m x) φ)) :
-    ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν = ∫ x, M x * f x * Θ.lift ν φ y (m x) ∂ν' := by
-  have hint := Θ'.integrable_mul_theta_omega_mul ν' ν hN hNm hy hym hn hnB hf hfm φ'
-  calc ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν
-      = ∫ g, ∫ x, N g * y g * (Θ'.θ (Θ'.ω (x, n g) φ') * f x) ∂ν' ∂ν := by
-        simp only [lift_def, integral_const_mul]
-    _ = ∫ x, ∫ g, N g * y g * (Θ'.θ (Θ'.ω (x, n g) φ') * f x) ∂ν ∂ν' :=
-        integral_integral_swap hint
-    _ = ∫ x, M x * f x * Θ.lift ν φ y (m x) ∂ν' := by
-        simp only [lift_def, ← integral_const_mul]
-        congr 1 with x
-        congr 1 with g
-        linear_combination y g * f x * hker g x
-
 variable [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)]
   [MeasurableMul₂ (adelicUnitaryGroup E t)] [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E t)]
@@ -117,39 +91,38 @@ variable [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGr
 
 omit [OpensMeasurableSpace (adelicUnitaryGroup E s')] in
 /-- For an integrable `α` on the real points of `T`, a weight `M` of moderate growth, `f` of rapid
-decay, both almost everywhere strongly measurable, a measurable `m` and a bounded continuous `U` on
+decay, both almost everywhere strongly measurable, a measurable `m` and a bounded measurable `U` on
 `G(t)`, the function `(r, x) ↦ α(r) M(x) f(x) U(m(x) r)` is integrable. -/
 private theorem integrable_mul_weight_mul_comp_mul_ofInfinite (hα : Integrable α μt)
     (hM : S'.HasModerateGrowth M) (hMm : AEStronglyMeasurable M ν') (hm : Measurable m)
     (hf : S'.HasRapidDecay f) (hfm : AEStronglyMeasurable f ν')
-    (U : adelicUnitaryGroup E t →ᵇ ℂ) :
+    {U : adelicUnitaryGroup E t → ℂ} (hUm : Measurable U) {C : ℝ} (hUC : ∀ g, ‖U g‖ ≤ C) :
     Integrable (fun p : infiniteAdelicUnitaryGroup E t × adelicUnitaryGroup E s' ↦
       α p.1 * (M p.2 * f p.2 * U (m p.2 * ofInfinite E t p.1))) (μt.prod ν') := by
-  obtain ⟨C, hC⟩ := S'.hasRapidDecay_iff.1 (hM.mul_hasRapidDecay hf) 0
+  obtain ⟨D, hD⟩ := S'.hasRapidDecay_iff.1 (hM.mul_hasRapidDecay hf) 0
   exact integrable_prod_mul_comp_mul_ofInfinite_of_measurable hα
-    (.of_bound (hMm.mul hfm) C (.of_forall fun x ↦ by simpa using hC x)) hm
-    U.continuous.measurable U.norm_coe_le_norm
+    (.of_bound (hMm.mul hfm) D (.of_forall fun x ↦ by simpa using hD x)) hm hUm hUC
 
 /-- **The seesaw identity for a convolved lift.** Under the hypotheses of
 `TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_of_kernel_eq`, if moreover `M`
 has moderate growth, `M` and `m` are measurable in the same sense as `N` and `n`, and
-`L_φ y = R(α) U` for an integrable `α` and a bounded continuous `U`, then the weighted period of
+`L_φ y = R(α) U` for an integrable `α` and a bounded measurable `U`, then the weighted period of
 `L'_{φ'} f` is the average against `α` of the periods of `f` against the translates of `U`. -/
-theorem integral_mul_lift_comp_eq_integral_infiniteConv (hN : S.HasModerateGrowth N)
-    (hNm : AEStronglyMeasurable N ν) (hn : Measurable n)
+theorem integral_mul_lift_comp_eq_integral_mul_integral_of_eq_infiniteConv
+    (hN : S.HasModerateGrowth N) (hNm : AEStronglyMeasurable N ν) (hn : Measurable n)
     (hnB : ∃ B : ℝ, ∀ g, T'.height (n g) ≤ B * S.height g) (hy : S.HasRapidDecay y)
     (hym : AEStronglyMeasurable y ν) (hf : S'.HasRapidDecay f) (hfm : AEStronglyMeasurable f ν')
     (hM : S'.HasModerateGrowth M) (hMm : AEStronglyMeasurable M ν') (hm : Measurable m)
     {φ : X} {φ' : X'}
     (hker : ∀ g x, N g * Θ'.θ (Θ'.ω (x, n g) φ') = M x * Θ.θ (Θ.ω (g, m x) φ))
-    (hα : Integrable α μt) {U : adelicUnitaryGroup E t →ᵇ ℂ}
-    (hU : Θ.lift ν φ y = infiniteConv μt α U) :
+    (hα : Integrable α μt) {U : adelicUnitaryGroup E t → ℂ} (hUm : Measurable U) {C : ℝ}
+    (hUC : ∀ g, ‖U g‖ ≤ C) (hU : Θ.lift ν φ y = infiniteConv μt α U) :
     ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν =
       ∫ r, α r * ∫ x, M x * f x * U (m x * ofInfinite E t r) ∂ν' ∂μt := by
-  rw [Θ.integral_mul_lift_comp_eq_of_kernel_eq Θ' hN hNm hn hnB hy hym hf hfm hker, hU]
+  rw [Θ.integral_mul_lift_comp_eq_of_kernel_eq ν ν' Θ' hN hNm hn hnB hy hym hf hfm hker, hU]
   simp only [infiniteConv_apply, ← integral_const_mul]
   rw [integral_integral_swap (f := fun r x ↦ α r * (M x * f x * U (m x * ofInfinite E t r)))
-    (integrable_mul_weight_mul_comp_mul_ofInfinite hα hM hMm hm hf hfm U)]
+    (integrable_mul_weight_mul_comp_mul_ofInfinite hα hM hMm hm hf hfm hUm hUC)]
   simp only [mul_left_comm (α _)]
 
 end Seesaw
@@ -164,11 +137,12 @@ variable {J : Type*} {I : J → Type*} [∀ j, Fintype (I j)] (Θ : J → ThetaK
 
 /-- **Proportional periods along a seesaw.** For each `j` in any type `J` consider a finite family,
 indexed by `i`, of functions, weights and data satisfying the hypotheses of
-`TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_integral_infiniteConv` for the
-kernels `Θ j` and `Θ' j`, where the lifts for `Θ j` are convolutions `R(α) (U j i)` with one
-integrable `α`. If for every real point `r` of `T` the sums over `i` of the periods of `f j i`
-against the translate by `r` of `U j i` are the multiple `β(r) c j` of a fixed vector `c`, then the
-sums of the periods of the lifts for `Θ' j` are a multiple of `c`. -/
+`ThetaKernel.integral_mul_lift_comp_eq_integral_mul_integral_of_eq_infiniteConv`
+for the kernels `Θ j` and `Θ' j`, where the lifts for `Θ j` are convolutions `R(α) (U j i)` with one
+integrable `α`, and let `u j i` be coefficients. If for every real point `r` of `T` the linear
+combinations `∑ i, u j i * (period of f j i against the translate by r of U j i)` are the multiple
+`β(r) c j` of a fixed vector `c`, then the combinations `∑ i, u j i * (period of the lift)` for
+`Θ' j` are a multiple of `c`. -/
 theorem exists_forall_sum_integral_mul_lift_comp_eq
     [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)]
     [MeasurableMul₂ (adelicUnitaryGroup E t)] [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
@@ -185,7 +159,8 @@ theorem exists_forall_sum_integral_mul_lift_comp_eq
     (hm : ∀ j i, Measurable (m j i)) {φ : ∀ j, I j → X} {φ' : ∀ j, I j → X'}
     (hker : ∀ j i g x, N j i g * (Θ' j).θ ((Θ' j).ω (x, n j i g) (φ' j i)) =
       M j i x * (Θ j).θ ((Θ j).ω (g, m j i x) (φ j i)))
-    (hα : Integrable α μt) {U : ∀ j, I j → adelicUnitaryGroup E t →ᵇ ℂ}
+    (hα : Integrable α μt) {U : ∀ j, I j → adelicUnitaryGroup E t → ℂ}
+    (hUm : ∀ j i, Measurable (U j i)) {C : ∀ j, I j → ℝ} (hUC : ∀ j i g, ‖U j i g‖ ≤ C j i)
     (hU : ∀ j i, (Θ j).lift ν (φ j i) (y j i) = infiniteConv μt α (U j i))
     (hprop : ∀ r, ∃ β : ℂ, ∀ j,
       ∑ i, u j i * ∫ x, M j i x * f j i x * U j i (m j i x * ofInfinite E t r) ∂ν' = β * c j) :
@@ -197,26 +172,27 @@ theorem exists_forall_sum_integral_mul_lift_comp_eq
   have hint (i : I j) : Integrable (fun r ↦
       α r * ∫ x, M j i x * f j i x * U j i (m j i x * ofInfinite E t r) ∂ν') μt := by
     simpa only [integral_const_mul] using (integrable_mul_weight_mul_comp_mul_ofInfinite hα
-      (hM j i) (hMm j i) (hm j i) (hf j i) (hfm j i) (U j i)).integral_prod_left
+      (hM j i) (hMm j i) (hm j i) (hf j i) (hfm j i) (hUm j i) (hUC j i)).integral_prod_left
   calc ∑ i, u j i * ∫ g, N j i g * y j i g * (Θ' j).lift ν' (φ' j i) (f j i) (n j i g) ∂ν
       = ∑ i, ∫ r, u j i *
           (α r * ∫ x, M j i x * f j i x * U j i (m j i x * ofInfinite E t r) ∂ν') ∂μt := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [integral_const_mul, (Θ j).integral_mul_lift_comp_eq_integral_infiniteConv (Θ' j)
+        rw [integral_const_mul,
+          (Θ j).integral_mul_lift_comp_eq_integral_mul_integral_of_eq_infiniteConv (Θ' j)
           (hN j i) (hNm j i) (hn j i) (hnB j i) (hy j i) (hym j i) (hf j i) (hfm j i) (hM j i)
-          (hMm j i) (hm j i) (hker j i) hα (hU j i)]
+          (hMm j i) (hm j i) (hker j i) hα (hUm j i)
+          (hUC j i) (hU j i)]
     _ = ∫ r, α r * β r * c j ∂μt := by
         rw [← integral_finsetSum _ fun i _ ↦ (hint i).const_mul _]
         refine integral_congr_ae (.of_forall fun r ↦ ?_)
         simp only [mul_assoc, ← hβ r j, Finset.mul_sum, mul_left_comm (α r)]
     _ = (∫ r, α r * β r ∂μt) * c j := integral_mul_const _ _
 
-/-- For a complete space of data, the weighted period `φ' ↦ ∫ N(g) y(g) L'_{φ'} f (n g) dν` of a
-lift is a continuous linear form of the datum. Here `N` has moderate growth, `y` and `f` have rapid
-decay, all three are almost everywhere strongly measurable, `n` is measurable, and the height of
-`n g` is at most a multiple of the height of `g`. -/
-theorem exists_continuousLinearMap_integral_mul_lift_comp [CompleteSpace X']
-    (Θ' : ThetaKernel S' T' X')
+/-- The weighted period `φ' ↦ ∫ N(g) y(g) L'_{φ'} f (n g) dν` of a lift is a continuous linear form
+of the datum. Here `N` has moderate growth, `y` and `f` have rapid decay, all three are almost
+everywhere strongly measurable, `n` is measurable, and the height of `n g` is at most a multiple of
+the height of `g`. -/
+theorem exists_continuousLinearMap_integral_mul_lift_comp (Θ' : ThetaKernel S' T' X')
     {N y : adelicUnitaryGroup E s → ℂ} {n : adelicUnitaryGroup E s → adelicUnitaryGroup E t'}
     {f : adelicUnitaryGroup E s' → ℂ} (hN : S.HasModerateGrowth N)
     (hNm : AEStronglyMeasurable N ν) (hn : Measurable n)
@@ -225,21 +201,44 @@ theorem exists_continuousLinearMap_integral_mul_lift_comp [CompleteSpace X']
     (hfm : AEStronglyMeasurable f ν') :
     ∃ L : X' →L[ℂ] ℂ, ∀ φ' : X', L φ' = ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν := by
   obtain ⟨Λ, hΛ⟩ := Θ'.exists_continuousLinearMap_lift ν' hf hfm
-  have hint (φ' : X') : Integrable (fun g ↦ ((N g * y g) • Λ (n g)) φ') ν := by
-    have h := (Θ'.integrable_mul_theta_omega_mul ν' ν hN hNm hy hym hn hnB hf hfm φ'
-      ).integral_prod_left
-    simpa only [integral_const_mul, ← lift_def, hΛ, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul] using h
-  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral hint
-  exact ⟨L, fun φ' ↦ by simp [hL, hΛ]⟩
+  have hint (φ' : X') : Integrable (fun g ↦ N g * y g * Λ (n g) φ') ν := by
+    simpa only [integral_const_mul, ← lift_def, hΛ] using (Θ'.integrable_mul_theta_omega_mul ν' ν
+      hN hNm hy hym hn hnB hf hfm φ').integral_prod_left
+  -- The integrand is at most a multiple of `‖φ'‖`: the decay of `N y` absorbs `ht(n g) ^ A`.
+  obtain ⟨C, hC₀, A, hC⟩ := Θ'.exists_norm_lift_le ν' hf
+  obtain ⟨B, hB⟩ := hnB
+  obtain ⟨D, hD⟩ := S.hasRapidDecay_iff.1 (hN.mul_hasRapidDecay hy) A
+  have hbound (φ' : X') (g : adelicUnitaryGroup E s) :
+      ‖N g * y g * Λ (n g) φ'‖ ≤ C * max B 0 ^ A * D * ‖φ'‖ := by
+    have hng : T'.height (n g) ^ A ≤ max B 0 ^ A * S.height g ^ A := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (T'.height_pos _).le
+        ((hB g).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (S.height_pos g).le)) A
+    calc ‖N g * y g * Λ (n g) φ'‖
+        ≤ ‖(N * y) g‖ * (C * ‖φ'‖ * (max B 0 ^ A * S.height g ^ A)) := by
+          rw [norm_mul, ← hΛ, Pi.mul_apply]
+          gcongr
+          exact (hC φ' (n g)).trans (by gcongr)
+      _ = C * max B 0 ^ A * ‖φ'‖ * (‖(N * y) g‖ * S.height g ^ A) := by ring
+      _ ≤ C * max B 0 ^ A * ‖φ'‖ * D := by gcongr; exact hD g
+      _ = C * max B 0 ^ A * D * ‖φ'‖ := by ring
+  let L : X' →ₗ[ℂ] ℂ :=
+    { toFun φ' := ∫ g, N g * y g * Λ (n g) φ' ∂ν
+      map_add' φ₁ φ₂ := by simp only [map_add, mul_add, integral_add (hint φ₁) (hint φ₂)]
+      map_smul' c φ' := by
+        simp only [map_smul, smul_eq_mul, mul_left_comm _ c, integral_const_mul, RingHom.id_apply] }
+  refine ⟨L.mkContinuous (C * max B 0 ^ A * D * ν.real Set.univ) fun φ' ↦ ?_, fun φ' ↦ ?_⟩
+  · exact (norm_integral_le_of_norm_le_const (.of_forall (hbound φ'))).trans_eq (by ring)
+  · simp [L, hΛ]
 
 /-- **Proportionality of periods extends by continuity.** Let `N j i`, `n j i`, `y j i` and `f j i`
 satisfy the hypotheses of
-`TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_integral_mul_lift_comp`, with a
-complete space of data, and let the data of the lifts for `Θ' j` depend on `p` through continuous
-linear maps `D j i`. If for every `p` in a set with dense span the sums of the weighted periods are
-a multiple of a fixed vector `c`, then this holds for every `p`. -/
-theorem exists_forall_sum_integral_mul_lift_comp_eq_of_dense [CompleteSpace X'] {P : Type*}
+`TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_integral_mul_lift_comp`, let
+the data of the lifts for `Θ' j` depend on `p` through continuous linear maps `D j i`, and let
+`u j i` be coefficients. If for every `p` in a set with dense span the linear combinations
+`∑ i, u j i * (weighted period)` are a multiple of a fixed vector `c`, then this holds for every
+`p`. -/
+theorem exists_forall_sum_integral_mul_lift_comp_eq_of_dense {P : Type*}
     [AddCommGroup P] [Module ℂ P] [TopologicalSpace P]
     (hN : ∀ j i, S.HasModerateGrowth (N j i)) (hNm : ∀ j i, AEStronglyMeasurable (N j i) ν)
     (hn : ∀ j i, Measurable (n j i))

@@ -52,6 +52,8 @@ the two integrations in `∫ y' · L_φ y`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.integrable_mul_theta_omega_mul`: integrability of
   `(z, g) ↦ w(z) F(z) θ (ω (g, c z) φ) y(g)` for a third space, a function `w` of moderate growth
   and a map `c` with `ht_T (c z) ≤ C ht_U(z)`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_comp_eq_of_kernel_eq`: the weighted
+  seesaw identity, for two theta kernels that agree up to weights.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.integral_mul_lift_eq_integral_mul_swap_lift`:
   transposition, `∫ y' · L_φ y = ∫ y · L^t_φ y'`, where `L^t` is the lift of `Θ.swap`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.petersson_lift`: the Petersson adjoint of the lift is
@@ -68,7 +70,10 @@ Ported from `New.Space.lift`, `New.Space.ModerateWeight` and from
 `New.ThetaKernel.petersson_lift_eq_petersson_descent` in
 `src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`, of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
-from https://github.com/lsernau/grh-lean). Here the measure is a parameter.
+from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). Here the measure is a
+parameter. The weighted seesaw identity is adapted from
+`New.Exchange.integral_kernel_mul_forms_eq_integral_periodPairing` in `src/Lib/Weil/Seesaw.lean` of
+the same repository and commit; it goes back to S. Kudla, *Seesaw dual reductive pairs* (1984).
 -/
 
 public section
@@ -274,6 +279,39 @@ theorem integrable_mul_theta_omega_mul {m : Type*} [Fintype m] [DecidableEq m] {
         gcongr
         exact (hD z).trans (le_max_left _ _)
 
+omit [OpensMeasurableSpace (adelicUnitaryGroup E s)] in
+/-- **The weighted seesaw identity.** Suppose that the theta kernels `Θ` for `S`, `T` and `Θ'` for
+`S'`, `T'` agree up to weights, `N(g) θ' (ω' (x, n g) φ') = M(x) θ (ω (g, m x) φ)`, where `N` has
+moderate growth, `n` is measurable and the height of `n g` is at most a multiple of the height of
+`g`. Then `∫ N(g) y(g) L'_{φ'} f (n g) dν = ∫ M(x) f(x) L_φ y (m x) dν'` for `y` and `f` of rapid
+decay, if `N`, `y` and `f` are almost everywhere strongly measurable. Nothing else is asked of `M`
+and `m`. -/
+theorem integral_mul_lift_comp_eq_of_kernel_eq {ι' κ' X' : Type*} [Fintype ι'] [DecidableEq ι']
+    [Fintype κ'] [DecidableEq κ'] {s' : ι' → ℤˣ} {t' : κ' → ℤˣ} {S' : FramedHermitianSpace E s'}
+    {T' : FramedHermitianSpace E t'} [NormedAddCommGroup X'] [NormedSpace ℂ X']
+    [MeasurableSpace (adelicUnitaryGroup E s')] [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    [MeasurableSpace (adelicUnitaryGroup E t')] [OpensMeasurableSpace (adelicUnitaryGroup E t')]
+    (ν' : Measure (adelicUnitaryGroup E s')) [IsFiniteMeasure ν'] (Θ' : ThetaKernel S' T' X')
+    {N : adelicUnitaryGroup E s → ℂ} {n : adelicUnitaryGroup E s → adelicUnitaryGroup E t'}
+    {M f : adelicUnitaryGroup E s' → ℂ} {m : adelicUnitaryGroup E s' → adelicUnitaryGroup E t}
+    (hN : S.HasModerateGrowth N) (hNm : AEStronglyMeasurable N ν) (hn : Measurable n)
+    (hnB : ∃ B : ℝ, ∀ g, T'.height (n g) ≤ B * S.height g) (hy : S.HasRapidDecay y)
+    (hym : AEStronglyMeasurable y ν) (hf : S'.HasRapidDecay f) (hfm : AEStronglyMeasurable f ν')
+    {φ : X} {φ' : X'}
+    (hker : ∀ g x, N g * Θ'.θ (Θ'.ω (x, n g) φ') = M x * Θ.θ (Θ.ω (g, m x) φ)) :
+    ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν = ∫ x, M x * f x * Θ.lift ν φ y (m x) ∂ν' := by
+  have hint := Θ'.integrable_mul_theta_omega_mul ν' ν hN hNm hy hym hn hnB hf hfm φ'
+  calc ∫ g, N g * y g * Θ'.lift ν' φ' f (n g) ∂ν
+      = ∫ g, ∫ x, N g * y g * (Θ'.θ (Θ'.ω (x, n g) φ') * f x) ∂ν' ∂ν := by
+        simp only [lift_def, integral_const_mul]
+    _ = ∫ x, ∫ g, N g * y g * (Θ'.θ (Θ'.ω (x, n g) φ') * f x) ∂ν ∂ν' :=
+        integral_integral_swap hint
+    _ = ∫ x, M x * f x * Θ.lift ν φ y (m x) ∂ν' := by
+        simp only [lift_def, ← integral_const_mul]
+        congr 1 with x
+        congr 1 with g
+        linear_combination y g * f x * hker g x
+
 variable [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
   (ν' : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure ν'] {y' : adelicUnitaryGroup E t → ℂ}
 
@@ -284,19 +322,10 @@ theorem integral_mul_lift_eq_integral_mul_swap_lift (hy : S.HasRapidDecay y)
     (hym : AEStronglyMeasurable y ν) (hy' : T.HasRapidDecay y') (hy'm : AEStronglyMeasurable y' ν')
     (φ : X) :
     ∫ h, y' h * Θ.lift ν φ y h ∂ν' = ∫ g, y g * Θ.swap.lift ν' φ y' g ∂ν := by
-  -- Fubini, with integrability for the weight `1` and the identity map.
-  have hint := Θ.integrable_mul_theta_omega_mul ν ν' (U := T) (hasModerateGrowth_const 1)
-    aestronglyMeasurable_const hy' hy'm measurable_id ⟨1, fun h ↦ (one_mul _).ge⟩ hy hym φ
-  simp only [one_mul, id_eq] at hint
-  calc ∫ h, y' h * Θ.lift ν φ y h ∂ν'
-      = ∫ h, ∫ g, y' h * (Θ.θ (Θ.ω (g, h) φ) * y g) ∂ν ∂ν' := by
-        simp only [lift_def, integral_const_mul]
-    _ = ∫ g, ∫ h, y' h * (Θ.θ (Θ.ω (g, h) φ) * y g) ∂ν' ∂ν := integral_integral_swap hint
-    _ = ∫ g, y g * Θ.swap.lift ν' φ y' g ∂ν := by
-        simp only [lift_def, swap_omega_apply, swap_theta, ← integral_const_mul]
-        congr 1 with g
-        congr 1 with h
-        ring
+  -- The seesaw identity for `Θ.swap` and `Θ`, with weights `1` and identity maps.
+  simpa using Θ.swap.integral_mul_lift_comp_eq_of_kernel_eq ν' ν Θ (N := fun _ ↦ 1)
+    (M := fun _ ↦ 1) (n := id) (m := id) (hasModerateGrowth_const 1) aestronglyMeasurable_const
+    measurable_id ⟨1, fun h ↦ (one_mul _).ge⟩ hy' hy'm hy hym (φ := φ) (φ' := φ) fun h g ↦ by simp
 
 /-- **The adjoint of the lift is the descent.** For `y` and `y'` of rapid decay on `G(s)` and
 `G(t)`, `⟨y', L_φ y⟩ = ⟨conj (L^t_φ (conj y')), y⟩` for the Petersson products of `ν'` and `ν`. -/
