@@ -7,17 +7,17 @@ module
 
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.LinearAlgebra.Quotient.Map
-import TauCeti.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 
 /-!
 # Classical completeness of cokernels at a regular scalar
 
 * `TauCeti.IsDerivedComplete.isHausdorff_span_singleton_of_isSMulRegular`: a derived
-  `(f)`-complete module is `(f)`-adically separated if `f` acts injectively. In this case the
-  intersection of the powers is divisible by `f` by `IsSMulRegular.smul_iInf_pow_smul_top`,
-  so it vanishes by
-  `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`.
+  `(f)`-complete module is `(f)`-adically separated if `f` acts injectively. This is the
+  torsion-free case of
+  `TauCeti.IsDerivedComplete.isHausdorff_span_singleton_of_bounded_torsion`.
 * `TauCeti.IsDerivedComplete.isAdicComplete_quotient_range_of_isSMulRegular`: the cokernel
   of a map of derived `(f)`-complete modules is classically `(f)`-adically complete if `f`
   acts injectively on it. The derived completeness input is
@@ -50,16 +50,9 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 /-- A derived `(f)`-complete module on which `f` acts injectively is `(f)`-adically Hausdorff. -/
 theorem isHausdorff_span_singleton_of_isSMulRegular
     (hM : IsDerivedComplete (Ideal.span {f}) M) (hf : IsSMulRegular M f) :
-    IsHausdorff (Ideal.span {f}) M := by
-  let K : Submodule R M := ⨅ n : ℕ, f ^ n • ⊤
-  have hK : K ≤ f • K := hf.smul_iInf_pow_smul_top.ge
-  have hzero : K = ⊥ := hM.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self f) hK
-  refine ⟨fun x hx ↦ ?_⟩
-  have hxK : x ∈ K := by
-    refine (Submodule.mem_iInf _).2 fun n ↦ ?_
-    simpa only [SModEq.zero, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-      using hx n
-  rwa [hzero, Submodule.mem_bot] at hxK
+    IsHausdorff (Ideal.span {f}) M :=
+  hM.isHausdorff_span_singleton_of_bounded_torsion (k := 0) fun x hx ↦ by
+    simpa using hf.right_eq_zero_of_smul (by simpa using hx)
 
 /-- The cokernel of a map between derived `(f)`-complete modules is classically
 `(f)`-adically complete if `f` acts injectively on it. For `N / gN`, see
