@@ -28,7 +28,8 @@ products over the places of highest polynomials lie in it.
 ## Main results
 
 * `TauCeti.mem_holomorphicVectors_iff`: the defining property, for any weight of the second group.
-* `TauCeti.realPairWeil_one_mem_holomorphicVectors`: the subspace is stable under the second group.
+* `TauCeti.realPairWeil_one_mk_mem_holomorphicVectors`: the subspace is stable under the second
+  group.
 * `TauCeti.apply_mem_holomorphicVectors_of_span_eq_top`: a linear map that intertwines an action
   of the second group takes values in it if the image of one cyclic vector lies in it.
 * `TauCeti.polyVector_prod_mem_holomorphicVectors`: products of highest polynomials, for a definite
@@ -95,7 +96,7 @@ theorem mem_holomorphicVectors_iff (γ : InfinitePlace E → ℤ)
 
 /-- The second group preserves the vectors with holomorphic coefficients, as it commutes with the
 first. -/
-theorem realPairWeil_one_mem_holomorphicVectors
+theorem realPairWeil_one_mk_mem_holomorphicVectors
     {v : FockSpace (blockSign (InfinitePlace E) (pairSigns s' s))}
     (hv : v ∈ holomorphicVectors Φ s s' γ' o u) (γ : InfinitePlace E → ℤ)
     (y : infiniteAdelicUnitaryGroup E s') :
@@ -123,7 +124,7 @@ theorem apply_mem_holomorphicVectors_of_span_eq_top {M : Type*} [AddCommGroup M]
   suffices h : ⊤ ≤ (holomorphicVectors Φ s s' γ' o u).comap f from h trivial
   rw [← hspan, Submodule.span_le]
   rintro _ ⟨y, rfl⟩
-  simpa [hf] using realPairWeil_one_mem_holomorphicVectors h₀ γ y
+  simpa [hf] using realPairWeil_one_mk_mem_holomorphicVectors h₀ γ y
 
 /-- **Products of highest polynomials**, for a definite second space. Let `o` be a positive-first
 order of `n`. At each infinite place `w` let `P w` be `K`-highest of weight `ν w` for the columns,
