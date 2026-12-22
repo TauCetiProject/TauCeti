@@ -151,13 +151,17 @@ def adjoint : C ⟶ (linearDual R C)⟦-n⟧ where
       linearDualXEquiv_d_apply (p := n - p) (n := p + -n) (by omega), ModuleCat.hom_ofHom,
       LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       S.pairing_d_eq_neg_pairing_d p (p + 1) (n - (p + 1)) (n - p) rfl (by omega)]
-    rw [smul_smul, ← Int.negOnePow_add, show -n + (p + 1 + -n) = p + 1 + 2 * -n by ring,
-      Int.negOnePow_add, Int.negOnePow_two_mul, mul_one, Int.negOnePow_succ, Units.neg_smul]
+    rw [smul_smul, ← Int.negOnePow_add, ← Units.neg_smul, ← Int.negOnePow_succ]
+    congr 1
+    rw [Int.negOnePow_eq_iff]
+    exact ⟨-n, by ring⟩
 
 /-- The adjoint sends `x` of degree `p` to the form `y ↦ T(x, y)`. -/
+@[simp]
 theorem linearDualXEquiv_adjoint_f_apply {p q : ℤ} (h : q + (p + -n) = 0) (x : C.X p)
     (y : C.X q) :
-    linearDualXEquiv C h ((S.adjoint.f p).hom x) y = S.pairing p q (by omega) x y := by
+    (dsimp% only [shiftFunctor_obj_X', linearHomComplex_X]
+      linearDualXEquiv C h ((S.adjoint.f p).hom x) y) = S.pairing p q (by omega) x y := by
   obtain rfl : q = n - p := by omega
   simp [adjoint]
 
@@ -168,7 +172,8 @@ theorem coe_adjoint_f {p q : ℤ} (h : p + q = n) :
       (linearDualXEquiv C (p := q) (n := p + -n) (by omega)).symm ∘ S.pairing p q h := by
   funext x
   refine (linearDualXEquiv C (p := q) (n := p + -n) (by omega)).injective (LinearMap.ext fun y ↦ ?_)
-  simp only [linearDualXEquiv_adjoint_f_apply, Function.comp_apply, LinearEquiv.apply_symm_apply]
+  simp only [Function.comp_apply, LinearEquiv.apply_symm_apply]
+  exact S.linearDualXEquiv_adjoint_f_apply _ x y
 
 /-- Exchanging the two arguments of the pairing multiplies it by `ε (-1)^(pq)`. -/
 theorem flip_pairing (p q : ℤ) (h : p + q = n) :
@@ -374,6 +379,7 @@ theorem single_pairing_self (x y : ((HomologicalComplex.single (ModuleCat.{u} R)
   simp [single, HomologicalComplex.singleObjXSelf]
 
 /-- Away from the degree `p`, the pairing of `single` vanishes. -/
+@[simp]
 theorem single_pairing_of_ne {i j : ℤ} (h : i + j = n) (hi : i ≠ p) :
     (single p hn V B hB).pairing i j h = 0 := by
   simp [single, hi]

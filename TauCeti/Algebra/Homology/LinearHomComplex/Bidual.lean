@@ -133,9 +133,11 @@ theorem linearDualXEquiv_linearHomComplexPrecomp_f_apply (φ : K ⟶ L) {p n : �
   simp [← Cochain.toSingleMk_precomp]
 
 /-- Transporting a form along an equality of degrees of the dual complex does not change it. -/
+@[simp]
 theorem linearDualXEquiv_XIsoOfEq_hom_apply {i j q : ℤ} (e : i = j) (h : q + j = 0)
     (f : (linearDual R K).X i) (x : K.X q) :
-    linearDualXEquiv K h (((linearDual R K).XIsoOfEq e).hom.hom f) x =
+    (dsimp% only [linearHomComplex_X]
+      linearDualXEquiv K h (((linearDual R K).XIsoOfEq e).hom.hom f) x) =
       linearDualXEquiv K (p := q) (n := i) (by omega) f x := by
   subst e
   simp

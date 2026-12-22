@@ -303,10 +303,11 @@ theorem linearDualXEquiv_shiftLinearDualShiftIso_hom_f_apply {n a n' : ℤ} (hn 
   simp only [shiftLinearDualShiftIso, Preadditive.smul_iso_hom, Iso.trans_hom, Iso.symm_hom,
     Iso.app_hom, Functor.mapIso_hom, HomologicalComplex.comp_f,
     HomologicalComplex.units_smul_f_apply, ModuleCat.hom_smul, ModuleCat.hom_comp,
-    LinearMap.smul_apply, LinearMap.comp_apply, map_zsmul_unit, shiftFunctor_map_f']
-  rw [linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply a h, shiftFunctorAdd'_hom_app_f',
-    shiftFunctorAdd'_inv_app_f', linearDualXEquiv_XIsoOfEq_hom_apply,
-    linearDualXEquiv_XIsoOfEq_hom_apply, smul_smul, ← Int.negOnePow_add]
+    LinearMap.smul_apply, LinearMap.comp_apply, map_zsmul_unit, shiftFunctor_map_f',
+    linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply a h, shiftFunctorAdd'_hom_app_f',
+    shiftFunctorAdd'_inv_app_f', smul_smul, ← Int.negOnePow_add]
+  -- `simp` does not fire on these two `XIsoOfEq` transports, so they are rewritten explicitly.
+  rw [linearDualXEquiv_XIsoOfEq_hom_apply, linearDualXEquiv_XIsoOfEq_hom_apply]
   -- The two signs multiply to `(-1)^(a p + a (a - 1))`, and `a (a - 1)` is even.
   congr 1
   rw [Int.negOnePow_eq_iff]
