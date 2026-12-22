@@ -101,9 +101,9 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
     rw [← hc, mulVec_extend_zero (besselSubframe_injective hi)] at h1
     -- The rows of the block are the rows of `Z.submatrix id (besselSubframe hi)` at the subframe.
     refine h1.trans ?_
-    rw [← besselSubframe_last hi]
-    exact Function.update_apply_of_injective (0 : Fin (r + 1) → ℂ) (besselSubframe_injective hi)
-      _ _ l
+    -- The last index of the frame is that of the subframe, and the subframe indices are distinct.
+    rw [← besselSubframe_last hi, Pi.single_apply, Pi.single_apply]
+    simp only [(besselSubframe_injective hi).eq_iff]
 
 /-- **The block of the frame products at the subframe.** Let norm-one pairs occur for `γ` from
 `j ≤ r + 1` and let `i = min r j`. The determinant of the block of `Z = fᴴ J γ f` at the subframe
