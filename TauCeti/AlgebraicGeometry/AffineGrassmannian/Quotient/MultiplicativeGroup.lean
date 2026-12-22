@@ -25,15 +25,19 @@ ind-scheme, which over a field is the constant scheme `ℤ` of the classes of th
 
 ## Main results
 
-* `TauCeti.MultiplicativeGroup.loopGrassmannianProjection_app_ne_basePoint`: for `ε ≠ 0`, the
-  class of `1 + ε t⁻¹` is not the base point.
-* `TauCeti.MultiplicativeGroup.loopGrassmannian_map_projection_app_eq_basePoint`: its image along
-  an algebra map killing `ε` is the base point.
+Both results concern an element `ε` for which `1 + ε t⁻¹` is a unit of `R⸨t⸩`, so that it defines
+a loop of `𝔾ₘ`; this holds for nilpotent `ε`.
+
+* `loopGrassmannianProjection_app_ne_basePoint_of_one_add_single_neg_one`, in the namespace
+  `TauCeti.MultiplicativeGroup`: if `ε ≠ 0`, the class of the loop `1 + ε t⁻¹` is not the base
+  point.
+* `loopGrassmannian_map_projection_app_eq_basePoint_of_map_eq_zero`, in the same namespace: the
+  image of this class along an algebra map killing `ε` is the base point.
 
 ## References
 
-* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1,
-  the loop Grassmannian of `𝔾ₘ`.
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.3,
+  Example 1.3.12(i): the Grassmannian of `𝔾ₘ` is nonreduced, with reduced ind-scheme `ℤ`.
 -/
 
 public section
@@ -54,29 +58,25 @@ variable {k : Type u} [CommRing k]
 `𝔾ₘ` whose unit is `1 + ε t⁻¹` is not the base point: the value at `T` has the coefficient `ε` at
 `t⁻¹`. Such a loop exists exactly when `1 + ε t⁻¹` is a unit of `R⸨t⸩`, for instance when `ε` is
 nilpotent (`exists_pointsMulEquiv_eq_one_add_single_neg_one`). -/
-theorem loopGrassmannianProjection_app_ne_basePoint {R : CommAlgCat.{u} k} {ε : R} (hε : ε ≠ 0)
-    {g : (loopGroup k k[T;T⁻¹]).obj R}
+theorem loopGrassmannianProjection_app_ne_basePoint_of_one_add_single_neg_one
+    {R : CommAlgCat.{u} k} {ε : R} (hε : ε ≠ 0) {g : (loopGroup k k[T;T⁻¹]).obj R}
     (hg : ((pointsMulEquiv g : (LaurentSeries R)ˣ) : LaurentSeries R) = 1 + single (-1) ε) :
     (loopGrassmannianProjection k k[T;T⁻¹]).app (op (op R)) (ULift.up g) ≠
       loopGrassmannianBasePoint k k[T;T⁻¹] (op (op R)) := by
   intro h
-  have h₁ := (mem_range_positiveLoopToLoop_app_iff k k[T;T⁻¹] g).mp
+  have h₁ := mem_range_positiveLoopToLoop_app_iff.mp
     ((loopGrassmannianProjection_app_eq_basePoint_iff k k[T;T⁻¹] (op (op R)) g).mp h)
     (LaurentPolynomial.T 1) (-1) (by decide)
-  -- The value of a point of `𝔾ₘ` at `T` is its unit; here `1 + ε t⁻¹`, with coefficient `ε` at
-  -- `t⁻¹`. The computation is stated for points valued in `R⸨t⸩`, the carrier of the loop group.
-  have hcoeff (g' : WithConv (k[T;T⁻¹] →ₐ[k] LaurentSeries R))
-      (hg' : ((pointsMulEquiv g' : (LaurentSeries R)ˣ) : LaurentSeries R) = 1 + single (-1) ε) :
-      (g'.ofConv (LaurentPolynomial.T 1)).coeff (-1) = ε := by
-    rw [pointsMulEquiv_apply, laurentEvalEquiv_symm_apply] at hg'
-    rw [hg']
-    simp
-  exact hε ((hcoeff g hg).symm.trans h₁)
+  -- The value at `T` is the unit `1 + ε t⁻¹`, whose coefficient at `t⁻¹` is `ε`.
+  have h₂ : (1 + single (-1) ε : LaurentSeries R).coeff (-1) = 0 :=
+    (congrArg (HahnSeries.coeff · (-1)) ((ofConv_T_one g).trans hg)).symm.trans h₁
+  exact hε (by simpa using h₂)
 
-/-- **Loops of `𝔾ₘ` with a nilpotent pole reduce to the base point.** If `ψ : R ⟶ S` kills `ε`,
-the class of the loop `1 + ε t⁻¹` of `𝔾ₘ` over `R` maps to the base point over `S`. -/
-theorem loopGrassmannian_map_projection_app_eq_basePoint {R S : CommAlgCat.{u} k} (ψ : R ⟶ S)
-    {ε : R} (hψ : ψ ε = 0) {g : (loopGroup k k[T;T⁻¹]).obj R}
+/-- **The class of `1 + ε t⁻¹` maps to the base point under a map killing `ε`.** If `ψ : R ⟶ S`
+sends `ε` to `0`, the class of a loop of `𝔾ₘ` over `R` whose unit is `1 + ε t⁻¹` maps to the base
+point over `S`. -/
+theorem loopGrassmannian_map_projection_app_eq_basePoint_of_map_eq_zero
+    {R S : CommAlgCat.{u} k} (ψ : R ⟶ S) {ε : R} (hψ : ψ ε = 0) {g : (loopGroup k k[T;T⁻¹]).obj R}
     (hg : ((pointsMulEquiv g : (LaurentSeries R)ˣ) : LaurentSeries R) = 1 + single (-1) ε) :
     (loopGrassmannian k k[T;T⁻¹]).obj.map ψ.op.op
         ((loopGrassmannianProjection k k[T;T⁻¹]).app (op (op R)) (ULift.up g)) =
@@ -104,8 +104,8 @@ example [Nontrivial k] :
         loopGrassmannianBasePoint k k[T;T⁻¹] (op (op (CommAlgCat.of k (DualNumber k)))) := by
   have hε : IsNilpotent (DualNumber.eps : DualNumber k) := ⟨2, by rw [sq, DualNumber.eps_mul_eps]⟩
   obtain ⟨g, hg⟩ := exists_pointsMulEquiv_eq_one_add_single_neg_one k hε
-  refine ⟨g, loopGrassmannian_map_projection_app_eq_basePoint _ (by simp) hg,
-    loopGrassmannianProjection_app_ne_basePoint (fun h ↦ ?_) hg⟩
+  refine ⟨g, loopGrassmannian_map_projection_app_eq_basePoint_of_map_eq_zero _ (by simp) hg,
+    loopGrassmannianProjection_app_ne_basePoint_of_one_add_single_neg_one (fun h ↦ ?_) hg⟩
   simpa using congrArg TrivSqZeroExt.snd h
 
 end TauCeti.MultiplicativeGroup

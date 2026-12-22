@@ -48,20 +48,6 @@ universe u
 variable {R : Type u} [CommRing R]
 variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 
-private theorem homogeneousQuotientTorsorProjection_app
-    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
-    ((eqToHom ((pointsPresheafGrp_X_eq H).trans
-      (pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H)) ≫
-    homogeneousQuotientPresheafProjection H I).app A) =
-    (↾fun g : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A.unop.unop) =>
-      homogeneousQuotientPresheafMk H I A g.down) := by
-  ext g
-  -- At each object, the carrier identification is the identity on lifted points;
-  -- reduce its transport before using the projection's public application formula.
-  change (homogeneousQuotientPresheafProjection H I).app A (ULift.up g.down) =
-    homogeneousQuotientPresheafMk H I A g.down
-  exact homogeneousQuotientPresheafProjection_app_apply H I A g.down
-
 /-- The coset projection has kernel pair `G × N`, even for a nonnormal subgroup. -/
 theorem isPullback_homogeneousQuotientPresheafTorsor :
     IsPullback
@@ -73,48 +59,10 @@ theorem isPullback_homogeneousQuotientPresheafTorsor :
       (eqToHom ((pointsPresheafGrp_X_eq H).trans
         (pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H)) ≫
           homogeneousQuotientPresheafProjection H I) := by
-  apply IsPullback.of_forall_isPullback_app
-  intro A
-  rw [homogeneousQuotientTorsorProjection_app]
-  rw [Functor.Monoidal.fst_app, pointwiseQuotientTorsorAction_app]
-  -- The product in the functor category and the concrete first projection need reduction
-  -- before the type-valued pullback criterion can match their domains.
-  change IsPullback
-    (↾fun p : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A.unop.unop) ×
-      ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := quotient H I) A.unop.unop) => p.1)
-    (↾fun p => ULift.up.{u + 1, u}
-      (p.1.down * quotientPointsHom H I A.unop.unop p.2.down))
-    (↾fun g : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A.unop.unop) =>
-      homogeneousQuotientPresheafMk H I A g.down)
-    (↾fun g : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A.unop.unop) =>
-      homogeneousQuotientPresheafMk H I A g.down)
-  rw [CategoryTheory.Limits.Types.isPullback_iff]
-  refine ⟨?_, ?_, ?_⟩
-  · ext p
-    simp only [TypeCat.Fun.toFun_apply, types_comp_apply, TypeCat.ofHom_apply]
-    rw [← homogeneousQuotientPresheafProjection_app_apply,
-      ← homogeneousQuotientPresheafProjection_app_apply]
-    apply (homogeneousQuotientPresheafProjection_eq_iff H I A _ _).2
-    simpa using quotientPointsHom_mem_quotientPointsSubgroup H I A.unop.unop p.2.down
-  · rintro ⟨g, n⟩ ⟨g', n'⟩ ⟨hg, hgn⟩
-    -- The concrete function wrappers in `Types.isPullback_iff` have no application lemma.
-    change g = g' at hg
-    subst g'
-    apply Prod.ext
-    · rfl
-    apply ULift.ext
-    apply quotientPointsHom_injective H I A.unop.unop
-    exact mul_left_cancel (congrArg ULift.down hgn)
-  · intro g g' hgg'
-    have hmem := (homogeneousQuotientPresheafProjection_eq_iff H I A _ _).1
-      (by simpa only [homogeneousQuotientPresheafProjection_app_apply, TypeCat.ofHom_apply]
-        using hgg')
-    obtain ⟨n, hn⟩ := hmem
-    refine ⟨⟨g, ULift.up n⟩, rfl, ULift.ext ?_⟩
-    -- Reduce the concrete action wrapper to multiplication, then use its subgroup witness.
-    change g.down * quotientPointsHom H I A.unop.unop n = g'.down
-    rw [hn]
-    simp
+  rw [pointwiseQuotientTorsorAction_eq_mulRight]
+  exact TauCeti.CategoryTheory.cosetPresheaf.isPullback_fst_mulRight
+    (quotientPointsGroupPresheafHom H I) (fun A ↦ quotientPointsHom_injective H I A.unop.unop) _
+    (homogeneousQuotientPresheafProjection_eq_iff H I)
 
 /-- The morphism of fppf sheaves from ambient group points to the homogeneous quotient. -/
 noncomputable def fppfHomogeneousQuotientSheafProjection :

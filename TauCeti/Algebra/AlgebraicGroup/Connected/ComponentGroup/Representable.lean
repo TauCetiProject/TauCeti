@@ -385,7 +385,7 @@ noncomputable def componentPointwiseQuotientPresheafGrpIso
   exact eqToIso (CommHopfAlgCat.pointwiseQuotientPresheafGrp_def H.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
       (isNormal_identityComponentHopfIdeal H)) ≪≫
-    CommHopfAlgCat.groupFunctorGrpIso e' ≪≫
+    groupFunctorGrpIso e' ≪≫
       eqToIso (CommHopfAlgCat.pointsPresheafGrp.eq_1
         (CommHopfAlgCat.of k
           (ConstantGroup.coordinateRing k
@@ -431,22 +431,6 @@ private theorem eqToHom_hom_hom {C : Type w} [Category.{v} C]
   subst h
   rfl
 
-private theorem groupFunctorGrpMap_hom_hom {C : Type u} [Category.{v} C]
-    {F G : C ⥤ GrpCat.{u}} (α : F ⟶ G) :
-    (CommHopfAlgCat.groupFunctorGrpMap α).hom.hom =
-      Functor.whiskerRight α (forget GrpCat.{u}) := by
-  rfl
-
-private theorem groupFunctorGrpMap_comp {C : Type u} [Category.{v} C]
-    {F G K : C ⥤ GrpCat.{u}} (α : F ⟶ G) (β : G ⟶ K) :
-    CommHopfAlgCat.groupFunctorGrpMap α ≫
-        CommHopfAlgCat.groupFunctorGrpMap β =
-      CommHopfAlgCat.groupFunctorGrpMap (α ≫ β) := by
-  apply Grp.hom_ext
-  rw [Grp.comp_hom_hom, groupFunctorGrpMap_hom_hom, groupFunctorGrpMap_hom_hom,
-    groupFunctorGrpMap_hom_hom, Functor.whiskerRight_comp]
-  rfl
-
 omit [IsAlgClosed k] in
 private theorem pointwiseQuotientPresheafGrpProjection_eq
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
@@ -454,7 +438,7 @@ private theorem pointwiseQuotientPresheafGrpProjection_eq
         (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
         (isNormal_identityComponentHopfIdeal H) =
       eqToHom (CommHopfAlgCat.pointsPresheafGrp.eq_1 H.obj) ≫
-        CommHopfAlgCat.groupFunctorGrpMap (Functor.whiskerRight
+        groupFunctorGrpMap (Functor.whiskerRight
           (CommHopfAlgCat.pointwiseQuotientPresheafProjection H.obj
             (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
             (isNormal_identityComponentHopfIdeal H))
@@ -567,7 +551,7 @@ private noncomputable def componentCoordinatePresheafGrpHom
         (CommHopfAlgCat.of k
           (ConstantGroup.coordinateRing k (ConnectedComponents (PrimeSpectrum H)))) :=
   eqToHom (CommHopfAlgCat.pointsPresheafGrp.eq_1 H.obj) ≫
-    CommHopfAlgCat.groupFunctorGrpMap (Functor.whiskerRight
+    groupFunctorGrpMap (Functor.whiskerRight
       (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
         (CommHopfAlgCat.Hom.mapPointsFunctor (componentCoordinateHom H)))
       GrpCat.uliftFunctor.{u + 1, u}) ≫
@@ -589,21 +573,21 @@ private theorem pointwiseQuotientPresheafGrpProjection_comp_componentIso_hom
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp]
   have hcore :
-      CommHopfAlgCat.groupFunctorGrpMap (Functor.whiskerRight
+      groupFunctorGrpMap (Functor.whiskerRight
           (CommHopfAlgCat.pointwiseQuotientPresheafProjection H.obj
             (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
             (isNormal_identityComponentHopfIdeal H))
           GrpCat.uliftFunctor.{u + 1, u}) ≫
-        (CommHopfAlgCat.groupFunctorGrpIso (Functor.isoWhiskerRight
+        (groupFunctorGrpIso (Functor.isoWhiskerRight
           (Functor.isoWhiskerLeft (unopUnop (CommAlgCat.{u} k))
             (componentPointwiseQuotientNatIso H))
           GrpCat.uliftFunctor.{u + 1, u})).hom =
-      CommHopfAlgCat.groupFunctorGrpMap (Functor.whiskerRight
+      groupFunctorGrpMap (Functor.whiskerRight
         (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
           (CommHopfAlgCat.Hom.mapPointsFunctor (componentCoordinateHom H)))
         GrpCat.uliftFunctor.{u + 1, u}) := by
-    rw [CommHopfAlgCat.groupFunctorGrpIso_hom,
-      groupFunctorGrpMap_comp]
+    rw [groupFunctorGrpIso_hom,
+      ← groupFunctorGrpMap_comp]
     congr 1
     simpa only [Functor.whiskerLeft_comp, Functor.whiskerRight_comp,
       Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom] using congrArg

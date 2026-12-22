@@ -11,19 +11,22 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Trivial
-import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The loop Grassmannian as the fpqc quotient of loops by positive loops
 
-Let `G` be the affine group with coordinate Hopf algebra `H` over a commutative ring `k`, with
-loop group `LG(R) = G(R⸨t⸩)` and positive loop group `L⁺G(R) = G(R⟦t⟧)` on commutative
-`k`-algebras `R` (`TauCeti.HopfAlgebra.loopGroup`, `TauCeti.HopfAlgebra.positiveLoopGroup`). The
-**loop Grassmannian** `Gr_G` is the sheafification of the presheaf of left cosets
-`R ↦ LG(R)/L⁺G(R)` for the fpqc topology `TauCeti.CommAlgCat.fpqcTopology k` on the affine site
-`(CommAlgCat k)ᵒᵖ`, whose objects are all commutative `k`-algebras, nonreduced ones included.
-By `TauCeti.CommAlgCat.fpqcTopology_eq_inducedTopology`, this topology is the one induced along
-the relative spectrum by Mathlib's `AlgebraicGeometry.Scheme.fpqcTopology` over `Spec k`.
+Let `H` be a Hopf algebra over a commutative ring `k`, and let `G` be the group functor sending a
+commutative `k`-algebra `A` to the group `G(A)` of algebra maps `H → A` under convolution. If `H`
+is commutative, `G` is the affine group with coordinate ring `H`; commutativity is needed only for
+the maps induced by homomorphisms. The loop group is `LG(R) = G(R⸨t⸩)` and the positive loop group
+is `L⁺G(R) = G(R⟦t⟧)`, on commutative `k`-algebras `R` (`TauCeti.HopfAlgebra.loopGroup`,
+`TauCeti.HopfAlgebra.positiveLoopGroup`). The **loop Grassmannian** `Gr_G` is the sheafification
+of the presheaf of left cosets `R ↦ LG(R)/L⁺G(R)` for the fpqc topology
+`TauCeti.CommAlgCat.fpqcTopology k` on the affine site `(CommAlgCat k)ᵒᵖ`, whose objects are all
+commutative `k`-algebras, nonreduced ones included. By
+`TauCeti.CommAlgCat.fpqcTopology_eq_inducedTopology`, this topology is the one induced along the
+relative spectrum by Mathlib's `AlgebraicGeometry.Scheme.fpqcTopology` over `Spec k`.
 
 The quotient is the coset sheaf `TauCeti.CategoryTheory.cosetSheaf` of the inclusion
 `positiveLoopToLoop` of positive loops into loops, so it inherits the general API: the projection
@@ -38,10 +41,10 @@ the same class in `Gr_G(R)` exactly when they differ by a positive loop over `R`
 action gives `LG × L⁺G ≅ LG ×_{Gr_G} LG`: `L⁺G` acts freely on `LG` on the right, and its orbits
 are the fibres of the projection `LG ⟶ Gr_G`.
 
-No smoothness, reductivity or finiteness of `G` is used, and `k` is any commutative ring. Laurent
-series carry their coefficientwise `k`-algebra structure `HahnSeries.instAlgebra`, as in
-`TauCeti.HopfAlgebra.loopGroup`; it agrees with Mathlib's localization instance only
-propositionally.
+No smoothness, reductivity or finiteness of `G` is used, `k` is any commutative ring, and `H` may
+live in a different universe from `k`. Laurent series carry their coefficientwise `k`-algebra
+structure `HahnSeries.instAlgebra`, as in `TauCeti.HopfAlgebra.loopGroup`; it agrees with Mathlib's
+localization instance only propositionally.
 
 ## Main declarations
 
@@ -66,8 +69,8 @@ The nonreduced points of the loop Grassmannian of `𝔾ₘ` are in
 
 ## References
 
-* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1,
-  Theorem 1.1.3 and the definition of `Gr_G` as the fpqc quotient `LG/L⁺G`.
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.3,
+  Proposition 1.3.6, the identification of `Gr_G` with the fpqc quotient `LG/L⁺G`.
 -/
 
 public section
@@ -81,36 +84,11 @@ namespace TauCeti.HopfAlgebra
 
 open TauCeti.CategoryTheory
 
-universe u w
+universe u v
 
 noncomputable section
 
-variable (k : Type u) [CommRing k] (H : Type u) [Semiring H] [_root_.HopfAlgebra k H]
-
-/-- Changing the coefficient algebra of a loop along `f` applies `f` to every coefficient of every
-value. -/
-theorem coeff_ofConv_loopGroup_map {R S : CommAlgCat.{w} k} (f : R ⟶ S)
-    (g : (loopGroup k H).obj R) (h : H) (n : ℤ) :
-    (WithConv.ofConv ((loopGroup k H).map f g) h).coeff n = f ((WithConv.ofConv g h).coeff n) := by
-  -- State the computation for points valued in `R⸨X⸩`, the carrier of `(loopGroup k H).obj R`.
-  have key (g' : WithConv (H →ₐ[k] LaurentSeries R)) :
-      ((AlgHom.mapValue (HahnSeries.mapAlgHom f.hom) g').ofConv h).coeff n =
-        f ((g'.ofConv h).coeff n) := by
-    simp
-  rw [loopGroup_map_apply]
-  exact key g
-
-/-- **Positive loops.** A loop is a positive loop exactly when none of its values has a pole. -/
-theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
-    (g : (loopGroup k H).obj R) :
-    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔
-      ∀ (h : H) (n : ℤ), n < 0 → (WithConv.ofConv g h).coeff n = 0 := by
-  rw [positiveLoopToLoop_app_hom]
-  refine (MonoidHom.mem_range.trans MonoidHom.mem_mrange.symm).trans <|
-    (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).trans <|
-      forall_congr' fun h ↦ ?_
-  rw [AlgHom.mem_range, ← TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff]
-  exact Iff.rfl
+variable (k : Type u) [CommRing k] (H : Type v) [Semiring H] [_root_.HopfAlgebra k H]
 
 /-- **Being a positive loop is fpqc local.** If the restrictions of a loop along every arrow of an
 fpqc covering sieve are positive loops, then so is the loop. A faithfully flat ring map is
@@ -123,11 +101,8 @@ theorem mem_range_positiveLoopToLoop_app_of_mem_fpqcTopology {X : (CommAlgCat.{u
     g ∈ ((positiveLoopToLoop k H).app X.unop).hom.range := by
   obtain ⟨A⟩ := X
   obtain ⟨n, B, f, hff, hSf⟩ := CommAlgCat.mem_fpqcTopology_iff.mp hS
-  refine (mem_range_positiveLoopToLoop_app_iff k H g).mpr fun h m hm ↦ ?_
-  refine hff.injective (funext fun i ↦ ?_)
-  have hi := (mem_range_positiveLoopToLoop_app_iff k H _).mp (hg (f i).op (hSf i)) h m hm
-  rw [Quiver.Hom.unop_op, coeff_ofConv_loopGroup_map] at hi
-  simpa using hi
+  exact mem_range_positiveLoopToLoop_app_of_forall_map f
+    (fun r hr ↦ hff.injective ((funext hr).trans (map_zero _).symm)) fun i ↦ hg (f i).op (hSf i)
 
 /-- The inclusion of positive loops into loops, as a morphism of presheaves of groups on the
 affine site. -/
@@ -145,20 +120,20 @@ theorem isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf :
 
 /-- **The loop Grassmannian** `Gr_G = LG/L⁺G`: the fpqc sheafification of the presheaf of left
 cosets `R ↦ LG(R)/L⁺G(R)` on commutative `k`-algebras. -/
-abbrev loopGrassmannian : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1)) :=
+abbrev loopGrassmannian : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v)) :=
   cosetSheaf.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H)
 
 /-- The projection `LG ⟶ Gr_G` sending a loop to its class. -/
 abbrev loopGrassmannianProjection :
     ((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k H).obj :=
-  cosetSheaf.π (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H)
+  cosetSheaf.π.{u + 1, max u v} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H)
 
 /-- Every section of the loop Grassmannian is fpqc locally the class of a loop. This fixes the
 universe of the general coset-sheaf instance, which instance search cannot infer. -/
 instance isLocallySurjective_loopGrassmannianProjection :
     Presheaf.IsLocallySurjective (CommAlgCat.fpqcTopology k) (loopGrassmannianProjection k H) :=
-  cosetSheaf.isLocallySurjective_π.{u + 1, u} (CommAlgCat.fpqcTopology k)
+  cosetSheaf.isLocallySurjective_π.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (positiveLoopToLoopPresheaf k H)
 
 /-- **Fibres of the projection.** Two loops over `R` have the same class in `Gr_G(R)` exactly
@@ -168,7 +143,8 @@ theorem loopGrassmannianProjection_app_eq_iff (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒ
     (loopGrassmannianProjection k H).app A (ULift.up g) =
         (loopGrassmannianProjection k H).app A (ULift.up g') ↔
       g⁻¹ * g' ∈ ((positiveLoopToLoop k H).app A.unop.unop).hom.range :=
-  cosetSheaf.π_app_eq_iff.{u + 1, u} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H)
+  cosetSheaf.π_app_eq_iff.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (positiveLoopToLoopPresheaf k H)
     (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k H) A g g'
 
 /-- **`Gr_G` is the quotient of `LG` by the free action of `L⁺G`.** The square of
@@ -178,8 +154,8 @@ theorem isPullback_loopGrassmannianProjection :
     IsPullback (CartesianMonoidalCategory.fst _ _)
       (cosetPresheaf.mulRight.{u + 1} (positiveLoopToLoopPresheaf k H))
       (loopGrassmannianProjection k H) (loopGrassmannianProjection k H) :=
-  cosetSheaf.isPullback_π.{u + 1, u} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H)
-    (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k H)
+  cosetSheaf.isPullback_π.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (positiveLoopToLoopPresheaf k H) (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k H)
     fun A ↦ positiveLoopToLoop_app_injective k H A.unop.unop
 
 /-- The base point of the loop Grassmannian over `R`: the class of the identity loop, that is,
@@ -226,6 +202,7 @@ theorem smul_loopGrassmannianProjection_app (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒ�
   cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) A x g
 
 /-- The class of a loop is its translate of the base point. -/
+@[simp]
 theorem smul_loopGrassmannianBasePoint (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (g : (loopGroup k H).obj A.unop.unop) :
     g • loopGrassmannianBasePoint k H A = (loopGrassmannianProjection k H).app A (ULift.up g) := by
@@ -235,6 +212,8 @@ theorem smul_loopGrassmannianBasePoint (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
 trivial group, with coordinate Hopf algebra `k`, is the base point. -/
 theorem eq_loopGrassmannianBasePoint_self (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (z : (loopGrassmannian k k).obj.obj A) : z = loopGrassmannianBasePoint k k A := by
+  have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (u + 1)) :=
+    GrothendieckTopology.wEqualsLocallyBijective_type_max.{0} _
   refine cosetSheaf.eq_of_forall_map_eq_π.{u + 1, u} (CommAlgCat.fpqcTopology k)
     (positiveLoopToLoopPresheaf k k) (loopGrassmannian k k) z fun B f g hg ↦ ?_
   rw [hg, loopGrassmannian_map_basePoint, WithConv.convPoint_eq_one g]
@@ -255,37 +234,31 @@ namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra TauCeti.CategoryTheory
 
-universe u
+universe u v
 
 noncomputable section
 
-variable {k : Type u} [CommRing k] {H K L : CommHopfAlgCat.{u} k}
-
-/-- A homomorphism of affine groups maps positive loops to positive loops. Here the homomorphism
-is given by a morphism `φ : H ⟶ K` of coordinate Hopf algebras, acting on loops contravariantly
-by precomposition. -/
-theorem loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app (φ : H ⟶ K)
-    (R : CommAlgCat.{u} k) (g : (loopGroup k K).obj R)
-    (hg : g ∈ ((positiveLoopToLoop k K).app R).hom.range) :
-    ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g ∈
-      ((positiveLoopToLoop k H).app R).hom.range := by
-  obtain ⟨n, rfl⟩ := hg
-  refine ⟨((TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k).map φ.op).app R n, ?_⟩
-  -- Naturality of `L⁺G ⟶ LG` in the coordinate Hopf algebra.
-  have h := congrArg (fun α ↦ (α.app R) n)
-    ((TauCeti.CommHopfAlgCat.positiveLoopToLoop k).naturality φ.op)
-  rw [NatTrans.comp_app, NatTrans.comp_app, TauCeti.CommHopfAlgCat.positiveLoopToLoop_app,
-    TauCeti.CommHopfAlgCat.positiveLoopToLoop_app] at h
-  exact h
+variable {k : Type u} [CommRing k] {H K L : CommHopfAlgCat.{v} k}
 
 /-- **Functoriality of the loop Grassmannian.** A homomorphism of affine groups `G ⟶ G'`, given
 by a morphism `φ : H ⟶ K` of their coordinate Hopf algebras (`H` the coordinates of `G'`, `K`
 those of `G`), induces `Gr_G ⟶ Gr_G'`, sending the class of a loop to the class of its image. -/
 def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmannian k H :=
-  cosetSheaf.map (CommAlgCat.fpqcTopology k)
+  cosetSheaf.map.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
     fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop
+
+/-- The induced map commutes with the projections from the loop groups. -/
+@[reassoc (attr := simp)]
+theorem loopGrassmannianProjection_loopGrassmannianMap (φ : H ⟶ K) :
+    loopGrassmannianProjection k K ≫ (loopGrassmannianMap φ).hom =
+      Functor.whiskerRight (Functor.whiskerRight
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
+          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op)) (forget GrpCat)) uliftFunctor ≫
+        loopGrassmannianProjection k H :=
+  cosetSheaf.π_map.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _
 
 /-- The induced map sends the class of a loop `g` to the class of `g ∘ φ`. -/
 @[simp]
@@ -294,8 +267,7 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
     dsimp% (loopGrassmannianMap φ).hom.app A ((loopGrassmannianProjection k K).app A (ULift.up g)) =
       (loopGrassmannianProjection k H).app A
         (ULift.up (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)) :=
-  cosetSheaf.map_app_π_app.{u + 1} (CommAlgCat.fpqcTopology k) (i := positiveLoopToLoopPresheaf k K)
-    (i' := positiveLoopToLoopPresheaf k H) _ _ A g
+  congrArg (fun α ↦ α.app A (ULift.up g)) (loopGrassmannianProjection_loopGrassmannianMap φ)
 
 /-- The induced map preserves base points. -/
 @[simp]
@@ -320,7 +292,7 @@ theorem loopGrassmannianMap_app_smul (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒ�
 /-- The identity homomorphism induces the identity. -/
 @[simp]
 theorem loopGrassmannianMap_id : loopGrassmannianMap (𝟙 H) = 𝟙 (loopGrassmannian k H) := by
-  rw [← cosetSheaf.map_id.{u + 1, u} (CommAlgCat.fpqcTopology k)
+  rw [← cosetSheaf.map_id.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (i := positiveLoopToLoopPresheaf k H) fun _ _ ↦ id, loopGrassmannianMap]
   congr 1
   rw [op_id, CategoryTheory.Functor.map_id]
