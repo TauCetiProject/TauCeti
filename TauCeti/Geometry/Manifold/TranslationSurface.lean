@@ -176,8 +176,8 @@ private theorem IsConformalOff.differentiableAt {hS : IsOpen Sᶜ} {e e' : OpenP
   obtain ⟨d', -, h'⟩ := he' q hq'
   have hs := mem_source_inChartAt hS hq
   have heq : inChartAt hS q e (chartAt ℂ q q) = e q := by simp [inChartAt_apply]
-  have hinv := (inChartAt hS q e).hasDerivAt_symm (a := e q) (heq ▸ (inChartAt hS q e).map_source hs)
-    hd (by rwa [← heq, (inChartAt hS q e).left_inv hs])
+  have hinv := (inChartAt hS q e).hasDerivAt_symm (a := e q)
+    (heq ▸ (inChartAt hS q e).map_source hs) hd (by rwa [← heq, (inChartAt hS q e).left_inv hs])
   have hcomp := HasDerivAt.comp (h₂ := inChartAt hS q e') (h := (inChartAt hS q e).symm) (e q)
     (by rwa [← heq, (inChartAt hS q e).left_inv hs]) hinv
   refine (hcomp.congr_of_eventuallyEq ?_).differentiableAt
@@ -446,7 +446,8 @@ noncomputable def ofMarkedPoints (S : Set X) (hS : S.Finite) : TranslationSurfac
   translationAtlas :=
     inferInstanceAs (ChartedSpace ℂ (⟨Sᶜ, hS.isClosed.isOpen_compl⟩ : TopologicalSpace.Opens X))
   hasGroupoid := inferInstanceAs
-    (HasGroupoid (⟨Sᶜ, hS.isClosed.isOpen_compl⟩ : TopologicalSpace.Opens X) (translationGroupoid ℂ))
+    (HasGroupoid (⟨Sᶜ, hS.isClosed.isOpen_compl⟩ : TopologicalSpace.Opens X)
+      (translationGroupoid ℂ))
   multiplicity _ := 1
   multiplicity_pos _ := one_pos
   exists_isConeChart p := exists_isConeChart_one hS p

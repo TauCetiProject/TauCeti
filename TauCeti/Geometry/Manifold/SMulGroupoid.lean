@@ -174,8 +174,8 @@ theorem hasGroupoid_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSp
   ⟨fun h _ he _ he' ↦ mem_smulGroupoid_iff.1 (h.compatible he he'),
     fun h ↦ ⟨fun he he' ↦ mem_smulGroupoid_iff.2 (h _ he _ he')⟩⟩
 
-/-- Near a point of both sources, one chart of the maximal (G, X)-atlas is another one followed by the
-action of an element of `G`. -/
+/-- Near a point of both sources, two charts of the maximal (G, X)-atlas differ by the action of an
+element of `G`. -/
 theorem exists_smul_eventuallyEq_of_mem_maximalAtlas {M : Type*} [TopologicalSpace M]
     [ChartedSpace X M] {e e' : OpenPartialHomeomorph M X}
     (he : e ∈ (smulGroupoid G X).maximalAtlas M) (he' : e' ∈ (smulGroupoid G X).maximalAtlas M)
@@ -205,7 +205,8 @@ theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [Char
     ((smulGroupoid G X).chart_mem_maximalAtlas y) he (mem_chart_source X y), fun h e' he' ↦ ?_⟩
   suffices hmem : e'.symm ≫ₕ e ∈ smulGroupoid G X from
     ⟨by
-      simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using (smulGroupoid G X).symm hmem,
+      simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using
+        (smulGroupoid G X).symm hmem,
       hmem⟩
   refine mem_smulGroupoid_iff.2 fun x hx ↦ ?_
   have hx' : x ∈ e'.target := hx.1
