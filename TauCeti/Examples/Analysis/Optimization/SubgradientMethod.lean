@@ -14,7 +14,7 @@ import TauCeti.Analysis.PSeries.Shifted
 # Examples of the subgradient method
 
 On `ℝ`, the sign (with `Real.sign 0 = 0`) is a subgradient of the absolute value
-(`TauCeti.sign_mem_subdifferential_abs`) of norm at most `1`, and the subgradient method on the
+(`Real.sign_mem_subdifferential_abs`) of norm at most `1`, and the subgradient method on the
 absolute value with sign subgradients (`TauCeti.Examples.SubgradientMethod.absSubgradientMethod`)
 checks the rates of `TauCeti.subgradientMethod_rate`:
 
@@ -73,7 +73,7 @@ example : ∃ i ≤ 0, |absSubgradientMethod (fun _ ↦ 1) 1 i| - |(0 : ℝ)| �
   subgradientMethod_rate (f := fun z : ℝ ↦ |z|)
     (g := fun i ↦ Real.sign (absSubgradientMethod (fun _ ↦ 1) 1 i))
     (fun i _ ↦ absSubgradientMethod_succ _ _ i) (fun _ _ ↦ one_pos)
-    (fun _ _ ↦ abs_add_inner_sign_le _ 0) fun _ _ ↦ Real.abs_sign_le_one _
+    (fun _ _ ↦ Real.abs_add_inner_sign_le _ 0) fun _ _ ↦ Real.abs_sign_le_one _
 
 /-- The bound at `k = 0` with unit steps from `1` is attained: it equals the gap `|1| - |0|` at
 the start. -/
@@ -114,7 +114,7 @@ theorem tendsto_inf'_absSubgradientMethod (x₀ : ℝ) :
     (hsq.of_nonneg_of_le (fun i ↦ by positivity) fun i ↦
       (mul_le_of_le_one_right (by positivity)
         (pow_le_one₀ (norm_nonneg _) (Real.abs_sign_le_one _))).trans_eq (by rw [div_pow, one_pow]))
-    (fun i ↦ abs_add_inner_sign_le _ 0) fun i ↦ by simp
+    (fun i ↦ Real.abs_add_inner_sign_le _ 0) fun i ↦ by simp
   simpa using h
 
 end TauCeti.Examples.SubgradientMethod

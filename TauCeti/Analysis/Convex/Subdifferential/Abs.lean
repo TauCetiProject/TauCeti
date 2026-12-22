@@ -19,15 +19,17 @@ of `|·|` at `x` for the pairing `innerₗ ℝ`.
 
 ## Main results
 
-* `TauCeti.abs_add_inner_sign_le`: the subgradient inequality of the absolute value at the sign.
-* `TauCeti.sign_mem_subdifferential_abs`: the sign is a subgradient of the absolute value.
+* `Real.abs_add_inner_sign_le`: the subgradient inequality of the absolute value at the sign.
+* `Real.sign_mem_subdifferential_abs`: the sign is a subgradient of the absolute value.
 -/
 
 public section
 
 open scoped RealInnerProductSpace
 
-namespace TauCeti
+open TauCeti
+
+namespace Real
 
 /-- The subgradient inequality of the absolute value at the sign. -/
 theorem abs_add_inner_sign_le (x u : ℝ) : |x| + ⟪Real.sign x, u - x⟫ ≤ |u| := by
@@ -41,4 +43,4 @@ theorem sign_mem_subdifferential_abs (x : ℝ) :
   (mem_subdifferential_coe_iff _ _).2 fun u ↦ by
     simpa only [innerₗ_apply_apply, real_inner_comm] using abs_add_inner_sign_le x u
 
-end TauCeti
+end Real
