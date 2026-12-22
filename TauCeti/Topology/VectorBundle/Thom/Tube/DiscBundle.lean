@@ -102,37 +102,26 @@ theorem isIso_singularCohomologyComplRestrict_image_gaugeDiscBundle (hΦ : IsOpe
   have hb := isIso_singularCohomologyMap_tubePairMap R k M F E hΦ hΦf hf n
   rw [tubePairMap_eq_ofSubsetMap] at hb
   have hc := isIso_singularCohomologyMap_ofSubsetMap_compl_gaugeDiscBundle hρ R k M n
-  -- Both composites of the square are the tube as a map `(E, E ∖ D_ρ(E)) ⟶ (X, X ∖ f(B))`.
-  have hsq := congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) · n)
-    ((TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := 𝟙 (TopCat.of (TotalSpace F E)))
-        hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl hmapsZ
-        (hmapsZ.mono_left hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl)
-        (Category.id_comp g)).trans
-      (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := g) (g' := 𝟙 (TopCat.of X)) hmapsD
-        (TopCat.mapsTo_id_compl (range_subset_image_gaugeDiscBundle hΦf hρ))
-        (hmapsZ.mono_left hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl)
-        (Category.comp_id g)).symm)
-  simp only [TopPair.singularCohomologyMap_comp] at hsq
-  have : IsIso (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of X)
-      (range_subset_image_gaugeDiscBundle hΦf hρ) n ≫ TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap g hmapsD) n) := by
-    rw [TopCat.singularCohomologyComplRestrict, ← hsq]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hmapsD) n)
+  exact TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap R k M g
+    hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl (range_subset_image_gaugeDiscBundle hΦf hρ)
+    hmapsD hmapsZ n ha hb hc
 
 /-- **Classes supported on closed disc bundles about the cores of tubes come from the cores.** Let
-`Φ i` be finitely many tubes around closed cores `f i (B i)` on real vector bundles `E i`, and
-`ρ i` fibre gauges on the `E i`, whose closed disc bundles `Φ i (D_(ρ i)(E i))` are closed and
-pairwise disjoint. Every class of `Hⁿ(X, X ∖ ⋃ i, Φ i (D_(ρ i)(E i)))` is the restriction of a
-class of `Hⁿ(X, X ∖ ⋃ i, f i (B i))`. -/
+`Φ i` be finitely many tubes around closed cores `f i (B i)` on real vector bundles `E i`, whose
+model fibres may differ, and `ρ i` fibre gauges on the `E i`, whose closed disc bundles
+`Φ i (D_(ρ i)(E i))` are closed and pairwise disjoint. Every class of
+`Hⁿ(X, X ∖ ⋃ i, Φ i (D_(ρ i)(E i)))` is the restriction of a class of
+`Hⁿ(X, X ∖ ⋃ i, f i (B i))`. -/
 theorem exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq {ι : Type*}
-    [Finite ι] {B : ι → Type w} [∀ i, TopologicalSpace (B i)] {E : ∀ i, B i → Type w}
+    [Finite ι] {B : ι → Type w} [∀ i, TopologicalSpace (B i)] {F : ι → Type*}
+    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)] {E : ∀ i, B i → Type w}
     [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)] [∀ i b, TopologicalSpace (E i b)]
-    [∀ i, TopologicalSpace (TotalSpace F (E i))] [∀ i, FiberBundle F (E i)]
-    [∀ i, VectorBundle ℝ F (E i)] {f : ∀ i, C(B i, X)} {Φ : ∀ i, C(TotalSpace F (E i), X)}
-    {ρ : ∀ i, TotalSpace F (E i) → ℝ} (hΦ : ∀ i, IsOpenEmbedding (Φ i))
-    (hΦf : ∀ i b, Φ i (zeroSection F (E i) b) = f i b) (hf : ∀ i, IsClosed (range (f i)))
-    (hρ : ∀ i, IsFiberGauge (ρ i)) (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    [∀ i, TopologicalSpace (TotalSpace (F i) (E i))] [∀ i, FiberBundle (F i) (E i)]
+    [∀ i, VectorBundle ℝ (F i) (E i)] {f : ∀ i, C(B i, X)}
+    {Φ : ∀ i, C(TotalSpace (F i) (E i), X)} {ρ : ∀ i, TotalSpace (F i) (E i) → ℝ}
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection (F i) (E i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i))) (hρ : ∀ i, IsFiberGauge (ρ i))
+    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
     (hd : Pairwise (Disjoint on fun i ↦ Φ i '' gaugeDiscBundle (ρ i))) {n : ℕ}
     (c : (TopPair.ofSubset ((⋃ i, Φ i '' gaugeDiscBundle (ρ i))ᶜ :
       Set (TopCat.of X))).singularCohomology R k M n) :

@@ -89,9 +89,10 @@ the fibres or condition on the base is needed. The rank zero case is included: t
 in particular `S(E)`, via `TauCeti.isEmpty_sphereBundle_of_subsingleton`) and `E₀` are empty and
 `D_ρ(E) = E`.
 
-The complement `E ∖ D_ρ(E)` of the disc bundle is also a deformation retract of `E₀`, by the same
-straight-line rescaling onto `{ρ = 2}` (`TauCeti.complGaugeDiscBundleHomotopyEquiv`), so removing
-the disc bundle instead of the zero section does not change relative cohomology: the inclusion
+The complement `E ∖ D_ρ(E)` of the disc bundle is a weak deformation retract of `E₀`: the
+straight-line rescaling onto `{ρ = 2}` keeps it inside itself, so the inclusion `E ∖ D_ρ(E) → E₀`
+is a homotopy equivalence (`TauCeti.complGaugeDiscBundleHomotopyEquiv`). Hence removing the disc
+bundle instead of the zero section does not change relative cohomology: the inclusion
 `(E, E ∖ D_ρ(E)) ⟶ (E, E₀)` induces isomorphisms on relative singular cohomology
 (`TauCeti.isIso_singularCohomologyMap_ofSubsetMap_compl_gaugeDiscBundle`). Through a tube, this
 identifies the classes supported on the core with those supported on a closed disc bundle about it
@@ -817,9 +818,10 @@ theorem isIso_twistedHomologyMap_gaugeDiscSpherePairMap {R : Type u} [Ring R]
 
 /-! ### Removing the disc bundle instead of the zero section -/
 
-/-- **The complement of the disc bundle is a deformation retract of the deleted total space**: the
-inclusion `E ∖ D_ρ(E) → E₀` is a homotopy equivalence, with homotopy inverse the rescaling
-`v ↦ (2 / ρ v) • v` onto `S_(ρ/2)(E) = {ρ = 2}`. -/
+/-- **The complement of the disc bundle is a weak deformation retract of the deleted total
+space**: the inclusion `E ∖ D_ρ(E) → E₀` is a homotopy equivalence, with homotopy inverse the
+rescaling `v ↦ (2 / ρ v) • v` onto `S_(ρ/2)(E) = {ρ = 2}`. The straight-line homotopy to this
+rescaling keeps `E ∖ D_ρ(E)` inside itself, but does not fix it pointwise. -/
 def complGaugeDiscBundleHomotopyEquiv : ((gaugeDiscBundle ρ)ᶜ : Set (TotalSpace F E)) ≃ₕ
     zeroSectionCompl F E :=
   ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction

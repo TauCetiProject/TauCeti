@@ -28,7 +28,11 @@ Poincaré duality, is localised. Consequently two maps of pairs `(X, X ∖ K) �
 on a neighbourhood of `K` induce the same map on relative cohomology
 (`TopPair.singularCohomologyMap_eq_of_eqOn`), and so do two maps `g₀, g₁ : X → Y` into a pair
 `(Y, T)` that are homotopic on a neighbourhood `U` of `K` through maps carrying `U ∖ K` into `T`
-(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`).
+(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`). For `S ⊆ T`, the restriction
+`Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)` is an isomorphism once a map `g : P ⟶ X` identifies both groups,
+compatibly, with those of pairs in `P` related by an isomorphism
+(`TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap`), which is how classes
+supported on the core of a tube are compared with those supported on a closed tube about it.
 
 All of these follow from the general statement
 `TopPair.quasiIso_singularCochainComplexMap_of_open_cover`: a map of topological pairs
@@ -347,5 +351,36 @@ lemma singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict
   rw [← TopPair.singularCohomologyMap_comp_apply,
     TopPair.singularCohomologyMap_interPairMapOfSubset_comp_eq_zero h _ hA]
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
+
+variable (R k M) in
+/-- **Restriction between supports through a square of isomorphisms.** Let `g : P ⟶ X`, with
+`A ⊆ A'` in `P` and `S ⊆ T` in `X`, carry `A` off `T` and `A'` off `S`. If the maps
+`Hⁿ(X, X ∖ T) ⟶ Hⁿ(P, A)` and `Hⁿ(X, X ∖ S) ⟶ Hⁿ(P, A')` induced by `g` and the restriction
+`Hⁿ(P, A') ⟶ Hⁿ(P, A)` are isomorphisms, then so is the restriction
+`Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)`, since both composites `Hⁿ(X, X ∖ S) ⟶ Hⁿ(P, A)` of the square are
+induced by `g`. The maps induced by `g` are typically isomorphisms by excision along an open
+embedding (`TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding`), as for a tube
+about a closed set. -/
+lemma isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap {P : TopCat.{w}} (g : P ⟶ X)
+    {A A' : Set P} (hA : A ⊆ A') (hST : S ⊆ T) (hgA : Set.MapsTo g A Tᶜ)
+    (hgA' : Set.MapsTo g A' Sᶜ) (n : ℕ)
+    (hT : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap g hgA) n))
+    (hS : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap g hgA') n))
+    (hAA' : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (𝟙 P) hA) n)) :
+    IsIso (singularCohomologyComplRestrict R k M hST n) := by
+  have hsq := congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) · n)
+    ((TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := 𝟙 P) hA hgA' (hgA'.mono_left hA)
+        (Category.id_comp g)).trans
+      (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := g) (g' := 𝟙 X) hgA
+        (mapsTo_id_compl hST) (hgA'.mono_left hA) (Category.comp_id g)).symm)
+  simp only [TopPair.singularCohomologyMap_comp] at hsq
+  have : IsIso (singularCohomologyComplRestrict R k M hST n ≫
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n) := by
+    rw [singularCohomologyComplRestrict, ← hsq]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n)
 
 end TopCat

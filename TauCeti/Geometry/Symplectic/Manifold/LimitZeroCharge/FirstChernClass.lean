@@ -431,9 +431,8 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   -- In the frame `φ i`, the points of the fibre where `ρ i ≤ 1` lie in a disc of radius `r i < 1`.
   have hr (i : κ) :
       ∃ r < 1, {z : ℂ | ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1} ⊆ Metric.ball 0 r :=
-    exists_lt_subset_ball (isClosed_le ((hρ i).continuous.comp
-      ((FiberBundle.continuous_totalSpaceMk ℂ (N i) (x i)).comp (φ i).continuous))
-        continuous_const) fun z hz ↦ mem_ball_zero_iff.2 (hφρ i z hz)
+    exists_lt_subset_ball (isClosed_setOf_apply_mk'_le_one (hρ i).continuous (x i) (φ i))
+      fun z hz ↦ mem_ball_zero_iff.2 (hφρ i z hz)
   choose r hr₁ hr using hr
   have hr₀ (i : κ) : 0 < r i := by
     simpa using hr i (show ρ i (TotalSpace.mk' ℂ (x i) (φ i 0)) ≤ 1 from
@@ -454,12 +453,9 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   refine (ContinuousMap.sectionZeroCharge_comp_discRetraction _ _ _ fun z hz ↦ ?_).symm
   have hz' : (Φ i).tubeNormalDisc (x i) (φ i) z ∈ ⋃ j, Φ j '' gaugeDiscBundle (ρ j) :=
     by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
-  rw [← mem_preimage, preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc (x i) (φ i))
-    fun j hji _ hz ↦ (hd hji.symm).ne_of_mem (mem_range_self _) hz
-      (ContinuousMap.tubeNormalDisc_apply _ _ _).symm] at hz'
-  obtain ⟨v, hv, hvz⟩ := hz'
-  obtain rfl := (hΦ i).injective (hvz.trans (ContinuousMap.tubeNormalDisc_apply _ _ _))
-  linarith [mem_ball_zero_iff.1 (hr i (mem_gaugeDiscBundle.1 hv)), hr₁ i]
+  rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle
+    (fun i ↦ (hΦ i).injective) hd i (x i) (φ i)] at hz'
+  linarith [mem_ball_zero_iff.1 (hr i hz'), hr₁ i]
 
 /-- **The first Chern class of a line along a zero-charge limit supported on the cores of tubes.**
 Let `Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane

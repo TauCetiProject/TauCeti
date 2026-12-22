@@ -136,6 +136,14 @@ theorem isCompact_preimage_tubeNormalDisc_range (hΦ : Injective Φ)
   rw [preimage_tubeNormalDisc_range hΦ hΦf]
   exact isCompact_singleton
 
+/-- In a frame `φ : ℂ ≃ N_x` of a fibre, the points where a continuous function `ρ` on the total
+space is at most `1` form a closed set. For a fibre gauge `ρ`, they are the points of the frame
+in the disc bundle `{ρ ≤ 1}`. -/
+theorem isClosed_setOf_apply_mk'_le_one {ρ : TotalSpace ℂ N → ℝ} (hρ : Continuous ρ) (x : S)
+    (φ : ℂ ≃L[ℝ] N x) : IsClosed {z : ℂ | ρ (TotalSpace.mk' ℂ x (φ z)) ≤ 1} :=
+  isClosed_le (hρ.comp ((FiberBundle.continuous_totalSpaceMk ℂ N x).comp φ.continuous))
+    continuous_const
+
 /-! ### The charge of a normal disc -/
 
 variable (a : (TopPair.ofSubset ((range f)ᶜ : Set (TopCat.of Y))).singularCohomology
@@ -489,6 +497,23 @@ theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul
 
 omit [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
   [∀ i x, ContinuousSMul ℝ (N i x)] [∀ i, PathConnectedSpace (S i)] [Fintype ι] in
+/-- A normal disc of one of a family of tubes, the image of each tube missing the sets
+`Φ j {ρ j ≤ 1}` of the others, meets their union where `ρ i ≤ 1` in the frame `φ`. -/
+theorem preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle (hΦ : ∀ i, Injective (Φ i))
+    {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ}
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j))) (i : ι)
+    (x : S i) (φ : ℂ ≃L[ℝ] N i x) :
+    (Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, Φ j '' gaugeDiscBundle (ρ j) =
+      ((↑) : 𝔻 → ℂ) ⁻¹' {z : ℂ | ρ i (TotalSpace.mk' ℂ x (φ z)) ≤ 1} := by
+  -- The normal disc of the tube `i` lies in its image, which misses the sets of the others.
+  rw [preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc x φ) fun j hji _ hz ↦
+    (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl]
+  ext z
+  simp only [mem_preimage, ContinuousMap.tubeNormalDisc_apply, (hΦ i).mem_set_image,
+    mem_gaugeDiscBundle, mem_ofPred_eq]
+
+omit [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
+  [∀ i x, ContinuousSMul ℝ (N i x)] [∀ i, PathConnectedSpace (S i)] [Fintype ι] in
 /-- A normal disc of one of a family of tubes meets the union of the closed sets
 `Φ j {ρ j ≤ 1}` in a compact set, provided the frame `φ` carries the points of the fibre where
 `ρ i ≤ 1` into the open unit disc and the image of each tube misses those sets of the others. -/
@@ -497,21 +522,11 @@ theorem isCompact_preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle (hΦ : �
     (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j))) (i : ι)
     (x : S i) (φ : ℂ ≃L[ℝ] N i x) (hφ : ∀ z, ρ i (TotalSpace.mk' ℂ x (φ z)) ≤ 1 → ‖z‖ < 1) :
     IsCompact ((Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, Φ j '' gaugeDiscBundle (ρ j)) := by
-  -- The normal disc of the tube `i` lies in its image, which misses the sets of the others.
-  rw [preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc x φ) fun j hji _ hz ↦
-    (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl]
-  -- On the normal disc, the set of the tube `i` is the set of points where `ρ i ≤ 1` in the frame.
-  have hK : (Φ i).tubeNormalDisc x φ ⁻¹' (Φ i '' gaugeDiscBundle (ρ i)) =
-      ((↑) : 𝔻 → ℂ) ⁻¹' {z : ℂ | ρ i (TotalSpace.mk' ℂ x (φ z)) ≤ 1} := by
-    ext z
-    simp only [mem_preimage, ContinuousMap.tubeNormalDisc_apply, (hΦ i).mem_set_image,
-      mem_gaugeDiscBundle, mem_ofPred_eq]
-  rw [hK, Complex.UnitDisc.isEmbedding_coe.isInducing.isCompact_preimage_iff
-    fun z hz ↦ ⟨Complex.UnitDisc.mk z (hφ z hz), Complex.UnitDisc.coe_mk _ _⟩]
+  rw [preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle hΦ hd,
+    Complex.UnitDisc.isEmbedding_coe.isInducing.isCompact_preimage_iff
+      fun z hz ↦ ⟨Complex.UnitDisc.mk z (hφ z hz), Complex.UnitDisc.coe_mk _ _⟩]
   exact (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset
-    (isClosed_le ((hρ i).comp ((FiberBundle.continuous_totalSpaceMk ℂ (N i) x).comp
-      φ.continuous)) continuous_const)
-    fun z hz ↦ mem_closedBall_zero_iff.2 (hφ z hz).le
+    (isClosed_setOf_apply_mk'_le_one (hρ i) x φ) fun z hz ↦ mem_closedBall_zero_iff.2 (hφ z hz).le
 
 /-- **The absolute class of a relative class on closed disc bundles about the cores of tubes.** Let
 `Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane bundles
