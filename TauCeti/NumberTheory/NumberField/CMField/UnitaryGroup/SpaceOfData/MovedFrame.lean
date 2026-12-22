@@ -60,9 +60,8 @@ theorem isThetaFunctional_comp_dataWeilRep (V : FramedHermitianSpace E s)
   · -- A rational vector has the same label in both frames.
     intro γ
     refine ⟨γ, ?_⟩
-    simp only [DistribSMul.toAddMonoidHom_apply,
-      FramedHermitianSpace.rationalVectors_eq_frameCoords_symm,
-      FramedHermitianSpace.frameCoords_smul_symm_apply, unop_op, smul_inv_smul]
+    simp only [DistribSMul.toAddMonoidHom_apply, FramedHermitianSpace.rationalVectors_smul,
+      unop_op, smul_inv_smul]
   · rw [← W.dataHeisenbergRep_eq s]
     exact W.dataWeilRep_dataHeisenbergRep h₄ h₇ g
   · rw [innerSL_dataWeilRep, innerSL_vacuum, vacuum_apply_zero]
