@@ -30,7 +30,8 @@ at every length and uniformly (`TauCeti.TypeCotype.tau_le_eLpNorm_mul_tau`,
 of the coefficient law, and `1 ≤ p ≤ ∞`. Neither bound assumes a finite moment of `ν`. When
 that moment is infinite and the `u`-cotype constant is finite, the cotype bound forces the
 `ν`-cotype constant to vanish.
-The lower type comparisons `TauCeti.TypeCotype.eLpNorm_one_mul_typeAt_le` and
+When `u` is also field-symmetric (`IsUnitLaw u`), the lower type comparisons
+`TauCeti.TypeCotype.eLpNorm_one_mul_typeAt_le` and
 `TauCeti.TypeCotype.eLpNorm_one_mul_tau_le` give `‖ξ‖₁ τᵘ(r;p) ≤ τᵛ(r;p)`
 for every sequence exponent `r` and `1 ≤ p ≤ ∞`, without a finite-moment assumption.
 They adapt Emiel Lorist's lower-comparison proofs in

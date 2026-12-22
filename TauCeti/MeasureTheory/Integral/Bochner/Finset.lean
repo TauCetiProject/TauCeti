@@ -8,8 +8,8 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Normed.Module.Dual.Basic
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
@@ -27,7 +27,7 @@ The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurabl
 measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
 probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
 an integrable `g ≥ a` is at most `∫ g dμ`.
-For integrable real weights, finite sums satisfy Jensen's inequality even when the vector
+For integrable scalar weights, finite sums satisfy Jensen's inequality even when the vector
 space is incomplete (`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). The
 common-marginal version `TauCeti.eNorm_sum_integral_smul_le` also bounds every moment
 from one through infinity. These two lemmas adapt Emiel Lorist's argument in
@@ -174,30 +174,21 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
 
-/-- Jensen's inequality for finite sums with integrable real weights: the norm of the sum with
+/-- Jensen's inequality for finite sums with integrable scalar weights: the norm of the sum with
 the integrated weights is at most the integral of the norm. The vector space is not assumed
-complete, and it need not carry a real Bochner integral of its own. -/
+complete, and it need not carry a real Bochner integral of its own: the inequality is
+`norm_integral_le_integral_norm` in the completion. -/
 theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {w : ι → Ω → ℝ} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
-    ‖∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i‖ ≤ ∫ ω, ‖∑ i, (w i ω : 𝕜) • y i‖ ∂μ := by
-  obtain ⟨g, hg, hgv⟩ := exists_dual_vector'' 𝕜 (∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i)
-  have hF : Integrable (fun ω ↦ ∑ i, (w i ω : 𝕜) • y i) μ :=
-    integrable_finsetSum _ fun i _ ↦ ((hw i).ofReal).smul_const (y i)
-  have hre (ω : Ω) :
-      ∑ i, w i ω * RCLike.re (g (y i)) = RCLike.re (g (∑ i, (w i ω : 𝕜) • y i)) := by
-    simp
-  calc ‖∑ i, ((∫ ω, w i ω ∂μ : ℝ) : 𝕜) • y i‖
-      = ∫ ω, ∑ i, w i ω * RCLike.re (g (y i)) ∂μ := by
-        rw [integral_finsetSum _ fun i _ ↦ (hw i).mul_const _]
-        simp_rw [integral_mul_const]
-        apply_fun RCLike.re at hgv
-        simpa [map_sum, RCLike.re_ofReal_mul] using hgv.symm
-    _ ≤ ∫ ω, ‖∑ i, (w i ω : 𝕜) • y i‖ ∂μ := by
-        refine integral_mono (integrable_finsetSum _ fun i _ ↦ (hw i).mul_const _) hF.norm
-          fun ω ↦ ?_
-        rw [hre]
-        exact StrongDual.re_apply_le_norm_of_norm_le_one hg _
+    {w : ι → Ω → 𝕜} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
+    ‖∑ i, (∫ ω, w i ω ∂μ) • y i‖ ≤ ∫ ω, ‖∑ i, w i ω • y i‖ ∂μ := by
+  let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)
+  let : NormedSpace ℝ (UniformSpace.Completion E) :=
+    NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
+  have h := norm_integral_le_integral_norm (μ := μ) fun ω ↦ ∑ i, w i ω • J (y i)
+  rw [integral_finsetSum _ fun i _ ↦ (hw i).smul_const _] at h
+  simp_rw [integral_smul_const, ← map_smul, ← map_sum, J.norm_map] at h
+  exact h
 
 end MeasureTheory
 
@@ -222,8 +213,8 @@ theorem eNorm_sum_integral_smul_le {𝕜 E ι : Type*} [RCLike 𝕜]
     integrable_finsetSum _ fun i _ ↦ (hw i).ofReal.smul_const (x i)
   have hmarg (i : ι) : ∫ z, ‖z i‖ ∂ρ = ∫ z, ‖z‖ ∂ν := by
     rw [← (hρ i).map_eq, integral_map (hρ i).measurable.aemeasurable (by fun_prop)]
-  have h := norm_sum_integral_smul_le_integral_norm (𝕜 := 𝕜) hw x
-  simp_rw [hmarg] at h
+  have h := norm_sum_integral_smul_le_integral_norm (fun i ↦ (hw i).ofReal (𝕜 := 𝕜)) x
+  simp_rw [integral_ofReal, hmarg] at h
   refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
   rw [hF.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal h
