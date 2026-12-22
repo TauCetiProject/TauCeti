@@ -108,14 +108,11 @@ theorem exists_range_faceOpposite_points_eq_of_subset {k V P : Type*} [Ring k]
       rw [Set.ncard_range_of_injective (u.faceOpposite l).independent.injective,
         Nat.card_eq_fintype_card, Fintype.card_fin, Nat.sub_add_cancel NeZero.one_le]
     -- Some vertex `j` of `t` is not a vertex of the facet.
-    obtain ⟨j, hj⟩ : ∃ j, t.points j ∉ Set.range (s.faceOpposite i).points := by
-      by_contra! hall
-      have hle := Set.ncard_le_ncard (show Set.range t.points ⊆ _ by
-        rintro _ ⟨j, rfl⟩
-        exact hall j) (Set.toFinite _)
-      rw [hcard, Set.ncard_range_of_injective t.independent.injective, Nat.card_eq_fintype_card,
-        Fintype.card_fin] at hle
-      omega
+    obtain ⟨_, ⟨j, rfl⟩, hj⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard
+      (s := Set.range (s.faceOpposite i).points) (t := Set.range t.points) (by
+        rw [hcard, Set.ncard_range_of_injective t.independent.injective, Nat.card_eq_fintype_card,
+          Fintype.card_fin]
+        omega)
     refine ⟨j, (Set.eq_of_subset_of_ncard_le ?_ (by rw [hcard, hcard]) (Set.toFinite _)).symm⟩
     intro x hx
     obtain ⟨l, rfl⟩ := h hx
