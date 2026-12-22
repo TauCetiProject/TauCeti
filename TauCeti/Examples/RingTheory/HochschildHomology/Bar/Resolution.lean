@@ -54,13 +54,12 @@ theorem hochschildBarBoundary_one (n : ℕ) :
   congr 1
   induction i using Fin.cases with
   | zero =>
-    rw [hochschildChainFace_zero_tmul_tprod, InnerBimodule.op_smul_of_tmul, mul_one]
-    rfl
+    rw [hochschildChainFace_zero_tmul_tprod, InnerBimodule.op_smul_of_tmul, mul_one, Fin.tail_def]
   | succ i =>
     induction i using Fin.lastCases with
     | last =>
-      rw [Fin.succ_last, hochschildChainFace_last_tmul_tprod, InnerBimodule.smul_of_tmul, mul_one]
-      rfl
+      rw [Fin.succ_last, hochschildChainFace_last_tmul_tprod, InnerBimodule.smul_of_tmul, mul_one,
+        Fin.init_def]
     | cast j =>
       rw [hochschildChainFace_castSucc_succ_tmul_tprod, Fin.contractNth_castSucc_const, mul_one,
         Function.update_eq_self]
@@ -91,7 +90,7 @@ theorem hochschildBarHomotopy_X_smul_ne :
   rw [hochschildChainFace_last_tmul_tprod, hochschildChainFace_last_tmul_tprod,
     hochschildChainsZeroEquiv_tmul_tprod, hochschildChainsZeroEquiv_tmul_tprod,
     InnerBimodule.smul_of_tmul, InnerBimodule.smul_of_tmul] at h'
-  simp [Fin.last] at h'
+  simp [Fin.last_zero] at h'
 
 end Polynomial
 

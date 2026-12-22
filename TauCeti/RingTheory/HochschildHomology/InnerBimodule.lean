@@ -254,6 +254,25 @@ noncomputable instance instAddCommGroup (k A : Type*) [CommRing k] [Ring A] [Alg
     AddCommGroup (InnerBimodule k A) :=
   fast_instance% (equiv k A).addCommGroup
 
+section Ring
+
+variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
+
+@[simp]
+theorem toEnveloping_neg (x : InnerBimodule k A) : (-x).toEnveloping = -x.toEnveloping := (rfl)
+
+@[simp]
+theorem toEnveloping_sub (x y : InnerBimodule k A) :
+    (x - y).toEnveloping = x.toEnveloping - y.toEnveloping := (rfl)
+
+@[simp]
+theorem of_neg (x : A ⊗[k] Aᵐᵒᵖ) : (of (-x) : InnerBimodule k A) = -of x := (rfl)
+
+@[simp]
+theorem of_sub (x y : A ⊗[k] Aᵐᵒᵖ) : (of (x - y) : InnerBimodule k A) = of x - of y := (rfl)
+
+end Ring
+
 end InnerBimodule
 
 end TauCeti

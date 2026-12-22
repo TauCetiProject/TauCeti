@@ -39,7 +39,8 @@ not a global instance; it is a local instance in this file.
 * `TauCeti.hochschildBarExtraDegeneracy`: the contraction over `k`, as an extra degeneracy.
 * `TauCeti.hochschildBarChainsEquiv`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`.
 * `TauCeti.hochschildBarResolution`: the bar resolution of a `k`-projective algebra.
-* `TauCeti.hochschildBarChainsMap`: functoriality in the algebra.
+* `TauCeti.hochschildBarChainsMap`, `TauCeti.hochschildBarComplexMap`: functoriality in the
+  algebra.
 
 ## Main results
 
@@ -88,8 +89,9 @@ theorem hochschildBarComplex_d (n : ℕ) :
     (hochschildBarComplex k A).d (n + 1) n = ModuleCat.ofHom (hochschildBarBoundary k A n) := by
   rw [hochschildBarBoundary_def]
   exact (AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq _ n).trans
-    (ModuleCat.hom_ext <| (ModuleCat.hom_sum _ _).trans <| Finset.sum_congr rfl fun _ _ ↦
-      ModuleCat.hom_zsmul _ _)
+    (ModuleCat.hom_ext <| (ModuleCat.hom_sum _ _).trans <| Finset.sum_congr rfl fun i _ ↦
+      (ModuleCat.hom_zsmul _ _).trans
+        congr(_ • ModuleCat.Hom.hom $(hochschildBarSimplicial_δ k A i)))
 
 /-- The augmentation `B•(A) ⟶ A` of the bar complex, the multiplication in degree zero. -/
 noncomputable def hochschildBarπ :
@@ -113,30 +115,66 @@ noncomputable def hochschildBarExtraDegeneracy :
         (hochschildBarAugmented k A)).ExtraDegeneracy where
   s' := ModuleCat.ofHomRestrictScalarsAlgebraMap _ (hochschildBarSection k A)
   s n := ModuleCat.ofHomRestrictScalarsAlgebraMap _ (hochschildBarHomotopy k A n)
-  s'_comp_ε := ModuleCat.hom_ext <| LinearMap.ext fun (a : A) ↦
-    congr($(hochschildBarAugmented_hom_app_zero k A).hom (hochschildBarSection k A a)).trans
+  -- In each field, an element of a composite in `ModuleCat k` of `ModuleCat.restrictScalars.map`
+  -- of structure maps of `hochschildBarAugmented k A` (`SimplicialObject.Augmented.whiskering`)
+  -- and the maps `ModuleCat.ofHomRestrictScalarsAlgebraMap` is definitionally the corresponding
+  -- composite of underlying maps. The structure maps are then turned into the bar maps by
+  -- `hochschildBarSimplicial_δ`, `hochschildBarSimplicial_σ` and
+  -- `hochschildBarAugmented_hom_app_zero`, and the other maps by
+  -- `ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply`. The terms of `hochschildBarAugmented`
+  -- are only definitionally the bar chains, so these steps are composed as terms, not rewrites.
+  s'_comp_ε := ModuleCat.hom_ext <| LinearMap.ext fun (a : A) ↦ by
+    have hs := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarSection k A) a
+    exact congr(ModuleCat.Hom.hom $(hochschildBarAugmented_hom_app_zero k A) $hs).trans
       (hochschildBarAugmentation_hochschildBarSection a)
-  s₀_comp_δ₁ := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (hochschildBarFace_one_hochschildBarHomotopy x).trans <| congrArg (hochschildBarSection k A)
-      congr($(hochschildBarAugmented_hom_app_zero k A).hom x).symm
-  s_comp_δ₀ _ := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    hochschildBarFace_zero_hochschildBarHomotopy x
-  s_comp_δ _ i := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    hochschildBarFace_succ_hochschildBarHomotopy i x
-  s_comp_σ _ i := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    hochschildBarDegeneracy_succ_hochschildBarHomotopy i x
+  s₀_comp_δ₁ := ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildBarChains k A 0) ↦ by
+    have hh := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A 0) x
+    have hs := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarSection k A) (hochschildBarAugmentation k A x)
+    exact congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_δ k A 1) $hh).trans <|
+      (hochschildBarFace_one_hochschildBarHomotopy x).trans <| hs.symm.trans <|
+        congrArg (ModuleCat.ofHomRestrictScalarsAlgebraMap _ (hochschildBarSection k A)).hom
+          congr(ModuleCat.Hom.hom $(hochschildBarAugmented_hom_app_zero k A) x).symm
+  s_comp_δ₀ n := ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildBarChains k A n) ↦ by
+    have hh := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A n) x
+    exact congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_δ k A 0) $hh).trans
+      (hochschildBarFace_zero_hochschildBarHomotopy x)
+  s_comp_δ n i := ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildBarChains k A (n + 1)) ↦ by
+    have hh₁ := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A (n + 1)) x
+    have hh₀ := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A n) (hochschildBarFace k A n i x)
+    exact congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_δ k A i.succ) $hh₁).trans <|
+      (hochschildBarFace_succ_hochschildBarHomotopy i x).trans <| hh₀.symm.trans <|
+        congrArg (ModuleCat.ofHomRestrictScalarsAlgebraMap _ (hochschildBarHomotopy k A n)).hom
+          congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_δ k A i) x).symm
+  s_comp_σ n i := ModuleCat.hom_ext <| LinearMap.ext fun (x : hochschildBarChains k A n) ↦ by
+    have hh₀ := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A n) x
+    have hh₁ := ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+      (hochschildBarHomotopy k A (n + 1)) (hochschildBarDegeneracy k A n i x)
+    exact congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_σ k A i.succ) $hh₀).trans <|
+      (hochschildBarDegeneracy_succ_hochschildBarHomotopy i x).trans <| hh₁.symm.trans <|
+        congrArg
+          (ModuleCat.ofHomRestrictScalarsAlgebraMap _ (hochschildBarHomotopy k A (n + 1))).hom
+          congr(ModuleCat.Hom.hom $(hochschildBarSimplicial_σ k A i) x).symm
 
 /-- The extra degeneracy of the bar construction is the contracting homotopy. -/
 @[simp]
 theorem hochschildBarExtraDegeneracy_s_hom_apply (n : ℕ) (x : hochschildBarChains k A n) :
     ((hochschildBarExtraDegeneracy k A).s n).hom x = hochschildBarHomotopy k A n x :=
-  (rfl)
+  ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+    (hochschildBarHomotopy k A n) x
 
 /-- The section belonging to the extra degeneracy of the bar construction is `a ↦ 1 ⊗ a`. -/
 @[simp]
 theorem hochschildBarExtraDegeneracy_s'_hom_apply (a : A) :
     (hochschildBarExtraDegeneracy k A).s'.hom a = hochschildBarSection k A a :=
-  (rfl)
+  ModuleCat.ofHomRestrictScalarsAlgebraMap_hom_apply (S := A ⊗[k] Aᵐᵒᵖ)
+    (hochschildBarSection k A) a
 
 /-- The augmentation of the bar complex is a quasi-isomorphism, over every commutative ring `k`. -/
 instance quasiIso_hochschildBarπ : QuasiIso (hochschildBarπ k A) :=
@@ -206,17 +244,16 @@ theorem hochschildBarChainsMap_id (n : ℕ) :
 theorem hochschildBarChainsMap_comp {C : Type u} [Ring C] [Algebra k C] (ψ : B →ₐ[k] C) (n : ℕ) :
     hochschildBarChainsMap (ψ.comp φ) n =
       hochschildBarChainsMap ψ n ∘ₗ hochschildBarChainsMap φ n := by
-  rw [hochschildBarChainsMap, InnerBimodule.map_comp, hochschildChainsMap_comp]
-  rfl
+  simp only [hochschildBarChainsMap, InnerBimodule.map_comp, hochschildChainsMap_comp]
 
 /-- The maps of bar chains are linear over the map `φ ⊗ φ.op` of enveloping algebras. -/
 theorem hochschildBarChainsMap_smul {n : ℕ} (e : A ⊗[k] Aᵐᵒᵖ) (x : hochschildBarChains k A n) :
     hochschildBarChainsMap φ n (e • x) =
       Algebra.TensorProduct.map φ φ.op e • hochschildBarChainsMap φ n x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul m t =>
-    simp only [hochschildBarChainsMap, hochschildChainsMap, TensorProduct.smul_tmul',
-      TensorProduct.map_tmul, InnerBimodule.map_smul_enveloping]
+  induction x using hochschildBarChains_induction with
+  | tmul a b v =>
+    rw [hochschildBarChainsMap, TensorProduct.smul_tmul', hochschildChainsMap_tmul_tprod,
+      hochschildChainsMap_tmul_tprod, InnerBimodule.map_smul_enveloping, TensorProduct.smul_tmul']
   | add x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 /-- The maps of bar chains commute with the differential of the bar complex. -/
@@ -234,6 +271,34 @@ theorem hochschildBarAugmentation_hochschildBarChainsMap (x : hochschildBarChain
   induction x using hochschildBarChains_induction with
   | tmul a b v => simp
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The chain map `B•(A) ⟶ B•(B)` of bar complexes over `k` induced by an algebra homomorphism, in
+degree `n` the map `TauCeti.hochschildBarChainsMap`. Over `k`, the bar complex of `A` is the
+Hochschild chain complex with coefficients in `InnerBimodule k A`. -/
+noncomputable def hochschildBarComplexMap :
+    hochschildChainComplex k A (InnerBimodule k A) ⟶
+      hochschildChainComplex k B (InnerBimodule k B) :=
+  hochschildChainComplexMap φ (InnerBimodule.map φ) (InnerBimodule.map_smul_left φ)
+    (InnerBimodule.map_smul_right φ)
+
+/-- In degree `n`, the chain map of bar complexes is the map of bar chains. -/
+@[simp]
+theorem hochschildBarComplexMap_f_hom (n : ℕ) :
+    ((hochschildBarComplexMap φ).f n).hom = hochschildBarChainsMap φ n :=
+  hochschildChainComplexMap_f_hom _ _ _ _ n
+
+/-- The identity of `A` induces the identity chain map of bar complexes. -/
+@[simp]
+theorem hochschildBarComplexMap_id :
+    hochschildBarComplexMap (AlgHom.id k A) = 𝟙 _ :=
+  by simp only [hochschildBarComplexMap, InnerBimodule.map_id, hochschildChainComplexMap_id]
+
+/-- The chain maps of bar complexes compose. -/
+theorem hochschildBarComplexMap_comp {C : Type u} [Ring C] [Algebra k C] (ψ : B →ₐ[k] C) :
+    hochschildBarComplexMap (ψ.comp φ) = hochschildBarComplexMap φ ≫ hochschildBarComplexMap ψ :=
+  by
+    simp only [hochschildBarComplexMap, InnerBimodule.map_comp]
+    exact hochschildChainComplexMap_comp ψ φ _ _ _ _ _ _ _ _
 
 end Map
 
