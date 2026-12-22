@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.PrescribedSlices
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.HeisenbergModel.Fock.GaussianGrowth
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
@@ -37,8 +37,8 @@ integral one.
   for `D'` of a vector with values `τ(a) v` for `D`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_hasFiniteMoments_mixedModel_slice_eq`: vectors with
   finite moments, values `τ(a) v` for `D` and value `v` at `0` for `D'`.
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.exists_hasFiniteMoments_homSource_slice_eq`: the
-  case of the splitting of `Hom(V, U)` over `Hom(V₀, U)` induced by a base-adapted splitting of
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.exists_hasFiniteMoments_homSource_mixedModel_slice_eq`:
+  the case of the splitting of `Hom(V, U)` over `Hom(V₀, U)` induced by a base-adapted splitting of
   `V`, and of the one induced by the same splitting with its frames exchanged.
 
 ## References
@@ -96,22 +96,11 @@ private theorem exists_integral_eq_smul_integral_of_forall_coordEquiv
       W.coordEquiv.toHomeomorph.measurableEmbedding, ← integral_prod_smul]
     exact integral_congr_ae (.of_forall fun x ↦ h x.1 x.2)
   have h_scale' : ∫ ξ, G ((adelicInvStar t).adelicMulVec ξ) ∂W.vacuumMeasure p =
-      d⁻¹ • ∫ ξ, G ξ ∂W.vacuumMeasure p := h_scale G
+      d⁻¹ • ∫ ξ, G ξ ∂W.vacuumMeasure p := by
+    simpa only [adelicInvStar, Units.coe_star, star_eq_conjTranspose, Prod.adelicMulVec_apply]
+      using h_scale G
   conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul ν (W.vacuumMeasure p)]
   rw [← hG, h_scale', integral_smul_nnreal_measure, mul_smul, smul_inv_smul₀ hd, NNReal.smul_def]
-
-/-- The Gaussian `exp (-|a|²)` has integral one for the normalised measure. -/
-private theorem integral_exp_neg_star_dotProduct (ι : Type*) [Fintype ι] :
-    ∫ a : ι → ℂ, Complex.exp (-(star a ⬝ᵥ a)) ∂Fock.measure ι = 1 := by
-  classical
-  have h := (Fock.isVacuum_gaussian (ε := (1 : ι → ℤˣ))).integral_norm_sq_eq_one
-  rw [← Complex.ofReal_inj, ← integral_complex_ofReal, Complex.ofReal_one] at h
-  rw [← h]
-  refine integral_congr_ae (.of_forall fun a ↦ ?_)
-  dsimp only
-  rw [Complex.ofReal_pow, ← Complex.conj_mul',
-    (Fock.isVacuum_gaussian (ε := (1 : ι → ℤˣ))).conj_apply, Fock.gaussian_eq_exp_star_dotProduct,
-    ← Complex.exp_add, add_halves]
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
@@ -155,7 +144,7 @@ theorem IsAdapted.mixedModel_slice_zero_eq_integral_smul {τ : (InfinitePlace E 
         ContinuousAddEquiv.symm_apply_apply, (hg.mixedModel W h₄ h₇ hT hT0).slice_vacuum,
         map_smul, _root_.smul_apply, ← projReal_apply,
         hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0, map_smul]
-  rw [integral_exp_neg_star_dotProduct, one_smul,
+  rw [Fock.integral_exp_neg_star_dotProduct, one_smul,
     (W.realIntegrated s₀ v).integral_comp_comm (hT.integrable_apply W h₄ h₇ ν _)] at h_vac
   rw [hc, hc, h_Λ, map_smul, map_smul, _root_.smul_apply, h_vac, smul_comm r, smul_comm c]
 
@@ -186,7 +175,7 @@ variable {D : IsotropicSplitting V.gram V₀.gram p} (hD : IsBaseAdapted V V₀ 
   (U : FramedHermitianSpace E s')
   (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
-  [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
+  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (V.hom U).rationalVectors θ)
   {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
@@ -203,7 +192,7 @@ finite moments whose real slice at `a` for the splitting of `Hom(V, U)` induced 
 and whose real slice at `0` for the splitting induced by `D` with its frames exchanged is `v`. Here
 `θ` is invariant under the rational vectors of `Hom(V, U)`, `θ₀` is a theta functional of
 `Hom(V₀, U)`, and the slices are those of the pair `θ`, `θ₀`, nonzero at `0`. -/
-theorem IsBaseAdapted.exists_hasFiniteMoments_homSource_slice_eq
+theorem IsBaseAdapted.exists_hasFiniteMoments_homSource_mixedModel_slice_eq
     {τ : (InfinitePlace E × (n' × p) → ℂ) → ℂ} (hτ : ContDiff ℝ (⊤ : ℕ∞) τ)
     (hτ_supp : HasCompactSupport τ) (hτ_int : ∫ a, τ a ∂Fock.measure _ = 1)
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s₀))}
@@ -213,6 +202,11 @@ theorem IsBaseAdapted.exists_hasFiniteMoments_homSource_slice_eq
         ((D.swap.homSource U).isMixedLaw_slice W μ hθ hθ₀) hT'0).slice 0 Λ = v ∧
       ∀ a, ((isAdapted_homSource D U hD).mixedModel W h₄ h₇
         ((D.homSource U).isMixedLaw_slice W μ hθ hθ₀) hT0).slice a Λ = τ a • v := by
+  -- `μ` is right invariant on a compact quotient, so it is a Haar measure
+  have : μ.IsAddLeftInvariant := ⟨fun g ↦ by
+    simpa only [add_comm g] using map_add_right_eq_self μ g⟩
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ Set.univ
+    isCompact_univ (by simp) (by simp) (by simp)
   let ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) := Measure.addHaar
   obtain ⟨𝓕, -, h𝓕⟩ := (FramedHermitianSpace.standard E
     (n' × p)).exists_isAddFundamentalDomain_range_rationalVectors ν
