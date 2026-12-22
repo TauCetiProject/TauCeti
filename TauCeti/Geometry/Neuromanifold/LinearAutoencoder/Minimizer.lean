@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 
 Let `X` be a real `n × m` data matrix whose columns are the samples, and let `Σ = X Xᴴ` be its
 second-moment matrix, with eigenvalues `λᵢ ≥ 0`. For a threshold `c`, the principal projection
-`P = Matrix.IsHermitian.principalProjection _ c` of `Σ` is the orthogonal projection onto the sum
-of the eigenspaces of `Σ` for the eigenvalues at least `c`.
+`P = Matrix.principalProjection Σ c` of `Σ` is the orthogonal projection onto the sum of the
+eigenspaces of `Σ` for the eigenvalues at least `c`.
 
 If exactly `p` eigenvalues of `Σ`, counted with multiplicity, are at least `c` (for `0 < p < n`
 this says that the `p`-th and `(p + 1)`-st largest eigenvalues are separated by `c`), then a
@@ -34,9 +34,9 @@ Without a separating threshold the minimizers need not have a common product: fo
 at global minimizers.
 
 The proof combines Ky Fan's trace inequality for projections and its equality case
-(`IsStarProjection.trace_mul_le_trace_principalProjection_mul` and
-`IsStarProjection.mul_principalProjection_eq_of_trace_mul_le`) with Pythagoras. For any parameter,
-with `Q` the projection onto the column space of `B`, the loss is
+(`IsStarProjection.re_trace_mul_le_re_trace_principalProjection_mul` and
+`IsStarProjection.mul_principalProjection_eq_of_re_trace_mul_le`) with Pythagoras. For any
+parameter, with `Q` the projection onto the column space of `B`, the loss is
 `‖Q X - B A X‖² + ‖X - Q X‖²`, and `‖X - Q X‖² = tr Σ - tr (Q Σ)` is at least `tr Σ - tr (P Σ)`.
 At a global minimizer both inequalities are equalities, so `B A X = Q X` and `Q P = Q`, and then
 Pythagoras for `P` gives `Q X = P X`.
@@ -88,13 +88,14 @@ theorem trace_sub_trace_principalProjection_mul_le_linearAutoencoderLoss
     (hp : p ≤ #{i | c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i})
     (q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
     (X * Xᴴ).trace -
-        ((isHermitian_mul_conjTranspose_self X).principalProjection c * (X * Xᴴ)).trace ≤
+        ((X * Xᴴ).principalProjection c * (X * Xᴴ)).trace ≤
       linearAutoencoderLoss X q := by
   have hQ := isStarProjection_rangeProj q.2
   have hKF : (rangeProj q.2 * (X * Xᴴ)).trace ≤
-      ((isHermitian_mul_conjTranspose_self X).principalProjection c * (X * Xᴴ)).trace :=
-    hQ.trace_mul_le_trace_principalProjection_mul (posSemidef_self_mul_conjTranspose X)
-      ((rank_rangeProj q.2).trans_le ((rank_le_width q.2).trans hp))
+      ((X * Xᴴ).principalProjection c * (X * Xᴴ)).trace := by
+    simpa only [RCLike.re_to_real] using
+      hQ.re_trace_mul_le_re_trace_principalProjection_mul (posSemidef_self_mul_conjTranspose X)
+        ((rank_rangeProj q.2).trans_le ((rank_le_width q.2).trans hp))
   rw [linearAutoencoderLoss_eq_add_rangeProj, hQ.frobenius_norm_sub_mul_sq, RCLike.re_to_real,
     RCLike.re_to_real]
   nlinarith [sq_nonneg ‖rangeProj q.2 * X - q.2 * q.1 * X‖]
@@ -108,12 +109,11 @@ theorem isMinOn_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ} {c : ℝ}
     (hc : #{i | c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} = p)
     {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
     IsMinOn (linearAutoencoderLoss X) Set.univ q ↔
-      q.2 * q.1 * X = (isHermitian_mul_conjTranspose_self X).principalProjection c * X := by
+      q.2 * q.1 * X = (X * Xᴴ).principalProjection c * X := by
   have hlow := trace_sub_trace_principalProjection_mul_le_linearAutoencoderLoss hc.ge
   have hprank := (isHermitian_mul_conjTranspose_self X).rank_principalProjection c
-  set P := (isHermitian_mul_conjTranspose_self X).principalProjection c
-  have hP : IsStarProjection P :=
-    (isHermitian_mul_conjTranspose_self X).isStarProjection_principalProjection c
+  set P := (X * Xᴴ).principalProjection c
+  have hP : IsStarProjection P := (X * Xᴴ).isStarProjection_principalProjection c
   refine ⟨fun hq ↦ ?_, fun h q' _ ↦ ?_⟩
   swap
   · rw [linearAutoencoderLoss_eq_trace_sub_of_isStarProjection hP h]
@@ -130,8 +130,10 @@ theorem isMinOn_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ} {c : ℝ}
   have hQ : IsStarProjection Q := isStarProjection_rangeProj q.2
   have hrank : Q.rank ≤ #{i | c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} :=
     (rank_rangeProj q.2).trans_le ((rank_le_width q.2).trans hc.ge)
-  have hKF : (Q * (X * Xᴴ)).trace ≤ (P * (X * Xᴴ)).trace :=
-    hQ.trace_mul_le_trace_principalProjection_mul (posSemidef_self_mul_conjTranspose X) hrank
+  have hKF : (Q * (X * Xᴴ)).trace ≤ (P * (X * Xᴴ)).trace := by
+    simpa only [RCLike.re_to_real] using
+      hQ.re_trace_mul_le_re_trace_principalProjection_mul
+        (posSemidef_self_mul_conjTranspose X) hrank
   have hQX : ‖X - Q * X‖ ^ 2 = (X * Xᴴ).trace - (Q * (X * Xᴴ)).trace := by
     rw [hQ.frobenius_norm_sub_mul_sq, RCLike.re_to_real, RCLike.re_to_real]
   have hsplit := linearAutoencoderLoss_eq_add_rangeProj X q
@@ -143,7 +145,8 @@ theorem isMinOn_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ} {c : ℝ}
   -- The equality case of Ky Fan's inequality puts the range of `Q` inside that of `P`, and then
   -- Pythagoras for `P` gives `Q X = P X`.
   have hQP : Q * P = Q :=
-    hQ.mul_principalProjection_eq_of_trace_mul_le (posSemidef_self_mul_conjTranspose X) hrank htr
+    hQ.mul_principalProjection_eq_of_re_trace_mul_le (posSemidef_self_mul_conjTranspose X) hrank
+      (by simpa only [RCLike.re_to_real] using htr)
   have hPQ : P * Q = Q := hQ.isSelfAdjoint.mul_eq_right_of_mul_eq_left hP.isSelfAdjoint hQP
   have hpy := hP.frobenius_norm_sq_eq_add (X - Q * X)
   rw [Matrix.mul_sub, ← Matrix.mul_assoc, hPQ, sub_sub_sub_cancel_right, hQX, hPX] at hpy
@@ -158,7 +161,7 @@ theorem isMinOn_linearAutoencoderLoss_iff_of_rank_eq {X : Matrix (Fin n) ι ℝ}
     (hc : #{i | c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} = p) (hX : X.rank = n)
     {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
     IsMinOn (linearAutoencoderLoss X) Set.univ q ↔
-      q.2 * q.1 = (isHermitian_mul_conjTranspose_self X).principalProjection c := by
+      q.2 * q.1 = (X * Xᴴ).principalProjection c := by
   rw [isMinOn_linearAutoencoderLoss_iff hc]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   have hinj := (rank_eq_card_iff_vecMul_injective X).1 (by rw [hX, Fintype.card_fin])
@@ -177,7 +180,7 @@ theorem isMinOn_linearAutoencoderLoss_iff_glSetoid {X : Matrix (Fin n) ι ℝ} {
   have h := (isMinOn_linearAutoencoderLoss_iff_of_rank_eq hc hX).1 hq
   have hpn : p ≤ n := hc ▸ (card_filter_le _ _).trans_eq (by rw [card_univ, Fintype.card_fin])
   have hid := (identifiableAt_glSetoid_iff q).2 (by
-    rw [h, IsHermitian.rank_principalProjection, hc, min_eq_left hpn])
+    rw [h, (isHermitian_mul_conjTranspose_self X).rank_principalProjection, hc, min_eq_left hpn])
   rw [isMinOn_linearAutoencoderLoss_iff_of_rank_eq hc hX, ← h, ← identifiableAt_iff.1 hid q',
     linearAutoencoder_apply, linearAutoencoder_apply]
   exact mulVec_injective.eq_iff.symm

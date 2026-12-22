@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -27,7 +27,7 @@ a matrix `w` tested against two weight vectors.
 In regularity arguments this upgrades a discrepancy bound on rectangles `s' × t'` to one for
 tests `f i * g j` with values in `[0, 1]`, as needed for counting lemmas.
 
-Over a linearly ordered commutative ring, weights `w i ≤ 1` of total mass at most `#s`, on values
+Over an ordered commutative ring, weights `w i ≤ 1` on `s` of total mass at most `#s`, on values
 that are at least `c ≥ 0` on `s`, give a weighted sum at most the sum of the values over `s`, once a
 correction term for the indices outside `s` is added. This is the scalar core of Ky Fan's trace
 inequality for projections.
@@ -100,17 +100,17 @@ end Ring
 
 section CommRing
 
-variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype ι] [DecidableEq ι]
+variable [CommRing R] [PartialOrder R] [IsOrderedRing R] [Fintype ι] [DecidableEq ι]
 
-/-- Weights `w i ≤ 1` of total mass at most `#s`, on values `lam i` that are at least `c ≥ 0` on
-`s`, satisfy `∑ i, w i * lam i + ∑ i ∉ s, (c - lam i) * w i ≤ ∑ i ∈ s, lam i`. When moreover
-`0 ≤ w i` and `lam i ≤ c` off `s`, the correction term is nonnegative, so the weighted sum itself
-is at most `∑ i ∈ s, lam i`. -/
+/-- Weights `w i ≤ 1` on `s` of total mass at most `#s`, on values `lam i` that are at least
+`c ≥ 0` on `s`, satisfy `∑ i, w i * lam i + ∑ i ∉ s, (c - lam i) * w i ≤ ∑ i ∈ s, lam i`. When
+moreover `0 ≤ w i` and `lam i ≤ c` off `s`, the correction term is nonnegative, so the weighted sum
+itself is at most `∑ i ∈ s, lam i`. -/
 theorem sum_mul_add_sum_compl_le {lam w : ι → R} {s : Finset ι} {c : R} (hc : 0 ≤ c)
-    (hs : ∀ i ∈ s, c ≤ lam i) (hw : ∀ i, w i ≤ 1) (hsum : ∑ i, w i ≤ #s) :
+    (hs : ∀ i ∈ s, c ≤ lam i) (hw : ∀ i ∈ s, w i ≤ 1) (hsum : ∑ i, w i ≤ #s) :
     ∑ i, w i * lam i + ∑ i ∈ sᶜ, (c - lam i) * w i ≤ ∑ i ∈ s, lam i := by
   have h1 : ∑ i ∈ s, (1 - w i) * c ≤ ∑ i ∈ s, (1 - w i) * lam i :=
-    sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (hs i hi) (sub_nonneg.2 (hw i))
+    sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (hs i hi) (sub_nonneg.2 (hw i hi))
   have h2 := sum_add_sum_compl s w
   have h3 := sum_add_sum_compl s fun i ↦ w i * lam i
   have h4 : ∑ i ∈ sᶜ, (c - lam i) * w i = c * ∑ i ∈ sᶜ, w i - ∑ i ∈ sᶜ, w i * lam i := by
@@ -122,7 +122,7 @@ theorem sum_mul_add_sum_compl_le {lam w : ι → R} {s : Finset ι} {c : R} (hc 
   have h6 : ∑ i ∈ s, (1 - w i) * lam i = ∑ i ∈ s, lam i - ∑ i ∈ s, w i * lam i := by
     rw [← sum_sub_distrib]
     exact sum_congr rfl fun i _ ↦ by ring
-  nlinarith [mul_le_mul_of_nonneg_left hsum hc]
+  linear_combination h1 + mul_le_mul_of_nonneg_left hsum hc - h3 + h4 - h5 + h6 + c * h2
 
 end CommRing
 
