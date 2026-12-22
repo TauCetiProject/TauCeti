@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Forces
+public import TauCeti.SetTheory.Forcing.CompleteEmbedding
+public import TauCeti.SetTheory.Forcing.Projection
 
 /-!
 # The two-step iteration of a preorder coded in a ground model
@@ -34,11 +36,15 @@ to be reflexive on `Q` and transitive.
 
 The two-step iteration comes with the projection `⟨p, σ⟩ ↦ p` to its first stage, which is
 monotone and has the lifting property of a projection
-(`TauCeti.Forcing.CodedPreorder.exists_le_iterationFst_eq`), and with the canonical embedding
-`p ↦ ⟨p, 1_Q⟩` of the first stage. The conditions below `⟨p, 1_Q⟩` are those whose first entry lies
-below `p` (`TauCeti.Forcing.CodedPreorder.le_toIteration_iff`); hence the embedding reflects the
-order, and a condition of the iteration is compatible with `⟨p, 1_Q⟩` exactly when its first entry
-is compatible with `p`.
+(`TauCeti.Forcing.CodedPreorder.exists_le_iterationFst_eq`), so it is a
+`TauCeti.Forcing.IsProjection` (`TauCeti.Forcing.CodedPreorder.isProjection_iterationFst`), and
+with the canonical embedding `p ↦ ⟨p, 1_Q⟩` of the first stage. The conditions below `⟨p, 1_Q⟩`
+are those whose first entry lies below `p` (`TauCeti.Forcing.CodedPreorder.le_toIteration_iff`);
+hence the embedding reflects the order, and a condition of the iteration is compatible with
+`⟨p, 1_Q⟩` exactly when its first entry is compatible with `p`. So the embedding is a
+`TauCeti.Forcing.IsCompleteEmbedding`
+(`TauCeti.Forcing.CodedPreorder.isCompleteEmbedding_toIteration`), a reduction of a condition
+being its first entry.
 
 ## Main declarations
 
@@ -47,8 +53,10 @@ is compatible with `p`.
 * `TauCeti.Forcing.CodedPreorder.iteration`: the two-step iteration `P * Q`, a preorder coded in
   `M`, with its conditions `TauCeti.Forcing.CodedPreorder.iterationMk` and their order
   `TauCeti.Forcing.CodedPreorder.iterationMk_le_iterationMk_iff`.
-* `TauCeti.Forcing.CodedPreorder.iterationFst`: the projection to the first stage.
-* `TauCeti.Forcing.CodedPreorder.toIteration`: the embedding `p ↦ ⟨p, 1_Q⟩` of the first stage.
+* `TauCeti.Forcing.CodedPreorder.iterationFst`: the projection to the first stage, a projection
+  of forcing preorders by `TauCeti.Forcing.CodedPreorder.isProjection_iterationFst`.
+* `TauCeti.Forcing.CodedPreorder.toIteration`: the embedding `p ↦ ⟨p, 1_Q⟩` of the first stage, a
+  complete embedding by `TauCeti.Forcing.CodedPreorder.isCompleteEmbedding_toIteration`.
 * `TauCeti.Forcing.CodedPreorder.exists_le_toIteration_and_le_iff`: compatibility with the image
   of the embedding.
 
@@ -142,7 +150,7 @@ theorem one_mem_dom : (Q.one : ZFSet.{u}) ∈ Q.dom :=
 noncomputable def relName : P.groundNames :=
   P.groundName Q.rel Q.isNameCode_rel
 
-theorem relName_eq : Q.relName = P.groundName Q.rel Q.isNameCode_rel :=
+theorem relName_def : Q.relName = P.groundName Q.rel Q.isNameCode_rel :=
   (rfl)
 
 @[simp]
@@ -153,7 +161,7 @@ theorem coe_relName : (Q.relName : PName.{u + 1, u} P.Cond) = P.decodeName Q.rel
 noncomputable def oneName : P.groundNames :=
   P.groundName Q.one (isNameCode_of_mem_dom Q.one_mem_dom)
 
-theorem oneName_eq : Q.oneName = P.groundName Q.one (isNameCode_of_mem_dom Q.one_mem_dom) :=
+theorem oneName_def : Q.oneName = P.groundName Q.one (isNameCode_of_mem_dom Q.one_mem_dom) :=
   (rfl)
 
 @[simp]
@@ -173,7 +181,7 @@ private theorem forces_preorderTopFormula_iff' :
       (∀ σ : P.groundNames, ∀ r ≤ p, σ.val.ForcesMem (P.decodeName Q.carrier) r →
         PName.Forces P.groundNames set.pairMemFormula ![σ, Q.oneName, Q.relName] default r) :=
   by
-  rw [relName_eq, oneName_eq]
+  rw [relName_def, oneName_def]
   simpa only [coe_groundName] using forces_preorderTopFormula_iff.1 (Q.forces_preorderTopFormula p)
 
 /-- Every condition forces `1_Q ∈ Q`. -/
@@ -353,7 +361,7 @@ private theorem definable_isIterationLE :
   · rintro ⟨p, p', σ, σ', hσ, hσ', hz, hle, hF⟩
     -- `⟨p', σ'⟩` and `⟨p, σ⟩` belong to `M`, being entries of the pair `v 0 ∈ M`.
     have hzM : pair (pair p'.val σ') (pair p.val σ) ∈ M := hz ▸ (v 0).prop
-    rw [PreorderName.relName_eq] at hF
+    rw [PreorderName.relName_def] at hF
     exact ⟨![⟨p.val, p.val_mem hM⟩, ⟨p'.val, p'.val_mem hM⟩, σ, σ',
       ⟨_, hM.mem_of_pair_mem_left hzM⟩, ⟨_, hM.mem_of_pair_mem_right hzM⟩], rfl, rfl, hz,
       Cond.le_def.1 hle, hσ, hσ', p'.mem_carrier, PreorderName.isNameCode_of_mem_dom hσ',
@@ -362,7 +370,7 @@ private theorem definable_isIterationLE :
     refine ⟨⟨u 0, (P.mem_carrier_of_pair_mem_rel hle).2⟩, ⟨u 1, hc⟩, u 2, u 3, hσ, hσ', ?_,
       Cond.le_def.2 hle, ?_⟩
     · rw [hz, ha, hb]
-    · rwa [PreorderName.relName_eq]
+    · rwa [PreorderName.relName_def]
 
 private theorem iterationCarrier_mem : iterationCarrier P Q ∈ M :=
   hM.sep_mem_of_definable (definable_isIterationPair Q hM)
@@ -477,6 +485,13 @@ theorem exists_le_iterationFst_eq {c : (P.iteration Q hM).Cond} (hp : p ≤ iter
   exact h.mono hp
 
 variable (Q) in
+/-- **The projection to the first stage is a projection** of forcing preorders. -/
+theorem isProjection_iterationFst : IsProjection (iterationFst Q hM) :=
+  ⟨(iterationFst Q hM).monotone, fun _ _ h ↦
+    let ⟨d, hd, he⟩ := exists_le_iterationFst_eq hM h
+    ⟨d, hd, he.le⟩⟩
+
+variable (Q) in
 /-- **The canonical embedding of the first stage** into the two-step iteration, `p ↦ ⟨p, 1_Q⟩`. -/
 noncomputable def toIteration : P.Cond →o (P.iteration Q hM).Cond where
   toFun p := iterationMk hM p Q.one Q.one_mem_dom (Q.forcesMem_one p)
@@ -501,7 +516,7 @@ theorem le_toIteration_iff {c : (P.iteration Q hM).Cond} :
     and_iff_left_iff_imp]
   -- Every condition forcing `σ ∈ Q` forces `⟨σ, 1_Q⟩ ∈ ≤_Q`.
   intro _
-  rw [← PreorderName.oneName_eq]
+  rw [← PreorderName.oneName_def]
   exact Q.forces_pairMemFormula_one (by rwa [coe_groundName])
 
 /-- The embedding of the first stage reflects the order. -/
@@ -518,6 +533,16 @@ theorem exists_le_toIteration_and_le_iff {c : (P.iteration Q hM).Cond} :
   · rintro ⟨r, hrp, hrc⟩
     obtain ⟨d, hdc, rfl⟩ := exists_le_iterationFst_eq hM hrc
     exact ⟨d, (le_toIteration_iff hM).2 hrp, hdc⟩
+
+variable (Q) in
+/-- **The embedding of the first stage is a complete embedding.** A reduction of a condition of
+the two-step iteration to the first stage is its first entry. -/
+theorem isCompleteEmbedding_toIteration : IsCompleteEmbedding (toIteration Q hM) where
+  monotone := (toIteration Q hM).monotone
+  exists_le_le_of_exists_le_le_apply := fun ⟨s, hs, hs'⟩ ↦
+    ⟨iterationFst Q hM s, (le_toIteration_iff hM).1 hs, (le_toIteration_iff hM).1 hs'⟩
+  exists_reduction c := ⟨iterationFst Q hM c, fun p' hp' ↦
+    (exists_le_toIteration_and_le_iff hM).2 ⟨p', le_rfl, hp'⟩⟩
 
 end Iteration
 
