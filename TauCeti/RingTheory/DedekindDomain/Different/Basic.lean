@@ -497,6 +497,32 @@ theorem mem_traceDual_one_iff_of_equiv (z : L₁) :
       rwa [htr, map_mul, hBL, eB.apply_symm_apply] at hb,
     fun h b ↦ (hrange _).mpr (by rw [htr, map_mul, hBL]; exact h (eB b))⟩
 
+attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_liftAlgebra in
+/-- Changing the base ring by an equivalence compatible with the two algebra structures
+leaves the different ideal unchanged. -/
+theorem differentIdeal_eq_of_equiv {A A' B : Type*} [CommRing A] [CommRing A'] [CommRing B]
+    [IsDomain A] [IsDomain A'] [IsDedekindDomain B] [Algebra A B] [Algebra A' B]
+    [Module.IsTorsionFree A B] [Module.IsTorsionFree A' B] (e : A ≃+* A')
+    (he : (algebraMap A' B).comp e.toRingHom = algebraMap A B) :
+    differentIdeal A B = differentIdeal A' B := by
+  let eK : FractionRing A ≃+* FractionRing A' := IsFractionRing.ringEquivOfRingEquiv e
+  have heK : (algebraMap (FractionRing A') (FractionRing B)).comp (eK : _ →+* _) =
+      algebraMap (FractionRing A) (FractionRing B) := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors A)
+    ext a
+    simp only [RingHom.comp_apply, RingHom.coe_coe, eK,
+      IsFractionRing.ringEquivOfRingEquiv_algebraMap]
+    rw [← IsScalarTower.algebraMap_apply A' (FractionRing A') (FractionRing B),
+      ← IsScalarTower.algebraMap_apply A (FractionRing A) (FractionRing B),
+      IsScalarTower.algebraMap_apply A' B (FractionRing B),
+      IsScalarTower.algebraMap_apply A B (FractionRing B)]
+    exact congrArg (algebraMap B (FractionRing B)) (RingHom.congr_fun he a)
+  simp only [differentIdeal]
+  congr 2
+  ext x
+  exact e.mem_traceDual_one_iff_of_equiv eK (.refl B) (.refl (FractionRing B))
+    (IsFractionRing.ringEquivOfRingEquiv_algebraMap e) (fun _ ↦ rfl) heK x
+
 variable [IsDomain A₁] [IsIntegrallyClosed A₁] [IsDedekindDomain B₁] [IsFractionRing A₁ K₁]
   [Module.IsTorsionFree A₁ B₁] [IsIntegralClosure B₁ A₁ L₁] [FiniteDimensional K₁ L₁]
   [Algebra.IsSeparable K₁ L₁]

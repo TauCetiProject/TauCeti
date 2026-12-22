@@ -12,8 +12,8 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!

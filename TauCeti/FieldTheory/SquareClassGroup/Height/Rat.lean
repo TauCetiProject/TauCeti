@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Height.Basic
 
+import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import TauCeti.FieldTheory.SquareClassGroup.Height.Map
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
