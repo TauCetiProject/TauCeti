@@ -49,13 +49,8 @@ private theorem dyadicWhitneyProfile_pow_smul_fourier_shiftCorrelation_haarStep_
       (𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (t / 2) • y) =
     (𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) (t / 2))⁻¹ ^ a • y := by
   have hmem : WithLp.ofLp ((2 : ℝ) ^ k • EuclideanSpace.single (0 : Fin 1) t) ∈
-      dyadicCube k (dyadicWhitneyPosition (fun _ : Fin 1 ↦ 3)) := by
-    rw [mem_dyadicCube_whitneyPosition]
-    intro i
-    have hi : i = 0 := Subsingleton.elim _ _
-    subst i
-    norm_num
-    constructor <;> nlinarith [zpow_pos (two_pos : (0 : ℝ) < 2) k, ht.1, ht.2]
+      dyadicCube k (dyadicWhitneyPosition (fun _ : Fin 1 ↦ 3)) :=
+    interior_subset (line_mem_open_whitney ht k)
   rw [dyadicWhitneyProfile_of_mem (by simp) hmem]
   have heval : (EuclideanSpace.single (0 : Fin 1) t) 0 = t := by simp
   simp only [PiLp.smul_apply, heval, smul_eq_mul,
