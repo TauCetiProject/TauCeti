@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StarAction
+public import TauCeti.Topology.Algebra.Star.SelfAdjoint.ConjAction
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 import TauCeti.Topology.Algebra.Star.SelfAdjoint
@@ -119,8 +120,7 @@ variable [CommRing R] [StarRing R] [TopologicalSpace R] [IsTopologicalRing R] [C
 
 attribute [local instance] GeneralLinearGroup.mulConjTransposeAction
   GeneralLinearGroup.continuousConstSMul_mulConjTransposeAction
-  GeneralLinearGroup.selfAdjointConjAction
-  GeneralLinearGroup.continuousConstSMul_selfAdjointConjAction
+  selfAdjoint.unitsConjAction selfAdjoint.continuousConstSMul_unitsConjAction
 
 /-- Let `R` be commutative, let `2` be invertible in `R` and let `j` be a unit of `R` with
 `star j = -j`. The action `h ↦ a h aᴴ` on the hermitian `p × p` matrices scales Haar measure by
@@ -132,7 +132,7 @@ theorem distribHaarChar_selfAdjointConj [LocallyCompactSpace (selfAdjoint (Matri
   -- A matrix is `h + j k` for unique hermitian `h`, `k`, and `X ↦ a X aᴴ` acts on both.
   have h := (TauCeti.selfAdjointProdContinuousAddEquiv (A := Matrix p p R) R
     (skewAdjoint.mem_iff.2 hj)).distribHaarChar_eq a ((a, a) : GL p R × GL p R) fun x ↦ by
-      simp
+      simp [star_eq_conjTranspose]
   rw [distribHaarChar_prod, distribHaarChar_mulConjTranspose, ← sq, ← sq] at h
   exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h
 
