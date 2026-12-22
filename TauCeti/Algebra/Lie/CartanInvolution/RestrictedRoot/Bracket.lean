@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Sl2
-import Mathlib.Algebra.Module.Submodule.Union
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
+import TauCeti.Order.SupIndep
 
 /-!
 # Brackets of restricted root spaces and subalgebras containing the centralizer of `𝔞`
@@ -27,8 +27,6 @@ of `μ` with `𝔤_μ ⊆ 𝔰` is closed under sums of roots.
 
 ## Main results
 
-* `Submodule.exists_forall_eigenspace_ad_eq_restrictedRootSpace`: the nonzero eigenspaces of `ad H`
-  for some `H ∈ 𝔞` are restricted root spaces.
 * `LieEquiv.IsCartanInvolution.map_ad_restrictedRootSpace`: `[E, 𝔤_ν] = 𝔤_{ν + μ}` when
   `ν(H'_μ) ≥ -1`.
 * `LieEquiv.IsCartanInvolution.disjoint_ker_ad_restrictedRootSpace`: `ad E` is injective on `𝔤_ν`
@@ -50,55 +48,6 @@ of `μ` with `𝔤_μ ⊆ 𝔰` is closed under sums of roots.
 public section
 
 open LieAlgebra LieModule Module Submodule
-
-/-- If `f i ≤ g i` for an independent family `g`, then the sum of the `f i` meets `g j` in `f j`. -/
-private theorem iSupIndep.iSup_inf_eq_of_le {ι α : Type*} [CompleteLattice α] [IsModularLattice α]
-    {f g : ι → α} (hg : iSupIndep g) (hfg : ∀ i, f i ≤ g i) (j : ι) : (⨆ i, f i) ⊓ g j = f j := by
-  have h : ⨆ i, f i = f j ⊔ ⨆ (i) (_ : i ≠ j), f i :=
-    le_antisymm (iSup_le fun i ↦ by
-      by_cases hi : i = j
-      · exact hi ▸ le_sup_left
-      · exact le_sup_of_le_right (le_iSup₂_of_le i hi le_rfl))
-      (sup_le (le_iSup f j) (iSup₂_le fun i _ ↦ le_iSup f i))
-  rw [h, sup_inf_assoc_of_le _ (hfg j), inf_comm,
-    ((hg j).mono_right (iSup₂_mono fun i _ ↦ hfg i)).eq_bot, sup_bot_eq]
-
-/-- **Some element of `𝔞` separates the restricted root spaces**: if the restricted root spaces of
-`𝔞` span a finite-dimensional Lie algebra, there is `H ∈ 𝔞` such that every nonzero eigenspace of
-`ad H` is a restricted root space. -/
-theorem Submodule.exists_forall_eigenspace_ad_eq_restrictedRootSpace {K L : Type*} [Field K]
-    [Infinite K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 : Submodule K L}
-    (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤) :
-    ∃ H : 𝔞, ∀ c : K, (ad K L (H : L)).eigenspace c ≠ ⊥ →
-      ∃ μ : Dual K 𝔞, (ad K L (H : L)).eigenspace c = 𝔞.restrictedRootSpace μ := by
-  let W : Set (Dual K 𝔞) := {μ | 𝔞.restrictedRootSpace μ ≠ ⊥}
-  have : Finite W := (WellFoundedGT.finite_ne_bot_of_iSupIndep
-    (iSupIndep_restrictedRootSpace (𝔞 := 𝔞))).to_subtype
-  -- Choose `H` outside the hyperplanes `ker (μ - ν)` for distinct weights `μ` and `ν`.
-  obtain ⟨H, hH⟩ := Dual.exists_forall_ne_zero_of_forall_exists
-    (fun p : {p : W × W // p.1 ≠ p.2} ↦ (p.val.1 : Dual K 𝔞) - (p.val.2 : Dual K 𝔞)) fun p ↦ by
-      by_contra! h
-      exact p.property (Subtype.ext (sub_eq_zero.mp (LinearMap.ext h)))
-  have hinj : Function.Injective fun μ : W ↦ (μ : Dual K 𝔞) H := fun μ ν h ↦ by
-    by_contra hne
-    exact hH ⟨(μ, ν), hne⟩ (sub_eq_zero.mpr h)
-  have hle (μ : W) : 𝔞.restrictedRootSpace μ ≤ (ad K L (H : L)).eigenspace ((μ : Dual K 𝔞) H) :=
-    restrictedRootSpace_eq_iInf (𝔞 := 𝔞) ▸ iInf_le _ H
-  have htop : ⨆ μ : W, 𝔞.restrictedRootSpace μ = ⊤ := by
-    refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
-    by_cases hμ : 𝔞.restrictedRootSpace μ = ⊥
-    · exact hμ.le.trans bot_le
-    · exact le_iSup (fun μ : W ↦ 𝔞.restrictedRootSpace μ) ⟨μ, hμ⟩
-  have hind := End.eigenspaces_iSupIndep (ad K L (H : L))
-  refine ⟨H, fun c hc ↦ ?_⟩
-  by_cases h : ∃ μ : W, (μ : Dual K 𝔞) H = c
-  · obtain ⟨μ, rfl⟩ := h
-    refine ⟨μ, ?_⟩
-    rw [← (hind.comp hinj).iSup_inf_eq_of_le hle μ, htop, top_inf_eq]
-    rfl
-  · push Not at h
-    refine absurd ((hind c).mono_right ?_) (by rwa [disjoint_top])
-    exact htop.symm.le.trans (iSup_le fun μ ↦ (hle μ).trans (le_iSup₂_of_le _ (h μ) le_rfl))
 
 namespace LieEquiv.IsCartanInvolution
 

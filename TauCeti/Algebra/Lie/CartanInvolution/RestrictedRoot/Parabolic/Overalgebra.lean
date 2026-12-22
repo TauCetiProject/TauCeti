@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RootPairing
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Bracket
 import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 
 /-!
 # Subalgebras containing the minimal parabolic subalgebra
@@ -43,57 +44,12 @@ public section
 
 open LieAlgebra Module Set
 
-namespace RootPairing.Base
-
-variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-
-/-- If the sum of a nonnegative integer combination `x` of simple roots and a simple root `α` lies
-in the span of a set `J` of simple roots, then `α ∈ J` and `x` lies in the span of `J`. -/
-theorem mem_and_mem_span_of_add_root_mem_span (b : P.Base) {J : Set b.support} {x : M}
-    (hx : x ∈ AddSubmonoid.closure (P.root '' b.support)) {j : b.support}
-    (h : x + P.root j ∈ Submodule.span R ((fun j : b.support ↦ P.root j) '' J)) :
-    j ∈ J ∧ x ∈ Submodule.span R ((fun j : b.support ↦ P.root j) '' J) := by
-  classical
-  have hj : j ∈ J := by
-    -- Otherwise the coordinate of `α` vanishes on the span of `J`, but is at least `1` at `x + α`.
-    by_contra hj
-    obtain ⟨f, hf⟩ : ∃ f : Dual R M, ∀ k : b.support, f (P.root k) = if k = j then 1 else 0 := by
-      have hli := b.linearIndepOn_root.linearIndependent
-      obtain ⟨f, hf⟩ := ((Basis.span hli).constr R
-        fun k ↦ if k = j then (1 : R) else 0).exists_extend
-      refine ⟨f, fun k ↦ ?_⟩
-      have := LinearMap.congr_fun hf (Basis.span hli k)
-      rwa [Basis.constr_basis, LinearMap.comp_apply, Submodule.subtype_apply,
-        Basis.span_apply] at this
-    have hJ : Submodule.span R ((fun j : b.support ↦ P.root j) '' J) ≤ LinearMap.ker f := by
-      refine Submodule.span_le.mpr ?_
-      rintro _ ⟨k, hk, rfl⟩
-      exact (hf k).trans (ite_eq_right fun h : k = j ↦ hj (h ▸ hk))
-    have hx' : 0 ≤ f x := by
-      clear h
-      induction hx using AddSubmonoid.closure_induction with
-      | mem _ hk =>
-        obtain ⟨k, hk, rfl⟩ := hk
-        rw [hf ⟨k, hk⟩]
-        split_ifs <;> simp
-      | zero => simp
-      | add x y _ _ hx hy => exact map_add f x y ▸ add_nonneg hx hy
-    have := LinearMap.mem_ker.mp (hJ h)
-    rw [map_add, hf, ite_eq_left rfl] at this
-    linarith
-  have hj' : P.root j ∈ Submodule.span R ((fun j : b.support ↦ P.root j) '' J) :=
-    Submodule.subset_span ⟨j, hj, rfl⟩
-  exact ⟨hj, (Submodule.add_mem_iff_left _ hj').mp h⟩
-
-end RootPairing.Base
-
 namespace LieEquiv.IsCartanInvolution
 
 open Submodule
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L}
-  {hθ : θ.IsCartanInvolution} {h𝔞 : θ.IsMaximalAbelianInP 𝔞}
+  (hθ : θ.IsCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
   (b : (hθ.restrictedRootPairing h𝔞).indivisible.Base) {𝔰 : LieSubalgebra ℝ L}
   (h0 : 𝔞.restrictedRootSpace 0 ≤ 𝔰.toSubmodule)
   (hpos : ∀ μ ∈ 𝔞.restrictedRoots,
@@ -108,9 +64,10 @@ private theorem restrictedRootSpace_neg_root_le_iff
     {i : {i // (hθ.restrictedRootPairing h𝔞).IsIndivisible i}} (hi : b.IsPos i) :
     𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root i) ≤ 𝔰.toSubmodule ↔
       (hθ.restrictedRootPairing h𝔞).indivisible.root i ∈
-        span ℝ ((fun j : b.support ↦ (hθ.restrictedRootPairing h𝔞).indivisible.root j) ''
-          {j | 𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
-            𝔰.toSubmodule}) := by
+        span ℝ ((hθ.restrictedRootPairing h𝔞).indivisible.root ''
+          (Subtype.val '' {j : b.support |
+            𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
+              𝔰.toSubmodule})) := by
   have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
   let Q := (hθ.restrictedRootPairing h𝔞).indivisible
   have hroot (i) : Q.root i ∈ 𝔞.restrictedRoots := by
@@ -122,12 +79,12 @@ private theorem restrictedRootSpace_neg_root_le_iff
     hpos _ (hroot i) (b.isPos_iff_root_mem_closure.mp hi)
   let p (i : {i // (hθ.restrictedRootPairing h𝔞).IsIndivisible i}) : Prop :=
     𝔞.restrictedRootSpace (-Q.root i) ≤ 𝔰.toSubmodule ↔
-      Q.root i ∈ span ℝ ((fun j : b.support ↦ Q.root j) ''
-        {j | 𝔞.restrictedRootSpace (-Q.root j) ≤ 𝔰.toSubmodule})
+      Q.root i ∈ span ℝ (Q.root '' (Subtype.val ''
+        {j : b.support | 𝔞.restrictedRootSpace (-Q.root j) ≤ 𝔰.toSubmodule}))
   suffices b.IsPos i ∧ p i from this.2
   refine hi.induction_on_add (p := fun i ↦ b.IsPos i ∧ p i) (fun i hi ↦ ?_)
     fun i j k hk ih hj ↦ ?_
-  · refine ⟨b.isPos_of_mem_support hi, fun h ↦ subset_span ⟨⟨i, hi⟩, h, rfl⟩, fun h ↦ ?_⟩
+  · refine ⟨b.isPos_of_mem_support hi, fun h ↦ subset_span ⟨i, ⟨⟨i, hi⟩, h, rfl⟩, rfl⟩, fun h ↦ ?_⟩
     rw [← zero_add (Q.root i)] at h
     exact (b.mem_and_mem_span_of_add_root_mem_span (zero_mem _) (j := ⟨i, hi⟩) h).1
   · obtain ⟨hi, ih⟩ := ih
@@ -141,7 +98,7 @@ private theorem restrictedRootSpace_neg_root_le_iff
         have := hθ.restrictedRootSpace_add_le h𝔞 h0 (hneg k) (hroot i) h (hposs hi)
         rwa [hk, show -(Q.root i + Q.root j) + Q.root i = -Q.root j by abel] at this
       rw [hk]
-      exact add_mem (ih.mp hi') (subset_span ⟨⟨j, hj⟩, hj'', rfl⟩)
+      exact add_mem (ih.mp hi') (subset_span ⟨j, ⟨⟨j, hj⟩, hj'', rfl⟩, rfl⟩)
     · rw [hk] at h ⊢
       obtain ⟨h₁, h₂⟩ := b.mem_and_mem_span_of_add_root_mem_span
         (b.isPos_iff_root_mem_closure.mp hi) (j := ⟨j, hj⟩) h
@@ -156,18 +113,16 @@ theorem restrictedRootSpace_le_iff_mem_closure_or_mem_span {μ : Dual ℝ 𝔞}
     (hμ : μ ∈ 𝔞.restrictedRoots) :
     𝔞.restrictedRootSpace μ ≤ 𝔰.toSubmodule ↔
       μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) ∨
-        μ ∈ span ℝ ((fun j : b.support ↦ (hθ.restrictedRootPairing h𝔞).indivisible.root j) ''
-          {j | 𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
-            𝔰.toSubmodule}) := by
+        μ ∈ span ℝ ((hθ.restrictedRootPairing h𝔞).indivisible.root ''
+          (Subtype.val '' {j : b.support |
+            𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
+              𝔰.toSubmodule})) := by
   have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
   let Q := (hθ.restrictedRootPairing h𝔞).indivisible
-  have key {i} (hi : b.IsPos i) := restrictedRootSpace_neg_root_le_iff b h0 hpos hi
-  let V := span ℝ ((fun j : b.support ↦ Q.root j) ''
-    {j | 𝔞.restrictedRootSpace (-Q.root j) ≤ 𝔰.toSubmodule})
+  have key {i} (hi : b.IsPos i) := hθ.restrictedRootSpace_neg_root_le_iff h𝔞 b h0 hpos hi
   by_cases hμpos : μ ∈ AddSubmonoid.closure (Q.root '' b.support)
   · exact iff_of_true (hpos μ hμ hμpos) (.inl hμpos)
   refine Iff.trans ?_ (or_iff_right hμpos).symm
-  change _ ↔ μ ∈ V
   have hnμ := (neg_mem_restrictedRoots_iff h𝔞.le_cartanP).mpr hμ
   obtain ⟨H₀, hH₀, hH⟩ := hθ.exists_forall_restrictedRoots_apply_pos_iff_mem_closure h𝔞 b
   have hμH : 0 < (-μ) H₀ := by
@@ -176,8 +131,7 @@ theorem restrictedRootSpace_le_iff_mem_closure_or_mem_span {μ : Dual ℝ 𝔞}
   -- `-μ` is a positive indivisible root `β` or twice one.
   obtain ⟨i, hi⟩ :=
     (hθ.restrictedRootPairing h𝔞).exists_isIndivisible_root_eq_or_eq_two_smul ⟨-μ, hnμ⟩
-  rw [← RootPairing.indivisible_root, restrictedRootPairing_root] at hi
-  change -μ = Q.root i ∨ -μ = (2 : ℝ) • Q.root i at hi
+  rw [← RootPairing.indivisible_root, restrictedRootPairing_root, Subtype.coe_mk] at hi
   have hβ : Q.root i ∈ 𝔞.restrictedRoots := by
     rw [RootPairing.indivisible_root, restrictedRootPairing_root]
     exact i.val.property
@@ -190,7 +144,7 @@ theorem restrictedRootSpace_le_iff_mem_closure_or_mem_span {μ : Dual ℝ 𝔞}
   rw [← neg_mem_iff (x := μ)]
   rcases hi with hi | hi
   · rw [hi, ← key hipos, ← hi, neg_neg]
-  · rw [hi, V.smul_mem_iff two_ne_zero, ← key hipos]
+  · rw [hi, Submodule.smul_mem_iff _ two_ne_zero, ← key hipos]
     have hβ' := (neg_mem_restrictedRoots_iff h𝔞.le_cartanP).mpr hβ
     rw [two_smul] at hi
     have hμβ : μ = -Q.root i + -Q.root i := by rw [← neg_add, ← hi, neg_neg]
@@ -206,11 +160,12 @@ positive restricted roots, and let `J` be the set of simple roots `α` with `�
 theorem toSubmodule_eq_sup_iSup_mem_closure_or_mem_span :
     𝔰.toSubmodule = 𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ {μ ∈ 𝔞.restrictedRoots |
       μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) ∨
-        μ ∈ span ℝ ((fun j : b.support ↦ (hθ.restrictedRootPairing h𝔞).indivisible.root j) ''
-          {j | 𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
-            𝔰.toSubmodule})}, 𝔞.restrictedRootSpace μ := by
+        μ ∈ span ℝ ((hθ.restrictedRootPairing h𝔞).indivisible.root ''
+          (Subtype.val '' {j : b.support |
+            𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
+              𝔰.toSubmodule}))}, 𝔞.restrictedRootSpace μ := by
   refine le_antisymm ?_ (sup_le h0 (iSup₂_le fun μ hμ ↦
-    (restrictedRootSpace_le_iff_mem_closure_or_mem_span b h0 hpos hμ.1).mpr hμ.2))
+    (hθ.restrictedRootSpace_le_iff_mem_closure_or_mem_span h𝔞 b h0 hpos hμ.1).mpr hμ.2))
   refine (hθ.toSubmodule_eq_iSup_restrictedRootSpace h𝔞 h0).le.trans (iSup₂_le fun μ hμ ↦ ?_)
   by_cases hμ0 : μ = 0
   · exact hμ0 ▸ le_sup_left
@@ -218,6 +173,6 @@ theorem toSubmodule_eq_sup_iSup_mem_closure_or_mem_span :
   · exact hbot.le.trans bot_le
   have hμ' := mem_restrictedRoots.mpr ⟨hμ0, hbot⟩
   exact le_sup_of_le_right (le_iSup₂_of_le μ ⟨hμ',
-    (restrictedRootSpace_le_iff_mem_closure_or_mem_span b h0 hpos hμ').mp hμ⟩ le_rfl)
+    (hθ.restrictedRootSpace_le_iff_mem_closure_or_mem_span h𝔞 b h0 hpos hμ').mp hμ⟩ le_rfl)
 
 end LieEquiv.IsCartanInvolution
