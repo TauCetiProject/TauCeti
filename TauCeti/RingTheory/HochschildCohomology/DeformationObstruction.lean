@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+public import TauCeti.LinearAlgebra.Multilinear.Gerstenhaber
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Order.Monotone.Splice
@@ -22,11 +23,11 @@ deformation of `A` is a multiplication `μₜ = μ + t φ₁ + t² φ₂ + ⋯` 
 `R⟦t⟧`-bilinearly from Hochschild `2`-cochains `φᵢ` of `A` with coefficients in `A`, which is
 associative. For `2`-cochains `f` and `g` write
 
-`(f ∘ g)(a, b, c) = f(g(a, b), c) - f(a, g(b, c))`                    (`gerstenhaberComp`)
+`(f ∘ g)(a, b, c) = f(g(a, b), c) - f(a, g(b, c))`
 
-for Gerstenhaber's composition, a `3`-cochain. The associator of `μₜ` at `a, b, c ∈ A` is
-`∑ₖ tᵏ ∑_{i + j = k} (φᵢ ∘ φⱼ)(a, b, c)` with `φ₀ = μ`, so `μₜ` is associative modulo `tⁿ⁺¹`
-exactly when the coefficients
+for Gerstenhaber's composition (`MultilinearMap.gerstenhaberComp`), a `3`-cochain. The associator
+of `μₜ` at `a, b, c ∈ A` is `∑ₖ tᵏ ∑_{i + j = k} (φᵢ ∘ φⱼ)(a, b, c)` with `φ₀ = μ`, so `μₜ` is
+associative modulo `tⁿ⁺¹` exactly when the coefficients
 
 `∑_{i + j = k} φᵢ ∘ φⱼ`                                         (`deformationAssociator`)
 
@@ -63,13 +64,12 @@ The `A∞` form of this obstruction theory, with braces of suspended Hochschild 
 `TauCeti.Algebra.Homology.AInfinity.Algebra.Deformation`. The classification of the deformations
 of order one up to equivalence by `HH²(A, A)` is the infinitesimal half of the same theory.
 
-Gerstenhaber's composition, the associator coefficients and the obstruction are defined for
-`2`-cochains on any `R`-module `A`, since they only use the cochains themselves; the algebra
-structure enters through `φ₀ = μ` and the Hochschild differential.
+The associator coefficients and the obstruction are defined for `2`-cochains on any `R`-module `A`,
+since they only use the cochains themselves; the algebra structure enters through `φ₀ = μ` and the
+Hochschild differential.
 
 ## Main definitions
 
-* `MultilinearMap.gerstenhaberComp`: Gerstenhaber's composition of two `2`-cochains.
 * `TauCeti.deformationAssociator`: the coefficient `∑_{i + j = k} φᵢ ∘ φⱼ` of `tᵏ` in the
   associator of `μₜ`.
 * `TauCeti.IsAlgebraDeformationOfOrder`: a deformation of order `n` of `A`.
@@ -121,92 +121,24 @@ section Composition
 
 variable {R A : Type*} [CommSemiring R] [AddCommGroup A] [Module R A]
 
-/-- **Gerstenhaber's composition** of two Hochschild `2`-cochains of `A` with coefficients in
-`A`: the `3`-cochain `(f ∘ g)(a, b, c) = f(g(a, b), c) - f(a, g(b, c))`. -/
-def _root_.MultilinearMap.gerstenhaberComp (f g : (Fin 2 → A) →ₘₗ[R] A) : (Fin 3 → A) →ₘₗ[R] A :=
-  MultilinearMap.mk' (fun v ↦ f.toBilinMap (g.toBilinMap (v 0) (v 1)) (v 2) -
-      f.toBilinMap (v 0) (g.toBilinMap (v 1) (v 2)))
-    (fun v i x y ↦ by
-      fin_cases i <;> simp [-MultilinearMap.toBilinMap_apply] <;> abel)
-    (fun v i r x ↦ by
-      fin_cases i <;> simp [-MultilinearMap.toBilinMap_apply, smul_sub])
-
-/-- Evaluating Gerstenhaber's composition. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_apply (f g : (Fin 2 → A) →ₘₗ[R] A)
-    (v : Fin 3 → A) :
-    f.gerstenhaberComp g v = f ![g ![v 0, v 1], v 2] - f ![v 0, g ![v 1, v 2]] := by
-  simp [MultilinearMap.gerstenhaberComp]
-
-
 /-! ### The associator coefficients and the obstruction of a family of cochains -/
-
-/-- Gerstenhaber's composition vanishes when its first argument does. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_zero_left (g : (Fin 2 → A) →ₘₗ[R] A) :
-    (0 : (Fin 2 → A) →ₘₗ[R] A).gerstenhaberComp g = 0 := by
-  ext v
-  simp [MultilinearMap.gerstenhaberComp_apply]
-
-/-- Gerstenhaber's composition vanishes when its second argument does. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_zero_right (f : (Fin 2 → A) →ₘₗ[R] A) :
-    f.gerstenhaberComp 0 = 0 := by
-  ext v
-  have h : ∀ x : A, f ![0, x] = 0 := fun x ↦ f.map_coord_zero 0 rfl
-  have h' : ∀ x : A, f ![x, 0] = 0 := fun x ↦ f.map_coord_zero 1 rfl
-  simp [MultilinearMap.gerstenhaberComp_apply, h, h']
-
-/-- Gerstenhaber's composition is additive in its first argument. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_add_left (f f' g : (Fin 2 → A) →ₘₗ[R] A) :
-    (f + f').gerstenhaberComp g = f.gerstenhaberComp g + f'.gerstenhaberComp g := by
-  ext v
-  simp only [MultilinearMap.gerstenhaberComp_apply, add_apply]
-  abel
-
-/-- Gerstenhaber's composition is additive in its second argument. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_add_right (f g g' : (Fin 2 → A) →ₘₗ[R] A) :
-    f.gerstenhaberComp (g + g') = f.gerstenhaberComp g + f.gerstenhaberComp g' := by
-  ext v
-  simp only [MultilinearMap.gerstenhaberComp_apply, add_apply, ← MultilinearMap.toBilinMap_apply,
-    map_add, LinearMap.add_apply]
-  abel
-
-/-- Gerstenhaber's composition is `R`-linear in its first argument. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_smul_left (c : R)
-    (f g : (Fin 2 → A) →ₘₗ[R] A) :
-    (c • f).gerstenhaberComp g = c • f.gerstenhaberComp g := by
-  ext v
-  simp only [MultilinearMap.gerstenhaberComp_apply, smul_apply, smul_sub]
-
-/-- Gerstenhaber's composition is `R`-linear in its second argument. -/
-@[simp]
-theorem _root_.MultilinearMap.gerstenhaberComp_smul_right (c : R)
-    (f g : (Fin 2 → A) →ₘₗ[R] A) :
-    f.gerstenhaberComp (c • g) = c • f.gerstenhaberComp g := by
-  ext v
-  simp only [MultilinearMap.gerstenhaberComp_apply, smul_apply, ← MultilinearMap.toBilinMap_apply,
-    map_smul, LinearMap.smul_apply, smul_sub]
 
 /-- The coefficient `∑_{i + j = k} φᵢ ∘ φⱼ` of `tᵏ` in the associator of the multiplication
 `μₜ = ∑ tⁱ φᵢ`, Gerstenhaber's composition `∘` being `MultilinearMap.gerstenhaberComp`. -/
 def deformationAssociator (φ : ℕ → (Fin 2 → A) →ₘₗ[R] A) (k : ℕ) : (Fin 3 → A) →ₘₗ[R] A :=
-  ∑ x ∈ Finset.antidiagonal k, MultilinearMap.gerstenhaberComp (φ x.1) (φ x.2)
+  ∑ x ∈ Finset.antidiagonal k, (φ x.1).gerstenhaberComp (φ x.2) rfl
 
 /-- Unfolding `TauCeti.deformationAssociator`. -/
 theorem deformationAssociator_def (φ : ℕ → (Fin 2 → A) →ₘₗ[R] A) (k : ℕ) :
     deformationAssociator φ k =
-      ∑ x ∈ Finset.antidiagonal k, (φ x.1).gerstenhaberComp (φ x.2) :=
+      ∑ x ∈ Finset.antidiagonal k, (φ x.1).gerstenhaberComp (φ x.2) rfl :=
   (rfl)
 
 /-- Evaluating the coefficients of the associator. -/
 theorem deformationAssociator_apply (φ : ℕ → (Fin 2 → A) →ₘₗ[R] A) (k : ℕ) (v : Fin 3 → A) :
     deformationAssociator φ k v = ∑ x ∈ Finset.antidiagonal k,
       (φ x.1 ![φ x.2 ![v 0, v 1], v 2] - φ x.1 ![v 0, φ x.2 ![v 1, v 2]]) := by
-  simp [deformationAssociator_def, MultilinearMap.gerstenhaberComp_apply]
+  simp [deformationAssociator_def, MultilinearMap.gerstenhaberComp_two_two_apply]
 
 /-- The coefficient of `tᵏ` only depends on the coefficients `φ 0, …, φ k`. -/
 theorem deformationAssociator_congr {φ ψ : ℕ → (Fin 2 → A) →ₘₗ[R] A} {k : ℕ}
@@ -256,9 +188,8 @@ theorem algebraDeformationObstruction_zero (φ : ℕ → (Fin 2 → A) →ₘₗ
 
 end Composition
 
-open MultilinearMap (gerstenhaberComp gerstenhaberComp_apply gerstenhaberComp_zero_left
+open MultilinearMap (gerstenhaberComp gerstenhaberComp_two_two_apply gerstenhaberComp_zero_left
   gerstenhaberComp_zero_right)
-
 
 /-- **The Teichmüller identity, coefficientwise.** Let `μₜ = ∑ tⁱ ψᵢ` be a power series of
 biadditive operations on `M`, and let `Φ q` be the coefficient of `t^q` in its associator
@@ -297,13 +228,13 @@ variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 `μ ∘ ψ + ψ ∘ μ = -δψ`. -/
 theorem _root_.MultilinearMap.mkPiAlgebraFin_gerstenhaberComp_add_gerstenhaberComp_mkPiAlgebraFin
     (ψ : (Fin 2 → A) →ₘₗ[R] A) :
-    gerstenhaberComp (MultilinearMap.mkPiAlgebraFin R 2 A) ψ +
-        gerstenhaberComp ψ (MultilinearMap.mkPiAlgebraFin R 2 A) =
+    gerstenhaberComp (MultilinearMap.mkPiAlgebraFin R 2 A) ψ rfl +
+        gerstenhaberComp ψ (MultilinearMap.mkPiAlgebraFin R 2 A) rfl =
       -hochschildBimoduleCoboundary R A A 2 ψ := by
   ext v
   rw [show v = ![v 0, v 1, v 2] from (FinVec.etaExpand_eq v).symm, neg_apply,
     hochschildBimoduleCoboundary_two_apply]
-  simp [gerstenhaberComp_apply]
+  simp [gerstenhaberComp_two_two_apply]
   abel
 
 variable (R A) in
@@ -359,10 +290,10 @@ theorem deformationAssociator_succ {φ : ℕ → (Fin 2 → A) →ₘₗ[R] A}
     deformationAssociator φ (n + 1) =
       algebraDeformationObstruction φ n - hochschildBimoduleCoboundary R A A 2 (φ (n + 1)) := by
   -- Only the two extreme terms `μ ∘ φ (n + 1)` and `φ (n + 1) ∘ μ` involve `φ (n + 1)`.
-  have key : ∀ x ∈ Finset.antidiagonal (n + 1), gerstenhaberComp (φ x.1) (φ x.2) =
-      gerstenhaberComp (if x.1 ≤ n then φ x.1 else 0) (if x.2 ≤ n then φ x.2 else 0) +
-        ((if x = (0, n + 1) then gerstenhaberComp (φ 0) (φ (n + 1)) else 0) +
-          (if x = (n + 1, 0) then gerstenhaberComp (φ (n + 1)) (φ 0) else 0)) := by
+  have key : ∀ x ∈ Finset.antidiagonal (n + 1), gerstenhaberComp (φ x.1) (φ x.2) rfl =
+      gerstenhaberComp (if x.1 ≤ n then φ x.1 else 0) (if x.2 ≤ n then φ x.2 else 0) rfl +
+        ((if x = (0, n + 1) then gerstenhaberComp (φ 0) (φ (n + 1)) rfl else 0) +
+          (if x = (n + 1, 0) then gerstenhaberComp (φ (n + 1)) (φ 0) rfl else 0)) := by
     rintro ⟨a, b⟩ hx
     rw [Finset.mem_antidiagonal] at hx
     dsimp only
