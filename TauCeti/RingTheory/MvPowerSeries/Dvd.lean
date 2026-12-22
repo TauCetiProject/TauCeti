@@ -97,11 +97,11 @@ theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
   exact hker ▸ RingHom.ker_isPrime _
 
 /-- A variable divides a constant power series `C r` only when `r = 0`. -/
-theorem X_dvd_C_iff {i : σ} {r : R} : (X i : MvPowerSeries σ R) ∣ C r ↔ r = 0 :=
+@[simp] theorem X_dvd_C_iff {i : σ} {r : R} : (X i : MvPowerSeries σ R) ∣ C r ↔ r = 0 :=
   ⟨fun h ↦ by simpa using X_dvd_iff.1 h 0 (by simp), fun h ↦ by simp [h]⟩
 
 /-- The power series `C r + X i` is a unit if and only if `r` is. -/
-theorem isUnit_C_add_X_iff {R : Type*} [CommRing R] {r : R} {i : σ} :
+@[simp] theorem isUnit_C_add_X_iff {R : Type*} [CommRing R] {r : R} {i : σ} :
     IsUnit (C r + X i : MvPowerSeries σ R) ↔ IsUnit r := by
   simp [isUnit_iff_constantCoeff]
 
