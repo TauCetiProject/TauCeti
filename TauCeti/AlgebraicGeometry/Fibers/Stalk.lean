@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Mono
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Local rings of the fibre over a point with a field as local ring
@@ -94,15 +96,6 @@ instance isIso_stalkMap_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y)
 
 section StalkKernel
 
-/-- The local ring of the spectrum of a field is a field. -/
-theorem _root_.AlgebraicGeometry.isField_stalk_spec_of_field {K : Type u} [Field K]
-    (s : Spec (.of K)) : IsField ((Spec (.of K)).presheaf.stalk s) := by
-  refine isField_stalk_of_closure_mem_irreducibleComponents _ s ?_
-  have h : closure {s} = Set.univ :=
-    Set.eq_univ_of_forall fun t ↦ subset_closure (Subsingleton.elim (α := PrimeSpectrum K) t s)
-  rw [h, irreducibleComponents_eq_singleton]
-  exact Set.mem_singleton _
-
 /-- The embedding of the fibre over `y` kills the maximal ideal of `𝒪_{Y,y}`, since the fibre lives
 over the residue field. -/
 private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
@@ -126,7 +119,7 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
   have h2 := (Y.fromSpecResidueField y).prop (f.fiberToSpecResidueField y z)
   have : IsLocalHom φ.hom :=
     @CommRingCat.isLocalHom_comp _ _ _ _ _ h2 (isLocalHom_of_iso _)
-  obtain ⟨b, hb⟩ := (isField_stalk_spec_of_field _).mul_inv_cancel h0
+  obtain ⟨b, hb⟩ := (Spec.isField_stalk _).mul_inv_cancel h0
   exact (isUnit_map_iff φ.hom a).mp (.of_mul_eq_one b hb)
 
 /-- **Local rings of a fibre.** The local ring of the fibre `f⁻¹(y)` at a point `z` over `x` is the
@@ -137,8 +130,7 @@ theorem ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
       (maximalIdeal (Y.presheaf.stalk (f (f.fiberι y z)))).map
         (f.stalkMap (f.fiberι y z)).hom := by
   set w := f.fiberι y z
-  have hy : f w = y :=
-    show w ∈ f ⁻¹' {y} from f.range_fiberι y ▸ Set.mem_range_self z
+  have hy : f w = y := f.apply_fiberι y z
   set I := (maximalIdeal (Y.presheaf.stalk (f w))).map (f.stalkMap w).hom
   refine le_antisymm ?_ (map_maximalIdeal_le_ker_stalkMap_fiberι f y z)
   -- `Spec (𝒪_{X, w} ⧸ I) ⟶ X` factors through the fibre, since `𝒪_{Y, f w} ⟶ 𝒪_{X, w} ⧸ I`
@@ -151,6 +143,8 @@ theorem ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
         (Ideal.mem_map_of_mem _ ha))
   have hr : Y.residue (f w) ≫ r = f.stalkMap w ≫ q := by
     ext a
+    -- `Y.residue` is by definition the quotient map by the maximal ideal, and `Ideal.Quotient.lift`
+    -- composed with the quotient map is definitionally the map that was lifted.
     rfl
   have : Nontrivial (X.presheaf.stalk w ⧸ I) :=
     Ideal.Quotient.nontrivial_iff.mpr (map_maximalIdeal_lt_top _).ne

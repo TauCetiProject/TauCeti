@@ -97,22 +97,25 @@ lemma isFiberGenericPoint_iff_forall_specializes (f : X ⟶ Y) (x : X) :
   refine forall_congr' fun z ↦ forall_congr' fun _ ↦ ?_
   rw [subtype_specializes_iff, Subtype.ext_iff]
 
+/-- The embedding of the fibre over `y` sends its points to points over `y`. -/
+lemma apply_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) : f (f.fiberι y z) = y := by
+  rw [← Set.mem_singleton_iff, ← Set.mem_preimage, ← f.range_fiberι]
+  exact Set.mem_range_self z
+
 /-- A point of a fibre is generic in the fibre over the residue field exactly when it is a generic
 point of its fibre in the total space. -/
 lemma isFiberGenericPoint_fiberToSpecResidueField_iff (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
     (f.fiberToSpecResidueField y).IsFiberGenericPoint z ↔
       f.IsFiberGenericPoint (f.fiberι y z) := by
   simp only [isFiberGenericPoint_iff_forall_specializes]
-  have hy (z : f.fiber y) : f (f.fiberι y z) = y :=
-    show f.fiberι y z ∈ f ⁻¹' {y} from f.range_fiberι y ▸ Set.mem_range_self z
   refine ⟨fun h w hw hwz ↦ ?_, fun h w _ hwz ↦ ?_⟩
   · obtain ⟨w, rfl⟩ : w ∈ Set.range (f.fiberι y) := by
       rw [f.range_fiberι]
-      exact hw.trans (hy z)
-    exact congrArg _ (h w (Subsingleton.elim (α := PrimeSpectrum _) _ _)
+      exact hw.trans (f.apply_fiberι y z)
+    exact congrArg _ (h w (Subsingleton.elim _ _)
       ((f.fiberι y).isEmbedding.isInducing.specializes_iff.mp hwz))
   · exact (f.fiberι y).isEmbedding.injective
-      (h _ ((hy w).trans (hy z).symm) (hwz.map (f.fiberι y).continuous))
+      (h _ ((f.apply_fiberι y w).trans (f.apply_fiberι y z).symm) (hwz.map (f.fiberι y).continuous))
 
 /-- Under a preimmersion, every point is a generic point of its fibre. -/
 @[simp]

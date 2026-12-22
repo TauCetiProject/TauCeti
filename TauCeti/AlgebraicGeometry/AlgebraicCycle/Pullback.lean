@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.Topology.LocallyFinsupp.Comap
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
 
@@ -87,6 +88,15 @@ lemma isFiberGenericPoint_of_pullbackMultiplicity_ne_zero (f : X ⟶ Y) {x : X}
     (hx : pullbackMultiplicity f x ≠ 0) : f.IsFiberGenericPoint x := by
   by_contra h
   exact hx (pullbackMultiplicity_of_not_isFiberGenericPoint f h)
+
+/-- For a scheme over a field, the multiplicity at a generic point of an irreducible component is
+the length of the local ring. -/
+lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of K)) {x : X}
+    (hx : p.IsFiberGenericPoint x) :
+    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
+  rw [pullbackMultiplicity_of_isFiberGenericPoint p hx,
+    IsLocalRing.isField_iff_maximalIdeal_eq.mp (Spec.isField_stalk _), Ideal.map_bot,
+    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
 
 /-- Along an open immersion every multiplicity is one. -/
 @[simp]

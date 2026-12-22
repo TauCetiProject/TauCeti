@@ -64,15 +64,6 @@ namespace AlgebraicGeometry.AlgebraicCycle
 
 variable {X Y : Scheme.{u}}
 
-/-- For a scheme over a field, the multiplicity at a generic point of an irreducible component is
-the length of the local ring. -/
-lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of K)) {x : X}
-    (hx : p.IsFiberGenericPoint x) :
-    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
-  rw [pullbackMultiplicity_of_isFiberGenericPoint p hx,
-    IsLocalRing.isField_iff_maximalIdeal_eq.mp (isField_stalk_spec_of_field _), Ideal.map_bot,
-    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
-
 /-- **The multiplicity is computed in the fibre.** -/
 lemma pullbackMultiplicity_fiberToSpecResidueField (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
     pullbackMultiplicity (f.fiberToSpecResidueField y) z =
@@ -113,9 +104,9 @@ theorem pullbackMultiplicity_fiberι_of_isPullback {X' Y' : Scheme.{u}}
   have hs (t) : pullbackMultiplicity s t = 1 := by
     refine (pullbackMultiplicity_of_field (K := Y.residueField (g y')) s
       (s.isFiberGenericPoint_of_injective
-        (fun a b _ ↦ Subsingleton.elim (α := PrimeSpectrum _) a b) t)).trans ?_
+        (fun a b _ ↦ Subsingleton.elim a b) t)).trans ?_
     have : IsSimpleOrder (Ideal ((Spec (Y'.residueField y')).presheaf.stalk t)) :=
-      Ring.isField_iff_isSimpleOrder_ideal.mp (isField_stalk_spec_of_field t)
+      Ring.isField_iff_isSimpleOrder_ideal.mp (Spec.isField_stalk t)
     have : IsSimpleModule ((Spec (Y'.residueField y')).presheaf.stalk t)
         ((Spec (Y'.residueField y')).presheaf.stalk t) := (isSimpleModule_iff _ _).mpr this
     rw [Module.length_eq_one, ENat.toNat_one]
@@ -137,8 +128,8 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree (f : X ⟶ Y) [IsFinit
   have h := f.finrank_pullback_snd (Y.fromSpecResidueField y) (closedPoint (Y.residueField y))
   replace h := h.trans (congrArg f.finrank (Y.fromSpecResidueField_apply y _))
   rw [← h, ← f.range_fiberι, finsum_mem_range (f.fiberι y).isEmbedding.injective]
-  refine Eq.trans ?_ (@Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length
-    (Y.residueField y) _ _ p this _).symm
+  refine Eq.trans ?_ (Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length
+    (K := Y.residueField y) p _).symm
   refine finsum_congr fun z ↦ ?_
   rw [← pullbackMultiplicity_fiberToSpecResidueField, mul_comm]
   congr 1
@@ -197,9 +188,10 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback {X' Y' :
   rw [finsum_mem_congr rfl hterm, ← mul_finsum_mem,
     finsum_mem_pullbackMultiplicity_mul_residueDegree, hrank]
 
-/-- If `x'` is generic in its fibre under `f'` and the residue field of `x'` is finite over that of
-`g' x'`, then the residue field of `f' x'` is finite over that of its image in `Y`, for a base
-change `f'` along `g` of a morphism `f` of pure relative dimension over a field `k`. -/
+/-- If `x'` has nonzero multiplicity under `f'`, so that it is generic in its fibre, and the
+residue field of `x'` is finite over that of `g' x'`, then the residue field of `f' x'` is finite
+over that of its image in `Y`, for a base change `f'` along `g` of a morphism `f` of pure relative
+dimension over a field `k`. -/
 theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Scheme.{u}}
     [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [X'.Over (Spec (.of k))]
     [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
@@ -243,17 +235,6 @@ theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Sche
   have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed hc
   rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (g (f' x'))).symm, g.fiberι_asFiber]
     at this
-
-/-- Regroup a finite sum over `S` by the values of `φ` in `T`, when `φ` maps `S` to `T`. -/
-private lemma finsum_mem_eq_finsum_mem_inter_preimage {α β M : Type*} [AddCommMonoid M]
-    (φ : α → β) {S : Set α} {T : Set β} (hST : S ⊆ φ ⁻¹' T) {F : α → M}
-    (hF : (S ∩ Function.support F).Finite) :
-    ∑ᶠ a ∈ S, F a = ∑ᶠ b ∈ T, ∑ᶠ a ∈ S ∩ φ ⁻¹' {b}, F a := by
-  have h := TauCeti.finsum_mem_fiberwise φ T (S.indicator F) (by
-    rw [Set.support_indicator]
-    exact hF.subset Set.inter_subset_right)
-  simp only [finsum_mem_def, Set.indicator_indicator, Set.inter_eq_right.mpr hST] at h ⊢
-  simp only [← h, Set.inter_comm]
 
 section map
 
@@ -303,12 +284,12 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
     (finite_preimage_singleton_inter_support g' (pullback f' β) x).subset
       (Set.inter_subset_inter_right _ (Function.support_mul_subset_left _ _))
   -- Group the points over `x` by their image in `Y'`.
-  have h1 := finsum_mem_eq_finsum_mem_inter_preimage f' (S := g' ⁻¹' {x}) (T := g ⁻¹' {f x})
-    (fun x' hx' ↦ (congr($(H.w) x')).symm.trans (congrArg f hx')) hfin
+  have h1 := TauCeti.finsum_mem_fiberwise_of_mapsTo (g := f') (s := g' ⁻¹' {x})
+    (t := g ⁻¹' {f x}) (fun x' hx' ↦ (congr($(H.w) x')).symm.trans (congrArg f hx')) hfin
   have hfin' : (g ⁻¹' {f x} ∩ Function.support fun y' ↦ β y' * (g.residueDegree y' : R)).Finite :=
     (finite_preimage_singleton_inter_support g β (f x)).subset
       (Set.inter_subset_inter_right _ (Function.support_mul_subset_left _ _))
-  rw [h1, ← AddMonoidHom.mulRight_apply, AddMonoidHom.map_finsum_mem' _ hfin']
+  rw [← h1, ← AddMonoidHom.mulRight_apply, AddMonoidHom.map_finsum_mem' _ hfin']
   refine finsum_mem_congr rfl fun y' hy' ↦ ?_
   classical
   -- Only finitely many points over `x` and `y'` contribute.
@@ -328,8 +309,8 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
     simp [F, mul_assoc]
   rw [finsum_mem_congr rfl h3, ← AddMonoidHom.map_finsum_mem' _ hfin'',
     finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension k H n hy'.symm]
-  rw [AddMonoidHom.mulRight_apply, mul_assoc, ← Nat.cast_mul, mul_comm (g.residueDegree y')]
-  rfl
+  rw [AddMonoidHom.mulRight_apply, mul_assoc, ← Nat.cast_mul, mul_comm (g.residueDegree y'),
+    AddMonoidHom.comp_apply, Nat.coe_castAddMonoidHom, AddMonoidHom.coe_mulLeft]
 
 end map
 

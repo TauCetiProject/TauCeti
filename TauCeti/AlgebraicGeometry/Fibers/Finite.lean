@@ -147,6 +147,7 @@ theorem isFinite_fiberToSpecResidueField_iff_finite_preimage_singleton (f : X ‚ü
 
 /-- Every point is a generic point of its fibre under a finite morphism, whose fibres are
 discrete. -/
+@[simp]
 lemma isFiberGenericPoint_of_isFinite (f : X ‚ü∂ Y) [IsFinite f] (x : X) :
     f.IsFiberGenericPoint x := by
   have : IsFinite (f.fiberToSpecResidueField (f x)) :=
