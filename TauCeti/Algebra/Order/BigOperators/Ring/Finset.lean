@@ -67,10 +67,10 @@ formula: if the products of the `2 × 2` minors `u₁ i * u₂ j - u₁ j * u₂
 coefficients, it is the step by which the coefficients of a product of normal polynomials
 inherit log-concavity.
 
-`Finset.sum_range_pow_mul_succ_le_inv_mul` shifts a weighted sum `∑_{n < N} cⁿ a_n` by one term:
-if the entering term `cᴺ a_N` is at most the leaving term `a_0`, the shifted sum
-`∑_{n < N} cⁿ a_{n+1}` is at most `c⁻¹` times the original. This is the one-step contraction of
-the averaged norms that build adapted metrics on hyperbolic sets.
+`Finset.mul_sum_range_pow_mul_succ_le` shifts a weighted sum `∑_{n < N} cⁿ a_n` by one term:
+if the entering term `cᴺ a_N` is at most the leaving term `a_0`, then `c` times the shifted sum
+`∑_{n < N} cⁿ a_{n+1}` is at most the original. This is the one-step contraction of the averaged
+norms that build adapted metrics on hyperbolic sets.
 
 `Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
@@ -285,7 +285,7 @@ theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] 
 
 /-- **Shifting a weighted sum by one term.** If the entering term is dominated by the leaving one,
 `cᴺ a_N ≤ a_0`, then `c ∑_{n < N} cⁿ a_{n+1} ≤ ∑_{n < N} cⁿ a_n`. -/
-theorem sum_range_pow_mul_succ_le {K : Type*} [CommSemiring K] [PartialOrder K]
+theorem mul_sum_range_pow_mul_succ_le {K : Type*} [CommSemiring K] [PartialOrder K]
     [IsOrderedCancelAddMonoid K] (c : K) (a : ℕ → K) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
     c * ∑ n ∈ range N, c ^ n * a (n + 1) ≤ ∑ n ∈ range N, c ^ n * a n := by
   refine le_of_add_le_add_right (a := a 0) ?_

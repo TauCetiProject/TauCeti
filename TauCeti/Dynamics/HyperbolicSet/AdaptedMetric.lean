@@ -82,7 +82,7 @@ private theorem sqrt_inner_mfderiv_iterate_le (hf : MapsTo f Λ Λ)
     intro x v hv
     have hmem : mfderiv I I f x v ∈ P ⟨f x, hf x.property⟩ :=
       hP x ▸ Submodule.mem_map_of_mem hv
-    rw [f.contMDiff.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
+    rw [(f.mdifferentiable one_ne_zero).mfderiv_iterate_succ_apply, iterate_succ_apply]
     refine (ih ⟨f x, hf x.property⟩ _ hmem).trans ?_
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left (h x v hv) (pow_nonneg hr n)
@@ -219,11 +219,11 @@ private theorem orbitForm_mfderiv_le (f : M ≃ₘ^1⟮I, I⟯ M) {r : ℝ} (hr 
     orbitForm f (r ^ 2)⁻¹ N (f x) Q (mfderiv I I f x v) (mfderiv I I f x v) ≤
       r ^ 2 * orbitForm f (r ^ 2)⁻¹ N x P v v := by
   rw [orbitForm_self, orbitForm_self, hP, hQ]
-  have h := Finset.sum_range_pow_mul_succ_le (r ^ 2)⁻¹ (N := N)
+  have h := Finset.mul_sum_range_pow_mul_succ_le (r ^ 2)⁻¹ (N := N)
     (fun n ↦ ‖mfderiv I I (⇑f)^[n] x v‖ ^ 2) ?_
   · rw [inv_mul_le_iff₀ (by positivity)] at h
     refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans_le h
-    rw [f.contMDiff.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
+    rw [(f.mdifferentiable one_ne_zero).mfderiv_iterate_succ_apply, iterate_succ_apply]
   · have h0 : mfderiv I I (⇑f)^[0] x v = v := by
       rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply]
     simp only [h0]
@@ -258,9 +258,7 @@ private theorem continuous_orbitForm (f : M ≃ₘ^1⟮I, I⟯ M) (c : ℝ) (N :
       refine (e.continuous_mk_symmL (𝕜 := ℝ) (continuous_subtypeVal.comp continuous_subtypeVal)
         (continuous_const (y := v)) fun x : U ↦ x.property).congr fun x ↦ ?_
       exact congrArg (TotalSpace.mk' E ((x : Λ) : M)) (e.symmL_apply x.property v)
-    have hn : ContMDiff I I 1 (⇑f)^[n] := by
-      rw [← Diffeomorph.coe_pow]
-      exact (f ^ n).contMDiff
+    have hn : ContMDiff I I 1 (⇑f)^[n] := f.contMDiff.iterate n
     exact (hn.continuous_tangentMap le_rfl).comp
       (hP.comp (h₁.subtype_mk (p := (·.proj ∈ Λ)) fun x ↦ (x : Λ).property))
   simp only [orbitForm_apply]
@@ -442,6 +440,8 @@ theorem IsHyperbolicSet.exists_hyperbolicSplitting_C_eq_one [FiniteDimensional �
   have := h.isContinuousRiemannianBundle
   obtain ⟨g, hs, hu, horth⟩ := S.exists_adaptedMetric h.isCompact.isClosed h.mapsTo_symm hr
   exact ⟨g, ⟨S.withAdaptedMetric h.mapsTo_symm g.toRiemannianMetric (S.rate_pos.trans hr) hr1 hs hu,
-    rfl, rfl, rfl, rfl⟩, horth⟩
+    HyperbolicSplitting.withAdaptedMetric_C .., HyperbolicSplitting.withAdaptedMetric_rate ..,
+    HyperbolicSplitting.withAdaptedMetric_stable ..,
+    HyperbolicSplitting.withAdaptedMetric_unstable ..⟩, horth⟩
 
 end TauCeti

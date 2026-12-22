@@ -279,30 +279,19 @@ space over that subset. -/
 theorem continuous_mk_projection :
     Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
       TotalSpace.mk' F v.val.proj (projection F V W hcompl ⟨v.val.proj, v.property⟩ v.val.snd) := by
-  refine continuous_iff_continuousAt.2 fun v₀ ↦ ?_
-  let e := trivializationAt F E v₀.val.proj
-  let U : Set {v : TotalSpace F E // v.proj ∈ Λ} := {v | v.val.proj ∈ e.baseSet}
   have hp : Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj :=
     (FiberBundle.continuous_proj F E).comp continuous_subtypeVal
-  have hU : U ∈ 𝓝 v₀ :=
-    (e.open_baseSet.preimage hp).mem_nhds (mem_baseSet_trivializationAt F E v₀.val.proj)
-  refine ContinuousOn.continuousAt ?_ hU
-  -- Over the base set of `e` the map is `v ↦ e⁻¹ (P^e_x (e v))`.
-  have hP : ContinuousOn (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
-      projectionInCoordinates V W hcompl e ⟨v.val.proj, v.property⟩ (e v.val).2) U :=
-    ((continuousOn_projectionInCoordinates V W hcompl hV hW e).comp
-      (hp.subtype_mk _).continuousOn fun _ hv ↦ hv).clm_apply
-      (continuous_snd.comp_continuousOn (e.continuousOn.comp continuous_subtypeVal.continuousOn
-        fun v hv ↦ e.mem_source.2 hv))
-  rw [continuousOn_iff_continuous_domRestrict] at hP ⊢
-  refine (e.continuous_mk_symmL (𝕜 := ℝ) (hp.comp continuous_subtypeVal) hP
-    fun v ↦ v.property).congr fun v ↦ ?_
-  refine congrArg (TotalSpace.mk' F v.val.val.proj) ?_
-  have hv : v.val.val.proj ∈ e.baseSet := v.property
-  refine (symmL_projectionInCoordinates_apply V W hcompl e
-    (x := ⟨v.val.val.proj, v.val.property⟩) hv (e v.val.val).2).trans (congrArg _ ?_)
-  -- `e⁻¹ (e v) = v` over the base set of `e`.
-  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hv, e.symmL_continuousLinearMapAt hv]
+  refine continuous_iff_continuousAt.2 fun v₀ ↦ ContinuousAt.clm_apply_of_inCoordinates
+    (ϕ := fun v ↦ projection F V W hcompl ⟨v.val.proj, v.property⟩) (v := fun v ↦ v.val.snd) ?_
+    continuous_subtypeVal.continuousAt hp.continuousAt
+  have h := (continuousAt_projectionInCoordinates V W hcompl hV hW _
+    (mem_baseSet_trivializationAt F E v₀.val.proj)).comp
+      (hp.subtype_mk fun v ↦ v.property).continuousAt
+  -- Read in the trivialization at `v₀`, the projection is `projectionInCoordinates`; unfolding
+  -- both sides avoids an expensive definitional check between the two.
+  unfold projectionInCoordinates at h
+  unfold ContinuousLinearMap.inCoordinates
+  exact h
 
 include hcompl hV hW in
 /-- If both complementary families have closed carriers over the indexing subset, the first

@@ -5,29 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ContMDiff.Basic
-public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
 # The differential of an iterate
 
-For a `C^n` map `f` from a manifold to itself, `n ≠ 0`, the differential of `fᵏ⁺¹` at `x` is the
-differential of `fᵏ` at `f x` after that of `f` at `x` (`ContMDiff.mfderiv_iterate_succ_apply`).
+For a differentiable map `f` from a manifold to itself, every iterate `fᵏ` is differentiable
+(`MDifferentiable.iterate`), and the differential of `fᵏ⁺¹` at `x` is the differential of `fᵏ` at
+`f x` after that of `f` at `x` (`MDifferentiable.mfderiv_iterate_succ_apply`).
 -/
 
 public section
 
-open scoped ContDiff Manifold
+open scoped Manifold
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → M}
 
-/-- **The chain rule for iterates.** For a `C^n` map `f`, `n ≠ 0`, the differential of
+/-- Every iterate of a differentiable self-map of a manifold is differentiable. -/
+protected theorem MDifferentiable.iterate (hf : MDifferentiable I I f) (k : ℕ) :
+    MDifferentiable I I f^[k] := by
+  induction k with
+  | zero => exact mdifferentiable_id
+  | succ k ih => rw [Function.iterate_succ]; exact ih.comp hf
+
+/-- **The chain rule for iterates.** For a differentiable map `f`, the differential of
 `fᵏ⁺¹ = fᵏ ∘ f` at `x` is the differential of `fᵏ` at `f x` after that of `f` at `x`. -/
-theorem ContMDiff.mfderiv_iterate_succ_apply {f : M → M} (hf : ContMDiff I I n f) (hn : n ≠ 0)
-    (k : ℕ) (x : M) (v : TangentSpace I x) :
+theorem MDifferentiable.mfderiv_iterate_succ_apply (hf : MDifferentiable I I f) (k : ℕ) (x : M)
+    (v : TangentSpace I x) :
     mfderiv I I f^[k + 1] x v = mfderiv I I f^[k] (f x) (mfderiv I I f x v) := by
   rw [Function.iterate_succ]
-  exact mfderiv_comp_apply x ((hf.iterate k).mdifferentiableAt hn) (hf.mdifferentiableAt hn) v
+  exact mfderiv_comp_apply x (hf.iterate k (f x)) (hf x) v
