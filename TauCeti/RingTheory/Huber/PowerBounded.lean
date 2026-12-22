@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Ring.Submonoid
 public import TauCeti.RingTheory.Huber.Bounded
 public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
@@ -690,6 +691,12 @@ theorem IsPowerBounded.smul {G R : Type*} [Group G] [Semiring R] [TopologicalSpa
     IsPowerBounded (g • a) :=
   ha.map_of_isOpenMap (f := MulSemiringAction.toRingHom G R g)
     (continuous_const_smul g).continuousAt (isOpenMap_smul g)
+
+/-- Continuous ring automorphisms preserve the subring of power-bounded elements. -/
+instance {G A : Type*} [Group G] [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A]
+    [MulSemiringAction G A] [ContinuousConstSMul G A] :
+    IsInvariantSubring G (powerBoundedSubring A) where
+  smul_mem g _ ha := mem_powerBoundedSubring.mpr ((mem_powerBoundedSubring.mp ha).smul g)
 
 /-- The quotient map `R → R ⧸ J` preserves power-boundedness. Only continuity of translations is
 assumed on `R`, so this applies to every commutative topological ring. -/
