@@ -32,7 +32,8 @@ namespace TauCeti
 
 /-- Embed a finitely supported natural family `σ →₀ ℕ` coordinatewise into `σ → ℚ`. -/
 noncomputable def ratEmbed {σ : Type*} : (σ →₀ ℕ) →+ (σ → ℚ) :=
-  Finsupp.coeFnAddHom.comp (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℚ))
+  (FunLike.coeAddMonoidHom (σ →₀ ℚ)).comp
+    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℚ))
 
 @[simp]
 theorem ratEmbed_apply {σ : Type*} (d : σ →₀ ℕ) (i : σ) : ratEmbed d i = (d i : ℚ) :=

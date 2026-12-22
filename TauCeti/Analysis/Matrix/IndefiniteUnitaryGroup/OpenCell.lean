@@ -50,6 +50,7 @@ small ball around `Z`.
 * `TauCeti.Matrix.mem_besselOpenCell_iff_gramDisc_pos`, `TauCeti.Matrix.isOpen_besselOpenCell`,
   `Matrix.openCellNu_pos` and `Matrix.openCellNu_eq_sqrt_gramDisc_div`: the open cell and `ν`
   through the discriminant.
+* `TauCeti.Matrix.conjTranspose_mem_besselOpenCell_iff`: the open cell is stable under `ᴴ`.
 * `Matrix.isBoundedInCell_of_inv_le_gramDisc`: if `ϱ + 1 ≤ M`, the entries of `Z` have norm at
   most `M²` and `g_1(Z) ≥ M⁻¹`, then `Z` is bounded in the cell by every `T ≥ M ^ (8 (ϱ + 1))`.
 * `Matrix.gramDisc_div_two_le_and_isBoundedInCell`: if moreover `M ≥ 2` and
@@ -120,6 +121,11 @@ theorem openCellNu_def (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) :
     openCellNu Z = √(1 - ‖Z⁻¹ (last ϱ) (last ϱ)‖ ^ 2) :=
   (rfl)
 
+/-- The discriminant is invariant under conjugate transposition. -/
+@[simp] theorem gramDisc_conjTranspose [StarRing 𝕜] [NormedStarGroup 𝕜] (N : ℝ)
+    (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) : gramDisc N Zᴴ = gramDisc N Z := by
+  simp only [gramDisc_def, det_conjTranspose, ← conjTranspose_submatrix, norm_star]
+
 end SeminormedCommRing
 
 end Matrix
@@ -146,6 +152,13 @@ def besselOpenCell : Set (Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) :=
 theorem mem_besselOpenCell_iff {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
     Z ∈ besselOpenCell 𝕜 ϱ ↔ IsUnit Z ∧ ‖Z⁻¹ (last ϱ) (last ϱ)‖ < 1 :=
   (Iff.rfl)
+
+/-- The open cell is stable under conjugate transposition. -/
+theorem conjTranspose_mem_besselOpenCell_iff
+    [StarRing 𝕜] [NormedStarGroup 𝕜] {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
+    Zᴴ ∈ besselOpenCell 𝕜 ϱ ↔ Z ∈ besselOpenCell 𝕜 ϱ := by
+  rw [mem_besselOpenCell_iff, mem_besselOpenCell_iff, ← star_eq_conjTranspose, isUnit_star,
+    star_eq_conjTranspose, ← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
 
 end SeminormedCommRing
 
@@ -177,6 +190,19 @@ theorem isOpen_besselOpenCell : IsOpen (besselOpenCell 𝕜 ϱ) := by
     Set.ext fun _ ↦ mem_besselOpenCell_iff_gramDisc_pos
   rw [hcell]
   exact isOpen_Ioi.preimage hg
+
+/-- On the open cell, `det Z * star (det Z) - D * star D ≠ 0`, where `D` is the leading principal
+minor of order `ϱ`: the two products have norms `‖det Z‖²` and `‖D‖²`, and `g_1(Z) > 0`. -/
+theorem det_mul_star_sub_ne_zero_of_mem_besselOpenCell [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
+    {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} (hZ : Z ∈ besselOpenCell 𝕜 ϱ) :
+    Z.det * star Z.det - (Z.submatrix castSucc castSucc).det *
+      star (Z.submatrix castSucc castSucc).det ≠ 0 := by
+  intro h0
+  have h := (mem_besselOpenCell_iff_gramDisc_pos.1 hZ).trans_eq (gramDisc_def 1 Z)
+  have h' := congrArg norm (sub_eq_zero.1 h0)
+  simp only [norm_mul, norm_star] at h'
+  rw [one_pow, one_mul, sq, sq, h', sub_self] at h
+  exact lt_irrefl 0 h
 
 end NormedField
 

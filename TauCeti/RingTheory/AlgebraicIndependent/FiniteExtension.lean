@@ -68,7 +68,7 @@ theorem exists_injective_algHom_of_trdeg_le (hΩ : Algebra.trdeg k A ≤ Algebra
   set P := MvPolynomial (Fin s) k
   have hs : (s : Cardinal) ≤ Algebra.trdeg k Ω := by
     have h := lift_trdeg_le_of_injective g hg
-    simp only [MvPolynomial.trdeg_of_isDomain, mk_fin, lift_natCast, nat_le_lift_iff] at h
+    simp only [MvPolynomial.trdeg_of_isDomain, mk_fin, lift_natCast, natCast_le_lift_iff] at h
     exact h.trans hΩ
   -- Embed `P` into `Ω` by sending the variables to algebraically independent elements.
   obtain ⟨x, hx⟩ := exists_algebraicIndependent_fin hs

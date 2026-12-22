@@ -12,7 +12,8 @@ public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Sum
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -46,9 +47,13 @@ GUE, are of this form.
 * `TauCeti.isDeterminantal_determinantalEnsemble`: for measurable generators `φᵢ`, the point
   measure `∑ᵢ δ_{xᵢ}` of the ensemble is a determinantal point process with kernel `K` with
   respect to `μ`.
+* `TauCeti.exists_isDeterminantal_finiteRankKernel`: the projection kernel of a measurable
+  orthonormal family is the kernel of a determinantal law on point measures.
+* `TauCeti.exists_isDeterminantal_projectionKernel`: the same for `projectionKernel φ J` and a
+  family `IsOrthonormalOn φ J μ`.
 
-The last statement reads factorial count moments as sums over injective choices of labels, by
-`TauCeti.PointMeasure.factorialCountMoment_ofTuple`.
+The proof of `TauCeti.isDeterminantal_determinantalEnsemble` reads factorial count moments as sums
+over injective choices of labels, by `TauCeti.PointMeasure.factorialCountMoment_ofTuple`.
 
 ## References
 
@@ -90,19 +95,18 @@ private theorem lintegral_comp_determinantalEnsemble_eq (hφ : ∀ i, AEMeasurab
   have hea (p : Fin k) : e.symm (a p) = Sum.inl p := by rw [← he, Equiv.symm_apply_apply]
   -- The labelled configuration as the chosen particles and the remaining ones.
   let T := (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin (Fintype.card ι - k) ↦ E
-    ).symm.trans (MeasurableEquiv.piCongrLeft (fun _ ↦ E) e)
+    ).symm.trans (MeasurableEquiv.arrowCongr' e (.refl E))
+  have hT_coe : ⇑T = fun p ↦ Sum.elim p.1 p.2 ∘ e.symm :=
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' e
   have hT : MeasurePreserving T ((Measure.pi fun _ : Fin k ↦ μ).prod
-      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) :=
-    (measurePreserving_piCongrLeft (fun _ ↦ μ) e).comp
-      (measurePreserving_sumPiEquivProdPi_symm fun _ ↦ μ)
+      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) := by
+    rw [hT_coe]
+    exact measurePreserving_sumElim_comp_symm (fun _ ↦ μ) e
   have hTe (y : Fin k → E) (w : Fin (Fintype.card ι - k) → E) :
       T (y, w) = Fin.append y w ∘ (e.symm.trans finSumFinEquiv) := by
     ext i
     obtain ⟨s, rfl⟩ := e.surjective i
-    simp only [T, MeasurableEquiv.coe_trans, Function.comp_apply,
-      MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
-      Equiv.piCongrLeft_apply_apply, Equiv.trans_apply, Equiv.symm_apply_apply]
-    cases s <;> simp
+    cases s <;> simp [hT_coe]
   have hdens_ae : AEMeasurable (fun x ↦ ENNReal.ofReal (determinantalDensity φ x))
       (Measure.pi fun _ : ι ↦ μ) :=
     ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_determinantalDensity hφ)
@@ -209,13 +213,7 @@ theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (
   · have hlt : Fintype.card ι < Fintype.card (Fin k) := by simpa using hk
     have := Function.Embedding.isEmpty_of_card_lt hlt
     -- The kernel matrix of more than `n` points factors through `ι`, so it is singular.
-    have hdet (y : Fin k → E) : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det = 0 := by
-      have hy : (Matrix.of (finiteRankKernel φ)).submatrix y y =
-          Matrix.of fun p q ↦ finiteRankKernel φ (y p) (y q) :=
-        Matrix.ext fun p q ↦ by simp only [submatrix_apply, of_apply]
-      rw [hy, matrix_finiteRankKernel_eq_mul_conjTranspose]
-      exact det_mul_eq_zero_of_card_lt _ _ hlt
-    simp [hdet]
+    simp [det_finiteRankKernel_eq_zero_of_card_lt φ hlt]
 
 section Bochner
 
@@ -320,6 +318,46 @@ theorem isDeterminantal_determinantalEnsemble (hφm : ∀ i, Measurable (φ i))
     rw [← Set.indicator_mul_left (g := fun y ↦ ENNReal.ofReal (RCLike.re
       ((Matrix.of (finiteRankKernel φ)).submatrix y y).det))]
     simp only [Pi.one_apply, one_mul]
+
+/-- **Finite projection processes exist.** For a measurable family `φ` indexed by any finite type
+and orthonormal in `L²(μ)`, some probability measure on point measures is a determinantal point
+process, for the identity, with kernel `finiteRankKernel φ` with respect to `μ`. -/
+theorem exists_isDeterminantal_finiteRankKernel {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {φ : ι → S → 𝕜} (hφm : ∀ i, Measurable (φ i))
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) :
+    ∃ L : Measure (PointMeasure S), IsProbabilityMeasure L ∧
+      IsDeterminantal L id (finiteRankKernel φ) μ := by
+  -- A diagonal integral equal to `1` forces `φ i * star (φ i) = ‖φ i‖²` to be integrable.
+  have hφ (i : ι) : MemLp (φ i) 2 μ := by
+    have hint : Integrable (fun x ↦ φ i x * star (φ i x)) μ :=
+      Integrable.of_integral_ne_zero (by simpa using (horth i i).trans_ne (by simp))
+    rw [memLp_two_iff_integrable_sq_norm (hφm i).aestronglyMeasurable]
+    exact hint.norm.congr (.of_forall fun x ↦ by simp [sq])
+  let e := (Fintype.equivFin ι).symm
+  have hK : finiteRankKernel (φ ∘ e) = finiteRankKernel φ := by
+    funext x y
+    simp only [finiteRankKernel_def, Function.comp_apply]
+    exact e.sum_comp fun i ↦ φ i x * star (φ i y)
+  have h := isDeterminantal_determinantalEnsemble (φ := φ ∘ e) (fun i ↦ hφm (e i))
+    (fun i ↦ hφ (e i)) fun i j ↦ by
+      simpa only [Function.comp_apply, e.injective.eq_iff] using horth (e i) (e j)
+  rw [hK] at h
+  -- The witness is the law of `∑ᵢ δ_{xᵢ}` under the labelled determinantal ensemble.
+  exact ⟨_, h.map.isProbabilityMeasure, h.map⟩
+
+/-- **Finite projection processes exist** (Hough–Krishnapur–Peres–Virág, Lemma 4.5.1): for `φ k`,
+`k ∈ J`, orthonormal in `L²(μ)`, some probability measure on point measures is a determinantal
+point process, for the identity, with kernel `projectionKernel φ J` with respect to `μ`. -/
+theorem exists_isDeterminantal_projectionKernel {ι : Type*} [DecidableEq ι] {φ : ι → S → 𝕜}
+    {J : Finset ι} (hφ : IsOrthonormalOn φ J μ) :
+    ∃ L : Measure (PointMeasure S), IsProbabilityMeasure L ∧
+      IsDeterminantal L id (projectionKernel φ J) μ := by
+  obtain ⟨hφm, -, horth⟩ := isOrthonormalOn_iff.1 hφ
+  rw [projectionKernel_eq_finiteRankKernel]
+  -- `IsOrthonormalOn` pairs `conj (φ j) * φ i`; the finite rank form pairs `φ i * star (φ j)`.
+  exact exists_isDeterminantal_finiteRankKernel (fun k : J ↦ hφm k k.property) fun i j ↦ by
+    simpa only [mul_comm, RCLike.star_def, Subtype.ext_iff, @eq_comm _ (j : ι) i] using
+      horth j j.property i i.property
 
 end PointProcess
 

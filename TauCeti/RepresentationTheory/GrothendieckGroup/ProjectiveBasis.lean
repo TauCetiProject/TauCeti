@@ -304,7 +304,8 @@ theorem indecomposableProjectiveClassBasis_repr_apply
   refine (indecomposableProjectiveClassBasis P hind hnoniso hexh).repr_apply_eq
     (fun x i ↦ indecomposableCoordinate R ↥(P i).obj x) (fun x y ↦ funext fun i ↦ map_add _ x y)
     (fun c x ↦ funext fun i ↦ map_zsmul _ c x) (fun j ↦ funext fun k ↦ ?_) x i
-  rw [indecomposableProjectiveClassBasis_apply, Finsupp.single_apply, indecomposableCoordinate_of]
+  rw [indecomposableProjectiveClassBasis_apply, Finsupp.single_apply, indecomposableCoordinate_of,
+    eq_comm (a := k)]
   exact_mod_cast indecomposableMultiplicity_eq_ite (P := fun i ↦ ↥(P i).obj) hind hnoniso k j
 
 end Family

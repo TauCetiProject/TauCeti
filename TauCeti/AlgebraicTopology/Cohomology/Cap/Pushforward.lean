@@ -275,7 +275,7 @@ the left unitor `K ⊗ A ≅ A` and followed by the push-forward along `p₀`. O
 def pushforwardCapChainMap (φ : (P.singularChainComplex (ModuleCat.of K K)).X n ⟶ ModuleCat.of K K)
     (hφ : (P.singularChainComplex (ModuleCat.of K K)).d (n + 1) n ≫ φ = 0) :
     P.singularChainComplex A ⟶
-      ((TopCat.toSSet.obj Y).chainComplex A).extend (embeddingDownNatAdd n) :=
+      ((TopCat.toSSet.obj Y).chainComplex A).extend (embeddingDownAdd n) :=
   TauCeti.ChainComplex.capChainMap K (P.alexanderWhitneyDiagonal (λ_ A).inv)
     ((TopCat.toSSet.obj P.fst).chainComplexPairing (λ_ A).hom ≫
       SSet.chainComplexMap (TopCat.toSSet.map p₀) A) n φ hφ
@@ -304,7 +304,7 @@ theorem pushforwardCapChainMap_naturality {P' : TopPair.{w}} {Y' : TopCat.{w}} (
       P'.pushforwardCapChainMap p₀' A n ((singularChainComplexMap f (ModuleCat.of K K)).f n ≫ φ)
           (by rw [← (singularChainComplexMap f (ModuleCat.of K K)).comm_assoc, hφ,
             Limits.comp_zero]) ≫
-        extendMap (SSet.chainComplexMap (TopCat.toSSet.map g) A) (embeddingDownNatAdd n) := by
+        extendMap (SSet.chainComplexMap (TopCat.toSSet.map g) A) (embeddingDownAdd n) := by
   -- Pushing forward along `p₀'` and then `g` is pushing forward along `f` and then `p₀`.
   have hg : SSet.chainComplexMap (TopCat.toSSet.map p₀') A ≫
       SSet.chainComplexMap (TopCat.toSSet.map g) A =
@@ -325,8 +325,8 @@ theorem homologyMap_pushforwardCapChainMap_comp_extendHomologyIso_hom (p m : ℕ
     homologyMap (P.pushforwardCapChainMap p₀ A n
           ((P.singularCochainComplex (ModuleCat.of K K) K (ModuleCat.of K K)).iCycles n φ)
           (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ)) m ≫
-        (((TopCat.toSSet.obj Y).chainComplex A).extendHomologyIso (embeddingDownNatAdd n)
-          ((embeddingDownNatAdd_f n p).trans (by omega))).hom =
+        (((TopCat.toSSet.obj Y).chainComplex A).extendHomologyIso (embeddingDownAdd n)
+          ((embeddingDownAdd_f n p).trans (by omega))).hom =
       ((-1 : ℤ) ^ (n * p)) • P.pushforwardCap p₀ A n p m h
         ((P.singularCochainComplex (ModuleCat.of K K) K (ModuleCat.of K K)).homologyπ n φ) := by
   -- The cocycle is an element of the module of cochains, so the general statement is applied up

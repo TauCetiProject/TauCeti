@@ -24,6 +24,8 @@ point, a chart `e` of the `C^m` maximal atlas in which `D` is constant. That is,
 `I ∘ e` carries the fibre of `D` at every point of the domain onto one fixed `k`-dimensional
 subspace `W` of the model space. The slices of `I ∘ e` in the direction of `W` are therefore
 integral manifolds of `D`, and these are the plaques from which the leaves of `D` are built.
+The statement is local: it only needs `D` to be involutive on a neighbourhood of the point, and the
+chart can then be chosen inside that neighbourhood.
 
 The manifold is `C^n` with `m + 1 ≤ n`, because reading a vector field in a chart loses one
 derivative of the chart's regularity. This covers a `C¹` distribution on a `C²` manifold, the lowest
@@ -41,7 +43,10 @@ transverse to the vertical factor at the base point, so
 
 ## Main results
 
-* `TauCeti.IsInvolutiveDistribution.exists_flatChart`: the local Frobenius theorem.
+* `TauCeti.IsInvolutiveDistributionOn.exists_flatChart`: the local Frobenius theorem, for a
+  distribution involutive near the point.
+* `TauCeti.IsInvolutiveDistribution.exists_flatChart`: the local Frobenius theorem for an
+  involutive distribution.
 * `TauCeti.IsInvolutiveDistribution.exists_flatChart_extend`: flat extended coordinates with
   open source and injective differential.
 * `TauCeti.IsInvolutiveDistribution.exists_flatChart_eventually_sub_mem`: a horizontal
@@ -149,12 +154,13 @@ private theorem exists_mem_maximalAtlas_eventuallyEq {P : Type*} [NormedAddCommG
       hΘ] using h
 
 /-- The local Frobenius theorem in the coordinates of a partial diffeomorphism `Ψ` to a product, in
-which the involutive distribution `D` is transverse to the vertical factor at `x`. -/
+which the distribution `D`, involutive on the source of `Ψ`, is transverse to the vertical factor
+at `x`. -/
 private theorem exists_flat_coordinates {F₁ F₂ : Type u} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
     [FiniteDimensional ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
     [IsManifold I 1 M] [CompleteSpace E] {m : ℕ∞} {n : ℕ∞ω} (hmn : (m : ℕ∞ω) + 1 + 1 ≤ n)
     [IsManifold I n M] (Ψ : PartialDiffeomorph I 𝓘(ℝ, F₁ × F₂) M (F₁ × F₂) n)
-    {D : Π x : M, Submodule ℝ (TangentSpace I x)} (hinv : IsInvolutiveDistribution I D)
+    {D : Π x : M, Submodule ℝ (TangentSpace I x)} (hinv : IsInvolutiveDistributionOn I D Ψ.source)
     (hD : IsContMDiffDistribution I ((m : ℕ∞ω) + 1) (finrank ℝ F₁) D) {x : M} (hx : x ∈ Ψ.source)
     (hbase : Disjoint ((D x).map (mfderiv I 𝓘(ℝ, F₁ × F₂) Ψ x).toLinearMap)
       (LinearMap.ker (LinearMap.fst ℝ F₁ F₂))) :
@@ -188,23 +194,49 @@ private theorem exists_flat_coordinates {F₁ F₂ : Type u} [NormedAddCommGroup
   obtain ⟨φ, hsrc, hfix, hφ, hφ', hmap⟩ :=
     IsDistributionFrameOn.exists_openPartialHomeomorph_map_fderiv_eq_ker_snd (D := DP) hV
       (hX.comap_mfderivWithin Φ hmn)
-      ((Φ.isInvolutiveDistributionOn_comap_mfderivWithin
-        (hinv.isInvolutiveDistributionOn _) h2n').mono inter_subset_left) ha₀ (hDP x hx ▸ hbase)
+      ((Φ.isInvolutiveDistributionOn_comap_mfderivWithin hinv h2n').mono inter_subset_left) ha₀
+      (hDP x hx ▸ hbase)
   exact ⟨φ, hsrc, hfix, hφ, hφ', fun y hy hyφ ↦ by rw [hDP y hy]; exact hmap _ hyφ⟩
 
-/-- **The local Frobenius theorem.** An involutive `C^m` distribution `D` of rank `k`, for `1 ≤ m`,
-on a `C^n` manifold with `m + 1 ≤ n`, modelled on a finite-dimensional real space, is constant in a
-suitable chart around any interior point `x`: there are a chart `e` of the `C^m` maximal atlas whose
-domain contains `x` and a `k`-dimensional subspace `W` of the model space such that the differential
-of `I ∘ e` carries `D y` onto `W` at every point `y` of the domain of `e`. On a boundaryless
-manifold `BoundarylessManifold.isInteriorPoint` gives the interior hypothesis at every point. -/
-theorem IsInvolutiveDistribution.exists_flatChart [FiniteDimensional ℝ E] [IsManifold I 1 M]
+/-- If near `y` the coordinates `e` read as `A ∘ φ ∘ Ψ`, where the linear equivalence `A` maps the
+horizontal factor of `W × T` onto `W` and the differential of `φ ∘ Ψ` carries a subspace `S` onto
+the horizontal factor, then the differential of `e` carries `S` onto `W`. -/
+private theorem map_mfderiv_eq_of_eventuallyEq {W T : Submodule ℝ E} (A : (W × T) ≃L[ℝ] E)
+    (hAW : (LinearMap.ker (LinearMap.snd ℝ W T)).map (A : W × T →ₗ[ℝ] E) = W) {m n : ℕ∞ω}
+    (hn0 : n ≠ 0) {Ψ : PartialDiffeomorph I 𝓘(ℝ, W × T) M (W × T) n}
+    {φ : OpenPartialHomeomorph (W × T) (W × T)} {e : M → E} {y : M} (hyΨ : y ∈ Ψ.source)
+    (hyφ : Ψ y ∈ φ.source) (hφ : ContDiffOn ℝ (m + 1) φ φ.source)
+    (hev : e =ᶠ[𝓝 y] fun y' ↦ A (φ (Ψ y'))) {S : Submodule ℝ (TangentSpace I y)}
+    (hL : (S.map (mfderiv I 𝓘(ℝ, W × T) Ψ y).toLinearMap).map
+      (fderiv ℝ φ (Ψ y) : W × T →ₗ[ℝ] W × T) = LinearMap.ker (LinearMap.snd ℝ W T)) :
+    S.map (mfderiv I 𝓘(ℝ, E) e y).toLinearMap = W := by
+  have hφd : DifferentiableAt ℝ φ (Ψ y) :=
+    (hφ.contDiffAt (φ.open_source.mem_nhds hyφ)).differentiableAt (by simp)
+  -- The differential of `e = A ∘ φ ∘ Ψ` near `y`, by the chain rule.
+  have hderiv : mfderiv I 𝓘(ℝ, E) e y =
+      (A : W × T →L[ℝ] E).comp ((fderiv ℝ φ (Ψ y)).comp (mfderiv I 𝓘(ℝ, W × T) Ψ y)) := by
+    rw [hev.mfderiv_eq]
+    have hΨd : MDifferentiableAt I 𝓘(ℝ, W × T) Ψ y := Ψ.mdifferentiableAt hn0 hyΨ
+    exact ((A : W × T →L[ℝ] E).hasFDerivAt.comp _ hφd.hasFDerivAt).hasMFDerivAt.comp y
+      hΨd.hasMFDerivAt |>.mfderiv
+  rw [hderiv]
+  exact (Submodule.map_comp _ _ S).trans ((congrArg _ (Submodule.map_comp _ _ S)).trans
+    ((congrArg _ hL).trans hAW))
+
+/-- **The local Frobenius theorem.** A `C^m` distribution `D` of rank `k`, for `1 ≤ m`, on a `C^n`
+manifold with `m + 1 ≤ n`, modelled on a finite-dimensional real space, which is involutive on a
+neighbourhood `s` of an interior point `x`, is constant in a suitable chart around `x`: there are a
+chart `e` of the `C^m` maximal atlas whose domain contains `x` and lies in `s`, and a
+`k`-dimensional subspace `W` of the model space, such that the differential of `I ∘ e` carries
+`D y` onto `W` at every point `y` of the domain of `e`. On a boundaryless manifold
+`BoundarylessManifold.isInteriorPoint` gives the interior hypothesis at every point. -/
+theorem IsInvolutiveDistributionOn.exists_flatChart [FiniteDimensional ℝ E] [IsManifold I 1 M]
     {m : ℕ∞} (hm : 1 ≤ m) {n : ℕ∞ω} (hmn : (m : ℕ∞ω) + 1 ≤ n)
-    [IsManifold I n M] {k : ℕ} {D : Π x : M, Submodule ℝ (TangentSpace I x)}
-    (hinv : IsInvolutiveDistribution I D) (hD : IsContMDiffDistribution I m k D) {x : M}
-    (hx : I.IsInteriorPoint x) :
+    [IsManifold I n M] {k : ℕ} {D : Π x : M, Submodule ℝ (TangentSpace I x)} {s : Set M}
+    (hinv : IsInvolutiveDistributionOn I D s) (hD : IsContMDiffDistribution I m k D) {x : M}
+    (hs : s ∈ 𝓝 x) (hx : I.IsInteriorPoint x) :
     ∃ (e : OpenPartialHomeomorph M H) (W : Submodule ℝ E),
-      e ∈ IsManifold.maximalAtlas I m M ∧ x ∈ e.source ∧ finrank ℝ W = k ∧
+      e ∈ IsManifold.maximalAtlas I m M ∧ x ∈ e.source ∧ e.source ⊆ s ∧ finrank ℝ W = k ∧
         ∀ y ∈ e.source, (D y).map (mfderiv I 𝓘(ℝ, E) (I ∘ e) y).toLinearMap = W := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   obtain ⟨m', rfl⟩ : ∃ m' : ℕ∞, m = m' + 1 := ⟨m - 1, (tsub_add_cancel_of_le hm).symm⟩
@@ -223,41 +255,55 @@ theorem IsInvolutiveDistribution.exists_flatChart [FiniteDimensional ℝ E] [IsM
       (isInvertible_mfderiv_extChartAt (mem_extChartAt_source x)).injective _).finrank_eq.symm
   subst hfinrank
   let A : (W × T) ≃L[ℝ] E := (Submodule.prodEquivOfIsCompl W T hT).toContinuousLinearEquiv
-  let Ψ : PartialDiffeomorph I 𝓘(ℝ, W × T) M (W × T) n := splitChart A x
+  -- The split chart at `x`, restricted to the interior of `s`.
+  let Ψ : PartialDiffeomorph I 𝓘(ℝ, W × T) M (W × T) n :=
+    (splitChart A x).restrOpen (interior s) isOpen_interior
+  have hΨ : ⇑Ψ = splitChart A x := PartialDiffeomorph.coe_restrOpen _ isOpen_interior
+  have hΨs : Ψ.source ⊆ s := by
+    rw [PartialDiffeomorph.restrOpen_source]
+    exact inter_subset_right.trans interior_subset
   have hxΨ : x ∈ Ψ.source := by
-    rwa [show Ψ.source = _ from splitChart_source A x, mem_extChartPartialDiffeomorph_source]
+    rw [PartialDiffeomorph.restrOpen_source, splitChart_source A x]
+    exact ⟨(mem_extChartPartialDiffeomorph_source I n x).2 hx, mem_interior_iff_mem_nhds.2 hs⟩
   -- At the base point `D` is horizontal, so transverse to the vertical factor.
   have hbase : (D x).map (mfderiv I 𝓘(ℝ, W × T) Ψ x).toLinearMap =
-      LinearMap.ker (LinearMap.snd ℝ W T) :=
-    map_mfderiv_splitChart_eq_ker_snd hT hW
+      LinearMap.ker (LinearMap.snd ℝ W T) := by
+    rw [hΨ]
+    exact map_mfderiv_splitChart_eq_ker_snd hT hW
   have hdisj : Disjoint (LinearMap.ker (LinearMap.snd ℝ W T))
       (LinearMap.ker (LinearMap.fst ℝ W T)) := by
-    rw [← LinearMap.range_inl, ← LinearMap.range_inr]
-    exact LinearMap.isCompl_range_inl_inr.disjoint
+    exact Submodule.disjoint_fst_snd ℝ W T
   obtain ⟨φ, hsrc, hfix, hφ, hφ', hmap⟩ :=
-    exists_flat_coordinates hmn Ψ hinv hD hxΨ (hbase ▸ hdisj)
+    exists_flat_coordinates hmn Ψ (hinv.mono hΨs) hD hxΨ (hbase ▸ hdisj)
   have hint : A (Ψ x) ∈ interior (range I) := by
     have h : extChartAt I x x ∈ interior (range I) := hx
-    rw [show (Ψ : M → W × T) = A.symm ∘ extChartAt I x from splitChart_coe A x]
+    rw [show (Ψ : M → W × T) = A.symm ∘ extChartAt I x from hΨ.trans (splitChart_coe A x)]
     simpa only [Function.comp_apply, A.apply_symm_apply] using h
   obtain ⟨e, heA, hxe, he⟩ := exists_mem_maximalAtlas_eventuallyEq A (le_self_add.trans hmn) Ψ hxΨ
     hsrc hfix hφ hφ' hint
-  refine ⟨e, W, heA, hxe, rfl, fun y hy ↦ ?_⟩
+  refine ⟨e, W, heA, hxe, fun y hy ↦ hΨs (he y hy).1, rfl, fun y hy ↦ ?_⟩
   obtain ⟨hyΨ, hyφ, hev⟩ := he y hy
-  have hL := hmap y hyΨ hyφ
-  have hφd : DifferentiableAt ℝ φ (Ψ y) :=
-    (hφ.contDiffAt (φ.open_source.mem_nhds hyφ)).differentiableAt (by simp)
-  -- The differential of `I ∘ e = A ∘ φ ∘ Ψ` near `y`, by the chain rule.
-  have hderiv : mfderiv I 𝓘(ℝ, E) (I ∘ e) y =
-      (A : W × T →L[ℝ] E).comp ((fderiv ℝ φ (Ψ y)).comp (mfderiv I 𝓘(ℝ, W × T) Ψ y)) := by
-    rw [hev.mfderiv_eq]
-    have hΨd : MDifferentiableAt I 𝓘(ℝ, W × T) Ψ y := Ψ.mdifferentiableAt hn0 hyΨ
-    exact ((A : W × T →L[ℝ] E).hasFDerivAt.comp _ hφd.hasFDerivAt).hasMFDerivAt.comp y
-      hΨd.hasMFDerivAt |>.mfderiv
-  rw [hderiv]
-  exact (Submodule.map_comp _ _ (D y)).trans ((congrArg _ (Submodule.map_comp _ _ (D y))).trans
-    ((congrArg _ hL).trans (Submodule.map_ker_snd_prodEquivOfIsCompl W T hT)))
+  exact map_mfderiv_eq_of_eventuallyEq A (Submodule.map_ker_snd_prodEquivOfIsCompl W T hT) hn0 hyΨ
+    hyφ hφ hev (hmap y hyΨ hyφ)
 
+
+/-- **The local Frobenius theorem** for a distribution involutive on the whole manifold: an
+involutive `C^m` distribution `D` of rank `k`, for `1 ≤ m`, on a `C^n` manifold with `m + 1 ≤ n`,
+modelled on a finite-dimensional real space, is constant in a suitable chart around any interior
+point `x`: there are a chart `e` of the `C^m` maximal atlas whose domain contains `x` and a
+`k`-dimensional subspace `W` of the model space such that the differential of `I ∘ e` carries
+`D y` onto `W` at every point `y` of the domain of `e`. -/
+theorem IsInvolutiveDistribution.exists_flatChart [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    {m : ℕ∞} (hm : 1 ≤ m) {n : ℕ∞ω} (hmn : (m : ℕ∞ω) + 1 ≤ n)
+    [IsManifold I n M] {k : ℕ} {D : Π x : M, Submodule ℝ (TangentSpace I x)}
+    (hinv : IsInvolutiveDistribution I D) (hD : IsContMDiffDistribution I m k D) {x : M}
+    (hx : I.IsInteriorPoint x) :
+    ∃ (e : OpenPartialHomeomorph M H) (W : Submodule ℝ E),
+      e ∈ IsManifold.maximalAtlas I m M ∧ x ∈ e.source ∧ finrank ℝ W = k ∧
+        ∀ y ∈ e.source, (D y).map (mfderiv I 𝓘(ℝ, E) (I ∘ e) y).toLinearMap = W := by
+  obtain ⟨e, W, he, hxe, -, hW, hflat⟩ :=
+    (hinv.isInvolutiveDistributionOn univ).exists_flatChart hm hmn hD univ_mem hx
+  exact ⟨e, W, he, hxe, hW, hflat⟩
 
 /-- An involutive `C^m` distribution admits extended flat coordinates near each interior point,
 for `1 ≤ m` and ambient regularity `n ≥ m + 1`. The coordinate source is open, its differential

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.Algebra.Polynomial.Eval.Infinity
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.Algebra.Polynomial.RealClosed.Quadratic
 
 /-! # Polynomial intermediate values over an abstract real closed field

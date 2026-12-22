@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 `RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe` computes Mathlib's
 `Ideal.primeSpectrumOrderIsoZeroLocusOfSurj` as contraction.
 `Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe` specializes this rule to quotients.
+`Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus` characterizes when the extension of an ideal
+along a ring map is the unit ideal in terms of contracted primes.
 -/
 
 public section
@@ -35,3 +37,13 @@ theorem Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe {R : Type*} [Comm
       r.comap (Ideal.Quotient.mk I) := by
   simp only [Ideal.primeSpectrumQuotientOrderIsoZeroLocus.eq_1,
     RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe]
+
+/-- The image of an ideal `I` along a ring map `f` is the unit ideal iff no prime of the target
+pulls back into the zero locus of `I`. -/
+theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRing A]
+    [CommRing B] (f : A →+* B) (I : Ideal A) :
+    I.map f = ⊤ ↔ ∀ q : PrimeSpectrum B,
+      PrimeSpectrum.comap f q ∉ PrimeSpectrum.zeroLocus (I : Set A) := by
+  rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
+    ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
+  rfl
