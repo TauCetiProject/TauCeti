@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
+import TauCeti.LinearAlgebra.RootSystem.CorootKer
 import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
@@ -22,9 +23,13 @@ Neither irreducibility nor semisimplicity is assumed, so this applies to the roo
 reductive group such as `GL_n`. The conditions at the positive roots of one simple factor only
 involve that factor, so this is the alcove cut out one simple factor at a time. The definitions
 `RootPairing.fundamentalAlcove` and `RootPairing.Base.levelAlcove` instead bound the coroot of a
-single highest root, which describes the alcove only for an irreducible root pairing. There the
-three agree (`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`,
-`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_coprime`,
+single highest root, which describes the alcove only for an irreducible root pairing. For an
+irreducible root pairing, a dominant integral weight `λ` lies in `C_ℓ` exactly when `λ + ρ` lies in
+the fundamental alcove of the level-`ℓ` pairing
+(`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`). It follows that
+`C_ℓ` is `RootPairing.Base.levelAlcove` when every `d_β` is prime to `ℓ` and the lacing number does
+not divide `ℓ`, and when every `d_β` divides `ℓ` and `d_θ` is the lacing number for the highest
+root `θ` (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_coprime`,
 `RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_dvd`).
 
 Write `X^W` for the weights killed by every coroot (`RootPairing.corootKer`), which vanish exactly
@@ -41,6 +46,7 @@ exactly when `X` contains no nonzero weight killed by every coroot.
 
 * `RootPairing.Base.rootLevelAlcove_add_corootKer`: `C_ℓ + X^W = C_ℓ`.
 * `RootPairing.Base.finite_image_mkQ_rootLevelAlcove`: **`C_ℓ / X^W` is finite.**
+* `RootPairing.Base.finite_rootLevelAlcove_inter`: `C_ℓ ∩ X` is finite when `X ∩ X^W = 0`.
 * `RootPairing.Base.finite_rootLevelAlcove_inter_iff`: **a nonempty `C_ℓ ∩ X` is finite exactly
   when `X ∩ X^W = 0`.**
 * `RootPairing.Base.zero_mem_rootLevelAlcove_iff`, `RootPairing.Base.nonempty_rootLevelAlcove_iff`:
@@ -58,19 +64,6 @@ public section
 open TauCeti
 
 namespace RootPairing
-
-/-- `ℓ_β` is constant on the orbits of the Weyl group. -/
-theorem IsSymmetrizer.rootLevel_weylGroupToPerm {ι R M N : Type*} [CommRing R] [CharZero R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (w : P.weylGroup) (j : ι) :
-    rootLevel d ℓ (P.weylGroupToPerm w j) = rootLevel d ℓ j := by
-  obtain ⟨w, hw⟩ := w
-  induction hw using weylGroup.induction generalizing j with
-  | mem i => exact hd.rootLevel_reflectionPerm ℓ i j
-  | one => rw [show (⟨1, _⟩ : P.weylGroup) = 1 from rfl, map_one, Equiv.Perm.one_apply]
-  | mul u v hu hv ihu ihv =>
-    rw [show (⟨u * v, _⟩ : P.weylGroup) = ⟨u, hu⟩ * ⟨v, hv⟩ from rfl, map_mul,
-      Equiv.Perm.mul_apply, ihu, ihv]
 
 namespace Base
 
@@ -91,28 +84,31 @@ section Preorder
 variable [Preorder R]
 
 /-- Membership in the level-`ℓ` alcove, unfolded. -/
+@[simp]
 theorem mem_rootLevelAlcove_iff :
     x ∈ b.rootLevelAlcove d ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       ∀ j, b.IsPos j → P.coroot' j (x + weylVector P b) < rootLevel d ℓ j :=
   Iff.rfl
 
+/-- Membership in the alcove depends only on the values of the coroots. -/
+private theorem mem_rootLevelAlcove_iff_of_forall_coroot'_eq (x y : M)
+    (h : ∀ j, P.coroot' j x = P.coroot' j y) :
+    x ∈ b.rootLevelAlcove d ℓ ↔ y ∈ b.rootLevelAlcove d ℓ := by
+  simp only [mem_rootLevelAlcove_iff, map_add, h]
+
 /-- **The alcove is stable under translation by `X^W`**: a weight `z` killed by every coroot
 changes none of the pairings that define `C_ℓ`. -/
 theorem add_mem_rootLevelAlcove_iff (hz : z ∈ P.corootKer) :
-    x + z ∈ b.rootLevelAlcove d ℓ ↔ x ∈ b.rootLevelAlcove d ℓ := by
-  have h (j : ι) : P.coroot' j (x + z) = P.coroot' j x := by
-    rw [map_add, mem_corootKer.mp hz j, add_zero]
-  simp only [mem_rootLevelAlcove_iff, map_add _ _ (weylVector P b), h]
+    x + z ∈ b.rootLevelAlcove d ℓ ↔ x ∈ b.rootLevelAlcove d ℓ :=
+  add_mem_iff_of_mem_corootKer mem_rootLevelAlcove_iff_of_forall_coroot'_eq hz
 
 open Pointwise in
 /-- **`C_ℓ + X^W = C_ℓ`**: the alcove is a union of cosets of the weights killed by every
 coroot. -/
+@[simp]
 theorem rootLevelAlcove_add_corootKer :
-    b.rootLevelAlcove d ℓ + (P.corootKer : Set M) = b.rootLevelAlcove d ℓ := by
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩⟩
-  rintro ⟨y, hy, z, hz, rfl⟩
-  exact (add_mem_rootLevelAlcove_iff hz).mpr hy
+    b.rootLevelAlcove d ℓ + (P.corootKer : Set M) = b.rootLevelAlcove d ℓ :=
+  add_corootKer_eq_of_forall_mem_iff mem_rootLevelAlcove_iff_of_forall_coroot'_eq
 
 end Preorder
 
@@ -132,21 +128,20 @@ simple coroots, and the value of the coroot of a simple root `α` is a natural n
 `ℓ_α`. -/
 theorem finite_image_mkQ_rootLevelAlcove :
     (P.corootKer.mkQ '' b.rootLevelAlcove d ℓ).Finite := by
-  -- `L` records the values of the simple coroots; its kernel is `X^W`.
-  let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
-  have hL : P.corootKer = LinearMap.ker L := by
-    rw [← b.iInf_ker_coroot'_support_eq_corootKer]
-    ext x
-    simp [L, funext_iff]
-  refine Set.Finite.of_finite_image (f := P.corootKer.liftQ L hL.le) ?_
-    (LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hL.ge)).injOn
-  refine (Set.Finite.pi' fun i : b.support ↦
-    (Set.finite_Iio (rootLevel d ℓ i)).image ((↑) : ℕ → R)).subset ?_
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩ i
-  obtain ⟨n, hn⟩ := hx.1 i i.property
-  have hlt := coroot'_lt_of_mem_rootLevelAlcove hx i.property
+  refine b.finite_image_mkQ_corootKer (rootLevel d ℓ) fun x hx i hi ↦ ?_
+  obtain ⟨n, hn⟩ := hx.1 i hi
+  have hlt := coroot'_lt_of_mem_rootLevelAlcove hx hi
   rw [hn] at hlt
-  exact ⟨n, by exact_mod_cast hlt, by simp [L, hn]⟩
+  exact ⟨n, by exact_mod_cast hlt, hn⟩
+
+/-- **The alcove is finite in a lattice without central weights**: `C_ℓ ∩ X` is finite if the
+lattice `X` contains no nonzero weight killed by every coroot. -/
+theorem finite_rootLevelAlcove_inter (X : AddSubgroup M)
+    (h : ∀ z ∈ X, z ∈ P.corootKer → z = 0) : (b.rootLevelAlcove d ℓ ∩ X).Finite := by
+  refine Set.Finite.of_finite_image
+    (finite_image_mkQ_rootLevelAlcove.subset (Set.image_mono Set.inter_subset_left)) ?_
+  rintro x ⟨-, hx⟩ y ⟨-, hy⟩ hxy
+  exact sub_eq_zero.mp (h _ (sub_mem hx hy) ((Submodule.Quotient.eq _).mp hxy))
 
 /-- **When a nonempty alcove is finite**: for a lattice `X` of weights such that `C_ℓ` contains a
 weight of `X`, the set `C_ℓ ∩ X` is finite exactly when `X` contains no nonzero weight killed by
@@ -156,21 +151,17 @@ alcove is empty. -/
 theorem finite_rootLevelAlcove_inter_iff (X : AddSubgroup M)
     (hne : (b.rootLevelAlcove d ℓ ∩ X).Nonempty) :
     (b.rootLevelAlcove d ℓ ∩ X).Finite ↔ ∀ z ∈ X, z ∈ P.corootKer → z = 0 := by
-  refine ⟨fun hfin z hzX hz ↦ ?_, fun h ↦ ?_⟩
-  · -- `x + n z` lies in `C_ℓ ∩ X` for every natural number `n`.
-    obtain ⟨x, hx, hxX⟩ := hne
-    by_contra hz0
-    refine Set.infinite_range_of_injective (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
-      (hfin.subset ?_)
-    · have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-      have h : (m : R) • z = (n : R) • z := by simpa [Nat.cast_smul_eq_nsmul] using hmn
-      exact Nat.cast_injective (smul_left_injective R hz0 h)
-    · rintro _ ⟨n, rfl⟩
-      exact ⟨(add_mem_rootLevelAlcove_iff (nsmul_mem hz n)).mpr hx, add_mem hxX (nsmul_mem hzX n)⟩
-  · refine Set.Finite.of_finite_image
-      (finite_image_mkQ_rootLevelAlcove.subset (Set.image_mono Set.inter_subset_left)) ?_
-    rintro x ⟨-, hx⟩ y ⟨-, hy⟩ hxy
-    exact sub_eq_zero.mp (h _ (sub_mem hx hy) ((Submodule.Quotient.eq _).mp hxy))
+  refine ⟨fun hfin z hzX hz ↦ ?_, finite_rootLevelAlcove_inter X⟩
+  -- `x + n z` lies in `C_ℓ ∩ X` for every natural number `n`.
+  obtain ⟨x, hx, hxX⟩ := hne
+  by_contra hz0
+  refine Set.infinite_range_of_injective (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
+    (hfin.subset ?_)
+  · have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+    have h : (m : R) • z = (n : R) • z := by simpa [Nat.cast_smul_eq_nsmul] using hmn
+    exact Nat.cast_injective (smul_left_injective R hz0 h)
+  · rintro _ ⟨n, rfl⟩
+    exact ⟨(add_mem_rootLevelAlcove_iff (nsmul_mem hz n)).mpr hx, add_mem hxX (nsmul_mem hzX n)⟩
 
 /-- **`0` lies in the alcove exactly when the height of `β^∨` is less than `ℓ_β`** for every
 positive root `β`. -/
@@ -231,10 +222,7 @@ theorem mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove [Finite ι]
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_rootLevelAlcove_iff, P.mem_fundamentalAlcove_levelPairing_iff hd ℓ b]
   refine and_congr_right fun hx ↦ forall₂_congr fun j hj ↦ (and_iff_right ?_).symm
-  refine coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b
-    ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)) ((mem_posRoots P b j).mpr hj)
-  obtain ⟨n, hn⟩ := hx i hi
-  exact hn ▸ n.cast_nonneg
+  exact coroot'_add_weylVector_pos_of_integral hx hj
 
 variable [Fintype ι]
 

@@ -53,33 +53,6 @@ private theorem coroot'_integralWeight_add_weylVector (p : DiagonalRootIndex.{u}
   push_cast
   ring
 
-/-- An integral weight takes natural number values on the simple coroots exactly when it is
-decreasing. -/
-private theorem forall_exists_coroot'_integralWeight_eq_natCast_iff (x : Fin (n + 1) → ℤ) :
-    (∀ i ∈ (rationalRootBase.{u} n).support, ∃ m : ℕ,
-      (rationalRootPairing.{u} n).coroot' i (integralWeight x) = m) ↔ Antitone x := by
-  have hx (p : DiagonalRootIndex.{u} (n + 1)) :
-      (∃ m : ℕ, (rationalRootPairing.{u} n).coroot' p (integralWeight x) = m) ↔
-        x p.val.2.down ≤ x p.val.1.down := by
-    rw [coroot'_integralWeight]
-    refine ⟨fun ⟨m, hm⟩ ↦ ?_, fun h ↦ ⟨(x p.val.1.down - x p.val.2.down).toNat, ?_⟩⟩
-    · have : x p.val.1.down - x p.val.2.down = m := by exact_mod_cast hm
-      omega
-    · exact_mod_cast (Int.toNat_of_nonneg (sub_nonneg.mpr h)).symm
-  simp only [hx]
-  rw [Fin.antitone_iff_succ_le]
-  refine ⟨fun h k ↦ ?_, fun h i hi ↦ ?_⟩
-  · simpa using h _ ((rationalSupportEquiv.{u} n).symm k).property
-  · obtain ⟨k, hk⟩ := (rationalSupportEquiv.{u} n).symm.surjective ⟨i, hi⟩
-    obtain rfl : diagonalSimpleRootIndex n k = i := by
-      rw [← coe_rationalSupportEquiv_symm, hk]
-    simpa using h k
-
-/-- The positive roots of `GL_(n+1)` are the `e_a - e_b` with `a < b`. -/
-private theorem isPos_rationalRootBase_iff (p : DiagonalRootIndex.{u} (n + 1)) :
-    (rationalRootBase.{u} n).IsPos p ↔ p.val.1.down < p.val.2.down :=
-  ((diagonalRootBase.{u} n).isPos_baseChange_iff ℚ p).trans (diagonalRootBase_isPos_iff n p)
-
 /-- **The integral weights in the level-`ℓ` alcove of `GL_(n+1)`** are the decreasing vectors `x`
 with `x₀ - x_n ≤ ℓ - (n + 1)`. For `GL₁` there are no roots, and the alcove contains every weight;
 the formula says so because `ℓ ≥ 1`. -/
@@ -96,7 +69,7 @@ theorem integralWeight_mem_rootLevelAlcove_iff (hℓ : ℓ ≠ 0) (x : Fin (n + 
     · have := Nat.pos_of_ne_zero hℓ
       rw [Fin.last_zero, sub_self]
       omega
-    · have h0 : (0 : Fin (n + 1)) < Fin.last n := hn
+    · have h0 : (0 : Fin (n + 1)) < Fin.last n := Fin.lt_def.mpr (by simpa using hn)
       have := h ⟨(ULift.up 0, ULift.up (Fin.last n)), fun h' ↦ h0.ne (ULift.up_injective h')⟩ h0
       simp only [Fin.val_last, Fin.val_zero] at this
       omega

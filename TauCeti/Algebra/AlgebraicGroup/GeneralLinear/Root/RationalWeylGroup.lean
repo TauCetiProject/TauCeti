@@ -89,6 +89,11 @@ root pairing. -/
 noncomputable abbrev rationalRootBase : (rationalRootPairing.{u} n).Base :=
   (diagonalRootBase.{u} n).baseChange ℚ
 
+/-- The positive roots of `GL_(n+1)` for the rational base are the `e_a - e_b` with `a < b`. -/
+theorem isPos_rationalRootBase_iff (p : DiagonalRootIndex.{u} (n + 1)) :
+    (rationalRootBase.{u} n).IsPos p ↔ p.val.1.down < p.val.2.down :=
+  ((diagonalRootBase.{u} n).isPos_baseChange_iff ℚ p).trans (diagonalRootBase_isPos_iff n p)
+
 /-- The labelling of the simple roots `e_k - e_(k+1)` of the rational base by the nodes `k` of the
 Dynkin diagram `A_n`. -/
 noncomputable def rationalSupportEquiv : (rationalRootBase.{u} n).support ≃ Fin n :=
@@ -192,6 +197,17 @@ theorem integralWeight_mem_dominantChamber_iff (x : Fin (n + 1) → ℤ) :
     Fin.antitone_iff_succ_le]
   refine forall_congr' fun k ↦ ?_
   rw [coroot'_rationalSupportEquiv_symm_integralWeight, sub_nonneg, Int.cast_le]
+
+/-- An integral weight of `GL_(n+1)` takes natural number values on the simple coroots exactly when
+it is decreasing. -/
+theorem forall_exists_coroot'_integralWeight_eq_natCast_iff (x : Fin (n + 1) → ℤ) :
+    (∀ i ∈ (rationalRootBase.{u} n).support, ∃ m : ℕ,
+      (rationalRootPairing.{u} n).coroot' i (integralWeight x) = m) ↔ Antitone x := by
+  rw [← integralWeight_mem_dominantChamber_iff.{u}, mem_dominantChamber]
+  refine forall₂_congr fun p _ ↦ ⟨fun ⟨m, hm⟩ ↦ hm ▸ m.cast_nonneg, fun h ↦ ?_⟩
+  rw [coroot'_integralWeight, ← Int.cast_sub] at h ⊢
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.mp h)
+  exact ⟨m, by exact_mod_cast hm⟩
 
 /-- **The dominant integral weights of `GL₂`** are the `(a, b)` with `b ≤ a`. -/
 theorem integralWeight_fin_two_mem_dominantChamber_iff {a b : ℤ} :
