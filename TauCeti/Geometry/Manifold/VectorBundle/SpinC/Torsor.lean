@@ -63,7 +63,7 @@ noncomputable section
 
 open Bundle CategoryTheory Module TopologicalSpace
 open TauCeti.PrincipalBundle
-open TauCeti.OrthonormalFrameLift.IsoClass (mk_surjective mk_eq_mk_iff fiberOrientation_mk)
+open TauCeti.OrthonormalFrameLift.IsoClass (mk_eq_mk_iff fiberOrientation_mk)
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -80,6 +80,13 @@ circle bundles take values. -/
 local macro "H²(" M:term "; " "ℤ" ")" : term =>
   `((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
     (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of $M) 2))
+
+/-- Every class is the class of a `Spinᶜ` structure. This is
+`TauCeti.OrthonormalFrameLift.IsoClass.mk_surjective` with the lift typed as a `Spinᶜ` structure, so
+that the notation `s.twist L` applies to it. -/
+private theorem exists_mk_eq (c : IsoClass F V n) :
+    ∃ s : SpinCStructure F V n, OrthonormalFrameLift.IsoClass.mk s = c :=
+  OrthonormalFrameLift.IsoClass.mk_surjective c
 
 /-! ### Twists by circle bundles with given transition classes -/
 
@@ -143,7 +150,7 @@ private theorem existsUnique_twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) :
       [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
       (s : SpinCStructure F V n), circleBundleTransitionClass L IM = a → c = .mk s →
         d = .mk (s.twist L) := by
-  obtain ⟨t, rfl⟩ := mk_surjective c
+  obtain ⟨t, rfl⟩ := exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   refine ⟨.mk (t.twist Q), fun L _ _ _ _ _ _ s hL hs ↦ ?_, fun d hd ↦ hd Q t rfl rfl⟩
   obtain ⟨φ⟩ := mk_eq_mk_iff.1 hs.symm
@@ -165,7 +172,7 @@ private theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Cir
 
 /-- Twisting by the zero class changes no class of `Spinᶜ` structures. -/
 private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c = c := by
-  obtain ⟨s, rfl⟩ := mk_surjective c
+  obtain ⟨s, rfl⟩ := exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, hQ⟩ := exists_circleBundleTransitionClass_eq IM (0 : H²(M; ℤ))
   rw [← hQ, twistClass_mk]
   exact mk_eq_mk_iff.2
@@ -174,7 +181,7 @@ private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M;
 /-- Twisting by a sum of classes is twisting by one and then by the other. -/
 private theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
     twistClass IM (a + b) c = twistClass IM a (twistClass IM b c) := by
-  obtain ⟨s, rfl⟩ := mk_surjective c
+  obtain ⟨s, rfl⟩ := exists_mk_eq c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   rw [add_comm, ← circleBundleTransitionClass_tensor, twistClass_mk, twistClass_mk, twistClass_mk]
@@ -208,7 +215,7 @@ theorem fiberOrientation_vadd (a : H²(M; ℤ)) (c : IsoClass F V n)
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     (a +ᵥ c).fiberOrientation det_toSpecialOrthogonal_pos o =
       c.fiberOrientation det_toSpecialOrthogonal_pos o := by
-  obtain ⟨s, rfl⟩ := mk_surjective c
+  obtain ⟨s, rfl⟩ := exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   ext1 x
   rw [circleBundleTransitionClass_vadd_mk, fiberOrientation_mk, fiberOrientation_mk,
@@ -220,7 +227,7 @@ theorem vadd_left_injective (c : IsoClass F V n) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     Function.Injective fun a : H²(M; ℤ) ↦ a +ᵥ c := by
   intro a b hab
-  obtain ⟨s, rfl⟩ := mk_surjective c
+  obtain ⟨s, rfl⟩ := exists_mk_eq c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   simp only [circleBundleTransitionClass_vadd_mk] at hab
@@ -239,8 +246,9 @@ theorem existsUnique_vadd_eq {c d : IsoClass F V n}
       d.fiberOrientation det_toSpecialOrthogonal_pos o) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     ∃! a : H²(M; ℤ), a +ᵥ c = d := by
-  obtain ⟨s, rfl⟩ := mk_surjective c
-  obtain ⟨t, rfl⟩ := mk_surjective d
+  obtain ⟨s, rfl⟩ := exists_mk_eq c
+  obtain ⟨t, rfl⟩ := exists_mk_eq d
+  rw [fiberOrientation_mk, fiberOrientation_mk] at h
   obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ :=
     (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 (congrFun h)
   obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM L
