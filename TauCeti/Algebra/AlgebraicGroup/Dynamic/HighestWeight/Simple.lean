@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # The highest weight of a simple representation
@@ -100,9 +101,10 @@ private theorem injective_map_oppositeRestriction_comp_comul [Algebra.Smooth k H
 
 variable {π ψ}
 
-/-- When the image of `D(X)` contains `Z(l)`, the limits of the points of `P(-l)` factor through
-`D(X)`: the restriction to `P(-l)` of the constant coefficient of conjugation by `-l` is the
-composite of `π` with a functional `δ` on `k[X]`. -/
+/-- When the scheme-theoretic image of `D(X)` contains `Z(l)`, the restriction to `P(-l)` of the
+constant coefficient of conjugation by `-l` factors `k`-linearly through `π`: it is `δ ∘ π` for a
+`k`-linear map `δ` on `k[X]`. The map `δ` need not be multiplicative, so this gives no factorization
+of the points of `P(-l)`, or of their limits, through `D(X)`. -/
 private theorem exists_comp_eq_oppositeRestriction_comp_conjugationCoeff
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) :
     ∃ δ : MonoidAlgebra k X →ₗ[k] H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal,
@@ -115,24 +117,7 @@ private theorem exists_comp_eq_oppositeRestriction_comp_conjugationCoeff
       (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal _ ?_)
     rw [cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]
     exact hψ h hh
-  -- Over a field, the injection `H / ker π → k[X]` has a retraction.
-  obtain ⟨s, hs⟩ := LinearMap.exists_leftInverse_of_injective
-    ((LinearMap.ker π.toCoalgHom.toLinearMap).liftQ π.toCoalgHom.toLinearMap le_rfl)
-    (Submodule.ker_liftQ_eq_bot _ _ _ le_rfl)
-  refine ⟨(LinearMap.ker π.toCoalgHom.toLinearMap).liftQ _ hker ∘ₗ s, LinearMap.ext fun h ↦ ?_⟩
-  have h' := LinearMap.congr_fun hs (Submodule.Quotient.mk h)
-  rw [LinearMap.comp_apply, Submodule.liftQ_apply, LinearMap.id_apply] at h'
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, h', Submodule.liftQ_apply]
-
-/-- A functional that factors through `π` acts on the vectors of weight `x` through its value at
-the character `x`, the same in every representation. -/
-private theorem lTensor_coact_eq_tmul_of_comp_eq {D V : Type*} [AddCommGroup D] [Module k D]
-    [AddCommGroup V] [Module k V] [Comodule k H V] {δ : MonoidAlgebra k X →ₗ[k] D} {f : H →ₗ[k] D}
-    (h : δ ∘ₗ π.toCoalgHom.toLinearMap = f) {x : X} {v : V}
-    (hv : v ∈ weightSpace V π.toCoalgHom x) :
-    f.lTensor V (Comodule.coact v) = v ⊗ₜ[k] δ (MonoidAlgebra.single x 1) := by
-  rw [← h, LinearMap.lTensor_comp_apply, LinearMap.lTensor_def V π.toCoalgHom.toLinearMap,
-    mem_weightSpace.mp hv, LinearMap.lTensor_tmul]
+  exact (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr hker
 
 end Opposite
 
@@ -228,10 +213,10 @@ theorem exists_isGreatest_isSimpleOrder_quotient
       (⟨v, Subcomodule.self_mem_cyclic v⟩ : Subcomodule.cyclic k H v) :=
     isHighestWeightVector_coe_iff.mp hv
   have hgen := Subcomodule.cyclic_mk_self (k := k) (C := H) v
-  have hK := hv'.isGreatest_maxWeightFreeSubcomodule hψ hgen
-  exact ⟨_, hK, hv'.isSimpleOrder_quotient_maxWeightFreeSubcomodule hψ hgen,
-    hv'.map _ (mt (Subcomodule.mkQ_eq_zero_iff _ _).mp fun h ↦
-      hK.1 (Subcomodule.cyclic_eq_top_iff.mp hgen _ h))⟩
+  exact ⟨_, hv'.isGreatest_maxWeightFreeSubcomodule hψ hgen,
+    hv'.isSimpleOrder_quotient_maxWeightFreeSubcomodule hψ hgen,
+    hv'.map _ (mkQ_maxWeightFreeSubcomodule_ne_zero (Subcomodule.cyclic_eq_top_iff.mp hgen)
+      (hv'.weightSpace_eq_span_singleton hψ hgen) hv'.ne_zero)⟩
 
 end IsHighestWeightVector
 

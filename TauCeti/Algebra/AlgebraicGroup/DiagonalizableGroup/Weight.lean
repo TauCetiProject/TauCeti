@@ -46,6 +46,10 @@ specialization to the adjoint representation.
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.mem_weightSpace_id_iff`: for a comodule over `R[X]` itself, with
+  `π` the identity, the vectors of weight `x` are those with coaction `v ↦ v ⊗ x`.
+* `TauCeti.DiagonalizableGroup.lTensor_coact_eq_tmul_of_comp_eq`: a linear map that factors through
+  `π` acts on the vectors of weight `x` through its value at `x`.
 * `TauCeti.DiagonalizableGroup.isInternal_weightSpace`: **the corestricted comodule is the internal
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
@@ -138,6 +142,24 @@ theorem mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x : X} {v : V} :
         v ⊗ₜ[R] MonoidAlgebra.single x (1 : R) :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.mem_weightSpace
+
+/-- For a comodule over `R[X]` itself, the vectors of weight `x` for the identity of `R[X]` are
+those with coaction `v ⊗ x`. -/
+theorem mem_weightSpace_id_iff [Comodule R (MonoidAlgebra R X) V] {x : X} {v : V} :
+    v ∈ weightSpace V (CoalgHom.id R (MonoidAlgebra R X)) x ↔
+      Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
+  rw [mem_weightSpace, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.id_toLinearMap,
+    TensorProduct.map_id, LinearMap.id_apply]
+
+/-- **A linear map that factors through `π` acts on the vectors of weight `x` through its value at
+`x`.** If `f = δ ∘ π`, applying `f` to the coalgebra factor of the coaction of a vector `v` of
+weight `x` gives `v ⊗ δ x`. The value `δ x` depends neither on `v` nor on the comodule. -/
+theorem lTensor_coact_eq_tmul_of_comp_eq {D : Type*} [AddCommMonoid D] [Module R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {δ : MonoidAlgebra R X →ₗ[R] D} {f : C →ₗ[R] D}
+    (h : δ ∘ₗ π.toLinearMap = f) {x : X} {v : V} (hv : v ∈ weightSpace V π x) :
+    f.lTensor V (Comodule.coact v) = v ⊗ₜ[R] δ (MonoidAlgebra.single x 1) := by
+  rw [← h, LinearMap.lTensor_comp_apply, LinearMap.lTensor_def V π.toLinearMap,
+    mem_weightSpace.mp hv, LinearMap.lTensor_tmul]
 
 variable (V)
 

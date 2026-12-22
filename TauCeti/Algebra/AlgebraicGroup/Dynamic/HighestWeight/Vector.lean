@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
+import Mathlib.RingTheory.Flat.Domain
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Highest weight vectors for a cocharacter of a diagonalizable group
@@ -24,9 +24,19 @@ For a split reductive group with a split maximal torus `T` and a Borel subgroup 
 one takes `D(X) = T` and for `ψ` a cocharacter that is positive on the roots of `B`; then `U(l)` is
 the unipotent radical of `B`, and these are the highest weight vectors of the classical theory.
 
-This file has the part of the theory that needs no hypothesis on `G`: highest weight vectors under
-morphisms and tensor products, their existence, and the existence of a simple representation with a
-given highest weight. The theorems that use the density of the big cell are in
+This file has the part of the theory that needs no smoothness, connectedness or centralizer
+hypothesis on `G`. The definitions and the image of a highest weight vector under a morphism make
+sense over any commutative ring. The other results have hypotheses on the modules, all of which hold
+over a field:
+
+* a nonzero representation has a highest weight when `H` is a projective module;
+* an injective morphism reflects highest weight vectors when the coordinate ring of `U(l)` is flat,
+  and for the inclusion of a subrepresentation `H` is assumed to be flat as well;
+* the tensor product of two highest weight vectors is one when the two representations are
+  torsion-free modules over a ring without zero divisors;
+* a highest weight is the highest weight of a simple subquotient over a field.
+
+The theorems that use the density of the big cell are in
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple`.
 
 ## Main definitions
@@ -36,13 +46,17 @@ given highest weight. The theorems that use the density of the big cell are in
 
 ## Main results
 
-* `BialgHom.exists_isHighestWeight`: a nonzero representation has a highest weight.
-* `BialgHom.IsHighestWeightVector.tmul`: the tensor product of highest weight vectors of weights `x`
-  and `y` is a highest weight vector of weight `x * y`.
-* `BialgHom.IsHighestWeight.exists_isSimpleOrder_quotient`: over a field, a highest weight of a
+* `BialgHom.isHighestWeightVector_id_iff`: for `G = D(X)`, the highest weight vectors are the
+  nonzero weight vectors.
+* `BialgHom.exists_isHighestWeight`: if `H` is a projective module, a nonzero representation has a
+  highest weight.
+* `BialgHom.IsHighestWeightVector.tmul`: over a ring without zero divisors, the tensor product of
+  highest weight vectors of weights `x` and `y` of torsion-free representations is a highest weight
+  vector of weight `x * y`.
+* `BialgHom.IsHighestWeight.exists_isSimpleOrder_subquotient`: over a field, a highest weight of a
   representation is a highest weight of a simple subquotient.
-* `BialgHom.IsHighestWeight.exists_isSimpleOrder_quotient_tensor`: over a field, the highest weights
-  of the simple representations are closed under products.
+* `BialgHom.IsHighestWeight.exists_isSimpleOrder_subquotient_tensor`: over a field, the highest
+  weights of the simple representations are closed under products.
 
 ## References
 
@@ -138,12 +152,12 @@ theorem isHighestWeightVector_map_iff_of_injective
   · rw [weightSpace_eq_comap_of_injective _ φ hφ]
     exact h.mem_weightSpace
   · apply Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ
-    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_apply, LinearMap.rTensor_def, φ.map_coact_apply,
+    rw [← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_def, φ.map_coact_apply,
       h.lTensor_coact_eq_tmul_one, LinearMap.rTensor_tmul, Comodule.Hom.coe_toLinearMap]
 
 /-- A vector of a subrepresentation is a highest weight vector of it exactly when it is a highest
-weight vector of the ambient representation. -/
+weight vector of the ambient representation. The coordinate rings of `G` and of `U(l)` are assumed
+to be flat, as they are over a field. -/
 @[simp]
 theorem isHighestWeightVector_coe_iff [Module.Flat R H]
     [Module.Flat R (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)]
@@ -163,6 +177,20 @@ theorem exists_isHighestWeight [Module.Projective R H] [Nontrivial V] :
     fun h hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh
   exact ⟨x, v, hv₀, hv, h.trans (by rw [AlgHom.toLinearMap_apply, map_one])⟩
 
+/-- For the diagonalizable group `D(X)` itself and any cocharacter `ψ`, the highest weight vectors
+are the nonzero weight vectors, because the dynamic unipotent subgroup of `ψ` is trivial. -/
+theorem isHighestWeightVector_id_iff [Comodule R (MonoidAlgebra R X) V] :
+    (BialgHom.id R (MonoidAlgebra R X)).IsHighestWeightVector ψ x v ↔
+      v ≠ 0 ∧ Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
+  refine ⟨fun h ↦ ⟨h.ne_zero, mem_weightSpace_id_iff.mp h.mem_weightSpace⟩,
+    fun ⟨h₀, h⟩ ↦ ⟨h₀, mem_weightSpace_id_iff.mpr h, ?_⟩⟩
+  have hx : (MonoidAlgebra.single x 1 - 1 : MonoidAlgebra R X) ∈
+      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal := by
+    rw [HopfIdeal.mem_toIdeal, unipotentDefiningHopfIdeal_eq_augmentation]
+    simp [HopfIdeal.mem_augmentation]
+  rw [h, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq.mpr hx, map_one]
+
 end Basic
 
 /-! ### Tensor products -/
@@ -172,16 +200,26 @@ section Tensor
 attribute [local instance] Comodule.tensor
 
 variable [NoZeroDivisors R] {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
-  [Module.Projective R V] [AddCommMonoid W] [Module R W] [Comodule R H W] [Module.Projective R W]
+  [Module.IsTorsionFree R V] [AddCommMonoid W] [Module R W] [Comodule R H W]
+  [Module.IsTorsionFree R W]
 
 /-- **The tensor product of two highest weight vectors is a highest weight vector**, whose weight is
 the product of the two weights, or their sum when the character group is written additively. The
-representations are projective modules over a ring without zero divisors, for instance any
+representations are torsion-free modules over a ring without zero divisors, for instance any
 representations over a field. -/
 theorem IsHighestWeightVector.tmul {v : V} {w : W} (hv : π.IsHighestWeightVector ψ x v)
     (hw : π.IsHighestWeightVector ψ y w) :
     π.IsHighestWeightVector ψ (x * y) (v ⊗ₜ[R] w) where
-  ne_zero := TauCeti.tmul_ne_zero hv.ne_zero hw.ne_zero
+  ne_zero := by
+    let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+    let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
+    have := nontrivial_of_ne v 0 hv.ne_zero
+    have := Module.nontrivial R V
+    have := NoZeroDivisors.to_isDomain R
+    -- Over a domain, the families consisting of `v` and of `w` are linearly independent.
+    have hv' : LinearIndependent R fun _ : Unit ↦ v := .of_subsingleton () hv.ne_zero
+    have hw' : LinearIndependent R fun _ : Unit ↦ w := .of_subsingleton () hw.ne_zero
+    exact (hv'.tmul_of_isDomain hw').ne_zero ((), ())
   mem_weightSpace := tmul_mem_weightSpace_tensor π hv.mem_weightSpace hw.mem_weightSpace
   lTensor_coact_eq_tmul_one := by
     have h := LinearMap.congr_fun (Comodule.lTensor_comp_tensorCombine (M := V) (N := W)
@@ -193,7 +231,7 @@ theorem IsHighestWeightVector.tmul {v : V} {w : W} (hv : π.IsHighestWeightVecto
     rwa [Comodule.tensor_coact, Comodule.tensorCoact_tmul]
 
 /-- The product of a highest weight of `V` and a highest weight of `W` is a highest weight of
-`V ⊗ W`. -/
+`V ⊗ W`, for torsion-free representations `V` and `W` over a ring without zero divisors. -/
 theorem IsHighestWeight.tensor (hx : π.IsHighestWeight ψ V x) (hy : π.IsHighestWeight ψ W y) :
     π.IsHighestWeight ψ (V ⊗[R] W) (x * y) :=
   let ⟨_, hv⟩ := hx
@@ -212,7 +250,7 @@ variable {k H V : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup 
 /-- **Every highest weight is the highest weight of a simple representation.** Let `x` be a highest
 weight of a representation `V` of `G` over a field. Then a simple quotient `N / K` of a
 subrepresentation `N` of `V` has `x` as a highest weight. No hypothesis is made on `G`. -/
-theorem IsHighestWeight.exists_isSimpleOrder_quotient (hx : π.IsHighestWeight ψ V x) :
+theorem IsHighestWeight.exists_isSimpleOrder_subquotient (hx : π.IsHighestWeight ψ V x) :
     ∃ (N : Subcomodule k H V) (K : Subcomodule k H N),
       IsSimpleOrder (Subcomodule k H (N ⧸ K.toSubmodule)) ∧
         π.IsHighestWeight ψ (N ⧸ K.toSubmodule) x := by
@@ -229,9 +267,9 @@ theorem IsHighestWeight.exists_isSimpleOrder_quotient (hx : π.IsHighestWeight �
       Subcomodule.toSubmodule_le_toSubmodule.symm).wellFoundedGT
   let v' : N := ⟨v, Subcomodule.self_mem_cyclic v⟩
   have hv' : π.IsHighestWeightVector ψ x v' := isHighestWeightVector_coe_iff.mp hv
-  have hbot : (⊥ : Subcomodule k H N) ≠ ⊤ := fun h ↦
-    hv'.ne_zero (Subcomodule.mem_bot.mp (h ▸ Subcomodule.mem_top v'))
-  obtain ⟨K, hK, -⟩ := (eq_top_or_exists_le_coatom (⊥ : Subcomodule k H N)).resolve_left hbot
+  have : Nontrivial (Subcomodule k H N) :=
+    Subcomodule.nontrivial_iff.mpr (nontrivial_of_ne v' 0 hv'.ne_zero)
+  obtain ⟨K, hK⟩ := IsCoatomic.exists_coatom (Subcomodule k H N)
   refine ⟨N, K, (Subcomodule.isSimpleOrder_quotient_iff_isCoatom K).mpr hK,
     (hv'.map K.mkQ fun h ↦ hK.1 ?_).isHighestWeight⟩
   exact Subcomodule.cyclic_eq_top_iff.mp (Subcomodule.cyclic_mk_self v) K
@@ -243,12 +281,12 @@ attribute [local instance] Comodule.tensor
 when the character group is written additively. Let `x` and `y` be highest weights of
 representations `V` and `W` of `G` over a field, for instance of two simple ones. Then a simple
 subquotient `N / K` of `V ⊗ W` has the highest weight `x * y`. -/
-theorem IsHighestWeight.exists_isSimpleOrder_quotient_tensor {W : Type*} [AddCommGroup W]
+theorem IsHighestWeight.exists_isSimpleOrder_subquotient_tensor {W : Type*} [AddCommGroup W]
     [Module k W] [Comodule k H W] (hx : π.IsHighestWeight ψ V x) (hy : π.IsHighestWeight ψ W y) :
     ∃ (N : Subcomodule k H (V ⊗[k] W)) (K : Subcomodule k H N),
       IsSimpleOrder (Subcomodule k H (N ⧸ K.toSubmodule)) ∧
         π.IsHighestWeight ψ (N ⧸ K.toSubmodule) (x * y) :=
-  (hx.tensor hy).exists_isSimpleOrder_quotient
+  (hx.tensor hy).exists_isSimpleOrder_subquotient
 
 end Field
 

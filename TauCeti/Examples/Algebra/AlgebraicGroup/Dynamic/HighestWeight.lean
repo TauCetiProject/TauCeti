@@ -20,17 +20,12 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 
 /-!
-# Highest weights for a torus and for `GL₂`
+# Highest weights for `GL₂`
 
-Two checks of the highest weight theory of `BialgHom.IsHighestWeight`.
-
-* For a diagonalizable group `G = D(X)` and any cocharacter, the dynamic unipotent subgroup is
-  trivial, every nonzero weight vector is a highest weight vector, and the simple representations
-  are the characters: they are the lines on which `G` acts through an element of `X`.
-* For `GL₂` with its diagonal torus and the cocharacter `t ↦ diag(t, 1)`, the dynamic parabolic
-  subgroup is the group of upper triangular matrices. The weights of the standard representation are
-  `(1, 0)` and `(0, 1)`, and its only highest weight is `(1, 0)`. The determinant has the highest
-  weight `(1, 1)`.
+This file checks the highest weight theory of `BialgHom.IsHighestWeight` on `GL₂` with its diagonal
+torus and the cocharacter `t ↦ diag(t, 1)`. The dynamic parabolic subgroup is the group of upper
+triangular matrices. The weights of the standard representation are `(1, 0)` and `(0, 1)`, and its
+only highest weight is `(1, 0)`. The determinant has the highest weight `(1, 1)`.
 -/
 
 public section
@@ -39,86 +34,6 @@ open TauCeti.Cocharacter TauCeti.DiagonalizableGroup
 open scoped TensorProduct
 
 namespace TauCeti.Examples
-
-/-! ### Diagonalizable groups -/
-
-section Diagonalizable
-
-variable {R X V : Type*} [CommRing R] [CommGroup X] [AddCommMonoid V] [Module R V]
-  [Comodule R (MonoidAlgebra R X) V]
-
-/-- A vector has the weight `x` for the group `D(X)` itself when `D(X)` acts on it through `x`. -/
-private theorem mem_weightSpace_id_iff {x : X} {v : V} :
-    v ∈ weightSpace V (BialgHom.id R (MonoidAlgebra R X)).toCoalgHom x ↔
-      Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
-  have h : (BialgHom.id R (MonoidAlgebra R X)).toCoalgHom.toLinearMap = LinearMap.id := rfl
-  rw [mem_weightSpace, h, TensorProduct.map_id, LinearMap.id_apply]
-
-/-- For a diagonalizable group `D(X)` and any cocharacter `ψ`, the highest weight vectors are the
-nonzero weight vectors, because the dynamic unipotent subgroup of `ψ` is trivial. -/
-theorem isHighestWeightVector_id_iff (ψ : X →* Multiplicative ℤ) {x : X} {v : V} :
-    (BialgHom.id R (MonoidAlgebra R X)).IsHighestWeightVector ψ x v ↔
-      v ≠ 0 ∧ Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
-  refine ⟨fun h ↦ ⟨h.ne_zero, mem_weightSpace_id_iff.mp h.mem_weightSpace⟩,
-    fun ⟨h₀, h⟩ ↦ ⟨h₀, mem_weightSpace_id_iff.mpr h, ?_⟩⟩
-  have hx : (MonoidAlgebra.single x 1 - 1 : MonoidAlgebra R X) ∈
-      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal := by
-    rw [HopfIdeal.mem_toIdeal, BialgHom.unipotentDefiningHopfIdeal_eq_augmentation]
-    simp [HopfIdeal.mem_augmentation]
-  rw [h, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq.mpr hx, map_one]
-
-end Diagonalizable
-
-section Characters
-
-variable {k X L : Type*} [Field k] [CommGroup X] [AddCommGroup L] [Module k L]
-  [Comodule k (MonoidAlgebra k X) L]
-
-/-- **The simple representations of a diagonalizable group are the characters.** A representation
-`L` of `D(X)` over a field is simple exactly when it is a line on which `D(X)` acts through a
-character `x : X`. -/
-theorem isSimpleOrder_subcomodule_iff_finrank_eq_one :
-    IsSimpleOrder (Subcomodule k (MonoidAlgebra k X) L) ↔ Module.finrank k L = 1 ∧
-      ∃ x : X, ∀ v : L,
-        Comodule.coact v = v ⊗ₜ[k] (MonoidAlgebra.single x 1 : MonoidAlgebra k X) := by
-  constructor
-  · intro _
-    have := Comodule.nontrivial_of_isSimpleOrder (R := k) (C := MonoidAlgebra k X) (M := L)
-    obtain ⟨x, hx⟩ :=
-      (BialgHom.id k (MonoidAlgebra k X)).exists_isHighestWeight (1 : X →* Multiplicative ℤ) L
-    obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp hx
-    obtain ⟨hv₀, hv⟩ := (isHighestWeightVector_id_iff _).mp hv
-    -- The vectors of weight `x` form a nonzero subcomodule, which is everything.
-    have htop : Comodule.weightSubcomodule k X L x = ⊤ := by
-      refine (eq_bot_or_eq_top _).resolve_left fun h ↦ hv₀ ?_
-      have hx : v ∈ Comodule.weightSubcomodule k X L x :=
-        Comodule.mem_weightSubcomodule.mpr (Comodule.mem_weightSpace.mpr hv)
-      rwa [h, Subcomodule.mem_bot] at hx
-    refine ⟨finrank_eq_one v hv₀ fun w ↦ ?_, x, fun w ↦ Comodule.mem_weightSpace.mp
-      (Comodule.mem_weightSubcomodule.mp (htop ▸ Subcomodule.mem_top w))⟩
-    -- The subcomodule that `v` generates is the line of `v`, and it is everything as well.
-    have hw : w ∈ Subcomodule.cyclic k (MonoidAlgebra k X) v := by
-      rw [Subcomodule.cyclic_eq_top_of_ne_zero hv₀]
-      exact Subcomodule.mem_top w
-    obtain ⟨φ, rfl⟩ := Subcomodule.mem_cyclic.mp hw
-    exact ⟨φ (MonoidAlgebra.single x 1), by
-      rw [Comodule.coactComponent_apply, hv, LinearMap.tensorComponent_tmul]⟩
-  · rintro ⟨h, -⟩
-    have := Module.nontrivial_of_finrank_eq_succ h
-    have : IsSimpleModule k L := isSimpleModule_iff_finrank_eq_one.mpr h
-    have : Nontrivial (Subcomodule k (MonoidAlgebra k X) L) := by
-      obtain ⟨v, hv⟩ := exists_ne (0 : L)
-      exact ⟨⊥, ⊤, fun h ↦ hv (Subcomodule.mem_bot.mp (h ▸ Subcomodule.mem_top v))⟩
-    exact ⟨fun N ↦ (eq_bot_or_eq_top N.toSubmodule).imp
-      (fun h ↦ SetLike.ext fun v ↦ by
-        rw [← Subcomodule.mem_toSubmodule, h, Submodule.mem_bot, Subcomodule.mem_bot])
-      fun h ↦ SetLike.ext fun v ↦ by
-        simp [← Subcomodule.mem_toSubmodule, h]⟩
-
-end Characters
-
-/-! ### The general linear group of rank two -/
 
 section GL2
 
@@ -137,9 +52,30 @@ noncomputable abbrev gl2Torus :
 noncomputable def gl2Cocharacter : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ) →* Multiplicative ℤ :=
   SplitTorus.cocharEquiv.symm fun i ↦ ![1, 0] i.down
 
+/-- The coordinates of the cocharacter `t ↦ diag(t, 1)` are `(1, 0)`. -/
+@[simp]
+theorem cocharEquiv_gl2Cocharacter :
+    SplitTorus.cocharEquiv gl2Cocharacter.{u} = fun i ↦ ![1, 0] i.down := by
+  rw [gl2Cocharacter, Equiv.apply_symm_apply]
+
+/-- The value of the cocharacter `t ↦ diag(t, 1)` on the `i`-th standard character. This is the
+coordinate `SplitTorus.cocharEquiv gl2Cocharacter i`, in the form to which
+`SplitTorus.cocharEquiv_apply` simplifies it. -/
+@[simp]
+theorem toAdd_gl2Cocharacter_ofAdd_single (i : ULift.{u} (Fin 2)) :
+    Multiplicative.toAdd (gl2Cocharacter (Multiplicative.ofAdd (Finsupp.single i 1))) =
+      ![1, 0] i.down := by
+  rw [← SplitTorus.cocharEquiv_apply, cocharEquiv_gl2Cocharacter]
+
 /-- The character `diag(t₀, t₁) ↦ t₀ ^ a * t₁ ^ b` of the diagonal torus of `GL₂`. -/
 noncomputable def gl2Weight (a b : ℤ) : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ) :=
   SplitTorus.weightCharacter fun i ↦ ![a, b] i.down
+
+/-- The exponents of the character `diag(t₀, t₁) ↦ t₀ ^ a * t₁ ^ b` are `(a, b)`. -/
+@[simp]
+theorem toAdd_gl2Weight_apply (a b : ℤ) (i : ULift.{u} (Fin 2)) :
+    Multiplicative.toAdd (gl2Weight a b) i = ![a, b] i.down := by
+  simp [gl2Weight, SplitTorus.weightCharacter_def]
 
 /-- The cocharacter `t ↦ diag(t, 1)` of the diagonal torus is the dynamic cocharacter of `GL₂`. -/
 theorem cocharacter_gl2Cocharacter :
@@ -148,7 +84,7 @@ theorem cocharacter_gl2Cocharacter :
     Dynamic.GL2.dynamicCocharacter_eq_weightCocharacter]
   congr 1
   funext a
-  rw [← SplitTorus.cocharEquiv_apply, gl2Cocharacter, Equiv.apply_symm_apply]
+  rw [toAdd_gl2Cocharacter_ofAdd_single]
   fin_cases a <;> simp
 
 /-- The dynamic parabolic subgroup of `t ↦ diag(t, 1)` is the group of upper triangular
@@ -178,14 +114,14 @@ private theorem mk_genericMatrix_apply {i j : Fin 2} (hij : (i, j) ≠ (0, 1)) :
         (genericMatrix R 2 i j) = if i = j then 1 else 0 := by
   have hw : UpperTriangular.weights 2 i ≤ UpperTriangular.weights 2 j := by
     fin_cases i <;> fin_cases j <;> simp_all
-  have hmem : genericMatrix R 2 i j - (1 : Matrix (Fin 2) (Fin 2) (coordinateHopfAlgebra R 2)) i j ∈
-      ((gl2Torus R).cocharacter gl2Cocharacter).unipotentDefiningHopfIdeal.toIdeal := by
+  have hideal : ((gl2Torus R).cocharacter gl2Cocharacter).unipotentDefiningHopfIdeal.toIdeal =
+      Ideal.span (weightUnipotentRelationSet R (UpperTriangular.weights 2)) := by
     rw [cocharacter_gl2Cocharacter, Dynamic.GL2.dynamicCocharacter_eq_weightCocharacter,
       Dynamic.unipotentDefiningHopfIdeal_weightCocharacter,
       weightUnipotentDefiningHopfIdeal_toIdeal]
-    exact Ideal.subset_span (sub_one_apply_mem_weightUnipotentRelationSet R _ hw)
-  rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq.mpr hmem, Matrix.one_apply]
-  split_ifs <;> simp
+  apply (Ideal.quotientEquivAlgOfEq R hideal).injective
+  simpa only [Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk, Matrix.one_apply, apply_ite,
+    map_one, map_zero] using quotient_genericMatrix_apply_of_le R _ hw
 
 /-- The weights `(1, 0)` and `(0, 1)` are the weights of the standard basis vectors. -/
 private theorem weightCharacter_single (i : Fin 2) :
@@ -193,7 +129,7 @@ private theorem weightCharacter_single (i : Fin 2) :
       Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)) = ![gl2Weight 1 0, gl2Weight 0 1] i := by
   apply Multiplicative.toAdd.injective
   ext ⟨j⟩
-  fin_cases i <;> fin_cases j <;> simp [gl2Weight]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The restriction of the matrix entries of `GL₂` to the diagonal torus. -/
 private theorem gl2Torus_genericMatrix_apply (i j : Fin 2) :
@@ -271,18 +207,18 @@ theorem isHighestWeight_determinant_iff [Nontrivial R]
       have hw : gl2Weight.{u} 1 1 = gl2Weight 1 0 * gl2Weight 0 1 := by
         apply Multiplicative.toAdd.injective
         ext ⟨j⟩
-        fin_cases j <;> simp [gl2Weight]
-      rw [← det_genericMatrix, Matrix.det_fin_two, map_sub, map_mul, map_mul,
-        gl2Torus_genericMatrix_apply, gl2Torus_genericMatrix_apply, gl2Torus_genericMatrix_apply,
+        fin_cases j <;> simp
+      simp only [← det_genericMatrix, Matrix.det_fin_two, map_sub, map_mul,
         gl2Torus_genericMatrix_apply]
       simp [hw, MonoidAlgebra.single_mul_single]
     rw [mem_weightSpace, hcoact, TensorProduct.map_tmul]
     exact congrArg (c ⊗ₜ[R] ·) hdet
   have h : (gl2Torus R).IsHighestWeightVector gl2Cocharacter (gl2Weight 1 1) (1 : R) := by
     refine ⟨one_ne_zero, hweight 1, ?_⟩
-    rw [hcoact, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, ← det_genericMatrix,
-      Matrix.det_fin_two, map_sub, map_mul, map_mul, mk_genericMatrix_apply R (by simp),
-      mk_genericMatrix_apply R (by simp), mk_genericMatrix_apply R (i := 1) (j := 0) (by simp)]
+    simp only [hcoact, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, ← det_genericMatrix,
+      Matrix.det_fin_two, map_sub, map_mul, mk_genericMatrix_apply R (i := 0) (j := 0) (by simp),
+      mk_genericMatrix_apply R (i := 1) (j := 0) (by simp),
+      mk_genericMatrix_apply R (i := 1) (j := 1) (by simp)]
     simp
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ h.isHighestWeight⟩
   obtain ⟨c, hc⟩ := BialgHom.isHighestWeight_iff.mp hx
