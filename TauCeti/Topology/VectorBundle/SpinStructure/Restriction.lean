@@ -127,9 +127,9 @@ theorem SectionFiber.val_smul {x : X} (g : (realCliffordSpinCGroupZero n)ᵐᵒ�
   letI := reductionMulAction (H := realCliffordSpinCLastStabilizer n)
     (S := {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ})
     fun _ hp _ hg ↦ smul_mem_sectionPoints _ hp _ hg
-  (congrArg Subtype.val (show g • p = (MonoidHom.op
-    (realCliffordSpinCEquivLastStabilizer n).toMonoidHom g • (p : {p : s.P x |
-      (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ}) : _) from rfl)).trans
+  (congrArg Subtype.val (MulAction.compHom_smul_def
+    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom) g
+    (p : {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ}))).trans
     ((coe_reductionMulAction_smul _ _ _).trans
       (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop)))
 
@@ -148,9 +148,10 @@ private theorem coe_sectionPointsMulAction_smul (g : (realCliffordSpinCGroupZero
     ((g • p : s.sectionPoints σ) : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) =
       op (realCliffordSpinCInclusion n g.unop) • (p : TotalSpace _ s.P) :=
   letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
-  (coe_reductionMulAction_smul _
-    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom g) p).trans
-    (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop))
+  (congrArg Subtype.val (MulAction.compHom_smul_def
+    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom) g p)).trans
+    ((coe_reductionMulAction_smul _ _ p).trans
+      (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop)))
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E))
@@ -206,10 +207,10 @@ theorem principalBundle_sectionFiber :
   have hgp : op ((ψ g : realCliffordSpinCLastStabilizer n) : realCliffordSpinCGroupZero (n + 1)) •
       (p : TotalSpace _ s.P) ∈ s.sectionPoints σ :=
     smul_mem_sectionPoints _ p.property _ (ψ g).property
-  have hsmul : op g • p = ⟨_, hgp⟩ :=
-    Subtype.ext ((coe_sectionPointsMulAction_smul (op g) p).trans
-      (congrArg (op · • p.val)
-        (coe_realCliffordSpinCContinuousMulEquivLastStabilizer_apply n g).symm))
+  have hsmul : op g • p = ⟨_, hgp⟩ := by
+    let := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
+    rw [MulAction.compHom_smul_def, ← realCliffordSpinCContinuousMulEquivLastStabilizer_toMulEquiv]
+    exact reductionMulAction_smul_eq_mk smul_mem_sectionPoints (ψ g) p hgp
   simp only [Bundle.Trivialization.transFiberHomeomorph_apply, hsmul,
     (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas_trivAt_mk_smul x (ψ g) p hgp hp]
   exact (map_mul ψ.symm _ _).trans (congrArg (_ * ·) (ψ.symm_apply_apply g))
@@ -252,6 +253,13 @@ theorem sectionLift_toFrame (p : TotalSpace (realCliffordSpinCGroupZero n) (s.Se
     (s.sectionLift hσ hσ₁).toFrame p = ⟨p.proj, s.frameAt p.snd.val⟩ :=
   (rfl)
 
+/-- The frame of an adapted point `p` in the lift is the frame of `p` in `s`. -/
+@[simp]
+theorem frameAt_sectionLift {x : X} (p : (s.sectionLift hσ hσ₁).P x) :
+    (s.sectionLift hσ hσ₁).frameAt p = s.frameAt p.val :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 ((OrthonormalFrameLift.toFrame_mk _ p).symm.trans
+    (s.sectionLift_toFrame hσ hσ₁ ⟨x, p⟩))
+
 end Fiber
 
 /-! ### The `Spinᶜ` structure of the adapted points -/
@@ -286,6 +294,17 @@ theorem sectionLiftEquiv_toEquiv_mk (x : X) (p : (s.sectionLift hσ hσ₁).P x)
           (realCliffordSpinCInclusionContinuousMonoidHom n).continuous p h) = op h • p.val :=
   OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_mk (s.sectionLift hσ hσ₁) _ _ _ s _ _
     _ _ x p h
+
+/-- The equivalence with `s` sends the class `[p, 1]` of an adapted point `p` to `p` itself. -/
+@[simp]
+theorem sectionLiftEquiv_toEquiv_inl (x : X) (p : (s.sectionLift hσ hσ₁).P x) :
+    (s.sectionLiftEquiv hσ hσ₁).toEquiv x
+        (PrincipalBundle.Extend.inl
+          (realCliffordSpinCInclusionContinuousMonoidHom n : realCliffordSpinCGroupZero n →*
+            realCliffordSpinCGroupZero (n + 1))
+          (realCliffordSpinCInclusionContinuousMonoidHom n).continuous p) = p.val :=
+  OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_inl (s.sectionLift hσ hσ₁) _ _ _ s _
+    _ _ _ x p
 
 end Equiv
 
@@ -328,9 +347,8 @@ with frame `φ` in `s`, is the frame `ψ` of `W` with `ι (ψ v) = φ (v, 0)`
     have : FiniteDimensional ℝ F' := Module.finite_of_finrank_pos (hF' ▸ NeZero.pos n)
     (OrthonormalFrameBundle.continuous_complementFrame hισ
       (fun x ↦ (VectorBundle.finrank_eq ℝ F' W x).trans hF') hι).comp
-      (((s.continuous_toFrame.comp SubsetFiber.continuous_totalSpaceMk_val).congr
-        fun _ ↦ s.toFrame_mk _).subtype_mk
-          fun p ↦ SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
+      ((s.sectionLift hσ hσ₁).continuous_toFrame.subtype_mk
+        fun p ↦ SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
   proj_toFrame _ := rfl
   toFrame_smul x p g v := by
     have hW (y : X) : finrank ℝ (W y) = n := (VectorBundle.finrank_eq ℝ F' W y).trans hF'
@@ -344,6 +362,15 @@ with frame `φ` in `s`, is the frame `ψ` of `W` with `ι (ψ v) = φ (v, 0)`
 
 @[simp]
 theorem restrict_P : (s.restrict hσ hσ₁ hισ hF' hι).P = s.SectionFiber σ :=
+  (rfl)
+
+/-- The frame of an adapted point in the restriction is the restriction of its frame in `s` to the
+complement of `σ`. -/
+@[simp]
+theorem restrict_toFrame (p : TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ)) :
+    (s.restrict hσ hσ₁ hισ hF' hι).toFrame p = OrthonormalFrameBundle.complementFrame F' hισ
+      (SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
+      fun x ↦ (VectorBundle.finrank_eq ℝ F' W x).trans hF' :=
   (rfl)
 
 /-- **The frame of the restriction** at an adapted point `p`, read in `E` through `ι`, sends `v` to
@@ -427,8 +454,7 @@ theorem determinantLineRestrictEquiv_mk {x : X} (p : (s.restrict hσ hσ₁ hι�
       AssociatedBundle.mk (realCliffordSpinCGroupZero (n + 1))
         (PrincipalBundle.Extend.inl (incl : realCliffordSpinCGroupZero n →*
           realCliffordSpinCGroupZero (n + 1)) incl.continuous p) w := by
-    rw [← OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_inl (s.sectionLift hσ hσ₁) _ _
-      _ s (fun _ p ↦ p.val) _ _ _ x p]
+    rw [← sectionLiftEquiv_toEquiv_inl s hσ hσ₁ x p]
     exact PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm_mk _ _ _
   have h₂ := (s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv_mk_inl incl rfl p w
   have h₃ := AssociatedBundle.continuousLinearEquiv_mk (G := realCliffordSpinCGroupZero n)

@@ -87,7 +87,7 @@ theorem realCliffordSpinCInclusionContinuousMonoidHom_apply (x : realCliffordSpi
 
 /-- The underlying homomorphism of the continuous inclusion is the inclusion. -/
 @[simp]
-theorem coe_realCliffordSpinCInclusionContinuousMonoidHom :
+theorem toMonoidHom_realCliffordSpinCInclusionContinuousMonoidHom :
     (realCliffordSpinCInclusionContinuousMonoidHom n : realCliffordSpinCGroupZero n →*
       realCliffordSpinCGroupZero (n + 1)) = realCliffordSpinCInclusion n :=
   (rfl)
