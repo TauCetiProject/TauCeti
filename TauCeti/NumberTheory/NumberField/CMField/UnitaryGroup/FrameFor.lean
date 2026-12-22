@@ -38,6 +38,10 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
   `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`
   and `TauCeti.IsFrameFor.neg` the case `c = -1`, `g = 1`.
+* `TauCeti.IsFrameFor.mul_iff`: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
+  when `g` is a frame for `c·1`.
+* `TauCeti.IsFrameFor.inv_mul`, `TauCeti.IsFrameFor.inv_mul_map_mul`: two frames for `β` differ
+  by a frame for `1`, and so do a frame `x` for `β` and `ι(w) x'` for a frame `x'` for `w* β w`.
 
 ## References
 
@@ -46,6 +50,9 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
   `New.Variety.IsFrameFor.conj_iff`; `TauCeti.IsFrameFor.exists_algebraMap_star_dotProduct_mulVec`
   follows the computation in `New.Variety.fourierChar_polarisationForm`, file
   `Lib/Shimura/ThetaModuli/PELThetaTori.lean`).
+* https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
+  `src/Lib/Shimura/Uniformisation/AdelicFrames.lean` (`IsFrameFor.mul_iff`, stated here for
+  `c ∈ E` in the same form).
 -/
 
 public section
@@ -141,6 +148,48 @@ theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integ
     (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
     IsFrameFor E β (x * g) := by
   simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
+
+/-- **Frames of a multiple**: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
+when `g` is a frame for `c·1`. -/
+theorem IsFrameFor.mul_iff {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : E}
+    (hx : IsFrameFor E β x) : IsFrameFor E (c • β) (x * g) ↔ IsFrameFor E (c • 1) g := by
+  obtain ⟨ε, hε⟩ := isFrameFor_iff.1 hx
+  -- `(x g)* (c β) (x g) = ε • g* (c·1) g`
+  have key : star ((x * g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      (c • β).map (algebraMap E 𝔸ᶠ[E]) * (x * g : GL n 𝔸ᶠ[E]) =
+      (zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star (g : Matrix n n 𝔸ᶠ[E]) *
+        (c • (1 : Matrix n n E)).map (algebraMap E 𝔸ᶠ[E]) * g) := by
+    calc _ = star (g : Matrix n n 𝔸ᶠ[E]) * (algebraMap E 𝔸ᶠ[E] c •
+          (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x)) * g := by
+          simp only [Matrix.map_smul' _ _ _ (map_mul _), Units.val_mul, star_mul,
+            Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+      _ = _ := by
+          rw [hε, Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _)]
+          simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+          exact smul_comm _ _ _
+  rw [isFrameFor_iff, isFrameFor_iff, key]
+  constructor
+  · rintro ⟨δ, hδ⟩
+    refine ⟨ε⁻¹ * δ, ?_⟩
+    rw [map_mul, Units.val_mul, ← smul_smul, ← hδ, smul_smul, ← Units.val_mul, ← map_mul,
+      inv_mul_cancel, map_one, Units.val_one, one_smul]
+  · rintro ⟨δ, hδ⟩
+    exact ⟨ε * δ, by rw [hδ, smul_smul, ← Units.val_mul, ← map_mul]⟩
+
+/-- **Frames for one matrix differ by a frame for `1`**: if `x` and `x'` are frames for `β`, then
+`x⁻¹ x'` is a frame for `1`. -/
+theorem IsFrameFor.inv_mul {β : Matrix n n E} {x x' : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x)
+    (hx' : IsFrameFor E β x') : IsFrameFor E 1 (x⁻¹ * x') := by
+  simpa using (hx.mul_iff (c := 1) (g := x⁻¹ * x')).1 (by simpa using hx')
+
+/-- **Frames for congruent matrices**: if `x` is a frame for `β` and `x'` a frame for `w* β w`,
+`w ∈ GL_n(E)`, then `x⁻¹ ι(w) x'` is a frame for `1`. For `x' = x` and `w* β w = β`, this says
+that `x⁻¹ ι(w) x` is a frame for `1`. -/
+theorem IsFrameFor.inv_mul_map_mul {β : Matrix n n E} {x x' : GL n 𝔸ᶠ[E]} {w : GL n E}
+    (hx : IsFrameFor E β x)
+    (hx' : IsFrameFor E (star (w : Matrix n n E) * β * (w : Matrix n n E)) x') :
+    IsFrameFor E 1 (x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x')) :=
+  hx.inv_mul (isFrameFor_map_mul_iff.2 hx')
 
 /-- A frame for `β` is a frame for `-β`: if `x* β x = ε·1`, then `x* (-β) x = (-ε)·1`. -/
 theorem IsFrameFor.neg {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
