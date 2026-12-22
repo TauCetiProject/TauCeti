@@ -9,8 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Different.Divisor
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
--- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.
-import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 -- Proof-only: the Hurwitz genus formula over `k(x)` and the conorm degree formula.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 -- Proof-only: ramification index and different exponent of `y ^ n = u` for prime `n`.
@@ -42,9 +40,10 @@ This file computes the invariants of `F / k` from the ramification of `F / k(x)`
 * for `m ≥ 5`, `F / k` is a hyperelliptic function field.
 
 For odd `m`, the place at infinity is totally ramified with a unique rational place above it
-in every characteristic, without squarefreeness; these models also have exact constants. These
-are the case `n = 2` of the corresponding facts for `y ^ n = f(x)` with `n` prime to `deg f`
-(`TauCeti.Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime`).
+in every characteristic, without squarefreeness, and these models have exact constants: this is
+the case `n = 2` of the corresponding facts for `y ^ n = f(x)` with `n` prime to `deg f`
+(`TauCeti.Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime` and
+`TauCeti.isIntegrallyClosedIn_of_pow_eq_of_coprime`, applied with `Odd.coprime_two_left`).
 
 The local input is the ramification of the radical extension `y ^ 2 = f` at a place `P` of `k(x)`
 (`TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_prime` and
@@ -67,13 +66,6 @@ a totally ramified place acquires no new constants
   of `F / k(x)` and exactness of the constant field `k`.
 * `TauCeti.finiteDimensional_and_isSeparable_of_sq_eq`: squarefree nonconstant models are
   finite and separable away from characteristic two.
-* `TauCeti.finrank_ratFunc_eq_two_of_sq_eq_of_odd`: odd-degree models have degree two.
-* `TauCeti.isIntegrallyClosedIn_of_sq_eq_of_odd`: odd-degree models have exact constants
-  without squarefreeness or characteristic assumptions.
-* `TauCeti.Place.isTotallyRamified_of_sq_eq_of_odd` and
-  `TauCeti.Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd`: total ramification at infinity
-  and the unique rational place above it for odd-degree models, without squarefreeness or
-  characteristic assumptions.
 * `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places.
 * `TauCeti.degree_different_ratFunc_of_sq_eq`: `deg Diff(F / k(x)) = m + (m mod 2)`.
 * `TauCeti.genus_eq_of_sq_eq`: **the genus of `y ^ 2 = f(x)` is `⌊(m - 1) / 2⌋`**.
@@ -153,54 +145,9 @@ theorem finiteDimensional_and_isSeparable_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X
   refine ⟨Module.finite_of_finrank_pos (by omega), Algebra.isSeparable_of_finrank_eq_two ?_ hrank⟩
   rwa [← map_ofNat (algebraMap k (RatFunc k)) 2, ne_eq, map_eq_zero]
 
-/-- An odd-degree polynomial model has degree two over `k(x)`, in every characteristic
-and without squarefreeness. -/
-theorem finrank_ratFunc_eq_two_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    Module.finrank (RatFunc k) F = 2 :=
-  finrank_ratFunc_eq_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
-
 /-! ### Ramification and the different of `y ^ 2 = f` -/
 
 variable [Algebra k F] [IsScalarTower k (RatFunc k) F]
-
-section OddDegree
-
-/-- In a polynomial model of odd degree, every place above infinity is totally ramified.
-This also holds in characteristic two, without squarefreeness. -/
-theorem Place.isTotallyRamified_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
-    {P : Place k F} :
-    letI : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
-      rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
-      exact Nat.zero_lt_two)
-    P.restrict k (RatFunc k) = Place.infty k → P.IsTotallyRamified (RatFunc k) :=
-  Place.isTotallyRamified_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
-
-/-- An odd-degree polynomial model has a unique place above infinity; that place has degree
-one. No squarefreeness, separability, or characteristic assumption is needed. -/
-theorem Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    letI : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
-      rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
-      exact Nat.zero_lt_two)
-    ∃ P : Place k F, P.restrict k (RatFunc k) = Place.infty k ∧ P.degree = 1 ∧
-      ∀ Q : Place k F, Q.restrict k (RatFunc k) = Place.infty k → Q = P :=
-  Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
-
-/-- The constants of an odd-degree polynomial model are exactly `k`.
-No squarefreeness, separability, or characteristic assumption is needed. -/
-theorem isIntegrallyClosedIn_of_sq_eq_of_odd {f : k[X]} (hodd : Odd f.natDegree) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    IsIntegrallyClosedIn k F :=
-  isIntegrallyClosedIn_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
-
-end OddDegree
 
 section Different
 
