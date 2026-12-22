@@ -61,6 +61,8 @@ the everywhere-integral units together with the principal finite ideles.
   of the finite ideles by `𝒪̂ˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq_count`: every invertible fractional
   ideal has a finite-idele representative with the corresponding local orders.
+* `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq`: a finite idele with any prescribed
+  local orders of finite support.
 * `IsDedekindDomain.FiniteAdeleRing.exists_toFractionalIdeal_eq_and_apply_eq_one`: every
   invertible fractional ideal is represented by a finite idele that is `1` at the places where
   the ideal has multiplicity zero.
@@ -304,6 +306,24 @@ theorem exists_forall_adicOrd_eq_count (I : (FractionalIdeal R⁰ K)ˣ) :
   obtain ⟨x, hx⟩ := toFractionalIdeal_surjective I
   refine ⟨x, fun v ↦ ?_⟩
   rw [← count_coe_toFractionalIdeal x v, hx]
+
+/-- **Finite ideles with prescribed orders.** For every `n` from the height one primes to `ℤ` with
+finite support, some finite idele has `v`-adic order `n v` at every `v`. -/
+theorem exists_forall_adicOrd_eq {n : HeightOneSpectrum R → ℤ} (hn : n.support.Finite) :
+    ∃ x : 𝔸ᶠ[R, K]ˣ, ∀ v, adicOrd x v = n v := by
+  have hfin : (Function.mulSupport fun v : HeightOneSpectrum R ↦ v.unitOfPrime K ^ n v).Finite :=
+    hn.subset fun v hv hc ↦ hv (by simp only [hc, zpow_zero])
+  obtain ⟨x, hx⟩ := exists_forall_adicOrd_eq_count (R := R) (K := K)
+    (∏ᶠ v : HeightOneSpectrum R, v.unitOfPrime K ^ n v)
+  have hmap : ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ n w :
+        (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
+      ∏ᶠ w : HeightOneSpectrum R,
+        ((w.unitOfPrime K ^ n w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) :=
+    MonoidHom.map_finprod (Units.coeHom (FractionalIdeal R⁰ K)) hfin
+  refine ⟨x, fun v ↦ ?_⟩
+  rw [hx, hmap]
+  simp only [Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
+  exact FractionalIdeal.count_finprod K v n (Filter.eventually_cofinite.mpr hn)
 
 /-- Every invertible fractional ideal `I` is represented by a finite idele `t` with `t_v = 1` at
 every place `v` where `I` has multiplicity zero. -/

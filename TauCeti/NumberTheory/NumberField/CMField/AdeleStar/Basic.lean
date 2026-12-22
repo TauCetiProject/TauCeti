@@ -70,7 +70,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.star_apply_conjPlace`: the components of the conjugate of a
   finite adele.
 * `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
-  valuation of the component of `a` at `conj w`.
+  valuation of the component of `a` at `conj w`, and `IsDedekindDomain.FiniteAdeleRing.adicOrd_star`
+  is the corresponding statement for the orders of a finite idele.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
@@ -330,6 +331,13 @@ theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
       w.conjPlace.valuation E x :=
     HeightOneSpectrum.valuation_complexConj w x
   rw [star_apply_eq_adicCompletionCongr hw, HeightOneSpectrum.valued_adicCompletionCongr]
+
+/-- The order at `w` of the conjugate of a finite idele of a CM field is its order at the
+conjugate place `conj w`. -/
+@[simp]
+theorem adicOrd_star (a : 𝔸ᶠ[E]ˣ) (w : HeightOneSpectrum (𝓞 E)) :
+    adicOrd (star a) w = adicOrd a w.conjPlace := by
+  rw [adicOrd_def, adicOrd_def, Units.coe_star, valued_star_apply]
 
 /-- At a fixed place, the integral projection commutes with conjugation. -/
 @[simp]
