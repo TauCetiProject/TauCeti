@@ -36,8 +36,8 @@ Conversely, a positive definite Hermitian form `h` on a vector space makes it an
 space with inner product `h` (`LinearMap.IsSymm.innerProductCore`), and a sesquilinear form which
 is real diagonal in some basis is Hermitian (`LinearMap.isSymm_of_basis_diag`).
 On a finite-dimensional space such an `h` has an orthonormal basis
-(`LinearMap.IsSymm.exists_basis_orthonormal`). Coordinates and traces in such a basis are in
-`TauCeti.LinearAlgebra.SesquilinearForm.OrthonormalBasis`.
+(`LinearMap.IsSymm.exists_basis_orthonormal`). The coordinates in such a basis are given by
+`Module.Basis.repr_apply_eq_apply_of_dual` for the flipped form.
 -/
 
 public section
