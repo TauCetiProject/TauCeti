@@ -56,12 +56,11 @@ theorem finitePart_det_eq_sq (hυ : υ.IsSplitting Φ) {S : Set (HeightOneSpectr
         (isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]) := by
     have h0 : indicatorOne (K := E) S * indicatorOne (conjPlace ⁻¹' S) = 0 := by
       rwa [← star_indicatorOne]
+    have he : indicatorOne (K := E) T = indicatorOne S + indicatorOne (conjPlace ⁻¹' S) := by
+      rw [indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hS, star_indicatorOne]
     ext : 1
-    rw [Units.val_mul, IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL,
-      IsIdempotentElem.val_cutGL, indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hS,
-      star_indicatorOne]
-    simp only [add_mul, mul_add, smul_mul_smul_comm, mul_sub, sub_mul, h0, mul_one, one_mul]
-    module
+    rw [← IsIdempotentElem.cutGL_add_of_mul_eq_zero _ _ (he ▸ isIdempotentElem_indicatorOne T) h0,
+      IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, he]
   -- `υ` takes the same value at `det g_S` and `det g_{conj S}`, as `υ(conj x) = υ(x)⁻¹`.
   have hυS : υ.finitePart (GeneralLinearGroup.det
         ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]))) =

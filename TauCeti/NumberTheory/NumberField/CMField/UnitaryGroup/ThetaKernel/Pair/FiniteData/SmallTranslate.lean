@@ -156,7 +156,8 @@ theorem thetaSmall_compactlySupportedRep [MeasurableMul₂ (adelicUnitaryGroup E
     refine LocallyConstant.compactlySupported.ext fun x ↦ ?_
     rw [inverseTranspose_map_comp_star_of_mem_unitarySubgroup _ g.property]
     simp only [htr, Subgroup.coe_one, map_one, compactlySupportedRep_apply_coe,
-      LocallyConstant.compactlySupported.congrLeftₗ_apply, ← map_inv, Prod.inv_mk]
+      LocallyConstant.compactlySupported.congrLeftₗ_apply, ← map_inv, Prod.inv_mk,
+      Homeomorph.piCongrLeft_symm_apply, Equiv.prodComm_apply, ← Function.comp_def]
     exact congrArg f'.val (kroneckerHom_smul_comp_swap _ _ x)
   rw [hswap] at hdata
   have hI := (W.pairThetaKernel (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card m / 2))
