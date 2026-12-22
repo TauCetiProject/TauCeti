@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
-import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -24,7 +22,8 @@ this is `ContinuousLinearMap.approximatePointSpectrum`
 Every eigenvalue lies in the approximate point spectrum, which lies in the spectrum. Approximate
 eigenvectors do not detect eigenvalues, because they need not converge. If `A` is closed and
 approximate eigenvectors for `z` converge to a nonzero vector, then the limit is an eigenvector
-(`LinearPMap.IsClosed.apply_eq_smul_of_tendsto`).
+(`LinearPMap.IsClosed.apply_eq_smul_of_tendsto`,
+`LinearPMap.IsClosed.mem_pointSpectrum_of_tendsto`).
 
 ## Main results
 
@@ -33,7 +32,6 @@ approximate eigenvectors for `z` converge to a nonzero vector, then the limit is
   `LinearPMap.notMem_approximatePointSpectrum_iff`: the forms with `ε` and with a lower bound.
 * `LinearPMap.pointSpectrum_subset_approximatePointSpectrum`,
   `LinearPMap.approximatePointSpectrum_subset_spectrum`: comparison with the other spectra.
-* `LinearPMap.IsClosed.mem_pointSpectrum_of_tendsto`: convergent approximate eigenvectors.
 
 ## References
 
@@ -119,31 +117,5 @@ theorem approximatePointSpectrum_subset_spectrum : A.approximatePointSpectrum �
   exact one_ne_zero h
 
 end RCLike
-
-section IsClosed
-
-variable {𝕜 E ι : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-  [ContinuousAdd E] [ContinuousConstSMul 𝕜 E] {A : E →ₗ.[𝕜] E} {z : 𝕜}
-  {l : Filter ι} [l.NeBot]
-
-/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x i` of its domain
-converge to `y` with `A (x i) - z • x i → 0`, then `y` lies in the domain and `A y = z • y`. -/
-theorem IsClosed.apply_eq_smul_of_tendsto (hA : A.IsClosed) {x : ι → A.domain} {y : E}
-    (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
-    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) :
-    ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
-  have hAx : Tendsto (fun i ↦ A (x i)) l (𝓝 (z • y)) := by
-    simpa using hlim.add (hx.const_smul z)
-  exact hA.mem_domain_of_tendsto (fun i ↦ (x i).property) hx hAx
-
-/-- If `A` is closed and approximate eigenvectors for `z` converge to a nonzero vector, then `z` is
-an eigenvalue. -/
-theorem IsClosed.mem_pointSpectrum_of_tendsto (hA : A.IsClosed) {x : ι → A.domain} {y : E}
-    (hy : y ≠ 0) (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
-    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) : z ∈ A.pointSpectrum := by
-  obtain ⟨hyA, hAy⟩ := hA.apply_eq_smul_of_tendsto hx hlim
-  exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyA⟩, hy, hAy⟩
-
-end IsClosed
 
 end LinearPMap
