@@ -29,8 +29,9 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   defined since generators of points of `U` vanish in `ℤ[V] / ℤ[U]`
   (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`).
 * `CategoryTheory.Functor.hasFlatValues_cokernel_whiskerRight_free`: relative free abelian
-  functors have flat values, so `CategoryTheory.Abelian.Ext.externalProduct` applies to relative
-  classes. The free abelian functors themselves are covered by
+  functors have flat values. This supplies the flatness hypothesis on the first source `M` of
+  `CategoryTheory.Abelian.Ext.externalProduct`; the second coefficient must still have flat values.
+  The free abelian functors themselves are covered by
   `CategoryTheory.Functor.hasFlatValues_comp_free` (`FunctorCohomology/FlatPresentation.lean`).
 
 ## References

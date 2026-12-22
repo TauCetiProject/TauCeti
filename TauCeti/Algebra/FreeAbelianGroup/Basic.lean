@@ -68,7 +68,7 @@ end FreeCommGroup
 /-- For a map `g : α → β`, the quotient of `ℤ[β]` by the image of `ℤ[α]` is torsion-free: it
 embeds into `ℤ[β]` by sending the generators of points outside the range of `g` to themselves and
 the others to zero. -/
-theorem FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : α → β) :
+instance FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : α → β) :
     Module.IsTorsionFree ℤ (FreeAddCommGroup β ⧸ (FreeAddCommGroup.map g).range) := by
   classical
   let R := (FreeAddCommGroup.map g).range
@@ -98,5 +98,6 @@ theorem FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : �
     refine (injective_iff_map_eq_zero s).2 fun x hx ↦ ?_
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     refine (QuotientAddGroup.eq_zero_iff z).2 ?_
-    simpa [s, show p z = 0 from hx] using hsub z
+    have hz : p z = 0 := by simpa [s, QuotientAddGroup.lift_mk] using hx
+    simpa [s, hz] using hsub z
   exact hs.moduleIsTorsionFree s (fun r x ↦ map_zsmul s r x)
