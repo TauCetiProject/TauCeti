@@ -489,7 +489,6 @@ theorem coe_top : ((⊤ : M.Projection) : H →L[ℂ] H) = 1 := by
 
 /-- A projection of `M` as a positive element of `M`, the form in which a normal trace
 `VonNeumannAlgebra.NormalTrace` evaluates it. -/
-@[expose]
 def toNonneg (p : M.Projection) : Nonneg M.toStarSubalgebra :=
   ⟨⟨p, p.coe_mem⟩, p.isStarProjection.nonneg⟩
 
@@ -663,6 +662,12 @@ theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q
   · simp only [s, add_mul, mul_self, h, zero_add]
   · simp only [s, mul_add, le_iff_mul_eq_right.1 le_sup_left,
       le_iff_mul_eq_right.1 le_sup_right]
+
+/-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum as positive
+elements of `M`. -/
+theorem toNonneg_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
+    (p ⊔ q).toNonneg = p.toNonneg + q.toNonneg :=
+  Nonneg.ext (Subtype.ext (coe_sup_of_mul_eq_zero h))
 
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=

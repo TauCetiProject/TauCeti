@@ -81,9 +81,9 @@ theorem apply_le_of_projectionSubequivalent {p q : M.Projection}
   obtain ⟨-, -, v, hvM, -, hvp, hvq⟩ := projectionSubequivalent_iff.1 h
   let w : M.toStarSubalgebra := ⟨v, hvM⟩
   have hp : p.toNonneg = ⟨star w * w, star_mul_self_nonneg w⟩ :=
-    Nonneg.ext (Subtype.ext hvp.symm)
+    Nonneg.ext (Subtype.ext (p.coe_toNonneg.trans hvp.symm))
   rw [hp, τ.map_star_mul_self w]
-  exact τ.monotone hvq
+  exact τ.monotone (hvq.trans_eq q.coe_toNonneg.symm)
 
 /-- Murray–von Neumann equivalent projections have the same trace. -/
 theorem apply_eq_of_projectionEquivalent {p q : M.Projection}
@@ -103,7 +103,8 @@ theorem apply_sup_le (p q : M.Projection) :
   have hrs : τ r.toNonneg = τ s.toNonneg :=
     τ.apply_eq_of_projectionEquivalent h
   have hsq : τ s.toNonneg ≤ τ q.toNonneg :=
-    τ.monotone (sub_le_self _ (p ⊓ q).isStarProjection.nonneg)
+    τ.monotone (Projection.toNonneg_mono
+      (Projection.coe_le_coe.1 (sub_le_self _ (p ⊓ q).isStarProjection.nonneg)))
   rw [hpq, map_add, hrs]
   gcongr
 
@@ -123,15 +124,15 @@ theorem apply_sSup_le_tsum (S : Set M.Projection) :
     simp only [g, Finset.sup_eq_iSup]
   have hlim := Projection.tendsto_toPointwiseConvergenceCLM_iSup_of_monotone hg
   rw [← hsup, ← τ.iSup_eq (x := fun t ↦ (g t).toNonneg) (y := (⨆ t, g t).toNonneg)
-    (Projection.toNonneg_mono.comp hg) hlim]
+    (Projection.toNonneg_mono.comp hg) (by simpa only [Projection.coe_toNonneg] using hlim)]
   exact iSup_le fun t ↦ (hfin t).trans (sum_le_tsum t)
 
 /-- **Countable subadditivity** for a family of projections: `τ (⨆ i, p i) ≤ ∑' i, τ (p i)`. -/
 theorem apply_iSup_le_tsum {ι : Type*} (p : ι → M.Projection) :
     τ (⨆ i, p i).toNonneg ≤ ∑' i, τ (p i).toNonneg := by
   rw [← sSup_range]
-  exact (τ.apply_sSup_le_tsum _).trans (tsum_le_tsum_comp_of_surjective
-    Set.rangeFactorization_surjective fun q : Set.range p ↦ τ (q : M.Projection).toNonneg)
+  exact (τ.apply_sSup_le_tsum _).trans
+    (tsum_range_le_tsum_comp (fun q : M.Projection ↦ τ q.toNonneg) p)
 
 /-! ### The null central projection -/
 
@@ -177,27 +178,8 @@ private theorem isCentralProjection_sSup :
   simp only [star_mul, star_star, z.star_coe, ← mul_assoc] at h
   rw [Commute, SemiconjBy, ← key hx, ← mul_assoc, h]
 
-/-- **Operator Bernoulli inequality.** For an operator `0 ≤ c ≤ 1`,
-`1 - (1 - c)ⁿ ≤ n • c`: `n • c - (1 - (1 - c)ⁿ) = ∑_{i < n} c (1 - (1 - c)ⁱ)` is a sum of products
-of commuting positive operators. -/
-private theorem one_sub_one_sub_pow_le_smul {c : H →L[ℂ] H} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) (n : ℕ) :
-    1 - (1 - c) ^ n ≤ (n : ℝ) • c := by
-  set t : H →L[ℂ] H := 1 - c
-  have ht0 : 0 ≤ t := sub_nonneg.2 hc1
-  have ht1 : t ≤ 1 := sub_le_self _ hc0
-  have hgeom : 1 - t ^ n = c * ∑ i ∈ Finset.range n, t ^ i := by
-    rw [← mul_neg_geom_sum, sub_sub_cancel]
-  have hdiff : (n : ℝ) • c - (1 - t ^ n) = ∑ i ∈ Finset.range n, c * (1 - t ^ i) := by
-    simp [hgeom, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, Nat.cast_smul_eq_nsmul,
-      nsmul_eq_mul]
-  rw [← sub_nonneg, hdiff]
-  refine Finset.sum_nonneg fun i _ ↦ Commute.mul_nonneg hc0 ?_ ?_
-  · simpa using sub_nonneg.2 (ContinuousLinearMap.pow_le_pow_of_le_one ht0 ht1 (Nat.zero_le i))
-  · exact (Commute.one_right c).sub_right
-      (((Commute.one_right c).sub_right (Commute.refl c)).pow_right i)
-
 /-- For a positive contraction `b` of `M` of trace zero, the positive elements `1 - (1 - b)ⁿ` have
-trace zero, as `1 - (1 - b)ⁿ ≤ n • b` (`one_sub_one_sub_pow_le_smul`). -/
+trace zero, as `1 - (1 - b)ⁿ ≤ n • b` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`). -/
 private theorem apply_eq_zero_of_eq_one_sub_pow {b y : Nonneg M.toStarSubalgebra}
     (hb1 : ((b : M.toStarSubalgebra) : H →L[ℂ] H) ≤ 1) (hb : τ b = 0) {n : ℕ}
     (hy : ((y : M.toStarSubalgebra) : H →L[ℂ] H) =
@@ -210,8 +192,8 @@ private theorem apply_eq_zero_of_eq_one_sub_pow {b y : Nonneg M.toStarSubalgebra
     -- the underlying operators `y` and `n • b`.
     change ((y : M.toStarSubalgebra) : H →L[ℂ] H) ≤
       (n : ℝ) • ((b : M.toStarSubalgebra) : H →L[ℂ] H)
-    rw [hy]
-    exact one_sub_one_sub_pow_le_smul b.val_nonneg hb1 n
+    rw [hy, Nat.cast_smul_eq_nsmul]
+    exact ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul b.val_nonneg hb1 n
   refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
   rw [τ.map_nnreal_smul, hb, mul_zero]
 
@@ -275,14 +257,11 @@ private theorem exists_projection_apply_eq_zero_mul_eq {x : Nonneg M.toStarSubal
     starProjection_orthogonal_ker_mem (b : M.toStarSubalgebra).property⟩,
     τ.apply_eq_zero_of_eq_starProjection_orthogonal_ker hb1
       (by rw [τ.map_nnreal_smul, hx, mul_zero]) rfl, ?_⟩
-  -- The projection onto `(ker b)ᗮ` is that onto the closure of the range of `b`, so it fixes `b`.
-  have hker : ((c : ℝ) • a).kerᗮ.starProjection =
-      ((c : ℝ) • a).range.topologicalClosure.starProjection := by
-    rw [Submodule.starProjection_inj.2 (ContinuousLinearMap.orthogonal_ker _),
-      ← ContinuousLinearMap.star_eq_adjoint, hb0.isSelfAdjoint.star_eq]
-  have heb := (ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff
-    isStarProjection_starProjection ((c : ℝ) • a)).1 hker.symm.le
-  rw [mul_smul_comm] at heb
+  -- `b` is unchanged by the projection onto `(ker b)ᗮ` on the right, hence, taking adjoints, on
+  -- the left.
+  have heb := congrArg star (ContinuousLinearMap.comp_starProjection_orthogonal_ker ((c : ℝ) • a))
+  rw [← ContinuousLinearMap.mul_def, star_mul, hb0.isSelfAdjoint.star_eq,
+    isStarProjection_starProjection.isSelfAdjoint.star_eq, mul_smul_comm] at heb
   exact smul_right_injective _ hc heb
 
 /-- **The null central projection of a normal trace.** There is a central projection `z` of `M`
@@ -302,16 +281,15 @@ theorem exists_isCentralProjection_apply_eq_zero_iff :
     set a : H →L[ℂ] H := ((x : M.toStarSubalgebra) : H →L[ℂ] H)
     have ha0 : 0 ≤ a := x.val_nonneg
     have hsa : IsSelfAdjoint a := ha0.isSelfAdjoint
-    have hxz : a * z = a := by
-      have h := congrArg star hzx
-      rwa [star_mul, z.star_coe, hsa.star_eq] at h
+    have hxz : a * z = a := (hzc.commute (x : M.toStarSubalgebra).property).eq.symm.trans hzx
     let w : Nonneg M.toStarSubalgebra :=
       ⟨(‖a‖₊ : ℝ) • (z.toNonneg : M.toStarSubalgebra),
         smul_nonneg (NNReal.coe_nonneg _) z.toNonneg.val_nonneg⟩
     have hle : x ≤ w := by
       -- Positive elements of `M` are ordered as operators on `H`; `change` states the order of
       -- the underlying operators `x` and `‖x‖ • z`.
-      change a ≤ ‖a‖ • (z : H →L[ℂ] H)
+      change a ≤ ‖a‖ • ((z.toNonneg : M.toStarSubalgebra) : H →L[ℂ] H)
+      rw [Projection.coe_toNonneg]
       simpa only [z.star_coe, hzx, hxz, z.mul_self] using
         CStarAlgebra.star_left_conjugate_le_norm_smul (z : H →L[ℂ] H) a hsa
     refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
