@@ -27,8 +27,9 @@ holds everywhere there. If moreover `0 ≤ α` and `∫ₐᵇ β ≤ B`, then `u
 `TauCeti.le_mul_exp_abs_integral_of_le_add_abs_integral_mul` combines the two on either side of a
 base point. The kernel need not be bounded, nor `u` continuous.
 
-For a function `v(t) = c - ∫ₐᵗ h` with `h ≤ Λ v` on `(a, b)` and a constant rate `Λ` of either
-sign, `exp (Λ a) v(a) ≤ exp (Λ b) v(b)` (`TauCeti.exp_mul_mul_le_exp_mul_mul_sub_integral`).
+For a function `v(t) = c - ∫ₐᵗ h` with `h ≤ Λ v` almost everywhere on `(a, b)` and a constant
+rate `Λ` of either sign, `exp (Λ a) v(a) ≤ exp (Λ b) v(b)`
+(`TauCeti.exp_mul_mul_le_exp_mul_mul_sub_integral`).
 
 Energy estimates for evolution equations produce such a recurrence with a constant kernel
 `K ≥ 0`. For an integrable `φ` with `φ s ≤ c + K ∫ₐˢ φ` at almost every `s ∈ [a, b]`, the bound
@@ -241,12 +242,12 @@ theorem ae_add_le_mul_exp {a b c : ℝ} {y D β : ℝ → ℝ} (hab : a < b)
     (by rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]; exact h') (Ioo_subset_Icc_self ht) h
 
 /-- **Grönwall's inequality for a function given by its integral.** Let `h` be interval integrable
-on `[a, b]` and `v(t) = c - ∫ₐᵗ h`. If `h t ≤ Λ v(t)` for `t ∈ (a, b)`, then
+on `[a, b]` and `v(t) = c - ∫ₐᵗ h`. If `h t ≤ Λ v(t)` for almost every `t ∈ (a, b)`, then
 `exp (Λ a) v(a) ≤ exp (Λ b) v(b)`: the function `t ↦ exp (Λ t) v(t)` has almost everywhere the
 nonnegative derivative `exp (Λ t) (Λ v(t) - h t)`. No sign condition on `Λ` or `v` is needed. -/
 theorem exp_mul_mul_le_exp_mul_mul_sub_integral {h : ℝ → ℝ} {a b c Λ : ℝ} (hab : a ≤ b)
     (hh : IntervalIntegrable h volume a b)
-    (hle : ∀ t ∈ Ioo a b, h t ≤ Λ * (c - ∫ s in a..t, h s)) :
+    (hle : ∀ᵐ t ∂volume.restrict (Ioo a b), h t ≤ Λ * (c - ∫ s in a..t, h s)) :
     exp (Λ * a) * c ≤ exp (Λ * b) * (c - ∫ s in a..b, h s) := by
   have hf : AbsolutelyContinuousOnInterval (fun t ↦ exp (Λ * t)) a b :=
     ContDiffOn.absolutelyContinuousOnInterval (by fun_prop)
@@ -258,13 +259,13 @@ theorem exp_mul_mul_le_exp_mul_mul_sub_integral {h : ℝ → ℝ} {a b c Λ : �
       exp (Λ * t) * deriv (fun t ↦ c - ∫ s in a..t, h s) t := by
     rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
     refine integral_nonneg_of_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo,
-      ae_restrict_of_ae hh.ae_hasDerivAt_integral] with t ht hd
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, hle,
+      ae_restrict_of_ae hh.ae_hasDerivAt_integral] with t ht hle hd
     have hd' := (hd (by rw [uIcc_of_le hab]; exact ⟨ht.1.le, ht.2.le⟩) a left_mem_uIcc).const_sub c
     have he : HasDerivAt (fun t ↦ exp (Λ * t)) (exp (Λ * t) * Λ) t := by
       simpa using ((hasDerivAt_id t).const_mul Λ).exp
     rw [hd'.deriv, he.deriv]
-    have := mul_le_mul_of_nonneg_left (hle t ht) (exp_nonneg (Λ * t))
+    have := mul_le_mul_of_nonneg_left hle (exp_nonneg (Λ * t))
     simp only [Pi.zero_apply]
     linarith
   simp only [intervalIntegral.integral_same, sub_zero] at hsub

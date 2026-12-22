@@ -433,8 +433,8 @@ theorem exp_mul_add_integral_le_of_firstVariationMass_le [IsFiniteMeasureOnCompa
     (continuous_subtypeVal.sub continuous_const).norm.measurable
     (integrableOn_inner_sub hρW locallyIntegrable_firstVariationVector) hσ hσρ
     (continuousOn_zpow_neg_sub_one k hσ)
-  have hgr := exp_mul_mul_le_exp_mul_mul_sub_integral (c := m σ + N ρ) (Λ := Λ) hσρ hDi
-    fun t ht ↦ by
+  have hgr := exp_mul_mul_le_exp_mul_mul_sub_integral (c := m σ + N ρ) (Λ := Λ) hσρ hDi <|
+    ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ by
       have ht0 : 0 < t := hσ.trans ht.1
       have h1 : D t ≤ Λ * m t := by
         have := mul_le_mul_of_nonneg_left (setIntegral_inner_le hV ht0 (hsub ht.2.le) (hΛ t ht))
