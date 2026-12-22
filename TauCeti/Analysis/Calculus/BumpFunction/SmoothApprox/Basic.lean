@@ -20,7 +20,9 @@ is defined on the entire space and stays in that interval. Thus both the derivat
 and boundedness survive the local extension and smoothing used in manifold approximation.
 For finite-dimensional values, data which are Lipschitz only on a neighbourhood of a compact set
 have smooth approximations, uniformly close on the compact set, whose derivatives are bounded at
-its points by the same Lipschitz constant.
+its points by the same Lipschitz constant, and by the smaller Lipschitz constants near each point
+(`LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le_ball`,
+`LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`).
 `LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto` gives a pointwise approximation sequence
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
 
@@ -195,6 +197,41 @@ theorem LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto {f : E → ℝ}
     rw [Real.dist_eq]
     exact hclose (hN.trans (Nat.cast_le.2 hn))
 
+/-- A map which is Lipschitz on a neighbourhood of a compact set `s` has smooth approximations,
+uniformly close on `s`, whose derivative at each `x ∈ s` is bounded by every Lipschitz constant of
+the map on the ball of radius `δ` about `x`. -/
+theorem LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le_ball [FiniteDimensional ℝ F]
+    {s U : Set E} (hf : LipschitzOnWith K f U) (hs : IsCompact s) (hU : U ∈ 𝓝ˢ s) {ε δ : ℝ}
+    (hε : 0 < ε) (hδ : 0 < δ) :
+    ∃ g : E → F, ContDiff ℝ ∞ g ∧ (∀ x ∈ s, dist (g x) (f x) < ε) ∧
+      ∀ x ∈ s, ∀ L : ℝ≥0, LipschitzOnWith L f (ball x δ) → ‖fderiv ℝ g x‖ ≤ L := by
+  obtain ⟨G, hG, hGf⟩ := hf.extend_finite_dimension
+  obtain ⟨r, hr, hrU⟩ := hs.exists_thickening_subset_open isOpen_interior
+    (subset_interior_iff_mem_nhdsSet.2 hU)
+  have hρ : 0 < min r δ / 2 := half_pos (lt_min hr hδ)
+  borelize E
+  obtain ⟨φ, hφ, hsmooth, -, herr⟩ := hG.exists_contDiffBump_normed_convolution hρ hε
+  refine ⟨_, hsmooth, fun x hx ↦ ?_, fun x hx L hL ↦ ?_⟩
+  · rw [hGf (interior_subset (hrU (self_subset_thickening hr s hx)))]
+    exact herr x
+  -- Near `x`, the mollification only sees values of `G` in `ball x (min r δ)`, where `G = f`.
+  · have hmem {y t : E} (hy : y ∈ ball x (min r δ / 2)) (ht : t ∈ ball (0 : E) φ.rOut) :
+        y - t ∈ ball x (min r δ) := by
+      rw [mem_ball, dist_eq_norm] at hy ⊢
+      rw [mem_ball_zero_iff] at ht
+      calc ‖y - t - x‖ ≤ ‖y - x‖ + ‖t‖ := by
+            simpa only [sub_right_comm] using _root_.norm_sub_le (y - x) t
+        _ < min r δ := by linarith
+    have hGf' {z : E} (hz : z ∈ ball x (min r δ)) : G z = f z :=
+      (hGf (interior_subset (hrU (ball_subset_thickening hx r
+        (ball_subset_ball (min_le_left _ _) hz))))).symm
+    refine norm_fderiv_le_of_lipschitzOn ℝ (ball_mem_nhds x hρ)
+      (LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_)
+    refine φ.dist_normed_convolution_le_of_dist_sub_le hG.continuous fun t ht ↦ ?_
+    rw [hGf' (hmem hy ht), hGf' (hmem hz ht), ← dist_sub_right y z t]
+    exact hL.dist_le_mul _ (ball_subset_ball (min_le_right _ _) (hmem hy ht)) _
+      (ball_subset_ball (min_le_right _ _) (hmem hz ht))
+
 /-- Data with values in a finite-dimensional space which are `K`-Lipschitz on a neighbourhood `U`
 of a compact set `s` have smooth approximations, uniformly close on `s`, whose derivatives are
 bounded by `K` at every point of `s`. Outside `U` the data are arbitrary. -/
@@ -203,55 +240,36 @@ theorem LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le [FiniteDimensiona
     (hε : 0 < ε) :
     ∃ g : E → F, ContDiff ℝ ∞ g ∧ (∀ x ∈ s, dist (g x) (f x) < ε) ∧
       ∀ x ∈ s, ‖fderiv ℝ g x‖ ≤ K := by
-  -- Extend `f` from `U` to a Lipschitz map `G` on `E`, with a worse constant `K'`.
-  obtain ⟨G, hG, hGf⟩ := hf.extend_finite_dimension
-  set K' := lipschitzExtensionConstant F * K
-  obtain ⟨δ, hδ, hδU⟩ := hs.exists_thickening_subset_open isOpen_interior
+  obtain ⟨r, hr, hrU⟩ := hs.exists_thickening_subset_open isOpen_interior
     (subset_interior_iff_mem_nhdsSet.2 hU)
-  -- Mollify `G` at a scale `r` small for both `δ` and `ε`.
-  set r := min (δ / 2) (ε / (2 * (K' + 1)))
-  have hr : 0 < r := lt_min (half_pos hδ) (by positivity)
-  have hrK : (K' : ℝ) * r < ε := by
-    calc (K' : ℝ) * r ≤ K' * (ε / (2 * (K' + 1))) := by gcongr; exact min_le_right _ _
-      _ < ε := by
-        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith [K'.coe_nonneg]
-  borelize E
-  let ρ : ContDiffBump (0 : E) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  refine ⟨ρ.normed Measure.addHaar ⋆[lsmul ℝ ℝ, Measure.addHaar] G, ?_, fun x hx => ?_,
-    fun x hx => ?_⟩
-  · exact ρ.hasCompactSupport_normed.contDiff_convolution_left _ ρ.contDiff_normed
-      hG.continuous.locallyIntegrable
-  · rw [hGf (interior_subset (hδU (self_subset_thickening hδ s hx)))]
-    exact (hG.dist_normed_convolution_le ρ x).trans_lt hrK
-  · -- Near `x`, the mollification only sees values of `G` in `ball x δ ⊆ U`, where `G = f`.
-    have hmem {y t : E} (hy : y ∈ ball x r) (ht : t ∈ ball (0 : E) r) : y - t ∈ U := by
-      refine interior_subset (hδU (ball_subset_thickening hx δ ?_))
-      rw [mem_ball, dist_eq_norm] at hy ⊢
-      rw [mem_ball_zero_iff] at ht
-      calc ‖y - t - x‖ ≤ ‖y - x‖ + ‖t‖ := by
-            simpa only [sub_right_comm] using _root_.norm_sub_le (y - x) t
-        _ < r + r := add_lt_add hy ht
-        _ ≤ δ := by linarith [min_le_left (δ / 2) (ε / (2 * (K' + 1)))]
-    refine norm_fderiv_le_of_lipschitzOn ℝ (ball_mem_nhds x hr)
-      (LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_)
-    refine ρ.dist_normed_convolution_le_of_dist_sub_le hG.continuous fun t ht => ?_
-    rw [← hGf (hmem hy ht), ← hGf (hmem hz ht), ← dist_sub_right y z t]
-    exact hf.dist_le_mul _ (hmem hy ht) _ (hmem hz ht)
+  obtain ⟨g, hg, hgf, hgL⟩ := hf.exists_contDiff_dist_lt_norm_fderiv_le_ball hs hU hε hr
+  exact ⟨g, hg, hgf, fun x hx ↦ hgL x hx K
+    (hf.mono ((ball_subset_thickening hx r).trans (hrU.trans interior_subset)))⟩
 
 /-- Data with values in a finite-dimensional space which are `K`-Lipschitz on a neighbourhood `U`
-of a compact set `s` are the uniform limit on `s` of smooth maps whose derivatives are bounded by
-`K` at every point of `s`. -/
+of a compact set `s` are the uniform limit on `s` of smooth maps `g j` whose derivatives are bounded
+by `K` at every point of `s`. Moreover, at each `x ∈ s`, every Lipschitz constant of the data near
+`x` bounds the derivative of `g j` at `x` for large `j`. -/
 theorem LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn [FiniteDimensional ℝ F]
     {s U : Set E} (hf : LipschitzOnWith K f U) (hs : IsCompact s) (hU : U ∈ 𝓝ˢ s) :
     ∃ g : ℕ → E → F, (∀ j, ContDiff ℝ ∞ (g j)) ∧ TendstoUniformlyOn g f atTop s ∧
-      ∀ j, ∀ x ∈ s, ‖fderiv ℝ (g j) x‖ ≤ K := by
-  choose g hg hgf hgK using fun j : ℕ =>
-    hf.exists_contDiff_dist_lt_norm_fderiv_le hs hU (Nat.one_div_pos_of_nat (n := j))
-  refine ⟨g, hg, Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_, hgK⟩
-  obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
-  filter_upwards [eventually_ge_atTop N] with j hj x hx
-  rw [dist_comm]
-  calc dist (g j x) (f x) < 1 / ((j : ℝ) + 1) := hgf j x hx
-    _ ≤ 1 / ((N : ℝ) + 1) := by gcongr
-    _ < ε := hN
+      (∀ j, ∀ x ∈ s, ‖fderiv ℝ (g j) x‖ ≤ K) ∧
+      ∀ x ∈ s, ∀ L : ℝ≥0, ∀ V ∈ 𝓝 x, LipschitzOnWith L f V →
+        ∀ᶠ j in atTop, ‖fderiv ℝ (g j) x‖ ≤ L := by
+  obtain ⟨r, hr, hrU⟩ := hs.exists_thickening_subset_open isOpen_interior
+    (subset_interior_iff_mem_nhdsSet.2 hU)
+  have hpos (j : ℕ) : 0 < min r (1 / ((j : ℝ) + 1)) := lt_min hr Nat.one_div_pos_of_nat
+  choose g hg hgf hgL using fun j : ℕ ↦
+    hf.exists_contDiff_dist_lt_norm_fderiv_le_ball hs hU (Nat.one_div_pos_of_nat (n := j)) (hpos j)
+  refine ⟨g, hg, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_, fun j x hx ↦ hgL j x hx K ?_,
+    fun x hx L V hV hL ↦ ?_⟩
+  · filter_upwards [(tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 ε hε]
+      with j hj x hx
+    rw [dist_comm]
+    exact (hgf j x hx).trans hj
+  · exact hf.mono ((ball_subset_ball (min_le_left _ _)).trans
+      ((ball_subset_thickening hx r).trans (hrU.trans interior_subset)))
+  · obtain ⟨δ, hδ, hδV⟩ := Metric.mem_nhds_iff.1 hV
+    filter_upwards [(tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 δ hδ] with j hj
+    exact hgL j x hx L (hL.mono
+      ((ball_subset_ball ((min_le_right _ _).trans hj.le)).trans hδV))
