@@ -199,11 +199,10 @@ theorem exists_etale_algEquiv_matrix_of_rankAtStalk_eq {d : ℕ} {p : PrimeSpect
     (k ⊗[A] R) K).nonempty_algEquiv_matrix_deg
   rw [hdeg] at θ
   have hk : Subfield.closure (Set.range (algebraMap A k)) = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A ⧸ p.asIdeal) x
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-    exact div_mem (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨b, rfl⟩)
+    -- `k` is the fraction field of `A ⧸ p`, and `A` maps onto `A ⧸ p`.
+    rw [IsScalarTower.algebraMap_eq A (A ⧸ p.asIdeal) k, RingHom.coe_comp,
+      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.mk_surjective.range_comp]
+    exact IsFractionRing.closure_range_algebraMap (A ⧸ p.asIdeal) k
   obtain ⟨B, _, _, hB, ⟨φ⟩, hsplit⟩ := exists_etale_algEquiv_matrix_of_algEquiv hk
     ((TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A k R K).symm.trans θ)
   refine ⟨B, _, _, hB, ⟨PrimeSpectrum.comap φ.toRingHom ⊥, ?_⟩, hsplit⟩
