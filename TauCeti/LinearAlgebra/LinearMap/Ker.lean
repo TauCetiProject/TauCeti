@@ -11,7 +11,10 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.Congruence.Defs
 
 /-!
-# Kernels in commuting squares
+# Kernels of semilinear maps
+
+For semilinear maps over semirings, `LinearMap.sub_mem_ker_iff_eq` detects equality of images
+by membership of a difference in the kernel. Only the source needs additive inverses.
 
 Two commuting squares of linear maps whose horizontal sides are linear isomorphisms and which
 share a vertical side paste to a commuting square. In a commuting square `f' ∘ d = e ∘ f` with
@@ -34,6 +37,15 @@ two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
 public section
 
 namespace LinearMap
+
+/-- Two vectors have the same image exactly when their difference lies in the kernel.
+This extends `LinearMap.sub_mem_ker_iff` to semirings and targets without additive inverses. -/
+theorem sub_mem_ker_iff_eq {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) {x y : M} : x - y ∈ ker f ↔ f x = f y := by
+  rw [mem_ker]
+  simpa only [AddMonoidHom.mem_ker, toAddMonoidHom_coe] using
+    f.toAddMonoidHom.sub_mem_ker_iff (x := x) (y := y)
 
 variable {R : Type*} [Semiring R] {M N M' N' : Type*} [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']

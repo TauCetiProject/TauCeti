@@ -80,6 +80,7 @@ elements supported at a set of places.
 * `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
+  `TauCeti.WeilData.inv_finMultiplier_coe_inv`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_mul_of_mem_supportedOn_compl`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
@@ -307,6 +308,15 @@ theorem finMultiplier_mul_mul_of_mem {k k' : finiteAdelicUnitaryGroup E n}
 theorem norm_finMultiplier_sq_eq_relIndexLattice (g : finiteAdelicUnitaryGroup E n) :
     ‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 = finiteAdelicUnitaryGroup.relIndexLattice g := by
   rw [norm_finMultiplier_sq, finiteAdelicUnitaryGroup.relIndexLattice_def]
+
+/-- `Δ_f(g⁻¹)⁻¹ = Δ_f(g) / L(g)` for `g ∈ G_f`, where `L(g) = |Δ_f(g)|²` is the lattice index
+`[Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]`. -/
+theorem inv_finMultiplier_coe_inv (g : finiteAdelicUnitaryGroup E n) :
+    (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ =
+      W.finMultiplier (g : GL n 𝔸ᶠ[E]) / finiteAdelicUnitaryGroup.relIndexLattice g := by
+  rw [W.finMultiplier_coe_inv, ← Complex.ofReal_natCast,
+    ← W.norm_finMultiplier_sq_eq_relIndexLattice, Complex.ofReal_pow, ← Complex.mul_conj',
+    div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
 
 /-- `υ(det g) Δ_f(g) = conj Δ_f(g)` for `g ∈ G_f`, where `det g` is read as the idele with
 infinite part `1`. -/

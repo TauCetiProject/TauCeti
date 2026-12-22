@@ -153,6 +153,23 @@ theorem conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix {R M₁ M₂ M₁' M
   ext i j
   simp [toMatrix₂Aux_apply]
 
+/-- The conjugate-first Gram equation in bases `b`, `c` tests preservation of the forms
+on all vectors, not just basis vectors. -/
+theorem conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff {R V W m n : Type*}
+    [CommSemiring R] [StarRing R] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    [Fintype m] [Fintype n] [DecidableEq n] [DecidableEq m]
+    (G : W →ₗ⋆[R] W →ₗ[R] R) (B : V →ₗ⋆[R] V →ₗ[R] R)
+    (b : Module.Basis n R V) (c : Module.Basis m R W) (f : V →ₗ[R] W) :
+    (toMatrix b c f)ᴴ * toMatrix₂ c c G * toMatrix b c f = toMatrix₂ b b B ↔
+      ∀ x y, G (f x) (f y) = B x y := by
+  have h : (toMatrix b c f)ᴴ * toMatrix₂ c c G * toMatrix b c f =
+      toMatrix₂ b b ((G.comp f).compl₂ f) := by
+    rw [conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix]
+    ext i j
+    simp
+  rw [h, (toMatrix₂ b b).injective.eq_iff, ext_iff₂]
+  simp only [compl₂_apply, comp_apply]
+
 end SesquilinearBasisChange
 
 section BasisChange
