@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.Rat.Cast.Order
 
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 
@@ -174,15 +175,15 @@ theorem representsAllTypes_singleton_single [DecidableEq ι] (i : ι) {k : ℤ} 
   refine ⟨_, rfl, ?_, ?_⟩
   · rw [Fintype.sum_eq_single i fun j hj ↦ by simp [hj]]
     simpa using hk
-  rcases le_total 0 k with h | h
-  · refine ⟨τ i, fun j ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj
-    · simpa [Int.units_mul_self] using h
-    · simp [hj]
-  · refine ⟨-τ i, fun j ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj
-    · simpa [Int.units_mul_self] using h
-    · simp [hj]
+  obtain ⟨η, hη⟩ : ∃ η : ℤˣ, 0 ≤ ((η * τ i : ℤˣ) : ℤ) * k := by
+    rcases le_total 0 k with h | h
+    · exact ⟨τ i, by simpa [Int.units_mul_self] using h⟩
+    · exact ⟨-τ i, by simpa [Int.units_mul_self] using h⟩
+  -- The product of the sign vector with `k eᵢ` is supported at `i`.
+  have h : 0 ≤ (fun j ↦ ((η * τ j : ℤˣ) : ℤ)) * Pi.single i k := by
+    rw [← Pi.single_mul_right, Pi.single_nonneg]
+    exact hη
+  exact ⟨η, h⟩
 
 end TauCeti
 
@@ -231,18 +232,16 @@ private theorem eq_zero_of_sum_mul_eq_zero {y : ι → ℚ} {a : ι → ℤ} {τ
   have hnonneg : ∀ j, 0 ≤ ((η : ℤ) : ℚ) * (y j * a j) := fun j ↦ by
     by_cases hj : y j = 0
     · simp [hj]
-    have h1 := hτ j hj
-    have h2 : (0 : ℚ) ≤ ((η : ℤ) : ℚ) * ((τ j : ℤ) : ℚ) * a j := by exact_mod_cast ha j
-    have hsq : ((τ j : ℤ) : ℚ) * ((τ j : ℤ) : ℚ) = 1 := by
-      exact_mod_cast Int.units_coe_mul_self (τ j)
-    calc (0 : ℚ) ≤ (((η : ℤ) : ℚ) * ((τ j : ℤ) : ℚ) * a j) * (((τ j : ℤ) : ℚ) * y j) :=
-          mul_nonneg h2 h1.le
-      _ = ((η : ℤ) : ℚ) * (y j * a j) * (((τ j : ℤ) : ℚ) * ((τ j : ℤ) : ℚ)) := by ring
-      _ = ((η : ℤ) : ℚ) * (y j * a j) := by rw [hsq, mul_one]
+    have h2 : (0 : ℚ) ≤ ((τ j : ℤ) : ℚ) * (((η : ℤ) : ℚ) * a j) := by
+      have := ha j
+      rw [Units.val_mul, mul_comm (η : ℤ), mul_assoc] at this
+      exact_mod_cast this
+    have := mul_nonneg (hτ j hj).le h2
+    rwa [Int.cast_units_mul_mul_cast, mul_left_comm] at this
   have hsum : ∑ j, ((η : ℤ) : ℚ) * (y j * a j) = 0 := by rw [← mul_sum, hy, mul_zero]
   have := (sum_eq_zero_iff_of_nonneg fun j _ ↦ hnonneg j).1 hsum i (mem_univ i)
-  have hη : ((η : ℤ) : ℚ) ≠ 0 := by exact_mod_cast η.ne_zero
-  exact_mod_cast (mul_eq_zero.1 ((mul_eq_zero.1 this).resolve_left hη)).resolve_left hi
+  exact_mod_cast (mul_eq_zero.1 ((mul_eq_zero.1 this).resolve_left
+    (Int.cast_units_ne_zero η))).resolve_left hi
 
 end TauCeti
 
