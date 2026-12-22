@@ -63,9 +63,9 @@ The two structural results are the universal property and the Poincaré–Birkho
 
 ## Main results
 
-* `TauCeti.HolomorphicModule.lie_fromBlocks_of`: `[[A, 0], [C, D]]` acts on `of w` as `(A, D)`
-  acts on `w`; in particular `𝔭⁻` kills the generating subspace
-  (`TauCeti.HolomorphicModule.lie_fromBlocks_zero_zero_zero_of`).
+* `TauCeti.HolomorphicModule.lie_of_of_mem`, `TauCeti.HolomorphicModule.lie_fromBlocks_of`:
+  `[[A, 0], [C, D]]` acts on `of w` as `(A, D)` acts on `w`; in particular `𝔭⁻` kills the
+  generating subspace (`TauCeti.HolomorphicModule.lie_fromBlocks_zero_zero_zero_of`).
 * `TauCeti.HolomorphicModule.lieSpan_range_of`: the generating subspace generates `D(W)`.
 * `TauCeti.HolomorphicModule.existsUnique_lieModuleHom_apply_of`: the universal property.
 * `TauCeti.HolomorphicModule.of_injective`: `W` embeds in `D(W)`.
@@ -238,16 +238,22 @@ private theorem of_apply (w : W) : of R m n W w = ofLieHom w :=
 private theorem of_eq_tmul (w : W) : of R m n W w = tmul 1 w := by
   rw [of_apply, ofLieHom_apply]
 
+/-- A block lower triangular matrix `x` acts on `of w` as its block diagonal part
+`TauCeti.lowerBlockTriangularToProd R m n x ∈ gl m × gl n` acts on `w`. -/
+theorem lie_of_of_mem (x : lowerBlockTriangularSubalgebra R m n) (w : W) :
+    ⁅(x : Matrix (m ⊕ n) (m ⊕ n) R), of R m n W w⁆ =
+      of R m n W ⁅lowerBlockTriangularToProd R m n x, w⁆ := by
+  have h := ofLieHom.map_lie x w
+  rw [inflation_lie, LieSubalgebra.coe_bracket_of_module] at h
+  rw [of_apply, of_apply, h]
+
 /-- **The action on the generating subspace.** The block lower triangular matrix
 `[[A, 0], [C, D]]` acts on `of w` as `(A, D) ∈ gl m × gl n` acts on `w`. -/
 @[simp]
 theorem lie_fromBlocks_of (A : Matrix m m R) (C : Matrix n m R) (D : Matrix n n R) (w : W) :
     ⁅fromBlocks A 0 C D, of R m n W w⁆ = of R m n W ⁅(A, D), w⁆ := by
-  have h := ofLieHom.map_lie
-    (⟨fromBlocks A 0 C D, fromBlocks_mem_lowerBlockTriangularSubalgebra A C D⟩ : 𝔮) w
-  rw [inflation_lie, lowerBlockTriangularToProd_fromBlocks,
-    LieSubalgebra.coe_bracket_of_module] at h
-  rw [of_apply, of_apply, h]
+  rw [← lowerBlockTriangularToProd_fromBlocks A C D]
+  exact lie_of_of_mem ⟨_, _⟩ w
 
 /-- **`𝔭⁻` kills the generating subspace**: the lower left block `[[0, 0], [C, 0]]` acts on `of w`
 by zero. -/
