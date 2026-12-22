@@ -28,9 +28,10 @@ more convenient, for instance a structure and its coordinate array.
   the pushforward is invariant exactly when the measure is (additive version
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
 * `MeasurableEmbedding.exists_smulInvariantMeasure_measurePreserving_iff` characterizes
-  invariant measures that lift along an equivariant measurable embedding. In particular,
-  the quotient by a point stabilizer can carry an invariant probability that models
-  an orbit of full measure before we know that the orbit is closed.
+  invariant measures that lift along an equivariant measurable embedding. Suppose the
+  orbit map from the quotient by a point stabilizer is a measurable embedding and the
+  orbit has full measure. Then the quotient carries an invariant measure whose
+  pushforward is the given invariant measure.
 * `MeasurableEmbedding.ergodicSMul_map_iff` — along an equivariant measurable embedding, the
   pushforward is ergodic exactly when the measure is.
 * The variants with suffix `_of_surjective` allow different scalar types.

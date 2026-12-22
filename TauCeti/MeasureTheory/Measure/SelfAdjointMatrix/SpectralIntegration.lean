@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
+import TauCeti.MeasureTheory.Integral.Lebesgue.PositiveDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Instances.Matrix
@@ -66,27 +67,6 @@ section Measure
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 
-private theorem lintegral_angularDet_pos_lt_top (ν : Measure Angles) [ν.IsAddHaarMeasure]
-    {r : ℝ} (hr : 0 < r) :
-    (∫⁻ a in Metric.ball 0 r, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν) ∈
-      Ioo 0 ⊤ := by
-  let j : Angles → ℝ := fun a ↦ |(spectralAngularFDeriv a).det|
-  have hj : Continuous j := continuous_abs_det_spectralAngularFDeriv
-  have hj₀ : 0 < j 0 := by simp [j, spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]
-  have hball : 0 ∈ Metric.ball (0 : Angles) r := Metric.mem_ball_self hr
-  let s := Metric.ball (0 : Angles) r ∩ {a | 0 < j a}
-  have hs : IsOpen s := Metric.isOpen_ball.inter (isOpen_lt continuous_const hj)
-  have hspos : 0 < ν s := hs.measure_pos ν ⟨0, hball, hj₀⟩
-  refine ⟨?_, ?_⟩
-  · rw [setLIntegral_pos_iff hj.measurable.ennreal_ofReal]
-    exact hspos.trans_le (measure_mono fun a ha ↦
-      ⟨(ENNReal.ofReal_pos.mpr ha.2).ne', ha.1⟩)
-  · have hi : IntegrableOn j (Metric.ball 0 r) ν :=
-      (hj.continuousOn.integrableOn_compact (isCompact_closedBall (0 : Angles) r)).mono_set
-        Metric.ball_subset_closedBall
-    exact (hasFiniteIntegral_iff_ofReal (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)).mp
-      hi.hasFiniteIntegral
-
 private theorem lintegral_haarProb_conj_conj {f : Herm → ℝ≥0∞} (hf : Measurable f)
     (V : Frames) (A : Herm) :
     (∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointConj V A)) ∂haarProb Frames) =
@@ -125,33 +105,13 @@ private theorem setLIntegral_ordered_spectralPatch {d₀ : Fin n → ℝ} (hd₀
     {g : (Fin n → ℝ) → ℝ≥0∞} (hg : Measurable g) :
     (∫⁻ A : Herm in spectralMatrix 1 '' (chamber ×ˢ B), g (orderedEigenvalues A) ∂volume) =
       haarProb Frames ((fun U : Frames ↦ selfAdjointConj U (selfAdjointDiagonal d₀)) ⁻¹'
-        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume := by
-  let J : Set Herm := spectralMatrix 1 '' (chamber ×ˢ B)
-  let G : Herm → ℝ≥0∞ := J.indicator (g ∘ orderedEigenvalues)
-  have hG : Measurable G := (hg.comp continuous_orderedEigenvalues.measurable).indicator hJ
-  let H (A : Herm) (U : Frames) := G (selfAdjointConj U A)
-  rw [← lintegral_indicator hJ]
-  calc
-    (∫⁻ A, G A ∂volume) = ∫⁻ A, ∫⁻ U, H A U ∂haarProb Frames ∂volume :=
-      lintegral_eq_lintegral_lintegral_of_measurePreserving
-        continuous_selfAdjointConj.measurable.aemeasurable
-        (.of_forall measurePreserving_selfAdjointConj_volume) hG.aemeasurable
-    _ = _ := by
-      have hm : Measurable (fun A : Herm ↦ g (orderedEigenvalues A)) :=
-        hg.comp continuous_orderedEigenvalues.measurable
-      rw [← lintegral_const_mul _ hm]
-      refine lintegral_congr_ae ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm)
-        AbsolutelyContinuous.rfl).mono fun A hA ↦ ?_)
-      have hconj : Measurable (fun U : Frames ↦ selfAdjointConj U A) :=
-        (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
-      -- On this orbit the test is constant, so only the Haar fraction contributes.
-      have heq : (fun U : Frames ↦ G (selfAdjointConj U A)) =
-          fun U ↦ J.indicator (fun _ ↦ g (orderedEigenvalues A)) (selfAdjointConj U A) := by
-        funext U
-        by_cases h : selfAdjointConj U A ∈ J <;> simp [G, h]
-      exact (congrArg (fun k ↦ ∫⁻ U : Frames, k U ∂haarProb Frames) heq).trans (by
-        rw [lintegral_indicator_const_comp hconj hJ,
-          haarProb_spectralPatch_preimage hd₀ hJ A hA, mul_comm])
+        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume :=
+  setLIntegral_eq_mul_lintegral_of_measurePreserving continuous_selfAdjointConj.measurable
+    (.of_forall measurePreserving_selfAdjointConj_volume) hJ
+    ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm) AbsolutelyContinuous.rfl).mono
+      fun A hA ↦ haarProb_spectralPatch_preimage hd₀ hJ A hA)
+    (hg.comp continuous_orderedEigenvalues.measurable)
+    fun A U ↦ by simp only [orderedEigenvalues_selfAdjointConj]
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 private theorem measurable_vandermonde_weight :
@@ -235,7 +195,9 @@ theorem exists_lintegral_orderedEigenvalues_eq :
   have hc₀ : μ = (c₀ : ℝ≥0∞) • volume.prod ν := isAddLeftInvariant_eq_smul _ _
   have hc₀pos : 0 < c₀ := addHaarScalarFactor_pos_of_isAddHaarMeasure _ _
   let k := ∫⁻ a in B, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν
-  have hk : k ∈ Ioo 0 ⊤ := lintegral_angularDet_pos_lt_top ν hr
+  have hk : k ∈ Ioo 0 ⊤ := ν.setLIntegral_ball_ofReal_mem_Ioo
+    continuous_abs_det_spectralAngularFDeriv
+    (by simp [spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]) hr
   refine ⟨q⁻¹ * (c₀ * k), ⟨ENNReal.mul_pos (ENNReal.inv_ne_zero.mpr hqfin)
     (ENNReal.mul_pos (ENNReal.coe_pos.mpr hc₀pos).ne' hk.1.ne').ne',
       ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr hq)

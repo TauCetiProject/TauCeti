@@ -733,6 +733,12 @@ theorem characterExtension_one :
     characterExtension (1 : Γ →ₜ* Multiplicative A) = trivial Γ A (A × A) :=
   ext fun g x => by simp
 
+/-- The first coordinate axis is invariant under every shear. -/
+theorem characterExtension_stable_ker_snd (ψ : Γ →ₜ* Multiplicative A) :
+    ∀ g, ∀ x ∈ LinearMap.ker (LinearMap.snd A A A),
+      characterExtension ψ g x ∈ LinearMap.ker (LinearMap.snd A A A) := by
+  simp
+
 end characterExtension
 
 section BaseChange
@@ -1035,6 +1041,19 @@ theorem dual_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem dual_apply_apply (ρ : ContinuousRep Γ A M) (g : Γ) (ψ : Module.Dual A M) (x : M) :
     ρ.dual g ψ x = ψ (ρ g⁻¹ x) :=
   (rfl)
+
+variable [TopologicalSpace (Module.Dual A (A × A))] [IsModuleTopology A (Module.Dual A (A × A))] in
+/-- In dual coordinates the lower left entry is the negative of the original upper
+right entry. -/
+theorem dual_characterExtension_apply_basis_pair (ψ : Γ →ₜ* Multiplicative A) (g : Γ)
+    (φ : Module.Dual A (A × A)) :
+    let f := (characterExtension ψ).dual g φ
+    (f (1, 0), f (0, 1)) = (φ (1, 0), φ (0, 1) - (ψ g).toAdd * φ (1, 0)) := by
+  have he : (-(ψ g).toAdd, (1 : A)) = (0, 1) - (ψ g).toAdd • ((1, 0) : A × A) := by
+    ext <;> simp
+  simp only [dual_apply_apply, characterExtension_apply,
+    map_inv, toAdd_inv, mul_zero, add_zero, mul_one, zero_add, he, map_sub,
+    map_smul, smul_eq_mul]
 
 end Dual
 

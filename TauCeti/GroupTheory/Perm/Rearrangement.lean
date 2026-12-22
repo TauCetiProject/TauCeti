@@ -110,16 +110,10 @@ private theorem prod_qFactorial_card_filter_eq_mul (t : R) (s : Fin (n + 1) → 
     {T : Finset β} (hp : s p ∈ T) :
     ∏ a ∈ T, qFactorial t #{i | s i = a} =
       (∏ a ∈ T, qFactorial t #{i | removeAt s p i = a}) * ∑ j ∈ range #{i | s i = s p}, t ^ j := by
-  have hmp : #{i | s i = s p} = #{i | removeAt s p i = s p} + 1 := by
-    simpa using (card_filter_removeAt_add s p (· = s p)).symm
-  have herase : ∏ a ∈ T.erase (s p), qFactorial t #{i | s i = a} =
-      ∏ a ∈ T.erase (s p), qFactorial t #{i | removeAt s p i = a} :=
-    prod_congr rfl fun b hb ↦ by
-      rw [← card_filter_removeAt_add s p (· = b)]
-      simp [(ne_of_mem_erase hb).symm]
-  rw [← mul_prod_erase T _ hp, ← mul_prod_erase T (fun a ↦ qFactorial t
-    #{i | removeAt s p i = a}) hp, herase, hmp, qFactorial_succ]
-  ring
+  have hcard (b : β) := card_filter_removeAt_add s p (· = b)
+  have h := prod_qFactorial_add_ite t hp fun b ↦ #{i | removeAt s p i = b}
+  simp only [hcard] at h
+  rw [h, ← hcard (s p), ite_eq_left rfl]
 
 /-- The factorials of the multiplicities of the word with the letter at `p` removed. -/
 private theorem prod_factorial_card_filter_removeAt (s : Fin (n + 1) → β) (p : Fin (n + 1))

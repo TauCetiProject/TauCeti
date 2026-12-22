@@ -85,6 +85,8 @@ sign appears: that is the dual Pieri rule.
   the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `MvPolynomial.isHomogeneous_vandermonde`: the Vandermonde product is homogeneous of degree
+  `n (n - 1) / 2`.
 * `MvPolynomial.X_sub_X_dvd_vandermonde`: the difference of two distinct variables divides the
   Vandermonde product.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -609,6 +611,15 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   rw [← TauCeti.alternant_fin_val_eq_vandermonde]
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
+/-- The Vandermonde product is homogeneous of degree `n (n - 1) / 2`. -/
+theorem isHomogeneous_vandermonde :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)).IsHomogeneous
+      (n * (n - 1) / 2) := by
+  have h := TauCeti.isHomogeneous_alternant (σ := Fin n) (R := R) (fun i : Fin n => (i : ℕ))
+  rw [TauCeti.alternant_fin_val_eq_vandermonde] at h
+  convert h using 1
+  rw [Fin.sum_univ_eq_sum_range (fun i => i) n, Finset.sum_range_id]
+
 /-- The difference of any two distinct variables divides the Vandermonde product. -/
 theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
     X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
@@ -670,8 +681,8 @@ theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v
 theorem isHomogeneous_prodVandermonde :
     (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
   have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
-    rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
-    exact isHomogeneous_alternant _
+    rw [alternant_fin_val_eq_vandermonde]
+    exact MvPolynomial.isHomogeneous_vandermonde
   simpa [prodVandermonde] using IsHomogeneous.prod (univ : Finset Φ)
     (fun τ ↦ rename (Prod.mk τ) (alternant (Fin N) R Fin.val))
     (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous
