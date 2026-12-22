@@ -200,6 +200,7 @@ variable (R N) in
 /-- The Gram matrix of the empty shape is the `1 × 1` identity matrix. -/
 @[simp]
 theorem gramMatrix_bot : gramMatrix R N ⊥ = 1 := by
+  -- Both tableaux are the unique one of the empty shape; evaluate the kernel identity there.
   ext T U
   rw [Unique.eq_default T, Unique.eq_default U, one_apply_eq]
   have hm : (⊥ : YoungDiagram).colLen 0 ≤ 0 := by simp [YoungDiagram.colLen_bot]

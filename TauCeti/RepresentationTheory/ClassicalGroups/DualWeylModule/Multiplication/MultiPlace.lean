@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Basic
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Norm
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 
@@ -160,55 +161,33 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
         prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν *ᵥ ζ) :
     (star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η).re := by
-  -- Factor the Gram matrix of the product weight as `Eᴴ * E` through the tensor embeddings,
-  -- so that every Gram form below is a standard inner product after applying `E`.
-  let E := (kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ)) ⊗ₖ
-    kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ' τ)
-  let v : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ :=
-    fun p ↦ ξ p.1 * η p.2
-  have hBE : prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ' = Eᴴ * E := by
-    rw [Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul, prodGramMatrix_def,
-      prodGramMatrix_def, kroneckerPi_gramMatrix_eq_conjTranspose_mul,
-      kroneckerPi_gramMatrix_eq_conjTranspose_mul]
-  have hE (x y : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) :
-      star (E *ᵥ x) ⬝ᵥ (E *ᵥ y) =
-        star x ⬝ᵥ (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *ᵥ y := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← hBE]
-  have hBv : (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *ᵥ v =
-      fun p ↦ (prodGramMatrix ℂ N μ *ᵥ ξ) p.1 * (prodGramMatrix ℂ N μ' *ᵥ η) p.2 :=
-    Matrix.kronecker_mulVec_mul _ _ ξ η
+  -- `G_μ ⊗ₖ G_{μ'}` is positive semidefinite, being `Eᴴ * E` for the Kronecker product `E` of
+  -- the tensor embeddings, and the multiplication matrix `C` is real, so `Cᴴ = Cᵀ`; the
+  -- isometry `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν` then makes `C ζ` a projection of `ξ ⊗ η`.
+  have hB : (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ').PosSemidef := by
+    rw [prodGramMatrix_def, prodGramMatrix_def, kroneckerPi_gramMatrix_eq_conjTranspose_mul,
+      kroneckerPi_gramMatrix_eq_conjTranspose_mul, Matrix.mul_kronecker_mul,
+      ← Matrix.conjTranspose_kronecker]
+    exact posSemidef_conjTranspose_mul_self _
   have hCt : (prodMulMatrix ℂ N h)ᴴ = (prodMulMatrix ℂ N h)ᵀ := by
     rw [prodMulMatrix_eq_submatrix, conjTranspose_submatrix, transpose_submatrix,
       conjTranspose_kroneckerPi, transpose_kroneckerPi]
     simp only [conjTranspose_mulMatrix]
-  -- The two vectors of the Cauchy–Schwarz argument: `u` comes from `ζ` through the
-  -- multiplication matrix, `v'` from the product `ξ ⊗ η`. Compute their three inner products.
-  let u := E *ᵥ (prodMulMatrix ℂ N h *ᵥ ζ)
-  let v' := E *ᵥ v
-  have huu : star u ⬝ᵥ u = star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ := by
-    rw [hE, star_mulVec, ← dotProduct_mulVec, hCt, mulVec_mulVec, mulVec_mulVec,
-      Matrix.mul_assoc (prodMulMatrix ℂ N h)ᵀ,
-      transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix h]
-  have huv : star u ⬝ᵥ v' = star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ := by
-    rw [hE, hBv, star_mulVec, ← dotProduct_mulVec, hCt, ← vecMul_transpose,
-      transpose_transpose, hcoord]
-  have hvv : (star v' ⬝ᵥ v').re =
-      (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η).re := by
-    have hstar : star v = fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
-    have h1 : star v' ⬝ᵥ v' =
-        (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ) * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η) := by
-      rw [hE, hBv, hstar, Matrix.mul_dotProduct_mul]
-    have him := (Complex.nonneg_iff.mp
-      ((posDef_prodGramMatrix_complex μ).posSemidef.dotProduct_mulVec_nonneg ξ)).2
-    rw [h1, Complex.mul_re, ← him, zero_mul, sub_zero]
-  -- Conclude from `0 ≤ ‖v' - u‖²`, using `⟪u, u⟫ = ⟪u, v'⟫`.
-  have hnonneg : 0 ≤ (star (v' - u) ⬝ᵥ (v' - u)).re :=
-    (Complex.nonneg_iff.mp (dotProduct_star_self_nonneg (v' - u))).1
-  have hvu : (star v' ⬝ᵥ u).re = (star u ⬝ᵥ v').re := by
-    rw [← Complex.conj_re, ← Complex.star_def, star_dotProduct, star_star, dotProduct_comm]
-  rw [← hvv, ← huu]
-  exact sub_nonneg.mp <| hnonneg.trans_eq <| by
-    simp only [star_sub, sub_dotProduct, dotProduct_sub, Complex.sub_re, hvu, huv, huu]; ring
+  have hG : (prodMulMatrix ℂ N h)ᴴ * (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *
+      prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν := by
+    rw [hCt, Matrix.mul_assoc,
+      transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix]
+  have hle := hB.star_dotProduct_conjTranspose_mul_mul_mulVec_le (prodMulMatrix ℂ N h)
+    (v := fun p ↦ ξ p.1 * η p.2) (ζ := ζ) (by
+      rw [hG, hCt, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
+  -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the latter being real.
+  have hstar : star (fun p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) ↦
+      ξ p.1 * η p.2) = fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
+  rw [hG, Matrix.kronecker_mulVec_mul, hstar, Matrix.mul_dotProduct_mul] at hle
+  have him := (Complex.nonneg_iff.mp
+    ((posDef_prodGramMatrix_complex μ).posSemidef.dotProduct_mulVec_nonneg ξ)).2
+  refine (Complex.le_def.mp hle).1.trans_eq ?_
+  rw [Complex.mul_re, ← him, zero_mul, sub_zero]
 
 /-! ### Weight and squared norm of a polynomial -/
 
@@ -227,10 +206,17 @@ def HasWeightNormSqLe (κ : Φ → YoungDiagram) (F : MvPolynomial (Σ τ, Fin (
         ∏ τ, rename (Sigma.mk τ) (bideterminant ℂ (κ τ) (hκ τ) (ssytFilling (T τ))) = F ∧
       (star ξ ⬝ᵥ prodGramMatrix ℂ N κ *ᵥ ξ).re ≤ b
 
-namespace HasWeightNormSqLe
-
 variable {κ κ' : Φ → YoungDiagram} {F G : MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) ℂ}
   {b c : ℝ}
+
+theorem hasWeightNormSqLe_iff : HasWeightNormSqLe N n κ F b ↔
+    ∃ (hκ : ∀ τ, (κ τ).colLen 0 ≤ n τ) (ξ : (∀ τ, BoundedSSYT (N τ) (κ τ)) → ℂ),
+      ∑ T, (prodGramMatrix ℂ N κ *ᵥ ξ) T •
+          ∏ τ, rename (Sigma.mk τ) (bideterminant ℂ (κ τ) (hκ τ) (ssytFilling (T τ))) = F ∧
+        (star ξ ⬝ᵥ prodGramMatrix ℂ N κ *ᵥ ξ).re ≤ b :=
+  Iff.rfl
+
+namespace HasWeightNormSqLe
 
 /-- A bound on the squared norm is nonnegative. -/
 theorem nonneg (hF : HasWeightNormSqLe N n κ F b) : 0 ≤ b := by
@@ -263,7 +249,7 @@ theorem mul (h : ∀ τ i, (ν τ).rowLen i = (κ τ).rowLen i + (κ' τ).rowLen
   set v := (fun p ↦ (prodGramMatrix ℂ N κ *ᵥ ξ) p.1 * (prodGramMatrix ℂ N κ' *ᵥ η) p.2) ᵥ*
     prodMulMatrix ℂ N h
   have hdet : IsUnit (prodGramMatrix ℂ N ν).det :=
-    (posDef_prodGramMatrix_complex ν).isUnit.map (detMonoidHom)
+    (posDef_prodGramMatrix_complex ν).isUnit.map detMonoidHom
   have hζ : prodGramMatrix ℂ N ν *ᵥ ((prodGramMatrix ℂ N ν)⁻¹ *ᵥ v) = v := by
     rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
   refine ⟨hν, (prodGramMatrix ℂ N ν)⁻¹ *ᵥ v, ?_, ?_⟩

@@ -9,16 +9,20 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 /-!
-# The strict Cauchy-Schwarz inequality for a positive definite matrix
+# Cauchy-Schwarz type inequalities for positive (semi)definite matrices
 
 Mathlib's `Matrix.PosDef.star_dotProduct_mulVec_mul_le` is the Cauchy-Schwarz inequality
 `star (x* A y) * (x* A y) ≤ (x* A x) * (y* A y)` for a positive definite matrix `A`. This file
-proves that the inequality is strict when `x` and `y` are linearly independent.
+proves that the inequality is strict when `x` and `y` are linearly independent, and that for a
+positive semidefinite `B` the pulled-back form `Cᴴ * B * C` of a vector `ζ` is bounded by the form
+`B` of every vector `v` whose `B`-pairings against the columns of `C` agree with those of `C ζ`.
 
 ## Main statements
 
 * `Matrix.PosDef.star_dotProduct_mulVec_mul_lt`: the strict Cauchy-Schwarz inequality for
   linearly independent vectors.
+* `Matrix.PosSemidef.star_dotProduct_conjTranspose_mul_mul_mulVec_le`: if
+  `Cᴴ *ᵥ (B *ᵥ v) = (Cᴴ * B * C) *ᵥ ζ`, then `ζ* (Cᴴ * B * C) ζ ≤ v* B v`.
 -/
 
 public section
@@ -46,3 +50,29 @@ theorem star_dotProduct_mulVec_mul_lt {A : Matrix n n R} (hA : A.PosDef) {x y : 
   ring
 
 end Matrix.PosDef
+
+namespace Matrix.PosSemidef
+
+/-- **The orthogonal projection does not increase a positive semidefinite form.** If `B` is
+positive semidefinite and `Cᴴ *ᵥ (B *ᵥ v) = (Cᴴ * B * C) *ᵥ ζ`, i.e. `C ζ` is a `B`-orthogonal
+projection of `v` onto the column space of `C`, then `ζ* (Cᴴ * B * C) ζ ≤ v* B v`. -/
+theorem star_dotProduct_conjTranspose_mul_mul_mulVec_le {m n R : Type*} [Fintype m] [Fintype n]
+    [Ring R] [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] {B : Matrix m m R}
+    (hB : B.PosSemidef) (C : Matrix m n R) {v : m → R} {ζ : n → R}
+    (h : Cᴴ *ᵥ (B *ᵥ v) = (Cᴴ * B * C) *ᵥ ζ) :
+    star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ ≤ star v ⬝ᵥ B *ᵥ v := by
+  -- Expand `0 ≤ (v - C ζ)* B (v - C ζ)`: the three terms involving `C ζ` all equal
+  -- `ζ* (Cᴴ * B * C) ζ`.
+  have hcross : star (C *ᵥ ζ) ⬝ᵥ B *ᵥ v = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
+    rw [star_mulVec, ← dotProduct_mulVec, h]
+  have hcross' : star v ⬝ᵥ B *ᵥ (C *ᵥ ζ) = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
+    rw [← hB.isHermitian.star_dotProduct_mulVec_comm, hcross,
+      (isHermitian_conjTranspose_mul_mul C hB.isHermitian).star_dotProduct_mulVec_comm]
+  have hsq : star (C *ᵥ ζ) ⬝ᵥ B *ᵥ (C *ᵥ ζ) = star ζ ⬝ᵥ (Cᴴ * B * C) *ᵥ ζ := by
+    rw [star_mulVec, ← dotProduct_mulVec]
+    simp only [mulVec_mulVec, Matrix.mul_assoc]
+  have hnonneg := hB.dotProduct_mulVec_nonneg (v - C *ᵥ ζ)
+  rwa [star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct, sub_dotProduct, hcross, hcross', hsq,
+    sub_self, sub_zero, sub_nonneg] at hnonneg
+
+end Matrix.PosSemidef
