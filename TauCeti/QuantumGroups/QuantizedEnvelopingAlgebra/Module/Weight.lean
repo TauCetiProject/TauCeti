@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
 /-!
@@ -386,6 +387,16 @@ variable {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingA
 theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
+
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ` sends
+`M_λ` into `N_λ`. -/
+theorem map_mem_weightSpace_of_semilinear
+    {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q} {τ : K →+* K}
+    (hτ : τ q = q⁻¹) (hc : ∀ c, σ (algebraMap K _ c) = algebraMap K _ (τ c))
+    (hk : ∀ y, σ (k D q y) = k D q (-y)) (g : M →ₛₗ[σ] N) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
+  simpa [hk, hτ, LinearMap.map_smul_of_tower_of_map_algebraMap_eq hc] using congrArg g (hm (-y))
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/
