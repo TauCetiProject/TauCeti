@@ -148,12 +148,12 @@ theorem isSublattice_minimizers [Add K] [Preorder K] [AddLeftMono K] [AddRightMo
 `S`, the *tight* sets of `x`, those with `∑ i ∈ S, x i = f S`, are closed under union and
 intersection. -/
 theorem isSublattice_setOf_sum_eq [AddCommMonoid K] [PartialOrder K]
-    [IsOrderedCancelAddMonoid K] {α : Type*} [DecidableEq α] {f : Finset α → K}
+    [AddLeftStrictMono K] {α : Type*} [DecidableEq α] {f : Finset α → K}
     (hf : IsSubmodular f) {x : α → K} (hx : ∀ S, ∑ i ∈ S, x i ≤ f S) :
     IsSublattice {S : Finset α | ∑ i ∈ S, x i = f S} := by
   have key {A B : Finset α} (hA : ∑ i ∈ A, x i = f A) (hB : ∑ i ∈ B, x i = f B) :
       ∑ i ∈ A ⊔ B, x i = f (A ⊔ B) ∧ ∑ i ∈ A ⊓ B, x i = f (A ⊓ B) := by
-    refine (add_eq_add_iff_eq_and_eq (hx _) (hx _)).1 (le_antisymm (add_le_add (hx _) (hx _)) ?_)
+    refine (add_le_add_iff_of_ge (hx _) (hx _)).1 ?_
     rw [Finset.sum_union_inter, hA, hB]
     exact hf.apply A B
   exact ⟨fun _ hA _ hB ↦ (key hA hB).1, fun _ hA _ hB ↦ (key hA hB).2⟩
