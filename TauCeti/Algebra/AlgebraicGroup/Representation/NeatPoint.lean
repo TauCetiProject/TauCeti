@@ -286,8 +286,8 @@ theorem IsNeatPoint.of_mapValue (ι : L →ₐ[k] K) {g : WithConv (H →ₐ[k] 
 
 /-- **Neatness over an algebraically closed field is unchanged by extending the field.** If `L` is
 algebraically closed, a point `g` over `L` is neat exactly when `ι ∘ g` is neat over `K`: all
-eigenvalues of `ι ∘ g` come from `L`. -/
-@[simp]
+eigenvalues of `ι ∘ g` come from `L`. The `simp` form is
+`TauCeti.HopfAlgebra.isNeatPoint_toConv_comp_iff`. -/
 theorem isNeatPoint_mapValue_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (g : WithConv (H →ₐ[k] L)) :
     IsNeatPoint (AlgHom.mapValue ι g) ↔ IsNeatPoint g := by
   refine ⟨.of_mapValue ι, fun hg M ↦ GeneralLinearGroup.isNeat_iff.mpr fun z hz hfin ↦ ?_⟩
@@ -296,6 +296,13 @@ theorem isNeatPoint_mapValue_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (g : WithC
   rw [GeneralLinearGroup.isNeat_iff.mp (hg M) y hy
     ((Units.map_injective (f := (ι : L →* K)) ι.toRingHom.injective).isOfFinOrder_iff.mp hfin),
     map_one]
+
+/-- `TauCeti.HopfAlgebra.isNeatPoint_mapValue_iff` in the normal form that `simp` gives to
+`AlgHom.mapValue ι g`. -/
+@[simp]
+theorem isNeatPoint_toConv_comp_iff [IsAlgClosed L] (ι : L →ₐ[k] K) (f : H →ₐ[k] L) :
+    IsNeatPoint (toConv (ι.comp f)) ↔ IsNeatPoint (toConv f) := by
+  rw [← isNeatPoint_mapValue_iff ι, AlgHom.mapValue_apply, ofConv_toConv]
 
 variable (L) in
 /-- **Neatness of a rational point does not depend on the algebraically closed field.** If a
