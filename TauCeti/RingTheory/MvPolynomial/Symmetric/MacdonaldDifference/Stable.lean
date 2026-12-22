@@ -85,17 +85,17 @@ dominance-triangular combination of monomial symmetric functions. -/
 private theorem exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq (q : R) (t : Rˣ)
     (lam : n.Partition) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
-      c lam = ∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) * (↑(t⁻¹ ^ (i + 1)) : R) ∧
+      c lam = ∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1) ∧
       algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
           (stableSymmetricProj R n n (∑ μ, c μ • stableMsymm R μ)) =
-        algebraMap R _ (↑(t⁻¹ ^ n) : R) * difference q (t : R) 1 (msymm (Fin n) R lam) -
-          algebraMap R _ (∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R)) *
+        algebraMap R _ ((↑t⁻¹ : R) ^ n) * difference q (t : R) 1 (msymm (Fin n) R lam) -
+          algebraMap R _ (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) *
             algebraMap _ _ (msymm (Fin n) R lam) := by
   classical
   obtain ⟨c, hc, hclam, hD⟩ :=
     exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := n) q (t : R) 1 lam
-  set s : R := ∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R)
-  refine ⟨fun μ ↦ (↑(t⁻¹ ^ n) : R) * c μ - if μ = lam then s else 0, fun μ hμ ↦ ?_, ?_, ?_⟩
+  set s : R := ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)
+  refine ⟨fun μ ↦ (↑t⁻¹ : R) ^ n * c μ - if μ = lam then s else 0, fun μ hμ ↦ ?_, ?_, ?_⟩
   · by_cases h : μ = lam
     · exact h ▸ lam.dominates_refl
     · exact hc μ fun h0 ↦ hμ (by simp [h, h0])
@@ -104,13 +104,13 @@ private theorem exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq (q
       Fin.sum_univ_eq_sum_range fun i ↦ q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i),
       mul_sum, ← sum_sub_distrib]
     refine sum_congr rfl fun i hi ↦ ?_
-    have ht : (↑(t⁻¹ ^ n) : R) * (t : R) ^ (n - 1 - i) = ↑(t⁻¹ ^ (i + 1)) := by
-      have hn : n = i + 1 + (n - 1 - i) := by have := mem_range.1 hi; omega
-      conv_lhs => rw [hn, pow_add, Units.val_mul]
-      simp [mul_assoc, ← mul_pow]
+    have ht : (↑t⁻¹ : R) ^ n * (t : R) ^ (n - 1 - i) = (↑t⁻¹ : R) ^ (i + 1) := by
+      obtain ⟨k, hk⟩ : ∃ k, n = i + 1 + k := ⟨n - 1 - i, by have := mem_range.1 hi; omega⟩
+      rw [show n - 1 - i = k by omega, hk, pow_add, mul_assoc, ← mul_pow, Units.inv_mul, one_pow,
+        mul_one]
     linear_combination q ^ (ofPartition lam).rowLen i * ht
-  · have hsum : ∑ μ, ((↑(t⁻¹ ^ n) : R) * c μ - if μ = lam then s else 0) • msymm (Fin n) R μ =
-        (↑(t⁻¹ ^ n) : R) • ∑ μ, c μ • msymm (Fin n) R μ - s • msymm (Fin n) R lam := by
+  · have hsum : ∑ μ, ((↑t⁻¹ : R) ^ n * c μ - if μ = lam then s else 0) • msymm (Fin n) R μ =
+        (↑t⁻¹ : R) ^ n • ∑ μ, c μ • msymm (Fin n) R μ - s • msymm (Fin n) R lam := by
       simp only [sub_smul, sum_sub_distrib, mul_smul, smul_sum, ite_smul, zero_smul, sum_ite_eq',
         mem_univ, ite_true]
     simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
@@ -142,9 +142,9 @@ theorem algebraMap_stableSymmetricProj_stableDifferenceComponent (q : R) (t : R�
     (f : stableSymmetricSubmodule R n) :
     algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
         (stableSymmetricProj R n n (stableDifferenceComponent n q t f)) =
-      algebraMap R _ (↑(t⁻¹ ^ n) : R) *
+      algebraMap R _ ((↑t⁻¹ : R) ^ n) *
           difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) -
-        algebraMap R _ (∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R)) *
+        algebraMap R _ (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) *
           algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
   induction (stableMsymmBasis R n).mem_span f using Submodule.span_induction with
   | zero => simp
@@ -170,8 +170,8 @@ theorem difference_one_stableSymmetricProj (q : R) (t : Rˣ) (f : stableSymmetri
         algebraMap R _ (∑ i ∈ range n, (t : R) ^ i) *
           algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
   have ht : algebraMap R (FractionRing (MvPolynomial (Fin n) R)) ((t : R) ^ n) *
-      algebraMap R _ (↑(t⁻¹ ^ n) : R) = 1 := by
-    rw [← map_mul, Units.val_pow_eq_pow_val, ← mul_pow, Units.mul_inv, one_pow, map_one]
+      algebraMap R _ ((↑t⁻¹ : R) ^ n) = 1 := by
+    rw [← map_mul, ← mul_pow, Units.mul_inv, one_pow, map_one]
   rw [algebraMap_stableSymmetricProj_stableDifferenceComponent, ← t.pow_mul_sum_inv_pow_succ,
     map_mul]
   linear_combination
@@ -219,7 +219,7 @@ theorem stableMsymmBasis_repr_stableDifferenceComponent_self (q : R) (t : Rˣ)
     (lam : n.Partition) :
     (stableMsymmBasis R n).repr (stableDifferenceComponent n q t (stableMsymm R lam)) lam =
       ∑ i ∈ range lam.parts.card,
-        (q ^ (ofPartition lam).rowLen i - 1) * (↑(t⁻¹ ^ (i + 1)) : R) := by
+        (q ^ (ofPartition lam).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1) := by
   simp_rw [stableDifferenceComponent_stableMsymm, ← stableMsymmBasis_apply]
   rw [Module.Basis.repr_sum_self,
     (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.2.1]
@@ -231,7 +231,7 @@ theorem stableMsymmBasis_repr_stableDifferenceComponent_self (q : R) (t : Rˣ)
 @[simp]
 theorem stableDifferenceComponent_stableEsymm (q : R) (t : Rˣ) (n : ℕ) :
     stableDifferenceComponent n q t (stableEsymm R n) =
-      ((q - 1) * ∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R)) • stableEsymm R n := by
+      ((q - 1) * ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) • stableEsymm R n := by
   have hcard : (Nat.Partition.ones n).parts.card = n := by simp
   rw [← stableMsymm_ones]
   refine (stableMsymmBasis R n).repr.injective (Finsupp.ext fun μ ↦ ?_)

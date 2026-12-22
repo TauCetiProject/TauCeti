@@ -279,12 +279,13 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [CommRing R] (x : R) {n
 /-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
 sum `1 + t + ⋯ + t ^ (n - 1)`. -/
 theorem _root_.Units.pow_mul_sum_inv_pow_succ {R : Type*} [Semiring R] (t : Rˣ) (n : ℕ) :
-    (t : R) ^ n * ∑ i ∈ range n, (↑(t⁻¹ ^ (i + 1)) : R) = ∑ i ∈ range n, (t : R) ^ i := by
+    (t : R) ^ n * ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) = ∑ i ∈ range n, (t : R) ^ i := by
   induction n with
   | zero => simp
   | succ n ih =>
-    have ht : (t : R) ^ (n + 1) * (↑(t⁻¹ ^ (n + 1)) : R) = 1 := by
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, mul_inv_cancel, Units.val_one]
+    have ht : (t : R) ^ (n + 1) * (↑t⁻¹ : R) ^ (n + 1) = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow,
+        mul_inv_cancel, Units.val_one]
     rw [sum_range_succ, mul_add, ht, pow_succ', mul_assoc, ih, geom_sum_succ]
 
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
