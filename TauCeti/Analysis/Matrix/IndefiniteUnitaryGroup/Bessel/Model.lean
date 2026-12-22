@@ -92,8 +92,8 @@ theorem inner_besselModelMap_of_mem_besselU {s : besselS ϱ (middleGram (κ := �
       besselAddChar (besselSimpleRootSum s.val) *
         ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
           (besselSRepresentation π) ξ v x w⟫_ℂ := by
-  simpa only [besselSProj_eq_one_of_mem_besselU hs, map_one, LinearIsometryEquiv.coe_one,
-    id] using inner_besselModelMap_besselSRepresentation s w z
+  rw [← Subgroup.subtype_apply, besselModelMap_map, besselSRepresentation_of_mem_besselU π hs,
+    inner_smul_right, Subgroup.subtype_apply]
 
 /-- On `ι(U(κ))`, the form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` is invariant under
 `(w, z) ↦ (τ(ι h) w, π(h) z)`. -/
@@ -102,10 +102,9 @@ theorem inner_besselModelMap_splitInclusion (h : unitaryGroup κ ℂ) (w : H) (z
         (besselSRepresentation π) ξ v x (τ (splitInclusion ϱ N h) w)⟫_ℂ =
       ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
           (besselSRepresentation π) ξ v x w⟫_ℂ := by
-  have := inner_besselModelMap_besselSRepresentation (ν := ν) (τ := τ) (π := π) (ξ := ξ)
-    (v := v) (x := x) ⟨splitInclusion ϱ N h, splitInclusion_mem_besselS N h⟩ w z
-  rwa [besselSProj_splitInclusion,
-    besselSimpleRootSum_eq_zero_of_mem_besselH (splitInclusion_mem_floorFixingSubgroup N h),
-    AddChar.map_zero_eq_one, one_mul] at this
+  simpa only [besselSRepresentation_splitInclusion, Subgroup.subtype_apply] using
+    inner_besselModelMap_map (j := (besselS ϱ (middleGram (κ := κ) N)).subtype) (τ := τ)
+      (ρ := besselSRepresentation π) (ξ := ξ) (v := v) (x := x)
+      ⟨splitInclusion ϱ N h, splitInclusion_mem_besselS N h⟩ w z
 
 end TauCeti

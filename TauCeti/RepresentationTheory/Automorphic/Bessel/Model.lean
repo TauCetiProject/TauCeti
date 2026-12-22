@@ -128,7 +128,7 @@ theorem besselModelMap_add {w₁ w₂ : H} (hv : AEStronglyMeasurable (fun s : S
 /-- If every orbital integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely,
 then so does the scalar integrand `s ↦ ⟪ξ, τ(x⁻¹ j(s)) w⟫` of `𝔟_x(w)` for every `w` in the
 span of the vectors `τ(g) η`. -/
-theorem integrable_inner_apply_of_mem_span
+theorem integrable_besselModelMap_coeff_of_mem_span
     (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) {w : H}
     (hw : w ∈ Submodule.span ℂ (Set.range fun g ↦ τ g η)) :
     Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ) ν := by
@@ -149,7 +149,7 @@ theorem integrable_besselModelMap_integrand_of_mem_span
     (hw : w ∈ Submodule.span ℂ (Set.range fun g ↦ τ g η)) :
     Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ • ρ s⁻¹ v) ν := by
   simpa only [mul_one] using integrable_besselAverage_integrand (c := fun g ↦ ⟪ξ, τ g w⟫_ℂ) x 1
-    hv (by simpa only [mul_one] using integrable_inner_apply_of_mem_span horbit hw)
+    hv (by simpa only [mul_one] using integrable_besselModelMap_coeff_of_mem_span horbit hw)
 
 /-- The Bessel map as a linear map on the span of the vectors `τ(g) η`, when every orbital
 integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely. -/
@@ -157,8 +157,9 @@ noncomputable def besselModelLinearMap (hv : AEStronglyMeasurable (fun s : S ↦
     (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) :
     Submodule.span ℂ (Set.range fun g ↦ τ g η) →ₗ[ℂ] E where
   toFun w := besselModelMap ν j τ ρ ξ v x (w : H)
-  map_add' w₁ w₂ := besselModelMap_add hv (integrable_inner_apply_of_mem_span horbit w₁.property)
-    (integrable_inner_apply_of_mem_span horbit w₂.property)
+  map_add' w₁ w₂ := besselModelMap_add hv
+    (integrable_besselModelMap_coeff_of_mem_span horbit w₁.property)
+    (integrable_besselModelMap_coeff_of_mem_span horbit w₂.property)
   map_smul' a w := besselModelMap_smul a (w : H)
 
 /-- The linear map `TauCeti.besselModelLinearMap` is `TauCeti.besselModelMap` on the span. -/
