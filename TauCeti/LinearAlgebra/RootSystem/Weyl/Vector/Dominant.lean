@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Positive coroots at dominant weights shifted by the Weyl vector
@@ -42,9 +43,10 @@ theorem mem_dominantChamber_of_forall_exists_natCast [PartialOrder R] [IsOrdered
 /-- **The coroot of every positive root is positive on a dominant weight shifted by `ρ`.** For the
 simple coroots this is `TauCeti.add_weylVector_mem_openDominantChamber`. -/
 theorem coroot'_add_weylVector_pos [Finite ι] [LinearOrder R] [IsStrictOrderedRing R]
-    [Invertible (2 : R)] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced]
+    [Invertible (2 : R)] [P.IsCrystallographic] [P.IsReduced]
     (hx : x ∈ dominantChamber P b) {j : ι} (hj : b.IsPos j) :
     0 < P.coroot' j (x + weylVector P b) :=
+  have := P.flip_isReduced
   coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b hx)
     ((mem_posRoots P b j).mpr hj)
 
