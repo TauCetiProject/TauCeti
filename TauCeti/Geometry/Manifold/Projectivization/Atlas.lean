@@ -78,9 +78,8 @@ theorem finSubOneAddOneHomeomorph_mk (v : Fin N → 𝕜) (hv : v ≠ 0) :
     finSubOneAddOneHomeomorph 𝕜 N (mk 𝕜 v hv) =
       mk 𝕜 (finSubOneAddOneLinearEquiv 𝕜 N v) ((LinearEquiv.map_ne_zero_iff _).2 hv) := by
   rw [finSubOneAddOneHomeomorph, reindex_mk]
+  -- both representatives have `i`-th coordinate `v (Fin.cast _ i)`
   congr 1
-  ext i
-  simp
 
 /-- The inverse of the reindexing homeomorphism in homogeneous coordinates. -/
 @[simp]
@@ -88,9 +87,8 @@ theorem finSubOneAddOneHomeomorph_symm_mk (v : Fin (N - 1 + 1) → 𝕜) (hv : v
     (finSubOneAddOneHomeomorph 𝕜 N).symm (mk 𝕜 v hv) =
       mk 𝕜 ((finSubOneAddOneLinearEquiv 𝕜 N).symm v) ((LinearEquiv.map_ne_zero_iff _).2 hv) := by
   rw [finSubOneAddOneHomeomorph, reindex_symm, reindex_mk]
+  -- both representatives have `i`-th coordinate `v (Fin.cast _ i)`
   congr 1
-  ext i
-  simp
 
 /-- The reindexing homeomorphism is the map of projective spaces induced by the reindexing linear
 equivalence. -/
@@ -157,7 +155,7 @@ theorem compatible_finChartedSpace (n : ℕ) (r : ℕ∞ω) :
   let : ChartedSpace (Fin n → 𝕜) (ℙ 𝕜 (Fin (n + 1 - 1 + 1) → 𝕜)) := instChartedSpace
   have : IsManifold 𝓘(𝕜, Fin n → 𝕜) r (ℙ 𝕜 (Fin (n + 1 - 1 + 1) → 𝕜)) := instIsManifold r
   have h := (mapDiffeomorph (finSubOneAddOneLinearEquiv 𝕜 (n + 1)) r).isLocalDiffeomorph
-  rw [coe_mapDiffeomorph] at h
+  rw [coe_mapDiffeomorph, ← coe_finSubOneAddOneHomeomorph] at h
   exact (finSubOneAddOneHomeomorph 𝕜 (n + 1)).isLocalHomeomorph.compatible_chartedSpaceComap h
 
 end Projectivization
