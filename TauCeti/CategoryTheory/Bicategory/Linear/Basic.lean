@@ -46,7 +46,7 @@ preadditive, respectively monoidal linear.
 * Raphaël Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §2.1: linear `2`-categories.
 -/
 
-@[expose] public section
+public section
 
 universe w' w v u
 
@@ -189,7 +189,6 @@ variable (R : Type w') [CommSemiring R] [∀ a b : B, Linear R (a ⟶ b)] [Local
 
 /-- Horizontal composition `η ▷ g ≫ f' ◁ θ` of `2`-morphisms of a locally `R`-linear
 bicategory, as an `R`-bilinear map. -/
-@[simps]
 def LocallyLinear.hcomp {f f' : a ⟶ b} {g g' : b ⟶ c} :
     (f ⟶ f') →ₗ[R] (g ⟶ g') →ₗ[R] (f ≫ g ⟶ f' ≫ g') where
   toFun η :=
@@ -198,6 +197,13 @@ def LocallyLinear.hcomp {f f' : a ⟶ b} {g g' : b ⟶ c} :
       map_smul' := by simp }
   map_add' := by intros; ext; simp
   map_smul' := by intros; ext; simp
+
+/-- The value of `LocallyLinear.hcomp` on a pair of `2`-morphisms. It is proved by the tactic
+`rfl` because the body of `hcomp` is not exposed outside this module. -/
+@[simp]
+theorem LocallyLinear.hcomp_apply_apply {f f' : a ⟶ b} {g g' : b ⟶ c} (η : f ⟶ f')
+    (θ : g ⟶ g') : hcomp R η θ = η ▷ g ≫ f' ◁ θ := by
+  rfl
 
 end Bilinear
 

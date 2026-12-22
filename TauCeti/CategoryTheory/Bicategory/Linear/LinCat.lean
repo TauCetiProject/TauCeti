@@ -170,6 +170,11 @@ theorem sub_hom (η θ : F ⟶ G) : (η - θ).hom = η.hom - θ.hom :=
   rfl
 
 @[simp]
+theorem sum_hom {ι : Type*} (s : Finset ι) (η : ι → (F ⟶ G)) :
+    (∑ i ∈ s, η i).hom = ∑ i ∈ s, (η i).hom :=
+  map_sum InducedCategory.homAddEquiv η s
+
+@[simp]
 theorem smul_hom (r : R) (η : F ⟶ G) : (r • η).hom = r • η.hom :=
   rfl
 

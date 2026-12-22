@@ -56,6 +56,11 @@ lemma unop_neg₂ {a b : Co B} {f g : a ⟶ b} (η : f ⟶ g) : (-η).unop = -η
 lemma unop_sub₂ {a b : Co B} {f g : a ⟶ b} (η θ : f ⟶ g) : (η - θ).unop = η.unop - θ.unop :=
   rfl
 
+@[simp]
+lemma unop_sum₂ {a b : Co B} {f g : a ⟶ b} {ι : Type*} (s : Finset ι) (η : ι → (f ⟶ g)) :
+    (∑ i ∈ s, η i).unop = ∑ i ∈ s, (η i).unop :=
+  unop_sum _ _ s η
+
 /-- The 2-cell dual of a locally preadditive bicategory is locally preadditive. -/
 instance instLocallyPreadditive [LocallyPreadditive B] : LocallyPreadditive (Co B) where
   whiskerLeft_zero := by intros; ext; simp
