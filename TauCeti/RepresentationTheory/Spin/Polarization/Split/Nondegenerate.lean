@@ -75,6 +75,35 @@ theorem isDiscrNondegenerate_splitOddForm : IsDiscrNondegenerate (splitOddForm K
 
 variable {K n} in
 open _root_.QuadraticMap in
+/-- The linear map `(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ` given by a hyperbolic family `(e i, f i)` for
+`q` pulls `q` back to the standard split even form. -/
+private theorem comp_constr_splitEvenDualBasis {W : Type*} [AddCommGroup W] [Module K W]
+    {q : QuadraticForm K W} {e f : Fin n → W} (h : IsHyperbolicFamily q e f) :
+    q.comp ((splitEvenDualBasis K n).constr K (Sum.elim e f)) = splitEvenForm K n := by
+  ext ⟨φ, u⟩
+  have hsum : (splitEvenDualBasis K n).constr K (Sum.elim e f) (φ, u) =
+      ∑ i, (φ (Pi.single i 1) • e i + u i • f i) := by
+    have hx : (φ, u) = ∑ i, (φ (Pi.single i 1) • splitEvenDualBasis K n (Sum.inl i) +
+        u i • splitEvenDualBasis K n (Sum.inr i)) := by
+      ext i <;> simp [Prod.fst_sum, Prod.snd_sum, Pi.single_apply]
+    simp only [hx, map_sum, map_add, map_smul, Basis.constr_basis, Sum.elim_inl, Sum.elim_inr]
+  -- The planes of the family are mutually orthogonal.
+  have horth : Set.Pairwise ((Finset.univ : Finset (Fin n)) : Set (Fin n)) fun i j ↦
+      q.IsOrtho (φ (Pi.single i 1) • e i + u i • f i) (φ (Pi.single j 1) • e j + u j • f j) :=
+    fun i _ j _ hij ↦ by
+      dsimp only
+      rw [← isOrtho_polarBilin, polarBilin_apply_apply]
+      simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right,
+        h.polar_left_left hij, h.polar_left_right_of_ne hij, h.polar_right_left_of_ne hij,
+        h.polar_right_right hij]
+  rw [QuadraticMap.comp_apply, hsum, map_sum_of_pairwise_isOrtho q _ _ horth, splitEvenForm_apply]
+  conv_rhs => rw [pi_eq_sum_univ' u, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [QuadraticForm.apply_smul_add_smul_of_polar_eq_one (h.left_isotropic i)
+    (h.right_isotropic i) (h.polar_left_right i), map_smul, smul_eq_mul, mul_comm]
+
+variable {K n} in
+open _root_.QuadraticMap in
 /-- **A full hyperbolic family splits a quadratic form.** If a free module `W` of rank `2n` carries
 `n` mutually orthogonal hyperbolic pairs `(e i, f i)` for `q`, then `q` is isometric to the
 standard split even form `TauCeti.splitEvenForm K n`. No invertibility of `2` is needed. -/
@@ -82,46 +111,21 @@ theorem _root_.QuadraticMap.IsHyperbolicFamily.equivalent_splitEvenForm {W : Typ
     [AddCommGroup W] [Module K W] [Module.Free K W] [Module.Finite K W] {q : QuadraticForm K W}
     {e f : Fin n → W} (h : IsHyperbolicFamily q e f) (hn : finrank K W = 2 * n) :
     q.Equivalent (splitEvenForm K n) := by
-  -- The map `(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ` carries the split form to `q`.
-  let Φ : SplitEvenSpace K n →ₗ[K] W := (splitEvenDualBasis K n).constr K (Sum.elim e f)
-  have hΦ (x) : q (Φ x) = splitEvenForm K n x := by
-    obtain ⟨φ, u⟩ := x
-    have hsum : Φ (φ, u) = ∑ i, (φ (Pi.single i 1) • e i + u i • f i) := by
-      have hx : (φ, u) = ∑ i, (φ (Pi.single i 1) • splitEvenDualBasis K n (Sum.inl i) +
-          u i • splitEvenDualBasis K n (Sum.inr i)) := by
-        ext i <;> simp [Prod.fst_sum, Prod.snd_sum, Pi.single_apply]
-      simp only [hx, map_sum, map_add, map_smul, Φ, Basis.constr_basis, Sum.elim_inl, Sum.elim_inr]
-    -- The planes of the family are mutually orthogonal.
-    have horth : Set.Pairwise ((Finset.univ : Finset (Fin n)) : Set (Fin n)) fun i j ↦
-        q.IsOrtho (φ (Pi.single i 1) • e i + u i • f i) (φ (Pi.single j 1) • e j + u j • f j) :=
-      fun i _ j _ hij ↦ by
-        dsimp only
-        rw [← isOrtho_polarBilin, polarBilin_apply_apply]
-        simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right,
-          h.polar_left_left hij, h.polar_left_right_of_ne hij, h.polar_right_left_of_ne hij,
-          h.polar_right_right hij]
-    rw [hsum, map_sum_of_pairwise_isOrtho q _ _ horth, splitEvenForm_apply]
-    conv_rhs => rw [pi_eq_sum_univ' u, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [QuadraticForm.apply_smul_add_smul_of_polar_eq_one (h.left_isotropic i)
-      (h.right_isotropic i) (h.polar_left_right i), map_smul, smul_eq_mul, mul_comm]
-  -- It is bijective because the split form is nondegenerate.
   rcases subsingleton_or_nontrivial K with hK | hK
   · have : Subsingleton W := Module.subsingleton K W
     have : Subsingleton (SplitEvenSpace K n) := Module.subsingleton K _
     exact ⟨{ toLinearEquiv := LinearEquiv.ofSubsingleton _ _
              map_app' := fun _ ↦ Subsingleton.elim _ _ }⟩
-  have hunit : IsUnit (normalizedDiscr (q.comp Φ) (splitEvenDualBasis K n)) := by
-    rw [show q.comp Φ = splitEvenForm K n from
-      QuadraticMap.ext fun x ↦ by rw [QuadraticMap.comp_apply, hΦ]]
+  -- The comparison map is bijective because the split form is nondegenerate.
+  have hunit : IsUnit (normalizedDiscr (q.comp ((splitEvenDualBasis K n).constr K (Sum.elim e f)))
+      (splitEvenDualBasis K n)) := by
+    rw [comp_constr_splitEvenDualBasis h]
     exact (isDiscrNondegenerate_iff _).mp (isDiscrNondegenerate_splitEvenForm K n)
   have hbij := bijective_of_isUnit_normalizedDiscr_comp q (splitEvenDualBasis K n)
-    ((finBasisOfFinrankEq K W (hn.trans (two_mul n))).reindex finSumFinEquiv.symm) Φ hunit
+    ((finBasisOfFinrankEq K W (hn.trans (two_mul n))).reindex finSumFinEquiv.symm) _ hunit
   let E : (splitEvenForm K n).IsometryEquiv q :=
-    { toLinearEquiv := LinearEquiv.ofBijective Φ hbij
-      map_app' := fun x ↦ by
-        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
-          hΦ] }
+    { toLinearEquiv := LinearEquiv.ofBijective _ hbij
+      map_app' := fun x ↦ by simp [← comp_constr_splitEvenDualBasis h] }
   exact ⟨E.symm⟩
 
 end TauCeti
