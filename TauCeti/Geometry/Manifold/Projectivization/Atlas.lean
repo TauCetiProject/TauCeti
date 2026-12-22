@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 
 /-!

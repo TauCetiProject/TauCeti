@@ -61,8 +61,7 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
   chart images that agree almost everywhere with the chart expressions of a section are the chart
   expressions of a continuous section.
 * `TauCeti.SobolevSection.instCompleteSpace`: completeness of `W^{k,p}(V)`.
-* `TauCeti.SobolevSection.exists_section_ae_eq_coord`,
-  `TauCeti.SobolevSection.exists_ae_eq_coord`: every element of `W^{k,p}(V)` consists of the
+* `TauCeti.SobolevSection.exists_ae_eq_coord`: every element of `W^{k,p}(V)` consists of the
   coordinates of a section.
 * `TauCeti.SobolevSection.eq_of_ae_eq_coord`: an element of `W^{k,p}(V)` is determined by the
   section whose coordinates its chart data are.
@@ -396,15 +395,6 @@ variable [FiniteDimensional ℝ F]
 the tuples of chartwise Sobolev components of sections, with the maximum of the component norms. -/
 abbrev SobolevSection : Type u :=
   A.sectionChartData.sobolevSections μ p k
-
-/-- An element of the finite-atlas Sobolev space has an actual section representative, whose
-readings in every chart agree almost everywhere with its chart data. -/
-theorem SobolevSection.exists_section_ae_eq_coord (w : SobolevSection A μ p k) :
-    ∃ s : ∀ x, V x, ∀ i, A.sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict (A.image i)] A.coord i s := by
-  obtain ⟨s, hs⟩ := A.sectionChartData.exists_section μ p k w
-  refine ⟨s, fun i ↦ ?_⟩
-  exact (hs i).trans (A.sectionChartData_coord_ae_eq μ i s)
 
 /-- **Completeness.** The Sobolev space of sections of a vector bundle is a Banach space. -/
 instance SobolevSection.instCompleteSpace [IsManifold 𝓘(ℝ, E) 1 M] :

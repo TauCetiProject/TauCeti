@@ -214,7 +214,8 @@ theorem vectorBundleTranslateDiffeomorph_trans_fiberNeg (σ : SmoothForm I M ℝ
         (SmoothForm.degreeOneEquiv σ).contMDiff).trans (fiberNeg I M) =
       (fiberNeg I M).trans (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv (-σ))
         (SmoothForm.degreeOneEquiv (-σ)).contMDiff) := by
-  rw [fiberNeg_def, vectorBundleTranslateDiffeomorph_trans_vectorBundleScalarDiffeomorph]
+  rw [fiberNeg_def, fiberDilation_def,
+    vectorBundleTranslateDiffeomorph_trans_vectorBundleScalarDiffeomorph]
   -- Both translations add `-σ_x`: the sections `(-1) • σ` and `-σ` agree.
   congr 1
   exact Diffeomorph.ext fun p ↦ by simp

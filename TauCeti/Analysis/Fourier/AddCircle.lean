@@ -1010,6 +1010,22 @@ theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
     with t ht hn
   simpa only [ContinuousLinearMap.toSpanSingleton_apply, hn] using ht
 
+/-- The scalar Fourier mode of amplitude `c` is the multiple `c • e_n` of the `Lᵖ` monomial. -/
+theorem fourierModeLp_eq_smul_fourierLp (n : ℤ) (c : ℂ) :
+    fourierModeLp (T := T) p n c = c • AddCircle.fourierLp p n := by
+  simpa only [fourierModeLp_apply, ContinuousLinearMap.id_compLpL,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.compLpL_apply] using
+    ContinuousLinearMap.compLpL_toSpanSingleton (ContinuousLinearMap.id ℂ ℂ) c
+      (AddCircle.fourierLp (T := T) p n)
+
+/-- The representative of a finite sum of vector-valued Fourier modes. -/
+theorem coeFn_sum_fourierModeLp (s : Finset ℤ) (c : ℤ → E) :
+    (∑ n ∈ s, fourierModeLp p n (c n) : Lp E p (haarAddCircle (T := T))) =ᵐ[haarAddCircle]
+      fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
+  filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp p n (c n)),
+    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (c n))] with t ht hm
+  simpa only [Finset.sum_apply, hm] using ht
+
 /-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
 @[simp]
 theorem norm_fourierModeLp (n : ℤ) (x : E) :

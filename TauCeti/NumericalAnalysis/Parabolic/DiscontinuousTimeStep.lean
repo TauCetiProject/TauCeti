@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Analysis.Polynomial.Integral
 import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -20,7 +23,8 @@ with `z = kλ`, is a polynomial `U` of degree less than `q` with
 `∫₀¹ (U' + z U) p + (U(0) - 1) p(0) = 0` for every polynomial `p` of degree less than `q`
 
 (Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., (12.4), p. 204). The
-value `U(1)` is the amplification factor of the scheme.
+value `U(1)` is the amplification factor of the scheme. The upwind form also gives an
+adjoint problem on the same polynomial space.
 
 ## Main definitions
 
@@ -29,11 +33,17 @@ value `U(1)` is the amplification factor of the scheme.
 
 ## Main results
 
+* `TauCeti.dgHeatForm_eq_eval_one_mul_eval_one_sub_integral`: the upwind form with the
+  derivative on the test polynomial and the endpoint term at the right.
 * `TauCeti.dgHeatForm_self`: the energy identity
   `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²` (Thomée (12.5), p. 205).
 * `TauCeti.existsUnique_forall_dgHeatForm_eq`: solvability with arbitrary linear right-hand side
   on the degree-bounded polynomial space for `z ≥ 0`. In particular,
   `TauCeti.existsUnique_isDGHeatStep` treats the homogeneous step for `q ≥ 1`.
+* `TauCeti.existsUnique_forall_dgHeatForm_flip_eq`: adjoint solvability for any linear
+  right-hand side on the degree-bounded polynomial space when `z ≥ 0`.
+* `TauCeti.sq_eval_one_le_of_dgHeatForm_self_eq`: squared outgoing value bound for a
+  square-integrable reaction load and `z ≥ 0`.
 * `TauCeti.integral_sq_eval_le_of_forall_dgHeatForm_eq`: integral stability by comparison
   with the solution at a smaller nonnegative parameter.
 * `TauCeti.isDGHeatStep_one`: for `q = 1` the step is backward Euler, `U = (1 + z)⁻¹`
@@ -54,7 +64,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Polynomial
+open Polynomial MeasureTheory Set
 
 /-- One discontinuous-Galerkin step of degree less than `q` for `u' + z u = 0` on the unit
 interval, from the value `1`: `U` has degree less than `q` and
@@ -148,6 +158,23 @@ theorem dgHeatForm_eq_add_sub_mul_integral (z s : ℝ) (U p : ℝ[X]) :
     intervalIntegral.integral_const_mul]
   ring
 
+/-- Integrating the derivative in the upwind dG form by parts moves it onto the test
+polynomial and replaces the left endpoint term by the right endpoint term. -/
+theorem dgHeatForm_eq_eval_one_mul_eval_one_sub_integral (z : ℝ) (U p : ℝ[X]) :
+    dgHeatForm z U p = U.eval 1 * p.eval 1 -
+      ∫ t in (0 : ℝ)..1, U.eval t * (p.derivative.eval t - z * p.eval t) := by
+  have hparts := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
+    (a := (0 : ℝ)) (b := 1) p.continuous.continuousOn U.continuous.continuousOn
+    (fun t _ ↦ p.hasDerivAt t) (fun t _ ↦ U.hasDerivAt t)
+    (p.derivative.continuous.intervalIntegrable _ _)
+    (U.derivative.continuous.intervalIntegrable _ _)
+  rw [dgHeatForm_eq_add_sub_mul_integral z 0, dgHeatForm_apply]
+  simp only [zero_mul, add_zero, sub_zero, mul_sub, mul_left_comm (U.eval _) z]
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul]
+  simp only [mul_comm (p.eval _), mul_comm (p.derivative.eval _)] at hparts
+  linarith only [hparts]
+
 /-- **Energy identity** of the dG form: `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²`
 (Thomée (12.5), p. 205). -/
 theorem dgHeatForm_self (z : ℝ) (W : ℝ[X]) :
@@ -161,6 +188,25 @@ theorem dgHeatForm_self (z : ℝ) (W : ℝ[X]) :
       ((by fun_prop : Continuous fun t ↦ z * W.eval t ^ 2).intervalIntegrable 0 1),
     integral_eval_mul_eval_derivative, intervalIntegral.integral_const_mul]
   ring
+
+/-- For `z ≥ 0` and an `L²(0,1)` load `d`, the dG self-pairing equation with right-hand
+side `x W(0) + z ∫ d W` bounds the squared outgoing value by `x² + z ∫ d²`. -/
+theorem sq_eval_one_le_of_dgHeatForm_self_eq {z x : ℝ} (hz : 0 ≤ z) (W : ℝ[X])
+    {d : ℝ → ℝ} (hd : MemLp d 2 (volume.restrict (Ioc (0 : ℝ) 1)))
+    (hW : dgHeatForm z W W = x * W.eval 0 + z * ∫ t in (0 : ℝ)..1, d t * W.eval t) :
+    W.eval 1 ^ 2 ≤ x ^ 2 + z * ∫ t in (0 : ℝ)..1, d t ^ 2 := by
+  have hWlp := W.continuous.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) (p := 2)
+  have hYoung := integral_mul_inner_le (ν := volume.restrict (Ioc (0 : ℝ) 1))
+    (w := fun _ ↦ (1 : ℝ)) (G := W.eval) (η := d) (fun _ ↦ zero_le_one)
+    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hd)
+    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hWlp) one_pos
+  simp only [one_mul, Real.norm_eq_abs, sq_abs, Real.inner_apply, mul_comm (W.eval _),
+    ← intervalIntegral.integral_of_le zero_le_one] at hYoung
+  rw [dgHeatForm_self] at hW
+  have hmass := intervalIntegral.integral_nonneg (μ := volume) zero_le_one
+    (f := fun t ↦ W.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
+  nlinarith only [hW, sq_nonneg (W.eval 0 - x), mul_nonneg hz hmass,
+    mul_le_mul_of_nonneg_left hYoung hz]
 
 /-- For `z ≥ 0` the dG form is nondegenerate on polynomials of degree less than `q`: a `W` of
 degree less than `q` with `B(W, p) = 0` for every `p` of degree less than `q` is zero. -/
@@ -245,14 +291,12 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq {q : ℕ} {s z : ℝ}
           intervalIntegral.integral_const_mul]
   linarith
 
-/-- For `z ≥ 0`, the dG form on polynomials of degree less than `q` is uniquely solvable
-for every linear functional on that space. -/
-theorem existsUnique_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
-    (ℓ : Module.Dual ℝ (degreeLT ℝ q)) :
-    ∃! U : degreeLT ℝ q, ∀ p : degreeLT ℝ q, dgHeatForm z U p = ℓ p := by
-  let B : degreeLT ℝ q →ₗ[ℝ] Module.Dual ℝ (degreeLT ℝ q) :=
-    (dgHeatForm z).compl₁₂ (degreeLT ℝ q).subtype (degreeLT ℝ q).subtype
-  have hinj : Function.Injective B := by
+/-- The dG form induces a bijection to the dual of the degree-bounded polynomial space
+for a nonnegative reaction parameter. -/
+private theorem dgHeatForm_compl₁₂_bijective (q : ℕ) {z : ℝ} (hz : 0 ≤ z) :
+    Function.Bijective ((dgHeatForm z).compl₁₂ (degreeLT ℝ q).subtype (degreeLT ℝ q).subtype) := by
+  have hinj : Function.Injective
+      ((dgHeatForm z).compl₁₂ (degreeLT ℝ q).subtype (degreeLT ℝ q).subtype) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro W hW
     by_cases hq : q = 0
@@ -262,13 +306,27 @@ theorem existsUnique_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
       simp only [Submodule.coe_zero]
       refine eq_zero_of_forall_dgHeatForm_eq_zero hz
         ((mem_degreeLT_iff_natDegree_lt hq).1 W.property) fun p hp ↦ ?_
-      simpa only [B, LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.zero_apply]
-        using LinearMap.congr_fun hW
-          ⟨p, (mem_degreeLT_iff_natDegree_lt hq).2 hp⟩
-  have hsurj : Function.Surjective B :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq.symm).1 hinj
-  simpa only [B, LinearMap.ext_iff, LinearMap.compl₁₂_apply, Submodule.subtype_apply] using
-    Function.Bijective.existsUnique ⟨hinj, hsurj⟩ ℓ
+      simpa only [LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.zero_apply]
+        using LinearMap.congr_fun hW ⟨p, (mem_degreeLT_iff_natDegree_lt hq).2 hp⟩
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj⟩
+
+/-- For `z ≥ 0`, the dG form on polynomials of degree less than `q` is uniquely solvable
+for every linear functional on that space. -/
+theorem existsUnique_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
+    (ℓ : Module.Dual ℝ (degreeLT ℝ q)) :
+    ∃! U : degreeLT ℝ q, ∀ p : degreeLT ℝ q, dgHeatForm z U p = ℓ p := by
+  simpa only [LinearMap.ext_iff, LinearMap.compl₁₂_apply, Submodule.subtype_apply] using
+    (dgHeatForm_compl₁₂_bijective q hz).existsUnique ℓ
+
+/-- For `z ≥ 0`, the adjoint dG form on polynomials of degree less than `q` is uniquely
+solvable for every linear functional on that space. -/
+theorem existsUnique_forall_dgHeatForm_flip_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
+    (ℓ : Module.Dual ℝ (degreeLT ℝ q)) :
+    ∃! p : degreeLT ℝ q, ∀ U : degreeLT ℝ q, dgHeatForm z U p = ℓ U := by
+  have h := LinearMap.flip_bijective_iff₁.mpr (dgHeatForm_compl₁₂_bijective q hz)
+  simpa only [LinearMap.ext_iff, LinearMap.flip_apply, LinearMap.compl₁₂_apply,
+    Submodule.subtype_apply] using h.existsUnique ℓ
 
 /-- **Unique solvability of the dG step**: for `q ≥ 1` and `z ≥ 0` there is exactly one
 polynomial `U` of degree less than `q` with `∫₀¹ (U' + z U) p + (U(0) - 1) p(0) = 0` for every

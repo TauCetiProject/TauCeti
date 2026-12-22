@@ -136,7 +136,7 @@ theorem map_mem_blockedChains {S : Finset (Fin n)}
     simp only [Finsupp.smul_single_one]
   rw [hsum, map_finsuppSum, Finsupp.sum_apply]
   exact Ideal.sum_mem _ fun x _ => by
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_smul, smul_apply, smul_eq_mul]
     exact Ideal.mul_mem_right _ _ (hc x)
 
 /-- A chain blocked for `insert t S` differs from a multiple of `V_t` by a chain blocked for
@@ -158,7 +158,7 @@ theorem exists_sub_X_smul_mem_blockedChains {R : Type*} [CommRing R] {S : Finset
   · rw [Finsupp.mem_support_iff]
     rintro h
     simp [h] at hx
-  · rw [Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.onFinset_apply, smul_eq_mul]
+  · rw [sub_apply, smul_apply, Finsupp.onFinset_apply, smul_eq_mul]
     split_ifs with h
     · rw [h, mul_zero, sub_zero]
       exact Ideal.zero_mem _
@@ -185,7 +185,7 @@ theorem simplyBlockedSpecialization_eq_zero_iff {i : Fin n} {c : GridChainMinus 
     simp
   rw [mem_blockedChains_iff, Finsupp.ext_iff]
   refine forall_congr' fun x => ?_
-  rw [simplyBlockedSpecialization_apply, Finsupp.coe_zero, Pi.zero_apply,
+  rw [simplyBlockedSpecialization_apply, FunLike.coe_zero, Pi.zero_apply,
     killCompl_eq_zero_iff_X_dvd Subtype.val_injective hrange, Finset.coe_singleton,
     Set.image_singleton, Ideal.mem_span_singleton]
 
@@ -204,7 +204,7 @@ theorem mapRange_constantCoeff_eq_zero_iff {c : GridChainMinus R n} :
     c.mapRange constantCoeff (map_zero _) = 0 ↔ c ∈ blockedChains R Finset.univ := by
   rw [mem_blockedChains_iff, Finsupp.ext_iff, Finset.coe_univ, Set.image_univ]
   refine forall_congr' fun x => ?_
-  rw [Finsupp.mapRange_apply, Finsupp.coe_zero, Pi.zero_apply, ← RingHom.mem_ker,
+  rw [Finsupp.mapRange_apply, FunLike.coe_zero, Pi.zero_apply, ← RingHom.mem_ker,
     ker_constantCoeff, idealOfVars]
 
 end BlockedChains
@@ -222,10 +222,10 @@ theorem mem_blockedChains_of_X_smul_mem {R : Type*} [CommSemiring R] {S : Finset
       Finsupp.single t 1 + m ∈ ((MvPolynomial.X t : MvPolynomial (Fin n) R) * c x).support := by
     rw [mem_support_iff, coeff_X_mul]
     exact mem_support_iff.mp hm
-  obtain ⟨j, hj, hne⟩ := hx _ (by simpa only [Finsupp.smul_apply, smul_eq_mul] using hm')
+  obtain ⟨j, hj, hne⟩ := hx _ (by simpa only [smul_apply, smul_eq_mul] using hm')
   refine ⟨j, hj, fun hmj => hne ?_⟩
   have hjt : j ≠ t := fun h => ht (h ▸ hj)
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hjt, hmj, add_zero]
+  rw [add_apply, Finsupp.single_eq_of_ne hjt, hmj, add_zero]
 
 /-! ### Partially blocked grid homology -/
 
@@ -542,6 +542,14 @@ theorem finite_partiallyBlockedHomology {S : Finset (Fin n)}
   have : Module.Finite F (G.partiallyBlockedHomology Finset.univ) :=
     Module.Finite.equiv G.partiallyBlockedHomologyUnivEquiv.symm
   exact G.finite_partiallyBlockedHomology_of_subset (Finset.subset_univ S) fun t _ => hS t
+
+/-- If the columns `S` meet every link component, the partially blocked homology of `S` is
+finite-dimensional. This is `finite_partiallyBlockedHomology` with the hypothesis phrased through
+`componentOfColumn`. -/
+theorem finite_partiallyBlockedHomology_of_surjOn {S : Finset (Fin n)}
+    (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
+    Module.Finite F (G.partiallyBlockedHomology S) :=
+  G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
 
 /-- **Fully blocked grid homology is `2 ^ (n - 1)` copies of simply blocked grid homology.** For a
 knot grid of size `n`, the dimension of `GH~` is `2 ^ (n - 1)` times the dimension of `G-hat`

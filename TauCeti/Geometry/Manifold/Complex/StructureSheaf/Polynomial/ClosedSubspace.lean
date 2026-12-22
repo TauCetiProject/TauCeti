@@ -17,6 +17,16 @@ polynomials. `Ideal.polynomialQuotientToSections` uses `quotientIdealSheaf.restr
 to send polynomial classes to sections of the resulting closed analytic subspace.
 `Ideal.stalkIdeal_toHolomorphic_eq_map_holomorphicGerm` describes the stalks of the extended
 ideal through the germs of polynomials.
+
+When substituting polynomials `P` maps an ideal `J` of `ℂ[Y₀, …, Yₘ₋₁]` into an ideal `I` of
+`ℂ[X₀, …, Xₙ₋₁]`, the polynomial map with coordinates `P` induces a morphism between the closed
+analytic subspaces cut out by the extensions of `I` and `J`
+(`TauCeti.ComplexAnalyticSpace.map_toHolomorphic_le_toHolomorphic`). More generally, let
+`f : ℂⁿ → ℂᵐ` be a holomorphic map inducing a morphism between these closed analytic subspaces,
+and pulling the holomorphic function of each polynomial `q` back to that of `F q`, for a ring map
+`F : ℂ[Y] → ℂ[X]`. If `F` lifts a map `φ : ℂ[Y] ⧸ J → ℂ[X] ⧸ I`, then on global sections the
+induced morphism pulls polynomial classes back along `φ`
+(`TauCeti.ComplexAnalyticSpace.polynomialQuotientToSections_comp_Γ_map_map`).
 -/
 
 public noncomputable section
@@ -95,3 +105,59 @@ theorem stalkIdeal_toHolomorphic_eq_map_holomorphicGerm (I : Ideal 𝒫) (z : �
   exact (holomorphicGerm_apply z p).symm
 
 end Ideal
+
+namespace TauCeti.ComplexAnalyticSpace
+
+open AlgebraicGeometry holomorphicStructureSheaf
+open scoped ContDiff
+
+variable {m : ℕ} {P : Fin m → MvPolynomial (Fin n) ℂ} {I : Ideal (MvPolynomial (Fin n) ℂ)}
+  {J : Ideal (MvPolynomial (Fin m) ℂ)}
+
+/-- If substituting `P` maps `J` into `I`, the extension of `J`, pulled back along the polynomial
+map with coordinates `P`, lies in the extension of `I`, so that this map induces a morphism between
+the closed analytic subspaces they define. -/
+theorem map_toHolomorphic_le_toHolomorphic (h : J ≤ I.comap (MvPolynomial.aeval P).toRingHom) :
+    (Ideal.toHolomorphic J).map (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P))
+      ≤ Ideal.toHolomorphic I := by
+  have hcomp : (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)).comp
+      (polynomialToHolomorphic m).toRingHom =
+        (polynomialToHolomorphic n).toRingHom.comp (MvPolynomial.aeval P).toRingHom :=
+    RingHom.ext (precompTop_polynomialMapTop_polynomialToHolomorphic P)
+  rw [Ideal.toHolomorphic_def, Ideal.toHolomorphic_def, Ideal.map_map, hcomp, ← Ideal.map_map]
+  exact Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr h)
+
+/-- **Morphisms of local models on global sections.** Let `f` be a holomorphic map inducing a
+morphism between the closed analytic subspaces of `I` and `J`, and pulling the holomorphic function
+of each polynomial `q` back to that of `F q`. If `F` lifts `φ : ℂ[Y] ⧸ J → ℂ[X] ⧸ I`, then on
+global sections the induced morphism pulls polynomial classes back along `φ`. -/
+theorem polynomialQuotientToSections_comp_Γ_map_map
+    {f : (⊤ : Opens (Fin n → ℂ)) → (⊤ : Opens (Fin m → ℂ))}
+    (hf : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω f)
+    (h : (Ideal.toHolomorphic J).map (precompTop _ _ f hf) ≤ Ideal.toHolomorphic I)
+    (F : MvPolynomial (Fin m) ℂ →+* MvPolynomial (Fin n) ℂ)
+    (hF : ∀ q, precompTop _ _ f hf (polynomialToHolomorphic m q) = polynomialToHolomorphic n (F q))
+    (φ : MvPolynomial (Fin m) ℂ ⧸ J →+* MvPolynomial (Fin n) ℂ ⧸ I)
+    (hφ : ∀ q, φ (Ideal.Quotient.mk J q) = Ideal.Quotient.mk I (F q)) :
+    CommRingCat.ofHom (Ideal.polynomialQuotientToSections J) ≫
+        LocallyRingedSpace.Γ.map (closedAnalyticSubspace.map hf h).op =
+      CommRingCat.ofHom φ ≫ CommRingCat.ofHom (Ideal.polynomialQuotientToSections I) := by
+  refine CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_)
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
+  -- `precomp … (op ⊤)` and `precompTop` agree pointwise.
+  have hq : precomp _ _ f hf (op ⊤) (polynomialToHolomorphic m q) =
+      polynomialToHolomorphic n (F q) :=
+    (holomorphicStructureSheaf.ext fun z ↦
+      (precomp_apply _ _ _ hf _ _ z).trans
+        (precompTop_apply _ _ _ hf _ ⟨z.val, trivial⟩).symm).trans (hF q)
+  -- `Γ.map` of the morphism is its component on the top open subset, which pulls sections back
+  -- along `f` (`map_c_app_restrictRingHom`).
+  have hΓ : (LocallyRingedSpace.Γ.map (closedAnalyticSubspace.map hf h).op).hom
+      (Ideal.polynomialQuotientToSections J (Ideal.Quotient.mk J q)) =
+        Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I (F q)) := by
+    rw [Ideal.polynomialQuotientToSections_mk, Ideal.polynomialQuotientToSections_mk]
+    exact (closedAnalyticSubspace.map_c_app_restrictRingHom hf h ⊤ _).trans (congrArg _ hq)
+  -- The underlying ring maps of the composites in `CommRingCat` are by definition the composites.
+  exact hΓ.trans (congrArg _ (hφ q).symm)
+
+end TauCeti.ComplexAnalyticSpace
