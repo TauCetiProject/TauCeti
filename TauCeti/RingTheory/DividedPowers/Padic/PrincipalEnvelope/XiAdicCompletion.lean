@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import Mathlib.RingTheory.Regular.RegularSequence
-import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.BoundedQuotient
 import TauCeti.RingTheory.AdicCompletion.Quotient
