@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.Free
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
 /-!
@@ -43,9 +43,13 @@ of index `d` spanned by them would have intersection determinant divisible by `d
 * `LinearMap.basisOfIsUnitDet`: the basis of a free module of rank `card ι` given by a family
   whose matrix of pairings against some family has unit determinant, with
   `LinearMap.coe_basisOfIsUnitDet`.
-* `LinearMap.BilinForm.toMatrix_basisOfIsUnitDet`: for a bilinear form, the Gram matrix of that
-  basis is the given matrix of pairings; for instance a family with Gram matrix `Matrix.J` is a
-  symplectic basis.
+
+## References
+
+* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
+  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
+  Proposition 4.2, p. 9, for the marking of the homology of a surface by classes with unimodular
+  intersection matrix.
 -/
 
 public section
@@ -78,13 +82,17 @@ theorem isUnit_basis_det_of_isUnit_det (hG : ∀ i j, B (v i) (w j) = G i j) (hd
   rw [← hmat, det_toMatrix₂Aux_eq_basis_det_mul B b] at hdet
   exact isUnit_of_mul_isUnit_left hdet
 
-variable [StrongRankCondition R] [Module.Free R M] [Module.Finite R M]
+variable [Module.Free R M] [Module.Finite R M]
 
 /-- **A family with a unit determinant of pairings is a basis.** If `M` is free of rank `card ι`
 and the pairings `B (v i) (w j)` form a matrix of unit determinant, then `v` is a basis of `M`. -/
 noncomputable def basisOfIsUnitDet (hG : ∀ i j, B (v i) (w j) = G i j) (hdet : IsUnit G.det)
     (hM : finrank R M = Fintype.card ι) : Basis ι R M :=
-  have b : Basis ι R M := (finBasisOfFinrankEq R M hM).reindex (Fintype.equivFin ι).symm
+  have b : Basis ι R M := Classical.choice <| by
+    -- Over the zero ring every family is a basis; otherwise `R` has the strong rank condition.
+    cases subsingleton_or_nontrivial R
+    · exact ⟨default⟩
+    · exact ⟨(finBasisOfFinrankEq R M hM).reindex (Fintype.equivFin ι).symm⟩
   have h := (b.is_basis_iff_det (v := v)).mpr (isUnit_basis_det_of_isUnit_det hG hdet b)
   .mk h.1 h.2.ge
 
@@ -93,15 +101,5 @@ noncomputable def basisOfIsUnitDet (hG : ∀ i j, B (v i) (w j) = G i j) (hdet :
 theorem coe_basisOfIsUnitDet (hG : ∀ i j, B (v i) (w j) = G i j) (hdet : IsUnit G.det)
     (hM : finrank R M = Fintype.card ι) : ⇑(basisOfIsUnitDet hG hdet hM) = v := by
   rw [basisOfIsUnitDet, Basis.coe_mk]
-
-/-- For a bilinear form, the Gram matrix of `B` in the basis `LinearMap.basisOfIsUnitDet` built
-from the pairings of `v` with itself is the matrix `G` of those pairings. With `G` the standard
-symplectic matrix `Matrix.J`, of unit determinant, this turns a family with symplectic Gram matrix
-in a free module of the right rank into a symplectic basis. -/
-theorem BilinForm.toMatrix_basisOfIsUnitDet {B : LinearMap.BilinForm R M}
-    (hG : ∀ i j, B (v i) (v j) = G i j) (hdet : IsUnit G.det) (hM : finrank R M = Fintype.card ι) :
-    LinearMap.BilinForm.toMatrix (basisOfIsUnitDet hG hdet hM) B = G := by
-  ext i j
-  rw [LinearMap.BilinForm.toMatrix_apply, coe_basisOfIsUnitDet, hG]
 
 end LinearMap

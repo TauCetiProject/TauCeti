@@ -43,6 +43,9 @@ of rank `r` is again free of rank `r`.
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, Part III, §14–16.
 * R. G. Swan, *Induced representations and projective modules*, Ann. of Math. 71 (1960).
+* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
+  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
+  proof of Proposition 4.2, p. 9, for the integral self-duality through the coefficient pairing.
 -/
 
 public section

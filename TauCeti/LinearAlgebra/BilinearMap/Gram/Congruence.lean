@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Change of basis for matrices of bilinear and sesquilinear maps
@@ -107,8 +108,7 @@ theorem basis_toMatrix_transpose_mul_toMatrix₂Aux {κ ν : Type*} (b : Module.
   ext i j
   simp only [toMatrix₂Aux_apply, Matrix.mul_apply, Matrix.transpose_apply,
     Module.Basis.toMatrix_apply]
-  have h := congrArg (fun x ↦ B x (w j)) (b.sum_repr (v i))
-  simpa only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using h
+  exact b.sum_repr_mul_apply (B.flip (w j)) (v i)
 
 end OneSided
 
