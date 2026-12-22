@@ -291,11 +291,13 @@ theorem homEquiv_id : homEquiv hs (AlgHom.id k (RepresentationAlgebra k A s)) =
     universalHom k A hs :=
   MonoidHom.ext fun γ ↦ WithConv.ext <| AlgHom.ext fun a ↦ by simp
 
+omit [Fintype S] in
 /-- Algebra homomorphisms from the representing algebra are equal when they agree on the values of
 the universal homomorphism. -/
-theorem algHom_ext_universalHom {f g : RepresentationAlgebra k A s →ₐ[k] R}
+theorem algHom_ext_universalHom [Finite S] {f g : RepresentationAlgebra k A s →ₐ[k] R}
     (h : ∀ γ a, f ((universalHom k A hs γ).ofConv a) = g ((universalHom k A hs γ).ofConv a)) :
     f = g :=
+  have := Fintype.ofFinite S
   (homEquiv hs).injective <| MonoidHom.ext fun γ ↦ WithConv.ext <| AlgHom.ext fun a ↦ by
     simpa using h γ a
 
@@ -318,8 +320,9 @@ noncomputable def map (s' : S' → Γ') (α : Γ' →* Γ) (φ : A' →ₐc[k] A
     RepresentationAlgebra k A' s' →ₐ[k] RepresentationAlgebra k A s :=
   ofHom s' (((BialgHom.mapDomain φ).comp (universalHom k A hs)).comp α)
 
-/-- The functoriality map on the tensor factor of a generator. -/
-@[simp]
+/-- The functoriality map on the tensor factor of a generator. It is a pre-simp lemma since
+`PiTensorProduct.singleAlgHom_apply` would otherwise expand the factor inclusion first. -/
+@[simp↓]
 theorem map_mk_singleAlgHom (α : Γ' →* Γ) (φ : A' →ₐc[k] A) (i : S') (a : A') :
     map hs s' α φ (mk k A' s' (singleAlgHom (R := k) (A := fun _ : S' ↦ A') i a)) =
       (universalHom k A hs (α (s' i))).ofConv (φ a) := by

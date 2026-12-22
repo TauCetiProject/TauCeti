@@ -32,9 +32,10 @@ variable {k A : Type*} (K : Type*) [CommRing k] [CommRing A] [_root_.HopfAlgebra
   [Algebra k K] {Γ S : Type*} [Group Γ] [Fintype S] [DecidableEq S] {s : S → Γ}
   (hs : Subgroup.closure (Set.range s) = ⊤)
 
+omit [Fintype S] in
 /-- Two homomorphisms of `K`-algebras out of the base change of the representing algebra are equal
 when they agree on the values of the universal homomorphism. -/
-private theorem baseChange_algHom_ext {R : Type*} [CommRing R] [Algebra K R]
+private theorem baseChange_algHom_ext [Finite S] {R : Type*} [CommRing R] [Algebra K R]
     {f g : K ⊗[k] RepresentationAlgebra k A s →ₐ[K] R}
     (h : ∀ γ a, f (1 ⊗ₜ (universalHom k A hs γ).ofConv a) =
       g (1 ⊗ₜ (universalHom k A hs γ).ofConv a)) : f = g := by
@@ -43,9 +44,10 @@ private theorem baseChange_algHom_ext {R : Type*} [CommRing R] [Algebra K R]
   apply Algebra.TensorProduct.ext_ring
   exact algHom_ext_universalHom hs fun γ a ↦ by simpa using h γ a
 
+omit [Fintype S] in
 /-- Two homomorphisms of `K`-algebras out of the representing algebra of the base change of `G` are
 equal when they agree on the values of the universal homomorphism at functions defined over `k`. -/
-private theorem algHom_ext_one_tmul {R : Type*} [CommRing R] [Algebra K R]
+private theorem algHom_ext_one_tmul [Finite S] {R : Type*} [CommRing R] [Algebra K R]
     {f g : RepresentationAlgebra K (K ⊗[k] A) s →ₐ[K] R}
     (h : ∀ γ a, f ((universalHom K (K ⊗[k] A) hs γ).ofConv (1 ⊗ₜ a)) =
       g ((universalHom K (K ⊗[k] A) hs γ).ofConv (1 ⊗ₜ a))) : f = g := by

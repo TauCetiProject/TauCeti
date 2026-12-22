@@ -95,8 +95,8 @@ noncomputable def intProdPointsEquiv :
   (homEquiv hs).trans
     { toFun ρ := ⟨(ρ (ofAdd 1, 1), ρ (1, ofAdd 1)), by
         simp [Commute, SemiconjBy, ← map_mul]⟩
-      invFun p := (zpowersHom _ p.1.1).noncommCoprod (zpowersHom _ p.1.2) fun m n ↦ by
-        simpa using p.2.zpow_zpow _ _
+      invFun p := (zpowersHom _ p.val.1).noncommCoprod (zpowersHom _ p.val.2) fun m n ↦ by
+        simpa using p.property.zpow_zpow _ _
       left_inv ρ := MonoidHom.ext fun x ↦ by
         have hx : x = (ofAdd 1, 1) ^ x.1.toAdd * (1, ofAdd 1) ^ x.2.toAdd := by
           ext <;> simp [← ofAdd_zsmul]
@@ -108,7 +108,7 @@ noncomputable def intProdPointsEquiv :
 generators. -/
 @[simp]
 theorem coe_intProdPointsEquiv_apply (f : RepresentationAlgebra k A s →ₐ[k] R) :
-    (intProdPointsEquiv hs f).1 =
+    (intProdPointsEquiv hs f).val =
       (homEquiv hs f (ofAdd 1, 1), homEquiv hs f (1, ofAdd 1)) := (rfl)
 
 end Int
@@ -136,12 +136,13 @@ private theorem exists_hom_two {R : Type*} [CommRing R] [Algebra k R] {v : Rˣ} 
               rcases h a with rfl | rfl <;> rcases h b with rfl | rfl <;> simp [h1, h2, hp] }, ?_⟩
   simp [h1, p]
 
-variable {S : Type*} [Fintype S] [DecidableEq S] {s : S → Multiplicative (ZMod 2)}
+variable {S : Type*} [Finite S] [DecidableEq S] {s : S → Multiplicative (ZMod 2)}
 
 /-- **The representation scheme of the group of order two in the multiplicative group is not
 reduced in characteristic two.** -/
 theorem not_isReduced_two [CharP k 2] (hs : Subgroup.closure (Set.range s) = ⊤) :
     ¬ IsReduced (RepresentationAlgebra k (MonoidAlgebra k (Multiplicative ℤ)) s) := by
+  have := Fintype.ofFinite S
   let u := universalHom k (MonoidAlgebra k (Multiplicative ℤ)) hs (ofAdd 1)
   let t : RepresentationAlgebra k (MonoidAlgebra k (Multiplicative ℤ)) s :=
     u.ofConv (.single (ofAdd 1) 1)

@@ -68,6 +68,7 @@ theorem mapValue_conjugationCoactAlgHom_universalHom (γ : Γ) :
 
 /-- For each `γ` the evaluation `ρ ↦ ρ γ` from the representation scheme to `G` is equivariant for
 the conjugation actions. -/
+@[simp]
 theorem conjugationCoactAlgHom_universalHom (γ : Γ) (a : A) :
     conjugationCoactAlgHom k A hs ((universalHom k A hs γ).ofConv a) =
       Algebra.TensorProduct.map (universalHom k A hs γ).ofConv (AlgHom.id k A)
@@ -83,7 +84,9 @@ theorem conjugationCoactAlgHom_universalHom (γ : Γ) (a : A) :
     AlgHom.congr_fun (congrArg WithConv.ofConv h) a
 
 /-- Evaluation on the generators is equivariant for conjugation: the coaction on the coordinates of
-the `i`-th generator is the conjugation coaction of `G` on itself. -/
+the `i`-th generator is the conjugation coaction of `G` on itself. It is a pre-simp lemma since
+`PiTensorProduct.singleAlgHom_apply` would otherwise expand the factor inclusion first. -/
+@[simp↓]
 theorem conjugationCoactAlgHom_mk_singleAlgHom (i : S) (a : A) :
     conjugationCoactAlgHom k A hs
         (mk k A s (singleAlgHom (R := k) (A := fun _ : S ↦ A) i a)) =
@@ -179,8 +182,8 @@ noncomputable def conjugationComoduleAlgebra :
   ComoduleAlgebra.ofAlgHom (conjugationCoactAlgHom k A hs) (coassoc_conjugationCoactAlgHom hs)
     (counit_conjugationCoactAlgHom hs)
 
-/-- The coaction of the conjugation comodule algebra is `conjugationCoactAlgHom`. -/
-@[simp]
+/-- The coaction of the conjugation comodule algebra is `conjugationCoactAlgHom`. It is not a simp
+lemma, since `TauCeti.ComoduleAlgebra.coactAlgHom_ofAlgHom` already proves it by `simp`. -/
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
     ComoduleAlgebra.coactAlgHom k A (RepresentationAlgebra k A s) =
