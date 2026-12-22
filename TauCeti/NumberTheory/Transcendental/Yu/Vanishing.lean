@@ -30,24 +30,23 @@ which is how a nonzero coefficient, as supplied by Yu's Lemma 2.1
 (`TauCeti.Yu.exists_auxiliaryCoefficients`), leads to a contradiction.
 
 * The polynomials `P_{λ₋₁, λ₀}` are linearly independent over every field of characteristic zero
-  (`TauCeti.Yu.linearIndependent_map_multichoose_X_add_one_comp_pow`). Indeed
+  (`TauCeti.Yu.linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow`). Indeed
   `Δ(u z + λ₋₁; L₋₁ + 1)` is the translate by `λ₋₁ / u` of the polynomial `Δ(u z; L₋₁ + 1)` of
   degree `L₋₁ + 1`, and there are `L₋₁ + 1` distinct shifts, so this is
   `Polynomial.linearIndependent_taylor_pow`.
 * A combination `Q = ∑ c(λ₋₁, λ₀) P_{λ₋₁, λ₀}` has degree at most `(L₋₁ + 1) (L₀ + 1)`. If its
   Hasse derivatives of order `< T` vanish at the points of a finite set `S` with
   `(L₋₁ + 1) (L₀ + 1) < T · #S`, then `Q` has too many zeros counted with multiplicity, so `Q = 0`
-  and every coefficient vanishes
-  (`Yu.eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_pow_eq_zero` in
-  `TauCeti`).
+  and every coefficient vanishes (the second main result below).
 
 ## Main results
 
-* `TauCeti.Yu.linearIndependent_map_multichoose_X_add_one_comp_pow`: the polynomials
-  `Δ(u X + λ₋₁; L₋₁ + 1) ^ (λ₀ + 1)` are linearly independent.
-* `TauCeti.Yu.eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_pow_eq_zero`:
-  a combination of them vanishing to order `T` at more than `(L₋₁ + 1) (L₀ + 1) / T` points is
-  trivial.
+* `TauCeti.Yu.linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow`: the
+  polynomials `Δ(u X + λ₋₁; L₋₁ + 1) ^ (λ₀ + 1)` are linearly independent.
+* In `TauCeti.Yu`,
+`eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow_eq_zero`
+  says that a combination of them vanishing to order `T` at more than `(L₋₁ + 1) (L₀ + 1) / T`
+  points is trivial.
 
 ## References
 
@@ -64,7 +63,8 @@ variable {F : Type*} [Field F] [CharZero F]
 
 /-- `Δ(u X + l; k)` is the translate by `l / u` of `Δ(u X; k)`, over a field of characteristic
 zero. -/
-private theorem map_multichoose_X_add_one_comp_eq_taylor {u : ℚ} (hu : u ≠ 0) (k : ℕ) (l : ℚ) :
+private theorem map_multichoose_X_add_one_comp_C_mul_X_add_C_eq_taylor {u : ℚ} (hu : u ≠ 0) (k : ℕ)
+    (l : ℚ) :
     ((Ring.multichoose (X + 1 : ℚ[X]) k).comp (C u * X + C l)).map (algebraMap ℚ F) =
       taylor (algebraMap ℚ F (l / u))
         (((Ring.multichoose (X + 1 : ℚ[X]) k).comp (C u * X)).map (algebraMap ℚ F)) := by
@@ -76,11 +76,12 @@ private theorem map_multichoose_X_add_one_comp_eq_taylor {u : ℚ} (hu : u ≠ 0
 /-- **The polynomial parts of Yu's auxiliary functions are linearly independent.** Over a field of
 characteristic zero and for `u ≠ 0`, the polynomials `Δ(u X + λ₋₁; L + 1) ^ (λ₀ + 1)` with
 `0 ≤ λ₋₁ ≤ L` and `λ₀ : ℕ` are linearly independent. -/
-theorem linearIndependent_map_multichoose_X_add_one_comp_pow {u : ℚ} (hu : u ≠ 0) (L : ℕ) :
+theorem linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow {u : ℚ} (hu : u ≠ 0)
+    (L : ℕ) :
     LinearIndependent F fun x : Fin (L + 1) × ℕ ↦
       (((Ring.multichoose (X + 1 : ℚ[X]) (L + 1)).comp (C u * X + C (x.1 : ℚ))).map
         (algebraMap ℚ F)) ^ (x.2 + 1) := by
-  simp_rw [map_multichoose_X_add_one_comp_eq_taylor (F := F) hu]
+  simp_rw [map_multichoose_X_add_one_comp_C_mul_X_add_C_eq_taylor (F := F) hu]
   refine linearIndependent_taylor_pow (g := ((Ring.multichoose (X + 1 : ℚ[X]) (L + 1)).comp
     (C u * X)).map (algebraMap ℚ F)) (a := fun i : Fin (L + 1) ↦ algebraMap ℚ F ((i : ℚ) / u))
     (fun i j hij ↦ ?_) ?_
@@ -98,7 +99,8 @@ characteristic zero, `u ≠ 0` rational, and `S ⊆ F` a finite set with
 
 has all Hasse derivatives of order `t < T` vanishing at every point of `S`, then every coefficient
 `c(λ₋₁, λ₀)` with `λ₋₁ ≤ L₋₁` and `λ₀ ≤ L₀` vanishes. -/
-theorem eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_pow_eq_zero
+theorem
+  eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow_eq_zero
     {u : ℚ} (hu : u ≠ 0) {L₁ L₀ T : ℕ} {S : Finset F} (hST : (L₁ + 1) * (L₀ + 1) < T * #S)
     {c : ℕ → ℕ → F}
     (h : ∀ s ∈ S, ∀ t < T, ∑ l₁ ∈ range (L₁ + 1), ∑ l₀ ∈ range (L₀ + 1), c l₁ l₀ *
@@ -124,9 +126,10 @@ theorem eq_zero_of_forall_sum_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp
       (mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero hQ fun s hs t ht ↦ ?_)
     simpa [Q, P, map_sum, map_smul, eval_finsetSum, eval_smul, smul_eq_mul] using h s hs t ht
   -- so its coefficients vanish, by linear independence
-  have hli := (linearIndependent_map_multichoose_X_add_one_comp_pow (F := F) hu L₁).comp
-    (fun x : Fin (L₁ + 1) × Fin (L₀ + 1) ↦ (x.1, (x.2 : ℕ)))
-    (fun x y hxy ↦ Prod.ext (Prod.ext_iff.1 hxy).1 (Fin.ext (Prod.ext_iff.1 hxy).2))
+  have hli :=
+    (linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow (F := F) hu L₁).comp
+      (fun x : Fin (L₁ + 1) × Fin (L₀ + 1) ↦ (x.1, (x.2 : ℕ)))
+      (fun x y hxy ↦ Prod.ext (Prod.ext_iff.1 hxy).1 (Fin.ext (Prod.ext_iff.1 hxy).2))
   have hsum : ∑ x : Fin (L₁ + 1) × Fin (L₀ + 1), c x.1 x.2 • P x.1 x.2 = 0 := by
     rw [Fintype.sum_prod_type, ← hQ]
     calc ∑ i : Fin (L₁ + 1), ∑ j : Fin (L₀ + 1), c i j • P i j

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Linear independence of powers of translates
@@ -22,7 +22,8 @@ are linearly independent over `R` (`Polynomial.linearIndependent_taylor_pow`). H
 `g(X + a) = taylor a g`.
 
 The key step is a statement about one power `h = g ^ e` of degree `N`: if a combination
-`∑ᵢ cᵢ h(X + aᵢ)` has degree at most `N - n`, then every `cᵢ` vanishes
+`∑ᵢ cᵢ h(X + aᵢ)` satisfies `deg (∑ᵢ cᵢ h(X + aᵢ)) + n ≤ N`, so that in particular `n ≤ N`, then
+every `cᵢ` vanishes
 (`Polynomial.eq_zero_of_natDegree_sum_smul_taylor_add_card_le`). Indeed, the coefficient of
 `X ^ (N - j)` in `h(X + a)` is a polynomial in `a` of degree `j` whose leading coefficient is the
 nonzero number `(N choose j) * h.leadingCoeff`. The vanishing of the coefficients of
@@ -60,10 +61,10 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {ι : Type*} [Fintype ι]
 
-/-- If `∑ᵢ cᵢ h(X + aᵢ)` has degree at most `deg h - n`, where `n` is the number of shifts, the
-power sums `∑ᵢ cᵢ aᵢ ^ j` vanish for `j < n`: the coefficient of `X ^ (deg h - j)` of the
-combination is `(deg h choose j) * h.leadingCoeff` times this power sum, plus a combination of the
-lower power sums. -/
+/-- If `deg (∑ᵢ cᵢ h(X + aᵢ)) + n ≤ deg h`, where `n` is the number of shifts, the power sums
+`∑ᵢ cᵢ aᵢ ^ j` vanish for `j < n`: the coefficient of `X ^ (deg h - j)` of the combination is
+`(deg h choose j) * h.leadingCoeff` times this power sum, plus a combination of the lower power
+sums. -/
 private theorem sum_mul_pow_eq_zero_of_natDegree_sum_smul_taylor_add_card_le {h : R[X]}
     {a c : ι → R} (hdeg : (∑ i, c i • taylor (a i) h).natDegree + Fintype.card ι ≤ h.natDegree)
     {j : ℕ} (hj : j < Fintype.card ι) : ∑ i, c i * a i ^ j = 0 := by
@@ -101,19 +102,16 @@ private theorem sum_mul_pow_eq_zero_of_natDegree_sum_smul_taylor_add_card_le {h 
 
 /-- **Translates of a polynomial are independent modulo lower degree.** Over an integral domain of
 characteristic zero, let `a₁, …, a_n` be distinct and `h` a polynomial. If the combination
-`∑ᵢ cᵢ h(X + aᵢ)` of the translates `h(X + aᵢ) = taylor aᵢ h` has degree at most `deg h - n`, then
-every `cᵢ` vanishes. -/
+`∑ᵢ cᵢ h(X + aᵢ)` of the translates `h(X + aᵢ) = taylor aᵢ h` satisfies
+`deg (∑ᵢ cᵢ h(X + aᵢ)) + n ≤ deg h`, so that in particular `n ≤ deg h`, then every `cᵢ` vanishes. -/
 theorem eq_zero_of_natDegree_sum_smul_taylor_add_card_le {h : R[X]} {a : ι → R}
     (ha : Function.Injective a) {c : ι → R}
     (hdeg : (∑ i, c i • taylor (a i) h).natDegree + Fintype.card ι ≤ h.natDegree) : c = 0 := by
-  let e := Fintype.equivFin ι
-  have hv := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero (f := a ∘ e.symm) (v := c ∘ e.symm)
-    (ha.comp e.symm.injective) fun k ↦ by
-      simp only [Function.comp_apply]
-      rw [e.symm.sum_comp (fun i ↦ c i * a i ^ (k : ℕ))]
-      exact sum_mul_pow_eq_zero_of_natDegree_sum_smul_taylor_add_card_le hdeg k.isLt
-  funext i
-  simpa using congrFun hv (e i)
+  by_contra hc
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+  obtain ⟨k, hk, hne⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero (s := univ) ha.injOn
+    ⟨i, mem_univ _, hi⟩
+  exact hne (sum_mul_pow_eq_zero_of_natDegree_sum_smul_taylor_add_card_le hdeg (by simpa using hk))
 
 /-- A vanishing combination of the powers `g(X + aᵢ) ^ (e + 1)`, `e < E`, with at most `deg g`
 distinct shifts `aᵢ`, is trivial. -/
