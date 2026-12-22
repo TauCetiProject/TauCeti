@@ -65,7 +65,9 @@ namespace TauCeti
 
 universe u v w
 
-variable (k : Type u) (R : Type v) (M : Type w) [CommRing k] [CommRing R] [Algebra k R]
+section Coboundary
+
+variable (k : Type u) (R : Type v) (M : Type w) [CommSemiring k] [CommSemiring R] [Algebra k R]
   [AddCommGroup M] [Module k M] [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower k R M]
   [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
 
@@ -109,6 +111,12 @@ theorem restrictScalars_hochschildCommBimoduleCoboundary (n : ℕ) :
     (hochschildCommBimoduleCoboundary k R M n).restrictScalars k =
       hochschildBimoduleCoboundary k R M n :=
   (rfl)
+
+end Coboundary
+
+variable (k : Type u) (R : Type v) (M : Type w) [CommRing k] [CommRing R] [Algebra k R]
+  [AddCommGroup M] [Module k M] [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower k R M]
+  [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
 
 /-- The Hochschild cochain complex `C^•(R, M)` of a commutative `k`-algebra `R` with coefficients
 in an `R`-bimodule `M`, as a complex of `R`-modules: its term of degree `n` is the module of
