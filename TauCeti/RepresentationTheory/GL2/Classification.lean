@@ -107,16 +107,6 @@ private theorem IsWeightFamily.lower {S : Set ℤ} {δ : ZMod 2} {k : ℂ} {w : 
     rw [Int.cast_neg, h0, sub_eq_add_neg, h0]
     simp
 
-/-- The linear map sending the weight vector `v_ℓ` to `w ℓ`. -/
-private def lift (k μ : ℂ) (w : ℤ → V) : CompactWeightModule k μ →ₗ[ℂ] V :=
-  (weightBasis k μ).constr ℂ w
-
-omit [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V] [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] in
-private theorem lift_weightVector (k μ : ℂ) (w : ℤ → V) (ℓ : ℤ) :
-    lift k μ w (weightVector k μ ℓ) = w ℓ := by
-  rw [← weightBasis_apply]
-  exact Module.Basis.constr_basis _ _ _ _
-
 omit [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V] [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] in
 /-- Two linear maps agree at a vector supported on `S` when they agree at the weight vectors of
 `S`. -/
@@ -135,11 +125,11 @@ private theorem lift_lie (h : M.HasCompactWeights) (hw : IsWeightFamily M S δ k
     (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S) (hS' : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0)
     (hμ : ∀ v : V, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v) (N : Matrix (Fin 2) (Fin 2) ℂ)
     {x : CompactWeightModule k μ} (hx : equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S) :
-    lift k μ w ⁅N, x⁆ = ⁅N, lift k μ w x⁆ := by
-  refine eq_of_supported (f := lift k μ w ∘ₗ LieModule.toEnd ℂ _ _ N)
-    (g := LieModule.toEnd ℂ _ _ N ∘ₗ lift k μ w) (fun ℓ hℓ ↦ ?_) hx
-  simp only [LinearMap.comp_apply, LieModule.toEnd_apply_apply, lift_weightVector, lie_weightVector,
-    map_add, map_smul]
+    (weightBasis k μ).constr ℂ w ⁅N, x⁆ = ⁅N, (weightBasis k μ).constr ℂ w x⁆ := by
+  refine eq_of_supported (f := (weightBasis k μ).constr ℂ w ∘ₗ LieModule.toEnd ℂ _ _ N)
+    (g := LieModule.toEnd ℂ _ _ N ∘ₗ (weightBasis k μ).constr ℂ w) (fun ℓ hℓ ↦ ?_) hx
+  simp only [LinearMap.comp_apply, LieModule.toEnd_apply_apply, constr_weightVector,
+    lie_weightVector, map_add, map_smul]
   conv_rhs => rw [eq_compactCoord N]
   simp only [add_lie, smul_lie, h.lie_compactCartanH (hw.mem hℓ), hw.raise hℓ, hw.lower hS hS' hℓ,
     hμ]
@@ -148,11 +138,11 @@ private theorem lift_lie (h : M.HasCompactWeights) (hw : IsWeightFamily M S δ k
 private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S)
     (g : orthogonalGroup (Fin 2) ℝ)
     {x : CompactWeightModule k μ} (hx : equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S) :
-    lift k μ w (((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g x) =
-      M.ρ g (lift k μ w x) := by
-  refine eq_of_supported (f := lift k μ w ∘ₗ (((orthogonalSign g : ℂ) ^ δ.val) •
-    orthogonalRep k μ g)) (g := M.ρ g ∘ₗ lift k μ w) (fun ℓ hℓ ↦ ?_) hx
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, lift_weightVector, map_smul,
+    (weightBasis k μ).constr ℂ w (((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g x) =
+      M.ρ g ((weightBasis k μ).constr ℂ w x) := by
+  refine eq_of_supported (f := (weightBasis k μ).constr ℂ w ∘ₗ (((orthogonalSign g : ℂ) ^ δ.val) •
+    orthogonalRep k μ g)) (g := M.ρ g ∘ₗ (weightBasis k μ).constr ℂ w) (fun ℓ hℓ ↦ ?_) hx
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, constr_weightVector, map_smul,
     orthogonalRep_weightVector]
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
   · rw [orthogonalSign_of_det_eq_one hg, mem_compactWeightSpace_iff.1 (hw.mem hℓ) g hg]
@@ -166,19 +156,20 @@ private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (hS : ∀ ℓ, -ℓ ∈
 private theorem exists_principalSeriesHom {ε : ZMod 2} (h : M.HasCompactWeights)
     (hw : IsWeightFamily M (principalSeriesWeights ε) δ k w)
     (hμ : ∀ v : V, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v) :
-    ∃ φ : Hom (principalSeriesGKModule ε δ k μ) M, ∀ x, φ x = lift k μ w x := by
+    ∃ φ : Hom (principalSeriesGKModule ε δ k μ) M, ∀ x, φ x = (weightBasis k μ).constr ℂ w x := by
   have hS := fun ℓ ↦ neg_mem_principalSeriesWeights_iff (ε := ε) (ℓ := ℓ)
-  exact ⟨{ lift k μ w ∘ₗ (principalSeries ε k μ).incl.toLinearMap with
+  exact ⟨{ (weightBasis k μ).constr ℂ w ∘ₗ (principalSeries ε k μ).incl.toLinearMap with
     map_lie' := fun {N x} ↦ lift_lie h hw hS principalSeriesWeights_raise hμ N
       (mem_principalSeries_iff.1 x.property)
-    map_ρ := fun g x ↦ (congrArg (lift k μ w) (principalSeriesGKModule_ρ_apply_coe g x)).trans
+    map_ρ := fun g x ↦ (congrArg ((weightBasis k μ).constr ℂ w)
+      (principalSeriesGKModule_ρ_apply_coe g x)).trans
       (lift_ρ hw hS g (mem_principalSeries_iff.1 x.property)) }, fun _ ↦ rfl⟩
 
 /-- The map from the discrete series given by a family of weight vectors. -/
 private theorem exists_discreteSeriesHom {m : ℕ} (h : M.HasCompactWeights)
     (hw : IsWeightFamily M (discreteSeriesWeights m) 0 m w)
     (hμ : ∀ v : V, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v) :
-    ∃ φ : Hom (discreteSeriesGKModule m μ) M, ∀ x, φ x = lift m μ w x := by
+    ∃ φ : Hom (discreteSeriesGKModule m μ) M, ∀ x, φ x = (weightBasis m μ).constr ℂ w x := by
   have hS := fun ℓ ↦ neg_mem_discreteSeriesWeights_iff (k := m) (ℓ := ℓ)
   have hS' : ∀ ℓ ∈ discreteSeriesWeights m, ℓ + 2 ∉ discreteSeriesWeights m → (m : ℂ) + ℓ = 0 := by
     intro ℓ hℓ hℓ'
@@ -186,10 +177,11 @@ private theorem exists_discreteSeriesHom {m : ℕ} (h : M.HasCompactWeights)
     have : (m : ℤ) + ℓ = 0 := by
       rcases abs_cases ℓ with h | h <;> rcases abs_cases (ℓ + 2) with h' | h' <;> omega
     exact_mod_cast this
-  refine ⟨{ lift m μ w ∘ₗ (discreteSeries m μ).incl.toLinearMap with
+  refine ⟨{ (weightBasis m μ).constr ℂ w ∘ₗ (discreteSeries m μ).incl.toLinearMap with
     map_lie' := fun {N x} ↦ lift_lie h hw hS hS' hμ N (mem_discreteSeries_iff.1 x.property)
     map_ρ := fun g x ↦ ?_ }, fun _ ↦ rfl⟩
-  refine (congrArg (lift m μ w) (discreteSeriesGKModule_ρ_apply_coe m μ g x)).trans ?_
+  refine (congrArg ((weightBasis m μ).constr ℂ w)
+    (discreteSeriesGKModule_ρ_apply_coe m μ g x)).trans ?_
   refine Eq.trans ?_ (lift_ρ hw hS g (mem_discreteSeries_iff.1 x.property))
   rw [ZMod.val_zero, pow_zero, one_smul, LieSubmodule.incl_coe, Submodule.subtype_apply]
 
@@ -334,18 +326,30 @@ private theorem exists_least_weight [Nontrivial V] (h : M.HasCompactWeights) :
     simp [hall'] at this
   exact ⟨Nat.find hex, Nat.find_spec hex, fun j hj ↦ not_not.1 (Nat.find_min hex hj)⟩
 
+omit [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V] [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] in
+/-- If `T (T v) = c ^ 2 • v` for a nonzero `v`, then `T` has an eigenvector for `c` or `-c` in any
+subspace containing `v` and `T v`: either `T v = -(c • v)`, or `T v + c • v` is a nonzero
+eigenvector for `c`. -/
+private theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule ℂ V} {T : V →ₗ[ℂ] V}
+    {c : ℂ} {v : V} (hT : T (T v) = c ^ 2 • v) (hv : v ∈ W) (hTv : T v ∈ W) (hv0 : v ≠ 0) :
+    ∃ w ∈ W, w ≠ 0 ∧ (T w = c • w ∨ T w = -(c • w)) := by
+  by_cases h : T v = -(c • v)
+  · exact ⟨v, hv, hv0, .inr h⟩
+  · refine ⟨T v + c • v, add_mem hTv (W.smul_mem c hv),
+      fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
+    rw [map_add, hT, map_smul]
+    module
+
 /-- The reflection `A` acts on the weight space of `0` with eigenvalues `±1`. -/
 private theorem exists_ladderCloses_zero (k : ℂ) {v : V} (hv : v ∈ M.compactWeightSpace (0 : ℕ))
     (hv0 : v ≠ 0) :
     ∃ (δ : ZMod 2) (w : V), w ≠ 0 ∧ w ∈ M.compactWeightSpace (0 : ℕ) ∧ LadderCloses M k 0 δ w := by
-  by_cases hA : M.ρ (orthogonalDiagonalReflection ℝ 1) v = -v
-  · exact ⟨1, v, hv0, hv, .inl ⟨rfl, by simpa [ZMod.val_one] using hA⟩⟩
-  · refine ⟨0, M.ρ (orthogonalDiagonalReflection ℝ 1) v + v,
-      fun h0 ↦ hA (eq_neg_of_add_eq_zero_left h0),
-      add_mem (by simpa using ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv) hv,
-      .inl ⟨rfl, ?_⟩⟩
-    rw [map_add, ρ_orthogonalDiagonalReflection_apply_self]
-    simp [add_comm]
+  have hAv := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
+  rw [Nat.cast_zero, neg_zero] at hAv
+  obtain ⟨w, hw, hw0, h | h⟩ := exists_eigenvector_of_apply_apply_eq_sq_smul (c := 1)
+    (by rw [ρ_orthogonalDiagonalReflection_apply_self, one_pow, one_smul]) hv hAv hv0
+  · exact ⟨0, w, hw0, hw, .inl ⟨rfl, by simpa using h⟩⟩
+  · exact ⟨1, w, hw0, hw, .inl ⟨rfl, by simpa [ZMod.val_one] using h⟩⟩
 
 /-- `A Y_c` acts on the weight space of `1` with square `((k - 1) / 2) ^ 2`, hence has an
 eigenvector there for `(k - 1) / 2` or `-(k - 1) / 2`. -/
@@ -353,24 +357,25 @@ private theorem exists_ladderCloses_one (h : M.HasCompactWeights) {k : ℂ}
     (hc : ∀ v : V, gl2Casimir V v = (k * (k - 2) / 4) • v) {v : V}
     (hv : v ∈ M.compactWeightSpace (1 : ℕ)) (hv0 : v ≠ 0) :
     ∃ (δ : ZMod 2) (w : V), w ≠ 0 ∧ w ∈ M.compactWeightSpace (1 : ℕ) ∧ LadderCloses M k 1 δ w := by
-  set A := M.ρ (orthogonalDiagonalReflection ℝ 1) with hAdef
-  have hT : A ⁅compactCartanY, A ⁅compactCartanY, v⁆⁆ = ((k - 1) / 2) ^ 2 • v := by
-    rw [ρ_orthogonalDiagonalReflection_lie_compactCartanY,
+  let T := M.ρ (orthogonalDiagonalReflection ℝ 1) ∘ₗ
+    LieModule.toEnd ℂ (Matrix (Fin 2) (Fin 2) ℂ) V compactCartanY
+  have hT_apply (x : V) : T x = M.ρ (orthogonalDiagonalReflection ℝ 1) ⁅compactCartanY, x⁆ := by
+    simp only [T, LinearMap.comp_apply, LieModule.toEnd_apply_apply]
+  have hT : T (T v) = ((k - 1) / 2) ^ 2 • v := by
+    rw [hT_apply, hT_apply, ρ_orthogonalDiagonalReflection_lie_compactCartanY,
       ρ_orthogonalDiagonalReflection_apply_self, h.lie_compactCartanX_lie_compactCartanY (hc _) hv]
     congr 1
     push_cast
     ring
-  by_cases hA : A ⁅compactCartanY, v⁆ = -(((k - 1) / 2) • v)
-  · exact ⟨1, v, hv0, hv, .inr (.inl ⟨rfl, by simpa [ZMod.val_one] using hA⟩)⟩
-  · have hmem : A ⁅compactCartanY, v⁆ ∈ M.compactWeightSpace (1 : ℕ) := by
-      simpa using ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
-        (lie_compactCartanY_mem_compactWeightSpace hv)
-    refine ⟨0, A ⁅compactCartanY, v⁆ + ((k - 1) / 2) • v,
-      fun h0 ↦ hA (eq_neg_of_add_eq_zero_left h0),
-      add_mem hmem (Submodule.smul_mem _ _ hv), .inr (.inl ⟨rfl, ?_⟩)⟩
-    rw [← hAdef, lie_add, map_add, hT, lie_smul, map_smul]
-    simp only [ZMod.val_zero, pow_zero, one_smul]
-    module
+  have hTv : T v ∈ M.compactWeightSpace (1 : ℕ) := by
+    have := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
+      (lie_compactCartanY_mem_compactWeightSpace hv)
+    rwa [Nat.cast_one, show -((1 : ℤ) - 2) = 1 by norm_num] at this
+  obtain ⟨w, hw, hw0, h | h⟩ := exists_eigenvector_of_apply_apply_eq_sq_smul hT hv hTv hv0
+  · refine ⟨0, w, hw0, hw, .inr (.inl ⟨rfl, ?_⟩)⟩
+    rw [← hT_apply, h, ZMod.val_zero, pow_zero, one_smul]
+  · refine ⟨1, w, hw0, hw, .inr (.inl ⟨rfl, ?_⟩)⟩
+    rw [← hT_apply, h, ZMod.val_one, pow_one, neg_one_smul]
 
 /-- **Every nonzero module with compact weights and a Casimir scalar contains a ladder that
 closes.** The parameter `k` has `k (k - 2) / 4` equal to the Casimir scalar and real part at least
@@ -408,12 +413,12 @@ omit [LieRingModule (Matrix (Fin 2) (Fin 2) ℂ) V] [LieModule ℂ (Matrix (Fin 
 /-- The image of a surjective map out of vectors supported on `S` is spanned by the family. -/
 private theorem span_image_eq_top {k μ : ℂ} {S : Set ℤ} {w : ℤ → V}
     (hsurj : ∀ y : V, ∃ x : CompactWeightModule k μ,
-      equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S ∧ lift k μ w x = y) :
+      equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S ∧ (weightBasis k μ).constr ℂ w x = y) :
     Submodule.span ℂ (w '' S) = ⊤ := by
-  have hmap : (Submodule.span ℂ (weightBasis k μ '' S)).map (lift k μ w) =
+  have hmap : (Submodule.span ℂ (weightBasis k μ '' S)).map ((weightBasis k μ).constr ℂ w) =
       Submodule.span ℂ (w '' S) := by
     rw [Submodule.map_span, Set.image_image]
-    simp only [weightBasis_apply, lift_weightVector]
+    simp only [weightBasis_apply, constr_weightVector]
   refine eq_top_iff.2 fun y _ ↦ ?_
   obtain ⟨x, hx, rfl⟩ := hsurj y
   exact hmap ▸ Submodule.mem_map_of_mem
@@ -437,7 +442,7 @@ private theorem exists_surjective_principalSeriesHom (hM : M.IsIrreducible)
   obtain ⟨φ, hφ⟩ := exists_principalSeriesHom h hw hμ
   have hmem : (m : ℤ) ∈ principalSeriesWeights (m : ZMod 2) := by simp
   have hne : φ ⟨weightVector k μ m, weightVector_mem_principalSeries hmem⟩ ≠ 0 := by
-    rw [hφ, lift_weightVector]
+    rw [hφ, constr_weightVector]
     simpa [ladder] using (ladderFamily_natCast (M := M) k m δ v 0).trans_ne hv0
   have hsurj := hM.surjective_of_ne_zero φ hne
   refine ⟨φ, hsurj, span_image_eq_top (k := k) (μ := μ) fun y ↦ ?_⟩
@@ -455,7 +460,7 @@ private theorem exists_bijective_discreteSeriesHom (hM : M.IsIrreducible)
   obtain ⟨φ, hφ⟩ := exists_discreteSeriesHom h hw hμ
   have hmem : (m : ℤ) ∈ discreteSeriesWeights m := by simp
   have hne : φ ⟨weightVector m μ m, weightVector_mem_discreteSeries hmem⟩ ≠ 0 := by
-    rw [hφ, lift_weightVector]
+    rw [hφ, constr_weightVector]
     simpa [ladder] using (ladderFamily_natCast (M := M) m m 0 v 0).trans_ne hv0
   have hsurj := hM.surjective_of_ne_zero φ hne
   refine ⟨φ, ⟨(isIrreducible_discreteSeriesGKModule hm μ).injective_of_ne_zero φ hne, hsurj⟩,

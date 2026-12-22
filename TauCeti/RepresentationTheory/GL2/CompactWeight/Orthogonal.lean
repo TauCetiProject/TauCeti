@@ -74,12 +74,6 @@ namespace CompactWeightModule
 
 variable {k μ : ℂ}
 
-/-- A linear map built on the weight basis sends `v_ℓ` to the prescribed vector. -/
-private theorem constr_weightVector (f : ℤ → CompactWeightModule k μ) (ℓ : ℤ) :
-    (weightBasis k μ).constr ℂ f (weightVector k μ ℓ) = f ℓ := by
-  rw [← weightBasis_apply]
-  exact Module.Basis.constr_basis _ _ _ _
-
 variable (k μ) in
 /-- **The action of `O(2)` on the compact weights**: `g ∈ O(2)` sends `v_ℓ` to
 `z(g) ^ (ε ℓ) v_{ε ℓ}`, where `z(g)` is the phase and `ε = det g = ±1`. A rotation `r_θ` acts on

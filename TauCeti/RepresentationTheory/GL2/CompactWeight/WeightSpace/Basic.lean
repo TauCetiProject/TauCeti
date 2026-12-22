@@ -85,6 +85,7 @@ theorem ρ_orthogonalRotation_of_mem_compactWeightSpace (hv : v ∈ M.compactWei
   exact Module.End.mem_eigenspace_iff.1 (Submodule.mem_iInf _ |>.1 hv θ)
 
 /-- Membership in a compact weight space: every `g ∈ SO(2)` acts by `z(g) ^ ℓ`. -/
+@[simp]
 theorem mem_compactWeightSpace_iff :
     v ∈ M.compactWeightSpace ℓ ↔ ∀ g : orthogonalGroup (Fin 2) ℝ,
       (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 → M.ρ g v = orthogonalPhase g ^ ℓ • v := by

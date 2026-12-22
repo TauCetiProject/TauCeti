@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.OrthogonalRotation
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Rotation
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
