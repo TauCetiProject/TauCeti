@@ -53,6 +53,7 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
   the model are continuous and bounded by their norm.
 * `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`:
   the form `⟨·, ·⟩` is positive definite.
+* `TauCeti.ReproducingModel.eq_apply_zero_smul_vacuum`: on a trivial group, `v = v 0 • e`.
 * The `ContinuousEval` instance: `v x` is jointly continuous in `v` and `x`.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum`,
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
@@ -520,6 +521,14 @@ theorem vacuum_ne_zero : (vacuum : ReproducingModel β μ e) ≠ 0 := by
   have h0 := vacuum_apply_zero (β := β) (μ := μ) (e := e)
   rw [h, zero_apply] at h0
   exact zero_ne_one h0
+
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- On a trivial group, every vector `v` of the model is the multiple `v 0` of the vacuum
+vector. -/
+theorem eq_apply_zero_smul_vacuum [Subsingleton W] (v : ReproducingModel β μ e) :
+    v = v 0 • vacuum := by
+  ext x
+  rw [Subsingleton.elim x 0, smul_apply, vacuum_apply_zero, mul_one]
 
 /-- The reproducing property in the second argument: `⟨v, ϱ x e⟩ = conj (v x)`. -/
 theorem innerSL_heisenbergRep_vacuum_right : innerSL v (heisenbergRep x vacuum) = conj (v x) := by

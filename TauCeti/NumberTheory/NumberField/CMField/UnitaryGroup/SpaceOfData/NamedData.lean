@@ -50,6 +50,7 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
   (`TauCeti.WeilData.schrodingerOp_projOn`), and
   `TauCeti.WeilData.schrodingerOp_schrodingerAct_indicator`: its translate `ρ(y) 1_{B_S}` names
   `ϱ(finVec(e_{S ∪ conj S} y)) P^S`.
+* `TauCeti.WeilData.schrodingerOp_of_isEmpty`: on the zero space `Ψ·f = Ψ(0) f`.
 * `TauCeti.WeilData.dataHeisenbergRep_schrodingerOp`:
   `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`.
 * `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`, and
@@ -77,6 +78,10 @@ Hypothesis repository
 descended from https://github.com/lsernau/grh-lean). `TauCeti.WeilData.projOn_schrodingerOp`
 generalizes the step `h_proj_v` of `New.Space.omega_schrodingerOp_of_mem_supportedOn` in the same
 file from the transported box to every Schwartz–Bruhat function.
+`TauCeti.WeilData.schrodingerOp_of_isEmpty` is adapted from
+`New.Exchange.schrodingerOp_vacElem_of_isEmpty` in
+`src/New/Determinant/Exchange/VanishingDescends.lean` of the same repository and revision, which
+treats the vacuum and the places of a tame character.
 
 ## References
 
@@ -336,6 +341,22 @@ theorem schrodingerOp_indicator
   simp only [schrodingerAct_zero, one_apply_eq_self, projectPlaces_zero, finVec_zero,
     HeisenbergDatum.Representation.zero_apply] at h'
   exact h'
+
+/-- On the zero space the operator `Ψ·` named by a Schwartz–Bruhat function `Ψ` above `S` is
+multiplication by `Ψ 0`. -/
+@[simp]
+theorem schrodingerOp_of_isEmpty [IsEmpty n]
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) (f : W.spaceOfData s) :
+    W.schrodingerOp s hc Ψ f = Ψ.val 0 • f := by
+  -- `Ψ` is a constant function, so it is `Ψ 0` times the indicator of the box, which is `1`.
+  have h_box : (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
+      LinearMap.range (W.schrodingerCombination S) :=
+    W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBox S)
+  have hΨ : Ψ = Ψ.val 0 • ⟨_, h_box⟩ := by
+    ext x
+    simp [Subsingleton.elim x 0]
+  conv_lhs => rw [hΨ, map_smul, _root_.smul_apply, schrodingerOp_indicator, projOn_of_isEmpty]
 
 /-- Naming ignores the vacuum projection: `Ψ·(P^S f) = Ψ·f`. -/
 @[simp]
