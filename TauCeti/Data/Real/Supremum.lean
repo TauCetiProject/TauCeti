@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 
 This file collects elementary lemmas about suprema of sets of real numbers:
 
+* `Real.iInf_neg`: `⨅ i, -f i = -⨆ i, f i` for every real family, bounded or not.
 * `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
   a uniform pointwise bound on the difference of two functions bounds the difference of their
   suprema even when the domain is empty or the functions are unbounded above.
@@ -26,6 +27,11 @@ public section
 open Set
 
 namespace Real
+
+/-- The infimum of `-f` is minus the supremum of `f`, for every real family. For an empty family or
+one unbounded above, both sides are `0`. -/
+theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
+  rw [iSup, ← Real.sInf_neg, ← image_neg_eq_neg, ← range_comp, iInf, Function.comp_def]
 
 /-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
 by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/

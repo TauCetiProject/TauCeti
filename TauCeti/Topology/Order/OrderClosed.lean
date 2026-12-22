@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Cofinite
+public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Order.UpperLower.Closure
 public import Mathlib.Topology.Algebra.MulAction
@@ -47,6 +48,9 @@ The upper closure of a compact set is closed when the order relation is closed.
   `Filter.Tendsto.atTop_min` and `Filter.Tendsto.min_atTop`).
 * `MapClusterPt.ge_of_monotone_atTop` and `MapClusterPt.le_of_monotone_atBot`: a monotone family
   is bounded above by its cluster points at `atTop` and below by its cluster points at `atBot`.
+* `Dense.exists_iInf_Icc_eq_iInf_Icc`: if `f` attains its minimum over `[a, c)` at two points
+  `u < v`, then a given dense set contains points `q < r < s < c` such that the infima of `f` over
+  `[a, q]` and `[r, s]` agree.
 * `ContinuousAt.mem_interior_strict_epigraph`: above a point where `g` is continuous, the strict
   epigraph `{p | g p.1 < p.2}` is a neighbourhood.
 * `TauCeti.eq_of_tendsto_section`, `TauCeti.monotone_of_tendsto_section`: uniqueness and
@@ -160,6 +164,27 @@ theorem ContinuousAt.mem_interior_strict_epigraph {X α : Type*} [TopologicalSpa
     (x₀, t) ∈ interior {p : X × α | g p.1 < p.2} :=
   mem_interior_iff_mem_nhds.2 <|
     (hg.comp continuousAt_fst).eventually_lt continuousAt_snd ht
+
+/-- If `f` attains its minimum over `[a, c)` at two points `u < v`, then there are points
+`q < r < s < c` of any given dense set such that the infima of `f` over `[a, q]` and `[r, s]`
+agree. -/
+theorem Dense.exists_iInf_Icc_eq_iInf_Icc {X α : Type*} [TopologicalSpace X] [LinearOrder X]
+    [OrderClosedTopology X] [DenselyOrdered X] [ConditionallyCompletePartialOrderInf α]
+    {f : X → α} {D : Set X} (hD : Dense D) {a u v c : X} (hau : a ≤ u) (huv : u < v) (hvc : v < c)
+    (hu : IsMinOn f (Set.Ico a c) u) (hv : IsMinOn f (Set.Ico a c) v) :
+    ∃ q ∈ D, ∃ r ∈ D, ∃ s ∈ D, q < r ∧ r < s ∧ s < c ∧
+      ⨅ t : Set.Icc a q, f t = ⨅ t : Set.Icc r s, f t := by
+  obtain ⟨r, hrD, hur, hrv⟩ := hD.exists_between huv
+  obtain ⟨q, hqD, huq, hqr⟩ := hD.exists_between hur
+  obtain ⟨s, hsD, hvs, hsc⟩ := hD.exists_between hvc
+  refine ⟨q, hqD, r, hrD, s, hsD, hqr, hrv.trans hvs, hsc, ?_⟩
+  have key {x y w : X} (hw : w ∈ Set.Icc x y) (hax : a ≤ x) (hyc : y < c)
+      (h : IsMinOn f (Set.Ico a c) w) : ⨅ t : Set.Icc x y, f t = f w :=
+    IsLeast.csInf_eq ⟨⟨⟨w, hw⟩, rfl⟩, Set.forall_mem_range.2 fun t ↦
+      h ⟨hax.trans t.property.1, t.property.2.trans_lt hyc⟩⟩
+  rw [key ⟨hau, huq.le⟩ le_rfl (hqr.trans (hrv.trans hvc)) hu,
+    key ⟨hrv.le, hvs.le⟩ (hau.trans hur.le) hsc hv]
+  exact (hu ⟨hau.trans huv.le, hvc⟩).antisymm (hv ⟨hau, huv.trans hvc⟩)
 
 namespace TauCeti
 

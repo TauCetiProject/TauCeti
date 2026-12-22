@@ -13,9 +13,10 @@ public import Mathlib.Topology.UnitInterval
 # The unit interval inside the nonnegative reals
 
 Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
-reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
-reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the closed
+interval `[a, b]` onto the closed interval with the same end points, it sends the reversal `σ s` to
+`1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in
+`ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
@@ -94,6 +95,12 @@ in `ℝ≥0`. -/
 theorem toNNReal_orderIsoIic_symm_apply (t : Iic (1 : ℝ≥0)) :
     toNNReal (orderIsoIic.symm t) = t := by
   rw [← coe_orderIsoIic_apply, OrderIso.apply_symm_apply]
+
+/-- The inclusion of the unit interval into `ℝ≥0` sends the closed interval `[a, b]` onto the closed
+interval with the same end points. -/
+@[simp]
+theorem image_toNNReal_Icc (a b : I) : toNNReal '' Icc a b = Icc (toNNReal a) (toNNReal b) :=
+  toNNReal_continuous.image_Icc_of_strictMono strictMono_toNNReal
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
