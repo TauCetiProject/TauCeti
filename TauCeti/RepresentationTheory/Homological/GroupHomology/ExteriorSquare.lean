@@ -286,7 +286,8 @@ private theorem eq_zero_of_map_homologicalCommutator_eq_zero
       have hc : f (single (h, j) 1) - f (single (g * h, j) 1) + f (single (g, h * j) 1) -
           f (single (g, h) 1) = 0 := by
         simpa [d₃₂_single (G := A), Representation.isTrivial_apply] using hd
-      rw [htriv, ← sub_eq_zero, ← neg_eq_zero, ← hc]
+      rw [htriv, ← sub_eq_zero, ← neg_eq_zero]
+      convert hc using 1
       abel)
     (fun a b ↦ by
       have hd := hfZ ⟨_, single_sub_single_mem_cycles₂ (Commute.all a b) 1⟩

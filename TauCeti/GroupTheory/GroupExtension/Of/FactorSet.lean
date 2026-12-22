@@ -855,7 +855,8 @@ theorem isCoboundary₂_of_isCocycle₂_of_symm {A D : Type*} [CommGroup A] [Add
   have h := congrArg (fun x ↦ r (Additive.ofMul x)) (α.canonicalSection_mul a b)
   simp only [ofMul_mul, map_add, hri, hα] at h
   simp only [htriv]
-  rw [← sub_eq_zero, ← sub_eq_zero.2 h]
+  rw [← sub_eq_zero] at h ⊢
+  convert h using 1
   abel
 
 end Symmetric
