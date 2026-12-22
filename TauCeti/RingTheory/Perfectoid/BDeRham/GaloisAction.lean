@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 Let `K` be a field between `ℚ_p` and `PadicAlgCl p`. The group `Gal(PadicAlgCl p / K)` acts on
 `𝓞_ℂ_[p]`, `σ` acting by `PadicComplexInt.galoisEquiv σ`, so it acts on
 `B_dR⁺ = BDeRhamPlus 𝓞_ℂ_[p] p` and on `B_dR = BDeRham 𝓞_ℂ_[p] p`
-(`TauCeti.BDeRhamPlus.instMulSemiringAction`, `TauCeti.BDeRham.instMulSemiringAction`), and it
+(`BDeRhamPlus.instMulSemiringAction`, `BDeRham.instMulSemiringAction`), and it
 preserves the filtration `Fil^n = t^n B_dR⁺` (`TauCeti.smul_mem_bDeRhamFil`).
 
 ## Main results
@@ -49,6 +49,6 @@ theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 
     (j := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (BDeRham 𝓞_ℂ_[p] p) σ)
     (RingHom.ext fun y ↦ ?_)) x
   rw [RingHom.comp_apply, RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
-    BDeRham.smul_algebraMap, bDeRhamMap_algebraMap, smul_bDeRhamPlus_eq]
+    BDeRham.smul_algebraMap_eq_algebraMap_smul, bDeRhamMap_algebraMap, smul_bDeRhamPlus_eq]
 
 end TauCeti.PadicComplexInt

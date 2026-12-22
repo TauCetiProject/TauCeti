@@ -26,13 +26,13 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
 * `TauCeti.bDeRhamPlusMapMonoidHom`, `TauCeti.bDeRhamMapMonoidHom`: `g ↦ bDeRhamPlusMap p g` and
   `g ↦ bDeRhamMap p g`, monoid homomorphisms from `G` to the ring endomorphisms of `B_dR⁺` and
   `B_dR`.
-* `TauCeti.BDeRhamPlus.instMulSemiringAction`, `TauCeti.BDeRham.instMulSemiringAction`: the
+* `BDeRhamPlus.instMulSemiringAction`, `BDeRham.instMulSemiringAction`: the
   actions of `G` on `B_dR⁺` and, for a group `G`, on `B_dR`.
 
 ## Main results
 
-* `TauCeti.BDeRhamPlus.smul_toBDeRhamPlus`, `TauCeti.fontaineThetaBDeRhamPlus_smul`,
-  `TauCeti.BDeRham.smul_algebraMap`: the maps `W(R♭) → B_dR⁺`, `θ : B_dR⁺ → R[1/p]` and
+* `BDeRhamPlus.smul_toBDeRhamPlus`, `TauCeti.fontaineThetaBDeRhamPlus_smul`,
+  `BDeRham.smul_algebraMap_eq_algebraMap_smul`: the maps `W(R♭) → B_dR⁺`, `θ : B_dR⁺ → R[1/p]` and
   `B_dR⁺ → B_dR` are equivariant.
 * `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span_smul`,
   `TauCeti.associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span`: `G` carries a generator of the
@@ -87,16 +87,17 @@ theorem bDeRhamPlusMapMonoidHom_apply (g : G) :
 
 /-- A monoid acting on `R` by ring endomorphisms acts on `B_dR⁺ = BDeRhamPlus R p` by ring
 endomorphisms: `g` acts by the map `bDeRhamPlusMap p g` induced by `g`. -/
-noncomputable instance BDeRhamPlus.instMulSemiringAction : MulSemiringAction G (BDeRhamPlus R p) :=
+noncomputable instance _root_.BDeRhamPlus.instMulSemiringAction :
+    MulSemiringAction G (BDeRhamPlus R p) :=
   MulSemiringAction.compHom (BDeRhamPlus R p) (bDeRhamPlusMapMonoidHom p G R)
 
-theorem BDeRhamPlus.smul_def (g : G) (x : BDeRhamPlus R p) :
+theorem _root_.BDeRhamPlus.smul_def (g : G) (x : BDeRhamPlus R p) :
     g • x = bDeRhamPlusMap p (MulSemiringAction.toRingHom G R g) x :=
   (rfl)
 
 /-- The map `W(R♭) → B_dR⁺` is equivariant. -/
 @[simp]
-theorem BDeRhamPlus.smul_toBDeRhamPlus (g : G) (w : WittVector p (PreTilt R p)) :
+theorem _root_.BDeRhamPlus.smul_toBDeRhamPlus (g : G) (w : WittVector p (PreTilt R p)) :
     g • toBDeRhamPlus R p w = toBDeRhamPlus R p (g • w) := by
   rw [BDeRhamPlus.smul_def, bDeRhamPlusMap_toBDeRhamPlus, WittVector.smul_def,
     PreTilt.toRingHom_eq_map]
@@ -143,17 +144,17 @@ theorem bDeRhamMapMonoidHom_apply (g : G) :
 
 /-- A group acting on `R` by ring automorphisms acts on `B_dR = BDeRham R p` by ring
 endomorphisms: `g` acts by the map `bDeRhamMap p g` induced by `g`. -/
-noncomputable instance BDeRham.instMulSemiringAction : MulSemiringAction G (BDeRham R p) :=
+noncomputable instance _root_.BDeRham.instMulSemiringAction : MulSemiringAction G (BDeRham R p) :=
   MulSemiringAction.compHom (BDeRham R p) (bDeRhamMapMonoidHom p G R)
 
-theorem BDeRham.smul_def (g : G) (x : BDeRham R p) :
+theorem _root_.BDeRham.smul_def (g : G) (x : BDeRham R p) :
     g • x = bDeRhamMap p (MulSemiringAction.toRingHom G R g)
       (map_ker_fontaineThetaInvertP_toRingHom p g) x :=
   (rfl)
 
 /-- The map `B_dR⁺ → B_dR` is equivariant. -/
 @[simp]
-theorem BDeRham.smul_algebraMap (g : G) (x : BDeRhamPlus R p) :
+theorem _root_.BDeRham.smul_algebraMap_eq_algebraMap_smul (g : G) (x : BDeRhamPlus R p) :
     g • algebraMap (BDeRhamPlus R p) (BDeRham R p) x =
       algebraMap (BDeRhamPlus R p) (BDeRham R p) (g • x) :=
   bDeRhamMap_algebraMap p _ _ x
