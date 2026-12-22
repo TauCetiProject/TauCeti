@@ -148,10 +148,11 @@ theorem carlesonNorm_prod_le (μ : Measure X) (ρ : Measure ℝ) :
     exact mul_le_mul_left (measure_mono Ioo_subset_Ioi_self) _
   · simp [prod_eq_zero_of_not_sfinite hρ]
 
-/-- The product of `μ` with a point mass in the height variable has Carleson norm at most `1`. -/
-theorem carlesonNorm_prod_dirac_le (μ : Measure X) (t : ℝ) :
-    (μ.prod (dirac t)).carlesonNorm μ ≤ 1 :=
-  (carlesonNorm_prod_le μ (dirac t)).trans prob_le_one
+/-- The product of `μ` with a height measure `ρ` that is zero or a probability measure has
+Carleson norm at most `1`. This covers a point mass `dirac t` in the height variable. -/
+theorem carlesonNorm_prod_le_one (μ : Measure X) (ρ : Measure ℝ) [IsZeroOrProbabilityMeasure ρ] :
+    (μ.prod ρ).carlesonNorm μ ≤ 1 :=
+  (carlesonNorm_prod_le μ ρ).trans prob_le_one
 
 /-- `ν` is a **Carleson measure** with respect to `μ` if its Carleson norm is finite. -/
 def IsCarlesonMeasure (ν : Measure (X × ℝ)) (μ : Measure X) : Prop :=
