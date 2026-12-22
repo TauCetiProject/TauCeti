@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 
@@ -22,6 +23,10 @@ hypothesis is needed. For the adjoint representation and a split maximal torus, 
 transport of root spaces underlying the Weyl action on roots.
 The same transport statement holds for commutative monoid algebras.
 
+The image in `G` of a rational point `t` of `D(X)` itself preserves every weight space, and acts on
+the weight space of `x` by the unit `x(t)`
+(`TauCeti.DiagonalizableGroup.basePointsRepresentation_mapDomain_of_mem_weightSpace`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §21.1.
@@ -36,6 +41,19 @@ open scoped TensorProduct
 namespace TauCeti.DiagonalizableGroup
 
 noncomputable section
+
+/-- **A rational point `t` of `D(X)` acts on the weight space of a character `x` by the value
+`x(t)`**, in every representation of a group `G` with a homomorphism `D(X) → G`. -/
+theorem basePointsRepresentation_mapDomain_of_mem_weightSpace
+    {R H X V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [Group X]
+    [AddCommMonoid V] [Module R V] [Comodule R H V] (π : H →ₐc[R] MonoidAlgebra R X)
+    (t : WithConv (MonoidAlgebra R X →ₐ[R] R)) {x : X} {v : V}
+    (hv : v ∈ weightSpace V π.toCoalgHom x) :
+    Comodule.basePointsRepresentation (H := H) V (BialgHom.mapDomain π t) v =
+      charOfPoint t.ofConv x • v := by
+  rw [Comodule.basePointsRepresentation_apply, BialgHom.mapDomain_apply, ofConv_toConv,
+    endOfPoint_tmul_of_mem_weightSpace V π t.ofConv 1 hv, one_mul, TensorProduct.lid_tmul,
+    Units.smul_def, charOfPoint_apply_coe]
 
 variable {R H X V : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
   [CommMonoid X] [AddCommMonoid V] [Module R V] [Comodule R H V]
