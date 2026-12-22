@@ -317,7 +317,7 @@ theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matr
   rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_matrixProdMulMulConjTranspose _)
     (principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose _)
     (QuotientAddGroup.map_surjective_of_surjective _ _ _
-      (QuotientAddGroup.mk_surjective.comp (surjective_matrixProdMulMulConjTranspose t)) _)
+      (QuotientAddGroup.mk_surjective.comp (matrixProdMulMulConjTranspose_surjective t)) _)
     (fun M h hh ↦ D.centerCoeff_integrand_add hΓ T _ M h hh) hcont]
   congr with M
   rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,

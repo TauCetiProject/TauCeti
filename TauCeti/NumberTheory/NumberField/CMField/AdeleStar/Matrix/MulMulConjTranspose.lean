@@ -23,8 +23,11 @@ So it is a change of variables for means over adelic matrices modulo matrices ov
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.matrixProdMulMulConjTranspose_one` and
+  `TauCeti.GlobalNumberFields.matrixProdMulMulConjTranspose_mul`: the map for `1` is the identity,
+  and the map for `t t'` is the composite of the maps for `t'` and `t`.
 * `TauCeti.GlobalNumberFields.continuous_matrixProdMulMulConjTranspose` and
-  `TauCeti.GlobalNumberFields.surjective_matrixProdMulMulConjTranspose`: the map is continuous, and
+  `TauCeti.GlobalNumberFields.matrixProdMulMulConjTranspose_surjective`: the map is continuous, and
   surjective if `t` is invertible.
 * `TauCeti.GlobalNumberFields.principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose`:
   the map preserves the matrices over `E`.
@@ -60,6 +63,7 @@ def matrixProdMulMulConjTranspose (t : Matrix m n E) :
       simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Matrix.add_mul, Prod.mk_add_mk]
 
 /-- The components of `t M t*` are `t M_∞ t*` and `t M_f t*`. -/
+@[simp]
 theorem matrixProdMulMulConjTranspose_apply (t : Matrix m n E)
     (M : Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E]) :
     matrixProdMulMulConjTranspose t M =
@@ -72,7 +76,7 @@ theorem matrixProdMulMulConjTranspose_apply (t : Matrix m n E)
 theorem matrixProdMulMulConjTranspose_one [DecidableEq n] :
     matrixProdMulMulConjTranspose (1 : Matrix n n E) = .id _ := by
   ext1 M
-  simp [matrixProdMulMulConjTranspose_apply, Matrix.map_one _ (map_zero _) (map_one _)]
+  simp [Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- The map for a product: `(t t') M (t t')* = t (t' M t'*) t*`. -/
 theorem matrixProdMulMulConjTranspose_mul [Fintype m] (t : Matrix l m E) (t' : Matrix m n E)
@@ -90,7 +94,7 @@ theorem continuous_matrixProdMulMulConjTranspose (t : Matrix m n E) :
   fun_prop
 
 /-- For invertible `t` the map `M ↦ t M t*` on adelic matrices is surjective. -/
-theorem surjective_matrixProdMulMulConjTranspose [DecidableEq n] (t : GL n E) :
+theorem matrixProdMulMulConjTranspose_surjective [DecidableEq n] (t : GL n E) :
     Function.Surjective (matrixProdMulMulConjTranspose (t : Matrix n n E)) := fun M ↦
   ⟨matrixProdMulMulConjTranspose ((t⁻¹ : GL n E) : Matrix n n E) M, by
     rw [← matrixProdMulMulConjTranspose_mul, Units.mul_inv, matrixProdMulMulConjTranspose_one,
