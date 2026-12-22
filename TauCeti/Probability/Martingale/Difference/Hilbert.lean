@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Orthogonality of Hilbert-valued martingale differences
@@ -32,6 +33,8 @@ plus the second moments of the differences. The real-valued finite-sum identity 
 
 * `MeasureTheory.Martingale.eLpNorm_sq_eq_add_sum`: orthogonality of the differences of a
   square-integrable Hilbert-valued martingale indexed by `ℕ`.
+* `MeasureTheory.Martingale.lintegral_sum_eNorm_sub_sq`: along a finite grid in any preorder, the
+  expected sum of the squared increments is the second moment of the total increment.
 
 ## References
 
@@ -91,5 +94,45 @@ theorem Martingale.eLpNorm_sq_eq_add_sum {ℱ : Filtration ℕ m₀} [SigmaFinit
       ((hf₂ (n + 1) le_rfl).sub (hf₂ n n.le_succ)) hcond
     rw [add_sub_cancel] at h
     rw [h, ih fun k hk ↦ hf₂ k (hk.trans n.le_succ), sum_range_succ, add_assoc]
+
+include 𝕜 in
+/-- **Orthogonality of martingale increments along a grid.** For a martingale with values in a
+Hilbert space over `𝕜`, indexed by any preorder, the expected sum of the squared increments along a
+nondecreasing finite grid is the second moment of the total increment. No integrability is assumed:
+the two sides are infinite together. -/
+theorem Martingale.lintegral_sum_eNorm_sub_sq {ι : Type*} [Preorder ι] {ℱ : Filtration ι m₀}
+    [SigmaFiniteFiltration μ ℱ] {M : ι → Ω → H} (hM : Martingale M ℱ μ) {τ : ℕ → ι}
+    (hτ : Monotone τ) (n : ℕ) :
+    ∫⁻ ω, ∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ₑ ^ 2 ∂μ =
+      ∫⁻ ω, ‖M (τ n) ω - M (τ 0) ω‖ₑ ^ 2 ∂μ := by
+  have hmeas (s t : ι) : AEStronglyMeasurable (M s - M t) μ :=
+    ((hM.integrable s).sub (hM.integrable t)).aestronglyMeasurable
+  have hsq (s t : ι) : ∫⁻ ω, ‖M s ω - M t ω‖ₑ ^ 2 ∂μ = eLpNorm (M s - M t) 2 μ ^ 2 := by
+    simpa using (eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero (hmeas s t)).symm
+  have hsum : ∫⁻ ω, ∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ₑ ^ 2 ∂μ =
+      ∑ i ∈ range n, eLpNorm (M (τ (i + 1)) - M (τ i)) 2 μ ^ 2 := by
+    rw [lintegral_finsetSum' _ fun i _ ↦ by simpa using (hmeas _ _).eNorm.pow_const 2]
+    exact sum_congr rfl fun i _ ↦ hsq _ _
+  rw [hsum, hsq]
+  by_cases hn : MemLp (M (τ n) - M (τ 0)) 2 μ
+  · -- Apply orthogonality to the martingale `k ↦ M (τ k) - M (τ 0)`.
+    have hf := (hM.comp hτ).sub (martingale_const_fun (ℱ.comp hτ) μ
+      ((hM.comp hτ).stronglyMeasurable 0) (hM.integrable (τ 0)))
+    have h := hf.eLpNorm_sq_eq_add_sum 𝕜 (n := n) fun k hk ↦
+      hM.memLp_sub_of_le le_rfl (hτ k.zero_le) (hτ hk) one_le_two hn
+    simpa [Pi.sub_def] using h.symm
+  · -- Otherwise some increment is not square integrable.
+    have hnot : ∃ i ∈ range n, ¬ MemLp (M (τ (i + 1)) - M (τ i)) 2 μ := by
+      by_contra! h
+      refine hn ?_
+      rw [← sum_range_sub (fun i ↦ M (τ i)) n]
+      exact memLp_finsetSum' _ h
+    obtain ⟨i, hi, hiL⟩ := hnot
+    have htop {s t : ι} (h : ¬ MemLp (M s - M t) 2 μ) : eLpNorm (M s - M t) 2 μ ^ 2 = ∞ := by
+      rw [ENNReal.pow_eq_top_iff]
+      rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt, top_le_iff] at h
+      exact ⟨h, two_ne_zero⟩
+    rw [htop hn, ENNReal.sum_eq_top]
+    exact ⟨i, hi, htop hiL⟩
 
 end MeasureTheory
