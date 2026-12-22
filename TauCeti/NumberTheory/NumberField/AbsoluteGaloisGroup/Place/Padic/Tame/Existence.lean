@@ -91,33 +91,15 @@ theorem exists_isTameGeneratorAt :
   obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω π) (Nat.pos_of_ne_zero hm0)
   refine ⟨π, hπ, y, hy, ?_⟩
-  -- as in the converse, `τ(α) / α` for the root `α = ι⁻¹ (e y)` of `π` in `K_vᵃˡᵍ`
-  have hπ_val : Valued.v (algebraMap K Kᵥ π) = WithZero.exp (-1) :=
-    (HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v π).trans hπ
-  have hπ0 : (algebraMap K Kᵥ π) ≠ 0 := fun h0 ↦
-    WithZero.exp_ne_zero (hπ_val.symm.trans (by rw [h0, map_zero]))
-  let πu : (Kᵥ)ˣ := Units.mk0 (algebraMap K Kᵥ π) hπ0
-  have hπu : TauCeti.IsUniformizer Kᵥ πu := by
-    rw [v.isUniformizer_iff_valued_eq_exp_neg_one]
-    exact hπ_val
+  -- as in the converse, `τ(α) / α` for an `m`-th root `α` of the uniformiser `π` of `K_v`
+  obtain ⟨πu, hπu_eq, hπu⟩ := v.exists_isUniformizer_coe_eq_algebraMap hπ
   let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
-  have hα : (ι.symm (e y)) ^ (m' : ℕ) = algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu := by
-    apply ι.injective
-    have h1 : ι (ι.symm (e y) ^ (m' : ℕ)) = e (y ^ m) := by
-      rw [map_pow, AlgEquiv.apply_symm_apply, map_pow]
-    have h2 : ι (algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu) = e (algebraMap K Ω π) := by
-      rw [algebraicClosureEquiv_algebraMap]
-      exact (e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p π
-    rw [h1, h2, hy]
-  let τe : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
   have hproj : ((PrimeToPTateModule.proj m' (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
       (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) = ι.symm (e (
         (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y)) := by
-    rw [coe_proj_inertiaTameCharacter_apply hτ hπu m' hα, map_div₀, map_div₀]
-    congr 1
-    apply ι.injective
-    rw [AlgEquiv.apply_symm_apply]
-    exact (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τe y).symm
+    rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
+      ← algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e hmc hπu_eq hy hτ,
+      AlgEquiv.symm_apply_apply]
   have hR (n : {n : ℕ // n ≠ 0 ∧ n.Coprime (ringChar 𝓀[Kᵥ])}) :
       ∃ ζ : AlgebraicClosure Kᵥ, IsPrimitiveRoot ζ n :=
     have : NeZero (n : ℕ) := ⟨n.property.1⟩
