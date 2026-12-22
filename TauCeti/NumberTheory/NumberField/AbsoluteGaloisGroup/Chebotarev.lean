@@ -47,6 +47,8 @@ representations by their Frobenius characteristic polynomials.
   lifts at some maximal ideal above `v` restrict to `g|_E`.
 * `TauCeti.GaloisRep.hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime`: those places
   of a set `Pl` of density one have Dirichlet density `#C / #Gal(E/F)`.
+* `TauCeti.GaloisRep.exists_forall_isArithFrobAtIntegralPrime_mem`: every open set containing
+  some `g` contains all Frobenius lifts at some maximal ideal above a place of such a set.
 * `TauCeti.GaloisRep.dense_frobeniusSet`: the Frobenius set of a set of places of Dirichlet
   density one is dense in `G_F`.
 
@@ -167,13 +169,17 @@ theorem hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime
   exact (Chebotarev.hasDirichletDensity_frobeniusPrimeSet F E _).inter_of_hasDirichletDensity_one
     hPl
 
-/-- **Frobenius elements are dense.** The Frobenius set of a set of finite places of `F` of
-Dirichlet density one is dense in `G_F`. Every nonempty open set contains a coset `g G_E` of the
-fixing subgroup of a finite Galois subextension `E`, and by Chebotarev some Frobenius lift above
-a place of the set lies in that coset. -/
-theorem dense_frobeniusSet (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
-    Dense (frobeniusSet Pl) := by
-  refine dense_iff_inter_open.2 fun W hW ⟨g, hgW⟩ ↦ ?_
+/-- **Chebotarev for one fibre.** For a set `Pl` of finite places of `F` of Dirichlet density one
+and an open set `W ⊆ G_F` containing `g`, some place `v ∈ Pl` has a maximal ideal `Q` of `O` above
+it at which every arithmetic Frobenius lift lies in `W`. The set `W` contains a coset `g G_E` of the
+fixing subgroup of a finite Galois subextension `E`, and by Chebotarev the places of `Pl` with a
+maximal ideal above them whose Frobenius lifts all restrict to `g|_E` have positive density. -/
+theorem exists_forall_isArithFrobAtIntegralPrime_mem
+    (hPl : NumberField.Set.HasDirichletDensity Pl 1) {W : Set (Field.absoluteGaloisGroup F)}
+    (hW : IsOpen W) {g : Field.absoluteGaloisGroup F} (hgW : g ∈ W) :
+    ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+      Q.under (𝓞 F) = v.asIdeal ∧
+      ∀ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q → σ ∈ W := by
   -- `g G_E ⊆ W` for a finite normal subextension `E`
   have h1 : (1 : Field.absoluteGaloisGroup F) ∈
       (fun x : Field.absoluteGaloisGroup F ↦ g * x) ⁻¹' W := by
@@ -190,14 +196,24 @@ theorem dense_frobeniusSet (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
     exact div_ne_zero (Nat.cast_ne_zero.2 Nat.card_pos.ne') (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   obtain ⟨v, hv, -, Q, hQ, hQv, h⟩ :=
     ((hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime E hPl g).infinite hpos).nonempty
-  have := hQ.isPrime
-  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  refine ⟨σ, ?_, mem_frobeniusSet.2 ⟨v, hv, Q, hQ, hQv, hσ⟩⟩
+  refine ⟨v, hv, Q, hQ, hQv, fun σ hσ ↦ ?_⟩
   have hmem : g⁻¹ * σ ∈ E.fixingSubgroup :=
     E.restrictNormalHom_ker ▸ (MonoidHom.eq_iff _).1 (h σ hσ)
   have hσW := Set.mem_preimage.1 (hEW hmem)
   rwa [mul_inv_cancel_left] at hσW
+
+/-- **Frobenius elements are dense.** The Frobenius set of a set of finite places of `F` of
+Dirichlet density one is dense in `G_F`: every nonempty open set contains all Frobenius lifts at
+some maximal ideal above a place of the set (`exists_forall_isArithFrobAtIntegralPrime_mem`), and
+there is such a lift. -/
+theorem dense_frobeniusSet (hPl : NumberField.Set.HasDirichletDensity Pl 1) :
+    Dense (frobeniusSet Pl) := by
+  refine dense_iff_inter_open.2 fun W hW ⟨g, hgW⟩ ↦ ?_
+  obtain ⟨v, hv, Q, hQ, hQv, h⟩ := exists_forall_isArithFrobAtIntegralPrime_mem hPl hW hgW
+  have := hQ.isPrime
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
+    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  exact ⟨σ, h σ hσ, mem_frobeniusSet.2 ⟨v, hv, Q, hQ, hQv, hσ⟩⟩
 
 end TauCeti.GaloisRep
