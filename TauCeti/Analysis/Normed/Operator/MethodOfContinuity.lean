@@ -203,9 +203,9 @@ namespace TauCeti
 
 /-- **One threshold for a segment of shifted estimates.** Let `X μ i`, `D i` and `F t μ i` be real
 numbers depending on a shift `μ`, a parameter `t` and an index `i` from an arbitrary type, with
-`0 ≤ D i ≤ X μ i` for `μ ≥ 0` and `F t μ i ≤ F s μ i + K |t - s| D i`. If for each `t ∈ [0, 1]`
-the estimate `X μ i ≤ C F t μ i` holds for every `i` once `μ` is above a threshold depending on
-`t`, then one threshold serves every `t ∈ [0, 1]`, with the constant `2 C`.
+`0 ≤ D i ≤ X μ i` and `F t μ i ≤ F s μ i + K |t - s| D i` for `μ ≥ 0` and `s, t ∈ [0, 1]`. If for
+each `t ∈ [0, 1]` the estimate `X μ i ≤ C F t μ i` holds for every `i` once `μ` is above a
+threshold depending on `t`, then one threshold serves every `t ∈ [0, 1]`, with the constant `2 C`.
 
 This makes a priori estimates with a large zero-order shift, such as
 `μ ‖u‖ + ‖D²u‖ ≤ C ‖L u - μ u‖`, uniform along the segment of operators of the method of
@@ -214,7 +214,8 @@ absorbed by the highest-order term `D i`, uniformly in `μ`. -/
 theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ → ι → ℝ}
     {D : ι → ℝ} {F : ℝ → ℝ → ι → ℝ} {C K : ℝ} (hD : ∀ i, 0 ≤ D i)
     (hDX : ∀ μ, 0 ≤ μ → ∀ i, D i ≤ X μ i)
-    (hF : ∀ s t μ i, F t μ i ≤ F s μ i + K * |t - s| * D i)
+    (hF : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ μ, 0 ≤ μ → ∀ i,
+      F t μ i ≤ F s μ i + K * |t - s| * D i)
     (h : ∀ t ∈ Icc (0 : ℝ) 1, ∃ lam₀ : ℝ, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ C * F t μ i) :
     ∃ lam₀ : ℝ, ∀ t ∈ Icc (0 : ℝ) 1, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ 2 * C * F t μ i := by
   refine isCompact_Icc.induction_on
@@ -224,25 +225,22 @@ theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ
       (fun ht => h₁ t ht μ ((le_max_left _ _).trans hμ))
       (fun ht => h₂ t ht μ ((le_max_right _ _).trans hμ))⟩) fun t ht => ?_
   obtain ⟨lam₀, hlam₀⟩ := h t ht
-  have hFts (s μ : ℝ) (i : ι) : |F t μ i - F s μ i| ≤ |K| * |t - s| * D i := by
+  have hFts (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) (μ : ℝ) (hμ : 0 ≤ μ) (i : ι) :
+      |F t μ i - F s μ i| ≤ |K| * |t - s| * D i := by
     have hK : K * |t - s| * D i ≤ |K| * |t - s| * D i := by
       have := hD i
       gcongr
       exact le_abs_self K
-    have h₁ := hF s t μ i
-    have h₂ := hF t s μ i
+    have h₁ := hF s hs t ht μ hμ i
+    have h₂ := hF t ht s hs μ hμ i
     rw [abs_sub_comm s t] at h₂
     exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-  -- Within `1 / (2 (|C| |K| + 1))` of `t`, the change of `F` is absorbed by the term
-  -- `D i ≤ X μ i`.
-  set ε := (2 * (|C| * |K| + 1))⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
-  have hCKε : |C| * |K| * ε ≤ 1 / 2 := by
-    rw [hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    linarith
-  refine ⟨Metric.ball t ε, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hε0), max lam₀ 0,
-    fun s hs μ hμ i => ?_⟩
-  have hDX' := hDX μ ((le_max_right _ _).trans hμ) i
+  -- Within `ε` of `t`, the change of `F` is absorbed by the term `D i ≤ X μ i`.
+  obtain ⟨ε, hε0, hCKε⟩ := exists_pos_mul_lt one_half_pos (|C| * |K|)
+  refine ⟨Icc 0 1 ∩ Metric.ball t ε, inter_mem_nhdsWithin _ (Metric.ball_mem_nhds t hε0),
+    max lam₀ 0, fun s ⟨hs01, hs⟩ μ hμ i => ?_⟩
+  have hμ0 : 0 ≤ μ := (le_max_right _ _).trans hμ
+  have hDX' := hDX μ hμ0 i
   have hst : |t - s| ≤ ε := by
     rw [abs_sub_comm]
     exact (Metric.mem_ball.1 hs).le
@@ -250,11 +248,11 @@ theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ
   have hsmall : C * (F t μ i - F s μ i) ≤ X μ i / 2 := by
     calc C * (F t μ i - F s μ i)
         ≤ |C| * |F t μ i - F s μ i| := (le_abs_self _).trans_eq (abs_mul _ _)
-      _ ≤ |C| * (|K| * ε * X μ i) := mul_le_mul_of_nonneg_left ((hFts s μ i).trans
+      _ ≤ |C| * (|K| * ε * X μ i) := mul_le_mul_of_nonneg_left ((hFts s hs01 μ hμ0 i).trans
           (mul_le_mul (mul_le_mul_of_nonneg_left hst (abs_nonneg K)) hDX' (hD i) (by positivity)))
           (abs_nonneg C)
       _ = |C| * |K| * ε * X μ i := by ring
-      _ ≤ 1 / 2 * X μ i := mul_le_mul_of_nonneg_right hCKε ((hD i).trans hDX')
+      _ ≤ 1 / 2 * X μ i := mul_le_mul_of_nonneg_right hCKε.le ((hD i).trans hDX')
       _ = X μ i / 2 := by ring
   rw [mul_sub] at hsmall
   linarith
