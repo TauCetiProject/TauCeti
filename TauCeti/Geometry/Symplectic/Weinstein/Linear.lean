@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Weinstein.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Morse.Examples.Bowl
 import TauCeti.Geometry.Symplectic.Liouville.Ball
@@ -66,10 +66,7 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
     have hφ : ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ≤ 2 * ‖x‖ := by
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
       rw [mvfderiv_eq_fderiv_apply, norm_tangentSpace_vectorSpace]
-      have hle := norm_fderiv_norm_sq_le (differentiableAt_id (𝕜 := ℝ) (x := x))
-      rw [fderiv_id] at hle
-      exact ContinuousLinearMap.le_of_opNorm_le _ (hle.trans
-        (mul_le_of_le_one_right (by positivity) ContinuousLinearMap.norm_id_le)) v
+      exact ContinuousLinearMap.le_of_opNorm_le _ (norm_fderiv_norm_sq x).le v
     calc 4 / 17 * (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ^ 2)
         ≤ 4 / 17 * ((2⁻¹ * ‖x‖) ^ 2 + (2 * ‖x‖) ^ 2) := by rw [hZ]; gcongr
       _ = ‖x‖ ^ 2 := by ring
