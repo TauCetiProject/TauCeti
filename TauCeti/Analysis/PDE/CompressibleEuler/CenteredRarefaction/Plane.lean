@@ -337,12 +337,6 @@ private theorem exists_extension_planeRarefaction (hkγ : 0 < k * γ) (hγ : 1 <
     · rw [Function.comp_apply, planeRarefaction_fst, hc]
     · rw [Function.comp_apply, planeRarefaction_snd_fst, hc]
 
-/-- The constant right state is a right state. -/
-private theorem isRightState_const {z : ℝ × ℝ} (hz : z ∈ e.domain)
-    (v : EuclideanSpace ℝ (Fin (m + 1))) : IsRightState e tstar fun _ ↦ (z.1, v, z.2) :=
-  ⟨EquationOfState.isSolution_const (uniqueDiffOn_slab 0 tstar) v hz, contDiffOn_const,
-    fun _ _ _ ↦ rfl⟩
-
 /-- The wedge lies outside the domain of the right state, and its front `{x¹ = (v_r + c_r) t}` is
 the front `C₀` of the right state. -/
 private theorem planeWedge_subset_and_setOf_eq_zero (hustar : 0 ≤ ustar) {ρ : ℝ}
@@ -432,7 +426,7 @@ theorem isCenteredRarefaction_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s
   obtain ⟨hbij, hleft⟩ := bijOn_planeChart (m := m) (σ := v_r + c_r) (tstar := tstar)
     (ustar := ustar)
   exact
-  { isRightState := isRightState_const (hdom _ (by positivity)) _
+  { isRightState := .const (hdom _ (by positivity)) _
     tstar_pos := htstar
     ustar_pos := hustar
     isSolution := hsol

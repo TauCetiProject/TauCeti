@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.CenteredRarefaction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Invariances of families of centered rarefaction waves
@@ -412,7 +413,8 @@ private theorem fderivWithin_primitive_comp
     {p : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ W) :
     fderivWithin ℝ (fun p ↦ ∫ s in 0..(Y p).2.1, a s) W p =
       a (Y p).2.1 • fderivWithin ℝ (fun p ↦ (Y p).2.1) W p := by
-  have hA := TauCeti.intervalIntegral.hasDerivWithinAt_primitive_Icc ha (h.mapsTo_symm hp).2.1
+  have hA := TauCeti.intervalIntegral.hasDerivWithinAt_integral ha
+    (left_mem_Icc.2 h.ustar_pos.le) (h.mapsTo_symm hp).2.1
   have hd := hA.comp_hasFDerivWithinAt (f := fun p ↦ (Y p).2.1) p
     (h.isAcousticalFunction.contDiffOn.differentiableOn one_ne_zero p hp).hasFDerivWithinAt
     fun _ hq ↦ (h.mapsTo_symm hq).2.1
@@ -523,7 +525,7 @@ theorem IsRarefactionFoliation.exists_isCenteredRarefaction_reparam
         (fun p ↦ ((Y p).1, ∫ s in 0..(Y p).2.1, a s, (Y p).2.2)) := by
   obtain ⟨ψ, hAm, hψm, ⟨hψl, hψr⟩, hψN⟩ :=
     exists_contDiffOn_inverse_intervalIntegral h.ustar_pos.le ha hpos
-  refine ⟨ψ, hψl, h.reparam ha hpos hAm hψl hψr hψm hψN, fun w hw ϑ ↦ ?_⟩
+  refine ⟨ψ, hψl, h.reparam ha hpos hAm hψl hψr hψm (hψN.of_le le_self_add), fun w hw ϑ ↦ ?_⟩
   have hu := hψm hw
   have key := (hlim _ hu ϑ).const_mul (a (ψ w))⁻¹
   rw [inv_mul_cancel₀ (hpos _ hu).ne'] at key

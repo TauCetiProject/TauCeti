@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
 # Families of centered rarefaction waves
@@ -118,6 +120,12 @@ structure IsRightState (e : EquationOfState) (tstar : ℝ)
   /-- The right state is periodic in the angular variables. -/
   periodic : ∀ p ∈ Ico 0 tstar ×ˢ (univ : Set (EuclideanSpace ℝ (Fin (m + 1)))),
     ∀ j, Ur (p + (0, consEquivL ℝ m (0, angularPeriod j))) = Ur p
+
+/-- A constant admissible state is a right state. -/
+theorem IsRightState.const {e : EquationOfState} {tstar : ℝ} {z : ℝ × ℝ} (hz : z ∈ e.domain)
+    (v : EuclideanSpace ℝ (Fin (m + 1))) : IsRightState e tstar fun _ ↦ (z.1, v, z.2) :=
+  ⟨EquationOfState.isSolution_const ((uniqueDiffOn_Ico 0 tstar).prod uniqueDiffOn_univ) v hz,
+    contDiffOn_const, fun _ _ _ ↦ rfl⟩
 
 /-- A family of rarefaction fronts emanating from the surface `{t = 0, x¹ = 0}` and connected to
 the right state `U_r`: conditions 1–3 of the definition of a family of centered rarefaction waves.

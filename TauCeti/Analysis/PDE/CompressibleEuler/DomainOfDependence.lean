@@ -124,6 +124,7 @@ theorem futureDomainOfDependence_subset : futureDomainOfDependence κ D S ⊆ D 
 
 omit [NormedSpace ℝ E] in
 /-- Membership in the characteristic boundary. -/
+@[simp]
 theorem mem_characteristicBoundary :
     p ∈ characteristicBoundary t₀ D ↔ p ∈ frontier D ∧ t₀ < p.1 := Iff.rfl
 
@@ -444,7 +445,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {κ : ℝ × E → ℝ × E} {D S : Set (ℝ × E)} {p : ℝ × E} {J : Set ℝ} {x : ℝ → E}
 
 /-- The preimage of a past causal curve under the map `q ↦ k q + b`, `k > 0`, of spacetime. -/
-private theorem IsPastCausalCurve.comp_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ × E)
+theorem IsPastCausalCurve.comp_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ × E)
     (hx : IsPastCausalCurve κ D (k • p + b) J x) :
     IsPastCausalCurve (fun q ↦ κ (k • q + b)) ((fun q ↦ k • q + b) ⁻¹' D) p
       ((fun t ↦ k * t + b.1) ⁻¹' J) (fun t ↦ k⁻¹ • (x (k * t + b.1) - b.2)) := by
