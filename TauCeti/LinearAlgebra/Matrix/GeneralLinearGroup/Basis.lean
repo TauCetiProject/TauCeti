@@ -256,7 +256,7 @@ variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι
 
 /-- For an automorphism and a single basis `b`, the invertible matrix is `b.toGL e`. This is not a
 simp lemma, since it would compete with `inv_toMatrixGL` and `toMatrixGL_refl`. -/
-theorem toMatrixGL_self (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toMatrixGL b b = b.toGL e :=
+theorem toMatrixGL_eq_toGL (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toMatrixGL b b = b.toGL e :=
   Units.ext (by rw [coe_toMatrixGL, Module.Basis.coe_toGL])
 
 end Ring

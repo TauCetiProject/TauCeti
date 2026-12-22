@@ -35,7 +35,7 @@ coordinate Hopf algebra of `GLₙ`. This file reads it on matrices: an invertibl
 * `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`;
 * `dρ(X)` is nilpotent when `X` is nilpotent and `M` is finitely generated, with no hypothesis on
   the characteristic;
-* `ρ(exp(tX)) = exp(t dρ(X))` for nilpotent `X` and finitely generated `M`, over a `ℚ`-algebra;
+* `ρ(exp(tX)) = exp(t dρ(X))` over a `ℚ`-algebra, when `X` and `dρ(X)` are nilpotent;
 * over a perfect field, `ρ(g)` is semisimple when `g` is.
 
 ## Main definitions
@@ -146,10 +146,11 @@ theorem isNilpotent_matrixDifferential [Module.Finite R M] {X : Matrix (Fin n) (
       (exists_iterate_leftInvariantDerivation_eq_zero n d hX)
 
 /-- **An algebraic representation carries exponentials to exponentials**:
-`ρ(exp(tX)) = exp(t dρ(X))` for a nilpotent matrix `X` and a finitely generated representation `ρ`
-over a `ℚ`-algebra. -/
-theorem matrixAction_expSMulHom [Module.Finite R M] [Algebra ℚ R] [Module ℚ M]
-    {X : Matrix (Fin n) (Fin n) R} (hX : IsNilpotent X) (t : R) :
+`ρ(exp(tX)) = exp(t dρ(X))` over a `ℚ`-algebra, for a nilpotent matrix `X` such that `dρ(X)` is
+nilpotent. The second condition is automatic when `ρ` is finitely generated, by
+`isNilpotent_matrixDifferential`. -/
+theorem matrixAction_expSMulHom [Algebra ℚ R] [Module ℚ M] {X : Matrix (Fin n) (Fin n) R}
+    (hX : IsNilpotent X) (hdX : IsNilpotent (matrixDifferential M X)) (t : R) :
     matrixAction M (expSMulHom R hX (Multiplicative.ofAdd t)) =
       IsNilpotent.exp (t • matrixDifferential M X) := by
   -- `basePointsRepresentation_expPointAt_of_isNilpotent` needs rational scalars on the coordinate
@@ -157,9 +158,8 @@ theorem matrixAction_expSMulHom [Module.Finite R M] [Algebra ℚ R] [Module ℚ 
   let : Algebra ℚ (coordinateHopfAlgebra R n) := Algebra.compHom _ (algebraMap ℚ R)
   obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   have hd := exists_iterate_leftInvariantDerivation_eq_zero n d hX
-  have hnil := isNilpotent_matrixDifferential M hX
-  rw [matrixDifferential_tangentMatrix] at hnil ⊢
-  rw [← basePointsRepresentation_expPointAt_of_isNilpotent d hd hnil t, matrixAction_apply]
+  rw [matrixDifferential_tangentMatrix] at hdX ⊢
+  rw [← basePointsRepresentation_expPointAt_of_isNilpotent d hd hdX t, matrixAction_apply]
   congr 1
   apply (pointsMulEquiv (R := R) n).injective
   rw [pointsMulEquiv_expPointAt n d hd hX t, ← pointsMulEquiv_symm_apply,
@@ -176,12 +176,14 @@ variable {M M' : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHop
   [AddCommGroup M'] [Module R M'] [Comodule R (coordinateHopfAlgebra R n) M']
 
 /-- Morphisms of representations intertwine the actions of invertible matrices. -/
+@[simp]
 theorem _root_.TauCeti.Comodule.Hom.map_matrixAction
     (f : Hom R (coordinateHopfAlgebra R n) M M') (g : Matrix.GeneralLinearGroup (Fin n) R) (m : M) :
     f (matrixAction M g m) = matrixAction M' g (f m) := by
   rw [matrixAction_apply, matrixAction_apply, f.map_basePointsRepresentation]
 
 /-- Morphisms of representations intertwine the differentials. -/
+@[simp↓]
 theorem _root_.TauCeti.Comodule.Hom.map_matrixDifferential
     (f : Hom R (coordinateHopfAlgebra R n) M M') (X : Matrix (Fin n) (Fin n) R) (m : M) :
     f (matrixDifferential M X m) = matrixDifferential M' X (f m) := by

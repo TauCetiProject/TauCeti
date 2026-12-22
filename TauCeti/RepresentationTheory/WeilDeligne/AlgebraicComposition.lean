@@ -137,7 +137,7 @@ theorem exp_smul_algebraicComp_N [Algebra ℚ E] [Module ℚ V] [Module ℚ M] (
         (expSMulHom E D.isNilpotent_N (Multiplicative.ofAdd t))) := by
   have hN : IsNilpotent (LinearMap.toMatrix b b D.N) :=
     D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
-  rw [algebraicComp_N, ← matrixAction_expSMulHom M hN]
+  rw [algebraicComp_N, ← matrixAction_expSMulHom M hN (isNilpotent_matrixDifferential M hN)]
   refine congrArg (matrixAction M) (Units.ext ?_)
   rw [LinearMap.coe_unitsMap_toMatrixAlgEquiv, coe_expSMulHom, coe_expSMulHom, toAdd_ofAdd,
     ← map_smul, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,

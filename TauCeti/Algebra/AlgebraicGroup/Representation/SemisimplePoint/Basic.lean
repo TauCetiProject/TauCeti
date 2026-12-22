@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
@@ -196,17 +195,33 @@ theorem isSemisimplePoint_iff_forall_isSemisimple_endOfPoint
   · intro h M
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mpr (h M)
 
+/-- The finitely generated case of `IsSemisimplePoint.isSemisimple_endOfPoint`. -/
+private theorem IsSemisimplePoint.isSemisimple_endOfPoint_of_finite
+    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type w) [AddCommMonoid M]
+    [Module k M] [Module.Finite k M] [Comodule k H M] :
+    Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) := by
+  -- A finitely generated module has a copy in the universe of the base.
+  have : Small.{u} M := Module.Finite.small k M
+  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
+  let _ : Comodule k H (Shrink.{u} M) := Comodule.Transport (R := k) (C := H) e
+  have he := Comodule.baseChange_comp_endOfPoint
+    (Comodule.transportToHom (R := k) (C := H) e) g.ofConv
+  rw [Comodule.transportToHom_toLinearMap] at he
+  exact (LinearEquiv.isSemisimple_iff _ (Comodule.endOfPoint (Shrink.{u} M) g.ofConv)
+    (e.baseChange k K _ _) he).2
+    ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
+      (FGComoduleCat.of (R := k) (C := H) (Shrink.{u} M)))
+
 /-- A semisimple point of a Hopf algebra that is projective as a module acts semisimply on the
 scalar extension of every comodule, not only of the finitely generated ones: the comodule is the
 union of its finitely generated subcomodules. -/
 theorem IsSemisimplePoint.isSemisimple_endOfPoint [Module.Projective k H]
-    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type u) [AddCommMonoid M]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type w) [AddCommMonoid M]
     [Module k M] [Comodule k H M] :
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) :=
   Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
     have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)
+    hg.isSemisimple_endOfPoint_of_finite N
 
 /-- The action of a base-valued point on `k ⊗[k] M` is semisimple exactly when its action on the
 original comodule `M` is semisimple. -/
@@ -354,22 +369,6 @@ variable {k : Type u} {H : Type v} {M : Type w}
 variable [Field k] [Semiring H] [_root_.HopfAlgebra k H]
 variable [AddCommGroup M] [Module k M] [Comodule k H M]
 
-/-- The finite-dimensional case of `isSemisimple_basePointsRepresentation`. -/
-private theorem isSemisimple_basePointsRepresentation_of_finite [Module.Finite k M]
-    {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g) :
-    (Comodule.basePointsRepresentation (R := k) (H := H) M g).IsSemisimple := by
-  -- Transport to a coordinate space, which lives in the universe of the field.
-  let e := (Module.finBasis k M).equivFun
-  let _ : Comodule k H (Fin (Module.finrank k M) → k) :=
-    Comodule.Transport (R := k) (C := H) e
-  refine (LinearEquiv.isSemisimple_iff _
-    (Comodule.basePointsRepresentation (H := H) (Fin (Module.finrank k M) → k) g) e
-    (LinearMap.ext fun m ↦ ?_)).2 ((isSemisimple_endOfPoint_iff_basePointsRepresentation g).1
-      ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
-        (FGComoduleCat.of (R := k) (C := H) (Fin (Module.finrank k M) → k))))
-  simpa only [Comodule.transportToHom_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    using (Comodule.transportToHom (R := k) (C := H) e).map_basePointsRepresentation g m
-
 /-- A semisimple base-valued point acts by a semisimple operator on every comodule over a field,
 since the comodule is the union of its finite-dimensional subcomodules. -/
 theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
@@ -378,11 +377,7 @@ theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
   have : Module.Projective k H :=
     let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
     inferInstance
-  (isSemisimple_endOfPoint_iff_basePointsRepresentation g).1
-    (Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
-      have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-      (isSemisimple_endOfPoint_iff_basePointsRepresentation g).2
-        (isSemisimple_basePointsRepresentation_of_finite hg))
+  (isSemisimple_endOfPoint_iff_basePointsRepresentation g).1 (hg.isSemisimple_endOfPoint M)
 
 end HopfAlgebra.IsSemisimplePoint
 
