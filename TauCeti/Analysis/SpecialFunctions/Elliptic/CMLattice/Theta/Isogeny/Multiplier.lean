@@ -60,34 +60,6 @@ public section
 open Complex PowerSeries TauCeti
 open scoped ComplexConjugate Pointwise PowerSeries.WithPiTopology
 
-namespace PowerSeries
-
-variable {A : Type*} [CommRing A] [Algebra ℚ A] {f : A⟦X⟧}
-
-/-- The linear coefficient of `f ^ a = exp (a log f)` is `a` times that of `log f`. -/
-private theorem coeff_one_powOf (hf : constantCoeff f = 1) (a : A) :
-    coeff 1 (powOf f a) = a * coeff 1 (logOf f) := by
-  rw [powOf_def, coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
-  simp
-
-/-- The series `log f` has the same linear coefficient as `f`. -/
-private theorem coeff_one_logOf (hf : constantCoeff f = 1) : coeff 1 (logOf f) = coeff 1 f := by
-  simpa [powOf_one hf] using (coeff_one_powOf hf 1).symm
-
-/-- If `f` has no linear term, the quadratic coefficient of `f ^ a = exp (a log f)` is `a` times
-that of `log f`. -/
-private theorem coeff_two_powOf (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) (a : A) :
-    coeff 2 (powOf f a) = a * coeff 2 (logOf f) := by
-  rw [powOf_def, coeff_two_subst (by simp [constantCoeff_logOf hf]), coeff_exp, coeff_exp]
-  simp [coeff_one_logOf hf, hf₁]
-
-/-- If `f` has no linear term, `log f` has the same quadratic coefficient as `f`. -/
-private theorem coeff_two_logOf (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) :
-    coeff 2 (logOf f) = coeff 2 f := by
-  simpa [powOf_one hf] using (coeff_two_powOf hf hf₁ 1).symm
-
-end PowerSeries
-
 namespace PeriodPair.IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ} {K : Type*} [NormedField K] [IsUltrametricDist K]
