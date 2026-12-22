@@ -57,6 +57,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
 * `Polynomial.nextCoeff_cyclotomic_prime_pow`: the coefficient below the leading one of
   `Φ_{p ^ (m + 1)}` is `1` for `m = 0` and `0` otherwise.
 * `Polynomial.prod_range_cyclotomic_prime_pow_comp_X_add_one`: `ω_n = ∏_{m ≤ n} ξ_m`.
+* `Polynomial.cyclotomic_prime_pow_dvd_cyclotomic_prime_pow_sub`: for `m < n`,
+  `Φ_{p ^ (n + 1)} ≡ p` modulo `Φ_{p ^ (m + 1)}`.
 * `Polynomial.cyclotomic_prime_pow_comp_X_add_one_eq_X_pow`: in characteristic `p`,
   `ξ_n = X ^ φ(p ^ n)`.
 * `Polynomial.cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt`: `ξ_n` is distinguished at
@@ -116,6 +118,17 @@ theorem X_pow_sub_one_dvd_cyclotomic_prime_pow_sub (n : ℕ) :
   have h : (∑ _ ∈ Finset.range p, (1 : R[X])) = p := by simp
   rw [← h, ← Finset.sum_sub_distrib]
   exact Finset.dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one _ _
+
+/-- **Distinct prime-power cyclotomic factors are congruent modulo `p`**: for `m < n`,
+`Φ_{p ^ (n + 1)} ≡ p` modulo `Φ_{p ^ (m + 1)}`. -/
+theorem cyclotomic_prime_pow_dvd_cyclotomic_prime_pow_sub {m n : ℕ} (hmn : m < n) :
+    cyclotomic (p ^ (m + 1)) R ∣ cyclotomic (p ^ (n + 1)) R - p := by
+  have h : p ^ (m + 1) * p ^ (n - (m + 1)) = p ^ n := by
+    rw [← pow_add, Nat.add_sub_cancel' hmn]
+  refine (cyclotomic.dvd_X_pow_sub_one _ R).trans ?_
+  refine (pow_one_sub_dvd_pow_mul_sub_one X _ (p ^ (n - (m + 1)))).trans ?_
+  rw [h]
+  exact X_pow_sub_one_dvd_cyclotomic_prime_pow_sub p n
 
 /-- `ω_{n+1} = ξ_{n+1} ω_n`, that is,
 `Φ_{p ^ (n + 1)}(X + 1) ((1 + X) ^ p ^ n - 1) = (1 + X) ^ p ^ (n + 1) - 1`. -/
