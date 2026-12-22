@@ -68,25 +68,6 @@ namespace TauCeti
 
 variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {c : E × Y → ℝ} {U : Set E}
 
-/-- Approximate contact points along `x + (1 / (n + 1)) • v` with error `(1 / (n + 1))²`. -/
-private theorem exists_approx_contact_seq {K : Set Y} {x : E} (hx : x ∈ U) {φ : E → ℝ}
-    (hφ : ∀ x' ∈ U, ∀ ε > 0, ∃ y ∈ K, ∀ z ∈ U, φ z - c (z, y) ≤ φ x' - c (x', y) + ε) (v : E) :
-    ∃ ys : ℕ → Y, (∀ n, ys n ∈ K) ∧ ∀ n : ℕ, x + (1 / ((n : ℝ) + 1)) • v ∈ U →
-      ∀ z ∈ U, φ z - c (z, ys n) ≤
-        φ (x + (1 / ((n : ℝ) + 1)) • v) - c (x + (1 / ((n : ℝ) + 1)) • v, ys n) +
-          (1 / ((n : ℝ) + 1)) ^ 2 := by
-  obtain ⟨y₀, hy₀, -⟩ := hφ x hx 1 one_pos
-  have hch (n : ℕ) : ∃ y ∈ K, x + (1 / ((n : ℝ) + 1)) • v ∈ U →
-      ∀ z ∈ U, φ z - c (z, y) ≤
-        φ (x + (1 / ((n : ℝ) + 1)) • v) - c (x + (1 / ((n : ℝ) + 1)) • v, y) +
-          (1 / ((n : ℝ) + 1)) ^ 2 := by
-    by_cases hn : x + (1 / ((n : ℝ) + 1)) • v ∈ U
-    · obtain ⟨y, hy, h⟩ := hφ _ hn _ (pow_pos Nat.one_div_pos_of_nat 2)
-      exact ⟨y, hy, fun _ ↦ h⟩
-    · exact ⟨y₀, hy₀, fun h ↦ absurd h hn⟩
-  choose ys hysK hys using hch
-  exact ⟨ys, hysK, hys⟩
-
 /-- Limits of approximate contact points along `x + τ n • v`, `τ n → 0`, are contact points. -/
 private theorem forall_sub_le_of_tendsto {l : Filter ℕ} [l.NeBot] {φ : E → ℝ} {x : E}
     {P : StrongDual ℝ E} (hP : P ∈ frechetSuperdifferential φ x) (v : E) {τ : ℕ → ℝ} {ys : ℕ → Y}
@@ -159,25 +140,26 @@ theorem exists_mem_forall_sub_le_and_fderiv_apply_le_of_isLittleO {x : E} (hU : 
     ∃ y ∈ K, (∀ z ∈ U, φ z - c (z, y) ≤ φ x - c (x, y)) ∧
       fderiv ℝ (fun x' ↦ c (x', y)) x v ≤ P v := by
   set τ : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
-  obtain ⟨ys, hysK, hys⟩ := exists_approx_contact_seq (mem_of_mem_nhds hU) hφ v
-  obtain ⟨y, hyK, hy⟩ :=
-    hK.exists_mapClusterPt_of_frequently (Frequently.of_forall (f := atTop) hysK)
+  have hxτ : Tendsto (fun n ↦ x + τ n • v) atTop (𝓝 x) := by
+    simpa only [zero_smul, add_zero] using
+      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const v).const_add x
+  -- Approximate contact points along `x + τ n • v`, with error `τ n ^ 2`.
+  obtain ⟨ys, hys⟩ := ((hxτ.eventually hU).mono fun n hn ↦
+    hφ _ hn (τ n ^ 2) (pow_pos Nat.one_div_pos_of_nat 2)).choice
+  obtain ⟨y, hyK, hy⟩ := hK.exists_mapClusterPt_of_frequently (hys.mono fun _ h ↦ h.1).frequently
   let l : Filter ℕ := comap ys (𝓝 y) ⊓ atTop
   have : l.NeBot := neBot_inf_comap_iff_map'.2 hy
+  have hysl := hys.filter_mono (inf_le_right : l ≤ atTop)
   have hτ : Tendsto τ l (𝓝[>] 0) :=
     (tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
       Eventually.of_forall fun _ ↦ Nat.one_div_pos_of_nat⟩).mono_left inf_le_right
   have hτ0 : Tendsto τ l (𝓝 0) := hτ.mono_right nhdsWithin_le_nhds
   have hτv : Tendsto (fun n ↦ τ n • v) l (𝓝 0) := by
     simpa only [zero_smul] using hτ0.smul_const v
-  have hxs : Tendsto (fun n ↦ x + τ n • v) l (𝓝 x) := by
-    simpa only [add_zero] using tendsto_const_nhds.add hτv
-  have hev : ∀ᶠ n in l, ∀ z ∈ U, φ z - c (z, ys n) ≤
-      φ (x + τ n • v) - c (x + τ n • v, ys n) + τ n ^ 2 := by
-    filter_upwards [hxs.eventually hU] with n hn using hys n hn
+  have hxs : Tendsto (fun n ↦ x + τ n • v) l (𝓝 x) := hxτ.mono_left inf_le_right
   have hlimK : Tendsto ys l (𝓝[K] y) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (tendsto_comap.mono_left inf_le_left) (Eventually.of_forall hysK)
+      (tendsto_comap.mono_left inf_le_left) (hysl.mono fun _ h ↦ h.1)
   have hlo : (fun n ↦ c (x + τ n • v, ys n) - c (x, ys n) -
       fderiv ℝ (fun w ↦ c (w, y)) x (τ n • v)) =o[l] fun n ↦ τ n • v := by
     simpa only [Function.comp_def, add_sub_cancel_left] using
@@ -194,8 +176,9 @@ theorem exists_mem_forall_sub_le_and_fderiv_apply_le_of_isLittleO {x : E} (hU : 
     simpa only [comp_apply, sub_add_cancel, zero_add] using
       hdiff0.add ((hc_cont x (mem_of_mem_nhds hU) y hyK).tendsto.comp hlimK)
   exact ⟨y, hyK, forall_sub_le_of_tendsto hP v hτ0
-    (fun z hz ↦ (hc_cont z hz y hyK).tendsto.comp hlimK) hcx hev,
-    apply_le_of_isLittleO hP v hτ hlo (hev.mono fun n hn ↦ hn x (mem_of_mem_nhds hU))⟩
+    (fun z hz ↦ (hc_cont z hz y hyK).tendsto.comp hlimK) hcx
+      (hysl.mono fun _ h ↦ h.2),
+    apply_le_of_isLittleO hP v hτ hlo (hysl.mono fun _ h ↦ h.2 x (mem_of_mem_nhds hU))⟩
 
 end Core
 

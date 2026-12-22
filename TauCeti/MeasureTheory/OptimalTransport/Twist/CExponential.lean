@@ -34,8 +34,10 @@ certified by such a pair is concentrated on the graph of `x ↦ cExp c V x (-D �
 The *nondegeneracy condition* asks that the mixed derivative `D²ₓᵧ c (x, y)`, the derivative of
 `y ↦ Dₓ c (x, y)`, be invertible; in finite dimensions with `dim E = dim Y` it says
 `det D²ₓᵧ c (x, y) ≠ 0`. By the inverse function theorem, if the cost is twisted on `V` and
-nondegenerate at an interior point `y` of `V`, then the `c`-exponential is strictly differentiable
-at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`; nondegeneracy makes `Y` complete. If
+nondegenerate at an interior point `y` of `V`, and the momentum map is strictly differentiable at
+`y` (for instance because the cost is `C²` at `(x, y)`), then the `c`-exponential is strictly
+differentiable at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`; nondegeneracy makes `Y`
+complete. If
 the source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` with `n ≠ 0`, and it is
 twisted on `V` at every source point near `x`, the inverse function theorem applied to
 `(x', y') ↦ (x', -Dₓ c (x', y'))` shows that `(x', p) ↦ cExp c V x' p` is `C^n` at
@@ -62,7 +64,8 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 * `TauCeti.neg_fderiv_cExp` and `TauCeti.cExp_neg_fderiv` — the `c`-exponential is a right
   inverse of the momentum map on its image, and, for a twisted cost, a left inverse on `V`;
 * `TauCeti.hasStrictFDerivAt_cExp` and `ContDiffAt.hasStrictFDerivAt_cExp` — the derivative of
-  the `c`-exponential of a twisted nondegenerate cost is minus the inverse of the mixed derivative;
+  the `c`-exponential of a twisted nondegenerate cost is minus the inverse of the mixed derivative,
+  when the momentum map is strictly differentiable, respectively when the cost is `C²`;
 * `TauCeti.contDiffAt_cExp` and `ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
   source point and the momentum, and inverts the momentum map nearby;

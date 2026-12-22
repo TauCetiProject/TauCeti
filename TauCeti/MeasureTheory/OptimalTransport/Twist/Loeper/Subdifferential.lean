@@ -233,23 +233,25 @@ theorem satisfiesLoeperMaximumPrinciple_of_convex_image_cSuperdifferential
 /-- **Preconnected `c`-subdifferentials give Loeper's maximum principle** (De Philippis–Figalli
 survey, Theorem 4.6, (i) ⇒ (iii), arXiv p. 38). Let `U ⊆ E` be open and `V ⊆ Y` a subset of a
 topological space such that each `x' ↦ c (x', y)` (`y ∈ V`) is differentiable at every `x ∈ U`,
-the derivative `y ↦ Dₓ c (x, y)` is continuous on `V`, and `c` is twisted on `V`. If every
-`c`-subdifferential of a `c`-concave potential for the cost restricted to `U × V` is preconnected,
-then Loeper's maximum principle holds. -/
+the derivative `y ↦ Dₓ c (x, y)` is continuous on `V`, and `c` is twisted on `V`. If for every real
+potential `c`-concave with respect to a finite set `K ⊆ V` every `c`-subdifferential, for the cost
+restricted to `U × V`, is preconnected, then Loeper's maximum principle holds. -/
 theorem satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential [TopologicalSpace Y]
     (hU : IsOpen U) (hc : ∀ x ∈ U, ∀ y ∈ V, DifferentiableAt ℝ (fun x' ↦ c (x', y)) x)
     (hcont : ∀ x ∈ U, ContinuousOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
-    (h : ∀ φ : U → EReal, IsCConcave (fun z : U × V ↦ c (z.1, z.2)) φ → ∀ x₀ : U,
-      IsPreconnected {y : V | (x₀, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2)) φ}) :
+    (h : ∀ K ⊆ V, K.Finite → ∀ φ : E → ℝ,
+      IsCConcave (fun z : U × K ↦ c (z.1, z.2)) (fun x : U ↦ (φ x : EReal)) → ∀ x₀ : U,
+        IsPreconnected {y : V | (x₀, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2))
+          fun x : U ↦ (φ x : EReal)}) :
     SatisfiesLoeperMaximumPrinciple c U V := by
   rw [satisfiesLoeperMaximumPrinciple_iff]
   intro x₀ hx₀ y₀ hy₀ y₁ hy₁ _ x hx t ht
   set φ : E → ℝ := fun x' ↦ min (c (x', y₀) - c (x₀, y₀)) (c (x', y₁) - c (x₀, y₁))
   set S := {y : V | (⟨x₀, hx₀⟩, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2))
     fun x' : U ↦ (φ x' : EReal)}
-  have hS : IsPreconnected S := h _ ((isCConcave_min U x₀ y₀ y₁).of_comp_right
-    (c := fun z : U × V ↦ c (z.1, z.2)) (Set.inclusion (pair_subset hy₀ hy₁))) ⟨x₀, hx₀⟩
+  have hS : IsPreconnected S := h {y₀, y₁} (pair_subset hy₀ hy₁) (toFinite _) φ
+    (isCConcave_min U x₀ y₀ y₁) ⟨x₀, hx₀⟩
   obtain ⟨hS₀, hS₁⟩ := mk_mem_cSuperdifferential_min (c := c) ⟨x₀, hx₀⟩ hy₀ hy₁
   let g : V → StrongDual ℝ E := fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x₀
   have hg : ContinuousOn g S :=
@@ -394,8 +396,11 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] (hU : IsO
       (differentiableAt_id.prodMk (differentiableAt_const y))
   have hderiv := (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hc₁)
     (hU.prod hV)).continuousOn
-  tfae_have 1 → 3 := satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff
-    (fun x hx ↦ hderiv.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hx, hy⟩) htw
+  tfae_have 1 → 3 := fun h ↦
+    satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff
+      (fun x hx ↦ hderiv.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hx, hy⟩) htw
+      fun _ hKV _ _ hφ ↦ h _ (hφ.of_comp_right (c := fun z : U × V ↦ c (z.1, z.2))
+        (Set.inclusion hKV))
   tfae_have 3 → 1 := fun h φ _ x₀ ↦
     h.isPreconnected_cSuperdifferential x₀ (hVU.mono (singleton_subset_iff.2 x₀.property)) φ
       (htw x₀ x₀.property) fun _ ⟨y, hy, hyEq⟩ ↦ by
