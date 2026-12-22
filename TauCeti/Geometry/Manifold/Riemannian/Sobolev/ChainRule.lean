@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
-import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
@@ -51,10 +50,6 @@ semicontinuity of the Dirichlet energy under `L²` convergence
 
 ## Main results
 
-* `TauCeti.Manifold.SobolevH1.tendsto_inner_of_tendsto_toLp`: a bounded sequence in `H¹(M)` whose
-  values converge in `L²(M)` converges weakly to the element with the limiting value.
-* `TauCeti.Manifold.SobolevH1.tendsto_dirichletForm_of_tendsto_toLp`: the Dirichlet form of a
-  convergent and such a weakly convergent sequence converges.
 * `TauCeti.Manifold.SobolevH1.exists_toLp_ae_eq_comp_and_dirichletForm_le`: the chain rule
   inequality `D(F ∘ w, F ∘ w) ≤ D(w, G ∘ w)` on `H¹(M)` when `F'² ≤ G'` and `G'` is bounded above.
 
@@ -84,70 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 local notation "ν" => riemannianVolume I M
-
-/-! ### Weak convergence from convergence of the values -/
-
-/-- **Weak convergence in `H¹(M)` from convergence in `L²(M)`.** If `gₖ` is bounded in `H¹(M)`
-and the values of `gₖ` converge in `L²(M)` to the value of `g`, then `gₖ` converges weakly to `g`
-in `H¹(M)`: `⟪w, gₖ⟫ → ⟪w, g⟫` for every `w ∈ H¹(M)`. -/
-theorem tendsto_inner_of_tendsto_toLp {g : ℕ → SobolevH1 I M} {g₀ : SobolevH1 I M}
-    (hb : IsBounded (range g)) (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀)))
-    (w : SobolevH1 I M) : Tendsto (fun k ↦ ⟪w, g k⟫_ℝ) atTop (𝓝 ⟪w, g₀⟫_ℝ) := by
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB _ (mem_range_self 0))
-  -- Against a smooth function `φ`, the `H¹` pairing is the `L²` pairing of the values with
-  -- `φ - Δφ`, which is continuous in the value.
-  have hsmooth (φ : C^∞⟮I, M; ℝ⟯) :
-      Tendsto (fun k ↦ ⟪ofSmooth φ, g k⟫_ℝ) atTop (𝓝 ⟪ofSmooth φ, g₀⟫_ℝ) := by
-    have h (v : SobolevH1 I M) : ⟪ofSmooth φ, v⟫_ℝ =
-        ⟪toLp v, toLp (ofSmooth (φ - smoothLaplaceBeltrami I M φ))⟫_ℝ := by
-      rw [real_inner_comm, inner_ofSmooth_right, inner_toLp_ofSmooth_right]
-      simp
-    simp_rw [h]
-    exact hg.inner tendsto_const_nhds
-  -- Approximate `w` by a smooth function, uniformly against the bounded sequence.
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  set C := B + ‖g₀‖ + 1
-  have hC : 0 < C := by have := norm_nonneg g₀; linarith
-  obtain ⟨φ, hφ⟩ := denseRange_ofSmooth.exists_dist_lt w (div_pos hε (mul_pos two_pos hC))
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hsmooth φ) (ε / 2) (half_pos hε)
-  refine ⟨N, fun k hk ↦ ?_⟩
-  have hsplit : ⟪w, g k⟫_ℝ - ⟪w, g₀⟫_ℝ = ⟪w - ofSmooth φ, g k - g₀⟫_ℝ +
-      (⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ) := by
-    simp only [inner_sub_left, inner_sub_right]
-    ring
-  have hgk : ‖g k - g₀‖ ≤ C :=
-    (norm_sub_le _ _).trans (by linarith [hB _ (mem_range_self k)])
-  have hw : ‖w - ofSmooth φ‖ < ε / (2 * C) := by rwa [← dist_eq_norm]
-  have h1 : |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| ≤ ε / (2 * C) * C :=
-    (abs_real_inner_le_norm _ _).trans (mul_le_mul hw.le hgk (norm_nonneg _) (by positivity))
-  have h2 := hN k hk
-  rw [Real.dist_eq] at h2 ⊢
-  rw [hsplit]
-  calc _ ≤ |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| + |⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ| :=
-        abs_add_le _ _
-    _ < ε / (2 * C) * C + ε / 2 := add_lt_add_of_le_of_lt h1 h2
-    _ = ε := by field_simp; ring
-
-/-- **The Dirichlet form along a strongly and a weakly convergent sequence.** If `vₖ → w` in
-`H¹(M)`, and `gₖ` is bounded in `H¹(M)` with values converging in `L²(M)` to the value of `g`, then
-`D(vₖ, gₖ) → D(w, g)`. -/
-theorem tendsto_dirichletForm_of_tendsto_toLp {v g : ℕ → SobolevH1 I M} {w g₀ : SobolevH1 I M}
-    (hv : Tendsto v atTop (𝓝 w)) (hb : IsBounded (range g))
-    (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀))) :
-    Tendsto (fun k ↦ dirichletForm (v k) (g k)) atTop (𝓝 (dirichletForm w g₀)) := by
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
-  simp_rw [dirichletForm_apply]
-  refine Tendsto.sub ?_ (((toLp.continuous.tendsto w).comp hv).inner hg)
-  -- `⟪vₖ, gₖ⟫ = ⟪vₖ - w, gₖ⟫ + ⟪w, gₖ⟫`, where the first term is at most `‖vₖ - w‖ B`.
-  have h0 : Tendsto (fun k ↦ ⟪v k - w, g k⟫_ℝ) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun k ↦ ?_)
-      (by simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hv).mul_const B))
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_left (hB _ (mem_range_self k)) (norm_nonneg _))
-  simpa [inner_sub_left] using h0.add (tendsto_inner_of_tendsto_toLp hb hg w)
 
 /-! ### The chain rule inequality -/
 

@@ -67,6 +67,12 @@ against a smooth function `φ` it is `∫ w Δ⁺φ dV`, where `Δ⁺ = -Δ` is 
   function `u` is `∫ u² dV`.
 * `TauCeti.Manifold.SobolevH1.inner_ofSmooth_right`: Green's identity on `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm`: the Dirichlet form.
+* `TauCeti.Manifold.SobolevH1.isBounded_range_of_isBounded_toLp_of_dirichletForm_le`: a family
+  with bounded values in `L²(M)` and bounded Dirichlet energy is bounded in `H¹(M)`.
+* `TauCeti.Manifold.SobolevH1.tendsto_inner_of_tendsto_toLp`: a bounded sequence in `H¹(M)` whose
+  values converge in `L²(M)` converges weakly to the element with the limiting value.
+* `TauCeti.Manifold.SobolevH1.tendsto_dirichletForm_of_tendsto_toLp`: the Dirichlet form of a
+  convergent and such a weakly convergent sequence converges.
 
 ## Implementation notes
 
@@ -458,6 +464,20 @@ theorem norm_sq_eq_dirichletForm_add (w : SobolevH1 I M) :
   rw [dirichletForm_apply, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
     sub_add_cancel]
 
+open Bornology Set in
+/-- **Boundedness in `H¹(M)`.** If the values of `vᵢ ∈ H¹(M)` are bounded in `L²(M)` and
+`D(vᵢ, vᵢ) ≤ C` for all `i`, then `vᵢ` is bounded in `H¹(M)`, since
+`‖vᵢ‖² = D(vᵢ, vᵢ) + ‖vᵢ‖²_{L²}`. -/
+theorem isBounded_range_of_isBounded_toLp_of_dirichletForm_le {ι : Type*} {v : ι → SobolevH1 I M}
+    {C : ℝ} (hv : IsBounded (range fun i ↦ toLp (v i)))
+    (hvC : ∀ i, dirichletForm (v i) (v i) ≤ C) : IsBounded (range v) := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hv
+  refine isBounded_iff_forall_norm_le.2 ⟨C + R ^ 2 + 1, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  have h1 := hR _ (mem_range_self i)
+  nlinarith [norm_sq_eq_dirichletForm_add (v i), hvC i, norm_nonneg (toLp (v i)),
+    sq_nonneg (‖v i‖ - 1)]
+
 /-- The Dirichlet form vanishes against the constant function `1`. -/
 @[simp]
 theorem dirichletForm_ofSmooth_one (w : SobolevH1 I M) :
@@ -537,6 +557,71 @@ theorem dirichletForm_ofSmooth_right (w : SobolevH1 I M) (φ : C^∞⟮I, M; ℝ
   rw [dirichletForm_apply, inner_ofSmooth_right_eq_inner, toLp_ofSmooth, ← inner_sub_right,
     ← map_sub, L2.inner_toLp_continuousMap]
   simp [subLaplaceBeltrami, mul_comm]
+
+/-! ### Weak convergence from convergence of the values -/
+
+open Bornology Filter Set Topology
+
+/-- **Weak convergence in `H¹(M)` from convergence in `L²(M)`.** If `gₖ` is bounded in `H¹(M)`
+and the values of `gₖ` converge in `L²(M)` to the value of `g`, then `gₖ` converges weakly to `g`
+in `H¹(M)`: `⟪w, gₖ⟫ → ⟪w, g⟫` for every `w ∈ H¹(M)`. -/
+theorem tendsto_inner_of_tendsto_toLp {g : ℕ → SobolevH1 I M} {g₀ : SobolevH1 I M}
+    (hb : IsBounded (range g)) (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀)))
+    (w : SobolevH1 I M) : Tendsto (fun k ↦ ⟪w, g k⟫_ℝ) atTop (𝓝 ⟪w, g₀⟫_ℝ) := by
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB _ (mem_range_self 0))
+  -- Against a smooth function `φ`, the `H¹` pairing is the `L²` pairing of the values with
+  -- `φ - Δφ`, which is continuous in the value.
+  have hsmooth (φ : C^∞⟮I, M; ℝ⟯) :
+      Tendsto (fun k ↦ ⟪ofSmooth φ, g k⟫_ℝ) atTop (𝓝 ⟪ofSmooth φ, g₀⟫_ℝ) := by
+    have h (v : SobolevH1 I M) : ⟪ofSmooth φ, v⟫_ℝ =
+        ⟪toLp v, ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (subLaplaceBeltrami φ)⟫_ℝ := by
+      rw [real_inner_comm, inner_ofSmooth_right_eq_inner]
+    simp_rw [h]
+    exact hg.inner tendsto_const_nhds
+  -- Approximate `w` by a smooth function, uniformly against the bounded sequence.
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  set C := B + ‖g₀‖ + 1
+  have hC : 0 < C := by have := norm_nonneg g₀; linarith
+  obtain ⟨φ, hφ⟩ := denseRange_ofSmooth.exists_dist_lt w (div_pos hε (mul_pos two_pos hC))
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hsmooth φ) (ε / 2) (half_pos hε)
+  refine ⟨N, fun k hk ↦ ?_⟩
+  have hsplit : ⟪w, g k⟫_ℝ - ⟪w, g₀⟫_ℝ = ⟪w - ofSmooth φ, g k - g₀⟫_ℝ +
+      (⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ) := by
+    simp only [inner_sub_left, inner_sub_right]
+    ring
+  have hgk : ‖g k - g₀‖ ≤ C :=
+    (norm_sub_le _ _).trans (by linarith [hB _ (mem_range_self k)])
+  have hw : ‖w - ofSmooth φ‖ < ε / (2 * C) := by rwa [← dist_eq_norm]
+  have h1 : |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| ≤ ε / (2 * C) * C :=
+    (abs_real_inner_le_norm _ _).trans (mul_le_mul hw.le hgk (norm_nonneg _) (by positivity))
+  have h2 := hN k hk
+  rw [Real.dist_eq] at h2 ⊢
+  rw [hsplit]
+  calc _ ≤ |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| + |⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ| :=
+        abs_add_le _ _
+    _ < ε / (2 * C) * C + ε / 2 := add_lt_add_of_le_of_lt h1 h2
+    _ = ε := by field_simp; ring
+
+/-- **The Dirichlet form along a strongly and a weakly convergent sequence.** If `vₖ → w` in
+`H¹(M)`, and `gₖ` is bounded in `H¹(M)` with values converging in `L²(M)` to the value of `g`, then
+`D(vₖ, gₖ) → D(w, g)`. -/
+theorem tendsto_dirichletForm_of_tendsto_toLp {v g : ℕ → SobolevH1 I M} {w g₀ : SobolevH1 I M}
+    (hv : Tendsto v atTop (𝓝 w)) (hb : IsBounded (range g))
+    (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀))) :
+    Tendsto (fun k ↦ dirichletForm (v k) (g k)) atTop (𝓝 (dirichletForm w g₀)) := by
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
+  simp_rw [dirichletForm_apply]
+  refine Tendsto.sub ?_ (((toLp.continuous.tendsto w).comp hv).inner hg)
+  -- `⟪vₖ, gₖ⟫ = ⟪vₖ - w, gₖ⟫ + ⟪w, gₖ⟫`, where the first term is at most `‖vₖ - w‖ B`.
+  have h0 : Tendsto (fun k ↦ ⟪v k - w, g k⟫_ℝ) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun k ↦ ?_)
+      (by simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hv).mul_const B))
+    rw [Real.norm_eq_abs]
+    exact (abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (hB _ (mem_range_self k)) (norm_nonneg _))
+  simpa [inner_sub_left] using h0.add (tendsto_inner_of_tendsto_toLp hb hg w)
 
 end Green
 

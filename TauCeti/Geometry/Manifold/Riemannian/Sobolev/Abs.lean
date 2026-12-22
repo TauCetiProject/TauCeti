@@ -122,19 +122,6 @@ private theorem norm_toLp_smoothAbsComp_sub_abs_le (u : C^∞⟮I, M; ℝ⟯) {�
   rw [hsub, Pi.sub_apply, habs, hv, hu, coe_smoothAbsComp, Real.norm_eq_abs]
   exact TauCeti.abs_smoothAbs_sub_abs_le hη.le (u x)
 
-/-- **Boundedness in `H¹(M)`.** If the values of `vᵢ ∈ H¹(M)` are bounded in `L²(M)` and
-`D(vᵢ, vᵢ) ≤ C` for all `i`, then `vᵢ` is bounded in `H¹(M)`, since
-`‖vᵢ‖² = D(vᵢ, vᵢ) + ‖vᵢ‖²_{L²}`. -/
-theorem isBounded_range_of_isBounded_toLp_of_dirichletForm_le {ι : Type*} {v : ι → SobolevH1 I M}
-    {C : ℝ} (hv : IsBounded (range fun i ↦ toLp (v i)))
-    (hvC : ∀ i, dirichletForm (v i) (v i) ≤ C) : IsBounded (range v) := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hv
-  refine isBounded_iff_forall_norm_le.2 ⟨C + R ^ 2 + 1, ?_⟩
-  rintro _ ⟨i, rfl⟩
-  have h1 := hR _ (mem_range_self i)
-  nlinarith [norm_sq_eq_dirichletForm_add (v i), hvC i, norm_nonneg (toLp (v i)),
-    sq_nonneg (‖v i‖ - 1)]
-
 /-- **Closedness of the Dirichlet energy under `L²` convergence.** If the values of `vₙ ∈ H¹(M)`
 converge to `f` in `L²(M)` while `D(vₙ, vₙ) ≤ cₙ` with `cₙ → c`, then `f` is the value of some
 `x ∈ H¹(M)` with `D(x, x) ≤ c`. -/

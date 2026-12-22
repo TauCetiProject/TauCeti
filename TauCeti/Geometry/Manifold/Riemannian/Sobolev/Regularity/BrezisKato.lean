@@ -30,8 +30,9 @@ integrability of `w`. The point is that the potential is not small in `L^{n/2}` 
 For a weak solution `w` of the Yamabe equation `aₙ Δ⁺w + Scal w = λ |w|^{pₙ-2} w`, with
 `pₙ = 2n/(n-2)`, the potential `V = (λ |w|^{pₙ-2} - Scal) / aₙ` lies in `L^{n/2}` exactly because
 `w ∈ L^{pₙ}`. So this is the integrability improvement that starts the regularity bootstrap of
-the Yamabe equation: once `w ∈ L^q` for some `q > pₙ`, the right side lies in `Lʳ` for some
-`r > n/2`, and linear elliptic theory applies.
+the Yamabe equation: once `w ∈ L^q` for some `q > pₙ`, the potential
+`(λ |w|^{pₙ-2} - Scal) / aₙ` lies in `Lʳ` for some `r > n/2`, and linear elliptic theory
+applies.
 
 ## The argument
 
@@ -444,9 +445,9 @@ private theorem memLp_toLp_mul_of_memLp (hn : 2 < Module.finrank ℝ E) {V : M �
   -- A level `L` above which the `L^{n/2}` norm of `V` is at most `δ = 1 / (2 c A)`.
   have hr : 0 < (Module.finrank ℝ E : ℝ) / 2 := half_pos (by linarith)
   have hδ0 : 0 < 1 / (2 * c * A) := by positivity
-  have hlim := hV.tendsto_integral_max_abs_sub_rpow (ENNReal.ofReal_ne_zero_iff.2 hr)
+  have hlim := hV.tendsto_integral_max_norm_sub_rpow (ENNReal.ofReal_ne_zero_iff.2 hr)
     ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hr.le] at hlim
+  simp only [ENNReal.toReal_ofReal hr.le, Real.norm_eq_abs] at hlim
   obtain ⟨L, hLδ, hL⟩ := ((hlim.eventually (ge_mem_nhds (Real.rpow_pos_of_pos hδ0 _))).and
     (eventually_ge_atTop 0)).exists
   have hVL : MemLp (fun x ↦ max (|V x| - L) 0) (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / 2)) ν :=

@@ -29,9 +29,9 @@ values above increasing real norm levels makes the integral of the `p`-th power 
 norm tend to zero. This supplies bounded approximations without requiring the underlying measure
 to be finite. For `p = 2` this says that the discarded second absolute moment
 `E[‖X‖²; R < ‖X‖]` tends to zero as the cutoff `R` tends to infinity
-(`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). For a real `f ∈ Lᵖ`, the part
-`(|f| - L)⁺` above a level `L` likewise has `p`-th power integral tending to zero
-(`MeasureTheory.MemLp.tendsto_integral_max_abs_sub_rpow`). The cut-off function is bounded by
+(`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). For `f ∈ Lᵖ`, the part
+`(‖f‖ - L)⁺` above a level `L` likewise has `p`-th power integral tending to zero
+(`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`). The cut-off function is bounded by
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
 function is (`Measurable.indicator_setOf_norm_le`).
 
@@ -178,28 +178,29 @@ theorem MemLp.tendsto_integral_norm_ite_sub_rpow
   · exact (Real.continuous_rpow_const ENNReal.toReal_nonneg).comp_aestronglyMeasurable
       ((hf.aestronglyMeasurable.ite_norm_le R).sub hf.aestronglyMeasurable).norm
 
-/-- **Small tails in `Lᵖ`.** For a real function `f ∈ Lᵖ` with finite positive `p`, the
-`p`-th power integral of the part `(|f| - L)⁺` of `|f|` above the level `L` tends to zero as
-`L → ∞`, on an arbitrary measure space. This is the `Lᵖ` analogue of
-`MeasureTheory.Integrable.tendsto_integral_max_abs_sub`. -/
-theorem MemLp.tendsto_integral_max_abs_sub_rpow {p : ℝ≥0∞} {f : Ω → ℝ} (hf : MemLp f p P)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) :
-    Filter.Tendsto (fun L : ℝ ↦ ∫ x, max (|f x| - L) 0 ^ p.toReal ∂P) Filter.atTop (nhds 0) := by
+/-- **Small tails in `Lᵖ`.** For `f ∈ Lᵖ` with finite positive `p`, the `p`-th power integral
+of the part `(‖f‖ - L)⁺` of `‖f‖` above the level `L` tends to zero as `L → ∞`, on an arbitrary
+measure space. This is the `Lᵖ` analogue of `MeasureTheory.Integrable.tendsto_integral_max_abs_sub`.
+-/
+theorem MemLp.tendsto_integral_max_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : Ω → E} (hf : MemLp f p P) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Filter.Tendsto (fun L : ℝ ↦ ∫ x, max (‖f x‖ - L) 0 ^ p.toReal ∂P) Filter.atTop (nhds 0) := by
   have hp_pos := ENNReal.toReal_pos hp0 hp
-  have hmeas (L : ℝ) : AEStronglyMeasurable (fun x ↦ max (|f x| - L) 0) P :=
-    ((continuous_abs.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
+  have hmeas (L : ℝ) : AEStronglyMeasurable (fun x ↦ max (‖f x‖ - L) 0) P :=
+    ((continuous_norm.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
       hf.aestronglyMeasurable
   simpa using tendsto_integral_filter_of_dominated_convergence
-    (F := fun (L : ℝ) x ↦ max (|f x| - L) 0 ^ p.toReal) (f := fun _ ↦ 0)
+    (F := fun (L : ℝ) x ↦ max (‖f x‖ - L) 0 ^ p.toReal) (f := fun _ ↦ 0)
     (fun x ↦ ‖f x‖ ^ p.toReal)
     (.of_forall fun L ↦ ((hmeas L).aemeasurable.pow_const _).aestronglyMeasurable)
     ((Filter.eventually_ge_atTop 0).mono fun L hL ↦ .of_forall fun x ↦ by
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right _ _) _), Real.norm_eq_abs]
-      exact Real.rpow_le_rpow (le_max_right _ _) (max_le (by linarith) (abs_nonneg _))
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right _ _) _)]
+      exact Real.rpow_le_rpow (le_max_right _ _) (max_le (by linarith) (norm_nonneg _))
         hp_pos.le)
-    (hf.integrable_norm_rpow hp0 hp)
+    (by simpa only [norm_norm] using (hf.of_le_eNorm (f := fun x ↦ ‖f x‖)
+      hf.aestronglyMeasurable.norm (.of_forall fun x ↦ by simp)).integrable_norm_rpow hp0 hp)
     (.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
-      filter_upwards [Filter.eventually_ge_atTop |f x|] with L hL
+      filter_upwards [Filter.eventually_ge_atTop ‖f x‖] with L hL
       rw [max_eq_right (by linarith), Real.zero_rpow hp_pos.ne'])
 
 /-- The discarded second moment tends to zero for a square-integrable variable. -/
