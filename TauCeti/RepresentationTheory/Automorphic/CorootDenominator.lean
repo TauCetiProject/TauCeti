@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Module.ZLattice.Prod.Splitting
 public import TauCeti.LinearAlgebra.Basis.Submodule
+public import TauCeti.LinearAlgebra.Complex.ImaginaryAxis
 public import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.Data.Finset.Equiv
 import TauCeti.LinearAlgebra.Basis.Block
@@ -336,6 +337,14 @@ def arthurImagFunctional (x : H) : E →ₗ[ℝ] ℂ :=
   simp [arthurImagFunctional, real_inner_comm x]
 
 end LinearIsometry
+
+/-- Pulling Arthur's imaginary parameter back along a subspace inclusion gives
+the imaginary restriction of the covector represented by `x`. -/
+theorem Submodule.subtypeₗᵢ_arthurImagFunctional {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (V : Submodule ℝ E) (x : E) :
+    V.subtypeₗᵢ.arthurImagFunctional x = V.imaginaryRestriction (innerSL ℝ x) := by
+  ext y
+  simp [real_inner_comm x]
 
 open Finset Module
 
