@@ -19,6 +19,8 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
   to the identity.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_pow`: `ofLinearEquiv` sends powers to powers.
+* `LinearMap.GeneralLinearGroup.congrLinearEquiv_toLinearEquiv`: transporting along the linear
+  equivalence underlying `h` is conjugation by `h`.
 * `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
   and its inverse undo each other on vectors.
 -/
@@ -28,6 +30,10 @@ public section
 namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- Applying the general linear group equivalence gives the underlying linear equivalence. -/
+theorem generalLinearEquiv_apply (g : GeneralLinearGroup R M) :
+    generalLinearEquiv R M g = g.toLinearEquiv := rfl
 
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
@@ -47,6 +53,15 @@ theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
   induction n with
   | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
   | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
+
+/-- Transporting an automorphism along the linear equivalence underlying `h` is conjugation by
+`h`. -/
+theorem congrLinearEquiv_toLinearEquiv (h g : GeneralLinearGroup R M) :
+    congrLinearEquiv h.toLinearEquiv g = h * g * h⁻¹ := by
+  refine Units.ext <| LinearMap.ext fun v ↦ ?_
+  have hinv : h.toLinearEquiv.symm v = ((h⁻¹ : GeneralLinearGroup R M) : Module.End R M) v := by
+    simp [← coe_toLinearEquiv, toLinearEquiv_inv]
+  simp [hinv]
 
 end LinearMap.GeneralLinearGroup
 

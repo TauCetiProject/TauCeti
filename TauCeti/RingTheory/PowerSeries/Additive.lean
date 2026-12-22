@@ -72,7 +72,7 @@ theorem subst_add_eq_iff_constantCoeff_eq_zero_and_choose_mul_coeff_eq_zero (f :
   · intro h
     have hc := congrArg (MvPowerSeries.coeff 0) h
     rw [coeff_subst_X_zero_add_X_one, hcoeff] at hc
-    simp only [Finsupp.coe_zero, Pi.zero_apply, zero_add, Nat.choose_zero_right,
+    simp only [FunLike.coe_zero, Pi.zero_apply, zero_add, Nat.choose_zero_right,
       Nat.cast_one, one_mul, ite_true] at hc
     refine ⟨?_, ?_⟩
     · simpa only [coeff_zero_eq_constantCoeff, add_eq_left] using hc.symm

@@ -78,6 +78,15 @@ theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.ca
     (fun h0 => by simp [(A.isGeneralizedCartan.zero_comm i j).mpr h0] at hij)]
   simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
 
+/-- Exchanging both the colours of `Q` and its two arguments leaves its evaluation unchanged, in
+any algebra, provided the two arguments commute. -/
+theorem orderedProdEval_Q_swap {u v : B} (h : Commute u v) (i j : I) :
+    orderedProdEval ![u, v] (P.Q j i) = orderedProdEval ![v, u] (P.Q i j) := by
+  rw [← P.rename_swap_Q i j, orderedProdEval_rename_of_pairwise_commute
+    (fun r s _ => by
+      fin_cases r <;> fin_cases s <;> first | exact Commute.refl _ | exact h | exact h.symm)]
+  exact congrArg (fun x => orderedProdEval x _) (funext fun s => by fin_cases s <;> rfl)
+
 end Parameters
 
 namespace QuiverHeckeAlgebra
@@ -274,6 +283,11 @@ theorem commute_e_orderedProdEval {m : ℕ} (i : Fin n → I) (σ : Fin m → Fi
     rw [map_add]
     exact hp.add_right hq
 
+/-- Sequence idempotents commute with polynomials in the dots. -/
+theorem commute_e_orderedProdEval_y (i : Fin n → I) (p : MvPolynomial (Fin n) k) :
+    Commute (e (P := P) i) (orderedProdEval y p) :=
+  commute_e_orderedProdEval i id p
+
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * e (P := P) i =
@@ -323,6 +337,18 @@ theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
 theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
     orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
   orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
+
+/-- Evaluating a renamed polynomial at the dots evaluates it at the renamed dots. -/
+theorem orderedProdEval_y_rename {m : ℕ} (σ : Fin m → Fin n) (p : MvPolynomial (Fin m) k) :
+    orderedProdEval (y (P := P)) (rename σ p) = orderedProdEval (y ∘ σ) p :=
+  orderedProdEval_rename_of_pairwise_commute (fun _ _ _ => commute_y _ _) σ p
+
+/-- A dot multiplies a dot monomial by the corresponding variable. -/
+theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
+    y (P := P) s * orderedProdEval y (monomial a (1 : k)) =
+      orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
+  rw [← orderedProdEval_X (R := k) (y (P := P)) s, ← orderedProdEval_y_mul, X,
+    monomial_mul_monomial, one_mul]
 
 /-- A crossing commutes with dots on the other strands. -/
 theorem commute_psi_y (r : Fin (n - 1)) (s : Fin n)
@@ -459,6 +485,36 @@ theorem psi_mul_self_mul_e_of_cartan_eq_zero (r : Fin (n - 1)) (i : Fin n → I)
     psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
   rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
 
+/-- The crossing and its unit-normalized reverse are equivalence witnesses for the
+idempotents of sequences differing by a swap of disconnected colours. -/
+theorem psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero (P : Parameters A k)
+    (r : Fin (n - 1)) (i : Fin n → I)
+    (ha : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    (psi (P := P) r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) *
+        ((↑(P.t _ _ (A.ne_of_cartan_eq_zero ha))⁻¹ : k) • (psi r * e i)) = e i := by
+  rw [mul_smul_comm, mul_assoc, e_mul_psi_mul_e, ← mul_assoc,
+    psi_mul_self_mul_e_of_cartan_eq_zero r i (A.ne_of_cartan_eq_zero ha) ha,
+    ← Algebra.smul_def, smul_smul]
+  simp
+
+/-- The reverse composite of the disconnected-colour crossing witnesses is the
+idempotent of the swapped sequence. -/
+theorem smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero (P : Parameters A k)
+    (r : Fin (n - 1)) (i : Fin n → I)
+    (ha : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    ((↑(P.t _ _ (A.ne_of_cartan_eq_zero ha))⁻¹ : k) • (psi (P := P) r * e i)) *
+        (psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) =
+      e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  let s := Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩
+  have hswap : (i ∘ s) ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ := by simp [s]
+  have hswap' : (i ∘ s) ⟨r + 1, by omega⟩ = i ⟨r, by omega⟩ := by simp [s]
+  have h := psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r (i ∘ s)
+    (by simpa only [hswap, hswap'] using (A.isGeneralizedCartan.zero_comm _ _).mp ha)
+  have hi : (i ∘ s) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ = i :=
+    funext fun a => by simp [s]
+  simpa only [hi, hswap, hswap', ← P.t_symm _ _ (A.ne_of_cartan_eq_zero ha) ha,
+    smul_mul_assoc, mul_smul_comm] using h
+
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
 theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
     (psi (P := P) s * psi (P := P) r * psi (P := P) s -
@@ -522,6 +578,11 @@ theorem e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
     simp only [List.map_cons, List.prod_cons]
     rw [← mul_assoc, e_mul_psi, mul_assoc, ih, ← mul_assoc, Equiv.Perm.coe_mul,
       Function.comp_assoc]
+
+/-- A product of crossings commutes with an element commuting with each of its letters. -/
+theorem commute_psi_prod {x : QuiverHeckeAlgebra P n} {ω : List (Fin (n - 1))}
+    (h : ∀ j ∈ ω, Commute x (psi j)) : Commute x (ω.map psi).prod :=
+  Commute.list_prod_right _ _ (List.forall_mem_map.mpr h)
 
 /-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
 theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
@@ -633,6 +694,28 @@ theorem diagonal_mul_psi_assoc (f : (Fin n → I) → k) (r : Fin (n - 1))
     diagonal f * (psi r * z) =
       psi r * (diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * z) := by
   rw [← mul_assoc, diagonal_mul_psi, mul_assoc]
+
+/-- Diagonal elements move past a product of crossings, with the colours permuted by the
+inverse of the corresponding product of adjacent transpositions. -/
+theorem diagonal_mul_psi_prod (f : (Fin n → I) → k) (ω : List (Fin (n - 1))) :
+    diagonal (P := P) f * (ω.map psi).prod =
+      (ω.map psi).prod *
+        diagonal (fun i => f (i ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+          Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod⁻¹)) := by
+  induction ω generalizing f with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [diagonal_mul_psi_assoc, ih, ← mul_assoc, mul_inv_rev, Equiv.swap_inv,
+      Equiv.Perm.coe_mul]
+    simp only [Function.comp_assoc]
+
+/-- The same-colour idempotent of a crossing is the diagonal element of the indicator of equal
+adjacent colours. -/
+theorem sameColorIdempotent_eq_diagonal (r : Fin (n - 1)) :
+    sameColorIdempotent P r =
+      diagonal fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0 := by
+  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
 
 theorem diagonal_mul_y_assoc (f : (Fin n → I) → k) (r : Fin n) (z : QuiverHeckeAlgebra P n) :
     diagonal f * (y r * z) = y r * (diagonal f * z) := by

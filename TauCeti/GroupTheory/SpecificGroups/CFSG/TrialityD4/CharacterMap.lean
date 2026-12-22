@@ -88,7 +88,7 @@ theorem isCharacterMap_frobenius :
   apply isCharacterMap_iff.mpr
   intro s
   rw [ValidLieTypeIndex.datumFrobenius_weightMap, ← Module.End.one_eq_id,
-    torusPointMap_nsmul, torusPointMap_one, MonoidHom.pow_apply, MonoidHom.id_apply]
+    torusPointMap_nsmul, torusPointMap_one, pow_apply, MonoidHom.id_apply]
   exact d.frobenius_weightTorus s
 
 /-- The independently defined Steinberg map of the tripled carrier has exactly the character

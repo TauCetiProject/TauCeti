@@ -20,7 +20,7 @@ infinite products without Noetherian or completeness assumptions.
 The forward construction lifts a simple root coordinatewise. For the converse, a
 polynomial in one factor is extended to a polynomial in the product which is `X`
 in every other factor. This polynomial need not be monic, so the converse uses
-`Polynomial.exists_isRoot_sub_mem`, the nonmonic form of Hensel's lemma.
+`HenselianRing.exists_isRoot`, the nonmonic form of Hensel's lemma.
 
 ## References
 
@@ -101,7 +101,8 @@ theorem henselianRing_of_pi [HenselianRing (∀ i, R i) (pi I)] (i : ι) :
     · simp [← eval_map_evalRingHom, ← derivative_map, hqj j hji]
   -- The assembled polynomial is not necessarily monic, but its root is simple in every
   -- factor. The nonmonic Hensel lemma therefore applies to the product pair.
-  obtain ⟨a, hroot, hmem⟩ := q.exists_isRoot_sub_mem heval (hderiv.map (Quotient.mk (pi I)))
+  obtain ⟨a, hroot, hmem⟩ := HenselianRing.exists_isRoot (f := q) heval
+    (hderiv.map (Quotient.mk (pi I)))
   refine ⟨a i, ?_, ?_⟩
   · have hr := congrFun hroot i
     rw [← eval_map_evalRingHom, hqi] at hr

@@ -31,7 +31,8 @@ nonnegative reals are invariant under translation and every one of their sets is
 the filter, the translate of another: the two conditions under which limit sets of flows and
 semiflows are invariant and carried onto themselves. Counting down from an integer in natural steps
 runs to the left end of `ℤ` (`TauCeti.map_sub_natCast_atTop_eq`), which turns limits at `-∞` of
-sequences indexed by `ℤ` into limits of sequences indexed by `ℕ`.
+sequences indexed by `ℤ` into limits of sequences indexed by `ℕ`; at `+∞` the same is done by
+counting up from an integer (`TauCeti.tendsto_natCast_add_atTop_iff`).
 -/
 
 public section
@@ -91,6 +92,13 @@ theorem map_sub_natCast_atTop_eq (n : ℤ) : map (fun i : ℕ ↦ n - i) atTop =
     ext i
     simp [neg_add_eq_sub]
   rw [h, ← map_map, ← map_map, Nat.map_cast_int_atTop, map_neg_atTop, map_add_atBot_eq]
+
+/-- A sequence `x` indexed by `ℤ` converges as `j → +∞` if and only if its values `x (n + k)` at
+the times `n + k`, `n : ℕ`, converge as `n → ∞`, to the same limit. -/
+theorem tendsto_natCast_add_atTop_iff {β : Type*} {x : ℤ → β} {l : Filter β} (k : ℤ) :
+    Tendsto (fun n : ℕ ↦ x (n + k)) atTop l ↔ Tendsto x atTop l := by
+  rw [← map_add_atTop_eq k, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
+  rfl
 
 /-- Translation by a nonnegative element fixes the filter `atTop` on the nonnegative elements of a
 linearly ordered additive group, such as the times `AddSubmonoid.nonneg ℝ` of a semiflow. -/

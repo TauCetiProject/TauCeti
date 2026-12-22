@@ -7,12 +7,20 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Sets.Opens
 
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 
 /-!
-# The Jacobian matrix of an inverse map on Euclidean space
+# The Jacobian matrix of a map on Euclidean space
+
+For self-maps of `EuclideanSpace ℝ (Fin n)`, `TauCeti.derivMatrix F t` is the matrix of
+`fderiv ℝ F t` in the standard basis. At points where `F` is differentiable, this is the matrix of
+partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. Elsewhere it is the zero matrix by the convention for `fderiv`.
 
 On `EuclideanSpace ℝ ι`, the derivative of a map at a point is the operator of its Jacobian matrix
 under `Matrix.toEuclideanCLM`. For a map `Φ` differentiable on an open set `U` and mapping it into
@@ -21,8 +29,16 @@ an open set `V`, with an inverse `Ψ` differentiable on `V`, the derivatives com
 of `Φ` at `y` is the Jacobian matrix of `Ψ` at `Φ y`. This is the form in which the inverse
 Jacobian enters coefficient formulas after a change of variables.
 
+## Main definitions
+
+* `TauCeti.derivMatrix F t`: the matrix of `fderiv ℝ F t` in the standard basis of `ℝⁿ`.
+
 ## Main results
 
+* `TauCeti.det_derivMatrix`: the determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`.
+* `TauCeti.fderiv_derivMatrix_symm`: symmetry of the mixed partials of `F`: the derivative of
+  `fun y => derivMatrix F y r j₁` in direction `j₂` equals that of
+  `fun y => derivMatrix F y r j₂` in direction `j₁`.
 * `TauCeti.toEuclideanCLM_inv_fderiv_of_invOn`: the operator of the inverse Jacobian matrix
   `DΦ(y)⁻¹` is `DΨ(Φ y)`.
 -/
@@ -30,6 +46,7 @@ Jacobian enters coefficient formulas after a change of variables.
 public section
 
 open Set TopologicalSpace
+open scoped Topology
 
 namespace TauCeti
 
@@ -48,5 +65,58 @@ theorem toEuclideanCLM_inv_fderiv_of_invOn {ι : Type*} [Fintype ι] [DecidableE
   rw [← map_mul, ContinuousLinearMap.mul_def,
     fderiv_comp_fderiv_eq_id_of_invOn hΦ hmaps hΨ hΦΨ hΨΦ hy, ← ContinuousLinearMap.one_def,
     map_one]
+
+section DerivMatrix
+
+variable {n : ℕ}
+
+/-- The matrix of `fderiv ℝ F t` in the standard basis. If `F` is differentiable at `t`, this
+is the matrix of first partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. Otherwise it is the zero matrix. -/
+noncomputable def derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (t : EuclideanSpace ℝ (Fin n)) : Fin n → Fin n → ℝ :=
+  Matrix.of.symm (LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (fderiv ℝ F t).toLinearMap)
+
+/-- `derivMatrix F t`, as a `Matrix`, is the matrix of `fderiv ℝ F t` in the standard basis. -/
+theorem of_derivMatrix_eq_toMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (t : EuclideanSpace ℝ (Fin n)) :
+    Matrix.of (derivMatrix F t) = LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+      (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (fderiv ℝ F t).toLinearMap := by
+  rw [derivMatrix, Equiv.apply_symm_apply]
+
+/-- Entry `(i, j)` is the `i`-th coordinate of `fderiv ℝ F t` applied to the `j`-th basis vector.
+If `F` is differentiable at `t`, this entry is the partial derivative `∂ⱼ Fᵢ(t)`. -/
+@[simp]
+theorem derivMatrix_apply (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (t : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
+    derivMatrix F t i j = fderiv ℝ F t (EuclideanSpace.single j 1) i := by
+  rw [← Matrix.of_apply (derivMatrix F t), of_derivMatrix_eq_toMatrix, LinearMap.toMatrix_apply]
+  simp
+
+/-- Mixed partial derivatives of `u` commute at any point `x` where `u` is differentiable in a
+neighborhood and `fderiv ℝ u` is differentiable at `x`. -/
+theorem fderiv_derivMatrix_symm
+    {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {x : EuclideanSpace ℝ (Fin n)} (hu : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y)
+    (hdu : DifferentiableAt ℝ (fderiv ℝ u) x) (r j₁ j₂ : Fin n) :
+    fderiv ℝ (fun y => derivMatrix u y r j₁) x (EuclideanSpace.single j₂ 1) =
+      fderiv ℝ (fun y => derivMatrix u y r j₂) x (EuclideanSpace.single j₁ 1) := by
+  simp_rw [derivMatrix_apply]
+  rw [(hdu.clm_apply (differentiableAt_const _)).fderiv_piLp_apply,
+    (hdu.clm_apply (differentiableAt_const _)).fderiv_piLp_apply,
+    fderiv_clm_apply_const_apply hdu, fderiv_clm_apply_const_apply hdu]
+  exact congrArg (· r) <| second_derivative_symmetric_of_eventually
+    (hu.mono fun _ hy => hy.hasFDerivAt) hdu.hasFDerivAt
+    (EuclideanSpace.single j₂ 1) (EuclideanSpace.single j₁ 1)
+
+/-- The determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`. At differentiable points
+this is the determinant of the matrix of partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. -/
+@[simp]
+theorem det_derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+    (t : EuclideanSpace ℝ (Fin n)) :
+    (Matrix.of (derivMatrix F t)).det = (fderiv ℝ F t).det := by
+  rw [of_derivMatrix_eq_toMatrix, LinearMap.det_toMatrix]
+
+end DerivMatrix
 
 end TauCeti

@@ -59,7 +59,8 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.quasiIso_desc`: in a homotopy K-sheaf, the map to `F(K)`
   from any colimit over the compact neighbourhoods of `K` is a quasi-isomorphism.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.of_iso`: a K-presheaf isomorphic to a homotopy K-sheaf is a
-  homotopy K-sheaf.
+  homotopy K-sheaf; its colimit axiom alone passes along isomorphisms by
+  `TopCat.KPresheaf.exists_isColimit_quasiIso_desc_of_iso`.
 * `TopCat.KPresheaf.isPullback_homologyMap`: where `mayerVietorisDesc` is a quasi-isomorphism,
   the cohomology squares are pullbacks in the degree above a degree where `F(K₂ ∩ K₃)` has no
   cohomology.
@@ -71,7 +72,8 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`: vanishing of cohomology below a
   degree on compact sets is local.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_homology`: the colimit axiom passes to
-  cohomology.
+  cohomology, and conversely
+  (`TopCat.KPresheaf.exists_isColimit_quasiIso_desc_of_nonempty_isColimit_homology`).
 * `TopCat.KPresheaf.IsHomotopyKSheaf.isKSheaf_homology`: the cohomology of a homotopy K-sheaf in
   the degree above a degree where it vanishes is a K-sheaf.
 
@@ -228,6 +230,28 @@ theorem quasiIso_mayerVietorisDesc_of_iso {F G : KPresheaf (CochainComplex C ℤ
         (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
       (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
 
+omit [T2Space X] in
+/-- The colimit axiom passes along isomorphisms: if the map to `F(K)` from a colimit over the
+compact neighbourhoods of `K` is a quasi-isomorphism, so is the map to `G(K)` for a K-presheaf
+`G` isomorphic to `F`. -/
+theorem exists_isColimit_quasiIso_desc_of_iso {F G : KPresheaf (CochainComplex C ℤ) X}
+    (e : F ≅ G) (K : Compacts X)
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
+      QuasiIso (hc.desc (G.coconeOfCompacts K)) := by
+  obtain ⟨c, hc, _⟩ := hF
+  -- transport the colimit cocone of `F` along `e`
+  let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
+  let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
+  refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
+  have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
+    hc'.hom_ext fun L ↦ by
+      rw [IsColimit.fac, ← cancel_epi (α.hom.app L)]
+      simp [α]
+  rw [this]
+  infer_instance
+
 /-- A K-presheaf isomorphic to a homotopy K-sheaf is a homotopy K-sheaf. -/
 theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
     (hF : F.IsHomotopyKSheaf) : G.IsHomotopyKSheaf where
@@ -235,18 +259,8 @@ theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : 
   quasiIso_mayerVietorisDesc h :=
     have := hF.quasiIso_mayerVietorisDesc h
     quasiIso_mayerVietorisDesc_of_iso e h
-  exists_isColimit_quasiIso_desc K := by
-    obtain ⟨c, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
-    -- transport the colimit cocone of `F` along `e`
-    let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
-    let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
-    refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
-    have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
-      hc'.hom_ext fun L ↦ by
-        rw [IsColimit.fac, ← cancel_epi (α.hom.app L)]
-        simp [α]
-    rw [this]
-    infer_instance
+  exists_isColimit_quasiIso_desc K :=
+    exists_isColimit_quasiIso_desc_of_iso e K (hF.exists_isColimit_quasiIso_desc K)
 
 /-- If the map `mappingCone φ ⟶ F(K₁)` of a bicartesian square is a quasi-isomorphism and `F(K₁)`
 has vanishing cohomology in degree `i`, then the square of cohomology groups in degree `i + 1` is
@@ -390,6 +404,31 @@ theorem nonempty_isColimit_coconeOfCompacts_homology (K : Compacts X)
       (Cocone.ext (c' := (homologyFunctor C (ComplexShape.up ℤ) n).mapCocone
         (F.coconeOfCompacts K)) e (fun L ↦
           (homologyMap_comp _ _ n).symm.trans (congrArg (homologyMap · n) (hc.fac _ _))))⟩
+
+/-- If in every degree `n` the cohomology `H^n(F(K))` is the colimit of the cohomology of the
+`F(K')` over the compact neighbourhoods `K'` of `K`, then the map to `F(K)` from a colimit of the
+`F(K')` is a quasi-isomorphism, since cohomology commutes with filtered colimits. This is the
+converse of `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_homology`. -/
+theorem exists_isColimit_quasiIso_desc_of_nonempty_isColimit_homology (K : Compacts X)
+    (h : ∀ n : ℤ, Nonempty (IsColimit
+      (coconeOfCompacts (F ⋙ homologyFunctor C (ComplexShape.up ℤ) n) K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+      QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
+  -- the compact neighbourhoods of `K` form a nonempty cofiltered family
+  have : Nonempty K.compactNhds :=
+    let ⟨L, hL, hKL⟩ := exists_compact_superset K.isCompact
+    ⟨⟨⟨L, hL⟩, fun x ↦ mem_interior_iff_mem_nhds.1 (hKL x.property)⟩⟩
+  let hc := colimit.isColimit ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)
+  refine ⟨_, hc, ⟨fun n ↦ ?_⟩⟩
+  -- on cohomology, the map is the comparison map of the colimit axiom for `H^n ∘ F`
+  let hcn := isColimitOfPreserves (homologyFunctor C (ComplexShape.up ℤ) n) hc
+  have hdesc : homologyMap (hc.desc (F.coconeOfCompacts K)) n =
+      hcn.desc ((homologyFunctor C (ComplexShape.up ℤ) n).mapCocone (F.coconeOfCompacts K)) :=
+    hcn.hom_ext fun L ↦ by
+      rw [hcn.fac]
+      exact (homologyMap_comp _ _ n).symm.trans (congrArg (homologyMap · n) (hc.fac _ L))
+  rw [quasiIsoAt_iff_isIso_homologyMap, hdesc]
+  exact hcn.nonempty_isColimit_iff_isIso_desc.1 (h n)
 
 /-- **Pardon, Lemma A.2.12.** If `F` is a homotopy K-sheaf whose cohomology vanishes in degree
 `i` on every compact set, then its cohomology in degree `i + 1`, `K ↦ H^(i + 1)(F(K))`, is a

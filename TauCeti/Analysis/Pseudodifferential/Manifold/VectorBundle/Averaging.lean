@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Diffeomorph
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic

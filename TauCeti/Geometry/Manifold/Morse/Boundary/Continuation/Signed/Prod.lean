@@ -318,26 +318,15 @@ theorem morseChainProdEquiv_comp_signedContinuationMap :
       TensorProduct.map (hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R)
           (hY₀.signedContinuationMap hY₁ 𝔬₀' 𝔬₁' Ψ hg₁ R) ∘ₗ
         (morseChainProdEquiv f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable).toLinearMap := by
-  -- Compare both sides on the basis vectors, coefficient by coefficient after returning to the
-  -- chains of the separated sum.
-  refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
-  obtain ⟨⟨p₁, p₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable
-    hY₀.mdifferentiable).symm.surjective P
-  refine (morseChainProdEquiv f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable).symm.injective
-    (Finsupp.ext fun Q ↦ ?_)
-  obtain ⟨⟨q₁, q₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable
-    hY₁.mdifferentiable).symm.surjective Q
+  -- The coefficients of the continuation map of the product split as products.
+  rw [morseChainProdEquiv_def, morseChainProdEquiv_def]
+  refine domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map _ _ _ _ _ fun p₁ q₁ p₂ q₂ ↦ ?_
   -- As for the coefficients, the continuation map of the product is evaluated through `Eq.trans`
   -- rather than `rw`.
-  refine (congrArg (fun c ↦ c
-      ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
-        (q₁, q₂)))
-    ((morseChainProdEquiv f₁ g₁ R _ _).symm_apply_apply _)).trans <|
-    (signedContinuationMap_single_apply (hX₀.prod hY₀) (hX₁.prod hY₁) _ _ _
-      (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
-  rw [one_mul, signedContinuationCoeff_prod hX₀ hX₁ hY₀ hY₁ 𝔬₀ 𝔬₁ 𝔬₀' 𝔬₁' Φ Ψ hf₀ hg₀]
-  simp [morseChainProdEquiv_def, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one,
-    finsuppTensorFinsupp'_apply_apply]
+  refine (signedContinuationMap_single_apply (hX₀.prod hY₀) (hX₁.prod hY₁) _ _ _
+    (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
+  rw [signedContinuationMap_single_apply, signedContinuationMap_single_apply, one_mul, one_mul,
+    one_mul, signedContinuationCoeff_prod hX₀ hX₁ hY₀ hY₁ 𝔬₀ 𝔬₁ 𝔬₀' 𝔬₁' Φ Ψ hf₀ hg₀, Int.cast_mul]
 
 include hf₀ hg₀ in
 /-- **The continuation map along a product of diffeomorphisms on a cross product of chains.** For

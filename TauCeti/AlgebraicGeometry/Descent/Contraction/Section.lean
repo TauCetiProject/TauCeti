@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
@@ -44,11 +45,8 @@ theorem eq_toUnit_comp_of_factorsThrough
     intro s
     rw [← Scheme.Hom.comp_apply, hx₀]
     rfl
-  have hBasis : TopologicalSpace.Opens.IsBasis (Set.range ((↑) : S.affineOpens → S.Opens)) := by
-    rw [Subtype.range_coe_subtype]
-    exact S.isBasis_affineOpens
   obtain ⟨k, hk, -⟩ := X.hom.existsUnique_comp_eq_of_isQuotientMap hq
-    (X.hom.isIso_app_of_isBasis hBasis hX) φ.left hφ
+    (X.hom.isIso_app_of_isBasis S.isBasis_range_affineOpens hX) φ.left hφ
   have hk₀ : x₀.left ≫ φ.left = k := by
     rw [← hk, ← Category.assoc, hx₀]
     exact Category.id_comp k

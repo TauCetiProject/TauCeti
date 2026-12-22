@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Closure
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.DegreeSum
+import TauCeti.Combinatorics.SimpleGraph.Join
 
 /-!
 # The Bondy–Chvátal closure and the theorems of Ore and Dirac
@@ -254,16 +255,15 @@ theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
     have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hn
     exact ⟨v, v, .nil, Walk.IsHamiltonian.of_subsingleton⟩
   -- Adjoin a universal vertex as in Diestel, *Graph Theory*, Corollary 10.2.2.
-  let H := G.map (Function.Embedding.inl : V ↪ V ⊕ Unit) ⊔ completeBipartiteGraph V Unit
+  let H := G.join (⊥ : SimpleGraph Unit)
   let : DecidableRel H.Adj := Classical.decRel _
-  have hadj (u v : V) : H.Adj (.inl u) (.inl v) ↔ G.Adj u v := by
-    simp [H, completeBipartiteGraph_adj]
+  have hadj (u v : V) : H.Adj (.inl u) (.inl v) ↔ G.Adj u v := join_adj_inl_inl
   have hdeg (v : V) : H.degree (.inl v) = G.degree v + 1 := by
     have hneighbors : H.neighborFinset (.inl v) =
         insert (.inr ()) ((G.neighborFinset v).map Function.Embedding.inl) := by
       ext (w | ⟨⟩)
       · simp [hadj, Finset.mem_map]
-      · simp [H, completeBipartiteGraph_adj]
+      · simp [H]
     simp [← card_neighborFinset_eq_degree, hneighbors, Finset.mem_map]
   have hH : H.IsHamiltonian := by
     refine isHamiltonian_of_ore (by simp; omega) ?_
@@ -272,7 +272,7 @@ theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
         h u v (fun he ↦ huv (congrArg Sum.inl he)) (hna ∘ (hadj u v).2)
       simp only [Fintype.card_sum, Fintype.card_unit, hdeg]
       omega
-    all_goals simp [H, completeBipartiteGraph_adj] at huv hna
+    all_goals simp [H] at huv hna
   let f : G ↪g H := ⟨Function.Embedding.inl, hadj _ _⟩
   have hrange : Set.range (Sum.inl : V → V ⊕ Unit) = {Sum.inr ()}ᶜ := by
     ext (w | ⟨⟩) <;> simp
