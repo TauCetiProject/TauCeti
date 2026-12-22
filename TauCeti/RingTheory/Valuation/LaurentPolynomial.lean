@@ -8,18 +8,17 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.Valuation.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.Algebra.Polynomial.Laurent.Inversion
 
 /-!
 # Valuations at infinity and Laurent polynomials
 
-Let `w` be a valuation of a nontrivial ring over `R[T;T⁻¹]` for which the Laurent polynomials of
-value at most `1` are those with no positive exponents, as for the valuation at infinity of `R(T)`.
-Then:
+Let `w` be a valuation of an `R[T;T⁻¹]`-algebra `K` for which the Laurent polynomials of value at
+most `1` have no positive exponents, as for the valuation at infinity of `R(T)`. Then:
 
-* the positive powers of `T` have value greater than `1`
+* if `K` is nontrivial, the positive powers of `T` have value greater than `1`
   (`TauCeti.one_lt_valuation_algebraMap_T`);
-* the Laurent polynomials with only negative exponents have value less than `1`
+* if `K` is nontrivial and every Laurent polynomial with no positive exponents has value at most
+  `1`, those with only negative exponents have value less than `1`
   (`TauCeti.valuation_algebraMap_lt_one_of_coeff_eq_zero`);
 * a Laurent polynomial of value at most `1` that is fixed by `T ↦ T⁻¹` is a constant
   (`TauCeti.eq_C_of_invert_eq_self_of_valuation_le_one`).
@@ -40,25 +39,23 @@ open LaurentPolynomial
 
 namespace TauCeti
 
-variable {R K Γ₀ : Type*} [CommRing R] [CommRing K] [Nontrivial K] [Algebra R[T;T⁻¹] K]
+variable {R K Γ₀ : Type*} [CommSemiring R] [Ring K] [Algebra R[T;T⁻¹] K]
   [LinearOrderedCommMonoidWithZero Γ₀] {w : Valuation K Γ₀}
-  (hw : ∀ p : R[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0)
 
-include hw
-
-/-- If the Laurent polynomials of value at most `1` are those with no positive exponents, then the
-positive powers of `T` have value greater than `1`. -/
-theorem one_lt_valuation_algebraMap_T {n : ℤ} (hn : 0 < n) :
-    1 < w (algebraMap R[T;T⁻¹] K (T n)) := by
+/-- If `K` is nontrivial and the Laurent polynomials of value at most `1` have no positive
+exponents, then the positive powers of `T` have value greater than `1`. -/
+theorem one_lt_valuation_algebraMap_T [Nontrivial K]
+    (hw : ∀ p : R[T;T⁻¹], w (algebraMap _ K p) ≤ 1 → ∀ n, 0 < n → p.coeff n = 0) {n : ℤ}
+    (hn : 0 < n) : 1 < w (algebraMap R[T;T⁻¹] K (T n)) := by
   have := (algebraMap R[T;T⁻¹] K).domain_nontrivial
   have := (C : R →+* R[T;T⁻¹]).domain_nontrivial
-  rw [← not_le, hw]
-  intro h
-  simpa [T_apply] using h n hn
+  refine not_le.1 fun h ↦ ?_
+  simpa [T_apply] using hw _ h n hn
 
-/-- If the Laurent polynomials of value at most `1` are those with no positive exponents, then those
-with only negative exponents have value less than `1`. -/
-theorem valuation_algebraMap_lt_one_of_coeff_eq_zero {p : R[T;T⁻¹]}
+/-- If `K` is nontrivial and the Laurent polynomials of value at most `1` are those with no positive
+exponents, then those with only negative exponents have value less than `1`. -/
+theorem valuation_algebraMap_lt_one_of_coeff_eq_zero [Nontrivial K]
+    (hw : ∀ p : R[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0) {p : R[T;T⁻¹]}
     (hp : ∀ n, 0 ≤ n → p.coeff n = 0) : w (algebraMap _ K p) < 1 := by
   -- `T p` has no positive exponents, and `T` has value greater than `1`.
   have h : w (algebraMap _ K (T 1 * p)) ≤ 1 := (hw _).2 fun n hn ↦ by
@@ -66,13 +63,14 @@ theorem valuation_algebraMap_lt_one_of_coeff_eq_zero {p : R[T;T⁻¹]}
     exact hp _ (by omega)
   rw [map_mul, map_mul] at h
   by_contra! h1
-  exact h.not_gt ((one_lt_valuation_algebraMap_T hw one_pos).trans_le (le_mul_of_one_le_right' h1))
+  exact h.not_gt ((one_lt_valuation_algebraMap_T (fun p ↦ (hw p).1) one_pos).trans_le
+    (le_mul_of_one_le_right' h1))
 
-omit [Nontrivial K] in
-/-- If the Laurent polynomials of value at most `1` are those with no positive exponents, then such
-a Laurent polynomial that is fixed by `T ↦ T⁻¹` is a constant. -/
-theorem eq_C_of_invert_eq_self_of_valuation_le_one {p : R[T;T⁻¹]} (hp : invert p = p)
-    (h : w (algebraMap _ K p) ≤ 1) : p = C (p.coeff 0) :=
-  eq_C_of_invert_eq_self_of_coeff_eq_zero hp ((hw p).1 h)
+/-- If the Laurent polynomials of value at most `1` have no positive exponents, then such a Laurent
+polynomial that is fixed by `T ↦ T⁻¹` is a constant. -/
+theorem eq_C_of_invert_eq_self_of_valuation_le_one
+    (hw : ∀ p : R[T;T⁻¹], w (algebraMap _ K p) ≤ 1 → ∀ n, 0 < n → p.coeff n = 0) {p : R[T;T⁻¹]}
+    (hp : invert p = p) (h : w (algebraMap _ K p) ≤ 1) : p = C (p.coeff 0) :=
+  eq_C_of_invert_eq_self_of_coeff_eq_zero hp (hw p h)
 
 end TauCeti
