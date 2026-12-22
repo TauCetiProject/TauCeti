@@ -122,8 +122,7 @@ theorem mem_compactlySupportedSections_modelFiber_iff {F' : Type*} [NormedAddCom
     [VectorBundle ℝ F' E]
     (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) {X : ∀ x, E x} :
     X ∈ compactlySupportedSections F' E ↔ X ∈ compactlySupportedSections F E := by
-  rw [mem_compactlySupportedSections_iff, mem_compactlySupportedSections_iff, hi.continuous_iff]
-  rfl
+  simp only [mem_compactlySupportedSections_iff, hi.continuous_iff, Function.comp_def]
 
 end Sections
 

@@ -47,8 +47,8 @@ theorem aestronglyMeasurableSection_modelFiber_iff [MeasurableSpace B] {μ : Mea
   have hcoord (t : Trivialization F (π F E)) [t.IsLinear ℝ] (x : B) :
       (t.transModelFiber L.toHomeomorph hi).continuousLinearMapAt ℝ x (s x) =
         L (t.continuousLinearMapAt ℝ x (s x)) := by
-    rw [t.continuousLinearMapAt_transModelFiber L hi]
-    rfl
+    rw [t.continuousLinearMapAt_transModelFiber L hi, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe]
   constructor
   · refine fun h ↦ .mk fun t ht ↦ ?_
     have : MemTrivializationAtlas (t.transModelFiber L.toHomeomorph hi) :=
