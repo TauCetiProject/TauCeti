@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Coxeter.Length
+public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
@@ -52,10 +51,6 @@ on `Y` follows by the perfect pairing.
 * `TauCeti.CartanDatum.coreflection_mul_coreflection_pow_coxeterMatrix`,
   `TauCeti.CartanDatum.reflection_mul_reflection_pow_coxeterMatrix`: the Coxeter relations.
 * `TauCeti.CartanDatum.isLiftable_coreflection`: the braid relations of length `mᵢⱼ` on `Y`.
-* `TauCeti.CartanDatum.weightCoxeterHom_root_mem_span`,
-  `TauCeti.CartanDatum.neg_weightCoxeterHom_root_mem_span`: the sign criterion, that `w αᵢ` or
-  `-w αᵢ` is a natural combination of the simple roots according as `i` is not or is a right
-  descent of `w`.
 * `TauCeti.CartanDatum.weightCoxeterHom_injective`,
   `TauCeti.CartanDatum.coweightCoxeterHom_injective`: both actions are faithful.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
@@ -179,32 +174,6 @@ private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Fiel
     exact ⟨c₂, by rw [map_mul, mul_apply_eq_comp, hX₁, hX₂],
       by rw [map_mul, mul_apply_eq_comp, hR₁, hR₂]⟩
 
-/-- **The sign criterion, positive case.** If `i` is not a right descent of `w`, then `w αᵢ` is a
-natural combination of the simple roots. -/
-theorem weightCoxeterHom_root_mem_span {w : D.coxeterMatrix.Group} {i : ι}
-    (h : ¬D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i) :
-    D.weightCoxeterHom w (D.root i) ∈ Submodule.span ℕ (Set.range D.root) := by
-  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
-  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single i 1)
-  have hpos := R.coxeterHom_apply_root_mem_posRootCone
-    (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
-    (fun _ _ ↦ D.cartan_nonpos) h
-  simp only [Finsupp.linearCombination_single, one_smul] at hX hR
-  rw [hR, R.posRootCone_def] at hpos
-  obtain ⟨n, hn⟩ := Finsupp.exists_linearCombination_mapRange_algebraMap_eq (A := ℤ) hpos
-  rw [hX, ← R.root_linearIndependent.restrict_scalars' ℤ hn,
-    Finsupp.linearCombination_mapRange_algebraMap, ← Finsupp.range_linearCombination]
-  exact LinearMap.mem_range_self (Finsupp.linearCombination ℕ D.root) n
-
-/-- **The sign criterion, negative case.** If `i` is a right descent of `w`, then `-w αᵢ` is a
-natural combination of the simple roots. -/
-theorem neg_weightCoxeterHom_root_mem_span {w : D.coxeterMatrix.Group} {i : ι}
-    (h : D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i) :
-    -D.weightCoxeterHom w (D.root i) ∈ Submodule.span ℕ (Set.range D.root) := by
-  rw [CoxeterSystem.isRightDescent_iff_not_isRightDescent_mul,
-    CoxeterMatrix.toCoxeterSystem_simple] at h
-  simpa using D.weightCoxeterHom_root_mem_span h
-
 /-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter
 group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `X` is `1`. -/
 theorem weightCoxeterHom_injective : Function.Injective D.weightCoxeterHom := by
@@ -307,15 +276,6 @@ theorem weightAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGr
 /-- The Weyl group acts faithfully on the weight lattice. -/
 theorem weightAction_injective : Function.Injective D.weightAction :=
   D.weightCoxeterHom_injective.comp D.weylCoxeterEquiv.symm.injective
-
-/-- **Real roots are positive or negative**: for `w` in the Weyl group, `w αᵢ` or `-w αᵢ` is a
-natural combination of the simple roots. -/
-theorem weightAction_root_mem_span_or_neg_mem_span (w : D.weylGroup) (i : ι) :
-    D.weightAction w (D.root i) ∈ Submodule.span ℕ (Set.range D.root) ∨
-      -D.weightAction w (D.root i) ∈ Submodule.span ℕ (Set.range D.root) := by
-  obtain ⟨u, rfl⟩ := D.weylCoxeterEquiv.surjective w
-  rw [weightAction_weylCoxeterEquiv]
-  exact (em _).symm.imp D.weightCoxeterHom_root_mem_span D.neg_weightCoxeterHom_root_mem_span
 
 /-- The actions of the Weyl group on `X` and on `Y` preserve the pairing. -/
 @[simp]

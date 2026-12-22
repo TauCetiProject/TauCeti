@@ -20,8 +20,8 @@ Suppose moreover that every weight of the crystal lies in `λ - Q₊`, where `Q�
 combinations of the simple roots. Then an element `x` whose weight lies in the Weyl orbit of `λ` is
 at an end of each of its strings: `εᵢ x = 0` or `φᵢ x = 0` for every `i`. Indeed, if both were
 positive and `wt x = w λ`, then `w λ + αᵢ` and `w λ - αᵢ` would be weights, hence so would be
-`λ + w⁻¹αᵢ` and `λ - w⁻¹αᵢ`. One of `w⁻¹αᵢ` and `-w⁻¹αᵢ` is in `Q₊`, so one of these two weights is
-not in `λ - Q₊`.
+`λ + w⁻¹αᵢ` and `λ - w⁻¹αᵢ`. Then `-w⁻¹αᵢ` and `w⁻¹αᵢ` would both be in `Q₊`, which is impossible
+since the simple roots are linearly independent.
 
 The converse fails: in the crystal of type `A₂` with highest weight `2ω₁ + ω₂` and highest weight
 element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings, but its weight
