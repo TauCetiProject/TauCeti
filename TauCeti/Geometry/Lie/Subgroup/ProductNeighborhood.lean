@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FiniteDimensional
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import TauCeti.Analysis.Normed.Algebra.BCH.Local
 import TauCeti.Geometry.Lie.Subgroup.LogProduct
 

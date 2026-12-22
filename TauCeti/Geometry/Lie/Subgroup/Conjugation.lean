@@ -21,8 +21,7 @@ import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
 
 The normalizer acts by Lie algebra automorphisms. If a subgroup fixes the vectors
 of one submodule modulo another, its Lie algebra acts trivially on the same vectors
-modulo that submodule. For a closed subgroup this condition characterizes the Lie
-algebra of the kernel.
+modulo that submodule. This condition characterizes the Lie algebra of the kernel.
 
 For a closed subgroup, `Subgroup.conj_sub_mem_of_commutator_mem` gives the converse
 on the identity component. If the Lie algebra commutes with an element modulo an
@@ -32,8 +31,8 @@ modulo the submodule.
 Suppose that every commutator of an element of `H` with `s` belongs to `N`.
 For a real eigenvector of conjugation by `s` with eigenvalue other than one,
 `Subgroup.mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul` transfers its
-exponential line from `H` to `N`. For closed `H` this gives the corresponding inclusion
-of Lie algebra vectors.
+exponential line from `H` to `N`. This gives the corresponding inclusion of Lie algebra
+vectors.
 
 ## References
 

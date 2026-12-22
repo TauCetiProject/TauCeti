@@ -90,7 +90,9 @@ is not made here.
   `Subgroup.isClosed_dynamicUnipotent`: closedness, the last two for symmetric `X`.
 * `Subgroup.dynamicParabolic_inf_map_inverseTranspose`: for symmetric `X` and `θ`-stable `G`, the
   parabolic subgroup meets its `θ`-image in the Levi subgroup.
-* `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`.
+* `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`, for
+  `G` normalized by every `exp (t • X)`, as `GL m ℝ` is
+  (`Subgroup.exists_mem_top_eq_exp_mul_mul_exp`).
 * `Subgroup.exists_continuous_dynamicLevi_factor`: the factor `l` depends continuously on `l * u`.
 
 ## References
@@ -798,6 +800,15 @@ theorem dynamicParabolic_inf_map_inverseTranspose
     have hc := hg.2.units_inv_left
     rw [GeneralLinearGroup.coe_inverseTranspose, commute_iff_eq, ← hX.eq, ← transpose_mul,
       ← transpose_mul, hc.eq]
+
+/-- `GL m ℝ` is normalized by every `exp (t • X)`: the hypothesis on `G` of
+`Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent` and
+`Subgroup.exists_continuous_dynamicLevi_factor` holds for `G = ⊤`. -/
+theorem exists_mem_top_eq_exp_mul_mul_exp (X : Matrix m m ℝ) :
+    ∀ t : ℝ, ∀ g ∈ (⊤ : Subgroup (GL m ℝ)), ∃ h ∈ (⊤ : Subgroup (GL m ℝ)),
+      (h : Matrix m m ℝ) = exp ((-t) • X) * g * exp (t • X) := fun t g _ ↦
+  ⟨(isUnit_exp ((-t) • X)).unit * g * (isUnit_exp (t • X)).unit, mem_top _, by
+    simp only [Units.val_mul, IsUnit.unit_spec]⟩
 
 /-- **The Levi decomposition of the dynamic parabolic subgroup.** Let `X` be symmetric and let
 `G` be closed and normalized by every `exp (t • X)`. Then every element of the dynamic parabolic

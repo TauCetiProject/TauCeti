@@ -189,19 +189,16 @@ theorem commute_boost_iff {X : 𝕄} :
 /-- **The line spanned by `Y` is a maximal abelian subspace** of the symmetric part of the Lie
 algebra of `SO₀(n, 1)`. -/
 theorem isMaximalAbelianSymmetric_span_boost :
-    (restrictedLorentzGroup ι).IsMaximalAbelianSymmetric (Submodule.span ℝ {boost ι}) where
-  isSymm H hH := by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
+    (restrictedLorentzGroup ι).IsMaximalAbelianSymmetric (Submodule.span ℝ {boost ι}) := by
+  refine .mk (fun H hH ↦ ?_) (fun H hH ↦ ?_) (fun H hH H' hH' ↦ ?_) fun Z hZ hs hc ↦ ?_
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
     exact (isSymm_diagonal _).smul c
-  mem_linearLieAlgebra H hH := by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
     exact Subgroup.smul_mem_linearLieAlgebra c boost_mem_linearLieAlgebra
-  commute H hH H' hH' := by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hH
     obtain ⟨c', rfl⟩ := Submodule.mem_span_singleton.1 hH'
     exact ((Commute.refl _).smul_left c).smul_right c'
-  mem_of_forall_commute Z hZ hs hc := by
-    obtain ⟨A, a, b, rfl⟩ := commute_boost_iff.1 (hc _ (Submodule.mem_span_singleton_self _))
+  · obtain ⟨A, a, b, rfl⟩ := commute_boost_iff.1 (hc _ (Submodule.mem_span_singleton_self _))
     have h := transpose_mul_lorentzForm_add_lorentzForm_mul_eq_zero hZ
     rw [hs, lorentzForm, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add,
       ← fromBlocks_zero, fromBlocks_inj] at h

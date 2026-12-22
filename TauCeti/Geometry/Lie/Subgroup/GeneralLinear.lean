@@ -17,14 +17,14 @@ import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
 # The linear Lie algebra of a matrix subgroup
 
 For a subgroup `G` of `GL(n, ℝ)`, `Subgroup.linearLieAlgebra G` is the set of matrices whose
-whole exponential line stays in `G`. For closed `G` the coordinate equivalence
+whole exponential line stays in `G`. The coordinate equivalence
 `TauCeti.Lie.unitsLieAlgebraLieEquiv` identifies this set with the abstract subgroup Lie algebra.
 The identification shows that the set is closed under addition and matrix commutators.
 
 Inverse-transpose stability of `G` implies transpose stability of its linear Lie algebra, without
-a closedness hypothesis. For closed `G` the same holds for the bundled Lie subalgebra
+a closedness hypothesis. The same holds for the bundled Lie subalgebra
 `Subgroup.linearLieSubalgebra G`, and then `X ↦ -Xᵀ` is a reductive Cartan involution of it
-(`LieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose`): the Lie algebra of a closed
+(`LieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose`): the Lie algebra of a
 subgroup of `GL(n, ℝ)` stable under transposition is reductive
 (`Subgroup.hasCentralRadical_linearLieSubalgebra`).
 

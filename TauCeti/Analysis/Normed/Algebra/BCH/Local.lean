@@ -103,9 +103,7 @@ theorem hasStrictFDerivAt_localBCH_representative [NormedAlgebra ℚ A] :
   have h1 := key (.inl 𝕂 A A) (by simp)
   have h2 := key (.inr 𝕂 A A) (by simp)
   refine ContinuousLinearMap.ext fun p ↦ ?_
-  have h3 : p = ContinuousLinearMap.inl 𝕂 A A p.1 + ContinuousLinearMap.inr 𝕂 A A p.2 := by simp
-  conv_rhs => rw [h3, map_add, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
-    h1, h2]
+  rw [← (fderiv 𝕂 f (0, 0)).comp_inl_add_comp_inr p, h1, h2]
   simp
 
 end Analytic

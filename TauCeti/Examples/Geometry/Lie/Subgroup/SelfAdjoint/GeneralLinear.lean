@@ -47,10 +47,6 @@ namespace TauCeti.Examples.MinimalParabolic
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-private theorem mem_linearLieAlgebra_top (X : Matrix m m ℝ) :
-    X ∈ (⊤ : Subgroup (GL m ℝ)).linearLieAlgebra :=
-  Subgroup.mem_linearLieAlgebra_iff.2 fun _ ↦ Subgroup.mem_top _
-
 /-- A matrix commuting with `diag(d)`, for distinct `d i`, is diagonal. -/
 private theorem mem_of_commute {d : m → ℝ} (hd : Function.Injective d) {Z : Matrix m m ℝ}
     (hZ : Commute Z (diagonal d)) : Z ∈ (diagonalCartan ℝ m).toSubmodule :=
@@ -69,13 +65,12 @@ private theorem exists_injective (m : Type*) [Finite m] : ∃ d : m → ℝ, Fun
 /-- **The diagonal matrices are a maximal abelian subspace** of the symmetric matrices, the
 symmetric part of the Lie algebra of `GL(m, ℝ)`. -/
 theorem isMaximalAbelianSymmetric_diagonal :
-    (⊤ : Subgroup (GL m ℝ)).IsMaximalAbelianSymmetric (diagonalCartan ℝ m).toSubmodule where
-  isSymm _ hH := (mem_diagonalCartan_iff_isDiag.1 hH).isSymm
-  mem_linearLieAlgebra H _ := mem_linearLieAlgebra_top H
-  commute _ hH _ hH' := commute_of_mem hH hH'
-  mem_of_forall_commute Z _ _ hZ := by
-    obtain ⟨d, hd⟩ := exists_injective m
-    exact mem_of_commute hd (hZ _ (diagonal_mem_diagonalCartan d))
+    (⊤ : Subgroup (GL m ℝ)).IsMaximalAbelianSymmetric (diagonalCartan ℝ m).toSubmodule :=
+  .mk (fun _ hH ↦ (mem_diagonalCartan_iff_isDiag.1 hH).isSymm)
+    (fun H _ ↦ Subgroup.mem_linearLieAlgebra_top H) (fun _ hH _ hH' ↦ commute_of_mem hH hH')
+    fun Z _ _ hZ ↦ by
+      obtain ⟨d, hd⟩ := exists_injective m
+      exact mem_of_commute hd (hZ _ (diagonal_mem_diagonalCartan d))
 
 /-- **`diag(d)` is regular for `GL(m, ℝ)` exactly when the `d i` are distinct.** For `d i = d j`
 with `i ≠ j`, the matrix unit `E i j` commutes with `diag(d)` but not with all diagonal
@@ -92,7 +87,7 @@ theorem isRegularElement_diagonal_iff {d : m → ℝ} :
         rintro ⟨rfl, rfl⟩
         exact hkl hij).symm
     obtain ⟨e, he⟩ := exists_injective m
-    have := h.commute_of_commute _ (mem_linearLieAlgebra_top _) hc (diagonal e)
+    have := h.commute_of_commute _ (Subgroup.mem_linearLieAlgebra_top _) hc (diagonal e)
       (diagonal_mem_diagonalCartan e)
     have h1 := commute_diagonal_iff.1 this.symm i j (he.ne hne)
     simp at h1
@@ -167,9 +162,7 @@ theorem minimalParabolic_eq {m : Type*} [Fintype m] [LinearOrder m] {d : m → �
     (isMaximalAbelianSymmetric_diagonal.minimalParabolic_le_dynamicParabolic hH₀ hg)) fun g hg ↦ ?_
   -- The Levi factor of `g` commutes with `diag(d)`, so it is diagonal.
   obtain ⟨⟨l, u⟩, ⟨hl, hu, rfl⟩, -⟩ := Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent
-    isClosed_univ (isSymm_diagonal d) (fun t g _ ↦ ⟨expUnit ((-t) • diagonal d) * g *
-      expUnit (t • diagonal d), Subgroup.mem_top _, by simp only [Units.val_mul, expUnit_coe]⟩)
-    (hQ.2 hg)
+    isClosed_univ (isSymm_diagonal d) (Subgroup.exists_mem_top_eq_exp_mul_mul_exp _) (hQ.2 hg)
   obtain ⟨k, hk, H, hH, rfl⟩ := exists_eq_mul_expUnit
     (mem_of_commute hd.injective (Subgroup.mem_dynamicLevi.1 hl).2)
   exact (isMaximalAbelianSymmetric_diagonal.mem_minimalParabolic hH₀).2
@@ -183,7 +176,7 @@ theorem not_isMaximalAbelianSymmetric_span :
       (Submodule.span ℝ {!![1, 0; 0, -1]}) := by
   intro h
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
-    (h.mem_of_forall_commute 1 (mem_linearLieAlgebra_top _) isSymm_one
+    (h.mem_of_forall_commute 1 (Subgroup.mem_linearLieAlgebra_top _) isSymm_one
       fun H _ ↦ Commute.one_left H)
   have h0 := congrFun (congrFun hc 0) 0
   have h1 := congrFun (congrFun hc 1) 1

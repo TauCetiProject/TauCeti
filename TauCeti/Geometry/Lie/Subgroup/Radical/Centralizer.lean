@@ -12,9 +12,10 @@ import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 /-!
 # A normal subgroup transverse to a given normal subgroup
 
-For a normal subgroup `N` of a closed subgroup `H`, consider the elements of `H` that
+For a normal subgroup `N` of a subgroup `H`, consider the elements of `H` that
 act trivially on the Lie algebra of `N` modulo the solvable radical of the Lie algebra
-of `H`. The Lie algebras of this centralizer and of `N` span the Lie algebra of `H`.
+of `H`. The Lie algebras of this centralizer and of `N` span the Lie algebra of `H`. The
+centralizer is closed when `H` is.
 
 ## References
 

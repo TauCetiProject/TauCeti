@@ -16,18 +16,18 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 /-!
 # The smooth Cartan decomposition of a matrix group stable under conjugate transpose
 
-Let `H` be a closed subgroup of `GL(n, 𝕜)`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate
+Let `H` be a subgroup of `GL(n, 𝕜)`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate
 transpose `g ↦ gᴴ` (the transpose when `𝕜 = ℝ`), and containing the whole exponential line
-`exp (t x)` as soon as it contains `exp x`, for Hermitian `x`. The last condition holds when `H` has
-finitely many connected components (`Subgroup.expUnit_smul_mem_of_isClosed`), and it is checked
-directly for `SL(n, 𝕜)`, `Sp(2n, ℝ)` and the realification of `GL(n, ℂ)`. Write
+`exp (t x)` as soon as it contains `exp x`, for Hermitian `x`. The last condition holds when `H` is
+closed with finitely many connected components (`Subgroup.expUnit_smul_mem_of_isClosed`), and it is
+checked directly for `SL(n, 𝕜)`, `Sp(2n, ℝ)` and the realification of `GL(n, ℂ)`. Write
 `K_H = H ∩ U(n)` for the unitary (orthogonal when `𝕜 = ℝ`) elements of `H` and
 `𝔭_H = {X | X Hermitian, exp (t X) ∈ H for all real t}` for the Hermitian part of its Lie
 algebra (`Subgroup.hermitianLieSubmodule`), a real vector subspace of the matrices. The Cartan
 decomposition `Subgroup.cartanHomeomorph` says that `(k, X) ↦ k * exp X` is a homeomorphism
 `K_H × 𝔭_H ≃ₜ H`. This file proves that it is a **smooth diffeomorphism**
 (`Subgroup.cartanDiffeomorph`): `H` is diffeomorphic to the product of its unitary elements, a
-maximal compact subgroup when `H` has finitely many components
+maximal compact subgroup when `H` is closed with finitely many components
 (`Subgroup.maximal_isCompact_unitarySubgroup_subgroupOf_of_isClosed`), with a Euclidean space.
 
 The manifold structures on `H` and on `K_H` are arbitrary, subject only to their inclusions into

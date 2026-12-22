@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.MaximalCommuting
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
@@ -20,28 +19,30 @@ Let `G` be a subgroup of `GL m ℝ`, with Lie algebra `𝔤 = {X | ∀ t, exp (t
 (`Subgroup.linearLieAlgebra`). This file defines the data from which the minimal parabolic
 subgroups of a self-adjoint linear group are built:
 
-* `Subgroup.IsMaximalAbelianSymmetric G 𝔞`: `𝔞` consists of commuting symmetric elements of `𝔤`,
-  and contains every symmetric element of `𝔤` that commutes with all of `𝔞`;
+* `Subgroup.IsMaximalAbelianSymmetric G 𝔞`: `𝔞` is a maximal abelian subspace
+  (`Submodule.IsMaximalAbelianIn`) of the symmetric part `𝔭` of `𝔤`
+  (`Subgroup.hermitianLieSubmodule`). Equivalently, `𝔞` consists of commuting symmetric elements of
+  `𝔤`, and contains every symmetric element of `𝔤` that commutes with all of `𝔞`;
 * `Subgroup.IsRegularElement G 𝔞 H₀`: `H₀ ∈ 𝔞`, and every element of `𝔤` commuting with `H₀`
   commutes with all of `𝔞`.
 
-The first says that `𝔞` is a maximal abelian subspace of the symmetric part `𝔭` of `𝔤`
-(`Subgroup.isMaximalAbelianSymmetric_iff_isMaximalAbelianIn`), so such subspaces exist, one through
-each element of `𝔭`. These statements hold for every subgroup `G`: `𝔤` is always a Lie subalgebra
-(`Subgroup.mem_linearLieSubalgebra_iff`). For symmetric `H`, the operator
-`X ↦ H X - X H` is symmetric for the trace form, so `𝔤` is the sum of the joint eigenspaces of
-these commuting operators, `H ∈ 𝔞`. An element `H₀ ∈ 𝔞` is regular exactly when no restricted root,
-that is, no nonzero joint eigenvalue `μ : 𝔞 → ℝ` on `𝔤`, vanishes at `H₀`
-(`Subgroup.isRegularElement_iff`). There are finitely many restricted roots, so regular elements
-exist (`Subgroup.exists_isRegularElement`).
+Maximal abelian subspaces of `𝔭` exist, one through each element of `𝔭`. These statements hold
+for every subgroup `G`: `𝔤` is always a Lie subalgebra (`Subgroup.mem_linearLieSubalgebra_iff`).
+For symmetric `H`, the operator `X ↦ H X - X H` is symmetric for the trace form, so `𝔤` is the sum
+of the joint eigenspaces of these commuting operators, `H ∈ 𝔞`. An element `H₀ ∈ 𝔞` is regular
+exactly when no restricted root, that is, no nonzero joint eigenvalue `μ : 𝔞 → ℝ` on `𝔤`, vanishes
+at `H₀` (`Subgroup.isRegularElement_iff`). There are finitely many restricted roots, so regular
+elements exist (`Subgroup.exists_isRegularElement`).
 
 In `GL₂(ℝ)` the diagonal matrices form a maximal abelian subspace, in which `diag(1, 0)` is regular
 and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it misses `1`.
 
 ## Main results
 
-* `Subgroup.isMaximalAbelianSymmetric_iff_isMaximalAbelianIn`,
-  `Subgroup.exists_isMaximalAbelianSymmetric_mem`, `Subgroup.exists_isMaximalAbelianSymmetric`.
+* `Subgroup.IsMaximalAbelianSymmetric.mk`,
+  `Subgroup.IsMaximalAbelianSymmetric.mem_of_forall_commute`: the description by commuting
+  symmetric elements.
+* `Subgroup.exists_isMaximalAbelianSymmetric_mem`, `Subgroup.exists_isMaximalAbelianSymmetric`.
 * `Subgroup.isRegularElement_iff`, `Subgroup.exists_isRegularElement`.
 * `Subgroup.IsRegularElement.mem_iff_commute`: a regular `H₀` determines `𝔞`, as the symmetric
   elements of `𝔤` commuting with `H₀`.
@@ -69,14 +70,11 @@ namespace Subgroup
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
 /-- `𝔞` is a **maximal abelian subspace of the symmetric part** of the Lie algebra `𝔤` of a
-subgroup `G` of `GL m ℝ`: its elements are symmetric, lie in `𝔤` and commute with each other, and
-every symmetric element of `𝔤` commuting with all of `𝔞` lies in `𝔞`. -/
-structure IsMaximalAbelianSymmetric (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
-    Prop where
-  isSymm : ∀ H ∈ 𝔞, H.IsSymm
-  mem_linearLieAlgebra : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra
-  commute : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H'
-  mem_of_forall_commute : ∀ Z ∈ G.linearLieAlgebra, Z.IsSymm → (∀ H ∈ 𝔞, Commute Z H) → Z ∈ 𝔞
+subgroup `G` of `GL m ℝ`: a maximal abelian subspace of `G.hermitianLieSubmodule`. Its elements are
+symmetric, lie in `𝔤` and commute with each other, and every symmetric element of `𝔤` commuting
+with all of `𝔞` lies in `𝔞` (`Subgroup.IsMaximalAbelianSymmetric.mk`). -/
+def IsMaximalAbelianSymmetric (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) : Prop :=
+  𝔞.IsMaximalAbelianIn G.hermitianLieSubmodule
 
 /-- `H₀` is a **regular element** of the subspace `𝔞` for a subgroup `G` of `GL m ℝ`: it lies in
 `𝔞`, and every element of the Lie algebra of `G` that commutes with `H₀` commutes with all of
@@ -88,41 +86,59 @@ structure IsRegularElement (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matr
 
 variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀ : Matrix m m ℝ}
 
-/-- The symmetric elements of the Lie algebra form `G.hermitianLieSubmodule`. -/
-theorem mem_hermitianLieSubmodule_iff_isSymm {X : Matrix m m ℝ} :
-    X ∈ G.hermitianLieSubmodule ↔ X.IsSymm ∧ X ∈ G.linearLieAlgebra := by
-  rw [mem_hermitianLieSubmodule, mem_linearLieSubalgebra_iff,
-    ← Matrix.isHermitian_iff_isSelfAdjoint, IsHermitian, conjTranspose_eq_transpose_of_trivial,
-    IsSymm]
-
 /-- `IsMaximalAbelianSymmetric G 𝔞` says that `𝔞` is a maximal abelian subspace of
 the symmetric part `𝔭` of the Lie algebra of `G`. -/
 theorem isMaximalAbelianSymmetric_iff_isMaximalAbelianIn :
-    G.IsMaximalAbelianSymmetric 𝔞 ↔ 𝔞.IsMaximalAbelianIn G.hermitianLieSubmodule := by
-  constructor
-  · intro h
-    refine .mk (fun H hH ↦ mem_hermitianLieSubmodule_iff_isSymm.2
-      ⟨h.isSymm H hH, h.mem_linearLieAlgebra H hH⟩)
-      (fun x hx y hy ↦ (commute_iff_lie_eq.1 (h.commute x hx y hy))) fun 𝔟 h𝔟 h𝔟ab hle Z hZ ↦ ?_
-    obtain ⟨hs, hl⟩ := mem_hermitianLieSubmodule_iff_isSymm.1 (h𝔟 hZ)
-    exact h.mem_of_forall_commute Z hl hs fun H hH ↦
-      commute_iff_lie_eq.2 (h𝔟ab Z hZ H (hle hH))
-  · intro h
-    exact
-      { isSymm H hH := (mem_hermitianLieSubmodule_iff_isSymm.1 (h.le hH)).1
-        mem_linearLieAlgebra H hH := (mem_hermitianLieSubmodule_iff_isSymm.1 (h.le hH)).2
-        commute H hH H' hH' := commute_iff_lie_eq.2 (h.lie_eq_zero hH hH')
-        mem_of_forall_commute Z hZ hs hc :=
-          h.mem_of_forall_lie_eq_zero (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hs, hZ⟩)
-            fun H hH ↦ commute_iff_lie_eq.1 (hc H hH).symm }
+    G.IsMaximalAbelianSymmetric 𝔞 ↔ 𝔞.IsMaximalAbelianIn G.hermitianLieSubmodule :=
+  Iff.rfl
+
+namespace IsMaximalAbelianSymmetric
+
+/-- A subspace of commuting symmetric elements of the Lie algebra of `G`, containing every
+symmetric element of the Lie algebra that commutes with all of it, is a maximal abelian subspace
+of the symmetric part. -/
+theorem mk (isSymm : ∀ H ∈ 𝔞, H.IsSymm) (mem_linearLieAlgebra : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (commute : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H')
+    (mem_of_forall_commute :
+      ∀ Z ∈ G.linearLieAlgebra, Z.IsSymm → (∀ H ∈ 𝔞, Commute Z H) → Z ∈ 𝔞) :
+    G.IsMaximalAbelianSymmetric 𝔞 := by
+  refine Submodule.IsMaximalAbelianIn.mk (fun H hH ↦ mem_hermitianLieSubmodule_iff_isSymm.2
+    ⟨isSymm H hH, mem_linearLieAlgebra H hH⟩)
+    (fun x hx y hy ↦ commute_iff_lie_eq.1 (commute x hx y hy)) fun 𝔟 h𝔟 h𝔟ab hle Z hZ ↦ ?_
+  obtain ⟨hs, hl⟩ := mem_hermitianLieSubmodule_iff_isSymm.1 (h𝔟 hZ)
+  exact mem_of_forall_commute Z hl hs fun H hH ↦ commute_iff_lie_eq.2 (h𝔟ab Z hZ H (hle hH))
+
+variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+include h𝔞
+
+/-- The elements of `𝔞` are symmetric. -/
+theorem isSymm (H : Matrix m m ℝ) (hH : H ∈ 𝔞) : H.IsSymm :=
+  (mem_hermitianLieSubmodule_iff_isSymm.1 (Submodule.IsMaximalAbelianIn.le h𝔞 hH)).1
+
+/-- The elements of `𝔞` lie in the Lie algebra of `G`. -/
+theorem mem_linearLieAlgebra (H : Matrix m m ℝ) (hH : H ∈ 𝔞) : H ∈ G.linearLieAlgebra :=
+  (mem_hermitianLieSubmodule_iff_isSymm.1 (Submodule.IsMaximalAbelianIn.le h𝔞 hH)).2
+
+/-- The elements of `𝔞` commute with each other. -/
+theorem commute (H : Matrix m m ℝ) (hH : H ∈ 𝔞) (H' : Matrix m m ℝ) (hH' : H' ∈ 𝔞) :
+    Commute H H' :=
+  commute_iff_lie_eq.2 (Submodule.IsMaximalAbelianIn.lie_eq_zero h𝔞 hH hH')
+
+/-- **`𝔞` is its own centralizer in the symmetric part**: a symmetric element of the Lie algebra
+of `G` commuting with all of `𝔞` lies in `𝔞`. -/
+theorem mem_of_forall_commute (Z : Matrix m m ℝ) (hZ : Z ∈ G.linearLieAlgebra) (hs : Z.IsSymm)
+    (hc : ∀ H ∈ 𝔞, Commute Z H) : Z ∈ 𝔞 :=
+  Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero h𝔞
+    (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hs, hZ⟩) fun H hH ↦ commute_iff_lie_eq.1 (hc H hH).symm
+
+end IsMaximalAbelianSymmetric
 
 /-- **Maximal abelian subspaces exist**: every symmetric element of the Lie algebra of
 `G` lies in a maximal abelian subspace of its symmetric part. -/
 theorem exists_isMaximalAbelianSymmetric_mem {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra)
     (hXs : X.IsSymm) :
     ∃ 𝔞, G.IsMaximalAbelianSymmetric 𝔞 ∧ X ∈ 𝔞 :=
-  (Submodule.exists_isMaximalAbelianIn_mem (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hXs, hX⟩)).imp
-    fun _ h ↦ ⟨isMaximalAbelianSymmetric_iff_isMaximalAbelianIn.2 h.1, h.2⟩
+  Submodule.exists_isMaximalAbelianIn_mem (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hXs, hX⟩)
 
 variable (G) in
 /-- The symmetric part of the Lie algebra of `G` has a maximal abelian subspace. -/

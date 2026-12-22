@@ -72,7 +72,9 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   `Subgroup.linearLieSubalgebra H`.
 * `Subgroup.hermitianLieSubmodule`: the Hermitian part `𝔭_H` of the Lie algebra of `H`, a real
   subspace of the matrices, with `Subgroup.mem_hermitianLieSubmodule_iff` describing it
-  as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`.
+  as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`, and
+  `Subgroup.mem_hermitianLieSubmodule_iff_isSymm` over `ℝ` as the symmetric elements of the Lie
+  algebra.
 * `Subgroup.cartanHomeomorphOfIsClosed`: the homeomorphism `K_H × 𝔭_H ≃ₜ H`,
   `(k, X) ↦ k * exp X`, with `val_cartanHomeomorphOfIsClosed_apply`.
 * `Subgroup.existsUnique_unitary_mul_exp_of_isClosed`: every `g ∈ H` is uniquely `k * exp X` with
@@ -423,6 +425,14 @@ theorem mem_hermitianLieSubmodule_iff_forall_expUnit_mem
     X ∈ H.hermitianLieSubmodule ↔ X.IsHermitian ∧ ∀ t : ℝ, TauCeti.expUnit (t • X) ∈ H := by
   rw [mem_hermitianLieSubmodule, H.mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
+
+/-- For a subgroup `G` of `GL n ℝ`, the Hermitian part of its Lie algebra consists of the
+symmetric matrices in its Lie algebra. -/
+theorem mem_hermitianLieSubmodule_iff_isSymm {G : Subgroup (GL n ℝ)} {X : Matrix n n ℝ} :
+    X ∈ G.hermitianLieSubmodule ↔ X.IsSymm ∧ X ∈ G.linearLieAlgebra := by
+  rw [mem_hermitianLieSubmodule, mem_linearLieSubalgebra_iff,
+    ← Matrix.isHermitian_iff_isSelfAdjoint, IsHermitian, conjTranspose_eq_transpose_of_trivial,
+    IsSymm]
 
 /-- The Hermitian part of the Lie algebra of the whole group `GL n 𝕜` is the space of all
 Hermitian matrices. -/
