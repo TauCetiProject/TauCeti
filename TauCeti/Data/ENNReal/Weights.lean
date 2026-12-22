@@ -37,9 +37,7 @@ dominated away from `x₀` and lose less than `1 / M` each.
 ## Main results
 
 * `ENNReal.toReal_sub_add_toReal_sub` -- the excesses in both directions add up to the distance;
-* `ENNReal.ne_top_left_of_add_eq_one`, `ENNReal.ne_top_right_of_add_eq_one`,
-  `ENNReal.toReal_add_toReal_eq_one` -- two weights with sum one are finite, and their real parts
-  have sum one;
+* `ENNReal.toReal_add_toReal_eq_one` -- the real parts of two weights with sum one have sum one;
 * `ENNReal.sum_ofReal_div_eq_one` -- nonnegative reals divided by their positive sum form a weight
   vector;
 * `ENNReal.eq_of_convex_combination_eq` -- two values at most `m` with a convex combination equal
@@ -68,19 +66,11 @@ theorem _root_.ENNReal.toReal_sub_add_toReal_sub {a b : ℝ≥0∞} (ha : a ≠ 
   · rw [tsub_eq_zero_of_le h, ENNReal.toReal_sub_of_le h ha, ENNReal.toReal_zero, add_zero,
       abs_of_nonneg (sub_nonneg.2 (ENNReal.toReal_mono ha h))]
 
-/-- The first of two weights with sum `1` is finite. -/
-theorem _root_.ENNReal.ne_top_left_of_add_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) : a ≠ ⊤ :=
-  ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
-
-/-- The second of two weights with sum `1` is finite. -/
-theorem _root_.ENNReal.ne_top_right_of_add_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) : b ≠ ⊤ :=
-  ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
-
 /-- The real parts of two weights with sum `1` have sum `1`. -/
 theorem _root_.ENNReal.toReal_add_toReal_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) :
     a.toReal + b.toReal = 1 := by
-  rw [← ENNReal.toReal_add (ENNReal.ne_top_left_of_add_eq_one hab)
-    (ENNReal.ne_top_right_of_add_eq_one hab), hab, ENNReal.toReal_one]
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)
+  rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]
 
 /-- Nonnegative reals with positive sum `c`, divided by `c`, form a weight vector: their masses add
 up to `1`. -/

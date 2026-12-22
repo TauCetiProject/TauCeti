@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Kernel.Invariant
 public import TauCeti.Probability.Ergodic.PointwiseErgodic
-public import TauCeti.Probability.Kernel.ProbabilityMeasure
 import TauCeti.Probability.Ergodic.InvariantSigma
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 import TauCeti.Probability.Kernel.ConditionalExpectation

@@ -34,9 +34,9 @@ states are its ergodic members (`TauCeti.mem_extremePoints_setOf_isEquilibriumSt
 An average of invariant probabilities over a probability kernel is an equilibrium state exactly when
 almost every one of them is (`TauCeti.isEquilibriumState_iff_ae_of_comp_eq`). In particular a
 probability is an equilibrium state exactly when almost every ergodic component is
-(`TauCeti.isEquilibriumState_iff_ae_ergodicComponentKernel`). So there is an equilibrium state
-exactly when there is an ergodic one, and a unique one exactly when there is a unique ergodic one
-(`TauCeti.existsUnique_isEquilibriumState_iff`). The case `φ = 0` concerns measures of maximal
+(`TauCeti.isEquilibriumState_iff_ae_ambientErgodicComponentKernel`). So there is an equilibrium
+state exactly when there is an ergodic one, and a unique one exactly when there is a unique ergodic
+one (`TauCeti.existsUnique_isEquilibriumState_iff`). The case `φ = 0` concerns measures of maximal
 entropy (`TauCeti.existsUnique_isMeasureOfMaximalEntropy_iff`).
 
 ## References
@@ -64,7 +64,7 @@ private theorem measureEntropy_of_eq_add {μ₁ μ₂ ν : ProbabilityMeasure X}
       a * measureEntropy (μ₁ : Measure X) T + b * measureEntropy (μ₂ : Measure X) T := by
   have ha : a ≤ 1 := hab ▸ le_self_add
   have hb : b = 1 - a := by
-    rw [← hab, ENNReal.add_sub_cancel_left (ENNReal.ne_top_left_of_add_eq_one hab)]
+    rw [← hab, ENNReal.add_sub_cancel_left (ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)).1]
   subst hb
   rw [← hν, measureEntropy_smul_add_smul ha (mem_invariantProbabilities.1 h₁)
     (mem_invariantProbabilities.1 h₂)]
@@ -78,8 +78,7 @@ private theorem toReal_measureEntropy_add_integral_of_eq_add (φ : C(X, ℝ))
     (measureEntropy (ν : Measure X) T).toReal + ∫ x, φ x ∂(ν : Measure X) =
       a.toReal * ((measureEntropy (μ₁ : Measure X) T).toReal + ∫ x, φ x ∂(μ₁ : Measure X)) +
       b.toReal * ((measureEntropy (μ₂ : Measure X) T).toReal + ∫ x, φ x ∂(μ₂ : Measure X)) := by
-  have ha := ENNReal.ne_top_left_of_add_eq_one hab
-  have hb := ENNReal.ne_top_right_of_add_eq_one hab
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)
   have e₁ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₁) hfin
   have e₂ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₂) hfin
   have hint : ∫ x, φ x ∂(ν : Measure X) =
@@ -134,7 +133,8 @@ theorem isExtreme_setOf_isEquilibriumState (hT : Continuous T) (φ : C(X, ℝ))
     (mem_invariantProbabilities.1 h₁) hT hfin φ
   have hl₂ := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     (mem_invariantProbabilities.1 h₂) hT hfin φ
-  have ha₀ : 0 < a.toReal := ENNReal.toReal_pos ha.ne' (ENNReal.ne_top_left_of_add_eq_one hab)
+  have ha₀ : 0 < a.toReal :=
+    ENNReal.toReal_pos ha.ne' (ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)).1
   have hb₀ : 0 ≤ b.toReal := ENNReal.toReal_nonneg
   refine le_antisymm hl₁ (le_of_mul_le_mul_left ?_ ha₀)
   have hb₂ := mul_le_mul_of_nonneg_left hl₂ hb₀
@@ -182,7 +182,7 @@ theorem isEquilibriumState_iff_ae_of_comp_eq (hT : Continuous T) (φ : C(X, ℝ)
 
 /-- **Ergodic components of equilibrium states.** With finite topological entropy, a probability is
 an equilibrium state exactly when almost every one of its ergodic components is. -/
-theorem isEquilibriumState_iff_ae_ergodicComponentKernel (hT : Continuous T) (φ : C(X, ℝ))
+theorem isEquilibriumState_iff_ae_ambientErgodicComponentKernel (hT : Continuous T) (φ : C(X, ℝ))
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} :
     IsEquilibriumState T φ ν ↔ ∀ᵐ x ∂(ν : Measure X), IsEquilibriumState T φ
       ((ambientErgodicComponentKernel (ν : Measure X) T).probabilityMeasure x) := by
@@ -198,12 +198,12 @@ theorem isEquilibriumState_iff_ae_ergodicComponentKernel (hT : Continuous T) (φ
 
 /-- With finite topological entropy, almost every ergodic component of an equilibrium state is an
 ergodic equilibrium state. -/
-theorem IsEquilibriumState.ae_ergodicComponentKernel (hT : Continuous T) {φ : C(X, ℝ)}
+theorem IsEquilibriumState.ae_ambientErgodicComponentKernel (hT : Continuous T) {φ : C(X, ℝ)}
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} (h : IsEquilibriumState T φ ν) :
     ∀ᵐ x ∂(ν : Measure X), IsEquilibriumState T φ
         ((ambientErgodicComponentKernel (ν : Measure X) T).probabilityMeasure x) ∧
       Ergodic T (ergodicComponentKernel (ν : Measure X) T x) :=
-  ((isEquilibriumState_iff_ae_ergodicComponentKernel hT φ hfin).1 h).and
+  ((isEquilibriumState_iff_ae_ambientErgodicComponentKernel hT φ hfin).1 h).and
     (TauCeti.mem_invariantProbabilities.1
       h.mem_invariantProbabilities).ae_ergodic_ergodicComponentKernel
 
@@ -211,7 +211,7 @@ theorem IsEquilibriumState.ae_ergodicComponentKernel (hT : Continuous T) {φ : C
 theorem IsEquilibriumState.exists_ergodic (hT : Continuous T) {φ : C(X, ℝ)}
     (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} (h : IsEquilibriumState T φ ν) :
     ∃ η, IsEquilibriumState T φ η ∧ Ergodic T (η : Measure X) :=
-  let ⟨_, hx, herg⟩ := (h.ae_ergodicComponentKernel hT hfin).exists
+  let ⟨_, hx, herg⟩ := (h.ae_ambientErgodicComponentKernel hT hfin).exists
   ⟨_, hx, by rwa [Kernel.probabilityMeasure_toMeasure, ambientErgodicComponentKernel_apply]⟩
 
 /-- **Uniqueness of equilibrium states.** With finite topological entropy, a potential has a
@@ -224,7 +224,7 @@ theorem existsUnique_isEquilibriumState_iff (hT : Continuous T) (φ : C(X, ℝ))
     ⟨ambientErgodicComponentKernel (ν : Measure X) T, inferInstance,
       ambientErgodicComponentKernel_comp _ T, ?_⟩
   simpa only [Kernel.probabilityMeasure_toMeasure, ambientErgodicComponentKernel_apply] using
-    hν.ae_ergodicComponentKernel hT hfin
+    hν.ae_ambientErgodicComponentKernel hT hfin
 
 /-- **Uniqueness of measures of maximal entropy.** A continuous map of finite topological entropy
 has a unique measure of maximal entropy exactly when it has a unique ergodic one. -/
