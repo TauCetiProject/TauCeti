@@ -316,8 +316,8 @@ theorem measure_le_two_mul_of_forall_measure_le_add_le {τ : ℕ → Ω → With
 
 /-- The càdlàg modulus on `[0, T]` is large only if one of the first `q` oscillation exits up to `T`
 is followed by a short gap, or if the exit number `q` happens by time `T`. -/
-private theorem measure_le_cadlagModulus_le (hc : ∀ ω, IsCadlag (X · ω)) {T : ℝ≥0} (hT : 0 < T)
-    {r : ℝ} (hr : 0 < r) {ε : ℝ≥0∞} (hrε : ENNReal.ofReal (2 * r) < ε) (δ : ℝ≥0) (q : ℕ) :
+private theorem measure_le_cadlagModulus_le {T : ℝ≥0} (hT : 0 < T) {r : ℝ} {ε : ℝ≥0∞}
+    (hrε : ENNReal.ofReal (2 * r) < ε) (δ : ℝ≥0) (q : ℕ) :
     μ {ω | ε ≤ cadlagModulus (X · ω) δ T} ≤ μ {ω | oscillationExit (X · ω) r q ≤ T} +
       ∑ n ∈ Finset.range q, μ {ω | oscillationExit (X · ω) r n ≤ T ∧
         oscillationExit (X · ω) r (n + 1) ≤ oscillationExit (X · ω) r n + δ} := by
@@ -328,10 +328,10 @@ private theorem measure_le_cadlagModulus_le (hc : ∀ ω, IsCadlag (X · ω)) {T
     by_contra hnot
     simp only [mem_union, mem_iUnion, mem_ofPred_eq, Finset.mem_range, not_or, not_exists, not_and,
       not_le] at hnot
-    refine (hrε.trans_le hω).not_ge ((hc ω).cadlagModulus_le_of_oscillationExit hT hr
-      fun n hn ↦ hnot.2 n ?_ hn)
+    refine (hrε.trans_le hω).not_ge (cadlagModulus_le_of_le_oscillationExit hT hnot.1.le
+      fun n hn ↦ hnot.2 n ?_ hn.le)
     by_contra! hqn
-    exact (hnot.1.trans_le (oscillationExit_mono _ r hqn)).not_ge hn
+    exact (hnot.1.trans_le (oscillationExit_mono _ r hqn)).not_gt hn
   exact (measure_mono hsub).trans <| (measure_union_le _ _).trans <|
     add_le_add le_rfl (measure_biUnion_finset_le _ _)
 
@@ -398,7 +398,7 @@ theorem exists_eventually_measure_le_cadlagModulus_le [∀ i, SFinite (μ i)]
       (((div_le_iff₀ hδ₁).1 hk).trans (by gcongr; simp)) hi₁
   calc μ i {ω | ε ≤ cadlagModulus (X i · ω) δ₂ T}
       ≤ 2 * (η / 2 / 2) + ∑ _n ∈ Finset.range q, η / 2 / q :=
-        (measure_le_cadlagModulus_le (hc i) hT hr hr'ε δ₂ q).trans <|
+        (measure_le_cadlagModulus_le hT hr'ε δ₂ q).trans <|
           add_le_add hq (Finset.sum_le_sum fun n _ ↦ hi₂ n)
     _ = η := by
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul,

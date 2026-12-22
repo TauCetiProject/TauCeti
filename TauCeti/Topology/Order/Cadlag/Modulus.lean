@@ -37,7 +37,9 @@ the Skorokhod space of càdlàg paths.
 * `IsCadlag.tendsto_cadlagModulus`: for a càdlàg function and `T > 0`, `w'(f, δ, T) → 0` as
   `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_dist_lt`.
 * `IsCadlag.cadlagModulus_le_of_oscillationExit`: if the `r`-oscillation exit times of a càdlàg
-  function up to `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`.
+  function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
+  holds for an arbitrary function with an exit time that is at least `T`
+  (`TauCeti.cadlagModulus_le_of_le_oscillationExit`).
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
   whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
@@ -277,14 +279,33 @@ theorem _root_.IsCadlag.cadlagModulus_lt_top (hf : IsCadlag f) (δ : ℝ≥0) (h
     obtain rfl : i = 0 := by omega
     exact ediam_mono (image_mono fun u hu ↦ ⟨zero_le, by simpa using hu.2.le⟩)
 
-/-- **Well-spaced oscillation exit times bound the modulus.** If every `r`-oscillation exit time of
-a càdlàg function that is at most `T` is followed by a gap longer than `δ` before the next one, then
-`w'(f, δ, T) ≤ 2 r`. -/
-theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (hT : 0 < T) {r : ℝ}
-    (hr : 0 < r) (hgap : ∀ n, oscillationExit f r n ≤ (T : WithTop ℝ≥0) →
+/-- If the first exit time `0` is followed by a gap, then the threshold `r` is positive: for `r ≤ 0`
+the next exit time would again be `0`. -/
+private theorem pos_of_gap (hT : 0 < T) {r : ℝ}
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
+      oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) : 0 < r := by
+  by_contra! hr
+  have hlt := le_self_add.trans_lt
+    (hgap 0 ((oscillationExit_zero f r).trans_lt (WithTop.coe_lt_coe.2 hT)))
+  rw [oscillationExit_succ] at hlt
+  obtain ⟨t, ht₀, ht⟩ := WithTop.lt_iff_exists_coe_btwn.1 hlt
+  exact ht.not_ge (oscillationExitAfter_le_coe_of_le_dist ht₀ (.inl (hr.trans dist_nonneg)))
+
+/-- **Well-spaced oscillation exit times bound the modulus.** If some `r`-oscillation exit time of
+`f` is at least `T`, and every one that is less than `T` is followed by a gap longer than `δ` before
+the next one, then `w'(f, δ, T) ≤ 2 r`. For a càdlàg function the first condition holds
+automatically, see `IsCadlag.cadlagModulus_le_of_oscillationExit`. -/
+theorem cadlagModulus_le_of_le_oscillationExit (hT : 0 < T) {r : ℝ} {k : ℕ}
+    (hk : (T : WithTop ℝ≥0) ≤ oscillationExit f r k)
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
       oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) :
     cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
-  obtain ⟨v, hTv, hmin⟩ := hf.exists_le_oscillationExit_and_forall_lt hr T
+  have hr : 0 < r := pos_of_gap hT hgap
+  obtain ⟨v, hTv, hmin⟩ : ∃ v, (T : WithTop ℝ≥0) ≤ oscillationExit f r v ∧
+      ∀ n < v, oscillationExit f r n < T := by
+    classical
+    have h : ∃ v, (T : WithTop ℝ≥0) ≤ oscillationExit f r v := ⟨k, hk⟩
+    exact ⟨Nat.find h, Nat.find_spec h, fun n hn ↦ not_le.1 (Nat.find_min h hn)⟩
   set τ := oscillationExit f r
   have hτ0 : τ 0 = ((0 : ℝ≥0) : WithTop ℝ≥0) := oscillationExit_zero f r
   have hv : 0 < v := Nat.pos_of_ne_zero fun hv ↦ by
@@ -314,7 +335,7 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     · have hqi : q (i + 1) = T + δ + 1 := by simp [q, h]
       rw [hqi]
       exact (add_lt_add_left (hq_lt hi) δ).trans (lt_add_one _)
-    · have hgapi := hgap i (hmin i hi).le
+    · have hgapi := hgap i (hmin i hi)
       rwa [← hq (hmin i hi).ne_top, ← hq h, ← WithTop.coe_add, WithTop.coe_lt_coe] at hgapi
   · by_cases h : τ v = ⊤
     · simp [q, h, add_assoc]
@@ -322,6 +343,15 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
   · rw [edist_dist]
     exact ENNReal.ofReal_le_ofReal
       (dist_lt_two_mul_of_mem_Ico_oscillationExitAfter hr (hmem hi hs) (hmem hi ht)).le
+
+/-- If every `r`-oscillation exit time of a càdlàg function that is less than `T` is followed by a
+gap longer than `δ` before the next one, then `w'(f, δ, T) ≤ 2 r`. -/
+theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (hT : 0 < T) {r : ℝ}
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
+      oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) :
+    cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
+  obtain ⟨v, hTv, -⟩ := hf.exists_le_oscillationExit_and_forall_lt (pos_of_gap hT hgap) T
+  exact cadlagModulus_le_of_le_oscillationExit hT hTv hgap
 
 /-- **The modulus of a càdlàg function tends to `0`.** For every horizon `T > 0`,
 `w'(f, δ, T) → 0` as `δ → 0`. -/
