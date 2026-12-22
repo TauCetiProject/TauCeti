@@ -23,9 +23,10 @@ the functions coinduced from `ρ` carry the action of `G_f` by right translation
 *Taylor–Wiles places* of modulus `m` (`TauCeti.GaloisRep.TaylorWilesPlaces`) are Frobenius data
 at places `w j`, no two equal or conjugate, with `m ∣ q_{w j} - 1`. *Base data*
 (`TauCeti.FramedHermitianSpace.BaseLevel`) are a finite conjugation-stable set `S` of places, a
-module `D` of forms of a fixed type at `S` (kept by every operator commuting with the integral
-elements supported on `S`, and acted on by an open subgroup through a character of its components
-at `S`), and an integer `c` divisible by `|Γ_f ∩ g K₀ g⁻¹|` for every `g`.
+module `D` of forms of a fixed type at `S` (kept by every operator on coinduced functions that
+keeps the algebraic modular forms and commutes with the integral elements supported on `S`, and
+acted on by an open subgroup through a character of its components at `S`), and an integer `c`
+divisible by `|Γ_f ∩ g K₀ g⁻¹|` for every `g`.
 
 For Taylor–Wiles places off `S`, let `K_S ⊆ K₀` be the integral elements supported away from `S`.
 Reduction at the places `w j` maps `K_S` onto `∏_j GL_n(k_{w j})`. The forms of `D` fixed by its
@@ -44,7 +45,8 @@ conditions on values, such as the integral forms.
 ## Main definitions
 
 * `TauCeti.GaloisRep.TaylorWilesPlaces E J m`: Taylor–Wiles places indexed by `J`.
-* `TauCeti.FramedHermitianSpace.BaseLevel V ρ c`: base data.
+* `TauCeti.FramedHermitianSpace.BaseLevel V ρ c`: base data;
+  `TauCeti.FramedHermitianSpace.BaseLevel.ofAlgebraicModularForms`: those of all forms.
 * `TauCeti.FramedHermitianSpace.BaseLevel.awayLevel`: the subgroup `K_S`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`,
   `TauCeti.FramedHermitianSpace.BaseLevel.formsOfBaseLevel`: the forms of principal level at the
@@ -158,9 +160,10 @@ structure BaseLevel where
   forms : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))
   /-- The forms of the type are algebraic modular forms. -/
   forms_le : forms ≤ (V.algebraicModularForms ρ).toSubmodule
-  /-- `forms` is kept by every operator that commutes with the integral elements supported on
-  `places`. -/
+  /-- `forms` is kept by every operator that keeps the algebraic modular forms and commutes with
+  the integral elements supported on `places`. -/
   forms_le_comap (T : Module.End R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))) :
+    (V.algebraicModularForms ρ).toSubmodule ≤ (V.algebraicModularForms ρ).toSubmodule.comap T →
     (∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι places,
       Commute (coind V.finiteRationalEmbedding (V.coefficientRep ρ) k) T) → forms ≤ forms.comap T
   /-- Some open subgroup acts on `forms` by a character, through its components at `places`. -/
@@ -173,6 +176,28 @@ structure BaseLevel where
     Nat.card (mackeySubgroup g (integralAdelicUnitaryGroup E ι) V.finiteRationalPoints) ∣ c
 
 namespace BaseLevel
+
+/-- The **base data of all algebraic modular forms**: no places of a type, and `c` a multiple of the
+order of `Γ_f ∩ g K₀ g⁻¹` for every `g`. -/
+def ofAlgebraicModularForms (hc : ∀ g, Nat.card
+    (mackeySubgroup g (integralAdelicUnitaryGroup E ι) V.finiteRationalPoints) ∣ c) :
+    BaseLevel V ρ c where
+  places := ∅
+  preimage_conjPlace_places := Set.preimage_empty
+  finite_places := Set.finite_empty
+  forms := (V.algebraicModularForms ρ).toSubmodule
+  forms_le := le_rfl
+  forms_le_comap _ hT _ := hT
+  exists_isOpen_character := ⟨integralAdelicUnitaryGroup E ι, 1,
+    isOpen_integralAdelicUnitaryGroup E ι, fun f _ k ↦ by simp⟩
+  natCard_mackeySubgroup_dvd := hc
+
+/-- The forms of `ofAlgebraicModularForms` are all algebraic modular forms. -/
+@[simp]
+theorem forms_ofAlgebraicModularForms (hc : ∀ g, Nat.card
+    (mackeySubgroup g (integralAdelicUnitaryGroup E ι) V.finiteRationalPoints) ∣ c) :
+    (ofAlgebraicModularForms V ρ c hc).forms = (V.algebraicModularForms ρ).toSubmodule :=
+  rfl
 
 variable {V ρ c} (D : BaseLevel V ρ c)
 
@@ -191,8 +216,9 @@ places of the type. -/
 theorem apply_mem_forms (k : D.awayLevel)
     {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} (hf : f ∈ D.forms) :
     𝒞 k f ∈ D.forms :=
-  D.forms_le_comap _ (fun _ hk ↦ (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right
-    hk.2 (Subgroup.mem_inf.1 k.property).2).map 𝒞) hf
+  D.forms_le_comap _ (fun _ hf' ↦ (V.algebraicModularForms ρ).apply_mem_toSubmodule _ hf')
+    (fun _ hk ↦ (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right
+      hk.2 (Subgroup.mem_inf.1 k.property).2).map 𝒞) hf
 
 variable {J : Type*} {m : ℕ} (Q : GaloisRep.TaylorWilesPlaces E J m)
 
@@ -275,7 +301,7 @@ theorem residuePi_eq_one {k : finiteAdelicUnitaryGroup E ι}
 let `ψ` be an injective homomorphism from a finite group `Δ` into `∏_j GL_n(k_{w j})`. Some
 operator `Ψ` on the forms of principal level at `Q` has `∑_{d ∈ Δ} ψ(d⁻¹) Ψ ψ(d) = c` for the
 residue action. It multiplies a form pointwise by a function `u : G_f → ℕ`. -/
-theorem exists_higman_operator {Δ : Type*} [Group Δ] [Fintype Δ]
+theorem exists_higman_operator [Finite J] {Δ : Type*} [Group Δ] [Fintype Δ]
     {ψ : Δ →* ∀ j, GL ι (ResidueField ((Q.place j).adicCompletionIntegers E))}
     (hψ : Function.Injective ψ) :
     ∃ (u : finiteAdelicUnitaryGroup E ι → ℕ) (Ψ : Module.End R (D.formsOfLevel Q)),
@@ -293,9 +319,24 @@ theorem exists_higman_operator {Δ : Type*} [Group Δ] [Fintype Δ]
       exact (MonoidHom.natCard_comap_map_stabilizer_dvd _ hψ g).trans h
   obtain ⟨u, Ψ₀, hΨ₀, hcomm, hsum⟩ :=
     MonoidHom.exists_higman_operator_coind _ (V.coefficientRep ρ) _ h_dvd
-  -- `Ψ₀` commutes with the kernel of reduction, so it keeps the forms of principal level
+  -- `Ψ₀` commutes with the kernel of reduction, an open subgroup, so it keeps smoothness
+  have hamf : (V.algebraicModularForms ρ).toSubmodule ≤
+      (V.algebraicModularForms ρ).toSubmodule.comap Ψ₀ := by
+    intro f hf
+    obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
+    let L : OpenSubgroup (finiteAdelicUnitaryGroup E ι) :=
+      ⟨residueLevel E ι Q.place ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+    refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
+    obtain ⟨hu₀, hu₁⟩ := mem_residueLevel_iff.1 (OpenSubgroup.mem_inf.1 hu).2
+    have hfix : 𝒞 u f = f := Subtype.ext (funext fun x ↦ by
+      rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
+    have h := LinearMap.congr_fun
+      (hcomm ⟨u, hu₀⟩ (MonoidHom.mem_ker.2 (Subgroup.mem_bot.1 hu₁))).eq f
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
+    rw [← coe_coind_apply, h]
+  -- and it commutes with the kernel of reduction, so it keeps the forms of principal level
   have hmaps (y) (hy : y ∈ D.formsOfLevel Q) : Ψ₀ y ∈ D.formsOfLevel Q := by
-    refine ⟨D.forms_le_comap Ψ₀ (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hQ hk)) hy.1,
+    refine ⟨D.forms_le_comap Ψ₀ hamf (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hQ hk)) hy.1,
       fun ⟨k, hk⟩ ↦ ?_⟩
     obtain ⟨k, hk', rfl⟩ := hk
     have := (hcomm _ hk').eq
