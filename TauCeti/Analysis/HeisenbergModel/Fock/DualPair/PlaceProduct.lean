@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.ContDiffZPow
 
 /-!
@@ -117,14 +118,6 @@ section Smooth
 variable {ε ε' T} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {N : ℕ∞ω}
   {u : X → T → unitaryGroup ε} {v : X → T → unitaryGroup ε'}
 
-/-- The entries of the inverses of a smooth family of unitary matrices are smooth. -/
-theorem contDiff_val_inv_unitaryGroup_apply {f : X → unitaryGroup ε}
-    (hf : ∀ i j, ContDiff ℝ N fun x ↦ ((f x : GL R ℂ) : Matrix R R ℂ) i j) (i j : R) :
-    ContDiff ℝ N fun x ↦ ((((f x)⁻¹ : unitaryGroup ε) : GL R ℂ) : Matrix R R ℂ) i j := by
-  simp only [val_inv_unitaryGroup, signMatrix_eq_diagonal, mul_diagonal, diagonal_mul,
-    conjTranspose_apply]
-  exact (contDiff_const.mul (Complex.conjCLE.contDiff.comp (hf j i))).mul contDiff_const
-
 omit [DecidableEq T] in
 /-- The determinant character is smooth along smooth families of pairs of unitary matrices. -/
 theorem contDiff_piPairCharacter (γ γ' : T → ℤ)
@@ -133,15 +126,9 @@ theorem contDiff_piPairCharacter (γ γ' : T → ℤ)
     ContDiff ℝ N fun x ↦ (piPairCharacter ε ε' T γ γ' (u x, v x) : ℂ) := by
   simp only [piPairCharacter_apply, pairCharacter_apply, Units.coe_prod, Units.val_mul,
     Units.val_zpow_eq_zpow_val, GeneralLinearGroup.val_det_apply]
-  refine contDiff_prod fun w _ ↦ .mul
-    (ContDiff.zpow ?_ (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
-    (ContDiff.zpow ?_ (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
-  · have := hu w
-    simp only [det_apply]
-    fun_prop
-  · have := hv w
-    simp only [det_apply]
-    fun_prop
+  exact contDiff_prod fun w _ ↦ .mul
+    ((ContDiff.matrix_det (hu w)).zpow (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
+    ((ContDiff.matrix_det (hv w)).zpow (.inl fun _ ↦ GeneralLinearGroup.det_ne_zero _))
 
 /-- The entries of the block diagonal elements of smooth families of pairs of unitary matrices are
 smooth. -/
