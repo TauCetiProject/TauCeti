@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Algebra.Order.BigOperators.Sum.TsubByParts
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.SumByParts
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
@@ -67,11 +68,12 @@ remove both truncations by monotone convergence.
 
 For Garsia's lemma the increments of `A` are not conditional expectations, but their tails are
 dominated. After telescoping the power along `A`, summation by parts with truncated subtraction
-(`TauCeti.sum_range_mul_tsub_eq`) trades the increments `A (j + 1) - A j` for the tails
-`A n - A j`, weighted by the increments of the predictable slopes `A j ^ (p - 1)`. Testing the
-hypothesis against these weights
+(`ENNReal.rpow_le_ofReal_mul_add_sum_tsub_mul_tsub`) trades the increments `A (j + 1) - A j` for
+the tails `A n - A j`, weighted by the increments of the predictable slopes `A j ^ (p - 1)`.
+Testing the hypothesis against these weights
 (`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`) gives
-`∫ (A n) ^ p ≤ p ∫ (A n) ^ (p - 1) ξ`, and the rest of the argument is unchanged.
+`∫ (A n) ^ p ≤ p ∫ (A n) ^ (p - 1) ξ`. The rest of the argument, Hölder's inequality with the
+cancellation of the finite factor and the removal of both truncations, is shared by the two proofs.
 
 ## References
 
@@ -145,6 +147,47 @@ theorem setLIntegral_min_sum_condLExp_rpow_mul_le {s : Finset ι}
             · exact le_iSup₂_of_le (f := fun i (_ : i ∈ s) ↦ μ⁻[w | ℱ i] ω) j hj le_rfl
           _ = _ := (mul_assoc _ _ _).symm
 
+/-- Hölder's inequality and cancellation of a finite factor: if `B` is bounded by a finite `M`
+on a finite measure space and `∫ B ^ r ≤ r ∫ G B ^ (r - 1)`, then `∫ B ^ r ≤ r ^ r ∫ G ^ r`. This
+turns Garsia-type inequalities for truncations into `Lʳ` bounds. -/
+private theorem lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow {ν : Measure Ω}
+    [IsFiniteMeasure ν] {B G : Ω → ℝ≥0∞} (hB : AEMeasurable B ν) (hG : AEMeasurable G ν)
+    {M : ℝ≥0∞} (hM : M ≠ ∞) (hBM : ∀ ω, B ω ≤ M) {r : ℝ} (hr : 1 ≤ r)
+    (h : ∫⁻ ω, B ω ^ r ∂ν ≤ ENNReal.ofReal r * ∫⁻ ω, G ω * B ω ^ (r - 1) ∂ν) :
+    ∫⁻ ω, B ω ^ r ∂ν ≤ ENNReal.ofReal r ^ r * ∫⁻ ω, G ω ^ r ∂ν := by
+  have hr0 : 0 < r := by linarith
+  -- The bound makes `∫ B ^ r` finite, so its power `1 - r⁻¹` can be cancelled.
+  have hI : ∫⁻ ω, B ω ^ r ∂ν ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM)
+      (measure_ne_top ν Set.univ))
+      ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (hBM ω) hr0.le).trans_eq (lintegral_const _))
+  have holder : ∫⁻ ω, G ω * B ω ^ (r - 1) ∂ν ≤
+      (∫⁻ ω, G ω ^ r ∂ν) ^ (1 / r) * (∫⁻ ω, B ω ^ r ∂ν) ^ (1 - r⁻¹) := by
+    rcases hr.eq_or_lt with rfl | hr1
+    · simp
+    rw [show 1 - r⁻¹ = (r - 1) / r by field_simp, ← one_div_div r (r - 1)]
+    exact ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow
+      (Real.HolderConjugate.conjExponent hr1) hG hB
+  refine (ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv hr0 hI
+    ((h.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hr0.ne',
+    ENNReal.rpow_one]
+
+/-- Removal of the truncations: if `∫_S min (F, k) ^ r ≤ c ∫_S G ^ r` for every height `k : ℕ`
+and every set `S` of finite measure in a sub-σ-algebra on which `μ` is σ-finite, then
+`∫ F ^ r ≤ c ∫ G ^ r`. -/
+private theorem lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le {m : MeasurableSpace Ω}
+    (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] {F G : Ω → ℝ≥0∞} (hF : Measurable[m₀] F) {r : ℝ}
+    (hr0 : 0 < r) {c : ℝ≥0∞}
+    (h : ∀ k : ℕ, ∀ S, MeasurableSet[m] S → μ S ≠ ∞ →
+      ∫⁻ ω in S, min (F ω) k ^ r ∂μ ≤ c * ∫⁻ ω in S, G ω ^ r ∂μ) :
+    ∫⁻ ω, F ω ^ r ∂μ ≤ c * ∫⁻ ω, G ω ^ r ∂μ := by
+  rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (F ω) hr0,
+    lintegral_iSup (fun k ↦ (hF.min measurable_const).pow_const r)
+      fun k l hkl ω ↦ by dsimp only; gcongr]
+  refine iSup_le fun k ↦ lintegral_le_of_forall_fin_meas_trim_le hm _ fun S hS hSμ ↦ ?_
+  exact (h k S hS hSμ).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+
 /-- The dual Doob inequality for the truncated sum, integrated over a set of finite measure that
 is measurable for every conditioning σ-algebra of the family. -/
 private theorem setLIntegral_min_sum_condLExp_rpow_le {s : Finset ι}
@@ -152,43 +195,17 @@ private theorem setLIntegral_min_sum_condLExp_rpow_le {s : Finset ι}
     (hSμ : μ S ≠ ∞) {M : ℝ≥0∞} (hM : M ≠ ∞) {r : ℝ} (hr : 1 ≤ r) :
     ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r ∂μ ≤
       ENNReal.ofReal r ^ r * ∫⁻ ω in S, (∑ i ∈ s, g i ω) ^ r ∂μ := by
-  have hr0 : 0 < r := by linarith
-  set B : Ω → ℝ≥0∞ := fun ω ↦ min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M
-  set G : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, g i ω
-  have hB : Measurable B :=
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSμ
+  have hB : Measurable fun ω ↦ min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M :=
     (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)).min measurable_const
-  -- Hölder's inequality on `S`.
-  have holder : ∫⁻ ω in S, G ω * B ω ^ (r - 1) ∂μ ≤
-      (∫⁻ ω in S, G ω ^ r ∂μ) ^ (1 / r) * (∫⁻ ω in S, B ω ^ r ∂μ) ^ ((r - 1) / r) := by
-    rcases hr.eq_or_lt with rfl | hr1
-    · simp
-    rw [← one_div_div r (r - 1)]
-    exact ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow
-      (Real.HolderConjugate.conjExponent hr1) (Finset.aemeasurable_fun_sum _ hg).restrict
-      hB.aemeasurable.restrict
-  -- The truncation makes `∫ B ^ r` finite, so its power `(r - 1) / r` can be cancelled.
-  have hI : ∫⁻ ω in S, B ω ^ r ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM) hSμ)
-      ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (min_le_right _ M) hr0.le).trans_eq
-        (setLIntegral_const S _))
+  refine lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow hB.aemeasurable
+    (Finset.aemeasurable_fun_sum _ hg).restrict hM (fun ω ↦ min_le_right _ M) hr ?_
   -- Garsia's inequality with the unit weight, whose conditional expectations are one.
-  have hgarsia : ∫⁻ ω in S, B ω ^ r ∂μ ≤ ENNReal.ofReal r * ∫⁻ ω in S, G ω * B ω ^ (r - 1) ∂μ := by
-    have h := setLIntegral_min_sum_condLExp_rpow_mul_le hg hS M hr (w := 1) aemeasurable_const
-    simp only [Pi.one_apply, mul_one] at h
-    refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
-    exact mul_le_of_le_one_right zero_le
-      (iSup₂_le fun i _ ↦ by rw [condLExp_one (ℱ.le i) μ]; exact le_rfl)
-  have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow (by rw [div_lt_one hr0]; linarith) hI
-    ((hgarsia.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)
-  have hexp : 1 - (r - 1) / r = r⁻¹ := by field_simp; ring
-  rw [hexp] at hcancel
-  calc ∫⁻ ω in S, B ω ^ r ∂μ = ((∫⁻ ω in S, B ω ^ r ∂μ) ^ r⁻¹) ^ r :=
-        (ENNReal.rpow_inv_rpow hr0.ne' _).symm
-    _ ≤ (ENNReal.ofReal r * (∫⁻ ω in S, G ω ^ r ∂μ) ^ (1 / r)) ^ r :=
-        ENNReal.rpow_le_rpow hcancel hr0.le
-    _ = ENNReal.ofReal r ^ r * ∫⁻ ω in S, G ω ^ r ∂μ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hr0.ne',
-          ENNReal.rpow_one]
+  have h := setLIntegral_min_sum_condLExp_rpow_mul_le hg hS M hr (w := 1) aemeasurable_const
+  simp only [Pi.one_apply, mul_one] at h
+  refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
+  exact mul_le_of_le_one_right zero_le
+    (iSup₂_le fun i _ ↦ by rw [condLExp_one (ℱ.le i) μ]; exact le_rfl)
 
 /-- The dual Doob inequality for a finite family in integrated form. -/
 private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s, AEMeasurable (g i) μ)
@@ -199,16 +216,11 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp [ENNReal.zero_rpow_of_pos hr0]
   -- Truncate at finite heights, then test on the sets of finite measure of the first
-  -- conditioning σ-algebra (`MeasureTheory.lintegral_le_of_forall_fin_meas_trim_le`).
-  set A : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, μ⁻[g i | ℱ i] ω
-  have hA : Measurable A := Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)
-  rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A ω) hr0,
-    lintegral_iSup (fun n ↦ (hA.min measurable_const).pow_const r)
-      fun n k hnk ω ↦ by dsimp only; gcongr]
-  refine iSup_le fun n ↦ lintegral_le_of_forall_fin_meas_trim_le (ℱ.le (s.min' hs)) _
-    fun S hS hSμ ↦ ?_
-  exact (setLIntegral_min_sum_condLExp_rpow_le hg (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ
-    (ENNReal.natCast_ne_top n) hr).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+  -- conditioning σ-algebra.
+  exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (ℱ.le (s.min' hs))
+    (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)) hr0
+    fun k S hS hSμ ↦ setLIntegral_min_sum_condLExp_rpow_le hg
+      (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ (ENNReal.natCast_ne_top k) hr
 
 /-- Passage from the integrated form to `Lᵖ` seminorms, including the exponent `∞`, at which the
 inequality only asserts that `F` vanishes almost everywhere when `G` does. -/
@@ -346,30 +358,6 @@ section Garsia
 
 variable {𝒢 : Filtration ℕ m₀} {A : ℕ → Ω → ℝ≥0∞} {ξ : Ω → ℝ≥0∞} {n : ℕ}
 
-/-- Garsia's pointwise inequality: telescoping the power `x ↦ x ^ r` along an increasing sequence
-starting at `0` and summing by parts trades the increments of the sequence for its tails
-`a n - a i`, weighted by the increments of the slopes `a i ^ (r - 1)`. -/
-private theorem rpow_le_ofReal_mul_add_sum_tsub_mul_tsub {a : ℕ → ℝ≥0∞} (ha : Monotone a)
-    (ha0 : a 0 = 0) {r : ℝ} (hr : 1 ≤ r) (n : ℕ) :
-    a n ^ r ≤ ENNReal.ofReal r * (a 0 ^ (r - 1) * (a n - a 0) +
-      ∑ i ∈ Finset.range n, (a (i + 1) ^ (r - 1) - a i ^ (r - 1)) * (a n - a i)) := by
-  -- Telescope the power along `a`, with the tangent line at the right endpoint of each step.
-  have htel : a n ^ r ≤ a 0 ^ r +
-      ENNReal.ofReal r * ∑ j ∈ Finset.range n, a (j + 1) ^ (r - 1) * (a (j + 1) - a j) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      calc a (n + 1) ^ r
-          ≤ a n ^ r + ENNReal.ofReal r * a (n + 1) ^ (r - 1) * (a (n + 1) - a n) :=
-            ENNReal.rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub hr _ _
-        _ ≤ _ := by
-            rw [Finset.sum_range_succ, mul_add, ← add_assoc, mul_assoc]
-            gcongr
-  rw [ha0, ENNReal.zero_rpow_of_pos (by linarith), zero_add,
-    sum_range_mul_tsub_eq (v := fun j ↦ a j ^ (r - 1))
-      (fun i j hij ↦ ENNReal.rpow_le_rpow (ha hij) (by linarith)) ha n] at htel
-  exact htel
-
 /-- **Garsia's lemma in integrated form.** Let `A` be an increasing process with `A 0 = 0` that is
 predictable for a filtration `𝒢` indexed by `ℕ`: `A (j + 1)` is `𝒢 j`-measurable. If for a
 horizon `n` the conditional tails are dominated by `ξ`, that is, `∫_s (A n - A j) ≤ ∫_s ξ` for
@@ -399,7 +387,8 @@ theorem lintegral_rpow_le_ofReal_mul_lintegral_rpow_sub_one_mul (hA0 : A 0 = 0)
     ((hmeas n).mono (𝒢.le n) le_rfl).sub ((hmeas i).mono (𝒢.le i) le_rfl)
   have hwm (i : ℕ) : Measurable fun ω ↦ v (i + 1) ω - v i ω := (hw i).mono (𝒢.le i) le_rfl
   have hw0m : Measurable (v 0) := hw0.mono (𝒢.le 0) le_rfl
-  have hpt (ω : Ω) := rpow_le_ofReal_mul_add_sum_tsub_mul_tsub (hA ω) (congrFun hA0 ω) hr n
+  have hpt (ω : Ω) :=
+    ENNReal.rpow_le_ofReal_mul_add_sum_tsub_mul_tsub _ (hA ω) (congrFun hA0 ω) hr n
   -- Each tail, tested against its predictable weight, is dominated by `ξ`.
   calc ∫⁻ ω, A n ω ^ r ∂μ
       ≤ ∫⁻ ω, ENNReal.ofReal r * (v 0 ω * (A n ω - A 0 ω) +
@@ -422,7 +411,7 @@ theorem lintegral_rpow_le_ofReal_mul_lintegral_rpow_sub_one_mul (hA0 : A 0 = 0)
           ← lintegral_add_left' (hw0m.aemeasurable.fun_mul hξ)]
         congr 1
         refine lintegral_congr fun ω ↦ ?_
-        rw [← Finset.sum_mul, ← add_mul, add_sum_range_tsub (hvmono ω)]
+        rw [← Finset.sum_mul, ← add_mul, (hvmono ω).add_sum_range_tsub]
 
 /-- Garsia's inequality for the truncation `min (A n) M` on a set `S` of finite measure in the
 first σ-algebra of the filtration, where the truncated power has finite integral. -/
@@ -433,7 +422,6 @@ private theorem setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le (hA0 : A
     {S : Set Ω} (hS : MeasurableSet[𝒢 0] S) (hSμ : μ S ≠ ∞) {M : ℝ≥0∞} (hM : M ≠ ∞) {r : ℝ}
     (hr : 1 ≤ r) :
     ∫⁻ ω in S, min (A n ω) M ^ r ∂μ ≤ ENNReal.ofReal r ^ r * ∫⁻ ω in S, ξ ω ^ r ∂μ := by
-  have hr0 : 0 < r := by linarith
   have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSμ
   set B : ℕ → Ω → ℝ≥0∞ := fun j ω ↦ min (A j ω) M with hB
   have hBn : Measurable (B n) := by
@@ -451,29 +439,9 @@ private theorem setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le (hA0 : A
       rw [hB, tsub_le_iff_right, ← min_add_add_left]
       exact min_le_min le_tsub_add le_add_self) hr
   -- Hölder's inequality and cancellation of the finite factor.
-  have holder : ∫⁻ ω in S, B n ω ^ (r - 1) * ξ ω ∂μ ≤
-      (∫⁻ ω in S, ξ ω ^ r ∂μ) ^ (1 / r) * (∫⁻ ω in S, B n ω ^ r ∂μ) ^ ((r - 1) / r) := by
-    rcases hr.eq_or_lt with rfl | hr1
-    · simp
-    simp_rw [mul_comm (B n _ ^ (r - 1))]
-    rw [← one_div_div r (r - 1)]
-    exact ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow
-      (Real.HolderConjugate.conjExponent hr1) hξ.restrict hBn.aemeasurable
-  have hI : ∫⁻ ω in S, B n ω ^ r ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM) hSμ)
-      ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (min_le_right _ M) hr0.le).trans_eq
-        (setLIntegral_const S _))
-  have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow (by rw [div_lt_one hr0]; linarith) hI
-    ((hgarsia.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)
-  have hexp : 1 - (r - 1) / r = r⁻¹ := by field_simp; ring
-  rw [hexp] at hcancel
-  calc ∫⁻ ω in S, B n ω ^ r ∂μ = ((∫⁻ ω in S, B n ω ^ r ∂μ) ^ r⁻¹) ^ r :=
-        (ENNReal.rpow_inv_rpow hr0.ne' _).symm
-    _ ≤ (ENNReal.ofReal r * (∫⁻ ω in S, ξ ω ^ r ∂μ) ^ (1 / r)) ^ r :=
-        ENNReal.rpow_le_rpow hcancel hr0.le
-    _ = ENNReal.ofReal r ^ r * ∫⁻ ω in S, ξ ω ^ r ∂μ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hr0.ne',
-          ENNReal.rpow_one]
+  simp_rw [mul_comm (B n _ ^ (r - 1))] at hgarsia
+  exact lintegral_rpow_le_of_le_ofReal_mul_lintegral_mul_rpow hBn.aemeasurable hξ.restrict hM
+    (fun ω ↦ min_le_right _ M) hr hgarsia
 
 /-- **Garsia's lemma.** Let `A` be an increasing process with `A 0 = 0` that is predictable for
 a filtration `𝒢` indexed by `ℕ`, on whose first σ-algebra the measure is σ-finite:
@@ -496,13 +464,9 @@ theorem eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le [SigmaFinite (μ.t
   refine eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le hAn.aemeasurable (fun r hr ↦ ?_)
     (fun hξ0 ↦ ?_) hp
   · -- Truncate at finite heights, then test on the sets of finite measure of `𝒢 0`.
-    have hr0 : 0 < r := by linarith
-    rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A n ω) hr0,
-      lintegral_iSup (fun k ↦ (hAn.min measurable_const).pow_const r)
-        fun k l hkl ω ↦ by dsimp only; gcongr]
-    refine iSup_le fun k ↦ lintegral_le_of_forall_fin_meas_trim_le (𝒢.le 0) _ fun S hS hSμ ↦ ?_
-    exact (setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le hA0 hA hpred hξ h hS hSμ
-      (ENNReal.natCast_ne_top k) hr).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+    exact lintegral_rpow_le_of_forall_setLIntegral_min_rpow_le (𝒢.le 0) hAn (by linarith)
+      fun k S hS hSμ ↦ setLIntegral_min_rpow_le_of_forall_setLIntegral_tsub_le hA0 hA hpred hξ h
+        hS hSμ (ENNReal.natCast_ne_top k) hr
   · -- If `ξ` vanishes, the first tail inequality forces `A n` to vanish.
     rcases n.eq_zero_or_pos with rfl | hn
     · rw [hA0]

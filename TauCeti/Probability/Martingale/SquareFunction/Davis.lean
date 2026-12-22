@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.SquareFunction.Basic
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 import TauCeti.Probability.Martingale.OnCover.OperatorField
@@ -31,8 +32,10 @@ product.
 
 For a countable family of martingales `f k` on a common filtration, the sum over `k` of the
 maximal functions is bounded in `Lᵖ`, `1 ≤ p < ∞`, by `339 p / 2` times the sum of the square
-functions. For real martingales this is the Davis inequality for `ℓ¹`-valued martingales read
-coordinatewise, which gives the lower randomized martingale estimate for `ℓ¹`.
+functions; both sums are taken in `ℝ≥0∞`, so no summability over the family is assumed. When the
+`f k` are the coordinates of an `ℓ¹`-valued martingale, the left side is the `Lᵖ` norm of the sum of
+its coordinatewise running maxima, and the estimate gives the lower randomized martingale estimate
+for `ℓ¹`.
 
 ## Main results
 
@@ -229,72 +232,25 @@ theorem _root_.MeasureTheory.Martingale.setLIntegral_iSup_eNorm_sub_le_jumpNorm_
     ∫⁻ ω in s, ⨆ t ≤ N, ‖f (j + t) ω - c ω‖ₑ ∂μ ≤
       .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm (fun t ω ↦ f (j + t) ω - c ω) N 2 ω ∂μ := by
   have hτ : Monotone (j + ·) := fun _ _ h ↦ Nat.add_le_add_left h j
-  -- The restarted path is a martingale for the shifted filtration, and so is its restriction
-  -- to `s`, which is known at every shifted time.
+  have hsF (t : ℕ) : MeasurableSet[F.comp hτ t] s := by
+    rw [Filtration.comp_apply]
+    exact F.mono (Nat.le_add_right j t) _ hs
+  -- The restarted path is a martingale for the shifted filtration, also under the restriction of
+  -- `μ` to `s`, which is known at every shifted time.
   have hg : Martingale (fun t ω ↦ f (j + t) ω - c ω) (F.comp hτ) μ :=
     (hf.comp hτ).sub (martingale_const_fun (F.comp hτ) μ
       (by rw [Filtration.comp_apply, Nat.bot_eq_zero, add_zero]; exact hc) hci)
-  have hgs : Martingale (fun t ↦ s.indicator fun ω ↦ f (j + t) ω - c ω) (F.comp hτ) μ :=
-    hg.indicator fun t ↦ by
-      rw [Filtration.comp_apply]
-      exact F.mono (Nat.le_add_right j t) _ hs
-  have hD := hgs.eLpNorm_iSup_eNorm_le_jumpNorm_two le_rfl N
-  have hsm : MeasurableSet s := F.le j _ hs
-  have hmax : (fun ω ↦ ⨆ t ≤ N, ‖s.indicator (fun ω ↦ f (j + t) ω - c ω) ω‖ₑ) =
-      s.indicator fun ω ↦ ⨆ t ≤ N, ‖f (j + t) ω - c ω‖ₑ := by
-    ext ω
-    by_cases hω : ω ∈ s <;> simp [hω]
-  have hjump : jumpNorm (fun t ↦ s.indicator fun ω ↦ f (j + t) ω - c ω) N 2 =
-      s.indicator (jumpNorm (fun t ω ↦ f (j + t) ω - c ω) N 2) := by
-    ext ω
-    by_cases hω : ω ∈ s <;> simp [hω, jumpNorm_def]
-  have hgm (t : ℕ) : AEStronglyMeasurable (fun ω ↦ f (j + t) ω - c ω) μ :=
+  have : SigmaFiniteFiltration (μ.restrict s) (F.comp hτ) :=
+    ⟨fun t ↦ by rw [← restrict_trim _ _ (hsF t)]; infer_instance⟩
+  have hD := (hg.restrict hsF).eLpNorm_iSup_eNorm_le_jumpNorm_two le_rfl N
+  have hgm (t : ℕ) : AEStronglyMeasurable (fun ω ↦ f (j + t) ω - c ω) (μ.restrict s) :=
     ((hg.stronglyMeasurable t).mono ((F.comp hτ).le t)).aestronglyMeasurable
-  have hmaxm : AEStronglyMeasurable (fun ω ↦ ⨆ t ≤ N, ‖f (j + t) ω - c ω‖ₑ) μ :=
-    (AEMeasurable.iSup fun t ↦ AEMeasurable.iSup fun _ ↦ (hgm t).eNorm).aestronglyMeasurable
-  rw [hmax, hjump, ENNReal.ofReal_one,
-    eLpNorm_one_eq_lintegral_eNorm (hmaxm.indicator hsm),
-    eLpNorm_one_eq_lintegral_eNorm ((aemeasurable_jumpNorm (fun t _ ↦ hgm t) 2).indicator
-      hsm).aestronglyMeasurable] at hD
-  simp only [eNorm_eq_self, lintegral_indicator hsm] at hD
+  rw [ENNReal.ofReal_one, eLpNorm_one_eq_lintegral_eNorm
+      (AEMeasurable.iSup fun t ↦ AEMeasurable.iSup fun _ ↦ (hgm t).eNorm).aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_eNorm
+      (aemeasurable_jumpNorm (fun t _ ↦ hgm t) 2).aestronglyMeasurable] at hD
+  simp only [eNorm_eq_self] at hD
   rwa [show (113 : ℝ) * 1 * (1 + 1 / 2) = 339 / 2 by norm_num] at hD
-
-/-- The increase of the running maximum of `‖f‖` from the times before `j` to the times up to
-`n` is at most the running maximum of the path restarted at time `j` from a value `c` whose norm
-does not exceed the earlier maximum. -/
-private theorem iSup_lt_tsub_iSup_lt_le {G : Type*} [SeminormedAddCommGroup G] (f : ℕ → Ω → G)
-    {j n : ℕ} {c : Ω → G} (ω : Ω)
-    (hc : ‖c ω‖ₑ ≤ ⨆ i < j, ‖f i ω‖ₑ) :
-    (⨆ i < n + 1, ‖f i ω‖ₑ) - ⨆ i < j, ‖f i ω‖ₑ ≤ ⨆ t ≤ n - j, ‖f (j + t) ω - c ω‖ₑ := by
-  rw [tsub_le_iff_right]
-  refine iSup₂_le fun i hi ↦ ?_
-  rcases lt_or_ge i j with hij | hji
-  · exact le_add_left (le_iSup₂_of_le i hij le_rfl)
-  · calc ‖f i ω‖ₑ ≤ ‖f i ω - c ω‖ₑ + ‖c ω‖ₑ := by
-          simpa using eNorm_add_le (f i ω - c ω) (c ω)
-      _ ≤ _ := by
-          gcongr
-          exact le_iSup₂_of_le (i - j) (by omega) (by rw [Nat.add_sub_cancel' hji])
-
-/-- The jump norm of the path restarted at time `m + 1` from its value at time `m` is at most
-the jump norm of the whole path. -/
-private theorem jumpNorm_restart_le {G : Type*} [SeminormedAddCommGroup G] (f : ℕ → Ω → G)
-    {m n : ℕ} (hmn : m + 1 ≤ n) (ω : Ω) :
-    jumpNorm (fun t ω ↦ f (m + 1 + t) ω - f m ω) (n - (m + 1)) 2 ω ≤ jumpNorm f n 2 ω := by
-  rw [jumpNorm_eq_sum_jumpTerm, jumpNorm_eq_sum_jumpTerm]
-  refine ENNReal.rpow_le_rpow ?_ (by norm_num)
-  have hterm (t : ℕ) : jumpTerm (fun t ω ↦ f (m + 1 + t) ω - f m ω) ω t =
-      jumpTerm f ω (m + 1 + t) := by
-    cases t with
-    | zero => simp only [jumpTerm_zero, add_zero, jumpTerm_succ]
-    | succ t =>
-      rw [jumpTerm_succ, sub_sub_sub_cancel_right, show m + 1 + (t + 1) = m + 1 + t + 1 by omega,
-        jumpTerm_succ]
-  simp_rw [hterm]
-  have hIco := Finset.sum_Ico_eq_sum_range (fun i ↦ jumpTerm f ω i ^ (2 : ℝ)) (m + 1) (n + 1)
-  rw [show n + 1 - (m + 1) = n - (m + 1) + 1 by omega] at hIco
-  rw [← hIco]
-  exact Finset.sum_le_sum_of_subset (fun i hi ↦ by simp at hi ⊢; omega)
 
 /-- The conditional tail inequality behind Garsia's lemma: on an `F j`-measurable set, the increase
 of the running maximum of `‖f‖` from the times before `j` to the times up to `n` is bounded in
@@ -312,7 +268,7 @@ private theorem setLIntegral_iSup_lt_tsub_le (hf : Martingale f F μ) {j n : ℕ
     refine le_trans (lintegral_mono fun ω ↦ ?_) h
     simp
   | succ m =>
-    refine le_trans (lintegral_mono fun ω ↦ iSup_lt_tsub_iSup_lt_le f (n := n) ω
+    refine le_trans (lintegral_mono fun ω ↦ iSup_lt_tsub_iSup_lt_le (fun i ↦ f i ω) (n := n)
       (le_iSup₂_of_le m m.lt_succ_self le_rfl)) ?_
     refine (hf.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two (m + 1) (n - (m + 1))
       ((hf.stronglyMeasurable m).mono (F.mono m.le_succ)) (hf.integrable m) hs).trans ?_
@@ -330,7 +286,9 @@ the initial values. Both sums are taken in `ℝ≥0∞`.
 For a single martingale this is the Davis inequality at `p = 1`; summing the conditional form of
 that estimate over the family and applying Garsia's lemma
 (`TauCeti.eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le`) gives every `p`. For real
-martingales the left side is the maximal function of `ℓ¹`-valued paths taken coordinatewise. -/
+martingales that are the coordinates of an `ℓ¹`-valued martingale, the left side is the sum of
+its coordinatewise running maxima; in general no summability over the family is assumed, and
+either sum may be infinite. -/
 theorem eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two {f : κ → ℕ → Ω → H}
     (hf : ∀ k, Martingale (f k) F μ) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
     eLpNorm (fun ω ↦ ∑' k, ⨆ j ≤ n, ‖f k j ω‖ₑ) (.ofReal p) μ ≤

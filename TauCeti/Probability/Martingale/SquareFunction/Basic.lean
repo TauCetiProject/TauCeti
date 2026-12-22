@@ -24,6 +24,11 @@ subordination estimate to the original martingale and its lift, in both orders, 
 gives the two square-function estimates with the same constant. The construction and its
 norm identities themselves work in arbitrary seminormed spaces.
 
+Two pointwise facts about the square function `jumpNorm f N 2` itself are recorded here: for a
+path starting at `0` it is the Euclidean norm of the first `N` increments
+(`TauCeti.jumpNorm_two_eq_ofReal_sqrt`), and restarting the path at a later time from its previous
+value can only decrease it (`TauCeti.jumpNorm_restart_le`).
+
 ## References
 
 * D. L. Burkholder, *Sharp inequalities for martingales and stochastic integrals*,
@@ -169,6 +174,33 @@ theorem eNorm_hilbertSquareFunctionLift_le (f : ℕ → Ω → E) (N t : ℕ) (�
   · rw [hilbertSquareFunctionLift_apply_succ_of_le f N t ω j hj, norm_zero,
       zero_pow two_ne_zero]
     exact sq_nonneg _
+
+/-- The square function of a path starting at `0` is the Euclidean norm of its first `n`
+increments. -/
+theorem jumpNorm_two_eq_ofReal_sqrt (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) (h0 : f 0 ω = 0) :
+    jumpNorm f n 2 ω = ENNReal.ofReal √(∑ i : Fin n, ‖f (i + 1) ω - f i ω‖ ^ 2) := by
+  rw [← ofReal_norm_toLp_jumpDiff f n two_pos ω, ENNReal.ofReal_ofNat, PiLp.norm_eq_of_L2,
+    Fin.sum_univ_succ]
+  simp [jumpDiff_zero, jumpDiff_succ, h0]
+
+/-- The square function of the path restarted at time `m + 1` from its value at time `m` is at
+most the square function of the whole path. -/
+theorem jumpNorm_restart_le (f : ℕ → Ω → E) {m n : ℕ} (hmn : m + 1 ≤ n) (ω : Ω) :
+    jumpNorm (fun t ω ↦ f (m + 1 + t) ω - f m ω) (n - (m + 1)) 2 ω ≤ jumpNorm f n 2 ω := by
+  rw [jumpNorm_eq_sum_jumpTerm, jumpNorm_eq_sum_jumpTerm]
+  refine ENNReal.rpow_le_rpow ?_ (by norm_num)
+  have hterm (t : ℕ) : jumpTerm (fun t ω ↦ f (m + 1 + t) ω - f m ω) ω t =
+      jumpTerm f ω (m + 1 + t) := by
+    cases t with
+    | zero => simp only [jumpTerm_zero, add_zero, jumpTerm_succ]
+    | succ t =>
+      rw [jumpTerm_succ, sub_sub_sub_cancel_right, show m + 1 + (t + 1) = m + 1 + t + 1 by omega,
+        jumpTerm_succ]
+  simp_rw [hterm]
+  have hIco := Finset.sum_Ico_eq_sum_range (fun i ↦ jumpTerm f ω i ^ (2 : ℝ)) (m + 1) (n + 1)
+  rw [show n + 1 - (m + 1) = n - (m + 1) + 1 by omega] at hIco
+  rw [← hIco]
+  exact Finset.sum_le_sum_of_subset (fun i hi ↦ by simp at hi ⊢; omega)
 
 end Norm
 
