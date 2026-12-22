@@ -61,7 +61,10 @@ private theorem Reduces.prev {k : ℤ} (h : Reduces k 0 0) (h' : Reduces (k + 1)
     have := congrArg (eval ![-k, 0, 1, 0]) he
     simp [a] at this
   · intro x y c z
-    simp [-coe_eval₂Hom, map_ofNat, a, ← add_assoc, ← add_sub_assoc]
+    simp only [a, map_add, map_sub, map_mul, map_neg, map_one, map_ofNat, map_intCast,
+      eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    simp only [Int.cast_zero, add_zero, Int.cast_add, Int.cast_sub, Int.cast_one,
+      ← add_assoc, ← add_sub_assoc]
     linear_combination regularizedGaussHypergeometric_contiguous_15_5_11 (x + k) y c z
 
 private theorem Reduces.next {k : ℤ} (h : Reduces k 0 0) (h' : Reduces (k - 1) 0 0) :
@@ -72,7 +75,10 @@ private theorem Reduces.next {k : ℤ} (h : Reduces k 0 0) (h' : Reduces (k - 1)
     have := congrArg (eval ![1 - k, 0, 0, 0]) he
     simp [a] at this
   · intro x y c z
-    simp [-coe_eval₂Hom, map_ofNat, a, ← add_assoc, ← add_sub_assoc]
+    simp only [a, map_add, map_sub, map_mul, map_neg, map_one, map_ofNat, map_intCast,
+      eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    simp only [Int.cast_zero, add_zero, Int.cast_add, Int.cast_sub, Int.cast_one,
+      ← add_assoc, ← add_sub_assoc]
     linear_combination regularizedGaussHypergeometric_contiguous_15_5_11 (x + k) y c z
 
 private theorem reduces_first (k : ℤ) : Reduces k 0 0 := by
@@ -95,7 +101,10 @@ private theorem reduces_second (l : ℤ) : ∀ k : ℤ, Reduces k l 0 := by
       have := congrArg (eval ![0, 1 - (n : ℤ), 0, 0]) he
       simp [b] at this
     · intro x y c z
-      simp [-coe_eval₂Hom, a, b, ← add_assoc]
+      simp only [a, b, map_add, map_sub, map_intCast, eval₂Hom_X', Matrix.cons_val_zero,
+        Matrix.cons_val_one]
+      simp only [Int.cast_zero, add_zero, Int.cast_add, Int.cast_one, Int.cast_natCast,
+        ← add_assoc]
       linear_combination -regularizedGaussHypergeometric_contiguous_15_5_12 (x + k) (y + n) c z
   | pred n ih =>
     intro k
@@ -106,7 +115,10 @@ private theorem reduces_second (l : ℤ) : ∀ k : ℤ, Reduces k l 0 := by
       have := congrArg (eval ![0, (n : ℤ), 1, 0]) he
       simp [b] at this
     · intro x y c z
-      simp [-coe_eval₂Hom, a, b, ← add_assoc, ← add_sub_assoc]
+      simp only [a, b, map_add, map_sub, map_mul, map_neg, map_one, map_intCast, eval₂Hom_X',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      simp only [Int.cast_zero, add_zero, Int.cast_add, Int.cast_sub, Int.cast_one,
+        Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, ← add_assoc, ← add_sub_assoc]
       linear_combination -regularizedGaussHypergeometric_contiguous_15_5_13 (x + k) (y - n) c z
 
 private theorem reduces_third (l m : ℤ) : ∀ k : ℤ, Reduces k l m := by
@@ -121,7 +133,10 @@ private theorem reduces_third (l m : ℤ) : ∀ k : ℤ, Reduces k l m := by
       have := congrArg (eval ![0, -l, 1 - (n : ℤ), 1]) he
       simp [b, c] at this
     · intro x y t z
-      simp [-coe_eval₂Hom, b, c, ← add_assoc, ← add_sub_assoc]
+      simp only [b, c, map_add, map_sub, map_mul, map_one, map_intCast, eval₂Hom_X',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      simp only [Int.cast_add, Int.cast_sub, Int.cast_one, Int.cast_natCast, ← add_assoc,
+        ← add_sub_assoc]
       linear_combination regularizedGaussHypergeometric_contiguous_15_5_16
         (x + k) (y + l) (t + n) z
   | pred n ih =>
@@ -134,7 +149,10 @@ private theorem reduces_third (l m : ℤ) : ∀ k : ℤ, Reduces k l m := by
       have := congrArg (eval ![0, 0, 0, 0]) he
       simp at this
     · intro x y t z
-      simp [-coe_eval₂Hom, a, b, c, ← add_sub_assoc]
+      simp only [a, b, c, map_add, map_sub, map_mul, map_neg, map_one, map_intCast, eval₂Hom_X',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      simp only [Int.cast_sub, Int.cast_one, Int.cast_neg, Int.cast_natCast,
+        ← sub_eq_add_neg, ← add_sub_assoc]
       linear_combination -regularizedGaussHypergeometric_contiguous_15_5_17
         (x + k) (y + l) (t - n) z
 
