@@ -503,18 +503,18 @@ theorem im_hermitianPart_apply (u v : V) :
   linarith
 
 /-- The Hermitian part of `B` is conjugate linear in its first variable:
-`(B - B₁) (i u, v) = -i (B - B₁) (u, v)`. -/
-theorem hermitianPart_I_smul_apply (u v : V) :
-    D.hermitianPart (I • u) v = -I * D.hermitianPart u v := by
-  rw [← D.conj_hermitianPart_apply, map_smul, smul_eq_mul, map_mul, conj_I,
-    conj_hermitianPart_apply]
+`(B - B₁) (c u, v) = conj c (B - B₁) (u, v)`. -/
+@[simp]
+theorem hermitianPart_smul_apply (c : ℂ) (u v : V) :
+    D.hermitianPart (c • u) v = conj c * D.hermitianPart u v := by
+  rw [← D.conj_hermitianPart_apply, map_smul, smul_eq_mul, map_mul, conj_hermitianPart_apply]
 
 /-- The real part of the Hermitian part of `B` is `π E (i ·, ·)`:
 `Re (B - B₁) (u, v) = π E (i u, v)`. -/
 theorem re_hermitianPart_apply (u v : V) :
     (D.hermitianPart u v).re = π * D.riemannForm (I • u) v := by
   have h := D.im_hermitianPart_apply (I • u) v
-  rw [hermitianPart_I_smul_apply] at h
+  rw [hermitianPart_smul_apply, conj_I] at h
   simp only [mul_im, neg_re, neg_im, I_re, I_im] at h
   linarith
 
