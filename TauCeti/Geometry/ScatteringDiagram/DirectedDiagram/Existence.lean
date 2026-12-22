@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Countable.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Fintype.EquivFin
@@ -206,94 +207,60 @@ private abbrev corr [Module.Free ℤ Γ]
     (k : ℕ) : SuccData (stages hfull k) :=
   (tower hfull k).snd
 
-/-- Append a length-`k` dependent tuple to one more fiber. -/
-private def sigmaFinSucc (m : ℕ → ℕ) (k : ℕ) :
-    (Σ b : Fin k, Fin (m b.val)) ⊕ Fin (m k) ≃ Σ b : Fin (k + 1), Fin (m b.val) where
-  toFun
-    | .inl ⟨b, j⟩ => ⟨b.castSucc, j⟩
-    | .inr j => ⟨Fin.last k, j⟩
-  invFun s :=
-    if h : (s.fst : ℕ) < k then
-      .inl ⟨⟨s.fst.val, h⟩, s.snd⟩
-    else
-      .inr (Fin.cast (congrArg m (by
-        have _hlt : (s.fst : ℕ) < k + 1 := s.fst.isLt
-        omega)) s.snd)
-  left_inv := by
-    rintro (⟨b, j⟩ | j)
-    · have hb : (b : ℕ) < k := b.isLt
-      dsimp
-      rw [dite_eq_left hb]
-    · dsimp
-      rw [dite_eq_right (Nat.lt_irrefl k)]
-  right_inv := by
-    rintro ⟨b, j⟩
-    by_cases hb : (b : ℕ) < k
-    · dsimp
-      rw [dite_eq_left hb]
-      dsimp
-    · have hk : (b : ℕ) = k := by have _hlt := b.isLt; omega
-      have hb' : b = Fin.last k := Fin.ext (hk.trans (Fin.val_last k).symm)
-      subst hb'
-      dsimp
-      rw [dite_eq_right (Nat.lt_irrefl k)]
+/-- The number of walls adjoined through order `k` is the sum of the batch sizes. -/
+private theorem stages_n_eq [Module.Free ℤ Γ]
+    (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+    (k : ℕ) :
+    (stages hfull k).n = ∑ b : Fin k, (corr hfull b.val).m := by
+  induction k with
+  | zero =>
+    rw [stages, tower.eq_1]
+    simp [stageZero, Finset.univ_eq_empty]
+  | succ k ih =>
+    have hn : (stages hfull (k + 1)).n = (stages hfull k).n + (corr hfull k).m := by
+      rw [stages, corr, tower.eq_2]
+      rfl
+    rw [hn, ih, Fin.sum_univ_castSucc]
+    rfl
 
 /-- Positions in the cumulative stage are the correction walls born before that order. -/
 private def addedEquiv [Module.Free ℤ Γ]
-    (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) :
-    ∀ k, Fin (stages hfull k).n ≃ Σ b : Fin k, Fin ((corr hfull b.val).m)
-  | 0 =>
-    (Equiv.cast (congrArg Fin (by dsimp [stages]; rw [tower.eq_1]; rfl))).trans <|
-      { toFun := fun (j : Fin 0) => j.elim0
-        invFun := fun s => s.fst.elim0
-        left_inv := fun j => j.elim0
-        right_inv := fun s => s.fst.elim0 }
-  | k + 1 =>
-    (finSumFinEquiv (m := (stages hfull k).n) (n := (corr hfull k).m)).symm.trans <|
-      ((addedEquiv hfull k).sumCongr (Equiv.refl (Fin ((corr hfull k).m)))).trans <|
-        sigmaFinSucc (fun b => (corr hfull b).m) k
-
-/-- Successor reindexing on `Fin (n + m)`, where the lengths are written out. -/
-private def addedStep [Module.Free ℤ Γ]
     (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
     (k : ℕ) :
-    Fin ((stages hfull k).n + (corr hfull k).m) ≃
-      Σ b : Fin (k + 1), Fin ((corr hfull b.val).m) :=
-  (finSumFinEquiv (m := (stages hfull k).n) (n := (corr hfull k).m)).symm.trans <|
-    ((addedEquiv hfull k).sumCongr (Equiv.refl (Fin ((corr hfull k).m)))).trans <|
-      sigmaFinSucc (fun b => (corr hfull b).m) k
+    Fin (stages hfull k).n ≃ Σ b : Fin k, Fin ((corr hfull b.val).m) :=
+  (finCongr (stages_n_eq hfull k)).trans finSigmaFinEquiv.symm
 
-private theorem addedStep_castAdd [Module.Free ℤ Γ]
+/-- `finSigmaFinEquiv` sends a cumulative position to its underlying index. -/
+private theorem addedEquiv_coe [Module.Free ℤ Γ]
     (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
-    (k : ℕ) (i : Fin (stages hfull k).n) :
-    addedStep hfull k (Fin.castAdd (corr hfull k).m i) =
-      ⟨(addedEquiv hfull k i).fst.castSucc, (addedEquiv hfull k i).snd⟩ := by
-  rw [addedStep, Equiv.trans_apply, Equiv.trans_apply, Equiv.sumCongr_apply,
-    finSumFinEquiv_symm_apply_castAdd, Sum.map_inl]
-  rfl
-
-private theorem addedStep_natAdd [Module.Free ℤ Γ]
-    (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
-    (k : ℕ) (i : Fin (corr hfull k).m) :
-    addedStep hfull k (Fin.natAdd (stages hfull k).n i) = ⟨Fin.last k, i⟩ := by
-  rw [addedStep, Equiv.trans_apply, Equiv.trans_apply, Equiv.sumCongr_apply,
-    finSumFinEquiv_symm_apply_natAdd, Sum.map_inr]
-  rfl
+    (k : ℕ) (j : Fin (stages hfull k).n) :
+    (finSigmaFinEquiv (addedEquiv hfull k j) : ℕ) = j := by
+  rw [addedEquiv, Equiv.trans_apply, Equiv.apply_symm_apply, finCongr_apply_coe]
 
 /-- A position already present at order `k` keeps its batch coordinate at the next stage. -/
 private theorem addedEquiv_castAdd [Module.Free ℤ Γ]
     (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
     (k : ℕ) (i : Fin (stages hfull k).n) :
     addedEquiv hfull (k + 1) (Fin.castAdd (corr hfull k).m i) =
-      ⟨(addedEquiv hfull k i).fst.castSucc, (addedEquiv hfull k i).snd⟩ :=
-  addedStep_castAdd hfull k i
+      ⟨(addedEquiv hfull k i).fst.castSucc, (addedEquiv hfull k i).snd⟩ := by
+  apply finSigmaFinEquiv.injective
+  apply Fin.ext
+  -- Unfolding `tower` makes the appended length definitionally the next stage length.
+  erw [addedEquiv_coe, ← addedEquiv_coe hfull k i, finSigmaFinEquiv_apply, finSigmaFinEquiv_apply]
+  rfl
 
 /-- A position added at the step from `k` to `k + 1` lies in batch `k`. -/
 private theorem addedEquiv_natAdd [Module.Free ℤ Γ]
     (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
     (k : ℕ) (i : Fin (corr hfull k).m) :
-    addedEquiv hfull (k + 1) (Fin.natAdd (stages hfull k).n i) = ⟨Fin.last k, i⟩ :=
-  addedStep_natAdd hfull k i
+    addedEquiv hfull (k + 1) (Fin.natAdd (stages hfull k).n i) = ⟨Fin.last k, i⟩ := by
+  apply finSigmaFinEquiv.injective
+  apply Fin.ext
+  have hnat : (Fin.natAdd (stages hfull k).n i : ℕ) = (stages hfull k).n + i := rfl
+  -- Unfolding `tower` makes the appended length definitionally the next stage length.
+  erw [addedEquiv_coe, finSigmaFinEquiv_apply]
+  rw [hnat, stages_n_eq]
+  rfl
 
 /-- A cumulative stage wall is the wall of its birth batch. -/
 private theorem stages_wall_toBatch [Module.Free ℤ Γ]
@@ -318,30 +285,35 @@ private def indexEquiv [Module.Free ℤ Γ]
     (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
     (k : ℕ) :
     ι ⊕ Fin (stages hfull k).n ≃
-      stageIndices (ι := ι) (η := fun b => Fin ((corr hfull b).m)) k where
-  toFun
-    | .inl j => ⟨.inl j, inl_mem_stageIndices k j⟩
-    | .inr j =>
-      ⟨.inr ⟨(addedEquiv hfull k j).fst.val, (addedEquiv hfull k j).snd⟩,
-        (inr_mem_stageIndices k _).mpr (addedEquiv hfull k j).fst.isLt⟩
-  invFun s :=
-    match h : s.val with
-    | .inl j => .inl j
-    | .inr a =>
-      .inr ((addedEquiv hfull k).symm
-        ⟨⟨a.fst, (inr_mem_stageIndices k a).mp (h ▸ s.property)⟩, a.snd⟩)
-  left_inv := by
-    rintro (j | j)
-    · rfl
-    · apply congrArg Sum.inr
-      exact (addedEquiv hfull k).symm_apply_apply j
-  right_inv := by
-    rintro ⟨j | a, hs⟩
-    · rfl
-    · apply Subtype.ext
-      dsimp
-      rw [(addedEquiv hfull k).apply_symm_apply
-        ⟨⟨a.fst, (inr_mem_stageIndices k a).mp hs⟩, a.snd⟩]
+      stageIndices (ι := ι) (η := fun b => Fin ((corr hfull b).m)) k :=
+  let η := fun b : ℕ => Fin ((corr hfull b).m)
+  let p : ι ⊕ (Σ b, η b) → Prop :=
+    Sum.elim (fun _ => True) (fun a => a.fst < k)
+  let eLeft : ι ≃ {a : ι // p (Sum.inl a)} :=
+    (Equiv.subtypeUnivEquiv fun _ => by simp [p]).symm
+  let eRight : Fin (stages hfull k).n ≃ {a : Σ b, η b // p (Sum.inr a)} :=
+    (addedEquiv hfull k).trans <|
+      (Fin.equivSubtype.sigmaCongrLeft (β := fun x : {n : ℕ // n < k} => η x.val)).trans <|
+        (Equiv.subtypeSigmaEquiv η (fun b => b < k)).symm.trans <|
+          Equiv.subtypeEquivRight fun _ => by simp [p]
+  ((eLeft.sumCongr eRight).trans (Equiv.subtypeSum (p := p)).symm).trans
+    (Equiv.subtypeEquivRight fun j => by
+      cases j with
+      | inl j => simp [p, inl_mem_stageIndices]
+      | inr a => simp [p, inr_mem_stageIndices])
+
+/-- An initial wall keeps its index in the stage of the union. -/
+private theorem indexEquiv_apply_inl [Module.Free ℤ Γ]
+    (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+    (k : ℕ) (j : ι) :
+    (indexEquiv hfull k (Sum.inl j)).val = Sum.inl j := rfl
+
+/-- An adjoined wall appears as its birth batch in the stage of the union. -/
+private theorem indexEquiv_apply_inr [Module.Free ℤ Γ]
+    (hfull : ∀ j, ∃ b : ℝ, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+    (k : ℕ) (j : Fin (stages hfull k).n) :
+    (indexEquiv hfull k (Sum.inr j)).val =
+      Sum.inr ⟨(addedEquiv hfull k j).fst.val, (addedEquiv hfull k j).snd⟩ := rfl
 
 /-- The finite correction batch adjoined when passing to order `b + 1`. -/
 private def batch [Module.Free ℤ Γ]
@@ -381,13 +353,11 @@ private theorem restrict_stage_isLevelConsistent [Module.Free ℤ Γ]
   intro j
   cases j with
   | inl j =>
-    rw [restrict_wall, Equiv.toEmbedding_apply,
-      show (e (Sum.inl j)).val = Sum.inl j from rfl, ofStages_wall_inl, sum_wall_inl]
+    rw [restrict_wall, Equiv.toEmbedding_apply, indexEquiv_apply_inl, ofStages_wall_inl,
+      sum_wall_inl]
   | inr j =>
-    rw [restrict_wall, Equiv.toEmbedding_apply,
-      show (e (Sum.inr j)).val =
-          Sum.inr ⟨(addedEquiv hfull k j).fst.val, (addedEquiv hfull k j).snd⟩ from rfl,
-      ofStages_wall_inr, batch, ofFinite_wall, sum_wall_inr, ofFinite_wall]
+    rw [restrict_wall, Equiv.toEmbedding_apply, indexEquiv_apply_inr, ofStages_wall_inr, batch,
+      ofFinite_wall, sum_wall_inr, ofFinite_wall]
     exact (stages_wall_toBatch hfull j).symm
 
 /-- **Existence of an outgoing completion.** Suppose `Γ` is free over `ℤ` and each wall of `D`
