@@ -31,7 +31,7 @@ are then mapped to the weight lattice `X` by `εᵢ ↦ αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedGrading_piece_le_iff`: the degree-`ν` part of
   `U_R` is spanned by the `1 ⊗ x` with `x ∈ U_A` homogeneous of a degree that maps to `ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.gradedMonoid_specializedGrading`: the grading of `U_R` is
-  multiplicative, and `gradedAlgebra_specializedGrading` makes `U_R` a graded algebra.
+  multiplicative, and `instGradedAlgebraSpecializedGrading` makes `U_R` a graded algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedMap_mem_specializedGrading`: the homomorphisms
   `U_R → U_S` preserve degrees.
 
@@ -228,7 +228,7 @@ instance gradedMonoid_specializedGrading :
     rwa [map_add, hc, hc', ← one_mul (1 : R), ← Algebra.TensorProduct.tmul_mul_tmul] at h
 
 /-- `U_R` is a graded algebra. -/
-noncomputable instance gradedAlgebra_specializedGrading :
+noncomputable instance instGradedAlgebraSpecializedGrading :
     GradedAlgebra (specializedGrading D R).piece where
   __ := gradedMonoid_specializedGrading
 
