@@ -31,7 +31,7 @@ theorem le_iSup_basicOpen (U : X.Opens) [U.toScheme.IsQuasiAffine] {V : X.Opens}
   intro x hx
   obtain ⟨_, ⟨_, ⟨r, _, rfl⟩, rfl⟩, hr, hrV⟩ :=
     (IsQuasiAffine.isBasis_basicOpen U.toScheme).exists_subset_of_mem_open
-      (show (⟨x, hVU hx⟩ : U) ∈ U.ι ⁻¹ᵁ V from hx) (U.ι ⁻¹ᵁ V).isOpen
+      ((U.ι.mem_preimage (x := ⟨x, hVU hx⟩)).mpr (by rwa [U.ι_apply])) (U.ι ⁻¹ᵁ V).isOpen
   let g : Γ(X, U) := U.topIso.hom r
   have he : U.ι ''ᵁ U.toScheme.basicOpen r = X.basicOpen g := by
     simpa only [g, CategoryTheory.Iso.hom_inv_id_apply] using U.ι_image_basicOpen_topIso_inv g

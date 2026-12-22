@@ -42,8 +42,9 @@ the endomorphisms that are locally of order at most some `m`; it is a sheaf of r
   `Scheme.differentialOperatorsZeroIso`: the operators of order zero are exactly the
   multiplications by sections of `O_X`, so `F_0 D_X = O_X`.
 * `Scheme.isSheaf_differentialOperators`: the order of an operator is local on `X`.
-* `Scheme.mem_differentialOperatorsSubring_iff_exists_of_isCompact`: on compact opens,
-  locally finite order is equivalent to bounded order.
+* `IsCompact.mem_differentialOperatorsSubring_iff_exists`: on compact opens, locally finite order
+  is equivalent to bounded order. Hence the component on a compact open is an algebraic
+  differential operator of finite order (`IsCompact.endApp_mem_differentialOperatorsSubring`).
 * `Scheme.sheafOfDifferentialOperators`: the sheaf of rings `D_X`, with the ring map
   `Scheme.toPresheafOfDifferentialOperators` from `O_X`.
 

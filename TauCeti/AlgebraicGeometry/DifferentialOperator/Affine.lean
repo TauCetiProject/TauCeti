@@ -65,10 +65,8 @@ noncomputable def _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperat
   have := localizeBasicOpen U g
   exact TauCeti.differentialOperators.extendOfIsLocalization (.powers g) _
     (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))
-    ⟨(Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g)).restrictScalars k ∘ₗ D.val, by
-      simpa only [zero_add] using TauCeti.comp_mem_differentialOperators
-        (LinearMap.restrictScalars_mem_differentialOperators_zero (R := k)
-          (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))) D.property⟩
+    ⟨(Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g)).restrictScalars k ∘ₗ D.val,
+      LinearMap.restrictScalars_comp_mem_differentialOperators _ D.property⟩
 
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicOpen_apply_restrict
@@ -78,8 +76,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
       (X.presheaf.map (homOfLE (X.basicOpen_le g)).op s) =
       X.presheaf.map (homOfLE (X.basicOpen_le g)).op (D.val s) := by
   have := localizeBasicOpen U g
-  unfold Scheme.Opens.extendDifferentialOperatorToBasicOpen
-  exact TauCeti.differentialOperators.extendOfIsLocalization_apply _ _ _
+  -- restriction to the basic open is the algebra map, along which the operator was extended
+  have hr (x : Γ(X, U)) : X.presheaf.map (homOfLE (X.basicOpen_le g)).op x =
+      Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g) x := by
+    rw [Algebra.linearMap_apply, algebraMap_section_basicOpen]
+  rw [hr, hr, Scheme.Opens.extendDifferentialOperatorToBasicOpen,
+    TauCeti.differentialOperators.extendOfIsLocalization_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply]
 
 /-- Localization extensions commute with restriction between basic opens of the same qcqs
 open. -/
@@ -98,11 +101,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
   have ej : j = homOfLE j.le := Subsingleton.elim _ _
   have h₁ : r ∘ₗ (U.extendDifferentialOperatorToBasicOpen g D).val ∈
       TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
-        Γ(X, X.basicOpen h) m := by
-    simpa only [zero_add] using TauCeti.comp_mem_differentialOperators
-      (LinearMap.restrictScalars_mem_differentialOperators_zero (R := k)
-        (Algebra.linearMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h)))
-      (U.extendDifferentialOperatorToBasicOpen g D).property
+        Γ(X, X.basicOpen h) m :=
+    (Algebra.linearMap Γ(X, X.basicOpen g)
+      Γ(X, X.basicOpen h)).restrictScalars_comp_mem_differentialOperators
+        (U.extendDifferentialOperatorToBasicOpen g D).property
   have h₂ : (U.extendDifferentialOperatorToBasicOpen h D).val ∘ₗ r ∈
       TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
         Γ(X, X.basicOpen h) m :=
@@ -381,33 +383,35 @@ zero. In particular this holds for every section of the sheaf of differential op
 theorem Opens.mem_differentialOperators_zero_Spec (V : (Spec (.of k)).Opens)
     (D : (Spec (.of k)).StructureEnd k V) :
     D ∈ ((Spec (.of k)).differentialOperators k 0).obj (op V) := by
-  have hb : Function.Bijective (algebraMap k Γ(Spec (.of k), ⊤)) := by
+  let T := Spec (CommRingCat.of k)
+  -- Since `k → Γ(T, ⊤)` is bijective, it is a localization at the trivial submonoid.
+  have hb : Function.Bijective (algebraMap k Γ(T, ⊤)) := by
     rw [algebraMap_spec_eq (R := CommRingCat.of k)]
     have hi : algebraMap k (CommRingCat.of k) = RingHom.id k := Algebra.algebraMap_self
     rw [hi, RingHom.comp_id]
     exact bijective_algebraMap_Spec_top
-  have : IsLocalization (⊥ : Submonoid k) Γ(Spec (.of k), ⊤) :=
+  have : IsLocalization (⊥ : Submonoid k) Γ(T, ⊤) :=
     IsLocalization.of_le_isUnit_of_bijective (by simp [Algebra.algebraMapSubmonoid]) hb
   apply mem_differentialOperators_iff.mpr
   intro W
-  let T := Spec (CommRingCat.of k)
   have : IsAffine (⊤ : T.Opens).toScheme := isAffineOpen_top T
   refine endApp_mem_differentialOperators_of_le_iSup D W
     (fun g : {g : Γ(T, ⊤) // T.basicOpen g ≤ W.left} ↦
       Over.mk (homOfLE (g.property.trans W.hom.le)))
     (fun g ↦ Over.homMk (homOfLE g.property))
     ((⊤ : T.Opens).le_iSup_basicOpen le_top) fun g ↦ ?_
+  -- Maps between modules over a localization are linear over it as soon as they are linear over
+  -- the original ring. Applied to `k → Γ(T, ⊤)`, this makes the `k`-linear component of `D` on
+  -- `D(g)` linear over `Γ(T, ⊤)`; applied to `Γ(T, ⊤) → Γ(T, D(g))`, it then makes it linear over
+  -- `Γ(T, D(g))`, which is the condition for order zero.
   have := IsLocalization.linearMap_compatibleSMul (⊥ : Submonoid k) Γ(T, ⊤)
     Γ(T, T.basicOpen g.val) Γ(T, T.basicOpen g.val)
   have := IsLocalization.linearMap_compatibleSMul (.powers g.val) Γ(T, T.basicOpen g.val)
     Γ(T, T.basicOpen g.val) Γ(T, T.basicOpen g.val)
   let L : Γ(T, T.basicOpen g.val) →ₗ[k] Γ(T, T.basicOpen g.val) :=
     endApp D (Over.mk (homOfLE (g.property.trans W.hom.le)))
-  have hL : L ∈ TauCeti.differentialOperators k Γ(T, T.basicOpen g.val) Γ(T, T.basicOpen g.val)
-      Γ(T, T.basicOpen g.val) 0 :=
-    TauCeti.mem_differentialOperators_zero_iff.mpr fun a x ↦
-      ((L.restrictScalars Γ(T, ⊤)).restrictScalars Γ(T, T.basicOpen g.val)).map_smul a x
-  exact hL
+  exact TauCeti.mem_differentialOperators_zero_iff.mpr fun a x ↦
+    ((L.restrictScalars Γ(T, ⊤)).restrictScalars Γ(T, T.basicOpen g.val)).map_smul a x
 
 /-- On `Spec k` the canonical map from the structure sheaf to the sheaf of `k`-linear
 differential operators is an isomorphism of presheaves of rings. -/

@@ -19,12 +19,11 @@ sections over every open `V` of `Spec R`, compatible with restriction, hence a g
 `Derivation.toStructureEnd δ` of the sheaf of differential operators of `Spec R`, of order at
 most one, which acts on global sections as `δ`. The affine comparison
 `Scheme.Opens.differentialOperatorsEquiv` recovers `δ` under the canonical identification of
-`R` with the global sections.
+`R` with the global sections (`Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply`).
 
-For `R = k[X]` and `δ` the derivative this gives the checks of the sheaf of differential
-operators of `Spec k[X]`: the affine comparison recovers `Polynomial.derivative` from
-`TauCeti.derivativeEnd k`. The derivative has order at most one, and not zero unless `k` is the
-zero ring; its square has order at most two, and not one when `2 ≠ 0` in `k`.
+For `R = k[X]` and `δ` the derivative, `δ.toStructureEnd` is the operator
+`TauCeti.derivativeEnd k` on the affine line. It has order at most one, and not zero unless `k`
+is the zero ring; its square has order at most two, and not one when `2 ≠ 0` in `k`.
 -/
 
 public section
