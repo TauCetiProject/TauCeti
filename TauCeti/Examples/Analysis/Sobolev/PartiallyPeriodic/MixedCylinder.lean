@@ -21,8 +21,8 @@ translated strip `{x | x 1 ∈ Ico q (q + 1)}` is a fundamental domain
 (`isAddFundamentalDomain_strip`). A smooth compactly supported transverse bump times a periodic
 cosine has finite and positive mixed Sobolev norm on that strip at every order
 (`exists_memSobolev_strip`), so the Hilbert space of mixed Sobolev functions of every order is not
-trivial (`nontrivial_sobolevSpace`). Multiplying this field by time gives a continuous Sobolev curve at
-every finite order whose endpoints are at positive mixed Sobolev distance
+trivial (`nontrivial_sobolevSpace`). Multiplying this field by time gives a continuous Sobolev curve
+at every finite order whose endpoints are at positive mixed Sobolev distance
 (`exists_isContinuousIn_strip`).
 -/
 
