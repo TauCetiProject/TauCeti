@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix.Prod
 
@@ -27,6 +27,7 @@ forward matrix, so only `g` itself matters.
 ## Main definitions
 
 * `TauCeti.adelicUnitaryGroup.toAdeleMatrix E s`: the adelic matrix `G(s) →* M_n(𝔸)`.
+* `TauCeti.adelicUnitaryGroup.toAdeleGL E s`: the same map with values in `GL_n(𝔸)`.
 * `TauCeti.adelicUnitaryGroup.archMatrixAt w`: the complex matrix homomorphism `G(s) →* M_n(ℂ)` at
   an infinite place `w`.
 * `TauCeti.adelicUnitaryGroup.toMatrixProd E s`: the pair `(g_∞, g_f)` of the matrices of the two
@@ -172,5 +173,31 @@ theorem adelicUnitaryGroup.isClosedEmbedding_toMatrixProd (s : ι → ℤˣ) :
 theorem adelicUnitaryGroup.continuous_toAdeleMatrix (s : ι → ℤˣ) :
     Continuous (adelicUnitaryGroup.toAdeleMatrix E s) :=
   (adelicUnitaryGroup.isClosedEmbedding_toAdeleMatrix s).continuous
+
+namespace adelicUnitaryGroup
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+/-- The element of `GL_n(𝔸)` with the components of `g ∈ G(s)`. -/
+def toAdeleGL (s : ι → ℤˣ) : adelicUnitaryGroup E s →* GL ι 𝔸[E] :=
+  (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm.toMonoidHom.comp
+    (adelicUnitaryGroup E s).subtype
+
+variable {E}
+
+/-- `toAdeleGL` is the inverse of the splitting of `GL_n(𝔸)`, restricted to `G(s)`. -/
+theorem toAdeleGL_apply {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    toAdeleGL E s g = (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm g :=
+  (rfl)
+
+/-- The matrix of `toAdeleGL g` is the adelic matrix of `g`. -/
+@[simp]
+theorem coe_toAdeleGL {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    (toAdeleGL E s g : Matrix ι ι 𝔸[E]) = toAdeleMatrix E s g := by
+  rw [toAdeleGL_apply]
+  exact Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)
+
+end adelicUnitaryGroup
 
 end TauCeti
