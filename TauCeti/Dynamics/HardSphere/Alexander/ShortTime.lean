@@ -66,6 +66,7 @@ def shortTimeSet (d : ℕ) [FlatPositionSpace d X] (ε δ R : ℝ) (N : ℕ) :
     ∀ i j, i ≠ j → dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ →
       ¬ HasGrazingBy ε δ (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)}
 
+@[simp]
 theorem mem_shortTimeSet_iff :
     Z ∈ shortTimeSet (X := X) d ε δ R N ↔ Z ∈ hardCoreSet ε N ∧ ∑ l, ‖(Z l).2‖ ^ 2 ≤ R ^ 2 ∧
       (∀ i j k, i ≠ j → i ≠ k → j ≠ k → dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ →
@@ -173,11 +174,10 @@ private theorem volume_near_hasGrazingBy_eq_zero {r : ℝ} (hε : 0 < ε)
     volume {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | dist (Z i).1 (Z j).1 ≤ r ∧
       HasGrazingBy ε δ (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)} = 0 := by
   have : (volume :
-      Measure (EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d))).IsAddHaarMeasure :=
-    inferInstanceAs ((volume : Measure (EuclideanSpace ℝ (Fin d))).prod volume).IsAddHaarMeasure
+      Measure (EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d))).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]; infer_instance
   rw [setOf_near_hasGrazingBy_eq hr]
-  exact volume_relativeState_mem_eq_zero ((measurableSet_hasGrazingBy hε.le δ).inter
-    (measurableSet_le (by fun_prop) (by fun_prop)))
+  exact volume_relativeState_mem_eq_zero
     (measure_mono_null inter_subset_left (addHaar_hasGrazingBy_eq_zero _ hε.ne' δ)) hij
 
 /-! ### Measurability and the volume of the complement -/

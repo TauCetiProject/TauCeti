@@ -105,22 +105,33 @@ theorem measurableSet_relativeState_mem {P : Set (E[d] × E[d])} (hP : Measurabl
 
 /-- **A null condition on the relative state of a pair is null**: for two particles `i ≠ j`, the
 configurations in which they are at distance less than the injectivity radius and their relative
-state lies in a Borel null set `P` form a null set. -/
-theorem volume_relativeState_mem_eq_zero {P : Set (E[d] × E[d])} (hP : MeasurableSet P)
-    (h₀ : volume P = 0) {i j : Fin N} (hij : i ≠ j) :
+state lies in a null set `P` form a null set. -/
+theorem volume_relativeState_mem_eq_zero {P : Set (E[d] × E[d])} (h₀ : volume P = 0) {i j : Fin N}
+    (hij : i ≠ j) :
     volume {Z : Fin N → X × E[d] | ‖(Z i).1 - (Z j).1‖ₑ < radius d X ∧
       (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2) ∈ P} = 0 := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have := sigmaFinite_volume (d := d) (X := X)
   have := isAddLeftInvariant_volume (d := d) (X := X)
-  have : (volume : Measure (X × E[d])).IsAddRightInvariant :=
-    inferInstanceAs ((volume : Measure X).prod (volume : Measure E[d])).IsAddRightInvariant
+  have : (volume : Measure (X × E[d])).IsAddRightInvariant := by
+    rw [Measure.volume_eq_prod]; infer_instance
   -- `Z ↦ Z i - Z j` is a coordinate after a shear preserving the volume.
   have h := (Measure.quasiMeasurePreserving_eval
     (fun _ : Fin N ↦ (volume : Measure (X × E[d]))) i).comp
       (measurePreserving_update_sub (volume : Measure (X × E[d])) hij.symm).quasiMeasurePreserving
-  have h' := h.preimage_null (volume_relativeSet_eq_zero (X := X) hP h₀)
-  refine measure_mono_null (fun Z hZ ↦ ?_) h'
-  simpa [relativeSet] using hZ
+  set P' := toMeasurable volume P
+  have h' := h.preimage_null (volume_relativeSet_eq_zero (X := X) (measurableSet_toMeasurable _ P)
+    (measure_toMeasurable P ▸ h₀))
+  -- The preimage is the set of configurations whose relative state lies in `P'`.
+  have hpre : (eval i ∘ fun Z : Fin N → X × E[d] ↦ update Z i (Z i - Z j)) ⁻¹' relativeSet X P' =
+      {Z | ‖(Z i).1 - (Z j).1‖ₑ < radius d X ∧
+        (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2) ∈ P'} := by
+    ext Z
+    simp only [relativeSet, mem_preimage, comp_apply, eval, update_self, mem_ofPred_eq,
+      Prod.fst_sub, Prod.snd_sub]
+  rw [volume_pi]
+  rw [hpre] at h'
+  refine measure_mono_null ?_ h'
+  exact fun Z hZ ↦ ⟨hZ.1, subset_toMeasurable volume P hZ.2⟩
 
 end TauCeti.HardSphere
