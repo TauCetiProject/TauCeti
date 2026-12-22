@@ -16,6 +16,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
@@ -267,31 +268,25 @@ theorem isClosed_setOf_pullback_fiberι_eq_one_of_isPullback {X S X' S' : Scheme
   have : IsProper f' := MorphismProperty.of_isPullback H ‹_›
   have : GeometricallyIntegral f' := MorphismProperty.of_isPullback H ‹_›
   -- Cover `S'` by affine opens `V` mapping to affine opens `U` of `S`.
-  choose U hU hsU using fun s : S' ↦ exists_isAffineOpen_mem_and_subset
-    (TopologicalSpace.Opens.mem_top (g s))
-  choose V hV hsV hVU using fun s : S' ↦ exists_isAffineOpen_mem_and_subset
-    (U := g ⁻¹ᵁ U s) (x := s) (hsU s).1
-  refine (TopologicalSpace.IsOpenCover.mk (u := V) (top_unique fun s _ ↦
-    TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsV s⟩)).isClosed_iff_coe_preimage.mpr fun s ↦ ?_
-  have : IsAffine (U s).toScheme := hU s
-  have : IsAffine (V s).toScheme := hV s
+  refine g.isBasis_range_affineOpens_le_preimage.isOpenCover.isClosed_iff_coe_preimage.mpr
+    fun ⟨_, ⟨⟨⟨V, hV⟩, ⟨U, hU⟩⟩, hVU⟩, rfl⟩ ↦ ?_
+  have : IsAffine U.toScheme := hU
+  have : IsAffine V.toScheme := hV
   -- Over `V` the family is the base change of `f⁻¹ U ⟶ U` along `V ⟶ U`.
-  let g₁ : (V s).toScheme ⟶ (U s).toScheme := g.resLE (U s) (V s) (hVU s)
-  have H₁ : IsPullback (Limits.pullback.snd g₁ (f ∣_ U s) ≫ (f ⁻¹ᵁ U s).ι)
-      (Limits.pullback.fst g₁ (f ∣_ U s)) f ((V s).ι ≫ g) := by
-    have h := (IsPullback.of_hasPullback g₁ (f ∣_ U s)).flip.paste_horiz
-      (isPullback_morphismRestrict f (U s)).flip
-    rwa [show g₁ ≫ (U s).ι = (V s).ι ≫ g from g.resLE_comp_ι (hVU s)] at h
-  have H₂ : IsPullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm))
-      (Limits.pullback.fst g₁ (f ∣_ U s)) f' (V s).ι :=
+  let g₁ : V.toScheme ⟶ U.toScheme := g.resLE U V hVU
+  have H₁ : IsPullback (Limits.pullback.snd g₁ (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι)
+      (Limits.pullback.fst g₁ (f ∣_ U)) f (V.ι ≫ g) := by
+    have h := (IsPullback.of_hasPullback g₁ (f ∣_ U)).flip.paste_horiz
+      (isPullback_morphismRestrict f U).flip
+    rwa [show g₁ ≫ U.ι = V.ι ≫ g from g.resLE_comp_ι hVU] at h
+  -- The map to `X'` along which `c` is pulled back.
+  let j : Limits.pullback g₁ (f ∣_ U) ⟶ X' := H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm)
+  have H₂ : IsPullback j (Limits.pullback.fst g₁ (f ∣_ U)) f' V.ι :=
     .of_right (by rwa [H.lift_fst]) (H.lift_snd _ _ _) H
-  have hset : (fun x : (V s).toScheme ↦ (V s).ι x) ⁻¹' {t | pullback (f'.fiberι t) c = 1} =
-      {x | pullback ((Limits.pullback.fst g₁ (f ∣_ U s)).fiberι x)
-        (pullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm)) c) = 1} :=
+  have hset : (fun x : V.toScheme ↦ V.ι x) ⁻¹' {t | pullback (f'.fiberι t) c = 1} =
+      {x | pullback ((Limits.pullback.fst g₁ (f ∣_ U)).fiberι x) (pullback j c) = 1} :=
     Set.ext fun x ↦ (c.pullback_fiberι_pullback_eq_one_iff f' H₂ x).symm
-  have hV := isClosed_setOf_pullback_fiberι_eq_one_of_isAffineHom (f ∣_ U s) g₁
-    (pullback (H.lift _ _ (H₁.w.trans (Category.assoc _ _ _).symm)) c)
-  exact hset ▸ hV
+  exact hset ▸ isClosed_setOf_pullback_fiberι_eq_one_of_isAffineHom (f ∣_ U) g₁ (pullback j c)
 
 /-- **The fibre lies over the local scheme.** A line-bundle class trivial over the local scheme
 `X ×_S Spec 𝒪_{S,s}` is trivial on the fibre `X_s`. -/
