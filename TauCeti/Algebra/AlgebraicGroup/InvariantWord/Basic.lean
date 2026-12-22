@@ -31,7 +31,10 @@ homomorphisms on invariant functions.
 ## Main results
 
 * `TauCeti.InvariantWordAlgebra.points`: the functor of points of the semidirect product.
-* `TauCeti.InvariantWordAlgebra.invariants`: the algebra of natural invariant functions.
+* `TauCeti.InvariantWordAlgebra.naturalInvariants`: the algebra of natural functions on a family of
+  types that are invariant under given operations.
+* `TauCeti.InvariantWordAlgebra.invariants`: the algebra of natural functions on tuples that are
+  invariant under conjugation.
 * `TauCeti.InvariantWordAlgebra.mem_invariants`: the two conditions on an invariant function.
 * `TauCeti.InvariantWordAlgebra`: the presented quotient algebra, with its `CommRing` and
   `Algebra k` instances.
@@ -76,12 +79,15 @@ abbrev points : CommAlgCat.{a} k ⥤ GrpCat.{max b v} :=
   GrpCat.semidirectProductFunctor N
     ((Functor.const (CommAlgCat.{a} k)).obj (GrpCat.of Q)) φ fun _ _ a q n ↦ hφ a q n
 
-/-- Natural functions on tuples invariant under simultaneous conjugation by points of `N`. -/
-def invariants (n : ℕ) :
-    Subalgebra k (∀ R : CommAlgCat.{a} k, (Fin n → (points N φ hφ).obj R) → R) where
-  carrier := {f | (∀ {R S : CommAlgCat.{a} k} (a : R ⟶ S) x,
-    a.hom (f R x) = f S ((points N φ hφ).map a ∘ x)) ∧
-    ∀ R (g : N.obj R) x, f R (MulAut.conj (SemidirectProduct.inl g) ∘ x) = f R x}
+/-- Let `X R` be a family of types for the commutative `k`-algebras `R`, with maps `m a` for the
+homomorphisms `a` and with operations `act R g`. This is the algebra of the functions on `X` with
+values in the coefficient algebra that are natural in this algebra and invariant under all
+operations. -/
+def naturalInvariants {X : CommAlgCat.{a} k → Type*} {G : CommAlgCat.{a} k → Type*}
+    (m : ∀ {R S : CommAlgCat.{a} k}, (R ⟶ S) → X R → X S) (act : ∀ R, G R → X R → X R) :
+    Subalgebra k (∀ R : CommAlgCat.{a} k, X R → R) where
+  carrier := {f | (∀ {R S : CommAlgCat.{a} k} (a : R ⟶ S) x, a.hom (f R x) = f S (m a x)) ∧
+    ∀ R (g : G R) x, f R (act R g x) = f R x}
   add_mem' := by
     rintro f h ⟨hf, hf'⟩ ⟨hh, hh'⟩
     exact ⟨fun a x => (map_add a.hom _ _).trans (congrArg₂ (· + ·) (hf a x) (hh a x)),
@@ -91,6 +97,22 @@ def invariants (n : ℕ) :
     exact ⟨fun a x => (map_mul a.hom _ _).trans (congrArg₂ (· * ·) (hf a x) (hh a x)),
       fun R g x => congrArg₂ (· * ·) (hf' R g x) (hh' R g x)⟩
   algebraMap_mem' c := ⟨fun a _ => a.hom.commutes c, fun _ _ _ => rfl⟩
+
+/-- A function is in `naturalInvariants` if it is natural in the algebra and invariant under all
+operations. -/
+theorem mem_naturalInvariants {X : CommAlgCat.{a} k → Type*} {G : CommAlgCat.{a} k → Type*}
+    {m : ∀ {R S : CommAlgCat.{a} k}, (R ⟶ S) → X R → X S} {act : ∀ R, G R → X R → X R}
+    {f : ∀ R : CommAlgCat.{a} k, X R → R} :
+    f ∈ naturalInvariants m act ↔
+      (∀ {R S : CommAlgCat.{a} k} (a : R ⟶ S) x, a.hom (f R x) = f S (m a x)) ∧
+        ∀ R (g : G R) x, f R (act R g x) = f R x :=
+  Iff.rfl
+
+/-- Natural functions on tuples invariant under simultaneous conjugation by points of `N`. -/
+def invariants (n : ℕ) :
+    Subalgebra k (∀ R : CommAlgCat.{a} k, (Fin n → (points N φ hφ).obj R) → R) :=
+  naturalInvariants (fun a x ↦ (points N φ hφ).map a ∘ x)
+    fun R (g : N.obj R) x ↦ MulAut.conj (SemidirectProduct.inl g) ∘ x
 
 variable {N φ hφ} in
 /-- A function on tuples is invariant if it is natural in the algebra and unchanged by simultaneous
