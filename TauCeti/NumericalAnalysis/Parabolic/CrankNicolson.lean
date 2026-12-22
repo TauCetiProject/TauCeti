@@ -204,7 +204,10 @@ theorem crankNicolson_error_le [FiniteDimensional ℝ S]
     (setLIntegral_Icc_add_setLIntegral_Icc hi (le_add_of_nonneg_right hk)
       Real.volume_singleton).symm
   simp only [d, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-  rw [show (i : ℝ) * k + 2⁻¹ * k = (i * k + (i * k + k)) / 2 by ring]
+  -- The scheme samples `f` at `(i + 1/2) k`, which `enorm_defect_le` writes as the midpoint of
+  -- `[i k, i k + k]`.
+  have hmid : (i : ℝ) * k + 2⁻¹ * k = (i * k + (i * k + k)) / 2 := by ring
+  rw [hmid]
   have hdef := enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd hi hk
   refine (add_le_add_right hdef _).trans_eq ?_
   rw [hsplit, hsplit, hsplit]

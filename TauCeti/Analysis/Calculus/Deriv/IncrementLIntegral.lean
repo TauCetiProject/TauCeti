@@ -205,17 +205,21 @@ theorem eNorm_sub_sub_smul_add_div_two_le_mul_lintegral {f f' f'' f''' : ℝ →
     (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf)
     (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf')
     (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf'')
+  -- The midpoint `m` splits `[a, b]` into two halves of length `(b - a) / 2`.
+  have hbm : b - m = m - a := by ring
+  have hba : b - a = (m - a) + (m - a) := by ring
+  have hbm_sq : (b - m) ^ 2 / 2 = (b - a) ^ 2 / 8 := by ring
+  have hma_sq : (m - a) ^ 2 / 2 = (b - a) ^ 2 / 8 := by ring
   calc ‖f b - f a - (b - a) • f' m‖ₑ
       = ‖(f b - f m - (b - m) • f' m - ((b - m) ^ 2 / 2) • f'' m) +
           (f m - f a - (m - a) • f' m + ((m - a) ^ 2 / 2) • f'' m)‖ₑ := by
         congr 1
-        rw [show b - m = m - a by ring, show b - a = (m - a) + (m - a) by ring, add_smul]
+        rw [hbm, hba, add_smul]
         abel
     _ ≤ _ := (eNorm_add_le _ _).trans (add_le_add hR hL)
     _ = _ := by
-        rw [← setLIntegral_Icc_add_setLIntegral_Icc ham hmb Real.volume_singleton,
-          show (b - m) ^ 2 / 2 = (b - a) ^ 2 / 8 by ring,
-          show (m - a) ^ 2 / 2 = (b - a) ^ 2 / 8 by ring]
+        rw [← setLIntegral_Icc_add_setLIntegral_Icc ham hmb Real.volume_singleton, hbm_sq,
+          hma_sq]
         ring
 
 /-- **The trapezoid average against the midpoint value.** If `f` has derivative `f'` and `f'`
@@ -235,8 +239,12 @@ theorem eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral {f f' f'' : ℝ 
   have hR := eNorm_sub_sub_smul_left_le_mul_lintegral hmb
     (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf)
     (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf')
-  rw [show m - a = (b - a) / 2 by ring] at hL
-  rw [show b - m = (b - a) / 2 by ring] at hR
+  -- The midpoint `m` splits `[a, b]` into two halves of length `(b - a) / 2`.
+  have hma : m - a = (b - a) / 2 := by ring
+  have hbm : b - m = (b - a) / 2 := by ring
+  have hquarter : (b - a) / 4 = 2⁻¹ * ((b - a) / 2) := by ring
+  rw [hma] at hL
+  rw [hbm] at hR
   calc ‖(2⁻¹ : ℝ) • (f a + f b) - f m‖ₑ
       = ENNReal.ofReal 2⁻¹ * ‖(f b - f m - ((b - a) / 2) • f' m) -
           (f m - f a - ((b - a) / 2) • f' m)‖ₑ := by
@@ -248,8 +256,8 @@ theorem eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral {f f' f'' : ℝ 
         gcongr
         exact eNorm_sub_le.trans (add_le_add hR hL)
     _ = _ := by
-        rw [← setLIntegral_Icc_add_setLIntegral_Icc ham hmb Real.volume_singleton,
-          show (b - a) / 4 = 2⁻¹ * ((b - a) / 2) by ring, ENNReal.ofReal_mul (by norm_num)]
+        rw [← setLIntegral_Icc_add_setLIntegral_Icc ham hmb Real.volume_singleton, hquarter,
+          ENNReal.ofReal_mul (by norm_num)]
         ring
 
 end TauCeti
