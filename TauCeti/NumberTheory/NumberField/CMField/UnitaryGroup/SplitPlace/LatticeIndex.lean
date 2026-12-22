@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
@@ -76,11 +77,9 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
   let e : 𝔸ᶠ[E] := indicatorOne {w.conjPlace}
   have he : e ∈ integralAdeles (𝓞 E) E := indicatorOne_mem_integralAdeles _
   have hsmul {a : 𝔸ᶠ[E]} (ha : a ∈ integralAdeles (𝓞 E) E) :
-      a • (1 : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix :=
-    fun i j ↦ by
-      rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-      split_ifs
-      exacts [by simpa using ha, by simp]
+      a • (1 : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix := by
+    rw [Matrix.smul_one_eq_diagonal]
+    exact (Matrix.diagonal_mem_matrix_iff (zero_mem (integralAdeles (𝓞 E) E))).2 fun _ ↦ ha
   refine ⟨fun i j ↦ ?_, ?_, (1 - e) • 1, hsmul (sub_mem (one_mem _) he),
     e • 1, hsmul he, ?_⟩
   · rw [Units.coe_star, Matrix.star_apply]
@@ -116,11 +115,8 @@ theorem relIndexLattice_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adic
     (hk : Valued.v (det g : w.adicCompletion E) = WithZero.exp (-(k : ℤ))) :
     relIndexLattice (ofSplitPlace E ι w hw g) = w.asIdeal.absNorm ^ k := by
   have h := (isSaturating_ofSplitPlace hw hg).genIndex_det_eq_relIndex_comap
-  have hstar : (det (star (ofAdicCompletionGL E w g)) : 𝔸ᶠ[E]) =
-      star (det (ofAdicCompletionGL E w g) : 𝔸ᶠ[E]) := by
-    rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply]
-    exact Matrix.det_conjTranspose _
-  rw [hstar, genIndex_star, genIndex_det_ofAdicCompletionGL_eq_pow hk, ← relIndexLattice_def] at h
+  rw [GeneralLinearGroup.det_star, Units.coe_star, genIndex_star,
+    genIndex_det_ofAdicCompletionGL_eq_pow hk, ← relIndexLattice_def] at h
   exact_mod_cast h.symm
 
 /-- The lattice `L ∩ ι_w(g)L`, for `g` as in `relIndexLattice_ofSplitPlace`, has the same index
@@ -146,17 +142,18 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
   have hϖ_mem : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E := by
     rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
     norm_num
-  have hint (n : ℕ) (i j : ι) :
+  have hint (n : ℕ) : ∀ i j,
       (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
-    rw [zpow_natCast, coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply,
-      Units.val_pow_eq_pow_val]
-    split_ifs
-    exacts [pow_mem hϖ_mem n, zero_mem _]
+    rw [zpow_natCast, coe_scalar, Matrix.scalar_apply, Units.val_pow_eq_pow_val]
+    exact (Matrix.diagonal_mem_matrix_iff (zero_mem (w.adicCompletionIntegers E))).2
+      fun _ ↦ pow_mem hϖ_mem n
   have hdet (n : ℕ) :
       Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
         w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
-    rw [valuation_det_scalar_zpow hϖ, Nat.cast_mul]
+    rw [valuation_det_scalar, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ, ← WithZero.exp_zsmul,
+      ← WithZero.exp_nsmul]
+    simp
   obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
   · rw [Int.natAbs_natCast]
     exact relIndexLattice_ofSplitPlace hw (hint n) (hdet n)

@@ -106,7 +106,9 @@ theorem mk_ofSplitPlace_scalar_zpow_bijective (hw : w.conjPlace ≠ w) {ϖ : (w.
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
   have hdet (z : ℤ) : Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
       w.adicCompletion E) = WithZero.exp (-z) := by
-    rw [GeneralLinearGroup.valuation_det_scalar_zpow hϖ, Fintype.card_unique, Nat.cast_one, one_mul]
+    rw [GeneralLinearGroup.valuation_det_scalar, Fintype.card_unique, pow_one,
+      Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ, ← WithZero.exp_zsmul]
+    simp
   refine ⟨fun a b h ↦ ?_, fun q ↦ ?_⟩
   · rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, proj_ofSplitPlace_self,
       hdet, hdet] at h
