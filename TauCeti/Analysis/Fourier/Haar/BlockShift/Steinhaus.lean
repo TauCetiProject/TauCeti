@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
 public import TauCeti.Probability.Distributions.Steinhaus.Basic
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Steinhaus contraction for Haar block shifts
 
 Replacing Haar functions by bounded combinations of their descendants contracts the
-independent unit-circle randomized norm of blocks contained in single dyadic partitions.
+independent uniform unit-circle randomized norm of blocks contained in single dyadic partitions.
 The contraction constant is one, with no dependence on the depth or number of blocks.
 The estimates hold both at each spatial point and jointly with any spatial measure,
 for every exponent at least one, including infinity, on arbitrary complex normed fibres.
@@ -42,7 +41,7 @@ variable {E Ω ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {p : ℝ≥0∞}
 
 /-- Replacing Haar blocks contained in single dyadic partitions by bounded descendant
-generators contracts every independent unit-circle randomization, pointwise in space.
+generators contracts every independent uniform unit-circle randomization, pointwise in space.
 The constant is one, including at the infinite exponent. -/
 theorem eLpNorm_sum_phase_smul_sum_Ico_haarBlockGenerator_smul_le
     (hε : IndependentPhases μ ε) {r : ℕ} {a : ℕ → ℝ}
@@ -67,7 +66,7 @@ theorem eLpNorm_sum_phase_smul_sum_Ico_haarBlockGenerator_smul_le
   rw [he i, ← Complex.coe_smul (t i), smul_smul, mul_comm]
 
 /-- Bounded descendant replacement is a contraction for the joint spatial and independent
-unit-circle randomized norm of Haar blocks. Each parent block lies in one dyadic partition;
+uniform unit-circle randomized norm of Haar blocks. Each parent block lies in one dyadic partition;
 the partitions and vector coefficients may vary with the randomization index. No UMD or
 completeness assumption on the fibre is needed. -/
 theorem eLpNorm_sum_phase_smul_sum_Ico_haarBlockGenerator_smul_prod_le
