@@ -38,7 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section Mean
 
-variable [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+variable [TopologicalSpace M] [LindelofSpace M] [ChartedSpace H M]
   [IsManifold I n M]
 
 /-- Almost every level is regular on the given set and has nonzero side derivatives at
@@ -47,6 +47,7 @@ are taken within the side parameter sets, including their endpoints. -/
 theorem ae_regularLevel_transverse
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s) :
     ∀ᵐ t, (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
@@ -55,8 +56,8 @@ theorem ae_regularLevel_transverse
   let C' (i : J) := (f ∘ γ i) '' {s ∈ S i | γ' i s = 0}
   have hC : volume C = 0 := by
     apply (isNullSet_modelWithCornersSelf_iff volume).mp
-    refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt ?_
-      (fun x hx ↦ hf x hx.1) (fun _ hx ↦ hx.2)
+    refine isNullSet_image_of_not_isRegularPoint_of_isInteriorPoint ?_
+      (fun x hx ↦ hf x hx.1) (fun _ hx ↦ hx.2) (fun x hx ↦ hDi x hx.1)
     simpa only [Module.finrank_self] using hn
   have hC' (i : J) : volume (C' i) = 0 :=
     volume_image_eq_zero_of_ae_deriv_eq_zero
@@ -80,6 +81,7 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {T : Set ℝ
     (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤) (hg : AEMeasurable g (volume.restrict T))
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
     {B : Set ℝ} (hB : B.Countable) :
@@ -88,60 +90,60 @@ theorem exists_regularLevel_le_setLAverage {g : ℝ → ℝ≥0∞} {T : Set ℝ
       g t ≤ ⨍⁻ y in T, g y := by
   obtain ⟨t, ⟨ht, htlen⟩, htB, htreg, htγ⟩ :=
     Measure.exists_mem_of_measure_ne_zero_of_ae (measure_le_setLAverage_pos hT₀ hT hg).ne'
-      (ae_restrict_of_ae ((hB.ae_notMem volume).and (ae_regularLevel_transverse hn hf γ S hγ)))
+      (ae_restrict_of_ae ((hB.ae_notMem volume).and (ae_regularLevel_transverse hn hf hDi γ S hγ)))
   exact ⟨t, ht, htB, htreg, htγ, htlen⟩
 
 end Mean
 
-variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M]
   [IsManifold I n M] [MeasurableSpace M] [BorelSpace M]
 
 /-- An integral bound on the `d`-dimensional Hausdorff measures of the levels gives a regular level
 with measure at most the corresponding average bound, transverse to the prescribed sides and
 avoiding the prescribed corner values. -/
-theorem exists_short_regularLevel_of_lintegral_le {a b d : ℝ} (hab : a < b)
+theorem exists_short_regularLevel_of_lintegral_le {T : Set ℝ} {d : ℝ} (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
     {B : Set ℝ} (hB : B.Countable)
-    (hμ : AEMeasurable (fun t ↦ μH[d] (D ∩ f ⁻¹' {t})) (volume.restrict (Ioo a b)))
-    {A : ℝ≥0∞} (hA : ∫⁻ t in Ioo a b, μH[d] (D ∩ f ⁻¹' {t}) ≤ A) :
-    ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+    (hμ : AEMeasurable (fun t ↦ μH[d] (D ∩ f ⁻¹' {t})) (volume.restrict T))
+    {A : ℝ≥0∞} (hA : ∫⁻ t in T, μH[d] (D ∩ f ⁻¹' {t}) ≤ A) :
+    ∃ t ∈ T, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[d] (D ∩ f ⁻¹' {t}) ≤ A / ENNReal.ofReal (b - a) := by
+      μH[d] (D ∩ f ⁻¹' {t}) ≤ A / volume T := by
   obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
-    exists_regularLevel_le_setLAverage ((Measure.measure_Ioo_pos volume).2 hab).ne'
-      measure_Ioo_lt_top.ne hμ hn hf γ S hγ hB
-  rw [setLAverage_eq, Real.volume_Ioo] at htlen
+    exists_regularLevel_le_setLAverage hT₀ hT hμ hn hf hDi γ S hγ hB
+  rw [setLAverage_eq] at htlen
   refine ⟨t, ht, htB, htreg, htγ, htlen.trans ?_⟩
   gcongr
 
 /-- A Lipschitz bound on the slab of allowed levels gives a regular transverse level whose
 `d`-dimensional Hausdorff measure is controlled by the `(1 + d)`-dimensional Hausdorff measure
 of that slab. On a surface, `d = 1` bounds the length of the level by the area of the slab. -/
-theorem exists_short_regularLevel_of_lipschitzOnWith {a b d : ℝ} (hab : a < b)
+theorem exists_short_regularLevel_of_lipschitzOnWith {T : Set ℝ} {d : ℝ} (hT₀ : volume T ≠ 0) (hT : volume T ≠ ⊤)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (hDi : ∀ x ∈ D, I.IsInteriorPoint x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
     {B : Set ℝ} (hB : B.Countable) {K : ℝ≥0}
-    (hK : LipschitzOnWith K f (D ∩ f ⁻¹' Ioo a b)) :
-    ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+    (hK : LipschitzOnWith K f (D ∩ f ⁻¹' T)) :
+    ∃ t ∈ T, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[d] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[1 + d] (D ∩ f ⁻¹' Ioo a b)) /
-        ENNReal.ofReal (b - a) := by
+      μH[d] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[1 + d] (D ∩ f ⁻¹' T)) /
+        volume T := by
   obtain ⟨g, hgm, hg, hgi⟩ := hK.exists_measurable_hausdorffMeasure_inter_preimage_le
     (t := d) volume
   obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
-    exists_regularLevel_le_setLAverage ((Measure.measure_Ioo_pos volume).2 hab).ne'
-      measure_Ioo_lt_top.ne hgm.aemeasurable hn hf γ S hγ hB
-  have hslab : (D ∩ f ⁻¹' Ioo a b) ∩ f ⁻¹' {t} = D ∩ f ⁻¹' {t} := by
+    exists_regularLevel_le_setLAverage hT₀ hT hgm.aemeasurable hn hf hDi γ S hγ hB
+  have hslab : (D ∩ f ⁻¹' T) ∩ f ⁻¹' {t} = D ∩ f ⁻¹' {t} := by
     rw [inter_assoc, ← preimage_inter, inter_eq_right.mpr (singleton_subset_iff.mpr ht)]
-  rw [setLAverage_eq, Real.volume_Ioo] at htlen
+  rw [setLAverage_eq] at htlen
   refine ⟨t, ht, htB, htreg, htγ, ((hslab ▸ hg t).trans htlen).trans ?_⟩
   gcongr
-  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[1 + d] (D ∩ f ⁻¹' Ioo a b) := by
+  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[1 + d] (D ∩ f ⁻¹' T) := by
     simpa [Real.volume_ball] using hgi
   exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans hgi'
 
