@@ -59,9 +59,8 @@ Nothing is assumed of `2`. The conjugation `g ↦ P g P⁻¹` is
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff isSplitting_iff
-  isSplitting_one)
-open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
+open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff isSplitting_one)
+open TauCeti.QuadraticForm (splitForm)
 open scoped TensorProduct
 
 namespace TauCeti.QuadraticOrthogonal
@@ -83,7 +82,7 @@ local notation3 "ℤ₂" => ConstantGroup.coordinateRing R (Multiplicative (ZMod
 /-- The Dickson invariant of `P g P⁻¹`, for a splitting `P` of `q` over `A`. -/
 private noncomputable def localDickson {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A) →* WithConv (ℤ₂ →ₐ[R] A) :=
-  (BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom).comp (splitConj hP)
+  (BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom).comp (splitConj hP).toMonoidHom
 
 private theorem localDickson_apply {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
     (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
@@ -373,19 +372,9 @@ theorem _root_.QuadraticForm.IsSplitting.mapDomain_dicksonMap_surjective
     {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     Function.Surjective (BialgHom.mapDomain (A := A) (dicksonMap hq).hom) := by
   intro x
-  obtain ⟨y, hy⟩ := mapDomain_splitDicksonMap_surjective (n := n) x
-  have hmem : P⁻¹ * pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A y * P ∈
-      pointsSubgroup R (2 * n) q A := by
-    rw [← conj_mem_pointsSubgroup_iff (q' := splitForm R (2 * n)) P
-      (fun x ↦ by rw [baseChangeForm_splitForm, isSplitting_iff.mp hP])]
-    convert (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A y).property using 1
-    group
-  refine ⟨(pointsMulEquiv R (2 * n) q A).symm ⟨_, hmem⟩, ?_⟩
-  rw [mapDomain_dicksonMap_eq_splitDicksonMap_splitConj hq hP, ← hy]
-  congr 1
-  refine (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).injective (Subtype.ext ?_)
-  rw [coe_pointsMulEquiv_splitConj, MulEquiv.apply_symm_apply]
-  group
+  obtain ⟨y, rfl⟩ := mapDomain_splitDicksonMap_surjective (n := n) x
+  exact ⟨(splitConj hP).symm y, by
+    rw [mapDomain_dicksonMap_eq_splitDicksonMap_splitConj hq hP, MulEquiv.apply_symm_apply]⟩
 
 /-- **`D_q` is surjective for the faithfully flat topology**: every point `x` of `ℤ/2ℤ` with values
 in an `R`-algebra `A` is, over some faithfully flat `A`-algebra, a value of `D_q`. -/

@@ -89,6 +89,14 @@ theorem IsSplitting.isFlatLocallySplit {S : Type u} [CommRing S] [Algebra R S]
     IsFlatLocallySplit q :=
   ⟨S, inferInstance, inferInstance, P, inferInstance, hP⟩
 
+/-- A splitting `P` of `q` over `A` is an isometry from `q_A` to the base change to `A` of the split
+form over `R`. -/
+theorem IsSplitting.baseChangeForm_splitForm_mulVec {P : GL (Fin (2 * n)) A}
+    (hP : IsSplitting q P) (x : Fin (2 * n) → A) :
+    baseChangeForm (splitForm R (2 * n)) A ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) =
+      baseChangeForm q A x := by
+  rw [baseChangeForm_splitForm, isSplitting_iff.mp hP]
+
 /-- A splitting over `A` gives one over every algebra receiving a map from `A`. -/
 theorem IsSplitting.map {B : Type*} [CommRing B] [Algebra R B] {P : GL (Fin (2 * n)) A}
     (hP : IsSplitting q P) (φ : A →ₐ[R] B) :
