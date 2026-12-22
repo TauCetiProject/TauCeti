@@ -104,6 +104,13 @@ variable (𝕜 q) in
 def projectiveSphere : Set (ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)) :=
   (indefiniteDiagonal (Fin 1) q 𝕜).isotropicPoints (starRingEnd 𝕜)
 
+variable (𝕜 q) in
+/-- The boundary of the projective ball is the set of isotropic points of the form of signature
+`(1, q)`. -/
+theorem projectiveSphere_eq_isotropicPoints :
+    projectiveSphere 𝕜 q = (indefiniteDiagonal (Fin 1) q 𝕜).isotropicPoints (starRingEnd 𝕜) :=
+  (rfl)
+
 /-- The values of the form on the representatives of a line differ by positive factors. -/
 private theorem exists_pos_re_rep_eq {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
     ∃ c : ℝ, 0 < c ∧ RCLike.re (star (mk 𝕜 z hz).rep ⬝ᵥ
@@ -137,7 +144,7 @@ theorem mk_mem_projectiveSphere_iff {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
     mk 𝕜 z hz ∈ projectiveSphere 𝕜 q ↔
       RCLike.re (star z ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ z) = 0 := by
   have h : ⇑(starRingEnd 𝕜) ∘ z = star z := funext fun i ↦ starRingEnd_apply (z i)
-  rw [projectiveSphere, SetLike.mem_coe, mk_mem_isotropicPoints_iff, h,
+  rw [projectiveSphere_eq_isotropicPoints, SetLike.mem_coe, mk_mem_isotropicPoints_iff, h,
     star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re, RCLike.ofReal_eq_zero]
 
 /-- **A nonnegative line lies in the affine chart** `z₀ ≠ 0`: the form is negative definite on the
@@ -175,8 +182,10 @@ end Sets
 /-! ### The map `w ↦ [1 : w]` -/
 
 /-- The vector `(1, w)` is nonzero. -/
-theorem sumElim_one_ne_zero (w : q → 𝕜) : (Sum.elim 1 w : Fin 1 ⊕ q → 𝕜) ≠ 0 :=
-  fun h ↦ one_ne_zero (α := 𝕜) (by simpa using congrFun h (Sum.inl 0))
+theorem sumElim_one_ne_zero {p R : Type*} [Nonempty p] [Zero R] [One R] [NeZero (1 : R)]
+    (w : q → R) : (Sum.elim 1 w : p ⊕ q → R) ≠ 0 := fun h ↦
+  let ⟨i⟩ := ‹Nonempty p›
+  one_ne_zero (α := R) (congrFun h (Sum.inl i))
 
 variable (𝕜 q) in
 /-- The map `w ↦ [1 : w]` from `EuclideanSpace 𝕜 q` to `ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)`, as an open partial
@@ -203,11 +212,8 @@ noncomputable def euclideanToProjective :
     · simp
   open_source := isOpen_univ
   open_target := isOpen_affineOpen _
-  continuousOn_toFun := by
-    refine (continuous_mk (continuous_pi fun i ↦ ?_) _).continuousOn
-    rcases i with i | i
-    · exact continuous_const
-    · exact PiLp.continuous_apply 2 _ i
+  continuousOn_toFun :=
+    (continuous_mk GeneralLinearGroup.continuous_sumElim_one_ofLp _).continuousOn
   continuousOn_invFun := by
     refine (PiLp.continuous_toLp 2 _).comp_continuousOn (continuousOn_pi.2 fun i ↦ ?_)
     have h : affineOpen (Sum.inl 0) = linearProjectionDomain
@@ -263,9 +269,8 @@ variable [Fintype q] [DecidableEq q]
 private theorem re_form_sumElim_one (w : EuclideanSpace 𝕜 q) :
     RCLike.re (star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
       indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w.ofLp) = 1 - ‖w‖ ^ 2 := by
-  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re,
-    EuclideanSpace.norm_sq_eq]
-  simp
+  rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, map_sub, RCLike.one_re,
+    inner_self_eq_norm_sq]
 
 /-- The line `[1 : w]` is positive exactly when `‖w‖ < 1`. -/
 @[simp]

@@ -69,15 +69,28 @@ theorem finSubOneAddOneLinearEquiv_symm_apply (v : Fin (N - 1 + 1) → 𝕜) (i 
 
 /-- The homeomorphism `ℙ 𝕜 (Fin N → 𝕜) ≃ₜ ℙ 𝕜 (Fin (N - 1 + 1) → 𝕜)` reindexing homogeneous
 coordinates along the canonical identification `Fin N ≃ Fin (N - 1 + 1)`. -/
-noncomputable def finSubOneAddOneHomeomorph : ℙ 𝕜 (Fin N → 𝕜) ≃ₜ ℙ 𝕜 (Fin (N - 1 + 1) → 𝕜) where
-  toFun := map (finSubOneAddOneLinearEquiv 𝕜 N : (Fin N → 𝕜) →ₗ[𝕜] Fin (N - 1 + 1) → 𝕜)
-    (LinearEquiv.injective _)
-  invFun := map ((finSubOneAddOneLinearEquiv 𝕜 N).symm : (Fin (N - 1 + 1) → 𝕜) →ₗ[𝕜] Fin N → 𝕜)
-    (LinearEquiv.injective _)
-  left_inv := ind fun v hv ↦ by simp [map_mk]
-  right_inv := ind fun v hv ↦ by simp [map_mk]
-  continuous_toFun := continuous_map _ (LinearMap.continuous_on_pi _)
-  continuous_invFun := continuous_map _ (LinearMap.continuous_on_pi _)
+noncomputable def finSubOneAddOneHomeomorph : ℙ 𝕜 (Fin N → 𝕜) ≃ₜ ℙ 𝕜 (Fin (N - 1 + 1) → 𝕜) :=
+  reindex 𝕜 (finCongr (Nat.sub_one_add_one (NeZero.ne N)).symm)
+
+/-- The reindexing homeomorphism in homogeneous coordinates. -/
+@[simp]
+theorem finSubOneAddOneHomeomorph_mk (v : Fin N → 𝕜) (hv : v ≠ 0) :
+    finSubOneAddOneHomeomorph 𝕜 N (mk 𝕜 v hv) =
+      mk 𝕜 (finSubOneAddOneLinearEquiv 𝕜 N v) ((LinearEquiv.map_ne_zero_iff _).2 hv) := by
+  rw [finSubOneAddOneHomeomorph, reindex_mk]
+  congr 1
+  ext i
+  simp
+
+/-- The inverse of the reindexing homeomorphism in homogeneous coordinates. -/
+@[simp]
+theorem finSubOneAddOneHomeomorph_symm_mk (v : Fin (N - 1 + 1) → 𝕜) (hv : v ≠ 0) :
+    (finSubOneAddOneHomeomorph 𝕜 N).symm (mk 𝕜 v hv) =
+      mk 𝕜 ((finSubOneAddOneLinearEquiv 𝕜 N).symm v) ((LinearEquiv.map_ne_zero_iff _).2 hv) := by
+  rw [finSubOneAddOneHomeomorph, reindex_symm, reindex_mk]
+  congr 1
+  ext i
+  simp
 
 /-- The reindexing homeomorphism is the map of projective spaces induced by the reindexing linear
 equivalence. -/
@@ -85,21 +98,7 @@ theorem coe_finSubOneAddOneHomeomorph :
     ⇑(finSubOneAddOneHomeomorph 𝕜 N) =
       map (finSubOneAddOneLinearEquiv 𝕜 N : (Fin N → 𝕜) →ₗ[𝕜] Fin (N - 1 + 1) → 𝕜)
         (LinearEquiv.injective _) :=
-  (rfl)
-
-/-- The reindexing homeomorphism in homogeneous coordinates. -/
-@[simp]
-theorem finSubOneAddOneHomeomorph_mk (v : Fin N → 𝕜) (hv : v ≠ 0) :
-    finSubOneAddOneHomeomorph 𝕜 N (mk 𝕜 v hv) =
-      mk 𝕜 (finSubOneAddOneLinearEquiv 𝕜 N v) ((LinearEquiv.map_ne_zero_iff _).2 hv) :=
-  (rfl)
-
-/-- The inverse of the reindexing homeomorphism in homogeneous coordinates. -/
-@[simp]
-theorem finSubOneAddOneHomeomorph_symm_mk (v : Fin (N - 1 + 1) → 𝕜) (hv : v ≠ 0) :
-    (finSubOneAddOneHomeomorph 𝕜 N).symm (mk 𝕜 v hv) =
-      mk 𝕜 ((finSubOneAddOneLinearEquiv 𝕜 N).symm v) ((LinearEquiv.map_ne_zero_iff _).2 hv) :=
-  (rfl)
+  funext (ind fun v hv ↦ by simp [map_mk])
 
 /-- The atlas of `ℙ 𝕜 (Fin N → 𝕜)`, for `N ≠ 0`, modelled on `Fin (N - 1) → 𝕜`: the standard
 affine charts of `ℙ 𝕜 (Fin (N - 1 + 1) → 𝕜)` pulled back along the reindexing homeomorphism

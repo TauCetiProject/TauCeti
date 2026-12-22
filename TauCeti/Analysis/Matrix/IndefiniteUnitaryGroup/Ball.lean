@@ -193,7 +193,7 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
 
 omit [Fintype q] [DecidableEq q] in
 /-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-private theorem continuous_sumElim_one_ofLp :
+theorem continuous_sumElim_one_ofLp :
     Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
   continuous_pi fun j => by
     rcases j with j | j

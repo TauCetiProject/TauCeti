@@ -216,10 +216,7 @@ variable (K : Type*) [DivisionRing K] [TopologicalSpace K] {ι ι' : Type*}
 /-- The homeomorphism `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)` that relabels the homogeneous coordinates along
 an equivalence `ι ≃ ι'` of index types. -/
 def reindex (e : ι ≃ ι') : ℙ K (ι → K) ≃ₜ ℙ K (ι' → K) :=
-  ContinuousLinearEquiv.mapProjectivization
-    { LinearEquiv.funCongrLeft K K e.symm with
-      continuous_toFun := Pi.continuous_precomp e.symm
-      continuous_invFun := Pi.continuous_precomp e }
+  (ContinuousLinearEquiv.piCongrLeft K (fun _ ↦ K) e).mapProjectivization
 
 variable {K}
 
@@ -227,17 +224,21 @@ variable {K}
 @[simp]
 theorem reindex_mk (e : ι ≃ ι') {v : ι → K} (hv : v ≠ 0) :
     reindex K e (mk K v hv) =
-      mk K (v ∘ e.symm) (fun h ↦ hv (e.symm.surjective.injective_comp_right h)) :=
-  ContinuousLinearEquiv.mapProjectivization_mk _ v hv
+      mk K (v ∘ e.symm) (fun h ↦ hv (e.symm.surjective.injective_comp_right h)) := by
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_mk]
+  congr 1
+  funext i
+  obtain ⟨i, rfl⟩ := e.surjective i
+  simp [ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_apply]
 
 /-- The inverse of the relabelling along `e` is the relabelling along `e.symm`. -/
 @[simp]
 theorem reindex_symm (e : ι ≃ ι') : (reindex K e).symm = reindex K e.symm := by
-  ext x
-  induction x using Projectivization.ind with | h v hv =>
-  rw [Homeomorph.symm_apply_eq, reindex_mk, reindex_mk]
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_symm, reindex]
   congr 1
-  rw [Equiv.symm_symm, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  ext v i
+  obtain ⟨i, rfl⟩ := e.symm.surjective i
+  simp [ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_apply]
 
 end Reindex
 

@@ -298,6 +298,13 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
 
+/-- If a finite sum of squared norms is nonpositive, then every term is zero. -/
+private theorem eq_zero_of_sum_norm_sq_nonpos {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    {f : ι → E} (h : ∑ i, ‖f i‖ ^ 2 ≤ 0) (i : ι) : f i = 0 := by
+  have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg ‖f i‖).1
+    (h.antisymm (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖f i‖)) i (Finset.mem_univ i)
+  exact norm_eq_zero.1 (sq_eq_zero_iff.1 h0)
+
 /-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
 vanishes. -/
 theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 : Type*}
@@ -306,14 +313,7 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 
     (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
-  funext i
-  cases i with
-  | inr j => exact hneg j
-  | inl i =>
-    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
-      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
-        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
-    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+  exact funext (Sum.forall.2 ⟨eq_zero_of_sum_norm_sq_nonpos hx, hneg⟩)
 
 /-- For the form of signature `(p, q)`, a nonnegative vector with zero positive coordinates
 vanishes. -/
@@ -324,14 +324,7 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero {p q 𝕜 
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hpos, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, zero_sub,
     Left.nonneg_neg_iff] at hx
-  funext i
-  cases i with
-  | inl i => exact hpos i
-  | inr j =>
-    have hj : ‖x (.inr j)‖ ^ 2 ≤ 0 :=
-      (Finset.single_le_sum (f := fun j : q ↦ ‖x (.inr j)‖ ^ 2)
-        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ j)).trans hx
-    exact norm_eq_zero.mp (sq_nonpos_iff _ |>.1 hj)
+  exact funext (Sum.forall.2 ⟨hpos, eq_zero_of_sum_norm_sq_nonpos hx⟩)
 
 end LieAlgebra.Orthogonal
 
