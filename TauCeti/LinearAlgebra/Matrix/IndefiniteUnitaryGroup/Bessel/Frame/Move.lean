@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 public import TauCeti.LinearAlgebra.Matrix.RowPad
 import TauCeti.LinearAlgebra.Matrix.SkewHermitian
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Moves between Bessel frames with the same products
@@ -85,11 +86,10 @@ theorem exists_conjTranspose_eq_neg_and_mul_submatrix_castSucc_eq_smul {r j : �
   by_cases hdet : Y.det = 0
   · exact ⟨0, by simp, by simp [hdet], fun _ _ ↦ by simp⟩
   -- The entries of `adj Y` and `det Y` are polynomials in those of `A`.
-  let A' : Matrix (Fin (r + 1)) (Fin (r + 1)) O := of fun a b ↦ ⟨A a b, hA a b⟩
+  obtain ⟨A', hA'⟩ : ∃ A' : Matrix (Fin (r + 1)) (Fin (r + 1)) O, A'.map Subtype.val = A :=
+    Matrix.exists_map_subtype_val_eq hA
   have hY' : O.subtype.mapMatrix (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A') = Y := by
-    -- `A'` is `A` with its entries lifted to `O`.
-    rw [RingHom.mapMatrix_apply, map_rowPad, hY]
-    rfl
+    rw [RingHom.mapMatrix_apply, map_rowPad, Subring.coe_subtype, hA', hY]
   have hadj (a b : Fin (r + 1)) : Y.adjugate a b ∈ O := by
     rw [← hY', ← RingHom.map_adjugate]
     exact SetLike.coe_mem _

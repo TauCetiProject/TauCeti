@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Skew-Hermitian matrices: real coordinates and solutions of `σ P = c X`
@@ -112,16 +113,14 @@ theorem exists_conjTranspose_eq_neg_and_mul_eq_smul (O : Subring R)
     (h_gram : Xᴴ * P = -(Pᴴ * X)) (h_solve : X * α * P = δ • X) (hP : ∀ a b, P a b ∈ O)
     (hX : ∀ a b, X a b ∈ O) (hα : ∀ a b, α a b ∈ O) (hδ : δ ∈ O) :
     ∃ σ : Matrix ι ι R, σᴴ = -σ ∧ σ * P = (δ * star δ) • X ∧ ∀ a b, σ a b ∈ O := by
-  have hXα (a b : ι) : (X * α) a b ∈ O :=
-    O.sum_mem fun k _ ↦ O.mul_mem (hX a k) (hα k b)
-  have hPX (a b : n) : (Pᴴ * X) a b ∈ O :=
-    O.sum_mem fun k _ ↦ O.mul_mem (hO _ (hP k a)) (hX k b)
-  have hαPX (a : ι) (b : n) : (αᴴ * (Pᴴ * X)) a b ∈ O :=
-    O.sum_mem fun k _ ↦ O.mul_mem (hO _ (hα k a)) (hPX k b)
+  have hXα : ∀ a b, (X * α) a b ∈ O := Matrix.mul_apply_mem hX hα
+  have hPX : ∀ a b, (Pᴴ * X) a b ∈ O := Matrix.mul_apply_mem (fun a b ↦ hO _ (hP b a)) hX
+  have hαPX : ∀ a b, (αᴴ * (Pᴴ * X)) a b ∈ O :=
+    Matrix.mul_apply_mem (fun a b ↦ hO _ (hα b a)) hPX
   have hσ (a b : ι) : (star δ • (X * α) - δ • (X * α)ᴴ - αᴴ * (Pᴴ * X) * α) a b ∈ O := by
     simp only [Matrix.sub_apply, Matrix.smul_apply, conjTranspose_apply, smul_eq_mul]
     exact O.sub_mem (O.sub_mem (O.mul_mem (hO _ hδ) (hXα a b)) (O.mul_mem hδ (hO _ (hXα b a))))
-      (O.sum_mem fun k _ ↦ O.mul_mem (hαPX a k) (hα k b))
+      (Matrix.mul_apply_mem hαPX hα a b)
   refine ⟨star δ • (X * α) - δ • (X * α)ᴴ - αᴴ * (Pᴴ * X) * α, ?_, ?_, hσ⟩
   · simp only [conjTranspose_sub, conjTranspose_smul, conjTranspose_mul,
       conjTranspose_conjTranspose, star_star, h_gram, Matrix.neg_mul, Matrix.mul_neg,
