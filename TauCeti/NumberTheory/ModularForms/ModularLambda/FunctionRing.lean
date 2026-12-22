@@ -117,9 +117,8 @@ private theorem exists_laurentQExpansion_inv_modularLambda_div_sixteen :
     rwa [map_mul, hv₁, one_mul, map_one] at h
   · rw [UpperHalfPlane.laurentQExpansion_inv
       (meromorphicAt isWeakForm_modularLambda_div_sixteen),
-      laurentQExpansion_modularLambda_div_sixteen, hv, map_mul, map_mul, mul_inv,
-      inv_coe_map_intCast, PowerSeries.map_X, HahnSeries.ofPowerSeries_X, HahnSeries.inv_single,
-      inv_one]
+      laurentQExpansion_modularLambda_div_sixteen, hv]
+    simp [inv_coe_map_intCast, HahnSeries.inv_single, mul_comm]
 
 private theorem laurentQExpansion_inv_modularLambda_div_sixteen_mem (S : Subring ℂ) :
     UpperHalfPlane.laurentQExpansion 2 (Λ₁₆)⁻¹ ∈ coeffSubring S := by

@@ -170,7 +170,7 @@ theorem exists_natDegree_le_and_aeval_j_eq {f : ℍ → ℂ} (hf : MDiff f)
     UpperHalfPlane.meromorphicAt_cuspFunction_sub hmer (meromorphicAt_cuspFunction_aeval_j P)
   have hz (n : ℤ) (hn : n ≤ 0) : (UpperHalfPlane.laurentQExpansion 1 g).coeff n = 0 := by
     rw [UpperHalfPlane.laurentQExpansion_sub hmer (meromorphicAt_cuspFunction_aeval_j P),
-      laurentQExpansion_aeval_j, ← TauCeti.LaurentSeries.algebraMap_eq_C_comp, ← aeval_def,
+      ← aeval_pi_apply j P, UpperHalfPlane.laurentQExpansion_aeval meromorphicAt_cuspFunction_j,
       laurentQExpansion_j, HahnSeries.coeff_sub, hP n hn, sub_self]
   have hg := eq_laurentQExpansion_coeff_zero (hf.sub (mdifferentiable_aeval_j P))
     (fun γ τ ↦ by simp only [Pi.sub_apply, hinv, j_smul_SL2Z]) hgmer (by
