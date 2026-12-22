@@ -464,23 +464,24 @@ theorem injective_complexifyL2_iff {T : X →L[ℝ] Y} :
     exact ofLp_injective 2 <| h <| by
       simpa only [ofLp_complexifyL2_apply] using congrArg ofLp hzw
 
+/-- The range of `T.complexifyL2` is the `L²`-complexification of the range of `T`. -/
+@[simp]
+theorem range_complexifyL2 (T : X →L[ℝ] Y) :
+    T.complexifyL2.range = T.range.complexifyL2 := by
+  ext z
+  simp only [LinearMap.mem_range, Submodule.mem_complexifyL2, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨⟨w.ofLp.re, by simp⟩, ⟨w.ofLp.im, by simp⟩⟩
+  · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
+    exact ⟨toLp 2 ⟨x₁, x₂⟩, ofLp_injective 2 (Complexification.ext (by simpa) (by simpa))⟩
+
 /-- Complexifying a real operator preserves and reflects having dense range. -/
 @[simp]
 theorem denseRange_complexifyL2_iff {T : X →L[ℝ] Y} :
     DenseRange T.complexifyL2 ↔ DenseRange T := by
-  have hrange : Set.range T.complexifyL2 =
-      ((LinearMap.range (T : X →ₗ[ℝ] Y)).complexifyL2 :
-        Set (WithLp 2 (Complexification Y))) := by
-    ext z
-    simp only [Set.mem_range, SetLike.mem_coe, Submodule.mem_complexifyL2, LinearMap.mem_range,
-      ContinuousLinearMap.coe_coe]
-    constructor
-    · rintro ⟨w, rfl⟩
-      exact ⟨⟨w.ofLp.re, by simp⟩, ⟨w.ofLp.im, by simp⟩⟩
-    · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
-      exact ⟨toLp 2 ⟨x₁, x₂⟩, ofLp_injective 2 (Complexification.ext (by simpa) (by simpa))⟩
-  rw [DenseRange, hrange, Submodule.dense_complexifyL2_iff, LinearMap.coe_range,
-    ContinuousLinearMap.coe_coe, DenseRange]
+  rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, range_complexifyL2,
+    Submodule.dense_complexifyL2_iff, LinearMap.coe_range, ContinuousLinearMap.coe_coe, DenseRange]
 
 end NormedSpace
 

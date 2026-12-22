@@ -214,7 +214,9 @@ theorem norm_complexificationEquiv_two (z : WithLp 2 (Complexification (Lp ℝ 2
   refine integral_congr_ae ?_
   filter_upwards [coeFn_complexificationEquiv z] with x hx
   rw [hx, ← Complex.normSq_eq_norm_sq]
-  simp [Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
+  simp only [Complex.normSq_apply, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
+    Complex.I_re, zero_mul, Complex.I_im, Complex.ofReal_im, mul_zero, sub_zero, add_zero,
+    Complex.add_im, Complex.mul_im, one_mul, zero_add, Real.norm_eq_abs, sq_abs]
   ring
 
 end MeasureTheory.Lp
