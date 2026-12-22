@@ -90,15 +90,12 @@ theorem exists_conjTranspose_mul_mul_mul_k_eq_zero (hσ : ∃ z : K, star z ≠ 
   · -- `X` is `g` applied to some columns of `k`.
     obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
     obtain ⟨g, rfl⟩ := D.exists_mul_k_submatrix_eq hσ e hX hXX
-    have hg : ((g : GL n K) : Matrix n n K)ᴴ * A * ((g : GL n K) : Matrix n n K) = A :=
+    have hg : star ((g : GL n K) : Matrix n n K) * A * ((g : GL n K) : Matrix n n K) = A :=
       mem_unitaryGroupOf_iff.1 g.property
     refine ⟨g, ?_⟩
-    calc _ = (D.k.submatrix id e)ᴴ * (((g : GL n K) : Matrix n n K)ᴴ * A *
-          ((g : GL n K) : Matrix n n K)) * D.k := by
-          simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = 0 := by
-          rw [hg, conjTranspose_submatrix_id_mul_mul, D.gram_kk]
-          simp
+    rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg,
+      conjTranspose_submatrix_id_mul_mul, D.gram_kk]
+    simp
   · -- `g k` consists of some columns of `X`.
     obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
     have hXe : Function.Injective (X.submatrix id e).mulVec :=
