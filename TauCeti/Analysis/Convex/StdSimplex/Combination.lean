@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
 
-import Mathlib.Geometry.Convex.Set
+import TauCeti.Geometry.Convex.ConvexSpace.Module
 
 /-!
 # Convex combinations in a module with weights in the standard simplex
@@ -44,9 +44,7 @@ weight `0` need not be in the set. -/
 theorem Convex.sum_weights_smul_mem {s : Set E} (hs : Convex R s) {w : StdSimplex R ι}
     (hx : ∀ i, w.weights i ≠ 0 → x i ∈ s) : (w.weights.sum fun i c ↦ c • x i) ∈ s := by
   let : ConvexSpace R E := .ofModule
-  have hs' : IsConvexSet R s := .of_convexCombPair_mem fun a b ha hb hab y hy z hz ↦ by
-    simpa only [convexCombPair_eq_sum] using hs hy hz ha hb hab
-  simpa only [iConvexComb_eq_sum] using hs'.iConvexComb_mem hx
+  simpa only [iConvexComb_eq_sum] using hs.isConvexSet.iConvexComb_mem hx
 
 /-- The convex hull of the image `x '' s` is the set of the convex combinations of `x` whose
 weights vanish outside `s`. -/
