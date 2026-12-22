@@ -54,6 +54,10 @@ by its Riesz derivative blocks of any one order
 * `TemperedDistribution.rieszDerivBlock_mem_vanishingAtLowFrequencies`: `|D|^s Pⱼ u ∈ 𝓢'_h`.
 * `TemperedDistribution.exists_rieszDerivBlock_eq_and_norm_le`: `|D|^s Pⱼ` is bounded on every
   `Lᵖ`, `1 ≤ p ≤ ∞`, with norm at most `C 2^{js}`.
+* `TemperedDistribution.hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock`:
+  `|D|^s Pᵢ u = ∑ₖ |D|^s Pᵢ (Pₖ u)`.
+* `TemperedDistribution.rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock`: if
+  `Pⱼ g = |D|^s Pⱼ u` for every `j`, then `Pⱼ u = |D|^{-s} Pⱼ g` for every `j`.
 * `TemperedDistribution.eq_of_forall_rieszDerivBlock_eq`: two distributions vanishing at low
   frequencies with the same blocks `|D|^s Pⱼ`, `j ∈ ℤ`, are equal.
 
@@ -170,6 +174,31 @@ theorem rieszDerivBlock_mem_vanishingAtLowFrequencies (s : ℝ) (j : ℤ) (u : �
   rw [Metric.mem_ball, dist_zero_right] at hξ
   rw [φ.littlewoodPaley_eq_zero_of_norm_le hξ.le, mul_zero, Complex.ofReal_zero]
 
+/-- **The Riesz derivatives of blocks only see nearby blocks.** There is `L`, depending only on
+`φ`, such that `|D|^s Pᵢ (Pₖ u) = 0` for every order `s` whenever `|k - i| ≥ L`. -/
+theorem exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero :
+    ∃ L : ℕ, ∀ (s : ℝ) (i k : ℤ), k ∉ Finset.Ioo (i - L) (i + L) → ∀ u : 𝓢'(E, F),
+      rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ k u) = 0 := by
+  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
+  refine ⟨L, fun s i k hk u ↦ ?_⟩
+  have h0 (ξ : E) : φ.littlewoodPaley k ξ * φ.littlewoodPaley i ξ = 0 := by
+    rw [Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hk
+    rcases hk with hk | hk
+    · exact hL k i (by omega) ξ
+    · rw [mul_comm]
+      exact hL i k hk ξ
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley k)
+      (SchwartzMap.hasTemperateGrowth _)]
+  have hsymb : ((fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) *
+      ⇑(φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) i)) =
+        fun _ ↦ 0 := by
+    funext ξ
+    simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul]
+    rw [← mul_assoc, ← Complex.ofReal_mul, h0, Complex.ofReal_zero, zero_mul]
+  rw [hsymb, fourierMultiplierCLM_const, zero_smul, zero_apply]
+
 section Lp
 
 open MeasureTheory
@@ -229,5 +258,76 @@ theorem eq_of_forall_rieszDerivBlock_eq {u v : 𝓢'(E, F)}
     (h : ∀ j, rieszDerivBlock F φ s j u = rieszDerivBlock F φ s j v) : u = v :=
   sub_eq_zero.1 <| eq_zero_of_forall_rieszDerivBlock_eq_zero φ (sub_mem hu hv) fun j ↦ by
     rw [map_sub, h j, sub_self]
+
+/-- **The Riesz derivative of a block is the sum of the Riesz derivatives of the pieces of its
+argument:** `|D|^s Pᵢ u = ∑ₖ |D|^s Pᵢ (Pₖ u)`, a sum with finitely many nonzero terms. No condition
+on the low frequencies of `u` is needed. -/
+theorem hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock (s : ℝ) (i : ℤ) (u : 𝓢'(E, F)) :
+    HasSum (fun k ↦ rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ k u))
+      (rieszDerivBlock F φ s i u) := by
+  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
+  obtain ⟨M, hM⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := F) φ
+  -- Enlarge the overlap width `L` to `L + M`, beyond which the terms vanish.
+  have hsum := sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
+    (F := F) φ (L := L + M) (fun j k hjk ↦ hL j k (by push_cast at hjk; omega)) i
+  have heq : rieszDerivBlock F φ s i u =
+      ∑ k ∈ Finset.Ioo (i - (L + M : ℕ)) (i + (L + M : ℕ)),
+        rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ k u) := by
+    refine eq_of_forall_rieszDerivBlock_eq φ (rieszDerivBlock_mem_vanishingAtLowFrequencies φ s i u)
+      (sum_mem fun k _ ↦ rieszDerivBlock_mem_vanishingAtLowFrequencies φ s i _) (s := -s) fun l ↦ ?_
+    simp_rw [map_sum, rieszDerivBlock_neg_rieszDerivBlock]
+    rw [← map_sum]
+    congr 1
+    have h := congr($hsum u)
+    rw [sum_apply] at h
+    simp only [ContinuousLinearMap.comp_apply] at h
+    rw [← h]
+    exact Finset.sum_congr rfl fun k _ ↦ homogeneousLittlewoodPaleyBlock_comm φ φ k i u
+  rw [heq]
+  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ hM s i k (fun hk' ↦ hk ?_) u
+  rw [Finset.mem_Ioo] at hk' ⊢
+  push_cast
+  omega
+
+/-- **The Riesz derivative of order `-s` inverts that of order `s`.** If the blocks of `g` are
+`Pⱼ g = |D|^s Pⱼ u`, then the blocks of `u` are `Pⱼ u = |D|^{-s} Pⱼ g`. -/
+theorem rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock {s : ℝ} {u g : 𝓢'(E, F)}
+    (h : ∀ j, homogeneousLittlewoodPaleyBlock F φ j g = rieszDerivBlock F φ s j u) (j : ℤ) :
+    rieszDerivBlock F φ (-s) j g = homogeneousLittlewoodPaleyBlock F φ j u := by
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (-s) j g)
+    (homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies φ j u) fun i ↦ ?_
+  rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm, h,
+    rieszDerivBlock_neg_rieszDerivBlock, homogeneousLittlewoodPaleyBlock_comm φ φ]
+
+/-- **The spectrum of `|D|^s Pⱼ u`** lies in the closed ball of radius `2^j φ.rOut`. -/
+theorem isVanishingOn_fourier_rieszDerivBlock (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
+    IsVanishingOn (𝓕 (rieszDerivBlock F φ s j u) : 𝓢'(E, F))
+      (Metric.closedBall 0 (2 ^ j * φ.rOut))ᶜ := by
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM]
+  refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) u
+  rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hξ
+  rw [φ.littlewoodPaley_eq_zero_of_le_norm hξ.le, mul_zero, Complex.ofReal_zero]
+
+/-- **Raising the order by an even integer.** The Fourier multiplier by the smooth symbol
+`((2π‖ξ‖)²)^N`, which acts on all tempered distributions, maps `|D|^s Pⱼ u` to
+`|D|^{s + 2N} Pⱼ u`. -/
+theorem fourierMultiplierCLM_sq_pow_rieszDerivBlock (s : ℝ) (N : ℕ) (j : ℤ) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F (fun ξ ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ N)
+      (rieszDerivBlock F φ s j u) = rieszDerivBlock F φ (s + 2 * N) j u := by
+  have hg : (fun ξ : E ↦ (((2 * Real.pi) ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ N).HasTemperateGrowth := by
+    fun_prop
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _) hg,
+    rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece]
+  congr 2
+  funext ξ
+  simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul]
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  · have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by positivity
+    rw [Real.rpow_add hpos, Real.rpow_mul hpos.le, Real.rpow_ofNat, Real.rpow_natCast]
+    push_cast
+    ring
 
 end TemperedDistribution
