@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
@@ -52,10 +53,14 @@ between the Fargues–Fontaine curves of `E'` and `E`.
 
 * `TauCeti.FiniteIsocrystal.finrank_pull` and `TauCeti.FiniteIsocrystal.finrank_ind`: pull
   preserves the rank and induction multiplies it by `f`.
+* `TauCeti.FiniteIsocrystal.hasNewtonSlopes_pull` and
+  `TauCeti.FiniteIsocrystal.hasNewtonSlopes_ind`: if `σ` fixes `π`, pull multiplies Newton slopes
+  by `f`, and induction divides them by `f` and repeats each of them `f` times.
 * `TauCeti.FiniteIsocrystal.indStandardBlockEquiv_indFrobenius`: the induction of `D(s, r)` is
   `D(s, r * f)`.
 * `TauCeti.standardBlockFrobenius_one_iterate` (in
-  `TauCeti.RingTheory.Isocrystal.StandardBlock`): the pull of `D(s, 1)` is `D(s * f, 1)`.
+  `TauCeti.RingTheory.Isocrystal.StandardBlock`): the pull of `D(s, 1)` is `D(s * f, 1)`. The pull
+  of `D(s, r)` is in `TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Pull`.
 
 ## References
 
@@ -110,6 +115,14 @@ abbrev pull : FiniteIsocrystal.{u} σ ⥤ FiniteIsocrystal.{u} σ' where
 
 theorem pull_obj_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
     ((pull hσ).obj D).frobenius x = D.frobenius^[f] x := (rfl)
+
+/-- The `n`-th iterate of the Frobenius of the pull is the `f * n`-th iterate of the Frobenius. -/
+theorem pull_obj_frobenius_iterate (D : FiniteIsocrystal.{u} σ) (n : ℕ) (x : D) :
+    ((pull hσ).obj D).frobenius^[n] x = D.frobenius^[f * n] x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    rw [iterate_succ_apply, ih, pull_obj_frobenius, ← iterate_add_apply, Nat.mul_add_one]
 
 @[simp]
 theorem pull_map_hom {D₁ D₂ : FiniteIsocrystal.{u} σ} (φ : D₁ ⟶ D₂) :
@@ -430,6 +443,31 @@ theorem indFrobenius_iterate_degree_single_zero [NeZero f]
     indFrobenius_single, finRotate_last']
   simp
 
+/-- The `f * n`-th iterate of the induced Frobenius maps every copy to itself by `Φ' ^ n`. -/
+theorem indFrobenius_iterate_degree_mul_single [NeZero f]
+    (Φ' : V →ₛₗ[τ] V) (n : ℕ) (i : Fin f) (v : V) :
+    (indFrobenius hτ Φ')^[f * n] (IndSpace.single i v) = IndSpace.single i (Φ'^[n] v) := by
+  have h : Semiconj (IndSpace.single (σ := σ) (0 : Fin f)) Φ' (indFrobenius hτ Φ')^[f] :=
+    fun v => (indFrobenius_iterate_degree_single_zero hτ Φ' v).symm
+  rw [← indFrobenius_iterate_single_zero hτ Φ' v i, ← iterate_add_apply,
+    Nat.add_comm (f * n), iterate_add_apply, iterate_mul, ← (h.iterate_right n).eq v,
+    indFrobenius_iterate_single_zero]
+
+/-- If `σ` fixes `π` and `Φ'` has Newton slopes `s`, then the induced Frobenius has the Newton
+slopes `s k / f`, each repeated for the `f` copies. -/
+theorem hasNewtonSlopes_indFrobenius [NeZero f] {ι : Type*} [Finite ι] {π : L} (hσπ : σ π = π)
+    {s : ι → ℚ} {Φ' : V →ₛₗ[τ] V} (h : Φ'.HasNewtonSlopes π s) :
+    (indFrobenius hτ Φ').HasNewtonSlopes π fun p : Fin f × ι => s p.2 / f := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.1 h
+  refine LinearMap.hasNewtonSlopes_iff.2 ⟨IndSpace.basis e, f * n, fun p => a p.2,
+    Nat.mul_pos (NeZero.pos f) hn, fun p => ?_, fun ⟨i, k⟩ => ?_⟩
+  · have hf : (f : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne f)
+    rw [ha, Nat.cast_mul]
+    field_simp
+  · have hfix : σ (π ^ a k) = π ^ a k := by rw [map_zpow₀, hσπ]
+    rw [IndSpace.basis_apply, indFrobenius_iterate_degree_mul_single, he, IndSpace.single_smul,
+      iterate_fixed hfix]
+
 end Ind
 
 /-! ### The induction functor -/
@@ -459,6 +497,34 @@ theorem ind_map_hom {D'₁ D'₂ : FiniteIsocrystal.{u} σ'} (φ : D'₁ ⟶ D'�
     ((ind hσ).map φ).hom = IndSpace.map φ.hom := (rfl)
 
 end IndFunctor
+
+/-! ### Newton slopes -/
+
+section NewtonSlopes
+
+variable (hσ : (σ' : L →+* L) = (σ : L →+* L) ^ f) {π : L} (hσπ : σ π = π) {ι : Type*} {s : ι → ℚ}
+
+include hσπ
+
+/-- **Pull multiplies Newton slopes by `f`**, if `σ` fixes `π`. -/
+theorem hasNewtonSlopes_pull {D : FiniteIsocrystal.{u} σ} (h : D.frobenius.HasNewtonSlopes π s) :
+    ((pull hσ).obj D).frobenius.HasNewtonSlopes π fun i => f * s i := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := h.exists_basis_iterate_mul (by rwa [RingHom.coe_coe])
+  refine LinearMap.hasNewtonSlopes_iff.2 ⟨e, n, fun i => a i * f, hn, fun i => ?_, fun i => ?_⟩
+  · rw [Int.cast_mul, ha, Int.cast_natCast]
+    ring
+  · rw [pull_obj_frobenius_iterate, Nat.mul_comm f n, he]
+
+/-- **Induction divides Newton slopes by `f`**, if `σ` fixes `π` and `f > 0`. Each slope of `D'`
+occurs once for each of the `f` copies of `D'`. -/
+theorem hasNewtonSlopes_ind [NeZero f] {D' : FiniteIsocrystal.{u} σ'}
+    (h : D'.frobenius.HasNewtonSlopes π s) :
+    ((ind hσ).obj D').frobenius.HasNewtonSlopes π fun p : Fin f × ι => s p.2 / f := by
+  obtain ⟨e, -⟩ := LinearMap.hasNewtonSlopes_iff.1 h
+  have : Finite ι := Module.Finite.finite_basis e
+  exact hasNewtonSlopes_indFrobenius hσ hσπ h
+
+end NewtonSlopes
 
 /-! ### Induction of standard blocks -/
 
