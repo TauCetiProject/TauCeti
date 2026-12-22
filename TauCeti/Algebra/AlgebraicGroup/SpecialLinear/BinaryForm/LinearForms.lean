@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # The standard representation of `SL₂` and the linear forms
@@ -145,9 +145,6 @@ theorem standardToLinearForms_bijective : Function.Bijective (standardToLinearFo
           fin_cases i <;> simp <;> omega
       · simp [MvPolynomial.coeff_X, h01]
       · simp [MvPolynomial.coeff_X, h01.symm]
-
-instance instFiniteBinaryFormsOne : Module.Finite R (binaryForms R 1) :=
-  .of_surjective (standardToLinearForms R).toLinearMap (standardToLinearForms_bijective R).2
 
 variable (R) in
 /-- The isomorphism `v ↦ v₀ X₁ - v₁ X₀` from the standard representation of `SL₂` to the linear

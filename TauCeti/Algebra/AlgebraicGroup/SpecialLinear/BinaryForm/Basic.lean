@@ -596,18 +596,16 @@ theorem binaryForms_le_of_X_zero_mul_X_one_mem
   · exact h₁
   · exact hx
 
+/-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
+instance instFiniteBinaryForms (d : ℕ) : Module.Finite R (binaryForms R d) := by
+  have : Module.Finite R (binaryForms R d).toSubmodule := by
+    rw [binaryForms_toSubmodule]
+    infer_instance
+  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
+
 section Field
 
 variable {k : Type u} [Field k] {d : ℕ}
-
-/-- The binary forms of degree `d` are finite-dimensional. -/
-instance instFiniteDimensionalBinaryForms : FiniteDimensional k (binaryForms k d) := by
-  have : FiniteDimensional k (MvPolynomial.homogeneousSubmodule (Fin 2) k d) :=
-    Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (Fin 2) k d)
-  exact Module.Finite.of_injective
-    ((SMulMemClass.subtype (binaryForms k d)).codRestrict
-      (MvPolynomial.homogeneousSubmodule (Fin 2) k d) fun f ↦ mem_binaryForms.mp f.property)
-    ((LinearMap.injective_codRestrict_iff _).mpr Subtype.val_injective)
 
 /-- **Every nonzero subrepresentation of the binary forms of degree `d` contains `yᵈ`**, over every
 field and in every characteristic. Hence every nonzero subrepresentation contains the
