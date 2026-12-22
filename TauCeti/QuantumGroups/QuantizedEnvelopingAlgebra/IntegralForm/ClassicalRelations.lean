@@ -20,7 +20,7 @@ Let `A = ℤ[v, v⁻¹]`, let `U_A` be Lusztig's integral form of the quantized 
 Cartan datum with lattices `X` and `Y`, and let `R` be a commutative `A`-algebra in which `v = 1`.
 This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by the relations
 `K_y = 1`, for `y ∈ Y`. Write `Eᵢ^(n)`, `Fᵢ^(n)`, `H_y = [K_y; 0 choose 1]` and
-`Hᵢ = [Kᵢ; 0 choose 1]` for the images in the quotient of the generators of `U_A`. Then
+`Hᵢ = [Kᵢ; 0 choose 1]` for the images in the quotient of these elements of `U_A`. Then
 
 * `H_(y + z) = H_y + H_z`, and the `H_y` and `Hᵢ` commute;
 * `dᵢ Hᵢ = dᵢ H_(hᵢ)` for the simple coroot `hᵢ` and the symmetrizer `dᵢ`;
@@ -31,15 +31,16 @@ This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by
 * `n! Eᵢ^(n) = Eᵢⁿ` and `n! Fᵢ^(n) = Fᵢⁿ`.
 
 When the quotient has no additive torsion, for instance when `R` contains `ℚ`, it follows that
-`Hᵢ = H_(hᵢ)`. Then these are the relations of the enveloping algebra of the split reductive Lie
-algebra with Cartan subalgebra `R ⊗ Y`.
+`Hᵢ = H_(hᵢ)`. For a datum of finite type these are then the Chevalley--Serre relations of the split
+reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne D R`: the quotient.
 * `IntegralFormAtOne.mk`, `IntegralFormAtOne.lift`: the quotient map and the universal property.
 * `IntegralFormAtOne.dividedE`, `IntegralFormAtOne.dividedF`, `IntegralFormAtOne.toralH`,
-  `IntegralFormAtOne.simpleH`: the images of the generators.
+  `IntegralFormAtOne.simpleH`: the images of the divided powers and of the toral binomials of
+  degree one.
 
 ## Main results
 
@@ -84,21 +85,21 @@ local notation "v" => laurentParameter K
 
 /-- The Laurent polynomial `p(v^d)`. -/
 private noncomputable def evalPow (d : ℕ) : ℤ[T;T⁻¹] →ₐ[ℤ] ℤ[T;T⁻¹] :=
-  laurentEval (genericUnit ℤ ^ d)
+  AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (d : ℤ))
+
+private theorem laurentEval_evalPow {A : Type*} [Ring A] (u : Aˣ) (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    laurentEval u (evalPow d p) = laurentEval (u ^ d) p := by
+  rw [evalPow, ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
 
 private theorem algebraMap_evalPow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (evalPow d p) = laurentEval (laurentParameterUnit K ^ d) p := by
-  refine (DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (genericUnit ℤ ^ d)) p).trans (congrArg (laurentEval · p) (Units.ext ?_))
-  rw [Units.coe_map, Units.val_pow_eq_pow_val, genericUnit_val, map_pow, Units.val_pow_eq_pow_val,
-    val_laurentParameterUnit, laurentParameter_def, MonoidHom.coe_ofClass, RingHom.toIntAlgHom_apply]
+  rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_evalPow]
 
 private theorem algebraMap_evalPow_eq (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ)
     (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R (evalPow d p) = laurentEval (1 : Rˣ) p := by
-  refine (DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
-    (genericUnit ℤ ^ d)) p).trans (congrArg (laurentEval · p) (Units.ext ?_))
-  rw [Units.coe_map, Units.val_pow_eq_pow_val, genericUnit_val, map_pow]
-  exact (congrArg (· ^ d) hR).trans (one_pow d)
+  have h (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p = laurentEval (1 : Rˣ) p :=
+    DFunLike.congr_fun (laurentEval_unique (1 : Rˣ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom hR) p
+  rw [h, laurentEval_evalPow, one_pow]
 
 private theorem coe_evalPow_smul (d : ℕ) (p : ℤ[T;T⁻¹]) (x : integralForm D K) :
     ((evalPow d p • x : integralForm D K) : QuantizedEnvelopingAlgebra D v) =
@@ -121,23 +122,6 @@ variable (K) in
 private theorem generic_pow {d : ℕ} (hd : 0 < d) : IsGenericQuantumParameter (v ^ d) :=
   (isGenericQuantumParameter_laurentParameter K).pow hd
 
-private theorem smul_sub_smul_eq {F M : Type*} [Field F] [AddCommGroup M] [Module F M] (c s t : F)
-    (a b : M) : c⁻¹ • (s • a - t • b) = s • c⁻¹ • (a - b) + ((s - t) / c) • b := by
-  module
-
-omit [FaithfulSMul ℤ[T;T⁻¹] K] in
-/-- `[K_z; 0 choose 1] x = u^n x [K_z; 0 choose 1] + [n]_u x K_z⁻¹` for `u = v^d`, when
-`K_z x = u^n x K_z`. -/
-private theorem toralBinomial_mul_eq {d : ℕ} {z : Y} {n : ℤ}
-    {x : QuantizedEnvelopingAlgebra D v} (h : k D v z * x = (v ^ d) ^ n • (x * k D v z)) :
-    toralBinomial D v (v ^ d) z 0 1 * x = (v ^ d) ^ n • (x * toralBinomial D v (v ^ d) z 0 1) +
-      quantumInteger (v ^ d) n • (x * k D v (-z)) := by
-  have h' := toralBinomial_mul_of_k_mul h 0 1
-  rw [toralBinomial_one, toralBinomial_one, zero_add] at h'
-  rw [toralBinomial_one, h', quantumInteger_def]
-  simp only [zpow_zero, neg_zero, one_smul, mul_smul_comm, mul_sub]
-  exact smul_sub_smul_eq _ _ _ _ _
-
 private theorem lie_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
     (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) {d : ℕ} (hd : 0 < d) {z : Y} {n : ℤ}
     {h x : integralForm D K} (hh : h.val = toralBinomial D v (v ^ d) z 0 1)
@@ -149,11 +133,10 @@ private theorem lie_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1
     rw [Subalgebra.coe_add, coe_evalPow_smul, coe_evalPow_smul, laurentEval_T,
       laurentEval_laurentQuantumInteger (u := laurentParameterUnit K ^ d)
         (by simpa using (generic_pow K hd).sub_inv_ne_zero)]
-    simpa [hh, hx'] using toralBinomial_mul_eq hx
+    simpa [hh, hx'] using toralBinomial_one_mul_of_k_mul hx
   have h' := congrArg φ key
-  rw [map_mul, map_add, map_evalPow_smul hR, map_evalPow_smul hR, map_mul, map_mul, hφ, mul_one,
-    laurentEval_T, laurentEval_one_laurentQuantumInteger, one_zpow, Units.val_one, one_smul,
-    Int.cast_smul_eq_zsmul R] at h'
+  simp only [map_mul, map_add, map_evalPow_smul hR, hφ, mul_one, laurentEval_T, one_zpow,
+    Units.val_one, one_smul, laurentEval_one_laurentQuantumInteger, Int.cast_smul_eq_zsmul R] at h'
   rw [Ring.lie_def, h', add_sub_cancel_left]
 
 /-- `[d] [K_z; 0 choose 1]_(v^d) = [K_z; 0 choose 1]_v` at `v = 1`. -/
@@ -395,6 +378,7 @@ private theorem simpleH_eq (i : ι) : simpleH D R i =
   rw [simpleH, specializedSimpleToralBinomial_def, ofIntegralForm_apply]
 
 /-- `y ↦ H_y` is additive. -/
+@[simp]
 theorem toralH_add (y z : Y) : toralH D R (y + z) = toralH D R y + toralH D R z := by
   rw [toralH_eq, toralH_eq, toralH_eq]
   exact map_toralBinomial_add (B := IntegralFormAtOne D R) (ofIntegralForm_k D R) y z
@@ -421,10 +405,10 @@ variable (D R) in
 
 @[simp] theorem toralH_neg (y : Y) : toralH D R (-y) = -toralH D R y := map_neg (toralHHom D R) y
 
-theorem toralH_sub (y z : Y) : toralH D R (y - z) = toralH D R y - toralH D R z :=
+@[simp] theorem toralH_sub (y z : Y) : toralH D R (y - z) = toralH D R y - toralH D R z :=
   map_sub (toralHHom D R) y z
 
-theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
+@[simp] theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
   map_zsmul (toralHHom D R) n y
 
 /-- `dᵢ Hᵢ = dᵢ H_(hᵢ)`, for the simple coroot `hᵢ` and the symmetrizer `dᵢ`. -/

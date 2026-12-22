@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Data.Nat.Factorial.Basic
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Iterated commutators and divided powers
@@ -39,9 +40,7 @@ theorem ad_pow_apply_eq_zero_of_sum_eq_zero {S B : Type*} [CommRing S] [Ring B] 
   refine sum_congr rfl fun r hr => ?_
   have hrn : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
   have hsign : (-1 : ℤ) ^ (n - r) = (-1) ^ n * (-1) ^ r := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hrn
-    rw [Nat.add_sub_cancel_left, pow_add, mul_right_comm, ← mul_pow]
-    simp
+    rw [← pow_add, Nat.add_comm n r, neg_one_pow_add_eq_sub hrn]
   have hneg : (-x) ^ (n - r) = (-1 : ℤ) ^ (n - r) • x ^ (n - r) := by
     rw [neg_pow, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
   have hfac : (n.factorial : ℤ) = n.choose r * r.factorial * (n - r).factorial := by
