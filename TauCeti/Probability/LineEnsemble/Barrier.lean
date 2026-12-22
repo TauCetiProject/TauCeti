@@ -18,8 +18,10 @@ that are strictly ordered and stay strictly between the barriers. Conditioning i
 Brownian bridges on this event gives the avoiding bridge ensembles of Corwin and Hammond, *Brownian
 Gibbs property for Airy line ensembles*, Invent. Math. 195 (2014), Definition 2.2.
 
-For finitely many curves on a compact space of times the event is open, and it contains a
-configuration with any prescribed admissible values at two different times.
+Suppose that there are finitely many curves and that the barriers are continuous. On a compact
+space of times the event is open. On a normal paracompact T₁ space of times, if `g < f` everywhere
+and the index set of the curves is discrete, the event contains a configuration with any prescribed
+values at two different times that are strictly ordered and strictly between the barriers.
 
 ## Main definitions
 
@@ -28,9 +30,10 @@ configuration with any prescribed admissible values at two different times.
 ## Main results
 
 * `TauCeti.isOpen_avoidingEvent`, `TauCeti.measurableSet_avoidingEvent`: the event is open, hence
-  Borel, for finitely many curves on a compact space of times.
-* `TauCeti.exists_mem_avoidingEvent`: configurations in the event with prescribed values at two
-  times.
+  Borel, for finitely many curves on a compact space of times and continuous barriers.
+* `TauCeti.exists_mem_avoidingEvent`: between continuous barriers `g < f` on a normal paracompact
+  T₁ space of times, configurations in the event with prescribed admissible values at two
+  different times.
 -/
 
 public section
