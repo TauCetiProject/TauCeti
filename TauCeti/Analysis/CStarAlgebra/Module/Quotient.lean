@@ -297,11 +297,7 @@ end ClosedIdeal
 private theorem closure_smul_topologicalClosure_subset (J : TwoSidedIdeal A) (x : E) :
     closure {y : E | ∃ a ∈ J.topologicalClosure, a • x = y} ⊆
       closure {y : E | ∃ a ∈ J, a • x = y} := by
-  let f : A →+ E :=
-    ⟨⟨(· • x), (smulWithZero A E).zero_smul x⟩, fun a b => CStarModule.add_smul a b x⟩
-  have hcont : Continuous f :=
-    AddMonoidHomClass.continuous_of_bound f ‖x‖ fun a =>
-      (CStarModule.norm_smul_le a x).trans_eq (mul_comm _ _)
+  have hcont : Continuous fun a : A => a • x := continuous_id.smul continuous_const
   exact closure_minimal (fun _ ⟨a, ha, hax⟩ =>
     hax ▸ image_closure_subset_closure_image hcont ⟨a, J.mem_topologicalClosure.mp ha, rfl⟩)
     isClosed_closure

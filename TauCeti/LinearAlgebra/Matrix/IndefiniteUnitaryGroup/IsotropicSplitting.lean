@@ -494,6 +494,12 @@ theorem k_mul_kCoord_mul_add_l_mul_lCoord_mul [IsEmpty n₀] {m : Type*} (M : Ma
   classical
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_l_mul_lCoord, Matrix.one_mul]
 
+/-- For an empty `n₀`, every vector `y` is `k (kCoord y) + l (lCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec [IsEmpty n₀] (y : n → R) :
+    D.k *ᵥ (D.kCoord *ᵥ y) + D.l *ᵥ (D.lCoord *ᵥ y) = y := by
+  classical
+  simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_l_mul_lCoord, one_mulVec]
+
 include D in
 /-- The ambient Gram matrix of a splitting is invertible. -/
 theorem isUnit [DecidableEq n] : IsUnit A := by
