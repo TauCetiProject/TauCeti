@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 /-!
 # The characters of the torus attached to weights
 
-For a unit `u` of a commutative semiring `K`, a weight `μ ∈ X` gives the character `e_y ↦ u^⟨μ, y⟩` of the group algebra
-`K[Y]`.
+For a unit `u` of a commutative semiring `K`, a weight `μ ∈ X` gives the character
+`e_y ↦ u^⟨μ, y⟩` of the group algebra `K[Y]`.
 
 ## Main definitions
 
@@ -25,7 +25,8 @@ open LaurentPolynomial
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [CommSemiring K] (D : CartanDatum ι X Y)
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [CommSemiring K]
+  (D : CartanDatum ι X Y)
 
 /-- The character `K[Y] → K`, `e_y ↦ u^⟨μ, y⟩`. -/
 noncomputable def torusCharacter (u : Kˣ) (μ : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
