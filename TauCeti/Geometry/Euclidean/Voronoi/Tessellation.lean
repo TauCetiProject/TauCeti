@@ -22,15 +22,17 @@ tessellation, beyond the convexity, closedness, covering and disjointness of int
 * *Local finiteness.* A point of the cell of `x` is at least as close to `x` as to a fixed point
   of `A`, so the nuclei of the cells meeting a bounded set lie in a bounded set; only finitely many
   of them are points of `A`.
-* *Nonempty interiors.* The cell of `x` is a neighbourhood of `x` exactly when `x` is not an
-  accumulation point of `A`, so every cell of a point of a discrete set has nonempty interior.
+* *Nonempty interiors.* The cell of `x` is a neighbourhood of `x` when `x` is not an accumulation
+  point of `A`, and in a metric space exactly then, so every cell of a point of a discrete set has
+  nonempty interior.
 * *Face-to-face.* In a real inner product space two cells of points `x, x'` of `A` meet in the
   points of the cell of `x` that are equidistant from `x` and `x'`. When the cells meet, these are
   the maximizers on the cell of `x` of the functional `⟪x' - x, ·⟫`, so the intersection is an
   exposed face of each cell.
 
-The same properties are stated for `TauCeti.voronoiTess A`, the set of the compact cells, which
-covers the space when the convex hull of `A` is the whole space.
+The same properties are stated for `TauCeti.voronoiTess A`, the set of the compact cells. For a
+closed `A` in a proper real inner product space whose convex hull is the whole space, the compact
+cells cover the space.
 
 ## Main results
 
@@ -39,15 +41,15 @@ covers the space when the convex hull of `A` is the whole space.
   many cells meet a bounded set.
 * `TauCeti.voronoiCellSet_mem_nhds_of_not_accPt`, `TauCeti.voronoiCellSet_mem_nhds_iff`,
   `TauCeti.voronoiCellSet_mem_nhds`,
-  `TauCeti.interior_nonempty_of_mem_voronoiTess`: the cell of `x` is a neighbourhood of `x`
-  exactly when `x` is not an accumulation point of `A`; the cells of a discrete set have nonempty
-  interiors.
+  `TauCeti.interior_nonempty_of_mem_voronoiTess`: the cell of `x` is a neighbourhood of `x` when
+  `x` is not an accumulation point of `A`, and in a metric space exactly then; the cells of a
+  discrete set have nonempty interiors.
 * `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`,
   `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of each.
 * `TauCeti.convex_of_mem_voronoiTess`, `TauCeti.disjoint_interior_of_mem_voronoiTess`: the compact
   cells are convex, and distinct ones have disjoint interiors in a strictly convex space.
-* `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` whose convex hull is the whole space,
-  the compact cells cover the space.
+* `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` in a proper real inner product space
+  whose convex hull is the whole space, the compact cells cover the space.
 
 ## References
 
@@ -193,33 +195,28 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
   rintro ⟨y₀, hy₀, hy₀'⟩
   refine ⟨innerSL ℝ (x' - x), ?_⟩
   simp only [innerSL_apply_apply]
-  -- the difference of the squared distances to `x` and `x'` is affine, with linear part
-  -- `2 ⟪x' - x, ·⟫`
-  have dist_sq_sub_dist_sq (y : E) :
-      dist y x ^ 2 - dist y x' ^ 2 = 2 * ⟪x' - x, y⟫ - (‖x'‖ ^ 2 - ‖x‖ ^ 2) := by
-    rw [dist_eq_norm, dist_eq_norm, norm_sub_sq_real, norm_sub_sq_real, inner_sub_left,
-      real_inner_comm x y, real_inner_comm x' y]
-    ring
-  -- on the cell of `x` the functional is at most `(‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2`, with equality
-  -- exactly on the bisector of `x` and `x'`
-  have hle {y : E} (hy : y ∈ voronoiCellSet A x) : 2 * ⟪x' - x, y⟫ ≤ ‖x'‖ ^ 2 - ‖x‖ ^ 2 := by
-    have := pow_le_pow_left₀ dist_nonneg (mem_voronoiCellSet.1 hy x' hx') 2
-    linarith [dist_sq_sub_dist_sq y]
-  have hy₀e : 2 * ⟪x' - x, y₀⟫ = ‖x'‖ ^ 2 - ‖x‖ ^ 2 := by
-    have := dist_sq_sub_dist_sq y₀
-    rw [le_antisymm (mem_voronoiCellSet.1 hy₀ x' hx') (mem_voronoiCellSet.1 hy₀' x hx),
-      sub_self] at this
+  -- on the cell of `x` the functional is at most `(‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2`, and it is strictly
+  -- smaller exactly at the points strictly closer to `x` than to `x'`
+  have hle {y : E} (hy : y ∈ voronoiCellSet A x) : ⟪x' - x, y⟫ ≤ (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 := by
+    rw [voronoiCellSet_eq_biInter_le_inner A x 0] at hy
+    have h := mem_iInter₂.1 hy x' hx'
+    rw [mem_ofPred_eq, sub_zero, sub_zero, sub_zero, ← neg_sub x' x, inner_neg_right,
+      real_inner_comm] at h
     linarith
+  have hlt {y : E} : dist y x < dist y x' ↔ ⟪x' - x, y⟫ < (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 := by
+    rw [dist_eq_norm, dist_eq_norm, norm_sub_lt_norm_sub_iff_inner_sub_lt (c := 0), sub_zero,
+      sub_zero, sub_zero, real_inner_comm]
+  have heq {y : E} (hy : y ∈ voronoiCellSet A x) :
+      dist y x = dist y x' ↔ ⟪x' - x, y⟫ = (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 :=
+    ⟨fun h ↦ (hle hy).antisymm (not_lt.1 fun h' ↦ (hlt.2 h').ne h),
+      fun h ↦ (mem_voronoiCellSet.1 hy x' hx').antisymm (not_lt.1 fun h' ↦ (hlt.1 h').ne h)⟩
+  have hy₀e := (heq hy₀).1 (le_antisymm (mem_voronoiCellSet.1 hy₀ x' hx')
+    (mem_voronoiCellSet.1 hy₀' x hx))
   rw [voronoiCellSet_inter_eq hx hx']
   ext y
   refine ⟨fun ⟨hy, he⟩ ↦ ⟨hy, fun w hw ↦ ?_⟩, fun ⟨hy, hmax⟩ ↦ ⟨hy, ?_⟩⟩
-  · have := dist_sq_sub_dist_sq y
-    rw [he, sub_self] at this
-    linarith [hle hw]
-  · have h1 := hmax y₀ hy₀
-    have h2 := dist_sq_sub_dist_sq y
-    have h3 : dist y x ^ 2 = dist y x' ^ 2 := by linarith [hle hy]
-    exact (sq_eq_sq₀ dist_nonneg dist_nonneg).1 h3
+  · exact (hle hw).trans ((heq hy).1 he).ge
+  · exact (heq hy).2 ((hle hy).antisymm (hy₀e ▸ hmax y₀ hy₀))
 
 /-- Two compact Voronoi cells of points of `A` meet in an exposed face of each: the Voronoi
 cells are face-to-face. -/

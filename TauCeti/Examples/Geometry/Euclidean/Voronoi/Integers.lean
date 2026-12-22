@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Euclidean.Voronoi.Tessellation
 # The Voronoi cells of the integers
 
 The integers form a closed discrete subset of `ℝ`, and the Voronoi cell of `n` is the interval
-`[n - 1/2, n + 1/2]`. These cells form a locally finite family, each cell has nonempty interior,
-and the cells of `n` and `n + 1` meet in the midpoint `n + 1/2`, an exposed face of each.
+`[n - 1/2, n + 1/2]`. These cells form a locally finite family, and the cells of `n` and `n + 1`
+meet in the midpoint `n + 1/2`, an exposed face of the cell of `n`.
 
 ## References
 
@@ -65,8 +65,8 @@ theorem voronoiCellSet_inter_range_intCast (n : ℤ) :
   have he : voronoiCellSet (range ((↑) : ℤ → ℝ)) n ∩
       voronoiCellSet (range ((↑) : ℤ → ℝ)) (n + 1 : ℤ) = {(n : ℝ) + 1 / 2} := by
     rw [voronoiCellSet_range_intCast, voronoiCellSet_range_intCast, Int.cast_add, Int.cast_one,
-      Icc_inter_Icc, max_eq_right (by linarith), min_eq_left (by linarith),
-      show (n : ℝ) + 1 - 1 / 2 = n + 1 / 2 by ring, Icc_self]
+      show (n : ℝ) + 1 - 1 / 2 = n + 1 / 2 by ring]
+    exact Icc_inter_Icc_eq_singleton (by linarith) (by linarith)
   refine ⟨he, he ▸ isExposed_voronoiCellSet_inter (mem_range_self n) (mem_range_self (n + 1))⟩
 
 end TauCeti.Examples.VoronoiIntegers
