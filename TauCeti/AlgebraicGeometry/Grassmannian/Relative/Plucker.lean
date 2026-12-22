@@ -281,13 +281,8 @@ theorem grassmannianClassifyingHom_grassmannianPlucker :
       ((E.pullbackExteriorPowerIso g k).hom ≫
         q.exteriorPowerFiniteLocallyFree k).grassmannianClassifyingHom
           (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hk) := by
-  have h {F : X.Modules} [F.IsQuasicoherent] {d : ℕ} {P : FiniteLocallyFreeSheaf T}
-      (r : (pullback g).obj F ⟶ P.obj) [Epi r] (hr : ∀ x, P.rank x = d) :
-      r.grassmannianClassifyingHom hr =
-        r.grassmannianSection hr ≫ g.pullbackGrassmannianHom F d := by
-    rw [← grassmannianPullbackSection_grassmannianClassifyingHom,
-      Scheme.Hom.grassmannianPullbackSection_pullbackGrassmannianHom]
-  rw [h, h, Category.assoc, g.pullbackGrassmannianHom_grassmannianPlucker,
+  rw [grassmannianClassifyingHom_def, grassmannianClassifyingHom_def, Category.assoc,
+    g.pullbackGrassmannianHom_grassmannianPlucker,
     grassmannianSection_grassmannianPlucker_assoc, grassmannianSection_comp_assoc]
 
 end Classifying
