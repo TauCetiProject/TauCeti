@@ -113,7 +113,7 @@ theorem bDeRhamPlusMap_comp {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
 
 /-- The ring isomorphism `BDeRhamPlus R p ≃+* BDeRhamPlus S p` induced by `e : R ≃+* S`, with
 inverse induced by `e.symm`. -/
-@[expose] noncomputable def bDeRhamPlusMapEquiv (e : R ≃+* S) :
+noncomputable def bDeRhamPlusMapEquiv (e : R ≃+* S) :
     BDeRhamPlus R p ≃+* BDeRhamPlus S p :=
   RingEquiv.ofRingHom (bDeRhamPlusMap p e.toRingHom) (bDeRhamPlusMap p e.symm.toRingHom)
     (by rw [← bDeRhamPlusMap_comp, RingEquiv.toRingHom_comp_symm_toRingHom, bDeRhamPlusMap_id])
@@ -122,11 +122,17 @@ inverse induced by `e.symm`. -/
 @[simp]
 theorem bDeRhamPlusMapEquiv_apply (e : R ≃+* S) (x : BDeRhamPlus R p) :
     bDeRhamPlusMapEquiv p e x = bDeRhamPlusMap p e.toRingHom x :=
-  rfl
+  (rfl)
+
+/-- The inverse of the isomorphism induced by `e` is the isomorphism induced by `e.symm`. -/
+@[simp]
+theorem bDeRhamPlusMapEquiv_symm (e : R ≃+* S) :
+    (bDeRhamPlusMapEquiv p e).symm = bDeRhamPlusMapEquiv p e.symm :=
+  (rfl)
 
 /-- The group homomorphism `RingAut R →* RingAut (BDeRhamPlus R p)` given by the functoriality of
 `BDeRhamPlus`. -/
-@[expose] noncomputable def bDeRhamPlusMapAut : RingAut R →* RingAut (BDeRhamPlus R p) where
+noncomputable def bDeRhamPlusMapAut : RingAut R →* RingAut (BDeRhamPlus R p) where
   toFun := bDeRhamPlusMapEquiv p
   map_one' := RingEquiv.ext fun x ↦ by
     rw [bDeRhamPlusMapEquiv_apply, RingAut.one_apply, RingAut.one_eq_refl,
@@ -140,7 +146,7 @@ theorem bDeRhamPlusMapEquiv_apply (e : R ≃+* S) (x : BDeRhamPlus R p) :
 @[simp]
 theorem bDeRhamPlusMapAut_apply (e : RingAut R) (x : BDeRhamPlus R p) :
     bDeRhamPlusMapAut p e x = bDeRhamPlusMap p e.toRingHom x :=
-  rfl
+  (rfl)
 
 /-- `fontaineThetaBDeRhamPlus` is natural with respect to `bDeRhamPlusMap`. -/
 @[simp]
