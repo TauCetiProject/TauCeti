@@ -150,16 +150,10 @@ private theorem exists_isProjectiveOver_adjoinFinset
     TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom (q i₀) Xk
   have hPstage : LocallyOfFinitePresentation ((Over.pullback (q i₀)).obj Pk).hom :=
     TauCeti.AlgebraicGeometry.locallyOfFinitePresentation_over_pullback_obj_hom (q i₀) Pk
-  obtain ⟨i, a, v, hv⟩ := IsLimit.exists_isClosedImmersion_at_stage
+  obtain ⟨i, a, v, hv, _⟩ := IsLimit.exists_isClosedImmersion_overPullback_map_comp_eq
     (D := D) (i := i₀) (A := (Over.pullback (q i₀)).obj Xk)
     (B := (Over.pullback (q i₀)).obj Pk)
-    (hDaff := CommRingCat.isAffineHom_specAdjoinFinsetDiagram_map (.of k) K)
-    (hDcompact := CommRingCat.compactSpace_specAdjoinFinsetDiagram_obj (.of k) K)
-    (hDqs := CommRingCat.quasiSeparatedSpace_specAdjoinFinsetDiagram_obj (.of k) K)
-    (hAqc := TauCeti.AlgebraicGeometry.quasiCompact_over_pullback_obj_hom (q i₀) Xk)
-    (hAqs := TauCeti.AlgebraicGeometry.quasiSeparated_over_pullback_obj_hom (q i₀) Xk)
-    (hBqc := TauCeti.AlgebraicGeometry.quasiCompact_over_pullback_obj_hom (q i₀) Pk)
-    (hBqs := TauCeti.AlgebraicGeometry.quasiSeparated_over_pullback_obj_hom (q i₀) Pk)
+    (hDaff := fun f ↦ CommRingCat.isAffineHom_specAdjoinFinsetDiagram_map (.of k) K f)
     (hAft := hXft) (hBfp := hPstage) hc u hu
   have hstage : D.map a ≫ q i₀ = q i :=
     CommRingCat.specAdjoinFinsetDiagram_map_comp_algebraMap (.of k) K a
