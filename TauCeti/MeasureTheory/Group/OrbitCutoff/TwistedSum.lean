@@ -59,6 +59,7 @@ variable [MulAction Γ Y] [Countable Y] {V : Type*} [NormedAddCommGroup V] [Norm
 variable (hk : ∀ y, Continuous (k y)) (hk_inv : ∀ (γ : Γ) y x, k (γ • y) (γ * x) = k y x)
 include hk hk_inv
 
+omit [Countable Y] in
 /-- **The sum over a twisted orbit has integral zero.** Let the `k_y` be continuous with
 `k_{γ • y} (γ x) = k_y (x)`, and let the sum of the norms `‖k_z‖` over the orbit of `y` have finite
 integral over `Γ \ G`. If left translation by some `u` multiplies `k_y` by a constant `c ≠ 1` with
@@ -73,7 +74,7 @@ theorem integral_tsum_orbit_eq_zero_of_twist {y : Y}
   have : DiscreteTopology ((stabilizer Γ y).map Γ.subtype) :=
     .of_subset (s := (Γ : Set G)) inferInstance hS
   obtain ⟨-, -, -, h⟩ := integral_tsum_orbit_eq_integral_stabilizer (Γ := Γ) (μ := μ) (k := k)
-    (y := y) (by intros; exact (hk _).measurable) (by intros; exact hk_inv _ _ _) (.inl h_fin)
+    (y := y) (hk y).measurable (fun γ x ↦ hk_inv γ y x) (.inl h_fin)
   rw [h]
   refine integral_cutoffMeasure_eq_zero_of_twist μ (hk y) ?_ hc hc_ne hu
   rintro _ ⟨γ, hγ, rfl⟩ x
