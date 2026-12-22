@@ -9,7 +9,6 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
-import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Monoid.CompactUnits
