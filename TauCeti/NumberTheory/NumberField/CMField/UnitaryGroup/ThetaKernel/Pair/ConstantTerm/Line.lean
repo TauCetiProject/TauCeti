@@ -13,9 +13,12 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Rationa
 # The constant term of the theta kernel on the frames of a splitting
 
 Let `A` split a framed hermitian space `S′` over `S` along `p` and `X` split `T′` over `T` along
-`q`. The constant term along `A` of the theta kernel of the pair `(S′, T′)` is a sum of terms
-`CT_ξ(f)` over the rational matrices `ξ` with `|p|` columns in `T′`
-(`TauCeti.IsotropicSplitting.radicalThetaTerm`). When the columns of `ξ` span the isotropic subspace
+`q`. The terms `CT_ξ(f)` of the constant term along `A` of the theta kernel of the pair `(S′, T′)`
+are indexed by the rational matrices `ξ` with `|p|` columns in `T′`
+(`TauCeti.IsotropicSplitting.radicalThetaTerm`). Under the hypotheses of
+`TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`, among them that `μ` and `ν₁` are probability
+measures, the constant term is their sum. The identity below is for a single term, and holds
+without normalizing `μ` and `ν₁`. When the columns of `ξ` span the isotropic subspace
 spanned by the frame `k_X` of `X`, so that `ξ = k_X c` for a rational `q × p` matrix `c` with a
 right inverse, `CT_ξ(f)` is the theta value `θ₀(λ₊(c) f)` of the term along the line
 (`TauCeti.IsotropicSplitting.lineTerm`). For `p = q = Unit` the matrix `c` is a nonzero scalar, and
@@ -70,23 +73,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' m m' p q : Typ
     (S.hom T).rationalVectors.range)} [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
   (hθ₀ : IsThetaFunctional (S.hom T).rationalVectors ν₀ θ₀)
 
-include hθ₀ h₄ h₇ in
-/-- The theta value of the zero term along `X` of a datum `F` of `Hom(S, T′)` is the mean of the
-theta values of the translates of `F` along the adelic vectors of the frame `k` of `X`. -/
-private theorem apply_zeroTerm_homTarget_eq_quotientMean
-    (hθ₁ : IsLatticeInvariant (S.hom T').rationalVectors θ₁) (F : W.spaceOfData (pairSigns t' s)) :
-    θ₀ ((X.homTarget S).zeroTerm W μ' θ₁ θ₀ F) =
-      (FramedHermitianSpace.standard E (q × n)).rationalVectors.range.quotientMean fun u ↦
-        θ₁ (W.dataHeisenbergRep (pairSigns t' s) ((X.homTarget S).kVec u) F) := by
-  have : μ'.IsAddLeftInvariant := ⟨fun g ↦ by
-    simpa only [add_comm g] using map_add_right_eq_self μ' g⟩
-  have : μ'.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ' Set.univ
-    isCompact_univ (by simp) (by simp) (by simp)
-  have h := (X.homTarget S).apply_dataHeisenbergRep_zeroTerm W μ' hθ₁ h₄ h₇ hθ₀ F 0
-  simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
-  rw [AddSubgroup.quotientMean_eq_integral_out _ μ']
-  exact h
-
 variable (a b : normOneAutomorphicCharacters E)
 
 include hθ hθ₁ hθ₀ in
@@ -107,8 +93,9 @@ theorem radicalThetaTerm_k_mul {c : Matrix q p E} {d : Matrix p q E} (hcd : c * 
   let Ψ (u : (q × n → InfiniteAdeleRing E) × (q × n → 𝔸ᶠ[E])) : ℂ :=
     θ₁ (W.dataHeisenbergRep (pairSigns t' s) ((X.homTarget S).kVec u) F)
   have h_iso : (X.k * c)ᴴ * T'.gram * (X.k * c) = 0 := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc T'.gram,
-      ← Matrix.mul_assoc X.kᴴ, ← Matrix.mul_assoc X.kᴴ, X.gram_kk, Matrix.zero_mul, Matrix.mul_zero]
+    calc (X.k * c)ᴴ * T'.gram * (X.k * c)
+      _ = cᴴ * (X.kᴴ * T'.gram * X.k) * c := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = 0 := by rw [X.gram_kk, Matrix.mul_zero, Matrix.zero_mul]
   have h_term (u : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) :
       A.thetaTerm T' W μ θ θ₁ a b h₄ h₇ f
         (A.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
@@ -127,13 +114,12 @@ theorem radicalThetaTerm_k_mul {c : Matrix q p E} {d : Matrix p q E} (hcd : c * 
       star_eq_conjTranspose]
   rw [A.radicalThetaTerm_of_isotropic T' W μ θ θ₁ a b h₄ h₇ h_iso,
     lineTerm_eq_zeroTerm_comp_homSlice, ContinuousLinearMap.comp_apply,
-    X.apply_zeroTerm_homTarget_eq_quotientMean W h₄ h₇ μ' hθ₀ hθ₁.isLatticeInvariant]
+    (X.homTarget S).apply_zeroTerm_eq_quotientMean W μ' hθ₁.isLatticeInvariant h₄ h₇ hθ₀]
   simp only [h_term]
   refine quotientMean_adelicUncurry_map_mul_conjTranspose hcd (G := Ψ) (fun u v hv ↦ ?_) ?_
-  · simp only [Ψ, map_add]
-    rw [add_comm, HeisenbergDatum.Representation.apply_add_of_apply_eq_one _
-      ((X.homTarget S).adelicHeisenbergDatum_kVec_kVec _ _ v u)]
-    exact (X.homTarget S).apply_dataHeisenbergRep_kVec_of_mem W hθ₁.isLatticeInvariant v hv _
+  · exact (W.dataHeisenbergRep _).apply_map_add_of_mem
+      ((X.homTarget S).adelicHeisenbergDatum_kVec_kVec _ _)
+      ((X.homTarget S).apply_dataHeisenbergRep_kVec_of_mem W hθ₁.isLatticeInvariant) F u hv
   · exact θ₁.continuous.comp ((W.dataHeisenbergRep _).continuous_apply_apply
       (map_continuous (X.homTarget S).kVec) continuous_const)
 

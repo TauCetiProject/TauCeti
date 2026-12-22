@@ -8,9 +8,8 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.LinearAlgebra.Matrix.Bilinear
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.FundamentalDomain
@@ -79,16 +78,15 @@ theorem quotientMean_adelicUncurry_map_mul_conjTranspose {n : Type*} [Fintype n]
       (FramedHermitianSpace.standard E (q × n)).rationalVectors.range.quotientMean G := by
   let φ : (Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) →+
       ((q × n → InfiniteAdeleRing E) × (q × n → 𝔸ᶠ[E])) :=
-    { toFun u := adelicUncurry E q n
-        (c.map (algebraMap E _) * u.1ᴴ, c.map (algebraMap E _) * u.2ᴴ)
-      map_zero' := by simp
-      map_add' u v := by
-        rw [← map_add]
-        simp [Matrix.mul_add, conjTranspose_add] }
+    (adelicUncurry E q n).toAddMonoidHom.comp <| AddMonoidHom.prodMap
+      ((mulAddMonoidHom (c.map (algebraMap E _))).comp (conjTransposeAddEquiv n p _).toAddMonoidHom)
+      ((mulAddMonoidHom (c.map (algebraMap E _))).comp (conjTransposeAddEquiv n p _).toAddMonoidHom)
   have hφ (u : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) : φ u = adelicUncurry E q n
-      (c.map (algebraMap E _) * u.1ᴴ, c.map (algebraMap E _) * u.2ᴴ) := rfl
+      (c.map (algebraMap E _) * u.1ᴴ, c.map (algebraMap E _) * u.2ᴴ) := by
+    simp [φ]
   simp only [← hφ]
-  refine AddSubgroup.quotientMean_comp_addMonoidHom _ _ ?_ (fun v ↦ ?_) (fun u hu ↦ ?_) hG hG_cont
+  refine AddSubgroup.quotientMean_comp_addMonoidHom _ _ ?_
+    (QuotientAddGroup.mk_surjective.comp fun v ↦ ?_) (fun u hu ↦ ?_) hG hG_cont
   · -- Each entry of `c u*` is continuous in `u`.
     have h₁ : Continuous fun u : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E] ↦
         c.map (algebraMap E (InfiniteAdeleRing E)) * u.1ᴴ := by fun_prop

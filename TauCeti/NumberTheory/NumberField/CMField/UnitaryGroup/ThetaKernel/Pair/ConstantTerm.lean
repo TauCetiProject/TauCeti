@@ -347,6 +347,17 @@ theorem radicalThetaTerm_smul_pairWeilRep (γ : unitaryGroupOf T.gram)
   · rw [D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ (h_gram ▸ hξ),
       D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ hξ]
 
+end Radical
+
+section RadicalContinuity
+
+-- `hθ₀` precedes the instances on `ν₀`, so that `fun_prop` finds `ν₀` from it.
+variable {θ θ₀} [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+
 include hθ hθ₀ in
 /-- **The terms `CT_ξ` are continuous in the datum.** The hypotheses on `θ`, `θ₀` and `μ` are those
 of `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`. -/
@@ -363,7 +374,7 @@ theorem continuous_radicalThetaTerm (ξ : Matrix n' p E) :
   · rw [funext (D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ hξ)]
     exact continuous_const
 
-end Radical
+end RadicalContinuity
 
 section Center
 

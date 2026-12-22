@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.IsotropicMean
+public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.CoreVec
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
@@ -55,6 +56,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   fourth and seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ`
   and a right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the
   stated theta values.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_quotientMean`: if moreover `μ` is a right-invariant
+  probability measure, `θ₀(ev_D f)` is the mean of the theta values of `f` along the frame `k`.
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
@@ -603,6 +606,26 @@ theorem apply_dataHeisenbergRep_zeroTerm_eq_kMean (f : W.spaceOfData s)
       D.kMean W μ hθ (W.dataHeisenbergRep s (D.coreVec y) f) := by
   rw [D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
+
+omit [IsFiniteMeasure μ] in
+/-- The value of `θ₀` at the zero term is the mean of the theta values along the frame `k`:
+`θ₀(ev_D f)` is the mean over `b ∈ 𝔸^p / E^p` of `θ(ϱ(x⁻¹ k b) f)`, if `E` contains primitive fourth
+and seventh roots of unity, `θ` is invariant under the rational vectors of `V`, `μ` is a
+right-invariant probability measure and `θ₀` is a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient. -/
+theorem apply_zeroTerm_eq_quotientMean [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ f) =
+      (FramedHermitianSpace.standard E p).rationalVectors.range.quotientMean fun b ↦
+        θ (W.dataHeisenbergRep s (D.kVec b) f) := by
+  have : μ.IsAddLeftInvariant := ⟨fun g ↦ by
+    simpa only [add_comm g] using map_add_right_eq_self μ g⟩
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ Set.univ
+    isCompact_univ (by simp) (by simp) (by simp)
+  have h := D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀ f 0
+  simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
+  rw [AddSubgroup.quotientMean_eq_integral_out _ μ]
+  exact h
 
 end IsotropicSplitting
 
