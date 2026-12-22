@@ -54,7 +54,6 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
 
 ## Main results
 
-* `MvPowerSeries.prime_X`: over a domain, the variables are prime.
 * `MvPowerSeries.irreducible_X_mul_X_add_C_pow_mul`: the crossing element is irreducible.
 * `MvPowerSeries.prime_X_mul_X_add_C_pow_mul`: when `MvPowerSeries σ O` is factorial, for
   instance over a regular local ring in finitely many variables, the crossing element is prime.
@@ -96,21 +95,6 @@ private theorem not_isUnit_X_mul_X_add_C_pow_mul {ϖ : O} (hϖ : ¬IsUnit ϖ) (i
   rw [isUnit_iff_constantCoeff]
   simp only [map_add, map_mul, constantCoeff_X, mul_zero, constantCoeff_C, zero_add]
   exact fun h ↦ hϖ ((isUnit_pow_iff hd.ne').1 (isUnit_of_mul_isUnit_left h))
-
-/-- **Variables are prime.** Over a domain `O`, each variable `X i` is a prime element of
-`MvPowerSeries σ O`: setting `X i` to zero is a ring endomorphism whose kernel is `(X i)`. -/
-theorem prime_X [IsDomain O] (i : σ) : Prime (X i : MvPowerSeries σ O) := by
-  classical
-  -- `e` sets the variable `i` to zero, and `X i ∣ f` exactly when `e f = 0`.
-  set e := rescale (({i}ᶜ : Set σ).indicator (1 : σ → O))
-  have hdvd (f : MvPowerSeries σ O) : X i ∣ f ↔ e f = 0 := by
-    rw [X_dvd_iff, MvPowerSeries.ext_iff]
-    simp [e, or_iff_not_imp_left]
-  refine ⟨nonZeroDivisors.ne_zero X_mem_nonZeroDivisors,
-    fun h ↦ by simpa using (isUnit_iff_constantCoeff.1 h).ne_zero, fun f g h ↦ ?_⟩
-  rw [hdvd, map_mul] at h
-  rw [hdvd, hdvd]
-  exact mul_eq_zero.1 h
 
 /-- If a crossing element is `g * h` with `g` not a unit, then `ϖ` divides every coefficient of
 `g` at an exponent omitting `i`. -/

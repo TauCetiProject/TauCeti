@@ -138,19 +138,14 @@ theorem mvPowerSeries_hom_ext {φ ψ : mvPowerSeries Λ σ hk ⟶ A}
     φ = ψ := by
   have hX := map_mvPowerSeriesX_mem hk φ
   simp only [mvPowerSeriesX_def] at h hX
-  refine CompleteLocalAlg.hom_ext (AlgHom.toRingHom_injective (MvPowerSeries.ringHom_ext_of_mem
-    (J := maximalIdeal A.obj.left) ?_ h hX))
-  exact RingHom.ext fun r ↦ (φ.hom.left.hom.commutes r).trans (ψ.hom.left.hom.commutes r).symm
+  exact CompleteLocalAlg.hom_ext (MvPowerSeries.algHom_ext_of_mem h hX)
 
 /-- Every family of elements of `𝔪_A` is the image of the variables under a morphism from
 `Λ⟦X_i⟧`. -/
 theorem exists_map_mvPowerSeriesX_eq (x : σ → maximalIdeal A.obj.left) :
     ∃ φ : mvPowerSeries Λ σ hk ⟶ A, ∀ i, φ.hom.left.hom (mvPowerSeriesX hk i) = x i := by
-  obtain ⟨φ, hC, hX⟩ := MvPowerSeries.exists_ringHom_of_isAdicComplete
-    (I := maximalIdeal A.obj.left) (algebraMap Λ A.obj.left) fun i ↦ (x i).property
-  let ψ : MvPowerSeries σ Λ →ₐ[Λ] A.obj.left := AlgHom.mk' φ fun r f ↦ by
-    rw [MvPowerSeries.smul_eq_C_mul, map_mul, ← RingHom.comp_apply, hC, Algebra.smul_def]
-  have hψX (i : σ) : ψ (MvPowerSeries.X i) = x i := by rw [AlgHom.coe_mk', hX]
+  obtain ⟨ψ, hψX⟩ := MvPowerSeries.exists_algHom_of_isAdicComplete (O := Λ)
+    (I := maximalIdeal A.obj.left) fun i ↦ (x i).property
   have hψ (i : σ) : A.augmentation (ψ (MvPowerSeries.X i)) = 0 := by
     rw [hψX, augmentation_eq_zero_iff]
     exact (x i).property
