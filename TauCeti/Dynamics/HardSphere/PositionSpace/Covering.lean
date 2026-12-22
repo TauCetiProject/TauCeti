@@ -15,10 +15,10 @@ The cover `π : ℝ^d → X` of a flat position space is a covering map: its ker
 is the quotient of `ℝ^d` by the translations in the kernel. The injectivity radius `ρ` measures how
 evenly it covers. For `r ≤ ρ` the preimage of the ball `B(π a, r)` is the union of the balls
 `B(a + k, r)`, `k ∈ ker π`, which are pairwise disjoint, and `π` maps each of them onto
-`B(π a, r)`. As an image of `ℝ^d`, a flat position space is path connected.
+`B(π a, r)`.
 
-For a lattice torus `ℝ^d / L` the kernel is `L`, so the projection is the quotient covering map for
-translation by `L`, and the torus is path connected, in particular connected.
+For a lattice torus `ℝ^d / L` the kernel is `L` (`TauCeti.HardSphere.LatticeTorus.ker_mk`), so the
+projection is the quotient covering map for translation by `L`.
 
 ## Main results
 
@@ -27,12 +27,9 @@ translation by `L`, and the torus is path connected, in particular connected.
 * `TauCeti.HardSphere.FlatPositionSpace.preimage_cover_eball` and
   `TauCeti.HardSphere.FlatPositionSpace.pairwise_disjoint_eball_add_ker`: balls of radius at most
   the injectivity radius are evenly covered by balls.
-* `TauCeti.HardSphere.FlatPositionSpace.pathConnectedSpace_of_cover`: flat position spaces are path
-  connected.
 * `TauCeti.HardSphere.LatticeTorus.isAddQuotientCoveringMap_mk` and
   `TauCeti.HardSphere.LatticeTorus.isCoveringMap_mk`: the projection onto a lattice torus is a
   covering map.
-* `TauCeti.HardSphere.LatticeTorus.instPathConnectedSpace`: lattice tori are path connected.
 -/
 
 public section
@@ -46,10 +43,6 @@ namespace FlatPositionSpace
 
 variable {d : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X]
   [MeasureTheory.MeasureSpace X] [BorelSpace X] [flat : FlatPositionSpace d X]
-
-/-- The Euclidean cover of a flat position space is an open quotient map. -/
-theorem isOpenQuotientMap_cover : IsOpenQuotientMap (cover (d := d) (X := X)) :=
-  ⟨surjective_cover, lipschitzWith_cover.continuous, isOpenMap_cover⟩
 
 /-- A vector of the kernel of the cover shorter than the injectivity radius is zero. -/
 theorem eq_zero_of_mem_ker_cover {k : EuclideanSpace ℝ (Fin d)}
@@ -116,21 +109,11 @@ theorem pairwise_disjoint_eball_add_ker (a : EuclideanSpace ℝ (Fin d)) {r : �
     rw [map_sub, map_add, AddMonoidHom.mem_ker.mp m.property, add_zero]
   simpa using injOn_cover (hmem hbk) (hmem hbl) ((hmap k).trans (hmap l).symm)
 
-include flat in
-/-- A flat position space is path connected, as an image of Euclidean space. -/
-theorem pathConnectedSpace_of_cover : PathConnectedSpace X :=
-  (surjective_cover (d := d) (X := X)).pathConnectedSpace lipschitzWith_cover.continuous
-
 end FlatPositionSpace
 
 namespace LatticeTorus
 
 variable {d : ℕ} (L : Submodule ℤ (EuclideanSpace ℝ (Fin d)))
-
-/-- **A lattice torus is path connected**, and in particular connected. -/
-instance instPathConnectedSpace : PathConnectedSpace (LatticeTorus L) :=
-  Surjective.pathConnectedSpace (f := mk L) (by rw [coe_mk]; exact QuotientAddGroup.mk_surjective)
-    (continuous_mk L)
 
 variable [DiscreteTopology L]
 
