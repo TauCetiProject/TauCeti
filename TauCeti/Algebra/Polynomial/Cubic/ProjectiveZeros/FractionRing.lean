@@ -50,8 +50,8 @@ theorem projectiveZeros_map_eq_empty_iff {R K : Type*} [CommRing R] [Field K] [A
     have hmem := (mk_mem_projectiveZeros_iff _ hv').mpr (by rw [heval, hzero, map_zero])
     simp [h] at hmem
   -- Clear the denominators of a representative of `z`.
-  obtain ⟨c, hc⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors R) Finset.univ z.rep
-  choose w hw using fun i ↦ hc i (Finset.mem_univ i)
+  obtain ⟨c, hc⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) z.rep
+  choose w hw using hc
   have hwv : algebraMap R K ∘ w = (c : R) • z.rep := funext fun i ↦ hw i
   have hc0 : algebraMap R K c ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors c.property

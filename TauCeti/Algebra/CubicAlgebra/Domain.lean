@@ -18,7 +18,7 @@ import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.FractionRing
 
 Let `f(u, v) = a u³ + b u² v + c u v² + d v³` be a binary cubic form over a commutative ring `R`
 and `R(f) = f.CubicAlgebra` its cubic algebra. This file shows that `R(f)` has zero divisors
-exactly when `f` has a linear factor, in the following forms.
+exactly when `f` has a linear factor over the fraction field, in the following forms.
 
 * Over a field `K`, `R(f)` is a field if and only if `f` has no zero on the projective line
   `ℙ¹(K)`. The zero form vanishes on all of `ℙ¹(K)`, so this includes `f ≠ 0`.
@@ -26,8 +26,8 @@ exactly when `f` has a linear factor, in the following forms.
   nonzero `(x, y) ∈ R²`.
 * Over an integral domain `R` with fraction field `K`, `R(f)` is an integral domain if and only if
   the rational algebra `R(f) ⊗ K`, the cubic algebra of `f` over `K`, is a field. For `R = ℤ`
-  this says that the irreducible integral binary cubic forms are those whose cubic rings are
-  orders in cubic number fields.
+  this says that `R(f)` is a domain iff `f` has no linear factor over `ℚ`, iff `R(f) ⊗ ℚ` is a
+  field.
 
 ## Implementation notes
 
@@ -41,7 +41,6 @@ cubic is irreducible, and `ω` generates `R(f)`, which is therefore isomorphic t
 
 ## Main results
 
-* `Cubic.CubicAlgebra.omega_pow_three`: `ω³ = b ω² - ac ω + a² d`.
 * `Cubic.CubicAlgebra.isField_iff_projectiveZeros_eq_empty`: over a field, `R(f)` is a field iff
   `f` has no zero on `ℙ¹(K)`.
 * `Cubic.CubicAlgebra.isDomain_iff_forall_eval_ne_zero`: over an integral domain, `R(f)` is an
@@ -64,11 +63,6 @@ namespace Cubic
 namespace CubicAlgebra
 
 variable {R : Type*} [CommRing R] {P : Cubic R}
-
-/-- The basis vector `ω` is a root of `t³ - b t² + ac t - a² d`, the cubic `f(t, -a) / a`. -/
-theorem omega_pow_three :
-    ω P ^ 3 = P.b • ω P ^ 2 - (P.a * P.c) • ω P + algebraMap R P.CubicAlgebra (P.a ^ 2 * P.d) := by
-  ext <;> simp [pow_succ, re_mul, imOmega_mul, imTheta_mul] <;> ring
 
 /-- **A zero of `f` gives a factorization in `R(f)`.** For `x, y ∈ R`, the product of
 `yω + ax` and `y² ω² - y(ax + by) ω + a(ax² + bxy + cy²)` is `a² f(x, y)`. When `y ≠ 0` the
@@ -111,17 +105,9 @@ private theorem isField_of_projectiveZeros_eq_empty {K : Type*} [Field K] {P : C
       simp [g, toPoly, omega_pow_three, Algebra.smul_def]
       ring)
   have hω : ω P ∈ φ.range := ⟨AdjoinRoot.root g, AdjoinRoot.liftAlgHom_root _ _ _ _⟩
-  have hθ : θ P ∈ φ.range := by
-    have : θ P = P.a⁻¹ • (algebraMap K _ (-(P.a * P.c)) + P.b • ω P - ω P * ω P) := by
-      rw [omega_mul_omega]
-      ext <;> simp [ha]
-    rw [this]
-    exact Subalgebra.smul_mem _ (sub_mem (add_mem (Subalgebra.algebraMap_mem _ _)
-      (Subalgebra.smul_mem _ hω _)) (Subalgebra.mul_mem _ hω hω)) _
-  have hsurj : Function.Surjective φ := fun x ↦ by
-    rw [← algebraMap_add_smul_omega_add_smul_theta x]
-    exact add_mem (add_mem (Subalgebra.algebraMap_mem _ _) (Subalgebra.smul_mem _ hω _))
-      (Subalgebra.smul_mem _ hθ _)
+  have hsurj : Function.Surjective φ := by
+    rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_omega_eq_top ha.isUnit]
+    exact Algebra.adjoin_le (Set.singleton_subset_iff.mpr hω)
   exact MulEquiv.isField (Field.toIsField _)
     (AlgEquiv.ofBijective φ ⟨φ.toRingHom.injective, hsurj⟩).symm.toRingEquiv.toMulEquiv
 
@@ -148,9 +134,7 @@ theorem isDomain_iff_forall_eval_ne_zero [IsDomain R] :
       rw [show ![v 0, v 1] = v by ext i; fin_cases i <;> rfl, h, mul_zero, map_zero] at hprod
       rcases mul_eq_zero.mp hprod with h0 | h0
       · simpa [hy] using congr_arg imOmega h0
-      · have := congr_arg imTheta h0
-        simp [pow_two, imTheta_mul] at this
-        tauto
+      · simpa [pow_two, imTheta_mul, ha, hy] using congr_arg imTheta h0
   · let K := FractionRing R
     have hK : IsField (P.map (algebraMap R K)).CubicAlgebra :=
       isField_of_projectiveZeros_eq_empty (projectiveZeros_map_eq_empty_iff.mpr h)
@@ -169,7 +153,7 @@ theorem isField_iff_projectiveZeros_eq_empty {K : Type*} [Field K] {P : Cubic K}
 
 /-- **Domains and fields.** Over an integral domain `R` with fraction field `K`, the cubic algebra
 `R(f)` is an integral domain iff the cubic algebra of `f` over `K`, which is `R(f) ⊗ K`, is a
-field. For `R = ℤ`, the cubic rings that are domains are the orders in cubic number fields. -/
+field. For `R = ℤ`, `R(f)` is a domain iff `R(f) ⊗ ℚ` is a cubic field. -/
 theorem isField_map_iff_isDomain {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] :
     IsField (P.map (algebraMap R K)).CubicAlgebra ↔ IsDomain P.CubicAlgebra := by
   have : IsDomain R :=
