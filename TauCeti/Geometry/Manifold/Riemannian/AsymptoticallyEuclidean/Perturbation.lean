@@ -28,9 +28,11 @@ import TauCeti.Topology.MetricSpace.Bounded
 
 Let `ψ(x) = x + ξ(x)` be a change of coordinates of Euclidean space whose displacement `ξ` is
 `O₂(‖x‖ ^ σ)`. Changes of asymptotically Euclidean coordinates are of this form once their rigid
-motion is removed (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`). This file shows that such
-a change does not affect the limit of the normalized ADM flux, and so does not change the mass of
-an asymptotically Euclidean end.
+motion is removed (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`). This file shows that,
+for an asymptotically Euclidean end of order `t`, such a change does not affect the limit of the
+normalized ADM flux, and so does not change the mass of the end, when `n + σ < t + 3` and
+`n + 2 σ < 4`; for an end of order `t > (n - 2) / 2` this covers `σ = 1 - t + ε` with `ε > 0`
+small.
 
 ## The linearized change
 
@@ -79,8 +81,8 @@ rigidity of asymptotically Euclidean coordinates.
   coefficients pulled back along `ψ` and of `g` differ by a quantity tending to `0`.
 * `TauCeti.tendsto_normalizedCoordinateFlux_pullback_iff`: one converges to `m` exactly when the
   other does.
-* `TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_normalizedCoordinateFlux_comp_iff`: the
-  reparametrization `φ ∘ ψ` of an end `φ` has the mass of `φ`.
+* `IsAsymptoticallyEuclideanEnd.tendsto_normalizedCoordinateFlux_comp_iff_of_isSymbolAtInfinity_sub`
+  (in namespace `TauCeti`): the reparametrization `φ ∘ ψ` of an end `φ` has the mass of `φ`.
 
 ## References
 
@@ -483,7 +485,8 @@ asymptotically Euclidean end of order `t`, and let `ψ` be a change of coordinat
 the reparametrization `φ ∘ ψ` converges to `m` exactly when that of `φ` does. For `t > (n - 2) / 2`
 this applies to `σ = 1 - t + ε` for all small `ε > 0`, the error left by a change of asymptotically
 Euclidean coordinates once its rigid motion is removed. -/
-theorem tendsto_normalizedCoordinateFlux_comp_iff (h : IsAsymptoticallyEuclideanEnd I t R φ)
+theorem tendsto_normalizedCoordinateFlux_comp_iff_of_isSymbolAtInfinity_sub
+    (h : IsAsymptoticallyEuclideanEnd I t R φ)
     {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {σ : ℝ}
     (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) (hσt : (n : ℝ) + σ < t + 3)
     (hσ : (n : ℝ) + 2 * σ < 4) {m : ℝ} :
@@ -500,8 +503,7 @@ theorem tendsto_normalizedCoordinateFlux_comp_iff (h : IsAsymptoticallyEuclidean
   -- Far out, `ψ x` lies in the exterior of the ball of `φ` and `ψ` is differentiable at `x`, so the
   -- coefficients of `φ ∘ ψ` are the coefficients of `φ` pulled back along `ψ`.
   have hlim : Tendsto ψ (cobounded _) (cobounded _) :=
-    tendsto_cobounded_of_isLittleO_sub (hψ.isBigO.trans_isLittleO
-      ((isLittleO_norm_rpow_norm_rpow_cobounded hσ1).congr_right fun x ↦ Real.rpow_one _))
+    tendsto_cobounded_of_isLittleO_sub (isLittleO_norm_of_isBigO_norm_rpow hσ1 hψ.isBigO)
   have hev : ∀ᶠ x in cobounded _, pullbackMetricCoeff I (φ ∘ ψ) x = fun i j ↦ ∑ k, ∑ l,
       fderiv ℝ ψ x (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (ψ x) k l *
         fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by

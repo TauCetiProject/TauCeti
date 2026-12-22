@@ -33,7 +33,10 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
+  that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`), so
+  eventually at most `‖s‖ / 2` in norm
+  (`TauCeti.eventually_norm_le_half_mul_norm_of_isBigO_norm_rpow`), and
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
@@ -500,6 +503,24 @@ theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
     Tendsto (fun s : E ↦ ‖s‖ ^ a) (cobounded E) (𝓝 0) :=
   (Asymptotics.isLittleO_one_iff ℝ).1
     ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
+
+/-- For `σ < 1`, a map that is `O(‖s‖ ^ σ)` as `‖s‖ → ∞` is `o(‖s‖)`. -/
+theorem isLittleO_norm_of_isBigO_norm_rpow {F : Type*} [SeminormedAddCommGroup F] {f : E → F}
+    {σ : ℝ} (hσ : σ < 1) (hf : f =O[cobounded E] fun s ↦ ‖s‖ ^ σ) :
+    f =o[cobounded E] fun s ↦ ‖s‖ :=
+  hf.trans_isLittleO ((isLittleO_norm_rpow_norm_rpow_cobounded hσ).congr_right
+    fun _ ↦ Real.rpow_one _)
+
+/-- For `σ < 1`, a map that is `O(‖s‖ ^ σ)` as `‖s‖ → ∞` is eventually at most `‖s‖ / 2` in norm;
+for instance a map `ψ` with `ψ s - s = O(‖s‖ ^ σ)` eventually moves each point `s` by at most
+`‖s‖ / 2`. -/
+theorem eventually_norm_le_half_mul_norm_of_isBigO_norm_rpow {F : Type*}
+    [SeminormedAddCommGroup F] {f : E → F} {σ : ℝ} (hσ : σ < 1)
+    (hf : f =O[cobounded E] fun s ↦ ‖s‖ ^ σ) :
+    ∀ᶠ s in cobounded E, ‖f s‖ ≤ 1 / 2 * ‖s‖ := by
+  filter_upwards [(isLittleO_norm_of_isBigO_norm_rpow hσ hf).def (c := 1 / 2) (by norm_num)]
+    with s hs
+  simpa using hs
 
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
 theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {ψ : E → F}

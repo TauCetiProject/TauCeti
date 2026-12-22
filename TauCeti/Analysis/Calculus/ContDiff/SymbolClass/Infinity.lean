@@ -51,10 +51,11 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   (`IsSymbolAtInfinity.comp_sub`);
 * **composition with a map close to the identity**: if `ψ - id` has order `σ < 1`, as for a change
   of asymptotically Euclidean coordinates after its rigid motion is removed, then `f ∘ ψ - f` has
-  order `ℓ - 1 + σ` (`IsSymbolAtInfinity.isBigO_comp_sub_self`,
-  `IsSymbolAtInfinity.comp_sub_self`), so `f ∘ ψ` has the order `ℓ` of `f`
-  (`IsSymbolAtInfinity.comp_of_isSymbolAtInfinity_sub`): `ψ x` stays within `o(‖x‖)` of `x`,
-  where the derivative of `f` is `O(‖x‖ ^ (ℓ - 1))`;
+  order `ℓ - 1 + σ` (`IsSymbolAtInfinity.isBigO_comp_sub_self`), and if moreover `f` has
+  regularity two and `ψ - id` regularity one, then `f ∘ ψ - f` has order `ℓ - 1 + σ`
+  (`IsSymbolAtInfinity.comp_sub_self`) and `f ∘ ψ` has the order `ℓ` of `f`
+  (`IsSymbolAtInfinity.comp_of_isSymbolAtInfinity_sub`), both with regularity one: `ψ x` stays
+  within `o(‖x‖)` of `x`, where the derivative of `f` is `O(‖x‖ ^ (ℓ - 1))`;
 * **inversion**: in a complete normed algebra, if `a - 1` has negative order `ℓ`, then so does
   `Ring.inverse a - 1` (`IsSymbolAtInfinity.ringInverse_sub_one`).
 
@@ -325,32 +326,21 @@ section NearIdentity
 
 variable {ℓ σ : ℝ} {f : E → F} {ψ : E → E}
 
-omit [NormedSpace ℝ E] in
-/-- A map `ψ` with `ψ x - x = O(‖x‖ ^ σ)`, `σ < 1`, eventually moves each point `x` by at most
-`‖x‖ / 2`. -/
-private theorem eventually_norm_sub_le_half (hσ : σ < 1)
-    (hψ : (fun x ↦ ψ x - x) =O[cobounded E] fun x ↦ ‖x‖ ^ σ) :
-    ∀ᶠ x in cobounded E, ‖ψ x - x‖ ≤ 1 / 2 * ‖x‖ := by
-  have h : (fun x ↦ ψ x - x) =o[cobounded E] fun x ↦ ‖x‖ :=
-    hψ.trans_isLittleO ((isLittleO_norm_rpow_norm_rpow_cobounded hσ).congr_right
-      fun x ↦ Real.rpow_one _)
-  filter_upwards [h.def (c := 1 / 2) (by norm_num)] with x hx
-  simpa using hx
-
 namespace IsSymbolAtInfinity
 
 /-- **Mean value estimate for a change of variables close to the identity.** If `f` is a symbol of
 order `ℓ` and regularity one at infinity and `ψ x - x = O(‖x‖ ^ σ)` with `σ < 1`, then
-`f (ψ x) - f x = O(‖x‖ ^ (ℓ - 1 + σ))`: on the ball of radius `‖x‖ / 2` about `x`, which contains
-`ψ x` for large `x`, the derivative of `f` is `O(‖x‖ ^ (ℓ - 1))`. -/
+`f (ψ x) - f x = O(‖x‖ ^ (ℓ - 1 + σ))`. -/
 theorem isBigO_comp_sub_self (hf : IsSymbolAtInfinity 1 ℓ f) (hσ : σ < 1)
     (hψ : (fun x ↦ ψ x - x) =O[cobounded E] fun x ↦ ‖x‖ ^ σ) :
     (fun x ↦ f (ψ x) - f x) =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - 1 + σ) := by
   obtain ⟨R, hR0, C, hC0, hRC⟩ := exists_forall_norm_fderiv_le_of_isBigO
     (hf.eventually_differentiableAt le_rfl) (hf.fderiv (k := 0)).isBigO
   obtain ⟨D, -, hD⟩ := hψ.exists_nonneg
+  -- For large `x`, `ψ x` lies in the ball of radius `‖x‖ / 2` about `x`, on which the derivative
+  -- of `f` is `O(‖x‖ ^ (ℓ - 1))`; the mean value inequality then bounds `f (ψ x) - f x`.
   refine IsBigO.of_bound (C * 2 ^ |ℓ - 1| * D) ?_
-  filter_upwards [eventually_norm_sub_le_half hσ hψ, hD.bound,
+  filter_upwards [eventually_norm_le_half_mul_norm_of_isBigO_norm_rpow hσ hψ, hD.bound,
     eventually_cobounded_le_norm (2 * R + 1)] with x hsm hDx hxR
   have hx0 : 0 < ‖x‖ := by linarith
   -- On the ball of radius `‖x‖ / 2` about `x`, the norm is comparable to `‖x‖`.
@@ -392,8 +382,7 @@ theorem comp_sub_self (hf : IsSymbolAtInfinity 2 ℓ f) (hσ : σ < 1)
   have hψd : ∀ᶠ x in cobounded E, ContDiffAt ℝ 1 ψ x :=
     hψ.eventually_contDiffAt.mono fun x hx ↦ by simpa using hx.add contDiffAt_id
   have hψt : Tendsto ψ (cobounded E) (cobounded E) :=
-    tendsto_cobounded_of_isLittleO_sub (hψ.isBigO.trans_isLittleO
-      ((isLittleO_norm_rpow_norm_rpow_cobounded hσ).congr_right fun x ↦ Real.rpow_one _))
+    tendsto_cobounded_of_isLittleO_sub (isLittleO_norm_of_isBigO_norm_rpow hσ hψ.isBigO)
   have hreg : ∀ᶠ x in cobounded E, ContDiffAt ℝ 1 (fun y ↦ f (ψ y) - f y) x := by
     filter_upwards [hψt.eventually hf.eventually_contDiffAt, hψd, hf1.eventually_contDiffAt]
       with x hfx hψx hfx'
