@@ -43,8 +43,8 @@ by the degree of `K` over `ℚ`.
   invariance under iteration, and vanishing at preperiodic points.
 * `TauCeti.RationalMap.relCanonicalHeight_ofPolynomial_X_pow`: the canonical height of
   `z ↦ z ^ d` is the height itself.
-* `TauCeti.RationalMap.relCanonicalHeight_ofPolynomial_mk_one_zero`: a polynomial map of degree
-  at least two has canonical height zero at `∞`.
+* `TauCeti.RationalMap.relCanonicalHeight_ofPolynomial_mk_one_zero`: a polynomial map has canonical
+  height zero at `∞`, in every degree.
 
 ## References
 
@@ -145,12 +145,22 @@ theorem relCanonicalHeight_eq_zero_of_isPreperiodicPt (hf : 2 ≤ f.degree)
   exact tateLimit_eq_zero_of_isPreperiodicPt (Nat.one_lt_cast.mpr hf) hP
 
 open Polynomial in
-/-- A polynomial map of degree at least two has canonical height zero at its fixed point
-`∞ = [1 : 0]`. -/
-theorem relCanonicalHeight_ofPolynomial_mk_one_zero {p : K[X]} (hp : 2 ≤ p.natDegree) :
-    (ofPolynomial p).relCanonicalHeight (Projectivization.mk K ![1, 0] (by simp)) = 0 :=
-  relCanonicalHeight_eq_zero_of_isPreperiodicPt (by rwa [degree_ofPolynomial])
-    (Function.IsFixedPt.isPreperiodicPt (toEnd_ofPolynomial_mk_one_zero (by omega)))
+/-- A polynomial map has canonical height zero at `∞ = [1 : 0]`, in every degree: `∞` has height
+zero and is fixed by a nonconstant polynomial, while for a constant polynomial the factor is zero
+and the Tate limit is the height itself. -/
+theorem relCanonicalHeight_ofPolynomial_mk_one_zero (p : K[X]) :
+    (ofPolynomial p).relCanonicalHeight (Projectivization.mk K ![1, 0] (by simp)) = 0 := by
+  have hinf : (Projectivization.mk K ![1, 0] (by simp) : ℙ K (Fin 2 → K)).logHeight = 0 := by
+    rw [Projectivization.logHeight_mk, Height.logHeight_swap, Height.logHeight_cons_zero,
+      Height.logHeight_eq_zero_of_subsingleton]
+  rw [relCanonicalHeight_eq_tateLimit]
+  rcases eq_or_ne p.natDegree 0 with hp | hp
+  · refine (tateLimit_def _ _ _ _).trans ?_
+    simp [degree_ofPolynomial, hp, hinf]
+  refine (tateLimit_congr_forwardOrbit (g := 0) fun _ hQ ↦ ?_).trans
+    (congrFun (tateLimit_eq_self fun _ ↦ by simp) _)
+  obtain ⟨n, rfl⟩ := Function.mem_forwardOrbit.1 hQ
+  rw [Function.iterate_fixed (toEnd_ofPolynomial_mk_one_zero hp) n, hinf, Pi.zero_apply]
 
 open Polynomial in
 /-- The canonical height of the power map `z ↦ z ^ d` is the height of `ℙ¹(K)`, for every `d`. -/

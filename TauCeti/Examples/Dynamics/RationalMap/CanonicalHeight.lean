@@ -45,6 +45,6 @@ theorem relCanonicalHeight_ofPolynomial_X_sq_mk_two :
 theorem relCanonicalHeight_ofPolynomial_X_sq_sub_two_infty :
     (ofPolynomial (X ^ 2 - C 2 : ℚ[X])).relCanonicalHeight
       (Projectivization.mk ℚ ![1, 0] (by simp)) = 0 :=
-  relCanonicalHeight_ofPolynomial_mk_one_zero (by rw [natDegree_X_pow_sub_C])
+  relCanonicalHeight_ofPolynomial_mk_one_zero _
 
 end TauCeti.Examples.RationalMap
