@@ -341,8 +341,6 @@ linear map is a homeomorphism. -/
 def mapOfInjectiveTautologicalEquiv (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     TautologicalBundle 𝕜 F E V y ≃L[𝕜]
       TautologicalBundle 𝕜 F' E' V' (mapOfInjective F' V' φ hφ y) :=
-  haveI : FiniteDimensional 𝕜 (TautologicalBundle 𝕜 F E V y) :=
-    .of_finrank_eq_succ (finrank_tautologicalBundle y)
   let f : TautologicalBundle 𝕜 F E V y →ₗ[𝕜]
       TautologicalBundle 𝕜 F' E' V' (mapOfInjective F' V' φ hφ y) :=
     { toFun v := ⟨φ y.proj v.val, mem_pullbackTautologicalLine_iff.2

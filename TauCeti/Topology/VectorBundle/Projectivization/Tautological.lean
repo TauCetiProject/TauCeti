@@ -297,6 +297,20 @@ theorem finrank_tautologicalBundle (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundl
     finrank 𝕜 (TautologicalBundle 𝕜 F E V y) = 1 :=
   finrank_tautologicalLine y
 
+/-- The fibres of the tautological line bundle are lines, so finite-dimensional. -/
+instance instFiniteDimensionalTautologicalBundle
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+    FiniteDimensional 𝕜 (TautologicalBundle 𝕜 F E V y) :=
+  .of_finrank_eq_succ (finrank_tautologicalBundle y)
+
+/-- The fibres of the tautological line bundle are finite-dimensional and Hausdorff, so their
+subspace topology is the module topology. With it, a linear equivalence onto a fibre is continuous
+(`LinearEquiv.toContinuousLinearEquivOfIsModuleTopology`). -/
+instance instIsModuleTopologyTautologicalBundle
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+    IsModuleTopology 𝕜 (TautologicalBundle 𝕜 F E V y) :=
+  isModuleTopologyOfFiniteDimensional
+
 /-- **The inclusion of the tautological line bundle into `E` is continuous**: a vector `v` of the
 tautological line of `y` goes to the vector `v` of `E` over `π y`. -/
 theorem continuous_tautologicalBundle_inclusion :
