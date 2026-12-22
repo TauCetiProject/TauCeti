@@ -140,28 +140,22 @@ theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace
       (MulAction.toPerm γ).subtypeEquiv h_range
     exact (σ.tsum_eq fun ξ ↦ f ξ (V.rationalEmbedding γ * h)).symm.trans
       (tsum_congr fun ξ ↦ heq γ ξ h)
-  have h_orbit (h) : Function.support (fun W ↦ S W h) ⊆
-      orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin) := by
-    intro W hW
-    obtain ⟨⟨ξ, hξW⟩, hξ⟩ := not_forall.1 fun h_all ↦ hW ((tsum_congr h_all).trans tsum_zero)
-    rw [D.orbit_range_mulVecLin_k hσ]
-    obtain ⟨h_inj, h_iso⟩ := h_supp ξ fun h₀ ↦ hξ (congrFun h₀ h)
-    exact ⟨ξ, h_inj, h_iso, hξW.symm⟩
+  -- Only the subspaces in the orbit of the range of `k` have nonzero sums `S W`.
   have h_total (h) : ∑' ξ, f ξ h =
       ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin), S W h := by
-    rw [tsum_subtype_eq_of_support_subset (h_orbit h)]
-    exact ((h_sum h).hasSum.tsum_fiberwise _).tsum_eq.symm
-  -- The sums over the orbit of the norms of the `S W` are bounded by the sum of the norms.
+    refine ((h_sum h).hasSum.tsum_fiberwise _).tsum_eq.symm.trans
+      (tsum_subtype_eq_of_support_subset fun W hW ↦ ?_).symm
+    obtain ⟨⟨ξ, hξW⟩, hξ⟩ := not_forall.1 fun h_all ↦ hW ((tsum_congr h_all).trans tsum_zero)
+    obtain ⟨h_inj, h_iso⟩ := h_supp ξ fun h₀ ↦ hξ (congrFun h₀ h)
+    rw [D.orbit_range_mulVecLin_k hσ]
+    exact ⟨ξ, h_inj, h_iso, hξW.symm⟩
+  -- The sum over the orbit of the norms of the `S W` is at most the sum of the norms.
   have h_le (h) : ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin),
-      ‖S W h‖ₑ ≤ ∑' ξ, ‖f ξ h‖ₑ :=
-    calc _ ≤ ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin),
-          ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W.val}, ‖f ξ h‖ₑ :=
-          tsum_le_tsum fun _ ↦ eNorm_tsum_le_tsum_eNorm
-      _ ≤ ∑' W, ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, ‖f ξ h‖ₑ :=
-          tsum_comp_le_tsum_of_injective Subtype.val_injective fun W ↦
-            ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, ‖f ξ h‖ₑ
-      _ = ∑' ξ, ‖f ξ h‖ₑ :=
-          tsum_fiberwise (fun ξ ↦ ‖f ξ h‖ₑ) fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin
+      ‖S W h‖ₑ ≤ ∑' ξ, ‖f ξ h‖ₑ := by
+    rw [← tsum_fiberwise (fun ξ ↦ ‖f ξ h‖ₑ) fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin]
+    exact (tsum_le_tsum fun _ ↦ eNorm_tsum_le_tsum_eNorm).trans
+      (tsum_comp_le_tsum_of_injective Subtype.val_injective fun W ↦
+        ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, ‖f ξ h‖ₑ)
   rw [FramedHermitianSpace.rationalPoints_def] at h_fin
   obtain ⟨-, h₁, h₃, h₂⟩ := V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
     V.rationalEmbedding_injective (μ := μ) (k := S) (y := LinearMap.range D.k.mulVecLin)
