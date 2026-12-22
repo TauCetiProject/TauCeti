@@ -208,7 +208,7 @@ theorem neg_inv_modularLambda_TS_div_sixteen (τ : ℍ) :
     modularLambda_neg_one_div τ.im_pos]
   have h0 := modularLambda_ne_zero τ.im_pos
   have h1 := modularLambda_ne_one τ.im_pos
-  field_simp
+  field_simp [h0, h1]
   ring
 
 /-- The cusp orbit represented by `∞`. -/
@@ -405,14 +405,14 @@ def modularLambdaToPuncturedPlane (τ : ℍ) : LambdaPuncturedPlane :=
 theorem mdifferentiable_modularLambdaToPuncturedPlane :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) modularLambdaToPuncturedPlane := by
   apply ContMDiff.mdifferentiable (n := 1)
-  apply (TauCeti.ContMDiff.subtypeVal_comp_iff lambdaPuncturedPlaneOpens _).mp
-  have hcomp : Subtype.val ∘ modularLambdaToPuncturedPlane =
-      (fun τ : ℍ ↦ modularLambda τ) := by
-    funext τ
-    rfl
-  rw [hcomp]
-  exact mdifferentiable_modularLambda.contMDiff
-  exact one_ne_zero
+  · apply (TauCeti.ContMDiff.subtypeVal_comp_iff lambdaPuncturedPlaneOpens _).mp
+    have hcomp : Subtype.val ∘ modularLambdaToPuncturedPlane =
+        (fun τ : ℍ ↦ modularLambda τ) := by
+      funext τ
+      rfl
+    rw [hcomp]
+    exact mdifferentiable_modularLambda.contMDiff
+  · exact one_ne_zero
 
 @[simp]
 theorem modularLambdaToPuncturedPlane_coe (τ : ℍ) :
