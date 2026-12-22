@@ -38,6 +38,7 @@ crystal lattices, for example in the tensor product rule for crystal bases.
 
 * `TauCeti.HasLeadingZPow.mul`, `TauCeti.HasLeadingZPow.inv`, `TauCeti.HasLeadingZPow.prod`:
   products and inverses.
+* `TauCeti.HasLeadingZPow.unique`: the exponent is unique.
 * `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal`,
   `TauCeti.HasLeadingZPow.exists_sub_one_mem_maximalIdeal`: reduction modulo `𝔪`.
 * `TauCeti.hasLeadingZPow_quantumInteger`, `TauCeti.hasLeadingZPow_quantumFactorial`,
@@ -58,12 +59,6 @@ open IsLocalRing
 namespace TauCeti
 
 variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] [Algebra O K] {t : O}
-
-/-- An element of `1 + 𝔪` is a unit. -/
-private theorem isUnit_of_sub_one_mem {u : O} (hu : u - 1 ∈ maximalIdeal O) : IsUnit u := by
-  by_contra h
-  exact (maximalIdeal.isMaximal O).ne_top ((Ideal.eq_top_iff_one _).mpr
-    (by simpa using sub_mem ((mem_maximalIdeal u).mpr h) hu))
 
 /-- `x ∈ K` **has leading term** `t ^ d` if `x = t ^ d * u` with `u` the image of an element of
 `1 + 𝔪`, where `𝔪` is the maximal ideal of the local ring `O`. -/
@@ -99,7 +94,8 @@ theorem mul (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) (hy : HasL
 /-- If `x` has leading term `t ^ d`, then `x⁻¹` has leading term `t ^ (-d)`. -/
 theorem inv (hx : HasLeadingZPow t d x) : HasLeadingZPow t (-d) x⁻¹ := by
   obtain ⟨u, hu, rfl⟩ := hx
-  obtain ⟨w, rfl⟩ := isUnit_of_sub_one_mem hu
+  obtain ⟨w, rfl⟩ := isUnit_of_mem_nonunits_one_sub_self u
+    ((mem_maximalIdeal _).mp (by simpa using neg_mem hu))
   refine ⟨(w⁻¹ : Oˣ), ?_, ?_⟩
   · rw [show ((w⁻¹ : Oˣ) : O) - 1 = -((w⁻¹ : Oˣ) : O) * (w - 1) by
       rw [mul_sub, neg_mul, Units.inv_mul]; ring]
@@ -112,6 +108,15 @@ theorem div (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) (hy : HasL
     HasLeadingZPow t (d - e) (x / y) := by
   rw [div_eq_mul_inv, sub_eq_add_neg]
   exact hx.mul ht hy.inv
+
+/-- If `x` has leading term `t ^ d`, then `x ^ n` has leading term `t ^ (n * d)`. -/
+theorem pow (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) (n : ℕ) :
+    HasLeadingZPow t (n * d) (x ^ n) := by
+  induction n with
+  | zero => simpa using one t
+  | succ n ih =>
+    rw [pow_succ, Nat.cast_succ, add_one_mul]
+    exact ih.mul ht hx
 
 /-- Leading terms multiply in finite products. -/
 theorem prod (ht : algebraMap O K t ≠ 0) {κ : Type*} (s : Finset κ) {d : κ → ℤ} {x : κ → K}
@@ -128,7 +133,9 @@ theorem prod (ht : algebraMap O K t ≠ 0) {κ : Type*} (s : Finset κ) {d : κ 
 /-- An element with a leading term is nonzero. -/
 theorem ne_zero (ht : algebraMap O K t ≠ 0) (hx : HasLeadingZPow t d x) : x ≠ 0 := by
   obtain ⟨u, hu, rfl⟩ := hx
-  exact mul_ne_zero (zpow_ne_zero d ht) ((isUnit_of_sub_one_mem hu).map (algebraMap O K)).ne_zero
+  have h := isUnit_of_mem_nonunits_one_sub_self u
+    ((mem_maximalIdeal _).mp (by simpa using neg_mem hu))
+  exact mul_ne_zero (zpow_ne_zero d ht) (h.map (algebraMap O K)).ne_zero
 
 /-- If `t ∈ 𝔪` and `d > 0`, an element with leading term `t ^ d` is the image of an element of
 `𝔪`. -/
@@ -144,6 +151,18 @@ theorem exists_sub_one_mem_maximalIdeal (hx : HasLeadingZPow t 0 x) :
     ∃ a : O, a - 1 ∈ maximalIdeal O ∧ algebraMap O K a = x := by
   obtain ⟨u, hu, rfl⟩ := hx
   exact ⟨u, hu, by simp⟩
+
+/-- For `t ∈ 𝔪` with nonzero image in `K`, the exponent of a leading term is unique. -/
+theorem unique (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
+    (hd : HasLeadingZPow t d x) (he : HasLeadingZPow t e x) : d = e := by
+  wlog hde : e < d generalizing d e
+  · rcases (not_lt.mp hde).eq_or_lt with h | h
+    · exact h
+    · exact (this he hd h).symm
+  obtain ⟨a, ha, hax⟩ := (hd.div ht he).exists_mem_maximalIdeal htm (sub_pos.mpr hde)
+  rw [div_self (hd.ne_zero ht)] at hax
+  have h := isUnit_one_sub_self_of_mem_nonunits a ((mem_maximalIdeal a).mp ha)
+  exact absurd (by rw [map_sub, map_one, hax, sub_self]) (h.map (algebraMap O K)).ne_zero
 
 /-- Adding an element with a leading term of larger exponent does not change the leading term. -/
 theorem add_of_lt (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O) (hde : d < e)
@@ -170,8 +189,8 @@ include ht htm
 theorem algebraMap_sub_inv_ne_zero_of_mem_maximalIdeal :
     algebraMap O K t - (algebraMap O K t)⁻¹ ≠ 0 := by
   intro h
-  have h1 : IsUnit (1 - t ^ 2) := isUnit_of_sub_one_mem <| by
-    simpa using neg_mem (Ideal.pow_mem_of_mem _ htm 2 two_pos)
+  have h1 : IsUnit (1 - t ^ 2) := isUnit_one_sub_self_of_mem_nonunits _
+    ((mem_maximalIdeal _).mp (Ideal.pow_mem_of_mem _ htm 2 two_pos))
   refine (h1.map (algebraMap O K)).ne_zero ?_
   rw [map_sub, map_one, map_pow, sq]
   nth_rw 2 [sub_eq_zero.mp h]
