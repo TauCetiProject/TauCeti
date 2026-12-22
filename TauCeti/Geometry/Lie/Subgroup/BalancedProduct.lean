@@ -117,8 +117,10 @@ compared with reduction at zero of the shifted moment map on the product with th
 * `TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`,
   `TauCeti.BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant`: the derivative of a
   `G`-invariant map at `[1, z]` only sees the fibre direction.
-* `TauCeti.BalancedProduct.contMDiff_mapRight_rightTranslation`: a smooth `K`-equivariant map
-  `φ : Z → Z'` induces the smooth map `[g, z] ↦ [g, φ z]` of balanced products.
+* `TauCeti.BalancedProduct.contMDiff_mapRight_rightTranslation`: a `K`-equivariant `C^m` map
+  `φ : Z → Z'`, `m ≤ ∞`, induces the `C^m` map `[g, z] ↦ [g, φ z]` of balanced products, and
+  `TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation` the `C^n` diffeomorphism
+  induced by an equivariant `C^n` diffeomorphism of fibres.
 * `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
   `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
   `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
@@ -672,98 +674,116 @@ variable {EZ' HZ' : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [Finit
   [ContMDiffSMul 𝓘(ℝ, F) IZ' ∞ K Z']
 
 /-- **A smooth equivariant map of fibres induces a smooth map of balanced products**: for a
-smooth `K`-equivariant map `φ : Z → Z'`, the map `[g, z] ↦ [g, φ z]` from `G ×_K Z` to `G ×_K Z'`
-is smooth. -/
-theorem contMDiff_mapRight_rightTranslation {φ : Z → Z'}
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (hφ : ContMDiff IZ IZ' ∞ φ) :
+`K`-equivariant `C^m` map `f : Z → Z'`, `m ≤ ∞`, the map `[g, z] ↦ [g, f z]` from `G ×_K Z` to
+`G ×_K Z'` is `C^m`. -/
+theorem contMDiff_mapRight_rightTranslation {m : ℕ∞ω} (hm : m ≤ ∞) {f : Z → Z'}
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (hfm : ContMDiff IZ IZ' m f) :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
     ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
-      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ')) ∞
-      (mapRight (E := K.RightTranslation) φ hφK) := by
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ')) m
+      (mapRight (E := K.RightTranslation) f hf) := by
   let _ := rightTranslationChartedSpace K Z I IZ F
   let _ := rightTranslationChartedSpace K Z' I IZ' F
-  -- On representatives the map is `id × φ` followed by the projection onto `G ×_K Z'`.
-  refine (contMDiff_iff_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
-    le_rfl).2 ?_
-  have hcomp : mapRight φ hφK ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
-      Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z')) ∘ Prod.map id φ :=
-    funext fun x ↦ mapRight_mk φ hφK x.1 x.2
+  rw [contMDiff_iff_rightTranslation (I := I) (IZ := IZ) (F := F) hm]
+  have hcomp : mapRight f hf ∘ Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) =
+      Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z')) ∘ Prod.map id f :=
+    funext fun x ↦ mapRight_mk f hf x.1 x.2
   rw [hcomp]
-  exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z') (I := I) (IZ := IZ')
-    (F := F)).contMDiff.comp (contMDiff_id.prodMap hφ)
+  exact ((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z') (I := I) (IZ := IZ')
+    (F := F)).contMDiff.of_le hm).comp (contMDiff_id.prodMap hfm)
+
+variable {n : ℕ∞ω}
 
 variable (I F) in
-/-- **A `K`-equivariant diffeomorphism of fibres induces a diffeomorphism of balanced products**:
-`[g, z] ↦ [g, φ z]` from `G ×_K Z` to `G ×_K Z'`, with inverse `[g, z'] ↦ [g, φ⁻¹ z']`. It is the
-smooth counterpart of the homeomorphism `TauCeti.BalancedProduct.congrRight`. -/
-def congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+/-- **An equivariant diffeomorphism of fibres induces a diffeomorphism of balanced products**:
+for a `K`-equivariant `C^n` diffeomorphism `f : Z ≃ Z'`, `n ≤ ∞`, the map `[g, z] ↦ [g, f z]` is a
+`C^n` diffeomorphism `G ×_K Z ≃ G ×_K Z'`, with inverse `[g, z'] ↦ [g, f⁻¹ z']`. Its underlying
+homeomorphism is `TauCeti.BalancedProduct.congrRight`
+(`TauCeti.BalancedProduct.toHomeomorph_congrRightDiffeomorphRightTranslation`). -/
+def congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
-    BalancedProduct K K.RightTranslation Z ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)),
+    BalancedProduct K K.RightTranslation Z ≃ₘ^n⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)),
       𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))⟯ BalancedProduct K K.RightTranslation Z' :=
   letI := rightTranslationChartedSpace K Z I IZ F
   letI := rightTranslationChartedSpace K Z' I IZ' F
-  { toEquiv := (congrRight (E := K.RightTranslation) φ.toHomeomorph hφK).toEquiv
-    contMDiff_toFun := (contMDiff_mapRight_rightTranslation hφK φ.contMDiff).congr fun y ↦
-      congrFun (coe_congrRight φ.toHomeomorph hφK) y
-    contMDiff_invFun := (contMDiff_mapRight_rightTranslation _ φ.symm.contMDiff).congr fun y ↦
-      (congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y).trans
-        (congrFun (coe_congrRight _ _) y) }
+  { toEquiv := (BalancedProduct.congrRight (E := K.RightTranslation) f.toHomeomorph hf).toEquiv
+    contMDiff_toFun := by
+      rw [Homeomorph.coe_toEquiv, coe_congrRight (E := K.RightTranslation) f.toHomeomorph hf]
+      exact contMDiff_mapRight_rightTranslation hn hf f.contMDiff
+    contMDiff_invFun := by
+      -- The inverse is `[g, z'] ↦ [g, f⁻¹ z']`, induced by the equivariant map `f⁻¹`.
+      have hf' (k : K) (z' : Z') : f.symm (k • z') = k • f.symm z' := by
+        rw [← f.toHomeomorph.injective.eq_iff, Diffeomorph.coe_toHomeomorph, hf,
+          f.apply_symm_apply, f.apply_symm_apply]
+      refine (contMDiff_mapRight_rightTranslation hn hf' f.symm.contMDiff).congr fun y ↦ ?_
+      induction y using BalancedProduct.ind with
+      | h g z' =>
+        rw [Homeomorph.coe_symm_toEquiv,
+          congrRight_symm_mk (E := K.RightTranslation) f.toHomeomorph hf,
+          Diffeomorph.coe_toHomeomorph_symm, mapRight_mk] }
 
-/-- The diffeomorphism induced by an equivariant diffeomorphism of fibres is the induced map
-`TauCeti.BalancedProduct.mapRight`. -/
-theorem coe_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
-    letI := rightTranslationChartedSpace K Z I IZ F
-    letI := rightTranslationChartedSpace K Z' I IZ' F
-    ⇑(congrRightDiffeomorphRightTranslation I F φ hφK) =
-      mapRight (E := K.RightTranslation) φ hφK :=
-  coe_congrRight _ _
-
-/-- The induced diffeomorphism sends `[g, z]` to `[g, φ z]`. -/
+/-- The homeomorphism underlying the diffeomorphism induced by an equivariant diffeomorphism `f`
+of fibres is the homeomorphism induced by `f`. -/
 @[simp]
-theorem congrRightDiffeomorphRightTranslation_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (e : K.RightTranslation) (z : Z) :
+theorem toHomeomorph_congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
-    congrRightDiffeomorphRightTranslation I F φ hφK (mk K e z) = mk K e (φ z) :=
-  congrRight_mk _ _ e z
-
-/-- The induced diffeomorphism, as a homeomorphism, is
-`TauCeti.BalancedProduct.congrRight`. -/
-@[simp]
-theorem toHomeomorph_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
-    letI := rightTranslationChartedSpace K Z I IZ F
-    letI := rightTranslationChartedSpace K Z' I IZ' F
-    (congrRightDiffeomorphRightTranslation I F φ hφK).toHomeomorph =
-      congrRight (E := K.RightTranslation) φ.toHomeomorph hφK :=
+    (congrRightDiffeomorphRightTranslation I F hn f hf).toHomeomorph =
+      congrRight (E := K.RightTranslation) f.toHomeomorph hf :=
   (rfl)
 
-/-- The inverse of the diffeomorphism induced by `φ` is the diffeomorphism induced by `φ⁻¹`. -/
-@[simp]
-theorem congrRightDiffeomorphRightTranslation_symm (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+/-- The diffeomorphism induced by an equivariant diffeomorphism of fibres is the induced map
+`[g, z] ↦ [g, f z]`. -/
+theorem coe_congrRightDiffeomorphRightTranslation (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
-    (congrRightDiffeomorphRightTranslation I F φ hφK).symm =
-      congrRightDiffeomorphRightTranslation I F φ.symm fun k z' ↦
-        EquivLike.injective φ (by rw [hφK, φ.apply_symm_apply, φ.apply_symm_apply]) :=
-  letI := rightTranslationChartedSpace K Z I IZ F
-  letI := rightTranslationChartedSpace K Z' I IZ' F
-  Diffeomorph.ext fun y ↦ congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y
+    ⇑(congrRightDiffeomorphRightTranslation I F hn f hf) =
+      mapRight (E := K.RightTranslation) f hf :=
+  coe_congrRight (E := K.RightTranslation) f.toHomeomorph hf
 
-/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, φ⁻¹ z']`. (Not a simp
-lemma: `congrRightDiffeomorphRightTranslation_symm` and `congrRightDiffeomorphRightTranslation_mk`
-already simplify its left side.) -/
-theorem congrRightDiffeomorphRightTranslation_symm_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
-    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (e : K.RightTranslation) (z' : Z') :
+/-- The induced diffeomorphism sends `[g, z]` to `[g, f z]`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_mk (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (g : K.RightTranslation) (z : Z) :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
-    (congrRightDiffeomorphRightTranslation I F φ hφK).symm (mk K e z') = mk K e (φ.symm z') :=
-  congrRight_symm_mk _ _ e z'
+    congrRightDiffeomorphRightTranslation I F hn f hf (mk K g z) = mk K g (f z) :=
+  congrRight_mk (E := K.RightTranslation) f.toHomeomorph hf g z
+
+/-- The inverse of the diffeomorphism induced by `f` is the diffeomorphism induced by `f⁻¹`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_symm (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F hn f hf).symm =
+      congrRightDiffeomorphRightTranslation I F hn f.symm fun k z' ↦ by
+        rw [← f.toHomeomorph.injective.eq_iff, Diffeomorph.coe_toHomeomorph, hf,
+          f.apply_symm_apply, f.apply_symm_apply] := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  let _ := rightTranslationChartedSpace K Z' I IZ' F
+  refine Diffeomorph.ext fun y ↦ ?_
+  induction y using BalancedProduct.ind with
+  | h g z' =>
+    rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_congrRightDiffeomorphRightTranslation,
+      congrRight_symm_mk (E := K.RightTranslation) f.toHomeomorph hf,
+      congrRightDiffeomorphRightTranslation_mk,
+      Diffeomorph.coe_toHomeomorph_symm]
+
+/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, f⁻¹ z']`. (Not a simp lemma:
+`congrRightDiffeomorphRightTranslation_symm` and `congrRightDiffeomorphRightTranslation_mk`
+already simplify its left side.) -/
+theorem congrRightDiffeomorphRightTranslation_symm_mk (hn : n ≤ ∞) (f : Z ≃ₘ^n⟮IZ, IZ'⟯ Z')
+    (hf : ∀ (k : K) (z : Z), f (k • z) = k • f z) (g : K.RightTranslation) (z' : Z') :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F hn f hf).symm (mk K g z') = mk K g (f.symm z') := by
+  rw [congrRightDiffeomorphRightTranslation_symm, congrRightDiffeomorphRightTranslation_mk]
 
 end MapRight
 

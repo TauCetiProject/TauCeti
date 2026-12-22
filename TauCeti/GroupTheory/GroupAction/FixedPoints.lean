@@ -52,9 +52,11 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
 * `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
   `a K a⁻¹` exactly when `x` is fixed by `K`.
-* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
-  points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq`,
+  `TauCeti.fixedPoints_eq_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`: points
+  fixed by a monoid are fixed by any monoid acting through it, with equality when it acts through
+  a surjection, and the fixed points of a componentwise action on a product are the pairs of fixed
+  points.
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -197,6 +199,15 @@ by `G` is fixed by `K`. This applies to a subgroup, or a group acting through a 
 theorem fixedPoints_subset_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] (f : K → G)
     (h : ∀ (k : K) (a : α), k • a = f k • a) : fixedPoints G α ⊆ fixedPoints K α :=
   fun a ha k ↦ (h k a).trans (ha (f k))
+
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `G`
+and `K` have the same fixed points. -/
+theorem fixedPoints_eq_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints G α = fixedPoints K α := by
+  refine (fixedPoints_subset_fixedPoints_of_smul_eq f h).antisymm fun a ha g ↦ ?_
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
 
 /-- **Fixed points of a product action.** If `G × K` acts on `α × β` componentwise,
 `(g, k) • (a, b) = (g • a, k • b)`, then its fixed points are the pairs of fixed points. -/
