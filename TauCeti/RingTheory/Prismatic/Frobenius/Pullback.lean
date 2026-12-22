@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.Algebra.Category.ModuleCat.Invertible
@@ -51,8 +51,6 @@ used, so no `δ`-structure on a localization is needed.
 
 public section
 
-universe u
-
 namespace TauCeti
 
 open DeltaRing Ideal
@@ -97,17 +95,13 @@ private theorem sum_mul_pow_notMem (hpm : (p : B) ∈ m) (he : e ∈ m) (hs : s 
         have h3 := frobenius_apply (p := p) (x : B)
         linear_combination -(c x * s ^ p * frobenius p B s) * h3 + c x * s ^ p * h2 -
           c x * frobenius p B s * h1
-  -- Substituting `φ(e) = e ^ p + p δ(e)` gives an equation `p w = e c'` with `w ∉ m`, `c' ∈ m`.
-  refine natCast_mul_ne_mul hm.isRadical hpm he
-    (c := e ^ (p - 1) * (s ^ p * X - frobenius p B s * T))
-    (w := s ^ p * frobenius p B s - s ^ p * X * delta p e) ?_ (fun h ↦ ?_) ?_
-  · exact m.mul_mem_left _ (m.sub_mem (m.mul_mem_left _ hX) (m.mul_mem_left _ hT))
-  · refine hm.mul_notMem (mt (hm.mem_of_pow_mem p) hs)
-      (mt (frobenius_mem_iff_of_natCast_mem hm.isRadical hpm).mp hs) ?_
-    simpa using m.add_mem h (m.mul_mem_right (delta p e) (m.mul_mem_left (s ^ p) hX))
-  · have hep : e * e ^ (p - 1) = e ^ p := mul_pow_sub_one hp.out.ne_zero e
-    linear_combination key + s ^ p * X * frobenius_apply (p := p) e -
-      (s ^ p * X - frobenius p B s * T) * hep
+  refine natCast_mul_ne_mul_add_frobenius_mul (a := -(e ^ (p - 1) * (frobenius p B s * T)))
+    (b := s ^ p * X) hm.isRadical hpm he (m.neg_mem (m.mul_mem_left _ (m.mul_mem_left _ hT)))
+    (m.mul_mem_left _ hX)
+    (hm.mul_notMem (mt (hm.mem_of_pow_mem p) hs)
+      (mt (frobenius_mem_iff_of_natCast_mem hm.isRadical hpm).mp hs)) ?_
+  have hep : e * e ^ (p - 1) = e ^ p := mul_pow_sub_one hp.out.ne_zero e
+  linear_combination key + frobenius p B s * T * hep
 
 end Coefficients
 
@@ -203,10 +197,7 @@ variable (P)
 for a prism `(A, I)`, the ideal `φ(I) A` is principal. -/
 theorem isPrincipal_map_frobenius : (P.ideal.map (frobenius p B)).IsPrincipal := by
   obtain ⟨c, hc⟩ := P.exists_sum_mul_delta_eq_one
-  let g : P.ideal →ₛₗ[frobenius p B] B :=
-    { toFun x := frobenius p B x
-      map_add' x y := map_add _ _ _
-      map_smul' a x := map_mul _ _ _ }
+  let g : P.ideal →ₛₗ[frobenius p B] B := (frobenius p B).toSemilinearMap.comp P.ideal.subtype
   have hg_apply (x : P.ideal) : g x = frobenius p B x := rfl
   refine ⟨c.sum fun x a ↦ a • g x, le_antisymm (map_le_iff_le_comap.mpr fun x hx ↦ ?_)
     ((span_singleton_le_iff_mem _).mpr (sum_mem fun x _ ↦ ?_))⟩
@@ -247,39 +238,18 @@ theorem nonempty_linearEquiv_ideal_pow : Nonempty (↥(P.ideal ^ p) ≃ₗ[B] B)
   Module.Invertible.free_iff_linearEquiv.mp
     ((Submodule.free_iff_isPrincipal _).mpr P.isPrincipal_ideal_pow)
 
-section ExtendScalars
-
-open CategoryTheory
-open scoped ChangeOfRings
-
-variable {B : Type u} [CommRing B] [DeltaRing p B] (P : Prism p B)
-
 /-- **`φ^* I = A ⊗[A, φ] I` is free of rank one** for a prism `(A, I)` (Bhatt and Scholze,
 Lemma 3.6). -/
 theorem nonempty_linearEquiv_extendScalars_frobenius :
     Nonempty ((ModuleCat.extendScalars (frobenius p B)).obj (ModuleCat.of B P.ideal) ≃ₗ[B] B) := by
   obtain ⟨c, hc⟩ := P.exists_sum_mul_delta_eq_one
-  let N := (ModuleCat.extendScalars (frobenius p B)).obj (ModuleCat.of B P.ideal)
-  -- The semilinear map `x ↦ 1 ⊗ x`, which spans `N`.
-  let g : P.ideal →ₛₗ[frobenius p B] N :=
-    (ModuleCat.semilinearMapAddEquiv (frobenius p B) (ModuleCat.of B P.ideal) N).symm
-      ((ModuleCat.extendRestrictScalarsAdj (frobenius p B)).unit.app (ModuleCat.of B P.ideal))
-  have hgx (x : P.ideal) : g x = (1 : B) ⊗ₜ[B, frobenius p B] x := by
-    rw [ModuleCat.semilinearMapAddEquiv_symm_apply_apply,
-      ModuleCat.extendRestrictScalarsAdj_unit_app_apply]
-  have hg : Submodule.span B (Set.range g) = ⊤ := by
-    have h0 : ModuleCat.ofHom (Submodule.span B (Set.range g)).mkQ = 0 :=
-      ModuleCat.ExtendScalars.hom_ext fun x ↦
-        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span ⟨x, hgx x⟩)
-    rw [← Submodule.ker_mkQ (Submodule.span B (Set.range g)), LinearMap.ker_eq_top]
-    simpa using congrArg ModuleCat.Hom.hom h0
-  have hs : Function.Surjective (LinearMap.toSpanSingleton B N (c.sum fun x a ↦ a • g x)) := by
-    rw [← LinearMap.range_eq_top, LinearMap.range_toSpanSingleton, eq_top_iff, ← hg,
+  let g := ModuleCat.ExtendScalars.oneTmul (frobenius p B) (ModuleCat.of B P.ideal)
+  have hs : Function.Surjective (LinearMap.toSpanSingleton B _ (c.sum fun x a ↦ a • g x)) := by
+    rw [← LinearMap.range_eq_top, LinearMap.range_toSpanSingleton, eq_top_iff,
+      ← ModuleCat.ExtendScalars.span_range_oneTmul (frobenius p B) (ModuleCat.of B P.ideal),
       Submodule.span_le]
     exact range_subset_span_sum_smul g hc
   exact ⟨(LinearEquiv.ofBijective _ (Module.Invertible.bijective_of_surjective hs)).symm⟩
-
-end ExtendScalars
 
 end Prism
 
