@@ -19,6 +19,8 @@ The norm on a product of seminormed groups is the maximum of the coordinate norm
 `Prod.min_mul_norm_pow_le_add` bounds a weighted sum of `n`-th powers of coordinate norms below
 by `min a b * ‖x‖ ^ n`, provided at least one coefficient is nonnegative. The other coefficient
 may be negative, allowing the estimate to apply to quadratic forms with a signed mass term.
+`Prod.norm_le_norm_fst_add_norm_snd` bounds the product norm by the sum of the coordinate norms,
+and `Prod.norm_fst_add_norm_snd_pos` shows that this sum is positive away from the origin.
 `Prod.norm_snd_snd_le` bounds the norm of the last component of a triple by the norm of the triple.
 `Prod.norm_mul_self_le_sq_add_sq_add_sq` bounds the squared sup norm on `ℝ³` by the sum of the
 squares of the coordinates, and `Prod.norm_sq_le_norm_fst_sq_add_sum_norm_sq` bounds the squared
@@ -43,6 +45,17 @@ theorem Prod.min_mul_norm_pow_le_add {E F : Type*} [SeminormedAddGroup E] [Semin
     simp only [Prod.norm_def, min_eq_left, min_eq_right, max_eq_left, max_eq_right, hab, hx]
       at h ⊢ <;>
     nlinarith [pow_le_pow_left₀ (norm_nonneg _) hx n]
+
+/-- The product norm is at most the sum of the coordinate norms. -/
+theorem Prod.norm_le_norm_fst_add_norm_snd {E F : Type*} [SeminormedAddGroup E]
+    [SeminormedAddGroup F] (x : E × F) : ‖x‖ ≤ ‖x.1‖ + ‖x.2‖ :=
+  max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
+
+/-- The sum of the coordinate norms of a nonzero point of a product of normed groups is
+positive. -/
+theorem Prod.norm_fst_add_norm_snd_pos {E F : Type*} [NormedAddGroup E] [NormedAddGroup F]
+    {x : E × F} (hx : x ≠ 0) : 0 < ‖x.1‖ + ‖x.2‖ :=
+  (norm_pos_iff.mpr hx).trans_le (Prod.norm_le_norm_fst_add_norm_snd x)
 
 /-- The last component of a triple has norm at most the norm of the triple. -/
 theorem Prod.norm_snd_snd_le {E F G : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
