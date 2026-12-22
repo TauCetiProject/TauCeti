@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.MaximalOrbit
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import TauCeti.Examples.Dynamics.Billiard.ConvexTable.ChordLength
 
 /-!
 # Periodic configurations of the circle: checks
@@ -126,11 +127,7 @@ theorem configurationPerimeter_circle_le (hq : 0 < q)
   have hW : (circle R).configurationPerimeter q s =
       ∑ j ∈ Finset.range q, 2 * R * Real.sin ((s (j + 1) - s j) / (2 * R)) := by
     rw [configurationPerimeter_def]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have hn := StrictConvexBilliardTable.norm_circle_sub (hR := hR) (s j) (s (j + 1))
-    rw [StrictConvexBilliardTable.circle_apply, StrictConvexBilliardTable.circle_apply] at hn
-    rw [chordLength_def, circle_apply, circle_apply, hn,
-      abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (hmem j).1 (hmem j).2)]
+    exact Finset.sum_congr rfl fun j _ => ConvexTableChordLength.chordLength_circle R (hs₂ j)
   have hjensen := strictConcaveOn_sin_Icc.concaveOn.le_map_sum (t := Finset.range q)
     (w := fun _ => (q : ℝ)⁻¹) (p := fun j : ℕ => (s (j + 1) - s j) / (2 * R))
     (fun _ _ => by positivity) (by simp [hq'.ne']) (fun j _ => hmem j)
@@ -153,24 +150,18 @@ theorem configurationPerimeter_circle_equalGapConfiguration (hp : 0 < p) (hpq : 
       2 * R * q * Real.sin (Real.pi * p / q) := by
   have hR : 0 < R := Real.pos_of_fact_two_pi_mul_pos
   have hq : (0 : ℝ) < q := by exact_mod_cast hp.trans hpq
-  have hpq' : (p : ℝ) < q := by exact_mod_cast hpq
   have hterm (j : ℕ) : (circle R).chordLength (equalGapConfiguration (2 * Real.pi * R) p q c j)
       (equalGapConfiguration (2 * Real.pi * R) p q c (j + 1)) =
         2 * R * Real.sin (Real.pi * p / q) := by
-    have hn := StrictConvexBilliardTable.norm_circle_sub (hR := hR)
-      (equalGapConfiguration (2 * Real.pi * R) p q c j)
-      (equalGapConfiguration (2 * Real.pi * R) p q c (j + 1))
-    rw [StrictConvexBilliardTable.circle_apply, StrictConvexBilliardTable.circle_apply] at hn
     have hg : (equalGapConfiguration (2 * Real.pi * R) p q c (j + 1) -
         equalGapConfiguration (2 * Real.pi * R) p q c j) / (2 * R) = Real.pi * p / q := by
       simp only [equalGapConfiguration_apply]
       push_cast
       field_simp
       ring
-    rw [chordLength_def, circle_apply, circle_apply, hn, hg, abs_of_nonneg]
-    apply Real.sin_nonneg_of_nonneg_of_le_pi (by positivity)
-    rw [div_le_iff₀ hq]
-    exact mul_le_mul_of_nonneg_left hpq'.le Real.pi_pos.le
+    have hD := (mem_birkhoffConfigurations.1
+      (equalGapConfiguration_mem (Fact.out : 0 < 2 * Real.pi * R) hp hpq c)).2 j
+    rw [ConvexTableChordLength.chordLength_circle R (Ioo_subset_Icc_self hD), hg]
   rw [configurationPerimeter_def, Finset.sum_congr rfl fun j _ => hterm j, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
   ring

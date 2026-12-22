@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration.Basic
+public import TauCeti.Dynamics.Billiard.Configuration.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homotopy.Equiv
@@ -26,9 +26,12 @@ file proves:
   (`TauCeti.ConfigurationQuotient.nonempty_homotopyEquiv_circle`).
 
 The tool is the mean `(s 0 + ⋯ + s (q - 1)) / q` of a configuration (`TauCeti.configurationMean`):
-`σ` adds `p ℓ / q` to it and `d` adds `ℓ`, so a generator of `Γ` adds `ℓ / q`. The deformation of
-`D_{p,q}/Γ` onto a circle moves each configuration in a straight line to the one with equal gaps and
-the same mean.
+`σ` adds `p ℓ / q` to it and `d` adds `ℓ`, so a generator of `Γ` adds `ℓ / q`. It therefore descends
+to a map from `D_{p,q}/Γ` to the circle of length `ℓ / q` (`TauCeti.ConfigurationQuotient.mean`),
+with a section sending `c` to the class of the configuration with equal gaps and mean `c`
+(`TauCeti.ConfigurationQuotient.ofMean`, `TauCeti.ConfigurationQuotient.mean_comp_ofMean`). The
+deformation of `D_{p,q}/Γ` onto a circle moves each configuration in a straight line to the one with
+equal gaps and the same mean.
 
 ## References
 
@@ -356,7 +359,7 @@ theorem ConfigurationQuotient.isOpenQuotientMap_mk :
 namespace ConfigurationQuotient
 
 /-- The mean of a class of configurations, in the circle of length `ℓ / q`. -/
-private def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) where
+def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) where
   toFun := Quotient.lift (fun s => ((configurationMean q s : ℝ) : AddCircle (ℓ / q)))
     fun s s' h => by
       obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 (Quotient.sound h)
@@ -368,7 +371,7 @@ private def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ 
       (continuous_configurationMean.comp continuous_subtypeVal))
 
 /-- The mean of the class of a configuration is its mean modulo `ℓ / q`. -/
-private theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
+theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
     mean hq (mk s) = (configurationMean q s : AddCircle (ℓ / q)) :=
   (rfl)
 
@@ -376,10 +379,6 @@ private theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
 private def equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
     birkhoffConfigurations ℓ p q :=
   ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩
-
-private theorem coe_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
-    (equalGap hℓ hp hpq c : ℤ → ℝ) = meanConfiguration ℓ p q c :=
-  (rfl)
 
 private theorem periodic_mk_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Function.Periodic (fun c => mk (equalGap hℓ hp hpq c)) (ℓ / q) := by
@@ -390,16 +389,29 @@ private theorem periodic_mk_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     one_mul]
 
 /-- The class of the configurations with equal gaps and a given mean modulo `ℓ / q`. -/
-private def ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) :
+def ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) :
     C(AddCircle (ℓ / q), ConfigurationQuotient ℓ p q) where
   toFun := (periodic_mk_equalGap hℓ hp hpq hc).lift
   continuous_toFun := QuotientAddGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
     ((continuous_congr fun c => ((periodic_mk_equalGap hℓ hp hpq hc).lift_coe c).symm).1
       (isOpenQuotientMap_mk.continuous.comp (continuous_meanConfiguration.subtype_mk _)))
 
-private theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) (c : ℝ) :
-    ofMean hℓ hp hpq hc (c : AddCircle (ℓ / q)) = mk (equalGap hℓ hp hpq c) :=
+/-- The image of `c` modulo `ℓ / q` is the class of the configuration with equal gaps and
+mean `c`. -/
+theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) (c : ℝ) :
+    ofMean hℓ hp hpq hc (c : AddCircle (ℓ / q)) =
+      mk ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩ :=
   (periodic_mk_equalGap hℓ hp hpq hc).lift_coe c
+
+/-- `ofMean` is a section of `mean`: the configurations with equal gaps and mean `c` have mean
+`c`. -/
+theorem mean_comp_ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) :
+    (mean (hp.trans hpq)).comp (ofMean hℓ hp hpq hc) = .id _ := by
+  ext x
+  induction x using QuotientAddGroup.induction_on with
+  | H c =>
+    rw [ContinuousMap.comp_apply, ofMean_coe, mean_mk,
+      configurationMean_meanConfiguration (hp.trans hpq) c, ContinuousMap.id_apply]
 
 /-- The point at time `t` of the segment from a configuration to the one with equal gaps and the
 same mean. -/
@@ -458,7 +470,7 @@ private theorem ofMean_comp_mean_homotopic_id (hℓ : 0 < ℓ) (hp : 0 < p) (hpq
   · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
     rw [ContinuousMap.comp_apply, mean_mk, ofMean_coe]
     refine congrArg mk (Subtype.ext ?_)
-    rw [coe_straighten, coe_equalGap, Set.Icc.coe_one, AffineMap.lineMap_apply_one]
+    rw [coe_straighten, Set.Icc.coe_one, AffineMap.lineMap_apply_one]
 
 /-- **`D_{p,q}/Γ` is homotopy equivalent to a circle**, for `0 < p < q` coprime. -/
 theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
@@ -469,12 +481,7 @@ theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q
     ofMean hℓ hp hpq hc,
     ofMean_comp_mean_homotopic_id hℓ hp hpq hc, ?_⟩
     (AddCircle.homeomorphCircle hℓq).toHomotopyEquiv⟩
-  convert ContinuousMap.Homotopic.refl _
-  ext x
-  induction x using QuotientAddGroup.induction_on with
-  | H c =>
-    rw [ContinuousMap.comp_apply, ofMean_coe, mean_mk, coe_equalGap,
-      configurationMean_meanConfiguration hq c, ContinuousMap.id_apply]
+  rw [mean_comp_ofMean]
 
 end ConfigurationQuotient
 

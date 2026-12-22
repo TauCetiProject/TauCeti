@@ -6,18 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
-public import TauCeti.Dynamics.Billiard.ConvexTable.Perimeter
+public import TauCeti.Dynamics.Billiard.Configuration.Basic
+public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
 
 /-!
 # Periodic configurations and periodic billiard orbits
 
-Let `γ` be a convex table of perimeter `ℓ` with billiard lift `F`
-(`TauCeti.ConvexTable.billiardLift`) and billiard map on the phase cylinder
-(`TauCeti.ConvexTable.billiardMap`). A sequence of parameters `s` gives the states
-`x_j = (s_j, δ_j)`, where `δ_j ∈ (0, π)` is the angle from the tangent at `γ(s_j)` to the chord from
-`γ(s_j)` to `γ(s_{j+1})` (`TauCeti.ConvexTable.chordAngle`,
-`TauCeti.ConvexTable.configurationState`). For a periodic configuration of type `(p, q)`
-(`TauCeti.ConvexTable.IsPeriodicConfiguration`):
+Let `γ` be a convex table of perimeter `ℓ` with unit tangent `τ`. A *periodic configuration* of
+type `(p, q)` (`TauCeti.ConvexTable.IsPeriodicConfiguration`) is a configuration `s ∈ D_{p,q}`
+(`TauCeti.birkhoffConfigurations`) satisfying the reflection law `⟨u_{j-1}, τ(s_j)⟩ = ⟨u_j, τ(s_j)⟩`
+at every vertex, where `u_j` is the unit vector along the chord from `γ(s_j)` to `γ(s_{j+1})`
+(`TauCeti.ConvexTable.isPeriodicConfiguration_iff`). Shifts of the index and translations by
+multiples of `ℓ` preserve periodic configurations
+(`TauCeti.ConvexTable.IsPeriodicConfiguration.configurationShift`).
+
+Let `F` be the billiard lift of `γ` (`TauCeti.ConvexTable.billiardLift`), which descends to the
+billiard map on the phase cylinder (`TauCeti.ConvexTable.billiardMap`). A sequence of parameters
+`s` gives the states `x_j = (s_j, δ_j)`, where `δ_j ∈ (0, π)` is the angle from the tangent at
+`γ(s_j)` to the chord from `γ(s_j)` to `γ(s_{j+1})` (`TauCeti.ConvexTable.chordAngle`,
+`TauCeti.ConvexTable.configurationState`). For a periodic configuration of type `(p, q)`:
 
 * `F(x_j) = x_{j+1}`
   (`TauCeti.ConvexTable.IsPeriodicConfiguration.billiardLift_configurationState`) and
@@ -49,6 +56,85 @@ namespace ConvexTable
 attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s s' : ℤ → ℝ}
+
+/-! ### Periodic configurations -/
+
+/-- A **periodic configuration** of type `(p, q)` of a convex table: for `q ≥ 1`, a sequence of
+parameters `s : ℤ → ℝ` with `s (j + q) = s j + p ℓ` and `s j < s (j + 1) < s j + ℓ` (which force
+`0 < p < q`), satisfying the reflection law at every vertex: the unit chords `u (j - 1)` and `u j`,
+where `u j` points from `γ (s j)` to `γ (s (j + 1))`, have equal components along the tangent
+`γ' (s j)`. -/
+def IsPeriodicConfiguration (p q : ℕ) (s : ℤ → ℝ) : Prop :=
+  let u : ℤ → ℂ := fun j => ‖T (s (j + 1)) - T (s j)‖⁻¹ • (T (s (j + 1)) - T (s j))
+  0 < q ∧ (∀ j : ℤ, s (j + q) = s j + p * ℓ) ∧
+    (∀ j : ℤ, s j < s (j + 1) ∧ s (j + 1) < s j + ℓ) ∧
+    ∀ j : ℤ, ⟪u (j - 1), deriv T (s j)⟫ = ⟪u j, deriv T (s j)⟫
+
+variable {T}
+
+/-- A periodic configuration of type `(p, q)` is a point of `D_{p,q}` at which the reflection law
+holds at every vertex. -/
+theorem isPeriodicConfiguration_iff :
+    T.IsPeriodicConfiguration p q s ↔ 0 < q ∧ s ∈ birkhoffConfigurations ℓ p q ∧
+      ∀ j : ℤ, ⟪deriv T (s j), T.chordDir (s (j - 1)) (s j)⟫ =
+        ⟪deriv T (s j), T.chordDir (s j) (s (j + 1))⟫ := by
+  simp only [IsPeriodicConfiguration, mem_birkhoffConfigurations, mem_quasiPeriodicSequences,
+    chordDir_eq_inv_norm_smul, sub_add_cancel, real_inner_comm (deriv T _), mem_Ioo, and_assoc]
+
+namespace IsPeriodicConfiguration
+
+variable (h : T.IsPeriodicConfiguration p q s)
+include h
+
+theorem pos : 0 < q := h.1
+
+theorem mem_birkhoffConfigurations : s ∈ birkhoffConfigurations ℓ p q :=
+  (isPeriodicConfiguration_iff.1 h).2.1
+
+/-- A periodic configuration satisfies `s (j + q) = s j + p ℓ`. -/
+theorem mem_quasiPeriodicSequences : s ∈ quasiPeriodicSequences ℓ p q :=
+  (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).1
+
+/-- The vertices of a periodic configuration advance by `p ℓ` after `q` steps. -/
+theorem apply_add_natCast (j : ℤ) : s (j + q) = s j + p * ℓ :=
+  TauCeti.mem_quasiPeriodicSequences.1 h.mem_quasiPeriodicSequences j
+
+/-- Consecutive vertices of a periodic configuration are the ends of a nondegenerate chord. -/
+theorem apply_add_one_mem_Ioo (j : ℤ) : s (j + 1) ∈ Ioo (s j) (s j + ℓ) :=
+  (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).2 j
+
+/-- The reflection law of a periodic configuration at its `j`-th vertex. -/
+theorem inner_deriv_chordDir_eq (j : ℤ) : ⟪deriv T (s j), T.chordDir (s (j - 1)) (s j)⟫ =
+    ⟪deriv T (s j), T.chordDir (s j) (s (j + 1))⟫ :=
+  (isPeriodicConfiguration_iff.1 h).2.2 j
+
+/-- The type of a periodic configuration satisfies `0 < p < q`. -/
+theorem pos_and_lt : 0 < p ∧ p < q :=
+  pos_and_lt_of_mem_birkhoffConfigurations h.pos h.mem_birkhoffConfigurations
+
+/-- **Shifts and translations of a periodic configuration** are periodic configurations of the same
+type. -/
+theorem configurationShift (m n : ℤ) :
+    T.IsPeriodicConfiguration p q (configurationShift ℓ m n s) := by
+  refine isPeriodicConfiguration_iff.2 ⟨h.pos,
+    configurationShift_mem_birkhoffConfigurations m n h.mem_birkhoffConfigurations, fun j => ?_⟩
+  have := h.inner_deriv_chordDir_eq (j + m)
+  simp only [configurationShift_apply, chordDir_add_int_mul, T.periodic_deriv.int_mul n _]
+  rwa [sub_add_eq_add_sub, add_right_comm j 1 m]
+
+/-- A periodic configuration of type `(p, q)` traversed `d` times is one of type `(d p, d q)`. -/
+theorem mul {d : ℕ} (hd : 0 < d) : T.IsPeriodicConfiguration (d * p) (d * q) s := by
+  refine isPeriodicConfiguration_iff.2 ⟨Nat.mul_pos hd h.pos,
+    TauCeti.mem_birkhoffConfigurations.2 ⟨TauCeti.mem_quasiPeriodicSequences.2 fun j => ?_,
+      h.apply_add_one_mem_Ioo⟩, h.inner_deriv_chordDir_eq⟩
+  have := apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences j d
+  push_cast at this ⊢
+  rw [this]
+  ring
+
+end IsPeriodicConfiguration
+
+variable (T)
 
 /-! ### The states of a configuration -/
 
