@@ -41,6 +41,7 @@ permutations of products and powers of automorphisms is recorded.
 
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
+* `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
@@ -97,6 +98,12 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- Inverting an equivalence of root pairings twice gives it back. -/
+@[simp]
+theorem symm_symm (e : P.Equiv Q) :
+    RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
+  ext x <;> simp [LinearEquiv.symm_apply_eq]
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/

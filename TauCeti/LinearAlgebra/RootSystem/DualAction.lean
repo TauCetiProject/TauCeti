@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import Mathlib.FieldTheory.KrullTopology
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!
 # The dual Galois action on a based root datum
@@ -32,15 +29,15 @@ action is built.
   groups of the based root data `(P, b)` and `(P.flip, b.flip)`.
 * The dual action has the same kernel as `μ`. In particular it is trivial if and only if `μ` is,
   its image is finite if and only if that of `μ` is, and it factors through a quotient of `Γ` as
-  soon as `μ` does. For `Γ` the Galois group of an extension `L/K` and `μ` factoring through
-  `Gal(E/K)` for a finite normal subextension `E`, the splitting field, the dual action factors
-  through `Gal(E/K)` too, has finite image and has open kernel.
+  soon as `μ` does; if `μ` factors through a finite group, such as the Galois group of a finite
+  splitting field, the dual action has finite image. Openness of the kernel for Galois groups is in
+  `TauCeti.LinearAlgebra.RootSystem.DualAction.Galois`.
 * Dualizing is functorial: it is compatible with restriction along homomorphisms `Γ' →* Γ` and with
-  transport along equivalences of root pairings, and dualizing twice gives back `μ`.
+  transport along equivalences of root pairings (`RootPairing.Equiv.autFlip_autCongr`), and
+  dualizing twice gives back `μ`.
 
 All statements hold for root pairings over an arbitrary commutative ring and an arbitrary group
-`Γ`, except those about splitting fields; those not about the kernel or the image only need `Γ` to
-be a monoid.
+`Γ`; those not about the kernel or the image only need `Γ` to be a monoid.
 
 ## Main definitions
 
@@ -56,12 +53,11 @@ be a monoid.
 * `RootPairing.dualGaloisAction_preserves_dualBase`: the dual of a base-preserving action preserves
   the dual base.
 * `RootPairing.dualGaloisAction_finite`: the dual of an action with finite image has finite image.
+* `RootPairing.finite_range_dualGaloisAction_of_eq_comp`: the dual of an action factoring through a
+  finite group has finite image.
 * `RootPairing.dualGaloisAction_eq_one_iff`: the dual action is trivial exactly when the action is.
 * `RootPairing.dualGaloisAction_autCongr`: the dual of a transported action is the transported dual
   action.
-* `RootPairing.finite_range_dualGaloisAction_of_splittingField` and
-  `RootPairing.isOpen_ker_dualGaloisAction_of_splittingField`: finiteness of the image and openness
-  of the kernel for an action factoring through a finite normal splitting field.
 
 ## References
 
@@ -121,18 +117,14 @@ theorem coe_basedAutFlip_symm_apply (g : b.flip.basedAut) :
     (b.basedAutFlip.symm g : P.Aut) = (Equiv.autFlip P).symm g := by
   rw [MulEquiv.eq_symm_apply, ← coe_basedAutFlip_apply, MulEquiv.apply_symm_apply]
 
-end Base
+/-- The based automorphism of the dual corresponding to `f` acts on the coweight space `N` by the
+inverse of the coweight action of `f`. -/
+@[simp]
+theorem basedAutFlip_smul (f : b.basedAut) (y : N) :
+    b.basedAutFlip f • y = (f : P.Aut).coweightEquiv.symm y :=
+  Equiv.autFlip_smul_coweight (f : P.Aut) y
 
-/-- **`RootPairing.Equiv.autFlip` is natural in the root pairing**: for an equivalence `e : P ≃ Q`,
-it carries conjugation by `e` to conjugation by the inverse `P.flip ≃ Q.flip` of `e.flip`. -/
-theorem Equiv.autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
-    Equiv.autFlip Q (e.autCongr f) =
-      (Equiv.symm Q.flip P.flip e.flip).autCongr (Equiv.autFlip P f) := by
-  have h (g : Q.flip.Equiv P.flip) : Equiv.symm P.flip Q.flip (Equiv.symm Q.flip P.flip g) = g := by
-    rw [← id_comp _ _ (Equiv.symm P.flip Q.flip _), ← symm_comp_self g, ← comp_assoc,
-      symm_comp_self, comp_id]
-  rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
-    flip_comp, flip_symm, comp_assoc, h]
+end Base
 
 /-! ### The dual action -/
 
@@ -167,6 +159,23 @@ theorem weightEquiv_dualGaloisAction (σ : Γ) :
 theorem coweightEquiv_dualGaloisAction (σ : Γ) :
     (dualGaloisAction μ σ).coweightEquiv = (μ σ).weightEquiv.symm := by
   rw [dualGaloisAction_apply, Equiv.coweightEquiv_autFlip]
+
+/-- Under the dual action, `σ` acts on root indices as under the action. -/
+@[simp]
+theorem dualGaloisAction_smul_index (σ : Γ) (i : ι) : dualGaloisAction μ σ • i = μ σ • i :=
+  Equiv.autFlip_smul_index (μ σ) i
+
+/-- Under the dual action, `σ` acts on the coweight space by the inverse of its coweight action. -/
+@[simp]
+theorem dualGaloisAction_smul_coweight (σ : Γ) (y : N) :
+    dualGaloisAction μ σ • y = (μ σ).coweightEquiv.symm y :=
+  Equiv.autFlip_smul_coweight (μ σ) y
+
+open Pointwise in
+/-- Under the dual action, `σ` acts on sets of root indices as under the action. -/
+@[simp]
+theorem dualGaloisAction_smul_set (σ : Γ) (s : Set ι) : dualGaloisAction μ σ • s = μ σ • s :=
+  Equiv.autFlip_smul_set (μ σ) s
 
 /-- **The dual action is contragredient to the action**: `⟨σ x, σ y⟩ = ⟨x, y⟩` for a weight `x` and
 a coweight `y`. -/
@@ -203,13 +212,18 @@ theorem flip_map_dualGaloisAction {b : P.Base} (h : ∀ σ, μ σ ∈ b.basedAut
     b.flip.map (dualGaloisAction μ σ) = b.flip :=
   Base.map_eq_of_mem_basedAut (dualGaloisAction_preserves_dualBase h σ)
 
-/-- The dual of the trivial action, the Galois action for a split group or an inner form of one, is
-trivial. -/
+/-- The dual of the trivial action is trivial. -/
 @[simp]
 theorem dualGaloisAction_one : dualGaloisAction (1 : Γ →* P.Aut) = 1 :=
   MonoidHom.comp_one _
 
 variable (μ)
+
+/-- The dual action is trivial exactly when the action is. -/
+@[simp]
+theorem dualGaloisAction_eq_one_iff : dualGaloisAction μ = 1 ↔ μ = 1 := by
+  simp only [MonoidHom.ext_iff, dualGaloisAction_apply, one_apply,
+    MulEquiv.map_eq_one_iff]
 
 /-! ### The kernel and the image -/
 
@@ -237,10 +251,12 @@ theorem finite_range_dualGaloisAction_iff :
 theorem dualGaloisAction_finite [Finite μ.range] : Finite (dualGaloisAction μ).range :=
   (finite_range_dualGaloisAction_iff μ).mpr ‹_›
 
-/-- The dual action is trivial exactly when the action is. -/
-@[simp]
-theorem dualGaloisAction_eq_one_iff : dualGaloisAction μ = 1 ↔ μ = 1 := by
-  rw [← MonoidHom.ker_eq_top_iff, ker_dualGaloisAction, MonoidHom.ker_eq_top_iff]
+variable {μ} in
+/-- The dual of an action which factors through a finite group, such as the Galois group of a
+finite splitting field, has finite image. -/
+theorem finite_range_dualGaloisAction_of_eq_comp {H : Type*} [Group H] [Finite H] {f : Γ →* H}
+    {ν : H →* P.Aut} (h : μ = ν.comp f) : Finite (dualGaloisAction μ).range :=
+  (finite_range_dualGaloisAction_iff μ).mpr (h ▸ MonoidHom.finite_range_comp f ν)
 
 end Group
 
@@ -248,6 +264,7 @@ end Group
 
 /-- Dualizing commutes with restricting an action along a group homomorphism. In particular the
 dual of an action which factors through a quotient of `Γ` factors through the same quotient. -/
+@[simp]
 theorem dualGaloisAction_comp (f : Γ' →* Γ) :
     dualGaloisAction (μ.comp f) = (dualGaloisAction μ).comp f :=
   (rfl)
@@ -259,39 +276,5 @@ theorem dualGaloisAction_autCongr (e : P.Equiv Q) :
     dualGaloisAction (e.autCongr.toMonoidHom.comp μ) =
       (Equiv.symm Q.flip P.flip e.flip).autCongr.toMonoidHom.comp (dualGaloisAction μ) :=
   MonoidHom.ext fun σ ↦ Equiv.autFlip_autCongr e (μ σ)
-
-/-! ### Actions with a finite splitting field -/
-
-section SplittingField
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] (E : IntermediateField K L)
-  [Normal K E] (ν : Gal(E/K) →* P.Aut)
-
-/-- The dual of a Galois action which factors through `Gal(E/K)`, for a splitting field `E`,
-factors through `Gal(E/K)` by the dual action. -/
-theorem dualGaloisAction_comp_restrictNormalHom :
-    dualGaloisAction (ν.comp (AlgEquiv.restrictNormalHom (K₁ := L) E)) =
-      (dualGaloisAction ν).comp (AlgEquiv.restrictNormalHom E) :=
-  dualGaloisAction_comp ν _
-
-variable [FiniteDimensional K E] {E ν} {μ : Gal(L/K) →* P.Aut}
-
-/-- The dual of a Galois action with a finite splitting field `E` has finite image. -/
-theorem finite_range_dualGaloisAction_of_splittingField
-    (h : μ = ν.comp (AlgEquiv.restrictNormalHom E)) : Finite (dualGaloisAction μ).range := by
-  rw [h, dualGaloisAction_comp]
-  exact Finite.Set.subset (Set.range (dualGaloisAction ν))
-    (Set.range_comp_subset_range (AlgEquiv.restrictNormalHom E) (dualGaloisAction ν))
-
-/-- The dual of a Galois action with a finite splitting field `E` has open kernel. -/
-theorem isOpen_ker_dualGaloisAction_of_splittingField
-    (h : μ = ν.comp (AlgEquiv.restrictNormalHom E)) :
-    IsOpen ((dualGaloisAction μ).ker : Set Gal(L/K)) := by
-  refine Subgroup.isOpen_mono (H₁ := E.fixingSubgroup) ?_ E.fixingSubgroup_isOpen
-  rw [ker_dualGaloisAction, h, ← IntermediateField.restrictNormalHom_ker]
-  intro σ hσ
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hσ, map_one]
-
-end SplittingField
 
 end RootPairing

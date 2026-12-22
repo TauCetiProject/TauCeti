@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
-public import TauCeti.LinearAlgebra.RootSystem.Flip
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.SelfDual
 
 /-!
 # `GL_n` is self-dual
 
 The root datum of `GL_n` for its diagonal torus has characters `ℤ^n` and cocharacters `ℤ^n`, paired
-by the dot product, and its roots and coroots are the same vectors `e_i - e_j`. It is therefore
-isomorphic to its dual, by an isomorphism which is the identity on root indices and on the
-coordinates of `ℤ^n`, and which carries the standard base to its dual base. This is the statement on
-root data that `GL_n` is its own Langlands dual group.
+by the dot product, and its roots and coroots are the same vectors `e_i - e_j`. It is the coordinate
+root datum `TauCeti.SplitTorus.coordinateRootDatum` of `Fin n`
+(`TauCeti.GeneralLinear.diagonalRootDatum_eq_coordinateRootDatum`), so it is isomorphic to its dual
+by `TauCeti.SplitTorus.coordinateRootDatumEquivFlip`, an isomorphism which is the identity on root
+indices and on the coordinates of `ℤ^n`, and which carries the standard base to its dual base. This
+is the statement on based root data that `GL_n` is its own Langlands dual group.
 
 The same root datum shows that the inversion in `RootPairing.Equiv.autFlip` cannot be omitted: for
 `3 ≤ n`, flipping automorphisms, which acts on cocharacters by the transpose, is not multiplicative,
@@ -37,47 +39,31 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
-/-- **`GL_n` is self-dual**: the diagonal root datum of `GL_n` is isomorphic to its dual by the map
-which is the identity on root indices and on coordinates. -/
+/-- **`GL_n` is self-dual**: the diagonal root datum of `GL_n` is isomorphic to its dual by
+`TauCeti.SplitTorus.coordinateRootDatumEquivFlip`, the map which is the identity on root indices
+and on coordinates, transported along
+`TauCeti.GeneralLinear.diagonalRootDatum_eq_coordinateRootDatum`. -/
 noncomputable def diagonalRootDatumEquivFlip (n : ℕ) :
-    (diagonalRootDatum.{u} n).Equiv (diagonalRootDatum.{u} n).flip where
-  weightMap := (Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n))).toLinearMap
-  coweightMap := (Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n))).toLinearMap
-  indexEquiv := Equiv.refl _
-  weight_coweight_transpose := by
-    refine LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_
-    simp [SplitTorus.dotPairing_apply, Finsupp.sum_fintype, mul_comm]
-  root_weightMap := by
-    funext p
-    ext a
-    simp [Finsupp.linearEquivFunOnFinite_apply]
-  coroot_coweightMap := by
-    funext p
-    ext a
-    simp [Finsupp.linearEquivFunOnFinite_apply]
-  bijective_weightMap := (Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n))).bijective
-  bijective_coweightMap := (Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n))).bijective
+    (diagonalRootDatum.{u} n).Equiv (diagonalRootDatum.{u} n).flip :=
+  (diagonalRootDatum_eq_coordinateRootDatum n).symm ▸
+    SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n))
 
 /-- The self-duality of `GL_n` is the identity on root indices. -/
 @[simp]
 theorem indexEquiv_diagonalRootDatumEquivFlip (n : ℕ) :
-    (diagonalRootDatumEquivFlip.{u} n).indexEquiv = Equiv.refl _ :=
-  (rfl)
+    (diagonalRootDatumEquivFlip.{u} n).indexEquiv = Equiv.refl _ := by
+  -- Transport along any equality with the coordinate root datum keeps the index permutation.
+  have key
+      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
+      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
+      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
+        D.Equiv D.flip).indexEquiv = Equiv.refl _ := by
+    subst h
+    exact SplitTorus.indexEquiv_coordinateRootDatumEquivFlip
+  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
 
-/-- The self-duality of `GL_n` is the identity on the coordinates of characters. -/
-@[simp]
-theorem diagonalRootDatumEquivFlip_weightMap_apply {n : ℕ} (x : ULift.{u} (Fin n) →₀ ℤ) :
-    (diagonalRootDatumEquivFlip.{u} n).weightMap x = ⇑x :=
-  (rfl)
-
-/-- The coweight-space map of the self-duality of `GL_n`, a map between the characters of `GL_n`
-and the cocharacters, is the identity on coordinates. -/
-@[simp]
-theorem diagonalRootDatumEquivFlip_coweightMap_apply {n : ℕ} (x : ULift.{u} (Fin n) →₀ ℤ) :
-    (diagonalRootDatumEquivFlip.{u} n).coweightMap x = ⇑x :=
-  (rfl)
-
-/-- The self-duality of `GL_(n+1)` carries the standard base to its dual base. -/
+/-- **`GL_n` is self-dual as a based root datum**: the self-duality of `GL_(n+1)` carries the
+standard base to its dual base. -/
 @[simp]
 theorem diagonalRootBase_map_diagonalRootDatumEquivFlip (n : ℕ) :
     (diagonalRootBase.{u} n).map (diagonalRootDatumEquivFlip.{u} (n + 1)) =

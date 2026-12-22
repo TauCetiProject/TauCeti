@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Flipping root pairings, their Cartan matrices and their morphisms
@@ -59,6 +60,7 @@ construction of the Langlands dual group with its Galois action.
   of `P` and `P.flip`.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
+* `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
 
 ## References
 
@@ -360,6 +362,13 @@ theorem autFlip_mem_weylGroup_iff {f : P.Aut} :
   have h : (autFlip P).symm (autFlip P f) ∈ P.weylGroup :=
     autFlip_mem_weylGroup (P := P.flip) hf
   simpa only [MulEquiv.symm_apply_apply] using h
+
+/-- **`RootPairing.Equiv.autFlip` is natural in the root pairing**: for an equivalence `e : P ≃ Q`,
+it carries conjugation by `e` to conjugation by the inverse `P.flip ≃ Q.flip` of `e.flip`. -/
+theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
+    autFlip Q (e.autCongr f) = (Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P f) := by
+  rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
+    flip_comp, flip_symm, comp_assoc, symm_symm]
 
 end Equiv
 
