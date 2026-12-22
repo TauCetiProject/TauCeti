@@ -253,31 +253,23 @@ theorem integrable_mul_theta_omega_mul {m : Type*} [Fintype m] [DecidableEq m] {
     (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν) (φ : X) :
     Integrable (fun p : adelicUnitaryGroup E u × adelicUnitaryGroup E s ↦
       w p.1 * F p.1 * (Θ.θ (Θ.ω (p.2, c p.1) φ) * y p.2)) (ν'.prod ν) := by
-  -- The integrand is bounded: `ht_T(c z) ^ A ≤ B ^ A ht_U(z) ^ A`, absorbed by the decay of `w F`.
+  -- The integrand is bounded: the decay of `w F` absorbs `ht_T(c z) ^ A`.
   obtain ⟨C, hC₀, A, hC⟩ := Θ.exists_norm_theta_omega_mul_le hy
-  obtain ⟨B, hB⟩ := hcB
-  obtain ⟨D, hD⟩ := U.hasRapidDecay_iff.1 (hw.mul_hasRapidDecay hF) A
+  obtain ⟨D, hD⟩ := (hw.mul_hasRapidDecay hF).exists_norm_mul_height_comp_pow_le hcB A
   have hmeas : AEStronglyMeasurable (fun p : adelicUnitaryGroup E u × adelicUnitaryGroup E s ↦
       w p.1 * F p.1 * (Θ.θ (Θ.ω (p.2, c p.1) φ) * y p.2)) (ν'.prod ν) :=
     ((hwm.mul hFm).comp_fst).mul
       (((by fun_prop : Continuous fun q : adelicUnitaryGroup E s × adelicUnitaryGroup E t ↦
         Θ.θ (Θ.ω q φ)).measurable.comp (measurable_snd.prodMk (hc.comp measurable_fst))
         ).aestronglyMeasurable.mul hym.comp_snd)
-  refine .of_bound hmeas (C * ‖φ‖ * max B 0 ^ A * max D 0) (.of_forall fun ⟨z, g⟩ ↦ ?_)
-  have hz := (U.height_pos z).le
-  have hcz : T.height (c z) ^ A ≤ max B 0 ^ A * U.height z ^ A := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (T.height_pos _).le
-      ((hB z).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hz)) A
+  refine .of_bound hmeas (C * ‖φ‖ * D) (.of_forall fun ⟨z, g⟩ ↦ ?_)
   calc ‖w z * F z * (Θ.θ (Θ.ω (g, c z) φ) * y g)‖
-      ≤ ‖(w * F) z‖ * (C * ‖φ‖ * (max B 0 ^ A * U.height z ^ A)) := by
+      ≤ ‖(w * F) z‖ * (C * ‖φ‖ * T.height (c z) ^ A) := by
         rw [norm_mul, Pi.mul_apply]
         gcongr
-        exact (hC φ g (c z)).trans (by gcongr)
-    _ = C * ‖φ‖ * max B 0 ^ A * (‖(w * F) z‖ * U.height z ^ A) := by ring
-    _ ≤ C * ‖φ‖ * max B 0 ^ A * max D 0 := by
-        gcongr
-        exact (hD z).trans (le_max_left _ _)
+        exact hC φ g (c z)
+    _ = C * ‖φ‖ * (‖(w * F) z‖ * T.height (c z) ^ A) := by ring
+    _ ≤ C * ‖φ‖ * D := by gcongr; exact hD z
 
 omit [OpensMeasurableSpace (adelicUnitaryGroup E s)] in
 /-- **The weighted seesaw identity.** Suppose that the theta kernels `Θ` for `S`, `T` and `Θ'` for

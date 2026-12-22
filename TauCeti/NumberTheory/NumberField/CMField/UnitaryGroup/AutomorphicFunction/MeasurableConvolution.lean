@@ -94,8 +94,8 @@ theorem integrable_mul_comp_mul_ofInfinite_of_measurable (hk : Integrable k μ)
 map `m : Z → G(s)` and a bounded measurable `F` on `G(s)`, the function
 `(z, x) ↦ k(z) w(x) F(m(x) (z, 1))` is integrable for the product measure. -/
 theorem integrable_prod_mul_comp_mul_ofInfinite_of_measurable
-    [MeasurableMul₂ (adelicUnitaryGroup E s)] [SFinite μ] {Z : Type*} [MeasurableSpace Z]
-    {ν : Measure Z} [SFinite ν] (hk : Integrable k μ) {w : Z → ℂ} (hw : Integrable w ν)
+    [MeasurableMul₂ (adelicUnitaryGroup E s)] {Z : Type*} [MeasurableSpace Z] {ν : Measure Z}
+    (hk : Integrable k μ) {w : Z → ℂ} (hw : Integrable w ν)
     {m : Z → adelicUnitaryGroup E s} (hm : Measurable m) (hF : Measurable F)
     (hC : ∀ g, ‖F g‖ ≤ C) :
     Integrable (fun p : infiniteAdelicUnitaryGroup E s × Z ↦

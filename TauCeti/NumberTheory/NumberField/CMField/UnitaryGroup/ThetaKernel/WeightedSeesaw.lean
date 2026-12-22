@@ -89,7 +89,7 @@ variable [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGr
   {μt : Measure (infiniteAdelicUnitaryGroup E t)} [SFinite μt]
   {α : infiniteAdelicUnitaryGroup E t → ℂ}
 
-omit [OpensMeasurableSpace (adelicUnitaryGroup E s')] in
+omit [OpensMeasurableSpace (adelicUnitaryGroup E s')] [SFinite μt] in
 /-- For an integrable `α` on the real points of `T`, a weight `M` of moderate growth, `f` of rapid
 decay, both almost everywhere strongly measurable, a measurable `m` and a bounded measurable `U` on
 `G(t)`, the function `(r, x) ↦ α(r) M(x) f(x) U(m(x) r)` is integrable. -/
@@ -206,28 +206,23 @@ theorem exists_continuousLinearMap_integral_mul_lift_comp (Θ' : ThetaKernel S' 
       hN hNm hy hym hn hnB hf hfm φ').integral_prod_left
   -- The integrand is at most a multiple of `‖φ'‖`: the decay of `N y` absorbs `ht(n g) ^ A`.
   obtain ⟨C, hC₀, A, hC⟩ := Θ'.exists_norm_lift_le ν' hf
-  obtain ⟨B, hB⟩ := hnB
-  obtain ⟨D, hD⟩ := S.hasRapidDecay_iff.1 (hN.mul_hasRapidDecay hy) A
+  obtain ⟨D, hD⟩ := (hN.mul_hasRapidDecay hy).exists_norm_mul_height_comp_pow_le hnB A
   have hbound (φ' : X') (g : adelicUnitaryGroup E s) :
-      ‖N g * y g * Λ (n g) φ'‖ ≤ C * max B 0 ^ A * D * ‖φ'‖ := by
-    have hng : T'.height (n g) ^ A ≤ max B 0 ^ A * S.height g ^ A := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ (T'.height_pos _).le
-        ((hB g).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (S.height_pos g).le)) A
+      ‖N g * y g * Λ (n g) φ'‖ ≤ C * D * ‖φ'‖ := by
     calc ‖N g * y g * Λ (n g) φ'‖
-        ≤ ‖(N * y) g‖ * (C * ‖φ'‖ * (max B 0 ^ A * S.height g ^ A)) := by
+        ≤ ‖(N * y) g‖ * (C * ‖φ'‖ * T'.height (n g) ^ A) := by
           rw [norm_mul, ← hΛ, Pi.mul_apply]
           gcongr
-          exact (hC φ' (n g)).trans (by gcongr)
-      _ = C * max B 0 ^ A * ‖φ'‖ * (‖(N * y) g‖ * S.height g ^ A) := by ring
-      _ ≤ C * max B 0 ^ A * ‖φ'‖ * D := by gcongr; exact hD g
-      _ = C * max B 0 ^ A * D * ‖φ'‖ := by ring
+          exact hC φ' (n g)
+      _ = C * ‖φ'‖ * (‖(N * y) g‖ * T'.height (n g) ^ A) := by ring
+      _ ≤ C * ‖φ'‖ * D := by gcongr; exact hD g
+      _ = C * D * ‖φ'‖ := by ring
   let L : X' →ₗ[ℂ] ℂ :=
     { toFun φ' := ∫ g, N g * y g * Λ (n g) φ' ∂ν
       map_add' φ₁ φ₂ := by simp only [map_add, mul_add, integral_add (hint φ₁) (hint φ₂)]
       map_smul' c φ' := by
         simp only [map_smul, smul_eq_mul, mul_left_comm _ c, integral_const_mul, RingHom.id_apply] }
-  refine ⟨L.mkContinuous (C * max B 0 ^ A * D * ν.real Set.univ) fun φ' ↦ ?_, fun φ' ↦ ?_⟩
+  refine ⟨L.mkContinuous (C * D * ν.real Set.univ) fun φ' ↦ ?_, fun φ' ↦ ?_⟩
   · exact (norm_integral_le_of_norm_le_const (.of_forall (hbound φ'))).trans_eq (by ring)
   · simp [L, hΛ]
 
