@@ -24,8 +24,9 @@ these wedges.
   accordingly, multiplies the wedge by `(sign σ)ᵐ`
   (`ContinuousMultilinearMap.multilinearWedge_comp_perm`).
 
-For forms of even degree the order of the forms therefore does not matter, and the wedge of `k`
-copies of one form `φ` does not change when `f` is replaced by its symmetrization
+For forms of even degree, permuting the forms together with the arguments of `f` therefore does
+not change the wedge (`ContinuousMultilinearMap.multilinearWedge_comp_perm_of_even`), and the wedge
+of `k` copies of one form `φ` does not change when `f` is replaced by its symmetrization
 (`ContinuousMultilinearMap.symmetrize_multilinearWedge_const`). For `φ` the curvature of a
 connection, a form of degree two, and `f`, `g` the polarizations of invariant polynomials `P` and
 `Q`, the two rules together say that the characteristic form of the product `P Q`, whose
