@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 public import TauCeti.QuantumGroups.OqSL2.PairedAction
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -52,14 +53,13 @@ namespace TauCeti.UqSl2
       (fundamentalRep q hq β x).mulVecLin := by
   classical
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
-  apply (Pi.basisFun ℂ (Fin 2)).ext
-  intro j
-  simp only [pairedAction_apply, Comodule.matrixComodule_coact]
-  rw [Comodule.matrixCoact_apply_basisFun, map_sum]
-  simp only [LinearMap.tensorComponent_tmul, hopfPairing_fundamentalMatrix]
-  rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
-  simpa only [Matrix.col_apply, Pi.basisFun_repr] using
-    (Pi.basisFun ℂ (Fin 2)).sum_repr ((fundamentalRep q hq β x).col j)
+  let := OqSL2.fundamentalComodule q
+  apply (LinearMap.toMatrix (Pi.basisFun ℂ (Fin 2)) (Pi.basisFun ℂ (Fin 2))).injective
+  rw [pairedAction_eq_convolutionAction, Module.Basis.toMatrix_convolutionAction,
+    Comodule.coefficientMatrix_matrixComodule, LinearMap.toMatrix_eq_toMatrix',
+    Matrix.toMatrix'_mulVecLin]
+  ext i j
+  rw [Matrix.map_apply, WithConv.ofConv_toConv, hopfPairing_fundamentalMatrix]
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
 action with the action obtained from the fundamental right comodule by the Hopf pairing. -/
