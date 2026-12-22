@@ -51,6 +51,8 @@ kernel bounds the sum over `(j, l, k)` by `C' ‖a‖₂ ‖b‖₂ = C' ‖u‖
 ## Main declarations
 
 * `TauCeti.HomogeneousBesovSpace.smulL`: the product as a continuous bilinear map.
+  `TauCeti.HomogeneousBesovSpace.toDistr_smulL` and `TauCeti.HomogeneousBesovSpace.inclusion_smulL`:
+  it does not depend on the fine index `q`.
 * `TauCeti.HomogeneousBesovSpace.hasSum_smulL` and `TauCeti.HomogeneousBesovSpace.smulL_eq_iff`: the
   product is the sum of the double series, and is characterised by it.
 * `TauCeti.HomogeneousBesovSpace.tendsto_sum_block_smul_sum_block`: it is the limit of the products
@@ -58,8 +60,8 @@ kernel bounds the sum over `(j, l, k)` by `C' ‖a‖₂ ‖b‖₂ = C' ‖u‖
 * `TauCeti.HomogeneousBesovSpace.toDistr_smulL_of_toDistr_eq`: for factors that are functions in
   `L^{p₁}` and `L^{p₂}` it is the pointwise product.
 * `TauCeti.HomogeneousBesovSpace.exists_hasSum_and_norm_le_of_finrank_eq_four` and
-  `exists_hasSum_and_norm_le_of_finrank_eq_four_of_besov_zero_two_one`, in the same namespace: the
-  two bounds in dimension four, into `\dot B^σ_{2,2}` and into `\dot B^0_{2,1}`.
+  `exists_homogeneousBesovSpace_zero_two_one_hasSum_and_norm_le_of_finrank_eq_four`, in the same
+  namespace: the two bounds in dimension four, into `\dot B^σ_{2,2}` and into `\dot B^0_{2,1}`.
 
 ## References
 
@@ -534,6 +536,21 @@ theorem smulL_eq_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpac
   ⟨fun h ↦ h ▸ hasSum_smulL hs h₁ h₂ h₀ q u v,
     fun h ↦ ext ((hasSum_smulL hs h₁ h₂ h₀ q u v).unique h)⟩
 
+/-- The product does not depend on the fine index: its distribution is the same in
+`\dot B^s_{2,q}` for every `1 ≤ q ≤ ∞`. -/
+theorem toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulL hs h₁ h₂ h₀ q' u v).toDistr :=
+  (hasSum_smulL hs h₁ h₂ h₀ q u v).unique (hasSum_smulL hs h₁ h₂ h₀ q' u v)
+
+/-- The inclusion `\dot B^s_{2,q} ⊆ \dot B^s_{2,q'}`, `q ≤ q'`, maps the product with fine index
+`q` to the product with fine index `q'`. -/
+@[simp]
+theorem inclusion_smulL {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')] (hq : q ≤ q')
+    (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
+    inclusion F φ s 2 hq (smulL hs h₁ h₂ h₀ q u v) = smulL hs h₁ h₂ h₀ q' u v :=
+  ext ((toDistr_inclusion hq _).trans (toDistr_smulL hs h₁ h₂ h₀ q q' u v))
+
 /-- **The product is the limit of the products of the annular Fourier truncations** of `u` and `v`:
 `(∑_{-M < j ≤ M} Pⱼ u) (∑_{-M < l ≤ M} Pₗ v) → u v` in the tempered distributions. -/
 theorem tendsto_sum_block_smul_sum_block (q : ℝ≥0∞) [Fact (1 ≤ q)]
@@ -624,7 +641,7 @@ variable (F) in
 /-- **The bound `‖u v‖_{ℓ¹L²} ≤ C ‖u‖_{\dot H^1} ‖v‖_{\dot H^1}` in dimension four**, where
 `ℓ¹L² = \dot B^0_{2,1}` and `\dot H^1 = \dot B^1_{2,2}`: the double series `∑_{j, l} Pⱼ u · Pₗ v`
 converges to an element `u v` of `\dot B^0_{2,1}`. -/
-theorem exists_hasSum_and_norm_le_of_finrank_eq_four_of_besov_zero_two_one
+theorem exists_homogeneousBesovSpace_zero_two_one_hasSum_and_norm_le_of_finrank_eq_four
     (hE : Module.finrank ℝ E = 4) (φ : ContDiffBump (0 : E)) :
     ∃ C : ℝ, ∀ (u : HomogeneousBesovSpace ℂ φ 1 2 2) (v : HomogeneousBesovSpace F φ 1 2 2),
       ∃ w : HomogeneousBesovSpace F φ 0 2 1, HasSum (fun x : ℤ × ℤ ↦
