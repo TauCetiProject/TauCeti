@@ -96,7 +96,7 @@ theorem exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem {B : ℕ}
     {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
     {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
     (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : adelicUnitaryGroup E s) (A : Submodule E (ι → E)) (δ r R : ℝ), 0 ≤ δ →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : adelicUnitaryGroup E s) (A : Submodule E (ι → E)) (δ r R : ℝ),
       r * R ≤ δ →
       Submodule.span E {y ∈ A | y ∈ (MulOpposite.op x • V).lattice ∧
         (MulOpposite.op x • V).vectorLength y ≤ r} = A →
@@ -114,16 +114,21 @@ theorem exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem {B : ℕ}
     (j := 4 * n ^ 3) (Nat.lt_succ_self _) (by omega) hk hφc hφb
   obtain ⟨c, hc, h_stretch⟩ := exists_one_le_pow_mul_prod_norm (s := s) hφc.isCompact
   refine ⟨C * (c ^ n) ^ (4 * f * n ^ 2), by positivity,
-    fun x A δ r R hδ hrR hA hA' Z hZ ↦ ?_⟩
-  obtain ⟨h_summable, h_le⟩ := h_bound Z x x ((c * δ) ^ f) (by positivity) fun γ hγ hφ ↦ by
+    fun x A δ r R hrR hA hA' Z hZ ↦ ?_⟩
+  -- the bound for `|δ|` is the bound for `δ`, as the exponent is even
+  obtain ⟨h_summable, h_le⟩ := h_bound Z x x ((c * |δ|) ^ f) (by positivity) fun γ hγ hφ ↦ by
     obtain ⟨y, ⟨-, hy, hyr⟩, y', ⟨-, hy', hyR⟩, h_ne⟩ :=
       V.exists_star_dotProduct_gram_mulVec_ne_zero hA hA' (hZ γ hγ)
     have h_len : (MulOpposite.op x • V).vectorLength y * (MulOpposite.op x • V).vectorLength y' ≤
-        δ :=
-      (mul_le_mul hyr hyR (vectorLength_nonneg _ _) ((vectorLength_nonneg _ _).trans hyr)).trans hrR
+        |δ| :=
+      ((mul_le_mul hyr hyR (vectorLength_nonneg _ _) ((vectorLength_nonneg _ _).trans hyr)).trans
+        hrR).trans (le_abs_self δ)
     simpa only [size_def, archMatrixAt_eq_coe_proj_infinitePart] using
-      h_stretch V x γ y y' δ hy hy' h_len (subset_tsupport φ hφ) h_ne
-  exact ⟨h_summable, h_le.trans_eq (by ring)⟩
+      h_stretch V x γ y y' |δ| hy hy' h_len (subset_tsupport φ hφ) h_ne
+  have h_even : Even (4 * f * n ^ 2) := ⟨2 * f * n ^ 2, by ring⟩
+  refine ⟨h_summable, h_le.trans_eq ?_⟩
+  rw [mul_pow (δ ^ n), ← h_even.pow_abs (δ ^ n), abs_pow]
+  ring
 
 end General
 
@@ -163,9 +168,9 @@ theorem exists_tsum_norm_kernelTerm_irreducible_le {E : Type} [Field E] [NumberF
     LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
   by_cases h : κ * W.firstMinimum < 1
   · -- high in a cusp, the points of `Z` move the isotropic subspace
-    obtain ⟨δ, A, r, R, hδ, -, hδ_pow, hA_ne, hA_iso, hrR, hA, hA'⟩ := h_cusp W h
+    obtain ⟨δ, A, r, R, -, -, hδ_pow, hA_ne, hA_iso, hrR, hA, hA'⟩ := h_cusp W h
     rw [h_form] at hA_iso hA'
-    obtain ⟨h_summable, h_le⟩ := h_moves x A δ r R hδ.le hrR.le hA hA' Z fun γ hγ ↦ by
+    obtain ⟨h_summable, h_le⟩ := h_moves x A δ r R hrR.le hA hA' Z fun γ hγ ↦ by
       by_contra! h_keeps
       refine Matrix.not_irreducible_charpoly_of_isotropic V.isUnit_gram.ne_zero hA_ne
         (fun v hv w hw ↦ ?_) h_keeps hγ
