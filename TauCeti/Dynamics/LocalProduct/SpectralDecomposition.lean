@@ -172,13 +172,15 @@ private theorem exists_discreteQuotient_chain (hf : f.HasHyperbolicLocalProductS
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain hf hper
   let S (N : ℕ) (hN : 0 < N) : Setoid X :=
     ⟨ChainReachable f^[N], .refl _, chainReachable_symm hper he (h N hN), .trans⟩
+  -- the relation of `S N hN` is `ChainReachable f^[N]`; all conversions below go through `hS`
+  have hS (N : ℕ) (hN : 0 < N) (x y : X) : S N hN x y ↔ ChainReachable f^[N] x y := Iff.rfl
   -- the number of classes is bounded by the size of an `e`-net
   obtain ⟨t, -, ht⟩ := (isCompact_univ (X := X)).finite_cover_balls he
   have hsurj (N : ℕ) (hN : 0 < N) :
       Surjective fun x : t ↦ (Quotient.mk (S N hN) x : Quotient (S N hN)) := by
     refine Quotient.ind fun y ↦ ?_
     obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 (ht.2 (mem_univ y))
-    exact ⟨⟨x, hx⟩, Quotient.sound (h N hN x y (Metric.mem_ball'.1 hyx))⟩
+    exact ⟨⟨x, hx⟩, Quotient.eq.2 ((hS N hN x y).2 (h N hN x y (Metric.mem_ball'.1 hyx)))⟩
   have := ht.1.to_subtype
   have hfin (N : ℕ) (hN : 0 < N) : Finite (Quotient (S N hN)) := .of_surjective _ (hsurj N hN)
   -- an iterate with the largest number of classes
@@ -190,24 +192,29 @@ private theorem exists_discreteQuotient_chain (hf : f.HasHyperbolicLocalProductS
   refine ⟨N, hN, ⟨S N hN, fun x ↦ ?_⟩, fun x y ↦ ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩,
     fun k hk x y hxy ↦ ?_⟩
   · refine Metric.isOpen_iff.2 fun y hy ↦ ⟨e, he, fun z hz ↦ ?_⟩
+    rw [Set.mem_ofPred, hS N hN] at hy ⊢
     exact hy.trans (h N hN y z (by rwa [dist_comm]))
-  · exact ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.continuous)
+  · rw [hS N hN] at hxy ⊢
+    exact ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.continuous)
       (Function.Commute.iterate_right (.refl _) N) hxy
-  · have hcomm : Function.Commute f.symm f := fun z ↦ by simp
+  · rw [hS N hN] at hxy ⊢
+    have hcomm : Function.Commute f.symm f := fun z ↦ by simp
     have := ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.symm.continuous)
       (hcomm.iterate_right N) hxy
     rwa [f.symm_apply_apply, f.symm_apply_apply] at this
   · -- `f^[N * k]` has at least as many classes as `f^[N]`, hence the same ones
     have hNk : 0 < N * k := Nat.mul_pos hN hk
     let F : Quotient (S (N * k) hNk) → Quotient (S N hN) :=
-      Quotient.map id fun a b hab ↦ ChainReachable.of_iterate hk (by rwa [← iterate_mul])
+      Quotient.map id fun a b hab ↦ (hS N hN a b).2 <|
+        ChainReachable.of_iterate hk (by rw [← iterate_mul]; exact (hS _ hNk a b).1 hab)
     have hFmk (z : X) : F (Quotient.mk _ z) = Quotient.mk _ z := Quotient.map_mk _ _ z
     have hF : Surjective F := Quotient.ind fun x ↦ ⟨Quotient.mk _ x, hFmk x⟩
     have hcard : Nat.card (Quotient (S (N * k) hNk)) ≤ Nat.card (Quotient (S N hN)) :=
       hmax ▸ le_csSup hC ⟨_, hNk, rfl⟩
     have := hfin (N * k) hNk
-    exact Quotient.exact ((hF.bijective_of_nat_card_le hcard).1
-      (by rw [hFmk, hFmk]; exact Quotient.sound hxy))
+    rw [hS N hN] at hxy
+    exact (hS _ hNk x y).1 (Quotient.eq.1 ((hF.bijective_of_nat_card_le hcard).1
+      (by rw [hFmk, hFmk]; exact Quotient.eq.2 ((hS N hN x y).2 hxy))))
 
 /-! ### Mixing -/
 
