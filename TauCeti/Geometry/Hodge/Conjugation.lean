@@ -89,9 +89,10 @@ models.
 * `TauCeti.Hodge.dualLatticeMap` and `TauCeti.Hodge.isBaseChange_dualLatticeMap`: the dual of a
   base change of a finite free lattice, such as its rationalification or complexification, is a
   base change of the dual lattice.
-* `TauCeti.Hodge.latticeConjugation_dual`: for the complex dual, its lattice conjugation is the twisted transpose of the
-  lattice conjugation, and `TauCeti.Hodge.integralMapToComplex_dualMap` says that complexifying
-  the transpose of an integral map gives the transpose of its complexification.
+* `TauCeti.Hodge.latticeConjugation_dual`: for the complex dual, its lattice conjugation is the
+  twisted transpose of the lattice conjugation, and `TauCeti.Hodge.integralMapToComplex_dualMap`
+  says that complexifying the transpose of an integral map gives the transpose of its
+  complexification.
 * `TauCeti.Hodge.homLatticeMap` and `TauCeti.Hodge.isBaseChange_homLatticeMap`: the space of
   complex-linear maps between two complexifications, the source lattice being finite free, is a
   complexification of the space of integral linear maps between the lattices.
