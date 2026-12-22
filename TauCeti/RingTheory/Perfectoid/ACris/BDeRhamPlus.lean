@@ -26,6 +26,8 @@ from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to
 
 * `TauCeti.Perfectoid.ACris.toBDeRhamPlus_comp_algebraMap`: on `A_inf` the map is the canonical
   map `TauCeti.toBDeRhamPlus`.
+* `TauCeti.Perfectoid.ACris.toBDeRhamPlus_algebraMap_periodPDEnvelope`: on the divided-power
+  envelope the map is the canonical map `A_inf[1/p] → B_dR⁺`.
 * `TauCeti.Perfectoid.ACris.fontaineThetaBDeRhamPlus_toBDeRhamPlus`: `θ_dR` restricts to
   `θ_cris` on `A_cris`.
 
@@ -62,16 +64,27 @@ variable (hξ : fontaineTheta R p ξ = 0)
   (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
     [(p : _root_.WittVector p (PreTilt R p)), ξ])
 
+/-- On the divided-power envelope of `ξ` (for instance on `ξ ^ n / n!`), the map
+`A_cris → B_dR⁺` is the canonical map `A_inf[1/p] → B_dR⁺`, applied to the envelope element
+viewed in `A_inf[1/p]`. -/
+@[simp]
+theorem toBDeRhamPlus_algebraMap_periodPDEnvelope
+    (d : periodPDEnvelope p (_root_.WittVector p (PreTilt R p)) ξ) :
+    toBDeRhamPlus hξ hreg (algebraMap _ (ACris p ξ) d) =
+      algebraMap (Localization.Away (p : _root_.WittVector p (PreTilt R p))) (BDeRhamPlus R p)
+        (d : Localization.Away (p : _root_.WittVector p (PreTilt R p))) :=
+  -- Mathlib defines `BDeRhamPlus R p` (a type, not an abbreviation) as the `ker θ[1/p]`-adic
+  -- completion of `A_inf[1/p]`, which is the target of `toAdicCompletion`; `toBDeRhamPlus` only
+  -- reads its values in `BDeRhamPlus R p`, so a rewrite cannot see through it and we use `exact`.
+  periodPDEnvelopeCompletion.toAdicCompletion_algebraMap hreg _ d
+
 /-- On `A_inf`, the map `A_cris → B_dR⁺` is the canonical map `A_inf → B_dR⁺`. -/
 theorem toBDeRhamPlus_comp_algebraMap :
     (toBDeRhamPlus hξ hreg).comp (algebraMap _ (ACris p ξ)) = TauCeti.toBDeRhamPlus R p := by
   refine RingHom.ext fun w ↦ ?_
   rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply _ (periodPDEnvelope p _ ξ),
-    TauCeti.toBDeRhamPlus_apply, ← Subalgebra.coe_algebraMap (periodPDEnvelope p _ ξ)]
-  -- Mathlib defines `BDeRhamPlus R p` (a type, not an abbreviation) as the `ker θ[1/p]`-adic
-  -- completion of `A_inf[1/p]`, which is the target of `toAdicCompletion`; `toBDeRhamPlus` only
-  -- reads its values in `BDeRhamPlus R p`, so a rewrite cannot see through it and we use `exact`.
-  exact periodPDEnvelopeCompletion.toAdicCompletion_algebraMap hreg _ _
+    toBDeRhamPlus_algebraMap_periodPDEnvelope, TauCeti.toBDeRhamPlus_apply,
+    Subalgebra.coe_algebraMap]
 
 @[simp]
 theorem toBDeRhamPlus_algebraMap (w : _root_.WittVector p (PreTilt R p)) :
