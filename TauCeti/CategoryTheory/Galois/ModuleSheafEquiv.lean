@@ -130,7 +130,6 @@ noncomputable def moduleGermHom (S : ContAction FintypeCat.{u} G) :
   map_smul' _ _ := Subtype.ext (funext fun _ ↦ map_smul _ _ _)
 
 /-- `moduleGermHom P S z` sends a point to the germ of `z` there. -/
-@[simp]
 theorem moduleGermHom_apply_coe (S : ContAction FintypeCat.{u} G) (z : P.obj (op S))
     (s : (fiberFunctor G).obj S) :
     (moduleGermHom P S z).val s = (point G).toPresheafFiber S s P z :=
@@ -154,7 +153,6 @@ noncomputable def moduleGermNatTrans : P ⟶ modulePresheaf (stalkRepresentation
     exact (point G).toPresheafFiber_w_apply f.unop s P z
 
 /-- `moduleGermNatTrans P` sends a section to the `G`-map of its germs. -/
-@[simp]
 theorem modulePresheafObjEquiv_moduleGermNatTrans_app (S : ContAction FintypeCat.{u} G)
     (z : P.obj (op S)) :
     modulePresheafObjEquiv (stalkRepresentation P) S ((moduleGermNatTrans P).app (op S) z) =
@@ -363,7 +361,6 @@ theorem moduleSheafEquivUnit_app_hom
   (rfl)
 
 /-- The counit of `moduleSheafEquiv` evaluates germs. -/
-@[simp]
 theorem moduleSheafEquivCounit_app_apply (V : SmoothRep.{u} Λ G)
     (p : moduleStalk (modulePresheaf V.obj.ρ)) :
     ((moduleSheafEquivCounit Λ G).app V).hom.hom p = evalModuleStalk V.obj.ρ p :=

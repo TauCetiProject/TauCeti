@@ -167,7 +167,6 @@ noncomputable def modulePresheafCompForgetIso :
       right_inv _ := rfl }) fun _ ↦ rfl
 
 /-- Under `modulePresheafCompForgetIso`, a section keeps its values. -/
-@[simp]
 theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : ContAction FintypeCat.{u} G)
     (φ : (modulePresheaf ρ).obj (op S)) (s : (fiberFunctor G).obj S) :
     homPresheafObjEquiv ρ.toAction S ((modulePresheafCompForgetIso ρ).hom.app (op S) φ) s =
@@ -189,7 +188,6 @@ def modulePresheafMap (f : ρ.IntertwiningMap ρ') : modulePresheaf ρ ⟶ modul
   naturality _ _ _ := rfl
 
 /-- `modulePresheafMap f` composes `G`-maps with `f`. -/
-@[simp]
 theorem modulePresheafObjEquiv_modulePresheafMap_app (f : ρ.IntertwiningMap ρ')
     (S : ContAction FintypeCat.{u} G) (φ : (modulePresheaf ρ).obj (op S))
     (s : (fiberFunctor G).obj S) :
