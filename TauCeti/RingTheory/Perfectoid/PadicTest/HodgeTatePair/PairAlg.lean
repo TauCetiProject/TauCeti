@@ -297,7 +297,7 @@ theorem pairRingMap_id (P : HodgeTatePair p R) :
     pairRingMap hker hτ (𝟙 P) = RingHom.id P.pairRing := by
   refine RingHom.ext fun x ↦ Subtype.ext (Prod.ext ?_ ?_)
   · rw [pairRingMap_apply_val_fst, id_modHom_apply, map_zero, add_zero, id_testHom,
-      thickeningMap_id]
+      id_def, thickeningMap_id]
     rfl
   · rw [pairRingMap_apply_val_snd, sqZeroMap_id]
     rfl
@@ -421,7 +421,9 @@ def pairAlgToSqZero :
 /-- On elements, `pairAlgToSqZero` is the second projection. -/
 @[simp]
 theorem pairAlgToSqZero_app_apply (P : HodgeTatePair p R) (x : P.pairRing) :
-    ((pairAlgToSqZero hker hτ ρ).app P).hom x = x.val.2 :=
+    CommAlgCat.Hom.hom (B := CommAlgCat.HodgePair.sqZeroExt.obj
+        ((toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj P))
+      ((pairAlgToSqZero hker hτ ρ).app P) x = x.val.2 :=
   (rfl)
 
 end TauCeti.PadicTest.HodgeTatePair

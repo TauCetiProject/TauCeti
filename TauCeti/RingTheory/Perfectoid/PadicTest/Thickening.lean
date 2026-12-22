@@ -139,8 +139,9 @@ theorem thickeningMap_mk (f : c ⟶ d) (x : Localization.Away (p : WittVector p 
   fontaineThickeningMap_mk p 2 _ x
 
 @[simp]
-theorem thickeningMap_id : thickeningMap (𝟙 c) = RingHom.id c.Thickening := by
-  rw [thickeningMap, id_def, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom]
+theorem thickeningMap_id :
+    thickeningMap (c := c) (d := c) (AlgHom.id R c.ProdRing) = RingHom.id c.Thickening := by
+  rw [thickeningMap, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom]
   exact fontaineThickeningMap_id p 2
 
 variable {c} in
@@ -152,8 +153,8 @@ theorem thickeningMap_comp (f : c ⟶ d) (g : d ⟶ e) :
 variable {c} in
 @[simp]
 theorem thickeningMap_comp_apply (f : c ⟶ d) (g : d ⟶ e) (x : c.Thickening) :
-    thickeningMap (f ≫ g) x = thickeningMap g (thickeningMap f x) := by
-  rw [thickeningMap_comp, RingHom.comp_apply]
+    thickeningMap (c := c) (d := e) (AlgHom.comp g f) x = thickeningMap g (thickeningMap f x) := by
+  rw [← comp_def, thickeningMap_comp, RingHom.comp_apply]
 
 variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
@@ -242,10 +243,12 @@ def thickeningFunctor (ρ : k →+* fontaineThickening R p 2) : PadicTest p R �
   map_id c := by
     apply ConcreteCategory.hom_ext
     intro x
+    rw [id_def]
     exact DFunLike.congr_fun (thickeningMap_id c) x
   map_comp f g := by
     apply ConcreteCategory.hom_ext
     intro x
+    rw [comp_def]
     exact thickeningMap_comp_apply f g x
 
 variable {c} in

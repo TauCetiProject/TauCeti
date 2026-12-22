@@ -133,7 +133,9 @@ def pairAlgToGeneric :
 /-- On elements, `pairAlgToGeneric` is `pairRingToGeneric`. -/
 @[simp]
 theorem pairAlgToGeneric_app_apply (P : HodgeTatePair p R) (x : P.pairRing) :
-    ((pairAlgToGeneric hker hτ ρ).app P).hom x = P.pairRingToGeneric x :=
+    CommAlgCat.Hom.hom (B := (genericAlgFunctor
+        ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj ((forgetTest p R).obj P))
+      ((pairAlgToGeneric hker hτ ρ).app P) x = P.pairRingToGeneric x :=
   (rfl)
 
 variable [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u})]
