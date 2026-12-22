@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Cocompact actions
@@ -17,16 +17,15 @@ An action on a topological space is cocompact if the translates of a compact set
 that space. For group actions this implies compactness of the orbit space. The converse
 holds for actions by homeomorphisms on weakly locally compact spaces.
 
-For a subgroup `Γ` of a topological group `G`, compactness of `G ⧸ Γ` can be read on a space on
-which `G` acts transitively with compact stabilizers, and does not change when `Γ` is replaced by a
-commensurable subgroup.
+For a subgroup `Γ` of a topological group `G`, compactness of `G ⧸ Γ` can be read on a space `X` on
+which `G` acts with a proper surjective orbit map, for instance `X = G ⧸ K` with `K` compact.
 
 ## Main results
 
 * `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient`: if an orbit map `G → X` is
   proper and surjective, then `G ⧸ Γ` is compact exactly when `Γ \ X` is.
-* `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
-  together.
+* `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient`: for `K` compact,
+  `G ⧸ Γ` is compact exactly when the double coset space `Γ \ G / K` is.
 
 ## References
 
@@ -36,7 +35,6 @@ commensurable subgroup.
 public section
 
 open Set
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -104,7 +102,7 @@ theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient {G X : Type*} [G
   have hPs : Function.Surjective P := hπ.surjective.forall.2 <| hs.forall.2 fun g ↦
     ⟨(g⁻¹ : G), by simp [hP]⟩
   refine ⟨fun _ ↦ hPs.compactSpace hPc, fun _ ↦ ?_⟩
-  suffices h : IsProperMap P from ⟨by simpa using h.isCompact_preimage isCompact_univ⟩
+  suffices h : IsProperMap P from h.compactSpace
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨hPc, fun C hC ↦ ?_,
     hπ.surjective.forall.2 fun x ↦ ?_⟩
   · have h : π ⁻¹' (P '' C) = (fun g : G ↦ g⁻¹ • x₀) '' ((↑) ⁻¹' C) := by
@@ -112,11 +110,12 @@ theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient {G X : Type*} [G
       constructor
       · rintro ⟨q, hq, hx⟩
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+        rw [hP] at hx
         obtain ⟨γ, hγ, hx⟩ := hπ'.1 hx
         refine ⟨g * γ, ?_, by simp [mul_smul, ← hx]⟩
         rwa [mem_preimage, QuotientGroup.mk_mul_of_mem g hγ]
       · rintro ⟨g, hg, rfl⟩
-        exact ⟨g, hg, rfl⟩
+        exact ⟨g, hg, hP g⟩
     rw [← hπ.isQuotientMap.isClosed_preimage, h]
     exact hp'.isClosedMap _ (hC.preimage QuotientGroup.continuous_mk)
   · have h : P ⁻¹' {π x} = (↑) '' ((fun g : G ↦ g⁻¹ • x₀) ⁻¹' {x}) := by
@@ -124,6 +123,7 @@ theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient {G X : Type*} [G
       constructor
       · intro hq
         obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+        rw [mem_preimage, mem_singleton_iff, hP] at hq
         obtain ⟨γ, hγ, hx⟩ := hπ'.1 hq
         exact ⟨g * γ, by simp [mul_smul, ← hx], QuotientGroup.mk_mul_of_mem g hγ⟩
       · rintro ⟨g, rfl, rfl⟩
@@ -145,56 +145,3 @@ theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient {G : Ty
     (by rw [h]; exact QuotientGroup.mk_surjective) Γ
 
 end TauCeti
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] [TopologicalSpace G] {Γ Λ : Subgroup G}
-
-/-- **Cocompactness and finite index**: if `Γ` has finite index in `Λ`, then `G ⧸ Γ` is compact
-exactly when `G ⧸ Λ` is. -/
-theorem compactSpace_quotient_iff_of_isFiniteRelIndex [SeparatelyContinuousMul G] (h : Γ ≤ Λ)
-    [Γ.IsFiniteRelIndex Λ] : CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
-  have : (Γ.subgroupOf Λ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
-  -- The projection `P : G ⧸ Γ → G ⧸ Λ` is closed, with finite fibres.
-  let P : G ⧸ Γ → G ⧸ Λ := quotientMapOfLE h
-  have hPc : Continuous P := QuotientGroup.continuous_mk.quotient_lift _
-  have hPs : Function.Surjective P := QuotientGroup.mk_surjective.forall.2 fun g ↦ ⟨g, rfl⟩
-  have hrep {g k : G} (hgk : (g : G ⧸ Λ) = k) :
-      ∃ q : Λ ⧸ Γ.subgroupOf Λ, (g : G ⧸ Γ) = (k * (q.out : G) : G) := by
-    let l : Λ := ⟨k⁻¹ * g, QuotientGroup.eq.1 hgk.symm⟩
-    refine ⟨l, (QuotientGroup.eq.2 ?_).symm⟩
-    have hl : ((l : Λ ⧸ Γ.subgroupOf Λ).out)⁻¹ * l ∈ Γ.subgroupOf Λ :=
-      QuotientGroup.eq.1 (Quotient.out_eq' _)
-    simpa [l, mem_subgroupOf, mul_assoc] using hl
-  refine ⟨fun _ ↦ hPs.compactSpace hPc, fun _ ↦ ?_⟩
-  suffices H : IsProperMap P from ⟨by simpa using H.isCompact_preimage isCompact_univ⟩
-  refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨hPc, fun C hC ↦ ?_,
-    QuotientGroup.mk_surjective.forall.2 fun k ↦ Set.Finite.isCompact ?_⟩
-  · have hpre : ((↑) : G → G ⧸ Λ) ⁻¹' (P '' C) =
-        ⋃ q : Λ ⧸ Γ.subgroupOf Λ, (fun g : G ↦ ((g * (q.out : G) : G) : G ⧸ Γ)) ⁻¹' C := by
-      ext k
-      rw [mem_iUnion]
-      constructor
-      · rintro ⟨c, hc, hk⟩
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-        obtain ⟨q, hq⟩ := hrep hk
-        exact ⟨q, by rwa [mem_preimage, ← hq]⟩
-      · rintro ⟨q, hq⟩
-        exact ⟨_, hq, QuotientGroup.mk_mul_of_mem k q.out.property⟩
-    rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isClosed_preimage, hpre]
-    exact isClosed_iUnion_of_finite fun q ↦
-      hC.preimage (QuotientGroup.continuous_mk.comp (continuous_mul_const _))
-  · refine (finite_range fun q : Λ ⧸ Γ.subgroupOf Λ ↦
-      ((k * (q.out : G) : G) : G ⧸ Γ)).subset fun c hc ↦ ?_
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-    exact (hrep hc).imp fun _ ↦ Eq.symm
-
-/-- **Commensurable subgroups are cocompact together.** -/
-theorem Commensurable.compactSpace_quotient_iff [SeparatelyContinuousMul G]
-    (h : Commensurable Γ Λ) : CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Λ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
-  exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
-    (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
-
-end Subgroup

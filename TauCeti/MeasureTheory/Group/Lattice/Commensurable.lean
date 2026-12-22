@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.MeasureTheory.Group.Lattice
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
-public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
+import TauCeti.Topology.Algebra.Group.Cocompact
 
 /-!
 # Commensurable lattices
@@ -17,7 +19,8 @@ Let `G` be a second countable, locally compact Hausdorff group with a right inva
 lattice and `Γ` has finite index in `Λ`, and then the covolume of `Γ` is `[Λ : Γ]` times that of
 `Λ`. So a subgroup of finite index in a lattice is a lattice, every discrete subgroup containing a
 lattice is a lattice, and commensurable subgroups are lattices together. Conjugate subgroups are
-lattices together, with the same covolume. The same statements hold for uniform lattices.
+lattices together, with the same covolume. Commensurable and conjugate subgroups are also uniform
+lattices together.
 
 Discreteness of `Λ` is automatic when `Γ` is discrete of finite index in `Λ`, but not in general:
 `G` itself contains every lattice.
@@ -48,17 +51,6 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [TopologicalSpace G] [IsTopol
 
 namespace Subgroup
 
-omit [MeasurableSpace G] [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G] in
-/-- Passing to the opposite group preserves relative indices. -/
-private theorem relIndex_op_op (Γ Λ : Subgroup G) : Γ.op.relIndex Λ.op = Γ.relIndex Λ := by
-  have hΓ : Γ.op.comap (MulEquiv.inv' G).toMonoidHom = Γ := by ext; simp
-  have hΛ : Λ.map (MulEquiv.inv' G).toMonoidHom = Λ.op := by
-    ext x
-    refine ⟨?_, fun hx ↦ ⟨x.unop⁻¹, inv_mem hx, by simp⟩⟩
-    rintro ⟨l, hl, rfl⟩
-    simpa using hl
-  rw [← hΛ, ← relIndex_comap, hΓ]
-
 /-! ### Subgroups and overgroups of lattices -/
 
 section SecondCountable
@@ -80,8 +72,8 @@ theorem covolume_op_eq_relIndex_mul_covolume_op [μ.IsMulRightInvariant] [Discre
   have := Λ.hasFundamentalDomain_op μ
   have := Λ.countable_op
   have : Γ.op.IsFiniteRelIndex Λ.op :=
-    ⟨by rw [relIndex_op_op]; exact IsFiniteRelIndex.relIndex_ne_zero⟩
-  rw [covolume_eq_index_mul_covolume (op_le_op_iff.2 h), ← relIndex, relIndex_op_op]
+    ⟨by rw [relIndex_op]; exact IsFiniteRelIndex.relIndex_ne_zero⟩
+  rw [covolume_eq_index_mul_covolume (op_le_op_iff.2 h), ← relIndex, relIndex_op]
 
 /-- **Lattices in a discrete subgroup**: for `Γ ≤ Λ` with `Λ` discrete, `Γ` is a lattice in `G`
 exactly when `Λ` is a lattice and `Γ` has finite index in `Λ`. -/
@@ -97,9 +89,9 @@ theorem isLattice_iff_isLattice_and_isFiniteRelIndex [DiscreteTopology Λ] (h : 
   have := Λ.countable_op
   have hpos : covolume Λ.op G μ ≠ 0 := (covolume_pos (NeZero.ne μ)).ne'
   have key := covolume_ne_top_iff_of_le (μ := μ) (op_le_op_iff.2 h) hpos
-  rw [isLattice_iff_discreteTopology_and_covolume_lt_top,
-    isLattice_iff_discreteTopology_and_covolume_lt_top, lt_top_iff_ne_top, key, lt_top_iff_ne_top,
-    finiteIndex_iff, ← relIndex, relIndex_op_op, isFiniteRelIndex_iff_relIndex_ne_zero]
+  have hidx : (Γ.op.subgroupOf Λ.op).FiniteIndex ↔ Γ.IsFiniteRelIndex Λ := by
+    rw [finiteIndex_iff, ← relIndex, relIndex_op, isFiniteRelIndex_iff_relIndex_ne_zero]
+  simp only [isLattice_iff_discreteTopology_and_covolume_lt_top, lt_top_iff_ne_top, key, hidx]
   tauto
 
 /-- **A subgroup of finite index in a lattice is a lattice.** -/
@@ -139,26 +131,14 @@ theorem Commensurable.isUniformLattice_iff (h : Commensurable Γ Λ) :
 
 /-! ### Conjugate lattices -/
 
-omit [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G] [BorelSpace G]
-  [IsTopologicalGroup G] [TopologicalSpace G] [MeasurableSpace G] in
-/-- In the opposite group, the conjugate `g Γ g⁻¹` is the conjugate of `Γ` by `op g⁻¹`. -/
-private theorem op_conjAct_smul (g : G) (Γ : Subgroup G) :
-    (ConjAct.toConjAct g • Γ).op = ConjAct.toConjAct (MulOpposite.op g⁻¹) • Γ.op := by
-  ext x
-  rw [mem_op, mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem, mem_op,
-    ← ConjAct.toConjAct_inv, ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul,
-    ConjAct.toConjAct_smul]
-  simp [mul_assoc]
-
 /-- **Conjugate subgroups have the same covolume**, for a right invariant measure. -/
 @[simp]
 theorem covolume_op_conjAct_smul [μ.IsMulRightInvariant] [DiscreteTopology Γ] (g : G) :
     covolume (ConjAct.toConjAct g • Γ).op G μ = covolume Γ.op G μ := by
   have := Γ.countable_op
-  have := (ConjAct.toConjAct g • Γ).countable_op
-  obtain ⟨s, -, hs⟩ := Γ.exists_isFundamentalDomain_op μ
-  rw [(hs.smul_of_eq_conjAct_pointwise_smul (measurePreserving_smul _ μ).quasiMeasurePreserving
-    (op_conjAct_smul g Γ)).covolume_eq_volume, hs.covolume_eq_volume, measure_smul]
+  have := Γ.hasFundamentalDomain_op μ
+  exact (congrArg (fun S : Subgroup Gᵐᵒᵖ ↦ covolume S G μ) (op_conjAct_smul g Γ)).trans
+    (covolume_conjAct_smul Γ.op (MulOpposite.op g⁻¹))
 
 /-- A conjugate of a lattice is a lattice. -/
 theorem IsLattice.conjAct_smul (h : Γ.IsLattice μ) (g : G) :
