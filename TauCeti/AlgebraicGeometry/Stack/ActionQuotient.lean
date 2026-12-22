@@ -83,6 +83,7 @@ abbrev toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op
 
 variable {E C} in
 /-- The projection `C ⟶ [C/E]` sends a point `t` of `C` to `toFiber t`. -/
+@[simp]
 lemma π_app_obj {T : Over S} (t : T ⟶ C) :
     ((π E C).app (.mk (op T))).toFunctor.obj ((ofPresheaf.objEquiv (op T)).symm t) = toFiber t :=
   TauCeti.Stack.quotient.π_app_obj _ _ _

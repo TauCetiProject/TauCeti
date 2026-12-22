@@ -100,6 +100,7 @@ abbrev vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=
   toFiber (toUnit T ≫ gradedRelativeSpecVertex A)
 
 /-- The value of the vertex `X ⟶ [C/E]` at the structure morphism of `T` is `vertexObj F A T`. -/
+@[simp]
 lemma vertex_app_obj (T : Over X) :
     ((vertex F A).app (.mk (op T))).toFunctor.obj ((ofPresheaf.objEquiv (op T)).symm (toUnit T)) =
       vertexObj F A T :=
@@ -110,7 +111,9 @@ end Vertex
 variable [SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X) 𝕍(F) 𝐒(A)]
 
 /-- The action of the multiplicative monoid of the affine line on the action groupoid of `𝕍(F)` on
-the cone `Spec_X (⨁ₙ Aₙ)`, by the contractions of both. -/
+the cone `Spec_X (⨁ₙ Aₙ)`, by the contractions of both. It is exposed because the statement of
+`lineActionπIso_hom` uses that it acts on points by `a • t`. -/
+@[expose]
 def actionGroupoidLineAction :
     GroupoidObject.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver X))
       (actionGroupoid 𝕍(F) 𝐒(A)) :=
@@ -120,7 +123,9 @@ def actionGroupoidLineAction :
 
 /-- **The scaling action.** The action of the multiplicative monoid of the affine line `𝔸¹_X` on the
 quotient stack `[C/E]` of a cone `C = Spec_X (⨁ₙ Aₙ)` by `E = 𝕍(F)`, induced by the contractions of
-`C` and `E`. -/
+`C` and `E`. It is exposed because the statements of `lineActionπIso_hom` and
+`lineActionZeroIso_hom_app` use that it is `Stack.quotient.monoidAction`. -/
+@[expose]
 def lineAction : Stack.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver X))
     (coneQuotient F A) :=
   Stack.quotient.monoidAction _ (actionGroupoidLineAction F A)
@@ -132,6 +137,14 @@ def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t 
   (Stack.quotient.unitFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
     (U := T) a).app ⟨t⟩
 
+/-- The forward morphism of `lineActionπIso` is given by `Stack.quotient.smulUnitIso`, whose arrows
+are identity arrows. -/
+@[simp]
+lemma lineActionπIso_hom {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
+    (lineActionπIso F A a t).hom = (Stack.quotient.smulUnitIso (Scheme.fppfTopology.over X)
+      (actionGroupoidLineAction F A) (U := T) a ⟨t⟩).hom :=
+  Stack.quotient.unitFunctorSmulIso_hom_app _ _ _ _
+
 variable [IsIso A.obj.toMon.one]
 
 /-- Scaling the vertex of `[C/E]` over `T` by `a` gives an object isomorphic to the vertex. -/
@@ -140,27 +153,49 @@ def lineActionVertexIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
   lineActionπIso F A a _ ≪≫
     eqToIso (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a))
 
+-- In both contraction conditions, `change` unfolds sections of representable presheaves to
+-- morphisms.
+private lemma zero_smulX (T : Over X) ⦃S : Over X⦄ (q : S ⟶ T) (x : S ⟶ 𝐒(A)) :
+    (actionGroupoidLineAction F A).smulX
+        ((yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver X)).map q.op
+          (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)) x =
+      (actionGroupoid 𝕍(F) 𝐒(A)).X.map q.op (toUnit T ≫ gradedRelativeSpecVertex A) := by
+  change (q ≫ 0) • x = q ≫ toUnit T ≫ gradedRelativeSpecVertex A
+  rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex, comp_toUnit_assoc]
+
+private lemma zero_smulR (T : Over X) ⦃S : Over X⦄ (q : S ⟶ T) (r : S ⟶ 𝕍(F) ⊗ 𝐒(A)) :
+    (actionGroupoidLineAction F A).smulR
+        ((yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver X)).map q.op
+          (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)) r =
+      (actionGroupoid 𝕍(F) 𝐒(A)).e.app _
+        ((actionGroupoid 𝕍(F) 𝐒(A)).X.map q.op (toUnit T ≫ gradedRelativeSpecVertex A)) := by
+  change lift ((q ≫ 0) • (r ≫ fst _ _)) ((q ≫ 0) • (r ≫ snd _ _)) =
+    (q ≫ toUnit T ≫ gradedRelativeSpecVertex A) ≫ lift 0 (𝟙 _)
+  rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex, comp_lift,
+    Category.comp_id, comp_toUnit_assoc, AddMonObj.comp_zero]
+  congr 1
+  · rw [gradedRelativeSpecVertex_gradedSymmetricAlgebra]
+    exact AddMonObj.comp_zero (M := 𝕍(F)) _
+  · exact zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex A _
+
 /-- **Scaling by zero contracts to the vertex.** The endofunctor `0 • -` of the fibre of `[C/E]`
 over `T` is isomorphic to the constant functor at the vertex. -/
 def lineActionZeroIso (T : Over X) :
     (lineAction F A).smul (U := T) (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) ≅
       (Functor.const _).obj (vertexObj F A T) :=
   Stack.quotient.contractIso _ (actionGroupoidLineAction F A) (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
-    ⟨toUnit T ≫ gradedRelativeSpecVertex A⟩
-    -- in both conditions, `change` unfolds sections of representable presheaves to morphisms
-    (fun S (q : S ⟶ T) (x : S ⟶ 𝐒(A)) ↦ by
-      change (q ≫ 0) • x = q ≫ toUnit T ≫ gradedRelativeSpecVertex A
-      rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex,
-        comp_toUnit_assoc])
-    (fun S (q : S ⟶ T) (r : S ⟶ 𝕍(F) ⊗ 𝐒(A)) ↦ by
-      change lift ((q ≫ 0) • (r ≫ fst _ _)) ((q ≫ 0) • (r ≫ snd _ _)) =
-        (q ≫ toUnit T ≫ gradedRelativeSpecVertex A) ≫ lift 0 (𝟙 _)
-      rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex, comp_lift,
-        Category.comp_id, comp_toUnit_assoc, AddMonObj.comp_zero]
-      congr 1
-      · rw [gradedRelativeSpecVertex_gradedSymmetricAlgebra]
-        exact AddMonObj.comp_zero (M := 𝕍(F)) _
-      · exact zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex A _)
+    ⟨toUnit T ≫ gradedRelativeSpecVertex A⟩ (zero_smulX F A T) (zero_smulR F A T)
+
+/-- The components of `lineActionZeroIso` are given by `Stack.quotient.smulIsoUnit`, whose arrows
+are identity arrows. -/
+@[simp]
+lemma lineActionZeroIso_hom_app (T : Over X) (B : (coneQuotient F A).obj (.mk (op T))) :
+    -- the contraction conditions are tactic blocks because their proofs are private
+    (lineActionZeroIso F A T).hom.app B = (Stack.quotient.smulIsoUnit _
+      (actionGroupoidLineAction F A) (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
+      ⟨toUnit T ≫ gradedRelativeSpecVertex A⟩ (by exact zero_smulX F A T)
+      (by exact zero_smulR F A T) B).hom :=
+  Stack.quotient.contractIso_hom_app _ _ _ _ _ _ _
 
 end coneQuotient
 

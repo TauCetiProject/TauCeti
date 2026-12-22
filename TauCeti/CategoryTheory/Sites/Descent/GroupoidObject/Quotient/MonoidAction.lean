@@ -400,30 +400,75 @@ def resIso (q : V ⟶ U) (d : M.obj (op V))
     Obj.pullObj q (obj α c A) ≅ obj α d (Obj.pullObj q A) :=
   asIso (resHom α c q d A hd)
 
+/-- The forward morphism of `oneIso` is `oneHom`. -/
+@[simp]
+lemma oneIso_hom (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) (hc : c = 1) :
+    (oneIso α c A hc).hom = oneHom α c A hc :=
+  (rfl)
+
+/-- The forward morphism of `mulIso` is `mulHom`. -/
+@[simp]
+lemma mulIso_hom (a b : M.obj (op U)) (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U)
+    (hc : c = a * b) : (mulIso α c a b A hc).hom = mulHom α c a b A hc :=
+  (rfl)
+
+/-- The forward morphism of `resIso` is `resHom`. -/
+@[simp]
+lemma resIso_hom (q : V ⟶ U) (d : M.obj (op V))
+    (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) (hd : d = M.map q.op c) :
+    (resIso α c q d A hd).hom = resHom α c q d A hd :=
+  (rfl)
+
 end smul
 
 /-- **The action on a quotient stack.** An action of a presheaf of monoids `M` on a groupoid object
-`G = (X, R)` induces an action of `M` on the quotient stack `[X/R]`. -/
+`G = (X, R)` induces an action of `M` on the quotient stack `[X/R]`. It is exposed because the
+statements of `monoidAction_oneIso_hom_app` and the lemmas after it use that its endofunctor for `c`
+is `smul.functor α c`. -/
+@[expose]
 def monoidAction : MonoidAction M (quotient J G) where
+  -- The proofs are tactic blocks because the body is exposed and the coherence lemmas are private.
   smul c := smul.functor α c
   oneIso c hc := NatIso.ofComponents (fun A ↦ smul.oneIso α c A hc)
-    (smul.map_comp_oneHom α c hc)
+    (by exact smul.map_comp_oneHom α c hc)
   mulIso a b c h := NatIso.ofComponents (fun A ↦ smul.mulIso α c a b A h)
-    (smul.map_comp_mulHom α c a b h)
+    (by exact smul.map_comp_mulHom α c a b h)
   resIso f c d h := NatIso.ofComponents (fun A ↦ smul.resIso α c f d A h)
-    (smul.pullFunctor_map_comp_resHom α c f d h)
-  mul_assoc a b _ ab bc _ hab hbc h h' A := smul.mulHom_assoc α a b ab bc hab hbc h h' A
-  one_mul a c ha h A := smul.mulHom_comp_oneHom α c a ha h A
-  mul_one a c ha h A := smul.mulHom_comp_map_oneHom α c a ha h A
-  res_id c h A := smul.resHom_id α c h A
-  res_comp f g c d e hd he h A := smul.resHom_comp α c f g _ rfl d e hd he h A
-  res_one f c d h hc hd A := smul.resHom_oneHom α c f d h hc hd A
-  res_mul f a b c a' b' c' ha hb hc h h' A := smul.mulHom_resHom α c f a b a' b' c' ha hb hc h h' A
+    (by exact smul.pullFunctor_map_comp_resHom α c f d h)
+  mul_assoc a b _ ab bc _ hab hbc h h' A := by exact smul.mulHom_assoc α a b ab bc hab hbc h h' A
+  one_mul a c ha h A := by exact smul.mulHom_comp_oneHom α c a ha h A
+  mul_one a c ha h A := by exact smul.mulHom_comp_map_oneHom α c a ha h A
+  res_id c h A := by exact smul.resHom_id α c h A
+  res_comp f g c d e hd he h A := by exact smul.resHom_comp α c f g _ rfl d e hd he h A
+  res_one f c d h hc hd A := by exact smul.resHom_oneHom α c f d h hc hd A
+  res_mul f a b c a' b' c' ha hb hc h h' A := by
+    exact smul.mulHom_resHom α c f a b a' b' c' ha hb hc h h' A
 
 /-- The endofunctor given by a section `c` of `M` is `A ↦ c • A`. -/
 @[simp]
 lemma monoidAction_smul (c : M.obj (op U)) :
     (monoidAction J α).smul c = smul.functor α c :=
+  (rfl)
+
+/-- The unit isomorphism of `monoidAction J α` is given by `smul.oneHom`. -/
+@[simp]
+lemma monoidAction_oneIso_hom_app (c : M.obj (op U)) (hc : c = 1)
+    (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) :
+    ((monoidAction J α).oneIso c hc).hom.app A = smul.oneHom α c A hc :=
+  (rfl)
+
+/-- The multiplication isomorphism of `monoidAction J α` is given by `smul.mulHom`. -/
+@[simp]
+lemma monoidAction_mulIso_hom_app (a b c : M.obj (op U)) (hc : c = a * b)
+    (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) :
+    ((monoidAction J α).mulIso a b c hc).hom.app A = smul.mulHom α c a b A hc :=
+  (rfl)
+
+/-- The restriction isomorphism of `monoidAction J α` is given by `smul.resHom`. -/
+@[simp]
+lemma monoidAction_resIso_hom_app (q : V ⟶ U) (c : M.obj (op U)) (d : M.obj (op V))
+    (hd : d = M.map q.op c) (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) :
+    ((monoidAction J α).resIso q c d hd).hom.app A = smul.resHom α c q d A hd :=
   (rfl)
 
 section Unit
@@ -485,6 +530,12 @@ def unitFunctorSmulIso : unitFunctor J G U ⋙ (monoidAction J α).smul c ≅
       · exact (arrow_smulUnitIso_hom J α c x a a rfl).trans
           (congrArg (fun z ↦ G.e.app _ (G.X.map a.op z)) (sec_smul_unitFunctor_obj J α c x i).symm))
 
+/-- The components of `unitFunctorSmulIso` are the isomorphisms `smulUnitIso`. -/
+@[simp]
+lemma unitFunctorSmulIso_hom_app :
+    (unitFunctorSmulIso J α c).hom.app x = (smulUnitIso J α c x).hom :=
+  (rfl)
+
 end Unit
 
 section Contraction
@@ -532,6 +583,12 @@ def contractIso : (monoidAction J α).smul z ≅
     (Functor.const _).obj ((unitFunctor J G U).obj x₀) :=
   NatIso.ofComponents (smulIsoUnit J α z x₀ hX hR)
     (fun φ ↦ (map_comp_smulIsoUnit_hom J α z x₀ hX hR φ).trans (Category.comp_id _).symm)
+
+/-- The components of `contractIso` are the isomorphisms `smulIsoUnit`. -/
+@[simp]
+lemma contractIso_hom_app (A : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U) :
+    (contractIso J α z x₀ hX hR).hom.app A = (smulIsoUnit J α z x₀ hX hR A).hom :=
+  (rfl)
 
 end Contraction
 

@@ -443,6 +443,7 @@ def unitFunctor [(toPseudofunctor.{w'} G).IsPrestack J] :
 variable (J G) in
 /-- The projection `π : X ⟶ [X/R]` sends a section `y` of `X` over `U` to the value of `unitFunctor`
 at `y`. -/
+@[simp]
 lemma π_app_obj [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] (y : G.X.obj (op U)) :
     ((π J G).app (.mk (op U))).toFunctor.obj ((ofPresheaf.objEquiv (op U)).symm y) =
       (unitFunctor.{max (w + 1) u v} J G U).obj ⟨y⟩ :=
