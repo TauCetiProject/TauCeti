@@ -69,7 +69,7 @@ example {Y : Scheme.{u}} (f : Y ⟶ Spec (.of (Polynomial k))) [IsEnriquesFamily
 
 /-- The families of Enriques surfaces and cartesian squares form a category fibred in groupoids over
 schemes. -/
-example : (MorphismProperty.CartesianArrow.forget @IsEnriquesFamily.{u}).IsFiberedInGroupoids :=
+example : (MorphismProperty.CartesianArrow.forget enriquesFamilies.{u}).IsFiberedInGroupoids :=
   inferInstance
 
 /-- An arrow of families over an isomorphism of bases is an isomorphism. -/

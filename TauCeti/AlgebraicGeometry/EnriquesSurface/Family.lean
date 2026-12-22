@@ -40,7 +40,8 @@ values in any field, algebraically closed or not, is an Enriques surface
 
 The families of Enriques surfaces are the objects of a category `EnriquesFamily`, whose arrows
 `(Y' ⟶ S') ⟶ (Y ⟶ S)` are the cartesian squares; it is the category
-`CategoryTheory.MorphismProperty.CartesianArrow` for the property `IsEnriquesFamily`. Since families
+`CategoryTheory.MorphismProperty.CartesianArrow` for the property `IsEnriquesFamily`, bundled as
+`enriquesFamilies`. Since families
 are stable under base change, the functor that remembers the base makes it a category fibred in
 groupoids over schemes (`MorphismProperty.CartesianArrow.isFiberedInGroupoids_forget`), whose fibre
 over `S` is the groupoid of families of Enriques surfaces over `S` and their isomorphisms over `S`
@@ -259,12 +260,17 @@ theorem isEnriques_of_isEnriquesFamily_pullback_snd {k : Type u} [Field k] {X T 
 
 /-! ### The category of families -/
 
+/-- The property of morphisms of schemes of being a family of Enriques surfaces. This is
+`IsEnriquesFamily` as a term of `MorphismProperty Scheme`, the form in which the constructions for
+properties of morphisms, such as `MorphismProperty.CartesianArrow`, take it. -/
+abbrev enriquesFamilies : MorphismProperty Scheme.{u} := @IsEnriquesFamily
+
 /-- The category of **families of Enriques surfaces** over a varying base: its objects are the
 families of Enriques surfaces `hom : total ⟶ base`, and its arrows are the cartesian squares. The
 functor `MorphismProperty.CartesianArrow.forget` to schemes that remembers the base makes it a
 category fibred in groupoids, the part of the moduli problem `M_Enr` of Enriques surfaces formed by
 the families whose total space is a scheme. -/
-abbrev EnriquesFamily := MorphismProperty.CartesianArrow @IsEnriquesFamily.{u}
+abbrev EnriquesFamily := enriquesFamilies.{u}.CartesianArrow
 
 /-- The structure morphism of an object of `EnriquesFamily` is a family of Enriques surfaces. -/
 instance EnriquesFamily.isEnriquesFamily (X : EnriquesFamily.{u}) : IsEnriquesFamily X.hom :=
