@@ -394,15 +394,16 @@ theorem abs_det_le_prod_norm_toLp (A : Matrix ι ι ℝ) :
 most the product of the Euclidean norms of its columns. -/
 theorem norm_det_le_prod_norm_toLp_col (A : Matrix ι ι 𝕜) :
     ‖A.det‖ ≤ ∏ j, ‖WithLp.toLp 2 (A.col j)‖ := by
-  rw [← det_transpose]
-  exact norm_det_le_prod_norm_toLp Aᵀ
+  rw [← det_transpose, ← row_transpose]
+  simpa only [row_apply'] using norm_det_le_prod_norm_toLp Aᵀ
 
 /-- **Hadamard's inequality for the columns of an integer matrix.** The absolute value of the
 determinant of `A` is at most the product of the Euclidean norms of its columns. -/
 theorem natAbs_det_le_prod_norm_toLp_col (A : Matrix ι ι ℤ) :
     (A.det.natAbs : ℝ) ≤ ∏ j, ‖WithLp.toLp 2 fun i ↦ (A i j : ℝ)‖ := by
   have h := norm_det_le_prod_norm_toLp_col (A.map ((↑) : ℤ → ℝ))
-  rwa [← Int.cast_det, Real.norm_eq_abs, ← Int.cast_abs, ← Nat.cast_natAbs] at h
+  rw [← Int.cast_det, Real.norm_eq_abs, ← Int.cast_abs, ← Nat.cast_natAbs] at h
+  simpa only [col_apply', map_apply] using h
 
 /-- **Equality in Hadamard's inequality for a square matrix.** The determinant of `A` has norm equal
 to the product of the Euclidean norms of its rows if and only if some row is zero or the Euclidean
