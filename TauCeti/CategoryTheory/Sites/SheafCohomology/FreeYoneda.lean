@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Sites.FreeYoneda
@@ -46,6 +47,11 @@ naturally both in the object of the site and in the coefficient sheaf.
   degree-zero cohomology with sections and their restriction maps, and
   `CategoryTheory.Sheaf.cohomologyPresheaf_zero_map_surjective`, transferring surjectivity of a
   restriction map of sections to degree-zero cohomology;
+* `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctorIso`, identifying the free sheaves on
+  universe-lifted representables of `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctor`, without
+  a universe lift, with those of `freeYonedaSheafFunctor`, compatibly with sections; the vanishing
+  `isZero_freeYonedaSheaf_of_bot_mem` and the following monomorphism statement are derived from
+  their universe-lifted versions through it;
 * `TauCeti.CategoryTheory.mono_freeYonedaSheafFunctor_map`, saying that a monomorphism of site
   objects induces a monomorphism between the corresponding free abelian sheaves;
 * `CategoryTheory.Functor.freeYonedaSheafToSheafPullback`, the comparison `ℤ[u(U)] ⟶ u^* ℤ[U]`
@@ -169,14 +175,46 @@ lemma freeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U ⟶ V)
   rw [freeYonedaSheafSectionsEquiv_naturality_left]
   simpa only [freeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply] using hq
 
-/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
-are the sections over `U` of a sheaf, and these are trivial. -/
+/-- Without a universe lift, the free abelian sheaves on universe-lifted representables are the
+free abelian sheaves of `freeYonedaSheafFunctor`: Mathlib's `uliftYonedaIsoYoneda`, whiskered by
+the free abelian presheaf functor and sheafification. It is compatible with the identification of
+morphisms out of the free sheaves with sections
+(`uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafFunctorIso_hom_app_comp`). -/
+def uliftFreeYonedaSheafFunctorIso : uliftFreeYonedaSheafFunctor.{v} J ≅ freeYonedaSheafFunctor J :=
+  Functor.isoWhiskerRight uliftYonedaIsoYoneda.{v}
+    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf J AddCommGrpCat.{v})
+
+/-- The isomorphism `uliftFreeYonedaSheafFunctorIso` is compatible with the identifications of
+morphisms out of the free sheaves with sections. -/
+lemma uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafFunctorIso_hom_app_comp {U : C}
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
+    (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
+    uliftFreeYonedaSheafSectionsEquiv.{v} J U F
+        ((uliftFreeYonedaSheafFunctorIso J).hom.app U ≫ f) =
+      freeYonedaSheafSectionsEquiv J U F f := by
+  rw [uliftFreeYonedaSheafSectionsEquiv_naturality_right]
+  conv_rhs => rw [← Category.id_comp f, freeYonedaSheafSectionsEquiv_naturality_right]
+  congr 1
+  have h : (uliftFreeYonedaSheafFunctorIso J).hom.app U =
+      (presheafToSheaf J AddCommGrpCat.{v}).map
+        (((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free).map
+          (uliftYonedaIsoYoneda.{v}.hom.app U)) ≫ 𝟙 _ :=
+    (Category.comp_id _).symm
+  rw [uliftFreeYonedaSheafSectionsEquiv_apply, h]
+  -- `(freeYonedaSheafFunctor J).obj U` is the sheafified free presheaf on `yoneda.obj U` only after
+  -- unfolding the definition, which `rw` does not do at instance transparency
+  erw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_left,
+    freeYonedaSheafSectionsEquiv, Adjunction.freeYonedaSectionsAddEquiv_apply,
+    Adjunction.freeYonedaSectionsEquiv_apply]
+  rfl
+
+/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: it is isomorphic
+to the free sheaf on the universe-lifted representable, which is zero by
+`isZero_uliftFreeYonedaSheaf_of_bot_mem`. -/
 lemma isZero_freeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
-    IsZero ((freeYonedaSheafFunctor J).obj U) := by
-  refine (IsZero.iff_id_eq_zero _).2 ((freeYonedaSheafSectionsEquiv J U _).injective ?_)
-  have := AddCommGrpCat.subsingleton_of_isZero
-    (Sheaf.isTerminalOfBotCover ((freeYonedaSheafFunctor J).obj U) U hU).isZero
-  exact Subsingleton.elim _ _
+    IsZero ((freeYonedaSheafFunctor J).obj U) :=
+  (isZero_uliftFreeYonedaSheaf_of_bot_mem.{v} J hU).of_iso
+    ((uliftFreeYonedaSheafFunctorIso J).app U).symm
 
 section
 
@@ -320,7 +358,8 @@ variable [HasSheafify J AddCommGrpCat.{v}]
 sheaves. -/
 instance mono_freeYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] :
     Mono ((freeYonedaSheafFunctor J).map i) := by
-  dsimp only [freeYonedaSheafFunctor, Functor.comp_map]
+  -- the map is conjugate, by `uliftFreeYonedaSheafFunctorIso`, to the universe-lifted one
+  rw [← NatIso.naturality_1 (uliftFreeYonedaSheafFunctorIso J) i]
   infer_instance
 
 end CategoryTheory

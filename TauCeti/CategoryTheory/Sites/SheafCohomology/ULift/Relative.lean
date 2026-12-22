@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULiftFreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 import TauCeti.CategoryTheory.Abelian.DiagramLemmas.CokernelComp
 import TauCeti.CategoryTheory.Yoneda
 
@@ -44,8 +44,6 @@ and the two relative cohomology groups agree
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctorIso J`: without a universe lift, the free
-  sheaves here are those of `TauCeti.CategoryTheory.freeYonedaSheafFunctor`;
 * `TauCeti.CategoryTheory.uliftRelativeFreeYonedaSheaf J i`: the relative free sheaf `ℤ_{V,U}`;
 * `TauCeti.CategoryTheory.uliftRelativeFreeYonedaSheafHomEquiv`: morphisms `ℤ_{V,U} ⟶ F` are the
   sections of `F` over `V` restricting to zero along `i`;
@@ -56,8 +54,8 @@ and the two relative cohomology groups agree
 * `CategoryTheory.Sheaf.uliftRelativeH'.zeroEquiv`: `H⁰(V, U; F)` is the kernel of the restriction
   `F(V) ⟶ F(U)`;
 * `CategoryTheory.Sheaf.uliftRelativeH'.toH'` and `uliftRelativeH'.δ`: the maps of the long exact
-  sequence of the pair, whose exactness is `uliftRelativeH'.exact_toH'_restrict`,
-  `uliftRelativeH'.exact_restrict_δ` and `uliftRelativeH'.exact_δ_toH'`;
+  sequence of the pair, whose exactness is `uliftRelativeH'.exact_toH'_precomp`,
+  `uliftRelativeH'.exact_precomp_δ` and `uliftRelativeH'.exact_δ_toH'`;
 * `CategoryTheory.Sheaf.uliftRelativeH'.map` and `uliftRelativeH'.mapAddEquiv`: the map induced by
   a commutative square, compatible with the sequences of the pairs by `uliftRelativeH'.toH'_map`
   and `uliftRelativeH'.map_δ`;
@@ -84,52 +82,6 @@ namespace CategoryTheory
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 
 noncomputable section
-
-section free
-
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
-  [HasSheafify J AddCommGrpCat.{v}]
-
-/-- Without a universe lift, the free abelian sheaf on a universe-lifted representable is the free
-abelian sheaf of `freeYonedaSheafFunctor`: both corepresent the sections over `U`. -/
-private def uliftFreeYonedaSheafIso (U : C) :
-    (uliftFreeYonedaSheafFunctor.{v} J).obj U ≅ (freeYonedaSheafFunctor J).obj U where
-  hom := (uliftFreeYonedaSheafSectionsEquiv J U _).symm (freeYonedaSheafSectionsEquiv J U _ (𝟙 _))
-  inv := (freeYonedaSheafSectionsEquiv J U _).symm (uliftFreeYonedaSheafSectionsEquiv J U _ (𝟙 _))
-  hom_inv_id := (uliftFreeYonedaSheafSectionsEquiv J U _).injective <| by
-    rw [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply,
-      ← freeYonedaSheafSectionsEquiv_naturality_right, Category.id_comp, AddEquiv.apply_symm_apply]
-  inv_hom_id := (freeYonedaSheafSectionsEquiv J U _).injective <| by
-    rw [freeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply,
-      ← uliftFreeYonedaSheafSectionsEquiv_naturality_right, Category.id_comp,
-      AddEquiv.apply_symm_apply]
-
-/-- Without a universe lift, the free abelian sheaves on universe-lifted representables are the
-free abelian sheaves of `freeYonedaSheafFunctor`, compatibly with the identification of morphisms
-out of them with sections
-(`uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafFunctorIso_hom_app_comp`). -/
-def uliftFreeYonedaSheafFunctorIso : uliftFreeYonedaSheafFunctor.{v} J ≅ freeYonedaSheafFunctor J :=
-  NatIso.ofComponents (uliftFreeYonedaSheafIso J) fun {U V} i ↦ by
-    apply (uliftFreeYonedaSheafSectionsEquiv J U _).injective
-    rw [uliftFreeYonedaSheafSectionsEquiv_naturality_left,
-      uliftFreeYonedaSheafSectionsEquiv_naturality_right]
-    simp only [uliftFreeYonedaSheafIso, AddEquiv.apply_symm_apply]
-    rw [← freeYonedaSheafSectionsEquiv_naturality_left, Category.comp_id,
-      ← freeYonedaSheafSectionsEquiv_naturality_right, Category.id_comp]
-
-/-- The isomorphism `uliftFreeYonedaSheafFunctorIso` is compatible with the identifications of
-morphisms out of the free sheaves with sections. -/
-lemma uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafFunctorIso_hom_app_comp {U : C}
-    {F : Sheaf J AddCommGrpCat.{v}} (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
-    uliftFreeYonedaSheafSectionsEquiv.{v} J U F
-        ((uliftFreeYonedaSheafFunctorIso J).hom.app U ≫ f) =
-      freeYonedaSheafSectionsEquiv J U F f := by
-  rw [uliftFreeYonedaSheafSectionsEquiv_naturality_right]
-  simp only [uliftFreeYonedaSheafFunctorIso, NatIso.ofComponents_hom_app, uliftFreeYonedaSheafIso,
-    AddEquiv.apply_symm_apply]
-  rw [← freeYonedaSheafSectionsEquiv_naturality_right, Category.id_comp]
-
-end free
 
 variable [HasSheafify J AddCommGrpCat.{max w v}]
 
@@ -384,14 +336,14 @@ lemma δ_comp {F G : Sheaf J AddCommGrpCat.{max w v}} {n₀ n₁ p m₀ m₁ : �
 
 /-- The long exact sequence of the pair is exact at `Hⁿ(V, F)`: a class on `V` comes from
 relative cohomology exactly when its restriction to `U` vanishes. -/
-theorem exact_toH'_restrict (n : ℕ) :
+theorem exact_toH'_precomp (n : ℕ) :
     Function.Exact (toH' F i n)
       ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map i)).precomp F (zero_add n)) :=
   TauCeti.exact_precomp (uliftRelativeFreeYonedaSequence_shortExact J i) F n
 
 /-- The long exact sequence of the pair is exact at `Hⁿ(U, F)`: the kernel of the connecting map
 consists of the restrictions of classes on `V`. -/
-theorem exact_restrict_δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
+theorem exact_precomp_δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact
       ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map i)).precomp F (zero_add n₀)) (δ F i h) :=
   TauCeti.exact_precomp₁ (uliftRelativeFreeYonedaSequence_shortExact J i) F n₀ n₁ h
@@ -555,7 +507,7 @@ theorem subsingleton_one (hF : Function.Surjective (F.obj.map i.op))
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   obtain ⟨y, rfl⟩ := (exact_δ_toH' F i (add_zero 1) x).1 (Subsingleton.elim _ _)
   obtain ⟨t, ht⟩ := hF (extZeroUliftFreeYonedaSheafEquiv F U y)
-  refine (exact_restrict_δ F i (add_zero 1) y).2
+  refine (exact_precomp_δ F i (add_zero 1) y).2
     ⟨(extZeroUliftFreeYonedaSheafEquiv F V).symm t, ?_⟩
   apply (extZeroUliftFreeYonedaSheafEquiv F U).injective
   exact (extZeroUliftFreeYonedaSheafEquiv_naturality_left F i _).trans
@@ -640,8 +592,8 @@ lemma uliftRelativeH'.addEquivRelativeH'_apply (F : Sheaf J AddCommGrpCat.{v}) {
 /-- In degree zero, the comparison `addEquivRelativeH'` is the identity on sections over `V`
 restricting to zero along `i`. -/
 @[simp]
-lemma uliftRelativeH'.zeroEquiv_addEquivRelativeH' (F : Sheaf J AddCommGrpCat.{v}) {U V : C}
-    (i : U ⟶ V) (x : uliftRelativeH'.{w', v} F i 0) :
+lemma uliftRelativeH'.relativeH'_zeroEquiv_addEquivRelativeH' (F : Sheaf J AddCommGrpCat.{v})
+    {U V : C} (i : U ⟶ V) (x : uliftRelativeH'.{w', v} F i 0) :
     relativeH'.zeroEquiv F i (addEquivRelativeH' F i 0 x) = zeroEquiv F i x := by
   apply Subtype.ext
   obtain ⟨y, rfl⟩ := (addEquivRelativeH' F i 0).symm.surjective x
