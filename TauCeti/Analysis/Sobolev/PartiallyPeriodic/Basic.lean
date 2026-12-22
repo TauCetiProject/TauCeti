@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.MultiIndex
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -118,6 +119,42 @@ theorem sobolevNormSq_const_mul (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
         simp only [inv_mul_cancel_left₀ ha] at h
         exact hu ⟨_, h⟩
       rw [sobolevNormSq_eq_top_of_not_exists hnone, ENNReal.mul_top (by simpa using ha)]
+
+/-- The mixed Sobolev norm depends only on the almost everywhere class of the function. -/
+theorem sobolevNormSq_congr_ae {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ} (huv : u =ᵐ[volume] v) :
+    sobolevNormSq F k u = sobolevNormSq F k v := by
+  by_cases hu : ∃ g, IsWeakDerivFamily k u g
+  · obtain ⟨g, hg⟩ := hu
+    rw [hg.sobolevNormSq_eq, (hg.update_zero huv).sobolevNormSq_eq]
+    simp only [derivativeFamilyNormSq]
+    refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun α _ ↦
+      lintegral_congr_ae (ae_restrict_of_ae ?_)
+    rcases eq_or_ne α 0 with rfl | hα
+    · filter_upwards [huv] with x hx
+      simp [hg.zero_eq, hx]
+    · simp [hα]
+  · rw [sobolevNormSq_eq_top_of_not_exists hu, sobolevNormSq_eq_top_of_not_exists]
+    exact fun ⟨g, hg⟩ ↦ hu ⟨_, hg.update_zero huv.symm⟩
+
+/-- A weak derivative family of an almost everywhere strongly measurable function has finite norm
+exactly when each of its entries through order `k` is square integrable over `F`. -/
+theorem _root_.TauCeti.IsWeakDerivFamily.derivativeFamilyNormSq_lt_top_iff
+    {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : IsWeakDerivFamily k u g)
+    (hu : AEStronglyMeasurable u) :
+    derivativeFamilyNormSq F k g < ⊤ ↔
+      ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → MemLp (g α) 2 (volume.restrict F) := by
+  have hiff (α : Fin n → ℕ) (hα : ∑ j, α j ≤ k) :
+      MemLp (g α) 2 (volume.restrict F) ↔ ∫⁻ x in F, ‖g α x‖ₑ ^ 2 < ⊤ := by
+    have hm := (hg.aestronglyMeasurable hu α hα).restrict (s := F)
+    exact hm.memLp_two_iff_lintegral_enorm_sq_lt_top
+  simp only [derivativeFamilyNormSq, ENNReal.sum_lt_top, Finset.mem_range,
+    Finset.Nat.mem_antidiagonalTuple]
+  exact ⟨fun h α hα ↦ (hiff α hα).2 (h _ (Nat.lt_succ_of_le hα) α rfl),
+    fun h m hm α hα ↦
+      have hk : ∑ j, α j ≤ k := hα.trans_le (Nat.le_of_lt_succ hm)
+      (hiff α hk).1 (h α hk)⟩
 
 /-- The squared mixed Sobolev norm for a finite-dimensional real vector field. -/
 noncomputable def sobolevNormSqVec {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)

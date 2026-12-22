@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
 # Families of iterated weak partial derivatives
@@ -14,7 +15,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 A family indexed by multi-indices `α : Fin n → ℕ` lists the iterated weak partial derivatives of
 a function on `EuclideanSpace ℝ (Fin n)` through a prescribed total order `k`. Its entries of
 total order at most `k` are unique almost everywhere; entries of higher order are unconstrained.
-Such families are compatible with lowering the order and with multiplication by a constant.
+Such families are compatible with lowering the order, sums, multiplication by a constant,
+translation, changes on null sets, and passing to the family of a first derivative.
 -/
 
 public section
@@ -75,6 +77,48 @@ theorem IsWeakDerivFamily.const_mul (hg : IsWeakDerivFamily k u g) (a : ℝ) :
     IsWeakDerivFamily k (fun x ↦ a * u x) (fun α x ↦ a * g α x) :=
   ⟨by simp only [hg.1], fun α i hα ↦ (hg.2 α i hα).const_smul a⟩
 
+/-- The sum of two weak derivative families is a weak derivative family of the sum. -/
+theorem IsWeakDerivFamily.add {v : EuclideanSpace ℝ (Fin n) → ℝ}
+    {h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : IsWeakDerivFamily k u g)
+    (hh : IsWeakDerivFamily k v h) : IsWeakDerivFamily k (u + v) (g + h) :=
+  ⟨by rw [Pi.add_apply, hg.1, hh.1], fun α i hα ↦ (hg.2 α i hα).add (hh.2 α i hα)⟩
+
+/-- Changing a weak derivative family on null sets through order `k` gives a weak derivative family
+of its new entry at the zero multi-index. -/
+theorem IsWeakDerivFamily.congr_ae {h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg : IsWeakDerivFamily k u g) (hgh : ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → g α =ᵐ[volume] h α) :
+    IsWeakDerivFamily k (h 0) h := by
+  refine ⟨rfl, fun α i hα ↦ ?_⟩
+  refine ((hg.2 α i hα).congr_ae (ae_restrict_of_ae (hgh α hα.le))).congr_ae_deriv
+    (ae_restrict_of_ae (hgh _ ?_))
+  simpa [Finset.sum_add_distrib] using hα
+
+/-- A function almost everywhere equal to one with a weak derivative family has the same family,
+with the entry at the zero multi-index replaced by the function. -/
+theorem IsWeakDerivFamily.update_zero {v : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg : IsWeakDerivFamily k u g) (huv : u =ᵐ[volume] v) :
+    IsWeakDerivFamily k v (Function.update g 0 v) := by
+  have h := hg.congr_ae (h := Function.update g 0 v) fun α _ ↦ by
+    rcases eq_or_ne α 0 with rfl | hα
+    · simpa [hg.1] using huv
+    · simp [hα]
+  simpa using h
+
+/-- The translate of a weak derivative family is a weak derivative family of the translate. -/
+theorem IsWeakDerivFamily.comp_add_right (hg : IsWeakDerivFamily k u g)
+    (a : EuclideanSpace ℝ (Fin n)) :
+    IsWeakDerivFamily k (fun x ↦ u (x + a)) (fun α x ↦ g α (x + a)) :=
+  ⟨by simp only [hg.1], fun α i hα ↦ (hg.2 α i hα).comp_add_right (Set.mapsTo_univ _ _)⟩
+
+/-- The entries of a weak derivative family of order `k + 1` that contain a derivative in the
+direction `i` form a weak derivative family of order `k` of the `i`-th weak derivative. -/
+theorem IsWeakDerivFamily.shift (hg : IsWeakDerivFamily (k + 1) u g) (i : Fin n) :
+    IsWeakDerivFamily k (g (Pi.single i 1)) (fun α ↦ g (α + Pi.single i 1)) := by
+  refine ⟨by simp only [zero_add], fun α j hα ↦ ?_⟩
+  beta_reduce
+  rw [add_right_comm]
+  exact hg.2 _ j (by simpa [Finset.sum_add_distrib] using hα)
+
 /-- A first-order family consists of the function and its weak derivatives in each coordinate. -/
 theorem isWeakDerivFamily_one_iff :
     IsWeakDerivFamily 1 u g ↔ g 0 = u ∧
@@ -91,27 +135,38 @@ theorem isWeakDerivFamily_one_iff :
       hsum · (Finset.mem_univ _))
     simpa only [hz, zero_add, hg] using hd i
 
+/-- A nonzero multi-index is obtained by raising one entry of a multi-index of smaller order. -/
+private theorem exists_eq_add_single {α : Fin n → ℕ} (hα : α ≠ 0) :
+    ∃ (β : Fin n → ℕ) (i : Fin n), α = β + Pi.single i 1 ∧ ∑ j, α j = ∑ j, β j + 1 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hα
+  have hle : Pi.single i 1 ≤ α := fun j ↦ by
+    rcases eq_or_ne j i with rfl | hj
+    · simpa [Nat.one_le_iff_ne_zero] using hi
+    · simp [hj]
+  obtain ⟨β, rfl⟩ := exists_add_of_le hle
+  exact ⟨β, i, add_comm _ _, by simp [Finset.sum_add_distrib, add_comm]⟩
+
+/-- The entries of a weak derivative family through the prescribed order are almost everywhere
+strongly measurable if the function is. The hypothesis on `u` is only needed at order zero, where
+the family condition does not constrain `u`. -/
+theorem IsWeakDerivFamily.aestronglyMeasurable (hg : IsWeakDerivFamily k u g)
+    (hu : AEStronglyMeasurable u) (α : Fin n → ℕ) (hα : ∑ j, α j ≤ k) :
+    AEStronglyMeasurable (g α) := by
+  rcases eq_or_ne α 0 with rfl | h0
+  · rwa [hg.1]
+  · obtain ⟨β, i, rfl, hsum⟩ := exists_eq_add_single h0
+    have h := (hg.2 β i (by omega)).locallyIntegrableOn_deriv
+    rw [Opens.coe_top, locallyIntegrableOn_univ] at h
+    exact h.aestronglyMeasurable
+
 /-- Two iterated weak derivative families agree almost everywhere through the prescribed order. -/
 theorem IsWeakDerivFamily.ae_eq {h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
     (hg : IsWeakDerivFamily k u g) (hh : IsWeakDerivFamily k u h)
     (α : Fin n → ℕ) (hα : ∑ i, α i ≤ k) : g α =ᵐ[volume] h α := by
-  classical
   by_cases hzero : α = 0
   · subst α
     rw [hg.1, hh.1]
-  · obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by
-      by_contra! he
-      exact hzero (funext he)
-    let β := Function.update α i (α i - 1)
-    have hsplit : α = β + Pi.single i 1 := by
-      funext j
-      by_cases hj : j = i
-      · subst j
-        simp [β, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi)]
-      · simp [β, Function.update_of_ne hj, Pi.single_eq_of_ne hj]
-    have hweight : (∑ j, α j) = (∑ j, β j) + 1 := by
-      conv_lhs => rw [hsplit]
-      simp [Finset.sum_add_distrib]
+  · obtain ⟨β, i, hsplit, hweight⟩ := exists_eq_add_single hzero
     have hβ : ∑ j, β j < k := by omega
     have hab := hg.ae_eq hh β hβ.le
     have hab' : g β =ᵐ[volume.restrict (⊤ : Opens (EuclideanSpace ℝ (Fin n)))] h β := by
