@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.QuadraticForm.FlatLocallySplit
 
 Let `q` be a quadratic form on `R^{2n}` and `P ∈ GL_{2n}(A)` a matrix splitting `q` over an
 `R`-algebra `A` (`QuadraticForm.IsSplitting`), so that `P` carries `q_A` to the
-standard split form `q_{2n}`. Conjugation `g ↦ P g P⁻¹` is then an isomorphism from the `A`-points of
-the orthogonal group scheme `O(q)` to those of `O(q_{2n})`
+standard split form `q_{2n}`. Conjugation `g ↦ P g P⁻¹` is then an isomorphism from the `A`-points
+of the orthogonal group scheme `O(q)` to those of `O(q_{2n})`
 (`TauCeti.QuadraticOrthogonal.splitConj`).
 Two splittings of `q` over `A` differ by a point of `O(q_{2n})`
 (`QuadraticForm.IsSplitting.mul_inv_mem_pointsSubgroup`).
@@ -22,8 +22,8 @@ Two splittings of `q` over `A` differ by a point of `O(q_{2n})`
 ## Main definitions
 
 * `TauCeti.QuadraticOrthogonal.splitConj`: conjugation by a matrix splitting `q` over `A`, as an
-  isomorphism from the `A`-points of `O(q)` to those of `O(q_{2n})`. It is the case of the split form
-  of `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`.
+  isomorphism from the `A`-points of `O(q)` to those of `O(q_{2n})`. It is the case of the split
+  form of `TauCeti.QuadraticOrthogonal.pointsConjMulEquiv`.
 
 ## Main results
 

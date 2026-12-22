@@ -88,8 +88,11 @@ theorem map_conj_pointsSubgroup {A : Type*} [CommRing A] [Algebra R A] (Q : GL (
     (pointsSubgroup R n q A).map (MulAut.conj Q : GL (Fin n) A →* GL (Fin n) A) =
       pointsSubgroup R n q' A := by
   ext g
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← conj_mem_pointsSubgroup_iff Q hQ]
-  simp [mul_assoc]
+  refine ⟨?_, fun hg ↦ ⟨Q⁻¹ * g * Q, (conj_mem_pointsSubgroup_iff Q hQ _).1 ?_, ?_⟩⟩
+  · rintro ⟨g, hg, rfl⟩
+    simpa [conj_mem_pointsSubgroup_iff Q hQ] using hg
+  · simpa [mul_assoc] using hg
+  · simp [mul_assoc]
 
 /-- **Conjugation by an isometry over `A`**: if `q'(Q x) = q(x)` over `A`, then `g ↦ Q g Q⁻¹` is an
 isomorphism from the `A`-points of `O(q)` to those of `O(q')`. The isometry `Q` need not be defined
