@@ -29,6 +29,7 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
   (F : C ⥤ D) [F.Monoidal]
 
 /-- A strong monoidal functor respects the braiding with the unit on the right. -/
+@[reassoc]
 theorem μ_comp_map_braiding_tensorUnit_right (X : C) :
     μ F X (𝟙_ C) ≫ F.map (β_ X (𝟙_ C)).hom =
       (β_ (F.obj X) (F.obj (𝟙_ C))).hom ≫ μ F (𝟙_ C) X := by
@@ -37,6 +38,7 @@ theorem μ_comp_map_braiding_tensorUnit_right (X : C) :
     left_unitality_inv]
 
 /-- A strong monoidal functor respects the braiding with the unit on the left. -/
+@[reassoc]
 theorem μ_comp_map_braiding_tensorUnit_left (X : C) :
     μ F (𝟙_ C) X ≫ F.map (β_ (𝟙_ C) X).hom =
       (β_ (F.obj (𝟙_ C)) (F.obj X)).hom ≫ μ F X (𝟙_ C) := by
@@ -48,6 +50,7 @@ variable {F} {X Y Z : C}
 
 /-- If a strong monoidal functor respects the braidings of `X` with `Y` and with `Z`, then it
 respects the braiding of `X` with `Y ⊗ Z`. -/
+@[reassoc]
 theorem μ_comp_map_braiding_tensor_right
     (hY : μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X)
     (hZ : μ F X Z ≫ F.map (β_ X Z).hom = (β_ (F.obj X) (F.obj Z)).hom ≫ μ F Z X) :
@@ -63,6 +66,7 @@ theorem μ_comp_map_braiding_tensor_right
 
 /-- If a strong monoidal functor respects the braidings of `X` and of `Y` with `Z`, then it
 respects the braiding of `X ⊗ Y` with `Z`. -/
+@[reassoc]
 theorem μ_comp_map_braiding_tensor_left
     (hX : μ F X Z ≫ F.map (β_ X Z).hom = (β_ (F.obj X) (F.obj Z)).hom ≫ μ F Z X)
     (hY : μ F Y Z ≫ F.map (β_ Y Z).hom = (β_ (F.obj Y) (F.obj Z)).hom ≫ μ F Z Y) :

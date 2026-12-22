@@ -29,14 +29,18 @@ variable {R : Type w} [CommRing R] {δ : R} [BraidedCategory (TLCat R δ)] {D : 
 
 /-- **A strong monoidal functor from the Temperley–Lieb category respects the braiding** if it does
 so for one strand with itself. -/
+@[reassoc]
 theorem μ_comp_map_braiding (h : μ F (of 1) (of 1) ≫ F.map (β_ (of 1 : TLCat R δ) (of 1)).hom =
       (β_ (F.obj (of 1)) (F.obj (of 1))).hom ≫ μ F (of 1) (of 1)) (X Y : TLCat R δ) :
     μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X := by
   have h1 (n : ℕ) : μ F (of 1) (of n) ≫ F.map (β_ (of 1 : TLCat R δ) (of n)).hom =
       (β_ (F.obj (of 1)) (F.obj (of n))).hom ≫ μ F (of n) (of 1) := by
+    -- `of 0` is the unit and `of (n + 1)` is `of n ⊗ of 1`, by definition
+    -- (`TLCat.tensorUnit_eq` and `TLCat.tensorObj_of`).
     induction n with
     | zero => exact Functor.Monoidal.μ_comp_map_braiding_tensorUnit_right F (of 1)
     | succ n ih => exact Functor.Monoidal.μ_comp_map_braiding_tensor_right (Y := of n) ih h
+  -- As above, and `Y` is `of Y.as` by structure eta.
   obtain ⟨n⟩ := X
   induction n with
   | zero => exact Functor.Monoidal.μ_comp_map_braiding_tensorUnit_left F Y
@@ -44,9 +48,18 @@ theorem μ_comp_map_braiding (h : μ F (of 1) (of 1) ≫ F.map (β_ (of 1 : TLCa
 
 /-- A strong monoidal functor from the Temperley–Lieb category which respects the braiding of one
 strand with itself is braided. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def braidedOfOne (h : μ F (of 1) (of 1) ≫ F.map (β_ (of 1 : TLCat R δ) (of 1)).hom =
       (β_ (F.obj (of 1)) (F.obj (of 1))).hom ≫ μ F (of 1) (of 1)) : F.Braided where
+  toMonoidal := inferInstance
   braided X Y := μ_comp_map_braiding h X Y
+
+/-- The monoidal structure of `braidedOfOne` is the given one. -/
+@[simp]
+theorem braidedOfOne_toMonoidal
+    (h : μ F (of 1) (of 1) ≫ F.map (β_ (of 1 : TLCat R δ) (of 1)).hom =
+      (β_ (F.obj (of 1)) (F.obj (of 1))).hom ≫ μ F (of 1) (of 1)) :
+    (braidedOfOne h).toMonoidal = ‹F.Monoidal› :=
+  (rfl)
 
 end TauCeti.TLCat
