@@ -200,8 +200,9 @@ theorem eq_id_of_ε_comp_app_eq_ε {J : C ⥤ ModuleCat.{u} R} [J.LaxMonoidal] [
         ((ModuleCat.MonoidalCategory.leftUnitor_hom_apply (1 : R) m).trans (one_smul R m))
   have he : (J ⋙ extendScalars.{u, u, u} f).map g
       (ε (J ⋙ extendScalars.{u, u, u} f) (1 : S)) = (1 : S) ⊗ₜ[R, f] m := by
-    rw [J.comp_extendScalars_ε_apply, ← hgm]
-    exact ExtendScalars.map_tmul f (J.map g) 1 (ε J (1 : R))
+    rw [Functor.comp_map, comp_ε, ModuleCat.comp_apply, extendScalars_ε_apply, ← hgm]
+    exact (congrArg _ (ExtendScalars.map_tmul f (ε J) 1 (1 : R))).trans
+      (ExtendScalars.map_tmul f (J.map g) 1 (ε J (1 : R)))
   have hu : τ.app (𝟙_ C) (ε (J ⋙ extendScalars.{u, u, u} f) (1 : S)) =
       ε (J ⋙ extendScalars.{u, u, u} f) (1 : S) := ConcreteCategory.congr_hom hτ (1 : S)
   have hn := τ.naturality_apply g (ε (J ⋙ extendScalars.{u, u, u} f) (1 : S))
