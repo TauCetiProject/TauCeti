@@ -782,7 +782,7 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
   ext x; simp
 
 /-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
-@[expose] noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
+noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
     [CommSemiring S] (n : ℕ) (f : R →+* S) :
     Localization.Away (n : R) →ₛₗ[f] Localization.Away (n : S) where
   toFun := awayNatCastMap n f
@@ -793,7 +793,7 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
 theorem coe_awayNatCastSemilinearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) :
     ⇑(awayNatCastSemilinearMap n f) = awayNatCastMap n f :=
-  rfl
+  (rfl)
 
 /-- The algebra structures defined by `f : R →+* S` and by `awayNatCastMap n f` make
 `R → R[1/n] → S[1/n]` a scalar tower. -/
