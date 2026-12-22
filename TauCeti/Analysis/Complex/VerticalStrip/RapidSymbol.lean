@@ -11,6 +11,7 @@ public import Mathlib.Topology.Metrizable.Uniformity
 public import TauCeti.Analysis.Complex.VerticalStrip.InvariantSymbol
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # The Fréchet space of rapid spectral symbols
@@ -36,9 +37,9 @@ pointwise convergence as a subtype, so the Fréchet space is the separate type
 Evaluation at a point is continuous (`TauCeti.RapidSymbol.evalCLM`), and so is pullback along
 the complexification of an injective real-linear map (`TauCeti.RapidSymbol.compMulVecCLM`), with
 the explicit estimate `p_{M,r}(μ ∘ A) ≤ K ^ |r| p_{‖A‖ M, r}(μ)`. In particular each element of a
-group `W` of invertible real matrices, such as a Weyl group, acts by a continuous linear map, and
-the `W`-invariant rapid symbols form a closed subspace `TauCeti.RapidSymbol.invariants W`, itself
-complete.
+group `W` of invertible real matrices, such as a Weyl group, acts by a continuous linear map
+(`TauCeti.RapidSymbol.compGLCLM`), and the `W`-invariant rapid symbols, the common fixed points of
+this action, form a closed subspace `TauCeti.RapidSymbol.invariants W`, itself complete.
 
 ## Main definitions
 
@@ -49,6 +50,7 @@ complete.
 * `TauCeti.RapidSymbol.evalCLM z`: evaluation at `z`, as a continuous linear functional.
 * `TauCeti.RapidSymbol.compMulVecCLM A hA`: pullback along the complexification of an injective
   real matrix `A`, as a continuous linear map.
+* `TauCeti.RapidSymbol.compGLCLM w`: the action of an invertible real matrix `w` by pullback.
 * `TauCeti.RapidSymbol.invariants W`: the closed subspace of `W`-invariant rapid symbols.
 
 ## Main results
@@ -59,7 +61,12 @@ complete.
   with real `M` and `r`.
 * `TauCeti.RapidSymbol.instT1Space`, `TauCeti.RapidSymbol.instMetrizableSpace`,
   `TauCeti.RapidSymbol.instCompleteSpace`: the rapid symbols form a Fréchet space.
-* `TauCeti.RapidSymbol.seminorm_compMulVecCLM_le`: the seminorm estimate for pullback.
+* `TauCeti.RapidSymbol.exists_seminorm_compMulVecCLM_le`: the seminorm estimate for pullback.
+* `TauCeti.RapidSymbol.compMulVecCLM_one`, `TauCeti.RapidSymbol.compMulVecCLM_mul`,
+  `TauCeti.RapidSymbol.compGLCLM_one`, `TauCeti.RapidSymbol.compGLCLM_mul`: pullback is
+  functorial, so `GL ι ℝ` acts on the right.
+* `TauCeti.RapidSymbol.mem_invariants_iff_compGLCLM`: invariant rapid symbols are the fixed
+  points of the action.
 * `TauCeti.RapidSymbol.isClosed_invariants`: invariant rapid symbols form a closed subspace.
 
 ## References
@@ -402,30 +409,45 @@ section Pullback
 
 variable {κ : Type*} [Fintype κ]
 
+/-- Pullback along the complexification `z ↦ A *ᵥ z` of an injective real matrix `A`, as a linear
+map; `TauCeti.RapidSymbol.compMulVecCLM` adds continuity. -/
+private def compMulVecLM (A : Matrix κ ι ℝ) (hA : Function.Injective A.mulVec) :
+    RapidSymbol κ →ₗ[ℂ] RapidSymbol ι where
+  toFun μ := ⟨fun z ↦ μ (A.map (↑) *ᵥ z), comp_mulVec_mem_rapidSymbols μ.coe_mem_rapidSymbols hA⟩
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+open scoped Matrix.Norms.Operator in
+/-- The pullback estimate `p_{M,r}(μ ∘ A) ≤ K ^ |r| p_{‖A‖ M, r}(μ)` in the real seminorms, from
+`TauCeti.exists_eVerticalStripSeminorm_comp_mulVec_le`. -/
+private theorem exists_seminorm_compMulVecLM_le {A : Matrix κ ι ℝ}
+    (hA : Function.Injective A.mulVec) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (M r : ℝ) (μ : RapidSymbol κ),
+      RapidSymbol.seminorm M r (compMulVecLM A hA μ) ≤
+        K ^ |r| * RapidSymbol.seminorm (‖A‖ * M) r μ := by
+  obtain ⟨K, hK, hKμ⟩ := exists_eVerticalStripSeminorm_comp_mulVec_le hA
+  refine ⟨K, hK, fun M r μ ↦ ?_⟩
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (μ.eVerticalStripSeminorm_ne_top _ _)) (hKμ M r μ)).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), seminorm_apply]
+
 /-- Pullback along the complexification `z ↦ A *ᵥ z` of a real matrix `A` whose linear map
 `(ι → ℝ) → (κ → ℝ)` is injective, `μ ↦ μ ∘ A`, as a continuous linear map between rapid
 symbols. For an invertible `A`, such as an element of a Weyl group, it is the action of `A` on
-rapid symbols. -/
+rapid symbols (`TauCeti.RapidSymbol.compGLCLM`). -/
 def compMulVecCLM (A : Matrix κ ι ℝ) (hA : Function.Injective A.mulVec) :
-    RapidSymbol κ →L[ℂ] RapidSymbol ι :=
-  let L : RapidSymbol κ →ₗ[ℂ] RapidSymbol ι :=
-    { toFun μ := ⟨fun z ↦ μ (A.map (↑) *ᵥ z),
-        comp_mulVec_mem_rapidSymbols μ.coe_mem_rapidSymbols hA⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  { L with
-    cont := by
-      obtain ⟨K, hK, hKμ⟩ := exists_eVerticalStripSeminorm_comp_mulVec_le hA
-      refine WithSeminorms.continuous_of_isBounded (withSeminorms (ι := κ))
-        (withSeminorms (ι := ι)) L fun n ↦ ?_
-      let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℝ)
-      refine ⟨{(⌈‖A‖ * n.1⌉₊, n.2)}, ⟨K ^ n.2, by positivity⟩, fun μ ↦ ?_⟩
-      simp only [Seminorm.comp_apply, Finset.sup_singleton, seminormFamily_apply, seminorm_apply]
-      refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        (μ.eVerticalStripSeminorm_ne_top _ _)) (hKμ n.1 n.2 μ)).trans ?_
-      rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-        abs_of_nonneg (Nat.cast_nonneg _), Real.rpow_natCast, ← seminorm_apply]
-      exact mul_le_mul_of_nonneg_left (seminorm_mono (Nat.le_ceil _) le_rfl μ) (by positivity) }
+    RapidSymbol κ →L[ℂ] RapidSymbol ι where
+  toLinearMap := compMulVecLM A hA
+  cont := by
+    obtain ⟨K, hK, hKμ⟩ := exists_seminorm_compMulVecLM_le hA
+    refine WithSeminorms.continuous_of_isBounded (withSeminorms (ι := κ))
+      (withSeminorms (ι := ι)) (compMulVecLM A hA) fun n ↦ ?_
+    let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℝ)
+    refine ⟨{(⌈‖A‖ * n.1⌉₊, n.2)}, ⟨K ^ n.2, by positivity⟩, fun μ ↦ ?_⟩
+    simp only [Seminorm.comp_apply, Finset.sup_singleton, seminormFamily_apply]
+    refine (hKμ n.1 n.2 μ).trans ?_
+    rw [abs_of_nonneg (Nat.cast_nonneg _), Real.rpow_natCast]
+    exact mul_le_mul_of_nonneg_left (seminorm_mono (Nat.le_ceil _) le_rfl μ) (by positivity)
 
 @[simp]
 theorem compMulVecCLM_apply (A : Matrix κ ι ℝ) (hA : Function.Injective A.mulVec)
@@ -436,15 +458,26 @@ open scoped Matrix.Norms.Operator in
 /-- **The pullback estimate.** For a real matrix `A` whose linear map is injective there is a
 constant `K ≥ 0` such that `p_{M,r}(μ ∘ A) ≤ K ^ |r| p_{‖A‖ M, r}(μ)` for every width `M`, real
 exponent `r` and rapid symbol `μ`, where `‖A‖` is the `L∞` operator norm. -/
-theorem seminorm_compMulVecCLM_le {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
+theorem exists_seminorm_compMulVecCLM_le {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (M r : ℝ) (μ : RapidSymbol κ),
       RapidSymbol.seminorm M r (compMulVecCLM A hA μ) ≤
-        K ^ |r| * RapidSymbol.seminorm (‖A‖ * M) r μ := by
-  obtain ⟨K, hK, hKμ⟩ := exists_eVerticalStripSeminorm_comp_mulVec_le hA
-  refine ⟨K, hK, fun M r μ ↦ ?_⟩
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (μ.eVerticalStripSeminorm_ne_top _ _)) (hKμ M r μ)).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), seminorm_apply]
+        K ^ |r| * RapidSymbol.seminorm (‖A‖ * M) r μ :=
+  exists_seminorm_compMulVecLM_le hA
+
+/-- Pullback along the identity matrix is the identity. -/
+@[simp]
+theorem compMulVecCLM_one [DecidableEq ι] (h : Function.Injective (1 : Matrix ι ι ℝ).mulVec) :
+    compMulVecCLM (1 : Matrix ι ι ℝ) h = ContinuousLinearMap.id ℂ (RapidSymbol ι) := by
+  ext μ z
+  simp
+
+/-- Pullback along a product `B * A` is pullback along `B` followed by pullback along `A`. -/
+theorem compMulVecCLM_mul {κ' : Type*} [Fintype κ'] {B : Matrix κ' κ ℝ} {A : Matrix κ ι ℝ}
+    (hB : Function.Injective B.mulVec) (hA : Function.Injective A.mulVec)
+    (hBA : Function.Injective (B * A).mulVec) :
+    compMulVecCLM (B * A) hBA = (compMulVecCLM A hA).comp (compMulVecCLM B hB) := by
+  ext μ z
+  simp
 
 end Pullback
 
@@ -453,6 +486,28 @@ end Pullback
 section Invariants
 
 variable [DecidableEq ι]
+
+/-- The action of an invertible real matrix `w` on rapid symbols, `μ ↦ μ ∘ w` through the
+complexification of `w`: the pullback `TauCeti.RapidSymbol.compMulVecCLM`, whose injectivity
+hypothesis holds for invertible matrices. -/
+def compGLCLM (w : GL ι ℝ) : RapidSymbol ι →L[ℂ] RapidSymbol ι :=
+  compMulVecCLM (w : Matrix ι ι ℝ) (Matrix.mulVec_injective_iff_isUnit.2 w.isUnit)
+
+@[simp]
+theorem compGLCLM_apply (w : GL ι ℝ) (μ : RapidSymbol ι) (z : ι → ℂ) :
+    compGLCLM w μ z = μ ((w : Matrix ι ι ℝ).map (↑) *ᵥ z) :=
+  (rfl)
+
+@[simp]
+theorem compGLCLM_one : compGLCLM (1 : GL ι ℝ) = ContinuousLinearMap.id ℂ (RapidSymbol ι) := by
+  ext μ z
+  simp
+
+/-- The action is a right action: acting by `v * w` is acting by `v`, then by `w`. -/
+theorem compGLCLM_mul (v w : GL ι ℝ) :
+    compGLCLM (v * w) = (compGLCLM w).comp (compGLCLM v) := by
+  ext μ z
+  simp
 
 /-- The rapid symbols invariant under a group `W` of invertible real matrices acting through their
 complexifications, `μ (w *ᵥ z) = μ z` for `w ∈ W`; for a Weyl group, the Weyl-invariant rapid
@@ -464,17 +519,21 @@ theorem mem_invariants_iff {W : Subgroup (GL ι ℝ)} {μ : RapidSymbol ι} :
     μ ∈ invariants W ↔ ⇑μ ∈ invariantFunctions W :=
   Iff.rfl
 
-/-- The invariant rapid symbols form a closed subspace: invariance is a family of equations
-between values, and evaluation is continuous. -/
+/-- The invariant rapid symbols are the common fixed points of the actions
+`TauCeti.RapidSymbol.compGLCLM w` of the elements `w ∈ W`. -/
+theorem mem_invariants_iff_compGLCLM {W : Subgroup (GL ι ℝ)} {μ : RapidSymbol ι} :
+    μ ∈ invariants W ↔ ∀ w ∈ W, compGLCLM w μ = μ := by
+  simp [mem_invariants_iff, mem_invariantFunctions_iff, RapidSymbol.ext_iff]
+
+/-- The invariant rapid symbols form a closed subspace: they are the common fixed points of the
+continuous linear maps `TauCeti.RapidSymbol.compGLCLM w`, `w ∈ W`. -/
 theorem isClosed_invariants (W : Subgroup (GL ι ℝ)) :
     IsClosed (invariants W : Set (RapidSymbol ι)) := by
-  have h : (invariants W : Set (RapidSymbol ι)) = ⋂ w ∈ W, ⋂ z : ι → ℂ,
-      {μ | evalCLM ((w : Matrix ι ι ℝ).map (↑) *ᵥ z) μ = evalCLM z μ} := by
+  have h : (invariants W : Set (RapidSymbol ι)) = ⋂ w ∈ W, {μ | compGLCLM w μ = μ} := by
     ext μ
-    simp [mem_invariants_iff, mem_invariantFunctions_iff]
+    simp [mem_invariants_iff_compGLCLM]
   rw [h]
-  exact isClosed_biInter fun w _ ↦ isClosed_iInter fun z ↦
-    isClosed_eq (evalCLM _).continuous (evalCLM z).continuous
+  exact isClosed_biInter fun w _ ↦ isClosed_eq (compGLCLM w).continuous continuous_id
 
 /-- The invariant rapid symbols form a complete space, hence a Fréchet space. -/
 instance (W : Subgroup (GL ι ℝ)) : CompleteSpace (invariants W) :=
