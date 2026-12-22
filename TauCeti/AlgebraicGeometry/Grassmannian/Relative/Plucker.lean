@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Quotient
 import TauCeti.AlgebraicGeometry.Grassmannian.Comap
 import TauCeti.AlgebraicGeometry.Grassmannian.Plucker.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The relative Plücker morphism
@@ -173,20 +174,20 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X) (E : X.Modules) [E.IsQuasicoherent] (k
 theorem pullbackGrassmannianHom_grassmannianPlucker :
     f.pullbackGrassmannianHom E k ≫ grassmannianPlucker E k =
       grassmannianPlucker ((Modules.pullback f).obj E) k ≫
-        (E.pullbackExteriorPowerIso k f).hom.grassmannianComap 1 ≫
+        (E.pullbackExteriorPowerIso f k).hom.grassmannianComap 1 ≫
           f.pullbackGrassmannianHom ((Modules.exteriorPower k).obj E) 1 := by
   refine f.grassmannian_hom_ext_of_affinePairs fun V U h ↦ ?_
-  let c := E.pullbackExteriorPowerIso k f
-  let cV := c.appₗEquiv V.val
+  let c := E.pullbackExteriorPowerIso f k
+  let cV := sectionsLinearEquiv c V.val
   let eV := ((Modules.pullback f).obj E).exteriorPowerSectionsEquiv V.property k
   have hc : c.hom.appₗ V.val ∘ₗ (eV.trans cV.symm).toLinearMap = eV.toLinearMap := by
-    rw [← Iso.toLinearMap_appₗEquiv, ← LinearEquiv.coe_trans, LinearEquiv.trans_assoc,
-      LinearEquiv.symm_trans_self, LinearEquiv.trans_refl]
+    refine LinearMap.ext fun x ↦ ?_
+    rw [LinearMap.comp_apply, Modules.Hom.appₗ_apply, ← sectionsLinearEquiv_apply]
+    exact cV.apply_symm_apply (eV x)
   rw [f.grassmannianι_pullbackGrassmannianHom_assoc E k h, grassmannianι_grassmannianPlucker,
     grassmannianι_grassmannianPlucker_assoc, Modules.Hom.grassmannianι_grassmannianComap_assoc,
     f.grassmannianι_pullbackGrassmannianHom _ 1 h,
-    ← Category.assoc (schemeIsoOfLinearEquiv 1 _).hom,
-    schemeIsoOfLinearEquiv_hom_comp_grassmannianComap _ _ _ _ hc]
+    schemeIsoOfLinearEquiv_hom_comp_grassmannianComap_assoc _ _ _ _ hc]
   let _ := (f.appLE U.val V.val h).hom.toAlgebra
   let _ := Module.compHom Γ((Modules.pullback f).obj E, V.val) (f.appLE U.val V.val h).hom
   let _ := Module.compHom Γ((Modules.pullback f).obj ((Modules.exteriorPower k).obj E), V.val)
@@ -196,7 +197,7 @@ theorem pullbackGrassmannianHom_grassmannianPlucker :
     Γ((Modules.pullback f).obj ((Modules.exteriorPower k).obj E), V.val)
   refine IsBaseChange.grassmannianSchemeHom_comp_pluckerHom_assoc _ _ _ _ (fun m ↦ ?_) _
   refine cV.injective ?_
-  rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, Iso.appₗEquiv_apply,
+  rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, sectionsLinearEquiv_apply,
     LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toLinearMapOfCompHom]
   refine (congrArg (fun x ↦ c.hom.app V.val (f.pullbackSectionsLE _ U.val V.val h x))
     (exteriorPowerSectionsEquiv_apply E U.property k _)).trans ?_
@@ -208,7 +209,7 @@ theorem pullbackGrassmannianHom_grassmannianPlucker :
 theorem isPullback_grassmannianPlucker_pullbackGrassmannianHom :
     IsPullback (f.pullbackGrassmannianHom E k)
       (grassmannianPlucker ((Modules.pullback f).obj E) k ≫
-        (E.pullbackExteriorPowerIso k f).hom.grassmannianComap 1)
+        (E.pullbackExteriorPowerIso f k).hom.grassmannianComap 1)
       (grassmannianPlucker E k)
       (f.pullbackGrassmannianHom ((Modules.exteriorPower k).obj E) 1) := by
   refine IsPullback.of_bot (h₃₁ := f) (v₂₁ := grassmannianToBase _ 1) ?_
@@ -263,8 +264,8 @@ theorem grassmannianSection_grassmannianPlucker :
   rw [fromSpec_grassmannianSection_assoc, fromSpec_grassmannianSection,
     grassmannianι_grassmannianPlucker, toSchemeHom_comp_pluckerHom_assoc,
     toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc]
-  rw [grassmannianQuotientPoint_exteriorPowerFiniteLocallyFree,
-    grassmannianCongr_pluckerBaseChange_baseChange_self]
+  rw [grassmannianQuotientPoint_exteriorPowerFiniteLocallyFree, pluckerBaseChange_baseChange,
+    grassmannianCongr_baseChange]
 
 section Classifying
 
@@ -277,7 +278,7 @@ of `G(1, ⋀ᵏ E)` classifying the rank-one quotient `g^* ⋀ᵏ E ≅ ⋀ᵏ g
 @[reassoc (attr := simp)]
 theorem grassmannianClassifyingHom_grassmannianPlucker :
     q.grassmannianClassifyingHom hk ≫ grassmannianPlucker E k =
-      ((E.pullbackExteriorPowerIso k g).hom ≫
+      ((E.pullbackExteriorPowerIso g k).hom ≫
         q.exteriorPowerFiniteLocallyFree k).grassmannianClassifyingHom
           (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hk) := by
   have h {F : X.Modules} [F.IsQuasicoherent] {d : ℕ} {P : FiniteLocallyFreeSheaf T}
@@ -302,7 +303,7 @@ structure morphism `π : G(k, E) ⟶ X` and the universal quotient `π^* E ⟶ Q
 `G(k, E) ⟶ G(1, ⋀ᵏ E)` is the morphism classifying `π^* ⋀ᵏ E ≅ ⋀ᵏ π^* E ⟶ ⋀ᵏ Q`. -/
 theorem grassmannianPlucker_eq_grassmannianClassifyingHom :
     grassmannianPlucker E k =
-      ((E.pullbackExteriorPowerIso k (grassmannianToBase E k)).hom ≫
+      ((E.pullbackExteriorPowerIso (grassmannianToBase E k) k).hom ≫
         (grassmannianUniversalQuotientπ E k).exteriorPowerFiniteLocallyFree
           k).grassmannianClassifyingHom
         (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one

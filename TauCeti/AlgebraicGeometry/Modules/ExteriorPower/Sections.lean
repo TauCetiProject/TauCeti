@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
@@ -29,8 +29,6 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.exteriorPower n`: the `n`-th exterior power as an endofunctor
-  of `X.Modules`;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPowerSections`: the map
   `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)`;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPowerSections_restrict_mk`: it commutes with
@@ -63,18 +61,7 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}}
-
-/-- The `n`-th exterior power of `𝒪_X`-modules on a scheme `X`, as an endofunctor of `X.Modules`.
-It is `SheafOfModules.exteriorPower X.sheaf n`, whose source and target are the category of modules
-over `X.sheaf`. That category is `X.Modules` only after unfolding `Scheme.sheaf`, so morphisms
-`(SheafOfModules.exteriorPower X.sheaf n).map φ` are not morphisms of `X.Modules` for dot notation
-and instance search. This reducible abbreviation retypes the functor, and every lemma about
-`SheafOfModules.exteriorPower X.sheaf n` applies to it. -/
-abbrev exteriorPower (n : ℕ) : X.Modules ⥤ X.Modules :=
-  SheafOfModules.exteriorPower X.sheaf n
-
-variable (M : X.Modules) {U V : X.Opens}
+variable {X : Scheme.{u}} (M : X.Modules) {U V : X.Opens}
 
 /-- The map `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)` from the exterior power of the sections of `M` over
 `U` to the sections of the exterior power sheaf: the sheafification unit of the sectionwise

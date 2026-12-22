@@ -13,10 +13,8 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 /-!
 # Pullback of exterior generators on scheme opens
 
-The component at `M` of the pullback comparison `j^* (⋀ⁿ M) ⟶ ⋀ⁿ (j^* M)` is an isomorphism
-(`AlgebraicGeometry.Scheme.Modules.pullbackExteriorPowerIso`). On wedges of sections the pullback
-comparison acts by pulling back each factor, also when the pullback is restricted to a smaller open
-of the source
+On wedges of sections the pullback comparison acts by pulling back each factor, also when the
+pullback is restricted to a smaller open of the source
 (`AlgebraicGeometry.Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSectionsLE_mk`).
 -/
 
@@ -45,22 +43,6 @@ namespace AlgebraicGeometry.Scheme.Modules
     Scheme.Hom.pullbackSections_apply]
   simp only [Function.comp_def, Scheme.Hom.pullbackSections_apply]
   exact h
-
-/-- The canonical isomorphism `j^* (⋀ⁿ M) ≅ ⋀ⁿ (j^* M)` of `𝒪_Y`-modules, the component at `M` of
-`pullbackExteriorPowerComparison`. The component itself has as source and target the values of the
-composite functors `SheafOfModules.exteriorPower X.sheaf n ⋙ pullback j` and
-`pullback j ⋙ SheafOfModules.exteriorPower Y.sheaf n`, on which instance search does not find
-quasicoherence; this isomorphism is stated between the values of `pullback j` and `exteriorPower n`
-in turn. -/
-noncomputable def pullbackExteriorPowerIso {X Y : Scheme.{u}} (M : X.Modules) (n : ℕ) (j : Y ⟶ X) :
-    (pullback j).obj ((exteriorPower n).obj M) ≅ (exteriorPower n).obj ((pullback j).obj M) :=
-  @asIso _ _ _ _ ((pullbackExteriorPowerComparison j n).app M)
-    (isIso_pullbackExteriorPowerComparison_app j n M)
-
-@[simp]
-theorem pullbackExteriorPowerIso_hom {X Y : Scheme.{u}} (M : X.Modules) (n : ℕ) (j : Y ⟶ X) :
-    (M.pullbackExteriorPowerIso n j).hom = (pullbackExteriorPowerComparison j n).app M :=
-  (rfl)
 
 /-- For opens `U` of `X` and `V ≤ j⁻¹ U` of `Y`, the comparison `j^* (⋀ᵖ M) ⟶ ⋀ᵖ (j^* M)` sends the
 pullback to `V` of the section of `⋀ᵖ M` given by a wedge of sections of `M` over `U` to the

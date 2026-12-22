@@ -20,8 +20,7 @@ Restricting global functions to an open equips its sections with a common scalar
 Restriction maps are linear over that ring, so differences of restrictions and their
 cokernels can be formed as modules, even when the opens have different coordinate rings.
 The map on sections over `U` of a morphism of `𝒪_X`-modules is `Γ(X, U)`-linear
-(`AlgebraicGeometry.Scheme.Modules.Hom.appₗ`), and that of an isomorphism is a `Γ(X, U)`-linear
-equivalence (`CategoryTheory.Iso.appₗEquiv`).
+(`AlgebraicGeometry.Scheme.Modules.Hom.appₗ`).
 Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a `Γ(X, U)`-module
 (`AlgebraicGeometry.Scheme.Modules.restrictionModule`), compatibly with the `Γ(X, U)`-algebra
 `Γ(X, V)` (`AlgebraicGeometry.Scheme.Modules.isScalarTower_restriction`).
@@ -151,30 +150,6 @@ lemma Hom.appₗ_id (M : X.Modules) (U : X.Opens) : Hom.appₗ (𝟙 M) U = Line
 @[simp]
 lemma Hom.appₗ_comp {M N K : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ K) (U : X.Opens) :
     Hom.appₗ (φ ≫ ψ) U = ψ.appₗ U ∘ₗ φ.appₗ U :=
-  (rfl)
-
-/-- The map on sections over an open `U` of an isomorphism `e : M ≅ N` of `𝒪_X`-modules, as a
-`Γ(X, U)`-linear equivalence `Γ(M, U) ≃ Γ(N, U)`. -/
-def _root_.CategoryTheory.Iso.appₗEquiv {M N : X.Modules} (e : M ≅ N) (U : X.Opens) :
-    Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) where
-  __ := e.hom.appₗ U
-  invFun := e.inv.app U
-  left_inv := e.modules_hom_inv_id_app_apply U
-  right_inv := e.modules_inv_hom_id_app_apply U
-
-@[simp]
-lemma _root_.CategoryTheory.Iso.toLinearMap_appₗEquiv {M N : X.Modules} (e : M ≅ N)
-    (U : X.Opens) : (e.appₗEquiv U).toLinearMap = e.hom.appₗ U :=
-  (rfl)
-
-@[simp]
-lemma _root_.CategoryTheory.Iso.appₗEquiv_apply {M N : X.Modules} (e : M ≅ N) (U : X.Opens)
-    (s : Γ(M, U)) : e.appₗEquiv U s = e.hom.app U s :=
-  (rfl)
-
-@[simp]
-lemma _root_.CategoryTheory.Iso.appₗEquiv_symm_apply {M N : X.Modules} (e : M ≅ N)
-    (U : X.Opens) (s : Γ(N, U)) : (e.appₗEquiv U).symm s = e.inv.app U s :=
   (rfl)
 
 section RestrictionScalars

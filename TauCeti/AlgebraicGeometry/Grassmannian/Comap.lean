@@ -276,6 +276,7 @@ theorem exists_comp_grassmannianComap_eq_iff {A : Type u} [CommRing A] [Algebra 
 /-- For a surjection `f : L → M'` and linear equivalences `e : M ≃ M'` and `e' : M ≃ L` with
 `f ∘ e' = e`, the isomorphism of Grassmannians induced by `e` followed by the inverse image along
 `f` is the isomorphism induced by `e'`. -/
+@[reassoc]
 theorem schemeIsoOfLinearEquiv_hom_comp_grassmannianComap {M' L : Type u} [AddCommGroup M']
     [Module R M'] [AddCommGroup L] [Module R L] (e : M ≃ₗ[R] M') (e' : M ≃ₗ[R] L)
     (f : L →ₗ[R] M') (hf : Function.Surjective f) (h : f ∘ₗ e'.toLinearMap = e.toLinearMap) :

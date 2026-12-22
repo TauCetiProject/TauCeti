@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # The Plücker map on points of the Grassmannian
@@ -41,8 +42,8 @@ span `⋀ᵏ (A ⊗[R] M)`; equality then holds because comparable points of a G
 * `Module.Grassmannian.pluckerBaseChange_map`: naturality in the algebra.
 * `Module.Grassmannian.plucker_grassmannianCongr`: the Plücker point of the transport of a point
   along a linear equivalence.
-* `Module.Grassmannian.grassmannianCongr_pluckerBaseChange_baseChange_self`: extending scalars from
-  `R` to itself commutes with the Plücker point.
+* `Module.Grassmannian.pluckerBaseChange_baseChange`: the Plücker point commutes with extending a
+  point from `R` to an `R`-algebra.
 -/
 public section
 
@@ -217,30 +218,28 @@ theorem pluckerBaseChange_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
   rw [SetLike.mem_coe, toSubmodule_pluckerBaseChange, Submodule.mem_map_equiv, LinearMap.mem_ker]
   exact map_mkQ_rTensor_eq_zero f N hx
 
-end BaseChange
+variable (A) in
+/-- **The Plücker point of an extended point.** For a point `N` of `G(k, M; R)`, the Plücker point
+over an `R`-algebra `A` of the extension of `N` to `A` is the extension to `A` of the Plücker point
+of `N`. -/
+@[simp]
+theorem pluckerBaseChange_baseChange (N : G(k, M; R)) :
+    pluckerBaseChange (N.baseChange A) = (plucker N).baseChange A := by
+  have hN : N.baseChange A = ofSurjective (N.toSubmodule.mkQ.baseChange A)
+      (LinearMap.baseChange_surjective A N.toSubmodule.mkQ_surjective)
+      (fun p ↦ (Module.rankAtStalk_baseChange p).trans (N.rankAtStalk_eq _)) := by
+    ext : 1
+    rw [toSubmodule_baseChange, toSubmodule_ofSurjective,
+      LinearMap.ker_baseChange_of_surjective A _ N.toSubmodule.mkQ_surjective, Submodule.ker_mkQ]
+  ext x
+  rw [pluckerBaseChange_def, LinearEquiv.toSubmodule_grassmannianCongr_apply, hN,
+    toSubmodule_plucker_ofSurjective, toSubmodule_baseChange, toSubmodule_plucker,
+    ← LinearMap.ker_baseChange_of_surjective A _
+      (exteriorPower.map_surjective N.toSubmodule.mkQ_surjective),
+    Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker, LinearEquiv.symm_symm,
+    ← (exteriorPower.baseChangeEquiv R _ A k).symm.map_eq_zero_iff,
+    TauCeti.exteriorPower.baseChangeEquiv_symm_map, LinearEquiv.symm_apply_apply]
 
-/-- Extending scalars from `R` to `R` commutes with the Plücker point followed by transport along a
-linear equivalence `⋀ᵏ M ≃ L`. -/
-theorem grassmannianCongr_pluckerBaseChange_baseChange_self {R : Type u} [CommRing R]
-    {M L : Type u} [AddCommGroup M] [Module R M] [AddCommGroup L] [Module R L] {k : ℕ}
-    (e : ⋀[R]^k M ≃ₗ[R] L) (N : G(k, M; R)) :
-    (e.baseChange R R _ _).grassmannianCongr (pluckerBaseChange (N.baseChange R)) =
-      (e.grassmannianCongr (plucker N)).baseChange R := by
-  have he : (((TensorProduct.lid R M).symm.exteriorPower k).trans
-      (exteriorPower.baseChangeEquiv R M R k).symm).trans (e.baseChange R R _ _) =
-        e.trans (TensorProduct.lid R L).symm := by
-    refine LinearEquiv.toLinearMap_injective
-      (exteriorPower.linearMap_ext (AlternatingMap.ext fun m ↦ ?_))
-    simp only [LinearMap.compAlternatingMap_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.trans_apply, LinearEquiv.exteriorPower_apply_ιMulti, Function.comp_def,
-      TensorProduct.lid_symm_apply]
-    rw [exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul, LinearEquiv.baseChange_tmul]
-  -- Extending scalars from `R` to `R` is transport along `M ≃ R ⊗[R] M`.
-  have hb {P : Type u} [AddCommGroup P] [Module R P] {d : ℕ} (N : G(d, P; R)) :
-      N.baseChange R = (TensorProduct.lid R P).symm.grassmannianCongr N := by
-    rw [← LinearEquiv.grassmannianCongr_symm, Equiv.eq_symm_apply, grassmannianCongr_lid_baseChange]
-  rw [hb, hb, pluckerBaseChange_def, plucker_grassmannianCongr]
-  simpa only [LinearEquiv.grassmannianCongr_trans, Equiv.trans_apply] using
-    congrArg (fun φ ↦ φ.grassmannianCongr (plucker N)) he
+end BaseChange
 
 end Module.Grassmannian

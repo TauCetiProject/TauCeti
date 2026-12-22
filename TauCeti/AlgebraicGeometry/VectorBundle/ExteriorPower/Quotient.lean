@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Exterior powers of morphisms to finite locally free sheaves
@@ -63,8 +64,8 @@ theorem ker_appₗ_exteriorPowerFiniteLocallyFree (k : ℕ) (U : X.affineOpens) 
   have hy := LinearMap.congr_fun h y
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hy
   rw [exteriorPowerFiniteLocallyFree_def, appₗ_comp, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply, LinearMap.mem_ker, LinearMap.comp_apply, ← eqToIso.hom,
-    ← Iso.toLinearMap_appₗEquiv, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff, hy,
+    LinearEquiv.symm_apply_apply, LinearMap.mem_ker, LinearMap.comp_apply, hy, appₗ_apply,
+    ← eqToIso.hom, ← sectionsLinearEquiv_apply, LinearEquiv.map_eq_zero_iff,
     LinearEquiv.map_eq_zero_iff, LinearMap.mem_ker]
 
 end AlgebraicGeometry.Scheme.Modules.Hom
