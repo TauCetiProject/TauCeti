@@ -66,7 +66,7 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
   `c·G*G = ε·1`, then `c⁻¹` is an integer.
 * `TauCeti.isFrameFor_one_of_mem_similitudePrincipalLevel`: elements of `K(𝔑)` are frames for `1`.
-* `TauCeti.IsFrameFor.mul_of_mem_unitarySimilitudesOne`: frames under `GU¹`;
+* `TauCeti.unitarySimilitudesOne_le_unitarySimilitudes`: `GU¹ ⊆ GU`;
   `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesOne`: `K(𝔑) ⊆ GU¹`.
 
 ## References
@@ -361,11 +361,11 @@ theorem exists_star_mul_self_eq_of_mem_unitarySimilitudesOne {g : GL n 𝔸ᶠ[E
   let ⟨ε, hε⟩ := isFrameFor_iff.1 (mem_unitarySimilitudesOne_iff.1 hg)
   ⟨ε, by simpa using hε⟩
 
-/-- **Frames are stable under `GU¹`**: if `x` is a frame for `β` and `g ∈ GU¹`, then `x g` is a
-frame for `β`. -/
-theorem IsFrameFor.mul_of_mem_unitarySimilitudesOne {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]}
-    (hx : IsFrameFor E β x) (hg : g ∈ unitarySimilitudesOne E n) : IsFrameFor E β (x * g) := by
-  simpa using (hx.mul_iff (c := 1) (g := g)).2 (by simpa using mem_unitarySimilitudesOne_iff.1 hg)
+/-- **`GU¹ ⊆ GU`**: an element of `GU¹` is a unitary similitude with multiplier `1`. -/
+theorem unitarySimilitudesOne_le_unitarySimilitudes :
+    unitarySimilitudesOne E n ≤ unitarySimilitudes E n := fun _ hg ↦
+  let ⟨ε, hε⟩ := exists_star_mul_self_eq_of_mem_unitarySimilitudesOne hg
+  mem_unitarySimilitudes_iff.2 ⟨1, one_pos, ε, by simpa using hε⟩
 
 /-- **`K(𝔑) ⊆ GU¹`**: the principal level consists of frames for `1`. -/
 theorem similitudePrincipalLevel_le_unitarySimilitudesOne (𝔑 : Ideal (𝓞 E)) :
