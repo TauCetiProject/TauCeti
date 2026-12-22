@@ -136,8 +136,8 @@ private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠
       (finsum_congr fun q ↦ ?_)
     exact ENat.natCast_toNat (divisorTerm_ne_top ha q (hab q))
   have hdim {a : A} (ha : a ≠ 0) : Ring.KrullDimLE 1 (A ⧸ span {a}) :=
-    krullDimLE_quotient_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha)
-      (mem_span_singleton_self a)
+    krullDimLE_quotient_of_one_le_height
+      (one_le_height_span_singleton_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha))
   have := hdim ha
   have := hdim hb
   rw [← Nat.cast_inj (R := ℕ∞), hcast ha hab, hcast hb fun q ↦ (hab q).symm, finsum_divisorTerm ha,

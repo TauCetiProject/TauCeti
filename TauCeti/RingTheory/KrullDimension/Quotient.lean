@@ -111,8 +111,6 @@ many.
 * `PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKrullDim_quotient`: in a noetherian ring, the
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
-* `Ideal.krullDimLE_quotient_of_mem_nonZeroDivisors`: the quotient by an ideal containing a
-  non-zero-divisor has smaller Krull dimension.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
 * `Ideal.krullDimLE_quotient_of_one_le_height`: the quotient by an ideal of positive height has
   smaller Krull dimension.
@@ -584,16 +582,6 @@ end PrimeSpectrum
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
-
-/-- If `R` has Krull dimension at most `n + 1`, the quotient by an ideal containing a
-non-zero-divisor has Krull dimension at most `n`. -/
-theorem krullDimLE_quotient_of_mem_nonZeroDivisors {n : ℕ} [Ring.KrullDimLE (n + 1) R]
-    {I : Ideal R} {r : R} (hr : r ∈ nonZeroDivisors R) (hrI : r ∈ I) :
-    Ring.KrullDimLE n (R ⧸ I) :=
-  Ring.krullDimLE_iff.mpr <| ENat.WithBot.add_le_add_one_right_iff.mp <|
-    (ringKrullDim_succ_le_of_surjective (Quotient.mk I) Quotient.mk_surjective hr
-      (Quotient.eq_zero_iff_mem.mpr hrI)).trans <| by
-        simpa using Ring.krullDimLE_iff.mp ‹Ring.KrullDimLE (n + 1) R›
 
 /-- For an ideal `p` of a commutative ring `R`, `ht p + dim (R ⧸ p) ≤ dim R`. -/
 theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
