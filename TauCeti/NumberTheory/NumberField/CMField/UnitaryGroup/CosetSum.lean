@@ -39,6 +39,9 @@ translates in the inner product formula of Rallis.
 
 * `TauCeti.finiteAdelicUnitaryGroup.cosetSum_eq_tsum`: the sum can be computed with any
   representatives of the cosets in `G_f^A`.
+* `TauCeti.finiteAdelicUnitaryGroup.summable_comp_cosetRep_union_iff`: for `A₂` disjoint from
+  `A₁ ∪ conj A₁`, summability at `A₁ ∪ A₂` is summability of `f(r(q₁) r(q₂))` over the pairs of
+  cosets.
 * `TauCeti.finiteAdelicUnitaryGroup.cosetSum_union`,
   `TauCeti.finiteAdelicUnitaryGroup.cosetSum_union_eq_mul`: for `A₂` disjoint from `A₁ ∪ conj A₁`,
   the sum at `A₁ ∪ A₂` is the double sum of `f(r(q₁) r(q₂))`, and the product of the sums at `A₁`
@@ -167,6 +170,29 @@ theorem tendsto_cosetSum_inter
 
 end Normed
 
+/-- The product of the representatives of a coset at `A₁` and of a coset at `A₂` is supported on the
+places of `A₁ ∪ A₂` and their conjugates. -/
+private theorem cosetRep_mul_cosetRep_mem_supportedOn
+    (p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
+      (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂)) :
+    cosetRep p.1 * cosetRep p.2 ∈ supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)) :=
+  mul_mem (cosetRep_mem_supportedOn_of_subset Set.subset_union_left _)
+    (cosetRep_mem_supportedOn_of_subset Set.subset_union_right _)
+
+/-- **Summability at a union.** Let `A₂` be disjoint from `A₁ ∪ conj A₁`. If `f` is right invariant
+under `K₀` on the elements supported on the places of `A₁ ∪ A₂` and their conjugates, it is summable
+over the cosets of the level at `A₁ ∪ A₂` exactly when `(q₁, q₂) ↦ f(r(q₁) r(q₂))` is summable over
+the pairs of cosets of the levels at `A₁` and at `A₂`. -/
+theorem summable_comp_cosetRep_union_iff [AddCommMonoid X] [TopologicalSpace X]
+    (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂)
+    (hf : ∀ u ∈ supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)),
+      ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓
+        supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)), f (u * k) = f u) :
+    Summable (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂) ↦ f (cosetRep q)) ↔
+      Summable fun p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
+        (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂) ↦ f (cosetRep p.1 * cosetRep p.2) :=
+  summable_comp_cosetRep_iff hf cosetRep_mul_cosetRep_mem_supportedOn (bijective_mk_cosetRep_mul h)
+
 /-- **The sum at a union as a double sum.** Let `A₂` be disjoint from `A₁ ∪ conj A₁`. If `f` is
 right invariant under `K₀` on the elements supported on the places of `A₁ ∪ A₂` and their
 conjugates, and summable over the cosets of the level at `A₁ ∪ A₂`, then its sum there is
@@ -182,13 +208,8 @@ theorem cosetSum_union [NormedAddCommGroup X] [CompleteSpace X]
       ∑' (q₁ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁)
         (q₂ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂),
         f (cosetRep q₁ * cosetRep q₂) := by
-  have h_supp (p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
-      (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂)) :
-      cosetRep p.1 * cosetRep p.2 ∈ supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)) :=
-    mul_mem (cosetRep_mem_supportedOn_of_subset Set.subset_union_left _)
-      (cosetRep_mem_supportedOn_of_subset Set.subset_union_right _)
-  rw [cosetSum_eq_tsum hf h_supp (bijective_mk_cosetRep_mul h)]
-  exact ((summable_comp_cosetRep_iff hf h_supp (bijective_mk_cosetRep_mul h)).1 hs).tsum_prod
+  rw [cosetSum_eq_tsum hf cosetRep_mul_cosetRep_mem_supportedOn (bijective_mk_cosetRep_mul h)]
+  exact ((summable_comp_cosetRep_union_iff h hf).1 hs).tsum_prod
 
 /-! ### Multiplicative functions -/
 

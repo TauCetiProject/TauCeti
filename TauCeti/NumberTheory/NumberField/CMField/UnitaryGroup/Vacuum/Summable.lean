@@ -54,13 +54,8 @@ theorem summable_vacuumCoeffNorm_cosetRep_union {A₁ A₂ : Set (HeightOneSpect
   have h_disj : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) (A₂ ∪ conjPlace ⁻¹' A₂) :=
     Set.disjoint_union_right.2 ⟨h, by
       simpa [Set.preimage_preimage, conjPlace_conjPlace, and_comm] using h.preimage conjPlace⟩
-  have h_supp (p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
-      (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂)) :
-      cosetRep p.1 * cosetRep p.2 ∈ supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)) :=
-    mul_mem (cosetRep_mem_supportedOn_of_subset Set.subset_union_left _)
-      (cosetRep_mem_supportedOn_of_subset Set.subset_union_right _)
-  rw [summable_comp_cosetRep_iff (f := vacuumCoeffNorm M)
-    (fun u _ k hk ↦ vacuumCoeffNorm_mul_right_of_mem hk.1 M u) h_supp (bijective_mk_cosetRep_mul h)]
+  rw [summable_comp_cosetRep_union_iff (f := vacuumCoeffNorm M) h
+    fun u _ k hk ↦ vacuumCoeffNorm_mul_right_of_mem hk.1 M u]
   exact h_prod.congr fun p ↦ (vacuumCoeffNorm_mul_of_mem_supportedOn_compl M
     (cosetRep_mem_supportedOn _)
     (supportedOn_mono h_disj.subset_compl_left (cosetRep_mem_supportedOn _))).symm
