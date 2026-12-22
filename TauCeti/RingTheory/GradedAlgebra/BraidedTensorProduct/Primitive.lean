@@ -25,19 +25,25 @@ namespace TauCeti.BraidedTensorProduct
 variable {R G A I : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
 variable [Semiring A] [Algebra R A]
 variable {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {χ : AddChar G (AddChar G R)}
-/-- A braided coassociative graded map is coassociative on the underlying tensor products. -/
-theorem coassoc_toTensorProduct_of_coassoc {C : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ}
-    (hC : ((assocGraded 𝒜 𝒜 𝒜 χ).comp (mapGraded χ C (.id R 𝒜))).comp C =
-      (mapGraded χ (.id R 𝒜) C).comp C) (x : A) :
-    let δ := (ofLinearEquiv 𝒜 𝒜 χ).symm.toLinearMap ∘ₗ C.toAlgHom.toLinearMap
-    TensorProduct.assoc R A A A (δ.rTensor A (C x).toTensorProduct) =
-      δ.lTensor A (C x).toTensorProduct := by
-  have h := congrArg (fun z => ((ofLinearEquiv 𝒜 𝒜 χ).lTensor A).symm z.toTensorProduct)
-    (DFunLike.congr_fun hC x)
+
+/-- A graded map `ρ : H → H ⊗_χ A` that is braided coassociative with respect to a graded map
+`Δ : A → A ⊗_χ A` is coassociative on the underlying tensor products. The case `ρ = Δ` is the
+coassociativity of a braided coproduct. -/
+theorem coassoc_toTensorProduct_of_coassoc {H : Type*} [Semiring H] [Algebra R H]
+    {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ρ : ℋ →ₐᵍ[R] grading ℋ 𝒜 χ}
+    {Δ : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ}
+    (hρ : ((assocGraded ℋ 𝒜 𝒜 χ).comp (mapGraded χ ρ (.id R 𝒜))).comp ρ =
+      (mapGraded χ (.id R ℋ) Δ).comp ρ) (x : H) :
+    TensorProduct.assoc R H A A
+        (((ofLinearEquiv ℋ 𝒜 χ).symm.toLinearMap ∘ₗ ρ.toAlgHom.toLinearMap).rTensor A
+          (ρ x).toTensorProduct) =
+      ((ofLinearEquiv 𝒜 𝒜 χ).symm.toLinearMap ∘ₗ Δ.toAlgHom.toLinearMap).lTensor H
+        (ρ x).toTensorProduct := by
+  have h := congrArg (fun z => ((ofLinearEquiv 𝒜 𝒜 χ).lTensor H).symm z.toTensorProduct)
+    (DFunLike.congr_fun hρ x)
   simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, LinearEquiv.symm_apply_apply,
     toTensorProduct_mapGraded, GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id,
     ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] at h
-  dsimp only
   rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply]
   exact h
 
