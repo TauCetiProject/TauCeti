@@ -31,7 +31,8 @@ The map `C` is injective and misses the point `1`, so the atom and the image of 
 
 ## Main results
 
-* `TauCeti.cayleyCircleMeasure`: the measure `ν = C_*(dμ / (π (1 + x²))) + β δ₁` on the circle,
+* `MeasureTheory.Measure.cayleyCircleMeasure`: the measure
+  `ν = C_*(dμ / (π (1 + x²))) + β δ₁` on the circle,
   finite for a Poisson-finite `μ` and a finite `β` (`TauCeti.isFiniteMeasure_cayleyCircleMeasure`).
 * `TauCeti.rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayley`: the density
   of `ν` relative to `σ`.
@@ -47,40 +48,35 @@ The map `C` is injective and misses the point `1`, so the atom and the image of 
 
 public section
 
-open Complex Filter InformationTheory MeasureTheory Set
+open Complex Filter InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal Real
 
 namespace TauCeti
 
 /-- The measure `ν = C_*(dμ / (π (1 + x²))) + β δ₁` on the circle, for a measure `μ` on the real
-line, a mass `β` and the boundary Cayley map `C`. -/
-noncomputable def cayleyCircleMeasure (μ : Measure ℝ) (β : ℝ≥0∞) : Measure Circle :=
-  (μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹).map boundaryCayley +
+line, a mass `β` and the boundary Cayley map `C`. The weight `1 / (π (1 + x²))` is Mathlib's
+standard Cauchy density `ProbabilityTheory.cauchyPDF 0 1`. -/
+noncomputable def _root_.MeasureTheory.Measure.cayleyCircleMeasure (μ : Measure ℝ) (β : ℝ≥0∞) :
+    Measure Circle :=
+  (μ.withDensity (cauchyPDF 0 1)).map boundaryCayley +
     β • Measure.dirac 1
 
-/-- The defining formula of `TauCeti.cayleyCircleMeasure`. -/
-theorem cayleyCircleMeasure_def (μ : Measure ℝ) (β : ℝ≥0∞) :
-    cayleyCircleMeasure μ β =
-      (μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹).map boundaryCayley +
+/-- The defining formula of `MeasureTheory.Measure.cayleyCircleMeasure`. -/
+theorem _root_.MeasureTheory.Measure.cayleyCircleMeasure_def (μ : Measure ℝ) (β : ℝ≥0∞) :
+    μ.cayleyCircleMeasure β =
+      (μ.withDensity (cauchyPDF 0 1)).map boundaryCayley +
         β • Measure.dirac 1 :=
   (rfl)
 
 variable {μ : Measure ℝ} {β : ℝ≥0∞}
 
-/-- For a Poisson-finite measure `μ`, the measure `dμ / (π (1 + x²))` is finite. -/
-private theorem isFiniteMeasure_withDensity_inv_pi_mul (hμ : IsPoissonFinite μ) :
-    IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹) := by
-  have := hμ.isFiniteMeasure_withDensity
-  rw [withDensity_inv_pi_mul_one_add_sq]
-  exact Measure.smul_finite _ ENNReal.ofReal_ne_top
-
 /-- For a Poisson-finite `μ` and a finite mass `β`, the measure `C_*(dμ / (π (1 + x²))) + β δ₁` is
 finite. -/
 theorem isFiniteMeasure_cayleyCircleMeasure (hμ : IsPoissonFinite μ) (hβ : β ≠ ∞) :
-    IsFiniteMeasure (cayleyCircleMeasure μ β) := by
-  have := isFiniteMeasure_withDensity_inv_pi_mul hμ
+    IsFiniteMeasure (μ.cayleyCircleMeasure β) := by
+  have := hμ.isFiniteMeasure_withDensity_cauchyPDF
   have : IsFiniteMeasure (β • Measure.dirac (1 : Circle)) := Measure.smul_finite _ hβ
-  rw [cayleyCircleMeasure_def]
+  rw [Measure.cayleyCircleMeasure_def]
   infer_instance
 
 /-- The density of `C_*(dμ / (π (1 + x²))) + β δ₁` relative to normalised arc length is, in the
@@ -88,20 +84,23 @@ coordinate `x` of the real line, the density of `μ` relative to Lebesgue measur
 of `μ` and the atom do not contribute. -/
 theorem rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayley
     (hμ : IsPoissonFinite μ) (hβ : β ≠ ∞) :
-    (fun x ↦ (cayleyCircleMeasure μ β).rnDeriv normalizedCircleArcLength (boundaryCayley x))
+    (fun x ↦ (μ.cayleyCircleMeasure β).rnDeriv normalizedCircleArcLength (boundaryCayley x))
       =ᵐ[volume] μ.rnDeriv volume := by
   have := hμ.isFiniteMeasureOnCompacts
-  have := isFiniteMeasure_withDensity_inv_pi_mul hμ
-  have := isFiniteMeasure_withDensity_inv_pi_mul isPoissonFinite_volume
+  have := hμ.isFiniteMeasure_withDensity_cauchyPDF
+  have := isPoissonFinite_volume.isFiniteMeasure_withDensity_cauchyPDF
   have : IsFiniteMeasure (β • Measure.dirac (1 : Circle)) := Measure.smul_finite _ hβ
-  rw [cayleyCircleMeasure_def, ← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
-    ← withDensity_volume_eq_smul_upperHalfPlanePoissonMeasure]
-  set g : ℝ → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹
+  rw [Measure.cayleyCircleMeasure_def, ← map_boundaryCayley_cauchyMeasure,
+    cauchyMeasure_of_scale_ne_zero 0 one_ne_zero]
+  set g : ℝ → ℝ≥0∞ := cauchyPDF 0 1
   have hg : Measurable g := by fun_prop
-  have hg0 (x : ℝ) : g x ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have hg0 (x : ℝ) : g x ≠ 0 := (ENNReal.ofReal_pos.2 (cauchyPDF_pos 0 one_ne_zero x)).ne'
   have hgt (x : ℝ) : g x ≠ ∞ := ENNReal.ofReal_ne_top
-  have hac : volume ≪ volume.withDensity g :=
-    withDensity_absolutelyContinuous' hg.aemeasurable (.of_forall hg0)
+  have hac : volume ≪ volume.withDensity g := by
+    rw [← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero,
+      cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure]
+    exact volume_absolutelyContinuous_upperHalfPlanePoissonMeasure.smul_right
+      (by simp [Real.pi_pos])
   have he := measurableEmbedding_boundaryCayley
   have hsing : β • Measure.dirac (1 : Circle) ⟂ₘ (volume.withDensity g).map boundaryCayley :=
     (mutuallySingular_dirac_of_measure_eq_zero (Measure.map_boundaryCayley_apply_one _)).smul β
@@ -120,34 +119,35 @@ theorem rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayle
 
 /-- The total mass of `C_*(dμ / (π (1 + x²))) + β δ₁` is `(1/π) ∫ dμ / (1 + x²) + β`. -/
 theorem measureReal_univ_cayleyCircleMeasure (hμ : IsPoissonFinite μ) (hβ : β ≠ ∞) :
-    (cayleyCircleMeasure μ β).real univ = π⁻¹ * ∫ x, (1 + x ^ 2)⁻¹ ∂μ + β.toReal := by
-  have := isFiniteMeasure_withDensity_inv_pi_mul hμ
+    (μ.cayleyCircleMeasure β).real univ = π⁻¹ * ∫ x, (1 + x ^ 2)⁻¹ ∂μ + β.toReal := by
+  have := hμ.isFiniteMeasure_withDensity_cauchyPDF
   have : IsFiniteMeasure (β • Measure.dirac (1 : Circle)) := Measure.smul_finite _ hβ
   -- The mass of the Cayley image is the mass of `dμ / (π (1 + x²))`.
-  have hmap : ((μ.withDensity fun x ↦ ENNReal.ofReal (π * (1 + x ^ 2))⁻¹).map
-      boundaryCayley).real univ = π⁻¹ * ∫ x, (1 + x ^ 2)⁻¹ ∂μ := by
+  have hmap : ((μ.withDensity (cauchyPDF 0 1)).map boundaryCayley).real univ =
+      π⁻¹ * ∫ x, (1 + x ^ 2)⁻¹ ∂μ := by
     rw [map_measureReal_apply continuous_boundaryCayley.measurable .univ, preimage_univ,
-      withDensity_inv_pi_mul_one_add_sq, measureReal_ennreal_smul_apply,
+      withDensity_cauchyPDF_zero_one, measureReal_ennreal_smul_apply,
       ENNReal.toReal_ofReal (inv_nonneg.2 Real.pi_pos.le), measureReal_def,
       withDensity_apply _ .univ, Measure.restrict_univ,
       ← integral_eq_lintegral_of_nonneg_ae (.of_forall fun x ↦ by positivity) (by fun_prop)]
   -- The atom has mass `β`.
   have hatom : (β • Measure.dirac (1 : Circle)).real univ = β.toReal := by
     simp [measureReal_ennreal_smul_apply]
-  rw [cayleyCircleMeasure_def, measureReal_add_apply (by finiteness) (by finiteness), hmap, hatom]
+  rw [Measure.cayleyCircleMeasure_def, measureReal_add_apply (by finiteness) (by finiteness), hmap,
+    hatom]
 
 /-- The three conditions on the density of `C_*(dμ / (π (1 + x²))) + β δ₁` that determine the
 divergence, in terms of the density of `μ`: positivity, integrability of the logarithm, and its
 integral. -/
 private theorem ae_iff_and_integrable_iff (hμ : IsPoissonFinite μ) (hβ : β ≠ ∞) :
     ((∀ᵐ ζ ∂normalizedCircleArcLength,
-        0 < ((cayleyCircleMeasure μ β).rnDeriv normalizedCircleArcLength ζ).toReal) ↔
+        0 < ((μ.cayleyCircleMeasure β).rnDeriv normalizedCircleArcLength ζ).toReal) ↔
       ∀ᵐ x, 0 < (μ.rnDeriv volume x).toReal) ∧
     (Integrable (fun ζ ↦ Real.log
-        ((cayleyCircleMeasure μ β).rnDeriv normalizedCircleArcLength ζ).toReal)
+        ((μ.cayleyCircleMeasure β).rnDeriv normalizedCircleArcLength ζ).toReal)
         normalizedCircleArcLength ↔
       Integrable (fun x ↦ Real.log (μ.rnDeriv volume x).toReal) upperHalfPlanePoissonMeasure) ∧
-    ∫ ζ, Real.log ((cayleyCircleMeasure μ β).rnDeriv normalizedCircleArcLength ζ).toReal
+    ∫ ζ, Real.log ((μ.cayleyCircleMeasure β).rnDeriv normalizedCircleArcLength ζ).toReal
         ∂normalizedCircleArcLength =
       π⁻¹ * ∫ x, Real.log (μ.rnDeriv volume x).toReal ∂upperHalfPlanePoissonMeasure := by
   have h := rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayley hμ hβ
@@ -171,7 +171,7 @@ theorem klDiv_normalizedCircleArcLength_cayleyCircleMeasure (hμ : IsPoissonFini
     (hpos : ∀ᵐ x, 0 < (μ.rnDeriv volume x).toReal)
     (hlog : Integrable (fun x ↦ Real.log (μ.rnDeriv volume x).toReal)
       upperHalfPlanePoissonMeasure) :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure μ β) =
+    klDiv normalizedCircleArcLength (μ.cayleyCircleMeasure β) =
       ENNReal.ofReal (π⁻¹ * ∫ x, (1 + x ^ 2)⁻¹ ∂μ + β.toReal - 1 -
         π⁻¹ * ∫ x, Real.log (μ.rnDeriv volume x).toReal ∂upperHalfPlanePoissonMeasure) := by
   have := isFiniteMeasure_cayleyCircleMeasure hμ hβ
@@ -184,7 +184,7 @@ theorem klDiv_normalizedCircleArcLength_cayleyCircleMeasure (hμ : IsPoissonFini
 almost everywhere, or `log w` fails to be integrable against `dx / (1 + x²)`. -/
 theorem klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff (hμ : IsPoissonFinite μ)
     (hβ : β ≠ ∞) :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure μ β) = ∞ ↔
+    klDiv normalizedCircleArcLength (μ.cayleyCircleMeasure β) = ∞ ↔
       ¬ ((∀ᵐ x, 0 < (μ.rnDeriv volume x).toReal) ∧
         Integrable (fun x ↦ Real.log (μ.rnDeriv volume x).toReal)
           upperHalfPlanePoissonMeasure) := by

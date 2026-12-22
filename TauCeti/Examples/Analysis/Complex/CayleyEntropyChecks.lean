@@ -23,7 +23,7 @@ For a Poisson-finite measure `μ` on the real line and `β ≥ 0`, let `ν` be t
 
 public section
 
-open InformationTheory MeasureTheory Set
+open InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal Real
 
 namespace TauCeti.Examples.CayleyEntropy
@@ -31,15 +31,14 @@ namespace TauCeti.Examples.CayleyEntropy
 /-- For `μ = dx` and `β = 0` the measure on the circle is normalised arc length itself, and the
 divergence is `0`. -/
 theorem klDiv_volume :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure volume 0) = 0 := by
-  rw [cayleyCircleMeasure_def, zero_smul, add_zero,
-    withDensity_volume_eq_smul_upperHalfPlanePoissonMeasure,
-    map_boundaryCayley_smul_upperHalfPlanePoissonMeasure, klDiv_self]
+    klDiv normalizedCircleArcLength ((volume : Measure ℝ).cayleyCircleMeasure 0) = 0 := by
+  rw [Measure.cayleyCircleMeasure_def, zero_smul, add_zero,
+    ← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero, map_boundaryCayley_cauchyMeasure, klDiv_self]
 
 /-- For `μ = 2 dx` and `β = 0` the divergence is `1 - log 2`. The mass correction `ν(X) - 1 = 1` is
 needed: without it the value would be negative. -/
 theorem klDiv_two_smul_volume :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure ((2 : ℝ≥0∞) • volume) 0) =
+    klDiv normalizedCircleArcLength (((2 : ℝ≥0∞) • volume : Measure ℝ).cayleyCircleMeasure 0) =
       ENNReal.ofReal (1 - Real.log 2) := by
   have hμ : IsPoissonFinite ((2 : ℝ≥0∞) • volume) :=
     isPoissonFinite_volume.smul_measure ENNReal.ofNat_ne_top
@@ -63,7 +62,7 @@ theorem klDiv_two_smul_volume :
 /-- For `μ = 0` and `β = 1` the measure on the circle is the point mass at `1`, and the divergence
 is infinite. -/
 theorem klDiv_zero_add_dirac :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure 0 1) = ∞ := by
+    klDiv normalizedCircleArcLength ((0 : Measure ℝ).cayleyCircleMeasure 1) = ∞ := by
   refine (klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff
     (isPoissonFinite_of_isFiniteMeasure 0) ENNReal.one_ne_top).2 fun h ↦ ?_
   obtain ⟨x, h1, h2⟩ := (h.1.and (Measure.rnDeriv_zero (volume : Measure ℝ))).exists
@@ -73,7 +72,7 @@ theorem klDiv_zero_add_dirac :
 vanishes everywhere because of the convention `Real.log 0 = 0`: positivity of the density is a
 separate condition. -/
 theorem klDiv_restrict_compl_Icc :
-    klDiv normalizedCircleArcLength (cayleyCircleMeasure (volume.restrict (Icc (0 : ℝ) 1)ᶜ) 0) =
+    klDiv normalizedCircleArcLength ((volume.restrict (Icc (0 : ℝ) 1)ᶜ).cayleyCircleMeasure 0) =
       ∞ := by
   refine (klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff
     (isPoissonFinite_volume.mono Measure.restrict_le_self) ENNReal.zero_ne_top).2 fun h ↦ ?_

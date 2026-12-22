@@ -28,9 +28,10 @@ For a finite circle measure `μ`, the real part of its Herglotz transform at the
 `dν = (1 + x ^ 2) dρ` for the Cayley pushforward `ρ` of `μ`
 (`MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq`).
 
-The boundary Cayley map `C(x) = (x - i)/(x + i)` carries `Π / π` to normalised arc length
-`dθ / 2π` (`TauCeti.map_boundaryCayley_smul_upperHalfPlanePoissonMeasure`), which gives the change
-of variables `(1/2π) ∫ f(e^{iθ}) dθ = (1/π) ∫ f(C(x)) dx / (1 + x ^ 2)`
+The boundary Cayley map `C(x) = (x - i)/(x + i)` carries the standard Cauchy distribution
+`dx / (π (1 + x ^ 2))` to normalised arc length `dθ / 2π`
+(`TauCeti.map_boundaryCayley_cauchyMeasure`), which gives the change of variables
+`(1/2π) ∫ f(e^{iθ}) dθ = (1/π) ∫ f(C(x)) dx / (1 + x ^ 2)`
 (`TauCeti.integral_normalizedCircleArcLength_eq_integral_comp_boundaryCayley`), with its
 almost-everywhere and integrability forms.
 -/
@@ -84,11 +85,10 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
   congr 1
   ring
 
-/-- **The Cayley image of the Poisson measure is normalised arc length**:
-`C_*(Π / π) = dθ / 2π` for the boundary Cayley map `C`. -/
-theorem map_boundaryCayley_smul_upperHalfPlanePoissonMeasure :
-    (ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure).map boundaryCayley =
-      normalizedCircleArcLength := by
+/-- **The Cayley image of the standard Cauchy distribution is normalised arc length**:
+`C_*(dx / (π (1 + x ^ 2))) = dθ / 2π` for the boundary Cayley map `C`. -/
+theorem map_boundaryCayley_cauchyMeasure :
+    (ProbabilityTheory.cauchyMeasure 0 1).map boundaryCayley = normalizedCircleArcLength := by
   have hA : Measurable cayleyAngle :=
     (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt).measurable
   -- The substitution `θ = cayleyAngle x` carries `2 dx / (1 + x ^ 2)` to `dθ` on `(0, 2π)`.
@@ -99,9 +99,10 @@ theorem map_boundaryCayley_smul_upperHalfPlanePoissonMeasure :
     range_cayleyAngle] at hcov
   have hexp := (measurePreserving_circleExp_restrict_Ioo 0).map_eq
   rw [zero_add] at hexp
-  have hd : ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure = ENNReal.ofReal (2 * π)⁻¹ •
+  have hd : ProbabilityTheory.cauchyMeasure 0 1 = ENNReal.ofReal (2 * π)⁻¹ •
       volume.withDensity fun x ↦ ENNReal.ofReal |2 * (1 + x ^ 2)⁻¹| := by
-    rw [upperHalfPlanePoissonMeasure_eq_withDensity, ← withDensity_smul _ (by fun_prop),
+    rw [cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure,
+      upperHalfPlanePoissonMeasure_eq_withDensity, ← withDensity_smul _ (by fun_prop),
       ← withDensity_smul _ (by fun_prop)]
     congr 1
     ext x
@@ -109,26 +110,25 @@ theorem map_boundaryCayley_smul_upperHalfPlanePoissonMeasure :
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     field_simp
-  calc (ENNReal.ofReal π⁻¹ • upperHalfPlanePoissonMeasure).map boundaryCayley
+  calc (ProbabilityTheory.cauchyMeasure 0 1).map boundaryCayley
       = ENNReal.ofReal (2 * π)⁻¹ • ((volume.withDensity fun x ↦
           ENNReal.ofReal |2 * (1 + x ^ 2)⁻¹|).map cayleyAngle).map Circle.exp := by
         rw [hd, Measure.map_smul _ continuous_boundaryCayley.aemeasurable,
-          Measure.map_map Circle.exp.continuous.measurable hA, ← funext exp_cayleyAngle]
-        rfl
+          Measure.map_map Circle.exp.continuous.measurable hA]
+        congr 2
+        exact funext fun x ↦ (exp_cayleyAngle x).symm
     _ = normalizedCircleArcLength := by rw [hcov, hexp, normalizedCircleArcLength_def]
 
 /-- A property holds almost everywhere for normalised arc length exactly when it holds at `C(x)`
 for almost every real `x`, for the boundary Cayley map `C`. -/
 theorem ae_normalizedCircleArcLength_iff_ae_boundaryCayley {p : Circle → Prop} :
     (∀ᵐ ζ ∂normalizedCircleArcLength, p ζ) ↔ ∀ᵐ x : ℝ, p (boundaryCayley x) := by
-  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+  rw [← map_boundaryCayley_cauchyMeasure,
+    cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure,
     measurableEmbedding_boundaryCayley.ae_map_iff,
     Measure.ae_ennreal_smul_measure_iff (by simp [Real.pi_pos])]
-  have hac : volume ≪ upperHalfPlanePoissonMeasure := by
-    rw [upperHalfPlanePoissonMeasure_eq_withDensity]
-    exact withDensity_absolutelyContinuous' (by fun_prop)
-      (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
-  exact ⟨fun h ↦ hac.ae_le h, fun h ↦ upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le h⟩
+  exact ⟨fun h ↦ volume_absolutelyContinuous_upperHalfPlanePoissonMeasure.ae_le h,
+    fun h ↦ upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le h⟩
 
 /-- A function is integrable for normalised arc length exactly when its composition with the
 boundary Cayley map is integrable for the Poisson measure `dx / (1 + x ^ 2)`. -/
@@ -136,7 +136,8 @@ theorem integrable_normalizedCircleArcLength_iff_integrable_comp_boundaryCayley 
     [NormedAddCommGroup F] {f : Circle → F} :
     Integrable f normalizedCircleArcLength ↔
       Integrable (fun x ↦ f (boundaryCayley x)) upperHalfPlanePoissonMeasure := by
-  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+  rw [← map_boundaryCayley_cauchyMeasure,
+    cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure,
     measurableEmbedding_boundaryCayley.integrable_map_iff,
     integrable_smul_measure (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top]
   rfl
@@ -146,7 +147,8 @@ theorem integrable_normalizedCircleArcLength_iff_integrable_comp_boundaryCayley 
 theorem integral_normalizedCircleArcLength_eq_integral_comp_boundaryCayley (f : Circle → E) :
     ∫ ζ, f ζ ∂normalizedCircleArcLength =
       π⁻¹ • ∫ x, f (boundaryCayley x) ∂upperHalfPlanePoissonMeasure := by
-  rw [← map_boundaryCayley_smul_upperHalfPlanePoissonMeasure,
+  rw [← map_boundaryCayley_cauchyMeasure,
+    cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure,
     measurableEmbedding_boundaryCayley.integral_map, integral_smul_measure,
     ENNReal.toReal_ofReal (inv_nonneg.2 Real.pi_pos.le)]
 
