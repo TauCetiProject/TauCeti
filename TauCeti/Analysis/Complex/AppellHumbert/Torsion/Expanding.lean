@@ -141,7 +141,8 @@ private theorem hasShiftBound_one_of_dvd_pow_sub_one [IsDomain R] [Algebra.IsAlg
   have hF {a : R} (ha : a ≠ 0) : Injective (F a) := by
     have : HasUniqueDiv V := .of_isTorsionFree ℂ V
     simpa using (ContinuousLinearMap.toLinearMapRingHom.comp F)
-      |>.injective_apply_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha)
+      |>.injective_apply_of_mem_nonZeroDivisors (Algebra.IsAlgebraic.isAlgebraic a)
+        (mem_nonZeroDivisors_of_ne_zero ha)
   have hcop' : IsCoprime (c ^ (j + 1)) (star (c ^ (j + 1))) := by rw [star_pow]; exact hcop.pow
   -- a non-unit prime to its conjugate differs from it
   have hne : c ^ (j + 1) ≠ star (c ^ (j + 1)) := fun h_eq ↦

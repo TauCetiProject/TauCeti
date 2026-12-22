@@ -22,8 +22,9 @@ domain of positive characteristic. A nonzero `a ∈ R` divides a nonzero integer
 for each ideal `(P i)` of an infinite family of natural numbers, an element divisible by the
 products of all finite subfamilies vanishes. The same holds coordinatewise in a free `R`-module.
 This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic completions.
-For the same reason, a non-zero-divisor of a commutative ring algebraic over `ℤ` acts injectively
-through any ring homomorphism to the endomorphisms of a module without additive torsion.
+For the same reason, in any commutative ring, a non-zero-divisor algebraic over `ℤ` acts
+injectively through any ring homomorphism to the endomorphisms of a module without additive
+torsion.
 
 ## Main results
 
@@ -32,8 +33,8 @@ through any ring homomorphism to the endomorphisms of a module without additive 
   `P i`-adically separated, vanishes.
 * `Set.Infinite.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`: the same in a free module.
 * `RingHom.injective_apply_of_mem_nonZeroDivisors`: a ring homomorphism from a commutative ring
-  algebraic over `ℤ` to the endomorphisms of a module without additive torsion sends
-  non-zero-divisors to injective maps, as they divide nonzero integers.
+  to the endomorphisms of a module without additive torsion sends non-zero-divisors algebraic over
+  `ℤ` to injective maps, as they divide nonzero integers.
 
 ## References
 
@@ -111,14 +112,13 @@ end Set.Infinite
 
 namespace RingHom
 
-/-- **Non-zero-divisors of a commutative ring algebraic over `ℤ` act injectively** on a module
-without additive torsion: for `F : R →+* Module.End S M` and `a ∈ nonZeroDivisors R`, `F a` is
+/-- **Non-zero-divisors algebraic over `ℤ` act injectively** on a module without additive
+torsion: for `F : R →+* Module.End S M` and `a ∈ nonZeroDivisors R` algebraic over `ℤ`, `F a` is
 injective, as `a` divides a nonzero integer `c` and `F c` is multiplication by `c`. -/
-theorem injective_apply_of_mem_nonZeroDivisors {R S M : Type*} [CommRing R]
-    [Algebra.IsAlgebraic ℤ R] [Semiring S] [AddCommGroup M] [Module S M] [IsAddTorsionFree M]
-    (F : R →+* Module.End S M) {a : R} (ha : a ∈ nonZeroDivisors R) :
-    Function.Injective (F a) := by
-  obtain ⟨c, hc0, b, hb⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) a).exists_ne_zero_dvd ha
+theorem injective_apply_of_mem_nonZeroDivisors {R S M : Type*} [CommRing R] [Semiring S]
+    [AddCommGroup M] [Module S M] [IsAddTorsionFree M] (F : R →+* Module.End S M) {a : R}
+    (hA : IsAlgebraic ℤ a) (ha : a ∈ nonZeroDivisors R) : Function.Injective (F a) := by
+  obtain ⟨c, hc0, b, hb⟩ := hA.exists_ne_zero_dvd ha
   have key : F b * F a = c := by
     rw [← map_mul, ← map_intCast F c, mul_comm]
     exact congrArg F (by simpa using hb.symm)
