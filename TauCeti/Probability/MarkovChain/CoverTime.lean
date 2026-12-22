@@ -19,6 +19,10 @@ under `TauCeti.Probability.markovChainLaw`. In particular,
 `ProbabilityTheory.Kernel.meanHittingTime_le_meanCoverTime` bounds the mean time to
 hit a target state by the mean time to cover the target set.
 
+One plus the cover time counts the positions of the path that are needed to visit the target:
+`Finset.natCast_lt_coverTime_add_one_iff` shows that it exceeds `t` exactly when the first `t`
+positions miss a target state.
+
 Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time.
 For `y ∈ B`, `Finset.toENNReal_coverTime_le_add_indicator` bounds the cover time of `B` by the
 cover time `T` of `B.erase y` plus, if `y` is not visited by time `T`, the entrance time of `y` by
@@ -83,6 +87,19 @@ first hitting time of the inserted state. -/
   rw [lt_top_iff_ne_top, ne_eq, coverTime_eq_top_iff]
   push Not
   rfl
+
+/-- Counting visited times instead of the last of them: `t` is smaller than one plus the cover time
+of a nonempty target exactly when the first `t` positions of the path miss some target state. -/
+theorem natCast_lt_coverTime_add_one_iff {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S} {t : ℕ} :
+    (t : WithTop ℕ) < coverTime A ω + 1 ↔ ∃ y ∈ A, ∀ s < t, ω s ≠ y := by
+  cases t with
+  | zero => simpa using hA.exists_mem
+  | succ t =>
+    rw [Nat.cast_succ, WithTop.add_lt_add_iff_right WithTop.one_ne_top, ← not_le, coverTime_le_iff]
+    push Not
+    refine exists_congr fun y ↦ and_congr_right fun _ ↦ ?_
+    rw [← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff]
+    simp
 
 /-- The cover time is measurable if each singleton in the target is measurable. -/
 theorem measurable_coverTime [MeasurableSpace S] {A : Finset S}
