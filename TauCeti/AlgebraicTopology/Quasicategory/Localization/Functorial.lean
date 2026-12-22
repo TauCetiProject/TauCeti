@@ -202,17 +202,13 @@ noncomputable def localizationDiagram : B ⥤ SSet.{u} where
 instance (b : B) : Quasicategory ((localizationDiagram Φ M hM).obj b) :=
   inferInstanceAs (Quasicategory ((Φ.obj b).localization (M b)))
 
-/-- The natural transformation from a diagram of simplicial sets to its objectwise localization. -/
+/-- The natural transformation from a diagram of simplicial sets to its objectwise localization. Its
+component at `b` is `localization.ι (M b)`, a localization at `M b` by
+`localization.isLocalization_ι`. -/
 @[expose, simps]
 noncomputable def localizationDiagramι : Φ ⟶ localizationDiagram Φ M hM where
   app b := localization.ι (M b)
   naturality _ _ k := (localization.ι_map (Φ.map k) (hM k)).symm
-
-/-- Each component of the natural transformation from a diagram to its objectwise localization is a
-localization at the marked edges. -/
-theorem isLocalization_localizationDiagramι_app (b : B) :
-    IsLocalization ((localizationDiagramι Φ M hM).app b) (M b) :=
-  localization.isLocalization_ι (M b)
 
 end Diagram
 
