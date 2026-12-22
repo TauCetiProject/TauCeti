@@ -264,10 +264,9 @@ theorem centerCoeff_zero_adelicUnipotent_add
   set X₁ := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹
   set X₂ := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹
   -- The central parameter of the product `n(x₀⁻¹ q, 0) n(x₀⁻¹ c, 0)`.
-  set β : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    (algebraMap E (InfiniteAdeleRing E) j • ((X₁ * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * (X₁ * c.1)),
-      algebraMap E 𝔸ᶠ[E] j • ((X₂ * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ * (X₂ * c.2))) with hβ
+  set β := adelicUnipotentCocycle s₀ j
+    (X₁ * q.map (algebraMap E (InfiniteAdeleRing E)), X₂ * q.map (algebraMap E 𝔸ᶠ[E]))
+    (X₁ * c.1, X₂ * c.2)
   have h2j : -(2 * (j : E)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero two_ne_zero j.ne_zero)
   have hz : D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
       algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) = D.adelicUnipotent hj 0 β := by
@@ -279,16 +278,10 @@ theorem centerCoeff_zero_adelicUnipotent_add
           algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) *
           D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
             X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) 0 := by
-    rw [hz, adelicUnipotent_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
-    congr 1
-    · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, zero_add, add_comm]
-    · simp only [hβ, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul,
-        smul_zero, add_zero, zero_add]
-  have hrat : D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 ∈
-      V.rationalPoints := by
-    simpa only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] using
-      D.adelicUnipotent_mem_rationalPoints hj q 0
-  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ hrat
+    rw [hz, adelicUnipotent_zero_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
+    simp only [adelicUnipotentCocycle_zero_left, add_zero, zero_add, β, X₁, X₂]
+  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ
+    (D.adelicUnipotent_zero_mem_rationalPoints hj q)
     (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0
     (D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 * g), ← mul_assoc, hmul, mul_assoc,
     D.centerCoeff_adelicCenter_mul hΓ]
