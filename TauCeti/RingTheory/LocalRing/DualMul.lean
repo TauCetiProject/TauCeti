@@ -20,9 +20,9 @@ This applies to a `k`-algebra map `B → k`, whose kernel is the maximal ideal.
 
 ## Main results
 
-* `IsLocalRing.exists_dual_mul_eq`: a functional vanishing on the maximal ideal is `b ↦ γ (t * b)`
-  for some functional `γ`.
-* `IsLocalRing.exists_dual_mul_eq_algHom`: the same for a `k`-algebra map `B → k`.
+* `TauCeti.IsLocalRing.exists_dual_mul_eq`: a functional vanishing on the maximal ideal is
+  `b ↦ γ (t * b)` for some functional `γ`.
+* `TauCeti.IsLocalRing.exists_dual_mul_eq_algHom`: the same for a `k`-algebra map `B → k`.
 
 ## References
 
@@ -33,7 +33,9 @@ of leanprover-community/riemann-hypothesis
 
 public section
 
-namespace IsLocalRing
+namespace TauCeti.IsLocalRing
+
+open _root_.IsLocalRing
 
 variable {k B : Type*} [Field k] [CommRing B] [Algebra k B] [IsLocalRing B] {t : B}
 
@@ -44,16 +46,19 @@ theorem exists_dual_mul_eq (ht : t ≠ 0) (l : Module.Dual k B)
     (hl : ∀ m ∈ maximalIdeal B, l m = 0) : ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = l b := by
   -- `l` vanishes on the kernel of multiplication by `t`, which is in the maximal ideal.
   have h_ker : l ∈ (LinearMap.mulLeft k t).ker.dualAnnihilator :=
-    (Submodule.mem_dualAnnihilator l).mpr fun a ha ↦
-      hl a fun hu ↦ ht (hu.mul_left_eq_zero.mp ha)
+    (Submodule.mem_dualAnnihilator l).mpr fun a ha ↦ by
+      rw [LinearMap.mem_ker, LinearMap.mulLeft_apply] at ha
+      exact hl a ((mem_maximalIdeal a).mpr
+        (mem_nonunits_iff.mpr fun hu ↦ ht (hu.mul_left_eq_zero.mp ha)))
   obtain ⟨γ, hγ⟩ := (LinearMap.mulLeft k t).range_dualMap_eq_dualAnnihilator_ker.ge h_ker
-  exact ⟨γ, fun b ↦ LinearMap.congr_fun hγ b⟩
+  refine ⟨γ, fun b ↦ ?_⟩
+  rw [← hγ, LinearMap.dualMap_apply, LinearMap.mulLeft_apply]
 
 /-- Let `B` be a local algebra over a field `k`, `t` a nonzero element of `B` and `z : B →ₐ[k] k`.
 Then there is a `k`-linear functional `γ` on `B` with `γ (t * b) = z b` for every `b`. -/
 theorem exists_dual_mul_eq_algHom (ht : t ≠ 0) (z : B →ₐ[k] k) :
     ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = z b :=
-  exists_dual_mul_eq ht z.toLinearMap fun _ hm ↦
-    (ker_eq_maximalIdeal z.toRingHom fun c ↦ ⟨algebraMap k B c, z.commutes c⟩).ge hm
+  exists_dual_mul_eq ht z.toLinearMap fun _ hm ↦ RingHom.mem_ker.mp
+    ((ker_eq_maximalIdeal z.toRingHom fun c ↦ ⟨algebraMap k B c, z.commutes c⟩).ge hm)
 
-end IsLocalRing
+end TauCeti.IsLocalRing
