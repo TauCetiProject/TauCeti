@@ -114,49 +114,18 @@ theorem galoisAction_algebraMap (g : G) (a : ACris p ξ) :
       algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.galoisAction hξ g a) := by
   rw [galoisAction_apply, ACris.galoisAction_apply, map_algebraMap]
 
-/-- Check equivariance of a map on the integral carriers before inverting p. -/
-private theorem map_galoisAction_of_algebraMap
-    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (F : BCrisPlus p ξ →+* BCrisPlus p η) (g : G) (k : H)
-    (hf : ∀ x, F (algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.galoisAction hξ g x)) =
-      galoisAction hη k (F (algebraMap (ACris p ξ) (BCrisPlus p ξ) x)))
-    (a : BCrisPlus p ξ) :
-    F (galoisAction hξ g a) = galoisAction hη k (F a) := by
-  have e : F.comp (galoisAction hξ g).toRingHom = (galoisAction hη k).toRingHom.comp F := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p ξ))
-    ext x
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      galoisAction_algebraMap, hf]
-  exact DFunLike.congr_fun e a
-
 /-- Equivariance of a map of untilts passes to the rational crystalline plus rings.
 The acting monoids may differ, as in restriction to a subgroup. -/
 theorem map_galoisAction
     (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
     (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : BCrisPlus p ξ) :
     map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
-  refine map_galoisAction_of_algebraMap hξ hη _ g k (fun x ↦ ?_) a
-  rw [map_algebraMap, map_algebraMap, galoisAction_algebraMap,
-    ACris.map_galoisAction hξ hη f g k hf]
-
-/-- The rational crystalline plus map intertwines the localized Witt Frobenius. -/
-theorem map_wittFrobenius
-    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (f : O →+* R) (a : BCrisPlus p ξ) :
-    map p hξ hη f
-        (Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ)
-          a) =
-      Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) η)
-        (map p hξ hη f a) := by
-  have e : (map p hξ hη f).comp
-      (Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ)) =
-      (Localization.awayNatCastMap p
-        (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) η)).comp (map p hξ hη f) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p ξ))
-    ext x
-    simp only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap, map_algebraMap,
-      ACris.map_wittFrobenius]
-  exact DFunLike.congr_fun e a
+  rw [galoisAction_apply, galoisAction_apply]
+  simp only [map_def]
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  refine RingHom.ext fun x ↦ ?_
+  simpa only [ACris.galoisAction_apply, RingHom.comp_apply] using
+    ACris.map_galoisAction hξ hη f g k hf x
 
 /-- The rational action commutes with the localization of Witt Frobenius. -/
 theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus p ξ) :
