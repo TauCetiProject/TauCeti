@@ -82,10 +82,6 @@ into the charted space, holomorphic over `ℂ`.
   differential there.
 * `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_isAnalyticFamilyAt`: every point lies
   in the source of a chart given by a regular function, whose inverse is an analytic family.
-* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue`,
-  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue_pi`: a
-  function agreeing on an open set with the value of a regular function, or with a tuple of such
-  values, is analytic along analytic families of points through that set.
 * `TauCeti.SchemePointTopology.isManifold_of_analyticAt_comp`: an atlas whose charts are analytic
   along analytic families, with analytic families as inverses, is analytic.
 * `TauCeti.SchemePointTopology.isManifold_of_eq_sectionValue_pi_of_isAnalyticFamilyAt`,
@@ -140,38 +136,6 @@ open scoped ContDiff Manifold
 
 variable {k 𝕜 : Type u} [CommRing k] [NontriviallyNormedField 𝕜] [Algebra k 𝕜] {X : Scheme.{u}}
   {f : X ⟶ Spec (.of k)}
-
-section Family
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E}
-  {S : Set (Points (R := 𝕜) f)} {U : X.Opens}
-
-/-- **Functions given by a regular function are analytic along analytic families.** Let `F` be a
-function on the `𝕜`-points of `X` that agrees, on an open set `S`, with the value of a regular
-function `s` on an open `U`. If `φ` is a family of points analytic at `w`, with `φ w` in `S` and its
-underlying point in `U`, then `F ∘ φ` is analytic at `w`: near `w` it is the value of `s`
-along `φ`. -/
-theorem IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue {F : Points (R := 𝕜) f → 𝕜}
-    {s : Γ(X, U)} (hφ : IsAnalyticFamilyAt φ w) (hS : IsOpen S) (hw : φ w ∈ S)
-    (hU : (φ w).val (closedPoint 𝕜) ∈ U) (hF : Set.EqOn F (fun p ↦ p.val.sectionValue s) S) :
-    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
-  (isAnalyticFamilyAt_iff.mp hφ U hU s).congr
-    ((hF.eventuallyEq_of_mem (hS.mem_nhds hw)).comp_tendsto hφ.continuousAt).symm
-
-/-- **Functions given by tuples of regular functions are analytic along analytic families.** Let
-`F` be a function on the `𝕜`-points of `X` with values in `𝕜` to the power `ι` that agrees, on an
-open set `S`, with the tuple of values of regular functions `s i` on an open `U`. If `φ` is a family
-of points analytic at `w`, with `φ w` in `S` and its underlying point in `U`, then `F ∘ φ` is
-analytic at `w`. -/
-theorem IsAnalyticFamilyAt.analyticAt_comp_of_eqOn_sectionValue_pi {ι : Type*} [Fintype ι]
-    {F : Points (R := 𝕜) f → ι → 𝕜} {s : ι → Γ(X, U)} (hφ : IsAnalyticFamilyAt φ w)
-    (hS : IsOpen S) (hw : φ w ∈ S) (hU : (φ w).val (closedPoint 𝕜) ∈ U)
-    (hF : Set.EqOn F (fun p i ↦ p.val.sectionValue (s i)) S) :
-    AnalyticAt 𝕜 (fun z ↦ F (φ z)) w :=
-  analyticAt_pi_iff.mpr fun i ↦
-    hφ.analyticAt_comp_of_eqOn_sectionValue hS hw hU fun _ hp ↦ congrFun (hF hp) i
-
-end Family
 
 /-- **Charts analytic along analytic families form an analytic atlas.** Suppose every chart of an
 atlas on the `𝕜`-points of `X`, modelled on a normed space `E`, is analytic along every analytic
