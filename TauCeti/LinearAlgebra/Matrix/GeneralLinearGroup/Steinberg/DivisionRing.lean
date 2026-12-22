@@ -106,8 +106,7 @@ theorem ker_toGL_le_monomialSubgroup (hι : 3 ≤ Fintype.card ι) :
 monomial kernel `C_ι(F)`. -/
 theorem ker_toGL_eq_monomialKernel (hι : 3 ≤ Fintype.card ι) :
     (toGL (ι := ι) (R := F)).ker = monomialKernel ι F :=
-  le_antisymm (fun _ hg ↦ mem_monomialKernel_iff.2
-    ⟨ker_toGL_le_monomialSubgroup hι hg, MonoidHom.mem_ker.1 hg⟩) monomialKernel_le_ker_toGL
+  ker_toGL_eq_monomialKernel_of_le (ker_toGL_le_monomialSubgroup hι)
 
 /-- Over a division ring, with at least three indices, the kernel of `St_ι(F) → GL ι F` is
 central: `St_ι(F)` is a central extension of its image `E_ι(F)`. -/
