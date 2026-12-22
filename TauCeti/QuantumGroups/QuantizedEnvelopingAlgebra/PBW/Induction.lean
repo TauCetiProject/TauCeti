@@ -110,19 +110,20 @@ private theorem mem_span_mul_of_word_recursion
 /-- **Spanning by ordered monomials.** Let `K` be an algebra over a commutative ring `R`. Let `P` be
 an `R`-subalgebra of `U`, contained in a `K`-submodule `P'` which is linearly disjoint from the
 `K`-subalgebra `B`. Suppose that every element of `P` is a combination over `R` of products
-`d i n * Tᵢ(s)` with `s ∈ P`, for each `i`, that an algebra map `ε : U → K` maps `P` into the image
-of `R`, and that `T_ω⁻¹` maps the monomials of `ω` into `B`. Then every `x ∈ P` with `T_ω⁻¹(x) ∈ B`
-is a combination of these monomials over `R`. -/
+`d i n * Tᵢ(s)` with `s ∈ P`, for each `i`, that a `K`-linear map `ε : U → K` with `ε(1) = 1` maps
+`P` into the image of `R`, and that `T_ω⁻¹` maps the monomials of `ω` into `B`. Then every `x ∈ P`
+with `T_ω⁻¹(x) ∈ B` is a combination of these monomials over `R`. -/
 theorem mem_span_of_word_recursion {B : Subalgebra K U} {P' : Submodule K U}
     (hBP : (Subalgebra.toSubmodule B).LinearDisjoint P') (hPP' : ∀ x ∈ P, x ∈ P')
     (hstep : ∀ i, ∀ x ∈ P, x ∈ Submodule.span R {y | ∃ n, ∃ s ∈ P, y = d i n * T i s})
-    {ε : U →ₐ[K] K} (hε : ∀ x ∈ P, ε x ∈ (algebraMap R K).range) {ω : List ι}
+    {ε : U →ₗ[K] K} (hε1 : ε 1 = 1)
+    (hε : ∀ x ∈ P, ε x ∈ (algebraMap R K).range) {ω : List ι}
     (hB : ∀ a, (ω.map T).prod.symm (M ω a) ∈ B) {x : U} (hx : x ∈ P)
     (hxB : (ω.map T).prod.symm x ∈ B) : x ∈ Submodule.span R (Set.range (M ω)) := by
   set V := (ω.map T).prod
   let E : Subalgebra.toSubmodule B ⊗[K] P' →ₗ[K] U :=
     (TensorProduct.rid K U).toLinearMap ∘ₗ
-      TensorProduct.map (Subalgebra.toSubmodule B).subtype (ε.toLinearMap ∘ₗ P'.subtype)
+      TensorProduct.map (Subalgebra.toSubmodule B).subtype (ε ∘ₗ P'.subtype)
   have hE : ∀ b p, E (b ⊗ₜ p) = ε p • (b : U) := fun b p => by
     simp only [E, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul]
     rfl
@@ -153,7 +154,7 @@ theorem mem_span_of_word_recursion {B : Subalgebra K U} {P' : Submodule K U}
   have hτ : τ = ⟨V.symm x, hxB⟩ ⊗ₜ ⟨1, hPP' 1 (one_mem P)⟩ :=
     hBP.injective (h1.trans (by simp))
   rw [hτ, hE] at h2
-  have : x = t := V.symm.injective (by simpa using h2)
+  have : x = t := V.symm.injective (by simpa [hε1] using h2)
   exact this ▸ ht
 
 end TauCeti
