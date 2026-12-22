@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 
@@ -201,6 +202,15 @@ lemma mem_range_quotientPointsHom_iff (H : _root_.CommHopfAlgCat.{v} R)
       (Ideal.Quotient.eq_zero_iff_mem.mpr ((HopfIdeal.mem_toIdeal (I := I)).mpr hh))
   · intro hg
     exact ⟨liftQuotientPoint H I A g hg, quotientPointsHom_liftQuotientPoint H I A g hg⟩
+
+/-- A Hopf ideal consisting of nilpotents imposes no conditions on reduced-algebra points. -/
+theorem _root_.CommHopfAlgCat.quotientPointsHom_bijective_of_le_nilradical
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H)
+    (hI : I.toIdeal ≤ nilradical H) (A : CommAlgCat.{w} R) [IsReduced A] :
+    Function.Bijective (quotientPointsHom H I A) := by
+  refine ⟨quotientPointsHom_injective H I A, fun g ↦ ?_⟩
+  exact (mem_range_quotientPointsHom_iff H I A g).mpr fun x hx ↦
+    ((mem_nilradical.mp (hI (HopfIdeal.mem_toIdeal.mpr hx))).map g.ofConv).eq_zero
 
 /-- The subgroup of ambient `A`-points cut out by a Hopf ideal `I`.
 

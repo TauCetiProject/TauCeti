@@ -54,7 +54,7 @@ theorem mulVec_eq_self_of_frequently_bounded {v : ι → ℝ} {R : ℝ}
   simp only [TauCeti.matrixCoordinates_def] at hp
   have he :=
     (hp.mulVec (M := fun t ↦ (ρ (u t)).val) v).eq_of_frequently_bounded hb s 0
-  have h0 := (map_zero_and_neg_of_map_add hm).1
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
   simpa [h0] using he
 
 /-- A one-parameter unipotent group has closed linear orbits. -/
@@ -72,14 +72,12 @@ theorem commute_of_frequently_bounded_conj_matrix {B : Matrix ι ι ℝ} {R : �
     (s : ℝ) : Commute (ρ (u s) : Matrix ι ι ℝ) B := by
   have hp := isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn B
   have he := hp.eq_of_frequently_bounded hb s 0
-  have h0 := (map_zero_and_neg_of_map_add hm).1
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
   have hh : (ρ (u s) : Matrix ι ι ℝ) * B * (ρ (u (-s)) : Matrix ι ι ℝ) = B := by
     ext i j
     simpa [h0, Function.uncurry] using congrFun he (i, j)
   have hi : (ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ) = 1 := by
-    rw [← Matrix.GeneralLinearGroup.coe_mul, ← map_mul, (map_zero_and_neg_of_map_add hm).2,
-      inv_mul_cancel,
-      map_one, Matrix.GeneralLinearGroup.coe_one]
+    rw [map_neg_eq_inv_of_map_add_eq_mul hm, map_inv, Units.inv_mul]
   calc
     _ = (ρ (u s) : Matrix ι ι ℝ) * B *
         ((ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ)) := by rw [hi, mul_one]
@@ -102,7 +100,7 @@ theorem injective_of_unipotent (hne : ∃ t, u t ≠ 1) : Function.Injective u :
     rw [h, mul_one]
   have hq := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
   apply ht
-  have h0 := (map_zero_and_neg_of_map_add hm).1
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
   rw [← h0]
   apply matrixCoordinates_injective hi
   exact hq.eq_of_periodic (sub_ne_zero.mpr hne)
@@ -120,7 +118,7 @@ theorem commute_of_frequently_mem_compact_conj {g : G} {K : Set G} (hK : IsCompa
   have he := hp.eq_of_frequently_bounded (R := R)
     (hb.mono fun t ht ↦ hR (mem_image_of_mem _ ht)) s 0
   have hh := matrixCoordinates_injective hi he
-  have h0 := (map_zero_and_neg_of_map_add hm).1
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
   rw [h0, one_mul, inv_one, mul_one] at hh
   exact mul_inv_eq_iff_eq_mul.mp hh
 

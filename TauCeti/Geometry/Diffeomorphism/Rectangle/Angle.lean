@@ -47,12 +47,26 @@ Together these give **Smale's map**
 (`Diffeomorph.horizontalAngleMap`), a continuous map from the diffeomorphisms equal to the identity
 near `s` to the `C^m` circle-valued maps vanishing near `s`. In Smale's proof that the
 diffeomorphisms of the square equal to the identity near the boundary form a contractible space,
-`s` is the boundary of `R`; the target is then contractible
-(`ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_boundary_Icc_prod`), and the fibre over `0`
-is contained in the diffeomorphisms preserving every horizontal segment
-(`Diffeomorph.mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero`), which form a contractible
-space (`TauCeti.contractibleSpace_horizontalRectangleDiff`); the reverse inclusion is not proved
-here. The homotopy lifting property of Smale's map is not treated here either.
+`s` is the boundary of `R`, and the target is then contractible
+(`ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_boundary_Icc_prod`).
+
+* **Fibres.** For `s` the boundary of `R`, let `H` be the subgroup of the diffeomorphisms equal to
+  the identity near the boundary which map every horizontal segment `[a, b] × {y}` to itself
+  (`TauCeti.horizontalRectangleDiff`); it is a contractible space
+  (`TauCeti.contractibleSpace_horizontalRectangleDiff`). The fibres of Smale's map are exactly the
+  left cosets `f H`: `θ_f = θ_g` if and only if `f⁻¹ ∘ g ∈ H`
+  (`Diffeomorph.horizontalAngle_eq_horizontalAngle_iff`,
+  `Diffeomorph.ker_horizontalAngleMap`). In particular its fibre over `0` is `H` itself
+  (`Diffeomorph.horizontalAngle_eq_zero_iff_mem_horizontalRectangleDiff`). This rests on the
+  chain rule: `(f ∘ k)_* ∂ₓ` at `f (k p)` is `df` applied to `dk_p ∂ₓ`, so `θ_(f ∘ k) = θ_f`
+  exactly when `dk` sends `∂ₓ` to a positive multiple of `∂ₓ` at every point
+  (`Diffeomorph.horizontalAngle_mul_eq_horizontalAngle_iff`), and for `k` equal to the identity
+  near the boundary this says that `k ∈ H`
+  (`TauCeti.mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq`).
+
+So Smale's map induces an injective map from the quotient by `H`. The homotopy lifting property
+of Smale's map, which identifies the diffeomorphisms with the product of its image and `H`, is not
+treated here.
 
 ## Main definitions
 
@@ -70,8 +84,16 @@ here. The homotopy lifting property of Smale's map is not treated here either.
 * `Diffeomorph.horizontalAngle_mem_nhdsZeroAddSubgroup`: it vanishes near every set near which `f`
   is the identity.
 * `Diffeomorph.continuous_horizontalAngle`: it depends continuously on `f`.
-* `Diffeomorph.mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero`: a diffeomorphism equal to
-  the identity near the boundary whose angle function vanishes preserves every horizontal segment.
+* `Diffeomorph.horizontalAngle_mul_eq_horizontalAngle_iff`: `θ_(f ∘ k) = θ_f` exactly when `dk`
+  sends `∂ₓ` to a positive multiple of `∂ₓ` everywhere.
+* `Diffeomorph.horizontalAngle_mul_of_mem_horizontalRectangleDiff`: Smale's map is invariant under
+  right multiplication by the diffeomorphisms preserving the horizontal segments.
+* `Diffeomorph.horizontalAngle_eq_zero_iff_mem_horizontalRectangleDiff`: a diffeomorphism equal to
+  the identity near the boundary has vanishing angle function exactly when it preserves every
+  horizontal segment.
+* `Diffeomorph.horizontalAngle_eq_horizontalAngle_iff`, `Diffeomorph.ker_horizontalAngleMap`: the
+  fibres of Smale's map are the left cosets of the diffeomorphisms preserving the horizontal
+  segments.
 
 ## References
 
@@ -238,15 +260,119 @@ theorem horizontalAngleMap_one (hmn : m + 1 ≤ n) (s : Set (Icc a b × Icc c d)
     horizontalAngleMap T hmn s 1 = 0 :=
   Subtype.ext (horizontalAngle_one T hmn)
 
-/-- **The fibre of Smale's map over `0` preserves the horizontal segments**: a diffeomorphism of the
-rectangle equal to the identity near the boundary whose angle function vanishes, that is whose
-pushforward of `∂ₓ` is everywhere a positive multiple of `∂ₓ`, maps every horizontal segment
-`[a, b] × {y}` to itself. -/
-theorem mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero (hmn : m + 1 ≤ n)
+/-- **Smale's map is invariant exactly under the maps preserving the direction of `∂ₓ`**: for
+`C^n` diffeomorphisms `f` and `k` of the rectangle, the angle functions of `f ∘ k` and `f` agree
+exactly when the differential of `k` sends the horizontal unit vector at every point `p` to a
+positive multiple of the horizontal unit vector at `k p`. -/
+theorem horizontalAngle_mul_eq_horizontalAngle_iff (hmn : m + 1 ≤ n)
+    (f k : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)) :
+    (f * k).horizontalAngle T hmn = f.horizontalAngle T hmn ↔
+      ∀ p : Icc a b × Icc c d, ∃ r : ℝ, 0 < r ∧
+        mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p
+            ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
+          (r • (1 : TangentSpace (𝓡∂ 1) (k p).1), (0 : TangentSpace (𝓡∂ 1) (k p).2)) := by
+  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne'
+  have hT : T ≠ 0 := (Fact.out : 0 < T).ne'
+  -- The two pushforwards at `f (k p)` are `L (dk_p ∂ₓ)` and `L ∂ₓ` for the injective linear map
+  -- `L = ι ∘ df_{k p}`, `ι` the inclusion of the rectangle.
+  set L : (p : Icc a b × Icc c d) → TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) (k p) →L[ℝ] ℝ × ℝ :=
+    fun p ↦ (subtypeValRectangleTangentEquiv (f (k p))).toContinuousLinearMap.comp
+      (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f (k p)) with hL
+  have hfk (p : Icc a b × Icc c d) : (f * k).horizontalPushforward hmn (f (k p)) =
+      L p (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p
+        ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))) :=
+    horizontalPushforward_mul_apply_apply hmn f k p
+  have hf (p : Icc a b × Icc c d) : f.horizontalPushforward hmn (f (k p)) =
+      L p ((1 : TangentSpace (𝓡∂ 1) (k p).1), (0 : TangentSpace (𝓡∂ 1) (k p).2)) :=
+    horizontalPushforward_apply_apply f hmn (k p)
+  have hLinj (p : Icc a b × Icc c d) : Function.Injective (L p) := by
+    obtain ⟨e, he⟩ := f.isInvertible_mfderiv hn (x := k p)
+    rw [hL, ContinuousLinearMap.coe_comp, ← he]
+    exact (subtypeValRectangleTangentEquiv (f (k p))).injective.comp e.injective
+  -- The pair `(r • 1, 0)` of factor tangent vectors is `r • (1, 0)`.
+  have hpair (p : Icc a b × Icc c d) (r : ℝ) :
+      (r • (1 : TangentSpace (𝓡∂ 1) (k p).1), (0 : TangentSpace (𝓡∂ 1) (k p).2)) =
+        r • ((1 : TangentSpace (𝓡∂ 1) (k p).1), (0 : TangentSpace (𝓡∂ 1) (k p).2)) :=
+    Prod.ext rfl (smul_zero r).symm
+  constructor
+  · intro h p
+    have hp : planeAngle T ((f * k).horizontalPushforward hmn (f (k p))) =
+        planeAngle T (f.horizontalPushforward hmn (f (k p))) := by
+      rw [← horizontalAngle_apply, ← horizontalAngle_apply, h]
+    -- Both pushforwards are nonzero, so equal angles make them positively proportional.
+    obtain ⟨r, hr, hrv⟩ := (planeAngle_eq_planeAngle_iff hT
+      (horizontalPushforward_ne_zero f hmn (f (k p)))
+      (horizontalPushforward_ne_zero (f * k) hmn (f (k p)))).1 hp.symm
+    refine ⟨r, hr, hLinj p ?_⟩
+    rw [← hfk, hrv, hf, hpair]
+    -- `rw` does not see the pair as a vector of the product tangent space, so this is a term.
+    exact ((L p).map_smul r _).symm
+  · intro h
+    ext y
+    obtain ⟨p, rfl⟩ : ∃ p, f (k p) = y := ⟨k.symm (f.symm y), by simp⟩
+    obtain ⟨r, hr, hrp⟩ := h p
+    rw [horizontalAngle_apply, horizontalAngle_apply, hfk, hf, hrp, hpair]
+    exact (congrArg (planeAngle T) ((L p).map_smul r _)).trans (planeAngle_smul hr _)
+
+/-- **Smale's map is invariant under the diffeomorphisms preserving the horizontal segments**:
+if `k` maps every horizontal segment of the rectangle to itself and is the identity near the
+boundary, then `f ∘ k` and `f` have the same angle function. -/
+theorem horizontalAngle_mul_of_mem_horizontalRectangleDiff (hmn : m + 1 ≤ n)
+    (f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
+    {k : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hk : k ∈ horizontalRectangleDiff a b c d n) :
+    (f * k).horizontalAngle T hmn = f.horizontalAngle T hmn :=
+  (horizontalAngle_mul_eq_horizontalAngle_iff T hmn f k).2
+    (exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff
+      (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne' hk)
+
+/-- For `k` equal to the identity near the boundary, `f ∘ k` and `f` have the same angle function
+exactly when `k` maps every horizontal segment of the rectangle to itself. -/
+theorem horizontalAngle_mul_eq_horizontalAngle_iff_mem_horizontalRectangleDiff (hmn : m + 1 ≤ n)
+    (f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
+    {k : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hk : k ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d))) :
+    (f * k).horizontalAngle T hmn = f.horizontalAngle T hmn ↔
+      k ∈ horizontalRectangleDiff a b c d n := by
+  rw [horizontalAngle_mul_eq_horizontalAngle_iff,
+    mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq
+      (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne']
+  exact ⟨fun h ↦ ⟨hk, h⟩, And.right⟩
+
+/-- **The fibre of Smale's map over `0`**: a diffeomorphism of the rectangle equal to the
+identity near the boundary has vanishing angle function, that is pushes `∂ₓ` forward to a positive
+multiple of `∂ₓ` everywhere, exactly when it maps every horizontal segment `[a, b] × {y}` to
+itself. -/
+theorem horizontalAngle_eq_zero_iff_mem_horizontalRectangleDiff (hmn : m + 1 ≤ n)
     {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
-    (hf : f ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))
-    (h0 : f.horizontalAngle T hmn = 0) : f ∈ horizontalRectangleDiff a b c d n :=
-  mem_horizontalRectangleDiff_of_horizontalPushforward_snd_eq_zero hmn hf fun y ↦
-    ((horizontalAngle_eq_zero_iff T f hmn y).1 (congrArg (fun θ ↦ θ y) h0)).1
+    (hf : f ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d))) :
+    f.horizontalAngle T hmn = 0 ↔ f ∈ horizontalRectangleDiff a b c d n := by
+  simpa using horizontalAngle_mul_eq_horizontalAngle_iff_mem_horizontalRectangleDiff T hmn 1 hf
+
+/-- **The fibres of Smale's map are the cosets of the diffeomorphisms preserving the horizontal
+segments**: two diffeomorphisms `f` and `g` of the rectangle such that `f⁻¹ ∘ g` is the identity
+near the boundary, for instance two diffeomorphisms equal to the identity near the boundary, have
+the same angle function exactly when `f⁻¹ ∘ g` maps every horizontal segment to itself. -/
+theorem horizontalAngle_eq_horizontalAngle_iff (hmn : m + 1 ≤ n)
+    {f g : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hfg : f⁻¹ * g ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d))) :
+    f.horizontalAngle T hmn = g.horizontalAngle T hmn ↔
+      f⁻¹ * g ∈ horizontalRectangleDiff a b c d n := by
+  rw [← horizontalAngle_mul_eq_horizontalAngle_iff_mem_horizontalRectangleDiff T hmn f hfg,
+    mul_inv_cancel_left, eq_comm]
+
+/-- **The fibres of Smale's map are the left cosets** of the diffeomorphisms preserving the
+horizontal segments: the equivalence relation of having the same image under Smale's map
+`f ↦ θ_f`, on the diffeomorphisms of the rectangle equal to the identity near the boundary, is the
+relation `f⁻¹ ∘ g ∈ H` of the subgroup `H` of those preserving every horizontal segment. -/
+theorem ker_horizontalAngleMap (hmn : m + 1 ≤ n) :
+    Setoid.ker (horizontalAngleMap (a := a) (b := b) (c := c) (d := d) (n := n) T hmn
+        (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d))) =
+      QuotientGroup.leftRel ((horizontalRectangleDiff a b c d n).subgroupOf
+        (nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))) := by
+  ext f g
+  rw [Setoid.ker_def, QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf, Subgroup.coe_mul,
+    Subgroup.coe_inv, Subtype.ext_iff, coe_horizontalAngleMap_apply, coe_horizontalAngleMap_apply]
+  exact horizontalAngle_eq_horizontalAngle_iff T hmn (mul_mem (inv_mem f.property) g.property)
 
 end Diffeomorph

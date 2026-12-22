@@ -43,7 +43,7 @@ include hc hm hn
 theorem isPolynomialPath_conjLinear (B : Matrix ι ι ℝ) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry (Units.conjLinear ℝ (ρ (u t)) B)) := by
-  have hinv := (map_zero_and_neg_of_map_add hm).2
+  have hinv := map_neg_eq_inv_of_map_add_eq_mul hm
   have hi (t : ℝ) : ρ (u (-t)) = (ρ (u t))⁻¹ :=
     by rw [hinv, map_inv]
   have h := isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn B
@@ -58,7 +58,7 @@ in each basis of that subspace. -/
 theorem isPolynomialPath_conjLinear_restrict (v : W) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i) :=
-  IsPolynomialPath.submodule_coordinates (v := fun t ↦
+  IsPolynomialPath.basis_repr (v := fun t ↦
     (Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v)
     ((Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm)
     (isPolynomialPath_conjLinear hc hm hn v.val) b
@@ -87,7 +87,7 @@ theorem conjLinear_restrict_eq_self_of_frequently_bounded [Fintype κ] {v : W} {
     b.repr.injective (Finsupp.ext fun i ↦ congrFun he i)
   rw [h]
   apply Subtype.ext
-  have h0 := (map_zero_and_neg_of_map_add hm).1
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
   rw [LinearMap.coe_restrict_apply, h0, map_one, map_one, one_apply_eq_self]
 
 end TauCeti.Polynomial

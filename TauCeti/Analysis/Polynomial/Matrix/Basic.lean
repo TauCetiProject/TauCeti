@@ -97,7 +97,7 @@ theorem IsPolynomialPath.exists_polynomial_linearMap [Finite ι] {Q : ℝ → ι
 
 /-- If a path in a subspace has polynomial coordinates in the ambient space,
 it has the same degree bound in any basis of the subspace. -/
-theorem IsPolynomialPath.submodule_coordinates [Finite ι] {E : Type*}
+theorem IsPolynomialPath.basis_repr [Finite ι] {E : Type*}
     [AddCommGroup E] [Module ℝ E] {W : Submodule ℝ E} {v : ℝ → W}
     (e : E ≃ₗ[ℝ] (ι → ℝ)) (hv : IsPolynomialPath d (fun t ↦ e (v t).val))
     (b : Module.Basis σ ℝ W) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Hom.Defs
 public import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -68,12 +69,6 @@ theorem Continuous.eval_eq_of_polynomial_progressions {f : ℝ → ℝ} (hf : Co
 
 namespace TauCeti
 
-/-- A multiplicative path from the real line maps zero to one if its value
-at zero is a unit. This form also applies to paths in a ring. -/
-theorem Polynomial.map_zero_of_map_add_of_isUnit {M : Type*} [Monoid M] {u : ℝ → M}
-    (hm : ∀ s t, u (s + t) = u s * u t) (h : IsUnit (u 0)) : u 0 = 1 :=
-  h.mul_left_cancel (by rw [← hm, add_zero, mul_one])
-
 variable {A : Type*} [Ring A] {d : ℕ}
 
 /-- A continuous additive coordinate of a unipotent flow is the Newton polynomial
@@ -83,7 +78,7 @@ theorem eval_newtonPolyPow_flow {u : ℝ → A}
     (hd : (u 1 - 1) ^ d = 0) (f : A →+ ℝ) (hc : Continuous (f ∘ u)) (t : ℝ) :
     (newtonPolyPow d (u 1) f).eval t = f (u t) := by
   have hunit : IsUnit (u 0) := by simpa using (hn 0).isUnit_add_one
-  have h0 : u 0 = 1 := Polynomial.map_zero_of_map_add_of_isUnit hm hunit
+  have h0 : u 0 = 1 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm hunit
   have hp (s : ℝ) (n : ℕ) : u (n * s) = u s ^ n := by
     rw [← nsmul_eq_mul]
     exact (⟨u, h0, hm⟩ : AddChar ℝ A).map_nsmul_eq_pow n s

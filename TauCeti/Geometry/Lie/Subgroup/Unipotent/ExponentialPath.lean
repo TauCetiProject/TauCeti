@@ -81,7 +81,8 @@ theorem exists_unipotent_path_of_algebraic
     rw [Subgroup.coe_ambientConnectedComponentOfOne]
     exact (isPreconnected_range hf).subset_connectedComponentIn ⟨0, hf₀⟩ hsub
   have hφ (t : Multiplicative ℝ) : IsNilpotent ((φ t).val - 1) := by
-    rw [← ofAdd_toAdd t, show φ = expUnitHom X from rfl, expUnitHom_apply]
+    change IsNilpotent ((f t.toAdd).val - 1)
+    rw [heval]
     exact hu t.toAdd
   refine ⟨φ, hf₁, hφ, ?_⟩
   rintro _ ⟨s, rfl⟩

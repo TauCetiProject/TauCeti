@@ -47,6 +47,8 @@ circle.
   inverse-Lipschitz on any set of angles of width at most `π`, and
   `TauCeti.exists_abs_sub_lt_and_circleMap_eq_of_mem_sphere_of_dist_lt` — a point of the circle
   closer than the radius to the point at angle `θ` lies at an angle within `π / 2` of `θ`.
+* `TauCeti.one_sub_add_abs_le_mul_norm_one_sub_circleMap` — off the circle: for `r ≥ 0` and
+  `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` is at least `(1 - r + |θ|) / (1 + π)`.
 * `TauCeti.preimage_circleMap_ball_inter_Icc` — for `0 < r ≤ 2ρ`, the angles within half a turn
   of `φ` that `circleMap c ρ` sends into the ball of radius `r` about its point at `φ` form the
   open interval of half-width `2 arcsin (r / (2ρ))` about `φ`.
@@ -264,6 +266,33 @@ theorem abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap (ζ : ℂ) (ρ : ℝ) {
   calc |ρ| * |θ - θ'| = 2 * |ρ| * (|θ - θ'| / 2) := by ring
     _ ≤ 2 * |ρ| * (π / 2 * Real.sin (|θ - θ'| / 2)) := by gcongr
     _ = π / 2 * (2 * |ρ| * Real.sin (|θ - θ'| / 2)) := by ring
+
+/-- For `r ≥ 0` and `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` dominates `1 - r + |θ|` up to
+the factor `1 + π`. -/
+theorem one_sub_add_abs_le_mul_norm_one_sub_circleMap {r θ : ℝ} (hr : 0 ≤ r) (hθ : |θ| ≤ π) :
+    1 - r + |θ| ≤ (1 + π) * ‖1 - circleMap 0 r θ‖ := by
+  have hnorm : ‖circleMap 0 r θ‖ = r := by rw [norm_circleMap_zero, abs_of_nonneg hr]
+  -- The radial part, and the same bound for the distance from `r e^{iθ}` to `e^{iθ}`.
+  have habs : |1 - r| ≤ ‖1 - circleMap 0 r θ‖ := by
+    simpa only [norm_one, hnorm] using abs_norm_sub_norm_le (1 : ℂ) (circleMap 0 r θ)
+  have hradial : dist (circleMap 0 r θ) (circleMap 0 1 θ) = |1 - r| := by
+    rw [dist_comm, dist_eq_norm, circleMap_zero, circleMap_zero, ← sub_mul, norm_mul,
+      Complex.norm_exp_ofReal_mul_I, mul_one, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_eq_abs]
+  -- The angular part: the arc `|θ|` is at most `π / 2` times the chord from `1` to `e^{iθ}`.
+  have harc : |θ| ≤ π / 2 * dist (circleMap 0 1 θ) 1 := by
+    simpa [circleMap_zero] using
+      abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := θ) (θ' := 0) (by simpa using hθ)
+  have hchord : dist (circleMap 0 1 θ) 1 ≤ 2 * ‖1 - circleMap 0 r θ‖ := by
+    have := dist_triangle_left (circleMap 0 1 θ) 1 (circleMap 0 r θ)
+    rw [hradial, dist_comm, dist_comm (circleMap 0 r θ), dist_eq_norm (1 : ℂ) (circleMap 0 r θ)]
+      at this
+    rw [dist_comm]
+    linarith
+  calc 1 - r + |θ|
+      ≤ ‖1 - circleMap 0 r θ‖ + π / 2 * (2 * ‖1 - circleMap 0 r θ‖) :=
+        add_le_add ((le_abs_self _).trans habs) (harc.trans (by gcongr))
+    _ = (1 + π) * ‖1 - circleMap 0 r θ‖ := by ring
 
 /-- **The circle chart is inverse-Lipschitz within half a turn.** On a set of angles any two of
 which are at most half a turn apart, `circleMap ζ ρ` with `ρ ≠ 0` is inverse-Lipschitz with

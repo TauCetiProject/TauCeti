@@ -8,9 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
-import TauCeti.Probability.Distributions.Steinhaus.Basic
-import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Rademacher bounds on Bochner spaces
@@ -37,49 +34,6 @@ variable {X Y S : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
 
-/-- The phase sum on the product circle has the Steinhaus moment defined using the
-additive torus. -/
-theorem eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment {n : ℕ} (x : Fin n → X)
-    (p : ℝ) :
-    eLpNorm (fun ω : Fin n → Circle ↦ ∑ i, (ω i : ℂ) • x i) (ENNReal.ofReal p)
-      (Measure.pi fun _ ↦ ν) = ENNReal.ofReal (steinhausMoment p x) := by
-  let q : (Fin n → AddCircle (1 : ℝ)) → (Fin n → Circle) := fun ω i ↦ (ω i).toCircle
-  have hq : Measurable q := by fun_prop
-  let ρ := (volume : Measure (Fin n → AddCircle (1 : ℝ))).map q
-  have : IsProbabilityMeasure ρ := inferInstance
-  have : ρ.IsMulLeftInvariant := ⟨fun a ↦ by
-    rw [Measure.map_map (measurable_const_mul a) hq]
-    exact (independentPhases_addCircle (ι := Fin n)).map_mul_eq a⟩
-  have hρ : ρ = Measure.pi fun _ : Fin n ↦ ν :=
-    isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
-  have hc : Continuous (fun ω : Fin n → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
-  rw [← hρ, eLpNorm_map_measure hc.aestronglyMeasurable hq.aemeasurable]
-  simp only [Function.comp_def, q, ← AddCircle.fourier_one]
-  have hm : MemLp (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ i, AddCircle.fourier (1 : ℤ) (ω i) • x i) (ENNReal.ofReal p) volume :=
-    MemLp.of_bound (by fun_prop : Continuous (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ i, AddCircle.fourier (1 : ℤ) (ω i) • x i)).aestronglyMeasurable
-      (∑ i, ‖x i‖) (.of_forall fun ω ↦
-        (norm_sum_le _ _).trans_eq (by simp [norm_smul]))
-  rw [steinhausMoment_def]
-  exact (ENNReal.ofReal_toReal hm.eLpNorm_lt_top.ne).symm
-
-private theorem eLpNorm_sum_circle_smul_equivFin {ι : Type*} [Fintype ι]
-    (x : ι → X) (p : ℝ) :
-    eLpNorm (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) (ENNReal.ofReal p)
-      (Measure.pi fun _ ↦ ν) =
-      ENNReal.ofReal (steinhausMoment p (fun j ↦ x ((Fintype.equivFin ι).symm j))) := by
-  let e := (Fintype.equivFin ι).symm
-  rw [← eLpNorm_sum_circle_smul_eq_ofReal_steinhausMoment (ν := ν)]
-  have hm := measurePreserving_piCongrLeft (fun _ : ι ↦ ν) e
-  have hc : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
-  rw [← eLpNorm_comp_measurePreserving hc.aestronglyMeasurable hm]
-  congr 1
-  funext ω
-  simp only [Function.comp_apply]
-  rw [← e.sum_comp]
-  simp [e, MeasurableEquiv.piCongrLeft_apply_apply]
-
 /-- A Rademacher bound controls sums with product-circle phases. -/
 theorem RadBound.eLpNorm_sum_le {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)}
     (h : RadBound p s C) {ι : Type*} [Fintype ι] (A : ι → X →L[ℂ] Y)
@@ -88,11 +42,12 @@ theorem RadBound.eLpNorm_sum_le {p : ℝ} {C : ℝ≥0} {s : Set (X →L[ℂ] Y)
       (Measure.pi fun _ ↦ ν) ≤
       C * eLpNorm (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i)
         (ENNReal.ofReal p) (Measure.pi fun _ ↦ ν) := by
-  let e := (Fintype.equivFin ι).symm
-  rw [eLpNorm_sum_circle_smul_equivFin, eLpNorm_sum_circle_smul_equivFin]
-  simpa only [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal] using
+  let e := Fintype.equivFin ι
+  rw [(independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e,
+    (independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e]
+  simpa only [Function.comp_def, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal] using
     ENNReal.ofReal_le_ofReal
-      (radBound_iff.mp h _ (fun j ↦ A (e j)) (fun j ↦ x (e j)) (fun j ↦ hA (e j)))
+      (radBound_iff.mp h _ (fun j ↦ A (e.symm j)) (fun j ↦ x (e.symm j)) (fun j ↦ hA (e.symm j)))
 
 omit [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] in
 private theorem aestronglyMeasurable_sum_circle_smul

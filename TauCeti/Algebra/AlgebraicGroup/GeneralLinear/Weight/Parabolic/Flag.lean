@@ -56,6 +56,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `fppfHomogeneousQuotientIsoFlagScheme`: **`GL_N / P_w` is represented by the flag scheme.**
 * `fppfHomogeneousQuotientStandardWeightIsoFlagScheme`: `GL_(n+1)/P_J` is the scheme of partial
   flags with dimensions `{a + 1 | a ∉ J}`.
+* `fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme`: `GL_(n+1)/B` is the scheme of full
+  flags, with quotient ranks `n - l`.
 
 ## References
 
@@ -321,6 +323,37 @@ theorem fppfHomogeneousQuotientStandardWeightIsoFlagScheme_hom (J : Finset (Fin 
         (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr
           (Fin.castSucc_le_castSucc_iff.mpr ((Jᶜ.orderEmbOfFin rfl).monotone h)))
         _ (standardWeight_lt_iff_exists_orderEmbOfFin J) :=
+  (rfl)
+
+variable (n : ℕ) in
+/-- **`GL_(n+1)/B` is the full flag scheme.** The standard parabolic of the empty label, the
+upper-triangular subgroup `B`, is the stabilizer of the standard full flag with steps spanned by
+`e₀, …, e_l`. So `GL_(n+1)/B` is the scheme of full flags of `R^(n+1)`, with quotient ranks
+`n - l`, that is, with steps of ranks `l + 1`. -/
+noncomputable def fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme :
+    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R (n + 1))
+        (weightParabolicDefiningHopfIdeal R (standardWeight (∅ : Finset (Fin n)))) ≅
+      CommAlgCat.pointsSheaf (TauCeti.AlgebraicGeometry.flagScheme R (Fin (n + 1) → R)
+        fun l : Fin n ↦ n - l) :=
+  fppfHomogeneousQuotientIsoFlagScheme R (fun l : Fin n ↦ Finset.Iic l.castSucc)
+      (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr h)) _
+      standardWeight_empty_lt_iff_exists_mem_Iic ≪≫
+    eqToIso (congrArg (fun q ↦ CommAlgCat.pointsSheaf
+        (TauCeti.AlgebraicGeometry.flagScheme R (Fin (n + 1) → R) q))
+      (funext fun l ↦ by simp [Finset.card_compl, Fin.card_Iic]))
+
+variable (n : ℕ) in
+/-- The isomorphism `GL_(n+1)/B ≅ Fl(R^(n+1))` is the orbit map of the standard full flag,
+followed by the identification of its quotient ranks `#(Iic l)ᶜ` with `n - l`. -/
+@[simp]
+theorem fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme_hom :
+    (fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme R n).hom =
+      fppfHomogeneousQuotientToFlagScheme R (fun l : Fin n ↦ Finset.Iic l.castSucc)
+          (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr h)) _
+          standardWeight_empty_lt_iff_exists_mem_Iic ≫
+        eqToHom (congrArg (fun q ↦ CommAlgCat.pointsSheaf
+            (TauCeti.AlgebraicGeometry.flagScheme R (Fin (n + 1) → R) q))
+          (funext fun l ↦ by simp [Finset.card_compl, Fin.card_Iic])) :=
   (rfl)
 
 end Quotient

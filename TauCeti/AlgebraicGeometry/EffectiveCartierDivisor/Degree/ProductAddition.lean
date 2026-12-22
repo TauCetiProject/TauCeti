@@ -132,7 +132,7 @@ private theorem effectiveCartierSum_properties (m n : ℕ) :
   have : LocallyOfFinitePresentation a :=
     LocallyOfFinitePresentation.of_comp_isFinite_flat_surjective p a
   have : IsSeparated a := IsSeparated.of_comp_surjective p a
-  have : IsFinite a := IsFinite.of_comp_surjective p a
+  have : IsFinite a := IsFinite.of_surjective_of_isIntegralHom_comp p a
   refine ⟨inferInstance, inferInstance, inferInstance, fun t ↦ ?_⟩
   apply Nat.eq_of_mul_eq_mul_left (Nat.mul_pos (Nat.factorial_pos m) (Nat.factorial_pos n))
   rw [← Scheme.Hom.finrank_comp p a hprank, hcomp, Scheme.Hom.finrank_comp_left_of_isIso,
