@@ -43,11 +43,11 @@ orthogonality of the Selmer conditions, the latter by global reciprocity
 (`TauCeti.Isogeny.sum_placeTateKerWeilPairing_eq_zero`). Counting orthogonal subgroups of a
 perfect pairing (`AddMonoidHom.natCard_mul_natCard_le_zmod`) gives the bound.
 
-The bound becomes an equality once `Sel_φ̂` is replaced by what global duality pairs with
-`Sel_φ^S`. Let `T ⊆ P¹(E₂[φ̂])` be the subgroup of elements of the restricted product of the
-local groups `H¹(K_v, E₂[φ̂])` that satisfy the local condition of `φ̂` at every place and are
-orthogonal, under the global pairing `TauCeti.Isogeny.restrictedTateKerWeilPairing`, to the
-localisation of `H¹(K, E₁[φ])`. Then
+The bound becomes an equality once `[Sel_φ̂ : Sel_φ̂,S]` is replaced by the order of the
+restriction to `S` of the following subgroup `T`. Let `T ⊆ P¹(E₂[φ̂])` be the subgroup of elements
+of the restricted product of the local groups `H¹(K_v, E₂[φ̂])` that satisfy the local condition
+of `φ̂` at every place and are orthogonal, under the global pairing
+`TauCeti.Isogeny.restrictedTateKerWeilPairing`, to the localisation of `H¹(K, E₁[φ])`. Then
 
 `[Sel_φ^S : Sel_φ] · #(T restricted to S) = ∏_{v ∈ S} [H¹(K_v, E₁[φ]) : H¹_φ(K_v)]`
 
@@ -60,9 +60,9 @@ orthogonal to that subgroup by zero outside `S`; it is then orthogonal to every 
 the sum of that annihilator and that open subgroup, which gives the required element of `T`.
 
 By global reciprocity `T` contains the localisation of `Sel_φ̂`. Poitou–Tate exactness for
-`E₂[φ̂]`, not yet available, says that it is exactly that localisation, and then the bound above
-is an equality. That equality is the comparison of Selmer groups in Cassels' formula for
-`#Sel_φ / #Sel_φ̂`, in which `S` must contain the infinite places.
+`E₂[φ̂]` says that it is exactly that localisation, and then the bound above is an equality. That
+equality is the comparison of Selmer groups in Cassels' formula for `#Sel_φ / #Sel_φ̂`, in which
+`S` must contain the infinite places.
 
 ## Main results
 
@@ -207,8 +207,7 @@ Then
 
 where `Sel_φ^S` is the `φ`-Selmer group relaxed at `S`, `Sel_φ̂,S` is the `φ̂`-Selmer group strict
 at `S`, and `H¹_φ(K_v)`, the local condition of `φ` at `v`, is the kernel of
-`H¹(K_v, E₁[φ]) → H¹(K_v, E₁)`. Poitou–Tate exactness, not yet available, would make it an
-equality. -/
+`H¹(K_v, E₁[φ]) → H¹(K_v, E₁)`. Poitou–Tate exactness would make it an equality. -/
 theorem relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le :
     (φ.selmerGroup τ).relIndex ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup *
         ((φ.dual.selmerStructure τ).strictAt (S : Set _)).selmerGroup.relIndex
@@ -260,32 +259,29 @@ private def dualAnnihilator :
 /-- The left adjoint of the product pairing with its arguments exchanged is bijective. -/
 private theorem piPairing_flip_bijective :
     Function.Bijective (AddMonoidHom.piPairing fun v : S ↦ φ.placeTateKerWeilPairing v).flip := by
-  have h : (AddMonoidHom.piPairing fun v : S ↦ φ.placeTateKerWeilPairing v).flip =
-      AddMonoidHom.piPairing fun v : S ↦ (φ.placeTateKerWeilPairing v).flip :=
-    AddMonoidHom.ext fun y ↦ AddMonoidHom.ext fun x ↦ by simp
-  rw [h]
+  rw [AddMonoidHom.piPairing_flip]
   exact AddMonoidHom.piPairing_bijective _ fun v ↦
     ⟨φ.placeTateKerWeilPairing_flip_injective v, φ.placeTateKerWeilPairing_flip_surjective v⟩
 
-/-- If `x` and `w` satisfy the local conditions of `φ` and of `φ̂` at every place outside `S`, their
-global pairing is the sum of their local pairings at the places of `S`. -/
-private theorem restrictedTateKerWeilPairing_eq_sum
-    (x : Πʳ v : GlobalNumberFields.Place K,
-      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
-        ((φ.baseChange v.Completion).localKummerCondition : Set (H1 (AbsoluteGaloisGroup
-          v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff))])
-    (w : Πʳ v : GlobalNumberFields.Place K,
+/-- For a class `c` of the `φ`-Selmer group relaxed at `S` and an element `w` of `P¹(E₂[φ̂])`
+satisfying the local condition of `φ̂` at every place, the global pairing of the localisation of
+`c` with `w` is the product pairing at the places of `S` of their restrictions to `S`. -/
+private theorem restrictedTateKerWeilPairing_restrictedKerLocalization_eq_piPairing {c}
+    (hc : c ∈ ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup)
+    {w : Πʳ v : GlobalNumberFields.Place K,
       [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
         ((φ.baseChange v.Completion).dual.localKummerCondition : Set (H1 (AbsoluteGaloisGroup
-          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))])
-    (hx : ∀ v ∉ S, x v ∈ (φ.baseChange v.Completion).localKummerCondition)
-    (hw : ∀ v ∉ S, w v ∈ (φ.baseChange v.Completion).dual.localKummerCondition) :
-    φ.restrictedTateKerWeilPairing x w = ∑ v : S, φ.placeTateKerWeilPairing v (x v) (w v) := by
-  rw [restrictedTateKerWeilPairing_apply,
-    finsum_eq_sum_of_support_subset (s := S) (fun v ↦ φ.placeTateKerWeilPairing v (x v) (w v))
-      fun v hv ↦ by_contra fun hvS ↦ Function.mem_support.mp hv
-        (φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hx v hvS) (hw v hvS))]
-  exact (Finset.sum_coe_sort S fun v ↦ φ.placeTateKerWeilPairing v (x v) (w v)).symm
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))]}
+    (hw : ∀ v, w v ∈ (φ.baseChange v.Completion).dual.localKummerCondition) :
+    φ.restrictedTateKerWeilPairing (φ.restrictedKerLocalization τ c) w =
+      AddMonoidHom.piPairing (fun v : S ↦ φ.placeTateKerWeilPairing v) (locRes φ τ S c)
+        (restrictDual φ S w) := by
+  rw [SelmerStructure.mem_selmerGroup_relaxedAt_iff] at hc
+  rw [restrictedTateKerWeilPairing_eq_sum φ S _ _ (fun v hv ↦ ?_) fun v _ ↦ hw v,
+    AddMonoidHom.piPairing_apply, ← Finset.sum_coe_sort]
+  · simp only [locRes, AddMonoidHom.pi_apply, restrictedKerLocalization_apply, restrictDual_apply]
+  · simpa only [restrictedKerLocalization_apply, selmerStructure_localization,
+      selmerStructure_localCondition] using hc v hv
 
 /-- The restriction to `S` of an element of `dualAnnihilator` is orthogonal to the local
 conditions of `φ` and to the localisations of the relaxed Selmer group. -/
@@ -296,15 +292,12 @@ private theorem piPairing_restrictDual_eq_zero {w} (hw : w ∈ dualAnnihilator �
       0 := by
   rw [dualAnnihilator, AddSubgroup.mem_inf, mem_integralAddSubgroup] at hw
   obtain ⟨p, hp, l, ⟨c, hc, rfl⟩, rfl⟩ := AddSubgroup.mem_sup.mp ha
-  replace hc := ((φ.selmerStructure τ).mem_selmerGroup_relaxedAt_iff _).mp hc
-  rw [_root_.map_add, add_apply, AddMonoidHom.piPairing_apply, AddMonoidHom.piPairing_apply,
+  rw [_root_.map_add, add_apply, AddMonoidHom.piPairing_apply,
     Finset.sum_eq_zero fun (v : S) _ ↦ ?_, zero_add]
   · -- global reciprocity for `c` and `w`, read at the places of `S`
     have h := DFunLike.congr_fun hw.2 c
-    rw [AddMonoidHom.compl₂_apply, AddMonoidHom.flip_apply, zero_apply,
-      restrictedTateKerWeilPairing_eq_sum φ S _ _ (fun v hv ↦ by simpa using hc v hv)
-        fun v _ ↦ hw.1 v] at h
-    simpa [locRes, restrictDual_apply] using h
+    rwa [AddMonoidHom.compl₂_apply, AddMonoidHom.flip_apply, zero_apply,
+      restrictedTateKerWeilPairing_restrictedKerLocalization_eq_piPairing φ τ S hc hw.1] at h
   · rw [restrictDual_apply]
     exact φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v
       (hp v (Set.mem_univ v)) (hw.1 v)
@@ -325,9 +318,7 @@ private theorem mem_dual_localKummerCondition_of_forall_piPairing_eq_zero
     rw [localConditions]
     exact (AddSubgroup.single_mem_pi (H := fun u : S ↦
       (φ.baseChange u.val.Completion).localKummerCondition) v l).mpr fun _ ↦ hl)
-  rwa [AddMonoidHom.piPairing_apply, Finset.sum_eq_single v
-    (fun u _ hu ↦ by rw [Pi.single_eq_of_ne hu, map_zero, zero_apply]) (by simp),
-    Pi.single_eq_same] at h
+  rwa [AddMonoidHom.piPairing_single_apply] at h
 
 /-- The elements of `P¹(E₂[φ̂])` satisfying the local condition of `φ̂` at every place and
 vanishing at the places of `S`. -/
@@ -376,8 +367,8 @@ private theorem exists_mem_selmerGroup_relaxedAt_of_forall_eq_zero
     AddMonoidHom.mem_ker_compl₂_subtype_iff]
   intro b hb
   have h := hx (RestrictedProduct.single _ v b) (AddSubgroup.mem_sup_right ?_)
-  · rwa [AddMonoidHom.flip_apply, restrictedTateKerWeilPairing,
-      AddMonoidHom.restrictedProductPairing_single_right, restrictedKerLocalization_apply] at h
+  · rwa [AddMonoidHom.flip_apply, restrictedTateKerWeilPairing_single_right,
+      restrictedKerLocalization_apply] at h
   · rw [dualStrictAt, mem_integralAddSubgroupOf]
     intro u
     rcases eq_or_ne u v with rfl | hu
@@ -426,11 +417,11 @@ private theorem mem_map_restrictDual_of_forall_piPairing_eq_zero
       (AddSubgroup.isClosed_of_isOpen _ (AddSubgroup.isOpen_mono (H₁ := dualStrictAt φ S)
         (H₂ := X ⊔ dualStrictAt φ S) le_sup_right (isOpen_dualStrictAt φ S))) fun x hx ↦ ?_
     obtain ⟨c, hc, rfl⟩ := exists_mem_selmerGroup_relaxedAt_of_forall_eq_zero φ τ S hx
-    have h := hy (locRes φ τ S c) (AddSubgroup.mem_sup_right ⟨c, hc, rfl⟩)
-    rw [SelmerStructure.mem_selmerGroup_relaxedAt_iff] at hc
-    rw [AddMonoidHom.flip_apply, restrictedTateKerWeilPairing_eq_sum φ S _ _
-      (fun v hv ↦ by simpa using hc v hv) fun v _ ↦ hy'L v]
-    simpa [locRes, hy'S] using h)
+    have hy' : restrictDual φ S y' = y :=
+      funext fun v ↦ (restrictDual_apply φ S y' v).trans (hy'S v)
+    rw [AddMonoidHom.flip_apply,
+      restrictedTateKerWeilPairing_restrictedKerLocalization_eq_piPairing φ τ S hc hy'L, hy']
+    exact hy (locRes φ τ S c) (AddSubgroup.mem_sup_right ⟨c, hc, rfl⟩))
   -- `w = y' - z` lies in `dualAnnihilator` and restricts to `y` on `S`
   rw [dualStrictAt, mem_integralAddSubgroupOf] at hz
   have hw (v : GlobalNumberFields.Place K) : w v = y' v - z v := by
@@ -471,8 +462,8 @@ pairing, to the localisation of `H¹(K, E₁[φ])`. Then
 
 where `Sel_φ^S` is the `φ`-Selmer group relaxed at `S` and `H¹_φ(K_v)` the local condition of `φ`
 at `v`. By global reciprocity `T` contains the localisation of `Sel_φ̂`; Poitou–Tate exactness
-says that it is exactly that localisation, which would turn this formula into an equality in
-`relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le`. -/
+says that it is exactly that localisation, which would make the bound
+`relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le` an equality. -/
 theorem relIndex_selmerGroup_relaxedAt_mul_natCard_map_eq_prod_index :
     (φ.selmerGroup τ).relIndex ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup *
         Nat.card ((integralAddSubgroup (fun v : GlobalNumberFields.Place K ↦
