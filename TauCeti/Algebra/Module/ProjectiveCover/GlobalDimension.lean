@@ -44,9 +44,7 @@ theorem globalDimension_eq_iSup_simple :
     infer_instance
   have : IsNoetherian R (Shrink.{v} (R ⧸ J)) :=
     IsSemiprimaryRing.isNoetherian_iff_isArtinian.mpr ‹_›
-  unfold projectiveDimension
-  apply sInf_le
-  intro n hn
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
   apply D.hasProjectiveDimensionLT_of_supportedOn (s := Set.univ) (by simp)
   exact fun i _ ↦ projectiveDimension_lt_iff.mp ((le_iSup (fun j ↦
     projectiveDimension (D.L j)) i).trans_lt hn)

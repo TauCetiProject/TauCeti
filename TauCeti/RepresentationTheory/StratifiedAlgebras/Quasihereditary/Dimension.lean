@@ -83,8 +83,7 @@ label plus the maximal number of strict steps in the whole order. -/
 theorem projectiveDimension_simple_le (h : IsQuasihereditary D) (i : I) :
     projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + Order.krullDim I := by
   let := HasExt.standard (ModuleCat.{v} R)
-  apply sInf_le
-  intro n hn
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
   rw [hasProjectiveDimensionLT_iff]
   intro m hm N x
   by_contra hx
@@ -101,8 +100,7 @@ theorem projectiveDimension_le_of_supportedOn [IsNoetherian R M] [IsArtinian R M
     (h : IsQuasihereditary D) {s : Set I} (hM : D.supportedOn s M)
     {a : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) :
     projectiveDimension M ≤ (a : WithBot ℕ∞) + Order.krullDim I := by
-  apply sInf_le
-  intro n hn
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
   apply D.hasProjectiveDimensionLT_of_supportedOn hM
   intro i hi
   apply projectiveDimension_lt_iff.mp
