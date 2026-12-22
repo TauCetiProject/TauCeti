@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
@@ -85,25 +84,26 @@ theorem iIndepSet.measureReal_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s 
 open Classical in
 /-- **The frequency of independent events given a rare event.** Given an event `A`, the number of
 the independent events `E i`, `i ∈ s`, of probability `p` that occur differs from `#s p` by at least
-`ε #s` with conditional probability at most `2 exp (-2 ε² #s) / P(A)`. The event `A` is arbitrary;
-when `P(A) = 0` both sides are `0`. -/
+`ε #s` with conditional probability at most `2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary
+and need not be measurable; when `P(A) = 0` both sides are `0`. -/
 theorem iIndepSet.cond_real_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : Finset ι}
     (hM : ∀ i ∈ s, MeasurableSet (E i)) {p : ℝ} (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ}
-    (hε : 0 ≤ ε) {A : Set Ω} (hA : MeasurableSet A) :
+    (hε : 0 ≤ ε) (A : Set Ω) :
     P[|A].real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - #s * p|} ≤
       2 * Real.exp (-(2 * ε ^ 2 * #s)) / P.real A := by
   have := hE.isProbabilityMeasure
-  rw [cond_real_apply hA]
+  rw [cond, measureReal_ennreal_smul_apply, ENNReal.toReal_inv, ← measureReal_def, inv_mul_eq_div]
   gcongr
-  exact (measureReal_mono Set.inter_subset_right).trans
+  exact (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)).trans
     (hE.measureReal_le_abs_card_filter_sub_le hM hp hε)
 
 /-- **Conditioning on an event that is not too rare.** Let the independent events `E i`, `i ∈ s`,
-have probability `p`, and let them have the same conditional probability `q` given an event `A` of
-positive probability. Then `|q - p| ≤ ε + 2 exp (-2 ε² #s) / P(A)` for every `ε ≥ 0`. -/
+have probability `p`, and let them have the same conditional probability `q` given a set `A` of
+positive probability, measurable or not. Then `|q - p| ≤ ε + 2 exp (-2 ε² #s) / P(A)` for every
+`ε ≥ 0`. -/
 theorem iIndepSet.abs_cond_real_sub_le (hE : iIndepSet E P) {s : Finset ι} (hs : s.Nonempty)
     (hM : ∀ i ∈ s, MeasurableSet (E i)) {p : ℝ} (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ}
-    (hε : 0 ≤ ε) {A : Set Ω} (hA : MeasurableSet A) (hA0 : P A ≠ 0) {q : ℝ}
+    (hε : 0 ≤ ε) {A : Set Ω} (hA0 : P A ≠ 0) {q : ℝ}
     (hq : ∀ i ∈ s, P[|A].real (E i) = q) :
     |q - p| ≤ ε + 2 * Real.exp (-(2 * ε ^ 2 * #s)) / P.real A := by
   classical
@@ -149,6 +149,6 @@ theorem iIndepSet.abs_cond_real_sub_le (hE : iIndepSet E P) {s : Finset ι} (hs 
         integral_indicator₀ hB, setIntegral_const, smul_eq_mul]
       ring
   exact (le_of_mul_le_mul_left hdev hs0).trans
-    (add_le_add_right (hE.cond_real_le_abs_card_filter_sub_le hM hp hε hA) ε)
+    (add_le_add_right (hE.cond_real_le_abs_card_filter_sub_le hM hp hε A) ε)
 
 end ProbabilityTheory

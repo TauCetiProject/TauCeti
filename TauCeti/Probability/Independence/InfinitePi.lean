@@ -20,8 +20,11 @@ The coordinates of a product sample are independent, and those of a countable po
 probability law are moreover identically distributed: they realize an i.i.d. sequence with that law.
 
 The restrictions of a product sample to disjoint index sets are independent, and so are its
-selections along maps with disjoint ranges.  The resulting joint-law identities are useful when a
-conditionally independent process is split into observed and unobserved coordinates. In particular,
+selections along maps with disjoint ranges.  The events of prescribing the coordinates on pairwise
+disjoint countable blocks are mutually independent
+(`TauCeti.Probability.iIndepSet_setOf_forall_eq_infinitePi`).  The resulting joint-law identities
+are useful when a conditionally independent process is split into observed and unobserved
+coordinates. In particular,
 a coordinate outside a finite set of indices is independent of the restriction to that set, and
 together they have the product law
 (`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`).
@@ -119,6 +122,23 @@ variable {ι : Type*} {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 theorem iIndepFun_eval_infinitePi (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] :
     iIndepFun (fun i (x : ∀ j, α j) => x i) (Measure.infinitePi P) :=
   iIndepFun_infinitePi (X := fun i : ι => (id : α i → α i)) fun _ => measurable_id
+
+/-- Under a product probability law, the events of prescribing the coordinates on pairwise disjoint
+countable blocks `Set.range (e j)` are independent. -/
+theorem iIndepSet_setOf_forall_eq_infinitePi {τ : Type*} {κ : τ → Type*} [∀ j, Countable (κ j)]
+    [∀ i, MeasurableSingletonClass (α i)] (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
+    {e : ∀ j, κ j → ι} (he : Pairwise (Function.onFun Disjoint fun j ↦ Set.range (e j)))
+    (y : ∀ j a, α (e j a)) :
+    iIndepSet (fun j ↦ {x : ∀ i, α i | ∀ a, x (e j a) = y j a}) (Measure.infinitePi P) := by
+  have hmeas (j : τ) : MeasurableSet[blockSigma (fun i (x : ∀ i, α i) ↦ x i) (Set.range (e j))]
+      {x : ∀ i, α i | ∀ a, x (e j a) = y j a} := by
+    rw [Set.ofPred_forall]
+    exact .iInter fun a ↦
+      measurable_blockSigma_of_mem (Z := fun i (x : ∀ i, α i) ↦ x i) (Set.mem_range_self a)
+        (measurableSet_singleton (y j a))
+  exact ((iIndepFun_eval_infinitePi P).iIndep_blockSigma (fun _ _ _ ↦ measurable_pi_apply _)
+    he).iIndepSets'.iIndepSet_of_mem hmeas
+      fun j ↦ blockSigma_le _ (fun _ _ ↦ measurable_pi_apply _) _ (hmeas j)
 
 /-- Restrictions to disjoint coordinate sets are independent under a product probability law. -/
 theorem indepFun_domRestrict_infinitePi (P : ∀ i, Measure (α i))

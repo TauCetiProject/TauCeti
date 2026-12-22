@@ -132,18 +132,6 @@ theorem mconvolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ ∗ₘ μ.mconvolutionPower n := by
   rw [Nat.add_comm, mconvolutionPower_add, mconvolutionPower_one]
 
-/-- The mass of a product `x * y` under a multiplicative convolution is at least the product of the
-masses of the points `x` and `y`. -/
-@[to_additive apply_singleton_mul_apply_singleton_le_conv
-  /-- The mass of a sum `x + y` under a convolution is at least the product of the masses of the
-  points `x` and `y`. -/]
-theorem apply_singleton_mul_apply_singleton_le_mconv (μ ν : Measure α) [SFinite ν] (x y : α) :
-    μ {x} * ν {y} ≤ (μ ∗ₘ ν) {x * y} := by
-  rw [← prod_prod, mconv]
-  refine (measure_mono ?_).trans (le_map_apply measurable_mul.aemeasurable _)
-  rintro ⟨a, b⟩ ⟨rfl, rfl⟩
-  rfl
-
 /-- The masses of points under multiplicative convolution powers are supermultiplicative. -/
 @[to_additive convolutionPower_apply_singleton_mul_le
   /-- The masses of points under convolution powers are supermultiplicative. -/]

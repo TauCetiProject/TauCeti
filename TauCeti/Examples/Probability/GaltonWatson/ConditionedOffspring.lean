@@ -10,11 +10,11 @@ public import TauCeti.Probability.Distributions.Geometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Analysis.PSeries
-import TauCeti.MeasureTheory.Group.Convolution.Nat
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
+import TauCeti.Probability.Distributions.Sums
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
 import TauCeti.Probability.Independence.ConvolutionPower
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # Examples: offspring numbers conditioned on their sum
@@ -45,29 +45,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Examples.ConditionedOffspring
 
-/-- The conditional probability that the first of `n + 1` offspring numbers is `0`, given that they
-add up to `n`, in terms of the laws of the sums of `n` and of `n + 1` offspring numbers. -/
-theorem cond_apply_zero_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ) :
-    (infinitePi fun _ : ℕ ↦ ν)[|{x : ℕ → ℕ | ∑ i ∈ range (n + 1), x i + 1 = n + 1}]
-        {x : ℕ → ℕ | x 0 = 0} =
-      (ν.convolutionPower (n + 1) {n})⁻¹ * (ν {0} * ν.convolutionPower n {n}) := by
-  have hlaw (m : ℕ) : infinitePi (fun _ : ℕ ↦ ν) {x : ℕ → ℕ | ∑ i ∈ range m, x i = n} =
-      ν.convolutionPower m {n} := by
-    simpa using (hasLaw_finset_sum_infinitePi_convolutionPower ν (range m)).measure_eq
-      (p := fun s ↦ s = n) .of_discrete
-  have hzero : infinitePi (fun _ : ℕ ↦ ν) {x : ℕ → ℕ | x 0 = 0} = ν {0} :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).measure_preimage
-      (measurableSet_singleton 0).nullMeasurableSet
-  have hmeas (m : ℕ) : MeasurableSet {x : ℕ → ℕ | ∑ i ∈ range m, x i = n} :=
-    measurableSet_eq_fun (by fun_prop) measurable_const
-  have hset : {x : ℕ → ℕ | ∑ i ∈ range (n + 1), x i = n} ∩ {x | x 0 = 0} =
-      {x | x 0 = 0} ∩ (fun x k ↦ x (1 + k)) ⁻¹' {x | ∑ i ∈ range n, x i = n} := by
-    ext x
-    simp +contextual [sum_range_succ', add_comm, and_comm]
-  simp only [Nat.add_right_cancel_iff]
-  rw [cond_apply (hmeas _), hset, infinitePi_inter_preimage_shift_eq_mul
-    (fun u v h ↦ by simp [h 0 one_pos]) (hmeas n).nullMeasurableSet, hzero, hlaw, hlaw]
-
 theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
 /-! ### Geometric offspring -/
@@ -91,20 +68,15 @@ theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringS
 theorem convolutionPower_geometricMeasure_half (n k : ℕ) :
     (geometricMeasure half).convolutionPower (n + 1) {k} =
       (n + k).choose n * 2⁻¹ ^ (n + k + 1) := by
-  induction n generalizing k with
-  | zero => simp [geometricMeasure_half_singleton]
-  | succ n ih =>
-    rw [convolutionPower_succ, conv_apply_singleton_nat]
-    have hterm : ∀ j ∈ range (k + 1),
-        (geometricMeasure half).convolutionPower (n + 1) {j} * geometricMeasure half {k - j} =
-          ((j + n).choose n : ℕ) * 2⁻¹ ^ (n + 1 + k + 1) := fun j hj ↦ by
-      have hjk : j ≤ k := Nat.le_of_lt_succ (mem_range.1 hj)
-      rw [ih, geometricMeasure_half_singleton, mul_assoc, ← pow_add, add_comm n j]
-      congr 2
-      omega
-    rw [Finset.sum_congr rfl hterm, ← sum_mul, ← Nat.cast_sum, Nat.sum_range_add_choose]
-    congr 3
-    omega
+  have hlaw := (map_sum_pi_eq_convolutionPower (ι := Fin (n + 1))
+    (geometricMeasure half)).symm.trans (Probability.map_sum_pi_geometricMeasure half_ne_zero)
+  rw [Fintype.card_fin] at hlaw
+  have hhalf : (1 - (half : ℝ)) = half := by norm_num
+  rw [← ofReal_measureReal, hlaw, Probability.negativeBinomialMeasure_real_singleton_natCast
+    (by norm_num) half.property.2, hhalf, mul_assoc, ← pow_add, ENNReal.ofReal_mul
+    (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by simp),
+    unitInterval.coe_half, one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat,
+    Nat.add_right_comm n 1 k, Nat.add_sub_cancel, Nat.choose_symm_add]
 
 /-- With geometric offspring of parameter `½`, the first of `n ≥ 2` offspring numbers conditioned on
 adding up to `n - 1` is `0` with probability exactly `½`. Here `n = m + 2`. -/
@@ -113,13 +85,13 @@ theorem cond_apply_zero_geometricMeasure_half (m : ℕ) :
       ∑ i ∈ range (m + 2), x i + 1 = m + 2}] {x : ℕ → ℕ | x 0 = 0} = 2⁻¹ := by
   -- `C(2m + 2, m + 1) = 2 C(2m + 1, m)`.
   have hchoose : (m + 1 + (m + 1)).choose (m + 1) = 2 * (m + (m + 1)).choose m := by
-    rw [← add_assoc, Nat.choose_succ_succ, add_right_comm m 1 m, add_assoc m m 1,
-      ← Nat.choose_symm_add (a := m) (b := m + 1), two_mul]
+    rw [← two_mul, ← Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_succ_eq_two_mul_choose,
+      two_mul m, add_assoc]
   have hne : ((m + (m + 1)).choose m : ℝ≥0∞) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_right _ _)).ne'
   have hpow : (2⁻¹ : ℝ≥0∞) ^ (m + (m + 1) + 1) ≠ 0 := by simp
   have hpow' : (2⁻¹ : ℝ≥0∞) ^ (m + (m + 1) + 1) ≠ ∞ := by simp
-  rw [cond_apply_zero_eq, convolutionPower_geometricMeasure_half,
+  rw [cond_offspring_zero_eq, convolutionPower_geometricMeasure_half,
     convolutionPower_geometricMeasure_half, geometricMeasure_half_singleton, hchoose]
   set a : ℝ≥0∞ := ((m + (m + 1)).choose m : ℝ≥0∞) * 2⁻¹ ^ (m + (m + 1) + 1) with ha
   have ha0 : a ≠ 0 := mul_ne_zero hne hpow
@@ -138,31 +110,15 @@ theorem cond_apply_word_geometricMeasure_half {m : ℕ} (y : Fin (m + 1) → ℕ
     (infinitePi fun _ : ℕ ↦ geometricMeasure half)[|{x : ℕ → ℕ |
       ∑ i ∈ range (m + 1), x i + 1 = m + 1}] {x : ℕ → ℕ | ∀ i : Fin (m + 1), x i = y i} =
         (((m + m).choose m : ℕ) : ℝ≥0∞)⁻¹ := by
-  have hsum : infinitePi (fun _ : ℕ ↦ geometricMeasure half)
-      {x : ℕ → ℕ | ∑ i ∈ range (m + 1), x i = m} = (m + m).choose m * 2⁻¹ ^ (m + m + 1) := by
-    rw [← convolutionPower_geometricMeasure_half]
-    simpa using (hasLaw_finset_sum_infinitePi_convolutionPower (geometricMeasure half)
-      (range (m + 1))).measure_eq (p := fun s ↦ s = m) .of_discrete
-  have hword : infinitePi (fun _ : ℕ ↦ geometricMeasure half)
-      {x : ℕ → ℕ | ∀ i : Fin (m + 1), x i = y i} = 2⁻¹ ^ (m + m + 1) := by
-    have h := (measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ geometricMeasure half)
-      Fin.val_injective).measure_preimage (s := {y}) (measurableSet_singleton y).nullMeasurableSet
-    rw [infinitePi_singleton_of_fintype] at h
-    simp only [geometricMeasure_half_singleton, prod_pow_eq_pow_sum, sum_add_distrib, hy, sum_const,
-      card_univ, Fintype.card_fin, smul_eq_mul, mul_one, ← add_assoc] at h
-    rw [← h]
-    congr 1
-    ext x
-    exact funext_iff.symm
-  have hsub : {x : ℕ → ℕ | ∀ i : Fin (m + 1), x i = y i} ⊆
-      {x | ∑ i ∈ range (m + 1), x i = m} := fun x hx ↦
-    (Finset.sum_range x).trans ((Finset.sum_congr rfl fun i _ ↦ hx i).trans hy)
   have hpow : (2⁻¹ : ℝ≥0∞) ^ (m + m + 1) ≠ 0 := by simp
   have hpow' : (2⁻¹ : ℝ≥0∞) ^ (m + m + 1) ≠ ∞ := by simp
-  simp only [Nat.add_right_cancel_iff]
-  rw [cond_apply (measurableSet_eq_fun (by fun_prop) measurable_const),
-    Set.inter_eq_self_of_subset_right hsub, hsum, hword,
-    ENNReal.mul_inv (.inr hpow') (.inr hpow), mul_assoc, ENNReal.inv_mul_cancel hpow hpow', mul_one]
+  have hword : ∏ i, geometricMeasure half {y i} = 2⁻¹ ^ (m + m + 1) := by
+    simp only [geometricMeasure_half_singleton, prod_pow_eq_pow_sum, sum_add_distrib, hy, sum_const,
+      card_univ, Fintype.card_fin, smul_eq_mul, mul_one, ← add_assoc]
+  rw [cond_offspring_setOf_forall_eq _ Fin.val_injective Fin.isLt, hword, hy,
+    convolutionPower_geometricMeasure_half, Fintype.card_fin, Nat.sub_self, convolutionPower_zero,
+    ENNReal.mul_inv (.inr hpow') (.inr hpow), mul_assoc]
+  simp [ENNReal.inv_mul_cancel hpow hpow']
 
 -- The general theorem gives the same limit, and the limits for all words.
 example {ℓ : ℕ} (y : Fin ℓ → ℕ) :
@@ -199,7 +155,7 @@ theorem cond_apply_zero_bernoulliMeasure_half (m : ℕ) :
     simpa using convolutionPower_bernoulliMeasure_half 1 0
   have hpow : (2⁻¹ : ℝ≥0∞) ^ (m + 1) ≠ 0 := by simp
   have hpow' : (2⁻¹ : ℝ≥0∞) ^ (m + 1) ≠ ∞ := by simp
-  rw [cond_apply_zero_eq, convolutionPower_bernoulliMeasure_half,
+  rw [cond_offspring_zero_eq, convolutionPower_bernoulliMeasure_half,
     convolutionPower_bernoulliMeasure_half, h0, Nat.choose_succ_self_right, Nat.choose_self,
     Nat.cast_one, one_mul, ← pow_succ', ENNReal.mul_inv (.inr hpow') (.inr hpow), mul_assoc,
     ENNReal.inv_mul_cancel hpow hpow', mul_one]
@@ -227,6 +183,14 @@ mean is `1`, and the remaining mass at `0`. -/
 noncomputable def heavyLaw : Measure ℕ :=
   ENNReal.ofReal (1 - ∑' k, heavyWeight k) • dirac 0 +
     Measure.sum fun k ↦ ENNReal.ofReal (heavyWeight k) • dirac (k + 2)
+
+theorem heavyWeight_def (k : ℕ) :
+    heavyWeight k =
+      ((k + 2 : ℕ) : ℝ) ^ (-(5 / 2) : ℝ) / ∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := (rfl)
+
+theorem heavyLaw_def :
+    heavyLaw = ENNReal.ofReal (1 - ∑' k, heavyWeight k) • dirac 0 +
+      Measure.sum fun k ↦ ENNReal.ofReal (heavyWeight k) • dirac (k + 2) := (rfl)
 
 theorem tsum_rpow_pos : 0 < ∑' j : ℕ, ((j + 2 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) :=
   (summable_natCast_add_two_rpow.2 (by norm_num)).tsum_pos (fun _ ↦ by positivity) 0 (by positivity)
@@ -291,6 +255,10 @@ theorem heavyLaw_singleton_add_two (k : ℕ) :
   have h (j : ℕ) : dirac (j + 2) {k + 2} = if j = k then (1 : ℝ≥0∞) else 0 := by
     simp [Set.indicator_apply]
   simp [heavyLaw, Measure.sum_apply, h]
+
+theorem heavyLaw_singleton_zero : heavyLaw {0} = ENNReal.ofReal (1 - ∑' k, heavyWeight k) := by
+  rw [← lintegral_indicator_one (measurableSet_singleton _), lintegral_heavyLaw]
+  simp
 
 theorem heavyLaw_singleton_one : heavyLaw {1} = 0 := by
   rw [← lintegral_indicator_one (measurableSet_singleton _), lintegral_heavyLaw]

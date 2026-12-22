@@ -447,14 +447,15 @@ theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos :
   refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
   rw [Real.inv_rpow (hpos n).le, inv_inv]
 
-/-- **Exponential lower bounds for supermultiplicative sequences.** Let `q` be nonnegative,
+/-- **Exponential lower bounds for supermultiplicative sequences.** Let `q` be
 supermultiplicative and eventually positive. If `r ^ k ≤ q k` for a single `k ≠ 0`, then for every
-`0 ≤ s < r` the bound `s ^ n ≤ q n` holds for all large `n`. The sequence may vanish at small
-indices. -/
-theorem eventually_pow_le_of_supermultiplicative {q : ℕ → ℝ} (h0 : ∀ n, 0 ≤ q n)
+`0 ≤ s < r` the bound `s ^ n ≤ q n` holds for all large `n`. The sequence may vanish or be negative
+at small indices. -/
+theorem eventually_pow_le_of_supermultiplicative {q : ℕ → ℝ}
     (hpos : ∀ᶠ n in atTop, 0 < q n) (hmul : ∀ m n, q m * q n ≤ q (m + n)) {r s : ℝ} (hs : 0 ≤ s)
     (hsr : s < r) {k : ℕ} (hk : k ≠ 0) (hr : r ^ k ≤ q k) : ∀ᶠ n in atTop, s ^ n ≤ q n := by
   have hr0 : 0 < r := hs.trans_lt hsr
+  have hqk : 0 ≤ q k := (pow_nonneg hr0.le k).trans hr
   obtain ⟨J, hJ⟩ := eventually_atTop.1 hpos
   -- `q b / r ^ b` is at least some `c > 0` on the window `[J, J + k)`.
   obtain ⟨b₀, hb₀, hmin⟩ := (Finset.Ico J (J + k)).exists_min_image (fun b ↦ q b / r ^ b)
@@ -467,7 +468,7 @@ theorem eventually_pow_le_of_supermultiplicative {q : ℕ → ℝ} (h0 : ∀ n, 
       left
       obtain ih | rfl := ih
       · rw [pow_succ, Nat.mul_succ]
-        exact (mul_le_mul_of_nonneg_right ih (h0 k)).trans (hmul _ _)
+        exact (mul_le_mul_of_nonneg_right ih hqk).trans (hmul _ _)
       · simp
   have hlim : Tendsto (fun n : ℕ ↦ (s / r) ^ n) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hs hr0.le) ((div_lt_one hr0).2 hsr)
@@ -478,16 +479,17 @@ theorem eventually_pow_le_of_supermultiplicative {q : ℕ → ℝ} (h0 : ∀ n, 
       have := Nat.div_add_mod (n - J) k
       omega⟩
   have hb' : q b₀ / r ^ b₀ * r ^ b ≤ q b := (le_div_iff₀ (pow_pos hr0 b)).1 (hmin b hb)
+  have hqb : 0 ≤ q b := (hJ b (Finset.mem_Ico.1 hb).1).le
   have hstep : q k ^ a * q b ≤ q (k * a + b) := by
     obtain h | rfl := hpow a
-    · exact (mul_le_mul_of_nonneg_right h (h0 b)).trans (hmul _ _)
+    · exact (mul_le_mul_of_nonneg_right h hqb).trans (hmul _ _)
     · simp
   rw [div_pow, div_le_iff₀ (pow_pos hr0 _)] at hn
   calc s ^ (k * a + b) ≤ (r ^ k) ^ a * (q b₀ / r ^ b₀ * r ^ b) := by
         rw [← pow_mul]
         exact hn.trans_eq (by ring)
     _ ≤ q k ^ a * q b := by
-        have := pow_nonneg (h0 k) a
+        have := pow_nonneg hqk a
         gcongr
     _ ≤ q (k * a + b) := hstep
 

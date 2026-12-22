@@ -21,6 +21,8 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
   `MeasureTheory.Measure.lintegral_mconv_symm`, and
   `MeasureTheory.Measure.mconv_apply_eq_lintegral`: noncommutative integration and set-measure
   formulas for `μ ∗ₘ ν`.
+* `MeasureTheory.Measure.apply_singleton_mul_apply_singleton_le_mconv`: the mass of `x * y` under
+  `μ ∗ₘ ν` is at least `μ {x} * ν {y}`.
 * `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
   measures, the lower integrals of a measurable additive observable in `[0, ∞]` add.
 * `MeasureTheory.Measure.mconv_comm_of_ae_dirac_comm`: if `dirac s` commutes with `ν` for
@@ -83,6 +85,18 @@ theorem lintegral_mconv_symm {μ ν : Measure M} [SFinite μ] [SFinite ν] {f : 
 theorem mconv_apply_eq_lintegral {μ ν : Measure M} [SFinite μ] [SFinite ν] {s : Set M}
     (hs : MeasurableSet s) : (μ ∗ₘ ν) s = ∫⁻ y, μ {x | x * y ∈ s} ∂ν :=
   (map_apply measurable_mul hs).trans (prod_apply_symm (measurable_mul hs))
+
+/-- The mass of a product `x * y` under a multiplicative convolution is at least the product of the
+masses of the points `x` and `y`. -/
+@[to_additive apply_singleton_mul_apply_singleton_le_conv
+  /-- The mass of a sum `x + y` under a convolution is at least the product of the masses of the
+  points `x` and `y`. -/]
+theorem apply_singleton_mul_apply_singleton_le_mconv (μ ν : Measure M) [SFinite ν] (x y : M) :
+    μ {x} * ν {y} ≤ (μ ∗ₘ ν) {x * y} := by
+  rw [← prod_prod, mconv]
+  refine (measure_mono ?_).trans (le_map_apply measurable_mul.aemeasurable _)
+  rintro ⟨a, b⟩ ⟨rfl, rfl⟩
+  rfl
 
 /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ₘ ν = ν ∗ₘ μ`. -/
 @[to_additive /-- If `dirac s` commutes with `ν` for `μ`-a.e. `s`, then `μ ∗ ν = ν ∗ μ`. -/]

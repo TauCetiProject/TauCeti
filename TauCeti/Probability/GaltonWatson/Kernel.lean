@@ -10,6 +10,7 @@ public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
 
@@ -46,12 +47,21 @@ the moments and the extinction of the process.
   charged value, so the span is the greatest common divisor of the charged values.
 * `MeasureTheory.Measure.eventually_dvd_offspringSpan`: the span is already determined by the
   charged values up to a finite level.
+* `MeasureTheory.Measure.offspringSpan_pos_of_offspringMean_ne_zero`: the span of a law of nonzero
+  mean is positive.
+* `MeasureTheory.Measure.offspringSpan_dvd_of_convolutionPower_ne_zero`: the span divides every
+  value charged by a sum of independent offspring numbers.
+* `MeasureTheory.Measure.eventually_convolutionPower_offspringSpan_mul_ne_zero`: if `ν` charges `0`,
+  then the sum of `n` independent offspring numbers is `n` with positive probability, for every
+  large multiple `n` of the span.
 * `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
   zero mass to positive offspring.
 * `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
   is linear in the law.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
+* `MeasureTheory.Measure.exists_two_le_of_offspringMean_eq_one`: a critical law other than the point
+  mass at `1` charges some `k ≥ 2`.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
 * `MeasureTheory.Measure.gwKernel_add`, `MeasureTheory.Measure.gwKernel_pow_apply_add`: the
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
@@ -133,6 +143,17 @@ theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
   apply Measure.eq_dirac_of_measure_singleton_eq_one
   exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 hm)
 
+/-- A critical offspring law other than the point mass at `1` charges some `k ≥ 2`. -/
+theorem exists_two_le_of_offspringMean_eq_one (hcrit : ν.offspringMean = 1)
+    (h1 : ν {1} ≠ 1) : ∃ k, 2 ≤ k ∧ ν {k} ≠ 0 := by
+  by_contra! h
+  refine h1 ?_
+  rw [offspringMean_eq_tsum, tsum_eq_single 1 fun k hk ↦ ?_] at hcrit
+  · simpa using hcrit
+  · obtain rfl | hk2 : k = 0 ∨ 2 ≤ k := by omega
+    · simp
+    · rw [h k hk2, mul_zero]
+
 /-- When the number of offspring is integrable, the mean is its real integral. -/
 theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : ℝ)) ν) :
     ν.offspringMean = ENNReal.ofReal (∫ k, (k : ℝ) ∂ν) := by
@@ -191,6 +212,14 @@ theorem offspringSpan_eq_zero_iff : ν.offspringSpan = 0 ↔ ∀ k : ℕ, ν {k}
 theorem offspringSpan_pos {k : ℕ} (hk0 : k ≠ 0) (hk : ν {k} ≠ 0) : 0 < ν.offspringSpan :=
   Nat.pos_of_dvd_of_pos (offspringSpan_dvd hk) (Nat.pos_of_ne_zero hk0)
 
+/-- The span of an offspring law of nonzero mean is positive. -/
+theorem offspringSpan_pos_of_offspringMean_ne_zero (hm : ν.offspringMean ≠ 0) :
+    0 < ν.offspringSpan := by
+  refine Nat.pos_of_ne_zero fun hd ↦ hm (offspringMean_eq_zero_iff.2 ?_)
+  refine (measure_null_iff_singleton (Set.to_countable _)).2 fun k hk ↦ ?_
+  by_contra h
+  exact hk (offspringSpan_eq_zero_iff.1 hd k h)
+
 /-- The point mass at `n` has span `n`. -/
 @[simp]
 theorem offspringSpan_dirac (n : ℕ) : (dirac n).offspringSpan = n := by
@@ -208,6 +237,51 @@ theorem eventually_dvd_offspringSpan :
   rw [offspringSpan_eq_setGcd]
   filter_upwards [Nat.eventually_dvd_setGcd {k : ℕ | ν {k} ≠ 0}] with K hK e he
   exact hK e fun k hk hkK ↦ he k hkK hk
+
+/-- The span of `ν` divides every value charged by the sum of `n` independent offspring numbers of
+law `ν`. -/
+theorem offspringSpan_dvd_of_convolutionPower_ne_zero {n s : ℕ}
+    (h : ν.convolutionPower n {s} ≠ 0) : ν.offspringSpan ∣ s := by
+  induction n generalizing s with
+  | zero =>
+    obtain rfl : 0 = s := by simpa using h
+    exact dvd_zero _
+  | succ n ih =>
+    rw [convolutionPower_succ, conv_apply_singleton_nat] at h
+    obtain ⟨j, hj, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    have hjs : j ≤ s := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
+    exact (Nat.dvd_sub_iff_left hjs (ih (left_ne_zero_of_mul hne))).1
+      (offspringSpan_dvd (right_ne_zero_of_mul hne))
+
+/-- If `ν` charges `0`, then for every large multiple `n` of the span of `ν` the sum of `n`
+independent offspring numbers of law `ν` is `n` with positive probability. -/
+theorem eventually_convolutionPower_offspringSpan_mul_ne_zero (h0 : ν {0} ≠ 0) :
+    ∀ᶠ j : ℕ in Filter.atTop,
+      ν.convolutionPower (ν.offspringSpan * j) {ν.offspringSpan * j} ≠ 0 := by
+  obtain hd | hd := eq_or_ne ν.offspringSpan 0
+  · simp [hd]
+  -- The `n` with `P(S n = n) > 0` form a submonoid that contains the values charged by `ν`.
+  let H : AddSubmonoid ℕ :=
+    { carrier := {n | ν.convolutionPower n {n} ≠ 0}
+      zero_mem' := by simp
+      add_mem' := fun {m n} hm hn ↦ ((pos_iff_ne_zero.2 (mul_ne_zero hm hn)).trans_le
+        (convolutionPower_apply_singleton_mul_le ν m n m n)).ne' }
+  have hH : AddSubmonoid.closure {k : ℕ | ν {k} ≠ 0} ≤ H := by
+    refine AddSubmonoid.closure_le.2 fun k hk ↦ ?_
+    obtain rfl | hk0 := Nat.eq_zero_or_pos k
+    · exact H.zero_mem
+    -- One offspring number equal to `k` and `k - 1` equal to `0` add up to `k`.
+    have hz := apply_singleton_pow_le_convolutionPower ν (k - 1) 0
+    have h := convolutionPower_apply_singleton_mul_le ν 1 (k - 1) k 0
+    rw [convolutionPower_one, add_zero, Nat.add_sub_cancel' hk0] at h
+    rw [smul_zero] at hz
+    exact ((pos_iff_ne_zero.2 (mul_ne_zero hk (pow_ne_zero _ h0))).trans_le
+      ((mul_le_mul_right hz _).trans h)).ne'
+  obtain ⟨N, hN⟩ := Nat.exists_mem_closure_of_ge {k : ℕ | ν {k} ≠ 0}
+  filter_upwards [Filter.eventually_ge_atTop N] with j hj
+  refine hH (hN _ (hj.trans (Nat.le_mul_of_pos_left j (Nat.pos_of_ne_zero hd))) ?_)
+  rw [← offspringSpan_eq_setGcd]
+  exact dvd_mul_right _ _
 
 /-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
 theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]
