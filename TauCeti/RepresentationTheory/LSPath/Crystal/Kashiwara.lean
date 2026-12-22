@@ -222,8 +222,12 @@ theorem path_f_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
   obtain ⟨n, hn, hφ⟩ := exists_gap (hr := hr) (hF := hF) h
   have hiff : (path hr hF).ε i π' < (path hr hF).φ i π ↔
       -π'.val.minHeight (F i) < F i π.val.endpoint - π.val.minHeight (F i) := by
-    rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_lt_coe, lt_add_iff_pos_right,
-      ← sub_pos (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_pos]
+    have hn0 : (0 : 𝕜) < n ↔ 0 < n := Int.cast_pos
+    simp only [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_lt_coe]
+    constructor <;> intro hlt
+    · linarith [hn0.2 (by omega)]
+    · have := hn0.1 (by linarith)
+      omega
   refine Option.map_injective Subtype.val_injective ?_
   rw [← Option.unattach, ← Option.unattach, unattach_path_f, Submonoid.coe_mul, lower_mul ⟨n, hn⟩,
     tensor_f]
@@ -240,8 +244,12 @@ theorem path_e_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
   obtain ⟨n, hn, hφ⟩ := exists_gap (hr := hr) (hF := hF) h
   have hiff : (path hr hF).ε i π' ≤ (path hr hF).φ i π ↔
       -π'.val.minHeight (F i) ≤ F i π.val.endpoint - π.val.minHeight (F i) := by
-    rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_le_coe, le_add_iff_nonneg_right,
-      ← sub_nonneg (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_nonneg_iff]
+    have hn0 : (0 : 𝕜) ≤ n ↔ 0 ≤ n := Int.cast_nonneg_iff
+    simp only [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_le_coe]
+    constructor <;> intro hle
+    · linarith [hn0.2 (by omega)]
+    · have := hn0.1 (by linarith)
+      omega
   refine Option.map_injective Subtype.val_injective ?_
   rw [← Option.unattach, ← Option.unattach, unattach_path_e, Submonoid.coe_mul, raise_mul ⟨n, hn⟩,
     tensor_e]
