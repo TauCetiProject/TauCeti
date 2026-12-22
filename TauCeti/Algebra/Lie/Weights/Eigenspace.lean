@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 public import TauCeti.Algebra.Lie.Weights.Dimension
-public import TauCeti.LinearAlgebra.RootSystem.AdjointProfile
+public import TauCeti.LinearAlgebra.RootSystem.AdjointRootProfile
 import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
@@ -28,9 +28,9 @@ where the whole Lie algebra is the zero eigenspace.
 When the simple roots take integer labels `a` at a Cartan element `h`, the multiplicity at an
 integer `m` counts the roots whose simple-root coefficient column has dot product `m` with the
 labels, with `dim H` added at `m = 0`: it is the adjoint root profile `D(a)_m`
-(`RootPairing.Base.finrank_ad_eigenspace_eq_adjointProfile`). Summing over the degrees `j ≤ i`,
+(`RootPairing.Base.finrank_ad_eigenspace_eq_adjointRootProfile`). Summing over the degrees `j ≤ i`,
 the dimensions of the weight filtration of `h` on `L` are the cumulative profile
-(`RootPairing.Base.finrank_weightFiltration_eq_finsum_adjointProfile`).
+(`RootPairing.Base.finrank_weightFiltration_eq_finsum_adjointRootProfile`).
 
 ## References
 
@@ -113,10 +113,10 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
 simple roots take integer values `a` at `h ∈ H`, then the eigenspace of `ad h` at an integer `m`
 has dimension `D(a)_m`: the number of roots on which the labels take the value `m`, plus the rank
 when `m = 0`. -/
-theorem finrank_ad_eigenspace_eq_adjointProfile
+theorem finrank_ad_eigenspace_eq_adjointRootProfile
     (b : (IsKilling.rootSystem H).Base) (h : H) (a : b.support → ℤ)
     (ha : ∀ i : b.support, (i : Weight K H L) h = (a i : K)) (m : ℤ) :
-    finrank K ((ad K L (h : L)).eigenspace (m : K)) = b.adjointProfile a m := by
+    finrank K ((ad K L (h : L)).eigenspace (m : K)) = b.adjointRootProfile a m := by
   classical
   have heval (α : H.root) :
       (α : Weight K H L) h = ((∑ i, b.rootCoefficients α i * a i : ℤ) : K) := by
@@ -124,7 +124,7 @@ theorem finrank_ad_eigenspace_eq_adjointProfile
     simpa [ha, Int.cast_sum, Int.cast_mul] using hα.symm
   have hrank : finrank K H = #b.support := by
     simpa using Module.finrank_eq_card_basis b.toWeightBasis
-  rw [H.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root, adjointProfile_apply, hrank]
+  rw [H.finrank_ad_eigenspace_eq_ite_finrank_cartan_add_card_root, adjointRootProfile_apply, hrank]
   simp only [Int.cast_eq_zero]
   congr 1
   apply Finset.card_bij
@@ -142,12 +142,13 @@ theorem finrank_ad_eigenspace_eq_adjointProfile
 /-- **The adjoint weight filtration of a Cartan element is the cumulative adjoint root profile.**
 If the simple roots take integer values `a` at `h ∈ H`, the `i`-th step of the weight filtration of
 `h` on `L` has dimension `∑_(j ≤ i) D(a)_j`. -/
-theorem finrank_weightFiltration_eq_finsum_adjointProfile
+theorem finrank_weightFiltration_eq_finsum_adjointRootProfile
     (b : (IsKilling.rootSystem H).Base) (h : H) (a : b.support → ℤ)
     (ha : ∀ i : b.support, (i : Weight K H L) h = (a i : K)) (i : ℤ) :
     finrank K (TauCeti.weightFiltration K (h : L) L i) =
-      ∑ᶠ j ∈ Set.Iic i, b.adjointProfile a j := by
+      ∑ᶠ j ∈ Set.Iic i, b.adjointRootProfile a j := by
   rw [TauCeti.finrank_weightFiltration_eq_finsum]
-  exact finsum_congr fun j ↦ finsum_congr fun _ ↦ b.finrank_ad_eigenspace_eq_adjointProfile h a ha j
+  exact finsum_congr fun j ↦ finsum_congr fun _ ↦
+    b.finrank_ad_eigenspace_eq_adjointRootProfile h a ha j
 
 end RootPairing.Base

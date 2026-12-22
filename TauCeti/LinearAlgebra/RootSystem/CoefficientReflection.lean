@@ -120,6 +120,11 @@ theorem sum_zsmul_root_comp_injective {κ : Type*} [Fintype κ] (r : κ ≃ b.su
 def rootCoefficients (i : ι) : b.support → ℤ :=
   b.toWeightBasisInt.equivFun (P.rootSpanMem ℤ i)
 
+/-- The column of a root is its coordinate vector in the integral basis of simple roots. -/
+theorem rootCoefficients_eq_toWeightBasisInt_repr (i : ι) :
+    b.rootCoefficients i = b.toWeightBasisInt.repr (P.rootSpanMem ℤ i) :=
+  (rfl)
+
 /-- A root is the combination of the simple roots with coefficients its column. -/
 theorem sum_rootCoefficients_smul_root (i : ι) :
     ∑ k, b.rootCoefficients i k • P.root k = P.root i := by

@@ -86,12 +86,8 @@ theorem sum_mul_toWeightBasisInt_repr_lt_highestRoot {w : b.support → ℤ} (hw
     ∑ k, w k * b.toWeightBasisInt.repr (P.rootSpanMem ℤ j) k <
       ∑ k, w k * b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) k := by
   -- The integral coordinates of a root are its column of simple-root coefficients.
-  have hcol (i : ι) : b.rootCoefficients i = b.toWeightBasisInt.repr (P.rootSpanMem ℤ i) :=
-    b.rootCoefficients_eq_iff.mpr <| by
-      rw [← Module.Basis.equivFun_apply, ← coe_toWeightBasisInt_equivFun_symm,
-        LinearEquiv.symm_apply_apply]
   have hle := b.rootCoefficients_le_rootCoefficients_highestRoot j
-  rw [hcol, hcol] at hle
+  rw [rootCoefficients_eq_toWeightBasisInt_repr, rootCoefficients_eq_toWeightBasisInt_repr] at hle
   obtain ⟨k, hk⟩ : ∃ k, b.toWeightBasisInt.repr (P.rootSpanMem ℤ j) k ≠
       b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) k := by
     by_contra! hall
