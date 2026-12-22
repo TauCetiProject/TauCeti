@@ -32,13 +32,15 @@ theorem prod_map_le_one₀ {R ι : Type*} [CommMonoidWithZero R] [PartialOrder R
 /-- If `0 ≤ f i ≤ 1` for every `i ∈ s` and `∏_{i ∈ s} f i = 1`, then `f i = 1` for every
 `i ∈ s`. This is the equality case of `Multiset.prod_map_le_one₀`. -/
 theorem forall_mem_eq_one_of_prod_map_eq_one {R ι : Type*} [CommMonoidWithZero R]
-    [PartialOrder R] [ZeroLEOneClass R] [PosMulMono R] {s : Multiset ι} {f : ι → R}
+    [PartialOrder R] [PosMulMono R] {s : Multiset ι} {f : ι → R}
     (h0 : ∀ i ∈ s, 0 ≤ f i) (h1 : ∀ i ∈ s, f i ≤ 1) (h : (s.map f).prod = 1) :
     ∀ i ∈ s, f i = 1 := by
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih =>
     simp only [mem_cons, forall_eq_or_imp, map_cons, prod_cons] at *
+    -- The factor `f a` lies in `[0, 1]`, so `0 ≤ 1` holds in `R`.
+    have : ZeroLEOneClass R := ⟨h0.1.trans h1.1⟩
     -- `1 = f a * ∏ f ≤ f a ≤ 1`, since the remaining product is at most `1`.
     have ha : f a = 1 :=
       le_antisymm h1.1 (h ▸ mul_le_of_le_one_right h0.1 (prod_map_le_one₀ h0.2 h1.2))
