@@ -108,7 +108,10 @@ theorem mem_span_fixedPoints_of_isPeriodicPt (hc : c ∈ periodicPts σ) {x : V}
         rw [iterate_map_pow, (isPeriodicPt_minimalPeriod σ c).eq]
       simpa [IsPeriodicPt, IsFixedPt, TauCeti.iterate_map_smulₛₗ, hcj] using
         congrArg (c ^ j • ·) hx.eq
-    have := hφ (subset_span (Finset.isFixedPt_sum_range_iterate_of_isPeriodicPt hper))
+    have hfix : IsFixedPt F (∑ i ∈ Finset.range n, F^[i] (c ^ j • x)) := by
+      simpa only [LinearMap.toAddMonoidHom_coe] using
+        Finset.isFixedPt_sum_range_iterate_of_isPeriodicPt hper
+    have := hφ (subset_span hfix)
     simpa [Finset.sum_range, TauCeti.iterate_map_smulₛₗ, iterate_map_pow, mul_comm] using this
   have hinj : Injective fun i : Fin n ↦ σ^[i] c := fun i j hij ↦
     Fin.ext (iterate_injOn_Iio_minimalPeriod i.isLt j.isLt hij)

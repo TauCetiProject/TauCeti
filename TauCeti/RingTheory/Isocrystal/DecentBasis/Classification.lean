@@ -44,8 +44,9 @@ intertwine `Φ` and `Ψ`.
 
 * `LinearMap.HasNewtonSlopes.exists_linearEquiv`: semilinear maps with the same Newton slopes are
   isomorphic.
-* `LinearMap.HasNewtonSlopes.exists_linearEquiv_iff`: semilinear maps with Newton slopes `s` and
-  `t` are isomorphic exactly when every rational number has the same multiplicity in `s` and `t`.
+* `LinearMap.HasNewtonSlopes.exists_linearEquiv_iff_card_filter_eq`: semilinear maps with Newton
+  slopes `s` and `t` are isomorphic exactly when every rational number has the same multiplicity in
+  `s` and `t`.
 * `LinearMap.HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone`: semilinear maps with
   decreasing tuples `s` and `t` of Newton slopes are isomorphic exactly when `s = t`.
 
@@ -105,14 +106,15 @@ private theorem exists_linearEquiv_of_iterate_eq_zpow_smul [Finite ι] (hπ : π
   obtain ⟨Y, hY, hdet⟩ := Matrix.exists_mem_det_ne_zero_of_mem_span
     (S.map (T.toLinearMap.restrictScalars F)) (X := T (e.equiv f (Equiv.refl ι)).toLinearMap)
     (by
-      rw [map_coe]
+      rw [map_coe, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
       have := mem_map_of_mem (f := T.toLinearMap) hmem
-      rw [map_span] at this
+      rw [map_span, LinearEquiv.coe_toLinearMap] at this
       exact span_mono (Set.image_mono subset_span) this)
     ((isUnit_det_toMatrix_iff_bijective e f _).2 (e.equiv f _).bijective).ne_zero
   obtain ⟨g, hg, rfl⟩ := hY
+  have hdet' : (toMatrix e f g).det ≠ 0 := by simpa [T] using hdet
   let g' := LinearEquiv.ofBijective g
-    ((isUnit_det_toMatrix_iff_bijective e f g).1 (isUnit_iff_ne_zero.2 hdet))
+    ((isUnit_det_toMatrix_iff_bijective e f g).1 (isUnit_iff_ne_zero.2 hdet'))
   exact ⟨g', fun x ↦ by simpa [g', hS g hg] using hH g x⟩
 
 /-- **Newton slopes determine a semilinear map up to isomorphism.** Let `σ` be a ring endomorphism
@@ -168,9 +170,9 @@ variable [Fintype ι] [Fintype κ] {Γ₀ : Type*} [LinearOrderedCommGroupWithZe
 elements of every minimal period `n ≥ 1` and preserves a valuation `v`, and let `π ≠ 0` be fixed by
 `σ` with `v π ≠ 1`. Two `σ`-semilinear maps with Newton slopes `s` and `t` are isomorphic exactly
 when every rational number occurs in `s` and in `t` with the same multiplicity. -/
-theorem HasNewtonSlopes.exists_linearEquiv_iff (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n) {s : ι → ℚ}
-    {t : κ → ℚ} (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
+theorem HasNewtonSlopes.exists_linearEquiv_iff_card_filter_eq (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n)
+    {s : ι → ℚ} {t : κ → ℚ} (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ ∀ q, #{i | s i = q} = #{j | t j = q} := by
   refine ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).card_filter_eq hv hπ hvπ hσπ hΨ, fun h ↦ ?_⟩
   obtain ⟨ε, hε⟩ := exists_equiv_of_occCount_eq (u := s) (v := t) fun q ↦ by

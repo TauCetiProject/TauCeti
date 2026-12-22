@@ -136,8 +136,8 @@ theorem nonempty_isocrystalEquiv_iff_card_filter_eq {ι κ : Type*} [Fintype ι]
     (hV₂ : (Isocrystal.frobenius p k (V := V₂)).toLinearMap.HasNewtonSlopes (p : K(p, k)) t) :
     Nonempty (V ≃ᶠⁱ[p, k] V₂) ↔ ∀ q, #{i | s i = q} = #{j | t j = q} := by
   have hπ := FractionRing.isUniformizer_natCast p k
-  rw [← hV.exists_linearEquiv_iff (FractionRing.valuation_frobenius p k) hπ.ne_zero
-    hπ.val_lt_one.ne (map_natCast _ p)
+  rw [← hV.exists_linearEquiv_iff_card_filter_eq (FractionRing.valuation_frobenius p k)
+    hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p)
     (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hV₂]
   exact ⟨fun ⟨g⟩ ↦ ⟨g.toLinearEquiv, fun x ↦ (g.frob_equivariant x).symm⟩,
     fun ⟨g, hg⟩ ↦ ⟨g, fun x ↦ (hg x).symm⟩⟩
@@ -151,9 +151,11 @@ theorem nonempty_isocrystalEquiv_iff_eq_of_antitone {n : ℕ} {s t : Fin n → �
     (hV₂ : (Isocrystal.frobenius p k (V := V₂)).toLinearMap.HasNewtonSlopes (p : K(p, k)) t) :
     Nonempty (V ≃ᶠⁱ[p, k] V₂) ↔ s = t := by
   have hπ := FractionRing.isUniformizer_natCast p k
-  refine ⟨fun ⟨g⟩ ↦ ?_, fun h ↦ nonempty_isocrystalEquiv_of_hasNewtonSlopes hV (h ▸ hV₂)⟩
-  exact (hV.of_linearEquiv g.toLinearEquiv fun x ↦ (g.frob_equivariant x).symm).eq_of_antitone
-    (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p) hV₂ hs ht
+  rw [← LinearMap.HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone
+    (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p)
+    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hs ht hV hV₂]
+  exact ⟨fun ⟨g⟩ ↦ ⟨g.toLinearEquiv, fun x ↦ (g.frob_equivariant x).symm⟩,
+    fun ⟨g, hg⟩ ↦ ⟨g, fun x ↦ (hg x).symm⟩⟩
 
 end IsAlgClosed
 
