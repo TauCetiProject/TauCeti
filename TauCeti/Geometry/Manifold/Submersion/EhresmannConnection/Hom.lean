@@ -243,26 +243,15 @@ theorem inverse [IsManifold I 1 P] [IsManifold I' 1 Q] {n n' : ℕ∞ω}
     conv_rhs => rw [← hr y]
     rw [← Function.comp_apply (f := ρ), h.comp_eq, Function.comp_apply, hφl]
   mfderiv_mem y w hw := by
-    -- With `x = Φ' y`, the derivative `dΦ_x` is injective and maps both `dΦ'_y w` and the
-    -- horizontal lift of `dπ (dΦ'_y w)` to `w`.
+    -- With `x = Φ' y`, the derivative `dΦ_x` is injective and maps `dΦ'_y w` to `w`, which is
+    -- horizontal, so `dΦ'_y w` is horizontal.
     have hw₀ : w ∈ D' (Φ (Φ' y)) := (hr y).symm ▸ hw
     have hinj : Injective (mfderiv I I' Φ (Φ' y)) :=
       mfderiv_injective_of_leftInverse (hΦ' _) (h.mdifferentiable (Φ' y)) hl
     have hw' : mfderiv I I' Φ (Φ' y) (mfderiv I' I Φ' y w) = w := by
       rw [← mfderiv_comp_apply y (h.mdifferentiable _) (hΦ' y), hr.comp_eq_id, mfderiv_id,
         ContinuousLinearMap.id_apply]
-    -- `w` is horizontal, so it is the horizontal lift of `dρ w = dφ (dπ (dΦ'_y w))`.
-    have hρw : mfderiv I' J' ρ (Φ (Φ' y)) w =
-        mfderiv J J' φ (π (Φ' y)) (mfderiv I J π (Φ' y) (mfderiv I' I Φ' y w)) := by
-      rw [← h.mfderiv_apply_mfderiv_apply (hD.mdifferentiable _) (hD'.mdifferentiable _), hw']
-    have hz : mfderiv I' I Φ' y w =
-        hD.horizontalLift (Φ' y) (mfderiv I J π (Φ' y) (mfderiv I' I Φ' y w)) := by
-      apply hinj
-      rw [hw', h.mfderiv_horizontalLift hD hD']
-      exact congrArg Subtype.val ((hD'.eq_horizontalLift_iff
-        (x := Φ (Φ' y)) (w := ⟨w, hw₀⟩)).2 hρw)
-    rw [hz]
-    exact Subtype.prop _
+    exact h.mem_of_mfderiv_mem hD hD' hinj.injOn (by rw [hw']; exact hw₀)
 
 /-- **Isomorphisms of Ehresmann connections.** If a pair of `C^m` diffeomorphisms, `m ≠ 0`, is a
 morphism of Ehresmann connections, then so is the pair of inverse diffeomorphisms. -/
