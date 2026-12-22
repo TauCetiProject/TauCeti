@@ -31,6 +31,8 @@ condition is not vacuous.
   isomorphisms, one presentation of each base change with the property suffices.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange`: the property is stable under base
   change.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.of_isEquivalence`: a morphism whose components
+  are equivalences has the property, when `P` contains the isomorphisms.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isIso_comp_eq`: presentations by stacks in
   setoids of fppf sheaves are unique up to isomorphism of sheaves.
 
@@ -70,10 +72,10 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
     -- components of `β` are bijections.
     have hβS (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
         ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-      rw [← hβ, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
-        Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
+      rw [← hβ]
+      have := e.isEquivalence_inv_app S
       infer_instance
-    exact isIso_of_isEquivalence_ofSheafMap_app β
+    exact (isIso_iff_isEquivalence_ofSheafMap_app β).2 hβS
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.
     -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations.)
     refine ofSheafMapComp β α₁ ≪≫ eqToIso (by rw [← hβ, ← h₁]; rfl) ≪≫ α_ _ _ _ ≪≫
@@ -140,15 +142,23 @@ lemma baseChange (hf : RepresentableProperty P f) {Y' : SchPseudofunctor.{u}} (g
     RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} g f) := by
   refine ⟨hf.1.baseChange g, fun T y F φ α hφ hα ↦
     hf.2 (y ≫ g) (φ ≫ twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f y) α
-      (fun S ↦ ?_) ?_⟩
-  · have := hφ S
-    rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-    infer_instance
-  · -- Both sides are morphisms into the stack of a scheme, whose fibres are discrete, so an
-    -- invertible modification between them is an equality.
+      (fun _ ↦ inferInstance) ?_⟩
+  -- Both sides are morphisms into the stack of a scheme, whose fibres are discrete, so an
+  -- invertible modification between them is an equality.
+  rw [← hα]
+  exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
+    whiskerLeftIso φ (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+
+/-- A morphism whose components are equivalences has the representable property `P` for every
+property `P` containing the isomorphisms. -/
+lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : RepresentableProperty P f := by
+  refine ⟨IsRepresentableBySpaces.of_isEquivalence f, fun T y F φ α hφ hα ↦ hP _ ?_⟩
+  -- `ofSheafMap α` is the composite of the equivalence `φ` and the base change of `f`.
+  have : IsIso α := (StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app α).2 fun S ↦ by
     rw [← hα]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-      whiskerLeftIso φ (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+    infer_instance
+  exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty
 

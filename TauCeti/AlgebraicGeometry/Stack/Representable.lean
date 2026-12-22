@@ -103,7 +103,7 @@ theorem isRepresentableBySpace_ofSheaf_iff (F : Sheaf Scheme.fppfTopology.{u} (T
       Spaces.IsAlgebraicSpace F.obj := by
   refine ⟨fun ⟨G, φ, hG, hφ⟩ ↦ ?_, isRepresentableBySpace_ofSheaf F⟩
   obtain ⟨β, rfl⟩ := StackInGroupoids.exists_ofSheafMap_eq φ
-  have := StackInGroupoids.isIso_of_isEquivalence_ofSheafMap_app β
+  have := (StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app β).2 hφ
   exact hG.of_iso ((sheafToPresheaf _ _).mapIso (asIso β))
 
 /-- The stack of a scheme is representable by an algebraic space. -/
@@ -117,10 +117,7 @@ lemma IsRepresentableBySpace.of_isEquivalence {P Q : SchPseudofunctor.{u}} (ψ :
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] (hP : IsRepresentableBySpace P) :
     IsRepresentableBySpace Q := by
   obtain ⟨F, φ, hF, hφ⟩ := hP
-  refine ⟨F, φ ≫ ψ, hF, fun S ↦ ?_⟩
-  have := hφ S
-  rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-  infer_instance
+  exact ⟨F, φ ≫ ψ, hF, fun S ↦ inferInstance⟩
 
 /-- Being representable by an algebraic space is invariant under strong transformations whose
 components are equivalences. -/

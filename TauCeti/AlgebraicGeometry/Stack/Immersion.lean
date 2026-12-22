@@ -36,7 +36,7 @@ So `f` is an immersion exactly when each `T ×_Y X` is equivalent over `T` to th
 
 ## References
 
-* [Stacks Project, Chapter 100, Section 100.9](https://stacks.math.columbia.edu/tag/04XE)
+* [Stacks Project, Chapter 100, Section 100.9](https://stacks.math.columbia.edu/tag/04YK)
 -/
 
 public section
@@ -182,9 +182,11 @@ lemma IsFiberwiseEquiv.isOpenImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
     f.IsOpenImmersion :=
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
     (isFiberwiseEquiv_iff f).1 hf S.as.unop
-  RepresentableProperty.of_isEquivalence_presheaf f
+  RepresentableProperty.of_isEquivalence
+    (MorphismProperty.isomorphisms_le_of_containsIdentities _) f
 
 /-- The identity of a stack in groupoids is an open immersion. -/
+@[simp]
 lemma isOpenImmersion_id (X : StackInGroupoids.{u}) :
     IsOpenImmersion (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) :=
   (isFiberwiseEquiv_id X).isOpenImmersion
@@ -194,11 +196,11 @@ lemma IsFiberwiseEquiv.isClosedImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv)
     f.IsClosedImmersion :=
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
     (isFiberwiseEquiv_iff f).1 hf S.as.unop
-  have : MorphismProperty.ContainsIdentities @_root_.AlgebraicGeometry.IsClosedImmersion.{u} :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  RepresentableProperty.of_isEquivalence_presheaf f
+  RepresentableProperty.of_isEquivalence
+    (MorphismProperty.isomorphisms_le_of_containsIdentities _) f
 
 /-- The identity of a stack in groupoids is a closed immersion. -/
+@[simp]
 lemma isClosedImmersion_id (X : StackInGroupoids.{u}) :
     IsClosedImmersion (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) :=
   (isFiberwiseEquiv_id X).isClosedImmersion
@@ -208,6 +210,7 @@ lemma IsFiberwiseEquiv.isImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv) : f.I
   hf.isOpenImmersion.isImmersion
 
 /-- The identity of a stack in groupoids is an immersion. -/
+@[simp]
 lemma isImmersion_id (X : StackInGroupoids.{u}) :
     IsImmersion (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) :=
   (isFiberwiseEquiv_id X).isImmersion
@@ -217,9 +220,6 @@ variable {f : Hom X Y} {g : Hom Y Z}
 /-- A composite of immersions of stacks in groupoids is an immersion. -/
 theorem IsImmersion.comp (hf : f.IsImmersion) (hg : g.IsImmersion) :
     IsImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
-  have : MorphismProperty.IsStableUnderComposition
-      @_root_.AlgebraicGeometry.IsImmersion.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   RepresentableProperty.comp_presheaf hf hg
 
 /-- A composite of open immersions of stacks in groupoids is an open immersion. -/
@@ -230,9 +230,6 @@ theorem IsOpenImmersion.comp (hf : f.IsOpenImmersion) (hg : g.IsOpenImmersion) :
 /-- A composite of closed immersions of stacks in groupoids is a closed immersion. -/
 theorem IsClosedImmersion.comp (hf : f.IsClosedImmersion) (hg : g.IsClosedImmersion) :
     IsClosedImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
-  have : MorphismProperty.IsStableUnderComposition
-      @_root_.AlgebraicGeometry.IsClosedImmersion.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   RepresentableProperty.comp_presheaf hf hg
 
 end Hom

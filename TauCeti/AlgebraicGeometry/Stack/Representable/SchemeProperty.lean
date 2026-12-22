@@ -48,30 +48,6 @@ universe u
 
 variable {Q : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}}
 
-private lemma isEquivalence_comp_app (f : X ⟶ Y) (g : Y ⟶ Z)
-    (hf : ∀ S, (f.app S).toFunctor.IsEquivalence) (hg : ∀ S, (g.app S).toFunctor.IsEquivalence)
-    (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((f ≫ g).app S).toFunctor.IsEquivalence := by
-  have := hf S
-  have := hg S
-  rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-  infer_instance
-
-/-- An isomorphism of fppf sheaves induces a morphism of stacks in setoids whose components are
-equivalences. -/
-lemma StackInGroupoids.isEquivalence_ofSheafMap_app
-    {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (β : F ⟶ G) [IsIso β]
-    (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-  have : IsIso β.hom := (sheafToPresheaf _ _).map_isIso β
-  have hb : Function.Bijective (β.hom.app S.as) := (isIso_iff_bijective _).1 inferInstance
-  rw [ofSheafMap_def]
-  exact {
-    faithful := ⟨fun _ ↦ Subsingleton.elim _ _⟩
-    full := (Pseudofunctor.full_ofPresheafMap_app_iff β.hom S).2 hb.1
-    essSurj := ⟨fun y ↦ by
-      let e {P : Scheme.{u}ᵒᵖ ⥤ Type u} := Pseudofunctor.ofPresheaf.objEquiv (P := P) S.as
-      obtain ⟨x, hx⟩ := hb.2 (e y)
-      exact ⟨e.symm x, ⟨eqToIso (e.injective hx)⟩⟩⟩ }
-
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A morphism `f : X ⟶ Y`
 has the representable property `Q.presheaf` exactly when, for every scheme `T` and every
 `y : h_T ⟶ Y`, there are a morphism of schemes `g : U ⟶ T` with `Q` and an equivalence
@@ -100,47 +76,35 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
   have hw : β ≫ α = Scheme.fppfTopology.yoneda.map (hP.rep.snd (𝟙 (yoneda.obj T))) :=
     Sheaf.hom_ext (hpb.w.trans (Category.comp_id _))
   refine ⟨_, hP.rep.snd (𝟙 (yoneda.obj T)), ofSheafMap β ≫ φ,
-    isEquivalence_comp_app _ φ (isEquivalence_ofSheafMap_app β) hφ, ?_, hP.property_snd _⟩
+    have := (isIso_iff_isEquivalence_ofSheafMap_app β).1 hβ
+    fun _ ↦ inferInstance, ?_, hP.property_snd _⟩
   rw [← hw]
   exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (α_ _ _ _ ≪≫ whiskerLeftIso (ofSheafMap β) (eqToIso hα) ≪≫ (ofSheafMapComp β α).symm)
 
 namespace RepresentableProperty
 
-/-- A strong transformation whose components are equivalences has every representable property
-`Q.presheaf` for `Q` stable under base change and containing the identities. -/
-lemma of_isEquivalence_presheaf [Q.IsStableUnderBaseChange] [Q.ContainsIdentities] (f : X ⟶ Y)
-    [∀ S, (f.app S).toFunctor.IsEquivalence] : RepresentableProperty Q.presheaf f := by
-  refine (representableProperty_presheaf_iff f).2 fun T y ↦ ?_
-  let e := (twoFiberProduct.fst.{u + 1, u} y f).equivalenceOfIsEquivalence
-  refine ⟨T, 𝟙 T, e.inv, fun S ↦ ?_, ?_, Q.id_mem T⟩
-  · rw [Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
-    infer_instance
-  · refine Eq.trans ?_ (congrArg ofSheafMap (Scheme.fppfTopology.yoneda.map_id T)).symm
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (e.counit ≪≫ (ofSheafMapId _).symm)
-
 /-- **Composites.** Let `Q` be a property of morphisms of schemes stable under base change and
-composition. A composite of morphisms with the representable property `Q.presheaf` has it. For
-`t : h_T ⟶ Z`, the base change `T ×_Z Y` is a scheme `U` over `T` with `Q`, and `T ×_Z X` is
-`U ×_Y X`, a scheme over `U` with `Q`. -/
+composition. A composite of morphisms with the representable property `Q.presheaf` has it. -/
 theorem comp_presheaf [Q.IsStableUnderBaseChange] [Q.IsStableUnderComposition]
     {f : X ⟶ Y} {g : Y ⟶ Z} (hf : RepresentableProperty Q.presheaf f)
     (hg : RepresentableProperty Q.presheaf g) : RepresentableProperty Q.presheaf (f ≫ g) := by
   rw [representableProperty_presheaf_iff] at hf hg ⊢
+  -- For `t : h_T ⟶ Z`, the base change `T ×_Z Y` is a scheme `U` over `T` with `Q`, and `T ×_Z X`
+  -- is `U ×_Y X`, a scheme over `U` with `Q`.
   intro T t
   obtain ⟨U, u, φ, hφ, hu, hQu⟩ := hg t
   -- `κ : U ⟶ Y ×_Z T` is an equivalence, and `U ×_Y X` is formed along its projection to `Y`.
   let κ := φ ≫ twoFiberProduct.swap.{u + 1, u} t g
-  have hκ := isEquivalence_comp_app φ (twoFiberProduct.swap.{u + 1, u} t g) hφ inferInstance
+  have hκ (S) : (κ.app S).toFunctor.IsEquivalence :=
+    Pseudofunctor.StrongTrans.isEquivalence_comp_app φ _ S
   let w := κ ≫ twoFiberProduct.fst.{u + 1, u} g t
   obtain ⟨V, v, ψ, hψ, hv, hQv⟩ := hf w
   let μ := twoFiberProduct.mapRight.{u + 1, u} f κ (Iso.refl w)
   let π := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g t f
   refine ⟨V, v ≫ u, ψ ≫ twoFiberProduct.swap.{u + 1, u} w f ≫ μ ≫ π ≫
     twoFiberProduct.swap.{u + 1, u} (f ≫ g) t, ?_, ?_, Q.comp_mem _ _ hQv hQu⟩
-  · exact isEquivalence_comp_app _ _ hψ <| isEquivalence_comp_app _ _ inferInstance <|
-      isEquivalence_comp_app _ _ (fun _ ↦ inferInstance) <|
-        isEquivalence_comp_app _ _ inferInstance inferInstance
+  · exact fun _ ↦ inferInstance
   · -- The projection of `U ×_Y X ≃ T ×_Z X` to `T` is the projection to `U` followed by `u`.
     have e₁ : κ ≫ twoFiberProduct.snd.{u + 1, u} g t ≅
         ofSheafMap (Scheme.fppfTopology.yoneda.map u) :=

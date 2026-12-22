@@ -43,8 +43,9 @@ a product of schemes is the product of the stacks
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_eq`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_injective`: every morphism between stacks
   in setoids of fppf sheaves is induced by a unique morphism of sheaves.
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.isIso_of_isEquivalence_ofSheafMap_app`: a morphism of
-  fppf sheaves inducing a morphism of stacks with equivalence components is an isomorphism.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app`: a morphism
+  of fppf sheaves is an isomorphism exactly when the morphism of stacks it induces has equivalence
+  components.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_yoneda_map_eq`: every morphism
   between represented stacks is induced by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
@@ -143,21 +144,17 @@ def ofSheafMapComp {F G H : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) (
       (ofSheafMap (α ≫ β)) ((ofSheafMap α).vcomp (ofSheafMap β)) :=
   Pseudofunctor.ofPresheafMapComp α.hom β.hom
 
-/-- A morphism of fppf sheaves is an isomorphism when the components of the morphism of stacks in
-setoids it induces are equivalences: the components of the morphism of sheaves are then
-bijections. -/
-theorem isIso_of_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
-    (β : F ⟶ G) [hβ : ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence] : IsIso β := by
-  have (T : Scheme.{u}ᵒᵖ) : IsIso (β.hom.app T) := by
-    have : ((Pseudofunctor.ofPresheafMap.{u + 1} β.hom).app (.mk T)).toFunctor.IsEquivalence := by
-      rw [← ofSheafMap_def]
-      -- The instance `hβ` is stated for `ofSheafMap β`, which unfolds to `ofPresheafMap β.hom`
-      -- only at default transparency.
-      exact hβ _
-    exact (isIso_iff_bijective _).2
-      (Pseudofunctor.bijective_app_of_isEquivalence_ofPresheafMap_app β.hom (.mk T))
-  have : IsIso ((sheafToPresheaf _ _).map β) := NatIso.isIso_of_isIso_app β.hom
-  exact isIso_of_fully_faithful (sheafToPresheaf _ _) β
+/-- A morphism of fppf sheaves is an isomorphism exactly when the components of the morphism of
+stacks in setoids it induces are equivalences: both say that the components of the morphism of
+sheaves are bijections. -/
+theorem isIso_iff_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
+    (β : F ⟶ G) : IsIso β ↔ ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
+  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), NatTrans.isIso_iff_isIso_app,
+    ofSheafMap_def]
+  exact ⟨fun h S ↦ (Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom S).2
+      ((isIso_iff_bijective _).1 (h S.as)),
+    fun h T ↦ (isIso_iff_bijective _).2
+      ((Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom (.mk T)).1 (h _))⟩
 
 /-- The stack represented by a scheme `X`: the stack in setoids of the fppf sheaf
 `T ↦ (T ⟶ X)`, which is a sheaf because the fppf topology is subcanonical. -/
