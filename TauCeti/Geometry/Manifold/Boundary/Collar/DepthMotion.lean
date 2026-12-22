@@ -127,13 +127,14 @@ theorem exists_diffeotopy_depth (hfd : ContMDiff ((𝓘(ℝ).prod I).prod 𝓘(�
 /-- **A family of increasing depth changes gives a diffeotopy of the cylinder.** Let `B` be a
 boundaryless manifold and let `f ((τ, x), t)` be a `C^k` function on `(ℝ × B) × ℝ`, `1 ≤ k`, whose
 slices in `t` have positive derivative, vanish at `0` and are the identity where `a ≤ |t|`, for some
-`a < 1`, and let `f ((0, x), t) = t`. Then there is a diffeotopy of `B × [0, 1)` which at time
-`τ` keeps the base point `x` of a point `(x, t)` and changes its depth to `f ((τ, x), t)`. -/
+`a < 1`, and let `f ((0, x), t) = t` for `t ∈ [0, 1)`. Then there is a diffeotopy of `B × [0, 1)`
+which at time `τ` keeps the base point `x` of a point `(x, t)` and changes its depth to
+`f ((τ, x), t)`. -/
 theorem exists_diffeotopy_depth_of_deriv_pos [CompleteSpace E] [IsManifold I k B]
     [BoundarylessManifold I B] (hk : 1 ≤ k)
     (hf : ContMDiff ((𝓘(ℝ).prod I).prod 𝓘(ℝ)) 𝓘(ℝ) k f)
     (hd : ∀ z t, 0 < deriv (fun t ↦ f (z, t)) t) (hz : ∀ z, f (z, 0) = 0) {a : ℝ} (ha : a < 1)
-    (hfa : ∀ z t, a ≤ |t| → f (z, t) = t) (hf0 : ∀ x t, f ((0, x), t) = t) :
+    (hfa : ∀ z t, a ≤ |t| → f (z, t) = t) (hf0 : ∀ x, ∀ t ∈ Ico (0 : ℝ) 1, f ((0, x), t) = t) :
     ∃ Λ : Diffeotopy (I.prod (𝓡∂ 1)) k (B × normalIioOpens 1), ∀ τ p,
       (Λ (τ, p)).1 = p.1 ∧ ((Λ (τ, p)).2 : EuclideanHalfSpace 1).val 0 =
         f ((τ, p.1), (p.2 : EuclideanHalfSpace 1).val 0) := by
@@ -169,7 +170,7 @@ theorem exists_diffeotopy_depth_of_deriv_pos [CompleteSpace E] [IsManifold I k B
   have hgf (z : ℝ × B) (t : ℝ) : (Ψ.symm (z, f (z, t))).2 = t := (hmono z).injective (hfg z _)
   refine exists_diffeotopy_depth hf (contMDiff_snd.comp Ψ.symm.contMDiff)
     (fun s x t ht ↦ ?_) (fun s x t ht ↦ ?_)
-    (fun s x ↦ ⟨fun t _ ↦ hgf (s, x) t, fun t _ ↦ hfg (s, x) t⟩) fun x t _ ↦ hf0 x t
+    (fun s x ↦ ⟨fun t _ ↦ hgf (s, x) t, fun t _ ↦ hfg (s, x) t⟩) hf0
   · exact ⟨(hz (s, x)).symm.trans_le ((hmono _).monotone ht.1), (hmono _ ht.2).trans_eq (h1 _)⟩
   · refine ⟨(hmono (s, x)).le_iff_le.1 ?_, (hmono (s, x)).lt_iff_lt.1 ?_⟩
     · simpa only [comp_apply, hfg, hz] using ht.1

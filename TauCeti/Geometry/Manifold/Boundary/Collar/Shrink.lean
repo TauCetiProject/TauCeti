@@ -56,9 +56,9 @@ allows replacing a collar by a thinner one.
 * `TauCeti.EuclideanHalfSpace.exists_diffeotopy_final_apply_eq_normalIioOpensScale`: a diffeotopy
   of `B × [0, 1)` along the depth segments whose final map multiplies the depth by `ε` up to
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
-* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` fixing the zero
-  slice and the points of depth at least some `a < 1` extends along a collar to a diffeotopy of
-  `M` fixing the boundary.
+* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: for a Hausdorff manifold `M` with compact
+  boundary, a diffeotopy of `∂M × [0, 1)` fixing the zero slice and the points of depth at least
+  some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary.
 * `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_shrink`: a collar and its shrinking are
   diffeotopic relative to the boundary.
 
@@ -424,9 +424,10 @@ variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   (c : SmoothCollar n k M) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
 
-/-- **Extending a motion of the cylinder along a collar.** A diffeotopy of `∂M × [0, 1)` which fixes
-the zero slice and the points of depth at least some `a < 1` extends along a collar to a diffeotopy
-of `M` fixing the boundary and every point outside the part of the collar of depth at most `a`. -/
+/-- **Extending a motion of the cylinder along a collar.** Let `M` be a Hausdorff manifold with
+compact boundary. A diffeotopy of `∂M × [0, 1)` which fixes the zero slice and the points of depth
+at least some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary and every
+point outside the part of the collar of depth at most `a`. -/
 theorem exists_diffeotopy_extend [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
     (Λ : Diffeotopy ((𝓡 n).prod (𝓡∂ 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
     (hΛ₀ : ∀ t x, Λ (t, (x, normalIioOpensZero one_pos)) = (x, normalIioOpensZero one_pos))

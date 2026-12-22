@@ -332,7 +332,7 @@ private theorem exists_diffeotopy_final_depth_eq (hk : 1 ≤ k)
     (by exact_mod_cast hk) hf
     (fun z t ↦ deriv_interpolation_depthCutoff_pos hF hk0 (hF0 z.2) ha (hDa z.2) z.1 t)
     (fun z ↦ by simp [f, hF0]) (by norm_num)
-    (fun z t ht ↦ hfa z t (by linarith)) fun x t ↦ by
+    (fun z t ht ↦ hfa z t (by linarith)) fun x t _ ↦ by
       simp [f, Real.smoothTransition.zero_of_nonpos le_rfl]
   refine ⟨Λ, fun τ p ↦ (hΛ τ p).1, fun τ x ↦ Prod.ext (hΛ τ _).1 (normalIioOpens_ext ?_),
     fun τ p hp ↦ Prod.ext (hΛ τ p).1 (normalIioOpens_ext ?_), a, ha, fun p hp ↦ ?_⟩
@@ -712,9 +712,9 @@ theorem exists_diffeotopy_final_apply_eq (c c' : SmoothCollar n k M) (hk : 1 ≤
       hΨ _ ((normalCoord_normalIioOpensScale_lt he he1 p.2).trans_le heδ),
       ← c'.shrink_apply he he1 p, ← hS' p hp, Diffeomorph.symm_apply_apply]
 
-/-- **Shrunk collars are diffeotopic.** For `0 < ε ≤ 1 / 2`, two `C^k` collars of a compact
-boundary, shrunk by `ε`, are carried to each other by the final map of a `C^k` diffeotopy of `M`
-which fixes the boundary pointwise at all times. -/
+/-- **Shrunk collars are diffeotopic.** For `0 < ε ≤ 1 / 2`, two `C^k` collars, `1 ≤ k ≤ ∞`, of a
+Hausdorff smooth manifold `M` with compact boundary, shrunk by `ε`, are carried to each other by the
+final map of a `C^k` diffeotopy of `M` which fixes the boundary pointwise at all times. -/
 theorem exists_diffeotopy_final_comp_shrink_eq (c c' : SmoothCollar n k M) (hk : 1 ≤ k) {ε : ℝ}
     (hε : 0 < ε) (hε2 : ε ≤ 1 / 2) :
     ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M,
@@ -726,9 +726,10 @@ theorem exists_diffeotopy_final_comp_shrink_eq (c c' : SmoothCollar n k M) (hk :
   rw [comp_apply, shrink_apply, shrink_apply,
     hΦ _ ((normalCoord_normalIioOpensScale_lt hε (hε2.trans (by norm_num)) p.2).trans_le hε2)]
 
-/-- **Uniqueness of smooth collars, near the boundary.** Two `C^k` collars of a compact boundary
-are carried to each other near the boundary by a `C^k` diffeotopy of `M` which at all times fixes
-the boundary pointwise and every point outside a prescribed neighbourhood of the boundary. -/
+/-- **Uniqueness of smooth collars, near the boundary.** Two `C^k` collars, `1 ≤ k ≤ ∞`, of a
+Hausdorff smooth manifold `M` with compact boundary are carried to each other near the boundary by
+a `C^k` diffeotopy of `M` which at all times fixes the boundary pointwise and every point outside a
+prescribed neighbourhood of the boundary. -/
 theorem exists_diffeotopy_final_apply_eq_of_mem_nhdsSet (c c' : SmoothCollar n k M) (hk : 1 ≤ k)
     {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M)) :
     ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M,
