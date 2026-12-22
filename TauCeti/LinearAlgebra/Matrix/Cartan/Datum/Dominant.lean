@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-import Mathlib.Algebra.Module.PID
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.Localization.Integer
 
 /-!
-# The monoid of dominant weights of a Cartan datum
+# Dominant weights of a Cartan datum
 
-The dominant weights `X⁺ = {λ ∈ X : ⟨λ, hᵢ⟩ ≥ 0 for all i}` of a Cartan datum form a submonoid of
-the weight lattice `X`. When the index set is finite, for every index `i` some dominant weight pairs
-positively with `hᵢ` and vanishes on all other simple coroots; it is a multiple of a fundamental
-weight, which itself need not lie in `X`.
+A Cartan datum with finitely many simple coroots has weights whose pairings with all simple
+coroots are as large as we like. No assumption on the lattices or on the Cartan type is needed: the
+coroots are linearly independent and the pairing is perfect, so no nonzero integral combination of
+the functions `λ ↦ ⟨λ, hᵢ⟩` vanishes, and the vectors `(⟨λ, hᵢ⟩)ᵢ` span `ℚ^ι`.
+
+The dominant weights `X⁺ = {λ ∈ X : ⟨λ, hᵢ⟩ ≥ 0 for all i}` form a submonoid of the weight lattice.
+For every index `i` some dominant weight pairs positively with `hᵢ` and vanishes on all other simple
+coroots; it is a multiple of a fundamental weight, which itself need not lie in `X`.
 
 ## Main definitions
 
@@ -23,6 +27,8 @@ weight, which itself need not lie in `X`.
 
 ## Main results
 
+* `TauCeti.CartanDatum.exists_forall_le_coweight`: for every `N` there is a weight `λ` with
+  `⟨λ, hᵢ⟩ ≥ N` for all `i`.
 * `TauCeti.CartanDatum.exists_coweight_pos_and_forall_ne_eq_zero`: for every `i` there is a weight
   with `⟨λ, hᵢ⟩ > 0` and `⟨λ, hⱼ⟩ = 0` for `j ≠ i`.
 * `TauCeti.CartanDatum.exists_mem_dominantWeights_le_coweight`: such a weight can be taken dominant
@@ -34,6 +40,75 @@ public section
 namespace TauCeti.CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-- The vectors `(⟨λ, hᵢ⟩)ᵢ`, `λ ∈ X`, span `ℚ^ι`. -/
+private theorem span_coweight_eq_top [Finite ι] :
+    Submodule.span ℚ (Set.range fun (lam : X) (i : ι) => (D.coweight lam i : ℚ)) = ⊤ := by
+  classical
+  have := Fintype.ofFinite ι
+  by_contra h
+  obtain ⟨g, hg, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr h)
+  let c : ι → ℚ := fun i => g (Pi.single i 1)
+  have hgc (v : ι → ℚ) : g v = ∑ i, v i * c i := by
+    conv_lhs => rw [pi_eq_sum_univ' v]
+    simp [c]
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors ℤ) c
+  choose z hz using hb
+  have hz0 : ∑ i, z i • D.coroot i = 0 := by
+    refine (LinearMap.IsPerfPair.bijective_right D.pairing).injective (LinearMap.ext fun lam => ?_)
+    have h0 : g (fun i => (D.coweight lam i : ℚ)) = 0 :=
+      hker (Submodule.subset_span ⟨lam, rfl⟩)
+    rw [hgc] at h0
+    have h1 : ((∑ i, D.coweight lam i * z i : ℤ) : ℚ) = 0 := by
+      have h2 := congrArg (((b : ℤ) : ℚ) * ·) h0
+      simp only [mul_zero, Finset.mul_sum] at h2
+      rw [← h2, Int.cast_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have hi : (z i : ℚ) = ((b : ℤ) : ℚ) * c i := by
+        simpa [zsmul_eq_mul] using hz i
+      rw [Int.cast_mul, hi]
+      ring
+    simpa [D.coweight_def, mul_comm] using (Int.cast_eq_zero (α := ℚ)).mp h1
+  have hz' := Fintype.linearIndependent_iff.mp D.linearIndependent_coroot z hz0
+  refine hg (LinearMap.ext fun v => ?_)
+  rw [hgc, LinearMap.zero_apply]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have hi := hz i
+  rw [hz' i, map_zero, eq_comm, smul_eq_zero] at hi
+  rw [hi.resolve_left (nonZeroDivisors.coe_ne_zero b), mul_zero]
+
+/-- Some positive multiple of a vector in the span of the `(⟨λ, hᵢ⟩)ᵢ` is of that form. -/
+private theorem exists_coweight_eq_mul {v : ι → ℚ} (hv : v ∈ Submodule.span ℚ
+    (Set.range fun (lam : X) (i : ι) => (D.coweight lam i : ℚ))) :
+    ∃ n : ℕ, 0 < n ∧ ∃ lam : X, ∀ i, (D.coweight lam i : ℚ) = n * v i := by
+  induction hv using Submodule.span_induction with
+  | mem v hv => obtain ⟨lam, rfl⟩ := hv; exact ⟨1, one_pos, lam, by simp⟩
+  | zero => exact ⟨1, one_pos, 0, by simp⟩
+  | add v w _ _ hv hw =>
+    obtain ⟨n, hn, lam, hlam⟩ := hv
+    obtain ⟨m, hm, mu, hmu⟩ := hw
+    refine ⟨n * m, Nat.mul_pos hn hm, m • lam + n • mu, fun i => ?_⟩
+    simp only [coweight_add, coweight_nsmul, nsmul_eq_mul, Int.cast_add, Int.cast_mul,
+      Int.cast_natCast, hlam, hmu, Pi.add_apply, Nat.cast_mul]
+    ring
+  | smul r v _ hv =>
+    obtain ⟨n, hn, lam, hlam⟩ := hv
+    refine ⟨n * r.den, Nat.mul_pos hn r.den_pos, r.num • lam, fun i => ?_⟩
+    simp only [coweight_zsmul, smul_eq_mul, Int.cast_mul, hlam, Pi.smul_apply, Nat.cast_mul]
+    have hr := Rat.mul_den_eq_num r
+    rw [← hr]
+    ring
+
+/-- **There are arbitrarily large dominant weights**: if there are finitely many simple coroots,
+then for every `N` some weight `λ` has `⟨λ, hᵢ⟩ ≥ N` for all `i`. -/
+theorem exists_forall_le_coweight [Finite ι] (N : ℕ) :
+    ∃ lam : X, ∀ i, (N : ℤ) ≤ D.coweight lam i := by
+  obtain ⟨n, hn, lam, hlam⟩ := D.exists_coweight_eq_mul (v := fun _ => 1)
+    (by rw [D.span_coweight_eq_top]; exact Submodule.mem_top)
+  refine ⟨N • lam, fun i => ?_⟩
+  have hi : D.coweight lam i = n := by exact_mod_cast (hlam i).trans (mul_one _)
+  rw [coweight_nsmul, hi, nsmul_eq_mul]
+  exact_mod_cast Nat.le_mul_of_pos_right N hn
 
 /-- The submonoid `X⁺` of dominant weights: the `λ ∈ X` with `⟨λ, hᵢ⟩ ≥ 0` for every simple
 coroot `hᵢ`. -/
@@ -50,43 +125,13 @@ on the other simple coroots. -/
 theorem exists_coweight_pos_and_forall_ne_eq_zero [Finite ι] (i : ι) :
     ∃ lam : X, 0 < D.coweight lam i ∧ ∀ j ≠ i, D.coweight lam j = 0 := by
   classical
-  have := Fintype.ofFinite ι
-  -- It suffices that the `i`-th unit vector has finite order modulo the lattice `R` of all
-  -- `(⟨λ, hⱼ⟩)ⱼ`.
-  let R : Submodule ℤ (ι → ℤ) :=
-    LinearMap.range (LinearMap.pi fun j => D.pairing.flip (D.coroot j))
-  suffices h : ∃ a : ℤ, a ≠ 0 ∧ a • Pi.single i (1 : ℤ) ∈ R by
-    obtain ⟨a, ha, lam, hlam⟩ := h
-    have hc (j : ι) : D.coweight lam j = a * Pi.single (M := fun _ => ℤ) i 1 j := by
-      simpa [coweight_def] using congrFun hlam j
-    have hi : D.coweight lam i = a := by simpa using hc i
-    have hj (j : ι) (hj : j ≠ i) : D.coweight lam j = 0 := by simpa [hj] using hc j
-    exact ⟨a • lam, by rw [coweight_zsmul, hi, smul_eq_mul]; exact mul_self_pos.2 ha,
-      fun j hji => by rw [coweight_zsmul, hj j hji, smul_zero]⟩
-  -- Otherwise a functional `g` vanishes on `R` and not on that vector.
-  by_contra! h
-  let T := Submodule.torsion ℤ ((ι → ℤ) ⧸ R)
-  have hv : T.mkQ (R.mkQ (Pi.single i 1)) ≠ 0 := by
-    intro hv
-    obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff _).1 ((Submodule.Quotient.mk_eq_zero T).1 hv)
-    exact h a (nonZeroDivisors.coe_ne_zero a) ((Submodule.Quotient.mk_eq_zero R).1 ha)
-  obtain ⟨g, hg⟩ := Module.Projective.exists_dual_ne_zero ℤ hv
-  let g' : (ι → ℤ) →ₗ[ℤ] ℤ := g ∘ₗ T.mkQ ∘ₗ R.mkQ
-  -- Then `∑ⱼ g(eⱼ) hⱼ` pairs to `0` with every weight, against the independence of the coroots.
-  have hsum : ∑ j, g' (Pi.single j 1) • D.coroot j = 0 := by
-    refine (LinearMap.IsPerfPair.bijective_right D.pairing).1 (LinearMap.ext fun lam => ?_)
-    have hR : R.mkQ (fun j => D.pairing lam (D.coroot j)) = 0 :=
-      (Submodule.Quotient.mk_eq_zero R).2 ⟨lam, rfl⟩
-    have h0 : g' (fun j => D.pairing lam (D.coroot j)) = 0 := by
-      simp only [g', LinearMap.comp_apply, hR, map_zero]
-    have hv : (fun j => D.pairing lam (D.coroot j)) =
-        ∑ j, D.pairing lam (D.coroot j) • Pi.single (M := fun _ => ℤ) j 1 := by
-      ext k
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [hv] at h0
-    simp only [map_sum, map_smul, smul_eq_mul] at h0
-    simpa [mul_comm] using h0
-  exact hg (Fintype.linearIndependent_iff.1 D.linearIndependent_coroot _ hsum i)
+  obtain ⟨n, hn, lam, hlam⟩ := D.exists_coweight_eq_mul (v := Pi.single i 1)
+    (by rw [D.span_coweight_eq_top]; exact Submodule.mem_top)
+  refine ⟨lam, ?_, fun j hj => ?_⟩
+  · have hi : D.coweight lam i = n := by exact_mod_cast (hlam i).trans (by simp)
+    rw [hi]
+    exact_mod_cast hn
+  · exact_mod_cast (hlam j).trans (by simp [hj] : (n : ℚ) * Pi.single (M := fun _ => ℚ) i 1 j = 0)
 
 /-- For a finite index set, every `i` and every bound `n` admit a dominant weight with `⟨λ, hᵢ⟩ ≥ n`
 that vanishes on the other simple coroots. -/

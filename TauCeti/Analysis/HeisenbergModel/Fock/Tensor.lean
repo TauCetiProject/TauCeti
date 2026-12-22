@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Module.Multilinear.Basic
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -43,6 +44,7 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 
 ## Main results
 
+* `TauCeti.Fock.norm_coordSumEquiv`: a splitting of the coordinates is isometric for the sup norms.
 * `TauCeti.Fock.boxProd_polyVector`: `v_P ⊗ v_Q = v_{PQ}`.
 * `TauCeti.Fock.integral_gaussian_smul_eq_integral_integral`: a Gaussian integral splits into
   iterated Gaussian integrals along a splitting of the coordinates.
@@ -67,7 +69,9 @@ identity of product measures is replaced by the integral identity
 `New.Space.Splitting.IsAdapted.map_projReal_eq_integral_frameAt` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). `norm_coordSumEquiv` sharpens a step of
+`New.Exchange.isSchwartzVector_realBoxProd` in `src/New/Determinant/Exchange/RealVectors.lean` of
+the same repository and commit, which bounds the norm by the sum of the norms of the two parts.
 -/
 
 public noncomputable section
@@ -98,6 +102,20 @@ omit [Fintype ι] [DecidableEq ι] [Fintype ι₁] [DecidableEq ι₁] [Fintype 
 theorem coordSumEquiv_apply (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) (j : ι₁ ⊕ ι₂) :
     coordSumEquiv ι₁ ι₂ e x (e j) = Sum.elim x.1 x.2 j := by
   cases j <;> exact Equiv.piCongrLeft_apply_apply (P := fun _ ↦ ℂ) e _ _
+
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- The splitting of the coordinates is isometric for the sup norms: `‖coordSumEquiv e x‖` is the
+larger of the norms of the two parts of `x`. -/
+@[simp]
+theorem norm_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) :
+    ‖coordSumEquiv ι₁ ι₂ e x‖ = ‖x‖ := by
+  have h_comp : coordSumEquiv ι₁ ι₂ e x ∘ e =
+      (ContinuousLinearEquiv.sumPiEquivProdPi ℂ ι₁ ι₂ fun _ ↦ ℂ).symm x := by
+    ext j
+    rw [Function.comp_apply, coordSumEquiv_apply]
+    cases j <;> simp
+  rw [← e.surjective.pi_norm_comp, h_comp,
+    ContinuousLinearEquiv.norm_sumPiEquivProdPi_symm_apply]
 
 omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
 /-- A sum over `ι` of a function of the coordinates of `coordSumEquiv e x` splits along `e`. -/

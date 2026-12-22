@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 -/
 module
 
+public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
@@ -13,7 +14,9 @@ public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Card
+import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -52,6 +55,10 @@ difference; the restriction `(B : Set ι).indicator x` of a word to a finite set
 most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`.
 The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
 (`TauCeti.hammingNorm_eq_one_iff_exists_eq_single`).
+
+The Hamming weight of a Boolean word counts its true coordinates
+(`TauCeti.hammingNorm_eq_card_filter`). Among words of positive length, exactly half have even
+weight (`TauCeti.natCard_even_hammingNorm`).
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -463,6 +470,22 @@ Hamming weight. -/
 section Codes
 
 open Finset
+
+/-- The Hamming weight of a Boolean word is the number of its coordinates equal to `true`. -/
+theorem hammingNorm_eq_card_filter [Fintype ι] (ω : ι → Bool) :
+    hammingNorm ω = #{i | ω i = true} := by
+  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
+
+/-- A Boolean cube of dimension `k` has `2 ^ (k - 1)` vertices of even weight.
+In dimension zero this counts the unique vertex, since subtraction in `ℕ` truncates at zero. -/
+@[simp↓] -- Count the vertices before simplifying the weight predicate or rewriting `Nat.card`.
+theorem natCard_even_hammingNorm [Fintype ι] :
+    Nat.card {ω : ι → Bool // Even (hammingNorm ω)} = 2 ^ (Fintype.card ι - 1) := by
+  simp_rw [hammingNorm_eq_card_filter, ← Set.ncard_coe_finset, coe_filter_univ]
+  rw [Nat.card_congr (equivSetOfEqTrue fun S : Set ι ↦ Even S.ncard),
+    Fintype.card_eq_nat_card, ← card_even_card_finset]
+  refine (Nat.card_congr (Fintype.finsetEquivSet.subtypeEquiv fun s ↦ ?_)).symm
+  rw [Fintype.finsetEquivSet_apply, Set.ncard_coe_finset]
 
 /-- The exponential moment of the Hamming distance to a fixed binary word:
 `∑ y, x ^ hammingDist y c = (1 + x) ^ n` over the words `y : ι → Bool`, with `n = card ι`. -/
