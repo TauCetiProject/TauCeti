@@ -36,7 +36,7 @@ the sound cone `(c, v)` is the least dominating cone.
 * `TauCeti.CompressibleEuler.EquationOfState.dominates_quasilinearSystem_of_le` and
   `TauCeti.CompressibleEuler.EquationOfState.dominates_quasilinearSystem_iff`: the dominating round
   cones.
-* `TauCeti.CompressibleEuler.EquationOfState.acousticalCone`: the acoustical cone map
+* `TauCeti.CompressibleEuler.EquationOfState.acousticalConeMap`: the acoustical cone map
   `U ↦ (c(U), v(U))`, continuous and dominating.
 
 ## References
@@ -340,29 +340,32 @@ theorem dominates_quasilinearSystem_iff [NeZero n] (hU : (U.1, U.2.2) ∈ e.doma
 
 variable (e) in
 /-- The *acoustical cone map*: the sound speed and the velocity of the state of a vector. -/
-noncomputable def acousticalCone (n : ℕ) (u : EuclideanSpace ℝ (Fin (n + 2))) :
+noncomputable def acousticalConeMap (n : ℕ) (u : EuclideanSpace ℝ (Fin (n + 2))) :
     ℝ × EuclideanSpace ℝ (Fin n) :=
   (e.soundSpeed (((stateEquiv n).symm u).1, ((stateEquiv n).symm u).2.2),
     ((stateEquiv n).symm u).2.1)
 
-/-- The acoustical cone of the vector of a state is its sound speed and velocity. -/
+/-- The acoustical cone map sends the vector of a state to its sound speed and velocity. -/
 @[simp]
-theorem acousticalCone_stateEquiv (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.acousticalCone n (stateEquiv n U) = (e.soundSpeed (U.1, U.2.2), U.2.1) := by
-  simp [acousticalCone]
+theorem acousticalConeMap_stateEquiv (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.acousticalConeMap n (stateEquiv n U) = (e.soundSpeed (U.1, U.2.2), U.2.1) := by
+  simp [acousticalConeMap]
 
 /-- The acoustical cone map is continuous on the admissible states. -/
-theorem continuousOn_acousticalCone : ContinuousOn (e.acousticalCone n) (e.stateDomain n) := by
+theorem continuousOn_acousticalConeMap :
+    ContinuousOn (e.acousticalConeMap n) (e.stateDomain n) := by
   have hc : ContinuousOn (fun u : EuclideanSpace ℝ (Fin (n + 2)) ↦
       e.soundSpeed (((stateEquiv n).symm u).1, ((stateEquiv n).symm u).2.2)) (e.stateDomain n) :=
     e.contDiffOn_soundSpeed.continuousOn.comp (by fun_prop) fun _ h ↦ mem_stateDomain.1 h
   exact hc.prodMk (by fun_prop)
 
 /-- The acoustical cone dominates the Euler system at every admissible state. -/
-theorem dominates_acousticalCone {u : EuclideanSpace ℝ (Fin (n + 2))} (hu : u ∈ e.stateDomain n) :
-    (e.quasilinearSystem n).Dominates u (e.acousticalCone n u).1 (e.acousticalCone n u).2 := by
+theorem dominates_acousticalConeMap {u : EuclideanSpace ℝ (Fin (n + 2))}
+    (hu : u ∈ e.stateDomain n) :
+    (e.quasilinearSystem n).Dominates u (e.acousticalConeMap n u).1
+      (e.acousticalConeMap n u).2 := by
   obtain ⟨U, rfl⟩ := (stateEquiv n).surjective u
-  rw [acousticalCone_stateEquiv]
+  rw [acousticalConeMap_stateEquiv]
   exact dominates_quasilinearSystem_of_le (by simpa using hu) (by simp)
 
 end TauCeti.CompressibleEuler.EquationOfState

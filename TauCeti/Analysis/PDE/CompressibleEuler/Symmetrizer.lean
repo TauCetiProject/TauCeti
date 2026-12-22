@@ -308,31 +308,16 @@ theorem posDef_symmetrizer {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   rw [hY, eq_zero_of_pressureVariation_sq_div_add_eq_zero hU (mul_pos hρ hP) h₀.symm, map_zero,
     WithLp.ofLp_zero]
 
-/-- At an admissible state every product `S(U) Mⁱ(U)` is symmetric. -/
+variable (e) in
+/-- Every product `S(U) Mⁱ(U)` is symmetric. The state `U` need not be admissible: the entries
+agree by commutativity, with no cancellation of the density. -/
 theorem isHermitian_symmetrizer_mul_materialCoefficient (i : Fin n)
-    {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : (U.1, U.2.2) ∈ e.domain) :
+    (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (e.symmetrizer U * e.materialCoefficient i U).IsHermitian := by
-  have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
-  have hP := (e.densityDerivative_pos hU).ne'
-  have hsymm (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-      (stateEquiv n Y).ofLp ⬝ᵥ
-          (e.symmetrizer U * e.materialCoefficient i U) *ᵥ (stateEquiv n Z).ofLp =
-        U.2.1 i * (e.pressureVariation U Y * e.pressureVariation U Z /
-            (U.1 * e.densityDerivative (U.1, U.2.2)) + U.1 * ⟪Y.2.1, Z.2.1⟫ + Y.2.2 * Z.2.2) +
-          (e.pressureVariation U Y * Z.2.1 i + e.pressureVariation U Z * Y.2.1 i) := by
-    rw [← mulVec_mulVec, materialCoefficient_mulVec, dotProduct_symmetrizer_mulVec hU]
-    simp only [inner_add_right, real_inner_smul_right, EuclideanSpace.inner_single_right,
-      conj_trivial, one_mul]
-    simp only [pressureVariation_def]
-    field_simp
-    ring
-  ext j k
-  have h (j k) : (e.symmetrizer U * e.materialCoefficient i U) j k =
-      Pi.single j 1 ⬝ᵥ (e.symmetrizer U * e.materialCoefficient i U) *ᵥ Pi.single k 1 := by simp
-  have hj (j : Fin (n + 2)) : (Pi.single j 1 : Fin (n + 2) → ℝ) =
-      (stateEquiv n ((stateEquiv n).symm (WithLp.toLp 2 (Pi.single j 1)))).ofLp := by simp
-  rw [conjTranspose_apply, star_trivial, h, h, hj j, hj k, hsymm, hsymm, real_inner_comm]
-  ring
+  rw [symmetrizer, materialCoefficient, submatrix_mul_equiv]
+  refine IsHermitian.submatrix (IsHermitian.ext fun j k ↦ ?_) _
+  rcases j with _ | _ | j <;> rcases k with _ | _ | k <;>
+    simp [Matrix.mul_apply, Fintype.sum_option, mul_comm, eq_comm]
 
 /-! ### The symmetric hyperbolic system -/
 
@@ -434,7 +419,7 @@ noncomputable def quasilinearSystem (n : ℕ) : QuasilinearSystem n (n + 2) :=
     (fun i u ↦ e.materialCoefficient i ((stateEquiv n).symm u)) (fun _ ↦ 0)
     contDiffOn_symmetrizer contDiffOn_materialCoefficient contDiffOn_const
     (fun _ hu ↦ posDef_symmetrizer hu)
-    fun i _ hu ↦ isHermitian_symmetrizer_mul_materialCoefficient i hu
+    fun i _ _ ↦ e.isHermitian_symmetrizer_mul_materialCoefficient i _
 
 /-- The admissible states of the symmetric hyperbolic Euler system. -/
 @[simp]
