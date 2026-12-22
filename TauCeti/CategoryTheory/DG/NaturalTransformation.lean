@@ -212,20 +212,16 @@ theorem dgApp_ofDGApp (η : ∀ X, DGHom R 0 (F.obj X) (G.obj X))
     (ofDGApp η hη naturality).dgApp X = η X :=
   unitElem_eHomEquiv_dgClosedHomOf (η X) (hη X)
 
-/-- With components given by closed morphisms `f X`, the ordinary component of `ofDGApp` is
-`f X`. -/
+/-- The ordinary component of `ofDGApp` is the closed morphism of the prescribed component. -/
 @[simp]
-theorem homOf_ofDGApp_dgClosedHom_app
-    (f : ∀ X, ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (F.obj X) ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) (G.obj X))
-    (hf : ∀ X, dgClosedHom R (f X) ∈ dgCycles R (F.obj X) (G.obj X))
-    (naturality : ∀ {X Y : C} (n : ℤ) (g : DGHom R n X Y),
-      dgComp R (F.dgMap n g) (dgClosedHom R (f Y)) (add_zero n) =
-        dgComp R (dgClosedHom R (f X)) (G.dgMap n g) (zero_add n))
+theorem homOf_ofDGApp_app (η : ∀ X, DGHom R 0 (F.obj X) (G.obj X))
+    (hη : ∀ X, η X ∈ dgCycles R (F.obj X) (G.obj X))
+    (naturality : ∀ {X Y : C} (n : ℤ) (f : DGHom R n X Y),
+      dgComp R (F.dgMap n f) (η Y) (add_zero n) = dgComp R (η X) (G.dgMap n f) (zero_add n))
     (X : C) :
-    ForgetEnrichment.homOf _ ((ofDGApp (fun X ↦ dgClosedHom R (f X)) hf naturality).app X) =
-      f X :=
-  dgClosedHom_injective R (by rw [← dgApp_eq_dgClosedHom, dgApp_ofDGApp])
+    ForgetEnrichment.homOf _ ((ofDGApp η hη naturality).app X) = dgClosedHomOf R (η X) (hη X) :=
+  dgClosedHom_injective R (by
+    rw [← dgApp_eq_dgClosedHom, dgApp_ofDGApp, dgClosedHom_dgClosedHomOf])
 
 /-- The components of the identity DG natural transformation are identities. -/
 @[simp]
@@ -299,7 +295,7 @@ noncomputable def isoOfComponents
   haveI : ∀ X, IsIso (ForgetEnrichment.homOf _
       ((DGNatTrans.ofDGApp (fun X ↦ dgClosedHom R (e X).hom)
         (fun X ↦ dgClosedHom_mem_dgCycles R _) naturality).app X)) := fun X ↦ by
-    rw [DGNatTrans.homOf_ofDGApp_dgClosedHom_app]
+    rw [DGNatTrans.homOf_ofDGApp_app, dgClosedHomOf_dgClosedHom R (e X).hom]
     infer_instance
   { hom := DGNatTrans.ofDGApp (fun X ↦ dgClosedHom R (e X).hom)
       (fun X ↦ dgClosedHom_mem_dgCycles R _) naturality
@@ -337,7 +333,8 @@ theorem dgApp_isoOfComponents_inv
   rw [DGNatTrans.dgApp_eq_dgClosedHom, UnitGradedNatTrans.inverse_app,
     ForgetEnrichment.homOf_homTo]
   congr 1
-  simp only [DGNatTrans.homOf_ofDGApp_dgClosedHom_app, IsIso.Iso.inv_hom]
+  simp only [DGNatTrans.homOf_ofDGApp_app, dgClosedHomOf_dgClosedHom R (e X).hom,
+    IsIso.Iso.inv_hom]
 
 end DGFunctor
 
