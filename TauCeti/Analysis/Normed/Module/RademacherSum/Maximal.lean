@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The Rademacher maximal norm of a finite family
@@ -135,10 +136,7 @@ theorem rademacherMaximalNorm_le_sum_norm (x : ι → E) :
 theorem rademacherMaximalNorm_le_sqrt_card_mul_norm (x : ι → E) :
     rademacherMaximalNorm 𝕜 x ≤ √(Fintype.card ι) * ‖x‖ := by
   refine (rademacherMaximalNorm_le_sqrt_sum_norm_sq x).trans ?_
-  rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_mul (Nat.cast_nonneg _)]
-  gcongr
-  simpa using sum_le_sum fun i (_ : i ∈ univ) ↦
-    pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
+  simpa only [PiLp.norm_eq_of_L2] using PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 x)
 
 /-- Every member of a family has norm at most the Rademacher maximal norm of the family. -/
 theorem norm_le_rademacherMaximalNorm (x : ι → E) (i : ι) :

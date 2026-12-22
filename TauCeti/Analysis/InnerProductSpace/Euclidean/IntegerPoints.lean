@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LatticeSum
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Integer points in Euclidean balls
@@ -158,22 +159,14 @@ variable {ι : Type*} [Fintype ι]
 `ξ`, where `n` is the cardinality of `ι`. -/
 theorem norm_smul_latticePoint_floor_sub_le {ε : ℝ} (hε : 0 < ε) (ξ : EuclideanSpace ℝ ι) :
     ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖ ≤ √(Fintype.card ι) * ε := by
-  have hcoord (i : ι) : ‖(ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ) i‖ ^ 2 ≤ ε ^ 2 := by
-    have hξ : ε * (ε⁻¹ * ξ i) = ξ i := by field_simp
-    have h₁ := mul_le_mul_of_nonneg_left (Int.floor_le (ε⁻¹ * ξ i)) hε.le
-    have h₂ := mul_lt_mul_of_pos_left (Int.lt_floor_add_one (ε⁻¹ * ξ i)) hε
-    rw [hξ] at h₁
-    rw [mul_add, hξ, mul_one] at h₂
-    simp only [PiLp.sub_apply, PiLp.smul_apply, latticePoint_apply, smul_eq_mul,
-      Real.norm_eq_abs, sq_abs]
-    nlinarith
-  calc ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖
-      ≤ √(Fintype.card ι * ε ^ 2) := by
-        rw [EuclideanSpace.norm_eq]
-        refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun i _ ↦ hcoord i).trans ?_)
-        simp
-    _ = √(Fintype.card ι) * ε := by
-        rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hε.le]
+  refine PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_
+  have hξ : ε * (ε⁻¹ * ξ i) = ξ i := by field_simp
+  have h₁ := mul_le_mul_of_nonneg_left (Int.floor_le (ε⁻¹ * ξ i)) hε.le
+  have h₂ := mul_lt_mul_of_pos_left (Int.lt_floor_add_one (ε⁻¹ * ξ i)) hε
+  rw [hξ] at h₁
+  rw [mul_add, hξ, mul_one] at h₂
+  simp only [PiLp.sub_apply, PiLp.smul_apply, latticePoint_apply, smul_eq_mul, Real.norm_eq_abs]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- The supremum norm of an integer vector is at most the Euclidean norm of its lattice point. -/
 theorem norm_le_norm_latticePoint (j : ι → ℤ) : ‖j‖ ≤ ‖latticePoint j‖ :=
@@ -293,7 +286,6 @@ theorem exists_finset_le_card_and_forall_norm_latticePoint_mem [Nonempty ι] {R 
   have hsK : 0 < √(K : ℝ) := Real.sqrt_pos.2 hK
   set t : ℝ := R / √K
   have ht : 8 ≤ t := by rw [le_div_iff₀ hsK]; linarith
-  have hR0 : 0 ≤ R := le_trans (by positivity) hR
   set α : ℤ := ⌈3 / 4 * t⌉
   set β : ℤ := ⌊t⌋
   -- `K t² = R²`.
@@ -328,11 +320,11 @@ theorem exists_finset_le_card_and_forall_norm_latticePoint_mem [Nonempty ι] {R 
             ring
         _ ≤ _ := Finset.sum_le_sum fun i _ ↦
             pow_le_pow_left₀ (by positivity) (hn' i).1 2
-    have hhi : ∑ i, (n i : ℝ) ^ 2 ≤ R ^ 2 := by
-      calc ∑ i, (n i : ℝ) ^ 2 ≤ ∑ _i : ι, t ^ 2 := Finset.sum_le_sum fun i _ ↦
-            pow_le_pow_left₀ ((by positivity : (0 : ℝ) ≤ 3 / 4 * t).trans (hn' i).1) (hn' i).2 2
-        _ = R ^ 2 := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hKt]
-    rw [hnorm]
-    exact ⟨Real.le_sqrt_of_sq_le hlo, Real.sqrt_le_iff.2 ⟨hR0, hhi⟩⟩
+    have hhi : ‖latticePoint n‖ ≤ √K * t :=
+      PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ by
+        rw [latticePoint_apply, Real.norm_of_nonneg
+          ((by positivity : (0 : ℝ) ≤ 3 / 4 * t).trans (hn' i).1)]
+        exact (hn' i).2
+    exact ⟨hnorm ▸ Real.le_sqrt_of_sq_le hlo, hhi.trans_eq (mul_div_cancel₀ R hsK.ne')⟩
 
 end TauCeti
