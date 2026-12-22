@@ -192,6 +192,7 @@ theorem tendstoAwayFromZero_map_mul_iff {ν : ℕ → Measure ℝ} {ν₀ : Meas
 
 /-- Convergence away from the origin does not see the mass at the origin: measures `ν n` on `ℝ`
 converge to `ν₀` away from the origin if and only if their restrictions to `ℝ ∖ {0}` do. -/
+@[simp]
 theorem tendstoAwayFromZero_restrict_compl_zero_iff {ν : ℕ → Measure ℝ} {ν₀ : Measure ℝ} :
     TendstoAwayFromZero (fun n ↦ (ν n).restrict {0}ᶜ) ν₀ ↔ TendstoAwayFromZero ν ν₀ := by
   refine forall_congr' fun f ↦ imp_congr_right fun ⟨ε, hε, hf0⟩ ↦ ?_
