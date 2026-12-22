@@ -196,15 +196,6 @@ theorem coordinateBlowupSubst_monomial_eq_X_pow_mul {e : σ →₀ ℕ} {d : ℕ
     Finsupp.erase_update_eq_erase, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add,
     Finset.sum_erase_add s e hp, Nat.add_sub_of_le hd]
 
-/-- The controlled transform of the marked monomial `(Xᵉ, d)` in the chart of `Xₚ`, the
-polynomial `f` with `Xₚ ^ d * f` the pullback of `Xᵉ`, is the monomial with the exponents
-`monomialControlledExponent e d s p`. -/
-theorem eq_monomial_monomialControlledExponent_of_coordinateBlowupSubst_eq {e : σ →₀ ℕ} {d : ℕ}
-    {s : Finset σ} {p : σ} (hp : p ∈ s) (hd : d ≤ ∑ j ∈ s, e j) {c : R} {f : MvPolynomial σ R}
-    (h : coordinateBlowupSubst (s : Set σ) p (monomial e c) = X p ^ d * f) :
-    f = monomial (monomialControlledExponent e d s p) c :=
-  (isRegular_X_pow d).left (h.symm.trans (coordinateBlowupSubst_monomial_eq_X_pow_mul hp hd c))
-
 end Chart
 
 section Order
