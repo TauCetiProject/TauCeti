@@ -207,9 +207,9 @@ theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A
   exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
     (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
 
-/-- **The flip of an invertible pairing is invertible.** Let `V` be a finite-dimensional normed space
-over a complete nontrivially normed field `𝕜`. If `B : W →L[𝕜] StrongDual 𝕜 V` is invertible, then
-so is the transposed map `B.flip : V →L[𝕜] StrongDual 𝕜 W`. -/
+/-- **The flip of an invertible pairing is invertible.** Let `V` be a finite-dimensional normed
+space over a complete nontrivially normed field `𝕜`. If `B : W →L[𝕜] StrongDual 𝕜 V` is invertible,
+then so is the transposed map `B.flip : V →L[𝕜] StrongDual 𝕜 W`. -/
 theorem IsInvertible.flip {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
     {B : W →L[𝕜] StrongDual 𝕜 V} (hB : B.IsInvertible) : B.flip.IsInvertible := by
   obtain ⟨L, rfl⟩ := hB
