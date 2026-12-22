@@ -16,6 +16,7 @@ import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Mixture
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Basic
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Kernel
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.Probability.Kernel.UniqueComponent
