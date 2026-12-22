@@ -125,6 +125,14 @@ protected theorem funext {f g : CharacterVariety Γ G → X} (h : ∀ ρ, f (mk 
     f = g :=
   mk_surjective.injective_comp_right (funext h)
 
+/-- A function on the reductive homomorphisms is constant on the fibres of the quotient map exactly
+when it is invariant under conjugation. -/
+theorem factorsThrough_mk_iff {f : reductiveHoms Γ G → X} :
+    Function.FactorsThrough f (mk : reductiveHoms Γ G → CharacterVariety Γ G) ↔
+      ∀ (g : ConjAct G) ρ, f (g • ρ) = f ρ :=
+  ⟨fun h g ρ ↦ h (mk_smul g ρ), fun hf ρ σ h ↦ by
+    simpa only [lift_mk] using congrArg (lift f hf) h⟩
+
 end Lift
 
 /-! ### The inclusion in the set of conjugacy classes -/
@@ -256,17 +264,16 @@ map on the reductive homomorphisms factors uniquely through a continuous map on 
 variety. -/
 def liftEquiv (X : Type*) [TopologicalSpace X] :
     {f : C(reductiveHoms Γ G, X) // ∀ (g : ConjAct G) ρ, f (g • ρ) = f ρ} ≃
-      C(CharacterVariety Γ G, X) where
-  toFun f := ⟨lift f.val f.property, continuous_lift_iff.2 f.val.continuous⟩
-  invFun f := ⟨f.comp ⟨mk, continuous_mk⟩, fun g ρ ↦ congrArg f (mk_smul g ρ)⟩
-  left_inv _ := rfl
-  right_inv _ := ContinuousMap.coe_injective (CharacterVariety.funext fun _ ↦ rfl)
+      C(CharacterVariety Γ G, X) :=
+  (Equiv.subtypeEquivRight fun _ ↦ factorsThrough_mk_iff.symm).trans <|
+    IsQuotientMap.liftEquiv (f := ⟨mk, continuous_mk⟩) isQuotientMap_mk
 
 @[simp]
 theorem liftEquiv_apply_mk {X : Type*} [TopologicalSpace X]
     (f : {φ : C(reductiveHoms Γ G, X) // ∀ (g : ConjAct G) ρ, φ (g • ρ) = φ ρ})
     (ρ : reductiveHoms Γ G) : liftEquiv Γ G X f (mk ρ) = f.val ρ :=
-  (rfl)
+  DFunLike.congr_fun (IsQuotientMap.lift_comp (f := ⟨mk, continuous_mk⟩) isQuotientMap_mk f.val
+    (factorsThrough_mk_iff.2 f.property)) ρ
 
 @[simp]
 theorem liftEquiv_symm_apply_coe_apply {X : Type*} [TopologicalSpace X]

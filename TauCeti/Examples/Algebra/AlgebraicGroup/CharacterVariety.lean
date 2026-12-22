@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Examples of reductive homomorphisms and character varieties
@@ -55,8 +56,8 @@ theorem pointsMulEquiv_unipotentGL (m : Multiplicative ℤ) :
       !![1, (m.toAdd : k); 0, 1] := by
   have h : GeneralLinear.pointsMulEquiv 2 (unipotentGL k m :
       WithConv (GeneralLinear.coordinateHopfAlgebra k 2 →ₐ[k] k)) =
-        GeneralLinearGroup.upperRightHom (1 : k) ^ m.toAdd :=
-    MulEquiv.apply_symm_apply _ _
+        GeneralLinearGroup.upperRightHom (1 : k) ^ m.toAdd := by
+    simp [unipotentGL]
   rw [h, ← AddChar.map_zsmul_eq_zpow, zsmul_one, GeneralLinearGroup.upperRightHom_apply]
 
 /-- **The homomorphism `ℤ → GL₂(k)` through `!![1, 1; 0, 1]` is not reductive**, over every
@@ -85,8 +86,8 @@ theorem pointsMulEquiv_unipotentSL (m : Multiplicative ℤ) :
       !![1, (m.toAdd : k); 0, 1] := by
   have h : SpecialLinear.pointsMulEquiv (R := k) (A := k) 2 (unipotentSL k m :
       WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k)) =
-        SpecialLinearGroup.map (Int.castRingHom k) (ModularGroup.T ^ m.toAdd) :=
-    MulEquiv.apply_symm_apply _ _
+        SpecialLinearGroup.map (Int.castRingHom k) (ModularGroup.T ^ m.toAdd) := by
+    simp [unipotentSL]
   rw [h, SpecialLinearGroup.map_apply_coe, ModularGroup.coe_T_zpow]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
@@ -132,7 +133,7 @@ theorem isReductiveRep_diagonalGL {n : ℕ} (t : Fin n → kˣ) : IsReductiveRep
   GeneralLinear.isReductiveRep_of_isDiag fun m ↦ by
     have h : GeneralLinear.pointsMulEquiv n (diagonalGL t m :
         WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] k)) =
-          GeneralLinearGroup.diagonal t ^ m.toAdd := MulEquiv.apply_symm_apply _ _
+          GeneralLinearGroup.diagonal t ^ m.toAdd := by simp [diagonalGL]
     rw [h, ← map_zpow, GeneralLinearGroup.coe_diagonal_apply]
     exact isDiag_diagonal _
 
@@ -149,17 +150,9 @@ variable (k) in
 noncomputable def multiplicativeGroupHomeomorph [TopologicalSpace k] [IsTopologicalSemiring k]
     (Γ : Type*) [Group Γ] :
     CharacterVariety Γ (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k))) ≃ₜ (Γ →* kˣ) :=
-  let e := MultiplicativeGroup.pointsContinuousMulEquiv k k
   (CharacterVariety.homeomorphOfIsCocomm Γ _).trans
-    { toFun ρ := (e : WithConv (k[T;T⁻¹] →ₐ[k] k) →* kˣ).comp ((Subgroup.subtype _).comp ρ)
-      invFun χ := Subgroup.topEquiv.symm.toMonoidHom.comp
-        ((e.symm : kˣ →* WithConv (k[T;T⁻¹] →ₐ[k] k)).comp χ)
-      left_inv ρ := by ext1 γ; exact Subtype.ext (e.symm_apply_apply _)
-      right_inv χ := by ext1 γ; exact e.apply_symm_apply _
-      continuous_toFun := (MonoidHom.continuous_postcomp _ e.continuous).comp
-        (MonoidHom.continuous_postcomp _ continuous_subtypeVal)
-      continuous_invFun := (MonoidHom.continuous_postcomp _ (continuous_id.subtype_mk _)).comp
-        (MonoidHom.continuous_postcomp _ e.symm.continuous) }
+    (Subgroup.topContinuousMulEquiv.trans
+      (MultiplicativeGroup.pointsContinuousMulEquiv k k)).monoidHomCongrRightHomeomorph
 
 @[simp]
 theorem multiplicativeGroupHomeomorph_mk_apply [TopologicalSpace k] [IsTopologicalSemiring k]
@@ -167,9 +160,6 @@ theorem multiplicativeGroupHomeomorph_mk_apply [TopologicalSpace k] [IsTopologic
     (ρ : reductiveHoms Γ (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) (γ : Γ) :
     multiplicativeGroupHomeomorph k Γ (.mk ρ) γ =
       MultiplicativeGroup.pointsMulEquiv (ρ.val γ : WithConv (k[T;T⁻¹] →ₐ[k] k)) := by
-  rw [multiplicativeGroupHomeomorph, Homeomorph.trans_apply,
-    CharacterVariety.homeomorphOfIsCocomm_mk, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_ofClass,
-    MultiplicativeGroup.pointsContinuousMulEquiv_apply]
+  simp [multiplicativeGroupHomeomorph]
 
 end TauCeti.CharacterVarietyExample

@@ -31,7 +31,7 @@ def Representation.compConjEquiv (ρ : Representation k K V) (f : G →* K) (c :
     Representation.Equiv (ρ.comp f) (ρ.comp ((MulAut.conj c).toMonoidHom.comp f)) :=
   .mk (LinearMap.GeneralLinearGroup.generalLinearEquiv k V (ρ.asGroupHom c)) fun x ↦ by
     ext v
-    simp [LinearMap.GeneralLinearGroup.generalLinearEquiv, Representation.asGroupHom_apply]
+    simp [Representation.asGroupHom_apply]
 
 @[simp]
 theorem Representation.compConjEquiv_apply (ρ : Representation k K V) (f : G →* K) (c : K)
