@@ -65,6 +65,14 @@ divisor `D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational mult
 `Σᵢ mᵢ Cᵢ`. The same vectors make up the kernel of `A`, so over a field the kernel
 is the line spanned by `m`.
 
+The common points of two distinct components `Cᵢ` and `Cⱼ` are the points of the finite scheme
+`Cᵢ ∩ Cⱼ`, so there are finitely many of them, at most `aᵢⱼ`. Each is closed, with a local ring of
+dimension two, since it is a proper specialization of two distinct codimension-one points. When
+`aᵢⱼ = 1` the two components meet transversally in a single rational point: there is exactly one
+common point `x`, its residue field is that of `R`, and the ideals of `Cᵢ` and `Cⱼ` generate the
+maximal ideal of `𝒪_{X,x}`, so that each component has order one at `x`. These are the data of `x`
+which enter the intersection matrix of the blowup of `X` at `x`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`: the intersection matrix of the
@@ -85,6 +93,20 @@ is the line spanned by `m`.
   points of `Cᵢ ∩ Cⱼ` contribute.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_pos_iff`: an off-diagonal entry is
   positive exactly when the two components meet.
+* `CodimensionOnePoint.two_le_coheight_of_mem_closure_inter_closure`,
+  `CodimensionOnePoint.ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure` and
+  `CodimensionOnePoint.isClosed_singleton_of_mem_closure_inter_closure`, in the namespace
+  `TauCeti.AlgebraicGeometry`: a common point of two distinct prime divisors has codimension at
+  least two, and on a scheme of dimension at most two it is closed, with a local ring of dimension
+  two.
+* `AlgebraicGeometry.Scheme.Hom.ncard_closure_inter_closure_le_specialFiberIntersectionMatrix`: two
+  distinct components have at most `aᵢⱼ` common points.
+* `closure_inter_closure_eq_singleton_of_specialFiberIntersectionMatrix_eq_one`,
+  `residueDegree_eq_one_of_specialFiberIntersectionMatrix_eq_one`,
+  `stalkIdeal_sup_stalkIdeal_eq_maximalIdeal_of_specialFiberIntersectionMatrix_eq_one` and
+  `stalkOrder_vanishingIdeal_closure_eq_one_of_specialFiberIntersectionMatrix_eq_one`, in the
+  namespace `AlgebraicGeometry.Scheme.Hom`: components with `aᵢⱼ = 1` meet transversally in a
+  single rational point.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_reflTransGen`: for a connected
   special fibre, the positive-entry graph of `A` is connected.
 * `AlgebraicGeometry.Scheme.Hom.isPreconnected_preimage_closedPoint_iff_reflTransGen`: the special
@@ -116,6 +138,41 @@ open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
   isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton)
 
 universe u
+
+namespace TauCeti.AlgebraicGeometry.CodimensionOnePoint
+
+variable {X : Scheme.{u}} {i j : CodimensionOnePoint X} {x : X}
+
+/-- **Common points of two prime divisors have codimension at least two.** A point lying on the
+closures of two distinct codimension-one points is a proper specialization of each of them. -/
+theorem two_le_coheight_of_mem_closure_inter_closure (hij : i ≠ j)
+    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : 2 ≤ coheight x := by
+  have hix : (i : X) ⤳ x := specializes_iff_mem_closure.mpr hx.1
+  have hjx : (j : X) ⤳ x := specializes_iff_mem_closure.mpr hx.2
+  have hxi : ¬x ⤳ (i : X) := fun h ↦ hij (eq_of_specializes ((h.antisymm hix).eq ▸ hjx)).symm
+  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hix)
+    (mt Scheme.le_iff_specializes.mp hxi))
+  rwa [i.property, one_add_one_eq_two] at h2
+
+/-- **Common points of two prime divisors on a surface.** On a scheme all of whose points have
+codimension at most two, such as a regular model of a curve over a discrete valuation ring, a point
+lying on the closures of two distinct codimension-one points has a local ring of dimension two. -/
+theorem ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure (hX : ∀ y : X, coheight y ≤ 2)
+    (hij : i ≠ j) (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) :
+    ringKrullDim (X.presheaf.stalk x) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight,
+    le_antisymm (hX x) (two_le_coheight_of_mem_closure_inter_closure hij hx)]
+  norm_cast
+
+/-- **Common points of two prime divisors on a surface are closed.** On a scheme all of whose
+points have codimension at most two, a point lying on the closures of two distinct codimension-one
+points has codimension two, the largest possible, so it has no proper specialization. -/
+theorem isClosed_singleton_of_mem_closure_inter_closure (hX : ∀ y : X, coheight y ≤ 2) (hij : i ≠ j)
+    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : IsClosed ({x} : Set X) :=
+  TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
+    (le_antisymm (hX x) (two_le_coheight_of_mem_closure_inter_closure hij hx))
+
+end TauCeti.AlgebraicGeometry.CodimensionOnePoint
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -308,6 +365,186 @@ theorem specialFiberIntersectionMatrix_eq_finsum {i j} (hij : i ≠ j) :
   apply finsum_congr
   intro x
   rw [sup_comm]
+
+section CommonPoints
+
+variable {i j : (toBase.finite_setOf_base_eq_closedPoint
+  (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset}
+
+omit h₁
+
+/-- Two distinct components `Cᵢ` and `Cⱼ` meet in the image of the scheme-theoretic intersection
+`Cᵢ ∩ Cⱼ`, a finite scheme over the residue field whose number of points is at most its length
+`(Cⱼ · Cᵢ)`. -/
+private theorem exists_finite_range_eq_closure_inter_closure (hij : i ≠ j) :
+    ∃ (Z : Scheme.{u}) (f : Z ⟶ X), Finite Z ∧ Function.Injective f ∧
+      Set.range f = closure {((i : CodimensionOnePoint X) : X)} ∩
+        closure {((j : CodimensionOnePoint X) : X)} ∧
+      (Nat.card Z : ℤ) ≤ toBase.specialFiberIntersectionMatrix hη i j := by
+  have hi : toBase (i : CodimensionOnePoint X) = closedPoint R := (Set.Finite.mem_toFinset _).mp
+      i.property
+  let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hi)
+  obtain ⟨_, _, _, _⟩ := toBase.component_hypotheses hX
+    (toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX) hi
+  let ι := (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+    isClosed_closure⟩).subschemeι
+  let J := vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)}, isClosed_closure⟩
+  have hJ : (J.comap ι).IsEffectiveCartier :=
+    isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton
+      fun h ↦ hij (Subtype.ext h)
+  have : IsFinite ((J.comap ι).subschemeι ≫ _ ↘ Spec (.of (ResidueField R))) :=
+    hJ.isFinite_subschemeι_comp
+  have : Finite (J.comap ι).subscheme := by
+    have := ((J.comap ι).subschemeι ≫ _ ↘ Spec (.of (ResidueField R))).finite_preimage
+      (Set.toFinite (Set.univ : Set (Spec (.of (ResidueField R)))))
+    rwa [Set.preimage_univ, Set.finite_univ_iff] at this
+  refine ⟨_, (J.comap ι).subschemeι ≫ ι, ‹_›, ?_, ?_, ?_⟩
+  · exact ((J.comap ι).subschemeι ≫ ι).isClosedEmbedding.injective
+  · rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, IdealSheafData.range_subschemeι,
+      IdealSheafData.support_comap, TopologicalSpace.Closeds.coe_preimage,
+      Set.image_preimage_eq_range_inter, IdealSheafData.range_subschemeι,
+      IdealSheafData.coe_support_vanishingIdeal, IdealSheafData.coe_support_vanishingIdeal,
+      TopologicalSpace.Closeds.coe_mk, TopologicalSpace.Closeds.coe_mk]
+  · rw [specialFiberIntersectionMatrix_apply,
+      LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf _ _ _ hJ default]
+    exact_mod_cast Scheme.Hom.natCard_le_finrank_of_field _ default
+
+/-- **Distinct components meet in at most `(Cⱼ · Cᵢ)` points.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, the number of common points
+of two distinct components `Cᵢ` and `Cⱼ` of the special fibre is at most their intersection
+number, which is the length over the residue field of the finite scheme `Cᵢ ∩ Cⱼ`. -/
+theorem ncard_closure_inter_closure_le_specialFiberIntersectionMatrix (hij : i ≠ j) :
+    ((closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}).ncard : ℤ) ≤
+      toBase.specialFiberIntersectionMatrix hη i j := by
+  obtain ⟨Z, f, _, hinj, hf, hle⟩ := toBase.exists_finite_range_eq_closure_inter_closure hX hη hij
+  rwa [← hf, Set.ncard_range_of_injective hinj]
+
+/-- **Components meeting with intersection number one meet in one point.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if two distinct components
+`Cᵢ` and `Cⱼ` of the special fibre have `(Cⱼ · Cᵢ) = 1`, then they meet in exactly one point. -/
+theorem closure_inter_closure_eq_singleton_of_specialFiberIntersectionMatrix_eq_one (hij : i ≠ j)
+    (h : toBase.specialFiberIntersectionMatrix hη i j = 1) {x : X}
+    (hx : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}) :
+    closure {((i : CodimensionOnePoint X) : X)} ∩ closure {((j : CodimensionOnePoint X) : X)} =
+      {x} := by
+  have hle := toBase.ncard_closure_inter_closure_le_specialFiberIntersectionMatrix hX hη hij
+  rw [h, Nat.cast_le_one] at hle
+  obtain ⟨Z, f, _, -, hf, -⟩ := toBase.exists_finite_range_eq_closure_inter_closure hX hη hij
+  refine Set.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y hy ↦ ?_⟩
+  exact (Set.ncard_le_one_iff (hf ▸ Set.finite_range f)).mp hle hy hx
+
+/-- At the unique common point `x` of two components with `(Cⱼ · Cᵢ) = 1`, the residue degree
+`[κ(x) : κ]` and the local intersection multiplicity `ℓ(𝒪_{X,x} ⧸ (I_{Cᵢ} + I_{Cⱼ})_x)` have
+product one, since `(Cⱼ · Cᵢ)` is the sum of these products over the common points. -/
+private theorem residueDegree_mul_length_eq_one (hij : i ≠ j)
+    (h : toBase.specialFiberIntersectionMatrix hη i j = 1) {x : X}
+    (hx : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}) :
+    toBase.residueDegree x * (Module.length (X.presheaf.stalk x)
+      (X.presheaf.stalk x ⧸
+        ((vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+            isClosed_closure⟩).stalkIdeal x ⊔
+          (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
+            isClosed_closure⟩).stalkIdeal x))).toNat = 1 := by
+  have hx' := toBase.closure_inter_closure_eq_singleton_of_specialFiberIntersectionMatrix_eq_one
+    hX hη hij h hx
+  rw [toBase.specialFiberIntersectionMatrix_eq_finsum hX hη
+    (toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX) hij] at h
+  rw [finsum_eq_single _ x fun y hy ↦ ?_] at h
+  · exact_mod_cast h
+  -- Away from `Cᵢ ∩ Cⱼ = {x}` one of the two stalk ideals is the unit ideal.
+  have hy' : y ∉ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)} := by
+    rw [hx']
+    exact hy
+  have htop : (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+      isClosed_closure⟩).stalkIdeal y ⊔
+        (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
+          isClosed_closure⟩).stalkIdeal y = ⊤ := by
+    rcases not_and_or.mp hy' with hy' | hy'
+    · rw [IdealSheafData.stalkIdeal_eq_top_of_notMem_support _ (by simpa using hy'), top_sup_eq]
+    · rw [sup_comm, IdealSheafData.stalkIdeal_eq_top_of_notMem_support _ (by simpa using hy'),
+        top_sup_eq]
+  simp [htop]
+
+/-- **The common point is rational.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if two distinct components
+`Cᵢ` and `Cⱼ` of the special fibre have `(Cⱼ · Cᵢ) = 1`, then their common point `x` has residue
+field equal to the residue field `κ` of `R`: `[κ(x) : κ] = 1`. -/
+theorem residueDegree_eq_one_of_specialFiberIntersectionMatrix_eq_one (hij : i ≠ j)
+    (h : toBase.specialFiberIntersectionMatrix hη i j = 1) {x : X}
+    (hx : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}) :
+    toBase.residueDegree x = 1 :=
+  (mul_eq_one.mp (toBase.residueDegree_mul_length_eq_one hX hη hij h hx)).1
+
+/-- **The common point is a transverse intersection.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if two distinct components
+`Cᵢ` and `Cⱼ` of the special fibre have `(Cⱼ · Cᵢ) = 1`, then at their common point `x` the
+ideals of `Cᵢ` and `Cⱼ` generate the maximal ideal of `𝒪_{X,x}`: local equations of the two
+components form a regular system of parameters. -/
+theorem stalkIdeal_sup_stalkIdeal_eq_maximalIdeal_of_specialFiberIntersectionMatrix_eq_one
+    (hij : i ≠ j)
+    (h : toBase.specialFiberIntersectionMatrix hη i j = 1) {x : X}
+    (hx : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}) :
+    (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+        isClosed_closure⟩).stalkIdeal x ⊔
+      (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
+        isClosed_closure⟩).stalkIdeal x = maximalIdeal (X.presheaf.stalk x) := by
+  have hlen := (mul_eq_one.mp (toBase.residueDegree_mul_length_eq_one hX hη hij h hx)).2
+  have hlen' : Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸
+      ((vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+          isClosed_closure⟩).stalkIdeal x ⊔
+        (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
+          isClosed_closure⟩).stalkIdeal x)) = 1 :=
+    (ENat.toNat_eq_iff one_ne_zero).mp hlen
+  rw [Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def] at hlen'
+  exact IsLocalRing.eq_maximalIdeal hlen'
+
+/-- **Components meeting with intersection number one have order one at the common point.** Under
+the hypotheses of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`, if two
+distinct components `Cᵢ` and `Cⱼ` of the special fibre have `(Cⱼ · Cᵢ) = 1`, then the ideal of
+`Cᵢ` has order one at their common point `x`: a local equation of `Cᵢ` lies in the maximal ideal of
+`𝒪_{X,x}` but not in its square. By the symmetry of the intersection matrix the same holds for
+`Cⱼ`. -/
+theorem stalkOrder_vanishingIdeal_closure_eq_one_of_specialFiberIntersectionMatrix_eq_one
+    (hij : i ≠ j)
+    (h : toBase.specialFiberIntersectionMatrix hη i j = 1) {x : X}
+    (hx : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
+      closure {((j : CodimensionOnePoint X) : X)}) :
+    (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
+      isClosed_closure⟩).stalkOrder x = 1 := by
+  let I := vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩
+  let J := vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)}, isClosed_closure⟩
+  have hm :=
+    toBase.stalkIdeal_sup_stalkIdeal_eq_maximalIdeal_of_specialFiberIntersectionMatrix_eq_one
+      hX hη hij h hx
+  have h1 : 1 ≤ I.stalkOrder x := (I.one_le_stalkOrder_iff x).mpr (by simpa [I] using hx.1)
+  refine le_antisymm (Order.le_of_lt_add_one (lt_of_not_ge fun h2 ↦ ?_)) h1
+  -- If `I_x ⊆ 𝔪²` then `𝔪 = J_x + 𝔪²`, so `𝔪 = J_x` is principal by Nakayama's lemma, and the
+  -- local ring would have dimension at most one.
+  replace h2 : I.stalkIdeal x ≤ maximalIdeal _ ^ 2 := (I.natCast_le_stalkOrder_iff x 2).mp h2
+  have hmJ : maximalIdeal (X.presheaf.stalk x) ≤ J.stalkIdeal x := by
+    refine Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian _)
+      (ringJacobson_eq_maximalIdeal _).ge ?_
+    rw [smul_eq_mul, ← sq]
+    calc maximalIdeal _ = I.stalkIdeal x ⊔ J.stalkIdeal x := hm.symm
+      _ ≤ J.stalkIdeal x ⊔ maximalIdeal _ ^ 2 := sup_le (h2.trans le_sup_right) le_sup_left
+  obtain ⟨g, -, hg⟩ := (isEffectiveCartier_vanishingIdeal_closure_singleton
+    (j : CodimensionOnePoint X).property).exists_stalkIdeal_eq_span_singleton x
+  have hdim := ringKrullDim_le_spanFinrank_maximalIdeal (X.presheaf.stalk x)
+  rw [le_antisymm hmJ (hm ▸ le_sup_right), hg,
+    CodimensionOnePoint.ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure hX
+      (fun h ↦ hij (Subtype.ext h)) hx] at hdim
+  have := (Submodule.spanFinrank_span_le_ncard_of_finite (R := X.presheaf.stalk x)
+    (Set.finite_singleton g)).trans_eq (Set.ncard_singleton g)
+  have : (2 : WithBot ℕ∞) ≤ 1 := hdim.trans (by exact_mod_cast this)
+  exact absurd this (by decide)
+
+end CommonPoints
 
 omit hX h₁ [TauCeti.AlgebraicGeometry.IsRegular X] [IsProper toBase] in
 /-- The special fibre is the union of its finitely many irreducible components. -/
