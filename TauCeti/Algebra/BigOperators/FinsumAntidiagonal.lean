@@ -27,9 +27,11 @@ quantum group pass from its components to their sum.
 
 ## Main results
 
-* `TauCeti.finite_support_antidiagonal_mul`: the Cauchy products form a finitely supported family.
-* `TauCeti.finsum_antidiagonal_mul`: their sum is the product of the sums of `F` and `G`.
-* `TauCeti.finsum_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
+* `TauCeti.finite_support_sum_mul_antidiagonal`: the Cauchy products form a finitely supported
+  family.
+* `TauCeti.finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum`: their sum is the product of the sums
+  of `F` and `G`.
+* `TauCeti.finsum_ite_le_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
 * `TauCeti.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
 -/
 
@@ -42,7 +44,7 @@ namespace TauCeti
 variable {A E : Type*}
 
 /-- The Cauchy products of two finitely supported families are finitely supported. -/
-theorem finite_support_antidiagonal_mul [AddMonoid A] [HasAntidiagonal A]
+theorem finite_support_sum_mul_antidiagonal [AddMonoid A] [HasAntidiagonal A]
     [NonUnitalNonAssocSemiring E] {F G : A → E}
     (hF : (Function.support F).Finite) (hG : (Function.support G).Finite) :
     (Function.support fun ν => ∑ r ∈ antidiagonal ν, F r.1 * G r.2).Finite := by
@@ -52,8 +54,8 @@ theorem finite_support_antidiagonal_mul [AddMonoid A] [HasAntidiagonal A]
 
 /-- The product of the sums of two finitely supported families is the sum of their Cauchy
 products. -/
-theorem finsum_antidiagonal_mul [AddMonoid A] [HasAntidiagonal A] [NonUnitalNonAssocSemiring E]
-    {F G : A → E}
+theorem finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum [AddMonoid A] [HasAntidiagonal A]
+    [NonUnitalNonAssocSemiring E] {F G : A → E}
     (hF : (Function.support F).Finite) (hG : (Function.support G).Finite) :
     ∑ᶠ ν, ∑ r ∈ antidiagonal ν, F r.1 * G r.2 = (∑ᶠ ν, F ν) * ∑ᶠ ν, G ν := by
   classical
@@ -79,7 +81,7 @@ variable [AddCommMonoid A] [PartialOrder A] [IsOrderedCancelAddMonoid A] [Canoni
   [Sub A] [OrderedSub A] [DecidableLE A]
 
 /-- Shifting the index by `κ` does not change the sum of a family. -/
-theorem finsum_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
+theorem finsum_ite_le_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
     ∑ᶠ ν, (if κ ≤ ν then F (ν - κ) else 0) = ∑ᶠ ν, F ν := by
   rw [← finsum_comp_eq_of_injective (add_left_injective κ) (fun ν => if κ ≤ ν then F (ν - κ) else 0)
     fun ν hν => ite_eq_right fun h => hν ⟨ν - κ, tsub_add_cancel_of_le h⟩]
@@ -110,8 +112,8 @@ theorem finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocSemiring
       (fun ν hν => right_ne_zero_of_mul hν) j] at h'
   rw [mul_sum, sum_mul]
   refine (sum_congr rfl fun j _ => ?_).trans (h'.trans (sum_congr rfl fun j _ => ?_))
-  · rw [finsum_tsub (fun ν => F ν * x j), finsum_mul' _ _ hF]
-  · rw [finsum_tsub (fun ν => y j * F ν), mul_finsum' _ _ hF]
+  · rw [finsum_ite_le_tsub (fun ν => F ν * x j), finsum_mul' _ _ hF]
+  · rw [finsum_ite_le_tsub (fun ν => y j * F ν), mul_finsum' _ _ hF]
 
 end Shift
 
