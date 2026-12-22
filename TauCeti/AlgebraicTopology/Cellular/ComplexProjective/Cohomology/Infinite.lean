@@ -243,13 +243,8 @@ theorem surjective_aeval_of_one {c : H K 1} (hc : Submodule.span K {c} = ⊤) :
 /-- There are no relations among the powers of a generator `c` of `H²(CP∞; K)`: evaluation of
 polynomials at `c` is injective. -/
 theorem injective_aeval_of_one {c : H K 1} (hc : Submodule.span K {c} = ⊤) :
-    Function.Injective (aeval (R := K) (DirectSum.of (fun i ↦ (H K i : Type)) 1 c)) := by
-  rw [injective_iff_map_eq_zero]
-  intro p hp
-  ext d
-  rw [coeff_zero]
-  exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero_of_injective hp
-    (smul_left_injective_of_one_pow_apply hc d)
+    Function.Injective (aeval (R := K) (DirectSum.of (fun i ↦ (H K i : Type)) 1 c)) :=
+  DirectSum.injective_aeval_of_one (smul_left_injective_of_one_pow_apply hc)
 
 /-- **The cohomology ring of infinite complex projective space is a polynomial ring**
 (Hatcher, Theorem 3.19): for a class `c` spanning `H²(CP∞; K)`, evaluating polynomials at `c` is
@@ -258,14 +253,15 @@ an isomorphism of `K`-algebras `K[X] ≃ ⨁ i, H²ⁱ(CP∞; K)`. With `K = ℤ
 (`TauCeti.ComplexProjectiveSpace.Infinite.isZero_singularCohomology_of_odd`). -/
 def evenSingularCohomologyAlgEquiv {c : H K 1} (hc : Submodule.span K {c} = ⊤) :
     K[X] ≃ₐ[K] ⨁ i, (H K i : Type) :=
-  AlgEquiv.ofBijective _ ⟨injective_aeval_of_one hc, surjective_aeval_of_one hc⟩
+  DirectSum.polynomialAlgEquiv (surjective_aeval_of_one hc)
+    (smul_left_injective_of_one_pow_apply hc)
 
 /-- The isomorphism `K[X] ≃ H*(CP∞; K)` evaluates a polynomial at `c`. -/
 @[simp]
 theorem evenSingularCohomologyAlgEquiv_apply {c : H K 1} (hc : Submodule.span K {c} = ⊤)
     (p : K[X]) :
     evenSingularCohomologyAlgEquiv hc p = aeval (DirectSum.of (fun i ↦ (H K i : Type)) 1 c) p :=
-  (rfl)
+  DirectSum.polynomialAlgEquiv_apply _ _ p
 
 end Infinite
 
