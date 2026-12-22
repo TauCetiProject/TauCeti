@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.Product
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.CategoryTheory.Subfunctor.Pushout
@@ -85,26 +86,18 @@ private lemma exists_extension_stage_succ [C.Quasicategory] {X : SSet.{u}} (A : 
   have hx' : x ∈ (unionJoin A' B').obj d := by rw [← hpre]; exact hx
   exact ConcreteCategory.congr_hom (NatTrans.congr_app sq.fac_left d) ⟨x, hx'⟩
 
-/-- The corner `(n, m)` of `Δ[n] × Δ[m]`, a vertex of its boundary unless `n` and `m` are both
-zero. -/
-private def cornerVertex {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) :
-    (unionProd ∂Δ[n] ∂Δ[m] : SSet.{u}) _⦋0⦌ :=
-  ⟨(stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)), by
-    rw [mem_unionProd_iff]
-    rcases hnm with hn | hm
-    · exact Or.inr (by rw [boundary_obj_eq_univ 0 n (Nat.pos_of_ne_zero hn)]; trivial)
-    · exact Or.inl (by rw [boundary_obj_eq_univ 0 m (Nat.pos_of_ne_zero hm)]; trivial)⟩
-
 /-- The last piece of the prism filtration sends the corner `(n, m)`, joined with `K × Δ[0]`, to
 the corner `({n} ⋆ K) × {m}` of the prism. -/
 private lemma map_cornerVertex_piece {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (K : SSet.{u}) :
-    map (yonedaEquiv.symm (cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι)
+    map (yonedaEquiv.symm (boundary.cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι)
         (lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)) ≫ piece Δ[n] K m 0 =
       lastCorner hnm K ≫ (unionProd _ _).ι := by
-  have hx : yonedaEquiv.symm (cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι =
+  have hx : yonedaEquiv.symm (boundary.cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι =
       const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n)) ≫
         lift (𝟙 Δ[n]) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) := by
     rw [yonedaEquiv_symm_zero, const_comp, comp_lift, Category.comp_id, comp_const]
+    -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+    refine (congrArg const (boundary.cornerVertex_val hnm)).trans ?_
     exact CartesianMonoidalCategory.hom_ext _ _ rfl rfl
   rw [hx, ← Category.id_comp (CartesianMonoidalCategory.lift (𝟙 K) _), map_comp_assoc,
     map_last_piece_last, lastCorner_ι, comp_lift, comp_const]
@@ -128,7 +121,7 @@ private lemma exists_extension_stage_last {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0
   -- The restriction of `g` to the attaching locus, as a family of cones over `K × Δ[0]`.
   let τ : join (A' : SSet) (K ⊗ Δ[0]) ⟶ C := Subcomplex.lift _ hle ≫ g
   let F : (A' : SSet) ⟶ slice (join.inr _ _ ≫ τ) := slice.homEquiv.symm ⟨τ, rfl⟩
-  let x := cornerVertex hnm
+  let x := boundary.cornerVertex hnm
   -- The cone of `F` at the corner is `c`, up to the isomorphism `K ≅ K × Δ[0]`.
   let iK : K ⟶ K ⊗ Δ[0] := lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)
   have : IsIso iK := ⟨⟨fst _ _, by simp [iK], CartesianMonoidalCategory.hom_ext _ _ (by simp [iK])
@@ -148,7 +141,8 @@ private lemma exists_extension_stage_last {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0
     slice.objEquiv.injective (Subtype.ext (by rw [slice.objEquiv_map_app_coe,
       Category.comp_id, hval]))
   -- Extend the family of cones over `Δ[n] × Δ[m]`, and glue the extension to `g`.
-  obtain ⟨G, hG⟩ := exists_extension_unionProd_of_isTerminalVertex F rfl
+  obtain ⟨G, hG⟩ := exists_extension_unionProd_of_isTerminalVertex F
+    (boundary.cornerVertex_val hnm)
     ((slice.isLimit_iff _).1 ((slice.isLimit_map_iff_of_isIso iK (𝟙 C) hp _).1 (hFx ▸ hc)))
   refine Subfunctor.exists_extension_sup_range _ (piece Δ[n] K m 0)
     (fun d ↦ ((mono_iff_injective ((piece Δ[n] K m 0).app d)).1 inferInstance).injOn)
@@ -228,10 +222,7 @@ private lemma exists_lift_pre_join_boundary [C.Quasicategory] {n m : ℕ}
   have hcorner : lastCorner (Or.inl n.succ_ne_zero) K =
       lift (join.map v (𝟙 K) ≫ e) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) ≫
         unionProd.ι₂ R ∂Δ[m] := by
-    rw [← cancel_mono (unionProd R ∂Δ[m]).ι, lastCorner_ι, Category.assoc, unionProd.ι₂_ι,
-      lift_whiskerRight]
-    rw [Category.assoc, toRange_ι, ← join.map_comp]
-    simp [v, yonedaEquiv_symm_zero]
+    rw [lastCorner_succ_left, ← yonedaEquiv_symm_zero]
   obtain ⟨g, hg⟩ := hd.exists_extension_unionProd (Or.inl n.succ_ne_zero) (sq.desc _ _ hw) (by
     rw [hdv, ihomObj₀Equiv_app, hcorner]
     rw [yonedaEquiv_symm_zero]
@@ -284,25 +275,17 @@ theorem slice.isLimit_of_forall_evalAt [C.Quasicategory] {p : K ⟶ (ihom S).obj
 /-- Over an empty simplicial set `S`, every cone in `Fun(S, C)` is a limit cone: `Fun(S, C)` is a
 point. -/
 theorem slice.isLimit_of_not_nonempty (hS : ¬ S.Nonempty) {p : K ⟶ (ihom S).obj C}
-    (c : (slice p) _⦋0⦌) : IsLimit p c := by
-  have hS' (W : SSet.{u}) : ¬ (S ⊗ W).Nonempty := fun ⟨x⟩ ↦ hS ⟨x.1⟩
-  have hT : IsTerminal ((ihom S).obj C) := IsTerminal.ofUniqueHom
-    (fun W ↦ curry ((isInitialOfNotNonempty (hS' W)).to C))
-    fun W f ↦ uncurry_injective ((isInitialOfNotNonempty (hS' W)).hom_ext _ _)
-  exact isLimit_of_isTerminal p hT c
+    (c : (slice p) _⦋0⦌) : IsLimit p c :=
+  isLimit_of_isTerminal p
+    (isTerminalTensorUnit.ofIso (powZero (isInitialOfNotNonempty hS)).symm) c
 
 /-- For `S = Δ[0]`, a cone in `Fun(Δ[0], C)` is a limit cone exactly when its value is a limit
 cone in `C`: evaluation at the vertex is an isomorphism `Fun(Δ[0], C) ≅ C`. -/
 theorem slice.isLimit_map_evalAt_iff_of_stdSimplex_zero {p : K ⟶ (ihom Δ[0]).obj C}
     (x : Δ[0] _⦋0⦌) (c : (slice p) _⦋0⦌) :
     IsLimit (p ≫ evalAt x C) ((map (𝟙 K) (evalAt x C) (Category.id_comp _)).app _ c) ↔
-      IsLimit p c := by
-  have hx : lift (const x) (snd Δ[0] ((ihom Δ[0]).obj C)) = 𝟙 _ :=
-    CartesianMonoidalCategory.hom_ext _ _ (stdSimplex.isTerminalObj₀.hom_ext _ _) (by simp)
-  have : IsIso (evalAt x C) := ⟨⟨constMaps _ C, by
-    rw [evalAt_constMaps, curry_eq_iff, uncurry_id_eq_ev, evalAt_eq]
-    simp [comp_lift_assoc, comp_const, hx], constMaps_evalAt _ x C⟩⟩
-  exact isLimit_map_iff_of_isIso _ _ _ c
+      IsLimit p c :=
+  isLimit_map_iff_of_isIso _ _ _ c
 
 end Objectwise
 
