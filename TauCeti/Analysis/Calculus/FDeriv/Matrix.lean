@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -454,6 +455,19 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
   abel
 
 end TauCeti
+
+/-- For a matrix-valued family differentiable at `s`, the entries of its Fréchet derivative
+applied to `v` are the corresponding entrywise derivatives applied to `v`. -/
+theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousSMul 𝕜 R]
+    [T2Space R]
+    {ι κ : Type*} {P : E → Matrix ι κ R} {s : E} (hP : DifferentiableAt 𝕜 P s) (v : E) :
+    (Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P t i j) s v) = fderiv 𝕜 P s v := by
+  ext i j
+  let L := Matrix.entryContinuousLinearMap 𝕜 R i j
+  simpa [L, Function.comp_def] using
+    congrArg (fun T : E →L[𝕜] R ↦ T v) (L.fderiv_comp_left hP)
 
 /-- The product of two differentiable rectangular matrix families is differentiable. -/
 @[fun_prop]
