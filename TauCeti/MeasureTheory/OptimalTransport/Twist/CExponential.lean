@@ -295,7 +295,8 @@ theorem hasStrictFDerivAt_cExp (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c 
       (L : F →L[ℝ] StrongDual ℝ E) y) :
     HasStrictFDerivAt (cExp c V x) (-(L.symm : StrongDual ℝ E →L[ℝ] F))
       (-fderiv ℝ (fun x' ↦ c (x', y)) x) := by
-  have : CompleteSpace F := (L.isUniformEmbedding.completeSpace_congr L.surjective).2 inferInstance
+  have : CompleteSpace F := ContinuousLinearMap.completeSpace_of_isInvertible
+    (ContinuousLinearMap.isInvertible_equiv (f := L))
   have hneg : HasStrictFDerivAt (fun y' ↦ -fderiv ℝ (fun x' ↦ c (x', y')) x)
       ((L.trans (ContinuousLinearEquiv.neg ℝ) : F ≃L[ℝ] StrongDual ℝ E) :
         F →L[ℝ] StrongDual ℝ E) y :=
@@ -316,9 +317,8 @@ theorem _root_.ContDiffAt.hasStrictFDerivAt_cExp (hc : ContDiffAt ℝ 2 c (x, y)
     ContDiffAt.fderiv (f := fun (y' : F) (x' : E) ↦ c (x', y'))
       (hc.comp (y, x) (contDiffAt_snd.prodMk contDiffAt_fst)) contDiffAt_const le_rfl
   have hgd : HasStrictFDerivAt (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x)
-      (L : F →L[ℝ] StrongDual ℝ E) y := by
-    have h1 := hg.hasStrictFDerivAt (hg.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero
-    rwa [← hL] at h1
+      (L : F →L[ℝ] StrongDual ℝ E) y :=
+    hL ▸ hg.hasStrictFDerivAt_fderiv one_ne_zero
   exact TauCeti.hasStrictFDerivAt_cExp htw hV hgd
 
 variable [CompleteSpace F]

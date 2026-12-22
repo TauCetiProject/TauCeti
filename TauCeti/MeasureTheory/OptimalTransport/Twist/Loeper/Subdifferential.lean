@@ -350,11 +350,11 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 finite-dimensional real normed space, `F` a real normed space, `U ⊆ E` and `V ⊆ F` open, and `c` a
 cost of class `C⁴` on `U × V`, twisted in both variables and nondegenerate (the survey's (C0)–(C3)),
 with `V` `c`-convex with respect to `U` and `U` `c*`-convex with respect to `V`. Nondegeneracy asks
-that the derivative of `y ↦ Dₓ c (x, y)` be invertible; since `E` is finite-dimensional, this makes
-`F` finite-dimensional and the derivative of `x ↦ D_y c (x, y)` invertible. Writing the survey's
-`c`-convex functions `ψ` on `U` as `-φ` for `φ` `c`-concave for the cost restricted to `U × V`,
-and their `c`-subdifferentials `∂ᶜψ(x₀)` as the fibres at `x₀` of `TauCeti.cSuperdifferential`, the
-following are equivalent:
+that the derivative of `y ↦ Dₓ c (x, y)` be invertible at every point of `U × V`; since `E` is
+finite-dimensional, the derivative of `x ↦ D_y c (x, y)` is then invertible there too, and `F` is
+finite-dimensional when `U × V` is nonempty. Writing the survey's `c`-convex functions `ψ` on `U`
+as `-φ` for `φ` `c`-concave for the cost restricted to `U × V`, and their `c`-subdifferentials
+`∂ᶜψ(x₀)` as the fibres at `x₀` of `TauCeti.cSuperdifferential`, the following are equivalent:
 
 1. (i) every `c`-subdifferential `∂ᶜψ(x₀)` of a `c`-convex `ψ` is preconnected;
 2. (ii) for every `ψ` that is `c`-convex with respect to a compact set `K ⊆ V` of targets and every
@@ -430,9 +430,7 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] (hU : IsO
         (satisfiesLoeperMaximumPrinciple_iff.2 fun x hx y hy ↦ (h0' x hx y hy).elim)
         (satisfiesWeakMTW_iff.2 fun x hx y hy ↦ (h0' x hx y (interior_subset hy)).elim)
     -- Nondegeneracy makes `F` complete and gives nondegeneracy in the other variable.
-    obtain ⟨L, -⟩ := hnd x hx y hy
-    have : CompleteSpace F :=
-      (L.isUniformEmbedding.completeSpace_congr L.surjective).2 inferInstance
+    have : CompleteSpace F := ContinuousLinearMap.completeSpace_of_isInvertible (hnd x hx y hy)
     exact satisfiesLoeperMaximumPrinciple_iff_satisfiesWeakMTW hU hV hc htw htw' hnd
       (fun x hx y hy ↦ (hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (by
         simpa using hc₂.contDiffAt ((hU.prod hV).mem_nhds ⟨hx, hy⟩))).fderiv ▸

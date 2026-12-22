@@ -301,7 +301,6 @@ theorem IsPreconnected.segment_subset {𝕜 E : Type*} [DivisionRing 𝕜] [Line
   let f : Icc (0 : 𝕜) 1 → E := fun t ↦ AffineMap.lineMap x y (t : 𝕜)
   have hf_inj : Function.Injective f :=
     (AffineMap.lineMap_injective 𝕜 hne).comp Subtype.val_injective
-  have : CompactSpace (Icc (0 : 𝕜) 1) := isCompact_iff_compactSpace.1 isCompact_Icc
   have hf : Continuous f := by
     have : f = fun t : Icc (0 : 𝕜) 1 ↦ (t : 𝕜) • (y - x) + x :=
       funext fun t ↦ AffineMap.lineMap_apply_module' x y (t : 𝕜)
