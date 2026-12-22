@@ -13,16 +13,17 @@ import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Convex.Exposed
 
 /-!
-# Voronoi cells of a closed discrete set
+# Tessellation properties of Voronoi cells
 
-The Voronoi cells of the points of a closed discrete set `A` of a proper space, for instance a
-locally finite set of points of `ℝ^d`, have the properties that make them the cells of a
-tessellation, beyond the convexity, closedness, covering and disjointness of interiors proved in
-`TauCeti.Geometry.Euclidean.Voronoi.Cell`.
+This file proves properties of Voronoi cells that tessellations require, beyond the convexity,
+closedness, covering and disjointness of interiors proved in
+`TauCeti.Geometry.Euclidean.Voronoi.Cell`. Each property holds under the hypotheses stated with
+it; that the compact cells form a tessellation is not proved here.
 
-* *Local finiteness.* A point of the cell of `x` is at least as close to `x` as to a fixed point
-  of `A`, so the nuclei of the cells meeting a bounded set lie in a bounded set; only finitely many
-  of them are points of `A`.
+* *Local finiteness.* Let `A` be a closed discrete set of a proper space, for instance a locally
+  finite set of points of `ℝ^d`. A point of the cell of `x` is at least as close to `x` as to a
+  fixed point of `A`, so the nuclei of the cells meeting a bounded set lie in a bounded set; only
+  finitely many of them are points of `A`.
 * *Nonempty interiors.* The cell of `x` is a neighbourhood of `x` when `x` is not an accumulation
   point of `A`, and in a metric space exactly then, so every cell of a point of a discrete set has
   nonempty interior.
