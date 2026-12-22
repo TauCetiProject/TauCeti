@@ -59,6 +59,11 @@ derivatives read in two charts differ by the tangent coordinate change, which is
 * `TauCeti.IsStarImmersion.isStarMImmersion_extChartAt_symm_comp`: a Euclidean star immersion
   with image in the target of an extended chart is carried by the inverse chart to a star
   immersion into `M`.
+* `TauCeti.IsStarMImmersion.comp_edgewiseSubdivisionRealizationMap`: a star immersion read on an
+  edgewise subdivision is a star immersion of the subdivision.
+* `TauCeti.IsStarMImmersion.comp_realizationMap_of_injective`: a star immersion read through an
+  injective simplicial map is a star immersion.
+
 
 ## References
 
@@ -300,5 +305,91 @@ theorem isStarImmersion_extChartAt_comp_iff [IsManifold I n M] [IsManifold I 1 M
   refine h.isStarMImmersion_extChartAt_symm_comp ?_
   rintro _ ⟨z, rfl⟩
   exact (extChartAt I x₀).map_source (hf (mem_range_self z))
+
+/-! ### Edgewise subdivisions and relabelling -/
+
+section Relabelling
+
+open _root_.PreAbstractSimplicialComplex
+
+/-- **Edgewise subdivisions of star immersions.** A star immersion `f` of a complex on a linearly
+ordered vertex type, read on the `k`-th edgewise subdivision through the canonical map onto `|K|`,
+is a star immersion of the subdivision. On every simplex of the subdivision the canonical map is
+an injective linear map into a closed simplex of `K`, which carries segments to segments. -/
+theorem IsStarMImmersion.comp_edgewiseSubdivisionRealizationMap [LinearOrder ι]
+    {f : Realization K → M} (h : IsStarMImmersion I n f) (k : ℕ) :
+    IsStarMImmersion I n (f ∘ edgewiseSubdivisionRealizationMap K k) := by
+  -- The canonical map sends the simplex `ρ` into the face of `K` spanned by its entries.
+  have hρσ (ρ : Face (K.edgewiseSubdivision k)) : ∀ u ∈ ρ.val, ∀ l, u.val l ∈
+      (⟨_, biUnion_image_mem_of_mem_edgewiseSubdivision ρ.property⟩ : Face K).val :=
+    fun u hu l => Finset.mem_biUnion.mpr ⟨u, hu, Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩
+  have hfactor (ρ : Face (K.edgewiseSubdivision k)) (z : StandardSimplex ρ.val) :
+      edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) =
+        faceInclusion K _ (edgewiseSubdivisionFaceMap (hρσ ρ) z) :=
+    congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ _ (hρσ ρ)) z
+  have hseg (ρ : Face (K.edgewiseSubdivision k)) (b x : StandardSimplex ρ.val) :
+      (f ∘ edgewiseSubdivisionRealizationMap K k) ∘ faceInclusion _ ρ ∘
+          StandardSimplex.lineMap b x =
+        f ∘ faceInclusion K _ ∘ StandardSimplex.lineMap (edgewiseSubdivisionFaceMap (hρσ ρ) b)
+          (edgewiseSubdivisionFaceMap (hρσ ρ) x) :=
+    funext fun t => by
+      simp only [comp_apply, hfactor, edgewiseSubdivisionFaceMap_lineMap]
+  refine ⟨fun ρ => ?_, fun ρ τ b x b' y u hb hx hy => ?_⟩
+  · have hcomp : (f ∘ edgewiseSubdivisionRealizationMap K k) ∘ faceInclusion _ ρ =
+        (f ∘ faceInclusion K _) ∘ edgewiseSubdivisionFaceMap (hρσ ρ) :=
+      funext fun z => congrArg f (hfactor ρ z)
+    rw [hcomp]
+    exact (h.1 _).comp_edgewiseSubdivisionFaceMap ρ.property (hρσ ρ)
+  · -- Read in `K`, both segments leave the same point, and their endpoints are identified.
+    have hval (ρ : Face (K.edgewiseSubdivision k)) (z : StandardSimplex ρ.val) :
+        (edgewiseSubdivisionFaceMap (hρσ ρ) z : ι →₀ ℝ) =
+          edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) := by
+      rw [hfactor, faceInclusion_val]
+    have hbb : faceInclusion _ ρ b = faceInclusion _ τ b' :=
+      Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb])
+    rw [hseg] at hx hy
+    rw [comp_apply, hfactor] at hx hy
+    have hxy := h.2 _ _ _ _ _ _ u (by rw [hval, hval, hbb]) hx hy
+    rw [hval, hval] at hxy
+    have := edgewiseSubdivisionRealizationMap_injective (Subtype.ext hxy)
+    rw [← faceInclusion_val, this, faceInclusion_val]
+
+variable {α β : Type*} [DecidableEq β] {K : AbstractSimplicialComplex β}
+  {L : AbstractSimplicialComplex α}
+
+/-- **Relabelling a star immersion.** A star immersion `f` of a complex `K`, read on the
+realization of a complex `L` through an injective simplicial map `φ`, is a star immersion of
+`L`. -/
+theorem IsStarMImmersion.comp_realizationMap_of_injective {f : Realization K → M}
+    (h : IsStarMImmersion I n f)
+    (φ : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hφ : Injective φ) : IsStarMImmersion I n (f ∘ φ.realizationMap) := by
+  let e : α ↪ β := ⟨φ, hφ⟩
+  have hfactor (ρ : Face L) (z : StandardSimplex ρ.val) :
+      φ.realizationMap (faceInclusion L ρ z) =
+        faceInclusion K ⟨ρ.val.image φ, φ.map_face ρ.property⟩ (StandardSimplex.map z e) :=
+    congrFun (SimplicialMap.realizationMap_comp_faceInclusion φ ρ) z
+  have hval (ρ : Face L) (z : StandardSimplex ρ.val) :
+      (StandardSimplex.map z e : β →₀ ℝ) = Finsupp.mapDomain φ z.val :=
+    StandardSimplex.map_val z e
+  refine ⟨fun ρ => ?_, fun ρ τ b x b' y u hb hx hy => ?_⟩
+  · have hcomp : (f ∘ φ.realizationMap) ∘ faceInclusion L ρ =
+        (f ∘ faceInclusion K ⟨ρ.val.image e, φ.map_face ρ.property⟩) ∘
+          fun z => StandardSimplex.map z e :=
+      funext fun z => congrArg f (hfactor ρ z)
+    rw [hcomp]
+    exact (h.1 _).comp_map
+  · have hseg (ρ : Face L) (b x : StandardSimplex ρ.val) :
+        (f ∘ φ.realizationMap) ∘ faceInclusion L ρ ∘ StandardSimplex.lineMap b x =
+          f ∘ faceInclusion K ⟨ρ.val.image φ, φ.map_face ρ.property⟩ ∘
+            StandardSimplex.lineMap (StandardSimplex.map b e) (StandardSimplex.map x e) :=
+      funext fun t => by simp only [comp_apply, hfactor, StandardSimplex.map_lineMap]
+    rw [hseg] at hx hy
+    rw [comp_apply, hfactor] at hx hy
+    have hxy := h.2 _ _ _ _ _ _ u (by rw [hval, hval, hb]) hx hy
+    rw [hval, hval] at hxy
+    exact Finsupp.mapDomain_injective hφ hxy
+
+end Relabelling
 
 end TauCeti
