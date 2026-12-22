@@ -277,8 +277,7 @@ theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact 
   · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
     rintro _ o rfl _ o' rfl hoo' s hs
     refine hoo' (congrArg (fun o : ι ↦ (T o, (y o).2)) (Subtype.ext ?_))
-    exact (hyo o).symm.trans ((range_flowOf_eq_of_flowOf_eq hv (hSD (hFS _ (hyF o)).1)
-      (hFS _ (hyF o)).2 (hε.trans_le (hFS _ (hyF o)).1.1.1).ne' hs).symm.trans (hyo o'))
+    exact (hyo o).symm.trans ((range_flowOf_eq_of_flowOf_eq hv hs).symm.trans (hyo o'))
   · obtain ⟨y', hy'F, -, s, -, hsx⟩ := hF (t, x)
       ⟨⟨hεK.self_of_nhdsSet x hx t ht.1 hxx, ht.2⟩, hx⟩ hxx
     let o : ι := ⟨_, Finset.mem_image_of_mem _ hy'F⟩

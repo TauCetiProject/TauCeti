@@ -385,19 +385,12 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
   set c := maximalIntegralCurve (-mgradient J g) (f z)
-  have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
-  have hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f)) := isMIntegralCurve_maximalIntegralCurve hV1
-  have hc : IsMIntegralCurve c (-mgradient J g) := by
-    have hfc : f ∘ γ = c :=
-      h.comp_maximalIntegralCurve hg (isCompleteVectorField_of_compactSpace hV1) z
-    rw [← hfc]
-    exact h.isMIntegralCurve_comp (hg.mdifferentiable (by norm_num)) hγ
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
   have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) hγ
+    maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg)
   have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg hg hc
+    maximalIntegralCurve_neg_mgradient_neg hg
   have htop : Tendsto (fun t : ℝ ↦ t * -1) atTop atBot := by
     simpa only [mul_neg_one] using tendsto_neg_atTop_atBot
   have hbot : Tendsto (fun t : ℝ ↦ t * -1) atBot atTop := by

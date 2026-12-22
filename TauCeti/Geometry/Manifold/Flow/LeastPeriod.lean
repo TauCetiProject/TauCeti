@@ -39,8 +39,6 @@ for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
   `p`.
 * `TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`: the flow along a closed orbit is additive.
 * `TauCeti.continuous_flowOf_of_flowOf_eq`: the trajectory of a closed orbit is continuous.
-* `TauCeti.range_flowOf_eq_of_flowOf_eq`: points of one closed orbit have trajectories with the
-  same image.
 -/
 
 public section
@@ -83,22 +81,6 @@ theorem flowOf_eq_self_of_flowOf_flowOf_eq (hP : (T, p) ∈ flowDomain v) (hp : 
   rw [show s + t + -s = t by ring] at h₂
   rw [← h₂, ← flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hp hT s t, h,
     flowOf_neg_flowOf hv (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT s)]
-
-/-- **Points of one closed orbit have the same trajectory image.** If `x` returns to itself at a
-nonzero time and `z` lies on its trajectory, the trajectories of `z` and of `x` have the same
-image. -/
-theorem range_flowOf_eq_of_flowOf_eq (hP : (T, x) ∈ flowDomain v) (hx : flowOf v T x = x)
-    (hT : T ≠ 0) (hz : flowOf v s x = z) :
-    (range fun r ↦ flowOf v r z) = range fun r ↦ flowOf v r x := by
-  have h (r : ℝ) : flowOf v r z = flowOf v (s + r) x := by
-    rw [← hz]
-    exact flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hx hT s r
-  ext w
-  constructor
-  · rintro ⟨r, rfl⟩
-    exact ⟨s + r, (h r).symm⟩
-  · rintro ⟨r, rfl⟩
-    exact ⟨r - s, by beta_reduce; rw [h, add_sub_cancel]⟩
 
 /-- A point outside a finite family of closed orbits has a neighbourhood disjoint from all
 of them. Only the orbits indexed by `S` need a nonzero return time. -/

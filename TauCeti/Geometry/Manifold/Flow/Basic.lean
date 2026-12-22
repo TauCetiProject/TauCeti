@@ -44,6 +44,8 @@ compact set.
 * `TauCeti.hasDerivAt_comp_flowOf`: the time derivative of a function along a trajectory.
 * `TauCeti.lt_apply_flowOf_of_le_apply`, `TauCeti.apply_flowOf_lt_of_apply_le`: a trajectory
   crosses a level transverse to the field only in the direction of the field.
+* `TauCeti.range_flowOf_eq_of_flowOf_eq`: for a C¹ field on a Hausdorff manifold, all points
+  along a trajectory have the same orbit, even for incomplete fields.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
   times of the flow through a point of a trajectory.
 * `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
@@ -289,6 +291,34 @@ zero multiple always admits the constant solution. No regularity or separation i
   simpa only [neg_one_smul, mul_neg_one, or_iff_right (by norm_num : (-1 : ℝ) ≠ 0)] using
     (mem_flowDomain_smul_iff (v := v) (c := -1) (t := t) (x := x))
 
+/-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
+on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
+domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
+theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y)) {x : M}
+    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    c < f (flowOf v t x) := by
+  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
+  have hIcc := ordConnected_Ioo.out h0 hta
+  rw [flowOf_apply, heq]
+  refine hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦ ⟨?_, hfc _ hτ⟩) (by rwa [hxγ]) ⟨ht, le_rfl⟩
+  by_contra h
+  exact (hfc _ hτ).ne (by rw [mvfderiv_zero_of_not_mdifferentiableAt h, zero_apply])
+
+/-- **Trajectories cross a level only downwards when the field decreases the function.** If a
+continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`
+at every positive time `t` in the flow domain. -/
+theorem apply_flowOf_lt_of_apply_le {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f) (hfc : ∀ y, f y = c → mvfderiv I f y (v y) < 0) {x : M}
+    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    f (flowOf v t x) < c := by
+  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hf.neg
+    (fun y hy ↦ by simpa [mvfderiv_neg] using hfc y (by simpa using hy))
+    (by simpa using hx) ht htx
+  simpa using hlt
+
 /-! ### Trajectories, group law, and periodicity without completeness -/
 
 section FlowLaw
@@ -381,42 +411,6 @@ theorem hasDerivAt_comp_flowOf
     HasDerivAt (fun s ↦ g (flowOf v s x)) (mvfderiv I g (flowOf v t x) (v (flowOf v t x))) t :=
   Manifold.hasDerivAt_comp_curve hg (isMIntegralCurveAt_flowOf hv hx).hasMFDerivAt
 
-/-- **Trajectories cross a level only upwards.** Let `f` be continuous, differentiable with
-`df(v) > 0` at every point of the level `f⁻¹(c)`, and let `v` be `C¹`. If `c ≤ f x`, then
-`c < f (φₜ x)` at every positive time `t` at which the trajectory of `x` is defined. -/
-theorem lt_apply_flowOf_of_le_apply
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f)
-    (hfc : ∀ y, f y = c → MDifferentiableAt I 𝓘(ℝ) f y ∧ 0 < mvfderiv I f y (v y)) {x : M}
-    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    c < f (flowOf v t x) := by
-  -- The trajectory is an integral curve on its open interval of existence, which contains
-  -- `[0, t]`.
-  have hIcc := Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain htx)
-  exact (isMIntegralCurveOn_flowOf hv x).lt_apply_of_le_apply (isOpen_setOf_mem_flowDomain_left v x)
-    hIcc
-    (hf.comp_continuousOn ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono hIcc))
-    (fun τ _ hτ ↦ hfc _ hτ) (by rwa [flowOf_zero v]) ⟨ht, le_rfl⟩
-
-/-- **Trajectories cross a level only downwards when the field decreases the function.** Let `f`
-be continuous, differentiable with `df(v) < 0` at every point of the level `f⁻¹(c)`, and let `v`
-be `C¹`. If `f x ≤ c`, then `f (φₜ x) < c` at every positive time `t` at which the trajectory of
-`x` is defined: the forward flow carries `{f ≤ c}` into `{f < c}`. -/
-theorem apply_flowOf_lt_of_apply_le
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f)
-    (hfc : ∀ y, f y = c → MDifferentiableAt I 𝓘(ℝ) f y ∧ mvfderiv I f y (v y) < 0) {x : M}
-    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    f (flowOf v t x) < c := by
-  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hv hf.neg
-    (fun y hy ↦ by
-      have hy' : f y = c := by simpa using hy
-      refine ⟨(hfc y hy').1.neg, ?_⟩
-      rw [mvfderiv_neg, neg_apply]
-      exact neg_pos.2 (hfc y hy').2)
-    (by simpa using hx) ht htx
-  simpa using hlt
-
 /-- The domain-aware group law for the maximal flow.  If time `s` is defined at `x` and time `t`
 is defined after flowing for `s`, then time `s + t` is defined at `x` and gives the same value. -/
 theorem flowOf_add
@@ -479,6 +473,24 @@ theorem flowOf_neg_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) : flowOf v (-t) (flowOf v t x) = x := by
   rw [(flowOf_add hv ht (neg_mem_flowDomain_flowOf ht)).2, add_neg_cancel, flowOf_zero]
+
+/-- **Points of a trajectory have the same trajectory image.** This holds on incomplete
+trajectories too, since times outside the flow domain only repeat the starting point. -/
+theorem range_flowOf_eq_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x z : M}
+    (hz : flowOf v s x = z) :
+    (range fun r ↦ flowOf v r z) = range fun r ↦ flowOf v r x := by
+  subst z
+  by_cases hs : (s, x) ∈ flowDomain v
+  · have h {t : ℝ} {y : M} (ht : (t, y) ∈ flowDomain v) :
+        (range fun r ↦ flowOf v r (flowOf v t y)) ⊆ range fun r ↦ flowOf v r y := by
+      rintro _ ⟨r, rfl⟩
+      by_cases hr : (r, flowOf v t y) ∈ flowDomain v
+      · exact ⟨t + r, (flowOf_add hv ht hr).2.symm⟩
+      · exact ⟨t, (flowOf_of_notMem hr).symm⟩
+    refine Subset.antisymm (h hs) ?_
+    simpa only [flowOf_neg_flowOf hv hs] using h (neg_mem_flowDomain_flowOf hs)
+  · rw [flowOf_of_notMem hs]
 
 /-- If `x` returns to itself at time `t`, it does so at every natural multiple of `t`. -/
 theorem flowOf_natCast_mul_of_flowOf_eq

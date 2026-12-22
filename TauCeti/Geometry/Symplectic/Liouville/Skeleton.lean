@@ -246,7 +246,7 @@ theorem liouvilleSkeleton_eq_iInter_image (h : IsLiouvilleCompletion ω α W)
   rcases ht.lt_or_eq with ht | rfl
   · exact hx t ht
   -- At time `0`: `x = ψ_{-1}(ψ_1 x)` and the backward flow preserves `W`.
-  have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) (hx 1 one_pos) zero_le_one
+  have := h.flowOf_neg_mem hZ (hx 1 one_pos) zero_le_one
   rwa [hψ, ← ψ.map_add, neg_add_cancel] at this
 
 /-- **A point lies off the skeleton of a completion exactly when it escapes to infinity**: its

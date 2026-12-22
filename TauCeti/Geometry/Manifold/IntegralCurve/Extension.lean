@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IntegralCurve.UniformTime
 public import TauCeti.Analysis.ODE.UniformTime
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Extending an integral curve past a finite endpoint
@@ -133,29 +134,26 @@ private theorem exists_isMIntegralCurveOn_Icc_half_steps
     have ha : 0 ≤ a := by positivity
     obtain ⟨l, hl, hleft⟩ := h (γ (-a))
     obtain ⟨r, hr, hright⟩ := h (γ a)
-    let δ := fun t ↦ if t < -a then l (t + a) else if a < t then r (t - a) else γ t
+    let μ := fun t ↦ if t ≤ -a then l (t + a) else γ t
+    let δ := fun t ↦ if t ≤ a then μ t else r (t + -a)
+    have hμ : EqOn μ γ (Ici (-a)) :=
+      eqOn_ite_le_Ici (f := fun t ↦ l (t + a)) (by simpa using hl)
     have heq : EqOn δ γ (Icc (-a) a) :=
-      fun t ht ↦ by simp [δ, not_lt.mpr ht.1, not_lt.mpr ht.2]
+      fun t ht ↦ (ite_eq_left ht.2).trans (hμ ht.1)
     have hmid := hγ.congr heq
     have hl' : IsMIntegralCurveOn δ v (Icc (-(a + ε / 2)) (-a)) := by
       refine ((hleft.comp_add a).mono ?_).congr ?_
       · rintro t ⟨ht, ht'⟩
         change t + a ∈ Ioo (-ε) ε
         constructor <;> linarith
-      · intro t ht
-        rcases ht.2.eq_or_lt with rfl | hlt
-        · simp [δ, hl, not_lt.mpr (neg_le_self ha)]
-        · simp [δ, hlt]
+      · exact fun t ht ↦ (ite_eq_left (ht.2.trans (neg_le_self ha))).trans (ite_eq_left ht.2)
     have hr' : IsMIntegralCurveOn δ v (Icc a (a + ε / 2)) := by
       refine ((hright.comp_add (-a)).mono ?_).congr ?_
       · rintro t ⟨ht, ht'⟩
         change t + -a ∈ Ioo (-ε) ε
         constructor <;> linarith
-      · intro t ht
-        have hna := not_lt.mpr ((neg_le_self ha).trans ht.1)
-        rcases ht.1.eq_or_lt with rfl | hlt
-        · simp [δ, hr, hna]
-        · simp [δ, hlt, hna, sub_eq_add_neg]
+      · exact (eqOn_ite_le_Ici (f := μ) (g := fun t ↦ r (t + -a)) (b := a)
+          (by simpa using (hμ (neg_le_self ha)).trans hr.symm)).mono Icc_subset_Ici_self
     refine ⟨δ, (heq (show (0 : ℝ) ∈ Icc (-a) a from ⟨neg_nonpos.mpr ha, ha⟩)).trans hx, ?_⟩
     rw [Nat.cast_succ, add_one_mul]
     have hm := hl'.union_of_isClosed hmid isClosed_Icc isClosed_Icc

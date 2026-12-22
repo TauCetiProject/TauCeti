@@ -203,7 +203,7 @@ theorem _root_.IsMIntegralCurveOn.integralField {γ : ℝ → M} {s : Set ℝ}
 
 /-- For continuous `f`, adjoining the equation `r' = f(x)` preserves the time domain of
 every initial point, without any uniqueness or regularity assumption on `v`. -/
-theorem mem_flowDomain_integralField_iff (hf : Continuous f) {r : F} {x : M} {t : ℝ} :
+@[simp high] theorem mem_flowDomain_integralField_iff (hf : Continuous f) {r : F} {x : M} {t : ℝ} :
     (t, (r, x)) ∈ flowDomain (integralField v f) ↔ (t, x) ∈ flowDomain v := by
   rw [mem_flowDomain, mem_flowDomain]
   constructor

@@ -136,9 +136,10 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M} {�
 
 namespace IsLiouvilleDomain
 
+omit [T2Space M] in
 /-- **A graph over the boundary of a Liouville domain lies outside the domain.** If `ι s` is not an
 interior point of the Liouville domain `W` and `f s > 1`, then the Liouville graph of `f` at `s`,
-the point `ι s` flowed for the positive time `log f(s)`, is not in `W`. -/
+the point `ι s` flowed for the positive time `log f(s)`, is outside `W` if defined. -/
 theorem liouvilleGraph_notMem (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {s : S}
     (hp : (Real.log (f s), ι s) ∈ flowDomain Z) (hιW : ι s ∉ interior W) (hfs : 1 < f s) :

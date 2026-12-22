@@ -338,6 +338,13 @@ theorem flowOf_timeDependentSuspensionField (h : ((s, t), x) ∈ timeDependentFl
     flowOf (timeDependentSuspensionField X) (t - s) (s, x) = (t, timeDependentFlowOf X s t x) :=
   Prod.ext (by rw [fst_flowOf_timeDependentSuspensionField h]; ring) (rfl)
 
+/-- Every time-dependent trajectory can return to its initial time. This assertion concerns
+existence alone, so the field need not be regular. -/
+theorem mem_timeDependentFlowDomain_symm (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    ((t, s), timeDependentFlowOf X s t x) ∈ timeDependentFlowDomain X := by
+  have hback := neg_mem_flowDomain_flowOf (mem_timeDependentFlowDomain.mp h)
+  rwa [flowOf_timeDependentSuspensionField h, neg_sub, ← mem_timeDependentFlowDomain] at hback
+
 /-- At every time `τ` of the maximal interval of the suspension through `(s, x)`, the flow from
 `(s, x)` is defined at time `s + τ`. -/
 theorem mem_timeDependentFlowDomain_of_mem_maximalIntegralCurveInterval {τ : ℝ}
@@ -509,10 +516,9 @@ the flow from `t` back to `s` is defined at its endpoint and returns it to `x`. 
 theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     ((t, s), timeDependentFlowOf X s t x) ∈ timeDependentFlowDomain X ∧
       timeDependentFlowOf X t s (timeDependentFlowOf X s t x) = x := by
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  have hγ (u : ℝ) (hu : u ∈ Ioo a b) := hasMFDerivAt_timeDependentFlowOf hX (hab u hu)
-  refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
-  rw [timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ ht hs, timeDependentFlowOf_self]
+  have hback := mem_timeDependentFlowDomain_symm h
+  exact ⟨hback, (timeDependentFlowOf_trans_of_mem hX h hback).2.trans
+    (timeDependentFlowOf_self X s x)⟩
 
 /-- Under a time-dependent field vanishing outside `K` at all times, the time-dependent flow keeps
 each point `x` in `insert x K`, including at times outside its domain. -/
@@ -924,18 +930,9 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
         (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
       · exact hgb.symm
       · intro hub
-        have hconst := (hasMFDerivAt_id (I := 𝓘(ℝ, ℝ)) u).prodMk
-          (hasMFDerivAt_const (I := 𝓘(ℝ, ℝ)) (I' := I) x u)
-        exact hconst.congr_mfderiv (by
-          simp only [timeDependentSuspensionField, hx u ⟨hau, hub⟩]
-          apply ContinuousLinearMap.ext
-          intro v
-          apply Prod.ext
-          · exact (mul_one (M := ℝ) v).symm
-          -- Evaluate the scalar map before acting on the spatial tangent fibre.
-          · change (0 : TangentSpace I x) =
-              ((1 : ℝ →L[ℝ] ℝ) v) • (0 : TangentSpace I x)
-            exact (smul_zero _).symm)
+        apply hasMFDerivAt_lift (γ := fun _ ↦ x)
+        rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
+        exact hasMFDerivAt_const x u
       · intro hbu
         exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt
 

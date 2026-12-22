@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.Liouville.Domain
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -28,7 +29,7 @@ completion of its unit codisc bundle
 
 The Liouville field is unique, because the form is nondegenerate, and it points strictly out of
 `W` along the boundary. So a trajectory of `Z` crosses `∂W` only outwards: a point that is not in
-the interior of `W` never returns to `W` under the forward flow
+the interior of `W` stays outside `W` at all defined positive times
 (`TauCeti.IsLiouvilleDomain.flowOf_notMem`), and when `Z` is complete the trajectories through
 distinct boundary points are disjoint, each meeting the boundary only once
 (`TauCeti.IsLiouvilleDomain.injOn_flowOf`). For a completion this
@@ -48,7 +49,8 @@ point-set description of the end; the identification of the primitive on it with
 ## Main results
 
 * `TauCeti.IsLiouvilleDomain.flowOf_notMem`: the forward Liouville flow of a point outside the
-  interior of a Liouville domain stays outside the domain.
+  interior of a Liouville domain stays outside the domain at positive times in its interval.
+* `TauCeti.IsLiouvilleDomain.flowOf_neg_mem`: the total backward flow preserves the domain.
 * `TauCeti.IsLiouvilleDomain.injOn_flowOf`: for a complete Liouville field, the trajectories
   through the boundary are disjoint.
 * `TauCeti.IsLiouvilleDomain.flowOf_mem_interior_of_mem_flowDomain`,
@@ -96,8 +98,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 namespace IsLiouvilleDomain
 
-variable [T2Space M]
-
 /-- **The Liouville flow never enters a Liouville domain.** Let `Z` be the Liouville field,
 `ι_Z ω = α`. If `x` is not an interior point of the Liouville domain `W`, then its trajectory under
 the flow of `Z` lies outside `W` at every positive time `t` at which it is defined. -/
@@ -105,19 +105,17 @@ theorem flowOf_notMem (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z
     {x : M}
     (hx : x ∉ interior W) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain Z) :
     flowOf Z t x ∉ W := by
-  have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
   -- The open set `{f < c}` lies in the interior of `W = {f ≤ c}`, so `c ≤ f x`.
   have hcx : c ≤ f x := not_lt.1 fun hlt ↦ hx <|
     interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const) hlt
   -- The trajectory crosses the level `f⁻¹(c)` only upwards.
-  exact not_le.2 <| lt_apply_flowOf_of_le_apply hZs hf
-    (fun y hy ↦ ⟨(hfc y hy).1.mdifferentiableAt (by simp), (hfc y hy).2⟩) hcx ht htx
+  exact not_le.2 <| lt_apply_flowOf_of_le_apply hf (fun y hy ↦ (hfc y hy).2) hcx ht htx
 
 /-- **The Liouville trajectories through the boundary are disjoint.** If the Liouville field `Z`
 of a Liouville domain `W` is complete, then `(y, t) ↦ ψ_t(y)` is injective on `∂W × ℝ`, where `ψ`
 is the flow of `Z`. -/
-theorem injOn_flowOf (h : IsLiouvilleDomain ω α W)
+theorem injOn_flowOf [T2Space M] (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) :
     InjOn (fun p : M × ℝ ↦ flowOf Z p.2 p.1) (frontier W ×ˢ univ) := by
   have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
@@ -148,11 +146,16 @@ is the flow of `Z`. No completeness of `Z` is needed. -/
 theorem flowOf_mem_interior_of_mem_flowDomain (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {x : M} (hx : x ∈ W) {t : ℝ} (ht : t < 0)
     (htx : (t, x) ∈ flowDomain Z) : flowOf Z t x ∈ interior W := by
-  have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
-  by_contra hn
-  -- Flowing for the positive time `-t` from a point outside the interior returns to `x ∈ W`.
-  refine h.flowOf_notMem hZ hn (neg_pos.2 ht) (neg_mem_flowDomain_flowOf htx) ?_
-  rwa [flowOf_neg_flowOf hZs htx]
+  obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
+  obtain ⟨γ, a, b, hγ, hγx, h0, hta, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
+  have hIcc := ordConnected_Ioo.out hta h0
+  rw [flowOf_apply, heq]
+  refine interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const) ?_
+  exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
+      ⟨(hfc _ hτ).1.mdifferentiableAt (by simp), (hfc _ hτ).2⟩)
+    (by rwa [hγx]) ⟨le_rfl, ht⟩
 
 /-- **The backward Liouville flow carries a Liouville domain into its interior.** If the Liouville
 field `Z` of a Liouville domain `W` is complete, with flow `ψ`, then `ψ_{-t}(x)` lies in the
@@ -162,15 +165,15 @@ theorem flowOf_neg_mem_interior (h : IsLiouvilleDomain ω α W)
     {t : ℝ} (ht : 0 < t) : flowOf Z (-t) x ∈ interior W :=
   h.flowOf_mem_interior_of_mem_flowDomain hZ hx (neg_lt_zero.2 ht) (hc.mem_flowDomain _ _)
 
-/-- **The backward Liouville flow preserves a Liouville domain.** If the Liouville field `Z` of a
-Liouville domain `W` is complete, with flow `ψ`, then `ψ_{-t}(x) ∈ W` for every `x ∈ W` and every
-time `t ≥ 0`. -/
+/-- **The backward Liouville flow preserves a Liouville domain.** For nonnegative `t`,
+`ψ_{-t}(x)` belongs to `W` whenever `x ∈ W`. Outside its domain the flow fixes `x`. -/
 theorem flowOf_neg_mem (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-    (hc : IsCompleteVectorField Z) {x : M} (hx : x ∈ W) {t : ℝ} (ht : 0 ≤ t) :
-    flowOf Z (-t) x ∈ W := by
-  rcases ht.lt_or_eq with ht | rfl
-  · exact interior_subset (h.flowOf_neg_mem_interior hZ hc hx ht)
-  · rwa [neg_zero, flowOf_zero Z]
+    {x : M} (hx : x ∈ W) {t : ℝ} (ht : 0 ≤ t) : flowOf Z (-t) x ∈ W := by
+  by_cases htx : (-t, x) ∈ flowDomain Z
+  · rcases ht.lt_or_eq with ht | rfl
+    · exact interior_subset (h.flowOf_mem_interior_of_mem_flowDomain hZ hx (neg_lt_zero.2 ht) htx)
+    · rwa [neg_zero, flowOf_zero Z]
+  · rwa [flowOf_of_notMem htx]
 
 /-- **The Liouville trajectory of a boundary point lies in the domain exactly at nonpositive
 times, wherever it is defined.** If `y` is a boundary point of the Liouville domain `W` and the
@@ -180,11 +183,7 @@ theorem flowOf_mem_iff_of_mem_frontier_of_mem_flowDomain (h : IsLiouvilleDomain 
     (hZ : RoughForm.interior Z ω.val = α.val) {y : M} (hy : y ∈ frontier W) {t : ℝ}
     (hty : (t, y) ∈ flowDomain Z) : flowOf Z t y ∈ W ↔ t ≤ 0 := by
   refine ⟨fun ht ↦ not_lt.1 fun ht' ↦ h.flowOf_notMem hZ hy.2 ht' hty ht, fun ht ↦ ?_⟩
-  rcases ht.lt_or_eq with ht | rfl
-  · exact interior_subset
-      (h.flowOf_mem_interior_of_mem_flowDomain hZ (h.isClosed.frontier_subset hy) ht hty)
-  · rw [flowOf_zero Z]
-    exact h.isClosed.frontier_subset hy
+  simpa only [neg_neg] using h.flowOf_neg_mem hZ (h.isClosed.frontier_subset hy) (neg_nonneg.2 ht)
 
 /-- **The Liouville trajectory of a boundary point lies in the interior of the domain exactly at
 negative times, wherever it is defined.** If `y` is a boundary point of the Liouville domain `W`
@@ -215,7 +214,7 @@ domain `W` is complete. Then for every time `t` the preimage of `W` under the
 time-`t` Liouville flow `ψ_t`, which is the image `ψ_{-t}(W)`, is again a Liouville domain for the
 same form and primitive: `ψ_{-t}(W) = {f ∘ ψ_t ≤ c}` when `W = {f ≤ c}`, and since `ψ_t` preserves
 `Z`, the field `Z` crosses the level of `f ∘ ψ_t` outwards. -/
-theorem preimage_flowOf [BoundarylessManifold I M] [CompleteSpace E]
+theorem preimage_flowOf [T2Space M] [BoundarylessManifold I M] [CompleteSpace E]
     (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (t : ℝ) :
     IsLiouvilleDomain ω α (flowOf Z t ⁻¹' W) := by
@@ -357,7 +356,7 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
   rw [add_comm, (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- On a completion, the Liouville trajectory of a boundary point lies in the Liouville domain
 exactly at nonpositive times. -/
 theorem flowOf_mem_iff_of_mem_frontier (h : IsLiouvilleCompletion ω α W)

@@ -300,12 +300,10 @@ theorem mk_smul_mem_of_isLiouvilleDomain {W : Set (CotangentBundle I M)}
     (h : IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) W)
     {z : CotangentBundle I M} (hz : z ∈ W) {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W := by
-  have hc := isCompleteVectorField_vectorBundleEulerField (I := I)
-    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (F := E →L[ℝ] ℝ)
   -- For `s > 0`, the covector `s • z` is `z` flowed backwards for the time `-log s ≥ 0`.
   have hpos : ∀ s : ℝ, 0 < s → s ≤ 1 → (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W :=
     fun s hs hs₁ ↦ by
-      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hc hz
+      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hz
         (t := -Real.log s) (neg_nonneg.2 (Real.log_nonpos hs.le hs₁))
       rwa [neg_neg, flowOf_vectorBundleEulerField, Real.exp_log hs] at this
   rcases hs₀.lt_or_eq with hs | rfl

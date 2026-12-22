@@ -554,7 +554,7 @@ theorem mem_timeDependentFlowDomain_of_isFixedPt (hT : Periodic X T) (hT0 : T �
     obtain ⟨hmem, heq⟩ := timeDependentFlowOf_add_period_of_mem hX (hT.nat_mul k).neg (hpos k).1
     rw [add_neg_cancel_right, ← sub_eq_add_neg, (hpos k).2] at heq
     rw [add_neg_cancel_right, ← sub_eq_add_neg] at hmem
-    simpa only [heq] using (timeDependentFlowOf_symm_of_mem hX hmem).1
+    simpa only [heq] using mem_timeDependentFlowDomain_symm hmem
   -- Choose `k` with `|t - s| ≤ k |T|`; then `t` lies between `s - k T` and `s + k T`.
   obtain ⟨k, hk⟩ := exists_nat_ge (|t - s| / |T|)
   have hk' : |t - s| ≤ k * |T| := (div_le_iff₀ (abs_pos.2 hT0)).1 hk

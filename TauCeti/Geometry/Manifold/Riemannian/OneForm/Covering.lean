@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Pullback
 /-!
 # Metric-dual flows on Riemannian coverings
 
-Along a Riemannian covering with boundaryless source, pulling back a one-form preserves the
-maximal metric-dual trajectory interval through each point. For a C¹ form and metric on a
+Pullback along a Riemannian covering preserves the maximal metric-dual trajectory interval
+through each point, including on manifolds with boundary. For a C¹ form and metric on a
 Hausdorff C² base, the flows agree after projection at all times, fixing initial points off
 the domain. Constant rescalings include the ascending and descending flows of a closed one-form.
 The descending comparison lets one study trajectories on a period cover using a primitive
@@ -29,7 +29,6 @@ namespace TauCeti.IsLocalRiemannianIsometry
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [BoundarylessManifold I M]
   {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {p : M → N}
@@ -42,9 +41,8 @@ theorem maximalIntegralCurveInterval_smul_metricDual_mpullback
     (α : RoughForm J N ℝ 1) (c : ℝ) (x : M) :
     maximalIntegralCurveInterval (c • (mpullback I J p α).metricDual) x =
       maximalIntegralCurveInterval (c • α.metricDual) (p x) := by
-  let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  exact hcov.maximalIntegralCurveInterval_eq_of_isLocalDiffeomorph
-    (hp.isLocalDiffeomorph (n := 1) le_rfl (by simp)) (by simp)
+  exact hcov.maximalIntegralCurveInterval_eq
+    (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
     (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) x
 
 variable [T2Space N] [IsManifold J 2 N]

@@ -144,6 +144,15 @@ theorem flowOf_timeDependentSuspensionFieldOn {X : J → (x : M) → TangentSpac
   Prod.ext (Subtype.ext ((fst_flowOf_timeDependentSuspensionFieldOn
     (mem_timeDependentFlowDomainOn_iff.mp h)).trans (by ring))) rfl
 
+/-- On an open time slab, every trajectory can return to its starting time. This domain
+statement requires no regularity or uniqueness. -/
+theorem mem_timeDependentFlowDomainOn_symm {X : J → (x : M) → TangentSpace I x}
+    {t s : J} {x : M} (h : (t, s, x) ∈ timeDependentFlowDomainOn X) :
+    (s, t, timeDependentFlowOn X t s x) ∈ timeDependentFlowDomainOn X := by
+  have hback := neg_mem_flowDomain_flowOf (mem_timeDependentFlowDomainOn_iff.mp h)
+  rw [flowOf_timeDependentSuspensionFieldOn h, neg_sub] at hback
+  exact mem_timeDependentFlowDomainOn_iff.mpr hback
+
 /-! ### Regularity of the suspension -/
 
 /-- The suspension on `J × M` of a jointly `C^n` time-dependent field is a `C^n` vector field. -/
@@ -366,15 +375,9 @@ at `x`, then the flow from `t` back to `s` is defined at its endpoint and return
 theorem timeDependentFlowOn_symm_of_mem (h : (t, s, x) ∈ timeDependentFlowDomainOn X) :
     (s, t, timeDependentFlowOn X t s x) ∈ timeDependentFlowDomainOn X ∧
       timeDependentFlowOn X s t (timeDependentFlowOn X t s x) = x := by
-  have hW := contMDiff_timeDependentSuspensionFieldOn hX
-  have h' := mem_timeDependentFlowDomainOn_iff.mp h
-  have hpt := flowOf_timeDependentSuspensionFieldOn h
-  have hneg : -((t : ℝ) - s) = (s : ℝ) - t := neg_sub _ _
-  have hback := neg_mem_flowDomain_flowOf h'
-  have hval := flowOf_neg_flowOf hW h'
-  rw [hpt, hneg] at hback hval
-  exact ⟨mem_timeDependentFlowDomainOn_iff.mpr hback,
-    (timeDependentFlowOn_eq_snd_flowOf).trans (congrArg Prod.snd hval)⟩
+  have hback := mem_timeDependentFlowDomainOn_symm h
+  exact ⟨hback, (timeDependentFlowOn_trans_of_mem hX h hback).2.trans
+    (timeDependentFlowOn_self X s x)⟩
 
 end
 
@@ -483,8 +486,8 @@ def timeDependentFlowOnPartialDiffeomorph (t s : J) : PartialDiffeomorph I I M M
     invFun := timeDependentFlowOn X s t
     source := {x | (t, s, x) ∈ timeDependentFlowDomainOn X}
     target := {x | (s, t, x) ∈ timeDependentFlowDomainOn X}
-    map_source' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
-    map_target' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).1
+    map_source' _ hx := mem_timeDependentFlowDomainOn_symm hx
+    map_target' _ hx := mem_timeDependentFlowDomainOn_symm hx
     left_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
     right_inv' _ hx := (timeDependentFlowOn_symm_of_mem hX₁ hx).2
     open_source := hopen t s
