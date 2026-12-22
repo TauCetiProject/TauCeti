@@ -296,8 +296,8 @@ private theorem algebraMap_eq_laurentEval_one (hR : algebraMap ℤ[T;T⁻¹] R (
 
 variable (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
 
-/-- The character of the quotient at `v = 1` attached to an additive map `s : Y → ℤ`. It sends
-`[e_y; c choose m]` to `binom(s(y) + c, m)`. -/
+/-- The character of the quotient at `v = 1` attached to an additive map `s : Y → ℤ`, when `v = 1`
+in `R`. It sends `[e_y; c choose m]` to `binom(s(y) + c, m)`. -/
 noncomputable def character (s : Y →+ ℤ) : ToralAtOne K Y R →ₐ[R] R :=
   Ideal.Quotient.liftₐ _ (Algebra.TensorProduct.lift (Algebra.ofId R R)
     ((Algebra.ofId ℤ[T;T⁻¹] R).comp (integralToralCharacter s)) fun _ _ => Commute.all _ _) <| by
@@ -351,7 +351,7 @@ private theorem eq_zero_of_forall_character (c : (κ →₀ ℕ) →₀ R)
         (by rw [Nat.choose_eq_zero_of_lt hj, Nat.cast_zero]), smul_zero]
 
 variable (K) in
-/-- **The torus at `v = 1`.** For a `ℤ`-basis `b` of `Y`, the products
+/-- **The torus at `v = 1`.** When `v = 1` in `R` and `b` is a `ℤ`-basis of `Y`, the products
 `∏_j [e_(b_j); 0 choose n_j]` form an `R`-basis of the quotient at `v = 1`. -/
 noncomputable def basis : Module.Basis (κ →₀ ℕ) R (ToralAtOne K Y R) :=
   Module.Basis.mk (v := monomial K b)
@@ -362,7 +362,8 @@ noncomputable def basis : Module.Basis (κ →₀ ℕ) R (ToralAtOne K Y R) :=
     basis K b hR n = n.prod fun j m => binomial K R (b j) 0 m := by
   rw [basis, Module.Basis.mk_apply, monomial]
 
-/-- **The characters separate the elements** of the quotient at `v = 1`. -/
+/-- **The characters separate the elements** of `ToralAtOne K Y R` when `v = 1` in `R` and `Y` is
+free. -/
 theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
     (h : ∀ s : Y →+ ℤ, character hR s x = character hR s y) : x = y := by
   let b := Module.Free.chooseBasis ℤ Y
@@ -384,8 +385,9 @@ private theorem binomial_add_of_free [Module.Free ℤ Y] (y z : Y) (c d : ℤ) (
     simp
 
 include hR in
-/-- The Vandermonde identity: the binomials at `y + z` are the sums of products of those at `y` and
-at `z`. For `c = d = 0` and `m = 1` it says that `y ↦ [e_y; 0 choose 1]` is additive. -/
+/-- The Vandermonde identity, when `v = 1` in `R`: the binomials at `y + z` are the sums of products
+of those at `y` and at `z`. For `c = d = 0` and `m = 1` it says that `y ↦ [e_y; 0 choose 1]` is
+additive. -/
 theorem binomial_add (y z : Y) (c d : ℤ) (m : ℕ) :
     binomial K R (y + z) (c + d) m =
       ∑ p ∈ antidiagonal m, binomial K R y c p.1 * binomial K R z d p.2 := by

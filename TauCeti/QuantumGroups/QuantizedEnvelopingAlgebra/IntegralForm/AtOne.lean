@@ -45,8 +45,8 @@ private theorem algebraMap_T_eq_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) 
     (laurentEval_unique (1 : Rˣ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom hR) (T n)
   exact h.trans (by simp)
 
-/-- If `K_y` commutes with `x ∈ U_A` up to a power of `v`, then it commutes with `1 ⊗ x` in
-`U_R`. -/
+/-- When `v = 1` in `R`, if `K_y` commutes with `x ∈ U_A` up to a power of `v`, then it commutes
+with `1 ⊗ x` in `U_R`. -/
 private theorem commute_specializedK_of_mul_eq (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {y : Y}
     {x : integralForm D 𝕂} {n : ℤ} (h : k D v y * x.val = v ^ n • (x.val * k D v y)) :
     Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) := by
