@@ -37,15 +37,16 @@ def restrictTop :
   (restrictAlgHom I (X := V)
     (U := (Opens.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).obj V) (V := ⊤)
     fun v _ ↦ v.property).comp
-    { precomp I V Subtype.val contMDiff_subtypeVal (op V) with
-      commutes' := precomp_algebraMap I V _ contMDiff_subtypeVal (op V) }
+    (precompAlgHom I V Subtype.val contMDiff_subtypeVal (op V))
 
 /-- Pointwise, `restrictTop I X V g` is `g`. -/
 @[simp]
 theorem restrictTop_apply (g : (holomorphicStructureSheaf I X).presheaf.obj (op V))
     (x : ↥(⊤ : Opens V)) :
     toFun I V (op ⊤) (restrictTop I X V g) x = toFun I X (op V) g x.val :=
-  (restrictAlgHom_apply _ _ x).trans (precomp_apply I V _ contMDiff_subtypeVal (op V) g _)
+  (restrictAlgHom_apply _ _ x).trans <|
+    (congrArg (toFun I V _ · _) (precompAlgHom_apply I V _ contMDiff_subtypeVal (op V) g)).trans
+      (precomp_apply I V _ contMDiff_subtypeVal (op V) g _)
 
 /-- Restricting a global section to `V` and viewing it on the manifold `V` is precomposition with
 the inclusion of `V`. -/
@@ -63,10 +64,12 @@ theorem stalkPrecomp_subtypeVal_germ (v : V)
     stalkPrecomp I V Subtype.val contMDiff_subtypeVal v
       ((holomorphicStructureSheaf I X).presheaf.germ V v.val v.property g) =
       (holomorphicStructureSheaf I V).presheaf.germ ⊤ v trivial (restrictTop I X V g) :=
-  (stalkPrecomp_germ I V Subtype.val contMDiff_subtypeVal v V v.property g).trans
-    (germ_restrictAlgHom (X := V) (V := ⊤)
-      (U := (Opens.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).obj V)
-      (fun w _ ↦ w.property) v trivial
-      (precomp I V Subtype.val contMDiff_subtypeVal (op V) g)).symm
+  (stalkPrecomp_germ I V Subtype.val contMDiff_subtypeVal v V v.property g).trans <|
+    (congrArg ((holomorphicStructureSheaf I V).presheaf.germ _ v _)
+      (precompAlgHom_apply I V _ contMDiff_subtypeVal (op V) g).symm).trans
+      (germ_restrictAlgHom (X := V) (V := ⊤)
+        (U := (Opens.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).obj V)
+        (fun w _ ↦ w.property) v trivial
+        (precompAlgHom I V Subtype.val contMDiff_subtypeVal (op V) g)).symm
 
 end TauCeti.holomorphicStructureSheaf

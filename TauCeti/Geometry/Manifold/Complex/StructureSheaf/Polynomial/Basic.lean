@@ -151,12 +151,12 @@ theorem precompTop_toAffineSpace_polynomialToHolomorphic (p : MvPolynomial (Fin 
       MvPolynomial.aeval (R := ℂ) g p := by
   -- Pulling back is a `ℂ`-algebra map, so it commutes with `aeval`; it sends the coordinate
   -- functions to the `g i`.
-  let φ : _ →ₐ[ℂ] (holomorphicStructureSheaf 𝓜 X).presheaf.obj (op ⊤) :=
-    { precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g) with
-      commutes' := precompTop_algebraMap 𝓜 X _ _ }
-  refine (MvPolynomial.comp_aeval_apply _ φ p).trans
-    (congrArg (MvPolynomial.aeval · p) (funext fun i ↦ ext fun x ↦ ?_))
-  exact (precompTop_apply 𝓜 X _ _ _ x).trans (holomorphicCoordinate_apply i _)
+  let φ := precompTopAlgHom 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g)
+  refine ((precompTopAlgHom_apply 𝓜 X _ _ _).symm.trans
+    (MvPolynomial.comp_aeval_apply _ φ p)).trans
+      (congrArg (MvPolynomial.aeval · p) (funext fun i ↦ ext fun x ↦ ?_))
+  exact (congrArg (toFun 𝓜 X _ · x) (precompTopAlgHom_apply 𝓜 X _ _ _)).trans
+    ((precompTop_apply 𝓜 X _ _ _ x).trans (holomorphicCoordinate_apply i _))
 
 end TauCeti.holomorphicStructureSheaf
 

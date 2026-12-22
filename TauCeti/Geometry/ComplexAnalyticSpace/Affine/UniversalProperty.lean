@@ -302,7 +302,7 @@ theorem toComplexAnalyticSpaceHomEquiv_symm_hom_comp_toSpecQuotient {A : Complex
 /-- **The affine analytic model is the analytification of `Spec (ℂ[X] ⧸ I)`.** It represents the
 functor sending a complex analytic space `A` to the morphisms from `A` to `Spec (ℂ[X] ⧸ I)` in
 locally ringed spaces over `Spec ℂ`. The universal element is the comparison
-(`Ideal.toComplexAnalyticSpaceRepresentableBy_homEquiv`). -/
+(`Ideal.toComplexAnalyticSpaceRepresentableBy_homEquiv_id`). -/
 def toComplexAnalyticSpaceRepresentableBy :
     (IsComplexAnalyticSpace.{u}.ι.op ⋙ yoneda.obj (Over.mk (Spec.locallyRingedSpaceMap
       (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)))).RepresentableBy
@@ -317,6 +317,13 @@ theorem toComplexAnalyticSpaceRepresentableBy_homEquiv (A : ComplexAnalyticSpace
     (toComplexAnalyticSpaceRepresentableBy I).homEquiv (X := A) =
       toComplexAnalyticSpaceHomEquiv I A :=
   (rfl)
+
+/-- The universal element of the representation by the affine analytic model is the comparison with
+`Spec (ℂ[X] ⧸ I)`. -/
+theorem toComplexAnalyticSpaceRepresentableBy_homEquiv_id :
+    (toComplexAnalyticSpaceRepresentableBy I).homEquiv (𝟙 (toComplexAnalyticSpace.{u} I)) =
+      toSpecQuotient I :=
+  (toComplexAnalyticSpaceHomEquiv_apply I (𝟙 _)).trans (Category.id_comp _)
 
 /-- `Spec (ℂ[X] ⧸ I)` lies in the domain of definition of the partial right adjoint of the inclusion
 of complex analytic spaces into locally ringed spaces over `Spec ℂ`, that is, of analytification. -/

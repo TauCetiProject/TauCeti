@@ -17,6 +17,9 @@ morphism from a locally ringed space to an affine spectrum, using Mathlib's
 computes the map on points as comap of `toΓSpecFun` along the same ring map.
 `AlgebraicGeometry.LocallyRingedSpace.stalkMap_toStalk_apply` computes the stalk maps of a morphism
 to an affine spectrum on the images of ring elements.
+Morphisms to `Spec R` are determined by how they pull back the elements of `R`
+(`AlgebraicGeometry.LocallyRingedSpace.hom_ext_of_toSpecΓ_comp_Γ_map_eq`), the version for locally
+ringed spaces of `AlgebraicGeometry.ext_to_Spec`.
 -/
 
 public section
