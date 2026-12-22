@@ -296,18 +296,10 @@ theorem bigEtaleEqLocus_piXPullback_map (a b : ToType (((piXPullback X A).obj F)
   have hcomp {V : Over X} (g : V ⟶ Z) (c : ToType (P.obj.obj (op Y))) :
       P.obj.map g.op (P.obj.map h.op c) = P.obj.map (g ≫ h).op c := by
     rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
-  refine SetLike.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨V, g, hg, -, v, rfl⟩ := mem_bigEtaleEqLocus_iff.1 hz
-    rw [hcomp, hcomp, piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus] at hg
-    exact hg ⟨v, rfl⟩
-  · -- The inclusion of the preimage `W` of the agreement locus is étale, and `a` and `b` agree
-    -- along its composite with `h`.
-    let W := h.left ⁻¹ᵁ P.bigEtaleEqLocus a b
-    let g : Over.mk (W.ι ≫ Z.hom) ⟶ Z := Over.homMk W.ι
-    refine mem_bigEtaleEqLocus_iff.2 ⟨_, g, ?_, inferInstanceAs (Etale W.ι), ⟨z, hz⟩, rfl⟩
-    rw [hcomp, hcomp, piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus]
-    rintro _ ⟨w, rfl⟩
-    exact w.property
+  refine bigEtaleEqLocus_eq_of_forall _ _ fun V g ↦ ?_
+  rw [hcomp, hcomp, piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus, Over.comp_left,
+    Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Set.image_subset_iff,
+    Scheme.Hom.coe_preimage]
 
 /-- Two sections of `π_X⁻¹ F` are equal if and only if their agreement locus is everything. -/
 @[simp]
