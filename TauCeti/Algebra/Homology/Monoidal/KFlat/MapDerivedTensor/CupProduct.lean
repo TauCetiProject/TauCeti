@@ -16,8 +16,9 @@ Let `F : C ⥤ D` be an exact monoidal functor between abelian monoidal categori
 tensor products, which also preserves the coproducts that form total tensor complexes (for example
 a left adjoint), such as the inverse image of sheaves of `Λ`-modules, for a fixed ring `Λ`, along a
 morphism of sites. A class `x ∈ Hⁱ(M) = Hom(𝟙, M⟦i⟧)` has an image `F^* x ∈ Hⁱ(F M)`, given by
-`CategoryTheory.Functor.mapShiftedHomUnit`. This file proves that `F^*` commutes with cup products: the canonical comparison `F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` sends
-`F^* x ∪ F^* y` to `F^* (x ∪ y)`. The comparison need not be an isomorphism.
+`CategoryTheory.Functor.mapShiftedHomUnit`. This file proves that `F^*` commutes with cup products:
+the canonical comparison `F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` sends `F^* x ∪ F^* y` to `F^* (x ∪ y)`. The
+comparison need not be an isomorphism.
 
 The proof uses that the comparison commutes with shifts in the first variable
 (`CategoryTheory.Functor.mapDerivedTensorComparison_shiftLeft`).

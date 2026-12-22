@@ -388,7 +388,8 @@ theorem derivedTensorShiftRightIso_hom_app_comp_leftUnitor (Y : DerivedCategory 
     ((derivedTensorShiftRightIso C n).hom.app ((singleFunctor C 0).obj (𝟙_ C))).app Y ≫
         ((derivedTensorLeftUnitor C).hom.app Y)⟦n⟧' =
       (derivedTensorLeftUnitor C).hom.app (Y⟦n⟧) :=
-  app_comp_shift_map_app_of_Q (derivedTensorLeftUnitor C).hom ((derivedTensorShiftRightIso C n).hom.app _)
+  app_comp_shift_map_app_of_Q (derivedTensorLeftUnitor C).hom
+    ((derivedTensorShiftRightIso C n).hom.app _)
     (fun L ↦ 𝟙_ (CochainComplex C ℤ) ⊗ L)
     (fun L ↦ ((derivedTensorCounit C).app (𝟙_ (CochainComplex C ℤ))).app L) (fun L ↦ (λ_ L).hom)
     (fun L ↦ (CochainComplex.mapBifunctorShift₂Iso (𝟙_ (CochainComplex C ℤ)) L
