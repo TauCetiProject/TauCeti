@@ -116,6 +116,16 @@ theorem pairing_rationalFrameCoords (X : Matrix ι p E) (Y : Matrix ι q E) :
   · simpa only [Matrix.mul_one] using (conjTranspose_inv_mul_mul_mul_inv_mul
       V.star_mul_gram_mul_snd _ _).trans (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
 
+/-- The frame coordinates of a rational matrix `X` with `X* J X = 0` are isotropic at both kinds of
+places: `X_∞* diag(s) X_∞ = 0` and `X_f* X_f = 0`. -/
+theorem pairing_rationalFrameCoords_eq_zero {X : Matrix ι p E} (hX : Xᴴ * V.gram * X = 0) :
+    (V.rationalFrameCoords X).1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        (V.rationalFrameCoords X).1 = 0 ∧
+      (V.rationalFrameCoords X).2ᴴ * (V.rationalFrameCoords X).2 = 0 := by
+  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (V.pairing_rationalFrameCoords X X)
+  rw [Equiv.apply_symm_apply, GlobalNumberFields.prodEquiv_map_algebraMap, hX] at hG
+  simpa only [Prod.mk.injEq, Matrix.map_zero _ (map_zero _)] using hG
+
 /-- The half trace in frame coordinates is the trace character labelled by the negative
 `j`-multiple of the rational Gram matrix. -/
 theorem centralFramePhase_rationalFrameCoords [Fintype p] (j : E) (X : Matrix ι p E)
