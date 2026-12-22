@@ -150,20 +150,20 @@ theorem matrixPairing_evaluation_comp_coevaluation_eq {B' C' : Matrix ι ι R} {
 /-! ### Rank two -/
 
 /-- For a unit `q`, the matrix `!![0, q; 1, 0]` has inverse `!![0, 1; q⁻¹, 0]`. -/
-theorem fin_two_mul_inv_eq_one (q : Rˣ) :
+theorem _root_.Matrix.fin_two_mul_inv_eq_one (q : Rˣ) :
     !![0, (q : R); 1, 0] * !![0, 1; ((q⁻¹ : Rˣ) : R), 0] = 1 := by
   simp [Matrix.one_fin_two]
 
 /-- For a unit `A`, the matrix `!![0, A; -A⁻¹, 0]` has inverse `!![0, -A; A⁻¹, 0]`. -/
-theorem fin_two_mul_neg_eq_one (A : Rˣ) :
+theorem _root_.Matrix.fin_two_mul_neg_eq_one (A : Rˣ) :
     !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0] * !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0] = 1 := by
   simp [Matrix.one_fin_two]
 
 /-- For a unit `q`, a free module of rank two has a self-duality whose closed circle is
 `q + q⁻¹`. -/
 theorem matrixPairing_circle_eq_add_inv (b : Module.Basis (Fin 2) R M) (q : Rˣ) :
-    (matrixPairing b (fin_two_mul_inv_eq_one q)).coevaluation' ≫
-        (matrixPairing b (fin_two_mul_inv_eq_one q)).evaluation' =
+    (matrixPairing b (Matrix.fin_two_mul_inv_eq_one q)).coevaluation' ≫
+        (matrixPairing b (Matrix.fin_two_mul_inv_eq_one q)).evaluation' =
       ((q : R) + ((q⁻¹ : Rˣ) : R)) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
   rw [matrixPairing_circle]
   simp [Fin.sum_univ_two]
@@ -171,8 +171,8 @@ theorem matrixPairing_circle_eq_add_inv (b : Module.Basis (Fin 2) R M) (q : Rˣ)
 /-- For a unit `A`, a free module of rank two has a self-duality whose closed circle is
 `-A² - A⁻²`. -/
 theorem matrixPairing_circle_eq_neg_sq_sub_sq (b : Module.Basis (Fin 2) R M) (A : Rˣ) :
-    (matrixPairing b (fin_two_mul_neg_eq_one A)).coevaluation' ≫
-        (matrixPairing b (fin_two_mul_neg_eq_one A)).evaluation' =
+    (matrixPairing b (Matrix.fin_two_mul_neg_eq_one A)).coevaluation' ≫
+        (matrixPairing b (Matrix.fin_two_mul_neg_eq_one A)).evaluation' =
       (-(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
   rw [matrixPairing_circle]
   congr 1
@@ -184,10 +184,10 @@ theorem matrixPairing_circle_eq_neg_sq_sub_sq (b : Module.Basis (Fin 2) R M) (A 
 the coevaluation. -/
 theorem matrixPairing_fin_two_evaluation_comp_coevaluation_eq (b : Module.Basis (Fin 2) R M)
     (A : Rˣ) :
-    (matrixPairing b (fin_two_mul_inv_eq_one (-A ^ 2))).evaluation' ≫
-        (matrixPairing b (fin_two_mul_inv_eq_one (-A ^ 2))).coevaluation' =
-      (matrixPairing b (fin_two_mul_neg_eq_one A)).evaluation' ≫
-        (matrixPairing b (fin_two_mul_neg_eq_one A)).coevaluation' := by
+    (matrixPairing b (Matrix.fin_two_mul_inv_eq_one (-A ^ 2))).evaluation' ≫
+        (matrixPairing b (Matrix.fin_two_mul_inv_eq_one (-A ^ 2))).coevaluation' =
+      (matrixPairing b (Matrix.fin_two_mul_neg_eq_one A)).evaluation' ≫
+        (matrixPairing b (Matrix.fin_two_mul_neg_eq_one A)).coevaluation' := by
   have hA : (A : R) * ((A⁻¹ : Rˣ) : R) = 1 := A.mul_inv
   refine matrixPairing_evaluation_comp_coevaluation_eq b (c := -(A : R))
     (c' := -((A⁻¹ : Rˣ) : R)) _ _ (by linear_combination hA) ?_ ?_
