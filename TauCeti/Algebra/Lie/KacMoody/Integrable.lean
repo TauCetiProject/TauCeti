@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
 import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!
@@ -28,6 +29,11 @@ weight to be a nonnegative integer.
 This adapts the finite-type argument of `TauCeti.Algebra.Lie.HighestWeight.Integrability` and
 `TauCeti.Algebra.Lie.HighestWeight.Integrable` to the full Cartan realization. It uses local
 nilpotence of the Chevalley adjoint actions rather than nilpotence on a finite-dimensional algebra.
+
+Over a field of characteristic zero, every weight of a module on which `eᵢ` and `fᵢ` act locally
+nilpotently takes an integral value on the simple coroot `hᵢ`
+(`TauCeti.KacMoody.exists_int_apply_coroot_of_weightSpace_ne_bot`). This needs only the two
+local-nilpotence conditions of integrability, not the weight decomposition.
 
 ## References
 
@@ -156,6 +162,19 @@ theorem exists_nat_of_pow_negativeGenerator_eq_zero {μ : K}
     exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
 end HighestWeight
+
+/-- **Weights of a locally nilpotent module are integral on the coroots.** If `eᵢ` and `fᵢ` act
+locally nilpotently on `M`, as on an integrable module, then every weight `μ` of `M` takes an
+integral value on the simple coroot `hᵢ`. -/
+theorem exists_int_apply_coroot_of_weightSpace_ne_bot [CharZero K] {i : I} (hdiag : A i i = 2)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ b) m = 0)
+    {μ : Module.Dual K H} (hμ : weightSpace R M μ ≠ ⊥) : ∃ z : ℤ, μ (R.coroot i) = z :=
+  -- `μ(hᵢ)` is an eigenvalue of `hᵢ`, the neutral element of a zero-inclusive `sl₂` triple whose
+  -- other two elements act locally nilpotently.
+  (isSl2TripleOrZero_generators hdiag).exists_int_of_hasEigenvalue_of_locallyNilpotent he hf
+    (Module.End.hasEigenvalue_iff.2
+      (ne_bot_of_le_ne_bot hμ ((weightSpace_def R M μ).le.trans (iInf_le _ _))))
 
 section LocalNilpotence
 

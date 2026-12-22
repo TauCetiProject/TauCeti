@@ -535,6 +535,14 @@ theorem isSl2Triple_generators {i : I} (hdiag : A i i = 2)
       (negativeGenerator R i) :=
   (satisfiesRelations_generators R).isSerreSystem.isSl2Triple hdiag hi
 
+/-- The simple coroot and its Chevalley generators form a zero-inclusive `sl₂` triple when the
+corresponding diagonal entry is two. Unlike `TauCeti.KacMoody.isSl2Triple_generators`, this does
+not need the coroot to be nonzero in the presented algebra. -/
+theorem isSl2TripleOrZero_generators {i : I} (hdiag : A i i = 2) :
+    IsSl2TripleOrZero (cartanElement R (R.coroot i)) (positiveGenerator R i)
+      (negativeGenerator R i) :=
+  (satisfiesRelations_generators R).isSerreSystem.isSl2TripleOrZero hdiag
+
 variable [DecidableEq I] (R)
 
 /-- The homomorphism from Serre's presentation `Matrix.ToLieAlgebra K A` to the Kac–Moody algebra
