@@ -50,20 +50,7 @@ variable {k F M : Type*} [Field k] [Field F] [Algebra k F] [Field M] [Algebra k 
 `F` along a character of `M / k` is a field. -/
 theorem AlgEquiv.isField_quadraticTwist_of_isIntegrallyClosedIn [Algebra.IsSeparable k M]
     (hex : IsIntegrallyClosedIn k F) : IsField (w.quadraticTwist hw δ) := by
-  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex M
-  exact w.isField_quadraticTwist hw δ
-    (Algebra.TensorProduct.isField_of_isAlgebraic k F M (.inr inferInstance))
-
-/-- The twist consists of the invariants of a finite group, so the extension of constants is
-integral over it. -/
-private theorem isIntegral_quadraticTwist [FiniteDimensional k M] :
-    Algebra.IsIntegral (w.quadraticTwist hw δ) (F ⊗[k] M) := by
-  have : Finite (w.quadraticTwistAction hw δ).range :=
-    Set.finite_range (w.quadraticTwistAction hw δ)
-  have : Algebra.IsInvariant (w.quadraticTwist hw δ) (F ⊗[k] M)
-      (w.quadraticTwistAction hw δ).range := ⟨fun z hz ↦
-    ⟨⟨z, (w.mem_quadraticTwist_iff hw δ).2 fun g ↦ hz ⟨_, g, rfl⟩⟩, rfl⟩⟩
-  exact Algebra.IsInvariant.isIntegral _ _ (w.quadraticTwistAction hw δ).range
+  exact w.isField_quadraticTwist hw δ (isField_tensorProduct_of_isIntegrallyClosedIn hex M)
 
 variable {E : Type*} [Field E] [Algebra k E] (e : E ≃ₐ[k] w.quadraticTwist hw δ)
 
@@ -82,7 +69,7 @@ theorem TauCeti.IsFunctionField.of_algEquiv_quadraticTwist [FiniteDimensional k 
   have hi (x : E) :
       algebraMap E (F ⊗[k] M ⧸ I) x = Ideal.Quotient.mk I (e x : F ⊗[k] M) := by
     simp [i, RingHom.algebraMap_toAlgebra]
-  have := isIntegral_quadraticTwist (M := M) w hw δ
+  have := w.isIntegral_quadraticTwist hw δ
   have : Algebra.IsIntegral E (F ⊗[k] M ⧸ I) := ⟨fun q ↦ by
     obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective q
     refine (Algebra.IsIntegral.isIntegral (R := w.quadraticTwist hw δ) z).map_of_comp_eq
@@ -93,50 +80,38 @@ theorem TauCeti.IsFunctionField.of_algEquiv_quadraticTwist [FiniteDimensional k 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra
   Algebra.TensorProduct.right_isScalarTower
 
-/-- The twisted action is semilinear over the constants. -/
-private theorem quadraticTwistAction_algebraMap (g : M ≃ₐ[k] M) (c : M) :
-    w.quadraticTwistAction hw δ g (algebraMap M (F ⊗[k] M) c) = algebraMap M (F ⊗[k] M) (g c) := by
-  simp [RingHom.algebraMap_toAlgebra]
-
-/-- When `F ⊗[k] M` is a field, the twist is the fixed field of the twisted action. -/
-private theorem toSubalgebra_fixedField_quadraticTwistAction (h : IsField (F ⊗[k] M)) :
+/-- A model of the twist is isomorphic to the fixed field of the twisted action. -/
+private noncomputable def equivFixedField (h : IsField (F ⊗[k] M)) :
     letI := h.toField
-    (fixedField (w.quadraticTwistAction hw δ).range).toSubalgebra = w.quadraticTwist hw δ := by
-  let _ := h.toField
-  ext z
-  simp [mem_fixedField_iff, AlgEquiv.mem_quadraticTwist_iff]
+    E ≃ₐ[k] fixedField (w.quadraticTwistAction hw δ).range :=
+  letI := h.toField
+  e.trans (Subalgebra.equivOfEq _ _ (w.toSubalgebra_fixedField_quadraticTwistAction hw δ h).symm)
 
 include e in
 /-- **A quadratic twist has the same exact constant field.** -/
 theorem IsIntegrallyClosedIn.of_algEquiv_quadraticTwist [IsGalois k M]
     (hex : IsIntegrallyClosedIn k F) :
     IsIntegrallyClosedIn k E := by
-  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex M
-  have h : IsField (F ⊗[k] M) :=
-    Algebra.TensorProduct.isField_of_isAlgebraic k F M (.inr inferInstance)
+  have h := isField_tensorProduct_of_isIntegrallyClosedIn hex M
   let _ : Field (F ⊗[k] M) := h.toField
   have hexM : IsIntegrallyClosedIn M (F ⊗[k] M) := hex.of_constantCompositum_eq_top
     (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k))
-  exact (e.trans (Subalgebra.equivOfEq _ _
-    (toSubalgebra_fixedField_quadraticTwistAction w hw δ h).symm)).symm.isIntegrallyClosedIn.mp
-      (GaloisDescent.isIntegrallyClosedIn_fixedField (quadraticTwistAction_algebraMap w hw δ) hexM)
+  exact (equivFixedField w hw δ e h).symm.isIntegrallyClosedIn.mp
+    (GaloisDescent.isIntegrallyClosedIn_fixedField (w.quadraticTwistAction_algebraMap hw δ) hexM)
 
 include e in
 /-- **Quadratic twists preserve the genus.** -/
 theorem TauCeti.genus_eq_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimensional k M]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) : genus k E = genus k F := by
-  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex M
-  have h : IsField (F ⊗[k] M) :=
-    Algebra.TensorProduct.isField_of_isAlgebraic k F M (.inr inferInstance)
+  have h := isField_tensorProduct_of_isIntegrallyClosedIn hex M
   let _ : Field (F ⊗[k] M) := h.toField
-  let e' : E ≃ₐ[k] fixedField (w.quadraticTwistAction hw δ).range :=
-    e.trans (Subalgebra.equivOfEq _ _ (toSubalgebra_fixedField_quadraticTwistAction w hw δ h).symm)
+  let e' := equivFixedField w hw δ e h
   -- Both function fields have the genus of the common constant field extension `F ⊗[k] M`.
   have hE : genus k E = genus k (fixedField (w.quadraticTwistAction hw δ).range) :=
     genus_eq_of_ringEquiv (RingEquiv.refl k) e'.symm.toRingEquiv (by simp)
   rw [hE, ← genus_eq_genus_of_constantCompositum_eq_top (k' := M) (F' := F ⊗[k] M)
       (.of_algEquiv_quadraticTwist w hw δ (e'.symm.trans e) hF)
       (.of_algEquiv_quadraticTwist w hw δ (e'.symm.trans e) hex)
-      (GaloisDescent.constantCompositum_fixedField_eq_top (quadraticTwistAction_algebraMap w hw δ)),
+      (GaloisDescent.constantCompositum_fixedField_eq_top (w.quadraticTwistAction_algebraMap hw δ)),
     genus_eq_genus_of_constantCompositum_eq_top hF hex
       (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k))]

@@ -10,6 +10,7 @@ import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.RingTheory.Etale.Torsor.Basic
 import TauCeti.RingTheory.Invariant.ModuleDescent
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Quadratic twists of an algebra with an involution
@@ -21,10 +22,10 @@ equivariant after twisting.
 
 The *quadratic twist* of `A` by `w` along `δ` is the `F`-algebra of invariants of the twisted
 action. When `M / F` is a finite Galois extension of fields, Galois descent shows that it is a
-form of `A`: extending its scalars to `M` gives `A ⊗[F] M`, and this identification carries the
-coefficient action to the twisted action. For the coordinate ring of an affine variety `X` with an
-involution `w`, it is the coordinate ring of the twist of `X` by the cocycle `g ↦ w ^ e`, where
-`δ g = (-1) ^ e`.
+form of `A`: extending its scalars to `M` gives the `M`-algebra `A ⊗[F] M`, and this
+identification carries the coefficient action to the twisted action. For the coordinate ring of an
+affine variety `X` with an involution `w`, it is the coordinate ring of the twist of `X` by the
+cocycle `g ↦ w ^ e`, where `δ g = (-1) ^ e`.
 
 ## Main definitions
 
@@ -35,14 +36,19 @@ involution `w`, it is the coordinate ring of the twist of `X` by the cocycle `g 
 * `AlgEquiv.quadraticTwistInvolution`: the involution of the twist induced by `w`.
 * `AlgEquiv.quadraticTwistMap`: an algebra map intertwining two involutions induces a map of
   twists.
-* `AlgEquiv.quadraticTwistBaseChangeEquiv`: the twist becomes isomorphic to `A` over `M`.
+* `AlgEquiv.quadraticTwistBaseChangeEquiv`: the twist becomes isomorphic to `A` over `M`, as an
+  `M`-algebra.
 
 ## Main results
 
-* `AlgEquiv.quadraticTwistBaseChangeEquiv_congr`: the coefficient action on the scalar extension
-  of the twist is the twisted action on `A ⊗[F] M`.
+* `AlgEquiv.quadraticTwistBaseChangeEquiv_tensorProductCongr`: the coefficient action on the scalar
+  extension of the twist is the twisted action on `A ⊗[F] M`.
 * `AlgEquiv.quadraticTwist_one`: the twist along the trivial character is `A`.
 * `AlgEquiv.isField_quadraticTwist`: the twist is a field if `A ⊗[F] M` is.
+* `AlgEquiv.toSubalgebra_fixedField_quadraticTwistAction`: the twist is then the fixed field of the
+  twisted action.
+* `AlgEquiv.isIntegral_quadraticTwist`: `A ⊗[F] M` is integral over the twist if `M / F` has
+  finitely many automorphisms.
 -/
 
 public section
@@ -83,6 +89,14 @@ theorem quadraticTwistAction_apply (g : M ≃ₐ[F] M) :
 theorem quadraticTwistAction_tmul (g : M ≃ₐ[F] M) (x : A) (c : M) :
     w.quadraticTwistAction hw δ g (x ⊗ₜ[F] c) = (if δ g = 1 then x else w x) ⊗ₜ[F] g c := by
   by_cases h : δ g = 1 <;> simp [quadraticTwistAction_apply, h, congr_apply]
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- The twisted action is semilinear over the coefficients `M`. -/
+@[simp]
+theorem quadraticTwistAction_algebraMap {M : Type*} [CommSemiring M] [Algebra F M]
+    (δ : (M ≃ₐ[F] M) →* ℤˣ) (g : M ≃ₐ[F] M) (c : M) :
+    w.quadraticTwistAction hw δ g (algebraMap M (A ⊗[F] M) c) = algebraMap M (A ⊗[F] M) (g c) := by
+  simp [right_algebraMap_apply]
 
 /-- The original involution commutes with the twisted action after scalar extension. -/
 theorem commute_quadraticTwistAction (g : M ≃ₐ[F] M) :
@@ -255,45 +269,58 @@ end Twist
 
 end Action
 
+/-- The quadratic twist consists of the invariants of the twisted action, so `A ⊗[F] M` is integral
+over it when `M / F` has finitely many automorphisms. -/
+theorem isIntegral_quadraticTwist {F A M : Type*} [CommRing F] [CommRing A] [Algebra F A]
+    [CommRing M] [Algebra F M] [Finite (M ≃ₐ[F] M)] (w : A ≃ₐ[F] A) (hw : w * w = 1)
+    (δ : (M ≃ₐ[F] M) →* ℤˣ) : Algebra.IsIntegral (w.quadraticTwist hw δ) (A ⊗[F] M) := by
+  have : Finite (w.quadraticTwistAction hw δ).range :=
+    Set.finite_range (w.quadraticTwistAction hw δ)
+  have : Algebra.IsInvariant (w.quadraticTwist hw δ) (A ⊗[F] M)
+      (w.quadraticTwistAction hw δ).range := ⟨fun z hz ↦
+    ⟨⟨z, (w.mem_quadraticTwist_iff hw δ).2 fun g ↦ hz ⟨_, g, rfl⟩⟩, rfl⟩⟩
+  exact Algebra.IsInvariant.isIntegral _ _ (w.quadraticTwistAction hw δ).range
+
+/-- When `A ⊗[F] M` is a field, the quadratic twist is the fixed field of the twisted action. -/
+theorem toSubalgebra_fixedField_quadraticTwistAction {F A M : Type*} [Field F] [Ring A]
+    [Algebra F A] [Ring M] [Algebra F M] (w : A ≃ₐ[F] A) (hw : w * w = 1)
+    (δ : (M ≃ₐ[F] M) →* ℤˣ) (h : IsField (A ⊗[F] M)) :
+    letI := h.toField
+    (IntermediateField.fixedField (w.quadraticTwistAction hw δ).range).toSubalgebra =
+      w.quadraticTwist hw δ := by
+  let _ := h.toField
+  ext z
+  simp [IntermediateField.mem_fixedField_iff, mem_quadraticTwist_iff]
+
 section Descent
 
 variable {F A M : Type*} [Field F] [Ring A] [Algebra F A] [Field M] [Algebra F M] [IsGalois F M]
   (w : A ≃ₐ[F] A) (hw : w * w = 1) (δ : (M ≃ₐ[F] M) →* ℤˣ)
 
 omit [IsGalois F M] in
-/-- The constants commute with `A ⊗[F] M`. -/
-private theorem commute_one_tmul (z : A ⊗[F] M) (c : M) : Commute z ((1 : A) ⊗ₜ[F] c) := by
-  induction z with
-  | add x y hx hy => exact hx.add_left hy
-  | tmul x b => simp [Commute, SemiconjBy, mul_comm]
-
-omit [IsGalois F M] in
 /-- Multiplication of the twist by the constants. -/
 private noncomputable def quadraticTwistLift : w.quadraticTwist hw δ ⊗[F] M →ₐ[F] A ⊗[F] M :=
   Algebra.TensorProduct.lift (w.quadraticTwist hw δ).val includeRight fun x c ↦ by
-    simpa using commute_one_tmul (x : A ⊗[F] M) c
+    simpa using commute_one_tmul_algebraMap (S := M) (x : A ⊗[F] M) c
 
 omit [IsGalois F M] in
 private theorem quadraticTwistLift_tmul (x : w.quadraticTwist hw δ) (c : M) :
     w.quadraticTwistLift hw δ (x ⊗ₜ[F] c) = (x : A ⊗[F] M) * ((1 : A) ⊗ₜ[F] c) := by
   simp [quadraticTwistLift]
 
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+  Algebra.TensorProduct.right_isScalarTower
+
 /-- Galois descent for the twisted action: `A ⊗[F] M` is freely generated over `M` by the twist. -/
 private theorem bijective_quadraticTwistLift [FiniteDimensional F M] :
     Function.Bijective (w.quadraticTwistLift hw δ) := by
-  -- Regard `A ⊗[F] M` as an `M`-module through its second factor, with the twisted action.
-  let _ : Module M (A ⊗[F] M) := (TensorProduct.comm F A M).toAddEquiv.module M
+  -- `A ⊗[F] M` is an `M`-module through its second factor; give it the twisted action.
   have hsmulM (c : M) (z : A ⊗[F] M) : c • z = z * ((1 : A) ⊗ₜ[F] c) := by
-    induction z with
-    | add x y hx hy => rw [smul_add, hx, hy, add_mul]
-    | tmul x b =>
-      exact ((TensorProduct.comm F A M).toEquiv.smul_def c _).trans (by simp [smul_tmul', mul_comm])
+    rw [Algebra.smul_def, Algebra.commutes, right_algebraMap_apply]
   let _ : MulSemiringAction (M ≃ₐ[F] M) (A ⊗[F] M) :=
     MulSemiringAction.compHom _ (w.quadraticTwistAction hw δ)
   -- `MulSemiringAction.compHom` acts through the given homomorphism by definition.
   have hsmul (g : M ≃ₐ[F] M) (z : A ⊗[F] M) : g • z = w.quadraticTwistAction hw δ g z := rfl
-  have : IsScalarTower F M (A ⊗[F] M) := .of_algebraMap_smul fun c z ↦ by
-    rw [hsmulM, ← Algebra.TensorProduct.algebraMap_apply', ← Algebra.commutes, Algebra.smul_def]
   have : SMulCommClass (M ≃ₐ[F] M) F (A ⊗[F] M) := ⟨fun g c z ↦ by simp [hsmul]⟩
   have : SMulDistribClass (M ≃ₐ[F] M) M (A ⊗[F] M) := ⟨fun g c z ↦ by simp [hsmul, hsmulM]⟩
   obtain ⟨-, _, hfree⟩ := TauCeti.Algebra.isFiniteEtaleTorsor_iff.mp
@@ -311,22 +338,24 @@ private theorem bijective_quadraticTwistLift [FiniteDimensional F M] :
   exact congrArg DFunLike.coe he ▸ e.bijective
 
 /-- **The quadratic twist is a form of `A`.** For a finite Galois extension `M / F`, extending the
-scalars of the twist to `M` gives `A ⊗[F] M`, by `x ⊗ c ↦ x * (1 ⊗ c)`. -/
+scalars of the twist to `M` gives `A ⊗[F] M`, by `x ⊗ c ↦ x * (1 ⊗ c)`. This is an isomorphism of
+`M`-algebras, where `M` acts through the second factors (`Algebra.TensorProduct.rightAlgebra`). -/
 noncomputable def quadraticTwistBaseChangeEquiv [FiniteDimensional F M] :
-    w.quadraticTwist hw δ ⊗[F] M ≃ₐ[F] A ⊗[F] M :=
-  .ofBijective _ (w.bijective_quadraticTwistLift hw δ)
+    w.quadraticTwist hw δ ⊗[F] M ≃ₐ[M] A ⊗[F] M :=
+  .ofCommutes (e := (AlgEquiv.ofBijective _ (w.bijective_quadraticTwistLift hw δ)).toRingEquiv)
+    fun c ↦ (w.quadraticTwistLift_tmul hw δ 1 c).trans (one_mul _)
 
 /-- The identification over `M` multiplies an element of the twist by a constant. -/
 @[simp]
 theorem quadraticTwistBaseChangeEquiv_tmul [FiniteDimensional F M] (x : w.quadraticTwist hw δ)
     (c : M) :
     w.quadraticTwistBaseChangeEquiv hw δ (x ⊗ₜ[F] c) =
-      (x : A ⊗[F] M) * ((1 : A) ⊗ₜ[F] c) := by
-  simp [quadraticTwistBaseChangeEquiv, quadraticTwistLift_tmul]
+      (x : A ⊗[F] M) * ((1 : A) ⊗ₜ[F] c) :=
+  w.quadraticTwistLift_tmul hw δ x c
 
 /-- **The cocycle of the twist.** The identification over `M` carries the coefficient action on
 the scalar extension of the twist to the twisted action on `A ⊗[F] M`. -/
-theorem quadraticTwistBaseChangeEquiv_congr [FiniteDimensional F M] (g : M ≃ₐ[F] M)
+theorem quadraticTwistBaseChangeEquiv_tensorProductCongr [FiniteDimensional F M] (g : M ≃ₐ[F] M)
     (z : w.quadraticTwist hw δ ⊗[F] M) :
     w.quadraticTwistBaseChangeEquiv hw δ (Algebra.TensorProduct.congr (1 : _ ≃ₐ[F] _) g z) =
       w.quadraticTwistAction hw δ g (w.quadraticTwistBaseChangeEquiv hw δ z) := by

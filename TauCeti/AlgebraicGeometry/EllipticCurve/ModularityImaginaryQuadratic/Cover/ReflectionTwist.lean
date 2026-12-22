@@ -124,18 +124,13 @@ noncomputable abbrev coverTwistQuotient {L' : Type*} [Field L'] [Algebra W.Funct
       coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace :=
   kummerTwistQuotient hy hgen _ _ _ hz hgen' _ hdm _ _
 
-include hξ hN in
-omit [DecidableEq F] in
-private theorem natCast_ne_zero_of_dvd (hmN : m ∣ N) : (m : F) ≠ 0 := by
-  obtain ⟨c, hc⟩ := hmN
-  exact ((hξ.pow (by omega) (hc.trans (mul_comm m c))).neZero_natCast_of_algebra F).ne
-
-/-- **The reflection twist is a field**, so it is the function field of an irreducible curve. -/
+/-- **The reflection twist is a field.** When `M / F` is finite, it is the function field of a curve
+over `F`, by `isFunctionField_of_algEquiv_coverReflectionTwist`. -/
 theorem isField_coverReflectionTwist [Algebra.IsSeparable F M] (hmN : m ∣ N) :
     IsField (coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace) :=
   AlgEquiv.isField_quadraticTwist_of_isIntegrallyClosedIn _ _ _
-    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (natCast_ne_zero_of_dvd hξ hN hmN)
-      hS hR hnegR)
+    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy
+      (hξ.neZero_natCast_of_dvd F (by omega) hmN).ne hS hR hnegR)
 
 section Invariants
 
@@ -155,13 +150,13 @@ connected. -/
 theorem isIntegrallyClosedIn_of_algEquiv_coverReflectionTwist [IsGalois F M] (hmN : m ∣ N) :
     IsIntegrallyClosedIn F E :=
   .of_algEquiv_quadraticTwist _ _ _ e
-    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (natCast_ne_zero_of_dvd hξ hN hmN)
-      hS hR hnegR)
+    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy
+      (hξ.neZero_natCast_of_dvd F (by omega) hmN).ne hS hR hnegR)
 
 /-- **The genus of the reflection twist** of the cover `Y ^ m = f` is `m`, for `m ∣ n`. -/
 theorem genus_eq_of_algEquiv_coverReflectionTwist [IsGalois F M] [FiniteDimensional F M]
     (hmN : m ∣ N) (hmn : (m : ℤ) ∣ n) : genus F E = m := by
-  have hm : (m : F) ≠ 0 := natCast_ne_zero_of_dvd hξ hN hmN
+  have hm : (m : F) ≠ 0 := (hξ.neZero_natCast_of_dvd F (by omega) hmN).ne
   rw [genus_eq_of_algEquiv_quadraticTwist _ _ _ e
     (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)
     (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)]
