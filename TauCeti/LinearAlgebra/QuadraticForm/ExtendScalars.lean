@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
+public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -70,6 +71,11 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   to their codomain.
 * `QuadraticForm.algebraMap_comp_mem_radical_extendScalars`: the radical of `Q` lies in the radical
   of every extension.
+* `QuadraticForm.represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero`: over a field, a
+  form with an isotropic vector outside its polar kernel represents every element of every
+  commutative `K`-algebra.
+* `QuadraticForm.extendScalars_apply_eq_comp_extendByZero`: over a field, restricting `Q` to a
+  coordinate hyperplane along a radical vector does not change the values of any extension.
 * `QuadraticForm.extendScalars_apply_algebraMap_comp`,
   `QuadraticForm.extendScalars_apply_smul_algebraMap_comp`: the extension agrees with `Q` on
   `K`-points and scales by `c²` along scalars.
@@ -309,23 +315,19 @@ theorem map_polar_extendScalars {M : Type*} [CommRing M] [Algebra K M]
 /-- A vector of the radical of `Q` lies in the radical of every extension of `Q`. -/
 theorem algebraMap_comp_mem_radical_extendScalars {Q : QuadraticForm K (ι → K)} {e : ι → K}
     (he : e ∈ Q.radical) : algebraMap K L ∘ e ∈ (extendScalars L Q).radical := by
-  have he' : polarBilin Q e = 0 := LinearMap.mem_ker.mp (radical_le_ker_polarBilin he)
   have hpol : polarBilin (extendScalars L Q) (algebraMap K L ∘ e) = 0 := by
     refine LinearMap.pi_ext fun i c ↦ ?_
     have hsingle : (Pi.single i c : ι → L) = c • (algebraMap K L ∘ Pi.single i 1) := by
       rw [← Pi.single_one_eq_algebraMap_comp K i, ← Pi.single_smul, smul_eq_mul, mul_one]
     rw [LinearMap.zero_apply, polarBilin_apply_apply, hsingle, polar_smul_right,
-      polar_extendScalars_algebraMap_comp, ← polarBilin_apply_apply, he', LinearMap.zero_apply,
-      map_zero, smul_zero]
-  refine mem_radical_iff'.mpr ⟨?_, fun n ↦ ?_⟩
-  · rw [extendScalars_apply_algebraMap_comp, (mem_radical_iff'.mp he).1, map_zero]
-  · rw [QuadraticMap.map_add (extendScalars L Q), extendScalars_apply_algebraMap_comp,
-      (mem_radical_iff'.mp he).1,
-      map_zero, zero_add, ← polarBilin_apply_apply, hpol, LinearMap.zero_apply, add_zero]
+      polar_extendScalars_algebraMap_comp, ← polarBilin_apply_apply, he.2]
+    simp
+  exact ⟨by rw [extendScalars_apply_algebraMap_comp, he.1, map_zero], hpol⟩
 
-/-- Extension by zero along a map `s : κ → ι` commutes with extension: restricting `Q` to the
-vectors supported on the range of `s` and then extending gives the restriction of the
-extension. -/
+/-- Extension by zero along a map `s : κ → ι` commutes with extension of scalars: composing `Q`
+with extension by zero along `s` and then extending gives the extension of `Q` composed with
+extension by zero along `s`. For injective `s` (such as `Subtype.val`), this says that restricting
+`Q` to the vectors supported on the range of `s` commutes with extension of scalars. -/
 theorem extendScalars_comp_extendByZero (Q : QuadraticForm K (ι → K)) (s : κ → ι) :
     extendScalars L (Q.comp (Function.ExtendByZero.linearMap K K s)) =
       (extendScalars L Q).comp (Function.ExtendByZero.linearMap L L s) := by
@@ -595,6 +597,49 @@ theorem nondegenerate_extendScalars_iff (A : Type*) [CommRing A] [Algebra K A]
         TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp]
   have hnd := ((Q.extendScalars A).isometryEquivOfCompLinearEquiv e).nondegenerate_iff
   simpa only [he, nondegenerate_freeBaseChange_iff] using hnd
+
+/-- A quadratic form with an isotropic vector `x` outside the kernel of its polar form represents
+every element of every commutative `K`-algebra after extension of scalars: if `b_Q(x, y) = 1`, then
+`Q((c - Q(y)) x + y) = c`. -/
+theorem represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero
+    {Q : QuadraticForm K (ι → K)} {x : ι → K} (hx : Q x = 0) (hpx : polarBilin Q x ≠ 0)
+    (L : Type*) [CommRing L] [Algebra K L] (c : L) : (extendScalars L Q).Represents c := by
+  obtain ⟨z, hz⟩ := DFunLike.ne_iff.mp hpx
+  rw [LinearMap.zero_apply, polarBilin_apply_apply] at hz
+  set y := (polar Q x z)⁻¹ • z
+  have hxy : polar Q x y = 1 := by rw [polar_smul_right, smul_eq_mul, inv_mul_cancel₀ hz]
+  set a := c - algebraMap K L (Q y)
+  refine (represents_iff _ _).mpr
+    (Set.mem_range.mpr ⟨a • (algebraMap K L ∘ x) + algebraMap K L ∘ y, ?_⟩)
+  rw [QuadraticMap.map_add (extendScalars L Q), QuadraticMap.map_smul, polar_smul_left,
+    extendScalars_apply_algebraMap_comp, extendScalars_apply_algebraMap_comp,
+    polar_extendScalars_algebraMap_comp, hx, hxy]
+  simp [a]
+
+/-- Restricting `Q` to a coordinate hyperplane `x k = 0` along a vector `e` of the radical of `Q`
+with `e k ≠ 0` does not change the values of any extension of `Q`. -/
+theorem extendScalars_apply_eq_comp_extendByZero {Q : QuadraticForm K (ι → K)}
+    {e : ι → K} (he : e ∈ Q.radical) {k : ι} (hk : e k ≠ 0) (L : Type*) [CommRing L]
+    [Algebra K L] (x : ι → L) :
+    extendScalars L Q x =
+      extendScalars L (Q.comp (Function.ExtendByZero.linearMap K K (Subtype.val (p := (· ≠ k)))))
+        ((x - (x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e)) ∘ Subtype.val) := by
+  set x' := x - (x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e)
+  have hx' : x' k = 0 := by
+    simp [x', mul_assoc, ← map_mul, inv_mul_cancel₀ hk]
+  have hext : Function.ExtendByZero.linearMap L L (Subtype.val (p := (· ≠ k))) (x' ∘ Subtype.val) =
+      x' := by
+    funext j
+    rw [Function.ExtendByZero.linearMap_apply]
+    by_cases hj : j = k
+    · subst hj
+      rw [hx', Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ a.property ha, Pi.zero_apply]
+    · exact Subtype.val_injective.extend_apply (g := x' ∘ Subtype.val) _ ⟨j, hj⟩
+  have hx'_eq : x' = -(x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e) + x := by
+    rw [neg_smul, neg_add_eq_sub]
+  rw [extendScalars_comp_extendByZero, QuadraticMap.comp_apply, hext, hx'_eq]
+  exact ((mem_radical_iff'.mp (Submodule.smul_mem _ _
+    (algebraMap_comp_mem_radical_extendScalars L he))).2 x).symm
 
 end Field
 

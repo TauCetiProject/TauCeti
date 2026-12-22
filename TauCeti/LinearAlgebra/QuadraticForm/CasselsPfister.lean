@@ -45,9 +45,6 @@ restriction to the coordinate hyperplane `x k = 0`, and induction on the dimensi
 
 ## Main results
 
-* `QuadraticForm.represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero`: a form with an
-  isotropic vector outside its polar kernel represents every element of every commutative
-  `K`-algebra.
 * `QuadraticForm.exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul`: the descent for
   anisotropic `Q`, with a fixed polar pairing.
 * `QuadraticForm.exists_extendScalars_polynomial_eq_of_eq_sq_mul`: if `f² h` is a value of `Q` over
@@ -74,42 +71,13 @@ namespace QuadraticForm
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A quadratic form with an isotropic vector `x` outside the kernel of its polar form represents
-every element of every commutative `K`-algebra after extension of scalars: if `b_Q(x, y) = 1`, then
-`Q((c - Q(y)) x + y) = c`. -/
-theorem represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero
-    {Q : QuadraticForm K (ι → K)} {x : ι → K} (hx : Q x = 0) (hpx : polarBilin Q x ≠ 0)
-    (L : Type*) [CommRing L] [Algebra K L] (c : L) : (extendScalars L Q).Represents c := by
-  obtain ⟨z, hz⟩ := DFunLike.ne_iff.mp hpx
-  rw [LinearMap.zero_apply, polarBilin_apply_apply] at hz
-  set y := (polar Q x z)⁻¹ • z
-  have hxy : polar Q x y = 1 := by rw [polar_smul_right, smul_eq_mul, inv_mul_cancel₀ hz]
-  set a := c - algebraMap K L (Q y)
-  refine (represents_iff _ _).mpr
-    (Set.mem_range.mpr ⟨a • (algebraMap K L ∘ x) + algebraMap K L ∘ y, ?_⟩)
-  rw [QuadraticMap.map_add (extendScalars L Q), QuadraticMap.map_smul, polar_smul_left,
-    extendScalars_apply_algebraMap_comp, extendScalars_apply_algebraMap_comp,
-    polar_extendScalars_algebraMap_comp, hx, hxy, map_zero, map_one, smul_zero, smul_eq_mul,
-    mul_one, zero_add, add_sub_cancel]
-
-/-- A bilinear form with constant coefficients, evaluated at polynomial vectors of degrees at most
-`D₁` and `D₂`, has degree at most `D₁ + D₂`. -/
-private theorem natDegree_toBilin'_map_le (M : Matrix ι ι K) {x y : ι → K[X]} {D₁ D₂ : ℕ}
-    (hx : ∀ i, (x i).natDegree ≤ D₁) (hy : ∀ i, (y i).natDegree ≤ D₂) :
-    (Matrix.toBilin' (M.map (algebraMap K K[X])) x y).natDegree ≤ D₁ + D₂ := by
-  rw [Matrix.toBilin'_apply]
-  refine natDegree_sum_le_of_forall_le _ _ fun i _ ↦ natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
-  refine (natDegree_mul_le).trans (add_le_add ((natDegree_mul_le).trans ?_) (hy j))
-  rw [Matrix.map_apply, algebraMap_eq, natDegree_C, add_zero]
-  exact hx i
-
 /-- The value of the extension of `Q` at a polynomial vector of degree at most `D` has degree at
 most `2 D`. -/
 private theorem natDegree_extendScalars_le (Q : QuadraticForm K (ι → K)) {r : ι → K[X]} {D : ℕ}
     (hr : ∀ i, (r i).natDegree ≤ D) : (extendScalars K[X] Q r).natDegree ≤ 2 * D := by
   obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
   rw [extendScalars_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply, two_mul]
-  exact natDegree_toBilin'_map_le _ hr hr
+  exact Matrix.natDegree_toBilin'_map_le _ hr hr
 
 /-- The polar pairing of a constant vector with a polynomial vector of degree at most `D` has
 degree at most `D`. -/
@@ -121,8 +89,8 @@ private theorem natDegree_polar_extendScalars_le (Q : QuadraticForm K (ι → K)
   obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
   rw [extendScalars_toQuadraticMap, LinearMap.BilinMap.polar_toQuadraticMap]
   refine natDegree_add_le_of_degree_le ?_ ?_
-  · simpa only [zero_add] using natDegree_toBilin'_map_le _ hs hr
-  · simpa only [add_zero] using natDegree_toBilin'_map_le _ hr hs
+  · simpa only [zero_add] using Matrix.natDegree_toBilin'_map_le _ hs hr
+  · simpa only [add_zero] using Matrix.natDegree_toBilin'_map_le _ hr hs
 
 /-- One step of the Cassels–Pfister descent for anisotropic `Q`: if `Q(u) = f² h` and
 `b_Q(s, u) = f k` with `f ≠ 0`, then either `u / f` is already a polynomial vector with value `h`
@@ -155,7 +123,7 @@ private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)
   have hdeg : f.natDegree ≠ 0 := by
     intro h0
     refine hr (funext fun i ↦ EuclideanDomain.mod_eq_zero.mpr ?_)
-    exact (isUnit_iff_degree_eq_zero.mpr (by rw [degree_eq_natDegree hf, h0]; rfl)).dvd
+    exact (isUnit_iff_degree_eq_zero.mpr (by rw [degree_eq_natDegree hf, h0, Nat.cast_zero])).dvd
   have hr_deg (i : ι) : (r i).natDegree ≤ f.natDegree - 1 :=
     Nat.le_sub_one_of_lt (natDegree_mod_lt _ hdeg)
   -- `Q(r) = f g`, with `g ≠ 0` (as `Q` stays anisotropic over `K[t]`) of smaller degree than `f`
@@ -203,32 +171,6 @@ theorem exists_extendScalars_polynomial_eq_and_polar_eq_of_eq_sq_mul
   obtain hw | ⟨g, hg, hg_deg, u', hu', hus'⟩ := exists_eq_or_exists_natDegree_lt hQ s hf hu hus
   · exact hw
   · exact ih _ (hn ▸ hg_deg) hg hu' hus' rfl
-
-/-- Restricting `Q` to a coordinate hyperplane `x k = 0` along a vector `e` of the radical of `Q`
-with `e k ≠ 0` does not change the values of any extension of `Q`. -/
-private theorem extendScalars_apply_eq_comp_extendByZero {Q : QuadraticForm K (ι → K)}
-    {e : ι → K} (he : e ∈ Q.radical) {k : ι} (hk : e k ≠ 0) (L : Type*) [CommRing L]
-    [Algebra K L] (x : ι → L) :
-    extendScalars L Q x =
-      extendScalars L (Q.comp (Function.ExtendByZero.linearMap K K (Subtype.val (p := (· ≠ k)))))
-        ((x - (x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e)) ∘ Subtype.val) := by
-  set x' := x - (x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e)
-  have hx' : x' k = 0 := by
-    simp [x', mul_assoc, ← map_mul, inv_mul_cancel₀ hk]
-  have hext : Function.ExtendByZero.linearMap L L (Subtype.val (p := (· ≠ k))) (x' ∘ Subtype.val) =
-      x' := by
-    funext j
-    rw [Function.ExtendByZero.linearMap_apply]
-    by_cases hj : j = k
-    · subst hj
-      rw [hx', Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ a.property ha]
-      rfl
-    · exact Subtype.val_injective.extend_apply (g := x' ∘ Subtype.val) _ ⟨j, hj⟩
-  have hx'_eq : x' = -(x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e) + x := by
-    rw [neg_smul, neg_add_eq_sub]
-  rw [extendScalars_comp_extendByZero, QuadraticMap.comp_apply, hext, hx'_eq]
-  exact ((mem_radical_iff'.mp (Submodule.smul_mem _ _
-    (algebraMap_comp_mem_radical_extendScalars L he))).2 x).symm
 
 /-- **The Cassels–Pfister theorem over the polynomial ring** (Elman--Karpenko--Merkurjev,
 Theorem 17.3), for an arbitrary quadratic form `Q` over a field, in every characteristic: if `f² h`
