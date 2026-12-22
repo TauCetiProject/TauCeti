@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.PolynomialCyclicScalarization.Core
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.ODE.Complex.LinearSystem
 
@@ -99,14 +100,6 @@ theorem matrixMulVecContinuousLinearMapLinear_apply {d : ℕ}
     matrixMulVecContinuousLinearMapLinear M = matrixMulVecContinuousLinearMap M :=
   rfl
 
-/-- Entrywise holomorphic matrix coefficients give a holomorphic family of endomorphisms. -/
-theorem matrixMulVecContinuousLinearMap_contDiff {d : ℕ}
-    (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
-    (hB : ∀ i j, ContDiff ℂ ∞ (fun z ↦ B z i j)) :
-    ContDiff ℂ ∞ (fun z ↦ matrixMulVecContinuousLinearMap (B z)) := by
-  exact matrixMulVecContinuousLinearMapLinear.contDiff.comp
-    (contDiff_pi.2 fun i ↦ contDiff_pi.2 fun j ↦ hB i j)
-
 /-- Entrywise holomorphicity on a domain is enough for the induced endomorphism family. -/
 theorem matrixMulVecContinuousLinearMap_contDiffOn {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ)
@@ -160,12 +153,6 @@ theorem systemInitialValueLinearMapOn_injective {d : ℕ}
     exact congrFun (heq hz) i
   · rw [X.property.1 z hz, Y.property.1 z hz]
 
-/-- Canonical zero extension of a vector-valued function from a local domain. -/
-def vectorZeroExtendOn {d : ℕ} (V : Set ℂ) (v : ℂ → Fin d → ℂ) (z : ℂ) : Fin d → ℂ :=
-  by
-    classical
-    exact if z ∈ V then v z else 0
-
 /-- On a positive open disc, every initial vector is realized by a local system solution. -/
 theorem systemInitialValueLinearMapOn_surjective_eball {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (z₀ : ℂ) (r : ℝ≥0∞) (hr : 0 < r)
@@ -182,30 +169,30 @@ theorem systemInitialValueLinearMapOn_surjective_eball {d : ℕ}
     TauCeti.exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add
       (A := A) (b := fun _ ↦ (0 : Fin d → ℂ)) hr hA
       (differentiableOn_const (c := (0 : Fin d → ℂ))) v₀
-  let X₀ := vectorZeroExtendOn (Metric.eball z₀ r) v
+  let X₀ := (Set.indicator (Metric.eball z₀ r) v)
   have hXdiff : ∀ z ∈ Metric.eball z₀ r, ∀ i,
       DifferentiableAt ℂ (fun w ↦ X₀ w i) z := by
     intro z hz i
     have heq : (fun w ↦ X₀ w i) =ᶠ[𝓝 z] fun w ↦ v w i := by
       filter_upwards [Metric.isOpen_eball.mem_nhds hz] with w hw
-      simp [X₀, vectorZeroExtendOn, hw]
+      simp [X₀, hw]
     exact ((hasDerivAt_pi.mp (hv_ode z hz) i).differentiableAt).congr_of_eventuallyEq heq
   have hXode : ∀ z ∈ Metric.eball z₀ r, ∀ i,
       deriv (fun w ↦ X₀ w i) z = (B z).mulVec (X₀ z) i := by
     intro z hz i
     have heq : (fun w ↦ X₀ w i) =ᶠ[𝓝 z] fun w ↦ v w i := by
       filter_upwards [Metric.isOpen_eball.mem_nhds hz] with w hw
-      simp [X₀, vectorZeroExtendOn, hw]
+      simp [X₀, hw]
     rw [heq.deriv_eq]
-    simpa [A, X₀, vectorZeroExtendOn, hz] using (hasDerivAt_pi.mp (hv_ode z hz) i).deriv
+    simpa [A, X₀, hz] using (hasDerivAt_pi.mp (hv_ode z hz) i).deriv
   let X : systemSolutionSpaceOn B (Metric.eball z₀ r) Metric.isOpen_eball :=
     ⟨X₀, by
       refine ⟨?_, hXdiff, hXode⟩
       intro z hz
-      simp [X₀, vectorZeroExtendOn, hz]⟩
+      simp [X₀, hz]⟩
   refine ⟨X, ?_⟩
   change X₀ z₀ = v₀
-  simp [X₀, vectorZeroExtendOn, Metric.mem_eball_self hr, hv₀]
+  simp [X₀, Metric.mem_eball_self hr, hv₀]
 
 /-- Initial value gives a linear equivalence for solutions on a positive open disc. -/
 def systemInitialValueLinearEquivOnEball {d : ℕ}
@@ -300,13 +287,6 @@ def scalarizationLinearMapOn {d : ℕ}
     intro i _
     ring
 
-/-- Canonical zero extension of the reconstructed vector on a local domain. -/
-def reconstructOn {d : ℕ} (V : Set ℂ) (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
-    (ℓ : ℂ → Row d) (y : ℂ → ℂ) (z : ℂ) : Fin d → ℂ :=
-  by
-    classical
-    exact if z ∈ V then reconstruct B ℓ y z else 0
-
 /-- Holomorphicity on an open set propagates to every iterated derivative. -/
 theorem iteratedDeriv_differentiableOn (y : ℂ → ℂ) (V : Set ℂ) (hV : IsOpen V)
     (hy : DifferentiableOn ℂ y V) (n : ℕ) :
@@ -327,7 +307,7 @@ def reconstructionLinearMapOn {d : ℕ}
     scalarSolutionSpaceOn (fun z ↦ scalarEquationCoeff B ℓ z) V hV →ₗ[ℂ]
       systemSolutionSpaceOn B V hV where
   toFun y := by
-    refine ⟨reconstructOn V B ℓ y, ?_⟩
+    refine ⟨(Set.indicator V (reconstruct B ℓ y)), ?_⟩
     rcases y.property with ⟨_, hydiff, hyeq⟩
     have hyjets : ∀ z ∈ V, ∀ j : Fin (d + 1),
         DifferentiableAt ℂ (iteratedDeriv j y.val) z := by
@@ -336,58 +316,58 @@ def reconstructionLinearMapOn {d : ℕ}
         (hV.mem_nhds hz)
     refine ⟨?_, ?_, ?_⟩
     · intro z hz
-      simp [reconstructOn, hz]
+      simp [hz]
     · intro z hz i
-      have heq : (fun w ↦ reconstructOn V B ℓ y w i) =ᶠ[𝓝 z]
+      have heq : (fun w ↦ (Set.indicator V (reconstruct B ℓ y)) w i) =ᶠ[𝓝 z]
           fun w ↦ reconstruct B ℓ y w i := by
         filter_upwards [hV.mem_nhds hz] with w hw
-        simp [reconstructOn, hw]
+        simp [hw]
       exact (reconstruct_differentiableAt B ℓ y z
         (fun p q ↦ (hB p q z hz).contDiffAt (hV.mem_nhds hz))
         (fun p ↦ (hℓ p z hz).contDiffAt (hV.mem_nhds hz)) (hyjets z hz)
         (hdet z hz) i).congr_of_eventuallyEq heq
     · intro z hz i
-      have heq : (fun w ↦ reconstructOn V B ℓ y w i) =ᶠ[𝓝 z]
+      have heq : (fun w ↦ (Set.indicator V (reconstruct B ℓ y)) w i) =ᶠ[𝓝 z]
           fun w ↦ reconstruct B ℓ y w i := by
         filter_upwards [hV.mem_nhds hz] with w hw
-        simp [reconstructOn, hw]
+        simp [hw]
       rw [heq.deriv_eq]
-      simpa [reconstructOn, hz] using
+      simpa [hz] using
         reconstruct_satisfies_system B ℓ y V hV hB hℓ hyjets hyeq hdet z hz i
   map_add' y u := by
     apply Subtype.ext
     funext z i
     rcases y.property with ⟨_, hydiff, _⟩
     rcases u.property with ⟨_, hudiff, _⟩
-    change reconstructOn V B ℓ (fun w ↦ y.val w + u.val w) z i =
-      (reconstructOn V B ℓ y.val z + reconstructOn V B ℓ u.val z) i
+    change (Set.indicator V (reconstruct B ℓ (fun w ↦ y.val w + u.val w))) z i =
+      ((Set.indicator V (reconstruct B ℓ y.val)) z + (Set.indicator V (reconstruct B ℓ u.val)) z) i
     by_cases hz : z ∈ V
     · have hjet : scalarJet (d + 1) (fun w ↦ y.val w + u.val w) z =
           scalarJet (d + 1) y.val z + scalarJet (d + 1) u.val z := by
         funext j
         exact iteratedDeriv_add_of_differentiableOn y.val u.val V hV hydiff hudiff z hz j
-      simp only [reconstructOn, hz, ite_eq_left, Pi.add_apply]
+      simp only [Set.indicator_of_mem hz, Pi.add_apply]
       change ((cyclicMatrix B ℓ z)⁻¹.mulVec
         (scalarJet (d + 1) (fun w ↦ y.val w + u.val w) z)) i = _
       rw [hjet, Matrix.mulVec_add]
       rfl
-    · simp [reconstructOn, hz]
+    · simp [hz]
   map_smul' c y := by
     apply Subtype.ext
     funext z i
-    change reconstructOn V B ℓ (fun w ↦ c * y.val w) z i =
-      (c • reconstructOn V B ℓ y.val z) i
+    change (Set.indicator V (reconstruct B ℓ (fun w ↦ c * y.val w))) z i =
+      (c • (Set.indicator V (reconstruct B ℓ y.val)) z) i
     by_cases hz : z ∈ V
     · have hjet : scalarJet (d + 1) (fun w ↦ c * y.val w) z =
           c • scalarJet (d + 1) y.val z := by
         funext j
         exact iteratedDeriv_const_mul_field c y.val
-      simp only [reconstructOn, hz, ite_eq_left, Pi.smul_apply, smul_eq_mul]
+      simp only [Set.indicator_of_mem hz, Pi.smul_apply, smul_eq_mul]
       change ((cyclicMatrix B ℓ z)⁻¹.mulVec
         (scalarJet (d + 1) (fun w ↦ c * y.val w) z)) i = _
       rw [hjet, Matrix.mulVec_smul]
       rfl
-    · simp [reconstructOn, hz]
+    · simp [hz]
 
 /-- Exact complex-linear equivalence between local system solutions and local scalar solutions. -/
 def localSolutionLinearEquiv {d : ℕ}
@@ -405,25 +385,25 @@ def localSolutionLinearEquiv {d : ℕ}
     funext z i
     rcases X.property with ⟨hX0, hXdiff, hXeq⟩
     by_cases hz : z ∈ V
-    · change reconstructOn V B ℓ (scalarize ℓ X.val) z i = X.val z i
-      rw [show reconstructOn V B ℓ (scalarize ℓ X.val) z =
-        reconstruct B ℓ (scalarize ℓ X.val) z by simp [reconstructOn, hz]]
+    · change (Set.indicator V (reconstruct B ℓ (scalarize ℓ X.val))) z i = X.val z i
+      rw [show (Set.indicator V (reconstruct B ℓ (scalarize ℓ X.val))) z =
+        reconstruct B ℓ (scalarize ℓ X.val) z by simp [hz]]
       exact congrFun (reconstruct_scalarize_on B ℓ X.val V hV hB hℓ hXdiff hXeq z hz
         (hdet z hz)) i
-    · change reconstructOn V B ℓ (scalarize ℓ X.val) z i = X.val z i
-      simp [reconstructOn, hz, hX0 z hz]
+    · change (Set.indicator V (reconstruct B ℓ (scalarize ℓ X.val))) z i = X.val z i
+      simp [hz, hX0 z hz]
   right_inv y := by
     apply Subtype.ext
     funext z
     rcases y.property with ⟨hy0, _, _⟩
     by_cases hz : z ∈ V
-    · change scalarize ℓ (reconstructOn V B ℓ y.val) z = y.val z
-      change (∑ i, ℓ z i * reconstructOn V B ℓ y.val z i) = y.val z
-      rw [show reconstructOn V B ℓ y.val z = reconstruct B ℓ y.val z by
-        simp [reconstructOn, hz]]
+    · change scalarize ℓ ((Set.indicator V (reconstruct B ℓ y.val))) z = y.val z
+      change (∑ i, ℓ z i * (Set.indicator V (reconstruct B ℓ y.val)) z i) = y.val z
+      rw [show (Set.indicator V (reconstruct B ℓ y.val)) z = reconstruct B ℓ y.val z by
+        simp [hz]]
       simpa [scalarize] using scalarize_reconstruct B ℓ y.val z (hdet z hz) (by omega)
-    · change scalarize ℓ (reconstructOn V B ℓ y.val) z = y.val z
-      simp [scalarize, reconstructOn, hz, hy0 z hz]
+    · change scalarize ℓ ((Set.indicator V (reconstruct B ℓ y.val))) z = y.val z
+      simp [scalarize, hz, hy0 z hz]
 
 /-- The scalar equation obtained from a cyclic covector has the same finite dimension as the
 underlying first-order system. -/
@@ -520,8 +500,7 @@ def normalizedCoeffFromOrdinary (d j : ℕ) (a : ℂ) : ℂ :=
 @[simp]
 theorem normalizedCoeffFromOrdinary_ordinaryCoeffFromNormalized (d j : ℕ) (a : ℂ) :
     normalizedCoeffFromOrdinary d j (ordinaryCoeffFromNormalized d j a) = a := by
-  have hq : (2 * Real.pi * I : ℂ) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
+  have hq := Complex.two_pi_I_ne_zero
   simp only [normalizedCoeffFromOrdinary, ordinaryCoeffFromNormalized]
   rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hq, one_pow, one_mul]
 
@@ -529,53 +508,38 @@ theorem normalizedCoeffFromOrdinary_ordinaryCoeffFromNormalized (d j : ℕ) (a :
 @[simp]
 theorem ordinaryCoeffFromNormalized_normalizedCoeffFromOrdinary (d j : ℕ) (a : ℂ) :
     ordinaryCoeffFromNormalized d j (normalizedCoeffFromOrdinary d j a) = a := by
-  have hq : (2 * Real.pi * I : ℂ) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
+  have hq := Complex.two_pi_I_ne_zero
   simp only [normalizedCoeffFromOrdinary, ordinaryCoeffFromNormalized]
   rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hq, one_pow, one_mul]
 
-/-! ### Changing-weight Serre basis -/
+/-! ### Normalized derivatives and the changing-weight Serre basis -/
 
-/-- The `n`-fold normalized derivative `Dⁿ`. -/
-def normalizedDerivIterate : ℕ → (UpperHalfPlane → ℂ) → (UpperHalfPlane → ℂ)
-  | 0, F => F
-  | n + 1, F => Derivative.normalizedDerivOfComplex (normalizedDerivIterate n F)
-
-/-- Normalized iterates are the scaled actual ordinary derivatives on the upper half-plane.
-The proof compares germs, so no regularity outside that domain is required. -/
-theorem normalizedDerivIterate_eq_iteratedDeriv (y : ℂ → ℂ) (n : ℕ) (z : UpperHalfPlane) :
-    normalizedDerivIterate n (fun w ↦ y w) z =
+/-- On the upper half-plane, the normalized iterates of `y` are the scaled ordinary iterated
+derivatives of `y`. Only the germ of `y` at `z` matters. -/
+theorem iterate_normalizedDerivOfComplex_apply_coe (y : ℂ → ℂ) (n : ℕ) (z : UpperHalfPlane) :
+    (Derivative.normalizedDerivOfComplex^[n] (fun w ↦ y w)) z =
       ((2 * Real.pi * I)⁻¹) ^ n * iteratedDeriv n y z := by
-  induction n generalizing z with
-  | zero => simp [normalizedDerivIterate]
-  | succ n ih =>
-      have heq :
-          normalizedDerivIterate n (fun w ↦ y w) ∘ ofComplex =ᶠ[𝓝 (z : ℂ)]
-            (fun w ↦ ((2 * Real.pi * I)⁻¹) ^ n * iteratedDeriv n y w) := by
-        filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
-        simpa only [Function.comp_apply, ofComplex_apply_of_im_pos hw] using ih (ofComplex w)
-      change (2 * Real.pi * I)⁻¹ *
-        deriv (normalizedDerivIterate n (fun w ↦ y w) ∘ ofComplex) z = _
-      rw [heq.deriv_eq, deriv_const_mul_field]
-      rw [congrFun (iteratedDeriv_succ (n := n) (f := y)) (z : ℂ), pow_succ]
-      ring
+  rw [TauCeti.iterate_normalizedDerivOfComplex_apply]
+  congr 1
+  apply Filter.EventuallyEq.iteratedDeriv_eq
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+  simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw, coe_mk]
 
 /-- The actual monic normalized equation is equivalent, in both directions, to the ordinary
 monic equation with converted coefficients. -/
 theorem normalized_monic_equation_iff_ordinary (y : ℂ → ℂ) (d : ℕ)
     (a : Fin d → ℂ) (z : UpperHalfPlane) :
-    (normalizedDerivIterate d (fun w ↦ y w) z +
-      ∑ j, a j * normalizedDerivIterate j (fun w ↦ y w) z = 0) ↔
+    ((Derivative.normalizedDerivOfComplex^[d] (fun w ↦ y w)) z +
+      ∑ j, a j * (Derivative.normalizedDerivOfComplex^[j] (fun w ↦ y w)) z = 0) ↔
     (iteratedDeriv d y z +
       ∑ j : Fin d, ordinaryCoeffFromNormalized d j (a j) * iteratedDeriv j y z = 0) := by
-  have hq : (2 * Real.pi * I : ℂ) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
+  have hq := Complex.two_pi_I_ne_zero
   have heq : (2 * Real.pi * I) ^ d *
-      (normalizedDerivIterate d (fun w ↦ y w) z +
-        ∑ j, a j * normalizedDerivIterate j (fun w ↦ y w) z) =
+      ((Derivative.normalizedDerivOfComplex^[d] (fun w ↦ y w)) z +
+        ∑ j, a j * (Derivative.normalizedDerivOfComplex^[j] (fun w ↦ y w)) z) =
       iteratedDeriv d y z +
         ∑ j : Fin d, ordinaryCoeffFromNormalized d j (a j) * iteratedDeriv j y z := by
-    simp_rw [normalizedDerivIterate_eq_iteratedDeriv]
+    simp_rw [iterate_normalizedDerivOfComplex_apply_coe]
     rw [mul_add, mul_sum]
     congr 1
     · rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hq, one_pow, one_mul]
@@ -596,259 +560,28 @@ theorem scalarize_satisfies_normalized_equation_on {d : ℕ}
     (hXdiff : ∀ w ∈ V, ∀ i, DifferentiableAt ℂ (fun u ↦ X u i) w)
     (hX : ∀ w ∈ V, ∀ i, deriv (fun u ↦ X u i) w = (B w).mulVec (X w) i)
     (z : UpperHalfPlane) (hz : (z : ℂ) ∈ V) (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
-    normalizedDerivIterate (d + 1) (fun w ↦ scalarize ℓ X w) z +
+    (Derivative.normalizedDerivOfComplex^[d + 1] (fun w ↦ scalarize ℓ X w)) z +
       ∑ j : Fin (d + 1), normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ z j) *
-        normalizedDerivIterate j (fun w ↦ scalarize ℓ X w) z = 0 := by
+        (Derivative.normalizedDerivOfComplex^[j] (fun w ↦ scalarize ℓ X w)) z = 0 := by
   apply (normalized_monic_equation_iff_ordinary (scalarize ℓ X) (d + 1)
     (fun j ↦ normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ z j)) z).mpr
   simp only [ordinaryCoeffFromNormalized_normalizedCoeffFromOrdinary]
   exact scalarize_satisfies_equation_on B ℓ X V hV hB hℓ hXdiff hX z hz hdet
 
-/-- The changing-weight Serre iterate starting at integral weight `k`.  The weights used are
-`k, k + 2, ..., k + 2(n - 1)`, in that order. -/
-def changingSerreIterate (k : ℤ) :
-    ℕ → (UpperHalfPlane → ℂ) → (UpperHalfPlane → ℂ)
-  | 0, F => F
-  | n + 1, F =>
-      Derivative.serreDerivative ((k + 2 * (n : ℤ) : ℤ) : ℂ)
-        (changingSerreIterate k n F)
-
-/-- Coefficient of `Dʲ` in the `n`-th changing-weight Serre iterate. -/
-def serreBasisCoeff (k : ℤ) : ℕ → ℕ → (UpperHalfPlane → ℂ)
-  | 0, j => if j = 0 then 1 else 0
-  | n + 1, j => fun z =>
-      Derivative.normalizedDerivOfComplex (serreBasisCoeff k n j) z -
-          ((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 z *
-            serreBasisCoeff k n j z +
-        if j = 0 then 0 else serreBasisCoeff k n (j - 1) z
-
-theorem normalizedDerivIterate_mdifferentiable {F : UpperHalfPlane → ℂ}
-    (hF : MDiff F) (n : ℕ) : MDiff (normalizedDerivIterate n F) := by
-  induction n with
-  | zero => exact hF
-  | succ n ih =>
-      exact Derivative.normalizedDerivOfComplex_mdifferentiable ih
-
-theorem changingSerreIterate_mdifferentiable {F : UpperHalfPlane → ℂ}
-    (hF : MDiff F) (k : ℤ) (n : ℕ) : MDiff (changingSerreIterate k n F) := by
-  induction n with
-  | zero => exact hF
-  | succ n ih =>
-      exact Derivative.serreDerivative_mdifferentiable _ ih
-
-theorem serreBasisCoeff_mdifferentiable (k : ℤ) (n j : ℕ) :
-    MDiff (serreBasisCoeff k n j) := by
-  induction n generalizing j with
-  | zero =>
-      by_cases hj : j = 0
-      · rw [serreBasisCoeff, ite_eq_left hj]
-        change MDiff (fun _ : UpperHalfPlane => (1 : ℂ))
-        exact mdifferentiable_const
-      · rw [serreBasisCoeff, ite_eq_right hj]
-        change MDiff (fun _ : UpperHalfPlane => (0 : ℂ))
-        exact mdifferentiable_const
-  | succ n ih =>
-      rw [serreBasisCoeff]
-      have hc := ih j
-      have hD := Derivative.normalizedDerivOfComplex_mdifferentiable hc
-      have hprod : MDiff (fun z =>
-          ((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 z *
-            serreBasisCoeff k n j z) := by
-        let q : ℂ := ((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹
-        have hq : MDiff (fun _ : UpperHalfPlane => q) := mdifferentiable_const
-        have h := hq.mul (E2_mdifferentiable.mul hc)
-        convert h using 1
-        ext z
-        simp [q, mul_assoc]
-      have hlast : MDiff (fun z =>
-          if j = 0 then 0 else serreBasisCoeff k n (j - 1) z) := by
-        by_cases hj : j = 0
-        · simpa [hj] using
-            (mdifferentiable_const : MDiff (fun _ : UpperHalfPlane => (0 : ℂ)))
-        · simpa [hj] using ih (j - 1)
-      exact (hD.sub hprod).add hlast
-
-private theorem normalizedDerivOfComplex_sum {ι : Type}
-    (s : Finset ι) (f : ι → UpperHalfPlane → ℂ)
-    (hf : ∀ i ∈ s, MDiff (f i)) :
-    Derivative.normalizedDerivOfComplex (∑ i ∈ s, f i) =
-      ∑ i ∈ s, Derivative.normalizedDerivOfComplex (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      change Derivative.normalizedDerivOfComplex
-          (fun _ : UpperHalfPlane => (0 : ℂ)) = (fun _ => 0)
-      exact Derivative.normalizedDerivOfComplex_const 0
-  | @insert i s hi ih =>
-      have hfi : MDiff (f i) := hf i (by simp)
-      have hfs : MDiff (∑ j ∈ s, f j) := by
-        exact MDifferentiable.sum fun j hj => hf j (by simp [hj])
-      rw [sum_insert hi, sum_insert hi,
-        Derivative.normalizedDerivOfComplex_add _ _ hfi hfs]
-      rw [ih (fun j hj => hf j (by simp [hj]))]
-
-private theorem sum_ite_pred_mul (n : ℕ) (c f : ℕ → ℂ) :
-    ∑ j ∈ range (n + 2), (if j = 0 then 0 else c (j - 1)) * f j =
-      ∑ j ∈ range (n + 1), c j * f (j + 1) := by
-  rw [sum_range_succ, sum_range_succ']
-  simp only [ite_true, zero_mul, Nat.add_sub_cancel, Nat.add_one_ne_zero,
-    ite_false, add_zero]
-  exact (sum_range_succ (fun j => c j * f (j + 1)) n).symm
-
-private theorem serre_step_sum (n : ℕ) (q e : ℂ) (c dc f : ℕ → ℂ)
-    (hc : c (n + 1) = 0) (hdc : dc (n + 1) = 0) :
-    ∑ j ∈ range (n + 1),
-        ((dc j * f j + c j * f (j + 1)) - q * e * (c j * f j)) =
-      ∑ j ∈ range (n + 2),
-        (dc j - q * e * c j + if j = 0 then 0 else c (j - 1)) * f j := by
-  conv_rhs => rw [sum_range_succ]
-  rw [hc, hdc]
-  simp only [mul_zero, sub_zero, zero_add]
-  simp_rw [add_mul, sub_mul]
-  rw [sum_add_distrib, sum_sub_distrib, sum_add_distrib, sum_sub_distrib]
-  have hshift := sum_ite_pred_mul n c f
-  rw [sum_range_succ] at hshift
-  simp only [Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel] at hshift
-  simp only [Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel]
-  conv_rhs => rw [add_assoc, hshift]
-  simp_rw [mul_assoc]
-  ring
-
-/-- No derivative above order `n` occurs in the `n`-th Serre iterate. -/
-theorem serreBasisCoeff_eq_zero_of_lt (k : ℤ) {n j : ℕ} (h : n < j) :
-    serreBasisCoeff k n j = 0 := by
-  induction n generalizing j with
-  | zero =>
-      simp [serreBasisCoeff, Nat.ne_of_gt h]
-  | succ n ih =>
-      have hj : j ≠ 0 := by omega
-      have hnj : n < j := by omega
-      have hpred : n < j - 1 := by omega
-      rw [serreBasisCoeff, ih hnj, ih hpred]
-      simp only [Pi.zero_apply, mul_zero, sub_zero, ite_eq_right hj, add_zero]
-      funext z
-      exact congrFun (Derivative.normalizedDerivOfComplex_const 0) z
-
-/-- Every changing-weight Serre iterate has the stated finite expansion in normalized
-derivatives.  In particular, `serreBasisCoeff` is the actual operator transition matrix, not
-merely a formal triangular family. -/
-theorem changingSerreIterate_eq_sum {F : UpperHalfPlane → ℂ} (hF : MDiff F)
-    (k : ℤ) (n : ℕ) :
-    changingSerreIterate k n F =
-      ∑ j ∈ range (n + 1), fun z =>
-        serreBasisCoeff k n j z * normalizedDerivIterate j F z := by
-  induction n with
-  | zero =>
-      ext z
-      simp [changingSerreIterate, serreBasisCoeff, normalizedDerivIterate]
-  | succ n ih =>
-      rw [changingSerreIterate, ih]
-      let term : ℕ → UpperHalfPlane → ℂ := fun j z =>
-        serreBasisCoeff k n j z * normalizedDerivIterate j F z
-      have hterm (j : ℕ) : MDiff (term j) :=
-        (serreBasisCoeff_mdifferentiable k n j).mul
-          (normalizedDerivIterate_mdifferentiable hF j)
-      have hsum := normalizedDerivOfComplex_sum (range (n + 1)) term
-        (fun j _ => hterm j)
-      have hmul (j : ℕ) :
-          Derivative.normalizedDerivOfComplex (term j) = fun z =>
-            Derivative.normalizedDerivOfComplex (serreBasisCoeff k n j) z *
-                normalizedDerivIterate j F z +
-              serreBasisCoeff k n j z * normalizedDerivIterate (j + 1) F z := by
-        change
-          Derivative.normalizedDerivOfComplex
-              (serreBasisCoeff k n j * normalizedDerivIterate j F) =
-            Derivative.normalizedDerivOfComplex (serreBasisCoeff k n j) *
-                normalizedDerivIterate j F +
-              serreBasisCoeff k n j *
-                Derivative.normalizedDerivOfComplex (normalizedDerivIterate j F)
-        exact Derivative.normalizedDerivOfComplex_mul
-          (serreBasisCoeff k n j) (normalizedDerivIterate j F)
-          (serreBasisCoeff_mdifferentiable k n j)
-          (normalizedDerivIterate_mdifferentiable hF j)
-      ext z
-      rw [Derivative.serreDerivative_apply, congrFun hsum z]
-      simp only [Finset.sum_apply, hmul]
-      change
-        (∑ j ∈ range (n + 1),
-            (Derivative.normalizedDerivOfComplex (serreBasisCoeff k n j) z *
-                normalizedDerivIterate j F z +
-              serreBasisCoeff k n j z * normalizedDerivIterate (j + 1) F z)) -
-            ((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 z *
-              (∑ j ∈ range (n + 1),
-                serreBasisCoeff k n j z * normalizedDerivIterate j F z) =
-          ∑ j ∈ range (n + 2),
-            serreBasisCoeff k (n + 1) j z * normalizedDerivIterate j F z
-      simp_rw [serreBasisCoeff]
-      let q : ℂ := ((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹
-      let c : ℕ → ℂ := fun j => serreBasisCoeff k n j z
-      let dc : ℕ → ℂ := fun j =>
-        Derivative.normalizedDerivOfComplex (serreBasisCoeff k n j) z
-      let f : ℕ → ℂ := fun j => normalizedDerivIterate j F z
-      have hcfun : serreBasisCoeff k n (n + 1) = 0 :=
-        serreBasisCoeff_eq_zero_of_lt k (Nat.lt_succ_self n)
-      have hc : c (n + 1) = 0 := congrFun hcfun z
-      have hdc : dc (n + 1) = 0 := by
-        dsimp [dc]
-        rw [hcfun]
-        exact congrFun (Derivative.normalizedDerivOfComplex_const 0) z
-      simpa [q, c, dc, f, Finset.mul_sum, mul_assoc] using
-        serre_step_sum n q (EisensteinSeries.E2 z) c dc f hc hdc
-
-/-- The coefficient of the top normalized derivative is one. -/
-@[simp]
-theorem serreBasisCoeff_self (k : ℤ) (n : ℕ) : serreBasisCoeff k n n = 1 := by
-  induction n with
-  | zero => simp [serreBasisCoeff]
-  | succ n ih =>
-      have hz : serreBasisCoeff k n (n + 1) = 0 :=
-        serreBasisCoeff_eq_zero_of_lt k (Nat.lt_succ_self n)
-      rw [serreBasisCoeff, hz]
-      simp only [Pi.zero_apply, mul_zero, sub_zero, Nat.add_eq_zero_iff, one_ne_zero,
-        and_false, ↓reduceIte, Nat.add_sub_cancel, ih]
-      funext z
-      change Derivative.normalizedDerivOfComplex
-          (fun _ : UpperHalfPlane => (0 : ℂ)) z + 1 = 1
-      rw [congrFun (Derivative.normalizedDerivOfComplex_const 0) z]
-      simp
-
-/-- The pointwise unit-lower-triangular transition matrix from changing-weight Serre iterates
-to normalized derivatives. -/
-def serreTransition (k : ℤ) (d : ℕ) (z : UpperHalfPlane) :
-    Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-  fun i j => serreBasisCoeff k i j z
-
-theorem serreTransition_isLowerTriangular (k : ℤ) (d : ℕ) (z : UpperHalfPlane) :
-    (serreTransition k d z).IsLowerTriangular := by
-  intro i j hji
-  exact congrFun (serreBasisCoeff_eq_zero_of_lt k hji) z
-
-@[simp]
-theorem serreTransition_diag (k : ℤ) (d : ℕ) (z : UpperHalfPlane) (i : Fin (d + 1)) :
-    serreTransition k d z i i = 1 := by
-  simp [serreTransition]
-
-@[simp]
-theorem serreTransition_det (k : ℤ) (d : ℕ) (z : UpperHalfPlane) :
-    (serreTransition k d z).det = 1 := by
-  rw [Matrix.det_of_isLowerTriangular _ (serreTransition_isLowerTriangular k d z)]
-  simp
-
-/-- Unique coefficients in the changing-weight Serre basis, obtained from coefficients in the
-normalized-derivative basis.  Both vectors include the monic coefficient in degree `d`. -/
+/-- Unique coefficients in the changing-weight Serre basis `serreIter k i`, obtained from
+coefficients in the normalized-derivative basis through the unit triangular jet coordinate change
+`normalizedCovariantJetMatrix`. Both vectors include the monic coefficient in degree `d`. -/
 def serreCoeffFromNormalized (k : ℤ) (d : ℕ)
     (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) : Fin (d + 1) → ℂ :=
-  (a z) ᵥ* (serreTransition k d z)⁻¹
+  (a z) ᵥ* (normalizedCovariantJetMatrix k (d + 1) z)⁻¹
 
 /-- The converted Serre coefficients reproduce the original normalized coefficients. -/
 theorem serreCoeffFromNormalized_vecMul (k : ℤ) (d : ℕ)
     (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) :
-    (serreCoeffFromNormalized k d a z) ᵥ* serreTransition k d z = a z := by
+    (serreCoeffFromNormalized k d a z) ᵥ* normalizedCovariantJetMatrix k (d + 1) z = a z := by
   rw [serreCoeffFromNormalized, Matrix.vecMul_vecMul,
-    Matrix.nonsing_inv_mul (serreTransition k d z)]
-  · exact Matrix.vecMul_one _
-  · rw [serreTransition_det]
-    exact isUnit_one
+    Matrix.nonsing_inv_mul _ (by rw [normalizedCovariantJetMatrix_det]; exact isUnit_one),
+    Matrix.vecMul_one]
 
 /-- The basis change preserves the top coefficient; hence monic normalized equations become
 monic equations in the changing-weight Serre basis. -/
@@ -858,72 +591,56 @@ theorem serreCoeffFromNormalized_last (k : ℤ) (d : ℕ)
     serreCoeffFromNormalized k d a z (Fin.last d) = a z (Fin.last d) := by
   have h := congrFun (serreCoeffFromNormalized_vecMul k d a z) (Fin.last d)
   change (∑ i, serreCoeffFromNormalized k d a z i *
-      serreTransition k d z i (Fin.last d)) = a z (Fin.last d) at h
+      normalizedCovariantJetMatrix k (d + 1) z i (Fin.last d)) = a z (Fin.last d) at h
   rw [Finset.sum_eq_single (Fin.last d)] at h
   · simpa using h
   · intro i _ hi
-    have hilast : i < Fin.last d := Fin.lt_last_iff_ne_last.mpr hi
-    have hz : serreTransition k d z i (Fin.last d) = 0 := by
-      exact congrFun (serreBasisCoeff_eq_zero_of_lt k hilast) z
-    simp [hz]
+    rw [normalizedCovariantJetMatrix_apply_eq_zero_of_lt k (d + 1) z i (Fin.last d)
+      (Fin.lt_last_iff_ne_last.mpr hi), mul_zero]
   · simp
 
 /-- The changing-weight Serre-basis conversion is unique. -/
 theorem serreCoeffFromNormalized_unique (k : ℤ) (d : ℕ)
     (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane)
     (b : Fin (d + 1) → ℂ)
-    (hb : b ᵥ* serreTransition k d z = a z) :
+    (hb : b ᵥ* normalizedCovariantJetMatrix k (d + 1) z = a z) :
     b = serreCoeffFromNormalized k d a z := by
   rw [serreCoeffFromNormalized, ← hb, Matrix.vecMul_vecMul,
-    Matrix.mul_nonsing_inv (serreTransition k d z)]
-  · exact (Matrix.vecMul_one b).symm
-  · rw [serreTransition_det]
-    exact isUnit_one
-
-/-- The actual changing-weight Serre jet is the transition matrix applied to the actual
-normalized jet. This connects the coefficient conversion to functions, not only vectors. -/
-theorem changingSerreJet_eq_mulVec {F : UpperHalfPlane → ℂ} (hF : MDiff F)
-    (k : ℤ) (d : ℕ) (z : UpperHalfPlane) :
-    (fun i : Fin (d + 1) ↦ changingSerreIterate k i F z) =
-      (serreTransition k d z).mulVec (fun j ↦ normalizedDerivIterate j F z) := by
-  classical
-  funext i
-  rw [congrFun (changingSerreIterate_eq_sum hF k i) z]
-  simp only [Finset.sum_apply, Matrix.mulVec, dotProduct, serreTransition]
-  rw [← Finset.sum_range (fun j ↦
-    serreBasisCoeff k i j z * normalizedDerivIterate j F z)]
-  apply Finset.sum_subset
-  · intro j hj
-    exact mem_range.mpr (lt_of_lt_of_le (mem_range.mp hj) (by omega))
-  · intro j _ hj
-    have hj' : ¬ j < i.val + 1 := by simpa only [mem_range] using hj
-    have hij : i.val < j := by omega
-    rw [congrFun (serreBasisCoeff_eq_zero_of_lt k hij) z, Pi.zero_apply, zero_mul]
+    Matrix.mul_nonsing_inv _ (by rw [normalizedCovariantJetMatrix_det]; exact isUnit_one),
+    Matrix.vecMul_one]
 
 /-- Conversion of coefficients preserves the actual differential expression in the
-changing-weight Serre basis. -/
-theorem serreCoeffFromNormalized_equation {F : UpperHalfPlane → ℂ} (hF : MDiff F)
-    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) :
-    (∑ i, serreCoeffFromNormalized k d a z i * changingSerreIterate k i F z) =
-      ∑ j, a z j * normalizedDerivIterate j F z := by
-  have hjet (i : Fin (d + 1)) := congrFun (changingSerreJet_eq_mulVec hF k d z) i
+changing-weight Serre basis. Only the germ of `F` at `z` is used: `F ∘ ofComplex` is analytic at
+`z`, which holds for every function holomorphic on a neighbourhood of `z`. -/
+theorem serreCoeffFromNormalized_equation {F : UpperHalfPlane → ℂ}
+    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane)
+    (hF : AnalyticAt ℂ (F ∘ ofComplex) (z : ℂ)) :
+    (∑ i, serreCoeffFromNormalized k d a z i * serreIter k i F z) =
+      ∑ j, a z j * (Derivative.normalizedDerivOfComplex^[j] F) z := by
+  have hjet (i : Fin (d + 1)) : serreIter k i F z =
+      (normalizedCovariantJetMatrix k (d + 1) z).mulVec
+        (fun j : Fin (d + 1) ↦ (Derivative.normalizedDerivOfComplex^[(j : ℕ)] F) z) i := by
+    rw [← normalizedCovariantJetEquiv_apply,
+      normalizedCovariantJetEquiv_apply_normalizedJet k (d + 1) F z hF]
   simp_rw [hjet, Matrix.mulVec, dotProduct, mul_sum]
   rw [sum_comm]
   simp_rw [← mul_assoc, ← sum_mul]
-  change (∑ j, (serreCoeffFromNormalized k d a z ᵥ* serreTransition k d z) j *
-    normalizedDerivIterate j F z) = _
+  change (∑ j, (serreCoeffFromNormalized k d a z ᵥ* normalizedCovariantJetMatrix k (d + 1) z) j *
+    (Derivative.normalizedDerivOfComplex^[(j : ℕ)] F) z) = _
   rw [serreCoeffFromNormalized_vecMul]
 
 /-- The converted changing-weight Serre equation and normalized equation are equivalent in
-both directions; in particular the already-proved top-coefficient identity preserves monicity. -/
-theorem serreCoeffFromNormalized_equation_iff {F : UpperHalfPlane → ℂ} (hF : MDiff F)
-    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) :
-    (∑ i, serreCoeffFromNormalized k d a z i * changingSerreIterate k i F z) = 0 ↔
-      (∑ j, a z j * normalizedDerivIterate j F z) = 0 := by
-  rw [serreCoeffFromNormalized_equation hF k d a z]
+both directions at `z`, for any `F` whose germ at `z` is holomorphic. -/
+theorem serreCoeffFromNormalized_equation_iff {F : UpperHalfPlane → ℂ}
+    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane)
+    (hF : AnalyticAt ℂ (F ∘ ofComplex) (z : ℂ)) :
+    (∑ i, serreCoeffFromNormalized k d a z i * serreIter k i F z) = 0 ↔
+      (∑ j, a z j * (Derivative.normalizedDerivOfComplex^[j] F) z) = 0 := by
+  rw [serreCoeffFromNormalized_equation k d a z hF]
 
-/-- The actual scalarization satisfies the converted changing-weight Serre equation.
-The additional manifold regularity is stated for this upper half-plane consumer. -/
+/-- The actual local scalarization satisfies the converted changing-weight Serre equation at
+every point of the upper half-plane lying in the open domain. The required holomorphy of the
+scalarization near `z` is derived from the local hypotheses on `V`. -/
 theorem scalarize_satisfies_serre_equation_on {d : ℕ}
     (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1))
     (X : ℂ → Fin (d + 1) → ℂ) (V : Set ℂ) (hV : IsOpen V)
@@ -931,15 +648,22 @@ theorem scalarize_satisfies_serre_equation_on {d : ℕ}
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun w ↦ ℓ w i) V)
     (hXdiff : ∀ w ∈ V, ∀ i, DifferentiableAt ℂ (fun u ↦ X u i) w)
     (hX : ∀ w ∈ V, ∀ i, deriv (fun u ↦ X u i) w = (B w).mulVec (X w) i)
-    (hF : MDiff (fun w : UpperHalfPlane ↦ scalarize ℓ X w))
     (k : ℤ) (z : UpperHalfPlane) (hz : (z : ℂ) ∈ V)
     (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
     let a : UpperHalfPlane → Fin (d + 2) → ℂ := fun w ↦ Fin.lastCases 1
       (fun j ↦ normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ w j))
     ∑ i, serreCoeffFromNormalized k (d + 1) a z i *
-      changingSerreIterate k i (fun w ↦ scalarize ℓ X w) z = 0 := by
+      serreIter k i (fun w ↦ scalarize ℓ X w) z = 0 := by
   dsimp only
-  rw [serreCoeffFromNormalized_equation hF, Fin.sum_univ_castSucc]
+  have hdiff : DifferentiableOn ℂ (scalarize ℓ X) V := fun w hw ↦
+    (DifferentiableAt.fun_sum fun i _ ↦
+      (((hℓ i w hw).contDiffAt (hV.mem_nhds hw)).differentiableAt (by simp)).mul
+        (hXdiff w hw i)).differentiableWithinAt
+  have hF : AnalyticAt ℂ ((fun w : UpperHalfPlane ↦ scalarize ℓ X w) ∘ ofComplex) (z : ℂ) := by
+    refine (hdiff.analyticAt (hV.mem_nhds hz)).congr ?_
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw, coe_mk]
+  rw [serreCoeffFromNormalized_equation k (d + 1) _ z hF, Fin.sum_univ_castSucc]
   simp only [Fin.lastCases_castSucc, Fin.lastCases_last, one_mul]
   rw [add_comm]
   exact scalarize_satisfies_normalized_equation_on B ℓ X V hV hB hℓ hXdiff hX z hz hdet
