@@ -55,6 +55,7 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
   orthonormal basis `(bᵢ)`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_le_frobenius_of_norm_le`: pointwise domination
   `‖A x‖ ≤ ‖B x‖` gives `‖A‖_F ≤ ‖B‖_F`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff`: `‖A‖_F = 0` only for `A = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
   `‖A‖_F² = ∑ᵢ ∑ⱼ ‖⟪cⱼ, A bᵢ⟫‖²` in orthonormal bases `(bᵢ)` of the source and `(cⱼ)` of the
   target.
@@ -178,6 +179,14 @@ theorem frobenius_le_frobenius_of_norm_le {G : Type*} [NormedAddCommGroup G]
   rw [frobenius_apply (stdOrthonormalBasis 𝕜 E), frobenius_apply (stdOrthonormalBasis 𝕜 E)]
   gcongr with i
   exact h _
+
+/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. -/
+@[simp]
+theorem frobenius_apply_eq_zero_iff {A : E →ₗ[𝕜] F} : frobenius 𝕜 E F A = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ (stdOrthonormalBasis 𝕜 E).toBasis.ext fun i ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  have h2 := sq_frobenius_apply (stdOrthonormalBasis 𝕜 E) A
+  rw [h, sq, zero_mul, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity] at h2
+  simpa using h2 i (Finset.mem_univ _)
 
 open scoped InnerProductSpace in
 /-- The square of the Frobenius seminorm is the sum of the squared moduli of the matrix

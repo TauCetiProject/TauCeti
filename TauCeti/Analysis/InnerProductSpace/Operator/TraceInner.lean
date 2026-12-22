@@ -13,14 +13,35 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 
 For finite-dimensional inner product spaces over an `RCLike` field, `LinearMap.traceInner A B`
 is the real part of the trace of `A.adjoint ∘ₗ B`. It is symmetric and real bilinear, and its
-diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`.
+diagonal is the square of `TauCeti.UnitarilyInvariantSeminorm.frobenius`, so it is the real inner
+product whose norm is the Frobenius seminorm `‖·‖_F`. It is the pairing in which the gradient of a
+function of a linear map is taken, and in which the operator norm, the nuclear seminorm and the
+Frobenius seminorm are compared by duality.
 Over `ℝ`, `LinearMap.traceInner_eq_hilbertSchmidtInner` identifies this pairing with
 `ContinuousLinearMap.hilbertSchmidtInner`.
+
+## Main statements
+
+* `LinearMap.abs_traceInner_le_frobenius_mul_frobenius`: Cauchy–Schwarz,
+  `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`.
+* `LinearMap.traceInner_adjoint_adjoint`: `⟪A†, B†⟫ = ⟪A, B⟫`.
+* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_linearIsometryEquiv`:
+  invariance under `A, B ↦ W A V` for a linear isometry `W` and an isometric isomorphism `V`.
+* `LinearMap.traceInner_rankOne_left`, `LinearMap.traceInner_rankOne_right`: pairing with the
+  rank-one map `x ↦ ⟪v, x⟫ u` gives `re ⟪u, A v⟫`.
+* `LinearMap.isGreatest_traceInner_frobenius_le_one`, `LinearMap.traceInner_eq_frobenius_iff`:
+  **Frobenius self-duality**. `‖A‖_F` is the greatest value of `⟪D, A⟫` over `‖D‖_F ≤ 1`, and
+  for `A ≠ 0` it is attained only at `‖A‖_F⁻¹ A`.
+* `LinearMap.traceInner_eq_trace`: over `ℝ`, `⟪A, B⟫ = tr (A† B)`.
+
+## References
+
+* R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997, Section IV.2.
 -/
 
 public section
 
-open scoped ComplexConjugate
+open scoped ComplexConjugate InnerProductSpace
 
 namespace LinearMap
 
@@ -96,6 +117,121 @@ where the scalar acts through the inclusion `ℝ → 𝕜`. -/
 @[simp] theorem traceInner_self_eq_sq_frobenius (A : E →ₗ[𝕜] F) :
     traceInner A A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ^ 2 := by
   rw [traceInner_def, ← TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_re_trace]
+
+/-- **Cauchy–Schwarz for the real trace pairing**: `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`. -/
+theorem abs_traceInner_le_frobenius_mul_frobenius (A B : E →ₗ[𝕜] F) :
+    |traceInner A B| ≤ TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A *
+      TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F B := by
+  rw [traceInner_def]
+  exact (RCLike.abs_re_le_norm _).trans
+    (TauCeti.UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le A B)
+
+/-- The real trace pairing is invariant under taking adjoints: `⟪A†, B†⟫ = ⟪A, B⟫`. -/
+@[simp] theorem traceInner_adjoint_adjoint (A B : E →ₗ[𝕜] F) :
+    traceInner A.adjoint B.adjoint = traceInner A B := by
+  rw [traceInner_def, adjoint_adjoint, trace_comp_comm', ← traceInner_def, traceInner_comm]
+
+section Isometry
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+
+/-- Composing both arguments on the left with the same linear isometry leaves the real trace
+pairing unchanged: `⟪W A, W B⟫ = ⟪A, B⟫`. -/
+@[simp] theorem traceInner_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A B : E →ₗ[𝕜] F) :
+    traceInner (W.toLinearMap ∘ₗ A) (W.toLinearMap ∘ₗ B) = traceInner A B := by
+  rw [traceInner_def, traceInner_def, adjoint_comp, comp_assoc, ← comp_assoc B,
+    LinearIsometry.adjoint_comp_self', id_comp]
+
+/-- Composing both arguments on the right with the same isometric isomorphism leaves the real
+trace pairing unchanged: `⟪A V, B V⟫ = ⟪A, B⟫`. -/
+@[simp] theorem traceInner_comp_linearIsometryEquiv (V : G ≃ₗᵢ[𝕜] E) (A B : E →ₗ[𝕜] F) :
+    traceInner (A ∘ₗ V.toLinearMap) (B ∘ₗ V.toLinearMap) = traceInner A B := by
+  rw [traceInner_def, traceInner_def, adjoint_comp, V.adjoint_toLinearMap_eq_symm, comp_assoc,
+    trace_comp_comm', comp_assoc, comp_assoc]
+  congr 3
+  ext x
+  simp
+
+end Isometry
+
+/-- The real trace pairing with a rank-one map `x ↦ ⟪v, x⟫ u` on the left:
+`⟪u ⊗ v, A⟫ = re ⟪u, A v⟫`. -/
+@[simp] theorem traceInner_rankOne_left (u : F) (v : E) (A : E →ₗ[𝕜] F) :
+    traceInner (InnerProductSpace.rankOne 𝕜 u v).toLinearMap A = RCLike.re ⟪u, A v⟫_𝕜 := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  have h : A ∘ₗ (InnerProductSpace.rankOne 𝕜 u v).toLinearMap.adjoint =
+      (InnerProductSpace.rankOne 𝕜 (A v) u).toLinearMap := by
+    ext x
+    simp [ContinuousLinearMap.adjoint_toLinearMap, InnerProductSpace.rankOne_apply]
+  rw [traceInner_def, trace_comp_comm', h, InnerProductSpace.trace_rankOne]
+
+/-- The real trace pairing with a rank-one map `x ↦ ⟪v, x⟫ u` on the right:
+`⟪A, u ⊗ v⟫ = re ⟪A v, u⟫`. -/
+@[simp] theorem traceInner_rankOne_right (A : E →ₗ[𝕜] F) (u : F) (v : E) :
+    traceInner A (InnerProductSpace.rankOne 𝕜 u v).toLinearMap = RCLike.re ⟪A v, u⟫_𝕜 := by
+  rw [traceInner_comm, traceInner_rankOne_left, ← inner_conj_symm, RCLike.conj_re]
+
+/-! ### Frobenius self-duality -/
+
+/-- The Frobenius normalization `‖A‖_F⁻¹ A` pairs with `A` to `‖A‖_F`. -/
+private theorem traceInner_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
+    traceInner ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A) A =
+      TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
+  rw [traceInner_smul_left, traceInner_self_eq_sq_frobenius]
+  rcases eq_or_ne (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A) 0 with h | h
+  · simp [h]
+  · field_simp
+
+/-- **Frobenius self-duality**: `‖A‖_F` is the greatest value of the real trace pairing
+`⟪D, A⟫` over the Frobenius unit ball `‖D‖_F ≤ 1`. It is attained at `‖A‖_F⁻¹ A`, and only there
+when `A ≠ 0` (`LinearMap.traceInner_eq_frobenius_iff`). -/
+theorem isGreatest_traceInner_frobenius_le_one (A : E →ₗ[𝕜] F) :
+    IsGreatest {r : ℝ | ∃ D : E →ₗ[𝕜] F,
+        TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F D ≤ 1 ∧ traceInner D A = r}
+      (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A) := by
+  set N := TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F
+  refine ⟨⟨(((N A)⁻¹ : ℝ) : 𝕜) • A, ?_, traceInner_frobenius_inv_smul A⟩, ?_⟩
+  · rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_inv, abs_of_nonneg (apply_nonneg N A)]
+    exact inv_mul_le_one_of_le₀ le_rfl (apply_nonneg N A)
+  · rintro r ⟨D, hD, rfl⟩
+    calc traceInner D A ≤ |traceInner D A| := le_abs_self _
+      _ ≤ N D * N A := abs_traceInner_le_frobenius_mul_frobenius D A
+      _ ≤ 1 * N A := mul_le_mul_of_nonneg_right hD (apply_nonneg N A)
+      _ = N A := one_mul _
+
+/-- **Uniqueness in Frobenius self-duality**: for `A ≠ 0`, a map `D` in the Frobenius unit ball
+attains `⟪D, A⟫ = ‖A‖_F` exactly when `D = ‖A‖_F⁻¹ A`. -/
+theorem traceInner_eq_frobenius_iff {D A : E →ₗ[𝕜] F}
+    (hD : TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F D ≤ 1) (hA : A ≠ 0) :
+    traceInner D A = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A ↔
+      D = (((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A := by
+  set N := TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ traceInner_frobenius_inv_smul A⟩
+  have ha : N A ≠ 0 :=
+    (TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff).not.mpr hA
+  set B := (((N A)⁻¹ : ℝ) : 𝕜) • A
+  -- `‖D - B‖_F² = ‖D‖_F² - 2 ⟪D, B⟫ + ‖B‖_F² = ‖D‖_F² - 1 ≤ 0`.
+  have hDB : traceInner D B = 1 := by
+    rw [traceInner_smul_right, h, inv_mul_cancel₀ ha]
+  have hBB : traceInner B B = 1 := by
+    rw [traceInner_smul_right, traceInner_frobenius_inv_smul, inv_mul_cancel₀ ha]
+  have hDD : traceInner D D ≤ 1 := by
+    rw [traceInner_self_eq_sq_frobenius]
+    exact pow_le_one₀ (apply_nonneg N D) hD
+  have hsq : N (D - B) ^ 2 ≤ 0 := by
+    rw [← traceInner_self_eq_sq_frobenius, traceInner_sub_left, traceInner_sub_right,
+      traceInner_sub_right, traceInner_comm B D]
+    linarith
+  rw [← sub_eq_zero, ← TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff]
+  exact pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm hsq (sq_nonneg _))
+
+/-- Over `ℝ`, the real trace pairing is the trace of `A† B` itself. -/
+theorem traceInner_eq_trace {E F : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (A B : E →ₗ[ℝ] F) : traceInner A B = trace ℝ E (A.adjoint ∘ₗ B) := by
+  rw [traceInner_def, RCLike.re_to_real]
 
 /-- The real trace pairing agrees with the Hilbert–Schmidt inner product. -/
 theorem traceInner_eq_hilbertSchmidtInner {E F : Type*}
