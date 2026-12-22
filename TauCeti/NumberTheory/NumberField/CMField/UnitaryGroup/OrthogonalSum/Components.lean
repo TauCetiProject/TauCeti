@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
+
+/-!
+# The components of block-diagonal elements of adelic unitary groups
+
+Let `E` be a CM field, `s` signs on `ι` and `s′` signs on `κ`. The block-diagonal embedding
+`(g, g′) ↦ diag(g, g′)` of `G(s) × G(s′)` in `G(Sum.elim s s′)`
+(`TauCeti.adelicUnitaryGroup.sumHom`) is the product of a block-diagonal embedding of the
+archimedean groups and one of the finite adelic groups. This file defines these two embeddings.
+
+## Main definitions and results
+
+* `TauCeti.infiniteAdelicUnitaryGroup.sumHom E s s'`: the block-diagonal embedding
+  `G_∞(s) × G_∞(s′) →* G_∞(Sum.elim s s′)`.
+* `TauCeti.finiteAdelicUnitaryGroup.sumHom E ι κ`: the block-diagonal embedding
+  `G_f(ι) × G_f(κ) →* G_f(ι ⊕ κ)`.
+* `TauCeti.infiniteAdelicUnitaryGroup.sumHom_injective`,
+  `TauCeti.finiteAdelicUnitaryGroup.sumHom_injective`: both are injective.
+* `TauCeti.infiniteAdelicUnitaryGroup.continuous_sumHom`,
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_sumHom`: both are continuous.
+* `TauCeti.adelicUnitaryGroup.infinitePart_sumHom`, `TauCeti.adelicUnitaryGroup.finitePart_sumHom`:
+  they are the components of `TauCeti.adelicUnitaryGroup.sumHom`.
+
+## Attribution
+
+Adapted from the components of `New.G.blockEmb` used in
+`src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` (`New.Seesaw.val_fst_blockEmb_one`,
+`New.Seesaw.fst_blockEmb_one_one`) of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
+Anthropic, PBC). There the second block has rank one and all signs are `1`.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain Matrix NumberField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- The block-diagonal embedding `G_∞(s) × G_∞(s′) →* G_∞(Sum.elim s s′)`,
+`(z, z′) ↦ diag(z, z′)`, of the archimedean unitary groups. -/
+def infiniteAdelicUnitaryGroup.sumHom (s : ι → ℤˣ) (s' : κ → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s' →*
+      infiniteAdelicUnitaryGroup E (Sum.elim s s') :=
+  ((adelicUnitaryGroup.infinitePart E _).comp (adelicUnitaryGroup.sumHom E s s')).comp
+    ((adelicUnitaryGroup.ofInfinite E s).prodMap (adelicUnitaryGroup.ofInfinite E s'))
+
+variable (ι κ) in
+/-- The block-diagonal embedding `G_f(ι) × G_f(κ) →* G_f(ι ⊕ κ)`, `(g, g′) ↦ diag(g, g′)`, of the
+finite adelic unitary groups. -/
+def finiteAdelicUnitaryGroup.sumHom :
+    finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ →*
+      finiteAdelicUnitaryGroup E (ι ⊕ κ) :=
+  ((adelicUnitaryGroup.finitePart E _).comp
+    (adelicUnitaryGroup.sumHom E (1 : ι → ℤˣ) (1 : κ → ℤˣ))).comp
+    ((adelicUnitaryGroup.ofFinite E 1).prodMap (adelicUnitaryGroup.ofFinite E 1))
+
+variable {E} {s : ι → ℤˣ} {s' : κ → ℤˣ}
+
+/-- The matrix of `diag(z, z′)` is block-diagonal. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup.coe_sumHom
+    (z : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s') :
+    (infiniteAdelicUnitaryGroup.sumHom E s s' z : GL (ι ⊕ κ) (InfiniteAdeleRing E)) =
+      fromBlocksGL ((z.1 : GL ι (InfiniteAdeleRing E)), (z.2 : GL κ (InfiniteAdeleRing E))) := by
+  simp [infiniteAdelicUnitaryGroup.sumHom]
+
+/-- The matrix of `diag(g, g′)` is block-diagonal. -/
+@[simp]
+theorem finiteAdelicUnitaryGroup.coe_sumHom
+    (g : finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ) :
+    (finiteAdelicUnitaryGroup.sumHom E ι κ g : GL (ι ⊕ κ) 𝔸ᶠ[E]) =
+      fromBlocksGL ((g.1 : GL ι 𝔸ᶠ[E]), (g.2 : GL κ 𝔸ᶠ[E])) := by
+  simp [finiteAdelicUnitaryGroup.sumHom]
+
+/-- The block-diagonal embedding of the archimedean unitary groups is injective. -/
+theorem infiniteAdelicUnitaryGroup.sumHom_injective :
+    Function.Injective (infiniteAdelicUnitaryGroup.sumHom E s s') := fun g h hgh ↦ by
+  have hgh' := fromBlocksGL_injective <| by simpa only [coe_sumHom] using congrArg Subtype.val hgh
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst hgh')) (Subtype.ext (congrArg Prod.snd hgh'))
+
+/-- The block-diagonal embedding of the finite adelic unitary groups is injective. -/
+theorem finiteAdelicUnitaryGroup.sumHom_injective :
+    Function.Injective (finiteAdelicUnitaryGroup.sumHom E ι κ) := fun g h hgh ↦ by
+  have hgh' := fromBlocksGL_injective <| by simpa only [coe_sumHom] using congrArg Subtype.val hgh
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst hgh')) (Subtype.ext (congrArg Prod.snd hgh'))
+
+/-- The block-diagonal embedding of the archimedean unitary groups is continuous. -/
+@[fun_prop]
+theorem infiniteAdelicUnitaryGroup.continuous_sumHom :
+    Continuous (infiniteAdelicUnitaryGroup.sumHom E s s') :=
+  continuous_induced_rng.2 <| (continuous_fromBlocksGL.comp
+    (continuous_subtypeVal.prodMap continuous_subtypeVal)).congr fun z ↦
+      (infiniteAdelicUnitaryGroup.coe_sumHom z).symm
+
+/-- The block-diagonal embedding of the finite adelic unitary groups is continuous. -/
+@[fun_prop]
+theorem finiteAdelicUnitaryGroup.continuous_sumHom :
+    Continuous (finiteAdelicUnitaryGroup.sumHom E ι κ) :=
+  continuous_induced_rng.2 <| (continuous_fromBlocksGL.comp
+    (continuous_subtypeVal.prodMap continuous_subtypeVal)).congr fun g ↦
+      (finiteAdelicUnitaryGroup.coe_sumHom g).symm
+
+namespace adelicUnitaryGroup
+
+/-- The archimedean component of `diag(g, g′)` is `diag(g_∞, g′_∞)`. -/
+@[simp]
+theorem infinitePart_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    infinitePart E _ (sumHom E s s' g) =
+      infiniteAdelicUnitaryGroup.sumHom E s s' (infinitePart E s g.1, infinitePart E s' g.2) :=
+  Subtype.ext (by simp)
+
+/-- The finite component of `diag(g, g′)` is `diag(g_f, g′_f)`. -/
+@[simp]
+theorem finitePart_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    finitePart E _ (sumHom E s s' g) =
+      finiteAdelicUnitaryGroup.sumHom E ι κ (finitePart E s g.1, finitePart E s' g.2) :=
+  Subtype.ext (by simp)
+
+end adelicUnitaryGroup
+
+end TauCeti

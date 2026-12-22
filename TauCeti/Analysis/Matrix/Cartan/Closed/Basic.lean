@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -196,13 +197,10 @@ private theorem mem_charSubgroup {g : GL n 𝕜} :
   exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
 
 private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n 𝕜)) := by
-  -- Commuting with `Z` is the preimage of the centralizer of `{Z}`, which is closed.
   have hC : IsClosed {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    convert (Set.isClosed_centralizer {Z}).preimage Units.continuous_val using 1
+    convert Submonoid.isClosed_units_centralizer {Z} using 1
     ext g
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_centralizer_iff,
-      Set.mem_singleton_iff, forall_eq]
-    exact ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
+    exact Submonoid.mem_units_centralizer_singleton_iff.symm
   have hcont : ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g)
       {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
     simp only [charFun]
