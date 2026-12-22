@@ -10,7 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Ball
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Moment
-import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Perimeter
+import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Equality
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.BoundedVariation.Compactness
 import TauCeti.Analysis.BoundedVariation.SmoothApproximation

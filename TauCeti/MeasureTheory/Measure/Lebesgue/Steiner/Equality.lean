@@ -34,13 +34,14 @@ the perimeter of the Steiner symmetral `S_e s` from above:
 
 `P(S_e s) ≤ S` (`TauCeti.perimeter_steinerSymmetrization_le_iSup`).
 
-So `P(S_e s) ≤ S ≤ P(s)`, and a set with `P(S_e s) = P(s)` satisfies `P(s) ≤ S`, which forces
-almost every line section of `s` to agree almost everywhere with an interval
+So `P(S_e s) ≤ S ≤ P(s)`. This is **Steiner's inequality** `P(S_e s) ≤ P(s)` for every
+null-measurable set `s` of finite volume (`TauCeti.perimeter_steinerSymmetrization_le`), and it
+also says that a set with `P(S_e s) = P(s)` satisfies `P(s) ≤ S`, which forces almost every line
+section of `s` to agree almost everywhere with an interval
 (`TauCeti.ae_lineSection_ordConnected_of_perimeter_le_perimeter_steinerSymmetrization`, from
 `TauCeti.ae_lineSection_ordConnected_of_perimeter_le_iSup`). This is the step of De Giorgi's proof
 of rigidity in the isoperimetric inequality that turns equality of perimeters into the interval
-structure of sections; perimeter nonincrease obtained by approximation
-(`TauCeti.perimeter_steinerSymmetrization_le`) does not give it.
+structure of sections.
 
 ## Strategy
 
@@ -82,24 +83,16 @@ open scoped ContDiff
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The trace of an operator splits into the trace of its compression to `(ℝ ∙ e)ᗮ` and its
-diagonal entry along the unit vector `e`. -/
-private theorem trace_eq_trace_compression_add_inner [FiniteDimensional ℝ E] (e : E)
-    (he : ‖e‖ = 1) (T : E →ₗ[ℝ] E) :
-    LinearMap.trace ℝ E T =
-      LinearMap.trace ℝ (ℝ ∙ e)ᗮ
-        (((ℝ ∙ e)ᗮ.orthogonalProjectionOnto : E →ₗ[ℝ] (ℝ ∙ e)ᗮ) ∘ₗ T ∘ₗ (ℝ ∙ e)ᗮ.subtype) +
-        inner ℝ (T e) e := by
-  have hw : Orthonormal ℝ (fun _ : Unit ↦ e) :=
-    ⟨fun _ ↦ he, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
-  have hspan : Submodule.span ℝ (Set.range fun _ : Unit ↦ e) = ℝ ∙ e := by
-    rw [Set.range_const]
-  rw [LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal T (ℝ ∙ e),
-    LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq T hw hspan,
-    add_comm, Finset.univ_unique, Finset.sum_singleton, real_inner_comm]
-
 variable [FiniteDimensional ℝ E]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The divergence of a test vector field `Φ` along the lines `t ↦ y + t • e` is jointly continuous
+in `(y, t)`. -/
+private theorem continuous_uncurry_divergenceCLM_add_smul (e : E) (Φ : 𝓓((⊤ : Opens E), E)) :
+    Continuous (Function.uncurry fun (y : (ℝ ∙ e)ᗮ) (t : ℝ) ↦
+      divergenceCLM Φ ((y : E) + t • e)) :=
+  (divergenceCLM Φ).continuous.comp (((ℝ ∙ e)ᗮ.subtypeL.continuous.comp continuous_fst).add
+    (continuous_snd.smul continuous_const))
 
 /-- The trace commutes with interval integrals of continuous operator-valued functions. Stated for
 a general space so that it applies to `(ℝ ∙ e)ᗮ`, where the instances needed to state
@@ -119,6 +112,19 @@ private theorem hasCompactSupport_of_forall_add_smul_notMem_tsupport {F G : Type
     HasCompactSupport g :=
   HasCompactSupport.intro (f := g) (hf.isCompact.image (ℝ ∙ e)ᗮ.orthogonalProjectionOnto.continuous)
     fun y hy ↦ hg y fun t ht ↦ hy ⟨_, ht, Submodule.orthogonalProjectionOnto_add_smul y t⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+open scoped RealInnerProductSpace in
+/-- The normal component `y ↦ ⟪e, Φ (y + c y • e)⟫` of a test vector field on the graph of a
+continuous `c` is continuous with compact support. -/
+private theorem continuous_hasCompactSupport_inner_add_smul (e : E) (Φ : 𝓓((⊤ : Opens E), E))
+    {c : (ℝ ∙ e)ᗮ → ℝ} (hc : Continuous c) :
+    Continuous (fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫) ∧
+      HasCompactSupport (fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫) :=
+  ⟨continuous_const.inner (Φ.continuous.comp ((ℝ ∙ e)ᗮ.subtypeL.continuous.add
+    (hc.smul continuous_const))),
+    hasCompactSupport_of_forall_add_smul_notMem_tsupport e Φ.hasCompactSupport fun y hy ↦ by
+      simp [image_eq_zero_of_notMem_tsupport (hy _)]⟩
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The transverse part of a test vector field `Φ` on `E`, evaluated on the graph
@@ -152,8 +158,10 @@ private theorem divergenceCLM_add_smul_eq (e : E) (he : ‖e‖ = 1) (Φ : 𝓓(
         fderiv ℝ (Φ : E → E) ((y : E) + t • e) ∘L (ℝ ∙ e)ᗮ.subtypeL :
           (ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ) : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ) +
         ⟪e, fderiv ℝ (Φ : E → E) ((y : E) + t • e) e⟫ := by
-  rw [divergenceCLM_apply, trace_eq_trace_compression_add_inner e he, real_inner_comm]
-  rfl
+  rw [divergenceCLM_apply,
+    LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_inner _ he,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
+    Submodule.toLinearMap_subtypeL, ContinuousLinearMap.coe_coe]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 open scoped RealInnerProductSpace in
@@ -215,7 +223,8 @@ private theorem exists_divergenceCLM_primitive_eq (e : E) (Φ : 𝓓((⊤ : Open
   have htr := intervalIntegral_trace (g := f' y) (hf'c.comp (Continuous.prodMk_right y)) 0 (c y)
   rw [divergenceCLM_apply, ← TauCeti.traceCLM_apply, TestFunction.coe_mk, hd.fderiv, map_add,
     TauCeti.traceCLM_apply, TauCeti.traceCLM_apply, ← htr]
-  exact congrArg₂ (· + ·) rfl (LinearMap.trace_smulRight _ _)
+  rw [transverseTestField_apply]
+  exact congrArg (_ + ·) (LinearMap.trace_smulRight _ _)
 
 open scoped RealInnerProductSpace in
 /-- **The divergence along the graph of a smooth function.** For a test vector field `Φ` on `E`
@@ -252,14 +261,12 @@ private theorem integral_intervalIntegral_divergenceCLM_eq (e : E) (he : ‖e‖
     ((hc.continuous_fderiv (by simp)).clm_apply b.continuous).integrable_of_hasCompactSupport
       (b.hasCompactSupport.mono (Function.support_subset_iff'.2 fun y hy ↦ by
         simp [Function.notMem_support.1 hy]))
-  have hiA : Integrable fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫ - ⟪e, Φ y⟫ :=
-    ((continuous_const.inner (Φ.continuous.comp ((ℝ ∙ e)ᗮ.subtypeL.continuous.add
-      (hc.continuous.smul continuous_const)))).sub (continuous_const.inner
-        (Φ.continuous.comp (ℝ ∙ e)ᗮ.subtypeL.continuous))).integrable_of_hasCompactSupport
-      (hasCompactSupport_of_forall_add_smul_notMem_tsupport e Φ.hasCompactSupport fun y hy ↦ by
-        have h0 := hy 0
-        rw [zero_smul, add_zero] at h0
-        simp [image_eq_zero_of_notMem_tsupport (hy _), image_eq_zero_of_notMem_tsupport h0])
+  have hiA : Integrable fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫ - ⟪e, Φ y⟫ := by
+    obtain ⟨hpc, hps⟩ := continuous_hasCompactSupport_inner_add_smul e Φ hc.continuous
+    obtain ⟨h0c, h0s⟩ := continuous_hasCompactSupport_inner_add_smul e Φ (c := fun _ ↦ 0)
+      continuous_const
+    simp only [zero_smul, add_zero] at h0c h0s
+    exact (hpc.sub h0c).integrable_of_hasCompactSupport (hps.sub h0s)
   have hIBP : ∫ y, divergenceCLM b y * c y = -∫ y, fderiv ℝ c y (b y) := by
     simpa [smul_eq_mul] using ((hc.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv
       (μ := volume) (Ω := ⊤)).integral_divergenceCLM_smul_eq_neg_integral b
@@ -278,28 +285,6 @@ open scoped Convolution
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
   [MeasurableSpace H] [BorelSpace H]
 
-/-- Fubini for the pairing of a continuous compactly supported `ψ` with a mollification `ρ ⋆ u`,
-written with translates of `ψ`, together with the integrability of the outer integrand. -/
-private theorem integral_mul_normed_convolution_eq (ρ : ContDiffBump (0 : H)) {ψ u : H → ℝ}
-    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) (hu : Integrable u) :
-    Integrable (fun t ↦ ρ.normed volume t * ∫ y, ψ (y + t) * u y) ∧
-      ∫ x, ψ x * (ρ.normed volume ⋆[lsmul ℝ ℝ, volume] u) x =
-        ∫ t, ρ.normed volume t * ∫ y, ψ (y + t) * u y := by
-  have htr (t : H) : ∫ x, ψ x * u (x - t) = ∫ y, ψ (y + t) * u y := by
-    simpa using (integral_add_right_eq_self (μ := volume) (fun x ↦ ψ x * u (x - t)) t).symm
-  obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
-  refine ⟨?_, ?_⟩
-  · have hprod := (ρ.integrable_normed (μ := volume).convolution_integrand (lsmul ℝ ℝ) hu).bdd_mul
-      (hψ.comp continuous_fst).aestronglyMeasurable (.of_forall fun p ↦ hC p.1)
-    refine hprod.integral_prod_right.congr (.of_forall fun t ↦ ?_)
-    simp only [lsmul_apply, smul_eq_mul, Function.comp_apply]
-    rw [← htr, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun x ↦ by ring)
-  · rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc ρ.integrable_normed
-      ρ.hasCompactSupport_normed (hu.locallyIntegrable.locallyIntegrableOn univ)
-      fun _ _ _ _ ↦ mem_univ _]
-    simp_rw [htr]
-
 /-- **One sheet of the mollified boundary.** Let `M` bound
 `∫_D √(1 - ‖φ‖²) + ∫ div φ · v` over all test vector fields `φ` with `‖φ‖ ≤ 1`. If `α` is a
 continuous compactly supported function and `β` a test vector field with `α² + ‖β‖² ≤ 1`, then
@@ -316,19 +301,22 @@ private theorem integral_mul_convolution_indicator_add_le {D : Set H} (hD : Meas
       ∫ y, divergenceCLM β y * (ρ.normed volume ⋆[lsmul ℝ ℝ, volume] v) y ≤ M := by
   have h1D : Integrable (D.indicator (1 : H → ℝ)) :=
     (integrableOn_const hDfin).integrable_indicator hD
-  obtain ⟨hi₁, he₁⟩ := integral_mul_normed_convolution_eq ρ hα hαc h1D
-  obtain ⟨hi₂, he₂⟩ := integral_mul_normed_convolution_eq ρ (divergenceCLM β).continuous
-    (divergenceCLM β).hasCompactSupport hv
+  obtain ⟨Cα, hCα⟩ := hα.bounded_above_of_compact_support hαc
+  obtain ⟨Cβ, hCβ⟩ := (divergenceCLM β).continuous.bounded_above_of_compact_support
+    (divergenceCLM β).hasCompactSupport
+  have hi₁ := integrable_mul_integral_mul_comp_add hα.aestronglyMeasurable hCα
+    ρ.integrable_normed h1D
+  have hi₂ := integrable_mul_integral_mul_comp_add (divergenceCLM β).continuous.aestronglyMeasurable
+    hCβ ρ.integrable_normed hv
   -- For each translation `t`, the translated pair `(α (· + t), β (· + t))` is admissible.
   have hinner (t : H) :
       (∫ y, α (y + t) * D.indicator 1 y) + ∫ y, divergenceCLM β (y + t) * v y ≤ M := by
     let β' := translateTestFunction (h := -t) (V := ⊤) (Omega := ⊤) (mapsTo_univ _ _) β
     have hβ' (y : H) : β' y = β (y + t) := by
-      simp only [β']
-      rw [translateTestFunction_apply, sub_neg_eq_add]
+      simp only [β', translateTestFunction_apply, sub_neg_eq_add]
     have hdiv (y : H) : divergenceCLM β' y = divergenceCLM β (y + t) := by
-      simp only [β']
-      rw [divergenceCLM_translateTestFunction, translateTestFunction_apply, sub_neg_eq_add]
+      simp only [β', divergenceCLM_translateTestFunction, translateTestFunction_apply,
+        sub_neg_eq_add]
     have hβ1 (y : H) : ‖β' y‖ ≤ 1 := by
       rw [hβ']
       nlinarith [hαβ (y + t), sq_nonneg (α (y + t)), norm_nonneg (β (y + t))]
@@ -349,7 +337,11 @@ private theorem integral_mul_convolution_indicator_add_le {D : Set H} (hD : Meas
           simp_rw [hdiv]
       _ ≤ (∫ y in D, √(1 - ‖β' y‖ ^ 2)) + ∫ y, divergenceCLM β' y * v y := by gcongr
       _ ≤ M := hM β' hβ1
-  rw [he₁, he₂, ← integral_add hi₁ hi₂]
+  rw [integral_mul_convolution_eq_integral_mul_integral_comp_add hα hαc ρ.integrable_normed
+      ρ.hasCompactSupport_normed h1D.locallyIntegrable,
+    integral_mul_convolution_eq_integral_mul_integral_comp_add (divergenceCLM β).continuous
+      (divergenceCLM β).hasCompactSupport ρ.integrable_normed ρ.hasCompactSupport_normed
+      hv.locallyIntegrable, ← integral_add hi₁ hi₂]
   calc ∫ t, ρ.normed volume t * (∫ y, α (y + t) * D.indicator 1 y) +
         ρ.normed volume t * ∫ y, divergenceCLM β (y + t) * v y
       ≤ ∫ t, ρ.normed volume t * M := by
@@ -386,7 +378,9 @@ private theorem sub_mul_one_sub_le {p q w c v i K : ℝ} (hw : w ∈ Icc (0 : �
 
 /-- **The pairing with a symmetric segment.** For a continuous `g : ℝ → ℝ` bounded by `C`,
 changing the half-length of the symmetric interval from `b` to `a` changes `∫_{-a}^{a} g` by at
-most `2 C |b - a|`. -/
+most `2 C |b - a|`. The centred segments `[-a, a]` are the line sections of the Steiner
+symmetral, and this one-sided form is the `L¹`-continuity in the profile used for the
+mollification argument below. -/
 private theorem intervalIntegral_neg_le_add {g : ℝ → ℝ} (hg : Continuous g) {C : ℝ}
     (hC : ∀ t, ‖g t‖ ≤ C) (a b : ℝ) :
     ∫ t in -a..a, g t ≤ (∫ t in -b..b, g t) + 2 * C * |b - a| := by
@@ -403,7 +397,8 @@ private theorem intervalIntegral_neg_le_add {g : ℝ → ℝ} (hg : Continuous g
   linarith [le_abs_self (∫ t in -a..-b, g t), le_abs_self (∫ t in b..a, g t)]
 
 /-- For a jointly continuous bounded `g`, the pairings `y ↦ ∫ t in -u y..u y, g y t` with the
-symmetric segments under an integrable profile `u` are integrable. -/
+symmetric segments under an integrable profile `u` are integrable. It states integrability of the
+symmetric-region pairings of this file, for the profiles `v` and their mollifications. -/
 private theorem integrable_intervalIntegral_neg {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H]
     {g : H → ℝ → ℝ} (hg : Continuous (Function.uncurry g)) {C : ℝ} (hC : ∀ y t, ‖g y t‖ ≤ C)
@@ -436,23 +431,8 @@ private theorem integrable_intervalIntegral_divergenceCLM (e : E) (Φ : 𝓓((�
   refine Continuous.integrable_of_hasCompactSupport ?_
     (hasCompactSupport_of_forall_add_smul_notMem_tsupport e (divergenceCLM Φ).hasCompactSupport
       fun y hy ↦ by simp [image_eq_zero_of_notMem_tsupport (hy _)])
-  have hg : Continuous (Function.uncurry fun (y : (ℝ ∙ e)ᗮ) (t : ℝ) ↦
-      divergenceCLM Φ ((y : E) + t • e)) :=
-    (divergenceCLM Φ).continuous.comp (((ℝ ∙ e)ᗮ.subtypeL.continuous.comp continuous_fst).add
-      (continuous_snd.smul continuous_const))
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hg hc
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The normal component `y ↦ ⟪e, Φ (y + c y • e)⟫` of a test vector field on the graph of a
-continuous `c` is continuous with compact support. -/
-private theorem continuous_hasCompactSupport_inner_add_smul (e : E) (Φ : 𝓓((⊤ : Opens E), E))
-    {c : (ℝ ∙ e)ᗮ → ℝ} (hc : Continuous c) :
-    Continuous (fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫) ∧
-      HasCompactSupport (fun y : (ℝ ∙ e)ᗮ ↦ ⟪e, Φ ((y : E) + c y • e)⟫) :=
-  ⟨continuous_const.inner (Φ.continuous.comp ((ℝ ∙ e)ᗮ.subtypeL.continuous.add
-    (hc.smul continuous_const))),
-    hasCompactSupport_of_forall_add_smul_notMem_tsupport e Φ.hasCompactSupport fun y hy ↦ by
-      simp [image_eq_zero_of_notMem_tsupport (hy _)]⟩
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+    (continuous_uncurry_divergenceCLM_add_smul e Φ) hc
 
 /-- **The two sheets of a symmetric region.** For a smooth `c` and a continuous `w`, the pairing of
 `div Φ` with the region `{y + t • e | |t| < c y}` is the sum of the contributions of the sheets
@@ -468,7 +448,7 @@ private theorem integral_intervalIntegral_neg_eq {e : E} (he : ‖e‖ = 1)
         ∫ y : (ℝ ∙ e)ᗮ,
           (⟪e, Φ ((y : E) + c y • e)⟫ + -⟪e, Φ ((y : E) + -c y • e)⟫) * (1 - w y) := by
   have hgc (y : (ℝ ∙ e)ᗮ) : Continuous fun t : ℝ ↦ divergenceCLM Φ ((y : E) + t • e) :=
-    (divergenceCLM Φ).continuous.comp (continuous_const.add (continuous_id.smul continuous_const))
+    (continuous_uncurry_divergenceCLM_add_smul e Φ).comp (Continuous.prodMk_right y)
   -- Split the symmetric interval at `0` and apply the Leibniz identity to both sheets.
   have hsplit (y : (ℝ ∙ e)ᗮ) : ∫ t in -c y..c y, divergenceCLM Φ ((y : E) + t • e) =
       (∫ t in 0..c y, divergenceCLM Φ ((y : E) + t • e)) -
@@ -519,7 +499,8 @@ private theorem integral_intervalIntegral_neg_eq {e : E} (he : ‖e‖ = 1)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For a `K`-Lipschitz `f`, the components along a unit vector `e` of `f` at the points
-`x ± a • e` differ by at most `2 K |a|`. -/
+`x ± a • e` differ by at most `2 K |a|`. These are the normal components of a test field on the
+two sheets `t = ± c y` of a symmetric region, whose near-cancellation off `D` this bounds. -/
 private theorem abs_inner_sub_inner_le {e : E} (he : ‖e‖ = 1) {f : E → E} {K : NNReal}
     (hK : LipschitzWith K f) (x : E) (a : ℝ) :
     |⟪e, f (x + a • e)⟫ - ⟪e, f (x + -a • e)⟫| ≤ 2 * K * |a| := by
@@ -597,21 +578,6 @@ private theorem integral_intervalIntegral_neg_convolution_le {e : E} (he : ‖e�
     simpa [sub_eq_add_neg] using sub_mul_one_sub_le hw K.coe_nonneg (hone _) (hone _) hlip hi
   linarith
 
-/-- Mollifications by normalized bumps with shrinking radii converge in `L¹`, read as real
-integrals of absolute values. -/
-private theorem tendsto_integral_abs_normed_convolution_sub {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H]
-    {ρ : ℕ → ContDiffBump (0 : H)} (hρ : Tendsto (fun n ↦ (ρ n).rOut) atTop (𝓝 0)) {u : H → ℝ}
-    (hu : Integrable u) :
-    Tendsto (fun n ↦ ∫ y, |((ρ n).normed volume ⋆[lsmul ℝ ℝ, volume] u) y - u y|) atTop (𝓝 0) := by
-  refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (tendsto_lintegral_enorm_normed_convolution_sub hρ hu)).congr fun n ↦ ?_
-  have hm : AEStronglyMeasurable (fun y ↦ ((ρ n).normed volume ⋆[lsmul ℝ ℝ, volume] u) y - u y) :=
-    ((ρ n).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hu).aestronglyMeasurable.sub
-      hu.aestronglyMeasurable
-  rw [Function.comp_apply, ← integral_norm_eq_lintegral_eNorm hm]
-  simp only [Real.norm_eq_abs]
-
 /-- **The pairing with a symmetric region over the hyperplane.** Let `D ⊆ (ℝ ∙ e)ᗮ` be measurable
 of finite volume and `v` integrable, vanishing off `D`. If `M` bounds
 `∫_D √(1 - ‖φ‖²) + ∫ div φ · v` over all test vector fields `φ` on `(ℝ ∙ e)ᗮ` with `‖φ‖ ≤ 1`, then
@@ -631,9 +597,7 @@ private theorem integral_intervalIntegral_neg_le {e : E} (he : ‖e‖ = 1)
   obtain ⟨C, hC⟩ := (divergenceCLM Φ).continuous.bounded_above_of_compact_support
     (divergenceCLM Φ).hasCompactSupport
   set g : (ℝ ∙ e)ᗮ → ℝ → ℝ := fun y t ↦ divergenceCLM Φ ((y : E) + t • e)
-  have hg : Continuous (Function.uncurry g) :=
-    (divergenceCLM Φ).continuous.comp (((ℝ ∙ e)ᗮ.subtypeL.continuous.comp continuous_fst).add
-      (continuous_snd.smul continuous_const))
+  have hg : Continuous (Function.uncurry g) := continuous_uncurry_divergenceCLM_add_smul e Φ
   have hgC (y : (ℝ ∙ e)ᗮ) (t : ℝ) : ‖g y t‖ ≤ C := hC _
   have hint {u : (ℝ ∙ e)ᗮ → ℝ} (hu : Integrable u) :
       Integrable fun y ↦ ∫ t in -u y..u y, g y t :=
@@ -642,15 +606,13 @@ private theorem integral_intervalIntegral_neg_le {e : E} (he : ‖e‖ = 1)
       ∫ t in -a..a, g y t ≤ (∫ t in -b..b, g y t) + 2 * C * |b - a| :=
     intervalIntegral_neg_le_add (hg.comp (Continuous.prodMk_right y)) (hgC y) a b
   -- Mollify `v` along a sequence of bumps with radii tending to zero.
-  let ρ : ℕ → ContDiffBump (0 : (ℝ ∙ e)ᗮ) := fun n ↦
-    ⟨1 / ((n : ℝ) + 1), 2 / ((n : ℝ) + 1), by positivity, by
-      rw [div_lt_div_iff_of_pos_right (by positivity)]; norm_num⟩
-  have hρ : Tendsto (fun n ↦ (ρ n).rOut) atTop (𝓝 0) := by
-    simpa [ρ, div_eq_mul_inv] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2
+  let ρ : ℕ → ContDiffBump (0 : (ℝ ∙ e)ᗮ) := ContDiffBump.shrinking two_pos
+  have hρ : Tendsto (fun n ↦ (ρ n).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking two_pos
   have h1D : Integrable (D.indicator (1 : (ℝ ∙ e)ᗮ → ℝ)) :=
     (integrableOn_const hDfin).integrable_indicator hD
-  have hδ₁ := tendsto_integral_abs_normed_convolution_sub hρ h1D
-  have hδ₂ := tendsto_integral_abs_normed_convolution_sub hρ hv
+  have hδ₁ := tendsto_integral_norm_normed_convolution_sub hρ h1D
+  have hδ₂ := tendsto_integral_norm_normed_convolution_sub hρ hv
+  simp only [Real.norm_eq_abs] at hδ₁ hδ₂
   have hbound (n : ℕ) : ∫ y, ∫ t in -v y..v y, g y t ≤
       2 * M + 2 * (∫ y, |((ρ n).normed volume ⋆[lsmul ℝ ℝ, volume] D.indicator 1) y -
         D.indicator 1 y|) +
@@ -696,13 +658,13 @@ private theorem integral_divergenceCLM_mul_indicator_steinerSymmetrization (e : 
   rw [← hL.integral_comp hLe, integral_prod _ hint']
   refine integral_congr_ae ?_
   filter_upwards [ae_volume_lineSection_lt_top e he hs hfin] with y hy
-  set r := volume.real {t : ℝ | (y : E) + t • e ∈ s} / 2
+  set r := volume.real {t : ℝ | (y : E) + t • e ∈ s} / 2 with hrdef
   have hr : 0 ≤ r := by positivity
   have hsec : {t : ℝ | (y : E) + t • e ∈ F} = Ioo (-r) r := by
     rw [lineSection_steinerSymmetrization, ← ENNReal.ofReal_toReal hy.ne,
       ← ENNReal.ofReal_toReal (a := 2) (by simp), ← ENNReal.ofReal_div_of_pos (by simp),
-      Metric.eball_ofReal, Real.ball_eq_Ioo, zero_sub, zero_add]
-    rfl
+      Metric.eball_ofReal, Real.ball_eq_Ioo, zero_sub, zero_add, hrdef, measureReal_def,
+      ENNReal.toReal_ofNat]
   have hind (t : ℝ) : divergenceCLM Φ (orthogonalLineEquiv e he (y, t)) *
       F.indicator 1 (orthogonalLineEquiv e he (y, t)) =
       (Ioo (-r) r).indicator (fun t ↦ divergenceCLM Φ ((y : E) + t • e)) t := by
@@ -783,8 +745,12 @@ private theorem exists_profile_of_iSup_ne_top (e : E) (he : ‖e‖ = 1) {s : Se
     rw [setLIntegral_congr hDD'.symm, h2]
   have hDfin : volume D' ≠ ⊤ := by
     intro h
+    -- The zero field contributes `2 |D'| = ∞` to the supremum.
     have h0 := hJ' 0 (by simp)
-    exact hS (by simpa [h] using h0)
+    have hvol : ∫⁻ y in D', ENNReal.ofReal √(1 - ‖(0 : 𝓓(⊤, (ℝ ∙ e)ᗮ)) y‖ ^ 2) = volume D' := by
+      simp
+    rw [hvol, h, ENNReal.mul_top two_ne_zero, top_add, top_le_iff] at h0
+    exact hS h0
   have hM (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (hφ : ∀ y, ‖φ y‖ ≤ 1) :
       (∫ y in D', √(1 - ‖φ y‖ ^ 2)) + ∫ y, divergenceCLM φ y * v y ≤ S.toReal / 2 :=
     setIntegral_add_integral_le_toReal_div_two hS (hJ' φ hφ)
@@ -799,7 +765,8 @@ supremum over test vector fields `φ` on `(ℝ ∙ e)ᗮ` with `‖φ‖ ≤ 1` 
 and `D = {L > 0}`. Together with
 `TauCeti.iSup_two_mul_setLIntegral_add_ofReal_integral_le_perimeter`, which bounds the same
 supremum by `P(s)`, this is the slice-by-slice comparison behind Steiner's inequality
-`P(S_e s) ≤ P(s)`; it is what lets equality of perimeters constrain the sections of `s`
+`P(S_e s) ≤ P(s)` (`TauCeti.perimeter_steinerSymmetrization_le`); it is what lets equality of
+perimeters constrain the sections of `s`
 (`TauCeti.ae_lineSection_ordConnected_of_perimeter_le_perimeter_steinerSymmetrization`). -/
 theorem perimeter_steinerSymmetrization_le_iSup (e : E) (he : ‖e‖ = 1) {s : Set E}
     (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤) :
@@ -833,6 +800,18 @@ theorem perimeter_steinerSymmetrization_le_iSup (e : E) (he : ‖e‖ = 1) {s : 
   refine ENNReal.ofReal_le_of_le_toReal ?_
   rw [integral_divergenceCLM_mul_indicator_steinerSymmetrization e he hs hfin Φ, heq]
   linarith [integral_intervalIntegral_neg_le he hD' hDfin hv hvD hM Φ hΦ]
+
+/-- **Steiner symmetrization does not increase perimeter.** For every null-measurable set `s` of
+finite volume and every unit vector `e`, the Steiner symmetral of `s` in direction `e` has
+perimeter at most that of `s`. No boundedness or regularity is assumed, and the perimeter of `s`
+may be infinite. Both perimeters are compared with the slicing supremum, which bounds `P(S_e s)`
+from above (`TauCeti.perimeter_steinerSymmetrization_le_iSup`) and `P(s)` from below
+(`TauCeti.iSup_two_mul_setLIntegral_add_ofReal_integral_le_perimeter`). -/
+theorem perimeter_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1) {s : Set E}
+    (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤) :
+    perimeter volume ⊤ (steinerSymmetrization e he s) ≤ perimeter volume ⊤ s :=
+  (perimeter_steinerSymmetrization_le_iSup e he hs hfin).trans
+    (iSup_two_mul_setLIntegral_add_ofReal_integral_le_perimeter hs hfin e he)
 
 /-- **Equality in Steiner's inequality forces interval sections.** If a null-measurable set `s` of
 finite volume and finite perimeter has perimeter at most that of its Steiner symmetral `S_e s`,
