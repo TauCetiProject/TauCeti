@@ -63,7 +63,9 @@ restricted Lie algebra in the sense of Jacobson (`Derivation.instRestrictedLieAl
 the correction term in the `p`-curvature `(∇_D)^p - ∇_{D^[p]}` of a connection (Katz). This
 file proves `ad (D^[p]) = (ad D)^p` (`Derivation.ad_pPow`), the Leibniz rule along `D^[p]` for
 the `p`-th power of an operator with the Leibniz rule along `D`
-(`Derivation.pow_expChar_apply_smul_of_leibniz`), and Jacobson's formula
+(`Derivation.pow_expChar_apply_smul_of_leibniz`, from the iterated commutators
+`Derivation.ad_pow_apply_smul_one_of_leibniz` of such an operator with scalar multiplication,
+which hold in any characteristic), and Jacobson's formula
 `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (`Derivation.pPow_add`), shows that the inclusion into
 `Module.End R A` is a restricted morphism (`Derivation.toLinearMapRestrictedLieHom`), and proves
 compatibility with localization (`Derivation.pPow_extendOfIsLocalization`). For a commutative
@@ -93,6 +95,9 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
   commutative rings `R` and `A`).
+* `Derivation.ad_pow_apply_smul_one_of_leibniz`: if an operator `X` on an `A`-module satisfies the
+  Leibniz rule along `D`, then `(ad X) ^ n` sends multiplication by `c` to multiplication by
+  `D^[n] c` (for a commutative ring `R`, in any characteristic).
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for commutative rings `R`
   and `A`), as for the `p`-th power of a covariant or Lie derivative.
@@ -320,6 +325,33 @@ end Hochschild
 
 end CommSemiring
 
+section LeibnizCommutator
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R A M : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [AddCommGroup M] [Module A M]
+  [Module R M]
+
+/-- **Iterated commutators with a Leibniz operator.** If an operator `X` on an `A`-module
+satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a derivation `D`, then the
+commutator of `X` with multiplication by `c` is multiplication by `D c`, so the `n`-fold iterated
+commutator is multiplication by `D^[n] c`. Examples of `X` are covariant derivatives of a
+connection and Lie derivatives on Kähler differentials. -/
+theorem ad_pow_apply_smul_one_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
+    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (n : ℕ) (c : A) :
+    (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) = D^[n] c • (1 : Module.End R M) := by
+  induction n generalizing c with
+  | zero => simp
+  | succ n ih =>
+    have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) = D c • (1 : Module.End R M) := by
+      rw [LieAlgebra.ad_apply, Ring.lie_def]
+      refine LinearMap.ext fun m ↦ ?_
+      simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
+        one_apply_eq_self, hX, add_sub_cancel_left]
+    rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
+
+end LeibnizCommutator
+
 section CommRing
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -354,23 +386,10 @@ theorem pow_expChar_apply_smul_of_leibniz {M : Type*} [AddCommGroup M] [Module A
     have : CharP (Module.End R M) p := Module.charP_end_of_nsmul_eq_zero hp
       (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p))
     have : ExpChar (Module.End R M) p := ExpChar.prime hp
-    -- The commutator of `X` with multiplication by `c` is multiplication by `D c`.
-    have had (n : ℕ) (c : A) : (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) =
-        D^[n] c • (1 : Module.End R M) := by
-      induction n generalizing c with
-      | zero => simp
-      | succ n ih =>
-        have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) =
-            D c • (1 : Module.End R M) := by
-          rw [LieAlgebra.ad_apply, Ring.lie_def]
-          refine LinearMap.ext fun m ↦ ?_
-          simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
-            one_apply_eq_self, hX, add_sub_cancel_left]
-        rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
     have h := LinearMap.congr_fun (TauCeti.LieAlgebra.ad_pow_expChar_pow_apply (R := R) p X
       (a • (1 : Module.End R M)) 1) m
-    simp only [pow_one, had, LinearMap.sub_apply, mul_apply_eq_comp,
-      LinearMap.smul_apply, one_apply_eq_self] at h
+    simp only [pow_one, ad_pow_apply_smul_one_of_leibniz D hX, LinearMap.sub_apply,
+      mul_apply_eq_comp, LinearMap.smul_apply, one_apply_eq_self] at h
     rw [pPow_apply, h, add_sub_cancel]
   · simpa using hX a m
 
