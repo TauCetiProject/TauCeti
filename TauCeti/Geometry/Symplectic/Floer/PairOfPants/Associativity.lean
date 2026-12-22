@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.AssociativityPath
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
@@ -86,6 +87,10 @@ stated, and `N`, `N'` are the neck data of the two compositions
   punctures at once, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
   parameters);
+* its end Hamiltonians, `H'_∞(t, y) = -Hout(-t, y)` on the output end and `H_i` on the input end
+  `i`, are of period one and jointly `C^n` when the `H i` and `Hout` are
+  (`TauCeti.Floer.periodic_elim_neg_comp_neg`,
+  `TauCeti.Floer.contDiff_uncurry_elim_neg_comp_neg`, for inputs indexed by any type);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
   `∑ i, B i + Bout + 2 (BG + BG')` for bounds `B i`, `Bout`, `BG`, `BG'` of the Hamiltonians
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le`,
@@ -844,6 +849,33 @@ theorem contDiffAt_uncurry_associativityPerturbation_comp {n : ℕ∞} (hH : ∀
       hg).contDiffAt).clm_apply contDiffAt_const
 
 end SmoothProd
+
+section EndData
+
+variable {ι V : Type*} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are of period one when the `H i` and `Hout` are. -/
+theorem periodic_elim_neg_comp_neg (hH : ∀ i, Periodic (H i) 1) (hHout : Periodic Hout 1)
+    (e : Option ι) : Periodic (e.elim (fun t y ↦ -Hout (-t) y) H) 1 := by
+  cases e with
+  | none =>
+    have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
+    rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
+  | some i => exact hH i
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are jointly `C^n` when the `H i` and `Hout` are. -/
+theorem contDiff_uncurry_elim_neg_comp_neg {n : WithTop ℕ∞}
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHouts : ContDiff ℝ n (uncurry Hout))
+    (e : Option ι) : ContDiff ℝ n (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
+  cases e with
+  | none => exact hHouts.uncurry_neg_comp_neg
+  | some i => exact hHs i
+
+end EndData
 
 end TauCeti.Floer
 
