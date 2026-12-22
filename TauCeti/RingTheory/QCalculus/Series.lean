@@ -234,6 +234,17 @@ theorem coeff_two_qPochhammerSeries (q : A) :
 theorem coeff_one_qBinomialSeries (a q : A) :
     coeff 1 (qBinomialSeries a q) = (1 - a) * Ring.inverse (1 - q) := by simp
 
+/-- Inversion of the parameter in the reciprocal of `(q; q)_n`: for a unit `q`,
+`((q⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n q ^ (n (n + 1) / 2) ((q; q)_n)⁻¹ʳ`. -/
+theorem ringInverse_qPochhammer_inv_self (q : Aˣ) (n : ℕ) :
+    Ring.inverse (qPochhammer (↑q⁻¹ : A) ↑q⁻¹ n) =
+      (-1) ^ n * (q : A) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : A) q n) := by
+  have hu : (-1) ^ n * (↑q⁻¹ : A) ^ (n * (n + 1) / 2) =
+      (((-1) ^ n * q ^ (n * (n + 1) / 2))⁻¹ : Aˣ) := by
+    simp [mul_comm, ← inv_pow]
+  rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
+  simp [mul_comm]
+
 /-- **Inversion of the parameter**: `U_{q⁻¹}(t) = E_q(q t)` for a unit `q`. When every
 `1 - q ^ (n + 1)` is a unit this is the identity `(t; q⁻¹)_∞⁻¹ = (q t; q)_∞` of formal series. -/
 theorem qPochhammerInvSeries_inv (q : Aˣ) :
@@ -241,13 +252,8 @@ theorem qPochhammerInvSeries_inv (q : Aˣ) :
   ext n
   have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
     simpa [mul_comm, add_comm] using Nat.triangle_succ n
-  have hu : (-1) ^ n * ((q⁻¹ : Aˣ) : A) ^ (n * (n + 1) / 2) =
-      (((-1) ^ n * q⁻¹ ^ (n * (n + 1) / 2) : Aˣ) : A) := by simp
-  have hsign : ((-1 : Aˣ) ^ n)⁻¹ = (-1) ^ n := by rw [← inv_pow, inv_neg_one]
-  rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries, qPochhammer_inv_self, hu,
-    Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit, hexp, mul_inv, hsign, inv_pow,
-    inv_inv, pow_add]
-  push_cast
+  rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries,
+    ringInverse_qPochhammer_inv_self, hexp]
   ring
 
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/

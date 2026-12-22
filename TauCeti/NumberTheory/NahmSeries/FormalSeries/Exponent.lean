@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Nahm.Datum
+import TauCeti.LinearAlgebra.Matrix.Block.Diag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.LinearCombination
 
@@ -29,7 +30,7 @@ The definition uses integer division, so it is meaningful only for symmetric `A`
 * `TauCeti.two_mul_formalExponent`: twice the exponent is its numerator.
 * `TauCeti.intCast_formalExponent`: the exponent is the quadratic exponent of the matrix `A`, the
   vector `diag(A) / 2` and the constant `0`.
-* `TauCeti.formalExponent_add`: the exponent at a sum of two tuples.
+* `TauCeti.formalExponent_add_right`: the exponent at a sum of two tuples.
 * `TauCeti.formalExponent_sub_left`: the exponent of a difference of two matrices.
 * `TauCeti.formalExponent_submatrix`, `TauCeti.formalExponent_fromBlocks`: permutations of the
   coordinates and block diagonal sums.
@@ -62,7 +63,7 @@ theorem two_mul_formalExponent {A : Matrix ι ι ℤ} (hA : A.IsSymm) (n : ι �
     2 * formalExponent A n = n ⬝ᵥ A *ᵥ n + A.diag ⬝ᵥ n := by
   refine Int.mul_ediv_cancel' (even_iff_two_dvd.1 (Int.even_add.2 ?_))
   rw [← hA.even_sum_mul_diag_iff_even_dotProduct_mulVec n, dotProduct_comm]
-  rfl
+  simp only [dotProduct, diag_apply]
 
 /-- The formal exponent is the quadratic exponent with matrix `A`, vector `diag(A) / 2` and
 constant `0`. -/
@@ -94,7 +95,7 @@ theorem formalExponent_zero_left (n : ι → ℤ) : formalExponent 0 n = 0 := by
   simp [formalExponent_def]
 
 /-- The formal exponent of a sum of tuples: the mixed term is the bilinear form of `A`. -/
-theorem formalExponent_add {A : Matrix ι ι ℤ} (hA : A.IsSymm) (m n : ι → ℤ) :
+theorem formalExponent_add_right {A : Matrix ι ι ℤ} (hA : A.IsSymm) (m n : ι → ℤ) :
     formalExponent A (m + n) = formalExponent A m + formalExponent A n + m ⬝ᵥ A *ᵥ n := by
   have h : n ⬝ᵥ A *ᵥ m = m ⬝ᵥ A *ᵥ n := hA.dotProduct_mulVec_comm
   have hmn := two_mul_formalExponent hA (m + n)
@@ -140,10 +141,8 @@ theorem formalExponent_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : Ma
     (m : ι → ℤ) (n : κ → ℤ) :
     formalExponent (fromBlocks A 0 0 B) (Sum.elim m n) =
       formalExponent A m + formalExponent B n := by
-  have hdiag : (fromBlocks A 0 0 B).diag = Sum.elim A.diag B.diag := by
-    ext (i | i) <;> rfl
   rw [formalExponent_def, formalExponent_def B, ← Int.mul_add_ediv_left _ _ two_ne_zero,
-    two_mul_formalExponent hA, hdiag]
+    two_mul_formalExponent hA, diag_fromBlocks]
   simp only [fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec, add_zero,
     zero_add, sumElim_dotProduct_sumElim]
   congr 1

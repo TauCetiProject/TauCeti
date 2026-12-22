@@ -37,9 +37,9 @@ namespace TauCeti.Examples
 theorem formalNahmSeries_ratFunc_qDifference {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℤ} (hA : A.IsSymm) {q : (RatFunc ℚ)ˣ} (hq : (q : RatFunc ℚ) = RatFunc.X)
     (j : ι) :
-    formalNahmSeries A q - qShift q (Pi.single j 1) (formalNahmSeries A q) =
+    formalNahmSeries A q - torusScale q (Pi.single j 1) (formalNahmSeries A q) =
       C (((-q) ^ A j j : (RatFunc ℚ)ˣ) : RatFunc ℚ) * X j *
-        qShift q (A.col j) (formalNahmSeries A q) :=
+        torusScale q (A.col j) (formalNahmSeries A q) :=
   formalNahmSeries_qDifference hA (fun n ↦ hq ▸ RatFunc.isUnit_one_sub_X_pow_succ n) j
 
 /-- For `A = -1` the exponent at `n = 2` is `-3`. -/
@@ -49,7 +49,7 @@ theorem formalExponent_neg_one_two : formalExponent !![(-1 : ℤ)] ![2] = -3 := 
 
 /-- For the nonsymmetric matrix `!![0, 1; 0, 0]` the numerator of the exponent at `(1, 1)` is `1`,
 which is not twice the exponent. -/
-theorem formalExponent_of_not_isSymm :
+theorem formalExponent_zero_one_zero_zero_one_one :
     ![1, 1] ⬝ᵥ !![(0 : ℤ), 1; 0, 0] *ᵥ ![1, 1] + !![(0 : ℤ), 1; 0, 0].diag ⬝ᵥ ![1, 1] = 1 ∧
       formalExponent !![(0 : ℤ), 1; 0, 0] ![1, 1] = 0 := by
   rw [formalExponent_def]
