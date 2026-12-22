@@ -65,6 +65,8 @@ with families converging in measure
 
 * `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
   measures to limits that differ almost everywhere makes the measures mutually singular.
+* `MeasureTheory.eLpNorm_sub_const_le_of_tendsto`: `Lᵖ` bounds on `f i - c i` pass to the limit
+  when `f i` converges in `L¹` and the constants `c i` converge.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
@@ -717,6 +719,19 @@ theorem TendstoInMeasure.sub [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGr
     (hf₁ : TendstoInMeasure μ f₁ l g₁) (hf₂ : TendstoInMeasure μ f₂ l g₂) :
     TendstoInMeasure μ (fun i x ↦ f₁ i x - f₂ i x) l (fun x ↦ g₁ x - g₂ x) :=
   hf₁.uniformContinuous₂_comp uniformContinuous_sub hf₂
+
+/-- **`Lᵖ` bounds pass to limits of maps and of constants.** If `f i → g` in `L¹` and the constants
+`c i` converge to `c₀`, then a bound on the `Lᵖ` seminorms of `f i - c i` holds for `g - c₀`. -/
+theorem eLpNorm_sub_const_le_of_tendsto [NormedAddCommGroup E] [l.NeBot] [l.IsCountablyGenerated]
+    {f : ι → α → E} {g : α → E} {c : ι → E} {c₀ : E} {p C : ℝ≥0∞}
+    (hf : Tendsto (fun i ↦ eLpNorm (f i - g) 1 μ) l (𝓝 0)) (hc : Tendsto c l (𝓝 c₀))
+    (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hbound : ∀ᶠ i in l, eLpNorm (fun x ↦ f i x - c i) p μ ≤ C) :
+    eLpNorm (fun x ↦ g x - c₀) p μ ≤ C := by
+  obtain ⟨n, hn, hP⟩ := exists_seq_forall_of_frequently (hbound.and hfm).frequently
+  exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1)
+    (((tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hf).sub hc.tendstoInMeasure_const).comp hn)
+    fun k ↦ (hP k).2.sub aestronglyMeasurable_const
 
 /-- Pointwise multiplication by a fixed scalar preserves convergence in measure whenever
 constant scalar multiplication is uniformly continuous, on any measure space. -/

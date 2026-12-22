@@ -37,8 +37,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **A mollification is close to the average.** Let `φ` be a smooth bump centred at `0` with
 `φ.rOut ≤ K φ.rIn`, and `B` the ball of radius `φ.rOut` about `x`. The mollification of `u` at `x`
 differs from the average of `u` over `B` by at most `K ^ n` times the mean oscillation of `u` on
-`B`, where `n` is the dimension. No integrability of `u` is assumed: if `u` is not integrable on
-`B`, both the average and the mollification are `0` by convention. -/
+`B`, where `n` is the dimension. No integrability of `u` is assumed: if `u` is measurable but not
+integrable on `B`, the mean oscillation is infinite. -/
 theorem ContDiffBump.enorm_normed_convolution_sub_setAverage_le (φ : ContDiffBump (0 : E)) {K : ℝ}
     (hK : φ.rOut ≤ K * φ.rIn) (u : E → F) (x : E) :
     ‖(φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x - ⨍ z in ball x φ.rOut, u z ∂μ‖ₑ ≤

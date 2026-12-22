@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
 import TauCeti.MeasureTheory.Function.MemLpLoc.Ball
 import TauCeti.MeasureTheory.Integral.Average.InfEDist
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -84,7 +85,7 @@ theorem exists_infEDist_integral_smul_le :
   refine ⟨(2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)).toNNReal,
     fun {Ω u D K x r ρ c} hB hD huK hρs hρc hρ1 => ?_⟩
   refine (infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
-  rw [ENNReal.coe_toNNReal two_pow_mul_measure_ball_rpow_ne_top, mul_assoc]
+  rw [ENNReal.coe_toNNReal (Measure.two_pow_mul_addHaar_ball_rpow_ne_top μ), mul_assoc]
   gcongr
   exact hD.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
 

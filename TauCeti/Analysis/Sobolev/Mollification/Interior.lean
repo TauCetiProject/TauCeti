@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Interior mollification of domain Sobolev functions

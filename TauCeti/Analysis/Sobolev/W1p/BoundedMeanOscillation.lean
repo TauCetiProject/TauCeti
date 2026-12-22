@@ -10,10 +10,11 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The borderline Sobolev embedding `W^{1,n} ⊆ BMO`
@@ -108,7 +109,7 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow {x :
     ⨍⁻ y in ball x r, ‖W1p.value u y - ⨍ z in ball x r, W1p.value u z ∂mu‖ₑ ∂mu ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * mu (ball x r) ^ (-p.toReal⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
-  rw [← W1p.eLpNorm_innerSL_gradient hball u]
+  rw [← (InnerProductSpace.toDualMap ℝ E).eLpNorm_comp (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hball
     Fact.out
 
@@ -126,7 +127,7 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le (hp : p = finrank ℝ
       2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
   subst hp
-  rw [← W1p.eLpNorm_innerSL_gradient hball u]
+  rw [← (InnerProductSpace.toDualMap ℝ E).eLpNorm_comp (W1p.gradient u)]
   exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hball
 
 /-- **The embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)`.** If `u ∈ W^{1,n}` on the whole space, where `n` is
@@ -156,7 +157,7 @@ theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (
     have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
     refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
       (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
-    exact ENNReal.mul_lt_top two_pow_mul_measure_ball_rpow_ne_top.lt_top hgrad.lt_top
+    exact ENNReal.mul_lt_top (Measure.two_pow_mul_addHaar_ball_rpow_ne_top mu).lt_top hgrad.lt_top
   rcases eq_or_ne p ∞ with rfl | hptop
   · -- `p = ∞`: `u` is essentially bounded.
     exact hmem.memBMO
@@ -229,7 +230,7 @@ theorem W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le :
   have hN : N ≠ ∞ := ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
     (Lp.eLpNorm_lt_top (W1p.gradient u))).ne
   have hK : K ≠ ∞ := by
-    have hC := two_pow_mul_measure_ball_rpow_ne_top (μ := mu)
+    have hC := Measure.two_pow_mul_addHaar_ball_rpow_ne_top mu
     rw [finrank_euclideanSpace] at hC
     exact ENNReal.mul_ne_top hC hN
   have hint : IntegrableOn (W1p.value u) (ball x₀ R) mu := by

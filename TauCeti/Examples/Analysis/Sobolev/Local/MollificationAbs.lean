@@ -127,9 +127,8 @@ theorem one_le_eLpNorm_sub_signForm {g : ℝ → ℝ →L[ℝ] ℝ} (hg : Contin
   have h4 : (2 : ℝ≥0∞) ≤ c + c := by
     rw [h3, ← sub_sub_sub_cancel_left _ _ (g 0)]
     exact eNorm_sub_le.trans (add_le_add h2 h1)
-  rw [← two_mul] at h4
-  exact absurd (ENNReal.mul_lt_mul_right two_ne_zero ENNReal.ofNat_ne_top hc1)
-    (by simpa using h4)
+  have h5 : c + c < 2 := one_add_one_eq_two (R := ℝ≥0∞) ▸ ENNReal.add_lt_add hc1 hc1
+  exact h4.not_gt h5
 
 /-- The derivatives of the mollifications of `|x|` do not converge to `sign x` in `L^∞` of any
 neighbourhood of `0`: their distance to it is at least `1`. -/
