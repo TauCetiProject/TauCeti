@@ -49,6 +49,9 @@ homology, is that of the torus of the lattice `P₀ Λ + ℤ · P₀ l / m`.
   `ζ = exp (2πik/m)` translates by `(k / m) • P₀ l`.
 * `TauCeti.mk_mem_orbit_logTranslationFiberMulAction_iff`: two points `[v]` and `[w]`
   of the central torus lie in one orbit exactly when `w - v ∈ P₀ Λ + ℤ · P₀ l / m`.
+* `TauCeti.isManifold_torusFamilyLogMultipleFiber`,
+  `TauCeti.isLocalDiffeomorph_torusFamilyLogMultipleFiber_mk`: `T₀ / C_m` is a `C^n` manifold and
+  the orbit map `T₀ → T₀ / C_m` is a `C^n` local diffeomorphism.
 
 ## References
 
@@ -165,8 +168,9 @@ variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ]
 radius `r ^ m` and `l : Λ` whose normalized pure translation action on the pulled-back family is
 free, this is the quotient atlas `TauCeti.torusFamilyFiberQuotientChartedSpace` on the orbit space
 `T₀ / C_m` of the central torus, the source of the multiple-fibre embedding
-`TauCeti.torusFamilyMultipleFiberEmbedding`. It does not depend on the proofs of the hypotheses. -/
-@[instance_reducible]
+`TauCeti.torusFamilyMultipleFiberEmbedding`. It does not depend on the proofs of the hypotheses,
+and it is exposed so that it unfolds to that atlas. -/
+@[expose, instance_reducible]
 noncomputable def torusFamilyLogMultipleFiberChartedSpace :
     letI := logTranslationFiberMulAction P l hu₀
     ChartedSpace E (orbitRel.Quotient (rootsOfUnity m ℂ)
@@ -182,6 +186,41 @@ noncomputable def torusFamilyLogMultipleFiberChartedSpace :
     (logTranslationSection_mul P l) (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
     (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+
+/-- **The multiple fibre is a manifold.** For a `C^n` family of full lattices `P` over the disc of
+radius `r ^ m` and `l : Λ` whose normalized pure translation action on the pulled-back family is
+free, the quotient `T₀ / C_m` of the central torus with its quotient atlas is a `C^n` manifold
+modelled on `E`. -/
+theorem isManifold_torusFamilyLogMultipleFiber :
+    letI := logTranslationFiberMulAction P l hu₀
+    letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
+    IsManifold 𝓘(ℂ, E) n (orbitRel.Quotient (rootsOfUnity m ℂ)
+      (AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀)) E)) :=
+  isManifold_torusFamilyFiberQuotient (powPullbackPeriod m r P)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree
+    (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
+
+/-- **The orbit map onto the multiple fibre is a local diffeomorphism.** Under the hypotheses of
+`TauCeti.isManifold_torusFamilyLogMultipleFiber`, the orbit map `T₀ → T₀ / C_m` is a `C^n` local
+diffeomorphism for the quotient atlas. -/
+theorem isLocalDiffeomorph_torusFamilyLogMultipleFiber_mk :
+    letI := logTranslationFiberMulAction P l hu₀
+    letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
+    IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E) n (Quotient.mk (orbitRel (rootsOfUnity m ℂ)
+      (AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀)) E))) :=
+  isLocalDiffeomorph_torusFamilyFiberQuotient_mk (powPullbackPeriod m r P)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree
+    (smul_rootsOfUnityBall_of_coe_eq_zero hu₀)
 
 /-- **The multiple fibre of a logarithmic transform is a torus.** Let `P` be a `C^n` family of full
 lattices over the disc of radius `r ^ m`, and let `l : Λ` be such that the normalized pure
@@ -206,14 +245,7 @@ noncomputable def torusFamilyLogMultipleFiberDiffeomorph :
   letI := torusFamilyLogMultipleFiberChartedSpace P l hP hinj hfree hu₀
   Submodule.orbitRelQuotientOrbitRelQuotientDiffeomorph _ _ (rootsOfUnity m ℂ)
     (mk_mem_orbit_logTranslationFiberMulAction_iff P l hu₀)
-    (isLocalDiffeomorph_torusFamilyFiberQuotient_mk (powPullbackPeriod m r P)
-      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-      (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-      (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree
-      (smul_rootsOfUnityBall_of_coe_eq_zero hu₀))
+    (isLocalDiffeomorph_torusFamilyLogMultipleFiber_mk P l hP hinj hfree hu₀)
 
 /-- The diffeomorphism of the multiple fibre onto the torus `E / (P₀ Λ + ℤ · P₀ l / m)` sends the
 orbit of the class of `v` to the class of `v`. -/
