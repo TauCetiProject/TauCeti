@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Matrix.VectorState
-public import TauCeti.Analysis.CStarAlgebra.State.Density
+public import TauCeti.Analysis.CStarAlgebra.State.VectorState
 public import TauCeti.Examples.Analysis.CStarAlgebra.TracialState
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.State.Norming
@@ -98,10 +98,9 @@ theorem image_pullbackFunctional_vectorStates [DecidableEq n] :
       simp [CStarMatrix.toEuclideanCLM_apply, EuclideanSpace.inner_eq_star_dotProduct,
         dotProduct_comm]
   have hnorm (ξ : EuclideanSpace ℂ n) : ‖ξ‖ = 1 ↔ star ξ.ofLp ⬝ᵥ ξ.ofLp = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K]
-    rw [← RCLike.ofReal_pow]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg ξ) two_ne_zero).symm.trans
-      Complex.ofReal_eq_one.symm
+    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
+      ← RCLike.ofReal_pow, ← RCLike.ofReal_one (K := ℂ), RCLike.ofReal_inj]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg ξ) two_ne_zero).symm
   ext φ
   constructor
   · rintro ⟨_, hσ, rfl⟩

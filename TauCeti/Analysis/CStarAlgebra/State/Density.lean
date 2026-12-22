@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import TauCeti.Analysis.CStarAlgebra.State.Space
-public import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
+public import TauCeti.Analysis.CStarAlgebra.State.VectorState
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
-import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
-import TauCeti.Analysis.CStarAlgebra.State.Norming
 import TauCeti.Analysis.Convex.StdSimplex.Dense
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.InnerProductSpace.Spectral.FiniteRange
@@ -23,22 +18,14 @@ import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 A state of `B(H)` need not be of the form `T ↦ Tr (h T)`, but it is a weak-* limit of such states
 with `h` positive of finite rank and trace one. The route is:
 
-* the vector states `T ↦ ⟪ξ, T ξ⟫` of unit vectors `ξ` norm the self-adjoint operators, by the
-  Rayleigh quotient formula for the norm, so by `TauCeti.closedConvexHull_eq_stateSpace_iff` their
-  weak-* closed convex hull is the state space;
+* the weak-* closed convex hull of the vector states is the state space
+  (`TauCeti.closedConvexHull_vectorStates`);
 * by the spectral theorem in finite dimensions, the finite-rank density states are exactly the
   convex combinations of vector states;
 * the eigenvalues of `h` can be approximated by rational numbers with the eigenvectors fixed.
 
-The first step holds for the vector states of any faithful unital representation of a unital
-C⋆-algebra.
-
 ## Main declarations
 
-* `TauCeti.vectorStates H`: the vector states of `B(H)`.
-* `TauCeti.closedConvexHull_image_pullbackFunctional_vectorStates`: the vector states of a faithful
-  representation of `A` have weak-* closed convex hull the state space of `A`; the case of `B(H)`
-  is `TauCeti.closedConvexHull_vectorStates`.
 * `TauCeti.finiteRankDensityStates H`: the functionals `T ↦ Tr (h T)` with `h` positive of finite
   rank and trace one, equal to `convexHull ℝ (vectorStates H)`
   (`TauCeti.finiteRankDensityStates_eq_convexHull`).
@@ -61,92 +48,17 @@ open scoped ComplexOrder InnerProductSpace
 
 namespace TauCeti
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-variable (H) in
-/-- The **vector states** of `B(H)`: the functionals `T ↦ ⟪ξ, T ξ⟫` for unit vectors `ξ`. -/
-def vectorStates : Set (WeakDual ℂ (H →L[ℂ] H)) :=
-  (fun ξ ↦ StrongDual.toWeakDual (vectorFunctional ξ ξ)) '' Metric.sphere (0 : H) 1
-
-/-- A functional is a vector state exactly when it is `T ↦ ⟪ξ, T ξ⟫` for some unit vector `ξ`. -/
-theorem mem_vectorStates_iff {φ : WeakDual ℂ (H →L[ℂ] H)} :
-    φ ∈ vectorStates H ↔ ∃ ξ : H, ‖ξ‖ = 1 ∧ ∀ T : H →L[ℂ] H, φ T = ⟪ξ, T ξ⟫_ℂ := by
-  refine ⟨?_, fun ⟨ξ, hξ, h⟩ ↦ ⟨ξ, by simpa using hξ, DFunLike.ext _ _ fun T ↦ by simp [h]⟩⟩
-  rintro ⟨ξ, hξ, rfl⟩
-  exact ⟨ξ, by simpa using hξ, fun T ↦ by simp⟩
-
-/-- The functional `T ↦ ⟪ξ, T ξ⟫` of a unit vector `ξ` is a vector state. -/
-theorem toWeakDual_vectorFunctional_mem_vectorStates {ξ : H} (hξ : ‖ξ‖ = 1) :
-    StrongDual.toWeakDual (vectorFunctional ξ ξ) ∈ vectorStates H :=
-  mem_image_of_mem _ (by simpa using hξ)
-
-variable [CompleteSpace H]
-
-/-- Vector states are states. -/
-theorem vectorStates_subset_stateSpace : vectorStates H ⊆ stateSpace (H →L[ℂ] H) := by
-  intro φ hφ
-  obtain ⟨ξ, hξ, h⟩ := mem_vectorStates_iff.1 hφ
-  refine mem_stateSpace_iff_map_one.2 ⟨fun T hT ↦ ?_, by simp [h, hξ]⟩
-  rw [h]
-  exact (ContinuousLinearMap.nonneg_iff_isPositive.1 hT).inner_nonneg_right ξ
-
-/-- **The vector states norm the self-adjoint operators**: `‖T‖ = ⨆ σ, ‖σ T‖` over the vector
-states `σ`, for `T` self-adjoint. -/
-theorem norm_eq_iSup_vectorStates {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) :
-    ‖T‖ = ⨆ σ : vectorStates H, ‖(σ : WeakDual ℂ (H →L[ℂ] H)) T‖ := by
-  have hle (σ : vectorStates H) : ‖(σ : WeakDual ℂ (H →L[ℂ] H)) T‖ ≤ ‖T‖ :=
-    norm_apply_le_of_mem_stateSpace (vectorStates_subset_stateSpace σ.property) T
-  refine le_antisymm ?_ (Real.iSup_le hle (norm_nonneg T))
-  rw [T.norm_eq_iSup_rayleighQuotient hT.isSymmetric]
-  refine Real.iSup_le (fun x ↦ ?_) (Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-  rcases eq_or_ne x 0 with rfl | hx
-  · simpa using Real.iSup_nonneg fun σ : vectorStates H ↦
-      norm_nonneg ((σ : WeakDual ℂ (H →L[ℂ] H)) T)
-  -- the Rayleigh quotient at `x` is the real part of the value at the normalized vector
-  set c : ℂ := ((‖x‖⁻¹ : ℝ) : ℂ)
-  have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hc : c ≠ 0 := by simpa [c] using hx
-  have hnorm : ‖c • x‖ = 1 := by simp [c, norm_smul, hx']
-  refine le_trans ?_ (le_ciSup (f := fun σ : vectorStates H ↦ ‖(σ : WeakDual ℂ (H →L[ℂ] H)) T‖)
-    ⟨‖T‖, forall_mem_range.2 hle⟩ ⟨_, toWeakDual_vectorFunctional_mem_vectorStates hnorm⟩)
-  rw [← T.rayleigh_smul x hc, ContinuousLinearMap.rayleighQuotient,
-    ContinuousLinearMap.reApplyInnerSelf_apply, hnorm, one_pow, div_one]
-  simpa [inner_re_symm] using RCLike.abs_re_le_norm ⟪c • x, T (c • x)⟫_ℂ
-
-/-- **Vector states of a faithful representation.** For an injective unital star homomorphism
-`π : A → B(H)`, the weak-* closed convex hull of the states `a ↦ ⟪ξ, π a ξ⟫`, with `ξ` a unit
-vector, is the whole state space of `A`. -/
-theorem closedConvexHull_image_pullbackFunctional_vectorStates {A F : Type*} [CStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] [FunLike F A (H →L[ℂ] H)] [AlgHomClass F ℂ A (H →L[ℂ] H)]
-    [StarHomClass F A (H →L[ℂ] H)] (π : F) (hπ : Function.Injective π) :
-    closedConvexHull ℝ (pullbackFunctional A π '' vectorStates H) = stateSpace A := by
-  refine (closedConvexHull_eq_stateSpace_iff <| image_subset_iff.2 fun σ hσ ↦
-    mapsTo_pullbackFunctional_stateSpace π (vectorStates_subset_stateSpace hσ)).2 fun a ha ↦ ?_
-  rw [← NonUnitalStarAlgHom.norm_map π hπ a, norm_eq_iSup_vectorStates (ha.map π),
-    ← (imageFactorization_surjective (f := pullbackFunctional A π)).iSup_comp]
-  simp [imageFactorization]
-
-variable (H) in
-/-- **The vector states generate the state space of `B(H)`**: their weak-* closed convex hull is
-the whole state space. -/
-theorem closedConvexHull_vectorStates :
-    closedConvexHull ℝ (vectorStates H) = stateSpace (H →L[ℂ] H) :=
-  (closedConvexHull_eq_stateSpace_iff vectorStates_subset_stateSpace).2 fun _ ↦
-    norm_eq_iSup_vectorStates
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-! ### Finite-rank density operators -/
 
-/-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the functional `T ↦ Tr (h T)` is `T ↦ ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
-theorem trace_sum_smul_rankOne_comp {ι : Type*} [Fintype ι] (c : ι → ℂ) (e : ι → H)
-    (T : H →L[ℂ] H) :
-    ((∑ i, c i • rankOne ℂ (e i) (e i)) ∘L T).trace = ∑ i, c i * ⟪e i, T (e i)⟫_ℂ := by
-  rw [ContinuousLinearMap.trace_eq_tsum_of_hasSum_rankOne
-    (u := fun i ↦ ContinuousLinearMap.adjoint T (e i)) (v := fun i ↦ c i • e i) .of_finite ?_]
-  · simp [tsum_fintype, inner_smul_right, ContinuousLinearMap.adjoint_inner_left]
-  · convert hasSum_fintype _ using 1
-    · ext x
-      simp [ContinuousLinearMap.adjoint_inner_left, smul_smul]
-    infer_instance
+/-- The trace of `∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` for unit vectors `eᵢ` is `∑ᵢ cᵢ`. -/
+private theorem trace_sum_smul_rankOne_self {ι : Type*} [Fintype ι] (c : ι → ℝ) {e : ι → H}
+    (he : ∀ i, ‖e i‖ = 1) :
+    (∑ i, (c i : ℂ) • rankOne ℂ (e i) (e i)).trace = ((∑ i, c i : ℝ) : ℂ) := by
+  rw [← ContinuousLinearMap.comp_id (∑ i, (c i : ℂ) • rankOne ℂ (e i) (e i)),
+    ContinuousLinearMap.trace_sum_smul_rankOne_comp]
+  simp [inner_self_eq_norm_sq_to_K, he]
 
 variable (H) in
 /-- The **finite-rank density states** of `B(H)`: the functionals `T ↦ Tr (h T)` with `h` a
@@ -172,12 +84,8 @@ theorem mem_finiteRankDensityStates_of_forall_apply_eq_sum {ι : Type*} [Fintype
   · exact ContinuousLinearMap.isPositive_sum _ fun i _ ↦
       (isPositive_rankOne_self (e i)).smul_of_nonneg (Complex.zero_le_real.2 (hc i))
   · simpa using hasFiniteRange_sum_rankOne (𝕜 := ℂ) (fun i ↦ (c i : ℂ) • e i) e
-  · have h := trace_sum_smul_rankOne_comp (fun i ↦ (c i : ℂ)) e (.id ℂ H)
-    rw [ContinuousLinearMap.comp_id] at h
-    rw [h]
-    simp only [ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K, he]
-    simpa using congrArg Complex.ofReal hsum
-  · rw [hφ, trace_sum_smul_rankOne_comp]
+  · rw [trace_sum_smul_rankOne_self c he, hsum, Complex.ofReal_one]
+  · rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]
 
 /-- **Diagonalizing a finite-rank density state.** It is a convex combination
 `T ↦ ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` of the vector states of an orthonormal family. -/
@@ -186,17 +94,18 @@ theorem exists_orthonormal_of_mem_finiteRankDensityStates {φ : WeakDual ℂ (H 
     ∃ (n : ℕ) (e : Fin n → H) (c : Fin n → ℝ), Orthonormal ℂ e ∧ (∀ i, 0 ≤ c i) ∧
       ∑ i, c i = 1 ∧ ∀ T : H →L[ℂ] H, φ T = ∑ i, (c i : ℂ) * ⟪e i, T (e i)⟫_ℂ := by
   obtain ⟨h, hpos, hfin, htr, hφ⟩ := hφ
-  obtain ⟨n, e, c, he, rfl⟩ :=
-    ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne hpos.isSymmetric hfin
-  refine ⟨n, e, c, he, fun i ↦ ?_, ?_, fun T ↦ by rw [hφ, trace_sum_smul_rankOne_comp]; rfl⟩
-  · have := hpos.inner_nonneg_right (e i)
-    simpa [orthonormal_iff_ite.1 he, ← Complex.coe_smul, inner_smul_right, he.norm_eq_one]
-      using this
-  · have h := trace_sum_smul_rankOne_comp (fun i ↦ (c i : ℂ)) e (.id ℂ H)
-    rw [ContinuousLinearMap.comp_id] at h
-    have h1 := h.symm.trans htr
-    simp only [ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K, he.norm_eq_one] at h1
-    exact_mod_cast (by simpa using h1 : ∑ i, (c i : ℂ) = 1)
+  obtain ⟨n, e, c, he, rfl⟩ := hpos.isSymmetric.exists_orthonormal_eq_sum_smul_rankOne hfin
+  refine ⟨n, e, c, he, fun i ↦ ?_, ?_, fun T ↦ by
+    rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]; rfl⟩
+  · -- `e i` is an eigenvector with eigenvalue `c i`
+    have hei : (∑ j, (c j : ℂ) • rankOne ℂ (e j) (e j)) (e i) = (c i : ℂ) • e i := by
+      simp [orthonormal_iff_ite.1 he]
+    have : 0 ≤ ⟪e i, (∑ j, (c j : ℂ) • rankOne ℂ (e j) (e j)) (e i)⟫_ℂ :=
+      hpos.inner_nonneg_right (e i)
+    rw [hei, inner_smul_right, inner_self_eq_norm_sq_to_K, he.norm_eq_one i, RCLike.ofReal_one,
+      one_pow, mul_one] at this
+    exact Complex.zero_le_real.1 this
+  · exact_mod_cast (trace_sum_smul_rankOne_self c he.norm_eq_one).symm.trans htr
 
 variable (H) in
 /-- The finite-rank density states are the convex combinations of vector states. -/

@@ -25,7 +25,7 @@ public section
 open InnerProductSpace
 open scoped InnerProductSpace
 
-namespace ContinuousLinearMap
+namespace LinearMap.IsSymmetric
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
@@ -54,4 +54,4 @@ theorem exists_orthonormal_eq_sum_smul_rankOne {T : E →L[𝕜] E}
   rw [← this, hb, inner_smul_left]
   simp [smul_smul]
 
-end ContinuousLinearMap
+end LinearMap.IsSymmetric

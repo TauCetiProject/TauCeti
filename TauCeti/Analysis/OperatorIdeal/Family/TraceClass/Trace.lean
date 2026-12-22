@@ -205,6 +205,18 @@ theorem trace_rankOne (x y : E) : (rankOne 𝕜 x y).trace = ⟪y, x⟫_𝕜 := 
   simpa using trace_eq_tsum_of_hasSum_rankOne (T := rankOne 𝕜 x y) (u := fun _ : Unit ↦ y)
     (v := fun _ ↦ x) .of_finite (by simp)
 
+/-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h T` is `∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
+theorem trace_sum_smul_rankOne_comp {ι : Type*} [Fintype ι] (c : ι → 𝕜) (e : ι → E)
+    (T : E →L[𝕜] E) :
+    ((∑ i, c i • rankOne 𝕜 (e i) (e i)) ∘L T).trace = ∑ i, c i * ⟪e i, T (e i)⟫_𝕜 := by
+  have h : (∑ i, c i • rankOne 𝕜 (e i) (e i)) ∘L T =
+      ∑ i, rankOne 𝕜 (c i • e i) (adjoint T (e i)) := by
+    ext x
+    simp [adjoint_inner_left, smul_smul]
+  rw [trace_eq_tsum_of_hasSum_rankOne (u := fun i ↦ adjoint T (e i)) (v := fun i ↦ c i • e i)
+    .of_finite (h ▸ hasSum_fintype _), tsum_fintype]
+  simp [inner_smul_right, adjoint_inner_left]
+
 /-! ### Linearity and the trace-norm bound -/
 
 /-- The trace is additive on the trace class. -/
