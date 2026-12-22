@@ -322,7 +322,7 @@ theorem monotonicity_identity [IsFiniteMeasureOnCompacts V]
     convert (hasDerivAt_zpow (-(k : ℤ)) s (Or.inl (hσ.trans_le hs.1).ne')).neg using 1
     push_cast
     ring
-  have hparts := intervalIntegral_mul_setIntegral_lt hrV hσρ hF
+  have hparts := intervalIntegral_mul_setIntegral_lt_eq_sub hrV hσρ hF
     (continuousOn_const.mul hw).integrableOn_Icc
     (hq.mono_set fun p (hp : _ < ρ) ↦ hp.le)
   simp only [mul_assoc, intervalIntegral.integral_const_mul, neg_mul, zpow_mul_normalRatio,

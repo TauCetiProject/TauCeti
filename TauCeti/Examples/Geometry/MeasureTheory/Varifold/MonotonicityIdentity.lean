@@ -18,7 +18,8 @@ Two examples in which the terms of `Euclidean.monotonicity_identity` are compute
 * *A line at distance `α > 0` from the centre.* For `V` the varifold of the line `q + ℝu`, with `u`
   a unit vector orthogonal to `q` and `‖q‖ = α`, the centre `0` and radii `0 < σ ≤ α < ρ`, the mass
   in `B_ρ(0)` is `2√(ρ² - α²)` (`weight_real_ball_lineVarifold`), so the mass-ratio side is
-  `ρ⁻¹ · 2√(ρ² - α²)` (`monotonicity_identity_lineVarifold`), and the normal term is
+  `ρ⁻¹ · 2√(ρ² - α²)`
+  (`zpow_mul_weight_real_ball_sub_eq_and_integral_normal_eq_lineVarifold`), and the normal term is
   `∫ α² (α² + t²)^{-3/2} dt` over `|t| < √(ρ² - α²)` (`integral_normal_lineVarifold`). The
   fundamental theorem of calculus evaluates the last integral to the mass-ratio side
   (`intervalIntegral_sq_mul_sqrt_zpow`). This is what the identity gives once its first variation
@@ -151,8 +152,8 @@ theorem integral_normal_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : �
 term; neither evaluation uses `Euclidean.monotonicity_identity`. Their equality is what that
 identity gives once its first variation term vanishes. The first variation of the line is not
 computed here. -/
-theorem monotonicity_identity_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : ⟪q, u⟫_ℝ = 0)
-    (hσ : 0 < σ) (hσq : σ ≤ ‖q‖) (hqρ : ‖q‖ < ρ) :
+theorem zpow_mul_weight_real_ball_sub_eq_and_integral_normal_eq_lineVarifold
+    (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : ⟪q, u⟫_ℝ = 0) (hσ : 0 < σ) (hσq : σ ≤ ‖q‖) (hqρ : ‖q‖ < ρ) :
     ρ ^ (-((1 : ℕ) : ℤ)) *
           (weight (lineVarifold q u (grassmannian.spanLine ℝ u hu0))).real (ball 0 ρ) -
         σ ^ (-((1 : ℕ) : ℤ)) *

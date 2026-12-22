@@ -36,7 +36,7 @@ integration by parts for the function `s ↦ ∫_{r < s} g dν`, which need not 
   the radius.
 * `TauCeti.tendsto_intervalIntegral_mul_integral_radialCutoffDeriv_div_mul`: convergence of the
   weighted integrals over an interval of radii.
-* `TauCeti.intervalIntegral_mul_setIntegral_lt`: integration by parts in the radius.
+* `TauCeti.intervalIntegral_mul_setIntegral_lt_eq_sub`: integration by parts in the radius.
 -/
 
 public section
@@ -187,7 +187,7 @@ theorem tendsto_intervalIntegral_mul_integral_radialCutoffDeriv_div_mul (ha : 0 
 
 omit [MeasurableSpace Y] hr hg in
 /-- The inner integral over the radii `s ∈ (a, b]` with `s > r y` in
-`TauCeti.intervalIntegral_mul_setIntegral_lt`, by the fundamental theorem of calculus. -/
+`TauCeti.intervalIntegral_mul_setIntegral_lt_eq_sub`, by the fundamental theorem of calculus. -/
 private theorem setIntegral_indicator_lt_mul {F F' : ℝ → ℝ} {b : ℝ} {y : Y} (hab : a ≤ b)
     (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : IntegrableOn F' (Icc a b))
     (hy : r y < b) :
@@ -225,7 +225,7 @@ and `g` integrable over `{r < b}`,
 
 `∫_a^b F'(s) (∫_{r < s} g dν) ds
   = F(b) ∫_{r < b} g dν - F(a) ∫_{r < a} g dν - ∫_{a ≤ r < b} F(r) g dν`. -/
-theorem intervalIntegral_mul_setIntegral_lt [SFinite ν] {F F' : ℝ → ℝ} {b : ℝ} (hab : a ≤ b)
+theorem intervalIntegral_mul_setIntegral_lt_eq_sub [SFinite ν] {F F' : ℝ → ℝ} {b : ℝ} (hab : a ≤ b)
     (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : IntegrableOn F' (Icc a b))
     (hg : IntegrableOn g {y | r y < b} ν) :
     ∫ s in a..b, F' s * ∫ y in {y | r y < s}, g y ∂ν =
