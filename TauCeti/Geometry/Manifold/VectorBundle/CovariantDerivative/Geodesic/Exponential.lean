@@ -14,10 +14,10 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 The exponential map of a connection `∇` on the tangent bundle of `M` at a point `p` sends a tangent
 vector `v` at `p` to the point `γ_v(1)` reached at time `1` by the geodesic with initial velocity
 `v`. It is defined on the set of those `v` whose geodesic is defined at time `1`. For a `C¹`
-connection on a Hausdorff manifold without boundary this set is open and star-shaped about `0`, by
-the rescaling law `γ_{c v}(t) = γ_v (c t)`, which also gives `exp_p (t v) = γ_v(t)`. For a `C^n`
-connection with `1 ≤ n ≤ ∞` the exponential map is `C^n` on its domain, jointly in the base point,
-and its differential at `0 ∈ T_p M` is the identity of `T_p M`.
+connection on a smooth Hausdorff manifold without boundary this set is open and star-shaped about
+`0`, by the rescaling law `γ_{c v}(t) = γ_v (c t)`, which also gives `exp_p (t v) = γ_v(t)`. On such
+a manifold, for a `C^n` connection with `1 ≤ n ≤ ∞` the exponential map is `C^n` on its domain,
+jointly in the base point, and its differential at `0 ∈ T_p M` is the identity of `T_p M`.
 
 No metric enters, so there is no completeness criterion of Hopf-Rinow type here, and the domain can
 be a proper subset of the tangent space.

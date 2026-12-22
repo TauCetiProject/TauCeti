@@ -18,8 +18,9 @@ Let `∇` be a connection on the tangent bundle of a manifold `M`. The maximal g
 initial point `p` and initial velocity `v` is the projection to `M` of the maximal integral curve
 of the geodesic spray `CovariantDerivative.geodesicSpray` through `(p, v)`, and its interval of
 definition is the maximal interval of that integral curve. Both definitions make sense for every
-connection. For a `C¹` connection on a Hausdorff manifold without boundary the curve is a geodesic
-on its interval, and every geodesic with the same initial data is a restriction of it.
+connection. For a `C¹` connection on a smooth Hausdorff manifold without boundary the curve is a
+geodesic on its interval, and every geodesic with the same initial data is a restriction of it.
+Uniqueness of geodesics needs only a `C¹` spray on a Hausdorff manifold of class `C³`.
 
 The geodesics assemble into a flow on `TM`. Its domain is open in `TM × ℝ`, it is `C^n` for a `C^n`
 connection with `1 ≤ n ≤ ∞`, and it satisfies the flow law on its domain. Since the geodesic
@@ -39,7 +40,8 @@ of any signature, through the instance `ContMDiffCovariantDerivative` provided b
 
 ## Main results
 
-* `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq`: **uniqueness of
+* `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray`
+  and `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq`: **uniqueness of
   geodesics** on a preconnected parameter set, whose endpoints may belong to it.
 * `CovariantDerivative.isGeodesicOn_maximalGeodesic` and
   `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic`: the maximal geodesic is a geodesic and
@@ -80,9 +82,9 @@ section Definitions
 variable [IsManifold I 2 M] (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
 
 /-- **The maximal interval of a geodesic**: the maximal interval of definition of the integral
-curve of the geodesic spray of `cov` through `(p, v)`. For a `C¹` connection on a Hausdorff manifold
-without boundary it is the union of the open intervals around `0` carrying a geodesic with initial
-point `p` and initial velocity `v`; see `CovariantDerivative.mem_geodesicInterval_iff`. -/
+curve of the geodesic spray of `cov` through `(p, v)`. For a `C¹` connection on a smooth Hausdorff
+manifold without boundary it is the union of the open intervals around `0` carrying a geodesic with
+initial point `p` and initial velocity `v`; see `CovariantDerivative.mem_geodesicInterval_iff`. -/
 protected def geodesicInterval (p : M) (v : TangentSpace I p) : Set ℝ :=
   maximalIntegralCurveInterval cov.geodesicSpray (TotalSpace.mk' E p v)
 
@@ -139,13 +141,6 @@ section Extension
 variable [IsManifold I 2 M] {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {γ : ℝ → M} {s : Set ℝ} {a b : ℝ} {p : M} {v : TangentSpace I p}
 
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- On a neighbourhood of a parameter, the velocity lift within the neighbourhood is the
-unrestricted one. -/
-private theorem curveVelocityLiftWithin_of_mem_nhds {t : ℝ} (hs : s ∈ 𝓝 t) :
-    curveVelocityLiftWithin I γ s t = curveVelocityLift I γ t := by
-  rw [curveVelocityLiftWithin_apply, curveVelocityLift_apply, curveVelocityWithin_of_mem_nhds hs]
-
 /-- The velocity lift of a geodesic on an open interval, as an integral curve of the spray with the
 prescribed initial value. -/
 private theorem IsGeodesicOn.isMIntegralCurveOn_and_eq (hγ : cov.IsGeodesicOn γ (Ioo a b))
@@ -171,12 +166,6 @@ theorem IsGeodesicOn.geodesicInterval_eq_univ (hγ : cov.IsGeodesicOn γ univ)
   exact (hγ.mono (uniqueDiffOn_Ioo _ _) (subset_univ _)).subset_geodesicInterval
     ⟨neg_lt_zero.2 hc, hc⟩ hv (abs_lt.1 (lt_add_one |t|))
 
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- The velocity lift of a constant curve is the zero vector at its value. -/
-private theorem curveVelocityLift_const (p : M) :
-    curveVelocityLift I (fun _ : ℝ ↦ p) 0 = TotalSpace.mk' E p (0 : TangentSpace I p) := by
-  rw [curveVelocityLift_apply, curveVelocity_const]
-
 variable (cov) in
 /-- The geodesic with zero initial velocity is defined for all time. -/
 @[simp]
@@ -186,17 +175,17 @@ protected theorem geodesicInterval_zero (p : M) :
 
 end Extension
 
-variable [T2Space M] [IsManifold I ∞ M]
-
 section Uniqueness
 
-variable {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
-  [ContMDiffCovariantDerivative cov 1] {γ δ : ℝ → M} {s : Set ℝ} {a b : ℝ}
-  {p : M} {v : TangentSpace I p}
+variable [T2Space M] [IsManifold I 3 M]
+  {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+  {γ δ : ℝ → M} {s : Set ℝ} {a : ℝ}
 
-/-- Two geodesics of a `C¹` connection on a preconnected parameter set, with the same position and
-velocity at one parameter, have the same position and velocity at every parameter. -/
-theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin
+/-- Two geodesics of a connection with a `C¹` spray on a preconnected parameter set, with the same
+position and velocity at one parameter, have the same position and velocity at every parameter. -/
+theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray
+    (hcov : CMDiff 1 (fun z : TangentBundle I M ↦
+      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
     (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
     (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
     EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s := by
@@ -204,18 +193,47 @@ theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin
     hγ.uniqueDiffOn hγ.contMDiffOn).2 hγ
   have hδ' := (cov.isMIntegralCurveOn_curveVelocityLiftWithin_iff
     hδ.uniqueDiffOn hδ.contMDiffOn).2 hδ
-  exact hγ'.eqOn_of_isPreconnected hδ' hs ha
-    (fun _ _ ↦ cov.contMDiff_geodesicSpray.contMDiffAt) h
+  exact hγ'.eqOn_of_isPreconnected hδ' hs ha (fun _ _ ↦ hcov.contMDiffAt) h
 
-/-- **Uniqueness of geodesics.** Two geodesics of a `C¹` connection on a preconnected parameter set,
-with the same position and velocity at one parameter, agree. That parameter may be an endpoint of
-the parameter set. -/
-theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
+/-- **Uniqueness of geodesics.** Two geodesics of a connection with a `C¹` spray on a preconnected
+parameter set, with the same position and velocity at one parameter, agree. That parameter may be
+an endpoint of the parameter set. -/
+theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray
+    (hcov : CMDiff 1 (fun z : TangentBundle I M ↦
+      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
     (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
     (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) : EqOn γ δ s :=
   fun _ ht ↦ by
-    simpa only [curveVelocityLiftWithin_proj] using
-      congrArg TotalSpace.proj (hγ.eqOn_curveVelocityLiftWithin hδ hs ha h ht)
+    simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj
+      (hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray hcov hδ hs ha h ht)
+
+end Uniqueness
+
+variable [T2Space M] [IsManifold I ∞ M]
+
+section Smooth
+
+variable {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+  [ContMDiffCovariantDerivative cov 1] {γ δ : ℝ → M} {s : Set ℝ} {a b : ℝ}
+  {p : M} {v : TangentSpace I p}
+
+/-- Two geodesics of a `C¹` connection on a smooth Hausdorff manifold, on a preconnected parameter
+set, with the same position and velocity at one parameter, have the same position and velocity at
+every parameter. -/
+theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin
+    (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
+    (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
+    EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s :=
+  hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray hδ hs ha h
+
+/-- **Uniqueness of geodesics.** Two geodesics of a `C¹` connection on a smooth Hausdorff manifold,
+on a preconnected parameter set, with the same position and velocity at one parameter, agree. That
+parameter may be an endpoint of the parameter set. -/
+theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
+    (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
+    (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) : EqOn γ δ s :=
+  hγ.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray hδ hs
+    ha h
 
 variable [I.Boundaryless]
 
@@ -237,7 +255,7 @@ theorem IsGeodesicOn.maximalGeodesic_eq (hγ : cov.IsGeodesicOn γ univ)
   exact (hγ.mono (uniqueDiffOn_Ioo _ _) (subset_univ _)).eqOn_maximalGeodesic
     ⟨neg_lt_zero.2 hc, hc⟩ hv (abs_lt.1 (lt_add_one |t|))
 
-end Uniqueness
+end Smooth
 
 section Maximal
 
@@ -307,8 +325,9 @@ protected theorem mem_geodesicInterval_iff :
     (cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Ioo a b) hsub, hab left_mem_uIcc,
     cov.curveVelocityLift_maximalGeodesic_zero p v, hab right_mem_uIcc⟩
 
-/-- **Existence of geodesics.** A `C¹` connection has a geodesic with any prescribed initial point
-and velocity, on a symmetric open interval around `0`. -/
+/-- **Existence of geodesics.** A `C¹` connection on a smooth Hausdorff manifold without boundary
+has a geodesic with any prescribed initial point and velocity, on a symmetric open interval around
+`0`. -/
 theorem exists_isGeodesicOn_Ioo (p : M) (v : TangentSpace I p) :
     ∃ ε > (0 : ℝ), ∃ γ : ℝ → M, cov.IsGeodesicOn γ (Ioo (-ε) ε) ∧
       curveVelocityLift I γ 0 = TotalSpace.mk' E p v := by

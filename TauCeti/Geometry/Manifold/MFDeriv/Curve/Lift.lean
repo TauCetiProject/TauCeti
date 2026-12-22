@@ -114,6 +114,18 @@ theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
 
+/-- On a parameter set which is a neighbourhood of `t`, the restricted velocity lift is the
+unrestricted one. -/
+theorem curveVelocityLiftWithin_of_mem_nhds (hs : s ∈ 𝓝 t) :
+    curveVelocityLiftWithin I γ s t = curveVelocityLift I γ t := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityLift_apply, curveVelocityWithin_of_mem_nhds hs]
+
+/-- The velocity lift of a constant curve is the zero vector at its value. -/
+@[simp]
+theorem curveVelocityLift_const (x : M) :
+    curveVelocityLift I (fun _ : 𝕜 ↦ x) t = TotalSpace.mk' E x (0 : TangentSpace I x) := by
+  rw [curveVelocityLift_apply, curveVelocity_const]
+
 /-- Velocity matching at any two parameter values from equality of their velocity lifts. -/
 theorem curveVelocity_cast_eq_of_curveVelocityLift_eq {s t : 𝕜} (h : γ t = γ s)
     (hvel : curveVelocityLift I γ s = curveVelocityLift I γ t) :

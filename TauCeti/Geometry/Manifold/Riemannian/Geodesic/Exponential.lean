@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -42,6 +43,9 @@ defined for all time.
 
 * `TauCeti.Manifold.expDomain`: the natural domain of the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
+* `TauCeti.Manifold.riemannianExp_eq_exp_leviCivitaConnection` and
+  `TauCeti.Manifold.expDomain_eq_leviCivitaConnection`: the exponential map and its domain are those
+  of the Levi-Civita connection, `CovariantDerivative.exp` and `CovariantDerivative.expDomain`.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
@@ -105,7 +109,7 @@ defined for all time.
 
 public section
 
-open Bundle Manifold Set
+open Bundle CovariantDerivative Manifold Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -146,6 +150,12 @@ theorem riemannianExp_def (p : M) (v : TangentSpace I p) :
     riemannianExp I M p v = maximalGeodesic I M p v 1 := by
   rfl
 
+/-- **The Riemannian exponential map is the exponential map of the Levi-Civita connection.** -/
+theorem riemannianExp_eq_exp_leviCivitaConnection (p : M) :
+    riemannianExp I M p = (leviCivitaConnection I M).exp p := by
+  funext v
+  rw [riemannianExp_def, CovariantDerivative.exp_def, maximalGeodesic_eq_leviCivitaConnection]
+
 /-- The exponential maps at equal base points agree on equal vectors. Both tangent spaces are the
 model space, so the vectors are compared there. -/
 theorem riemannianExp_congr {q p : M} (h : q = p) {w : TangentSpace I q}
@@ -162,15 +172,26 @@ section Boundaryless
 
 variable [I.Boundaryless]
 
+/-- On a manifold without boundary, the domain of the Riemannian exponential map is that of the
+exponential map of the Levi-Civita connection. -/
+theorem expDomain_eq_leviCivitaConnection (p : M) :
+    expDomain I M p = (leviCivitaConnection I M).expDomain p := by
+  ext v
+  rw [mem_expDomain_iff, CovariantDerivative.mem_expDomain_iff,
+    geodesicInterval_eq_leviCivitaConnection]
+
 /-- The exponential map sends the zero vector to the base point. -/
 @[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
     riemannianExp I M p 0 = p := by
-  simp [riemannianExp_def]
+  rw [riemannianExp_eq_exp_leviCivitaConnection]
+  exact (leviCivitaConnection I M).exp_zero p
 
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
-    (hv : v ∉ expDomain I M p) : riemannianExp I M p v = p :=
-  maximalGeodesic_eq_of_not_mem (mt mem_expDomain_iff.2 hv)
+    (hv : v ∉ expDomain I M p) : riemannianExp I M p v = p := by
+  rw [expDomain_eq_leviCivitaConnection] at hv
+  rw [riemannianExp_eq_exp_leviCivitaConnection]
+  exact (leviCivitaConnection I M).exp_of_notMem hv
 
 section Metric
 
@@ -211,13 +232,8 @@ homogeneity of maximal geodesics, while off it both sides take the junk value `p
 theorem riemannianExp_smul [T2Space M]
     (p : M) (v : TangentSpace I p) (t : ℝ) :
     riemannianExp I M p (t • v) = maximalGeodesic I M p v t := by
-  by_cases ht : t ∈ geodesicInterval I M p v
-  · have h1 : (1 : ℝ) ∈ geodesicInterval I M p (t • v) :=
-      mem_expDomain_iff.1 (mem_geodesicInterval_iff_smul_mem_expDomain.1 ht)
-    rw [riemannianExp_def, maximalGeodesic_smul h1, mul_one]
-  · rw [riemannianExp_of_notMem_expDomain
-        (mt mem_geodesicInterval_iff_smul_mem_expDomain.mpr ht),
-      maximalGeodesic_eq_of_not_mem ht]
+  rw [riemannianExp_eq_exp_leviCivitaConnection, maximalGeodesic_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).exp_smul p v t
 
 /-- The radial exponential curve `t ↦ exp_p (t • v)` is a geodesic from `p` with initial velocity
 `v` on its maximal geodesic interval. -/
@@ -323,17 +339,17 @@ local instance tangentSpaceChartedSpace (p : M) :
 `z ∈ T_x M` lying in the natural domain of `exp_x` form an open subset of `TM`. -/
 theorem isOpen_setOfPred_mem_expDomain [T2Space M] :
     IsOpen {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} := by
-  simp only [mem_expDomain_iff]
-  exact isOpen_setOfPred_mem_geodesicInterval.preimage (continuous_id.prodMk continuous_const)
+  simp only [expDomain_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).isOpen_setOf_mem_expDomain
 
 /-- **The exponential map is smooth on the tangent bundle.**  The map `z ↦ exp_x z`, for `z` a
 tangent vector at `x`, is smooth on the open subset of `TM` where it is naturally defined: it is
 the geodesic flow at time `1` followed by the base projection. -/
 theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
     ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
-      {z | z.snd ∈ expDomain I M z.proj} :=
-  (contMDiffOn_maximalGeodesic.comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
-    fun _ hz ↦ mem_expDomain_iff.1 hz).congr fun z _ ↦ riemannianExp_def z.proj z.snd
+      {z | z.snd ∈ expDomain I M z.proj} := by
+  simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).contMDiffOn_exp (n := ⊤) le_top
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/
@@ -357,8 +373,9 @@ theorem _root_.IsCompact.isCompact_riemannianExp_image_tangentDisc [T2Space M] {
 
 /-- The natural domain of the Riemannian exponential map is open. -/
 theorem isOpen_expDomain [T2Space M] (p : M) :
-    IsOpen (expDomain I M p) :=
-  isOpen_setOfPred_mem_expDomain.preimage (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p)
+    IsOpen (expDomain I M p) := by
+  rw [expDomain_eq_leviCivitaConnection]
+  exact (leviCivitaConnection I M).isOpen_expDomain p
 
 /-- The Riemannian exponential map is smooth on its natural domain. -/
 theorem contMDiffOn_riemannianExp [T2Space M] (p : M) :
@@ -429,34 +446,8 @@ itself. -/
 @[simp] theorem mfderiv_riemannianExp_apply_zero [T2Space M] (p : M)
     (v : TangentSpace I p) :
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v = v := by
-  have hd : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 :=
-    (contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp)
-  have hray : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, TangentSpace I p) (fun t : ℝ ↦ t • v) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
-    have h := ((hasDerivAt_id (0 : ℝ)).smul_const v).hasFDerivAt
-    rw [one_smul] at h
-    exact hasMFDerivAt_iff_hasFDerivAt.2 h
-  have hexp : HasMFDerivAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) ((0 : ℝ) • v)
-      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0) := by
-    rw [zero_smul]
-    exact hd.hasMFDerivAt
-  have hray_eq : (riemannianExp I M p ∘ fun t : ℝ ↦ t • v) =ᶠ[𝓝 0] maximalGeodesic I M p v :=
-    Filter.Eventually.of_forall fun t ↦ riemannianExp_smul p v t
-  have hgeo := ((isGeodesicCurveOnFrom_maximalGeodesic p v).hasMFDerivAt_zero
-    (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)).congr_of_eventuallyEq_abuse
-    hray_eq
-  have hv : ((1 : ℝ →L[ℝ] ℝ).smulRight v) 1 = v := by
-    rw [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, one_smul]
-  have hcomp :
-      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 ∘L
-        (1 : ℝ →L[ℝ] ℝ).smulRight v) 1 =
-        mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v := by
-    rw [ContinuousLinearMap.comp_apply]
-    -- the argument of the differential lives in `TangentSpace 𝓘(ℝ, T_p M) 0`, which is the
-    -- canonical identification of `T_p M` that `hv` is stated in
-    exact congrArg _ hv
-  exact hcomp.symm.trans
-    ((DFunLike.congr_fun (hasMFDerivAt_unique (hexp.comp 0 hray) hgeo) (1 : ℝ)).trans hv)
+  rw [riemannianExp_eq_exp_leviCivitaConnection]
+  exact DFunLike.congr_fun ((leviCivitaConnection I M).hasMFDerivAt_exp_zero p).mfderiv v
 
 /-- The radial curve `s ↦ exp_p (s • v)` is smooth at time zero. -/
 theorem contMDiffAt_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpace I p) :

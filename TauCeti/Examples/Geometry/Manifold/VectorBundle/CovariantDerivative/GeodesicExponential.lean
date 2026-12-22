@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.LeviCivita
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.ModelSpace
@@ -45,7 +45,7 @@ namespace TauCeti.Examples.GeodesicExponential
 /-- **The exponential map of the flat connection** of an inner-product space is translation. -/
 example {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     (p v : F) : (leviCivitaConnection 𝓘(ℝ, F) F).exp p v = p + v := by
-  rw [← riemannianExp_eq_leviCivitaConnection]
+  rw [← riemannianExp_eq_exp_leviCivitaConnection]
   exact riemannianExp_model_space p v
 
 /-! ### An incomplete smooth connection on the line -/

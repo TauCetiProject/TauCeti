@@ -31,8 +31,10 @@ curves of the spray with the velocity lifts of geodesics.
   of class `C^(n + 2)`.
 * `CovariantDerivative.contMDiff_geodesicSpray`: **the spray of a `C^n` connection on a smooth
   manifold is `C^n`.**
-* `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn`: **every integral curve of a `C¹`
-  spray projects to a geodesic.**
+* `CovariantDerivative.isGeodesicOn_proj_of_contMDiff_geodesicSpray`: **every integral curve of a
+  `C¹` spray projects to a geodesic**, on a manifold without boundary of class `C³`, with
+  `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn` the case of a `C¹` connection on a
+  smooth Hausdorff manifold without boundary.
 
 ## References
 
@@ -87,8 +89,9 @@ private theorem trivializationAt_geodesicSpray_coord
 
 /-- In the trivialisation of the tangent bundle at `z₀`, the geodesic spray is
 `(x, v) ↦ (v, -Γₓ(v, v))`, which is `C^n` on the source of the trivialisation. -/
-private theorem contMDiffOn_geodesicSpray_coord [IsManifold I m M]
-    (hm : n + 2 ≤ m) (z₀ : TangentBundle I M)
+private theorem contMDiffOn_geodesicSpray_coord
+    [ContMDiffVectorBundle (n + 1) E (TangentSpace I : M → Type _) I]
+    [ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I] (z₀ : TangentBundle I M)
     (hcov : ContMDiffCovariantDerivativeOn E n cov.toFun
       (trivializationAt E (TangentSpace I) z₀.proj).baseSet) :
     let e := trivializationAt E (TangentSpace I) z₀.proj
@@ -98,15 +101,6 @@ private theorem contMDiffOn_geodesicSpray_coord [IsManifold I m M]
           (cov.isCovariantDerivativeOn (s := e.baseSet)) z.proj
           (e z).2 (e z).2)) e.source := by
   intro e
-  let _ : IsManifold I (n + 2) M := IsManifold.of_le (n := m) hm
-  let _ : IsManifold I (n + 1) M :=
-    IsManifold.of_le (n := m) ((by gcongr; norm_num : n + 1 ≤ n + 2).trans hm)
-  let _ : IsManifold I (n + 1 + 1) M :=
-    IsManifold.of_le (n := m) (by rwa [add_assoc, one_add_one_eq_two])
-  let _ : ContMDiffVectorBundle (n + 1) E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  let _ : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
   have hv : ContMDiffOn I.tangent 𝓘(ℝ, E) n (fun z ↦ (e z).2) e.source := by
     intro z hz
     exact (e.contMDiffOn z hz).snd
@@ -160,7 +154,7 @@ theorem contMDiff_geodesicSpray_of_forall_baseSet [IsManifold I m M] (hm : n + 2
     simpa only [e, TangentBundle.trivializationAt_source, mem_preimage] using
       mem_chart_source H z₀.proj
   have hopen : IsOpen e.source := e.open_source
-  have hcoord := contMDiffOn_geodesicSpray_coord cov (n := n) (m := m) hm z₀ (hcov z₀.proj)
+  have hcoord := contMDiffOn_geodesicSpray_coord cov (n := n) z₀ (hcov z₀.proj)
   refine (hcoord z₀ hz₀e).contMDiffAt (hopen.mem_nhds hz₀e) |>.congr_of_eventuallyEq ?_
   · filter_upwards [hopen.mem_nhds hz₀e] with z hz
     have hzbase : z.proj ∈ (chartAt H z₀.proj).source := by
@@ -203,7 +197,9 @@ protected theorem contMDiff_geodesicSpray [ENat.LEInfty n] [ContMDiffCovariantDe
     fun x ↦ cov.contMDiffCovariantDerivativeOn_of_isOpen
       (trivializationAt E (TangentSpace I) x).open_baseSet
 
-/-- **The base curve of an integral curve of the spray of a `C¹` connection is a geodesic.** -/
+/-- **The base curve of an integral curve of the spray of a `C¹` connection is a geodesic**, on a
+smooth Hausdorff manifold without boundary. For a manifold of finite regularity see
+`CovariantDerivative.isGeodesicOn_proj_of_contMDiff_geodesicSpray`. -/
 theorem isGeodesicOn_proj_of_isMIntegralCurveOn [I.Boundaryless]
     [ContMDiffCovariantDerivative cov 1]
     {z : ℝ → TangentBundle I M} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
