@@ -15,10 +15,11 @@ import TauCeti.RingTheory.SimpleModule.Isotypic
 
 The permutation representation `k[Y]` of `S₄` on the twelve edges of the cube has character
 `1 + χ_E + 2 χ_{V₄} + χ_{sgn ⊗ V₄}` (`TauCeti.char_cubeEdgeRepresentation`), where `V₄` is the
-standard representation of `S₄` on the sum-zero vectors of `k[Fin 4]` and `E` the two-dimensional
-representation pulled back from `S₃`. Character pairings give these multiplicities, but not the
-copies. This file writes down an intertwiner into `k[Y]` from each constituent, two for `V₄`, and
-proves that together they decompose `k[Y]`.
+standard representation of `S₄` on the sum-zero vectors of `k[Fin 4]` and `E` the pullback of the
+standard representation of `S₃`. This trace identity holds over any commutative ring. Over
+a field of characteristic zero, character pairings give the multiplicities, but not the copies.
+This file writes down an intertwiner into `k[Y]` from each constituent, two for `V₄`, and proves
+that together they decompose `k[Y]` when `2` and `3` are units.
 
 Every intertwiner sends a vector to a function on the edges built from the four body diagonals of
 the cube, labelled as in `TauCeti.cubeBodyDiagonal`. Write `i` and `j` for the diagonals through
@@ -128,7 +129,7 @@ private theorem edgeKernelMap_ofMulAction {X : Type*} [Fintype X] [DecidableEq X
     edgeKernelMap k K (χ σ • Representation.ofMulAction k (Perm X) X (π σ) f) =
       cubeEdgeRepresentation k σ (edgeKernelMap k K f) := by
   ext e
-  simp only [map_smul, cubeEdgeRepresentation_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+  simp only [map_smul, cubeEdgeRepresentation_apply, MonoidAlgebra.coeff_smul, smul_apply,
     Representation.coeff_ofMulAction, coeff_edgeKernelMap, smul_eq_mul, Finset.mul_sum]
   rw [← Equiv.sum_comp (π σ)]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -273,10 +274,10 @@ private theorem coeff_eq_zero_of_cubeEdgeStandardEval_eq_zero (h2 : IsLeftRegula
         0 := by
   have he := congr(($hp).coeff ⟨s(v, w), h⟩)
   have he' := congr(($hp).coeff (-⟨s(v, w), h⟩))
-  simp only [cubeEdgeStandardEval_apply, MonoidAlgebra.coeff_add, Finsupp.add_apply,
+  simp only [cubeEdgeStandardEval_apply, MonoidAlgebra.coeff_add, add_apply,
     coeff_cubeEdgeIncidence_neg, coeff_cubeEdgeIncidence_mk, coeff_cubeEdgeOriented,
     cubeEdgeOrientation_neg, Int.cast_neg, neg_mul, Finset.sum_neg_distrib,
-    MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at he he'
+    MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at he he'
   exact ⟨h2.mul_left_eq_zero_iff.mp (by linear_combination he + he'),
     h2.mul_left_eq_zero_iff.mp (by linear_combination he - he')⟩
 
@@ -344,8 +345,8 @@ theorem linearIndependent_cubeEdgeIncidence_cubeEdgeOriented (h2 : IsLeftRegular
   have hs0 := congrArg (fun x ↦ MonoidAlgebra.coeff (Subtype.val x) 0) hs
   have ht0 := congrArg (fun x ↦ MonoidAlgebra.coeff (Subtype.val x) 0) ht
   simp only [u, Submodule.coe_smul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sub,
-    MonoidAlgebra.coeff_single, Finsupp.smul_apply, Finsupp.sub_apply, Finsupp.single_apply,
-    smul_eq_mul, Submodule.coe_zero, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+    MonoidAlgebra.coeff_single, smul_apply, sub_apply, Finsupp.single_apply,
+    smul_eq_mul, Submodule.coe_zero, MonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply] at hs0 ht0
   simpa using And.intro hs0 ht0
 
@@ -745,8 +746,8 @@ theorem cubeEdgeDecompositionEval_injective (h2 : IsLeftRegular (2 : k))
   rintro ⟨c, u, a, b, d⟩ hx
   have hcoeff (e : cubeEdgeSet) := congr(($hx).coeff e)
   simp only [Representation.IntertwiningMap.coe_toLinearMap, cubeEdgeDecompositionEval_apply,
-    MonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_cubeEdgeTrivial, MonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+    MonoidAlgebra.coeff_add, add_apply, coeff_cubeEdgeTrivial, MonoidAlgebra.coeff_zero,
+    FunLike.coe_zero, Pi.zero_apply] at hcoeff
   -- On the antipodal edge the first three copies take the same value and the last two change
   -- sign, so the sum of the two coefficients sees only `c`, `u` and `a`, and their difference
   -- only `b` and `d`.
@@ -775,10 +776,10 @@ private theorem exists_cubeEdgeDecompositionEval_eq_smul_single :
   obtain ⟨i, j, hij, he⟩ := exists_eq_mk_cubeBodyDiagonal_neg e
   obtain rfl : e = ⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet hij⟩ := Subtype.ext he
   rw [cubeEdgeDecompositionEval_apply, add_assoc (_ + _ + _)]
-  simp only [MonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_cubeEdgeTrivial]
+  simp only [MonoidAlgebra.coeff_add, add_apply, coeff_cubeEdgeTrivial]
   rw [coeff_cubeEdgeTwoDimensional_add_mk_cubeBodyDiagonal_neg,
     coeff_cubeEdgeOriented_add_mk_cubeBodyDiagonal_neg]
-  simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_single, Finsupp.smul_apply,
+  simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_single, smul_apply,
     Finsupp.single_apply, Subtype.mk.injEq, mk_cubeBodyDiagonal_neg_inj]
   fin_cases i <;> fin_cases j <;> first
     | exact absurd rfl hij

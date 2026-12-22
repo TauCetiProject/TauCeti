@@ -79,7 +79,7 @@ private theorem symmWeight_apply (k : σ ⊕ {p : σ × σ // p.1 < p.2}) (j : �
 /-- Column sums of the symmetric matrix with free parameters `m`. -/
 private theorem sum_smul_symmWeight_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ) (j : σ) :
     (∑ k, m k • symmWeight k) j = ∑ i, m (isSymmDiagUpperIndex i j) := by
-  simp only [Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
+  simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul,
     symmWeight_apply, card_eq_sum_ones, mul_sum, sum_filter]
   rw [sum_comm]
   simp

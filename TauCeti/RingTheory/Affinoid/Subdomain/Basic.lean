@@ -262,6 +262,18 @@ noncomputable def algEquiv : B ≃ₐ[K] B' :=
 theorem algEquiv_apply (a : A) : h.algEquiv h' (φ a) = φ' a :=
   h.lift_apply h'.isAffinoidAlgebra φ' h'.range_maximalSpectrumComap_subset a
 
+include h in
+/-- Composing a representing map with an isomorphism of its coordinate algebra gives a
+representing map of the same set. -/
+theorem of_algEquiv (σ : B ≃ₐ[K] B') : IsAffinoidSubdomainMap ((σ : B →ₐ[K] B').comp φ) U where
+  isAffinoidAlgebra := h.isAffinoidAlgebra.of_surjective σ σ.surjective
+  range_maximalSpectrumComap_subset := h.range_maximalSpectrumComap_comp_subset _ _
+  existsUnique_algHom {_} _ _ hC ψ hψ := by
+    refine ⟨(h.lift hC ψ hψ).comp σ.symm, by ext; simp, fun χ hχ ↦ ?_⟩
+    have hχσ : χ.comp σ = h.lift hC ψ hψ := h.eq_lift hC ψ hψ (by rwa [AlgHom.comp_assoc])
+    ext b
+    simp [← hχσ]
+
 end Uniqueness
 
 /-- The identity represents the whole classical spectrum of an affinoid algebra. -/

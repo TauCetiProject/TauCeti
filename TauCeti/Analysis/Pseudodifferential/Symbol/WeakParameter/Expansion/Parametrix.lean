@@ -246,6 +246,17 @@ theorem coefficient_expansionRightNormalizedResolventParametrix (N : ℕ) :
       ∑ j ∈ range N, (expansionRightNormalizedResolventTerms p hp a j).coefficient := by
   simp [expansionRightNormalizedResolventParametrix, coefficient_sum]
 
+/-- **The truncated parametrix of a one-term expansion.** Without lower-order terms, the truncated
+right parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
+@[simp]
+theorem expansionRightNormalizedResolventParametrix_zero_right (N : ℕ) :
+    expansionRightNormalizedResolventParametrix p hp (fun _ ↦ 0) N =
+      rightNormalizedResolventParametrix p hp N := by
+  refine coefficient_injective ?_
+  rw [coefficient_expansionRightNormalizedResolventParametrix,
+    expansionRightNormalizedResolventTerms_zero_right,
+    coefficient_rightNormalizedResolventParametrix]
+
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal right parametrix of an expansion decays in the
 parameter. -/
 theorem hasParameterDecay_expansionRightNormalizedResolventParametrix (N : ℕ) :
@@ -614,6 +625,17 @@ theorem coefficient_expansionLeftNormalizedResolventParametrix (N : ℕ) :
     (expansionLeftNormalizedResolventParametrix p hp a N).coefficient =
       ∑ j ∈ range N, (expansionLeftNormalizedResolventTerms p hp a j).coefficient := by
   simp [expansionLeftNormalizedResolventParametrix, coefficient_sum]
+
+/-- **The truncated left parametrix of a one-term expansion.** Without lower-order terms, the
+truncated left parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
+@[simp]
+theorem expansionLeftNormalizedResolventParametrix_zero_right (N : ℕ) :
+    expansionLeftNormalizedResolventParametrix p hp (fun _ ↦ 0) N =
+      leftNormalizedResolventParametrix p hp N := by
+  refine coefficient_injective ?_
+  rw [coefficient_expansionLeftNormalizedResolventParametrix,
+    expansionLeftNormalizedResolventTerms_zero_right,
+    coefficient_leftNormalizedResolventParametrix]
 
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal left parametrix of an expansion decays in the
 parameter. -/

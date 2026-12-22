@@ -267,6 +267,16 @@ theorem coe_div (S : TruncationSet) (n : ℕ) : ((S / n : TruncationSet) : Set �
 theorem div_div (S : TruncationSet) (n k : ℕ) : S / n / k = S / (n * k) := by
   ext; simp [mul_assoc]
 
+theorem div_right_comm (S : TruncationSet) (a b : ℕ) : S / a / b = S / b / a := by
+  rw [div_div, div_div, mul_comm]
+
+/-- For `c = gcd(a, b)`, the truncation sets `S / a / (b / c)` and `S / b / (a / c)` agree: both
+are the quotient of `S` by the least common multiple of `a` and `b`. -/
+theorem div_div_gcd (S : TruncationSet) (a b : ℕ) :
+    S / a / (b / a.gcd b) = S / b / (a / a.gcd b) := by
+  rw [div_div, div_div, ← Nat.mul_div_assoc a (Nat.gcd_dvd_right a b),
+    ← Nat.mul_div_assoc b (Nat.gcd_dvd_left a b), mul_comm]
+
 @[simp]
 theorem div_one (S : TruncationSet) : S / 1 = S := by
   ext; simp
@@ -281,6 +291,16 @@ theorem bot_div (n : ℕ) : (⊥ : TruncationSet) / n = ⊥ := by
 
 theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
   fun _ he ↦ h (mem_div.1 he)
+
+/-- The quotient `S / n` is contained in `S`. -/
+theorem div_le_self (S : TruncationSet) (n : ℕ) : S / n ≤ S :=
+  fun e he ↦ S.mem_of_dvd (mem_div.1 he) (dvd_mul_left e n)
+
+/-- Dividing the set of all positive integers by a positive integer gives it back. -/
+@[simp]
+theorem top_div (hn : n ≠ 0) : (⊤ : TruncationSet) / n = ⊤ :=
+  top_le_iff.1 fun _ he ↦
+    mem_div.2 (mem_top.2 (Nat.mul_pos (Nat.pos_of_ne_zero hn) (mem_top.1 he)))
 
 /-- If `n` divides an element `m` of `S`, then `m / n` lies in `S / n`. -/
 theorem div_mem_div (hm : m ∈ S) (h : n ∣ m) : m / n ∈ S / n := by

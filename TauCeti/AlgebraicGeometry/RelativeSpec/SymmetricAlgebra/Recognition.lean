@@ -15,15 +15,14 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.LinearPoints
 
 For arbitrary modules `M` and `N` over a commutative ring `R`, a scheme morphism
 `Spec (Sym M) ⟶ Spec (Sym N)` over `Spec R` is induced by a unique linear map `N → M`
-if its action on points commutes with every scalar in every commutative test algebra.
-In particular, this condition forces additivity by applying
-`TauCeti.SymmetricAlgebra.linearPoints_add_of_smul` to `specSymmetricAlgebraPointsMap`;
-no characteristic or finiteness hypothesis is needed. Testing only the scalars of `R`
-would not suffice.
+if its action on points commutes with multiplication by `X` at the constant extension of
+the universal point to `(Sym_R M)[X]` (`TauCeti.SymmetricAlgebra.PreservesUniversalSMul`).
+This one equality forces additivity and equivariance under every scalar in every test
+algebra. No characteristic or finiteness hypothesis is needed.
 
-`specSymmetricAlgebraHomEquiv` (in `Points.lean`) identifies actual affine-scheme points with
-linear functionals, naturally in the test algebra. The recognition theorem transports the
-algebraic result `TauCeti.SymmetricAlgebra.existsUnique_linearMap_of_linearPoints_smul` along this
+`specSymmetricAlgebraHomEquiv` (in `Points.lean`) identifies affine-scheme points with linear
+functionals, naturally in the test algebra. The recognition theorem transports
+`TauCeti.SymmetricAlgebra.existsUnique_linearMap_of_preservesUniversalSMul` along this
 identification.
 
 The same holds for the relative spectra `𝕍(F) = Spec_{Spec R} (Sym F)` of quasicoherent sheaves on
@@ -48,9 +47,8 @@ comparison with `Spec (Sym_R M)`.
 
 * `TauCeti.AlgebraicGeometry.specSymmetricAlgebraPointsMap`: the action of a morphism
   `Spec (Sym_R M) ⟶ Spec (Sym_R N)` on linear points;
-* `TauCeti.AlgebraicGeometry.existsUnique_specSymmetricAlgebraMap_of_smul`: a morphism
-  `Spec (Sym_R M) ⟶ Spec (Sym_R N)` commuting with scalars on points is induced by a unique linear
-  map `N → M`;
+* `TauCeti.AlgebraicGeometry.existsUnique_specSymmetricAlgebraMap_of_preservesUniversalSMul`
+  recognizes morphisms of affine linear spectra by a single scalar identity.
 * `specSymmetricAlgebraPointsMap_app_smul_of_isModHom`: a morphism commuting with the actions of
   the affine line commutes with scalars on points;
 * `TauCeti.AlgebraicGeometry.existsUnique_relativeSpec_map_tilde_of_isModHom` and
@@ -79,12 +77,12 @@ noncomputable section
 
 variable {R : CommRingCat.{u}} {M : Type u} [AddCommMonoid M] [Module R M]
   {N : Type u} [AddCommMonoid N] [Module R N]
+variable (ψ : (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R M))) ⟶
+  (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R N))))
 
 /-- A morphism of affine linear spectra induces a natural transformation of linear point
 functors, without any assumption that the morphism itself is linear. -/
-def specSymmetricAlgebraPointsMap
-    (ψ : (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R M))) ⟶
-      (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R N)))) :
+def specSymmetricAlgebraPointsMap :
     SymmetricAlgebra.linearPoints R M ⟶ SymmetricAlgebra.linearPoints R N where
   app S := TypeCat.ofHom fun g ↦ specSymmetricAlgebraHomEquiv N S
     ((specSymmetricAlgebraHomEquiv M S).symm g ≫ ψ)
@@ -97,10 +95,7 @@ def specSymmetricAlgebraPointsMap
 
 /-- The induced transformation is computed by composing the corresponding scheme point. -/
 @[simp]
-theorem specSymmetricAlgebraPointsMap_app
-    (ψ : (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R M))) ⟶
-      (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R N))))
-    (S : CommAlgCat.{u} R) (g : M →ₗ[R] S) :
+theorem specSymmetricAlgebraPointsMap_app (S : CommAlgCat.{u} R) (g : M →ₗ[R] S) :
     (specSymmetricAlgebraPointsMap ψ).app S g = specSymmetricAlgebraHomEquiv N S
       ((specSymmetricAlgebraHomEquiv M S).symm g ≫ ψ) :=
   (rfl)
@@ -132,38 +127,31 @@ theorem specSymmetricAlgebraPointsMap_specSymmetricAlgebraMap (f : N →ₗ[R] M
     specSymmetricAlgebraHomEquiv_comp_specSymmetricAlgebraMap (R := R),
     Equiv.apply_symm_apply, SymmetricAlgebra.linearPointsMap_app_apply R f]
 
-/-- A scheme morphism of affine linear spectra whose action on points commutes with all
-test-algebra scalars is induced by a unique linear map. In particular this criterion works
-over finite and nonreduced rings, with arbitrary modules. -/
-theorem existsUnique_specSymmetricAlgebraMap_of_smul
-    (ψ : (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R M))) ⟶
-      (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R N))))
-    (hψ : ∀ (S : CommAlgCat.{u} R) (c : S) (g : M →ₗ[R] S),
-      (specSymmetricAlgebraPointsMap ψ).app S (c • g) =
-        c • ((specSymmetricAlgebraPointsMap ψ).app S g : N →ₗ[R] S)) :
-    ∃! f : N →ₗ[R] M, ψ = specSymmetricAlgebraMap f := by
-  obtain ⟨f, hf, hu⟩ := SymmetricAlgebra.existsUnique_linearMap_of_linearPoints_smul
-    R (specSymmetricAlgebraPointsMap ψ) hψ
-  refine ⟨f, specSymmetricAlgebraPointsMap_injective (hf.trans
-    (specSymmetricAlgebraPointsMap_specSymmetricAlgebraMap f).symm), ?_⟩
-  intro g hg
-  apply hu
-  rw [hg, specSymmetricAlgebraPointsMap_specSymmetricAlgebraMap]
+/-- A morphism is the spectrum of the map induced by `f` exactly when its action on points
+is precomposition with `f`. -/
+theorem specSymmetricAlgebraPointsMap_eq_linearPointsMap_iff (f : N →ₗ[R] M) :
+    specSymmetricAlgebraPointsMap ψ = SymmetricAlgebra.linearPointsMap R f ↔
+      ψ = specSymmetricAlgebraMap f := by
+  rw [← specSymmetricAlgebraPointsMap_specSymmetricAlgebraMap,
+    specSymmetricAlgebraPointsMap_injective.eq_iff]
+
+/-- A morphism of affine linear spectra is induced by a unique linear map if it commutes
+with multiplication by `X` at the constant extension of the universal point. -/
+theorem existsUnique_specSymmetricAlgebraMap_of_preservesUniversalSMul
+    (hψ : SymmetricAlgebra.PreservesUniversalSMul R (specSymmetricAlgebraPointsMap ψ)) :
+    ∃! f : N →ₗ[R] M, ψ = specSymmetricAlgebraMap f :=
+  (existsUnique_congr (specSymmetricAlgebraPointsMap_eq_linearPointsMap_iff ψ)).mp
+    (SymmetricAlgebra.existsUnique_linearMap_of_preservesUniversalSMul R
+      (specSymmetricAlgebraPointsMap ψ) hψ)
 
 /-- The scalar-equivariance criterion is equivalent to being induced by a linear map. -/
-theorem specSymmetricAlgebraPointsMap_smul_iff_exists_specSymmetricAlgebraMap
-    (ψ : (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R M))) ⟶
-      (algSpec R).obj (op (CommAlgCat.of R (SymmetricAlgebra R N)))) :
+theorem specSymmetricAlgebraPointsMap_smul_iff_exists_specSymmetricAlgebraMap :
     (∀ (S : CommAlgCat.{u} R) (c : S) (g : M →ₗ[R] S),
       (specSymmetricAlgebraPointsMap ψ).app S (c • g) =
         c • ((specSymmetricAlgebraPointsMap ψ).app S g : N →ₗ[R] S)) ↔
       ∃ f : N →ₗ[R] M, ψ = specSymmetricAlgebraMap f := by
-  constructor
-  · intro h
-    exact (existsUnique_specSymmetricAlgebraMap_of_smul ψ h).exists
-  · rintro ⟨f, rfl⟩ S c g
-    rw [specSymmetricAlgebraPointsMap_specSymmetricAlgebraMap]
-    exact SymmetricAlgebra.linearPointsMap_app_smul R f S c g
+  rw [SymmetricAlgebra.linearPoints_smul_iff_exists_linearMap]
+  exact exists_congr (specSymmetricAlgebraPointsMap_eq_linearPointsMap_iff ψ)
 
 end
 
@@ -236,14 +224,13 @@ theorem existsUnique_relativeSpec_map_tilde_of_isModHom
     [IsModHom (𝔸(PUnit.{u + 1}; Spec R).asOver (Spec R)) g] :
     ∃! f : N ⟶ M, g = (MorphismProperty.Over.forget _ _ (Spec R)).map ((relativeSpec (Spec R)).map
       ((symmetricAlgebra (Spec R)).map ((tildeEquiv (R := R)).functor.map f)).op) := by
-  -- `g` becomes a morphism `ψ : Spec (Sym_R M) ⟶ Spec (Sym_R N)` commuting with scalars on points
-  -- (`specSymmetricAlgebraPointsMap_app_smul_of_isModHom`), to which the affine criterion
-  -- `existsUnique_specSymmetricAlgebraMap_of_smul` applies.
+  -- Transport to affine spectra and specialize scalar equivariance to the universal point.
   let eM := relativeSpecSymmetricAlgebraTildeIsoSpec M
   let eN := relativeSpecSymmetricAlgebraTildeIsoSpec N
   let ψ := eM.inv ≫ g ≫ eN.hom
-  obtain ⟨f, hf, hu⟩ := existsUnique_specSymmetricAlgebraMap_of_smul ψ
-    (specSymmetricAlgebraPointsMap_app_smul_of_isModHom g)
+  obtain ⟨f, hf, hu⟩ := existsUnique_specSymmetricAlgebraMap_of_preservesUniversalSMul ψ
+    ((SymmetricAlgebra.preservesUniversalSMul_iff_linearPoints_smul R _).mpr
+      (specSymmetricAlgebraPointsMap_app_smul_of_isModHom g))
   have hm (f' : N ⟶ M) :
       eM.inv ≫ (MorphismProperty.Over.forget _ _ (Spec R)).map ((relativeSpec (Spec R)).map
         ((symmetricAlgebra (Spec R)).map ((tildeEquiv (R := R)).functor.map f')).op) ≫ eN.hom =

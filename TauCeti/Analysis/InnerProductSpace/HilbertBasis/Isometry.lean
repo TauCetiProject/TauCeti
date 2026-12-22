@@ -129,6 +129,6 @@ theorem top_le_topologicalClosure_span_of_hasSum {κ : Type*} (c : HilbertBasis 
   rw [map_zero]
   exact lp.ext <| funext fun k ↦ by
     rw [hL, Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_range_self k))
-      hx, lp.coeFn_zero, Pi.zero_apply]
+      hx, FunLike.coe_zero, Pi.zero_apply]
 
 end HilbertBasis
