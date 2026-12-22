@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Compositions of operator fields in `Lᵖ`
@@ -22,7 +23,9 @@ Over a nontrivially normed field `𝕜`, for fields of continuous linear maps `A
 if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then
 `A_j ∘ B_j → A ∘ B` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp`), by
 `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
-This holds for every exponent `p`, including `p = ∞`.
+This holds for every exponent `p`, including `p = ∞`. For `p < ∞` the convergence of `A_j` in `L^∞`
+can be replaced by convergence almost everywhere with a uniform bound
+(`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`), by dominated convergence.
 
 A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
 `Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`), and so does a single composition
@@ -94,6 +97,67 @@ theorem tendsto_eLpNorm_clm_comp_sub_clm_comp {A : ι → X → F →L[𝕜] G} 
     (mul_le_mul_of_nonneg_right hAjb zero_le)
   have h₂ := eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm hAj' (B := B₀) (p := p)
   exact mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) zero_le
+
+/-- **Products of operator fields converge in `Lᵖ` under a uniform bound.** For `p < ∞`, if
+`A_j → A` almost everywhere with `‖A_j‖ ≤ M` almost everywhere, and `B_j → B` in `Lᵖ` with
+`B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto [l.IsCountablyGenerated]
+    {A : ι → X → F →L[𝕜] G} {A₀ : X → F →L[𝕜] G} {B : ι → X → E →L[𝕜] F} {B₀ : X → E →L[𝕜] F}
+    {M : ℝ≥0} (hp : p ≠ ∞) (hA : ∀ᶠ j in l, AEStronglyMeasurable (A j) ν)
+    (hAM : ∀ᶠ j in l, ∀ᵐ x ∂ν, ‖A j x‖ ≤ M) (hAA : ∀ᵐ x ∂ν, Tendsto (fun j ↦ A j x) l (𝓝 (A₀ x)))
+    (hB : ∀ᶠ j in l, AEStronglyMeasurable (B j) ν)
+    (hBB : Tendsto (fun j ↦ eLpNorm (B j - B₀) p ν) l (𝓝 0)) (hB₀ : MemLp B₀ p ν) :
+    Tendsto (fun j ↦ eLpNorm (fun x ↦ (A j x).comp (B j x) - (A₀ x).comp (B₀ x)) p ν) l
+      (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  -- The limit `A` is also bounded by `M`, along a sequence `s n → l`.
+  have hA₀M : ∀ᵐ x ∂ν, ‖A₀ x‖ ≤ M := by
+    obtain ⟨s, hs⟩ := l.exists_seq_tendsto
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (hs.eventually hAM)
+    filter_upwards [ae_all_iff.2 fun n ↦ hN (n + N) (Nat.le_add_left _ _), hAA] with x hx hxA
+    exact le_of_tendsto' (hxA.comp (hs.comp (tendsto_add_atTop_nat N))).norm hx
+  -- `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
+  have hsplit (j : ι) : (fun x ↦ (A j x).comp (B j x) - (A₀ x).comp (B₀ x)) =
+      (fun x ↦ (A j x).comp ((B j - B₀) x)) + fun x ↦ (A j x).comp (B₀ x) - (A₀ x).comp (B₀ x) := by
+    funext x
+    simp only [Pi.add_apply, Pi.sub_apply, ContinuousLinearMap.comp_sub]
+    abel
+  -- The first term is at most `M ‖B_j - B‖_p`.
+  have h₁ : ∀ᶠ j in l, eLpNorm (fun x ↦ (A j x).comp ((B j - B₀) x)) p ν ≤
+      M * eLpNorm (B j - B₀) p ν := by
+    filter_upwards [hA, hAM, hB] with j hAj hAMj hBj
+    refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
+      ((ContinuousLinearMap.compL 𝕜 E F G).continuous₂.comp_aestronglyMeasurable₂ hAj
+        (hBj.sub hB₀.aestronglyMeasurable)) ?_ p
+    filter_upwards [hAMj] with x hx
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
+    exact ((A j x).opNorm_comp_le _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+  -- The second term tends to zero by dominated convergence, with the bound `2 M ‖B‖`.
+  have h₂ : Tendsto (fun j ↦ eLpNorm (fun x ↦ (A j x).comp (B₀ x) - (A₀ x).comp (B₀ x)) p ν) l
+      (𝓝 0) := by
+    refine tendsto_eLpNorm_sub_of_ae_tendsto hp (f := fun j x ↦ (A j x).comp (B₀ x))
+      (C := 2 * M) (hA.mono fun j hAj ↦
+        (ContinuousLinearMap.compL 𝕜 E F G).continuous₂.comp_aestronglyMeasurable₂ hAj
+          hB₀.aestronglyMeasurable) hB₀ (hAM.mono fun j hAMj ↦ ?_) ?_
+    · filter_upwards [hAMj, hA₀M] with x hx hx₀
+      simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
+        NNReal.coe_mul, coe_nnNorm, NNReal.coe_ofNat, ← ContinuousLinearMap.sub_comp]
+      refine ((A j x - A₀ x).opNorm_comp_le _).trans
+        (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      exact (norm_sub_le _ _).trans ((add_le_add hx hx₀).trans_eq (two_mul _).symm)
+    · filter_upwards [hAA] with x hx
+      exact ((continuous_id.clm_comp continuous_const).tendsto _).comp hx
+  have h₃ := ENNReal.Tendsto.const_mul
+    ((ENNReal.Tendsto.const_mul (a := (M : ℝ≥0∞)) hBB (Or.inr ENNReal.coe_ne_top)).add h₂)
+    (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (by simpa using h₃)
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [h₁] with j hj
+  rw [hsplit j]
+  refine (eLpNorm_add_le' (μ := ν) (f := fun x ↦ (A j x).comp ((B j - B₀) x))
+    (g := fun x ↦ (A j x).comp (B₀ x) - (A₀ x).comp (B₀ x)) p).trans ?_
+  gcongr
 
 /-- The composition `x ↦ L ∘ V x` of a field `V ∈ Lᵖ` of operators with a fixed operator `L` lies
 in `Lᵖ`. -/

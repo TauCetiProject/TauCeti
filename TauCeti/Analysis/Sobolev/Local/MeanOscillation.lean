@@ -42,8 +42,8 @@ small enough balls centred in a compact set lie in a prescribed neighbourhood of
 (`TauCeti.MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt`). This holds although `u` need
 not be continuous at the critical exponent. For a compact submanifold `K`, the mollifications of
 `u` therefore lie in a tubular neighbourhood of `K`, where the nearest-point retraction onto `K`
-is smooth; composing with it gives `K`-valued maps, the candidates for smooth approximations of
-`u` (smoothness of the mollifications and convergence to `u` are not proved here).
+is smooth; composing with it gives `K`-valued smooth approximations of `u` in `W^{1,d}`
+(`TauCeti.MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto`).
 
 ## Main declarations
 

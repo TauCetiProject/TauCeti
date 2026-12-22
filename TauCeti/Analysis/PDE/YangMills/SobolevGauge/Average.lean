@@ -27,8 +27,8 @@ uniform smallness of `‖∂O‖_{Lᵈ(B)}` on small balls. Taking `ε` such tha
 retraction `ClosedSubgroup.matrixNearestPoint` is smooth on the `ε`-neighbourhood of `G`
 (`ClosedSubgroup.exists_pos_contDiffOn_matrixNearestPoint`), mollifications of `O` at small
 enough scales take values in that neighbourhood, so composing them with the retraction gives
-`G`-valued maps, the candidate smooth approximations of `O`. Their smoothness and convergence to
-`O` are not proved here.
+`G`-valued maps, which are smooth approximations of `O`
+(`ClosedSubgroup.MemWkpLoc.exists_seq_contDiffOn_tendsto`).
 
 ## References
 
