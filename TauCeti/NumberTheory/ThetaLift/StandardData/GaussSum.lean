@@ -93,7 +93,7 @@ variable [Field C] {χ : MulChar O C} {R : Type*} [CommRing R] {π : O →+* R}
 `S_z(y) = Ψ_s (y + u z s y)` of the standard column datum `Ψ_s`, and that kills `Ψ_s` when
 `T ∈ GL_b(O)`. Then `Λ` kills the Gauss sum of the shears. -/
 private theorem map_sum_shear_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
-    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
+    (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
     (hη : ∀ c : R, c ≠ 0 → ∃ d : R, IsUnit (1 + d * c) ∧ η (1 + d * c) ≠ 1)
     (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A C}
     (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {l : Matrix b b R → Matrix b b O}
@@ -125,7 +125,8 @@ private theorem map_sum_shear_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈
   have hdet' : ¬IsUnit (T.map π).det := by
     rw [← MulChar.apply_ne_zero_iff (χ := η), not_not, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
       hχ, χ.map_nonunit hdet, _root_.inv_zero]
-  rw [AddChar.sum_mul_trace_lift_eq_zero_of_not_isUnit_det hϖ hπ hker hη hψ hl hdet', zero_mul]
+  rw [AddChar.sum_mul_trace_lift_eq_zero_of_not_isUnit_det hϖ hker hη
+    (fun x hx ↦ by simpa using (hψ 1).2 O.one_mem x hx) hl hdet', zero_mul]
 
 omit [DecidableEq b] [Field C] in
 /-- Let `x` be the shear by `ϖ⁻¹ l` of `-ϖ⁻¹ y`, that is `x = -ϖ⁻¹ y + u (ϖ⁻¹ l) s (-ϖ⁻¹ y)`, with
@@ -269,7 +270,7 @@ theorem exists_mem_span_shear_standardColDatum [Finite R] {ϖ : Aˣ} (hϖ : (ϖ 
       G y = ∑ r, η r.det * S (((ϖ⁻¹ : Aˣ) : A) • (l r).map Subtype.val) y := by
     simp [G]
   refine ⟨G, sum_mem fun r _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩),
-    fun T Λ hΛ hT ↦ map_sum_shear_eq_zero hϖ hπ hker hη hχ hψ hl hsu hS Λ hΛ hT,
+    fun T Λ hΛ hT ↦ map_sum_shear_eq_zero hϖ hker hη hχ hψ hl hsu hS Λ hΛ hT,
     fun y ↦ ?_, fun k hk ↦ ?_⟩
   · rw [hG]
     by_cases h : ∃ r, η r.det *
@@ -279,13 +280,10 @@ theorem exists_mem_span_shear_standardColDatum [Finite R] {ϖ : Aˣ} (hϖ : (ϖ 
     · push Not at h
       exact .inl (Finset.sum_eq_zero fun r _ ↦ h r)
   · have h₁ := shear_neg_inv_smul_eq_one χ hϖ hsu hk hS
+    have hΨ : O.standardColDatum χ s' ((u - (⟨ϖ, hϖ⟩ : O) • k).map Subtype.val) = 1 := by
+      simpa [hk] using standardColDatum_mul_sub_smul hχ hϖπ s hs'u 1 k
     rw [hG, sum_shear_eq_standardColDatum_of_ne_zero hϖ hϖπ hχ hl hsu hs'u hS (r := 1)
-      (by rw [hl₁, h₁]; simp), standardColDatum_map, ← hχ, RingHom.map_det, RingHom.mapMatrix_apply,
-      Matrix.mul_sub, hs'u, Matrix.mul_smul]
-    have hred : (1 - (⟨ϖ, hϖ⟩ : O) • (s' * k)).map π = 1 := by
-      ext i j
-      simp [hϖπ, Matrix.one_apply, apply_ite π]
-    rw [hred, det_one, map_one]
+      (by rw [hl₁, h₁]; simp), hΨ]
 
 end GaussSum
 

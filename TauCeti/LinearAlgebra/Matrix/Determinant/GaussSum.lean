@@ -98,7 +98,8 @@ theorem traceFourier_eq_inv_det_mul {Λ : Type*} [CommRing Λ] [IsDomain Λ] (ψ
     rw [hzero, χ⁻¹.map_nonunit (by rwa [← Matrix.isUnit_iff_isUnit_det]), zero_mul]
 
 /-- The transform of a determinant-equivariant function vanishes at every matrix whose determinant
-is not a unit, for every additive character. -/
+is not a unit, provided the multiplicative character is nontrivial on the units congruent to one
+modulo each nonzero principal ideal. The additive character is arbitrary. -/
 theorem traceFourier_eq_zero_of_not_isUnit_det {Λ : Type*} [CommRing Λ] [IsDomain Λ]
     (ψ : AddChar R Λ) {χ : MulChar R Λ}
     (hχ : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1)
@@ -108,19 +109,25 @@ theorem traceFourier_eq_zero_of_not_isUnit_det {Λ : Type*} [CommRing Λ] [IsDom
   rw [traceFourier_eq_inv_det_mul ψ hχ f hf, χ⁻¹.map_nonunit hy, zero_mul]
 
 /-- Let `O` be a subring of a commutative ring `A`, let `ϖ ∈ O` be a unit of `A` and let `π : O → R`
-be surjective with kernel `ϖ O`. Let `ψ` be an additive character of `A` with conductor `O`, let `T`
-be integral and let `l r` lift the matrix `r` over `R` to `O`. The Gauss sum of
-`r ↦ χ (det r) ψ (tr (T ϖ⁻¹ l(r)))` over the matrices `r` vanishes if `det T` is not a unit modulo
-`ϖ`. -/
+be a ring homomorphism with kernel `ϖ O`. Let `ψ` be an additive character of `A` that is trivial on
+`O`, let `T` be integral and let `l r` lift the matrix `r` over `R` to `O`. Let the multiplicative
+character `χ` of `R` be nontrivial on the units congruent to one modulo each nonzero principal
+ideal. Then the Gauss sum of `r ↦ χ (det r) ψ (tr (T ϖ⁻¹ l(r)))` over the matrices `r` vanishes if
+`det T` is not a unit modulo `ϖ`. -/
 theorem sum_mul_trace_lift_eq_zero_of_not_isUnit_det {A Λ : Type*} [CommRing A] [CommRing Λ]
     [IsDomain Λ] {O : Subring A} {π : O →+* R} {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
-    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩}) {χ : MulChar R Λ}
+    (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩}) {χ : MulChar R Λ}
     (hχ : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1) {ψ : AddChar A Λ}
-    (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {l : Matrix n n R → Matrix n n O}
-    (hl : ∀ r, (l r).map π = r) {T : Matrix n n O} (hT : ¬IsUnit (T.map π).det) :
+    (hψ : ∀ x ∈ O, ψ x = 1) {l : Matrix n n R → Matrix n n O} (hl : ∀ r, (l r).map π = r)
+    {T : Matrix n n O} (hT : ¬IsUnit (T.map π).det) :
     ∑ r : Matrix n n R, χ r.det *
       ψ (T.map Subtype.val * ((ϖ⁻¹ : Aˣ) : A) • (l r).map Subtype.val).trace = 0 := by
-  obtain ⟨φ, -, hφ⟩ := TauCeti.exists_isPrimitive_addChar_apply_eq hϖ hπ hker hψ
+  -- `π` is surjective, because matrices of positive size lift
+  obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty n
+  · exact absurd (by simp) hT
+  have hπ : Function.Surjective π := fun r ↦
+    ⟨l (.of fun _ _ ↦ r) i i, congrFun₂ (hl (.of fun _ _ ↦ r)) i i⟩
+  obtain ⟨φ, hφ⟩ := TauCeti.exists_addChar_apply_eq hϖ hπ hker hψ
   rw [← φ.traceFourier_eq_zero_of_not_isUnit_det hχ (fun r ↦ χ r.det) (by simp) hT,
     traceFourier_apply]
   refine Finset.sum_congr rfl fun r _ ↦ congrArg _ ?_
