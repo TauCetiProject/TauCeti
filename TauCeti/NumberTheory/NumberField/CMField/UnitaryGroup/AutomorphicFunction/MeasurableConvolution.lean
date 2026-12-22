@@ -50,6 +50,8 @@ kernel is locally finite (`TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`).
   `R(k)F` has level `K`.
 * `TauCeti.FramedHermitianSpace.infiniteConvOfMeasurable_mem_formsOfTypeOfLevel`: for an
   idempotent kernel `e`, `R(e)F` is a form of type `e` and level `K`.
+* `TauCeti.adelicUnitaryGroup.integrable_prod_mul_comp_mul_ofInfinite_of_measurable`: joint
+  integrability of `(z, x) ↦ k(z) w(x) F(m(x) (z, 1))` for an integrable weight `w`.
 * `TauCeti.adelicUnitaryGroup.hasSum_infiniteConv`: termwise convolution of a bounded series.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_hasSum_infiniteConv`: for an
   idempotent kernel `e`, `∑ i, R(e)(W i)` is a form of type `e` and level `K`.
@@ -92,6 +94,21 @@ theorem integrable_mul_comp_mul_ofInfinite_of_measurable (hk : Integrable k μ)
   hk.mul_bdd
     (hF.comp (continuous_const.mul (continuous_ofInfinite s)).measurable).aestronglyMeasurable
     (.of_forall fun _ ↦ hC _)
+
+/-- For integrable `k` on the real points, an integrable `w` on a measure space `Z`, a measurable
+map `m : Z → G(s)` and a bounded measurable `F` on `G(s)`, the function
+`(z, x) ↦ k(z) w(x) F(m(x) (z, 1))` is integrable for the product measure. -/
+theorem integrable_prod_mul_comp_mul_ofInfinite_of_measurable
+    [MeasurableMul₂ (adelicUnitaryGroup E s)] {Z : Type*} [MeasurableSpace Z] {ν : Measure Z}
+    (hk : Integrable k μ) {w : Z → ℂ} (hw : Integrable w ν)
+    {m : Z → adelicUnitaryGroup E s} (hm : Measurable m) (hF : Measurable F)
+    (hC : ∀ g, ‖F g‖ ≤ C) :
+    Integrable (fun p : infiniteAdelicUnitaryGroup E s × Z ↦
+      k p.1 * (w p.2 * F (m p.2 * ofInfinite E s p.1))) (μ.prod ν) := by
+  have hmap : Measurable fun p : infiniteAdelicUnitaryGroup E s × Z ↦ m p.2 * ofInfinite E s p.1 :=
+    (hm.comp measurable_snd).mul ((continuous_ofInfinite s).measurable.comp measurable_fst)
+  simpa only [mul_assoc, Function.comp_apply] using
+    (hk.mul_prod hw).mul_bdd (hF.comp hmap).aestronglyMeasurable (.of_forall fun _ ↦ hC _)
 
 /-- **Termwise convolution of a bounded series.** For integrable `k` and countably many measurable
 `W i` with `∑ i, ‖W i g‖ ≤ C` for all `g`, `R(k)(∑ i, W i) = ∑ i, R(k)(W i)`. -/

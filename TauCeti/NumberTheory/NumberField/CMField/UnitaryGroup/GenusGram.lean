@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-import TauCeti.NumberTheory.NumberField.CMField.GramData
+import TauCeti.NumberTheory.NumberField.CMField.Gram.Data
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 
 /-!

@@ -42,6 +42,9 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
   points is measurable.
 * `TauCeti.measurable_iSup_of_isRightContinuous`: on a second-countable linear order, the
   supremum of an arbitrary family of right-continuous functions is measurable.
+* `TauCeti.measurableSet_le_of_preorder` and `TauCeti.measurableSet_lt_of_preorder` give
+  measurability of the sets where one measurable function is weakly or strictly below another
+  in a second-countable preorder with measurable open sets and closed order graph.
 * `TauCeti.measurable_abs_of_measurableNeg`: the absolute value is measurable on a linearly
   ordered additive group with measurable negation whose open sets are measurable.
 * `MeasureTheory.Measure.nullSingletonClass_map_abs`: the law of `|X|` has null singletons when
@@ -101,6 +104,29 @@ theorem measurable_abs_of_measurableNeg {β : Type*} [AddGroup β] [LinearOrder 
     [TopologicalSpace β] [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β]
     [OpensMeasurableSpace β] [MeasurableNeg β] : Measurable fun t : β ↦ |t| := by
   simpa only [abs_eq_max_neg] using measurable_id'.max measurable_neg
+
+section Preorder
+
+variable {X Y : Type*} [MeasurableSpace X] [Preorder Y] [TopologicalSpace Y] [MeasurableSpace Y]
+  [OpensMeasurableSpace Y] [SecondCountableTopology Y] [OrderClosedTopology Y] {f g : X → Y}
+
+/-- The set where `f x ≤ g x` is measurable for measurable maps into a second-countable
+preorder with measurable open sets and closed order graph. This extends `measurableSet_le`
+beyond partial orders. -/
+theorem measurableSet_le_of_preorder (hf : Measurable f) (hg : Measurable g) :
+    MeasurableSet {x | f x ≤ g x} :=
+  -- The comparison set is the preimage of the order graph under x ↦ (f x, g x).
+  OrderClosedTopology.isClosed_le'.measurableSet.preimage (hf.prodMk hg)
+
+/-- The set where `f x < g x` is measurable for measurable maps into a second-countable
+preorder with measurable open sets and closed order graph. This extends `measurableSet_lt`
+beyond linear orders. -/
+theorem measurableSet_lt_of_preorder (hf : Measurable f) (hg : Measurable g) :
+    MeasurableSet {x | f x < g x} := by
+  simpa only [lt_iff_le_not_ge, Set.ofPred_and, Set.compl_ofPred] using
+    (measurableSet_le_of_preorder hf hg).inter (measurableSet_le_of_preorder hg hf).compl
+
+end Preorder
 
 /-- The Boolean vector recording which coordinates are positive is measurable. -/
 theorem measurable_pi_decide_pos {α ι : Type*} [Preorder α] [DecidableLT α] [Zero α]

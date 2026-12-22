@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
@@ -52,6 +53,9 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
   integral finite adeles `c` with `conj c · c = −1` and `ε` with `ε + conj ε = 1`, for signs `t`
   that are, after renumbering, those of `|p|` hyperbolic planes followed by the signs of `V₀`, there
   is a space with signs `t` and a base-adapted splitting of it over `V₀` along `p`.
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq`: the same, finding the
+  renumbering itself: if each sign occurs in `t` exactly `|p|` more times than in the signs of
+  `V₀`, there are a space `V` of signs `t` and a base-adapted splitting of `V` over `V₀` along `p`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.splitOff`: splitting off hyperbolic planes from a
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
@@ -80,6 +84,8 @@ formalization here is independent of that code.
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean), which states the hypothesis on the signs by
 their number and their count of minus signs.
+`TauCeti.IsotropicSplitting.exists_isBaseAdapted_of_card_eq` states that hypothesis by the
+number of occurrences of each sign instead.
 -/
 
 public section
@@ -769,5 +775,26 @@ theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHerm
       ((FramedHermitianSpace.isOrthoIntegral_frame_hyperbolic q hc hε hcO hεO).fromBlocks
         (IsOrthoIntegral.one (n := n₀))))
   simpa only [Equiv.coe_refl] using h
+
+include hc hε in
+/-- **Base-adapted splittings exist for given sign counts**: if each sign occurs in
+`t : r → ℤˣ` exactly `card p` more times than in the signs `s₀` of `V₀`, then there are a
+hermitian space `V` with an adelic frame of signs `t` and a base-adapted splitting of `V` over
+`V₀` along `p`, for integral finite adeles `c` with `conj c · c = −1` and `ε` with
+`ε + conj ε = 1`. -/
+theorem exists_isBaseAdapted_of_card_eq (V₀ : FramedHermitianSpace E s₀) {r : Type*}
+    [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    (ht : ∀ σ : ℤˣ, Nat.card {i // t i = σ} = Nat.card p + Nat.card {i // s₀ i = σ}) :
+    ∃ (V : FramedHermitianSpace E t) (D : IsotropicSplitting V.gram V₀.gram p),
+      IsBaseAdapted V V₀ D := by
+  -- The signs of `H_p ⊕ V₀` occur as often as those of `t`, so they are `t` up to a bijection.
+  let u : (p ⊕ p) ⊕ n₀ → ℤˣ := Sum.elim (Sum.elim 1 (-1)) s₀
+  have hu (σ : ℤˣ) : Nat.card {a // u a = σ} = Nat.card {i // t i = σ} := by
+    rw [ht, Nat.card_congr Equiv.subtypeSum, Nat.card_sum, Nat.card_congr Equiv.subtypeSum,
+      Nat.card_sum]
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> simp [u]
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq (u := u) (v := t) fun σ ↦ by
+    simpa only [Function.occCount_def] using hu σ
+  exact exists_isBaseAdapted hc hε hcO hεO V₀ e he
 
 end TauCeti.IsotropicSplitting

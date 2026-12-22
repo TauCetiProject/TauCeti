@@ -44,7 +44,11 @@ stability theorem (P. D. Lax,
 
 For the McKay matrix `M` of a finite subgroup of `SU(2)`, the vector of irreducible
 dimensions satisfies `M *ᵥ δ = 2 • δ`. The resulting positive semidefiniteness of `2 • 1 - M`
-is used in the affine Dynkin classification.
+is used in the affine Dynkin classification. When moreover the off-diagonal entries of `M` form a
+connected graph, the quadratic form of `2 • 1 - M` vanishes only on the multiples of `δ`, so it is
+positive definite on the vectors vanishing at some index. Deleting one index thus leaves a
+positive-definite principal submatrix; for the McKay matrix, deleting the trivial representation
+in this way is how the McKay graph with its affine node removed is shown to be of finite type.
 
 ## References
 
@@ -62,6 +66,10 @@ is used in the affine Dynkin classification.
   `Matrix.IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector`: an eigenvalue with a strictly
   positive eigenvector gives a positive semidefinite shift for a symmetric matrix with
   nonnegative off-diagonal entries.
+* `Matrix.IsSymm.dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector` and
+  `Matrix.IsSymm.posDef_submatrix_smul_one_sub_of_pos_eigenvector`: if moreover the off-diagonal
+  entries form a connected graph, the shift is positive definite on the vectors vanishing at some
+  index, and its principal submatrix away from any one index is positive definite.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -632,6 +640,15 @@ theorem posSemidef_smul_one_sub {d : Type*} [Fintype d] [DecidableEq d] {A : Mat
     hA.neg.posSemidef_smul_one_add fun ξ ↦ by
       simpa only [neg_mulVec, dotProduct_neg, neg_neg] using h ξ
 
+/-- An eigenvector `δ` of a symmetric matrix `M` with eigenvalue `a` is killed by `M - a • 1` on
+both sides. -/
+private theorem sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero {ι K : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing K] {M : Matrix ι ι K} (hM : M.IsSymm) {a : K} {δ : ι → K}
+    (heig : M *ᵥ δ = a • δ) : (M - a • 1) *ᵥ δ = 0 ∧ δ ᵥ* (M - a • 1) = 0 := by
+  have hright : (M - a • 1) *ᵥ δ = 0 := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, heig, sub_self]
+  exact ⟨hright, by rw [← mulVec_transpose, (hM.sub (isSymm_one.smul a)).eq, hright]⟩
+
 /-- If `M` is symmetric with nonnegative off-diagonal entries and has a strictly positive
 eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is nonnegative. -/
 theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
@@ -639,10 +656,7 @@ theorem dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector {ι K : Type*}
     {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
     {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (x : ι → K) :
     0 ≤ x ⬝ᵥ ((a • (1 : Matrix ι ι K) - M) *ᵥ x) := by
-  have hright : (M - a • 1) *ᵥ δ = 0 := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, heig, sub_self]
-  have hleft : δ ᵥ* (M - a • 1) = 0 := by
-    rw [← mulVec_transpose, (hM.sub (isSymm_one.smul a)).eq, hright]
+  obtain ⟨hright, hleft⟩ := sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero hM heig
   have hoff (i j : ι) (hij : i ≠ j) : 0 ≤ (M - a • 1) i j := by
     simpa only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hij, smul_zero, sub_zero]
       using hn i j hij
@@ -663,6 +677,58 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
     (isHermitian_iff_isSymm.mpr ((isSymm_one.smul a).sub hM)) fun x ↦ ?_
   simpa only [star_trivial] using
     hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
+
+/-- If `M` is symmetric with nonnegative off-diagonal entries forming a connected graph, and has
+a strictly positive eigenvector `δ` with eigenvalue `a`, the quadratic form of `a • 1 - M` is
+strictly positive at every nonzero vector vanishing at some index. Indeed it vanishes only on the
+multiples of `δ`, none of which other than `0` has a zero entry. -/
+theorem dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    {M : Matrix ι ι K} (hM : M.IsSymm) (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < M i j) i j)
+    {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ)
+    {x : ι → K} (hx : x ≠ 0) {i₀ : ι} (hi₀ : x i₀ = 0) :
+    0 < x ⬝ᵥ ((a • (1 : Matrix ι ι K) - M) *ᵥ x) := by
+  obtain ⟨hright, hleft⟩ := sub_smul_one_mulVec_eq_zero_and_vecMul_eq_zero hM heig
+  -- The off-diagonal entries of `M - a • 1` are those of `M`, so it has the same graph.
+  have hoff (i j : ι) (hij : i ≠ j) : (M - a • 1) i j = M i j := by
+    simp [one_apply_ne hij]
+  have hneg := dotProduct_mulVec_neg_of_mulVec_eq_zero
+    (fun i j hij ↦ (hoff i j hij).symm ▸ hn i j hij)
+    (fun i j ↦ Relation.ReflTransGen.mono
+      (fun i j (hij : i ≠ j ∧ 0 < M i j) ↦ ⟨hij.1, (hoff i j hij.1).symm ▸ hij.2⟩) _ _ (hconn i j))
+    hδ hright hleft hx hi₀
+  rwa [← neg_sub, neg_mulVec, dotProduct_neg, neg_lt_zero] at hneg
+
+/-- **Deleting an index makes the shift positive definite.** If `M` is symmetric with nonnegative
+off-diagonal entries forming a connected graph, and has a strictly positive eigenvector `δ` with
+eigenvalue `a`, then the principal submatrix of `a • 1 - M` on the indices other than any given
+`i₀` is positive definite. For the McKay matrix, with `a = 2` and `i₀` the trivial
+representation, this is the positive definiteness of the McKay form with its affine node deleted
+(Steinberg (1985), §1). -/
+theorem posDef_submatrix_smul_one_sub_of_pos_eigenvector {ι K : Type*}
+    [Fintype ι] [DecidableEq ι] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+    [StarRing K] [TrivialStar K] {M : Matrix ι ι K} (hM : M.IsSymm)
+    (hn : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < M i j) i j)
+    {a : K} {δ : ι → K} (hδ : ∀ i, 0 < δ i) (heig : M *ᵥ δ = a • δ) (i₀ : ι) :
+    ((a • (1 : Matrix ι ι K) - M).submatrix (Subtype.val : {i // i ≠ i₀} → ι)
+      Subtype.val).PosDef := by
+  refine PosDef.of_dotProduct_mulVec_pos
+    ((isHermitian_iff_isSymm.mpr ((isSymm_one.smul a).sub hM)).submatrix _) fun y hy ↦ ?_
+  -- Evaluate the form at the extension of `y` by zero, which vanishes at `i₀`.
+  have hext : (Subtype.val : {i // i ≠ i₀} → ι).extend y 0 ≠ 0 := fun h ↦ hy (funext fun i ↦ by
+    simpa [Subtype.val_injective.extend_apply] using congrFun h i)
+  have hpos := hM.dotProduct_smul_one_sub_mulVec_pos_of_pos_eigenvector hn hconn hδ heig hext
+    (i₀ := i₀) (Function.extend_val_apply' (p := (· ≠ i₀)) (not_not.mpr rfl))
+  rw [extend_zero_dotProduct Subtype.val_injective, mulVec_extend_zero Subtype.val_injective]
+    at hpos
+  -- Restricting `N *ᵥ y` to the rows in `{i // i ≠ i₀}` multiplies `y` by those rows of `N`.
+  have hrows : ((a • (1 : Matrix ι ι K) - M).submatrix id Subtype.val *ᵥ y) ∘
+      (Subtype.val : {i // i ≠ i₀} → ι) =
+      (a • (1 : Matrix ι ι K) - M).submatrix Subtype.val Subtype.val *ᵥ y := rfl
+  rw [hrows] at hpos
+  simpa only [star_trivial] using hpos
 
 end Matrix.IsSymm
 

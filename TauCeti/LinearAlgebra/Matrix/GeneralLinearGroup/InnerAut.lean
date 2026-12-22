@@ -39,6 +39,8 @@ fppf quotient of `GLₙ` by its center.
 
 * `Matrix.GeneralLinearGroup.innerAut`: conjugation as algebra automorphisms.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
+* `Matrix.GeneralLinearGroup.innerAut_units_smul`: conjugation by `u • g` for a unit `u` is
+  conjugation by `g`.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
 * `Matrix.GeneralLinearGroup.trace_innerAut`, `Matrix.GeneralLinearGroup.map_innerAut_apply`:
@@ -97,6 +99,13 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   rw [innerAut_apply, ← map_inv (scalar n) a, coe_scalar, coe_scalar]
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
+
+/-- Conjugation by a unit multiple `u • g` of an invertible matrix is conjugation by `g`. -/
+@[simp]
+theorem innerAut_units_smul [CommSemiring R] (u : Rˣ) (g : GL n R) :
+    innerAut (u • g) = innerAut g := by
+  ext X : 1
+  simp [Units.smul_inv, Units.val_smul, smul_smul]
 
 /-- Conjugating by `g` and then by `g⁻¹` is the identity. This is not a simp lemma: simp
 rewrites both inner automorphisms with `innerAut_apply` first. -/

@@ -821,6 +821,17 @@ theorem isLocalization_algebraMapSubmonoid_powers_natCast {R S : Type*} [CommSem
 
 end Localization
 
+open Localization in
+/-- Localizing all four rings away from the same natural number preserves a commuting square. -/
+theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
+    {R S T U : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [CommSemiring U]
+    (n : ℕ) {f : R →+* S} {g : S →+* U} {h : R →+* T} {k : T →+* U}
+    (e : g.comp f = k.comp h) (x : Away (n : R)) :
+    awayNatCastMap n g (awayNatCastMap n f x) = awayNatCastMap n k (awayNatCastMap n h x) := by
+  have he := congrArg (awayNatCastMap n) e
+  rw [awayNatCastMap_comp, awayNatCastMap_comp] at he
+  exact DFunLike.congr_fun he x
+
 namespace IsLocalization.Away
 
 /-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element

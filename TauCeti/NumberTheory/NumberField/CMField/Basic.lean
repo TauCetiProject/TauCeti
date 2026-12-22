@@ -115,6 +115,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   the squared length at `w` of the column `y i`, and if `yᴴ y = diagonal q`, then
   `∑ i, w (q i) * w (c i) ^ 2` is that of `y c`; `apply_conjTranspose_mul_self_apply_pos`:
   `w ((yᴴ y) i i) > 0` if the column `y i` is nonzero.
+* `NumberField.IsCMField.col_eq_zero_of_isIntegral_of_forall_lt_one`: a column `y i` with
+  `(yᴴ y) i i` an algebraic integer and squared length below `1` at every infinite place is zero.
 
 ## Attribution
 
@@ -123,6 +125,13 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean`, declaration
 `New.Filling.norm_archCoords_mulVec`.
+
+`col_eq_zero_of_isIntegral_of_forall_lt_one` is adapted from
+`New.Filling.col_eq_zero_of_norm_lt_one` in `src/New/Spanning/RemainingTerms/FrameCount.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
+PBC, descended from https://github.com/lsernau/grh-lean), with the lattice of a class replaced by
+the integrality of the Hermitian square of the column.
 
 ## References
 
@@ -627,6 +636,25 @@ theorem apply_conjTranspose_mul_self_apply_pos {y : Matrix κ ι E} {i : ι} (hi
   have h := apply_conjTranspose_mul_self_apply y w i
   rw [h0, map_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity] at h
   simpa using h k (Finset.mem_univ k)
+
+/-- A column `y i` whose Hermitian square `(yᴴ * y) i i` is an algebraic integer and whose
+squared length is below `1` at every infinite place is zero. -/
+theorem col_eq_zero_of_isIntegral_of_forall_lt_one {y : Matrix κ ι E} {i : ι}
+    (h_int : IsIntegral ℤ ((yᴴ * y) i i))
+    (h_short : ∀ w : InfinitePlace E, ∑ k, w (y k i) ^ 2 < 1) :
+    y.col i = 0 := by
+  by_contra hi
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  -- The Hermitian square as an algebraic integer.
+  set a : 𝓞 E := ⟨_, h_int⟩
+  have ha_coe : (a : E) = (yᴴ * y) i i := RingOfIntegers.coe_mk h_int
+  have hlt (z : InfinitePlace E) : z (a : E) < 1 := by
+    rw [ha_coe, apply_conjTranspose_mul_self_apply]
+    exact h_short z
+  have ha : a ≠ 0 := fun h ↦ w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w) <| by
+    rw [← ha_coe, RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_zero_iff]
+    exact h
+  exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
 the squared length of `y c` is `∑ i, w (q i) * w (c i) ^ 2`. -/
