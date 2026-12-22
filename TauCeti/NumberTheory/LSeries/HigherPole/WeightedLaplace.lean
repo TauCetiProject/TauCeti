@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LSeries.HigherPole.Regularized
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.LaplaceTransform.Fourier
+import TauCeti.Analysis.LaplaceTransform.Fourier.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Boost
+public import Mathlib.GroupTheory.SemidirectProduct
+public import Mathlib.Algebra.Group.TransferInstance
 
 /-!
 # The pseudo-Euclidean motion group `ISO(1,1)`
@@ -34,8 +36,9 @@ of the pairs `(a, s)` of a translation and a rapidity, with the law
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §§4.2.1–4.2.3, pp. 171–175.
-* A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie Groups and Special Functions*, §2.9,
-  pp. 166–167.
+* A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie Groups and Special Functions*, in
+  A. A. Kirillov (ed.), *Representation Theory and Noncommutative Harmonic Analysis II*,
+  Encyclopaedia of Mathematical Sciences 59, Springer, 1995, Part II, Ch. 1, §2.9, pp. 166–167.
 
 The definitions of `lorentzBoost` and `ISO11` are adapted from B. Braams, `lean-SFVK`
 (<https://github.com/bjbraams/lean-SFVK>), `SFVK/MotionGroups/Basic/Group.lean`.
@@ -47,52 +50,56 @@ noncomputable section
 
 namespace TauCeti
 
+open Matrix RealHyperbolic
+
 /-! ### Lorentz boosts of the plane -/
 
 /-- The Lorentz boost `Λ_s (x, y) = (x cosh s + y sinh s, x sinh s + y cosh s)` of rapidity `s`. -/
 def lorentzBoost (s : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
-  (p.1 * Real.cosh s + p.2 * Real.sinh s, p.1 * Real.sinh s + p.2 * Real.cosh s)
+  LinearEquiv.finTwoArrow ℝ ℝ (boostMatrix 0 s *ᵥ (LinearEquiv.finTwoArrow ℝ ℝ).symm p)
 
 /-- The coordinates of a boosted vector. -/
 theorem lorentzBoost_def (s : ℝ) (p : ℝ × ℝ) :
     lorentzBoost s p =
-      (p.1 * Real.cosh s + p.2 * Real.sinh s, p.1 * Real.sinh s + p.2 * Real.cosh s) := (rfl)
+      (p.1 * Real.cosh s + p.2 * Real.sinh s, p.1 * Real.sinh s + p.2 * Real.cosh s) := by
+  simp [lorentzBoost, boostMatrix_mulVec, mul_comm]
 
 /-- The boost of rapidity zero is the identity. -/
 @[simp]
 theorem lorentzBoost_zero (p : ℝ × ℝ) : lorentzBoost 0 p = p := by
-  simp [lorentzBoost_def]
+  simp [lorentzBoost]
 
 /-- Boosts of added rapidities act by composition. -/
 theorem lorentzBoost_add (s t : ℝ) (p : ℝ × ℝ) :
     lorentzBoost (s + t) p = lorentzBoost s (lorentzBoost t p) := by
-  simp only [lorentzBoost_def, Real.cosh_add, Real.sinh_add, Prod.mk.injEq]
-  constructor <;> ring
+  simp only [lorentzBoost, boostMatrix_add, mulVec_mulVec, LinearEquiv.symm_apply_apply]
 
 /-- A boost fixes the origin. -/
 @[simp]
 theorem lorentzBoost_apply_zero (s : ℝ) : lorentzBoost s 0 = 0 := by
-  simp [lorentzBoost_def]
+  simp only [lorentzBoost, map_zero, mulVec_zero]
 
 /-- A boost is additive in the vector. -/
 theorem lorentzBoost_apply_add (s : ℝ) (p q : ℝ × ℝ) :
     lorentzBoost s (p + q) = lorentzBoost s p + lorentzBoost s q := by
-  simp only [lorentzBoost_def, Prod.fst_add, Prod.snd_add, Prod.mk_add_mk, Prod.mk.injEq]
-  constructor <;> ring
+  simp only [lorentzBoost, map_add, mulVec_add]
 
 /-- Boosts preserve the form `[p, q] = p₁ q₁ - p₂ q₂`. -/
 theorem lorentzBoost_fst_mul_fst_sub_snd_mul_snd (s : ℝ) (p q : ℝ × ℝ) :
     (lorentzBoost s p).1 * (lorentzBoost s q).1 - (lorentzBoost s p).2 * (lorentzBoost s q).2 =
       p.1 * q.1 - p.2 * q.2 := by
-  simp only [lorentzBoost_def]
-  linear_combination (p.1 * q.1 - p.2 * q.2) * Real.cosh_sq_sub_sinh_sq s
+  simpa [lorentz_def, lorentzBoost] using
+    lorentz_boostMatrix_mulVec 0 s ((LinearEquiv.finTwoArrow ℝ ℝ).symm p)
+      ((LinearEquiv.finTwoArrow ℝ ℝ).symm q)
 
 /-- The boost of rapidity `s` moves the point of parameter `θ` on the hyperbola to the point of
 parameter `θ + s`. -/
 theorem lorentzBoost_cosh_sinh (s θ : ℝ) :
     lorentzBoost s (Real.cosh θ, Real.sinh θ) = (Real.cosh (θ + s), Real.sinh (θ + s)) := by
-  simp only [lorentzBoost_def, Real.cosh_add, Real.sinh_add, Prod.mk.injEq, true_and]
-  ring
+  have horbit (t : ℝ) : LinearEquiv.finTwoArrow ℝ ℝ (orbitMap 1 (boost 0 t)) =
+      (Real.cosh t, Real.sinh t) := by simp [orbitMap_boost]
+  rw [← horbit, ← horbit, add_comm θ, boost_add, orbitMap_eq_smul, orbitMap_eq_smul, mul_smul]
+  simp only [lorentzBoost, LinearEquiv.symm_apply_apply, lorentzGroup_smul_eq_mulVec, coe_boost]
 
 /-- The boosted vector depends continuously on the rapidity and the vector together. -/
 @[fun_prop]
@@ -115,11 +122,24 @@ structure ISO11 where
 
 namespace ISO11
 
-instance : Mul ISO11 := ⟨fun g h ↦ ⟨g.a + lorentzBoost g.s h.a, g.s + h.s⟩⟩
+/-- The boost action on the translation group. -/
+private def boostHom : Multiplicative ℝ →* MulAut (Multiplicative (ℝ × ℝ)) where
+  toFun s := AddEquiv.toMultiplicative
+    { toFun := lorentzBoost s.toAdd
+      invFun := lorentzBoost (-s.toAdd)
+      left_inv p := by simp [← lorentzBoost_add]
+      right_inv p := by simp [← lorentzBoost_add]
+      map_add' := lorentzBoost_apply_add _ }
+  map_one' := MulEquiv.ext fun p ↦ congrArg Multiplicative.ofAdd (lorentzBoost_zero p.toAdd)
+  map_mul' s t := MulEquiv.ext fun p ↦
+    congrArg Multiplicative.ofAdd (lorentzBoost_add s.toAdd t.toAdd p.toAdd)
 
-instance : One ISO11 := ⟨⟨0, 0⟩⟩
+/-- The coordinate identification with the semidirect product of translations and boosts. -/
+private def equivSemidirect : ISO11 ≃ Multiplicative (ℝ × ℝ) ⋊[boostHom] Multiplicative ℝ where
+  toFun g := ⟨.ofAdd g.a, .ofAdd g.s⟩
+  invFun g := ⟨g.left.toAdd, g.right.toAdd⟩
 
-instance : Inv ISO11 := ⟨fun g ↦ ⟨-lorentzBoost (-g.s) g.a, -g.s⟩⟩
+@[no_expose] instance : Group ISO11 := equivSemidirect.group
 
 /-- The translation of a product. -/
 @[simp] theorem mul_a (g h : ISO11) : (g * h).a = g.a + lorentzBoost g.s h.a := (rfl)
@@ -133,30 +153,22 @@ instance : Inv ISO11 := ⟨fun g ↦ ⟨-lorentzBoost (-g.s) g.a, -g.s⟩⟩
 /-- The rapidity of the identity. -/
 @[simp] theorem one_s : (1 : ISO11).s = 0 := (rfl)
 
-/-- The translation of an inverse. -/
-@[simp] theorem inv_a (g : ISO11) : g⁻¹.a = -lorentzBoost (-g.s) g.a := (rfl)
-
 /-- The rapidity of an inverse. -/
 @[simp] theorem inv_s (g : ISO11) : g⁻¹.s = -g.s := (rfl)
 
-instance : Group ISO11 where
-  mul_assoc g h l := by
-    ext1
-    · simp only [mul_a, mul_s, lorentzBoost_add, lorentzBoost_apply_add, add_assoc]
-    · simp only [mul_s, add_assoc]
-  one_mul g := by ext1 <;> simp
-  mul_one g := by ext1 <;> simp
-  inv_mul_cancel g := by ext1 <;> simp
+/-- The translation of an inverse. -/
+@[simp] theorem inv_a (g : ISO11) : g⁻¹.a = -lorentzBoost (-g.s) g.a := by
+  apply eq_neg_of_add_eq_zero_left
+  simpa only [mul_a, inv_s, one_a] using congrArg ISO11.a (inv_mul_cancel g)
 
 /-- Every motion is a boost followed by a translation. -/
-theorem mk_zero_mul_zero_mk (a : ℝ × ℝ) (s : ℝ) : (⟨a, 0⟩ * ⟨0, s⟩ : ISO11) = ⟨a, s⟩ := by
-  ext1 <;> simp
+@[simp]
+theorem mk_zero_mul_zero_mk (a : ℝ × ℝ) (s : ℝ) : (⟨a, 0⟩ * ⟨0, s⟩ : ISO11) = ⟨a, s⟩ :=
+  equivSemidirect.injective (SemidirectProduct.inl_left_mul_inr_right (equivSemidirect ⟨a, s⟩))
 
 /-- The projection of a motion to its rapidity, as a homomorphism. -/
-def rapidityHom : ISO11 →* Multiplicative ℝ where
-  toFun g := .ofAdd g.s
-  map_one' := by rw [one_s, ofAdd_zero]
-  map_mul' g h := by rw [mul_s, ofAdd_add]
+def rapidityHom : ISO11 →* Multiplicative ℝ :=
+  SemidirectProduct.rightHom.comp equivSemidirect.mulEquiv.toMonoidHom
 
 /-- The value of `rapidityHom` at a motion. -/
 @[simp]
@@ -168,8 +180,8 @@ instance : TopologicalSpace ISO11 := .induced (fun g ↦ (g.a, g.s)) inferInstan
 /-- The coordinates `(a, s)` identify `ISO(1,1)` with `ℝ² × ℝ` as a topological space. -/
 def coordsHomeomorph : ISO11 ≃ₜ (ℝ × ℝ) × ℝ :=
   Equiv.toHomeomorphOfIsInducing
-    { toFun g := (g.a, g.s)
-      invFun p := ⟨p.1, p.2⟩ } ⟨rfl⟩
+    ((equivSemidirect.trans SemidirectProduct.equivProd).trans
+      (Equiv.prodCongr Multiplicative.toAdd Multiplicative.toAdd)) ⟨rfl⟩
 
 /-- The coordinates of a motion. -/
 @[simp]

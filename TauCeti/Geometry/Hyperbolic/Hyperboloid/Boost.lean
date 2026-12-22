@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
-public import TauCeti.GroupTheory.SpecificGroups.HyperbolicMotionGroup
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Transvection
 
@@ -26,8 +25,6 @@ Functions*, Vol. 2, §9.1.5, pp. 12–13). The boosts form a one-parameter subgr
 
 * `TauCeti.RealHyperbolic.boostMatrix n t`: the matrix of `a_t`, with its action
   `boostMatrix_mulVec` and `det_boostMatrix : det a_t = 1`.
-* `TauCeti.RealHyperbolic.boostMatrix_zero_mulVec`: for `n = 0` this action is the Lorentz boost
-  `TauCeti.lorentzBoost` of the plane.
 * `TauCeti.RealHyperbolic.boost n t`: the boost as an element of `lorentzGroup (n + 1)`.
 * `TauCeti.RealHyperbolic.boostMatrix_add`, `boost_add`, `boost_zero`, `boost_neg`: the
   one-parameter subgroup.
@@ -77,13 +74,6 @@ theorem boostMatrix_mulVec (n : ℕ) (t : ℝ) (x : Fin (n + 1 + 1) → ℝ) :
     | succ i =>
       simp [boostMatrix_def, add_mulVec, single_mulVec_eq,
         Fin.succ_succ_ne_one]
-
-/-- For `n = 0` the matrix of `a_t` acts on the plane as the Lorentz boost `TauCeti.lorentzBoost`
-of rapidity `t`. -/
-theorem boostMatrix_zero_mulVec (t : ℝ) (p : ℝ × ℝ) :
-    boostMatrix 0 t *ᵥ ![p.1, p.2] = ![(lorentzBoost t p).1, (lorentzBoost t p).2] := by
-  ext i
-  fin_cases i <;> simp [boostMatrix_mulVec, lorentzBoost_def, mul_comm]
 
 /-- The `(0, 0)` entry of `boostMatrix n t` is `cosh t`. -/
 @[simp]

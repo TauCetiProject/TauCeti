@@ -8,7 +8,8 @@ module
 public import TauCeti.RepresentationTheory.HyperbolicMotionGroup.HyperbolaModel
 public import TauCeti.RepresentationTheory.Multiplier.Rep
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.Lp.Operator.Multiplication
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -63,11 +64,6 @@ scoped instance : SMulInvariantMeasure ISO11 ℝ volume where
   measure_preimage_smul g _ _ := by
     rw [funext (hyperbolaMulAction_smul g), measure_preimage_add_right]
 
-scoped instance : MeasurableConstSMul ISO11 ℝ where
-  measurable_const_smul g := by
-    simp only [hyperbolaMulAction_smul]
-    exact measurable_id.add_const _
-
 /-- A representation on `L²(ℝ)` realizes the hyperbola model if it agrees almost everywhere with
 the formula on functions and has continuous orbit maps. -/
 structure IsHyperbolaRealization (R : ℂ) (U : ContRepresentation ℂ ISO11 H) : Prop where
@@ -78,16 +74,13 @@ structure IsHyperbolaRealization (R : ℂ) (U : ContRepresentation ℂ ISO11 H) 
 
 variable {R : ℂ} {U V : ContRepresentation ℂ ISO11 H}
 
-/-- Agreement with the formula of the hyperbola model determines the representation. -/
-private theorem eq_of_ae_eq (hU : ∀ g f, (U g f : ℝ → ℂ) =ᵐ[volume] hyperbolaAction R g f)
-    (hV : ∀ g f, (V g f : ℝ → ℂ) =ᵐ[volume] hyperbolaAction R g f) : U = V := by
-  rw [hyperbolaAction_eq_multiplierAction] at hU hV
-  exact multiplierRep_unique hU hV
-
 /-- A realization of the hyperbola model is unique. -/
 theorem IsHyperbolaRealization.unique (hU : IsHyperbolaRealization R U)
-    (hV : IsHyperbolaRealization R V) : U = V :=
-  eq_of_ae_eq hU.ae_eq hV.ae_eq
+    (hV : IsHyperbolaRealization R V) : U = V := by
+  have h := hU.ae_eq
+  have h' := hV.ae_eq
+  rw [hyperbolaAction_eq_multiplierAction] at h h'
+  exact multiplierRep_unique h h'
 
 /-- If a representation on `L²(ℝ)` agrees with the hyperbola model, then `Re R = 0`. -/
 private theorem re_eq_zero_of_ae_eq
@@ -132,45 +125,36 @@ private theorem exists_isUnitary_ae_eq (hR : R.re = 0) :
 private theorem isUnitary_of_ae_eq
     (hU : ∀ g f, (U g f : ℝ → ℂ) =ᵐ[volume] hyperbolaAction R g f) : U.IsUnitary := by
   obtain ⟨V, hV, hV'⟩ := exists_isUnitary_ae_eq (re_eq_zero_of_ae_eq hU)
-  exact eq_of_ae_eq hV' hU ▸ hV
+  rw [hyperbolaAction_eq_multiplierAction] at hV' hU
+  exact multiplierRep_unique hV' hU ▸ hV
 
 /-- The operators of the hyperbola model have strongly continuous orbits on `L²(ℝ)`. -/
 private theorem continuous_orbit_of_ae_eq
     (hU : ∀ g f, (U g f : ℝ → ℂ) =ᵐ[volume] hyperbolaAction R g f) (f : H) :
     Continuous fun g ↦ U g f := by
   have hR := re_eq_zero_of_ae_eq hU
-  -- Boosts translate the argument, which is strongly continuous.
-  have hboost : Continuous fun g : ISO11 ↦ U ⟨0, g.s⟩ f := by
-    have hshift : Continuous fun g : ISO11 ↦ translateLp volume 2 (-g.s) f :=
-      (continuous_translateLp ENNReal.ofNat_ne_top f).comp continuous_s.neg
-    refine hshift.congr fun g ↦ Lp.ext ?_
-    filter_upwards [hU ⟨0, g.s⟩ f, coeFn_translateLp (-g.s) f] with θ h h'
-    rw [h, hyperbolaAction_boost, h', Function.comp_apply, sub_eq_add_neg]
-  -- Translations multiply by a continuous function of modulus one.
-  have htrans (h : H) : Continuous fun g : ISO11 ↦ U ⟨g.a, 0⟩ h := by
-    have hae (g : ISO11) : (U ⟨g.a, 0⟩ h : ℝ → ℂ) =ᵐ[volume]
-        fun θ ↦ hyperbolaMultiplier R ⟨g.a, 0⟩ θ * h θ :=
-      (hU _ h).trans (.of_forall fun θ ↦ by rw [hyperbolaAction_apply, sub_zero])
-    have hmem (g : ISO11) := (Lp.memLp (U ⟨g.a, 0⟩ h)).ae_eq (hae g)
-    refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
-    refine (tendsto_toLp_of_ae_tendsto_of_norm_le ENNReal.ofNat_ne_top hmem (hae g₀)
-      (fun g ↦ .of_forall fun θ ↦ ?_) (.of_forall fun θ ↦ ?_)).congr
-      fun g ↦ Lp.ext ((hmem g).coeFn_toLp.trans (hae g).symm)
-    · simp only [norm_mul, norm_hyperbolaMultiplier_of_re_eq_zero hR, le_refl]
-    · have hc : Continuous fun g : ISO11 ↦ hyperbolaMultiplier R ⟨g.a, 0⟩ θ := by
-        simp only [hyperbolaMultiplier_def]
-        fun_prop
-      exact (hc.mul continuous_const).tendsto g₀
-  have hsplit : (fun g ↦ U g f) = fun g : ISO11 ↦ U ⟨g.a, 0⟩ (U ⟨0, g.s⟩ f) := funext fun g ↦ by
-    rw [← mul_apply_eq_comp, ← map_mul, mk_zero_mul_zero_mk]
-  rw [hsplit]
-  refine continuous_iff_continuousAt.2 fun g₀ ↦ tendsto_iff_dist_tendsto_zero.2 ?_
-  have hlim := (tendsto_iff_dist_tendsto_zero.1 (hboost.tendsto g₀)).add
-    (tendsto_iff_dist_tendsto_zero.1 ((htrans (U ⟨0, g₀.s⟩ f)).tendsto g₀))
-  rw [add_zero] at hlim
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun g ↦ ?_) hlim
-  rw [← ((isUnitary_of_ae_eq hU).isometry ⟨g.a, 0⟩).dist_eq (U ⟨0, g.s⟩ f)]
-  exact dist_triangle _ _ _
+  let F (g : ISO11) (θ : ℝ) := ContinuousLinearMap.mul ℂ ℂ (hyperbolaMultiplier R g θ)
+  have hc (v : ℂ) : Continuous fun q : ISO11 × ℝ ↦ F q.1 q.2 v :=
+    (continuous_uncurry_hyperbolaMultiplier R).mul continuous_const
+  have hb (g θ) : ‖F g θ‖ ≤ 1 :=
+    (ContinuousLinearMap.opNorm_mul_apply_le ℂ ℂ _).trans_eq
+      (norm_hyperbolaMultiplier_of_re_eq_zero hR g θ)
+  let T (g : ISO11) := Lp.strongOperatorMultiplication volume (p := 2) ENNReal.ofNat_ne_top
+    (F g) (fun v ↦ (continuous_hyperbolaMultiplier R g).mul continuous_const) ⟨1, hb g⟩
+  have hT (h : H) : Continuous fun g ↦ T g h :=
+    Lp.continuous_strongOperatorMultiplication_apply volume ENNReal.ofNat_ne_top F hc hb h
+  have hbound (g : ISO11) (h : H) : ‖T g h‖ ≤ 1 * ‖h‖ :=
+    (T g).le_of_opNorm_le (Lp.norm_strongOperatorMultiplication_le volume ENNReal.ofNat_ne_top
+      _ _ _ zero_le_one (hb g)) h
+  have hshift : Continuous fun g : ISO11 ↦ translateLp volume 2 (-g.s) f :=
+    (continuous_translateLp ENNReal.ofNat_ne_top f).comp continuous_s.neg
+  refine (AddMonoidHomClass.continuous_apply_of_bound (T := T) hT hbound hshift).congr
+    fun g ↦ Lp.ext ?_
+  refine (Lp.strongOperatorMultiplication_ae volume (p := 2) ENNReal.ofNat_ne_top
+    (F g) _ _ (translateLp volume 2 (-g.s) f)).trans ?_
+  filter_upwards [hU g f, coeFn_translateLp (-g.s) f] with θ h h'
+  rw [h, hyperbolaAction_apply, h', Function.comp_apply, sub_eq_add_neg]
+  rfl
 
 /-- Agreement with the hyperbola model almost everywhere suffices for a realization: the orbit maps
 are then continuous. -/

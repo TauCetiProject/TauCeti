@@ -63,7 +63,10 @@ theorem fourierLaplace_zero (lam : ℂ) : fourierLaplace 0 lam = 0 := by
 `fourierLaplace` at `λ`. -/
 theorem HasLaplace.fourierLaplace_eq {Φ : ℝ → ℂ} {lam z : ℂ}
     (h : HasLaplace Φ (-lam) z volume) : fourierLaplace Φ lam = z := by
-  simpa only [neg_neg, smul_eq_mul, mul_comm, ← fourierLaplace_def] using h.integral_eq
+  rw [fourierLaplace_def, ← h.integral_eq]
+  refine integral_congr_ae (.of_forall fun θ ↦ ?_)
+  simp only [neg_neg, smul_eq_mul]
+  exact mul_comm _ _
 
 /-- Functions equal almost everywhere have the same two-sided Laplace transform. -/
 theorem fourierLaplace_congr_ae {Φ Ψ : ℝ → ℂ} (h : Φ =ᵐ[volume] Ψ) (lam : ℂ) :

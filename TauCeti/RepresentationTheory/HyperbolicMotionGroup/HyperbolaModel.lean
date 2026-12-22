@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LaplaceTransform.FourierLaplace
+public import TauCeti.Analysis.LaplaceTransform.Fourier.Laplace
 public import TauCeti.GroupTheory.SpecificGroups.HyperbolicMotionGroup
 public import TauCeti.RepresentationTheory.Multiplier.Basic
 
@@ -39,8 +39,9 @@ the cocycle law of the multiplier. Under the two-sided Laplace transform
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §4.2.3 (1)–(3), pp. 173–174, and §4.2.4 (1) and (3), p. 175.
-* A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie Groups and Special Functions*, §2.9,
-  pp. 166–167.
+* A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie Groups and Special Functions*, in
+  A. A. Kirillov (ed.), *Representation Theory and Noncommutative Harmonic Analysis II*,
+  Encyclopaedia of Mathematical Sciences 59, Springer, 1995, Part II, Ch. 1, §2.9, pp. 166–167.
 
 The formula of the action is that of B. Braams, `lean-SFVK`
 (<https://github.com/bjbraams/lean-SFVK>), `SFVK/MotionGroups/Basic/Hyperbola.lean`. As for the
@@ -63,6 +64,11 @@ scoped instance hyperbolaMulAction : MulAction ISO11 ℝ := MulAction.compHom �
 theorem hyperbolaMulAction_smul (g : ISO11) (θ : ℝ) : g • θ = θ + g.s := by
   rw [MulAction.compHom_smul_def, rapidityHom_apply, ofAdd_smul, vadd_eq_add, add_comm]
 
+scoped instance : ContinuousSMul ISO11 ℝ where
+  continuous_smul := by
+    simp only [hyperbolaMulAction_smul]
+    exact continuous_snd.add (continuous_s.comp continuous_fst)
+
 /-- The inverse of a motion subtracts its rapidity from the parameter of the hyperbola. -/
 theorem hyperbolaMulAction_inv_smul (g : ISO11) (θ : ℝ) : g⁻¹ • θ = θ - g.s := by
   rw [hyperbolaMulAction_smul, inv_s, sub_eq_add_neg]
@@ -83,8 +89,8 @@ theorem hyperbolaMultiplier_boost (R : ℂ) (s θ : ℝ) : hyperbolaMultiplier R
 
 /-- The identity has trivial multiplier. -/
 @[simp]
-theorem hyperbolaMultiplier_one (R : ℂ) (θ : ℝ) : hyperbolaMultiplier R 1 θ = 1 :=
-  hyperbolaMultiplier_boost R 0 θ
+theorem hyperbolaMultiplier_one (R : ℂ) (θ : ℝ) : hyperbolaMultiplier R 1 θ = 1 := by
+  simp [hyperbolaMultiplier_def]
 
 /-- For `R = 0` every multiplier is trivial. -/
 @[simp]
@@ -145,6 +151,7 @@ theorem hyperbolaAction_apply (R : ℂ) (g : ISO11) (Φ : ℝ → ℂ) (θ : ℝ
   rw [hyperbolaAction_eq_multiplierAction, multiplierAction_apply, hyperbolaMulAction_inv_smul]
 
 /-- A pure boost acts by a shift of the argument. -/
+@[simp]
 theorem hyperbolaAction_boost (R : ℂ) (s : ℝ) (Φ : ℝ → ℂ) (θ : ℝ) :
     hyperbolaAction R ⟨0, s⟩ Φ θ = Φ (θ - s) := by
   rw [hyperbolaAction_apply, hyperbolaMultiplier_boost, one_mul]
