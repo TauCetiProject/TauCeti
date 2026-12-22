@@ -222,6 +222,27 @@ private theorem mem_principalUnitaryLevel_of_coe_eq_radicalElem {X Y : Matrix ι
   exact finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_of_coe_eq_radicalElem
     (fun i j ↦ (((B' * C' - A' * D') * A'ᴴ) i j).property) hg
 
+/-- The splitting `Y e + b Xᴴ G = 1` in the form `Y e + 2 (b' (M • 1) Xᴴ G) = 1` used for the
+reduction with the scalar `M • 1`. -/
+private theorem split_nsmul {Y e b X G : Matrix ι ι E} {M : ℕ} (hM : M ≠ 0)
+    (h : Y * e + b * (Xᴴ * G) = 1) :
+    Y * e + 2 * ((2 * M : E)⁻¹ • b * (M • 1 : Matrix ι ι E) * Xᴴ * G) = 1 := by
+  have h2 : 2 * ((2 * M : E)⁻¹ • b) * (M • 1 : Matrix ι ι E) = b := by
+    simp only [two_mul, Matrix.mul_smul, Matrix.mul_one, ← Nat.cast_smul_eq_nsmul E, smul_smul,
+      ← add_smul]
+    convert one_smul E b using 2
+    field_simp [Nat.cast_ne_zero.2 hM]
+  conv_rhs => rw [← h]
+  congr 1
+  conv_rhs => rw [← h2]
+  simp only [Matrix.mul_assoc]
+
+omit [IsCMField E] [Fintype ι] [DecidableEq ι] in
+/-- A natural number in the different ideal lies in it as a fractional ideal. -/
+private theorem natCast_mem_differentIdeal {N : ℕ} (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) :
+    (N : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) := by
+  simpa using FractionalIdeal.mem_coeIdeal_of_mem (𝓞 E)⁰ hNd
+
 /-- **Covering the adelic unipotent radical by rational points.** Let the columns of `X` and of
 `Y` be lattice vectors of lengths at most `r ≤ R`, with `X* J X = 0`, `X* J Y = 0` and
 `Y e + b X* J = 1`, and let `a` be the adelic matrix of `x⁻¹ X`. If a positive integer `N` lies in
@@ -246,16 +267,7 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
       adelicUnitaryGroup.levelBox s δ (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
   -- Split with the scalar `s = M • 1`, so that the radical elements are `M`-divisible.
   let sE : Matrix ι ι E := M • 1
-  have h_split' : Y * e + 2 * ((2 * M : E)⁻¹ • b * sE * Xᴴ * V.gram) = 1 := by
-    have h2 : 2 * ((2 * M : E)⁻¹ • b) * sE = b := by
-      simp only [sE, two_mul, Matrix.mul_smul, Matrix.mul_one, ← Nat.cast_smul_eq_nsmul E,
-        smul_smul, ← add_smul]
-      convert one_smul E b using 2
-      field_simp [Nat.cast_ne_zero.2 hM]
-    rw [← h_split]
-    congr 1
-    conv_rhs => rw [← h2]
-    simp only [Matrix.mul_assoc]
+  have h_split' := split_nsmul (G := V.gram) hM h_split
   rw [mem_adelicUnipotentRadical_iff, ha_fst, ha_snd] at hu
   -- Write `u` as a radical element at the infinite and at the finite places.
   obtain ⟨c₁, hc₁⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
@@ -265,15 +277,15 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
     (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) conjTranspose_one isUnit_one hX hXY
     h_split' hu.2
   -- Round the parameters `c`, then `d`, with the element `N` of the different.
-  have hN₀ : (N : E) ≠ 0 := Nat.cast_ne_zero.2 hN
-  have hNd' : (N : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) := by
-    simpa using FractionalIdeal.mem_coeIdeal_of_mem (𝓞 E)⁰ hNd
+  have hNd' := natCast_mem_differentIdeal hNd
   have hNw (w : InfinitePlace E) : ‖w.embedding (N : E)‖ = N := by
     rw [map_natCast, Complex.norm_natCast]
-  obtain ⟨P, hP₂, hP₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le hN₀ hNd' c₁ c₂
+  obtain ⟨P, hP₂, hP₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
+    (Nat.cast_ne_zero.2 hN) hNd' c₁ c₂
   obtain ⟨d₁, hd₁⟩ := hc₁ P
   obtain ⟨d₂, hd₂⟩ := hc₂ P
-  obtain ⟨Q, hQ₂, hQ₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le hN₀ hNd' d₁ d₂
+  obtain ⟨Q, hQ₂, hQ₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
+    (Nat.cast_ne_zero.2 hN) hNd' d₁ d₂
   obtain ⟨g₁, hg₁, hg₁_eq, hg₁_mul⟩ := hd₁ Q
   obtain ⟨g₂, hg₂, hg₂_eq, hg₂_mul⟩ := hd₂ Q
   -- The rational point is the radical element of `(X Q - Y P) M X*`.
@@ -286,14 +298,9 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
     (star_radicalElem_mul_mul_radicalElem V.isHermitian_gram hX hw)
   have hγ : (V.rationalEmbedding γ₀ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = (g₁, g₂) := by
     rw [coe_rationalEmbedding]
-    refine Prod.ext (Units.ext ?_) (Units.ext ?_)
-    · rw [hg₁_eq]
-      simp [γ₀, unitaryGroupOf.val_ofMatrix]
-    · rw [hg₂_eq]
-      simp [γ₀, unitaryGroupOf.val_ofMatrix]
-  have hsE₁ : sE.map (algebraMap E (InfiniteAdeleRing E)) = M • 1 := by
-    rw [Matrix.map_smul _ _ (map_nsmul _ _), Matrix.map_one _ (map_zero _) (map_one _)]
-  have hsE₂ : sE.map (algebraMap E 𝔸ᶠ[E]) = M • 1 := by
+    refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
+      simp [hg₁_eq, hg₂_eq, γ₀, sE, unitaryGroupOf.val_ofMatrix]
+  have hsE (S : Type _) [Semiring S] [Algebra E S] : sE.map (algebraMap E S) = M • 1 := by
     rw [Matrix.map_smul _ _ (map_nsmul _ _), Matrix.map_one _ (map_zero _) (map_one _)]
   refine ⟨V.rationalEmbedding γ₀, ⟨V.rationalPoints_def ▸ ⟨γ₀, rfl⟩,
     mem_adelicUnipotentRadical_iff.2 ?_⟩, adelicUnitaryGroup.mem_levelBox.2 ⟨fun w ↦ ?_, ?_⟩⟩
@@ -302,11 +309,11 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
   · refine V.norm_archMatrixAt_sub_one_le_of_coe_eq_radicalElem hrR hXr hYR w
       (fun i j ↦ (hP₁ w i j).trans_eq (by rw [hNw])) (fun i j ↦ (hQ₁ w i j).trans_eq (by rw [hNw]))
       hδ (M := M) (le_of_eq_of_le (by ring) h_small) ?_
-    rw [Subgroup.coe_mul, Prod.fst_mul, hγ, Units.val_mul, hg₁_mul, hsE₁, Matrix.mul_smul,
+    rw [Subgroup.coe_mul, Prod.fst_mul, hγ, Units.val_mul, hg₁_mul, hsE, Matrix.mul_smul,
       Matrix.mul_one, Matrix.smul_mul]
   · refine V.mem_principalUnitaryLevel_of_coe_eq_radicalElem hXL hYL hP₂ hQ₂ ?_
     rw [adelicUnitaryGroup.coe_finitePart, Subgroup.coe_mul, Prod.snd_mul, hγ, Units.val_mul,
-      hg₂_mul, hsE₂, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+      hg₂_mul, hsE, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
 
 end FramedHermitianSpace
 
