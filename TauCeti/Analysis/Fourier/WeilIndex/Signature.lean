@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.WeilIndex.Real
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Basic.Real.Sign
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
