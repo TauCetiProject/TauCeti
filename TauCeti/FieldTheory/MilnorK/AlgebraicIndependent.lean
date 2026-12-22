@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.RingTheory.MilnorK.Basic
+public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.FieldTheory.RatFunc.Degree
@@ -14,6 +15,7 @@ import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.MilnorK.Grading
 import TauCeti.RingTheory.MilnorK.RatFunc
 
 /-!
@@ -60,6 +62,8 @@ to the family `(x_i)_{i ≠ j}` in `K`, the coefficient `g_j` vanishes. The indu
   `M` and `n ≥ 1`.
 * `TauCeti.MilnorK.uncountable_degree`: the Milnor K-groups `K_nᴹ(M)`, `n ≥ 1`, of an uncountable
   field are uncountable.
+* `TauCeti.SymbolGroup.instUncountable`: in particular the symbol group `K₂(M)` of an uncountable
+  field `M` is uncountable.
 
 ## References
 
@@ -93,19 +97,13 @@ private theorem exists_nsmul_eq_zero_of_map_algebraMap_eq_zero (ht : Transcenden
     (hz : z ∈ degree (RatFunc K) n)
     (h : letI := ratFuncAlgebraOfTranscendental ht; map (algebraMap (RatFunc K) M) z = 0) :
     ∃ d : ℕ, d ≠ 0 ∧ d • z = 0 := by
-  set e := RatFunc.algEquivOfTranscendental t ht
-  have he : (algebraMap K⟮t⟯ M).comp (e : RatFunc K →+* K⟮t⟯) =
-      (letI := ratFuncAlgebraOfTranscendental ht; algebraMap (RatFunc K) M) :=
-    RingHom.ext fun r ↦ (algebraMap_ratFuncAlgebraOfTranscendental_apply ht r).symm
+  let _ := ratFuncAlgebraOfTranscendental ht
+  have := isScalarTower_ratFuncAlgebraOfTranscendental ht
+  have : Algebra.IsAlgebraic (RatFunc K) M := isAlgebraic_adjoin_algebraMap_X_iff.1 <| by
+    rwa [algebraMap_ratFuncAlgebraOfTranscendental_X]
   obtain ⟨E, hE, hd⟩ := exists_finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero
-    (L := M) (x := ⟨map (e : RatFunc K →+* K⟮t⟯) z, map_mem_degree _ hz⟩) <| Subtype.ext <| by
-      rw [coe_degreeMap, map_map, he]
-      exact h
-  refine ⟨finrank K⟮t⟯ E, finrank_pos.ne', ?_⟩
-  have hid : (e.symm : K⟮t⟯ →+* RatFunc K).comp (e : RatFunc K →+* K⟮t⟯) = RingHom.id _ :=
-    RingHom.ext e.symm_apply_apply
-  simpa [map_map, hid, map_id] using
-    congrArg (map (e.symm : K⟮t⟯ →+* RatFunc K)) (congrArg Subtype.val hd)
+    (L := M) (x := ⟨z, hz⟩) <| Subtype.ext <| by rw [coe_degreeMap]; exact h
+  exact ⟨_, finrank_pos.ne', congrArg Subtype.val hd⟩
 
 /-- A relation in `K_*ᴹ(M)` among symbols of length `r + 1` whose entries lift along `X ↦ t` to
 units `zᵢ` of `K(X)` lifts to `K_*ᴹ(K(X))` up to a nonzero integer multiple, if `M` is algebraic
@@ -204,8 +202,11 @@ private theorem linearIndependent_of_isTranscendenceBasis {r : ℕ}
     rw [map_nsmul, hres, map_zero, smul_neg, neg_eq_zero] at h
     rwa [mul_smul, natCast_zsmul]
   -- By the statement in length `r` for `(x_i)_{i ≠ j₀}` in `K`, `d g j₀ = 0`.
-  have hy : AlgebraicIndependent k fun i ↦ (y i : K) :=
-    .of_comp (IsScalarTower.toAlgHom k K M) (hx.1.comp _ Subtype.val_injective)
+  have hy : AlgebraicIndependent k fun i ↦ (y i : K) := by
+    refine .of_comp (IsScalarTower.toAlgHom k K M) ?_
+    convert hx.1.comp _ Subtype.val_injective using 1
+    ext i
+    simp [y]
   have h := ih y hy a' (fun i j h ↦ ha (congrArg Subtype.val h)) _ key
   exact (mul_eq_zero.1 h).resolve_left (by exact_mod_cast hd0)
 
@@ -291,3 +292,10 @@ theorem uncountable_degree [Uncountable M] {n : ℕ} (hn : n ≠ 0) : Uncountabl
   aleph0_lt_mk_iff.1 (aleph0_lt_mk.trans_le (cardinalMk_le_cardinalMk_degree hn))
 
 end TauCeti.MilnorK
+
+/-- The symbol group `K₂(M)` of an uncountable field `M` is uncountable, as the degree-two
+Milnor K-group (`TauCeti.MilnorK.uncountable_degree`). -/
+instance TauCeti.SymbolGroup.instUncountable {M : Type u} [Field M] [Uncountable M] :
+    Uncountable (TauCeti.SymbolGroup M) :=
+  (TauCeti.MilnorK.degreeTwoEquiv M).toEquiv.uncountable_iff.1
+    (TauCeti.MilnorK.uncountable_degree two_ne_zero)

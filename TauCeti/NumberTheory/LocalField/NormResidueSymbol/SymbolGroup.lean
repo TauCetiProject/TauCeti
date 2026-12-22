@@ -14,7 +14,6 @@ import TauCeti.FieldTheory.MilnorK.AlgebraicIndependent
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Functoriality
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Nondegeneracy
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.RingTheory.MilnorK.Grading
 
 /-!
 # The norm-residue map on `K₂` of a local field
@@ -202,11 +201,9 @@ theorem exists_normResidueHom_comp_eq_id :
     simp [hxη]
 
 /-- **The norm-residue kernel is uncountable.** The group `K₂(K)` is uncountable, because `K` is
-(`TauCeti.MilnorK.uncountable_degree`), and `U(K)` has finite index in it, the quotient embedding
+(`TauCeti.SymbolGroup.instUncountable`), and `U(K)` has finite index in it, the quotient embedding
 into the finite group `μ(K)`. -/
-theorem uncountable_normResidueKernel : Uncountable (normResidueKernel K) := by
-  have : Uncountable (SymbolGroup K) :=
-    (MilnorK.degreeTwoEquiv K).toEquiv.uncountable_iff.1 (MilnorK.uncountable_degree two_ne_zero)
+instance uncountable_normResidueKernel : Uncountable (normResidueKernel K) := by
   have : Finite (SymbolGroup K ⧸ normResidueKernel K) :=
     .of_injective _ (QuotientAddGroup.kerLift_injective
       (normResidueHom K (Nat.card (CommGroup.torsion Kˣ))))
