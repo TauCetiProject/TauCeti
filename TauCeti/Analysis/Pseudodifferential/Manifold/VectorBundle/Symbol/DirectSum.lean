@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DirectSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+import TauCeti.Topology.VectorBundle.Prod
 
 /-!
 # Smooth homogeneous symbols between direct sums of vector bundles
@@ -49,6 +50,10 @@ At the zero covector both sides vanish, since smooth homogeneous symbols do
 * `TauCeti.mem_sectionHomogeneousCotangentSymbols_prod_iff`: a family of linear maps between the
   fibres of direct sums is a smooth homogeneous symbol of degree `m` exactly when its four entries
   are.
+* `TauCeti.continuousOn_chartCotangentSymbol_prod_coprod`: a block of families whose readings in
+  trivializations are continuous has continuous readings, since the trivializations of the direct
+  sums are products of those of the summands. This is the regularity that index theorems for
+  continuous homotopies of symbols ask of a block that is not smooth.
 -/
 
 public section
@@ -267,5 +272,100 @@ theorem mem_sectionHomogeneousCotangentSymbols_prod_iff :
     ext v <;> simp [Prod.mk_zero_zero]
   conv_lhs => rw [hs]
   exact prod_coprod_mem_sectionHomogeneousCotangentSymbols_iff
+
+/-! ### Continuous block symbols
+
+Symbols that are only continuous, such as the lifts of homogeneous symbols from a factor of a
+product manifold (`TauCeti.continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol`), enter
+the index theorems for continuous homotopies through the continuity of their readings in
+trivializations. A block of such symbols has continuous readings as soon as its entries do. -/
+
+section Continuous
+
+variable
+  {s₁₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] F₁ x}
+  {s₁₂ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E₂ x →ₗ[ℂ] F₁ x}
+  {s₂₁ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] F₂ x}
+  {s₂₂ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E₂ x →ₗ[ℂ] F₂ x}
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V₁]
+  [∀ x, Module ℝ (E₁ x)] [VectorBundle ℝ V₁ E₁]
+  [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V₂]
+  [∀ x, Module ℝ (E₂ x)] [VectorBundle ℝ V₂ E₂]
+  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W₁]
+  [∀ x, Module ℝ (F₁ x)] [VectorBundle ℝ W₁ F₁]
+  [ContMDiffVectorBundle ∞ W₁ F₁ 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W₂]
+  [∀ x, Module ℝ (F₂ x)] [VectorBundle ℝ W₂ F₂]
+  [ContMDiffVectorBundle ∞ W₂ F₂ 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Continuous readings of block symbols.** Let `e` be a chart and `S` a set of positions and
+frequencies in it. If the readings `χ(x) ψ(x) ℓ(t'(sᵢⱼ(x, ξ) (t⁻¹ v)))` of the four entries
+`sᵢⱼ : Eⱼ → Fᵢ`, in all trivializations of the atlases through smooth cutoffs supported in their
+base sets, read in `e`, are continuous on `S`, then so are those of the block
+`[[s₁₁, s₁₂], [s₂₁, s₂₂]] : E₁ ×ᵇ E₂ → F₁ ×ᵇ F₂`. This is the continuity counterpart of
+`TauCeti.prod_coprod_mem_sectionHomogeneousCotangentSymbols`. -/
+theorem continuousOn_chartCotangentSymbol_prod_coprod
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {S : Set (CoordinateSpace n × CoordinateSpace n)}
+    (h₁₁ : ∀ (t : Trivialization V₁ (π V₁ E₁)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ ⊆ t.baseSet) (v : V₁)
+      (t' : Trivialization W₁ (π W₁ F₁)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ ⊆ t'.baseSet) (ℓ : W₁ →L[ℂ] ℂ),
+      ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s₁₁ x ξ (t.symm x v)))) e) S)
+    (h₁₂ : ∀ (t : Trivialization V₂ (π V₂ E₂)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ ⊆ t.baseSet) (v : V₂)
+      (t' : Trivialization W₁ (π W₁ F₁)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ ⊆ t'.baseSet) (ℓ : W₁ →L[ℂ] ℂ),
+      ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s₁₂ x ξ (t.symm x v)))) e) S)
+    (h₂₁ : ∀ (t : Trivialization V₁ (π V₁ E₁)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ ⊆ t.baseSet) (v : V₁)
+      (t' : Trivialization W₂ (π W₂ F₂)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ ⊆ t'.baseSet) (ℓ : W₂ →L[ℂ] ℂ),
+      ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s₂₁ x ξ (t.symm x v)))) e) S)
+    (h₂₂ : ∀ (t : Trivialization V₂ (π V₂ E₂)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ ⊆ t.baseSet) (v : V₂)
+      (t' : Trivialization W₂ (π W₂ F₂)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ ⊆ t'.baseSet) (ℓ : W₂ →L[ℂ] ℂ),
+      ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s₂₂ x ξ (t.symm x v)))) e) S)
+    (t : Trivialization (V₁ × V₂) (π (V₁ × V₂) (E₁ ×ᵇ E₂))) [MemTrivializationAtlas t]
+    (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V₁ × V₂)
+    (t' : Trivialization (W₁ × W₂) (π (W₁ × W₂) (F₁ ×ᵇ F₂))) [MemTrivializationAtlas t']
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet)
+    (ℓ : W₁ × W₂ →L[ℂ] ℂ) :
+    ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+      ℓ (t'.continuousLinearMapAt ℂ x
+        (((s₁₁ x ξ).coprod (s₁₂ x ξ)).prod ((s₂₁ x ξ).coprod (s₂₂ x ξ)) (t.symm x v)))) e) S := by
+  -- The trivializations in the atlases of the direct sums are products.
+  obtain ⟨t₁, t₂, _, _, rfl⟩ := (‹MemTrivializationAtlas t›).out
+  obtain ⟨t₁', t₂', _, _, rfl⟩ := (‹MemTrivializationAtlas t'›).out
+  have hψ₁ := hψ.trans Set.inter_subset_left
+  have hψ₂ := hψ.trans Set.inter_subset_right
+  have hχ₁ := hχ.trans Set.inter_subset_left
+  have hχ₂ := hχ.trans Set.inter_subset_right
+  refine (((h₁₁ t₁ ψ hψ₁ v.1 t₁' χ hχ₁ (ℓ.comp (ContinuousLinearMap.inl ℂ W₁ W₂))).add
+    (h₁₂ t₂ ψ hψ₂ v.2 t₁' χ hχ₁ (ℓ.comp (ContinuousLinearMap.inl ℂ W₁ W₂)))).add
+    ((h₂₁ t₁ ψ hψ₁ v.1 t₂' χ hχ₂ (ℓ.comp (ContinuousLinearMap.inr ℂ W₁ W₂))).add
+    (h₂₂ t₂ ψ hψ₂ v.2 t₂' χ hχ₂ (ℓ.comp (ContinuousLinearMap.inr ℂ W₁ W₂))))).congr fun z _ ↦ ?_
+  simp only [chartCotangentSymbol_apply, Pi.add_apply]
+  set x := e.symm z.1
+  rcases eq_or_ne (χ x * ψ x) 0 with h | h
+  · simp [h]
+  -- Where the cutoffs do not vanish, the point lies in the base sets of all four trivializations,
+  -- over which the coordinate maps of the products act componentwise.
+  have hx : x ∈ (t₁.prod t₂).baseSet := hψ (subset_tsupport _ (right_ne_zero_of_mul h))
+  have hx' : x ∈ (t₁'.prod t₂').baseSet := hχ (subset_tsupport _ (left_ne_zero_of_mul h))
+  rw [← Trivialization.symmL_apply (R := ℂ) _ hx, Trivialization.symmL_prod hx,
+    Trivialization.continuousLinearMapAt_prod hx']
+  simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prod_apply, Function.prod_apply,
+    LinearMap.coprod_apply, Prod.map_fst, Prod.map_snd, Prod.map_apply,
+    Trivialization.symmL_apply (R := ℂ) t₁ hx.1, Trivialization.symmL_apply (R := ℂ) t₂ hx.2,
+    ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, ← mul_add, ← map_add,
+    Prod.mk_add_mk, add_zero, zero_add]
+
+end Continuous
 
 end TauCeti

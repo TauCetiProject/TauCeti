@@ -294,11 +294,11 @@ def monoidalAutCharacter :
     Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c))) →* (G →* Rˣ) where
   toFun := characterOfAut
   map_one' := MonoidHom.ext fun g ↦ Units.ext <| by
-    simp only [characterOfAut_apply, map_one, Aut.one_asIso, Iso.refl_hom, MonoidHom.one_apply,
+    simp only [characterOfAut_apply, map_one, Aut.one_asIso, Iso.refl_hom, one_apply,
       Units.val_one]
     exact deltaScalar_id g
   map_mul' u v := MonoidHom.ext fun g ↦ Units.ext <| by
-    simp only [MonoidHom.mul_apply, Units.val_mul, characterOfAut_apply, map_mul, Aut.mul_asIso,
+    simp only [mul_apply, Units.val_mul, characterOfAut_apply, map_mul, Aut.mul_asIso,
       Iso.trans_hom, deltaScalar_comp]
     exact mul_comm _ _
 

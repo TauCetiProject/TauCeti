@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 
@@ -34,6 +35,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   as the inverse of extension along a surjective algebra map.
 * `AlgEquiv.restrictScalars_smul` and `AlgEquiv.restrictScalarsHom_smul`: restricting the base
   ring preserves the action of an automorphism on the algebra.
+* `AlgHom.restrictScalars_self` identifies `f.restrictScalars S` with `f` for an
+  `S`-algebra homomorphism restricted along the identity.
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
@@ -48,6 +51,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   preserves the scalar tower with `R`.
 * `AlgHom.lsmul_compHom`: for the module structure defined by a representation
   `φ : A →ₐ[R] Module.End R M`, the action `Algebra.lsmul R R M` is `φ`.
+* `Subalgebra.lsmul_eq_val`: for an `R`-subalgebra `A` of `Module.End B N`, the scalar-action
+  homomorphism `Algebra.lsmul R B N` is the inclusion `A.val`.
 * `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: a linear equivalence intertwining two
   representations exists if and only if the modules they define are isomorphic.
 * `IsScalarTower.linearMap_eq_restrictScalars_comp`: in a tower `R → S → A`, the structure map
@@ -112,6 +117,11 @@ theorem AlgEquiv.restrictScalarsHom_smul (g : A ≃ₐ[S] A) (x : A) :
     AlgEquiv.restrictScalarsHom R g • x = g • x := by
   rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_smul]
 
+/-- Restricting an `S`-algebra homomorphism along the identity of `S` leaves it unchanged. -/
+@[simp]
+theorem AlgHom.restrictScalars_self (f : A →ₐ[S] B) : f.restrictScalars S = f :=
+  AlgHom.ext (AlgHom.restrictScalars_apply S f)
+
 /-- Restricting scalars of a composite algebra homomorphism gives the composite of the restricted
 algebra homomorphisms. -/
 @[simp]
@@ -165,6 +175,16 @@ theorem AlgHom.lsmul_compHom {R A M : Type*} [CommSemiring R] [Semiring A] [Alge
   ext a x
   rw [Algebra.lsmul_coe]
   exact MulAction.compHom_smul_def _ _ _
+
+/-- For an `R`-subalgebra `A` of `Module.End B N`, the scalar-action homomorphism
+`Algebra.lsmul R B N` from `A` into `Module.End B N` is the subalgebra inclusion `A.val`. -/
+@[simp]
+theorem Subalgebra.lsmul_eq_val {R B N : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    [AddCommMonoid N] [Module R N] [Module B N] [IsScalarTower R B N]
+    (A : Subalgebra R (Module.End B N)) :
+    (Algebra.lsmul R B N : A →ₐ[R] Module.End B N) = A.val :=
+  AlgHom.ext fun _ => LinearMap.ext fun _ => by
+    rw [Algebra.lsmul_apply, Subalgebra.smul_def, Module.End.smul_def, Subalgebra.coe_val]
 
 /-- An `R`-linear equivalence intertwining two representations `φ` and `ψ` of `A` exists if and
 only if the `A`-modules they define through `Module.compHom` are isomorphic. -/

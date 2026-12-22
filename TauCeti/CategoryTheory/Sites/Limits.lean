@@ -49,6 +49,12 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
 
+/-- Sheaves have a zero object when their coefficient category has zero morphisms and a
+terminal object. No sheafification is required. -/
+noncomputable instance hasZeroObject {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasTerminal A] : HasZeroObject (Sheaf J A) :=
+  hasZeroObject_of_hasTerminal_object
+
 /-- If `F` preserves limits of shape `K`, then so does the induced functor on sheaves, since limits
 of sheaves are computed on the underlying presheaves. -/
 instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]

@@ -35,6 +35,10 @@ an upper bound for the expected reward of every admissible stopping time.
   supermartingale dominating `Z` almost everywhere up to the horizon dominates the envelope almost
   everywhere up to the horizon. Together with the two previous results, the envelope is the least
   supermartingale dominating the reward up to the horizon.
+* `MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp`: if the reward lies below
+  the conditional expectation of its terminal value up to the horizon, the envelope is that
+  conditional
+  expectation, so stopping at the horizon is optimal.
 * `TauCeti.condExp_stoppedValue_le_snellEnvelope`: under the supermartingale hypotheses, the
   conditional expectation of the reward at a stopping time almost surely in `[n, N]`, given
   `𝓕 n`, is bounded above by the envelope at `n`, by
@@ -187,5 +191,33 @@ theorem condExp_stoppedValue_le_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
   have henv : Integrable (stoppedValue U τ) μ :=
     hτ.integrable_stoppedValue_of_ae_le (fun k _ ↦ hU.integrable k) hN
   exact (condExp_mono hreward henv hle).trans hsample
+
+/-- If the reward lies below the conditional expectation of its terminal value at every date up
+to the horizon, the envelope is that conditional expectation up to the horizon. -/
+theorem _root_.MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp
+    [SigmaFiniteFiltration μ 𝓕]
+    (hint : Integrable (Z N) μ)
+    (h : ∀ n ≤ N, Z n ≤ᵐ[μ] μ[Z N | 𝓕 n]) :
+    ∀ n ≤ N, snellEnvelope μ 𝓕 Z N n =ᵐ[μ] μ[Z N | 𝓕 n] := by
+  suffices H : ∀ k n, n + k = N → snellEnvelope μ 𝓕 Z N n =ᵐ[μ] μ[Z N | 𝓕 n] from
+    fun n hn ↦ H (N - n) n (by omega)
+  intro k
+  induction k with
+  | zero =>
+    intro n hn
+    obtain rfl : n = N := by omega
+    -- At the horizon the reward lies below its conditional expectation and has the same mean.
+    rw [snellEnvelope_self]
+    exact (integral_eq_iff_of_ae_le hint integrable_condExp (h n le_rfl)).1
+      (integral_condExp (𝓕.le n)).symm
+  | succ k ih =>
+    intro n hn
+    have hnN : n < N := by omega
+    have htower : μ[snellEnvelope μ 𝓕 Z N (n + 1) | 𝓕 n] =ᵐ[μ] μ[Z N | 𝓕 n] :=
+      (condExp_congr_ae (ih (n + 1) (by omega))).trans
+        (condExp_condExp_of_le (𝓕.mono (Nat.le_succ n)) (𝓕.le (n + 1)))
+    filter_upwards [htower, h n hnN.le] with ω h1 h2
+    rw [snellEnvelope_apply_of_lt hnN, h1]
+    exact max_eq_right h2
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
-public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid
+public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
 
 /-!
 # The smoothing and approximation properties and two-grid convergence
