@@ -82,7 +82,11 @@ theorem isSeparated_projLinePow (ι : Type*) :
   choose J hJ using fun i ↦ Functor.isSeparated_iff.1 isSeparated_projLine (q i) (q' i)
   refine ⟨⨆ i, J i, fun _ f ↦ ?_⟩
   rw [iSup_le_iff, ← forall_congr' fun i ↦ hJ i f]
-  exact ⟨fun h i ↦ congrFun h i, funext⟩
+  -- `(ℙ¹)^ι` acts on a family coordinatewise (`projLinePow_map_apply`).
+  exact ⟨fun h i ↦ (projLinePow_map_apply ι f q i).symm.trans
+      ((congrFun h i).trans (projLinePow_map_apply ι f q' i)),
+    fun h ↦ funext fun i ↦ (projLinePow_map_apply ι f q i).trans
+      ((h i).trans (projLinePow_map_apply ι f q' i).symm)⟩
 
 /-- For every index type `ι`, the power `(ℙ¹)^ι` of the projective line is proper over every ring
 `D`, through any map to the functor corepresented by `D`. Its universal point is the family of
