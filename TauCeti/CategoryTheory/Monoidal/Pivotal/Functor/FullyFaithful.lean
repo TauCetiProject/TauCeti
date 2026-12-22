@@ -14,9 +14,10 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 Let `F : C ⥤ D` be a fully faithful strong monoidal functor between rigid categories. A pivotal
 structure on `D` restricts to a pivotal structure on `C` for which `F` is pivotal, and this is the
-only pivotal structure on `C` with that property. Its component at `X` is the preimage of the
-component at `F X`, followed by the inverse of the comparison `F Xᘁᘁ ≅ (F X)ᘁᘁ`. In particular, a
-pivotal structure restricts to every full monoidal subcategory closed under duals.
+only pivotal structure on `C` with that property. Its component at `X` is the preimage under `F` of
+the composite `F X ⟶ (F X)ᘁᘁ ⟶ F (Xᘁᘁ)` of the component of the pivotal structure of `D` at `F X`
+with the inverse of the comparison `F (Xᘁᘁ) ≅ (F X)ᘁᘁ`. In particular, a pivotal structure restricts
+to every full monoidal subcategory closed under duals.
 
 ## Main definitions
 
