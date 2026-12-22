@@ -16,6 +16,7 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
 
 ## Main results
 
+* `CategoryTheory.Aut.ext_asIso_hom`: automorphisms with the same underlying morphism are equal.
 * `CategoryTheory.Aut.comp_pow_hom_of_comp`: iterating an automorphism that reindexes a
   family of morphisms reindexes that family by the corresponding function iterate.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
@@ -45,6 +46,10 @@ theorem comp_pow_hom_of_comp (γ : Aut X) (F : ι → (Y ⟶ X)) (s : ι → ι)
   induction m generalizing i with
   | zero => simp
   | succ m ih => simp [pow_succ, reassoc_of% h, ih]
+
+/-- Two automorphisms are equal when their underlying morphisms are. -/
+theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
+  Aut.ext (Iso.ext h)
 
 end CategoryTheory.Aut
 

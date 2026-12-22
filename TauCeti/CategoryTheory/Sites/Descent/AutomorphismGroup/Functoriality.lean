@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Aut.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.AutomorphismGroup
 public import TauCeti.CategoryTheory.Sites.Descent.PresheafHomMap
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
@@ -18,6 +19,8 @@ different objects.
 
 ## Main declarations
 
+* `CategoryTheory.Pseudofunctor.automorphismPresheaf_hom_ext`: morphisms into a presheaf of
+  automorphism groups are determined by the underlying morphisms of their values.
 * `CategoryTheory.Pseudofunctor.StrongTrans.automorphismPresheafMap η x`: the morphism of
   presheaves of groups `Aut (x) ⟶ Aut (η x)` induced by a strong transformation `η : F ⟶ G`, with
   `automorphismPresheafMap_id` and `automorphismPresheafMap_comp`.
@@ -50,10 +53,39 @@ universe w v v' u
 variable {C : Type u} [Category.{v} C]
 variable {F G H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', w}} {U : C}
 
-/-- Two local automorphisms are equal when their underlying morphisms are. -/
-private lemma aut_ext {D : Type*} [Category D] {x : D} {a b : Aut x}
-    (h : a.asIso.hom = b.asIso.hom) : a = b :=
-  Aut.ext (Iso.ext h)
+section ext
+
+variable {x : F.obj (.mk (op U))}
+
+/-- Two group homomorphisms into a group of local automorphisms are equal when they agree on
+underlying morphisms. -/
+lemma automorphismPresheaf_obj_hom_ext {A : GrpCat.{v'}} {T : (Over U)ᵒᵖ}
+    {φ ψ : A ⟶ (F.automorphismPresheaf x).obj T}
+    (h : ∀ a, (Aut.asIso (φ a)).hom = (Aut.asIso (ψ a)).hom) : φ = ψ :=
+  GrpCat.hom_ext (DFunLike.ext _ _ fun a ↦ Aut.ext_asIso_hom (h a))
+
+/-- Two morphisms into a presheaf of automorphism groups are equal when they agree on underlying
+morphisms. -/
+lemma automorphismPresheaf_hom_ext {P : (Over U)ᵒᵖ ⥤ GrpCat.{v'}}
+    {φ ψ : P ⟶ F.automorphismPresheaf x}
+    (h : ∀ T a, (Aut.asIso (φ.app T a)).hom = (Aut.asIso (ψ.app T a)).hom) : φ = ψ :=
+  NatTrans.ext (funext fun T ↦ automorphismPresheaf_obj_hom_ext (h T))
+
+/-- A family of group homomorphisms into the automorphism groups of the pullbacks of `x` is natural
+when its underlying morphisms are given by a morphism `ν` of presheaves of morphisms, read through
+maps `ι` compatible with restriction. -/
+private lemma naturality_of_presheafHom {P : (Over U)ᵒᵖ ⥤ GrpCat.{v'}}
+    {Q : (Over U)ᵒᵖ ⥤ Type v'} (ι : ∀ T, P.obj T → Q.obj T)
+    (hι : ∀ {T T'} (f : T ⟶ T') a, ι T' (P.map f a) = Q.map f (ι T a))
+    (ν : Q ⟶ F.presheafHom x x) (φ : ∀ T, P.obj T ⟶ (F.automorphismPresheaf x).obj T)
+    (hφ : ∀ T a, (Aut.asIso (φ T a)).hom = ν.app T (ι T a)) {T T' : (Over U)ᵒᵖ} (f : T ⟶ T') :
+    P.map f ≫ φ T' = φ T ≫ (F.automorphismPresheaf x).map f := by
+  refine automorphismPresheaf_obj_hom_ext fun a ↦ ?_
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hφ, hι,
+    NatTrans.naturality_apply ν f (ι T a), ← hφ]
+  exact (F.automorphismPresheaf_map_hom x f _).symm
+
+end ext
 
 namespace StrongTrans
 
@@ -66,14 +98,11 @@ def automorphismPresheafMap :
       G.automorphismPresheaf ((η.app (.mk (op U))).toFunctor.obj x) where
   app T := GrpCat.ofHom
     { toFun a := .of (asIso (η.mapPullHom a.asIso.hom))
-      map_one' := aut_ext (η.mapPullHom_id T.unop.hom)
-      map_mul' a b := aut_ext (η.mapPullHom_comp b.asIso.hom a.asIso.hom) }
-  naturality T T' f := by
-    apply GrpCat.hom_ext
-    apply DFunLike.ext
-    intro a
-    exact aut_ext (η.mapPullHom_pullHom a.asIso.hom f.unop.left T'.unop.hom T'.unop.hom
-      (Over.w f.unop) (Over.w f.unop))
+      map_one' := Aut.ext_asIso_hom (η.mapPullHom_id T.unop.hom)
+      map_mul' a b := Aut.ext_asIso_hom (η.mapPullHom_comp b.asIso.hom a.asIso.hom) }
+  naturality _ T' f := automorphismPresheaf_obj_hom_ext fun a ↦
+    η.mapPullHom_pullHom a.asIso.hom f.unop.left T'.unop.hom T'.unop.hom (Over.w f.unop)
+      (Over.w f.unop)
 
 /-- The image of a local automorphism is the image of its underlying morphism. -/
 @[simp↓]
@@ -85,24 +114,14 @@ theorem automorphismPresheafMap_app_hom (T : (Over U)ᵒᵖ)
 /-- The identity induces the identity of automorphism groups. -/
 @[simp]
 theorem automorphismPresheafMap_id :
-    (𝟙 F : F ⟶ F).automorphismPresheafMap x = 𝟙 (F.automorphismPresheaf x) := by
-  apply NatTrans.ext
-  funext T
-  apply GrpCat.hom_ext
-  apply DFunLike.ext
-  intro a
-  exact aut_ext (id_mapPullHom a.asIso.hom)
+    (𝟙 F : F ⟶ F).automorphismPresheafMap x = 𝟙 (F.automorphismPresheaf x) :=
+  automorphismPresheaf_hom_ext fun _ a ↦ id_mapPullHom a.asIso.hom
 
 /-- A composite induces the composite of the morphisms of automorphism groups. -/
 theorem automorphismPresheafMap_comp :
     (η ≫ θ).automorphismPresheafMap x = η.automorphismPresheafMap x ≫
-      θ.automorphismPresheafMap ((η.app (.mk (op U))).toFunctor.obj x) := by
-  apply NatTrans.ext
-  funext T
-  apply GrpCat.hom_ext
-  apply DFunLike.ext
-  intro a
-  exact aut_ext (comp_mapPullHom η θ a.asIso.hom)
+      θ.automorphismPresheafMap ((η.app (.mk (op U))).toFunctor.obj x) :=
+  automorphismPresheaf_hom_ext fun _ a ↦ comp_mapPullHom η θ a.asIso.hom
 
 /-- The morphism of automorphism groups induced by `η` is bijective over every object over which
 `η` is fully faithful. -/
@@ -111,7 +130,7 @@ theorem bijective_automorphismPresheafMap_app (T : (Over U)ᵒᵖ)
     Function.Bijective ((η.automorphismPresheafMap x).app T) := by
   let e := η.mapPullHomEquiv x x T.unop.hom T.unop.hom h
   have he (a) : e a = η.mapPullHom a := η.mapPullHomEquiv_apply x x _ _ h a
-  refine ⟨fun a b hab ↦ aut_ext (e.injective ?_), fun b ↦ ?_⟩
+  refine ⟨fun a b hab ↦ Aut.ext_asIso_hom (e.injective ?_), fun b ↦ ?_⟩
   · rw [he, he]
     exact congrArg (fun c : Aut _ ↦ c.asIso.hom) hab
   · have : IsIso (e.symm b.asIso.hom) := by
@@ -119,7 +138,8 @@ theorem bijective_automorphismPresheafMap_app (T : (Over U)ᵒᵖ)
       rw [← isIso_iff_of_reflects_iso _ (η.app (.mk (op T.unop.left))).toFunctor,
         ← isIso_mapPullHom_iff, ← he, e.apply_symm_apply]
       infer_instance
-    exact ⟨.of (asIso (e.symm b.asIso.hom)), aut_ext ((he _).symm.trans (e.apply_symm_apply _))⟩
+    exact ⟨.of (asIso (e.symm b.asIso.hom)),
+      Aut.ext_asIso_hom ((he _).symm.trans (e.apply_symm_apply _))⟩
 
 /-- **Fully faithful transformations induce isomorphisms of automorphism groups.** -/
 theorem isIso_automorphismPresheafMap
@@ -144,17 +164,10 @@ def automorphismPresheafIso (e : x ≅ y) : F.automorphismPresheaf x ≅ F.autom
   NatIso.ofComponents
     (fun T ↦ MulEquiv.toGrpIso (Aut.autMulEquivOfIso
       ((F.map T.unop.hom.op.toLoc).toFunctor.mapIso e)))
-    (fun {T T'} f ↦ by
-      apply GrpCat.hom_ext
-      apply DFunLike.ext
-      intro a
-      apply aut_ext
-      have h := ConcreteCategory.congr_hom
-        ((F.presheafHomMap e.inv e.hom).naturality f) a.asIso.hom
-      refine Eq.trans ?_ (h.trans ?_)
-      · exact (F.presheafHomMap_app_apply e.inv e.hom T' _).symm
-      · exact congrArg (fun p ↦ (F.presheafHom y y).map f p)
-          (F.presheafHomMap_app_apply e.inv e.hom T _))
+    (naturality_of_presheafHom (P := F.automorphismPresheaf x) (fun _ a ↦ a.asIso.hom)
+      (F.automorphismPresheaf_map_hom x) (F.presheafHomMap e.inv e.hom)
+      (fun T ↦ (Aut.autMulEquivOfIso ((F.map T.unop.hom.op.toLoc).toFunctor.mapIso e)).toGrpIso.hom)
+      fun T _ ↦ (F.presheafHomMap_app_apply e.inv e.hom T _).symm)
 
 /-- The isomorphism `automorphismPresheafIso e` conjugates a local automorphism by `f^* e`. -/
 @[simp↓]
@@ -172,12 +185,7 @@ theorem StrongTrans.automorphismPresheafIso_hom_naturality (η : F ⟶ G) (e : x
     (F.automorphismPresheafIso e).hom ≫ η.automorphismPresheafMap y =
       η.automorphismPresheafMap x ≫
         (G.automorphismPresheafIso ((η.app (.mk (op U))).toFunctor.mapIso e)).hom := by
-  apply NatTrans.ext
-  funext T
-  apply GrpCat.hom_ext
-  apply DFunLike.ext
-  intro a
-  apply aut_ext
+  refine automorphismPresheaf_hom_ext fun T a ↦ ?_
   refine (congrArg (fun p ↦ η.mapPullHom p) (F.automorphismPresheafIso_hom_app_hom e T a)).trans ?_
   rw [mapPullHom_comp, mapPullHom_comp, mapPullHom_map, mapPullHom_map]
   exact (G.automorphismPresheafIso_hom_app_hom ((η.app (.mk (op U))).toFunctor.mapIso e) T
@@ -206,17 +214,13 @@ def overMapCompAutomorphismPresheafIso :
     (fun T ↦ MulEquiv.toGrpIso (Aut.autMulEquivOfIso
       ((Cat.Hom.toNatIso (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
         ((Over.map q).obj T.unop).hom.op.toLoc)).app x)))
-    (fun {T T'} f ↦ by
-      apply GrpCat.hom_ext
-      apply DFunLike.ext
-      intro a
-      apply aut_ext
-      have h := ConcreteCategory.congr_hom
-        ((F.overMapCompPresheafHomIso x x q).hom.naturality f) a.asIso.hom
-      refine Eq.trans ?_ (h.trans ?_)
-      · exact (overMapCompPresheafHomIso_hom_app x x q T' _).symm
-      · exact congrArg (fun p ↦ (F.presheafHom _ _).map f p)
-          (overMapCompPresheafHomIso_hom_app x x q T _))
+    (naturality_of_presheafHom (P := (Over.map q).op ⋙ F.automorphismPresheaf x)
+      (Q := (Over.map q).op ⋙ F.presheafHom x x) (fun _ a ↦ a.asIso.hom)
+      (fun f a ↦ F.automorphismPresheaf_map_hom x ((Over.map q).op.map f) a)
+      (F.overMapCompPresheafHomIso x x q).hom
+      (fun T ↦ (Aut.autMulEquivOfIso ((Cat.Hom.toNatIso (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
+        ((Over.map q).obj T.unop).hom.op.toLoc)).app x)).toGrpIso.hom)
+      fun T _ ↦ (overMapCompPresheafHomIso_hom_app x x q T _).symm)
 
 /-- The base change isomorphism conjugates a local automorphism by the composition comparison
 `(f ≫ q)^* x ≅ f^* (q^* x)`. -/
@@ -240,12 +244,7 @@ theorem StrongTrans.overMapCompAutomorphismPresheafIso_hom_naturality (η : F �
           (G.automorphismPresheafIso (η.naturalityObjIso q.op.toLoc x)).hom =
       Functor.whiskerLeft (Over.map q).op (η.automorphismPresheafMap x) ≫
         (G.overMapCompAutomorphismPresheafIso ((η.app (.mk (op U))).toFunctor.obj x) q).hom := by
-  apply NatTrans.ext
-  funext T
-  apply GrpCat.hom_ext
-  apply DFunLike.ext
-  intro a
-  apply aut_ext
+  refine automorphismPresheaf_hom_ext fun T a ↦ ?_
   -- Over `T` both sides are composites of comparison isomorphisms with the image of `a`.
   have hF : (Aut.asIso ((η.automorphismPresheafMap ((F.map q.op.toLoc).toFunctor.obj x)).app T
       ((F.overMapCompAutomorphismPresheafIso x q).hom.app T a))).hom = η.mapPullHom

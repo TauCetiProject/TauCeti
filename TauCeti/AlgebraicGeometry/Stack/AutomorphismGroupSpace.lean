@@ -100,6 +100,8 @@ def automorphismGroupSpace : Sheaf Scheme.fppfTopology.{u} (Type u) where
 namespace automorphismGroupSpace
 
 /-- The structure morphism `G_x ⟶ h_T`, sending `(f, a)` to `f`. -/
+-- Exposed so that statements about `G_x` over `h_T` see that `f^* x` is the pullback of `x` along
+-- the image of a section, as in the type of `universalAut_app`.
 @[expose]
 def toBase : automorphismGroupSpace x ⟶ Scheme.fppfTopology.yoneda.obj T where
   hom := { app U := TypeCat.ofHom Sigma.fst }
@@ -124,6 +126,8 @@ def universalAut : toStack x ≅ toStack x :=
       obtain ⟨g, s⟩ := r
       have h := X.toSchPseudofunctor.automorphismPresheaf_map_hom x
         (Over.homMk f.as.unop rfl : Over.mk (f.as.unop ≫ g) ⟶ Over.mk g).op s
+      -- Restriction of automorphisms is `Pseudofunctor.LocallyDiscreteOpToCat.pullHom`, which is
+      -- by definition conjugation of the pulled back morphism by the composition comparison.
       have h' : ((X.toSchPseudofunctor.automorphismPresheaf x).map
           (Over.homMk f.as.unop rfl : Over.mk (f.as.unop ≫ g) ⟶ Over.mk g).op s).asIso.hom =
           (X.toSchPseudofunctor.mapComp' g.op.toLoc f
@@ -164,6 +168,8 @@ def inertiaIso : toStack x ≫ diagonal X ≅ toStack x ≫ diagonal X :=
 
 /-- The morphism `G_x ⟶ I_X` to the inertia given by the universal automorphism: it sends `(f, a)`
 to `(f^* x, f^* x, (𝟙, a))`. -/
+-- Exposed so that the statements of `toInertia_app_obj_iso_hom_zero` and
+-- `toInertia_app_obj_iso_hom_one` see that both objects of the image of `(f, a)` are `f^* x`.
 @[expose]
 def toInertia : (ofSheaf (automorphismGroupSpace x)).Hom (inertia X) :=
   Stack.twoFiberProduct.lift.{u + 1, u} (diagonal X) (diagonal X) _ _ (inertiaIso x)
@@ -175,41 +181,53 @@ def toInertiaCompπ : (toInertia x ≫ inertia.π X :
 
 /-- The comparison `G_x ⟶ T ×_X I_X` given by the structure morphism of `G_x` and the universal
 automorphism. -/
-@[expose]
 def toTwoFiberProduct :
     (ofSheaf (automorphismGroupSpace x)).Hom (twoFiberProduct (point x) (inertia.π X)) :=
   Stack.twoFiberProduct.lift.{u + 1, u} (point x) (inertia.π X)
     (Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom) (toInertia x) (toInertiaCompπ x).symm
 
+/-- The first projection of the comparison `G_x ⟶ T ×_X I_X` is the structure morphism. -/
+def toTwoFiberProductCompFst :
+    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.fst.{u + 1, u} (point x) (inertia.π X) :
+      (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) ≅
+      Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom :=
+  Stack.twoFiberProduct.liftCompFst.{u + 1, u} (point x) (inertia.π X) _ _ (toInertiaCompπ x).symm
+
+/-- The second projection of the comparison `G_x ⟶ T ×_X I_X` is `toInertia x`. -/
+def toTwoFiberProductCompSnd :
+    (toTwoFiberProduct x ≫ Stack.twoFiberProduct.snd.{u + 1, u} (point x) (inertia.π X) :
+      (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶
+        (inertia X).toSchPseudofunctor) ≅ toInertia x :=
+  Stack.twoFiberProduct.liftCompSnd.{u + 1, u} (point x) (inertia.π X) _ _ (toInertiaCompπ x).symm
+
 section
 variable (U : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (r : (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor.obj U)
 
-/-- The object `f^* x`. -/
-private abbrev pull : X.toSchPseudofunctor.obj U :=
-  (X.toSchPseudofunctor.map r.down.as.1.op.toLoc).toFunctor.obj x
-
-/-- The automorphism `a` of `f^* x`. -/
-private abbrev aut : Aut (pull x U r) := r.down.as.2
+/-- The `i`-th isomorphism of the image of `(f, a)` in the inertia is the component of `cell x i`
+at `(f, a)`. -/
+private lemma toInertia_app_obj_iso_hom (i : ULift.{u} (Fin 2)) :
+    (((toInertia x).app U).toFunctor.obj r).iso.hom i =
+      ((cell x i).hom.as.app U).toNatTrans.app r := by
+  -- The image of `(f, a)` has the components of `inertiaIso x` as its isomorphisms. The
+  -- associators, unitors and components of `liftCompπ` in `inertiaIso x` are identities, which
+  -- `simp` does not evaluate here (as in `inertia.fstIsoSnd_hom_as_app_toNatTrans_app`), so
+  -- `change` states the goal with these components evaluated.
+  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ ((cell x i).hom.as.app U).toNatTrans.app r ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The first isomorphism of the image of `(f, a)` in the inertia is the identity. -/
-private lemma toInertia_obj_iso_hom_zero :
-    (show pull x U r ⟶ pull x U r from (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨0⟩) =
-      𝟙 (pull x U r) := by
-  -- The components of the structure cells of `inertiaIso` are identities, definitionally.
-  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 (pull x U r) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
-  simp
+lemma toInertia_app_obj_iso_hom_zero :
+    (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨0⟩ = 𝟙 (((toStack x).app U).toFunctor.obj r) :=
+  -- `cell x ⟨0⟩` is the identity.
+  toInertia_app_obj_iso_hom x U r ⟨0⟩
 
 /-- The second isomorphism of the image of `(f, a)` in the inertia is `a`. -/
-private lemma toInertia_obj_iso_hom_one :
-    (show pull x U r ⟶ pull x U r from (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨1⟩) =
-      (aut x U r).asIso.hom := by
-  -- As for `toInertia_obj_iso_hom_zero`.
-  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ ((universalAut x).hom.as.app U).toNatTrans.app r ≫
-    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
-  rw [universalAut_app]
-  simp only [Category.id_comp, Category.comp_id]
-  exact Category.comp_id _
+lemma toInertia_app_obj_iso_hom_one :
+    (((toInertia x).app U).toFunctor.obj r).iso.hom ⟨1⟩ =
+      (show Aut (((toStack x).app U).toFunctor.obj r) from r.down.as.2).asIso.hom :=
+  -- `cell x ⟨1⟩` is the universal automorphism.
+  (toInertia_app_obj_iso_hom x U r ⟨1⟩).trans (universalAut_app x U r)
 
 instance faithful_toTwoFiberProduct_app : ((toTwoFiberProduct x).app U).toFunctor.Faithful where
   map_injective {_ _} _ _ _ := Subsingleton.elim _ _
@@ -227,20 +245,26 @@ instance full_toTwoFiberProduct_app : ((toTwoFiberProduct x).app U).toFunctor.Fu
     let o : (ofScheme T).toSchPseudofunctor.obj U := ⟨⟨f⟩⟩
     let a' : y ⟶ y := (show Aut y from a).asIso.hom
     let b' : y ⟶ y := (show Aut y from b).asIso.hom
+    -- Since `m` lies over the identity of `f`, its components `p` and `q` are endomorphisms of
+    -- `y`, definitionally; `p'` and `q'` name them with that type.
     let p' : y ⟶ y := p
     let q' : y ⟶ y := q
     have hp : p' = 𝟙 y := by
+      -- The compatibility `w'` of `m` with the isomorphisms of the two objects, whose components
+      -- at `(f, a)` and `(f, b)` are identities of `y`.
       have h : ((point x).app U).toFunctor.map (𝟙 o) ≫ 𝟙 y = 𝟙 y ≫ p' := w'
+      -- `(point x).obj o` is `y` only definitionally, so `simp` and `rw` cannot cancel
+      -- `F.map (𝟙 o) ≫ 𝟙 y`; the identities are cancelled by terms instead.
       exact ((congrArg (· ≫ 𝟙 y) (CategoryTheory.Functor.map_id _ o)).symm.trans h |>.trans
         (Category.id_comp p')).symm.trans (Category.id_comp (𝟙 y))
     have h₀ : p' ≫ 𝟙 y = 𝟙 y ≫ q' :=
-      (congrArg (p' ≫ ·) (toInertia_obj_iso_hom_zero x U ⟨⟨⟨f, b⟩⟩⟩)).symm.trans
+      (congrArg (p' ≫ ·) (toInertia_app_obj_iso_hom_zero x U ⟨⟨⟨f, b⟩⟩⟩)).symm.trans
         ((congrFun w ⟨0⟩).trans
-          (congrArg (· ≫ q') (toInertia_obj_iso_hom_zero x U ⟨⟨⟨f, a⟩⟩⟩)))
+          (congrArg (· ≫ q') (toInertia_app_obj_iso_hom_zero x U ⟨⟨⟨f, a⟩⟩⟩)))
     have h₁ : p' ≫ b' = a' ≫ q' :=
-      (congrArg (p' ≫ ·) (toInertia_obj_iso_hom_one x U ⟨⟨⟨f, b⟩⟩⟩)).symm.trans
+      (congrArg (p' ≫ ·) (toInertia_app_obj_iso_hom_one x U ⟨⟨⟨f, b⟩⟩⟩)).symm.trans
         ((congrFun w ⟨1⟩).trans
-          (congrArg (· ≫ q') (toInertia_obj_iso_hom_one x U ⟨⟨⟨f, a⟩⟩⟩)))
+          (congrArg (· ≫ q') (toInertia_app_obj_iso_hom_one x U ⟨⟨⟨f, a⟩⟩⟩)))
     have hq : q' = 𝟙 y := by simpa [hp] using h₀.symm
     have hab : a' = b' := by simpa [hp, hq] using h₁.symm
     obtain rfl : a = b := Aut.ext (Iso.ext hab)
@@ -263,10 +287,14 @@ instance essSurj_toTwoFiberProduct_app : ((toTwoFiberProduct x).app U).toFunctor
       obtain ⟨i⟩ := i
       fin_cases i
       · refine Eq.trans ?_ (congrArg (· ≫ (e' ≪≫ φ' ⟨0⟩).hom)
-          (toInertia_obj_iso_hom_zero x U r)).symm
+          (toInertia_app_obj_iso_hom_zero x U r)).symm
         exact (Category.id_comp (e'.hom ≫ (φ' ⟨0⟩).hom)).symm
       · refine Eq.trans ?_ (congrArg (· ≫ (e' ≪≫ φ' ⟨0⟩).hom)
-          (toInertia_obj_iso_hom_one x U r)).symm
+          (toInertia_app_obj_iso_hom_one x U r)).symm
+        -- The `i`-th component of the composite in the product `X × X` is the composite of the
+        -- `i`-th components, and the components of `CategoricalPullback.mkIso`, `Iso.trans` and
+        -- `Pi.isoApp` are their defining morphisms. `simp` does not evaluate the `i`-th component
+        -- of a composite in the product, so `change` states the goal with them evaluated.
         change e'.hom ≫ (φ' ⟨1⟩).hom = a.asIso.hom ≫ e'.hom ≫ (φ' ⟨0⟩).hom
         simp [a]
     · let o : (ofScheme T).toSchPseudofunctor.obj U := ⟨⟨f⟩⟩
@@ -290,15 +318,6 @@ theorem isAlgebraicSpace (h : IsRepresentableBySpaces (diagonal X)) :
   exact (isRepresentableBySpace_iff_of_isEquivalence (toTwoFiberProduct x)).2
     ((isRepresentableBySpaces_iff _).1 (inertia.representable X h) (point x))
 
-/-- Isomorphic presheaves on `Over T` have isomorphic presheaves of pairs. -/
-private def sigmaPresheafIso {P Q : (Over T)ᵒᵖ ⥤ Type u} (e : P ≅ Q) :
-    Over.sigmaPresheaf P ≅ Over.sigmaPresheaf Q :=
-  NatIso.ofComponents (fun U ↦ (Equiv.sigmaCongrRight fun h ↦
-      (e.app (op (Over.mk h))).toEquiv).toIso) (fun {U V} g ↦ by
-    ext ⟨h, s⟩
-    exact congrArg (Sigma.mk _) (NatTrans.naturality_apply e.hom
-      (Over.homMk g.unop rfl : Over.mk (g.unop ≫ h) ⟶ Over.mk h).op s))
-
 /-- **The sheaf of automorphisms of `x` is an algebraic space over `T`** when the diagonal of `X` is
 representable by algebraic spaces. -/
 theorem isAlgebraicSpaceOver (h : IsRepresentableBySpaces (diagonal X)) :
@@ -306,7 +325,7 @@ theorem isAlgebraicSpaceOver (h : IsRepresentableBySpaces (diagonal X)) :
   let P := automorphismPresheafOfSets x
   let e := (overYonedaEquivPresheafOver T).counitIso.app P
   exact ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).2
-    ((isAlgebraicSpace x h).of_iso ((sigmaPresheafIso e).symm ≪≫
+    ((isAlgebraicSpace x h).of_iso ((Over.sigmaPresheafMapIso e).symm ≪≫
       Over.sigmaPresheafOverYonedaEquivPresheafOverIso _))).of_iso e
 
 /-! ### Base change -/
@@ -440,11 +459,12 @@ lemma InducesIsoOnAutomorphismGroups.comp_iff {f : X.Hom Y} {g : Y.Hom Z}
       f.InducesIsoOnAutomorphismGroups x := by
   have : IsIso (Pseudofunctor.StrongTrans.automorphismPresheafMap g
     ((f.app (.mk (op T))).toFunctor.obj x)) := hg
-  have h := Pseudofunctor.StrongTrans.automorphismPresheafMap_comp f g x
-  rw [inducesIsoOnAutomorphismGroups_iff, inducesIsoOnAutomorphismGroups_iff,
-    ← isIso_comp_right_iff _ (Pseudofunctor.StrongTrans.automorphismPresheafMap g
-      ((f.app (.mk (op T))).toFunctor.obj x)), ← h]
-  rfl
+  -- `vcomp f g` is the composite `f ≫ g` of strong transformations.
+  have h : Pseudofunctor.StrongTrans.automorphismPresheafMap
+      (Pseudofunctor.StrongTrans.vcomp f g) x = _ ≫ _ :=
+    Pseudofunctor.StrongTrans.automorphismPresheafMap_comp f g x
+  rw [inducesIsoOnAutomorphismGroups_iff, inducesIsoOnAutomorphismGroups_iff, h]
+  exact @isIso_comp_right_iff _ _ _ _ _ _ _ this
 
 /-- A fiberwise fully faithful morphism induces isomorphisms of automorphism groups. -/
 theorem IsFiberwiseFullyFaithful.inducesIsoOnAutomorphismGroups {f : X.Hom Y}

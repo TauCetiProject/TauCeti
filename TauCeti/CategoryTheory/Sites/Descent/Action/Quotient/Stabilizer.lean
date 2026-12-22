@@ -75,6 +75,13 @@ theorem autMulEquivStabilizer_apply_coe (x : T ⟶ X) (a : Aut (point J (G := G)
     (autMulEquivStabilizer J x a : T ⟶ G) = (homEquiv J x x a.asIso.hom).val :=
   (rfl)
 
+/-- The automorphism attached to an element of the stabilizer is the morphism with that label. -/
+@[simp]
+theorem autMulEquivStabilizer_symm_apply_asIso_hom (x : T ⟶ X)
+    (g : MulAction.stabilizer (T ⟶ G) x) :
+    ((autMulEquivStabilizer J x).symm g).asIso.hom = (homEquiv J x x).symm ⟨g.val, g.property⟩ :=
+  (rfl)
+
 /-- **The automorphism group presheaf of a point of `[X/G]` is its stabilizer.** Over `f : V ⟶ T`,
 the automorphisms of the pullback along `f` of the point given by `x : T ⟶ X` are the stabilizer of
 `f ≫ x` in the group `V ⟶ G`. -/
