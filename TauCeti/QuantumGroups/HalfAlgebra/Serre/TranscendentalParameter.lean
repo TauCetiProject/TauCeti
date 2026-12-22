@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 
@@ -20,9 +19,9 @@ specializes at every generic parameter `q` of a field `K`
 file shows that the specialization extends to the fraction field `ℚ(v)` of `R` exactly when `q` is
 transcendental over `ℤ`. In particular it never does in positive characteristic, nor at an algebraic
 number. So `R → 𝔽_p(t)`, `v ↦ t`, for a prime `p`, and `R → ℚ`, `v ↦ 2`, are specializations of
-`R` which do not come from a map of fields `ℚ(v) → K`. These are the last checks of §1.3a of the
-roadmap QuantumEnvelopingAlgebras: statements about the Serre presentation at such `q` need the
-ring `R` and do not follow from statements over `ℚ(v)` by base change.
+`R` which do not come from a map of fields `ℚ(v) → K`. This is the first part of the last check of
+§1.3a of the roadmap QuantumEnvelopingAlgebras: statements about the Serre presentation at such `q`
+need the ring `R` and do not follow from statements over `ℚ(v)` by base change.
 
 ## Main results
 
@@ -30,6 +29,9 @@ ring `R` and do not follow from statements over `ℚ(v)` by base change.
 * `TauCeti.SerreCoefficientRing.exists_comp_algebraMap_eq_specialize_iff`: the specialization at `q`
   extends to the fraction field exactly when `q` is transcendental over `ℤ`.
 * `RatFunc.exists_ringHom_apply_X_eq_iff`: the same criterion for maps `ℚ(v) → K` with `v ↦ q`.
+* `RatFunc.isEmpty_ringHom_of_charP`: in positive characteristic there is no map from `ℚ(v)` at all.
+* `RatFunc.isGenericQuantumParameter_X`, `TauCeti.isGenericQuantumParameter_two`,
+  `RatFunc.not_exists_ringHom_apply_X_eq_two`: the two instances.
 
 ## References
 
@@ -41,19 +43,28 @@ public section
 
 open Polynomial
 
-/-- An element of a field which is transcendental over some commutative ring is a generic quantum
-parameter: it is not zero and not a root of unity. -/
-theorem Transcendental.isGenericQuantumParameter {k K : Type*} [CommRing k] [Field K] [Algebra k K]
-    {q : K} (hq : Transcendental k q) : TauCeti.IsGenericQuantumParameter q := by
-  have : Nontrivial k := (algebraMap k K).domain_nontrivial
+/-- An element of a ring which is transcendental over some nontrivial commutative ring is a generic
+quantum parameter: it is not zero and not a root of unity. -/
+theorem Transcendental.isGenericQuantumParameter {k K : Type*} [CommRing k] [Nontrivial k] [Ring K]
+    [Algebra k K] {q : K} (hq : Transcendental k q) : TauCeti.IsGenericQuantumParameter q := by
   refine TauCeti.isGenericQuantumParameter_iff.mpr
     ⟨fun h => hq (h ▸ isAlgebraic_zero), fun n hn h => hq ⟨X ^ n - C 1, ?_, by simp [h]⟩⟩
   exact X_pow_sub_C_ne_zero hn 1
 
-/-- No element of a ring of positive characteristic is transcendental over `ℤ`. -/
-theorem CharP.not_transcendental_int {K : Type*} [Ring K] (p : ℕ) [CharP K p] (hp : p ≠ 0) (q : K) :
-    ¬ Transcendental ℤ q :=
-  fun h => h ⟨C (p : ℤ), by simpa using hp, by simp⟩
+/-- The variable of a field of rational functions is a generic quantum parameter. For the field
+`𝔽_p` this is the parameter `t` of `𝔽_p(t)`. -/
+theorem RatFunc.isGenericQuantumParameter_X (k : Type*) [Field k] :
+    TauCeti.IsGenericQuantumParameter (RatFunc.X : RatFunc k) :=
+  (RatFunc.transcendental_X (K := k)).isGenericQuantumParameter
+
+/-- There is no ring homomorphism from `ℚ(v)` to a nontrivial ring of positive characteristic, for
+instance to `𝔽_p(t)`. -/
+theorem RatFunc.isEmpty_ringHom_of_charP (K : Type*) [Ring K] [Nontrivial K] (p : ℕ) [CharP K p]
+    (hp : p ≠ 0) : IsEmpty (RatFunc ℚ →+* K) := by
+  refine ⟨fun g => hp ?_⟩
+  have h : (g.comp (algebraMap ℚ (RatFunc ℚ))) (p : ℚ) = 0 := by
+    rw [map_natCast, CharP.cast_eq_zero]
+  exact Nat.cast_eq_zero.1 ((map_eq_zero _).1 h)
 
 /-- For a field `K` and `q ∈ K`, there is a map of fields `ℚ(v) → K` with `v ↦ q` exactly when `q`
 is transcendental over `ℤ`. -/
@@ -73,8 +84,8 @@ theorem RatFunc.exists_ringHom_apply_X_eq_iff {K : Type*} [Field K] {q : K} :
     exact hinj
   · intro hq
     have : CharZero K := by
-      refine charZero_of_injective_algebraMap (R := ℤ) fun a b hab => ?_
-      exact Polynomial.C_injective (transcendental_iff_injective.1 hq (by simpa using hab))
+      have : Algebra.Transcendental ℤ K := ⟨⟨q, hq⟩⟩
+      exact charZero_of_injective_algebraMap (Algebra.injective_of_transcendental (R := ℤ))
     have hq' : Transcendental ℚ q := fun h => hq ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).2 h)
     refine ⟨IsFractionRing.lift (A := ℚ[X]) (g := (aeval q : ℚ[X] →ₐ[ℚ] K).toRingHom)
       (transcendental_iff_injective.1 hq'), ?_⟩
@@ -100,24 +111,15 @@ theorem exists_comp_algebraMap_eq_specialize_iff (F : Type*) [Field F]
     exact ⟨IsFractionRing.lift (A := SerreCoefficientRing) (g := (specialize hq).toRingHom) h,
       RingHom.ext fun x => IsFractionRing.lift_algebraMap (g := (specialize hq).toRingHom) h x⟩
 
-/-- For a prime `p`, the variable of `𝔽_p(t)` is a generic parameter, so that the coefficient ring
-specializes there, but no map of fields `ℚ(v) → 𝔽_p(t)` sends `v` to `t`. -/
-theorem isGenericQuantumParameter_X_and_not_exists_ringHom (p : ℕ) [Fact p.Prime] :
-    IsGenericQuantumParameter (RatFunc.X : RatFunc (ZMod p)) ∧
-      ¬ ∃ g : RatFunc ℚ →+* RatFunc (ZMod p), g RatFunc.X = RatFunc.X := by
-  refine ⟨(RatFunc.transcendental_X (K := ZMod p)).isGenericQuantumParameter, ?_⟩
-  rw [RatFunc.exists_ringHom_apply_X_eq_iff]
-  have : CharP (RatFunc (ZMod p)) p := charP_of_injective_algebraMap
-    (algebraMap (ZMod p) (RatFunc (ZMod p))).injective p
-  exact CharP.not_transcendental_int p (Fact.out : p.Prime).ne_zero _
-
-/-- The number `2` is a generic parameter in `ℚ`, so that the coefficient ring specializes there,
-but no map of fields `ℚ(v) → ℚ` sends `v` to `2`. -/
-theorem isGenericQuantumParameter_two_and_not_exists_ringHom :
-    IsGenericQuantumParameter (2 : ℚ) ∧ ¬ ∃ g : RatFunc ℚ →+* ℚ, g RatFunc.X = 2 := by
-  refine ⟨isGenericQuantumParameter_iff.mpr ⟨two_ne_zero, fun n hn => ?_⟩, ?_⟩
-  · exact (one_lt_pow₀ one_lt_two hn.ne').ne'
-  · rw [RatFunc.exists_ringHom_apply_X_eq_iff]
-    exact fun h => h (isAlgebraic_algebraMap (R := ℤ) (2 : ℤ))
-
 end TauCeti.SerreCoefficientRing
+
+/-- The number `2` is a generic quantum parameter in `ℚ`. -/
+theorem TauCeti.isGenericQuantumParameter_two : IsGenericQuantumParameter (2 : ℚ) :=
+  isGenericQuantumParameter_iff.mpr
+    ⟨two_ne_zero, fun _ hn => (one_lt_pow₀ one_lt_two hn.ne').ne'⟩
+
+/-- No map of fields `ℚ(v) → ℚ` sends `v` to `2`. -/
+theorem RatFunc.not_exists_ringHom_apply_X_eq_two :
+    ¬ ∃ g : RatFunc ℚ →+* ℚ, g RatFunc.X = 2 := by
+  rw [RatFunc.exists_ringHom_apply_X_eq_iff]
+  exact fun h => h (isAlgebraic_algebraMap (R := ℤ) (2 : ℤ))
