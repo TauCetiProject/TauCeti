@@ -16,10 +16,13 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
 Let `V = (J, x)` be a hermitian space with an adelic frame of signs `s` over a CM field `E`, and
 give its coordinates an integer degree `d`. The **rational parabolic subgroup** of `d` consists of
 the rational points `x⁻¹ γ x` of the adelic unitary group `G(s)` for the isometries `γ` of `J` over
-`E` that do not lower `d`, that is whose entry `(i, j)` vanishes if `d i < d j`. It interpolates
-between two groups under which the constant terms of a theta value are invariant: for a constant
+`E` that do not lower `d`, that is whose entry `(i, j)` vanishes if `d i < d j`. For a constant
 degree it is the group `Γ_V` of all rational points, and for the grade of a grading of `V` it
 contains the rational points of the Bessel group.
+
+Rational points `δ` of this kind enter the law for constant terms of theta values. For maps from
+another hermitian space to `V`, the constant term of `ω(g, δ h) f` along the maps of positive
+degree, taken at a map `w`, is that of `ω(g, h) f` at `δ⁻¹ w`. This law is not proved here.
 
 The rational parabolic subgroup of an isotropic splitting
 (`TauCeti.IsotropicSplitting.rationalParabolic`) is the stabiliser of one isotropic subspace, given
