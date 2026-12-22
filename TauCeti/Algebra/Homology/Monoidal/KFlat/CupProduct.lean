@@ -183,18 +183,19 @@ theorem derivedTensorHom_comp {M' N' : DerivedCategory C} (x : ShiftedHom A M i)
     derivedTensorHom (x ≫ f⟦i⟧' : ShiftedHom A M' i) (y ≫ g⟦j⟧' : ShiftedHom B N' j) h =
       derivedTensorHom x y h ≫
         (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)⟦n⟧' := by
-  have hf := NatTrans.congr_app ((derivedTensorShiftLeftIso C i).hom.naturality f) N
-  have hg := ((derivedTensorShiftLeftIso C i).hom.app M').naturality g
+  have hf := congr(($(NatTrans.congr_app
+    ((derivedTensorShiftLeftIso C i).hom.naturality f) N))⟦j⟧')
+  have hg := congr(($(((derivedTensorShiftLeftIso C i).hom.app M').naturality g))⟦j⟧')
   have hf' := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality (f⟦i⟧')) N
   have hg' := ((derivedTensorShiftRightIso C j).hom.app (M'⟦i⟧)).naturality g
   have hn := (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.naturality
     (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)
   dsimp at hf hg hf' hg' hn
+  simp only [Functor.map_comp] at hf hg
   simp only [derivedTensorHom, Functor.map_comp, NatTrans.comp_app, Category.assoc] at hn ⊢
-  -- Move `f` and `g` to the right, past `y`, the two shift isomorphisms and `shiftFunctorAdd'`.
-  rw [← hn, ← Functor.map_comp_assoc, ← hf, Functor.map_comp_assoc, ← reassoc_of% hf',
-    ← NatTrans.naturality_assoc, ← Functor.map_comp_assoc, ← hg, Functor.map_comp_assoc,
-    ← reassoc_of% hg']
+  -- Move `g`, then `f`, to the right, past the two shift isomorphisms and `shiftFunctorAdd'`.
+  rw [reassoc_of% hg', reassoc_of% hg, ← NatTrans.naturality_assoc, reassoc_of% hf',
+    reassoc_of% hf, hn]
 
 /-- The external product with the identity of `N`, as a class of degree `0`. -/
 lemma derivedTensorHom_mk₀_id (x : ShiftedHom A M i) (N : DerivedCategory C) :

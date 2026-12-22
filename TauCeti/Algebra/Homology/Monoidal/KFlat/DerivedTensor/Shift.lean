@@ -53,6 +53,39 @@ open scoped MonoidalCategory
 
 universe w
 
+namespace TauCeti
+
+open DerivedCategory
+
+section ShiftZero
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+
+/-- The inverse of `Q (K⟦0⟧) ≅ (Q K)⟦0⟧`, followed by `Q (K⟦0⟧) ≅ Q K`, is `(Q K)⟦0⟧ ≅ Q K`. -/
+private lemma Q_commShiftIso_zero_inv_app_comp (K : CochainComplex C ℤ) :
+    (Q.commShiftIso (0 : ℤ)).inv.app K ≫
+        Q.map ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) =
+      (shiftFunctorZero (DerivedCategory C) ℤ).hom.app (Q.obj K) := by
+  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp]
+
+/-- The common step for the two shift isomorphisms at `0`. Let `ε : Z ⟶ Q T` and `ε' : Z' ⟶ Q T'` be
+counits which `z : Z' ⟶ Z` and `t : T' ⟶ T` intertwine. If the shift isomorphism of complexes at `0`
+is `t`, up to `T ≅ T⟦0⟧`, then the one of the derived category is `z`, up to `Z ≅ Z⟦0⟧`. -/
+private lemma comp_counit_comp_shiftZero {W Z Z' : DerivedCategory C} {T T' : CochainComplex C ℤ}
+    (w : W ⟶ Z') {ε : Z ⟶ Q.obj T} {ε' : Z' ⟶ Q.obj T'} {z : Z' ⟶ Z} {t : T' ⟶ T}
+    (h : z ≫ ε = ε' ≫ Q.map t) :
+    w ≫ ε' ≫ Q.map (t ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app T) ≫
+        (Q.commShiftIso (0 : ℤ)).hom.app T =
+      ((w ≫ z) ≫ (shiftFunctorZero (DerivedCategory C) ℤ).inv.app Z) ≫ ε⟦(0 : ℤ)⟧' := by
+  have h' := (shiftFunctorZero (DerivedCategory C) ℤ).inv.naturality ε
+  dsimp at h'
+  rw [Category.assoc, Category.assoc, ← h', reassoc_of% h]
+  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp_assoc]
+
+end ShiftZero
+
+end TauCeti
+
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
   [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
@@ -272,27 +305,6 @@ theorem derivedTensorShiftRightIso_hom_app_app_comp_counit (K L : CochainComplex
   rw [← shiftCounit_app_app]
   exact leftDerived₂_fac_app_app _ _ _ _ _ _ _ _
 
-/-- The inverse of `Q (K⟦0⟧) ≅ (Q K)⟦0⟧`, followed by `Q (K⟦0⟧) ≅ Q K`, is `(Q K)⟦0⟧ ≅ Q K`. -/
-private lemma Q_commShiftIso_zero_inv_app_comp (K : CochainComplex C ℤ) :
-    (Q.commShiftIso (0 : ℤ)).inv.app K ≫
-        Q.map ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) =
-      (shiftFunctorZero (DerivedCategory C) ℤ).hom.app (Q.obj K) := by
-  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp]
-
-/-- The common step for the two shift isomorphisms at `0`. Let `ε : Z ⟶ Q T` and `ε' : Z' ⟶ Q T'` be
-counits which `z : Z' ⟶ Z` and `t : T' ⟶ T` intertwine. If the shift isomorphism of complexes at `0`
-is `t`, up to `T ≅ T⟦0⟧`, then the one of the derived category is `z`, up to `Z ≅ Z⟦0⟧`. -/
-private lemma comp_counit_comp_shiftZero {W Z Z' : DerivedCategory C} {T T' : CochainComplex C ℤ}
-    (w : W ⟶ Z') {ε : Z ⟶ Q.obj T} {ε' : Z' ⟶ Q.obj T'} {z : Z' ⟶ Z} {t : T' ⟶ T}
-    (h : z ≫ ε = ε' ≫ Q.map t) :
-    w ≫ ε' ≫ Q.map (t ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app T) ≫
-        (Q.commShiftIso (0 : ℤ)).hom.app T =
-      ((w ≫ z) ≫ (shiftFunctorZero (DerivedCategory C) ℤ).inv.app Z) ≫ ε⟦(0 : ℤ)⟧' := by
-  have h' := (shiftFunctorZero (DerivedCategory C) ℤ).inv.naturality ε
-  dsimp at h'
-  rw [Category.assoc, Category.assoc, ← h', reassoc_of% h]
-  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp_assoc]
-
 /-- For the shift by `0`, the isomorphism `X⟦0⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦0⟧` is the identity of `X ⊗ᴸ Y`, up
 to the identification of the shift by `0` with the identity functor. -/
 theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
@@ -317,10 +329,11 @@ theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
       Functor.commShiftIso_map₂CochainComplex_flip_hom_app] at this
     exact this
   simp only [CategoryTheory.Functor.map_id, Category.id_comp,
-    MonoidalCategory.tensorHom_id] at h₁
+    MonoidalCategory.tensorHom_id, Functor.id_obj] at h₁
   dsimp
-  rw [derivedTensorShiftLeftIso_hom_app_app_comp_counit, h₂, comp_counit_comp_shiftZero _ h₁,
-    ← NatTrans.comp_app, ← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
+  rw [derivedTensorShiftLeftIso_hom_app_app_comp_counit, h₂]
+  refine (comp_counit_comp_shiftZero (T := K ⊗ L) _ h₁).trans ?_
+  rw [← NatTrans.comp_app, ← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
 
 /-- For the shift by `0`, the isomorphism `X ⊗ᴸ Y⟦0⟧ ≅ (X ⊗ᴸ Y)⟦0⟧` is the identity of `X ⊗ᴸ Y`, up
 to the identification of the shift by `0` with the identity functor. -/
@@ -347,10 +360,11 @@ theorem derivedTensorShiftRightIso_zero_hom_app_app (X Y : DerivedCategory C) :
       Functor.commShiftIso_map₂CochainComplex_hom_app] at this
     exact this
   simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
-    MonoidalCategory.id_tensorHom] at h₁
+    MonoidalCategory.id_tensorHom, Functor.id_obj] at h₁
   dsimp
-  rw [derivedTensorShiftRightIso_hom_app_app_comp_counit, h₂, comp_counit_comp_shiftZero _ h₁,
-    ← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
+  rw [derivedTensorShiftRightIso_hom_app_app_comp_counit, h₂]
+  refine (comp_counit_comp_shiftZero (T := K ⊗ L) _ h₁).trans ?_
+  rw [← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
 
 /-- The isomorphism `X⟦n⟧ ⊗ᴸ 𝟙 ≅ (X ⊗ᴸ 𝟙)⟦n⟧` is compatible with the derived right unitor. -/
 @[reassoc]
