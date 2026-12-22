@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Extension
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Conjugation
+public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -17,13 +17,11 @@ complex conjugation of `E`, for instance a complex conjugation of `Ω`. Conjugat
 `g ↦ g^c = c g c⁻¹` is an automorphism of `Gal(Ω/E)` (`RingEquiv.algAutCongr`). For a character
 `χ : Gal(Ω/E) →* C` with values in a commutative monoid, its *symmetrisation* is the character
 `χ^{sym}(g) = χ(g) χ(g^c)`. It does not depend on the choice of `c`. When `Ω` is normal over `ℚ`,
-the field `E_χ ⊂ Ω` fixed by the kernel of `χ^{sym}` is CM: for a complex conjugation `c₀` of `Ω`
-and every complex conjugation `c₁`, the element `g = c₁ ∘ c₀` of `Gal(Ω/E)` satisfies
-`g g^{c₀} = 1`, so `χ^{sym}(g) = 1`. If `χ` has open kernel, the degree `[E_χ : E]` is the order of
-the image of `χ^{sym}`; if moreover `χ^p = 1` for a prime `p`, `χ^{sym} ≠ 1` and `C` has exactly
-`p` elements killed by `p` (as `ℂˣ` has), then `[E_χ : E] = p`. For a number field `E` and a
-character `μ` of the abelianised absolute Galois group, the symmetrisation of `μ` at an element
-representing the Artin symbol `Art_E(a)` of a finite idele is `μ(Art_E(a)) μ(Art_E(ā))`.
+the field `E_χ ⊂ Ω` fixed by the kernel of `χ^{sym}` is CM: for complex conjugations `c₁`, `c₂`
+of `Ω`, the element `g = c₁ c₂` of `Gal(Ω/E)` satisfies `g g^{c₂} = 1`, so `χ^{sym}(g) = 1`.
+If `χ` has open kernel, the degree `[E_χ : E]` is the order of the image of `χ^{sym}`; if
+moreover `χ^p = 1` for a prime `p`, `χ^{sym} ≠ 1` and `C` has exactly `p` elements killed by `p`
+(as `ℂˣ` has), then `[E_χ : E] = p`.
 
 ## Main definitions
 
@@ -34,6 +32,7 @@ representing the Artin symbol `Art_E(a)` of a finite idele is `μ(Art_E(a)) μ(A
 ## Main results
 
 * `TauCeti.NumberField.symmetrize_eq_symmetrize`: the symmetrisation does not depend on `c`.
+* `TauCeti.NumberField.symmetrize_algAutCongr`: `χ^{sym}(g^c) = χ^{sym}(g)`.
 * `TauCeti.NumberField.symmetrize_apply_eq_one_of_mul_eq_one`: `χ^{sym}` kills every `g` with
   `g g^c = 1`.
 * `TauCeti.NumberField.isCMField_fixedField_ker_symmetrize`: the field fixed by the kernel of
@@ -42,12 +41,10 @@ representing the Artin symbol `Art_E(a)` of a finite idele is `μ(Art_E(a)) μ(A
 * `TauCeti.NumberField.finrank_fixedField_ker_symmetrize`: its fixed field has degree the order of
   the image of `χ^{sym}`, and `TauCeti.NumberField.finrank_fixedField_ker_symmetrize_eq_prime`:
   degree `p` when `χ^p = 1`, `χ^{sym} ≠ 1` and `C` has exactly `p` elements killed by `p`.
-* `TauCeti.NumberField.symmetrize_comp_apply_of_mk_eq`: the symmetrisation on Artin symbols,
-  `χ^{sym}(Art_E(a)) = χ(Art_E(a)) χ(Art_E(ā))`.
 
 ## Provenance
 
-Adapted from `New.QZChar.symmetrize`, `New.QZChar.abelianLift_symmetrize`, `New.QZChar.stepField`,
+Adapted from `New.QZChar.symmetrize`, `New.QZChar.stepField`,
 the instance `IsCMField (New.QZChar.stepField χ)` and `finrank_stepField` in
 `grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
@@ -114,6 +111,21 @@ theorem symmetrize_eq_symmetrize {c' : Ω ≃+* Ω}
   rw [symmetrize_apply, symmetrize_apply, hk, map_mul, map_mul, mul_right_comm (χ k), ← map_mul,
     mul_inv_cancel, map_one, one_mul]
 
+/-- **The symmetrisation is invariant under conjugation**: `χ^{sym}(g^c) = χ^{sym}(g)`. -/
+@[simp]
+theorem symmetrize_algAutCongr (χ : (Ω ≃ₐ[E] Ω) →* C) (g : Ω ≃ₐ[E] Ω) :
+    symmetrize hc χ ((IsCMField.complexConj E).toRingEquiv.algAutCongr c hc g) =
+      symmetrize hc χ g := by
+  -- Compute the left side with `c⁻¹`, which also restricts to the complex conjugation of `E`.
+  have hcs (e : E) : c.symm (algebraMap E Ω e) = algebraMap E Ω (IsCMField.complexConj E e) :=
+    c.symm_apply_eq.mpr (by rw [hc, IsCMField.complexConj_apply_apply])
+  have hg : (IsCMField.complexConj E).toRingEquiv.algAutCongr c.symm hcs
+      ((IsCMField.complexConj E).toRingEquiv.algAutCongr c hc g) = g :=
+    AlgEquiv.ext fun x ↦ by simp
+  conv_lhs => rw [symmetrize_eq_symmetrize hc hcs]
+  rw [symmetrize_apply, symmetrize_apply, hg]
+  exact mul_comm _ _
+
 /-- **The symmetrisation kills the elements inverted by conjugation**: if `g g^c = 1`, then
 `χ^{sym}(g) = 1`. -/
 theorem symmetrize_apply_eq_one_of_mul_eq_one (χ : (Ω ≃ₐ[E] Ω) →* C) {g : Ω ≃ₐ[E] Ω}
@@ -126,17 +138,15 @@ extension `Ω` of `ℚ`, `c` a ring automorphism of `Ω` restricting to the comp
 and `χ` a character of `Gal(Ω/E)`. Then the field fixed by the kernel of `χ^{sym}` is CM. -/
 theorem isCMField_fixedField_ker_symmetrize [CharZero Ω] [Normal ℚ Ω] (χ : (Ω ≃ₐ[E] Ω) →* C) :
     IsCMField (fixedField (symmetrize hc χ).ker) := by
-  -- Replace `c` by a complex conjugation `c₀` of `Ω`, an involution.
-  obtain ⟨c₀, hc₀⟩ := complexConjugations_nonempty Ω
-  have hc₀E : ∀ x, (c₀ : Ω ≃+* Ω) (algebraMap E Ω x) =
+  refine isCMField_fixedField fun c₁ hc₁ c₂ hc₂ g hg ↦ ?_
+  -- Compute with `c₂` in place of `c`: `g = c₁ c₂` and `g^{c₂} = c₂ c₁`, so `g g^{c₂} = 1`.
+  have hc₂E : ∀ x, (c₂ : Ω ≃+* Ω) (algebraMap E Ω x) =
       algebraMap E Ω (IsCMField.complexConj E x) :=
-    apply_eq_complexConj_of_isCMField hc₀ (algebraMap E Ω)
-  rw [symmetrize_eq_symmetrize hc hc₀E]
-  refine isCMField_fixedField hc₀E fun g ⟨c₁, hc₁, hg⟩ ↦ ?_
-  -- `g = c₁ ∘ c₀` and `g^{c₀} = c₀ ∘ c₁`, so `g g^{c₀} = c₁ ∘ c₁ = 1`.
-  refine symmetrize_apply_eq_one_of_mul_eq_one hc₀E χ (AlgEquiv.ext fun x ↦ ?_)
-  simp [hg, apply_apply_of_mem_complexConjugations hc₀,
-    apply_apply_of_mem_complexConjugations hc₁]
+    apply_eq_complexConj_of_isCMField hc₂ (algebraMap E Ω)
+  rw [MonoidHom.mem_ker, symmetrize_eq_symmetrize hc hc₂E]
+  refine symmetrize_apply_eq_one_of_mul_eq_one hc₂E χ (AlgEquiv.ext fun x ↦ ?_)
+  simp [hg, apply_apply_of_mem_complexConjugations hc₁,
+    apply_apply_of_mem_complexConjugations hc₂]
 
 /-- **The kernel of a symmetrised character is open** when the kernel of the character is. -/
 theorem isOpen_ker_symmetrize {χ : (Ω ≃ₐ[E] Ω) →* C} (hχ : IsOpen (χ.ker : Set (Ω ≃ₐ[E] Ω))) :
@@ -179,32 +189,5 @@ theorem finrank_fixedField_ker_symmetrize_eq_prime [IsGalois E Ω] {p : ℕ} (hp
 end CommGroup
 
 end Symmetrize
-
-section ArtinMap
-
-open scoped NumberField.AdeleRing
-
-open ClassFieldTheory
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {C : Type*} [CommMonoid C]
-  {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
-  (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
-    algebraMap E (AlgebraicClosure E) (IsCMField.complexConj E x))
-
-/-- **The symmetrisation on Artin symbols.** Let `μ` be a character of the abelianised absolute
-Galois group of a CM field `E`. If `g ∈ G_E` represents the Artin symbol `Art_E(a)` of a finite
-idele `a`, the symmetrisation of `μ` (as a character of `G_E`) takes the value
-`μ(Art_E(a)) μ(Art_E(ā))` at `g`. -/
-theorem symmetrize_comp_apply_of_mk_eq (μ : Field.absoluteGaloisGroupAbelianization E →* C)
-    {a : (𝔸ᶠ[E])ˣ} {g : Field.absoluteGaloisGroup E}
-    (hg : (g : Field.absoluteGaloisGroupAbelianization E) = finiteIdeleArtinMap E a) :
-    symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g =
-      μ (finiteIdeleArtinMap E a) * μ (finiteIdeleArtinMap E (star a)) := by
-  -- The two factors are `μ` at the classes of `g` and of `g^c`, which represent `Art_E(a)` and
-  -- `Art_E(ā)`.
-  exact (symmetrize_apply hc _ g).trans
-    (congrArg₂ (· * ·) (congrArg μ hg) (congrArg μ (finiteIdeleArtinMap_star_of_mk_eq hc hg)))
-
-end ArtinMap
 
 end TauCeti.NumberField
