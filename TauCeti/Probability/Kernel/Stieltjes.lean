@@ -19,9 +19,10 @@ file bundles `ω ↦ dX(ω)` as a kernel from `Ω` to `R`.
 ## Main definitions and results
 
 * `TauCeti.stieltjesKernelOfMono X`: the kernel `ω ↦ dX(ω)`. It is defined without a proof that
-  this map is measurable, and is the zero kernel if it is not. The map is measurable when each
-  `X t` is measurable and the paths are monotone and right-continuous
-  (`TauCeti.measurable_stieltjesMeasureOfMono`), for instance for an adapted increasing process.
+  this map is measurable, and is the zero kernel if it is not. If the closed intervals of `R` are
+  compact (`CompactIccSpace`), the map is measurable when each `X t` is measurable and the paths are
+  monotone and right-continuous (`TauCeti.measurable_stieltjesMeasureOfMono`), for instance for an
+  adapted increasing process. The definition of the kernel does not need this compactness.
 * `TauCeti.stieltjesKernelOfMono_apply`: its values.
 * `TauCeti.isSFiniteKernel_stieltjesKernelOfMono`: it is always s-finite, so it can be composed with
   an s-finite measure on `Ω`. The masses of the measures `dX(ω)` may be infinite.
@@ -85,10 +86,7 @@ instance isSFiniteKernel_stieltjesKernelOfMono (X : R → Ω → ℝ) :
   · rw [stieltjesKernelOfMono_of_not_measurable hX]
     infer_instance
   cases isEmpty_or_nonempty R
-  · have (ω : Ω) : IsFiniteMeasure (stieltjesKernelOfMono X ω) := by
-      rw [Measure.eq_zero_of_isEmpty (stieltjesKernelOfMono X ω)]
-      infer_instance
-    exact Kernel.isSFiniteKernel_of_isFiniteMeasure _
+  · infer_instance
   obtain ⟨u, v, -, huv⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
   refine Kernel.isSFiniteKernel_of_iUnion_eq_univ _ (s := fun n ↦ Ioc (u n) (v n) ∪ botSet)
     (fun n ↦ measurableSet_Ioc.union measurableSet_botSet) ?_ fun ω n ↦ ?_

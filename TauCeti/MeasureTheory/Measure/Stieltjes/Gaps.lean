@@ -46,9 +46,10 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a` and of the whole index (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, and the behaviour under sums,
   positive multiples and constant shifts.
-* `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: a family of
-  Stieltjes functions whose evaluations are measurable has a measurable family of Stieltjes
-  measures, without bounds on the masses. `StieltjesFunction.measurable_restrict_toMeasure_Ioc` is
+* `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
+  closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
+  evaluations are measurable has a measurable family of Stieltjes measures, without bounds on the
+  masses. `StieltjesFunction.measurable_restrict_toMeasure_Ioc` is
   the version restricted to `(a, b]`, which only uses the evaluations at the points of `[a, b]`.
 
 The name `StieltjesFunction.toMeasure` differs from Mathlib's `StieltjesFunction.measure`, which
@@ -614,9 +615,8 @@ theorem measurable_toMeasure {f : Ω → StieltjesFunction R}
   obtain ⟨u, v, huv_mono, huv⟩ := TauCeti.exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
   have h_eq (ω : Ω) :
       (f ω).toMeasure s = ⨆ n, (f ω).toMeasure.restrict (Ioc (u n) (v n)) s := by
-    simp_rw [Measure.restrict_apply hs]
-    rw [← Monotone.measure_iUnion fun _ _ h ↦ inter_subset_inter_right s (huv_mono h),
-      ← inter_iUnion, huv, measure_inter_conull (by simp)]
+    rw [← Measure.restrict_iUnion_apply_eq_iSup huv_mono.directed_le hs, huv,
+      Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 (f ω).toMeasure_botSet)]
   simp_rw [h_eq]
   exact .iSup fun n ↦ (Measure.measurable_coe hs).comp
     (measurable_restrict_toMeasure_Ioc fun t _ ↦ hf t)

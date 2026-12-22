@@ -12,14 +12,14 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 A kernel whose measures are individually finite is s-finite, even when their total masses have no
 uniform bound. More generally, it suffices that the measures are finite on each set of a fixed
-countable cover (`ProbabilityTheory.Kernel.isSFiniteKernel_of_iUnion_eq_univ`). Normalizing by one
-plus the total mass gives a bounded kernel; the original kernel is recovered by a finite measurable
-density. `Kernel.normalize` also applies to arbitrary kernels, sending infinite-mass slices to zero,
-so it can be used with families that are only almost everywhere finite. A measurable family of
-measures whose total masses are almost everywhere finite agrees almost everywhere with a kernel of
-finite measures (`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the
-parametric integration API to apply to random finite measures without artificial deterministic
-bounds.
+countable measurable cover (`ProbabilityTheory.Kernel.isSFiniteKernel_of_iUnion_eq_univ`).
+Normalizing by one plus the total mass gives a bounded kernel, from which a pointwise finite kernel
+is recovered by a finite measurable density. `Kernel.normalize` also applies to arbitrary kernels,
+sending infinite-mass slices to zero, so it can be used with families that are only almost
+everywhere finite. A measurable family of measures whose total masses are almost everywhere finite
+agrees almost everywhere with a kernel of finite measures
+(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
+integration API to apply to random finite measures without artificial deterministic bounds.
 -/
 
 public section
