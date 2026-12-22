@@ -85,8 +85,8 @@ end Coordinates
 
 variable {ι R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (b : Basis ι R M) (s : Set ι)
 
-/-- The coordinates at the indices outside `s`, as a linear map on the quotient by the span of the
-`b i` with `i ∈ s`. -/
+/-- The coordinates at the indices outside `s`, as a linear equivalence from the quotient by the
+span of the `b i` with `i ∈ s`. -/
 private noncomputable def quotientSpanImageRepr :
     (M ⧸ span R (b '' s)) ≃ₗ[R] ((sᶜ : Set ι) →₀ R) :=
   (Submodule.quotEquivOfEq _ _ <| by rw [ker_lsubtypeDomain_comp_repr, compl_compl]) ≪≫ₗ

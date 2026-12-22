@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Ideal
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
-public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Monomial ideals of additive monoid algebras
@@ -171,17 +172,13 @@ section CommRing
 
 variable [CommRing R] [AddCommMonoid M] {D : Set M} (hD : ∀ d m, m ∈ D → d + m ∈ D)
 
-omit [AddCommMonoid M] in
-private theorem basis_repr_apply (p : AddMonoidAlgebra R M) (m : M) :
-    (AddMonoidAlgebra.basis M R).repr p m = p.coeff m := rfl
-
 include hD in
 private theorem span_basis_image_eq :
     Submodule.span R (AddMonoidAlgebra.basis M R '' D) =
       (Ideal.span (of' R M '' D)).restrictScalars R :=
   Submodule.ext fun p ↦ by
     simp only [Module.Basis.mem_span_image_iff_repr_eq_zero, Submodule.restrictScalars_mem,
-      mem_ideal_span_of'_image_iff hD, basis_repr_apply]
+      mem_ideal_span_of'_image_iff hD, AddMonoidAlgebra.basis_repr]
 
 variable (R) in
 /-- The quotient of `R[M]` by the ideal spanned by the monomials with exponent in a
@@ -190,21 +187,16 @@ monomials with exponent outside `D`. -/
 noncomputable def quotientSpanOf'ImageBasis :
     Module.Basis ↥Dᶜ R (AddMonoidAlgebra R M ⧸ Ideal.span (of' R M '' D)) :=
   ((AddMonoidAlgebra.basis M R).quotientSpanImage D).map
-    (Submodule.quotEquivOfEq _ _ (span_basis_image_eq hD) ≪≫ₗ
-      Submodule.Quotient.restrictScalarsEquiv R _)
+    (Submodule.quotEquivOfEqRestrictScalars _ _ (span_basis_image_eq hD))
 
 /-- The coordinates of the class of `p` in the monomial basis are the coefficients of `p` off
 `D`. -/
 @[simp]
 theorem quotientSpanOf'ImageBasis_repr_mk (p : AddMonoidAlgebra R M) (m : ↥Dᶜ) :
     (quotientSpanOf'ImageBasis R hD).repr (Ideal.Quotient.mk _ p) m = p.coeff m := by
-  have hp : (Submodule.quotEquivOfEq _ _ (span_basis_image_eq hD) ≪≫ₗ
-      Submodule.Quotient.restrictScalarsEquiv R _).symm (Submodule.Quotient.mk p) =
-        Submodule.Quotient.mk p := by
-    rw [LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-      Submodule.Quotient.restrictScalarsEquiv_mk]
   rw [← Ideal.Quotient.mk_eq_mk, quotientSpanOf'ImageBasis, Module.Basis.map_repr,
-    LinearEquiv.trans_apply, hp, Module.Basis.quotientSpanImage_repr_mk, basis_repr_apply]
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    Module.Basis.quotientSpanImage_repr_mk, AddMonoidAlgebra.basis_repr]
 
 /-- The basis vector indexed by `m ∉ D` is the class of the monomial `single m 1`. -/
 @[simp]
