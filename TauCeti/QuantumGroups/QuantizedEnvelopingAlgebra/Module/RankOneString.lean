@@ -43,6 +43,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_e_smul_f_add_smul`: such a string
+  consists of eigenvectors of `Fᵢ^(a) Eᵢ^(a)`, with eigenvalues products of Gaussian binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
@@ -109,6 +111,52 @@ theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D 
       (∏ j ∈ Finset.range a, quantumInteger (q ^ D.symmetrizer i) (j + 1) *
         quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
   simpa using e_pow_smul_f_pow_add_smul i hm he a 0
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`, the vector `Fᵢ^(b + a) m` is an
+eigenvector of `Fᵢ^(a) Eᵢ^(a)`, with eigenvalue `[c + a choose a]ᵢ [b + a choose a]ᵢ`. There is no
+assumption on `qᵢ`. -/
+theorem quantumDividedPower_f_smul_e_smul_f_add_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {a b c : ℕ} (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (c + a) a *
+        quantumBinomial (q ^ D.symmetrizer i) (b + a) a) •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
+  rcases eq_or_ne (quantumFactorial (q ^ D.symmetrizer i) (b + a)) 0 with h0 | h0
+  · -- Here the divided power `Fᵢ^(b + a)` is zero.
+    simp [quantumDividedPower_def _ _ (b + a), h0]
+  have ha := quantumFactorial_ne_zero_of_le (Nat.le_add_left a b) h0
+  have hb := quantumFactorial_ne_zero_of_le (Nat.le_add_right b a) h0
+  have h₁ : ∏ j ∈ Finset.range a, quantumInteger (q ^ D.symmetrizer i) (b + j + 1) =
+      quantumBinomial (q ^ D.symmetrizer i) (b + a) a *
+        quantumFactorial (q ^ D.symmetrizer i) a := by
+    refine mul_right_cancel₀ hb ?_
+    have h := quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (q ^ D.symmetrizer i)
+      (Nat.le_add_left a b)
+    rw [Nat.add_sub_cancel] at h
+    rw [h, mul_comm]
+    simp only [quantumFactorial_def, Finset.prod_range_add, Nat.cast_add]
+  have h₂ (r : ℕ) : ∏ j ∈ Finset.range r, quantumInteger (q ^ D.symmetrizer i)
+        (D.pairing lam (D.coroot i) - (b + j)) =
+      quantumBinomial (q ^ D.symmetrizer i) (c + a) r *
+        quantumFactorial (q ^ D.symmetrizer i) r := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      have h := quantumBinomial_succ_right_eq (q ^ D.symmetrizer i) (c + a) r
+      rw [Finset.prod_range_succ, ih, quantumFactorial_succ,
+        show D.pairing lam (D.coroot i) - (b + r) = ((c + a : ℕ) : ℤ) - r by
+          rw [hp]; push_cast; ring]
+      linear_combination -quantumFactorial (q ^ D.symmetrizer i) r * h
+  have h := e_pow_smul_f_pow_add_smul i hm he a b
+  rw [Finset.prod_mul_distrib, h₁, h₂] at h
+  simp only [quantumDividedPower_def, smul_assoc]
+  rw [smul_comm (e D q i ^ a), h, smul_comm (f D q i ^ a), smul_comm (f D q i ^ a),
+    smul_comm (f D q i ^ a), ← mul_smul (f D q i ^ a), ← pow_add, add_comm a b]
+  simp only [smul_smul]
+  congr 1
+  field_simp
 
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
