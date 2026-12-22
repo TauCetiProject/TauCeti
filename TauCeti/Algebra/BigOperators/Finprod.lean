@@ -37,10 +37,11 @@ A product over a finset is compared with the `finprod` of a finitely supported f
 factors off the finset are all at least `1`, or all at most `1`. A `finsum` whose terms are fixed by
 multiplication by an element is fixed by it. Over a ring with no zero divisors, a product of two
 `finsum`s is the `finsum` over pairs of the products of their terms. Additive maps applied to
-finitely supported sums and summed over a finset can be applied termwise first. A product over an
-open interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`. Finally,
-left multiplication by a left-regular element commutes with `finsum` even when the support is
-infinite.
+finitely supported sums and summed over a finset can be applied termwise first, and a monoid
+homomorphism commutes with a product over a set with finitely many nontrivial factors. A product
+over an open interval `(p, r)` with finitely many nontrivial factors splits at any `q ∈ (p, r)`.
+Finally, left multiplication by a left-regular element commutes with `finsum` even when the
+support is infinite.
 
 ## Main results
 
@@ -58,6 +59,9 @@ infinite.
 * `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
   along an injection when the family is trivial outside its range.
 * `TauCeti.finprod_fiberwise`: regroup a finitely supported product by the fibers of a map.
+* `TauCeti.map_finprod_mem'` and `TauCeti.map_finsum_mem'`: a (additive) monoid homomorphism
+  commutes with a product (sum) over `s` with finitely many nontrivial factors (terms) in `s`;
+  `TauCeti.map_finprod_mem` and `TauCeti.map_finsum_mem` are the special case of a finite `s`.
 * `TauCeti.finprod_sigma`: a finitely supported product over `Σ i, κ i` is the iterated product
   over `i` and the fiber `κ i`.
 * `TauCeti.finprod_mem_fiberwise`: regroup a product over a preimage `g ⁻¹' t` by the fibers of
@@ -300,6 +304,26 @@ theorem finprod_comm {ι κ : Type*} {f : ι → κ → M} (hf : HasFiniteMulSup
     _ = ∏ᶠ x : κ × ι, f x.2 x.1 :=
       (finprod_comp_equiv (Equiv.prodComm κ ι) (f := fun x : ι × κ ↦ f x.1 x.2)).symm
     _ = ∏ᶠ k, ∏ᶠ i, f i k := finprod_curry _ hf'
+
+/-- A monoid homomorphism commutes with a product over `s` when only finitely many factors
+indexed by `s` are nontrivial. This is the `MonoidHomClass` analogue of
+`MonoidHom.map_finprod_mem'`. -/
+@[to_additive /-- An additive monoid homomorphism commutes with a sum over `s` when only finitely
+many terms indexed by `s` are nonzero. This is the `AddMonoidHomClass` analogue of
+`AddMonoidHom.map_finsum_mem'`. -/]
+theorem map_finprod_mem' {ι N G : Type*} [CommMonoid N] [FunLike G M N] [MonoidHomClass G M N]
+    (g : G) {f : ι → M} {s : Set ι} (h₀ : (s ∩ mulSupport f).Finite) :
+    g (∏ᶠ i ∈ s, f i) = ∏ᶠ i ∈ s, g (f i) :=
+  (g : M →* N).map_finprod_mem' h₀
+
+/-- A monoid homomorphism commutes with a product over a finite set. This is the
+`MonoidHomClass` analogue of `MonoidHom.map_finprod_mem`. -/
+@[to_additive /-- An additive monoid homomorphism commutes with a sum over a finite set. This is
+the `AddMonoidHomClass` analogue of `AddMonoidHom.map_finsum_mem`. -/]
+theorem map_finprod_mem {ι N G : Type*} [CommMonoid N] [FunLike G M N] [MonoidHomClass G M N]
+    (g : G) (f : ι → M) {s : Set ι} (hs : s.Finite) :
+    g (∏ᶠ i ∈ s, f i) = ∏ᶠ i ∈ s, g (f i) :=
+  map_finprod_mem' g (hs.inter_of_left _)
 
 /-- A product over `s` of a family supported in a finset `t` is the product over the elements of
 `t` that lie in `s`. -/
