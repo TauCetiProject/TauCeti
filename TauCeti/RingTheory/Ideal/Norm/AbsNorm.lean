@@ -631,8 +631,7 @@ modulo `p`: the residue ring is `𝔽_p`. -/
 theorem isSquare_quotientMk_intCast_iff_of_absNorm_eq {p : ℕ} [Fact p.Prime]
     (hv : absNorm v = p) (n : ℤ) : IsSquare (Quotient.mk v (n : S)) ↔ IsSquare (n : ZMod p) := by
   obtain ⟨e⟩ := nonempty_ringEquiv_zmod_of_absNorm_eq hv
-  rw [map_intCast (Quotient.mk v) n, ← map_intCast e n]
-  exact ⟨fun h ↦ by simpa using h.map e.symm, fun h ↦ h.map e⟩
+  rw [map_intCast (Quotient.mk v) n, ← map_intCast e n, IsSquare.map_iff]
 
 end Ideal
 

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
 
 /-!
@@ -81,12 +82,6 @@ private theorem map_sup_span_add_ne_top (hKL : finrank K L = 2) {δ : 𝓞 L} {d
       Algebra.trace_algebraMap, hKL]
     simp [two_mul]
   exact h2c (neg_mem_iff.mp (htr ▸ Algebra.intTrace_mem_of_mem_map hmem))
-
-omit [NumberField K] [NumberField L] in
-/-- A maximal ideal of `𝓞 L` containing `v 𝓞 L` lies over the maximal ideal `v`. -/
-private theorem mem_primesOver_of_map_le {v : Ideal (𝓞 K)} [v.IsMaximal] {P : Ideal (𝓞 L)}
-    [hP : P.IsMaximal] (hle : v.map (algebraMap (𝓞 K) (𝓞 L)) ≤ P) : P ∈ v.primesOver (𝓞 L) :=
-  ⟨hP.isPrime, ⟨IsMaximal.eq_of_le ‹_› (comap_ne_top _ hP.ne_top) (map_le_iff_le_comap.mp hle)⟩⟩
 
 /-- **Square residues split completely.** Let `L / K` be a quadratic extension of number fields
 containing an algebraic integer `δ ∉ K` with `δ² = d ∈ 𝓞 K`, and let `v` be a maximal ideal of

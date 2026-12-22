@@ -11,7 +11,6 @@ import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 import TauCeti.NumberTheory.NumberField.Ideal.KummerDedekind
 import TauCeti.NumberTheory.NumberField.Ideal.QuadraticSplitting
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
@@ -22,11 +21,13 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 /-!
 # Very special inert primes of a non-Galois quartic CM field
 
-Let `E = ℚ(a) ⊆ ℂ` with `a = i √(3 + √2)`, a root of `X⁴ + 6 X² + 7`. This file shows that `E` is a
-CM field (`TauCeti.NonGaloisQuarticCMType.isCMField_E`) with maximal real subfield
-`E⁺ = ℚ(θ)`, where `θ = a² + 3 = -√2` squares to `2` and `a² = θ - 3`. Its reflexive closure
+Let `E = ℚ(a) ⊆ ℂ` with `a = i √(3 + √2)`, a root of `X⁴ + 6 X² + 7`. This is a CM field
+(`TauCeti.NonGaloisQuarticCMType.isCMField_E`), and this file shows that its maximal real subfield
+is `E⁺ = ℚ(θ)`, where `θ = a² + 3 = -√2` squares to `2` and `a² = θ - 3`. Its reflexive closure
 `E_rflx` is the degree-eight normal closure of `E`, whose maximal real subfield is
-`E⁺_rflx = ℚ(√2, √7) = E⁺(√7)`, a quadratic extension of `E⁺`. A prime `v` of `E⁺` is therefore
+`E⁺_rflx = ℚ(√2, √7) = E⁺(√7)`, a quadratic extension of `E⁺`
+(`TauCeti.NonGaloisQuarticCMType.finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure`).
+A prime `v` of `E⁺` is therefore
 very special inert (`Ideal.IsVerySpecialInert`) exactly when it is special inert in `E` and splits
 in `E⁺(√7)`, which is decided by the quadratic residue symbol of `7`.
 
@@ -38,16 +39,15 @@ the second is complete splitting in `E⁺(√7)`
 (`Ideal.ncard_primesOver_eq_finrank_iff_isSquare_quotientMk`).
 
 The two primes `(17, θ - 6)` and `(103, θ - 38)` are both special inert in `E`, but only the second
-is very special inert: `7` is not a square modulo `17`, while `7 ≡ 25²` modulo `103`. So very
-special inertness is strictly stronger than special inertness when `E_rflx ≠ E`, in contrast with
-the case `E_rflx = E`
+is very special inert: `7` is not a square modulo `17`, while `7 ≡ 25²` modulo `103`. So for this
+field `E`, where `E_rflx ≠ E`, very special inertness is strictly stronger than special inertness,
+in contrast with the case `E_rflx = E`
 (`Ideal.isVerySpecialInert_iff_isSpecialInert_of_reflexiveClosure_eq_fieldRange`).
 
 ## Main results
 
-* `TauCeti.NonGaloisQuarticCMType.isCMField_E`: `E` is a CM field.
-* `TauCeti.NonGaloisQuarticCMType.finrank_maximalRealSubfield_reflexiveClosure`:
-  `[E⁺_rflx : E⁺] = 2`.
+* `TauCeti.NonGaloisQuarticCMType.θ`: the square root `θ = -√2` of `2` in `𝓞 E⁺`, with
+  `TauCeti.NonGaloisQuarticCMType.gen_sq` giving `a² = θ - 3`.
 * `TauCeti.NonGaloisQuarticCMType.isVerySpecialInert_span_sub_intCast_iff`: the criterion above.
 * `TauCeti.NonGaloisQuarticCMType.isSpecialInert_span_seventeen_sub_six` and
   `TauCeti.NonGaloisQuarticCMType.not_isVerySpecialInert_span_seventeen_sub_six`: `(17, θ - 6)` is
@@ -74,54 +74,12 @@ local notation3 "Eᵣ" => reflexiveClosure E (E.val : E →+* ℂ)
 
 local notation3 "Eᵣ⁺" => maximalRealSubfield (reflexiveClosure E (E.val : E →+* ℂ))
 
-/-! ### `E` is a CM field -/
+/-! ### The square root `θ` of `2` in `E⁺` -/
 
 private theorem algebraMap_gen_sq_add_three : algebraMap E ℂ (gen ^ 2 + 3) = ((-√2 : ℝ) : ℂ) := by
   rw [map_add, map_pow, AdjoinSimple.algebraMap_gen, map_ofNat, a_sq]
   push_cast
   ring
-
-/-- Complex conjugation maps `E = ℚ(a)` onto itself, as it sends `a` to `-a`. -/
-private theorem map_conj_E : E.map (conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) = E := by
-  have h : (conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) a = -a := by simp [conj_a]
-  rw [adjoin_map, Set.image_singleton, h]
-  refine le_antisymm (adjoin_simple_le_iff.mpr ?_) (adjoin_simple_le_iff.mpr ?_)
-  · exact neg_mem (mem_adjoin_simple_self ℚ a)
-  · simpa using neg_mem (mem_adjoin_simple_self ℚ (-a))
-
-/-- Every complex embedding of `E` sends the generator to a purely imaginary number. -/
-private theorem star_apply_gen (φ : E →+* ℂ) : star (φ gen) = -φ gen := by
-  have h := apply_gen_mem φ
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-  rcases h with h | h | h | h <;> simp [h, conj_a, conj_b]
-
-/-- **`E` is a CM field**: complex conjugation restricts to an automorphism of `E`, and it induces
-complex conjugation at each complex embedding of `E`, since every embedding sends the generator to
-one of the purely imaginary numbers `±a`, `±b`. -/
-instance isCMField_E : IsCMField E := by
-  let c := E.restrictConj map_conj_E
-  have hc : c gen = -gen := Subtype.ext (by simp [c, conj_a])
-  refine TauCeti.NumberField.isCMField_of_forall_isConj (σ := c) (fun h ↦ ?_)
-    fun φ ↦ ringHom_ext ?_
-  · have h1 : gen = -gen := by simpa [h] using hc
-    have h2 := congrArg (algebraMap E ℂ) h1
-    rw [map_neg, AdjoinSimple.algebraMap_gen] at h2
-    have h3 : a = 0 := by linear_combination h2 / 2
-    exact a_im_pos.ne' (by simp [h3])
-  · rw [ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, RingHom.coe_coe, hc, map_neg]
-    exact star_apply_gen φ
-
-/-- `[E : E⁺] = 2`. -/
-theorem finrank_maximalRealSubfield_E : finrank E⁺ E = 2 :=
-  Algebra.IsQuadraticExtension.finrank_eq_two _ _
-
-/-- `[E⁺ : ℚ] = 2`. -/
-theorem finrank_rat_maximalRealSubfield_E : finrank ℚ E⁺ = 2 := by
-  have h := finrank_mul_finrank ℚ E⁺ E
-  rw [finrank_E, finrank_maximalRealSubfield_E] at h
-  omega
-
-/-! ### The square root `θ` of `2` in `E⁺` -/
 
 /-- `a² + 3 = -√2` lies in the maximal real subfield of `E`. -/
 private theorem gen_sq_add_three_mem : gen ^ 2 + 3 ∈ E⁺ := by
@@ -189,24 +147,7 @@ private theorem α_sq : α ^ 2 = algebraMap (𝓞 E⁺) (𝓞 E) θ - 3 := by
     IsScalarTower.algebraMap_apply (𝓞 E⁺) E⁺ E]
   exact gen_sq
 
-/-! ### The maximal real subfield `ℚ(√2, √7)` of the reflexive closure -/
-
-/-- The reflexive closure of `E` has degree eight. -/
-theorem finrank_reflexiveClosure_E : finrank ℚ Eᵣ = 8 := by
-  rw [reflexiveClosure_E_eq_normalClosure, finrank_normalClosure_E]
-
-/-- The maximal real subfield `E⁺_rflx = ℚ(√2, √7)` of the reflexive closure has degree four. -/
-theorem finrank_rat_maximalRealSubfield_reflexiveClosure : finrank ℚ Eᵣ⁺ = 4 := by
-  have h := finrank_mul_finrank ℚ Eᵣ⁺ Eᵣ
-  rw [finrank_reflexiveClosure_E, Algebra.IsQuadraticExtension.finrank_eq_two Eᵣ⁺] at h
-  omega
-
-/-- **`[E⁺_rflx : E⁺] = 2`**: the maximal real subfield `ℚ(√2, √7)` of the reflexive closure is
-a quadratic extension of `E⁺ = ℚ(√2)`. -/
-theorem finrank_maximalRealSubfield_reflexiveClosure : finrank E⁺ Eᵣ⁺ = 2 := by
-  have h := finrank_mul_finrank ℚ E⁺ Eᵣ⁺
-  rw [finrank_rat_maximalRealSubfield_reflexiveClosure, finrank_rat_maximalRealSubfield_E] at h
-  omega
+/-! ### `√7` in the maximal real subfield `ℚ(√2, √7)` of the reflexive closure -/
 
 private theorem sqrt_seven_mem_reflexiveClosure : ((√7 : ℝ) : ℂ) ∈ Eᵣ :=
   reflexIntersection_le_reflexiveClosure _ (reflexIntersection_E ▸ mem_adjoin_simple_self ℚ _)
@@ -278,7 +219,7 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
   have h2 : (2 : 𝓞 E⁺) ∉ v := by simpa using hq Nat.prime_two hp2
   have h7 : (7 : 𝓞 E⁺) ∉ v := by simpa using hq (by norm_num) hp7
   rw [ncard_primesOver_eq_finrank_iff_isSquare_quotientMk
-    finrank_maximalRealSubfield_reflexiveClosure sqrtSeven_sq sqrtSeven_notMem_range v h2 h7]
+    finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure sqrtSeven_sq sqrtSeven_notMem_range v h2 h7]
   simpa using isSquare_quotientMk_intCast_iff_of_absNorm_eq hN 7
 
 /-- The prime `(17, θ - 6)` of `E⁺` is special inert in `E`: modulo it `a² ≡ 3`, which is not a
