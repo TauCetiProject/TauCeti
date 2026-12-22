@@ -49,8 +49,24 @@ subgroups `z ↦ u ^ z` of the principal units.
   `r_h → 1`, and every larger level works as well. The level is only an upper bound: nothing is
   claimed about the least level at which a given weight is analytic.
 
-Analyticity of `κ` itself on a polydisc chart of `H_s`, read in a `ℤ_p`-basis of `H_s`, is not
-proved here.
+The same holds for `κ` itself on the multi-parameter charts of the principal units. For a finite
+family `u : Fin d → H_1`, the ordered product `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d`
+(`TauCeti.IsProP.padicPowProd`) maps `ℤ_pᵈ` into `H_1`, and
+`κ(u₁ ^ x₁ ⋯ u_d ^ x_d) = ∏ᵢ κ(uᵢ ^ xᵢ)`. Hence, for commutative `R`, the function
+`x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` is analytic on the polydiscs of level `h`, with an expansion of norm
+one in `LA_h(ℤ_pᵈ, R)`, as soon as every `‖κ(uᵢ) - 1‖ < r_h`. Again this gives two forms.
+
+* For a complete ultrametric normed `ℚ_p`-algebra `R`, there is a depth `s` such that for every
+  finite family in `H_s` the function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` is analytic at every level.
+* If `T(κ) < r_h`, the level `h` serves for every finite family in `H_depth`. If the norm of `R`
+  is power-multiplicative, a single level serves for every finite family in `H_1`: by
+  compactness the values `‖κ(u) - 1‖`, `u ∈ H_1`, attain a maximum, and it is less than one.
+
+When `H_s` is uniform and `u` is a topological generating family of minimal length, the ordered
+product is a homeomorphism `ℤ_pᵈ ≃ H_s` (`TauCeti.IsUniform.padicPowProdHomeomorph`). These
+statements then say that `κ` restricted to `H_s` is analytic in these coordinates: on each
+polydisc `a + pʰ ℤ_pᵈ` it is given by a power series converging on the closed polydisc of radius
+`|pʰ|` around `a`. That `H_s` is uniform for `s` large is not proved here.
 
 ## Main definitions
 
@@ -71,6 +87,15 @@ All declarations are in the namespace `TauCeti.NumberField.PadicIntegralAlgebra`
   character along `H_depth` is analytic at level `h`.
 * `exists_forall_le_exists_eval_eq_orbitChar`: for a power-multiplicative norm, all orbit
   characters along `H_depth` are analytic at a common level.
+* `exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt`: if every `‖κ(uᵢ) - 1‖ < r_h`, the
+  function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic on the polydiscs of level `h`.
+* `exists_forall_exists_eval_eq_apply_padicPowProd`: in the ordered coordinates of finite
+  families in a deep enough `H_s`, the weight is analytic at every level.
+* `exists_eval_eq_apply_padicPowProd_of_principalCharacterRadius_lt`: if `T(κ) < r_h`, the
+  weight is analytic at level `h` in the ordered coordinates of all finite families in `H_depth`.
+* `exists_forall_le_exists_eval_eq_apply_padicPowProd`: for a power-multiplicative norm, the
+  weight is analytic at a common level in the ordered coordinates of all finite families in
+  `H_1`.
 
 ## References
 
@@ -180,5 +205,87 @@ theorem exists_forall_le_exists_eval_eq_orbitChar (hR : IsPowMul (‖·‖ : R �
     (lt_of_lt_of_le hh (strictMono_amiceRadius.monotone hk))⟩
 
 end Analytic
+
+section Chart
+
+variable {R : Type*} [NormedCommRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R]
+  [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R] [IsUltrametricDist R] [CompleteSpace R]
+  [NormOneClass R]
+  (S : Type*) [Semiring S] [Module S R] [ContinuousConstSMul S R] [SMulCommClass ℤ_[p] S R]
+
+/-- **Analyticity of a weight in ordered coordinates on the principal units.** If a finite family
+`u : Fin d → H_1` satisfies `‖κ(uᵢ) - 1‖ < r_h` for every `i`, the function
+`x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic on the polydiscs `a + pʰ ℤ_pᵈ` of level `h`,
+with an expansion of norm one in `LA_h(ℤ_pᵈ, R)`. -/
+theorem exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {d : ℕ} (u : Fin d → principalUnits K p 1) {h : ℕ}
+    (hu : ∀ i, ‖((κ (u i) : Rˣ) : R) - 1‖ < amiceRadius p h) :
+    ∃ f : MvAnalyticStage p (Fin d) h R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
+      fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
+  obtain ⟨f, hf, he⟩ :=
+    (isProP_principalUnits K p one_ne_zero).exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt S
+      (continuous_restrict κ) u hu
+  exact ⟨f, hf, he.trans (funext fun x ↦ by simp)⟩
+
+/-- **Eventual analyticity of a weight in ordered coordinates on the principal units.** For a
+continuous character `κ` of `O_pˣ` with values in a commutative complete ultrametric normed
+`ℚ_p`-algebra `R`, there is a depth `s` such that for every finite family `u : Fin d → H_1` of
+elements of `H_s` the function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic at every level
+`h`, with an expansion of norm one in `LA_h(ℤ_pᵈ, R)`. The depth depends on `κ`. -/
+theorem exists_forall_exists_eval_eq_apply_padicPowProd
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ s, ∀ (d : ℕ) (u : Fin d → principalUnits K p 1),
+      (∀ i, (u i : (PadicIntegralAlgebra K p)ˣ) ∈ principalUnits K p s) →
+        ∀ h, ∃ f : MvAnalyticStage p (Fin d) h R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
+          fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
+  -- Near `1` the values of `κ` are within `r_0 ≤ r_h` of `1`, and the `H_s` are a basis of
+  -- neighbourhoods of `1`.
+  have hV : ∀ᶠ v in 𝓝 (1 : (PadicIntegralAlgebra K p)ˣ),
+      ‖((κ v : Rˣ) : R) - 1‖ < amiceRadius p 0 :=
+    (continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub
+      continuous_const)).continuousAt.eventually_lt continuousAt_const
+      (by simpa using amiceRadius_pos 0)
+  obtain ⟨s, -, hs⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hV
+  exact ⟨s, fun d u hu h ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
+    fun i ↦ (hs (hu i)).trans_le (strictMono_amiceRadius.monotone (Nat.zero_le h))⟩
+
+/-- **A common level in ordered coordinates from the principal character radius.** If the
+principal character radius `T(κ)` of a continuous weight `κ` is less than `r_h`, then for every
+finite family `u : Fin d → H_1` of elements of `H_depth` the function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)`
+on `ℤ_pᵈ` is analytic on the polydiscs of level `h`, with an expansion of norm one. -/
+theorem exists_eval_eq_apply_padicPowProd_of_principalCharacterRadius_lt
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {h : ℕ}
+    (hT : principalCharacterRadius κ < amiceRadius p h) {d : ℕ} (u : Fin d → principalUnits K p 1)
+    (hu : ∀ i, (u i : (PadicIntegralAlgebra K p)ˣ) ∈
+      principalUnits K p (principalCharacterDepth p)) :
+    ∃ f : MvAnalyticStage p (Fin d) h R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
+      fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) :=
+  exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u fun i ↦
+    (norm_sub_one_le_principalCharacterRadius κ (hu i)).trans_lt hT
+
+/-- **A weight on a uniform algebra is analytic at a common level in the ordered coordinates of
+`H_1`.** If the norm of `R` is power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, then for
+every continuous weight `κ` there is a level `h` such that for every `k ≥ h` and every finite
+family `u : Fin d → H_1` the function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic on the
+polydiscs of level `k`, with an expansion of norm one. This needs no deeper principal unit group:
+the values `‖κ(u) - 1‖`, `u ∈ H_1`, attain a maximum, which is less than one. -/
+theorem exists_forall_le_exists_eval_eq_apply_padicPowProd (hR : IsPowMul (‖·‖ : R → ℝ))
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ h, ∀ k, h ≤ k → ∀ (d : ℕ) (u : Fin d → principalUnits K p 1),
+      ∃ f : MvAnalyticStage p (Fin d) k R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
+        fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
+  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
+  have hpR : ‖(p : R)‖ < 1 :=
+    (norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one
+  -- On the compact group `H_1` the values `‖κ(u) - 1‖` attain a maximum, which is less than one.
+  obtain ⟨v, hv, hmax⟩ := (isCompact_principalUnits K p 1).exists_isMaxOn ⟨1, one_mem _⟩
+    (continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub
+      continuous_const)).continuousOn
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
+    (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
+  exact ⟨h, fun k hk d u ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
+    fun i ↦ (hmax (u i).property).trans_lt (hh.trans_le (strictMono_amiceRadius.monotone hk))⟩
+
+end Chart
 
 end TauCeti.NumberField.PadicIntegralAlgebra
