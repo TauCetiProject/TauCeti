@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite
+public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Basic
 
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
