@@ -11,25 +11,27 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 /-!
 # `p`-th power linearity of the algebraic de Rham differential
 
-In characteristic `p` (or exponential characteristic `p`), the exterior derivative
-`TauCeti.KaehlerDeRham.extDeriv R S` on `ExteriorAlgebra S Ω[S⁄R]` kills `p`-th powers
-`algebraMap S _ (s ^ p)` and therefore commutes with scalar multiplication by `p`-th powers:
+For any `[CharP S p]`, the exterior derivative `TauCeti.KaehlerDeRham.extDeriv R S` on
+`ExteriorAlgebra S Ω[S⁄R]` kills `p`-th powers `algebraMap S _ (s ^ p)` and therefore commutes
+with scalar multiplication by `p`-th powers:
 
 `extDeriv R S (s ^ p • ω) = s ^ p • extDeriv R S ω`.
 
-Equivalently, `extDeriv R S` is linear for the Frobenius-twisted `S`-action (`s ↦ s ^ p`),
-which is the affine foundation for the `𝒪_{X^{(p)}}`-linearity of the differential of
+In prime characteristic `p` (`[Fact p.Prime] [CharP S p]`), `frobenius S p` is a ring
+endomorphism of `S`, so `extDeriv R S` is linear after restricting scalars along `frobenius S p`;
+this is the affine foundation for the `𝒪_{X^{(p)}}`-linearity of the differential of
 `F_{X/S,*} Ω^•_{X/S}` ([Kat72, (2.0.2)], [SP, Tag 0FW2]).
 
 ## Main results
 
 * `TauCeti.KaehlerDeRham.extDeriv_algebraMap_pow_char`: `extDeriv R S (algebraMap S _ (s ^ p)) = 0`
-  in characteristic `p` (for `p` prime, or any `p` with `[CharP S p]`).
+  for any `p` with `[CharP S p]`.
 * `TauCeti.KaehlerDeRham.extDeriv_pow_char_smul`:
   `extDeriv R S (s ^ p • ω) = s ^ p • extDeriv R S ω`.
 * `TauCeti.KaehlerDeRham.extDeriv_algebraMap_pow_char_mul`:
   `extDeriv R S (algebraMap S _ (s ^ p) * ω) = algebraMap S _ (s ^ p) * extDeriv R S ω`.
-* `TauCeti.KaehlerDeRham.extDeriv_frobenius_smul`: Frobenius semilinearity in `ExpChar S p`.
+* `TauCeti.KaehlerDeRham.extDeriv_frobenius_smul`: in prime characteristic `p`, `extDeriv R S` is
+  linear after restricting scalars along `frobenius S p`.
 
 ## References
 
@@ -74,8 +76,8 @@ theorem extDeriv_mul_algebraMap_pow_char (p : ℕ) [CharP S p] (ω : ExteriorAlg
       extDeriv R S ω * algebraMap S (ExteriorAlgebra S Ω[S⁄R]) (s ^ p) := by
   rw [extDeriv_mul, extDeriv_algebraMap_pow_char p, mul_zero, add_zero]
 
-/-- In prime characteristic `p`, `extDeriv R S` is `frobenius S p`-semilinear on
-`ExteriorAlgebra S Ω[S⁄R]`. -/
+/-- In prime characteristic `p`, `extDeriv R S` is linear after restricting scalars along
+`frobenius S p` on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem extDeriv_frobenius_smul (p : ℕ) [Fact p.Prime] [CharP S p] (s : S)
     (ω : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (frobenius S p s • ω) = frobenius S p s • extDeriv R S ω :=
