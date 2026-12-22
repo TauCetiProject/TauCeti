@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.CylinderEnd
 public import Mathlib.CategoryTheory.Adhesive.Basic
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 
@@ -141,10 +142,7 @@ noncomputable def objEquiv (n : SimplexCategoryᵒᵖ) :
     rcases x with x | y
     · dsimp only [e, Sum.elim_inl, d]
       rw [← ConcreteCategory.comp_apply, sq.inl_desc]
-      -- Evaluate the cocone map on the unglued summand.
-      change (if h : x.val ∈ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n) then
-        Sum.inr (f.app n x.val.1) else Sum.inl ⟨x.val, h⟩) = Sum.inl x
-      rw [dite_eq_right x.property]
+      simp only [l, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, dite_eq_right x.property]
     · exact ConcreteCategory.congr_hom (sq.inr_desc l r w) y
   refine Equiv.ofBijective e ⟨he.injective, fun z ↦ ?_⟩
   obtain ⟨y, rfl⟩ | ⟨x, rfl, hx⟩ := Types.eq_or_eq_of_isPushout' sq.flip z
@@ -163,49 +161,25 @@ lemma objEquiv_inr (n : SimplexCategoryᵒᵖ) (y : Y.obj n) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inr y)) = (target f).app n y := by
   rfl
 
-private lemma notMem_range_ι₁_ι₀ {n : SimplexCategoryᵒᵖ} (x : X.obj n) :
-    (ι₀ : X ⟶ X ⊗ Δ[1]).app n x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n) := by
-  intro h
-  have h' : (ι₀ : X ⟶ X ⊗ Δ[1]).app n x ∈
-      ((Subcomplex.range (ι₀ : X ⟶ X ⊗ Δ[1])) ⊓ Subcomplex.range ι₁).obj n :=
-    ⟨⟨x, rfl⟩, h⟩
-  rw [range_ι₀_inf_range_ι₁] at h'
-  exact h'
-
 instance : Mono (source f) := by
   rw [NatTrans.mono_iff_mono_app]
   intro n
   rw [mono_iff_injective]
   intro x y h
-  have h' : objEquiv f n (Sum.inl ⟨ι₀.app n x, notMem_range_ι₁_ι₀ x⟩) =
-      objEquiv f n (Sum.inl ⟨ι₀.app n y, notMem_range_ι₁_ι₀ y⟩) := by
+  have h' : objEquiv f n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) =
+      objEquiv f n (Sum.inl ⟨ι₀.app n y, ι₀_app_notMem_range_ι₁_app y⟩) := by
     rw [objEquiv_inl, objEquiv_inl]
     exact h
   exact congrArg (fun z : {z : (X ⊗ Δ[1]).obj n //
     z ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ↦ z.val.1)
     (Sum.inl.inj ((objEquiv f n).injective h'))
 
-/-- A simplex is at the final end of a cylinder exactly when its image under the cylinder
-map induced by `a` is at the final end. -/
-lemma whiskerRight_mem_range_ι₁_iff (a : X ⟶ X') {n : SimplexCategoryᵒᵖ}
-    (x : (X ⊗ Δ[1]).obj n) :
-    (a ▷ Δ[1]).app n x ∈ Set.range ((ι₁ : X' ⟶ X' ⊗ Δ[1]).app n) ↔
-      x ∈ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n) := by
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨x.1, Prod.ext (by simp) ?_⟩
-    obtain ⟨⟨m⟩⟩ := n
-    ext k
-    simpa using congrArg (fun z : (X' ⊗ Δ[1]) _⦋m⦌ ↦ (z.2 k : ℕ)) hy
-  · rintro ⟨y, rfl⟩
-    exact ⟨a.app n y, (congr($(ι₁_comp a).app n y)).symm⟩
-
 lemma map_app_objEquiv_inl {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (w : f ≫ b = a ≫ g) (n : SimplexCategoryᵒᵖ)
     (x : {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)}) :
     (dsimp% only [Monoidal.tensorObj_obj] (map f a b w).app n (objEquiv f n (Sum.inl x))) =
       objEquiv g n (Sum.inl ⟨(a ▷ Δ[1]).app n x.val,
-        fun h ↦ x.property ((whiskerRight_mem_range_ι₁_iff a x.val).1 h)⟩) := by
+        fun h ↦ x.property ((whiskerRight_app_mem_range_ι₁_iff a x.val).1 h)⟩) := by
   simp only [Monoidal.tensorObj_obj, objEquiv_inl, ← ConcreteCategory.comp_apply,
     ← NatTrans.comp_app, inl_map]
 
@@ -245,9 +219,9 @@ lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (mono_iff_injective ((source f).app n)).1 inferInstance h.1, ?_⟩
   intro z x h
   obtain ⟨z, rfl⟩ := (objEquiv f n).surjective z
-  have hx : (source g).app n x = objEquiv g n (Sum.inl ⟨ι₀.app n x, notMem_range_ι₁_ι₀ x⟩) := by
-    rw [objEquiv_inl]
-    rfl
+  have hx : (source g).app n x =
+      objEquiv g n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) := by
+    rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply]
   rw [hx] at h
   rcases z with z | y
   · rw [map_app_objEquiv_inl, EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, Subtype.mk.injEq] at h
@@ -256,7 +230,7 @@ lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     refine ⟨z.val.1, ?_, by simpa using h₁⟩
     have he : (ι₀ : X ⟶ X ⊗ Δ[1]).app n z.val.1 = z.val :=
       Prod.ext (by simp) h₂.symm
-    rw [objEquiv_inl, source, NatTrans.comp_app, ConcreteCategory.comp_apply, he]
+    rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply, he]
   · rw [map_app_objEquiv_inr, EmbeddingLike.apply_eq_iff_eq] at h
     cases h
 

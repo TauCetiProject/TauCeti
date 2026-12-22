@@ -7,9 +7,16 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
 public import TauCeti.CategoryTheory.Monoidal.Mono
+import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
 /-!
-# Relative functors with a fixed restriction
+# Mapping spaces and relative functors with a fixed restriction
+
+For maps `i : A ⟶ X` and `a : A ⟶ K`, `SSet.fixedRestriction i a` is the fibre at `a` of the
+restriction map `Fun(X, K) ⟶ Fun(A, K)`. It is contravariantly functorial for commutative squares
+(`SSet.fixedRestriction.precomp`), and a pushout square induces an isomorphism
+(`SSet.fixedRestriction.isIso_precomp_of_isPushout`). The remainder of this file treats the
+analogous construction over a base.
 
 For maps `p : X ⟶ B`, `q : Y ⟶ B`, a map `i : A ⟶ X`, and a map
 `a : A ⟶ Y` over `B`, `SSet.ihomOver.fixedRestriction i a` is the fibre of relative
@@ -42,6 +49,84 @@ universe u
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonoidalClosed
   Opposite Simplicial
+
+namespace SSet
+
+variable {A A' X X' K : SSet.{u}}
+
+/-- The mapping space of maps from `X` into `K` whose restriction along `i` is `a`.
+A parameterized family has constant restriction along `i`. The analogue for maps over a base is
+`SSet.ihomOver.fixedRestriction`. -/
+abbrev fixedRestriction (i : A ⟶ X) (a : A ⟶ K) : ((ihom X).obj K).Subcomplex :=
+  fiber ((pre i).app K) ((ihomObj₀Equiv A K).symm a)
+
+/-- A family of maps has the prescribed restriction exactly when its uncurried map is
+constant along the boundary in the parameter direction. -/
+lemma range_le_fixedRestriction_iff (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}}
+    (v : P ⟶ (ihom X).obj K) :
+    Subcomplex.range v ≤ fixedRestriction i a ↔ i ▷ P ≫ uncurry v = fst A P ≫ a := by
+  rw [range_le_fiber_iff, const_ihomObj₀Equiv_symm, eq_curry_iff, uncurry_pre_app]
+
+/-- A simplex of the mapping space has the prescribed restriction exactly when its corresponding
+family on `X ⊗ Δ[n]` restricts to the constant family at `a` on `A ⊗ Δ[n]`. -/
+lemma mem_fixedRestriction_obj_iff (i : A ⟶ X) (a : A ⟶ K) {n : ℕ}
+    (σ : ((ihom X).obj K) _⦋n⦌) :
+    σ ∈ (fixedRestriction i a).obj (op ⦋n⦌) ↔
+      i ▷ Δ[n] ≫ ihomObjEquiv X K σ = fst A Δ[n] ≫ a := by
+  rw [ihomObjEquiv_apply, ← range_le_fixedRestriction_iff, Subcomplex.range_eq_ofSimplex,
+    Equiv.apply_symm_apply, Subcomplex.ofSimplex_le_iff]
+
+namespace fixedRestriction
+
+variable {i : A ⟶ X} {j : A' ⟶ X'} {a : A ⟶ K} {b : A' ⟶ K}
+
+/-- Precomposition of families with fixed restriction along a commutative square. -/
+noncomputable def precomp (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a) :
+    (fixedRestriction j b : SSet) ⟶ fixedRestriction i a :=
+  fiber.lift ((fixedRestriction j b).ι ≫ (pre f).app K) _ _ (by
+    have hw : (pre f).app K ≫ (pre i).app K = (pre j).app K ≫ (pre g).app K := by
+      simp only [← NatTrans.comp_app, ← pre_map, w]
+    simp [hw, h])
+
+@[reassoc (attr := simp)]
+lemma precomp_ι (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a) :
+    precomp f g w h ≫ (fixedRestriction i a).ι =
+      (fixedRestriction j b).ι ≫ (pre f).app K :=
+  fiber.lift_ι _ _ _ _
+
+@[simp]
+lemma precomp_id (i : A ⟶ X) (a : A ⟶ K) :
+    precomp (𝟙 X) (𝟙 A) (i := i) (j := i) (by simp) (Category.id_comp a) = 𝟙 _ := by
+  rw [← cancel_mono (fixedRestriction i a).ι]
+  simp
+
+/-- Precomposition of families along a composite of commutative squares. -/
+lemma precomp_comp {A'' X'' : SSet.{u}} {k : A'' ⟶ X''} {c : A'' ⟶ K}
+    (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a)
+    (f' : X' ⟶ X'') (g' : A' ⟶ A'') (w' : j ≫ f' = g' ≫ k) (h' : g' ≫ c = b) :
+    precomp f' g' w' h' ≫ precomp f g w h =
+      precomp (f ≫ f') (g ≫ g')
+        (by simp only [Category.assoc, reassoc_of% w, w']) (by simp [h', h]) := by
+  rw [← cancel_mono (fixedRestriction i a).ι]
+  simp [pre_map]
+
+/-- The restriction of a fixed-boundary mapping space along a pushout square is an
+isomorphism. -/
+lemma isIso_precomp_of_isPushout (f : X ⟶ X') (g : A ⟶ A') (sq : IsPushout i g f j)
+    (h : g ≫ b = a) : IsIso (precomp f g sq.w h) := by
+  have pb : IsPullback ((pre f).app K) ((pre j).app K) ((pre i).app K) ((pre g).app K) :=
+    sq.flip.op.map (internalHom.flip.obj K)
+  let e := fiber.isoOfIsPullbackOfEq pb (pre_app_app_ihomObj₀Equiv_symm g b |>.trans
+    (congrArg (ihomObj₀Equiv A K).symm h))
+  have he : e.hom = precomp f g sq.w h := by
+    rw [← cancel_mono (fixedRestriction i a).ι]
+    simp [e]
+  rw [← he]
+  infer_instance
+
+end fixedRestriction
+
+end SSet
 
 namespace SSet.ihomOver
 
