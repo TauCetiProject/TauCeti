@@ -45,9 +45,9 @@ finite-dimensional vector spaces.
 * `TauCeti.HighestWeightSystem.standard_hom_costandard_eq_zero`: `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
-  `λ < μ`.
+  `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_simple_costandard_ne_zero`: `Ext¹(L(λ), ∇(μ)) ≠ 0` implies
-  `μ < λ`.
+  `μ < λ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
 * `TauCeti.HighestWeightSystem.isNoetherian_standard_hom`,
   `TauCeti.HighestWeightSystem.isNoetherian_hom_costandard`,
   `TauCeti.HighestWeightSystem.isNoetherian_ext_standard` and
