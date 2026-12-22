@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.TranscendentalSeparable
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.FieldTheory.SeparablyGenerated
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange
@@ -39,6 +40,14 @@ identifies geometric reducedness of an arbitrary field extension `K / k` with
 * Geometric reducedness is transitive in towers of field extensions `k → E → F`
   (`Algebra.IsGeometricallyReduced.trans`).
 
+In characteristic `p` there is a criterion without any finiteness condition on `k` over `k ^ p`. Let
+`K / k` be a field extension and `φ` an additive map of `K` with `φ (a ^ p * x) = a * φ x` and
+`φ 1 ≠ 0`, for instance a Frobenius splitting of `K`. If `φ` maps `k` into itself, then `K` is
+geometrically reduced over `k`. By Mathlib's criterion quoted above it is enough that the `p`-th
+powers of `k`-linearly independent elements `sᵢ` of `K` are linearly independent. If
+`∑ cᵢ sᵢ ^ p = 0` with `cᵢ ∈ k`, then `∑ φ (y cᵢ) sᵢ = 0` for all `y ∈ k`, so `φ (y cᵢ) = 0` for
+all `y ∈ k`, and `y = cᵢ⁻¹` shows that `cᵢ = 0`.
+
 Reducedness after extending scalars to *any* algebraically closed field `L` suffices
 (`Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct`, in
 `TauCeti.RingTheory.TensorProduct.Reduced`). In particular, a finitely generated field extension
@@ -61,6 +70,8 @@ Reducedness after extending scalars to *any* algebraically closed field `L` suff
   `K / k`, `Algebra.IsGeometricallyReduced k K ↔ Algebra.IsTranscendentalSeparable k K`.
 * `TauCeti.isTranscendentalSeparable_of_isSeparablyGenerated`: a separably generated field
   extension is transcendentally separable.
+* `TauCeti.isGeometricallyReduced_of_map_pow_mul`: the criterion in characteristic `p` by an
+  additive map `φ` with `φ (a ^ p * x) = a * φ x`.
 * `Algebra.IsGeometricallyReduced.trans`: transitivity of geometric reducedness for field towers
   `k → E → F`.
 
@@ -243,6 +254,49 @@ theorem isReduced_tensorProduct_of_isGeometricallyReduced [Algebra.IsGeometrical
   isReduced_tensorProduct_of_isTranscendentalSeparable A
 
 end SeparablyGenerated
+
+section PInvLinear
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- **A criterion for geometric reducedness.** Let `L / K` be an extension of fields of
+characteristic `p`, and `φ` an additive map of `L` with `φ (a ^ p * x) = a * φ x` and `φ 1 ≠ 0`. If
+`φ` maps `K` into itself, then `L` is geometrically reduced over `K`. -/
+theorem isGeometricallyReduced_of_map_pow_mul (p : ℕ) [Fact p.Prime] [CharP K p] (φ : L →+ L)
+    (hφ : ∀ a x, φ (a ^ p * x) = a * φ x) (hφ1 : φ 1 ≠ 0)
+    (hK : ∀ c : K, φ (algebraMap K L c) ∈ (algebraMap K L).range) :
+    Algebra.IsGeometricallyReduced K L := by
+  have hp : p.Prime := Fact.out
+  have : ExpChar K p := .prime hp
+  choose ψ hψ using hK
+  rw [isGeometricallyReduced_iff_isTranscendentalSeparable]
+  refine ⟨fun E _ ↦ ?_⟩
+  obtain ⟨s, hs, hsep⟩ :=
+    exists_isTranscendenceBasis_and_isSeparable_of_linearIndepOn_pow_of_essFiniteType
+      (k := K) (K := E) p hp fun s hs ↦ by
+    rw [linearIndepOn_finset_iff] at hs ⊢
+    intro c hc
+    have hE (a : K) (x : E) : E.val (a • x) = algebraMap K L a * E.val x := by
+      rw [map_smul, Algebra.smul_def]
+    -- Applying `φ (y * ·)` to the relation gives a relation between the elements of `s`.
+    have h (y : K) : ∀ i ∈ s, ψ (y * c i) = 0 := by
+      refine hs (fun i ↦ ψ (y * c i)) ((map_eq_zero E.val).mp ?_)
+      have hc' := congrArg (fun x : E ↦ φ (algebraMap K L y * E.val x)) hc
+      simp only [map_zero, mul_zero, map_sum, Finset.mul_sum] at hc' ⊢
+      rw [← hc']
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      have : algebraMap K L y * E.val (c i • i ^ p) = E.val i ^ p * algebraMap K L (y * c i) := by
+        rw [hE, map_pow, map_mul]
+        ring
+      rw [this, hφ, ← hψ, hE, mul_comm, id]
+    intro i hi
+    by_contra hci
+    have h1 := hψ ((c i)⁻¹ * c i)
+    rw [h _ i hi, inv_mul_cancel₀ hci, map_zero, map_one] at h1
+    exact hφ1 h1.symm
+  exact ⟨s, hs, hsep⟩
+
+end PInvLinear
 
 end TauCeti
 

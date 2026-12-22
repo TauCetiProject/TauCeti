@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Analysis.Analytic.Order
 import Mathlib.MeasureTheory.Topology
 
 /-!
@@ -37,11 +38,10 @@ theorem ae_ne_zero_of_analytic_lines {μ : Measure E} [μ.IsAddHaarMeasure]
     (ha : ∀ u, AnalyticOnNhd ℝ (fun t : ℝ ↦ f (t • u)) univ) :
     ∀ᵐ u ∂μ, f u ≠ 0 := by
   have he (u) : ∀ᵐ t : ℝ ∂volume, f (t • u) ≠ 0 := by
-    rcases (ha u).eqOn_zero_or_eventually_ne_zero_of_preconnected isPreconnected_univ
-      with h | h
-    · exact (hf (by simpa using h (mem_univ (0 : ℝ)))).elim
-    simpa using h.filter_mono
-      (ae_restrict_le_codiscreteWithin (μ := volume) MeasurableSet.univ)
+    have h := ae_restrict_le_codiscreteWithin (μ := volume) MeasurableSet.univ
+      ((ha u).preimage_zero_mem_codiscrete (x := 0) (by simpa using hf))
+    rw [Measure.restrict_univ] at h
+    exact h
   have hm : MeasurableSet {p : E × ℝ | f (p.2 • p.1) ≠ 0} :=
     hc.compl.preimage (measurable_snd.smul measurable_fst)
   have hs : ∀ᵐ t : ℝ ∂volume, ∀ᵐ u ∂μ, f (t • u) ≠ 0 :=
