@@ -20,19 +20,22 @@ import TauCeti.RingTheory.LocalRing.Basic
 # Quadratic forms over local rings
 
 Over a local ring `A`, a nondegenerate quadratic form `q` on a free module of rank `2 * n` is an
-orthogonal sum of `n` binary forms `[a, c] = a x² + x y + c y²` whose discriminants `1 - 4 a c` are
-units. Nothing is assumed about `2`.
+orthogonal sum of `n` binary forms `[a, c] = a x² + x y + c y²` whose classical binary discriminants
+`1 - 4 a c` are units. Nothing is assumed about `2`. The classical discriminant `1 - 4 a c` is the
+negative of the Gram determinant `4 a c - 1` of the polar form, which is the discriminant
+`QuadraticForm.polarDiscr` used below; so one is a unit exactly when the other is.
 
 Nondegeneracy (`QuadraticForm.IsDiscrNondegenerate`) makes the polar form a perfect pairing, so it
 splits off a plane on which it is perfect
 (`LinearMap.BilinForm.IsSymm.exists_binary_isPerfPair_isCompl_orthogonal`). Let `e₀, e₁` be a basis
 of that plane and `β = polar q e₀ e₁`. If `β` is not a unit then `2 q(e₀)` is one, because
-`(2 q(e₀)) (2 q(e₁)) = (4 q(e₀) q(e₁) - β²) + β²` and the discriminant `4 q(e₀) q(e₁) - β²` of the
-plane is a unit; so `u = β + 2 t q(e₀)` is a unit for `t = 0` or `t = 1`. The vectors `e = e₀` and
-`f = u⁻¹ (e₁ + t e₀)` have `polar q e f = 1`, and `1 - 4 q(e) q(f) = -u⁻² (4 q(e₀) q(e₁) - β²)` is a
-unit. The span of `e, f` is complementary to its orthogonal, on which `q` is again nondegenerate
-(`LinearMap.BilinForm.IsSymm.exists_basis_orthogonal`), and `q` restricted to the span is
-`[q e, q f]` (`QuadraticMap.equivalent_restrict_span_binaryQuadraticForm_of_mem_nonZeroDivisors`).
+`(2 q(e₀)) (2 q(e₁)) = (4 q(e₀) q(e₁) - β²) + β²` and the Gram determinant `4 q(e₀) q(e₁) - β²` of
+the plane is a unit; so `u = β + 2 t q(e₀)` is a unit for `t = 0` or `t = 1`. The vectors `e = e₀`
+and `f = u⁻¹ (e₁ + t e₀)` have `polar q e f = 1`, and `1 - 4 q(e) q(f) = -u⁻² (4 q(e₀) q(e₁) - β²)`
+is a unit. The span of `e, f` is complementary to its orthogonal, on which `q` is again
+nondegenerate (`LinearMap.BilinForm.IsSymm.exists_basis_orthogonal`), and `q` restricted to the span
+is `[q e, q f]`
+(`QuadraticMap.equivalent_restrict_span_binaryQuadraticForm_of_mem_nonZeroDivisors`).
 Induction on `n` concludes.
 
 This is the local step towards the étale-local normal form `∑ xᵢ xᵢ₊ₙ` of a nondegenerate quadratic
@@ -65,10 +68,11 @@ private theorem exists_polar_eq_one_of_basis {W : Type*} [AddCommGroup W] [Modul
     ∃ e f : W, polar q e f = 1 ∧ IsUnit (1 - 4 * q e * q f) := by
   set β := polar q (c 0) (c 1)
   have hD : polarDiscr q c = 4 * q (c 0) * q (c 1) - β ^ 2 := by
-    rw [polarDiscr_def, Matrix.det_fin_two]
-    simp only [LinearMap.BilinForm.toMatrix_apply, polarBilin_apply_apply, polar_self, β,
-      polar_comm q (c 1) (c 0)]
-    ring
+    have hc : ![c 0, c 1] = c := FinVec.etaExpand_eq c
+    rw [← det_polarBilin_pair q (c 0) (c 1), hc, polarDiscr_def]
+    congr 1
+    ext i j
+    rw [LinearMap.BilinForm.toMatrix_apply, Matrix.of_apply]
   -- Choose `t ∈ {0, 1}` with `β + 2 t q(c 0)` a unit.
   obtain ⟨t, U, htU⟩ : ∃ (t : A) (U : Aˣ), (U : A) = β + 2 * t * q (c 0) := by
     by_cases hβ : IsUnit β
@@ -181,10 +185,11 @@ private theorem exists_equivalent_pi_binaryQuadraticForm_of_basis {W : Type*} [A
     | zero => simpa [a, c] using hu
     | succ i => simpa [a, c] using hu' i
 
-/-- **Quadratic forms over a local ring are orthogonal sums of binary forms.** Over a local ring
-`A`, a nondegenerate quadratic form on a module of rank `2 * n` is isometric to an
-orthogonal sum of `n` binary forms `[a i, c i] = a i x² + x y + c i y²`, each with unit
-discriminant `1 - 4 a i c i`. No condition on `2` is needed. -/
+/-- **Nondegenerate quadratic forms of even rank over a local ring are orthogonal sums of binary
+forms.** Over a local ring `A`, a nondegenerate quadratic form on a module of rank `2 * n` is
+isometric to an orthogonal sum of `n` binary forms `[a i, c i] = a i x² + x y + c i y²`, each with
+unit classical binary discriminant `1 - 4 a i c i`, the negative of its `polarDiscr`. No condition
+on `2` is needed. -/
 theorem exists_equivalent_pi_binaryQuadraticForm_of_isLocalRing {W : Type*} [AddCommGroup W]
     [Module A W] {q : QuadraticForm A W}
     (hq : q.IsDiscrNondegenerate) {n : ℕ} (hn : finrank A W = 2 * n) :
