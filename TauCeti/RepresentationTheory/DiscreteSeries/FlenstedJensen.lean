@@ -30,10 +30,11 @@ part of `g` for the signs `ε` (`Matrix.compactPart`), which is invertible for `
 (`TauCeti.DiscreteSeries.flenstedJensenIntegral`) and `c_λ` as a function of a complex matrix
 (`TauCeti.DiscreteSeries.flenstedJensen`). For `n` indices `Fin n` it defines the formal degree
 `deg_λ = (∫_G |c_λ|² dμ^{cd})⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
-`e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.kernel`), where `μ^{cd} = μ^c / vol U(n)` is the
-compact-dual measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Cayley measure `μ^c`
-of `G` divided by the volume of `U(n)`; when the measurable structure of `G` is the Borel one,
-`μ^{cd}` is the Haar measure of `G` normalised compatibly with the compact dual `U(n)`
+`e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.flenstedJensenKernel`), where
+`μ^{cd} = μ^c / vol U(n)` is the compact-dual measure of `G`
+(`Matrix.unitaryGroupOf.compactDualMeasure`), the Cayley measure `μ^c` of `G` divided by the volume
+of `U(n)`; when the measurable structure of `G` is the Borel one, `μ^{cd}` is the Haar measure of
+`G` normalised compatibly with the compact dual `U(n)`
 (`TauCeti.DiscreteSeries.isHaarMeasure_compactDualMeasure_signMatrix`). The normalisation of `c_λ`
 is `c_λ(1) = 1` (`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is continuous on `K` and `1` at
 `1`, so `‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is
@@ -50,7 +51,7 @@ not square integrable the integral defining `deg_λ` is `0`, and so is `deg_λ`,
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral ε l a z`: `Ξ_l(a, z)`.
 * `TauCeti.DiscreteSeries.flenstedJensen ε l g`: Flensted-Jensen's function `c_λ(g)`.
 * `TauCeti.DiscreteSeries.formalDegree ε l`: `deg_λ` for the compact-dual measure on `G`.
-* `TauCeti.DiscreteSeries.kernel ε l g`: `e_λ(g) = deg_λ · conj c_λ(g)`.
+* `TauCeti.DiscreteSeries.flenstedJensenKernel ε l g`: `e_λ(g) = deg_λ · conj c_λ(g)`.
 
 ## Main results
 
@@ -169,14 +170,14 @@ function `‖c_λ‖²`, and it is `0` when `c_λ` is not square integrable. -/
 theorem formalDegree_nonneg (l : Fin n → ℤ) : 0 ≤ formalDegree ε l :=
   inv_nonneg.2 (integral_nonneg fun _ ↦ by positivity)
 
-/-- **The kernel** `e_λ = deg_λ · conj c_λ` of the doubled parameter `l = 2λ`, with the formal
-degree taken for the compact-dual measure on `U(ε)`: the kernel attached to the discrete series
-of parameter `λ` through its lowest `K`-type coefficient `c_λ`. -/
-noncomputable def kernel (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
+/-- **The Flensted-Jensen kernel** `e_λ = deg_λ · conj c_λ` of the doubled parameter `l = 2λ`,
+with the formal degree taken for the compact-dual measure on `U(ε)`: the kernel attached to the
+discrete series of parameter `λ` through its lowest `K`-type coefficient `c_λ`. -/
+noncomputable def flenstedJensenKernel (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
   formalDegree ε l * conj (flenstedJensen ε l g)
 
-theorem kernel_apply (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) :
-    kernel ε l g = formalDegree ε l * conj (flenstedJensen ε l g) :=
+theorem flenstedJensenKernel_apply (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) :
+    flenstedJensenKernel ε l g = formalDegree ε l * conj (flenstedJensen ε l g) :=
   (rfl)
 
 end FormalDegree

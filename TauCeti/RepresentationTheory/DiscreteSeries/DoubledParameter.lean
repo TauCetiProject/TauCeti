@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.Data.Nat.Factorial.SuperFactorial
 public import Mathlib.Data.Rat.Defs
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Algebra.BigOperators.Field
@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Factorial.SuperFactorial
 
 /-!
 # Doubled Harish-Chandra parameters of `U(p, q)`: Casimir value, Weyl dimension, large gaps
@@ -30,9 +31,10 @@ attaches two further invariants to `l`:
   (`TauCeti.DiscreteSeries.casimirValue`), a rational number for every `l`, and the integer
   `∑_a (λ + ρ)_a (λ - ρ)_a` when the entries of `l` are distinct and of the parity of `n - 1`
   (`TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`);
-* the **Weyl dimension** `dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / ∏_{i < n} i!`
-  (`TauCeti.DiscreteSeries.weylDimensionOfParam`), the product over the positive roots of `l`:
-  for distinct entries, Weyl's dimension polynomial evaluated at `λ`; positive for every `l`.
+* the **Weyl dimension** `dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / sf (n - 1)`
+  (`TauCeti.DiscreteSeries.weylDimensionOfParam`), the product over the positive roots of `l`
+  divided by the superfactorial `sf (n - 1) = ∏_{i < n} i!`: for distinct entries, Weyl's dimension
+  polynomial evaluated at `λ`; positive for every `l`.
 
 A parameter has **large gap `A`** if it has gap `500 n³ + A`
 (`TauCeti.DiscreteSeries.HasLargeGap`); every sign vector carries parameters of every large gap
@@ -102,12 +104,13 @@ theorem casimirValue_eq_sum_paramAddRho_mul (hl : l.Injective)
 /-! ### The Weyl dimension -/
 
 /-- **The Weyl dimension** of the parameter `λ = l / 2`,
-`dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / ∏_{i < n} i!`, the product taken over the positive roots
-`e_a - e_b` of `l`, that is over the pairs with `l b < l a`.
+`dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / sf (n - 1)` (where `sf (n - 1) = ∏_{i < n} i!`, written
+with `Nat.superFactorial`), the product taken over the positive roots `e_a - e_b` of `l`, that is
+over the pairs with `l b < l a`.
 
 When the entries of `l` are distinct, every pair of indices gives exactly one positive root, and
 after relabelling the indices so that `l` is decreasing this is Weyl's dimension polynomial
-`∏_{a < b} (λ_a - λ_b) / ∏_{i < n} i!` of `U(n)` evaluated at `λ`. When moreover `λ - ρ` is
+`∏_{a < b} (λ_a - λ_b) / sf (n - 1)` of `U(n)` evaluated at `λ`. When moreover `λ - ρ` is
 integral, that is when the entries of `l` are distinct and of the parity of `n - 1`, `λ - ρ` is a
 dominant weight of `U(n)` and this value is its Weyl dimension (`TauCeti.weylDimension`, after the
 same relabelling), the dimension of the irreducible representation of highest weight `λ - ρ`. At a
@@ -115,12 +118,11 @@ tie `l a = l b` the pair gives no positive root and contributes no factor, where
 polynomial vanishes there; this extension is positive for every `l`
 (`TauCeti.DiscreteSeries.weylDimensionOfParam_pos`). -/
 def weylDimensionOfParam (l : ι → ℤ) : ℚ :=
-  (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) / ∏ i ∈ range (card ι), (i.factorial : ℚ)
+  (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) / ((card ι - 1).superFactorial : ℚ)
 
 theorem weylDimensionOfParam_def (l : ι → ℤ) :
     weylDimensionOfParam l =
-      (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) /
-        ∏ i ∈ range (card ι), (i.factorial : ℚ) :=
+      (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) / ((card ι - 1).superFactorial : ℚ) :=
   (rfl)
 
 /-- The product over the positive roots is positive for every `l`: each factor `λ_a - λ_b` with
@@ -129,7 +131,7 @@ polynomial at a regular parameter. -/
 theorem weylDimensionOfParam_pos (l : ι → ℤ) : 0 < weylDimensionOfParam l := by
   rw [weylDimensionOfParam_def]
   refine div_pos (prod_pos fun a _ ↦ prod_pos fun b hb ↦ ?_)
-    (prod_pos fun i _ ↦ by exact_mod_cast i.factorial_pos)
+    (by exact_mod_cast Nat.superFactorial_pos (card ι - 1))
   simp only [mem_filter, mem_univ, true_and] at hb
   have : (l b : ℚ) < l a := by exact_mod_cast hb
   linarith

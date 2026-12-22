@@ -199,9 +199,8 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
 /-- A matrix is its own compact part exactly when its entries between indices of different signs
 vanish. -/
 theorem compactPart_eq_self_iff [Zero R] {ε : n → α} {A : Matrix n n R} :
-    compactPart ε A = A ↔ ∀ i j, ε i ≠ ε j → A i j = 0 := by
-  refine ⟨fun h i j hij ↦ by rw [← h]; simp [hij], fun h ↦ ?_⟩
-  ext i j; by_cases hij : ε i = ε j <;> simp [hij, h i j]
+    compactPart ε A = A ↔ ∀ i j, ε i ≠ ε j → A i j = 0 :=
+  ⟨fun h i j hij ↦ by rw [← h]; simp [hij], blockDiagonalPart_eq_self⟩
 
 /-- Relabelling the signs by an injective map does not change the compact part. -/
 theorem compactPart_comp {β : Type*} [DecidableEq β] [Zero R] {f : α → β}

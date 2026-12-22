@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
@@ -22,10 +23,10 @@ The determinant computation uses Jacobi's complementary-minor identity and the s
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
 cocycle. In particular the positive block of `u` has nonzero determinant
 (`TauCeti.Fock.det_posBlock_ne_zero`), and so has the block diagonal part
-`Matrix.compactPart ε u` of `u`, whose determinant is the product of those of the two signed blocks
-(`TauCeti.Fock.det_compactPart_ne_zero`). We also describe the blocks, addition, real scaling,
-conjugate transposition, and inversion of `C(u)`. Finally, `C(u)` is positive definite when `u`
-is (`TauCeti.Fock.posDef_complexLinearPart`).
+`Matrix.compactPart ε u` of `u` (`TauCeti.Fock.det_compactPart_ne_zero`), from the Frobenius-norm
+bound `Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`. We also
+describe the blocks, addition, real scaling, conjugate transposition, and inversion of `C(u)`.
+Finally, `C(u)` is positive definite when `u` is (`TauCeti.Fock.posDef_complexLinearPart`).
 
 ## References
 
@@ -147,20 +148,6 @@ theorem posDef_complexLinearPart {u : Matrix ι ι ℂ} (hu : u.PosDef) :
   rw [← complexLinearPart_submatrix] at h_blocks
   simpa using h_blocks.submatrix (Equiv.sumCompl fun i ↦ ε i = -1).symm.injective
 
-omit [DecidableEq ι] in
-/-- Splitting the indices into negative and positive signs makes the compact part
-`Matrix.compactPart ε u` block diagonal, with blocks `u₋₋` and `u₊₊`. -/
-theorem compactPart_submatrix (u : Matrix ι ι ℂ) :
-    (compactPart ε u).submatrix (Equiv.sumCompl fun i ↦ ε i = -1)
-        (Equiv.sumCompl fun i ↦ ε i = -1) =
-      fromBlocks (negBlock ε u) 0 0 (posBlock ε u) := by
-  ext (i | i) (j | j)
-  · simp [Equiv.sumCompl, i.property, j.property]
-  · simp [Equiv.sumCompl, i.property, (Int.units_eq_one_or _).resolve_right j.property]
-  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property, j.property]
-  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property,
-      (Int.units_eq_one_or _).resolve_right j.property]
-
 variable [Fintype ι]
 
 /-- The entrywise definition agrees with `P₊ u P₊ + P₋ conj(u) P₋`. -/
@@ -206,17 +193,20 @@ theorem det_posBlock_ne_zero (g : unitaryGroup ε) :
   rw [det_complexLinearPart_eq] at h
   exact right_ne_zero_of_mul h
 
-/-- **The compact part of every signed unitary matrix is invertible**: its determinant is the
-product of the determinants of the two signed blocks, which divide `det C(u) ≠ 0`. For `g ∈ U(ε)`
-the compact part `a_g` is the block diagonal part of `g`, so `a_g⁻¹ g` is defined. -/
+/-- **The compact part of every signed unitary matrix is invertible**: for `g ∈ U(ε)` the compact
+part `a_g = Matrix.compactPart ε g` satisfies `1 + ‖noncompactPart ε g‖ ^ 2 ≤ ‖det a_g‖ ^ 2`
+(`Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`), so `det a_g ≠ 0`
+and `a_g⁻¹ g` is defined. -/
 theorem det_compactPart_ne_zero (g : unitaryGroup ε) :
     (compactPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 := by
-  have h := det_complexLinearPart_ne_zero ε g
-  rw [det_complexLinearPart_eq] at h
-  rw [← det_submatrix_equiv_self (Equiv.sumCompl fun i ↦ ε i = -1), compactPart_submatrix,
-    det_fromBlocks_zero₂₁]
-  exact mul_ne_zero ((map_ne_zero (starRingEnd ℂ)).1 (left_ne_zero_of_mul h))
-    (right_ne_zero_of_mul h)
+  intro h
+  have hg : ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) *
+      ((g : GL ι ℂ) : Matrix ι ι ℂ) = diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) := by
+    simpa only [signMatrix_eq_diagonal, Matrix.star_eq_conjTranspose] using
+      mem_unitaryGroupOf_iff.1 g.property
+  have hle := Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq hg
+  rw [h, norm_zero, zero_pow two_ne_zero] at hle
+  exact not_lt.2 hle (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg _))
 
 /-- The complex-linear part is invertible, so the inverse polynomial substitution is defined. -/
 theorem isUnit_complexLinearPart (g : unitaryGroup ε) :
