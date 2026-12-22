@@ -309,9 +309,10 @@ private theorem eq_vertex_of_mem_affineSegment_right [ZeroLEOneClass R]
       exact .inr ⟨(Fin.finRotate_succ_eq_succ_succAbove i).symm,
         (insertVertex_apply_succAbove _ _ _ _).symm⟩
 
-/-- Inserting a vertex preserves simplicity if the two replacement segments meet only at the
-new vertex, avoid the opposite endpoints, and meet every other edge only at the old endpoints.
-This criterion includes both nondegenerate triangle moves and subdivisions of an edge. -/
+/-- Inserting a vertex `c` preserves simplicity if `c` differs from both endpoints of the replaced
+edge, the two replacement segments intersect only within `{c}`, and they meet every other edge only
+at the old endpoints. This criterion includes both nondegenerate triangle moves and subdivisions of
+an edge. -/
 theorem IsSimple.insertVertex (hp : poly.IsSimple R)
     (hac : poly i ≠ c) (hcb : c ≠ poly (finRotate n i))
     (hinter : affineSegment R (poly i) c ∩ affineSegment R c (poly (finRotate n i)) ⊆ {c})
@@ -325,9 +326,13 @@ theorem IsSimple.insertVertex (hp : poly.IsSimple R)
     obtain ⟨s, ⟨hs₀, hs₁⟩, -⟩ := hx₁
     exact ⟨hs₀.trans hs₁⟩
   have hleft : poly (finRotate n i) ∉ affineSegment R (poly i) c := fun hx ↦
-    hcb (hinter ⟨hx, ⟨1, ⟨zero_le_one, le_rfl⟩, AffineMap.lineMap_apply_one _ _⟩⟩).symm
+    hcb (hinter ⟨hx, by
+      simpa only [insertVertex_apply_finRotate_succ_self, edgeSet_insertVertex_succ_self] using
+        (poly.insertVertex i c).apply_finRotate_mem_edgeSet R i.succ⟩).symm
   have hright : poly i ∉ affineSegment R c (poly (finRotate n i)) := fun hx ↦
-    hac (hinter ⟨⟨0, ⟨le_rfl, zero_le_one⟩, AffineMap.lineMap_apply_zero _ _⟩, hx⟩)
+    hac (hinter ⟨by
+      simpa only [insertVertex_apply_castSucc_self, edgeSet_insertVertex_castSucc_self] using
+        (poly.insertVertex i c).apply_mem_edgeSet_self R i.castSucc, hx⟩)
   -- The two new edges meet only at the new vertex.
   have new (hx₁ : x ∈ affineSegment R (poly i) c)
       (hx₂ : x ∈ affineSegment R c (poly (finRotate n i))) :
