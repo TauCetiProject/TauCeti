@@ -25,7 +25,7 @@ along multiples of a point and, when `G` is commutative, on the pairing
   `⟨x + y, z⟩_c + ⟨x − y, z⟩_c = 2⟨x, z⟩_c`;
 * `LineBundleClass.ParallelogramLaw.pairing_pow_left` and
   `LineBundleClass.ParallelogramLaw.pairing_zpow_left`: `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℕ` and
-  `n ∈ ℤ`;
+  `n ∈ ℤ`, and `LineBundleClass.ParallelogramLaw.pairing_inv_left`: `⟨−x, y⟩_c = −⟨x, y⟩_c`;
 * `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`:
   `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`;
 * `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint`: if `1 − f` is adjoint to an
@@ -41,7 +41,9 @@ along multiples of a point and, when `G` is commutative, on the pairing
 
 The parallelogram law for `c` says that the normalised pullback `x ↦ x^*c − 0^*c`, a function from
 the `T`-points of `G` to `Pic(T)`, satisfies the parallelogram law; its polarisation is the
-pairing. The identities above are then the general facts on such functions in
+pairing. The identities above, except the adjointness statement
+`LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint`, which is derived from
+`pairing_mul_zpow_left` and `pairing_inv_left`, are then the general facts on such functions in
 `TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram`, none of which needs `2` to be invertible or
 `Pic(T)` to be free of `2`-torsion.
 
@@ -177,36 +179,23 @@ lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (
   rw [← ofMul_zpow, polar_normPullback, polar_normPullback, ← ofMul_zpow] at h
   exact Additive.ofMul.injective h
 
+/-- The pairing is inverted by inverting the point in its first argument:
+`⟨x⁻¹, y⟩_c = ⟨x, y⟩_c⁻¹`, additively `⟨−x, y⟩_c = −⟨x, y⟩_c`. -/
+@[simp]
+lemma pairing_inv_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) :
+    pairing c x⁻¹ y = (pairing c x y)⁻¹ := by
+  simpa using hc.pairing_zpow_left x y (-1)
+
 /-- The pairing is affine along the powers of a point in its first argument:
 `⟨x yⁿ, z⟩_c = ⟨x, z⟩_c^{1 − n} · ⟨x y, z⟩_cⁿ`, additively
 `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`. -/
 lemma pairing_mul_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y z : T ⟶ G) (n : ℤ) :
     pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n := by
-  -- The parallelogram law at `(x yⁿ⁺¹, y)` is a recurrence in `n`; two consecutive values are
-  -- carried through the induction.
-  have hrec (k : ℤ) : pairing c (x * y ^ (k + 1 + 1)) z * pairing c (x * y ^ k) z =
-      pairing c (x * y ^ (k + 1)) z ^ 2 := by
-    have h := hc.pairing_mul_mul_pairing_div (x * y ^ (k + 1)) y z
-    rwa [_root_.mul_assoc, ← zpow_add_one, mul_div_assoc, div_eq_mul_inv, ← zpow_sub_one,
-      add_sub_cancel_right] at h
-  suffices h : pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n ∧
-      pairing c (x * y ^ (n + 1)) z =
-        pairing c x z ^ (1 - (n + 1)) * pairing c (x * y) z ^ (n + 1) from h.1
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ k ih =>
-    refine ⟨ih.2, mul_right_cancel ((hrec k).trans ?_)⟩
-    rw [ih.1, ih.2]
-    apply Additive.ofMul.injective
-    simp only [ofMul_mul, ofMul_zpow, ofMul_pow]
-    module
-  | pred k ih =>
-    rw [sub_add_cancel]
-    refine ⟨mul_left_cancel ((hrec (-k - 1)).trans ?_), ih.1⟩
-    rw [sub_add_cancel, ih.1, ih.2]
-    apply Additive.ofMul.injective
-    simp only [ofMul_mul, ofMul_zpow, ofMul_pow]
-    module
+  have h := QuadraticMap.polar_add_zsmul_left_of_parallelogram (normPullback_parallelogram hc T)
+    (Additive.ofMul x) (Additive.ofMul y) (Additive.ofMul z) n
+  rw [← ofMul_zpow, ← ofMul_mul, ← ofMul_mul, polar_normPullback, polar_normPullback,
+    polar_normPullback, ← ofMul_zpow, ← ofMul_zpow, ← ofMul_mul] at h
+  exact Additive.ofMul.injective h
 
 /-- **Shifts of adjoint endomorphisms are adjoint.** Let `f` and `g` be endomorphisms of `G` with
 `f · g = 𝟙`, additively `g = 1 − f`, that are adjoint for the pairing of `c` on `T`-points:
@@ -216,8 +205,6 @@ lemma pairing_comp_div_zpow_of_adjoint (hc : ParallelogramLaw c) {T : Over S} {f
     (hfg : f * g = 𝟙 G) (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
     (n : ℤ) (x y : T ⟶ G) :
     pairing c (x ≫ (f / 𝟙 G ^ n)) y = pairing c x (y ≫ (g / 𝟙 G ^ n)) := by
-  have hinv (u v : T ⟶ G) : pairing c u⁻¹ v = (pairing c u v)⁻¹ := by
-    simpa using hc.pairing_zpow_left u v (-1)
   have hmul (u : T ⟶ G) : (u ≫ f) * (u ≫ g) = u := by
     rw [← MonObj.comp_mul, hfg, Category.comp_id]
   -- `f · 𝟙⁻¹ = g⁻¹` and `g · 𝟙⁻¹ = f⁻¹`
@@ -228,7 +215,8 @@ lemma pairing_comp_div_zpow_of_adjoint (hc : ParallelogramLaw c) {T : Over S} {f
   have hdiv (e : G ⟶ G) (u : T ⟶ G) : u ≫ (e / 𝟙 G ^ n) = (u ≫ e) * u⁻¹ ^ n := by
     rw [GrpObj.comp_div, GrpObj.comp_zpow, Category.comp_id, div_eq_mul_inv, inv_zpow]
   rw [hdiv, hdiv, pairing_comm c x, hc.pairing_mul_zpow_left, hc.pairing_mul_zpow_left, hf, hg,
-    hinv, hinv, hadj x y, pairing_comm c x, pairing_comm c (x ≫ g), ← hadj y x]
+    hc.pairing_inv_left, hc.pairing_inv_left, hadj x y, pairing_comm c x, pairing_comm c (x ≫ g),
+    ← hadj y x]
 
 end Group
 
