@@ -17,19 +17,19 @@ solution with any prescribed value at `0`: iterate the steps upwards and their i
 
 public section
 
-namespace Int
+namespace TauCeti.Int
 
 /-- A recursion on `ℤ` with invertible steps has a solution with any prescribed value at `0`. -/
 theorem exists_forall_add_one_eq {α : Type*} (e : ℤ → Equiv.Perm α) (a : α) :
     ∃ g : ℤ → α, g 0 = a ∧ ∀ j, g (j + 1) = e j (g j) := by
   let g (j : ℤ) : α :=
     j.inductionOn' 0 a (fun k _ x ↦ e k x) (fun k _ x ↦ (e (k - 1)).symm x)
-  refine ⟨g, inductionOn'_self, fun j ↦ ?_⟩
+  refine ⟨g, Int.inductionOn'_self, fun j ↦ ?_⟩
   by_cases hj : 0 ≤ j
-  · exact inductionOn'_add_one hj
+  · exact Int.inductionOn'_add_one hj
   · have h : g (j + 1 - 1) = (e (j + 1 - 1)).symm (g (j + 1)) :=
-      inductionOn'_sub_one (by omega)
+      Int.inductionOn'_sub_one (by omega)
     rw [Int.add_sub_cancel] at h
     rw [h, Equiv.apply_symm_apply]
 
-end Int
+end TauCeti.Int

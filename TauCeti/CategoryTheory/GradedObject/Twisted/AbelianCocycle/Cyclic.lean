@@ -57,7 +57,7 @@ private lemma prod_ω_one [NeZero n] (c : AbelianThreeCocycle (ZMod n) R)
       exact mul_right_cancel this
     have := Finset.prod_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hj j
     rwa [Finset.prod_mul_distrib, shift (c.braid 1), mul_eq_right] at this
-  refine ZMod.induction_on_iff (P := fun i ↦ ∏ j, c.ω i j 1 = 1) i (by simp) fun i ↦ ?_
+  refine ZMod.two_sided_induction_on (P := fun i ↦ ∏ j, c.ω i j 1 = 1) i (by simp) fun i ↦ ?_
   have := Finset.prod_congr rfl fun j (_ : j ∈ Finset.univ) ↦ c.cocycle i 1 j 1
   simp only [Finset.prod_mul_distrib, add_comm (1 : ZMod n), one, one_mul] at this
   rw [shift (c.ω i 1), shift (fun j ↦ c.ω i j 1)] at this
@@ -68,7 +68,7 @@ private lemma prod_ω_one [NeZero n] (c : AbelianThreeCocycle (ZMod n) R)
 private lemma coherence_of_recursion (c : TwistingCocycle (ZMod n) R) {u : ZMod n → ZMod n → Rˣ}
     (u_zero : ∀ i, u i 0 = 1) (u_succ : ∀ i j, u i (j + 1) = u i j * c.ω i j 1) (i j k : ZMod n) :
     u i j * u (i + j) k * c.ω i j k = u j k * u i (j + k) := by
-  refine ZMod.induction_on_iff
+  refine ZMod.two_sided_induction_on
     (P := fun k ↦ u i j * u (i + j) k * c.ω i j k = u j k * u i (j + k))
     k (by simp [u_zero]) fun k ↦ ?_
   have hc : c.ω (i + j) k 1 * c.ω i j (k + 1) =
@@ -111,10 +111,10 @@ private lemma nonempty_gauge_one (c : AbelianThreeCocycle (ZMod n) R) (h : c.bra
     linear_combination (norm := abel) h₁ - h₂
   have b_one_one : b 1 1 = 1 := by simp [b, h]
   have b_one (i : ZMod n) : b i 1 = 1 :=
-    ZMod.induction_on_iff (P := fun i ↦ b i 1 = 1) i (by simpa using b_add_left 0 0 1)
+    ZMod.two_sided_induction_on (P := fun i ↦ b i 1 = 1) i (by simpa using b_add_left 0 0 1)
       fun i ↦ by rw [b_add_left, b_one_one, mul_one]
   have b_eq (i j : ZMod n) : b i j = 1 :=
-    ZMod.induction_on_iff (P := fun j ↦ b i j = 1) j (by simpa using b_add_right i 0 0)
+    ZMod.two_sided_induction_on (P := fun j ↦ b i j = 1) j (by simpa using b_add_right i 0 0)
       fun j ↦ by rw [b_add_right, b_one, mul_one]
   exact ⟨{
     toGauge := TwistingCocycle.Gauge.ofCochain _ _ u (by simpa using coherence)
