@@ -158,8 +158,8 @@ theorem zmodMonomial_negTwo : zmodMonomial hg hn (-2) = zmodPeriodicityClassInv 
 /-- When `G` has order `n`, the monomial of degree `1` is the class `b` of the homomorphism
 `g ↦ 1`, because `e u = b`. -/
 theorem zmodMonomial_one (hG : Nat.card G = n) :
-    zmodMonomial hg hG.symm.dvd 1 = zmodCharacterClass hg hG.symm.dvd := by
-  rw [← cupMul_zmodMonomial_zmodPeriodicityClass hg _ (by norm_num : (-1 : ℤ) + 2 = 1),
+    zmodMonomial hg hn 1 = zmodCharacterClass hg hn := by
+  rw [← cupMul_zmodMonomial_zmodPeriodicityClass hg hn (by norm_num : (-1 : ℤ) + 2 = 1),
     zmodMonomial_negOne, cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG]
 
 /-- Multiplication by the monomial of an even degree `q` on the right, by induction on `q / 2`. -/
@@ -303,8 +303,8 @@ theorem zmodCoeff_zmodPeriodicityClassInv :
 
 /-- When `G` has order `n`, the class `b` is the monomial `t⁻¹ e` of degree `1`. -/
 theorem zmodCoeff_zmodCharacterClass (hG : Nat.card G = n) :
-    zmodCoeff hg hG.symm.dvd 1 (zmodCharacterClass hg hG.symm.dvd) = 1 := by
-  rw [← zmodMonomial_one hg hG, zmodCoeff_zmodMonomial]
+    zmodCoeff hg hn 1 (zmodCharacterClass hg hn) = 1 := by
+  rw [← zmodMonomial_one hg hn hG, zmodCoeff_zmodMonomial]
 
 /-- **Cup product with a class of even degree multiplies coefficients**: for classes `x`, `y` of
 degrees `p`, `q`, one of them even, the coefficient of `x y` is the product of the coefficients of
