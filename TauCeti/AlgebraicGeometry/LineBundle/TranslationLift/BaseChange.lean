@@ -51,27 +51,27 @@ open _root_.AlgebraicGeometry
 scheme over a ring `R`, `φ : R → K` a ring homomorphism and `G'` the base change of `G` to `K`, all
 of whose global functions come from `K`. Let `z`, `w` be sections of `G` and `z'`, `w'` the
 sections of `G'` with the same images in `G`, let `Φ`, `Ψ` be lifts of the translations by `z`, `w`
-to a line bundle `L` on `G` and `Φ'`, `Ψ'` lifts of the translations by `z'`, `w'` to a line bundle
-`L'` on `G'`, and let `P` be a lift of the projection `G' ⟶ G`. If `Φ (Ψ s) = c • Ψ (Φ s)` for a
-section `s` of `L` and `c : R`, then `Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s))`. -/
+to a sheaf of modules `M` on `G` and `Φ'`, `Ψ'` lifts of the translations by `z'`, `w'` to a line
+bundle `L'` on `G'`, and let `P` be a lift of the projection `G' ⟶ G`. If `Φ (Ψ s) = c • Ψ (Φ s)`
+for a section `s` of `M` and `c : R`, then `Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s))`. -/
 theorem apply_apply_eq_smul_apply_apply_of_isSectionLift_leftTranslation {R K : Type u}
     [CommRing R] [CommRing K] (φ : R →+* K) {G : Over (Spec (.of R))} [GrpObj G]
     (hK : Function.Surjective (Scheme.Modules.baseRingToGlobalSections K
       ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G).left))
-    {L : InvertibleSheaf G.left}
+    {M : G.left.Modules}
     {L' : InvertibleSheaf ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G).left}
-    {P : Γ(L.obj, ⊤) → Γ(L'.obj, ⊤)}
-    (hP : (Limits.pullback.fst G.hom (Spec.map (CommRingCat.ofHom φ))).IsSectionLift L.obj L'.obj P)
+    {P : Γ(M, ⊤) → Γ(L'.obj, ⊤)}
+    (hP : (Limits.pullback.fst G.hom (Spec.map (CommRingCat.ofHom φ))).IsSectionLift M L'.obj P)
     {z w : 𝟙_ (Over (Spec (.of R))) ⟶ G}
     {z' w' : 𝟙_ (Over (Spec (.of K))) ⟶ (Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G}
     (hz : z'.left ≫ Limits.pullback.fst G.hom _ = Spec.map (CommRingCat.ofHom φ) ≫ z.left)
     (hw : w'.left ≫ Limits.pullback.fst G.hom _ = Spec.map (CommRingCat.ofHom φ) ≫ w.left)
-    {Φ Ψ : Γ(L.obj, ⊤) → Γ(L.obj, ⊤)} {Φ' Ψ' : Γ(L'.obj, ⊤) → Γ(L'.obj, ⊤)}
-    (hΦ : (leftTranslation z).hom.left.IsSectionLift L.obj L.obj Φ)
-    (hΨ : (leftTranslation w).hom.left.IsSectionLift L.obj L.obj Ψ)
+    {Φ Ψ : Γ(M, ⊤) → Γ(M, ⊤)} {Φ' Ψ' : Γ(L'.obj, ⊤) → Γ(L'.obj, ⊤)}
+    (hΦ : (leftTranslation z).hom.left.IsSectionLift M M Φ)
+    (hΨ : (leftTranslation w).hom.left.IsSectionLift M M Ψ)
     (hΦ' : (leftTranslation z').hom.left.IsSectionLift L'.obj L'.obj Φ')
     (hΨ' : (leftTranslation w').hom.left.IsSectionLift L'.obj L'.obj Ψ')
-    {c : R} {s : Γ(L.obj, ⊤)} (hs : Φ (Ψ s) = c • Ψ (Φ s)) :
+    {c : R} {s : Γ(M, ⊤)} (hs : Φ (Ψ s) = c • Ψ (Φ s)) :
     Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s)) :=
   hP.apply_apply_eq_smul_apply_apply hK Limits.pullback.condition
     (leftTranslation_hom_left_comp_pullback_fst _ hz)
