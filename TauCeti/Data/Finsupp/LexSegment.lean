@@ -9,6 +9,7 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finsupp.Order
 public import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Lex segments of monomials and their upper shadows
@@ -39,6 +40,12 @@ bounds, the upper shadow of a lex segment of degree `d` is a lex segment of degr
 * `Finset.monomialUpShadow A`: the monomials `u + single i 1` with `u ∈ A`.
 * `TauCeti.boxMonomials e d`: the monomials of degree `d` with exponents below the bounds `e`.
 * `TauCeti.IsLexSegment e d A`: `A` is a lex segment of `boxMonomials e d`.
+* `Finset.mem_finsuppAntidiag_univ`, `Finset.monomialUpShadow_finsuppAntidiag_univ`: the monomials
+  of degree `d` form the finset `univ.finsuppAntidiag d`, and the upper shadow of all monomials of
+  degree `d` is all monomials of degree `d + 1`.
+* `Finset.monomialUpShadow_map_equivCongrLeft`, `TauCeti.IsLexSegment.map_equivCongrLeft`:
+  relabelling the variables commutes with upper shadows, and relabelling them along an order
+  isomorphism preserves lex segments.
 * `TauCeti.IsLexSegment.subset_or_subset`, `TauCeti.IsLexSegment.eq_of_card_eq`: lex segments
   are nested, and determined by their size.
 * `TauCeti.exists_isLexSegment_card`: when `boxMonomials e d` is finite, there is a lex segment of
@@ -93,6 +100,45 @@ theorem degree_eq_of_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {d : ℕ}
     v.degree = d + 1 := by
   obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
   simp [hA u hu]
+
+/-- Over a finite set of variables, `univ.finsuppAntidiag d` is the finset of monomials of degree
+`d`. -/
+theorem mem_finsuppAntidiag_univ {u : σ →₀ ℕ} {d : ℕ} :
+    u ∈ (univ : Finset σ).finsuppAntidiag d ↔ u.degree = d := by
+  simp [mem_finsuppAntidiag, Finsupp.degree_eq_sum]
+
+/-- The upper shadow of all monomials of degree `d` is the set of all monomials of degree
+`d + 1`: every monomial of positive degree is divisible by a variable. -/
+theorem monomialUpShadow_finsuppAntidiag_univ (d : ℕ) :
+    ((univ : Finset σ).finsuppAntidiag d).monomialUpShadow = univ.finsuppAntidiag (d + 1) := by
+  ext w
+  refine ⟨fun hw ↦ mem_finsuppAntidiag_univ.2 <| degree_eq_of_mem_monomialUpShadow
+    (fun _ hu ↦ mem_finsuppAntidiag_univ.1 hu) hw, fun hw ↦ ?_⟩
+  rw [mem_finsuppAntidiag_univ] at hw
+  obtain ⟨q, hq⟩ := Finsupp.ne_iff.1 (show w ≠ 0 by rintro rfl; simp at hw)
+  replace hq : w q ≠ 0 := by simpa using hq
+  rw [← Finsupp.sub_add_single_one_cancel hq]
+  refine add_single_mem_monomialUpShadow (mem_finsuppAntidiag_univ.2 ?_) q
+  have := Finsupp.degree_tsub_single_add_one hq
+  omega
+
+/-- Relabelling the variables along a bijection `f` commutes with taking upper shadows. -/
+theorem monomialUpShadow_map_equivCongrLeft {τ : Type*} [DecidableEq τ] [Fintype τ] (f : σ ≃ τ)
+    (A : Finset (σ →₀ ℕ)) :
+    (A.map (Finsupp.equivCongrLeft f).toEmbedding).monomialUpShadow =
+      A.monomialUpShadow.map (Finsupp.equivCongrLeft f).toEmbedding := by
+  have hadd (u : σ →₀ ℕ) (i : σ) : Finsupp.equivCongrLeft f (u + Finsupp.single i 1) =
+      Finsupp.equivCongrLeft f u + Finsupp.single (f i) 1 := by
+    simp [Finsupp.equivMapDomain_eq_mapDomain, Finsupp.mapDomain_add]
+  ext v
+  simp only [mem_monomialUpShadow, mem_map_equiv]
+  constructor
+  · rintro ⟨u, hu, i, rfl⟩
+    refine ⟨_, hu, f.symm i, (Finsupp.equivCongrLeft f).injective ?_⟩
+    rw [hadd, Equiv.apply_symm_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  · rintro ⟨u, hu, i, hv⟩
+    refine ⟨Finsupp.equivCongrLeft f u, by rwa [Equiv.symm_apply_apply], f i, ?_⟩
+    rw [← hadd, hv, Equiv.apply_symm_apply]
 
 end Finset
 
@@ -218,6 +264,30 @@ variable {e : σ → ℕ∞} {d : ℕ} {A B : Finset (σ →₀ ℕ)}
 @[simp]
 theorem isLexSegment_empty : IsLexSegment e d ∅ :=
   ⟨by simp, fun _ _ hu ↦ by simp at hu⟩
+
+/-- Without bounds, a lex segment of degree `d` is a finset of monomials of degree `d`. -/
+theorem IsLexSegment.subset_finsuppAntidiag_univ [Fintype σ] (hA : IsLexSegment ⊤ d A) :
+    A ⊆ (univ : Finset σ).finsuppAntidiag d := fun _ hu ↦
+  mem_finsuppAntidiag_univ.2 (mem_boxMonomials.1 (hA.subset_boxMonomials hu)).1
+
+/-- Relabelling the variables along an order isomorphism `f` carries lex segments to lex segments,
+with the bounds relabelled along `f`. -/
+theorem IsLexSegment.map_equivCongrLeft {τ : Type*} [LinearOrder τ] (f : σ ≃o τ)
+    (hA : IsLexSegment e d A) :
+    IsLexSegment (e ∘ f.symm) d (A.map (Finsupp.equivCongrLeft f.toEquiv).toEmbedding) := by
+  have hdeg (v : τ →₀ ℕ) :
+      ((Finsupp.equivCongrLeft f.toEquiv).symm v).degree = v.degree := by
+    simp [Finsupp.equivMapDomain_eq_mapDomain, Finsupp.degree_mapDomain]
+  refine ⟨fun v hv ↦ ?_, fun u v hu hv huv ↦ ?_⟩
+  · rw [mem_coe, mem_map_equiv] at hv
+    obtain ⟨hvd, hve⟩ := mem_boxMonomials.1 (hA.subset_boxMonomials hv)
+    refine mem_boxMonomials.2 ⟨(hdeg v).symm.trans hvd, fun j ↦ ?_⟩
+    simpa using hve (f.symm j)
+  · rw [mem_map_equiv] at hu ⊢
+    refine hA.mem_of_toLex_le hu (mem_boxMonomials.2 ⟨(hdeg v).trans (mem_boxMonomials.1 hv).1,
+      fun i ↦ by simpa using (mem_boxMonomials.1 hv).2 (f i)⟩) ?_
+    rw [← Finsupp.toLex_mapDomain_le_toLex_mapDomain_iff (M := ℕ) f.strictMono]
+    simpa [Finsupp.equivMapDomain_eq_mapDomain, ← Finsupp.mapDomain_comp] using huv
 
 /-- Two lex segments of the same set of monomials are nested. -/
 theorem IsLexSegment.subset_or_subset (hA : IsLexSegment e d A) (hB : IsLexSegment e d B) :
