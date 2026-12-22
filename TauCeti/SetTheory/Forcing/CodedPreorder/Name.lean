@@ -635,9 +635,7 @@ theorem exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem {G : Set P.
     ∃ τ ∈ P.groundNames, ∀ z, z ∈ ZFSet.mk (τ.val G) ↔ ∃ p ∈ G, pair p.val z ∈ X := by
   obtain rfl | ⟨o, ho⟩ := G.eq_empty_or_nonempty
   · -- At the empty set of conditions, every name has empty valuation.
-    have h₀ : (∅ : ZFSet.{u}) ∈ M :=
-      hM.realize_emptySet_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp))
-    exact ⟨_, decodeName_mem_groundNames h₀ isNameCode_empty, fun z ↦ by
+    exact ⟨_, decodeName_mem_groundNames hM.empty_mem isNameCode_empty, fun z ↦ by
       simp [mem_mk_val_decodeName_iff]⟩
   have hoM := o.val_mem hM
   -- The check codes of the second entries of the pairs in `X`.
