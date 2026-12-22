@@ -18,7 +18,7 @@ profinite `H` the property that its pro-order is invertible in a semiring `A`.
 
 ## Main results
 
-* `TauCeti.HasUnitProOrder.comap_diagonal`: if a profinite subgroup `H` of `GL ι k` has pro-order
+* `TauCeti.HasUnitProOrder.comap_diagGL`: if a profinite subgroup `H` of `GL ι k` has pro-order
   invertible in `A`, then so does `H.comap GeneralLinearGroup.diagonal`.
 -/
 
@@ -31,7 +31,7 @@ namespace TauCeti
 /-- If a compact, totally disconnected topological subgroup `H` of `GL ι k` has pro-order
 invertible in `A`, then so does the group of families of units whose diagonal matrix lies in
 `H`. -/
-theorem HasUnitProOrder.comap_diagonal {A ι k : Type*} [Semiring A] [Fintype ι] [DecidableEq ι]
+theorem HasUnitProOrder.comap_diagGL {A ι k : Type*} [Semiring A] [Fintype ι] [DecidableEq ι]
     [Semiring k] [TopologicalSpace k] {H : Subgroup (GL ι k)} [IsTopologicalGroup H]
     [CompactSpace H] [TotallyDisconnectedSpace H] (hH : HasUnitProOrder A H) :
     HasUnitProOrder A (H.comap (GeneralLinearGroup.diagonal (R := k) (n := ι))) :=

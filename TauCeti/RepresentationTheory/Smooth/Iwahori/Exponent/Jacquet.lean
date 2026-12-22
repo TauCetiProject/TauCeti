@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusChar
 public import TauCeti.RepresentationTheory.Smooth.Exponent.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Jacquet
@@ -95,19 +96,14 @@ noncomputable def jacquetFormEquivExponent :
         ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))) hI
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
-        (ξ.comp ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N))) ℓ} :=
-  exponentEquiv hI.comap_diagonal (Coinvariants.mk _)
+        ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagChar ξ) ℓ} :=
+  exponentEquiv hI.comap_diagGL (Coinvariants.mk _)
     (ρ.iwahoriInvariantsEquivJacquetInvariants hI hϖ hϖ_max)
     (ρ.coe_iwahoriInvariantsEquivJacquetInvariants_apply hI hϖ hϖ_max)
     (fun t v hv ↦ by
-      have ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation
-          (((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N) t i : Kˣ) :
-            K) := by
-        rw [← Valuation.diagGL_mem_dominantDiagSubmonoid_iff,
-          Valuation.diagonal_dominantDiagEntries]
-        exact t.property
-      simpa only [Valuation.diagonal_dominantDiagEntries] using
-        coinvariantsMk_uOperator_iwahoriOne ρ hI ht hv)
+      simpa only [Valuation.diagGL_dominantDiagEntries] using
+        coinvariantsMk_uOperator_iwahoriOne ρ hI ((TauCeti.mem_dominantTorus_iff _ _).1
+          (Valuation.dominantDiagEntries_mem_dominantTorus _ t)) hv)
     (by
       have := (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
       obtain ⟨s, hs, -⟩ := exists_strictMono_iwahoriUOperatorHom_bijective ρ hI hϖ hϖ_max
@@ -141,7 +137,7 @@ theorem jacquetFormEquivExponent_symm_apply_val_apply_mk_of_mem_invariants
         ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))) hI
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
-        (ξ.comp ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N))) ℓ})
+        ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagChar ξ) ℓ})
     {v : V} (hv : v ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
@@ -162,7 +158,7 @@ theorem exists_ne_zero_isExponent_iff [NoZeroSMulDivisors R W] :
         ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))) hI
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
-        (ξ.comp ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N))) ℓ) ↔
+        ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagChar ξ) ℓ) ↔
       (∀ t ∈ ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).comap
           (GeneralLinearGroup.diagonal (R := K) (n := Fin N)), ξ t = 1) ∧

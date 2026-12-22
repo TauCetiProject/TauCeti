@@ -28,7 +28,7 @@ real diagonal factor in the matrix Iwasawa decomposition.
 * `TauCeti.isEmbedding_diagGL`: the diagonal embedding is a topological embedding.
 * `TauCeti.isClosedEmbedding_diagGL`: over a semiring with closed points, it is a closed
   embedding.
-* `TauCeti.compactSpace_comap_diagonal`: the families of units whose diagonal matrix lies in a
+* `TauCeti.compactSpace_comap_diagGL`: the families of units whose diagonal matrix lies in a
   compact subgroup form a compact group.
 * `TauCeti.isClosed_posDiagonalSubgroup`: positive diagonal matrices are closed among units.
 
@@ -81,16 +81,16 @@ theorem isClosedEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [S
     IsClosedEmbedding (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) := by
   refine ⟨isEmbedding_diagGL, ?_⟩
   have hrange : range (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) =
-      {g : GL ι k | ∀ i j, i ≠ j → (g : Matrix ι ι k) i j = 0} :=
+      {g : GL ι k | (g : Matrix ι ι k).IsDiag} :=
     Set.ext fun _ ↦ mem_range_diagGL_iff
   rw [hrange]
-  simp only [Set.ofPred_forall]
+  simp only [Matrix.IsDiag, Pairwise, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
     isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
 
 /-- If a subgroup `H` of `GL ι k` is compact, then so is the group of families of units whose
 diagonal matrix lies in `H`. -/
-instance compactSpace_comap_diagonal {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
+instance compactSpace_comap_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
     [TopologicalSpace k] [T1Space k] (H : Subgroup (GL ι k)) [CompactSpace H] :
     CompactSpace (H.comap (GeneralLinearGroup.diagonal (R := k) (n := ι))) :=
   isCompact_iff_compactSpace.1 <|

@@ -474,7 +474,8 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
     HasUnitProOrder A V :=
   (hU.subgroup f.range).of_surjective (MonoidHom.ofInjective hf.injective).symm.toMonoidHom
     (hf.continuous_iff.2 <| continuous_subtypeVal.congr fun x ↦
-      (congrArg Subtype.val ((MonoidHom.ofInjective hf.injective).apply_symm_apply x)).symm)
+      (congrArg Subtype.val ((MonoidHom.ofInjective hf.injective).apply_symm_apply x)).symm.trans
+        (MonoidHom.ofInjective_apply _))
     (MonoidHom.ofInjective hf.injective).symm.surjective
 
 end Subgroups
