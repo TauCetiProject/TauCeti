@@ -16,9 +16,9 @@ import TauCeti.Analysis.Convex.Measure
 A continuous curve `γ : ℝ → M` in a manifold is *locally absolutely continuous* on a set `s` of
 parameters, `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn I γ s`, when near every
 parameter `t ∈ s` its reading in the extended chart at `γ t` is locally absolutely continuous. No
-distance on `M` is involved. The condition does not depend on the charts, because the coordinate
-changes of a `C¹` manifold are locally Lipschitz, at boundary and corner points too, and it is
-invariant under oriented reparametrizations.
+distance on `M` is involved. On a `C¹` manifold the condition does not depend on the charts, because
+the coordinate changes are locally Lipschitz, at boundary and corner points too. On every charted
+space it is invariant under oriented reparametrizations.
 
 The model space can be any real normed space. An absolutely continuous curve in an
 infinite-dimensional space need not have a velocity anywhere; in finite dimensions it has one at
@@ -60,8 +60,9 @@ variable
 
 /-- A curve `γ` is *locally absolutely continuous* on a set `s` of parameters when it is continuous
 on `s` and, near every `t ∈ s`, its reading in the extended chart at `γ t` is absolutely continuous
-on every compact interval of parameters. The chart may be replaced by any other one around `γ t`:
-see `isLocallyAbsolutelyContinuousCurveOn_iff_extChartAt`. -/
+on every compact interval of parameters. On a `C¹` manifold, that is under `IsManifold I 1 M`, the
+chart may be replaced by any other one around `γ t`: see
+`isLocallyAbsolutelyContinuousCurveOn_iff_extChartAt`. -/
 def IsLocallyAbsolutelyContinuousCurveOn (I : ModelWithCorners ℝ E H) (γ : ℝ → M) (s : Set ℝ) :
     Prop :=
   ContinuousOn γ s ∧ ∀ t ∈ s, ∃ U ∈ 𝓝[s] t,
