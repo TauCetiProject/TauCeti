@@ -48,7 +48,7 @@ public section
 
 noncomputable section
 
-open Bundle TauCeti.PrincipalBundle
+open Bundle MulOpposite TauCeti.PrincipalBundle
 open scoped TensorProduct TauCeti.ModuleTopology
 
 namespace TauCeti.AssociatedBundle
@@ -65,44 +65,68 @@ variable {𝕜 B G H F F₁ F₂ : Type*} [NontriviallyNormedField 𝕜] [Comple
   [DistribMulAction G F₁] [SMulCommClass G 𝕜 F₁] [ContinuousSMul G F₁]
   [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
   [DistribMulAction H F₂] [SMulCommClass H 𝕜 F₂] [ContinuousSMul H F₂]
-  (e : F ≃ₗ[𝕜] F₁ ⊗[𝕜] F₂)
+  {e : F ≃ₗ[𝕜] F₁ ⊗[𝕜] F₂}
+
+variable (e) in
+/-- The model equivalence `e` read in a pair of frames, `w ↦ ([p, ·] ⊗ [q, ·]) (e w)`. -/
+private def tensorFrame {b : B} (p : P b) (q : Q b) :
+    F ≃ₗ[𝕜] AssociatedBundle G P F₁ b ⊗[𝕜] AssociatedBundle H Q F₂ b :=
+  e ≪≫ₗ TensorProduct.congr (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).toLinearEquiv
+    (mkContinuousLinearEquiv 𝕜 H (F := F₂) q).toLinearEquiv
+
+private theorem tensorFrame_apply {b : B} (p : P b) (q : Q b) (w : F) :
+    tensorFrame e p q w = TensorProduct.map (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).toLinearMap
+      (mkContinuousLinearEquiv 𝕜 H (F := F₂) q).toLinearMap (e w) := by
+  rw [tensorFrame, LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
+    TensorProduct.toLinearMap_congr]
+
+variable (he : ∀ (g : G) (h : H) (w : F), e ((g, h) • w) =
+  TensorProduct.map (DistribSMul.toLinearMap 𝕜 F₁ g) (DistribSMul.toLinearMap 𝕜 F₂ h) (e w))
+include he
+
+/-- For an equivariant `e`, the frames `(p g, q h)` and `(p, q)` differ by the action of `(g, h)`
+on the model, so that the maps `tensorFrame e p q` descend to the associated bundle. -/
+private theorem tensorFrame_smul {b : B} (z : FiberProd P Q b) (g : G × H) (w : F) :
+    (tensorFrame e (op g • z).fst (op g • z).snd).toLinearMap w =
+      (tensorFrame e z.fst z.snd).toLinearMap (g • w) := by
+  obtain ⟨g, h⟩ := g
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, tensorFrame_apply,
+    tensorFrame_apply, he, ← LinearMap.comp_apply, ← TensorProduct.map_comp, FiberProd.fst_smul,
+    FiberProd.snd_smul, unop_op]
+  congr 2 <;> ext v <;> simp [mk_smul]
 
 variable (P Q) in
 /-- **The bundle associated to a fibre product is a tensor product**: for an equivariant linear
 equivalence `e : F ≃ F₁ ⊗ F₂`, the fibrewise continuous linear equivalence
-`(P ×_B Q) ×_{G × H} F ≃ (P ×_G F₁) ⊗ (Q ×_H F₂)` with `[(p, q), w] ↦ ([p, ·] ⊗ [q, ·]) (e w)`
-(`TauCeti.AssociatedBundle.fiberProdTensorEquiv_mk`). It is read in one pair of frames; when `e` is
-equivariant it does not depend on that choice. -/
+`(P ×_B Q) ×_{G × H} F ≃ (P ×_G F₁) ⊗ (Q ×_H F₂)` with `[(p, q), w] ↦ ([p, ·] ⊗ [q, ·]) (e w)` in
+every pair of frames `p`, `q` (`TauCeti.AssociatedBundle.fiberProdTensorEquiv_mk`). -/
 def fiberProdTensorEquiv (b : B) :
     AssociatedBundle (G × H) (FiberProd P Q) F b ≃L[𝕜]
       AssociatedBundle G P F₁ b ⊗[𝕜] AssociatedBundle H Q F₂ b :=
-  let p := (FiberBundle.homeomorphAt G P b).symm 1
-  let q := (FiberBundle.homeomorphAt H Q b).symm 1
-  ((mkContinuousLinearEquiv 𝕜 (G × H) (F := F) (FiberProd.mk p q)).symm.toLinearEquiv ≪≫ₗ e ≪≫ₗ
-    TensorProduct.congr (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).toLinearEquiv
-      (mkContinuousLinearEquiv 𝕜 H (F := F₂) q).toLinearEquiv)
+  (LinearEquiv.ofBijective
+    (descendLinearMap 𝕜 (G × H) (FiberProd P Q) fun z ↦ (tensorFrame e z.fst z.snd).toLinearMap) <|
+      -- in the frame `z` the descended map is `tensorFrame e z.fst z.snd`
+      have z : FiberProd P Q b := (FiberBundle.homeomorphAt (G × H) (FiberProd P Q) b).symm 1
+      (Function.Bijective.of_comp_iff _ (mk_bijective (F := F) z)).1 <|
+        (funext fun w ↦ descendLinearMap_mk (tensorFrame_smul he) z w :
+          _ ∘ mk (G × H) z = _) ▸ (tensorFrame e z.fst z.snd).bijective)
     |>.toContinuousLinearEquivOfIsModuleTopology
 
-variable {e} (he : ∀ (g : G) (h : H) (w : F), e ((g, h) • w) =
-  TensorProduct.map (DistribSMul.toLinearMap 𝕜 F₁ g) (DistribSMul.toLinearMap 𝕜 F₂ h) (e w))
-include he
-
 /-- **The tensor comparison in a pair of frames**: `[(p, q), w] ↦ ([p, ·] ⊗ [q, ·]) (e w)`. -/
+@[simp]
 theorem fiberProdTensorEquiv_mk {b : B} (p : P b) (q : Q b) (w : F) :
-    fiberProdTensorEquiv P Q e b (mk (G × H) (FiberProd.mk p q) w) =
+    fiberProdTensorEquiv P Q he b (mk (G × H) (FiberProd.mk p q) w) =
       TensorProduct.map (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).toLinearMap
         (mkContinuousLinearEquiv 𝕜 H (F := F₂) q).toLinearMap (e w) := by
-  simp only [fiberProdTensorEquiv, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-    LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-    mkContinuousLinearEquiv_symm_apply_mk, FiberProd.division_mk, he]
-  rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, ← LinearMap.comp_apply,
-    ← TensorProduct.map_comp]
-  congr 2 <;> ext v <;> simp [← mk_smul, smul_division]
+  rw [fiberProdTensorEquiv, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+    LinearEquiv.ofBijective_apply, descendLinearMap_mk (tensorFrame_smul he),
+    LinearEquiv.coe_toLinearMap, tensorFrame_apply, FiberProd.fst_mk, FiberProd.snd_mk]
 
 /-- **The inverse tensor comparison on pure tensors**:
 `[p, v] ⊗ [q, w] ↦ [(p, q), e⁻¹ (v ⊗ w)]`. -/
+@[simp]
 theorem fiberProdTensorEquiv_symm_tmul {b : B} (p : P b) (q : Q b) (v : F₁) (w : F₂) :
-    (fiberProdTensorEquiv P Q e b).symm (mk G p v ⊗ₜ[𝕜] mk H q w) =
+    (fiberProdTensorEquiv P Q he b).symm (mk G p v ⊗ₜ[𝕜] mk H q w) =
       mk (G × H) (FiberProd.mk p q) (e.symm (v ⊗ₜ[𝕜] w)) := by
   rw [ContinuousLinearEquiv.symm_apply_eq, fiberProdTensorEquiv_mk he]
   simp
@@ -114,7 +138,7 @@ theorem continuous_fiberProdTensorEquiv :
     Continuous fun v : TotalSpace F (AssociatedBundle (G × H) (FiberProd P Q) F) ↦
       TotalSpace.mk' (ProjectiveTensor 𝕜 F₁ F₂)
         (E := fun b ↦ AssociatedBundle G P F₁ b ⊗[𝕜] AssociatedBundle H Q F₂ b)
-        v.proj (fiberProdTensorEquiv P Q e v.proj v.snd) := by
+        v.proj (fiberProdTensorEquiv P Q he v.proj v.snd) := by
   refine (isOpenQuotientMap_totalSpaceMk_mk (G × H) (FiberProd P Q) F).continuous_comp_iff.1 ?_
   -- Expand `e w` in the basis `b₁ i ⊗ b₂ j`: the coordinates are continuous in `w`, and the classes
   -- `[p, b₁ i]` and `[q, b₂ j]` are continuous in `(p, q)`.
@@ -148,8 +172,8 @@ theorem continuous_fiberProdTensorEquiv_symm :
     Continuous fun v : TotalSpace (ProjectiveTensor 𝕜 F₁ F₂)
         (fun b ↦ AssociatedBundle G P F₁ b ⊗[𝕜] AssociatedBundle H Q F₂ b) ↦
       TotalSpace.mk' F (E := AssociatedBundle (G × H) (FiberProd P Q) F) v.proj
-        ((fiberProdTensorEquiv P Q e v.proj).symm v.snd) :=
+        ((fiberProdTensorEquiv P Q he v.proj).symm v.snd) :=
   -- The inverse of a continuous fibrewise linear equivalence of finite-rank bundles.
-  continuous_bundle_symm (fiberProdTensorEquiv P Q e) (continuous_fiberProdTensorEquiv he)
+  continuous_bundle_symm (fiberProdTensorEquiv P Q he) (continuous_fiberProdTensorEquiv he)
 
 end TauCeti.AssociatedBundle

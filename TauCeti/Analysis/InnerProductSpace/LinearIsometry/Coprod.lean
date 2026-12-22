@@ -33,7 +33,7 @@ open scoped InnerProductSpace
 
 namespace LinearIsometry
 
-variable {𝕜 W : Type*} [RCLike 𝕜] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
+variable {𝕜 W : Type*} [RCLike 𝕜] [SeminormedAddCommGroup W] [InnerProductSpace 𝕜 W]
 
 section Coprod
 

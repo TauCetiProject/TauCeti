@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
-public import TauCeti.Analysis.InnerProductSpace.PiL2.Append
+public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Coprod
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.FiberProd
 import TauCeti.Topology.VectorBundle.Section
 
@@ -117,11 +117,6 @@ variable [TopologicalSpace (TotalSpace F₁ E₁)] [TopologicalSpace (TotalSpace
   (hι₁ : Continuous fun v : TotalSpace F₁ E₁ ↦ (⟨v.proj, ι₁ v.proj v.snd⟩ : TotalSpace F' E'))
   (hι₂ : Continuous fun v : TotalSpace F₂ E₂ ↦ (⟨v.proj, ι₂ v.proj v.snd⟩ : TotalSpace F' E'))
 
-omit [NeZero (m + n)] in
-/-- Every vector of `ℝᵐ⁺ⁿ` is a concatenation. -/
-private theorem exists_eq_append (v : Fin (m + n) → ℝ) : ∃ a b, v = Fin.append a b :=
-  ⟨_, _, Fin.append_castAdd_natAdd.symm⟩
-
 omit [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiberBundle F' E'] [VectorBundle ℝ F' E']
   [NeZero (m + n)] in
 /-- The frames of a lift applied to a fixed vector and then included by a continuous fibrewise
@@ -150,15 +145,15 @@ frame bundle of `E'` with principal bundle `P ×_X Q`, the frame of `(p, q)` bei
   continuous_toFrame := by
     refine OrthonormalFrameBundle.continuous_iff.2 fun v ↦ ?_
     obtain ⟨v, rfl⟩ := WithLp.toLp_surjective 2 v
-    obtain ⟨a, b, rfl⟩ := exists_eq_append v
+    rw [← Fin.append_castAdd_natAdd (f := v)]
     simp only [OrthonormalFrameBundle.directSumFrame_toLp_append]
-    exact ((continuous_totalSpaceMk_comp_frameAt hι₁ s a).comp
+    exact ((continuous_totalSpaceMk_comp_frameAt hι₁ s _).comp
       FiberProd.continuous_totalSpaceMk_fst).add_totalSpace ℝ
-        ((continuous_totalSpaceMk_comp_frameAt hι₂ t b).comp
+        ((continuous_totalSpaceMk_comp_frameAt hι₂ t _).comp
           FiberProd.continuous_totalSpaceMk_snd)
   proj_toFrame _ := rfl
   toFrame_smul x z g v := by
-    obtain ⟨a, b, rfl⟩ := exists_eq_append v
+    rw [← Fin.append_castAdd_natAdd (f := v)]
     refine congrArg (TotalSpace.mk' F' x) ?_
     rw [hρ, OrthonormalFrameBundle.directSumFrame_toLp_append,
       OrthonormalFrameBundle.directSumFrame_toLp_append, FiberProd.fst_smul, FiberProd.snd_smul,

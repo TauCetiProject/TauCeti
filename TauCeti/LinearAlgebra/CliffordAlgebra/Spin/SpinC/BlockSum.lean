@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Stabilization
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Prod
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Real
 
@@ -18,8 +19,10 @@ orthogonal sum becomes the **block sum**
 
 `Spinᶜ(m) × Spinᶜ(n) →* Spinᶜ(m + n)`
 
-(`TauCeti.realCliffordSpinCBlockSum`). Its rotation acts on `(v, w) ∈ ℝᵐ ⊕ ℝⁿ` by the two rotations
-(`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum_append`), its determinant character is the
+(`TauCeti.realCliffordSpinCBlockSum`). Its rotation is the block sum
+`TauCeti.realCliffordSpecialOrthogonalBlockSum` of the two rotations
+(`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum`), so it acts on `(v, w) ∈ ℝᵐ ⊕ ℝⁿ` by the
+two rotations (`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum_append`), its determinant character is the
 product of the two determinant characters (`TauCeti.det_realCliffordSpinCBlockSum`), and it
 multiplies the two central circles (`TauCeti.realCliffordSpinCBlockSum_ofCircle_ofCircle`).
 
@@ -76,9 +79,18 @@ theorem det_realCliffordSpinCBlockSum
   rw [realCliffordSpinCBlockSum_apply, QuadraticMap.Isometry.det_spinCGroupMap,
     det_spinCGroupProd]
 
-/-- **The rotation of a block sum** acts on `(v, w) ∈ ℝᵐ ⊕ ℝⁿ` by the rotations of the two
-factors. -/
+/-- **The rotation of a block sum** of `Spinᶜ` elements is the special-orthogonal block sum of the
+rotations of the two factors. -/
 @[simp]
+theorem toSpecialOrthogonal_realCliffordSpinCBlockSum
+    (x : realCliffordSpinCGroupZero m × realCliffordSpinCGroupZero n) :
+    spinCGroup.toSpecialOrthogonal _ _ (realCliffordSpinCBlockSum m n x) =
+      realCliffordSpecialOrthogonalBlockSum m n
+        (spinCGroup.toSpecialOrthogonal _ _ x.1, spinCGroup.toSpecialOrthogonal _ _ x.2) := by
+  rw [realCliffordSpinCBlockSum_apply, IsometryEquiv.toSpecialOrthogonal_spinCGroupMap,
+    toSpecialOrthogonal_spinCGroupProd, realCliffordSpecialOrthogonalBlockSum_apply]
+
+/-- The rotation of a block sum acts on `(v, w) ∈ ℝᵐ ⊕ ℝⁿ` by the rotations of the two factors. -/
 theorem toSpecialOrthogonal_realCliffordSpinCBlockSum_append
     (x : realCliffordSpinCGroupZero m × realCliffordSpinCGroupZero n) (v : Fin m → ℝ)
     (w : Fin n → ℝ) :
@@ -87,14 +99,7 @@ theorem toSpecialOrthogonal_realCliffordSpinCBlockSum_append
       Fin.append (m := m)
         ((spinCGroup.toSpecialOrthogonal _ _ x.1 : (Fin m → ℝ) ≃ₗ[ℝ] (Fin m → ℝ)) v)
         ((spinCGroup.toSpecialOrthogonal _ _ x.2 : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) w) := by
-  have h := QuadraticMap.Isometry.toSpecialOrthogonal_spinCGroupMap_apply
-    (realCliffordSplitIsometry m n 0 0).symm.toIsometry
-    (QuadraticMap.prod_ne_zero_left (nondegenerate_realCliffordForm m 0).ne_zero)
-    (nondegenerate_realCliffordForm (m + n) 0).ne_zero
-    (spinCGroupProd (realCliffordForm m 0) (realCliffordForm n 0) _ _ x) (v, w)
-  rw [toSpecialOrthogonal_spinCGroupProd, QuadraticMap.specialOrthogonalGroupProd_apply] at h
-  rwa [IsometryEquiv.toIsometry_apply, IsometryEquiv.toIsometry_apply,
-    realCliffordSplitIsometry_zero_symm_apply, realCliffordSplitIsometry_zero_symm_apply,
-    ← realCliffordSpinCBlockSum_apply] at h
+  rw [toSpecialOrthogonal_realCliffordSpinCBlockSum,
+    realCliffordSpecialOrthogonalBlockSum_apply_append]
 
 end TauCeti

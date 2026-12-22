@@ -315,7 +315,7 @@ def determinantLineDirectSumEquiv (x : X) :
       s.determinantLine x ⊗[ℂ] t.determinantLine x :=
   ((s.directSumLift hι hF' hι₁ hι₂ t).determinantLineExtendSpinCEquiv
     (realCliffordSpinCBlockSumContinuousMonoidHom m n) rfl x).trans
-    (AssociatedBundle.fiberProdTensorEquiv s.P t.P (blockSumModelEquiv m n) x)
+    (AssociatedBundle.fiberProdTensorEquiv s.P t.P blockSumModelEquiv_smul x)
 
 /-- **The comparison of determinant lines at `[(p, q), 1]`**:
 `[[(p, q), 1], w] ↦ [p, 1] ⊗ [q, w]`. -/
@@ -329,7 +329,7 @@ theorem determinantLineDirectSumEquiv_mk_inl {x : X} (p : s.P x) (q : t.P x)
       AssociatedBundle.mk (realCliffordSpinCGroupZero m) p (DeterminantModel.toComplex.symm 1)
         ⊗ₜ[ℂ] AssociatedBundle.mk (realCliffordSpinCGroupZero n) q
           (DeterminantModel.toComplex.symm (DeterminantModel.toComplex w)) :=
-  (congrArg (AssociatedBundle.fiberProdTensorEquiv s.P t.P (blockSumModelEquiv m n) x)
+  (congrArg (AssociatedBundle.fiberProdTensorEquiv s.P t.P blockSumModelEquiv_smul x)
     ((s.directSumLift hι hF' hι₁ hι₂ t).determinantLineExtendSpinCEquiv_mk_inl
       (realCliffordSpinCBlockSumContinuousMonoidHom m n) rfl (FiberProd.mk p q) w)).trans
     ((AssociatedBundle.fiberProdTensorEquiv_mk blockSumModelEquiv_smul p q _).trans
