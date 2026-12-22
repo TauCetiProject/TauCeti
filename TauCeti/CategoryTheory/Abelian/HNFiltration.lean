@@ -465,9 +465,9 @@ variable [P.IsClosedUnderIsomorphisms] (hφ : ∀ ⦃X Y : C⦄, (X ≅ Y) → P
 /-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, the Harder–Narasimhan filtration of `X₂`
 made of the images of the steps of a filtration `F` of `X₁`, followed by the preimages of the steps
 of a filtration `G` of `X₃`, when isomorphic objects of `P` have the same phase and every factor of
-`F` has larger phase than every factor of `G`. For `X₁` and `X₃` in `P`, taking `F` and `G` to be
-`single` gives the filtration `0 ≤ X₁ ≤ X₂`. Under the hypotheses for uniqueness of filtrations,
-`ObjectProperty.HomVanishing.phase_eq_of_iso φ` is a proof of `hφ`. -/
+`F` has larger phase than every factor of `G`. For `X₁` and `X₃` in `P` with `φ X₃ < φ X₁`, taking
+`F` and `G` to be `single` gives the filtration `0 ≤ X₁ ≤ X₂`. Under the hypotheses for uniqueness
+of filtrations, `ObjectProperty.HomVanishing.phase_eq_of_iso φ` is a proof of `hφ`. -/
 noncomputable def ofShortExact : HNFiltration P φ S.X₂ where
   n := F.n + G.n
   chain := shortExactChain hS F G
