@@ -97,7 +97,7 @@ namespace TauCeti
 
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  [(atTop : Filter ι).IsCountablyGenerated] {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ]
+  {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Integrability in the Doob–Meyer theorem.** If a process `X` of class D is the sum `M + A` of
 a martingale and a progressive process with nondecreasing paths starting at `0`, then `A` is of

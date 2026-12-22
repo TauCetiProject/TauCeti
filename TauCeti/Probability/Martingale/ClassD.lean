@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.IntegrableSup
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.ContinuousStopping
@@ -81,7 +82,7 @@ Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying.
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory TopologicalSpace
+open Filter MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal Topology
 
 namespace TauCeti
@@ -443,15 +444,15 @@ theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
 variable [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
 
 /-- A progressive process with locally integrable supremum is locally of class DL. -/
-theorem HasLocallyIntegrableSup.locally_isClassDL [PseudoMetrizableSpace ι]
-    (hX : HasLocallyIntegrableSup X ℱ μ) (hX_prog : IsStronglyProgressive ℱ X) :
+theorem HasLocallyIntegrableSup.locally_isClassDL (hX : HasLocallyIntegrableSup X ℱ μ)
+    (hX_prog : IsStronglyProgressive ℱ X) :
     Locally (IsClassDL · ℱ μ) ℱ X μ :=
   ((ℱ.isStable_isStronglyProgressive.locally_and_iff_of_prop hX_prog).2
     (hasLocallyIntegrableSup_iff.1 hX)).mono fun _ h ↦ h.1.isClassDL h.2
 
 /-- A progressive process with locally integrable supremum is locally of class D. -/
-theorem HasLocallyIntegrableSup.locally_isClassD [PseudoMetrizableSpace ι]
-    (hX : HasLocallyIntegrableSup X ℱ μ) (hX_prog : IsStronglyProgressive ℱ X) :
+theorem HasLocallyIntegrableSup.locally_isClassD (hX : HasLocallyIntegrableSup X ℱ μ)
+    (hX_prog : IsStronglyProgressive ℱ X) :
     Locally (IsClassD · ℱ μ) ℱ X μ :=
   locally_isClassD_iff_locally_isClassDL.2 (hX.locally_isClassDL hX_prog)
 
