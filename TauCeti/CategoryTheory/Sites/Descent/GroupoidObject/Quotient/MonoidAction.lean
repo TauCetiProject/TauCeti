@@ -103,8 +103,8 @@ lemma arrow_map (φ : A ⟶ B) ⦃T : C⦄ ⦃i : A.ι⦄ ⦃j : B.ι⦄ (a : T 
     arrow (map α c φ) a b h = α.smulR (M.map (a ≫ A.f i).op c) (arrow φ a b h) := by
   rw [map, arrow_homOfArrow]
 
-/-- The endofunctor `A ↦ c • A` of the fibre of the quotient stack over `U`. It is exposed because the
-statement of `functor_map` uses that its value on an object `A` is `obj α c A`. -/
+/-- The endofunctor `A ↦ c • A` of the fibre of the quotient stack over `U`. It is exposed because
+the statement of `functor_map` uses that its value on an object `A` is `obj α c A`. -/
 @[expose]
 def functor : Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U ⥤
     Obj.{w} J (toPseudofunctor.{max (w + 1) u v} G) U where
