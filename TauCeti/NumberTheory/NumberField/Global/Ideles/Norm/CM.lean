@@ -82,7 +82,10 @@ The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
 `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`); the
 statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_unitary` in
-`Lib/Adelic/Adeles/IdeleModulus.lean` there.
+`Lib/Adelic/Adeles/IdeleModulus.lean` there. The surjectivity of `finiteIdeleDivConj` is adapted
+from `finIdele_divStar_surjective` in `src/Lib/ClassField/HeckeCharacter/Basic.lean` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section

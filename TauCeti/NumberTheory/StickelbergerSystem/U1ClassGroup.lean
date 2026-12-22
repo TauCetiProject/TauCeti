@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.FromU1.ClassGroup
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.StickelbergerSystem
 
 /-!
@@ -15,11 +16,12 @@ public import TauCeti.NumberTheory.StickelbergerSystem
 
 Let `E` be a CM field, `G_E = Gal(E^alg/E)`, `S₀` and `T` sets of finite places of `E` and
 `g₀ ∈ G_E`. A *Stickelberger system* for `(S₀, g₀)`, with characters for `Q` taken relative to `T`
-(`TauCeti.GaloisRep.IsU1StickelbergerSystem O T S₀ g₀ ϑ exps Θ`), consists of a twisting character
-`ϑ : G_E → Kˣ` with `ϑ(g₀) ≠ 1`, a list `exps = (ε₁, …, ε_r)` of integers, and for every finite
-set `Q` of finite places an element `Θ_Q ∈ O[Cl_Q]` of the group ring of the norm-one class group
-`Cl_Q` (`TauCeti.GlobalNumberFields.U1ClassGroup`), such that `1(Θ_∅) ≠ 0` and the norm relation
-holds:
+(`TauCeti.GaloisRep.IsU1StickelbergerSystem O T S₀ g₀ ϑ exps Θ`), consists of a continuous
+twisting character `ϑ : G_E → Kˣ`, unramified outside `S₀` (trivial on
+`TauCeti.GaloisRep.inertiaAbove E E^alg S₀ᶜ`), with `ϑ(g₀) ≠ 1`, a list `exps = (ε₁, …, ε_r)` of
+integers, and for every finite set `Q` of finite places an element `Θ_Q ∈ O[Cl_Q]` of the group
+ring of the norm-one class group `Cl_Q` (`TauCeti.GlobalNumberFields.U1ClassGroup`), such that
+`1(Θ_∅) ≠ 0` and the norm relation holds:
 
 `ψ(Θ_{Q ∪ {P}}) = ψ(Θ_Q) · Eul(ϑ(φ) ψ(φ), N P)`
 
@@ -32,9 +34,9 @@ arithmetic Frobenius element above `P` (`TauCeti.GaloisRep.frobeniusSet {P}`). H
 choice. In the application `T` is the set of places above a prime `ℓ`, and `O ⊆ K` are the
 integral elements of an algebraic closure of `ℚ_ℓ` and that closure.
 
-This is the abstract `TauCeti.IsStickelbergerSystem` for the groups `Cl_Q`, auxiliary sets, the
-characters that come from `U(1)`, absolute norms and Frobenius sets; its norm relations here need
-no side conditions.
+Besides the conditions on `ϑ`, this is the abstract `TauCeti.IsStickelbergerSystem` for the
+groups `Cl_Q`, auxiliary sets, the characters that come from `U(1)`, absolute norms and Frobenius
+sets; its norm relations here need no side conditions.
 
 ## Main definitions
 
@@ -68,16 +70,26 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Height
 
 /-- **Stickelberger systems of a CM field.** The twisting character `ϑ : G_E → Kˣ`, the exponents
 `exps` and the elements `Θ_Q ∈ O[Cl_Q]`, for the finite sets `Q` of finite places of `E`, form a
-Stickelberger system for `(S₀, g₀)`, with characters for `Q` relative to `T`, if `ϑ(g₀) ≠ 1`,
-`1(Θ_∅) ≠ 0`, and `ψ(Θ_{Q ∪ {P}}) = ψ(Θ_Q) · Eul(ϑ(φ) ψ(φ), N P)` whenever `P ∉ Q`, `Q ∪ {P}` is
-auxiliary for `S₀`, `ψ : G_E → K` comes from `U(1)` for `T` and `Q`, and `φ` is an arithmetic
-Frobenius element above `P`. Values at group-ring elements are read through `galoisLift`. -/
-abbrev IsU1StickelbergerSystem (O : Type*) {K : Type*} [CommSemiring O] [Field K] [Algebra O K]
-    (T S₀ : Set (HeightOneSpectrum (𝓞 E))) (g₀ : Field.absoluteGaloisGroup E)
+Stickelberger system for `(S₀, g₀)`, with characters for `Q` relative to `T`, if `ϑ` is continuous
+and unramified outside `S₀`, `ϑ(g₀) ≠ 1`, `1(Θ_∅) ≠ 0`, and
+`ψ(Θ_{Q ∪ {P}}) = ψ(Θ_Q) · Eul(ϑ(φ) ψ(φ), N P)` whenever `P ∉ Q`, `Q ∪ {P}` is auxiliary for `S₀`,
+`ψ : G_E → K` comes from `U(1)` for `T` and `Q`, and `φ` is an arithmetic Frobenius element above
+`P`. Values at group-ring elements are read through `galoisLift`. -/
+structure IsU1StickelbergerSystem (O : Type*) {K : Type*} [CommSemiring O] [Field K] [Algebra O K]
+    [TopologicalSpace K] (T S₀ : Set (HeightOneSpectrum (𝓞 E))) (g₀ : Field.absoluteGaloisGroup E)
     (twistChar : Field.absoluteGaloisGroup E →* Kˣ) (exponents : List ℤ)
     (element : ∀ Q : Finset (HeightOneSpectrum (𝓞 E)),
-      MonoidAlgebra O (U1ClassGroup (Q : Set (HeightOneSpectrum (𝓞 E))))) : Prop :=
-  IsStickelbergerSystem O (fun Q ↦ U1ClassGroup (Q : Set (HeightOneSpectrum (𝓞 E))))
+      MonoidAlgebra O (U1ClassGroup (Q : Set (HeightOneSpectrum (𝓞 E))))) : Prop where
+  /-- The twisting character `ϑ` is continuous. -/
+  continuous_twistChar : Continuous twistChar
+  /-- The twisting character `ϑ` is unramified outside `S₀`: it is trivial on the inertia groups
+  above the places outside `S₀`. -/
+  twistChar_eq_one_of_mem_inertiaAbove :
+    ∀ g ∈ inertiaAbove E (AlgebraicClosure E) S₀ᶜ, twistChar g = 1
+  /-- The elements form a Stickelberger system for the groups `Cl_Q`: `ϑ(g₀) ≠ 1`, `1(Θ_∅) ≠ 0`
+  and the norm relations. -/
+  isStickelbergerSystem : IsStickelbergerSystem O
+    (fun Q ↦ U1ClassGroup (Q : Set (HeightOneSpectrum (𝓞 E))))
     (fun Q ↦ galoisLift (Q : Set (HeightOneSpectrum (𝓞 E)))) (IsAuxiliarySet S₀)
     (fun Q ψ ↦ IsFromU1 T Q ψ)
     (fun P ↦ (Nat.card (𝓞 E ⧸ P.asIdeal) : K)) (fun P φ ↦ φ ∈ frobeniusSet {P}) g₀ twistChar
@@ -85,7 +97,7 @@ abbrev IsU1StickelbergerSystem (O : Type*) {K : Type*} [CommSemiring O] [Field K
 
 namespace IsU1StickelbergerSystem
 
-variable {O K : Type*} [CommSemiring O] [Field K] [Algebra O K]
+variable {O K : Type*} [CommSemiring O] [Field K] [Algebra O K] [TopologicalSpace K]
   {T S₀ : Set (HeightOneSpectrum (𝓞 E))} {g₀ : Field.absoluteGaloisGroup E}
   {twistChar : Field.absoluteGaloisGroup E →* Kˣ} {exponents : List ℤ}
   {element : ∀ Q : Finset (HeightOneSpectrum (𝓞 E)),
@@ -105,7 +117,7 @@ theorem evalMonoidAlgebra_element_union
       evalMonoidAlgebra (galoisLift _) ψ (element Q) *
         ∏ v ∈ I, symmetricEulerFactor exponents ((twistChar (φ v) : K) * ψ (φ v))
           (Nat.card (𝓞 E ⧸ v.asIdeal)) :=
-  IsStickelbergerSystem.evalMonoidAlgebra_element_union h (fun hAB hB ↦ hB.subset hAB)
+  h.isStickelbergerSystem.evalMonoidAlgebra_element_union (fun hAB hB ↦ hB.subset hAB)
     (fun hAB hA ↦ hA.mono_right (Finset.coe_subset.2 hAB)) hdisj haux hψ hφ
 
 /-- **The norm relation at one place for the trivial character.** For a Stickelberger system, a
@@ -118,7 +130,7 @@ theorem evalMonoidAlgebra_element_singleton
     evalMonoidAlgebra (galoisLift _) (1 : Field.absoluteGaloisGroup E →* K) (element {P₀}) =
       evalMonoidAlgebra (galoisLift _) (1 : Field.absoluteGaloisGroup E →* K) (element ∅) *
         symmetricEulerFactor exponents (twistChar φ : K) (Nat.card (𝓞 E ⧸ P₀.asIdeal)) :=
-  IsStickelbergerSystem.evalMonoidAlgebra_element_singleton h haux (IsFromU1.one _ _) hφ
+  h.isStickelbergerSystem.evalMonoidAlgebra_element_singleton haux (IsFromU1.one _ _) hφ
 
 end IsU1StickelbergerSystem
 
