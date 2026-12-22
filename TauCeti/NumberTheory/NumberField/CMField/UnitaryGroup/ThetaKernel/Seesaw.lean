@@ -26,10 +26,12 @@ followed by the lift back from `T` to `V₂`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.integral_thetaIntegral_sumHom_eq_lift`:
+In the namespace `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded`:
+
+* `integral_mul_mul_thetaIntegral_sumHom_eq_integral_lift_mul_lift`:
   the pairing as the integral of a product of two lifts.
-* `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.integral_thetaIntegral_sumHom_eq_comp`:
-  the pairing as a composite of two lifts of forms.
+* `integral_mul_mul_thetaIntegral_sumHom_eq_integral_mul_formLift_comp_formLift`:
+  the pairing as the pairing on `V₂` with a composite of two lifts of forms.
 
 ## Attribution
 
@@ -39,6 +41,11 @@ Adapted from `New.Exchange.integral_upIntegrand` and
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the kernels are those of data modulo an
 ideal; here they are any kernels that factor.
+
+## References
+
+* S. Kudla, *Seesaw dual reductive pairs*, in Automorphic Forms of Several Variables, Progr. Math.
+  46 (1984), 244–268: the origin of the seesaw identity.
 -/
 
 public section
@@ -67,7 +74,8 @@ target-bounded, and let the kernel at `φ`, times `χ(g₂)`, be the product of 
 `φ₂`. If `f₁` and `f₂ χ` decay rapidly and are almost everywhere strongly measurable, then the theta
 integral of `φ` at `diag(g₁, g₂)`, paired with `f₁(g₁) f₂(g₂) χ(g₂)`, is the integral over the group
 of `T` of the product of the lifts of `f₁` and `f₂`. -/
-theorem IsTargetBounded.integral_thetaIntegral_sumHom_eq_lift (hφ : Θ.IsTargetBounded φ)
+theorem IsTargetBounded.integral_mul_mul_thetaIntegral_sumHom_eq_integral_lift_mul_lift
+    (hφ : Θ.IsTargetBounded φ)
     (hχ : ∀ g₁ g₂ h, χ g₂ * Θ.θ (Θ.ω (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂), h) φ) =
       Θ₁.θ (Θ₁.ω (g₁, h) φ₁) * Θ₂.θ (Θ₂.ω (g₂, h) φ₂))
     {f₁ : adelicUnitaryGroup E s₁ → ℂ} {f₂ : adelicUnitaryGroup E s₂ → ℂ}
@@ -92,30 +100,34 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s₁)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E t)]
   {m₁ : Measure (infiniteAdelicUnitaryGroup E s₁)} {m₂ : Measure (infiniteAdelicUnitaryGroup E s₂)}
   {m : Measure (infiniteAdelicUnitaryGroup E t)} {e₁ : infiniteAdelicUnitaryGroup E s₁ → ℂ}
-  {e₂ ε₂ : infiniteAdelicUnitaryGroup E s₂ → ℂ} {e ε : infiniteAdelicUnitaryGroup E t → ℂ}
+  {e₂ ε₂ : infiniteAdelicUnitaryGroup E s₂ → ℂ} {ε : infiniteAdelicUnitaryGroup E t → ℂ}
 
 /-- **The seesaw identity for forms.** Take finite measures on the three groups. Let `φ` be
 target-bounded, and let the kernel at `φ`, times `χ(g₂)`, be the product of the kernels at `φ₁` and
-`φ₂`. Let `φ₁` be an arrow from `e₁` to `ε`, and `φ₂` an arrow from `e₂` to `e` and, with the groups
-exchanged, from `ε` to `ε₂`. For forms `y₁`, `y₂` of types `e₁`, `e₂` such that `y₂ χ` decays
-rapidly and `χ` is almost everywhere strongly measurable, the theta integral of `φ` at
+`φ₂`. Let `φ₁` be an arrow from `e₁` to `ε` and, for the kernel with the groups exchanged, `φ₂` an
+arrow from `ε` to `ε₂`. Let `y₁`, `y₂` be forms of types `e₁`, `e₂` such that `y₂` and `y₂ χ` decay
+rapidly, and `χ` almost everywhere strongly measurable. Then the theta integral of `φ` at
 `diag(g₁, g₂)`, paired with `y₁(g₁) y₂(g₂) χ(g₂)`, is the pairing on `V₂` of `y₂` with the lift of
 `y₁` to `T` followed by the lift back to `V₂`. The rapid decay of `y₁` is part of `φ₁` being an
 arrow. -/
-theorem IsTargetBounded.integral_thetaIntegral_sumHom_eq_comp (hφ : Θ.IsTargetBounded φ)
+theorem IsTargetBounded.integral_mul_mul_thetaIntegral_sumHom_eq_integral_mul_formLift_comp_formLift
+    (hφ : Θ.IsTargetBounded φ)
     (hχ : ∀ g₁ g₂ h, χ g₂ * Θ.θ (Θ.ω (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂), h) φ) =
       Θ₁.θ (Θ₁.ω (g₁, h) φ₁) * Θ₂.θ (Θ₂.ω (g₂, h) φ₂))
-    (h₁ : Θ₁.IsArrow μ₁ m₁ m e₁ ε φ₁) (h₂ : Θ₂.IsArrow μ₂ m₂ m e₂ e φ₂)
-    (h₂' : Θ₂.swap.IsArrow ν m m₂ ε ε₂ φ₂) (y₁ : (V₁.formsOfType m₁ e₁).toSubmodule)
-    (y₂ : (V₂.formsOfType m₂ e₂).toSubmodule)
-    (hy₂ : V₂.HasRapidDecay (y₂.val * χ : adelicUnitaryGroup E s₂ → ℂ))
+    (h₁ : Θ₁.IsArrow μ₁ m₁ m e₁ ε φ₁) (h₂ : Θ₂.swap.IsArrow ν m m₂ ε ε₂ φ₂)
+    (y₁ : (V₁.formsOfType m₁ e₁).toSubmodule) (y₂ : (V₂.formsOfType m₂ e₂).toSubmodule)
+    (hy₂ : V₂.HasRapidDecay (y₂.val : adelicUnitaryGroup E s₂ → ℂ))
+    (hy₂χ : V₂.HasRapidDecay (y₂.val * χ : adelicUnitaryGroup E s₂ → ℂ))
     (hχm : AEStronglyMeasurable χ μ₂) :
     ∫ g, y₁.val g.1 * (y₂.val g.2 * χ g.2) *
         Θ.thetaIntegral ν φ (adelicUnitaryGroup.sumHom E s₁ s₂ g) ∂μ₁.prod μ₂ =
-      ∫ g, y₂.val g * ((h₂'.formLift ∘ₗ h₁.formLift) y₁).val g ∂μ₂ := by
-  rw [hφ.integral_thetaIntegral_sumHom_eq_lift hχ (isArrow_iff.1 h₁ y₁).left
-    y₁.val.continuous.aestronglyMeasurable hy₂
-    (y₂.val.continuous.aestronglyMeasurable.mul hχm), LinearMap.comp_apply,
-    ← h₂.integral_mul_formLift_swap h₂', h₁.coe_formLift, h₂.coe_formLift]
+      ∫ g, y₂.val g * ((h₂.formLift ∘ₗ h₁.formLift) y₁).val g ∂μ₂ := by
+  rw [hφ.integral_mul_mul_thetaIntegral_sumHom_eq_integral_lift_mul_lift hχ
+    (isArrow_iff.1 h₁ y₁).left y₁.val.continuous.aestronglyMeasurable hy₂χ
+    (y₂.val.continuous.aestronglyMeasurable.mul hχm), LinearMap.comp_apply, h₂.coe_formLift,
+    ← h₁.coe_formLift]
+  exact Θ₂.integral_mul_lift_eq_integral_mul_swap_lift μ₂ ν hy₂
+    y₂.val.continuous.aestronglyMeasurable (isArrow_iff.1 h₂ (h₁.formLift y₁)).left
+    (h₁.formLift y₁).val.continuous.aestronglyMeasurable φ₂
 
 end TauCeti.FramedHermitianSpace.ThetaKernel
