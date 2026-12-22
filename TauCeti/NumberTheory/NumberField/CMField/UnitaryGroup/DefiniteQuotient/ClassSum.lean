@@ -241,7 +241,6 @@ theorem classIntegral_eq_relIndex_smul_integral [Module ℚ W] [CompleteSpace W]
 measure `Γ_V.cutoffMeasure (ν × vol)`, has the same volume as `G_∞` with the measure `ν`, for any
 measure `ν` on `G_∞`. All the groups are trivial here, so the orbit cutoff is the constant `1` and
 `vol(G_f) = vol(K₀) = 1`. -/
-@[simp]
 theorem cutoffMeasure_univ_of_isEmpty [IsEmpty ι] (ν : Measure (infiniteAdelicUnitaryGroup E s)) :
     V.rationalPoints.cutoffMeasure (prodHaar E s ν) Set.univ = ν Set.univ := by
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) := measurableSMul₂_of_countable
@@ -262,7 +261,6 @@ theorem cutoffMeasure_univ_of_isEmpty [IsEmpty ι] (ν : Measure (infiniteAdelic
 /-- **The real-valued volume of the quotient in rank zero.** If `V` has rank zero, then
 `Γ_V \ G`, with the measure `Γ_V.cutoffMeasure (ν × vol)`, has the same real-valued volume as
 `G_∞` with the measure `ν`; it is one if `ν` is a probability measure. -/
-@[simp]
 theorem measureReal_univ_cutoffMeasure_of_isEmpty [IsEmpty ι]
     (ν : Measure (infiniteAdelicUnitaryGroup E s)) :
     (V.rationalPoints.cutoffMeasure (prodHaar E s ν)).real Set.univ = ν.real Set.univ := by

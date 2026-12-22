@@ -82,6 +82,18 @@ theorem rationalFrameStabilizer_le_rationalPoints (X : Matrix ι b E) :
   rw [rationalFrameStabilizer_def, V.rationalPoints_def]
   exact Subgroup.map_le_range _ _
 
+/-- The rational stabilizer of a matrix with a right inverse is trivial. -/
+theorem rationalFrameStabilizer_eq_bot_of_mul_eq_one [Fintype b] {X : Matrix ι b E}
+    {Y : Matrix b ι E} (h : X * Y = 1) : V.rationalFrameStabilizer X = ⊥ := by
+  rw [eq_bot_iff]
+  intro g hg
+  obtain ⟨γ, hγ, rfl⟩ := (V.mem_rationalFrameStabilizer_iff X g).1 hg
+  rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def] at hγ
+  have h_one : γ = 1 := Subtype.ext (Units.ext (by
+    simpa [Matrix.mul_assoc, h] using congrArg (· * Y) hγ))
+  rw [h_one, map_one]
+  exact one_mem _
+
 /-- The rational frame stabilizer is discrete, as a subgroup of the discrete group of rational
 points. -/
 instance discreteTopology_rationalFrameStabilizer (X : Matrix ι b E) :
