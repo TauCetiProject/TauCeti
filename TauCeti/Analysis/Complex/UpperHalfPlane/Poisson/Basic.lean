@@ -77,6 +77,7 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
   (`TauCeti.IsPoissonFinite.isFiniteMeasure_withDensity_cauchyPDF`).
 * `TauCeti.integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul`: `h` is integrable for the
   Poisson measure exactly when `h(x) / (1 + x ^ 2)` is Lebesgue integrable.
+* `TauCeti.integrable_upperHalfPlanePoissonMeasure_of_memLp`: `L^p(ℝ) ⊆ L¹(Π)` for `1 ≤ p`.
 * `TauCeti.upperHalfPlanePoissonIntegral`, `TauCeti.upperHalfPlaneSchwarzIntegral`: the Poisson and
   Schwarz integrals of a measure on `ℝ`, which vanish off the real axis for a measure that is not
   Poisson-finite (`TauCeti.upperHalfPlanePoissonIntegral_of_not_isPoissonFinite`,
@@ -447,6 +448,12 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
     [NormedAddCommGroup E] {h : ℝ → E} (hh : Integrable h) :
     Integrable h upperHalfPlanePoissonMeasure :=
   hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
+
+/-- A function in `L^p(ℝ)`, `1 ≤ p`, is integrable for the Poisson measure. -/
+theorem integrable_upperHalfPlanePoissonMeasure_of_memLp {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} {p : ℝ≥0∞} (hh : MemLp h p) (hp : 1 ≤ p) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  (hh.mono_measure upperHalfPlanePoissonMeasure_le_volume).integrable hp
 
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since
 Lebesgue measure is absolutely continuous with respect to the Poisson measure. -/

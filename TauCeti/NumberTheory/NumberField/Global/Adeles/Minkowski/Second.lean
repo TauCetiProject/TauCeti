@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -540,9 +541,8 @@ theorem exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
           ∏ j, frameLength y (v j) ^ (2 * Fintype.card (InfinitePlace K)) ≤
         (Fintype.card (InfinitePlace K) * Fintype.card ι * rootDiscr K) ^
           (Fintype.card (InfinitePlace K) * Fintype.card ι) := by
-  have hd : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) := by
-    rw [IsTotallyComplex.finrank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
+  have hd : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) :=
+    IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
   have hrd0 : 0 ≤ rootDiscr K := by
     rw [rootDiscr_def]
     positivity
