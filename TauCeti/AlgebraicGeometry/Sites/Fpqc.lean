@@ -31,6 +31,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ofArrows_mem_fpqcTopology`: a single flat, surjective and
+  quasi-compact morphism generates an fpqc covering sieve.
 * `AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fppfTopology`: fppf covering sieves of a
   scheme are jointly surjective.
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
@@ -55,6 +57,12 @@ theorem ofArrows_opens_mem_fpqcTopology {X : Scheme.{u}} {I : Type*}
     (U : I → X.Opens) (hU : ⨆ i, U i = ⊤) :
     Sieve.ofArrows _ (fun i ↦ (U i).ι) ∈ fpqcTopology X :=
   zariskiTopology_le_fpqcTopology _ (openCoverOfIsOpenCover _ _ (.mk hU)).mem_grothendieckTopology
+
+/-- A single flat, surjective and quasi-compact morphism generates an fpqc covering sieve. -/
+theorem Hom.ofArrows_mem_fpqcTopology {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Surjective f]
+    [QuasiCompact f] : Sieve.ofArrows (fun _ : Unit ↦ X) (fun _ ↦ f) ∈ fpqcTopology Y := by
+  rw [Sieve.ofArrows, Presieve.ofArrows_pUnit.{0}]
+  exact Precoverage.generate_mem_toGrothendieck f.singleton_mem_fpqcPrecoverage
 
 /-- Fpqc covering families admit small refinements. -/
 instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
