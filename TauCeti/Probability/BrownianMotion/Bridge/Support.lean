@@ -54,8 +54,7 @@ private lemma covPath_mem_support (s : I) :
     (ContinuousMap.evalCLM ℝ s)
   convert h using 1
   ext t
-  rw [← ContinuousMap.evalCLM_apply ℝ t (∫ x, _ ∂standardBrownianBridgeMeasure),
-    ← ContinuousLinearMap.integral_comp_comm _ (IsGaussian.integrable_dual_smul_id _ _)]
+  rw [ContinuousMap.integral_apply (IsGaussian.integrable_dual_smul_id _ _)]
   have hL2 (u : I) : MemLp (fun x : C(I, ℝ) ↦ x u) 2 standardBrownianBridgeMeasure :=
     (isGaussianProcess_eval_standardBrownianBridgeMeasure.hasGaussianLaw_eval u).memLp_two
   have hcov := covariance_eval_standardBrownianBridgeMeasure s t

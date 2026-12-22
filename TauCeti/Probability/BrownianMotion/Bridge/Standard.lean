@@ -164,8 +164,7 @@ paths. -/
 theorem integral_id_standardBrownianBridgeMeasure :
     ∫ x, x ∂standardBrownianBridgeMeasure = 0 := by
   ext t
-  rw [← ContinuousMap.evalCLM_apply ℝ t (∫ x, x ∂standardBrownianBridgeMeasure),
-    ← ContinuousLinearMap.integral_comp_comm _ IsGaussian.integrable_fun_id]
+  rw [ContinuousMap.integral_apply IsGaussian.integrable_fun_id]
   simp
 
 /-- The covariance of the standard Brownian bridge: `cov[x s, x t] = min s t - s t`. -/
