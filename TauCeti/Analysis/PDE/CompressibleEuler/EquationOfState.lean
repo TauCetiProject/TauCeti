@@ -278,6 +278,13 @@ formula. -/
     (ofPressureOn d hd hsub p hp hderiv).entropyDerivative z = deriv (fun s ↦ p (z.1, s)) z.2 :=
   deriv_indicator_entropy hd p hz
 
+/-- At an admissible state, the entropy derivative is the pressure differential applied to
+`(0, 1)`. -/
+theorem entropyDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
+  (TauCeti.hasDerivAt_slice_right (a := z.1) (t := z.2) ((e.contDiffOn_pressure.contDiffAt
+    (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp))).deriv
+
 /-- The entropy derivative is smooth on the constitutive domain. -/
 theorem contDiffOn_entropyDerivative (e : EquationOfState) :
     ContDiffOn ℝ ∞ e.entropyDerivative e.domain := fun z hz ↦
@@ -289,15 +296,11 @@ density and entropy is `∂_ρP r + ∂_sP σ`. -/
 theorem fderiv_pressure_apply (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain)
     (y : ℝ × ℝ) :
     fderiv ℝ e.pressure z y = e.densityDerivative z * y.1 + e.entropyDerivative z * y.2 := by
-  have hd : DifferentiableAt ℝ e.pressure z :=
-    (e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)
-  have hs : e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
-    (hd.hasFDerivAt.comp_hasDerivAt z.2
-      ((hasDerivAt_const z.2 z.1).prodMk (hasDerivAt_id z.2))).deriv
-  have hy : y = y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
-  conv_lhs => rw [hy]
-  simp only [map_add, map_smul, smul_eq_mul, hs, e.densityDerivative_eq_fderiv hz]
-  ring
+  obtain ⟨ρ, s⟩ := z
+  rw [TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right
+    ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)),
+    ← toSpanSingleton_deriv, ← toSpanSingleton_deriv]
+  simp [densityDerivative_def, entropyDerivative_def, mul_comm]
 
 /-- The sound speed determined by the density derivative of pressure. -/
 noncomputable def soundSpeed (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=

@@ -189,8 +189,9 @@ theorem fderivWithin_pressure_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
   have hP := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hmem)).differentiableAt
     (by simp)).hasFDerivAt
   have hd := hU.hasFDerivWithinAt
-  rw [show fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q = _ from
-    (hP.comp_hasFDerivWithinAt q (hd.fst.prodMk hd.snd.snd)).fderivWithin hq]
+  have h := hP.comp_hasFDerivWithinAt q (hd.fst.prodMk hd.snd.snd)
+  rw [Function.comp_def] at h
+  rw [h.fderivWithin hq]
   exact e.fderiv_pressure_apply hmem _
 
 /-- A classical solution restricts to a classical solution on every subset of unique

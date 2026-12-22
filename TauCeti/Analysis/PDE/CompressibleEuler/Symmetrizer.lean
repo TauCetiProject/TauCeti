@@ -534,6 +534,35 @@ private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
       Prod.smul_snd, Finset.sum_add_distrib, add_assoc]
   · simp only [Prod.snd_add, Prod.snd_sum, Prod.smul_snd, smul_eq_mul]
 
+/-- At a point of a field whose density and entropy are admissible, the normal form
+`∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU` vanishes exactly when the Euler equations in material form hold there. -/
+private theorem normalForm_eq_zero_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : UniqueDiffWithinAt ℝ D q)
+    (hd : DifferentiableWithinAt ℝ U D q) (hmem : ((U q).1, (U q).2.2) ∈ e.domain) :
+    (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q (1, 0)).ofLp +
+        ∑ i, e.materialCoefficient i (U q) *ᵥ (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q
+          (0, EuclideanSpace.single i 1)).ofLp = (0 : EuclideanSpace ℝ (Fin (n + 2))).ofLp ↔
+      (fderivWithin ℝ U D q (1, (U q).2.1)).1 =
+          -(U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i ∧
+        (∀ w : EuclideanSpace ℝ (Fin n),
+          ⟪(fderivWithin ℝ U D q (1, (U q).2.1)).2.1, w⟫ = -((U q).1)⁻¹ *
+            fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q (0, w)) ∧
+        (fderivWithin ℝ U D q (1, (U q).2.1)).2.2 = 0 := by
+  have hT (y : ℝ × EuclideanSpace ℝ (Fin n)) : fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q y =
+      stateEquiv n (fderivWithin ℝ U D q y) :=
+    congr($((stateEquiv n).comp_fderivWithin (f := U) hq) y)
+  have hP := inner_sum_pressureVariation_smul hq hd hmem
+  simp only [hT, normalForm_eq]
+  rw [(WithLp.ofLp_injective 2).eq_iff, ← map_zero (stateEquiv n),
+    (stateEquiv n).injective.eq_iff, Prod.ext_iff, Prod.ext_iff]
+  simp only [Prod.fst_zero, Prod.snd_zero]
+  refine and_congr ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩ (and_congr_left fun _ ↦ ?_)
+  rw [← sub_neg_eq_add, sub_eq_zero]
+  refine ⟨fun h w ↦ by rw [h, inner_neg_left, hP w, neg_mul],
+    fun h ↦ ext_inner_right ℝ fun w ↦ ?_⟩
+  rw [h w, inner_neg_left, hP w, neg_mul]
+
 /-- The classical solutions of the symmetric hyperbolic Euler system are the classical solutions
 of the compressible Euler equations. -/
 theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
@@ -545,39 +574,15 @@ theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpac
   have hC : ContDiffOn ℝ 1 (fun q ↦ stateEquiv n (U q)) D ↔ ContDiffOn ℝ 1 U D :=
     (stateEquiv n).comp_contDiffOn_iff
   rw [hC]
-  -- At each point the normal form is the Euler system in material form.
-  have key (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D)
-      (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) (q) (hq : q ∈ D) :
-      (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q (1, 0)).ofLp +
-          ∑ i, e.materialCoefficient i (U q) *ᵥ (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q
-            (0, EuclideanSpace.single i 1)).ofLp = (0 : EuclideanSpace ℝ (Fin (n + 2))).ofLp ↔
-        (fderivWithin ℝ U D q (1, (U q).2.1)).1 =
-            -(U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i ∧
-          (∀ w : EuclideanSpace ℝ (Fin n),
-            ⟪(fderivWithin ℝ U D q (1, (U q).2.1)).2.1, w⟫ = -((U q).1)⁻¹ *
-              fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q (0, w)) ∧
-          (fderivWithin ℝ U D q (1, (U q).2.1)).2.2 = 0 := by
-    have hd := hU.differentiableOn one_ne_zero q hq
-    have hT (y : ℝ × EuclideanSpace ℝ (Fin n)) : fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q y =
-        stateEquiv n (fderivWithin ℝ U D q y) :=
-      congr($((stateEquiv n).comp_fderivWithin (f := U) (hD q hq)) y)
-    have hP := inner_sum_pressureVariation_smul (hD q hq) hd (hmem q hq)
-    simp only [hT, normalForm_eq]
-    rw [(WithLp.ofLp_injective 2).eq_iff, ← map_zero (stateEquiv n),
-      (stateEquiv n).injective.eq_iff, Prod.ext_iff, Prod.ext_iff]
-    simp only [Prod.fst_zero, Prod.snd_zero]
-    refine and_congr ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩ (and_congr_left fun _ ↦ ?_)
-    rw [← sub_neg_eq_add, sub_eq_zero]
-    refine ⟨fun h w ↦ by rw [h, inner_neg_left, hP w, neg_mul],
-      fun h ↦ ext_inner_right ℝ fun w ↦ ?_⟩
-    rw [h w, inner_neg_left, hP w, neg_mul]
   constructor
   · rintro ⟨hD, hU, hmem, heq⟩
-    have h (q) (hq : q ∈ D) := (key hD hU hmem q hq).1 (heq q hq)
+    have h (q) (hq : q ∈ D) := (normalForm_eq_zero_iff (hD q hq)
+      (hU.differentiableOn one_ne_zero q hq) (hmem hq)).1 (heq q hq)
     exact ⟨hD, hU, hmem, fun q hq ↦ (h q hq).1, fun q hq ↦ (h q hq).2.1, fun q hq ↦ (h q hq).2.2⟩
   · intro h
     exact ⟨h.uniqueDiffOn, h.contDiffOn, h.mem_domain, fun q hq ↦
-      (key h.uniqueDiffOn h.contDiffOn h.mem_domain q hq).2
+      (normalForm_eq_zero_iff (h.uniqueDiffOn q hq)
+        (h.contDiffOn.differentiableOn one_ne_zero q hq) (h.mem_domain q hq)).2
         ⟨h.mass q hq, h.momentum q hq, h.entropy q hq⟩⟩
 
 end EquationOfState

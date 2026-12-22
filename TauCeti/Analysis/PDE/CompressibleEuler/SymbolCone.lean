@@ -271,11 +271,7 @@ theorem det_quasilinearSystem_symbol_sub_smul (hU : (U.1, U.2.2) ∈ e.domain)
   rw [hfactor, det_mul, ← eval_charpoly, charpoly_mul_comm_of_le B C (by simp), hCB,
     charpoly_fin_two, hnorm, e.soundSpeed_sq hU]
   congr 1
-  simp only [Fintype.card_fin, add_tsub_cancel_right, trace_fin_two, Fin.isValue, of_apply,
-    cons_val', cons_val_zero, cons_val_fin_one, cons_val_one, add_zero, map_zero, zero_mul,
-    sub_zero, det_fin_two, mul_zero, mul_neg, neg_mul, neg_neg, zero_sub, map_neg, map_mul, map_pow,
-    Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_add,
-    Polynomial.eval_neg, Polynomial.eval_C]
+  simp [trace_fin_two_of, det_fin_two_of, -mul_eq_mul_left_iff]
   field_simp
   ring
 
