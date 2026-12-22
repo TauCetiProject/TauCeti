@@ -47,6 +47,13 @@ satisfies `Φ` is decided, by a relation definable over `M`, from `x` and the se
 and `x` satisfies `Φ` exactly when it belongs to the set computed at `⟨x, x⟩`, a set of larger rank
 than `x`. Being a name code for a forcing notion coded in `M` is such a predicate.
 
+The ranks also give Collection in `M` for relations definable over `M`
+(`ZFSet.IsTransitive.collection_of_definable`). For each element `a` of an element `x` of `M`, the
+least rank of an element `b` of `M` with `R a b` is, as a von Neumann ordinal, an element of `M`
+with a definable graph, so Replacement collects these ranks into an element `C` of `M`. The
+elements `b` of `M` of rank smaller than that of `C` with `R a b` for some `a ∈ x` then form an
+element of `M` containing a witness of least rank for each `a ∈ x` that has a witness in `M`.
+
 ## Main declarations
 
 * `ZFSet.IsTransitive.toZFSet_rank_mem`: a transitive model of ZF contains the rank of each of
@@ -62,12 +69,15 @@ than `x`. Being a name code for a forcing notion coded in `M` is such a predicat
   definable graph.
 * `ZFSet.IsTransitive.definable_of_rank_recursion`: predicates defined by recursion on rank, with a
   definable recursion clause, are definable over it.
+* `ZFSet.IsTransitive.collection_of_definable`: Collection in it, for relations definable over
+  it.
 
 ## References
 
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 12 (absoluteness
   of the rank function for transitive models, and the ordinals of a transitive model of ZF form
-  an ordinal).
+  an ordinal), and Chapter 6 (the Collection Principle, derived from Replacement by bounding the
+  ranks of witnesses).
 * Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.4
   (absoluteness of functions defined by recursion, such as the rank, for transitive models).
 -/
@@ -365,5 +375,92 @@ theorem IsTransitive.definable_of_rank_recursion
     exact (mem_sep.1 hmem).2
 
 end RankRecursion
+
+/-! ### Collection -/
+
+section Collection
+
+variable {R : ZFSet.{u} → ZFSet.{u} → Prop}
+
+omit hM [M ⊨ Theory.zf] in
+variable (M R) in
+/-- The least rank of an element `b` of `M` with `R a b`, as a von Neumann ordinal: the set of the
+elements of `M` that belong to the rank of each such `b`. It is empty when there is no such `b`. -/
+private noncomputable def leastWitnessRank (a : ZFSet.{u}) : ZFSet.{u} :=
+  M.sep fun t ↦ (∃ b ∈ M, R a b) ∧ ∀ b ∈ M, R a b → t ∈ (rank b).toZFSet
+
+/-- When some element `b` of `M` satisfies `R a b`, some such `b₀` has least rank, and that rank
+is `leastWitnessRank M R a`. -/
+private theorem exists_leastWitnessRank_eq {a b : ZFSet.{u}} (hbM : b ∈ M) (hb : R a b) :
+    ∃ b₀ ∈ M, R a b₀ ∧ leastWitnessRank M R a = (rank b₀).toZFSet := by
+  obtain ⟨o, ⟨b₀, hb₀M, hb₀, rfl⟩, hmin⟩ := wellFounded_lt.has_min
+    {o : Ordinal.{u} | ∃ b ∈ M, R a b ∧ rank b = o} ⟨_, b, hbM, hb, rfl⟩
+  refine ⟨b₀, hb₀M, hb₀, ext fun t ↦ ?_⟩
+  simp only [leastWitnessRank, mem_sep]
+  refine ⟨fun ⟨_, _, h⟩ ↦ h b₀ hb₀M hb₀, fun ht ↦ ⟨hM.mem_trans ht (hM.toZFSet_rank_mem hb₀M),
+    ⟨b₀, hb₀M, hb₀⟩, fun b hbM hb ↦ ?_⟩⟩
+  exact Ordinal.toZFSet_subset_toZFSet_iff.2 (not_lt.1 (hmin _ ⟨b, hbM, hb, rfl⟩)) ht
+
+/-- A transitive model of ZF contains the least witness rank of every set. -/
+private theorem leastWitnessRank_mem (a : ZFSet.{u}) : leastWitnessRank M R a ∈ M := by
+  by_cases h : ∃ b ∈ M, R a b
+  · obtain ⟨b, hbM, hb⟩ := h
+    obtain ⟨b₀, hb₀M, -, he⟩ := exists_leastWitnessRank_eq hM hbM hb
+    rw [he]
+    exact hM.toZFSet_rank_mem hb₀M
+  · convert hM.empty_mem
+    exact (eq_empty _).2 fun t ht ↦ h (mem_sep.1 ht).2.1
+
+/-- In a transitive model of ZF, the graph of `leastWitnessRank M R` is definable when `R` is. -/
+private theorem definable_eq_leastWitnessRank
+    (hR : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | R (v 0) (v 1)}) :
+    (Set.univ : Set M).Definable Language.set
+      {v : Fin 2 → M | (v 1 : ZFSet.{u}) = leastWitnessRank M R (v 0)} := by
+  have hR' {β : Type} (i j : β) : (Set.univ : Set M).Definable Language.set
+      {w : β → M | R (w i) (w j)} := by
+    simpa using hR.preimage_comp ![i, j]
+  have hrank {β : Type} (i j : β) : (Set.univ : Set M).Definable Language.set
+      {w : β → M | (w j : ZFSet.{u}) = (rank (w i : ZFSet.{u})).toZFSet} := by
+    simpa using hM.definable_eq_toZFSet_rank.preimage_comp ![i, j]
+  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∀ t : M,
+      (t : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ↔ (∃ b : M, R (v 0) b) ∧
+        ∀ b : M, R (v 0) b → ∃ o : M, (o : ZFSet.{u}) = (rank (b : ZFSet.{u})).toZFSet ∧
+          (t : ZFSet.{u}) ∈ (o : ZFSet.{u})} :=
+    Set.Definable.ofPred_forall (L := Language.set) <| (definable_mem _ _ _).ofPred_iff <|
+      (Set.Definable.ofPred_exists (L := Language.set) (hR' _ _)).inter <|
+      Set.Definable.ofPred_forall (L := Language.set) <| (hR' _ _).ofPred_imp <|
+      Set.Definable.ofPred_exists (L := Language.set) <| (hrank _ _).inter (definable_mem _ _ _)
+  convert hdef using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  rw [hM.coe_eq_iff_forall_mem (v 1) (y := leastWitnessRank M R (v 0)) sep_subset]
+  refine forall_congr' fun t ↦ iff_congr Iff.rfl ?_
+  simp only [leastWitnessRank, mem_sep, t.prop, true_and, Subtype.exists, Subtype.forall,
+    exists_prop]
+  refine and_congr_right fun _ ↦ forall₂_congr fun b hbM ↦ imp_congr_right fun _ ↦
+    ⟨fun ht ↦ ⟨_, hM.toZFSet_rank_mem hbM, rfl, ht⟩, fun ⟨_, _, ho, ht⟩ ↦ ho ▸ ht⟩
+
+/-- **Collection in a transitive model of ZF.** Let `M` be a transitive model of ZF and `R` a
+relation definable over `M`. For each element `x` of `M`, some element `B` of `M` contains, for
+each `a ∈ x` related by `R` to an element of `M`, an element related to `a`, and each element of
+`B` is related to an element of `x`. -/
+theorem IsTransitive.collection_of_definable
+    (hR : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | R (v 0) (v 1)})
+    {x : ZFSet.{u}} (hx : x ∈ M) :
+    ∃ B ∈ M, (∀ b ∈ B, ∃ a ∈ x, R a b) ∧ ∀ a ∈ x, (∃ b ∈ M, R a b) → ∃ b ∈ B, R a b := by
+  have hC := hM.range_mem_of_definable (definable_eq_leastWitnessRank hM hR) hx
+    fun a _ ↦ leastWitnessRank_mem hM a
+  refine ⟨_, hM.sep_mem_of_definable (p := fun b ↦ ∃ a ∈ x, R a b) ?_
+    (hM.inter_vonNeumann_rank_mem hC), fun b hb ↦ (mem_sep.1 hb).2, ?_⟩
+  · exact hM.definable_exists_mem hx (by simpa using hR.preimage_comp ![Sum.inr (), Sum.inl 0])
+  · rintro a ha ⟨b, hbM, hb⟩
+    -- A witness `b₀` of least rank has rank smaller than that of the collected ranks.
+    obtain ⟨b₀, hb₀M, hb₀, he⟩ := exists_leastWitnessRank_eq hM hbM hb
+    have hlt := rank_lt_of_mem (mem_range.2 ⟨⟨a, ha⟩, he⟩ :
+      (rank b₀).toZFSet ∈ range fun z : x ↦ leastWitnessRank M R z.val)
+    rw [Ordinal.rank_toZFSet] at hlt
+    exact ⟨b₀, mem_sep.2 ⟨mem_inter.2 ⟨hb₀M, mem_vonNeumann.2 hlt⟩, a, ha, hb₀⟩, hb₀⟩
+
+end Collection
 
 end ZFSet

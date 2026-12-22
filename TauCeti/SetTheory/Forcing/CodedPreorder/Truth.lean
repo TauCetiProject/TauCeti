@@ -50,8 +50,9 @@ meets them. They are
 * `TauCeti.Forcing.CodedPreorder.isCoded_of_mem_truthTests`: so are the truth tests of a formula.
 * `TauCeti.Forcing.CodedPreorder.isGeneric_truthTests`: a filter generic over the ground meets
   them.
-* `TauCeti.Forcing.CodedPreorder.realize_toExtension_iff_exists_forces`: the truth lemma for
-  filters generic over the ground.
+* `TauCeti.Forcing.CodedPreorder.realize_toExtension_iff_exists_forces`,
+  `TauCeti.Forcing.CodedPreorder.formula_realize_toExtension_iff_exists_forces`: the truth lemma for
+  filters generic over the ground, for bounded formulas and for formulas.
 * `TauCeti.Forcing.CodedPreorder.forces_iff_forall_realize_toExtension`: over a countable ground,
   forcing is truth in every extension by a filter generic over the ground.
 
@@ -260,6 +261,18 @@ theorem realize_toExtension_iff_exists_forces [Finite α] {G : PFilter P.Cond}
       ∃ p ∈ G, PName.Forces P.groundNames φ v xs p :=
   PName.realize_toExtension_iff_exists_forces (subnameClosed_groundNames hM)
     (isGeneric_truthTests hM hG v φ) xs
+
+/-- **The truth lemma for formulas.** Let `M` be a transitive model of ZF, `P` a preorder coded in
+`M`, and `G` a filter generic over `M`. A formula `φ` of set theory, whose free variables, indexed
+by a finite type, are assigned ground names `v`, holds in the extension `M[G]` at the valuations of
+`v` exactly when some condition of `G` forces `φ` at `v`, the quantifiers of the forcing relation
+ranging over the ground names. -/
+theorem formula_realize_toExtension_iff_exists_forces [Finite α] {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula α) (v : α → P.groundNames) :
+    φ.Realize (PName.toExtension (G : Set P.Cond) ∘ v) ↔
+      ∃ p ∈ G, PName.Forces P.groundNames φ v Fin.elim0 p := by
+  rw [← realize_toExtension_iff_exists_forces hM hG, Formula.Realize]
+  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
 
 /-- **Forcing is truth in the generic extensions of a countable ground.** Let `M` be a countable
 transitive model of ZF and `P` a preorder coded in `M`. A condition `p` forces a bounded formula
