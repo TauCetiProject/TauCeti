@@ -30,7 +30,7 @@ theorem and the totality of indicators of rectangles, the projection of `1_{A ×
 functions is the constant `μ(A) ν(B)`. So an invariant function has the same inner products with
 rectangles as its integral, and it is constant.
 
-`MeasureTheory.L2.inner_indicatorConstLp_iterate_compMeasurePreserving` gives the correlations of
+`MeasureTheory.L2.inner_indicatorConstLp_compMeasurePreserving` gives the correlations of
 sets as inner products in `L²`, and `Ergodic.tendsto_cesaro_measureReal_inter` their Cesàro limit
 for the ergodic factor. The argument is the discrete-time form of
 `MeasureTheory.Measure.IsWeaklyMixing.ergodicVAdd_prod`.
@@ -82,8 +82,9 @@ private theorem metProjection_indicator_prod [IsProbabilityMeasure μ] [IsProbab
   · rw [birkhoffAverage, birkhoffSum, inner_smul_right, inner_sum]
     congr 1
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    have := L2.inner_indicatorConstLp_iterate_compMeasurePreserving (𝕜 := ℝ) R (hC'.prod hD)
-      (hA.prod hB) (measure_ne_top _ _) (measure_ne_top _ _) n
+    have := L2.inner_indicatorConstLp_compMeasurePreserving (𝕜 := ℝ) (R.iterate n) (hC'.prod hD)
+      (hA.prod hB) (measure_ne_top _ _) (measure_ne_top _ _)
+    rw [← Lp.compMeasurePreserving_iterate R n] at this
     refine Eq.trans ?_ this.symm
     rw [Prod.map_iterate, preimage_prod_map_prod, prod_inter_prod, measureReal_prod_prod,
       RCLike.ofReal_real_eq_id, id_eq]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.WeakMixing.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Density
+import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.WeakMixing.Product
 import TauCeti.Dynamics.Ergodic.WeakMixing.Spectral
 
@@ -44,6 +45,14 @@ universe u
 
 variable {X : Type u} [MeasurableSpace X] {T : X → X} {μ : Measure X} [IsProbabilityMeasure μ]
 
+/-- For a probability measure, the deviation `μ(s) - μ(A) μ(B)` is at most `1` in absolute
+value. -/
+private theorem abs_measureReal_sub_mul_le_one (s A B : Set X) :
+    |μ.real s - μ.real A * μ.real B| ≤ 1 :=
+  abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
+    (mul_nonneg measureReal_nonneg measureReal_nonneg)
+    ((mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one)
+
 /-- **Weak mixing with squared deviations.** A map preserving a probability measure is weakly mixing
 exactly when, for all measurable sets `A` and `B`, the Cesàro means of
 `(μ(A ∩ T⁻ⁿ B) - μ(A) μ(B))²` tend to `0`. -/
@@ -52,12 +61,9 @@ theorem weakMixing_iff_tendsto_cesaro_sq (hT : MeasurePreserving T μ μ) :
       Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
         ∑ n ∈ Finset.range N, (μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B) ^ 2)
         atTop (𝓝 0) := by
-  refine (weakMixing_iff_tendsto_cesaro hT).trans (forall₄_congr fun A B _ hB ↦ ?_)
-  refine tendsto_cesaro_abs_iff_tendsto_cesaro_sq (C := 1) fun n ↦ ?_
-  rw [← (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
-  exact abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
-    (mul_nonneg measureReal_nonneg measureReal_nonneg)
-    ((mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one)
+  refine (weakMixing_iff_tendsto_cesaro hT).trans (forall₄_congr fun A B _ _ ↦ ?_)
+  exact tendsto_cesaro_abs_iff_tendsto_cesaro_sq (C := 1) fun _ ↦
+    abs_measureReal_sub_mul_le_one _ _ _
 
 /-- **Weak mixing as convergence along a set of density one.** A map preserving a probability
 measure is weakly mixing exactly when, for all measurable sets `A` and `B`, there is a set `J ⊆ ℕ`
@@ -67,15 +73,12 @@ theorem weakMixing_iff_exists_density_one (hT : MeasurePreserving T μ μ) :
       ∃ J : Set ℕ, Tendsto (fun N : ℕ ↦ ((J ∩ Set.Iio N).ncard : ℝ) / N) atTop (𝓝 1) ∧
         Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) (atTop ⊓ 𝓟 J)
           (𝓝 (μ.real A * μ.real B)) := by
-  refine (weakMixing_iff_tendsto_cesaro hT).trans (forall₄_congr fun A B _ hB ↦ ?_)
-  refine (tendsto_cesaro_iff_exists_density_one (fun n ↦ abs_nonneg _) (C := 1) fun n ↦ ?_).trans
+  refine (weakMixing_iff_tendsto_cesaro hT).trans (forall₄_congr fun A B _ _ ↦ ?_)
+  refine (tendsto_cesaro_iff_exists_density_one (fun _ ↦ abs_nonneg _) (C := 1)
+    fun _ ↦ abs_measureReal_sub_mul_le_one _ _ _).trans
     (exists_congr fun J ↦ and_congr_right fun _ ↦ ?_)
-  · rw [← (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
-    exact abs_sub_le_of_nonneg_of_le measureReal_nonneg measureReal_le_one
-      (mul_nonneg measureReal_nonneg measureReal_nonneg)
-      ((mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans measureReal_le_one)
-  · rw [tendsto_iff_norm_sub_tendsto_zero (b := μ.real A * μ.real B)]
-    simp only [Real.norm_eq_abs]
+  rw [tendsto_iff_norm_sub_tendsto_zero (b := μ.real A * μ.real B)]
+  simp only [Real.norm_eq_abs]
 
 /-- **The multiplier property of weak mixing.** The product of a weakly mixing map with any ergodic
 map of a probability space is ergodic. -/
@@ -92,12 +95,9 @@ theorem weakMixing_iff_forall_ergodic_prodMap (hT : MeasurePreserving T μ μ) :
       (S : Y → Y), Ergodic S ν → Ergodic (Prod.map T S) (μ.prod ν) := by
   refine ⟨fun h _ _ _ _ _ hS ↦ h.ergodic_prodMap_of_ergodic hS, fun h ↦ ⟨hT, h X μ T ?_⟩⟩
   -- The product with the one-point system is ergodic, hence so is its factor `T`.
-  have hpt : Ergodic (id : PUnit.{u + 1} → PUnit) (Measure.dirac PUnit.unit) :=
-    .of_preimage_eq (.id _) fun s _ _ ↦ eventuallyEmptyOrUniv_iff'.2 <|
-       (Set.eq_empty_or_nonempty s).imp (fun hs ↦ .of_eq hs)
-        fun hs ↦ .of_eq (Subsingleton.eq_univ_of_nonempty hs)
   exact measurePreserving_fst.ergodic_of_ergodic_semiconj
-    (h PUnit (Measure.dirac PUnit.unit) id hpt) hT.measurable fun _ ↦ rfl
+    (h PUnit (Measure.dirac PUnit.unit) id (ergodic_dirac_of_isFixedPt measurable_id
+      (Function.isFixedPt_id _))) hT.measurable fun _ ↦ rfl
 
 /-- **Products of weakly mixing maps are weakly mixing.** -/
 theorem WeakMixing.prodMap (hT : WeakMixing T μ) {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}

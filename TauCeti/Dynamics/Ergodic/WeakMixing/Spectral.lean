@@ -97,15 +97,16 @@ private theorem inner_centeredIndicator (hT : MeasurePreserving T μ μ) {A B : 
       Lp.const 2 μ (μ.real B : ℂ) := by
     rw [hiter]
     exact Function.iterate_fixed (Lp.compMeasurePreserving_const _ _) n
-  have hBint : ∫ x, ((Lp.compMeasurePreserving T hT)^[n]
+  have hBint : ∫ x, (Lp.compMeasurePreserving T^[n] (hT.iterate n)
       (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℂ))) x ∂μ = μ.real B := by
-    rw [Lp.compMeasurePreserving_iterate hT n, Lp.indicatorConstLp_compMeasurePreserving,
-      integral_indicatorConstLp, (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
+    rw [Lp.indicatorConstLp_compMeasurePreserving, integral_indicatorConstLp,
+      (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
     simp
   -- The constant part of the second vector is orthogonal to the first.
   rw [centeredIndicator.eq_1 hB, map_sub, hconst, inner_sub_right, inner_centeredIndicator_const,
-    sub_zero, centeredIndicator.eq_1 hA, inner_sub_left, hiter,
-    L2.inner_indicatorConstLp_iterate_compMeasurePreserving hT hA hB, L2.inner_const_left, hBint]
+    sub_zero, centeredIndicator.eq_1 hA, inner_sub_left, hiter, Lp.compMeasurePreserving_iterate,
+    L2.inner_indicatorConstLp_compMeasurePreserving (hT.iterate n) hA hB, L2.inner_const_left,
+    hBint]
   simp [mul_comm]
 
 end Koopman
@@ -220,41 +221,6 @@ end WeakMixing
 
 section Mixing
 
-/-- The correlation `⟪f, Uⁿ f⟫` of a complex function, written with the correlations of its real
-and imaginary parts. -/
-private theorem inner_compMeasurePreservingₗᵢ_pow_eq_re_im (hT : MeasurePreserving T μ μ)
-    (f : Lp ℂ 2 μ) (n : ℕ) :
-    ⟪f, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f⟫_ℂ =
-      ((∫ x, (f x).re * (f (T^[n] x)).re ∂μ : ℝ) + (∫ x, (f x).im * (f (T^[n] x)).im ∂μ : ℝ)) +
-        ((∫ x, (f x).re * (f (T^[n] x)).im ∂μ : ℝ) - (∫ x, (f x).im * (f (T^[n] x)).re ∂μ : ℝ)) *
-          Complex.I := by
-  have hre : MemLp (fun x ↦ (f x).re) 2 μ := (Lp.memLp f).re
-  have him : MemLp (fun x ↦ (f x).im) 2 μ := (Lp.memLp f).im
-  have hint {u v : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
-      Integrable (fun x ↦ ((u x * v (T^[n] x) : ℝ) : ℂ)) μ :=
-    (hu.integrable_mul (hv.comp_measurePreserving (hT.iterate n))).ofReal
-  have hiter : ⇑((Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f) =ᵐ[μ] f ∘ T^[n] := by
-    rw [LinearIsometry.coe_pow, Lp.coe_compMeasurePreservingₗᵢ,
-      Lp.compMeasurePreserving_iterate hT n]
-    exact Lp.coeFn_compMeasurePreserving f (hT.iterate n)
-  have hsum := integral_add ((hint hre hre).add (hint him him))
-    (((hint hre him).sub (hint him hre)).mul_const Complex.I)
-  simp only [Pi.add_apply, Pi.sub_apply] at hsum
-  rw [integral_add (hint hre hre) (hint him him), integral_mul_const,
-    integral_sub (hint hre him) (hint him hre)] at hsum
-  simp only [integral_complex_ofReal] at hsum
-  rw [← hsum, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hiter] with x hx
-  rw [hx]
-  apply Complex.ext <;>
-    simp only [Function.comp_apply, RCLike.inner_apply, Complex.mul_re, Complex.mul_im,
-      Complex.conj_re, Complex.conj_im, Complex.add_re, Complex.add_im, Complex.sub_re,
-      Complex.sub_im, Complex.ofReal_mul, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-      Complex.I_im, mul_neg, sub_neg_eq_add, mul_zero, zero_mul, mul_one, add_zero, zero_add,
-      sub_zero, sub_self] <;>
-    ring
-
 variable [IsProbabilityMeasure μ]
 
 /-- For a strongly mixing map the correlations of a complex function of integral `0` with itself
@@ -267,25 +233,17 @@ private theorem tendsto_inner_pow_of_mixing (hT : MeasurePreserving T μ μ)
   have : MeasurableConstSMul (IterateMulAct T) X := ⟨fun n ↦ hT.measurable.iterate n.val⟩
   have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
   have hmix := mixingAlong_iterateMulAct_iff.2 fun A B hA hB ↦ h A B hA hB
-  have hfi : Integrable f μ := (Lp.memLp f).integrable one_le_two
-  -- The four correlations of the real and imaginary parts of `f` tend to `0`.
-  have hre : MemLp (fun x ↦ (f x).re) 2 μ := (Lp.memLp f).re
-  have him : MemLp (fun x ↦ (f x).im) 2 μ := (Lp.memLp f).im
-  have hre0 : ∫ x, (f x).re ∂μ = 0 := by
-    simpa [hf] using integral_re (𝕜 := ℂ) hfi
-  have him0 : ∫ x, (f x).im ∂μ = 0 := by
-    simpa [hf] using integral_im (𝕜 := ℂ) hfi
-  have hcorr {u v : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) (hu0 : ∫ x, u x ∂μ = 0) :
-      Tendsto (fun n : ℕ ↦ ∫ x, u x * v (T^[n] x) ∂μ) atTop (𝓝 0) := by
-    have := hmix.tendsto_integral_mul hu hv
-    rw [hu0, zero_mul, tendsto_map'_iff] at this
-    exact this
-  simp only [inner_compMeasurePreservingₗᵢ_pow_eq_re_im hT f]
-  have hlim := ((Complex.continuous_ofReal.tendsto _).comp (hcorr hre hre hre0)).add
-    ((Complex.continuous_ofReal.tendsto _).comp (hcorr him him him0)) |>.add
-    ((((Complex.continuous_ofReal.tendsto _).comp (hcorr hre him hre0)).sub
-      ((Complex.continuous_ofReal.tendsto _).comp (hcorr him hre him0))).mul_const Complex.I)
-  simpa [Function.comp_def] using hlim
+  have hlim := hmix.tendsto_integral_conj_mul (Lp.memLp f) (Lp.memLp f)
+  rw [hf, map_zero, zero_mul, tendsto_map'_iff] at hlim
+  refine hlim.congr fun n ↦ ?_
+  have hiter : ⇑((Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f) =ᵐ[μ] f ∘ T^[n] := by
+    rw [LinearIsometry.coe_pow, Lp.coe_compMeasurePreservingₗᵢ,
+      Lp.compMeasurePreserving_iterate hT n]
+    exact Lp.coeFn_compMeasurePreserving f (hT.iterate n)
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hiter] with x hx
+  simp [hx, RCLike.inner_apply, mul_comm]
 
 /-- **The spectral criterion for strong mixing.** For a map preserving a probability measure,
 `μ(A ∩ T⁻ⁿ B) → μ(A) μ(B)` for all measurable sets exactly when the spectral measure of every

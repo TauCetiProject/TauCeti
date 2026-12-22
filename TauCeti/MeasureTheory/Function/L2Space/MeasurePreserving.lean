@@ -15,8 +15,8 @@ If a map `T` preserves the measure `μ`, a function of `L²(μ)` that is invaria
 orthogonal to every function of `L²(μ)` that changes sign under `T`
 (`MeasureTheory.L2.inner_eq_zero_of_measurePreserving`). For the reflection `T x = -x` of a
 symmetric measure this is the orthogonality of even and odd functions. The inner product of the
-indicator of `A` with the `n`-th Koopman iterate of the indicator of `B` is the correlation
-`μ(A ∩ T⁻ⁿ B)` (`MeasureTheory.L2.inner_indicatorConstLp_iterate_compMeasurePreserving`).
+indicator of `A` with the composition of the indicator of `B` with `T` is the correlation
+`μ(A ∩ T⁻¹ B)` (`MeasureTheory.L2.inner_indicatorConstLp_compMeasurePreserving`).
 
 This generalizes the orthogonality argument adapted from B. Braams, `lean-CKSD`,
 `CKSD/Asymptotics/Semiparametric.lean` (`efficientScore_locationScore_eq`).
@@ -48,17 +48,16 @@ theorem inner_eq_zero_of_measurePreserving {T : X → X} (hT : MeasurePreserving
   rw [inner_def]
   exact self_eq_neg.1 h
 
-/-- The inner product of the indicator of `A` with the `n`-th Koopman iterate of the indicator of
-`B` is the measure of `A ∩ T⁻ⁿ B`. -/
-theorem inner_indicatorConstLp_iterate_compMeasurePreserving {T : X → X}
-    (hT : MeasurePreserving T μ μ) {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hμA : μ A ≠ ∞) (hμB : μ B ≠ ∞) (n : ℕ) :
+/-- The inner product of the indicator of `A` with the composition of the indicator of `B` with a
+measure-preserving map `T` is the measure of `A ∩ T⁻¹ B`. -/
+theorem inner_indicatorConstLp_compMeasurePreserving {Y : Type*} [MeasurableSpace Y]
+    {ν : Measure Y} {T : X → Y} (hT : MeasurePreserving T μ ν) {A : Set X} {B : Set Y}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) :
     ⟪indicatorConstLp 2 hA hμA (1 : 𝕜),
-        (Lp.compMeasurePreserving T hT)^[n] (indicatorConstLp 2 hB hμB 1)⟫_𝕜 =
-      (μ.real (A ∩ T^[n] ⁻¹' B) : 𝕜) := by
-  rw [Lp.compMeasurePreserving_iterate hT n, Lp.indicatorConstLp_compMeasurePreserving,
-    L2.inner_indicatorConstLp_indicatorConstLp (hμt := by
-      rwa [(hT.iterate n).measure_preimage hB.nullMeasurableSet])]
+        Lp.compMeasurePreserving T hT (indicatorConstLp 2 hB hνB 1)⟫_𝕜 =
+      (μ.real (A ∩ T ⁻¹' B) : 𝕜) := by
+  rw [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp
+    (hμt := by rwa [hT.measure_preimage hB.nullMeasurableSet])]
   simp [measureReal_def, RCLike.real_smul_eq_coe_mul]
 
 end MeasureTheory.L2
