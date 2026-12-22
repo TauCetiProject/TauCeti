@@ -28,8 +28,8 @@ coefficients of `P`.
 * `TauCeti.IsWeilPolynomial.mem_Icc_of_mem_newtonSlopes_reverse`: every slope lies in `[0, c]`.
 * `TauCeti.IsWeilPolynomial.sum_newtonSlopes_reverse`: the slopes add up to `natDegree P * c / 2`.
 * `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_eq_iff` and
-  `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_padic_eq_iff`: all slopes equal
-  `c / 2` exactly when every coefficient is divisible enough.
+  `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff`:
+  all slopes equal `c / 2` exactly when every coefficient is divisible enough.
 
 ## References
 
@@ -45,11 +45,6 @@ open Polynomial
 namespace IsWeilPolynomial
 
 variable {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
-
-/-- The constant term of a Weil `q`-polynomial is nonzero when `q` is. -/
-private theorem coeff_zero_ne_zero (hP : IsWeilPolynomial q P) (hq : q ≠ 0) : P.coeff 0 ≠ 0 :=
-  fun h =>
-  pow_ne_zero P.natDegree (Int.natCast_ne_zero.mpr hq) (by simpa [h] using hP.coeff_zero_sq.symm)
 
 /-- The constant term has valuation `natDegree P * c / 2`. -/
 private theorem addValuation_coeff_zero (hP : IsWeilPolynomial q P) (hc : v q = c) :
@@ -72,7 +67,7 @@ theorem card_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hq : v q ≠ ⊤)
     (P.reverse.newtonSlopes v).card = P.natDegree := by
   obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp hq
   have h0 : P.natTrailingDegree = 0 :=
-    natTrailingDegree_eq_zero.mpr (Or.inr (hP.coeff_zero_ne_zero (by rintro rfl; simp at hq)))
+    hP.natTrailingDegree_eq_zero (by rintro rfl; simp at hq)
   have htr : v P.trailingCoeff ≠ ⊤ := by
     simp [trailingCoeff, h0, hP.addValuation_coeff_zero hc.symm]
   rw [newtonSlopes_reverse, Multiset.card_map, card_newtonSlopes_of_ne_top P v htr
@@ -122,13 +117,12 @@ theorem forall_mem_newtonSlopes_reverse_eq_iff (hP : IsWeilPolynomial q P) (hc :
   have hq : q ≠ 0 := by
     rintro rfl
     simp at hc
-  have h0 := hP.coeff_zero_ne_zero hq
+  have h0 := hP.natTrailingDegree_eq_zero hq
   have htr : P.reverse.trailingCoeff = 1 := by rw [reverse_trailingCoeff, hP.monic.leadingCoeff]
   have hld : P.reverse.leadingCoeff = P.coeff 0 := by
-    rw [reverse_leadingCoeff, trailingCoeff,
-      natTrailingDegree_eq_zero.mpr (Or.inr h0)]
+    rw [reverse_leadingCoeff, trailingCoeff, h0]
   have hdeg : P.reverse.natDegree = P.natDegree := by
-    rw [reverse_natDegree, natTrailingDegree_eq_zero.mpr (Or.inr h0), Nat.sub_zero]
+    rw [reverse_natDegree, h0, Nat.sub_zero]
   have hhalf (k : ℕ) (x : WithTop ℝ) :
       ((c / 2 * k : ℝ) : WithTop ℝ) ≤ x ↔ (((k : ℝ) * c : ℝ) : WithTop ℝ) ≤ 2 • x := by
     cases x with
@@ -156,7 +150,7 @@ theorem forall_mem_newtonSlopes_reverse_eq_iff (hP : IsWeilPolynomial q P) (hc :
 
 /-- **All `p`-adic slopes of a Weil `p ^ r`-polynomial equal `r / 2`** exactly when
 `(p ^ r) ^ (natDegree P - j)` divides `(P.coeff j) ^ 2` for every `j ≤ natDegree P`. -/
-theorem forall_mem_newtonSlopes_reverse_padic_eq_iff {p r : ℕ} [Fact p.Prime]
+theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff {p r : ℕ} [Fact p.Prime]
     (hP : IsWeilPolynomial (p ^ r) P) :
     (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
         s = r / 2) ↔

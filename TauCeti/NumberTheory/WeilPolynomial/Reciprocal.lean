@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
-import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.Algebra.Polynomial.Splits
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Splits
 
 /-!
-# Reciprocal roots of symmetric Weil polynomials
+# Reciprocal roots of Weil and symmetric polynomials
 
 The functional equation `q ^ j * a_j = q ^ g * a_{2g - j}` of a `q`-symmetric polynomial
 `P = ∑ a_j T^j` of genus `g` (`TauCeti.IsWeilSymmetric`) says that `T ^ (2 g) * P(q / T)` is
@@ -28,8 +30,14 @@ degree `2 g`; for `0 < q` this holds for every nonzero symmetric `P`. The same i
 at `T = x` with `x * y = q` in any commutative ring, is
 `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`.
 
+For a Weil `q`-polynomial, symmetric or not, complex conjugation pairs each root `α` with
+`q / α = conj α`. This gives `P(0) * reverse P (T) = P(q T)`, which yields the symmetry of the
+Newton slopes in `TauCeti.NumberTheory.WeilPolynomial.NewtonSlopes`.
+
 ## Main statements
 
+* `TauCeti.IsWeilPolynomial.C_coeff_zero_mul_reverse`: every Weil `q`-polynomial satisfies
+  `P(0) * reverse P (T) = P(q T)`.
 * `TauCeti.IsWeilSymmetric.reflect_comp_C_mul_X`: for `P` symmetric of genus `g`,
   `(P(q T)).reflect (2 g) = q ^ g * P(T)`, with no hypothesis on `P.coeff 0`.
 * `TauCeti.isWeilSymmetric_iff_scaleRoots_reverse`: if `P.coeff 0 ≠ 0`, then `P` is `q`-symmetric
@@ -40,9 +48,6 @@ at `T = x` with `x * y = q` in any commutative ring, is
   characteristic zero and for `0 < q`, a polynomial `P` of degree `2 g` is `q`-symmetric of genus
   `g` exactly when `P.coeff 0 = q ^ g * P.leadingCoeff` and `P.aroots K` is stable under
   `α ↦ q / α`. For monic `P` the first condition says that the constant term is `q ^ g`.
-
-* `TauCeti.IsWeilPolynomial.C_coeff_zero_mul_reverse`: every Weil `q`-polynomial satisfies
-  `P(0) * reverse P (T) = P(q T)`.
 
 ## References
 
@@ -57,6 +62,56 @@ namespace TauCeti
 open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
+
+/-- The functional equation of a Weil `q`-polynomial up to the constant term:
+`P(0) * reverse P (T) = P(q T)`. It needs no parity or symmetry hypothesis, so it also holds for
+`T ^ 2 - q`. -/
+theorem IsWeilPolynomial.C_coeff_zero_mul_reverse (hP : IsWeilPolynomial q P) :
+    C (P.coeff 0) * P.reverse = P.comp ((q : ℤ[X]) * X) := by
+  apply map_injective (Int.castRingHom ℂ) Int.cast_injective
+  set f := P.map (Int.castRingHom ℂ) with hf
+  have hmonic : f.Monic := hP.monic.map _
+  have hsplit : f.Splits := IsAlgClosed.splits f
+  have hprod : (f.roots.map (X - C ·)).prod = f :=
+    (hsplit.eq_prod_roots_of_monic hmonic).symm
+  -- The roots are stable under complex conjugation, and `α * conj α = q`.
+  have hconj : f.roots.map (starRingEnd ℂ) = f.roots := by
+    rw [← hsplit.roots_map (starRingEnd ℂ), hf, map_map,
+      RingHom.ext_int ((starRingEnd ℂ).comp (Int.castRingHom ℂ)) (Int.castRingHom ℂ)]
+  have hfac : ∀ α ∈ f.roots, (q : ℂ[X]) * X - C (starRingEnd ℂ α) =
+      C (-starRingEnd ℂ α) * (1 - C α * X) := fun α hα => by
+    have hnorm : ‖α‖ = Real.sqrt q := hP.norm_eq_of_mem_aroots (by
+      rwa [aroots_def, algebraMap_int_eq])
+    have hmul : α * starRingEnd ℂ α = q := by
+      rw [Complex.mul_conj', hnorm, ← Complex.ofReal_pow, Real.sq_sqrt q.cast_nonneg,
+        Complex.ofReal_natCast]
+    rw [← map_natCast (C : ℂ →+* ℂ[X]), ← hmul, C_mul, C_neg]
+    ring
+  have hconst : (f.roots.map fun α => -starRingEnd ℂ α).prod = (P.coeff 0 : ℂ) := by
+    have h0 : (f.roots.map fun α => -α).prod = (P.coeff 0 : ℂ) := by
+      rw [← eq_intCast (Int.castRingHom ℂ), ← coeff_map, ← hf, coeff_zero_eq_eval_zero]
+      conv_rhs => rw [← hprod]
+      simp [eval_multiset_prod, Multiset.map_map]
+    rw [← map_intCast (starRingEnd ℂ), ← h0, map_multiset_prod, Multiset.map_map]
+    simp
+  have hrev : f.reverse = (f.roots.map fun α => 1 - C α * X).prod := by
+    conv_lhs => rw [← hprod]
+    rw [reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
+    exact congrArg _ (Multiset.map_congr rfl fun α _ => by
+      simpa using reverse_X_sub_C_pow α 1)
+  have hcomp : f.comp ((q : ℂ[X]) * X) =
+      (f.roots.map fun α => (q : ℂ[X]) * X - C (starRingEnd ℂ α)).prod := by
+    conv_lhs => rw [← hprod, ← hconj]
+    simp [multiset_prod_comp, Multiset.map_map]
+  have hleft : (C (P.coeff 0) * P.reverse).map (Int.castRingHom ℂ) =
+      C (P.coeff 0 : ℂ) * f.reverse := by
+    rw [Polynomial.map_mul, map_C, eq_intCast, hf,
+      reverse_map_of_isUnit_leadingCoeff (by simp [hP.monic.leadingCoeff])]
+  have hright : (P.comp ((q : ℤ[X]) * X)).map (Int.castRingHom ℂ) =
+      f.comp ((q : ℂ[X]) * X) := by
+    rw [map_comp, Polynomial.map_mul, Polynomial.map_natCast, map_X]
+  rw [hleft, hright, hcomp, Multiset.map_congr rfl hfac, Multiset.prod_map_mul, ← hrev, ← hconst]
+  simp only [map_multiset_prod, Multiset.map_map, Function.comp_def]
 
 /-- **The functional equation as a reflection.** For `P` symmetric of genus `g`, the reflection
 `(P(q T)).reflect (2 g)` is `q ^ g * P(T)`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. Unlike
@@ -145,52 +200,5 @@ theorem isWeilSymmetric_iff_aroots_map_div {K : Type*} [Field K] [IsAlgClosed K]
   · rw [leadingCoeff_scaleRoots, reverse_leadingCoeff, trailingCoeff_eq_coeff_zero hc0K,
       leadingCoeff_C_mul_of_isUnit (pow_ne_zero _ hqK).isUnit,
       leadingCoeff_map_of_injective hinj, coeff_map, hc, map_mul, map_pow, map_natCast]
-
-/-- The functional equation of a Weil `q`-polynomial up to the constant term:
-`P(0) * reverse P (T) = P(q T)`. It needs no parity or symmetry hypothesis, so it also holds for
-`T ^ 2 - q`. -/
-theorem IsWeilPolynomial.C_coeff_zero_mul_reverse (hP : IsWeilPolynomial q P) :
-    C (P.coeff 0) * P.reverse = P.comp ((q : ℤ[X]) * X) := by
-  apply map_injective (Int.castRingHom ℂ) Int.cast_injective
-  set f := P.map (Int.castRingHom ℂ) with hf
-  have hmonic : f.Monic := hP.monic.map _
-  have hsplit : f.Splits := IsAlgClosed.splits f
-  have hprod : (f.roots.map (X - C ·)).prod = f :=
-    (hsplit.eq_prod_roots_of_monic hmonic).symm
-  -- The roots are stable under complex conjugation, and `α * conj α = q`.
-  have hconj : f.roots.map (starRingEnd ℂ) = f.roots := by
-    rw [← hsplit.roots_map (starRingEnd ℂ), hf, map_map,
-      RingHom.ext_int ((starRingEnd ℂ).comp (Int.castRingHom ℂ)) (Int.castRingHom ℂ)]
-  have hfac : ∀ α ∈ f.roots, (q : ℂ[X]) * X - C (starRingEnd ℂ α) =
-      C (-starRingEnd ℂ α) * (1 - C α * X) := fun α hα => by
-    have hnorm : ‖α‖ = Real.sqrt q := hP.norm_eq_of_mem_aroots (by
-      rwa [aroots_def, algebraMap_int_eq])
-    have hmul : α * starRingEnd ℂ α = q := by
-      rw [Complex.mul_conj', hnorm, ← Complex.ofReal_pow, Real.sq_sqrt q.cast_nonneg,
-        Complex.ofReal_natCast]
-    rw [← map_natCast (C : ℂ →+* ℂ[X]), ← hmul, C_mul, C_neg]
-    ring
-  have hconst : (f.roots.map fun α => -starRingEnd ℂ α).prod = (P.coeff 0 : ℂ) := by
-    have h0 : (f.roots.map fun α => -α).prod = (P.coeff 0 : ℂ) := by
-      rw [← eq_intCast (Int.castRingHom ℂ), ← coeff_map, ← hf, coeff_zero_eq_eval_zero]
-      conv_rhs => rw [← hprod]
-      simp [eval_multiset_prod, Multiset.map_map]
-    rw [← map_intCast (starRingEnd ℂ), ← h0, map_multiset_prod, Multiset.map_map]
-    simp
-  have hrev : f.reverse = (f.roots.map fun α => 1 - C α * X).prod := by
-    conv_lhs => rw [← hprod]
-    rw [reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
-    exact congrArg _ (Multiset.map_congr rfl fun α _ => by
-      simpa using reverse_X_sub_C_pow α 1)
-  have hcomp : f.comp ((q : ℂ[X]) * X) =
-      (f.roots.map fun α => (q : ℂ[X]) * X - C (starRingEnd ℂ α)).prod := by
-    conv_lhs => rw [← hprod, ← hconj]
-    simp [multiset_prod_comp, Multiset.map_map]
-  rw [Polynomial.map_mul, map_C, ← reverse_map_of_isUnit_leadingCoeff
-    (by simp [hP.monic.leadingCoeff]) (Int.castRingHom ℂ), map_comp, Polynomial.map_mul,
-    Polynomial.map_natCast,
-    map_X, ← hf, hcomp, Multiset.map_congr rfl hfac, Multiset.prod_map_mul, ← hrev,
-    eq_intCast (Int.castRingHom ℂ), ← hconst, map_multiset_prod, Multiset.map_map]
-  rfl
 
 end TauCeti
