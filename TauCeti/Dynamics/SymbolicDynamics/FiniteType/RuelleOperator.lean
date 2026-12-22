@@ -43,7 +43,9 @@ the *Lasota–Yorke inequality* (`TauCeti.abs_ruelleOperator_pow_sub_le`)
 
 `Lip (L^n f) ≤ C ‖L^n 1‖ (θ^n Lip f + ‖f‖)`,
 
-where `C` depends only on `θ` and on the Lipschitz constant of `φ`. For the proof, the fibres of
+where `C` depends only on `θ` and on the Lipschitz constant of `φ`. For points with the same first
+symbol, `‖L^n 1‖` can be replaced by the value of `L^n 1` at one of them
+(`TauCeti.abs_ruelleOperator_pow_sub_le_of_apply_zero_eq`). For the proof, the fibres of
 `σ^n` over two points with the same first symbol are paired by exchanging the tails
 (`TauCeti.sftFiberEquiv`); paired points agree on `n` more coordinates than their images, so the
 Birkhoff sums of `φ` along them differ by a convergent geometric series.
@@ -265,8 +267,13 @@ theorem ruelleOperator_comp_sftShift_mul :
 
 variable {φ f}
 
-/-- The Lasota–Yorke estimate for two points with the same first symbol. -/
-private theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 0 ≤ θ)
+/-- **The pointwise Lasota–Yorke inequality.** Let the potential `φ` and the function `f` have
+Lipschitz constants `K` and `M` for the metric `d_θ`, `0 ≤ θ < 1`. If `x` and `x'` have the same
+first symbol (`h0`) and agree on their first `m` coordinates (`hx`), then `L^n f` differs at `x` and
+`x'` by at most `(L^n 1) x (θ^n M + D exp D ‖f‖) θ^m`, where `D = K / (1 - θ)`. The bound involves
+the value of `L^n 1` at `x` rather than its norm, and `h0` is needed only for `m = 0`: without it
+the fibres of `σ^n` over `x` and `x'` need not correspond. -/
+theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 0 ≤ θ)
     (hθ₁ : θ < 1)
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m)
