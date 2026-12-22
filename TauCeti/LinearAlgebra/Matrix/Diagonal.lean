@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -23,21 +22,18 @@ its one nonzero entry. And a matrix commuting with a diagonal matrix has no entr
 diagonal wherever that diagonal matrix separates two coordinates, so a matrix commuting with a
 diagonal matrix of pairwise distinct entries is itself diagonal. More generally, a possibly
 rectangular matrix `g` with `g * diagonal t = diagonal t' * g` has `g i j = 0` wherever
-`t' i ≠ t j`. If `B` and `B'` are diagonalized as `E⁻¹ B E = diagonal t` and
-`E'⁻¹ B' E' = diagonal t'`, the matrices `P` with `P B = B' P` are therefore those for which
-`E'⁻¹ P E` has this vanishing pattern; and when `g` is square with nonzero determinant, some
-permutation `e` has `t' (e j) = t j` for every `j`.
+`t' i ≠ t j`; and when `g` is square with nonzero determinant, some permutation `e` has
+`t' (e j) = t j` for every `j`. Combined with `Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq`, this says
+that if `E⁻¹ B E = diagonal t` and `E'⁻¹ B' E' = diagonal t'`, the matrices `P` with `P B = B' P`
+are those for which `E'⁻¹ P E` has this vanishing pattern.
 
 The products with matrix units and the vanishing test need no unit or associative multiplication
 in the entries: the former hold over a `NonUnitalNonAssocSemiring`, and the vanishing test adds
 commutativity and cancellation by nonzero elements, which is what forces the off-diagonal entries
 to vanish. Its converse, that a matrix vanishing wherever the diagonal matrices separate two
-coordinates semiconjugates them, needs only commutativity. The diagonalized form combines the
-vanishing test with `Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq`, which conjugates an intertwining
-relation by invertible matrices over any semiring, so it needs a commutative semiring with the same
-cancellation; the permutation matching needs a commutative ring, for the determinant. Over any ring
-in which two is a non-zero-divisor, the matrices commuting with `diag(1, -1, …, -1)` are described
-explicitly as well.
+coordinates semiconjugates them, needs only commutativity. The permutation matching needs a
+commutative ring, for the determinant. Over any ring in which two is a non-zero-divisor, the
+matrices commuting with `diag(1, -1, …, -1)` are described explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -73,9 +69,6 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
   `g * diagonal t = diagonal t' * g` exactly when `g i j = 0` wherever `t' i ≠ t j`.
-* `TauCeti.mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal`: for diagonalizations
-  `E⁻¹ B E = diagonal t` and `E'⁻¹ B' E' = diagonal t'`, `P B = B' P` exactly when
-  `E'⁻¹ P E` vanishes wherever `t'` and `t` separate its row and column.
 * `TauCeti.exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul`: a square `g` with nonzero
   determinant and `g * diagonal t = diagonal t' * g` matches `t` with `t'` by a permutation.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
@@ -275,19 +268,6 @@ that diagonal matrix separates the coordinates `i` and `j`. -/
 theorem commute_diagonal_iff {t : ι → k} {g : Matrix ι ι k} :
     Commute (Matrix.diagonal t) g ↔ ∀ i j, t i ≠ t j → g i j = 0 :=
   (commute_iff_eq _ _).trans (eq_comm.trans mul_diagonal_eq_diagonal_mul_iff)
-
-/-- **Diagonal coordinates of an intertwiner.** Let `E⁻¹ B E = diagonal t` and
-`E'⁻¹ B' E' = diagonal t'` for invertible matrices `E` and `E'`. A matrix `P`, which may be
-rectangular, satisfies `P B = B' P` exactly when the `(i, j)` entry of `E'⁻¹ P E` vanishes wherever
-`t' i ≠ t j`. -/
-theorem mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal {R : Type*} [CommSemiring R]
-    [IsLeftCancelMulZero R]
-    {B : Matrix ι ι R} {B' : Matrix κ κ R} {E : GL ι R} {E' : GL κ R} {t : ι → R} {t' : κ → R}
-    (hE : (↑E⁻¹ : Matrix ι ι R) * B * E = diagonal t)
-    (hE' : (↑E'⁻¹ : Matrix κ κ R) * B' * E' = diagonal t') (P : Matrix κ ι R) :
-    P * B = B' * P ↔
-      ∀ i j, t' i ≠ t j → ((↑E'⁻¹ : Matrix κ κ R) * P * (E : Matrix ι ι R)) i j = 0 :=
-  (Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq hE hE' P).trans mul_diagonal_eq_diagonal_mul_iff
 
 /-- **Matching diagonal entries.** If a square matrix `g` with nonzero determinant satisfies
 `g * diagonal t = diagonal t' * g`, then `t` and `t'` agree up to a permutation: some permutation

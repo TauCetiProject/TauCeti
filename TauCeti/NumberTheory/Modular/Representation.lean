@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
-import TauCeti.LinearAlgebra.Matrix.ToLin
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Representations of `SL(2, ℤ)`: tests on the generators `S` and `T`
@@ -101,17 +99,31 @@ namespace MonoidHom
 /-- **The intertwiner test on `S` and `T`, for matrices.** A matrix `P`, which may be rectangular,
 satisfies `P ρ(γ) = σ(γ) P` for every `γ` in `SL(2, ℤ)` exactly when `P ρ(S) = σ(S) P` and
 `P ρ(T) = σ(T) P`. -/
-theorem forall_mul_eq_mul_iff_S_T {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m]
+theorem forall_mul_eq_mul_iff_S_T {R m n : Type*} [Semiring R] [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] (ρ : SL(2, ℤ) →* GL n R) (σ : SL(2, ℤ) →* GL m R)
     (P : Matrix m n R) :
     (∀ γ, P * (ρ γ : Matrix n n R) = (σ γ : Matrix m m R) * P) ↔
       P * (ρ S : Matrix n n R) = (σ S : Matrix m m R) * P ∧
         P * (ρ T : Matrix n n R) = (σ T : Matrix m m R) * P := by
-  have h := Representation.isIntertwiningMap_ofGL_comp_mulVecLin_iff ρ σ (MonoidHom.id _)
-    (MonoidHom.id _) P
-  simp only [MonoidHom.comp_id, MonoidHom.id_apply] at h
-  rw [← h, Representation.isIntertwiningMap_iff_S_T]
-  simp only [Representation.ofGL_apply, Matrix.toLin'_apply',
-    Matrix.mulVecLin_comp_mulVecLin_eq_iff]
+  refine ⟨fun h ↦ ⟨h S, h T⟩, fun ⟨hS, hT⟩ γ ↦ ?_⟩
+  induction SpecialLinearGroup.SL2Z_generators.ge (Subgroup.mem_top γ) using
+    Subgroup.closure_induction with
+  | mem g hg =>
+    obtain rfl | rfl := hg
+    exacts [hS, hT]
+  | one => simp
+  | mul g g' _ _ hg hg' =>
+    rw [map_mul, map_mul, Units.val_mul, Units.val_mul, ← Matrix.mul_assoc, hg,
+      Matrix.mul_assoc, hg', Matrix.mul_assoc]
+  | inv g _ hg =>
+    -- `P ρ(g⁻¹) = σ(g⁻¹) σ(g) P ρ(g⁻¹) = σ(g⁻¹) P ρ(g) ρ(g⁻¹) = σ(g⁻¹) P`.
+    calc P * (ρ g⁻¹ : Matrix n n R)
+        = (σ g⁻¹ : Matrix m m R) * (σ g : Matrix m m R) * P * (ρ g⁻¹ : Matrix n n R) := by
+          rw [← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
+            Matrix.one_mul]
+      _ = (σ g⁻¹ : Matrix m m R) * P := by
+          rw [Matrix.mul_assoc _ (σ g : Matrix m m R), ← hg, Matrix.mul_assoc,
+            Matrix.mul_assoc, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one,
+            Units.val_one, Matrix.mul_one]
 
 end MonoidHom
