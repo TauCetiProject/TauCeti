@@ -32,6 +32,7 @@ filtered modules is filtered as soon as the tensor products of the factors are.
 * `TauCeti.ExactStructure.hasFiniteFlag.tensor`: tensor products.
 * `TauCeti.ExactStructure.hasFiniteFlag.map_abelian`,
   `TauCeti.ExactStructure.hasFiniteFlag.unop_map_abelian`,
+  `TauCeti.ExactStructure.hasFiniteFlag_abelian_op_iff`,
   `TauCeti.ExactStructure.hasFiniteFlag.abelian_op`,
   `TauCeti.ExactStructure.hasFiniteFlag.abelian_unop`,
   `TauCeti.ExactStructure.hasFiniteFlag.tensor_abelian`: the case of abelian categories.
@@ -120,6 +121,12 @@ theorem hasFiniteFlag.unop_map_abelian (F : C ⥤ Dᵒᵖ) [PreservesFiniteLimit
 
 section Op
 
+/-- An object of the opposite of an abelian category has a finite filtration with factors in `P.op`
+if and only if the underlying object has a finite filtration with factors in `P`. -/
+theorem hasFiniteFlag_abelian_op_iff {P : ObjectProperty C} {X : Cᵒᵖ} :
+    (abelian Cᵒᵖ).hasFiniteFlag P.op X ↔ (abelian C).hasFiniteFlag P X.unop := by
+  rw [← op_abelian, hasFiniteFlag_op_iff]
+
 variable {ι : Type*} {Θ : ι → C}
 
 /-- A finite filtration in an abelian category gives one in the opposite category. -/
@@ -127,20 +134,16 @@ theorem hasFiniteFlag.abelian_op {X : C}
     (hX : (abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X) :
     (abelian Cᵒᵖ).hasFiniteFlag (ObjectProperty.ofObj fun i => Opposite.op (Θ i)).isoClosure
       (Opposite.op X) := by
-  rw [← op_abelian]
-  refine hasFiniteFlag_monotone _ ?_ _ ((hasFiniteFlag_op_iff (X := Opposite.op X)).mpr hX)
-  rintro Y ⟨_, ⟨i⟩, ⟨e⟩⟩
-  exact ⟨_, ⟨i⟩, ⟨e.symm.op⟩⟩
+  rw [← ObjectProperty.op_ofObj, ← ObjectProperty.op_isoClosure]
+  exact hasFiniteFlag_abelian_op_iff.mpr hX
 
 /-- A finite filtration in the opposite of an abelian category gives one in the category. -/
 theorem hasFiniteFlag.abelian_unop {Y : Cᵒᵖ}
     (hY : (abelian Cᵒᵖ).hasFiniteFlag
       (ObjectProperty.ofObj fun i => Opposite.op (Θ i)).isoClosure Y) :
     (abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure Y.unop := by
-  rw [← op_abelian] at hY
-  refine hasFiniteFlag_op_iff.mp (hasFiniteFlag_monotone _ ?_ _ hY)
-  rintro Z ⟨_, ⟨i⟩, ⟨e⟩⟩
-  exact ⟨_, ⟨i⟩, ⟨e.symm.unop⟩⟩
+  rw [← ObjectProperty.op_ofObj, ← ObjectProperty.op_isoClosure] at hY
+  exact hasFiniteFlag_abelian_op_iff.mp hY
 
 end Op
 
