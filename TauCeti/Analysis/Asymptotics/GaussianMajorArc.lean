@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Complex.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -111,27 +113,13 @@ private noncomputable def majorArcKernel (β : ℝ) (h : ℂ → ℂ) (t s u : �
   (1 + (u / s : ℝ) * I) ^ (β : ℂ) * cexp (-(u : ℂ) ^ 2 / (1 + (u / s : ℝ) * I)) *
     h (t * (1 + (u / s : ℝ) * I))
 
-/-- For `|v| ≤ 1`, `‖1 + iv‖ ≤ 2`. -/
-private theorem norm_one_add_mul_I_le_two {v : ℝ} (hv : |v| ≤ 1) : ‖(1 + v * I : ℂ)‖ ≤ 2 := by
-  refine (norm_add_le _ _).trans ?_
-  simp only [norm_one, norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one]
-  linarith
-
-/-- `|u / s| ≤ 1` for `|u| ≤ s`. -/
-private theorem abs_div_le_one {u s : ℝ} (hs : 0 < s) (hu : |u| ≤ s) : |u / s| ≤ 1 := by
-  rw [abs_div, abs_of_pos hs, div_le_one hs]
-  exact hu
-
-private theorem one_add_mul_I_mem_slitPlane (v : ℝ) : (1 + v * I : ℂ) ∈ slitPlane := by
-  simp [mem_slitPlane_iff]
-
 /-- **Gaussian domination of the major-arc integrand**: for `|u| ≤ s` and `‖h(t w)‖ ≤ M`,
 `‖w^β e^{-u²/w} h(t w)‖ ≤ 2^|β| M e^{-u²/2}`. -/
-private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : ℝ} (hs : 0 < s)
-    (hu : |u| ≤ s) (hM : ‖h (t * (1 + (u / s : ℝ) * I))‖ ≤ M) :
+private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : ℝ} (hu : |u| ≤ s)
+    (hM : ‖h (t * (1 + (u / s : ℝ) * I))‖ ≤ M) :
     ‖majorArcKernel β h t s u‖ ≤ 2 ^ |β| * M * Real.exp (-u ^ 2 / 2) := by
   set v := u / s
-  have hv : |v| ≤ 1 := abs_div_le_one hs hu
+  have hv : |v| ≤ 1 := abs_div_le_one_of_abs_le hu
   have hv2 : v ^ 2 ≤ 1 := by nlinarith [sq_abs v, abs_nonneg v]
   set w : ℂ := 1 + v * I
   have hw0 : w ≠ 0 := slitPlane_ne_zero (one_add_mul_I_mem_slitPlane v)
@@ -140,12 +128,12 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
     rw [norm_cpow_of_ne_zero hw0, ofReal_re, ofReal_im, mul_zero, Real.exp_zero, div_one]
     exact (Real.rpow_le_rpow_of_exponent_le hw1 (le_abs_self β)).trans
-      (Real.rpow_le_rpow (by positivity) (norm_one_add_mul_I_le_two hv) (abs_nonneg β))
+      (Real.rpow_le_rpow (by positivity) ((norm_one_add_mul_I_le v).trans (by linarith))
+        (abs_nonneg β))
   -- `Re(-u²/w) = -u²/(1 + v²) ≤ -u²/2`.
   have h2 : ‖cexp (-(u : ℂ) ^ 2 / w)‖ ≤ Real.exp (-u ^ 2 / 2) := by
-    rw [norm_exp, Real.exp_le_exp, div_eq_mul_inv,
-      show -(u : ℂ) ^ 2 = ((-u ^ 2 : ℝ) : ℂ) by push_cast; ring, re_ofReal_mul, inv_re,
-      normSq_apply]
+    have hu2 : -(u : ℂ) ^ 2 = ((-u ^ 2 : ℝ) : ℂ) := by push_cast; ring
+    rw [norm_exp, Real.exp_le_exp, div_eq_mul_inv, hu2, re_ofReal_mul, inv_re, normSq_apply]
     have hre : (1 : ℝ) / 2 ≤ w.re / (w.re * w.re + w.im * w.im) := by
       simp only [w, add_re, one_re, mul_re, ofReal_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
         sub_zero, add_zero, add_im, one_im, mul_im, zero_add]
@@ -178,24 +166,13 @@ private theorem tendsto_majorArcKernel {β : ℝ} {h : ℂ → ℂ} {c : ℂ}
         simpa [Function.comp_def] using
           (continuous_ofReal.tendsto 0).comp (ht.mono_right nhdsWithin_le_nhds)
       simpa using ht0.mul hw
-    · filter_upwards [ht self_mem_nhdsWithin, hs.eventually_ge_atTop |u|,
-        hs.eventually_gt_atTop 0] with n htn hsn hs0
-      exact ofReal_mul_one_add_mul_I_mem_saddleCone htn (abs_div_le_one hs0 hsn)
+    · filter_upwards [ht self_mem_nhdsWithin, hs.eventually_ge_atTop |u|] with n htn hsn
+      exact ofReal_mul_one_add_mul_I_mem_saddleCone htn (abs_div_le_one_of_abs_le hsn)
   simpa [majorArcKernel] using (h1.mul h2).mul h3
 
-/-- `∫ e^{-u²} c du = √π c`. -/
-private theorem integral_cexp_neg_sq_mul (c : ℂ) :
-    ∫ u : ℝ, cexp (-(u : ℂ) ^ 2) * c = √π * c := by
-  have h (u : ℝ) : cexp (-(u : ℂ) ^ 2) = ((Real.exp (-1 * u ^ 2) : ℝ) : ℂ) := by
-    rw [ofReal_exp]
-    push_cast
-    ring_nf
-  simp_rw [integral_mul_const, h]
-  rw [integral_complex_ofReal, integral_gaussian, div_one]
-
-/-- The major-arc integrand is continuous on `[-s, s]` for `t, s > 0`. -/
+/-- The major-arc integrand is continuous on `[-s, s]` for `t > 0`. -/
 private theorem continuousOn_majorArcKernel {β : ℝ} {h : ℂ → ℂ}
-    (hcont : ContinuousOn h saddleCone) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
+    (hcont : ContinuousOn h saddleCone) {t s : ℝ} (ht : 0 < t) :
     ContinuousOn (majorArcKernel β h t s) (Set.Icc (-s) s) := by
   have hwc : Continuous fun u : ℝ ↦ (1 + (u / s : ℝ) * I : ℂ) := by fun_prop
   refine ContinuousOn.mul (ContinuousOn.mul ?_ ?_) ?_
@@ -205,7 +182,7 @@ private theorem continuousOn_majorArcKernel {β : ℝ} {h : ℂ → ℂ}
       hwc (fun u ↦ slitPlane_ne_zero (one_add_mul_I_mem_slitPlane (u / s))))).continuousOn
   · refine hcont.comp (by fun_prop : Continuous fun u : ℝ ↦
       (t : ℂ) * (1 + (u / s : ℝ) * I)).continuousOn fun u hu ↦ ?_
-    exact ofReal_mul_one_add_mul_I_mem_saddleCone ht (abs_div_le_one hs (abs_le.mpr hu))
+    exact ofReal_mul_one_add_mul_I_mem_saddleCone ht (abs_div_le_one_of_abs_le (abs_le.mpr hu))
 
 /-- **The normalized major-arc integral**: if `t → 0⁺` and `s → ∞`, then
 `∫_{-s}^{s} w^β e^{-u²/w} h(t w) du → √π c`. -/
@@ -226,25 +203,30 @@ private theorem tendsto_integral_majorArcKernel {β : ℝ} {h : ℂ → ℂ} {c 
       ∫ u, (Set.Ioc (-s n) (s n)).indicator (majorArcKernel β h (t n) (s n)) u := by
     filter_upwards [hev] with n ⟨_, _, hsn⟩
     rw [intervalIntegral.integral_of_le (by linarith), integral_indicator measurableSet_Ioc]
-  rw [← integral_cexp_neg_sq_mul]
+  -- `∫ e^{-u²} c du = √π c`, Mathlib's complex Gaussian integral at rate `1`.
+  have hG : ∫ u : ℝ, cexp (-(u : ℂ) ^ 2) * c = √π * c := by
+    rw [integral_mul_const]; congr 1
+    simpa [Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le] using
+      integral_gaussian_complex (b := 1) (by simp)
+  rw [← hG]
   refine Tendsto.congr' (EventuallyEq.symm hS) (tendsto_integral_filter_of_dominated_convergence
     (fun u ↦ 2 ^ |β| * M * Real.exp (-u ^ 2 / 2)) ?_ ?_ ?_ ?_)
-  · filter_upwards [hev] with n ⟨htn, _, hsn⟩
+  · filter_upwards [hev] with n ⟨htn, _, _⟩
     exact (aestronglyMeasurable_indicator_iff measurableSet_Ioc).mpr
-      (((continuousOn_majorArcKernel hcont htn hsn).mono
+      (((continuousOn_majorArcKernel hcont htn).mono
         Set.Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc)
-  · filter_upwards [hev] with n ⟨htn, htδ, hsn⟩
+  · filter_upwards [hev] with n ⟨htn, htδ, _⟩
     refine Eventually.of_forall fun u ↦ ?_
     by_cases hu : u ∈ Set.Ioc (-s n) (s n)
     · rw [Set.indicator_of_mem hu]
       have hu' : |u| ≤ s n := abs_le.mpr ⟨hu.1.le, hu.2⟩
-      have hv := abs_div_le_one hsn hu'
-      refine norm_majorArcKernel_le hsn hu' ?_
+      have hv := abs_div_le_one_of_abs_le hu'
+      refine norm_majorArcKernel_le hu' ?_
       have hz := hhδ (ofReal_mul_one_add_mul_I_mem_saddleCone htn hv) ?_
       · rw [dist_eq_norm] at hz
         linarith [norm_le_norm_add_norm_sub' (h (t n * (1 + (u / s n : ℝ) * I))) c]
       · rw [dist_zero_right, norm_mul, norm_real, Real.norm_of_nonneg htn.le]
-        nlinarith [norm_one_add_mul_I_le_two hv]
+        nlinarith [norm_one_add_mul_I_le (u / s n)]
     · rw [Set.indicator_of_notMem hu, norm_zero]
       positivity
   · refine ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).const_mul
@@ -261,14 +243,15 @@ private theorem tendsto_integral_majorArcKernel {β : ℝ} {h : ℂ → ℂ} {c 
 
 /-- On the major arc `θ = (t/s) u`, with `n t² = A` and `s² = n t`, the integrand
 `z^β e^{A/z + nz} h(z)`, `z = t + iθ`, is `t^β e^{2nt}` times the normalized integrand. -/
-private theorem integrand_majorArc_eq {A β : ℝ} (h : ℂ → ℂ) {n : ℕ} {t s : ℝ} (ht : 0 < t)
-    (hs : 0 < s) (hnt : n * t ^ 2 = A) (hs2 : s ^ 2 = n * t) (u : ℝ) :
+private theorem integrand_majorArc_eq {A β : ℝ} (h : ℂ → ℂ) {n : ℕ} {t s : ℝ} (hs : 0 < s)
+    (hnt : n * t ^ 2 = A) (hs2 : s ^ 2 = n * t) (u : ℝ) :
     ((t : ℂ) + ((t / s * u : ℝ) : ℂ) * I) ^ (β : ℂ) *
         cexp (A / ((t : ℂ) + ((t / s * u : ℝ) : ℂ) * I) +
           n * ((t : ℂ) + ((t / s * u : ℝ) : ℂ) * I)) *
         h ((t : ℂ) + ((t / s * u : ℝ) : ℂ) * I) =
       ((t ^ β : ℝ) : ℂ) * cexp (2 * n * t) * majorArcKernel β h t s u := by
   set w : ℂ := 1 + (u / s : ℝ) * I
+  have ht : 0 < t := pos_of_mul_pos_right (hs2 ▸ pow_pos hs 2) n.cast_nonneg
   have ht0 : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
   have hs0 : (s : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
   have hz : (t : ℂ) + ((t / s * u : ℝ) : ℂ) * I = t * w := by
@@ -309,8 +292,9 @@ theorem tendsto_integral_majorArc {A β : ℝ} (hA : 0 < A) {h : ℂ → ℂ} {c
   set t : ℕ → ℝ := fun n ↦ √(A / n) with ht_def
   set s : ℕ → ℝ := fun n ↦ √(n * t n) with hs_def
   have hnt (n : ℕ) : (n : ℝ) * t n = √(A * n) := by
-    rw [ht_def, show A * n = (n : ℝ) ^ 2 * (A / n) by rcases eq_or_ne (n : ℝ) 0 with h0 | h0 <;>
-      [simp [h0]; field_simp], Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg n)]
+    have hAn : A * n = (n : ℝ) ^ 2 * (A / n) := by
+      rcases eq_or_ne (n : ℝ) 0 with h0 | h0 <;> [simp [h0]; field_simp]
+    rw [ht_def, hAn, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg n)]
   have ht : Tendsto t atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
     · simpa [ht_def, Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp
@@ -335,14 +319,15 @@ theorem tendsto_integral_majorArc {A β : ℝ} (hA : 0 < A) {h : ℂ → ℂ} {c
     (fun θ : ℝ ↦ ((t n : ℂ) + θ * I) ^ (β : ℂ) * cexp (A / ((t n : ℂ) + θ * I) +
       n * ((t n : ℂ) + θ * I)) * h ((t n : ℂ) + θ * I)) (t n / s n)
   rw [mul_neg, div_mul_cancel₀ _ hsn.ne'] at hsub
-  simp only [integrand_majorArc_eq h htn hsn hnt2 hs2, intervalIntegral.integral_const_mul] at hsub
+  simp only [integrand_majorArc_eq h hsn hnt2 hs2, intervalIntegral.integral_const_mul] at hsub
   rw [← hsub, real_smul]
   -- The constant in front is `1`.
   have hc : (((n : ℝ) ^ (β / 2 + 3 / 4) / (A ^ (β / 2 + 1 / 4) *
       Real.exp (2 * √(A * n))) : ℝ) : ℂ) * ((t n / s n : ℝ) * ((t n ^ β : ℝ) : ℂ) *
       cexp (2 * n * t n)) = 1 := by
-    rw [show (2 * (n : ℂ) * (t n : ℂ)) = ((2 * √(A * n) : ℝ) : ℂ) by
-      rw [← hnt n]; push_cast; ring, ← ofReal_exp]
+    have h2nt : 2 * (n : ℂ) * (t n : ℂ) = ((2 * √(A * n) : ℝ) : ℂ) := by
+      rw [← hnt n]; push_cast; ring
+    rw [h2nt, ← ofReal_exp]
     have key : (n : ℝ) ^ (β / 2 + 3 / 4) * (t n / s n * t n ^ β) = A ^ (β / 2 + 1 / 4) :=
       rpow_mul_majorArc_eq hA hn'
     have hexp := (Real.exp_pos (2 * √(A * n))).ne'

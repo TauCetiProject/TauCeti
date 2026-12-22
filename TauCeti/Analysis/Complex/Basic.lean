@@ -152,7 +152,9 @@ half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
 half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
-`Complex.ofReal_add_mul_mem_slitPlane`).
+`Complex.ofReal_add_mul_mem_slitPlane`). The points `1 + iv`, `v` real, lie in the slit plane
+and have norm at most `1 + |v|` (`Complex.one_add_mul_I_mem_slitPlane`,
+`Complex.norm_one_add_mul_I_le`).
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
@@ -1156,6 +1158,14 @@ theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
 theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
   mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
+
+/-- For real `v`, the point `1 + iv` lies in the slit plane: its real part is `1`. -/
+theorem one_add_mul_I_mem_slitPlane (v : ℝ) : (1 + v * I : ℂ) ∈ slitPlane := by
+  simp [mem_slitPlane_iff]
+
+/-- For real `v`, `‖1 + iv‖ ≤ 1 + |v|`. -/
+theorem norm_one_add_mul_I_le (v : ℝ) : ‖(1 + v * I : ℂ)‖ ≤ 1 + |v| := by
+  simpa using norm_le_abs_re_add_abs_im (1 + v * I : ℂ)
 
 end Complex
 
