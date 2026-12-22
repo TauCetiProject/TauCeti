@@ -39,6 +39,11 @@ nonnegative difference, and nonnegative steps imply a nonpositive difference.
 * `Real.tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma`: for all real `s` and `c`,
   `log (Γ(x + 1)/Γ(x + s)) − (1 − s) ψ(x + c) → 0` as `x → ∞`.
 * `Real.kershaw`: Kershaw's inequality.
+* `Real.add_one_div_four_add_le_sq_Gamma_add_one_div_Gamma_add_half`: for `x ≥ 0`,
+  `x + 1/4 + 1/(64 (x + 1)) ≤ (Γ(x + 1)/Γ(x + 1/2))²`, a lower bound at `s = 1/2` beyond
+  Gautschi's `x < (Γ(x + 1)/Γ(x + 1/2))²`, by the same step-and-limit argument with Gautschi's
+  inequality supplying the limit. It controls the gap between `√k` and the mean length
+  `√2 Γ((k + 1)/2)/Γ(k/2)` of a standard Gaussian vector in dimension `k`.
 
 The proofs are adapted from `Gamma_ratio_bounds`, `tendsto_log_Gamma_ratio_sub_digamma`,
 `nonneg_of_antitone_step_of_tendsto` and `Gamma_ratio_digamma_bounds` in
@@ -164,5 +169,58 @@ theorem kershaw {x s : ℝ} (hx : 0 < x) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
       field_simp
       ring
     linarith
+
+/-- A lower bound for `Γ(x + 1)/Γ(x + 1/2)` that sharpens Gautschi's `x < (Γ(x + 1)/Γ(x + 1/2))²`:
+for `x ≥ 0`, `x + 1/4 + 1/(64 (x + 1)) ≤ (Γ(x + 1)/Γ(x + 1/2))²`. -/
+theorem add_one_div_four_add_le_sq_Gamma_add_one_div_Gamma_add_half {x : ℝ} (hx : 0 ≤ x) :
+    x + 1 / 4 + 1 / (64 * (x + 1)) ≤ (Gamma (x + 1) / Gamma (x + 1 / 2)) ^ 2 := by
+  set L : ℝ → ℝ := fun y => y + 1 / 4 + 1 / (64 * (y + 1)) with hLdef
+  set R : ℝ → ℝ := fun y => Gamma (y + 1) / Gamma (y + 1 / 2) with hRdef
+  have hL {y : ℝ} (hy : 0 ≤ y) : 0 < L y := by positivity
+  -- The step `y ↦ y + 1` multiplies `R y` by `(y + 1)/(y + 1/2)`.
+  have hR {y : ℝ} (hy : 0 ≤ y) : R (y + 1) = R y * ((y + 1) / (y + 1 / 2)) := by
+    simp only [hRdef]
+    rw [Gamma_add_one (s := y + 1) (by positivity), show y + 1 + 1 / 2 = y + 1 / 2 + 1 by ring,
+      Gamma_add_one (s := y + 1 / 2) (by positivity)]
+    have := Gamma_pos_of_pos (show 0 < y + 1 / 2 by positivity)
+    field_simp
+  -- So `R y ^ 2 / L y` decreases under unit steps, since
+  -- `(y + 1) ^ 2 * L y ≤ (y + 1/2) ^ 2 * L (y + 1)`.
+  have hstep : ∀ y, x ≤ y → R (y + 1) ^ 2 / L (y + 1) ≤ R y ^ 2 / L y := by
+    intro y hxy
+    have hy : 0 ≤ y := hx.trans hxy
+    rw [hR hy, div_le_div_iff₀ (hL (by linarith)) (hL hy), mul_pow, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+    simp only [hLdef]
+    rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    field_simp
+    nlinarith
+  -- By Gautschi's inequality `y < R y ^ 2 < y + 1`, so `|R y ^ 2 / L y - 1| ≤ 1 / y`.
+  have hlim : Tendsto (fun y => R y ^ 2 / L y) atTop (𝓝 1) := by
+    have hbound : ∀ᶠ y in atTop, ‖R y ^ 2 / L y - 1‖ ≤ y⁻¹ := by
+      filter_upwards [eventually_gt_atTop 0] with y hy
+      obtain ⟨h₁, h₂⟩ := gautschi hy.le (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
+      have hsq {z : ℝ} (hz : 0 ≤ z) : (z ^ (1 - 1 / 2 : ℝ)) ^ 2 = z := by
+        rw [← rpow_natCast, ← rpow_mul hz]
+        norm_num
+      have hlo : y < R y ^ 2 := by
+        simpa only [hsq hy.le] using pow_lt_pow_left₀ h₁ (rpow_nonneg hy.le _) two_ne_zero
+      have hhi : R y ^ 2 < y + 1 := by
+        simpa only [hsq (show (0 : ℝ) ≤ y + 1 by positivity)] using
+          pow_lt_pow_left₀ h₂ (by positivity) two_ne_zero
+      have hLy := hL hy.le
+      have h64 : 0 < 1 / (64 * (y + 1)) := by positivity
+      have h64' : 1 / (64 * (y + 1)) < 3 / 4 := by
+        rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
+        nlinarith
+      have habs : |R y ^ 2 - L y| ≤ 1 := abs_le.2 ⟨by simp only [hLdef]; linarith,
+        by simp only [hLdef]; linarith⟩
+      have hLlo : y ≤ L y := by simp only [hLdef]; linarith
+      rw [Real.norm_eq_abs, div_sub_one hLy.ne', abs_div, abs_of_pos hLy,
+        div_le_iff₀ hLy, inv_mul_eq_div, le_div_iff₀ hy]
+      nlinarith [abs_nonneg (R y ^ 2 - L y)]
+    exact tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm' hbound tendsto_inv_atTop_zero)
+  have h := TauCeti.le_of_add_one_le_of_tendsto hstep hlim
+  rwa [le_div_iff₀ (hL hx), one_mul] at h
 
 end Real
