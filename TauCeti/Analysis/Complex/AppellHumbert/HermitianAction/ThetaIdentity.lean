@@ -65,8 +65,6 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
-local notation "N" => h.appellHumbertData.normalizedTranslate (F β)
-
 /-- The quotient `a⁻¹ L ⧸ L`, the kernel of the multiplication by `a` on `V ⧸ L`. -/
 local notation "Q[" a "]" => ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V) ⧸
   L.submoduleOf (ZLattice.comap ℂ L (F a : V →ₗ[ℂ] V))
@@ -85,7 +83,7 @@ theorem pow_eight_eq_det_pow_eight_of_averagedPullback_eq_smul [FiniteDimensiona
   borelize V
   -- `e'` represents `F c`, which is bijective as its adjoint `F (star c)` is
   have hinj : Function.Injective (F c) :=
-    h.injective_map_of_surjective_map_star fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
+    h.map_injective_of_map_star_surjective fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
   let e' : V ≃L[ℂ] V :=
     (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hinj).toContinuousLinearEquiv
   have he' (x : V) : e' x = F c x := rfl
