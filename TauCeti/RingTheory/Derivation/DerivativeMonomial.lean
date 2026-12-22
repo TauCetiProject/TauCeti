@@ -10,8 +10,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Data.Nat.Factorial.BigOperators
+import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -158,6 +159,14 @@ theorem list_prod_apply_mul_prod_map_sub_mem (D : ι → Derivation R A A) {J : 
     rw [hsplit, hcoe]
     by_cases him : i ∈ m
     · have hm := Multiset.cons_erase him
+      -- `m_i (m - i)! = m!`, from the exponent-vector form `Finsupp.prod_factorial_add_single`
+      have hfac : m.count i * ∏ j ∈ (m.erase i).toFinset, ((m.erase i).count j).factorial =
+          ∏ j ∈ m.toFinset, (m.count j).factorial := by
+        have h := Finsupp.prod_factorial_add_single (R := ℕ) (Multiset.toFinsupp (m.erase i)) i
+        rw [← Multiset.toFinsupp_singleton, ← Multiset.toFinsupp_add, add_comm,
+          Multiset.singleton_add, hm] at h
+        simpa [Finsupp.prod, Multiset.count_erase_self, Multiset.one_le_count_iff_mem.mpr him]
+          using h.symm
       have hcard : l.length ≤ Multiset.card (m.erase i) := by
         have := Multiset.card_erase_add_one him
         omega
@@ -166,8 +175,7 @@ theorem list_prod_apply_mul_prod_map_sub_mem (D : ι → Derivation R A A) {J : 
           if i ::ₘ (l : Multiset ι) = m then
             (∏ j ∈ m.toFinset, (m.count j).factorial) • P else 0 := by
         by_cases hl' : (l : Multiset ι) = m.erase i
-        · rw [ite_eq_left hl', ite_eq_left (by rw [hl', hm]), smul_smul,
-            Multiset.count_mul_prod_factorial_count_erase him]
+        · rw [ite_eq_left hl', ite_eq_left (by rw [hl', hm]), smul_smul, hfac]
         · rw [ite_eq_right hl', ite_eq_right fun h ↦ hl' (by rw [← h, Multiset.erase_cons_head]),
             smul_zero]
       rw [← hite, add_sub_assoc, ← smul_sub]
@@ -216,7 +224,8 @@ theorem eq_zero_of_sum_mul_prod_map_mem (D : ι → Derivation K A A) {I J : Ide
   have hc : c • P m₀ = 0 :=
     (Submodule.disjoint_def.mp hE) _ (Submodule.smul_of_tower_mem _ c (hP m₀ hm₀.1)) hJ
   rw [← Nat.cast_smul_eq_nsmul K, smul_eq_zero, Nat.cast_eq_zero] at hc
-  exact hm₀.2 (hc.resolve_left (Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.factorial_ne_zero _))
+  exact hm₀.2 (hc.resolve_left (by
+    simpa [Finsupp.prod] using Finsupp.prod_factorial_ne_zero (R := ℕ) (Multiset.toFinsupp m₀)))
 
 /-- **Wüstholz's dimension count** (inequality (8.20) in the proof of W00, Theorem 8.18). Let
 `Q_j ∈ J` and let `D_i` be `K`-derivations with `D_i Q_j ≡ δ_{ij} mod J`, over a field `K` of
