@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Approximation of stopping times from above
@@ -277,21 +278,6 @@ end TauCeti
 
 namespace MeasureTheory.IsStoppingTime
 
-/-- The least point of a finite set of times at or above a stopping time, infinite if there is none,
-is a stopping time. -/
-private theorem inf_filter_le {Ω ι : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (s : Finset ι) :
-    IsStoppingTime ℱ fun ω ↦ ({x ∈ s | τ ω ≤ x} : Finset ι).inf WithTop.some := by
-  intro t
-  have heq : {ω | ({x ∈ s | τ ω ≤ x} : Finset ι).inf WithTop.some ≤ (t : WithTop ι)} =
-      ⋃ x ∈ s, ⋃ _ : x ≤ t, {ω | τ ω ≤ x} := by
-    ext ω
-    simp only [mem_ofPred_eq, Finset.inf_le_iff (WithTop.coe_lt_top t), Finset.mem_filter,
-      WithTop.coe_le_coe, mem_iUnion, exists_prop]
-    tauto
-  rw [heq]
-  exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
-
 /-- Every stopping time on a second-countable linear order is the pointwise limit of a decreasing
 sequence of stopping times which are above it and take finitely many values. Neither density of the
 order nor right continuity of the filtration is needed. -/
@@ -306,13 +292,14 @@ theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι
   obtain ⟨d, hd⟩ := countable_iff_exists_subset_range.1 hDc
   -- The `n`-th time is the least of the first `n` points of the enumeration at or above `τ`.
   let s (n : ℕ) : Finset ι := (Finset.range n).image d
-  let σ (n : ℕ) (ω : Ω) : WithTop ι := ({x ∈ s n | τ ω ≤ x} : Finset ι).inf WithTop.some
-  have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_inf fun x hx ↦ (Finset.mem_filter.1 hx).2
-  refine ⟨σ, fun n ↦ hτ.inf_filter_le (s n), fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ, fun ω ↦ ?_⟩
-  · refine ((s n).powerset.finite_toSet.image fun s ↦ s.inf WithTop.some).subset ?_
+  let σ (n : ℕ) (ω : Ω) : WithTop ι := ({x ∈ s n | τ ω ≤ x} : Finset ι).min
+  have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_min fun x hx ↦ (Finset.mem_filter.1 hx).2
+  refine ⟨σ, fun n ↦ hτ.finset_min_filter_le (s n), fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ,
+    fun ω ↦ ?_⟩
+  · refine ((s n).powerset.finite_toSet.image Finset.min).subset ?_
     rintro _ ⟨ω, rfl⟩
     exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
-  · exact Finset.inf_mono (Finset.filter_subset_filter _
+  · exact Finset.min_mono (Finset.filter_subset_filter _
       (Finset.image_subset_image (Finset.range_mono hnk)))
   · refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hle_σ n ω), fun b hb ↦ ?_⟩
     obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
@@ -320,7 +307,7 @@ theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι
       (isOpen_Iio.preimage WithTop.continuous_coe) (mem_preimage.2 (ht ▸ hb : (t : WithTop ι) < b))
     obtain ⟨i, rfl⟩ := hd hxD
     filter_upwards [eventually_gt_atTop i] with n hn
-    exact (Finset.inf_le (Finset.mem_filter.2 ⟨Finset.mem_image_of_mem d (Finset.mem_range.2 hn),
+    exact (Finset.min_le (Finset.mem_filter.2 ⟨Finset.mem_image_of_mem d (Finset.mem_range.2 hn),
       ht ▸ WithTop.coe_le_coe.2 htx⟩)).trans_lt hxb
 
 /-- On a second-countable linear order, a stopping time bounded by `t` is the pointwise limit of a
