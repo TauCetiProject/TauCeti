@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.KanExtension.Dense
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -20,6 +21,8 @@ monomorphism (`TauCeti.ModObj.isFree_iff_mono_leftSMul`).
 ## Main results
 
 * `TauCeti.ModObj.isFree_iff_mono_leftSMul`: the characterization by a monomorphism.
+* `TauCeti.ModObj.isFree_iff_of_isDense`: freeness can be tested on points with values in the
+  objects `Y.obj U`, for a dense functor `Y`.
 * `TauCeti.ModObj.isFree_of_isIso_leftSMul`: the action on a pseudo-torsor is free.
 * `TauCeti.ModObj.isFree_regular`: the action of `G` on itself by left translation is free.
 * `TauCeti.ModObj.IsFree.pullback`: freeness is stable under base change of the base object, for
@@ -55,6 +58,16 @@ def IsFree (G X : C) [MonObj G] [ModObj G X] : Prop :=
 theorem isFree_iff {G X : C} [MonObj G] [ModObj G X] :
     IsFree G X ↔ ∀ ⦃T : C⦄ (g : T ⟶ G) (x : T ⟶ X), g • x = x → g = 1 :=
   Iff.rfl
+
+/-- Freeness can be tested on points with values in the objects `Y.obj U`, for a dense functor `Y`,
+since morphisms out of any object are determined by their restrictions to these. -/
+theorem isFree_iff_of_isDense {D : Type*} [Category* D] (Y : D ⥤ C) [Y.IsDense] {G X : C}
+    [MonObj G] [ModObj G X] :
+    IsFree G X ↔ ∀ ⦃U : D⦄ (g : Y.obj U ⟶ G) (x : Y.obj U ⟶ X), g • x = x → g = 1 := by
+  refine ⟨fun h U g x ↦ h g x, fun h T g x hgx ↦ ?_⟩
+  refine (Y.denseAt T).hom_ext fun a ↦ ?_
+  have ha := h (a.hom ≫ g) (a.hom ≫ x) (by rw [← ModObj.comp_smul, hgx])
+  simpa using ha
 
 /-- **Free actions as monomorphisms.** An action of a group object `G` on `X` is free if and only if
 the morphism `(g, x) ↦ (g • x, x)` is a monomorphism (compare Stacks, Lemma 78.8.3 (06P9)). -/

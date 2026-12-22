@@ -269,9 +269,7 @@ theorem of_isRepresentable (F : SchemePresheaf.{u}) [F.IsRepresentable] : IsAlge
 topology. -/
 theorem isSheaf_zariskiTopology {F : SchemePresheaf.{u}} (hF : IsAlgebraicSpace F) :
     Presheaf.IsSheaf Scheme.zariskiTopology F :=
-  (isSheaf_iff_isSheaf_of_type _ _).2 <| Presieve.isSheaf_of_le _
-    (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
-    ((isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf)
+  hF.isSheaf.of_le (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
 
 end IsAlgebraicSpace
 

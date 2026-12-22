@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.FreeAction
+import TauCeti.CategoryTheory.Comma.Presheaf.OverYoneda
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
@@ -110,18 +111,8 @@ theorem Action.free_iff_mono {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yone
 theorem Action.isFree_iff_forall_scheme {S : Scheme.{u}} {G : GroupSpace S}
     {X : Over (yoneda.obj S)} [ModObj G.obj X] :
     Action.IsFree G X ↔ ∀ (T : Over S) (g : (Over.post yoneda).obj T ⟶ G.obj)
-      (x : (Over.post yoneda).obj T ⟶ X), g • x = x → g = 1 := by
-  refine ⟨fun h T g x ↦ ModObj.isFree_iff.mp h g x,
-    fun h ↦ ModObj.isFree_iff.mpr fun T g x hgx ↦ ?_⟩
-  ext U t
-  -- The point `t` of `T` over `U` gives a morphism `h_U ⟶ T` over `h_S`.
-  let a : (Over.post yoneda).obj (Over.mk (yonedaEquiv (yonedaEquiv.symm t ≫ T.hom))) ⟶ T :=
-    Over.homMk (yonedaEquiv.symm t) (yonedaEquiv.injective (yonedaEquiv_yoneda_map _).symm)
-  have ha := h _ (a ≫ g) (a ≫ x) (by rw [← ModObj.comp_smul]; exact congrArg (a ≫ ·) hgx)
-  rw [← MonObj.comp_one a] at ha
-  have hv := congrArg (fun f ↦ yonedaEquiv f.left) ha
-  simp only [a, Over.comp_left, Over.homMk_left, yonedaEquiv_comp, Equiv.apply_symm_apply] at hv
-  exact hv
+      (x : (Over.post yoneda).obj T ⟶ X), g • x = x → g = 1 :=
+  ModObj.isFree_iff_of_isDense (Over.post yoneda)
 
 namespace GroupSpace
 
