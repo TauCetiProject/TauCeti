@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
+import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -40,7 +41,10 @@ ring.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
   tuple is the prefix sum of their valuations.
 * `AddValuation.map_eq_zero_of_pow_eq_one`: roots of unity of nonzero order have valuation zero.
-* `AddValuation.map_neg_one_pow`: `v ((-1) ^ k) = 0`.
+* `AddValuation.exists_coe_of_map_prod_eq`: a finite product of finite valuation `k` has factors
+  of finite valuations adding up to `k`.
+* `AddValuation.map_neg_one_pow`, `AddValuation.map_units_intCast`: `v ((-1) ^ k) = 0`, and
+  `v (±1) = 0` for the units `±1` of `ℤ`.
 * `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
   which is nonnegative on the whole ring, units have valuation `0` and divisors have smaller
@@ -106,6 +110,24 @@ theorem map_prod_castLE {n k : ℕ} (hk : k ≤ n) (s : Fin n → R) :
     v (∏ j : Fin k, s (Fin.castLE hk j)) = TauCeti.prefixSum k fun i ↦ v (s i) := by
   rw [map_prod, TauCeti.prefixSum_eq_sum_castLE hk]
 
+/-- If a finite product has finite valuation `k`, then so does each factor, and the valuations of
+the factors add up to `k`. -/
+theorem exists_coe_of_map_prod_eq {Γ : Type*} [AddCancelCommMonoid Γ] [LinearOrder Γ]
+    [IsOrderedAddMonoid Γ] (v : AddValuation R (WithTop Γ)) {ι : Type*} {s : Finset ι}
+    {f : ι → R} {k : Γ} (hk : v (∏ i ∈ s, f i) = k) :
+    ∃ n : ι → Γ, (∀ i ∈ s, v (f i) = n i) ∧ ∑ i ∈ s, n i = k := by
+  rw [map_prod] at hk
+  have hn : ∀ i, ∃ n : Γ, i ∈ s → v (f i) = n := fun i => by
+    by_cases hi : i ∈ s
+    · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp fun ht : v (f i) = ⊤ =>
+        WithTop.coe_ne_top (hk.symm.trans (WithTop.sum_eq_top.mpr ⟨i, hi, ht⟩))
+      exact ⟨n, fun _ => hn.symm⟩
+    · exact ⟨0, fun h => absurd h hi⟩
+  choose n hn using hn
+  refine ⟨n, hn, ?_⟩
+  rw [← WithTop.coe_inj, WithTop.coe_sum, ← hk]
+  exact Finset.sum_congr rfl fun i hi => (hn i hi).symm
+
 section Ring
 
 /-- The additive valuation of a unit is finite. -/
@@ -120,6 +142,12 @@ theorem ne_top_of_isUnit {R : Type*} [Ring R] [Nontrivial Γ₀]
 theorem map_neg_one_pow {R : Type*} [Ring R] (v : AddValuation R Γ₀) (k : ℕ) :
     v ((-1) ^ k) = 0 := by
   rw [v.map_pow, v.map_neg, v.map_one, smul_zero]
+
+/-- The image of a unit `±1` of `ℤ` has valuation zero. -/
+@[simp]
+theorem map_units_intCast {R : Type*} [Ring R] (v : AddValuation R Γ₀) (u : ℤˣ) :
+    v ((u : ℤ) : R) = 0 := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [v.map_neg, v.map_one]
 
 /-- A root of unity of nonzero order has additive valuation zero. -/
 theorem map_eq_zero_of_pow_eq_one {R : Type*} [Ring R] (v : AddValuation R Γ₀)

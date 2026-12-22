@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Order.WithBot
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.DivMod
 import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
@@ -40,9 +41,9 @@ entries (`TauCeti.ADLV.isSemiModule_leadingIndices_span`). Write `M = O u_0 + �
 distinct residue classes modulo `h` (`TauCeti.ADLV.exists_injective_leadingIndex_span_eq`), and
 these leading indices form the residue basis of `A(M)`. The valuation of the determinant measures
 the sum of that residue basis `B`: `2 ∑ B = h (h - 1) + 2 h v(det u)`
-(`TauCeti.ADLV.two_mul_finsum_residueBasis_leadingIndices_span`). In particular `A(M)` is a
-normalized semi-module (`TauCeti.IsNormalizedSemiModule`) exactly when `v(det u) = 0`, that is,
-when `M` lies in the determinant-zero component of the affine Grassmannian
+(`TauCeti.ADLV.two_mul_finsum_residueBasis_leadingIndices_span`). In particular, for `M` stable
+under `b σ`, `A(M)` is a normalized semi-module (`TauCeti.IsNormalizedSemiModule`) exactly when
+`v(det u) = 0`, that is, when `M` lies in the determinant-zero component of the affine Grassmannian
 (`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`). On the affine Deligne–Lusztig
 variety of `b`, Viehmann labels the stratum of `M` by the extended semi-module `(A(M), φ_M)`
 (`TauCeti.ExtendedSemiModule`); this file constructs its first component.
@@ -76,8 +77,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   (`TauCeti.ADLV.leadingIndices_span_single`).
 * `TauCeti.ADLV.two_mul_finsum_residueBasis_leadingIndices_span`: the residue basis of `A(M)` has
   sum `h (h - 1) / 2 + h v(det u)`, and so
-  `TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`: `A(M)` is normalized exactly
-  when `v(det u) = 0`.
+  `TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`: for `M` stable under `b σ`,
+  `A(M)` is normalized exactly when `v(det u) = 0`.
 
 ## References
 
@@ -124,12 +125,6 @@ private theorem map_mono (j : Fin h) {w w' : WithTop ℤ} (hw : w ≤ w') :
     have : (0 : ℤ) ≤ h := by positivity
     nlinarith) hw
 
-/-- If `h n + j = a` with `j : Fin h`, then `a / h = n` and `a % h = j`. -/
-private theorem ediv_emod_of_mul_add_eq (hh : 0 < h) {n a : ℤ} {j : Fin h}
-    (hnj : (h : ℤ) * n + j = a) : a / h = n ∧ a % h = j :=
-  (Int.ediv_emod_unique (by exact_mod_cast hh)).mpr
-    ⟨by rw [← hnj]; ring, by positivity, by exact_mod_cast j.isLt⟩
-
 /-- `a ≤ leadingIndex v x` exactly when `a ≤ h v(x_j) + j` for every `j`. -/
 theorem le_leadingIndex_iff {a : WithTop ℤ} :
     a ≤ leadingIndex v x ↔ ∀ j : Fin h, a ≤ (v (x j)).map fun n : ℤ => (h : ℤ) * n + j := by
@@ -174,7 +169,7 @@ theorem leadingIndex_eq_coe_iff {a : ℤ} :
     rw [ha] at hj
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp fun ht : v (x j) = ⊤ => by simp [ht] at hj
     rw [← hn, map_coe, WithTop.coe_inj] at hj
-    obtain ⟨hj₁, hj₂⟩ := ediv_emod_of_mul_add_eq hh hj.symm
+    obtain ⟨hj₁, hj₂⟩ := Int.ediv_emod_of_mul_add_fin_eq hj.symm
     exact ⟨j, hj₂.symm, by rw [← hn, hj₁]⟩
   · rintro ⟨hle, j, hj, hv⟩
     refine le_antisymm ((leadingIndex_le x j).trans_eq ?_) hle
@@ -287,7 +282,7 @@ theorem leadingIndex_sum_eq_of_lt {ι : Type*} {s : Finset ι}
       fun i hi => hlt i (mem_of_mem_erase hi) (ne_of_mem_erase hi))
 
 /-- Two vectors whose leading indices `b ≤ a` are congruent modulo `h`: subtracting a suitable
-multiple `d y`, with `v(d) = a / h - b / h ≥ 0`, from `x` raises its leading index. -/
+multiple `d y`, with `v(d) ≥ 0`, from `x` raises its leading index. -/
 theorem exists_lt_leadingIndex_sub_smul {a b : ℤ} (hx : leadingIndex v x = a)
     (hy : leadingIndex v y = b) (hba : b ≤ a) (hmod : a % h = b % h) :
     ∃ d : K, 0 ≤ v d ∧ (a : WithTop ℤ) < leadingIndex v (x - d • y) := by
@@ -324,6 +319,7 @@ def superbasicFrobenius [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) :
   map_smul' c x := by ext k; simp; ring
 
 /-- The coordinate `k` of `b σ (x)` is `ϖ ^ ((j + m) / h) σ(x_j)` for `j = k - m` in `Fin h`. -/
+@[simp]
 theorem superbasicFrobenius_apply [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (x : Fin h → K)
     (k : Fin h) :
     superbasicFrobenius m σ ϖ x k =
@@ -450,44 +446,40 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
 
 /-! ### The determinant and the residue basis -/
 
-/-- Signs have valuation zero. -/
-private theorem map_sign (τ : Equiv.Perm (Fin h)) : v ((Equiv.Perm.sign τ : ℤ) : K) = 0 := by
-  rcases Int.units_eq_one_or (Equiv.Perm.sign τ) with hs | hs <;> simp [hs, v.map_neg, v.map_one]
-
-/-- If a product of entries `u (τ i) i` has finite valuation `k`, so does each entry, and their
-valuations add up to `k`. -/
-private theorem exists_coe_of_map_prod_eq {u : Fin h → Fin h → K} (τ : Equiv.Perm (Fin h))
-    {k : ℤ} (hk : v (∏ i, u (τ i) i) = k) :
-    ∃ n : Fin h → ℤ, (∀ i, v (u (τ i) i) = n i) ∧ ∑ i, n i = k := by
-  rw [AddValuation.map_prod] at hk
-  have hne : ∀ i, v (u (τ i) i) ≠ ⊤ := fun i ht =>
-    WithTop.coe_ne_top (hk.symm.trans (WithTop.sum_eq_top.mpr ⟨i, mem_univ i, ht⟩))
-  choose n hn using fun i => WithTop.ne_top_iff_exists.mp (hne i)
-  refine ⟨n, fun i => (hn i).symm, ?_⟩
-  rw [← WithTop.coe_inj, WithTop.coe_sum, ← hk]
-  exact sum_congr rfl fun i _ => hn i
-
 /-- If the vectors `u i` have leading indices `a i` and the Leibniz term of the permutation `τ`
 has valuation `k`, then `∑ a ≤ h k + (0 + 1 + ⋯ + (h - 1))`. -/
 private theorem sum_le_of_map_prod_eq {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (τ : Equiv.Perm (Fin h)) {k : ℤ}
     (hk : v (∏ i, u (τ i) i) = k) : ∑ i, a i ≤ h * k + ∑ j : Fin h, (j : ℤ) := by
-  obtain ⟨n, hn, rfl⟩ := exists_coe_of_map_prod_eq τ hk
+  obtain ⟨n, hn, rfl⟩ := v.exists_coe_of_map_prod_eq hk
   rw [← Equiv.sum_comp τ a, mul_sum, ← sum_add_distrib]
-  exact sum_le_sum fun i _ => le_mul_add_of_leadingIndex_eq (ha (τ i)) (hn i)
+  exact sum_le_sum fun i hi => le_mul_add_of_leadingIndex_eq (ha (τ i)) (hn i hi)
 
 /-- The inequality of `sum_le_of_map_prod_eq` is strict as soon as `τ` sends some coordinate `i`
 to a vector whose leading index is not congruent to `i` modulo `h`. -/
-private theorem sum_lt_of_map_prod_eq (hh : 0 < h) {u : Fin h → Fin h → K} {a : Fin h → ℤ}
+private theorem sum_lt_of_map_prod_eq {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (τ : Equiv.Perm (Fin h)) {k : ℤ}
     (hk : v (∏ i, u (τ i) i) = k) {i₀ : Fin h} (hi₀ : (i₀ : ℤ) ≠ a (τ i₀) % h) :
     ∑ i, a i < h * k + ∑ j : Fin h, (j : ℤ) := by
-  obtain ⟨n, hn, rfl⟩ := exists_coe_of_map_prod_eq τ hk
+  obtain ⟨n, hn, rfl⟩ := v.exists_coe_of_map_prod_eq hk
   rw [← Equiv.sum_comp τ a, mul_sum, ← sum_add_distrib]
-  refine sum_lt_sum (fun i _ => le_mul_add_of_leadingIndex_eq (ha (τ i)) (hn i))
+  refine sum_lt_sum (fun i hi => le_mul_add_of_leadingIndex_eq (ha (τ i)) (hn i hi))
     ⟨i₀, mem_univ _, ?_⟩
-  exact (le_mul_add_of_leadingIndex_eq (ha (τ i₀)) (hn i₀)).lt_of_ne fun heq =>
-    hi₀ (ediv_emod_of_mul_add_eq hh heq.symm).2.symm
+  exact (le_mul_add_of_leadingIndex_eq (ha (τ i₀)) (hn i₀ (mem_univ _))).lt_of_ne fun heq =>
+    hi₀ (Int.ediv_emod_of_mul_add_fin_eq heq.symm).2.symm
+
+/-- The Leibniz term of the permutation `τ` has valuation above `n` as soon as `h n < h k`
+whenever the product `∏ u (τ i) i` has finite valuation `k`. -/
+private theorem lt_map_sign_mul_prod {u : Fin h → Fin h → K} (τ : Equiv.Perm (Fin h)) {n : ℤ}
+    (H : ∀ k : ℤ, v (∏ i, u (τ i) i) = k → (h : ℤ) * n < h * k) :
+    (n : WithTop ℤ) < v ((Equiv.Perm.sign τ : ℤ) * ∏ i, u (τ i) i) := by
+  rw [v.map_mul, v.map_units_intCast, zero_add]
+  by_cases htop : v (∏ i, u (τ i) i) = ⊤
+  · rw [htop]
+    exact WithTop.coe_lt_top n
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp htop
+  rw [← hk, WithTop.coe_lt_coe]
+  exact lt_of_mul_lt_mul_left (H k hk.symm) (by positivity)
 
 /-- If the vectors `u i` have leading indices `a i`, then
 `∑ a ≤ h v(det u) + (0 + 1 + ⋯ + (h - 1))`. -/
@@ -498,16 +490,10 @@ private theorem sum_le_of_map_det_eq {u : Fin h → Fin h → K} {a : Fin h → 
   push Not at hlt
   have : (n : WithTop ℤ) < v (Matrix.of u).det := by
     rw [Matrix.det_apply']
-    refine v.map_lt_sum WithTop.coe_ne_top fun τ _ => ?_
     simp only [Matrix.of_apply]
-    rw [v.map_mul, map_sign, zero_add]
-    by_cases htop : v (∏ i, u (τ i) i) = ⊤
-    · rw [htop]
-      exact WithTop.coe_lt_top n
-    obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp htop
-    rw [← hk, WithTop.coe_lt_coe]
-    have := sum_le_of_map_prod_eq ha τ hk.symm
-    exact lt_of_mul_lt_mul_left (by linarith) (by positivity : (0 : ℤ) ≤ h)
+    refine v.map_lt_sum WithTop.coe_ne_top fun τ _ => lt_map_sign_mul_prod τ fun k hk => ?_
+    have := sum_le_of_map_prod_eq ha τ hk
+    linarith
   rw [hn] at this
   exact lt_irrefl _ this
 
@@ -544,27 +530,24 @@ private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : 
     refine sum_congr rfl fun i _ => ?_
     rw [hres i]
     exact Int.mul_ediv_add_emod _ _
+  have hterm : v ((Equiv.Perm.sign e.symm : ℤ) * ∏ i, u (e.symm i) i) =
+      ((∑ i, a (e.symm i) / h : ℤ) : WithTop ℤ) := by
+    rw [v.map_mul, v.map_units_intCast, zero_add, hk₀]
   refine ⟨_, ?_, hsum⟩
   rw [Matrix.det_apply', ← Finset.add_sum_erase _ _ (mem_univ e.symm)]
   simp only [Matrix.of_apply]
-  rw [v.map_add_eq_of_lt_left, v.map_mul, map_sign, zero_add, hk₀]
-  rw [v.map_mul, map_sign, zero_add, hk₀]
-  -- Every other term has strictly larger valuation.
-  refine v.map_lt_sum WithTop.coe_ne_top fun τ hτ => ?_
-  rw [v.map_mul, map_sign, zero_add]
+  -- The matching term has strictly smaller valuation than the sum of all the other terms.
+  refine (v.map_add_eq_of_lt_left ?_).trans hterm
+  rw [hterm]
+  refine v.map_lt_sum WithTop.coe_ne_top fun τ hτ => lt_map_sign_mul_prod τ fun k hk => ?_
   obtain ⟨i₀, hi₀⟩ : ∃ i, τ i ≠ e.symm i := by
     by_contra hcon
     push Not at hcon
     exact ne_of_mem_erase hτ (Equiv.ext hcon)
-  by_cases htop : v (∏ i, u (τ i) i) = ⊤
-  · rw [htop]
-    exact WithTop.coe_lt_top _
-  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.mp htop
-  rw [← hk, WithTop.coe_lt_coe]
-  have hlt := sum_lt_of_map_prod_eq hh ha τ hk.symm (i₀ := i₀) fun heq => hi₀ <| e.injective <| by
+  have hlt := sum_lt_of_map_prod_eq ha τ hk (i₀ := i₀) fun heq => hi₀ <| e.injective <| by
     rw [e.apply_symm_apply]
     exact Fin.ext (by have := hρ (τ i₀); simp only [Equiv.ofBijective_apply, e]; omega)
-  exact lt_of_mul_lt_mul_left (by linarith) hh'.le
+  linarith
 
 /-- The rows of a matrix with nonzero determinant have finite leading indices. -/
 private theorem exists_leadingIndex_eq_coe_of_det_ne_zero {w : Fin h → Fin h → K}
