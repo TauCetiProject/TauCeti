@@ -38,11 +38,14 @@ variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
 Otherwise the scoped precomposition action can take precedence over the pointwise action. -/
 scoped instance dualExtSMul : SMul k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
+/-- The multiplicative action of base scalars acts pointwise on the dual summand. -/
 scoped instance dualExtMulAction : MulAction k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
+/-- The pointwise base scalar action on the trivial extension distributes over addition. -/
 scoped instance dualExtDistribMulAction :
     DistribMulAction k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
+/-- The base module structure uses the pointwise action on the dual even when `A = k`. -/
 scoped instance dualExtModule : Module k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
 /-- Use the base algebra structure with pointwise scalar action also when `A = k`. -/
