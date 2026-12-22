@@ -173,11 +173,6 @@ theorem different_nonneg : 0 ≤ different k' F' hF := by
   rw [coeff_different]
   exact Int.natCast_nonneg _
 
-/-- The different divisor has nonnegative degree, the input the Hurwitz genus formula reads it
-through. -/
-theorem degree_different_nonneg : 0 ≤ degree (different k' F' hF) :=
-  degree_nonneg (different_nonneg k' F' hF)
-
 /-- **The support of the different divisor is the set of ramified places** (Stichtenoth,
 Corollary 3.5.5), ramification being read in Mathlib's `Algebra.IsUnramifiedAt` sense at the
 centre of `P'` on the local model, which asks for a separable residue extension as well as

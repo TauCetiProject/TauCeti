@@ -91,7 +91,7 @@ private theorem vietaHom_X_pow_five_add_C_mul_X_add_C_apply (a b : R)
     rintro ⟨i, j⟩ ⟨i', j'⟩ h
     have h3 := DFunLike.congr_fun h 3
     have h4 := DFunLike.congr_fun h 4
-    simp only [g, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply] at h3 h4
+    simp only [g, FunLike.coe_add, Pi.add_apply, Finsupp.single_apply] at h3 h4
     simp only [Prod.mk.injEq]
     exact ⟨by simpa using h3, by simpa using h4⟩
   have hFg (ij : ℕ × ℕ) : F (g ij) = (P.coeff (g ij) : R) * a ^ ij.1 * (-b) ^ ij.2 := by

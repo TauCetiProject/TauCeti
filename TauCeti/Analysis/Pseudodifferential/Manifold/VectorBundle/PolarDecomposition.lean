@@ -10,7 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -80,6 +81,9 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 * `TauCeti.adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor`,
   `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
   is injective and `U U† = 1` where `s` is surjective.
+* `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`:
+  `U = s (s† s) ^ (-1/2)` at nonzero covectors where `s` is injective, with the real powers of the
+  Gram symbol.
 * `TauCeti.sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols`: the polar factor of a
   smooth homogeneous symbol that is injective at nonzero covectors is a smooth homogeneous symbol of
   degree `0`.
@@ -195,6 +199,31 @@ theorem sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor {x : M}
   ext v
   simp
 
+/-- **The polar factor through the Gram symbol.** At a nonzero covector `ξ` where `s(x, ξ)` is
+injective, the polar factor is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of
+the Gram symbol (`TauCeti.sectionSymbolRpow`): the modulus `|s| = (s† s) ^ (1/2)` is inverted by
+`(s† s) ^ (-1/2)`. This is how the polar factor arises as the principal symbol of the
+normalization `P (1 + P' P) ^ (-1/2)` of an elliptic operator `P`. -/
+theorem comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hs : Function.Injective (s x ξ)) :
+    s x ξ ∘ₗ sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (-(1 / 2))
+      x ξ = sectionSymbolPolarFactor V W s x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  -- The Gram operator `s† s` is positive and injective, so its powers `1/2` and `-1/2` are
+  -- inverse.
+  have hG := isPositive_and_injective_sectionSymbolAdjoint_comp_self (V := V) (W := W) hs
+  have hid : sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (1 / 2) x ξ ∘ₗ
+      sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (-(1 / 2)) x ξ =
+        LinearMap.id := by
+    rw [sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero _ _ hξ hG, add_neg_cancel,
+      sectionSymbolRpow_zero hξ hG.1]
+  rw [← sectionSymbolPolarFactor_comp_operatorAbs (V := V) (W := W) (s := s) hξ,
+    LinearMap.comp_assoc,
+    ← sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs (V := V) (W := W) hξ,
+    hid, LinearMap.comp_id]
+
 /-- **Homogeneity of the polar factor.** The polar factor of a smooth homogeneous symbol `s`
 satisfies `U(x, c ξ) = U(x, ξ)` for every `c > 0`, since `s(x, c ξ) = c ^ m s(x, ξ)` and positive
 multiples of an operator have the same polar factor. -/
@@ -300,10 +329,9 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
   have hfinF : ∀ x, FiniteDimensional ℂ (F x) := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
   -- A cutoff `φ` equal to `1` near `x₀` and supported in the base sets of the preferred
   -- trivializations `t`, `t'` at `x₀`, and the matrix `A` of `s` where `φ = 1`.
-  obtain ⟨φ, hφt, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x₀).open_baseSet.inter (trivializationAt W F x₀).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x₀, FiberBundle.mem_baseSet_trivializationAt' x₀⟩)
+  obtain ⟨φ, hφt, hφ1⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x₀
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφt
   set O := (e.target ∩ e.symm ⁻¹' {x | φ x = 1}) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hUt : ∀ x, φ x = 1 → x ∈ (trivializationAt V E x₀).baseSet ∩

@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Analysis.Fredholm.Prod
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Prod
 
@@ -64,6 +67,10 @@ line of the extended operator is read off this sequence in
   finite-dimensional `G`, the extended operator is Fredholm exactly when `D` is
   (`ContinuousLinearMap.isFredholm_prod_iff`): `D.prod L` differs from `(x ↦ (D x, 0))` by an
   operator of finite rank.
+* **Openness.** Between Banach spaces, regularity of the constrained problem is an open condition
+  on the operator: if `D.prod L` is bijective, so is `D'.prod L` for every `D'` near `D`
+  (`ContinuousLinearMap.eventually_nhds_bijective_prod`), since the invertible operators form an
+  open set once `G` is read in coordinates.
 
 The exact sequence and the surjectivity criterion hold over any ring; the dimension formulas
 need a division ring and the stated finite dimensions, and none of them needs the Fredholm
@@ -165,10 +172,17 @@ theorem ker_constraintToCoker :
   rw [constraintToCoker, LinearMap.ker_comp,
     (LinearMap.exact_kerCompToKer_kerToCoker _ _).linearMap_ker_eq]
   ext g
-  -- `coe_prod` would rewrite the operator inside the subtype of `ker (fst ∘ₗ D.prod L)` and
-  -- block `coe_kerCompToKer_apply`; for the same reason `codRestrict_apply` does not fire on the
-  -- corestriction of `inr`, so it is unfolded instead.
-  simp [Subtype.ext_iff, Prod.ext_iff, LinearMap.codRestrict, -ContinuousLinearMap.coe_prod]
+  -- `simp` would rewrite the kernels in the subtypes involved (`coe_prod`, `ker_fst`), so the two
+  -- inclusions are proved by hand, reading `kerCompToKer` with `coe_kerCompToKer_apply`.
+  rw [Submodule.mem_comap, LinearMap.mem_range, LinearMap.mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    have h : ((D y, L y) : F × G) = (0, g) :=
+      (LinearMap.coe_kerCompToKer_apply _ _ y).symm.trans (congrArg Subtype.val hy)
+    exact ⟨⟨y, congrArg Prod.fst h⟩, congrArg Prod.snd h⟩
+  · rintro ⟨⟨y, hy⟩, rfl⟩
+    exact ⟨⟨y, hy⟩,
+      Subtype.ext ((LinearMap.coe_kerCompToKer_apply _ _ _).trans (Prod.ext hy rfl))⟩
 
 /-- Exactness of `ker D → G → (F × G) ⧸ range (D.prod L)` at the middle term. -/
 theorem exact_domRestrict_constraintToCoker :
@@ -381,5 +395,44 @@ theorem isFredholm_prod_iff {D : E →L[𝕜] F} {L : E →L[𝕜] G} :
     fun h ↦ h.add_hasFiniteRange (hfin L)⟩
 
 end Fredholm
+
+/-! ### Openness of regularity -/
+
+section Open
+
+open scoped Topology
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [ContinuousSMul 𝕜 G] [T2Space G] [FiniteDimensional 𝕜 G]
+
+/-- **Regularity of a constrained problem is an open condition on the operator.** Between Banach
+spaces, with a fixed constraint map `L` to a finite-dimensional Hausdorff space, if the extended
+operator `D.prod L` is bijective then so is `D'.prod L` for every operator `D'` close enough to
+`D`. -/
+theorem eventually_nhds_bijective_prod {D : E →L[𝕜] F} (L : E →L[𝕜] G)
+    (h : Function.Bijective (D.prod L)) :
+    ∀ᶠ D' in 𝓝 D, Function.Bijective (D'.prod L) := by
+  -- Read `G` in coordinates, so that the extended operators act between Banach spaces, where the
+  -- invertible operators form an open set.
+  let e : G ≃L[𝕜] (Fin (finrank 𝕜 G) → 𝕜) :=
+    (Module.finBasis 𝕜 G).equivFun.toContinuousLinearEquiv
+  have hiff (D' : E →L[𝕜] F) :
+      Function.Bijective (D'.prod (e.toContinuousLinearMap.comp L)) ↔
+        Function.Bijective (D'.prod L) := by
+    -- The extended operator read in coordinates is `D'.prod L` followed by `id × e`.
+    have hcomp : ⇑(D'.prod (e.toContinuousLinearMap.comp L)) =
+        (Equiv.prodCongr (Equiv.refl F) e.toEquiv) ∘ D'.prod L := by
+      ext <;> simp
+    rw [hcomp, Equiv.comp_bijective]
+  have hcont : Continuous fun D' : E →L[𝕜] F ↦ D'.prod (e.toContinuousLinearMap.comp L) :=
+    (prodₗᵢ 𝕜).continuous.comp (continuous_id.prodMk continuous_const)
+  exact ((hcont.tendsto D).eventually
+    (IsInvertible.eventually_nhds (isInvertible_iff_bijective.2 ((hiff D).2 h)))).mono
+      fun D' hD' ↦ (hiff D').1 (IsInvertible.bijective hD')
+
+end Open
 
 end ContinuousLinearMap

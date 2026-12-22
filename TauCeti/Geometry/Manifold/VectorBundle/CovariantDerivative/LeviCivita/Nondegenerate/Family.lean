@@ -46,16 +46,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section RiemannianBundle
 
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P}
-
-/-- If a smooth metric family evaluates at the parameter `p` to the installed inner product, so does
-its member `g.metric p`. -/
-theorem metric_apply_eq_inner_of_apply_eq_inner
-    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) (y : M)
-    (u v : TangentSpace I y) : g.metric p y u v = inner ℝ u v := by
-  rw [metric_apply, hg]
-
-variable [FiniteDimensional ℝ E]
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P} [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 

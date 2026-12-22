@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Polynomial.Pochhammer
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Algebra.Polynomial.Binomial
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+
+/-!
+# Krawtchouk polynomials
+
+The Krawtchouk polynomial `K_s(x; p, N) = F(-s, -x; -N; 1/p)` is the terminating sum
+`Σ_{k ≤ s} (-s)_k (-x)_k / ((-N)_k k!) p^{-k}` (DLMF 18.20.6).
+The definition is total, with vanishing denominators interpreted using division by zero.
+Its classical parameter range is `s ≤ N` and `p ≠ 0`.
+
+## Main definitions
+
+* `TauCeti.krawtchoukPolynomial N s p x`: the real-parameter Krawtchouk polynomial.
+  This differs from the integer-valued coding-theory normalization `TauCeti.krawtchouk`.
+
+## Main results
+
+* `TauCeti.krawtchoukPolynomial_degree_zero`, `TauCeti.krawtchoukPolynomial_degree_one`: degrees
+  zero and one.
+* `TauCeti.krawtchoukPolynomial_zero_right`: normalization at `x = 0`.
+* `TauCeti.krawtchoukPolynomial_comm`: `K_s(x) = K_x(s)` for natural `s`, `x`.
+* `TauCeti.choose_mul_krawtchoukPolynomial`: for `s ≤ N`,
+  `C(N, x) K_s(x) = Σ_{l + r = x} C(s, l) (1 - 1/p)^l C(N - s, r)`.
+
+## References
+
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
+  Vol. 1, Kluwer, 1991, §6.8.1, pp. 346–348.
+* *NIST Digital Library of Mathematical Functions*, equation 18.20.6,
+  <https://dlmf.nist.gov/18.20>.
+-/
+
+public section
+
+open Finset Polynomial
+open scoped Nat Real
+
+namespace TauCeti
+
+/-- The Krawtchouk polynomial `K_s(x; p, N) = Σ_{k ≤ s} (-s)_k (-x)_k / ((-N)_k k!) p^{-k}`
+(DLMF 18.20.6), as a function of `x`. The classical range is `s ≤ N` and `p ≠ 0`, but some
+identities hold more generally. -/
+noncomputable def krawtchoukPolynomial (N s : ℕ) (p x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (s + 1),
+    (ascPochhammer ℝ k).eval (-(s : ℝ)) * (ascPochhammer ℝ k).eval (-x) /
+      ((ascPochhammer ℝ k).eval (-(N : ℝ)) * k.factorial) * (p⁻¹) ^ k
+
+/-- The defining terminating sum of `krawtchoukPolynomial`. -/
+theorem krawtchoukPolynomial_def (N s : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N s p x = ∑ k ∈ Finset.range (s + 1),
+      (ascPochhammer ℝ k).eval (-(s : ℝ)) * (ascPochhammer ℝ k).eval (-x) /
+        ((ascPochhammer ℝ k).eval (-(N : ℝ)) * k.factorial) * (p⁻¹) ^ k :=
+  (rfl)
+
+/-- `K_0(x) = 1`. -/
+@[simp]
+theorem krawtchoukPolynomial_degree_zero (N : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N 0 p x = 1 := by
+  simp [krawtchoukPolynomial_def]
+
+/-- `K_1(x; p, N) = 1 - x / (N p)`, including the totalized cases `N = 0` and `p = 0`. -/
+@[simp]
+theorem krawtchoukPolynomial_degree_one (N : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N 1 p x = 1 - x / (N * p) := by
+  simp [krawtchoukPolynomial_def, sum_range_succ, div_mul_eq_div_mul_one_div]
+  ring
+
+/-- The normalization at zero is `K_s(0; p, N) = 1`. -/
+@[simp]
+theorem krawtchoukPolynomial_zero_right (N s : ℕ) (p : ℝ) : krawtchoukPolynomial N s p 0 = 1 := by
+  rw [krawtchoukPolynomial_def, sum_eq_single 0]
+  · simp
+  · intro k _ hk
+    simp [hk]
+  · simp
+
+/-- The terminating hypergeometric representation `K_s(x; p, N) = ₂F₁(-s, -x; -N; 1/p)`. -/
+theorem krawtchoukPolynomial_eq_ordinaryHypergeometric (N s : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N s p x = ordinaryHypergeometric (-(s : ℝ)) (-x) (-N) p⁻¹ := by
+  rw [krawtchoukPolynomial_def, ordinaryHypergeometric_neg_nat_eq_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_eq_mul, div_eq_mul_inv, mul_inv_rev]
+  ac_rfl
+
+/-- **Symmetry.** For natural `s` and `x`, `K_s(x; p, N) = K_x(s; p, N)`. -/
+theorem krawtchoukPolynomial_comm (N s x : ℕ) (p : ℝ) :
+    krawtchoukPolynomial N s p x = krawtchoukPolynomial N x p s := by
+  rw [krawtchoukPolynomial_eq_ordinaryHypergeometric,
+    krawtchoukPolynomial_eq_ordinaryHypergeometric, ordinaryHypergeometric_symm]
+
+/-- **The Krawtchouk polynomial as a coefficient.** For `s ≤ N`, `C(N, x) K_s(x; p, N)` is the
+coefficient of `t^x` in `(1 + (1 - 1/p) t)^s (1 + t)^{N - s}`:
+`C(N, x) K_s(x) = Σ_{l + r = x} C(s, l) (1 - 1/p)^l C(N - s, r)`. -/
+theorem choose_mul_krawtchoukPolynomial (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
+    (N.choose x : ℝ) * krawtchoukPolynomial N s p x =
+      ∑ lr ∈ antidiagonal x,
+        (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
+  have hcoeff : ((C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s)).coeff x = ∑ lr ∈ antidiagonal x,
+      (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
+    rw [coeff_mul]
+    refine sum_congr rfl fun lr _ ↦ ?_
+    rw [coeff_X_add_one_pow, add_comm (C _ * X) 1, ← C_1, coeff_C_add_C_mul_X_pow,
+      one_pow, mul_one]
+  rw [← hcoeff]
+  -- Expand `(1 + (1 - u) t)^s = ((1 + t) - u t)^s` by the binomial theorem in `-u t`.
+  have hQ : (C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s) =
+      ∑ j ∈ range (s + 1), C ((s.choose j : ℝ) * (-p⁻¹) ^ j) * (X ^ j * (X + 1) ^ (N - j)) := by
+    have hsplit : C (1 - p⁻¹) * X + 1 = C (-p⁻¹) * X + (X + 1) := by
+      simp only [C_sub, C_1, C_neg]
+      ring
+    rw [hsplit, add_pow, sum_mul]
+    refine sum_congr rfl fun j hj ↦ ?_
+    have hj : j ≤ s := Nat.lt_succ_iff.1 (mem_range.1 hj)
+    -- the powers `(X + 1) ^ (s - j)` and `(X + 1) ^ (N - s)` combine to `(X + 1) ^ (N - j)`
+    have hexp : N - j = (s - j) + (N - s) := by omega
+    rw [hexp, pow_add, mul_pow, ← C_pow, C_mul, ← C_eq_natCast]
+    ring
+  rw [hQ, finsetSum_coeff, krawtchoukPolynomial_def, mul_sum]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ s := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  rw [coeff_C_mul, coeff_X_pow_mul', coeff_X_add_one_pow]
+  split_ifs with hjx
+  · have hN : (N.choose j : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+    have hjf : (j ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
+    have hmul : (N.choose x * x.choose j : ℝ) = N.choose j * (N - j).choose (x - j) := by
+      exact_mod_cast Nat.choose_mul (n := N) (k := x) hjx
+    rw [ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast,
+      ascPochhammer_eval_neg_natCast, neg_pow p⁻¹]
+    field_simp
+    linear_combination (s.choose j : ℝ) * p⁻¹ ^ j * hmul
+  · rw [ascPochhammer_eval_neg_natCast_of_lt (n := j) (k := x) (by omega)]
+    simp
+
+end TauCeti

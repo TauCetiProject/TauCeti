@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
@@ -47,6 +48,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
   along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds on a region `‖p‖ ≤ s`,
   `‖z‖ ≥ R`.
+* `TauCeti.isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le`: bounds on a
+  region `‖p‖ < r₂`, `‖z‖ > R₁` give `O(ρ)` along `𝓟 (closedBall 0 s) ×ˢ cocompact E` for `s < r₂`.
 * `TauCeti.not_exists_isCompact_forall_mapsTo_of_tendsto_norm_atTop`: a family whose values at
   one point of `S` have norms tending to infinity has images of `S` in no fixed compact set.
 * `TauCeti.tendsto_comap_fst_cocompact_of_eq_zero`: a map on `ℝ × X` vanishing for `|s| > R`
@@ -252,6 +255,22 @@ theorem eventually_principal_closedBall_prod_cocompact_iff {E : Type*} [Seminorm
     exact eventually_prod_iff.2 ⟨fun p ↦ ‖p‖ ≤ s,
       eventually_principal.2 fun p hp ↦ mem_closedBall_zero_iff.1 hp, fun z ↦ R ≤ ‖z‖,
       tendsto_norm_cocompact_atTop.eventually_ge_atTop R, fun hp _ hz ↦ hR (_, _) hp hz⟩
+
+/-- Bounds on a region for `φ` give the same bounds, as `O(ρ)` along
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`, for a function `φ'` agreeing with `φ` on a smaller region
+`‖p‖ < r₂`, `‖z‖ > R₁`, for `s < r₂`. -/
+theorem isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le {E F : Type*}
+    [SeminormedAddGroup E] [ProperSpace E] [Norm F] {φ φ' : H × E → F} {ρ : H × E → ℝ}
+    (hρ : ∀ w, 0 ≤ ρ w) {s r₂ R₁ K : ℝ} (hs : s < r₂)
+    (heq : ∀ w : H × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → φ' w = φ w)
+    (hK : ∀ w : H × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖φ w‖ ≤ K * ρ w) :
+    φ' =O[𝓟 (Metric.closedBall (0 : H) s) ×ˢ cocompact E] ρ := by
+  refine Asymptotics.IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
+    ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
+  have h₁ : ‖w.1‖ < r₂ := by linarith
+  have h₂ : R₁ < ‖w.2‖ := by linarith
+  rw [heq w h₁ h₂, Real.norm_of_nonneg (hρ w)]
+  exact hK w h₁ h₂
 
 /-- **Unbounded values violate every image bound.** If the norms of the values `u i z` at one point
 `z ∈ S` tend to infinity, then no compact set contains the images `u i '' S` for every `i`. -/

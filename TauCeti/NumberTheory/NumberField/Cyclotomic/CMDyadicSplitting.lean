@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.Restriction

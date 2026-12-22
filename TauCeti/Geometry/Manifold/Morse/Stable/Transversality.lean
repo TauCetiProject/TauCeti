@@ -41,7 +41,7 @@ for a negative-gradient flow on a vector space. The intersection is read in the 
 `y`, where the slice charts of `W^u(a)` and `W^s(b)` given by
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_unstableSet` and
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet` meet transversally, and
-`TauCeti.exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top` applies.
+`TauCeti.exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq` applies.
 
 The same dimension count applies to any set `Z` flattened by a chart, of dimension `n - ind q` and
 transverse to `W^u(q)` at a regular point `y`: the tangent spaces of `Z` and `W^u(q)` at `y` meet
@@ -58,6 +58,7 @@ by the local uniqueness of hitting times of a transverse section
   is tangent to every invariant set containing it, such as `W^u(a) ∩ W^s(b)`.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet`: a trajectory
   joining distinct critical points meets no critical point.
+* `TauCeti.IsAdaptedPseudoGradient.exists_flow_ne`: the flow moves the points of such a trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_inter_stableSet_chart`: a transverse
   intersection of an unstable and a stable manifold is flattened by a chart of the maximal atlas
   onto the intersection of their tangent spaces.
@@ -216,6 +217,16 @@ theorem mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hab : a ≠ b)
   hX.isBottAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
     (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
 
+/-- **A trajectory between two different critical points is not stationary.** The flow moves every
+point `y` on a trajectory from a critical point `a` to a different critical point `b`. -/
+theorem exists_flow_ne (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
+    ∃ s, hX.flow s y ≠ y := by
+  refine ⟨1, fun h ↦ ?_⟩
+  -- `f` strictly decreases along the orbit, so `φ_1 y` and `φ_0 y = y` are different.
+  have h01 := hX.strictAnti_flow_of_mfderiv_ne_zero
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy) (zero_lt_one' ℝ)
+  simp only [h, Flow.map_zero_apply, lt_self_iff_false] at h01
+
 omit hX in
 /-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** Let `X₀` and
 `X₁` be pseudo-gradients adapted to `f₀` and `f₁`, with `f₀` Morse. If the unstable manifold of `a`
@@ -236,14 +247,9 @@ theorem exists_unstableSet_inter_stableSet_chart (hX₀ : IsAdaptedPseudoGradien
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨q, hyq, hq, hs, -⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact ⟨q, hyq, hq, hs⟩
 
 omit hX in
 /-- **The tangent space of a transverse intersection.** Let `X₀` and `X₁` be pseudo-gradients
@@ -263,14 +269,9 @@ theorem span_mtangentConeAt_unstableSet_inter_stableSet (hX₀ : IsAdaptedPseudo
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨-, -, -, -, hT⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact hT
 
 omit hX in
 /-- **The intersection has dimension the index difference.** Let `X₀` and `X₁` be pseudo-gradients

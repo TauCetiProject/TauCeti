@@ -216,7 +216,7 @@ theorem innerSL_polyVector_monomial (μ μ' : ι →₀ ℕ) :
       if μ = μ' then μ.prod fun _ n ↦ (n.factorial : ℂ) else 0 := by
   rw [innerSL_polyVector, map_monomial, map_one, jetPairing_monomial, MvPolynomial.coeff_coe,
     coeff_monomial]
-  simp [eq_comm]
+  simp
 
 /-- The substitution `X_b ↦ ∑ a, g_{ab} X_a` (`TauCeti.polynomialAction g`) is adjoint to the
 substitution by the conjugate transpose: `⟨v_Q, v_{g · P}⟩ = ⟨v_{gᴴ · Q}, v_P⟩`. -/

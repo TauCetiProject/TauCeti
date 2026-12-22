@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Sphere.Connected
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Analysis.Normed.Module.Ball.IntUnitsAction
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import Mathlib.Topology.Category.TopCat.Basic
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -247,6 +248,33 @@ the properly discontinuous antipodal action. -/
 instance instT2Space : T2Space (RealProjectiveSpace n) :=
   inferInstanceAs (T2Space (Quotient (MulAction.orbitRel ℤˣ
     (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))))
+
+section Puncture
+
+open Set TopologicalSpace
+
+local notation "S" => sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
+
+/-- The complement of the projective point represented by the given unit vector. -/
+def puncture (v : S) : Opens (RealProjectiveSpace n) :=
+  ⟨{mk n v}ᶜ, isOpen_compl_singleton⟩
+
+/-- The underlying set of a projective puncture is the complement of its omitted point. -/
+@[simp]
+theorem coe_puncture (v : S) : (puncture n v : Set (RealProjectiveSpace n)) = {mk n v}ᶜ :=
+  (rfl)
+
+/-- A projective point belongs to the puncture exactly when it differs from the omitted point. -/
+@[simp]
+theorem mem_puncture_iff (v : S) (x : RealProjectiveSpace n) :
+    x ∈ puncture n v ↔ x ≠ mk n v := Iff.rfl
+
+/-- A sphere representative belongs to a projective puncture exactly when it avoids both poles. -/
+theorem mk_mem_puncture_iff (v x : S) :
+    mk n x ∈ puncture n v ↔ x ∈ sphereWithoutPoles v := by
+  rw [mem_puncture_iff, ne_eq, mk_eq_mk_iff, not_or, mem_sphereWithoutPoles]
+
+end Puncture
 
 /-- The lift of an antipodal-invariant function is continuous at the class of every unit vector
 at which the function is continuous, because the quotient map is open. -/

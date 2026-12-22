@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
@@ -38,6 +39,9 @@ bialgebra morphisms, and hence invariant under bialgebra isomorphisms.
   comodule.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one`: the equivalent
   nilpotence formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`: over a
+  projective Hopf algebra, a unipotent point acts locally unipotently on the scalar extension of
+  every comodule.
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.inv`, `.mul_of_commute`, `.pow`, and `.zpow`: closure under
   inversion, commuting products, and natural or integer powers.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_inv_iff`: a point is unipotent exactly when its inverse is.
@@ -99,6 +103,19 @@ theorem isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one
   intro M
   rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff,
     Comodule.pointsAction_toLinearMap]
+
+open scoped TensorProduct in
+/-- A unipotent point of a Hopf algebra that is projective as a module acts locally unipotently
+on the scalar extension of every comodule: the comodule is the union of its finitely generated
+subcomodules, on each of which the point acts unipotently. -/
+theorem IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero [Module.Projective k H]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsUnipotentPoint g) (M : Type u) [AddCommMonoid M]
+    [Module k M] [Comodule k H M] (z : K ⊗[k] M) :
+    ∃ n : ℕ, ((Comodule.endOfPoint M g.ofConv - 1) ^ n) z = 0 :=
+  Comodule.exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite g.ofConv (fun N _ ↦
+    have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
+    (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
+      (FGComoduleCat.of (R := k) (C := H) N)) z
 
 /-- Precomposing a unipotent point with a bialgebra morphism gives a unipotent point. -/
 theorem IsUnipotentPoint.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgebra k H']

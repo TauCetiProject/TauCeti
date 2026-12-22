@@ -25,8 +25,8 @@ endomorphisms.
 
 The zero objects form a property stable under retracts; since stability under retracts passes to
 inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
-form a property stable under retracts too. A property closed under subobjects is stable under
-retracts.
+form a property stable under retracts too. A property closed under subobjects or under quotients is
+stable under retracts.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
@@ -88,6 +88,12 @@ is a monomorphism. -/
 instance (priority := 100) isStableUnderRetracts_of_isClosedUnderSubobjects {C : Type*}
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderSubobjects] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_mono h.i hY
+
+/-- A property closed under quotients is stable under retracts, since the retraction of a retract
+is an epimorphism. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderQuotients {C : Type*}
+    [Category* C] (P : ObjectProperty C) [P.IsClosedUnderQuotients] : P.IsStableUnderRetracts where
+  of_retract h hY := P.prop_of_epi h.r hY
 
 end CategoryTheory.ObjectProperty
 

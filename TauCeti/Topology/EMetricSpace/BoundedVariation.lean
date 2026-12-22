@@ -29,6 +29,8 @@ bounded variation form a summable series.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets.
+On a locally finite successor order such as `ℤ`, the variation is the sum of the distances
+between the values at consecutive points.
 The variation of a periodic function on an interval is unchanged under translation of the interval
 by an integer multiple of the period, so it is the same on every interval of period length.
 
@@ -36,6 +38,9 @@ by an integer multiple of the period, so it is the same on every interval of per
 
 * `eVariationOn.eq_iSup_finset`: variation is the supremum over finite subsets.
 * `eVariationOn.exists_monotone_finset_tendsto`: nested finite subsets recover variation.
+* `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
+  `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
+  the sum of the distances between consecutive values.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
@@ -109,6 +114,13 @@ theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I →
     eVariationOn.comp_eq_of_monotoneOn id Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
     Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval, eVariationOn_id_Icc, sub_zero,
     ENNReal.ofReal_one]
+
+/-- Composing a curve on `ℝ` with the unit-interval inclusion preserves its total variation. -/
+theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpace X]
+    (f : ℝ → X) :
+    eVariationOn (f ∘ (Subtype.val : I → ℝ)) univ = eVariationOn f (Icc (0 : ℝ) 1) := by
+  rw [eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval]
 
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
@@ -328,6 +340,56 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hw tendsto_const_nhds
     (fun n ↦ (hr n).symm ▸ mono f (hrp n))
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
+
+section SuccOrder
+
+variable [SuccOrder α]
+
+/-- In a successor order, the variation of `f` on `[a, succ a]` is the distance between its values
+at the two endpoints. -/
+theorem Icc_succ (f : α → E) (a : α) :
+    eVariationOn f (Icc a (Order.succ a)) = edist (f (Order.succ a)) (f a) := by
+  rw [Order.Icc_succ_right (Order.le_succ a), Icc_self, pair]
+
+variable [LocallyFiniteOrder α]
+
+/-- On a closed interval of a locally finite successor order, such as `ℤ` or `ℕ`, the variation
+of `f` is the sum of the distances between its values at consecutive points. -/
+theorem Icc_eq_sum_edist_succ (f : α → E) (m n : α) :
+    eVariationOn f (Icc m n) = ∑ i ∈ Finset.Ico m n, edist (f (Order.succ i)) (f i) := by
+  rcases le_or_gt m n with hmn | hmn
+  · simpa only [id, Icc_succ] using (sum_Ico' f (u := id) hmn monotoneOn_id).symm
+  · simp [Icc_eq_empty_of_lt hmn, Finset.Ico_eq_empty_of_le hmn.le]
+
+/-- On a locally finite successor order, such as `ℤ` or `ℕ`, the variation of `f` on the whole
+order is the sum of the distances between its values at consecutive points. -/
+theorem univ_eq_tsum_edist_succ (f : α → E) :
+    eVariationOn f univ = ∑' i, edist (f (Order.succ i)) (f i) := by
+  refine le_antisymm ?_ ?_
+  · rw [eq_biSup_inter_Icc]
+    refine iSup₂_le fun p _ ↦ ?_
+    rw [univ_inter, Icc_eq_sum_edist_succ]
+    exact sum_le_tsum _
+  · rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · simp
+    set m := s.min' hs
+    set n := s.max' hs
+    have hmn : m ≤ n := s.min'_le _ (s.max'_mem hs)
+    have hsub : s ⊆ Finset.Icc m n := fun i hi ↦
+      Finset.mem_Icc.2 ⟨s.min'_le i hi, s.le_max' i hi⟩
+    calc ∑ i ∈ s, edist (f (Order.succ i)) (f i)
+        ≤ ∑ i ∈ Finset.Icc m n, edist (f (Order.succ i)) (f i) :=
+          Finset.sum_le_sum_of_subset hsub
+      _ = eVariationOn f (Icc m n) + eVariationOn f (Icc n (Order.succ n)) := by
+          rw [← Finset.insert_right_Ico hmn, Finset.sum_insert (by simp), add_comm,
+            Icc_eq_sum_edist_succ, Icc_succ]
+      _ = eVariationOn f (Icc m (Order.succ n)) := by
+          simpa using Icc_add_Icc f (s := univ) hmn (Order.le_succ n) (mem_univ n)
+      _ ≤ eVariationOn f univ := mono f (subset_univ _)
+
+end SuccOrder
 
 end eVariationOn
 

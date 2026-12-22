@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Cube
-import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Cube
 
 /-!
 # The local homology of the unit interval at its midpoint
@@ -29,11 +28,10 @@ factor `I` enters the local Künneth theorem
 `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`, for instance
 to compute the local degree of a sweep `I × L → Y`.
 
-The proof reads the local homology at the midpoint through the affine map `y ↦ 2y - 1` of the cube
-onto `[-1, 1]`, which is an open embedding on the interior sending the midpoint to `0`
-(`TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`); it carries the identity cube
-to the generator of `H₁(ℝ, ℝ ∖ {0}; k)` selected by the standard orientation
-(`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`).
+This is the case `m = 0`, at the midpoint, of the fact that the identity cube is a fundamental
+chain of the cube `Iᵐ⁺¹` relative to its boundary
+(`TauCeti.isFundamentalClassRel_homologyπ_cubeBoundaryPairCycle`), read relative to the complement
+of the interior.
 
 ## Main definitions
 
@@ -150,31 +148,6 @@ theorem isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass :
   simp only [ofSubsetMap_fst]
   exact (LinearMap.congr_fun (NormalizedCubicalChain.map_id k _) _).symm
 
-/-- The affine map `y ↦ 2y - 1` of the lifted one-cube onto `[-1, 1]`, the ambient map of
-`TauCeti.cubeBoundaryPairToComplZero`. -/
-private abbrev cubeOneAffine : C(ULift.{0} (I^(Fin 1)), EuclideanSpace ℝ (ULift.{0} (Fin 1))) :=
-  (TopPair.Hom.fst (cubeBoundaryPairToComplZero.{0} 1)).hom
-
-private theorem cubeOneAffine_apply_ofLp (y : ULift.{0} (I^(Fin 1))) (i : ULift.{0} (Fin 1)) :
-    (cubeOneAffine y).ofLp i = 2 * (y.down i.down : ℝ) - 1 :=
-  cubeBoundaryPairToComplZero_fst_apply_ofLp 1 y i
-
-/-- On the interior of the cube the affine map is an affine homeomorphism onto `(-1, 1)`, an open
-embedding. -/
-private theorem isOpenEmbedding_cubeOneAffine_comp :
-    IsOpenEmbedding (cubeOneAffine ∘ cubeOneInteriorEmbedding) := by
-  let e : ℝ ≃ₜ EuclideanSpace ℝ (ULift.{0} (Fin 1)) :=
-    ((Homeomorph.mulLeft₀ (2 : ℝ) two_ne_zero).trans (Homeomorph.addRight (-1))).trans
-      ((ContinuousLinearEquiv.funUnique (ULift.{0} (Fin 1)) ℝ ℝ).symm.toHomeomorph.trans
-        (EuclideanSpace.equiv (ULift.{0} (Fin 1)) ℝ).symm.toHomeomorph)
-  have he : cubeOneAffine ∘ cubeOneInteriorEmbedding = e ∘ Subtype.val := by
-    funext t
-    ext i
-    simp only [Function.comp_apply, cubeOneAffine_apply_ofLp]
-    simp [e, sub_eq_add_neg]
-  rw [he]
-  exact e.isOpenEmbedding.comp unitIntervalInterior.isOpen.isOpenEmbedding_subtypeVal
-
 /-- **The identity path generates the local homology of the unit interval at its midpoint.** For
 every commutative ring `k`, the class of the identity path relative to the ends restricts to a
 generator of `H₁(I, I ∖ {1/2}; k)`. -/
@@ -184,25 +157,11 @@ theorem span_localHomologyRestriction_cubeOneInteriorClass_eq_top :
         ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset
           (X := TopCat.of (ULift.{0} (I^(Fin 1)))) (range cubeOneInteriorEmbedding)ᶜ) 1).inv.hom
             (cubeOneInteriorClass k))) = ⊤ := by
-  let A := cubeOneAffine
-  have hA0 : A (cubeOneInteriorEmbedding unitIntervalInteriorHalf) = 0 := by
-    ext i
-    rw [cubeOneAffine_apply_ofLp]
-    simp
   set x := cubeOneInteriorEmbedding unitIntervalInteriorHalf
-  have hpre : A ⁻¹' {0} ⊆ {x} := fun y hy ↦
-    cubeBoundaryPairToComplZero_fst_injective 1 (hy.trans hA0.symm)
-  -- `A` induces an isomorphism from the local homology at the midpoint to that of `ℝ` at `0`.
-  have hiso : IsIso (localHomologyMap (ModuleCat.of k k) A hpre 1) := by
-    have key : ∀ z (_ : A x = z) (h : A ⁻¹' {z} ⊆ {x}),
-        IsIso (localHomologyMap (ModuleCat.of k k) A h 1) := by
-      rintro z rfl h
-      exact isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp (ModuleCat.of k k)
-        ⟨_, isOpenEmbedding_cubeOneInteriorEmbedding.continuous⟩
-        isOpenEmbedding_cubeOneInteriorEmbedding A isOpenEmbedding_cubeOneAffine_comp
-        unitIntervalInteriorHalf h 1
-    exact key 0 hA0 hpre
-  rw [← ModuleCat.span_singleton_apply_eq_top_iff (localHomologyMap (ModuleCat.of k k) A hpre 1)]
+  have hx : x ∉ ULift.down ⁻¹' Cube.boundary (Fin 1) := fun h ↦
+    (mem_compl_range_cubeOneInteriorEmbedding_iff x).2 h (mem_range_self _)
+  have h := (isFundamentalClassRel_iff _).1
+    (isFundamentalClassRel_homologyπ_cubeBoundaryPairCycle.{0} k 0) x hx
   -- Read in singular homology, the class is the image of the identity cube of the cube pair.
   have e1 := congr(($(TopPair.singularCubicalHomologyIso_inv_naturality k
     (ofSubsetMap (𝟙 (TopCat.of (ULift.{0} (I^(Fin 1)))))
@@ -210,24 +169,15 @@ theorem span_localHomologyRestriction_cubeOneInteriorClass_eq_top :
     ((((cubeBoundaryPair.{0} 1).cubicalChainComplex k).homologyπ 1).hom
       (cubeBoundaryPairCycle k 0)))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e1
-  rw [cubeOneInteriorClass_def, e1, localHomologyRestriction_def, localHomologyMap_def]
-  -- The composite of the three maps of pairs is the affine map of the cube pair. The composite is
-  -- formed with `erw`, since the maps of pairs are typed on the ambient spaces of the pairs, which
-  -- are the lifted cube only after unfolding `TopPair.ofSubset`.
-  erw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp,
-    ← TopPair.singularHomologyMap_comp]
-  rw [show (_ ≫ _ ≫ _ : cubeBoundaryPair.{0} 1 ⟶ _) = cubeBoundaryPairToComplZero 1 from
+  rw [cubeOneInteriorClass_def, e1, localHomologyRestriction_def]
+  -- The two restrictions compose to the restriction from the cube pair to the local pair. The
+  -- composite is formed with `erw`, since the maps of pairs are typed on the ambient spaces of the
+  -- pairs, which are the lifted cube only after unfolding `TopPair.ofSubset`.
+  erw [← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp]
+  rw [show (_ ≫ _ : cubeBoundaryPair.{0} 1 ⟶ _) = ofSubsetMap
+      (𝟙 (TopCat.of (ULift.{0} (I^(Fin 1))))) (subset_compl_singleton_iff.2 hx) from
     hom_ext_of_fst _ (by
-      simp only [Hom.fst_comp, A, cubeOneAffine]
-      -- `ofSubsetMap_fst` is stated for maps out of `TopPair.ofSubset` over a given ambient space;
-      -- here the ambient spaces are `(cubeBoundaryPair 1).fst` and the `TopPair.ofSubset` pairs on
-      -- the lifted cube, which agree with it only after unfolding, hence `erw`.
-      erw [ofSubsetMap_fst, ofSubsetMap_fst, Category.id_comp, Category.id_comp, ofSubsetMap_fst,
-        TopCat.ofHom_hom])]
-  -- The affine map carries the identity cube to the standard generator of `H₁(ℝ, ℝ ∖ {0}; k)`.
-  rw [singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle k 0]
-  simp only [zero_mul, Nat.zero_div, pow_zero, one_smul]
-  rw [stdULiftGenerator, ModuleCat.span_singleton_apply_eq_top_iff]
-  exact Ideal.span_singleton_one
+      erw [Hom.fst_comp, ofSubsetMap_fst, ofSubsetMap_fst, ofSubsetMap_fst, Category.id_comp])]
+  exact h
 
 end TauCeti

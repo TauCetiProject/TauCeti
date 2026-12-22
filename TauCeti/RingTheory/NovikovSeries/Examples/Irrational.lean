@@ -169,7 +169,7 @@ theorem leadingTerm_series :
   ext ⟨a, b, c⟩
   rw [coeff_leadingTerm, order_series]
   simp only [period_eq_zero_iff, coeff_series, AddMonoidAlgebra.coeff_add,
-    AddMonoidAlgebra.coeff_single, Finsupp.add_apply, Finsupp.single_apply, Prod.mk.injEq]
+    AddMonoidAlgebra.coeff_single, add_apply, Finsupp.single_apply, Prod.mk.injEq]
   split_ifs <;> omega
 
 /-- The leading support contains exactly two exponents, although the kernel is infinite. -/
@@ -177,7 +177,7 @@ theorem support_leadingTerm_series :
     series.leadingTerm.coeff.support = {(0, 0, 0), (0, 0, 1)} := by
   ext ⟨a, b, c⟩
   simp only [Finsupp.mem_support_iff, leadingTerm_series,
-    AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single, Finsupp.add_apply,
+    AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single, add_apply,
     Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
   split_ifs <;> omega
 

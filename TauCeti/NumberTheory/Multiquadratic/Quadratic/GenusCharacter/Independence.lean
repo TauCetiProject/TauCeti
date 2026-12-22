@@ -87,7 +87,7 @@ theorem exists_forall_genusCharFunNarrowClassGroupHom_subset_eq
     exists_forall_genusCharFunNarrowClassGroupHom_singleton_eq hs heven hprod hmin hgen hsf ε hε
   refine ⟨A, fun t hts => ?_⟩
   rw [genusCharFunNarrowClassGroupHom_eq_prod_singleton hs heven hprod hmin hgen hsf hts,
-    MonoidHom.finsetProd_apply, ← Finset.prod_coe_sort t]
+    prod_apply, ← Finset.prod_coe_sort t]
   exact Finset.prod_congr rfl fun P _ => hA P (hts P.property)
 
 /-- **Every sign vector of coordinate sum zero is a value of the genus characters.** The linear

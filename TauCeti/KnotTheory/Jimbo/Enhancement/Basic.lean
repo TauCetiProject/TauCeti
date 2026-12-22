@@ -299,12 +299,12 @@ theorem sum_jimboUnit_inv_coeff_mul_weight (q : Rˣ) (a b : Fin N) :
   classical
   rw [jimboUnit_inv_val]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, add_mul]
+    add_apply, smul_apply, smul_eq_mul, add_mul]
   rw [Finset.sum_add_distrib]
   have hstrand : BraidGroup.strand (0 : Fin (2 - 1)) = 0 := by ext; simp
   have hsucc : BraidGroup.strandSucc (0 : Fin (2 - 1)) = 1 := by ext; simp
   rw [hstrand, hsucc, sum_jimboGenerator_coeff_mul_weight]
-  have heq (c : Fin N) : (![b, c] : Fin 2 → Fin N) = ![a, c] ↔ b = a := by
+  have heq (c : Fin N) : (![a, c] : Fin 2 → Fin N) = ![b, c] ↔ a = b := by
     simp [funext_iff, Fin.forall_fin_two]
   simp only [Finsupp.single_apply, heq]
   by_cases h : a = b
@@ -313,7 +313,7 @@ theorem sum_jimboUnit_inv_coeff_mul_weight (q : Rˣ) (a b : Fin N) :
     rw [← Finset.mul_sum]
     have hs := jimboWeight_sum (N := N) q
     linear_combination -hs
-  · simp [h, Ne.symm h]
+  · simp [h]
 
 end CommRing
 

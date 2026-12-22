@@ -55,7 +55,7 @@ private theorem symm_mem_real (j : ℕ) (z : ℂ) :
   refine mem_realAntiperiodicLaplacianEigenspace_iff.2
     ⟨single_add_single_mem_antiperiodicLaplacianEigenspace j z (star z), ?_⟩
   intro k
-  simp [coeff_single, Pi.single_apply, neg_eq_iff_eq_neg, apply_ite (starRingEnd ℂ), add_comm]
+  simp [coeff_single, Pi.single_apply, neg_eq_iff_eq_neg, add_comm]
 
 /-- The positive-frequency coefficient gives real-linear coordinates in the real eigenspace. -/
 def realAntiperiodicLaplacianEigenspaceEquiv (j : ℕ) :

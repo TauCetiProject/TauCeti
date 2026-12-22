@@ -96,7 +96,7 @@ theorem diagonal_apply_self (m : ℓ^∞(ι, 𝕜)) (i : ι) : b.diagonal m (b i
   classical
   apply b.repr.injective
   ext k
-  simp only [repr_diagonal, HilbertBasis.repr_self, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  simp only [repr_diagonal, HilbertBasis.repr_self, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul]
   by_cases hk : k = i
   · subst hk

@@ -43,7 +43,8 @@ injective, but its range is not dense.
   vectors `T* T x`, through the estimate `‖(1 - T* T (T* T + ε)⁻¹) T*‖ ≤ √ε / 2`.
 * `TauCeti.AdjointableMap.topologicalClosure_rangeSubmodule_adjoint_comp_self`,
   `topologicalClosure_rangeSubmodule_abs`: `closure (range (T* T)) = closure (range T*)` and
-  `closure (range |T|) = closure (range T*)`.
+  `closure (range |T|) = closure (range T*)`; in particular `|T|` has dense range exactly when `T*`
+  does (`denseRange_abs_iff`).
 * `TauCeti.AdjointableMap.isUnit_iff_exists_antilipschitzWith`: a normal adjointable operator is
   invertible if and only if it is bounded below.
 * `TauCeti.AdjointableMap.exists_antilipschitzWith_adjoint_of_surjective`,
@@ -245,6 +246,13 @@ theorem topologicalClosure_rangeSubmodule_abs (T : AdjointableMap A E F) :
   have hs : T.abs.adjoint = T.abs := (isSelfAdjoint_abs T).star_eq
   rw [hs, ← mul_def, abs_mul_abs] at h
   rw [← h, topologicalClosure_rangeSubmodule_adjoint_comp_self]
+
+/-- The modulus `|T|` of an adjointable map has dense range if and only if `T*` does. -/
+theorem denseRange_abs_iff {T : AdjointableMap A E F} :
+    DenseRange T.abs ↔ DenseRange T.adjoint := by
+  have h := congrArg ((↑) : CStarSubmodule A E → Set E) (topologicalClosure_rangeSubmodule_abs T)
+  simp only [CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule] at h
+  rw [DenseRange, DenseRange, ← dense_closure, h, dense_closure]
 
 end Closure
 

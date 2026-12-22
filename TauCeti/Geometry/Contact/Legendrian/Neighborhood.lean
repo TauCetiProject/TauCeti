@@ -559,7 +559,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_contactization [Nonempty Λ]
   obtain ⟨F, hFs, hFΨ, hF⟩ :=
     Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) (range_subset_iff.2 hsrc) φ hφs hφfix
   refine ⟨F, fun q ↦ hFs ⟨q, rfl⟩, fun q ↦ (hFΨ ⟨q, rfl⟩).trans (hval q), fun x hx ↦ ?_⟩
-  obtain ⟨y, hy, rfl, hFy⟩ := hF x hx
+  obtain ⟨y, hy, rfl, hFy, -⟩ := hF x hx
   rw [hFy, ← SmoothForm.coe_mpullback _ hΨW]
   exact (hφ y hy).trans (SmoothForm.coe_mpullback_subtype_val_apply _ y)
 

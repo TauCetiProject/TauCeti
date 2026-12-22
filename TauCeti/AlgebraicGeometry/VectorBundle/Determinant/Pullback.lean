@@ -44,7 +44,9 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
 * `FiniteLocallyFreeSheaf.pullbackDeterminantIso_hom_app_comp`: compatibility with the
   composition isomorphisms of pullback;
 * `FiniteLocallyFreeSheaf.pullbackDetIso f E`: the isomorphism `f^* (det E) ≅ det (f^* E)` of
-  invertible sheaves, for `E` of locally constant rank.
+  invertible sheaves, for `E` of locally constant rank;
+* `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
+  `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`.
 
 ## References
 
@@ -182,6 +184,26 @@ theorem pullbackDetIso_inv_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
           rw [det_obj, rank_pullback, FiniteLocallyFreeSheaf.pullback_obj_obj, Functor.comp_obj]) ≫
         inv ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj) ≫
         eqToHom (by rw [InvertibleSheaf.pullback_obj_obj, det_obj, Functor.comp_obj]) :=
+  (rfl)
+
+/-- **The determinant over a locus of constant rank.** For a morphism `f : X ⟶ Y` such that `E` has
+rank `r` at every point of the image of `f`, the pullback of `det E` is the top exterior power
+`⋀ʳ (f^* E)`: the comparison `pullbackDetIso` of the pulled-back determinant with `det (f^* E)`,
+followed by `detIsoDeterminant` for the fixed-rank pullback `pullbackFixedRank f E hE`. For the
+inclusion of an open `U` on which `E` has constant rank `r`, this is `(det E)|_U ≅ ⋀ʳ (E|_U)`. -/
+def pullbackDetIsoDeterminant (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) :
+    (InvertibleSheaf.pullback f).obj (det E) ≅ (determinant X r).obj (pullbackFixedRank f E hE) :=
+  pullbackDetIso f E ≪≫ eqToIso (congrArg det (pullbackFixedRank_obj f E hE).symm) ≪≫
+    detIsoDeterminant (pullbackFixedRank f E hE)
+
+/-- The forward map of `pullbackDetIsoDeterminant` is the comparison `pullbackDetIso` followed,
+through `pullbackFixedRank_obj`, by `detIsoDeterminant`. -/
+theorem pullbackDetIsoDeterminant_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) :
+    (pullbackDetIsoDeterminant f E hE).hom =
+      (pullbackDetIso f E).hom ≫ eqToHom (congrArg det (pullbackFixedRank_obj f E hE).symm) ≫
+        (detIsoDeterminant (pullbackFixedRank f E hE)).hom :=
   (rfl)
 
 end FiniteLocallyFreeSheaf

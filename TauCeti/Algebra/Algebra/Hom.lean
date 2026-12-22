@@ -53,6 +53,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
 * `RingHom.toIntAlgHom_id`, `RingHom.toIntAlgHom_comp`: `RingHom.toIntAlgHom` is functorial.
 * `RingHom.toIntAlgHom_toRingHom`, `AlgHom.toRingHom_toIntAlgHom`: it is inverse to
   `AlgHom.toRingHom` in both directions.
+* `RingHom.toIntAlgHom'`: a ring homomorphism as a `ℤ`-algebra homomorphism for arbitrary
+  `ℤ`-algebra structures on the source and the target.
 * `AlgHom.units_map_units_map_algebraMap`: an algebra homomorphism sends the image of a unit of
   the base ring to the image of the same unit.
 * `AlgHom.augmentation_surjective`: an augmentation `A →ₐ[R] R` is surjective.
@@ -66,6 +68,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
+* `AlgHom.instModuleFiniteRange`: the range of an algebra homomorphism out of a finite module is
+  finite.
 * `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
   `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
@@ -167,6 +171,31 @@ Stated through the coercion, for the reason given above. -/
 theorem AlgHom.toRingHom_toIntAlgHom (φ : R →ₐ[ℤ] S) : (φ : R →+* S).toIntAlgHom = φ :=
   AlgHom.ext fun _ ↦ rfl
 
+/-- **A ring homomorphism as a `ℤ`-algebra homomorphism, for arbitrary `ℤ`-algebra structures.**
+Mathlib's `RingHom.toIntAlgHom` uses the canonical structures `algebraInt`; this variant accepts
+any `Algebra ℤ` instances on the source and the target, as arise for instance from a
+localization or a tensor product. All of them agree with the canonical one, since `ℤ`-algebra
+structures are unique. -/
+def RingHom.toIntAlgHom' [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) : R →ₐ[ℤ] S :=
+  { f with
+    commutes' := fun n => by rw [eq_intCast (algebraMap ℤ R), eq_intCast (algebraMap ℤ S)]; simp }
+
+@[simp]
+theorem RingHom.coe_toIntAlgHom' [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) :
+    ⇑f.toIntAlgHom' = ⇑f :=
+  (rfl)
+
+theorem RingHom.toIntAlgHom'_apply [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) (x : R) :
+    f.toIntAlgHom' x = f x :=
+  (rfl)
+
+/-- Reading a ring homomorphism as a `ℤ`-algebra homomorphism for arbitrary `ℤ`-algebra
+structures and back recovers it. -/
+@[simp]
+theorem RingHom.toIntAlgHom'_toRingHom [Algebra ℤ R] [Algebra ℤ S] (f : R →+* S) :
+    (f.toIntAlgHom' : R →+* S) = f :=
+  RingHom.ext fun _ ↦ rfl
+
 end ToIntAlgHom
 
 /-! ### Images of units of the base ring -/
@@ -237,12 +266,18 @@ theorem AlgHom.algEquivOfFinrankEq_apply (f : L →ₐ[K] M)
 
 end FinrankEq
 
-/-! ### Ranges of composition maps -/
+/-! ### Ranges of algebra homomorphisms and of composition maps -/
 
 section Ranges
 
 variable {k A R S : Type*} [CommSemiring k]
   [Semiring A] [Algebra k A] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
+
+/-- The range of an algebra homomorphism out of a finite module is finite. This is the
+`Subalgebra` form of Mathlib's `Module.Finite.range` for linear maps. -/
+instance AlgHom.instModuleFiniteRange [Module.Finite k R] (f : R →ₐ[k] S) :
+    Module.Finite k f.range :=
+  .of_surjective f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
 
 /-- A homomorphism lifts through an injective coefficient map exactly when all its values lie
 in the image. -/

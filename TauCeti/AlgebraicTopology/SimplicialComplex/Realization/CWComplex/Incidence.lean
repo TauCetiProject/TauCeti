@@ -18,10 +18,10 @@ realization of an abstract simplicial complex.
 * If an `n`-cell is not a face of an `(n + 1)`-cell, their cellular incidence coefficient is zero
   (`TauCeti.cellularIncidence_realization_eq_zero_of_not_subset`).  Equivalently, the cellular
   boundary column is supported on the cells obtained by deleting one vertex
-  (`TauCeti.support_cellularBoundaryColumn_realization_subset_faces`).  The barycentre picked out
-  by the origin of an `n`-cell's characteristic map lies in its open cell.  If the cell is not a
-  face of the larger simplex, that point is absent from the larger cell's frontier, so the
-  attaching map has local degree zero there.
+  (`TauCeti.support_cellularBoundaryColumn_realization_subset_faces`).  The barycentre of an
+  `n`-cell (`AbstractSimplicialComplex.RealizationCell.barycenter`) lies in its open cell.  If the
+  cell is not a face of the larger simplex, that point is absent from the larger cell's frontier,
+  so the attaching map has local degree zero there.
   Hence the cellular boundary of a cell is the sum over its deleted-vertex faces of their
   incidence coefficients times their basis vectors
   (`TauCeti.cellularDifferential_realization_cellularChainBasis`).
@@ -57,35 +57,22 @@ variable {K R} {n : ℕ}
 
 namespace TauCeti
 
-/-- The origin in the characteristic coordinates of a realization cell, regarded as a point of
-the cell's weak realization. -/
-private noncomputable def center (d : RealizationCell K n) : Realization K :=
-  d.characteristicMap 0
-
-private theorem support_center (d : RealizationCell K n) :
-    (center d).val.support = d.val.val := by
-  have hzero : (0 : Fin n → ℝ) ∈ d.characteristicMap.source := by
-    rw [RealizationCell.characteristicMap_source, mem_ball_zero_iff, norm_zero]
-    exact zero_lt_one
-  simpa only [center, RealizationCell.characteristicMap_target, Set.mem_ofPred_eq] using
-    d.characteristicMap.map_source hzero
-
-private theorem center_mem_openCell (d : RealizationCell K n) :
+private theorem barycenter_mem_openCell (d : RealizationCell K n) :
     letI := realizationCWComplex K
-    center d ∈ openCell n ((realizationCellEquiv K n).symm d) := by
+    d.barycenter ∈ openCell n ((realizationCellEquiv K n).symm d) := by
   let := realizationCWComplex K
   rw [openCell_realizationCellEquiv_symm]
-  exact support_center d
+  exact d.support_barycenter
 
-private theorem center_not_mem_cellFrontier_of_not_subset
+private theorem barycenter_not_mem_cellFrontier_of_not_subset
     (c : RealizationCell K (n + 1)) (d : RealizationCell K n) (h : ¬ d.val.val ⊆ c.val.val) :
     letI := realizationCWComplex K
-    center d ∉ cellFrontier (n + 1) ((realizationCellEquiv K (n + 1)).symm c) := by
+    d.barycenter ∉ cellFrontier (n + 1) ((realizationCellEquiv K (n + 1)).symm c) := by
   let := realizationCWComplex K
   rw [cellFrontier_realizationCellEquiv_symm]
-  intro hcenter
+  intro hbarycenter
   apply h
-  exact support_center d ▸ hcenter.subset
+  exact d.support_barycenter ▸ hbarycenter.subset
 
 /-- A cell which is not a codimension-one subface has zero cellular incidence coefficient in the
 boundary of the larger simplicial cell. -/
@@ -96,10 +83,10 @@ theorem cellularIncidence_realization_eq_zero_of_not_subset
       ((realizationCellEquiv K n).symm d) ((realizationCellEquiv K (n + 1)).symm c) = 0 := by
   let := realizationCWComplex K
   let x : skeletonObj (Set.univ : Set (Realization K)) (n + 1) :=
-    ⟨center d, openCell_subset_skeletonLT n _ (center_mem_openCell d)⟩
+    ⟨d.barycenter, openCell_subset_skeletonLT n _ (barycenter_mem_openCell d)⟩
   exact cellularIncidence_eq_zero_of_not_mem_cellFrontier
-    (Set.univ : Set (Realization K)) R x (center_mem_openCell d) _
-      (center_not_mem_cellFrontier_of_not_subset c d h)
+    (Set.univ : Set (Realization K)) R x (barycenter_mem_openCell d) _
+      (barycenter_not_mem_cellFrontier_of_not_subset c d h)
 
 open scoped Classical in
 /-- The support of a cellular boundary column is contained in the codimension-one faces of the

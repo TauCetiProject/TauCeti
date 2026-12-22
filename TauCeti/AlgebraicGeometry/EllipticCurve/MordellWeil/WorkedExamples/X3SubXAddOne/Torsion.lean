@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.InfiniteOrder
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralReduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
+import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.PointCount
 
 /-!
 # The rational torsion of `y² = x³ - x + 1` is trivial
@@ -19,13 +19,13 @@ coprime. This proves that the rational point group is torsion-free, using only i
 reduction on torsion prime to the residue characteristic.
 
 This is the torsion calculation needed to identify this Mordell–Weil group with `ℤ` once its
-rank is known to be one. The finite counts include the point at infinity and are evaluated by
-the Lean kernel. The comparison of the valuation residue fields with `ZMod p` is explicit.
+rank is known to be one. The finite counts, which include the point at infinity, come from
+`TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_three` and
+`TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_five`. The comparison of the
+valuation residue fields with `ZMod p` is explicit.
 
 ## Main results
 
-* `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_three` and
-  `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_five`: the finite point counts.
 * `TauCeti.WorkedExamples.torsion_curveX3SubXAddOne_eq_bot`: rational torsion is trivial.
 
 ## References
@@ -45,40 +45,6 @@ public section
 open WeierstrassCurve Affine IsDedekindDomain IsLocalRing
 
 namespace TauCeti.WorkedExamples
-
-private instance prime_five : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-
-private instance elliptic_zmod_three :
-    (curveX3SubXAddOne.map (Int.castRingHom (ZMod 3))).IsElliptic := by
-  rw [isElliptic_iff]
-  decide
-
-private instance elliptic_zmod_five :
-    (curveX3SubXAddOne.map (Int.castRingHom (ZMod 5))).IsElliptic := by
-  rw [isElliptic_iff]
-  decide
-
-private theorem card_point_curveX3SubXAddOne_zmod (p : ℕ) [Fact p.Prime]
-    [(curveX3SubXAddOne.map (Int.castRingHom (ZMod p))).IsElliptic] :
-    Nat.card (curveX3SubXAddOne.map (Int.castRingHom (ZMod p))).toAffine.Point =
-      Fintype.card {xy : ZMod p × ZMod p // xy.2 ^ 2 = xy.1 ^ 3 - xy.1 + 1} + 1 := by
-  rw [← pointCount_eq_card_point, pointCount_def,
-    Nat.card_congr (Equiv.subtypeEquivRight
-      (q := fun xy : ZMod p × ZMod p ↦ xy.2 ^ 2 = xy.1 ^ 3 - xy.1 + 1)
-      fun xy ↦ by rw [← algebraMap_int_eq]; exact equation_curveX3SubXAddOne_iff xy.1 xy.2),
-    Nat.card_eq_fintype_card]
-
-/-- The reduction of `y² = x³ - x + 1` modulo `3` has `7` points, including infinity. -/
-theorem card_point_curveX3SubXAddOne_zmod_three :
-    Nat.card (curveX3SubXAddOne.map (Int.castRingHom (ZMod 3))).toAffine.Point = 7 := by
-  rw [card_point_curveX3SubXAddOne_zmod]
-  decide
-
-/-- The reduction of `y² = x³ - x + 1` modulo `5` has `8` points, including infinity. -/
-theorem card_point_curveX3SubXAddOne_zmod_five :
-    Nat.card (curveX3SubXAddOne.map (Int.castRingHom (ZMod 5))).toAffine.Point = 8 := by
-  rw [card_point_curveX3SubXAddOne_zmod]
-  decide
 
 /-- **The rational torsion of `y² = x³ - x + 1` is trivial.** The reduced groups at `3` and `5`
 have orders `7` and `8`, and `3 * 7` and `5 * 8` are coprime. -/

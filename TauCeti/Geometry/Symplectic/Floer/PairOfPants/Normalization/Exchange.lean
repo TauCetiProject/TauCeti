@@ -150,10 +150,10 @@ namespace SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Puncture → ℝ → M → ℝ} {d : Puncture → ℝ → ℝ} {c : ℝ}
 
-omit [IsManifold I ⊤ M] in
+omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- Period-one `C¹` normalizations `d_q` give, for every parameter, a member of the family of
 target-independent Hamiltonians on `M` which is `C¹` at every point of `S`. -/
 private theorem contMDiffAt_exchangePerturbation_const_apply (hd : ∀ q, Periodic (d q) 1)

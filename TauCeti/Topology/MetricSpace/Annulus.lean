@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.Algebra.Constructions
+import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -20,7 +22,9 @@ divided by a positive scale `L`, lies between the given radii. The metric on
 `TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus`.
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
-(`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
+(`Metric.isCompact_annulus`), and likewise when it is written with the norm; in a proper normed
+division ring the units in a closed annulus `a ≤ ‖x‖ ≤ b` about `0` with `0 < a` are compact
+(`TauCeti.isCompact_setOf_le_norm_val_le`). Shrinking the radii
 gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
 `a ≤ ‖z - c‖ ≤ b` lies in `a / 2 ≤ ‖z - c‖ ≤ 3b / 2` for radii of any sign
 (`TauCeti.setOf_le_norm_sub_le_subset_half_three_halves`). An annulus of inner radius `a > 0`
@@ -109,6 +113,25 @@ end Rescaled
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     (c : E) (a b : ℝ) : IsCompact {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
   simpa only [dist_eq_norm] using Metric.isCompact_annulus c a b
+
+/-- In a proper normed division ring, the units in a closed annulus `a ≤ ‖x‖ ≤ b` with `0 < a`
+form a compact set: the annulus is compact in `K` and avoids `0`. -/
+theorem isCompact_setOf_le_norm_val_le {K : Type*} [NormedDivisionRing K] [ProperSpace K] {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    IsCompact {x : Kˣ | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} := by
+  have h : ((↑) : Kˣ → K) '' {x | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} = {w | a ≤ ‖w‖ ∧ ‖w‖ ≤ b} := by
+    ext w
+    refine ⟨?_, fun hw ↦ ⟨Units.mk0 w (norm_pos_iff.1 (ha.trans_le hw.1)), hw, rfl⟩⟩
+    rintro ⟨x, hx, rfl⟩
+    exact hx
+  rw [Units.isEmbedding_val₀.isCompact_iff, h]
+  simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
+
+/-- In a proper normed division ring, the units of norm one form a compact set. -/
+theorem isCompact_setOf_norm_val_eq_one {K : Type*} [NormedDivisionRing K] [ProperSpace K] :
+    IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
+  simpa only [← Set.mem_Icc, Set.Icc_self, Set.mem_singleton_iff] using
+    isCompact_setOf_le_norm_val_le (K := K) one_pos 1
 
 /-- The closed annulus `r₁ ≤ ‖z - c‖ ≤ r₂` lies in `a ≤ ‖z - c‖ ≤ b` when `a ≤ r₁` and
 `r₂ ≤ b`. -/

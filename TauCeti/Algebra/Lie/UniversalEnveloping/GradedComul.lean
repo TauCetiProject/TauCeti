@@ -29,6 +29,9 @@ order `k` has primitive components in every degree below `k`. Over a rational al
 primitive elements are exactly the image of the Lie algebra, this is the truncated form of
 Friedrichs' criterion that identifies logarithms of group-like elements with Lie elements.
 
+For integer-valued degree maps with nonnegative support, coarsening the grading reduces
+the filtration comparison to the natural-degree case.
+
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.isHomogeneous_comul`: the comultiplication is homogeneous
@@ -43,6 +46,8 @@ Friedrichs' criterion that identifies logarithms of group-like elements with Lie
   preserves total-degree filtration orders.
 * `TauCeti.UniversalEnvelopingAlgebra.map_proj_eq_zero_of_mem_tensorProduct_ideal`: bihomogeneous
   components of total degree below `k` vanish on the order-`k` filtration term of `U ⊗ U`.
+* `TauCeti.UniversalEnvelopingAlgebra.degreeFiltration_ideal_le_comap_comul_of_nonneg`:
+  comultiplication preserves filtration orders for nonnegative support.
 
 ## References
 
@@ -185,6 +190,13 @@ theorem comul_mem_tensorProduct_ideal {k : ℕ} {a : U} (ha : a ∈ (𝓕).ideal
         (mem_degreeFiltration_ideal_of_mem_homogeneousSubmodule ℒ _ _ hy (by simp))
     exact hle ((isHomogeneous_comul ℒ).map_mem (DirectSum.decompose 𝒜 a m).property)
 
+/-- The comultiplication sends each term of the total-degree filtration of `U` into the
+corresponding term of the total-degree filtration of `U ⊗ U`, stated as the ideal containment
+that defines the completed comultiplication `TauCeti.AlgFiltration.completedComul`. -/
+theorem degreeFiltration_ideal_le_comap_comul (k : ℕ) :
+    (𝓕).ideal k ≤ (((𝓕).tensorProduct R 𝓕).ideal k).comap (Bialgebra.comulAlgHom R U) :=
+  fun _ ha => comul_mem_tensorProduct_ideal ℒ ha
+
 /-- The bihomogeneous component in a bidegree of total degree below `k` vanishes on the
 order-`k` term of the total-degree filtration of `U ⊗ U`. -/
 theorem map_proj_eq_zero_of_mem_tensorProduct_ideal {k i j : ℕ} {t : U ⊗[R] U}
@@ -205,5 +217,23 @@ theorem map_proj_eq_zero_of_mem_tensorProduct_ideal {k i j : ℕ} {t : U ⊗[R] 
   exact hle (((𝓕).mem_tensorProduct_ideal_iff R 𝓕).mp ht)
 
 end Filtration
+
+section Comul
+
+variable {Γ R L : Type*} [AddCommMonoid Γ] [DecidableEq Γ] [CommRing R] [LieRing L]
+  [LieAlgebra R L] (ℒ : Γ → Submodule R L) (d : Γ →+ ℤ) [GradedLieAlgebra ℒ]
+  (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
+
+/-- The enveloping comultiplication sends each degree filtration ideal into the corresponding
+total-degree tensor filtration ideal. -/
+theorem degreeFiltration_ideal_le_comap_comul_of_nonneg (k : ℕ) :
+    (degreeFiltration ℒ d hneg).ideal k ≤
+      (((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k).comap
+        (Bialgebra.comulAlgHom R (_root_.UniversalEnvelopingAlgebra R L)) := by
+  let _ := gradedLieAlgebraCoarsen ℒ d hneg
+  rw [degreeFiltration_eq_degreeFiltration_coarsenGrading ℒ d hneg]
+  exact degreeFiltration_ideal_le_comap_comul (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) k
+
+end Comul
 
 end TauCeti.UniversalEnvelopingAlgebra

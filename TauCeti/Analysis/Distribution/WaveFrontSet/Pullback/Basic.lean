@@ -498,7 +498,7 @@ private theorem mollifier_apply [MeasurableSpace D] [BorelSpace D] {δ : ℝ} (h
     mollifier hδ n y = (ContDiffBump.shrinking (c := (0 : D)) (half_pos hδ) n).normed volume y := by
   -- `mollifier` is built with the instance `borel D`. Once the ambient instance is replaced by
   -- `borel D`, both sides use the same `volume`, as the `BorelSpace` proofs are propositions.
-  obtain rfl := BorelSpace.measurable_eq (α := D)
+  obtain rfl := BorelSpace.measurable_eq (X := D)
   rfl
 
 /-- The mollified tensor products `φ ↦ ((x, y) ↦ φ x ρ_n y)` of the test functions supported in a
@@ -882,9 +882,10 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     (hG i).comp (WithLp.contDiff_ofLp (p := 2) (𝕜 := ℝ))
   set ℓ : Fin (Module.finrank ℝ D) → D →L[ℝ] ℝ := fun i ↦
     LinearMap.toContinuousLinearMap (b.coord i)
-  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM _ _ _ k (f n)) = ∑ i, smulLeftCLM (hH i) T
-      (TestFunction.smulLeftCLM _ _ _ ⇑((ℓ i).comp (sndL 2 ℝ E D)) (f n)) := by
-    simp_rw [smulLeftCLM_apply, ← map_sum]
+  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM _ _ _ k (f n)) =
+      ∑ i, smulLeftCLM W ℂ ⊤ (fun p ↦ G i (ofLp p)) T
+        (TestFunction.smulLeftCLM _ _ _ ⇑((ℓ i).comp (sndL 2 ℝ E D)) (f n)) := by
+    simp_rw [smulLeftCLM_apply_apply, ← map_sum]
     congr 1
     ext p
     have hp : k p = ∑ i, b.repr p.snd i • G i (ofLp p) := by

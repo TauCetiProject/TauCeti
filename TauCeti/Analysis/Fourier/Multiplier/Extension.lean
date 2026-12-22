@@ -184,7 +184,7 @@ theorem exists_fourierMultiplier_extension [CompleteSpace X] [CompleteSpace Y] (
     (memLp_fourierInv_apply hbound a).norm_toLp_le_of_eLpNorm_le
       (fourierInvLpDomain.toLp_ae a).symm
       (hbound a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a))
-  refine ⟨f.extendOfNorm e, LinearMap.opNorm_extendOfNorm_le hd C.property hnorm,
+  refine ⟨f.extendOfNorm e, LinearMap.opNorm_extendOfNorm_le hd C.val_nonneg hnorm,
     fun a ha hap ↦ ?_, fun S hS ↦ ?_⟩
   · exact (LinearMap.extendOfNorm_eq hd ⟨C, hnorm⟩ ⟨a, ha, hap⟩) ▸ hf ⟨a, ha, hap⟩
   · exact (LinearMap.extendOfNorm_unique hd C hnorm S (LinearMap.ext fun a ↦

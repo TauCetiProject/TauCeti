@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Place.Basic
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
+import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Data.Nat.PrimeFin
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
@@ -62,7 +63,7 @@ theorem isArchimedean_realPlace : realPlace.IsArchimedean :=
 theorem not_isArchimedean_padicPlace (p : ℕ) [Fact p.Prime] :
     ¬ (padicPlace p).IsArchimedean :=
   isArchimedean_mk_iff.not.2 <| not_not.2 <|
-    AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one fun n ↦ by
+    AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by
       exact_mod_cast padic_le_one p n
 
 @[simp]

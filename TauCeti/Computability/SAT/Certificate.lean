@@ -20,8 +20,6 @@ public section
 
 namespace TauCeti.Propositional
 
-open Std.Sat
-
 private def certificate (F : List (List (Literal ℕ))) (τ : ℕ → Bool) : List (Literal ℕ) :=
   ((F.flatten.filter fun l => τ l.1).map fun l => (l.1, true)).dedup
 

@@ -158,7 +158,7 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶
   ext u
   rw [WeilDivisor.coeff_pullback, coeff_principalDivisor, coeff_principalDivisor,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
-  exact (Scheme.ord_functionFieldMap j _ u.val).symm
+  exact (j.ord_functionFieldMap_of_isIso_stalkMap (w := u.val) _).symm
 
 end SchemeWeilDivisor
 
@@ -184,6 +184,6 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U X : Scheme.{u}}
     SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
-  exact (TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap j _ ↑y).symm
+  exact (j.ord_functionFieldMap_of_isIso_stalkMap (w := ↑y) _).symm
 
 end AlgebraicGeometry.Scheme.Hom

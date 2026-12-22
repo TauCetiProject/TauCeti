@@ -55,13 +55,13 @@ the torus generator of the generated full-spin group. -/
 def generatedCorootCocharacter (i : Fin n) :
     generatedCoordinateHopfAlgebra n hn R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap n hn R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin n →₀ ℤ) i).toMultiplicative
 
 /-- The cocharacter is induced by evaluation at its fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin n) :
     generatedCorootCocharacter n hn R i =
       (generatedWeightTorusCoordinateMap n hn R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin n →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- These cocharacters are the simple coroots of the named simply connected type-D datum,
@@ -127,7 +127,7 @@ theorem tangentMatrix_generatedCartanVector (i : Fin n) :
 theorem derivationCompLieHom_generatedWeightTorusCoordinateMap_cocharacter (i : Fin n) :
     derivationCompLieHom
         ((generatedWeightTorusCoordinateMap n hn R).hom.cocharacter
-          (Finsupp.applyAddHom i).toMultiplicative)
+          (FunLike.evalAddMonoidHom (Fin n →₀ ℤ) i).toMultiplicative)
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1) =
       generatedCartanVector n hn R (B := B) i := by
   rw [derivationCompLieHom_apply, generatedCartanVector_def, generatedCorootCocharacter_def]

@@ -40,6 +40,8 @@ namespace TauCeti.Associative.B2
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*}
 
 section Semiring
@@ -94,9 +96,10 @@ theorem dividedPower_mul_orderedMonomial
           orderedMonomial x y z w (a - p.1 - p.2) (p.1 + (b - k))
             (p.2 + k + c) (n - p.1 - 2 * p.2 - k + d) := by
   classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul (R := ℚ) (c := 2) hxy
-    (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz) hyz
-    (isUnit_iff_ne_zero.mpr (by norm_num))
+  -- The rational action supplies subtraction for the Jacobi identity.
+  let : Ring A := Algebra.semiringToRing ℚ
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz
+    (.nat_of_hasUniqueDiv two_ne_zero)
   -- First cross the long simple-root factor, releasing the two root-string factors.
   rw [orderedMonomial_def, ← mul_assoc, ← mul_assoc, ← mul_assoc,
     dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul hxy hxz hxw hyz,
@@ -206,11 +209,9 @@ theorem toAddSubgroup_closure_rootDividedPowers
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : Commute x w) (hyz : Commute y z) :
     (Subring.closure (rootDividedPowers x y z w)).toAddSubgroup = orderedSpan x y z w := by
-  have hxzQ : x * z = z * x + (2 : ℚ) • w := by
-    simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz
-  have hunit : IsUnit (2 : ℚ) := isUnit_iff_ne_zero.mpr (by norm_num)
-  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxzQ hunit
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxzQ hyz hunit
+  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz
+    (.nat_of_hasUniqueDiv two_ne_zero)
+  have hzw := hxw.of_commutator_eq hyw hxy
   -- Invariance under each root divided power extends from monomials to their integer span.
   have hstable {r : A} (hr : r ∈ rootDividedPowers x y z w) {s : A}
       (hs : s ∈ orderedSpan x y z w) : r * s ∈ orderedSpan x y z w := by

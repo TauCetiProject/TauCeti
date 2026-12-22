@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Order.SupIndep
 
 /-!
 # Adjoint weights of dynamic tangent spaces
@@ -28,7 +29,9 @@ the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter 
 adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
 unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
 (`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
-cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`).
+cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
+so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
+complementary (`BialgHom.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter`).
 
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,
@@ -339,6 +342,26 @@ theorem adjointWeightSpace_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomi
     ← Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative (AddEquiv.neg ℤ)) _
       (Multiplicative.ofAdd (-n))]
   simp only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.neg_apply, neg_neg]
+
+/-- The Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic
+are complementary submodules of the ambient Lie algebra. -/
+theorem isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    IsCompl (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)).toSubmodule
+      ((parabolicDefiningHopfIdeal l.oppositeCocharacter).lieSubalgebra (B := R)).toSubmodule := by
+  rw [lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
+    lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule]
+  apply Submodule.isCompl_map
+  simp only [adjointWeightSpace_oppositeCocharacter]
+  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
+  have hW := Derivation.isInternal_adjointWeightSpace
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+  -- Index the positive weights by `ℤ` and the nonpositive ones by their negatives.
+  convert hW.submodule_iSupIndep.isCompl_biSup_biSup_compl hW.submodule_iSup_eq_top
+    {α : Multiplicative ℤ | 0 < α.toAdd} using 1
+  · exact Multiplicative.ofAdd.iSup_congr fun n ↦ rfl
+  · exact ((Equiv.neg ℤ).trans Multiplicative.ofAdd).iSup_congr fun n ↦ by simp
 
 /-- Over a characteristic-zero domain `R`, the `m`-adjoint weight space of a cocharacter
 `l : H →ₐc[R] R[T;T⁻¹]` coincides with the `(m : R)`-eigenspace of `ad` of its unit tangent

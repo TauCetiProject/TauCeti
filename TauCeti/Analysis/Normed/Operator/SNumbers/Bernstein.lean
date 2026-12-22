@@ -248,7 +248,7 @@ theorem bernsteinNumber_comp_comp_le (B : F →L[𝕜] G) (T : E →L[𝕜] F) (
     simpa [hAx, hd0] using hd x x.property
   have hrank : Module.rank 𝕜 (LinearMap.range ((A : W →ₗ[𝕜] E) ∘ₗ M.subtype)) = n + 1 := by
     have h := lift_rank_range_of_injective _ hinj
-    rw [hM, ← Nat.cast_add_one, Cardinal.lift_natCast, Cardinal.lift_eq_nat_iff] at h
+    rw [hM, ← Nat.cast_add_one, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at h
     exact_mod_cast h
   rw [mul_right_comm]
   refine T.le_mul_bernsteinNumber_of_rank_eq hrank fun y hy ↦ ?_
