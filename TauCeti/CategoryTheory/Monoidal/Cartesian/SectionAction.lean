@@ -93,6 +93,48 @@ def sectionsSieve {G : C} (s : Γ → (𝟙_ C ⟶ G)) {U : D} (g : Y.obj U ⟶ 
 
 variable {Y J}
 
+/-- A point of `G ⊗ T` whose first component is a section factors through that section. -/
+private theorem eq_comp_constLift {G T U : C} {g : 𝟙_ C ⟶ G} (p : U ⟶ G ⊗ T)
+    (hp : p ≫ fst G T = toUnit _ ≫ g) : p = (p ≫ snd G T) ≫ constLift g T := by
+  ext
+  · simp [hp]
+  · simp
+
+/-- For a sheaf `X`, a family of morphisms `φ i : T ⟶ X` determines the image in `X` of every point
+`p` of `G ⊗ T`: it is the unique point which is the image under `φ i` wherever the first component
+of `p` is the section `s i`. -/
+private theorem existsUnique_glue {G X T : C} {s : Γ → (𝟙_ C ⟶ G)}
+    (hX : Presieve.IsSheaf J (Y.op ⋙ yoneda.obj X))
+    (hs : ∀ ⦃U : D⦄ (g : Y.obj U ⟶ G), sectionsSieve Y s g ∈ J U)
+    (hd : ∀ ⦃U : D⦄ ⦃i j : Γ⦄, toUnit (Y.obj U) ≫ s i = toUnit (Y.obj U) ≫ s j → i ≠ j → ⊥ ∈ J U)
+    (φ : Γ → (T ⟶ X)) {U : D} (p : Y.obj U ⟶ G ⊗ T) :
+    ∃! x : Y.obj U ⟶ X, ∀ ⦃V : D⦄ (k : V ⟶ U) (i : Γ),
+      Y.map k ≫ p ≫ fst G T = toUnit _ ≫ s i → Y.map k ≫ x = Y.map k ≫ p ≫ snd G T ≫ φ i := by
+  let R := sectionsSieve Y s (p ≫ fst G T)
+  have hR := hX R (hs _)
+  let x : Presieve.FamilyOfElements (Y.op ⋙ yoneda.obj X) R.arrows :=
+    fun V k hk ↦ Y.map k ≫ p ≫ snd G T ≫ φ hk.choose
+  -- The value of the family does not depend on the choice of the section.
+  have hx {V : D} (k : V ⟶ U) (hk : R k) (i : Γ)
+      (hi : Y.map k ≫ p ≫ fst G T = toUnit _ ≫ s i) :
+      x k hk = Y.map k ≫ p ≫ snd G T ≫ φ i := by
+    by_cases hij : hk.choose = i
+    · simp only [x, hij]
+    · exact (hX ⊥ (hd (hk.choose_spec.symm.trans hi) hij)).isSeparatedFor.ext
+        fun _ _ h ↦ h.elim
+  have hcomp : x.Compatible := by
+    rw [Presieve.compatible_iff_sieveCompatible]
+    intro V W k l hk
+    have h₂ : Y.map (l ≫ k) ≫ p ≫ fst G T = toUnit _ ≫ s hk.choose := by
+      generalize hk.choose = i, hk.choose_spec = h₁
+      rw [Y.map_comp, Category.assoc, h₁, comp_toUnit_assoc]
+    refine (hx _ _ _ h₂).trans ?_
+    rw [Y.map_comp, Category.assoc]
+    rfl
+  obtain ⟨y, hy, hy'⟩ := hR x hcomp
+  refine ⟨y, fun V k i hi ↦ (hy k ⟨i, hi⟩).trans (hx k _ i hi), fun z hz ↦ hy' z ?_⟩
+  exact fun V k hk ↦ hz k _ hk.choose_spec
+
 /-- **A local criterion for sections to cover.** Let `Y : D ⥤ C` be a dense functor and `J` a
 topology on `D` such that `X` is a sheaf for `J`. Suppose that every point `Y U ⟶ G` is locally one
 of the sections `s i`, and that if two distinct sections agree over `Y U`, then the empty sieve
@@ -103,54 +145,21 @@ theorem SectionsCover.of_isSheaf [Y.IsDense] {G X : C} {s : Γ → (𝟙_ C ⟶ 
     (hd : ∀ ⦃U : D⦄ ⦃i j : Γ⦄, toUnit (Y.obj U) ≫ s i = toUnit (Y.obj U) ≫ s j → i ≠ j → ⊥ ∈ J U) :
     SectionsCover s X := by
   intro T
-  -- A point of `G ⊗ T` whose first component is a section factors through that section.
-  have hfac {U : D} (p : Y.obj U ⟶ G ⊗ T) {i : Γ} (hi : p ≫ fst G T = toUnit _ ≫ s i) :
-      p = (p ≫ snd G T) ≫ constLift (s i) T := by
-    ext
-    · simp [hi]
-    · simp
-  -- A family `φ` determines the image of every point `p` of `G ⊗ T`.
-  have key (φ : Γ → (T ⟶ X)) {U : D} (p : Y.obj U ⟶ G ⊗ T) :
-      ∃! x : Y.obj U ⟶ X, ∀ ⦃V : D⦄ (k : V ⟶ U) (i : Γ),
-        Y.map k ≫ p ≫ fst G T = toUnit _ ≫ s i → Y.map k ≫ x = Y.map k ≫ p ≫ snd G T ≫ φ i := by
-    let R := sectionsSieve Y s (p ≫ fst G T)
-    have hR := hX R (hs _)
-    let x : Presieve.FamilyOfElements (Y.op ⋙ yoneda.obj X) R.arrows :=
-      fun V k hk ↦ Y.map k ≫ p ≫ snd G T ≫ φ hk.choose
-    -- The value of the family does not depend on the choice of the section.
-    have hx {V : D} (k : V ⟶ U) (hk : R k) (i : Γ)
-        (hi : Y.map k ≫ p ≫ fst G T = toUnit _ ≫ s i) :
-        x k hk = Y.map k ≫ p ≫ snd G T ≫ φ i := by
-      by_cases hij : hk.choose = i
-      · simp only [x, hij]
-      · exact (hX ⊥ (hd (hk.choose_spec.symm.trans hi) hij)).isSeparatedFor.ext
-          fun _ _ h ↦ h.elim
-    have hcomp : x.Compatible := by
-      rw [Presieve.compatible_iff_sieveCompatible]
-      intro V W k l hk
-      have h₂ : Y.map (l ≫ k) ≫ p ≫ fst G T = toUnit _ ≫ s hk.choose := by
-        generalize hk.choose = i, hk.choose_spec = h₁
-        rw [Y.map_comp, Category.assoc, h₁, comp_toUnit_assoc]
-      refine (hx _ _ _ h₂).trans ?_
-      rw [Y.map_comp, Category.assoc]
-      rfl
-    obtain ⟨y, hy, hy'⟩ := hR x hcomp
-    refine ⟨y, fun V k i hi ↦ (hy k ⟨i, hi⟩).trans (hx k _ i hi), fun z hz ↦ hy' z ?_⟩
-    exact fun V k hk ↦ hz k _ hk.choose_spec
   constructor
   · intro f f' hff
     refine (Presheaf.restrictedYoneda Y).map_injective ?_
     ext U p
-    refine (key (fun i ↦ constLift (s i) T ≫ f) p).unique (fun V k i hi ↦ ?_) fun V k i hi ↦ ?_
-    · have := hfac (Y.map k ≫ p) (by rwa [Category.assoc])
+    refine (existsUnique_glue hX hs hd (fun i ↦ constLift (s i) T ≫ f) p).unique
+      (fun V k i hi ↦ ?_) fun V k i hi ↦ ?_
+    · have := eq_comp_constLift (Y.map k ≫ p) (by rwa [Category.assoc])
       calc Y.map k ≫ p ≫ f = (Y.map k ≫ p) ≫ f := (Category.assoc _ _ _).symm
         _ = _ := by rw [this]; simp only [Category.assoc]
-    · have := hfac (Y.map k ≫ p) (by rwa [Category.assoc])
+    · have := eq_comp_constLift (Y.map k ≫ p) (by rwa [Category.assoc])
       have hff' : constLift (s i) T ≫ f = constLift (s i) T ≫ f' := congrFun hff i
       calc Y.map k ≫ p ≫ f' = (Y.map k ≫ p) ≫ f' := (Category.assoc _ _ _).symm
         _ = _ := by rw [this, hff']; simp only [Category.assoc]
   · intro φ
-    choose x hx hx' using fun (U : D) (p : Y.obj U ⟶ G ⊗ T) ↦ key φ p
+    choose x hx hx' using fun (U : D) (p : Y.obj U ⟶ G ⊗ T) ↦ existsUnique_glue hX hs hd φ p
     -- The images of the points are natural, hence come from a morphism, since `Y` is dense.
     let F : (Presheaf.restrictedYoneda Y).obj (G ⊗ T) ⟶ (Presheaf.restrictedYoneda Y).obj X :=
       { app U := ↾fun p ↦ x U.unop p
@@ -195,51 +204,64 @@ theorem comp_monoidHomAut_apply_hom (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModOb
 
 variable {s : Γ →* (𝟙_ C ⟶ G)}
 
+section OfMonoidHomAut
+
+variable {a : G ⊗ X ⟶ X} {ρ : Γ →* Aut X}
+
+/-- If `a : G ⊗ X ⟶ X` restricts to `ρ i` on the section `s i`, then on points it is `ρ i` wherever
+the first component is `s i`. -/
+private theorem lift_comp_eq_of_constLift (ha : ∀ i, constLift (s i) X ≫ a = (ρ i).asIso.hom)
+    (i : Γ) {T : C} (x : T ⟶ X) : lift (toUnit T ≫ s i) x ≫ a = x ≫ (ρ i).asIso.hom := by
+  rw [← ha, ← Category.assoc]
+  congr 1
+  ext <;> simp
+
+/-- The unit axiom of the action attached to `ρ`. -/
+private theorem one_whiskerRight_comp (ha : ∀ i, constLift (s i) X ≫ a = (ρ i).asIso.hom) :
+    η[G] ▷ X ≫ a = (λ_ X).hom := by
+  have h₁ : lift (toUnit X ≫ η[G]) (𝟙 X) ≫ a = 𝟙 X := by
+    have h₂ := lift_comp_eq_of_constLift ha 1 (𝟙 X)
+    rw [map_one, map_one, Hom.one_def, toUnit_unit, Category.id_comp, Category.id_comp] at h₂
+    exact h₂
+  have h₃ : η[G] ▷ X = (λ_ X).hom ≫ lift (toUnit X ≫ η[G]) (𝟙 X) := by
+    ext
+    · simp only [whiskerRight_fst, comp_lift, lift_fst, ← Category.assoc]
+      congr 1
+      exact toUnit_unique _ _
+    · simp [leftUnitor_hom]
+  rw [h₃, Category.assoc, h₁, Category.comp_id]
+
+/-- The multiplication axiom of the action attached to `ρ`. -/
+private theorem mul_whiskerRight_comp (h : SectionsCover s X)
+    (ha : ∀ i, constLift (s i) X ≫ a = (ρ i).asIso.hom) :
+    μ[G] ▷ X ≫ a = (α_ G G X).hom ≫ G ◁ a ≫ a := by
+  rw [← cancel_epi (α_ G G X).inv, Iso.inv_hom_id_assoc]
+  -- It suffices to compare the two morphisms at the sections `s i` and `s j`.
+  refine h.hom_ext fun i ↦ h.hom_ext fun j ↦ ?_
+  have h₁ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ (α_ G G X).inv ≫ μ[G] ▷ X =
+      lift (toUnit X ≫ s (i * j)) (𝟙 X) := by
+    have h₀ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ (α_ G G X).inv =
+        lift (lift (toUnit X ≫ s i) (toUnit X ≫ s j)) (𝟙 X) := by
+      ext <;> simp [constLift]
+    rw [reassoc_of% h₀, lift_whiskerRight, map_mul, Hom.mul_def, comp_lift_assoc]
+  have h₂ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ G ◁ a =
+      lift (toUnit X ≫ s i) (ρ j).asIso.hom := by
+    ext
+    · simp [constLift]
+    · simp [ha]
+  have h₃ := lift_comp_eq_of_constLift ha (i * j) (𝟙 X)
+  rw [reassoc_of% h₁, reassoc_of% h₂, h₃, lift_comp_eq_of_constLift ha, map_mul, Category.id_comp]
+  rfl
+
+end OfMonoidHomAut
+
 /-- The action attached to a homomorphism `ρ : Γ →* Aut X`, when the sections cover `G` as seen from
 `X`: on the section `s i` it is `ρ i`. -/
 @[implicit_reducible]
-noncomputable def ofMonoidHomAut (h : SectionsCover s X) (ρ : Γ →* Aut X) : ModObj G X :=
-  let a : G ⊗ X ⟶ X := (h.exists_hom fun i ↦ (ρ i).asIso.hom).choose
-  have ha (i : Γ) : constLift (s i) X ≫ a = (ρ i).asIso.hom :=
-    (h.exists_hom fun i ↦ (ρ i).asIso.hom).choose_spec i
-  -- On points, the action by the section `s i` is `ρ i`.
-  have ha' (i : Γ) {T : C} (x : T ⟶ X) : lift (toUnit T ≫ s i) x ≫ a = x ≫ (ρ i).asIso.hom := by
-    rw [← ha, ← Category.assoc]
-    congr 1
-    ext <;> simp
-  { smul := a
-    one_smul := by
-      have h₁ : lift (toUnit X ≫ η[G]) (𝟙 X) ≫ a = 𝟙 X := by
-        have h₂ := ha' 1 (𝟙 X)
-        rw [map_one, map_one, Hom.one_def, toUnit_unit, Category.id_comp, Category.id_comp] at h₂
-        exact h₂
-      have h₃ : η[G] ▷ X = (λ_ X).hom ≫ lift (toUnit X ≫ η[G]) (𝟙 X) := by
-        ext
-        · simp only [whiskerRight_fst, comp_lift, lift_fst, ← Category.assoc]
-          congr 1
-          exact toUnit_unique _ _
-        · simp [leftUnitor_hom]
-      change η[G] ▷ X ≫ a = (λ_ X).hom
-      rw [h₃, Category.assoc, h₁, Category.comp_id]
-    mul_smul := by
-      change μ[G] ▷ X ≫ a = (α_ G G X).hom ≫ G ◁ a ≫ a
-      rw [← cancel_epi (α_ G G X).inv, Iso.inv_hom_id_assoc]
-      -- It suffices to compare the two morphisms at the sections `s i` and `s j`.
-      refine h.hom_ext fun i ↦ h.hom_ext fun j ↦ ?_
-      have h₁ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ (α_ G G X).inv ≫ μ[G] ▷ X =
-          lift (toUnit X ≫ s (i * j)) (𝟙 X) := by
-        have h₀ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ (α_ G G X).inv =
-            lift (lift (toUnit X ≫ s i) (toUnit X ≫ s j)) (𝟙 X) := by
-          ext <;> simp [constLift]
-        rw [reassoc_of% h₀, lift_whiskerRight, map_mul, Hom.mul_def, comp_lift_assoc]
-      have h₂ : constLift (s j) X ≫ constLift (s i) (G ⊗ X) ≫ G ◁ a =
-          lift (toUnit X ≫ s i) (ρ j).asIso.hom := by
-        ext
-        · simp [constLift]
-        · simp [ha]
-      have h₃ := ha' (i * j) (𝟙 X)
-      rw [reassoc_of% h₁, reassoc_of% h₂, h₃, ha', map_mul, Category.id_comp]
-      rfl }
+noncomputable def ofMonoidHomAut (h : SectionsCover s X) (ρ : Γ →* Aut X) : ModObj G X where
+  smul := (h.exists_hom fun i ↦ (ρ i).asIso.hom).choose
+  one_smul := one_whiskerRight_comp (h.exists_hom fun i ↦ (ρ i).asIso.hom).choose_spec
+  mul_smul := mul_whiskerRight_comp h (h.exists_hom fun i ↦ (ρ i).asIso.hom).choose_spec
 
 /-- The action attached to `ρ` restricts to `ρ` on the sections. -/
 theorem monoidHomAut_ofMonoidHomAut (h : SectionsCover s X) (ρ : Γ →* Aut X) :

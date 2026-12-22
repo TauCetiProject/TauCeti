@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.GroupSpace
-public import TauCeti.AlgebraicGeometry.GroupScheme.ConstantSections
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.GroupSpace.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
+public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.SectionAction
 public import TauCeti.CategoryTheory.Sites.Over.YonedaDense
 
@@ -97,7 +98,9 @@ variable {S Γ}
 topology. -/
 theorem isSheaf_zariskiTopology_of_isAlgebraicSpace {F : SchemePresheaf.{u}}
     (hF : IsAlgebraicSpace F) : Presheaf.IsSheaf Scheme.zariskiTopology F :=
-  Presheaf.isSheaf_of_le _ Scheme.zariskiTopology_le_fppfTopology hF.isSheaf
+  (isSheaf_iff_isSheaf_of_type _ _).mpr <|
+    Presieve.isSheaf_of_le _ Scheme.zariskiTopology_le_fppfTopology <|
+      (isSheaf_iff_isSheaf_of_type _ _).mp hF.isSheaf
 
 /-- **Actions of a constant group.** For a finite group `Γ` and a presheaf `X` over `h_S` whose
 underlying presheaf is a Zariski sheaf, actions of the constant group algebraic space `Γ_S` on `X`

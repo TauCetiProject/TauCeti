@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
+public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
-public import TauCeti.AlgebraicGeometry.GroupScheme.Constant
+public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
 
 /-!
 # Sections of a constant group scheme over a base
