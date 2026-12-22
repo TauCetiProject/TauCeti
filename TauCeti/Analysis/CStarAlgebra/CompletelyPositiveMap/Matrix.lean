@@ -277,8 +277,8 @@ theorem toEuclideanCLM_compression [DecidableEq n] (V : EuclideanSpace ℂ n →
       T.compression V := by
   rw [← StarAlgEquiv.eq_symm_apply]
   ext i j
-  rw [← CStarMatrix.inner_single_toEuclideanCLM_single, StarAlgEquiv.apply_symm_apply,
-    ContinuousLinearMap.inner_compression_apply, compression_apply]
+  rw [← CStarMatrix.inner_single_toEuclideanCLM_single (CStarMatrix.toEuclideanCLM.symm _),
+    StarAlgEquiv.apply_symm_apply, ContinuousLinearMap.inner_compression_apply, compression_apply]
 
 /-- The compression by an orthonormal family is unital. -/
 theorem compression_map_one [DecidableEq n] {e : n → H} (he : Orthonormal ℂ e) :
