@@ -35,7 +35,8 @@ variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasse
 
 /-- The endomorphism ring of an indecomposable at position `k` is the opposite
 of the target division ring of the `k`th right dual. -/
-theorem nonempty_endRingEquiv_of_index {X : Comma (M.tensorFunctor h) (𝟭 _)}
+theorem nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
+    {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) (k : ℕ)
     (hk : k = (indecomposableIndexEquiv h hf (toSkeleton ⟨X, hX⟩)).val) :
     Nonempty (End X ≃+* (rightDual^[k] M).leftᵐᵒᵖ) := by
@@ -66,7 +67,8 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of M.right M.right) ⟶ 0)
   have hi := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hX
     (by simp [X, Prod.ext_iff])
-  obtain ⟨e⟩ := nonempty_endRingEquiv_of_index h hf hX k (Nat.succ.inj (hk.trans hi.symm))
+  obtain ⟨e⟩ := nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
+    h hf hX k (Nat.succ.inj (hk.trans hi.symm))
   have hz : IsZero X.right := isZero_zero _
   have hb : Function.Bijective ((fst F (𝟭 _)).mapEndRingHom X) := by
     rw [Functor.mapEndRingHom_bijective_iff]
