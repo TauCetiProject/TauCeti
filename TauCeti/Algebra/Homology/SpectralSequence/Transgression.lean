@@ -223,14 +223,6 @@ theorem transgressionOfVanishingRows_def :
           isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm).hom :=
   (rfl)
 
-/-- `transgressionOfVanishingRows` through the named survival isomorphisms. -/
-private lemma transgressionOfVanishingRows_eq :
-    E.transgressionOfVanishingRows hE hm hm₁ =
-      (leftColumnIsoOfVanishingRows hE hm hm₁).inv ≫
-        (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫
-          (bottomRowIsoOfVanishingRows hE hm hm₁).hom :=
-  (rfl)
-
 /-- The limit page at `(0, m)`, included in the page `2`, followed by the transgression, is zero.
 -/
 @[reassoc (attr := simp)]
@@ -240,8 +232,8 @@ lemma limitPageToPageX_transgressionOfVanishingRows [E.HasLimitPageAt (0, m)] :
   have : (E.fromPage (m + 1) (by lia)).HasLimitPageAt (0, m) :=
     (E.hasLimitPageAt_fromPage_iff (0, m) (m + 1) (by lia)).2 inferInstance
   rw [E.limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX (0, m) _ (m + 1) (by lia) _
-    (pagePresentation_leftColumn_of_vanishingRows hE hm hm₁), transgressionOfVanishingRows_eq]
-  simp
+    (pagePresentation_leftColumn_of_vanishingRows hE hm hm₁)]
+  simp [transgressionOfVanishingRows_def, leftColumnIsoOfVanishingRows]
 
 /-- The transgression, followed by the projection of the page `2` onto the limit page at
 `(m + 1, 0)`, is zero. -/
@@ -253,10 +245,10 @@ lemma transgressionOfVanishingRows_pageXToLimitPage [E.HasLimitPageAt (m + 1, 0)
   have : (E.fromPage (m + 1) (by lia)).HasLimitPageAt (m + 1, 0) :=
     (E.hasLimitPageAt_fromPage_iff (m + 1, 0) (m + 1) (by lia)).2 inferInstance
   rw [E.pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv (m + 1, 0) _ (m + 1)
-    (by lia) _ (pagePresentation_bottomRow_of_vanishingRows hE hm hm₁),
-    transgressionOfVanishingRows_eq]
-  simpa using (E.fromPage (m + 1) (by lia)).d_pageXToLimitPage_assoc (m + 1, 0) _ (0, m)
-    (E.limitPageIsoFromPage (m + 1, 0) (m + 1) (by lia)).inv
+    (by lia) _ (pagePresentation_bottomRow_of_vanishingRows hE hm hm₁)]
+  simpa [transgressionOfVanishingRows_def, bottomRowIsoOfVanishingRows] using
+    (E.fromPage (m + 1) (by lia)).d_pageXToLimitPage_assoc (m + 1, 0) _ (0, m)
+      (E.limitPageIsoFromPage (m + 1, 0) (m + 1) (by lia)).inv
 
 /-- **The limit page at `(0, m)` is the kernel of the transgression.** In a first-quadrant spectral
 sequence whose rows `0 < q < m` vanish on the page `2`, the inclusion `E_∞^{0,m} ↪ E_2^{0,m}`
@@ -268,31 +260,27 @@ theorem exact_limitPageToPageX_transgressionOfVanishingRows [E.HasLimitPageAt (0
   have hst : (E.fromPage (m + 1) (by lia)).StabilisesAt (0, m) (m + 2) (by lia) :=
     (E.stabilisesAt_fromPage_iff (0, m) (m + 1) (m + 2) (by lia) (by lia)).2
       (E.stabilisesAt_of_firstQuadrant hE (0, m) (m + 2) (by lia) (by simp only; lia))
-  -- On the page `m + 1`, the differential arriving at `(0, m)` starts left of the column `0`.
-  have hprev : (ComplexShape.up' ((m + 1, 1 - (m + 1)) : ℤ × ℤ)).prev (0, m) = (-(m + 1), 2 * m) :=
-    ComplexShape.prev_eq' _ (by simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]; lia)
   have hnext : (ComplexShape.up' ((m + 1, 1 - (m + 1)) : ℤ × ℤ)).next (0, m) = (m + 1, 0) :=
     ComplexShape.next_eq' _ (by simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]; lia)
-  have hd : ((E.fromPage (m + 1) (by lia)).page (m + 1) le_rfl).d (-(m + 1), 2 * m) (0, m) = 0 :=
-    (E.isZero_page_X_of_le le_rfl (hE _ (Or.inl (by simp only; lia))) (m + 1)
-      (by lia)).eq_of_src _ _
+  have hd := E.page_dTo_eq_zero_of_firstQuadrant hE m (m + 1) (by lia)
   let α := leftColumnIsoOfVanishingRows hE hm hm₁
   let β := bottomRowIsoOfVanishingRows hE hm hm₁
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _
     ((E.limitPageIsoFromPage (0, m) (m + 1) (by lia)).hom ≫
       ((E.fromPage (m + 1) (by lia)).limitPageIsoPageX (0, m) (m + 2) (by lia) hst).hom)
-    ((E.fromPage (m + 1) (by lia)).nextPageXToPageX (m + 1) (m + 2) (by lia) le_rfl hprev hd ≫
+    ((E.fromPage (m + 1) (by lia)).nextPageXToPageX (m + 1) (m + 2) (by lia) le_rfl
+      (pq := (0, m)) rfl hd ≫
       α.hom)
     (α.inv ≫ (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0)) β.hom ?_ ?_ ?_ ?_
   · rw [E.limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX (0, m) _ (m + 1) (by lia)
       α (pagePresentation_leftColumn_of_vanishingRows hE hm hm₁),
       (E.fromPage (m + 1) (by lia)).limitPageToPageX_eq_limitPageIsoPageX_hom_nextPageXToPageX
-        (0, m) _ (m + 2) (by lia) hst hprev]
+        (0, m) _ (m + 2) (by lia) hst rfl]
     simp only [Category.assoc]
-  · rw [transgressionOfVanishingRows_eq, Category.assoc]
+  · exact (transgressionOfVanishingRows_def hE hm hm₁).trans (Category.assoc _ _ _).symm
   · simp
   · have h := (E.fromPage (m + 1) (by lia)).exact_nextPageXToPageX_d (m + 1) (m + 2) (by lia)
-      le_rfl hprev hd hnext
+      le_rfl rfl hd hnext
     refine ShortComplex.exact_of_iso ?_ h
     exact ShortComplex.isoMk (Iso.refl _) α (Iso.refl _) (by simp) (by simp)
 
@@ -306,33 +294,27 @@ theorem exact_transgressionOfVanishingRows_pageXToLimitPage [E.HasLimitPageAt (m
   have hst : (E.fromPage (m + 1) (by lia)).StabilisesAt (m + 1, 0) (m + 2) (by lia) :=
     (E.stabilisesAt_fromPage_iff (m + 1, 0) (m + 1) (m + 2) (by lia) (by lia)).2
       (E.stabilisesAt_of_firstQuadrant hE (m + 1, 0) (m + 2) (by lia) (by simp only; lia))
-  -- On the page `m + 1`, the differential leaving `(m + 1, 0)` lands below the row `0`.
-  have hnext : (ComplexShape.up' ((m + 1, 1 - (m + 1)) : ℤ × ℤ)).next (m + 1, 0) =
-      (2 * m + 2, -m) :=
-    ComplexShape.next_eq' _ (by simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]; lia)
   have hprev : (ComplexShape.up' ((m + 1, 1 - (m + 1)) : ℤ × ℤ)).prev (m + 1, 0) = (0, m) :=
     ComplexShape.prev_eq' _ (by simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq]; lia)
-  have hd : ((E.fromPage (m + 1) (by lia)).page (m + 1) le_rfl).d (m + 1, 0) (2 * m + 2, -m) = 0 :=
-    (E.isZero_page_X_of_le le_rfl (hE _ (Or.inr (by simp only; lia))) (m + 1)
-      (by lia)).eq_of_tgt _ _
+  have hd := E.page_dFrom_eq_zero_of_firstQuadrant hE (m + 1) (m + 1) (by lia)
   let α := leftColumnIsoOfVanishingRows hE hm hm₁
   let β := bottomRowIsoOfVanishingRows hE hm hm₁
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ α.inv
     ((E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫ β.hom)
     (β.inv ≫ (E.fromPage (m + 1) (by lia)).pageXToNextPageX (m + 1) (m + 2) (by lia) le_rfl
-      hnext hd)
+      (pq := (m + 1, 0)) rfl hd)
     (((E.fromPage (m + 1) (by lia)).limitPageIsoPageX (m + 1, 0) (m + 2) (by lia) hst).inv ≫
       (E.limitPageIsoFromPage (m + 1, 0) (m + 1) (by lia)).inv) ?_ ?_ ?_ ?_
-  · exact transgressionOfVanishingRows_eq hE hm hm₁
+  · exact transgressionOfVanishingRows_def hE hm hm₁
   · rw [E.pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv (m + 1, 0) _ (m + 1)
       (by lia) β (pagePresentation_bottomRow_of_vanishingRows hE hm hm₁),
       (E.fromPage (m + 1) (by lia)).pageXToLimitPage_eq_pageXToNextPageX_limitPageIsoPageX_inv
-        (m + 1, 0) _ (m + 2) (by lia) hst hnext]
+        (m + 1, 0) _ (m + 2) (by lia) hst rfl]
     simp only [Category.assoc]
   · simpa using (E.fromPage (m + 1) (by lia)).d_pageXToNextPageX (m + 1) (m + 2) (by lia) le_rfl
-      hnext hd (0, m)
+      rfl hd (0, m)
   · have h := (E.fromPage (m + 1) (by lia)).exact_d_pageXToNextPageX (m + 1) (m + 2) (by lia)
-      le_rfl hnext hd hprev
+      le_rfl rfl hd hprev
     refine ShortComplex.exact_of_iso ?_ h
     exact ShortComplex.isoMk (Iso.refl _) β (Iso.refl _) (by simp) (by simp)
 
@@ -362,7 +344,6 @@ theorem exact_toAbutmentOfFirstQuadrant_fromAbutmentOfFirstQuadrant_of_vanishing
     (ShortComplex.mk (V.toAbutmentOfFirstQuadrant hE hmI) (V.fromAbutmentOfFirstQuadrant hE hmI)
       (V.toAbutmentOfFirstQuadrant_fromAbutmentOfFirstQuadrant hE hmI hm₁)).Exact := by
   let := V.hasLimitPageAt (m, 0) (by simpa using hmI)
-  let := V.hasLimitPageAt (0, m) (by simpa using hmI)
   -- The steps `F^m H^m ⊆ F^1 H^m` coincide, so the inclusion between them is an isomorphism.
   have := (H m).isIso_stepMap_of_step_eq (homOfLE hm₁).op
     ((H m).step_eq_of_forall_isZero_gr hm₁ fun p hp hpm ↦
@@ -370,10 +351,8 @@ theorem exact_toAbutmentOfFirstQuadrant_fromAbutmentOfFirstQuadrant_of_vanishing
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _
     (E.pageXToLimitPage (m, 0) (fun r hr ↦ E.page_dFrom_eq_zero_of_firstQuadrant hE m r hr) ≫
       (V.limitPageIsoStepOfFirstQuadrant hE hmI).hom ≫ (H m).stepMap (homOfLE hm₁).op)
-    ((H m).stepι (op 1)) (cokernel.π ((H m).stepι (op 1)))
-    ((V.cokernelStepOneIsoLimitPageOfFirstQuadrant hE hmI).hom ≫
-      E.limitPageToPageX (0, m) (fun r hr ↦ E.page_dTo_eq_zero_of_firstQuadrant hE m r hr))
-    ?_ (V.fromAbutmentOfFirstQuadrant_def hE hmI) _ (ShortComplex.cokernelSequence_exact _)
+    ((H m).stepι (op 1)) (V.fromAbutmentOfFirstQuadrant hE hmI) (𝟙 _) ?_
+    (Category.comp_id _).symm _ (V.exact_fromAbutmentOfFirstQuadrant hE hmI)
   rw [toAbutmentOfFirstQuadrant_def]
   simp only [Category.assoc, FilteredObject.stepMap_stepι]
 
