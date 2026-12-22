@@ -105,12 +105,6 @@ theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : 
     simpa using hg w
   rw [nullGenerator, h]
 
-/-- The null generator is tangent to the level sets of an acoustical function. -/
-theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero {κ : ℝ × E → ℝ × E}
-    {W : Set (ℝ × E)} {u : ℝ × E → ℝ} (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
-    fderivWithin ℝ u W p (nullGenerator κ W u p) = 0 :=
-  hu.fderivWithin_apply_generator_eq_zero hp
-
 omit [CompleteSpace E] in
 /-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the
 spacings are related by `κ' = a⁻¹ κ` for `a > 0`. -/
@@ -281,17 +275,13 @@ theorem rightFront_subset (h : IsRarefactionFoliation e N tstar ustar Ur W U' X 
 
 /-- The inverse of the chart maps `W` to the domain of the chart. -/
 theorem mapsTo_symm (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) :
-    MapsTo Y W (Ioo 0 tstar ×ˢ Icc 0 ustar ×ˢ univ) := by
-  intro p hp
-  obtain ⟨q, hq, rfl⟩ := h.bijOn_chart.surjOn hp
-  rwa [h.leftInvOn hq]
+    MapsTo Y W (Ioo 0 tstar ×ˢ Icc 0 ustar ×ˢ univ) :=
+  h.leftInvOn.mapsTo h.bijOn_chart.surjOn
 
 /-- `Y` is a right inverse of the chart on `W`. -/
 theorem rightInvOn (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) :
-    RightInvOn Y X W := by
-  intro p hp
-  obtain ⟨q, hq, rfl⟩ := h.bijOn_chart.surjOn hp
-  rw [h.leftInvOn hq]
+    RightInvOn Y X W :=
+  h.bijOn_chart.surjOn.leftInvOn_of_rightInvOn h.leftInvOn
 
 /-- The set `W` is invariant under the angular periods. -/
 theorem add_angularPeriod_mem (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y)
