@@ -19,6 +19,8 @@ soon as it does so on points, and it is enough to know this on a dense set of po
   `g` lies in the image of `i`, the kernel of `i` is contained in the kernel of `g`.
 * `AlgebraicGeometry.IsClosedImmersion.exists_comp_eq_of_dense`: a morphism from a reduced scheme
   that maps a dense set of points into the image of a closed immersion `i` factors through `i`.
+* `AlgebraicGeometry.IsClosedImmersion.isoOfRangeEq`: two closed immersions from reduced schemes
+  with equal ranges are isomorphic.
 * `AlgebraicGeometry.Scheme.exists_reduced_closure_of_family`: any family of morphisms from
   reduced schemes into `X` factors through a reduced closed subscheme in which the union of their
   images is dense.
@@ -56,6 +58,29 @@ theorem exists_comp_eq_of_dense [IsClosedImmersion i] [IsReduced X] {S : Set X} 
   ⟨lift i g (i.ker_le_ker_of_range_subset g
     ((g.continuous.range_subset_closure_image_dense hS).trans
       (closure_minimal h i.isClosedEmbedding.isClosed_range))), lift_fac _ _ _⟩
+
+section IsoOfRangeEq
+
+variable (f : X ⟶ Z) (g : Y ⟶ Z) [IsClosedImmersion f] [IsClosedImmersion g] [IsReduced X]
+  [IsReduced Y]
+
+/-- **Closed immersions of reduced schemes with equal ranges are isomorphic.** A reduced closed
+subscheme is determined by its underlying closed subset. -/
+noncomputable def isoOfRangeEq (e : Set.range f = Set.range g) : X ≅ Y where
+  hom := lift g f (g.ker_le_ker_of_range_subset f e.le)
+  inv := lift f g (f.ker_le_ker_of_range_subset g e.ge)
+  hom_inv_id := by rw [← cancel_mono f]; simp
+  inv_hom_id := by rw [← cancel_mono g]; simp
+
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_hom_fac (e : Set.range f = Set.range g) : (isoOfRangeEq f g e).hom ≫ g = f :=
+  lift_fac _ _ _
+
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_inv_fac (e : Set.range f = Set.range g) : (isoOfRangeEq f g e).inv ≫ f = g :=
+  lift_fac _ _ _
+
+end IsoOfRangeEq
 
 end IsClosedImmersion
 

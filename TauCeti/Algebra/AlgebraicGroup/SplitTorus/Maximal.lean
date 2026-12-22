@@ -35,6 +35,8 @@ a torus chosen over `ℤ` specializes to every commutative ring.
   finite-rank coordinates and geometric-fiber maximality of its kernel.
 * `TauCeti.SplitMaximalTorus.comapOfIso`: transport along an isomorphism of coordinate Hopf
   algebras.
+* `TauCeti.SplitMaximalTorus.restrict`: a chosen split maximal torus as a torus of a closed
+  subgroup that contains it.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`.
@@ -91,6 +93,11 @@ theorem ext {T U : SplitMaximalTorus R H r} (h : T.coordinateMap = U.coordinateM
 /-- The Hopf ideal cutting out the chosen split maximal torus. -/
 noncomputable def definingIdeal (T : SplitMaximalTorus R H r) : HopfIdeal R H :=
   HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective
+
+/-- The defining ideal is the kernel of the coordinate map. -/
+theorem definingIdeal_def (T : SplitMaximalTorus R H r) :
+    T.definingIdeal = HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective :=
+  (rfl)
 
 /-- A function belongs to the defining ideal exactly when its restriction to the torus is zero. -/
 @[simp]
@@ -214,6 +221,70 @@ theorem definingIdeal_comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
   simp
 
 end ComapOfIso
+
+section Restrict
+
+/-- The coordinate map of a chosen split maximal torus factors through the coordinate algebra of
+every closed subgroup that contains the torus. -/
+private noncomputable def restrictCoordinateMap (T : SplitMaximalTorus R H r) (I : HopfIdeal R H)
+    (hI : I ≤ T.definingIdeal) : CommHopfAlgCat.quotient H I ⟶
+      (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
+  CommHopfAlgCat.ofHom <| Bialgebra.Quotient.liftBialgHom I.toIdeal T.coordinateMap.hom
+    fun x hx ↦ (T.mem_definingIdeal x).mp (hI hx)
+
+private theorem restrictCoordinateMap_mk (T : SplitMaximalTorus R H r) (I : HopfIdeal R H)
+    (hI : I ≤ T.definingIdeal) (x : H) :
+    (T.restrictCoordinateMap I hI).hom ((CommHopfAlgCat.mkQuotient H I).hom x) =
+      T.coordinateMap.hom x :=
+  Bialgebra.Quotient.liftBialgHom_mk I.toIdeal T.coordinateMap.hom _ x
+
+/-- A chosen split maximal torus `T`, viewed as a split maximal torus of a closed subgroup that
+contains it. Containment is `I ≤ T.definingIdeal`, since the order on Hopf ideals reverses
+inclusion of closed subgroups. -/
+noncomputable def restrict (T : SplitMaximalTorus R H r) (I : HopfIdeal R H)
+    (hI : I ≤ T.definingIdeal) : SplitMaximalTorus R (CommHopfAlgCat.quotient H I) r where
+  coordinateMap := T.restrictCoordinateMap I hI
+  surjective y := by
+    obtain ⟨x, rfl⟩ := T.surjective y
+    exact ⟨_, T.restrictCoordinateMap_mk I hI x⟩
+  maximal := by
+    intro k _ _ _
+    -- The torus of `G` is the image of the torus of the subgroup, on every geometric fiber.
+    have hcomap (hs : Function.Surjective (T.restrictCoordinateMap I hI).hom) :
+        (HopfIdeal.kerOfSurjective _ hs).comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
+          (CommHopfAlgCat.mkQuotient_surjective H I) = T.definingIdeal := by
+      ext x
+      rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
+        restrictCoordinateMap_mk, mem_definingIdeal]
+    let f : FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H) ⟶
+        FiniteTypeCommHopfAlgCat.of k
+          (CommHopfAlgCat.baseChange (K := k) (CommHopfAlgCat.quotient H I)) :=
+      ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (K := k) (CommHopfAlgCat.mkQuotient H I))
+    refine HopfIdeal.IsMaximalTorus.of_comapOfSurjective f
+      (CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective H I)) ?_
+    have hmax := T.isMaximalTorus_geometricFiber k
+    rw [← hcomap, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective] at hmax
+    exact hmax
+
+/-- Restricting functions to the closed subgroup and then to the torus restricts them to the
+torus. -/
+theorem restrict_coordinateMap_mk (T : SplitMaximalTorus R H r) (I : HopfIdeal R H)
+    (hI : I ≤ T.definingIdeal) (x : H) :
+    (T.restrict I hI).coordinateMap.hom ((CommHopfAlgCat.mkQuotient H I).hom x) =
+      T.coordinateMap.hom x :=
+  T.restrictCoordinateMap_mk I hI x
+
+/-- The closed subgroup of the ambient group cut out by the torus of the smaller group is the
+original torus. -/
+theorem comapOfSurjective_definingIdeal_restrict (T : SplitMaximalTorus R H r) (I : HopfIdeal R H)
+    (hI : I ≤ T.definingIdeal) :
+    (T.restrict I hI).definingIdeal.comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
+      (CommHopfAlgCat.mkQuotient_surjective H I) = T.definingIdeal := by
+  ext x
+  rw [HopfIdeal.mem_comapOfSurjective, mem_definingIdeal, restrict_coordinateMap_mk,
+    mem_definingIdeal]
+
+end Restrict
 
 section BaseChange
 

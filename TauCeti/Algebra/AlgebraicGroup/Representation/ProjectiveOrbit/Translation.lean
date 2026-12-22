@@ -29,8 +29,9 @@ are locally closed and that full-dimension projective orbits coincide.
 The projective coordinates transform by precomposition of linear functionals under left
 translation and by acting on the vector under right translation.
 No smoothness, reducedness, or finite-type hypothesis is required. The scheme equivariance
-holds over an arbitrary commutative base ring. Over a field, the final theorem identifies
-translation of a rational orbit image with the image of the left-multiplied group point.
+holds over an arbitrary commutative base ring. Over a field, translation of a rational orbit
+image is the image of the left-multiplied group point, and two rational points have the same
+image exactly when they lie in one left coset of the points fixing the base point.
 The assertions concern individual base-valued points; family-valued action diagrams
 additionally require compatibility with scalar extension.
 
@@ -388,6 +389,20 @@ theorem projectivePointTranslation_projectiveOrbitMap_kernelPoint
     apply toConv_injective
     simpa using HopfAlgebra.toConv_comp_leftTranslationAlgEquiv g h
   rw [hpoint]
+
+/-- Two rational points `g` and `h` of the group have the same image `g • [m] = h • [m]` in the
+orbit of `[m]` exactly when `g⁻¹ * h` fixes the base point `[m]`. -/
+theorem projectiveOrbitMap_kernelPoint_eq_iff (g h : WithConv (H →ₐ[k] k)) (m : M)
+    (hm : Module.IsUnimodular k m) :
+    projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv) =
+        projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint h.ofConv) ↔
+      projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint (g⁻¹ * h).ofConv) =
+        projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) := by
+  have hone : (1 : WithConv (H →ₐ[k] k)).ofConv = Bialgebra.counitAlgHom k H := rfl
+  rw [← projectivePointTranslation_projectiveOrbitMap_kernelPoint g⁻¹ h, ← hone,
+    ← inv_mul_cancel g, ← projectivePointTranslation_projectiveOrbitMap_kernelPoint g⁻¹ g,
+    (projectivePointTranslation (M := M) g⁻¹).schemeIsoToHomeo.injective.eq_iff.symm]
+  exact eq_comm
 
 end Field
 
