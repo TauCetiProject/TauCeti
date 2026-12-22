@@ -69,9 +69,9 @@ variable {E₀ H₀ M' E H M E' H' N : Type*}
 
 section Chart
 
-/-- **A submersion in charts.** Let `θ` be `C¹` with surjective differentials, and `e` a chart of the
-maximal atlas of `M'` whose source `θ` maps into the source of the preferred chart at `w`. On the
-domain `Ω` of the representative of `f ∘ θ` in `e` and the preferred chart at `f w`, the
+/-- **A submersion in charts.** Let `θ` be `C¹` with surjective differentials, and `e` a chart of
+the maximal atlas of `M'` whose source `θ` maps into the source of the preferred chart at `w`. On
+the domain `Ω` of the representative of `f ∘ θ` in `e` and the preferred chart at `f w`, the
 representative of `θ` is `C¹`, its derivative is the chart expression of `mfderiv θ` and is
 surjective, and it maps `Ω` into the domain of the representative of `f` at `w`. -/
 private theorem submersion_extend_comp_extend_symm [FiniteDimensional ℝ E₀]
