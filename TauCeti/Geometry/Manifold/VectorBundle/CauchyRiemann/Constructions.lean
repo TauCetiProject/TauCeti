@@ -392,7 +392,47 @@ theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace
     operatorCompression i r D σ x v = r x (D (fun y ↦ i y (σ y)) x v) :=
   (rfl)
 
+/-- The compression `operatorCompression i r D` applied to a function multiple `g • σ` is `r`
+composed with `D` applied to the function multiple `g • i σ`. -/
+theorem operatorCompression_smul' {S : M → Type*} [∀ x, SMul (S x) (V x)]
+    [∀ x, SMul (S x) (W x)] [∀ x, LinearMap.CompatibleSMul (V x) (W x) (S x) ℂ]
+    (g : Π x : M, S x) (σ : Π x : M, V x) (x : M) :
+    operatorCompression i r D (g • σ) x =
+      ((r x).restrictScalars ℝ).comp (D (g • fun y ↦ i y (σ y)) x) := by
+  rw [operatorCompression, Pi.smul_def', Pi.smul_def']
+  congr 2 with y
+  exact LinearMapClass.map_smul_of_tower _ _ _
+
 end Pointwise
+
+section Add
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [∀ x, AddCommGroup (W x)] [∀ x, Module ℂ (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  {i : Π x : M, V x →L[ℂ] W x} {r : Π x : M, W x →L[ℂ] V x}
+  {D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
+
+/-- The compression of an operator additive on sections differentiable at `x`, along a fibrewise
+complex linear map `i` preserving differentiability of sections at `x`, is additive on sections
+differentiable at `x`. -/
+theorem operatorCompression_add {x : M}
+    (hi : ∀ ⦃σ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x)
+    (hD : ∀ {τ τ' : Π x : M, W x}, MDiffAt (T% τ) x → MDiffAt (T% τ') x →
+      D (τ + τ') x = D τ x + D τ' x)
+    {σ σ' : Π x : M, V x} (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) :
+    operatorCompression i r D (σ + σ') x =
+      operatorCompression i r D σ x + operatorCompression i r D σ' x := by
+  have k := hD (hi hσ) (hi hσ')
+  rw [Pi.add_def] at k
+  simp only [operatorCompression, Pi.add_apply, map_add, k, ContinuousLinearMap.comp_add]
+
+end Add
 
 variable [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -415,22 +455,12 @@ theorem IsRealCauchyRiemannOperator.compression (hD : IsRealCauchyRiemannOperato
     (hr : ∀ x v, r x (i x v) = v) :
     IsRealCauchyRiemannOperator F j (operatorCompression i r D) where
   isZeroOneForm σ x := (hD.isZeroOneForm _ x).restrictScalars_comp (r x)
-  add {σ σ' x} hσ hσ' := by
-    have h := hD.add (hi hσ) (hi hσ')
-    ext v
-    have hsum : (fun y ↦ i y ((σ + σ') y)) = (fun y ↦ i y (σ y)) + fun y ↦ i y (σ' y) :=
-      funext fun y ↦ map_add _ _ _
-    rw [operatorCompression_apply, hsum, h]
-    simp
+  add hσ hσ' := operatorCompression_add (fun _ h ↦ hi h) hD.add hσ hσ'
   leibniz {σ g x} hσ hg := by
-    have h := hD.leibniz (hi hσ) hg
-    have hsmul : (fun y ↦ i y ((g • σ) y)) = g • fun y ↦ i y (σ y) :=
-      funext fun y ↦ (i y).map_smul_of_tower (g y) (σ y)
     have hL := restrictScalars_comp_dbarSMulRight (j := j) r g (fun y ↦ i y (σ y)) x
     simp only [hr] at hL
-    rw [← hL]
+    rw [operatorCompression_smul', hD.leibniz (hi hσ) hg, ← hL]
     ext v
-    rw [operatorCompression_apply, hsmul, h]
     simp
 
 end Compression
@@ -450,10 +480,11 @@ variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup 
 
 variable (Φ) in
 /-- The transport `σ ↦ Φ ∘ D (Φ⁻¹ σ)` of an operator `D` on sections of `V` to sections of `W`,
-along a fibrewise complex linear isomorphism `Φ x : V x ≃L[ℂ] W x`. -/
-def sectionTransport (D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x)
-    (σ : Π x : M, W x) (x : M) : TangentSpace I x →L[ℝ] W x :=
-  ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (D (fun y ↦ (Φ y).symm (σ y)) x)
+along a fibrewise complex linear isomorphism `Φ x : V x ≃L[ℂ] W x`: the compression of `D` along
+`Φ⁻¹` and `Φ`. -/
+def sectionTransport (D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x) :
+    (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x :=
+  operatorCompression (fun x ↦ ((Φ x).symm : W x →L[ℂ] V x)) (fun x ↦ (Φ x : V x →L[ℂ] W x)) D
 
 variable (Φ) in
 theorem sectionTransport_apply (σ : Π x : M, W x) (x : M) :
@@ -500,10 +531,8 @@ theorem sectionTransport_smul' {S : M → Type*} [∀ x, SMul (S x) (V x)] [∀ 
     [∀ x, LinearMap.CompatibleSMul (W x) (V x) (S x) ℂ] (g : Π x : M, S x) (σ : Π x : M, W x)
     (x : M) :
     sectionTransport Φ D (g • σ) x =
-      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (D (g • fun y ↦ (Φ y).symm (σ y)) x) := by
-  rw [sectionTransport_apply, Pi.smul_def', Pi.smul_def']
-  congr 2 with y
-  exact LinearMapClass.map_smul_of_tower _ _ _
+      ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ).comp (D (g • fun y ↦ (Φ y).symm (σ y)) x) :=
+  operatorCompression_smul' _ _ _ g σ x
 
 /-- The transport `sectionTransport Φ D` applied to a constant multiple `c • σ` is `Φ` composed
 with `D` applied to the constant multiple `c • Φ⁻¹ σ`. -/
@@ -536,10 +565,8 @@ theorem sectionTransport_add {x : M}
     (hD : ∀ {τ τ' : Π x : M, V x}, MDiffAt (T% τ) x → MDiffAt (T% τ') x →
       D (τ + τ') x = D τ x + D τ' x)
     {σ σ' : Π x : M, W x} (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) :
-    sectionTransport Φ D (σ + σ') x = sectionTransport Φ D σ x + sectionTransport Φ D σ' x := by
-  have k := hD (hΦ hσ) (hΦ hσ')
-  rw [Pi.add_def] at k
-  simp only [sectionTransport_apply, Pi.add_apply, map_add, k, ContinuousLinearMap.comp_add]
+    sectionTransport Φ D (σ + σ') x = sectionTransport Φ D σ x + sectionTransport Φ D σ' x :=
+  operatorCompression_add hΦ hD hσ hσ'
 
 end Add
 

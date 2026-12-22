@@ -24,11 +24,15 @@ hypothesis: critical points of `u` are allowed.
 
 On a closed surface the results of
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ShortExact` then apply to the
-realizations `W^{k+1,p} → W^{k,p}`: they give the exact sequence
+realizations `W^{k+1,p} → W^{k,p}`: they give the six-term sequence
 
 `0 → ker D_u^T → ker D_u → ker D_u^N → coker D_u^T → coker D_u → coker D_u^N → 0`
 
-with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), the isomorphism
+with its connecting map (`TauCeti.CauchyRiemannShortExact.connectingMap`), exact at its four inner
+terms (`TauCeti.CauchyRiemannShortExact.exact_ker`,
+`TauCeti.CauchyRiemannShortExact.exact_ker_connectingMap`,
+`TauCeti.CauchyRiemannShortExact.exact_connectingMap_coker`,
+`TauCeti.CauchyRiemannShortExact.exact_coker`), the isomorphism
 `det D_u ≃ det D_u^T ⊗ det D_u^N` (`TauCeti.CauchyRiemannShortExact.detLineEquiv`), and
 
 `ind D_u = ind D_u^T + ind D_u^N`

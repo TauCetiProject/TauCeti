@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Bundl
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
 public import TauCeti.LinearAlgebra.Determinant.Snake
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 
 /-!
 # Short exact sequences of real Cauchy–Riemann operators
@@ -36,11 +35,15 @@ commutative diagram of Banach spaces
 ```
 with exact rows. The rows are exact because the sequence of bundles has a smooth complex linear
 splitting (`TauCeti.CauchyRiemannShortExact.exists_splitting`); the splitting need not be
-compatible with the operators. The snake lemma gives the exact sequence
+compatible with the operators. The snake lemma gives the six-term sequence
 
 `0 → ker D₁ → ker D₂ → ker D₃ -δ→ coker D₁ → coker D₂ → coker D₃ → 0`,
 
-the additivity of the index, and an isomorphism of determinant lines
+proved exact at its four inner terms; that `ker D₁ → ker D₂` is injective and
+`coker D₂ → coker D₃` is surjective comes from the injectivity of the top row
+(`TauCeti.CauchyRiemannShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
+(`TauCeti.CauchyRiemannShortExact.zeroOneBundleMapL_surjective`). It also gives the additivity of
+the index, and an isomorphism of determinant lines
 `det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
 
 The Sobolev spaces of the three bundles use one family of charts: `A` is a finite bundle atlas of
@@ -180,7 +183,8 @@ theorem exact_zeroOneBundleMapL :
   have hq := (A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right
   intro w
   refine ⟨fun hw ↦ ⟨⟨hr'.mapL μ p k w,
-    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h₂ μ p k hr w.property⟩, Subtype.ext ?_⟩, ?_⟩
+    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h₂ μ p k hr w.property⟩,
+      Subtype.ext ?_⟩, ?_⟩
   · have hw' := congrArg Subtype.val hw
     simp only [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL,
       ZeroMemClass.coe_zero] at hw'
@@ -364,13 +368,9 @@ theorem index_eq_add (A₁ : FiniteBundleAtlas ℂ M F₁ V₁) (A₂ : FiniteBu
         (hD₃.sobolevSuccL A₃ hD₃s volume p k).index := by
   have := A₁.compactSpace
   obtain ⟨A, h₂, h₃⟩ := exists_closure_dom_subset_baseSet₂ (E := ℂ) (F := F₁) (V := V₁) F₂ V₂ F₃ V₃
-  rw [hD₂.index_sobolevSuccL A₂ hD₂s hp hp_top, hD₁.index_sobolevSuccL A₁ hD₁s hp hp_top,
-    hD₃.index_sobolevSuccL A₃ hD₃s hp hp_top,
-    hD₁.index_sobolevL_eq_of_atlas A A₁ hD₁s volume hp_top,
-    hD₂.index_sobolevL_eq_of_atlas (A.ofBaseSet h₂) A₂ hD₂s volume hp_top,
-    hD₃.index_sobolevL_eq_of_atlas ((A.ofBaseSet h₂).ofBaseSet h₃) A₃ hD₃s volume hp_top,
-    ← hD₂.index_sobolevSuccL _ hD₂s hp hp_top k, ← hD₁.index_sobolevSuccL _ hD₁s hp hp_top k,
-    ← hD₃.index_sobolevSuccL _ hD₃s hp hp_top k]
+  rw [hD₁.index_sobolevSuccL_eq_of_atlas A hD₁s A₁ hp hp_top k,
+    hD₂.index_sobolevSuccL_eq_of_atlas (A.ofBaseSet h₂) hD₂s A₂ hp hp_top k,
+    hD₃.index_sobolevSuccL_eq_of_atlas ((A.ofBaseSet h₂).ofBaseSet h₃) hD₃s A₃ hp hp_top k]
   exact (hD₁.isFredholm_sobolevSuccL A hD₁s hp hp_top k).index_eq_add_of_exact
     (hD₃.isFredholm_sobolevSuccL _ hD₃s hp hp_top k)
     (hS.exact_bundleMapL A h₂ h₃ volume p (k + 1))

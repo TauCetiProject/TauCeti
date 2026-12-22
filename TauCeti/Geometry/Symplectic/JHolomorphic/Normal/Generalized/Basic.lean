@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Quotient
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.BundleMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Symplectic.Finrank
 
@@ -384,6 +383,7 @@ theorem fiberEquiv_generalizedNormalProjection (x : S)
       (pullbackComplexStructure_apply_apply J u x v)).trans
         (generalizedNormalComplexStructure_mk hJu hne x v).symm) x v
 
+/-- The projection `u^*(TN, J) → (N_u, J_N)` is surjective in every fibre. -/
 theorem generalizedNormalProjection_surjective (x : S) :
     Function.Surjective (generalizedNormalProjection hJu hne x) := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology

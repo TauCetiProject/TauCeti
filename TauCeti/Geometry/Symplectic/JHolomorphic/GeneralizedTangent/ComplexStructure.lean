@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Subbundle
 public import TauCeti.Topology.VectorBundle.Complex.Orientation
 public import TauCeti.Topology.VectorBundle.Complex.EulerClass
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.BundleMap
 
 /-!
 # The complex line bundle `(T_u, J)`
@@ -180,6 +179,7 @@ theorem fiberEquiv_generalizedTangentInclusion (x : S)
     (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
       (pullbackComplexStructure_apply_apply J u x v).symm) x v
 
+/-- The inclusion `(T_u, J) → u^*(TN, J)` is injective in every fibre. -/
 theorem generalizedTangentInclusion_injective (x : S) :
     Function.Injective (generalizedTangentInclusion hJu hne x) := by
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
