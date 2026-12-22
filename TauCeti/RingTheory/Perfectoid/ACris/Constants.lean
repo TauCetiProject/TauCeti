@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 public import TauCeti.RingTheory.WittVector.FractionRing.Padic
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Unramified constants in crystalline plus periods
@@ -69,13 +68,8 @@ theorem unramifiedConstants_padicConstants (z : ℤ_[p]) :
     unramifiedConstants p ξ ι (TauCeti.WittVector.padicConstants p k z) =
       algebraMap ℤ_[p] (ACris p ξ) z := by
   rw [unramifiedConstants_apply, TauCeti.WittVector.map_padicConstants,
-    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p))]
-  -- Both constructions use the inverse of the Witt equivalence over the prime field.
-  apply congrArg (algebraMap (_root_.WittVector p (PreTilt R p)) (ACris p ξ))
-  apply _root_.WittVector.ext
-  intro n
-  rw [TauCeti.WittVector.padicConstants_apply, _root_.WittVector.map_coeff]
-  exact (TauCeti.WittVector.coeff_padicIntHom p (PreTilt R p) z n).symm
+    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)),
+    TauCeti.WittVector.algebraMap_eq_padicConstants]
 
 variable {ξ} {η : _root_.WittVector p (PreTilt S p)}
   (hξ : RingHom.ker (_root_.WittVector.fontaineTheta R p) = span {ξ})
@@ -92,13 +86,8 @@ theorem theta_unramifiedConstants (hp : IsRegular (p : R)) (x : _root_.WittVecto
 @[simp]
 theorem map_unramifiedConstants (f : R →+* S) (x : _root_.WittVector p k) :
     map p hξ hη f (unramifiedConstants p ξ ι x) = unramifiedConstants p η (f.comp ι) x := by
-  have h : (PreTilt.map p f).comp ((PreTilt.wittVectorHomEquiv p k R).symm ι) =
-      (PreTilt.wittVectorHomEquiv p k S).symm (f.comp ι) := by
-    rw [Equiv.eq_symm_apply, PreTilt.wittVectorHomEquiv_apply,
-      _root_.WittVector.map_comp, ← RingHom.comp_assoc, _root_.WittVector.theta_natural_comp,
-      RingHom.comp_assoc, ← PreTilt.wittVectorHomEquiv_apply, Equiv.apply_symm_apply]
-  rw [unramifiedConstants_apply, map_algebraMap, unramifiedConstants_apply, ← h,
-    _root_.WittVector.map_comp, RingHom.comp_apply]
+  rw [unramifiedConstants_apply, map_algebraMap, unramifiedConstants_apply,
+    ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp, RingHom.comp_apply]
 
 end ACris
 
@@ -106,9 +95,6 @@ namespace BCrisPlus
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
   (ξ : _root_.WittVector p (PreTilt R p)) (ι : _root_.WittVector p k →+* R)
-
-local instance : IsLocalization.Away (p : _root_.WittVector p k) K(p, k) :=
-  (_root_.WittVector.irreducible p).isLocalizationAway_fractionRing
 
 /-- The unramified coefficient map into rational crystalline plus periods. -/
 def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
