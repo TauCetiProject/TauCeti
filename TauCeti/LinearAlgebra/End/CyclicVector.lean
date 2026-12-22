@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.LinearAlgebra.End.Centralizer.Basic
+import TauCeti.Algebra.Group.Submonoid.MulAction
 
 /-!
 # Endomorphisms commuting with a family that has a cyclic vector
@@ -128,9 +128,9 @@ theorem existsUnique_unit_smul_eq_of_span_pow_eq_top
     apply ex.injective
     simp [ex, hf, hg]
   refine ⟨⟨f, g, hfg, hgf⟩, ?_, ?_⟩
-  · simpa only [centralizer_unit_smul_apply] using hf
+  · simpa only [TauCeti.setLike_units_smul_def, Module.End.smul_def] using hf
   · intro u hu
-    rw [centralizer_unit_smul_apply] at hu
+    rw [TauCeti.setLike_units_smul_def, Module.End.smul_def] at hu
     apply Units.ext
     apply ex.injective
     simp [ex, hu, hf]
@@ -146,8 +146,9 @@ theorem orbit_eq_setOf_span_pow_eq_top
     have h : (fun n : ℕ ↦ (T ^ n) (u • x)) = e.toLinearMap ∘ (fun n : ℕ ↦ (T ^ n) x) := by
       funext n
       simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, e,
-        DistribMulAction.toLinearEquiv_apply, centralizer_unit_smul_apply]
-      exact ((commute_centralizer_unit u).pow_left n).apply_apply x
+        DistribMulAction.toLinearEquiv_apply, TauCeti.setLike_units_smul_def,
+        Module.End.smul_def]
+      exact ((Subalgebra.mem_centralizer_singleton_iff.mp u.val.property).pow_left n).apply_apply x
     rw [Set.mem_ofPred_eq, h, Set.range_comp, ← map_span, hx, Submodule.map_top, e.range]
   · intro hz
     exact (existsUnique_unit_smul_eq_of_span_pow_eq_top

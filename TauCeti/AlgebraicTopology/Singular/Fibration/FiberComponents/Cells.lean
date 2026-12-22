@@ -67,22 +67,6 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
 
-/-- The characteristic map of `j` on the lifted closed ball is the characteristic map of `j` on
-the Euclidean disk, read through the identification of the two disks. -/
-private lemma cellULiftPairMap_fst (n : ℕ) (j : cell C n) :
-    TopPair.Hom.fst (cellULiftPairMap C n j) =
-      TopPair.Hom.fst (((uliftSupBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv) ≫
-        characteristicCellPairMap C j) := by
-  ext x
-  apply Subtype.ext
-  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply]
-  refine Eq.trans ?_
-    (coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall C j _).symm
-  rw [diskBoundaryPairIsoSupBall_inv_fst_apply, Homeomorph.apply_symm_apply]
-  exact (cellULiftMap_apply n j x).trans
-    (congrArg (map n j) (uliftSupBallPairIsoSupBall_hom_fst_apply_down x).symm)
-
 /-! ### The fibre-class map on the summand of a cell -/
 
 section Cell
@@ -108,38 +92,6 @@ private def cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
           (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)
           ⟨Subtype.val, continuous_subtypeVal⟩).hom.app
             (serreFiberLocalSystem hp (ModuleCat.of R R) 0))
-
-variable (p) in
-/-- The projection `(Pⱼ, ∂Pⱼ) ⟶ (Dⁿ, Sⁿ⁻¹)` of the pullback of `p` along the characteristic map of
-the `n`-cell `j` to the disk. -/
-private abbrev cellDiskPullbackPairProj (n : ℕ) (j : cell C n) :
-    cellDiskPullbackPair p C n j ⟶ uliftSupBallPair.{u} n :=
-  TopPair.ofSubsetMap (_root_.TopCat.pullbackFst (cellULiftMap C n j) p)
-    ((_root_.TopCat.pullbackFst (cellULiftMap C n j) p).mapsTo_preimage_of_comp_eq
-      (Category.comp_id _) _)
-
-/-- A point `x = (y, e)` of `Pⱼ` lies over `χⱼ y`: the image in `B` of its projection to
-`p⁻¹(Xⁿ)` is the image of its projection to the disk under the characteristic map of `j`. -/
-private lemma apply_cellDiskPullbackPairMap_fst (n : ℕ) (j : cell C n)
-    (x : (cellDiskPullbackPair p C n j).fst) :
-    p (ConcreteCategory.hom (Y := _root_.TopCat.of
-      (p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)))
-      (TopPair.Hom.fst (cellDiskPullbackPairMap p C n j)) x).val =
-      cellULiftMap C n j (TopPair.Hom.fst (cellDiskPullbackPairProj p n j) x) :=
-  (congrArg p (coe_cellDiskPullbackPairMap_fst_apply n j x)).trans <| x.property.symm.trans
-    (congrArg (cellULiftMap C n j)
-      (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _ x).symm)
-
-/-- Projecting `(Pⱼ, ∂Pⱼ)` to `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` and then to the skeletal pair is projecting
-it to the disk and then applying the characteristic map of `j`. -/
-private lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst (n : ℕ) (j : cell C n) :
-    TopPair.Hom.fst (cellDiskPullbackPairMap p C n j ≫ preimageSkeletonPairProj p C n) =
-      TopPair.Hom.fst (cellDiskPullbackPairProj p n j ≫ cellULiftPairMap C n j) := by
-  ext x
-  apply Subtype.ext
-  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply]
-  exact apply_cellDiskPullbackPairMap_fst n j x
 
 /-- On the fibre over a point `b` of the disk, the identification
 `TauCeti.TopCat.cellBallFiberSystemMap` is the map induced on `H₀` by the identification of the
