@@ -317,9 +317,9 @@ private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystall
 /-- **Strong linkage passes to conjugates under the Weyl group.** Let the root pairing be reduced
 and crystallographic over an Archimedean ring, and let `r` be constant on the orbits of the Weyl
 group on the roots. Let `x + ρ` be dominant, let `w` and `w'` be in the Weyl group, and reflect
-`w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying between it and its mirror image in the wall of
-`β`, that is with `0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is the image under `w'` of the result,
-then `y` is strongly linked to `x`.
+`w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying between it and the wall of `β`, that is with
+`0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is the image under `w'` of the result, then `y` is
+strongly linked to `x`.
 
 The case of interest is that of the `w'` for which `y + ρ` is dominant. The hypothesis on `n` cannot
 be dropped: for the root system of rank one, `r = 5` and `⟨x + ρ, β^∨⟩ = 1`, reflecting `-1` at
