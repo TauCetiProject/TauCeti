@@ -9,7 +9,6 @@ public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.MeanCurvature
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.ODE.Gronwall.Integrable
-import TauCeti.Geometry.MeasureTheory.Varifold.Density
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
 import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 import TauCeti.Topology.MetricSpace.SeparatedBalls

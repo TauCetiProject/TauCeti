@@ -72,16 +72,14 @@ theorem intervalIntegral_sq_mul_sqrt_zpow {α : ℝ} (hα : 0 < α) (hαρ : α 
   have hsq (t : ℝ) : √(α ^ 2 + t ^ 2) ^ 2 = α ^ 2 + t ^ 2 := Real.sq_sqrt (hpos t).le
   have hd (t : ℝ) : HasDerivAt (fun t ↦ t / √(α ^ 2 + t ^ 2))
       (√(α ^ 2 + t ^ 2) ^ (-3 : ℤ) * α ^ 2) t := by
-    have h : HasDerivAt (fun t : ℝ ↦ t / √(α ^ 2 + t ^ 2)) _ t := (hasDerivAt_id t).div
-      ((((hasDerivAt_id t).pow 2).const_add (α ^ 2)).sqrt (hpos t).ne')
-      (Real.sqrt_ne_zero'.2 (hpos t))
-    convert h using 1
     have h0 : √(α ^ 2 + t ^ 2) ≠ 0 := Real.sqrt_ne_zero'.2 (hpos t)
-    simp only [id, Pi.pow_apply]
+    have h2 : HasDerivAt (fun t : ℝ ↦ α ^ 2 + t ^ 2) (2 * t) t := by
+      simpa using (hasDerivAt_pow 2 t).const_add (α ^ 2)
+    convert (hasDerivAt_id' t).fun_div (h2.sqrt (hpos t).ne') h0 using 1
     rw [zpow_neg]
     norm_cast
     field_simp
-    linarith [hsq t, show t * t ^ (2 - 1) = t ^ 2 by norm_num [sq] ]
+    linarith [hsq t]
   have hc : Continuous fun t : ℝ ↦ √(α ^ 2 + t ^ 2) ^ (-3 : ℤ) * α ^ 2 :=
     ((by fun_prop : Continuous fun t : ℝ ↦ √(α ^ 2 + t ^ 2)).zpow₀ _
       fun t ↦ Or.inl (Real.sqrt_ne_zero'.2 (hpos t))).mul continuous_const

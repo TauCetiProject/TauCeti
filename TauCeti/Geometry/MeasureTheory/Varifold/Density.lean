@@ -8,12 +8,11 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
+import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
 import TauCeti.MeasureTheory.Integral.Radial.Comparison
-import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 
 /-!
 # Monotonicity of the mass ratio and densities of Euclidean varifolds
@@ -38,13 +37,16 @@ varifold exists and is finite at every point of `W`, and is bounded by every mas
 `‖V‖(B_ρ(x)) / (ω_k ρᵏ)` with `B_ρ₀(x) ⊆ W` and `0 < ρ < ρ₀`
 (`Euclidean.IsStationary.upperDensity_le_densityRatio`).
 
-The proof tests the first variation with the radial cut-off fields
-`X_ρ(y) = φ(|y - x| / ρ) (y - x)` of `Euclidean.radialCutoffField`. The weighted monotonicity
-identity `Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul` differentiates
+The statement for the balls drops the nonnegative normal term from
+`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`.
+
+The file also proves the analogous statement for a smooth profile `φ`, by testing the first
+variation with the radial cut-off fields `X_ρ(y) = φ(|y - x| / ρ) (y - x)` of
+`Euclidean.radialCutoffField`. The weighted monotonicity identity
+`Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul` differentiates
 `ρ⁻ᵏ ∫ φ(|y - x| / ρ) d‖V‖` in `ρ`; for a nonincreasing profile `φ` its normal-part term is
 nonnegative, and the bound on `‖δV‖`, transferred from balls to radial profiles by the layer-cake
-formula (`TauCeti.lintegral_ofReal_comp_dist_le_mul`), controls `δV(X_ρ)`. Letting the profiles
-increase to the indicator of `(-∞, 1)` gives the statement for the balls.
+formula (`TauCeti.lintegral_ofReal_comp_dist_le_mul`), controls `δV(X_ρ)`.
 
 ## Main results
 
@@ -235,34 +237,20 @@ theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div [IsFiniteMeas
     obtain ⟨d, hd, hd0⟩ := h s hs
     rwa [hd.deriv]
 
-/-! ### Passing to the balls -/
+/-! ### Passing to the density ratio -/
 
-/-- **The monotonicity of the mass ratio, in real form.** -/
+/-- **The monotonicity of the mass ratio, in real form**: the case of
+`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le` in which the nonnegative normal term
+is dropped. -/
 private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation V) (hW : ball x ρ₀ ⊆ W)
     (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) :
     MonotoneOn (fun s ↦ exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))
-      (Ioo 0 ρ₀) := by
-  -- The profile integrals converge to the masses of the balls.
-  have hlim (s : ℝ) (hs : s ∈ Ioo 0 ρ₀) : Tendsto (fun n ↦ exp (Λ * s) *
-      (s ^ (-(k : ℤ)) * ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V)) atTop
-      (𝓝 (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))) := by
-    refine tendsto_const_nhds.mul (tendsto_const_nhds.mul ?_)
-    have hfin : weight V {y | ‖y - x‖ ≤ s} ≠ ∞ := by
-      simpa only [closedBall, dist_eq_norm] using (weight_lt_top_of_isCompact (V := V)
-        (isCompact_closedBall x s) ((closedBall_subset_ball hs.2).trans hW)).ne
-    have hball : {y | ‖y - x‖ < s} = ball x s := by simp only [ball, dist_eq_norm]
-    have h := (TauCeti.tendsto_integral_radialCutoffDeriv_div_mul (ν := weight V)
-      (r := fun y ↦ ‖y - x‖) (g := fun _ ↦ 1) (measurable_id.sub_const x).norm
-      (integrableOn_const hfin) hs.1 le_rfl).comp (tendsto_add_atTop_nat 1)
-    simpa only [Function.comp_def, mul_one, setIntegral_const, smul_eq_mul, hball,
-      measureReal_def] using h
-  intro a ha b hb hab
-  exact le_of_tendsto_of_tendsto' (hlim a ha) (hlim b hb) fun n ↦
-    monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div hV hW hδ
-      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (TauCeti.radialCutoffDeriv_succ_eventuallyEq n)
-      (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
-      ha hb hab
+      (Ioo 0 ρ₀) := fun _ ha _ hb hab ↦
+  (le_add_of_nonneg_right (integral_nonneg fun _ ↦ by positivity)).trans
+    (exp_mul_add_integral_le_of_firstVariationMass_le hV ha.1 hab
+      ((closedBall_subset_ball hb.2).trans hW) fun t ht ↦
+        hδ t ⟨ha.1.trans ht.1, ht.2.trans hb.2⟩)
 
 /-- On the balls `B_t(x) ⊆ W`, the bound `‖δV‖ ≤ Λ ‖V‖` makes the restriction of `V` to `B_ρ₀(x)`
 a varifold of locally bounded first variation. -/
