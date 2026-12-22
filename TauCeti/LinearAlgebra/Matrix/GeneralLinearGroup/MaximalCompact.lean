@@ -76,6 +76,8 @@ decomposition `K A N`.
   maximal compact subgroup.
 * `Matrix.GeneralLinearGroup.maximal_isCompact_iff`: the maximal compact subgroups are exactly the
   conjugates of the unitary subgroup.
+* `Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`: the unitary elements of a closed subgroup
+  form a compact subgroup.
 * `Matrix.GeneralLinearGroup.eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem` and
   `Matrix.GeneralLinearGroup.maximal_isCompact_unitarySubgroup_subgroupOf`: the same maximality
   inside any closed subgroup `G` containing the unitary polar factors of its elements: the unitary
@@ -254,6 +256,12 @@ theorem eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem {G K : Sub
   le_antisymm (fun g hg ↦ ⟨hKG hg, mem_unitarySubgroup_of_isCompact_of_polarUnitary_mem hK hg
     (hUK ⟨hG g (hKG hg), by simp⟩)⟩) hUK
 
+/-- The unitary elements of a closed subgroup of `GL ι 𝕜` form a compact subgroup. -/
+theorem _root_.Subgroup.isCompact_inf_unitarySubgroup_of_isClosed {G : Subgroup (GL ι 𝕜)}
+    (hGc : IsClosed (G : Set (GL ι 𝕜))) :
+    IsCompact ((G ⊓ unitarySubgroup (GL ι 𝕜) : Subgroup (GL ι 𝕜)) : Set (GL ι 𝕜)) :=
+  isCompact_unitarySubgroup.inter_left hGc
+
 /-- **The unitary elements form a maximal compact subgroup of a closed polar-stable subgroup.**
 Let `G` be a closed subgroup of `GL ι 𝕜` that contains the unitary polar factor of each of its
 elements. Then its unitary elements form a maximal compact subgroup of `G`, with the inherited
@@ -266,8 +274,8 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf {G : Subgroup (GL ι 𝕜)}
   have hcompact : IsCompact (((unitarySubgroup (GL ι 𝕜)).subgroupOf G) : Set G) := by
     have h : IsCompact
         (↑(((unitarySubgroup (GL ι 𝕜)).subgroupOf G).map G.subtype) : Set (GL ι 𝕜)) := by
-      rw [Subgroup.subgroupOf_map_subtype, inf_comm, Subgroup.coe_inf]
-      exact isCompact_unitarySubgroup.inter_left hGc
+      rw [Subgroup.subgroupOf_map_subtype, inf_comm]
+      exact Subgroup.isCompact_inf_unitarySubgroup_of_isClosed hGc
     rw [Subgroup.coe_map] at h
     exact Subtype.isCompact_iff.mpr h
   refine ⟨hcompact, fun K hK hUK ↦ ?_⟩
