@@ -12,7 +12,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification.OpenKernel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Image
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RepresentationTheory.BaseChange
 
 /-!

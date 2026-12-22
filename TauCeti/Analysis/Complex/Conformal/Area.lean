@@ -14,10 +14,10 @@ import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.EvenReflection
 import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
-import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.MeasureTheory.Function.Jacobian.Complex
 
 /-!
 # Area and change of variables for a holomorphic map
@@ -49,21 +49,19 @@ change of variables asks for.) The integrability and Bochner forms generalise
 the same way, and are stated for an integrand valued in an arbitrary real normed space, as
 Mathlib's are.
 
-The proof is Mathlib's change-of-variables formula
-`MeasureTheory.lintegral_abs_det_fderiv_eq_addHaar_image₀` for an injective differentiable map,
-applied to `f` viewed as a map of the real plane. The only complex-analytic input is the value of
-the Jacobian determinant: the `ℝ`-linear map underlying multiplication by `c : ℂ` has determinant
-`Complex.normSq c = ‖c‖ ^ 2`, which is `ContinuousLinearMap.det_restrictScalars_smulRight_one`.
+These are the one-dimensional cases of the change of variables on a finite-dimensional complex
+vector space, `MeasureTheory.lintegral_normSq_det_fderiv_eq_addHaar_image` and its companions in
+`TauCeti.MeasureTheory.Function.Jacobian.Complex`. There the area distortion is the squared modulus
+of the complex determinant of the derivative; on `ℂ` the derivative is multiplication by
+`deriv f z`, whose determinant is `deriv f z` (`ContinuousLinearMap.det_toSpanSingleton`).
 Injectivity is what makes the formula an equality rather than the inequality
 `TauCeti.volume_image_le_lintegral_enorm_deriv_sq`, which holds for any holomorphic map because a
 non-injective map covers parts of its image more than once.
 
 The results below are stated for maps of `ℂ`, with hypotheses that `f` is complex differentiable
-at every point of a set `s` (`∀ z ∈ s, DifferentiableAt ℂ f z`) and `Set.InjOn f s`. Mathlib's
-change of variables asks only for a real derivative of `f` within `s` at each point of `s`; the
-pointwise complex differentiability is the input from which the private
-`hasFDerivWithinAt_smulRight_deriv` produces that `HasFDerivWithinAt … s` hypothesis, with the
-derivative in the form whose determinant is computed above. It is implied by the usual
+at every point of a set `s` (`∀ z ∈ s, DifferentiableAt ℂ f z`) and `Set.InjOn f s`. The general
+change of variables asks only for a complex derivative of `f` within `s` at each point of `s`, which
+the pointwise complex differentiability supplies. That hypothesis is implied by the usual
 complex-analytic setting: if `f` is holomorphic on an open set `U` and `s ⊆ U`, then
 `fun z hz => hf.differentiableAt (hUo.mem_nhds (hsU hz))` supplies it. Statements are made for an
 arbitrary `s` rather than a domain of holomorphy, because the length–area argument integrates over
@@ -127,27 +125,6 @@ open scoped ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {s : Set ℂ} {f : ℂ → ℂ}
 
-/-- At each point of a set `s` at which `f` is complex differentiable, the `ℝ`-linear derivative of
-`f` relative to `s` is multiplication by `deriv f z`. This is the family of derivatives the
-change-of-variables formula is applied to. -/
-private theorem hasFDerivWithinAt_smulRight_deriv (hf : ∀ z ∈ s, DifferentiableAt ℂ f z) :
-    ∀ z ∈ s, HasFDerivWithinAt f
-      ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (deriv f z)).restrictScalars ℝ) s z :=
-  fun z hz => ((hf z hz).hasDerivAt.hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt
-
-/-- The pointwise area distortion, in the form the change-of-variables formula produces it for
-Bochner integrals. -/
-private theorem abs_det_restrictScalars_smulRight_one (c : ℂ) :
-    |((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) c).restrictScalars ℝ).det| = ‖c‖ ^ 2 := by
-  rw [ContinuousLinearMap.det_restrictScalars_smulRight_one, abs_of_nonneg (by positivity)]
-
-/-- The pointwise area distortion, in the form the change-of-variables formula produces it for
-Lebesgue integrals. -/
-private theorem ofReal_abs_det_eq (c : ℂ) :
-    ENNReal.ofReal
-        |((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) c).restrictScalars ℝ).det| = ‖c‖ₑ ^ 2 := by
-  rw [abs_det_restrictScalars_smulRight_one, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
-
 /-- **The area formula.** If `f` is complex differentiable at every point of a null measurable set
 `s` and injective on `s`, then the area of `f '' s` is the integral over `s` of the area distortion
 `‖deriv f z‖ ^ 2`.
@@ -157,19 +134,21 @@ inequality `TauCeti.volume_image_le_lintegral_enorm_deriv_sq` survives. -/
 theorem volume_image_eq_lintegral_enorm_deriv_sq (hf : ∀ z ∈ s, DifferentiableAt ℂ f z)
     (hs : NullMeasurableSet s volume) (hinj : InjOn f s) :
     volume (f '' s) = ∫⁻ z in s, ‖deriv f z‖ₑ ^ 2 := by
-  rw [← lintegral_abs_det_fderiv_eq_addHaar_image₀ volume hs
-    (hasFDerivWithinAt_smulRight_deriv hf) hinj]
-  exact lintegral_congr fun z => ofReal_abs_det_eq (deriv f z)
+  simpa only [ContinuousLinearMap.det_toSpanSingleton, normSq_eq_norm_sq, ← ofReal_norm,
+    ENNReal.ofReal_pow (norm_nonneg _)] using
+    (lintegral_normSq_det_fderiv_eq_addHaar_image volume hs
+      (fun z hz ↦ (hf z hz).hasDerivAt.hasDerivWithinAt.hasFDerivWithinAt) hinj).symm
 
 /-- **The area inequality for a holomorphic map.** Dropping injectivity from the area formula
 leaves an inequality, since a map that covers a part of its image several times spends more of the
 integral `∫⁻ z in s, ‖deriv f z‖ₑ ^ 2` than the area of the image accounts for. -/
 theorem volume_image_le_lintegral_enorm_deriv_sq (hf : ∀ z ∈ s, DifferentiableAt ℂ f z)
     (hs : MeasurableSet s) :
-    volume (f '' s) ≤ ∫⁻ z in s, ‖deriv f z‖ₑ ^ 2 :=
-  (addHaar_image_le_lintegral_abs_det_fderiv volume hs
-    (hasFDerivWithinAt_smulRight_deriv hf)).trans_eq
-    (lintegral_congr fun z => ofReal_abs_det_eq (deriv f z))
+    volume (f '' s) ≤ ∫⁻ z in s, ‖deriv f z‖ₑ ^ 2 := by
+  simpa only [ContinuousLinearMap.det_toSpanSingleton, normSq_eq_norm_sq, ← ofReal_norm,
+    ENNReal.ofReal_pow (norm_nonneg _)] using
+    addHaar_image_le_lintegral_normSq_det_fderiv volume hs
+      fun z hz ↦ (hf z hz).hasDerivAt.hasDerivWithinAt.hasFDerivWithinAt
 
 /-- **A holomorphic injection whose image has finite area has a finite Dirichlet integral.** This is
 the finiteness that the length–area method spends: the whole of `∫⁻ z in s, ‖deriv f z‖ₑ ^ 2` is
@@ -266,9 +245,10 @@ asks for. -/
 theorem lintegral_image_eq_lintegral_enorm_deriv_sq_mul (hf : ∀ z ∈ s, DifferentiableAt ℂ f z)
     (hs : MeasurableSet s) (hinj : InjOn f s) (g : ℂ → ℝ≥0∞) :
     ∫⁻ w in f '' s, g w = ∫⁻ z in s, ‖deriv f z‖ₑ ^ 2 * g (f z) := by
-  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs
-    (hasFDerivWithinAt_smulRight_deriv hf) hinj g]
-  exact lintegral_congr fun z => by rw [ofReal_abs_det_eq]
+  simpa only [ContinuousLinearMap.det_toSpanSingleton, normSq_eq_norm_sq, ← ofReal_norm,
+    ENNReal.ofReal_pow (norm_nonneg _)] using
+    lintegral_image_eq_lintegral_normSq_det_fderiv_mul volume hs
+      (fun z hz ↦ (hf z hz).hasDerivAt.hasDerivWithinAt.hasFDerivWithinAt) hinj g
 
 /-- **Integrability under the change of variables formula.** A function is integrable on the image
 of a holomorphic injection exactly when its pullback, weighted by the area distortion, is
@@ -280,9 +260,9 @@ theorem integrableOn_image_iff_integrableOn_norm_deriv_sq_smul
     (hf : ∀ z ∈ s, DifferentiableAt ℂ f z) (hs : MeasurableSet s) (hinj : InjOn f s)
     (g : ℂ → E) :
     IntegrableOn g (f '' s) ↔ IntegrableOn (fun z => ‖deriv f z‖ ^ 2 • g (f z)) s := by
-  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hs
-    (hasFDerivWithinAt_smulRight_deriv hf) hinj g]
-  exact integrableOn_congr_fun (fun z _ => by rw [abs_det_restrictScalars_smulRight_one]) hs
+  simpa only [ContinuousLinearMap.det_toSpanSingleton, normSq_eq_norm_sq] using
+    integrableOn_image_iff_integrableOn_normSq_det_fderiv_smul volume hs
+      (fun z hz ↦ (hf z hz).hasDerivAt.hasDerivWithinAt.hasFDerivWithinAt) hinj g
 
 /-- **The change of variables formula, Bochner form.**
 
@@ -292,9 +272,9 @@ integrals are `0`. -/
 theorem integral_image_eq_integral_norm_deriv_sq_smul (hf : ∀ z ∈ s, DifferentiableAt ℂ f z)
     (hs : MeasurableSet s) (hinj : InjOn f s) (g : ℂ → E) :
     ∫ w in f '' s, g w = ∫ z in s, ‖deriv f z‖ ^ 2 • g (f z) := by
-  rw [integral_image_eq_integral_abs_det_fderiv_smul volume hs
-    (hasFDerivWithinAt_smulRight_deriv hf) hinj g]
-  exact setIntegral_congr_fun hs fun z _ => by rw [abs_det_restrictScalars_smulRight_one]
+  simpa only [ContinuousLinearMap.det_toSpanSingleton, normSq_eq_norm_sq] using
+    integral_image_eq_integral_normSq_det_fderiv_smul volume hs
+      (fun z hz ↦ (hf z hz).hasDerivAt.hasDerivWithinAt.hasFDerivWithinAt) hinj g
 
 
 /-! ### Inversion -/
