@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Topology.FiberBundle.Pullback.Section
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
