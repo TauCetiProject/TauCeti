@@ -28,6 +28,15 @@ cohomology (`TauCeti.ContCohomology.H1`):
   `H1.evalCoinvariants (if b then φ else (φ^c)⁻¹) x = 0` for an arithmetic Frobenius `φ` at `Q`
   detects vanishing on `D_{Q'}`.
 
+It also gives the conjugate place form of tame detection for cocycles:
+
+* `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_conjPlace_of_isTameGeneratorAt`: for `G_E`
+  acting on `V` through a homomorphism `ρ`, with the inertia above `conj P` acting trivially and
+  `V` killed by an integer prime to `P`, a locally constant cocycle vanishing at `(γ^c)⁻¹` for a
+  tame generator `γ` above `P` vanishes on the inertia above `conj P`. This is the case of complex
+  conjugation of
+  `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt`.
+
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter IV, §2 (tame inertia).
@@ -42,6 +51,11 @@ Adapted from [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit
 (`New.Selmer.exists_conj_side_detects`) and
 `src/Lib/ClassField/Global/CMSplittingCharacters.lean` (`New.idOrConjInv`). The statement is
 adapted to `TauCeti.ContCohomology.H1` with a new proof.
+`TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_conjPlace_of_isTameGeneratorAt` is the step at
+the conjugate places of `New.Selmer.IsTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero`, in the
+folder `grh` of leanprover-community/riemann-hypothesis at bc0e48a9c6, file
+`src/New/Congruences/FirstOrder/EvenClasses.lean` (Apache 2.0, descended from grh-lean), stated
+here for cocycles with values in a module on which `G_E` acts through a homomorphism.
 -/
 
 public section
@@ -147,5 +161,37 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
       (H1.evalCoinvariants_inv_eq_zero_iff φc x).symm
 
 end CMConjugation
+
+section CMTameAbove
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Λ V : Type*} [Monoid Λ]
+  [AddCommGroup V] [DistribMulAction Λ V] {ρ : (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) →* Λ}
+  {z : (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) → V}
+  {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
+  (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+    algebraMap E (AlgebraicClosure E) (complexConj E x))
+
+/-- **Killing a conjugate tame generator removes the ramification at the conjugate place.** Let
+`E` be a CM field, `c` a ring automorphism of `E^alg` restricting to complex conjugation, `A` a
+place of `E^alg` above a finite place `v` and `γ` a tame generator of inertia at `A`. Let `G_E`
+act on `V` through `ρ`, with every element of the inertia above `conj v` acting trivially, and let
+`V` be killed by an integer `N` prime to `v`. A locally constant cocycle `z` with
+`z ((γ^c)⁻¹) = 0`, where `γ^c = c γ c⁻¹`, vanishes on the inertia groups of all places of `E^alg`
+above `conj v`. -/
+theorem apply_eq_zero_of_mem_inertiaAbove_conjPlace_of_isTameGeneratorAt
+    {v : HeightOneSpectrum (𝓞 E)} {N : ℕ} (hN : (N : 𝓞 E) ∉ v.asIdeal) (hV : ∀ x : V, N • x = 0)
+    (hρ : ∀ g ∈ inertiaAbove E (AlgebraicClosure E) {v.conjPlace}, ∀ x : V, ρ g • x = x)
+    (hlc : IsLocallyConstant z) (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
+    {A : ValuationSubring (AlgebraicClosure E)} (hA : A.IsCenteredAt v.asIdeal)
+    {γ : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E} (hγ : A.IsTameGeneratorAt v γ)
+    (hzγ : z ((complexConj E).toRingEquiv.algAutCongr c hc γ)⁻¹ = 0)
+    {g : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
+    (hg : g ∈ inertiaAbove E (AlgebraicClosure E) {v.conjPlace}) : z g = 0 := by
+  -- `conj v` is the image of `v` under the automorphism `complexConj E`
+  rw [← HeightOneSpectrum.coe_equivOfRingEquiv_complexConj] at hρ hg
+  exact apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt
+    (τ := (complexConj E).toRingEquiv) hc hN hV hρ hlc hz hA hγ hzγ hg
+
+end CMTameAbove
 
 end TauCeti.GaloisRep
