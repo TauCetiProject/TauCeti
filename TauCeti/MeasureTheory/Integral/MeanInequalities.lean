@@ -96,6 +96,11 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
+* `MeasureTheory.sq_lintegral_le_of_ae_support_subset`: if `f` vanishes almost everywhere
+  outside `N` and `f x ^ 2 ≤ u x * v x` for almost every `x ∈ N`, then
+  `(∫⁻ x, f x ∂μ) ^ 2 ≤ (∫⁻ x in N, u x ∂μ) * ∫⁻ x, v x ∂μ`;
+  `MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset` is the unweighted case
+  `(∫⁻ x, f x ∂μ) ^ 2 ≤ μ N * ∫⁻ x, f x ^ 2 ∂μ`, for any `f`.
 * `MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`: for a finite measure
   `μ` and a real function `f` in `L²(μ)`, equality `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` in the
   Cauchy–Schwarz inequality against the constant function `1` holds exactly when `f` is a.e. equal
@@ -623,52 +628,61 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
 
-/-- Support-restricted weighted Cauchy–Schwarz inequality for Lebesgue integrals: if `μ` is
-supported almost everywhere on `S`, `f` vanishes on `S \ N`, `f x ^ 2 ≤ u x * v x` on `S`, and
-`∫⁻ x in N, u x ∂μ ≤ K`, then `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ`.
+/-- Support-restricted weighted Cauchy–Schwarz inequality for Lebesgue integrals: if `f` vanishes
+almost everywhere outside `N`, `u` and `v` are a.e. measurable with respect to `μ.restrict N`,
+`f x ^ 2 ≤ u x * v x` for almost every `x ∈ N`, and `∫⁻ x in N, u x ∂μ ≤ K`, then
+`(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ`.
 
 Adapted from `New.Floors.PlaceData.IsPairingKernel.pivotL1Norm_sq_le` in
 `grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
 revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem sq_lintegral_le_of_ae_support_subset {Z : Type*} [MeasurableSpace Z] {μ : Measure Z}
-    {S N : Set Z} {f u v : Z → ℝ≥0∞} {K : ℝ≥0∞}
-    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hsupp : ∀ x ∈ S, f x ≠ 0 → x ∈ N)
+    {N : Set Z} {f u v : Z → ℝ≥0∞} {K : ℝ≥0∞} (hsupp : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ N)
     (hu : AEMeasurable u (μ.restrict N)) (hv : AEMeasurable v (μ.restrict N))
-    (h_mass : ∫⁻ x in N, u x ∂μ ≤ K) (h_bound : ∀ x ∈ S, f x ^ 2 ≤ u x * v x) :
+    (h_mass : ∫⁻ x in N, u x ∂μ ≤ K) (h_bound : ∀ᵐ x ∂μ.restrict N, f x ^ 2 ≤ u x * v x) :
     (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ := by
-  let g : Z → ℝ≥0∞ := S.indicator f
-  have hfg : ∫⁻ x, f x ∂μ = ∫⁻ x in N, g x ∂μ := by
-    have hg_supp : g.support ⊆ N := fun x hx ↦ by
-      obtain ⟨hxS, hfx⟩ := Set.indicator_apply_ne_zero.mp hx
-      exact hsupp x hxS hfx
-    rw [setLIntegral_eq_of_support_subset hg_supp]
-    exact lintegral_congr_ae (hμ.mono fun x hx ↦ (Set.indicator_of_mem hx f).symm)
-  have hsq : ∀ᵐ x ∂μ.restrict N, g x ^ 2 ≤ u x * v x :=
-    Filter.Eventually.of_forall fun x ↦ by
-      by_cases hx : x ∈ S
-      · simpa [g, hx] using h_bound x hx
-      · simp [g, hx]
+  have hfg : ∫⁻ x, f x ∂μ = ∫⁻ x in N, N.indicator f x ∂μ := by
+    rw [setLIntegral_eq_of_support_subset (Set.support_indicator_subset)]
+    refine lintegral_congr_ae (hsupp.mono fun x hx ↦ ?_)
+    by_cases hfx : f x = 0
+    · rw [hfx, Set.indicator_apply_eq_zero.2 fun _ ↦ hfx]
+    · exact (Set.indicator_of_mem (hx hfx) f).symm
+  have hsq : ∀ᵐ x ∂μ.restrict N, N.indicator f x ^ 2 ≤ u x * v x := by
+    filter_upwards [h_bound] with x hx
+    by_cases hxN : x ∈ N
+    · rwa [Set.indicator_of_mem hxN]
+    · simp [hxN]
   calc (∫⁻ x, f x ∂μ) ^ 2
-    _ = (∫⁻ x in N, g x ∂μ) ^ 2 := by rw [hfg]
+    _ = (∫⁻ x in N, N.indicator f x ∂μ) ^ 2 := by rw [hfg]
     _ ≤ (∫⁻ x in N, u x ∂μ) * ∫⁻ x in N, v x ∂μ :=
       sq_lintegral_le hu hv hsq
     _ ≤ K * ∫⁻ x, v x ∂μ :=
       mul_le_mul' h_mass (setLIntegral_le_lintegral N v)
 
-/-- Unweighted (`u = 1`) corollary of `MeasureTheory.sq_lintegral_le_of_ae_support_subset`: if `μ`
-is supported almost everywhere on `S`, `f` vanishes on `S \ N`, and `μ N ≤ K`, then
-`(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ`.
+/-- Unweighted case of `MeasureTheory.sq_lintegral_le_of_ae_support_subset`: if `f` vanishes
+almost everywhere outside `N` and `μ N ≤ K`, then `(∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ`.
+No measurability of `f` is needed: the proof passes to a measurable minorant with the same
+integral.
 
 Adapted from `New.Floors.PlaceData.IsPairingKernel.pivotL1Norm_sq_le_of_floorMassLe_one` in
 `grh/src/New/Spanning/Frames/OneFrame.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
 revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem sq_lintegral_le_of_ae_support_subset_one {Z : Type*} [MeasurableSpace Z] {μ : Measure Z}
-    {S N : Set Z} {f : Z → ℝ≥0∞} {K : ℝ≥0∞}
-    (hμ : ∀ᵐ x ∂μ, x ∈ S) (hsupp : ∀ x ∈ S, f x ≠ 0 → x ∈ N)
-    (hf : AEMeasurable f (μ.restrict N)) (h_mass : μ N ≤ K) :
-    (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ :=
-  sq_lintegral_le_of_ae_support_subset hμ hsupp aemeasurable_const (hf.pow_const 2)
-    (by simpa [setLIntegral_one] using h_mass) fun _ _ ↦ (one_mul _).ge
+theorem sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset {Z : Type*} [MeasurableSpace Z]
+    {μ : Measure Z} {N : Set Z} {f : Z → ℝ≥0∞} {K : ℝ≥0∞}
+    (hsupp : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ N) (h_mass : μ N ≤ K) :
+    (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, f x ^ 2 ∂μ := by
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := μ) f
+  have hgsupp : ∀ᵐ x ∂μ, g x ≠ 0 → x ∈ N :=
+    hsupp.mono fun x hx hgx ↦ hx (ne_bot_of_le_ne_bot hgx (hgf x))
+  rw [hfg]
+  calc (∫⁻ x, g x ∂μ) ^ 2
+    _ ≤ K * ∫⁻ x, g x ^ 2 ∂μ :=
+      sq_lintegral_le_of_ae_support_subset hgsupp aemeasurable_const
+        (hg.pow_const 2).aemeasurable (by simpa [setLIntegral_one] using h_mass)
+        (Filter.Eventually.of_forall fun _ ↦ (one_mul _).ge)
+    _ ≤ K * ∫⁻ x, f x ^ 2 ∂μ := by
+      gcongr with x
+      exact hgf x
 
 /-- **The equality case of the Cauchy–Schwarz inequality against a constant.** For a finite
 measure `μ` and a real function `f` in `L²(μ)`, `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` if and only if `f` is
