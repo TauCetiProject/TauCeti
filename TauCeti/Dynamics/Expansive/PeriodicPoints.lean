@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Expansive
-public import TauCeti.Dynamics.PeriodicPts.Perm
+public import TauCeti.Dynamics.PeriodicPts.MulAction
 
 /-!
 # Periodic points of expansive maps
@@ -68,8 +68,11 @@ theorem IsExpansive.finite_ptsOfPeriod {T : Equiv.Perm X} (h : IsExpansive T δ)
     (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
   refine finite_ptsOfPeriod_of_forall_lt hδ fun x hx y hy hxy ↦ h.eq_of_forall_dist_le fun m ↦ ?_
   have hm : 0 ≤ m % n := Int.emod_nonneg m (by lia)
-  rw [← (mem_ptsOfPeriod.1 hx).zpow_emod_apply, ← (mem_ptsOfPeriod.1 hy).zpow_emod_apply,
-    ← Int.toNat_of_nonneg hm, zpow_natCast, Equiv.Perm.coe_pow]
+  have hper {z : X} (hz : z ∈ ptsOfPeriod T n) : (T ^ (m % n)) z = (T ^ m) z := by
+    have hz' : IsPeriodicPt (T • ·) n z := by
+      simpa only [Equiv.Perm.smul_def] using mem_ptsOfPeriod.1 hz
+    simpa only [Equiv.Perm.smul_def] using hz'.zpow_emod_smul m
+  rw [← hper hx, ← hper hy, ← Int.toNat_of_nonneg hm, zpow_natCast, Equiv.Perm.coe_pow]
   exact hxy _ (by have := Int.emod_lt_of_pos m (by lia : (0 : ℤ) < n); lia)
 
 end TauCeti
