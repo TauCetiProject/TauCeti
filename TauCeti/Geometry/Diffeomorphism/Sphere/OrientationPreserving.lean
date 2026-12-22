@@ -108,6 +108,7 @@ variable {hm o} in
 /-- **An orthogonal transformation preserves the orientation of a sphere exactly when it has
 determinant `1`.** For `n ≥ 1` and every orientation `o` of `Sⁿ`, the restriction to `Sⁿ` of an
 orthogonal transformation `A` of `ℝⁿ⁺¹` lies in `Diff⁺(Sⁿ)` exactly when `det A = 1`. -/
+@[simp high]
 theorem orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff
     {A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ} :
     orthogonalToDiffSphere n m A ∈ Diffeomorph.orientationPreservingSubgroup hm o ↔
@@ -128,13 +129,9 @@ theorem forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace :
   have hH := Diffeomorph.isClopen_orientationPreservingSubgroup hm o
   -- `Diff⁺(Sⁿ)` is clopen, so it is path-connected exactly when it lies in the path component of
   -- the identity.
-  have key : PathConnectedSpace H ↔ ∀ f ∈ H, Joined 1 f := by
-    refine isPathConnected_iff_pathConnectedSpace.symm.trans
-      ⟨fun h f hf ↦ h.mem_pathComponent H.one_mem hf, fun h ↦ ?_⟩
-    have hEq : (H : Set (Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m)) =
-        pathComponent 1 :=
-      Set.Subset.antisymm (fun f hf ↦ h f hf) (hH.pathComponent_subset 1 H.one_mem)
-    exact hEq ▸ isPathConnected_pathComponent
+  have key : PathConnectedSpace H ↔ ∀ f ∈ H, Joined 1 f :=
+    isPathConnected_iff_pathConnectedSpace.symm.trans
+      (hH.isPathConnected_iff_subset_pathComponent H.one_mem)
   rw [key]
   refine ⟨fun h f hf ↦ ?_, fun h f ↦ ?_⟩
   · -- `f` is joined to some `A`; the degree is continuous, so `A` preserves the orientation and
