@@ -455,12 +455,9 @@ theorem exists_eqOn_glaubermanStep (hUT : U ≤ T)
   -- Its cyclic correspondent, extended by zero, is the required `ν`.
   let η := cyclicCorrespondent (T ⧸ N) fun y : FixedPoints.subgroup N Γ ↦ μ y
   have hη := cyclicCorrespondent_mem_irreducibleCharacters hcop' hχ
-  let ν : Γ → k := Function.extend
-    (fun t : FixedPoints.subgroup (T ⧸ N) (FixedPoints.subgroup N Γ) ↦
-      ((t : FixedPoints.subgroup N Γ) : Γ)) η 0
-  have hνη : (fun t : FixedPoints.subgroup (T ⧸ N) (FixedPoints.subgroup N Γ) ↦
-      ν ((t : FixedPoints.subgroup N Γ) : Γ)) = η :=
-    funext fun t ↦ (Subtype.val_injective.comp Subtype.val_injective).extend_apply _ _ t
+  obtain ⟨ν, hνη⟩ :=
+    (Subtype.val_injective.comp Subtype.val_injective).surjective_comp_right' (0 : Γ → k) η
+  simp only [Function.comp_def] at hνη
   have hν : (fun x : FixedPoints.subgroup T Γ ↦ ν x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ) := by
     refine
