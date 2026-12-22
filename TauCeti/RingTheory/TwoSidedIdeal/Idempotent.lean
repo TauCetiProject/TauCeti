@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Generating a two-sided ideal by an idempotent
@@ -75,5 +76,26 @@ theorem exists_isIdempotentElem_span_eq_of_mul_eq_bot (J : TwoSidedIdeal A)
     _ ≤ K.asIdeal := by
       rw [Ideal.mul_sup, Ideal.sup_mul, hJIJ, sup_bot_eq]
       exact Ideal.mul_le_left.trans Ideal.mul_le_right
+
+/-- An idempotent lower ideal and an idempotent layer give an idempotent
+upper ideal. Projectivity and the radical condition play no role here. -/
+theorem asIdeal_mul_self_of_map_mk {I J : TwoSidedIdeal A} (h : I ≤ J)
+    (hi : I.asIdeal * I.asIdeal = I.asIdeal)
+    (hj : (J.map (Quotient.mk I)).asIdeal * (J.map (Quotient.mk I)).asIdeal =
+      (J.map (Quotient.mk I)).asIdeal) :
+    J.asIdeal * J.asIdeal = J.asIdeal := by
+  let f := Ideal.Quotient.mk I.asIdeal
+  have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
+  have hm : (J.map (Quotient.mk I)).asIdeal = J.asIdeal.map f := by
+    have he : (f : A → A ⧸ I) = Quotient.mk I :=
+      funext (Quotient.idealQuotientMk_asIdeal_eq_mk I)
+    refine Eq.trans ?_ (asIdeal_map_of_surjective hf J)
+    exact congrArg (fun g : A → A ⧸ I ↦ (span (g '' J)).asIdeal) he.symm
+  have hle := asIdeal_le_asIdeal.mpr h
+  have hsq : I.asIdeal ≤ J.asIdeal * J.asIdeal := hi.ge.trans (Ideal.mul_mono hle hle)
+  rw [hm] at hj
+  have hmap := (Ideal.map_mul_of_surjective hf J.asIdeal J.asIdeal).trans hj
+  have he := congrArg (Ideal.comap f) hmap
+  rwa [Ideal.comap_map_mk hsq, Ideal.comap_map_mk hle] at he
 
 end TwoSidedIdeal

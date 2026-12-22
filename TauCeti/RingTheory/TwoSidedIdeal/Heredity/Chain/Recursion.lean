@@ -27,6 +27,8 @@ public section
 
 namespace TwoSidedIdeal
 
+open TauCeti
+
 universe u
 
 variable {A : Type u} [Ring A] {I J : TwoSidedIdeal A}
@@ -76,7 +78,7 @@ theorem exists_isHeredityChain_length_succ_iff (A : Type u) [Ring A] (n : ℕ) :
 
 /-- A nonzero ring admits a full chain if and only if a nonzero left heredity
 ideal can be removed leaving a quotient with a full chain. -/
-theorem hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A] :
+theorem _root_.TauCeti.hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A] :
     HasHeredityChain A ↔
       ∃ I : TwoSidedIdeal A, I ≠ ⊥ ∧ I.IsLeftHeredity ∧ HasHeredityChain (A ⧸ I) := by
   rw [hasHeredityChain_iff]
@@ -92,7 +94,7 @@ theorem hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A] :
 /-- To prove a property for rings with a full heredity chain, start with
 the zero ring and lift the property across one heredity layer at a time. -/
 @[elab_as_elim]
-theorem HasHeredityChain.induction_on (h : HasHeredityChain A)
+theorem _root_.TauCeti.HasHeredityChain.induction_on (h : HasHeredityChain A)
     {motive : ∀ (B : Type u), [Ring B] → Prop}
     (zero : ∀ (B : Type u) [Ring B] [Subsingleton B], motive B)
     (step : ∀ (B : Type u) [Ring B] (K : TwoSidedIdeal B), K ≠ ⊥ → K.IsLeftHeredity →

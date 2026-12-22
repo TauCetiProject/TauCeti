@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Basic
-import TauCeti.RingTheory.Ideal.ProductMap
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Transport of heredity ideals
@@ -40,16 +40,16 @@ theorem IsLeftHeredity.map_equiv {J : TwoSidedIdeal A} (h : J.IsLeftHeredity)
         (Submodule.equivMapOfInjective (e : A →+* B).toSemilinearMap e.injective J.asIdeal)
     exact Module.Projective.of_equiv' (asIdealLinearEquiv (J.map e)).symm
   radical := by
-    have hk : RingHom.ker (e : A →+* B) ≤ Ring.jacobson A := by
-      rw [(RingHom.injective_iff_ker_eq_bot _).mp e.injective]
-      exact bot_le
-    rw [asIdeal_map_of_surjective e.surjective, ← Ring.map_jacobson_of_ker_le hk,
-      ← Ideal.map_eq_submodule_map, ← Ideal.map_mul_of_surjective (f := (e : A →+* B)) e.surjective,
+    have hj : (Ring.jacobson A).map (e : A →+* B) = Ring.jacobson B := by
+      rw [Ideal.map_eq_submodule_map]
+      exact Module.map_jacobson_of_bijective (f := (e : A →+* B).toSemilinearMap) e.bijective
+    rw [asIdeal_map_of_surjective e.surjective, ← hj,
+      ← Ideal.map_mul_of_surjective (f := (e : A →+* B)) e.surjective,
       ← Ideal.map_mul_of_surjective (f := (e : A →+* B)) e.surjective, h.radical, Ideal.map_bot]
 
 /-- Left heredity is invariant under ring isomorphisms. -/
 @[simp]
-theorem isLeftHeredity_map_equiv_iff (e : A ≃+* B) (J : TwoSidedIdeal A) :
+theorem _root_.RingEquiv.isLeftHeredity_map_equiv_iff (e : A ≃+* B) (J : TwoSidedIdeal A) :
     (J.map e).IsLeftHeredity ↔ J.IsLeftHeredity := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_equiv e⟩
   have he : (J.map e).map e.symm = J := by

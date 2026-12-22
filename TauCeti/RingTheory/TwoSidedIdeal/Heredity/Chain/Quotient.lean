@@ -22,20 +22,23 @@ public section
 
 namespace TwoSidedIdeal
 
+open TauCeti
+
 variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
 
 /-- The first layer can be tested in the original ring. -/
 theorem isHeredityStep_bot_iff :
     IsHeredityStep ⊥ J ↔ J ≠ ⊥ ∧ J.IsLeftHeredity := by
   rw [isHeredityStep_iff, bot_lt_iff_ne_bot,
-    ← isLeftHeredity_map_equiv_iff (Quotient.quotientBotEquiv A), Quotient.map_quotientBotEquiv]
+    ← RingEquiv.isLeftHeredity_map_equiv_iff (Quotient.quotientBotEquiv A),
+    Quotient.map_quotientBotEquiv]
 
-/-- Passing to a quotient by an ideal contained in the lower endpoint
+/-- Passing to a quotient by an ideal contained in both candidate endpoints
 preserves and reflects the heredity step. -/
 theorem isHeredityStep_map_mk_iff (hi : I ≤ J) (hk : I ≤ K) :
     IsHeredityStep (J.map (Quotient.mk I)) (K.map (Quotient.mk I)) ↔ IsHeredityStep J K := by
   rw [isHeredityStep_iff, isHeredityStep_iff,
-    ← isLeftHeredity_map_equiv_iff (Quotient.quotientQuotientEquiv hi),
+    ← RingEquiv.isLeftHeredity_map_equiv_iff (Quotient.quotientQuotientEquiv hi),
     Quotient.map_quotientQuotientEquiv]
   apply and_congr_left'
   simpa only [Quotient.comapMkRelIso_symm_apply, Subtype.mk_lt_mk] using
@@ -62,17 +65,15 @@ termwise inverse image does. -/
 theorem isHeredityChain_comap_mk_iff {l : List (TwoSidedIdeal (A ⧸ I))} :
     IsHeredityChain (U.comap (Quotient.mk I)) (V.comap (Quotient.mk I))
       (l.map (comap (Quotient.mk I))) ↔ IsHeredityChain U V l := by
-  induction l generalizing U with
-  | nil =>
-    rw [List.map_nil, isHeredityChain_nil_iff, isHeredityChain_nil_iff]
-    rw [← Quotient.comapMkRelIso_apply, ← Quotient.comapMkRelIso_apply,
-      Subtype.val_inj, (Quotient.comapMkRelIso I).injective.eq_iff]
-  | cons W l ih =>
-    rw [List.map_cons, isHeredityChain_cons_iff, isHeredityChain_cons_iff,
-      isHeredityStep_comap_mk_iff, ih]
+  refine isHeredityChain_map_iff _ ?_ (fun _ _ _ ↦ isHeredityStep_comap_mk_iff)
+  intro X Y h
+  apply (Quotient.comapMkRelIso I).injective
+  apply Subtype.ext
+  rwa [Quotient.comapMkRelIso_apply, Quotient.comapMkRelIso_apply]
 
 /-- Pulling a full chain back along the quotient map gives a chain from
 the kernel to the top ideal and conversely. -/
+@[simp]
 theorem isHeredityChain_comap_mk_bot_top_iff {l : List (TwoSidedIdeal (A ⧸ I))} :
     IsHeredityChain I ⊤ (l.map (comap (Quotient.mk I))) ↔ IsHeredityChain ⊥ ⊤ l := by
   have h := isHeredityChain_comap_mk_iff (I := I) (U := ⊥) (V := ⊤) (l := l)
@@ -121,7 +122,7 @@ theorem exists_isHeredityChain_quotient_iff (I : TwoSidedIdeal A) (n : ℕ) :
 
 /-- Existence of a full chain in a quotient is the existence of a chain
 from the kernel to the whole ring. -/
-theorem hasHeredityChain_quotient_iff :
+theorem _root_.TauCeti.hasHeredityChain_quotient_iff :
     HasHeredityChain (A ⧸ I) ↔ ∃ l, IsHeredityChain I ⊤ l := by
   rw [hasHeredityChain_iff]
   exact ⟨fun ⟨_, h⟩ ↦ ⟨_, isHeredityChain_comap_mk_bot_top_iff.mpr h⟩,

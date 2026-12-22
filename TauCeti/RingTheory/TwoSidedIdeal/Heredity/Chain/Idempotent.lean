@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Recursion
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Corner
-import TauCeti.RingTheory.Ideal.ProductMap
+import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 
 /-!
 # Idempotents and heredity chains
@@ -27,44 +27,19 @@ public section
 
 namespace TwoSidedIdeal
 
+open TauCeti
+
 variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
   {l : List (TwoSidedIdeal A)}
-
-/-- An idempotent lower ideal and an idempotent layer give an idempotent
-upper ideal. Projectivity and the radical condition play no role here. -/
-theorem asIdeal_mul_self_of_map_mk (h : I ≤ J)
-    (hi : I.asIdeal * I.asIdeal = I.asIdeal)
-    (hj : (J.map (Quotient.mk I)).asIdeal * (J.map (Quotient.mk I)).asIdeal =
-      (J.map (Quotient.mk I)).asIdeal) :
-    J.asIdeal * J.asIdeal = J.asIdeal := by
-  let f := Quotient.mkRingHom I
-  have hf : Function.Surjective f := by
-    simpa only [f, Quotient.coe_mkRingHom] using Quotient.mk_surjective I
-  have hm : (J.map (Quotient.mk I)).asIdeal = J.asIdeal.map f := by
-    ext x
-    rw [mem_asIdeal, mem_map_iff_of_surjective (Quotient.mk_surjective I),
-      Ideal.mem_map_iff_of_surjective f hf]
-    simp only [f, Quotient.coe_mkRingHom, mem_asIdeal]
-  have hk : Ideal.comap f ⊥ = I.asIdeal := by
-    ext x
-    simp only [Ideal.mem_comap, Ideal.mem_bot, f, Quotient.coe_mkRingHom,
-      Quotient.eq_zero_iff_mem, mem_asIdeal]
-  have hle := asIdeal_le_asIdeal.mpr h
-  have hsq : I.asIdeal ≤ J.asIdeal * J.asIdeal := hi.ge.trans (Ideal.mul_mono hle hle)
-  rw [hm, ← Ideal.map_mul_of_surjective hf] at hj
-  have he := congrArg (Ideal.comap f) hj
-  rwa [Ideal.comap_map_of_surjective f hf, Ideal.comap_map_of_surjective f hf, hk,
-    sup_eq_left.mpr hsq, sup_eq_left.mpr hle] at he
 
 /-- Idempotence propagates along the whole chain. -/
 theorem IsHeredityChain.asIdeal_mul_self (h : IsHeredityChain I J l)
     (hi : I.asIdeal * I.asIdeal = I.asIdeal) : J.asIdeal * J.asIdeal = J.asIdeal := by
-  induction l generalizing I with
-  | nil => rwa [← isHeredityChain_nil_iff.mp h]
-  | cons K l ih =>
-    obtain ⟨e, ht⟩ := isHeredityChain_cons_iff.mp h
-    obtain ⟨hlt, hh⟩ := isHeredityStep_iff.mp e
-    exact ih ht (asIdeal_mul_self_of_map_mk hlt.le hi hh.idempotent)
+  refine List.IsChain.induction (fun K : TwoSidedIdeal A ↦ K.asIdeal * K.asIdeal = K.asIdeal)
+    _ (isHeredityChain_iff.mp h).1 ?_ (fun _ ↦ hi) J h.end_mem
+  intro U V e hu
+  obtain ⟨hlt, hh⟩ := isHeredityStep_iff.mp e
+  exact asIdeal_mul_self_of_map_mk hlt.le hu hh.idempotent
 
 /-- In particular, every term of a heredity chain starting at zero is idempotent. -/
 theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain ⊥ J l)
@@ -74,7 +49,7 @@ theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain ⊥ J l)
 
 section Semilocal
 
-variable [TauCeti.IsSemilocalRing A]
+variable [IsSemilocalRing (A ⧸ I)]
 
 /-- Test a strict layer by its idempotent generator, its corner and the
 multiplication map in the quotient by the preceding ideal. -/
@@ -82,10 +57,6 @@ theorem isHeredityStep_iff_exists_isIdempotentElem :
     IsHeredityStep I J ↔ I < J ∧
       ∃ (e : A ⧸ I) (he : IsIdempotentElem e), e ≠ 0 ∧ span {e} = J.map (Quotient.mk I) ∧
         IsSemisimpleRing he.Corner ∧ Function.Bijective he.idealMul := by
-  have : TauCeti.IsSemilocalRing (A ⧸ I) :=
-    (Quotient.mkRingHom I).isSemilocalRing_of_surjective (by
-      rw [Quotient.coe_mkRingHom]
-      exact Quotient.mk_surjective I)
   rw [isHeredityStep_iff, isLeftHeredity_iff_exists_isIdempotentElem]
   refine and_congr_right fun h ↦ ⟨?_, ?_⟩
   · rintro ⟨e, he, hs, hc⟩
@@ -107,12 +78,22 @@ theorem isHeredityChain_iff_forall_isIdempotentElem :
         U < V ∧ ∃ (e : A ⧸ U) (he : IsIdempotentElem e), e ≠ 0 ∧
           span {e} = V.map (Quotient.mk U) ∧ IsSemisimpleRing he.Corner ∧
             Function.Bijective he.idealMul := by
-  simp only [isHeredityChain_iff, List.isChain_iff_forall_rel_of_append_cons_cons,
-    isHeredityStep_iff_exists_isIdempotentElem, and_comm]
+  rw [← List.isChain_iff_forall_rel_of_append_cons_cons, and_comm]
+  apply isHeredityChain_iff_isChain_of_step_iff
+  intro U V hu
+  have : IsSemilocalRing (A ⧸ I.asIdeal) := ‹IsSemilocalRing (A ⧸ I)›
+  have hle := asIdeal_le_asIdeal.mpr hu
+  have : IsSemilocalRing (A ⧸ U) :=
+    (Ideal.Quotient.factor hle).isSemilocalRing_of_surjective (Ideal.Quotient.factor_surjective hle)
+  exact isHeredityStep_iff_exists_isIdempotentElem
+
+end Semilocal
+
+variable [IsSemilocalRing A]
 
 /-- Choose the first idempotent in the original ring and continue with a
 heredity chain in its quotient. No splitting field is involved. -/
-theorem hasHeredityChain_iff_exists_isIdempotentElem [Nontrivial A] :
+theorem _root_.TauCeti.hasHeredityChain_iff_exists_isIdempotentElem [Nontrivial A] :
     HasHeredityChain A ↔ ∃ (e : A) (he : IsIdempotentElem e), e ≠ 0 ∧
       IsSemisimpleRing he.Corner ∧ Function.Bijective he.idealMul ∧
         HasHeredityChain (A ⧸ span {e}) := by
@@ -129,7 +110,5 @@ theorem hasHeredityChain_iff_exists_isIdempotentElem [Nontrivial A] :
     have hmem : e ∈ span {e} := subset_span (Set.mem_singleton e)
     rw [hz, mem_bot] at hmem
     exact hn hmem
-
-end Semilocal
 
 end TwoSidedIdeal

@@ -43,8 +43,10 @@ def IsHeredityChain (I J : TwoSidedIdeal A) (l : List (TwoSidedIdeal A)) : Prop 
 
 /-- Existence of a full finite heredity chain. This condition makes sense
 without a finiteness hypothesis on the ring. -/
-def HasHeredityChain (A : Type*) [Ring A] : Prop :=
+def _root_.TauCeti.HasHeredityChain (A : Type*) [Ring A] : Prop :=
   ∃ l, IsHeredityChain (⊥ : TwoSidedIdeal A) ⊤ l
+
+open TauCeti
 
 variable {I J K : TwoSidedIdeal A} {l r : List (TwoSidedIdeal A)}
 
@@ -59,9 +61,36 @@ theorem isHeredityChain_iff :
   Iff.rfl
 
 /-- A full chain starts at zero and ends at the whole ring. -/
-theorem hasHeredityChain_iff :
+theorem _root_.TauCeti.hasHeredityChain_iff :
     HasHeredityChain A ↔ ∃ l, IsHeredityChain (⊥ : TwoSidedIdeal A) ⊤ l :=
   Iff.rfl
+
+/-- It suffices to compare step tests above the starting ideal. Every successful
+test then propagates the lower bound to the next ideal. -/
+theorem isHeredityChain_iff_isChain_of_step_iff {R : TwoSidedIdeal A → TwoSidedIdeal A → Prop}
+    (h : ∀ U V, I ≤ U → (IsHeredityStep U V ↔ R U V)) :
+    IsHeredityChain I J l ↔ (I :: l).IsChain R ∧ (I :: l).getLast? = some J := by
+  rw [isHeredityChain_iff]
+  apply and_congr_left'
+  constructor
+  · intro hs
+    have hle := List.IsChain.induction (I ≤ ·) _ hs (fun _ _ e hu ↦ hu.trans e.1.le)
+      (fun _ ↦ le_rfl)
+    exact hs.imp_of_mem_imp fun U V hu _ ↦ (h U V (hle U hu)).mp
+  · intro hs
+    have hle := List.IsChain.induction (I ≤ ·) _ hs
+      (fun U V e hu ↦ hu.trans ((h U V hu).mpr e).1.le) (fun _ ↦ le_rfl)
+    exact hs.imp_of_mem_imp fun U V hu _ ↦ (h U V (hle U hu)).mpr
+
+/-- An injective map preserving and reflecting steps above the starting ideal
+preserves and reflects chains with their endpoints. -/
+theorem isHeredityChain_map_iff {B : Type*} [Ring B] (f : TwoSidedIdeal A → TwoSidedIdeal B)
+    (hf : Function.Injective f)
+    (h : ∀ U V, I ≤ U → (IsHeredityStep (f U) (f V) ↔ IsHeredityStep U V)) :
+    IsHeredityChain (f I) (f J) (l.map f) ↔ IsHeredityChain I J l := by
+  rw [isHeredityChain_iff, List.isChain_cons_map, ← List.map_cons, List.getLast?_map,
+    (Option.map_injective hf).eq_iff' (show (some J).map f = some (f J) from rfl)]
+  exact (isHeredityChain_iff_isChain_of_step_iff fun U V hu ↦ (h U V hu).symm).symm
 
 /-- The empty chain joins precisely equal endpoints. -/
 @[simp]
@@ -90,11 +119,8 @@ theorem lt_of_mem (h : IsHeredityChain I J l) (hk : K ∈ l) : I < K :=
 
 /-- The starting ideal is contained in the endpoint. -/
 theorem le (h : IsHeredityChain I J l) : I ≤ J := by
-  induction l generalizing I with
-  | nil => exact (isHeredityChain_nil_iff.mp h).le
-  | cons K l ih =>
-    obtain ⟨e, ht⟩ := isHeredityChain_cons_iff.mp h
-    exact e.1.le.trans (ih ht)
+  exact List.IsChain.induction (I ≤ ·) _ h.1 (fun _ _ e hle ↦ hle.trans e.1.le)
+    (fun _ ↦ le_rfl) J (List.mem_of_getLast? h.2)
 
 /-- A chain returns to its starting ideal only when it has no steps. -/
 theorem eq_iff_nil (h : IsHeredityChain I J l) : I = J ↔ l = [] := by
@@ -141,13 +167,11 @@ theorem IsHeredityChain.split_of_mem (h : IsHeredityChain I J l) (hk : K ∈ I :
       exact ht⟩⟩
 
 /-- The endpoint is always present in the list including the starting ideal. -/
-theorem IsHeredityChain.end_mem (h : IsHeredityChain I J l) : J ∈ I :: l := by
-  obtain ⟨a, ha⟩ := List.getLast?_eq_some_iff.mp h.2
-  rw [ha]
-  simp
+theorem IsHeredityChain.end_mem (h : IsHeredityChain I J l) : J ∈ I :: l :=
+  List.mem_of_getLast? h.2
 
 /-- A ring with a single element admits the empty full chain. -/
-theorem hasHeredityChain_of_subsingleton [Subsingleton A] : HasHeredityChain A :=
+theorem _root_.TauCeti.hasHeredityChain_of_subsingleton [Subsingleton A] : HasHeredityChain A :=
   ⟨[], isHeredityChain_nil_iff.mpr (Subsingleton.elim _ _)⟩
 
 end TwoSidedIdeal
