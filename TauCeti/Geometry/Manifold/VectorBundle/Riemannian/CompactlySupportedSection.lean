@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Section
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Analysis.Normed.Module.Ball.RescaleApproximation
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.Topology.Algebra.Support
@@ -125,48 +126,19 @@ theorem exists_contMDiff_norm_sub_lt (hX : Continuous fun x ↦ TotalSpace.mk' F
   rw [sub_eq_add_neg]
   exact hx.2
 
-/-- Rescaling a `δ`-approximation `z` of a vector `x` of norm at most `r` by `r / (r + δ)` gives a
-`2δ`-approximation of norm at most `r`. -/
-private theorem norm_smul_sub_le_and_norm_smul_le {A : Type*} [NormedAddCommGroup A]
-    [NormedSpace ℝ A] {x z : A} {r δ : ℝ} (hδ : 0 < δ) (hx : ‖x‖ ≤ r) (hz : ‖z - x‖ ≤ δ) :
-    ‖(r / (r + δ)) • z - x‖ ≤ δ + δ ∧ ‖(r / (r + δ)) • z‖ ≤ r := by
-  have hr₀ : 0 ≤ r := (norm_nonneg _).trans hx
-  set c := r / (r + δ) with hc
-  have hrδ : 0 < r + δ := by positivity
-  have hc₀ : 0 ≤ c := by positivity
-  have hc₁ : c ≤ 1 := (div_le_one hrδ).2 (by linarith)
-  constructor
-  · have h1 : c • z - x = c • (z - x) - (1 - c) • x := by module
-    have h2 : (1 - c) * r ≤ δ := by
-      have : 1 - c = δ / (r + δ) := by
-        rw [hc]
-        field_simp
-        ring
-      rw [this, div_mul_eq_mul_div, div_le_iff₀ hrδ]
-      nlinarith
-    rw [h1]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg hc₀, Real.norm_of_nonneg (by linarith)]
-    exact add_le_add ((mul_le_of_le_one_left (norm_nonneg _) hc₁).trans hz)
-      ((mul_le_mul_of_nonneg_left hx (by linarith)).trans h2)
-  · have h1 : ‖z‖ ≤ r + δ := by
-      have := norm_le_norm_add_norm_sub' z x
-      linarith
-    rw [norm_smul, Real.norm_of_nonneg hc₀]
-    exact (mul_le_mul_of_nonneg_left h1 hc₀).trans_eq (div_mul_cancel₀ _ hrδ.ne')
-
 variable (I n) in
 /-- **Approximation with bounds and supports.** A compactly supported continuous section `X` with
 `‖X‖ ≤ r` and support in an open set `U` is a uniform limit of `C^n` sections `Y` with `‖Y‖ ≤ r`
-whose supports lie in one compact subset of `U`. -/
+whose supports lie in one compact subset of `U` containing the support of `X`. -/
 theorem exists_contMDiff_norm_sub_le (hX : X ∈ compactlySupportedSections F E) {U : Set M}
     (hU : IsOpen U) (hXU : tsupport (fun x ↦ ‖X x‖) ⊆ U) {r : ℝ} (hr : ∀ x, ‖X x‖ ≤ r) :
-    ∃ K ⊆ U, IsCompact K ∧ ∀ ε > 0, ∃ Y ∈ compactlySupportedContMDiffSections I F E n,
+    ∃ K ⊆ U, IsCompact K ∧ tsupport (fun x ↦ ‖X x‖) ⊆ K ∧
+      ∀ ε > 0, ∃ Y ∈ compactlySupportedContMDiffSections I F E n,
       tsupport (fun x ↦ ‖Y x‖) ⊆ K ∧ (∀ x, ‖Y x - X x‖ ≤ ε) ∧ ∀ x, ‖Y x‖ ≤ r := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
   obtain ⟨K, hK, hXK, hKU⟩ := exists_compact_between
     (hasCompactSupport_of_mem_compactlySupportedSections hX) hU hXU
-  refine ⟨K, hKU, hK, fun ε hε ↦ ?_⟩
+  refine ⟨K, hKU, hK, hXK.trans interior_subset, fun ε hε ↦ ?_⟩
   obtain ⟨Z, hZ, hZX⟩ := exists_contMDiff_norm_sub_lt I n
     (continuous_of_mem_compactlySupportedSections hX) (half_pos hε)
   obtain ⟨χ, hχ1, hχ0, hχ⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := n)
@@ -185,7 +157,7 @@ theorem exists_contMDiff_norm_sub_le (hX : X ∈ compactlySupportedSections F E)
       rw [norm_smul, Real.norm_of_nonneg (hχ x).1]
       exact (mul_le_of_le_one_left (norm_nonneg _) (hχ x).2).trans hZ0
   have hsupp : tsupport (fun x ↦ ‖c • χ x • Z x‖) ⊆ K :=
-    closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx (by simp [hχ0 x hxK])) hK.isClosed
+    hK.isClosed.tsupport_subset_iff.2 fun x hx ↦ by simp [hχ0 x hx]
   refine ⟨fun x ↦ c • χ x • Z x, mem_compactlySupportedContMDiffSections_iff.2
     ⟨(χ.contMDiff.smul_section hZ).const_smul_section, hK.of_isClosed_subset
       (isClosed_tsupport _) hsupp⟩, hsupp,
@@ -195,12 +167,6 @@ theorem exists_contMDiff_norm_sub_le (hX : X ∈ compactlySupportedSections F E)
 /-! ### Extension of functionals to continuous sections -/
 
 variable {T : compactlySupportedContMDiffSections I F E n →ₗ[ℝ] ℝ}
-
-omit [∀ x, NormedSpace ℝ (E x)] [T2Space M] [SigmaCompactSpace M] in
-/-- The support of the fibre norm lies in a closed set off which the section vanishes. -/
-private theorem tsupport_norm_subset {X : ∀ x, E x} {K : Set M} (hK : IsClosed K)
-    (h : ∀ x ∉ K, X x = 0) : tsupport (fun x ↦ ‖X x‖) ⊆ K :=
-  closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx (by simp [h x hxK])) hK
 
 omit [ContMDiffVectorBundle n F E I] [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
   [SigmaCompactSpace M] [ContinuousFiberNorm F E] in
@@ -215,7 +181,7 @@ private theorem exists_abs_apply_le {K : Set M} (hK : IsCompact K)
   refine ⟨max C 0, le_max_right _ _, fun Y r hr hYK hY ↦ ?_⟩
   have key (c : ℝ) (hc : |c| = r⁻¹) : c * T Y ≤ max C 0 := by
     rw [← smul_eq_mul, ← map_smul]
-    refine (hC (c • Y) (tsupport_norm_subset hK.isClosed fun x hx ↦ ?_) fun x ↦ ?_).trans
+    refine (hC (c • Y) (hK.isClosed.tsupport_subset_iff.2 fun x hx ↦ ?_) fun x ↦ ?_).trans
       (le_max_left _ _)
     · simp [hYK x hx]
     · simp only [Submodule.coe_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs, hc]
@@ -315,7 +281,7 @@ private theorem exists_isLimitValue {X : ∀ x, E x} (hX : X ∈ compactlySuppor
     ∃ ℓ, IsLimitValue T X ℓ ∧ ∀ ε > 0, ∃ Y : compactlySupportedContMDiffSections I F E n,
       tsupport (fun x ↦ ‖(Y : ∀ x, E x) x‖) ⊆ U ∧ (∀ x, ‖(Y : ∀ x, E x) x‖ ≤ r) ∧
         |T Y - ℓ| ≤ ε := by
-  obtain ⟨K, hKU, hK, h⟩ := exists_contMDiff_norm_sub_le I n hX hU hXU hr
+  obtain ⟨K, hKU, hK, -, h⟩ := exists_contMDiff_norm_sub_le I n hX hU hXU hr
   obtain ⟨C, -, hC⟩ := exists_abs_apply_le hK (hT K hK)
   choose Y hYS hYK hYX hYr using fun i : ℕ ↦ h (1 / ((i : ℝ) + 1)) Nat.one_div_pos_of_nat
   let Z (i : ℕ) : compactlySupportedContMDiffSections I F E n := ⟨Y i, hYS i⟩
@@ -460,13 +426,8 @@ private theorem isLimitValue_integral_inner {μ : Measure M} [IsFiniteMeasureOnC
   obtain ⟨r, hr⟩ := (continuous_of_mem_compactlySupportedSections
     X.property).norm_bundle_of_continuousFiberNorm.bounded_above_of_compact_support
     (hasCompactSupport_of_mem_compactlySupportedSections X.property)
-  obtain ⟨K, -, hK, hY⟩ := exists_contMDiff_norm_sub_le I n X.property isOpen_univ (subset_univ _)
-    (r := r) fun x ↦ by simpa using hr x
-  have hXK (x : M) (hx : x ∉ K) : (X : ∀ x, E x) x = 0 := by
-    refine norm_le_zero_iff.1 (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-    obtain ⟨Y, -, hYK, hYX, -⟩ := hY ε hε
-    have h0 : Y x = 0 := eq_zero_of_notMem_tsupport_norm fun h ↦ hx (hYK h)
-    simpa [h0] using hYX x
+  obtain ⟨K, -, hK, hXK, hY⟩ := exists_contMDiff_norm_sub_le I n X.property isOpen_univ
+    (subset_univ _) (r := r) fun x ↦ by simpa using hr x
   have hint := integrable_inner_compactlySupportedSections hηm (hη.mono fun _ h ↦ h.le)
   refine ⟨K, hK, fun ε hε ↦ ?_⟩
   set m := μ.real K
@@ -479,7 +440,7 @@ private theorem isLimitValue_integral_inner {μ : Measure M} [IsFiniteMeasureOnC
   have hYi := hint ⟨Y, compactlySupportedContMDiffSections_le I F E n hYS⟩
   rw [h, ← integral_sub hYi (hint X),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K) fun x hx ↦ by
-      simp [hY0 x hx, hXK x hx], ← Real.norm_eq_abs]
+      simp [hY0 x hx, eq_zero_of_notMem_tsupport_norm fun h ↦ hx (hXK h)], ← Real.norm_eq_abs]
   refine (norm_setIntegral_le_of_norm_le_const_ae' (C := ε / (m + 1)) hK.measure_lt_top ?_).trans ?_
   · filter_upwards [hη] with x hx _
     rw [← inner_sub_right]

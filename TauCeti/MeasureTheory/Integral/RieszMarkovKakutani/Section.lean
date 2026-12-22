@@ -645,15 +645,6 @@ variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 
   [ChartedSpace H B] [T2Space B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
   {L : compactlySupportedSections F E →ₗ[ℝ] ℝ}
 
-omit [FiniteDimensional ℝ F] [T2Space B] [SecondCountableTopology B] [MeasurableSpace B]
-  [BorelSpace B] in
-/-- The fibre norm stays continuous on the total space when the model fibre changes. -/
-private theorem continuousFiberNorm_of_isInducing {F' : Type*}
-    [TopologicalSpace (TotalSpace F' E)]
-    (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
-    ContinuousFiberNorm F' E :=
-  ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp hi.continuous⟩
-
 include H in
 /-- **The Riesz representation theorem for sections of a Riemannian vector bundle.** Let `E` be a
 continuous Riemannian vector bundle of finite rank over a Hausdorff, second-countable manifold `B`

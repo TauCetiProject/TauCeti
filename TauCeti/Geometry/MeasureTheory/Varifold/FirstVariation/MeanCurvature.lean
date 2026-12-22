@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -198,16 +198,8 @@ private theorem integral_inner_firstVariationVector_eq {f : W → E}
     ∫ x, ⟪firstVariationVector V x, f x⟫ ∂firstVariationMeasure V =
       -∫ x, ⟪generalizedMeanCurvature V x, f x⟫ ∂(weight V).comap (↑) +
         ∫ x, ⟪firstVariationVector V x, f x⟫ ∂generalizedBoundaryMeasure V := by
-  set μ := (weight V).comap ((↑) : W → E)
-  set ν := firstVariationMeasure V
-  have hdec : ν = μ.withDensity (ν.rnDeriv μ) + generalizedBoundaryMeasure V :=
-    (Measure.rnDeriv_add_singularPart _ _).symm
-  rw [hdec] at hf
-  rw [hdec, TauCeti.MeasureTheory.integral_withDensity_add
-    (Measure.measurable_rnDeriv _ _).aemeasurable (Measure.rnDeriv_lt_top ν μ) hf, ← integral_neg]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp [ν, μ, generalizedMeanCurvature_apply, inner_smul_left]
+  rw [integral_inner_eq_neg_integral_add_integral_singularPart (μ := (weight V).comap (↑)) hf]
+  rfl
 
 /-- **The Riesz decomposition of the extended first variation.** For every compactly supported
 continuous vector field `X` on `W`, `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`. -/
@@ -328,12 +320,6 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   set μ := (weight V).comap ((↑) : W → E)
   set ζ := Z.piecewise (fun x ↦ -(‖H x‖⁻¹ • H x)) η'
   set ρ := μ.withDensity (fun x ↦ ‖H x‖ₑ) + σ
-  have hζσ : ζ =ᵐ[σ] η' := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσZ] with x hx
-    exact piecewise_eq_of_notMem _ _ _ hx
-  have hζμ : ∀ᵐ x ∂μ, ζ x = -(‖H x‖⁻¹ • H x) := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμZ] with x hx
-    exact piecewise_eq_of_mem _ _ _ (not_not.1 hx)
   have hf : AEMeasurable (fun x ↦ ‖H x‖ₑ) μ := hH.aestronglyMeasurable.eNorm
   have : IsFiniteMeasureOnCompacts (μ.withDensity fun x ↦ ‖H x‖ₑ) := ⟨fun K hK ↦ by
     rw [withDensity_apply _ hK.measurableSet]
@@ -341,29 +327,15 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   have hζm : AEStronglyMeasurable ζ ρ :=
     (((hH.aestronglyMeasurable.norm.aemeasurable.inv.aestronglyMeasurable.smul
       hH.aestronglyMeasurable).neg.congr
-      (hζμ.mono fun x hx ↦ hx.symm)).mono_ac (withDensity_absolutelyContinuous _ _)).add_measure
-      (hηm.congr hζσ.symm)
-  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 := by
-    rw [ae_add_measure_iff]
-    refine ⟨(ae_withDensity_iff' hf).2 ?_, ?_⟩
-    · filter_upwards [hζμ] with x hx hx0
-      rw [hx, norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (by simpa using hx0)]
-    · filter_upwards [hζσ, hη1] with x hx hx1
-      rw [hx, hx1]
+      ((ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
+        (withDensity_absolutelyContinuous _ _)).add_measure
+      (hηm.congr ((ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
+  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   have hζi : LocallyIntegrable ζ ρ :=
     (memLp_top_of_bound hζm 1 (hζ1.mono fun x hx ↦ hx.le)).locallyIntegrable le_top
   have hrep (X : 𝓓^{1}(W, E)) : firstVariation V X = ∫ x, ⟪ζ x, X x⟫ ∂ρ := by
-    have hi : Integrable (fun x ↦ ⟪ζ x, X x⟫) ρ := by
-      simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
-    rw [h X, TauCeti.MeasureTheory.integral_withDensity_add hf
-      (ae_of_all _ fun _ ↦ eNorm_lt_top) hi, ← integral_neg]
-    congr 1
-    · refine integral_congr_ae ?_
-      filter_upwards [hζμ] with x hx
-      rcases eq_or_ne (H x) 0 with h0 | h0
-      · simp [hx, h0]
-      · simp [hx, inner_smul_left, h0]
-    · exact integral_congr_ae (hζσ.mono fun x hx ↦ by simp only [hx])
+    rw [h X, integral_inner_piecewise_withDensity_add hσZ hμZ hf]
+    simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
   have hνρ : firstVariationMeasure V = ρ :=
     (firstVariationMeasure_def V).trans (massMeasure_eq_of_apply_eq_integral_inner hζm hζ1 hrep)
   exact ⟨hνρ, ae_eq_firstVariationVector (hνρ ▸ hζi) fun X ↦ hνρ ▸ hrep X⟩
@@ -395,23 +367,8 @@ theorem ae_eq_generalizedMeanCurvature :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  have hf : AEMeasurable (fun x ↦ ‖H x‖ₑ) ((weight V).comap (↑)) :=
-    hH.aestronglyMeasurable.eNorm
-  -- `|H|` is the density of `‖δV‖`, and the unit field `-H/|H|` is `η` where `H ≠ 0`.
-  have : SigmaFinite (((weight V).comap (↑)).withDensity fun x ↦ ‖H x‖ₑ) :=
-    Measure.sigmaFinite_of_le _ ((Measure.le_add_right le_rfl).trans_eq hν.symm)
-  have hr := (withDensity_eq_iff_of_sigmaFinite_withDensity hf
-    (Measure.measurable_rnDeriv _ _).aemeasurable).1
-      (Measure.eq_withDensity_rnDeriv₀ hf hσ (hν.trans (add_comm _ _)))
-  have hζ' := (ae_withDensity_iff' hf).1
-    (Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_right le_rfl) hζ)
-  filter_upwards [hr, hζ', measure_eq_zero_iff_ae_notMem.1 hσ.measure_compl_nullSet]
-    with x hr hζ hZ
-  rw [generalizedMeanCurvature_apply, ← hr, toReal_eNorm]
-  rcases eq_or_ne (H x) 0 with h0 | h0
-  · simp [h0]
-  · rw [← hζ (by simpa using h0), piecewise_eq_of_mem _ _ _ (not_not.1 hZ)]
-    simp [smul_smul, h0]
+  exact ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ hσ.measure_compl_nullSet
+    hH.aestronglyMeasurable.eNorm hν (hζ.mono fun x hx ↦ hx.symm)
 
 /-- **Uniqueness of the generalized co-normal.** Under the hypotheses of
 `Euclidean.eq_generalizedBoundaryMeasure`, `η'` is the polar vector field of `δV` at `σ`-almost
@@ -421,9 +378,8 @@ theorem ae_eq_firstVariationVector_of_eq_neg_integral_add_integral :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  filter_upwards [Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_left le_rfl) hζ,
-    measure_eq_zero_iff_ae_notMem.1 hσ.measure_nullSet] with x hζ hZ
-  rwa [piecewise_eq_of_notMem _ _ _ hZ] at hζ
+  exact ae_eq_of_eq_withDensity_add_of_ae_eq_piecewise hσ.measure_nullSet hν
+    (hζ.mono fun x hx ↦ hx.symm)
 
 end Uniqueness
 

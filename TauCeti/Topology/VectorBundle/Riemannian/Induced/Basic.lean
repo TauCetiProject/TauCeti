@@ -31,6 +31,8 @@ metric of its source.
 * `TauCeti.inducedMetric_inner_apply`: it is `(u, v) ↦ ⟪Φ u, Φ v⟫`.
 * `TauCeti.ContinuousFiberNorm.isContinuousRiemannianBundle`: on a bundle of finite rank,
   continuously varying fibre norms make the fibre inner products a continuous Riemannian metric.
+* `TauCeti.continuousFiberNorm_of_isInducing`: the fibre norm stays continuous for a new model
+  fibre whose total space topology induces the old one along the identity of points.
 -/
 
 public section
@@ -119,5 +121,20 @@ theorem ContinuousFiberNorm.isContinuousRiemannianBundle [ContinuousFiberNorm F 
   ⟨⟨g.inner, g.continuous, fun _ _ _ ↦ by simp [g]⟩⟩
 
 end FiniteRank
+
+section ModelFiber
+
+variable {B : Type*} {F F' : Type*} {E : B → Type*}
+  [TopologicalSpace (TotalSpace F E)] [TopologicalSpace (TotalSpace F' E)]
+  [∀ b, NormedAddCommGroup (E b)]
+
+/-- The fibre norm stays continuous on the total space when the model fibre changes, for a
+topology on the new total space that induces the old one along the identity of points. -/
+theorem continuousFiberNorm_of_isInducing [ContinuousFiberNorm F E]
+    (hi : Topology.IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    ContinuousFiberNorm F' E :=
+  ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp hi.continuous⟩
+
+end ModelFiber
 
 end TauCeti

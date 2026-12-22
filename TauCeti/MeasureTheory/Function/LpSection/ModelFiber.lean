@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Measurable
-public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 public import TauCeti.Topology.VectorBundle.ModelFiber
 
 /-!
-# Sections of a vector bundle and changes of the model fibre
+# Measurable sections of a vector bundle and changes of the model fibre
 
 A continuous linear equivalence `L : F ≃L[ℝ] F'` turns a vector bundle `E` with model fibre `F` into
 one with model fibre `F'` (`FiberBundle.ofModelFiberHomeomorph`). The fibres, and hence the
-sections, are the same. This file shows that the compactly supported continuous sections and the
-a.e.-strongly measurable sections are the same for the two structures, so that a statement about
-sections of a bundle of finite rank may be proved with a Euclidean model fibre.
+sections, are the same. This file shows that the a.e.-strongly measurable sections are the same for
+the two structures (`TauCeti.aestronglyMeasurableSection_modelFiber_iff`), so that a statement about
+sections of a bundle of finite rank may be proved with a Euclidean model fibre. The compactly
+supported continuous sections are the same as well
+(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`).
 -/
 
 public section
@@ -31,13 +32,6 @@ variable {B F F' : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpa
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)]
   [TopologicalSpace (TotalSpace F' E)] [FiberBundle F E] [VectorBundle ℝ F E]
-
-/-- Changing the model fibre does not change the compactly supported continuous sections. -/
-theorem mem_compactlySupportedSections_modelFiber_iff [FiberBundle F' E] [VectorBundle ℝ F' E]
-    (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) {X : ∀ x, E x} :
-    X ∈ compactlySupportedSections F' E ↔ X ∈ compactlySupportedSections F E := by
-  rw [mem_compactlySupportedSections_iff, mem_compactlySupportedSections_iff, hi.continuous_iff]
-  rfl
 
 /-- Changing the model fibre by a continuous linear equivalence does not change the
 a.e.-strongly measurable sections. -/
