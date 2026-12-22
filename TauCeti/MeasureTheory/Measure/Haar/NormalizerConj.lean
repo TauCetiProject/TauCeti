@@ -87,10 +87,7 @@ theorem mulEquivHaarChar_normalizerConj_eq_conjModulus (m : normalizer (N : Set 
 theorem measure_image_normalizerConj (μ : Measure N) [μ.IsHaarMeasure] [μ.Regular]
     (m : normalizer (N : Set G)) (X : Set N) :
     μ (N.normalizerConj m '' X) = ((N.conjModulus m : ℝ≥0) : ℝ≥0∞) * μ X := by
-  have h := mulEquivHaarChar_smul_preimage μ (X := N.normalizerConj m '' X) (N.normalizerConj m)
-  rw [Set.preimage_image_eq _ (N.normalizerConj m).injective, ENNReal.smul_def, smul_eq_mul,
-    mulEquivHaarChar_normalizerConj_eq_conjModulus] at h
-  exact h.symm
+  rw [measure_image_eq_mulEquivHaarChar_mul, mulEquivHaarChar_normalizerConj_eq_conjModulus]
 
 end LocallyProfinite
 

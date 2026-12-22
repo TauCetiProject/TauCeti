@@ -114,9 +114,10 @@ compact.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_eq`, `AddSubgroup.relIndex_mul_measure_eq`:
-  `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for compact open `U` and `V` and left-invariant `μ`.
+  `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable `U` and `V` and
+  left-invariant `μ`.
 * `Subgroup.indexRatio_eq_of_measure_eq`, `AddSubgroup.indexRatio_eq_of_measure_eq`: if
-  `μ(W) = c · μ(U)` for compact open `U` and `W`, then `c` is the index ratio
+  `μ(W) = c · μ(U)` for measurable commensurable `U` and `W`, then `c` is the index ratio
   `[W : W ∩ U] / [U : W ∩ U]`.
 * `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
   `Subgroup.measure_inf_eq_inv_relIndex`, `AddSubgroup.measure_inf_eq_inv_relIndex`: for `K`
@@ -647,45 +648,44 @@ theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpa
   rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
     Subtype.range_coe] at h_index
 
-/-- **The measures of two compact open subgroups are in the ratio of their relative indices**:
-`[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for every left-invariant measure `μ`. Neither subgroup has
-to contain the other. -/
+/-- **The measures of two commensurable subgroups are in the ratio of their relative indices**:
+`[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable subgroups `U`, `V` and every
+left-invariant measure `μ`. Neither subgroup has to contain the other. Compact open subgroups are
+commensurable (`Subgroup.Commensurable.of_isCompact_of_isOpen`). -/
 @[to_additive AddSubgroup.relIndex_mul_measure_eq
-/-- **The measures of two compact open additive subgroups are in the ratio of their relative
-indices**: `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for every additively left-invariant measure
-`μ`. Neither subgroup has to contain the other. -/]
-theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [MeasurableSpace G] [BorelSpace G] {U V : Subgroup G}
-    (hUo : IsOpen (U : Set G)) (hUc : IsCompact (U : Set G)) (hVo : IsOpen (V : Set G))
-    (hVc : IsCompact (V : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] :
+/-- **The measures of two commensurable additive subgroups are in the ratio of their relative
+indices**: `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable additive subgroups
+`U`, `V` and every additively left-invariant measure `μ`. Neither subgroup has to contain the other.
+Compact open additive subgroups are commensurable
+(`AddSubgroup.Commensurable.of_isCompact_of_isOpen`). -/]
+theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {U V : Subgroup G} (h : U.Commensurable V) (hU : MeasurableSet (U : Set G))
+    (hV : MeasurableSet (V : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] :
     U.relIndex V * μ U = V.relIndex U * μ V := by
-  have key {H K : Subgroup G} (hHo : IsOpen (H : Set G)) (hKo : IsOpen (K : Set G))
-      (hKc : IsCompact (K : Set G)) : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-    have hIo : IsOpen ((H ⊓ K : Subgroup G) : Set G) := hHo.inter hKo
-    have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hIo hKc
+  have key {H K : Subgroup G} (hH : MeasurableSet (H : Set G)) (hK : MeasurableSet (K : Set G))
+      (hHK : H.IsFiniteRelIndex K) : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
+    have : (H ⊓ K).IsFiniteRelIndex K :=
+      ⟨(Subgroup.inf_relIndex_right H K).symm ▸ hHK.relIndex_ne_zero⟩
     rw [← Subgroup.inf_relIndex_right H K]
-    exact Subgroup.relIndex_mul_measure_of_le inf_le_right hKo.measurableSet hIo.measurableSet μ
-  rw [← key hVo hUo hUc, ← key hUo hVo hVc, inf_comm V U, mul_left_comm]
+    exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK (hH.inter hK) μ
+  rw [← key hV hU h.2, ← key hU hV h.1, inf_comm V U, mul_left_comm]
 
-/-- **Measure ratios of compact open subgroups are index ratios**: if `μ(W) = c · μ(U)` for compact
-open subgroups `U` and `W` and a left-invariant measure `μ` that is positive on open sets and finite
-on compact sets, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/
+/-- **Measure ratios of commensurable subgroups are index ratios**: if `μ(W) = c · μ(U)` for
+measurable commensurable subgroups `U` and `W` and a left-invariant measure `μ` with
+`0 < μ(U) < ∞`, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/
 @[to_additive
-/-- **Measure ratios of compact open additive subgroups are index ratios**: if `μ(W) = c · μ(U)` for
-compact open additive subgroups `U` and `W` and an additively left-invariant measure `μ` that is
-positive on open sets and finite on compact sets, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/]
-theorem Subgroup.indexRatio_eq_of_measure_eq {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [MeasurableSpace G] [BorelSpace G] {U W : Subgroup G}
-    (hUo : IsOpen (U : Set G)) (hUc : IsCompact (U : Set G)) (hWo : IsOpen (W : Set G))
-    (hWc : IsCompact (W : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure]
-    [IsFiniteMeasureOnCompacts μ] {c : ℝ≥0} (h : μ W = c * μ U) :
+/-- **Measure ratios of commensurable additive subgroups are index ratios**: if `μ(W) = c · μ(U)`
+for measurable commensurable additive subgroups `U` and `W` and an additively left-invariant measure
+`μ` with `0 < μ(U) < ∞`, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/]
+theorem Subgroup.indexRatio_eq_of_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {U W : Subgroup G} (hWU : W.Commensurable U) (hU : MeasurableSet (U : Set G))
+    (hW : MeasurableSet (W : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] (h0 : μ U ≠ 0)
+    (htop : μ U ≠ ∞) {c : ℝ≥0} (h : μ W = c * μ U) :
     c = (W.indexRatio U : ℝ≥0) := by
-  have key := Subgroup.relIndex_mul_measure_eq hUo hUc hWo hWc μ
-  rw [h, ← mul_assoc, ENNReal.mul_left_inj (hUo.measure_pos μ ⟨1, U.one_mem⟩).ne'
-    hUc.measure_ne_top] at key
+  have key := Subgroup.relIndex_mul_measure_eq hWU.symm hU hW μ
+  rw [h, ← mul_assoc, ENNReal.mul_left_inj h0 htop] at key
   have hmul : (U.relIndex W : ℝ≥0) = W.relIndex U * c := by exact_mod_cast key
-  have hne : (W.relIndex U : ℝ≥0) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hWo hUc)
+  have hne : (W.relIndex U : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 hWU.1.relIndex_ne_zero
   rw [Subgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast,
     eq_div_iff hne, hmul, mul_comm]
 
