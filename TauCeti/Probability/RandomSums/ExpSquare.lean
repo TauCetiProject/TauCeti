@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Realization
+public import TauCeti.Analysis.Normed.Module.GaussianSum.ExpSquare
 public import TauCeti.Probability.Moments.ExpSquare
 import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
+import TauCeti.Probability.HasLaw
 
 /-!
 # Exponential square integrability of Rademacher and Gaussian sums
@@ -34,6 +36,9 @@ moment depends only on the coefficient law, and we express it through
 * `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul`,
   `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le`: the exponential square
   bound for both coefficient laws.
+* `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_gaussianReal_iff`: for Gaussian
+  coefficients, the exact integrability threshold `2 δ σ² < 1`, where `σ` is the weak `L²` norm
+  of the family, on any realization.
 
 ## References
 
@@ -138,5 +143,21 @@ theorem integral_exp_mul_norm_sq_sum_smul_le
   have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) hmom hδ
     (h2 ▸ hsmall)
   rwa [h2] at h
+
+/-- **Exact exponential square integrability of real Gaussian sums on any realization.** For a
+finite family `x` and independent real standard Gaussian coefficients `aᵢ`,
+`exp (δ ‖∑ i, aᵢ xᵢ‖²)` is integrable exactly when `2 δ σ² < 1`, where `σ` is the weak `L²` norm
+of `x`, the largest standard deviation of a scalar projection `f (∑ i, aᵢ xᵢ)` with `‖f‖ ≤ 1`. -/
+theorem integrable_exp_mul_norm_sq_sum_smul_gaussianReal_iff (hi : iIndepFun a μ)
+    (ha : ∀ i, HasLaw (a i) (gaussianReal 0 1) μ) (x : ι → E) (δ : ℝ) :
+    Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ ↔
+      2 * δ * TauCeti.weakLpNorm (𝕜 := ℝ) 2 x ^ 2 < 1 := by
+  have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ a i ω))
+      (stdGaussian (EuclideanSpace ℝ ι)) μ :=
+    (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hi.hasLaw_pi ha)
+  have hc : Continuous fun v ↦ exp (δ * ‖TauCeti.gaussianSumCLM x v‖ ^ 2) := by fun_prop
+  rw [← TauCeti.integrable_exp_mul_norm_sq_gaussianSumCLM_iff,
+    ← hlaw.integrable_comp_iff hc.aestronglyMeasurable]
+  simp [Function.comp_def, TauCeti.gaussianSumCLM_apply]
 
 end ProbabilityTheory.iIndepFun

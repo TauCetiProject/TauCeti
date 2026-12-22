@@ -40,6 +40,10 @@ These are the twisted-complex statements
 `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff` and
 `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero` for the
 Barraud–Cornea cocycle.
+If `x_max` is the only critical point of `f`, the component at the maximum is a bijection from DG
+Morse cohomology to the cohomology of `𝓕`
+(`TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`): the DG Morse
+homology of a point is the homology of its coefficients, shifted by the dimension.
 
 The component at the maximum is natural in the coefficients: for a morphism `φ : 𝓕 → 𝓖` of DG
 local systems, which acts on the DG Morse complexes coefficientwise, the component at the maximum of
@@ -54,7 +58,10 @@ Morse-side algebraic input to the reference's naturality of the shriek map of th
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
 on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. The component at the
 maximum is related to the shriek map in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`
-(see below), but Proposition 2.12 and Corollary 2.13 themselves are not stated.
+(see below). Proposition 2.12, read through the shriek map, is the naturality of the shriek map in
+the coefficients (`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_naturality`,
+in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr`), and Corollary 2.13, read through the shriek map,
+is in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`.
 
 The same component is defined on the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`) of a level
@@ -130,7 +137,10 @@ provided the maximum is the only critical point of top index with a nonzero entr
 continuation cocycle into the point, and the class of that entry in `H₀(Ω_{y₀} Y; R)` is a unit.
 Both hypotheses hold along a Morse–Smale map, for a continuation chain system representing
 fundamental classes of the continuation spaces, in
-`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. Bases with boundary are not
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. The shriek-map form of
+Proposition 2.6, that `i_! α` vanishes exactly when `α` vanishes on the top column of the index
+spectral sequence, and its ordinary top class with classical coefficients are in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`. Bases with boundary are not
 treated.
 
 ## Main definitions
@@ -151,6 +161,8 @@ treated.
   maximal index, it vanishes exactly on the classes coming from the critical points of lower index.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff_of_forall_eq`: at the only
   critical point, it vanishes only on the zero class.
+* `TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_of_forall_eq`: at the only
+  critical point, it is a bijection onto the cohomology of the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero`:
   and exactly on the classes vanishing on the top column of the index spectral sequence.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero`:
@@ -356,6 +368,31 @@ theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
   -- So the map from it to the cohomology of the whole complex is zero.
   rw [← hβ]
   exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ β) (hZ.eq_of_src _ 0)
+
+/-- **A single critical point: every class of the coefficients is a component.** If the critical
+point `x_max` of index `n`, the dimension of `M`, is the only critical point of `f`, every class of
+`H^{k + n}(𝓕)` is the component at `x_max` of a DG Morse cohomology class of degree `k`, that of
+the cycle `z ⊗ x_max` of a cycle `z` of `𝓕`. -/
+theorem surjective_dgMorseMaxComponent_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) (k : ℤ) :
+    Function.Surjective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) := by
+  rw [dgMorseMaxComponent]
+  -- The composite `LinearEquiv.ofEq _ _ _ ∘ₗ topComponentCohomology` is, as a function, the
+  -- composite of the two underlying functions (`LinearMap.coe_comp`), and both are surjective.
+  exact (LinearEquiv.ofEq _ _ (by rw [sub_add_cancel])).surjective.comp
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).surjective_topComponentCohomology_of_forall_eq
+      _ _ _ _ hall k)
+
+/-- **The DG Morse homology of a single critical point is the homology of the coefficients.** If
+the critical point `x_max` of index `n`, the dimension of `M`, is the only critical point of `f`,
+as for the point `ℝ⁰` and any function, the component at `x_max` is a bijection
+`Hᵏ(𝓕 ⊗ ⟨x_max⟩) → H^{k + n}(𝓕)`, from DG Morse cohomology to the cohomology of `𝓕`. -/
+theorem bijective_dgMorseMaxComponent_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) (k : ℤ) :
+    Function.Bijective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) :=
+  ⟨(injective_iff_map_eq_zero _).2 fun α ↦
+      (hX.dgMorseMaxComponent_eq_zero_iff_of_forall_eq hf hdense hθ hc S 𝓕 hmax hall α).1,
+    hX.surjective_dgMorseMaxComponent_of_forall_eq hf hdense hθ hc S 𝓕 hmax hall k⟩
 
 /-- **The component at the only critical point of maximal index detects the top column.** If
 `x_max` is the only critical point of index `n`, the dimension of `M`, a DG Morse cohomology class

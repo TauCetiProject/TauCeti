@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductTheta
 
 /-!
 # Factorization of theta functionals on the standard space
@@ -17,14 +18,17 @@ Its rational vectors `Λ = E^n` split coordinatewise along any bijection `e : n�
 functional `θ` of `FramedHermitianSpace.standard E n` factors over `W.boxProd` with a
 unit-modulus constant (`TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`).
 
-Inducting on `#n` by peeling off one coordinate at a time shows that `θ` agrees on all Heisenberg
-translates `ϱ(y) vac` of the vacuum with a unit-modulus multiple of the coordinatewise product of
-any rank-one theta functional `θ₁` of `FramedHermitianSpace.standard E k` (`#k = 1`). Rescaling
-by the inverse of that unit-modulus scalar yields a theta functional of
+By the product formula for coordinatewise split spaces
+(`TauCeti.WeilData.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_of_split`), `θ` agrees on
+all Heisenberg translates `ϱ(y) vac` of the vacuum with a unit-modulus multiple of the
+coordinatewise product of any rank-one theta functional `θ₁` of `FramedHermitianSpace.standard E k`
+(`#k = 1`). Rescaling by the inverse of that unit-modulus scalar yields a theta functional of
 `FramedHermitianSpace.standard E n` realizing the exact coordinatewise product.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.rationalVectors_standard_split`: the rational vectors of the
+  standard space split coordinatewise.
 * `TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`,
   `TauCeti.WeilData.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split`: theta
   functionals of the standard space factor over any splitting `n₁ ⊕ n₂ ≃ n` with a unit-modulus
@@ -53,6 +57,22 @@ noncomputable section
 
 open NumberField MeasureTheory
 open scoped NumberField.AdeleRing
+
+/-- **The rational vectors of the standard space split coordinatewise** along any bijection
+`e : n₁ ⊕ n₂ ≃ n`. -/
+theorem TauCeti.FramedHermitianSpace.rationalVectors_standard_split {E : Type*} [Field E]
+    [NumberField E] [IsCMField E] {n n₁ n₂ : Type*} [Fintype n] [DecidableEq n] [Fintype n₁]
+    [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂] (e : n₁ ⊕ n₂ ≃ n)
+    (p : (n₁ → E) × (n₂ → E)) :
+    (standard E n).rationalVectors
+        (((Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E)))
+          p) =
+      adelicSplitEquiv E e
+        ((standard E n₁).rationalVectors p.1, (standard E n₂).rationalVectors p.2) := by
+  rw [adelicSplitEquiv_apply]
+  ext i <;>
+    · obtain ⟨j, rfl⟩ := e.surjective i
+      cases j <;> simp [rationalVectors_standard, Equiv.sumArrowEquivProdArrow]
 
 namespace TauCeti.WeilData
 
@@ -84,21 +104,9 @@ theorem exists_norm_eq_one_apply_boxProd_standard
     (hθ : IsThetaFunctional (FramedHermitianSpace.standard E n).rationalVectors ν θ) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ f₁ f₂,
       θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) Sum.elim_one_one.symm f₁ f₂) =
-        u * θ₁ f₁ * θ₂ f₂ := by
-  let ψ : (n₁ → E) × (n₂ → E) ≃ (n → E) :=
-    (Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E))
-  have hψ (p : (n₁ → E) × (n₂ → E)) :
-      (FramedHermitianSpace.standard E n).rationalVectors (ψ p) =
-        adelicSplitEquiv E e
-          ((FramedHermitianSpace.standard E n₁).rationalVectors p.1,
-            (FramedHermitianSpace.standard E n₂).rationalVectors p.2) := by
-    rcases p with ⟨p₁, p₂⟩
-    rw [adelicSplitEquiv_apply]
-    ext i <;>
-      · obtain ⟨j, rfl⟩ := e.surjective i
-        cases j <;> simp [ψ, FramedHermitianSpace.rationalVectors_standard,
-          Equiv.sumArrowEquivProdArrow_symm_apply_inl, Equiv.sumArrowEquivProdArrow_symm_apply_inr]
-  exact hθ.exists_norm_eq_one_apply_boxProd Sum.elim_one_one.symm ψ hψ hθ₁ hθ₂
+        u * θ₁ f₁ * θ₂ f₂ :=
+  hθ.exists_norm_eq_one_apply_boxProd Sum.elim_one_one.symm _
+    (FramedHermitianSpace.rationalVectors_standard_split e) hθ₁ hθ₂
 
 /-- **Theta functionals of the standard space factor on vacuum translates over any splitting**
 `e : n₁ ⊕ n₂ ≃ n`, with a unit-modulus constant. -/
@@ -147,57 +155,12 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]),
       θ (W.dataHeisenbergRep 1 y (W.dataVacuum 1)) =
         u * ∏ i : n, θ₁ (W.dataHeisenbergRep 1 (fun _ ↦ y.1 i, fun _ ↦ y.2 i)
-          (W.dataVacuum 1)) := by
-  generalize hm : Fintype.card n = m
-  induction m generalizing n with
-  | zero =>
-    have : IsEmpty n := Fintype.card_eq_zero_iff.1 hm
-    have hnorm : ‖θ (W.dataVacuum 1)‖ = 1 := by
-      have h1 := hθ.integral_norm_sq_eq_one
-      have h0 (q : ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸
-          (FramedHermitianSpace.standard E n).rationalVectors.range) :
-          Quotient.out q = 0 := Subsingleton.elim _ _
-      simp only [h0, HeisenbergDatum.Representation.zero_apply, ← dataVacuum_eq,
-        integral_const, probReal_univ, one_smul] at h1
-      nlinarith [norm_nonneg (θ (W.dataVacuum 1))]
-    exact ⟨θ (W.dataVacuum 1), hnorm, fun y ↦ by
-      simp [Subsingleton.elim y 0, dataHeisenbergRep_eq]⟩
-  | succ m ih =>
-    have : Nonempty n := Fintype.card_pos_iff.1 (by omega)
-    let i₀ : n := Classical.arbitrary n
-    let n' := {j : n // j ≠ i₀}
-    have hcard' : Fintype.card n' = m := by
-      simp only [n', ne_eq, Fintype.card_subtype_compl, hm, Fintype.card_unique, Nat.add_sub_cancel]
-    obtain ⟨a₀, ha₀⟩ := Fintype.card_eq_one_iff.1 hk
-    let ek : k ≃ {j : n // j = i₀} :=
-      { toFun := fun _ ↦ ⟨i₀, rfl⟩, invFun := fun _ ↦ a₀,
-        left_inv := fun x ↦ (ha₀ x).symm, right_inv := fun x ↦ Subtype.ext x.property.symm }
-    let e : k ⊕ n' ≃ n := (ek.sumCongr (Equiv.refl n')).trans (Equiv.sumCompl (· = i₀))
-    let ν' : Measure (((n' → InfiniteAdeleRing E) × (n' → 𝔸ᶠ[E])) ⧸
-        (FramedHermitianSpace.standard E n').rationalVectors.range) := Measure.addHaarMeasure ⊤
-    have : IsProbabilityMeasure ν' := ⟨Measure.addHaarMeasure_self⟩
-    obtain ⟨θ', hθ'⟩ : ∃ θ' : W.spaceOfData (1 : n' → ℤˣ) →L[ℂ] ℂ,
-        IsThetaFunctional (FramedHermitianSpace.standard E n').rationalVectors ν' θ' :=
-      exists_isThetaFunctional
-        (W.isSelfDualLattice_rationalVectors (FramedHermitianSpace.standard E n'))
-    obtain ⟨u₁, hu₁, hsplit⟩ :=
-      W.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split e hθ₁ hθ' hθ
-    obtain ⟨u₂, hu₂, hprod'⟩ := ih hθ' hcard'
-    refine ⟨u₁ * u₂, by rw [norm_mul, hu₁, hu₂, one_mul], fun y ↦ ?_⟩
-    have he_inl (a : k) : e (Sum.inl a) = i₀ := by
-      simp only [e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, ek, Equiv.coe_fn_mk]
-      exact Equiv.sumCompl_apply_inl (p := (· = i₀)) ⟨i₀, rfl⟩
-    have he_inr (j : n') : e (Sum.inr j) = j.val := by
-      simp only [e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, Equiv.refl_apply]
-      exact Equiv.sumCompl_apply_inr (p := (· = i₀)) j
-    have h1 : ((adelicSplitEquiv E e).symm y).1 = (fun _ ↦ y.1 i₀, fun _ ↦ y.2 i₀) := by
-      rw [adelicSplitEquiv_symm_apply]
-      ext <;> simp [he_inl]
-    have h2 : ((adelicSplitEquiv E e).symm y).2 = (fun j ↦ y.1 j.val, fun j ↦ y.2 j.val) := by
-      rw [adelicSplitEquiv_symm_apply]
-      ext <;> simp [he_inr]
-    rw [hsplit y, h1, h2, hprod', Fintype.prod_eq_mul_prod_subtype_ne _ i₀]
-    ring
+          (W.dataVacuum 1)) :=
+  W.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_of_split (P := Unit) (sgn := 1)
+    (S := fun {m} _ _ _ ↦ FramedHermitianSpace.standard E m)
+    (S₁ := fun _ ↦ FramedHermitianSpace.standard E k) hk
+    (fun e _ ↦ FramedHermitianSpace.rationalVectors_standard_split e) (fun _ ↦ hθ₁)
+    (t := fun _ ↦ ()) hθ
 
 /-- **Product theta functional on the standard space**: given a rank-one theta functional `θ₁` of
 `FramedHermitianSpace.standard E k` (`#k = 1`), there is a theta functional `θ` of
@@ -218,15 +181,11 @@ theorem exists_isThetaFunctional_standard_apply_dataHeisenbergRep_dataVacuum
       ∀ y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]),
         θ (W.dataHeisenbergRep 1 y (W.dataVacuum 1)) =
           ∏ i : n, θ₁ (W.dataHeisenbergRep 1 (fun _ ↦ y.1 i, fun _ ↦ y.2 i)
-            (W.dataVacuum 1)) := by
-  obtain ⟨θ₀, hθ₀⟩ : ∃ θ₀ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ,
-      IsThetaFunctional (FramedHermitianSpace.standard E n).rationalVectors ν θ₀ :=
-    exists_isThetaFunctional
-      (W.isSelfDualLattice_rationalVectors (FramedHermitianSpace.standard E n))
-  obtain ⟨u, hu, hprod⟩ :=
-    W.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard hk hθ₁ hθ₀
-  have hu_ne : u ≠ 0 := by intro h; simp [h] at hu
-  refine ⟨u⁻¹ • θ₀, hθ₀.smul (by rw [norm_inv, hu, inv_one]), fun y ↦ ?_⟩
-  simp only [_root_.smul_apply, smul_eq_mul, hprod, inv_mul_cancel_left₀ hu_ne]
+            (W.dataVacuum 1)) :=
+  W.exists_isThetaFunctional_apply_dataHeisenbergRep_dataVacuum_of_split (P := Unit) (sgn := 1)
+    (S := fun {m} _ _ _ ↦ FramedHermitianSpace.standard E m)
+    (S₁ := fun _ ↦ FramedHermitianSpace.standard E k) hk
+    (fun e _ ↦ FramedHermitianSpace.rationalVectors_standard_split e) (fun _ ↦ hθ₁)
+    (fun _ ↦ ()) ν
 
 end TauCeti.WeilData

@@ -25,6 +25,7 @@ injective one takes components with infinite support to components with infinite
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
 lies in the same component. On a finite vertex type these images are also given as finsets.
+When there are at least two components, each misses some vertex of `s`.
 In a preconnected graph, every set of vertices other than the empty set and the whole vertex set
 has an edge leaving it.
 Deleting any vertex leaves each connected component not containing it as a single component.
@@ -69,6 +70,8 @@ every edge contains every vertex.
   every vertex is adjacent to another vertex of the component.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
   with infinite support to a component with infinite support.
+* `SimpleGraph.ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne`: given distinct components
+  of a graph on `s`, some vertex of `s` lies outside the first component.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.mem_of_mem_image_val_supp_of_adj`: every edge of `G` leaving
@@ -173,6 +176,13 @@ theorem ConnectedComponent.eq_of_mem_image_val_supp {V : Type*} {s : Set V} {H :
   obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hc
   obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hd
   rfl
+
+/-- Given distinct components `c` and `d` of a graph on `s`, some vertex of `s` lies outside `c`. -/
+theorem ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne {V : Type*} {s : Set V}
+    {H : SimpleGraph s} {c d : H.ConnectedComponent} (h : c ≠ d) :
+    (s \ Subtype.val '' c.supp).Nonempty := by
+  obtain ⟨v, hv⟩ := d.nonempty_supp
+  exact ⟨v, v.property, fun hc ↦ h (eq_of_mem_image_val_supp hc (Set.mem_image_of_mem _ hv))⟩
 
 /-- A `G`-neighbour in `s` of a vertex of a component `c` of the subgraph induced on `s` lies
 in `c`. -/

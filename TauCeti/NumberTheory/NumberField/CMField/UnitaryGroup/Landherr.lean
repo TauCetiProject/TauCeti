@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.Landherr
@@ -17,7 +17,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Two
 hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same signs `s`
 (`TauCeti.FramedHermitianSpace`) are isometric over `E`: there is `a ∈ GL_n(E)` with
-`a* J a = J'`.
+`a* J a = J'`. Such an isometry gives an element `g ∈ G(s)` carrying the rational vectors of one
+space into those of the other.
 
 Comparing the frame of `V` with that of `TauCeti.FramedHermitianSpace.signed` gives an adelic `X`
 with `X* J X = diag(s)`, and Landherr's theorem in matrix form
@@ -38,12 +39,19 @@ form uses to find local norms.
 * `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`: **Landherr's theorem** for spaces
   with an adelic frame of the same signs, over a CM field containing a primitive fourth and a
   primitive seventh root of unity.
+* `TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors`: for two such spaces `V`, `W` there
+  is `g ∈ G(s)` carrying the rational vectors `Λ_V` into `Λ_W`.
 
 ## Provenance
 
 Adapted from `New.Space.landherr` in grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, file `grh/src/Lib/Adelic/Landherr.lean`, Apache 2.0,
 Copyright 2026 Anthropic, PBC). There the field contains a primitive `5040`-th root of unity.
+
+`exists_mapsTo_rationalVectors` is adapted from `New.Space.exists_mapsTo_ratVectors` in
+`src/Lib/Weil/Construction/CanonicalTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 
 ## References
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Rational
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Doubling
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.WeilRep
 
@@ -46,6 +46,10 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). Here the invariance is stated for every
 bounded form invariant under the rational vectors, and the factorisation of `Θ` on products is
 `IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`.
+
+`apply_dataWeilRep_eq_of_mapsTo_rationalVectors` is adapted from
+`New.Space.theta_omega_eq_of_mapsTo_ratVectors` in
+`src/Lib/Weil/Construction/CanonicalTheta.lean` of the same repository and revision.
 -/
 
 public section
@@ -141,8 +145,7 @@ theorem apply_dataWeilRep_eq_of_mapsTo_rationalVectors {V' : FramedHermitianSpac
     θ (W.dataWeilRep s h₄ h₇ g₁ f) = θ (W.dataWeilRep s h₄ h₇ g₂ f) := by
   have hmem : g₁ * g₂⁻¹ ∈ V.rationalPoints :=
     FramedHermitianSpace.mul_inv_mem_rationalPoints_of_mapsTo_rationalVectors hg₂ hg₁
-  have hinv := hθ.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇ hmem (W.dataWeilRep s h₄ h₇ g₂ f)
-  simpa only [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
-    inv_mul_cancel_right] using hinv
+  rw [← hθ.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇ hmem (W.dataWeilRep s h₄ h₇ g₂ f),
+    ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
 
 end TauCeti.ReproducingModel.IsLatticeInvariant
