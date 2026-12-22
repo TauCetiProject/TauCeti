@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Functor
+public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
+public import TauCeti.CategoryTheory.Quotient.Braided
+public import TauCeti.CategoryTheory.Quotient.Rigid
+
+/-!
+# Balanced and ribbon quotients by monoidal relations
+
+The twist of a balanced category descends to its quotient by any monoidal relation, with the
+descended braiding: its components are the classes of the original components. If the category is
+ribbon, then so is the quotient, for the descended duals. This applies to quotients by tensor
+ideals, in particular to the quotient of a ribbon category by its negligible morphisms.
+
+## Main definitions
+
+* `CategoryTheory.Quotient.instBalancedCategory`: the balanced structure of the quotient.
+
+## Main results
+
+* `CategoryTheory.Quotient.isBalanced_functor` and `CategoryTheory.Quotient.isBalanced_lift`: the
+  quotient functor is balanced, and balanced functors factor as balanced functors.
+* `CategoryTheory.Quotient.instRibbonCategory`: the quotient of a ribbon category is ribbon.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §8.10
+-/
+
+public section
+
+universe v u
+
+namespace CategoryTheory.Quotient
+
+open MonoidalCategory TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {r : HomRel C} [r.IsMonoidal]
+  [BraidedCategory C] [BalancedCategory C]
+
+/-- A balanced structure descends through any monoidal relation: the components of the twist are the
+classes of the original components. -/
+noncomputable instance instBalancedCategory : BalancedCategory (Quotient r) where
+  twist := NatIso.ofComponents
+    (fun X => (functor r).mapIso (BalancedCategory.twist.app X.as)) (by
+      intro X Y f
+      obtain ⟨f, rfl⟩ := (functor r).map_surjective f
+      exact congrArg (functor r).map (BalancedCategory.twist.hom.naturality f))
+  twist_tensor X Y :=
+    congrArg (functor r).map ((BalancedCategory.twist_tensor X.as Y.as).trans
+      (congrArg (· ≫ (β_ X.as Y.as).hom ≫ (β_ Y.as X.as).hom) (tensorHom_def _ _)))
+
+/-- Each component of the descended twist is the class of the original component. -/
+theorem twist_hom_app (X : Quotient r) :
+    BalancedCategory.twist.hom.app X = (functor r).map (BalancedCategory.twist.hom.app X.as) :=
+  (rfl)
+
+/-- Each component of the inverse of the descended twist is the class of the original component. -/
+theorem twist_inv_app (X : Quotient r) :
+    BalancedCategory.twist.inv.app X = (functor r).map (BalancedCategory.twist.inv.app X.as) :=
+  (rfl)
+
+/-- The quotient functor preserves the twist. -/
+instance isBalanced_functor : (functor r).IsBalanced where
+  map_twist_hom_app X := (twist_hom_app ((functor r).obj X)).symm
+
+/-- A balanced functor identifying related morphisms factors through the quotient as a balanced
+functor. -/
+instance isBalanced_lift {D : Type*} [Category* D] [MonoidalCategory D] [BraidedCategory D]
+    [BalancedCategory D] (F : C ⥤ D) [F.Braided] [F.IsBalanced]
+    (H : ∀ (X Y : C) (f g : X ⟶ Y), r f g → F.map f = F.map g) :
+    (lift r F H).IsBalanced where
+  map_twist_hom_app X := by
+    rw [twist_hom_app]
+    exact Functor.IsBalanced.map_twist_hom_app (F := F) X.as
+
+/-- The quotient of a ribbon category by a monoidal relation is ribbon. -/
+instance instRibbonCategory [RigidCategory C] [RibbonCategory C] : RibbonCategory (Quotient r) where
+  twist_rightDual X := by
+    rw [twist_hom_app, twist_hom_app]
+    exact (congrArg (functor r).map (RibbonCategory.twist_rightDual X.as)).trans
+      (rightAdjointMate_map _).symm
+
+end CategoryTheory.Quotient
