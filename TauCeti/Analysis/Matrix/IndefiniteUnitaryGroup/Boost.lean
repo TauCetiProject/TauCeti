@@ -237,7 +237,7 @@ theorem fromBlocksHom_mul_boost_mul_inv (x : unitaryGroup (Fin 1) 𝕜 × unitar
       GL (Fin 1 ⊕ q) 𝕜) u).ofLp = (A : Matrix q q 𝕜) * replicateCol (Fin 1) u.ofLp *
         (a : Matrix (Fin 1) (Fin 1) 𝕜)ᴴ := by
     ext i j
-    rw [Fin.fin_one_eq_zero j, ballMap_fromBlocksHom, UnitaryGroup.inv_apply_zero_zero]
+    rw [Fin.fin_one_eq_zero j, ballMap_fromBlocksHom, UnitaryGroup.apply_zero_zero_inv_eq_star]
     simp [Matrix.mul_apply, mulVec, dotProduct, mul_comm]
   rw [mul_inv_eq_iff_eq_mul]
   refine unitaryGroupOf.ext ?_

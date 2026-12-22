@@ -195,7 +195,8 @@ noncomputable abbrev originStabilizer : Subgroup (ProjectiveIndefiniteUnitaryGro
 @[simp]
 theorem mk_smul_origin_eq_origin_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
-      (origin : ball (0 : EuclideanSpace 𝕜 q) 1) = origin ↔ g ∈ (fromBlocksHom (Fin 1) q 𝕜).range := by
+      (origin : ball (0 : EuclideanSpace 𝕜 q) 1) = origin ↔
+        g ∈ (fromBlocksHom (Fin 1) q 𝕜).range := by
   rw [smul_ball_def, ballHomeomorph_mk, ballHomeomorph_origin_eq_origin_iff]
 
 /-- The class of `g ∈ U(1, q)` lies in `K` exactly when `g` is block diagonal. -/
@@ -224,7 +225,7 @@ theorem isCompact_originStabilizer :
 /-- The class of `diag(a, D)` is the class of `diag(1, a⁻¹ D)`. -/
 private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
     (fromBlocksHom (Fin 1) q 𝕜 (1, ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup a D⟩) :
+      UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup a D⟩) :
       ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = fromBlocksHom (Fin 1) q 𝕜 (a, D) := by
   have hu := UnitaryGroup.apply_zero_zero_mem_unitary a
   have ha := Unitary.star_mul_self_of_mem hu
@@ -240,7 +241,7 @@ private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D
   · simp [u]
   · simp [u]
   · simp only [scalar_apply, mul_diagonal, fromBlocks_apply₂₂, Matrix.smul_apply, smul_eq_mul, u,
-      UnitaryGroup.inv_apply_zero_zero]
+      UnitaryGroup.apply_zero_zero_inv_eq_star]
     linear_combination (D : Matrix q q 𝕜) i j * ha
 
 variable (𝕜 q) in
@@ -303,7 +304,7 @@ theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
   have h : (unitaryGroupEquivOriginStabilizer 𝕜 q).symm
       ⟨fromBlocksHom (Fin 1) q 𝕜 (a, D), mk_mem_originStabilizer_iff.2 ⟨(a, D), rfl⟩⟩ =
         ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup a D⟩ := by
+      UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup a D⟩ := by
     rw [ContinuousMulEquiv.symm_apply_eq]
     exact Subtype.ext (mk_fromBlocksHom_one_inv_smul a D).symm
   rw [h]

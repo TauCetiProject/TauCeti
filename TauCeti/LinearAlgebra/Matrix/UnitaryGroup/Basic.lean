@@ -21,9 +21,10 @@ unitary matrix in the general linear group acts on vectors by matrix multiplicat
 `Matrix.UnitaryGroup.coe_nonsing_inv` says that the matrix inverse of a unitary matrix is its
 conjugate transpose.
 `Matrix.UnitaryGroup.apply_zero_zero_mem_unitary` says that the single entry of a `1 × 1` unitary
-matrix is unitary; its inverse is then its conjugate (`Matrix.UnitaryGroup.inv_apply_zero_zero`),
+matrix is unitary; its inverse is then its conjugate
+(`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`),
 and it scales unitary matrices to unitary matrices
-(`Matrix.UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup`).
+(`Matrix.UnitaryGroup.apply_zero_zero_inv_smul_mem_unitaryGroup`).
 `Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
 star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
@@ -115,15 +116,16 @@ theorem apply_zero_zero_mem_unitary (a : unitaryGroup (Fin 1) R) :
     simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
 
 /-- The inverse of the single entry of a `1 × 1` unitary matrix is its conjugate. -/
-theorem inv_apply_zero_zero {K : Type*} [Field K] [StarRing K] (a : unitaryGroup (Fin 1) K) :
+theorem apply_zero_zero_inv_eq_star {K : Type*} [Field K] [StarRing K]
+    (a : unitaryGroup (Fin 1) K) :
     ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) K) 0 0) :=
   inv_eq_of_mul_eq_one_left <| Unitary.star_mul_self_of_mem (apply_zero_zero_mem_unitary a)
 
 /-- For `a ∈ U(1)` and `D ∈ U(n)`, the matrix `a⁻¹ D` is unitary. -/
-theorem inv_apply_zero_zero_smul_mem_unitaryGroup {K : Type*} [Field K] [StarRing K]
+theorem apply_zero_zero_inv_smul_mem_unitaryGroup {K : Type*} [Field K] [StarRing K]
     (a : unitaryGroup (Fin 1) K) (D : unitaryGroup n K) :
     ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ • (D : Matrix n n K) ∈ unitaryGroup n K := by
-  rw [inv_apply_zero_zero]
+  rw [apply_zero_zero_inv_eq_star]
   exact Unitary.smul_mem_of_mem (Unitary.star_mem (apply_zero_zero_mem_unitary a)) D.property
 
 end Matrix.UnitaryGroup

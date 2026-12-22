@@ -65,7 +65,7 @@ The main results:
   `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`), which preserve
   the norm (`TauCeti.Matrix.indefiniteUnitaryGroup.norm_ballMap_fromBlocksHom`). Here the entry
   `a` of `U(1)` is unitary (`Matrix.UnitaryGroup.apply_zero_zero_mem_unitary`), so
-  `a⁻¹ = star a` (`Matrix.UnitaryGroup.inv_apply_zero_zero`).
+  `a⁻¹ = star a` (`Matrix.UnitaryGroup.apply_zero_zero_inv_eq_star`).
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: conversely, every
   unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element, and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv`:
