@@ -50,6 +50,8 @@ convergence.
   with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
 * `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
   functions with summable integrals.
+* `MeasureTheory.exists_integrable_hasSum_of_summable_integral_norm`: such a series has an
+  integrable sum, both almost everywhere and in `L¹`.
 * `MeasureTheory.ae_summable_mul_pow`: a power series `∑ k, a k x * t ^ k` with square-integrable
   coefficients whose second moments satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`
   converges at almost every point for every `|t| < R` at once.
@@ -146,6 +148,31 @@ theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} 
   have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
     filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
   filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
+
+/-- If countably many integrable functions have summable `L¹` norms `∫ ‖f i‖`, then their series
+has an integrable sum, both at almost every point and in `L¹`. -/
+theorem exists_integrable_hasSum_of_summable_integral_norm [Countable ι] [CompleteSpace F]
+    {f : ι → α → F} (hf : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ) :
+    ∃ S : α → F, Integrable S μ ∧ (∀ᵐ x ∂μ, HasSum (fun i ↦ f i x) (S x)) ∧
+      Tendsto (fun s : Finset ι ↦ eLpNorm (∑ i ∈ s, f i - S) 1 μ) atTop (𝓝 0) := by
+  have hmem (i : ι) : MemLp (f i) 1 μ := memLp_one_iff_integrable.2 (hf i)
+  set u : ι → Lp F 1 μ := fun i ↦ (hmem i).toLp (f i)
+  have hu (i : ι) : ‖u i‖ = ∫ x, ‖f i x‖ ∂μ := by
+    rw [Lp.norm_toLp, (hf i).eLpNorm_one_eq_ofReal_integral_norm,
+      ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
+  have hnorm : Summable fun i ↦ ‖u i‖ := by simpa only [hu] using hs
+  have hsum : HasSum u (∑' i, u i) := hnorm.of_norm.hasSum
+  have hae : ∀ᵐ x ∂μ, ∀ i, u i x = f i x := ae_all_iff.2 fun i ↦ (hmem i).coeFn_toLp
+  refine ⟨⇑(∑' i, u i), L1.integrable_coeFn _, ?_, ?_⟩
+  · filter_upwards [Lp.ae_hasSum_of_hasSum hsum hnorm, hae] with x hx hux
+    simpa only [hux] using hx.1
+  · refine ((hsum.sub_const (∑' i, u i)).eNorm.congr fun s ↦ ?_).trans_eq (by simp)
+    rw [Lp.eNorm_def]
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [Lp.coeFn_sub (∑ i ∈ s, u i) (∑' i, u i), Lp.coeFn_finsetSum s u, hae]
+      with x h₁ h₂ h₃
+    rw [h₁, Pi.sub_apply, h₂]
+    simp [h₃]
 
 /-- If the second moments of real functions `a k` satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every
 `r < R`, then at almost every point the power series `∑ k, a k x * t ^ k` converges for every
