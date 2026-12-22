@@ -62,7 +62,8 @@ namespace TauCeti.TemperleyLieb
 
 variable {R : Type*} [CommRing R] (q : Rˣ)
 
-/-- For each Dyck word there is a cup vector with that word as leading term. -/
+/-- For each Dyck word there is a cup vector whose value at that word is a unit and whose value at
+every greater word of the same length is zero. -/
 private theorem exists_isCupVector (n : ℕ) (p : DyckWord) (hp : p.semilength = n) :
     ∃ v : SpinFun R, IsCupVector q n v ∧ IsUnit (v (p.boolWord ++ₛ .const false)) ∧
       ∀ d : List Bool, d.length = 2 * n → v (d ++ₛ .const false) ≠ 0 → d ≤ p.boolWord := by
