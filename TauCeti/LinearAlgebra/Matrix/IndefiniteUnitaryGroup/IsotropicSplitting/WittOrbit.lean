@@ -138,13 +138,18 @@ theorem exists_conjTranspose_mul_mul_mul_k_eq_zero (hσ : ∃ z : K, star z ≠ 
     simp
   · -- `g k` consists of some columns of `X`.
     obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
-    have hXe : Function.Injective (X.submatrix id e).mulVec :=
-      mulVec_injective_iff.2 ((mulVec_injective_iff.1 hX).comp e e.injective)
+    have hcol : (X.submatrix id e).col = X.col ∘ e := by
+      ext i j
+      simp
+    have hXe : Function.Injective (X.submatrix id e).mulVec := by
+      rw [mulVec_injective_iff, hcol]
+      exact (mulVec_injective_iff.1 hX).comp e e.injective
     obtain ⟨g, hg⟩ := D.exists_mul_k_submatrix_eq hσ (.refl p) hXe <| by
       rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, hXX]
       simp
+    rw [Function.Embedding.coe_refl, submatrix_id_id] at hg
     refine ⟨g, ?_⟩
-    calc _ = Xᴴ * A * X.submatrix id e := congrArg (Xᴴ * A * ·) hg
+    calc _ = Xᴴ * A * X.submatrix id e := by rw [hg]
       _ = (Xᴴ * A * X).submatrix id e := by
           rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
       _ = 0 := by

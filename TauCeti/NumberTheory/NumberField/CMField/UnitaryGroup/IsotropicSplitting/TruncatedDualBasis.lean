@@ -75,6 +75,7 @@ theorem exists_formDualOff_mul_eq (h : V.IsNondegenerateIsotropicOn M t)
   -- The columns of `M` in `t` are an isotropic frame, so orthogonal to some `γ k`.
   let X : Matrix n t E := M.submatrix id (↑)
   have hX : M⁻¹.submatrix (Subtype.val : t → n) id * X = 1 := by
+    simp only [X]
     rw [← submatrix_mul _ _ _ id _ Function.bijective_id, nonsing_inv_mul _ hM,
       submatrix_one _ Subtype.val_injective]
   have hXX : Xᴴ * V.gram * X = 0 := by
@@ -89,13 +90,13 @@ theorem exists_formDualOff_mul_eq (h : V.IsNondegenerateIsotropicOn M t)
   -- The coordinates of `γ k` in the dual basis are `C = Mᴴ J γ k`; those in `t` vanish.
   set C : Matrix n p E := Mᴴ * V.gram * (((γ : GL n E) : Matrix n n E) * D.k) with hC
   have hCt : C.submatrix (Subtype.val : t → n) id = 0 := by
-    rw [conjTranspose_submatrix_id_mul_mul] at hγ
-    exact hγ
+    simp only [X] at hγ
+    rwa [conjTranspose_submatrix_id_mul_mul, ← hC] at hγ
   have hzero : diagonal ((↑t : Set n)ᶜ.indicator (1 : n → E)) * C = C := by
     ext i j
     rw [diagonal_mul]
     by_cases hi : i ∈ t
-    · have hij : C i j = 0 := congrFun₂ hCt ⟨i, hi⟩ j
+    · have hij : C i j = 0 := by simpa using congrFun₂ hCt ⟨i, hi⟩ j
       rw [hij, mul_zero]
     · simp [hi]
   have hdet : IsUnit (Mᴴ * V.gram).det := by
@@ -141,8 +142,10 @@ theorem _root_.Matrix.IsTruncatedFrame.exists_mul_k_eq_formDualOff_mul {R : Matr
   have hiso : (V.formDualOff M t * R)ᴴ * V.gram * (V.formDualOff M t * R) = 0 := by
     rw [← hR.isotropic]
     simp only [conjTranspose_mul, Matrix.mul_assoc]
-  exact D.exists_mul_k_submatrix_eq
+  obtain ⟨γ, hγ⟩ := D.exists_mul_k_submatrix_eq
     (TauCeti.NumberField.IsCMField.exists_star_ne_self E) (Function.Embedding.refl p)
     (mulVec_injective_of_mul_eq_one hleft) hiso
+  rw [Function.Embedding.coe_refl, submatrix_id_id] at hγ
+  exact ⟨γ, hγ⟩
 
 end TauCeti.FramedHermitianSpace
