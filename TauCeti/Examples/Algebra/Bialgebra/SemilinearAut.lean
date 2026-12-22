@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.SemilinearAut
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Two semilinear automorphisms of the complex multiplicative group
@@ -15,8 +16,9 @@ public import TauCeti.Algebra.Bialgebra.SemilinearAut
 Complex conjugation has two different semilinear lifts to the coordinate ring `ℂ[T;T⁻¹]` of the
 multiplicative group over `ℂ`:
 
-* `split` conjugates the coefficients and fixes `T`. It is the standard automorphism for the real
-  form `ℝ[T;T⁻¹]`, and the complex points it fixes are the nonzero real numbers.
+* `split` conjugates the coefficients and fixes `T`. The base-change equivalence
+  `ℂ ⊗[ℝ] ℝ[T;T⁻¹] ≃ ℂ[T;T⁻¹]` carries the standard automorphism for the real form `ℝ[T;T⁻¹]` to
+  `split`, and the complex points that `split` fixes are the nonzero real numbers.
 * `circle` conjugates the coefficients and sends `T` to `T⁻¹`. The complex points it fixes are the
   numbers of absolute value `1`.
 
@@ -52,25 +54,36 @@ private theorem conjLinearEquiv_C_mul_T (a : ℂ) (n : ℤ) :
 private theorem conjLinearEquiv_T (n : ℤ) : conjLinearEquiv (T n) = T n := by
   simpa using conjLinearEquiv_C_mul_T 1 n
 
+private theorem counit_conjLinearEquiv (p : ℂ[T;T⁻¹]) :
+    Coalgebra.counit (R := ℂ) (conjLinearEquiv p) = Complex.conjAe (Coalgebra.counit p) := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a =>
+    rw [conjLinearEquiv_C_mul_T, counit_C_mul_T, counit_C_mul_T, CommSemiring.counit_apply,
+      CommSemiring.counit_apply, Complex.conjAe_coe]
+
+private theorem comul_conjLinearEquiv (p : ℂ[T;T⁻¹]) :
+    Coalgebra.comul (R := ℂ) (conjLinearEquiv p) =
+      TensorProduct.map conjLinearEquiv.toLinearMap conjLinearEquiv.toLinearMap
+        (Coalgebra.comul p) := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a =>
+    rw [conjLinearEquiv_C_mul_T, comul_C_mul_T_self, comul_C_mul_T_self,
+      TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, conjLinearEquiv_T,
+      conjLinearEquiv_C_mul_T]
+
 /-- Conjugation of the coefficients of Laurent polynomials. -/
 noncomputable def split : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe where
   toLinearEquiv := conjLinearEquiv
   map_mul' := map_mul (AddMonoidAlgebra.mapRingEquiv ℤ Complex.conjAe.toRingEquiv)
-  counit_apply' p := by
-    refine (?_ : Coalgebra.counit (R := ℂ) (conjLinearEquiv p) = _)
-    induction p using LaurentPolynomial.induction_on' with
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | C_mul_T n a =>
-      rw [conjLinearEquiv_C_mul_T, counit_C_mul_T, counit_C_mul_T, CommSemiring.counit_apply,
-        CommSemiring.counit_apply, Complex.conjAe_coe]
-  comul_apply' p := by
-    refine (?_ : Coalgebra.comul (R := ℂ) (conjLinearEquiv p) = _)
-    induction p using LaurentPolynomial.induction_on' with
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | C_mul_T n a =>
-      rw [conjLinearEquiv_C_mul_T, comul_C_mul_T_self, comul_C_mul_T_self,
-        TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, conjLinearEquiv_T,
-        conjLinearEquiv_C_mul_T]
+  counit_apply' := counit_conjLinearEquiv
+  comul_apply' := comul_conjLinearEquiv
+
+/-- `split` conjugates the coefficients. -/
+theorem split_apply (p : ℂ[T;T⁻¹]) :
+    split p = AddMonoidAlgebra.mapRingEquiv ℤ Complex.conjAe.toRingEquiv p :=
+  (rfl)
 
 @[simp]
 theorem split_C_mul_T (a : ℂ) (n : ℤ) : split (C a * T n) = C (conj a) * T n :=
@@ -80,30 +93,16 @@ theorem split_C_mul_T (a : ℂ) (n : ℤ) : split (C a * T n) = C (conj a) * T n
 theorem split_T (n : ℤ) : split (T n) = T n :=
   conjLinearEquiv_T n
 
-/-- The inclusion of `ℝ[T;T⁻¹]` into `ℂ[T;T⁻¹]`, extended to complex scalars. -/
-noncomputable def scalarExtension : ℂ ⊗[ℝ] ℝ[T;T⁻¹] →ₐ[ℂ] ℂ[T;T⁻¹] :=
-  AlgHom.liftEquiv ℝ ℂ ℝ[T;T⁻¹] ℂ[T;T⁻¹] (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId ℝ ℂ))
-
-@[simp]
-theorem scalarExtension_tmul (c : ℂ) (a : ℝ) (n : ℤ) :
-    scalarExtension (c ⊗ₜ (C a * T n)) = C (c * a) * T n := by
-  rw [scalarExtension, AlgHom.liftEquiv_tmul, ← single_eq_C_mul_T,
-    AddMonoidAlgebra.mapAlgHom_single, ← single_eq_C_mul_T, AddMonoidAlgebra.smul_single]
-  simp [Algebra.ofId_apply, -single_eq_C_mul_T]
-
-/-- `split` is the standard semilinear automorphism of the scalar extension of `ℝ[T;T⁻¹]`. -/
-theorem scalarExtension_standard (x : ℂ ⊗[ℝ] ℝ[T;T⁻¹]) :
-    scalarExtension (SemilinearAut.standard ℝ[T;T⁻¹] Complex.conjAe x) =
-      split (scalarExtension x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul c p =>
-    induction p using LaurentPolynomial.induction_on' with
-    | add p q hp hq => simp only [TensorProduct.tmul_add, map_add, hp, hq]
-    | C_mul_T n a =>
-      rw [SemilinearAut.standard_apply, ScalarAut.smul_tmul, scalarExtension_tmul,
-        scalarExtension_tmul, split_C_mul_T, map_mul (starRingEnd ℂ), Complex.conj_ofReal,
-        Complex.conjAe_coe]
+/-- The base-change equivalence `ℂ ⊗[ℝ] ℝ[T;T⁻¹] ≃ ℂ[T;T⁻¹]` carries the standard semilinear
+automorphism over complex conjugation to `split`. -/
+theorem scalarTensorBialgEquiv_standard (x : ℂ ⊗[ℝ] ℝ[T;T⁻¹]) :
+    AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ)
+        (SemilinearAut.standard ℝ[T;T⁻¹] Complex.conjAe x) =
+      split (AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ) x) := by
+  have h := AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm Complex.conjAe
+    (AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ) x)
+  rw [BialgEquiv.symm_apply_apply] at h
+  rw [SemilinearAut.standard_apply, h, split_apply]
 
 /-- The inversion `T ↦ T⁻¹`, as a bialgebra automorphism of `ℂ[T;T⁻¹]`. -/
 noncomputable def inversion : ℂ[T;T⁻¹] ≃ₐc[ℂ] ℂ[T;T⁻¹] :=
@@ -117,7 +116,7 @@ theorem inversion_C_mul_T (a : ℂ) (n : ℤ) : inversion (C a * T n) = C a * T 
 
 /-- Conjugation of the coefficients of Laurent polynomials, composed with `T ↦ T⁻¹`. -/
 noncomputable def circle : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe :=
-  ((SemilinearAut.equivBialgEquiv.symm inversion).comp split).cast (one_mul _)
+  (((SemilinearAut.equivBialgEquiv ℝ).symm inversion).comp split).cast (one_mul _)
 
 @[simp]
 theorem circle_C_mul_T (a : ℂ) (n : ℤ) : circle (C a * T n) = C (conj a) * T (-n) := by
@@ -131,12 +130,8 @@ theorem circle_T (n : ℤ) : circle (T n) = T (-n) := by
 theorem split_ne_circle : split ≠ circle := fun h ↦ by
   have hT : (T 1 : ℂ[T;T⁻¹]) = T (-1) := by rw [← split_T, h, circle_T]
   have hc := congrArg (fun p : ℂ[T;T⁻¹] ↦ p.coeff 1) hT
-  simp [T, -single_eq_C_mul_T] at hc
-
-private theorem point_ext {x y : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] ℂ)}
-    (h : x.ofConv (T 1) = y.ofConv (T 1)) : x = y :=
-  WithConv.ext <| AddMonoidAlgebra.algHom_ext'
-    (MonoidHom.ext_mint <| by simpa [T, -single_eq_C_mul_T] using h) (Subsingleton.elim _ _)
+  simp only [T_apply] at hc
+  norm_num at hc
 
 private theorem point_T_neg_one_mul (x : ℂ[T;T⁻¹] →ₐ[ℂ] ℂ) : x (T (-1)) * x (T 1) = 1 := by
   rw [← map_mul, ← T_add, neg_add_cancel, T_zero, map_one]
@@ -154,7 +149,7 @@ theorem split_toPointsAut_eq_self_iff (x : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] �
     obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.1 hx.symm
     exact ⟨Units.mk0 r fun hr0 ↦ h0 (by rw [hr, hr0, Complex.ofReal_zero]), hr⟩
   · rintro ⟨r, hr⟩
-    exact point_ext (hx.trans (by rw [hr, Complex.conj_ofReal]))
+    exact WithConv.ext (LaurentPolynomial.algHom_ext (hx.trans (by rw [hr, Complex.conj_ofReal])))
 
 /-- A complex point of the multiplicative group is fixed by `circle` exactly when its coordinate
 has absolute value `1`. -/
@@ -172,6 +167,7 @@ theorem circle_toPointsAut_eq_self_iff (x : WithConv (ℂ[T;T⁻¹] →ₐ[ℂ] 
       rw [norm_inv, RCLike.norm_conj, inv_mul_cancel₀ (norm_ne_zero_iff.2 h0)]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by rw [sq, hn])
   · intro h
-    exact point_ext (hx.trans (by rw [← Complex.inv_eq_conj h, inv_inv]))
+    exact WithConv.ext (LaurentPolynomial.algHom_ext
+      (hx.trans (by rw [← Complex.inv_eq_conj h, inv_inv])))
 
 end TauCeti.Examples.ComplexMultiplicativeGroup
