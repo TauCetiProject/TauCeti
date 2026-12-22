@@ -55,6 +55,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
@@ -112,6 +113,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `{w : ℂ | w ∈ slitPlane ∧ |arg w| < α}` in the slit plane is open.
 * `Complex.exists_mem_nhds_slitPlane_norm_and_arg_lt`: a point `w₀ ∈ slitPlane` with `|arg w₀| < α`
   has a neighborhood in `slitPlane` with norm bounded away from `0` and `∞` and `|arg w| ≤ α' < α`.
+* `Complex.norm_ofReal_mul_exp_mul_I`, `Complex.arg_ofReal_mul_exp_mul_I`: the point `r e^{iθ}`
+  has norm `r` for `r ≥ 0`, and argument `θ` for `r > 0` and `-π < θ ≤ π`.
 * `Complex.one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I`,
   `Complex.norm_one_add_ofReal_mul_exp_mul_I_le`,
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
@@ -202,6 +205,15 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   rw [← Real.Angle.coe_sub, Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
+
+/-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
+integer. -/
+theorem exists_arg_pow_div_pi_eq (z : ℂ) (n : ℕ) :
+    ∃ k : ℤ, arg (z ^ n) / π = n * (arg z / π) + 2 * k := by
+  have h : (arg (z ^ n) : Real.Angle) = ((n * arg z : ℝ) : Real.Angle) := by
+    rw [arg_pow_coe_angle, ← nsmul_eq_mul, Real.Angle.coe_nsmul]
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
+  exact ⟨k, by field_simp; linarith⟩
 
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
@@ -658,6 +670,17 @@ theorem arg_one_sub_ofReal_mul_ne_pi (z : ℂ) (hz : z.im ≠ 0 ∨ z.re ≤ 1) 
     exact Real.pi_ne_zero.symm
   · exact slitPlane_arg_ne_pi
       (one_sub_ofReal_mul_mem_slitPlane ((one_sub_mem_slitPlane_iff z).mpr ⟨hz, hz1⟩) ht)
+
+/-- The point `r e^{iθ}` with `r ≥ 0` has norm `r`. -/
+theorem norm_ofReal_mul_exp_mul_I {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) :
+    ‖(r : ℂ) * exp (θ * I)‖ = r := by
+  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr]
+
+/-- The point `r e^{iθ}` with `r > 0` and `-π < θ ≤ π` has argument `θ`. -/
+theorem arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc (-π) π) :
+    arg (r * exp (θ * I)) = θ := by
+  rw [exp_mul_I]
+  exact arg_mul_cos_add_sin_mul_I hr hθ
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/
