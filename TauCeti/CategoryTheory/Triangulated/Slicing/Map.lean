@@ -29,9 +29,7 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
 
 ## Main results
 
-* `TauCeti.Slicing.map_P_obj_iff`: `F.obj E` lies in the slice of `s.map F` of phase `φ` exactly
-  when `E` lies in the slice of `s` of phase `φ`.
-* `TauCeti.Slicing.map_id`, `TauCeti.Slicing.map_map`, `TauCeti.Slicing.map_congr`: `s.map` is
+* `TauCeti.Slicing.map_id`, `TauCeti.Slicing.map_comp`, `TauCeti.Slicing.map_congr`: `s.map` is
   compatible with identity functors, with composition and with isomorphisms of functors.
 * `TauCeti.Slicing.phiPlus_map_obj`, `TauCeti.Slicing.phiMinus_map_obj`: the extreme phases of
   `F.obj E` for `s.map F` are those of `E` for `s`.
@@ -45,11 +43,13 @@ and composites need no further data. For `Φ : C ≌ D`, take `F = Φ.functor`.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/` (MIT licence):
   `Slicing.mapEquiv` in `Symmetry/Autoequivalence/Slicing/Transport.lean` is the counterpart of
-  `Slicing.map`; `TriEquiv.act_id`, `act_comp` and `act_congr` in
-  `Symmetry/Autoequivalence/Slicing/Quotient.lean` are those of `Slicing.map_id`, `map_map` and
-  `map_congr`; `mapEquiv_phiPlus`, `mapEquiv_phiMinus` and `mapEquiv_slicingDist` in
+  `Slicing.map`; `TriEquiv.act_id` and `act_congr` in
+  `Symmetry/Autoequivalence/Slicing/Quotient.lean` are those of `Slicing.map_id` and `map_congr`;
+  `Slicing.mapEquiv_trans` in `Symmetry/Autoequivalence/Stability/Composition.lean` is that of
+  `Slicing.map_comp`; `mapEquiv_phiPlus`, `mapEquiv_phiMinus` and `mapEquiv_slicingDist` in
   `Metric/Isometry/Phase.lean` are those of `Slicing.phiPlus_map_obj`, `phiMinus_map_obj` and
-  `edist_map_map`.
+  `edist_map_map`. For two categories, `Slicing.preimage` in `Phase/Transfer/Basic.lean` pulls a
+  slicing back along a functor.
 -/
 
 public section
@@ -87,15 +87,11 @@ def map : Slicing D where
     (G.map F fun i ↦ (s.P _).prop_map_obj F (G.mem_factor i)).ofIso (F.objObjPreimageIso E)
 
 /-- The slice of `s.map F` of phase `φ` is the essential image under `F` of the slice of `s` of
-phase `φ`. -/
+phase `φ`. In particular `F.obj E` lies in it exactly when `E` lies in the slice of `s`
+(`CategoryTheory.ObjectProperty.prop_map_obj_iff`). -/
 @[simp]
 lemma map_P (φ : ℝ) : (s.map F).P φ = (s.P φ).map F :=
   (rfl)
-
-/-- `F.obj E` lies in the slice of `s.map F` of phase `φ` exactly when `E` lies in the slice of `s`
-of phase `φ`: the equivalence preserves and reflects semistable objects and their phases. -/
-theorem map_P_obj_iff {φ : ℝ} {E : C} : (s.map F).P φ (F.obj E) ↔ s.P φ E := by
-  simp
 
 /-- The image of a slicing under the identity functor is the slicing itself. -/
 @[simp]
@@ -103,11 +99,11 @@ theorem map_id : s.map (𝟭 C) = s := by
   ext φ : 2
   simp
 
-/-- The image of an image under triangulated equivalences is the image under their composite. -/
+/-- The image under a composite of triangulated equivalences is the image of the image. -/
 @[simp]
-theorem map_map {D' : Type*} [Category* D'] [Preadditive D'] [HasZeroObject D'] [HasShift D' ℤ]
+theorem map_comp {D' : Type*} [Category* D'] [Preadditive D'] [HasZeroObject D'] [HasShift D' ℤ]
     [∀ n : ℤ, (shiftFunctor D' n).Additive] [Pretriangulated D'] (G : D ⥤ D') [G.IsEquivalence]
-    [G.CommShift ℤ] [G.IsTriangulated] : (s.map F).map G = s.map (F ⋙ G) := by
+    [G.CommShift ℤ] [G.IsTriangulated] : s.map (F ⋙ G) = (s.map F).map G := by
   ext φ : 2
   simp
 
@@ -128,7 +124,7 @@ theorem phiPlus_map_obj : (s.map F).phiPlus (F.obj E) = s.phiPlus E := by
   obtain ⟨G⟩ := s.nonempty_hnFiltration E
   have := NeZero.of_pos (G.n_pos hE)
   rw [s.phiPlus_eq_phase G,
-    (s.map F).phiPlus_eq_phase (G.map F fun i ↦ (s.map_P_obj_iff F).2 (G.mem_factor i))]
+    (s.map F).phiPlus_eq_phase (G.map F fun i ↦ by simpa using G.mem_factor i)]
   simp
 
 /-- `φ⁻(F.obj E)` for `s.map F` is `φ⁻(E)` for `s`. -/
@@ -139,7 +135,7 @@ theorem phiMinus_map_obj : (s.map F).phiMinus (F.obj E) = s.phiMinus E := by
   obtain ⟨G⟩ := s.nonempty_hnFiltration E
   have := NeZero.of_pos (G.n_pos hE)
   rw [s.phiMinus_eq_phase G,
-    (s.map F).phiMinus_eq_phase (G.map F fun i ↦ (s.map_P_obj_iff F).2 (G.mem_factor i))]
+    (s.map F).phiMinus_eq_phase (G.map F fun i ↦ by simpa using G.mem_factor i)]
   simp
 
 /-- Taking images under a triangulated equivalence does not change the distance of two slicings. -/

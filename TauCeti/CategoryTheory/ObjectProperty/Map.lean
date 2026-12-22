@@ -45,16 +45,15 @@ property itself. -/
 @[simp]
 theorem map_id [P.IsClosedUnderIsomorphisms] : P.map (𝟭 C) = P := by
   ext X
-  have h := P.prop_map_obj_iff (𝟭 C) (X := X)
-  rwa [Functor.id_obj] at h
+  rw [← P.prop_map_obj_iff (𝟭 C), Functor.id_obj]
 
-/-- The essential image of an essential image is the essential image under the composite. -/
+/-- The essential image under a composite is the essential image of the essential image. -/
 @[simp]
-theorem map_map (F : C ⥤ D) (G : D ⥤ E) : (P.map F).map G = P.map (F ⋙ G) := by
+theorem map_comp (F : C ⥤ D) (G : D ⥤ E) : P.map (F ⋙ G) = (P.map F).map G := by
   ext Z
   simp only [prop_map_iff, Functor.comp_obj]
-  exact ⟨fun ⟨_, ⟨X, hX, ⟨e⟩⟩, ⟨e'⟩⟩ ↦ ⟨X, hX, ⟨G.mapIso e ≪≫ e'⟩⟩,
-    fun ⟨X, hX, e⟩ ↦ ⟨F.obj X, ⟨X, hX, ⟨Iso.refl _⟩⟩, e⟩⟩
+  exact ⟨fun ⟨X, hX, e⟩ ↦ ⟨F.obj X, ⟨X, hX, ⟨Iso.refl _⟩⟩, e⟩,
+    fun ⟨_, ⟨X, hX, ⟨e⟩⟩, ⟨e'⟩⟩ ↦ ⟨X, hX, ⟨G.mapIso e ≪≫ e'⟩⟩⟩
 
 /-- Functors with isomorphic values on the objects of `P`, such as isomorphic functors, have the
 same essential image of `P`. -/
