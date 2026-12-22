@@ -210,7 +210,7 @@ theorem exists_bound_iteratedFDeriv [ProperSpace E] (k : ℕ) :
 
 /-- The dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` vanishes on the closed ball of radius `t`. -/
 theorem apply_inv_smul_eq_zero {t : ℝ} {ξ : E} (hξ : ‖ξ‖ ≤ t) : χ (t⁻¹ • ξ) = 0 :=
-  χ.apply_eq_zero_of_norm_le_one (norm_inv_smul_le_one_of_norm_le hξ)
+  χ.apply_eq_zero_of_norm_le_one (norm_inv_smul_le_one_of_norm_le (hξ.trans (le_abs_self _)))
 
 /-- The dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` equals `1` outside the open ball of radius `2 * t`. -/
 theorem apply_inv_smul_eq_one {t : ℝ} (ht : 0 < t) {ξ : E} (hξ : 2 * t ≤ ‖ξ‖) :
@@ -237,7 +237,8 @@ theorem iteratedFDeriv_comp_inv_smul_eq_zero (k : ℕ) {t : ℝ} {ξ : E}
     (hξ : ‖ξ‖ ≤ t) : iteratedFDeriv ℝ k (fun η => χ (t⁻¹ • η)) ξ = 0 := by
   rw [iteratedFDeriv_comp_const_smul _ χ.contDiff]
   dsimp only
-  rw [χ.iteratedFDeriv_eq_zero_of_norm_le_one k (norm_inv_smul_le_one_of_norm_le hξ), smul_zero]
+  rw [χ.iteratedFDeriv_eq_zero_of_norm_le_one k
+    (norm_inv_smul_le_one_of_norm_le (hξ.trans (le_abs_self _))), smul_zero]
 
 /-- If `k = 0` or `‖ξ / R‖ < 2`, then `|R⁻¹|^k ≤ |R⁻¹|^k ⟨2R⟩^k ⟨ξ⟩^(-k)`: below the radius
 `2 |R|` the weight `⟨ξ⟩^(-k)` is bounded below by `⟨2R⟩^(-k)`, and for `R = 0` both sides vanish. -/
