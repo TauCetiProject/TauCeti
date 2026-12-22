@@ -10,6 +10,10 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.FreeVectors
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth.Measurable
+import TauCeti.MeasureTheory.Constructions.Polish.Units
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The depth weight of a place datum
@@ -38,6 +42,12 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
   `depth_a^{-s}`.
 * `TauCeti.PlaceData.depthWeight_mul_left`: the weight of length `j` at `x` and `x y` depends only
   on the coset `Q_j x`, for `Q_j = TauCeti.partialUnitriangularSubgroup ϱ T j`.
+* `TauCeti.PlaceData.depth_ne_zero`, `TauCeti.PlaceData.depth_ne_top`,
+  `TauCeti.PlaceData.measurable_depth`: the depth is positive, finite and measurable.
+* `TauCeti.PlaceData.depthWeight_ne_zero`, `TauCeti.PlaceData.depthWeight_ne_top`,
+  `TauCeti.PlaceData.measurable_depthWeight`: so is the depth weight.
+* `TauCeti.PlaceData.depthWeight_div_succ`: the quotient of the weights of lengths `a` and `a + 1`
+  is `depth_a^s`.
 * `TauCeti.PlaceData.floorMassLe_succ_top`: the constant function `1` has mass at most `1` on the
   floor of `H`.
 
@@ -48,8 +58,11 @@ descended from https://github.com/lsernau/grh-lean): files
 `src/New/Spanning/Frames/Levels.lean` (`New.Floors.PlaceData.depth`,
 `New.Floors.PlaceData.volumeExponent`, `New.Floors.PlaceData.depthWeight`),
 `src/New/Spanning/Frames/Depth.lean` (`New.Floors.PlaceData.depthWeight_succ`,
-`New.Floors.PlaceData.depthWeight_mul_left`) and `src/New/Spanning/Frames/Correlations.lean`
-(`New.Floors.PlaceData.FloorMassLe`).
+`New.Floors.PlaceData.depthWeight_mul_left`, `New.Floors.PlaceData.depth_ne_zero`,
+`New.Floors.PlaceData.depth_ne_top`, `New.Floors.PlaceData.measurable_depth`,
+`New.Floors.PlaceData.depthWeight_ne_zero_and_ne_top`,
+`New.Floors.PlaceData.depthWeight_div_succ`, `New.Floors.measurable_depthWeight`) and
+`src/New/Spanning/Frames/Correlations.lean` (`New.Floors.PlaceData.FloorMassLe`).
 -/
 
 public section
@@ -140,6 +153,83 @@ theorem depthWeight_mul_left {ξ : unitaryGroupOf (splitGram ϱ T)}
   rw [depthWeight_def, depthWeight_def]
   exact Finset.prod_congr rfl fun a ha ↦ by
     rw [F.depth_mul_left (Finset.mem_filter.1 ha).2 hξ]
+
+/-! ### Positivity, finiteness and measurability -/
+
+section Measurable
+
+variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+
+/-- The depth of `e_a` is a measurable function of the two points. -/
+@[fun_prop]
+theorem measurable_depth (a : Fin ϱ) {X : Type*} [MeasurableSpace X]
+    {x y : X → unitaryGroupOf (splitGram ϱ T)} (hx : Measurable x) (hy : Measurable y) :
+    Measurable fun t ↦ F.depth a (x t) (y t) := by
+  have := P.sigmaFinite_volume
+  have : OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T)) :=
+    Prod.opensMeasurableSpace
+  have h : Measurable fun p : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T) ↦
+      F.depth a p.1 p.2 := by
+    simp only [depth_def]
+    exact measurable_stableDepth F.isOpen_closePairs
+      ⟨_, GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar a⟩
+      (continuous_subtypeVal.comp continuous_fst) (continuous_subtypeVal.comp continuous_snd)
+  exact h.comp (hx.prodMk hy)
+
+/-- The depth weight is a measurable function of the two points. -/
+@[fun_prop]
+theorem measurable_depthWeight (j : ℕ) {X : Type*} [MeasurableSpace X]
+    {x y : X → unitaryGroupOf (splitGram ϱ T)} (hx : Measurable x) (hy : Measurable y) :
+    Measurable fun t ↦ F.depthWeight j (x t) (y t) := by
+  simp only [depthWeight_def]
+  fun_prop
+
+end Measurable
+
+section Finite
+
+variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+
+/-- The depth of `e_a` is positive: the set of close pairs has compact closure, so the set of stable
+products has finite volume. -/
+@[simp]
+theorem depth_ne_zero (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depth a x y ≠ 0 := by
+  have := P.isAddHaarMeasure_volume
+  rw [depth_def]
+  exact stableDepth_ne_zero F.isCompact_closure_closePairs _ _
+
+/-- The depth of `e_a` is finite: the set of stable products is open and contains `0`. -/
+@[simp]
+theorem depth_ne_top (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depth a x y ≠ ∞ := by
+  have := P.isAddHaarMeasure_volume
+  rw [depth_def]
+  exact stableDepth_ne_top F.isOpen_closePairs F.zero_mem_closePairs
+    ⟨_, GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar a⟩ _ _
+
+/-- The depth weight is positive. -/
+@[simp]
+theorem depthWeight_ne_zero (j : ℕ) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depthWeight j x y ≠ 0 := by
+  simp [depthWeight_def, Finset.prod_eq_zero_iff]
+
+/-- The depth weight is finite. -/
+@[simp]
+theorem depthWeight_ne_top (j : ℕ) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depthWeight j x y ≠ ∞ := by
+  rw [depthWeight_def]
+  exact ENNReal.prod_ne_top fun a _ ↦ by simp
+
+/-- The quotient of the weights of lengths `a` and `a + 1` is `depth_a^s`, for
+`s = volumeExponent ϱ ι m`. -/
+@[simp]
+theorem depthWeight_div_succ (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
+    F.depthWeight a x y / F.depthWeight (a + 1) x y = F.depth a x y ^ volumeExponent ϱ ι m := by
+  rw [depthWeight_succ, division_def, ENNReal.mul_inv (by simp) (by simp), ← mul_assoc,
+    ENNReal.mul_inv_cancel (by simp) (by simp), one_mul, ← ENNReal.inv_pow, inv_inv]
+
+end Finite
 
 /-! ### The mass of a function on a floor -/
 
