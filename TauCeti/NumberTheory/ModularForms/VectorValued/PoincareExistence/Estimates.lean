@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Joseph Tooby-Smith. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Joseph Tooby-Smith
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -18,7 +18,6 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
-public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
@@ -27,9 +26,11 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 /-!
 # Estimates for high-weight vector-valued Poincare series
 
-This file constructs the high-weight vector-valued modular form used in the
-Knopp--Mason existence theorem.  The output weight is part of the construction:
-the result does not assert existence at a prescribed low weight.
+This file supplies the representation-theoretic and lattice estimates used by the
+Knopp--Mason high-weight existence theorem in `PoincareExistence.Basic`: a translation
+eigenbasis with normalized exponents in `[0, 1)`, polynomial growth of the representation along
+primitive bottom rows, and the elementary exponential seeds.  The output weight is part of the
+construction: the result does not assert existence at a prescribed low weight.
 -/
 
 @[expose] public section
@@ -68,14 +69,17 @@ def HasUnitCircleTranslationSpectrum {d : ℕ}
     (ρ : FullModularGroupRepresentation d) : Prop :=
   ∀ μ : ℂ, Module.End.HasEigenvalue (ρ T) μ → ‖μ‖ = 1
 
-/-- A translation eigenbasis, retaining the eigenvalues and their unit-circle property. -/
+/-- A translation eigenbasis, retaining the eigenvalues, their unit-circle property, and
+normalized exponents `shift j ∈ [0, 1)` with `eigenvalue j = exp (2πi shift j)`. -/
 structure TranslationEigenbasis {d : ℕ} (ρ : FullModularGroupRepresentation d) where
   /-- A basis consisting of translation eigenvectors. -/
   basis : Module.Basis (Fin d) ℂ (Fin d → ℂ)
   /-- The translation eigenvalue attached to each basis vector. -/
   eigenvalue : Fin d → ℂ
-  /-- A real logarithm of each unit-circle eigenvalue. -/
+  /-- The normalized real exponent of each unit-circle eigenvalue, in `[0, 1)`. -/
   shift : Fin d → ℝ
+  shift_nonneg : ∀ j, 0 ≤ shift j
+  shift_lt_one : ∀ j, shift j < 1
   map_basis : ∀ j, ρ T (basis j) = eigenvalue j • basis j
   eigenvalue_norm : ∀ j, ‖eigenvalue j‖ = 1
   eigenvalue_eq_exp : ∀ j,
@@ -105,8 +109,8 @@ theorem exists_translationEigenbasis {d : ℕ}
     rw [show b j = b0 (e.symm j) from b0.reindex_apply e j]
     exact Module.Basis.ofSpan_subset hspan (Set.mem_range_self (e.symm j))
   choose μ hμ using hb_mem
-  let shift : Fin d → ℝ := fun j ↦ Complex.arg (μ j) / (2 * Real.pi)
-  refine ⟨⟨b, μ, shift, ?_, ?_, ?_⟩⟩
+  let shift : Fin d → ℝ := fun j ↦ Int.fract (Complex.arg (μ j) / (2 * Real.pi))
+  refine ⟨⟨b, μ, shift, fun j ↦ Int.fract_nonneg _, fun j ↦ Int.fract_lt_one _, ?_, ?_, ?_⟩⟩
   · intro j
     exact Module.End.mem_eigenspace_iff.mp (hμ j)
   · intro j
@@ -118,14 +122,23 @@ theorem exists_translationEigenbasis {d : ℕ}
       apply hunit (μ j)
       rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
       exact ⟨b j, hμ j, b.ne_zero j⟩
+    let x : ℝ := Complex.arg (μ j) / (2 * Real.pi)
     calc
       μ j = Complex.exp ((Complex.arg (μ j) : ℂ) * Complex.I) := by
         simpa [hnorm] using (Complex.norm_mul_exp_arg_mul_I (μ j)).symm
-      _ = Complex.exp (2 * Real.pi * shift j * Complex.I) := by
+      _ = Complex.exp (2 * Real.pi * shift j * Complex.I + ⌊x⌋ * (2 * Real.pi * Complex.I)) := by
         congr 1
-        simp only [shift]
+        have hx : (Complex.arg (μ j) : ℂ) = 2 * Real.pi * ((Int.fract x + ⌊x⌋ : ℝ) : ℂ) := by
+          rw [Int.fract_add_floor]
+          simp only [x]
+          push_cast
+          field_simp [Real.pi_ne_zero]
+        rw [hx]
+        simp only [shift, x]
         push_cast
-        field_simp [Real.pi_ne_zero]
+        ring
+      _ = Complex.exp (2 * Real.pi * shift j * Complex.I) := by
+        rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 /-- Adding an integral frequency to a chosen shift does not change its translation eigenvalue. -/
 theorem TranslationEigenbasis.map_basis_add_int {d : ℕ}
@@ -175,168 +188,6 @@ theorem TranslationEigenbasis.map_zpow_basis {d : ℕ}
               simp [hne]
         _ = (E.eigenvalue j ^ (m + 1))⁻¹ • E.basis j := by rw [← h']
 
-/-- Translation acts diagonally on the coordinates of every vector. -/
-theorem TranslationEigenbasis.repr_map_T {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (v : Fin d → ℂ) (j : Fin d) :
-    E.basis.repr (ρ T v) j = E.eigenvalue j * E.basis.repr v j := by
-  classical
-  conv_lhs => rw [← E.basis.sum_repr v]
-  rw [map_sum]
-  simp_rw [map_smul, E.map_basis, smul_smul]
-  rw [map_sum]
-  simp only [map_smul, E.basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]
-  change (∑ i : Fin d,
-    Finsupp.single i (E.basis.repr v i * E.eigenvalue i)) j = _
-  rw [Finset.sum_apply']
-  rw [Finset.sum_eq_single j]
-  · simpa only [Finsupp.single_eq_same] using
-      (mul_comm (E.basis.repr v j) (E.eigenvalue j))
-  · intro i _ hij
-    simp [hij]
-  · simp
-
-/-- Integral shifts of a translation frequency represent the same eigenvalue. -/
-theorem TranslationEigenbasis.eigenvalue_eq_exp_add_int {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (j : Fin d) (n : ℤ) :
-    E.eigenvalue j =
-      Complex.exp (2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I) := by
-  rw [show 2 * Real.pi * ((E.shift j + n : ℝ) : ℂ) * Complex.I =
-      2 * Real.pi * E.shift j * Complex.I + n * (2 * Real.pi * Complex.I) by
-    push_cast
-    ring]
-  rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  exact E.eigenvalue_eq_exp j
-
-/-- Remove one chosen integral translate of a translation frequency from an eigen-coordinate. -/
-noncomputable def TranslationEigenbasis.twistedCoordinate {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) (τ : ℍ) : ℂ :=
-  Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) * (τ : ℂ) * Complex.I) *
-    E.basis.repr (F τ) j
-
-/-- Twisting an eigen-coordinate by any integral translate of its frequency makes it
-one-periodic. -/
-theorem TranslationEigenbasis.twistedCoordinate_vadd_one {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ) (hF : ∀ τ, F (T • τ) = ρ T (F τ))
-    (j : Fin d) (n : ℤ) (τ : ℍ) :
-    E.twistedCoordinate F j n ((1 : ℝ) +ᵥ τ) = E.twistedCoordinate F j n τ := by
-  let r : ℝ := E.shift j + n
-  have hvadd : (1 : ℝ) +ᵥ τ = T • τ := by
-    apply UpperHalfPlane.ext
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using
-      (coe_T_zpow_smul_eq (z := τ) (n := (1 : ℤ))).symm
-  have hexp :
-      Complex.exp (-2 * Real.pi * (r : ℂ) * (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) * Complex.I) =
-        Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-          Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    simp only [UpperHalfPlane.coe_vadd]
-    push_cast
-    ring
-  have hcancel :
-      Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) * E.eigenvalue j = 1 := by
-    rw [E.eigenvalue_eq_exp_add_int j n]
-    rw [← Complex.exp_add]
-    convert Complex.exp_zero using 2
-    simp only [r]
-    ring
-  unfold twistedCoordinate
-  rw [hexp, hvadd, hF, E.repr_map_T]
-  change
-    Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) *
-          (E.eigenvalue j * E.basis.repr (F τ) j) =
-      Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        E.basis.repr (F τ) j
-  calc
-    _ = Complex.exp (-2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I) *
-        ((Complex.exp (-2 * Real.pi * (r : ℂ) * Complex.I) * E.eigenvalue j) *
-          E.basis.repr (F τ) j) := by ring
-    _ = _ := by rw [hcancel, one_mul]
-
-/-- Twisting an eigen-coordinate by an integral translate of its frequency preserves
-holomorphy. -/
-theorem TranslationEigenbasis.twistedCoordinate_mdifferentiable {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ) (hF : ∀ j, MDiff fun τ ↦ F τ j)
-    (j : Fin d) (n : ℤ) :
-    MDiff (E.twistedCoordinate F j n) := by
-  have hFvec : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin d → ℂ) F :=
-    mdifferentiable_pi_space_iff.mpr hF
-  have hcoord : MDiff fun τ ↦ E.basis.repr (F τ) j := by
-    change MDiff fun τ ↦ E.basis.coord j (F τ)
-    exact ((E.basis.coord j).toContinuousLinearMap.contMDiff.mdifferentiable one_ne_zero).comp
-      hFvec
-  have hexp : MDiff fun τ : ℍ ↦
-      Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) *
-        (τ : ℂ) * Complex.I) := by
-    exact Complex.differentiable_exp.mdifferentiable.comp
-      (((mdifferentiable_const.mul mdifferentiable_coe).mul mdifferentiable_const))
-  exact hexp.mul hcoord
-
-/-- An exponential cusp bound can be cancelled in each eigen-coordinate by a sufficiently
-negative integral translate of its frequency. -/
-theorem TranslationEigenbasis.exists_twistedCoordinate_isBoundedAtImInfty {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (F : ℍ → Fin d → ℂ)
-    (hbound : ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
-      ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
-    (j : Fin d) :
-    ∃ n : ℤ, IsBoundedAtImInfty (E.twistedCoordinate F j n) := by
-  obtain ⟨A, C, Y, _, hC, hbound⟩ := hbound
-  obtain ⟨n, hn⟩ := exists_int_le (-E.shift j - A / (2 * Real.pi))
-  have hr : E.shift j + (n : ℝ) ≤ -A / (2 * Real.pi) := by
-    calc
-      E.shift j + (n : ℝ) = (n : ℝ) + E.shift j := by ring
-      _ ≤ (-E.shift j - A / (2 * Real.pi)) + E.shift j := add_le_add_left hn _
-      _ = -A / (2 * Real.pi) := by ring
-  have hrate : 2 * Real.pi * (E.shift j + (n : ℝ)) + A ≤ 0 := by
-    calc
-      2 * Real.pi * (E.shift j + (n : ℝ)) + A ≤
-          2 * Real.pi * (-A / (2 * Real.pi)) + A := by gcongr
-      _ = 0 := by field_simp [Real.pi_ne_zero]; ring
-  refine ⟨n, UpperHalfPlane.isBoundedAtImInfty_iff.mpr
-    ⟨‖(E.basis.coord j).toContinuousLinearMap‖ * C, Y, ?_⟩⟩
-  intro τ hτ
-  have hexpnorm :
-      ‖Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) *
-        (τ : ℂ) * Complex.I)‖ =
-        Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) := by
-    rw [Complex.norm_exp_mul_I]
-    congr 1
-    simp only [mul_im, ofReal_re, ofReal_im, UpperHalfPlane.coe_re,
-      UpperHalfPlane.coe_im]
-    norm_num
-  rw [twistedCoordinate, norm_mul, hexpnorm]
-  calc
-    Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) *
-        ‖E.basis.repr (F τ) j‖ ≤
-      Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) *
-        (‖(E.basis.coord j).toContinuousLinearMap‖ * ‖F τ‖) := by
-          gcongr
-          rw [← Module.Basis.coord_apply]
-          exact (E.basis.coord j).toContinuousLinearMap.le_opNorm (F τ)
-    _ ≤ Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) *
-        (‖(E.basis.coord j).toContinuousLinearMap‖ *
-          (C * Real.exp (A * τ.im))) := by gcongr; exact hbound τ hτ
-    _ = (‖(E.basis.coord j).toContinuousLinearMap‖ * C) *
-        Real.exp ((2 * Real.pi * (E.shift j + (n : ℝ)) + A) * τ.im) := by
-          rw [show (2 * Real.pi * (E.shift j + (n : ℝ)) + A) * τ.im =
-            2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im + A * τ.im by ring,
-            Real.exp_add]
-          ring
-    _ ≤ ‖(E.basis.coord j).toContinuousLinearMap‖ * C := by
-      calc
-        _ ≤ (‖(E.basis.coord j).toContinuousLinearMap‖ * C) * 1 :=
-          mul_le_mul_of_nonneg_left
-            (Real.exp_le_one_iff.mpr
-              (mul_nonpos_of_nonpos_of_nonneg hrate τ.im_pos.le))
-            (mul_nonneg (norm_nonneg _) hC)
-        _ = _ := mul_one _
 
 /-- Translation powers are uniformly bounded after diagonalizing the translation operator. -/
 theorem TranslationEigenbasis.exists_norm_map_zpow_le {d : ℕ}
