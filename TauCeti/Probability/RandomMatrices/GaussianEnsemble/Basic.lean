@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 public import TauCeti.Analysis.Complex.NormSq
@@ -22,6 +23,8 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
 ## Main definitions
 
 * `TauCeti.Probability.gaussianEnsemble`: the matrix built from the array `g`.
+* `TauCeti.Probability.gaussianEnsembleCLM`: the matrix as a continuous real-linear map of the
+  array.
 * `TauCeti.Probability.gaussianWignerUpper` and `TauCeti.Probability.gaussianWignerDiag`: the
   entries, as functions of an array on `ℕ × ℕ`, of the Wigner matrix that gives the ensembles of
   all dimensions.
@@ -38,7 +41,9 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
 * `TauCeti.Probability.gaussianEnsemble_add` and `TauCeti.Probability.gaussianEnsemble_smul`: the
   matrix is real-linear in the array, so `TauCeti.Probability.gaussianEnsemble_eq_sum_smul_single`
   expands it in the ensembles of the unit arrays.
-* `TauCeti.Probability.continuous_gaussianEnsemble`: it depends continuously on the array.
+* `TauCeti.Probability.continuous_gaussianEnsemble` and
+  `TauCeti.Probability.hasTemperateGrowth_gaussianEnsemble`: it depends continuously on the array,
+  and has temperate growth in it.
 * `TauCeti.Probability.norm_gaussianEnsemble_apply_sq_le`,
   `TauCeti.Probability.frobenius_norm_gaussianEnsemble_sq_le` and
   `TauCeti.Probability.lipschitzWith_gaussianEnsemble`: each entry has squared modulus at most
@@ -289,27 +294,37 @@ theorem gaussianEnsemble_sub (g h : Fin n × Fin n → ℝ) :
   simp only [gaussianEnsemble_apply, Pi.sub_apply, Matrix.sub_apply]
   split_ifs <;> push_cast <;> ring
 
-/-- The Gaussian ensemble of an array `g` is the combination, with coefficients `g ab`, of the
-ensembles of the unit arrays `Pi.single ab 1`. -/
-theorem gaussianEnsemble_eq_sum_smul_single (β n : ℕ) (g : Fin n × Fin n → ℝ) :
-    gaussianEnsemble β n g = ∑ ab, g ab • gaussianEnsemble β n (Pi.single ab 1) := by
-  let L : (Fin n × Fin n → ℝ) →ₗ[ℝ] Matrix (Fin n) (Fin n) ℂ :=
-    { toFun := gaussianEnsemble β n
-      map_add' := gaussianEnsemble_add
-      map_smul' := gaussianEnsemble_smul }
-  refine (L.pi_apply_eq_sum_univ g).trans (Finset.sum_congr rfl fun ab _ ↦ ?_)
-  -- The basis vectors of `pi_apply_eq_sum_univ` are the unit arrays `Pi.single ab 1`.
-  have hab : (fun j ↦ if ab = j then (1 : ℝ) else 0) = Pi.single ab 1 := by
-    ext j
-    simp [Pi.single_apply, eq_comm]
-  simp only [hab, L, LinearMap.coe_mk, AddHom.coe_mk]
-
 /-- The Gaussian ensemble depends continuously on the array. -/
 @[fun_prop]
 theorem continuous_gaussianEnsemble : Continuous (gaussianEnsemble β n) := by
   refine continuous_matrix fun i j ↦ ?_
   simp only [gaussianEnsemble_apply]
   split_ifs <;> fun_prop
+
+/-- The Gaussian ensemble as a continuous real-linear map of the array. -/
+def gaussianEnsembleCLM (β n : ℕ) : (Fin n × Fin n → ℝ) →L[ℝ] Matrix (Fin n) (Fin n) ℂ where
+  toFun := gaussianEnsemble β n
+  map_add' := gaussianEnsemble_add
+  map_smul' := gaussianEnsemble_smul
+  cont := continuous_gaussianEnsemble
+
+/-- The function underlying `TauCeti.Probability.gaussianEnsembleCLM` is the Gaussian ensemble. -/
+@[simp]
+theorem coe_gaussianEnsembleCLM (β n : ℕ) : ⇑(gaussianEnsembleCLM β n) = gaussianEnsemble β n :=
+  (rfl)
+
+/-- The Gaussian ensemble of an array `g` is the combination, with coefficients `g ab`, of the
+ensembles of the unit arrays `Pi.single ab 1`. -/
+theorem gaussianEnsemble_eq_sum_smul_single (β n : ℕ) (g : Fin n × Fin n → ℝ) :
+    gaussianEnsemble β n g = ∑ ab, g ab • gaussianEnsemble β n (Pi.single ab 1) := by
+  have h := (gaussianEnsembleCLM β n).toLinearMap.pi_apply_eq_sum_univ g
+  simp only [ContinuousLinearMap.coe_coe, coe_gaussianEnsembleCLM] at h
+  refine h.trans (Finset.sum_congr rfl fun ab _ ↦ ?_)
+  -- The basis vectors of `pi_apply_eq_sum_univ` are the unit arrays `Pi.single ab 1`.
+  have hab : (fun j ↦ if ab = j then (1 : ℝ) else 0) = Pi.single ab 1 := by
+    ext j
+    simp [Pi.single_apply, eq_comm]
+  rw [hab]
 
 /-- The Gaussian ensemble is a measurable function of the array. -/
 @[fun_prop]
@@ -323,6 +338,12 @@ section Norm
 open scoped Matrix.Norms.Frobenius
 
 variable {β n : ℕ}
+
+/-- The Gaussian ensemble has temperate growth in the array, for the Frobenius norm on matrices. -/
+@[fun_prop]
+theorem hasTemperateGrowth_gaussianEnsemble : (gaussianEnsemble β n).HasTemperateGrowth := by
+  rw [← coe_gaussianEnsembleCLM]
+  exact (gaussianEnsembleCLM β n).hasTemperateGrowth
 
 /-- Each entry of `gaussianEnsemble β n g` has squared modulus at most
 `(g (i, j) ² + g (j, i) ²) / n`. Equality holds on the diagonal for `β = 1`, where the entry is

@@ -98,11 +98,6 @@ open scoped Matrix.Norms.Frobenius
 -- The topology of the Frobenius norm is the entrywise topology of `Matrix.traceCLM` by definition,
 -- but not syntactically. So `Matrix.traceCLM_apply` is applied below as a term, not by rewriting.
 
-private theorem hasTemperateGrowth_gaussianEnsemble : (gaussianEnsemble β n).HasTemperateGrowth :=
-  (⟨⟨⟨gaussianEnsemble β n, gaussianEnsemble_add⟩, gaussianEnsemble_smul⟩,
-    continuous_gaussianEnsemble⟩ :
-      (Fin n × Fin n → ℝ) →L[ℝ] Matrix (Fin n) (Fin n) ℂ).hasTemperateGrowth
-
 /-- For a fixed matrix `A` the statistic `tr (A p(H))` has temperate growth in the coordinates. -/
 theorem hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (A : Matrix (Fin n) (Fin n) ℂ)
     (p : ℝ[X]) : (fun g ↦ (A * aeval (gaussianEnsemble β n g) p).trace).HasTemperateGrowth := by

@@ -35,6 +35,8 @@ vanishing leading order, and this makes the equations almost linear when `n` is 
 
 ## Main results
 
+* `TauCeti.Probability.integral_mul_trace_aeval_X_mul`: Gaussian integration by parts for
+  `E[φ tr (H p(H))]`, with any polynomial `p`.
 * `TauCeti.Probability.integral_mul_trace_gaussianEnsemble`: the first equation, for `E[φ tr H]`.
 * `TauCeti.Probability.integral_mul_trace_aeval_X_mul_chebyshevS_succ`: the equation for
   `E[φ tr (H Sₖ₊₁(H))]`.
@@ -73,10 +75,12 @@ private theorem sum_fderiv_trace_mul_aeval_chebyshevS (g : Fin n × Fin n → �
       (isSymm_aeval_gaussianEnsemble_one g (S ℝ p.2)).eq, map_mul]
   · rw [sum_trace_gaussianEnsemble_single_mul_mul_mul_of_ne_one hβ, add_zero]
 
-/-- **Gaussian integration by parts for a trace.** For `φ` of temperate growth and a polynomial `p`,
-`E[φ tr (H p(H))]` is the expectation of the sum of the coordinate derivatives of
-`φ tr (E ab p(H))`. -/
-private theorem integral_mul_trace_aeval_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ}
+/-- **Gaussian integration by parts for a trace.** Let `H = gaussianEnsemble β n g` be the matrix of
+the ensemble with standard Gaussian coordinates `g`, let `φ` be a function of temperate growth of
+the coordinates and let `E ab = gaussianEnsemble β n (Pi.single ab 1)`. Then, for every polynomial
+`p`, `E[φ tr (H p(H))]` is the sum over `ab` of the expectations of `φ ∂ab tr (E ab p(H))` and of
+`∂ab φ tr (E ab p(H))`, where `∂ab` is the derivative in the coordinate `ab`. -/
+theorem integral_mul_trace_aeval_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ}
     (hφ : φ.HasTemperateGrowth) (p : ℝ[X]) :
     ∫ g, φ g * (aeval (gaussianEnsemble β n g) (X * p)).trace
         ∂(Measure.pi fun _ ↦ gaussianReal 0 1) =

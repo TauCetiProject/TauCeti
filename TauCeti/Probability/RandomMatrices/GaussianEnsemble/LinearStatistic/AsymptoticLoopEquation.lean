@@ -10,7 +10,7 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatisti
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Semicircle.Chebyshev
-import TauCeti.Probability.Moments.PseudoCovariance
+import TauCeti.Probability.Moments.Covariance.Pseudo
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Fluctuation
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Mean
