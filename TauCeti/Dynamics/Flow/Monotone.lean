@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Compactness.Compact
+import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.Flow.OmegaLimit
 
 /-!
@@ -280,10 +281,8 @@ later time. -/
 theorem IsMonotoneWrt.sub_mem_of_le [Sub G] (hφ : IsMonotoneWrt φ e C) {x y : X}
     {s t : AddSubmonoid.nonneg ℝ} (hst : s ≤ t) (h : e (φ s x) - e (φ s y) ∈ C) :
     e (φ t x) - e (φ t y) ∈ C := by
-  obtain ⟨r, rfl⟩ : ∃ r : AddSubmonoid.nonneg ℝ, r + s = t :=
-    ⟨⟨t - s, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 hst))⟩,
-      Subtype.ext (by rw [AddSubmonoid.coe_add, sub_add_cancel])⟩
-  simpa only [map_add] using hφ h r
+  obtain ⟨r, rfl⟩ := exists_add_of_le hst
+  simpa only [add_comm s r, map_add] using hφ h r
 
 /-- Under a monotone semiflow, two orbits that are unrelated at some time are unrelated at every
 earlier time. -/

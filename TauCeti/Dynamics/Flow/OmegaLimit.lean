@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Topology.MapClusterPt
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Order.Filter.AtTopBot.Map
+import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.OmegaLimit
 import TauCeti.Dynamics.Flow.Basic
 
@@ -222,12 +223,6 @@ theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
 A semiflow is a flow by the nonnegative reals `AddSubmonoid.nonneg ℝ`; for it, `orbit ϕ x` is the
 forward orbit of `x`. -/
 
-/-- A later nonnegative time is an earlier one plus a nonnegative time. -/
-private theorem exists_add_eq_of_le {s t : AddSubmonoid.nonneg ℝ} (h : s ≤ t) :
-    ∃ r : AddSubmonoid.nonneg ℝ, r + s = t :=
-  ⟨⟨t - s, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 h))⟩,
-    Subtype.ext (by simp)⟩
-
 /-- The forward orbit of a point `y` of a semiflow with `ϕ L y = y` for a positive time `L` is
 compact. -/
 theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
@@ -258,8 +253,8 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
     intro t ht
     by_cases htL : (t : ℝ) ≤ L
     · exact ⟨t, ⟨AddSubmonoid.mem_nonneg.1 t.property, htL⟩, hgt t⟩
-    · obtain ⟨s, rfl⟩ := exists_add_eq_of_le (Subtype.coe_le_coe.1 (le_of_not_ge htL))
-      rw [map_add, hy]
+    · obtain ⟨s, rfl⟩ := exists_add_of_le (Subtype.coe_le_coe.1 (le_of_not_ge htL))
+      rw [add_comm, map_add, hy]
       exact ih s (by push_cast at ht; linarith)
 
 /-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
@@ -271,15 +266,15 @@ theorem omegaLimit_subset_orbit_of_apply_eq [T2Space α] {ϕ : Flow (AddSubmonoi
   -- of the forward orbit.
   wlog hlt : a < b generalizing a b
   · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
-  obtain ⟨L, rfl⟩ := exists_add_eq_of_le hlt.le
-  have hL : 0 < L := pos_of_lt_add_left hlt
-  have hy : ϕ L (ϕ a x) = ϕ a x := by rw [← map_add, h]
+  obtain ⟨L, rfl⟩ := exists_add_of_le hlt.le
+  have hL : 0 < L := pos_of_lt_add_right hlt
+  have hy : ϕ L (ϕ a x) = ϕ a x := by rw [← map_add, add_comm, h]
   -- The ω-limit set lies in the closure of the orbit from time `a` on, which is the closed
   -- forward orbit of `ϕ a x`, contained in that of `x`.
   have hsub : image2 ϕ (Ici a) {x} ⊆ orbit ϕ (ϕ a x) := by
     rintro _ ⟨t, ht, _, rfl, rfl⟩
-    obtain ⟨s, rfl⟩ := exists_add_eq_of_le ht
-    exact ϕ.mem_orbit_iff.2 ⟨s, (map_add _ _ _ _).symm⟩
+    obtain ⟨s, rfl⟩ := exists_add_of_le (mem_Ici.1 ht)
+    exact ϕ.mem_orbit_iff.2 ⟨s, by rw [add_comm, map_add]⟩
   refine (omegaLimit_subset_closure_image2 atTop ϕ {x} (Ici_mem_atTop a)).trans
     ((closure_minimal hsub (isCompact_orbit_of_apply_eq_self hL hy).isClosed).trans fun z hz ↦ ?_)
   obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
