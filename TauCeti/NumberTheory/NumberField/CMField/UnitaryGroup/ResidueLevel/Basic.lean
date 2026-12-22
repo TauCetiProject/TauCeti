@@ -59,6 +59,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   distinct and pairwise non-conjugate, the reduction is surjective, already on the elements
   supported on the places and their conjugates. This follows from the lifting of local integral
   components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn`: an integral point
+  supported on `S` reduces to `1` outside `S`.
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
 * `TauCeti.integralAdelicUnitaryGroup.ker_residuePi`: for a family with finite range, the kernel
   of reduction is the principal level of the product of the distinct primes in the range.
@@ -287,6 +289,15 @@ theorem residuePi_surjective {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)
     Function.Surjective (residuePi E ι w) := fun x ↦
   (exists_mem_supportedOn_residuePi_eq hw hconj x).imp fun _ ↦ And.right
 
+/-- An integral point supported on a set `S` of places reduces to `1` at every place outside
+`S`. -/
+theorem residueProj_eq_one_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    {g : integralAdelicUnitaryGroup E ι}
+    (hg : (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι S) {u : HeightOneSpectrum (𝓞 E)}
+    (hu : u ∉ S) : residueProj E ι u g = 1 := by
+  rw [residueProj_apply, integralProj_eq_iff.2 ((mem_supportedOn_iff.1 hg u hu).trans
+    (map_one _).symm), map_one]
+
 end integralAdelicUnitaryGroup
 
 open integralAdelicUnitaryGroup finiteAdelicUnitaryGroup
@@ -380,9 +391,8 @@ theorem inf_supportedOn_compl_le_residueLevel :
   refine mem_residueLevel_iff.2 ⟨hg, ?_⟩
   convert H.one_mem
   refine funext fun i ↦ ?_
-  rw [residuePi_apply, residueProj_apply, integralProj_eq_iff.2 ((mem_supportedOn_iff.1 hgS (w i)
-    (Set.notMem_compl_iff.2 (Set.mem_range_self i))).trans (map_one _).symm), map_one,
-    Pi.one_apply]
+  rw [residuePi_apply, residueProj_eq_one_of_mem_supportedOn (g := ⟨g, hg⟩) hgS
+    (Set.notMem_compl_iff.2 (Set.mem_range_self i)), Pi.one_apply]
 
 /-- Cutting away a set containing every residue place takes integral elements into the residue
 level, since their retained part reduces to the identity at every residue place. -/
