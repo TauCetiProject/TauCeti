@@ -16,40 +16,51 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.S
 /-!
 # Selmer data
 
-Let `E` be a number field inside a field `Ω`, `G_E = Gal(Ω/E)` the group `Ω ≃ₐ[E] Ω` with the
-Krull topology, and `O` a discrete valuation ring. A lattice `T = Oⁿ` with an action
-`ρ : G_E →* Mₙ(O)` has, for `a ≠ 0` in `O` and `W = (O ⧸ a)ⁿ`:
+Let `E` be a field (a CM field in the application) inside a field `Ω`, `G_E = Gal(Ω/E)` the group
+`Ω ≃ₐ[E] Ω` with the Krull topology, and `O` a discrete valuation ring. A lattice `T = Oⁿ` with an
+action `ρ : G_E →* Mₙ(O)` has, for `a ≠ 0` in `O` and `W = (O ⧸ a)ⁿ`:
 
 * the global term `MonoidHom.congruenceTerm ρ χ c`, for a character `χ` (the cyclotomic character
   in the application) and an endomorphism `c` of `G_E` (conjugation by complex conjugation);
-* the local term `TauCeti.GaloisRep.localTerm ρ B` at a place `B` of `Ω`: the supremum over
-  `a ≠ 0` of the excess of the length of the restrictions to the decomposition group of `B` of
-  the locally constant cocycles `G_E → W` (`TauCeti.GaloisRep.localCocycles`) over the length of
-  `W`;
-* the first-prime term `TauCeti.GaloisRep.firstPrimeTerm ρ c g₀`, the sum of the valuations of
+* the local term `MonoidHom.localTerm ρ B` at a place `B` of `Ω`: the supremum over `a ≠ 0` of the
+  excess of the length of the restrictions to the decomposition group of `B` of the locally
+  constant cocycles `G_E → W` (`MonoidHom.localCocycles`) over the length of `W`;
+* the first-prime term `MonoidHom.firstPrimeTerm ρ c g₀`, the sum of the valuations of
   `det(ρ g - 1)` at `g = g₀` and `g = (c g₀)⁻¹`.
 
-A **Selmer datum** (`TauCeti.GaloisRep.SelmerDatum`) bundles such a `ρ`, locally constant modulo
-every `a ≠ 0`, with a finite set `S` of places containing those above `ℓ` outside which `ρ` is
-unramified, a place `B_w` of `Ω` over each `w ∈ S`, finitely generated modules `Z_w` of maps from
-the decomposition group at `B_w` to `T` containing the coboundaries, for `w ∣ ℓ`, with
-`∑_{w ∣ ℓ} (rk Z_w) ≤ (#{w ∣ ℓ} + #{places at infinity}) · n`, finite global and local terms, and
-an element `γ_*` inertial at a place of `S` prime to `ℓ` such that `γ_*` and `(c γ_*)⁻¹` act by
-a scalar `ζ_*` with `ζ_*² - 1` a unit. Its number `β` (`TauCeti.GaloisRep.SelmerDatum.β`) is the
-sum of the global term and the local terms.
+Selmer data are the input of the bounds for the Selmer groups of the anticyclotomic twists of `T`,
+and their number `β` is the constant in those bounds. A **Selmer datum**
+(`TauCeti.GaloisRep.SelmerDatum`) for a number field `E` bundles such a `ρ` with
+
+* local constancy of `ρ` modulo every `a ≠ 0`;
+* a finite set `S` of places, inside a given `S₀` and containing the places above `ℓ`, outside
+  which `ρ` is unramified, and a place `B_w` of `Ω` over each `w ∈ S`;
+* for each `w ∣ ℓ`, a finitely generated module `Z_w` of maps from the decomposition group at
+  `B_w` to `T` containing the coboundaries, with
+  `∑_{w ∣ ℓ} rk Z_w ≤ (#{w ∣ ℓ} + #{infinite places}) · n`;
+* absolute irreducibility of `T ⊗ k` in Burnside's form: the `ρ g` span `Mₙ(O)`;
+* finite global and local terms;
+* an element `γ_*` inertial at a place of `S` prime to `ℓ` such that `γ_*` and `(c γ_*)⁻¹` act by
+  a scalar `ζ_*` with `ζ_*² - 1` a unit.
+
+Its number `β` (`TauCeti.GaloisRep.SelmerDatum.β`) is the global term plus the local terms.
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.localCocycles`: restrictions of the locally constant cocycles to a
-  decomposition group.
-* `TauCeti.GaloisRep.localTerm`, `TauCeti.GaloisRep.placeTerms`,
-  `TauCeti.GaloisRep.firstPrimeTerm`: the local terms.
+* `MonoidHom.localCocycles`: restrictions of the locally constant cocycles to a decomposition
+  group.
+* `MonoidHom.localTerm`, `MonoidHom.placeTerms`, `MonoidHom.firstPrimeTerm`: the local terms.
 * `TauCeti.GaloisRep.SelmerDatum`: a Selmer datum.
 * `TauCeti.GaloisRep.SelmerDatum.β`: the global term plus the local terms.
 
 ## Main results
 
+* `MonoidHom.mem_localCocycles_iff`, `MonoidHom.le_localTerm`, `MonoidHom.localTerm_le_iff`,
+  `MonoidHom.placeTerms_def`, `MonoidHom.firstPrimeTerm_def`, `TauCeti.GaloisRep.SelmerDatum.β_def`:
+  the terms unfolded.
 * `TauCeti.GaloisRep.SelmerDatum.β_ne_top`: `β` is finite.
+* `TauCeti.GaloisRep.SelmerDatum.ρ_γ_apply_self`: `ζ_*` is a diagonal entry of `ρ γ_*`, so the
+  datum determines it.
 * `TauCeti.GaloisRep.SelmerDatum.isUnit_ζ_sub_one`: `ζ_* - 1` is a unit.
 
 ## Provenance
@@ -66,16 +77,14 @@ here `Ω`, the places `B_w`, the character `χ` and the endomorphism `c` are par
 constancy is asked modulo every nonzero `a`.
 -/
 
-@[expose] public section
+public section
 
 open IsDedekindDomain NumberField Module Matrix
 
-namespace TauCeti.GaloisRep
+variable {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω] {O n : Type*} [CommRing O] [Fintype n]
+  [DecidableEq n]
 
-variable {E Ω : Type*} [Field E] [NumberField E] [Field Ω] [Algebra E Ω]
-  {O n : Type*} [CommRing O] [Fintype n] [DecidableEq n]
-
-section Terms
+namespace MonoidHom
 
 variable (ρ : (Ω ≃ₐ[E] Ω) →* Matrix n n O)
 
@@ -85,20 +94,54 @@ open scoped Matrix.Module
 cocycles `c : G_E → Vⁿ` for `ρ`, that is, with `c(gh) = c(g) + ρ(g) c(h)`. -/
 noncomputable def localCocycles (B : ValuationSubring Ω) (V : Type*) [AddCommGroup V] [Module O V] :
     Submodule O (B.decompositionSubgroup E → n → V) :=
-  (cocycleSelmerModule O (n → V) ρ ∅ ∅).map
+  (TauCeti.cocycleSelmerModule O (n → V) ρ ∅ ∅).map
     (LinearMap.funLeft O (n → V) (B.decompositionSubgroup E).subtype)
 
+variable {ρ} in
+/-- A map on the decomposition group of `B` is a local cocycle exactly when it is the restriction
+of a locally constant cocycle of `G_E`. -/
+theorem mem_localCocycles_iff {B : ValuationSubring Ω} {V : Type*} [AddCommGroup V] [Module O V]
+    {f : B.decompositionSubgroup E → n → V} :
+    f ∈ ρ.localCocycles B V ↔
+      ∃ z ∈ TauCeti.cocycleSelmerModule O (n → V) ρ ∅ ∅, ∀ g : B.decompositionSubgroup E,
+        f g = z g := by
+  rw [localCocycles, Submodule.mem_map]
+  refine exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
+  -- `funLeft` evaluates `z` at the image of `g` in `G_E`
+  exact ⟨fun h g ↦ (congrFun h g).symm, fun h ↦ funext fun g ↦ (h g).symm⟩
+
 /-- The local term of `ρ` at a place `B` of `Ω`: the supremum over `a ≠ 0` of the excess of the
-length of `localCocycles ρ B (O ⧸ a)` over the length of `(O ⧸ a)ⁿ`. -/
+length of `ρ.localCocycles B (O ⧸ a)` over the length of `(O ⧸ a)ⁿ`. -/
 noncomputable def localTerm (B : ValuationSubring Ω) : ℕ∞ :=
-  ⨆ (a : O) (_ : a ≠ 0), length O (localCocycles ρ B (O ⧸ Ideal.span {a})) -
+  ⨆ (a : O) (_ : a ≠ 0), length O (ρ.localCocycles B (O ⧸ Ideal.span {a})) -
     length O (n → O ⧸ Ideal.span {a})
+
+/-- Each `a ≠ 0` gives a lower bound for the local term. -/
+theorem le_localTerm (B : ValuationSubring Ω) {a : O} (ha : a ≠ 0) :
+    length O (ρ.localCocycles B (O ⧸ Ideal.span {a})) - length O (n → O ⧸ Ideal.span {a}) ≤
+      ρ.localTerm B :=
+  le_iSup₂_of_le a ha le_rfl
+
+/-- The local term is at most `b` exactly when the excess is at most `b` for every `a ≠ 0`. -/
+theorem localTerm_le_iff (B : ValuationSubring Ω) {b : ℕ∞} :
+    ρ.localTerm B ≤ b ↔ ∀ a : O, a ≠ 0 →
+      length O (ρ.localCocycles B (O ⧸ Ideal.span {a})) - length O (n → O ⧸ Ideal.span {a}) ≤
+        b :=
+  iSup₂_le_iff
 
 open scoped Classical in
 /-- The sum of the local terms of `ρ` at the places `B w` for the `w ∈ S` with `(ℓ : 𝓞 E) ∉ w`. -/
 noncomputable def placeTerms (ℓ : ℕ) (S : Finset (HeightOneSpectrum (𝓞 E)))
-    (B : HeightOneSpectrum (𝓞 E) → ValuationSubring Ω) : ℕ∞ :=
-  ∑ w ∈ S with (ℓ : 𝓞 E) ∉ w.asIdeal, localTerm ρ (B w)
+    (B : S → ValuationSubring Ω) : ℕ∞ :=
+  ∑ w : S with (ℓ : 𝓞 E) ∉ w.val.asIdeal, ρ.localTerm (B w)
+
+open scoped Classical in
+/-- `ρ.placeTerms ℓ S B` is the sum of the local terms at the places of `S` prime to `ℓ`. -/
+theorem placeTerms_def (ℓ : ℕ) (S : Finset (HeightOneSpectrum (𝓞 E)))
+    (B : S → ValuationSubring Ω) :
+    ρ.placeTerms ℓ S B =
+      ∑ w : S with (ℓ : 𝓞 E) ∉ w.val.asIdeal, ρ.localTerm (B w) :=
+  (rfl)
 
 variable [IsDomain O] [IsDiscreteValuationRing O]
 
@@ -107,18 +150,32 @@ noncomputable def firstPrimeTerm (c : (Ω ≃ₐ[E] Ω) →* (Ω ≃ₐ[E] Ω)) 
   IsDiscreteValuationRing.addVal O (ρ g₀ - 1).det +
     IsDiscreteValuationRing.addVal O (ρ (c g₀)⁻¹ - 1).det
 
-end Terms
+/-- `ρ.firstPrimeTerm c g₀` is `v(det(ρ g₀ - 1)) + v(det(ρ (c g₀)⁻¹ - 1))`. -/
+theorem firstPrimeTerm_def (c : (Ω ≃ₐ[E] Ω) →* (Ω ≃ₐ[E] Ω)) (g₀ : Ω ≃ₐ[E] Ω) :
+    ρ.firstPrimeTerm c g₀ = IsDiscreteValuationRing.addVal O (ρ g₀ - 1).det +
+      IsDiscreteValuationRing.addVal O (ρ (c g₀)⁻¹ - 1).det :=
+  (rfl)
 
-variable (ℓ : ℕ) (O n) [IsDomain O] [IsDiscreteValuationRing O]
+end MonoidHom
 
-open scoped Classical Finset in
+namespace TauCeti.GaloisRep
+
+variable [NumberField E] (ℓ : ℕ) (O n) [IsDomain O] [IsDiscreteValuationRing O]
+
+open scoped Classical in
 /-- A **Selmer datum** for the finite set `S₀` of places, the element `g₀`, the character `χ` and
-the endomorphism `c` of `G_E = Gal(Ω/E)`: an action `ρ` on `T = Oⁿ`, locally constant modulo
-every `a ≠ 0`, a finite set `S ⊆ S₀` of places containing those above `ℓ` outside which `T` is
-unramified, a place `B w` of `Ω` over each `w ∈ S`, a finitely generated module `Z w` of maps from
-the decomposition group of `B w` to `T` containing the coboundaries for each `w ∣ ℓ`, and an
-element `γ_*`, inertial at a place of `S` prime to `ℓ`, such that `γ_*` and `(c γ_*)⁻¹` act by a
-scalar `ζ_*` with `ζ_*² - 1` a unit. The global term and the local terms are finite. -/
+the endomorphism `c` of `G_E = Gal(Ω/E)`: an action `ρ` on `T = Oⁿ` with
+
+* `ρ` locally constant modulo every `a ≠ 0`;
+* a finite set `S ⊆ S₀` of places, containing those above `ℓ`, outside which `T` is unramified,
+  and a place `B w` of `Ω` over each `w ∈ S`;
+* for each `w ∣ ℓ`, a finitely generated module `Z w` of maps from the decomposition group of
+  `B w` to `T` containing the coboundaries, with
+  `∑_{w ∣ ℓ} rk Z_w ≤ (#{w ∣ ℓ} + #{infinite places}) · n`;
+* `T ⊗ k` absolutely irreducible, in Burnside's form: the `ρ g` span `Mₙ(O)`;
+* the global term and the local terms finite;
+* an element `γ_*`, inertial at a place of `S` prime to `ℓ`, such that `γ_*` and `(c γ_*)⁻¹` act
+  by a scalar `ζ_*` with `ζ_*² - 1` a unit. -/
 structure SelmerDatum (S₀ : Finset (HeightOneSpectrum (𝓞 E))) (g₀ : Ω ≃ₐ[E] Ω)
     (χ : (Ω ≃ₐ[E] Ω) →* Oˣ) (c : (Ω ≃ₐ[E] Ω) →* (Ω ≃ₐ[E] Ω)) where
   /-- The rank of `T` is at least `1`. -/
@@ -137,32 +194,35 @@ structure SelmerDatum (S₀ : Finset (HeightOneSpectrum (𝓞 E))) (g₀ : Ω �
   /-- `T` is unramified outside `S`. -/
   unramified : ∀ g ∈ inertiaAbove E Ω (places : Set (HeightOneSpectrum (𝓞 E)))ᶜ, ρ g = 1
   /-- The chosen place of `Ω` over each place of `S`. -/
-  place : HeightOneSpectrum (𝓞 E) → ValuationSubring Ω
+  place : places → ValuationSubring Ω
   /-- `place w` lies over `w`. -/
-  liesOver (w : HeightOneSpectrum (𝓞 E)) : (place w).LiesOver w
+  liesOver (w : places) : (place w).LiesOver w.val
   /-- The module `Z_w` of maps from the decomposition group at `place w` to `T`, for `w ∣ ℓ`. -/
-  Z (w : HeightOneSpectrum (𝓞 E)) : Submodule O ((place w).decompositionSubgroup E → n → O)
-  /-- `Z_w` is finitely generated for `w ∣ ℓ`. -/
-  finite_Z (w : HeightOneSpectrum (𝓞 E)) : (ℓ : 𝓞 E) ∈ w.asIdeal → Module.Finite O (Z w)
+  Z (w : {w : places // (ℓ : 𝓞 E) ∈ (w : HeightOneSpectrum (𝓞 E)).asIdeal}) :
+    Submodule O ((place w).decompositionSubgroup E → n → O)
+  /-- `Z_w` is finitely generated. -/
+  finite_Z (w : {w : places // (ℓ : 𝓞 E) ∈ (w : HeightOneSpectrum (𝓞 E)).asIdeal}) :
+    Module.Finite O (Z w)
   /-- `Z_w` contains the coboundaries. -/
-  coboundary_mem_Z (w : HeightOneSpectrum (𝓞 E)) (b : n → O) :
-    (fun g : (place w).decompositionSubgroup E ↦ ρ g *ᵥ b - b) ∈ Z w
+  coboundary_mem_Z (w : {w : places // (ℓ : 𝓞 E) ∈ (w : HeightOneSpectrum (𝓞 E)).asIdeal})
+    (b : n → O) : (fun g : (place w).decompositionSubgroup E ↦ ρ g *ᵥ b - b) ∈ Z w
   /-- `T ⊗ k` is absolutely irreducible, in Burnside's form: the `ρ g` span `Mₙ(O)`. -/
   span_range_eq_top : Submodule.span O (Set.range ρ) = ⊤
   /-- `∑_{w ∣ ℓ} rk Z_w ≤ (#{w ∣ ℓ} + #{infinite places}) · n`. -/
-  sum_finrank_Z_le : ∑ w ∈ places with (ℓ : 𝓞 E) ∈ w.asIdeal, finrank O (Z w) ≤
-    (#{w ∈ places | (ℓ : 𝓞 E) ∈ w.asIdeal} + Fintype.card (InfinitePlace E)) * Fintype.card n
+  sum_finrank_Z_le :
+    ∑ w : {w : places // (ℓ : 𝓞 E) ∈ (w : HeightOneSpectrum (𝓞 E)).asIdeal}, finrank O (Z w) ≤
+      (Fintype.card {w : places // (ℓ : 𝓞 E) ∈ (w : HeightOneSpectrum (𝓞 E)).asIdeal} +
+        Fintype.card (InfinitePlace E)) * Fintype.card n
   /-- The global term is finite. -/
   congruenceTerm_ne_top : ρ.congruenceTerm χ c ≠ ⊤
   /-- The local terms are finite. -/
-  localTerms_ne_top : placeTerms ρ ℓ places place + firstPrimeTerm ρ c g₀ ≠ ⊤
+  placeTerms_add_firstPrimeTerm_ne_top : ρ.placeTerms ℓ places place + ρ.firstPrimeTerm c g₀ ≠ ⊤
   /-- The element `γ_*`. -/
   γ : Ω ≃ₐ[E] Ω
   /-- The scalar `ζ_*`. -/
   ζ : O
   /-- `γ_*` is inertial at a place of `S` prime to `ℓ`. -/
-  γ_mem_inertiaAbove :
-    γ ∈ inertiaAbove E Ω {w | w ∈ places ∧ (ℓ : 𝓞 E) ∉ w.asIdeal}
+  γ_mem_inertiaAbove : γ ∈ inertiaAbove E Ω {w | w ∈ places ∧ (ℓ : 𝓞 E) ∉ w.asIdeal}
   /-- `γ_*` acts on `T` by `ζ_*`. -/
   ρ_γ : ρ γ = ζ • 1
   /-- `(c γ_*)⁻¹` acts on `T` by `ζ_*`. -/
@@ -178,10 +238,20 @@ variable {ℓ O n} {S₀ : Finset (HeightOneSpectrum (𝓞 E))} {g₀ : Ω ≃�
 
 /-- The number `β` of a Selmer datum: its global term plus its local terms. -/
 noncomputable def β : ℕ∞ :=
-  T.ρ.congruenceTerm χ c + (placeTerms T.ρ ℓ T.places T.place + firstPrimeTerm T.ρ c g₀)
+  T.ρ.congruenceTerm χ c + (T.ρ.placeTerms ℓ T.places T.place + T.ρ.firstPrimeTerm c g₀)
+
+/-- `β` is the global term plus the local terms. -/
+theorem β_def :
+    T.β = T.ρ.congruenceTerm χ c + (T.ρ.placeTerms ℓ T.places T.place + T.ρ.firstPrimeTerm c g₀) :=
+  (rfl)
 
 /-- `β` is finite. -/
-theorem β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
+theorem β_ne_top : T.β ≠ ⊤ :=
+  WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.placeTerms_add_firstPrimeTerm_ne_top⟩
+
+/-- `ζ_*` is each diagonal entry of `ρ γ_*`; as `n` is nonempty, the datum determines it. -/
+theorem ρ_γ_apply_self (i : n) : T.ρ T.γ i i = T.ζ := by
+  simp [T.ρ_γ]
 
 /-- `ζ_* - 1` is a unit, since `ζ_*² - 1 = (ζ_* + 1)(ζ_* - 1)` is. -/
 theorem isUnit_ζ_sub_one : IsUnit (T.ζ - 1) :=
