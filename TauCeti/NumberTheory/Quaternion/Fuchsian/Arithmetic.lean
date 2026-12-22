@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.Discrete
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.Algebra.Quaternion.CentralSimple
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Arithmetic Fuchsian groups
@@ -34,9 +32,9 @@ open TauCeti ConjAct
 
 namespace Subgroup
 
-/-- Arithmeticity in the real projective special linear group, allowing conjugation
-and passage to commensurable subgroups. The splitting singles out the unique split
-real place. -/
+/-- A subgroup is arithmetic Fuchsian if some conjugate is commensurable with the projective
+norm-one image of an order in a quaternion algebra over a totally real number field.
+The quaternion algebra must split at exactly one real place. -/
 def IsArithmeticFuchsian (Γ : Subgroup PSL(2, ℝ)) : Prop :=
   ∃ (k : Type) (_ : Field k) (_ : NumberField k) (_ : NumberField.IsTotallyReal k)
     (a b : k) (S : RealSplitting k a b) (alg : Algebra (𝓞 k) ℍ[k,a,b])
@@ -83,7 +81,7 @@ theorem Commensurable.isArithmeticFuchsian_iff (h : Γ.Commensurable Δ) :
   repeat' apply exists_congr; intro
   exact ⟨(h.symm.smul _).trans, (h.smul _).trans⟩
 
-/-- Every finite-index subgroup of an arithmetic Fuchsian group is arithmetic. -/
+/-- Every finite-index subgroup of an arithmetic Fuchsian group is arithmetic Fuchsian. -/
 theorem IsArithmeticFuchsian.of_isFiniteRelIndex (hΓ : Γ.IsArithmeticFuchsian)
     (hle : Δ ≤ Γ) [Δ.IsFiniteRelIndex Γ] : Δ.IsArithmeticFuchsian := by
   have h : Δ.Commensurable Γ := ⟨inferInstance, isFiniteRelIndex_of_le_left Δ hle⟩
@@ -109,7 +107,9 @@ theorem IsArithmeticFuchsian.discreteTopology (hΓ : Γ.IsArithmeticFuchsian) :
 
 end Subgroup
 
-/-- The projective norm-one image of any order over a totally real number field is arithmetic. -/
+/-- The projective norm-one image of any order over a totally real number field is
+arithmetic Fuchsian. -/
+@[simp]
 theorem TauCeti.RealSplitting.isArithmeticFuchsian_normOneImage
     {k : Type} [Field k] [NumberField k] [NumberField.IsTotallyReal k]
     {a b : k} (S : RealSplitting k a b) [alg : Algebra (𝓞 k) ℍ[k,a,b]]
