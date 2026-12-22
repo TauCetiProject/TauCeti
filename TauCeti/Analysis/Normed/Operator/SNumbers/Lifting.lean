@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
-public import TauCeti.Analysis.Normed.Lp.PiLp.MatrixCLM
+public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
