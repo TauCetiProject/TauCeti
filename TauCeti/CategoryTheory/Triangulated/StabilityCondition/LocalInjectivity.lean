@@ -78,11 +78,13 @@ private theorem mul_sin_nonpos {r ψ φ : ℝ} (hr : 0 ≤ r) (hψ : ψ ∈ Icc 
     (by nlinarith [Real.pi_pos, hψ.2]) (by nlinarith [Real.pi_pos, hψ.1]))
 
 omit [EssentiallySmall.{w} C] in
-/-- A nonzero object whose phases all lie in `[a, b]`, with `φ - 1 < a`, and whose largest phase is
-at most `φ`, has all its phases in `(φ - 1, φ]`. -/
+/-- An object whose phases all lie in `[a, b]`, with `φ - 1 < a`, and whose largest phase is at
+most `φ`, has all its phases in `(φ - 1, φ]`. -/
 private theorem _root_.TauCeti.Slicing.interval_Ioc_of_interval_Icc (s : Slicing C) {a b φ : ℝ}
-    (ha : φ - 1 < a) (hE0 : ¬ IsZero E) (h : s.interval (Icc a b) E) (hle : s.phiPlus E ≤ φ) :
+    (ha : φ - 1 < a) (h : s.interval (Icc a b) E) (hle : s.phiPlus E ≤ φ) :
     s.interval (Ioc (φ - 1) φ) E := by
+  by_cases hE0 : IsZero E
+  · exact (s.interval _).prop_of_isZero hE0
   have hmin := ha.trans_le ((s.interval_Icc_iff hE0).1 h).1
   exact (s.interval_iff_of_ordConnected hE0).2
     ⟨⟨hmin, (s.phiMinus_le_phiPlus E).trans hle⟩, ⟨hmin.trans_le (s.phiMinus_le_phiPlus E), hle⟩⟩
@@ -162,7 +164,7 @@ private theorem phiPlus_le_of_Z_eq_of_edist_le {τ : PreStabilityCondition v} (h
     by_contra hle
     rw [not_lt] at hle
     have h₁ := σ.im_Z_mul_exp_nonpos_of_interval_Icc (s.interval_mono Ioc_subset_Icc_self _
-      (s.interval_Ioc_of_interval_Icc (by linarith) hA0 (s.interval_Icc_le_interval_Icc_of_edist_le
+      (s.interval_Ioc_of_interval_Icc (by linarith) (s.interval_Icc_le_interval_Icc_of_edist_le
         t h φ (φ + 1) _ (t.interval_mono Ioo_subset_Icc_self _ hA)) hle))
     have h₂ := τ.im_Z_mul_exp_pos_of_interval_Ioo hA0 hA
     rw [hZ] at h₁
@@ -191,7 +193,7 @@ private theorem P_le_P_of_Z_eq_of_edist_le {τ : PreStabilityCondition v} (hZ : 
   have hε' : (ε : ℝ) < 1 := by exact_mod_cast hε
   have hplus := σ.phiPlus_le_of_Z_eq_of_edist_le hZ hε h hE hE0
   -- the `τ`-phases of `E` lie in `(φ - 1, φ]`, and the central charge places them at `φ`
-  refine τ.P_of_interval_Ioc_of_im_nonneg (τ.slicing.interval_Ioc_of_interval_Icc (by linarith) hE0
+  refine τ.P_of_interval_Ioc_of_im_nonneg (τ.slicing.interval_Ioc_of_interval_Icc (by linarith)
     ((τ.slicing.edist_le_coe_iff σ.slicing).1 hts φ E hE) hplus) ?_
   rw [← hZ, σ.im_Z_mul_exp_eq_zero_of_mem hE]
 
