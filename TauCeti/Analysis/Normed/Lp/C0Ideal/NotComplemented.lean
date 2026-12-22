@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Lp.C0Ideal
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Indicator
@@ -37,29 +37,30 @@ open scoped ENNReal
 namespace lp
 
 /-- **Phillips' theorem**: `c₀` is not complemented in `ℓ^∞`, that is, there is no bounded linear
-projection of `ℓ^∞` onto `c₀`. -/
-theorem not_exists_projection_c0Ideal :
-    ¬ ∃ P : lp (fun _ : ℕ => ℂ) ∞ →L[ℂ] lp (fun _ : ℕ => ℂ) ∞,
-      (∀ a, P a ∈ c0Ideal fun _ : ℕ => ℂ) ∧ ∀ a ∈ c0Ideal fun _ : ℕ => ℂ, P a = a := by
+projection of `ℓ^∞` onto `c₀`, for real or complex scalars. -/
+theorem not_exists_projection_c0Ideal (𝕜 : Type*) [RCLike 𝕜] :
+    ¬ ∃ P : lp (fun _ : ℕ => 𝕜) ∞ →L[𝕜] lp (fun _ : ℕ => 𝕜) ∞,
+      (∀ a, P a ∈ c0Ideal fun _ : ℕ => 𝕜) ∧ ∀ a ∈ c0Ideal fun _ : ℕ => 𝕜, P a = a := by
   rintro ⟨P, hP, hPid⟩
-  let φ (n : ℕ) : lp (fun _ : ℕ => ℂ) ∞ →L[ℂ] ℂ := evalCLM ℂ (fun _ : ℕ => ℂ) ∞ n ∘L P
+  let φ (n : ℕ) : lp (fun _ : ℕ => 𝕜) ∞ →L[𝕜] 𝕜 := evalCLM 𝕜 (fun _ : ℕ => 𝕜) ∞ n ∘L P
   have hφ (n : ℕ) : ‖φ n‖ ≤ ‖P‖ := ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
     fun a => (norm_apply_le_norm ENNReal.top_ne_zero (P a) n).trans (P.le_opNorm a)
-  have hμ (n : ℕ) (s : Set ℕ) : toAddContent (φ n : _ →ₗ[ℂ] ℂ) s = P (indicatorOne ℂ s) n := by
+  have hμ (n : ℕ) (s : Set ℕ) : (φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty s =
+      P (indicatorOne 𝕜 s) n := by
     simp [φ]
-  have hB (n : ℕ) (s : Set ℕ) : ‖toAddContent (φ n : _ →ₗ[ℂ] ℂ) s‖ ≤ ‖P‖ :=
-    (norm_toAddContent_le (φ n) s).trans (hφ n)
+  have hB (n : ℕ) (s : Set ℕ) : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty s‖ ≤ ‖P‖ :=
+    ((φ n).norm_toAddContentℓInfty_le s).trans (hφ n)
   have hlim := TauCeti.tendsto_tsum_norm_addContent_singleton
-    (fun n => toAddContent (φ n : _ →ₗ[ℂ] ℂ)) hB fun s => by
-      have := mem_c0Ideal.mp (hP (indicatorOne ℂ s))
+    (fun n => (φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty) hB fun s => by
+      have := mem_c0Ideal.mp (hP (indicatorOne 𝕜 s))
       rw [Nat.cofinite_eq_atTop] at this
       simpa only [hμ] using tendsto_zero_iff_norm_tendsto_zero.mpr this
   refine absurd (ge_of_tendsto' hlim fun n => ?_) (by norm_num : ¬ (1 : ℝ) ≤ 0)
-  have hmem : indicatorOne ℂ {n} ∈ c0Ideal fun _ : ℕ => ℂ := by
+  have hmem : indicatorOne 𝕜 {n} ∈ c0Ideal fun _ : ℕ => 𝕜 := by
     refine mem_c0Ideal.mpr (tendsto_const_nhds.congr' ?_)
     filter_upwards [(finite_singleton n).compl_mem_cofinite] with k hk
     simp [show k ≠ n from hk]
-  have h1 : ‖toAddContent (φ n : _ →ₗ[ℂ] ℂ) {n}‖ = 1 := by
+  have h1 : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty {n}‖ = 1 := by
     rw [hμ, hPid _ hmem]
     simp
   rw [← h1]

@@ -40,7 +40,7 @@ theorem QuotientC0.not_exists_rightInverse_mk :
   rintro ⟨ψ, hψ⟩
   let P := .id ℂ _ - ψ ∘L QuotientC0.mkCLM fun _ : ℕ => ℂ
   have hP (a) : P a = a - ψ (QuotientC0.mk _ a) := by simp [P]
-  refine not_exists_projection_c0Ideal ⟨P, fun a => ?_, fun a ha => ?_⟩
+  refine not_exists_projection_c0Ideal ℂ ⟨P, fun a => ?_, fun a ha => ?_⟩
   · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
   · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
 
