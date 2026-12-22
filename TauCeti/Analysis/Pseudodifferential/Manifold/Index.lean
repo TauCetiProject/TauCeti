@@ -414,10 +414,8 @@ private theorem two_pow_dvd_index_chartSobolevExtension_of_mem_slitPlane
       exact Complex.mem_slitPlane_iff.2 <| Or.inl <| by
         simpa using (Complex.cpow_one_half_re_pos_iff _).2 (hσ x ξ hξ)
     have hRe := isClassicalElliptic_of_mem_slitPlane hRslit
-    -- `R ∘ R` is an operator of order `m` with the principal symbol of `P`.
+    -- `R ∘ R` has the principal symbol of `P` at order `m`.
     have hm : m * 2⁻¹ + m * 2⁻¹ = m := by ring
-    have hRR := comp_mem_classicalPseudodifferentialOperators hR hR
-    rw [hm] at hRR
     have hRRσ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
         classicalPrincipalSymbol m (R ∘ₗ R) x ξ = classicalPrincipalSymbol m P x ξ := by
       have h := classicalPrincipalSymbol_comp hR hR x ξ
