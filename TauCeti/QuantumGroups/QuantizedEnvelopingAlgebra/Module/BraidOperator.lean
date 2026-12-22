@@ -165,8 +165,9 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
           quantumBinomial (q ^ D.symmetrizer i) (a + m) d *
           quantumBinomial (q ^ D.symmetrizer i) (d + c) a) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
-  have hE := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (a := c) (b := d)
-    (k := c + m) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; push_cast; ring)
+  have hE := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
+    (a := c) (b := d) (k := c + m) (quantumFactorial_ne_zero hgen _) hu he
+    (by rw [hp]; push_cast; ring)
   have hF : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) d • u =
         quantumBinomial (q ^ D.symmetrizer i) (a + m) d •
@@ -174,8 +175,8 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
     rw [← mul_smul, quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hgen _),
       smul_assoc, hb, add_comm a m, ← quantumBinomial_symm _ (show d ≤ m + a by omega),
       show m + a - d = b by omega]
-  have hE' := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (a := a) (b := m)
-    (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring)
+  have hE' := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
+    (a := a) (b := m) (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring)
   simp only [hE, hF, hE', smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
     smul_smul (M := K), mul_assoc]
 

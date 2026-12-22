@@ -43,7 +43,7 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`, and
-  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq`:
   `Eᵢ^(a) Fᵢ^(b + a)` in terms of quantum binomial coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
@@ -179,7 +179,7 @@ theorem eq_zero_of_e_smul_eq_zero_of_pairing_neg
 /-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + k`,
 `Eᵢ^(a) Fᵢ^(b + a) m = [k choose a] Fᵢ^(b) m`, if `[b + a]ᵢ! ≠ 0`. For `k < a` both sides are zero.
 -/
-theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
     {a b k : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + a) ≠ 0)
     (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
     (hp : D.pairing lam (D.coroot i) = b + k) :
