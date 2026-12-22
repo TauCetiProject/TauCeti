@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Adjunction.EpiMono
-public import TauCeti.CategoryTheory.Adjunction.Linear
 public import TauCeti.CategoryTheory.Semisimple.FrobeniusPerron
 import Mathlib.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
+import TauCeti.CategoryTheory.Semisimple.Finrank
 
 /-!
 # Frobenius–Perron dimensions under the right adjoint of a surjective tensor functor
@@ -36,8 +36,6 @@ to zero.
 
 * `CategoryTheory.Adjunction.frobeniusPerronDim_rightAdjoint_obj`:
   `FPdim (G Y) = FPdim (G 𝟙) * FPdim Y`.
-* `CategoryTheory.Adjunction.simpleMultiplicities_rightAdjoint_obj_apply`: Frobenius reciprocity
-  for multiplicities of simple objects.
 * `frobeniusPerronDim_rightAdjoint_obj_tensorUnit_mul_frobeniusPerronGlobalDim`, in the same
   namespace: `FPdim (G 𝟙) * FPdim D = FPdim C`.
 * `CategoryTheory.Adjunction.sum_frobeniusPerronDim_mul_simpleMultiplicities_obj`: `F` takes the
@@ -58,21 +56,6 @@ open CategoryTheory CategoryTheory.Limits MonoidalCategory TauCeti
 universe wC wD wK
 
 namespace CategoryTheory.Adjunction
-
-/-- **Frobenius reciprocity** for multiplicities: if `F ⊣ G` with `F` linear, the multiplicity of
-a simple object `X` in `G.obj Y` is that of `Y` in `F.obj X`, for `Y` simple. -/
-theorem simpleMultiplicities_rightAdjoint_obj_apply (k : Type wK) [Field k] [IsAlgClosed k]
-    {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D] [Linear k C] [Linear k D]
-    [IsFiniteSemisimpleCategory C] [IsFiniteSemisimpleCategory D]
-    [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [∀ X Y : D, FiniteDimensional k (X ⟶ Y)]
-    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.Linear k] (X : C) (Y : D) [Simple X] [Simple Y] :
-    simpleMultiplicities (G.obj Y) (SimpleClasses.classOf X) =
-      simpleMultiplicities (F.obj X) (SimpleClasses.classOf Y) := by
-  have := adj.isRightAdjoint
-  have := adj.left_adjoint_additive
-  have := adj.right_adjoint_linear k
-  rw [← finrank_hom_simple_eq_simpleMultiplicities k,
-    ← finrank_homTo_simple_eq_simpleMultiplicities k, (adj.homLinearEquiv k X Y).finrank_eq]
 
 section Dimension
 

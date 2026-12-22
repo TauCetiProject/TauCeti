@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Character
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
 public import TauCeti.CategoryTheory.Semisimple.Finite
 public import TauCeti.CategoryTheory.Semisimple.Split
-import TauCeti.CategoryTheory.Semisimple.Adjunction
+import TauCeti.CategoryTheory.Semisimple.Finrank
 
 /-!
 # Semisimplicity and global dimension of the Drinfeld centre
