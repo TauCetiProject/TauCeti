@@ -119,17 +119,27 @@ theorem shiftedCompletionEquivPi_shiftedCoefficientsAction_of_normal_apply_eq_ze
   obtain ⟨z, hz, hzlog⟩ := Submodule.mem_map.mp hlog
   rw [d.truncatedBCHAction_apply ℒ _ _ _ k (CompletedGroup.projection k g)]
   beta_reduce
-  rw [← hzlog, LieHom.coe_toLinearMap,
-    truncatedExpLieAction_apply_eq_sum, map_sum, map_sum, Finset.sum_eq_single 0]
-  · simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, pow_zero, one_apply_eq_self]
-    -- `e` and the equivalence produced by the action lemma differ only in presenting the
-    -- shifted carrier as a submodule or as a Lie submodule.
-    exact congrArg _ (e.symm_apply_apply _)
-  · intro i _ hi
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
-    rw [pow_succ', mul_apply_eq_comp, ← map_rat_smul]
-    exact H.quotientComponent_truncatedLieAction_eq_zero ℳ p hz hn hk _
-  · simp
+  rw [← hzlog, LieHom.coe_toLinearMap]
+  -- The relative component at `n` intertwines the wall Lie element with zero, so it carries
+  -- the exponential to the identity; rational scalars on the component come from `R`.
+  let : Module ℚ (shiftedGrading ℳ d.monoid p n) := Module.compHom _ (algebraMap ℚ R)
+  let f := d.quotientComponent (shiftedGrading ℳ d.monoid p) _
+    (d.shiftedFiltration_succ_antitone ℳ p) (d.shiftedFiltration_succ ℳ p) k n hk ∘ₗ
+      e.symm.toLinearMap
+  have hsem : Function.Semiconj f (d.truncatedLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p)
+      (d.shiftedFiltration_antitone ℳ p) (d.shiftedFiltration_zero ℳ p) k
+      (LieIdeal.mkQ _ z)) 0 := fun v =>
+    H.quotientComponent_truncatedLieAction_eq_zero ℳ p hz hn hk v
+  have hnil : IsNilpotent (d.truncatedLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p)
+      (d.shiftedFiltration_antitone ℳ p) (d.shiftedFiltration_zero ℳ p) k (LieIdeal.mkQ _ z)) :=
+    ⟨k + 1, d.truncatedLieAction_pow_eq_zero ℒ _ _ _ k _⟩
+  have h := Module.End.map_exp (S := R) _ hnil IsNilpotent.zero f hsem
+    (ModuleTower.quotientsObjEquiv _ (d.shiftedFiltration_succ_antitone ℳ p) k
+      ((d.shiftedQuotientTower ℳ p).limπ k x))
+  rw [← truncatedExpLieAction_toLinearMap, IsNilpotent.exp_zero, one_apply_eq_self] at h
+  -- `e` and the equivalence produced by the action lemma differ only in presenting the
+  -- shifted carrier as a submodule or as a Lie submodule.
+  exact h.trans (congrArg _ (e.symm_apply_apply _))
 
 /-- A completed wall-group element has no component from a homogeneous shifted coefficient into
 a different relative degree whose ambient degree is tangent to the wall normal. -/

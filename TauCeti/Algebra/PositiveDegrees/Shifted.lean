@@ -324,7 +324,8 @@ section SupportMap
 variable (q : Γ) (hpq : p - q ∈ d.monoid)
 
 /-- Enlarging the support `p + P` to `q + P` induces a map of completed shifted coefficients.
-It is the completion of the support inclusion, which does not raise relative degree. -/
+It is the completion of the support inclusion, which shifts relative degree by `p - q` and so
+never lowers the relative filtration order. -/
 def shiftedCoefficientsSupportMap : d.ShiftedCoefficients ℳ p →ₗ[R] d.ShiftedCoefficients ℳ q :=
   ModuleTower.limQuotientsMap (d.shiftedFiltration_succ_antitone ℳ p)
     (d.shiftedFiltration_succ_antitone ℳ q) (shiftedSupportInclusion ℳ d.monoid p q hpq)
