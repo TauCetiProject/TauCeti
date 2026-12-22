@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Labelling
+public import TauCeti.Combinatorics.TopologicalCombinatorics.Owners
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
@@ -26,6 +27,13 @@ every Sperner labelling has an odd number of fully labelled cells, so at least o
 combinatorial input for fixed-point and fair-division arguments that pass to the limit over finer
 and finer subdivisions.
 
+*Sperner's lemma with owners*, `exists_close_bijective_labels`, is the form made for envy-free
+division. Each of `n + 1` agents labels the grid by a Sperner labelling of its own. Then there are
+`n + 1` grid points, pairwise within one step in every coordinate, one for each agent, at which
+the agents choose `n + 1` different labels. It is derived from the cell form,
+`exists_mem_kuhnCells_bijective_kuhnVertexByOwner`, which gives a single cell whose vertices, each
+read by the labelling of the agent that owns it (`kuhnOwner`), carry different labels.
+
 ## Implementation notes
 
 The proof counts doors, as in Su's proof for arbitrary triangulations, by induction on `n`. A
@@ -42,11 +50,15 @@ a Sperner labelling of the subdivision of dimension `n - 1`.
 ## Main results
 
 * `TauCeti.TopologicalCombinatorics.odd_card_fullyLabelledCells`: Sperner's lemma.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_bijective_kuhnVertexByOwner`: a cell
+  at whose vertices the labels read by the owners' labellings are all different.
+* `TauCeti.TopologicalCombinatorics.exists_close_bijective_labels`: Sperner's lemma with owners.
+* `TauCeti.TopologicalCombinatorics.exists_close_bijective_label`: its case of one labelling.
 
 ## References
 
 * F. E. Su, *Rental harmony: Sperner's lemma in fair division*, Amer. Math. Monthly 106 (1999),
-  930–942, §2.
+  930–942, §2 for Sperner's lemma and §§3–4 for owners.
 * H. W. Kuhn, *Some combinatorial lemmas in topology*, IBM J. Res. Develop. 4 (1960), 518–524.
 -/
 
@@ -700,5 +712,46 @@ theorem odd_card_fullyLabelledCells {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)
       simp
   | succ n ih =>
     exact odd_card_fullyLabelledCells_succ hlab (ih (isSpernerLabelling_lowerLabel hlab))
+
+/-- Given a labelling `L p` for each owner `p`, some cell of the staircase subdivision has `n + 1`
+different labels when each vertex is read by the labelling of its owner. Each `L p` only needs the
+Sperner condition at the grid points owned by `p`: the hypothesis is that reading every grid point
+by its owner's labelling is a Sperner labelling. -/
+theorem exists_mem_kuhnCells_bijective_kuhnVertexByOwner
+    {L : Fin (n + 1) → (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hL : IsSpernerLabelling n N fun x => L (kuhnOwner x) x) :
+    ∃ c ∈ kuhnCells n N, Function.Bijective fun p => L p (kuhnVertexByOwner c.1 c.2 p) := by
+  obtain ⟨c, hc⟩ := card_pos.1 (odd_card_fullyLabelledCells hL).pos
+  obtain ⟨hcell, hinj⟩ := mem_fullyLabelledCells.1 hc
+  exact ⟨c, hcell, (labels_kuhnVertexByOwner_bijective_iff c.1 c.2 L).2
+    (Finite.injective_iff_bijective.1 hinj)⟩
+
+/-- **Sperner's lemma with owners.** Let `L p`, for `p : Fin (n + 1)`, be `n + 1` Sperner
+labellings of the grid `simplexGrid n N`, one for each of `n + 1` agents. Then there are grid
+points `x p`, one for each agent, within one step of each other in every coordinate, at which the
+agents choose `n + 1` different labels: `p ↦ L p (x p)` is a bijection. For the cell and its
+owner-indexed vertices, see `exists_mem_kuhnCells_bijective_kuhnVertexByOwner`. -/
+theorem exists_close_bijective_labels {L : Fin (n + 1) → (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hL : ∀ p, IsSpernerLabelling n N (L p)) :
+    ∃ x : Fin (n + 1) → Fin (n + 1) → ℤ, (∀ p, x p ∈ simplexGrid n N) ∧
+      (∀ p q i, |x p i - x q i| ≤ 1) ∧ Function.Bijective fun p => L p (x p) := by
+  obtain ⟨⟨v, σ⟩, hc, hbij⟩ :=
+    exists_mem_kuhnCells_bijective_kuhnVertexByOwner <|
+      isSpernerLabelling_iff.2 fun x hx => isSpernerLabelling_iff.1 (hL _) x hx
+  refine ⟨kuhnVertexByOwner v σ, fun p => ?_, fun p q i => ?_, hbij⟩
+  · rw [kuhnVertexByOwner_eq]
+    exact mem_kuhnCells_iff_forall_mem.1 hc _
+  · rw [kuhnVertexByOwner_eq, kuhnVertexByOwner_eq]
+    exact abs_kuhnVertex_sub_le_one v σ _ _ i
+
+/-- Sperner's lemma with owners for a single Sperner labelling: there are `n + 1` grid points,
+within one step of each other in every coordinate, carrying all `n + 1` labels. Scaled by `1 / N`,
+the points lie within `1 / N` of each other, the form used in limit arguments over finer and
+finer subdivisions. -/
+theorem exists_close_bijective_label {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hlab : IsSpernerLabelling n N lab) :
+    ∃ x : Fin (n + 1) → Fin (n + 1) → ℤ, (∀ p, x p ∈ simplexGrid n N) ∧
+      (∀ p q i, |x p i - x q i| ≤ 1) ∧ Function.Bijective (lab ∘ x) :=
+  exists_close_bijective_labels fun _ => hlab
 
 end TauCeti.TopologicalCombinatorics

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Sp
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 public import TauCeti.Topology.Algebra.Star.SelfAdjoint
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
+import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 
 /-!
@@ -69,17 +69,6 @@ abbrev AdelicUnipotentCoord : Type _ :=
 
 end Coordinates
 
-/-- Replacing a summand `x` of `a + x + b` by its hermitian part does not change the sum with the
-adjoint. Componentwise, this is why left translation of the unipotent radical is a skew product. -/
-private theorem add_add_add_star_hermitianPart (R : Type*) {A : Type*} [Semiring R]
-    [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] (a x b : A) :
-    a + x + b + star (a + x + b) =
-      a + (hermitianPart R x : A) + b + star (a + (hermitianPart R x : A) + b) := by
-  have h : (hermitianPart R x : A) + star (hermitianPart R x : A) = x + star x := by
-    rw [selfAdjoint.star_val_eq, hermitianPart_apply_coe, invOf_two_smul_add_invOf_two_smul]
-  simp only [star_add]
-  linear_combination (norm := abel) -h
-
 namespace IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
@@ -88,18 +77,16 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ}
   (hj : star (j : E) = -j)
 
-/-- Only the hermitian part of the second parameter matters. -/
-private theorem adelicUnipotent_hermitianPart
+/-- Only the self-adjoint part of the second parameter matters. -/
+private theorem adelicUnipotent_selfAdjointPartAddHom
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     D.adelicUnipotent hj c
-        (hermitianPart (InfiniteAdeleRing E) b.1, hermitianPart 𝔸ᶠ[E] b.2) =
+        (selfAdjointPartAddHom (InfiniteAdeleRing E) b.1, selfAdjointPartAddHom 𝔸ᶠ[E] b.2) =
       D.adelicUnipotent hj c b :=
   (D.adelicUnipotent_eq_adelicUnipotent_iff hj).2
-    ⟨rfl, by simpa only [zero_add, add_zero, star_eq_conjTranspose] using
-        (add_add_add_star_hermitianPart (InfiniteAdeleRing E) 0 b.1 0).symm,
-      by simpa only [zero_add, add_zero, star_eq_conjTranspose] using
-        (add_add_add_star_hermitianPart 𝔸ᶠ[E] 0 b.2 0).symm⟩
+    ⟨rfl, selfAdjointPartAddHom_add_star (InfiniteAdeleRing E) b.1,
+      selfAdjointPartAddHom_add_star 𝔸ᶠ[E] b.2⟩
 
 /-- `(c, b) ↦ n(c, b)`, for `b` hermitian, embeds the coordinates of the unipotent radical as a
 closed subset of `G(s)`. -/
@@ -128,8 +115,8 @@ private theorem range_adelicUnipotent :
     exact D.adelicUnipotent_mem_adelicUnipotentRadical hj _ _
   · intro hg
     obtain ⟨c, b, rfl⟩ := (D.mem_adelicUnipotentRadical_adelicK_iff hj).1 hg
-    exact ⟨(c, hermitianPart (InfiniteAdeleRing E) b.1, hermitianPart 𝔸ᶠ[E] b.2),
-      D.adelicUnipotent_hermitianPart hj c b⟩
+    exact ⟨(c, selfAdjointPartAddHom (InfiniteAdeleRing E) b.1, selfAdjointPartAddHom 𝔸ᶠ[E] b.2),
+      D.adelicUnipotent_selfAdjointPartAddHom hj c b⟩
 
 /-- The unipotent radical is homeomorphic to its coordinates: `(c, b) ↦ n(c, b)`, for `b`
 hermitian. -/
@@ -186,12 +173,12 @@ theorem isHaarMeasure_map_adelicUnipotentHomeomorph
   -- translations.
   let φ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
       selfAdjoint (Matrix p p (InfiniteAdeleRing E)) × selfAdjoint (Matrix p p 𝔸ᶠ[E]) :=
-    (hermitianPart (InfiniteAdeleRing E) (algebraMap E (InfiniteAdeleRing E) j •
-        (x₀.1.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c.1)),
-      hermitianPart 𝔸ᶠ[E] (algebraMap E 𝔸ᶠ[E] j • (x₀.1.2ᴴ * c.2)))
-  have hφ : Continuous φ :=
-    ((continuous_hermitianPart (InfiniteAdeleRing E)).comp (by fun_prop)).prodMk
-      ((continuous_hermitianPart 𝔸ᶠ[E]).comp (by fun_prop))
+    (selfAdjointPartAddHom (InfiniteAdeleRing E) (adelicUnipotentCocycle s₀ j x₀.1 c).1,
+      selfAdjointPartAddHom 𝔸ᶠ[E] (adelicUnipotentCocycle s₀ j x₀.1 c).2)
+  have hφ : Continuous φ := by
+    simp only [φ, adelicUnipotentCocycle_def]
+    exact ((continuous_selfAdjointPartAddHom (InfiniteAdeleRing E)).comp (by fun_prop)).prodMk
+      ((continuous_selfAdjointPartAddHom 𝔸ᶠ[E]).comp (by fun_prop))
   let T (x : AdelicUnipotentCoord E n₀ p) : AdelicUnipotentCoord E n₀ p :=
     (x₀.1 + x.1, x₀.2 + φ x.1 + x.2)
   have hT : MeasurePreserving T (η₁.prod η₂) (η₁.prod η₂) :=
@@ -205,8 +192,14 @@ theorem isHaarMeasure_map_adelicUnipotentHomeomorph
     simp only [Function.comp_apply, Subgroup.coe_mul, e, coe_adelicUnipotentHomeomorph,
       adelicUnipotent_mul_adelicUnipotent]
     refine (D.adelicUnipotent_eq_adelicUnipotent_iff hj).2 ⟨rfl, ?_, ?_⟩ <;>
-      simp only [T, φ, Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add, ← star_eq_conjTranspose] <;>
-      exact add_add_add_star_hermitianPart _ _ _ _
+      simp only [T, φ, Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add, ← star_eq_conjTranspose,
+        star_add]
+    -- Only `y + star y` matters for the middle summand `y`, so its self-adjoint part can replace
+    -- it.
+    · linear_combination (norm := abel) -selfAdjointPartAddHom_add_star (InfiniteAdeleRing E)
+        (adelicUnipotentCocycle s₀ j x₀.1 x.1).1
+    · linear_combination (norm := abel) -selfAdjointPartAddHom_add_star 𝔸ᶠ[E]
+        (adelicUnipotentCocycle s₀ j x₀.1 x.1).2
   rw [Measure.map_map (measurable_const_mul _) e.measurable, hcomp,
     ← Measure.map_map e.measurable hT.measurable, hT.map_eq]
 

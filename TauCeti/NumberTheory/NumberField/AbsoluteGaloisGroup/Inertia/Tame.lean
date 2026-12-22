@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 
 /-!
 # Continuous `H¹` detection at tamely ramified places

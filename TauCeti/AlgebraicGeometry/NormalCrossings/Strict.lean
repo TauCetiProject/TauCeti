@@ -129,6 +129,12 @@ theorem stratum_pair [DecidableEq C.ι] (i j : C.ι) : C.stratum {i, j} = C.comp
 theorem stratum_mono : Monotone C.stratum :=
   fun _ _ hJ ↦ biSup_mono fun _ hj ↦ hJ hj
 
+/-- The divisor ideal sheaf is contained in each component ideal sheaf. -/
+theorem divisor_le_comp (i : C.ι) : C.divisor ≤ C.comp i := by
+  classical
+  rw [SNCData.divisor_def, ← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
+  exact mul_le_of_le_one_left bot_le le_top
+
 /-- Restricting an enumeration of branches gives a smaller stratum ideal. -/
 theorem stratum_univ_map_trans_le {J J' : Type*} [Fintype J] [Fintype J']
     (e : J' ↪ J) (c : J ↪ C.ι) :
@@ -349,6 +355,29 @@ theorem isEffectiveCartier_comp [IsLocallyNoetherian X] (hC : C.IsTransverse) (i
   · refine ⟨1, .one _, ?_⟩
     rw [Ideal.span_singleton_one]
     exact (C.comp i).stalkIdeal_eq_top_of_notMem_support hx
+
+/-- The ambient stalk at a point of a transverse stratum has dimension at least
+the number of components defining that stratum. -/
+theorem card_le_ringKrullDim_stalk (hC : C.IsTransverse) {J : Finset C.ι}
+    {x : X} (hx : x ∈ (C.stratum J).support) :
+    (J.card : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x) := by
+  rcases J.eq_empty_or_nonempty with rfl | hJ
+  · simpa only [Finset.card_empty, Nat.cast_zero] using
+      (ringKrullDim_nonneg_of_nontrivial (R := X.presheaf.stalk x))
+  · have := hC.isRegularLocalRing_quotient hJ hx
+    rw [hC.ringKrullDim_stalk hJ hx]
+    exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+
+/-- The ambient stalk at a point on two distinct transverse components has dimension at least
+two. -/
+theorem two_le_ringKrullDim_stalk_of_mem_inf (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
+    {x : X} (hx : x ∈ (C.comp i).support ⊓ (C.comp j).support) :
+    2 ≤ ringKrullDim (X.presheaf.stalk x) := by
+  classical
+  have hx₂ : x ∈ (C.stratum {i, j}).support := by
+    simpa only [C.stratum_pair, IdealSheafData.support_sup] using hx
+  simpa [Finset.card_pair hij] using
+    hC.card_le_ringKrullDim_stalk hx₂
 
 /-- **A repeated component is empty.** If two distinct indices of a transverse datum carry the
 same ideal sheaf, its support is empty: the intersection of the two would have codimension two,

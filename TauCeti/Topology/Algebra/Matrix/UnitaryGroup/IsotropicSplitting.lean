@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
-import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
+import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.SelfAdjoint
 import TauCeti.Topology.Instances.Matrix
@@ -94,7 +94,7 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
     Topology.IsClosedEmbedding fun x : Matrix n₀ p R × selfAdjoint (Matrix p p R) ↦
       D.unipotent hj x.1 x.2 := by
   -- `n l = l - ι c - k Z` determines `c` and `b = -j (Z' + ⅟2 cᴴ A₀ c)`, where `Z' = -Z` is the
-  -- `k`-coordinate of `n l`. The inverse takes the hermitian part, so that it is defined on the
+  -- `k`-coordinate of `n l`. The inverse takes the self-adjoint part, so that it is defined on the
   -- whole group.
   let c (g : unitaryGroupOf A) : Matrix n₀ p R :=
     -(D.ιCoord * (((g : GL n R) : Matrix n n R) * D.l))
@@ -105,8 +105,8 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
   have hc : Continuous c := by fun_prop
   have hb : Continuous b := by fun_prop
   let q (g : unitaryGroupOf A) : Matrix n₀ p R × selfAdjoint (Matrix p p R) :=
-    (c g, hermitianPart R (b g))
-  have hq : Continuous q := hc.prodMk ((continuous_hermitianPart R).comp hb)
+    (c g, selfAdjointPartAddHom R (b g))
+  have hq : Continuous q := hc.prodMk ((continuous_selfAdjointPartAddHom R).comp hb)
   have hn : Continuous fun x : Matrix n₀ p R × selfAdjoint (Matrix p p R) ↦
       D.unipotent hj x.1 x.2 :=
     (D.continuous_unipotent hj).comp
@@ -119,6 +119,6 @@ theorem isClosedEmbedding_unipotent [T2Space R] :
       kCoord_mul_k_mul, Matrix.mul_assoc, hx, smul_add, sub_zero, zero_sub, smul_neg, neg_neg,
       neg_add_rev, invOf_two_smul_add_invOf_two_smul]
     simp [smul_smul]
-  exact Prod.ext h_c (by simp only [q, h_b, hermitianPart_coe])
+  exact Prod.ext h_c (by simp only [q, h_b, selfAdjointPartAddHom_coe])
 
 end TauCeti.IsotropicSplitting

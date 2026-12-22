@@ -74,9 +74,7 @@ private theorem virtualCharacters_le_map_of_isPrimitiveRoot_aux {G : Type w} [Gr
       (fun E _ => isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))]
   refine ClassFunction.indCharacterSpanInt_le_iff.mpr fun E hE d ρ hρ => ?_
   have : Group.IsNilpotent E := hE.isNilpotent
-  have : Representation.IsIrreducible (FDRep.of ρ).ρ := by
-    simpa only [FDRep.of_ρ'] using hρ
-  have : Simple (FDRep.of ρ) := FDRep.simple_of_isIrreducible _
+  have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
   obtain ⟨D, χ, hχ⟩ := (FDRep.of ρ).exists_character_eq_indClassFun_of_isNilpotent
   -- Read the subgroup of `E` as a subgroup of `G`, then induce in stages.
   obtain ⟨H, hHE, rfl⟩ : ∃ H ≤ E, H.subgroupOf E = D :=
