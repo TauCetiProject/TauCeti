@@ -155,8 +155,10 @@ theorem unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg
   constructor
   · intro hx
     rw [Flow.mem_unstableSet] at hx
-    have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx (by rwa [hp])
-    have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx (by rwa [hp])
+    have h₁ := lt_sphereHeight_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
+      hx.mapClusterPt (by rwa [hp])
+    have h₂ := sphereHeight_lt_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂
+      hx.mapClusterPt (by rwa [hp])
     refine ⟨sphereHeight v x, ⟨h₁, h₂⟩, ?_⟩
     rcases lt_trichotomy (sphereHeight v x) c with hlt | heq | hgt
     · -- Below the level `c` the orbit comes up from the meridian point of the level `c`.
@@ -212,8 +214,10 @@ theorem stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 (hfix _ hp)))
   rw [Flow.mem_stableSet] at hx
-  have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx (by rwa [hp])
-  have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx (by rwa [hp])
+  have h₁ := lt_sphereHeight_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
+    hx.mapClusterPt (by rwa [hp])
+  have h₂ := sphereHeight_lt_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂
+    hx.mapClusterPt (by rwa [hp])
   rcases lt_trichotomy (sphereHeight v x) c with hlt | heq | hgt
   · -- Below the level `c` the orbit converges to the level `c₁`.
     obtain ⟨u', -, -, htop⟩ := exists_latitude_of_deriv_pos hΦ hsymm hφ hc₁ hc₁c hc.2.le hpos
@@ -294,8 +298,8 @@ theorem unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos
   have hfix := flow_apply_eq_of_sphereHeight_eq v (hΦ v) hφ.contDiffAt
     (.inl rfl) (sphereHeight_self v)
   ext x
-  refine ⟨fun hx ↦ ⟨lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
-    (Flow.mem_unstableSet.1 hx) (by rwa [sphereHeight_self]),
+  refine ⟨fun hx ↦ ⟨lt_sphereHeight_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
+    (Flow.mem_unstableSet.1 hx).mapClusterPt (by rwa [sphereHeight_self]),
     sphereHeight_le_one v x⟩, fun hx ↦ ?_⟩
   rcases hx.2.lt_or_eq with hlt | heq
   · obtain ⟨u, -, hbot, -⟩ := exists_latitude_of_deriv_pos hΦ hsymm hφ hc₁ hc₁₁ le_rfl hpos hcrit₁
@@ -320,7 +324,7 @@ theorem stableSet_eq_singleton_comp_sphereHeight_of_deriv_pos
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 hfix))
   rw [Flow.mem_stableSet] at hx
-  have h₁ := lt_sphereHeight_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx
+  have h₁ := lt_sphereHeight_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁ hx.mapClusterPt
     (by rwa [sphereHeight_self])
   rcases (sphereHeight_le_one v x).lt_or_eq with hlt | heq
   · -- Below the pole the orbit converges to the level `c₁`.
@@ -378,8 +382,8 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg
     (.inr (.inl rfl)) (sphereHeight_neg_self v)
   ext x
   refine ⟨fun hx ↦ ⟨neg_one_le_sphereHeight v x,
-    sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ (Flow.mem_unstableSet.1 hx)
-      (by rwa [sphereHeight_neg_self])⟩, fun hx ↦ ?_⟩
+    sphereHeight_lt_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂
+      (Flow.mem_unstableSet.1 hx).mapClusterPt (by rwa [sphereHeight_neg_self])⟩, fun hx ↦ ?_⟩
   rcases hx.1.lt_or_eq with hlt | heq
   · obtain ⟨u, -, hbot, -⟩ := exists_latitude_of_deriv_neg hΦ hsymm hφ le_rfl hc₂₁ hc₂ hneg
       (.inl rfl) hcrit₂ ⟨hlt, hx.2⟩
@@ -403,7 +407,7 @@ theorem stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg
   refine Subset.antisymm (fun x hx ↦ ?_)
     (singleton_subset_iff.2 (Flow.self_mem_stableSet_iff.2 hfix))
   rw [Flow.mem_stableSet] at hx
-  have h₂ := sphereHeight_lt_of_tendsto (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx
+  have h₂ := sphereHeight_lt_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂ hx.mapClusterPt
     (by rwa [sphereHeight_neg_self])
   rcases (neg_one_le_sphereHeight v x).lt_or_eq with hlt | heq
   · -- Above the pole the orbit converges to the level `c₂`.

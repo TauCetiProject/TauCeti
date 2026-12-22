@@ -37,12 +37,13 @@ The comparison with the maximal curve moves the time origin to time `1`, which l
 interior of the prescribed curve's domain. It therefore does not require a two-sided derivative
 of the prescribed curve at its initial endpoint.
 
-Suppose a forward curve tends to `p` in a Hausdorff manifold, `f` is continuous at `p` and
-`C²` at the critical points on the curve. The equilibrium and strict decrease results from
+Suppose a forward curve for a `C¹` metric on a Hausdorff manifold has a cluster point `p` as
+time tends to infinity. Assume `f` is lower semicontinuous at `p` and `C²` at the critical points
+on the curve. The equilibrium and strict decrease results from
 `TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory` give a dichotomy. Either the curve
 is constant at `p` with zero length, or its energy `f (γ t) - f p` and Riemannian distance
-to `p` are positive at every time `t ≥ 0`
-(`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_tendsto_neg_mgradient`).
+to `p` are positive at every time in its domain
+(`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient`).
 
 ## References
 
@@ -225,37 +226,35 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 variable [T2Space M]
 
-/-- **Equilibrium or positive energy.** Let a prescribed forward negative-gradient curve converge
-to `p`. Assume `f` is continuous at `p` and `C²` at any critical point on the curve.
-Either the curve is constant at `p` on `[0, ∞)`, or at every time `t ≥ 0` both
-its energy `f (γ t) - f p` and its Riemannian distance to `p` are positive. At the equilibrium the
-energy, the tail length
-(`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`) and the distance
-to `p` all vanish, so the exponential bound on the distance holds with the constant `0`. -/
-theorem IsMIntegralCurveOn.forall_eq_or_forall_pos_of_tendsto_neg_mgradient
-    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0))
-    (hf : ∀ t ≥ 0, γ t ∈ criticalPoints I f → ContMDiffAt I 𝓘(ℝ) 2 f (γ t))
-    (hfp : ContinuousAt f p) (hconv : Tendsto γ atTop (𝓝 p)) :
-    (∀ t ≥ 0, γ t = p) ∨
-      ∀ t ≥ 0, 0 < f (γ t) - f p ∧ 0 < Manifold.riemannianEDist I (γ t) p := by
-  by_cases h0 : γ 0 ∈ criticalPoints I f
-  · -- The curve is constant, so its limit `p` is its value.
-    have hconst (t : ℝ) (ht : 0 ≤ t) : γ t = γ 0 :=
-      hγ.apply_eq_of_mem_criticalPoints_neg_mgradient isPreconnected_Ici
-        (mem_Ici.2 le_rfl) (hf 0 le_rfl h0) h0 ht
-    have hp : γ 0 = p := tendsto_nhds_unique (tendsto_const_nhds.congr' <| by
-      filter_upwards [eventually_ge_atTop 0] with t ht using (hconst t ht).symm) hconv
-    exact .inl fun t ht ↦ (hconst t ht).trans hp
-  · -- `f` strictly decreases along the curve towards `f p`, so it stays above `f p`.
-    have hanti := hγ.strictAntiOn_comp_neg_mgradient isPreconnected_Ici hf (mem_Ici.2 le_rfl) h0
-    have hlim : Tendsto (f ∘ γ) atTop (𝓝 (f p)) := hfp.tendsto.comp hconv
-    refine .inr fun t ht ↦ ?_
-    have ht1 : (0 : ℝ) ≤ t + 1 := by linarith
-    have hle : f p ≤ f (γ (t + 1)) := le_of_tendsto hlim <| by
-      filter_upwards [eventually_ge_atTop (t + 1)] with s hs
-      exact hanti.antitoneOn ht1 (ht1.trans hs) hs
-    have hlt : f (γ (t + 1)) < f (γ t) := hanti ht ht1 (by linarith)
-    have hE : 0 < f (γ t) - f p := by linarith
+/-- **Equilibrium or positive energy.** For a `C¹` metric, let a negative gradient trajectory
+on an upper set of times, such as `[0, ∞)`, have cluster point `p` as time tends to infinity.
+Assume `f` is lower semicontinuous at `p` and `C²` at each critical point reached.
+Either the trajectory is constant at `p`, or at every time in its domain both its energy
+`f (γ t) - f p` and its Riemannian distance to `p` are positive. At the equilibrium the energy,
+the tail length (`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`)
+and the distance to `p` all vanish. -/
+theorem IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) s) (hs : IsUpperSet s)
+    (hf : ∀ t ∈ s, γ t ∈ criticalPoints I f → ContMDiffAt I 𝓘(ℝ) 2 f (γ t))
+    (hfp : LowerSemicontinuousAt f p) (hp : MapClusterPt p atTop γ) :
+    (∀ t ∈ s, γ t = p) ∨
+      ∀ t ∈ s, 0 < f (γ t) - f p ∧ 0 < Manifold.riemannianEDist I (γ t) p := by
+  by_cases h : ∃ t ∈ s, γ t ∈ criticalPoints I f
+  · obtain ⟨t, ht, hcrit⟩ := h
+    have hconst {u} (hu : u ∈ s) := hγ.apply_eq_of_mem_criticalPoints_neg_mgradient
+      hs.ordConnected.isPreconnected ht (hf t ht hcrit) hcrit hu
+    have heq : p ∈ {γ t} := isClosed_singleton.mem_of_mapClusterPt hp <| by
+      filter_upwards [eventually_ge_atTop t] with u hu using hconst (hs hu ht)
+    exact .inl fun u hu ↦ (hconst hu).trans (mem_singleton_iff.mp heq).symm
+  · refine .inr fun t ht ↦ ?_
+    have hanti := hγ.strictAntiOn_comp_neg_mgradient hs.ordConnected.isPreconnected hf ht
+      fun hcrit ↦ h ⟨t, ht, hcrit⟩
+    have ht1 := hs (lt_add_one t).le ht
+    -- The tail lies below the energy at the later time, hence so does the cluster point.
+    have hle : f p ≤ f (γ (t + 1)) := hfp.frequently _ <| hp.frequently' <|
+      eventually_map.mpr <| (eventually_ge_atTop (t + 1)).mono fun _ hu ↦
+        hanti.antitoneOn ht1 (hs hu ht1) hu
+    have hE : 0 < f (γ t) - f p := sub_pos.mpr (hle.trans_lt (hanti ht ht1 (lt_add_one t)))
     refine ⟨hE, ?_⟩
     -- The Riemannian distance is positive between the distinct points `γ t` and `p`.
     have : IsManifold I 1 M := IsManifold.of_le one_le_two

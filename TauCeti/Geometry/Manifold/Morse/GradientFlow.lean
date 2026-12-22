@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -200,18 +201,10 @@ theorem hasDerivAt_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I �
 negative gradient. -/
 theorem antitoneOn_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     AntitoneOn (fun s ↦ f (maximalIntegralCurve (-mgradient I f) x s))
-      (maximalIntegralCurveInterval (-mgradient I f) x) := by
-  have hderiv := fun s (hs : s ∈ maximalIntegralCurveInterval (-mgradient I f) x) ↦
-    hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf hs
-  have hint : interior (maximalIntegralCurveInterval (-mgradient I f) x) =
-      maximalIntegralCurveInterval (-mgradient I f) x :=
-    isOpen_maximalIntegralCurveInterval.interior_eq
-  refine antitoneOn_of_deriv_nonpos ordConnected_maximalIntegralCurveInterval.convex
-    (fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt) ?_ ?_ <;> rw [hint]
-  · exact fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt
-  · intro s hs
-    rw [(hderiv s hs).deriv, neg_nonpos]
-    positivity
+      (maximalIntegralCurveInterval (-mgradient I f) x) :=
+  (isMIntegralCurveOn_maximalIntegralCurve
+    (contMDiff_neg_mgradient_one hf)).antitoneOn_comp_neg_mgradient
+      isPreconnected_maximalIntegralCurveInterval fun _ _ ↦ hf.mdifferentiableAt two_ne_zero
 
 /-- **A forward trajectory stays in the sublevel of its initial point.** The forward part of the
 maximal integral curve of `-grad f` through `x` lies in the sublevel `{y | f y ≤ f x}`. -/
