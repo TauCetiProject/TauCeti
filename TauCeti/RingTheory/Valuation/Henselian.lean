@@ -256,13 +256,8 @@ prolongation to `L`, and the valuation subring of `L` lies over it. -/
 theorem eq_valuationSubring_of_comap_eq [HenselianLocalRing (valuation K).valuationSubring]
     [Algebra.IsAlgebraic K L] {B : ValuationSubring L}
     (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) :
-    B = (valuation L).valuationSubring := by
-  have hL : (valuation L).valuationSubring.comap (algebraMap K L) =
-      (valuation K).valuationSubring := by
-    ext x
-    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
-      Valuation.mem_valuationSubring_iff, ValuativeExtension.valuation_algebraMap_le_one_iff]
-  exact (ValuationSubring.existsUnique_comap_eq_of_henselianRing
-    (L := L) (valuation K).valuationSubring).unique hB hL
+    B = (valuation L).valuationSubring :=
+  (ValuationSubring.existsUnique_comap_eq_of_henselianRing (L := L)
+    (valuation K).valuationSubring).unique hB (ValuativeExtension.comap_valuationSubring K L)
 
 end TauCeti
