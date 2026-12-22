@@ -80,7 +80,8 @@ instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (s.StringModule hm hle) :=
 
 end StringModule
 
-/-- Any oriented representative may be used for computations. -/
+/-- The module of the class of `p` is isomorphic over the bound quiver algebra to the
+string module of `p`. -/
 theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
     Nonempty ((mk p).StringModule hm hle ≃ₗ[pathAlgebra k Q ⧸ I]
       PathAlgebra.StringModule hm hle p.property) :=

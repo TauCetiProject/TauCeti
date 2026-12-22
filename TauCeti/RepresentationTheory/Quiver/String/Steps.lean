@@ -50,6 +50,7 @@ theorem Step.positive (l : Path a (Symmetrify.of.obj i)) (r : Path (Symmetrify.o
     Step (w := w) e
       ⟨i, l, e.toPos.toPath.comp r, (Path.comp_assoc l e.toPos.toPath r).symm.trans h⟩
       ⟨j, l.cons e.toPos, r, h⟩ :=
+  -- Composing `l` with `e.toPos.toPath` reduces to `l.cons e.toPos` in both the word and cut.
   Or.inl (segment_iff.mpr ⟨l, r, h, rfl, rfl⟩)
 
 /-- At an inverse occurrence the step goes from the cut after the letter to the previous cut. -/
@@ -58,6 +59,7 @@ theorem Step.negative (l : Path a (Symmetrify.of.obj j)) (r : Path (Symmetrify.o
     Step (w := w) e
       ⟨i, l.cons e.toNeg, r, h⟩
       ⟨j, l, e.toNeg.toPath.comp r, (Path.comp_assoc l e.toNeg.toPath r).symm.trans h⟩ :=
+  -- Likewise `l.comp e.toNeg.toPath` reduces to `l.cons e.toNeg` in the word and source cut.
   Or.inr (segment_iff.mpr ⟨l, r, h, rfl, rfl⟩)
 
 /-- Trivial words admit no arrow steps. -/
@@ -150,6 +152,7 @@ private theorem extend {p : Path i j} {e : j ⟶ m}
     (h : Segment (Symmetrify.of.mapPath p) x y) (g : Step e y z) (hn : p.length ≠ 0) :
     Segment (Symmetrify.of.mapPath (p.cons e)) x z := by
   rcases g with g | g
+  -- Mapping a cons appends the image arrow, and `of.map e` reduces to `e.toPos`.
   · exact h.comp g
   · exact (cannot_turn h g hn).elim
 
@@ -166,6 +169,8 @@ theorem Walk.segment_or_segment_reverse {p : Path i j} (h : Walk p x y) :
     · cases hp with
       | nil =>
         rcases he with he | he
+        -- The mapped singleton reduces to `e.toPos.toPath`. Reversing the negative singleton
+        -- gives the same path because reversal in the doubled quiver swaps the two summands.
         · exact Or.inl he
         · exact Or.inr he.reverse
       | cons => simp at h

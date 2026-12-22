@@ -48,7 +48,8 @@ noncomputable def IsString.quotientAction :
 theorem IsString.quotientAction_mk (r : pathAlgebra k Q) :
     hw.quotientAction hm hle (Ideal.Quotient.mk I r) = Position.action k w r := (rfl)
 
-/-- The string module, indexed by the data determining its quotient action. -/
+/-- The Butler–Ringel string module `M(w)` is the free `k`-module on the cuts of `w`,
+with `pathAlgebra k Q ⧸ I` acting through `IsString.quotientAction`. -/
 def StringModule (_hm : IsMonomialIdeal I) (_hle : I ≤ arrowIdeal k Q) (_hw : IsString I w) :=
   Position w →₀ k
 
@@ -138,7 +139,7 @@ theorem ofArrow_smul_basis (h : Position.Step e x y) :
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
     Position.action_ofArrow k hw.hasUniqueSteps h]
 
-/-- At every other position this arrow acts by zero. -/
+/-- An arrow with no step from `x` kills the basis vector at `x`. -/
 theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = 0 := by
   apply (basis hm hle hw).repr.injective
