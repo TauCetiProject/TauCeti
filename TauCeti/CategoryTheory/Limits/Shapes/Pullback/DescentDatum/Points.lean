@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+
+/-!
+# The action of a descent datum on generalized points
+
+Let `p : S' ⟶ S` be a morphism in a category with pullbacks and `D` a descent datum relative to
+`p` on `X` over `S'`, with action `D.act : S' ×_S X ⟶ X`. A `Z`-valued point `s` of `S'` acts on
+the `Z`-valued points `e` of `X` with the same image in `S`, and the result `s · e`
+(`TauCeti.DescentDatum.smul`) lies over `s`. This file states the axioms of a descent datum in
+terms of points: `π e · e = e` for the structure morphism `π : X ⟶ S'` and
+`s' · (s · e) = s' · e`, naturally in `Z`.
+
+The action of a point is invertible, so it transports fibres of `X` to fibres of `X`: if
+`k : P ⟶ X` is the fibre of `X` over a `Q`-valued point `s` of `S'`, then acting on `k` by a point
+`s'` with the same image in `S` gives the fibre over `s'` (`TauCeti.DescentDatum.isPullback_smul`).
+
+## Main definitions
+
+* `TauCeti.DescentDatum.smul`: the action of a point of `S'` on a point of `X`.
+
+## Main results
+
+* `TauCeti.DescentDatum.smul_eq_self`, `TauCeti.DescentDatum.smul_smul`: the normalisation and the
+  cocycle condition on points.
+* `TauCeti.DescentDatum.isPullback_smul`: the action transports fibres to fibres.
+
+## References
+
+* A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé VIII, §1.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+namespace TauCeti.DescentDatum
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [HasPullbacks C] {S S' : C} {p : S' ⟶ S} {X : Over S'}
+  (D : DescentDatum p X)
+
+/-- The action `s · e` of a `Z`-valued point `s` of `S'` on a `Z`-valued point `e` of `X` with the
+same image in `S`. -/
+noncomputable def smul {Z : C} (s : Z ⟶ S') (e : Z ⟶ X.left) (h : s ≫ p = e ≫ X.hom ≫ p) :
+    Z ⟶ X.left :=
+  pullback.lift s e h ≫ D.act
+
+variable {Z Z' : C} {s s' : Z ⟶ S'} {e : Z ⟶ X.left}
+
+/-- The defining equation of the action on points. -/
+theorem smul_def (h : s ≫ p = e ≫ X.hom ≫ p) : D.smul s e h = pullback.lift s e h ≫ D.act :=
+  (rfl)
+
+/-- The point `s · e` lies over `s`. -/
+@[reassoc (attr := simp)]
+theorem smul_hom (h : s ≫ p = e ≫ X.hom ≫ p) : D.smul s e h ≫ X.hom = s := by
+  simp [smul_def]
+
+/-- Equal points act in the same way on equal points. -/
+theorem smul_congr {e' : Z ⟶ X.left} (hs : s = s') (he : e = e')
+    (h : s ≫ p = e ≫ X.hom ≫ p) : D.smul s e h = D.smul s' e' (by rw [← hs, ← he, h]) := by
+  subst hs he
+  rfl
+
+/-- The action is natural in the source of the points. -/
+@[reassoc]
+theorem comp_smul (f : Z' ⟶ Z) (h : s ≫ p = e ≫ X.hom ≫ p) :
+    f ≫ D.smul s e h = D.smul (f ≫ s) (f ≫ e) (by simp only [Category.assoc, h]) := by
+  rw [smul_def, smul_def, ← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-- **Normalisation on points.** The point of `S'` under `e` fixes `e`. -/
+theorem smul_eq_self (h : s = e ≫ X.hom) :
+    D.smul s e (by rw [h, Category.assoc]) = e := by
+  subst h
+  have : pullback.lift (e ≫ X.hom) e (by simp) =
+      e ≫ pullback.lift (f := p) (g := X.hom ≫ p) X.hom (𝟙 _) (by simp) := by
+    apply pullback.hom_ext <;> simp
+  rw [smul_def, this, Category.assoc, D.lift_act, Category.comp_id]
+
+/-- **The cocycle condition on points**: `s' · (s · e) = s' · e`. -/
+@[simp]
+theorem smul_smul (h : s ≫ p = e ≫ X.hom ≫ p) (h' : s' ≫ p = D.smul s e h ≫ X.hom ≫ p) :
+    D.smul s' (D.smul s e h) h' = D.smul s' e (by rw [h', D.smul_hom_assoc, h]) := by
+  rw [D.smul_hom_assoc] at h'
+  have key := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p) s'
+    (pullback.lift s e h) (by simp [h']) ≫= D.act_assoc
+  simp only [← Category.assoc] at key
+  simp only [smul_def]
+  convert key using 2 <;> apply pullback.hom_ext <;> simp
+
+/-- **The action transports fibres to fibres.** If `k : P ⟶ X` is the base change of `X` along a
+point `s : Q ⟶ S'`, and `s'` is a point of `S'` with the same image in `S`, then `s' · k` is the
+base change of `X` along `s'`. -/
+theorem isPullback_smul {P Q : C} {k : P ⟶ X.left} {π : P ⟶ Q} {s s' : Q ⟶ S'}
+    (hk : IsPullback k π X.hom s) (h : s' ≫ p = s ≫ p) :
+    IsPullback (D.smul (π ≫ s') k (by rw [hk.w_assoc, Category.assoc, h])) π X.hom s' := by
+  have hs {Z : C} {u : Z ⟶ X.left} {v : Z ⟶ Q} (w : u ≫ X.hom = v ≫ s') :
+      (v ≫ s) ≫ p = u ≫ X.hom ≫ p := by
+    rw [Category.assoc, ← h, reassoc_of% w]
+  refine .of_isLimit' ⟨D.smul_hom _⟩ (PullbackCone.IsLimit.mk _
+    (fun c ↦ hk.lift (D.smul (c.snd ≫ s) c.fst (hs c.condition)) c.snd (D.smul_hom _))
+    (fun c ↦ ?_) (fun c ↦ hk.lift_snd _ _ _) fun c m h₁ h₂ ↦ hk.hom_ext ?_ ?_)
+  · -- `s' · (s · x) = s' · x = x` for a point `x` over `s'`
+    rw [D.comp_smul, D.smul_congr (by rw [hk.lift_snd_assoc]) (hk.lift_fst _ _ _), D.smul_smul]
+    exact D.smul_eq_self c.condition.symm
+  · -- `m ≫ k = s · (s' · (m ≫ k))`, as `m ≫ k` lies over `s`
+    rw [hk.lift_fst, D.smul_congr rfl (h₁.symm.trans (D.comp_smul _ _)), D.smul_smul]
+    exact (D.smul_eq_self (by rw [Category.assoc, hk.w, reassoc_of% h₂])).symm
+  · rw [hk.lift_snd, h₂]
+
+end TauCeti.DescentDatum

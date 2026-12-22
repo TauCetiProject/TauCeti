@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass
 
+import Mathlib.Algebra.Group.Pi.Units
+
 /-!
 # Complements on Weierstrass curves
 
@@ -37,6 +39,9 @@ Facts about the invariants of an elliptic curve, complementing
 * `WeierstrassCurve.baseChange_c₄_ne_zero` and `WeierstrassCurve.baseChange_c₆_ne_zero`: the two
   corollaries of those criteria that say `j ≠ 0` and `j ≠ 1728` survive base change along an
   injection, in the `c₄`/`c₆` form the automorphism criterion consumes.
+* `WeierstrassCurve.isElliptic_map_iff`: ellipticity is reflected by local homomorphisms of
+  coefficient rings, and `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`: a Weierstrass
+  curve over a product of rings is elliptic if and only if all its components are.
 * `WeierstrassCurve.baseChange_baseChange`: base change along a scalar tower `R → A → B` is
   transitive.
 * `WeierstrassCurve.algebraMap_Δ_of_baseChange_eq`,
@@ -54,6 +59,7 @@ Mathlib results they complement; the cusp curve itself needs only a `0` in its c
 Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/AlgebraicGeometry/EllipticCurve/Weierstrass.lean` at commit `bc2fe8ff7396`
 (FLT PR #1088), Apache 2.0, by Kevin Buzzard and Claude). Every result here except the cusp curve,
+`WeierstrassCurve.isElliptic_map_iff`, `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`,
 `WeierstrassCurve.baseChange_baseChange`, `WeierstrassCurve.Δ_eq_invOf_mul`,
 `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq` and `WeierstrassCurve.Δ_eq_of_a₃_eq_zero_of_a₄_eq_zero` is
 adapted from that file. All adapted results
@@ -193,6 +199,20 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 `WeierstrassCurve.baseChange`. -/
 instance isElliptic_baseChange [E.IsElliptic] : (E.baseChange A).IsElliptic :=
   inferInstanceAs (E.map _).IsElliptic
+
+variable {E} in
+/-- Ellipticity is reflected by local homomorphisms of coefficient rings, for instance by
+faithfully flat extensions. -/
+theorem isElliptic_map_iff {A : Type*} [CommRing A] (φ : R →+* A) [IsLocalHom φ] :
+    (E.map φ).IsElliptic ↔ E.IsElliptic := by
+  rw [isElliptic_iff, isElliptic_iff, map_Δ, isUnit_map_iff]
+
+/-- A Weierstrass curve over a product of rings is elliptic if and only if all its components
+are. -/
+theorem isElliptic_iff_forall_map_evalRingHom {ι : Type*} {R : ι → Type*} [∀ i, CommRing (R i)]
+    {W : WeierstrassCurve (Π i, R i)} :
+    W.IsElliptic ↔ ∀ i, (W.map (Pi.evalRingHom R i)).IsElliptic := by
+  simp only [isElliptic_iff, map_Δ, Pi.isUnit_iff, Pi.evalRingHom_apply]
 
 /-- `c₄ ≠ 0` survives base change along an injection, since `c₄` of the base change is the
 image of `c₄`. Stated on `c₄` rather than on `j`: nothing here needs `[IsReduced R]` or the

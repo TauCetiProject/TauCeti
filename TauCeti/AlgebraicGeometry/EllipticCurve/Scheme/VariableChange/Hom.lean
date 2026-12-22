@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 /-!
 # Morphisms of projective Weierstrass models over a ring homomorphism
@@ -16,7 +19,7 @@ Let `φ : R →+* R'` be a ring homomorphism, `W` a Weierstrass curve over `R` a
 A change of variables `C` over `R'` with `C • W.map φ = V` induces a morphism
 `projModel V ⟶ projModel W` over `Spec φ`, the isomorphism with `projModel (W.map φ)` followed by
 base change (`WeierstrassCurve.projModelHom`). These are the morphisms of a category fibred over
-commutative rings: the composite of the morphisms given by `(ψ, C')` and `(φ, C)` is the one given
+affine schemes: the composite of the morphisms given by `(ψ, C')` and `(φ, C)` is the one given
 by `(ψ.comp φ, C' * C.map ψ)` (`WeierstrassCurve.projModelHom_comp`).
 
 By the classification of pointed isomorphisms of projective Weierstrass models, every cartesian
@@ -34,6 +37,8 @@ isomorphisms between iterated coefficient extensions, absorbs the identification
 
 * `WeierstrassCurve.projModelHom_comp`: the composition law.
 * `WeierstrassCurve.isPullback_projModelHom`: the morphism is a base change.
+* `WeierstrassCurve.isKernelPair_projModelBaseChange`: the kernel pair of a base change of
+  projective models is the base change of the kernel pair.
 * `WeierstrassCurve.existsUnique_eq_projModelHom`: pointed cartesian morphisms of projective
   Weierstrass models are given by a unique change of variables.
 -/
@@ -112,6 +117,26 @@ theorem isPullback_projModelHom (φ : R →+* R') (C : VariableChange R') (h : C
     ((W.map φ).projModelVariableChangeIso C).symm (.refl _) (.refl _) (.refl _) ?_ ?_ ?_ ?_ <;>
       simp [projModelHom_def, Iso.eq_inv_comp]
 
+-- The morphism over a composite `ψ.comp φ`, in terms of the iterated coefficient extension.
+private theorem projModelHom_ringHomComp_eq {φ : R →+* R'} {ψ : R' →+* R''} {C : VariableChange R''}
+    (h : C • W.map (ψ.comp φ) = U) : projModelHom (ψ.comp φ) C h =
+      eqToHom (congrArg projModel (by rw [W.map_map, h] : U = C • (W.map φ).map ψ)) ≫
+        (((W.map φ).map ψ).projModelVariableChangeIso C).hom ≫
+          (W.map φ).projModelBaseChange ψ ≫ W.projModelBaseChange φ := by
+  subst h
+  rw [projModelHom_def, projModelBaseChange_comp,
+    projModelVariableChangeIso_hom_comp_eqToHom_assoc (W.map_map φ ψ).symm, eqToHom_trans_assoc]
+
+-- Base change along `ψ` commutes with the isomorphism induced by a change of variables.
+@[reassoc]
+private theorem projModelBaseChange_projModelVariableChangeIso_hom (V : WeierstrassCurve R')
+    (C : VariableChange R') (ψ : R' →+* R'') :
+    (C • V).projModelBaseChange ψ ≫ (V.projModelVariableChangeIso C).hom =
+      eqToHom (congrArg projModel (map_variableChange V C ψ).symm) ≫
+        ((V.map ψ).projModelVariableChangeIso (C.map ψ)).hom ≫ V.projModelBaseChange ψ := by
+  rw [projModelVariableChangeIso_hom_projModelBaseChange, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp]
+
 /-- **Composition of morphisms of projective Weierstrass models.** The composite of the morphisms
 given by `(ψ, C')` and `(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)`. -/
 @[reassoc]
@@ -121,20 +146,11 @@ theorem projModelHom_comp {φ : R →+* R'} {C : VariableChange R'} (h : C • W
       projModelHom (ψ.comp φ) (C' * C.map ψ)
         (by rw [mul_smul, ← W.map_map φ ψ, map_variableChange, h, h']) := by
   subst h h'
-  have h₁ : (C • W.map φ).projModelBaseChange ψ ≫ ((W.map φ).projModelVariableChangeIso C).hom =
-      eqToHom (congrArg projModel (map_variableChange (W.map φ) C ψ).symm) ≫
-        (((W.map φ).map ψ).projModelVariableChangeIso (C.map ψ)).hom ≫
-          (W.map φ).projModelBaseChange ψ := by
-    rw [projModelVariableChangeIso_hom_projModelBaseChange, eqToHom_trans_assoc, eqToHom_refl,
-      Category.id_comp]
-  rw [projModelHom_def, projModelHom_def, projModelHom_def, eqToHom_refl, eqToHom_refl,
-    Category.id_comp, Category.id_comp, Category.assoc, reassoc_of% h₁,
-    projModelVariableChangeIso_hom_comp_eqToHom_assoc (map_variableChange (W.map φ) C ψ).symm,
-    projModelVariableChangeIso_mul, projModelBaseChange_comp]
-  simp only [Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc]
-  rw [projModelVariableChangeIso_hom_comp_eqToHom_assoc (W.map_map φ ψ).symm,
-    projModelVariableChangeIso_hom_comp_eqToHom_assoc
-      (congrArg (C.map ψ • ·) (W.map_map φ ψ).symm), eqToHom_trans_assoc]
+  rw [projModelHom_ringHomComp_eq]
+  simp only [projModelHom_def, eqToHom_refl, Category.id_comp, Category.assoc,
+    projModelBaseChange_projModelVariableChangeIso_hom_assoc, projModelVariableChangeIso_mul,
+    Iso.trans_hom, eqToIso.hom, eqToHom_trans_assoc,
+    projModelVariableChangeIso_hom_comp_eqToHom_assoc (map_variableChange (W.map φ) C ψ).symm]
 
 /-- The morphism given by `φ` and a product `C' * C` factors through the projective model of
 `C • W.map φ`, by the morphism over the identity given by `C'`. -/
@@ -142,8 +158,39 @@ theorem projModelHom_comp {φ : R →+* R'} {C : VariableChange R'} (h : C • W
 theorem projModelHom_id_comp {V' : WeierstrassCurve R'} {φ : R →+* R'} {C C' : VariableChange R'}
     (h : C • W.map φ = V) (h' : C' • V = V') :
     projModelHom (.id R') C' (by rwa [map_id]) ≫ projModelHom φ C h =
-      projModelHom (V := V') φ (C' * C) (by rw [mul_smul, h, h']) :=
-  projModelHom_comp h _
+      projModelHom (V := V') φ (C' * C) (by rw [mul_smul, h, h']) := by
+  rw [projModelHom_comp]
+  exact projModelHom_congr (RingHom.id_comp φ) (by rw [VariableChange.map_id]) _
+
+/-- The iterated coefficient extension of `W` along `φ` and `ψ` is the extension along `χ = ψ ∘ φ`,
+through the trivial change of variables. -/
+theorem one_smul_map_map {φ : R →+* R'} {ψ : R' →+* R''} {χ : R →+* R''} (h : ψ.comp φ = χ) :
+    (1 : VariableChange R'') • (W.map φ).map ψ = W.map χ := by
+  rw [one_smul, WeierstrassCurve.map_map, h]
+
+/-- Base change along `χ = ψ ∘ φ` is base change along `ψ` followed by base change along `φ`. -/
+@[reassoc]
+theorem projModelHom_projModelBaseChange {φ : R →+* R'} {ψ : R' →+* R''} {χ : R →+* R''}
+    (h : ψ.comp φ = χ) : projModelHom ψ 1 (one_smul_map_map h) ≫ W.projModelBaseChange φ =
+      W.projModelBaseChange χ := by
+  rw [← projModelHom_one, ← projModelHom_one, projModelHom_comp]
+  exact projModelHom_congr h (by rw [VariableChange.map_one, one_mul]) _
+
+variable (W) in
+/-- **The kernel pair of a base change of projective models.** Let `Spec x`, `Spec y` be a kernel
+pair of `Spec φ`, for instance the two projections of `Spec (R' ⊗[R] R')`, and let `χ` be the
+common composite of `x` and `y` with `φ`. Then the morphisms `projModel (W.map χ) ⟶ projModel
+(W.map φ)` over `Spec x` and `Spec y` are a kernel pair of the base change morphism
+`projModel (W.map φ) ⟶ projModel W`. -/
+theorem isKernelPair_projModelBaseChange {φ : R →+* R'} {x y : R' →+* R''} {χ : R →+* R''}
+    (hx : x.comp φ = χ) (hy : y.comp φ = χ)
+    (h : IsKernelPair (Spec.map (CommRingCat.ofHom φ)) (Spec.map (CommRingCat.ofHom x))
+      (Spec.map (CommRingCat.ofHom y))) :
+    IsKernelPair (W.projModelBaseChange φ) (projModelHom x 1 (one_smul_map_map hx))
+      (projModelHom y 1 (one_smul_map_map hy)) :=
+  .of_isPullback h (W.isPullback_projModelBaseChange φ).flip (isPullback_projModelHom _ _ _).flip
+    (projModelHom_projModelOver _ _ _)
+    ((projModelHom_projModelBaseChange hx).trans (projModelHom_projModelBaseChange hy).symm)
 
 /-- The change of variables is determined by the morphism of projective models. -/
 @[simp]

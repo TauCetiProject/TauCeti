@@ -28,8 +28,8 @@ descent. Hence these products generate the unit ideal of `R`.
 
 ## References
 
-* [The Stacks Project, Tag 03O8](https://stacks.math.columbia.edu/tag/03O8), Hilbert 90 for the
-  multiplicative group in the flat topology.
+* [The Stacks Project, Theorem 59.24.1, Tag 03P8](https://stacks.math.columbia.edu/tag/03P8),
+  Hilbert 90 for the multiplicative group in the flat topology.
 -/
 
 public section
