@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Circle
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
-public import TauCeti.Geometry.MeasureTheory.Varifold.MonotonicityIdentity
+public import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Checks for the monotonicity identity
@@ -92,31 +91,6 @@ theorem intervalIntegral_sq_mul_sqrt_zpow {α : ℝ} (hα : 0 < α) (hαρ : α 
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The varifold of a line, carrying its own direction at every point, is stationary. -/
-theorem isStationary_lineVarifold_spanLine (a : E) (hu : ‖u‖ = 1) (hu0 : u ≠ 0) :
-    IsStationary (lineVarifold a u (grassmannian.spanLine ℝ u hu0)) := by
-  refine isStationary_iff.2 fun X ↦ ?_
-  have hline : Topology.IsClosedEmbedding fun t : ℝ ↦ a + t • u :=
-    TauCeti.isClosedEmbedding_add_smul_left a hu0
-  have hX : ContDiff ℝ 1 X := X.contDiff
-  simp only [firstVariation_lineVarifold_apply hu0, tangentialDivergence_spanLine _ _ hu0 hu]
-  have hc : HasCompactSupport fun t : ℝ ↦ X (a + t • u) :=
-    X.hasCompactSupport.comp_isClosedEmbedding hline
-  have hc' : HasCompactSupport fun t : ℝ ↦ fderiv ℝ X (a + t • u) :=
-    (X.hasCompactSupport.fderiv (𝕜 := ℝ)).comp_isClosedEmbedding hline
-  refine integral_eq_zero_of_hasDerivAt_of_integrable (f := fun t : ℝ ↦ ⟪u, X (a + t • u)⟫_ℝ)
-    (fun t ↦ ?_) ?_ ?_
-  · have h1 : HasDerivAt (fun t : ℝ ↦ a + t • u) u t := by
-      simpa using ((hasDerivAt_id t).smul_const u).const_add a
-    simpa using (hasDerivAt_const t u).inner ℝ
-      (((hX.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt t h1)
-  · refine Continuous.integrable_of_hasCompactSupport (continuous_const.inner
-      (((hX.continuous_fderiv one_ne_zero).comp hline.continuous).clm_apply continuous_const)) ?_
-    exact hc'.mono fun t ht h0 ↦ ht (by simp [show fderiv ℝ X (a + t • u) = 0 from h0])
-  · refine Continuous.integrable_of_hasCompactSupport
-      (continuous_const.inner (hX.continuous.comp hline.continuous)) ?_
-    exact hc.mono fun t ht h0 ↦ ht (by simp [show X (a + t • u) = 0 from h0])
-
 /-- The mass of the line `q + ℝu` in the ball of radius `ρ` about `0` is `2√(ρ² - ‖q‖²)`; for
 `ρ ≤ ‖q‖` it is `0`. -/
 theorem weight_real_ball_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : ⟪q, u⟫_ℝ = 0)
@@ -156,7 +130,6 @@ theorem integral_normal_lineVarifold (hu : ‖u‖ = 1) (hu0 : u ≠ 0) (hqu : �
     rw [← norm_add_smul_lt_iff hu hqu hρ]
     simp only [mem_preimage, lineVarifoldParam_apply, sub_zero]
     refine and_iff_right (hσq.trans ?_)
-    change ‖q‖ ≤ ‖q + t • u‖
     rw [norm_add_smul_eq_sqrt hu hqu]
     exact Real.le_sqrt_of_sq_le (by nlinarith)
   rw [lineVarifold_def, setIntegral_map hS hF.aestronglyMeasurable

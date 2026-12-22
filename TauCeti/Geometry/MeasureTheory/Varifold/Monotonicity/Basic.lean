@@ -45,7 +45,7 @@ monotonicity identity** (`Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_s
 
 For `h = 1` and profiles `φ` increasing to the indicator of `(-∞, 1)`, `I(ρ)` tends to
 `‖V‖(B_ρ(x))`; this passage to the limit gives the monotonicity identity for the mass ratios, in
-`TauCeti/Geometry/MeasureTheory/Varifold/MonotonicityIdentity.lean`.
+`TauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/Identity.lean`.
 
 ## Main definitions
 

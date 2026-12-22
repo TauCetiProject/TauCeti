@@ -142,7 +142,7 @@ theorem ae_norm_eq_one_and_apply_eq_zero_circleVarifold :
       conj_I]
     rw [← mul_assoc, mul_comm (cexp _), h]
     simp
-  change (circleTangentLine θ : ℂ →L[ℝ] ℂ) (circlePoint θ : ℂ) = 0
+  simp only [circleVarifoldParam, mem_ofPred_eq]
   rw [circleTangentLine, grassmannian.coe_spanLine_of_norm_eq_one _ (norm_circleTangent θ),
     InnerProductSpace.rankOne_apply, coe_circlePoint, h0, zero_smul]
 

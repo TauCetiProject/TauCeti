@@ -94,6 +94,14 @@ theorem radialCutoffDeriv_eq_one {k : ℕ} {t : ℝ} (ht : 1 ≤ (k + 1 : ℝ) *
 theorem radialCutoffDeriv_zero (k : ℕ) : radialCutoffDeriv k 0 = 1 :=
   radialCutoffDeriv_eq_one (by simp)
 
+/-- The cutoff derivatives `radialCutoffDeriv (k + 1)` are constant near `0`: they equal `1` on
+`(-∞, 1 / 2)`. -/
+theorem radialCutoffDeriv_succ_eventuallyEq (k : ℕ) :
+    radialCutoffDeriv (k + 1) =ᶠ[𝓝 0] fun _ ↦ radialCutoffDeriv (k + 1) 0 := by
+  filter_upwards [Iio_mem_nhds one_half_pos] with t ht
+  rw [radialCutoffDeriv_zero, radialCutoffDeriv_eq_one (by
+    push_cast; nlinarith [mem_Iio.1 ht, (k.cast_nonneg : (0 : ℝ) ≤ k)])]
+
 /-- The cutoff derivative vanishes exactly on `[1, ∞)`. -/
 @[simp]
 theorem radialCutoffDeriv_eq_zero_iff (k : ℕ) (t : ℝ) :

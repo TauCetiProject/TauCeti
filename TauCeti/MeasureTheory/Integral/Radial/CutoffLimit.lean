@@ -189,7 +189,7 @@ omit [MeasurableSpace Y] hr hg in
 /-- The inner integral over the radii `s ∈ (a, b]` with `s > r y` in
 `TauCeti.intervalIntegral_mul_setIntegral_lt`, by the fundamental theorem of calculus. -/
 private theorem setIntegral_indicator_lt_mul {F F' : ℝ → ℝ} {b : ℝ} {y : Y} (hab : a ≤ b)
-    (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : ContinuousOn F' (Icc a b))
+    (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : IntegrableOn F' (Icc a b))
     (hy : r y < b) :
     ∫ s in Ioc a b, {y | r y < s}.indicator (fun y ↦ F' s * g y) y = F b * g y -
       {y | r y < a}.indicator (fun y ↦ F a * g y) y -
@@ -197,7 +197,7 @@ private theorem setIntegral_indicator_lt_mul {F F' : ℝ → ℝ} {b : ℝ} {y :
   have hT {c : ℝ} (hac : a ≤ c) (hcb : c ≤ b) : ∫ s in Ioc c b, F' s = F b - F c := by
     rw [← intervalIntegral.integral_of_le hcb]
     refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s hs ↦ hF s ?_)
-      (ContinuousOn.intervalIntegrable (hF'.mono ?_)) <;>
+      (IntegrableOn.intervalIntegrable (hF'.mono_set ?_)) <;>
       rw [uIcc_of_le hcb] at *
     exacts [⟨hac.trans hs.1, hs.2⟩, Icc_subset_Icc_left hac]
   have hfy : (fun s ↦ {y | r y < s}.indicator (fun y ↦ F' s * g y) y) =
@@ -220,13 +220,13 @@ private theorem setIntegral_indicator_lt_mul {F F' : ℝ → ℝ} {b : ℝ} {y :
     ring
 
 omit hg in
-/-- **Integration by parts in the radius.** For `F` of class `C¹` on `[a, b]` and `g` integrable
-over `{r < b}`,
+/-- **Integration by parts in the radius.** For `F` with an integrable derivative `F'` on `[a, b]`
+and `g` integrable over `{r < b}`,
 
 `∫_a^b F'(s) (∫_{r < s} g dν) ds
   = F(b) ∫_{r < b} g dν - F(a) ∫_{r < a} g dν - ∫_{a ≤ r < b} F(r) g dν`. -/
 theorem intervalIntegral_mul_setIntegral_lt [SFinite ν] {F F' : ℝ → ℝ} {b : ℝ} (hab : a ≤ b)
-    (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : ContinuousOn F' (Icc a b))
+    (hF : ∀ s ∈ Icc a b, HasDerivAt F (F' s) s) (hF' : IntegrableOn F' (Icc a b))
     (hg : IntegrableOn g {y | r y < b} ν) :
     ∫ s in a..b, F' s * ∫ y in {y | r y < s}, g y ∂ν =
       F b * ∫ y in {y | r y < b}, g y ∂ν - F a * ∫ y in {y | r y < a}, g y ∂ν -
@@ -239,7 +239,7 @@ theorem intervalIntegral_mul_setIntegral_lt [SFinite ν] {F F' : ℝ → ℝ} {b
       ((volume.restrict (Ioc a b)).prod (ν.restrict {y | r y < b})) := by
     have h : Integrable (fun z : ℝ × Y ↦ F' z.1 * g z.2)
         ((volume.restrict (Ioc a b)).prod (ν.restrict {y | r y < b})) :=
-      (hF'.integrableOn_Icc.mono_set Ioc_subset_Icc_self).mul_prod hg
+      (hF'.mono_set Ioc_subset_Icc_self).mul_prod hg
     exact h.indicator (s := {z : ℝ × Y | r z.2 < z.1})
       (measurableSet_lt (hr.comp measurable_snd) measurable_fst)
   have hinner := fun y ↦ setIntegral_indicator_lt_mul (r := r) (g := g) (y := y) hab hF hF'

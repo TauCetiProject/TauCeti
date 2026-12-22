@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.MeanCurvature
 import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity
+import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Geometry.MeasureTheory.Varifold.Density
+import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
 import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -29,9 +28,9 @@ compares the mass ratios of `V` at the radii `σ` and `ρ`:
 
 where `δV(1_{B_t(x)} (y - x)) = -∫_{B_t(x)} ⟪H, y - x⟫ d‖V‖ + ∫_{B_t(x)} ⟪η, y - x⟫ dτ`.
 
-It is obtained from the weighted identity of `Varifold/Monotonicity.lean` for the radial cut-offs
-`TauCeti.radialCutoffDeriv n`, by integrating over the radii in `[σ, ρ]` and letting the cut-offs
-increase to the indicator of the ball.
+It is obtained from the weighted identity of `Varifold/Monotonicity/Basic.lean` for the radial
+cut-offs `TauCeti.radialCutoffDeriv n`, by integrating over the radii in `[σ, ρ]` and letting the
+cut-offs increase to the indicator of the ball.
 
 ## Main results
 
@@ -69,16 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {k : ℕ} {W : Opens E} {x : E} {σ ρ R s : ℝ}
 
 /-! ### The normal part of the radius vector -/
-
-/-- For `P ∈ G(E, k)`, `|‖v - P v‖² / ‖v‖²| ≤ 1`. -/
-private theorem norm_normalRatio_le_one (P : grassmannian ℝ E k) (v : E) :
-    ‖‖v - (P : E →L[ℝ] E) v‖ ^ 2 / ‖v‖ ^ 2‖ ≤ 1 := by
-  rw [Real.norm_of_nonneg (by positivity)]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  have h : ‖v - (P : E →L[ℝ] E) v‖ ≤ ‖v‖ :=
-    (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
-      (grassmannian.isStarProjection P.property)).norm_sub_apply_le v
-  gcongr
 
 omit [FiniteDimensional ℝ E] in
 /-- `‖v‖⁻ᵏ (‖v - P v‖² / ‖v‖²) = ‖v‖⁻ᵏ⁻² ‖v - P v‖²`; at `v = 0` both sides vanish. -/
@@ -153,7 +142,8 @@ theorem integrableOn_zpow_mul_norm_sub_apply_sq [IsFiniteMeasureOnCompacts V] (h
   filter_upwards [ae_restrict_mem ((measurableSet_le measurable_const hr).inter
     (measurableSet_lt hr measurable_const))] with p hp
   rw [norm_mul, norm_zpow, norm_norm, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast]
-  refine (mul_le_of_le_one_right (by positivity) (norm_normalRatio_le_one _ _)).trans ?_
+  refine (mul_le_of_le_one_right (by positivity) ((Real.norm_eq_abs _).trans_le
+    (grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _))).trans ?_
   exact inv_anti₀ (by positivity) (pow_le_pow_left₀ hσ.le hp.1 _)
 
 /-! ### The identity for a smooth cut-off -/
@@ -177,7 +167,7 @@ private theorem hasDerivAt_zpow_mul_integral_sub [IsFiniteMeasureOnCompacts V] {
     hφ hφ0 hφ1 contDiffOn_const hs hsW
   have hJ := hasDerivAt_integral_comp_norm_sub_div_mul (V := V) hφ hφ1 hs hsR hRW
     (measurable_normalRatio x).aestronglyMeasurable (B := 1)
-    fun p _ ↦ norm_normalRatio_le_one p.2 _
+    fun p _ ↦ grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _
   have hw (t : ℝ) : ∫ y, φ (‖y - x‖ / t) * 1 ∂weight V =
       ∫ p, φ (‖(p.1 : E) - x‖ / t) * 1 ∂V :=
     integral_weight (by have := hφ.continuous; fun_prop)
@@ -220,15 +210,6 @@ private theorem firstVariation_radialCutoffField_eq {φ : ℝ → ℝ}
         ∫ y : W, φ (‖(y : E) - x‖ / s) * ⟪η y, (y : E) - x⟫_ℝ ∂τ := by
   simp only [hrep, coe_radialCutoffField, mul_one, inner_smul_right]
 
-/-- The cut-offs `φₙ₊₁` are constant near `0`. -/
-private theorem radialCutoffDeriv_succ_eventuallyEq (n : ℕ) :
-    radialCutoffDeriv (n + 1) =ᶠ[𝓝 0] fun _ ↦ radialCutoffDeriv (n + 1) 0 := by
-  filter_upwards [Iio_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num)] with t ht
-  rw [radialCutoffDeriv_zero, radialCutoffDeriv_eq_one]
-  have ht' : t < 1 / 2 := ht
-  push_cast
-  nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-
 /-- `s ↦ s⁻ᵏ⁻¹` is continuous on an interval of positive radii. -/
 private theorem continuousOn_zpow_neg_sub_one (k : ℕ) (hσ : 0 < σ) :
     ContinuousOn (fun s : ℝ ↦ s ^ (-(k : ℤ) - 1)) (Icc σ ρ) :=
@@ -260,7 +241,8 @@ private theorem zpow_mul_integral_sub_eq [IsFiniteMeasureOnCompacts V]
     (continuous_subtypeVal.sub continuous_const).norm.measurable
   have i₁ := intervalIntegrable_mul_integral_radialCutoffDeriv_div_mul hrV
     (integrableOn_norm_fst_sub_le (V := V) hρW (measurable_normalRatio x)
-      fun p ↦ norm_normalRatio_le_one p.2 _) (n + 1) hσ hσρ hw
+      fun p ↦ (Real.norm_eq_abs _).trans_le
+        (grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _)) (n + 1) hσ hσρ hw
   have i₂ := intervalIntegrable_mul_integral_radialCutoffDeriv_div_mul hrW
     (integrableOn_inner_sub hρW hH) (n + 1) hσ hσρ hw
   have i₃ := intervalIntegrable_mul_integral_radialCutoffDeriv_div_mul hrW
@@ -317,7 +299,8 @@ theorem monotonicity_identity [IsFiniteMeasureOnCompacts V]
   have h1 := integrableOn_norm_fst_sub_le (V := V) hρW (measurable_const (a := (1 : ℝ)))
     (B := 1) fun _ ↦ by simp
   have hq := integrableOn_norm_fst_sub_le (V := V) hρW (measurable_normalRatio x)
-    fun p ↦ norm_normalRatio_le_one p.2 _
+    fun p ↦ (Real.norm_eq_abs _).trans_le
+      (grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _)
   have hHi := integrableOn_inner_sub hρW hH
   have hηi := integrableOn_inner_sub hρW hη
   -- Let the cut-offs increase to the indicator of the ball in the integrated identity.
@@ -339,7 +322,8 @@ theorem monotonicity_identity [IsFiniteMeasureOnCompacts V]
     convert (hasDerivAt_zpow (-(k : ℤ)) s (Or.inl (hσ.trans_le hs.1).ne')).neg using 1
     push_cast
     ring
-  have hparts := intervalIntegral_mul_setIntegral_lt hrV hσρ hF (continuousOn_const.mul hw)
+  have hparts := intervalIntegral_mul_setIntegral_lt hrV hσρ hF
+    (continuousOn_const.mul hw).integrableOn_Icc
     (hq.mono_set fun p (hp : _ < ρ) ↦ hp.le)
   simp only [mul_assoc, intervalIntegral.integral_const_mul, neg_mul, zpow_mul_normalRatio,
     integral_neg] at hparts
@@ -392,36 +376,6 @@ theorem IsStationary.zpow_mul_weight_real_ball_eq [IsFiniteMeasureOnCompacts V]
   simp [hp]
 
 /-! ### The monotonicity inequality with the normal term -/
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-  [BorelSpace E] in
-/-- An integral Grönwall inequality: if `v(t) = c - ∫_σ^t h` and `h ≤ Λ v` on `(σ, ρ)`, then
-`e^{Λσ} v(σ) ≤ e^{Λρ} v(ρ)`. -/
-private theorem exp_mul_le_exp_mul_sub_integral {h : ℝ → ℝ} {c Λ : ℝ} (hσρ : σ ≤ ρ)
-    (hh : IntervalIntegrable h volume σ ρ)
-    (hle : ∀ t ∈ Ioo σ ρ, h t ≤ Λ * (c - ∫ s in σ..t, h s)) :
-    Real.exp (Λ * σ) * c ≤ Real.exp (Λ * ρ) * (c - ∫ s in σ..ρ, h s) := by
-  have hf : AbsolutelyContinuousOnInterval (fun t ↦ Real.exp (Λ * t)) σ ρ :=
-    ContDiffOn.absolutelyContinuousOnInterval (by fun_prop)
-  have hg : AbsolutelyContinuousOnInterval (fun t ↦ c - ∫ s in σ..t, h s) σ ρ :=
-    (ContDiffOn.absolutelyContinuousOnInterval (f := fun _ ↦ c) contDiffOn_const).fun_sub
-      (hh.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc)
-  have hsub := hf.integral_deriv_mul_eq_sub hg
-  have hnn : 0 ≤ ∫ t in σ..ρ, deriv (fun t ↦ Real.exp (Λ * t)) t * (c - ∫ s in σ..t, h s) +
-      Real.exp (Λ * t) * deriv (fun t ↦ c - ∫ s in σ..t, h s) t := by
-    rw [intervalIntegral.integral_of_le hσρ, integral_Ioc_eq_integral_Ioo]
-    refine integral_nonneg_of_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo,
-      ae_restrict_of_ae hh.ae_hasDerivAt_integral] with t ht hd
-    have hd' := (hd (by rw [uIcc_of_le hσρ]; exact ⟨ht.1.le, ht.2.le⟩) σ left_mem_uIcc).const_sub c
-    have he : HasDerivAt (fun t ↦ Real.exp (Λ * t)) (Real.exp (Λ * t) * Λ) t := by
-      simpa using ((hasDerivAt_id t).const_mul Λ).exp
-    rw [hd'.deriv, he.deriv]
-    have := mul_le_mul_of_nonneg_left (hle t ht) (Real.exp_nonneg (Λ * t))
-    simp only [Pi.zero_apply]
-    linarith
-  simp only [intervalIntegral.integral_same, sub_zero] at hsub
-  linarith
 
 /-- The first variation of the truncated radial field is at most the total first variation of the
 ball times the radius. -/
@@ -480,16 +434,17 @@ theorem exp_mul_add_integral_le_of_firstVariationMass_le [IsFiniteMeasureOnCompa
     (continuous_subtypeVal.sub continuous_const).norm.measurable
     (integrableOn_inner_sub hρW locallyIntegrable_firstVariationVector) hσ hσρ
     (continuousOn_zpow_neg_sub_one k hσ)
-  have hgr := exp_mul_le_exp_mul_sub_integral (c := m σ + N ρ) (Λ := Λ) hσρ hDi fun t ht ↦ by
-    have ht0 : 0 < t := hσ.trans ht.1
-    have h1 : D t ≤ Λ * m t := by
-      have := mul_le_mul_of_nonneg_left (setIntegral_inner_le hV ht0 (hsub ht.2.le) (hΛ t ht))
-        (zpow_nonneg ht0.le (-(k : ℤ) - 1))
-      refine this.trans_eq ?_
-      rw [hm, zpow_sub_one₀ ht0.ne']
-      field_simp
-    refine h1.trans (mul_le_mul_of_nonneg_left ?_ Λ.coe_nonneg)
-    linarith [hid ⟨ht.1.le, ht.2.le⟩, hNmono ht.2.le]
+  have hgr := exp_mul_mul_le_exp_mul_mul_sub_integral (c := m σ + N ρ) (Λ := Λ) hσρ hDi
+    fun t ht ↦ by
+      have ht0 : 0 < t := hσ.trans ht.1
+      have h1 : D t ≤ Λ * m t := by
+        have := mul_le_mul_of_nonneg_left (setIntegral_inner_le hV ht0 (hsub ht.2.le) (hΛ t ht))
+          (zpow_nonneg ht0.le (-(k : ℤ) - 1))
+        refine this.trans_eq ?_
+        rw [hm, zpow_sub_one₀ ht0.ne']
+        field_simp
+      refine h1.trans (mul_le_mul_of_nonneg_left ?_ Λ.coe_nonneg)
+      linarith [hid ⟨ht.1.le, ht.2.le⟩, hNmono ht.2.le]
   have hρid := hid ⟨hσρ, le_rfl⟩
   rw [show m σ + N ρ - ∫ s in σ..ρ, D s = m ρ by linarith, mul_add] at hgr
   have h1 : 1 ≤ Real.exp (Λ * σ) := Real.one_le_exp (by positivity)
@@ -523,6 +478,18 @@ private theorem restrict_restrict_annulus (hσ : 0 < σ) :
   congr 1
   exact inter_eq_left.2 fun p hp ↦ ⟨hσ.trans_le hp.1, hp.2⟩
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The integrand `r⁻ᵏ⁻² |P^⊥(y - x)|²` vanishes on the pairs in the ball `{r < ρ}` outside the
+punctured ball, where `r = 0`. -/
+private theorem zpow_mul_norm_sub_apply_sq_eq_zero {p : W × grassmannian ℝ E k}
+    (hp : p ∈ {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ} \
+      {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}) :
+    ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) * ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 = 0 := by
+  have h0 : ‖(p.1 : E) - x‖ = 0 :=
+    le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, hp.1⟩) (norm_nonneg _)
+  simp only [norm_eq_zero.1 h0, map_zero, sub_zero, norm_zero]
+  simp
+
 /-- For a stationary varifold, `r⁻ᵏ⁻² |P^⊥(y - x)|²` is integrable over a ball whose closure lies in
 `W`. -/
 theorem IsStationary.integrableOn_zpow_mul_norm_sub_apply_sq [IsFiniteMeasureOnCompacts V]
@@ -550,12 +517,8 @@ theorem IsStationary.integrableOn_zpow_mul_norm_sub_apply_sq [IsFiniteMeasureOnC
     (ae_of_all _ fun p ↦ by positivity) (Eventually.of_forall fun n ↦ by
       rw [restrict_restrict_annulus (hu0 n), ← hV.monotonicity_identity (hu0 n) (huρ n) hρW]
       exact sub_le_self _ (by positivity))
-  refine IntegrableOn.of_forall_sdiff_eq_zero hi (measurableSet_lt hr measurable_const) ?_
-  intro p hp
-  have h0 : ‖(p.1 : E) - x‖ = 0 :=
-    le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, hp.1⟩) (norm_nonneg _)
-  simp only [norm_eq_zero.1 h0, map_zero, sub_zero, norm_zero]
-  simp
+  exact IntegrableOn.of_forall_sdiff_eq_zero hi (measurableSet_lt hr measurable_const)
+    fun p hp ↦ zpow_mul_norm_sub_apply_sq_eq_zero hp
 
 /-- **The density of a stationary varifold.** Let `V` be stationary in `W` and the closed ball of
 radius `ρ > 0` about `x` in `W`. Then the density `Θᵏ(‖V‖, x)` exists, and
@@ -574,11 +537,7 @@ theorem IsStationary.hasDensity_weight [IsFiniteMeasureOnCompacts V] (hV : IsSta
   have hpunct : ∫ p in {p | ‖(p.1 : E) - x‖ < ρ}, F p ∂V =
       ∫ p in {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}, F p ∂V :=
     setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_lt hr measurable_const)
-      (fun p hp ↦ hp.2) fun p hp ↦ by
-        have h0 : ‖(p.1 : E) - x‖ = 0 :=
-          le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, hp.1⟩) (norm_nonneg _)
-        simp only [F, norm_eq_zero.1 h0, map_zero, sub_zero, norm_zero]
-        simp
+      (fun p hp ↦ hp.2) fun p hp ↦ zpow_mul_norm_sub_apply_sq_eq_zero hp
   -- The annular integrals converge to the integral over the ball.
   have hlim := (aecover_annulus (V := V) (x := x) (ρ := ρ) (l := 𝓝[>] 0) (u := id)
     (tendsto_id.mono_left nhdsWithin_le_nhds)).integral_tendsto_of_countably_generated
@@ -589,14 +548,7 @@ theorem IsStationary.hasDensity_weight [IsFiniteMeasureOnCompacts V] (hV : IsSta
   rw [Measure.hasDensity_iff]
   refine (ENNReal.Tendsto.div_const hlim' (Or.inr (unitBallVolume_ne_zero k))).congr' ?_
   filter_upwards [Ioc_mem_nhdsGT hρ] with s hs
-  have hsW : closedBall x s ⊆ W := (closedBall_subset_closedBall hs.2).trans hρW
-  have hfin : weight V (ball x s) ≠ ∞ := ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
   rw [id, restrict_restrict_annulus hs.1, ← hV.monotonicity_identity hs.1 hs.2 hρW, sub_sub_cancel,
-    Measure.densityRatio_def, eball_ofReal, ENNReal.ofReal_mul (zpow_nonneg hs.1.le _),
-    ofReal_measureReal hfin, zpow_neg, zpow_natCast, ENNReal.ofReal_inv_of_pos (pow_pos hs.1 _),
-    ENNReal.ofReal_pow hs.1.le, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
-    ENNReal.mul_inv (Or.inl (unitBallVolume_ne_zero k)) (Or.inl (unitBallVolume_ne_top k)),
-    mul_assoc]
+    densityRatio_weight_eq hs.1 ((closedBall_subset_closedBall hs.2).trans hρW)]
 
 end Euclidean
