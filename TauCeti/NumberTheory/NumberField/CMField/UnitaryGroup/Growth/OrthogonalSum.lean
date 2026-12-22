@@ -21,6 +21,8 @@ of the heights of `g` and `g′`. So if `f` and `f′` decay rapidly on `G(s)` a
 
 * `TauCeti.FramedHermitianSpace.HasRapidDecay.exists_norm_mul_norm_mul_height_sum_pow_le`:
   `|f(g)| |f′(g′)| ht_{V ⊕ V′}(diag(g, g′))^B` is bounded, for every `B`.
+* `TauCeti.FramedHermitianSpace.HasRapidDecay.exists_norm_mul_mul_le_of_norm_le_height_sum_pow`:
+  `|f(g) f′(g′) k| ≤ c D` whenever `|k| ≤ c ht_{V ⊕ V′}(diag(g, g′))^B`.
 
 ## Attribution
 
@@ -62,5 +64,21 @@ theorem HasRapidDecay.exists_norm_mul_norm_mul_height_sum_pow_le
     _ = (‖f g‖ * V.height g ^ B) * (‖f' g'‖ * V'.height g' ^ B) := by ring
     _ ≤ C * C' := mul_le_mul (hC g) (hC' g') (by positivity) ((by positivity : (0 : ℝ) ≤
         ‖f g‖ * V.height g ^ B).trans (hC g))
+
+/-- If `f` and `f'` decay rapidly for `V` and `V′`, then for every `B` there is `D` such that
+`‖f g * f' g' * k‖ ≤ c D` whenever `‖k‖ ≤ c ht_{V ⊕ V′}(diag(g, g′))^B` with `c ≥ 0`: the product
+`f(g) f′(g′)` absorbs a factor of polynomial growth in the height of `V ⊕ V′`. -/
+theorem HasRapidDecay.exists_norm_mul_mul_le_of_norm_le_height_sum_pow {R : Type*}
+    [NonUnitalSeminormedRing R] {f : adelicUnitaryGroup E s → R} {f' : adelicUnitaryGroup E s' → R}
+    (hf : V.HasRapidDecay f) (hf' : V'.HasRapidDecay f') (B : ℕ) :
+    ∃ D : ℝ, ∀ c : ℝ, 0 ≤ c → ∀ g g' (k : R),
+      ‖k‖ ≤ c * (V.sum V').height (adelicUnitaryGroup.sumHom E s s' (g, g')) ^ B →
+        ‖f g * f' g' * k‖ ≤ c * D := by
+  obtain ⟨D, hD⟩ := hf.exists_norm_mul_norm_mul_height_sum_pow_le hf' B
+  refine ⟨D, fun c hc g g' k hk ↦ ?_⟩
+  set H := (V.sum V').height (adelicUnitaryGroup.sumHom E s s' (g, g'))
+  calc ‖f g * f' g' * k‖ ≤ ‖f g‖ * ‖f' g'‖ * (c * H ^ B) := norm_mul₃_le.trans (by gcongr)
+    _ = c * (‖f g‖ * ‖f' g'‖ * H ^ B) := by ring
+    _ ≤ c * D := mul_le_mul_of_nonneg_left (hD g g') hc
 
 end TauCeti.FramedHermitianSpace

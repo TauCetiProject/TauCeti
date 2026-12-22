@@ -28,10 +28,6 @@ vectors with finite moments (`TauCeti.Fock.exists_eq_mul_of_forall_polyVector`).
 
 ## Main results
 
-* `TauCeti.WeilData.isTargetBounded_modDatum_of_transpose`,
-  `TauCeti.WeilData.isTargetBounded_swap_modDatum`: a datum modulo `𝔪 ≠ 𝒪_E` is target-bounded, for
-  the kernel of a pair if `Ψ` is supported on matrices whose transpose has a left inverse, and for
-  the kernel with the groups exchanged if `Ψ` is supported on matrices with a left inverse.
 * `TauCeti.WeilData.exists_norm_mul_mul_pairTheta_modDatum_sumHom_le`: the integrand of `J(v)` is
   bounded by `D M_N(v)`.
 * `TauCeti.WeilData.exists_norm_integral_mul_mul_pairTheta_modDatum_sub_le`:
@@ -40,9 +36,8 @@ vectors with finite moments (`TauCeti.Fock.exists_eq_mul_of_forall_polyVector`).
 ## Attribution
 
 Ported from `New.Exchange.exists_upIntegrand_bound` and
-`New.Exchange.exists_norm_integral_upIntegrand_sub_le`, and the target bound from
-`New.Exchange.integrable_downIntegrand`, in `src/New/Determinant/Exchange/OneSquare.lean` of the
-community Riemann Hypothesis repository
+`New.Exchange.exists_norm_integral_upIntegrand_sub_le` in
+`src/New/Determinant/Exchange/OneSquare.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `Ψ` is a point mass and the integrand
 carries a character of `det g₂`, which here is part of `f₂`.
@@ -62,55 +57,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
   {Φ : CMType E} (W : WeilData Φ) (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E}
   (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
   (h𝔪_ne : 𝔪.support.Nonempty)
-
-/-! ### Target-bounded data -/
-
-section TargetBounded
-
-variable {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
-  {s' : n' → ℤˣ} {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
-  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-  (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
-  {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
-  {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
-
-include h𝔪_ne
-
-/-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices whose transpose has a left inverse and a
-Fock vector `v` with finite moments, the datum `v ⊗ (lift Ψ · vac)` is target-bounded: the theta
-kernel at `(g, h)` is bounded, uniformly in `h`, by a function of `g` of moderate growth. -/
-theorem isTargetBounded_modDatum_of_transpose
-    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n' n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
-      L * (of (Function.curry y))ᵀ = 1) (hv : Fock.HasFiniteMoments v) :
-    (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
-  obtain ⟨B, M, C, hC⟩ :=
-    W.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
-  refine (ThetaKernel.isTargetBounded_iff _ _).2
-    ⟨fun g ↦ C * (Fock.moment M v).toReal * S.height g ^ B, ?_, fun g h ↦ ?_⟩
-  · refine S.hasModerateGrowth_iff.2 ⟨‖C * (Fock.moment M v).toReal‖, B, fun g ↦ ?_⟩
-    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (S.height_pos g).le B)]
-  · simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
-      using hC v g h (hv.moment_ne_top M)
-
-/-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices with a left inverse and a Fock vector `v`
-with finite moments, the datum `v ⊗ (lift Ψ · vac)` is target-bounded for the kernel with the groups
-exchanged: the theta kernel at `(g, h)` is bounded, uniformly in `g`, by a function of `h` of
-moderate growth. -/
-theorem isTargetBounded_swap_modDatum
-    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
-      L * of (Function.curry y) = 1) (hv : Fock.HasFiniteMoments v) :
-    (W.pairThetaKernel a b h₄ h₇ hθ).swap.IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
-  obtain ⟨B, M, C, hC⟩ :=
-    W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
-  refine (ThetaKernel.isTargetBounded_iff _ _).2
-    ⟨fun h ↦ C * (Fock.moment M v).toReal * T.height h ^ B, ?_, fun h g ↦ ?_⟩
-  · refine T.hasModerateGrowth_iff.2 ⟨‖C * (Fock.moment M v).toReal‖, B, fun h ↦ ?_⟩
-    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (T.height_pos h).le B)]
-  · simpa only [ThetaKernel.swap_omega_apply, ThetaKernel.swap_theta, pairThetaKernel_omega,
-      pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
-      using hC v g h (hv.moment_ne_top M)
-
-end TargetBounded
 
 /-! ### Pairings with functions on the summands -/
 
@@ -141,24 +87,15 @@ theorem exists_norm_mul_mul_pairTheta_modDatum_sumHom_le :
         (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂), h)‖ ≤ D * (Fock.moment M v).toReal := by
   obtain ⟨B, M, C, hC⟩ :=
     W.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
-  obtain ⟨D, hD⟩ := hf₁.exists_norm_mul_norm_mul_height_sum_pow_le hf₂ B
+  obtain ⟨D, hD⟩ := hf₁.exists_norm_mul_mul_le_of_norm_le_height_sum_pow hf₂ B
   refine ⟨M, |C| * D, fun v hv g₁ g₂ h ↦ ?_⟩
-  set g := adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂)
-  have h_height : 0 ≤ (V₁.sum V₂).height g := (height_pos _ _).le
-  have h_kernel : ‖W.pairTheta a b h₄ h₇ θ (W.modDatum h𝔪 Ψ v) (g, h)‖ ≤
-      |C| * (Fock.moment M v).toReal * (V₁.sum V₂).height g ^ B := by
-    have h_le := hC v g h hv
-    rw [pow_zero, mul_one] at h_le
-    exact h_le.trans (by gcongr; exact le_abs_self C)
-  calc ‖f₁ g₁ * f₂ g₂ * W.pairTheta a b h₄ h₇ θ (W.modDatum h𝔪 Ψ v) (g, h)‖
-      ≤ ‖f₁ g₁‖ * ‖f₂ g₂‖ * (|C| * (Fock.moment M v).toReal * (V₁.sum V₂).height g ^ B) := by
-        rw [norm_mul, norm_mul]
-        gcongr
-    _ = |C| * (Fock.moment M v).toReal * (‖f₁ g₁‖ * ‖f₂ g₂‖ * (V₁.sum V₂).height g ^ B) := by ring
-    _ ≤ |C| * (Fock.moment M v).toReal * D := by
-        gcongr
-        exact hD g₁ g₂
-    _ = |C| * D * (Fock.moment M v).toReal := by ring
+  have h_kernel := hC v (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂)) h hv
+  rw [pow_zero, mul_one] at h_kernel
+  refine (hD (|C| * (Fock.moment M v).toReal) (by positivity) g₁ g₂ _
+    (h_kernel.trans ?_)).trans_eq (by ring)
+  have h_height := (height_pos (V₁.sum V₂) (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂))).le
+  gcongr
+  exact le_abs_self C
 
 /-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices whose transpose has a left inverse, and
 functions `f₁`, `f₂` of rapid decay on the groups of `V₁`, `V₂`, let `J(v)` be the integral over the
@@ -190,7 +127,7 @@ theorem exists_norm_integral_mul_mul_pairTheta_modDatum_sub_le
       (Fock.blockSign (InfinitePlace E) (pairSigns t (Sum.elim s₁ s₂)))}
       (hu : Fock.HasFiniteMoments u) := by
     simpa only [pairThetaKernel_omega, pairThetaKernel_theta, ← pairTheta_apply] using
-      (W.isTargetBounded_modDatum_of_transpose a b h₄ h₇ h𝔪 h𝔪_ne hθ hΨ
+      (W.isTargetBounded_modDatum_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ
         hu).integrable_mul_mul_sumHom (ν := ν) hf₁ hf₁m hf₂ hf₂m
   -- The integrand is additive in the Fock vector, so the difference is the integral for `v - w`.
   have h_add := W.modDatum_add_right h𝔪 Ψ (v - w) w

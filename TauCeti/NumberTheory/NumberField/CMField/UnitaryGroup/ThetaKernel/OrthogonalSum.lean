@@ -62,16 +62,9 @@ theorem IsTargetBounded.exists_norm_mul_mul_sumHom_le (hφ : Θ.IsTargetBounded 
       Θ.θ (Θ.ω (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂), h) φ)‖ ≤ C := by
   obtain ⟨m, hm, hb⟩ := Θ.isTargetBounded_iff φ |>.1 hφ
   obtain ⟨C, hC₀, B, hC⟩ := hm.exists_nonneg
-  obtain ⟨D, hD⟩ := hf₁.exists_norm_mul_norm_mul_height_sum_pow_le hf₂ B
-  refine ⟨C * D, fun g₁ g₂ h ↦ ?_⟩
-  set g := adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂)
-  calc ‖f₁ g₁ * f₂ g₂ * Θ.θ (Θ.ω (g, h) φ)‖
-      ≤ ‖f₁ g₁‖ * ‖f₂ g₂‖ * (C * (V₁.sum V₂).height g ^ B) := by
-        rw [norm_mul, norm_mul]
-        gcongr
-        exact (hb g h).trans ((Real.le_norm_self _).trans (hC g))
-    _ = C * (‖f₁ g₁‖ * ‖f₂ g₂‖ * (V₁.sum V₂).height g ^ B) := by ring
-    _ ≤ C * D := mul_le_mul_of_nonneg_left (hD g₁ g₂) hC₀
+  obtain ⟨D, hD⟩ := hf₁.exists_norm_mul_mul_le_of_norm_le_height_sum_pow hf₂ B
+  exact ⟨C * D, fun g₁ g₂ h ↦
+    hD C hC₀ g₁ g₂ _ ((hb _ h).trans ((Real.le_norm_self _).trans (hC _)))⟩
 
 variable [MeasurableSpace (adelicUnitaryGroup E s₁)]
   [OpensMeasurableSpace (adelicUnitaryGroup E s₁)]
