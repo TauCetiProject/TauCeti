@@ -63,7 +63,7 @@ measure of `U(A)` and assemble them column by column.
   at `1` and the Cayley measure; `..._inv_two_pow_...` for a Hermitian involution.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mul_cayleyMeasure`: the Cayley measure bound
   on the column span of a tuple with invertible Gram matrix.
-* `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_dirac_of_fin_zero`: the tuple with no columns.
+* `Matrix.IsHermitian.isLeFiberMeasure_gram_dirac_of_fin_zero`: the tuple with no columns.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv_of_range_eq`: appending one
   standard basis vector, with the pairings indexed by a subtype.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gramBlocks_mconv`: appending columns, in Gram block
@@ -113,11 +113,9 @@ namespace Matrix
 
 variable {n m k : Type*} [Fintype n]
 
-namespace unitaryGroupOf
-
 /-- **Gram fibers of the empty tuple.** For a tuple with no columns, the unit mass at the only
 matrix is below the fiber measure of the Gram map. This starts an induction on the columns. -/
-theorem isLeFiberMeasure_gram_dirac_of_fin_zero {J : Matrix n n ℂ} (hJ : J.IsHermitian)
+theorem IsHermitian.isLeFiberMeasure_gram_dirac_of_fin_zero {J : Matrix n n ℂ} (hJ : J.IsHermitian)
     (E : Matrix n (Fin 0) ℂ) :
     IsLeFiberMeasure volume (hermitianLebesgue 0) hJ.gram (hJ.gram E) (Measure.dirac E) := by
   refine isLeFiberMeasure_iff.2 fun K _ C hC ↦ ?_
@@ -133,6 +131,8 @@ theorem isLeFiberMeasure_gram_dirac_of_fin_zero {J : Matrix n n ℂ} (hJ : J.IsH
     refine Measure.ext fun s _ ↦ ?_
     induction s using Subsingleton.set_cases <;> simp [h_univ]
   simpa [hS_univ, hermitianLebesgue_zero, h_vol] using h
+
+namespace unitaryGroupOf
 
 variable [DecidableEq n]
 

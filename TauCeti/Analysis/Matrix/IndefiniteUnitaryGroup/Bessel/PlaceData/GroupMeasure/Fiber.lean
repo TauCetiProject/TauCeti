@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
@@ -16,7 +16,6 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.FiberMeasure
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
-import TauCeti.MeasureTheory.Group.Convolution.Inv
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -38,7 +37,6 @@ factor `η_a` fixes `e_a` as well, and the same holds for `g e*_a`. Each column 
 ## Main results
 
 * `TauCeti.PlaceData.isLeFiberMeasure_gram_mconv_inv_floorMeasure`: appending one frame vector.
-* `TauCeti.PlaceData.smul_inv_partialGroupMeasure_succ`: the recursion for the inverted measures.
 * `TauCeti.PlaceData.isLeFiberMeasure_gram_inv_partialGroupMeasure`: the floors below `l ≤ ϱ`, at
   the vectors `e_a`, `e*_a` with `a < l`.
 * `TauCeti.PlaceData.isLeFiberMeasure_gram_inv_partialGroupMeasure_mconv_inv_floorMeasure`: the
@@ -122,22 +120,6 @@ theorem isLeFiberMeasure_gram_mconv_inv_floorMeasure (b : Fin (ϱ + 1)) {a c : �
     exact (mem_floorFixingSubgroup ϱ T).1 hg i j
       ((splitFloor_lt_iff_besselFloor_lt b.is_le j).1 hj)
 
-/-- Inversion turns the recursion for the convolutions `m_l` of the factors of the floors below `l`
-around: `m_{a+1}⁻¹ = m_a⁻¹ ∗ θ_a⁻¹ ∗ η_a`, as `η_a` is invariant under inversion. Here the measures
-are weighted by a factor `1/2` for each of `θ_a` and `η_a`. -/
-theorem smul_inv_partialGroupMeasure_succ (a : Fin ϱ) :
-    (2 : ℝ≥0∞)⁻¹ ^ (2 * (a.val + 1)) • (F.partialGroupMeasure 0 (a + 1)).inv =
-      (((2 : ℝ≥0∞)⁻¹ ^ (2 * a.val) • (F.partialGroupMeasure 0 a).inv) ∗ₘ
-        ((2 : ℝ≥0∞)⁻¹ • (F.floorMeasure a).inv)) ∗ₘ
-          ((2 : ℝ≥0∞)⁻¹ • floorHeisenbergMeasure hT a) := by
-  rw [F.partialGroupMeasure_add 0 a 1, Nat.zero_add, partialGroupMeasure_succ,
-    partialGroupMeasure_zero, Measure.dirac_one_mconv,
-    HermitianPlace.floorHeisenbergMeasureAt_of_lt _ _ _ a.isLt,
-    ← hT.floorHeisenbergMeasure_eq_complex]
-  simp only [Measure.inv_mconv, Measure.inv_eq_self, Measure.mconv_smul_left,
-    Measure.mconv_smul_right, smul_smul, Measure.mconv_assoc]
-  ring_nf
-
 /-- **The Gram fiber bound for the floors below `l`.** For `l ≤ ϱ`, let
 `m_l = (η_{l-1} ∗ θ_{l-1}) ∗ ⋯ ∗ (η_0 ∗ θ_0)` be the convolution of the factors of the floors below
 `l`, and let `k` list the `2 l` basis vectors `e_a`, `e*_a` with `a < l`. Then `2 ^ (-2 l)` times
@@ -161,8 +143,7 @@ theorem isLeFiberMeasure_gram_inv_partialGroupMeasure {l : ℕ} (hl : l ≤ ϱ) 
     rw [mul_zero, pow_zero, one_smul, partialGroupMeasure_zero, Measure.inv,
       Measure.map_dirac' measurable_inv, inv_one, Measure.map_dirac' h_map,
       Subgroup.coe_one, Units.val_one, Matrix.one_mul]
-    exact unitaryGroupOf.isLeFiberMeasure_gram_dirac_of_fin_zero
-      (isHermitian_hyperbolicGram (κ := Fin ϱ) hT) _
+    exact (isHermitian_hyperbolicGram (κ := Fin ϱ) hT).isLeFiberMeasure_gram_dirac_of_fin_zero _
   | succ a ih =>
     obtain ⟨u, hu, -⟩ := F.exists_det_eq
     have hJu : IsUnit (splitGram ϱ T) :=
@@ -175,7 +156,17 @@ theorem isLeFiberMeasure_gram_inv_partialGroupMeasure {l : ℕ} (hl : l ≤ ϱ) 
     have h_frame := F.isLeFiberMeasure_gram_mconv_inv_floorMeasure a.castSucc hk₀ hk₁
       (by simpa using hk₀_range) (by rw [hk₁_range]; ext i; simp [or_comm])
       (ih a.isLt.le hk₀ hk₀_range)
-    rw [F.smul_inv_partialGroupMeasure_succ a]
+    -- the recursion for the inverted measures, with one factor `1/2` for each of the two vectors
+    have h_rec : (2 : ℝ≥0∞)⁻¹ ^ (2 * (a.val + 1)) • (F.partialGroupMeasure 0 (a + 1)).inv =
+        (((2 : ℝ≥0∞)⁻¹ ^ (2 * a.val) • (F.partialGroupMeasure 0 a).inv) ∗ₘ
+          ((2 : ℝ≥0∞)⁻¹ • (F.floorMeasure a).inv)) ∗ₘ
+            ((2 : ℝ≥0∞)⁻¹ • floorHeisenbergMeasure hT a) := by
+      have h_pow : (2 : ℝ≥0∞)⁻¹ ^ (2 * (a.val + 1)) = 2⁻¹ * (2⁻¹ * 2⁻¹ ^ (2 * a.val)) := by ring
+      rw [F.inv_partialGroupMeasure_succ 0 a, Nat.zero_add,
+        HermitianPlace.floorHeisenbergMeasureAt_of_lt _ _ _ a.isLt,
+        ← hT.floorHeisenbergMeasure_eq_complex, Measure.inv_eq_self (floorHeisenbergMeasure hT a)]
+      simp only [Measure.mconv_smul_left, Measure.mconv_smul_right, smul_smul, h_pow]
+    rw [h_rec]
     refine unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv_of_range_eq _
       hJu hk₁ hk hk₁_range (j := .inr (.inr a)) (by simp) ?_ h_frame ?_ ?_
     · rw [hk_range]
