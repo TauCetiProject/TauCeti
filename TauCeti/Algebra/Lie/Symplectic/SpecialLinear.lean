@@ -10,10 +10,10 @@ public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
+import TauCeti.Algebra.Lie.SpecialLinear.Reindex
 import TauCeti.Algebra.Lie.Symplectic.Basic
 import TauCeti.Algebra.Lie.Symplectic.IsSimple
 import TauCeti.Algebra.Lie.Symplectic.Killing
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The symplectic Lie algebra inside the special linear Lie algebra
@@ -152,20 +152,9 @@ namespace LieAlgebra.SpecialLinear
 /-- **`𝔰𝔩(2, K)` is simple** over a field of characteristic different from two, being
 `𝔰𝔭(2, K)` (`LieAlgebra.Symplectic.sp_eq_sl`). -/
 instance isSimple_sl_two (K : Type*) [Field K] [NeZero (2 : K)] :
-    IsSimple K (sl (Fin 2) K) := by
-  let e : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K ≃ₗ⁅K⁆ Matrix (Fin 2) (Fin 2) K :=
-    Matrix.reindexLieEquiv finSumFinEquiv
-  have htr (X : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K) : (e X).trace = X.trace := by
-    rw [Matrix.reindexLieEquiv_apply, Matrix.trace_reindex_self]
-  refine (LieEquiv.ofSubalgebras (Symplectic.sp (Fin 1) K) _ e ?_).isSimple_iff.mp inferInstance
-  rw [Symplectic.sp_eq_sl]
-  ext A
-  rw [LieSubalgebra.mem_map]
-  refine ⟨?_, fun hA ↦ ⟨e.symm A, ?_, e.apply_symm_apply A⟩⟩
-  · rintro ⟨B, hB, rfl⟩
-    rw [mem_sl_iff] at hB ⊢
-    exact (htr B).trans hB
-  · rw [mem_sl_iff] at hA ⊢
-    rwa [← htr, e.apply_symm_apply]
+    IsSimple K (sl (Fin 2) K) :=
+  let e : Fin 1 ⊕ Fin 1 ≃ Fin 2 := finSumFinEquiv
+  (LieEquiv.ofSubalgebras (Symplectic.sp (Fin 1) K) _ (Matrix.reindexLieEquiv e)
+    (by rw [Symplectic.sp_eq_sl, map_reindexLieEquiv_sl])).isSimple_iff.mp inferInstance
 
 end LieAlgebra.SpecialLinear

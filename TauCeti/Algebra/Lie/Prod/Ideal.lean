@@ -113,9 +113,12 @@ theorem le_ker_snd_or_le_ker_fst (I : LieIdeal R (L × L')) [LieAlgebra.IsSimple
     eq_zero_of_not_le_ker h.1 (lie_mem_left R _ I x.val _ x.property) (by simp)
   have h₂ : ⁅x.val, ((0, y.val.2) : L × L')⁆ = 0 :=
     eq_zero_of_not_le_ker h.2 (lie_mem_left R _ I x.val _ x.property) (by simp)
-  have h₁' : ⁅x.val.1, y.val.1⁆ = 0 := congrArg Prod.fst h₁
-  have h₂' : ⁅x.val.2, y.val.2⁆ = 0 := congrArg Prod.snd h₂
-  exact Prod.ext h₁' h₂'
+  have h₁' : ⁅x.val.1, y.val.1⁆ = 0 := by
+    simpa only [LieAlgebra.Prod.bracket_apply, Prod.fst_zero] using congrArg Prod.fst h₁
+  have h₂' : ⁅x.val.2, y.val.2⁆ = 0 := by
+    simpa only [LieAlgebra.Prod.bracket_apply, Prod.snd_zero] using congrArg Prod.snd h₂
+  rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, LieAlgebra.Prod.bracket_apply, h₁',
+    h₂', Prod.mk_zero_zero, ZeroMemClass.coe_zero]
 
 /-- If `L` and `L'` are simple, an ideal of `L × L'` that is a simple Lie algebra is isomorphic to
 `L` or to `L'`. -/
@@ -124,8 +127,8 @@ theorem nonempty_equiv_left_or_right [LieAlgebra.IsSimple R L] [LieAlgebra.IsSim
     Nonempty (I ≃ₗ⁅R⁆ L) ∨ Nonempty (I ≃ₗ⁅R⁆ L') := by
   rcases I.le_ker_snd_or_le_ker_fst with h | h
   · exact .inl <| nonempty_equiv_of_surjective LieHom.fst_surjective fun x hx h₁ ↦
-      Prod.ext h₁ (LieHom.mem_ker.mp (h hx))
+      Prod.ext (by simpa using h₁) (by simpa using LieHom.mem_ker.mp (h hx))
   · exact .inr <| nonempty_equiv_of_surjective LieHom.snd_surjective fun x hx h₂ ↦
-      Prod.ext (LieHom.mem_ker.mp (h hx)) h₂
+      Prod.ext (by simpa using LieHom.mem_ker.mp (h hx)) (by simpa using h₂)
 
 end LieIdeal
