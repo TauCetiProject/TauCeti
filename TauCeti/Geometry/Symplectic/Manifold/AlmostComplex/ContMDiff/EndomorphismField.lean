@@ -115,7 +115,9 @@ theorem topology_eq_frameTopology [LocallyCompactSpace E] {ι : Type*}
 @[simp]
 theorem toEndomorphism_mul_toEndomorphism (J : ContMDiffAlmostComplexStructure I n M) :
     J.toEndomorphism * J.toEndomorphism = -1 :=
-  ContMDiffSection.ext J.toEndomorphism_mul_self
+  ContMDiffSection.ext fun x ↦ by
+    rw [EndomorphismField.mul_apply, ContMDiffSection.coe_neg, Pi.neg_apply,
+      EndomorphismField.one_apply, J.toEndomorphism_mul_self]
 
 /-- Every square root of `-1` in the ring of endomorphism fields is an almost complex structure. -/
 theorem mem_range_toEndomorphism {s : EndomorphismField I n M} :
@@ -123,7 +125,9 @@ theorem mem_range_toEndomorphism {s : EndomorphismField I n M} :
   refine ⟨?_, fun h ↦ ⟨⟨s, fun x ↦ ?_⟩, rfl⟩⟩
   · rintro ⟨J, rfl⟩
     exact J.toEndomorphism_mul_toEndomorphism
-  · exact congrArg (fun s : EndomorphismField I n M ↦ s x) h
+  · have hx : (s * s) x = (-1 : EndomorphismField I n M) x := by rw [h]
+    rwa [EndomorphismField.mul_apply, ContMDiffSection.coe_neg, Pi.neg_apply,
+      EndomorphismField.one_apply, ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] at hx
 
 /-! ### The variations of an almost complex structure -/
 
@@ -137,6 +141,7 @@ def tangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
   LinearMap.ker (LinearMap.mulRight ℝ J.toEndomorphism + LinearMap.mulLeft ℝ J.toEndomorphism)
 
 /-- The variations of `J` are the endomorphism fields anticommuting with `J`. -/
+@[simp]
 theorem mem_tangentSpace {J : ContMDiffAlmostComplexStructure I n M} {Y : EndomorphismField I n M} :
     Y ∈ J.tangentSpace ↔ Y * J.toEndomorphism = -(J.toEndomorphism * Y) := by
   simp [tangentSpace, add_eq_zero_iff_eq_neg]
@@ -148,9 +153,9 @@ theorem mem_tangentSpace_iff_forall {J : ContMDiffAlmostComplexStructure I n M}
     Y ∈ J.tangentSpace ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
       (J.almostComplexStructureAt x).tangentSpace := by
   simp only [mem_tangentSpace, AlmostComplexStructure.mem_tangentSpace_iff_apply,
-    almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe]
-  refine ⟨fun h x v ↦ ?_, fun h ↦ ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext (h x)⟩
-  exact DFunLike.congr_fun (congrArg (fun s : EndomorphismField I n M ↦ s x) h) v
+    almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe, ContMDiffSection.ext_iff,
+    ContinuousLinearMap.ext_iff, EndomorphismField.mul_apply, ContMDiffSection.coe_neg,
+    Pi.neg_apply, mul_apply_eq_comp, ContinuousLinearMap.neg_apply]
 
 /-- The variations of `J` are stable under composition with `J`. -/
 theorem mul_mem_tangentSpace {J : ContMDiffAlmostComplexStructure I n M}
@@ -186,6 +191,7 @@ def compatibleTangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
 
 /-- The compatible variations of `J` are the fields whose values lie in the compatible tangent
 spaces of the complex structures of the tangent spaces. -/
+@[simp]
 theorem mem_compatibleTangentSpace {J : ContMDiffAlmostComplexStructure I n M}
     {Y : EndomorphismField I n M} :
     Y ∈ compatibleTangentSpace hσ J ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
