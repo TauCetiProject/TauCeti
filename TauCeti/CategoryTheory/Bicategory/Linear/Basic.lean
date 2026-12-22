@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Bicategory.End
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import TauCeti.CategoryTheory.Bicategory.Co
 
 /-!
 # Locally preadditive and locally linear bicategories
@@ -27,10 +26,6 @@ These classes are the bicategorical counterparts of Mathlib's `MonoidalPreadditi
 same way. The monoidal category of endomorphisms of an object is accordingly monoidal
 preadditive, respectively monoidal linear.
 
-The 2-cell dual `TauCeti.Bicategory.Co B` of a bicategory, which reverses the `2`-morphisms, has
-the opposite hom-categories; with their opposite preadditive and linear structures it is locally
-preadditive, respectively locally linear, whenever `B` is.
-
 ## Main definitions
 
 * `CategoryTheory.Bicategory.LocallyPreadditive`: whiskering is additive.
@@ -45,14 +40,10 @@ preadditive, respectively locally linear, whenever `B` is.
 * `CategoryTheory.Bicategory.instMonoidalPreadditiveHom`,
   `CategoryTheory.Bicategory.instMonoidalLinearHom`: the endomorphisms of an object form a
   monoidal linear category.
-* `TauCeti.Bicategory.Co.instLocallyPreadditive`, `TauCeti.Bicategory.Co.instLocallyLinear`:
-  the 2-cell dual of a locally linear bicategory is locally linear.
 
 ## References
 
 * Raphaël Rouquier, *2-Kac–Moody algebras*, arXiv:0812.5023, §2.1: linear `2`-categories.
-* Jonathan Brundan, *On the definition of Kac–Moody 2-category*, Math. Ann. **364** (2016),
-  §2: the `2`-category `𝒞^opp` obtained by reversing `2`-morphisms.
 -/
 
 @[expose] public section
@@ -211,54 +202,3 @@ def LocallyLinear.hcomp {f f' : a ⟶ b} {g g' : b ⟶ c} :
 end Bilinear
 
 end CategoryTheory.Bicategory
-
-namespace TauCeti.Bicategory.Co
-
-open CategoryTheory Bicategory Opposite
-
-variable {B : Type u} [Bicategory.{w, v} B] [∀ a b : B, Preadditive (a ⟶ b)]
-
-/-- The hom-categories of the 2-cell dual are the opposite preadditive categories. -/
-instance instPreadditiveHom (a b : Co B) : Preadditive (a ⟶ b) :=
-  inferInstanceAs (Preadditive (a.unco ⟶ b.unco)ᵒᵖ)
-
-@[simp]
-lemma unop_zero₂ {a b : Co B} {f g : a ⟶ b} : (0 : f ⟶ g).unop = 0 :=
-  rfl
-
-@[simp]
-lemma unop_add₂ {a b : Co B} {f g : a ⟶ b} (η θ : f ⟶ g) : (η + θ).unop = η.unop + θ.unop :=
-  rfl
-
-@[simp]
-lemma unop_neg₂ {a b : Co B} {f g : a ⟶ b} (η : f ⟶ g) : (-η).unop = -η.unop :=
-  rfl
-
-@[simp]
-lemma unop_sub₂ {a b : Co B} {f g : a ⟶ b} (η θ : f ⟶ g) : (η - θ).unop = η.unop - θ.unop :=
-  rfl
-
-/-- The 2-cell dual of a locally preadditive bicategory is locally preadditive. -/
-instance instLocallyPreadditive [LocallyPreadditive B] : LocallyPreadditive (Co B) where
-  whiskerLeft_zero := by intros; ext; simp
-  zero_whiskerRight := by intros; ext; simp
-  whiskerLeft_add := by intros; ext; simp
-  add_whiskerRight := by intros; ext; simp
-
-variable {R : Type w'} [Semiring R] [∀ a b : B, Linear R (a ⟶ b)]
-
-/-- The hom-categories of the 2-cell dual are the opposite `R`-linear categories. -/
-instance instLinearHom (a b : Co B) : Linear R (a ⟶ b) :=
-  inferInstanceAs (Linear R (a.unco ⟶ b.unco)ᵒᵖ)
-
-@[simp]
-lemma unop_smul₂ {a b : Co B} {f g : a ⟶ b} (r : R) (η : f ⟶ g) : (r • η).unop = r • η.unop :=
-  rfl
-
-/-- The 2-cell dual of a locally `R`-linear bicategory is locally `R`-linear. -/
-instance instLocallyLinear [LocallyPreadditive B] [LocallyLinear R B] :
-    LocallyLinear R (Co B) where
-  whiskerLeft_smul := by intros; ext; simp
-  smul_whiskerRight := by intros; ext; simp
-
-end TauCeti.Bicategory.Co
