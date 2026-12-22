@@ -55,6 +55,11 @@ There are two versions, one for each tangent condition:
   if `J` preserves a nondegenerate two-form `σ` and is tamed by `σ` at `u z₀`, then `Y x` moreover
   is skew-adjoint for `σ_x`, the variations of compatible structures.
 
+Each has a form for general pairings `P z`: the one above, and
+`exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`. The second only asks `J` to preserve `σ`, and `P z₀` to
+be positive at an endomorphism in the compatible tangent space at `u z₀`.
+
 Their contrapositives,
 `SmoothAlmostComplexStructure.eq_zero_of_forall_mem_tangentSpace_integral_eq_zero` and
 `SmoothTwoForm.IsNondegenerate.eq_zero_of_forall_mem_compatibleTangentSpace_integral_eq_zero`,
@@ -291,6 +296,54 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S] [M
   {J : SmoothAlmostComplexStructure I M} {u : S → M} {w : (z : S) → TangentSpace I (u z)}
   {η : (z : S) → TangentSpace I (u z) →L[ℝ] ℝ} {z₀ : S}
 
+/-- **Compatible variations of almost complex structures detect linear pairings at injective
+points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex structure
+preserving `σ`, let `u : S → M` be continuous near `z₀` and let `z₀` be an injective point of `u`,
+in the sense that points whose image is close to `u z₀` are close to `z₀`. Let `P z` be linear
+pairings on the endomorphisms of `T_{u z} M` such that `P z (Y (u z))` is continuous near `z₀` for
+every smooth section `Y` of `End(TM)` lying in the compatible tangent space of `J` at every point.
+If `P z₀` is positive at an endomorphism `A₀` in the compatible tangent space of `J (u z₀)`
+(anticommuting with `J (u z₀)` and skew-adjoint for `σ_{u z₀}`), then for any neighbourhood `W` of
+`u z₀`, some smooth section `Y` of `End(TM)` with compact support in `W`, lying in the compatible
+tangent space of `J` at every point, has `0 < ∫ P z (Y (u z)) ∂μ`. -/
+theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos
+    (hσ : σ.IsNondegenerate) (hJσ : σ.Invariant J)
+    (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
+    (hu : ∀ᶠ z in 𝓝 z₀, ContinuousAt u z)
+    (hP : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) →
+      ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ P z (Y (u z))) z)
+    (hinj : (𝓝 (u z₀)).comap u ≤ 𝓝 z₀) {A₀ : TangentSpace I (u z₀) →L[ℝ] TangentSpace I (u z₀)}
+    (hA₀ : (A₀ : Module.End ℝ (TangentSpace I (u z₀))) ∈
+      (hσ.symplecticFormAt (u z₀)).compatibleTangentSpace (J.almostComplexStructureAt (u z₀)))
+    (hpos : 0 < P z₀ A₀) {W : Set M} (hW : W ∈ 𝓝 (u z₀)) :
+    ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport ∧ Y.tsupport ⊆ W ∧
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) ∧
+      0 < ∫ z, P z (Y (u z)) ∂μ := by
+  have hJσ' := hσ.invariant_iff.1 hJσ
+  obtain ⟨C, hC, -, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset (n := ∞)
+    (I := I) (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z₀)
+    A₀ univ_mem
+  have hA : hσ.skewPart C (u z₀) = A₀ := by
+    rw [hσ.skewPart_apply_of_skew C (by
+      simpa [hC] using (SymplecticForm.mem_compatibleTangentSpace.1 hA₀).2), hC]
+  -- Averaging the `σ`-skew part of `C` with `J` gives a compatible variation at every point.
+  have hmem (x : M) : (average J (hσ.skewPart C) x : Module.End ℝ (TangentSpace I x)) ∈
+      (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x) := by
+    rw [coe_average_apply]
+    exact Submodule.smul_mem _ _
+      ((hJσ' x).add_mul_mul_mem_compatibleTangentSpace_of_skew (hσ.skewPart_skew C x))
+  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) P hu hinj
+    (A := hσ.skewPart C)
+    (by simpa [hA] using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
+    (hP _ hmem) (by simpa [hA] using hpos) hW
+  refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
+  rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
+  exact Submodule.smul_mem _ _ (hmem x)
+
 /-- **Compatible variations of almost complex structures detect cokernel elements at injective
 points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex
 structure preserving `σ`, tamed by `σ` at `u z₀`, and let `z₀` be an injective point of
@@ -311,26 +364,14 @@ theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integ
       (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
         (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) ∧
       0 < ∫ z, η z (Y (u z) (w z)) ∂μ := by
-  have hJσ' := hσ.invariant_iff.1 hJσ
   obtain ⟨e, he⟩ : ∃ e, η z₀ e ≠ 0 := by simpa using DFunLike.ne_iff.1 hη₀
-  obtain ⟨A₀, hA₀, hA₀w⟩ := (SymplecticForm.Compatible.of_tames (hJσ' (u z₀)) hJ₀
-    ).exists_mem_compatibleTangentSpace_apply_eq hw₀ ((η z₀ e)⁻¹ • e)
-  obtain ⟨C, hC, -, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset (n := ∞)
-    (I := I) (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z₀)
-    (LinearMap.toContinuousLinearMap A₀) univ_mem
-  have hA : hσ.skewPart C (u z₀) = LinearMap.toContinuousLinearMap A₀ := by
-    rw [hσ.skewPart_apply_of_skew C (by
-      simpa [hC] using (SymplecticForm.mem_compatibleTangentSpace.1 hA₀).2), hC]
-  obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) (applyPairing w η)
+  obtain ⟨A₀, hA₀, hA₀w⟩ := (SymplecticForm.Compatible.of_tames (hσ.invariant_iff.1 hJσ (u z₀))
+    hJ₀).exists_mem_compatibleTangentSpace_apply_eq hw₀ ((η z₀ e)⁻¹ • e)
+  exact hσ.exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos (μ := μ) hJσ
+    (applyPairing w η)
     (hw.mono fun z hz ↦ (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hz)
-    hinj (A := hσ.skewPart C)
-    (by simpa [hA] using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
-    ((hw.and hη).mono fun z hz ↦ ContMDiffSection.continuousAt_apply_apply _ hz.1 hz.2)
-    (by simp [applyPairing, hA, hA₀w, he]) hW
-  refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
-  rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul, coe_average_apply]
-  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
-    ((hJσ' x).add_mul_mul_mem_compatibleTangentSpace_of_skew (hσ.skewPart_skew C x)))
+    (fun Y _ ↦ (hw.and hη).mono fun z hz ↦ ContMDiffSection.continuousAt_apply_apply Y hz.1 hz.2)
+    hinj (A₀ := LinearMap.toContinuousLinearMap A₀) hA₀ (by simp [applyPairing, hA₀w, he]) hW
 
 /-- **A covector field annihilating all compatible variations vanishes at injective points.**
 Let `σ` be a nondegenerate two-form on `M` and let `J` be a smooth almost complex structure

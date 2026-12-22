@@ -37,6 +37,17 @@ This is the surjectivity on which the Sard–Smale construction of regular almos
 rests. The relative form, with `J` held fixed off `U`, is the one needed to make `J` regular while
 keeping it prescribed on a fixed region.
 
+**Compatible structures.** When `J` is compatible with a symplectic form `σ`, the regular structures
+are sought among the structures compatible with `σ`, whose tangent vectors at `J` are the
+variations `Y` which are moreover skew-adjoint for `σ`, `σ(Y v, w) + σ(v, Y w) = 0`, equivalently
+`σ(v, Y w) = σ(w, Y v)`. The universal operator is still onto with only these compatible
+variations (`TauCeti.compatibleStructureVariations`), supported in `U`, when `J` preserves a
+nondegenerate two-form `σ` which tames it at the points of the image of `f` in `U`
+(`range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top`).
+The argument is the same, with a compatible variation detecting `η` at an injective point
+(`eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem` in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
+
 The metrics are those of the duality theory of real Cauchy–Riemann operators: a smooth metric on
 `TS` for which the complex structure of `S` is orthogonal, the Riemannian volume, and on
 `f^*(TN, J)` the average over `J` of the pulled-back smooth metric of `N`
@@ -61,6 +72,8 @@ nonempty open set `f⁻¹(U)`, and hence everywhere by unique continuation for `
 * `TauCeti.structureVariationSection`: the variation form of `Y`, as a continuous section.
 * `TauCeti.structureVariations`: the `Lᵖ` classes of the variation forms of the smooth variations
   of `J` with compact support in a given set.
+* `TauCeti.compatibleStructureVariations`: the same for the variations which are moreover
+  skew-adjoint for a nondegenerate two-form `σ`.
 
 ## Main results
 
@@ -69,6 +82,9 @@ nonempty open set `f⁻¹(U)`, and hence everywhere by unique continuation for `
   with variations of `J` supported in `U` is onto.
 * `TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_univ_eq_top`:
   the case `U = univ`, all compactly supported variations.
+* `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top`:
+  for `J` preserving a nondegenerate two-form `σ` and tamed by it along the image of `f` in `U`,
+  the universal linearized operator with compatible variations of `J` supported in `U` is onto.
 * `TauCeti.span_structureVariations_eq_bot_of_mfderiv_eq_zero`: where `df = 0` everywhere, the
   variations of `J` span nothing, so no surjectivity is gained from them. A constant map is the
   case `TauCeti.span_structureVariations_const_eq_bot`.
@@ -220,6 +236,55 @@ theorem span_structureVariations_const_eq_bot (y : N)
     Submodule.span ℝ (structureVariations (ContMDiffMap.const y) J A p U) = ⊥ :=
   span_structureVariations_eq_bot_of_mfderiv_eq_zero fun _ ↦ mfderiv_const
 
+/-! ### The compatible variations of `J` as `Lᵖ` forms -/
+
+variable (f J A p) in
+/-- The **compatible variations of `J` supported in `U`** as `Lᵖ` `(0,1)`-forms, for a
+nondegenerate two-form `σ` on `N`: the classes in `Lᵖ(S, Λ^{0,1} ⊗ f^*(TN, J))` of the variation
+forms `½ Y(f) ∘ df ∘ j` (`TauCeti.structureVariationSection`) of the smooth sections `Y` of
+`End(TN)` with compact support contained in `U` that lie at every point in the compatible tangent
+space of `J` (`TauCeti.SymplecticForm.compatibleTangentSpace`): `Y` anticommutes with `J` and is
+skew-adjoint for `σ`, `σ(Y v, w) + σ(v, Y w) = 0`. When `σ` and `J` are compatible these are the
+tangent vectors at `J` to the almost complex structures compatible with `σ` which agree with `J`
+off `U`. They are among the variations of `J` supported in `U`
+(`TauCeti.compatibleStructureVariations_subset_structureVariations`). -/
+def compatibleStructureVariations {σ : SmoothTwoForm I N} (hσ : σ.IsNondegenerate) (U : Set N) :
+    Set (zeroOneSobolevSections A volume p 0) :=
+  {w | ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+    IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) ∧
+      (w : SobolevSection A.tangentHom volume p 0) =
+        SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+          (structureVariationSection f J G Y)}
+
+/-- Membership in the compatible variations of `J` supported in `U`. -/
+theorem mem_compatibleStructureVariations {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
+    {w : zeroOneSobolevSections A volume p 0} :
+    w ∈ compatibleStructureVariations f J A p hσ U ↔
+      ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+        IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
+          (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+            (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) ∧
+          (w : SobolevSection A.tangentHom volume p 0) =
+            SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+              (structureVariationSection f J G Y) :=
+  Iff.rfl
+
+/-- Enlarging the region enlarges the compatible variations of `J` supported in it. -/
+theorem compatibleStructureVariations_mono {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
+    (hUV : U ⊆ V) :
+    compatibleStructureVariations f J A p hσ U ⊆ compatibleStructureVariations f J A p hσ V :=
+  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦ ⟨h.1, h.2.1.trans hUV, h.2.2⟩
+
+/-- The compatible variations of `J` supported in `U` are variations of `J` supported in `U`. -/
+theorem compatibleStructureVariations_subset_structureVariations {σ : SmoothTwoForm I N}
+    {hσ : σ.IsNondegenerate} :
+    compatibleStructureVariations f J A p hσ U ⊆ structureVariations f J A p U :=
+  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦
+    ⟨h.1, h.2.1, fun x ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace (h.2.2.1 x),
+      h.2.2.2⟩
+
 /-! ### Surjectivity of the universal operator -/
 
 variable [I.Boundaryless] [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
@@ -227,6 +292,70 @@ variable [I.Boundaryless] [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : N ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
   [T2Space N] [T2Space S] [ConnectedSpace S] [MeasurableSpace S] [BorelSpace S]
+
+omit [T2Space N] in
+/-- The surjectivity argument for variations of `J` with values in subspaces `C x` of the
+variations at each point: the range of `D_f` and the variation forms of the smooth sections `Y`
+with compact support in `U` and values in `C` span all `Lᵖ` `(0,1)`-forms as soon as a continuous
+`(0,1)`-form `L²`-orthogonal to these variation forms vanishes over `U`, and `U` meets the image of
+`f`. -/
+private theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
+    [CompactSpace S] [IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
+    (C : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x)))
+    (hC : ∀ x, C x ≤ (J.almostComplexStructureAt x).tangentSpace)
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hU : IsOpen U) {z₀ : S}
+    (hz₀ : f z₀ ∈ U)
+    (hvan : ∀ η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z,
+      Continuous (fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+        (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z)) →
+      (∀ z, (ofComplexManifold ℂ S).IsZeroOneForm (η z)) →
+      (∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+        IsCompact Y.tsupport → Y.tsupport ⊆ U →
+          (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x) →
+        ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z)))
+          ∂(riemannianVolume 𝓘(ℝ, ℂ) S) = 0) →
+      ∀ z, f z ∈ U → η z = 0) :
+    (IsRealCauchyRiemannOperator.sobolevL (V := (Jf).Fiber) A
+        (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf)
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) volume p).range ⊔
+      Submodule.span ℝ {w : zeroOneSobolevSections A volume p 0 |
+        ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+          IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
+            (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x) ∧
+            (w : SobolevSection A.tangentHom volume p 0) =
+              SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+                (structureVariationSection f J G Y)} = ⊤ := by
+  -- The averaged metric of `f^*(TN, J)` is smooth, and there is a smooth metric connection.
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ E ((f : S → N) *ᵖ (TangentSpace I)) :=
+    Bundle.Pullback.isContMDiffRiemannianBundle f
+  have hfib := Bundle.ContinuousComplexStructure.isContMDiffRiemannianBundle_fiber
+    (IB := 𝓘(ℝ, ℂ)) (V := (f : S → N) *ᵖ (TangentSpace I)) (n := ∞) G (Jf) fun z ↦
+      J.contMDiffAt_pullbackComplexStructure (f := f) (n := ⊤) (f.contMDiff z)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ G (Jf).Fiber := hfib
+  obtain ⟨cov, hcovs, hcov⟩ :=
+    CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible
+      (I := 𝓘(ℝ, ℂ)) (F := G) (V := (Jf).Fiber) (n := ⊤) (k := ∞) le_rfl
+  have hD := isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf
+  have hDs := contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf
+  have hV := Bundle.ContinuousComplexStructure.inner_I_smul_I_smul
+    (V := (f : S → N) *ᵖ (TangentSpace I)) (Jf)
+  refine IsRealCauchyRiemannOperator.range_sobolevL_sup_span_eq_top (V := (Jf).Fiber) A hD
+    hDs cov hp hp_top hcov hj hV fun η hη hη01 hDη hηT ↦ ?_
+  -- A smooth `(0,1)`-form orthogonal to every variation form of a variation supported in `U`
+  -- vanishes over `U`.
+  have hηU (z : S) (hz : z ∈ f ⁻¹' U) : η z = 0 := by
+    refine hvan η hη.continuous hη01 (fun Y hYc hYU hYC ↦ ?_) z hz
+    have hY := ofContMDiffSection_structureVariationSection_mem_zeroOneSobolevSections
+      (A := A) (p := p) hf fun x ↦ hC x (hYC x)
+    exact (zeroOneHilbertSchmidtL_ofContMDiffSection (A := A) (μ := volume) (p := p) (k := 0)
+      isPositiveDensityMeasure_riemannianVolume hη.continuous hY).symm.trans
+        (hηT _ ⟨Y, hYc, hYU, hYC, rfl⟩)
+  -- `f⁻¹(U)` is a nonempty open set and `D_f^* η = 0`, so `η` vanishes by unique continuation.
+  exact hD.eq_zero_of_eqOn_zero_of_formalAdjoint_eq_zero cov hj hDs (hη.of_le (by simp)) hη01 hDη
+    (hU.preimage f.contMDiff.continuous) ⟨z₀, hz₀⟩ hηU
 
 /-- **The universal linearized operator of a simple closed curve is onto, relative to a region**
 (the surjectivity step in the proof of McDuff–Salamon, Proposition 3.2.1, with `J` varied only
@@ -248,40 +377,54 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
         (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf)
         (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) volume p).range ⊔
       Submodule.span ℝ (structureVariations f J A p U) = ⊤ := by
-  have := A.compactSpace
   have : IsContinuousRiemannianBundle E (fun x : N ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
-  -- The averaged metric of `f^*(TN, J)` is smooth, and there is a smooth metric connection.
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ E ((f : S → N) *ᵖ (TangentSpace I)) :=
-    Bundle.Pullback.isContMDiffRiemannianBundle f
-  have hfib := Bundle.ContinuousComplexStructure.isContMDiffRiemannianBundle_fiber
-    (IB := 𝓘(ℝ, ℂ)) (V := (f : S → N) *ᵖ (TangentSpace I)) (n := ∞) G (Jf) fun z ↦
-      J.contMDiffAt_pullbackComplexStructure (f := f) (n := ⊤) (f.contMDiff z)
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ G (Jf).Fiber := hfib
-  obtain ⟨cov, hcovs, hcov⟩ :=
-    CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible
-      (I := 𝓘(ℝ, ℂ)) (F := G) (V := (Jf).Fiber) (n := ⊤) (k := ∞) le_rfl
-  have hD := isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf
-  have hDs := contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf
-  have hV := Bundle.ContinuousComplexStructure.inner_I_smul_I_smul
-    (V := (f : S → N) *ᵖ (TangentSpace I)) (Jf)
-  refine IsRealCauchyRiemannOperator.range_sobolevL_sup_span_eq_top (V := (Jf).Fiber) A hD
-    hDs cov hp hp_top hcov hj hV fun η hη hη01 hDη hηT ↦ ?_
-  -- A smooth `(0,1)`-form orthogonal to every variation form of a variation supported in `U`
-  -- vanishes over `U`, by the injective-point argument.
-  have hηU (z : S) (hz : z ∈ f ⁻¹' U) : η z = 0 := by
-    refine eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem
-      (μ := riemannianVolume 𝓘(ℝ, ℂ) S) hj hf hfi hη.continuous hη01 hU (fun Y hYc hYU hYJ ↦ ?_) hz
-    have hY := ofContMDiffSection_structureVariationSection_mem_zeroOneSobolevSections
-      (A := A) (p := p) hf hYJ
-    exact (zeroOneHilbertSchmidtL_ofContMDiffSection (A := A) (μ := volume) (p := p) (k := 0)
-      isPositiveDensityMeasure_riemannianVolume hη.continuous hY).symm.trans
-        (hηT _ (mk_mem_structureVariations hYc hYU hYJ hY))
-  -- `f⁻¹(U)` is a nonempty open set and `D_f^* η = 0`, so `η` vanishes by unique continuation.
-  exact hD.eq_zero_of_eqOn_zero_of_formalAdjoint_eq_zero cov hj hDs (hη.of_le (by simp)) hη01 hDη
-    (hU.preimage f.contMDiff.continuous) ⟨z₀, hz₀⟩ hηU
+  have := A.compactSpace
+  exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
+    (fun x ↦ (J.almostComplexStructureAt x).tangentSpace) (fun _ ↦ le_rfl) hp hp_top hj hf hU hz₀
+    fun η hη hη01 h z hz ↦
+      eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem
+        (μ := riemannianVolume 𝓘(ℝ, ℂ) S) hj hf hfi hη hη01 hU h hz
+
+/-- **The universal linearized operator of a simple closed curve is onto with compatible
+variations of `J`, relative to a region** (the surjectivity step in the proof of McDuff–Salamon,
+Proposition 3.2.1, for almost complex structures compatible with a symplectic form, with `J`
+varied only inside `U`). Let `σ` be a nondegenerate two-form on `N` preserved by `J`, taming `J`
+at the points of the image of `f` in `U`. In the setting of
+`TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`,
+every `Lᵖ` `(0,1)`-form with values in `f^*(TN, J)` is `D_f ξ` plus a finite linear combination of
+variation forms `½ Y(f) ∘ df ∘ j` of smooth sections `Y` of `End(TN)` with compact support in `U`
+which lie at every point in the compatible tangent space of `J`: the range of `D_f` and the
+compatible variations of `J` supported in `U` (`TauCeti.compatibleStructureVariations`) span all
+`Lᵖ` `(0,1)`-forms. For `U = univ` these are all compactly supported compatible variations, and
+`σ` need only tame `J` along the image of `f`. -/
+theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top
+    {σ : SmoothTwoForm I N} (hσ : σ.IsNondegenerate) (hJσ : σ.Invariant J)
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f) (hU : IsOpen U)
+    (hJ : ∀ z, f z ∈ U →
+      (hσ.symplecticFormAt (f z)).Tames (J.almostComplexStructureAt (f z)))
+    {z₀ : S} (hz₀ : f z₀ ∈ U) :
+    (IsRealCauchyRiemannOperator.sobolevL (V := (Jf).Fiber) A
+        (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf)
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) volume p).range ⊔
+      Submodule.span ℝ (compatibleStructureVariations f J A p hσ U) = ⊤ := by
+  have : IsContinuousRiemannianBundle E (fun x : N ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
+  have := A.compactSpace
+  exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
+    (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x))
+    (fun _ ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace) hp hp_top hj hf hU hz₀
+    fun η hη hη01 h z hz ↦
+      hσ.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem hJσ
+        (μ := riemannianVolume 𝓘(ℝ, ℂ) S) hj hf hfi hη hη01 hU hJ h hz
 
 /-- **The universal linearized operator of a simple closed curve is onto** (the surjectivity step in
 the proof of McDuff–Salamon, Proposition 3.2.1). Let `f : S → N` be a smooth pseudoholomorphic map
