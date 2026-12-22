@@ -110,11 +110,9 @@ theorem eq_top_of_pairwise_separated_fiber (A : IntermediateField ℂ (Meromorph
     rw [AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X, IntermediateField.adjoin_map,
       Set.image_singleton, IntermediateField.adjoin_simple_le_iff]
     simpa [φ] using hβ
-  have hle : (IntermediateField.adjoin (RatFunc ℂ) {f}).toSubfield ≤ A.toSubfield := by
-    rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le]
-    rintro _ (⟨r, rfl⟩ | rfl)
-    · exact hφ ⟨r, rfl⟩
-    · exact hfA
+  have hle : (IntermediateField.adjoin (RatFunc ℂ) {f}).toSubfield ≤ A.toSubfield :=
+    IntermediateField.adjoin_le_subfield _ _ (Set.range_subset_iff.2 fun r ↦ hφ ⟨r, rfl⟩)
+      (Set.singleton_subset_iff.2 hfA)
   rw [adjoin_simple_eq_top_of_injOn_fiber β rfl f hy₀ hf hinj] at hle
   exact eq_top_iff.mpr fun _ _ ↦ hle (Subfield.mem_top _)
 

@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.FunctionField.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
-import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The function field of the scheme `Y₁(N)` over `ℂ`
@@ -143,10 +143,6 @@ instance isAffine_complexYOne (N : ℕ) : IsAffine (complexYOne N) :=
   (IsClosedImmersion.isAffine_surjective_of_isAffine
     (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).1
 
-private theorem sectionValue_appTop {X Y : Scheme.{0}} {R : CommRingCat.{0}} (x : Spec R ⟶ X)
-    (g : X ⟶ Y) (s : Γ(Y, ⊤)) : x.sectionValue (g.appTop s) = (x ≫ g).sectionValue s :=
-  (Scheme.Hom.sectionValue_comp x g s).symm
-
 /-- Every regular function `t` on `Y₁(N)_ℂ` is a meromorphic function on `X₁(N)`: there is one
 without poles on the image of `ℍ` whose value at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
 private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
@@ -157,19 +153,22 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
   have : NeZero N := ⟨by omega⟩
   obtain ⟨t, rfl⟩ := (IsClosedImmersion.isAffine_surjective_of_isAffine
     (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).2 t
-  have ht := CommRingCat.closure_range_union_range_of_isPushout
+  have ht := CommRingCat.closure_range_union_range_eq_top_of_isPushout
     (isPushout_appTop_of_isPullback (isPullback_prod_Spec ℂ (ULift.{0} UniversalTate.Ring))) ▸
       Subring.mem_top t
   induction ht using Subring.closure_induction with
   | mem t ht =>
     obtain ⟨u, rfl⟩ | ⟨u, rfl⟩ := ht
     · refine ⟨algebraMap ℂ _ ((Scheme.ΓSpecIso _).hom u), fun z ↦ ?_⟩
-      rw [AlgHom.commutes, sectionValue_appTop, sectionValue_appTop, Category.assoc,
-        prod.map_fst, complexYOnePoint_fst_assoc]
+      rw [AlgHom.commutes, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, prod.map_fst]
+      refine .trans ?_ ((complexYOnePoint hN z).sectionValue_comp (V := ⊤) (prod.fst ≫ 𝟙 _) u)
+      rw [complexYOnePoint_fst_assoc]
       simp [Scheme.Hom.sectionValue_top]
     · refine ⟨tateCoordinateHom hN ((Scheme.ΓSpecIso _).hom u).down, fun z ↦ ?_⟩
-      rw [evalFiniteOn_tateCoordinateHom, sectionValue_appTop, sectionValue_appTop, Category.assoc,
-        prod.map_snd, complexYOnePoint_snd_assoc, gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
+      rw [evalFiniteOn_tateCoordinateHom, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+        prod.map_snd]
+      refine .trans ?_ ((complexYOnePoint hN z).sectionValue_comp (V := ⊤) (prod.snd ≫ yOneι N) u)
+      rw [complexYOnePoint_snd_assoc, gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
         Scheme.Hom.sectionValue_specMap]
       simp
   | zero => exact ⟨0, fun z ↦ by simp⟩
@@ -247,8 +246,9 @@ theorem complexYOneToHolomorphic_baseRingToGlobalSections (hN : 4 ≤ N) (c : �
     complexYOneToHolomorphic hN (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N) c) =
       algebraMap ℂ _ c := by
   refine Subtype.ext (complexYOneToHolomorphic_eq_of_forall hN fun z ↦ ?_)
-  rw [Scheme.Modules.baseRingToGlobalSections_apply, sectionValue_appTop, complexYOne_over,
-    complexYOnePoint_fst]
+  rw [Scheme.Modules.baseRingToGlobalSections_apply]
+  refine .trans ?_ (congrArg _ (Scheme.Hom.sectionValue_comp _ _ _))
+  rw [complexYOne_over, complexYOnePoint_fst]
   simp [Scheme.Hom.sectionValue_top]
 
 /-- The pullback to `Y₁(N)_ℂ` of `r ∈ ℤ[A, B][Δ⁻¹]` is sent to `r(a, b)`, for the Tate
@@ -258,9 +258,10 @@ theorem complexYOneToHolomorphic_snd_yOneι [NeZero N] (hN : 4 ≤ N)
     complexYOneToHolomorphic hN ((prod.snd ≫ yOneι N : complexYOne N ⟶ _).appTop
       ((Scheme.ΓSpecIso _).inv r)) = tateCoordinateHom hN r.down := by
   refine Subtype.ext (complexYOneToHolomorphic_eq_of_forall hN fun z ↦ ?_)
-  rw [sectionValue_appTop, complexYOnePoint_snd_assoc,
-    gamma1QuotientEquivYOnePoints_mk_comp_yOneι, Scheme.Hom.sectionValue_specMap,
-    ← coe_evalFiniteOn (Set.mem_range_self _), evalFiniteOn_tateCoordinateHom]
+  refine .trans ?_ (congrArg _ (Scheme.Hom.sectionValue_comp _ _ _))
+  rw [complexYOnePoint_snd_assoc, gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
+    Scheme.Hom.sectionValue_specMap, ← coe_evalFiniteOn (Set.mem_range_self _),
+    evalFiniteOn_tateCoordinateHom]
   simp
 
 /-- **The curve `Y₁(N)_ℂ` is integral** for `N ≥ 4`. -/
@@ -282,36 +283,21 @@ private theorem isFractionRing_complexYOneToMeromorphic (hN : 4 ≤ N) :
       (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient) := by
   have : NeZero N := ⟨by omega⟩
   let := (complexYOneToMeromorphic hN).toAlgebra
-  have : FaithfulSMul Γ(complexYOne N, ⊤)
-      (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2
-      (Subtype.val_injective.comp (complexYOneToHolomorphic_injective hN))
-  -- the polynomials in the Tate coordinates are regular on `Y₁(N)_ℂ`
-  have hle : ∀ f ∈ Algebra.adjoin ℂ {tateAMeromorphicFunction N, tateBMeromorphicFunction N},
-      ∃ t, complexYOneToMeromorphic hN t = f := by
-    intro f hf
-    induction hf using Algebra.adjoin_induction with
-    | mem f hf =>
-      obtain rfl | rfl := hf
-      · exact ⟨_, (congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))).trans
+  refine (IsFractionRing.iff_injective_and_closure_range _ _).2
+    ⟨Subtype.val_injective.comp (complexYOneToHolomorphic_injective hN), top_le_iff.1 ?_⟩
+  rw [← IntermediateField.top_toSubfield (F := ℂ), ← adjoin_tateMeromorphicFunction_eq_top hN]
+  -- the constants and the Tate coordinates are regular on `Y₁(N)_ℂ`
+  refine IntermediateField.adjoin_le_subfield _ _ ?_ ?_
+  · rintro _ ⟨c, rfl⟩
+    exact Subfield.subset_closure
+      ⟨_, congrArg Subtype.val (complexYOneToHolomorphic_baseRingToGlobalSections hN c)⟩
+  · rintro _ (rfl | rfl)
+    · exact Subfield.subset_closure
+        ⟨_, (congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))).trans
           (coe_tateCoordinateHom_X_zero hN)⟩
-      · exact ⟨_, (congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))).trans
+    · exact Subfield.subset_closure
+        ⟨_, (congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))).trans
           (coe_tateCoordinateHom_X_one hN)⟩
-    | algebraMap c =>
-      exact ⟨_, congrArg Subtype.val (complexYOneToHolomorphic_baseRingToGlobalSections hN c)⟩
-    | add f g _ _ hf hg =>
-      obtain ⟨⟨s, rfl⟩, ⟨t, rfl⟩⟩ := hf, hg
-      exact ⟨s + t, map_add _ _ _⟩
-    | mul f g _ _ hf hg =>
-      obtain ⟨⟨s, rfl⟩, ⟨t, rfl⟩⟩ := hf, hg
-      exact ⟨s * t, map_mul _ _ _⟩
-  refine .of_field _ _ fun f ↦ ?_
-  have hf : f ∈ IntermediateField.adjoin ℂ
-      {tateAMeromorphicFunction N, tateBMeromorphicFunction N} :=
-    adjoin_tateMeromorphicFunction_eq_top hN ▸ IntermediateField.mem_top
-  obtain ⟨g, hg, h, hh, rfl⟩ := IntermediateField.mem_adjoin_iff_div.1 hf
-  obtain ⟨⟨s, rfl⟩, ⟨t, rfl⟩⟩ := hle g hg, hle h hh
-  exact ⟨s, t, rfl⟩
 
 /-- The isomorphism `ℂ(Y₁(N)_ℂ) ≃ M(X₁(N))` of rings, with its values on regular functions. -/
 private theorem exists_functionField_ringEquiv (hN : 4 ≤ N) :
@@ -356,35 +342,6 @@ theorem complexYOneFunctionFieldEquiv_germToFunctionField (hN : 4 ≤ N)
       complexYOneToHolomorphic hN t :=
   (exists_functionField_ringEquiv hN).choose_spec t
 
-/-- Near a point `x` of an irreducible affine scheme with values in a local ring, a regular function
-`t` is a quotient `b / a ^ n` of global regular functions, both as a rational function and for the
-values at `x`. -/
-private theorem exists_germToFunctionField_mul_pow_eq {X : Scheme.{0}} [IrreducibleSpace X]
-    [IsAffine X] [Nonempty (⊤ : X.Opens)] {K : Type} [CommRing K] [IsLocalRing K]
-    (x : Spec (.of K) ⟶ X) {U : X.Opens} [Nonempty U]
-    (t : Γ(X, U)) (hx : x (IsLocalRing.closedPoint K) ∈ U) :
-    ∃ (a b : Γ(X, ⊤)) (n : ℕ), IsUnit (x.sectionValue a) ∧
-      x.sectionValue t * x.sectionValue a ^ n = x.sectionValue b ∧
-      X.germToFunctionField U t * X.germToFunctionField ⊤ a ^ n = X.germToFunctionField ⊤ b := by
-  obtain ⟨a, haU, hxa⟩ := (isAffineOpen_top X).exists_basicOpen_le ⟨_, hx⟩ trivial
-  have : Nonempty (X.basicOpen a) := ⟨⟨_, hxa⟩⟩
-  have := (isAffineOpen_top X).isLocalization_basicOpen a
-  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj a (X.presheaf.map (homOfLE haU).op t)
-  have hx' := Scheme.preimage_eq_top_of_closedPoint_mem x hxa
-  have hval (c : Γ(X, ⊤)) : x.sectionValue (algebraMap _ Γ(X, X.basicOpen a) c) =
-      x.sectionValue c :=
-    Scheme.Hom.sectionValue_res x (homOfLE le_top) hx' c
-  have hgerm (c : Γ(X, ⊤)) : X.germToFunctionField _ (algebraMap _ Γ(X, X.basicOpen a) c) =
-      X.germToFunctionField ⊤ c :=
-    X.presheaf.germ_res_apply (homOfLE le_top) _ _ c
-  have ht : X.germToFunctionField (X.basicOpen a) (X.presheaf.map (homOfLE haU).op t) =
-      X.germToFunctionField U t :=
-    X.presheaf.germ_res_apply (homOfLE haU) _ _ t
-  refine ⟨a, b, n, ((x.apply_closedPoint_mem_basicOpen_iff a).1 hxa).2, ?_, ?_⟩
-  · rw [← hval b, ← hb, Scheme.Hom.sectionValue_mul, Scheme.Hom.sectionValue_pow x hx', hval,
-      Scheme.Hom.sectionValue_res x _ hx']
-  · rw [← hgerm b, ← hb, map_mul, map_pow, hgerm, ht]
-
 /-- **Values of rational functions.** Let `t` be a regular function on an open subset `U` of
 `Y₁(N)_ℂ` and `z ∈ ℍ` with `u₁(z) = (E_z, 1 / N)` in `U`. The meromorphic function on `X₁(N)`
 corresponding to the rational function `t` takes the value `t(u₁(z))` at the image of `z`. -/
@@ -396,16 +353,32 @@ theorem complexYOneFunctionFieldEquiv_germToFunctionField_apply (hN : 4 ≤ N)
         (ofQuotient (Quotient.mk _ z)) = ((complexYOnePoint hN z).sectionValue t : ℂ) := by
   have := isIntegral_complexYOne hN
   have : Nonempty (⊤ : (complexYOne N).Opens) := ⟨⟨genericPoint _, trivial⟩⟩
-  obtain ⟨a, b, n, ha, hval, hgerm⟩ :=
-    exists_germToFunctionField_mul_pow_eq (complexYOnePoint hN z) t hz
+  obtain ⟨a, b, n, ha, hab⟩ :=
+    (isAffineOpen_top (complexYOne N)).exists_sectionValue_mul_pow_eq trivial hz t
+  have hval := hab _ (Scheme.preimage_eq_top_of_closedPoint_mem _ ha)
+  -- the values at the generic point are the germs in the function field
+  have hη {V : (complexYOne N).Opens} [Nonempty V] (s : Γ(complexYOne N, V)) :
+      ((complexYOne N).fromSpecStalk (genericPoint _)).sectionValue s =
+        (complexYOne N).germToFunctionField V s := by
+    have hV : genericPoint _ ∈ V := ((genericPoint_spec (complexYOne N)).mem_open_set_iff
+      V.isOpen).2 (by simpa using! Set.nonempty_coe_sort.1 ‹Nonempty V›)
+    rw [Scheme.Hom.sectionValue_of_apply_closedPoint_mem _ (by simpa using hV),
+      Scheme.stalkClosedPointTo_fromSpecStalk]
+    exact (complexYOne N).presheaf.germ_stalkSpecializes_apply _
+      (specializes_of_eq (complexYOne N).fromSpecStalk_closedPoint.symm) s
+  have hgerm := hab ((complexYOne N).fromSpecStalk (genericPoint _))
+    (Scheme.preimage_eq_top_of_closedPoint_mem _ ((complexYOne N).fromSpecStalk_closedPoint.symm ▸
+      ((genericPoint_spec (complexYOne N)).mem_open_set_iff
+        ((complexYOne N).basicOpen a).isOpen).2 ⟨_, trivial, ha⟩))
+  rw [hη, hη, hη] at hgerm
   replace hgerm := congrArg (complexYOneFunctionFieldEquiv hN) hgerm
   rw [map_mul, map_pow, complexYOneFunctionFieldEquiv_germToFunctionField,
     complexYOneFunctionFieldEquiv_germToFunctionField] at hgerm
   have ha' := pow_apply_of_eq_coe (n := n) (complexYOneToHolomorphic_apply_ofQuotient_mk hN a z)
-  have ha0 := pow_ne_zero n ha.ne_zero
+  have ha0 := pow_ne_zero n
+    ((Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ a).1 ha).2.ne_zero
   rw [← eq_div_iff fun h0 ↦ ha0 (by simpa [h0, eq_comm] using ha')] at hgerm
-  rw [hgerm, div_eq_mul_inv, mul_apply_of_eq_coe
-    (complexYOneToHolomorphic_apply_ofQuotient_mk hN b z) (inv_apply_of_eq_coe ha' ha0),
-    ← div_eq_mul_inv, ← hval, mul_div_cancel_right₀ _ ha0]
+  rw [hgerm, div_apply_of_eq_coe (complexYOneToHolomorphic_apply_ofQuotient_mk hN b z) ha' ha0,
+    ← hval, mul_div_cancel_right₀ _ ha0]
 
 end TauCeti
