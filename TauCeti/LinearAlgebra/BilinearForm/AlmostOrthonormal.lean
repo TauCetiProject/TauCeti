@@ -82,11 +82,12 @@ private theorem valuation_apply_self_sub_sum_lt_one [DecidableEq ι]
 /-- An almost orthonormal family is linearly independent. The residue field of `v` is arbitrary. -/
 theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
     (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
-  refine linearIndependent_iff_finset_linearIndependent.2 fun s ↦ ?_
-  let : LinearOrder s := IsWellOrder.linearOrder WellOrderingRel
-  have hdiag (i : s) : v (B (b i) (b i)) = 1 :=
+  refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
+  rw [LinearIndepOn]
+  let : LinearOrder (s : Set ι) := IsWellOrder.linearOrder WellOrderingRel
+  have hdiag (i : (s : Set ι)) : v (B (b i) (b i)) = 1 :=
     v.map_eq_one_of_sub_one_lt_one (by simpa using hb i i)
-  have hoff (i j : s) (hij : i ≠ j) : v (B (b i) (b j)) < 1 := by
+  have hoff (i j : (s : Set ι)) (hij : i ≠ j) : v (B (b i) (b j)) < 1 := by
     simpa [Subtype.coe_injective.ne hij] using hb i j
   -- The Gram matrix is congruent to the identity matrix, so its determinant is nonzero.
   refine B.linearIndependent_of_det_ne_zero (Matrix.det_ne_zero_of_valuation_col _ v ?_ ?_ ?_)
