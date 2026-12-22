@@ -194,9 +194,9 @@ theorem stableSet_two_nsmul :
     -- the norm doubles as long as it is below `1/4`, which from time `N` on is always
     have hpow (k : ℕ) : ‖2 ^ (N + k) • x‖ = 2 ^ k * ‖2 ^ N • x‖ := by
       rw [pow_add, mul_nsmul]
-      refine AddCircle.norm_two_pow_nsmul_of_forall_lt fun j _ ↦ ?_
+      refine AddCircle.norm_two_pow_nsmul_of_forall_le fun j _ ↦ ?_
       rw [← mul_nsmul, ← pow_add, abs_one]
-      exact hN _ (Nat.le_add_right N j)
+      exact (hN _ (Nat.le_add_right N j)).le
     refine ⟨N, norm_le_zero_iff.1 (ge_of_tendsto' ((tendsto_add_atTop_iff_nat N).2 h) fun k ↦ ?_)⟩
     rw [add_comm k N, hpow]
     exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ one_le_two)

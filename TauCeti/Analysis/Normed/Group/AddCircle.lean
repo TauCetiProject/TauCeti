@@ -99,9 +99,9 @@ theorem norm_nsmul_of_mul_norm_le {x : AddCircle p} {n : ℕ} (h : n * ‖x‖ �
   · exact (norm_coe_eq_abs_iff p hp).mpr h
 
 /-- Doubling a point `x` of the circle `k` times multiplies its norm by `2 ^ k`, as long as the
-norms before the last doubling are below a quarter of the period. -/
-theorem norm_two_pow_nsmul_of_forall_lt {x : AddCircle p} {k : ℕ}
-    (h : ∀ j < k, ‖2 ^ j • x‖ < |p| / 4) : ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
+norms before the last doubling are at most a quarter of the period. -/
+theorem norm_two_pow_nsmul_of_forall_le {x : AddCircle p} {k : ℕ}
+    (h : ∀ j < k, ‖2 ^ j • x‖ ≤ |p| / 4) : ‖2 ^ k • x‖ = 2 ^ k * ‖x‖ := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -115,7 +115,7 @@ quarter of the period. -/
 theorem exists_le_norm_two_pow_nsmul {x : AddCircle p} (hx : x ≠ 0) {n : ℕ}
     (hn : 2 ^ n • x = 0) : ∃ k < n, |p| / 4 ≤ ‖2 ^ k • x‖ := by
   by_contra! h
-  have := norm_two_pow_nsmul_of_forall_lt h
+  have := norm_two_pow_nsmul_of_forall_le fun j hj ↦ (h j hj).le
   rw [hn, norm_zero] at this
   exact hx (norm_eq_zero.mp
     ((mul_eq_zero.mp this.symm).resolve_left (pow_ne_zero n two_ne_zero)))
