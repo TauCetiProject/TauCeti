@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Pi
 
@@ -28,23 +29,53 @@ from its wedge. This last result also applies in infinite dimension.
 ## References
 
 For the application to homogeneous orbits, see N. A. Shah (1994), Notations 2.15 and
-2.17, pp. 22–23, and Proposition 2.24, pp. 25–26. The proofs here use coordinates
-over a complete nontrivially normed field.
+2.17, pp. 22–23, and Proposition 2.24, pp. 25–26. The wedge coordinates work over any
+field. The norm estimates use a complete nontrivially normed field.
 -/
 
 public section
 
 open Set Module Matrix
 
+/-- A selection of ambient coordinates, with repetitions allowed. -/
+abbrev TauCeti.RowSelection (𝕜 R : Type*) [Field 𝕜] [AddCommGroup R] [Module 𝕜 R] (k : ℕ) :=
+  Fin k → Fin (finrank 𝕜 R)
+
+namespace TauCeti
+
+section
+
+variable {𝕜 R : Type*} [Field 𝕜] [AddCommGroup R] [Module 𝕜 R] [FiniteDimensional 𝕜 R] {k : ℕ}
+
+/-- All ordered minors as linear coordinates on the exterior power.
+The increasing selections already give a basis of the dual space. -/
+noncomputable def wedgeCoordinates (𝕜 R : Type*) [Field 𝕜] [AddCommGroup R]
+    [Module 𝕜 R] [FiniteDimensional 𝕜 R] (k : ℕ) :
+    (⋀[𝕜]^k R) →ₗ[𝕜] (RowSelection 𝕜 R k → 𝕜) :=
+  LinearMap.pi fun r ↦ exteriorPower.pairingDual 𝕜 R k
+    (exteriorPower.ιMulti 𝕜 k (fun j ↦ (finBasis 𝕜 R).coord (r j)))
+
+/-- Evaluate a wedge against the selected coordinate forms. -/
+theorem wedgeCoordinates_apply (w : ⋀[𝕜]^k R) (r : RowSelection 𝕜 R k) :
+    wedgeCoordinates 𝕜 R k w r = exteriorPower.pairingDual 𝕜 R k
+      (exteriorPower.ιMulti 𝕜 k (fun j ↦ (finBasis 𝕜 R).coord (r j))) w := (rfl)
+
+/-- The exterior coordinates distinguish the signs as well as the sizes of wedges. -/
+theorem wedgeCoordinates_injective : Function.Injective (wedgeCoordinates 𝕜 R k) := by
+  intro v w hv
+  apply ((finBasis 𝕜 R).exteriorPower k).repr.injective
+  ext s
+  rw [exteriorPower.basis_repr_apply, exteriorPower.basis_repr_apply]
+  exact congrFun hv (fun j ↦ Set.powersetCard.ofFinEmbEquiv.symm s j)
+
+end
+
+end TauCeti
+
 variable {𝕜 R : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
   {k : ℕ} {B : (Fin k → 𝕜) →L[𝕜] R}
 
 namespace TauCeti
-
-/-- A selection of ambient coordinates, with repetitions allowed. -/
-abbrev RowSelection (𝕜 R : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup R]
-    [NormedSpace 𝕜 R] (k : ℕ) :=
-  Fin k → Fin (finrank 𝕜 R)
 
 /-- The coordinates of the fixed ambient basis. -/
 noncomputable def ambientCoordinates (𝕜 R : Type*) [NontriviallyNormedField 𝕜]
@@ -87,51 +118,46 @@ theorem frameWedge_comp {S : Type*} [NormedAddCommGroup S] [NormedSpace 𝕜 S]
   simp only [frameWedge_def, exteriorPower.map_apply_ιMulti, comp_apply, coe_coe,
     Function.comp_def]
 
+/-- A coordinate change scales the exterior product by its determinant. -/
+theorem frameWedge_comp_eq_smul (B : (Fin k → 𝕜) →L[𝕜] R)
+    (D : (Fin k → 𝕜) →L[𝕜] (Fin k → 𝕜)) :
+    frameWedge (B.comp D) = D.toLinearMap.det • frameWedge B := by
+  have h := (Pi.basisFun 𝕜 (Fin k)).map_ιMulti_eq_det_smul_of_comp_eq
+    LinearMap.id (B.comp D).toLinearMap B.toLinearMap D.toLinearMap
+    (by rw [LinearMap.id_comp, toLinearMap_comp])
+  simpa only [exteriorPower.map_apply_ιMulti, LinearMap.id_apply, Function.comp_def,
+    Pi.basisFun_apply, coe_coe, frameWedge_def] using h
+
+/-- A frame wedge is nonzero exactly when the frame is injective. -/
+theorem frameWedge_ne_zero_iff : frameWedge B ≠ 0 ↔ Function.Injective B := by
+  rw [frameWedge_def, exteriorPower.ιMulti_ne_zero_iff]
+  exact B.toLinearMap.injective_iff_linearIndependent_single.symm
+
 end ContinuousLinearMap
 
-open ContinuousLinearMap (frameWedge frameWedge_def)
+open ContinuousLinearMap (frameWedge frameWedge_def frameWedge_ne_zero_iff)
+
+/-- For an injective frame, a vector is in the range if and only if its exterior product
+with the frame wedge vanishes. -/
+theorem Function.Injective.mem_range_iff_ι_mul_frameWedge_eq_zero
+    (hb : Function.Injective B) (v : R) :
+    v ∈ LinearMap.range B.toLinearMap ↔
+      ExteriorAlgebra.ι 𝕜 v * (frameWedge B : ExteriorAlgebra 𝕜 R) = 0 := by
+  have hi := B.toLinearMap.injective_iff_linearIndependent_single.mp hb
+  rw [B.toLinearMap.eq_fintypeLinearCombination_single, Fintype.range_linearCombination,
+    TauCeti.exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hi, frameWedge_def,
+    ContinuousLinearMap.coe_coe]
 
 /-- An exterior product of independent columns determines their span. -/
 theorem Function.Injective.range_eq_of_frameWedge_eq {D : (Fin k → 𝕜) →L[𝕜] R}
     (hb : Function.Injective B) (he : frameWedge B = frameWedge D) :
     LinearMap.range B.toLinearMap = LinearMap.range D.toLinearMap := by
-  have hi := B.toLinearMap.injective_iff_linearIndependent_single.mp hb
-  rw [frameWedge_def, frameWedge_def] at he
-  have hd := (exteriorPower.ιMulti_ne_zero_iff _).mp
-    (he ▸ (exteriorPower.ιMulti_ne_zero_iff _).mpr hi : exteriorPower.ιMulti 𝕜 k
-      (fun j ↦ D (Pi.single j 1)) ≠ 0)
-  rw [B.toLinearMap.eq_fintypeLinearCombination_single,
-    D.toLinearMap.eq_fintypeLinearCombination_single, Fintype.range_linearCombination,
-    Fintype.range_linearCombination]
+  have hd : Function.Injective D := frameWedge_ne_zero_iff.mp (he ▸ frameWedge_ne_zero_iff.mpr hb)
   ext v
-  simp only [ContinuousLinearMap.coe_coe] at hi ⊢
-  rw [TauCeti.exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hi,
-    TauCeti.exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hd, he]
+  rw [hb.mem_range_iff_ι_mul_frameWedge_eq_zero v, hd.mem_range_iff_ι_mul_frameWedge_eq_zero v,
+    he]
 
-variable [FiniteDimensional 𝕜 R]
-
-/-- All ordered minors as linear coordinates on the exterior power.
-The increasing selections already give a basis of the dual space. -/
-noncomputable def TauCeti.wedgeCoordinates (𝕜 R : Type*) [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup R] [NormedSpace 𝕜 R] [FiniteDimensional 𝕜 R] (k : ℕ) :
-    (⋀[𝕜]^k R) →ₗ[𝕜] (RowSelection 𝕜 R k → 𝕜) :=
-  LinearMap.pi fun r ↦ exteriorPower.pairingDual 𝕜 R k
-    (exteriorPower.ιMulti 𝕜 k (fun j ↦ (finBasis 𝕜 R).coord (r j)))
-
-/-- Evaluate a wedge against the selected coordinate forms. -/
-theorem TauCeti.wedgeCoordinates_apply (w : ⋀[𝕜]^k R) (r : RowSelection 𝕜 R k) :
-    wedgeCoordinates 𝕜 R k w r = exteriorPower.pairingDual 𝕜 R k
-      (exteriorPower.ιMulti 𝕜 k (fun j ↦ (finBasis 𝕜 R).coord (r j))) w := (rfl)
-
-/-- The exterior coordinates distinguish the signs as well as the sizes of wedges. -/
-theorem TauCeti.wedgeCoordinates_injective : Function.Injective (wedgeCoordinates 𝕜 R k) := by
-  intro v w hv
-  apply ((finBasis 𝕜 R).exteriorPower k).repr.injective
-  ext s
-  rw [exteriorPower.basis_repr_apply, exteriorPower.basis_repr_apply]
-  exact congrFun hv (fun j ↦ Set.powersetCard.ofFinEmbEquiv.symm s j)
-
-variable [CompleteSpace 𝕜]
+variable [FiniteDimensional 𝕜 R] [CompleteSpace 𝕜]
 
 namespace ContinuousLinearMap
 
@@ -170,34 +196,31 @@ theorem frameMinors_comp (B : (Fin k → 𝕜) →L[𝕜] R)
   rw [frameMinors_def, Pi.smul_apply, smul_eq_mul, frameMinors_def, ← comp_assoc,
     toLinearMap_comp, LinearMap.det_comp, mul_comm]
 
-/-- A coordinate change scales the exterior product by its determinant. -/
-theorem frameWedge_comp_eq_smul (B : (Fin k → 𝕜) →L[𝕜] R)
-    (D : (Fin k → 𝕜) →L[𝕜] (Fin k → 𝕜)) :
-    frameWedge (B.comp D) = D.toLinearMap.det • frameWedge B := by
-  apply wedgeCoordinates_injective
-  rw [map_smul, wedgeCoordinates_frameWedge, wedgeCoordinates_frameWedge, frameMinors_comp]
-
 end ContinuousLinearMap
 
 open ContinuousLinearMap (frameMinors frameMinors_def wedgeCoordinates_frameWedge frameMinors_comp)
 
+/-- In a seminormed realization of an exterior power, the norm of any element is bounded
+by a constant times the norm of its ordered wedge coordinates. -/
+theorem LinearMap.exists_norm_le_mul_norm_wedgeCoordinates {V E : Type*}
+    [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (L : (⋀[𝕜]^k V) →ₗ[𝕜] E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ w, ‖L w‖ ≤ C * ‖wedgeCoordinates 𝕜 V k w‖ := by
+  obtain ⟨C, hC⟩ := L.exists_norm_le_mul_norm_of_inf_ker_le (S := ⊤) (D := wedgeCoordinates 𝕜 V k)
+    (by rw [LinearMap.ker_eq_bot.mpr wedgeCoordinates_injective, inf_bot_eq]; exact bot_le)
+  refine ⟨max C 0, le_max_right _ _, fun w ↦ ?_⟩
+  exact (hC w Submodule.mem_top).trans
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+
 /-- In any normed realization of the wedge space, the norm of the wedge is
 bounded by a constant times the largest norm of a minor. -/
-theorem LinearMap.exists_frameWedge_norm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+theorem LinearMap.exists_frameWedge_norm_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E]
     (L : (⋀[𝕜]^k R) →ₗ[𝕜] E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ B : (Fin k → 𝕜) →L[𝕜] R,
       ‖L (frameWedge B)‖ ≤ C * ‖frameMinors B‖ := by
-  obtain ⟨q, hq⟩ := (wedgeCoordinates 𝕜 R k).exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr wedgeCoordinates_injective)
-  let F := (L.comp q).toContinuousLinearMap
-  refine ⟨‖F‖, norm_nonneg _, fun B ↦ ?_⟩
-  have he : q (frameMinors B) = frameWedge B := by
-    rw [← wedgeCoordinates_frameWedge, ← LinearMap.comp_apply, hq, LinearMap.id_apply]
-  calc
-    _ = ‖F (frameMinors B)‖ := by
-      rw [← he]
-      simp only [F, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply]
-    _ ≤ _ := F.le_opNorm _
+  obtain ⟨C, hc, hC⟩ := L.exists_norm_le_mul_norm_wedgeCoordinates
+  exact ⟨C, hc, fun B ↦ by simpa only [wedgeCoordinates_frameWedge] using hC (frameWedge B)⟩
 
 /-- The vector of all maximal minors depends continuously on the frame. -/
 theorem TauCeti.continuous_frameMinors :
@@ -210,8 +233,7 @@ theorem TauCeti.continuous_frameMinors :
 /-- The frame is injective if and only if some determinant is nonzero. -/
 theorem TauCeti.frameMinors_ne_zero_iff : frameMinors B ≠ 0 ↔ Function.Injective B := by
   rw [← wedgeCoordinates_frameWedge, ne_eq, map_eq_zero_iff _ wedgeCoordinates_injective,
-    frameWedge_def, ← ne_eq, exteriorPower.ιMulti_ne_zero_iff]
-  exact B.toLinearMap.injective_iff_linearIndependent_single.symm
+    ← ne_eq, frameWedge_ne_zero_iff]
 
 /-- Each entry of a frame with identity minor can be read from
 the minor with one selected row replaced. -/
@@ -239,10 +261,11 @@ theorem Function.LeftInverse.frameMinors_update {r : RowSelection 𝕜 R k}
 theorem TauCeti.norm_selectedRows_le (r : RowSelection 𝕜 R k) :
     ‖selectedRows r‖ ≤ ‖(ambientCoordinates 𝕜 R).toContinuousLinearMap‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_
-  rw [selectedRows_apply]
-  exact (norm_le_pi_norm (ambientCoordinates 𝕜 R x) (r i)).trans
-    ((ambientCoordinates 𝕜 R).toContinuousLinearMap.le_opNorm _)
+  have he : selectedRows r x = ambientCoordinates 𝕜 R x ∘ r :=
+    funext fun i ↦ selectedRows_apply r x i
+  rw [he]
+  exact (pi_norm_comp_le (ambientCoordinates 𝕜 R x) r).trans
+    ((ambientCoordinates 𝕜 R).toContinuousLinearMap.le_opNorm x)
 
 open scoped Matrix.Norms.Operator in
 /-- A frame normalized by a maximal minor has uniformly bounded norm. -/
@@ -288,15 +311,26 @@ theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B) :
   have hn := norm_pos_iff.mp (hp.trans_eq he.symm)
   rw [frameMinors_def] at hn
   let T := (selectedRows r).comp B
-  let e := T.toLinearMap.equivOfDetNeZero hn
-  let D := B.comp e.symm.toLinearMap.toContinuousLinearMap
-  have hl : Function.LeftInverse (selectedRows r) D := fun z ↦ e.apply_symm_apply z
+  let e := T.toContinuousLinearEquivOfDetNeZero hn
+  let D := B.comp e.symm.toContinuousLinearMap
+  have heT (z : Fin k → 𝕜) : e z = T z :=
+    T.toContinuousLinearEquivOfDetNeZero_apply hn z
+  have hl : Function.LeftInverse (selectedRows r) D := by
+    intro z
+    have hz := e.apply_symm_apply z
+    rw [heT] at hz
+    unfold D
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+    simpa only [T, ContinuousLinearMap.comp_apply] using hz
   have hB : B = D.comp T := by
     ext z
-    exact congrArg B (e.symm_apply_apply z).symm
+    unfold D
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ← heT, e.symm_apply_apply]
   refine ⟨r, D, hl, ?_, hB, he, ?_⟩
   · unfold D
-    rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap]
+    rw [ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
     exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.symm.surjective)
   have hh := congrArg (fun F ↦ ‖frameMinors F‖) hB
   unfold T at hh
@@ -308,33 +342,12 @@ precisely when its range contains that vector. -/
 theorem Ne.exists_frameMinors_comp_eq_zero_iff_mem_range {v : R} (hv : v ≠ 0) :
     ∃ L : R →L[𝕜] R, ∀ {k : ℕ} (B : (Fin k → 𝕜) →L[𝕜] R), Function.Injective B →
       (frameMinors (L.comp B) = 0 ↔ v ∈ LinearMap.range B.toLinearMap) := by
-  have he : ambientCoordinates 𝕜 R v ≠ ambientCoordinates 𝕜 R 0 :=
-    (ambientCoordinates 𝕜 R).injective.ne hv
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp he
-  let p := (ContinuousLinearMap.proj i).comp (ambientCoordinates 𝕜 R).toContinuousLinearMap
-  have hn : p v ≠ 0 := by rw [map_zero] at hi; exact hi
-  let q := (p v)⁻¹ • p
-  let L : R →L[𝕜] R := ContinuousLinearMap.id 𝕜 R - q.smulRight v
-  have hl (x : R) : L x = x - q x • v := rfl
-  have hz : L v = 0 := by
-    have hq : q v = 1 := inv_mul_cancel₀ hn
-    rw [hl, hq, one_smul, sub_self]
-  refine ⟨L, ?_⟩
+  obtain ⟨W, hW⟩ := (Submodule.span 𝕜 {v}).exists_isCompl
+  let P := W.projection (Submodule.span 𝕜 {v}) hW.symm
+  refine ⟨P.toContinuousLinearMap, ?_⟩
   intro k B hi
-  rw [← not_iff_not, ← ne_eq, frameMinors_ne_zero_iff]
-  constructor
-  · rintro h ⟨z, hze⟩
-    rw [ContinuousLinearMap.coe_coe] at hze
-    have he : z = 0 := h (by rw [ContinuousLinearMap.comp_apply, hze, hz, map_zero])
-    exact hv (hze.symm.trans (he ▸ map_zero B))
-  intro hm z w he
-  have hh : L (B (z - w)) = 0 := by rw [map_sub, map_sub, sub_eq_zero]; exact he
-  rw [hl, sub_eq_zero] at hh
-  have hq : q (B (z - w)) = 0 := by
-    by_contra hne
-    apply hm
-    refine ⟨(q (B (z - w)))⁻¹ • (z - w), ?_⟩
-    rw [ContinuousLinearMap.coe_coe, map_smul, inv_smul_eq_iff₀ hne]
-    exact hh
-  rw [hq, zero_smul, map_sub] at hh
-  exact hi (sub_eq_zero.mp hh)
+  rw [← not_iff_not, ← ne_eq, frameMinors_ne_zero_iff, ContinuousLinearMap.coe_comp,
+    LinearMap.coe_toContinuousLinearMap', ← Submodule.disjoint_span_singleton' hv,
+    ← Submodule.ker_projection hW.symm, LinearMap.disjoint_ker_iff_injOn, LinearMap.coe_range,
+    ContinuousLinearMap.coe_coe]
+  exact ⟨Function.Injective.injOn_range, fun h ↦ (h.injective_iff _ Set.Subset.rfl).mpr hi⟩

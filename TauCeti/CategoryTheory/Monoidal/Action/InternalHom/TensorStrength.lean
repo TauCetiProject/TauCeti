@@ -50,7 +50,7 @@ noncomputable def internalHomTensorStrength (X : C) (n : M) :
 
 /-- The represented internal-Hom functor has the right-adjoint lax left-linear structure. -/
 @[instance_reducible] noncomputable def internalHomLaxLeftLinear : R.LaxLeftLinear C :=
-  letI := actionRightOplaxLeftLinear (C := C) m
+  letI := actionRightLeftLinear (C := C) m
   adj.rightAdjointLaxLeftLinear C
 
 /-- The lax internal-Hom lineator is the canonical transposed tensor comparison. -/
@@ -59,7 +59,7 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ R X n = internalHomTensorStrength adj X n := by
   unfold internalHomLaxLeftLinear
   rw [Adjunction.rightAdjointLaxLeftLinear_μₗ]
-  rw [actionRightOplaxLeftLinear_δₗ]
+  rw [actionRightLeftLinear_δₗ]
   let e : ((X ⊗ R.obj n) ⊙ₗ m ⟶ X ⊙ₗ n) ≃
       (X ⊗ R.obj n ⟶ R.obj (X ⊙ₗ n)) := adj.homEquiv _ _
   -- Unfold the Hom equivalence of the represented action adjunction.
