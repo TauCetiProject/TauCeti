@@ -17,7 +17,7 @@ operators act by `J_z e_m = m e_m` and `J_± e_m = √((j ∓ m) (j ± m + 1)) e
 commutation relations and the value of the Casimir operator, and identifies them as the
 derivatives at the identity of the matrix elements `TauCeti.SU2.matrixElement` along the three
 one-parameter subgroups `exp(itJ_x)`, `exp(itJ_y)` and `exp(itJ_z)`. Differentiating the group
-law then gives the right derivatives of the matrix elements at every point of the group.
+law then gives the left and right derivatives at every point of the group.
 
 The commutators are computed from the ladder matrices: `J₊ J₋` and `J₋ J₊` are diagonal, and
 `J_z` shifts the ladder matrices by `± 1`. The derivative along `exp(itJ_y)` is the derivative
@@ -40,6 +40,9 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
 * `TauCeti.SU2.commutator_lieMatrixX_lieMatrixY`, `TauCeti.SU2.commutator_lieMatrixY_lieMatrixZ`,
   `TauCeti.SU2.commutator_lieMatrixZ_lieMatrixX`: the commutation relations.
 * `TauCeti.SU2.casimir_lieMatrix`: the Casimir operator is the scalar `-j (j + 1)`.
+* `TauCeti.SU2.hasDerivAt_matrixElement_mul_of_hasDerivAt`,
+  `TauCeti.SU2.hasDerivAt_matrixElement_mul_left_of_hasDerivAt`: translation of a curve with
+  matrix derivative `L` gives derivatives `D(g) L` and `L D(g)`, respectively.
 * `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddleX`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddle`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_torusExp`: the right derivatives of the matrix
@@ -341,6 +344,16 @@ theorem hasDerivAt_matrixElement_mul_of_hasDerivAt {γ : ℝ → SU2} {x : ℝ}
   simp only [matrixElement_mul]
   exact HasDerivAt.fun_sum fun μ _ ↦ (h μ k).const_mul _
 
+/-- Differentiating the group law with the curve in the first factor gives `L D(g)`. -/
+theorem hasDerivAt_matrixElement_mul_left_of_hasDerivAt {Y : ℝ → SU2}
+    {L : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ} {x : ℝ}
+    (h : ∀ i k, HasDerivAt (fun t ↦ matrixElement d i k (Y t)) (L i k) x)
+    (i k : Fin (d + 1)) (g : SU2) :
+    HasDerivAt (fun t ↦ matrixElement d i k (Y t * g))
+      (∑ μ, L i μ * matrixElement d μ k g) x := by
+  simp only [matrixElement_mul]
+  exact HasDerivAt.fun_sum fun μ _ ↦ (h i μ).mul_const _
+
 /-- The derivative at `0` of the matrix elements along `eulerMiddle t = exp(itJ_y)` is the matrix
 of `i J_y`. -/
 theorem hasDerivAt_matrixElement_eulerMiddle (i k : Fin (d + 1)) :
@@ -443,10 +456,8 @@ theorem hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY (i k : Fin (d + 
 theorem hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul (i k : Fin (d + 1)) (s : ℝ) :
     HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t))
       (∑ μ, lieMatrixY d i μ * matrixElement d μ k (eulerMiddle s)) s := by
-  have h : HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t * eulerMiddle s))
-      (∑ μ, lieMatrixY d i μ * matrixElement d μ k (eulerMiddle s)) 0 := by
-    simp only [matrixElement_mul]
-    exact HasDerivAt.fun_sum fun μ _ ↦ (hasDerivAt_matrixElement_eulerMiddle d i μ).mul_const _
+  have h := hasDerivAt_matrixElement_mul_left_of_hasDerivAt d
+    (hasDerivAt_matrixElement_eulerMiddle d) i k (eulerMiddle s)
   simp only [← eulerMiddle_add, add_comm _ s] at h
   convert HasDerivAt.comp_const_add (-s) s (by rwa [neg_add_cancel]) using 3
   rw [add_neg_cancel_left]

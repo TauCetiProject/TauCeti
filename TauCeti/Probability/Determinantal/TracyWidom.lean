@@ -20,8 +20,8 @@ theorem of Tracy and Widom (Anderson–Guionnet–Zeitouni, Theorem 3.1.4), it i
 distribution functions of the rescaled largest eigenvalue `n^(2/3) (λ_max - 2)` of the GUE, which
 are the Fredholm determinants on `L²(s, ∞)` of the rescaled Hermite kernels
 (`TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`).
-That limit theorem, and with it the monotonicity of `F₂` and its limit `0` at `-∞`, are not
-proved here.
+That limit theorem, and with it the monotonicity of `F₂` and its limit `0` at `-∞`, are proved in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom`.
 
 The half-line `(s, ∞)` has infinite Lebesgue measure, so the convergence and continuity results
 for bounded kernels and finite measures of `TauCeti.Probability.Determinantal.Kernel.Fredholm` do

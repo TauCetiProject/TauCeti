@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Quotient
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Length
+import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Artinian.Finite
 
@@ -80,6 +83,22 @@ theorem finrank_eq_finsum_finrank_localization_tensorProduct :
 
 end Module
 
+/-- The dimension of a finite algebra over a field is the sum of its residue degrees
+weighted by the lengths of its local rings. -/
+theorem finrank_eq_finsum_length_mul_finrank_residueField (L A : Type*) [Field L]
+    [CommRing A] [Algebra L A] [Module.Finite L A] :
+    Module.finrank L A = ∑ᶠ p : PrimeSpectrum A,
+      (Module.length (Localization.AtPrime p.asIdeal)
+        (Localization.AtPrime p.asIdeal)).toNat * Module.finrank L p.asIdeal.ResidueField := by
+  classical
+  have : IsArtinianRing A := IsArtinianRing.of_finite L A
+  let := Fintype.ofFinite (PrimeSpectrum A)
+  rw [IsArtinianRing.finrank_eq_sum_primeSpectrum A L, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  exact finrank_eq_length_mul_finrank_residueField L (Localization.AtPrime p.asIdeal)
+    (Localization.AtPrime p.asIdeal)
+
+
 end TauCeti
 
 namespace Ideal
@@ -115,7 +134,7 @@ theorem finrank_quotient_span_singleton_add_finrank_quotient_annihilator {k L : 
     simp [μ, Ideal.mem_span_singleton', mul_comm, eq_comm]
   have hker : LinearMap.ker μ = ((Ideal.span {a}).annihilator).restrictScalars k := by
     ext x
-    simp [μ, Ideal.span, Submodule.mem_annihilator_span_singleton, mul_comm]
+    simp [μ, Ideal.span, mul_comm]
   have h := LinearMap.finrank_range_add_finrank_ker μ
   have h𝔞 := ((Ideal.span {a}).restrictScalars k).finrank_quotient_add_finrank
   have h𝔟 := (((Ideal.span {a}).annihilator).restrictScalars k).finrank_quotient_add_finrank

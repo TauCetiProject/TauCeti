@@ -64,14 +64,19 @@ the neck between the two pieces is
 `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 When moreover the end structures of the free ends are smooth almost complex structures, every
-bubbling point of every level along the four free ends carries a mass, the energy lost there, and a
-bubble tree of that mass for the end structure frozen at that point, along one common subsequence
+bubbling point of every level along the free ends carries a mass, the energy lost there, and a
+bubble tree of that mass for the end structure frozen at that point, along one common subsequence:
+along the two free ends of the receiving pair of pants, for any inserted Hamiltonians `Ha` and neck
+lengths `Lₖ ≥ 0`
+(`exists_pos_forall_exists_strictMono_forall_forall_levels_and_isBubbleTree_plumbedPerturbation`),
+and along all four free ends
 (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumbedPerturbation`).
 Read through the identity or through `ψ_{Lₖ}`, the free ends are Floer half-cylinders of fixed end
 data for every neck length, so their chains and trees are those of ends read through affine maps
 (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_add_mul`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels`), and one extraction serves
-the four ends (`TauCeti.extraction_forall_of_finite`).
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels`). One extraction serves
+the two free ends of the receiving pair of pants (`TauCeti.extraction_forall_of_finite`), and a
+further extraction from that subsequence serves the inputs of the inserted pair of pants.
 
 The comparison of the chains along the free ends with the limits of the solutions on the two
 pieces, whose end orbits start the chains
@@ -91,8 +96,12 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   the chains of levels along both free ends of the receiving pair of pants, along one subsequence.
 * `exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`: the chains of levels
   along all four free ends, along one subsequence.
+* `exists_pos_forall_exists_strictMono_forall_forall_levels_and_isBubbleTree_plumbedPerturbation`:
+  the chains along both free ends of the receiving pair of pants, with a mass and a bubble tree at
+  every bubbling point of every level.
 * `exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumbedPerturbation`: the
-  same chains, with a mass and a bubble tree at every bubbling point of every level.
+  chains along all four free ends, with a mass and a bubble tree at every bubbling point of every
+  level.
 
 ## References
 
@@ -683,10 +692,154 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation
   · exact fun p _ θ _ ↦ hstep' p (φ₁ ∘ θ)
   · exact fun p _ θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
 
-/-! ### Bubble trees on the levels along all four free ends -/
+/-! ### Bubble trees on the levels along the free ends -/
 
 open Metric
 open TauCeti.Complex (realChart_zero_add_one_mul realChart_zero_add_one_mul_eq_id)
+
+/-- **Solutions on plumbed four-punctured spheres converge to chains of levels along both free ends
+of the receiving pair of pants at once, with a bubble tree at every bubbling point of every
+level.** Let `ω`, `Ha`, `Hb`, `q`, `J'_r` and `e` be as in
+`exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`,
+and let moreover every end structure `J'_r(t)` be a smooth almost complex structure. Then there are
+constants `δ_r, ℓ_r, κ_r > 0` for each free end `r ≠ q`, depending only on the data of that end,
+with the following property.
+
+Let `uₖ` be smooth solutions on the plumbed spheres `Σ_{Lₖ}`, `Lₖ ≥ 0`, of the Floer equation of
+the plumbed perturbation for structures `Jₖ` equal to `J'_r(t)` beyond the height `T₀` in `φ'_r`
+for every free end `r`, with energy at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_r(s, 0)))` converge to
+`e(x_r(0))` as `s → ∞`, for one-periodic orbits `x_r` of `H'_r`. Then there is one subsequence `φ`
+such that along `φ ∘ ψ`, for every further subsequence `ψ`, the conclusion of
+`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_plumbedPerturbation` holds at
+every free end `r` with the constants of that end. Moreover, writing `Z i` for the bubbling points
+of the level `v i` along the end `r` and `wₙ` for the readings
+`w ↦ u_(φ (ψ n))(φ'_r(w + (σ i n, 0)))` of the solutions along that end, translated by the height
+`σ i n`:
+
+* every point `z ∈ Z i` carries a mass `μ i z ≥ κ_r`: for small `ε > 0` the energies of `wₙ` over
+  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
+* every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wₙ`, for the smooth
+  structure `J'_r(t)` frozen at `z`, with a mass gap `η > 0`
+  (`TauCeti.SmoothTwoForm.IsBubbleTree`).
+
+Nothing here depends on the Hamiltonians `Ha` of the inserted pair of pants, and the neck lengths
+need not be positive. -/
+theorem
+    exists_pos_forall_exists_strictMono_forall_forall_levels_and_isBubbleTree_plumbedPerturbation
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r : {r // r ≠ q}, Periodic (Hb r) 1)
+    (hHbs : ∀ r : {r // r ≠ q}, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb r)))
+    (hJb : ∀ r α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jb r))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJbt : ∀ r t x, (hω.symplecticFormAt x).Tames (Jb r t x)) (hJbp : ∀ r, Periodic (Jb r) 1)
+    (hJb₀ : ∀ r t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jb r t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
+    (hndb : ∀ r : {r // r ≠ q}, ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 0 1) (x 0)) :
+    ∃ δ ℓ κ : {r : Puncture // r ≠ q} → ℝ, (∀ r, 0 < δ r ∧ 0 < ℓ r ∧ 0 < κ r) ∧
+      ∀ ⦃T₀ : ℝ⦄ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄
+      ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
+      (∀ k, 0 ≤ L k) →
+      (∀ (r : {r // r ≠ q}) k s t x, T₀ ≤ s → J k (positiveEndChart r (s, t)) x = Jb r t x) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | (equivRealProdCLM.symm z ≠ 0 ∧
+        equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) →
+      (∀ k, ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+          equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z)) (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      0 ≤ E₀ →
+      (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z) ≤ ENNReal.ofReal E₀) →
+      ∀ ⦃x : {r : Puncture // r ≠ q} → ℝ → M⦄,
+      (∀ r : {r // r ≠ q}, x r ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) →
+      (∀ (r : {r // r ≠ q}) k,
+        Tendsto (fun s ↦ e (u k (positiveEndChart r (s, 0)))) atTop (𝓝 (e (x r 0)))) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ (r : {r // r ≠ q}) ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+        (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+        (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+        (∀ i n, ENNReal.ofReal (δ r) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ r) ×ˢ Icc 0 1,
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+            (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ (ψ n)) ∘ positiveEndChart r) z)) ∧
+        (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+          ∫⁻ z in Ioo s (s + ℓ r) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ (ψ n)) ∘ positiveEndChart r) z) <
+            ENNReal.ofReal (δ r)) ∧
+        ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M)
+          (μ : Fin m → ℝ × ℝ → ℝ),
+          γ (Fin.last m) = x r ∧
+          (∀ j, γ j ∈ periodicSolutions
+            (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
+          (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
+            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            TendstoLocallyUniformlyOn
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
+              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
+              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+                (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
+                  (v i) y).toLinearMap) ∧
+            IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i)) (univ ×ˢ Ico 0 1) ∧
+            (∀ z ∈ Z i, κ r ≤ μ i z) ∧
+            (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
+                  (fun w ↦ u (φ (ψ n)) (positiveEndChart r (w + (σ i n, 0)))) y) atTop
+              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y))) ∧
+            (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
+            (∀ z ∈ Z i, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, Jb r z.2 x v = J₀ x v) ∧
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ positiveEndHamiltonian Hb r w.2)
+                J₀ e η (fun n w ↦ u (φ (ψ n)) (positiveEndChart r (w + (σ i n, 0))))
+                (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+            (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+            TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+          ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (positiveEndChart r (s, 0))))
+              atTop (𝓝 (e (g (s, 0))))) →
+            ∀ ⦃y : ℝ → M⦄,
+            y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t))
+              1 →
+            Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
+  -- The chains of levels with their trees along every free end, read through affine maps.
+  choose δ hδ ℓ hℓ κ hκ hrec using fun r : {r // r ≠ q} ↦
+    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_add_mul
+      (H := Hb) (q := r) (hHb r) (hHbs r) (hJb r) (hJbt r) (hJbp r) (hJb₀ r) he he_inj hde (hndb r)
+  refine ⟨δ, ℓ, κ, fun r ↦ ⟨hδ r, hℓ r, hκ r⟩, fun T₀ L u J E₀ hL hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
+  -- One extraction serves the two free ends, whose properties `P` are read off the goal: along
+  -- every subsequence `θ`, the chain along each free end is found along a further subsequence and
+  -- persists along all of its subsequences.
+  refine TauCeti.extraction_forall_of_finite (ι := {r // r ≠ q}) (P := fun r φ ↦ _) ?_ ?_
+  · rintro r θ -
+    -- Read through `w ↦ 0 + 1 w`, beyond `max T₀ 2` the data and structures are those of the end,
+    -- which lies in the plumbed spheres.
+    have hk (k : ℕ) :=
+      plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+        (Ha := Ha) (Hb := Hb) hq r.property (hL (θ k)) (hJe r (θ k))
+    obtain ⟨φ, hφ, h⟩ := hrec r (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
+      (K := fun k ↦ plumbedPerturbation Ha Hb q (L (θ k))) (u := fun k ↦ u (θ k))
+      (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+      (fun k ↦ isOpen_plumbedSphere q (L (θ k))) (fun k ↦ (hk k).2.2) (fun k ↦ hu (θ k))
+      (fun k ↦ hfl (θ k)) hE0 (fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE (θ k))) (hx r)
+      (by simpa only [realChart_zero_add_one_mul] using fun k ↦ hux r (θ k))
+    refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
+    simpa only [realChart_zero_add_one_mul_eq_id, Function.comp_id, realChart_zero_add_one_mul,
+      Function.comp_apply] using h hψ
+  · exact fun r θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
+
+/-! ### Bubble trees on the levels along all four free ends -/
 
 /-- **Solutions on plumbed four-punctured spheres converge to chains of levels along all four free
 ends at once, with a bubble tree at every bubbling point of every level.** Let `ω` be a
@@ -883,53 +1036,40 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_plumb
   -- At an input `p ≠ ∞`, `p.endSign = 1`, so the Hamiltonian of its positive end chart is `Ha p`.
   have hHe (p : {p // p ≠ inf}) : positiveEndHamiltonian Ha p = Ha p :=
     positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one p.property)
-  -- The chains of levels with their trees along every free end, read through affine maps.
-  choose δ hδ ℓ hℓ κ hκ hrec using fun r : {r // r ≠ q} ↦
-    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_add_mul
-      (H := Hb) (q := r) (hHb r) (hHbs r) (hJb r) (hJbt r) (hJbp r) (hJb₀ r) he he_inj hde (hndb r)
+  obtain ⟨δ, ℓ, κ, hpos, hfree⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_forall_levels_and_isBubbleTree_plumbedPerturbation
+      (Ha := Ha) hq hHb hHbs hJb hJbt hJbp hJb₀ he he_inj hde hndb
+  -- The chains of levels with their trees along every input, read through affine maps.
   choose δ' hδ' ℓ' hℓ' κ' hκ' hin using fun p : {p // p ≠ inf} ↦
     hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realChart_add_mul
       (H := Ha) (q := p) (hHa p) (hHas p) (hJa p) (hJat p) (hJap p) (hJa₀ p) he he_inj hde
       (by rw [hHe p]; exact hnda p)
-  refine ⟨δ, ℓ, κ, fun r ↦ ⟨hδ r, hℓ r, hκ r⟩, δ', ℓ', κ', fun p ↦ ⟨hδ' p, hℓ' p, hκ' p⟩,
+  refine ⟨δ, ℓ, κ, hpos, δ', ℓ', κ', fun p ↦ ⟨hδ' p, hℓ' p, hκ' p⟩,
     fun T₀ L u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- One extraction serves the four free ends, whose properties `P` are read off the goal: along
-  -- every subsequence `θ`, the chain along each free end is found along a further subsequence and
-  -- persists along all of its subsequences.
-  refine (TauCeti.extraction_forall_of_finite (ι := {r // r ≠ q} ⊕ {p // p ≠ inf})
-    (P := Sum.elim (fun r φ ↦ _) (fun p φ ↦ _)) ?_ ?_).imp
-    fun _ h ↦ ⟨h.1, fun r ↦ h.2 (.inl r), fun p ↦ h.2 (.inr p)⟩
-  · rintro (r | p) θ -
-    · -- A free end `r ≠ q` of `S`, read through `w ↦ 0 + 1 w`: beyond `max T₀ 2` the data and
-      -- structures are those of the end, which lies in the plumbed spheres.
-      have hk (k : ℕ) :=
-        plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
-          (Ha := Ha) (Hb := Hb) hq r.property (hL (θ k)).le (hJe r (θ k))
-      obtain ⟨φ, hφ, h⟩ := hrec r (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
-        (K := fun k ↦ plumbedPerturbation Ha Hb q (L (θ k))) (u := fun k ↦ u (θ k))
-        (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
-        (fun k ↦ isOpen_plumbedSphere q (L (θ k))) (fun k ↦ (hk k).2.2) (fun k ↦ hu (θ k))
-        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE (θ k))) (hx r)
-        (by simpa only [realChart_zero_add_one_mul] using fun k ↦ hux r (θ k))
-      refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
-      simpa only [realChart_zero_add_one_mul_eq_id, Function.comp_id, realChart_zero_add_one_mul,
-        Function.comp_apply] using h hψ
-    · -- An input `p ≠ ∞` of `S'`, read through `ψ_{Lₖ}(w) = c_q + f_{Lₖ} w`: beyond `max T₀ 2`
-      -- the data and structures are those of the end, which `ψ_{Lₖ}` carries into `Σ_{Lₖ}`.
-      have hk (k : ℕ) :=
-        plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
-          (Ha := Ha) (Hb := Hb) hq p.property (hL (θ k)) (hJe' p (θ k))
-      obtain ⟨φ, hφ, h⟩ := hin p (T := max T₀ 2) (c := fun _ ↦ q.endCenter)
-        (a := fun k ↦ q.plumbingFactor (L (θ k)))
-        (K := fun k ↦ plumbedPerturbation Ha Hb q (L (θ k))) (u := fun k ↦ u (θ k))
-        (fun k ↦ q.plumbingFactor_ne_zero (L (θ k))) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
-        (fun k ↦ isOpen_plumbedSphere q (L (θ k))) (fun k ↦ (hk k).2.2) (fun k ↦ hu (θ k))
-        (fun k ↦ hfl (θ k)) hE0 (fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE (θ k)))
-        (by rw [hHe p]; exact hx' p)
-        (by simpa only [← plumbingMap_eq_endCenter_add_mul] using fun k ↦ hux' p (θ k))
-      refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
-      simpa only [← plumbingMap_eq_endCenter_add_mul, hHe p, Function.comp_apply] using h hψ
-  · rintro (r | p) θ θ' hθ' h ψ hψ <;> exact h (hθ'.comp hψ)
+  -- One subsequence `φ₁` carries the chains with their trees along the two free ends of `S`.
+  obtain ⟨φ₁, hφ₁, h₁⟩ := hfree (fun k ↦ (hL k).le) hJe hu hfl hE0 hE hx hux
+  -- One extraction from `φ₁` serves the inputs of `S'`, whose properties `P` are read off the goal:
+  -- along every subsequence `θ`, the chain along each input is found along a further subsequence
+  -- and persists along all of its subsequences. The chains along the free ends persist along it.
+  refine (TauCeti.extraction_forall_of_finite (ι := {p // p ≠ inf}) (P := fun p φ ↦ _) ?_ ?_).elim
+    fun φ₂ h ↦ ⟨φ₁ ∘ φ₂, hφ₁.comp h.1, fun r ψ hψ ↦ h₁ r (h.1.comp hψ), h.2⟩
+  · rintro p θ -
+    -- Read through `ψ_{Lₖ}(w) = c_q + f_{Lₖ} w`, beyond `max T₀ 2` the data and structures are
+    -- those of the end, which `ψ_{Lₖ}` carries into `Σ_{Lₖ}`.
+    have hk (k : ℕ) :=
+      plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
+        (Ha := Ha) (Hb := Hb) hq p.property (hL (φ₁ (θ k))) (hJe' p (φ₁ (θ k)))
+    obtain ⟨φ, hφ, h⟩ := hin p (T := max T₀ 2) (c := fun _ ↦ q.endCenter)
+      (a := fun k ↦ q.plumbingFactor (L (φ₁ (θ k))))
+      (K := fun k ↦ plumbedPerturbation Ha Hb q (L (φ₁ (θ k)))) (u := fun k ↦ u (φ₁ (θ k)))
+      (fun k ↦ q.plumbingFactor_ne_zero (L (φ₁ (θ k)))) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+      (fun k ↦ isOpen_plumbedSphere q (L (φ₁ (θ k)))) (fun k ↦ (hk k).2.2) (fun k ↦ hu _)
+      (fun k ↦ hfl _) hE0 (fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE _))
+      (by rw [hHe p]; exact hx' p)
+      (by simpa only [← plumbingMap_eq_endCenter_add_mul] using fun k ↦ hux' p (φ₁ (θ k)))
+    refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
+    simpa only [← plumbingMap_eq_endCenter_add_mul, hHe p, Function.comp_apply] using h hψ
+  · exact fun p θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
 
 end Assembly
 

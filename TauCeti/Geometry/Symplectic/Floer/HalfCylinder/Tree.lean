@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -36,9 +35,9 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   `Rₖ → ∞`, the translates `uₖ(z + (Rₖ, 0))` converge along a subsequence to a Floer cylinder off
   the translates of a finite set `Z`, and every `z ∈ Z` carries a mass `m z ≥ δ`
   (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_translates_add_Ici`). The
-  translates solve the equation on every bounded set about `Z` from some index on, so the bubble
-  trees at all the points of `Z` are those of
-  `exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn` (in
+  translates solve the equation on the half-cylinders `s ≥ b - Rₖ`, with `b - Rₖ → -∞`, so the
+  bubble trees at all the points of `Z` are those of
+  `exists_strictMono_forall_isBubbleTree_comp_of_tendsto_atBot` (in
   `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree`).
 * **The chain of levels**
   (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi`). Along one
@@ -83,51 +82,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
 /-! ### The translates at one height -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] in
-/-- From some index on, the translates `w ↦ uₖ(w + (Rₖ, 0))`, by heights `Rₖ → ∞`, of maps `uₖ` of
-period one in `t`, smooth for `s > a`, which solve the Floer equation for `H_t dt` and `J_t` for
-`s ≥ b > a` with energy density integrable there, are smooth and solve the equation on the bounded
-set `B_S(0) ∩ ℝ × (-1, 1)`, with energy density integrable there. -/
-private theorem eventually_contMDiffOn_and_floer_and_integrableOn_comp_add (hHper : Periodic H 1)
-    {a b : ℝ} {u : ℕ → ℝ × ℝ → M} {R : ℕ → ℝ} {E₀ : ℝ} (hR : Tendsto R atTop atTop)
-    (hab : a < b) (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioi a ×ˢ univ))
-    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
-    (hfl : ∀ k z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
-      (Ici b ×ˢ Ico 0 1))
-    (hE : ∀ k, ∫ z in Ici b ×ˢ Ico 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z ≤ E₀) (S : ℝ) :
-    ∀ᶠ k in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (fun w ↦ u k (w + (R k, 0)))
-        (ball 0 S ∩ univ ×ˢ Ioo (-1) 1) ∧
-      (∀ y ∈ ball (0 : ℝ × ℝ) S ∩ univ ×ˢ Ioo (-1) 1,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (u k (y + (R k, 0))))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u k (w + (R k, 0)))
-            y).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
-        fun w ↦ u k (w + (R k, 0))) (ball 0 S ∩ univ ×ˢ Ioo (-1) 1) := by
-  filter_upwards [hR.eventually (eventually_ge_atTop (b + S))] with k hk
-  -- Beyond the height `b + S`, the set lies in the half-cylinder `s ≥ b - Rₖ`.
-  have hUb {y : ℝ × ℝ} (hy : y ∈ ball (0 : ℝ × ℝ) S ∩ univ ×ˢ Ioo (-1) 1) : b ≤ y.1 + R k := by
-    have h := norm_fst_le y
-    rw [Real.norm_eq_abs] at h
-    linarith [(abs_lt.1 (h.trans_lt (mem_ball_zero_iff.1 hy.1))).1]
-  have hend := ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
-    (U := {z | b ≤ z.1}) (c := R k) (hfl k) (hint k) (hE k)
-  have hpre : (· + ((R k, 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) = Ici (b - R k) ×ˢ Ico 0 1 := by
-    ext ⟨s, t⟩
-    simp
-  refine ⟨(hu k).comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun y hy ↦
-    mem_prod.2 ⟨by simp only [Prod.fst_add, mem_Ioi]; linarith [hUb hy], mem_univ _⟩,
-    fun y hy ↦ hend.1 y (by simpa using hUb hy), ?_⟩
-  -- The energy density of the translate, of period one in `t`, is integrable over the half-strip
-  -- `[b - Rₖ, ∞) × [-1, 1)`.
-  exact (ω.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic (fun _ _ ↦ rfl)
-    (fun _ t ↦ hHper t) (fun s t ↦ by simpa using hper k (s + R k) t)
-    (by rw [← hpre]; exact hend.2.1)).mono_set fun y hy ↦
-      ⟨mem_Ici.2 (by linarith [hUb hy]), Ioo_subset_Ico_self hy.2.2⟩
 
 /-- **The translates of Floer half-cylinders in a closed manifold converge to a Floer cylinder,
 with a bubble tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a compact
@@ -193,18 +147,28 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ici
   refine ⟨δ, hδ, fun a b u R E₀ hR hab hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, -, hvC1, hvper, hconv, -, -, hvfl, hvint, hδm, hm, hmE⟩ :=
     h1 hR hab hu hper hfl hint hE
-  -- From some index on, the translates solve the equation on every bounded set
-  -- `B_S(0) ∩ ℝ × (-1, 1)`.
-  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn
+  -- The translates solve the equation on the half-cylinders `s ≥ b - R (φ k)`, with
+  -- `b - R (φ k) → -∞`.
+  have hend k := ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
+    (U := {z | b ≤ z.1}) (c := R (φ k)) (hfl (φ k)) (hint (φ k)) (hE (φ k))
+  have hpre k : (· + ((R (φ k), 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) =
+      Ici (b - R (φ k)) ×ˢ Ico 0 1 := by
+    ext ⟨s, t⟩
+    simp
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_isBubbleTree_comp_of_tendsto_atBot
     (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (J := fun z ↦ J z.2) contMDiff_const
     (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
     (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
       (n := 2) hH hJ α).1) (fun z x ↦ hJt z.2 x) (fun z _ ↦ hJ₀ z.2) (fun _ _ ↦ rfl)
     (fun _ t ↦ hHper t) he he_inj (w := fun n w ↦ u (φ n) (w + (R (φ n), 0))) hZ hvper hvint
-    (fun z hz ↦ hδ.trans_le (hδm z hz)) hm fun S ↦
-      eventually_contMDiffOn_and_floer_and_integrableOn_comp_add hHper (hR.comp hφ.tendsto_atTop)
-        hab (fun k ↦ hu (φ k)) (fun k ↦ hper (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k))
-        (fun k ↦ hE (φ k)) S
+    (fun z hz ↦ hδ.trans_le (hδm z hz)) hm (σ := fun k ↦ b - R (φ k))
+    (tendsto_atBot_add_const_left _ b
+      (tendsto_neg_atTop_atBot.comp (hR.comp hφ.tendsto_atTop)))
+    (fun k ↦ (hu (φ k)).comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun y hy ↦
+      mem_prod.2 ⟨by simp only [Prod.fst_add, mem_Ioi]; linarith [mem_Ioi.1 hy.1], mem_univ _⟩)
+    (fun k s t ↦ by simpa using hper (φ k) (s + R (φ k)) t)
+    (fun k y hy ↦ (hend k).1 y (by simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add]; linarith))
+    fun k ↦ by rw [← hpre]; exact (hend k).2.1
   exact ⟨φ ∘ χ, Z, v, m, hφ.comp hχ, hZ, hcard, hvC1, hvper, hconv.comp_tendsto hχ.tendsto_atTop,
     hvfl, hvint, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, hmE, htree⟩
 
