@@ -51,9 +51,10 @@ map of a holomorphic equation, see `TauCeti.Analysis.Complex.ImplicitFunction`.
   `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt`: local
   uniqueness of `ψ`, from a left-inverse identity, or from a right-inverse identity together with
   continuity and the value at the base point, near the base point or within a set.
-* `HasStrictFDerivAt.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt`: a solution
-  `h` of `f (x, h x) = f (x₀, h x₀)`, continuous at `x₀` within a set, agrees there with Mathlib's
-  implicit function.
+* `HasStrictFDerivAt.eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt` and
+  `HasStrictFDerivAt.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt`: a solution
+  `h` of `f (x, h x) = f (x₀, h x₀)`, continuous at `x₀` (or at `x₀` within a set), agrees there
+  with Mathlib's implicit function.
 * `HasStrictFDerivAt.hasStrictFDerivAt_of_continuousAt_of_apply_eq`,
   `HasStrictFDerivAt.contDiffWithinAt_of_continuousWithinAt_of_apply_eq` and
   `HasStrictFDerivAt.contDiffAt_of_continuousAt_of_apply_eq`: such a continuous solution is
@@ -259,6 +260,17 @@ theorem eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt {x₀ : 
     (dfu.eventually_apply_eq_iff_implicitFunctionOfProdDomain if₂u)] with x hx hx'
   exact (hx'.1 hx).symm
 
+/-- **Local uniqueness of the implicit function**: a function `h`, continuous at `x₀` and with
+`f (x, h x) = f (x₀, h x₀)` for `x` near `x₀`, agrees near `x₀` with the implicit function of `f`
+at `(x₀, h x₀)`. -/
+theorem eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt {x₀ : E₁} {h : E₁ → E₂}
+    (dfu : HasStrictFDerivAt f f'u (x₀, h x₀)) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    (hh : ContinuousAt h x₀) (hroot : ∀ᶠ x in 𝓝 x₀, f (x, h x) = f (x₀, h x₀)) :
+    h =ᶠ[𝓝 x₀] dfu.implicitFunctionOfProdDomain if₂u := by
+  rw [← nhdsWithin_univ] at hroot ⊢
+  exact dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt if₂u
+    hh.continuousWithinAt hroot
+
 /-- **A continuous solution of an implicit equation is strictly differentiable.** If `h` is
 continuous at `x₀` with `f (x, h x) = f (x₀, h x₀)` for `x` near `x₀`, `f` is strictly
 differentiable at `(x₀, h x₀)` and `∂₂f (x₀, h x₀)` is invertible, then `h` is strictly
@@ -267,11 +279,8 @@ theorem hasStrictFDerivAt_of_continuousAt_of_apply_eq {x₀ : E₁} {h : E₁ �
     (dfu : HasStrictFDerivAt f f'u (x₀, h x₀)) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
     (hh : ContinuousAt h x₀) (hroot : ∀ᶠ x in 𝓝 x₀, f (x, h x) = f (x₀, h x₀)) :
     HasStrictFDerivAt h (-(f'u ∘L .inr 𝕜 E₁ E₂).inverse ∘L (f'u ∘L .inl 𝕜 E₁ E₂)) x₀ := by
-  rw [← nhdsWithin_univ] at hroot
-  have hψ := dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt if₂u
-    hh.continuousWithinAt hroot
-  rw [nhdsWithin_univ] at hψ
-  exact (dfu.hasStrictFDerivAt_implicitFunctionOfProdDomain if₂u).congr_of_eventuallyEq hψ.symm
+  exact (dfu.hasStrictFDerivAt_implicitFunctionOfProdDomain if₂u).congr_of_eventuallyEq
+    (dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt if₂u hh hroot).symm
 
 /-- The joint implicit function is strictly differentiable at `(u.1, f u)`, with derivative
 `(z, w) ↦ ∂₂f(u)⁻¹ (w - ∂₁f(u) z)`. -/
