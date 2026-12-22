@@ -96,10 +96,11 @@ theorem localNorm_add_le {f : E → ℝ} {x : E} (hnn : ∀ h, 0 ≤ fderiv ℝ 
     (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v := by
   -- The Hessian as a sesquilinear form: conjugation on `ℝ` is the identity by definition.
   obtain ⟨a, ha⟩ : ∃ a : E →ₗ⋆[ℝ] E →ₗ[ℝ] ℝ, ∀ u v, a u v = fderiv ℝ (fderiv ℝ f) x u v :=
-    ⟨(fderiv ℝ (fderiv ℝ f) x).toBilinForm, fun _ _ ↦ rfl⟩
+    ⟨(fderiv ℝ (fderiv ℝ f) x).toBilinForm, ContinuousLinearMap.toBilinForm_apply _⟩
   have hc := LinearMap.convexOn_re_apply_self (𝕜 := ℝ) (a := a)
     (by simpa only [RCLike.re_to_real, ha] using hnn)
   simp only [RCLike.re_to_real, ha] at hc
+  simp only [localNorm_def]
   exact sqrt_add_le_of_convexOn_smul_sq hc (fun c h ↦ by simp [sq, mul_assoc]) u v
 
 end Seminormed
