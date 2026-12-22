@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+public import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
@@ -51,6 +50,9 @@ not treated in this file.
   open immersions `h_(R[1/r]) ⟶ h_R ⟶ F` (`TauCeti.FunctorOfPoints.IsOpenImmersion.comp`).
   Restricting to the locus where all coordinates are units gives a chart étale over a torus
   (`TauCeti.FunctorOfPoints.EtaleChart.awayProd`).
+* `TauCeti.FunctorOfPoints.EtaleChart.addConst`: the chart with the same algebra, point and locus
+  whose coordinates are shifted by constants of `k`, which keeps them étale
+  (`RingHom.Etale.aeval_add_algebraMap`).
 * `TauCeti.FunctorOfPoints.EtaleChart.ofEtale`: for an algebra `R` étale over affine space, the
   chart of `h_R` on `R` itself, whose locus is everything; and
   `TauCeti.FunctorOfPoints.EtaleChart.ofEtaleAway`: for `r ∈ R`, a localization `R[1/r]` étale
@@ -176,19 +178,21 @@ lemma map_locusCorepresentableBy_homEquiv_symm {A : CommAlgCat.{u} k}
     F.map (c.locusCorepresentableBy.homEquiv.symm x).op.op c.pt = x.val := by
   rw [← coe_locusCorepresentableBy_homEquiv, Equiv.apply_symm_apply]
 
+/-- The images of the coordinates of an étale chart under an étale map `g : R ⟶ R'` make `R'`
+étale over the polynomial ring. -/
+lemma etale_aeval_map {R' : CommAlgCat.{u} k} (g : c.R ⟶ R') (hg : g.hom.toRingHom.Etale) :
+    (MvPolynomial.aeval (R := k) fun i ↦ g (c.coord i)).toRingHom.Etale := by
+  rw [← MvPolynomial.comp_aeval c.coord g.hom]
+  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval hg
+
 /-! #### Restricting a chart to a basic open subset -/
 
 /-- The coordinates of an étale chart, read in a localization `R[1/r]` of its algebra, make it
 étale over the polynomial ring. -/
 lemma etale_aeval_away (r : c.R) : (MvPolynomial.aeval (R := k)
-    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale := by
-  have : (MvPolynomial.aeval (R := k)
-      fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom =
-      (algebraMap c.R (Localization.Away r)).comp
-        (MvPolynomial.aeval (R := k) c.coord).toRingHom := by
-    ext <;> simp [← IsScalarTower.algebraMap_apply]
-  rw [this]
-  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval
+    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale :=
+  c.etale_aeval_map (R' := .of k (Localization.Away r))
+    (CommAlgCat.ofHom (IsScalarTower.toAlgHom k c.R _))
     (RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway (A := Localization.Away r) r))
 
 /-- The points of `F` that come from the image of `y ∈ F(R)` in `F(R[1/r])` are those that come
@@ -286,6 +290,35 @@ lemma mem_locus_awayProd_obj_iff {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} 
       ∃ φ : c.R ⟶ A, (∀ i, IsUnit (φ (c.coord i))) ∧ F.map φ.op.op c.pt = x := by
   rw [awayProd, mem_locus_away_obj_iff]
   simp [map_prod]
+
+/-! #### Shifting the coordinates of a chart -/
+
+/-- The chart with the coordinates of `c` shifted by constants `sᵢ ∈ k`, and the same algebra and
+point; its locus is that of `c` (`TauCeti.FunctorOfPoints.EtaleChart.locus_addConst`). -/
+@[expose] def addConst (s : Fin d → k) : EtaleChart F d where
+  R := c.R
+  coord i := c.coord i + algebraMap k c.R (s i)
+  etale_aeval := c.etale_aeval.aeval_add_algebraMap s
+  pt := c.pt
+  isOpenImmersion := c.isOpenImmersion
+
+/-- Shifting the coordinates keeps the algebra of a chart. -/
+@[simp]
+lemma addConst_R (s : Fin d → k) : (c.addConst s).R = c.R := rfl
+
+/-- The coordinates of `c.addConst s` are those of `c` shifted by `s`. -/
+@[simp]
+lemma addConst_coord (s : Fin d → k) (i : Fin d) :
+    (c.addConst s).coord i = c.coord i + algebraMap k c.R (s i) :=
+  rfl
+
+/-- Shifting the coordinates keeps the point of a chart. -/
+@[simp]
+lemma addConst_pt (s : Fin d → k) : (c.addConst s).pt = c.pt := rfl
+
+/-- Shifting the coordinates keeps the locus of a chart. -/
+@[simp]
+lemma locus_addConst (s : Fin d → k) : (c.addConst s).locus = c.locus := (rfl)
 
 end EtaleChart
 

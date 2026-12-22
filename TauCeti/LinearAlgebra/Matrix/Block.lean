@@ -139,6 +139,9 @@ identity matrices.
   matrix with a single entry different from `1`.
 * `Matrix.det_toSquareBlock_of_forall_eq`: for a constant labelling, the block of the label is the
   whole matrix and the other blocks are empty.
+* `Matrix.prod_det_toSquareBlock_diagonal_zpow` and
+  `Matrix.prod_det_toSquareBlock_zpow_of_forall_eq`: products of powers of the determinants of the
+  square blocks, for a diagonal matrix and for a constant labelling.
 
 ## References
 
@@ -439,6 +442,32 @@ public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq
       ⟨fun i ↦ ha (Finset.mem_image.2 ⟨i, Finset.mem_univ _, i.property⟩)⟩
     simp
 
+/-- The determinant of a block triangular matrix is a unit if and only if the determinants
+of its diagonal blocks are units. -/
+public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {A : Matrix m m R} (hA : A.BlockTriangular b) :
+    IsUnit A.det ↔ ∀ a, IsUnit (A.toSquareBlock b a).det := by
+  refine ⟨hA.isUnit_det_toSquareBlock, fun h ↦ ?_⟩
+  classical
+  rw [hA.det]
+  exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
+
+/-- A block triangular matrix is invertible exactly when every diagonal block is invertible. -/
+public theorem BlockTriangular.isUnit_iff_forall_isUnit_blockDiag' {ι : Type*} [Fintype ι]
+    [LinearOrder ι]
+    {β : ι → Type*}
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R]
+    {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst) :
+    IsUnit A ↔ ∀ i, IsUnit (A.blockDiag' i) := by
+  rw [Matrix.isUnit_iff_isUnit_det, hA.isUnit_det_iff]
+  refine forall_congr' fun i ↦ ?_
+  let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
+  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = A.blockDiag' i := by
+    ext a₁ a₂
+    -- The inverse sigma-fibre equivalence sends each index `a` to `⟨i, a⟩`.
+    rfl
+  rw [← Matrix.det_submatrix_equiv_self e.symm, hsub, Matrix.isUnit_iff_isUnit_det]
+
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :
     (1 : Matrix m m R).toSquareBlock b a = 1 :=
@@ -719,6 +748,57 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
     exact congrArg det (ext fun i j ↦ by simp [toSquareBlock_def])
   · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
     exact det_isEmpty
+
+/-- For the diagonal matrix `diag v`, the product over the labels `σ` of the powers `e σ` of the
+determinants of its square blocks is `∏ i, v i ^ e (b i)`. -/
+public theorem prod_det_toSquareBlock_diagonal_zpow {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (b : m → β) (v : m → K) (e : β → ℤ) :
+    ∏ σ, ((diagonal v).toSquareBlock b σ).det ^ e σ = ∏ i, v i ^ e (b i) := by
+  rw [← Fintype.prod_fiberwise b]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  rw [toSquareBlock_def, toBlock_diagonal_self, det_diagonal, ← Finset.prod_zpow]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
+
+/-- If every index has the label `ε`, the product over the labels `σ` of the powers `e σ` of the
+determinants of the square blocks of `M` is `det M ^ e ε`, since the other blocks are empty. -/
+public theorem prod_det_toSquareBlock_zpow_of_forall_eq {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (M : Matrix m m K) {b : m → β} {ε : β}
+    (hb : ∀ i, b i = ε) (e : β → ℤ) :
+    ∏ σ, (M.toSquareBlock b σ).det ^ e σ = M.det ^ e ε := by
+  rw [Fintype.prod_eq_single ε fun σ hσ ↦ by simp [det_toSquareBlock_of_forall_eq M hb, hσ],
+    det_toSquareBlock_of_forall_eq M hb, ite_eq_left rfl]
+
+/-- An upper block triangular matrix intertwines the coordinate inclusion from a lower set
+of block labels into any larger set of block labels. -/
+public theorem BlockTriangular.submatrix_mul_inclusion {ι α R : Type*}
+    [Fintype ι] [DecidableEq ι] [LinearOrder α] [Semiring R] {b : ι → α} {A : Matrix ι ι R}
+    (hA : A.BlockTriangular b) {p q : α → Prop} [DecidablePred p] [DecidablePred q]
+    (hp : IsLowerSet {a | p a}) (hpq : ∀ a, p a → q a) :
+    (A.submatrix Subtype.val Subtype.val) *
+        (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+          (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) =
+      (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id
+        (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
+          A.submatrix Subtype.val Subtype.val := by
+  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
+  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
+  let B : Matrix {i // q (b i)} {i // q (b i)} R := A.submatrix Subtype.val Subtype.val
+  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
+  have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
+      i ∈ Set.range e := by
+    have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦ hij <| by
+      simpa only [B, e, submatrix_apply, Subtype.map_coe, id] using hA h
+    exact ⟨⟨i.val, hp hb j.property⟩, rfl⟩
+  calc
+    B * J = B.submatrix id e := by
+      simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
+        mul_submatrix_one (Equiv.refl _) e B
+    _ = J * B.submatrix e e := by
+      simpa only [Matrix.one_mul] using
+        submatrix_mul_of_injective_right
+          (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
+    _ = J * A.submatrix Subtype.val Subtype.val := by
+      simp only [B, e, submatrix_submatrix, Subtype.val_comp_map, Function.id_comp]
 
 end Matrix
 

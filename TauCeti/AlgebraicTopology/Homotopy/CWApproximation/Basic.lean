@@ -48,7 +48,8 @@ approximation of the pair `(X, A)` (Hatcher, Example 4.14;
 `TauCeti.exists_relativeCWComplex_cwApproximation_pair`): a relative CW complex `j : C ⟶ W` and
 weak homotopy equivalences `C → A` and `W → X` forming a commutative square with `j` and `i`. The
 relative cells of `W` are attached along arbitrary maps, not cellular ones, so `W` is a relative CW
-complex over the CW complex `C`, rather than a CW complex with `C` as a subcomplex.
+complex over the CW complex `C`, rather than a CW complex with `C` as a subcomplex. For maps that
+are not path-connected, see `TauCeti.exists_relCWComplex_cwApproximation_pair`.
 
 ## Main definitions
 
@@ -93,18 +94,18 @@ namespace TauCeti
 
 variable (X : TopCat.{u}) (x : X)
 
-/-- The attaching map of the single `0`-cell of the CW approximation: the empty map out of the
-empty boundary of the `0`-disk into the empty space. -/
-@[expose] def cwApproximationVertexAttachingMap :
-    PUnit.{u + 1} → (TopCat.diskBoundary.{u} 0 ⟶ ⊥_ TopCat.{u}) :=
+/-- The attaching map of a single `0`-cell attached to a space `Y`: the empty map out of the empty
+boundary of the `0`-disk. The CW approximation attaches it to the empty space. -/
+@[expose] def cwApproximationVertexAttachingMap (Y : TopCat.{u}) :
+    PUnit.{u + 1} → (TopCat.diskBoundary.{u} 0 ⟶ Y) :=
   fun _ ↦ TopCat.ofHom ⟨isEmptyElim, continuous_of_discreteTopology⟩
 
 /-- The vertex of the CW approximation of `X` built from `x`: a single `0`-cell, with its base point
 and its map to `X`, sending it to `x`. The body is exposed so that it is a cell attachment to the
 empty space by definition. -/
 @[expose] def cwApproximationVertex : Σ Y : TopCat.{u}, Y × (Y ⟶ X) :=
-  ⟨cellAttachment cwApproximationVertexAttachingMap,
-    cellAttachmentCell cwApproximationVertexAttachingMap PUnit.unit
+  ⟨cellAttachment (cwApproximationVertexAttachingMap (⊥_ TopCat.{u})),
+    cellAttachmentCell (cwApproximationVertexAttachingMap (⊥_ TopCat.{u})) PUnit.unit
       (ULift.up ⟨0, Metric.mem_closedBall_self zero_le_one⟩),
     cellAttachmentLift _ (initial.to X) (fun _ ↦ TopCat.ofHom (ContinuousMap.const _ x))
       fun _ ↦ by ext s; exact isEmptyElim s⟩
@@ -212,7 +213,8 @@ lemma colimit_ι_cwApproximationMap (m : ℕ) :
 private def towerAttachCells : (m : ℕ) →
     AttachCells.{u} (TopCat.RelativeCWComplex.basicCell m)
       ((cwApproximationTower X x).map (homOfLE (Order.le_succ m)))
-  | 0 => (cellAttachmentAttachCells cwApproximationVertexAttachingMap).ofArrowIso
+  | 0 =>
+    (cellAttachmentAttachCells (cwApproximationVertexAttachingMap (⊥_ TopCat.{u}))).ofArrowIso
       (Arrow.isoMk (Iso.refl _) (Iso.refl _) (initial.hom_ext _ _))
   | 1 => (cellAttachmentAttachCells _).ofArrowIso
       (Arrow.isoMk (Iso.refl _) (Iso.refl _) (by
@@ -292,10 +294,11 @@ private instance instSubsingletonCWApproximationStageZero :
     Subsingleton (cwApproximationStage X x 0).1 := by
   -- Every point lies in the cell, since the old space is empty.
   have h := (cellAttachmentAttachCells
-    cwApproximationVertexAttachingMap).compl_range_eq_iUnion_image_cell
+    (cwApproximationVertexAttachingMap (⊥_ TopCat.{u}))).compl_range_eq_iUnion_image_cell
   rw [Set.range_eq_empty, Set.compl_empty] at h
   have hsurj (a : (cwApproximationStage X x 0).1) :
-      ∃ d, cellAttachmentCell cwApproximationVertexAttachingMap PUnit.unit d = a := by
+      ∃ d, cellAttachmentCell (cwApproximationVertexAttachingMap (⊥_ TopCat.{u})) PUnit.unit d =
+        a := by
     obtain ⟨i, d, -, hd⟩ := Set.mem_iUnion.1 (h.subset (Set.mem_univ a))
     exact ⟨d, (cellAttachmentAttachCells_cell _ i).symm ▸ hd⟩
   refine ⟨fun a b ↦ ?_⟩

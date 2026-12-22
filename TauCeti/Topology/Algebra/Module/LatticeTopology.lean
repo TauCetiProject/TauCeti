@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
@@ -43,7 +45,8 @@ with `I` infinite and the product topology, for instance, `f M` contains no open
 not open. Indeed, if `Ω ⊆ f M` were an open lattice, the open set `{m | f m / ℓ ∈ Ω}`
 (`TauCeti.IsOpenLattice.isOpen_setOf_mk'_mem`) would be a neighbourhood of zero, hence contain a
 coordinate vector `e_i`. Then `f e_i / ℓ ∈ f M`, so `e_i ∈ ℓM` because `M` is torsion-free, which
-is false.
+is false. If instead the multiples `s • M` for `s ∈ S` are open in `M`, as for the `S`-adic
+topology, then `f M` is an open lattice (`TauCeti.isOpenLattice_range`).
 
 ## Main definitions
 
@@ -52,6 +55,8 @@ is false.
 
 ## Main results
 
+* `TauCeti.isOpenLattice_range`: the image of `M` is an open lattice when the multiples `s • M`
+  are open.
 * `TauCeti.hasBasis_nhds_zero_latticeTopology`, `TauCeti.isTopologicalAddGroup_latticeTopology`,
   `TauCeti.isLinearTopology_latticeTopology`: the contract of `latticeTopology`, to be used in
   place of unfolding the definition.
@@ -145,6 +150,23 @@ theorem mono [IsTopologicalAddGroup M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ 
     exact Submodule.isOpen_mono (Submodule.comap_mono hle) (h.isOpen_comap_mk'LinearMap s)
 
 end IsOpenLattice
+
+/-- **The image of `M` is an open lattice** in its localization `f : M → V` at `S`, provided the
+multiples `s • M` for `s ∈ S` are open in `M` (for instance for the `S`-adic topology). -/
+theorem isOpenLattice_range [IsTopologicalAddGroup M]
+    (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M)) :
+    IsOpenLattice S f (LinearMap.range f) where
+  exists_smul_mem v := by
+    obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f v
+    exact ⟨s, IsLocalizedModule.mk'_cancel' f m s ▸ LinearMap.mem_range_self f m⟩
+  isOpen_setOf_mk'_mem s := by
+    -- the submodule `{m | f m / s ∈ f M}` contains `s • M`, since `f (s • m) / s = f m`
+    rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
+    refine Submodule.isOpen_mono (Submodule.smul_le.2 fun r hr m _ ↦ ?_) (hM s)
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+    rw [Submodule.mem_comap, IsLocalizedModule.mk'LinearMap_apply, mul_smul, ← Submonoid.smul_def,
+      IsLocalizedModule.mk'_smul, IsLocalizedModule.mk'_cancel]
+    exact (LinearMap.range f).smul_mem a (LinearMap.mem_range_self f m)
 
 variable (S f)
 

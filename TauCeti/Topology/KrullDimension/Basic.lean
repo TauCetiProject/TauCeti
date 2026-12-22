@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -40,6 +41,8 @@ closed, since a proper specialization of such a point would have codimension at 
   codimension one is closed.
 * `TauCeti.height_pos_of_not_isClosed_singleton`: on a T₀ space, a point that is not closed has
   positive height for the specialization order.
+* `TauCeti.eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one`: in a sober
+  irreducible space of dimension at most one, every non-closed point is the generic point.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -47,6 +50,9 @@ closed, since a proper specialization of such a point would have codimension at 
   dimension of the space.
 * `TauCeti.topologicalKrullDim_eq_bot_iff` and `TauCeti.topologicalKrullDim_nonneg_iff`: the
   Krull dimension is `⊥` exactly on the empty space, and nonnegative exactly on nonempty spaces.
+* `TauCeti.topologicalKrullDim_lt_of_add_one_le`: if
+  `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, `Y` is nonempty and
+  `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`.
 * `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
   zero.
 * `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension
@@ -186,6 +192,19 @@ theorem isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight {α : Type*}
     WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim y).trans hdim)
   exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq h (le_antisymm (h x) hx)
 
+attribute [local instance] specializationOrder in
+/-- In a sober irreducible space of dimension at most one, every non-closed point is the generic
+point. -/
+theorem eq_genericPoint_of_not_isClosed_of_topologicalKrullDim_le_one {α : Type*}
+    [TopologicalSpace α] [T0Space α] [QuasiSober α] [IrreducibleSpace α]
+    (hdim : topologicalKrullDim α ≤ 1) {x : α} (hx : ¬ IsClosed ({x} : Set α)) :
+    x = genericPoint α := by
+  by_contra hne
+  have hge : 1 ≤ coheight x := Order.one_le_iff_pos.mpr
+    (coheight_pos.mpr (not_isMax_iff.mpr ⟨genericPoint α,
+      lt_of_le_of_ne (genericPoint_specializes x) hne⟩))
+  exact hx (isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hdim hge)
+
 attribute [local instance] specializationPreorder in
 /-- The height of a point for the specialization preorder is at most the Krull dimension of the
 space. -/
@@ -209,6 +228,17 @@ theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
   rw [topologicalKrullDim, krullDim_nonneg_iff]
   exact ⟨fun ⟨Z⟩ ↦ Z.isIrreducible.nonempty.to_subtype.map Subtype.val,
     fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
+
+/-- If `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, the space `Y` is nonempty and
+`topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`. The
+hypotheses `Nonempty Y` and `topologicalKrullDim X ≠ ⊤` are needed: for empty `X` and `Y`, and
+for `X = Y` of infinite Krull dimension, the additive bound holds and the strict one fails. -/
+theorem topologicalKrullDim_lt_of_add_one_le {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [Nonempty Y] (hX : topologicalKrullDim X ≠ ⊤)
+    (h : topologicalKrullDim X + 1 ≤ topologicalKrullDim Y) :
+    topologicalKrullDim X < topologicalKrullDim Y :=
+  (ENat.WithBot.add_one_le_iff_of_ne_top hX
+    (topologicalKrullDim_eq_bot_iff.not.mpr (not_isEmpty_of_nonempty Y))).mp h
 
 /-- A one-point topological space has Krull dimension zero. -/
 @[simp]
