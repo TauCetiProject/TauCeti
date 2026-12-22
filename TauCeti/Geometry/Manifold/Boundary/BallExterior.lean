@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Boundary.BicollarSide
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
@@ -172,6 +173,23 @@ theorem frontier_ballExterior [ProperSpace E] [T2Space X] (hφ : IsOpenEmbedding
     exact image_closure_subset_closure_image hφ.continuous
   rw [ballExterior, frontier_compl, frontier, hcl, (hφ.isOpenMap _ isOpen_ball).interior_eq,
     ← image_sdiff hφ.injective, closedBall_sdiff_ball]
+
+/-- In a preconnected Hausdorff space, the exterior of an embedded ball of positive radius is
+connected when the source has real dimension at least two. The explicit point witnessing
+nonemptiness lies on the boundary sphere. -/
+theorem connectedSpace_ballExterior [ProperSpace E] [T2Space X] [PreconnectedSpace X]
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) (hdim : 1 < Module.rank ℝ E) :
+    ConnectedSpace (ballExterior φ r) := by
+  obtain ⟨x, hx⟩ := (isConnected_sphere hdim (0 : E) hr.le).nonempty
+  have hx' : φ x ∈ ballExterior φ r := by
+    rw [mem_ballExterior, hφ.injective.mem_set_image]
+    exact fun hxb ↦ Set.disjoint_left.1 sphere_disjoint_ball hx hxb
+  refine { toNonempty := ⟨⟨φ x, hx'⟩⟩, toPreconnectedSpace := ?_ }
+  apply Subtype.preconnectedSpace
+  rw [ballExterior]
+  apply isPreconnected_compl_of_isPreconnected_frontier (hφ.isOpenMap _ isOpen_ball)
+  rw [← frontier_compl, ← ballExterior, hφ.frontier_ballExterior hr.ne']
+  exact (isPreconnected_sphere hdim (0 : E) r).image φ hφ.continuous.continuousOn
 
 /-- **The sphere bounding a ball is bicollared.** For an open embedding `φ : E → X` and `r > 0`,
 `TauCeti.sphereBicollar φ r` is a bicollar of the sphere `u ↦ φ (r • u)` of radius `r`. -/
