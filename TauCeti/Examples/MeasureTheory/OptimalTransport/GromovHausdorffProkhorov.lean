@@ -16,8 +16,8 @@ import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 The class of a compact metric probability space does not depend on its universe or on the
 Kuratowski copy used to define it. It remembers the whole carrier: a point and the unit interval
 with the Dirac mass at `0` are at Gromov–Prokhorov distance `0`, but have different classes. It
-also remembers the measure: the unit interval with the Dirac mass at `0` or at `1` gives one class,
-by reflection.
+depends on the measure only up to an isometry of the carrier: the unit interval with the Dirac mass
+at `0` or at `1` gives one class, by reflection.
 -/
 
 open MeasureTheory TauCeti
