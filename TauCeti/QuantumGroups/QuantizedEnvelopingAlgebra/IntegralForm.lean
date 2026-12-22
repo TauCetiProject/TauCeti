@@ -418,6 +418,7 @@ theorem chevalleyInvolution_mem_integralForm
 
 variable (D K) in
 /-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
+@[simp]
 theorem map_chevalleyInvolution_integralFormPositive :
     (integralFormPositive D K).map
         ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
@@ -429,6 +430,7 @@ theorem map_chevalleyInvolution_integralFormPositive :
 
 variable (D K) in
 /-- **The Chevalley involution maps `U_A^-` onto `U_A^+`.** -/
+@[simp]
 theorem map_chevalleyInvolution_integralFormNegative :
     (integralFormNegative D K).map
         ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =

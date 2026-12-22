@@ -442,6 +442,7 @@ theorem integralFormTorus_le_integralForm : integralFormTorus D K ≤ integralFo
     (Set.range_subset_iff.mpr fun p => toralBinomial_mem_integralForm p.1 p.2.1 p.2.2)
 
 /-- The Chevalley involution maps `integralFormTorus D K` onto itself. -/
+@[simp]
 theorem map_chevalleyInvolution_integralFormTorus :
     (integralFormTorus D K).map
       ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
