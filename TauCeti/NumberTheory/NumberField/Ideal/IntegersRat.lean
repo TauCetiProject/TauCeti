@@ -199,11 +199,8 @@ theorem ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes {L : Type*} [Fie
   rw [NumberField.mem_ramifiedPrimes_iff, not_and, not_not] at hv
   have := hv (prime_absNorm_asIdeal v) P inferInstance (liesOver_span_absNorm v P)
   have := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
-  rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R),
-    Ideal.ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one,
-    Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def,
-    IsLocalRing.isMaximal_iff]
-  exact Ideal.map_eq_maximalIdeal_of_isUnramifiedAt _ _
+  rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R)]
+  exact Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField (P.under ℤ) P
 
 end Rat.HeightOneSpectrum
 

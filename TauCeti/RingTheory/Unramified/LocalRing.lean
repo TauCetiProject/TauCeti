@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.LocalRing.Quotient
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.LocalRing
@@ -91,6 +92,8 @@ separable residue-field extension `κ(p) → κ(q)` at an unramified prime `q` o
   unramified iff `S` is unramified over `R` at `q`.
 * `Ideal.map_eq_maximalIdeal_of_isUnramifiedAt`: at an unramified prime with Noetherian
   localization over a perfect residue field, the prime below generates the maximal ideal.
+* `Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField`: under the same conditions
+  the ramification index is one, even without an essentially finite type hypothesis.
 * `TauCeti.residueFieldMap_bijective_of_isSepClosed_of_isUnramifiedAt`: at an unramified prime `𝔮`
   of an essentially-finite-type `R`-algebra lying over a prime `𝔭` with `κ(𝔭)` separably closed,
   the induced map `κ(𝔭) → κ(𝔮)` is bijective.
@@ -189,14 +192,15 @@ theorem map_maximalIdeal_of_formallySmooth_residueField {A B : Type*} [CommRing 
     [Algebra.FormallySmooth (ResidueField A) (ResidueField B)]
     [Algebra.FormallyUnramified A B] :
     (maximalIdeal A).map (algebraMap A B) = maximalIdeal B := by
+  -- The residue field of A is by definition A modulo its maximal ideal.
+  let : Algebra (ResidueField A) (B ⧸ (maximalIdeal A).map (algebraMap A B)) :=
+    inferInstanceAs (Algebra (A ⧸ maximalIdeal A) (B ⧸ _))
+  have : IsScalarTower A (ResidueField A) (B ⧸ (maximalIdeal A).map (algebraMap A B)) :=
+    inferInstanceAs (IsScalarTower A (A ⧸ maximalIdeal A) (B ⧸ _))
   let I := (maximalIdeal A).map (algebraMap A B)
   have : Nontrivial (B ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr
     (map_maximalIdeal_lt_top (algebraMap A B)).ne
   have : IsLocalRing (B ⧸ I) := .of_surjective' _ Ideal.Quotient.mk_surjective
-  let : Algebra (ResidueField A) (B ⧸ I) :=
-    (inferInstance : Algebra (A ⧸ maximalIdeal A) (B ⧸ I))
-  have : IsScalarTower A (ResidueField A) (B ⧸ I) :=
-    (inferInstance : IsScalarTower A (A ⧸ maximalIdeal A) (B ⧸ I))
   have : Algebra.FormallyUnramified (ResidueField A) (B ⧸ I) :=
     .of_restrictScalars A _ _
   have := IsLocalHom.of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
@@ -205,12 +209,15 @@ theorem map_maximalIdeal_of_formallySmooth_residueField {A B : Type*} [CommRing 
       commutes' := by
         intro x
         obtain ⟨x, rfl⟩ := residue_surjective x
-        rfl }
+        change ResidueField.map (Ideal.Quotient.mk I) _ = _
+        rw [ResidueField.algebraMap_residue, ResidueField.map_residue,
+          Ideal.Quotient.mk_algebraMap]
+        simp only [← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply] }
   have hf : Function.Surjective f := by
     intro x
     obtain ⟨x, rfl⟩ := residue_surjective x
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact ⟨residue B x, rfl⟩
+    exact ⟨residue B x, ResidueField.map_residue (Ideal.Quotient.mk I) x⟩
   have : Algebra.FormallySmooth (ResidueField A) (ResidueField (B ⧸ I)) :=
     .of_equiv (AlgEquiv.ofBijective f ⟨f.injective, hf⟩)
   exact eq_maximalIdeal ((Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mpr
@@ -306,6 +313,18 @@ theorem Ideal.map_eq_maximalIdeal_of_isUnramifiedAt {R S : Type*} [CommRing R] [
   rw [IsScalarTower.algebraMap_eq R Rp Sq, ← Ideal.map_map,
     Localization.AtPrime.map_eq_maximalIdeal]
   exact Algebra.FormallyUnramified.map_maximalIdeal_of_formallySmooth_residueField
+
+/-- At an unramified prime over a perfect residue field, the ramification index is one
+whenever the localization at the prime is Noetherian. -/
+theorem Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (p : Ideal R) [p.IsPrime]
+    (q : Ideal S) [q.IsPrime] [q.LiesOver p] [PerfectField p.ResidueField]
+    [IsNoetherianRing (Localization.AtPrime q)] [Algebra.IsUnramifiedAt R q] :
+    q.ramificationIdx R = 1 := by
+  rw [ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one,
+    Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def,
+    IsLocalRing.isMaximal_iff, ← q.over_def p]
+  exact map_eq_maximalIdeal_of_isUnramifiedAt p q
 
 namespace TauCeti
 

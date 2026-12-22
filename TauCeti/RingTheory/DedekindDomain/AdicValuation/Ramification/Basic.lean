@@ -55,9 +55,8 @@ theorem intValuation_natCast_of_isUnramifiedAt
       Localization.AtPrime.map_eq_maximalIdeal, ← hmax, Ideal.map_span, Set.image_singleton,
       IsScalarTower.algebraMap_apply ℤ R Sq]
     simp [h0]
-  have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R w.ne_bot Sq
   rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx hpR,
-    Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow (Ideal.span {(p : ℤ)})
-      w.asIdeal 1 (by rwa [pow_one]), Nat.cast_one]
+    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField (w.asIdeal.under ℤ) w.asIdeal,
+    Nat.cast_one]
 
 end IsDedekindDomain.HeightOneSpectrum
