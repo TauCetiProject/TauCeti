@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Quasicentral
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Limit
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commutator
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Lift
 
 /-!
@@ -198,17 +199,13 @@ private theorem eventually_norm_conjStar_add_sub_lt (q : F) {l : Filter B}
   exact (norm_add_le _ _).trans_lt (by linarith)
 
 /-- **Perturbation of completely positive liftings.** Let `q : B → C` be a `⋆`-homomorphism and let
-`ψ, φ : A → B` be completely positive contractions with `‖q (ψ a) - q (φ a)‖ < ε` for `a` in a finite
-set. Then `ψ` can be replaced by a completely positive contraction with the same composite with `q`
-which is within `ε` of `φ` on that finite set. -/
+`ψ, φ : A → B` be completely positive contractions with `‖q (ψ a) - q (φ a)‖ < ε` for `a` in a
+finite set. Then `ψ` can be replaced by a completely positive contraction with the same composite
+with `q` which is within `ε` of `φ` on that finite set. -/
 theorem exists_map_eq_norm_sub_lt (q : F) {ψ φ : A →CP B} (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖)
     (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) {s : Finset A} {ε : ℝ} (h : ∀ a ∈ s, ‖q (ψ a) - q (φ a)‖ < ε) :
     ∃ ψ' : A →CP B, (∀ a, ‖ψ' a‖ ≤ ‖a‖) ∧ (∀ a, q (ψ' a) = q (ψ a)) ∧
       ∀ a ∈ s, ‖ψ' a - φ a‖ < ε := by
-  have hcl : IsClosed (TwoSidedIdeal.ker q : Set B) := by
-    convert isClosed_singleton.preimage (t := {(0 : C)}) (map_continuous q)
-    ext
-    simp [TwoSidedIdeal.mem_ker]
   have hl := (TwoSidedIdeal.ker q).isQuasicentralApproximateUnit_quasicentralApproximateUnit
   have := hl.neBot
   obtain ⟨e, hs, heI, he⟩ := ((eventually_spectrum_inr_subset hl).and (hl.eventually_mem.and
@@ -242,9 +239,9 @@ private theorem exists_approx_lift_succ {φ : A → C} {q : F} {s t : Finset A} 
   exact ⟨ψ', ⟨h1, fun a ha => by rw [h2]; exact hχt a ha⟩, h3⟩
 
 /-- **Liftings from approximate liftings.** Let `A` be separable, `q : B → C` a `⋆`-homomorphism and
-`φ : A → C` a map. If for every finite subset of `A` and every `ε > 0` there is a completely positive
-contraction `ψ : A → B` with `‖q (ψ a) - φ a‖ < ε` on that subset, then there is a completely
-positive contraction `ψ` with `q ∘ ψ = φ`. -/
+`φ : A → C` a map. If for every finite subset of `A` and every `ε > 0` there is a completely
+positive contraction `ψ : A → B` with `‖q (ψ a) - φ a‖ < ε` on that subset, then there is a
+completely positive contraction `ψ` with `q ∘ ψ = φ`. -/
 theorem exists_lift_of_forall_finset [TopologicalSpace.SeparableSpace A] {φ : A → C} {q : F}
     (h : ∀ (s : Finset A) (ε : ℝ), 0 < ε →
       ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a ∈ s, ‖q (ψ a) - φ a‖ < ε) :

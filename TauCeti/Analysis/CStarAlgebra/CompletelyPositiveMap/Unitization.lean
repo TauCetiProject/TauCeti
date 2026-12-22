@@ -367,8 +367,8 @@ noncomputable def unitizationConj (u : B⁺¹) : B →CP B :=
 
 /-- If `v v⋆ + w w⋆ = 1` in `B⁺¹`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a contraction for all
 completely positive contractions `ψ` and `φ`. -/
-theorem norm_unitizationConj_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w = 1) {ψ φ : A →CP B}
-    (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (a : A) :
+theorem norm_unitizationConj_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w = 1)
+    {ψ φ : A →CP B} (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (a : A) :
     ‖((unitizationConj v).comp ψ + (unitizationConj w).comp φ) a‖ ≤ ‖a‖ := by
   set θ := (unitizationConj v).comp ψ + (unitizationConj w).comp φ
   have := (θ.isNPositive 2).norm_apply_le_of_forall_nonneg (t := 1) (fun p hp hp1 => ?_) a

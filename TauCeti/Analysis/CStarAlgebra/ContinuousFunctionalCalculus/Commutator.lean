@@ -23,7 +23,7 @@ The main use is for quasicentral approximate units, whose square roots are again
 ## Main statements
 
 * `TauCeti.tendsto_pow_commutator`, `TauCeti.tendsto_aeval_commutator`: asymptotic commutation
-  passes to powers and to real polynomials.
+  passes to powers and to polynomials.
 * `TauCeti.tendsto_cfc_commutator`: asymptotic commutation passes to continuous functions.
 -/
 
@@ -53,9 +53,10 @@ theorem tendsto_pow_commutator [NormedRing A] {e : ι → A} {x : A}
     noncomm_ring
 
 /-- If `e i` is bounded and asymptotically commutes with `x`, then so does `p (e i)` for every
-real polynomial `p`. -/
-theorem tendsto_aeval_commutator [NormedRing A] [NormedAlgebra ℝ A] {e : ι → A} {x : A}
-    (he : e =O[l] (1 : ι → ℝ)) (h : Tendsto (fun i => e i * x - x * e i) l (𝓝 0)) (p : ℝ[X]) :
+polynomial `p` over the scalar field. -/
+theorem tendsto_aeval_commutator {𝕜 : Type*} [NormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
+    {e : ι → A} {x : A} (he : e =O[l] (1 : ι → ℝ))
+    (h : Tendsto (fun i => e i * x - x * e i) l (𝓝 0)) (p : 𝕜[X]) :
     Tendsto (fun i => aeval (e i) p * x - x * aeval (e i) p) l (𝓝 0) := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
@@ -67,8 +68,8 @@ theorem tendsto_aeval_commutator [NormedRing A] [NormedAlgebra ℝ A] {e : ι �
       (tendsto_pow_commutator he h n).const_smul a
 
 /-- **Asymptotic commutation through the continuous functional calculus.** If the self-adjoint
-elements `e i` have spectrum in `[a, b]` and asymptotically commute with `x`, then so do the elements
-`f (e i)`, for every real function `f` continuous on `[a, b]`. -/
+elements `e i` have spectrum in `[a, b]` and asymptotically commute with `x`, then so do the
+elements `f (e i)`, for every real function `f` continuous on `[a, b]`. -/
 theorem tendsto_cfc_commutator [CStarAlgebra A] {e : ι → A} {x : A} {a b : ℝ} {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc a b)) (hsa : ∀ᶠ i in l, IsSelfAdjoint (e i))
     (hs : ∀ᶠ i in l, spectrum ℝ (e i) ⊆ Set.Icc a b)
@@ -78,7 +79,8 @@ theorem tendsto_cfc_commutator [CStarAlgebra A] {e : ι → A} {x : A} {a b : �
     filter_upwards [hsa, hs] with i hi his
     rw [← cfc_id ℝ (e i)]
     exact norm_cfc_le (by positivity) fun t ht => abs_le_max_abs_abs (his ht).1 (his ht).2
-  have hO : e =O[l] (1 : ι → ℝ) := .of_bound (max |a| |b|) (by simpa only [Pi.one_apply, norm_one, mul_one] using hM)
+  have hO : e =O[l] (1 : ι → ℝ) := .of_bound (max |a| |b|) (by
+    simpa only [Pi.one_apply, norm_one, mul_one] using hM)
   rw [Metric.tendsto_nhds]
   intro ε hε
   set δ := ε / (4 * (‖x‖ + 1)) with hδ
