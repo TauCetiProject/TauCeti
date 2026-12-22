@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Vanishing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.LogNorm
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
@@ -69,28 +70,6 @@ section Height
 
 variable [Fintype m] [DecidableEq m]
 
-/-- `log ‖P Q‖ ≤ log ‖P‖ + log ‖Q‖` for a nonzero product of complex matrices. -/
-private theorem log_norm_mul_le {P : Matrix ι ι ℂ} {Q : Matrix ι m ℂ} (h : P * Q ≠ 0) :
-    Real.log ‖P * Q‖ ≤ Real.log ‖P‖ + Real.log ‖Q‖ := by
-  rw [← Real.log_mul (norm_ne_zero_iff.2 (by rintro rfl; simp at h))
-    (norm_ne_zero_iff.2 (by rintro rfl; simp at h))]
-  exact Real.log_le_log (norm_pos_iff.2 h) (l2_opNorm_mul P Q)
-
-omit [Fintype m] [DecidableEq m] in
-/-- An invertible matrix times a nonzero matrix is nonzero. -/
-private theorem val_mul_ne_zero (u : GL ι ℂ) {Q : Matrix ι m ℂ} (hQ : Q ≠ 0) :
-    (u : Matrix ι ι ℂ) * Q ≠ 0 := fun h ↦ hQ <| by
-  rw [← Matrix.one_mul Q, ← u.inv_mul, Matrix.mul_assoc, h, Matrix.mul_zero]
-
-/-- `|log ‖u Q‖ - log ‖Q‖| ≤ max (log ‖u⁻¹‖) (log ‖u‖)` for invertible `u` and `Q ≠ 0`. -/
-private theorem abs_log_norm_mul_sub_le (u : GL ι ℂ) {Q : Matrix ι m ℂ} (hQ : Q ≠ 0) :
-    |Real.log ‖(u : Matrix ι ι ℂ) * Q‖ - Real.log ‖Q‖| ≤
-      max (Real.log ‖((u⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)‖) (Real.log ‖(u : Matrix ι ι ℂ)‖) := by
-  have h₂ := log_norm_mul_le (val_mul_ne_zero u⁻¹ (val_mul_ne_zero u hQ))
-  rw [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul] at h₂
-  exact abs_sub_le_iff.2 ⟨(sub_le_iff_le_add.2 (log_norm_mul_le (val_mul_ne_zero u hQ))).trans
-    (le_max_right _ _), (sub_le_iff_le_add.2 h₂).trans (le_max_left _ _)⟩
-
 variable (s) in
 /-- The height `x ↦ log ‖x_w⁻¹ A₀‖` on `G_∞(s)`. -/
 private def height (w : InfinitePlace E) (A₀ : Matrix ι m ℂ)
@@ -101,7 +80,7 @@ private theorem continuous_height {w : InfinitePlace E} {A₀ : Matrix ι m ℂ}
     Continuous (height s w A₀) :=
   .log (continuous_norm.comp <| ((Units.continuous_val.comp <| continuous_subtypeVal.comp <|
     (continuous_proj w).comp continuous_inv).matrix_mul continuous_const))
-    fun _ ↦ norm_ne_zero_iff.2 (val_mul_ne_zero _ hA)
+    fun _ ↦ norm_ne_zero_iff.2 (GeneralLinearGroup.val_mul_ne_zero _ hA)
 
 /-- Under right translation by `z`, the height changes by at most `max (log ‖u⁻¹‖) (log ‖u‖)`
 for `u = z_w⁻¹`. -/
@@ -115,7 +94,8 @@ private theorem abs_height_mul_sub_le {w : InfinitePlace E} {A₀ : Matrix ι m 
     simp only [height, _root_.mul_inv_rev, map_mul, Subgroup.coe_mul, Units.val_mul,
       Matrix.mul_assoc]
   rw [h]
-  exact abs_log_norm_mul_sub_le _ (val_mul_ne_zero _ hA)
+  exact GeneralLinearGroup.abs_log_l2_opNorm_mul_sub_le _
+    (GeneralLinearGroup.val_mul_ne_zero _ hA)
 
 /-- If `r_w⁻¹ A₀ = c⁻¹ • A₀`, left translation by `r` lowers the height by `log ‖c‖`. -/
 private theorem height_mul {w : InfinitePlace E} {A₀ : Matrix ι m ℂ} (hA : A₀ ≠ 0)
@@ -125,7 +105,7 @@ private theorem height_mul {w : InfinitePlace E} {A₀ : Matrix ι m ℂ} (hA : 
     height s w A₀ (r * g) = height s w A₀ g - Real.log ‖(c : ℂ)‖ := by
   simp only [height, _root_.mul_inv_rev, map_mul, Subgroup.coe_mul, Units.val_mul,
     Matrix.mul_assoc, hr, Matrix.mul_smul, norm_smul]
-  rw [Real.log_mul (by simp) (norm_ne_zero_iff.2 (val_mul_ne_zero _ hA)),
+  rw [Real.log_mul (by simp) (norm_ne_zero_iff.2 (GeneralLinearGroup.val_mul_ne_zero _ hA)),
     Units.val_inv_eq_inv_val, norm_inv, Real.log_inv, neg_add_eq_sub]
 
 end Height
