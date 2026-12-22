@@ -50,6 +50,11 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 (`New.exists_integral_comp_quotMeasure_eq_smul`, `New.integral_quotMeasure_stages`,
 `New.integral_quotMeasure_eq_integral_cosetMeasure`,
 `New.integral_quotMeasure_eq_zero_of_mean`, `New.integral_quotMeasure_eq_zero_of_twist`).
+`Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity` is adapted from
+`New.Seesaw.integral_quotMeasure_eq_integral_withDensity` in
+`src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalised from a Bessel subgroup to any closed embedding.
 -/
 
 public section

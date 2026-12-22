@@ -218,7 +218,8 @@ theorem integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen [NormedSpace �
 /-- The Bochner integral over `G` of a function factoring through the discrete quotient `G ⧸ J`
 by an open subgroup `J`, against `μ` weighted by a function `ψ ≥ 0` on `G ⧸ J` that vanishes off a
 finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/
-@[to_additive /-- The Bochner integral over `G` of a function factoring through the discrete
+@[to_additive integral_withDensity_comp_quotientAddGroup_mk_eq_smul_sum
+  /-- The Bochner integral over `G` of a function factoring through the discrete
 quotient `G ⧸ J` by an open additive subgroup `J`, against `μ` weighted by a function `ψ ≥ 0` on
 `G ⧸ J` that vanishes off a finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/]
 theorem integral_withDensity_comp_quotientGroup_mk_eq_smul_sum [NormedSpace ℝ E]

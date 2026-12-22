@@ -12,7 +12,7 @@ public import Mathlib.Probability.IdentDistrib
 
 If `T : X × Y → Z` transports a product measure to `μ`, weighting `μ` and then evaluating a
 function constant on each `Y`-slice of `T` only changes the law by the mass of the weight along
-that slice (`MeasureTheory.MeasurePreserving.identDistrib_withDensity_of_lintegral`). In
+that slice (`MeasureTheory.MeasurePreserving.identDistrib_withDensity_lintegral`). In
 particular a constant fibre mass gives a scalar multiple of the unweighted law
 (`MeasureTheory.MeasurePreserving.identDistrib_withDensity_of_lintegral_const`).
 -/
@@ -27,7 +27,7 @@ namespace MeasureTheory.MeasurePreserving
 /-- Suppose `T` unfolds `μ` into `m × ν`, and `f (T (x, y)) = g x`. Under a density `β` on `μ`,
 `f` has the same distribution as `g` under `m` weighted by the integrals of `β` along the slices
 of `T`. -/
-theorem identDistrib_withDensity_of_lintegral {X Y Z E : Type*}
+theorem identDistrib_withDensity_lintegral {X Y Z E : Type*}
     [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z] [MeasurableSpace E]
     {m : Measure X} {ν : Measure Y} [SFinite ν] {μ : Measure Z}
     {T : X × Y → Z} (hT : MeasurePreserving T (m.prod ν) μ)
@@ -66,7 +66,7 @@ theorem identDistrib_withDensity_of_lintegral_const {X Y Z E : Type*}
     (hc : ∀ᵐ x ∂m, ∫⁻ y, β (T (x, y)) ∂ν = c)
     {f : Z → E} {g : X → E} (hf : Measurable f) (hg : Measurable g)
     (hfg : ∀ᵐ p ∂m.prod ν, f (T p) = g p.1) : IdentDistrib f g (μ.withDensity β) (c • m) := by
-  have h := hT.identDistrib_withDensity_of_lintegral hβ hf hg hfg
+  have h := hT.identDistrib_withDensity_lintegral hβ hf hg hfg
   rwa [withDensity_congr_ae (g := fun _ ↦ c) hc, withDensity_const] at h
 
 end MeasureTheory.MeasurePreserving

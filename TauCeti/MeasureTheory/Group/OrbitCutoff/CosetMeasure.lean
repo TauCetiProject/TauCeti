@@ -140,7 +140,7 @@ theorem identDistrib_withDensity_cosetMeasure {E : Type*} [MeasurableSpace E]
       ((μ.cosetMeasure ν i).withDensity fun g ↦ ∫⁻ a, w (i a * g) ∂ν) := by
   have : LocallyCompactSpace H := hi.locallyCompactSpace
   have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
-  exact (measurePreserving_cosetMeasure μ ν hi).identDistrib_withDensity_of_lintegral hw hF hF
+  exact (measurePreserving_cosetMeasure μ ν hi).identDistrib_withDensity_lintegral hw hF hF
     (.of_forall fun p ↦ hF_inv p.2 p.1)
 
 /-- **Integrals against a weight.** Let `i : H → G` be a closed embedding, `μ` and `ν` left Haar
