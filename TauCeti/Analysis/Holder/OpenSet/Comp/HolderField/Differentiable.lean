@@ -122,8 +122,10 @@ private theorem continuousAt_compDisplacedFieldFDeriv (hk : 2 ≤ k)
   have hB := continuousAt_heightDerivative hΩ p j htube hk z.1 z.2 hu
   exact (hA.clm_comp continuousAt_const).add (hB.clm_comp continuousAt_const)
 
-/-- Restriction is Fréchet differentiable jointly in the coefficient and the displacement,
-with derivative the sum of restriction and differentiation along the graph. -/
+/-- For `k ≥ 2`, restricting a `C^{k+1,β}` coefficient to `p + j ∘ u` is jointly Fréchet
+differentiable in the coefficient and displacement at each pair with `‖u‖ < r`. The convex open
+set `Ω` must contain every `p x + j t` with `‖t‖ < r`. The derivative restricts the coefficient
+increment and applies the ambient derivative along the graph to the displaced increment. -/
 theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     HasFDerivAt (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
@@ -141,9 +143,10 @@ theorem hasFDerivAt_compDisplacedField (hk : 2 ≤ k)
   · exact Eventually.of_forall fun w ↦ by simp [R, Function.comp_def]
   · simp [R, compDisplacedFieldFDeriv]
 
-/-- Restriction of a `C^{k+1,β}` coefficient to the graph `p + j ∘ u` is jointly `C¹` in the
-coefficient and displacement at every `u` with `‖u‖ < r`. The target consists of Hölder functions
-on `X`. The coordinate domain contains the tube of points `p x + j t` with `‖t‖ < r`. -/
+/-- For `k ≥ 2`, restricting a `C^{k+1,β}` coefficient to `p + j ∘ u` is jointly `C¹` in
+the coefficient and displacement at each pair with `‖u‖ < r`. The convex open set `Ω` must
+contain every `p x + j t` with `‖t‖ < r`. The map takes values in bounded `α`-Hölder functions
+on `X`. -/
 theorem contDiffAt_compDisplacedField (hk : 2 ≤ k)
     (z : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V) (hu : ‖z.2‖ < r) :
     ContDiffAt ℝ 1 (fun w : CkHolderSpaceOn (k + 1) β Ω F × HolderSpace α X V ↦
