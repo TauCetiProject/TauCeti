@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.FieldExtension
 public import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Closure

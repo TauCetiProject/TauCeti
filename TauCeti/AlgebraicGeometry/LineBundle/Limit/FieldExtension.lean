@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
-public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
@@ -29,9 +29,6 @@ from some `X_F`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.pullback_fiberTowerMap_injective`: pullback of line-bundle classes
-  along `X_K ⟶ X_L` is injective when `X_L` is integral, universally closed and quasi-separated
-  over `L`;
 * `TauCeti.AlgebraicGeometry.exists_pullback_fiberTowerMap_eq`: for an algebraic extension `K / k`,
   every line-bundle class on `X_K` is pulled back from a finite subextension.
 
@@ -54,21 +51,6 @@ universe u
 noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
-
-section Tower
-
-variable (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
-  [IsScalarTower k L K]
-
-/-- If the fibre `X_L` is integral, universally closed and quasi-separated over `L`, then pulling
-back line-bundle classes along `X_K ⟶ X_L` is injective. -/
-lemma pullback_fiberTowerMap_injective [IsIntegral (pullback (Spec.algebraMap k L ≫ g) f)]
-    [UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ g) f)]
-    [QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ g) f)] :
-    Function.Injective (LineBundleClass.pullback (fiberTowerMap f g L K)) :=
-  LineBundleClass.pullback_injective (isPullback_fiberTowerMap f g L K)
-
-end Tower
 
 section Limit
 
