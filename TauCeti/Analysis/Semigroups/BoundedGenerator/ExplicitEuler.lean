@@ -97,7 +97,7 @@ theorem norm_one_add_smul_sub_ofBounded_le (A : X →L[ℝ] X) (τ : ℝ≥0) :
   have hneg : 1 + (τ : ℝ) • A - exp ((τ : ℝ) • A) = -(exp ((τ : ℝ) • A) - 1 - (τ : ℝ) • A) := by
     abel
   rw [ofBounded_apply, hneg, norm_neg]
-  refine (TauCeti.norm_exp_sub_one_sub_le _).trans_eq ?_
+  refine (TauCeti.norm_exp_sub_one_sub_id_le _).trans_eq ?_
   rw [norm_smul, NNReal.norm_eq]
   ring_nf
 

@@ -63,7 +63,7 @@ Baker--Campbell--Hausdorff expansion.
   (`TauCeti.norm_exp_le_exp_norm`, with the scalar-multiple form `TauCeti.norm_exp_smul_le`), and
   `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), with
   the second-order remainder `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`
-  (`TauCeti.norm_exp_sub_one_sub_le`), and
+  (`TauCeti.norm_exp_sub_one_sub_id_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
@@ -328,7 +328,7 @@ theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : �
 /-- In a complete normed `ℚ`-algebra, the exponential agrees with its linear truncation `1 + x` up
 to `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`. No bound on `‖1‖` is needed, since the
 constant term cancels. -/
-theorem norm_exp_sub_one_sub_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
+theorem norm_exp_sub_one_sub_id_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
     ‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖ := by
   have hsum : HasSum (fun n : ℕ ↦ (((n + 2)! : ℚ))⁻¹ • x ^ (n + 2)) (exp x - 1 - x) := by
     simpa [Finset.sum_range_succ, sub_sub] using
