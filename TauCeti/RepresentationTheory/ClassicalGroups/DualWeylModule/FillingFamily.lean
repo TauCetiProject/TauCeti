@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Linear
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.RowDegree
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -138,9 +140,7 @@ original ring. -/
 theorem baseChangeEquiv_symm_basis (h : IsBideterminantBasis hμ I) (R S : Type*)
     [CommRing R] [CommRing S] [Algebra R S] (x : ι) :
     (baseChangeEquiv R S N hμ).symm (h.basis S x) = 1 ⊗ₜ[R] h.basis R x := by
-  apply (baseChangeEquiv R S N hμ).injective
-  simp only [LinearEquiv.apply_symm_apply, baseChangeEquiv_tmul, one_smul,
-    h.baseChangeMap_basis]
+  rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul, h.baseChangeMap_basis]
 
 /-- Over every commutative ring, the bideterminants of a bideterminant basis family are linearly
 independent. -/
@@ -232,12 +232,8 @@ theorem card_filter_fillingWeight_eq [Fintype ι] (h : IsBideterminantBasis hμ 
   have hcoeff := congrArg (·.coeff (Finsupp.equivFunOnFinite.symm w))
     (h.sum_prod_pow_fillingWeight_eq_of_commRing (isBideterminantBasis_ssytFilling N hμ)
       (R := MvPolynomial (Fin N) ℤ) X)
-  have hind : ∀ k : Fin N → ℕ, (Finsupp.equivFunOnFinite.symm w =
-      Finsupp.indicator univ fun i _ => k i) ↔ k = w := fun k => by
-    simp only [Finsupp.ext_iff, Finsupp.coe_equivFunOnFinite_symm, Finsupp.indicator_apply,
-      mem_univ, dite_true, funext_iff, eq_comm (a := w _)]
-  simp only [coeff_sum, coeff_prod_X_pow, hind, fillingWeight_ssytFilling, Finset.sum_boole,
-    Nat.cast_inj] at hcoeff
+  simp only [coeff_sum, coeff_prod_univ_X_pow, Finsupp.coe_equivFunOnFinite_symm,
+    ← funext_iff, fillingWeight_ssytFilling, Finset.sum_boole, Nat.cast_inj] at hcoeff
   exact hcoeff
 
 /-- **The character of a bideterminant basis family is the Schur polynomial.** For every
@@ -248,16 +244,13 @@ theorem sum_prod_pow_fillingWeight [Fintype ι] (h : IsBideterminantBasis hμ I)
     [CommSemiring R] (u : Fin N → R) :
     ∑ x, ∏ a, u a ^ fillingWeight (I x) a = eval u (diagramSchurPoly N R μ) := by
   classical
-  let e : ∀ w : Fin N → ℕ, {x // fillingWeight (I x) = w} ≃
-      {T : BoundedSSYT N μ // ⇑(BoundedSSYT.weight T) = w} := fun w =>
-    Fintype.equivOfCardEq (by
-      rw [Fintype.card_subtype, Fintype.card_subtype, h.card_filter_fillingWeight_eq w])
+  obtain ⟨σ, hσ⟩ := Function.exists_equiv_of_occCount_eq
+    (u := fun x => fillingWeight (I x)) (v := fun T : BoundedSSYT N μ => ⇑(BoundedSSYT.weight T))
+    fun w => by
+      rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter,
+        h.card_filter_fillingWeight_eq w]
   rw [eval_diagramSchurPoly]
-  refine Fintype.sum_equiv (((Equiv.sigmaFiberEquiv fun x => fillingWeight (I x)).symm.trans
-    (Equiv.sigmaCongrRight e)).trans
-      (Equiv.sigmaFiberEquiv fun T : BoundedSSYT N μ => ⇑(BoundedSSYT.weight T))) _ _ fun x =>
-    -- the image of `x` is the tableau `e (fillingWeight (I x)) ⟨x, rfl⟩`
-    congrArg (fun w : Fin N → ℕ => ∏ a, u a ^ w a) (e (fillingWeight (I x)) ⟨x, rfl⟩).property.symm
+  exact Fintype.sum_equiv σ _ _ fun x => by rw [← congrFun hσ x]; rfl
 
 /-- **Weyl's character formula for a bideterminant basis family.** For a Young diagram `μ` with at
 most `N` rows, a bideterminant basis family `I` and `u : Fin N → R`, the content generating
