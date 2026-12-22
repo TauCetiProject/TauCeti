@@ -139,6 +139,14 @@ open scoped MatrixGroups
 
 variable {ε ε'}
 
+variable {T} in
+omit [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C] [Fintype T] [DecidableEq T] in
+/-- The sign of the coordinate `(τ, i, c)` is `1` if and only if `i` and `c` have the same sign. -/
+theorem blockSign_pairSigns_eq_one_iff {ε : R → ℤˣ} {ε' : C → ℤˣ} {τ : T} {i : R} {c : C} :
+    blockSign T (pairSigns ε ε') (τ, i, c) = 1 ↔ ε i = ε' c := by
+  rw [show blockSign T (pairSigns ε ε') (τ, i, c) = ε i * ε' c by simp [blockSign, pairSigns_apply],
+    mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
+
 /-- If no `p.1 τ ∈ U(ε)` and no `p.2 τ ∈ U(ε')` mixes its signs, the block diagonal element
 `(x_τ ↦ p.1 τ x_τ (p.2 τ)⁻¹)_τ` does not mix the signs `(τ, r, c) ↦ ε r * ε' c`. -/
 theorem piPairHom_apply_eq_zero_of_signBlocks (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
