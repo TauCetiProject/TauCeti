@@ -126,6 +126,7 @@ theorem hasFiniteMulSupport_normResidueHomAt (x : SymbolGroup K) :
 
 /-- **Reciprocity on `K₂`.** Over a number field `K` containing the `n`-th roots of unity, the
 product over all places of the local factors of any `x ∈ K₂(K)` is one. -/
+@[simp]
 theorem finprod_normResidueHomAt_eq_one (x : SymbolGroup K) :
     ∏ᶠ v : Place K, (normResidueHomAt v n x).toMul = 1 := by
   induction x using SymbolGroup.induction_on with

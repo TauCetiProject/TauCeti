@@ -258,6 +258,23 @@ theorem rootsOfUnityToRatAddCircle_apply_zpow (h : IsPrimitiveRoot ζ k) (i : �
       ((i / k : ℚ) : AddCircle (1 : ℚ)) := by
   simp [rootsOfUnityToRatAddCircle]
 
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` sends `ζ ^ i` to the class of `i / k`, for a natural
+exponent. -/
+@[simp]
+theorem rootsOfUnityToRatAddCircle_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ)
+    (hi : ζ ^ i ∈ rootsOfUnity k M) :
+    h.rootsOfUnityToRatAddCircle (Additive.ofMul ⟨ζ ^ i, hi⟩) =
+      ((i / k : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa using h.rootsOfUnityToRatAddCircle_apply_zpow i (by simpa using hi)
+
+/-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` sends `ζ` to the class of `1 / k`. -/
+@[simp]
+theorem rootsOfUnityToRatAddCircle_apply_self (h : IsPrimitiveRoot ζ k)
+    (hζ : ζ ∈ rootsOfUnity k M) :
+    h.rootsOfUnityToRatAddCircle (Additive.ofMul ⟨ζ, hζ⟩) =
+      ((1 / k : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa using h.rootsOfUnityToRatAddCircle_apply_pow 1 (by simpa using hζ)
+
 /-- The logarithm `μ_k → ℚ/ℤ` to the base `ζ` is injective. -/
 theorem rootsOfUnityToRatAddCircle_injective (h : IsPrimitiveRoot ζ k) :
     Function.Injective h.rootsOfUnityToRatAddCircle :=
@@ -269,8 +286,8 @@ theorem rootsOfUnityToRatAddCircle_eq_iff (h : IsPrimitiveRoot ζ k)
     h.rootsOfUnityToRatAddCircle η = ((i / k : ℚ) : AddCircle (1 : ℚ)) ↔
       (η.toMul : Mˣ) = ζ ^ i := by
   rw [← h.rootsOfUnityToRatAddCircle_apply_zpow i (zpow_mem h.mem_rootsOfUnity i),
-    h.rootsOfUnityToRatAddCircle_injective.eq_iff]
-  exact Subtype.ext_iff
+    h.rootsOfUnityToRatAddCircle_injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_ofMul,
+    Subtype.ext_iff]
 
 end IsPrimitiveRoot
 
