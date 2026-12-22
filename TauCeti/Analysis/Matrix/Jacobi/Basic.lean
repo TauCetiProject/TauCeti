@@ -215,9 +215,7 @@ theorem jacobiEigenvalues_eq_of_charpoly_eq {a : Fin (n + 1) → ℝ} {b : Fin n
     refine Fintype.prod_equiv (finCongr (Fintype.card_fin (n + 1))).symm _ _ fun k => ?_
     simp [μ]
   have hchar' : (symmJacobi a b).charpoly =
-      ∏ k, (Polynomial.X - Polynomial.C (μ k)) := by
-    rw [← hprod]
-    exact hchar
+      ∏ k, (Polynomial.X - Polynomial.C (μ k)) := hchar.trans hprod
   have heig := (isHermitian_symmJacobi a b).eigenvalues₀_eq_of_charpoly_eq hμ hchar'
   funext k
   simpa [jacobiEigenvalues, μ] using

@@ -70,16 +70,14 @@ private theorem linearIndependent_spectralVandermondeVec {lam q : Fin (n + 1) �
       (Finset.prod_ne_zero_iff.mpr fun k _ => (Real.sqrt_pos.mpr (hq k)).ne')
       (Matrix.det_vandermonde_ne_zero_iff.mpr hlam.injective)
   have hCols := Matrix.linearIndependent_cols_of_det_ne_zero hMdet
-  have hVec : LinearIndependent ℝ
-      ((WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).symm.toLinearMap ∘ M.col) :=
-    hCols.map' _ (by simp)
   have hcolumns :
       (WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).symm.toLinearMap ∘ M.col =
         spectralVandermondeVec lam q := by
     funext m
     ext k
     simp [spectralVandermondeVec, M, Matrix.diagonal_mul, Matrix.vandermonde_apply]
-  simpa only [hcolumns] using hVec
+  rw [← hcolumns]
+  exact hCols.map' _ (by simp)
 
 private theorem diagMul_spectralVandermondeVec (lam q : Fin (n + 1) → ℝ) (k : Fin n) :
     (Matrix.diagonal lam).toEuclideanLin (spectralVandermondeVec lam q k.castSucc) =
