@@ -110,6 +110,16 @@ theorem mem_disagree {P : Finset V} {a b : V} {v : Bool} :
     a ∈ G.disagree P b v ↔ a ∈ P ∧ decide (G.Adj a b) ≠ v :=
   mem_filter
 
+/-- The vertices disagreeing with the vote `false` are those adjacent to `b`. -/
+@[simp]
+theorem disagree_false (P : Finset V) (b : V) : G.disagree P b false = {a ∈ P | G.Adj a b} :=
+  filter_congr fun _ _ => by simp
+
+/-- The vertices disagreeing with the vote `true` are those not adjacent to `b`. -/
+@[simp]
+theorem disagree_true (P : Finset V) (b : V) : G.disagree P b true = {a ∈ P | ¬ G.Adj a b} :=
+  filter_congr fun _ _ => by simp
+
 /-- The disagreement set lies in the set. -/
 theorem disagree_subset (P : Finset V) (b : V) (v : Bool) : G.disagree P b v ⊆ P :=
   filter_subset _ _
