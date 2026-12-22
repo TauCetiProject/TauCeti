@@ -53,6 +53,10 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme_of_charZero`: the same
   classification in characteristic zero, without the smoothness hypothesis.
 
+The `GL₃` classification, including its characteristic-zero corollary, follows the pattern of
+the `SL₂` classification
+`TauCeti.SpecialLinear.Borel.isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine`.
+
 ## References
 
 * J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §§21–23 and §30.1.
