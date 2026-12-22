@@ -30,7 +30,7 @@ binary tensor products (`ModuleCat.isIso_laxMonoidal_μ_restrictScalars`).
 For a morphism `f : R →+* S` of commutative rings, `ModuleCat.extendScalars_ε_apply` and
 `ModuleCat.extendScalars_μ_tmul` record the elementwise action of the monoidal unit and tensorator
 of `ModuleCat.extendScalars f`. For a lax monoidal functor `J` to `R`-modules,
-`CategoryTheory.Functor.ε_comp_extendScalars_apply` computes the monoidal unit of
+`CategoryTheory.Functor.comp_extendScalars_ε_apply` computes the monoidal unit of
 `J ⋙ ModuleCat.extendScalars f`.
 -/
 
@@ -264,7 +264,7 @@ variable {R S : Type u} [CommRing R] [CommRing S] {C : Type u₁} [Category.{v�
 
 /-- For a lax monoidal functor `J` to `R`-modules, the monoidal unit of `J ⋙ extendScalars f`
 sends `s : S` to `s ⊗ₜ ε J 1`. -/
-theorem ε_comp_extendScalars_apply (J : C ⥤ ModuleCat.{u} R) [J.LaxMonoidal] (f : R →+* S)
+theorem comp_extendScalars_ε_apply (J : C ⥤ ModuleCat.{u} R) [J.LaxMonoidal] (f : R →+* S)
     (s : S) :
     LaxMonoidal.ε (J ⋙ ModuleCat.extendScalars.{u, u, u} f) s =
       s ⊗ₜ[R, f] (LaxMonoidal.ε J (1 : R)) :=
