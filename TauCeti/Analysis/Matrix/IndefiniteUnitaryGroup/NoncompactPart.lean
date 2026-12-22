@@ -48,6 +48,9 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `TauCeti.frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq`:
   invariance of `‖noncompactPart ε ·‖` under the `J`-adjoint `A ↦ J * Aᴴ * J` and under right
   inversion of a `J`-preserving matrix (`Aᴴ * J * A = J`, `A * B = 1`).
+* `TauCeti.frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero`: invariance of
+  `‖noncompactPart ε ·‖` under left multiplication by a `J`-preserving matrix with zero noncompact
+  part.
 
 ## References
 
@@ -57,6 +60,8 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `two_mul_re_sub_one_apply`, `norm_sub_one_sq`, `norm_sq_add_re_trace_le`, and
   `norm_noncompactPart_inv` in `src/New/Appendix/DiscreteSeries/Localization.lean`, generalized to
   arbitrary sign types, `RCLike` / seminormed star rings, and real weights.
+  `TauCeti.frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero` is adapted from
+  `norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file.
 -/
 
 public section
@@ -216,5 +221,22 @@ theorem frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
       _ = J * Aᴴ * J := by rw [hAB, Matrix.mul_one]
   rw [hB]
   exact frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal ε A
+
+/-- Let `K` preserve `J = diagonal (fun i ↦ (ε i : 𝕜))` (`Kᴴ * J * K = J`) and have zero noncompact
+part, so that `K` is unitary and block diagonal. Then left multiplication by `K` does not change the
+Frobenius norm of the noncompact part. -/
+theorem frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero
+    {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {ε : n → ℤˣ} {K : Matrix n n 𝕜}
+    (hK : Kᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * K = diagonal (fun i ↦ (ε i : 𝕜)))
+    (h_nc : noncompactPart ε K = 0) (A : Matrix n n 𝕜) :
+    ‖noncompactPart ε (K * A)‖ = ‖noncompactPart ε A‖ := by
+  have h_c : compactPart ε K = K := by
+    simpa [h_nc] using compactPart_add_noncompactPart ε K
+  have h_unit : K ∈ unitaryGroup n 𝕜 := by
+    have h := conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hK
+    rw [h_c, h_nc, Matrix.mul_zero, add_zero] at h
+    exact mem_unitaryGroup_iff'.2 h
+  rw [noncompactPart_mul_of_compactPart_eq_left h_c]
+  exact UnitaryGroup.frobenius_norm_mul_left ⟨K, h_unit⟩ _
 
 end TauCeti
