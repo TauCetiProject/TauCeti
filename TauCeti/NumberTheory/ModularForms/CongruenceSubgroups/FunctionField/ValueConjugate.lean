@@ -63,39 +63,6 @@ namespace TauCeti
 
 variable {N : ℕ} [NeZero N]
 
-/-- **`GL(2, ℤ/Nℤ)` preserves holomorphy on `ℍ`.** For `γ ∈ GL(2, ℤ/Nℤ)` and `F ∈ F_N`, the function
-`F^γ` has no pole on the upper half-plane exactly when `F` has none. -/
-@[simp]
-theorem forall_ne_infty_unop_modularFunctionFieldGLAction_iff
-    (γ : GL (Fin 2) (ZMod N)) {F : modularFunctionField N} :
-    (∀ τ : ℍ, (unop (modularFunctionFieldGLAction N γ) F :
-        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ)) ≠ ∞) ↔
-      ∀ τ : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  have key (γ : GL (Fin 2) (ZMod N)) {F : modularFunctionField N}
-      (hF : ∀ τ : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ)) ≠ ∞) :
-      ∀ τ : ℍ, (unop (modularFunctionFieldGLAction N γ) F :
-        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-    -- `γ` acts by the fractional linear map of its special linear factor, then by `diag(1, d)`.
-    obtain ⟨σ, hσ⟩ := (det γ).exists_ringEquiv_apply_stdAddChar_one
-    have e : unop (modularFunctionFieldGLAction N γ) F = modularFunctionFieldDiagAction N (det γ)
-        (unop (modularFunctionFieldActionZMod N γ.slFactor) F) := by
-      conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-      rw [map_mul, unop_mul, RingAut.mul_apply, unop_modularFunctionFieldGLAction_diagGL,
-        modularFunctionFieldGLAction_toGL]
-    rw [e, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
-      forall_ne_infty_modularFunctionCoeffAction_iff, coe_unop_modularFunctionFieldActionZMod_apply]
-    obtain ⟨g, hg⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective (d := N) γ.slFactor
-    intro τ
-    rw [← hg, modularFunctionActionZMod_map, modularFunctionAction_apply_ofQuotient]
-    exact hF _
-  refine ⟨fun h ↦ ?_, key γ⟩
-  simpa only [← RingAut.mul_apply, ← unop_mul, ← map_mul, inv_mul_cancel, mul_inv_cancel, map_one,
-    unop_one, RingAut.one_apply] using key γ⁻¹ h
-
 /-- The functions of `F_N` without poles on the upper half-plane. -/
 private def holomorphicSubring (N : ℕ) [NeZero N] : Subring (modularFunctionField N) :=
   (holomorphicSubalgebra (Set.range ofQuotient)).toSubring.comap (modularFunctionField N).subtype
@@ -104,9 +71,9 @@ private theorem mem_holomorphicSubring {F : modularFunctionField N} :
     F ∈ holomorphicSubring N ↔
       ∀ τ : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  rw [holomorphicSubring, Subring.mem_comap, Subalgebra.mem_toSubring, mem_holomorphicSubalgebra,
-    Set.forall_mem_range]
-  exact ⟨fun h τ ↦ h _, fun h p ↦ Quotient.inductionOn p h⟩
+  rw [holomorphicSubring, Subring.mem_comap, Subalgebra.mem_toSubring,
+    mem_holomorphicSubalgebra_range_ofQuotient_iff]
+  rfl
 
 /-- The right action of `GL(2, ℤ/Nℤ)` on `F_N`, as a left action of the opposite group. -/
 private def glRingAut (N : ℕ) [NeZero N] :
@@ -145,15 +112,17 @@ private theorem exists_forall_apply_ofQuotient_eq_of_forall_ne_infty {τ : ℍ}
   have : Finite G := Finite.of_equiv _ MulOpposite.opEquiv
   let := MulSemiringAction.compHom (modularFunctionField N) (glRingAut N)
   have hsmul (γ : G) (F : modularFunctionField N) :
-      γ • F = unop (modularFunctionFieldGLAction N (unop γ)) F :=
-    rfl
+      γ • F = unop (modularFunctionFieldGLAction N (unop γ)) F := by
+    rw [MulAction.compHom_smul_def, glRingAut, MonoidHom.comp_apply, MonoidHom.op_apply_apply]
+    simp only [MulEquiv.toMonoidHom_eq_coe, Function.comp_apply, MonoidHom.coe_ofClass,
+      MulEquiv.opOp_symm_apply, unop_op, RingAut.smul_def]
   have : IsInvariantSubring G (holomorphicSubring N) := ⟨fun γ F hF ↦ by
     rw [hsmul, mem_holomorphicSubring, forall_ne_infty_unop_modularFunctionFieldGLAction_iff]
     exact mem_holomorphicSubring.mp hF⟩
   let B := holomorphicSubring N
   have hsmulB (γ : G) (F : B) :
       ((γ • F : B) : modularFunctionField N) = unop (modularFunctionFieldGLAction N (unop γ)) F :=
-    rfl
+    hsmul γ F
   have : Algebra.IsInvariant (FixedPoints.subring B G) B G := ⟨fun b hb ↦ ⟨⟨b, hb⟩, rfl⟩⟩
   -- The constant `ζ_N` is moved by `σ` as by some `diag(1, d)`, so `σ` fixes the values of the
   -- invariants, which lie in `ℚ(j)`.
