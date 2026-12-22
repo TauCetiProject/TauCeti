@@ -40,7 +40,8 @@ subspace of `𝔭`. Without nondegeneracy the sum can be larger: `𝔰𝔩₂(�
 it has real rank `0`.
 
 That every choice attains the supremum (conjugacy of the maximal abelian subspaces and of the
-Cartan involutions) is not proved here.
+Cartan involutions) is `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`, in
+`TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RealRank`.
 
 ## Main definitions
 

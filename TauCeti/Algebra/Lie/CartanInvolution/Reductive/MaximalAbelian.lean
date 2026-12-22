@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RealRank
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RealRank
 
 /-!
 # Maximal abelian subspaces of `𝔭` for a reductive Lie algebra
@@ -25,7 +26,7 @@ every maximal abelian subspace `𝔞'` of the `-1`-eigenspace of `θ_D`, `(𝔭 
 maximal abelian subspace of `𝔭`. Hence `dim 𝔞 = dim (𝔭 ∩ 𝔷(𝔤₀)) + dim 𝔞'`.
 
 For a reductive Cartan involution `θ` of a real Lie algebra, `θ_D` is a Cartan involution of the
-semisimple algebra `[𝔤₀, 𝔤₀]`, so `dim 𝔞' ≤ realRank [𝔤₀, 𝔤₀]`, and the split centre `𝔭 ∩ 𝔷(𝔤₀)`
+semisimple algebra `[𝔤₀, 𝔤₀]`, so `dim 𝔞' = realRank [𝔤₀, 𝔤₀]`, and the split centre `𝔭 ∩ 𝔷(𝔤₀)`
 is counted on top of it. The second summand depends on `θ`: on the abelian Lie algebra `ℝ`, the
 identity gives `𝔭 = 0` and `-1` gives `𝔭 = ℝ`. This is why the real rank is defined through
 Cartan involutions of semisimple algebras only.
@@ -48,8 +49,8 @@ description of the `-1`-eigenspace of `θ_D` (`LieEquiv.cartanP_derivedSeriesCon
 * `LieEquiv.isMaximalAbelianInP_iff_existsUnique_eq_cartanP_inf_center_sup_map`: the maximal
   abelian subspaces of `𝔭` are exactly the subspaces `(𝔭 ∩ 𝔷(𝔤₀)) + 𝔞'`, each for a unique `𝔞'`.
 * `LieEquiv.IsMaximalAbelianInP.finrank_eq_add`: `dim 𝔞 = dim (𝔭 ∩ 𝔷(𝔤₀)) + dim (𝔞 ∩ [𝔤₀, 𝔤₀])`.
-* `LieEquiv.IsMaximalAbelianInP.finrank_le_realRank_add`: for a reductive Cartan involution of
-  a finite-dimensional real Lie algebra, `dim 𝔞 ≤ realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`.
+* `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank_add`: for a reductive Cartan involution of
+  a real Lie algebra, `dim 𝔞 = realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`.
 
 ## References
 
@@ -230,19 +231,18 @@ theorem finrank_eq_add (hc : IsCompl (center K L) (derivedSeries K L 1))
     finrank_map_subtype_eq]
 
 /-- **The dimension of a maximal abelian subspace of `𝔭` for a reductive Cartan involution.** If
-`θ` is a reductive Cartan involution of a real Lie algebra `𝔤₀`, then every maximal abelian
-subspace `𝔞` of `𝔭` has `dim 𝔞 ≤ realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`: the part of `𝔞` in
-`[𝔤₀, 𝔤₀]` is a maximal abelian subspace for the Cartan involution that `θ` restricts to. -/
-theorem finrank_le_realRank_add {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
-    {𝔞 : Submodule ℝ L} (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞) :
-    finrank ℝ 𝔞 ≤
+`θ` is a reductive Cartan involution of a real Lie algebra `𝔤₀`, then every finite-dimensional
+maximal abelian subspace `𝔞` of `𝔭` has `dim 𝔞 = realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`: the part of
+`𝔞` in `[𝔤₀, 𝔤₀]` is a maximal abelian subspace for the Cartan involution that `θ` restricts to. -/
+theorem finrank_eq_realRank_add {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
+    {𝔞 : Submodule ℝ L} [FiniteDimensional ℝ 𝔞] (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) :
+    finrank ℝ 𝔞 =
       realRank (derivedSeries ℝ L 1) + finrank ℝ ↥(θ.cartanP ⊓ (center ℝ L).toSubmodule) := by
-  by_cases h : FiniteDimensional ℝ 𝔞
-  · rw [h𝔞.finrank_eq_add hθ.isCompl_center_derivedSeries, add_comm]
-    exact Nat.add_le_add_right (finrank_le_realRank hθ.isCartanInvolution_derivedSeries
-      (h𝔞.comap_subtype_derivedSeries hθ.isCompl_center_derivedSeries)) _
-  · rw [finrank_of_not_finite h]
-    exact Nat.zero_le _
+  rw [h𝔞.finrank_eq_add hθ.isCompl_center_derivedSeries, add_comm]
+  exact congrArg (· + _) <|
+    (h𝔞.comap_subtype_derivedSeries hθ.isCompl_center_derivedSeries).finrank_eq_realRank
+      hθ.isCartanInvolution_derivedSeries
 
 end IsMaximalAbelianInP
 
