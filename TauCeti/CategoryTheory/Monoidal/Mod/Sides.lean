@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
-public import TauCeti.CategoryTheory.Monoidal.Mon
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Mon
 
 /-!
 # Left and right modules over a commutative monoid object
