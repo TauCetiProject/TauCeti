@@ -24,8 +24,8 @@ replaced by a directed walk with the same endpoints: two vertices are joined by 
 when one reaches the other by a directed walk, and the family is weakly connected exactly when it
 is strongly connected. In particular, in a balanced family in which any two vertices of positive
 out-degree are joined by a zigzag, as in Euler's criterion
-(`TauCeti.ArrowWalk.exists_isEulerianCircuit_iff`), any two such vertices are joined by a directed
-walk. Loops and parallel arrows are allowed throughout, and no vertex needs positive degree.
+(`TauCeti.exists_isEulerianCircuit_iff`), any two such vertices are joined by a directed walk.
+Loops and parallel arrows are allowed throughout, and no vertex needs positive degree.
 
 ## Main results
 
@@ -35,8 +35,8 @@ walk. Loops and parallel arrows are allowed throughout, and no vertex needs posi
   finite arrow family lies on a directed cycle.
 * `TauCeti.nonempty_arrowWalk_iff_reflTransGen_of_forall_inDegree_eq_outDegree`: in a balanced
   finite arrow family, directed reachability is reachability by zigzags.
-* `TauCeti.isStronglyConnected_iff_of_forall_inDegree_eq_outDegree`: a balanced finite arrow family
-  is strongly connected exactly when it is weakly connected.
+* `TauCeti.isStronglyConnected_iff_isWeaklyConnected_of_forall_inDegree_eq_outDegree`: a balanced
+  finite arrow family is strongly connected exactly when it is weakly connected.
 
 ## References
 
@@ -77,26 +77,14 @@ joins them. -/
 theorem nonempty_arrowWalk_iff_reflTransGen_of_forall_inDegree_eq_outDegree
     (hbal : ∀ v, inDegree Q v = outDegree Q v) {x y : V} :
     Nonempty (ArrowWalk Q x y) ↔
-      ReflTransGen (fun u v ↦ Nonempty (Q u v) ∨ Nonempty (Q v u)) x y := by
-  refine ⟨fun h ↦ ReflTransGen.mono (fun _ _ ↦ Or.inl) _ _
-    ((@_root_.Quiver.reachable_iff_reflTransGen V ⟨Q⟩ x y).1 h), fun h ↦ ?_⟩
-  induction h with
-  | refl => exact ⟨ArrowWalk.nil x⟩
-  | tail _ huv ih =>
-    obtain ⟨p⟩ := ih
-    rcases huv with he | he
-    · obtain ⟨e⟩ := he
-      exact ⟨p.cons e⟩
-    · obtain ⟨e⟩ := he
-      -- An arrow backwards lies on a directed cycle, whose rest returns along it.
-      obtain ⟨q⟩ := (ArrowWalk.liesOnCycle_iff_nonempty e).1
-        (ArrowWalk.liesOnCycle_of_forall_inDegree_eq_outDegree hbal e)
-      exact ⟨p.comp q⟩
+      ReflTransGen (fun u v ↦ Nonempty (Q u v) ∨ Nonempty (Q v u)) x y :=
+  nonempty_arrowWalk_iff_reflTransGen_of_forall_liesOnCycle fun _ _ e ↦
+    ArrowWalk.liesOnCycle_of_forall_inDegree_eq_outDegree hbal e
 
 /-- A finite arrow family whose in-degrees and out-degrees agree at every vertex is strongly
 connected exactly when it is weakly connected, that is, when any two vertices are joined by a path
 in the symmetrized quiver. -/
-theorem isStronglyConnected_iff_of_forall_inDegree_eq_outDegree
+theorem isStronglyConnected_iff_isWeaklyConnected_of_forall_inDegree_eq_outDegree
     (hbal : ∀ v, inDegree Q v = outDegree Q v) :
     @Quiver.IsStronglyConnected V ⟨Q⟩ ↔
       @Quiver.IsStronglyConnected (Quiver.Symmetrify V) (@Quiver.symmetrifyQuiver V ⟨Q⟩) := by
