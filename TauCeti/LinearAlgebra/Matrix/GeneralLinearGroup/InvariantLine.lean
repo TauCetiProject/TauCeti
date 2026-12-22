@@ -267,16 +267,16 @@ theorem hasInvariantLine_of_forall_mem_zpowers [Nonempty n] {ρ : G →* GL n K}
     rw [zero_smul, ← mulVec_zero (A : Matrix n n K)] at hAv
     exact hv.2 (mulVec_injective_of_isUnit A.isUnit hAv)
   have hAinv : ((A⁻¹ : GL n K) : Matrix n n K) *ᵥ v = c⁻¹ • v := by
-    rw [eq_inv_smul_iff₀ hc0, ← mulVec_smul, ← hAv, mulVec_mulVec, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, one_mulVec]
+    rw [eq_inv_smul_iff₀ hc0, ← mulVec_smul, ← hAv]
+    simp [mulVec_mulVec]
   have hpow (m : ℤ) : ((A ^ m : GL n K) : Matrix n n K) *ᵥ v = c ^ m • v := by
     induction m using Int.induction_on with
     | zero => simp
     | succ i ih =>
-      rw [zpow_add_one, Units.val_mul, ← mulVec_mulVec, hAv, mulVec_smul, ih, smul_smul,
+      simp only [zpow_add_one, Units.val_mul, ← mulVec_mulVec, hAv, mulVec_smul, ih, smul_smul,
         zpow_add_one₀ hc0, mul_comm]
     | pred i ih =>
-      rw [zpow_sub_one, Units.val_mul, ← mulVec_mulVec, hAinv, mulVec_smul, ih, smul_smul,
+      simp only [zpow_sub_one, Units.val_mul, ← mulVec_mulVec, hAinv, mulVec_smul, ih, smul_smul,
         zpow_sub_one₀ hc0, mul_comm]
   refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨v, hv.2, fun g ↦ ?_⟩
   obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hρ g)

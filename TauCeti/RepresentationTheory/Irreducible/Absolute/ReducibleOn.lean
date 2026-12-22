@@ -25,8 +25,8 @@ of `G_ℚ`. The minimality conditions of Calegari–Geraghty distinguish a ramif
 
 In dimension two a proper nonzero subrepresentation is a line, so reducibility on `H` is the
 failure of absolute irreducibility of the restriction of `ρ` to `H`
-(`MonoidHom.isReducibleOn_iff_not_isAbsolutelyIrreducible`). Consequently the algebraic closure
-`k^alg` may be replaced by any algebraically closed extension of `k`, and the predicate is
+(`MonoidHom.isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL`). Consequently the algebraic
+closure `k^alg` may be replaced by any algebraically closed extension of `k`, and the predicate is
 unchanged by every extension of the coefficient field. In arbitrary dimension an invariant line
 still survives every such extension.
 
@@ -43,13 +43,16 @@ exclude it away from characteristic `2`.
 
 ## Main results
 
-* `MonoidHom.isReducibleOn_iff`, `MonoidHom.isReducibleOn_iff_exists_mulVec_eq_smul`: the
-  definition with invariance unfolded, and as a common eigenvector over `k^alg`.
-* `MonoidHom.isReducibleOn_iff_not_isAbsolutelyIrreducible`: in dimension two, reducibility on
-  `H` is the failure of absolute irreducibility of `ρ` restricted to `H`;
+* `MonoidHom.isReducibleOn_iff_hasInvariantLine`, `MonoidHom.isReducibleOn_iff`,
+  `MonoidHom.isReducibleOn_iff_exists_mulVec_eq_smul`: the definition as an invariant line over
+  `k^alg`, with invariance unfolded, and as a common eigenvector over `k^alg`.
+* `MonoidHom.isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL`: in dimension two, reducibility
+  on `H` is the failure of absolute irreducibility of `ρ` restricted to `H`;
   `MonoidHom.not_isReducibleOn_top_iff` is the global case.
-* `MonoidHom.isReducibleOn_iff_hasInvariantLine_map`: in dimension two, any algebraically closed
-  extension of `k` may replace `k^alg`.
+* `MonoidHom.IsReducibleOn.hasInvariantLine_map`,
+  `MonoidHom.isReducibleOn_iff_hasInvariantLine_map`: reducibility gives an invariant line over
+  every algebraically closed extension of `k`, and in dimension two any such extension may replace
+  `k^alg`.
 * `MonoidHom.IsReducibleOn.map`, `MonoidHom.isReducibleOn_map_iff`: extending the coefficient
   field preserves reducibility, and in dimension two also reflects it.
 * `MonoidHom.IsReducibleOn.mono`, `MonoidHom.isReducibleOn_of_le_ker`,
@@ -89,13 +92,20 @@ def IsReducibleOn (ρ : G →* GL n k) (H : Subgroup G) : Prop :=
 
 variable {ρ : G →* GL n k} {H H' : Subgroup G}
 
+/-- `ρ` is reducible on `H` exactly when the extension of scalars of `ρ` to `k^alg`, restricted to
+`H`, has an invariant line. -/
+theorem isReducibleOn_iff_hasInvariantLine :
+    ρ.IsReducibleOn H ↔ ((GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))).comp
+      (ρ.comp H.subtype)).HasInvariantLine :=
+  Iff.rfl
+
 /-- `ρ` is reducible on `H` exactly when some line `W` of `(k^alg)ⁿ` is carried into itself by the
 matrix of every `ρ h`, `h ∈ H`, with entries mapped to `k^alg`. -/
 theorem isReducibleOn_iff :
     ρ.IsReducibleOn H ↔ ∃ W : Submodule (AlgebraicClosure k) (n → AlgebraicClosure k),
       finrank (AlgebraicClosure k) W = 1 ∧ ∀ g ∈ H, ∀ w ∈ W,
         (ρ g : Matrix n n k).map (algebraMap k (AlgebraicClosure k)) *ᵥ w ∈ W := by
-  simp [IsReducibleOn, hasInvariantLine_iff]
+  simp [isReducibleOn_iff_hasInvariantLine, hasInvariantLine_iff]
 
 /-- `ρ` is reducible on `H` exactly when the matrices of all `ρ h`, `h ∈ H`, with entries mapped
 to `k^alg`, have a common eigenvector. -/
@@ -103,17 +113,17 @@ theorem isReducibleOn_iff_exists_mulVec_eq_smul :
     ρ.IsReducibleOn H ↔ ∃ v : n → AlgebraicClosure k, v ≠ 0 ∧ ∀ g ∈ H,
       ∃ c : AlgebraicClosure k,
         (ρ g : Matrix n n k).map (algebraMap k (AlgebraicClosure k)) *ᵥ v = c • v := by
-  simp [IsReducibleOn, hasInvariantLine_iff_exists_mulVec_eq_smul]
+  simp [isReducibleOn_iff_hasInvariantLine, hasInvariantLine_iff_exists_mulVec_eq_smul]
 
 /-- An invariant line over `k` itself gives reducibility on `H`. -/
 theorem HasInvariantLine.isReducibleOn (h : (ρ.comp H.subtype).HasInvariantLine) :
     ρ.IsReducibleOn H :=
-  h.map _
+  isReducibleOn_iff_hasInvariantLine.2 (h.map _)
 
 /-- **Reducibility passes to smaller subgroups.** -/
 theorem IsReducibleOn.mono (h : ρ.IsReducibleOn H) (hH : H' ≤ H) : ρ.IsReducibleOn H' := by
-  obtain ⟨v, hv, hρ⟩ := isReducibleOn_iff_exists_mulVec_eq_smul.1 h
-  exact isReducibleOn_iff_exists_mulVec_eq_smul.2 ⟨v, hv, fun g hg ↦ hρ g (hH hg)⟩
+  rw [isReducibleOn_iff_hasInvariantLine] at h ⊢
+  simpa only [comp_assoc, Subgroup.subtype_comp_inclusion] using h.comp (Subgroup.inclusion hH)
 
 /-- On the whole group, reducibility is an invariant line of the extension of scalars of `ρ` to
 `k^alg`. -/
@@ -126,7 +136,7 @@ theorem isReducibleOn_top_iff :
 invariant. -/
 theorem isReducibleOn_of_le_ker [Nonempty n] (hH : H ≤ ρ.ker) : ρ.IsReducibleOn H := by
   have hρ : ρ.comp H.subtype = 1 := ext fun g ↦ mem_ker.1 (hH g.property)
-  rw [IsReducibleOn, hρ, comp_one]
+  rw [isReducibleOn_iff_hasInvariantLine, hρ, comp_one]
   exact hasInvariantLine_one
 
 /-- The trivial subgroup is reducible, in positive dimension. -/
@@ -138,16 +148,17 @@ theorem isReducibleOn_bot [Nonempty n] : ρ.IsReducibleOn ⊥ :=
 `k^alg` of a generator of the image spans an invariant line. -/
 theorem isReducibleOn_of_isCyclic [Nonempty n] (hH : IsCyclic (H.map ρ)) : ρ.IsReducibleOn H := by
   obtain ⟨A, hA⟩ := IsCyclic.exists_generator (α := H.map ρ)
+  rw [isReducibleOn_iff_hasInvariantLine]
   refine hasInvariantLine_of_forall_mem_zpowers
     (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k)) (A : GL n k)) fun g ↦ ?_
   obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hA ⟨ρ g, Subgroup.mem_map_of_mem ρ g.property⟩)
   refine Subgroup.mem_zpowers_iff.2 ⟨m, ?_⟩
-  rw [← map_zpow, ← Subgroup.coe_zpow, hm, comp_apply, comp_apply, Subgroup.subtype_apply]
+  simp [← map_zpow, ← Subgroup.coe_zpow, hm]
 
 /-- Diagonal values on `H` give reducibility on `H`, in positive dimension. -/
 theorem isReducibleOn_of_forall_isDiag [Nonempty n]
     (hρ : ∀ g ∈ H, (ρ g : Matrix n n k).IsDiag) : ρ.IsReducibleOn H :=
-  hasInvariantLine_of_forall_isDiag fun g ↦ by
+  isReducibleOn_iff_hasInvariantLine.2 <| hasInvariantLine_of_forall_isDiag fun g ↦ by
     simpa using (hρ g g.property).map (f := algebraMap k (AlgebraicClosure k)) (map_zero _)
 
 /-- **Anticommuting values exclude reducibility.** If two values of `ρ` on `H` anticommute,
@@ -155,29 +166,47 @@ theorem isReducibleOn_of_forall_isDiag [Nonempty n]
 theorem not_isReducibleOn_of_mul_eq_neg_mul (h2 : (2 : k) ≠ 0) {g h : G} (hg : g ∈ H)
     (hh : h ∈ H) (hgh : (ρ g : Matrix n n k) * ρ h = -((ρ h : Matrix n n k) * ρ g)) :
     ¬ ρ.IsReducibleOn H := by
+  rw [isReducibleOn_iff_hasInvariantLine]
   refine not_hasInvariantLine_of_mul_eq_neg_mul (g := ⟨g, hg⟩) (h := ⟨h, hh⟩) ?_ ?_
   · rwa [← map_ofNat (algebraMap k (AlgebraicClosure k)), ne_eq,
       FaithfulSMul.algebraMap_eq_zero_iff]
   · simp only [comp_apply, Subgroup.subtype_apply, GeneralLinearGroup.val_map_apply,
       ← RingHom.mapMatrix_apply, ← map_mul, hgh, map_neg]
 
+/-- **Reducibility gives an invariant line over every algebraically closed extension.** If `ρ` is
+reducible on `H`, then for every algebraically closed field `K` with `[Algebra k K]` the extension
+of scalars of `ρ` to `K`, restricted to `H`, has an invariant line: embed `k^alg` into `K` over
+`k` and carry the invariant line along the embedding. -/
+theorem IsReducibleOn.hasInvariantLine_map (h : ρ.IsReducibleOn H) {K : Type*} [Field K]
+    [IsAlgClosed K] [Algebra k K] :
+    ((GeneralLinearGroup.map (algebraMap k K)).comp (ρ.comp H.subtype)).HasInvariantLine := by
+  let φ : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
+  have hρ : (GeneralLinearGroup.map (algebraMap k K)).comp (ρ.comp H.subtype) =
+      (GeneralLinearGroup.map (φ : AlgebraicClosure k →+* K)).comp
+        ((GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))).comp (ρ.comp H.subtype)) := by
+    ext g i j
+    simp
+  rw [hρ]
+  exact (isReducibleOn_iff_hasInvariantLine.1 h).map _
+
 section AbsolutelyIrreducible
 
 /-- **Reducibility rules out absolute irreducibility**, in dimension at least two: if `ρ` is
 reducible on `H`, then its restriction to `H` is not absolutely irreducible. -/
-theorem IsReducibleOn.not_isAbsolutelyIrreducible (h : ρ.IsReducibleOn H)
+theorem IsReducibleOn.not_isAbsolutelyIrreducible_ofGL (h : ρ.IsReducibleOn H)
     (hn : 1 < Fintype.card n) :
     ¬ (Representation.ofGL (ρ.comp H.subtype)).IsAbsolutelyIrreducible := by
   rw [← Representation.isAbsolutelyIrreducible_ofGL_map_iff (K := AlgebraicClosure k)]
-  exact h.not_isAbsolutelyIrreducible_ofGL hn
+  exact (isReducibleOn_iff_hasInvariantLine.1 h).not_isAbsolutelyIrreducible_ofGL hn
 
 /-- **Reducibility in dimension two is the failure of absolute irreducibility.** A
 two-dimensional matrix representation `ρ` is reducible on `H` exactly when its restriction to `H`
 is not absolutely irreducible. -/
-theorem isReducibleOn_iff_not_isAbsolutelyIrreducible (hn : Fintype.card n = 2) :
+theorem isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL (hn : Fintype.card n = 2) :
     ρ.IsReducibleOn H ↔
       ¬ (Representation.ofGL (ρ.comp H.subtype)).IsAbsolutelyIrreducible :=
-  hasInvariantLine_map_iff_not_isAbsolutelyIrreducible_ofGL hn
+  isReducibleOn_iff_hasInvariantLine.trans
+    (hasInvariantLine_map_iff_not_isAbsolutelyIrreducible_ofGL hn)
 
 /-- **Global absolute irreducibility in dimension two.** A two-dimensional matrix representation
 is not reducible on the whole group exactly when it is absolutely irreducible. -/
@@ -188,13 +217,15 @@ theorem not_isReducibleOn_top_iff (hn : Fintype.card n = 2) :
 
 /-- **Any algebraically closed field tests reducibility in dimension two.** For an algebraically
 closed extension `K` of `k`, a two-dimensional `ρ` is reducible on `H` exactly when its extension
-of scalars to `K`, restricted to `H`, has an invariant line. -/
+of scalars to `K`, restricted to `H`, has an invariant line. The forward direction holds in every
+dimension: it is `MonoidHom.IsReducibleOn.hasInvariantLine_map`. -/
 theorem isReducibleOn_iff_hasInvariantLine_map (hn : Fintype.card n = 2) {K : Type*} [Field K]
     [IsAlgClosed K] [Algebra k K] :
     ρ.IsReducibleOn H ↔
       ((GeneralLinearGroup.map (algebraMap k K)).comp (ρ.comp H.subtype)).HasInvariantLine := by
-  rw [isReducibleOn_iff_not_isAbsolutelyIrreducible hn,
-    hasInvariantLine_map_iff_not_isAbsolutelyIrreducible_ofGL hn]
+  refine ⟨fun h ↦ h.hasInvariantLine_map, fun h ↦ ?_⟩
+  rw [isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL hn]
+  exact (hasInvariantLine_map_iff_not_isAbsolutelyIrreducible_ofGL hn).1 h
 
 end AbsolutelyIrreducible
 
@@ -206,20 +237,15 @@ variable {K : Type*} [Field K]
 so is its extension of scalars along any homomorphism of fields `f : k →+* K`. -/
 theorem IsReducibleOn.map (h : ρ.IsReducibleOn H) (f : k →+* K) :
     ((GeneralLinearGroup.map f).comp ρ).IsReducibleOn H := by
-  -- Embed `k^alg` into `K^alg` over `k` and carry the invariant line along the embedding.
+  -- View `K^alg` as an algebraically closed extension of `k` through `f`.
   let : Algebra k (AlgebraicClosure K) := ((algebraMap K (AlgebraicClosure K)).comp f).toAlgebra
-  let φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
-  have hφ : (φ : AlgebraicClosure k →+* AlgebraicClosure K).comp
-      (algebraMap k (AlgebraicClosure k)) = (algebraMap K (AlgebraicClosure K)).comp f :=
-    φ.comp_algebraMap
   have hρ : (GeneralLinearGroup.map (algebraMap K (AlgebraicClosure K))).comp
       (((GeneralLinearGroup.map f).comp ρ).comp H.subtype) =
-      (GeneralLinearGroup.map (φ : AlgebraicClosure k →+* AlgebraicClosure K)).comp
-        ((GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))).comp (ρ.comp H.subtype)) := by
+      (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure K))).comp (ρ.comp H.subtype) := by
     ext g i j
-    simpa using (DFunLike.congr_fun hφ ((ρ g : Matrix n n k) i j)).symm
-  rw [IsReducibleOn, hρ]
-  exact HasInvariantLine.map h _
+    simp [RingHom.algebraMap_toAlgebra]
+  rw [isReducibleOn_iff_hasInvariantLine, hρ]
+  exact h.hasInvariantLine_map
 
 /-- **Extension of the coefficient field does not change reducibility in dimension two.** For a
 homomorphism of fields `f : k →+* K`, the extension of scalars of a two-dimensional `ρ` along `f`
@@ -227,8 +253,8 @@ is reducible on `H` exactly when `ρ` is. -/
 theorem isReducibleOn_map_iff (hn : Fintype.card n = 2) (f : k →+* K) :
     ((GeneralLinearGroup.map f).comp ρ).IsReducibleOn H ↔ ρ.IsReducibleOn H := by
   let : Algebra k K := f.toAlgebra
-  rw [← RingHom.algebraMap_toAlgebra f, isReducibleOn_iff_not_isAbsolutelyIrreducible hn,
-    isReducibleOn_iff_not_isAbsolutelyIrreducible hn, comp_assoc,
+  rw [← RingHom.algebraMap_toAlgebra f, isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL hn,
+    isReducibleOn_iff_not_isAbsolutelyIrreducible_ofGL hn, comp_assoc,
     Representation.isAbsolutelyIrreducible_ofGL_map_iff]
 
 end Map
@@ -248,47 +274,38 @@ theorem isReducibleOn_conj_iff (P : GL n k) :
           (ρ.comp H.subtype)) := by
     ext g : 1
     simp
-  rw [IsReducibleOn, hconj, hasInvariantLine_conj_iff, IsReducibleOn]
+  rw [isReducibleOn_iff_hasInvariantLine, hconj, hasInvariantLine_conj_iff,
+    isReducibleOn_iff_hasInvariantLine]
 
 /-- **Reducibility is invariant under twisting.** Twisting `ρ` by a character `η : G →* kˣ` does
 not change whether it is reducible on `H`. -/
 @[simp]
 theorem isReducibleOn_scalarTwist_iff (η : G →* kˣ) :
     (η.scalarTwist ρ).IsReducibleOn H ↔ ρ.IsReducibleOn H := by
-  rw [IsReducibleOn, scalarTwist_comp, map_comp_scalarTwist, hasInvariantLine_scalarTwist_iff,
-    IsReducibleOn]
-
-/-- **Reducibility on a subgroup implies reducibility on its conjugates.** If `ρ` is reducible on
-`H`, then it is reducible on `σ H σ⁻¹`: the image under `ρ σ` of a common eigenvector for `H` is
-one for `σ H σ⁻¹`. -/
-private theorem IsReducibleOn.map_conj (h : ρ.IsReducibleOn H) (σ : G) :
-    ρ.IsReducibleOn (H.map (MulAut.conj σ : G →* G)) := by
-  rw [IsReducibleOn, ← comp_assoc, hasInvariantLine_iff_exists_mulVec_eq_smul] at h ⊢
-  obtain ⟨v, hv, hρ⟩ := h
-  -- Write `ρ'` for the extension of scalars of `ρ` to `k^alg`.
-  set ρ' := (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))).comp ρ
-  refine ⟨(ρ' σ : Matrix n n (AlgebraicClosure k)) *ᵥ v, fun h0 ↦ hv ?_, ?_⟩
-  · rw [← mulVec_zero (ρ' σ : Matrix n n (AlgebraicClosure k))] at h0
-    exact mulVec_injective_of_isUnit (ρ' σ).isUnit h0
-  rintro ⟨_, g, hg, rfl⟩
-  obtain ⟨c, hc⟩ := hρ ⟨g, hg⟩
-  refine ⟨c, ?_⟩
-  simp only [comp_apply, Subgroup.subtype_apply] at hc ⊢
-  rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, MonoidHom.coe_ofClass, MulAut.conj_apply,
-    inv_mul_cancel_right, map_mul, Units.val_mul, ← mulVec_mulVec, hc, mulVec_smul]
+  rw [isReducibleOn_iff_hasInvariantLine, scalarTwist_comp, map_comp_scalarTwist,
+    hasInvariantLine_scalarTwist_iff, isReducibleOn_iff_hasInvariantLine]
 
 /-- **Reducibility is invariant under conjugating the subgroup.** `ρ` is reducible on
-`σ H σ⁻¹` exactly when it is reducible on `H`. -/
+`σ H σ⁻¹` exactly when it is reducible on `H`: restricted to `σ H σ⁻¹` and pulled back to `H`
+along `h ↦ σ h σ⁻¹`, the representation `ρ` becomes the conjugate of its restriction to `H` by
+`ρ σ`. -/
 @[simp]
 theorem isReducibleOn_map_conj_iff (σ : G) :
     ρ.IsReducibleOn (H.map (MulAut.conj σ : G →* G)) ↔ ρ.IsReducibleOn H := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj σ⟩
-  have hH : (H.map (MulAut.conj σ : G →* G)).map (MulAut.conj σ⁻¹ : G →* G) = H := by
-    rw [Subgroup.map_map]
-    convert Subgroup.map_id H
-    ext g
-    simp [mul_assoc]
-  simpa only [hH] using h.map_conj σ⁻¹
+  rw [isReducibleOn_iff_hasInvariantLine, isReducibleOn_iff_hasInvariantLine, ← comp_assoc,
+    ← comp_assoc]
+  -- Write `ρ'` for the extension of scalars of `ρ` to `k^alg`.
+  set ρ' := (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k))).comp ρ
+  let e := (MulAut.conj σ).subgroupMap H
+  have he : (ρ'.comp (H.map (MulAut.conj σ : G →* G)).subtype).comp (e : H →* _) =
+      (MulAut.conj (ρ' σ) : GL n (AlgebraicClosure k) →* GL n (AlgebraicClosure k)).comp
+        (ρ'.comp H.subtype) := by
+    ext g : 1
+    simp [e]
+  rw [← hasInvariantLine_conj_iff (ρ' σ) (ρ := ρ'.comp H.subtype), ← he]
+  refine ⟨fun h ↦ h.comp _, fun h ↦ ?_⟩
+  have h' := h.comp (e.symm : H.map (MulAut.conj σ : G →* G) →* H)
+  rwa [comp_assoc, MulEquiv.toMonoidHom_comp_toMonoidHom_symm, comp_id] at h'
 
 /-- **Reducibility at decomposition groups does not depend on the chosen point.** For an action
 of `G` on `X`, `ρ` is reducible on the stabilizer of `σ • x` exactly when it is reducible on the

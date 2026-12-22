@@ -60,11 +60,11 @@ theorem not_hasInvariantLine_zpowers_quarterTurn (hK : ∀ c : K, c ^ 2 ≠ -1) 
   rintro ⟨v, hv, h⟩
   obtain ⟨c, hc⟩ := h ⟨quarterTurn, Subgroup.mem_zpowers _⟩
   -- The value at the generator is the quarter turn itself.
-  have hc' : ((quarterTurn : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) *ᵥ v = c • v := hc
+  simp only [MonoidHom.comp_apply, MonoidHom.id_apply, Subgroup.coe_subtype] at hc
   have h0 : -v 1 = c * v 0 := by
-    simpa [quarterTurn, mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc' 0
+    simpa [quarterTurn, mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc 0
   have h1 : v 0 = c * v 1 := by
-    simpa [quarterTurn, mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc' 1
+    simpa [quarterTurn, mulVec, dotProduct, Fin.sum_univ_two] using congrFun hc 1
   -- `-v₁ = c v₀` and `v₀ = c v₁` give `(c ^ 2 + 1) v₁ = 0`.
   have hc2 : c ^ 2 + 1 ≠ 0 := fun h ↦ hK c (eq_neg_of_add_eq_zero_left h)
   have hv1 : v 1 = 0 := by
