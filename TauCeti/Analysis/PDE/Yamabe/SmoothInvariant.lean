@@ -32,8 +32,9 @@ We prove:
 * **Diffeomorphism invariance**: diffeomorphic closed manifolds have the same smooth Yamabe
   invariant (`Diffeomorph.smoothYamabeInvariant_eq`), since a diffeomorphism `Φ` is a Riemannian
   isometry from `Φ^* g` to `g`.
-* **The sign of `σ`**: `σ(M) > 0` if and only if `M` carries a metric of positive scalar curvature
-  (`smoothYamabeInvariant_pos_iff`), by the positive case of the Yamabe trichotomy
+* **The sign of `σ`**: on a connected `M`, `σ(M) > 0` if and only if `M` carries a metric of
+  positive scalar curvature (`smoothYamabeInvariant_pos_iff`), by the positive case of the Yamabe
+  trichotomy
   (`sInf_weakYamabeQuotient_pos_iff_exists_mem_conformalClass_hasPositiveScalarCurvature`);
   the implication from positive scalar curvature holds on every nonempty `M`
   (`smoothYamabeInvariant_pos_of_hasPositiveScalarCurvature`).

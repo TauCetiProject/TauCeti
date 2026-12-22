@@ -519,8 +519,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Positive Yamabe invariant and positive scalar curvature
 
-Here the metric `g` is an explicit argument, acting through the copy `TauCeti.WithMetric g` of
-`M`, so no Riemannian metric instance is fixed on `M` itself. -/
+Here the metric `g` is an ordinary (implicit) argument rather than a `RiemannianBundle` instance,
+acting through the copy `TauCeti.WithMetric g` of `M`, so no Riemannian metric instance is fixed
+on `M` itself. -/
 
 /-- **A positive scalar curvature metric in the conformal class makes the Yamabe invariant
 positive.** On a nonempty closed manifold of dimension `n > 2`, if the conformal class of a smooth

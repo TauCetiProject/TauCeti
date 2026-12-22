@@ -1248,7 +1248,7 @@ theorem exists_yamabeQuotient_lt (hn : 2 < finrank ℝ E) {ε : ℝ} (hε : 0 < 
   exact exists_contMDiff_pos_yamabeQuotient_lt hn (by simp) hv
     (fun h ↦ by subst h; simp [Real.zero_rpow (criticalExponent_pos hn).ne'] at hv_pos) hvQ
 
-/-- **Aubin's bound for the smooth Yamabe invariant.** On a closed manifold of dimension `n > 2`,
+/-- **Aubin's bound over positive smooth functions.** On a closed manifold of dimension `n > 2`,
 the infimum of `yamabeQuotient` over strictly positive smooth functions is at most
 `sphereYamabeConstant n`. -/
 theorem sInf_yamabeQuotient_pos_le_sphereYamabeConstant (hn : 2 < finrank ℝ E) :
