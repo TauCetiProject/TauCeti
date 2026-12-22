@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
