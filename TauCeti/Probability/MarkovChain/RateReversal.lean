@@ -10,6 +10,7 @@ public import TauCeti.Probability.MarkovChain.Propagator
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Matrix.Exponential.DetailedBalance
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -38,7 +39,8 @@ stochastic matrix for `u ≤ v` (`reversedTransition_mem_rowStochastic`). So the
 a chain driven by the reversed rates (`reversedTransition_forward_and_mem_rowStochastic`).
 
 For constant rates `Q` and constant masses `π`, the reversed transition function from `u` to `v`
-has entries `π j * exp ((v - u) • Q) j i / π i`. When `π` is stationary it is the propagator of
+has entries `π j * exp ((v - u) • Q) j i / π i`. Suppose further that no entry of `π` vanishes.
+When `π` is also stationary, the reversed transition function is the propagator of
 the constant rates `Q.reversedRate π = D⁻¹ Qᵀ D`
 (`reversedTransition_const_eq_propagator_reversedRate`). It is the forward transition function
 at all times exactly when `Q` satisfies detailed balance for `π`
@@ -259,12 +261,9 @@ theorem reversedTransition_const_eq_propagator_reversedRate {Q : Matrix S S ℝ}
       propagator (fun _ ↦ Q.reversedRate π) u v := by
   have hD : IsUnit (diagonal π) :=
     isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦ (hπ i).isUnit)
-  have hinv : (diagonal π)⁻¹ = diagonal π⁻¹ := Matrix.inv_eq_left_inv <| by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hπ i))
   rw [propagator_const, Q.reversedRate_eq_inv_diagonal_mul_transpose_mul hπ hstat,
     ← Matrix.smul_mul, ← Matrix.mul_smul, ← transpose_smul, Matrix.exp_conj' _ _ hD,
-    Matrix.exp_transpose, hinv]
+    Matrix.exp_transpose, inv_diagonal_of_ne_zero hπ]
   ext i j
   rw [reversedTransition_apply, propagator_const, mul_diagonal, diagonal_mul, transpose_apply,
     sub_sub_sub_cancel_left, Pi.inv_apply, div_eq_inv_mul]
