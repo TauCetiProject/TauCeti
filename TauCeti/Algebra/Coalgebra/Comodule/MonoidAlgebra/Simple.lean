@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
-import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 
 /-!
 # Simple comodules over a monoid algebra
@@ -20,8 +20,10 @@ simple representations of `D(G)` are its characters.
 
 ## Main results
 
+* `TauCeti.Comodule.exists_forall_coact_eq_tmul_single`: the coaction of a simple comodule over
+  `R[G]`, for a commutative semiring `R`, is `v ↦ v ⊗ g` for some `g : G`.
 * `TauCeti.Comodule.isSimpleOrder_subcomodule_iff_finrank_eq_one`: a comodule over `k[G]` is simple
-  exactly when it is a line of pure weight.
+  exactly when it is one-dimensional.
 
 ## References
 
@@ -34,43 +36,39 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
+/-- **A simple comodule over a monoid algebra has pure weight.** If `L` is a simple comodule over
+`R[G]`, its coaction is `v ↦ v ⊗ g` for some `g : G`. Here `R` is any commutative semiring. -/
+theorem exists_forall_coact_eq_tmul_single (R G L : Type*) [CommSemiring R] [AddCommMonoid L]
+    [Module R L] [Comodule R (MonoidAlgebra R G) L]
+    [IsSimpleOrder (Subcomodule R (MonoidAlgebra R G) L)] :
+    ∃ g : G, ∀ v : L, coact v = v ⊗ₜ[R] (MonoidAlgebra.single g 1 : MonoidAlgebra R G) := by
+  have := nontrivial_of_isSimpleOrder R (MonoidAlgebra R G) L
+  -- The weight spaces span `L`, so one of them is nonzero; it is a subcomodule, hence everything.
+  obtain ⟨g, hg⟩ : ∃ g, weightSpace R G L g ≠ ⊥ := by
+    by_contra! h
+    exact bot_ne_top ((iSup_eq_bot.mpr h).symm.trans (iSup_weightSpace_eq_top R G L))
+  have htop : weightSubcomodule R G L g = ⊤ :=
+    (eq_bot_or_eq_top _).resolve_left fun h ↦ hg <| by
+      rw [← weightSubcomodule_toSubmodule, h, Subcomodule.bot_toSubmodule]
+  exact ⟨g, fun v ↦ mem_weightSpace.mp (mem_weightSubcomodule.mp (htop ▸ Subcomodule.mem_top v))⟩
+
 variable {k G L : Type*} [Field k] [AddCommGroup L] [Module k L] [Comodule k (MonoidAlgebra k G) L]
 
-/-- **The simple comodules over a monoid algebra are the lines of pure weight.** A comodule `L` over
-`k[G]` is simple exactly when it is one-dimensional with coaction `v ↦ v ⊗ g` for some `g : G`. For
-a commutative group `G`, the simple representations of the diagonalizable group `D(G)` are its
-characters. -/
+/-- **The simple comodules over a monoid algebra are the one-dimensional ones.** By
+`TauCeti.Comodule.exists_forall_coact_eq_tmul_single` the coaction of such a comodule is `v ↦ v ⊗ g`
+for some `g : G`. For a commutative group `G`, the simple representations of the diagonalizable
+group `D(G)` are its characters. -/
 theorem isSimpleOrder_subcomodule_iff_finrank_eq_one :
-    IsSimpleOrder (Subcomodule k (MonoidAlgebra k G) L) ↔ Module.finrank k L = 1 ∧
-      ∃ g : G, ∀ v : L,
-        coact v = v ⊗ₜ[k] (MonoidAlgebra.single g 1 : MonoidAlgebra k G) := by
-  constructor
-  · intro _
-    have := nontrivial_of_isSimpleOrder k (MonoidAlgebra k G) L
-    -- The weight spaces span `L`, so one of them is nonzero; it is a subcomodule, hence everything.
-    obtain ⟨g, hg⟩ : ∃ g, weightSpace k G L g ≠ ⊥ := by
-      by_contra! h
-      exact bot_ne_top ((iSup_eq_bot.mpr h).symm.trans (iSup_weightSpace_eq_top k G L))
-    have htop : weightSubcomodule k G L g = ⊤ :=
-      (eq_bot_or_eq_top _).resolve_left fun h ↦ hg <| by
-        rw [← weightSubcomodule_toSubmodule, h, Subcomodule.bot_toSubmodule]
-    have hcoact (v : L) : coact v = v ⊗ₜ[k] (MonoidAlgebra.single g 1 : MonoidAlgebra k G) :=
-      mem_weightSpace.mp (mem_weightSubcomodule.mp (htop ▸ Subcomodule.mem_top v))
-    obtain ⟨v, hv₀⟩ := exists_ne (0 : L)
-    refine ⟨finrank_eq_one v hv₀ fun w ↦ ?_, g, hcoact⟩
-    -- The subcomodule that `v` generates is the line of `v`, and it is everything as well.
-    have hw : w ∈ Subcomodule.cyclic k (MonoidAlgebra k G) v := by
-      rw [Subcomodule.cyclic_eq_top_of_ne_zero hv₀]
-      exact Subcomodule.mem_top w
-    obtain ⟨φ, rfl⟩ := Subcomodule.mem_cyclic.mp hw
-    exact ⟨φ (MonoidAlgebra.single g 1), by
-      rw [coactComponent_apply, hcoact, LinearMap.tensorComponent_tmul]⟩
-  · rintro ⟨h, -⟩
-    have := Module.nontrivial_of_finrank_eq_succ h
-    have : IsSimpleModule k L := isSimpleModule_iff_finrank_eq_one.mpr h
-    have : Nontrivial (Subcomodule k (MonoidAlgebra k G) L) :=
-      Subcomodule.nontrivial_iff.mpr inferInstance
-    exact ⟨fun N ↦ (eq_bot_or_eq_top N.toSubmodule).imp
-      Subcomodule.toSubmodule_eq_bot.mp Subcomodule.toSubmodule_eq_top.mp⟩
+    IsSimpleOrder (Subcomodule k (MonoidAlgebra k G) L) ↔ Module.finrank k L = 1 := by
+  refine ⟨fun _ ↦ ?_, Subcomodule.isSimpleOrder_of_finrank_eq_one⟩
+  have := nontrivial_of_isSimpleOrder k (MonoidAlgebra k G) L
+  obtain ⟨g, hg⟩ := exists_forall_coact_eq_tmul_single k G L
+  obtain ⟨v, hv⟩ := exists_ne (0 : L)
+  -- The subcomodule that `v` generates is everything, and it lies in the line of `v`.
+  have h := Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq (e := LinearMap.id)
+    ((LinearMap.rTensor_id_apply _ _ _).trans (hg v))
+  rw [Subcomodule.cyclic_eq_top_of_ne_zero hv, Subcomodule.top_toSubmodule, Submodule.map_id,
+    top_le_iff] at h
+  exact (finrank_eq_one_iff_of_ne_zero v hv).mpr h
 
 end TauCeti.Comodule

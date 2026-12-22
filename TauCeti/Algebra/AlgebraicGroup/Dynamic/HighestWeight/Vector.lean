@@ -182,8 +182,8 @@ are the nonzero weight vectors, because the dynamic unipotent subgroup of `ψ` i
 theorem isHighestWeightVector_id_iff [Comodule R (MonoidAlgebra R X) V] :
     (BialgHom.id R (MonoidAlgebra R X)).IsHighestWeightVector ψ x v ↔
       v ≠ 0 ∧ Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
-  refine ⟨fun h ↦ ⟨h.ne_zero, mem_weightSpace_id_iff.mp h.mem_weightSpace⟩,
-    fun ⟨h₀, h⟩ ↦ ⟨h₀, mem_weightSpace_id_iff.mpr h, ?_⟩⟩
+  refine ⟨fun h ↦ ⟨h.ne_zero, by simpa using h.mem_weightSpace⟩,
+    fun ⟨h₀, h⟩ ↦ ⟨h₀, by simpa using h, ?_⟩⟩
   have hx : (MonoidAlgebra.single x 1 - 1 : MonoidAlgebra R X) ∈
       ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal := by
     rw [HopfIdeal.mem_toIdeal, unipotentDefiningHopfIdeal_eq_augmentation]

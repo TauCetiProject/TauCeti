@@ -46,8 +46,6 @@ specialization to the adjoint representation.
 
 ## Main results
 
-* `TauCeti.DiagonalizableGroup.mem_weightSpace_id_iff`: for a comodule over `R[X]` itself, with
-  `π` the identity, the vectors of weight `x` are those with coaction `v ↦ v ⊗ x`.
 * `TauCeti.DiagonalizableGroup.lTensor_coact_eq_tmul_of_comp_eq`: a linear map that factors through
   `π` acts on the vectors of weight `x` through its value at `x`.
 * `TauCeti.DiagonalizableGroup.isInternal_weightSpace`: **the corestricted comodule is the internal
@@ -142,14 +140,6 @@ theorem mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x : X} {v : V} :
         v ⊗ₜ[R] MonoidAlgebra.single x (1 : R) :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.mem_weightSpace
-
-/-- For a comodule over `R[X]` itself, the vectors of weight `x` for the identity of `R[X]` are
-those with coaction `v ⊗ x`. -/
-theorem mem_weightSpace_id_iff [Comodule R (MonoidAlgebra R X) V] {x : X} {v : V} :
-    v ∈ weightSpace V (CoalgHom.id R (MonoidAlgebra R X)) x ↔
-      Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
-  rw [mem_weightSpace, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.id_toLinearMap,
-    TensorProduct.map_id, LinearMap.id_apply]
 
 /-- **A linear map that factors through `π` acts on the vectors of weight `x` through its value at
 `x`.** If `f = δ ∘ π`, applying `f` to the coalgebra factor of the coaction of a vector `v` of
