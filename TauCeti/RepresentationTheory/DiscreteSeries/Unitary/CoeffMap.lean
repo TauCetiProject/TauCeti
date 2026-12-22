@@ -77,8 +77,7 @@ theorem onRange {c : Matrix.unitaryGroupOf J → W →ₗ[ℂ] X} {f : M →ₗ[
     IsCoeffMap (ρ.onRange f h_ker) fun g ↦ c g ∘ₗ (LinearMap.range f).subtype := by
   -- `c g ∘ f` is `(c g ∘ (range f).subtype) ∘ f.rangeRestrict`
   have hc' : IsCoeffMap ρ fun g ↦ (c g ∘ₗ (LinearMap.range f).subtype) ∘ₗ f.rangeRestrict := by
-    simpa only [LinearMap.comp_assoc, LinearMap.subtype_comp_codRestrict,
-      LinearMap.rangeRestrict] using hc
+    simpa only [LinearMap.comp_assoc, LinearMap.subtype_comp_rangeRestrict] using hc
   exact of_comp f.surjective_rangeRestrict (fun Y v ↦ LieHom.onRange_apply ρ f h_ker Y v) hc'
 
 /-- Coefficient maps `c₁` for `ρ₁` and `c₂` for `ρ₂` with values in the same space give the
@@ -103,6 +102,8 @@ theorem isCoeffMap_rightDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1) :
     IsCoeffMap (rightDeriv hJ hJJ (V := X))
       fun g : Matrix.unitaryGroupOf J ↦
         LinearMap.proj g ∘ₗ (smoothUnitaryFunctions J X).subtype :=
-  isCoeffMap_iff.2 fun g Y f t ↦ hasDerivAt_rightDeriv_expU hJ hJJ f g Y t
+  isCoeffMap_iff.2 fun g Y f t ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply] using
+      hasDerivAt_rightDeriv_expU hJ hJJ f g Y t
 
 end TauCeti.DiscreteSeries
