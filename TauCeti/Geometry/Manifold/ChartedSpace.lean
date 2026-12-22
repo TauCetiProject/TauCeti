@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Perfect
 public import Mathlib.Basic.Countable.Small
-import Mathlib.Topology.Connected.LocallyConnected
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!

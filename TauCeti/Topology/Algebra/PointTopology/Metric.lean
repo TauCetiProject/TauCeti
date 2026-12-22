@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Topology.Algebra.PointTopology.Basic
-import Mathlib.Topology.MetricSpace.Basic
 
 /-!
 # Metric neighborhoods and subbasis of the point topology
