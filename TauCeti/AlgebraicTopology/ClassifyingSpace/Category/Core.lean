@@ -73,10 +73,9 @@ lemma zerothHomotopyCoreEquiv_symm_toSkeleton (X : C) :
 /-- The vertices `[X]` and `[Y]` of the classifying space of the core are joined by a path exactly
 when `X` and `Y` are isomorphic. -/
 theorem joined_vertex_core_iff {X Y : Core C} :
-    Joined (vertex X) (vertex Y) ↔ Nonempty (X.of ≅ Y.of) := by
-  rw [← toSkeleton_eq_toSkeleton_iff, ← zerothHomotopyCoreEquiv_mk_vertex,
-    ← zerothHomotopyCoreEquiv_mk_vertex, (zerothHomotopyCoreEquiv C).apply_eq_iff_eq]
-  exact ⟨fun ⟨γ⟩ ↦ ZerothHomotopy.sound γ, Quotient.exact⟩
+    Joined (vertex X) (vertex Y) ↔ Nonempty (X.of ≅ Y.of) :=
+  joined_vertex_iff.trans <| zigzag_iff_nonempty_iso.trans
+    ⟨fun ⟨e⟩ ↦ ⟨e.hom.iso⟩, fun ⟨e⟩ ↦ ⟨Core.isoMk e⟩⟩
 
 /-- The identification of path components with isomorphism classes is natural: the path component
 of the image of a point under `B(F.core)` corresponds to the image under `F.mapSkeleton` of the

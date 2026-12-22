@@ -72,6 +72,7 @@ theorem connectedComponentsEquivSkeleton_mapConnectedComponents {D : Type u₂} 
     connectedComponentsEquivSkeleton D (F.mapConnectedComponents x) =
       F.mapSkeleton.obj (connectedComponentsEquivSkeleton C x) := by
   induction x using Quotient.inductionOn with | h X => ?_
-  exact (F.mapSkeleton_obj_toSkeleton X).symm
+  rw [Functor.mapConnectedComponents_mk, connectedComponentsEquivSkeleton_mk,
+    connectedComponentsEquivSkeleton_mk, Functor.mapSkeleton_obj_toSkeleton]
 
 end CategoryTheory
