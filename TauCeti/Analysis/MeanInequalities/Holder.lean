@@ -29,7 +29,9 @@ power of the norm, they give the test vectors of a mixed-norm duality argument
 is the supremum of such finite sums with the terms truncated at finite heights
 (`ENNReal.tsum_rpow_eq_iSup_sum_min_rpow`). Hölder's inequality for a finite sum whose second factor
 carries the power `p - 1` reads `∑ᵢ xᵢ yᵢ ^ (p - 1) ≤ ‖x‖ₚ ‖y‖ₚ ^ (p - 1)`, including `p = 1`
-(`ENNReal.sum_mul_rpow_sub_one_le`).
+(`ENNReal.sum_mul_rpow_sub_one_le`). For `p = 2` and terms with `rᵢ ^ 2 ≤ fᵢ * gᵢ` it is the
+Cauchy–Schwarz inequality `(∑ᵢ rᵢ) ^ 2 ≤ (∑ᵢ fᵢ) * ∑ᵢ gᵢ`
+(`ENNReal.sum_sq_le_sum_mul_sum_of_sq_le_mul`).
 -/
 
 public section
@@ -183,6 +185,21 @@ theorem sum_mul_rpow_sub_one_le {ι : Type*} (s : Finset ι) (x y : ι → ℝ�
   have hpq : p.HolderConjugate (p / (p - 1)) := (Real.holderConjugate_iff_eq_conjExponent hp1).2 rfl
   refine (inner_le_Lp_mul_Lq s x (fun i ↦ y i ^ (p - 1)) hpq).trans_eq ?_
   simp only [← rpow_mul, hpq.sub_one_mul_conj, one_div, inv_div]
+
+/-- **Cauchy–Schwarz inequality** for finite sums in `ℝ≥0∞`: if `r i ^ 2 ≤ f i * g i` for all
+`i ∈ s`, then `(∑ i ∈ s, r i) ^ 2 ≤ (∑ i ∈ s, f i) * ∑ i ∈ s, g i`. This is the analogue of
+`Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`, which does not apply to `ℝ≥0∞`. -/
+theorem sum_sq_le_sum_mul_sum_of_sq_le_mul {ι : Type*} (s : Finset ι) {r f g : ι → ℝ≥0∞}
+    (h : ∀ i ∈ s, r i ^ 2 ≤ f i * g i) :
+    (∑ i ∈ s, r i) ^ 2 ≤ (∑ i ∈ s, f i) * ∑ i ∈ s, g i := by
+  have hsq (x : ℝ≥0∞) : (x ^ (2 : ℝ)⁻¹) ^ (2 : ℝ) = x := rpow_inv_rpow two_ne_zero x
+  rw [sq_le_mul_iff]
+  calc ∑ i ∈ s, r i
+      ≤ ∑ i ∈ s, f i ^ (2 : ℝ)⁻¹ * g i ^ (2 : ℝ)⁻¹ :=
+        Finset.sum_le_sum fun i hi ↦ sq_le_mul_iff.1 (h i hi)
+    _ ≤ (∑ i ∈ s, f i) ^ (2 : ℝ)⁻¹ * (∑ i ∈ s, g i) ^ (2 : ℝ)⁻¹ := by
+        simpa only [hsq, one_div] using inner_le_Lp_mul_Lq s
+          (fun i ↦ f i ^ (2 : ℝ)⁻¹) (fun i ↦ g i ^ (2 : ℝ)⁻¹) Real.HolderConjugate.two_two
 
 /-- An `ℓ^p` sum is the supremum of its finite partial sums with every term truncated at a
 finite height. -/
