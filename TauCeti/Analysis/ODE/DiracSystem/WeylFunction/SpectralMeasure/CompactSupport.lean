@@ -11,7 +11,6 @@ import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Bounds
 import TauCeti.Analysis.ODE.DiracSystem.RealAxis
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.CompactSupport
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
 
 /-!
 # The spectral measures of a compactly supported potential

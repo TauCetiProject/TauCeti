@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
-import TauCeti.Analysis.ODE.DiracSystem.ChainRule
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
 
 /-!
 # The Weyl function of a compactly supported potential
@@ -87,17 +85,6 @@ theorem diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0)) 
   filter_upwards [h] with u hu hmem using hu hmem.1
 
 /-! ### Truncated potentials -/
-
-/-- Truncating the potential to `[0, t]` preserves `E(t, ·)`. -/
-theorem diracHermiteBiehler_indicator (ht : 0 ≤ t) (z : ℂ) :
-    diracHermiteBiehler ((Icc 0 t).indicator q) t z = diracHermiteBiehler q t z := by
-  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator ht]
-
-/-- Truncating the potential to `[0, t]` preserves `E~(t, ·)`. -/
-theorem diracHermiteBiehlerDirichlet_indicator (ht : 0 ≤ t) (z : ℂ) :
-    diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) t z =
-      diracHermiteBiehlerDirichlet q t z := by
-  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator ht]
 
 /-- **The Weyl function of a truncated potential** is the Weyl approximant: for the potential cut
 off to `[0, T]`, `m_T(z) = -E~(T, z) / E(T, z)`. -/

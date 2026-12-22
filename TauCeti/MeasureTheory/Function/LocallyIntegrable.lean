@@ -47,7 +47,8 @@ Local integrability on an open set `V` pulls back along the first projection to 
 product with a measure finite on compact sets (`MeasureTheory.LocallyIntegrableOn.comp_fst`).
 
 In an order with compact closed intervals, a function locally integrable on `[a, ∞)` is
-integrable on every interval `(a, b]`.
+integrable on every interval `(a, b]`, and its cut-off to `[a, b]` is locally integrable on every
+set (`MeasureTheory.LocallyIntegrableOn.indicator_Icc`).
 
 On a space with continuous addition and zero, a locally integrable function on an open set agrees
 with a globally integrable one on any compact subset and on all sufficiently small translates of it.
@@ -623,6 +624,20 @@ theorem integrableOn_Icc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) 
 theorem integrableOn_Ioc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
     IntegrableOn f (Ioc a b) μ :=
   (hf.integrableOn_Icc_of_Ici b).mono_set Ioc_subset_Icc_self
+
+/-- A function locally integrable on `[a, ∞)`, cut off to `[a, b]`, is locally integrable on any
+set. -/
+theorem indicator_Icc [OrderClosedTopology X] [OpensMeasurableSpace X] {F : Type*}
+    [TopologicalSpace F] [PseudoMetrizableSpace F] [ESeminormedAddMonoid F] {f : X → F}
+    (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) {t : Set X} :
+    LocallyIntegrableOn ((Icc a b).indicator f) t μ :=
+  (hf.integrableOn_Icc_of_Ici b).locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
+
+/-- A function cut off to `[a, b]` vanishes almost everywhere on `(b, ∞)`. -/
+theorem _root_.MeasureTheory.ae_indicator_Icc_eq_zero {X F : Type*} [MeasurableSpace X]
+    [Preorder X] [Zero F] {μ : Measure X} (f : X → F) (a b : X) :
+    ∀ᵐ x ∂μ, x ∈ Ioi b → (Icc a b).indicator f x = 0 :=
+  .of_forall fun _ hx ↦ indicator_of_notMem (s := Icc a b) (fun h ↦ h.2.not_gt hx) f
 
 end OrderIntervals
 

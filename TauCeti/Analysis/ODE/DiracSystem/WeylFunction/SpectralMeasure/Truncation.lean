@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.CircleMeasure
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure
-public import TauCeti.MeasureTheory.Function.LocallyIntegrable.Indicator
+public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.CompactSupport
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Holomorphic
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure.CompactSupport
@@ -31,8 +31,10 @@ the Herglotz transforms of the circle measures.
 * `TauCeti.tendsto_toCircle_diracSpectralMeasure_indicator_Icc`,
   `TauCeti.tendsto_toCircle_diracDirichletSpectralMeasure_indicator_Icc`: weak convergence of the
   truncated spectral measures.
-* `TauCeti.diracWeylFunction_eq_re_add_I_mul_herglotzTransform`: the Weyl function as a Herglotz
-  transform, and `TauCeti.coe_mass_toCircle_diracSpectralMeasure`,
+* `TauCeti.diracWeylFunction_eq_re_add_I_mul_herglotzTransform`,
+  `TauCeti.neg_inv_diracWeylFunction_eq_re_add_I_mul_herglotzTransform`: `m` and `-1 / m` as
+  Herglotz transforms.
+* `TauCeti.coe_mass_toCircle_diracSpectralMeasure`,
   `TauCeti.coe_mass_toCircle_diracDirichletSpectralMeasure`: the total masses are `Im m(i)` and
   `Im(-1 / m(i))`.
 
@@ -65,6 +67,20 @@ theorem diracWeylFunction_eq_re_add_I_mul_herglotzTransform (hq : LocallyIntegra
         ((z - I) / (z + I)) :=
   (isPoissonFinite_diracSpectralMeasure hq).eq_re_add_I_mul_herglotzTransform_toCircle
     (differentiableOn_diracWeylFunction hq) hβ hz
+
+/-- The function `-1 / m` is the Herglotz transform of the circle measure of the Dirichlet spectral
+measure: `-1 / m(z) = Re(-1 / m(i)) + i H((z - i) / (z + i))`, for `β` the mass at infinity of
+`Im(-1 / m)`. -/
+theorem neg_inv_diracWeylFunction_eq_re_add_I_mul_herglotzTransform
+    (hq : LocallyIntegrableOn q (Ici 0))
+    {β : ℝ≥0} (hβ : ∀ z ∈ upperHalfPlaneSet, (-(diracWeylFunction q z)⁻¹).im =
+      β * z.im + upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure q) z)
+    {z : ℂ} (hz : 0 < z.im) :
+    -(diracWeylFunction q z)⁻¹ = (-(diracWeylFunction q I)⁻¹).re +
+      I * ((isPoissonFinite_diracDirichletSpectralMeasure hq).toCircle β :
+        Measure Circle).herglotzTransform ((z - I) / (z + I)) :=
+  (isPoissonFinite_diracDirichletSpectralMeasure hq).eq_re_add_I_mul_herglotzTransform_toCircle
+    (differentiableOn_neg_inv_diracWeylFunction hq) hβ hz
 
 /-- The total mass of the circle measure of the Neumann spectral measure is `Im m(i)`. -/
 theorem coe_mass_toCircle_diracSpectralMeasure (hq : LocallyIntegrableOn q (Ici 0))
