@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Complex.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -49,6 +51,13 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_pos`,
+  `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_nonneg`: `0 < B x x` for `x ≠ 0` and
+  `0 ≤ B x x`, in the order of `ℂ`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq_neg`: the elements of `𝔲(J)` act by
+  operators that are skew for `B`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq`: for a hermitian involution `J`, the
+  adjoint of `ρ Z` for `B` is `ρ (J * Zᴴ * J)`.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
 * `TauCeti.DiscreteSeries.integrable_smul_apply_of_norm_le`: for a strongly continuous
@@ -64,16 +73,21 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 
 Adapted from `New.IsUnitaryRep`, `New.IsDerivedAction` and `New.GlModule.IsCoeffMap` in
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`,
-`New.IsDerivedAction.isCoeffMap` and `New.IsUnitaryRep.form_apply_eq_form_inv_apply` in
+`New.IsDerivedAction.isCoeffMap`, `New.IsUnitaryRep.form_apply_eq_form_inv_apply` and
+`New.IsDerivedAction.form_E_eq_sign_mul` in
 `src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`
 and `New.map_integratedRep` in `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
 community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC,
 descended from https://github.com/lsernau/grh-lean). The group is `Matrix.unitaryGroupOf J` for an
 arbitrary matrix `J` rather than the sign-matrix group of the source, the `𝔤𝔩_n`-module is a bare
 Lie homomorphism rather than the source's bundled `GlModule`, and `π(f)` is the general
 `ContinuousLinearMap.pointwiseIntegral` for an arbitrary measure on an arbitrary measurable space,
-rather than the source's `New.integratedRep` for the Haar measure.
+rather than the source's `New.integratedRep` for the Haar measure. The source's
+`New.IsDerivedAction.form_E_eq_sign_mul`, stated for the matrix units and a sign matrix, is
+`TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq` for every complex matrix and every hermitian
+involution `J`.
 -/
 
 public section
@@ -185,6 +199,79 @@ theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction π ι ρ) (φ : X →L[
     h_shift).congr_of_eventuallyEq (.of_forall h_fun)
 
 end Basic
+
+section Adjoint
+
+open scoped ComplexOrder
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
+  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+  {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
+
+/-- The invariant form of a unitary representation is positive at every nonzero vector, as a
+complex number: `0 < B x x` for the order of `ℂ`. -/
+theorem IsUnitaryRep.form_self_pos (hπ : IsUnitaryRep A π B) {x : X} (hx : x ≠ 0) :
+    0 < B x x :=
+  Complex.lt_def.2 ⟨hπ.pos x hx, (Complex.conj_eq_iff_im.1 (hπ.conj_symm x x)).symm⟩
+
+/-- The invariant form of a unitary representation is nonnegative on the diagonal, as a complex
+number: `0 ≤ B x x` for the order of `ℂ`. -/
+theorem IsUnitaryRep.form_self_nonneg (hπ : IsUnitaryRep A π B) (x : X) : 0 ≤ B x x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact (hπ.form_self_pos hx).le
+
+/-- The elements of the real Lie algebra `𝔲(J)` act by skew operators for the invariant form: if
+`ρ` is the derivative of `π` along `ι`, then `B (ι (ρ Y v)) (ι w) = -B (ι v) (ι (ρ Y w))` for
+`Y ∈ 𝔲(J)`. -/
+theorem IsDerivedAction.form_apply_eq_neg (hπ : IsUnitaryRep A π B) (hd : IsDerivedAction π ι ρ)
+    (Y : Matrix.unitaryLieAlgebraOf J) (v w : M) :
+    B (ι (ρ Y v)) (ι w) = -B (ι v) (ι (ρ Y w)) := by
+  -- Differentiate `B (ι v) (π (exp (-tY)) (ι w)) = conj (B (ι w) (π (exp tY) (ι v)))` at `t = 0`.
+  have h_inv (t : ℝ) : (expU (t • -Y))⁻¹ = expU (t • Y) := by
+    rw [smul_neg, ← neg_smul, inv_eq_iff_mul_eq_one, ← expU_add_smul, neg_add_cancel, zero_smul,
+      expU_zero]
+  have h_fun : (fun t : ℝ ↦ B (ι v) (π (expU (t • -Y)) (ι w))) =
+      fun t ↦ star (B (ι w) (π (expU (t • Y)) (ι v))) := by
+    funext t
+    rw [hπ.apply_apply_eq_inv, h_inv, Complex.star_def, hπ.conj_symm]
+  have h_left : HasDerivAt (fun t : ℝ ↦ B (ι v) (π (expU (t • -Y)) (ι w)))
+      (B (ι v) (ι (ρ ((-Y : Matrix.unitaryLieAlgebraOf J) : Matrix n n ℂ) w))) 0 :=
+    ((B (ι v)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 (isDerivedAction_iff.1 hd (-Y) w)
+  have h_right : HasDerivAt (fun t : ℝ ↦ star (B (ι w) (π (expU (t • Y)) (ι v))))
+      (star (B (ι w) (ι (ρ Y v)))) 0 :=
+    (((B (ι w)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+      (isDerivedAction_iff.1 hd Y v)).star
+  rw [h_fun] at h_left
+  have h := h_right.unique h_left
+  rw [Complex.star_def, hπ.conj_symm] at h
+  rw [h]
+  simp
+
+/-- The adjoint of `ρ Z` for the invariant form is `ρ (J * Zᴴ * J)`: if `J` is a hermitian
+involution and `ρ` is the derivative of `π` along `ι`, then
+`B (ι (ρ Z v)) (ι w) = B (ι v) (ι (ρ (J * Zᴴ * J) w))` for every complex matrix `Z`. -/
+theorem IsDerivedAction.form_apply_eq (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (Z : Matrix n n ℂ) (v w : M) :
+    B (ι (ρ Z v)) (ι w) = B (ι v) (ι (ρ (J * Zᴴ * J) w)) := by
+  -- Write `Z = Y₁ + i • Y₂` with `Y₁, Y₂ ∈ 𝔲(J)`; then `J * Zᴴ * J = -Y₁ + i • Y₂`.
+  obtain ⟨Y₁, Y₂, rfl⟩ : ∃ Y₁ Y₂ : Matrix.unitaryLieAlgebraOf J,
+      Z = (Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) :=
+    ⟨_, _, eq_unitaryLiePart_add_I_smul hJ hJJ Z⟩
+  have hY (Y : Matrix.unitaryLieAlgebraOf J) : J * (Y : Matrix n n ℂ)ᴴ * J = -Y :=
+    (Matrix.mem_unitaryLieAlgebraOf_iff' hJJ).1 Y.property
+  have h_adj : J * ((Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ))ᴴ * J =
+      -(Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) := by
+    rw [conjTranspose_add, conjTranspose_smul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+      Matrix.smul_mul, hY, hY, Complex.star_def, Complex.conj_I, smul_neg, neg_smul, neg_neg]
+  rw [h_adj]
+  simp only [map_add, map_smul, map_neg, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, map_smulₛₗ, add_apply, smul_apply, hd.form_apply_eq_neg hπ,
+    Complex.conj_I, smul_eq_mul]
+  ring
+
+end Adjoint
 
 section DefiningRep
 
