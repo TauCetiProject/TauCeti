@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Contour.VerticalLineShift
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -34,22 +35,29 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace q θ ζ`: the Laplace integral of `q` along the ray `arg t = θ`, at
   `z = exp ζ`. For `θ = 0` it is the ordinary Laplace integral at `exp ζ`
   (`TauCeti.rayLaplace_zero_angle`).
-* `TauCeti.rayLaplaceDomain σ θ`: the strip `|Im ζ + θ| < π / 2`, `σ < Re (exp (ζ + iθ))` on
-  which the integral along the ray `θ` converges when `q` grows at most like `exp (σ |t|)`.
+* `TauCeti.rayLaplaceDomain σ θ`: the strip `|Im ζ + θ| < π / 2`, `σ < Re (exp (ζ + iθ))`. When
+  `q` grows at most like `exp (σ |t|)` at infinity and is integrable along the ray near `0` (for
+  instance under the hypotheses of `TauCeti.integrableOn_cexp_neg_mul_smul_ray`), the integral
+  along the ray `θ` converges there.
 
 ## Main results
 
+* `TauCeti.rayLaplace_zero`, `TauCeti.rayLaplace_const_smul`, `TauCeti.rayLaplace_neg`,
+  `TauCeti.rayLaplace_add`, `TauCeti.rayLaplace_sub`: `rayLaplace` is linear in `q` (additivity
+  where the integrals along the ray converge).
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
   `rayLaplaceDomain σ θ` as soon as the integrals along the ray converge absolutely on the
   half-plane `σ < Re z`.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray`: if `q` is continuous on an open sector
-  `α₁ < arg t < α₂`, is `O(|t|^{a - 1})` (with `0 < a`) at `0` and `O(exp (σ |t|))` at infinity
-  on its closed subsectors, then the integral along each ray in the sector converges absolutely
-  on `σ < Re z`.
+  `α₁ < arg t < α₂` (with `-π ≤ α₁` and `α₂ ≤ π`), is `O(|t|^{a - 1})` (with `0 < a`) at `0`
+  and `O(exp (σ |t|))` at infinity on its closed subsectors, then the integral along each ray in
+  the sector converges absolutely on `σ < Re z`.
 * `TauCeti.eqOn_rayLaplace`: under the same hypotheses with `q` holomorphic on the sector,
   the Laplace integrals along any two rays of the sector agree on the intersection of their
   strips. So the integrals along the rays of the sector glue to one holomorphic function on the
   union of the strips (DLMF §2.4(i)).
+* `TauCeti.rayLaplace_differentiableOn_and_eqOn`: holomorphy and gluing together, from the
+  hypotheses on `q` in the sector.
 * `TauCeti.hasAsymptoticExpansion_rayLaplace`: Watson's lemma along a ray. If
   `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` on the closed subsectors, then
   `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
@@ -107,9 +115,47 @@ theorem rayLaplace_zero_angle (q : ℂ → E) (ζ : ℂ) :
     rayLaplace q 0 ζ = ∫ t in Ioi (0 : ℝ), cexp (-(cexp ζ * t)) • q t := by
   simp [rayLaplace_def]
 
+/-- The Laplace integral of the zero function along any ray is `0`. -/
+@[simp]
+theorem rayLaplace_zero (θ : ℝ) (ζ : ℂ) : rayLaplace (0 : ℂ → E) θ ζ = 0 := by
+  simp [rayLaplace_def]
+
+/-- `rayLaplace` commutes with multiplying `q` by a constant scalar. -/
+theorem rayLaplace_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℂ 𝕜 E]
+    (c : 𝕜) (q : ℂ → E) (θ : ℝ) (ζ : ℂ) :
+    rayLaplace (c • q) θ ζ = c • rayLaplace q θ ζ := by
+  simp only [rayLaplace_def, Pi.smul_apply, smul_comm (cexp _) c, integral_smul]
+
+/-- `rayLaplace` commutes with negating `q`. -/
+theorem rayLaplace_neg (q : ℂ → E) (θ : ℝ) (ζ : ℂ) :
+    rayLaplace (-q) θ ζ = -rayLaplace q θ ζ := by
+  simp only [rayLaplace_def, Pi.neg_apply, smul_neg, integral_neg]
+
+/-- `rayLaplace` is additive in `q` at `ζ` when both integrals along the ray converge there. -/
+theorem rayLaplace_add {q₁ q₂ : ℂ → E} {θ : ℝ} {ζ : ℂ}
+    (h₁ : IntegrableOn (fun r : ℝ => cexp (-(cexp (ζ + θ * I) * r)) • q₁ (r * cexp (θ * I)))
+      (Ioi 0))
+    (h₂ : IntegrableOn (fun r : ℝ => cexp (-(cexp (ζ + θ * I) * r)) • q₂ (r * cexp (θ * I)))
+      (Ioi 0)) :
+    rayLaplace (q₁ + q₂) θ ζ = rayLaplace q₁ θ ζ + rayLaplace q₂ θ ζ := by
+  simp only [rayLaplace_def, Pi.add_apply, smul_add]
+  rw [integral_add h₁ h₂, smul_add]
+
+/-- `rayLaplace` is subtractive in `q` at `ζ` when both integrals along the ray converge
+there. -/
+theorem rayLaplace_sub {q₁ q₂ : ℂ → E} {θ : ℝ} {ζ : ℂ}
+    (h₁ : IntegrableOn (fun r : ℝ => cexp (-(cexp (ζ + θ * I) * r)) • q₁ (r * cexp (θ * I)))
+      (Ioi 0))
+    (h₂ : IntegrableOn (fun r : ℝ => cexp (-(cexp (ζ + θ * I) * r)) • q₂ (r * cexp (θ * I)))
+      (Ioi 0)) :
+    rayLaplace (q₁ - q₂) θ ζ = rayLaplace q₁ θ ζ - rayLaplace q₂ θ ζ := by
+  simp only [rayLaplace_def, Pi.sub_apply, smul_sub]
+  rw [integral_sub h₁ h₂, smul_sub]
+
 /-- The strip `S_θ` of logarithmic coordinates `ζ` on which the Laplace integral along the ray
-`arg t = θ` is used: `|Im ζ + θ| < π / 2` and `σ < Re (exp (ζ + iθ))`. For `q` of growth
-`exp (σ |t|)` the integral converges there. -/
+`arg t = θ` is used: `|Im ζ + θ| < π / 2` and `σ < Re (exp (ζ + iθ))`. If `q` grows like
+`exp (σ |t|)` at infinity and is moreover integrable along the ray near `0`, the integral converges
+there; `integrableOn_cexp_neg_mul_smul_ray` gives sufficient conditions on a sector. -/
 def rayLaplaceDomain (σ θ : ℝ) : Set ℂ :=
   {ζ | |ζ.im + θ| < π / 2 ∧ σ < (cexp (ζ + θ * I)).re}
 
@@ -146,41 +192,31 @@ theorem differentiableOn_rayLaplace {q : ℂ → E} {σ θ : ℝ}
 
 /-! ### Bounds on a closed sector -/
 
-/-- On the ray `arg t = φ` with `-π < φ ≤ π`, the point `r e^{iφ}` has argument `φ`. -/
-private theorem arg_ofReal_mul_cexp_mul_I {r φ : ℝ} (hr : 0 < r) (hφ : φ ∈ Ioc (-π) π) :
-    arg (r * cexp (φ * I)) = φ := by
-  rw [exp_mul_I]
-  exact arg_mul_cos_add_sin_mul_I hr hφ
-
-/-- For `r > 0` and `α₁ < φ < α₂` inside `(-π, π)`, the point `r e^{iφ}` lies in the open sector
+/-- For `r > 0` and `α₁ < φ < α₂` inside `[-π, π]`, the point `r e^{iφ}` lies in the open sector
 `α₁ < arg t < α₂`. -/
-private theorem ofReal_mul_cexp_mem_sector {r φ α₁ α₂ : ℝ} (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+private theorem ofReal_mul_cexp_mem_sector {r φ α₁ α₂ : ℝ} (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hr : 0 < r) (hφ : φ ∈ Ioo α₁ α₂) :
     (r : ℂ) * cexp (φ * I) ∈ {t : ℂ | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂} := by
   refine ⟨mul_ne_zero (ofReal_ne_zero.2 hr.ne') (exp_ne_zero _), ?_⟩
-  rw [arg_ofReal_mul_cexp_mul_I hr ⟨hα₁.trans hφ.1, (hφ.2.trans hα₂).le⟩]
+  rw [arg_ofReal_mul_exp_mul_I hr ⟨hα₁.trans_lt hφ.1, (hφ.2.trans_le hα₂).le⟩]
   exact hφ
 
 /-- A closed subsector `θ₁ ≤ arg t ≤ θ₂` of the open sector `α₁ < arg t < α₂` lies in one of the
 sectors `α₁ + δ ≤ arg t ≤ α₂ - δ`, `δ > 0`. -/
-private theorem exists_mem_closedSubsector {α₁ α₂ θ₁ θ₂ : ℝ} (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+private theorem exists_mem_closedSubsector {α₁ α₂ θ₁ θ₂ : ℝ} (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (h₁ : α₁ < θ₁) (h₂ : θ₂ < α₂) :
     ∃ δ > 0, ∀ r : ℝ, 0 < r → ∀ φ ∈ Icc θ₁ θ₂,
       α₁ + δ ≤ arg ((r : ℂ) * cexp (φ * I)) ∧ arg ((r : ℂ) * cexp (φ * I)) ≤ α₂ - δ := by
   refine ⟨min (θ₁ - α₁) (α₂ - θ₂), lt_min (by linarith) (by linarith), fun r hr φ hφ => ?_⟩
-  rw [arg_ofReal_mul_cexp_mul_I hr ⟨by linarith [hφ.1], by linarith [hφ.2, Real.pi_pos]⟩]
+  rw [arg_ofReal_mul_exp_mul_I hr ⟨by linarith [hφ.1], by linarith [hφ.2, Real.pi_pos]⟩]
   constructor <;> linarith [min_le_left (θ₁ - α₁) (α₂ - θ₂), min_le_right (θ₁ - α₁) (α₂ - θ₂),
     hφ.1, hφ.2]
-
-private theorem norm_ofReal_mul_cexp_mul_I {r : ℝ} (hr : 0 < r) (φ : ℝ) :
-    ‖(r : ℂ) * cexp (φ * I)‖ = r := by
-  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr.le]
 
 omit [NormedSpace ℂ E] in
 /-- The bound `O(|t|^{a - 1})` at `0` on closed subsectors, made explicit on a closed subsector
 `θ₁ ≤ arg t ≤ θ₂`. -/
 private theorem exists_norm_le_rpow_of_isBigO {q : ℂ → E} {α₁ α₂ a θ₁ θ₂ : ℝ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (h0 : ∀ δ > 0, q =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0]
       fun t => ‖t‖ ^ (a - 1))
     (h₁ : α₁ < θ₁) (h₂ : θ₂ < α₂) :
@@ -190,15 +226,15 @@ private theorem exists_norm_le_rpow_of_isBigO {q : ℂ → E} {α₁ α₂ a θ�
   obtain ⟨C, hC⟩ := (h0 δ hδ).bound
   obtain ⟨ε, hε, hε'⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hC)
   refine ⟨ε, hε, C, fun r hr hrε φ hφ => ?_⟩
-  have h := hε' (by rwa [dist_zero_right, norm_ofReal_mul_cexp_mul_I hr])
+  have h := hε' (by rwa [dist_zero_right, norm_ofReal_mul_exp_mul_I hr.le])
     ⟨mul_ne_zero (ofReal_ne_zero.2 hr.ne') (exp_ne_zero _), hS r hr φ hφ⟩
-  rwa [norm_ofReal_mul_cexp_mul_I hr, Real.norm_of_nonneg (Real.rpow_nonneg hr.le _)] at h
+  rwa [norm_ofReal_mul_exp_mul_I hr.le, Real.norm_of_nonneg (Real.rpow_nonneg hr.le _)] at h
 
 omit [NormedSpace ℂ E] in
 /-- The growth `O(exp (σ |t|))` at infinity on closed subsectors, made explicit on a closed
 subsector `θ₁ ≤ arg t ≤ θ₂`. -/
 private theorem exists_norm_le_exp_of_isBigO {q : ℂ → E} {α₁ α₂ σ θ₁ θ₂ : ℝ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hgrowth : ∀ δ > 0, q =O[Bornology.cobounded ℂ ⊓ 𝓟 {t | α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}]
       fun t => Real.exp (σ * ‖t‖))
     (h₁ : α₁ < θ₁) (h₂ : θ₂ < α₂) :
@@ -210,15 +246,15 @@ private theorem exists_norm_le_exp_of_isBigO {q : ℂ → E} {α₁ α₂ σ θ�
   obtain ⟨R, -, hR⟩ := Filter.hasBasis_cobounded_norm.eventually_iff.1 hC
   refine ⟨R, C, fun r hr hRr φ hφ => ?_⟩
   have h := hR (show (r : ℂ) * cexp (φ * I) ∈ {x : ℂ | R ≤ ‖x‖} by
-    rw [mem_ofPred_eq, norm_ofReal_mul_cexp_mul_I hr]; exact hRr) (hS r hr φ hφ)
-  rwa [norm_ofReal_mul_cexp_mul_I hr, Real.norm_of_nonneg (Real.exp_pos _).le] at h
+    rw [mem_ofPred_eq, norm_ofReal_mul_exp_mul_I hr.le]; exact hRr) (hS r hr φ hφ)
+  rwa [norm_ofReal_mul_exp_mul_I hr.le, Real.norm_of_nonneg (Real.exp_pos _).le] at h
 
 omit [NormedSpace ℂ E] in
 /-- A function continuous on an open sector `α₁ < arg t < α₂`, which is `O(|t|^{a - 1})` at `0`
 and `O(exp (σ |t|))` at infinity on the closed subsectors, is bounded by
 `M (r^{a - 1} + 1) exp (σ r)` on each closed subsector `θ₁ ≤ arg t ≤ θ₂`. -/
 private theorem exists_norm_le_of_isBigO {q : ℂ → E} {α₁ α₂ σ a θ₁ θ₂ : ℝ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hq : ContinuousOn q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂})
     (h0 : ∀ δ > 0, q =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0]
       fun t => ‖t‖ ^ (a - 1))
@@ -280,7 +316,7 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → E} {α₁ α₂ σ a θ₁
 at infinity on its closed subsectors. Then along every ray `arg t = θ` of the sector the integral
 `∫₀^∞ exp (-w r) q (r e^{iθ}) dr` converges absolutely for `σ < Re w`. -/
 theorem integrableOn_cexp_neg_mul_smul_ray {q : ℂ → E} {α₁ α₂ σ a θ : ℝ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hq : ContinuousOn q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (ha : 0 < a)
     (h0 : ∀ δ > 0, q =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0]
       fun t => ‖t‖ ^ (a - 1))
@@ -318,9 +354,13 @@ private theorem cexp_sub_cexp_smul_eq (q : ℂ → E) (θ x : ℝ) (ζ : ℂ) :
         (cexp (-(cexp (ζ + θ * I) * Real.exp x)) • q (Real.exp x * cexp (θ * I))) := by
   have h1 : cexp (x + θ * I) = Real.exp x * cexp (θ * I) := by rw [exp_add, ofReal_exp]
   have h2 : cexp (ζ + (x + θ * I)) = cexp (ζ + θ * I) * Real.exp x := by
-    rw [ofReal_exp, ← exp_add]; ring_nf
-  rw [← Complex.coe_smul, smul_smul, smul_smul, sub_eq_add_neg, exp_add, h1, h2]
-  ring_nf
+    rw [ofReal_exp, ← exp_add]
+    congr 1
+    ring
+  rw [h1, h2, ← Complex.coe_smul, smul_smul, smul_smul]
+  congr 1
+  rw [sub_eq_add_neg, exp_add (x + θ * I), h1]
+  ring
 
 private theorem rayLaplace_eq_integral_cexp_sub_cexp_smul (q : ℂ → E) (θ : ℝ) (ζ : ℂ) :
     rayLaplace q θ ζ =
@@ -363,9 +403,9 @@ private theorem min_re_cexp_le_re_cexp {ζ : ℂ} {θ θ' y : ℝ} (hθ : |ζ.im
     exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos]) habs
 
 /-- The integrand `e^{w - e^{ζ + w}} q (e^w)` of the logarithmic coordinate is holomorphic on the
-strip `α₁ < Im w < α₂` when `q` is holomorphic on the sector `α₁ < arg t < α₂` inside `(-π, π)`. -/
-private theorem differentiableOn_cexp_sub_cexp_smul {q : ℂ → E} {α₁ α₂ : ℝ} (hα₁ : -π < α₁)
-    (hα₂ : α₂ < π) (hq : DifferentiableOn ℂ q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (ζ : ℂ) :
+strip `α₁ < Im w < α₂` when `q` is holomorphic on the sector `α₁ < arg t < α₂` inside `[-π, π]`. -/
+private theorem differentiableOn_cexp_sub_cexp_smul {q : ℂ → E} {α₁ α₂ : ℝ} (hα₁ : -π ≤ α₁)
+    (hα₂ : α₂ ≤ π) (hq : DifferentiableOn ℂ q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (ζ : ℂ) :
     DifferentiableOn ℂ (fun w => cexp (w - cexp (ζ + w)) • q (cexp w))
       {w : ℂ | α₁ < w.im ∧ w.im < α₂} := by
   refine (by fun_prop : Differentiable ℂ fun w => cexp (w - cexp (ζ + w))).differentiableOn.smul
@@ -416,12 +456,12 @@ private theorem tendsto_mul_rpow_add_mul_exp_comp_exp {M a b : ℝ} (ha : 0 < a)
     simpa [Real.zero_rpow ha.ne'] using (hcont.tendsto 0).comp Real.tendsto_exp_atBot
 
 /-- **Gluing of Laplace integrals along neighbouring rays** (DLMF §2.4(i)). Let `q` be
-holomorphic on the open sector `α₁ < arg t < α₂` inside `(-π, π)`, with `O(|t|^{a - 1})`
+holomorphic on the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with `O(|t|^{a - 1})`
 behaviour at `0` (`0 < a`) and growth `O(exp (σ |t|))` at infinity on its closed subsectors.
 Then the Laplace integrals along any two rays of the sector agree on the intersection of their
 strips. -/
 theorem eqOn_rayLaplace {q : ℂ → E} {α₁ α₂ σ a θ θ' : ℝ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hq : DifferentiableOn ℂ q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (ha : 0 < a)
     (h0 : ∀ δ > 0, q =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0]
       fun t => ‖t‖ ^ (a - 1))
@@ -446,7 +486,8 @@ theorem eqOn_rayLaplace {q : ℂ → E} {α₁ α₂ σ a θ θ' : ℝ}
   -- shift the vertical line `Re z = -θ` to `Re z = -θ'` for `F z = f (-i z)`, which carries
   -- the vertical lines to the horizontal lines `Im w = θ` and `Im w = θ'`
   have hrot : ∀ x y : ℝ, -I * ((x : ℂ) + y * I) = y + (-x : ℝ) * I := fun x y => by
-    push_cast; ring_nf; rw [I_sq]; ring
+    push_cast
+    linear_combination (-(y : ℂ)) * I_sq
   have hF : DifferentiableOn ℂ (fun z => f (-I * z)) {z : ℂ | -θ' ≤ z.re ∧ z.re ≤ -θ} := by
     refine (differentiableOn_cexp_sub_cexp_smul hα₁ hα₂ hq ζ).comp (by fun_prop) fun z hz => ?_
     simp only [mem_ofPred_eq, neg_mul, neg_im, mul_im, I_re, zero_mul, I_im, one_mul, zero_add]
@@ -471,28 +512,38 @@ theorem eqOn_rayLaplace {q : ℂ → E} {α₁ α₂ σ a θ θ' : ℝ}
   rw [rayLaplace_eq_integral_cexp_sub_cexp_smul, rayLaplace_eq_integral_cexp_sub_cexp_smul]
   exact h
 
-/-! ### Watson's lemma along a ray -/
+/-- **Holomorphy and gluing of Laplace integrals along rays** (DLMF §2.4(i)). Let `q` be
+holomorphic on the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with `O(|t|^{a - 1})`
+behaviour at `0` (`0 < a`) and growth `O(exp (σ |t|))` at infinity on its closed subsectors.
+Then for any two directions `θ`, `θ'` of the sector, `rayLaplace q θ` is holomorphic on its strip
+`rayLaplaceDomain σ θ` and agrees with `rayLaplace q θ'` on the intersection of their strips. -/
+theorem rayLaplace_differentiableOn_and_eqOn {q : ℂ → E} {α₁ α₂ σ a θ θ' : ℝ}
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
+    (hq : DifferentiableOn ℂ q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (ha : 0 < a)
+    (h0 : ∀ δ > 0, q =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0]
+      fun t => ‖t‖ ^ (a - 1))
+    (hgrowth : ∀ δ > 0, q =O[Bornology.cobounded ℂ ⊓ 𝓟 {t | α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}]
+      fun t => Real.exp (σ * ‖t‖))
+    (hθ : θ ∈ Ioo α₁ α₂) (hθ' : θ' ∈ Ioo α₁ α₂) :
+    DifferentiableOn ℂ (rayLaplace q θ) (rayLaplaceDomain σ θ) ∧
+      EqOn (rayLaplace q θ) (rayLaplace q θ') (rayLaplaceDomain σ θ ∩ rayLaplaceDomain σ θ') :=
+  ⟨differentiableOn_rayLaplace fun _ hw =>
+      integrableOn_cexp_neg_mul_smul_ray hα₁ hα₂ hq.continuousOn ha h0 hgrowth hθ hw,
+    eqOn_rayLaplace hα₁ hα₂ hq ha h0 hgrowth hθ hθ'⟩
 
-/-- For `-π < θ ≤ π` and `r > 0`, `(r e^{iθ})^u = r^u e^{iθu}` for the principal power. -/
-private theorem ofReal_mul_cexp_mul_I_cpow {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Ioc (-π) π) (u : ℂ) :
-    ((r : ℂ) * cexp (θ * I)) ^ u = (r : ℂ) ^ u * cexp (θ * I * u) := by
-  have h1 : -π < ((Real.log r : ℂ) + θ * I).im := by simpa using hθ.1
-  have h2 : ((Real.log r : ℂ) + θ * I).im ≤ π := by simpa using hθ.2
-  rw [← Real.exp_log hr, ofReal_exp, ← exp_add, exp_cpow h1 h2, ← ofReal_exp, ofReal_exp_cpow,
-    ← exp_add]
-  ring_nf
+/-! ### Watson's lemma along a ray -/
 
 /-- The expansion `q (t) ∼ ∑ c_s t^{α_s - 1}` on the closed subsectors gives, along the ray
 `t = r e^{iθ}`, the expansion `e^{iθ} q (r e^{iθ}) ∼ ∑ c_s e^{iθ α_s} r^{α_s - 1}` as `r → 0+`. -/
 private theorem isBigO_cexp_mul_comp_ray_sub_sum {q : ℂ → ℂ} {α₁ α₂ θ : ℝ} {α c : ℕ → ℂ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hexp : ∀ δ > 0, ∀ N, (fun t => q t - ∑ s ∈ Finset.range N, c s * t ^ (α s - 1))
       =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0] fun t => ‖t‖ ^ ((α N).re - 1))
     (hθ : θ ∈ Ioo α₁ α₂) (N : ℕ) :
     (fun r : ℝ => cexp (θ * I) * q (r * cexp (θ * I)) -
       ∑ s ∈ Finset.range N, c s * cexp (θ * I * α s) * (r : ℂ) ^ (α s - 1))
       =O[𝓝[>] 0] fun r => r ^ ((α N).re - 1) := by
-  have hθπ : θ ∈ Ioc (-π) π := ⟨hα₁.trans hθ.1, (hθ.2.trans hα₂).le⟩
+  have hθπ : θ ∈ Ioc (-π) π := ⟨hα₁.trans_lt hθ.1, (hθ.2.trans_le hα₂).le⟩
   obtain ⟨δ, hδ, hS⟩ := exists_mem_closedSubsector hα₁ hα₂ hθ.1 hθ.2 (θ₂ := θ)
   have hray : Tendsto (fun r : ℝ => (r : ℂ) * cexp (θ * I)) (𝓝[>] 0)
       (𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0) := by
@@ -502,14 +553,14 @@ private theorem isBigO_cexp_mul_comp_ray_sub_sum {q : ℂ → ℂ} {α₁ α₂ 
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
   refine (((hexp δ hδ N).comp_tendsto hray).const_mul_left (cexp (θ * I))).congr' ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-    simp only [Function.comp_apply, ofReal_mul_cexp_mul_I_cpow hr hθπ]
+    simp only [Function.comp_apply, ofReal_mul_exp_mul_I_cpow hr.le hθπ]
     rw [mul_sub, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [show θ * I * α s = θ * I * (α s - 1) + θ * I by ring, exp_add]
     ring
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-    simp only [Function.comp_apply, norm_ofReal_mul_cexp_mul_I hr]
+    simp only [Function.comp_apply, norm_ofReal_mul_exp_mul_I hr.le]
 
 /-- On the strip `|Im ζ + θ| ≤ π / 2 - δ`, `exp (ζ + iθ)` tends to infinity in the sector
 `|arg z| ≤ π / 2 - δ` as `Re ζ → ∞`. -/
@@ -527,13 +578,15 @@ private theorem tendsto_cexp_add_mul_I {θ δ : ℝ} (hδ : 0 < δ) :
     simpa using hζ
 
 /-- **Watson's lemma along a rotated ray, in logarithmic coordinates.** Let `q` be continuous on
-the open sector `α₁ < arg t < α₂` inside `(-π, π)`, with the expansion
+the open sector `α₁ < arg t < α₂` inside `[-π, π]`, with the expansion
 `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` (`0 < Re α_s`) and growth `O(exp (σ |t|))` at infinity on its
 closed subsectors. Then for every direction `θ` of the sector and every `δ > 0`,
 `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` with `|Im ζ + θ| ≤ π / 2 - δ`.
-In `z = exp ζ` this is `∫₀^{∞ e^{iθ}} e^{-z t} q (t) dt ∼ ∑ Γ(α_s) c_s z^{-α_s}` (DLMF §2.4(i)). -/
+In `z = exp ζ` this is `∫₀^{∞ e^{iθ}} e^{-z t} q (t) dt ∼ ∑ Γ(α_s) c_s z^{-α_s}` (DLMF §2.4(i)),
+where `z^{-α_s}` means the branch `exp (-α_s ζ)` fixed by `ζ`; it is the principal power only
+when `|Im ζ| < π`. -/
 theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ δ : ℝ} {α c : ℕ → ℂ}
-    (hα₁ : -π < α₁) (hα₂ : α₂ < π)
+    (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π)
     (hq : ContinuousOn q {t | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂}) (hα : ∀ s, 0 < (α s).re)
     (hexp : ∀ δ > 0, ∀ N, (fun t => q t - ∑ s ∈ Finset.range N, c s * t ^ (α s - 1))
       =O[𝓝[{t | t ≠ 0 ∧ α₁ + δ ≤ arg t ∧ arg t ≤ α₂ - δ}] 0] fun t => ‖t‖ ^ ((α N).re - 1))
@@ -565,7 +618,8 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
       have := abs_le.1 hζ
       rw [exp_cpow (by simp; linarith [Real.pi_pos]) (by simp; linarith [Real.pi_pos]),
         ← exp_add]
-      ring_nf
+      congr 1
+      ring
   refine (h.congr' (Eventually.of_forall fun ζ => ?_)).congr_coeff fun s => ?_
   · simp only [Function.comp_apply, rayLaplace_def, p, smul_eq_mul, ← integral_const_mul]
     congr 1 with r
@@ -592,11 +646,15 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by
     rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα hre, ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
-    rw [smul_eq_mul, ofReal_mul_cexp_mul_I_cpow hr hθ]
+    rw [smul_eq_mul, ofReal_mul_exp_mul_I_cpow hr.le hθ]
     ring
   rw [rayLaplace_def, hint, exp_cpow (by simp; linarith [Real.pi_pos])
-    (by simp; linarith [Real.pi_pos]), smul_eq_mul, ← mul_assoc, mul_left_comm, ← exp_add,
-    ← exp_add]
-  ring_nf
+    (by simp; linarith [Real.pi_pos]), smul_eq_mul]
+  have hexp : θ * I + (θ * I * (α - 1) + -α * (ζ + θ * I)) = -(α * ζ) := by ring
+  calc cexp (θ * I) * (cexp (θ * I * (α - 1)) * (Gamma α * cexp (-α * (ζ + θ * I))))
+      = Gamma α * cexp (θ * I + (θ * I * (α - 1) + -α * (ζ + θ * I))) := by
+        simp only [exp_add]
+        ring
+    _ = Gamma α * cexp (-(α * ζ)) := by rw [hexp]
 
 end TauCeti

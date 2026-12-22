@@ -73,6 +73,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.ofReal_exp_cpow` -- a principal power of a positive real exponential is an exponential.
 * `TauCeti.exp_cpow` -- the same for `exp z` with `z` a complex number whose imaginary part lies
   in `(-π, π]`.
+* `TauCeti.ofReal_mul_exp_mul_I_cpow` -- `(r e^{iθ})^u = r^u e^{iθu}` for `r ≥ 0`, `-π < θ ≤ π`.
 * `TauCeti.ofReal_exp_cpow_smul` -- its action on a vector is the real scalar `exp (a x)`.
 * `TauCeti.ofReal_cpow_mul_ofReal_inv_cpow` -- the powers `x ^ c` and `x⁻¹ ^ c` of a positive real
   cancel.
@@ -309,6 +310,22 @@ the principal logarithm of `exp z` is then `z`. -/
 theorem exp_cpow {z : ℂ} (h₁ : -Real.pi < z.im) (h₂ : z.im ≤ Real.pi) (s : ℂ) :
     exp z ^ s = exp (s * z) := by
   rw [cpow_def_of_ne_zero (exp_ne_zero z), log_exp h₁ h₂, mul_comm]
+
+/-- A principal complex power of `r e^{iθ}` with `r ≥ 0` and `-π < θ ≤ π` splits as
+`(r e^{iθ})^u = r^u e^{iθu}`. -/
+theorem ofReal_mul_exp_mul_I_cpow {r θ : ℝ} (hr : 0 ≤ r) (hθ : θ ∈ Set.Ioc (-Real.pi) Real.pi)
+    (u : ℂ) : ((r : ℂ) * exp (θ * I)) ^ u = (r : ℂ) ^ u * exp (θ * I * u) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · rcases eq_or_ne u 0 with rfl | hu
+    · simp
+    · simp [zero_cpow hu]
+  have hw : (r : ℂ) * exp (θ * I) = exp (Real.log r + θ * I) := by
+    rw [exp_add, ← ofReal_exp, Real.exp_log hr]
+  have hr' : (r : ℂ) ^ u = exp (Real.log r * u) := by
+    rw [← ofReal_exp_cpow, Real.exp_log hr]
+  rw [hw, exp_cpow (by simpa using hθ.1) (by simpa using hθ.2), hr', ← exp_add]
+  congr 1
+  ring
 
 /-- A complex power of `exp x` with real exponent `a` acts on a vector as the real scalar
 `exp (a x)`. -/
