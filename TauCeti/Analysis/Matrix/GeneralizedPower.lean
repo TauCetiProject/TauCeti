@@ -117,6 +117,7 @@ theorem lowerPart_injective : Function.Injective (lowerPart (𝕜 := 𝕜) (m :=
   · rw [← selfAdjoint.conj_coe_apply A, ← selfAdjoint.conj_coe_apply B, hle j i hij]
 
 /-- The triangular matrix coded by a sum is the sum of the triangular matrices. -/
+@[simp]
 theorem lowerPart_add (A B : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     lowerPart (A + B) = lowerPart A + lowerPart B := by
   ext i j
@@ -125,6 +126,7 @@ theorem lowerPart_add (A B : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) �
   split_ifs <;> simp
 
 /-- The triangular matrix coded by a real multiple is the multiple of the triangular matrix. -/
+@[simp]
 theorem lowerPart_smul (c : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     lowerPart (c • A) = c • lowerPart A := by
   ext i j
@@ -165,6 +167,17 @@ def lowerChart : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
 theorem mem_lowerChart {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
     A ∈ lowerChart 𝕜 m ↔ ∀ i, 0 < RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i) :=
   Iff.rfl
+
+variable (𝕜 m) in
+/-- The codes with positive diagonal form an open set. -/
+theorem isOpen_lowerChart : IsOpen (lowerChart 𝕜 m) := by
+  have h : lowerChart 𝕜 m = ⋂ i, {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      0 < RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i)} := by
+    ext A
+    simp
+  rw [h]
+  exact isOpen_iInter_of_finite fun i ↦
+    isOpen_lt continuous_const (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_elem i i))
 
 /-- `A` is in the chart exactly when the triangular matrix it codes has positive diagonal. -/
 theorem mem_lowerChart_iff_lowerPart {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
@@ -227,6 +240,17 @@ theorem existsUnique_lowerGram {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (F
     · rw [conjTranspose_apply, (IsSelfAdjoint.of_nonneg (hpos i).le).star_eq]
       exact hpos i
     · rw [conjTranspose_conjTranspose, hBX, ← coe_lowerGram, hA'X]
+
+variable (𝕜 m) in
+/-- `lowerGram` is a bijection from the codes with positive diagonal to the positive definite
+matrices. -/
+theorem bijOn_lowerGram : Set.BijOn lowerGram (lowerChart 𝕜 m)
+    {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} := by
+  have hmaps : Set.MapsTo lowerGram (lowerChart 𝕜 m)
+      {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
+    fun A hA ↦ posDef_lowerGram fun i ↦ (mem_lowerChart.1 hA i).ne'
+  refine ⟨hmaps, fun A hA B hB h ↦ ?_, fun X hX ↦ (existsUnique_lowerGram hX).exists⟩
+  exact (existsUnique_lowerGram (hmaps hA)).unique ⟨hA, rfl⟩ ⟨hB, h.symm⟩
 
 /-! ### Leading principal minors -/
 

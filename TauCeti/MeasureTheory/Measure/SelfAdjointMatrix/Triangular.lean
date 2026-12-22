@@ -40,11 +40,14 @@ trace-form `volume` is one of them.
 * `TauCeti.SelfAdjointMatrix.det_lowerGramPolar`,
   `TauCeti.SelfAdjointMatrix.det_fderiv_lowerGram`: its determinant is `lowerJacobian`, at every
   self-adjoint matrix.
-* `TauCeti.SelfAdjointMatrix.bijOn_lowerGram`: `lowerGram` is a bijection from the codes with
-  positive diagonal to the positive definite matrices.
 * `TauCeti.SelfAdjointMatrix.lintegral_posCone_eq_lowerChart`: the change of variables.
 
 ## References
+
+The coordinate order and block-triangular determinant argument follow the real case in
+Cholesky coordinates, formalized in `TauCeti.det_fderiv_choleskyReconstructionCoordinates`
+and `TauCeti.setLIntegral_posDef_symmetricLebesgue`.
+
 
 * R. J. Muirhead, *Aspects of Multivariate Statistical Theory*, Wiley, 1982, Theorem 2.1.9, p. 60.
 * A. M. Mathai, S. B. Provost and H. J. Haubold, *Multivariate Statistical Analysis in the Real and
@@ -81,10 +84,10 @@ def lowerGramPolar :
       isSelfAdjoint_mul_conjTranspose_add _ _⟩)
     (fun A B C ↦ Subtype.ext (by
       simp only [lowerPart_add, conjTranspose_add, add_mul, mul_add, Submodule.coe_add]; abel))
-    (fun c A B ↦ Subtype.ext (by simp [lowerPart_smul]))
+    (fun c A B ↦ Subtype.ext (by simp))
     (fun A B C ↦ Subtype.ext (by
       simp only [lowerPart_add, conjTranspose_add, add_mul, mul_add, Submodule.coe_add]; abel))
-    (fun c A B ↦ Subtype.ext (by simp [lowerPart_smul]))).toContinuousBilinearMap
+    (fun c A B ↦ Subtype.ext (by simp))).toContinuousBilinearMap
 
 /-- The underlying matrix of `lowerGramPolar A B`. -/
 @[simp]
@@ -154,6 +157,17 @@ private def coordBasis : Basis (CoordIndex 𝕜 m) ℝ
   ((Pi.basisFun ℝ (Fin m)).prod (Pi.basis fun _ ↦ finBasis ℝ 𝕜)).map
     selfAdjointCoordinates.symm.toLinearEquiv
 
+private theorem coordBasis_repr_inl (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
+    (i : Fin m) :
+    coordBasis.repr X (.inl i) = RCLike.re ((X : Matrix (Fin m) (Fin m) 𝕜) i i) := by
+  simp [coordBasis, selfAdjointCoordinates_apply]
+
+private theorem coordBasis_repr_inr (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
+    (s : Σ _ : FinStrictUpper m, Fin (finrank ℝ 𝕜)) :
+    coordBasis.repr X (.inr s) =
+      (finBasis ℝ 𝕜).repr ((X : Matrix (Fin m) (Fin m) 𝕜) s.1.val.1 s.1.val.2) s.2 := by
+  simp [coordBasis, selfAdjointCoordinates_apply]
+
 /-- The matrix position `(i, j)`, with `i ≤ j`, of a real coordinate. -/
 private def position : CoordIndex 𝕜 m → Fin m × Fin m
   | .inl i => (i, i)
@@ -185,24 +199,27 @@ private theorem coordBasis_repr_eq_mul {X Y : selfAdjoint.submodule ℝ (Matrix 
       a • (Y : Matrix (Fin m) (Fin m) 𝕜) (position r).1 (position r).2) :
     coordBasis.repr X r = a * coordBasis.repr Y r := by
   rcases r with i | s
-  · simpa [coordBasis, position, selfAdjointCoordinates_apply, RCLike.smul_re] using
+  · simpa [coordBasis_repr_inl, position, RCLike.smul_re] using
       congrArg RCLike.re h
-  · simpa [coordBasis, position, selfAdjointCoordinates_apply] using
+  · simpa [coordBasis_repr_inr, position] using
       congrArg (fun z ↦ (finBasis ℝ 𝕜).repr z s.2) h
 
 /-- On and above the diagonal, a basis vector vanishes outside its position. -/
 private theorem coordBasis_apply_eq_zero {s : CoordIndex 𝕜 m} {i j : Fin m} (hij : i ≤ j)
     (h : position s ≠ (i, j)) :
     (coordBasis s : Matrix (Fin m) (Fin m) 𝕜) i j = 0 := by
+  have hz (r : CoordIndex 𝕜 m) (hr : position r = (i, j)) :
+      coordBasis.repr (coordBasis s) r = 0 := by
+    rw [Basis.repr_self, Finsupp.single_eq_of_ne (show r ≠ s from fun e ↦ h (e ▸ hr))]
   rcases hij.eq_or_lt with rfl | hlt
-  · rcases s with k | s
-    · have hk : i ≠ k := fun hk ↦ h (by rw [position, hk])
-      simp [coordBasis, hk]
-    · simp [coordBasis]
-  · rcases s with k | s
-    · simp [coordBasis, hlt]
-    · have hs : s.1 ≠ ⟨(i, j), hlt⟩ := fun hs ↦ h (by rw [position, hs])
-      simp [coordBasis, hlt, Pi.basis_apply, Pi.single_eq_of_ne' hs]
+  · have hd := hz (.inl i) rfl
+    rw [coordBasis_repr_inl] at hd
+    rw [← RCLike.conj_eq_iff_re.1 (selfAdjoint.conj_coe_apply (coordBasis s) i i), hd,
+      RCLike.ofReal_zero]
+  · apply (finBasis ℝ 𝕜).repr.injective
+    ext c
+    rw [map_zero, _root_.zero_apply]
+    exact (coordBasis_repr_inr _ ⟨⟨(i, j), hlt⟩, c⟩).symm.trans (hz _ rfl)
 
 /-- If the entries of `B` at the positions before that of the coordinate `r` vanish, then the entry
 of `lowerGramPolar A B` at the position of `r` is a real multiple of that of `B`. -/
@@ -224,32 +241,29 @@ private theorem lowerGramPolar_apply_of_eq_zero
   have hBj : star (lowerPart B j i) = (B : Matrix (Fin m) (Fin m) 𝕜) i j := by
     rw [lowerPart_apply, ite_eq_left hij]
     exact selfAdjoint.conj_coe_apply B i j
-  have hA (k : Fin m) (hk : i < k) : lowerPart A i k = 0 := by
-    rw [lowerPart_apply, ite_eq_right hk.not_ge]
-  have hBi (k : Fin m) (hk : i < k) : lowerPart B i k = 0 := by
-    rw [lowerPart_apply, ite_eq_right hk.not_ge]
-  -- Only the column `i` contributes to the two matrix products.
-  rw [coe_lowerGramPolar_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply,
-    Finset.sum_eq_single i, Finset.sum_eq_single i, conjTranspose_apply, conjTranspose_apply, hBj,
-    lowerPart_apply_self A]
-  · rcases hij.eq_or_lt with rfl | hlt
-    · rw [ite_eq_left rfl, lowerPart_apply_self, lowerPart_apply_self, RCLike.star_def,
-        RCLike.conj_ofReal, ← RCLike.conj_eq_iff_re.1 (selfAdjoint.conj_coe_apply B i i),
-        RCLike.real_smul_eq_coe_mul]
-      push_cast
-      ring
-    · rw [ite_eq_right hlt.ne, lowerPart_apply, ite_eq_left le_rfl, hdiag hlt, zero_mul, add_zero,
-        one_mul, RCLike.real_smul_eq_coe_mul]
-  · intro k _ hk
-    rcases hk.lt_or_gt with hk | hk
-    · rw [hB k i hk hk.le, zero_mul]
-    · rw [hBi k hk, zero_mul]
-  · simp
-  · intro k _ hk
+  have hAB : (lowerPart A * (lowerPart B)ᴴ) i j =
+      lowerPart A i i * star (lowerPart B j i) := by
+    rw [Matrix.mul_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ _), conjTranspose_apply]
+    intro k _ hk
     rcases hk.lt_or_gt with hk | hk
     · rw [conjTranspose_apply, hB k j hk (hk.le.trans hij), star_zero, mul_zero]
-    · rw [hA k hk, zero_mul]
-  · simp
+    · rw [lowerPart_apply, ite_eq_right hk.not_ge, zero_mul]
+  have hBA : (lowerPart B * (lowerPart A)ᴴ) i j =
+      lowerPart B i i * star (lowerPart A j i) := by
+    rw [Matrix.mul_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ _), conjTranspose_apply]
+    intro k _ hk
+    rcases hk.lt_or_gt with hk | hk
+    · rw [hB k i hk hk.le, zero_mul]
+    · rw [lowerPart_apply, ite_eq_right hk.not_ge, zero_mul]
+  rw [coe_lowerGramPolar_apply, Matrix.add_apply, hAB, hBA, hBj, lowerPart_apply_self A]
+  rcases hij.eq_or_lt with rfl | hlt
+  · rw [ite_eq_left rfl, lowerPart_apply_self, lowerPart_apply_self, RCLike.star_def,
+      RCLike.conj_ofReal, ← RCLike.conj_eq_iff_re.1 (selfAdjoint.conj_coe_apply B i i),
+      RCLike.real_smul_eq_coe_mul]
+    push_cast
+    ring
+  · rw [ite_eq_right hlt.ne, lowerPart_apply, ite_eq_left le_rfl, hdiag hlt, zero_mul, add_zero,
+      one_mul, RCLike.real_smul_eq_coe_mul]
 
 /-- The matrix of `lowerGramPolar A` in the basis of real coordinates, on and above the diagonal
 for the order by rank. -/
@@ -285,24 +299,15 @@ theorem det_lowerGramPolar (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m
     intro r s h
     rw [Function.comp_apply, Function.comp_apply, OrderDual.toDual_lt_toDual] at h
     rw [toMatrix_lowerGramPolar_apply A h.le, ite_eq_right (ne_of_apply_ne coordKey h.ne)]
-  -- A row of index `i` has `m - 1 - i` positions strictly above the diagonal.
-  have hupper : ∏ p : FinStrictUpper m,
-      RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) p.val.1 p.val.1) ^ finrank ℝ 𝕜 =
-      ∏ i : Fin m, RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i) ^
-        (finrank ℝ 𝕜 * (m - 1 - (i : ℕ))) := by
-    rw [← Finset.prod_subtype (Finset.univ.filter fun p : Fin m × Fin m ↦ p.1 < p.2) (by simp)
-      (fun p ↦ RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) p.1 p.1) ^ finrank ℝ 𝕜),
-      Finset.prod_filter, Fintype.prod_prod_type]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    dsimp only
-    rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi, Finset.prod_const, Fin.card_Ioi, pow_mul]
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix coordBasis,
     htri.det_eq_prod_diag (OrderDual.toDual.injective.comp coordKey_injective),
     Finset.prod_congr rfl fun r _ ↦ toMatrix_lowerGramPolar_apply A (le_refl (coordKey r)),
     Fintype.prod_sum_type, Fintype.prod_sigma, lowerJacobian_def]
   have hne (p : FinStrictUpper m) : p.val.1 ≠ p.val.2 := p.property.ne
   simp only [position, ite_true, hne, ite_false, one_mul, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin, Finset.prod_mul_distrib, pow_add, pow_one, hupper]
+    Fintype.card_fin, Finset.prod_mul_distrib, pow_add, pow_one,
+    prod_finStrictUpper_fst (fun i ↦
+      RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i) ^ finrank ℝ 𝕜), pow_mul]
   ring
 
 /-- **The Jacobian determinant of the Gram map.** At every self-adjoint `A` the derivative of
@@ -313,28 +318,6 @@ theorem det_fderiv_lowerGram (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin
   rw [fderiv_lowerGram, det_lowerGramPolar]
 
 /-! ### The change of variables -/
-
-variable (𝕜 m) in
-/-- The codes with positive diagonal form an open set. -/
-theorem isOpen_lowerChart : IsOpen (lowerChart 𝕜 m) := by
-  have h : lowerChart 𝕜 m = ⋂ i, {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      0 < RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i)} := by
-    ext A
-    simp
-  rw [h]
-  exact isOpen_iInter_of_finite fun i ↦
-    isOpen_lt continuous_const (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_elem i i))
-
-variable (𝕜 m) in
-/-- `lowerGram` is a bijection from the codes with positive diagonal to the positive definite
-matrices. -/
-theorem bijOn_lowerGram : Set.BijOn lowerGram (lowerChart 𝕜 m)
-    {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} := by
-  have hmaps : Set.MapsTo lowerGram (lowerChart 𝕜 m)
-      {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
-    fun A hA ↦ posDef_lowerGram fun i ↦ (mem_lowerChart.1 hA i).ne'
-  refine ⟨hmaps, fun A hA B hB h ↦ ?_, fun X hX ↦ (existsUnique_lowerGram hX).exists⟩
-  exact (existsUnique_lowerGram (hmaps hA)).unique ⟨hA, rfl⟩ ⟨hB, h.symm⟩
 
 /-- **The triangular change of variables.** On the cone of positive definite `m × m` matrices,
 under `X = T * Tᴴ` with `T` lower triangular of positive diagonal,

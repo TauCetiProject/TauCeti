@@ -14,6 +14,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
@@ -189,6 +190,16 @@ open Finset
 
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
+
+/-- In a product over strictly increasing pairs, a factor depending only on the first
+index occurs once for each larger index. -/
+theorem prod_finStrictUpper_fst {M : Type*} [CommMonoid M] {n : ℕ} (g : Fin n → M) :
+    ∏ p : FinStrictUpper n, g p.val.1 = ∏ i : Fin n, g i ^ (n - 1 - (i : ℕ)) := by
+  rw [← Finset.prod_subtype (univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2) (by simp)
+    (fun p ↦ g p.1), Finset.prod_filter, Fintype.prod_prod_type]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  dsimp only
+  rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi, Finset.prod_const, Fin.card_Ioi]
 
 /-- A sum over the strictly increasing pairs `i < j` of `Fin n` is the iterated sum over `i < n`
 and `i < j < n`. -/
