@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
-
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
 import TauCeti.Statistics.LinearModel.ResidualVariance
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -40,6 +41,8 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
 
 ## Main results
 
+* `LinearIsometry.map_adjoint_stdGaussian`: the adjoint of a linear isometric embedding carries
+  the standard Gaussian to the standard Gaussian;
 * `Submodule.map_orthogonalProjectionOnto_stdGaussian`,
   `Submodule.map_norm_sq_starProjection_stdGaussian`: the projected standard Gaussian and the
   chi-squared law of its squared norm;
@@ -73,22 +76,30 @@ open scoped RealInnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
+/-- **The adjoint of an isometric embedding preserves the standard Gaussian.** For a linear
+isometric embedding `ι : F → E`, the adjoint `ι* : E → F`, which is the orthogonal projection onto
+the range of `ι` followed by the inverse of `ι`, carries the standard Gaussian of `E` to that
+of `F`. -/
+@[simp]
+theorem LinearIsometry.map_adjoint_stdGaussian {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (ι : F →ₗᵢ[ℝ] E) :
+    (stdGaussian E).map (LinearMap.adjoint ι.toLinearMap) = stdGaussian F := by
+  have hι : Continuous (LinearMap.adjoint ι.toLinearMap) :=
+    LinearMap.continuous_of_finiteDimensional _
+  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
+  rw [charFun_apply, integral_map hι.aemeasurable (by fun_prop)]
+  simp only [LinearMap.adjoint_inner_left]
+  rw [← charFun_apply, charFun_stdGaussian, charFun_stdGaussian, ι.coe_toLinearMap, ι.norm_map]
+
 namespace Submodule
 
 /-- Orthogonal projection of a standard Gaussian is standard Gaussian on the target subspace. -/
 @[simp]
 theorem map_orthogonalProjectionOnto_stdGaussian (K : Submodule ℝ E) :
     (stdGaussian E).map K.orthogonalProjectionOnto = stdGaussian K := by
-  apply Measure.ext_of_charFun
-  funext t
-  calc
-    charFun ((stdGaussian E).map K.orthogonalProjectionOnto) t =
-        charFun (stdGaussian E) (t : E) := by
-      rw [charFun_apply, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
-      simp
-    _ = charFun (stdGaussian K) t := by
-      rw [charFun_stdGaussian, charFun_stdGaussian]
-      simp only [Submodule.norm_coe]
+  simpa only [subtypeₗᵢ_toLinearMap, adjoint_subtype] using!
+    K.subtypeₗᵢ.map_adjoint_stdGaussian
 
 /-- The squared length of a standard Gaussian projected onto a subspace has chi-squared law
 with degree equal to the rank of the projection. A zero subspace gives the point mass at zero. -/

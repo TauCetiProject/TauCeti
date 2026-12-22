@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Cylinder
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Basic
 public import TauCeti.Geometry.Euclidean.Voronoi.Strict
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
+import TauCeti.Probability.Distributions.Gaussian.Projection
 
 /-!
-# Simplicial clusters are pulled back from the canonical model cells
+# Simplicial clusters are cylinders over the canonical model clusters
 
 Let `p_0, …, p_{q−1}` be points of a finite-dimensional real inner product space `E` at a common
 positive distance `d` from each other. Their strict Voronoi cells
@@ -37,13 +39,24 @@ circumcentre is, the apex is `ι* c` (`TauCeti.adjoint_simplicialEmbedding_eq_si
 centres at common distance `d`, `ι(x)` is then the orthogonal projection of `c` onto the range
 of `ι`.
 
+So the simplicial cluster (`TauCeti.simplicialCluster`) is the cylinder over the translated model
+cluster `x + Ω^m` along `ι`. Its cells have the same Gaussian measures as the cells `x + Ω^m_i`
+(`TauCeti.stdGaussian_strictVoronoiCell`) and it has the same total Gaussian perimeter
+(`TauCeti.perimeter_simplicialCluster`). Conversely, for every linear isometric embedding `ι` of
+`simplexTangent (Fin q)` and every apex `x`, the cylinder over `x + Ω^m` along `ι` is a simplicial
+cluster (`TauCeti.cylinder_modelCluster`).
+
 ## Main statements
 
 * `TauCeti.simplicialEmbedding`, `TauCeti.simplicialEmbeddingₗᵢ`: the embedding `ι`;
 * `TauCeti.simplicialApex`: the apex `x`;
 * `TauCeti.adjoint_simplicialEmbedding_simplicialEmbedding`: `ι* ∘ ι = id`;
 * `TauCeti.strictVoronoiCell_eq_preimage_translatedModelCell`: `Ω_i = ι*⁻¹(x + Ω^m_i)`;
-* `TauCeti.adjoint_simplicialEmbedding_eq_simplicialApex`: `x = ι* c` for an equidistant `c`.
+* `TauCeti.adjoint_simplicialEmbedding_eq_simplicialApex`: `x = ι* c` for an equidistant `c`;
+* `TauCeti.simplicialCluster`: the simplicial cluster as a Gaussian cluster;
+* `TauCeti.stdGaussian_strictVoronoiCell`, `TauCeti.perimeter_simplicialCluster`: its cell measures
+  and its total perimeter are those of `x + Ω^m`;
+* `TauCeti.cylinder_modelCluster`: every cylinder over a translated model cluster is simplicial.
 
 ## References
 
@@ -56,7 +69,7 @@ public section
 
 noncomputable section
 
-open Set Module
+open Set Module MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
 namespace TauCeti
@@ -211,5 +224,102 @@ theorem adjoint_simplicialEmbedding_eq_simplicialApex {p : Fin q → E} {d : ℝ
     rw [inner_sub_right, real_inner_comm (p j) c, real_inner_comm (p i) c]
     linarith
   rw [hinner, sqrt_two_div_mul_half]
+
+/-- When every centre has the same norm, the apex of the simplicial cluster is `0`. -/
+theorem simplicialApex_eq_zero {p : Fin q → E} {r : ℝ} (d : ℝ) (hp : ∀ k, ‖p k‖ = r) :
+    simplicialApex p d = 0 := by
+  rw [← adjoint_simplicialEmbedding_eq_simplicialApex (c := 0) (by simpa using hp), map_zero]
+
+/-! ### The converse: every cylinder over a model cluster is simplicial -/
+
+omit [FiniteDimensional ℝ E] in
+/-- For a linear isometric embedding `ι` and any `x`, the points `ι(x + r_k)`, with
+`r_k = q e_k − (1, …, 1)` the cell rays, are at common distance `q √2` from each other. -/
+theorem norm_map_add_modelCellRay_sub (ι : simplexTangent (Fin q) →ₗᵢ[ℝ] E)
+    (x : simplexTangent (Fin q)) {i j : Fin q} (hij : i ≠ j) :
+    ‖ι (x + modelCellRay i) - ι (x + modelCellRay j)‖ = q * √2 := by
+  rw [← map_sub, ι.norm_map, add_sub_add_left_eq_sub, modelCellRay_sub, norm_smul,
+    norm_modelCellNormal hij.symm, Real.norm_natCast]
+
+/-- **Every cylinder over a translated model cell is a strict Voronoi cell.** For a linear isometric
+embedding `ι : simplexTangent (Fin q) → E` and any apex `x`, the cylinder
+`ι(x + Ω^m_i) ⊕ (range ι)ᗮ`, the preimage of `x + Ω^m_i` under the adjoint of `ι`, is the strict
+Voronoi cell of the `i`-th of the points `ι(x + r_k)`, with `r_k = q e_k − (1, …, 1)`. These
+centres are at common distance from each other (`TauCeti.norm_map_add_modelCellRay_sub`). -/
+theorem strictVoronoiCell_map_add_modelCellRay (ι : simplexTangent (Fin q) →ₗᵢ[ℝ] E)
+    (x : simplexTangent (Fin q)) (i : Fin q) :
+    strictVoronoiCell (fun k => ι (x + modelCellRay k)) i =
+      LinearMap.adjoint ι.toLinearMap ⁻¹' translatedModelCell x i := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 (Fin.pos i)
+  have hr (k : Fin q) : ‖ι (x + modelCellRay k) - ι x‖ = √(q * (q - 1)) := by
+    rw [← map_sub, ι.norm_map, add_sub_cancel_left, ← norm_modelCellRay_sq k,
+      Real.sqrt_sq (norm_nonneg _)]
+  rw [strictVoronoiCell_eq_iInter_inner_sub_neg _ i hr, translatedModelCell_eq_iInter,
+    preimage_iInter]
+  refine iInter_congr fun j => ?_
+  ext y
+  rw [mem_ofPred_eq, mem_preimage, mem_ofPred_eq, ← map_sub, add_sub_add_left_eq_sub,
+    modelCellRay_sub, map_smul, real_inner_smul_right, inner_sub_left, ι.inner_map_map,
+    ← ι.coe_toLinearMap, ← LinearMap.adjoint_inner_left, ← smul_eq_mul,
+    smul_neg_iff_of_pos_left hq, sub_neg]
+
+/-! ### Simplicial Gaussian clusters -/
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- The **simplicial cluster** with centres `p_0, …, p_{q−1}` at common distance `d > 0` from each
+other, `2 ≤ q`: the Gaussian cluster of `E` whose cells are the strict Voronoi cells
+`{y | ‖y − p_i‖ < ‖y − p_j‖ for all j ≠ i}` of the centres. It is the cylinder over the translated
+model cluster `x + Ω^m`, `x = simplicialApex p d`, along `simplicialEmbeddingₗᵢ`
+(`TauCeti.simplicialCluster_eq_cylinder`). -/
+def simplicialCluster (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) : Cluster (gaussianWeight E) q :=
+  (modelCluster hq (simplicialApex p d)).cylinder (simplicialEmbeddingₗᵢ hd hp)
+
+/-- The simplicial cluster is the cylinder over the translated model cluster. -/
+theorem simplicialCluster_eq_cylinder (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
+    simplicialCluster hq hd hp =
+      (modelCluster hq (simplicialApex p d)).cylinder (simplicialEmbeddingₗᵢ hd hp) :=
+  (rfl)
+
+/-- The cells of the simplicial cluster are the strict Voronoi cells of its centres. -/
+@[simp]
+theorem simplicialCluster_cell (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (i : Fin q) :
+    (simplicialCluster hq hd hp).cell i = strictVoronoiCell p i := by
+  rw [simplicialCluster_eq_cylinder, Cluster.cylinder_cell, modelCluster_cell]
+  exact (strictVoronoiCell_eq_preimage_translatedModelCell hd i).symm
+
+/-- **The cylinder over a translated model cluster is a simplicial cluster**, with centres
+`ι(x + r_k)`, `r_k = q e_k − (1, …, 1)`, at common distance `q √2`. -/
+theorem cylinder_modelCluster (hq : 2 ≤ q) (ι : simplexTangent (Fin q) →ₗᵢ[ℝ] E)
+    (x : simplexTangent (Fin q)) :
+    (modelCluster hq x).cylinder ι =
+      simplicialCluster hq (p := fun k => ι (x + modelCellRay k)) (d := q * √2) (by positivity)
+        fun _ _ hij => norm_map_add_modelCellRay_sub ι x hij := by
+  refine Cluster.ext (funext fun i => ?_)
+  rw [Cluster.cylinder_cell, modelCluster_cell, simplicialCluster_cell,
+    strictVoronoiCell_map_add_modelCellRay]
+
+/-- **The Gaussian measures of the cells of a simplicial cluster** are those of the cells of the
+translated model cluster: `γ_E(Ω_i) = γ(x + Ω^m_i)` for the standard Gaussian measures of `E` and
+of `simplexTangent (Fin q)`, with `x = simplicialApex p d`. -/
+theorem stdGaussian_strictVoronoiCell {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (i : Fin q) :
+    stdGaussian E (strictVoronoiCell p i) =
+      stdGaussian (simplexTangent (Fin q)) (translatedModelCell (simplicialApex p d) i) := by
+  rw [← (simplicialEmbeddingₗᵢ hd hp).map_adjoint_stdGaussian,
+    Measure.map_apply (LinearMap.continuous_of_finiteDimensional _).measurable
+      (isOpen_translatedModelCell _ i).measurableSet,
+    strictVoronoiCell_eq_preimage_translatedModelCell hd i]
+  rfl
+
+/-- **The total Gaussian perimeter of a simplicial cluster** is that of the translated model
+cluster: `P_γ(Ω) = P_γ(x + Ω^m)`, with `x = simplicialApex p d`. -/
+theorem perimeter_simplicialCluster (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
+    (simplicialCluster hq hd hp).perimeter = (modelCluster hq (simplicialApex p d)).perimeter :=
+  Cluster.perimeter_cylinder _ _
 
 end TauCeti
