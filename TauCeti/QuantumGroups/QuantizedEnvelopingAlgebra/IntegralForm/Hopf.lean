@@ -103,8 +103,11 @@ theorem IsIntegralFormTensorSeparated.of_flat [IsDomain R] [FaithfulSMul ℤ[T;T
 /-- The condition holds for every localization of `ℤ[v, v⁻¹]` which is a Dedekind domain, because
 `U_A` is torsion-free. -/
 theorem IsIntegralFormTensorSeparated.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹])
-    (hN : N ≤ ℤ[T;T⁻¹]⁰)
     [IsLocalization N R] [IsDedekindDomain R] : IsIntegralFormTensorSeparated D R := by
+  have hN : N ≤ ℤ[T;T⁻¹]⁰ := le_nonZeroDivisors_of_noZeroDivisors fun h0 => by
+    have h : IsUnit (algebraMap ℤ[T;T⁻¹] R 0) := IsLocalization.map_units R (⟨0, h0⟩ : N)
+    rw [map_zero] at h
+    exact not_isUnit_zero h
   have : FaithfulSMul ℤ[T;T⁻¹] R :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 (IsLocalization.injective R hN)
   have : Module.IsTorsionFree ℤ[T;T⁻¹]
@@ -126,10 +129,6 @@ instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
   let _ : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
     (AddMonoidAlgebra.mapRingHom ℤ (algebraMap ℤ ℚ)).toAlgebra
   have hloc := isLocalization_map_C ℤ⁰ ℚ
-  have hN : Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰ ≤ ℤ[T;T⁻¹]⁰ :=
-    map_le_nonZeroDivisors_of_injective _
-      (Function.LeftInverse.injective (g := LaurentPolynomial.eval₂ (RingHom.id ℤ) 1)
-        fun n => by simp) le_rfl
   have hunit (y : Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰) :
       IsUnit (algebraMap ℤ[T;T⁻¹] R y) := by
     obtain ⟨_, n, hn, rfl⟩ := y
@@ -139,7 +138,8 @@ instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
   let _ : Algebra ℚ[T;T⁻¹] R := (IsLocalization.lift hunit).toAlgebra
   have : IsScalarTower ℤ[T;T⁻¹] ℚ[T;T⁻¹] R :=
     .of_algebraMap_eq fun x => (IsLocalization.lift_eq hunit x).symm
-  have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _ _ hN
+  have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _
+    (Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰)
   exact .of_isScalarTower (R := ℚ[T;T⁻¹]) D R
 
 variable [IsIntegralFormTensorSeparated D R]
