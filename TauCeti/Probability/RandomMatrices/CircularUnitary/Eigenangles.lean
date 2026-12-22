@@ -58,12 +58,13 @@ namespace TauCeti.Probability
 
 variable {n : ℕ}
 
-/-- Conjugation in the unitary group does not change the characteristic polynomial. -/
-private theorem charpoly_coe_mul_mul_inv (U V : unitaryGroup (Fin n) ℂ) :
-    ((V * U * V⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ).charpoly =
-      (U : Matrix (Fin n) (Fin n) ℂ).charpoly := by
-  simpa only [← Unitary.star_eq_inv, Unitary.coe_star, star_star, Submonoid.coe_mul] using
-    charpoly_unitary_conj (U : Matrix (Fin n) (Fin n) ℂ) V⁻¹
+/-- Conjugation by `V` in the unitary group is, on matrices, conjugation by the invertible matrix
+`V`. The conjugation invariance of the statistics below follows from this. -/
+private theorem coe_mul_mul_inv (U V : unitaryGroup (Fin n) ℂ) :
+    ((V * U * V⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) =
+      (Unitary.toUnits V).val * U * (Unitary.toUnits V).val⁻¹ := by
+  rw [← coe_units_inv, ← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
+    Submonoid.coe_mul, Submonoid.coe_mul]
 
 /-- The eigenangle point measure is measurable on the unitary group. -/
 private theorem measurable_eigenanglePointMeasure_coe :
@@ -87,10 +88,7 @@ theorem map_eigenanglePointMeasure_haarProb (n : ℕ) :
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k)).map PointMeasure.ofTuple := by
   rw [map_haarProb_unitaryGroup_of_conj_eq measurable_eigenanglePointMeasure_coe.aemeasurable
-    fun U V ↦ by
-      simpa only [Submonoid.coe_mul, ← Unitary.val_inv_toUnits_apply, coe_units_inv,
-        Unitary.val_toUnits_apply] using
-        eigenanglePointMeasure_units_conj (Unitary.toUnits V) (U : Matrix (Fin n) (Fin n) ℂ)]
+    fun U V ↦ by rw [coe_mul_mul_inv, eigenanglePointMeasure_units_conj]]
   exact Measure.map_congr ((ae_mem_Ico_determinantalEnsemble_cueFunction n).mono fun θ hθ ↦
     eigenanglePointMeasure_unitaryTorusHom_circleExp hθ)
 
@@ -118,7 +116,7 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
   classical
   rw [map_haarProb_unitaryGroup_of_conj_eq
     (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
-    fun U V ↦ by rw [charpoly_coe_mul_mul_inv]]
+    fun U V ↦ by rw [coe_mul_mul_inv, charpoly_units_conj]]
   congr 1
   funext θ
   rw [coe_unitaryTorusHom, roots_charpoly_diagonal, Multiset.filter_map, Multiset.card_map,

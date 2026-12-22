@@ -89,9 +89,8 @@ theorem measurable_eigenanglePointMeasure :
     Measurable (eigenanglePointMeasure : Matrix ι ι ℂ → PointMeasure ℝ) := by
   classical
   refine PointMeasure.measurable_iff_count.2 fun B hB ↦ ?_
-  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
   have hm : Measurable fun z : ℂ ↦ toIcoMod Real.two_pi_pos 0 (arg z) :=
-    (measurePreserving_toIcoMod_restrict_Ioc (T := 2 * Real.pi) 0 0).measurable.comp measurable_arg
+    (measurable_toIcoMod Real.two_pi_pos 0).comp measurable_arg
   simp_rw [count_eigenanglePointMeasure]
   exact (Measurable.of_discrete (f := fun k : ℕ ↦ (k : ℕ∞))).comp
     (measurable_card_filter_roots_charpoly (hm hB))

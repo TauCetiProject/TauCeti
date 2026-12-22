@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Group.ZMultiples
 
 /-!
@@ -86,6 +87,15 @@ theorem measurePreserving_translationFlow {T : ℝ} (μ : Measure (AddCircle T))
   rw [translationFlow_eq_add_right]
   exact measurePreserving_add_right μ _
 
+/-- Reduction modulo `p` into `[a, a + p)` is measurable. -/
+@[fun_prop]
+theorem _root_.TauCeti.measurable_toIcoMod {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] [FloorRing α] [TopologicalSpace α] [OrderTopology α]
+    [MeasurableSpace α] [BorelSpace α] {p : α} (hp : 0 < p) (a : α) :
+    Measurable (toIcoMod hp a) := by
+  rw [funext (toIcoMod_eq_add_fract_mul hp a)]
+  fun_prop
+
 variable {T : ℝ} [hT : Fact (0 < T)]
 
 /-- Compute the pushforward of circle volume along a map with a measurable lift `F` by
@@ -136,7 +146,7 @@ theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
-  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
+  refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
   rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 

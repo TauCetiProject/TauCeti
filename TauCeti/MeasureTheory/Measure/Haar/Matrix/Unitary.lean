@@ -61,9 +61,11 @@ private theorem cayleyDensity_one_mul_cayleyChartUnitary_one (F : Matrix (Fin n)
       (2 : ℂ)⁻¹ • ((1 : Matrix (Fin n) (Fin n) ℂ)⁻¹ * (S : Matrix (Fin n) (Fin n) ℂ)) := by
     rw [inv_one, Matrix.one_mul, smul_comm I, Complex.I_smul_neg_I_smul, ← Complex.coe_smul]
     simp
-  have hH : ((2 : ℝ)⁻¹ • (-I • (S : Matrix (Fin n) (Fin n) ℂ))).IsHermitian :=
-    isHermitian_iff_isSelfAdjoint.2 ((2 : ℝ)⁻¹ • skewAdjoint.negISMul
-      (⟨S.val, S.property⟩ : skewAdjoint (Matrix (Fin n) (Fin n) ℂ))).property
+  have hH : ((2 : ℝ)⁻¹ • (-I • (S : Matrix (Fin n) (Fin n) ℂ))).IsHermitian := by
+    have hIS : IsSelfAdjoint (I • (S : Matrix (Fin n) (Fin n) ℂ)) :=
+      isSelfAdjoint_I_smul_iff_mem_skewAdjoint.2 S.property
+    rw [isHermitian_iff_isSelfAdjoint, neg_smul]
+    exact (IsSelfAdjoint.all (2 : ℝ)⁻¹).smul hIS.neg
   have hS : S ∈ unitaryGroupOf.cayleyChartSource (1 : Matrix (Fin n) (Fin n) ℂ) := by
     rw [unitaryGroupOf.mem_cayleyChartSource_iff_det_ne_zero, ← hI]
     exact hH.isUnit_det_one_sub_I_smul.ne_zero
