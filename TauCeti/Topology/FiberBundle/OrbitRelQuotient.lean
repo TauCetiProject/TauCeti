@@ -182,7 +182,7 @@ orbit of `φ x` and the fibre coordinate of `x` in `e`. -/
 theorem orbitRelQuotient_apply_mk {x : M} (hx : x ∈ e.source) :
     e.orbitRelQuotient hinj hfree (Quotient.mk _ x) = (Quotient.mk _ (φ x), (e x).2) := by
   rw [coe_orbitRelQuotient_eq_comp, comp_apply, comp_apply,
-    IsOpen.quotientMkOn_symm_apply _ _ hx, IsOpen.coe_quotientMkOn]
+    IsOpen.quotientMkOn_symm_apply_mk _ _ hx, IsOpen.coe_quotientMkOn]
   exact Prod.ext (congrArg (Quotient.mk _) (e.proj_toFun x hx)) rfl
 
 /-- The inverse of the descended trivialization sends the orbit of a point `y` of the base set of
@@ -192,6 +192,6 @@ theorem orbitRelQuotient_symm_apply_mk {y : N} (hy : y ∈ e.baseSet) (f : F) :
     (e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm (Quotient.mk _ y, f) =
       Quotient.mk _ (e.toOpenPartialHomeomorph.symm (y, f)) := by
   rw [coe_orbitRelQuotient_symm_eq_comp, comp_apply, comp_apply, Prod.map_apply, id_eq,
-    IsOpen.quotientMkOn_symm_apply _ _ hy, IsOpen.coe_quotientMkOn]
+    IsOpen.quotientMkOn_symm_apply_mk _ _ hy, IsOpen.coe_quotientMkOn]
 
 end Bundle.Trivialization

@@ -257,7 +257,7 @@ interior and closure. -/
 theorem frontier_smul₀ {G₀ X : Type*} [GroupWithZero G₀] [MulAction G₀ X] [TopologicalSpace X]
     [ContinuousConstSMul G₀ X] {c : G₀} (hc : c ≠ 0) (s : Set X) :
     frontier (c • s) = c • frontier s :=
-  frontier_smul (Units.mk0 c hc) s
+  ((Homeomorph.smulOfNeZero c hc).image_frontier s).symm
 
 /-- **Specialization of orbits.** For a group acting by homeomorphisms, one point of the orbit space
 specializes to another exactly when the second orbit lies in the closure of the first. The orbit
@@ -457,10 +457,8 @@ theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [To
   exact MulActionHom.properlyDiscontinuousSMul
     (Subgroup.equivSMul (ConjAct.toConjAct g) H).symm.injective
     ⟨(g⁻¹ • ·), fun k x ↦ by
-      rw [Subgroup.smul_def, Subgroup.smul_def,
-        Subgroup.equivSMul_symm_apply_coe (ConjAct.toConjAct g) H k,
-        ← ConjAct.toConjAct_inv, ConjAct.toConjAct_inv_smul]
-      simp [mul_smul]⟩
+      obtain ⟨a, rfl⟩ := (Subgroup.equivSMul (ConjAct.toConjAct g) H).surjective k
+      simp [Subgroup.smul_def, ConjAct.toConjAct_smul, mul_smul]⟩
     hg
 
 /-- **A properly discontinuous action has finite point stabilisers**, as a `Finite` instance.

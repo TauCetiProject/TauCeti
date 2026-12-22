@@ -17,11 +17,16 @@ import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
-# Continuous maps from group quotients and compact orbit spaces
+# Continuous maps, local charts and compactness of orbit spaces
 
 This file records continuity results for maps out of group quotients that do not require
 transitivity of an action, continuity of the residual action of a quotient group on an orbit space,
 and a compactness criterion for orbit spaces.
+
+For a group acting by homeomorphisms, the orbit projection is an open embedding on any open set
+where it is injective. The resulting open partial homeomorphism onto its image
+(`IsOpen.quotientMkOn`) supplies the charts used to descend bundle trivializations to orbit spaces
+(`Bundle.Trivialization.orbitRelQuotient`).
 
 The orbit space of an action is compact as soon as some compact set meets every orbit, since the
 orbit space is then the image of that set under the continuous orbit projection. When the action
@@ -201,10 +206,10 @@ theorem coe_quotientMkOn :
     exact funext isEmptyElim
 
 /-- The inverse of `IsOpen.quotientMkOn` sends the orbit of a point of `s` back to that point. -/
-@[to_additive (attr := simp) addQuotientMkOn_symm_apply
+@[to_additive (attr := simp) addQuotientMkOn_symm_apply_mk
 /-- The inverse of `IsOpen.addQuotientMkOn` sends the additive orbit of a point of `s` back to
 that point. -/]
-theorem quotientMkOn_symm_apply {x : X} (hx : x ∈ s) :
+theorem quotientMkOn_symm_apply_mk {x : X} (hx : x ∈ s) :
     (hs.quotientMkOn hinj).symm (Quotient.mk (MulAction.orbitRel G X) x) = x := by
   simpa only [IsOpen.coe_quotientMkOn] using
     (hs.quotientMkOn hinj).left_inv (by rwa [IsOpen.quotientMkOn_source])
