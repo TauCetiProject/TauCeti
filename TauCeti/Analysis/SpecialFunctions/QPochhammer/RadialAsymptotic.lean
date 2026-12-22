@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.RootsOfUnity.SlitPlane
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.RadialIntegrand
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ZetaValues
 
@@ -52,6 +53,8 @@ relations of `Li₁` and `Li₂` give the other two factors.
 * `IsPrimitiveRoot.tendstoUniformlyOn_tprod_one_sub_mul_pow_zpow_neg`,
   `IsPrimitiveRoot.tendsto_tprod_one_sub_mul_pow_zpow_neg`: the resulting limits as `ε → 0⁺`,
   uniformly on compact sets and at a single point.
+* `TauCeti.cyclicDilog_eq_exp_sum_log`: where `D_ζ(x) ≠ 0`, it is the exponential of
+  `∑_{r < n} r Log (1 - ζ ^ r x)`.
 
 ## References
 
@@ -101,26 +104,57 @@ private theorem continuousOn_radialDeriv (hw : 1 - w ∈ Complex.slitPlane) (hε
     ContinuousOn (radialDeriv w ε i) (Ici 0) :=
   fun _ hx ↦ (hasDerivAt_radialDeriv hw hε i hx).continuousAt.continuousWithinAt
 
-private theorem integral_radialDeriv_zero (hw : 1 - w ∈ Complex.slitPlane) (hε : 0 < ε) (N : ℕ) :
+private theorem integral_radialDeriv_zero (w : ℂ) (hε : ε ≠ 0) (N : ℕ) :
     ∫ x in (0 : ℝ)..N, radialDeriv w ε 0 x =
       (polylog 2 w - polylog 2 ((Real.exp (-ε * N) : ℂ) * w)) / ε := by
-  have hN : (0 : ℝ) ≤ N := N.cast_nonneg
-  have hε' : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (f := fun x : ℝ ↦ (-ε : ℂ)⁻¹ * polylog 2 ((Real.exp (-ε * x) : ℂ) * w)) (fun x hx ↦ ?_)
-    ((continuousOn_radialDeriv hw hε.le 0).mono fun x hx ↦ ?_).intervalIntegrable]
-  · simp
-    ring
-  · rw [uIcc_of_le hN] at hx
-    refine ((hasDerivAt_polylog_exp_mul 2
-      (one_sub_exp_neg_mul_mem_slitPlane hw hε.le hx.1)).const_mul _).congr_deriv ?_
-    rw [Complex.ofReal_neg, inv_mul_cancel_left₀ (neg_ne_zero.2 hε')]
-    simp [radialDeriv]
-  · exact (uIcc_of_le hN ▸ hx).1
+  have hε' : (ε : ℂ) ≠ 0 := by exact_mod_cast hε
+  set g : ℝ → ℂ := fun u ↦ polylog 1 ((u : ℂ) * w) / u with hg
+  -- `Li₂(s w)` is the integral of `g` over `[0, s]`.
+  have hrad {s : ℝ} (hs : s ≠ 0) : IntervalIntegrable g MeasureTheory.volume 0 s ∧
+      polylog 2 ((s : ℂ) * w) = ∫ u in (0 : ℝ)..s, g u := by
+    have hs' : (s : ℂ) ≠ 0 := by exact_mod_cast hs
+    have hscale : (fun t : ℝ ↦ ((-Real.log t : ℝ) : ℂ) ^ 0 *
+        (-Complex.log (1 - t * ((s : ℂ) * w))) / t) = fun t ↦ (s : ℂ) * g (t * s) := by
+      ext t
+      simp only [hg, pow_zero, one_mul, polylog_one, Complex.ofReal_mul, mul_assoc]
+      field_simp
+    constructor
+    · have h := intervalIntegrable_radialIntegrand 0 ((s : ℂ) * w)
+      rw [hscale] at h
+      simpa [hs, hs', mul_assoc] using (h.const_mul (s : ℂ)⁻¹).comp_mul_right (c := s⁻¹)
+    · have h := polylog_nat_add_two 0 ((s : ℂ) * w)
+      rw [hscale, intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_comp_mul_right g hs] at h
+      simpa [hs'] using h
+  have hexp (x : ℝ) : HasDerivAt (fun y ↦ Real.exp (-ε * y)) (Real.exp (-ε * x) * -ε) x := by
+    simpa using ((hasDerivAt_id x).const_mul (-ε)).exp
+  have hcont : ContinuousOn (fun y ↦ Real.exp (-ε * y)) (uIcc 0 (N : ℝ)) := by fun_prop
+  -- Substitute `u = exp (-ε x)`.
+  have hsub : ∫ x in (0 : ℝ)..N, (Real.exp (-ε * x) * -ε) • g (Real.exp (-ε * x)) =
+      ∫ u in Real.exp (-ε * 0)..Real.exp (-ε * N), g u := by
+    rcases hε.lt_or_gt with h | h
+    · exact intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (g := g) hcont
+        (fun x _ ↦ hexp x) fun x _ ↦ mul_nonneg (Real.exp_pos _).le (by linarith)
+    · exact intervalIntegral.integral_deriv_smul_comp_of_deriv_nonpos (g := g) hcont
+        (fun x _ ↦ hexp x) fun x _ ↦
+          mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (by linarith)
+  have hint (x : ℝ) : (Real.exp (-ε * x) * -ε) • g (Real.exp (-ε * x)) =
+      -ε * radialDeriv w ε 0 x := by
+    have : (Real.exp (-ε * x) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos _).ne'
+    rw [radialDeriv_zero, Complex.real_smul, hg]
+    push_cast at this ⊢
+    field_simp
+  obtain ⟨h1, e1⟩ := hrad one_ne_zero
+  obtain ⟨h2, e2⟩ := hrad (Real.exp_pos (-ε * N)).ne'
+  simp only [hint, mul_zero, Real.exp_zero, intervalIntegral.integral_const_mul] at hsub
+  rw [Complex.ofReal_one, one_mul] at e1
+  rw [← intervalIntegral.integral_interval_sub_left h2 h1, ← e1, ← e2] at hsub
+  rw [eq_div_iff hε']
+  linear_combination -hsub
 
 /-- The remainder integral of the Euler–Maclaurin formula is `O(ε)`: its integrand is
 `O(ε ^ 2 exp (-ε x))`. -/
-private theorem norm_integral_bernoulliFun_smul_radialDeriv_two_le {M : ℝ} (hε : 0 < ε)
+private theorem norm_integral_bernoulliFun_smul_radialDeriv_two_le {M : ℝ} (hε : 0 ≤ ε)
     (hM : ∀ t ∈ Icc (0 : ℝ) 1, ‖polylog (-1) ((t : ℂ) * w)‖ ≤ M * t) (N : ℕ) :
     ‖∫ x in (0 : ℝ)..N, bernoulliFun 2 (Int.fract x) • radialDeriv w ε 2 x‖ ≤ ε * M / 6 := by
   have hM₀ : 0 ≤ M := by simpa using (norm_nonneg _).trans (hM 1 (by simp))
@@ -136,9 +170,9 @@ private theorem norm_integral_bernoulliFun_smul_radialDeriv_two_le {M : ℝ} (h�
       simpa [bernoulli_two] using abs_bernoulliFun_even_fract_le 1 x
     have h : ‖radialDeriv w ε 2 x‖ ≤ ε ^ 2 * (M * Real.exp (-ε * x)) := by
       simp only [radialDeriv, norm_mul, norm_pow, norm_neg, Complex.norm_real,
-        Real.norm_of_nonneg hε.le]
+        Real.norm_of_nonneg hε]
       gcongr
-      simpa using hM _ (exp_neg_mul_mem_Icc hε.le hx.1.le)
+      simpa using hM _ (exp_neg_mul_mem_Icc hε hx.1.le)
     rw [norm_smul, Real.norm_eq_abs]
     exact (mul_le_mul hB h (norm_nonneg _) (by norm_num)).trans_eq (by ring)
   · rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hE x)
@@ -183,7 +217,7 @@ private theorem exists_norm_sum_polylog_one_sub_le (hK : IsCompact K)
       (1 / 12 : ℝ) • (radialDeriv w ε 1 N - radialDeriv w ε 1 0) -
         (1 / 2 : ℝ) • ∫ x in (0 : ℝ)..N, bernoulliFun 2 (Int.fract x) • radialDeriv w ε 2 x := by
     rw [← hsum, hEM, Finset.Icc_self, Finset.sum_singleton, Int.cast_zero, Int.cast_natCast,
-      integral_radialDeriv_zero (hKΩ hw) hε]
+      integral_radialDeriv_zero w hε.ne']
     simp only [bernoulli_two, Complex.real_smul, radialDeriv_zero]
     generalize ∫ x in (0 : ℝ)..N, bernoulliFun 2 (Int.fract x) • radialDeriv w ε 2 x = J
     norm_num
@@ -195,7 +229,7 @@ private theorem exists_norm_sum_polylog_one_sub_le (hK : IsCompact K)
           Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
         gcongr
         · exact (norm_sub_le _ _).trans (add_le_add (hbd _ hN) (hbd _ le_rfl))
-        · exact norm_integral_bernoulliFun_smul_radialDeriv_two_le hε (hM₁ w hw) N
+        · exact norm_integral_bernoulliFun_smul_radialDeriv_two_le hε.le (hM₁ w hw) N
     _ = _ := by ring
 
 /-- The estimate `∑ⱼ Li₁(exp (-ε j) w) = Li₂(w) / ε + Li₁(w) / 2 + O(ε)`, uniformly in `w ∈ K`. -/
@@ -341,16 +375,16 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
 
 variable {n : ℕ} {ζ x : ℂ}
 
-private theorem norm_mul_exp_neg_lt_one (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (hε : 0 < ε) :
+private theorem norm_mul_exp_neg_lt_one (hζ : ζ ^ n = 1) (hn : n ≠ 0) (hε : 0 < ε) :
     ‖ζ * (Real.exp (-(ε / n)) : ℂ)‖ < 1 := by
   have : 0 < ε / n := div_pos hε (by positivity)
-  rw [norm_mul, hζ.norm'_eq_one hn, one_mul, Complex.norm_real,
+  rw [norm_mul, Complex.norm_eq_one_of_pow_eq_one hζ hn, one_mul, Complex.norm_real,
     Real.norm_of_nonneg (Real.exp_pos _).le]
   exact Real.exp_lt_one_iff.2 (by linarith)
 
 /-- The factor of `(x; q)_∞` at `q = ζ exp (-ε / n)` formed by the exponents congruent to `r`
 modulo `n`, in the form of `exists_tprod_one_sub_exp_neg_mul_eq`. -/
-private theorem tprod_one_sub_mul_pow_mul_pow_eq (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (r : ℕ) :
+private theorem tprod_one_sub_mul_pow_mul_pow_eq (hζ : ζ ^ n = 1) (hn : n ≠ 0) (r : ℕ) :
     ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ r *
         ((ζ * (Real.exp (-(ε / n)) : ℂ)) ^ n) ^ k) =
       ∏' k : ℕ, (1 - (Real.exp (-ε * (r / n : ℝ)) : ℂ) * (ζ ^ r * x) *
@@ -362,24 +396,28 @@ private theorem tprod_one_sub_mul_pow_mul_pow_eq (hζ : IsPrimitiveRoot ζ n) (h
     rw [← Real.exp_natCast_mul]
     ring_nf
   refine tprod_congr fun k ↦ ?_
-  rw [mul_pow, mul_pow, hζ.pow_eq_one, one_mul, e1, e2]
+  rw [mul_pow, mul_pow, hζ, one_mul, e1, e2]
   push_cast
   ring
 
-/-- The cyclic dilogarithm as an exponential of principal logarithms. -/
-private theorem cyclicDilog_eq_exp (hx : ∀ r ∈ range n, 1 - ζ ^ r * x ≠ 0) :
+/-- Where it does not vanish, the cyclic dilogarithm is the exponential of a sum of principal
+logarithms: `D_ζ(x) = exp (∑ r ∈ range n, r * Log (1 - ζ ^ r * x))`. -/
+theorem cyclicDilog_eq_exp_sum_log (h : cyclicDilog n ζ x ≠ 0) :
     cyclicDilog n ζ x = Complex.exp (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x)) := by
+  rw [cyclicDilog_eq_prod, prod_ne_zero_iff] at h
   rw [cyclicDilog_eq_prod, Complex.exp_sum]
-  exact prod_congr rfl fun r hr ↦ by
-    rw [Complex.exp_natCast_mul, Complex.exp_log (hx r hr)]
+  refine prod_congr rfl fun r hr ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr0
+  · simp
+  · rw [Complex.exp_natCast_mul, Complex.exp_log ((pow_ne_zero_iff hr0).1 (h r hr))]
 
 /-- The leading term of the radial asymptotics, times `exp R`, as a single exponential. -/
 private theorem cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
-    (hx : ∀ r ∈ range n, 1 - ζ ^ r * x ≠ 0) (hxn : 1 - x ^ n ≠ 0) (P R : ℂ) :
+    (hD : cyclicDilog n ζ x ≠ 0) (hxn : 1 - x ^ n ≠ 0) (P R : ℂ) :
     cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ) * Complex.exp P * Complex.exp R =
       Complex.exp (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x) +
         Complex.log (1 - x ^ n) * -(n / 2) + P + R) := by
-  simp only [Complex.exp_add, cyclicDilog_eq_exp hx, Complex.cpow_def_of_ne_zero hxn]
+  simp only [Complex.exp_add, cyclicDilog_eq_exp_sum_log hD, Complex.cpow_def_of_ne_zero hxn]
 
 /-- **Radial asymptotics of the infinite q-Pochhammer product at a root of unity.** Let `ζ` be a
 primitive `n`-th root of unity and `q = ζ exp (-ε / n)`. Then
@@ -415,6 +453,7 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
           exact norm_sum_le_of_le _ hR
       _ = n * (n * (C * ε)) := by rw [sum_const, card_range, nsmul_eq_mul]
       _ = n ^ 2 * C * ε := by ring
+  have hxn := Complex.slitPlane_ne_zero (hKΩ hx)
   have hlog : Complex.log (1 - x ^ n) = ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ (hKΩ hx)
   have hdil : polylog 2 (x ^ n) = n * ∑ r ∈ range n, polylog 2 (ζ ^ r * x) := by
@@ -422,13 +461,12 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
   have hleft : ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ k) =
       Complex.exp (∑ r ∈ range n, (-(polylog 2 (ζ ^ r * x) / ε) +
         (1 / 2 - (r / n : ℝ)) * Complex.log (1 - ζ ^ r * x) + R r)) := by
-    rw [tprod_one_sub_mul_pow_eq_prod_range (norm_mul_exp_neg_lt_one hζ hn hε) x hn,
+    rw [tprod_one_sub_mul_pow_eq_prod_range (norm_mul_exp_neg_lt_one hζ.pow_eq_one hn hε) x hn,
       Complex.exp_sum]
     exact prod_congr rfl fun r hr ↦
-      (tprod_one_sub_mul_pow_mul_pow_eq hζ hn r).trans (hprod r hr)
+      (tprod_one_sub_mul_pow_mul_pow_eq hζ.pow_eq_one hn r).trans (hprod r hr)
   rw [hleft, ← Complex.exp_intCast_mul, cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
-    (fun r hr ↦ Complex.slitPlane_ne_zero (hslit x hx r hr))
-    (Complex.slitPlane_ne_zero (hKΩ hx)), hlog, hdil]
+    (cyclicDilog_ne_zero hζ.pow_eq_one (sub_ne_zero.1 hxn).symm) hxn, hlog, hdil]
   congr 1
   push_cast
   simp only [sum_add_distrib, sum_neg_distrib, ← sum_div, sub_mul, sum_sub_distrib,
@@ -439,12 +477,10 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
   field_simp
   ring
 
-private theorem cyclicDilog_mul_cpow_ne_zero (hζ : IsPrimitiveRoot ζ n)
-    (hx : 1 - x ^ n ∈ Complex.slitPlane) :
-    cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ) ≠ 0 := by
-  have h0 := Complex.slitPlane_ne_zero hx
-  refine mul_ne_zero (cyclicDilog_ne_zero hζ.pow_eq_one fun h ↦ h0 (by rw [h, sub_self])) ?_
-  simp [Complex.cpow_eq_zero_iff, h0]
+private theorem cyclicDilog_mul_cpow_ne_zero (hζ : ζ ^ n = 1) (hx : 1 - x ^ n ≠ 0) :
+    cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ) ≠ 0 :=
+  mul_ne_zero (cyclicDilog_ne_zero hζ (sub_ne_zero.1 hx).symm)
+    (by simp [Complex.cpow_eq_zero_iff, hx])
 
 /-- On a compact set on which `x ^ n ∉ [1, ∞)`, the quotient of `(x; ζ exp (-ε / n))_∞ ^ (-n)` by
 its leading term `D_ζ(x) (1 - x ^ n) ^ (-n / 2) exp (Li₂(x ^ n) / ε)` tends uniformly to `1` as
@@ -465,8 +501,8 @@ theorem _root_.IsPrimitiveRoot.tendstoUniformlyOn_tprod_one_sub_mul_pow_zpow_neg
   filter_upwards [self_mem_nhdsWithin, hlim.eventually_lt_const (half_pos hδ),
     hlim.eventually_le_const one_pos] with ε hε h1 h2 x hx
   obtain ⟨R, hR, h⟩ := hC x hx ε hε
-  rw [h, mul_div_cancel_left₀ _ (mul_ne_zero (cyclicDilog_mul_cpow_ne_zero hζ (hKΩ hx))
-    (Complex.exp_ne_zero _)), dist_comm, dist_eq_norm]
+  rw [h, mul_div_cancel_left₀ _ (mul_ne_zero (cyclicDilog_mul_cpow_ne_zero hζ.pow_eq_one
+    (Complex.slitPlane_ne_zero (hKΩ hx))) (Complex.exp_ne_zero _)), dist_comm, dist_eq_norm]
   linarith [Complex.norm_exp_sub_one_le (hR.trans h2)]
 
 /-- For a primitive `n`-th root of unity `ζ` and `x ^ n ∉ [1, ∞)`,
@@ -483,6 +519,7 @@ theorem _root_.IsPrimitiveRoot.tendsto_tprod_one_sub_mul_pow_zpow_neg
       (cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ))
   rw [mul_one] at h
   refine h.congr fun ε ↦ ?_
-  rw [mul_div_assoc', mul_div_mul_left _ _ (cyclicDilog_mul_cpow_ne_zero hζ hx)]
+  rw [mul_div_assoc', mul_div_mul_left _ _ (cyclicDilog_mul_cpow_ne_zero hζ.pow_eq_one
+    (Complex.slitPlane_ne_zero hx))]
 
 end TauCeti
