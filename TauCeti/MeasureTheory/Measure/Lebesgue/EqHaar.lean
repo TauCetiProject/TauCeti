@@ -111,6 +111,33 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal Pointwise
 
+namespace MeasureTheory.Measure
+
+section ComplexLinear
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- A complex-linear map `L` multiplies additive Haar measure by `|det L|²`. -/
+theorem addHaar_image_complexLinearMap (L : E →ₗ[ℂ] E) (s : Set E) :
+    μ (L '' s) = ENNReal.ofReal (Complex.normSq L.det) * μ s := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  have h := addHaar_image_linearMap μ (L.restrictScalars ℝ) s
+  rwa [LinearMap.abs_det_restrictScalars_eq_normSq] at h
+
+/-- The pushforward of additive Haar measure under a complex-linear map `L` with nonzero determinant
+is `|det L|⁻² • μ`. -/
+theorem map_complexLinearMap_addHaar_eq_smul_addHaar {L : E →ₗ[ℂ] E} (hL : L.det ≠ 0) :
+    μ.map L = ENNReal.ofReal (Complex.normSq L.det)⁻¹ • μ := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  have h := map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
+    (LinearMap.det_restrictScalars_pos hL).ne'
+  rwa [abs_inv, LinearMap.abs_det_restrictScalars_eq_normSq] at h
+
+end ComplexLinear
+
+end MeasureTheory.Measure
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -136,15 +163,10 @@ variable {ι : Type*} [Fintype ι]
 theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure]
     {u : Matrix ι ι ℂ} (hu : u.det ≠ 0) :
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
-  let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
-  have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
-    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
-      Complex.normSq_eq_norm_sq]
-  have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
-    funext x
-    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-  rw [h_mulVec]
-  simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
+  have h := μ.map_complexLinearMap_addHaar_eq_smul_addHaar (L := u.mulVecLin)
+    (by rwa [Matrix.det_mulVecLin])
+  rwa [Matrix.det_mulVecLin, Complex.normSq_eq_norm_sq,
+    ENNReal.ofReal_inv_of_pos (by positivity)] at h
 
 /-- Change of variables on `ι → ℂ` for any additive Haar measure `μ`: for an invertible complex
 matrix `u` and any `g : (ι → ℂ) → ENNReal`,
@@ -177,29 +199,6 @@ end ComplexMatrix
 end TauCeti
 
 namespace MeasureTheory.Measure
-
-section ComplexLinear
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
-
-/-- A complex-linear map `L` multiplies additive Haar measure by `|det L|²`. -/
-theorem addHaar_image_complexLinearMap (L : E →ₗ[ℂ] E) (s : Set E) :
-    μ (L '' s) = ENNReal.ofReal (Complex.normSq L.det) * μ s := by
-  have : FiniteDimensional ℝ E := .complexToReal E
-  have h := addHaar_image_linearMap μ (L.restrictScalars ℝ) s
-  rwa [LinearMap.abs_det_restrictScalars_eq_normSq] at h
-
-/-- The pushforward of additive Haar measure under a complex-linear map `L` with nonzero determinant
-is `|det L|⁻² • μ`. -/
-theorem map_complexLinearMap_addHaar_eq_smul_addHaar {L : E →ₗ[ℂ] E} (hL : L.det ≠ 0) :
-    μ.map L = ENNReal.ofReal (Complex.normSq L.det)⁻¹ • μ := by
-  have : FiniteDimensional ℝ E := .complexToReal E
-  have h := map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
-    (LinearMap.det_restrictScalars_pos hL).ne'
-  rwa [abs_inv, LinearMap.abs_det_restrictScalars_eq_normSq] at h
-
-end ComplexLinear
 
 section Affine
 
