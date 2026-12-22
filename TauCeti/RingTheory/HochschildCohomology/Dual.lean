@@ -46,6 +46,8 @@ cohomology is the Hochschild complex of `A` with coefficients in its dual, and i
   the other direction.
 * `TauCeti.multilinearCurryFirstEquiv_mem_hochschildBimoduleCocycles_iff`: currying identifies the
   cocycles.
+* `TauCeti.multilinearCurryFirstEquiv_mem_hochschildBimoduleCoboundaries_iff`: currying
+  identifies the coboundaries.
 * `TauCeti.hochschildCohomologyDualEquiv_mk`: the identification of the cohomology sends the class
   of a cocycle to the class of the curried cocycle.
 
@@ -182,6 +184,22 @@ theorem multilinearCurryFirstEquiv_mem_hochschildBimoduleCocycles_iff
       φ ∈ hochschildCocycles R A N n := by
   rw [mem_hochschildBimoduleCocycles_iff, mem_hochschildCocycles_iff,
     ← multilinearCurryFirstEquiv_hochschildCoboundary, LinearEquiv.map_eq_zero_iff]
+
+/-- Currying the first argument of a cochain sends coboundaries to coboundaries with coefficients
+in the dual bimodule. -/
+theorem multilinearCurryFirstEquiv_mem_hochschildBimoduleCoboundaries_iff
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N) :
+    multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N φ ∈
+        hochschildBimoduleCoboundaries R A (A →ₗ[R] N) n ↔
+      φ ∈ hochschildCoboundaries R A N n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, hochschildCoboundaries_zero, Submodule.mem_bot,
+      Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
+  | succ n =>
+    rw [mem_hochschildBimoduleCoboundaries_succ_iff, mem_hochschildCoboundaries_succ_iff,
+      (multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N).surjective.exists]
+    simp only [← multilinearCurryFirstEquiv_hochschildCoboundary, EmbeddingLike.apply_eq_iff_eq]
 
 end Coboundary
 
