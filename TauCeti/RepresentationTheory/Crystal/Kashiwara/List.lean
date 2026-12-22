@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 For a crystal `B` over a Cartan datum, the lists of elements of `B` form a crystal, the direct sum
 of the tensor powers `B^⊗n`: the list `[x₁, …, xₙ]` stands for `x₁ ⊗ ⋯ ⊗ xₙ`, and the empty list is
-the element of the trivial crystal, of weight `0` and with `εᵢ = φᵢ = 0`. The structure is determined
-by the rule for `x :: l`, which is the tensor product rule for `x ⊗ l`.
+the element of the trivial crystal, of weight `0` and with `εᵢ = φᵢ = 0`. The structure is
+determined by the rule for `x :: l`, which is the tensor product rule for `x ⊗ l`.
 
 ## Main definitions
 
