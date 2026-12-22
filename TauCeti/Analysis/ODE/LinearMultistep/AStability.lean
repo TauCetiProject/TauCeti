@@ -103,7 +103,7 @@ def stabilityRegion : Set ℂ :=
 
 /-- `μ` lies in the region of absolute stability when `α k - μ β k ≠ 0` and every `z` with
 `ρ(z) = μ σ(z)` lies in the open unit disc. -/
-theorem mem_stabilityRegion_iff {μ : ℂ} :
+@[simp] theorem mem_stabilityRegion_iff {μ : ℂ} :
     μ ∈ m.stabilityRegion ↔ (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k) ≠ 0 ∧
       ∀ z : ℂ, aeval z m.rho = μ * aeval z m.sigma → ‖z‖ < 1 := by
   simp only [stabilityRegion, Set.mem_ofPred_eq, IsRoot.def, eval_stabilityPolynomial, sub_eq_zero]
