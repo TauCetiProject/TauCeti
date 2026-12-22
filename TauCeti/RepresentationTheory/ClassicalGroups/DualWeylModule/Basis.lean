@@ -391,6 +391,20 @@ theorem fillingWeight_apply (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fi
       T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card :=
   (rfl)
 
+/-- The content monomial of a filling is the product of its entries, column by column. -/
+theorem prod_pow_fillingWeight {M : Type*} [CommMonoid M]
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (u : Fin N → M) :
+    (∏ a, u a ^ fillingWeight T a) =
+      ∏ j ∈ range (μ.rowLen 0), ∏ i : Fin (μ.colLen j),
+        u (T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) := by
+  classical
+  simp only [fillingWeight, ← Finset.prod_pow_eq_pow_sum]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  simpa only [Finset.prod_const] using
+    (Finset.prod_fiberwise' (univ : Finset (Fin (μ.colLen j)))
+      (fun i => T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) u)
+
 /-- The content of the filling of a semistandard tableau is the content of the tableau. -/
 theorem fillingWeight_ssytFilling_apply (T : BoundedSSYT N μ) (a : Fin N) :
     fillingWeight (ssytFilling T) a = SemistandardYoungTableau.content T.val a := by
@@ -409,8 +423,8 @@ theorem fillingWeight_ssytFilling_apply (T : BoundedSSYT N μ) (a : Fin N) :
     refine ⟨⟨c.1, YoungDiagram.mem_iff_lt_colLen.mp hc⟩, ?_, rfl⟩
     simp [Fin.ext_iff, ha]
 
-/-- **Bideterminants are weight vectors.** The bideterminant of a filling `T` has degree
-`fillingWeight T a` in the row `a`. -/
+/-- **Bideterminants are weight vectors.** The bideterminant of a filling `T` is weighted
+homogeneous of degree `fillingWeight T a` for the row weight `rowWeight a`. -/
 theorem isWeightedHomogeneous_bideterminant_fillingWeight (hμ : μ.colLen 0 ≤ n)
     (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
     IsWeightedHomogeneous (rowWeight a) (bideterminant R μ hμ T) (fillingWeight T a) := by

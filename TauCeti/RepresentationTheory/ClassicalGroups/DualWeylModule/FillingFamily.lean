@@ -124,6 +124,24 @@ theorem coe_basis (h : IsBideterminantBasis hμ I) (R : Type*) [CommRing R] (x :
   rw [basis, IsBaseChange.basis_apply, coe_baseChangeMap_apply, intBasis,
     Module.Basis.coe_ofSpanEq, algebraMap_int_eq, map_bideterminant]
 
+/-- Coefficient extension sends each family basis vector to the corresponding basis vector. -/
+@[simp]
+theorem baseChangeMap_basis (h : IsBideterminantBasis hμ I) (R S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] (x : ι) :
+    baseChangeMap R S N (fun s : Fin n => μ.rowLen s) (h.basis R x) = h.basis S x := by
+  apply Subtype.ext
+  simp only [coe_baseChangeMap_apply, coe_basis, map_bideterminant]
+
+/-- The inverse tensor comparison sends a family basis vector to its pure tensor over the
+original ring. -/
+@[simp]
+theorem baseChangeEquiv_symm_basis (h : IsBideterminantBasis hμ I) (R S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] (x : ι) :
+    (baseChangeEquiv R S N hμ).symm (h.basis S x) = 1 ⊗ₜ[R] h.basis R x := by
+  apply (baseChangeEquiv R S N hμ).injective
+  simp only [LinearEquiv.apply_symm_apply, baseChangeEquiv_tmul, one_smul,
+    h.baseChangeMap_basis]
+
 /-- Over every commutative ring, the bideterminants of a bideterminant basis family are linearly
 independent. -/
 theorem linearIndependent (h : IsBideterminantBasis hμ I) (R : Type*) [CommRing R] :
@@ -254,6 +272,14 @@ theorem sum_prod_pow_fillingWeight_mul_det [Fintype ι] (h : IsBideterminantBasi
   exact trace_schurMatrix_diagonal_mul_det μ hN u
 
 end IsBideterminantBasis
+
+/-- The basis of the semistandard filling family is the standard bideterminant basis. -/
+@[simp]
+theorem basis_ssytFilling (R : Type*) [CommRing R] (hμ : μ.colLen 0 ≤ n) :
+    (isBideterminantBasis_ssytFilling N hμ).basis R = standardBasis R N hμ := by
+  ext T : 1
+  apply Subtype.ext
+  simp only [IsBideterminantBasis.coe_basis, coe_standardBasis]
 
 /-- **The bideterminant basis condition over every ring.** A family of fillings is a
 bideterminant basis family, a condition over `ℤ`, if and only if over every commutative ring `R`
