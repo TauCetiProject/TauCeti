@@ -99,6 +99,14 @@ theorem ofNormOneHom_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_e
   MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite _
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν n
 
+/-- For `k` even, the rank twist `(ν⁻¹ υ_1^{k/2})_k` is the inverse of the base change of `ν`. -/
+theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv
+    (ν : normOneAutomorphicCharacters E) {k : ℕ} (hk : Even k) :
+    ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (k / 2)) * υ⁻¹ ^ k =
+      (ofNormOneHom ν)⁻¹ := by
+  rw [ofNormOneHom_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_ite hυ,
+    ite_eq_left hk, map_inv]
+
 /-- The inverse of the parity reduction of `ν⁻¹`: `((ν⁻¹ υ_1^{⌊n/2⌋})_n)⁻¹` is the base change of
 `ν` for `n` even and the base change times `υ` for `n` odd. -/
 theorem inv_ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_ite
