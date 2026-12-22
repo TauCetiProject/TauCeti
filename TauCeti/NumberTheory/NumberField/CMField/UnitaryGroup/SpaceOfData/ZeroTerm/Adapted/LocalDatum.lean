@@ -288,7 +288,9 @@ theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec (h : ReadsAt O A
     rw [← Circle.coe_prod, ← Circle.coe_prod, ← AddChar.map_sum_eq_prod,
       ← AddChar.map_sum_eq_prod]
     congr 2
-    exact dotProduct_mulVec (fun i ↦ π (star (x i))) M u
+    -- Move `M` onto the row vector, then read the entries of `M` from those of `V`.
+    simpa only [dotProduct, vecMul, M, Matrix.map_apply, Subring.coe_subtype] using
+      dotProduct_mulVec (fun i ↦ π (star (x i))) M u
   have h_factor (u : p → F) :
       (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * (M *ᵥ u) i) : ℂ)) *
       Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) (M *ᵥ u)) (π ∘ y)) =
