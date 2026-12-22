@@ -199,12 +199,12 @@ theorem testLength_le_sturmLength (B m N : ℕ) (t : ℕ+) (u : ℤ) :
       upperCutoff B m N u t - lowerCutoff m N u t + 1 ≤ (B : ℤ) + 1 by omega)
 
 /-- A coordinate after the fixed invertible change of basis. -/
-def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
+@[expose] def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
     (j : Fin d) (τ : ℍ) : ℂ :=
   ((P : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) j
 
 /-- Remove the normalized translation character from a mixed coordinate at width `w`. -/
-def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+@[expose] def characterGauge {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) *
     mixedComponent P F j τ
@@ -250,7 +250,7 @@ theorem characterGauge_apply {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
 /-- The identity basis gauges the original coordinate by the exponential character factor. -/
 @[simp] theorem characterGauge_one {d : ℕ} (w : ℕ+) (r : ℝ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) :
-    characterGauge w r 1 F j = fun τ ↦
+    characterGauge w r 1 F j = fun τ : ℍ ↦
       Complex.exp (-2 * Real.pi * Complex.I * (r / (w : ℝ)) * (τ : ℂ)) * F τ j := by
   funext τ
   simp [characterGauge, mixedComponent]
@@ -395,12 +395,12 @@ theorem meromorphicAt_cuspFunction_characterGauge
     (isBigO_characterGauge_exp w r C P F j hmix)
 
 /-- The native width-`w` Laurent series of an actual character gauge. -/
-def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+@[expose] def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) : LaurentSeries ℂ :=
   UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)
 
 /-- An actual character-shifted Laurent coefficient. -/
-def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+@[expose] def characterGaugeCoeff {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) : ℂ :=
   (characterGaugeSeries w r P F j).coeff n
 
