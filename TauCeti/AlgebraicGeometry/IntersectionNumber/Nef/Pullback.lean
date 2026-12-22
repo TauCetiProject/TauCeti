@@ -156,7 +156,7 @@ theorem NumericallyTrivial.pullback_of_finiteDimensional [IsSeparated y] [Locall
     (ha : NumericallyTrivial k y a) {K : Type u} [Field K] [Algebra k K] [FiniteDimensional k K]
     {x : X ⟶ Spec (.of K)} [IsProper x] {f : X ⟶ Y}
     (w : f ≫ y = x ≫ Spec.map (CommRingCat.ofHom (algebraMap k K))) :
-    NumericallyTrivial K x (pullback f a) := by
+    NumericallyTrivial K x (LineBundleClass.pullback f a) := by
   have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap k K))) :=
     (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
   have : IsProper (f ≫ y) := w ▸ inferInstance
