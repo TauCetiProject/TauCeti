@@ -10,9 +10,10 @@ public import TauCeti.NumberTheory.ModularForms.Terry.EllipticSecondKindThetaIde
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
+import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # The cusp-local hypergeometric identity for the elliptic integral of the second kind
@@ -61,6 +62,11 @@ private theorem deriv_lambdaCusp_zero : deriv lambdaCusp 0 = 1 := by
   rw [PowerSeries.coeff_map, modularLambdaCoordinate_toPowerSeries] at hc
   simpa using hc
 
+private theorem tendsto_lambdaCusp : Tendsto lambdaCusp (𝓝 0) (𝓝 0) := by
+  have hc : ContinuousAt lambdaCusp 0 :=
+    analyticAt_cuspFunction_modularLambda_div_sixteen.continuousAt
+  simpa only [lambdaCusp_zero] using hc.tendsto
+
 private noncomputable def lambdaCuspInverse : ℂ → ℂ :=
   analyticAt_cuspFunction_modularLambda_div_sixteen.hasStrictDerivAt.localInverse
     lambdaCusp (deriv lambdaCusp 0) 0 (deriv_lambdaCusp_zero ▸ one_ne_zero)
@@ -106,22 +112,6 @@ private theorem thetaThreeCusp_zero : thetaThreeCusp 0 = 1 := by
 private theorem thetaSquareCusp_zero : thetaSquareCusp 0 = 1 := by
   simp [thetaSquareCusp, thetaThreeCusp_zero]
 
-private theorem hasDerivAt_qParam_two (τ : ℂ) :
-    HasDerivAt (Function.Periodic.qParam 2)
-      ((Real.pi : ℂ) * I * Function.Periodic.qParam 2 τ) τ := by
-  have h := (((hasDerivAt_id τ).const_mul ((Real.pi : ℂ) * I)).cexp)
-  convert h using 1
-  · funext z
-    unfold Function.Periodic.qParam
-    congr 1
-    push_cast
-    simp only [id_eq]
-    ring
-  · simp only [id_eq]
-    unfold Function.Periodic.qParam
-    norm_num
-    ring_nf
-
 private theorem cuspEuler_eq (f : UpperHalfPlane → ℂ) (g : ℂ → ℂ)
     (hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) 2) {τ : ℂ}
     (hfg : f ∘ UpperHalfPlane.ofComplex =ᶠ[𝓝 τ] g)
@@ -138,8 +128,8 @@ private theorem cuspEuler_eq (f : UpperHalfPlane → ℂ) (g : ℂ → ℂ)
   have hc : HasDerivAt (UpperHalfPlane.cuspFunction 2 f)
       (deriv (UpperHalfPlane.cuspFunction 2 f) q) q := by
     exact (Function.Periodic.differentiableAt_cuspFunction two_ne_zero hfper hp).hasDerivAt
-  have hq : HasDerivAt (Function.Periodic.qParam 2) ((Real.pi : ℂ) * I * q) τ := by
-    simpa only [q] using hasDerivAt_qParam_two τ
+  have hq : HasDerivAt (Function.Periodic.qParam 2) ((Real.pi : ℂ) * I * q) τ :=
+    (TauCeti.Periodic.hasDerivAt_qParam 2 τ).congr_deriv (by push_cast; ring)
   have hcomp := hc.comp τ hq
   have heq : UpperHalfPlane.cuspFunction 2 f ∘ Function.Periodic.qParam 2 = p := by
     funext z
@@ -158,6 +148,13 @@ private theorem cuspEuler_eq (f : UpperHalfPlane → ℂ) (g : ℂ → ℂ)
             field_simp [hpi, I_ne_zero]
     _ = ((Real.pi : ℂ) * I)⁻¹ * deriv g τ := by rw [← hd]
 
+private theorem deriv_euler (f : ℂ → ℂ) {q : ℂ} (hf : AnalyticAt ℂ f q) :
+    deriv (fun z ↦ z * deriv f z) q = deriv f q + q * deriv (deriv f) q := by
+  have h := (hasDerivAt_id q).mul hf.deriv.differentiableAt.hasDerivAt
+  change HasDerivAt (fun z ↦ z * deriv f z)
+    (1 * deriv f q + q * deriv (deriv f) q) q at h
+  simpa only [one_mul] using h.deriv
+
 private theorem cuspEulerSq_eq (G g : ℂ → ℂ) {τ : ℂ}
     (hG : AnalyticAt ℂ G (Function.Periodic.qParam 2 τ))
     (heq : G ∘ Function.Periodic.qParam 2 =ᶠ[𝓝 τ] g) :
@@ -167,8 +164,8 @@ private theorem cuspEulerSq_eq (G g : ℂ → ℂ) {τ : ℂ}
   dsimp only
   let c : ℂ := (Real.pi : ℂ) * I; let Q : ℂ → ℂ := Function.Periodic.qParam 2
   let q := Q τ
-  have hQ (z : ℂ) : HasDerivAt Q (c * Q z) z := by
-    simpa only [Q, c] using hasDerivAt_qParam_two z
+  have hQ (z : ℂ) : HasDerivAt Q (c * Q z) z :=
+    (TauCeti.Periodic.hasDerivAt_qParam 2 z).congr_deriv (by push_cast; ring)
   have hGan : ∀ᶠ z in 𝓝 τ, AnalyticAt ℂ G (Q z) :=
     (hQ τ).continuousAt.eventually hG.eventually_analyticAt
   have hfirst : deriv (G ∘ Q) =ᶠ[𝓝 τ] fun z ↦ deriv G (Q z) * (c * Q z) := by
@@ -188,13 +185,7 @@ private theorem cuspEulerSq_eq (G g : ℂ → ℂ) {τ : ℂ}
   rw [hcomp2, hrhs'] at hsecond
   change deriv (deriv g) τ =
     deriv (deriv G) q * (c * q) * (c * q) + deriv G q * (c * (c * q)) at hsecond
-  have heuler : deriv (fun z ↦ z * deriv G z) q =
-      deriv G q + q * deriv (deriv G) q := by
-    have hm := (hasDerivAt_id q).mul hG.deriv.differentiableAt.hasDerivAt
-    change HasDerivAt (fun z ↦ z * deriv G z)
-      (1 * deriv G q + q * deriv (deriv G) q) q at hm
-    simpa only [one_mul] using hm.deriv
-  rw [heuler]
+  rw [deriv_euler G hG]
   have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   dsimp only [c] at hsecond
   have hs : c ^ 2 * (q * deriv G q + q ^ 2 * deriv (deriv G) q) =
@@ -228,57 +219,40 @@ private theorem squareEulerSq (T : ℂ → ℂ) {q : ℂ} (hT : AnalyticAt ℂ T
       hT.deriv.differentiableAt.hasDerivAt) using 1
     ring
   rw [hrhs.deriv] at hddA
-  have heA : deriv (fun z ↦ z * deriv A z) q =
-      deriv A q + q * deriv (deriv A) q := by
-    have h := (hasDerivAt_id q).mul (hT.pow 2).deriv.differentiableAt.hasDerivAt
-    change HasDerivAt (fun z ↦ z * deriv A z)
-      (1 * deriv A q + q * deriv (deriv A) q) q at h
-    simpa only [one_mul] using h.deriv
-  have heT : deriv (fun z ↦ z * deriv T z) q =
-      deriv T q + q * deriv (deriv T) q := by
-    have h := (hasDerivAt_id q).mul hT.deriv.differentiableAt.hasDerivAt
-    change HasDerivAt (fun z ↦ z * deriv T z)
-      (1 * deriv T q + q * deriv (deriv T) q) q at h
-    simpa only [one_mul] using h.deriv
+  have heA := deriv_euler A (hT.pow 2)
+  have heT := deriv_euler T hT
   have hdAq := hdA.self_of_nhds
   dsimp only [A] at hdAq hddA heA ⊢
   rw [heA, heT, hdAq, hddA]
   ring
 
-private theorem second_deriv_comp (F X : ℂ → ℂ) {q : ℂ}
-    (hF : AnalyticAt ℂ F (X q)) (hX : AnalyticAt ℂ X q) :
-    deriv (deriv (F ∘ X)) q =
-      deriv (deriv F) (X q) * deriv X q ^ 2 + deriv F (X q) * deriv (deriv X) q := by
-  have hFan : ∀ᶠ z in 𝓝 q, AnalyticAt ℂ F (X z) :=
-    hX.continuousAt.eventually hF.eventually_analyticAt
-  have hfirst : deriv (F ∘ X) =ᶠ[𝓝 q] fun z ↦ deriv F (X z) * deriv X z := by
-    filter_upwards [hFan, hX.eventually_analyticAt] with z hFz hXz
-    exact (hFz.differentiableAt.hasDerivAt.comp z hXz.differentiableAt.hasDerivAt).deriv
-  rw [hfirst.deriv_eq]
-  have hleft : HasDerivAt (fun z ↦ deriv F (X z))
-      (deriv (deriv F) (X q) * deriv X q) q :=
-    hF.deriv.differentiableAt.hasDerivAt.comp q hX.differentiableAt.hasDerivAt
-  convert (hleft.mul hX.deriv.differentiableAt.hasDerivAt).deriv using 1
-  ring
-
-private theorem comp_ofComplex_eventuallyEq (g : ℂ → ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
-    (fun z : UpperHalfPlane ↦ g z) ∘ UpperHalfPlane.ofComplex =ᶠ[𝓝 τ] g := by
-  have hu : ∀ᶠ z : ℂ in 𝓝 τ, 0 < z.im :=
-    continuousAt_const.eventually_lt continuous_im.continuousAt hτ
-  filter_upwards [hu] with z hz
-  simp only [Function.comp_apply]
-  rw [UpperHalfPlane.ofComplex_apply_of_im_pos hz]
+/-- Near a point of the upper half-plane, the period-two cusp function of a periodic function
+composed with the local parameter is the function itself. -/
+private theorem cuspFunction_comp_qParam_eventuallyEq (g : ℂ → ℂ)
+    (hper : Function.Periodic ((fun z : UpperHalfPlane ↦ g z) ∘ UpperHalfPlane.ofComplex) 2)
+    {τ : ℂ} (hτ : 0 < τ.im) :
+    UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ g z) ∘
+      Function.Periodic.qParam 2 =ᶠ[𝓝 τ] g := by
+  have heq : UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ g z) ∘
+      Function.Periodic.qParam 2 =
+        (fun z : UpperHalfPlane ↦ g z) ∘ UpperHalfPlane.ofComplex := by
+    funext z
+    exact Function.Periodic.eq_cuspFunction two_ne_zero hper z
+  rw [heq]
+  exact (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp g
 
 private theorem thetaThreeCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     thetaThreeCusp ∘ Function.Periodic.qParam 2 =ᶠ[𝓝 τ]
-      fun z ↦ jacobiThetaThree 0 z := by
-  have heq : thetaThreeCusp ∘ Function.Periodic.qParam 2 =
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) ∘ UpperHalfPlane.ofComplex := by
-    funext z
-    exact Function.Periodic.eq_cuspFunction two_ne_zero
-      periodic_comp_ofComplex_jacobiThetaThree z
-  rw [heq]
-  exact comp_ofComplex_eventuallyEq (fun z ↦ jacobiThetaThree 0 z) hτ
+      fun z ↦ jacobiThetaThree 0 z :=
+  cuspFunction_comp_qParam_eventuallyEq (fun z ↦ jacobiThetaThree 0 z)
+    periodic_comp_ofComplex_jacobiThetaThree hτ
+
+private theorem thetaSquareCusp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
+    thetaSquareCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ ^ 2 := by
+  have hT : thetaThreeCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ :=
+    (thetaThreeCusp_comp_qParam hτ).self_of_nhds
+  unfold thetaSquareCusp
+  rw [hT]
 
 private theorem thetaThreeCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
     let q := Function.Periodic.qParam 2 τ
@@ -288,7 +262,8 @@ private theorem thetaThreeCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
   unfold thetaThreeCusp
   have h := cuspEuler_eq (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)
     (fun z ↦ jacobiThetaThree 0 z) periodic_comp_ofComplex_jacobiThetaThree
-    (comp_ofComplex_eventuallyEq (fun z ↦ jacobiThetaThree 0 z) hτ)
+    ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp
+      fun z ↦ jacobiThetaThree 0 z)
     (TauCeti.hasDerivAt_jacobiThetaThree_snd 0 hτ.ne').differentiableAt
   rw [(TauCeti.hasDerivAt_jacobiThetaThree_snd 0 hτ.ne').deriv] at h
   simp only [iteratedDeriv_eq_iterate] at h ⊢
@@ -361,14 +336,9 @@ private theorem periodic_comp_ofComplex_modularLambda_div_sixteen :
 
 private theorem lambdaCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     lambdaCusp ∘ Function.Periodic.qParam 2 =ᶠ[𝓝 τ]
-      fun z ↦ modularLambda z / 16 := by
-  have heq : lambdaCusp ∘ Function.Periodic.qParam 2 =
-      (fun z : UpperHalfPlane ↦ modularLambda z / 16) ∘ UpperHalfPlane.ofComplex := by
-    funext z
-    exact Function.Periodic.eq_cuspFunction two_ne_zero
-      periodic_comp_ofComplex_modularLambda_div_sixteen z
-  rw [heq]
-  exact comp_ofComplex_eventuallyEq (fun z ↦ modularLambda z / 16) hτ
+      fun z ↦ modularLambda z / 16 :=
+  cuspFunction_comp_qParam_eventuallyEq (fun z ↦ modularLambda z / 16)
+    periodic_comp_ofComplex_modularLambda_div_sixteen hτ
 
 private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
     let q := Function.Periodic.qParam 2 τ
@@ -380,7 +350,8 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
     (differentiableAt_modularLambda hτ).div_const 16
   have h := cuspEuler_eq (fun z : UpperHalfPlane ↦ modularLambda z / 16)
     (fun z ↦ modularLambda z / 16) periodic_comp_ofComplex_modularLambda_div_sixteen
-    (comp_ofComplex_eventuallyEq (fun z ↦ modularLambda z / 16) hτ) hg
+    ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp
+      fun z ↦ modularLambda z / 16) hg
   have hder : deriv (fun z ↦ modularLambda z / 16) τ = deriv modularLambda τ / 16 :=
     ((differentiableAt_modularLambda hτ).hasDerivAt.div_const 16).deriv
   rw [hder] at h
@@ -429,13 +400,9 @@ private theorem thetaSquareCusp_differential_identity {τ : ℂ} (hτ : 0 < τ.i
   let L := modularLambda τ
   have hD1 := thetaSquareCusp_euler hτ ha
   have hD2 := thetaSquareCusp_euler_sq hτ ha
-  have hqT := (thetaThreeCusp_comp_qParam hτ).self_of_nhds
   have hqL := (lambdaCusp_comp_qParam hτ).self_of_nhds
-  change thetaThreeCusp q = t at hqT
   change lambdaCusp q = L / 16 at hqL
-  have hqA : thetaSquareCusp q = t ^ 2 := by
-    unfold thetaSquareCusp
-    rw [hqT]
+  have hqA : thetaSquareCusp q = t ^ 2 := thetaSquareCusp_qParam hτ
   have hfourth := thetaThree_fourth_derivative_identity hτ
   change t * v - 3 * u ^ 2 =
     2 * t ^ 2 * jacobiThetaTwo 0 τ ^ 4 * jacobiThetaFour 0 τ ^ 4 at hfourth
@@ -462,11 +429,7 @@ private theorem cuspDifferential_eventually :
           2 * (q * deriv thetaSquareCusp q) ^ 2 +
             4 * lambdaCusp q * (1 - 16 * lambdaCusp q) * thetaSquareCusp q ^ 6 := by
   have hsmall : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 :=
-    nhdsWithin_le_nhds (by
-      rw [show {q : ℂ | ‖q‖ < 1} = Metric.ball 0 1 by
-        ext q
-        simp [Metric.mem_ball]]
-      exact Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
+    nhdsWithin_le_nhds ((continuous_norm.tendsto' 0 0 norm_zero).eventually (gt_mem_nhds one_pos))
   have han : ∀ᶠ q : ℂ in 𝓝[≠] 0, AnalyticAt ℂ thetaThreeCusp q :=
     nhdsWithin_le_nhds analyticAt_thetaThreeCusp.eventually_analyticAt
   filter_upwards [self_mem_nhdsWithin, hsmall, han] with q hq hq1 hqa
@@ -502,13 +465,6 @@ private theorem thetaSquareInLambda_comp_lambdaCusp :
   simp only [thetaSquareInLambda, Function.comp_apply]
   rw [hq]
 
-private theorem deriv_euler (f : ℂ → ℂ) {q : ℂ} (hf : AnalyticAt ℂ f q) :
-    deriv (fun z ↦ z * deriv f z) q = deriv f q + q * deriv (deriv f) q := by
-  have h := (hasDerivAt_id q).mul hf.deriv.differentiableAt.hasDerivAt
-  change HasDerivAt (fun z ↦ z * deriv f z)
-    (1 * deriv f q + q * deriv (deriv f) q) q at h
-  simpa only [one_mul] using h.deriv
-
 private theorem euler_comp_transport (F X A : ℂ → ℂ) {q : ℂ}
     (hX : AnalyticAt ℂ X q) (hA : AnalyticAt ℂ A q) (hF : AnalyticAt ℂ F (X q))
     (hcomp : F ∘ X =ᶠ[𝓝 q] A) :
@@ -522,7 +478,9 @@ private theorem euler_comp_transport (F X A : ℂ → ℂ) {q : ℂ}
     rw [← hchain1, hcomp1]
     ring
   have hchain2 := hcomp.deriv.deriv_eq
-  rw [second_deriv_comp F X hF hX] at hchain2
+  have hsecond := iteratedDeriv_comp_two hF.contDiffAt hX.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at hsecond
+  rw [hsecond] at hchain2
   have ht : q * deriv (fun z ↦ z * deriv A z) q =
       deriv (deriv F) (X q) * (q * deriv X q) ^ 2 +
         deriv F (X q) * (q * deriv (fun z ↦ z * deriv X z) q) := by
@@ -596,12 +554,8 @@ private theorem gaussHalfOperator_eq_zero_of_cusp_data (q : ℂ)
 
 private theorem eventually_analyticAt_thetaSquareInLambda_lambdaCusp :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), AnalyticAt ℂ thetaSquareInLambda (lambdaCusp q) := by
-  apply nhdsWithin_le_nhds
-  have hc : ContinuousAt lambdaCusp 0 :=
-    analyticAt_cuspFunction_modularLambda_div_sixteen.continuousAt
-  have hc0 : Tendsto lambdaCusp (𝓝 0) (𝓝 0) := by
-    simpa only [lambdaCusp_zero] using hc.tendsto
-  exact hc0.eventually analyticAt_thetaSquareInLambda.eventually_analyticAt
+  exact nhdsWithin_le_nhds
+    (tendsto_lambdaCusp.eventually analyticAt_thetaSquareInLambda.eventually_analyticAt)
 
 private theorem eventually_one_sub_lambdaCusp_ne_zero :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), 1 - 16 * lambdaCusp q ≠ 0 := by
@@ -707,233 +661,37 @@ private theorem gaussHalfOperator_thetaSquareInLambda_nhds :
     exact tendsto_nhds_unique ht hz
   exact eventuallyEq_nhds_of_eventuallyEq_nhdsNE hodeNE hzero
 
-private theorem gaussHalfOperator_ellipticFirstKindK0_of_norm_lt {x : ℂ}
-    (hx : ‖16 * x‖ < 1) : gaussHalfOperator ellipticFirstKindK0 x = 0 := by
-  let G : ℂ → ℂ := ₂F₁ (1 / 2 : ℂ) (1 / 2) 1
-  let L : ℂ → ℂ := fun z ↦ 16 * z
-  have hG : AnalyticAt ℂ G (L x) :=
-    TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
-      (16 * x) (by simpa [G, L, Metric.mem_ball, dist_zero_right] using hx)
-  have hL : AnalyticAt ℂ L x := by fun_prop
-  have hfun : ellipticFirstKindK0 = G ∘ L := by
-    funext z
-    rfl
-  have hdL : deriv L x = 16 := by
-    exact (hasDerivAt_const_mul (x := x) 16).deriv
-  have hddL : deriv (deriv L) x = 0 := by
-    have heq : deriv L = fun _ ↦ 16 := by
-      funext z
-      exact (hasDerivAt_const_mul (x := z) 16).deriv
-    rw [heq]
-    exact (hasDerivAt_const (x := x) (c := (16 : ℂ))).deriv
-  have hsecond : deriv (deriv ellipticFirstKindK0) x =
-      256 * deriv (deriv G) (16 * x) := by
-    rw [hfun, second_deriv_comp G L hG hL, hdL, hddL]
-    dsimp only [L]
-    ring
-  have hfirst := (hasDerivAt_ellipticFirstKindK0 hx).deriv
-  have hode := TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one
-    (1 / 2 : ℂ) (1 / 2) 1 (fun k h ↦ by
-      have hk : (k : ℂ) + 1 = 0 := by linear_combination h
-      exact Nat.cast_add_one_ne_zero k hk) hx
-  change (16 * x) * (1 - 16 * x) * deriv (deriv G) (16 * x) +
-      (1 - ((1 / 2 : ℂ) + 1 / 2 + 1) * (16 * x)) * deriv G (16 * x) -
-        (1 / 2 : ℂ) * (1 / 2) * G (16 * x) = 0 at hode
-  unfold gaussHalfOperator
-  rw [hsecond, hfirst]
-  change x * (1 - 16 * x) * (256 * deriv (deriv G) (16 * x)) +
-      (1 - 32 * x) * (16 * deriv G (16 * x)) - 4 * G (16 * x) = 0
-  linear_combination 16 * hode
-
-private theorem gaussHalfOperator_ellipticFirstKindK0_nhds :
-    gaussHalfOperator ellipticFirstKindK0 =ᶠ[𝓝 (0 : ℂ)] 0 := by
-  have hc : ContinuousAt (fun x : ℂ ↦ ‖16 * x‖) 0 := by fun_prop
-  have ht : Tendsto (fun x : ℂ ↦ ‖16 * x‖) (𝓝 0) (𝓝 0) := by
-    convert hc.tendsto using 1
-    norm_num
-  have he : ∀ᶠ x : ℂ in 𝓝 0, ‖16 * x‖ < 1 :=
-    ht.eventually (Iio_mem_nhds zero_lt_one)
-  filter_upwards [he] with x hx
-  exact gaussHalfOperator_ellipticFirstKindK0_of_norm_lt hx
-
-private theorem iteratedDeriv_gaussA_zero (i : ℕ) :
-    iteratedDeriv i (fun x : ℂ ↦ x * (1 - 16 * x)) 0 =
-      if i = 1 then 1 else if i = 2 then -32 else 0 := by
-  rw [show (fun x : ℂ ↦ x * (1 - 16 * x)) = fun x ↦ x - 16 * x ^ 2 by
-    funext x; ring]
-  rw [iteratedDeriv_fun_sub (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field]
-  simp only [iteratedDeriv_fun_id_zero, iteratedDeriv_fun_pow_zero]
-  norm_num [Nat.factorial]
-  split_ifs with h1 h2 <;> simp_all
-
-private theorem iteratedDeriv_gaussB_zero (i : ℕ) :
-    iteratedDeriv i (fun x : ℂ ↦ 1 - 32 * x) 0 =
-      if i = 0 then 1 else if i = 1 then -32 else 0 := by
-  rw [iteratedDeriv_fun_sub (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field]
-  simp only [iteratedDeriv_const, iteratedDeriv_fun_id_zero]
-  split_ifs with h1 h2 <;> simp_all
-
-private theorem iteratedDeriv_deriv_zero (f : ℂ → ℂ) (k : ℕ) :
-    iteratedDeriv k (deriv f) 0 = iteratedDeriv (k + 1) f 0 := by
-  simp only [iteratedDeriv_eq_iterate]
-  rw [← Function.iterate_succ_apply]
-
-private theorem gaussB_leibniz_sum {h : ℂ → ℂ} {n : ℕ} (hnpos : 0 < n)
-    (hdiff : ∀ k < n, iteratedDeriv k h 0 = 0) :
-    (∑ i ∈ Finset.range (n - 1 + 1),
-      (n - 1).choose i * iteratedDeriv i (fun x : ℂ ↦ 1 - 32 * x) 0 *
-        iteratedDeriv (n - 1 - i) (deriv h) 0) = iteratedDeriv n h 0 := by
-  rw [Finset.sum_eq_single 0]
-  · simp [iteratedDeriv_gaussB_zero, iteratedDeriv_deriv_zero, Nat.sub_add_cancel hnpos]
-  · intro i hi hi0
-    by_cases hi1 : i = 1
-    · subst i
-      simp only [Finset.mem_range] at hi
-      have hd : iteratedDeriv (n - 1 - 1 + 1) h 0 = 0 := hdiff _ (by omega)
-      simp [iteratedDeriv_gaussB_zero, iteratedDeriv_deriv_zero, hd]
-    · simp [iteratedDeriv_gaussB_zero, hi0, hi1]
-  · simp
-
-private theorem gaussA_leibniz_sum {h : ℂ → ℂ} {n : ℕ} (hn2 : 2 ≤ n)
-    (hdiff : ∀ k < n, iteratedDeriv k h 0 = 0) :
-    (∑ i ∈ Finset.range (n - 1 + 1),
-      (n - 1).choose i * iteratedDeriv i (fun x : ℂ ↦ x * (1 - 16 * x)) 0 *
-        iteratedDeriv (n - 1 - i) (deriv (deriv h)) 0) =
-      ((n - 1 : ℕ) : ℂ) * iteratedDeriv n h 0 := by
-  rw [Finset.sum_eq_single 1]
-  · have hd : iteratedDeriv (n - 1 - 1) (deriv (deriv h)) 0 = iteratedDeriv n h 0 := by
-      rw [iteratedDeriv_deriv_zero, iteratedDeriv_deriv_zero]
-      congr 1
-      omega
-    simp [iteratedDeriv_gaussA_zero, Nat.choose_one_right, hd]
-  · intro i hi hi1
-    by_cases hi2 : i = 2
-    · subst i
-      have hiRange : 2 < n := by
-        simp only [Finset.mem_range] at hi
-        omega
-      have hd : iteratedDeriv (n - 1 - 2) (deriv (deriv h)) 0 = 0 := by
-        rw [iteratedDeriv_deriv_zero, iteratedDeriv_deriv_zero, hdiff]
-        omega
-      simp [iteratedDeriv_gaussA_zero, hd]
-    · simp [iteratedDeriv_gaussA_zero, hi1, hi2]
-  · simp
-    omega
-
-private theorem iteratedDeriv_gaussHalfOperator_eq {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0)
-    (hode : gaussHalfOperator h =ᶠ[𝓝 0] 0) (n : ℕ) :
-    (∑ i ∈ Finset.range (n - 1 + 1),
-      (n - 1).choose i * iteratedDeriv i (fun x : ℂ ↦ x * (1 - 16 * x)) 0 *
-        iteratedDeriv (n - 1 - i) (deriv (deriv h)) 0) +
-      (∑ i ∈ Finset.range (n - 1 + 1),
-        (n - 1).choose i * iteratedDeriv i (fun x : ℂ ↦ 1 - 32 * x) 0 *
-          iteratedDeriv (n - 1 - i) (deriv h) 0) -
-      4 * iteratedDeriv (n - 1) h 0 = iteratedDeriv (n - 1) (0 : ℂ → ℂ) 0 := by
-  have heq := hode.iteratedDeriv_eq (n - 1)
-  have ha1 : AnalyticAt ℂ (deriv h) 0 := ha.deriv
-  have ha2 : AnalyticAt ℂ (deriv (deriv h)) 0 := ha1.deriv
-  have cA : ContDiffAt ℂ ((n - 1 : ℕ) : ℕ∞)
-      (fun x : ℂ ↦ x * (1 - 16 * x) * deriv (deriv h) x) 0 :=
-    ((analyticAt_id.mul (analyticAt_const.sub (analyticAt_const.mul analyticAt_id))).mul
-      ha2).contDiffAt
-  have cB : ContDiffAt ℂ ((n - 1 : ℕ) : ℕ∞)
-      (fun x : ℂ ↦ (1 - 32 * x) * deriv h x) 0 :=
-    ((analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).mul ha1).contDiffAt
-  have cC : ContDiffAt ℂ ((n - 1 : ℕ) : ℕ∞) (fun x : ℂ ↦ 4 * h x) 0 :=
-    (analyticAt_const.mul ha).contDiffAt
-  change iteratedDeriv (n - 1)
-      (fun x : ℂ ↦ x * (1 - 16 * x) * deriv (deriv h) x +
-        (1 - 32 * x) * deriv h x - 4 * h x) 0 = _ at heq
-  rw [iteratedDeriv_fun_sub (cA.add cB) cC, iteratedDeriv_fun_add cA cB] at heq
-  have hA := iteratedDeriv_mul (n := n - 1) (x := (0 : ℂ))
-    (f := fun x : ℂ ↦ x * (1 - 16 * x)) (g := deriv (deriv h)) (by fun_prop)
-    (ha2.contDiffAt (n := ((n - 1 : ℕ) : ℕ∞)))
-  have hB := iteratedDeriv_mul (n := n - 1) (x := (0 : ℂ))
-    (f := fun x : ℂ ↦ 1 - 32 * x) (g := deriv h) (by fun_prop)
-    (ha1.contDiffAt (n := ((n - 1 : ℕ) : ℕ∞)))
-  have hC := iteratedDeriv_const_mul_field (n := n - 1) (x := (0 : ℂ)) (4 : ℂ) h
-  change iteratedDeriv (n - 1) (fun x : ℂ ↦ x * (1 - 16 * x) * deriv (deriv h) x) 0 = _
-    at hA
-  change iteratedDeriv (n - 1) (fun x : ℂ ↦ (1 - 32 * x) * deriv h x) 0 = _ at hB
-  rw [hA, hB, hC] at heq
-  exact heq
-
-private theorem gaussHalfEquation_unique_germ {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0)
-    (h0 : h 0 = 0) (hode : gaussHalfOperator h =ᶠ[𝓝 0] 0) : h =ᶠ[𝓝 0] 0 := by
-  change ∀ᶠ z in 𝓝 0, h z = 0
-  rw [← analyticOrderAt_eq_top]
-  by_contra hfinite
-  let n := analyticOrderNatAt h 0
-  have hord : analyticOrderAt h 0 = (n : ℕ∞) :=
-    (Nat.cast_analyticOrderNatAt hfinite).symm
-  have hn0 : n ≠ 0 := by
-    intro hn
-    have : analyticOrderAt h 0 = 0 := by simpa [hn] using hord
-    exact (ha.analyticOrderAt_eq_zero.mp this) h0
-  have hnpos : 0 < n := Nat.pos_of_ne_zero hn0
-  have hcoeff := (analyticOrderAt_eq_nat_iff_iteratedDeriv_eq_zero ha).mp hord
-  have hdiff : ∀ k < n, iteratedDeriv k h 0 = 0 := hcoeff.1
-  have hnz : iteratedDeriv n h 0 ≠ 0 := hcoeff.2
-  have heq := iteratedDeriv_gaussHalfOperator_eq ha hode n
-  by_cases hn1 : n = 1
-  · have hnz1 : iteratedDeriv 1 h 0 ≠ 0 := by simpa [hn1] using hnz
-    have heq0 := hode.self_of_nhds
-    simp only [gaussHalfOperator, zero_mul, one_mul, h0, mul_zero, sub_zero,
-      Pi.zero_apply, zero_add] at heq0
-    apply hnz1
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using heq0
-  have hn2 : 2 ≤ n := by omega
-  have hBsum := gaussB_leibniz_sum hnpos hdiff
-  have hAsum := gaussA_leibniz_sum hn2 hdiff
-  rw [hAsum, hBsum] at heq
-  have hlow : iteratedDeriv (n - 1) h 0 = 0 := hdiff _ (by omega)
-  simp only [hlow, mul_zero, sub_zero] at heq
-  have hzero : iteratedDeriv (n - 1) (0 : ℂ → ℂ) 0 = 0 := by
-    exact iteratedDeriv_const_zero
-  rw [hzero] at heq
-  have hcast : ((n - 1 : ℕ) : ℂ) = (n : ℂ) - 1 := by
-    rw [Nat.cast_sub (by omega : 1 ≤ n)]
-    norm_num
-  rw [hcast] at heq
-  have hmul : (n : ℂ) * iteratedDeriv n h 0 = 0 := by
-    linear_combination heq
-  exact hnz ((mul_eq_zero.mp hmul).resolve_left (by exact_mod_cast hn0))
-
+/-- The theta-square in the variable `16 x` solves Gauss's equation with parameters
+`(1/2, 1/2, 1)` and takes the value `1` at the origin, so it is the first-kind series. -/
 private theorem thetaSquareInLambda_eq_ellipticFirstKindK0 :
     thetaSquareInLambda =ᶠ[𝓝 (0 : ℂ)] ellipticFirstKindK0 := by
-  let h : ℂ → ℂ := fun x ↦ thetaSquareInLambda x - ellipticFirstKindK0 x
-  have hK : AnalyticAt ℂ ellipticFirstKindK0 0 :=
-    analyticAt_ellipticFirstKindK0 (by norm_num)
-  have hh : AnalyticAt ℂ h 0 := analyticAt_thetaSquareInLambda.sub hK
-  have h0 : h 0 = 0 := by
-    simp [h, thetaSquareInLambda_zero]
-  have hFan := analyticAt_thetaSquareInLambda.eventually_analyticAt
-  have hKan := hK.eventually_analyticAt
-  have hode : gaussHalfOperator h =ᶠ[𝓝 (0 : ℂ)] 0 := by
-    filter_upwards [gaussHalfOperator_thetaSquareInLambda_nhds,
-      gaussHalfOperator_ellipticFirstKindK0_nhds, hFan, hKan] with x hFode hKode hFx hKx
-    have hd : deriv h x =
-        deriv thetaSquareInLambda x - deriv ellipticFirstKindK0 x := by
-      exact (hFx.differentiableAt.hasDerivAt.sub hKx.differentiableAt.hasDerivAt).deriv
-    have hdd : deriv (deriv h) x =
-        deriv (deriv thetaSquareInLambda) x -
-          deriv (deriv ellipticFirstKindK0) x := by
-      have heq : deriv h =ᶠ[𝓝 x]
-          fun z ↦ deriv thetaSquareInLambda z - deriv ellipticFirstKindK0 z := by
-        filter_upwards [hFx.eventually_analyticAt, hKx.eventually_analyticAt] with z hFz hKz
-        exact (hFz.differentiableAt.hasDerivAt.sub hKz.differentiableAt.hasDerivAt).deriv
-      rw [heq.deriv_eq]
-      exact (hFx.deriv.differentiableAt.hasDerivAt.sub
-        hKx.deriv.differentiableAt.hasDerivAt).deriv
-    unfold gaussHalfOperator at hFode hKode ⊢
-    simp only [Pi.zero_apply] at hFode hKode ⊢
-    dsimp only [h]
-    rw [hd, hdd]
-    linear_combination hFode - hKode
-  have hz := gaussHalfEquation_unique_germ hh h0 hode
-  filter_upwards [hz] with x hx
-  dsimp only [h] at hx
-  exact sub_eq_zero.mp hx
+  let w : ℂ → ℂ := fun z ↦ thetaSquareInLambda (16⁻¹ * z)
+  have hw : AnalyticAt ℂ w 0 := by
+    have h : AnalyticAt ℂ thetaSquareInLambda (16⁻¹ * 0) := by
+      simpa only [mul_zero] using analyticAt_thetaSquareInLambda
+    exact h.comp (by fun_prop)
+  have hinv : Tendsto (fun z : ℂ ↦ 16⁻¹ * z) (𝓝 0) (𝓝 0) :=
+    (continuous_const.mul continuous_id').tendsto' 0 0 (mul_zero _)
+  have hode : ∀ᶠ z in 𝓝 (0 : ℂ), z * (1 - z) * deriv (deriv w) z +
+      (1 - (1 / 2 + 1 / 2 + 1) * z) * deriv w z - 1 / 2 * (1 / 2) * w z = 0 := by
+    filter_upwards [hinv.eventually gaussHalfOperator_thetaSquareInLambda_nhds] with z hz
+    have h1 : deriv w z = 16⁻¹ * deriv thetaSquareInLambda (16⁻¹ * z) := by
+      simpa only [smul_eq_mul] using deriv_comp_mul_left (16⁻¹ : ℂ) thetaSquareInLambda z
+    have h2 : deriv (deriv w) z =
+        (16⁻¹ : ℂ) ^ 2 * deriv (deriv thetaSquareInLambda) (16⁻¹ * z) := by
+      simpa only [smul_eq_mul] using
+        TauCeti.deriv_deriv_comp_mul_left (16⁻¹ : ℂ) thetaSquareInLambda z
+    simp only [gaussHalfOperator, Pi.zero_apply] at hz
+    rw [h1, h2]
+    linear_combination hz / 16
+  have hc : ∀ k : ℕ, (k : ℂ) ≠ -1 := fun k h ↦
+    Nat.cast_add_one_ne_zero k (by linear_combination h)
+  have hG := hw.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation
+    (a := 1 / 2) (b := 1 / 2) hc hode
+  have hmul : Tendsto (fun x : ℂ ↦ 16 * x) (𝓝 0) (𝓝 0) :=
+    (continuous_const.mul continuous_id').tendsto' 0 0 (mul_zero _)
+  filter_upwards [hmul.eventually hG] with x hx
+  simpa [w, thetaSquareInLambda_zero, ellipticFirstKindK0_apply] using hx
 
 /-- The first-kind hypergeometric series is the theta-square on a genuine cusp neighbourhood. -/
 theorem eventually_ellipticFirstKindK0_modularLambda_div_sixteen :
@@ -942,28 +700,14 @@ theorem eventually_ellipticFirstKindK0_modularLambda_div_sixteen :
   have hq : Tendsto (Function.Periodic.qParam 2) (comap im atTop) (𝓝 (0 : ℂ)) :=
     (Function.Periodic.qParam_tendsto two_pos).mono_right nhdsWithin_le_nhds
   have hXq : Tendsto (lambdaCusp ∘ Function.Periodic.qParam 2)
-      (comap im atTop) (𝓝 (0 : ℂ)) := by
-    have hX0 : Tendsto lambdaCusp (𝓝 0) (𝓝 0) := by
-      have hc := analyticAt_cuspFunction_modularLambda_div_sixteen.continuousAt.tendsto
-      have hz : UpperHalfPlane.cuspFunction 2
-          (fun τ : UpperHalfPlane ↦ modularLambda τ / 16) 0 = 0 := by
-        simpa only [lambdaCusp] using lambdaCusp_zero
-      simpa only [lambdaCusp, hz] using hc
-    exact hX0.comp hq
+      (comap im atTop) (𝓝 (0 : ℂ)) := tendsto_lambdaCusp.comp hq
   have hcomp := hq.eventually thetaSquareInLambda_comp_lambdaCusp
   have hK := hXq.eventually thetaSquareInLambda_eq_ellipticFirstKindK0
   have hu : ∀ᶠ τ : ℂ in comap im atTop, 0 < τ.im :=
     tendsto_comap.eventually (eventually_gt_atTop 0)
   filter_upwards [hcomp, hK, hu] with τ hcompτ hKτ hτ
-  let z : UpperHalfPlane := ⟨τ, hτ⟩
-  have hXL : lambdaCusp (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 := by
-    simpa only [lambdaCusp, z] using
-      (UpperHalfPlane.eq_cuspFunction z two_ne_zero
-        periodic_comp_ofComplex_modularLambda_div_sixteen)
-  have hT : thetaThreeCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ := by
-    simpa only [thetaThreeCusp, z] using
-      (UpperHalfPlane.eq_cuspFunction z two_ne_zero
-        periodic_comp_ofComplex_jacobiThetaThree)
+  have hXL : lambdaCusp (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 :=
+    (lambdaCusp_comp_qParam hτ).self_of_nhds
   have hKτ' : thetaSquareInLambda (modularLambda τ / 16) =
       ellipticFirstKindK0 (modularLambda τ / 16) := by
     simpa only [Function.comp_apply, hXL] using hKτ
@@ -974,7 +718,7 @@ theorem eventually_ellipticFirstKindK0_modularLambda_div_sixteen :
     ellipticFirstKindK0 (modularLambda τ / 16) =
         thetaSquareInLambda (modularLambda τ / 16) := hKτ'.symm
     _ = thetaSquareCusp (Function.Periodic.qParam 2 τ) := hcompτ'
-    _ = jacobiThetaThree 0 τ ^ 2 := by unfold thetaSquareCusp; rw [hT]
+    _ = jacobiThetaThree 0 τ ^ 2 := thetaSquareCusp_qParam hτ
 
 private theorem ellipticFirstKind_cusp_transport_data {τ : ℂ} (hτ : 0 < τ.im)
     (hK : thetaSquareInLambda =ᶠ[𝓝 (lambdaCusp (Function.Periodic.qParam 2 τ))]
@@ -996,12 +740,7 @@ private theorem ellipticFirstKind_cusp_transport_data {τ : ℂ} (hτ : 0 < τ.i
   have hXL : x = modularLambda τ / 16 := by
     dsimp only [x, q]
     exact (lambdaCusp_comp_qParam hτ).self_of_nhds
-  have hT : thetaThreeCusp q = jacobiThetaThree 0 τ := by
-    dsimp only [q]
-    exact (thetaThreeCusp_comp_qParam hτ).self_of_nhds
-  have hA : thetaSquareCusp q = jacobiThetaThree 0 τ ^ 2 := by
-    unfold thetaSquareCusp
-    rw [hT]
+  have hA : thetaSquareCusp q = jacobiThetaThree 0 τ ^ 2 := thetaSquareCusp_qParam hτ
   have hKval : ellipticFirstKindK0 x = thetaSquareCusp q := by
     have h1 := hK.self_of_nhds
     have h2 := hcomp.self_of_nhds
@@ -1030,12 +769,8 @@ private theorem ellipticSecondKindE0_eq_theta_of_cusp_data {τ : ℂ} (hτ : 0 <
     ellipticSecondKindE0 (modularLambda τ / 16) = ellipticSecondKindTheta τ := by
   have hXL : lambdaCusp (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 :=
     (lambdaCusp_comp_qParam hτ).self_of_nhds
-  have hT : thetaThreeCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ :=
-    (thetaThreeCusp_comp_qParam hτ).self_of_nhds
   have hA : thetaSquareCusp (Function.Periodic.qParam 2 τ) =
-      jacobiThetaThree 0 τ ^ 2 := by
-    unfold thetaSquareCusp
-    rw [hT]
+      jacobiThetaThree 0 τ ^ 2 := thetaSquareCusp_qParam hτ
   have hXe := lambdaCusp_euler hτ
   have hAe := thetaSquareCusp_euler hτ hTanal
   have hNome := nomeDeriv_jacobiThetaThree hτ
@@ -1081,25 +816,17 @@ theorem eventually_ellipticSecondKindE0_modularLambda_div_sixteen :
       ellipticSecondKindE0 (modularLambda τ / 16) = ellipticSecondKindTheta τ := by
   have hq : Tendsto (Function.Periodic.qParam 2) (comap im atTop) (𝓝 (0 : ℂ)) :=
     (Function.Periodic.qParam_tendsto two_pos).mono_right nhdsWithin_le_nhds
-  have hX0 : Tendsto lambdaCusp (𝓝 0) (𝓝 0) := by
-    have hc := analyticAt_cuspFunction_modularLambda_div_sixteen.continuousAt.tendsto
-    have hz : UpperHalfPlane.cuspFunction 2
-        (fun τ : UpperHalfPlane ↦ modularLambda τ / 16) 0 = 0 := by
-      simpa only [lambdaCusp] using lambdaCusp_zero
-    simpa only [lambdaCusp, hz] using hc
   have hXq : Tendsto (lambdaCusp ∘ Function.Periodic.qParam 2)
-      (comap im atTop) (𝓝 (0 : ℂ)) := hX0.comp hq
+      (comap im atTop) (𝓝 (0 : ℂ)) := tendsto_lambdaCusp.comp hq
   have hKlocal : ∀ᶠ x in 𝓝 (0 : ℂ),
       thetaSquareInLambda =ᶠ[𝓝 x] ellipticFirstKindK0 :=
     thetaSquareInLambda_eq_ellipticFirstKindK0.eventuallyEq_nhds
   have hcompLocal : ∀ᶠ q in 𝓝 (0 : ℂ),
       thetaSquareInLambda ∘ lambdaCusp =ᶠ[𝓝 q] thetaSquareCusp :=
     thetaSquareInLambda_comp_lambdaCusp.eventuallyEq_nhds
-  have hsmall : ∀ᶠ x in 𝓝 (0 : ℂ), ‖16 * x‖ < 1 := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 16)]
-      with x hx
-    rw [Metric.mem_ball, dist_zero_right] at hx
-    simpa [norm_mul] using (mul_lt_mul_of_pos_left hx (by norm_num : (0 : ℝ) < 16))
+  have hsmall : ∀ᶠ x in 𝓝 (0 : ℂ), ‖16 * x‖ < 1 :=
+    ((continuous_const.mul continuous_id').norm.tendsto' 0 0 (by simp)).eventually
+      (gt_mem_nhds one_pos)
   have hTan : ∀ᶠ q in 𝓝 (0 : ℂ), AnalyticAt ℂ thetaThreeCusp q :=
     analyticAt_thetaThreeCusp.eventually_analyticAt
   have hXan : ∀ᶠ q in 𝓝 (0 : ℂ), AnalyticAt ℂ lambdaCusp q :=

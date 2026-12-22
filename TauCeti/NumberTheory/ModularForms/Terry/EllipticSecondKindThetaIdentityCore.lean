@@ -25,6 +25,10 @@ public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.Manifold
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.Degeneracy
+import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne
 
 /-!
 # The elliptic integral of the second kind as a theta expression
@@ -180,6 +184,14 @@ theorem secondKindE2Polynomial_smul_of_mem_Gamma_four {γ : SL(2, ℤ)}
   rw [hcc]
   ring
 
+/-- The second derivative of the square of a function which is `C²` at `x`. -/
+theorem iteratedDeriv_two_fun_sq (f : ℂ → ℂ) {x : ℂ} (cf : ContDiffAt ℂ 2 f x) :
+    iteratedDeriv 2 (fun z ↦ f z ^ 2) x =
+      2 * f x * iteratedDeriv 2 f x + 2 * deriv f x ^ 2 := by
+  simp only [pow_two]
+  rw [iteratedDeriv_two_fun_mul cf cf]
+  ring
+
 /-- The second elliptic-variable logarithmic derivatives of theta-four and theta-three differ
 by the fourth power of theta-two. -/
 theorem thetaFour_second_ratio_sub_thetaThree_second_ratio {τ : ℂ}
@@ -194,23 +206,20 @@ theorem thetaFour_second_ratio_sub_thetaThree_second_ratio {τ : ℂ}
   have c₁ : ContDiffAt ℂ 2 θ₁ 0 := (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt
   have c₃ : ContDiffAt ℂ 2 θ₃ 0 := (differentiable_jacobiThetaThree hτ).contDiff.contDiffAt
   have c₄ : ContDiffAt ℂ 2 θ₄ 0 := (differentiable_jacobiThetaFour hτ).contDiff.contDiffAt
-  have hEq : (fun z ↦ θ₄ 0 ^ 2 * (θ₃ z * θ₃ z)) =
-      fun z ↦ θ₃ 0 ^ 2 * (θ₄ z * θ₄ z) - θ₂ 0 ^ 2 * (θ₁ z * θ₁ z) := by
+  have hEq : (fun z ↦ θ₄ 0 ^ 2 * θ₃ z ^ 2) =
+      fun z ↦ θ₃ 0 ^ 2 * θ₄ z ^ 2 - θ₂ 0 ^ 2 * θ₁ z ^ 2 := by
     funext z
     have h := jacobiThetaThree_add_mul_jacobiThetaThree_sub z 0 τ
     simp only [add_zero, sub_zero] at h
     dsimp only [θ₁, θ₂, θ₃, θ₄]
     linear_combination h
-  have cR1 : ContDiffAt ℂ 2 (fun z ↦ θ₃ 0 ^ 2 * (θ₄ z * θ₄ z)) 0 := by fun_prop
-  have cR2 : ContDiffAt ℂ 2 (fun z ↦ θ₂ 0 ^ 2 * (θ₁ z * θ₁ z)) 0 := by fun_prop
-  have hsquare (f : ℂ → ℂ) (C : ℂ) (cf : ContDiffAt ℂ 2 f 0) :
-      iteratedDeriv 2 (fun z ↦ C * (f z * f z)) 0 =
-        C * (2 * f 0 * iteratedDeriv 2 f 0 + 2 * deriv f 0 ^ 2) := by
-    rw [iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_mul cf cf]
-    ring
+  have cR1 : ContDiffAt ℂ 2 (fun z ↦ θ₃ 0 ^ 2 * θ₄ z ^ 2) 0 := by fun_prop
+  have cR2 : ContDiffAt ℂ 2 (fun z ↦ θ₂ 0 ^ 2 * θ₁ z ^ 2) 0 := by fun_prop
   have h := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv 2 f 0) hEq
-  rw [hsquare θ₃ (θ₄ 0 ^ 2) c₃, iteratedDeriv_fun_sub cR1 cR2,
-    hsquare θ₄ (θ₃ 0 ^ 2) c₄, hsquare θ₁ (θ₂ 0 ^ 2) c₁] at h
+  rw [iteratedDeriv_fun_sub cR1 cR2, iteratedDeriv_const_mul_field,
+    iteratedDeriv_const_mul_field, iteratedDeriv_const_mul_field,
+    iteratedDeriv_two_fun_sq θ₃ c₃, iteratedDeriv_two_fun_sq θ₄ c₄,
+    iteratedDeriv_two_fun_sq θ₁ c₁] at h
   have e₃ : Function.Even θ₃ := fun z ↦ jacobiThetaThree_neg z τ
   have e₄ : Function.Even θ₄ := fun z ↦ jacobiThetaFour_neg z τ
   have hd₃ : deriv θ₃ 0 = 0 := e₃.deriv_zero
@@ -252,7 +261,7 @@ theorem nomeDeriv_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
     field_simp [h3]
     linear_combination -π * I * jacobiThetaFour 0 τ ^ 3 * hratio'
   have hupper : ∀ᶠ σ in nhds τ, 0 < σ.im :=
-    continuousAt_const.eventually_lt continuous_im.continuousAt hτ
+    UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ
   have heq : modularLambda =ᶠ[nhds τ]
       fun σ ↦ 1 - (jacobiThetaFour 0 σ / jacobiThetaThree 0 σ) ^ 4 := by
     filter_upwards [hupper] with σ hσ
@@ -516,7 +525,7 @@ private theorem logDeriv_jacobiThetaThree_eq_E2 {τ : ℂ} (hτ : 0 < τ.im) :
   let b : ℂ → ℂ := fun σ ↦ ModularForm.eta (σ / 2)
   let c : ℂ → ℂ := fun σ ↦ ModularForm.eta (2 * σ)
   have hupper : ∀ᶠ σ in nhds τ, 0 < σ.im :=
-    continuousAt_const.eventually_lt continuous_im.continuousAt hτ
+    UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ
   have heq : f =ᶠ[nhds τ] fun σ ↦ a σ ^ 5 / (b σ ^ 2 * c σ ^ 2) := by
     filter_upwards [hupper] with σ hσ
     have h := TauCeti.jacobiTheta_two_mul_eq_eta_div
@@ -585,82 +594,6 @@ theorem nomeDeriv_jacobiThetaThree {τ : ℂ} (hτ : 0 < τ.im) :
   have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp [hp]
 
-private theorem norm_thetaThree_second_ratio_le {τ : ℂ} (hτ : 0 < τ.im)
-    (hq : ‖cexp (π * I * τ)‖ ≤ 1 / 2) :
-    ‖iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / jacobiThetaThree 0 τ‖ ≤
-      64 * ‖cexp (π * I * τ)‖ := by
-  let q := cexp (π * I * τ)
-  let r := ‖q‖
-  have hr0 : 0 ≤ r := norm_nonneg q
-  have hr1 : r ≤ 1 := by dsimp only [r, q]; linarith
-  have hterm (n : ℕ) :
-      ‖-8 * q ^ (2 * n + 1) / (1 + q ^ (2 * n + 1)) ^ 2‖ ≤
-        32 * r ^ (2 * n + 1) := by
-    have hrpow : r ^ (2 * n + 1) ≤ r := by
-      rw [show 2 * n + 1 = 1 + 2 * n by omega, pow_add, pow_one]
-      exact mul_le_of_le_one_right hr0 (pow_le_one₀ hr0 hr1)
-    have hden : (1 / 2 : ℝ) ≤ ‖1 + q ^ (2 * n + 1)‖ := by
-      calc
-        (1 / 2 : ℝ) ≤ 1 - r ^ (2 * n + 1) := by
-          dsimp only [r, q] at hrpow ⊢
-          linarith
-        _ ≤ ‖1 + q ^ (2 * n + 1)‖ := by
-          simpa [norm_pow] using norm_sub_norm_le (1 : ℂ) (-q ^ (2 * n + 1))
-    rw [norm_div, norm_mul, norm_neg, norm_ofNat, norm_pow, norm_pow]
-    change 8 * r ^ (2 * n + 1) / ‖1 + q ^ (2 * n + 1)‖ ^ 2 ≤
-      32 * r ^ (2 * n + 1)
-    have hden_sq : (1 / 4 : ℝ) ≤ ‖1 + q ^ (2 * n + 1)‖ ^ 2 := by nlinarith
-    have hmul := mul_le_mul_of_nonneg_left hden_sq (show 0 ≤ 32 * r ^ (2 * n + 1) by positivity)
-    apply (div_le_iff₀ (sq_pos_of_pos (lt_of_lt_of_le (by norm_num) hden))).2
-    nlinarith [hmul]
-  have hsum := TauCeti.hasSum_iteratedDeriv_two_jacobiThetaThree hτ
-  have hgeom := hasSum_geometric_of_lt_one (sq_nonneg r) (by nlinarith [hq])
-  have hdom : HasSum (fun n : ℕ ↦ 32 * r ^ (2 * n + 1))
-      (32 * r * (1 - r ^ 2)⁻¹) := by
-    convert hgeom.mul_left (32 * r) using 1
-    funext n
-    rw [← pow_mul]
-    ring
-  have hdenpos : 0 < 1 - r ^ 2 := by nlinarith [hq]
-  have hinv : (1 - r ^ 2)⁻¹ ≤ 2 := by
-    rw [inv_le_iff_one_le_mul₀ hdenpos]
-    nlinarith [hq]
-  calc
-    ‖iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / jacobiThetaThree 0 τ‖ =
-        ‖∑' n : ℕ, -8 * q ^ (2 * n + 1) / (1 + q ^ (2 * n + 1)) ^ 2‖ := by
-          rw [hsum.tsum_eq]
-    _ ≤ ∑' n : ℕ, ‖-8 * q ^ (2 * n + 1) / (1 + q ^ (2 * n + 1)) ^ 2‖ :=
-      norm_tsum_le_tsum_norm hsum.summable.norm
-    _ ≤ ∑' n : ℕ, 32 * r ^ (2 * n + 1) :=
-      Summable.tsum_le_tsum hterm hsum.summable.norm hdom.summable
-    _ = 32 * r * (1 - r ^ 2)⁻¹ := hdom.tsum_eq
-    _ ≤ 64 * r := by nlinarith [mul_le_mul_of_nonneg_left hinv (by positivity : 0 ≤ 32 * r)]
-    _ = 64 * ‖cexp (π * I * τ)‖ := rfl
-
-private theorem tendsto_thetaThree_second_ratio :
-    Tendsto
-      (fun τ : ℂ ↦ iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 /
-        jacobiThetaThree 0 τ)
-      (comap im atTop) (nhds 0) := by
-  have hq : Tendsto (fun τ : ℂ ↦ cexp (π * I * τ)) (comap im atTop) (nhds 0) := by
-    refine ((Function.Periodic.qParam_tendsto two_pos).mono_right nhdsWithin_le_nhds).congr
-      fun τ ↦ ?_
-    simp only [Function.Periodic.qParam]
-    congr 1
-    push_cast
-    ring
-  have hqnorm : Tendsto (fun τ : ℂ ↦ ‖cexp (π * I * τ)‖) (comap im atTop) (nhds 0) :=
-    tendsto_norm_zero.comp hq
-  have hupper : ∀ᶠ τ : ℂ in comap im atTop, 0 < τ.im :=
-    tendsto_comap.eventually (eventually_gt_atTop 0)
-  have hhalf : ∀ᶠ τ : ℂ in comap im atTop, ‖cexp (π * I * τ)‖ ≤ 1 / 2 :=
-    hqnorm.eventually (Iic_mem_nhds (by norm_num))
-  have hboundlim : Tendsto (fun τ : ℂ ↦ 64 * ‖cexp (π * I * τ)‖)
-      (comap im atTop) (nhds 0) := by simpa using hqnorm.const_mul 64
-  refine squeeze_zero_norm' ?_ hboundlim
-  filter_upwards [hupper, hhalf] with τ hτ hτq
-  exact norm_thetaThree_second_ratio_le hτ hτq
-
 /-- The global theta expression which analytically continues the local second-kind integral to
 the upper half-plane.  The denominator does not vanish there. -/
 noncomputable def ellipticSecondKindTheta (τ : ℂ) : ℂ :=
@@ -668,19 +601,21 @@ noncomputable def ellipticSecondKindTheta (τ : ℂ) : ℂ :=
       4 * nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ) /
     jacobiThetaThree 0 τ ^ 3
 
+private theorem jacobiThetaThree_add_two (z τ : ℂ) :
+    jacobiThetaThree z (τ + 2) = jacobiThetaThree z τ := by
+  rw [TauCeti.jacobiThetaThree_def, TauCeti.jacobiThetaThree_def, jacobiTheta₂_add_right]
+
+private theorem jacobiThetaFour_add_two (z τ : ℂ) :
+    jacobiThetaFour z (τ + 2) = jacobiThetaFour z τ := by
+  rw [TauCeti.jacobiThetaFour_def, TauCeti.jacobiThetaFour_def, jacobiTheta₂_add_right]
+
 /-- The global continuation has period `2` (hence in particular the required period `4`). -/
 theorem ellipticSecondKindTheta_add_two (τ : ℂ) :
     ellipticSecondKindTheta (τ + 2) = ellipticSecondKindTheta τ := by
   let f : ℂ → ℂ := fun σ ↦ jacobiThetaThree 0 σ
   let g : ℂ → ℂ := fun σ ↦ jacobiThetaFour 0 σ
-  have hf : Function.Periodic f 2 := fun σ ↦ by
-    change jacobiThetaThree 0 (σ + 2) = jacobiThetaThree 0 σ
-    rw [show σ + 2 = (σ + 1) + 1 by ring, TauCeti.jacobiThetaThree_add_one,
-      TauCeti.jacobiThetaFour_add_one]
-  have hg : Function.Periodic g 2 := fun σ ↦ by
-    change jacobiThetaFour 0 (σ + 2) = jacobiThetaFour 0 σ
-    rw [show σ + 2 = (σ + 1) + 1 by ring, TauCeti.jacobiThetaFour_add_one,
-      TauCeti.jacobiThetaThree_add_one]
+  have hf : Function.Periodic f 2 := fun σ ↦ jacobiThetaThree_add_two 0 σ
+  have hg : Function.Periodic g 2 := fun σ ↦ jacobiThetaFour_add_two 0 σ
   have hD : Function.Periodic (nomeDeriv f) 2 := fun σ ↦ by
     rw [nomeDeriv, nomeDeriv, (hf.deriv σ)]
   change (f (τ + 2) * g (τ + 2) ^ 4 + 4 * nomeDeriv f (τ + 2)) / f (τ + 2) ^ 3 =
@@ -726,25 +661,14 @@ theorem ellipticSecondKindTheta_eq_lambda_add_E2 (z : UpperHalfPlane) :
   field_simp [jacobiThetaThree_zero_ne_zero z.im_pos]
   ring
 
-private theorem Gamma_four_le_Gamma_two {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma 4) : γ ∈ CongruenceSubgroup.Gamma 2 := by
-  have hz (x : ℤ) (h : (x : ZMod 4) = 0) : (x : ZMod 2) = 0 := by
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
-    exact (by norm_num : (2 : ℤ) ∣ 4).trans h
-  have ho (x : ℤ) (h : (x : ZMod 4) = 1) : (x : ZMod 2) = 1 := by
-    have h4 : ((x - 1 : ℤ) : ZMod 4) = 0 := by simpa using sub_eq_zero.mpr h
-    have h2 := hz (x - 1) h4
-    exact sub_eq_zero.mp (by simpa using h2)
-  rw [CongruenceSubgroup.Gamma_mem] at hγ ⊢
-  exact ⟨ho _ hγ.1, hz _ hγ.2.1, hz _ hγ.2.2.1, ho _ hγ.2.2.2⟩
-
 /-- The actual weight-one quasimodular law on `Γ(4)`, with the anomaly written explicitly. -/
 theorem ellipticSecondKindTheta_smul_of_mem_Gamma_four {γ : SL(2, ℤ)}
     (hγ : γ ∈ CongruenceSubgroup.Gamma 4) (z : UpperHalfPlane) :
     ellipticSecondKindTheta ((γ • z : UpperHalfPlane) : ℂ) =
       UpperHalfPlane.denom γ z * ellipticSecondKindTheta z +
         2 * (γ 1 0 : ℂ) / (π * I * jacobiThetaThree 0 z ^ 2) := by
-  have hLam := modularLambda_smul (Gamma_four_le_Gamma_two hγ) z
+  have hLam :=
+    modularLambda_smul (CongruenceSubgroup.Gamma_le_Gamma_of_dvd (by norm_num : 2 ∣ 4) hγ) z
   have hθ := jacobiThetaThree_sq_smul_of_mem_Gamma_four hγ z
   have hP := secondKindE2Polynomial_smul_of_mem_Gamma_four hγ z
   rw [ellipticSecondKindTheta_eq_lambda_add_E2,
@@ -756,18 +680,6 @@ theorem ellipticSecondKindTheta_smul_of_mem_Gamma_four {γ : SL(2, ℤ)}
   ring_nf
   simp [I_sq]
 
-private theorem Gamma_twelve_le_Gamma_four {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma 12) : γ ∈ CongruenceSubgroup.Gamma 4 := by
-  have hz (x : ℤ) (h : (x : ZMod 12) = 0) : (x : ZMod 4) = 0 := by
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
-    exact (by norm_num : (4 : ℤ) ∣ 12).trans h
-  have ho (x : ℤ) (h : (x : ZMod 12) = 1) : (x : ZMod 4) = 1 := by
-    have h12 : ((x - 1 : ℤ) : ZMod 12) = 0 := by simpa using sub_eq_zero.mpr h
-    have h4 := hz (x - 1) h12
-    exact sub_eq_zero.mp (by simpa using h4)
-  rw [CongruenceSubgroup.Gamma_mem] at hγ ⊢
-  exact ⟨ho _ hγ.1, hz _ hγ.2.1, hz _ hγ.2.2.1, ho _ hγ.2.2.2⟩
-
 /-- Restriction of the same quasimodular law to `Γ(12)` through the actual subgroup
 containment. -/
 theorem ellipticSecondKindTheta_smul_of_mem_Gamma_twelve {γ : SL(2, ℤ)}
@@ -775,198 +687,8 @@ theorem ellipticSecondKindTheta_smul_of_mem_Gamma_twelve {γ : SL(2, ℤ)}
     ellipticSecondKindTheta ((γ • z : UpperHalfPlane) : ℂ) =
       UpperHalfPlane.denom γ z * ellipticSecondKindTheta z +
         2 * (γ 1 0 : ℂ) / (π * I * jacobiThetaThree 0 z ^ 2) :=
-  ellipticSecondKindTheta_smul_of_mem_Gamma_four (Gamma_twelve_le_Gamma_four hγ) z
-
-/-- The theta continuation is holomorphic on the whole upper half-plane. -/
-theorem mdifferentiable_ellipticSecondKindTheta :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) := by
-  have htheta : MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) := by
-    convert mdifferentiable_jacobiTheta using 1
-    funext z
-    exact TauCeti.jacobiThetaThree_zero z
-  rw [show (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) =
-      fun z : UpperHalfPlane ↦ (1 - modularLambda z) * jacobiThetaThree 0 z ^ 2 +
-        (secondKindE2Polynomial z / 3) / jacobiThetaThree 0 z ^ 2 by
-          funext z
-          exact ellipticSecondKindTheta_eq_lambda_add_E2 z]
-  have hpolydiv : MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
-      (fun z : UpperHalfPlane ↦ secondKindE2Polynomial z / 3) :=
-    mdifferentiable_secondKindE2Polynomial.div mdifferentiable_const (fun _ ↦ by norm_num)
-  exact ((mdifferentiable_const.sub mdifferentiable_modularLambda).mul (htheta.pow 2)).add
-    (hpolydiv.div (htheta.pow 2)
-      (fun z ↦ pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero z.im_pos)))
-
-/-- The corrected global theta continuation has the same cusp normalization as the local
-hypergeometric integral: it tends to `1` at `i∞`. -/
-theorem tendsto_ellipticSecondKindTheta :
-    Tendsto ellipticSecondKindTheta (comap im atTop) (nhds 1) := by
-  have h3 : Tendsto (fun τ : ℂ ↦ jacobiThetaThree 0 τ) (comap im atTop) (nhds 1) := by
-    simpa only [TauCeti.jacobiThetaThree_zero] using
-      TauCeti.tendsto_jacobiTheta_comap_im_atTop
-  have hadd : Tendsto (fun τ : ℂ ↦ τ + 1) (comap im atTop) (comap im atTop) := by
-    apply tendsto_comap_iff.mpr
-    simpa [Function.comp_def] using
-      (tendsto_comap : Tendsto im (comap im atTop) atTop)
-  have h4 : Tendsto (fun τ : ℂ ↦ jacobiThetaFour 0 τ) (comap im atTop) (nhds 1) := by
-    have h := h3.comp hadd
-    simpa [Function.comp_def, TauCeti.jacobiThetaThree_add_one] using h
-  have hD : Tendsto (fun τ : ℂ ↦ nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ)
-      (comap im atTop) (nhds 0) := by
-    have h := (tendsto_thetaThree_second_ratio.mul h3).const_mul (-(1 / 4 : ℂ))
-    rw [mul_one, mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [tendsto_comap.eventually (eventually_gt_atTop 0)] with τ hτ
-    rw [nomeDeriv_jacobiThetaThree hτ]
-    field_simp [jacobiThetaThree_zero_ne_zero hτ]
-  have h := ((h3.mul (h4.pow 4)).add (hD.const_mul 4)).div (h3.pow 3) (by norm_num)
-  change Tendsto
-    (fun τ : ℂ ↦ (jacobiThetaThree 0 τ * jacobiThetaFour 0 τ ^ 4 +
-      4 * nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ) / jacobiThetaThree 0 τ ^ 3)
-    (comap im atTop) (nhds 1)
-  have h' := h.congr' (Filter.Eventually.of_forall fun τ : ℂ ↦ by rfl)
-  norm_num at h'
-  exact h'
-
-theorem periodic_comp_ofComplex_ellipticSecondKindTheta :
-    Function.Periodic
-      ((fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) ∘ UpperHalfPlane.ofComplex) 2 :=
-  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using ellipticSecondKindTheta_add_two (z : ℂ)
-
-/-- The continuation is bounded at the cusp, as required for its convergent q-expansion. -/
-theorem isBoundedAtImInfty_ellipticSecondKindTheta :
-    UpperHalfPlane.IsBoundedAtImInfty
-      (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) :=
-  (tendsto_ellipticSecondKindTheta.comp UpperHalfPlane.tendsto_coe_atImInfty).isBigO_one ℝ
-
-/-- The full convergent period-two q-expansion of the corrected continuation. -/
-theorem hasSum_qExpansion_ellipticSecondKindTheta (z : UpperHalfPlane) :
-    HasSum
-      (fun n : ℕ ↦
-        (UpperHalfPlane.qExpansion 2
-          (fun w : UpperHalfPlane ↦ ellipticSecondKindTheta w)).coeff n •
-            Function.Periodic.qParam 2 z ^ n)
-      (ellipticSecondKindTheta z) := by
-  apply UpperHalfPlane.hasSum_qExpansion two_pos
-  · exact periodic_comp_ofComplex_ellipticSecondKindTheta
-  · exact mdifferentiable_ellipticSecondKindTheta
-  · exact isBoundedAtImInfty_ellipticSecondKindTheta
-
-/-- The constant coefficient of the period-two q-expansion is the cusp normalization `1`. -/
-theorem qExpansion_ellipticSecondKindTheta_coeff_zero :
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z)).coeff 0 = 1 := by
-  rw [UpperHalfPlane.qExpansion_coeff_zero two_pos]
-  · exact Tendsto.limUnder_eq
-      (tendsto_ellipticSecondKindTheta.comp UpperHalfPlane.tendsto_coe_atImInfty)
-  · exact UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
-      periodic_comp_ofComplex_ellipticSecondKindTheta
-      mdifferentiable_ellipticSecondKindTheta isBoundedAtImInfty_ellipticSecondKindTheta
-  · exact periodic_comp_ofComplex_ellipticSecondKindTheta
-
-private def thetaThreeQIndex : ℕ → ℕ
-  | 0 => 0
-  | n + 1 => (n + 1) ^ 2
-
-private theorem thetaThreeQIndex_injective : Function.Injective thetaThreeQIndex := by
-  intro m n h
-  cases m with
-  | zero =>
-      cases n with
-      | zero => rfl
-      | succ n =>
-          have hp : 0 < (n + 1) ^ 2 := pow_pos (by omega) 2
-          simp only [thetaThreeQIndex] at h
-          omega
-  | succ m =>
-      cases n with
-      | zero => simp [thetaThreeQIndex] at h
-      | succ n =>
-          simp only [thetaThreeQIndex] at h
-          nlinarith
-
-/-- Explicit complete coefficients of theta-three for the period-two parameter
-`q = exp (π i τ)`. -/
-noncomputable def thetaThreeQCoeff (n : ℕ) : ℂ :=
-  if n = 0 then 1 else if n.sqrt ^ 2 = n then 2 else 0
-
-private theorem hasSum_thetaThreeQCoeff_comp_index (z : UpperHalfPlane) :
-    HasSum (fun n : ℕ ↦ thetaThreeQCoeff (thetaThreeQIndex n) •
-      Function.Periodic.qParam 2 z ^ thetaThreeQIndex n) (jacobiThetaThree 0 z) := by
-  let q := Function.Periodic.qParam 2 z
-  let a : ℕ → ℂ := fun n ↦ thetaThreeQCoeff (thetaThreeQIndex n) • q ^ thetaThreeQIndex n
-  have ha0 : a 0 = 1 := by simp [a, thetaThreeQCoeff, thetaThreeQIndex]
-  have htail : HasSum (fun n : ℕ ↦ a (n + 1)) (jacobiThetaThree 0 z - 1) := by
-    have h := (hasSum_nat_jacobiTheta z.im_pos).mul_left 2
-    rw [TauCeti.jacobiThetaThree_zero]
-    convert h using 1
-    · funext n
-      simp only [a, thetaThreeQCoeff, thetaThreeQIndex]
-      simp only [pow_two, smul_eq_mul]
-      have hn0 : (n + 1) * (n + 1) ≠ 0 := mul_ne_zero (by omega) (by omega)
-      have hsqrt : Nat.sqrt ((n + 1) * (n + 1)) = n + 1 := Nat.sqrt_eq (n + 1)
-      rw [ite_eq_right hn0, hsqrt, ite_eq_left rfl]
-      dsimp only [q]
-      rw [show Function.Periodic.qParam 2 z = cexp (π * I * z) by
-        simp [Function.Periodic.qParam]
-        congr 1
-        ring]
-      rw [← Complex.exp_natCast_mul]
-      congr 1
-      norm_cast
-      ring_nf
-    · ring
-  have ha : HasSum a (jacobiThetaThree 0 z) := by
-    apply (hasSum_nat_add_iff' 1).mp
-    simpa [ha0] using htail
-  exact ha
-
-private theorem thetaThreeQCoeff_eq_zero_of_not_mem_index {n : ℕ}
-    (hn : n ∉ Set.range thetaThreeQIndex) : thetaThreeQCoeff n = 0 := by
-  have hn0 : n ≠ 0 := by
-    intro h
-    apply hn
-    exact ⟨0, by simpa [thetaThreeQIndex] using h.symm⟩
-  rw [thetaThreeQCoeff, ite_eq_right hn0]
-  by_cases hs : n.sqrt ^ 2 = n
-  · exfalso
-    apply hn
-    have hspos : 0 < n.sqrt := by
-      by_contra hz
-      have : n.sqrt = 0 := by omega
-      rw [this] at hs
-      simp at hs
-      exact hn0 hs.symm
-    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hspos
-    refine ⟨k + 1, ?_⟩
-    simp only [thetaThreeQIndex]
-    calc
-      (k + 1) ^ 2 = n.sqrt ^ 2 := by
-        rw [hk]
-        congr 1
-        omega
-      _ = n := hs
-  · simp [hs]
-
-private theorem hasSum_thetaThreeQCoeff (z : UpperHalfPlane) :
-    HasSum
-      (fun n : ℕ ↦ thetaThreeQCoeff n • Function.Periodic.qParam 2 z ^ n)
-      (jacobiThetaThree 0 z) := by
-  apply (thetaThreeQIndex_injective.hasSum_iff ?_).mp
-  · exact hasSum_thetaThreeQCoeff_comp_index z
-  · intro n hn
-    rw [thetaThreeQCoeff_eq_zero_of_not_mem_index hn]
-    simp
-
-theorem periodic_comp_ofComplex_jacobiThetaThree :
-    Function.Periodic
-      ((fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) ∘ UpperHalfPlane.ofComplex) 2 :=
-  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using
-      (show jacobiThetaThree 0 ((z : ℂ) + 2) = jacobiThetaThree 0 z by
-        rw [show (z : ℂ) + 2 = ((z : ℂ) + 1) + 1 by ring,
-          TauCeti.jacobiThetaThree_add_one, TauCeti.jacobiThetaFour_add_one])
+  ellipticSecondKindTheta_smul_of_mem_Gamma_four
+    (CongruenceSubgroup.Gamma_le_Gamma_of_dvd (by norm_num : 4 ∣ 12) hγ) z
 
 private theorem mdifferentiable_jacobiThetaThree_zero :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) := by
@@ -984,109 +706,21 @@ private theorem isBoundedAtImInfty_jacobiThetaThree_zero :
   exact (TauCeti.tendsto_jacobiTheta_comap_im_atTop.comp
     UpperHalfPlane.tendsto_coe_atImInfty).isBigO_one ℝ
 
-/-- The native q-expansion of theta-three has the explicit sparse square coefficients. -/
-theorem qExpansion_jacobiThetaThree_coeff (n : ℕ) :
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff n = thetaThreeQCoeff n := by
-  symm
-  apply UpperHalfPlane.qExpansion_coeff_unique two_pos
-  · apply UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
-    · exact periodic_comp_ofComplex_jacobiThetaThree
-    · exact mdifferentiable_jacobiThetaThree_zero
-    · exact isBoundedAtImInfty_jacobiThetaThree_zero
-  · exact hasSum_thetaThreeQCoeff
-
-/-- Theta-four is the unit translate of theta-three, so its period-two q-coefficients acquire
-the sign `exp (π i n)`. -/
-theorem qExpansion_jacobiThetaFour_coeff (n : ℕ) :
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff n =
-        Function.Periodic.qParam 2 (n : ℝ) * thetaThreeQCoeff n := by
-  have hshift : (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) =
-      fun z : UpperHalfPlane ↦ jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) := by
-    funext z
-    rw [UpperHalfPlane.coe_vadd]
-    simpa [add_comm] using (TauCeti.jacobiThetaThree_add_one (0 : ℂ) (z : ℂ)).symm
-  rw [hshift, UpperHalfPlane.qExpansion_coeff_comp_vadd two_pos
-    periodic_comp_ofComplex_jacobiThetaThree mdifferentiable_jacobiThetaThree_zero
-    isBoundedAtImInfty_jacobiThetaThree_zero, qExpansion_jacobiThetaThree_coeff]
-  norm_num
-
-theorem qExpansion_jacobiThetaThree_coeff_zero_one_two_three :
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 0 = 1 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 1 = 2 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 2 = 0 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 3 = 0 := by
-  have hs3 : Nat.sqrt 3 = 1 := (Nat.eq_sqrt'.2 ⟨by norm_num, by norm_num⟩).symm
-  norm_num [qExpansion_jacobiThetaThree_coeff, thetaThreeQCoeff, hs3]
-
-theorem qExpansion_jacobiThetaFour_coeff_zero_one_two_three :
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 0 = 1 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 1 = -2 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 2 = 0 ∧
-    (UpperHalfPlane.qExpansion 2
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 3 = 0 := by
-  have hs3 : Nat.sqrt 3 = 1 := (Nat.eq_sqrt'.2 ⟨by norm_num, by norm_num⟩).symm
-  have he : cexp (2 * π * I / 2) = -1 := by
-    convert Complex.exp_pi_mul_I using 1
-    ring_nf
-  norm_num [qExpansion_jacobiThetaFour_coeff, thetaThreeQCoeff,
-    Function.Periodic.qParam, ← Complex.exp_natCast_mul, hs3, he]
-
-private theorem periodic_comp_ofComplex_jacobiThetaFour :
-    Function.Periodic
-      ((fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) ∘ UpperHalfPlane.ofComplex) 2 :=
-  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using
-      (show jacobiThetaFour 0 ((z : ℂ) + 2) = jacobiThetaFour 0 z by
-        rw [show (z : ℂ) + 2 = ((z : ℂ) + 1) + 1 by ring,
-          TauCeti.jacobiThetaFour_add_one, TauCeti.jacobiThetaThree_add_one])
-
-private theorem mdifferentiable_jacobiThetaFour_zero :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) := by
-  have hshift : (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) =
-      fun z : UpperHalfPlane ↦ jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) := by
-    funext z
-    rw [UpperHalfPlane.coe_vadd]
-    simpa [add_comm] using (TauCeti.jacobiThetaThree_add_one (0 : ℂ) (z : ℂ)).symm
-  rw [hshift]
-  simpa only [UpperHalfPlane.upperRightHom_smul, Function.comp_def] using
-    mdifferentiable_jacobiThetaThree_zero.comp
-      (UpperHalfPlane.mdifferentiable_smul
-        (g := Matrix.GeneralLinearGroup.upperRightHom 1) (by simp))
-
-private theorem isBoundedAtImInfty_jacobiThetaFour_zero :
-    UpperHalfPlane.IsBoundedAtImInfty
-      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) := by
-  obtain ⟨M, A, hMA⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp
-    isBoundedAtImInfty_jacobiThetaThree_zero
-  apply UpperHalfPlane.isBoundedAtImInfty_iff.mpr
-  exact ⟨M, A, fun z hz ↦ by
-    rw [show jacobiThetaFour 0 z = jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) by
-      rw [UpperHalfPlane.coe_vadd]
-      simpa [add_comm] using (TauCeti.jacobiThetaThree_add_one (0 : ℂ) (z : ℂ)).symm]
-    exact hMA ((1 : ℝ) +ᵥ z) (by simpa using hz)⟩
-
-theorem analyticAt_cuspFunction_jacobiThetaThree :
-    AnalyticAt ℂ
-      (UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)) 0 :=
-  UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
-    periodic_comp_ofComplex_jacobiThetaThree mdifferentiable_jacobiThetaThree_zero
-    isBoundedAtImInfty_jacobiThetaThree_zero
-
-theorem analyticAt_cuspFunction_jacobiThetaFour :
-    AnalyticAt ℂ
-      (UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)) 0 :=
-  UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
-    periodic_comp_ofComplex_jacobiThetaFour mdifferentiable_jacobiThetaFour_zero
-    isBoundedAtImInfty_jacobiThetaFour_zero
+/-- The theta continuation is holomorphic on the whole upper half-plane. -/
+theorem mdifferentiable_ellipticSecondKindTheta :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) := by
+  have htheta := mdifferentiable_jacobiThetaThree_zero
+  rw [show (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) =
+      fun z : UpperHalfPlane ↦ (1 - modularLambda z) * jacobiThetaThree 0 z ^ 2 +
+        (secondKindE2Polynomial z / 3) / jacobiThetaThree 0 z ^ 2 by
+          funext z
+          exact ellipticSecondKindTheta_eq_lambda_add_E2 z]
+  have hpolydiv : MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
+      (fun z : UpperHalfPlane ↦ secondKindE2Polynomial z / 3) :=
+    mdifferentiable_secondKindE2Polynomial.div mdifferentiable_const (fun _ ↦ by norm_num)
+  exact ((mdifferentiable_const.sub mdifferentiable_modularLambda).mul (htheta.pow 2)).add
+    (hpolydiv.div (htheta.pow 2)
+      (fun z ↦ pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero z.im_pos)))
 
 private noncomputable def e2QCoeff (n : ℕ) : ℂ :=
   if n = 0 then 1 else -24 * ArithmeticFunction.sigma 1 n
@@ -1134,32 +768,17 @@ private theorem hasSum_secondKindE2QCoeff (z : UpperHalfPlane) :
     HasSum
       (fun n : ℕ ↦ secondKindE2QCoeff n • Function.Periodic.qParam 2 z ^ n)
       (secondKindE2Polynomial z) := by
-  have htwo : Function.Periodic.qParam 1 z = Function.Periodic.qParam 2 z ^ 2 := by
-    simp only [Function.Periodic.qParam]
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    norm_num
-    ring
+  have hsq (w : ℂ) : Function.Periodic.qParam 1 w = Function.Periodic.qParam 2 w ^ 2 := by
+    simpa using (TauCeti.Periodic.qParam_nat_mul_pow (h := 1) two_ne_zero w).symm
   have hhalf : Function.Periodic.qParam 1
       ((((TauCeti.scaleGL 2)⁻¹ • z : UpperHalfPlane)) : ℂ) =
       Function.Periodic.qParam 2 z ^ 1 := by
-    rw [show (((TauCeti.scaleGL 2)⁻¹ • z : UpperHalfPlane) : ℂ) = (z : ℂ) / (2 : ℂ) by
-      exact TauCeti.coe_inv_scaleGL_smul z]
-    simp only [Function.Periodic.qParam, pow_one]
-    congr 1
-    norm_num
-    ring
+    rw [hsq, ← TauCeti.qParam_scaleGL_smul, smul_inv_smul, pow_one]
   have hfour : Function.Periodic.qParam 1
       (((TauCeti.scaleGL 2 • z : UpperHalfPlane)) : ℂ) =
       Function.Periodic.qParam 2 z ^ 4 := by
-    rw [show ((TauCeti.scaleGL 2 • z : UpperHalfPlane) : ℂ) = (2 : ℂ) * (z : ℂ) by
-      exact TauCeti.coe_scaleGL_smul z]
-    simp only [Function.Periodic.qParam]
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    norm_num
-    ring
-  have h0 := hasSum_e2DilatedQCoeff z z (r := 2) (by norm_num) htwo
+    rw [hsq, TauCeti.qParam_scaleGL_smul, ← pow_mul]
+  have h0 := hasSum_e2DilatedQCoeff z z (r := 2) (by norm_num) (hsq z)
   have hh := hasSum_e2DilatedQCoeff z ((TauCeti.scaleGL 2)⁻¹ • z)
     (r := 1) (by norm_num) hhalf
   have hd := hasSum_e2DilatedQCoeff z (TauCeti.scaleGL 2 • z)
@@ -1180,19 +799,182 @@ theorem secondKindE2QCoeff_zero_one_two_three :
   have h3 : ArithmeticFunction.sigma 1 3 = 4 := by decide
   norm_num [secondKindE2QCoeff, e2DilatedQCoeff, e2QCoeff, h1, h2, h3]
 
+/-- The corrected global theta continuation has the same cusp normalization as the local
+hypergeometric integral: it tends to `1` at `i∞`. -/
+theorem tendsto_ellipticSecondKindTheta :
+    Tendsto ellipticSecondKindTheta (comap im atTop) (nhds 1) := by
+  have h3 : Tendsto (fun τ : ℂ ↦ jacobiThetaThree 0 τ) (comap im atTop) (nhds 1) := by
+    simpa only [TauCeti.jacobiThetaThree_zero] using
+      TauCeti.tendsto_jacobiTheta_comap_im_atTop
+  have hP : Tendsto (fun τ : ℂ ↦ secondKindE2Polynomial (UpperHalfPlane.ofComplex τ))
+      (comap im atTop) (nhds 0) := by
+    have h := UpperHalfPlane.tendsto_atImInfty_of_hasSum_qExpansion two_pos
+      hasSum_secondKindE2QCoeff
+    rw [secondKindE2QCoeff_zero_one_two_three.1] at h
+    exact h.comp UpperHalfPlane.tendsto_comap_im_ofComplex
+  have h := (((tendsto_const_nhds (x := (1 : ℂ))).sub tendsto_modularLambda).mul (h3.pow 2)).add
+    ((hP.div_const 3).div (h3.pow 2) (by norm_num))
+  rw [show ((1 : ℂ) - 0) * 1 ^ 2 + 0 / 3 / 1 ^ 2 = 1 by norm_num] at h
+  refine h.congr' ?_
+  filter_upwards [tendsto_comap.eventually (eventually_gt_atTop 0)] with τ hτ
+  have hc : ((UpperHalfPlane.ofComplex τ : UpperHalfPlane) : ℂ) = τ := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hτ, UpperHalfPlane.coe_mk]
+  have he := ellipticSecondKindTheta_eq_lambda_add_E2 (UpperHalfPlane.ofComplex τ)
+  rw [hc] at he
+  exact he.symm
+
+theorem periodic_comp_ofComplex_ellipticSecondKindTheta :
+    Function.Periodic
+      ((fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) ∘ UpperHalfPlane.ofComplex) 2 :=
+  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
+    simpa [UpperHalfPlane.coe_vadd, add_comm] using ellipticSecondKindTheta_add_two (z : ℂ)
+
+/-- The continuation is bounded at the cusp, as required for its convergent q-expansion. -/
+theorem isBoundedAtImInfty_ellipticSecondKindTheta :
+    UpperHalfPlane.IsBoundedAtImInfty
+      (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z) :=
+  (tendsto_ellipticSecondKindTheta.comp UpperHalfPlane.tendsto_coe_atImInfty).isBigO_one ℝ
+
+/-- The full convergent period-two q-expansion of the corrected continuation. -/
+theorem hasSum_qExpansion_ellipticSecondKindTheta (z : UpperHalfPlane) :
+    HasSum
+      (fun n : ℕ ↦
+        (UpperHalfPlane.qExpansion 2
+          (fun w : UpperHalfPlane ↦ ellipticSecondKindTheta w)).coeff n •
+            Function.Periodic.qParam 2 z ^ n)
+      (ellipticSecondKindTheta z) := by
+  apply UpperHalfPlane.hasSum_qExpansion two_pos
+  · exact periodic_comp_ofComplex_ellipticSecondKindTheta
+  · exact mdifferentiable_ellipticSecondKindTheta
+  · exact isBoundedAtImInfty_ellipticSecondKindTheta
+
+/-- The constant coefficient of the period-two q-expansion is the cusp normalization `1`. -/
+theorem qExpansion_ellipticSecondKindTheta_coeff_zero :
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ ellipticSecondKindTheta z)).coeff 0 = 1 := by
+  rw [UpperHalfPlane.qExpansion_coeff_zero two_pos]
+  · exact Tendsto.limUnder_eq
+      (tendsto_ellipticSecondKindTheta.comp UpperHalfPlane.tendsto_coe_atImInfty)
+  · exact UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
+      periodic_comp_ofComplex_ellipticSecondKindTheta
+      mdifferentiable_ellipticSecondKindTheta isBoundedAtImInfty_ellipticSecondKindTheta
+  · exact periodic_comp_ofComplex_ellipticSecondKindTheta
+
+/-- Explicit complete coefficients of theta-three for the period-two parameter
+`q = exp (π i τ)`. -/
+noncomputable def thetaThreeQCoeff (n : ℕ) : ℂ :=
+  if n = 0 then 1 else if IsSquare n then 2 else 0
+
+theorem periodic_comp_ofComplex_jacobiThetaThree :
+    Function.Periodic
+      ((fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) ∘ UpperHalfPlane.ofComplex) 2 :=
+  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
+    simpa [UpperHalfPlane.coe_vadd, add_comm] using jacobiThetaThree_add_two 0 (z : ℂ)
+
+/-- The native q-expansion of theta-three has the explicit sparse square coefficients. -/
+theorem qExpansion_jacobiThetaThree_coeff (n : ℕ) :
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff n = thetaThreeQCoeff n := by
+  have h : (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z) =
+      ZLattice.thetaSeries (Submodule.span ℤ {1} : Submodule ℤ ℝ) := by
+    funext z
+    rw [ZLattice.thetaSeries_span_one, TauCeti.jacobiThetaThree_zero]
+  rw [h, ZLattice.qExpansion_two_thetaSeries_span_one_coeff, thetaThreeQCoeff]
+
+private theorem jacobiThetaFour_zero_eq_vadd (z : UpperHalfPlane) :
+    jacobiThetaFour 0 z = jacobiThetaThree 0 (((1 : ℝ) +ᵥ z : UpperHalfPlane) : ℂ) := by
+  rw [UpperHalfPlane.coe_vadd]
+  simpa [add_comm] using (TauCeti.jacobiThetaThree_add_one (0 : ℂ) (z : ℂ)).symm
+
+/-- Theta-four is the unit translate of theta-three, so its period-two q-coefficients acquire
+the sign `exp (π i n)`. -/
+theorem qExpansion_jacobiThetaFour_coeff (n : ℕ) :
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff n =
+        Function.Periodic.qParam 2 (n : ℝ) * thetaThreeQCoeff n := by
+  have hshift : (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) =
+      fun z : UpperHalfPlane ↦ jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) :=
+    funext jacobiThetaFour_zero_eq_vadd
+  rw [hshift, UpperHalfPlane.qExpansion_coeff_comp_vadd two_pos
+    periodic_comp_ofComplex_jacobiThetaThree mdifferentiable_jacobiThetaThree_zero
+    isBoundedAtImInfty_jacobiThetaThree_zero, qExpansion_jacobiThetaThree_coeff]
+  norm_num
+
+theorem qExpansion_jacobiThetaThree_coeff_zero_one_two_three :
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 0 = 1 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 1 = 2 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 2 = 0 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)).coeff 3 = 0 := by
+  have h2 : ¬IsSquare 2 := Nat.prime_two.prime.not_isSquare
+  have h3 : ¬IsSquare 3 := Nat.prime_three.prime.not_isSquare
+  norm_num [qExpansion_jacobiThetaThree_coeff, thetaThreeQCoeff, h2, h3]
+
+theorem qExpansion_jacobiThetaFour_coeff_zero_one_two_three :
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 0 = 1 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 1 = -2 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 2 = 0 ∧
+    (UpperHalfPlane.qExpansion 2
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)).coeff 3 = 0 := by
+  have h2 : ¬IsSquare 2 := Nat.prime_two.prime.not_isSquare
+  have h3 : ¬IsSquare 3 := Nat.prime_three.prime.not_isSquare
+  have h0 : Function.Periodic.qParam 2 0 = 1 := by simp [Function.Periodic.qParam]
+  have h1 : Function.Periodic.qParam 2 1 = -1 := by
+    rw [← TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, mul_one, Complex.exp_pi_mul_I]
+  norm_num [qExpansion_jacobiThetaFour_coeff, thetaThreeQCoeff, h0, h1, h2, h3]
+
+private theorem periodic_comp_ofComplex_jacobiThetaFour :
+    Function.Periodic
+      ((fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) ∘ UpperHalfPlane.ofComplex) 2 :=
+  UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
+    simpa [UpperHalfPlane.coe_vadd, add_comm] using jacobiThetaFour_add_two 0 (z : ℂ)
+
+private theorem mdifferentiable_jacobiThetaFour_zero :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) := by
+  have hshift : (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) =
+      fun z : UpperHalfPlane ↦ jacobiThetaThree 0 ((1 : ℝ) +ᵥ z) :=
+    funext jacobiThetaFour_zero_eq_vadd
+  rw [hshift]
+  simpa only [UpperHalfPlane.upperRightHom_smul, Function.comp_def] using
+    mdifferentiable_jacobiThetaThree_zero.comp
+      (UpperHalfPlane.mdifferentiable_smul
+        (g := Matrix.GeneralLinearGroup.upperRightHom 1) (by simp))
+
+private theorem isBoundedAtImInfty_jacobiThetaFour_zero :
+    UpperHalfPlane.IsBoundedAtImInfty
+      (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z) := by
+  obtain ⟨M, A, hMA⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp
+    isBoundedAtImInfty_jacobiThetaThree_zero
+  apply UpperHalfPlane.isBoundedAtImInfty_iff.mpr
+  exact ⟨M, A, fun z hz ↦ by
+    rw [jacobiThetaFour_zero_eq_vadd]
+    exact hMA ((1 : ℝ) +ᵥ z) (by simpa using hz)⟩
+
+theorem analyticAt_cuspFunction_jacobiThetaThree :
+    AnalyticAt ℂ
+      (UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ jacobiThetaThree 0 z)) 0 :=
+  UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
+    periodic_comp_ofComplex_jacobiThetaThree mdifferentiable_jacobiThetaThree_zero
+    isBoundedAtImInfty_jacobiThetaThree_zero
+
+theorem analyticAt_cuspFunction_jacobiThetaFour :
+    AnalyticAt ℂ
+      (UpperHalfPlane.cuspFunction 2 (fun z : UpperHalfPlane ↦ jacobiThetaFour 0 z)) 0 :=
+  UpperHalfPlane.analyticAt_cuspFunction_zero two_pos
+    periodic_comp_ofComplex_jacobiThetaFour mdifferentiable_jacobiThetaFour_zero
+    isBoundedAtImInfty_jacobiThetaFour_zero
+
 private theorem secondKindE2Polynomial_vadd_two (z : UpperHalfPlane) :
     secondKindE2Polynomial ((2 : ℝ) +ᵥ z) = secondKindE2Polynomial z := by
   have hq : Function.Periodic.qParam 2 (((2 : ℝ) +ᵥ z : UpperHalfPlane) : ℂ) =
       Function.Periodic.qParam 2 z := by
-    simp only [Function.Periodic.qParam, UpperHalfPlane.coe_vadd]
-    calc
-      cexp (2 * π * I * ((2 : ℂ) + (z : ℂ)) / 2) =
-          cexp (2 * π * I * (z : ℂ) / 2 + 2 * π * I) := by
-        congr 1
-        ring
-      _ = cexp (2 * π * I * (z : ℂ) / 2) := by
-        rw [Complex.exp_add]
-        simp
+    simpa [UpperHalfPlane.coe_vadd, add_comm] using TauCeti.Periodic.periodic_qParam 2 (z : ℂ)
   rw [← (hasSum_secondKindE2QCoeff ((2 : ℝ) +ᵥ z)).tsum_eq,
     ← (hasSum_secondKindE2QCoeff z).tsum_eq]
   apply tsum_congr

@@ -39,23 +39,20 @@ theorem thetaTwo_second_ratio_sub_thetaThree_second_ratio {τ : ℂ}
   have c₁ : ContDiffAt ℂ 2 θ₁ 0 := (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt
   have c₂ : ContDiffAt ℂ 2 θ₂ 0 := (differentiable_jacobiThetaTwo hτ).contDiff.contDiffAt
   have c₃ : ContDiffAt ℂ 2 θ₃ 0 := (differentiable_jacobiThetaThree hτ).contDiff.contDiffAt
-  have hEq : (fun z ↦ θ₄ 0 ^ 2 * (θ₁ z * θ₁ z)) =
-      fun z ↦ θ₂ 0 ^ 2 * (θ₃ z * θ₃ z) - θ₃ 0 ^ 2 * (θ₂ z * θ₂ z) := by
+  have hEq : (fun z ↦ θ₄ 0 ^ 2 * θ₁ z ^ 2) =
+      fun z ↦ θ₂ 0 ^ 2 * θ₃ z ^ 2 - θ₃ 0 ^ 2 * θ₂ z ^ 2 := by
     funext z
     have h := jacobiThetaOne_add_mul_jacobiThetaOne_sub z 0 τ
     simp only [add_zero, sub_zero] at h
     dsimp only [θ₁, θ₂, θ₃, θ₄]
     linear_combination h
-  have cR1 : ContDiffAt ℂ 2 (fun z ↦ θ₂ 0 ^ 2 * (θ₃ z * θ₃ z)) 0 := by fun_prop
-  have cR2 : ContDiffAt ℂ 2 (fun z ↦ θ₃ 0 ^ 2 * (θ₂ z * θ₂ z)) 0 := by fun_prop
-  have hsquare (f : ℂ → ℂ) (C : ℂ) (cf : ContDiffAt ℂ 2 f 0) :
-      iteratedDeriv 2 (fun z ↦ C * (f z * f z)) 0 =
-        C * (2 * f 0 * iteratedDeriv 2 f 0 + 2 * deriv f 0 ^ 2) := by
-    rw [iteratedDeriv_const_mul_field, iteratedDeriv_two_fun_mul cf cf]
-    ring
+  have cR1 : ContDiffAt ℂ 2 (fun z ↦ θ₂ 0 ^ 2 * θ₃ z ^ 2) 0 := by fun_prop
+  have cR2 : ContDiffAt ℂ 2 (fun z ↦ θ₃ 0 ^ 2 * θ₂ z ^ 2) 0 := by fun_prop
   have h := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv 2 f 0) hEq
-  rw [hsquare θ₁ (θ₄ 0 ^ 2) c₁, iteratedDeriv_fun_sub cR1 cR2,
-    hsquare θ₃ (θ₂ 0 ^ 2) c₃, hsquare θ₂ (θ₃ 0 ^ 2) c₂] at h
+  rw [iteratedDeriv_fun_sub cR1 cR2, iteratedDeriv_const_mul_field,
+    iteratedDeriv_const_mul_field, iteratedDeriv_const_mul_field,
+    iteratedDeriv_two_fun_sq θ₁ c₁, iteratedDeriv_two_fun_sq θ₃ c₃,
+    iteratedDeriv_two_fun_sq θ₂ c₂] at h
   have e₂ : Function.Even θ₂ := fun z ↦ jacobiThetaTwo_neg z τ
   have e₃ : Function.Even θ₃ := fun z ↦ jacobiThetaThree_neg z τ
   have hd₂ : deriv θ₂ 0 = 0 := e₂.deriv_zero
@@ -93,13 +90,6 @@ private theorem iteratedDeriv_two_thetaThree_shift_mul {τ : ℂ} (hτ : 0 < τ.
     simp only [iteratedDeriv_succ]
     exact TauCeti.deriv_neg_eq_of_eventually_odd (Filter.Eventually.of_forall e₃d)
   rw [e₃ w, hderiv, hsecond]
-  ring
-
-private theorem iteratedDeriv_two_fun_sq (f : ℂ → ℂ) (cf : ContDiffAt ℂ 2 f 0) :
-    iteratedDeriv 2 (fun z ↦ f z ^ 2) 0 =
-      2 * f 0 * iteratedDeriv 2 f 0 + 2 * deriv f 0 ^ 2 := by
-  simp only [pow_two]
-  rw [iteratedDeriv_two_fun_mul cf cf]
   ring
 
 private theorem thetaThree_second_derivative_function_identity {τ : ℂ} (hτ : 0 < τ.im) :
@@ -212,39 +202,24 @@ theorem thetaThree_fourth_derivative_identity {τ : ℂ} (hτ : 0 < τ.im) :
 private noncomputable def thetaWeightedSeries (τ : ℂ) (k : ℕ) (z : ℂ) : ℂ :=
   ∑' n : ℤ, (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) τ
 
-private theorem norm_thetaWeightedSeries_deriv_term_le {τ w : ℂ} {T S : ℝ}
-    (hT : 0 < T) (hTτ : T < τ.im) (hw : |w.im| < π * S) (k : ℕ) (n : ℤ) :
-    ‖(2 * I * n) ^ (k + 1) * jacobiTheta₂_term n (w / π) τ‖ ≤
-      2 ^ (k + 1) * (|n| ^ (k + 1) * Real.exp (-π * (T * n ^ 2 - 2 * S * |n|))) := by
-  have hc : ‖(2 * I * (n : ℂ)) ^ (k + 1)‖ = 2 ^ (k + 1) * |n| ^ (k + 1) := by
-    rw [norm_pow, norm_mul, norm_mul, norm_ofNat, norm_I]
-    simp only [mul_one, Complex.norm_intCast, Int.cast_abs]
-    exact mul_pow _ _ _
-  rw [norm_mul, hc]
-  have hw' : |(w / π).im| ≤ S := by
-    have him : (w / (π : ℂ)).im = w.im / π := by
-      rw [div_im, ofReal_re, ofReal_im, mul_zero, normSq_ofReal]
-      field_simp [Real.pi_ne_zero]
-      ring
-    rw [him, abs_div, abs_of_pos Real.pi_pos]
-    exact (div_le_iff₀ Real.pi_pos).2 (by simpa [mul_comm] using hw.le)
-  simpa only [Int.cast_abs, mul_assoc] using mul_le_mul_of_nonneg_left
-    (norm_jacobiTheta₂_term_le hT hw' hTτ.le n)
-    (show 0 ≤ (2 : ℝ) ^ (k + 1) * (|n| : ℝ) ^ (k + 1) by positivity)
-
-private theorem summable_thetaWeightedSeries_term {τ z : ℂ} {T S : ℝ}
-    (hT : 0 < T) (hTτ : T < τ.im) (hSz : |(z / π).im| < S) (k : ℕ) :
-    Summable fun n : ℤ ↦ (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) τ := by
-  refine ((summable_pow_mul_jacobiTheta₂_term_bound S hT k).mul_left (2 ^ k)).of_norm_bounded ?_
-  intro n
+private theorem norm_thetaWeightedSeries_term_le {τ w : ℂ} {T S : ℝ}
+    (hT : 0 < T) (hTτ : T < τ.im) (hw : |(w / π).im| ≤ S) (k : ℕ) (n : ℤ) :
+    ‖(2 * I * n) ^ k * jacobiTheta₂_term n (w / π) τ‖ ≤
+      2 ^ k * (|n| ^ k * Real.exp (-π * (T * n ^ 2 - 2 * S * |n|))) := by
   have hc : ‖(2 * I * (n : ℂ)) ^ k‖ = 2 ^ k * |n| ^ k := by
     rw [norm_pow, norm_mul, norm_mul, norm_ofNat, norm_I]
     simp only [mul_one, Complex.norm_intCast, Int.cast_abs]
     exact mul_pow _ _ _
   rw [norm_mul, hc]
   simpa only [Int.cast_abs, mul_assoc] using mul_le_mul_of_nonneg_left
-    (norm_jacobiTheta₂_term_le hT hSz.le hTτ.le n)
+    (norm_jacobiTheta₂_term_le hT hw hTτ.le n)
     (show 0 ≤ (2 : ℝ) ^ k * (|n| : ℝ) ^ k by positivity)
+
+private theorem summable_thetaWeightedSeries_term {τ z : ℂ} {T S : ℝ}
+    (hT : 0 < T) (hTτ : T < τ.im) (hSz : |(z / π).im| < S) (k : ℕ) :
+    Summable fun n : ℤ ↦ (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) τ :=
+  ((summable_pow_mul_jacobiTheta₂_term_bound S hT k).mul_left (2 ^ k)).of_norm_bounded
+    (norm_thetaWeightedSeries_term_le hT hTτ hSz.le k)
 
 -- Elaborating the locally uniform derivative bound has a large coercion-normalization term.
 private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
@@ -278,8 +253,11 @@ private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k
       field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
       ring
   have hbound (n : ℤ) (w : ℂ) (hw : w ∈ V) : ‖g' n w‖ ≤ u n := by
-    dsimp only [g', u]
-    exact norm_thetaWeightedSeries_deriv_term_le hT hTτ hw k n
+    have hw' : |(w / π).im| ≤ S := by
+      rw [Complex.div_ofReal_im, abs_div, abs_of_pos Real.pi_pos]
+      exact (div_le_iff₀ Real.pi_pos).2
+        (by simpa [mul_comm] using (show |w.im| < π * S from hw).le)
+    exact norm_thetaWeightedSeries_term_le hT hTτ hw' (k + 1) n
   have hus : Summable u := by
     dsimp only [u]
     exact (summable_pow_mul_jacobiTheta₂_term_bound S hT (k + 1)).mul_left _
@@ -288,11 +266,7 @@ private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k
     exact summable_thetaWeightedSeries_term hT hTτ hSz k
   have hzV : z ∈ V := by
     dsimp only [V, Set.mem_ofPred_eq]
-    have him : (z / (π : ℂ)).im = z.im / π := by
-      rw [div_im, ofReal_re, ofReal_im, mul_zero, normSq_ofReal]
-      field_simp [Real.pi_ne_zero]
-      ring
-    rw [him, abs_div, abs_of_pos Real.pi_pos] at hSz
+    rw [Complex.div_ofReal_im, abs_div, abs_of_pos Real.pi_pos] at hSz
     exact (by simpa [mul_comm] using (div_lt_iff₀ Real.pi_pos).1 hSz)
   exact hasDerivAt_tsum_of_isPreconnected hus hVo hVp hg hbound hzV hbase hzV
 
@@ -312,13 +286,11 @@ private theorem iteratedDeriv_four_jacobiThetaThree_eq_weighted {τ : ℂ} (hτ 
 private noncomputable def thetaNomeWeightedSeries (k : ℕ) (τ : ℂ) : ℂ :=
   ∑' n : ℤ, (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * τ)
 
-private theorem norm_thetaNomeWeightedSeries_deriv_term_le {w : ℂ} {T : ℝ}
-    (hT : 0 < T) (hw : T < w.im) (k : ℕ) (n : ℤ) :
-    ‖(π * I * n ^ 2) ^ (k + 1) * cexp (π * I * n ^ 2 * w)‖ ≤
-      π ^ (k + 1) * (|n| ^ (2 * (k + 1)) *
-        Real.exp (-π * (T * n ^ 2 - 2 * 0 * |n|))) := by
-  have hc : ‖(π * I * (n : ℂ) ^ 2) ^ (k + 1)‖ =
-      π ^ (k + 1) * |n| ^ (2 * (k + 1)) := by
+private theorem norm_thetaNomeWeightedSeries_term_le {w : ℂ} {T : ℝ}
+    (hT : 0 < T) (hw : T ≤ w.im) (k : ℕ) (n : ℤ) :
+    ‖(π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * w)‖ ≤
+      π ^ k * (|n| ^ (2 * k) * Real.exp (-π * (T * n ^ 2 - 2 * 0 * |n|))) := by
+  have hc : ‖(π * I * (n : ℂ) ^ 2) ^ k‖ = π ^ k * |n| ^ (2 * k) := by
     rw [norm_pow, norm_mul, norm_mul, Complex.norm_of_nonneg Real.pi_pos.le,
       norm_I, mul_one, norm_pow, norm_intCast, Int.cast_abs, mul_pow, ← pow_mul]
   rw [norm_mul, hc]
@@ -329,28 +301,14 @@ private theorem norm_thetaNomeWeightedSeries_deriv_term_le {w : ℂ} {T : ℝ}
   rw [he]
   simpa only [Int.cast_abs, mul_assoc] using mul_le_mul_of_nonneg_left
     (norm_jacobiTheta₂_term_le (S := 0) (z := (0 : ℂ)) (τ := w) hT
-      (by norm_num) hw.le n)
-    (show 0 ≤ π ^ (k + 1) * (|n| : ℝ) ^ (2 * (k + 1)) by positivity)
+      (by norm_num) hw n)
+    (show 0 ≤ π ^ k * (|n| : ℝ) ^ (2 * k) by positivity)
 
 private theorem summable_thetaNomeWeightedSeries_term {τ : ℂ} {T : ℝ}
     (hT : 0 < T) (hTτ : T < τ.im) (k : ℕ) :
-    Summable fun n : ℤ ↦ (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * τ) := by
-  refine ((summable_pow_mul_jacobiTheta₂_term_bound 0 hT (2 * k)).mul_left
-    (π ^ k)).of_norm_bounded ?_
-  intro n
-  have hc : ‖(π * I * (n : ℂ) ^ 2) ^ k‖ = π ^ k * |n| ^ (2 * k) := by
-    rw [norm_pow, norm_mul, norm_mul, Complex.norm_of_nonneg Real.pi_pos.le,
-      norm_I, mul_one, norm_pow, norm_intCast, Int.cast_abs, mul_pow, ← pow_mul]
-  rw [norm_mul, hc]
-  have he : cexp (π * I * (n : ℂ) ^ 2 * τ) = jacobiTheta₂_term n 0 τ := by
-    unfold jacobiTheta₂_term
-    congr 1
-    ring
-  rw [he]
-  simpa only [Int.cast_abs, mul_assoc] using mul_le_mul_of_nonneg_left
-    (norm_jacobiTheta₂_term_le (S := 0) (z := (0 : ℂ)) (τ := τ) hT
-      (by norm_num) hTτ.le n)
-    (show 0 ≤ π ^ k * (|n| : ℝ) ^ (2 * k) by positivity)
+    Summable fun n : ℤ ↦ (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * τ) :=
+  ((summable_pow_mul_jacobiTheta₂_term_bound 0 hT (2 * k)).mul_left (π ^ k)).of_norm_bounded
+    (norm_thetaNomeWeightedSeries_term_le hT hTτ.le k)
 
 -- The second nome derivative uses the same locally uniform bound with a doubled exponent.
 private theorem hasDerivAt_thetaNomeWeightedSeries {τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
@@ -377,8 +335,7 @@ private theorem hasDerivAt_thetaNomeWeightedSeries {τ : ℂ} (hτ : 0 < τ.im) 
     · simp only [id_eq]
       ring
   have hbound (n : ℤ) (w : ℂ) (hw : w ∈ V) : ‖g' n w‖ ≤ u n := by
-    dsimp only [g', u]
-    exact norm_thetaNomeWeightedSeries_deriv_term_le hT hw k n
+    exact norm_thetaNomeWeightedSeries_term_le hT (le_of_lt hw) (k + 1) n
   have hus : Summable u := by
     dsimp only [u]
     exact (summable_pow_mul_jacobiTheta₂_term_bound 0 hT (2 * (k + 1))).mul_left _
@@ -396,8 +353,7 @@ theorem deriv_deriv_jacobiTheta_eq_fourth {τ : ℂ} (hτ : 0 < τ.im) :
     simp only [thetaNomeWeightedSeries, pow_zero, one_mul, jacobiTheta]
   have hdd : deriv (deriv jacobiTheta) τ = thetaNomeWeightedSeries 2 τ := by
     rw [hzero]
-    have hu : ∀ᶠ z in 𝓝 τ, 0 < z.im :=
-      continuousAt_const.eventually_lt continuous_im.continuousAt hτ
+    have hu : ∀ᶠ z in 𝓝 τ, 0 < z.im := UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ
     have hd01 : deriv (thetaNomeWeightedSeries 0) =ᶠ[𝓝 τ]
         thetaNomeWeightedSeries 1 := by
       filter_upwards [hu] with z hz
