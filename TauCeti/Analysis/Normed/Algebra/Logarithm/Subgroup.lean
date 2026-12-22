@@ -42,7 +42,7 @@ omit [TopologicalSpace G] [NormedAlgebra ℚ R] [CompleteSpace R] in
     x ∈ logSet ρ Γ ↔ ∃ g ∈ Γ, (ρ g : R) = exp x := Iff.rfl
 
 /-- Uniform isolation of the identity gives uniform isolation of the zero logarithm. -/
-theorem exists_logSet_isolating_nhds (hρ : IsInducing ρ) {V : Set G} (hv : V ∈ 𝓝 1) :
+theorem exists_logSet_isolating_nhds (ρ : G →* Rˣ) (hρ : IsInducing ρ) {V : Set G} (hv : V ∈ 𝓝 1) :
     ∃ U ∈ 𝓝 (0 : R), ∀ Γ : Subgroup G, (∀ g ∈ Γ, g ∈ V → g = 1) →
       ∀ x ∈ logSet ρ Γ, x ∈ U → x = 0 := by
   obtain ⟨D, hd, hi, _⟩ := exists_mem_nhds_injOn_exp_and_commute_of_commute_exp R
@@ -57,7 +57,7 @@ theorem exists_logSet_isolating_nhds (hρ : IsInducing ρ) {V : Set G} (hv : V �
 
 /-- A sufficiently small nonidentity element of a discrete subgroup gives a nonzero logarithm
 in `V` that commutes with every subgroup logarithm in `U`. -/
-theorem exists_small_commuting_log (hρ : IsEmbedding ρ) :
+theorem exists_small_commuting_log (ρ : G →* Rˣ) (hρ : IsEmbedding ρ) :
     ∃ U ∈ 𝓝 (0 : R), ∀ V ∈ 𝓝 (0 : R), ∃ W ∈ 𝓝 (1 : G),
       ∀ (Γ : Subgroup G) [DiscreteTopology Γ], ∀ g ∈ Γ, g ≠ 1 → g ∈ W →
       ∃ x ∈ logSet ρ Γ, x ≠ 0 ∧ x ∈ V ∧ ∀ y ∈ logSet ρ Γ, y ∈ U → Commute y x := by

@@ -168,3 +168,14 @@ theorem conjCLM_conjCLM (A : V →L[𝕜] V) : e.conjCLM (e.conjCLM A) = A := by
 end ConjugateOperator
 
 end OrthonormalBasis
+
+namespace EuclideanSpace
+
+/-- Conjugation in the standard orthonormal basis conjugates each coordinate. -/
+@[simp]
+theorem basisFun_conjugation_apply {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (x : EuclideanSpace 𝕜 ι) (i : ι) :
+    (basisFun ι 𝕜).conjugation x i = star (x i) := by
+  rw [← basisFun_inner, OrthonormalBasis.inner_conjugation, basisFun_inner, starRingEnd_apply]
+
+end EuclideanSpace

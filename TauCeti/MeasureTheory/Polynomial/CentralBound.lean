@@ -12,6 +12,11 @@ public import TauCeti.MeasureTheory.Polynomial.Norm
 /-!
 # Nondivergence for vectors that commute with every short vector
 
+`exists_central_bound` bounds the measure of times when a short vector commutes
+with every vector of bounded length. This estimate controls time in the thin part.
+
+## Implementation notes
+
 At a marked time, a short vector cannot commute with the entire flag.
 Inside a flag element every vector does commute with the whole flag.
 This gives a lower length bound there. By the determinant estimate,
@@ -32,7 +37,7 @@ open scoped ENNReal
 
 namespace TauCeti.Polynomial.LocalLattice.Family
 
-open TauCeti.Polynomial
+open TauCeti.Polynomial TauCeti.LocalLattice TauCeti.LocalLattice.Family
 
 variable {ε : ℝ}
 
@@ -61,8 +66,10 @@ private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε
   exact ⟨ht, fun hmark ↦ hsmall.not_ge
     (hh A F Q t (hi t) (fun W hW ↦ (hF W hW).1) hmark x hx hne hc)⟩
 
-/-- The same estimate for any positive initial length bound and any
-positive radius for the commutation condition. -/
+/-- Suppose every nonzero vector has length at least `r` at one time in `[a, b]`.
+Then the times in this interval when some nonzero vector of length below `α` commutes
+with every vector of length at most `R` have measure at most `ε * (b - a)`.
+The bound `α` is uniform over injective polynomial paths of degree at most `d`. -/
 theorem exists_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
     (hε : 0 < ε) (hr : 0 < r) (hR : 0 < R) :
     ∃ α : ℝ, 0 < α ∧ ∀ (A : Family ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),

@@ -27,9 +27,15 @@ public section
 
 open Set Module Submodule
 
-namespace TauCeti.Polynomial.LocalLattice
+/-- A linear map commutes with a finite linear combination. -/
+theorem LinearMap.map_fintypeLinearCombination {R M N κ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype κ]
+    (f : M →ₗ[R] N) (v : κ → M) (u : κ → R) :
+    f (Fintype.linearCombination R v u) = Fintype.linearCombination R (f ∘ v) u := by
+  simp [Fintype.linearCombination_apply]
 
-open TauCeti.Polynomial
+namespace TauCeti.LocalLattice
+
 open TauCeti (IsIntegralVector plucker)
 
 /-- A set of vectors with an additive group on every commuting subspace. -/
@@ -79,12 +85,12 @@ theorem sup_span_singleton_mem_subspaces (hW : W ∈ A.subspaces) (hx : x ∈ A.
   exact (span_singleton_le_iff_mem _ _).mpr (A.symm _ _
     (sup_le hc ((span_singleton_le_iff_mem _ _).mpr (A.refl x)) hy))
 
-theorem linearCombination_mem (hW : W ∈ A.subspaces) (hv : IsFrame A.vectors W v)
+theorem fintypeLinearCombination_mem (hW : W ∈ A.subspaces) (hv : IsFrame A.vectors W v)
     {w : Fin k → ℝ} (hw : IsIntegralVector w) :
     Fintype.linearCombination ℝ v w ∈ A.vectors ∩ W := by
   obtain ⟨L, he⟩ := A.group W (A.mem_subspaces_iff.mp hW).1
   rw [← he]
-  refine Submodule.linearCombination_mem_of_isIntegralVector (L := L) (fun i ↦ ?_) hw
+  refine hw.fintypeLinearCombination_mem (L := L) (fun i ↦ ?_)
   rw [← SetLike.mem_coe]
   rw [he]
   exact ⟨hv.mem i, by rw [← hv.span_eq]; exact subset_span (mem_range_self i)⟩
@@ -100,7 +106,7 @@ theorem chainHeight_subspaces_le : A.subspaces.chainHeight (· ≤ ·) ≤ Finty
 theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
     (h : ∀ x ∈ A.vectors, x ≠ 0 → (Fintype.card ι + 1 : ℝ) ≤ ‖T x‖) :
     ∃ F : Submodule ℝ (ι → ℝ) → ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ,
-      ∀ W ∈ A.subspaces, IsHeight A.vectors W (F W) ∧ 1 ≤ F W T := by
+      ∀ W ∈ A.subspaces, IsHeight 2 A.vectors W (F W) ∧ 1 ≤ F W T := by
   classical
   have hb (W) (hW : W ∈ A.subspaces) {n : ℕ} (w : Fin n → ι → ℝ)
       (hw : IsFrame A.vectors W w) : 1 ≤ ‖plucker (T ∘ w)‖ := by
@@ -108,10 +114,8 @@ theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
     intro u hu hne
     have hne' : Fintype.linearCombination ℝ w u ≠ 0 := by
       simpa only [map_zero] using hw.independent.fintypeLinearCombination_injective.ne hne
-    have hm := h _ (A.linearCombination_mem hW hw hu).1 hne'
-    rw [Fintype.linearCombination_apply, map_sum] at hm
-    simp only [Fintype.linearCombination_apply, Function.comp_apply]
-    simp only [map_smul] at hm
+    have hm := h _ (A.fintypeLinearCombination_mem hW hw hu).1 hne'
+    rw [T.map_fintypeLinearCombination] at hm
     exact le_trans (by exact_mod_cast Nat.add_le_add_right hw.le_card 1) hm
   choose! F hF using fun W hW ↦ exists_height (A.mem_subspaces_iff.mp hW).2 (hb W hW)
   refine ⟨F, fun W hW ↦ ⟨hF W hW, ?_⟩⟩
@@ -123,32 +127,30 @@ theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
 bounded height, then the short vectors span that subspace. -/
 theorem exists_bound_on_generators (ι : Type*) [Fintype ι] [LinearOrder ι] {δ : ℝ} (hδ : 0 < δ) :
     ∃ M : ℝ, 0 < M ∧ ∀ (A : Family ι) (W : Submodule ℝ (ι → ℝ)), W ∈ A.subspaces →
-      ∀ (F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ), IsHeight A.vectors W F →
+      ∀ {C : ℝ} (F : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ), IsHeight C A.vectors W F →
       ∀ (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)), Function.Injective T → F T ≤ 1 →
       (∀ x ∈ A.vectors, x ∈ W → x ≠ 0 → δ ≤ ‖T x‖) →
       ∀ U : Submodule ℝ (ι → ℝ), (∀ x ∈ A.vectors, x ∈ W → ‖T x‖ ≤ M → x ∈ U) → W ≤ U := by
   obtain ⟨M, hm, hh⟩ := exists_uniform_spanning_bound ι hδ
   refine ⟨M, hm, ?_⟩
-  intro A W hW F hF T hi hdet hs U hU
+  intro A W hW C F hF T hi hdet hs U hU
   obtain ⟨k, v, hv, he⟩ := hF.exists_frame
   rw [he] at hdet
-  have hc (w : Fin k → ℝ) : Fintype.linearCombination ℝ (T ∘ v) w =
-      T (Fintype.linearCombination ℝ v w) := by simp [Fintype.linearCombination_apply]
   have ht := hh _ (hv.independent.map' T (LinearMap.ker_eq_bot.mpr hi)) hdet
   have ht' := ht fun w hw hne ↦ by
-    obtain ⟨hm, hw'⟩ := A.linearCombination_mem hW hv hw
-    rw [hc]
+    obtain ⟨hm, hw'⟩ := A.fintypeLinearCombination_mem hW hv hw
+    rw [← T.map_fintypeLinearCombination]
     apply hs _ hm hw'
     simpa only [map_zero] using hv.independent.fintypeLinearCombination_injective.ne hne
   rw [← hv.span_eq, ← Fintype.range_linearCombination, ← Submodule.map_top,
     Submodule.map_le_iff_le_comap, ← ht']
   apply Submodule.span_le.mpr
   intro w hw
-  obtain ⟨hm, hw'⟩ := A.linearCombination_mem hW hv hw.1
+  obtain ⟨hm, hw'⟩ := A.fintypeLinearCombination_mem hW hv hw.1
   apply hU _ hm hw'
-  rw [← hc]
+  rw [T.map_fintypeLinearCombination]
   exact hw.2
 
 end Family
 
-end TauCeti.Polynomial.LocalLattice
+end TauCeti.LocalLattice

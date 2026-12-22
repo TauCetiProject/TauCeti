@@ -33,6 +33,8 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 * `TauCeti.two_nsmul_abs_max_zero_min_add_min_zero_max`: `2 • |u| = |a| + |b| - |b - a|`.
 * `TauCeti.min_le_min_add_min`: truncation at a height `0 ≤ b` is subadditive on nonnegative
   elements, `min w b ≤ min u b + min v b` for `w ≤ u + v`.
+* `TauCeti.add_max_sub_zero_eq_max`: `a + max (b - a) 0 = max a b`.
+* `TauCeti.monotone_max_sub_zero`: the positive part `x ↦ max (x - t) 0` of `x - t` is monotone.
 -/
 
 public section
@@ -95,5 +97,13 @@ theorem two_nsmul_abs_max_zero_min_add_min_zero_max (a b : α) :
 theorem min_le_min_add_min {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
     (hw : w ≤ u + v) : min w b ≤ min u b + min v b := by
   grind
+
+/-- An element plus the positive part of the excess of another over it is their maximum. -/
+theorem add_max_sub_zero_eq_max (a b : α) : a + max (b - a) 0 = max a b := by
+  grind
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is monotone in `x`. -/
+theorem monotone_max_sub_zero (t : α) : Monotone fun x : α ↦ max (x - t) 0 :=
+  fun _ _ hxy ↦ max_le_max (sub_le_sub_right hxy t) le_rfl
 
 end TauCeti

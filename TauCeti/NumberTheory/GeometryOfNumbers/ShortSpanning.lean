@@ -34,10 +34,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {k : ℕ}
 
-private theorem integral_cast {κ : Type*} (z : κ → ℤ) :
-    IsIntegralVector (fun i ↦ (z i : ℝ)) :=
-  isIntegralVector_iff.mpr fun i ↦ ⟨z i, rfl⟩
-
 /-- A sufficiently large lower bound on lengths forces a large minor. -/
 theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : LinearIndependent ℝ v)
     (h : ∀ x : Fin k → ℝ, IsIntegralVector x → x ≠ 0 →
@@ -52,7 +48,7 @@ theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : Line
     (a := fun _ ↦ 1) (fun _ ↦ zero_le_one)
     (by simpa only [Finset.prod_const_one, he] using hsmall.le)
   let x := fun i ↦ (z i : ℝ)
-  have hx : IsIntegralVector x := integral_cast z
+  have hx : IsIntegralVector x := isIntegralVector_intCast z
   have hne : x ≠ 0 := by
     intro he
     apply hz
@@ -86,7 +82,7 @@ private theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrd
     nlinarith [norm_nonneg (A *ᵥ x)]
   have ht (z : Fin k → ℤ) (hz : z ≠ 0) :
       n * r < ‖A *ᵥ (fun i ↦ (z i : ℝ))‖ := by
-    have hi := integral_cast z
+    have hi := isIntegralVector_intCast z
     refine lt_of_lt_of_le ?_ (hs _ hi (by
       intro he
       apply hz
@@ -109,7 +105,7 @@ private theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrd
   apply Submodule.span_mono
   rintro _ ⟨j, rfl⟩
   refine ⟨?_, (hc _).trans ?_⟩
-  · exact integral_cast (B.col j)
+  · exact isIntegralVector_intCast (B.col j)
   have hl : ‖A *ᵥ C.col j‖ ≤ M :=
     (pi_norm_le_iff_of_nonneg hM).mpr fun i ↦ by
       rw [Real.norm_eq_abs]
@@ -120,7 +116,10 @@ private theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrd
       · exact le_max_right ..
   exact (mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)).trans (by linarith)
 
-/-- A single bound works for every frame in a fixed ambient space. -/
+/-- Fix a lower bound `δ > 0` for the lengths of nonzero integral combinations of an
+independent family. If the Plücker norm is at most one, the coefficients of all integral
+combinations of length at most `M` span the coefficient space. The bound `M` depends only
+on `δ` and the ambient space. -/
 theorem exists_uniform_spanning_bound (ι : Type*) [Fintype ι] [LinearOrder ι] {δ : ℝ} (hδ : 0 < δ) :
     ∃ M : ℝ, 0 < M ∧ ∀ {k : ℕ} (v : Fin k → ι → ℝ), LinearIndependent ℝ v →
       ‖plucker v‖ ≤ 1 →

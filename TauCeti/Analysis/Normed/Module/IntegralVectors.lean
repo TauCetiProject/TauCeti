@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Group.Pi
 
 The coordinate projections specialize `Submodule.integralVectors` to real vectors.
 For a finite coordinate set, the maximum norm of such a vector is a natural number.
+Integral linear combinations of vectors in a ℤ-submodule belong to the submodule.
 -/
 
 public section
@@ -36,7 +37,7 @@ theorem isIntegralVector_def {v : ι → ℝ} :
   Iff.rfl
 
 /-- Test integrality one coordinate at a time. -/
-@[simp] theorem isIntegralVector_iff {v : ι → ℝ} :
+theorem isIntegralVector_iff {v : ι → ℝ} :
     IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i := by
   simp [isIntegralVector_def, Submodule.mem_integralVectors_iff]
 
@@ -52,17 +53,21 @@ theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIn
   rw [← hi, ← he]
   simp
 
-end TauCeti
+/-- Every integer vector gives a real vector with integer coordinates. -/
+theorem isIntegralVector_intCast (z : ι → ℤ) : IsIntegralVector (fun i ↦ (z i : ℝ)) :=
+  isIntegralVector_iff.mpr fun i ↦ ⟨z i, rfl⟩
 
-/-- An integral linear combination belongs to the additive group of the columns. -/
-theorem Submodule.linearCombination_mem_of_isIntegralVector {M κ : Type*} [Fintype κ]
+/-- An integral linear combination of vectors in a ℤ-submodule `L` belongs to `L`. -/
+theorem IsIntegralVector.fintypeLinearCombination_mem {M κ : Type*} [Fintype κ]
     [AddCommGroup M] [Module ℝ M] {v : κ → M} {L : Submodule ℤ M}
-    (hv : ∀ i, v i ∈ L) {x : κ → ℝ} (hx : TauCeti.IsIntegralVector x) :
+    {x : κ → ℝ} (hx : IsIntegralVector x) (hv : ∀ i, v i ∈ L) :
     Fintype.linearCombination ℝ v x ∈ L := by
   rw [Fintype.linearCombination_apply]
   apply L.sum_mem
   intro i _
-  rw [TauCeti.isIntegralVector_iff] at hx
+  rw [isIntegralVector_iff] at hx
   obtain ⟨z, hz⟩ := hx i
   rw [← hz, Int.cast_smul_eq_zsmul]
   exact L.smul_mem _ (hv i)
+
+end TauCeti

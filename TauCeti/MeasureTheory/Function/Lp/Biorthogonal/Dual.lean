@@ -9,6 +9,7 @@ public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
@@ -21,7 +22,10 @@ Let `a i`, `i ∈ ι`, be finitely many scalar functions in `Lᵖ(μ)`, `1 ≤ p
 measure space. A tuple `x : ι → X` of vectors in a normed space has the coefficient norm
 `TauCeti.jointSumNorm a p μ x = ‖∑ i, a i • x i‖_{Lᵖ(μ; X)}`. A tuple `f : ι → X⋆` of functionals
 acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p μ f` is the norm of
-this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`.
+this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
+absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms
+(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
 space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
@@ -32,8 +36,10 @@ allows incomplete vector spaces and both endpoint exponents.
 
 A function `F ∈ L^{p'}(μ; X⋆)` *represents* `f` if `∫ a i • F dμ = f i` for every `i`. Then
 `∑ i, f i (x i)` is the integral pairing of `F` with `∑ i, a i • x i`
-(`TauCeti.sum_integral_smul_apply`), so Hölder's inequality bounds the dual norm by the norm of
-any representative (`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
+(`TauCeti.sum_integral_smul_apply`; more generally, bidual coefficients `z i ∈ X⋆⋆` pair with the
+moments of `F` as `F` pairs with `∑ i, a i • z i`, `TauCeti.sum_apply_integral_smul`), so
+Hölder's inequality bounds the dual norm by the norm of any representative
+(`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
 `b j ∈ L^{p'}(μ)` (`TauCeti.BiorthogonalAt`), then `∑ j, conj (b j) • f j` represents `f`
 (`TauCeti.BiorthogonalAt.integral_smul_sum_conj_smul`), and the dual norm is the infimum of the
 norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). No completeness of
@@ -88,7 +94,9 @@ theorem jointSumNorm_def (x : ι → X) :
   (rfl)
 
 /-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
-theorem memLp_sum_smul_const (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem memLp_sum_smul_const {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
+    (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
 
@@ -103,23 +111,65 @@ theorem jointDualNorm_le_iff {C : ℝ≥0∞} :
     jointDualNorm a p μ f ≤ C ↔ ∀ x, jointSumNorm a p μ x ≤ 1 → ‖∑ i, f i (x i)‖ₑ ≤ C :=
   iSup₂_le_iff
 
+/-- The joint sum norm is absolutely homogeneous. -/
+theorem jointSumNorm_smul (c : 𝕜) (x : ι → X) :
+    jointSumNorm a p μ (c • x) = ‖c‖ₑ * jointSumNorm a p μ x := by
+  rw [jointSumNorm_def, jointSumNorm_def, ← eLpNorm_const_smul]
+  congr 1
+  ext ω
+  simp [Finset.smul_sum, smul_comm c]
+
+/-- **Hölder's inequality for the joint dual norm.** A coefficient functional of finite dual
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms. -/
+theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a p μ f ≠ ∞)
+    {x : ι → X} (hx : jointSumNorm a p μ x ≠ ∞) :
+    ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f * jointSumNorm a p μ x := by
+  -- The functional is bounded by the dual norm on every multiple of `x` in the unit ball.
+  have key (c : 𝕜) (hc : ‖c‖ₑ * jointSumNorm a p μ x ≤ 1) :
+      ‖c‖ₑ * ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f := by
+    have h := enorm_sum_apply_le_jointDualNorm (a := a) (p := p) (μ := μ) (f := f) (x := c • x)
+      (by rwa [jointSumNorm_smul])
+    simpa [← Finset.mul_sum] using h
+  generalize ‖∑ i, f i (x i)‖ₑ = e at key ⊢
+  generalize jointSumNorm a p μ x = s at hx key ⊢
+  rcases eq_or_ne s 0 with rfl | h0
+  · -- Every multiple of `x` lies in the unit ball, so a finite dual norm forces the value zero.
+    rw [mul_zero, nonpos_iff_eq_zero]
+    by_contra he
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt he hf
+    have h := key n (by simp)
+    rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast] at h
+    exact (hn.trans_le h).false
+  · -- Normalize `x` to have joint sum norm one.
+    exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
+
 end Definitions
 
 section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
+/-- Bidual coefficients paired with the moments `∫ a i • F dμ` of an `X⋆`-valued function `F`
+give the integral pairing of `F` with the coefficient sum `∑ i, a i • z i` in `X⋆⋆`. -/
+theorem sum_apply_integral_smul (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
+    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
+  have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
+  have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun i _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← (z i).integral_comp_comm (hint i)]
+    simp
+  · exact ((z i).integrable_comp (hint i)).congr (ae_of_all _ fun ω ↦ by simp)
+
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/
 theorem sum_integral_smul_apply (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
     (hF : MemLp F p.conjExponent μ) (x : ι → X) :
     ∑ i, (∫ ω, a i ω • F ω ∂μ) (x i) = ∫ ω, F ω (∑ i, a i ω • x i) ∂μ := by
-  simp_rw [map_sum, map_smul]
-  rw [integral_finsetSum _ fun i _ ↦ ?_]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ContinuousLinearMap.integral_apply ((ha i).integrable_smul hF)]
-    simp only [smul_apply, smul_eq_mul]
-  · exact (ContinuousLinearMap.apply 𝕜 𝕜 (x i)).integrable_comp ((ha i).integrable_smul hF)
+  simpa [map_sum, map_smul] using
+    sum_apply_integral_smul ha hF fun i ↦ ContinuousLinearMap.apply 𝕜 𝕜 (x i)
 
 /-- **The dual norm is at most the norm of any representative.** If the moments
 `∫ a i • F dμ` of `F ∈ L^{p'}(μ; X⋆)` are `f i`, then the coefficient functional `f` has norm at
@@ -163,7 +213,8 @@ end Representatives
 
 section Synthesis
 
-variable {a : ι → Ω → 𝕜}
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
 
 /-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
 map into `Lᵖ(μ; X)`. -/
@@ -183,9 +234,64 @@ theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
 
 /-- The `Lᵖ` norm of a coefficient sum is its joint sum norm. -/
 @[simp]
-theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+theorem enorm_synthesisLp {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     ‖synthesisLp ha x‖ₑ = jointSumNorm a p μ x := by
   rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha x), jointSumNorm_def]
+
+variable (ha : ∀ i, MemLp (a i) p μ)
+
+/-- Synthesis is the finite sum of the elementary scalar-vector tensors. -/
+theorem synthesisLp_eq_sum_compLp (x : ι → X) :
+    synthesisLp ha x =
+      ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp ((ha i).toLp (a i)) := by
+  apply Lp.ext
+  filter_upwards [coeFn_synthesisLp ha x,
+    Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ (fun i ↦ (ha i).toLp (a i)) x,
+    ae_all_iff.mpr fun i ↦ (ha i).coeFn_toLp] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃]
+
+/-- Finite synthesis is continuous in the vector coefficients, including at exponent infinity. -/
+theorem continuous_synthesisLp [Fact (1 ≤ p)] : Continuous (synthesisLp ha (X := X)) := by
+  have heq : (synthesisLp ha (X := X) : (ι → X) → Lp X p μ) =
+      fun x ↦ ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp
+        ((ha i).toLp (a i)) := funext (synthesisLp_eq_sum_compLp ha)
+  rw [heq]
+  apply continuous_finsetSum _ fun i _ ↦ ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply,
+    ContinuousLinearMap.lsmul_flip_apply] using
+    (((ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpL₂ p μ).flip
+      ((ha i).toLp (a i))).continuous.comp (continuous_apply i)
+
+/-- Postcomposition of a coefficient sum applies the map to each vector coefficient. -/
+@[simp]
+theorem compLp_synthesisLp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (L : X →L[𝕜] Y) (x : ι → X) :
+    L.compLp (synthesisLp ha x) = synthesisLp ha (fun i ↦ L (x i)) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLp (synthesisLp ha x), coeFn_synthesisLp ha x,
+    coeFn_synthesisLp ha (fun i ↦ L (x i))] with ω h₁ h₂ h₃
+  simp only [h₁, h₂, h₃, map_sum, map_smul]
+
+/-- The synthesis range is the span of its elementary tensors. -/
+theorem range_synthesisLp :
+    LinearMap.range (synthesisLp ha (X := X)) =
+      Submodule.span 𝕜 {f : Lp X p μ | ∃ i x,
+        f = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp ((ha i).toLp (a i))} := by
+  classical
+  apply le_antisymm
+  · rintro _ ⟨x, rfl⟩
+    rw [synthesisLp_eq_sum_compLp]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, x i, rfl⟩
+  · refine Submodule.span_le.mpr ?_
+    rintro f ⟨i, x, rfl⟩
+    refine ⟨Pi.single i x, ?_⟩
+    rw [synthesisLp_eq_sum_compLp, Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji
+      simp [hji]
+    · simp
 
 /-- Synthesis of a singleton tuple is the corresponding elementary coefficient sum. -/
 @[simp]

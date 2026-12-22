@@ -87,7 +87,8 @@ theorem hasProd_one_sub_inv_absNorm_zero :
   rw [finprod_ite_le_eq_prod_normLE N (fun v ↦ 1 - (N v : ℝ)⁻¹)]
   simp only [Function.comp_apply, ENNReal.toReal_prod]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
-  have hN : 1 ≤ (N v : ℝ≥0∞) := by exact_mod_cast v.one_lt_absNorm.le
+  have hN : 1 ≤ (N v : ℝ≥0∞) := by
+    exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).le
   simp [ENNReal.toReal_sub_of_le (ENNReal.inv_le_one.mpr hN)]
 
 end TauCeti.LFunctions

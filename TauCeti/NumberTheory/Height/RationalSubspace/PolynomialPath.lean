@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.LocalLattice.PolynomialPath
-public import TauCeti.Analysis.Polynomial.VectorPathNorm
+public import TauCeti.NumberTheory.Height.Frame.PolynomialPath
 public import TauCeti.NumberTheory.Height.RationalSubspace.Basic
 
 /-!

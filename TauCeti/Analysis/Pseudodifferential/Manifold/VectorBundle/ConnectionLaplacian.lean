@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -111,9 +112,9 @@ order `2`. -/
 theorem id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators :
     LinearMap.id + cov.complexSmoothRoughLaplacian covT hJ ∈
       sectionClassicalPseudodifferentialOperators 2 :=
-  add_mem (sectionClassicalPseudodifferentialOperators_le 2 (by norm_num)
-      id_mem_sectionClassicalPseudodifferentialOperators)
+  id_add_mem_sectionClassicalPseudodifferentialOperators
     (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators covT hJ)
+    (k := 2) (by norm_num)
 
 variable [FiniteDimensional ℂ V]
 
@@ -131,10 +132,8 @@ theorem isSectionClassicalElliptic_complexSmoothRoughLaplacian :
 /-- **The positive connection Laplacian `1 + ∇*∇` is elliptic.** It differs from the rough
 Laplacian by an operator of order `0`. -/
 theorem isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian :
-    IsSectionClassicalElliptic 2 (LinearMap.id + cov.complexSmoothRoughLaplacian covT hJ) := by
-  rw [add_comm, isSectionClassicalElliptic_add_iff (sectionClassicalPseudodifferentialOperators_le
-    1 (by norm_num) id_mem_sectionClassicalPseudodifferentialOperators)]
-  exact cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian covT hJ
+    IsSectionClassicalElliptic 2 (LinearMap.id + cov.complexSmoothRoughLaplacian covT hJ) :=
+  (cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian covT hJ).id_add (k := 1) (by norm_num)
 
 end Pseudodifferential
 
@@ -258,25 +257,10 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothR
         hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (LinearMap.id +
           cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
         zero_le_two f,
-        (f : LpSection ℂ V E 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))⟫_ℂ := by
-  have hL := cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators
-    (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
-  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff _ he ψ t ρ hρ b hψ hρψ he ψ t
-    ρ hρ b hψ hρψ _ zero_le_two).1 f.property
-  rw [sectionChartSobolevRealization_apply _ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _
-    zero_le_two hx, ← hx]
-  -- Both sides are continuous on `H²(M; E)`, in which the smooth sections are dense.
-  refine (sectionChartReading he ψ t ρ hρ b 2).denseRange_toRangeClosure.induction_on x
-    (isClosed_le (by fun_prop) (by fun_prop)) fun u ↦ ?_
-  -- On a smooth section `u`, `re ⟪(1 + ∇*∇) u, u⟫ = ‖u‖² + re ∫ ⟪∇*∇ u, u⟫ dV ≥ ‖u‖²`.
-  have hu := cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hcov u
-  rw [← ContMDiffSection.inner_toLp] at hu
-  rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hL hψ hρψ (by norm_num),
-    sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
-  simp only [LinearMap.add_apply, LinearMap.id_apply, map_add, inner_add_left]
-  rw [@norm_sq_eq_re_inner ℂ]
-  linarith
+        (f : LpSection ℂ V E 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))⟫_ℂ :=
+  norm_sq_le_re_inner_sectionChartSobolevRealization_id_add zero_le_two
+    (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+    (cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hcov) f
 
 include hE hcov in
 /-- **The realization of `1 + ∇*∇` is injective**, being bounded below by `1`. -/
@@ -284,14 +268,10 @@ theorem ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq
     (sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ
       he ψ t ρ hρ b hψ hρψ (LinearMap.id +
         cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ)
-      zero_le_two).ker = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun f hf ↦ ?_
-  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hf
-  have h :=
-    cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE
-      hcov he ψ t ρ hρ b hψ hρψ y
-  rw [hy, inner_zero_left, map_zero] at h
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (by positivity)))
+      zero_le_two).ker = ⊥ :=
+  ker_sectionChartSobolevRealization_id_add zero_le_two
+    (cov.complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
+    (cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hcov)
 
 include hE hcov in
 /-- **The Sobolev domains of the powers of `1 + ∇*∇`.** On a closed Riemannian manifold, let `∇`

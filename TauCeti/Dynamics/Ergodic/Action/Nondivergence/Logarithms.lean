@@ -8,17 +8,20 @@ module
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Subgroup
 public import TauCeti.NumberTheory.Height.LocalLattice.Commuting
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import Mathlib.Algebra.Group.Commute.Hom
+import Mathlib.Algebra.Group.Units.Basic
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 
 import TauCeti.Analysis.Normed.Algebra.Basic
 
 /-!
-# The logarithms of a linear group form a commuting family
+# Stabilizer logarithms as a `LocalLattice.Family`
 
-Use coordinates on the real algebra. Transport each logarithm by conjugation.
-The exponential takes addition of commuting elements to multiplication.
+The vectors of `MonoidHom.logFamily` are the coordinates of subgroup logarithms.
+They form an additive group on each commuting subspace. Conjugation transports
+stabilizer logarithms in both directions. `MonoidHom.exists_short_central_vector`
+uses this transport to express a short logarithm in the coordinates of the
+original stabilizer and to preserve commutation with all short logarithms.
 
 ## References
 
@@ -31,7 +34,15 @@ public section
 
 open Set Module NormedSpace
 
-open MulAction Subgroup Polynomial TauCeti.Polynomial
+open MulAction Subgroup TauCeti
+
+/-- Conjugation by a unit preserves and reflects commutation. -/
+theorem Commute.units_conj_iff {M : Type*} [Monoid M] (u : Mˣ) {a b : M} :
+    Commute ((u : M) * a * ↑u⁻¹) ((u : M) * b * ↑u⁻¹) ↔ Commute a b := by
+  have he (x y : M) :
+      (u : M) * x * ↑u⁻¹ * ((u : M) * y * ↑u⁻¹) = (u : M) * (x * y) * ↑u⁻¹ := by
+    simp only [mul_assoc, Units.inv_mul_cancel_left]
+  rw [commute_iff_eq, commute_iff_eq, he, he, (u⁻¹).mul_left_inj, u.mul_right_inj]
 
 namespace MonoidHom
 
@@ -129,11 +140,6 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
     exact he)
   rw [← hv'] at h
   simp only [Units.conjLinear_apply] at h
-  let φ := MulDistribMulAction.toMulEquiv R (ConjAct.toConjAct (ρ g))
-  have hφ (z : R) : φ z = (ρ g).val * z * (ρ g).inv := by
-    simp only [φ, MulDistribMulAction.toMulEquiv_apply, ConjAct.units_smul_def,
-      ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv]
-  apply Commute.of_map φ.injective
-  simpa only [hφ] using h
+  exact (Commute.units_conj_iff (ρ g)).mp h
 
 end MonoidHom

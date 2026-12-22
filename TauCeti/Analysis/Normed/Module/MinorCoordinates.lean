@@ -39,16 +39,18 @@ theorem exists_minor_coordinates {v : Fin k → ι → ℝ} (hv : LinearIndepend
       ∀ x : Fin k → ℝ, ‖Fintype.linearCombination ℝ v x‖ ≤ (k : ℝ) * ‖A *ᵥ x‖ := by
   let B := Matrix.of v
   obtain ⟨e, hn, he, hb⟩ :=
-    AbsoluteValue.exists_pivot_inv_mul_le_one AbsoluteValue.abs (x := B) hv
+    AbsoluteValue.exists_pivot_inv_mul_le_one AbsoluteValue.abs (x := B)
+      (by simpa only [B, Matrix.row_of] using hv)
   let P := B.submatrix id e
   refine ⟨Pᵀ, by rwa [det_transpose], ?_, ?_⟩
   · rw [det_transpose, Pi.norm_def, Finset.sup_univ_eq_ciSup, NNReal.coe_iSup]
     simp only [coe_nnNorm, Real.norm_eq_abs]
-    exact he
+    simpa only [P, B, Matrix.row_of, AbsoluteValue.abs_apply] using he
   intro x
   have hx : Fintype.linearCombination ℝ v x = x ᵥ* B := by
     rw [← Matrix.mulVec_transpose]
-    exact Matrix.linearCombination_col_eq_mulVec Bᵀ x
+    simpa only [Matrix.col_transpose, B, Matrix.row_of, Algebra.algebraMap_self_apply] using
+      Matrix.linearCombination_col_eq_mulVec Bᵀ x
   have hmul : P * (P⁻¹ * B) = B := P.mul_nonsing_inv_cancel_left B (isUnit_iff_ne_zero.mpr hn)
   have hnorm : ‖(P⁻¹ * B)ᵀ‖ ≤ k := by
     have h := Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le (A := (P⁻¹ * B)ᵀ)

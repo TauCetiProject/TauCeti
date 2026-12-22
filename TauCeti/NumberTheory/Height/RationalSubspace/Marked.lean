@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.RationalSubspace.Basic
-public import TauCeti.Order.MarkedFlag
+public import TauCeti.NumberTheory.Height.LocalLattice.Marked
 
 /-!
 # Lower bound for the norm of an integer vector at a marked time
@@ -22,6 +22,38 @@ public section
 
 namespace TauCeti
 
+namespace LocalLattice.Family
+
+/-- Integer vectors form a family in which all vectors commute. -/
+noncomputable def integral (ι : Type*) : Family ι where
+  vectors := {x | IsIntegralVector x}
+  centralizer _ := ⊤
+  refl _ := Submodule.mem_top
+  symm _ _ _ := Submodule.mem_top
+  group W _ := by
+    let L := Submodule.integralVectors ℤ
+      (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
+    refine ⟨L ⊓ W.restrictScalars ℤ, ?_⟩
+    ext x
+    exact and_congr isIntegralVector_def.symm Iff.rfl
+
+@[simp] theorem integral_vectors (ι : Type*) :
+    (integral ι).vectors = {x | IsIntegralVector x} := (rfl)
+
+@[simp] theorem integral_centralizer {ι : Type*} (x : ι → ℝ) :
+    (integral ι).centralizer x = ⊤ := (rfl)
+
+/-- The commuting subspaces of the integral family are the nonzero rational subspaces. -/
+@[simp] theorem integral_subspaces (ι : Type*) :
+    (integral ι).subspaces = rationalSubspaces ι := by
+  ext W
+  simp only [mem_subspaces_iff, integral_centralizer, le_top, implies_true, integral_vectors,
+    true_and, mem_rationalSubspaces_iff]
+
+end LocalLattice.Family
+
+open LocalLattice.Family
+
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
   {δ ρ : ℝ}
 
@@ -34,25 +66,17 @@ theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
     (he : ∀ W ∈ rationalSubspaces ι, F W t = rationalSubspaceHeight T W)
     {x : ι → ℝ} (hx : IsIntegralVector x) (hne : x ≠ 0) :
     δ / (Fintype.card ι + 1 : ℝ) ≤ ‖T x‖ := by
-  by_contra! hsmall
-  have hm := (lt_div_iff₀ (by positivity)).mp hsmall
-  have hh : ‖T x‖ < δ :=
-    lt_of_le_of_lt (le_mul_of_one_le_right (norm_nonneg _) (by simp)) hm
-  have hxW :=
-    (IsFrame.singleton (D := {x | IsIntegralVector x}) hx
-      hne).mem_rationalSubspaces
-  have hs : F (ℝ ∙ x) t < δ := by
-    rw [he _ hxW]
-    exact (rationalSubspaceHeight_span_singleton_le T hx).trans_lt hh
-  refine hs.not_ge (h.le_of_sup hδρ hxW ?_)
-  intro W hW hF hn
-  have hu := sup_span_singleton_mem_rationalSubspaces hW hx hn
-  refine ⟨hu, ?_⟩
-  rw [he _ hu]
-  apply (rationalSubspaceHeight_sup_span_singleton_le T hW hx hn).trans_lt
-  apply lt_of_le_of_lt _ hm
-  rw [mul_comm ‖T x‖ (Fintype.card ι + 1 : ℝ)]
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact mul_le_of_le_one_right (norm_nonneg _) (by rw [← he _ hW]; exact hF.2.trans hρ)
+  rw [← one_mul (Fintype.card ι + 1 : ℝ)]
+  refine le_norm_of_isMarked_centralizer (A := integral ι) (T := T) (F := F) (t := t)
+    (H := fun W S ↦ rationalSubspaceHeight S W) zero_lt_one hδρ hρ ?_ ?_ ?_ hne ?_
+  · rw [integral_subspaces, integral_vectors]
+    exact fun _ hW ↦ isHeight_rationalSubspaceHeight hW
+  · rwa [integral_subspaces]
+  · rw [integral_vectors]
+    exact hx
+  rw [integral_subspaces, integral_centralizer,
+    show {W ∈ rationalSubspaces ι | W ≤ ⊤} = rationalSubspaces ι from
+      Set.ext fun _ ↦ and_iff_left le_top]
+  exact h
 
 end TauCeti

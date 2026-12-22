@@ -70,9 +70,11 @@ private theorem le_norm_transport_conjLinear_of_notMem_thinPart {ι X : Type*}
   rw [map_zero]
   exact e.symm.injective (hz.trans (map_zero e.symm).symm)
 
-/-- For a given degree bound and `ε > 0`, there is an open neighborhood `W` of one
-such that each path that leaves the `V`-thin part spends at most a fraction `ε` of the
-interval in the `W`-thin part. -/
+/-- Let `ρ` embed the group into the units of a finite-dimensional real algebra.
+For each `d` and `ε > 0` there is an open identity neighborhood `W` with the following
+property. Suppose conjugation along `u` through `ρ` has polynomial matrix coefficients
+of degree at most `d`. If the orbit lies outside the `V`-thin part at some time in `[a, b]`,
+it spends at most a fraction `ε` of this interval in the `W`-thin part. -/
 theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbedding ρ)
     (d : ℕ) {V : Set G} (hV : V ∈ 𝓝 1) (hε : 0 < ε) :
     ∃ W : Set G, IsOpen W ∧ 1 ∈ W ∧ ∀ {X : Type*} [MulAction G X],
@@ -87,12 +89,13 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
   have h0 := he.tendsto 0
   have h0' := he'.tendsto 0
   rw [map_zero] at h0 h0'
-  obtain ⟨U, hu, hU⟩ := exists_logSet_isolating_nhds hρ.isInducing hV
-  obtain ⟨D, hd, hD⟩ := exists_small_commuting_log hρ
+  obtain ⟨U, hu, hU⟩ := ρ.exists_logSet_isolating_nhds hρ.isInducing hV
+  obtain ⟨D, hd, hD⟩ := ρ.exists_small_commuting_log hρ
   obtain ⟨r, hr, hr'⟩ := Metric.mem_nhds_iff.mp (h0' hu)
   obtain ⟨r', hrp, hrp'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (h0' hd)
-  obtain ⟨α, ha, hh⟩ := LocalLattice.Family.exists_central_bound
-    (Fin (finrank ℝ R)) d hε hr hrp
+  obtain ⟨α, ha, hh⟩ :=
+    TauCeti.Polynomial.LocalLattice.Family.exists_central_bound
+      (Fin (finrank ℝ R)) d hε hr hrp
   obtain ⟨B, hb, hB⟩ := hD _ (h0 (Metric.ball_mem_nhds 0 ha))
   obtain ⟨W, hw, ho, h1⟩ := mem_nhds_iff.mp hb
   refine ⟨W, ho, h1, ?_⟩

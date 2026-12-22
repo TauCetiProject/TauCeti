@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.Limits.Cones
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # Stage functors of a pseudofunctor
 
@@ -145,9 +147,7 @@ theorem stageArrowSquareIso_sourceRow {i : I} {a b : Under i} (f : a ⟶ b)
   have hId : S.hom.app V ≫
       (F.stageFunctor D b.hom).map ((F.stageFunctorId D i).hom.app V) = 𝟙 _ :=
     F.mapComp'_hom_app_comp_map_mapId'_hom_app (D.map (𝟙 i)).toLoc
-      (congrArg Quiver.Hom.toLoc (D.map_id i)) (D.map b.hom).toLoc
-      (congrArg Quiver.Hom.toLoc ((D.map_comp (𝟙 i) b.hom).symm.trans
-        (congrArg D.map (Category.id_comp b.hom)))) V
+      (congrArg Quiver.Hom.toLoc (D.map_id i)) (D.map b.hom).toLoc V
   -- The source-row square has identity left component.
   change (F.stageArrowSquareIso D q).hom.app V ≫
       (F.stageFunctor D b.hom).map ((F.stageFunctorId D i).hom.app V) = R.inv.app V
@@ -180,8 +180,7 @@ theorem stageLimitFunctorIso_id_hom_app (i : I) (V : F.obj (.mk (D.obj i))) :
   apply (cancel_epi ((F.stageLimitFunctorIso c (𝟙 i)).inv.app V)).mp
   rw [Iso.inv_hom_id_app]
   exact (F.mapComp'_hom_app_comp_map_mapId'_hom_app (D.map (𝟙 i)).toLoc
-    (congrArg Quiver.Hom.toLoc (D.map_id i)) (c.ι.app i).toLoc
-    (congrArg Quiver.Hom.toLoc (c.w (𝟙 i))) V).symm
+    (congrArg Quiver.Hom.toLoc (D.map_id i)) (c.ι.app i).toLoc V).symm
 
 /-- Base-change comparisons compose along a pair of stage arrows. -/
 @[reassoc]
@@ -200,8 +199,7 @@ theorem stageLimitFunctorIso_comp_hom_app {i j k : I} (a : i ⟶ j) (b : j ⟶ k
       (c.ι.app j).toLoc (c.ι.app i).toLoc
       (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)
       (congrArg Quiver.Hom.toLoc (c.w b))
-      (congrArg Quiver.Hom.toLoc (c.w (a ≫ b)))
-      (congrArg Quiver.Hom.toLoc (c.w a)) V
+      (congrArg Quiver.Hom.toLoc (c.w (a ≫ b))) V
   apply (cancel_epi ((F.stageLimitFunctorIso c (a ≫ b)).inv.app V)).mp
   simp only [reassoc_of% h, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
 

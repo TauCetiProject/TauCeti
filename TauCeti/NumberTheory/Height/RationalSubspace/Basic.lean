@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Plucker
 public import TauCeti.Order.Height
-public import TauCeti.NumberTheory.Height.Frame
+public import TauCeti.NumberTheory.Height.LocalLattice.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -28,7 +28,6 @@ open Set Module Submodule
 namespace TauCeti
 
 variable {ι : Type*} {k : ℕ} {W : Submodule ℝ (ι → ℝ)}
-
 
 /-- Real subspaces of positive dimension spanned by integer vectors. -/
 def rationalSubspaces (ι : Type*) : Set (Submodule ℝ (ι → ℝ)) :=
@@ -137,7 +136,7 @@ variable (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))
     rationalSubspaceHeight T W = 0 := by
   have hn (k : ℕ) (v : Fin k → ι → ℝ) : ¬IsFrame {x | IsIntegralVector x} W v :=
     fun hv ↦ hW hv.mem_rationalSubspaces
-  simp [rationalSubspaceHeight, hn, -isIntegralVector_iff]
+  simp [rationalSubspaceHeight, hn]
 
 /-- The height is nonnegative for every subspace. -/
 theorem rationalSubspaceHeight_nonneg (W : Submodule ℝ (ι → ℝ)) :
@@ -169,6 +168,14 @@ theorem le_rationalSubspaceHeight_iff (hW : W ∈ rationalSubspaces ι) {c : ℝ
   rw [he T]
   exact h k v hv
 
+/-- The integral frames give an exact height with comparison factor one. -/
+theorem isHeight_rationalSubspaceHeight (hW : W ∈ rationalSubspaces ι) :
+    LocalLattice.IsHeight 1 {x | IsIntegralVector x} W (fun S ↦ rationalSubspaceHeight S W) := by
+  refine ⟨exists_rationalSubspaceHeight_eq hW, ?_⟩
+  intro k v hv S
+  rw [one_mul]
+  exact rationalSubspaceHeight_le_of_frame S hv
+
 /-- The image of an integer vector bounds the height of its span. -/
 theorem rationalSubspaceHeight_span_singleton_le (hx : IsIntegralVector x) :
     rationalSubspaceHeight T (ℝ ∙ x) ≤ ‖T x‖ := by
@@ -176,8 +183,9 @@ theorem rationalSubspaceHeight_span_singleton_le (hx : IsIntegralVector x) :
   · subst x
     rw [span_singleton_eq_bot.mpr rfl, rationalSubspaceHeight_of_notMem T
       bot_notMem_rationalSubspaces, map_zero, norm_zero]
-  exact (rationalSubspaceHeight_le_of_frame T (.singleton hx hne)).trans
-    (norm_plucker_singleton_le _)
+  have hW := (IsFrame.singleton (D := {x | IsIntegralVector x}) hx hne).mem_rationalSubspaces
+  simpa only [one_mul] using
+    (isHeight_rationalSubspaceHeight hW).span_singleton_le zero_le_one hx hne T
 
 /-- Expansion along the new column bounds the height after adjoining an integral direction. -/
 theorem rationalSubspaceHeight_sup_span_singleton_le (hW : W ∈ rationalSubspaces ι)
@@ -185,11 +193,8 @@ theorem rationalSubspaceHeight_sup_span_singleton_le (hW : W ∈ rationalSubspac
     (hne : ¬ℝ ∙ x ≤ W) :
     rationalSubspaceHeight T (W ⊔ ℝ ∙ x) ≤
       (Fintype.card ι + 1 : ℝ) * (‖T x‖ * rationalSubspaceHeight T W) := by
-  obtain ⟨k, v, hv, he⟩ := exists_rationalSubspaceHeight_eq hW
-  apply (rationalSubspaceHeight_le_of_frame T (hv.cons hx hne)).trans
-  rw [Fin.comp_cons, he]
-  apply (norm_plucker_cons_le _ _).trans
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.add_le_add_right hv.le_card 1)
-    (by positivity)
+  have hu := sup_span_singleton_mem_rationalSubspaces hW hx hne
+  simpa only [one_mul] using (isHeight_rationalSubspaceHeight hW).sup_span_singleton_le
+    (isHeight_rationalSubspaceHeight hu) zero_le_one hx hne T
 
 end TauCeti
