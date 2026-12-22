@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.LeftDual
-public import TauCeti.CategoryTheory.Monoidal.Rigid.ClosedUnderDuals
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 
 /-!
 # Closure under duals in a pivotal category

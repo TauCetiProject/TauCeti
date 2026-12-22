@@ -7,14 +7,16 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
-public import TauCeti.CategoryTheory.Monoidal.Rigid.ClosedUnderDuals
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Functor
 
 /-!
 # Full monoidal subcategories of ribbon categories
 
 Let `P` be a property of the objects of a ribbon category that holds for the unit and is closed
-under tensor products and under right and left duals. Then the full subcategory on `P` is ribbon.
+under tensor products. If the full subcategory on `P` is rigid, then it is ribbon. The duals of the
+subcategory need not be the ambient ones. If `P` is closed under right and left duals, the
+subcategory is rigid by `CategoryTheory.ObjectProperty.fullRigidSubcategory`.
 
 ## Main results
 
@@ -30,9 +32,10 @@ namespace CategoryTheory.ObjectProperty
 variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C] [BalancedCategory C]
   [RigidCategory C]
 
-/-- **A full monoidal subcategory of a ribbon category closed under duals is ribbon.** -/
+/-- **A rigid full monoidal subcategory of a ribbon category is ribbon**, for any choice of duals in
+the subcategory. -/
 instance fullRibbonSubcategory [RibbonCategory C] (P : ObjectProperty C) [P.IsMonoidal]
-    [P.IsClosedUnderRightDuals] [P.IsClosedUnderLeftDuals] : RibbonCategory P.FullSubcategory :=
+    [RigidCategory P.FullSubcategory] : RibbonCategory P.FullSubcategory :=
   P.ι.ribbonCategory_of_faithful
 
 end CategoryTheory.ObjectProperty
