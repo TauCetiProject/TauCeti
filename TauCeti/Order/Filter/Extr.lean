@@ -8,7 +8,7 @@ module
 public import Mathlib.Order.Filter.Extr
 
 /-!
-# Minima on sublevels and images, infimum values, and maxima attaining a bound
+# Minima on sublevels and images, infimum values, and maximizers
 
 A minimum on a sublevel transfers to the full admissible set. At an admissible minimizer,
 the sublevel at the minimum value is the set of all minimizers, and in a conditionally complete
@@ -17,6 +17,10 @@ global maximizers are exactly the points attaining it (`TauCeti.isMaxOn_univ_iff
 Pullback objectives along a map `p` also transfer `IsMinOn`, feasible minimizers, and
 attained-minimum existence identically between `s` and `p '' s`, and adding a constant preserves
 `IsMinOn` (`TauCeti.isMinOn_add_const`).
+
+`TauCeti.argmaxCorr` collects the feasible maximizers of a parameterized payoff. At a maximizer
+the payoff equals the supremum of the feasible payoffs. In a conditionally complete lattice,
+if the payoffs are bounded above, the maximizers form the superlevel set at that supremum.
 -/
 
 public section
@@ -75,6 +79,60 @@ theorem exists_mem_image_isMinOn_iff {X Y β : Type*} [Preorder β] {p : X → Y
     {s : Set X} :
     (∃ y ∈ p '' s, IsMinOn f (p '' s) y) ↔ ∃ z ∈ s, IsMinOn (f ∘ p) s z := by
   simp only [exists_mem_image, isMinOn_image_iff]
+
+section Argmax
+
+variable {α β γ : Type*} {φ : α → Set β} {f : α → β → γ} {x : α} {y : β}
+
+section Preorder
+
+variable [Preorder γ]
+
+/-- The feasible points at which the payoff attains its maximum at parameter `x`. -/
+def argmaxCorr (φ : α → Set β) (f : α → β → γ) (x : α) : Set β :=
+  {y ∈ φ x | ∀ z ∈ φ x, f x z ≤ f x y}
+
+/-- The argmax consists of the feasible points whose payoffs dominate all feasible payoffs. -/
+theorem argmaxCorr_def (φ : α → Set β) (f : α → β → γ) (x : α) :
+    argmaxCorr φ f x = {y ∈ φ x | ∀ z ∈ φ x, f x z ≤ f x y} := (rfl)
+
+/-- Membership requires feasibility as well as maximality. -/
+@[simp] theorem mem_argmaxCorr_iff :
+    y ∈ argmaxCorr φ f x ↔ y ∈ φ x ∧ IsMaxOn (f x) (φ x) y := by
+  rw [argmaxCorr_def, mem_ofPred_eq, isMaxOn_iff]
+
+/-- Every maximizer belongs to the feasible set. -/
+theorem argmaxCorr_subset : argmaxCorr φ f x ⊆ φ x :=
+  fun _ hy ↦ (mem_argmaxCorr_iff.mp hy).1
+
+/-- The argmax is empty exactly when there is no feasible maximizer. -/
+theorem argmaxCorr_eq_empty_iff :
+    argmaxCorr φ f x = ∅ ↔ ¬ ∃ y ∈ φ x, IsMaxOn (f x) (φ x) y := by
+  simp only [← not_nonempty_iff_eq_empty, Set.Nonempty, mem_argmaxCorr_iff]
+
+/-- An empty feasible set has no maximizers. -/
+@[simp] theorem argmaxCorr_eq_empty (h : φ x = ∅) : argmaxCorr φ f x = ∅ := by
+  simp [argmaxCorr_eq_empty_iff, h]
+
+end Preorder
+
+/-- At a maximizer the supremum of the feasible payoffs is the payoff itself. -/
+theorem sSup_image_eq_of_mem_argmaxCorr [PartialOrder γ] [OrderSupSet γ]
+    (hy : y ∈ argmaxCorr φ f x) : sSup (f x '' φ x) = f x y := by
+  obtain ⟨hy, hm⟩ := mem_argmaxCorr_iff.mp hy
+  exact (hm.isLUB hy).sSup_eq
+
+/-- For bounded-above payoffs the argmax is the superlevel set at the supremum, even if the
+supremum is not attained. -/
+theorem _root_.BddAbove.argmaxCorr_eq_setOf_sSup_le [ConditionallyCompleteLattice γ]
+    (hb : BddAbove (f x '' φ x)) :
+    argmaxCorr φ f x = {y ∈ φ x | sSup (f x '' φ x) ≤ f x y} := by
+  ext y
+  rw [mem_argmaxCorr_iff, mem_ofPred_eq]
+  refine and_congr_right fun hy ↦ ?_
+  rw [isMaxOn_iff, csSup_le_iff hb ((Set.nonempty_of_mem hy).image _), forall_mem_image]
+
+end Argmax
 
 end TauCeti
 

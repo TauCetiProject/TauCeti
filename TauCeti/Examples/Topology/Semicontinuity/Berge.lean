@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Semicontinuity.Berge
+import Mathlib.Topology.Semicontinuity.Hemicontinuity
 import TauCeti.Topology.Piecewise
 
 /-!
@@ -58,8 +59,8 @@ theorem upperHemicontinuous_argmaxCorr_mul_Icc :
     (fun _ ↦ nonempty_Icc.mpr zero_le_one) (fun _ ↦ isCompact_Icc)
     continuous_mul.continuousOn .const .const).2.1
 
-/-- At zero the open positive half-line meets the argmax, but this fails immediately to
-the left. -/
+/-- The argmax of `x * y` on the unit interval is not lower hemicontinuous at zero.
+The open set `Ioi 0` meets it at zero but misses it for every negative parameter. -/
 theorem not_lowerHemicontinuousAt_argmaxCorr_mul_Icc :
     ¬ LowerHemicontinuousAt (argmaxCorr (fun _ : ℝ ↦ Icc 0 1) (· * ·)) 0 := by
   intro h
@@ -73,7 +74,8 @@ theorem argmaxCorr_id_Ico {α : Type*} (x : α) :
   refine eq_empty_iff_forall_notMem.mpr fun y hy ↦ ?_
   have he := sSup_image_eq_of_mem_argmaxCorr hy
   rw [image_id, csSup_Ico zero_lt_one, id_eq] at he
-  exact (mem_Ico.mp (mem_argmaxCorr_iff.mp hy).1).2.ne he.symm
+  have hyI := argmaxCorr_subset hy
+  exact (mem_Ico.mp hyI).2.ne he.symm
 
 -- Both jumps use the interval [0, a] off zero and [0, b] at zero.
 private theorem Icc_update_jump {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hne : a ≠ b) :
