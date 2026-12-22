@@ -28,7 +28,8 @@ This is the decomposition of the highest weight in the quantum Steinberg tensor 
 * `TauCeti.CartanDatum.exists_isRestricted_add`: existence of the decomposition, if the map
   `λ ↦ (⟨λ, hᵢ⟩)ᵢ` is surjective.
 * `TauCeti.CartanDatum.existsUnique_isRestricted_add`: existence and uniqueness, if it is bijective.
-* `TauCeti.CartanDatum.Nondivisible.existsUnique_isRestricted_add_nsmul`: the form
+* `TauCeti.CartanDatum.Nondivisible.exists_isRestricted_add_nsmul`,
+  `TauCeti.CartanDatum.Nondivisible.existsUnique_isRestricted_add_nsmul`: the form
   `λ = λ₀ + L λ₁`.
 
 ## References
@@ -61,7 +62,7 @@ theorem isRestricted_zero {L : ℕ} (hL : 0 < L) : D.IsRestricted L 0 := fun i =
   rw [coweight_zero]
   exact ⟨le_rfl, Int.natCast_pos.2 (D.frobeniusOrder_pos hL i)⟩
 
-theorem mem_modifiedWeightLattice_iff_coweight {L : ℕ} {lam : X} :
+private theorem mem_modifiedWeightLattice_iff_coweight {L : ℕ} {lam : X} :
     lam ∈ D.modifiedWeightLattice L ↔ ∀ i, (D.frobeniusOrder L i : ℤ) ∣ D.coweight lam i := by
   simp only [mem_modifiedWeightLattice_iff, coweight_def]
 
@@ -140,15 +141,26 @@ theorem Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul (h : D.Nondivisi
   · rintro ⟨mu, rfl⟩
     exact D.nsmul_mem_modifiedWeightLattice L mu
 
+/-- **Every weight is `λ₀ + L λ₁` with `λ₀` restricted**, if `L` is coprime to the symmetrizers and
+every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for some weight `λ`. -/
+theorem Nondivisible.exists_isRestricted_add_nsmul (hL : 0 < L) (h : D.Nondivisible L)
+    (hD : Function.Surjective D.coweight) (lam : X) :
+    ∃ lam₀ lam₁, D.IsRestricted L lam₀ ∧ lam₀ + L • lam₁ = lam := by
+  obtain ⟨lam₁, h₁⟩ := hD fun i => D.coweight lam i / L
+  have hpos : (0 : ℤ) < L := Int.natCast_pos.2 hL
+  refine ⟨lam - L • lam₁, lam₁, fun i => ?_, sub_add_cancel _ _⟩
+  rw [coweight_sub, coweight_nsmul, h₁, h.frobeniusOrder_eq, nsmul_eq_mul, ← Int.emod_def]
+  exact ⟨Int.emod_nonneg _ hpos.ne', Int.emod_lt_of_pos _ hpos⟩
+
 /-- **The decomposition `λ = λ₀ + L λ₁`** for `L` coprime to the symmetrizers: it exists and is
 unique if `λ ↦ (⟨λ, hᵢ⟩)ᵢ` is a bijection, as for a simply connected semisimple root datum. -/
 theorem Nondivisible.existsUnique_isRestricted_add_nsmul (hL : 0 < L) (h : D.Nondivisible L)
     (hD : Function.Bijective D.coweight) (lam : X) :
     ∃! p : X × X, D.IsRestricted L p.1 ∧ p.1 + L • p.2 = lam := by
-  obtain ⟨lam₀, h₀, mu, hmu, rfl⟩ := exists_isRestricted_add hL hD.2 lam
-  obtain ⟨lam₁, rfl⟩ := (h.mem_modifiedWeightLattice_iff_exists_nsmul hD).1 hmu
+  obtain ⟨lam₀, lam₁, h₀, rfl⟩ := h.exists_isRestricted_add_nsmul hL hD.2 lam
   refine ⟨(lam₀, lam₁), ⟨h₀, rfl⟩, fun p hp => ?_⟩
-  have h1 := hp.1.eq_of_add_eq_add hD.1 h₀ (D.nsmul_mem_modifiedWeightLattice L _) hmu hp.2
+  have h1 := hp.1.eq_of_add_eq_add hD.1 h₀ (D.nsmul_mem_modifiedWeightLattice L _)
+    (D.nsmul_mem_modifiedWeightLattice L _) hp.2
   refine Prod.ext h1.1 (hD.1 (funext fun i => ?_))
   have h2 := congrArg (D.coweight · i) h1.2
   simp only [coweight_nsmul, nsmul_eq_mul] at h2
