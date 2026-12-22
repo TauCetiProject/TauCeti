@@ -450,8 +450,9 @@ summand: `(r u) b = u (φ (0, b))`. -/
 @[simp]
 theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
     S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) := by
-  rw [restriction, ← evalCLM_apply, S.apply_contraction (evalCLM 0) (L := evalCLM (S.equiv (0, b)))
-    fun v w ↦ by simp [tmul_apply], evalCLM_apply]
+  have h : evalCLM b (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) = evalCLM (S.equiv (0, b)) u :=
+    S.apply_contraction (evalCLM 0) (fun v w ↦ by simp [tmul_apply]) u
+  simpa only [evalCLM_apply] using h
 
 /-- The restriction of a tensor product to the second summand is the second factor scaled by
 the value of the first factor at `0`: `r (v ⊗ w) = v 0 • w`. -/
@@ -553,11 +554,12 @@ theorem contraction_tmul : S.contraction (μ₂ := μ₂) T (S.tmul μ v w) = T 
           w x.2 • heisenbergRep x.2 vacuum ∂μ₁.prod μ₂ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         simp only [tmul_apply, S.equiv.symm_apply_apply, smul_smul, smul_eq_mul]
-        ring_nf
+        congr 1
+        ring
     _ = T v • w := by
         rw [integral_prod_smul (fun a ↦ v a • T (heisenbergRep a vacuum))
-          (fun b ↦ w b • heisenbergRep b vacuum), ← map_eq_integral v T]
-        simpa using congrArg (T v • ·) (map_eq_integral w (.id ℂ _)).symm
+          (fun b ↦ w b • heisenbergRep b vacuum), ← map_eq_integral v T,
+          ← Representation.integrated_apply, integrated_vacuum]
 
 end ContractionTensor
 
