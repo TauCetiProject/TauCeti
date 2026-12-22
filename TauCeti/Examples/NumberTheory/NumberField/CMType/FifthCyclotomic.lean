@@ -66,7 +66,7 @@ private theorem exists_primitive_root_mem_reflexField (Φ : CMType K) :
     have heq : ψ.toRatAlgHom = (star φ).toRatAlgHom := by
       apply (hζ.powerBasis ℚ).algHom_ext
       rw [IsPrimitiveRoot.powerBasis_gen]
-      exact he
+      simpa only [RingHom.toRatAlgHom_apply, RingHom.star_apply, Complex.star_def] using he
     have heq' : ψ = star φ :=
       (RingHom.equivRatAlgHom K ℂ).injective heq
     have hstar : star φ ∈ Φ := by rw [← heq']; simp [← SetLike.mem_coe, hpair]

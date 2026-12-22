@@ -11,11 +11,16 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 /-!
 # Split selected factors and nonmaximal reflex orders
 
-For a finite CM type whose selected images lie in the scalar field `k`, the selected
-factor is the full product of copies of `k`. Its integral closure over `𝓞 k` is the
-corresponding product of rings of integers. In contrast, the reflex order of
-`ℤ + f 𝓞 E` has all coordinates congruent modulo `f`. For `f > 1` and more than one
-selected embedding, each coordinate idempotent witnesses strict containment.
+We prove that two coordinates of the reflex order of `ℤ + f 𝓞 L` agree modulo
+`f 𝓞 k'` in any field `k'` containing the scalar field `k` and both embedding images.
+For `f > 1` and at least two selected embeddings, this excludes each coordinate
+idempotent from the reflex order.
+
+When all selected images lie in `k`, these idempotents witness strict containment
+in the integral closure. We use the coordinate descriptions of the selected factor
+and its integral closure from `TauCeti.NumberTheory.NumberField.CMType.Reflex.SelectedFactor`,
+given by `TauCeti.CMType.mem_typeFactor_iff_of_forall_mem` and
+`TauCeti.CMType.mem_integralClosure_typeFactor_iff_of_forall_mem`.
 
 The distinction matters when using the tensor image as the integral structure of a
 selected factor, as in X. Yuan and S.-W. Zhang, *On the averaged Colmez conjecture*,
@@ -50,8 +55,12 @@ theorem exists_apply_sub_apply_eq_mul_of_mem_reflexOrder_intAddMulOrder {x : Ψ 
     obtain ⟨m, z, rfl⟩ := NumberFieldOrder.mem_intAddMulOrder.mp ha
     let u := RingOfIntegers.mapRingHom (φ.val.codRestrict k' hφ) z
     let v := RingOfIntegers.mapRingHom (ψ.val.codRestrict k' hψ) z
-    have hu : algebraMap (𝓞 k') ℂ u = φ.val z := rfl
-    have hv : algebraMap (𝓞 k') ℂ v = ψ.val z := rfl
+    -- The tower map to ℂ projects the integer to k' and then takes its value.
+    -- This last projection also removes the codomain restriction on each embedding.
+    have hu : algebraMap (𝓞 k') ℂ u = φ.val z := by
+      exact congrArg Subtype.val (RingOfIntegers.mapRingHom_apply (φ.val.codRestrict k' hφ) z)
+    have hv : algebraMap (𝓞 k') ℂ v = ψ.val z := by
+      exact congrArg Subtype.val (RingOfIntegers.mapRingHom_apply (ψ.val.codRestrict k' hψ) z)
     exact ⟨u - v, by simp [hu, hv, mul_sub]⟩
   | zero => exact ⟨0, by simp⟩
   | add y z _ _ hy hz =>
@@ -63,7 +72,10 @@ theorem exists_apply_sub_apply_eq_mul_of_mem_reflexOrder_intAddMulOrder {x : Ψ 
   | smul a y _ hy =>
     obtain ⟨r, hr⟩ := hy
     let b := RingOfIntegers.mapRingHom (IntermediateField.inclusion hle).toRingHom a
-    have hb : algebraMap (𝓞 k') ℂ b = algebraMap (𝓞 k) ℂ a := rfl
+    -- Projecting the inclusion to ℂ recovers the original scalar.
+    have hb : algebraMap (𝓞 k') ℂ b = algebraMap (𝓞 k) ℂ a := by
+      exact congrArg Subtype.val
+        (RingOfIntegers.mapRingHom_apply (IntermediateField.inclusion hle).toRingHom a)
     refine ⟨b * r, ?_⟩
     rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, hr, Algebra.smul_def, map_mul, hb,
       mul_left_comm]
