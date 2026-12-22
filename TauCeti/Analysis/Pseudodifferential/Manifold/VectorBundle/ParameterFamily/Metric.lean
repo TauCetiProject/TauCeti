@@ -82,6 +82,53 @@ namespace TauCeti
 
 open WithInducedMetric
 
+/-! ### The identification with the copy carrying an induced metric -/
+
+namespace WithInducedMetric
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E E' : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace ℂ (E x)] [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] {Φ : ∀ x, E x ≃L[ℂ] E' x}
+
+variable (Φ) in
+/-- The identification of the smooth sections of `E` with those of the copy carrying the metric
+induced by `Φ` has order `0`. -/
+theorem contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero :
+    (contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞ :
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0 := by
+  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (k := 0) (contMDiffSectionEquiv_mem_differentialOperators Φ)
+
+variable (Φ) in
+/-- The identification of the smooth sections of the copy carrying the metric induced by `Φ` with
+those of `E` has order `0`. -/
+theorem contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero :
+    ((contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm :
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
+  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (k := 0) (contMDiffSectionEquiv_symm_mem_differentialOperators Φ)
+
+/-- The identification of the smooth sections of `E` with those of the copy carrying the metric
+induced by `Φ` conjugates classical operators of order `m` to classical operators of order `m`. -/
+theorem conj_contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators
+    [FiniteDimensional ℂ V] {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    (contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).conj P ∈
+      sectionClassicalPseudodifferentialOperators m :=
+  conj_mem_sectionClassicalPseudodifferentialOperators hP _
+    (contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
+    (contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
+
+end WithInducedMetric
+
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
@@ -106,48 +153,6 @@ section BundleMap
 
 variable {Φ : ∀ x, E x ≃L[ℂ] E x}
   {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-namespace WithInducedMetric
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
-variable (Φ) in
-/-- The identification of the smooth sections of `E` with those of the copy carrying the metric
-induced by `Φ` has order `0`. -/
-theorem contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero :
-    (contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞ :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 := by
-  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-    (k := 0) (contMDiffSectionEquiv_mem_differentialOperators Φ)
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
-variable (Φ) in
-/-- The identification of the smooth sections of the copy carrying the metric induced by `Φ` with
-those of `E` has order `0`. -/
-theorem contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero :
-    ((contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
-  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-    (k := 0) (contMDiffSectionEquiv_symm_mem_differentialOperators Φ)
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] in
-/-- The identification of the smooth sections of `E` with those of the copy carrying the metric
-induced by `Φ` conjugates classical operators of order `m` to classical operators of order `m`. -/
-theorem conj_contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    (contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).conj P ∈
-      sectionClassicalPseudodifferentialOperators m :=
-  conj_mem_sectionClassicalPseudodifferentialOperators hP _
-    (contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
-    (contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
-
-end WithInducedMetric
 
 omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [ContinuousFiberNorm V E] in
