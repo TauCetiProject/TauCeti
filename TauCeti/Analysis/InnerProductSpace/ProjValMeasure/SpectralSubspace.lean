@@ -202,15 +202,15 @@ theorem spectrumOf_mem_scSubspace [TopologicalSpace X] :
 
 /-- The pure point subspace is closed. -/
 theorem isClosed_ppSubspace : IsClosed (P.ppSubspace : Set H) :=
-  isClosed_of_forall_mem (P := P) P.ppAux
+  isClosed_of_forall_mem (P := P) (by simpa only [mem_ppSubspace_iff] using P.ppAux)
 
 /-- The absolutely continuous subspace is closed. -/
 theorem isClosed_acSubspace : IsClosed (P.acSubspace ν : Set H) :=
-  isClosed_of_forall_mem (P := P) (P.acAux ν)
+  isClosed_of_forall_mem (P := P) (by simpa only [mem_acSubspace_iff] using P.acAux ν)
 
 /-- The singular continuous subspace is closed. -/
 theorem isClosed_scSubspace : IsClosed (P.scSubspace ν : Set H) :=
-  isClosed_of_forall_mem (P := P) (P.scAux ν)
+  isClosed_of_forall_mem (P := P) (by simpa only [mem_scSubspace_iff] using P.scAux ν)
 
 instance instCompleteSpacePpSubspace : CompleteSpace P.ppSubspace :=
   P.isClosed_ppSubspace.completeSpace_coe
@@ -228,14 +228,15 @@ variable {P ν}
 /-- The pure point subspace is invariant under the spectral projections. -/
 theorem proj_apply_mem_ppSubspace {B : Set X} (hB : MeasurableSet B) (hx : x ∈ P.ppSubspace) :
     P.proj B hB x ∈ P.ppSubspace := by
-  obtain ⟨S, hS, hxS⟩ := hx
-  exact ⟨S, hS, by rw [P.diag_proj]; exact absolutelyContinuous_restrict hxS⟩
+  obtain ⟨S, hS, hxS⟩ := mem_ppSubspace_iff.1 hx
+  rw [mem_ppSubspace_iff, P.diag_proj]
+  exact ⟨S, hS, absolutelyContinuous_restrict hxS⟩
 
 /-- The absolutely continuous subspace is invariant under the spectral projections. -/
 theorem proj_apply_mem_acSubspace {B : Set X} (hB : MeasurableSet B) (hx : x ∈ P.acSubspace ν) :
     P.proj B hB x ∈ P.acSubspace ν := by
   rw [mem_acSubspace_iff, P.diag_proj]
-  exact absolutelyContinuous_restrict.trans hx
+  exact absolutelyContinuous_restrict.trans (mem_acSubspace_iff.1 hx)
 
 /-- The singular continuous subspace is invariant under the spectral projections. -/
 theorem proj_apply_mem_scSubspace {B : Set X} (hB : MeasurableSet B) (hx : x ∈ P.scSubspace ν) :
@@ -267,20 +268,24 @@ theorem commute_proj_starProjection_scSubspace (B : Set X) (hB : MeasurableSet B
 
 /-- The pure point and singular continuous subspaces are orthogonal. -/
 theorem isOrtho_ppSubspace_scSubspace : P.ppSubspace ⟂ P.scSubspace ν := by
-  refine Submodule.isOrtho_iff_inner_eq.2 fun x ⟨S, hS, hx⟩ y hy ↦ ?_
+  refine Submodule.isOrtho_iff_inner_eq.2 fun x hx y hy ↦ ?_
+  obtain ⟨S, hS, hx⟩ := mem_ppSubspace_iff.1 hx
   have := (mem_scSubspace_iff.1 hy).2
   exact P.inner_eq_zero_of_mutuallySingular (.of_countable hS hx)
 
 /-- The absolutely continuous and singular continuous subspaces are orthogonal. -/
 theorem isOrtho_acSubspace_scSubspace : P.acSubspace ν ⟂ P.scSubspace ν :=
   Submodule.isOrtho_iff_inner_eq.2 fun _ hx _ hy ↦
-    P.inner_eq_zero_of_mutuallySingular ((mem_scSubspace_iff.1 hy).1.mono_ac .rfl hx).symm
+    P.inner_eq_zero_of_mutuallySingular
+      ((mem_scSubspace_iff.1 hy).1.mono_ac .rfl (mem_acSubspace_iff.1 hx)).symm
 
 /-- The pure point and absolutely continuous subspaces are orthogonal if the reference measure has
 no point masses. -/
-theorem isOrtho_ppSubspace_acSubspace [NullSingletonClass ν] : P.ppSubspace ⟂ P.acSubspace ν :=
-  Submodule.isOrtho_iff_inner_eq.2 fun _ ⟨_, hS, hx⟩ _ hy ↦
-    P.inner_eq_zero_of_mutuallySingular (MutuallySingular.mono_ac (.of_countable hS hx) .rfl hy)
+theorem isOrtho_ppSubspace_acSubspace [NullSingletonClass ν] : P.ppSubspace ⟂ P.acSubspace ν := by
+  refine Submodule.isOrtho_iff_inner_eq.2 fun x hx y hy ↦ ?_
+  obtain ⟨S, hS, hx⟩ := mem_ppSubspace_iff.1 hx
+  exact P.inner_eq_zero_of_mutuallySingular
+    (MutuallySingular.mono_ac (.of_countable hS hx) .rfl (mem_acSubspace_iff.1 hy))
 
 /-! ### The decomposition -/
 
@@ -298,7 +303,7 @@ private theorem exists_add_add_eq (x : H) :
   have : NullSingletonClass (P.diag u) := hdiag ▸ inferInstance
   obtain ⟨N, hN, hνN, hac⟩ :=
     exists_measurableSet_null_restrict_compl_absolutelyContinuous (P.diag u) ν
-  refine ⟨P.proj _ hD x, ⟨_, countable_positiveSingletons (P.diag x), ?_⟩,
+  refine ⟨P.proj _ hD x, mem_ppSubspace_iff.2 ⟨_, countable_positiveSingletons (P.diag x), ?_⟩,
     P.proj Nᶜ hN.compl u, ?_, P.proj N hN u, ?_, ?_⟩
   · rw [P.diag_proj, restrict_apply hD.compl, compl_inter_self, measure_empty]
   · rwa [mem_acSubspace_iff, P.diag_proj]
@@ -405,7 +410,7 @@ variable [MeasurableSingletonClass X]
 theorem range_proj_singleton_le_ppSubspace (t : X) :
     (P.proj {t} (measurableSet_singleton t)).range ≤ P.ppSubspace := by
   rintro _ ⟨x, rfl⟩
-  refine ⟨{t}, countable_singleton t, ?_⟩
+  refine mem_ppSubspace_iff.2 ⟨{t}, countable_singleton t, ?_⟩
   rw [ContinuousLinearMap.coe_coe, P.diag_proj,
     restrict_apply (measurableSet_singleton t).compl, compl_inter_self, measure_empty]
 
@@ -414,8 +419,9 @@ The union of these ranges is in general not a subspace. -/
 theorem ppSubspace_eq_topologicalClosure_iSup :
     P.ppSubspace =
       (⨆ t : X, (P.proj {t} (measurableSet_singleton t)).range).topologicalClosure := by
-  refine le_antisymm (fun x ⟨S, hS, hx⟩ ↦ ?_) (Submodule.topologicalClosure_minimal _
+  refine le_antisymm (fun x hx ↦ ?_) (Submodule.topologicalClosure_minimal _
     (iSup_le P.range_proj_singleton_le_ppSubspace) P.isClosed_ppSubspace)
+  obtain ⟨S, hS, hx⟩ := mem_ppSubspace_iff.1 hx
   -- Enumerate `S`; then `x = P(S) x` is the sum of the vectors `P({t}) x` for `t ∈ S`.
   have hx' := (P.proj_apply_eq_self_iff hS.measurableSet x).2 hx
   rcases S.eq_empty_or_nonempty with rfl | hne
@@ -439,7 +445,7 @@ theorem range_proj_positiveSingletons {μ : Measure X} [SFinite μ]
     (hμ : ∀ x : H, P.diag x ≪ μ) :
     (P.proj _ (measurableSet_positiveSingletons μ)).range = P.ppSubspace := by
   ext x
-  rw [mem_range_proj_iff]
+  rw [mem_range_proj_iff, mem_ppSubspace_iff]
   refine ⟨fun h ↦ ⟨_, countable_positiveSingletons μ, h⟩, fun ⟨S, hS, hx⟩ ↦ ?_⟩
   -- `μ` gives no mass to the points of the countable set `S` that are not atoms of `μ`.
   have hSD : μ (S ∩ (positiveSingletons μ)ᶜ) = 0 :=
@@ -519,7 +525,8 @@ theorem spectrumOf_true_eq_union [TopologicalSpace X] [MeasurableSingletonClass 
       measure_mono_null (inter_subset_left.trans inter_subset_left)
         (hpp _ (mem_ppSubspace_iff.1 hy))
     have hzV : P.diag z (U ∩ V ∩ W) = 0 :=
-      measure_mono_null (inter_subset_left.trans inter_subset_right) (hac _ hz)
+      measure_mono_null (inter_subset_left.trans inter_subset_right)
+        (hac _ (mem_acSubspace_iff.1 hz))
     have hwW : P.diag w (U ∩ V ∩ W) = 0 :=
       measure_mono_null inter_subset_right (hsc _ (mem_scSubspace_iff.1 hw))
     have h0 : ((2 : ℝ≥0∞) • P.diag y + (2 : ℝ≥0∞) • P.diag z) (U ∩ V ∩ W) = 0 := by
