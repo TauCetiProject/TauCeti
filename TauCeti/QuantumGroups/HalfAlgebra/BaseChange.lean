@@ -309,7 +309,8 @@ theorem eq_zero_of_sum_smul_halfMap_eq_zero [Module.Free R (Half χ hχ)] {κ : 
     congr 1
     exact (IsBaseChange.basis_repr_comp_apply b (isBaseChange_halfMap S χ hχ) (z k) x).symm
   funext k
-  exact b.repr.map_eq_zero_iff.1 (Finsupp.ext fun x => Fintype.linearIndependent_iff.1 ht _ (key x) k)
+  refine b.repr.map_eq_zero_iff.1 (Finsupp.ext fun x => ?_)
+  exact Fintype.linearIndependent_iff.1 ht _ (key x) k
 
 /-- The extension of a symmetric half algebra along a free scalar extension is the half
 algebra for the extended parameter matrix. In particular this applies to any field extension. -/
