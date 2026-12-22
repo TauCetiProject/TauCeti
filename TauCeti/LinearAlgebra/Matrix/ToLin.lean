@@ -80,6 +80,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
   to `x` is `φ (∑ j, x j • v j)`.
+* `LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul`: the inverse of an equivalence to a
+  finite coordinate space is given in any basis by the inverse of its matrix.
 * `LinearMap.toLin'_toMatrix_comp_equivFun`, `LinearMap.equivFun_symm_comp_toLin'_toMatrix`, and
   `Function.Exact.toMatrix_mulVecLin`: the coordinate equivalences of two bases intertwine a linear
   map with its matrix, and transport exactness to the matrix map.
@@ -536,31 +538,6 @@ end LinearMap
 
 namespace LinearEquiv
 
-/-- A linear equivalence to a finite coordinate space is inverted by its inverse matrix
-in any basis of its domain. -/
-theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V ι : Type*} [CommRing R]
-    [AddCommGroup V] [Module R V] [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι R V) (e : V ≃ₗ[R] ι → R) (v : ι → R) :
-    e.symm v =
-      ∑ k, ((LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap)⁻¹).mulVec v k • b k := by
-  let A := LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap
-  have hunit : IsUnit A.det :=
-    (LinearMap.isUnit_det_toMatrix_iff_bijective b (Pi.basisFun R ι) e.toLinearMap).2 e.bijective
-  have hmatrix : A.mulVec (b.repr (e.symm v)) = v := by
-    ext i
-    have h := congrFun
-      (e.toLinearMap.toMatrix_mulVec_repr b (Pi.basisFun R ι) (e.symm v)) i
-    rw [Pi.basisFun_repr] at h
-    exact h.trans (congrFun (e.apply_symm_apply v) i)
-  have hcoords : b.repr (e.symm v) = (A⁻¹).mulVec v := by
-    have h := congrArg (fun y ↦ (A⁻¹).mulVec y) hmatrix
-    rw [Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec] at h
-    exact h
-  change e.symm v = ∑ k, (A⁻¹).mulVec v k • b k
-  rw [← hcoords]
-  exact (b.sum_repr (e.symm v)).symm
-
-
 /-- **Matrices of a linear equivalence and its inverse.** For bases `v` and `b`, the image under a
 ring homomorphism `f` of the matrix `LinearMap.toMatrix v b T` of a linear equivalence `T` is a
 left inverse of the image of the matrix `LinearMap.toMatrix b v T.symm` of its inverse. -/
@@ -572,6 +549,27 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
       (LinearMap.toMatrix b v T.symm.toLinearMap).map f = 1 := by
   rw [← Matrix.map_mul, ← LinearMap.toMatrix_comp, comp_symm, LinearMap.toMatrix_id,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- A linear equivalence to a finite coordinate space is inverted by its inverse matrix
+in any basis of its domain. -/
+theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R V) (e : V ≃ₗ[R] ι → R) (v : ι → R) :
+    e.symm v =
+      ∑ k, ((LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap)⁻¹).mulVec v k • b k := by
+  have hinv : (LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap)⁻¹ =
+      LinearMap.toMatrix (Pi.basisFun R ι) b e.symm.toLinearMap :=
+    Matrix.inv_eq_right_inv (by
+      simpa using e.map_toMatrix_mul_map_toMatrix_symm b (Pi.basisFun R ι) (RingHom.id R))
+  rw [hinv]
+  have happ := LinearMap.congr_fun
+    (Matrix.toLin_toMatrix (Pi.basisFun R ι) b e.symm.toLinearMap) v
+  rw [Matrix.toLin_apply] at happ
+  have hre : (Pi.basisFun R ι).repr v = v := by
+    ext i
+    simp
+  rw [hre] at happ
+  simpa using happ.symm
 
 /-- **Inverting a linear equivalence of coordinate vectors by its matrix.** Over a commutative
 semiring, the coordinates of `y` are recovered from `e y` by the matrix of `e⁻¹`, with entries

@@ -62,7 +62,10 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
-* `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the expansion.
+* `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the cusp germ, and
+  `TauCeti.UpperHalfPlane.eq_zero_of_laurentQExpansion_eq_zero` and
+  `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq`: global uniqueness for holomorphic
+  functions, without a periodicity assumption.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
@@ -638,17 +641,75 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
   rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
   exact hτ
 
-/-- Holomorphic periodic functions meromorphic at the cusp are equal on the whole upper
-half-plane when their Laurent expansions agree. -/
+/-- At positive width, a globally holomorphic function with meromorphic native cusp germ is zero
+when its full Laurent expansion is zero. No periodicity assumption is required. -/
+theorem eq_zero_of_laurentQExpansion_eq_zero (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hfhol : MDiff f)
+    (hz : laurentQExpansion h f = 0) : f = 0 := by
+  have ht : Tendsto (fun τ : ℍ ↦ Periodic.qParam h τ) atImInfty (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨qParam_tendsto_atImInfty hh,
+      .of_forall fun τ ↦ Periodic.qParam_ne_zero _⟩
+  have high := ht.eventually ((laurentQExpansion_eq_zero_iff hf).mp hz)
+  -- Expose the eventual cusp-germ equality as a height condition on the upper half-plane.
+  change {τ : ℍ | cuspFunction h f (Periodic.qParam h τ) = 0} ∈ atImInfty at high
+  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp high
+  let B := max A 0
+  let z : ℂ := Complex.I * (B + 1)
+  have hq : Periodic.qParam h z ∈ Complex.slitPlane := by
+    have he : 2 * (Real.pi : ℂ) * Complex.I * z / (h : ℂ) =
+        ((-2 * Real.pi * (B + 1) / h : ℝ) : ℂ) := by
+      dsimp only [z]
+      push_cast
+      ring_nf
+      simp
+      ring
+    rw [Periodic.qParam, he, ← Complex.ofReal_exp]
+    exact Complex.ofReal_mem_slitPlane.mpr (Real.exp_pos _)
+  let z₀ := Periodic.invQParam h (Periodic.qParam h z)
+  obtain ⟨m, hm⟩ := Periodic.qParam_left_inv_mod_period hh.ne' z
+  -- The logarithmic inverse can shift the real part by an integral period, but preserves height.
+  have hz₀im : z₀.im = B + 1 := by
+    rw [show z₀ = z + m * h by exact hm]
+    simp [z]
+  have hB : 0 ≤ B := le_max_right _ _
+  have hz₀pos : 0 < z₀.im := by rw [hz₀im]; linarith
+  have hheight : ∀ᶠ z' in 𝓝 z₀, B < z'.im :=
+    (isOpen_lt continuous_const Complex.continuous_im).mem_nhds (by
+      change B < z₀.im
+      rw [hz₀im]
+      linarith)
+  have hlocal : f ∘ ofComplex =ᶠ[𝓝 z₀] 0 := by
+    -- Reuse the local inverse theorem on the slit plane instead of reopening the logarithm branch.
+    filter_upwards [hheight, Periodic.invQParam_qParam_eventuallyEq hh.ne' hq]
+      with z' hz' hinv
+    let τ : ℍ := ⟨z', lt_of_le_of_lt hB hz'⟩
+    have hv := hA τ (le_trans (le_max_left A 0) hz'.le)
+    change cuspFunction h f (Periodic.qParam h z') = 0 at hv
+    rw [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (h := h) z'), hinv] at hv
+    exact hv
+  let τ₀ : ℍ := ⟨z₀, hz₀pos⟩
+  apply UpperHalfPlane.eq_of_eventuallyEq (τ := τ₀)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
+    analyticOnNhd_const
+  have hcoe : Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) := by
+    -- Pull the complex neighbourhood equality back along the canonical coercion from `ℍ`.
+    have hc := UpperHalfPlane.continuous_coe.continuousAt (x := τ₀)
+    change Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) at hc
+    exact hc
+  filter_upwards [hcoe.eventually hlocal] with τ hτ
+  simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using hτ
+
+/-- Holomorphic functions meromorphic at their native cusp germs are equal on the whole upper
+half-plane when their Laurent expansions agree. No periodicity assumption is required. -/
 theorem eq_of_laurentQExpansion_eq (hh : 0 < h)
-    (hfper : Periodic (f ∘ ofComplex) h) (hgper : Periodic (g ∘ ofComplex) h)
     (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
     (hfhol : MDiff f) (hghol : MDiff g)
     (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
-  exact eq_of_eventuallyEq_atImInfty
-    ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hghol).analyticOnNhd isOpen_upperHalfPlaneSet)
-    ((laurentQExpansion_eq_laurentQExpansion_iff hh hfper hgper hf hg).mp hfg)
+  have hzero : laurentQExpansion h (f - g) = 0 := by
+    rw [laurentQExpansion_sub hf hg, hfg, sub_self]
+  have := eq_zero_of_laurentQExpansion_eq_zero hh (meromorphicAt_cuspFunction_sub hf hg)
+    (hfhol.sub hghol) hzero
+  exact sub_eq_zero.mp this
 
 /-! ### Changing the period -/
 
