@@ -253,7 +253,7 @@ theorem eulerCharBelow_sub_eulerCharBelow_three_eq (hdim : topologicalKrullDim X
   rintro _ ⟨η, rfl⟩
   rw [LineBundleClass.primeDivisorClass_def]
   exact inv_mem (mk_toInvertibleSheaf_mem_truncationInvariantClasses k hn _
-    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η))
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one hdim η))
 
 /-- **Intersection numbers from longer truncations.** On a proper integral scheme of dimension at
 most two with factorial local rings, the surface intersection number is the second mixed difference

@@ -81,7 +81,7 @@ private lemma primeDivisorSubscheme_relativeDimensionLE
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
     RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
   (relativeDimensionLE_iff_of_field _).mpr
-    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one hdim η)
 
 variable [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
@@ -98,7 +98,7 @@ theorem classIntersectionNumber_primeDivisorClass_left [IsLocallyNoetherian X]
   rw [LineBundleClass.primeDivisorClass_def]
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf k _
     (isEffectiveCartier_vanishingIdeal_closure_singleton η.property)
-    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η) a
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one hdim η) a
 
 /-- The surface intersection of a line-bundle class `a` with the class of the prime divisor
 `C = closure {η}` is the degree of `a` restricted to `C`; see

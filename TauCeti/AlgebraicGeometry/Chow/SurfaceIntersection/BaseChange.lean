@@ -109,10 +109,6 @@ theorem classIntersectionNumber_pullback_eq_fiber {K : Type u} [Field K] {Y : Sc
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   obtain ⟨l, rfl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
   rw [← hφ] at Hl
-  have : QuasiCompact (f.fiberToSpecResidueField s) :=
-    MorphismProperty.of_isPullback (.of_hasPullback f (S.fromSpecResidueField s)) ‹_›
-  have : CompactSpace (f.fiber s) :=
-    QuasiCompact.compactSpace_of_compactSpace (f.fiberToSpecResidueField s)
   rw [← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp]
   exact classIntersectionNumber_pullback Hl _ _
 
