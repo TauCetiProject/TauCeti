@@ -37,10 +37,8 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
-* `NumberField.IsCMField.complexConj_mem_one_iff` and
-  `NumberField.IsCMField.complexConj_mem_dual_one_iff`:
-  complex conjugation preserves `𝓞 E` and the inverse different `FractionalIdeal.dual ℤ ℚ 1`, as
-  fractional ideals of `E`.
+* `NumberField.IsCMField.complexConj_mem_one_iff`: complex conjugation preserves `𝓞 E`, as the
+  fractional ideal `1` of `E`.
 * `NumberField.IsCMField.forall_trace_star_mul_mem_one_iff`: for a conjugation-stable nonzero
   fractional ideal `I`, `Tr_{E/ℚ}(conj w · z)` is integral for all `z ∈ I` exactly when `w` lies
   in the trace dual of `I`.
@@ -150,22 +148,6 @@ theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (h
     RingHom.mem_range, key]
   exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
     h _ (hstar z hz)⟩
-
-/-- Complex conjugation preserves the inverse different, the trace dual of `𝓞 E`. -/
-@[simp]
-theorem complexConj_mem_dual_one_iff {z : E} :
-    complexConj E z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔
-      z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
-  -- complex conjugation of `𝓞 E ⊆ E`, over the identity of `ℤ ⊆ ℚ`, preserves the trace dual
-  have h := (RingEquiv.refl ℤ).mem_traceDual_one_iff_of_equiv (RingEquiv.refl ℚ)
-    (ringOfIntegersComplexConj E).toRingEquiv (complexConj E).toRingEquiv (fun _ ↦ rfl)
-    (fun b ↦ by
-      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, ← RingOfIntegers.coe_eq_algebraMap,
-        ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj])
-    (RingHom.ext fun q ↦ (map_ratCast (complexConj E) q).symm) z
-  rw [← FractionalIdeal.mem_coeToSubmodule, ← FractionalIdeal.mem_coeToSubmodule,
-    FractionalIdeal.coeToSubmodule_dual_one]
-  exact h.symm
 
 end NumberField.IsCMField
 

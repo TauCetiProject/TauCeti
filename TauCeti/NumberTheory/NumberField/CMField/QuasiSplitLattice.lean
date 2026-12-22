@@ -190,7 +190,10 @@ private theorem forall_quasiSplitPairing_mem_iff {x : Fin (n + n) → F} :
   -- pairing with `𝔡⁻¹` detects the coordinates in `𝓞 F`, and pairing with `𝓞 F` those in `𝔡⁻¹`
   have hone {w : F} := forall_trace_star_mul_mem_one_iff (w := w)
     (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
-    fun _ ↦ (complexConj_mem_dual_one_iff (E := F)).mpr
+    fun z hz ↦ by
+      rw [← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one] at hz ⊢
+      rw [star_eq_complexConj]
+      exact (apply_mem_traceDual_one_iff (σ := (complexConj F).restrictScalars ℚ)).mpr hz
   have hdual {w : F} := forall_trace_star_mul_mem_one_iff (w := w) one_ne_zero
     fun _ ↦ (complexConj_mem_one_iff (E := F)).mpr
   rw [FractionalIdeal.dual_dual] at hone
