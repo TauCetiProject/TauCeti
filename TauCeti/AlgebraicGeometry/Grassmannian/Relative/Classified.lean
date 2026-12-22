@@ -51,10 +51,10 @@ bijectively to the finite locally free rank-`k` quotients of `g^* E`, up to isom
 (`AlgebraicGeometry.Scheme.Modules.grassmannianUniversalKernel`), is the quotient of `π^* E`
 classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the structure morphism.
 
-This file does not prove that the correspondence is compatible with base change in `T`, that is,
-it does not identify the quotient classified by `f : T ⟶ G(k, E)` with the pullback along `f` of
-the universal quotient; that identification is what makes `G(k, E)` represent the functor of
-quotients.
+The compatibility of the correspondence with base change in `T`, which identifies the quotient
+classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal quotient and so makes
+`G(k, E)` represent the functor of quotients, is proved in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor`.
 
 ## Main definitions
 
@@ -537,10 +537,16 @@ the projection `G(k, g^* E) ⟶ G(k, E)`. It lies over `g`. -/
 def grassmannianClassifyingHom : T ⟶ grassmannian E k :=
   q.grassmannianSection hk ≫ g.pullbackGrassmannianHom E k
 
+/-- The morphism classifying `q` is the section of `G(k, g^* E) ⟶ T` defined by `q`, followed by
+the comparison `G(k, g^* E) ⟶ G(k, E)`. -/
+theorem grassmannianClassifyingHom_def :
+    q.grassmannianClassifyingHom hk = q.grassmannianSection hk ≫ g.pullbackGrassmannianHom E k := by
+  rw [grassmannianClassifyingHom]
+
 @[reassoc (attr := simp)]
 theorem grassmannianClassifyingHom_toBase :
     q.grassmannianClassifyingHom hk ≫ grassmannianToBase E k = g := by
-  simp [grassmannianClassifyingHom]
+  simp [grassmannianClassifyingHom_def]
 
 /-- The section of `G(k, g^* E) ⟶ T` corresponding to the morphism classifying `q` is the section
 defined by `q`. -/
@@ -550,7 +556,7 @@ theorem grassmannianPullbackSection_grassmannianClassifyingHom :
         (q.grassmannianClassifyingHom_toBase hk) =
       q.grassmannianSection hk :=
   (g.isPullback_pullbackGrassmannianHom E k).hom_ext (by simp)
-    (by simp [grassmannianClassifyingHom])
+    (by simp [grassmannianClassifyingHom_def])
 
 /-- **The morphism classifying the quotient classified by `f` is `f`.** -/
 @[simp]
@@ -579,6 +585,24 @@ theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom :
   grassmannianSectionQuotientπ_grassmannianSectionQuotientIsoOfEq_hom _
     (q.grassmannianPullbackSection_grassmannianClassifyingHom hk).symm
 
+/-- **The quotient classified by a morphism classifying `q` is the target of `q`.** For
+`f : T ⟶ G(k, E)` over `g` with `f = q.grassmannianClassifyingHom hk`, the quotient of `g^* E`
+classified by `f` is `Q`, compatibly with the projections from `g^* E`
+(`grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom`). -/
+def grassmannianClassifiedQuotientIsoOfEq (f : T ⟶ grassmannian E k)
+    (hf : f ≫ grassmannianToBase E k = g) (h : f = q.grassmannianClassifyingHom hk) :
+    (g.grassmannianClassifiedQuotient f hf).obj ≅ Q.obj :=
+  grassmannianSectionQuotientIsoOfEq (g.grassmannianPullbackSection_toBase _ _)
+    (by subst h; exact (q.grassmannianPullbackSection_grassmannianClassifyingHom hk).symm)
+
+@[reassoc (attr := simp)]
+theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
+    (f : T ⟶ grassmannian E k) (hf : f ≫ grassmannianToBase E k = g)
+    (h : f = q.grassmannianClassifyingHom hk) :
+    g.grassmannianClassifiedQuotientπ f hf ≫
+      (q.grassmannianClassifiedQuotientIsoOfEq hk f hf h).hom = q :=
+  grassmannianSectionQuotientπ_grassmannianSectionQuotientIsoOfEq_hom _ _
+
 /-- **Uniqueness of the classifying morphism.** A morphism `f : T ⟶ G(k, E)` over `g` is the
 morphism classifying `q` exactly when the quotient of `g^* E` classified by `f` has the same kernel
 as `q` over every affine open of `T`. -/
@@ -596,7 +620,7 @@ theorem eq_grassmannianClassifyingHom_iff (f : T ⟶ grassmannian E k)
   · rintro rfl
     exact q.grassmannianPullbackSection_grassmannianClassifyingHom hk
   · intro h
-    rw [grassmannianClassifyingHom, ← h, g.grassmannianPullbackSection_pullbackGrassmannianHom]
+    rw [grassmannianClassifyingHom_def, ← h, g.grassmannianPullbackSection_pullbackGrassmannianHom]
 
 end Modules.Hom
 
