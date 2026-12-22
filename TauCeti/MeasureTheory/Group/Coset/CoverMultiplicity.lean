@@ -22,12 +22,16 @@ multiplicity exactly once on average.
 
 ## Main results
 
-* `Subgroup.measurableSet_setOf_inv_smul_mem_and_measure_eq`: if `mult(t) ≠ 0`, the set
-  `{u ∈ S | u⁻¹ • t ∈ T}` is measurable of measure `mult(t) * η (S ∩ A)`.
+* `Subgroup.measurableSet_setOf_inv_smul_mem`, `Subgroup.measure_setOf_inv_smul_mem`: if
+  `mult(t) ≠ 0`, the set `{u ∈ S | u⁻¹ • t ∈ T}` is measurable, of measure `mult(t) * η (S ∩ A)`.
 * `Subgroup.lintegral_indicator_inv_coverMultiplicity`: the integral of `1_T(u⁻¹ • t) / mult` over
   `u ∈ S` is `η (S ∩ A)` times the indicator of the points of nonzero multiplicity.
 
 ## References
+
+* B. H. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), 61-93: the class set of a
+  group compact at infinity, with each class weighted by the inverse order of its stabiliser. The
+  weighting of the translates of `T` by inverse cover multiplicities is the general form of this.
 
 Adapted from `New.Seesaw.measure_union_cosets` and
 `New.Seesaw.lintegral_indicator_inv_coverMultiplicity` in
@@ -51,7 +55,7 @@ variable {G X : Type*} [Group G] [MulAction G X] {S A : Subgroup G} {T : Set X}
 /-- Let `T` be stable under `S ∩ A`, with `S ∩ A` measurable in `S`. If the cover multiplicity of
 `t` is not zero, then the set of `u ∈ S` with `u⁻¹ • t ∈ T` is measurable, and for every left
 invariant measure `η` on `S` its measure is the multiplicity times `η (S ∩ A)`. -/
-theorem measurableSet_setOf_inv_smul_mem_and_measure_eq
+private theorem measurableSet_setOf_inv_smul_mem_and_measure_eq
     (hA : MeasurableSet (A.subgroupOf S : Set S)) (hT : ∀ g ∈ S ⊓ A, ∀ y ∈ T, g • y ∈ T) {t : X}
     (ht : S.coverMultiplicity A T t ≠ 0) :
     MeasurableSet {u : S | u⁻¹ • t ∈ T} ∧
@@ -94,6 +98,23 @@ theorem measurableSet_setOf_inv_smul_mem_and_measure_eq
     Finset.sum_congr rfl fun c hc ↦ hmeasure (hFfin.mem_toFinset.1 hc), Finset.sum_const,
     nsmul_eq_mul, hF, ncard_eq_toFinset_card F hFfin]
 
+/-- Let `T` be stable under `S ∩ A`, with `S ∩ A` measurable in `S`. If the cover multiplicity of
+`t` is not zero, then the set of `u ∈ S` with `u⁻¹ • t ∈ T` is measurable. -/
+theorem measurableSet_setOf_inv_smul_mem (hA : MeasurableSet (A.subgroupOf S : Set S))
+    (hT : ∀ g ∈ S ⊓ A, ∀ y ∈ T, g • y ∈ T) {t : X} (ht : S.coverMultiplicity A T t ≠ 0) :
+    MeasurableSet {u : S | u⁻¹ • t ∈ T} :=
+  have : (0 : Measure S).IsMulLeftInvariant := ⟨fun _ ↦ Measure.map_zero _⟩
+  (measurableSet_setOf_inv_smul_mem_and_measure_eq 0 hA hT ht).1
+
+/-- **The measure of the elements carrying a point into `T`.** Let `T` be stable under `S ∩ A`,
+with `S ∩ A` measurable in `S`, and let `η` be a left invariant measure on `S`. If the cover
+multiplicity of `t` is not zero, then the set of `u ∈ S` with `u⁻¹ • t ∈ T` has measure
+`mult(t) * η (S ∩ A)`. -/
+theorem measure_setOf_inv_smul_mem (hA : MeasurableSet (A.subgroupOf S : Set S))
+    (hT : ∀ g ∈ S ⊓ A, ∀ y ∈ T, g • y ∈ T) {t : X} (ht : S.coverMultiplicity A T t ≠ 0) :
+    η {u : S | u⁻¹ • t ∈ T} = S.coverMultiplicity A T t * η (A.subgroupOf S) :=
+  (measurableSet_setOf_inv_smul_mem_and_measure_eq η hA hT ht).2
+
 /-- **The inverse cover multiplicity integrates to the mass of `S ∩ A`.** Let `T` be stable under
 `S ∩ A`, and let `η` be a left invariant measure on `S` for which `S ∩ A` is measurable. Then the
 function `1_T / mult`, read at `u⁻¹ • t` and integrated over `u ∈ S`, is `η (S ∩ A)` if the cover
@@ -117,9 +138,9 @@ theorem lintegral_indicator_inv_coverMultiplicity (hA : MeasurableSet (A.subgrou
   simp_rw [h]
   by_cases ht : S.coverMultiplicity A T t = 0
   · simp [ht]
-  obtain ⟨hmeas, hmeasure⟩ := measurableSet_setOf_inv_smul_mem_and_measure_eq η hA hT ht
-  rw [lintegral_indicator_const hmeas, hmeasure, indicator_of_mem ht, Pi.one_apply, mul_one,
-    ENNReal.coe_inv (Nat.cast_ne_zero.2 ht), ENNReal.coe_natCast, ← mul_assoc,
-    ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 ht) (ENNReal.natCast_ne_top _), one_mul]
+  rw [lintegral_indicator_const (measurableSet_setOf_inv_smul_mem hA hT ht),
+    measure_setOf_inv_smul_mem η hA hT ht, indicator_of_mem ht]
+  simp [ENNReal.coe_inv (Nat.cast_ne_zero.2 ht), ← mul_assoc,
+    ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 ht) (ENNReal.natCast_ne_top _)]
 
 end Subgroup

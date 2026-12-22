@@ -30,6 +30,9 @@ from finite sets of cosets weighted by inverse multiplicities.
 ## Main results
 
 * `MeasureTheory.Measure.measurePreserving_cosetMeasure`: the unfolding `(g, a) ↦ i(a) g`.
+* `MeasureTheory.Measure.lintegral_withDensity_eq_lintegral_cosetMeasure`: integrating against
+  `μ` weighted by `w` is integrating against the coset measure weighted by the orbit integrals of
+  `w`.
 * `MeasureTheory.Measure.lintegral_withDensity_eq_setLIntegral_cosetMeasure`,
   `MeasureTheory.Measure.integral_withDensity_eq_setIntegral_cosetMeasure`: integrals against a
   weight whose orbit integrals are the indicator of `U` are coset integrals over `U`.
@@ -123,6 +126,21 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : H →* G}
   {w : G → ℝ≥0∞} {U : Set G}
 
+/-- **Integrals against a weight.** Let `i : H → G` be a closed embedding, `μ` and `ν` left Haar
+measures with `ν` also right invariant, and `w` a measurable weight on `G`. Then a measurable left
+`i(H)`-invariant `F ≥ 0` has `∫ F w dμ = ∫ W F` for the coset measure, where
+`W(g) = ∫_H w (i(a) g) da` is the integral of `w` along the orbit `i(H) g`. -/
+theorem lintegral_withDensity_eq_lintegral_cosetMeasure (hi : IsClosedEmbedding i)
+    (hw : Measurable w) {F : G → ℝ≥0∞} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
+    ∫⁻ g, F g ∂μ.withDensity w = ∫⁻ g, (∫⁻ a, w (i a * g) ∂ν) * F g ∂μ.cosetMeasure ν i := by
+  have hP := measurePreserving_cosetMeasure μ ν hi
+  rw [lintegral_withDensity_eq_lintegral_mul μ hw hF, ← hP.lintegral_comp (hw.mul hF),
+    lintegral_prod (fun p : G × H ↦ (w * F) (i p.2 * p.1))
+      ((hw.mul hF).comp hP.measurable).aemeasurable]
+  refine lintegral_congr fun g ↦ ?_
+  simp only [Pi.mul_apply, hF_inv]
+  exact lintegral_mul_const _ (hw.comp (hi.continuous.measurable.mul_const g))
+
 /-- **Integrals against a weight with given orbit integrals.** Let `i : H → G` be a closed
 embedding, `μ` and `ν` left Haar measures with `ν` also right invariant, and `w` a measurable
 weight on `G` whose integral along every orbit `i(H) g` is `1` for `g ∈ U` and `0` for `g ∉ U`.
@@ -131,15 +149,9 @@ theorem lintegral_withDensity_eq_setLIntegral_cosetMeasure (hi : IsClosedEmbeddi
     (hw : Measurable w) (hU : MeasurableSet U) (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g)
     {F : G → ℝ≥0∞} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
     ∫⁻ g, F g ∂μ.withDensity w = ∫⁻ g in U, F g ∂μ.cosetMeasure ν i := by
-  have hP := measurePreserving_cosetMeasure μ ν hi
-  rw [lintegral_withDensity_eq_lintegral_mul μ hw hF, ← hP.lintegral_comp (hw.mul hF),
-    lintegral_prod (fun p : G × H ↦ (w * F) (i p.2 * p.1))
-      ((hw.mul hF).comp hP.measurable).aemeasurable, ← lintegral_indicator hU]
+  rw [lintegral_withDensity_eq_lintegral_cosetMeasure μ ν hi hw hF hF_inv, ← lintegral_indicator hU]
   refine lintegral_congr fun g ↦ ?_
-  simp only [Pi.mul_apply, hF_inv]
-  rw [lintegral_mul_const _ (show Measurable fun a : H ↦ w (i a * g) from
-    hw.comp (hi.continuous.measurable.mul_const g)), hwU]
-  by_cases hg : g ∈ U <;> simp [hg]
+  by_cases hg : g ∈ U <;> simp [hwU, hg]
 
 /-- **Integrals against a weight with given orbit integrals.** Let `i : H → G` be a closed
 embedding, `μ` and `ν` left Haar measures with `ν` also right invariant, and `w` a measurable
