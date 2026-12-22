@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Basic
 
-import Mathlib.Topology.EMetricSpace.Weak
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.UnitInterval.NNReal
 import TauCeti.Topology.UnitInterval.OrderIso
@@ -135,7 +135,7 @@ theorem continuousAt_restrictUnit {t : ℝ≥0} {x : Cadlag E} (hx : ContinuousA
   obtain ⟨m, hmt, hm, hxm⟩ := exists_orderIso_apply_eq_of_continuousAt
     (tendsto_id (x := 𝓝 x)) hx
   -- The clocks fixing `t` induce clocks of the unit interval.
-  choose r hr using fun z ↦ (m z).exists_restrict_unitInterval ht (hmt z)
+  choose r hr using fun z ↦ (m z).exists_restrict_unitInterval (hmt z)
   refine CadlagUnit.tendsto_iff_exists_orderIso.2 ⟨r, ?_, ?_⟩
   · have ht0 : (t : ℝ≥0∞) ≠ 0 := by exact_mod_cast ht.ne'
     have hlim : Tendsto (fun z ↦ (t : ℝ≥0∞)⁻¹ * ⨆ u, edist (m z u) u) (𝓝 x) (𝓝 0) := by
@@ -144,9 +144,7 @@ theorem continuousAt_restrictUnit {t : ℝ≥0} {x : Cadlag E} (hx : ContinuousA
     rw [← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (Or.inl ht0)
       (Or.inl ENNReal.coe_ne_top)]
     refine le_trans (le_of_eq ?_) (le_iSup _ (t * unitInterval.toNNReal s))
-    rw [← hr, ← ENNReal.edist_coe, ENNReal.coe_mul, ENNReal.coe_mul,
-      ENNReal.edist_mul_left _ _ ENNReal.coe_ne_top, ENNReal.edist_coe,
-      unitInterval.isometry_toNNReal.edist_eq, mul_comm]
+    rw [← hr, NNReal.edist_mul_left, unitInterval.isometry_toNNReal.edist_eq, mul_comm]
   · refine tendsto_nhds_bot_mono' (hxm t) fun z ↦ iSup_le fun s ↦ ?_
     rw [restrictUnit_apply, restrictUnit_apply, hr]
     have hs : t * unitInterval.toNNReal s ≤ t :=

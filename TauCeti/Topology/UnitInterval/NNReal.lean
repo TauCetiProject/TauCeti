@@ -16,6 +16,7 @@ Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit i
 nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
@@ -45,6 +46,24 @@ theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
 /-- The times of the half-line that come from the unit interval are those up to `1`. -/
 theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
   ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
+
+/-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
+noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=
+  (orderIsoOfEq _ _ (by rw [NNReal.coe_one])).trans (NNReal.orderIsoIccZeroCoe 1)
+
+/-- The order isomorphism from the unit interval onto `[0, 1] ⊆ ℝ≥0` is the inclusion. -/
+@[simp]
+theorem coe_orderIsoIic_apply (s : I) : (orderIsoIic s : ℝ≥0) = toNNReal s := by
+  ext
+  rw [orderIsoIic, OrderIso.trans_apply, NNReal.orderIsoIccZeroCoe_apply_coe_coe,
+    orderIsoOfEq_apply, coe_toNNReal]
+
+/-- The point of the unit interval corresponding to `t ∈ [0, 1] ⊆ ℝ≥0` is `t`, read back
+in `ℝ≥0`. -/
+@[simp]
+theorem toNNReal_orderIsoIic_symm_apply (t : Iic (1 : ℝ≥0)) :
+    toNNReal (orderIsoIic.symm t) = t := by
+  rw [← coe_orderIsoIic_apply, OrderIso.apply_symm_apply]
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=

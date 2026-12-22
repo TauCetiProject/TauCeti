@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Bases
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -359,12 +360,8 @@ theorem instTopologicalSpace_eq_generateFrom :
     ext g
     rw [Metric.mem_ball', dist_eq_j1Dist, mem_ofPred]
   simp only [hball]
-  apply TopologicalSpace.IsTopologicalBasis.eq_generateFrom
-  refine TopologicalSpace.isTopologicalBasis_of_isOpen_of_nhds ?_ fun f U hf hU ↦ ?_
-  · rintro _ ⟨f, ε, -, rfl⟩
-    exact Metric.isOpen_ball
-  · obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU f hf
-    exact ⟨_, ⟨f, ε, hε, rfl⟩, Metric.mem_ball_self hε, hεU⟩
+  exact (isTopologicalBasis_of_nhds_hasBasis (fun _ ↦ Metric.nhds_basis_ball)
+    fun _ _ _ ↦ Metric.isOpen_ball).eq_generateFrom
 
 end PseudoMetric
 
