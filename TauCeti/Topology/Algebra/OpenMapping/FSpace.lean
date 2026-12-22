@@ -9,6 +9,8 @@ public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+import Mathlib.Topology.Sequences
+import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
 
 /-!
@@ -33,8 +35,8 @@ sequence of units tending to zero (`TauCeti.HasZeroSequenceOfUnits`), which ever
 normed field has through the instances `TauCeti.NormedRing.IsTate.of_nontriviallyNormedField`
 and `TauCeti.NormedRing.IsTate.hasZeroSequenceOfUnits` of
 `TauCeti.Analysis.Normed.Ring.PseudoUniformizer`.
-The closed graph theorem asks for a ring rather than a semiring, so that the graph is an additive
-group.
+The range equivalence and the closed graph theorem ask for a ring rather than a semiring, so that
+the range and the graph are additive groups.
 
 The open mapping theorem is Henkel's theorem `TauCeti.HasZeroSequenceOfUnits.isOpenMap`, whose
 target is only required to be a Baire space. A complete uniform additive group with countably
@@ -43,10 +45,13 @@ generated neighbourhoods of zero is completely pseudometrizable and hence a Bair
 Mathlib's own theorems do not cover F-spaces: `ContinuousLinearMap.isOpenMap` is for Banach spaces,
 and `MonoidHom.isOpenMap_of_sigmaCompact` needs a σ-compact source, which an infinite-dimensional
 F-space is not. The closed graph theorem follows by applying the bounded inverse theorem to the
-first projection of the graph, which is itself an F-space. The bounded-inverse and closed-graph
-packaging follows Mathlib's Banach-space versions `LinearEquiv.continuous_symm`,
-`ContinuousLinearEquiv.ofBijective` and `LinearMap.continuous_of_isClosed_graph` in
-`Mathlib/Analysis/Normed/Operator/Banach.lean`.
+first projection of the graph, which is itself an F-space. The bounded-inverse, range-equivalence,
+unit and closed-graph packaging follows Mathlib's Banach-space versions
+`LinearEquiv.continuous_symm`, `LinearEquiv.toContinuousLinearEquivOfContinuous`,
+`ContinuousLinearEquiv.ofBijective`, `ContinuousLinearMap.equivRange`,
+`ContinuousLinearMap.isUnit_iff_bijective`, `LinearMap.continuous_of_isClosed_graph`,
+`LinearMap.continuous_of_seq_closed_graph`, `ContinuousLinearMap.ofIsClosedGraph` and
+`ContinuousLinearMap.ofSeqClosedGraph` in `Mathlib/Analysis/Normed/Operator/Banach.lean`.
 
 The hypothesis that the target is `T₀` cannot be dropped: the identity from `ℝ` to `ℝ` with the
 indiscrete topology is a continuous linear surjection between complete pseudometrizable spaces, and
@@ -56,9 +61,17 @@ the image of `(0, 1)` is not open.
 
 * `ContinuousLinearMap.isOpenMap_of_hasZeroSequenceOfUnits`: the open mapping theorem.
 * `ContinuousLinearMap.isQuotientMap_of_hasZeroSequenceOfUnits`: its quotient-map form.
-* `LinearEquiv.continuous_symm_of_hasZeroSequenceOfUnits` and
+* `LinearEquiv.continuous_symm_of_hasZeroSequenceOfUnits`,
+  `LinearEquiv.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits` and
   `ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits`: the bounded inverse theorem.
-* `LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits`: the closed graph theorem.
+* `ContinuousLinearMap.equivRangeOfHasZeroSequenceOfUnits`: an injective continuous linear map with
+  closed range is a continuous linear equivalence onto its range.
+* `ContinuousLinearMap.isUnit_iff_bijective_of_hasZeroSequenceOfUnits`: a continuous linear
+  endomorphism is a unit if and only if it is bijective.
+* `LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits` and
+  `LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits`: the closed graph theorem,
+  bundled as `ContinuousLinearMap.ofIsClosedGraphOfHasZeroSequenceOfUnits` and
+  `ContinuousLinearMap.ofSeqClosedGraphOfHasZeroSequenceOfUnits`.
 
 ## References
 
@@ -69,7 +82,7 @@ the image of `(0, 1)` is not open.
 
 public section
 
-open Function Topology
+open Filter Function Topology
 
 section OpenMapping
 
@@ -112,6 +125,49 @@ theorem LinearEquiv.continuous_symm_of_hasZeroSequenceOfUnits (e : E ≃ₗ[R] F
     ContinuousLinearMap.isOpenMap_of_hasZeroSequenceOfUnits ⟨e.toLinearMap, he⟩ e.surjective
   exact (e.toEquiv.toHomeomorphOfContinuousOpen he hopen).symm.continuous
 
+namespace LinearEquiv
+
+/-- **Bounded inverse theorem for F-spaces**, bundled: a continuous linear equivalence between
+complete uniform additive groups with countably generated neighbourhoods of zero, with a `T₀`
+target, promoted to a `ContinuousLinearEquiv`, when the scalar semiring has a sequence of units
+tending to zero. -/
+def toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits (e : E ≃ₗ[R] F)
+    (he : Continuous e) : E ≃L[R] F where
+  toLinearEquiv := e
+  continuous_toFun := he
+  continuous_invFun := e.continuous_symm_of_hasZeroSequenceOfUnits he
+
+@[simp]
+theorem toLinearEquiv_toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits
+    (e : E ≃ₗ[R] F) (he : Continuous e) :
+    (e.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits he).toLinearEquiv = e :=
+  (rfl)
+
+@[simp]
+theorem coeFn_toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits (e : E ≃ₗ[R] F)
+    (he : Continuous e) : ⇑(e.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits he) = e :=
+  (rfl)
+
+@[simp]
+theorem coeFn_toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits_symm (e : E ≃ₗ[R] F)
+    (he : Continuous e) :
+    ⇑(e.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits he).symm = e.symm :=
+  (rfl)
+
+@[simp]
+theorem toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits_apply (e : E ≃ₗ[R] F)
+    (he : Continuous e) (x : E) :
+    e.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits he x = e x :=
+  (rfl)
+
+@[simp]
+theorem toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits_symm_apply (e : E ≃ₗ[R] F)
+    (he : Continuous e) (y : F) :
+    (e.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits he).symm y = e.symm y :=
+  (rfl)
+
+end LinearEquiv
+
 namespace ContinuousLinearEquiv
 
 /-- **Bounded inverse theorem for F-spaces**, bundled: a bijective continuous linear map between
@@ -119,12 +175,9 @@ complete uniform additive groups with countably generated neighbourhoods of zero
 target, is a continuous linear equivalence, when the scalar semiring has a sequence of units
 tending to zero. -/
 noncomputable def ofBijectiveOfHasZeroSequenceOfUnits (f : E →L[R] F) (hf : Bijective f) :
-    E ≃L[R] F where
-  toLinearEquiv := LinearEquiv.ofBijective f.toLinearMap hf
-  continuous_toFun := f.continuous
-  continuous_invFun :=
-    (LinearEquiv.ofBijective f.toLinearMap hf).continuous_symm_of_hasZeroSequenceOfUnits
-      f.continuous
+    E ≃L[R] F :=
+  LinearEquiv.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits
+    (LinearEquiv.ofBijective f.toLinearMap hf) f.continuous
 
 @[simp]
 theorem coeFn_ofBijectiveOfHasZeroSequenceOfUnits (f : E →L[R] F) (hf : Bijective f) :
@@ -148,7 +201,75 @@ theorem ofBijectiveOfHasZeroSequenceOfUnits_apply_symm_apply (f : E →L[R] F) (
 
 end ContinuousLinearEquiv
 
+namespace ContinuousLinearMap
+
+/-- A continuous linear endomorphism of a complete uniform additive group with countably generated
+neighbourhoods of zero and a `T₀` topology is a unit if and only if it is bijective, when the scalar
+semiring has a sequence of units tending to zero. -/
+theorem isUnit_iff_bijective_of_hasZeroSequenceOfUnits [T0Space E] (f : E →L[R] E) :
+    IsUnit f ↔ Bijective f :=
+  ⟨fun ⟨u, hu⟩ ↦ hu ▸ (ContinuousLinearEquiv.ofUnit u).bijective,
+    fun hf ↦ ⟨(ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits f hf).toUnit,
+      ContinuousLinearEquiv.coe_ofBijectiveOfHasZeroSequenceOfUnits f hf⟩⟩
+
+end ContinuousLinearMap
+
 end OpenMapping
+
+section RangeEquiv
+
+variable {R E F : Type*} [Ring R] [TopologicalSpace R] [TauCeti.HasZeroSequenceOfUnits R]
+  [AddCommGroup E] [Module R E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
+  [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul R E]
+  [AddCommGroup F] [Module R F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
+  [(𝓝 (0 : F)).IsCountablyGenerated] [T0Space F] [ContinuousSMul R F]
+
+namespace ContinuousLinearMap
+
+/-- An injective continuous linear map with closed range between complete uniform additive groups
+with countably generated neighbourhoods of zero, with a `T₀` target, induces a continuous linear
+equivalence onto its range, when the scalar ring has a sequence of units tending to zero. -/
+noncomputable def equivRangeOfHasZeroSequenceOfUnits (f : E →L[R] F)
+    (hinj : Injective f) (hclosed : IsClosed (Set.range f)) : E ≃L[R] f.range :=
+  -- The closed range is again complete, a uniform additive group and first countable at zero.
+  have : CompleteSpace f.range := by
+    have hclosed' : IsClosed (f.range : Set F) := by rwa [LinearMap.coe_range]
+    exact hclosed'.completeSpace_coe
+  have : IsUniformAddGroup f.range :=
+    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup f.range.subtype
+  have : (𝓝 (0 : f.range)).IsCountablyGenerated := by
+    rw [nhds_induced]
+    exact Filter.comap.isCountablyGenerated _ _
+  LinearEquiv.toContinuousLinearEquivOfContinuousOfHasZeroSequenceOfUnits
+    (LinearEquiv.ofInjective f.toLinearMap hinj) f.rangeRestrict.continuous
+
+@[simp]
+theorem coeFn_equivRangeOfHasZeroSequenceOfUnits (f : E →L[R] F)
+    (hinj : Injective f) (hclosed : IsClosed (Set.range f)) :
+    ⇑(f.equivRangeOfHasZeroSequenceOfUnits hinj hclosed) = f.rangeRestrict :=
+  (rfl)
+
+@[simp]
+theorem coe_equivRangeOfHasZeroSequenceOfUnits (f : E →L[R] F)
+    (hinj : Injective f) (hclosed : IsClosed (Set.range f)) :
+    (f.equivRangeOfHasZeroSequenceOfUnits hinj hclosed : E →L[R] f.range) = f.rangeRestrict :=
+  (rfl)
+
+@[simp]
+theorem equivRangeOfHasZeroSequenceOfUnits_apply (f : E →L[R] F)
+    (hinj : Injective f) (hclosed : IsClosed (Set.range f)) (x : E) :
+    f.equivRangeOfHasZeroSequenceOfUnits hinj hclosed x = f.rangeRestrict x :=
+  (rfl)
+
+@[simp]
+theorem equivRangeOfHasZeroSequenceOfUnits_symm_apply_apply (f : E →L[R] F)
+    (hinj : Injective f) (hclosed : IsClosed (Set.range f)) (x : E) :
+    (f.equivRangeOfHasZeroSequenceOfUnits hinj hclosed).symm ⟨f x, f.mem_range_self x⟩ = x :=
+  (f.equivRangeOfHasZeroSequenceOfUnits hinj hclosed).symm_apply_apply x
+
+end ContinuousLinearMap
+
+end RangeEquiv
 
 section ClosedGraph
 
@@ -179,5 +300,80 @@ theorem LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (f : E 
       (LinearEquiv.ofEq _ _ f.graph_eq_range_prod.symm)
   exact (continuous_subtypeVal.comp
     (φ.symm.continuous_symm_of_hasZeroSequenceOfUnits continuous_subtypeVal.fst)).snd
+
+/-- **Sequential closed graph theorem for F-spaces.** A linear map between complete uniform
+additive groups with countably generated neighbourhoods of zero, with a `T₀` source, whose graph
+is sequentially closed is continuous, when the scalar ring has a sequence of units tending to
+zero. -/
+theorem LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (f : E →ₗ[R] F)
+    (hg : ∀ (u : ℕ → E) (x : E) (y : F),
+      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
+    Continuous f := by
+  refine f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (IsSeqClosed.isClosed ?_)
+  rintro φ ⟨x, y⟩ hφg hφ
+  refine hg (Prod.fst ∘ φ) x y ((continuous_fst.tendsto _).comp hφ) ?_
+  have hcomp : f ∘ Prod.fst ∘ φ = Prod.snd ∘ φ := by
+    ext n
+    exact (hφg n).symm
+  rw [hcomp]
+  exact (continuous_snd.tendsto _).comp hφ
+
+namespace ContinuousLinearMap
+
+variable {f : E →ₗ[R] F}
+
+/-- Construct a bundled continuous linear map from a linear map with closed graph between
+complete uniform additive groups with countably generated neighbourhoods of zero. -/
+def ofIsClosedGraphOfHasZeroSequenceOfUnits (hg : IsClosed (f.graph : Set (E × F))) :
+    E →L[R] F where
+  toLinearMap := f
+  cont := f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits hg
+
+@[simp]
+theorem coeFn_ofIsClosedGraphOfHasZeroSequenceOfUnits (hg : IsClosed (f.graph : Set (E × F))) :
+    ⇑(ofIsClosedGraphOfHasZeroSequenceOfUnits hg) = f :=
+  (rfl)
+
+@[simp]
+theorem coe_ofIsClosedGraphOfHasZeroSequenceOfUnits (hg : IsClosed (f.graph : Set (E × F))) :
+    (ofIsClosedGraphOfHasZeroSequenceOfUnits hg : E →ₗ[R] F) = f :=
+  (rfl)
+
+@[simp]
+theorem ofIsClosedGraphOfHasZeroSequenceOfUnits_apply (hg : IsClosed (f.graph : Set (E × F)))
+    (x : E) : ofIsClosedGraphOfHasZeroSequenceOfUnits hg x = f x :=
+  (rfl)
+
+/-- Construct a bundled continuous linear map from a linear map with sequentially closed graph
+between complete uniform additive groups with countably generated neighbourhoods of zero. -/
+def ofSeqClosedGraphOfHasZeroSequenceOfUnits
+    (hg : ∀ (u : ℕ → E) (x : E) (y : F),
+      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
+    E →L[R] F where
+  toLinearMap := f
+  cont := f.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits hg
+
+@[simp]
+theorem coeFn_ofSeqClosedGraphOfHasZeroSequenceOfUnits
+    (hg : ∀ (u : ℕ → E) (x : E) (y : F),
+      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
+    ⇑(ofSeqClosedGraphOfHasZeroSequenceOfUnits hg) = f :=
+  (rfl)
+
+@[simp]
+theorem coe_ofSeqClosedGraphOfHasZeroSequenceOfUnits
+    (hg : ∀ (u : ℕ → E) (x : E) (y : F),
+      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
+    (ofSeqClosedGraphOfHasZeroSequenceOfUnits hg : E →ₗ[R] F) = f :=
+  (rfl)
+
+@[simp]
+theorem ofSeqClosedGraphOfHasZeroSequenceOfUnits_apply
+    (hg : ∀ (u : ℕ → E) (x : E) (y : F),
+      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) (x : E) :
+    ofSeqClosedGraphOfHasZeroSequenceOfUnits hg x = f x :=
+  (rfl)
+
+end ContinuousLinearMap
 
 end ClosedGraph

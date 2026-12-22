@@ -39,31 +39,20 @@ Tate seminormed ring `R` (no commutativity or ultrametric hypothesis on `R` is n
 * **Closed-range strictness and antilipschitz criteria**: a continuous linear map with closed range
   from a complete seminormed module to a complete normed module over a Tate ring
   is strict and admits linear preimage bounds on its range; if it is also injective, it is
-  antilipschitz and induces a `ContinuousLinearEquiv` onto its range
-  (`ContinuousLinearMap.isClosed_range_iff_antilipschitz_of_injective_of_isTate`,
-  `ContinuousLinearMap.equivRangeOfIsTate`).
-* **Bounded inverse and closed graph theorems** packaged for `ContinuousLinearEquiv` and
-  `ContinuousLinearMap` over Tate rings (`LinearEquiv.toContinuousLinearEquivOfContinuousOfIsTate`,
-  `ContinuousLinearMap.isUnit_iff_bijective_of_isTate`,
-  `LinearMap.continuous_of_seq_closed_graph_of_isTate`,
-  `ContinuousLinearMap.ofIsClosedGraphOfIsTate`, and
-  `ContinuousLinearMap.ofSeqClosedGraphOfIsTate`).
+  antilipschitz (`ContinuousLinearMap.isClosed_range_iff_antilipschitz_of_injective_of_isTate`).
 * **Quantitative finite spanning**: any finite family `v : ι → N` satisfying
   `Submodule.span R (Set.range v) = ⊤` in a complete normed module over a complete
   Tate ring admits a constant `C > 0`
   representing every `y : N` as `∑ i, c i • v i` with `‖c‖ ≤ C * ‖y‖`
   (`TauCeti.exists_linearCombination_eq_and_norm_le`).
 
-The unquantified open mapping, bounded inverse and closed graph theorems are the F-space ones of
+The unquantified open mapping, bounded inverse and closed graph theorems, with their packaging as
+`ContinuousLinearEquiv`s and `ContinuousLinearMap`s, are the F-space ones of
 `TauCeti.Topology.Algebra.OpenMapping.FSpace`, which apply to complete normed modules over a Tate
 ring.
-The API and the bounded-inverse, range-equivalence, bijective-map, unit and closed-graph
-packaging are adapted from `Mathlib/Analysis/Normed/Operator/Banach.lean`, in particular
-`LinearEquiv.continuous_symm`, `LinearEquiv.toContinuousLinearEquivOfContinuous`,
-`ContinuousLinearMap.equivRange`,
-`ContinuousLinearMap.isClosed_range_iff_antilipschitz_of_injective`,
-`ContinuousLinearMap.isUnit_iff_bijective`,
-`ContinuousLinearMap.ofIsClosedGraph` and `ContinuousLinearMap.ofSeqClosedGraph`.
+The quantitative API is adapted from `Mathlib/Analysis/Normed/Operator/Banach.lean`, in particular
+`ContinuousLinearMap.exists_preimage_norm_le` and
+`ContinuousLinearMap.isClosed_range_iff_antilipschitz_of_injective`.
 
 ## References
 
@@ -166,52 +155,6 @@ end CompleteSource
 
 end LinearMap
 
-namespace LinearEquiv
-
-variable {R M N : Type*} [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
-  [SeminormedAddCommGroup M] [CompleteSpace M]
-  [Module R M] [IsBoundedSMul R M]
-  [NormedAddCommGroup N] [CompleteSpace N] [Module R N] [IsBoundedSMul R N]
-
-/-- Promote a continuous linear equivalence `e : M ≃ₗ[R] N` from a complete seminormed
-module to a complete normed module over a Tate ring to a bundled `ContinuousLinearEquiv`. -/
-def toContinuousLinearEquivOfContinuousOfIsTate (e : M ≃ₗ[R] N) (he : Continuous e) :
-    M ≃L[R] N where
-  toLinearEquiv := e
-  continuous_toFun := he
-  continuous_invFun := e.continuous_symm_of_hasZeroSequenceOfUnits he
-
-@[simp]
-theorem toLinearEquiv_toContinuousLinearEquivOfContinuousOfIsTate (e : M ≃ₗ[R] N)
-    (he : Continuous e) :
-    (e.toContinuousLinearEquivOfContinuousOfIsTate he).toLinearEquiv = e :=
-  (rfl)
-
-@[simp]
-theorem coeFn_toContinuousLinearEquivOfContinuousOfIsTate (e : M ≃ₗ[R] N) (he : Continuous e) :
-    ⇑(e.toContinuousLinearEquivOfContinuousOfIsTate he) = e :=
-  (rfl)
-
-@[simp]
-theorem coeFn_toContinuousLinearEquivOfContinuousOfIsTate_symm (e : M ≃ₗ[R] N)
-    (he : Continuous e) :
-    ⇑(e.toContinuousLinearEquivOfContinuousOfIsTate he).symm = e.symm :=
-  (rfl)
-
-@[simp]
-theorem toContinuousLinearEquivOfContinuousOfIsTate_apply (e : M ≃ₗ[R] N) (he : Continuous e)
-    (x : M) :
-    e.toContinuousLinearEquivOfContinuousOfIsTate he x = e x :=
-  (rfl)
-
-@[simp]
-theorem toContinuousLinearEquivOfContinuousOfIsTate_symm_apply (e : M ≃ₗ[R] N) (he : Continuous e)
-    (y : N) :
-    (e.toContinuousLinearEquivOfContinuousOfIsTate he).symm y = e.symm y :=
-  (rfl)
-
-end LinearEquiv
-
 namespace ContinuousLinearMap
 
 variable {R M N : Type*} [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
@@ -289,147 +232,6 @@ theorem isClosed_range_iff_antilipschitz_of_injective_of_isTate
     let ⟨K, _, hK⟩ := f.antilipschitz_of_injective_of_isClosed_range_of_isTate hinj hclosed
     ⟨K, hK⟩,
     fun ⟨_, hK⟩ ↦ hK.isClosed_range f.uniformContinuous⟩
-
-/-- An injective continuous linear map with closed range from a complete seminormed
-module to a complete normed module over a Tate ring induces a continuous linear equivalence onto
-its range. -/
-noncomputable def equivRangeOfIsTate (f : M →L[R] N) (hinj : Injective f)
-    (hclosed : IsClosed (Set.range f)) :
-    M ≃L[R] f.range := by
-  have hclosed' : IsClosed (f.range : Set N) := by rwa [LinearMap.coe_range]
-  haveI : CompleteSpace f.range := hclosed'.completeSpace_coe
-  exact ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits f.rangeRestrict
-    ⟨fun x y hxy ↦ hinj (congrArg Subtype.val hxy), f.toLinearMap.surjective_rangeRestrict⟩
-
-@[simp]
-theorem coeFn_equivRangeOfIsTate (f : M →L[R] N) (hinj : Injective f)
-    (hclosed : IsClosed (Set.range f)) :
-    ⇑(f.equivRangeOfIsTate hinj hclosed) = f.rangeRestrict := by
-  have hclosed' : IsClosed (f.range : Set N) := by rwa [LinearMap.coe_range]
-  have : CompleteSpace f.range := hclosed'.completeSpace_coe
-  exact ContinuousLinearEquiv.coeFn_ofBijectiveOfHasZeroSequenceOfUnits ..
-
-@[simp]
-theorem coe_equivRangeOfIsTate (f : M →L[R] N) (hinj : Injective f)
-    (hclosed : IsClosed (Set.range f)) :
-    (f.equivRangeOfIsTate hinj hclosed : M →L[R] f.range) = f.rangeRestrict := by
-  have hclosed' : IsClosed (f.range : Set N) := by rwa [LinearMap.coe_range]
-  have : CompleteSpace f.range := hclosed'.completeSpace_coe
-  exact ContinuousLinearEquiv.coe_ofBijectiveOfHasZeroSequenceOfUnits ..
-
-@[simp]
-theorem equivRangeOfIsTate_apply (f : M →L[R] N) (hinj : Injective f)
-    (hclosed : IsClosed (Set.range f)) (x : M) :
-    f.equivRangeOfIsTate hinj hclosed x = f.rangeRestrict x :=
-  congrFun (f.coeFn_equivRangeOfIsTate hinj hclosed) x
-
-@[simp]
-theorem equivRangeOfIsTate_symm_apply_apply (f : M →L[R] N) (hinj : Injective f)
-    (hclosed : IsClosed (Set.range f)) (x : M) :
-    (f.equivRangeOfIsTate hinj hclosed).symm ⟨f x, f.mem_range_self x⟩ = x :=
-  (f.equivRangeOfIsTate hinj hclosed).symm_apply_eq.mpr
-    (f.equivRangeOfIsTate_apply hinj hclosed x).symm
-
-/-- A continuous linear endomorphism of a complete normed module over a Tate ring is a
-unit in `N →L[R] N` if and only if it is bijective. -/
-theorem isUnit_iff_bijective_of_isTate (f : N →L[R] N) :
-    IsUnit f ↔ Bijective f :=
-  ⟨fun ⟨u, hu⟩ ↦ hu ▸ (ContinuousLinearEquiv.ofUnit u).bijective,
-    fun hf ↦ ⟨(ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits f hf).toUnit,
-      ContinuousLinearEquiv.coe_ofBijectiveOfHasZeroSequenceOfUnits f hf⟩⟩
-
-end ContinuousLinearMap
-
-/-! ### Closed graph theorem -/
-
-namespace LinearMap
-
-variable {R M N : Type*} [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
-  [NormedAddCommGroup M] [CompleteSpace M]
-  [Module R M] [IsBoundedSMul R M]
-  [SeminormedAddCommGroup N] [CompleteSpace N]
-  [Module R N] [IsBoundedSMul R N]
-
--- Adapted from `LinearMap.continuous_of_seq_closed_graph` in
--- `Mathlib/Analysis/Normed/Operator/Banach.lean`.
-/-- **Sequential Closed Graph Theorem** for normed modules over a Tate ring: a linear map from a
-complete normed module to a complete seminormed module whose graph is sequentially closed is
-continuous. -/
-theorem continuous_of_seq_closed_graph_of_isTate (f : M →ₗ[R] N)
-    (hg : ∀ (u : ℕ → M) (x : M) (y : N),
-      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
-    Continuous f := by
-  refine f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (IsSeqClosed.isClosed ?_)
-  rintro φ ⟨x, y⟩ hφg hφ
-  refine hg (Prod.fst ∘ φ) x y ((continuous_fst.tendsto _).comp hφ) ?_
-  have hcomp : f ∘ Prod.fst ∘ φ = Prod.snd ∘ φ := by
-    ext n
-    exact (hφg n).symm
-  rw [hcomp]
-  exact (continuous_snd.tendsto _).comp hφ
-
-end LinearMap
-
-namespace ContinuousLinearMap
-
-variable {R M N : Type*} [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
-  [NormedAddCommGroup M] [CompleteSpace M]
-  [Module R M] [IsBoundedSMul R M]
-  [SeminormedAddCommGroup N] [CompleteSpace N]
-  [Module R N] [IsBoundedSMul R N]
-  {f : M →ₗ[R] N}
-
-/-- Construct a bundled continuous linear map from a linear map with closed graph over a Tate
-ring. -/
-def ofIsClosedGraphOfIsTate (hg : IsClosed (f.graph : Set (M × N))) :
-    M →L[R] N where
-  toLinearMap := f
-  cont := f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits hg
-
-@[simp]
-theorem coeFn_ofIsClosedGraphOfIsTate (hg : IsClosed (f.graph : Set (M × N))) :
-    ⇑(ofIsClosedGraphOfIsTate hg) = f :=
-  (rfl)
-
-@[simp]
-theorem coe_ofIsClosedGraphOfIsTate (hg : IsClosed (f.graph : Set (M × N))) :
-    (ofIsClosedGraphOfIsTate hg : M →ₗ[R] N) = f :=
-  (rfl)
-
-@[simp]
-theorem ofIsClosedGraphOfIsTate_apply (hg : IsClosed (f.graph : Set (M × N))) (x : M) :
-    ofIsClosedGraphOfIsTate hg x = f x :=
-  (rfl)
-
-/-- Construct a bundled continuous linear map from a linear map with sequentially closed graph over
-a Tate ring. -/
-def ofSeqClosedGraphOfIsTate
-    (hg : ∀ (u : ℕ → M) (x : M) (y : N),
-      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
-    M →L[R] N where
-  toLinearMap := f
-  cont := f.continuous_of_seq_closed_graph_of_isTate hg
-
-@[simp]
-theorem coeFn_ofSeqClosedGraphOfIsTate
-    (hg : ∀ (u : ℕ → M) (x : M) (y : N),
-      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
-    ⇑(ofSeqClosedGraphOfIsTate hg) = f :=
-  (rfl)
-
-@[simp]
-theorem coe_ofSeqClosedGraphOfIsTate
-    (hg : ∀ (u : ℕ → M) (x : M) (y : N),
-      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
-    (ofSeqClosedGraphOfIsTate hg : M →ₗ[R] N) = f :=
-  (rfl)
-
-@[simp]
-theorem ofSeqClosedGraphOfIsTate_apply
-    (hg : ∀ (u : ℕ → M) (x : M) (y : N),
-      Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) (x : M) :
-    ofSeqClosedGraphOfIsTate hg x = f x :=
-  (rfl)
 
 end ContinuousLinearMap
 

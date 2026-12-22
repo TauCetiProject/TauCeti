@@ -12,8 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.OpenMapping.Henkel
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Ranges of strong transposes
@@ -111,14 +110,10 @@ theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
   have : (𝓝 (0 : M)).IsCountablyGenerated := by
     rw [nhds_induced]
     exact Filter.comap.isCountablyGenerated _ _
-  have : BaireSpace M := TauCeti.baireSpace_of_complete_isUniformAddGroup
   have := TauCeti.NormedRing.IsTate.of_nontriviallyNormedField 𝕜
   let T₀ : E →L[𝕜] M := T.rangeRestrict
   have hT₀_surj : Function.Surjective T₀ := T.toLinearMap.surjective_rangeRestrict
-  have hT₀_quot : IsQuotientMap T₀ :=
-    TauCeti.HasZeroSequenceOfUnits.isQuotientMap T₀ hT₀_surj
-      T₀.continuous.continuousAt fun x ↦
-        (continuous_smul.comp (continuous_id.prodMk continuous_const)).continuousAt
+  have hT₀_quot : IsQuotientMap T₀ := T₀.isQuotientMap_of_hasZeroSequenceOfUnits hT₀_surj
   -- Factor `φ` through the surjective map `T₀` and extend from `M` to `F` by Hahn–Banach.
   have hker : LinearMap.ker T₀.toLinearMap ≤ LinearMap.ker φ.toLinearMap := by
     intro x hx
