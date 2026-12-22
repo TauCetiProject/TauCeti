@@ -30,13 +30,12 @@ complementary-minor duality of `GL_N`. Both are instances of
 
 ## Attribution
 
-Adapted and generalized from `New.GL.exists_weylGram_mul_eq_hookNumber_dual_smul`,
-`New.IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep`, and
+Adapted and generalized from `New.IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep` and
 `New.exists_isDualPairing_of_isHCParam` in `grh/src/Lib/GLn/Dual.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 revision `72fead1`. The multi-place invariance is adapted from
-`New.exists_isDualPairing_of_isHCParam` in `src/Lib/GLn/Dual.lean` of https://github.com/leanprover-community/riemann-hypothesis at commit
-bc0e48a9c6 (Apache 2.0).
+`New.exists_isDualPairing_of_isHCParam` in `src/Lib/GLn/Dual.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0).
 -/
 
 public section
