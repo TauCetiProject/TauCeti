@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -14,7 +15,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Opens
 # The open unit ball as a complex manifold
 
 For a complex normed space `E`, `TauCeti.ComplexUnitBall E` is the open unit ball of `E` as a
-complex manifold. It is a type synonym for the open subset `TauCeti.complexUnitBallOpens E`, so
+complex manifold. It is a type synonym for the open subset `TauCeti.unitBallOpens E`, so
 that it can carry Riemannian metrics and distances other than those restricted from `E`. For
 `E = ℂⁿ` with its Euclidean norm it is the bounded model of complex hyperbolic `n`-space.
 
@@ -23,7 +24,6 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
 
 ## Main definitions
 
-* `TauCeti.complexUnitBallOpens E`: the open unit ball as an open subset of `E`.
 * `TauCeti.ComplexUnitBall E`: the open unit ball as a complex manifold.
 
 ## Main results
@@ -46,37 +46,28 @@ namespace TauCeti
 
 variable (E : Type*) [NormedAddCommGroup E]
 
-/-- The open unit ball of `E`, as an open subset. -/
-def complexUnitBallOpens : Opens E :=
-  ⟨Metric.ball 0 1, Metric.isOpen_ball⟩
-
-variable {E} in
-@[simp]
-theorem mem_complexUnitBallOpens {x : E} : x ∈ complexUnitBallOpens E ↔ ‖x‖ < 1 :=
-  mem_ball_zero_iff
-
 /-- The open unit ball of a complex normed space `E` as a complex manifold. It is a type synonym
-for the open subset `TauCeti.complexUnitBallOpens E`, so that it can carry its own Riemannian
+for the open subset `TauCeti.unitBallOpens E`, so that it can carry its own Riemannian
 metric and distance. -/
-def ComplexUnitBall : Type _ := complexUnitBallOpens E
+def ComplexUnitBall : Type _ := unitBallOpens E
 
-/- `ComplexUnitBall E` is a type synonym for the open subset `complexUnitBallOpens E`; the `show`
+/- `ComplexUnitBall E` is a type synonym for the open subset `unitBallOpens E`; the `show`
 terms below unfold the synonym to read the subtype fields. -/
 
 namespace ComplexUnitBall
 
 instance instTopologicalSpace : TopologicalSpace (ComplexUnitBall E) :=
-  inferInstanceAs (TopologicalSpace (complexUnitBallOpens E))
+  inferInstanceAs (TopologicalSpace (unitBallOpens E))
 
 instance instChartedSpace : ChartedSpace E (ComplexUnitBall E) :=
-  inferInstanceAs (ChartedSpace E (complexUnitBallOpens E))
+  inferInstanceAs (ChartedSpace E (unitBallOpens E))
 
 instance instT3Space : T3Space (ComplexUnitBall E) :=
-  inferInstanceAs (T3Space (complexUnitBallOpens E))
+  inferInstanceAs (T3Space (unitBallOpens E))
 
 instance instSecondCountableTopology [SecondCountableTopology E] :
     SecondCountableTopology (ComplexUnitBall E) :=
-  inferInstanceAs (SecondCountableTopology (complexUnitBallOpens E))
+  inferInstanceAs (SecondCountableTopology (unitBallOpens E))
 
 variable {E}
 
@@ -89,13 +80,13 @@ instance instBorelSpace : BorelSpace (ComplexUnitBall E) :=
 /-- The point of `E` represented by a point of the ball. -/
 @[coe]
 def coe (x : ComplexUnitBall E) : E :=
-  (show complexUnitBallOpens E from x).val
+  (show unitBallOpens E from x).val
 
 instance instCoeOut : CoeOut (ComplexUnitBall E) E := ⟨coe⟩
 
 /-- The point of the ball represented by a vector of norm less than `1`. -/
 def mk (x : E) (hx : ‖x‖ < 1) : ComplexUnitBall E :=
-  (⟨x, mem_complexUnitBallOpens.2 hx⟩ : complexUnitBallOpens E)
+  (⟨x, mem_unitBallOpens.2 hx⟩ : unitBallOpens E)
 
 @[simp]
 theorem coe_mk (x : E) (hx : ‖x‖ < 1) : (mk x hx : E) = x :=
@@ -103,7 +94,7 @@ theorem coe_mk (x : E) (hx : ‖x‖ < 1) : (mk x hx : E) = x :=
 
 /-- Points of the ball have norm less than `1`. -/
 theorem norm_coe_lt_one (x : ComplexUnitBall E) : ‖(x : E)‖ < 1 :=
-  mem_complexUnitBallOpens.1 (show complexUnitBallOpens E from x).property
+  mem_unitBallOpens.1 (show unitBallOpens E from x).property
 
 /-- The function `1 - ‖x‖²` is positive on the ball. -/
 theorem one_sub_norm_sq_pos (x : ComplexUnitBall E) : 0 < 1 - ‖(x : E)‖ ^ 2 := by
@@ -145,7 +136,7 @@ theorem chartAt_source (x : ComplexUnitBall E) : (chartAt E x).source = Set.univ
 
 /-- The inclusion of the ball into `E` is an open embedding. -/
 theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding (coe : ComplexUnitBall E → E) :=
-  (complexUnitBallOpens E).isOpen.isOpenEmbedding_subtypeVal
+  (unitBallOpens E).isOpen.isOpenEmbedding_subtypeVal
 
 /-- The inclusion of the ball into `E` is continuous. -/
 @[fun_prop]
@@ -155,7 +146,7 @@ theorem continuous_coe : Continuous (coe : ComplexUnitBall E → E) :=
 /-- The points of `E` coming from the ball are those of norm less than `1`. -/
 @[simp]
 theorem range_coe : Set.range (coe : ComplexUnitBall E → E) = Metric.ball 0 1 :=
-  Subtype.range_coe
+  (Subtype.range_coe (s := (unitBallOpens E : Set E))).trans (coe_unitBallOpens E)
 
 section Manifold
 
@@ -163,12 +154,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- The open unit ball is a manifold, analytic over every scalar field of `E`. -/
 instance instIsManifold : IsManifold 𝓘(𝕜, E) ω (ComplexUnitBall E) :=
-  inferInstanceAs (IsManifold 𝓘(𝕜, E) ω (complexUnitBallOpens E))
+  inferInstanceAs (IsManifold 𝓘(𝕜, E) ω (unitBallOpens E))
 
 /-- The inclusion of the ball into `E` is analytic. -/
 theorem contMDiff_coe {n : ℕ∞ω} :
     ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E) n (coe : ComplexUnitBall E → E) :=
-  contMDiff_subtypeVal (U := complexUnitBallOpens E)
+  contMDiff_subtypeVal (U := unitBallOpens E)
 
 /-- A map into the ball is `C^n` iff its composite with the inclusion into `E` is. -/
 @[simp]
@@ -177,7 +168,7 @@ theorem contMDiff_coe_comp_iff
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω} {f : M → ComplexUnitBall E} :
     ContMDiff I 𝓘(𝕜, E) n (coe ∘ f) ↔ ContMDiff I 𝓘(𝕜, E) n f :=
-  TauCeti.ContMDiff.subtypeVal_comp_iff (complexUnitBallOpens E) (f : M → complexUnitBallOpens E)
+  TauCeti.ContMDiff.subtypeVal_comp_iff (unitBallOpens E) (f : M → unitBallOpens E)
 
 /-- Following a map into the ball by the inclusion into `E` does not change its differential. -/
 theorem mfderiv_coe_comp_apply
@@ -186,8 +177,8 @@ theorem mfderiv_coe_comp_apply
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → ComplexUnitBall E} {x : M}
     (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, E) (coe ∘ f) x v = mfderiv I 𝓘(𝕜, E) f x v :=
-  TauCeti.Manifold.mfderiv_subtype_val_comp_apply (U := complexUnitBallOpens E)
-    (f := (f : M → complexUnitBallOpens E)) v
+  TauCeti.Manifold.mfderiv_subtype_val_comp_apply (U := unitBallOpens E)
+    (f := (f : M → unitBallOpens E)) v
 
 /-- If a map `f` between balls is the restriction of a map `A` between the ambient spaces, with
 derivative `L` at `x`, then the differential of `f` at `x` is `L`. -/
@@ -196,9 +187,9 @@ theorem mfderiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {x : ComplexUnitBall E} (hA : HasFDerivAt A L (x : E)) (hf : ∀ y, (f y : F) = A y) (v : E) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x v = L v := by
   -- Read the base point of `hA` as a point of the open subset, as in the general lemma.
-  have hA' : HasFDerivAt A L (show complexUnitBallOpens E from x).val := hA
+  have hA' : HasFDerivAt A L (show unitBallOpens E from x).val := hA
   have h := TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := 𝓘(𝕜, E)) (I' := 𝓘(𝕜, F))
-    (U := complexUnitBallOpens E) (V := complexUnitBallOpens F) (x := x) (f := f) (funext hf) v
+    (U := unitBallOpens E) (V := unitBallOpens F) (x := x) (f := f) (funext hf) v
   rw [hA'.hasMFDerivAt.mfderiv] at h
   exact h
 
