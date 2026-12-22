@@ -34,9 +34,9 @@ frozen coefficient equation.
 Conversely, without any regularity of the coefficients, a `C¹` function `u` satisfying the
 classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests is, on every
 open set with compact closure in the domain on which `a` is bounded, an `H¹` weak solution with
-weak gradient `∇u` (`exists_w1p_forall_energyFormH1_eq_zero_of_contDiffOn`,
-`exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn`). The `H¹` theory (De Giorgi–Nash–Moser
-estimates) then applies to classical weak solutions with measurable coefficients.
+weak gradient `∇u` (`ContDiffOn.exists_w1p_forall_energyFormH1_eq_zero`,
+`exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn`). De Giorgi–Nash–Moser estimates
+apply under uniform ellipticity and the other hypotheses of the respective estimates.
 
 The operator is the existing `TauCeti.PDE.divMatrixGradient`, with the sign convention
 `-divMatrixGradient (fun _ => A) u = f`. The coordinate formula
@@ -287,19 +287,16 @@ private theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     gradient_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)
   have hh := heq ψ
   simp only [hψ] at hh
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero] at hh ⊢
-  · exact hh
-  · intro x hx
-    simp [hzero x hx]
-  · intro x hx
-    simp [hzero x fun hm ↦ hx (hVU hm)]
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero U.isOpen.measurableSet hVU
+    (fun x hx ↦ by simp [hzero x hx.2])] at hh
+  exact hh
 
 /-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `U`
 and satisfy `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `U`, where `∇u` is the classical
 gradient. On an open `V` with compact closure in `U`, on which the energy density of `a` is
 essentially bounded, `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves the
 weak equation against every `H¹₀(V)` test. No ellipticity or symmetry of `a` is used. -/
-theorem exists_w1p_forall_energyFormH1_eq_zero_of_contDiffOn (hu : ContDiffOn ℝ 1 u U)
+theorem _root_.ContDiffOn.exists_w1p_forall_energyFormH1_eq_zero (hu : ContDiffOn ℝ 1 u U)
     (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
       matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict V))
@@ -327,18 +324,18 @@ theorem setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff [DecidableEq �
     ∫ x in U, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0 := by
   rw [← heq φ φ.contDiff φ.hasCompactSupport φ.tsupport_subset]
   congr 1 with x
-  rw [matrixBilinearForm_apply, real_inner_comm, EuclideanSpace.inner_eq_star_dotProduct]
-  simp [Matrix.toLpLin_apply, dotProduct_comm]
+  rw [matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM, real_inner_comm,
+    ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
 
 /-- **Classical weak solutions are `H¹` weak solutions on balls.** Let `u` be `C¹` on the open
 set `U` with `∫_U ⟨a ∇u, ∇φ⟩ = 0` for every smooth `φ` with compact support in `U`, and let `a`
-be measurable and bounded on a ball `B` whose closure lies in `U`. Then `u` is represented by
-`w ∈ H¹(B)` with weak gradient `∇u`, and `w` solves the weak equation against every `H¹₀(B)`
+be almost everywhere strongly measurable and essentially bounded on a ball `B` whose closure
+lies in `U`. Then `u` is represented by `w ∈ H¹(B)` with weak gradient `∇u`, and `w` solves the weak equation against every `H¹₀(B)`
 test. -/
 theorem exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn [DecidableEq ι]
     {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ} (hsub : closedBall x₀ R ⊆ U) (hu : ContDiffOn ℝ 1 u U)
-    (hLam : 0 ≤ Lam) (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ R)))
-    (ha_bound : ∀ x ∈ ball x₀ R, ∀ η ξ : EuclideanSpace ℝ ι,
+    (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ R)))
+    (ha_bound : ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ η ξ : EuclideanSpace ℝ ι,
       |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖)
     (heq : ∀ φ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
       tsupport φ ⊆ U → ∫ x in U, ⟪Matrix.toEuclideanLin (a x) (∇ u x), ∇ φ x⟫_ℝ ∂mu = 0) :
@@ -349,12 +346,17 @@ theorem exists_w1p_ball_forall_energyFormH1_eq_zero_of_contDiffOn [DecidableEq �
   intro B
   have hcl : closure (B : Set (EuclideanSpace ℝ ι)) ⊆ closedBall x₀ R :=
     closure_ball_subset_closedBall
-  exact exists_w1p_forall_energyFormH1_eq_zero_of_contDiffOn hu
+  have hbound : ∀ᵐ x ∂mu.restrict B, ∀ η ξ : EuclideanSpace ℝ ι,
+      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ max Lam 0 * ‖η‖ * ‖ξ‖ := by
+    filter_upwards [ha_bound] with x hx η ξ
+    exact (hx η ξ).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg η)) (norm_nonneg ξ))
+  exact hu.exists_w1p_forall_energyFormH1_eq_zero
     (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq)
-    (memLp_energyIntegrand_of_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
-      hLam ha aestronglyMeasurable_const aestronglyMeasurable_const ha_bound (fun _ _ ↦ by simp)
-      (fun _ _ ↦ by simp))
-    ((isCompact_closedBall x₀ R).of_isClosed_subset isClosed_closure hcl) (hcl.trans hsub)
+    (memLp_energyIntegrand_of_ae_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
+      (le_max_right Lam 0) ha aestronglyMeasurable_const aestronglyMeasurable_const hbound
+      (by simp) (by simp))
+    Metric.isCompact_closure_ball (hcl.trans hsub)
 
 end ClassicalWeak
 
