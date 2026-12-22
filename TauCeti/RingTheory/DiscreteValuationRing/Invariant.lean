@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Monogenic
 public import TauCeti.RingTheory.Invariant.Basic
-import TauCeti.RingTheory.IsGaloisGroup.IntegralClosure
+import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
@@ -133,7 +133,7 @@ theorem moduleFinite_subalgebra_of_isDiscreteValuationRing (A B G : Type*)
     [MulSemiringAction G B] [SMulCommClass G A B] [FaithfulSMul G B] :
     Module.Finite (FixedPoints.subalgebra A B G) B :=
   let _ := FixedPoints.isGaloisGroup_subalgebra A B G
-  IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G (FixedPoints.subalgebra A B G) B
+  Algebra.IsInvariant.moduleFinite (FixedPoints.subalgebra A B G) B G
 
 /-- For a finite group `G` acting faithfully on a DVR `B` by `A`-algebra automorphisms and a
 submonoid-like subobject `H` of `G`, `B^H` is a finite `B^G`-module. -/
