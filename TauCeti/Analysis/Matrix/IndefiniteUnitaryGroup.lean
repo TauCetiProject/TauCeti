@@ -17,7 +17,7 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.Analysis.Normed.Group.FiniteSum
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct

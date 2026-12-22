@@ -112,6 +112,20 @@ theorem projectiveSphere_eq_isotropicPoints :
     projectiveSphere 𝕜 q = (indefiniteDiagonal (Fin 1) q 𝕜).isotropicPoints (starRingEnd 𝕜) :=
   (rfl)
 
+/-- A line is in the projective ball exactly when its representative is positive. For the line
+spanned by a given vector, see `TauCeti.mk_mem_projectiveBall_iff`. -/
+theorem mem_projectiveBall_iff {x : ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)} :
+    x ∈ projectiveBall 𝕜 q ↔
+      0 < RCLike.re (star x.rep ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x.rep) :=
+  Iff.rfl
+
+/-- A line is in the closed projective ball exactly when its representative is nonnegative. For the
+line spanned by a given vector, see `TauCeti.mk_mem_projectiveClosedBall_iff`. -/
+theorem mem_projectiveClosedBall_iff {x : ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)} :
+    x ∈ projectiveClosedBall 𝕜 q ↔
+      0 ≤ RCLike.re (star x.rep ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x.rep) :=
+  Iff.rfl
+
 /-- The values of the form on the representatives of a line differ by positive factors. -/
 private theorem exists_pos_re_rep_eq {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
     ∃ c : ℝ, 0 < c ∧ RCLike.re (star (mk 𝕜 z hz).rep ⬝ᵥ
