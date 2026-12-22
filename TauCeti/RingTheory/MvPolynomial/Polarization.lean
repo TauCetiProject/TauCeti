@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
-public import TauCeti.RingTheory.MvPolynomial.DiagonalPairing
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # Powers of linear forms and homogeneous polynomials
@@ -29,9 +30,10 @@ functional `φ` defines a polynomial `Q` with `Q (x) = φ ((∑ i, x i • X i) 
 `x`; by the multinomial theorem the coefficient of `Q` at an exponent `d` of total degree `n` is
 the multinomial coefficient of `d` times `φ (X ^ d)`, so without additive torsion `Q` vanishes
 exactly when `φ` kills the homogeneous polynomials of degree `n`. In the other direction, a
-homogeneous polynomial `q` of degree `n` defines the functional `p ↦ ⟨q, p⟩` of the apolar pairing
-`⟨q, p⟩ = ∑ d, d! (q.coeff d) (p.coeff d)`, a monomial-diagonal pairing
-(`MvPolynomial.monomialDiagonalPairing`), whose value at `(∑ i, x i • X i) ^ n` is `n! q(x)`.
+homogeneous polynomial `q` of degree `n` defines the functional `p ↦ ⟨p, q⟩` of the jet pairing
+`⟨p, q⟩ = ∑ d, d! (p.coeff d) (q.coeff d)` (`MvPolynomial.jetPairing`), whose value at
+`(∑ i, x i • X i) ^ n` is `n! q(x)` by its line restriction formula
+(`MvPolynomial.jetPairing_linearForm_pow`).
 
 The first statement is the classical polarization argument, used for instance to show that the
 restrictions of the trace polynomials of the representations of a semisimple Lie algebra span the
@@ -41,8 +43,6 @@ directions that approximate every continuous function.
 
 ## Main results
 
-* `TauCeti.MvPolynomial.monomialDiagonalPairing_prod_factorial_sum_smul_X_pow`: the apolar
-  pairing of a homogeneous polynomial `q` of degree `n` with `(∑ i, x i • X i) ^ n` is `n! q(x)`.
 * `TauCeti.MvPolynomial.exists_eval_eq_apply_sum_smul_X_pow`: a linear functional `φ` defines a
   homogeneous polynomial with values `φ ((∑ i, x i • X i) ^ n)`, which vanishes exactly when `φ`
   kills the homogeneous polynomials of degree `n`.
@@ -71,29 +71,6 @@ variable {σ : Type*} [Fintype σ]
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
-
-/-- **The apolar pairing with a power of a linear form.** Pair polynomials by
-`⟨q, p⟩ = ∑ d, d! (q.coeff d) (p.coeff d)`, with `d! = ∏ i, (d i)!`. For `q` homogeneous of
-degree `n`, the pairing of `q` with the `n`-th power of the linear form `∑ i, x i • X i` is
-`n! q(x)`. -/
-theorem monomialDiagonalPairing_prod_factorial_sum_smul_X_pow {n : ℕ} {q : MvPolynomial σ R}
-    (hq : q.IsHomogeneous n) (x : σ → R) :
-    monomialDiagonalPairing (fun d ↦ ∏ i, ((d i).factorial : R)) q
-        ((∑ i, x i • X i : MvPolynomial σ R) ^ n) = n.factorial * eval x q := by
-  classical
-  rw [monomialDiagonalPairing_apply, Finsupp.sum, eval_eq', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdeg : ∑ i, (d i : ℕ) = n := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hq (mem_support_iff.mp hd)
-  -- `d! * multinomial d = n!` by the multinomial theorem
-  have hmul : (∏ i, (d i).factorial) * d.multinomial = n.factorial := by
-    rw [← Finsupp.multinomial_of_support_subset (Finset.subset_univ _), Nat.multinomial_spec, hdeg]
-  have hmul' : (∏ i, ((d i).factorial : R)) * d.multinomial = n.factorial := by
-    simpa using congrArg (Nat.cast : ℕ → R) hmul
-  simp only [coeff_linearCombination_X_pow_of_fintype, Finsupp.sum_fintype, hdeg, ↓reduceIte,
-    Finsupp.prod_fintype, pow_zero, implies_true]
-  rw [← hmul']
-  ring
 
 /-- **The polynomial of a linear functional.** Over a commutative semiring without additive
 torsion, such as a field of characteristic zero, every linear functional `φ` on the polynomial ring
@@ -169,14 +146,20 @@ theorem sum_smul_X_pow_mem_span_iff (S : Set (σ → K)) (c : σ → K) (n : ℕ
         Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ↔
       ∀ q : MvPolynomial σ K, q.IsHomogeneous n → (∀ x ∈ S, eval x q = 0) → eval c q = 0 := by
   refine ⟨fun hc q hq hqS ↦ ?_, fun h ↦ ?_⟩
-  · -- the apolar functional of `q` kills the span, and its value at `c`'s power is `n! q(c)`
-    let ψ := monomialDiagonalPairing (fun d ↦ ∏ i, ((d i).factorial : K)) q
-    have hψ := monomialDiagonalPairing_prod_factorial_sum_smul_X_pow hq
+  · -- the jet pairing with `q` kills the span, and its value at `c`'s power is `n! q(c)`
+    let ψ := (jetPairing (σ := σ) (R := K)).flip (q : MvPowerSeries σ K)
+    have hqc : MvPowerSeries.homogeneousComponentPolynomial n (q : MvPowerSeries σ K) = q := by
+      rw [← coe_inj, MvPowerSeries.coe_homogeneousComponentPolynomial,
+        ← coe_homogeneousComponent, homogeneousComponent_eq_self hq]
+    have hψ (x : σ → K) :
+        ψ ((∑ i, x i • X i : MvPolynomial σ K) ^ n) = n.factorial * eval x q := by
+      simp only [ψ, LinearMap.flip_apply, smul_eq_C_mul, jetPairing_linearForm_pow,
+        MvPowerSeries.coeff_substLine, hqc]
     have hle : Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ≤
         LinearMap.ker ψ := by
       rw [Submodule.span_le]
       rintro _ ⟨x, hx, rfl⟩
-      simp [ψ, hψ, hqS x hx]
+      simp [hψ, hqS x hx]
     have hc' := hle hc
     rw [LinearMap.mem_ker, hψ] at hc'
     exact (mul_eq_zero.mp hc').resolve_left (Nat.cast_ne_zero.mpr n.factorial_ne_zero)
