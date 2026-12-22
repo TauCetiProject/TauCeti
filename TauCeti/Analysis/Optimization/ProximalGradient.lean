@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.Optimization.GradientDescent.Convex
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
+import TauCeti.Analysis.Variational.FirstVariation
 
 /-!
 # Proximal gradient descent
@@ -230,8 +230,8 @@ theorem apply_proxGradient_ne_top (hg : ClosedProperConvex g) (hη : 0 < η) (x�
     (hk : 1 ≤ k) :
     (f (proxGradient f g η x₀ k) : EReal) + g (proxGradient f g η x₀ k) ≠ ⊤ := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  rw [proxGradient_succ, ← coe_add_toReal hg (apply_proxGradientStep_ne_top hg hη _)]
-  exact EReal.coe_ne_top _
+  rw [proxGradient_succ]
+  exact EReal.add_ne_top (EReal.coe_ne_top _) (apply_proxGradientStep_ne_top hg hη _)
 
 /-- **The `O(1 / k)` rate of proximal gradient descent.** Let `f` be `K`-smooth, `g` closed proper
 convex, and `0 < η` with `η * K ≤ 1`. If `f` is convex on a set containing `u` and every iterate
@@ -245,8 +245,8 @@ theorem proxGradient_rate (hf : LipschitzSmoothWith ℝ K f) {s : Set E} (hc : C
       (f u : EReal) + g u + ((‖x₀ - u‖ ^ 2 / (2 * η * k) : ℝ) : EReal) := by
   by_cases hgu : g u = ⊤
   · simp [hgu]
-  have hfin {j : ℕ} (hj : 1 ≤ j) : g (proxGradient f g η x₀ j) ≠ ⊤ := fun h ↦
-    apply_proxGradient_ne_top (f := f) hg hη x₀ hj (by rw [h, EReal.coe_add_top])
+  have hfin {j : ℕ} (hj : 1 ≤ j) : g (proxGradient f g η x₀ j) ≠ ⊤ := by
+    simpa using apply_proxGradient_ne_top (f := f) hg hη x₀ hj
   have hanti := hf.antitone_apply_proxGradient hg hη (hηK.trans one_le_two) x₀
   rw [← coe_add_toReal hg (hfin hk), ← coe_add_toReal hg hgu, ← EReal.coe_add,
     EReal.coe_le_coe_iff, ← sub_le_iff_le_add']
@@ -279,10 +279,7 @@ theorem proxGradientStep_eq_self_of_forall_le {x : E} (hf : DifferentiableAt ℝ
     proxGradientStep f g η x = x := by
   obtain ⟨v, hv⟩ := hg.exists_ne_top
   have hgx : g x ≠ ⊤ := by
-    intro h
-    have := hmin v
-    rw [h, EReal.coe_add_top, top_le_iff, ← coe_add_toReal hg hv] at this
-    exact EReal.coe_ne_top _ this
+    simpa using ne_top_of_le_ne_top (EReal.add_ne_top (EReal.coe_ne_top _) hv) (hmin v)
   rw [proxGradientStep_eq_self_iff_mem_subdifferential hg hη,
     mem_subdifferential_iff_forall_toReal_add_le _ hg.ne_bot hgx]
   intro u hgu
@@ -298,9 +295,8 @@ theorem proxGradientStep_eq_self_of_forall_le {x : E} (hf : DifferentiableAt ℝ
       ((fderiv ℝ f x).comp (ContinuousLinearMap.fst ℝ E ℝ) + ContinuousLinearMap.snd ℝ E ℝ)
       (x, (g x).toReal) :=
     (hf.hasFDerivAt.comp _ hasFDerivAt_fst).add hasFDerivAt_snd
-  have h := hmin'.isLocalMinOn.hasFDerivWithinAt_nonneg hderiv.hasFDerivWithinAt
-    (sub_mem_posTangentConeAt_of_segment_subset
-      (hg.convex_epigraph.segment_subset (hmem hgx) (hmem hgu)))
+  have h := hmin'.isLocalMinOn.hasFDerivWithinAt_apply_sub_nonneg
+    (hg.convex_epigraph.starConvex (hmem hgx)) hderiv.hasFDerivWithinAt (hmem hgu)
   simp only [Prod.mk_sub_mk, add_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_fst', ← inner_gradient_left, ContinuousLinearMap.coe_snd'] at h
   rw [innerₗ_apply_apply, inner_neg_right, real_inner_comm]
