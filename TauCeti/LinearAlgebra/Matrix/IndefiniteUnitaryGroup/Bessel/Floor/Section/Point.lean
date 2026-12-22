@@ -8,16 +8,21 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 
 /-!
-# The points `c n⁻¹ e*_a` of the isotropic cone
+# The sections of the isotropic cone of a floor and the points `c n⁻¹ e*_a`
 
-Let `R` be a commutative ring with involution and `h = splitGram ϱ T` the split form. For `c ∈ R`
-and an element `n` of the unitary group of `h`, the vector `c n⁻¹ e*_a`
+Let `R` be a commutative ring with involution and `h = splitGram ϱ T` the split form. For `a < ϱ`
+let `V_a` be the span of the basis vectors of floor at least `a`. The **section** at `c ∈ R`
+(`TauCeti.floorSection`) is the set of the isotropic vectors `y ∈ V_a` with `h(e_a, y) = c`, that is
+with coordinate `c` at `e*_a`.
+
+For `c ∈ R` and an element `n` of the unitary group of `h`, the vector `c n⁻¹ e*_a`
 (`TauCeti.floorSectionPoint`) is isotropic, because `e*_a` is. When `c` is a unit, it is the image
 of `e_a` under the inverse of `w_a(c)⁻¹ n`, for the Weyl element `w_a(c)` of floor `a`. So these
 points describe the orbit of `e_a` under the elements `w_a(c)⁻¹ n`.
 
 ## Main definitions
 
+* `TauCeti.floorSection`: the section at `c`.
 * `TauCeti.floorSectionPoint`: the point `c n⁻¹ e*_a`.
 
 ## Main results
@@ -45,6 +50,19 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ]
   {T : Matrix μ μ R}
+
+/-- The **section** at `c` of the isotropic cone of floor `a`: the vectors `y` that are isotropic
+for the split form, have coordinate `h(e_a, y) = c` at `e*_a`, and are supported on the floors at
+least `a`. -/
+def floorSection (T : Matrix μ μ R) (a : Fin ϱ) (c : R) : Set (SplitIndex ϱ μ → R) :=
+  {y | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧ y (.inr (.inr a)) = c ∧
+    ∀ i, splitFloor i < (a : ℕ) → y i = 0}
+
+omit [DecidableEq μ] in
+@[simp]
+theorem mem_floorSection {a : Fin ϱ} {c : R} {y : SplitIndex ϱ μ → R} :
+    y ∈ floorSection T a c ↔ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧ y (.inr (.inr a)) = c ∧
+      ∀ i, splitFloor i < (a : ℕ) → y i = 0 := Iff.rfl
 
 /-- The point `c n⁻¹ e*_a`. For `n` in the Heisenberg group of floor `a` it is an isotropic vector
 `y` with `h(e_a, y) = c`. -/

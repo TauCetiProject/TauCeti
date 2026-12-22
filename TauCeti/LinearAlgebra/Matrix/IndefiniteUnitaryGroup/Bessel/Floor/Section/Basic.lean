@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 
 /-!
-# The sections of the isotropic cone of a floor
+# The sections of the isotropic cone of a floor and the Heisenberg group
 
 Let `R` be a commutative ring with involution, `h = splitGram ϱ T` the split form, for a hermitian
-`T`, and `V_a` the span of the basis vectors of floor at least `a`, for `a < ϱ`. The **section** at
-`c ∈ R` (`TauCeti.floorSection`) is the set of the isotropic vectors `y ∈ V_a` with `h(e_a, y) = c`,
-that is with coordinate `c` at `e*_a`. For a unit `c` it is the orbit of `c e*_a` under the
-Heisenberg group `𝒩_a` of floor `a`: the points `c n⁻¹ e*_a` (`TauCeti.floorSectionPoint`),
-`n ∈ 𝒩_a`, are its points, each once.
-
-## Main definition
-
-* `TauCeti.floorSection`: the section at `c`.
+`T`, and `V_a` the span of the basis vectors of floor at least `a`, for `a < ϱ`. For a unit `c` of
+`R`, the section at `c` (`TauCeti.floorSection`), the set of the isotropic vectors `y ∈ V_a` with
+`h(e_a, y) = c`, is the orbit of `c e*_a` under the Heisenberg group `𝒩_a` of floor `a`: the points
+`c n⁻¹ e*_a` (`TauCeti.floorSectionPoint`), `n ∈ 𝒩_a`, are its points, each once.
 
 ## Main results
 
@@ -33,10 +29,7 @@ Heisenberg group `𝒩_a` of floor `a`: the points `c n⁻¹ e*_a` (`TauCeti.flo
 Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
 (Apache 2.0), file `src/New/Spanning/Frames/QuadricVolumes.lean`, declaration
 `New.Floors.sectionPoint`. That project descends from grh-lean
-(https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
-Copyright 2026 Anthropic, PBC), whose file `grh/src/New/Spanning/Frames/QuadricVolumes.lean` has
-`New.Floors.orbitPoint_floorWeyl_inv_mul`, here
-`TauCeti.frameOrbitPoint_floorWeylElement_inv_mul`.
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -47,18 +40,6 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ]
   {T : Matrix μ μ R}
-
-/-- The **section** at `c` of the isotropic cone of floor `a`: the vectors `y` that are isotropic
-for the split form, have coordinate `h(e_a, y) = c` at `e*_a`, and are supported on the floors at
-least `a`. -/
-def floorSection (T : Matrix μ μ R) (a : Fin ϱ) (c : R) : Set (SplitIndex ϱ μ → R) :=
-  {y | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧ y (.inr (.inr a)) = c ∧
-    ∀ i, splitFloor i < (a : ℕ) → y i = 0}
-
-omit [DecidableEq μ] in
-theorem mem_floorSection {a : Fin ϱ} {c : R} {y : SplitIndex ϱ μ → R} :
-    y ∈ floorSection T a c ↔ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧ y (.inr (.inr a)) = c ∧
-      ∀ i, splitFloor i < (a : ℕ) → y i = 0 := Iff.rfl
 
 /-- For `n` in the Heisenberg group `𝒩_a`, the coordinate of `c n⁻¹ e*_a` at `e*_a` is `c`. -/
 theorem floorSectionPoint_apply_eStar {κ : Type*} [Fintype κ] [DecidableEq κ]

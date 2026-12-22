@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -207,7 +207,7 @@ theorem isClosed_floorSection [IsTopologicalRing R] [ContinuousStar R] (T : Matr
   have h : floorSection T a c = {y | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0} ∩
       ({y | y (.inr (.inr a)) = c} ∩ ⋂ i, ⋂ (_ : splitFloor i < (a : ℕ)), {y | y i = 0}) := by
     ext y
-    simp [mem_floorSection]
+    simp
   rw [h]
   refine .inter ?_ (.inter ?_ (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ ?_))
   · exact isClosed_singleton.preimage (continuous_star.dotProduct
