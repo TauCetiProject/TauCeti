@@ -59,6 +59,8 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   exactly at the zeros of `p`.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
+* `MvPolynomial.orderAt_monomial`: over a domain, a monomial with nonzero coefficient vanishes at
+  `a` to order the sum of its exponents of the variables vanishing at `a`.
 * `MvPolynomial.le_orderAt_pderiv`, `MvPolynomial.le_orderAt_iterate_pderiv`: a partial
   derivative lowers the order at a point by at most one, over any commutative semiring.
 * `MvPolynomial.eval_iterate_pderiv_eq_zero_of_lt_orderAt`: an iterated partial derivative of
@@ -575,6 +577,15 @@ theorem orderAt_C_of_ne_zero {r : R} (hr : r ≠ 0) (a : σ → R) : (C r).order
 theorem orderAt_one [Nontrivial R] (a : σ → R) : (1 : MvPolynomial σ R).orderAt a = 0 := by
   simpa using orderAt_C_of_ne_zero (one_ne_zero (α := R)) a
 
+/-- The coordinate function `Xᵢ` vanishes to order one at a point with `aᵢ = 0`, and does not
+vanish at any other point. -/
+@[simp]
+theorem orderAt_X [Nontrivial R] (a : σ → R) (i : σ) [Decidable (a i = 0)] :
+    (X i : MvPolynomial σ R).orderAt a = if a i = 0 then 1 else 0 := by
+  split_ifs with h
+  · simp [orderAt_def, taylor_X, h]
+  · exact orderAt_eq_zero_iff.mpr (by simpa using h)
+
 theorem min_orderAt_le_orderAt_add (p q : MvPolynomial σ R) (a : σ → R) :
     min (p.orderAt a) (q.orderAt a) ≤ (p + q).orderAt a := by
   simpa [orderAt_def] using MvPowerSeries.min_order_le_add
@@ -582,6 +593,41 @@ theorem min_orderAt_le_orderAt_add (p q : MvPolynomial σ R) (a : σ → R) :
 theorem le_orderAt_mul (p q : MvPolynomial σ R) (a : σ → R) :
     p.orderAt a + q.orderAt a ≤ (p * q).orderAt a := by
   simpa [orderAt_def] using MvPowerSeries.le_order_mul
+
+/-- The order of `p ^ n` at `a` is at least `n` times the order of `p` at `a`, over any
+commutative semiring. -/
+theorem le_orderAt_pow (p : MvPolynomial σ R) (a : σ → R) (n : ℕ) :
+    n • p.orderAt a ≤ (p ^ n).orderAt a := by
+  simpa [orderAt_def] using MvPowerSeries.le_order_pow n
+
+/-- The order of a finite product at `a` is at least the sum of the orders of its factors, over
+any commutative semiring. -/
+theorem le_orderAt_prod {ι : Type*} (p : ι → MvPolynomial σ R) (s : Finset ι) (a : σ → R) :
+    ∑ i ∈ s, (p i).orderAt a ≤ (∏ i ∈ s, p i).orderAt a := by
+  simpa only [orderAt_def, ← coeToMvPowerSeries.ringHom_apply, map_prod] using
+    MvPowerSeries.le_order_prod (fun i ↦ (taylor a (p i) : MvPowerSeries σ R)) s
+
+/-- A monomial vanishes at `a` to order at least the sum of its exponents along any set of
+variables vanishing at `a`. -/
+theorem sum_le_orderAt_monomial (e : σ →₀ ℕ) (c : R) {a : σ → R} {s : Finset σ}
+    (hs : ∀ i ∈ s, a i = 0) :
+    ((∑ i ∈ s, e i : ℕ) : ℕ∞) ≤ (monomial e c).orderAt a := by
+  classical
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim (monomial e c) 0]
+  calc ((∑ i ∈ s, e i : ℕ) : ℕ∞) = ∑ i ∈ s ∩ e.support, (e i : ℕ∞) := by
+        rw [Nat.cast_sum]
+        exact (Finset.sum_subset Finset.inter_subset_left fun i hi hi' ↦ by
+          simp_all [Finsupp.mem_support_iff]).symm
+    _ ≤ ∑ i ∈ s ∩ e.support, (X i ^ e i : MvPolynomial σ R).orderAt a :=
+        Finset.sum_le_sum fun i hi ↦ (le_orderAt_pow _ a _).trans' <| by
+          simp [hs i (Finset.mem_inter.mp hi).1]
+    _ ≤ ∑ i ∈ e.support, (X i ^ e i : MvPolynomial σ R).orderAt a :=
+        Finset.sum_le_sum_of_subset Finset.inter_subset_right
+    _ ≤ (∏ i ∈ e.support, X i ^ e i : MvPolynomial σ R).orderAt a := le_orderAt_prod _ _ a
+    _ ≤ (monomial e c).orderAt a := by
+        rw [monomial_eq, Finsupp.prod]
+        exact le_add_self.trans (le_orderAt_mul _ _ a)
 
 /-- Associated polynomials have the same order at every point. -/
 theorem orderAt_eq_of_associated (h : Associated p q) (a : σ → R) :
@@ -648,6 +694,29 @@ theorem orderAt_prod [NoZeroDivisors R] [Nontrivial R] {ι : Type*}
     (∏ i ∈ s, p i).orderAt a = ∑ i ∈ s, (p i).orderAt a := by
   simpa only [orderAt_def, ← coeToMvPowerSeries.ringHom_apply, map_prod] using
     MvPowerSeries.order_prod (fun i ↦ (taylor a (p i) : MvPowerSeries σ R)) s
+
+/-- Over a semiring without zero divisors, a monomial with nonzero coefficient vanishes at `a` to
+order the sum of its exponents of the variables vanishing at `a`. -/
+theorem orderAt_monomial [NoZeroDivisors R] (e : σ →₀ ℕ) {c : R} (hc : c ≠ 0) (a : σ → R)
+    [DecidablePred fun i ↦ a i = 0] :
+    (monomial e c).orderAt a = ((∑ i ∈ e.support with a i = 0, e i : ℕ) : ℕ∞) := by
+  have : Nontrivial R := ⟨⟨c, 0, hc⟩⟩
+  rw [monomial_eq, orderAt_mul, orderAt_C_of_ne_zero hc, zero_add, Finsupp.prod, orderAt_prod,
+    Finset.sum_filter, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [orderAt_pow, orderAt_X]
+  split_ifs <;> simp
+
+/-- Over a semiring without zero divisors, a monomial vanishes at a point `a` to at least the
+order it has at a point `b` if every coordinate vanishing at `b` vanishes at `a`. -/
+theorem orderAt_monomial_le_orderAt_monomial [NoZeroDivisors R] (e : σ →₀ ℕ) (c : R)
+    {a b : σ → R} (h : ∀ i, b i = 0 → a i = 0) :
+    (monomial e c).orderAt b ≤ (monomial e c).orderAt a := by
+  classical
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  rw [orderAt_monomial e hc, orderAt_monomial e hc, Nat.cast_le]
+  exact Finset.sum_le_sum_of_subset (Finset.monotone_filter_right _ fun i _ ↦ h i)
 
 /-- Renaming the variables along an injective map does not change the order. -/
 theorem orderAt_rename {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R)
@@ -793,8 +862,7 @@ theorem orderAt_neg (p : MvPolynomial σ R) (a : σ → R) : (-p).orderAt a = p.
 
 /-- The coordinate function `Xᵢ - aᵢ` vanishes to order one at `a`. -/
 theorem orderAt_X_sub_C [Nontrivial R] (a : σ → R) (i : σ) : (X i - C (a i)).orderAt a = 1 := by
-  rw [orderAt_def, map_sub, taylor_X, taylor_C, add_sub_cancel_right, coe_X, MvPowerSeries.X_def,
-    MvPowerSeries.order_monomial_of_ne_zero one_ne_zero, degree_single, Nat.cast_one]
+  simp [orderAt_def, taylor_X]
 
 /-- Substitution does not decrease the order: if `g` maps the point `b` to `a`, that is,
 `eval b (g i) = a i` for every `i`, then the order of `aeval g p` at `b` is at least the order
