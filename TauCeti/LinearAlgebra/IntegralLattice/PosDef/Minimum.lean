@@ -49,7 +49,7 @@ as it has a root, a vector of norm `2`. Minimum and kissing number are isometry 
 * `TauCeti.IntegralLattice.IsPosSemidef.vectorsOfNorm_eq_empty_of_lt_minimum`: no nonzero norm
   below the minimum is represented.
 * `TauCeti.IntegralLattice.IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty`: the minimum of a
-  nontrivial lattice is not a number whose shell is empty.
+  positive semidefinite lattice is not a number whose shell is empty.
 * `TauCeti.IntegralLattice.IsPosSemidef.two_mul_form_le_minimum`: two distinct minimal vectors
   have inner product at most half the minimum.
 * `TauCeti.IntegralLattice.IsPosDef.two_le_minimum`,
@@ -133,16 +133,19 @@ theorem IsPosSemidef.isLeast_minimum (hL : L.IsPosSemidef) [Nontrivial L] :
   obtain ⟨x, hx, hmin⟩ := hL.exists_ne_zero_integralNorm_eq_minimum
   exact ⟨x, hx, hmin⟩
 
-/-- In a nontrivial positive semidefinite lattice the shell of the minimum is nonempty. -/
-theorem IsPosSemidef.nonempty_vectorsOfNorm_minimum (hL : L.IsPosSemidef) [Nontrivial L] :
+/-- In a positive semidefinite lattice the shell of the minimum is nonempty. In rank zero the
+minimum is `0`, and its shell contains the zero vector. -/
+theorem IsPosSemidef.nonempty_vectorsOfNorm_minimum (hL : L.IsPosSemidef) :
     (L.vectorsOfNorm L.minimum).Nonempty := by
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact ⟨0, by simp⟩
   obtain ⟨x, -, hmin⟩ := hL.exists_ne_zero_integralNorm_eq_minimum
   exact ⟨x, (L.mem_vectorsOfNorm_natCast).mpr hmin⟩
 
-/-- A nontrivial positive semidefinite lattice has minimum different from every natural number
-whose shell is empty. -/
-theorem IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty (hL : L.IsPosSemidef) [Nontrivial L]
-    {n : ℕ} (h : L.vectorsOfNorm n = ∅) : L.minimum ≠ n := by
+/-- A positive semidefinite lattice has minimum different from every natural number whose shell is
+empty. -/
+theorem IsPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty (hL : L.IsPosSemidef) {n : ℕ}
+    (h : L.vectorsOfNorm n = ∅) : L.minimum ≠ n := by
   rintro rfl
   exact Set.not_nonempty_empty (h ▸ hL.nonempty_vectorsOfNorm_minimum)
 
