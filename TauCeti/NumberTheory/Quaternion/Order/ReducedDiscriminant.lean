@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Quaternion.CubicForm
 public import TauCeti.NumberTheory.Quaternion.Order.Discriminant
+import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Basis.ToMatrix
-import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -333,6 +333,10 @@ theorem latticeCubic_eq_relIndex_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
     (hJ0 : (bJ 0 : ℍ[K,c₁,c₂,c₃]) = 1) :
     latticeCubic I = (I.toAddSubgroup.relIndex J.toAddSubgroup : ℤ) • latticeCubic J := by
   set P := bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)
+  -- Mathlib's index formula, with `bJ.det` unfolded to the determinant of `P`
+  have hidx : I.toAddSubgroup.relIndex J.toAddSubgroup = P.det.natAbs := by
+    rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
+    exact congrArg Int.natAbs (bJ.det_apply _)
   -- the first column of `P` is the coordinate vector of `bI 0 = 1 = bJ 0`
   have hcol (i : Fin 4) : P i 0 = if i = 0 then 1 else 0 := by
     have : (⟨bI 0, h (bI 0).property⟩ : J) = bJ 0 := Subtype.ext (hI0.trans hJ0.symm)
@@ -349,7 +353,7 @@ theorem latticeCubic_eq_relIndex_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
       coe_basis_eq_sum_toMatrix_smul h bI bJ, hdet]
     exact hm
   rw [latticeCubic_eq_span_singleton bI hI0, latticeCubic_eq_span_singleton bJ hJ0, hm', smul_span,
-    Set.smul_set_singleton, relIndex_eq_natAbs_det_toMatrix h bI bJ, zsmul_eq_mul]
+    Set.smul_set_singleton, hidx, zsmul_eq_mul]
   -- `det P` and `|det P|` differ by a sign, which does not change the span
   obtain ⟨n, hn | hn⟩ := Int.eq_nat_or_neg P.det <;> rw [hn]
   · simp
