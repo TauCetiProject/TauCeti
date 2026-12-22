@@ -32,6 +32,7 @@ one-step inequality `‖D^j u‖ ^ 2 ≤ C ‖D^(j-1) u‖ ‖D^(j+1) u‖`.
 ## Main results
 
 * `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: the geometric interpolation bound.
+* `TauCeti.le_mul_rpow_mul_rpow_of_sq_le_mul`: the real-power form of the same bound.
 -/
 
 public section
@@ -132,5 +133,31 @@ theorem pow_le_mul_pow_mul_pow_of_sq_le_mul {a : ℕ → ℝ} {c : ℝ} {k : ℕ
         exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans (abs_mul _ _).le) hc)) hj
   simp only [abs_of_nonneg ha₀, abs_of_nonneg haₖ] at habs
   exact (le_abs_self _).trans ((abs_pow _ _).trans_le habs)
+
+/-- The real-power form of `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: a sequence that is
+logarithmically convex up to the factor `c ≥ 0`, in the sense `a j ^ 2 ≤ c a (j - 1) a (j + 1)`
+for `0 < j < k`, and nonnegative at the endpoints `0` and `k`, satisfies
+`a j ≤ c ^ (j (k - j) / 2) a 0 ^ (1 - j / k) a k ^ (j / k)` for `j ≤ k`. -/
+theorem le_mul_rpow_mul_rpow_of_sq_le_mul {a : ℕ → ℝ} {c : ℝ} {k : ℕ} (hc : 0 ≤ c)
+    (ha₀ : 0 ≤ a 0) (haₖ : 0 ≤ a k)
+    (h : ∀ j, 0 < j → j < k → a j ^ 2 ≤ c * a (j - 1) * a (j + 1)) {j : ℕ} (hj : j ≤ k) :
+    a j ≤ c ^ (((j * (k - j) : ℕ) : ℝ) / 2) * a 0 ^ (1 - (j : ℝ) / k) * a k ^ ((j : ℝ) / k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · obtain rfl : j = 0 := by omega
+    simp
+  rcases le_or_gt (a j) 0 with haj | haj
+  · exact haj.trans (by positivity)
+  have hk' : (k : ℝ) ≠ 0 := by positivity
+  have hpow := pow_le_mul_pow_mul_pow_of_sq_le_mul hc ha₀ haₖ h hj
+  refine (pow_le_pow_iff_left₀ haj.le (by positivity) hk.ne').1 (hpow.trans_eq ?_)
+  have hexp : (((j * (k - j) : ℕ) : ℝ) / 2) * k = ((j * (k - j) * k / 2 : ℕ) : ℝ) := by
+    rw [Nat.cast_div (two_dvd_mul_sub_mul j k) two_ne_zero]
+    push_cast
+    ring
+  rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast hc, ← Real.rpow_mul_natCast ha₀,
+    ← Real.rpow_mul_natCast haₖ, hexp,
+    show (1 - (j : ℝ) / k) * k = ((k - j : ℕ) : ℝ) by rw [Nat.cast_sub hj]; field_simp,
+    show (j : ℝ) / k * k = (j : ℕ) by field_simp,
+    Real.rpow_natCast, Real.rpow_natCast, Real.rpow_natCast]
 
 end TauCeti
