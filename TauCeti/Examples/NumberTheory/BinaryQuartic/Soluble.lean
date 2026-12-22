@@ -52,10 +52,11 @@ example : IsEverywhereLocallySoluble (![0, 1, 0, 0, 1] : TauCeti.BinaryQuartic �
   isSoluble_xCubedYAddYFourth.isEverywhereLocallySoluble
 
 /-- So `x³ y + y⁴` is soluble over `ℝ` and over every `ℚ_p`. -/
-example (p : ℕ) [Fact p.Prime] :
-    IsSoluble (((↑) : ℚ → ℚ_[p]) ∘ (![0, 1, 0, 0, 1] : TauCeti.BinaryQuartic ℚ)) :=
-  (isEverywhereLocallySoluble_rat_iff.mp
-    isSoluble_xCubedYAddYFourth.isEverywhereLocallySoluble).2 p
+example :
+    IsSoluble (((↑) : ℚ → ℝ) ∘ (![0, 1, 0, 0, 1] : TauCeti.BinaryQuartic ℚ)) ∧
+      ∀ (p : ℕ) [Fact p.Prime],
+        IsSoluble (((↑) : ℚ → ℚ_[p]) ∘ (![0, 1, 0, 0, 1] : TauCeti.BinaryQuartic ℚ)) :=
+  isEverywhereLocallySoluble_rat_iff.mp isSoluble_xCubedYAddYFourth.isEverywhereLocallySoluble
 
 /-- `(x² + y²)(x² + 2 y²)` has no zero in `ℙ¹(ℚ)`. -/
 example (x y : ℚ) (hxy : x ≠ 0 ∨ y ≠ 0) :

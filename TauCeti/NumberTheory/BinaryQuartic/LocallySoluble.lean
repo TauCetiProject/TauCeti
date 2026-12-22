@@ -107,8 +107,7 @@ theorem isEverywhereLocallySoluble_intCast_iff {f : BinaryQuartic ℤ} :
     IsEverywhereLocallySoluble (((↑) : ℤ → ℚ) ∘ f) ↔
       IsSoluble (((↑) : ℤ → ℝ) ∘ f) ∧
         ∀ (p : ℕ) [Fact p.Prime], IsSoluble (((↑) : ℤ → ℚ_[p]) ∘ f) := by
-  simp only [isEverywhereLocallySoluble_rat_iff, ← Function.comp_assoc]
-  congr!
+  simp only [isEverywhereLocallySoluble_rat_iff, Function.comp_def, Rat.cast_intCast]
 
 end Rat
 
