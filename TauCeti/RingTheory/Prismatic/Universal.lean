@@ -1,0 +1,289 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Regular.RegularSequence
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import TauCeti.RingTheory.DeltaRing.Completion
+public import TauCeti.RingTheory.DeltaRing.Frobenius.Flat
+public import TauCeti.RingTheory.DeltaRing.UniversalDistinguished
+public import TauCeti.RingTheory.Prismatic.Hom
+public import TauCeti.RingTheory.Prismatic.Orientation
+import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
+import TauCeti.RingTheory.AdicCompletion.Regular.Pair
+import TauCeti.RingTheory.DeltaRing.DerivedComplete
+import TauCeti.RingTheory.Regular.Pair
+
+/-!
+# The universal oriented prism
+
+Let `A` be a `δ`-ring and `d ∈ A` a distinguished element such that `(p, d)` is a weakly regular
+pair. The `(p, d)`-adic completion `Â` of `A` (`TauCeti.Prism.OrientedCompletion`) carries the
+transversal prism `(Â, (d))` with orientation `d`, and every `δ`-map `f` from `A` to a prism
+`(B, J)` with `f d ∈ J` extends uniquely to a map of prisms `(Â, (d)) → (B, J)`. The ring `B` is
+only derived `(p, J)`-complete and need not be Hausdorff.
+
+The universal case is `TauCeti.DeltaRing.UniversalDistinguishedRing p`, the free `δ`-ring on one
+element `d` localized at `δ d` and its Frobenius iterates. Its completion is the **universal
+oriented prism** (Bhatt and Scholze, Example 3.4): for every oriented prism `(B, (e))` there is
+exactly one map of prisms to `(B, (e))` sending `d` to `e`
+(`TauCeti.Prism.existsUnique_universalOriented_hom`). It is universal among prisms with a chosen
+orientation, not among orientable prisms.
+
+The free `δ`-ring is taken over `ℤ` rather than over `ℤ_(p)`. The `(p, d)`-adic completion is the
+same, since every integer prime to `p` is already a unit modulo every power of `(p, d)`.
+
+## Main definitions
+
+* `TauCeti.Prism.OrientedCompletion p d`: the `(p, d)`-adic completion of a `δ`-ring, as a `δ`-ring.
+* `TauCeti.Prism.orientedCompletion`, `TauCeti.Prism.orientedCompletionOrientation`: the prism
+  `(Â, (d))` and its orientation `d`.
+* `TauCeti.Prism.UniversalOrientedRing p`, `TauCeti.Prism.universalOriented p`,
+  `TauCeti.Prism.universalOrientation p`: the universal oriented prism.
+
+## Main results
+
+* `TauCeti.Prism.isTransversal_orientedCompletion`, `TauCeti.Prism.isTransversal_universalOriented`:
+  the quotient by `d` has no `p`-torsion.
+* `TauCeti.Prism.existsUnique_orientedCompletion_hom`: the universal property of `(Â, (d))`.
+* `TauCeti.Prism.existsUnique_universalOriented_hom`: the universal property of the universal
+  oriented prism.
+* `TauCeti.Prism.faithfullyFlat_quotientMap_frobenius_universalOriented`: for the universal oriented
+  prism, the map `Â ⧸ (p, d) → Â ⧸ (p, d ^ p)`, `x ↦ x ^ p`, is faithfully flat. Faithful flatness
+  of the Frobenius lift of `Â` itself is not asserted.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Example 2.21 and Example 3.4.
+-/
+
+public section
+
+noncomputable section
+
+universe u
+
+namespace TauCeti
+
+open DeltaRing RingTheory.Sequence
+
+variable {p : ℕ}
+
+namespace Prism
+
+section OrientedCompletion
+
+variable (p) {A : Type u} [CommRing A] (d : A)
+
+/-- The `(p, d)`-adic completion of a ring `A`. For a `δ`-ring `A` it carries the `δ`-structure
+extending that of `A`. -/
+def OrientedCompletion : Type _ :=
+  AdicCompletion (Ideal.span {(p : A), d}) A
+
+namespace OrientedCompletion
+
+instance instCommRing : CommRing (OrientedCompletion p d) :=
+  inferInstanceAs (CommRing (AdicCompletion (Ideal.span {(p : A), d}) A))
+
+instance instAlgebra : Algebra A (OrientedCompletion p d) :=
+  inferInstanceAs (Algebra A (AdicCompletion (Ideal.span {(p : A), d}) A))
+
+/-- `OrientedCompletion p d` is the `(p, d)`-adic completion of `A`. -/
+def equivAdicCompletion :
+    OrientedCompletion p d ≃ₐ[A] AdicCompletion (Ideal.span {(p : A), d}) A :=
+  AlgEquiv.refl
+
+private theorem fg_span : (Ideal.span {(p : A), d}).FG :=
+  Submodule.fg_span (Set.toFinite _)
+
+private theorem natCast_mem_span : (p : A) ∈ Ideal.span {(p : A), d} :=
+  Ideal.subset_span (Set.mem_insert _ _)
+
+/-- The `(p, d)`-adic completion of `A` is derived `(p, d)`-complete as a module over itself. -/
+theorem isDerivedComplete : IsDerivedComplete (Ideal.span {(p : OrientedCompletion p d)} ⊔
+    Ideal.span {algebraMap A (OrientedCompletion p d) d}) (OrientedCompletion p d) := by
+  have h : IsAdicComplete ((Ideal.span {(p : A), d}).map (algebraMap A (OrientedCompletion p d)))
+      (OrientedCompletion p d) := AdicCompletion.isAdicComplete_self _ (fg_span p d)
+  rw [Ideal.map_span, Set.image_pair, map_natCast, Ideal.span_insert] at h
+  exact .of_isAdicComplete
+
+variable {p d}
+
+private theorem isWeaklyRegular (hreg : IsWeaklyRegular A [(p : A), d]) :
+    IsWeaklyRegular (OrientedCompletion p d)
+      [algebraMap A (OrientedCompletion p d) d, (p : OrientedCompletion p d)] := by
+  have h : IsWeaklyRegular (OrientedCompletion p d) [d, (p : A)] :=
+    hreg.adicCompletion_span_pair_swap
+  simpa only [List.map_cons, List.map_nil, map_natCast] using
+    (isWeaklyRegular_map_algebraMap_iff (OrientedCompletion p d) (OrientedCompletion p d) _).mpr h
+
+/-- If `(p, d)` is weakly regular in `A`, then `d` is a nonzerodivisor of the `(p, d)`-adic
+completion. -/
+theorem isRegular_algebraMap (hreg : IsWeaklyRegular A [(p : A), d]) :
+    IsRegular (algebraMap A (OrientedCompletion p d) d) :=
+  (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
+    ((isWeaklyRegular_cons_iff _ _ _).mp (isWeaklyRegular hreg)).1
+
+variable (p d) [DeltaRing p A]
+
+instance instDeltaRing : DeltaRing p (OrientedCompletion p d) :=
+  DeltaRing.adicCompletion (natCast_mem_span p d)
+
+/-- The structure map from a `δ`-ring to its `(p, d)`-adic completion is a `δ`-map. -/
+theorem isDeltaMap_algebraMap : IsDeltaMap p (algebraMap A (OrientedCompletion p d)) :=
+  ⟨fun a ↦ (delta_adicCompletion_algebraMap (natCast_mem_span p d) a).symm⟩
+
+variable {p d} [Fact p.Prime]
+
+/-- **Frobenius-twisted faithful flatness.** If the Frobenius lift of `A` is flat, the map
+`Â ⧸ (p, d) → Â ⧸ (p, d ^ p)` induced by the Frobenius lift of the `(p, d)`-adic completion `Â` is
+faithfully flat. By `TauCeti.DeltaRing.quotientMap_frobenius_mk` it is `x ↦ x ^ p`. -/
+theorem faithfullyFlat_quotientMap_frobenius (hφ : (frobenius p A).Flat) :
+    (Ideal.quotientMap _ (frobenius p (OrientedCompletion p d))
+      (span_natCast_pair_le_comap_frobenius
+        (algebraMap A (OrientedCompletion p d) d))).FaithfullyFlat := by
+  -- The closing `rfl`s identify the structure maps to `OrientedCompletion p d` and to the adic
+  -- completion it abbreviates.
+  refine faithfullyFlat_quotientMap_frobenius_adicCompletion hφ (fg_span p d)
+    (natCast_mem_span p d) ?_ ?_ _
+  · rw [Ideal.map_span, Set.image_pair, map_natCast]
+    rfl
+  · rw [map_frobenius_span_natCast_pair, Ideal.map_span, Set.image_pair, map_natCast, map_pow]
+    rfl
+
+end OrientedCompletion
+
+variable {p d} [Fact p.Prime] [DeltaRing p A]
+
+variable (hd : IsDistinguished p d) (hreg : IsWeaklyRegular A [(p : A), d])
+
+/-- **The oriented prism `(Â, (d))`** on the `(p, d)`-adic completion `Â` of a `δ`-ring `A`, for a
+distinguished element `d` such that `(p, d)` is a weakly regular pair. -/
+def orientedCompletion : Prism p (OrientedCompletion p d) :=
+  ofIsDistinguished (OrientedCompletion.isRegular_algebraMap hreg)
+    (hd.map (OrientedCompletion.isDeltaMap_algebraMap p d))
+    (OrientedCompletion.isDerivedComplete p d)
+
+@[simp]
+theorem orientedCompletion_ideal : (orientedCompletion hd hreg).ideal =
+    Ideal.span {algebraMap A (OrientedCompletion p d) d} :=
+  ofIsDistinguished_ideal _ _ _
+
+/-- The orientation `d` of the prism `(Â, (d))`. -/
+def orientedCompletionOrientation : Orientation (orientedCompletion hd hreg) :=
+  Orientation.ofIsDistinguished _ _ _
+
+@[simp]
+theorem orientedCompletionOrientation_gen : (orientedCompletionOrientation hd hreg).gen =
+    algebraMap A (OrientedCompletion p d) d :=
+  Orientation.ofIsDistinguished_gen _ _ _
+
+/-- The prism `(Â, (d))` is transversal: `Â ⧸ (d)` has no `p`-torsion. -/
+theorem isTransversal_orientedCompletion : (orientedCompletion hd hreg).IsTransversal := by
+  have h := ((isWeaklyRegular_cons_iff _ _ _).mp (OrientedCompletion.isWeaklyRegular hreg)).2
+  rw [isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff] at h
+  rw [isTransversal_iff, isLeftRegular_iff_right_eq_zero_of_mul]
+  intro x hx
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
+    orientedCompletion_ideal] at hx
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hx
+  obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
+    (h x c (by rw [smul_eq_mul, smul_eq_mul, ← hc, mul_comm]))
+  rw [Ideal.Quotient.eq_zero_iff_mem, orientedCompletion_ideal]
+  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+/-- **The universal property of the prism `(Â, (d))`.** Let `(B, J)` be a prism and let `f : A → B`
+be a `δ`-map with `f d ∈ J`. There is exactly one map of prisms `(Â, (d)) → (B, J)` extending
+`f`. -/
+theorem existsUnique_orientedCompletion_hom {B : Type*} [CommRing B] [DeltaRing p B] {Q : Prism p B}
+    {f : A →+* B} (hf : IsDeltaMap p f) (hfd : f d ∈ Q.ideal) :
+    ∃! g : Hom (orientedCompletion hd hreg) Q,
+      g.toRingHom.comp (algebraMap A (OrientedCompletion p d)) = f := by
+  have hmap : (Ideal.span {(p : A), d}).map f ≤ Ideal.span {(p : B)} ⊔ Q.ideal := by
+    rw [Ideal.map_span, Set.image_pair, map_natCast, Ideal.span_insert]
+    exact sup_le_sup_left ((Ideal.span_singleton_le_iff_mem _).mpr hfd) _
+  have hB : IsDerivedComplete ((Ideal.span {(p : A), d}).map f) B := Q.isDerivedComplete.of_le hmap
+  let _ : Algebra A B := f.toAlgebra
+  obtain ⟨⟨⟨g⟩, hg⟩⟩ :=
+    hreg.nonempty_unique_algHom_adicCompletion (B := B) (.of_map (S := B) hB)
+  let g₀ : OrientedCompletion p d →+* B := g.toRingHom
+  have hgf : g₀.comp (algebraMap A (OrientedCompletion p d)) = f := RingHom.ext g.commutes
+  refine ⟨⟨g₀, isDeltaMap_of_comp_algebraMap_adicCompletion (OrientedCompletion.fg_span p d)
+      (OrientedCompletion.natCast_mem_span p d) (hgf ▸ hB) (hgf ▸ hf), ?_⟩, hgf, fun g' hg' ↦ ?_⟩
+  · rw [orientedCompletion_ideal, Ideal.map_span, Set.image_singleton,
+      Ideal.span_singleton_le_iff_mem]
+    exact (RingHom.congr_fun hgf d).symm ▸ hfd
+  · have h := hg { g'.toRingHom with commutes' := RingHom.congr_fun hg' }
+    exact Hom.ext (RingHom.ext fun x ↦ DFunLike.congr_fun h x)
+
+end OrientedCompletion
+
+section Universal
+
+variable (p) [Fact p.Prime]
+
+/-- The underlying `δ`-ring of the universal oriented prism: the `(p, d)`-adic completion of the
+universal `δ`-ring with a distinguished element `d`. -/
+abbrev UniversalOrientedRing : Type :=
+  OrientedCompletion p (universalDistinguished p)
+
+/-- **The universal oriented prism** (Bhatt and Scholze, Example 3.4). -/
+def universalOriented : Prism p (UniversalOrientedRing p) :=
+  orientedCompletion (isDistinguished_universalDistinguished p)
+    (isWeaklyRegular_natCast_universalDistinguished p)
+
+/-- The orientation `d` of the universal oriented prism. -/
+def universalOrientation : Orientation (universalOriented p) :=
+  orientedCompletionOrientation _ _
+
+theorem universalOrientation_gen : (universalOrientation p).gen =
+    algebraMap _ (UniversalOrientedRing p) (universalDistinguished p) :=
+  orientedCompletionOrientation_gen _ _
+
+/-- The universal oriented prism is orientable: this forgets the generator. -/
+theorem isOrientable_universalOriented : (universalOriented p).IsOrientable :=
+  (universalOrientation p).isOrientable
+
+/-- The universal oriented prism is transversal: its quotient by `d` has no `p`-torsion. -/
+theorem isTransversal_universalOriented : (universalOriented p).IsTransversal :=
+  isTransversal_orientedCompletion _ _
+
+/-- For the universal oriented prism `(Â, (d))`, the map `Â ⧸ (p, d) → Â ⧸ (p, d ^ p)` induced by
+the Frobenius lift is faithfully flat (Bhatt and Scholze, Example 3.4). By
+`TauCeti.DeltaRing.quotientMap_frobenius_mk` it is `x ↦ x ^ p`. -/
+theorem faithfullyFlat_quotientMap_frobenius_universalOriented :
+    (Ideal.quotientMap _ (frobenius p (UniversalOrientedRing p))
+      (span_natCast_pair_le_comap_frobenius (universalOrientation p).gen)).FaithfullyFlat := by
+  rw! [universalOrientation_gen]
+  exact OrientedCompletion.faithfullyFlat_quotientMap_frobenius
+    (flat_frobenius_universalDistinguishedRing p)
+
+variable {p}
+
+/-- **The universal property of the universal oriented prism** (Bhatt and Scholze, Example 3.4):
+for every prism `Q` with an orientation `e` there is exactly one map of prisms to `Q` sending the
+universal generator to `e`. -/
+theorem existsUnique_universalOriented_hom {B : Type*} [CommRing B] [DeltaRing p B] {Q : Prism p B}
+    (e : Orientation Q) :
+    ∃! g : Hom (universalOriented p) Q, g (universalOrientation p).gen = e.gen := by
+  obtain ⟨f, ⟨hf, hfd⟩, huniq⟩ := existsUnique_universalDistinguishedRing_hom e.isDistinguished
+  obtain ⟨g, hg, hguniq⟩ := existsUnique_orientedCompletion_hom
+    (isDistinguished_universalDistinguished p) (isWeaklyRegular_natCast_universalDistinguished p)
+    hf (hfd ▸ e.gen_mem)
+  refine ⟨g, ?_, fun g' hg' ↦ hguniq g' (huniq _ ⟨g'.isDeltaMap.comp
+    (OrientedCompletion.isDeltaMap_algebraMap p _), ?_⟩)⟩
+  · rw [universalOrientation_gen]
+    exact (RingHom.congr_fun hg _).trans hfd
+  · rwa [universalOrientation_gen] at hg'
+
+end Universal
+
+end Prism
+
+end TauCeti
