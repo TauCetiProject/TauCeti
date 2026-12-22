@@ -18,7 +18,7 @@ under tensor products and under right and left duals. Then the full subcategory 
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.ribbonFullSubcategory`: the full subcategory is ribbon.
+* `CategoryTheory.ObjectProperty.fullRibbonSubcategory`: the full subcategory is ribbon.
 -/
 
 public section
@@ -31,7 +31,7 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C] [Bal
   [RigidCategory C]
 
 /-- **A full monoidal subcategory of a ribbon category closed under duals is ribbon.** -/
-instance ribbonFullSubcategory [RibbonCategory C] (P : ObjectProperty C) [P.IsMonoidal]
+instance fullRibbonSubcategory [RibbonCategory C] (P : ObjectProperty C) [P.IsMonoidal]
     [P.IsClosedUnderRightDuals] [P.IsClosedUnderLeftDuals] : RibbonCategory P.FullSubcategory :=
   P.ι.ribbonCategory_of_faithful
 

@@ -17,7 +17,7 @@ is closed under tensor products. Then the full subcategory on `P` is balanced, w
 
 ## Main definitions
 
-* `CategoryTheory.ObjectProperty.balancedFullSubcategory`: the full subcategory is balanced.
+* `CategoryTheory.ObjectProperty.fullBalancedSubcategory`: the full subcategory is balanced.
 
 ## Main results
 
@@ -34,7 +34,7 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] (P : ObjectProperty C) [
   [BraidedCategory C] [BalancedCategory C]
 
 /-- **A full monoidal subcategory of a balanced category is balanced**, with the ambient twists. -/
-noncomputable instance balancedFullSubcategory : BalancedCategory P.FullSubcategory :=
+noncomputable instance fullBalancedSubcategory : BalancedCategory P.FullSubcategory :=
   P.ι.balancedCategoryOfFullyFaithful
 
 /-- The inclusion of a full monoidal subcategory of a balanced category is balanced. -/

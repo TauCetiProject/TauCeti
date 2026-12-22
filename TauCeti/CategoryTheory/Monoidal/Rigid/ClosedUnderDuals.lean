@@ -18,7 +18,7 @@ on `P` is rigid, with the ambient duals, evaluations and coevaluations.
 
 * `CategoryTheory.ObjectProperty.IsClosedUnderRightDuals`,
   `CategoryTheory.ObjectProperty.IsClosedUnderLeftDuals`: closure under duals.
-* `CategoryTheory.ObjectProperty.rigidFullSubcategory`: the full subcategory on a monoidal property
+* `CategoryTheory.ObjectProperty.fullRigidSubcategory`: the full subcategory on a monoidal property
   closed under duals is rigid.
 * `CategoryTheory.ObjectProperty.rightAdjointMate_hom`,
   `CategoryTheory.ObjectProperty.leftAdjointMate_hom`: the dual of a morphism is the ambient one.
@@ -52,21 +52,21 @@ export IsClosedUnderLeftDuals (prop_leftDual)
 variable (P) [P.IsMonoidal]
 
 /-- A full monoidal subcategory closed under right duals is right rigid, with the ambient duals. -/
-instance rightRigidFullSubcategory [RightRigidCategory C] [P.IsClosedUnderRightDuals] :
+instance fullRightRigidSubcategory [RightRigidCategory C] [P.IsClosedUnderRightDuals] :
     RightRigidCategory P.FullSubcategory where
   rightDual X :=
     { rightDual := ⟨X.objᘁ, prop_rightDual X.property⟩
       exact := exactPairingFullSubcategory _ _ }
 
 /-- A full monoidal subcategory closed under left duals is left rigid, with the ambient duals. -/
-instance leftRigidFullSubcategory [LeftRigidCategory C] [P.IsClosedUnderLeftDuals] :
+instance fullLeftRigidSubcategory [LeftRigidCategory C] [P.IsClosedUnderLeftDuals] :
     LeftRigidCategory P.FullSubcategory where
   leftDual X :=
     { leftDual := ⟨ᘁX.obj, prop_leftDual X.property⟩
       exact := exactPairingFullSubcategory _ _ }
 
 /-- **A full monoidal subcategory closed under duals is rigid**, with the ambient duals. -/
-instance rigidFullSubcategory [RigidCategory C] [P.IsClosedUnderRightDuals]
+instance fullRigidSubcategory [RigidCategory C] [P.IsClosedUnderRightDuals]
     [P.IsClosedUnderLeftDuals] : RigidCategory P.FullSubcategory where
 
 /-- The right dual in a full monoidal subcategory is the ambient one. -/
