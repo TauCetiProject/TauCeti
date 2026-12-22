@@ -90,7 +90,7 @@ theorem _root_.IsSl2Triple.map_weylAut_mem {S : Subring U} (hSe : ∀ n, divided
   have hf' : ∀ y, ∃ k, (ad ℚ L (-f) ^ k) y = 0 := fun y ↦
     (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hSf' (n : ℕ) : dividedPower n (ιU (-f)) ∈ S := by
-    rw [map_neg, dividedPower_neg_mem_iff]
+    rw [map_neg, S.dividedPower_neg_mem_iff]
     exact hSf n
   have hw : (weylAut t he hf).toLieHom =
       (expAd e he).toLieHom.comp ((expAd (-f) hf').toLieHom.comp (expAd e he).toLieHom) :=

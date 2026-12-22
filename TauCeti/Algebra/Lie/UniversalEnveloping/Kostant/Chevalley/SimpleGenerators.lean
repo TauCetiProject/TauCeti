@@ -71,7 +71,7 @@ theorem dividedPower_root_reflectionPerm_mem {S : Subring (_root_.UniversalEnvel
     exact IsSl2Triple.dividedPower_ι_weylAut_mem _ _ _ hi hi' hj
   rcases rootWeylAut_tmul_root_eq_or_eq_neg c i j with hij | hij
   · rwa [hij] at h
-  · rwa [hij, map_neg, dividedPower_neg_mem_iff] at h
+  · rwa [hij, map_neg, S.dividedPower_neg_mem_iff] at h
 
 /-- **The divided powers of the simple root vectors generate those of all root vectors**: a subring
 of the enveloping algebra which contains every divided power of `eᵢ` and `e_{-i}`, for `i` in a

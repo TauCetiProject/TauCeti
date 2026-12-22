@@ -16,7 +16,7 @@ The divided powers of `-a` are those of `a` up to sign, so a subring of an assoc
 
 ## Main results
 
-* `TauCeti.Associative.dividedPower_neg_mem_iff`.
+* `Subring.dividedPower_neg_mem_iff`.
 -/
 
 public section
@@ -26,7 +26,7 @@ namespace TauCeti.Associative
 variable {A : Type*} [Ring A] [Algebra ℚ A]
 
 /-- A subring contains the `n`-th divided power of `-a` exactly when it contains that of `a`. -/
-theorem dividedPower_neg_mem_iff (T : Subring A) (a : A) (n : ℕ) :
+theorem _root_.Subring.dividedPower_neg_mem_iff (T : Subring A) (a : A) (n : ℕ) :
     dividedPower n (-a) ∈ T ↔ dividedPower n a ∈ T := by
   rw [dividedPower_neg]
   rcases Nat.even_or_odd n with hn | hn

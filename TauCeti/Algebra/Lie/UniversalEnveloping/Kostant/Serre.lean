@@ -264,7 +264,7 @@ private theorem serreKostantForm_le_kostantForm_serreChevalleyInvolution :
       (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i)) := by
   rw [serreKostantForm_le_iff]
   refine ⟨fun i n => ?_, fun i n => ?_, fun i n => ?_⟩
-  · apply (Associative.dividedPower_neg_mem_iff
+  · apply (Subring.dividedPower_neg_mem_iff
       (kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i))) _ n).1
@@ -272,7 +272,7 @@ private theorem serreKostantForm_le_kostantForm_serreChevalleyInvolution :
       using dividedPower_mem_kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i)) (.inr i) n
-  · apply (Associative.dividedPower_neg_mem_iff
+  · apply (Subring.dividedPower_neg_mem_iff
       (kostantForm
         (fun i => serreChevalleyInvolution ℚ CM (serreRootGenerator CM i))
         (fun i => serreChevalleyInvolution ℚ CM (serreH ℚ CM i))) _ n).1
@@ -310,12 +310,12 @@ theorem kostantForm_serreChevalleyInvolution_eq :
     · rintro (i | i) n
       · simp only [serreRootGenerator_inl, serreChevalleyInvolution_serreE]
         rw [map_neg]
-        exact (Associative.dividedPower_neg_mem_iff (serreKostantForm CM)
+        exact ((serreKostantForm CM).dividedPower_neg_mem_iff
           (_root_.UniversalEnvelopingAlgebra.ι ℚ (serreF ℚ CM i)) n).2
           (dividedPower_serreF_mem CM i n)
       · simp only [serreRootGenerator_inr, serreChevalleyInvolution_serreF]
         rw [map_neg]
-        exact (Associative.dividedPower_neg_mem_iff (serreKostantForm CM)
+        exact ((serreKostantForm CM).dividedPower_neg_mem_iff
           (_root_.UniversalEnvelopingAlgebra.ι ℚ (serreE ℚ CM i)) n).2
           (dividedPower_serreE_mem CM i n)
     · intro i n
