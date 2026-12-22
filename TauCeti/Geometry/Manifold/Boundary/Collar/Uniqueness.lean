@@ -216,8 +216,10 @@ private theorem exists_forall_deriv_slice_mem {F : B × ℝ → ℝ}
   let D (z : B × ℝ) : ℝ := deriv (fun t ↦ F (z.1, t)) z.2
   have hD : Continuous D := (hF.of_le (m := 1) (by exact_mod_cast hk)).continuous_deriv_prodMk
   obtain ⟨η, hη, h⟩ := Metric.eventually_nhds_iff_ball.1
-    (isCompact_univ.eventually_forall_of_forall_eventually (P := fun t x ↦ D (x, t) ∈ Ioo 0 1)
-      fun x _ ↦ ((isOpen_Ioo.preimage hD).preimage continuous_swap).mem_nhds (h0 x))
+    (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := (0 : ℝ))
+      (P := fun t x ↦ D (x, t) ∈ Ioo (0 : ℝ) 1)
+      fun x _ ↦ ((hD.comp continuous_swap).tendsto (0, x)).eventually_mem
+        (isOpen_Ioo.mem_nhds (h0 x)))
   refine ⟨min (η / 2) (1 / 4), by positivity, min_le_right _ _, fun x t ht ↦ ?_⟩
   have htη : t ∈ Metric.ball 0 η := by
     rw [mem_ball_zero_iff, Real.norm_eq_abs]
