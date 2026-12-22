@@ -13,18 +13,21 @@ import TauCeti.Order.Chain
 /-!
 # Dual cells of the realization of an order complex
 
-For a partial order `P`, the support of a point `x` of the realization `|Δ P|` of the order
-complex is a finite nonempty chain, so it has a least element, the *least vertex*
-`x.leastVertex`. The *dual cell* `dualCell p` of `p : P` is the set of points whose least vertex
-is `p`: the union of the open simplices of the chains with least element `p`. The dual cells
-partition `|Δ P|`, and the dual cell of `p` contains the vertex `p`.
+For a preorder `P`, the support of a point `x` of the realization `|Δ P|` of the order
+complex is a finite nonempty chain, so it has a least element; the *least vertex*
+`x.leastVertex` is a chosen one. The *dual cell* `dualCell p` of `p : P` is the set of points
+whose least vertex is `p`. The dual cells partition `|Δ P|`, and the dual cell of `p` contains the
+vertex `p`. For a partial order the least element of the support is unique (`eq_leastVertex`), so
+no choice is involved and the dual cell of `p` is the union of the open simplices of the chains
+with least element `p` (`mem_dualCell_iff`); in a preorder a chain can have several least elements,
+and the choice decides which dual cell its open simplex lies in.
 
 For a set `A ⊆ P`, the union of the dual cells of the elements of `A` is the preimage
 `Realization.leastVertex ⁻¹' A`. For an upper set it is the realization of the full subcomplex on
-`A`, the points supported in `A` (`preimage_leastVertex_eq_of_isUpperSet`), so it is closed, and
-compact when `A` is finite (in particular when `P` is finite); for a lower set it is open. The
-closure of the dual cell of `p` is the realization of the full subcomplex on `Ici p`
-(`closure_dualCell`).
+`A`, the points supported in `A` (`IsUpperSet.preimage_leastVertex_eq`), so it is closed, and
+compact when `A` is finite (in particular when `P` is finite); for a lower set it is open. For a
+partial order, the closure of the dual cell of `p` is the realization of the full subcomplex on
+`Ici p` (`closure_dualCell`).
 
 For the face poset of a simplicial complex ordered by inclusion, `|Δ P|` is the barycentric
 subdivision and the dual cell of a face `σ` is its dual cell in the classical sense; ordered by
@@ -36,9 +39,8 @@ reverse inclusion, it is the open simplex of `σ`.
   `leastVertex_le`, `eq_leastVertex`.
 * `TauCeti.AbstractSimplicialComplex.leastVertex_vertex`, `dualCell`, `mem_dualCell_iff`,
   `pairwise_disjoint_dualCell`, `iUnion_dualCell`.
-* `TauCeti.AbstractSimplicialComplex.preimage_leastVertex_eq_of_isUpperSet`,
-  `isClosed_preimage_leastVertex`, `isCompact_preimage_leastVertex`,
-  `isOpen_preimage_leastVertex`.
+* `IsUpperSet.preimage_leastVertex_eq`, `IsUpperSet.isClosed_preimage_leastVertex`,
+  `IsUpperSet.isCompact_preimage_leastVertex`, `IsLowerSet.isOpen_preimage_leastVertex`.
 * `TauCeti.AbstractSimplicialComplex.closure_dualCell`.
 
 ## References
@@ -67,8 +69,10 @@ theorem isChain_support (x : Realization (orderComplex P)) :
     IsChain (· ≤ ·) (x.val.support : Set P) :=
   (mem_orderComplex_iff.mp (support_mem _ x)).2
 
-/-- The **least vertex** of a point of the realization of an order complex: the least element of
-its support, which is a finite nonempty chain. -/
+/-- The **least vertex** of a point of the realization of an order complex: a chosen least element
+of its support, which is a finite nonempty chain. For a partial order it is the unique least
+element (`AbstractSimplicialComplex.Realization.eq_leastVertex`); in a preorder the support can
+have several least elements. -/
 def leastVertex (x : Realization (orderComplex P)) : P :=
   (x.isChain_support.exists_isLeast x.val.support.finite_toSet
     (Finset.coe_nonempty.mpr (support_nonempty _ x))).choose
@@ -122,7 +126,9 @@ theorem leastVertex_surjective :
   fun p => ⟨_, leastVertex_vertex p⟩
 
 /-- The **dual cell** of `p` in the realization of the order complex of `P`: the points whose
-least vertex is `p`, the union of the open simplices of the chains with least element `p`. -/
+least vertex is `p`. For a partial order it is the union of the open simplices of the chains with
+least element `p` (`TauCeti.AbstractSimplicialComplex.mem_dualCell_iff`); in a preorder a point
+whose support has several least elements lies only in the dual cell of the chosen one. -/
 def dualCell (p : P) : Set (Realization (orderComplex P)) :=
   {x | x.leastVertex = p}
 
@@ -151,27 +157,28 @@ theorem iUnion_dualCell : ⋃ p : P, dualCell p = univ :=
 
 /-- On an upper set `A`, the union of the dual cells of the elements of `A` is the realization of
 the full subcomplex on `A`, the points supported in `A`. -/
-theorem preimage_leastVertex_eq_of_isUpperSet {A : Set P} (hA : IsUpperSet A) :
+theorem _root_.IsUpperSet.preimage_leastVertex_eq {A : Set P} (hA : IsUpperSet A) :
     Realization.leastVertex ⁻¹' A =
       {x : Realization (orderComplex P) | (x.val.support : Set P) ⊆ A} := by
   ext x
   exact ⟨fun h _ hq => hA (x.leastVertex_le hq) h, fun h => h x.leastVertex_mem_support⟩
 
 /-- The union of the dual cells of the elements of an upper set is closed. -/
-theorem isClosed_preimage_leastVertex {A : Set P} (hA : IsUpperSet A) :
+theorem _root_.IsUpperSet.isClosed_preimage_leastVertex {A : Set P} (hA : IsUpperSet A) :
     IsClosed (Realization.leastVertex ⁻¹' A : Set (Realization (orderComplex P))) :=
-  preimage_leastVertex_eq_of_isUpperSet hA ▸ isClosed_setOf_support_subset _ A
+  hA.preimage_leastVertex_eq ▸ isClosed_setOf_support_subset _ A
 
 /-- The union of the dual cells of the elements of a finite upper set is compact. -/
-theorem isCompact_preimage_leastVertex {A : Set P} (hA : IsUpperSet A) (hfin : A.Finite) :
+theorem _root_.IsUpperSet.isCompact_preimage_leastVertex {A : Set P} (hA : IsUpperSet A)
+    (hfin : A.Finite) :
     IsCompact (Realization.leastVertex ⁻¹' A : Set (Realization (orderComplex P))) :=
-  preimage_leastVertex_eq_of_isUpperSet hA ▸ isCompact_setOf_support_subset _ A hfin
+  hA.preimage_leastVertex_eq ▸ isCompact_setOf_support_subset _ A hfin
 
 /-- The union of the dual cells of the elements of a lower set is open. -/
-theorem isOpen_preimage_leastVertex {A : Set P} (hA : IsLowerSet A) :
+theorem _root_.IsLowerSet.isOpen_preimage_leastVertex {A : Set P} (hA : IsLowerSet A) :
     IsOpen (Realization.leastVertex ⁻¹' A : Set (Realization (orderComplex P))) := by
   rw [← isClosed_compl_iff, ← preimage_compl]
-  exact isClosed_preimage_leastVertex hA.compl
+  exact hA.compl.isClosed_preimage_leastVertex
 
 end Preorder
 
