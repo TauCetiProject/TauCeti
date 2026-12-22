@@ -37,8 +37,8 @@ adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translate
   `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero`: if
   `Z_f(ϱ_f(y) vac) ≠ 0`, the integral vectors `k c` pair trivially with `y`, and `y` is `ι w + k b`
   plus an integral vector.
-* `TauCeti.IsotropicSplitting.IsAdapted.finZeroTerm_dataVacuum_ne_zero`: for `g` adapted to `1`
-  and `T_0 ≠ 0`, `Z_f(vac) ≠ 0`.
+* `TauCeti.IsotropicSplitting.IsAdapted.finZeroTerm_dataVacuum_ne_zero`: for `g` adapted to the
+  splitting and `T_0 ≠ 0`, `Z_f(vac) ≠ 0`.
 * `TauCeti.IsotropicSplitting.finZeroTerm_slice_dataWeilRep_ofFinite`: for the slices, a finite
   point `γ` mapping `k` to `k a` and acting on the core by `g₀` gives
   `Z_f(ω(γ) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) Z_f(f)`.
@@ -63,8 +63,8 @@ Adapted from `New.Seesaw.zeroTermFin`, `New.Seesaw.zeroTermFin_eq`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
 fixes `T` to be the slices and `g` to be a chosen point adapted to `1`; here `T` is any family with
-the mixed law and `g` any point, adapted where needed. The law under finite points of the parabolic
-is added here, from `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_smul_kVec`.
+the mixed law and `g` any point, adapted to any `t` where needed. The law under finite points of
+the parabolic is added here, from `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_smul_kVec`.
 -/
 
 public section
@@ -103,14 +103,8 @@ theorem finZeroTerm_apply_eq (f : W.spaceOfData s) :
     W.finZeroTerm T g f = T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s
       (W.dataWeilRep s h₄ h₇
         (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) f))) := by
-  have h : W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-      (adelicUnitaryGroup.finitePart E s g)) (W.dataWeilRep s h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) f) = f :=
-    DFunLike.congr_fun (show W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-      (adelicUnitaryGroup.finitePart E s g)) * W.dataWeilRep s h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) = 1 by
-      rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]) f
-  rw [projReal_apply, dataWeilRep_realIntegrated, h, finZeroTerm_apply]
+  rw [projReal_apply, dataWeilRep_realIntegrated, map_inv (adelicUnitaryGroup.ofFinite E s),
+    dataWeilRep_dataWeilRep_inv, finZeroTerm_apply]
 
 end WeilData
 
@@ -147,37 +141,29 @@ theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
         ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v :=
     DFunLike.congr_fun (show Fock.weilRep _ x * Fock.weilRep _ x⁻¹ = 1 by
       rw [← map_mul, mul_inv_cancel, map_one]) _
-  have hf : W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-      (adelicUnitaryGroup.finitePart E s g)) (W.dataWeilRep s h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹)
-          (W.dataHeisenbergRep s (0, y.2) f)) = W.dataHeisenbergRep s (0, y.2) f :=
-    DFunLike.congr_fun (show W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-      (adelicUnitaryGroup.finitePart E s g)) * W.dataWeilRep s h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) = 1 by
-      rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]) _
-  rw [W.finZeroTerm_apply_eq h₄ h₇, ← hL, dataWeilRep_realIntegrated, hu, hf,
+  rw [W.finZeroTerm_apply_eq h₄ h₇, ← hL, dataWeilRep_realIntegrated, hu,
+    map_inv (adelicUnitaryGroup.ofFinite E s), dataWeilRep_dataWeilRep_inv,
     dataHeisenbergRep_realIntegrated]
 
 include h₄ h₇ in
 /-- **Translation along the frame.** For `T` with the mixed law of `D`, the finite zero term
-carries the finite translation by `i w + k b` on `V` to the translation by `w` on `V₀`:
+carries the finite translation by `ι w + k b` on `V` to the translation by `w` on `V₀`:
 `Z_f(ϱ_f(F_f(0, w, b)) f) = ϱ_f(w) Z_f f`, where `F_f(0, w, b)` is the finite frame vector of
 `D` at the point `1`. -/
 theorem IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector (hT : D.IsMixedLaw W T)
     (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     W.finZeroTerm T g (W.finHeisenbergOp s (D.finFrameVector 1 1 0 w b) f) =
       W.finHeisenbergOp s₀ w (W.finZeroTerm T g f) := by
-  have := hT.apply_dataWeilRep_finHeisenbergOp_finFrameVector W h₄ h₇ (g := 1) (t := 1) 0 w
+  have h := hT.apply_dataWeilRep_finHeisenbergOp_finFrameVector W h₄ h₇ (g := 1) (t := 1) 0 w
     (a := 0) (b := b) (by simp) (W.realIntegrated s (Fock.weilRep _
       (fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)) ReproducingModel.vacuum) f)
-  simpa [finZeroTerm_apply, realIntegrated_finHeisenbergOp, -finHeisenbergOp_apply,
-    Prod.mk_zero_zero] using this
+  simp only [W.finVec_zero, add_zero, map_zero, HeisenbergDatum.zero_apply, one_smul, map_one,
+    one_apply_eq_self] at h
+  rw [finZeroTerm_apply, finZeroTerm_apply, realIntegrated_finHeisenbergOp, h]
 
 include h₄ h₇ in
 /-- **Periods of the vacuum along `k`.** If the finite zero term does not vanish at `ϱ_f(y) vac`
-and the vector `k c = F_f(0, 0, c)` of the frame `k` is integral, then `ψ₀((k c)* y) = 1`: the
-integral vector `k c` fixes the vacuum, commutes with `ϱ_f(y)` up to `ψ₀((k c)* y)`, and the
-finite zero term is invariant under its translation. -/
+and the vector `k c = F_f(0, 0, c)` of the frame `k` is integral, then `ψ₀((k c)* y) = 1`. -/
 theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixedLaw W T)
     {y : n → 𝔸ᶠ[E]} (hy : W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0)
     {c : p → 𝔸ᶠ[E]} (hc : D.finFrameVector 1 1 0 0 c ∈ piIntegralAdeles (𝓞 E) E n) :
@@ -195,42 +181,15 @@ theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixed
   · rw [sub_smul, one_smul, ← h_fix, sub_self]
   · exact sub_ne_zero.2 fun h' ↦ h (Circle.coe_inj.1 (h'.symm.trans Circle.coe_one.symm))
 
-omit [DecidableEq n] [DecidableEq (InfinitePlace E)] in
-/-- If `K t = Y` for `t ∈ GL_p(𝔸_f)` and an integral `Y` with an integral left inverse `M`, and
-`t* a` is integral, then `a = K* l` for an integral `l`, namely `l = M* t* a`. -/
-private theorem exists_mem_piIntegralAdeles_conjTranspose_mulVec_eq {K : Matrix n p 𝔸ᶠ[E]}
-    {t : GL p 𝔸ᶠ[E]} {Y : Matrix n p (integralAdeles (𝓞 E) E).toSubring}
-    {M : Matrix p n (integralAdeles (𝓞 E) E).toSubring} (hMY : M * Y = 1)
-    (hKt : K * (t : Matrix p p 𝔸ᶠ[E]) = Y.map Subtype.val) {a : p → 𝔸ᶠ[E]}
-    (hv : (t : Matrix p p 𝔸ᶠ[E])ᴴ *ᵥ a ∈ piIntegralAdeles (𝓞 E) E p) :
-    ∃ l ∈ piIntegralAdeles (𝓞 E) E n, Kᴴ *ᵥ l = a := by
-  refine ⟨(M.map Subtype.val)ᴴ *ᵥ ((t : Matrix p p 𝔸ᶠ[E])ᴴ *ᵥ a), ?_, ?_⟩
-  · refine mem_piIntegralAdeles.2 fun k ↦ ?_
-    simp only [mulVec, dotProduct, conjTranspose_apply, map_apply]
-    exact sum_mem fun j _ ↦ mul_mem (IsCMField.star_mem_integralAdeles_iff.2 (M j k).property)
-      (mem_piIntegralAdeles.1 hv j)
-  -- `M K t = M Y = 1`, so `K* M*` inverts `t*`.
-  have hMK : M.map Subtype.val * K * (t : Matrix p p 𝔸ᶠ[E]) = 1 := by
-    rw [Matrix.mul_assoc, hKt]
-    have h := (Matrix.map_mul (f := (integralAdeles (𝓞 E) E).toSubring.subtype) (L := M)
-      (M := Y)).symm
-    rw [hMY, Matrix.map_one _ (map_zero _) (map_one _)] at h
-    exact h
-  have h1 : (t : Matrix p p 𝔸ᶠ[E])ᴴ * (Kᴴ * (M.map Subtype.val)ᴴ) = 1 := by
-    simpa [Matrix.mul_assoc, conjTranspose_mul] using congrArg conjTranspose hMK
-  rw [mulVec_mulVec, mulVec_mulVec, mul_eq_one_comm.1 h1, one_mulVec]
-
 include h₄ h₇ in
 /-- If the finite zero term does not vanish at the finite translate of the vacuum by `y`, then
-`y = F_f(0, w, b) + l` for some `w`, `b` and an integral `l`, where `F_f` is the finite frame
-vector of `D` at the point `1`. The period `k c` of the vacuum, for `k c` integral, commutes with
-`ϱ_f(y)` up to `ψ₀(c* k* y)`, and the finite zero term is invariant under it, so the component of
-`y` along `l` is integral after the change of frame that makes `k` primitive. -/
+`y = F_f(0, w, b) + z` for some `w`, `b` and an integral `z`, where `F_f` is the finite frame
+vector of `D` at the point `1`. -/
 theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
     (hT : D.IsMixedLaw W T) {y : n → 𝔸ᶠ[E]}
     (hy : W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0) :
-    ∃ l ∈ piIntegralAdeles (𝓞 E) E n, ∃ (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]),
-      y = D.finFrameVector 1 1 0 w b + l := by
+    ∃ z ∈ piIntegralAdeles (𝓞 E) E n, ∃ (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]),
+      y = D.finFrameVector 1 1 0 w b + z := by
   classical
   set F := (D.adelicFramesAt 1 1).2
   set K : Matrix n p 𝔸ᶠ[E] := F.submatrix id fun j ↦ Sum.inl (Sum.inr j)
@@ -272,25 +231,27 @@ theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
       rw [hz, star_finFrameVector_dotProduct, star_mulVec, ← dotProduct_mulVec]
       simp [c, v, mul_comm]
     rwa [h_dot] at h_one
-  obtain ⟨l, hl, hKl⟩ := exists_mem_piIntegralAdeles_conjTranspose_mulVec_eq hMY hKt hv
-  obtain ⟨a', w', b', hl_eq⟩ := D.exists_eq_finFrameVector 1 1 l
-  obtain rfl : a' = a := by rw [← hKl, hl_eq, hKa]
-  refine ⟨l, hl, w - w', b - b', ?_⟩
-  rw [hl_eq, ← finFrameVector_add, zero_add, sub_add_cancel, sub_add_cancel]
+  obtain ⟨z, hz, hKz⟩ := Subring.exists_forall_mem_conjTranspose_mulVec_eq
+    (fun x hx ↦ IsCMField.star_mem_integralAdeles_iff.2 hx) hMY hKt (mem_piIntegralAdeles.1 hv)
+  obtain ⟨a', w', b', hz_eq⟩ := D.exists_eq_finFrameVector 1 1 z
+  obtain rfl : a' = a := by rw [← hKz, hz_eq, hKa]
+  refine ⟨z, mem_piIntegralAdeles.2 hz, w - w', b - b', ?_⟩
+  rw [hz_eq, ← finFrameVector_add, zero_add, sub_add_cancel, sub_add_cancel]
 
 include h₄ h₇ in
 /-- **The finite zero term does not vanish at the vacuum.** Let `T` have the mixed law of `D`,
-`T_0 ≠ 0`, and let `g` be adapted to `1`. Then `Z_f(vac) ≠ 0`. -/
-theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g 1)
-    (hT0 : T 0 ≠ 0) : W.finZeroTerm T g (W.dataVacuum s) ≠ 0 := by
+`T_0 ≠ 0`, and let `g` be adapted to `t`. Then `Z_f(vac) ≠ 0`. -/
+theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
+    W.finZeroTerm T g (W.dataVacuum s) ≠ 0 := by
   intro h0
   -- Otherwise `Z_f` vanishes on every finite translate of the vacuum.
   have h_translate (y : n → 𝔸ᶠ[E]) :
       W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) = 0 := by
     by_contra hy
-    obtain ⟨l, hl, w, b, rfl⟩ := hT.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero h₄ h₇ hy
+    obtain ⟨z, hz, w, b, rfl⟩ := hT.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero h₄ h₇ hy
     refine hy ?_
-    rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s _ (neg_mem hl), add_neg_cancel_right, map_smul,
+    rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s _ (neg_mem hz), add_neg_cancel_right, map_smul,
       hT.finZeroTerm_finHeisenbergOp_finFrameVector h₄ h₇, h0, map_zero, smul_zero]
   have h_le : W.finitePart s ≤ LinearMap.ker (W.finZeroTerm T g).toLinearMap := by
     rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
@@ -300,22 +261,14 @@ theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero (hT : D.IsMixedLaw W T) (hg : D
   have hc0 := hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hT0 hc
   have hmem := W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇
     (adelicUnitaryGroup.finitePart E s g) (W.dataVacuum_mem_finitePart s)
-  have hcancel : W.dataWeilRep s h₄ h₇
-      (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹)
-        (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-          (adelicUnitaryGroup.finitePart E s g)) (W.dataVacuum s)) = W.dataVacuum s :=
-    DFunLike.congr_fun (show W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s
-      (adelicUnitaryGroup.finitePart E s g)⁻¹) * W.dataWeilRep s h₄ h₇
-        (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)) = 1 by
-      rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]) _
+  have hcancel := W.dataWeilRep_dataWeilRep_inv h₄ h₇
+    (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g))⁻¹ (W.dataVacuum s)
+  rw [inv_inv, ← map_inv (adelicUnitaryGroup.ofFinite E s)] at hcancel
   have h_zero := h_le hmem
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W.finZeroTerm_apply_eq h₄ h₇, hcancel,
-    projReal_dataVacuum, hc 0] at h_zero
-  simp [hc0, W.dataVacuum_ne_zero s₀] at h_zero
-  have h_norm : ‖W.adelicVacuum p (0, 0)‖ = 1 := by
-    rw [Prod.mk_zero_zero, ← W.finVec_zero, finVec_eq_coordEquiv, adelicVacuum_coordEquiv,
-      Fock.gaussian_zero, one_mul, finiteVacuum_of_mem W (zero_mem _), Circle.norm_coe]
-  simp [h_zero] at h_norm
+    projReal_dataVacuum, hc 0, map_zero, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero,
+    norm_one, Complex.ofReal_one, one_pow, mul_one] at h_zero
+  exact smul_ne_zero hc0 (W.dataVacuum_ne_zero s₀) h_zero
 
 section Levi
 
