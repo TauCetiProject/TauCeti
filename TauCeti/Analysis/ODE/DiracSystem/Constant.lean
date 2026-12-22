@@ -19,7 +19,9 @@ matrix is the propagator of the constant coefficient `K`
 `M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` (`TauCeti.diracFundamentalMatrix_const`), and for
 `z² = |c|²` it is `1 + t K` (`TauCeti.diracFundamentalMatrix_const_of_sq_eq`). At `z = 0` and
 `κ = |c|` this is `M_c(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) K` with
-`K = [[Re c, -Im c], [-Im c, -Re c]]` (`TauCeti.diracFundamentalMatrix_const_zero`).
+`K = [[Re c, -Im c], [-Im c, -Re c]]` (`TauCeti.diracFundamentalMatrix_const_zero`). For a real
+constant `c` the four entries of `M_c(t, z)` are written out in
+`TauCeti.diracFundamentalMatrix_ofReal_const_apply`.
 -/
 
 public section
@@ -57,6 +59,20 @@ theorem diracFundamentalMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖
     propagator_const_eq_one_add_of_mul_self_eq_zero
       (by rw [← map_mul, diracCoeff_mul_self, hz, sub_self, zero_smul, map_zero]), sub_zero]
   simp only [map_add, map_smul, map_one, RCLike.ofReal_eq_complex_ofReal]
+
+/-- **The entries for a real constant potential.** For a real constant `c`, `κ ≠ 0` and
+`κ² = c² - z²`, the entries of `M_c(t, z)` are `cosh(tκ) ± (sinh(tκ) / κ) c` on the diagonal and
+`± (sinh(tκ) / κ) z` off it. -/
+theorem diracFundamentalMatrix_ofReal_const_apply {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 0 = cosh (t * κ) + sinh (t * κ) / κ * c ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 0 = sinh (t * κ) / κ * z ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 1 = -(sinh (t * κ) / κ * z) ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 1 = cosh (t * κ) - sinh (t * κ) / κ * c := by
+  have hc : ((‖(c : ℂ)‖ : ℝ) : ℂ) ^ 2 = (c : ℂ) ^ 2 := by
+    rw [← ofReal_pow, norm_real, Real.norm_eq_abs, sq_abs, ofReal_pow]
+  rw [diracFundamentalMatrix_const _ _ hκ (hc ▸ hκ2)]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [diracCoeff_def, sub_eq_add_neg]
 
 /-- **A constant potential at `z = 0`.** For a constant `c`,
 `M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) Ω Q_c`, with

@@ -50,6 +50,13 @@ variable {p : ℝ}
 /-- The defining formula `γ(p) = √2 / √(sinh 2p)`. -/
 theorem resonanceFactor_def (p : ℝ) : resonanceFactor p = √2 / √(Real.sinh (2 * p)) := (rfl)
 
+/-- `γ(p) = 0` for `p ≤ 0`. -/
+theorem resonanceFactor_of_nonpos (hp : p ≤ 0) : resonanceFactor p = 0 := by
+  rw [resonanceFactor_def, Real.sqrt_eq_zero'.2 (Real.sinh_nonpos_iff.2 (by linarith)), div_zero]
+
+/-- `γ(0) = 0`. -/
+@[simp] theorem resonanceFactor_zero : resonanceFactor 0 = 0 := resonanceFactor_of_nonpos le_rfl
+
 /-- `γ(p) > 0` for `p > 0`. -/
 theorem resonanceFactor_pos (hp : 0 < p) : 0 < resonanceFactor p := by
   have : 0 < Real.sinh (2 * p) := Real.sinh_pos_iff.2 (by positivity)
@@ -131,7 +138,7 @@ theorem tanh_le_norm_resonanceFactor_mul_sin_sq (p a : ℝ) :
 theorem norm_resonanceFactor_mul_sin_sq_le (hp : 0 ≤ p) (a : ℝ) :
     ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 ≤ (Real.tanh p)⁻¹ := by
   rcases hp.eq_or_lt with rfl | hp
-  · simp [resonanceFactor_def]
+  · simp
   have hs := Real.sinh_pos_iff.2 hp
   have := Real.cosh_pos p
   rw [norm_resonanceFactor_mul_sin_sq hp.le, Real.tanh_eq_sinh_div_cosh, inv_div,

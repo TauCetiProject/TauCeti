@@ -121,7 +121,9 @@ theorem IsDiracResonanceFree.exists_tendsto_atTop (h : IsDiracResonanceFree q s)
       diracHermiteBiehler q t z ≠ 0 ∧ diracHermiteBiehlerDirichlet q t z ≠ 0 := by
   obtain ⟨c, hc, hcF⟩ := exists_tendsto_atTop_forall_notMem_resonanceTimes (s := s)
     (F := fun b ↦ cond b (diracHermiteBiehler q) (diracHermiteBiehlerDirichlet q))
-    (Bool.forall_bool.2 ⟨fun C hC ↦ (h C hC).2, fun C hC ↦ (h C hC).1⟩)
+    (Bool.forall_bool.2
+      ⟨fun C hC ↦ (isDiracResonanceFree_def.1 h C hC).2,
+        fun C hC ↦ (isDiracResonanceFree_def.1 h C hC).1⟩)
   refine ⟨c, hc, ?_⟩
   filter_upwards [hcF, eventually_gt_atTop 0] with t ht ht0 z hz
   exact ⟨fun h0 ↦ ht true (mem_resonanceTimes.2 ⟨ht0, z, hz, h0⟩),
@@ -154,7 +156,8 @@ theorem isDiracResonanceFree_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
     refine bddAbove_resonanceTimes_of_forall_eq_zero hF.continuousAt hs ?_ C
     filter_upwards [eventually_ge_atTop T₀] with t ht z hz
     simpa [hexp t ht z] using hz
-  exact fun C _ ↦ ⟨key _ (differentiable_diracHermiteBiehler hqu).continuous
+  exact isDiracResonanceFree_def.2 fun C _ ↦
+    ⟨key _ (differentiable_diracHermiteBiehler hqu).continuous
       (diracHermiteBiehler_ne_zero hq h0 (by simp))
       (fun _ ht ↦ diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht) C,
     key _ (differentiable_diracHermiteBiehlerDirichlet hqu).continuous
