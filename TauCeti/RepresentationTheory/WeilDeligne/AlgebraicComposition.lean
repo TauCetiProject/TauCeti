@@ -183,7 +183,6 @@ theorem algebraicCompMap_apply (f : Comodule.Hom E (coordinateHopfAlgebra E n) M
   (rfl)
 
 /-- The identity of a representation gives the identity of the composite. -/
-@[simp]
 theorem algebraicCompMap_id :
     D.algebraicCompMap b (Comodule.Hom.id (R := E) (C := coordinateHopfAlgebra E n) (M := M)) =
       Hom.id _ :=

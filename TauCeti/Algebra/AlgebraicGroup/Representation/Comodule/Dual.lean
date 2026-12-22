@@ -124,9 +124,9 @@ theorem basePointsRepresentation_dual_apply (g : WithConv (H →ₐ[R] R)) (φ :
     (m : M) :
     basePointsRepresentation (H := H) (Module.Dual R M) g φ m =
       φ (basePointsRepresentation (H := H) M g⁻¹ m) := by
-  rw [basePointsRepresentation_apply_eq_tensorComponent, LinearMap.tensorComponent_apply_eq_dualTensorHom, dual_coact,
-    dualTensorHom_dualCoact_apply, ← apply_matrixCoefficient, WithConv.algHom_inv_apply,
-    AlgHom.toLinearMap_apply]
+  rw [basePointsRepresentation_apply_eq_tensorComponent,
+    LinearMap.tensorComponent_apply_eq_dualTensorHom, dual_coact, dualTensorHom_dualCoact_apply,
+    ← apply_matrixCoefficient, WithConv.algHom_inv_apply, AlgHom.toLinearMap_apply]
 
 /-- **The differentiated contragredient representation.** A tangent vector at the identity acts
 on the dual comodule by the negative transpose of its action on the comodule:
@@ -135,8 +135,8 @@ theorem differential_dual_apply (d : Derivation R H (Bialgebra.CounitAlgebra R H
     (φ : Module.Dual R M) (m : M) :
     differential (R := R) (H := H) (M := Module.Dual R M) d φ m =
       -φ (differential (R := R) (H := H) d m) := by
-  rw [differential_apply, LinearMap.tensorComponent_apply_eq_dualTensorHom, dual_coact, dualTensorHom_dualCoact_apply,
-    ← Derivation.apply_matrixCoefficient]
+  rw [differential_apply, LinearMap.tensorComponent_apply_eq_dualTensorHom, dual_coact,
+    dualTensorHom_dualCoact_apply, ← Derivation.apply_matrixCoefficient]
   simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
     Derivation.apply_antipode, map_neg]
 
