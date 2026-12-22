@@ -47,8 +47,8 @@ map `(f, (φ₀, φ₁))` acts by `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), �
 * `TauCeti.PadicTest.HodgeTatePair.sqZeroMap_eq_sqZeroExt_map`: `sqZeroMap` is the map of
   `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, so that `pairAlgToSqZero` is natural.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingToGeneric_surjective`,
-  `TauCeti.PadicTest.HodgeTatePair.sq_ker_pairRingToGeneric`: `B_{S,M} → T` is onto with kernel
-  of square zero.
+  `TauCeti.PadicTest.HodgeTatePair.ker_pairRingToGeneric_sq_eq_bot`: `B_{S,M} → T` is onto with
+  kernel of square zero.
 
 ## References
 
@@ -174,7 +174,7 @@ theorem pairRingToGeneric_surjective (P : HodgeTatePair p R) :
   exact ⟨⟨(b, inl t), (P.mem_pairRing _).mpr hb⟩, hb⟩
 
 /-- The kernel of the projection `B_{S,M} → T` has square zero. -/
-theorem sq_ker_pairRingToGeneric (P : HodgeTatePair p R) :
+theorem ker_pairRingToGeneric_sq_eq_bot (P : HodgeTatePair p R) :
     RingHom.ker P.pairRingToGeneric ^ 2 = ⊥ := by
   rw [pow_two (RingHom.ker P.pairRingToGeneric), eq_bot_iff, Ideal.mul_le]
   intro x hx y hy
@@ -188,13 +188,24 @@ theorem sq_ker_pairRingToGeneric (P : HodgeTatePair p R) :
     have hmem : x.val.1 * y.val.1 ∈ RingHom.ker P.test.thickeningProj ^ 2 := by
       rw [pow_two (RingHom.ker P.test.thickeningProj)]
       exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr hx) (RingHom.mem_ker.mpr hy)
-    rwa [P.test.sq_ker_thickeningProj, Ideal.mem_bot] at hmem
+    rwa [P.test.ker_thickeningProj_sq_eq_bot, Ideal.mem_bot] at hmem
   · -- `change` unfolds the `T ⊕ M` components of `x * y` and of `0`
     change x.val.2 * y.val.2 = 0
     refine TrivSqZeroExt.ext ?_ ?_
     · rw [fst_mul, hx2, zero_mul, fst_zero]
     · funext i
       simp [snd_mul, hx2, hy2]
+
+/-- The `T'` component of `φ₀` obeys the Leibniz rule on products in `T ⊕ M`. It is stated with
+the ring map `(genericRingMap f).toRingHom` over which `f.modHom` is semilinear. -/
+private theorem modHom_snd_mul_fst {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x y : P.SqZeroRing) :
+    (f.modHom (P.freeModuleULiftEquiv (x * y).snd)).fst =
+      (genericRingMap (c := P.test) f.testHom).toRingHom x.fst *
+          (f.modHom (P.freeModuleULiftEquiv y.snd)).fst +
+        (genericRingMap (c := P.test) f.testHom).toRingHom y.fst *
+          (f.modHom (P.freeModuleULiftEquiv x.snd)).fst := by
+  simp only [snd_mul, op_smul_eq_smul, map_add, map_smulₛₗ, Prod.fst_add, Prod.smul_fst,
+    smul_eq_mul, RingHom.id_apply]
 
 /-! ### Functoriality -/
 
@@ -216,25 +227,15 @@ private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
       (f.modHom (P.freeModuleULiftEquiv (1 : P.SqZeroRing).snd)).fst = 1
     simp only [snd_one, map_zero, Prod.fst_zero, add_zero, map_one]
   map_mul' x y := by
-    have hsnd : (f.modHom (P.freeModuleULiftEquiv (x * y).val.2.snd)).fst =
-        genericRingMap (c := P.test) f.testHom x.val.2.fst *
-            (f.modHom (P.freeModuleULiftEquiv y.val.2.snd)).fst +
-          genericRingMap (c := P.test) f.testHom y.val.2.fst *
-            (f.modHom (P.freeModuleULiftEquiv x.val.2.snd)).fst := by
-      change (f.modHom (P.freeModuleULiftEquiv (x.val.2 * y.val.2).snd)).fst = _
-      rw [snd_mul, op_smul_eq_smul, map_add, map_add, LinearEquiv.map_smul,
-        LinearEquiv.map_smul, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, Prod.fst_add,
-        Prod.smul_fst, Prod.smul_fst, smul_eq_mul, smul_eq_mul]
-      -- The two sides differ only by the coercion of the `AlgHom` `genericRingMap f` to a ring
-      -- map; `rw [AlgHom.coe_toRingHom]` fails here because `f.modHom` is semilinear over it.
-      rfl
-    change thickeningMap f.testHom (x.val.1 * y.val.1) + Q.test.thickeningι hker hτ _ =
+    change thickeningMap f.testHom (x.val.1 * y.val.1) + Q.test.thickeningι hker hτ
+        (f.modHom (P.freeModuleULiftEquiv (x.val.2 * y.val.2).snd)).fst =
       (thickeningMap f.testHom x.val.1 + Q.test.thickeningι hker hτ _) *
         (thickeningMap f.testHom y.val.1 + Q.test.thickeningι hker hτ _)
-    rw [hsnd, map_mul, map_add, add_mul, mul_add, mul_add, mul_comm (Q.test.thickeningι hker hτ _),
-      Q.test.mul_thickeningι hker hτ, Q.test.mul_thickeningι hker hτ,
-      thickeningι_mul_thickeningι, thickeningProj_thickeningMap, thickeningProj_thickeningMap,
-      thickeningProj_pairRing, thickeningProj_pairRing]
+    rw [modHom_snd_mul_fst]
+    simp only [map_mul, map_add, add_mul, mul_add,
+      mul_comm (Q.test.thickeningι hker hτ _) (thickeningMap _ _), mul_thickeningι,
+      thickeningProj_thickeningι, zero_mul, map_zero, add_zero, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, thickeningProj_thickeningMap, thickeningProj_pairRing]
     ring
   map_zero' := by
     change thickeningMap f.testHom 0 + Q.test.thickeningι hker hτ

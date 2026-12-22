@@ -50,7 +50,7 @@ closure of `ℚ_p`, a lift `ρ` of `k → ℂ_p` exists by `TauCeti.existsUnique
   `TauCeti.PadicTest.thickeningMap_thickeningStructureMap`,
   `TauCeti.PadicTest.thickeningProj_thickeningMap`,
   `TauCeti.PadicTest.thickeningProj_thickeningStructureMap`: functoriality and naturality.
-* `TauCeti.PadicTest.thickeningProj_surjective`, `TauCeti.PadicTest.sq_ker_thickeningProj`:
+* `TauCeti.PadicTest.thickeningProj_surjective`, `TauCeti.PadicTest.ker_thickeningProj_sq_eq_bot`:
   `B_S → T` is onto with kernel of square zero; in particular `B_S` is nontrivial.
 * `TauCeti.PadicTest.thickeningSquareZero_π_apply`,
   `TauCeti.PadicTest.thickeningSquareZero_ι_apply`: the
@@ -194,7 +194,7 @@ theorem thickeningProj_surjective : Function.Surjective c.thickeningProj :=
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
 /-- The kernel of the projection of the thickening onto the generic ring has square zero. -/
-theorem sq_ker_thickeningProj : RingHom.ker c.thickeningProj ^ 2 = ⊥ :=
+theorem ker_thickeningProj_sq_eq_bot : RingHom.ker c.thickeningProj ^ 2 = ⊥ :=
   ker_fontaineThickeningProj_pow_eq_bot _ p 2 two_ne_zero
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
@@ -366,6 +366,7 @@ theorem thickeningι_mul_thickeningι (hker : RingHom.ker (fontaineTheta R p) = 
 variable {c} in
 /-- **Naturality of `ι`.** Maps of thickenings carry the inclusion `ι : T → B_S` to that of the
 target. -/
+@[simp]
 theorem thickeningMap_thickeningι (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
     (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
     (f : c ⟶ d) (t : c.GenericRing) :

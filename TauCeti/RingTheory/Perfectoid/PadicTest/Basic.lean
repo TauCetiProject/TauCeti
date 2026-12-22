@@ -209,7 +209,6 @@ theorem algFunctor_map (f : c ⟶ d) :
 
 variable {c} in
 /-- A map of tests carries the structure map of the source to that of the target. -/
-@[simp]
 theorem toRingHom_comp_structureMap (f : c ⟶ d) :
     f.toRingHom.comp c.structureMap = d.structureMap := by
   rw [← algebraMap_prodRing, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, algebraMap_prodRing]
