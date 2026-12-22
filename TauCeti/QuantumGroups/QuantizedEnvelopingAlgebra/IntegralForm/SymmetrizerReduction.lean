@@ -277,7 +277,6 @@ theorem integralFormPositiveRescaleEquiv_symm_tmul (hcartan : D.cartan = D₀.ca
   (isPowerExtension_integralFormPositiveRescale hcartan hd).tensorEquiv_symm_tmul e he r x
 
 /-- The inverse of the reduction preserves the divided powers of the generators. -/
-@[simp]
 theorem integralFormPositiveRescaleEquiv_symm_tmul_quantumDividedPower
     (hcartan : D.cartan = D₀.cartan) (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i)
     (e : R₀ ≃+* R) (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
@@ -360,7 +359,6 @@ theorem integralFormNegativeRescaleEquiv_symm_tmul (hcartan : D.cartan = D₀.ca
   (isPowerExtension_integralFormNegativeRescale hcartan hd).tensorEquiv_symm_tmul e he r x
 
 /-- The inverse of the reduction preserves the divided powers of the generators. -/
-@[simp]
 theorem integralFormNegativeRescaleEquiv_symm_tmul_quantumDividedPower
     (hcartan : D.cartan = D₀.cartan) (hd : ∀ i, D.symmetrizer i = c * D₀.symmetrizer i)
     (e : R₀ ≃+* R) (he : e (algebraMap ℤ[T;T⁻¹] R₀ (T 1)) = algebraMap ℤ[T;T⁻¹] R (T c)) (r : R)
