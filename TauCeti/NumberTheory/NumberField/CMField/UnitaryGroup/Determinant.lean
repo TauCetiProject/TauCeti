@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
@@ -99,7 +100,7 @@ theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpect
   have hdet (v : HeightOneSpectrum (𝓞 E)) :
       (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
         (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
-    rw [proj_eq_map, FiniteAdeleRing.det_map_proj]
+    rw [proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
   have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
       (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
     rw [GeneralLinearGroup.val_det_apply]

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -44,8 +45,6 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.matrix_ext`,
   `IsDedekindDomain.FiniteAdeleRing.generalLinearGroup_ext`: matrices over `𝔸ᶠ`, and elements of
   `GL_n(𝔸ᶠ)`, are determined by their components.
-* `IsDedekindDomain.FiniteAdeleRing.det_map_proj`: the determinant of a component is the component
-  of the determinant.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
@@ -105,12 +104,6 @@ theorem apply_eq_map_proj_apply (M : GL ι (FiniteAdeleRing R K)) (v : HeightOne
       (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M :
         Matrix ι ι (v.adicCompletion K)) i j := by
   simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply]
-
-/-- The determinant of the component of `M ∈ GL_n(𝔸ᶠ)` at `v` is the component of `det M`. -/
-theorem det_map_proj (M : GL ι (FiniteAdeleRing R K)) (v : HeightOneSpectrum R) :
-    (GeneralLinearGroup.det (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M) :
-      v.adicCompletion K) = (GeneralLinearGroup.det M : FiniteAdeleRing R K) v := by
-  rw [GeneralLinearGroup.map_det, Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, proj_apply]
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
@@ -256,7 +249,8 @@ theorem det_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompl
       unitsProj K u (GeneralLinearGroup.det (ofAdicCompletionGL K v g)) =
         GeneralLinearGroup.det (GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K)
           (ofAdicCompletionGL K v g)) :=
-    Units.ext <| by rw [coe_unitsProj_apply, det_map_proj]
+    Units.ext <| by
+      rw [coe_unitsProj_apply, GeneralLinearGroup.val_det_map, RingHom.coe_coe, proj_apply]
   refine ((eq_unitsOfAdicCompletion_iff v _).2 fun u hu ↦ ?_).trans ?_
   · rw [hdet, map_proj_ofAdicCompletionGL_of_ne hu, map_one]
   · rw [hdet, map_proj_ofAdicCompletionGL_self]
