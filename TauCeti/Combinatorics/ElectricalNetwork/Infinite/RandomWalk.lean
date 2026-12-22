@@ -6,23 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
-public import TauCeti.Probability.Kernel.PMF
+public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 
 /-!
 # Random walks on infinite electrical networks
 
 For an electrical network `N : ElectricalNetwork V` on a possibly infinite vertex type `V`, we
-define the vertex weight `N.vertexWeight x = ∑ᶠ y, N.cond x y`, the transition law
+generalize `TauCeti.ElectricalNetwork.weight`, `TauCeti.ElectricalNetwork.walkPMF`, and
+`TauCeti.ElectricalNetwork.walk` from `[Fintype V]` to arbitrary (locally summable) networks:
+we define the vertex weight `N.vertexWeight x = ∑ᶠ y, N.cond x y`, the transition law
 `N.randomWalkPMF x`, and (when `V` carries a discrete measurable structure) the Markov kernel
-`N.randomWalk`.
+`N.randomWalk`. These live in the shared `TauCeti.ElectricalNetwork` namespace (preserving dot
+notation on `N`) and agree with `weight`, `walkPMF`, and `walk` on `[Fintype V]`.
 
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.vertexWeight`: the total conductance `∑ᶠ y, N.cond x y` at a
-  vertex.
-* `TauCeti.ElectricalNetwork.randomWalkPMF`: the transition PMF of the random walk from a vertex.
-* `TauCeti.ElectricalNetwork.randomWalk`: the Markov kernel of the random walk on a vertex type
-  with a discrete measurable structure.
+  vertex, generalizing `TauCeti.ElectricalNetwork.weight`.
+* `TauCeti.ElectricalNetwork.randomWalkPMF`: the transition PMF of the random walk from a vertex,
+  generalizing `TauCeti.ElectricalNetwork.walkPMF`.
+* `TauCeti.ElectricalNetwork.randomWalk`: the Markov kernel of the random walk on a discrete
+  measurable vertex type, generalizing `TauCeti.ElectricalNetwork.walk`.
 
 ## References
 
@@ -42,7 +46,7 @@ variable {V : Type*} (N : ElectricalNetwork V)
 /-! ### Vertex weight and the random walk kernel -/
 
 /-- The weight `c(x) = ∑ᶠ y, N.cond x y` of a vertex in a possibly infinite electrical
-network. -/
+network, generalizing `ElectricalNetwork.weight` from `[Fintype V]`. -/
 noncomputable def vertexWeight (x : V) : ℝ :=
   ∑ᶠ y, N.cond x y
 
@@ -87,7 +91,9 @@ theorem tsum_ofReal_cond_eq_ofReal_vertexWeight {N : ElectricalNetwork V}
   tsum_ofReal_cond_eq_ofReal_vertexWeight_of_finite (N.isLocallyFiniteNetwork_def.1 hlf x)
 
 /-- The transition law of the random walk from `x`: the conductances `N.cond x ·` normalized when
-their sum is nonzero and finite, and the point mass at `x` otherwise. -/
+their sum is nonzero and finite, and the point mass at `x` otherwise. This generalizes
+`ElectricalNetwork.walkPMF` from `[Fintype V]` to arbitrary locally summable networks (see
+`randomWalkPMF_eq_walkPMF`). -/
 noncomputable def randomWalkPMF (x : V) : PMF V :=
   if h : (∑' y, ENNReal.ofReal (N.cond x y)) ≠ 0 ∧
       (∑' y, ENNReal.ofReal (N.cond x y)) ≠ ∞ then
@@ -120,10 +126,20 @@ theorem randomWalkPMF_of_vertexWeight_eq_zero {N : ElectricalNetwork V} {x : V}
     rw [tsum_ofReal_cond_eq_ofReal_vertexWeight_of_finite hfin, hx, ENNReal.ofReal_zero]
   simp [randomWalkPMF, hsum]
 
+/-- On a finite vertex type, `randomWalkPMF` agrees with `ElectricalNetwork.walkPMF`. -/
+theorem randomWalkPMF_eq_walkPMF [Fintype V] (x : V) : N.randomWalkPMF x = N.walkPMF x := by
+  rcases (N.vertexWeight_nonneg x).eq_or_lt with hx | hx
+  · rw [randomWalkPMF_of_vertexWeight_eq_zero (Set.toFinite _) hx.symm,
+      N.walkPMF_of_weight_eq_zero (by rw [← N.vertexWeight_eq_weight]; exact hx.symm)]
+  · ext y
+    have hxw : 0 < N.weight x := by rwa [← N.vertexWeight_eq_weight]
+    rw [randomWalkPMF_apply hx, N.walkPMF_apply hxw, N.vertexWeight_eq_weight]
+
 variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
 
 /-- The random walk of a possibly infinite network on a discrete measurable vertex type, the kernel
-whose row at `x` is `N.randomWalkPMF x`. -/
+whose row at `x` is `N.randomWalkPMF x`. This generalizes `ElectricalNetwork.walk` from
+`[Fintype V]` to arbitrary discrete measurable vertex types (see `randomWalk_eq_walk`). -/
 noncomputable def randomWalk : Kernel V V :=
   Kernel.ofPMF N.randomWalkPMF
 
@@ -146,5 +162,10 @@ theorem randomWalk_apply_of_vertexWeight_eq_zero {N : ElectricalNetwork V} {x : 
     (hfin : (Function.support (N.cond x)).Finite) (hx : N.vertexWeight x = 0) :
     N.randomWalk x = Measure.dirac x := by
   rw [randomWalk_apply, randomWalkPMF_of_vertexWeight_eq_zero hfin hx, PMF.toMeasure_pure]
+
+/-- On a finite vertex type, `randomWalk` agrees with `ElectricalNetwork.walk`. -/
+theorem randomWalk_eq_walk [Fintype V] : N.randomWalk = N.walk := by
+  ext x : 1
+  rw [randomWalk_apply, N.walk_apply, randomWalkPMF_eq_walkPMF]
 
 end TauCeti.ElectricalNetwork
