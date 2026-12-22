@@ -54,7 +54,7 @@ theorem e_mul_quantumDividedPower_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m - s) * e D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s) :=
-  mul_quantumDividedPower_eq_sum_of_serre (D.one_le_serreLength hij)
+  mul_quantumDividedPower_eq_sum_of_serre
     ((serreSum_def D q (e D q) i j).symm.trans
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -67,7 +67,7 @@ theorem quantumDividedPower_e_mul_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s * e D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m - s)) :=
-  quantumDividedPower_mul_eq_sum_of_serre (D.one_le_serreLength hij)
+  quantumDividedPower_mul_eq_sum_of_serre
     ((serreSum_def D q (e D q) i j).symm.trans
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -80,7 +80,7 @@ theorem f_mul_quantumDividedPower_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m - s) * f D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s) :=
-  mul_quantumDividedPower_eq_sum_of_serre (D.one_le_serreLength hij)
+  mul_quantumDividedPower_eq_sum_of_serre
     ((serreSum_def D q (f D q) i j).symm.trans
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -93,7 +93,7 @@ theorem quantumDividedPower_f_mul_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s * f D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m - s)) :=
-  quantumDividedPower_mul_eq_sum_of_serre (D.one_le_serreLength hij)
+  quantumDividedPower_mul_eq_sum_of_serre
     ((serreSum_def D q (f D q) i j).symm.trans
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 

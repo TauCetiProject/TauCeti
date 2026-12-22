@@ -13,7 +13,7 @@ import Mathlib.Tactic.LinearCombination
 # Higher-order quantum Serre relations
 
 Let `x`, `z` be elements of an algebra over a field, with quantum divided powers `z^(r)`. Suppose
-the quantum Serre relation of length `n ≥ 1` holds:
+the quantum Serre relation of length `n` holds:
 
   `∑_(r ≤ n) (-1)^r z^(r) x z^(n-r) = 0`.
 
@@ -110,10 +110,10 @@ private theorem quantumDividedPower_mul_mul_eq_sum_of_serre
     ← quantumBinomial_symm q (by omega : n - s ≤ m - s), show m - s - (n - s) = m - n by omega,
     mul_assoc]
 
-/-- **The higher-order quantum Serre relations.** If the quantum Serre relation of length `n ≥ 1`
+/-- **The higher-order quantum Serre relations.** If the quantum Serre relation of length `n`
 holds for `z` and `x`, then for `m ≥ n` the product `x z^(m)` is a combination of the products
 `z^(m-s) x z^(s)` with `s < n`. -/
-theorem mul_quantumDividedPower_eq_sum_of_serre (hn : 1 ≤ n)
+theorem mul_quantumDividedPower_eq_sum_of_serre
     (h : ∑ r ∈ range (n + 1), (-1 : K) ^ r •
       (quantumDividedPower q z r * x * quantumDividedPower q z (n - r)) = 0)
     {m : ℕ} (hnm : n ≤ m) (hm : quantumFactorial q m ≠ 0) :
@@ -170,7 +170,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre (hn : 1 ≤ n)
 
 /-- **The higher-order quantum Serre relations**, mirror image: for `m ≥ n` the product `z^(m) x` is
 a combination of the products `z^(s) x z^(m-s)` with `s < n`. -/
-theorem quantumDividedPower_mul_eq_sum_of_serre (hn : 1 ≤ n)
+theorem quantumDividedPower_mul_eq_sum_of_serre
     (h : ∑ r ∈ range (n + 1), (-1 : K) ^ r •
       (quantumDividedPower q z r * x * quantumDividedPower q z (n - r)) = 0)
     {m : ℕ} (hnm : n ≤ m) (hm : quantumFactorial q m ≠ 0) :
@@ -178,7 +178,7 @@ theorem quantumDividedPower_mul_eq_sum_of_serre (hn : 1 ≤ n)
       ((-1 : K) ^ (n - 1 - s) * quantumBinomial q (m - 1 - s) (n - 1 - s)) •
         (quantumDividedPower q z s * x * quantumDividedPower q z (m - s)) := by
   have h' := mul_quantumDividedPower_eq_sum_of_serre (q := q) (x := MulOpposite.op x)
-    (z := MulOpposite.op z) hn (MulOpposite.unop_injective (by
+    (z := MulOpposite.op z) (MulOpposite.unop_injective (by
       rw [unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul, h, smul_zero,
         MulOpposite.unop_zero])) hnm hm
   simpa [Finset.unop_sum, mul_assoc] using congrArg MulOpposite.unop h'
