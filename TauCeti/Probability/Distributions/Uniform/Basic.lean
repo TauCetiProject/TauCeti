@@ -29,8 +29,8 @@ as `μ.map X = ProbabilityTheory.cond μ s`. Defining the measure by the same `c
 enters the library and nothing has to be reconciled later.
 
 **Boundary.** For `b ≤ a` the interval is empty and `uniformMeasure a b` is the zero measure
-(`uniformMeasure_eq_zero_of_le`), not a probability measure. The random-variable variance, MGF,
-and CGF corollaries use `a ≤ b` because their displayed formulas remain valid at `a = b`;
+(`uniformMeasure_eq_zero_of_le`), not a probability measure. The tail, variance, MGF, CGF and
+characteristic function formulas use `a ≤ b` where they remain valid at `a = b`;
 probability-normalized statements use `a < b`.
 
 ## Main definitions
@@ -145,9 +145,11 @@ instance isProbabilityMeasure_uniformMeasure_zero_one :
   isProbabilityMeasure_uniformMeasure zero_lt_one
 
 /-- The uniform measure of a lower tail `Set.Iio t` is the linear rise across the interval. Only
-`t ≤ b` is needed: for a threshold below `a` both sides vanish. -/
-theorem uniformMeasure_Iio {a b t : ℝ} (hab : a < b) (ht : t ≤ b) :
+`t ≤ b` is needed: for a threshold below `a`, and for equal endpoints, both sides vanish. -/
+theorem uniformMeasure_Iio {a b t : ℝ} (hab : a ≤ b) (ht : t ≤ b) :
     uniformMeasure a b (Set.Iio t) = ENNReal.ofReal ((t - a) / (b - a)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
   have hinter : Set.Iio t ∩ Set.Ioc a b = Set.Ioo a t := by
     ext s
     simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_Ioc, Set.mem_Ioo]
@@ -160,9 +162,11 @@ theorem uniformMeasure_Iio {a b t : ℝ} (hab : a < b) (ht : t ≤ b) :
     ENNReal.ofReal_div_of_pos (by linarith), ENNReal.div_eq_inv_mul]
 
 /-- The uniform measure of an upper tail `Set.Ici t` is the complementary linear fall. Only
-`a ≤ t` is needed: for a threshold above `b` both sides vanish. -/
-theorem uniformMeasure_Ici {a b t : ℝ} (hab : a < b) (ht : a ≤ t) :
+`a ≤ t` is needed: for a threshold above `b`, and for equal endpoints, both sides vanish. -/
+theorem uniformMeasure_Ici {a b t : ℝ} (hab : a ≤ b) (ht : a ≤ t) :
     uniformMeasure a b (Set.Ici t) = ENNReal.ofReal ((b - t) / (b - a)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
   have hinter : volume (Set.Ici t ∩ Set.Ioc a b) = ENNReal.ofReal (b - t) := by
     refine le_antisymm ?_ ?_
     · calc volume (Set.Ici t ∩ Set.Ioc a b)
@@ -418,10 +422,12 @@ theorem mgf_id_uniformMeasure_pos {a b : ℝ} (hab : a < b) (t : ℝ) :
   have := isProbabilityMeasure_uniformMeasure hab
   exact mgf_pos integrable_exp_mul_id_uniformMeasure
 
-/-- The cumulant generating function of the uniform law at `0` is `0`. -/
-theorem cgf_id_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
-    cgf id (uniformMeasure a b) 0 = 0 := by
-  rw [cgf, mgf_id_uniformMeasure_zero hab, Real.log_one]
+/-- The cumulant generating function of the uniform law at `0` is `0`. No hypothesis on the
+endpoints is needed: for `b ≤ a` the law is the zero measure, whose cgf vanishes. -/
+theorem cgf_id_uniformMeasure_zero {a b : ℝ} : cgf id (uniformMeasure a b) 0 = 0 := by
+  rcases lt_or_ge a b with hab | hba
+  · rw [cgf, mgf_id_uniformMeasure_zero hab, Real.log_one]
+  · rw [uniformMeasure_eq_zero_of_le hba, cgf_zero_measure, Pi.zero_apply]
 
 /-- **The cumulant generating function of the uniform law**, including at zero and for equal
 endpoints. -/
@@ -432,7 +438,7 @@ theorem cgf_id_uniformMeasure {a b t : ℝ} (hab : a ≤ b) :
   rcases hab.eq_or_lt with rfl | hab
   · simp [mgf]
   rcases eq_or_ne t 0 with rfl | ht
-  · rw [mgf_id_uniformMeasure_zero hab]
+  · rw [← cgf, cgf_id_uniformMeasure_zero]
     simp
   · rw [mgf_id_uniformMeasure hab.le ht]
 
@@ -448,11 +454,14 @@ theorem charFun_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
   have := isProbabilityMeasure_uniformMeasure hab
   simp [charFun_zero]
 
-/-- **The characteristic function of the uniform law**, away from the removable singularity. -/
-theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
+/-- **The characteristic function of the uniform law**, away from the removable singularity,
+including for equal endpoints. -/
+theorem charFun_uniformMeasure {a b t : ℝ} (hab : a ≤ b) (ht : t ≠ 0) :
     charFun (uniformMeasure a b) t
       = (Complex.exp (Complex.I * b * t) - Complex.exp (Complex.I * a * t))
           / (Complex.I * ((b - a : ℝ)) * t) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp [charFun]
   have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hc : (Complex.I * t) ≠ 0 := by
     simp [Complex.I_ne_zero, Complex.ofReal_ne_zero.mpr ht]
