@@ -106,22 +106,14 @@ theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} 
           (↑x⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i)) := by
   obtain ⟨ε, hε⟩ := hx
   refine ⟨ε, fun a b ↦ ?_⟩
-  -- `β = ε (x⁻¹)* x⁻¹` over `𝔸_f`, conjugating `x* β x = ε·1` by `x⁻¹`
-  have hβ : β.map (algebraMap E 𝔸ᶠ[E]) = (zhatUnitsMap E ε : 𝔸ᶠ[E]) •
-      (star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-    calc β.map (algebraMap E 𝔸ᶠ[E])
-        = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-            (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x) *
-              ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-          simp [← Matrix.mul_assoc, ← star_mul]
-      _ = _ := by rw [hε, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+  have hβ := Matrix.eq_smul_conjTranspose_inv_mul_inv hε
   have hstar : algebraMap E 𝔸ᶠ[E] ∘ star b = star fun i ↦ algebraMap E 𝔸ᶠ[E] (b i) :=
     funext fun i ↦ algebraMap_star_comm (b i)
   have hmul : algebraMap E 𝔸ᶠ[E] ∘ (β *ᵥ a) =
       β.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i) :=
     funext fun i ↦ RingHom.map_mulVec _ _ _ i
   rw [RingHom.map_dotProduct, hstar, hmul, hβ]
-  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct, star_eq_conjTranspose]
+  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct]
 
 /-- **Frames of a multiple**: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
 when `g` is a frame for `c·1`. -/
@@ -190,41 +182,16 @@ theorem IsFrameFor.isFrameFor_mul_iff {β β' : Matrix n n E} {x g : GL n 𝔸�
       star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g =
         (zhatUnitsMap E ε : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
   obtain ⟨ε₀, hε₀⟩ := isFrameFor_iff.1 hx
-  -- `x⁻¹* x⁻¹ = ε₀⁻¹ β`, read off from `x* β x = ε₀·1`
-  have hβ : star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-      ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) =
-      (zhatUnitsMap E ε₀⁻¹ : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
-    calc _ = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * ((zhatUnitsMap E ε₀⁻¹ : 𝔸ᶠ[E]) •
-          (zhatUnitsMap E ε₀ : 𝔸ᶠ[E]) • (1 : Matrix n n 𝔸ᶠ[E])) *
-            ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-          rw [smul_smul, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
-            one_smul, Matrix.mul_one]
-      _ = (zhatUnitsMap E ε₀⁻¹ : 𝔸ᶠ[E]) • (star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-          (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x) *
-            ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-          rw [← hε₀, Matrix.mul_smul, Matrix.smul_mul]
-      _ = _ := by
-          congr 1
-          simp [← Matrix.mul_assoc, ← star_mul]
   have key : star ((g * x : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) *
       (g * x : GL n 𝔸ᶠ[E]) = star (x : Matrix n n 𝔸ᶠ[E]) *
         (star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g) * x := by
     simp only [Units.val_mul, star_mul, Matrix.mul_assoc]
   rw [isFrameFor_iff, key]
-  constructor
-  · rintro ⟨δ, hδ⟩
-    refine ⟨δ * ε₀⁻¹, ?_⟩
-    calc star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g
-        = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * (star (x : Matrix n n 𝔸ᶠ[E]) *
-            (star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g) * x) *
-              ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-          simp [← Matrix.mul_assoc, ← star_mul]
-      _ = _ := by
-          rw [hδ, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hβ, smul_smul,
-            ← Units.val_mul, ← map_mul]
-  · rintro ⟨δ, hδ⟩
-    exact ⟨δ * ε₀, by rw [hδ, Matrix.mul_smul, Matrix.smul_mul, hε₀, smul_smul,
-      ← Units.val_mul, ← map_mul]⟩
+  refine ⟨fun ⟨δ, hδ⟩ ↦ ⟨δ * ε₀⁻¹, ?_⟩, fun ⟨δ, hδ⟩ ↦ ⟨δ * ε₀, ?_⟩⟩
+  · rw [Matrix.eq_smul_conjTranspose_inv_mul_inv hδ,
+      Matrix.eq_smul_conjTranspose_inv_mul_inv hε₀, smul_smul, ← Units.val_mul, ← map_mul,
+      inv_mul_cancel_right]
+  · rw [hδ, Matrix.mul_smul, Matrix.smul_mul, hε₀, smul_smul, ← Units.val_mul, ← map_mul]
 
 /-- A frame for `β` is a frame for `-β`: if `x* β x = ε·1`, then `x* (-β) x = (-ε)·1`. -/
 theorem IsFrameFor.neg {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
