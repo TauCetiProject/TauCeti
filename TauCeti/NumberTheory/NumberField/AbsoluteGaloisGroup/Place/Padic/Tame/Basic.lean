@@ -32,9 +32,11 @@ identifies the absolute Galois group of `K_v` with the decomposition group `D_A 
 
 This file shows that `j` matches the local inertia subgroup `inertiaSubgroup K_v` with the global
 inertia subgroup `A.inertiaSubgroup K`
-(`TauCeti.PadicAlgCl.mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem`)
-and transports any global tame generator `γ` (`ValuationSubring.IsTameGeneratorAt A v γ`) to an
-element of `inertiaSubgroup K_v` whose tame character topologically generates `ℤ̂^{(p')}(1)` via
+(`TauCeti.PadicAlgCl.mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem`),
+computes the Kummer character of `K_v` at the image of an element of `K` as `s(z)/z` in `Ω`
+(`TauCeti.PadicAlgCl.algebraicClosureEquiv_coe_inertiaKummerCharacter_apply`), and transports
+any global tame generator `γ` (`ValuationSubring.IsTameGeneratorAt A v γ`) to an element of
+`inertiaSubgroup K_v` whose tame character topologically generates `ℤ̂^{(p')}(1)` via
 `exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameGeneratorAt`.
 
 Combining this with `TauCeti.TameCohomology` yields
@@ -125,6 +127,29 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
         simpa [AlgEquiv.smul_def, pow_one, hσ_apply] using hσ (ι x) hζ_norm
       exact ι.injective (eq_of_pow_eq_one_of_norm_sub_lt_one hndvd hηn hζn hsub)
 
+/-- **The local Kummer character in terms of `Ω`.** Let `a ∈ K_vˣ` be the image of `b ∈ K`, and
+`z ∈ Ω` with `z ^ m = b`. For `τ` in the inertia group of `K_v`, the isomorphism
+`algebraicClosureEquiv K e` carries the value at `τ` of the Kummer character of `a` to `e (s(z)/z)`,
+where `s ∈ D_A` is the image of `τ`. -/
+theorem algebraicClosureEquiv_coe_inertiaKummerCharacter_apply {m : ℕ}
+    (hm : m.Coprime (ringChar 𝓀[Kᵥ])) {a : (Kᵥ)ˣ} {b : K} (hab : (a : Kᵥ) = algebraMap K Kᵥ b)
+    {z : Ω} (hz : z ^ m = algebraMap K Ω b) {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : τ ∈ inertiaSubgroup Kᵥ) :
+    algebraicClosureEquiv K e ((inertiaKummerCharacter Kᵥ m hm a ⟨τ, hτ⟩ :
+        (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) =
+      e ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) z / z) := by
+  have hα : ((algebraicClosureEquiv K e).symm (e z)) ^ m =
+      algebraMap Kᵥ (AlgebraicClosure Kᵥ) a := by
+    apply (algebraicClosureEquiv K e).injective
+    rw [map_pow, AlgEquiv.apply_symm_apply, ← map_pow, hz, hab, algebraicClosureEquiv_algebraMap]
+    exact ((e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p b).symm
+  -- `Field.absoluteGaloisGroup Kᵥ` is a `def`, so `τ` acts on `AlgebraicClosure Kᵥ` only once it is
+  -- seen as an element of `Gal(AlgebraicClosure Kᵥ/Kᵥ)`, the type the lemmas below are stated for.
+  let τ' : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
+  rw [coe_inertiaKummerCharacter_apply (σ := τ') hτ hα, map_div₀, AlgEquiv.apply_symm_apply,
+    map_div₀]
+  exact congrArg (· / e z) (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ' z).symm
+
 /-- **Global tame generators become local tame generators.** If `τ ∈ G_{K_v}` maps under
 `absoluteGaloisGroupEquivDecompositionSubgroup K e` to a global tame generator at `A` above `v`,
 then `τ ∈ inertiaSubgroup K_v` and its tame character topologically generates `ℤ̂^{(p')}(1)`. -/
@@ -148,24 +173,12 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
   obtain ⟨πu, hπu_eq, hπu⟩ :=
     ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hπ
   let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
-  let α : AlgebraicClosure Kᵥ := ι.symm (e y)
-  have hα : α ^ (m : ℕ) = algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu := by
-    apply ι.injective
-    have h1 : ι (α ^ (m : ℕ)) = e (y ^ (m : ℕ)) := by
-      rw [map_pow, AlgEquiv.apply_symm_apply, map_pow]
-    have h2 : ι (algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu) = e (algebraMap K Ω π) := by
-      rw [algebraicClosureEquiv_algebraMap, hπu_eq]
-      exact (e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p π
-    rw [h1, h2, hy]
-  let τe : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
   have hproj : ((PrimeToPTateModule.proj m (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) :
       (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) = ι.symm (e (
         (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) y / y)) := by
-    rw [coe_proj_inertiaTameCharacter_apply hτ hπu m hα, map_div₀, map_div₀]
-    congr 1
-    apply ι.injective
-    rw [AlgEquiv.apply_symm_apply]
-    exact (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τe y).symm
+    rw [inertiaTameCharacter_eq_tameKummerCharacter hπu, proj_tameKummerCharacter_apply,
+      ← algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e m.property.2 hπu_eq hy hτ,
+      AlgEquiv.symm_apply_apply]
   have hprim' : IsPrimitiveRoot (((PrimeToPTateModule.proj m
       (inertiaTameCharacter Kᵥ ⟨τ, hτ⟩) : (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ)) m := by
     rw [hproj]

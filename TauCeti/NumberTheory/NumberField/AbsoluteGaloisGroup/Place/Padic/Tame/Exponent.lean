@@ -53,6 +53,8 @@ field of `v` in `F`: a homomorphism that vanishes on the maximal ideal of `A` va
   `m`-th root `z ∈ Ω`.
 * `TauCeti.PadicAlgCl.inertiaKummerCharacterAt_surjective`: the character of a uniformizer is
   surjective.
+* `TauCeti.PadicAlgCl.inertiaKummerCharacterAt_congr`: the character of a uniformizer depends only
+  on the place `A`, not on the embedding `e` or the uniformizer.
 * `TauCeti.PadicAlgCl.isTameExponentAt_iff_of_isUniformizer`: tame exponents in terms of the Kummer
   character of any uniformizer of `K_v`.
 * `TauCeti.PadicAlgCl.isTameExponentAt_iff`: tame exponents in terms of `s(z)/z`, for `z ^ m` a
@@ -96,7 +98,7 @@ section KummerCharacter
 
 omit [Normal K Ω] [IsAlgClosed Ω] in
 /-- A number prime to `p` is prime to the residue characteristic of `K_v`. -/
-private theorem coprime_ringChar_residueField {m : ℕ} (hm : m.Coprime p) :
+theorem coprime_ringChar_residueField {m : ℕ} (hm : m.Coprime p) :
     m.Coprime (ringChar 𝓀[Kᵥ]) := by
   have := TauCeti.charP_residueField Kᵥ p
   rwa [ringChar.eq 𝓀[Kᵥ] p]
@@ -112,7 +114,6 @@ private def rootsOfUnityEquiv {m : ℕ} (hm : m ≠ 0) :
     rootsOfUnity m Ω ≃* rootsOfUnity m (AlgebraicClosure Kᵥ) :=
   haveI : NeZero m := ⟨hm⟩
   haveI : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
-  haveI : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr hm⟩
   rootsOfUnityEquivOfPrimitiveRoots
     (toAlgebraicClosure K e).injective (HasEnoughRootsOfUnity.primitiveRoots_nonempty Ω m)
 
@@ -140,16 +141,15 @@ variable {K e} {m : ℕ} {hm : m.Coprime p}
 
 /-- `e` carries the value of `inertiaKummerCharacterAt K e m hm a` at the image in `I_A` of an
 inertial element `τ` of `G_{K_v}` to the value at `τ` of the Kummer character of `a`. -/
-theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} (hm' : m.Coprime (ringChar 𝓀[Kᵥ]))
-    {τ : Field.absoluteGaloisGroup Kᵥ} (hτ : τ ∈ inertiaSubgroup Kᵥ) :
+theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : τ ∈ inertiaSubgroup Kᵥ) :
     e ((inertiaKummerCharacterAt K e m hm a ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
         absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩ : Ωˣ) : Ω) =
       algebraicClosureEquiv K e
-        ((inertiaKummerCharacter Kᵥ m hm' a ⟨τ, hτ⟩ : (AlgebraicClosure Kᵥ)ˣ) :
-          AlgebraicClosure Kᵥ) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm'⟩
+        ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a ⟨τ, hτ⟩ :
+          (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)⟩
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
-  have : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne m)⟩
   have hinv : inertiaHom K e ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
       absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩ = ⟨τ, hτ⟩ :=
     Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm_apply_apply τ)
@@ -166,24 +166,13 @@ theorem coe_inertiaKummerCharacterAt_apply {a : (Kᵥ)ˣ} {b : K} (hab : (a : K�
     {z : Ω} (hz : z ^ m = algebraMap K Ω b)
     (s : ((integerValuationSubring p).comap e).inertiaSubgroup K) :
     ((inertiaKummerCharacterAt K e m hm a s : Ωˣ) : Ω) = ((s : _) : Ω ≃ₐ[K] Ω) z / z := by
-  obtain ⟨⟨g, hgD⟩, hg⟩ := s
-  obtain ⟨τ, hτg⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective ⟨g, hgD⟩
-  have hτ : τ ∈ inertiaSubgroup Kᵥ := by
-    rwa [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem, hτg]
-  have hα : ((algebraicClosureEquiv K e).symm (e z)) ^ m =
-      algebraMap Kᵥ (AlgebraicClosure Kᵥ) a := by
-    apply (algebraicClosureEquiv K e).injective
-    rw [map_pow, AlgEquiv.apply_symm_apply, ← map_pow, hz, hab, algebraicClosureEquiv_algebraMap]
-    exact ((e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p b).symm
-  -- `Field.absoluteGaloisGroup Kᵥ` is a `def`, so `τ` acts on `AlgebraicClosure Kᵥ` only once it is
-  -- seen as an element of `Gal(AlgebraicClosure Kᵥ/Kᵥ)`, the type the lemmas below are stated for.
-  let τ' : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
+  obtain ⟨s, hs⟩ := s
+  obtain ⟨τ, rfl⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective s
+  have hτ : τ ∈ inertiaSubgroup Kᵥ :=
+    (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e τ).mpr hs
   apply e.injective
-  have key := apply_inertiaKummerCharacterAt (hm := hm) (a := a)
-    (coprime_ringChar_residueField K e hm) hτ
-  rw [coe_inertiaKummerCharacter_apply (σ := τ') hτ hα, map_div₀, AlgEquiv.apply_symm_apply,
-    ← apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ' z, ← map_div₀] at key
-  simpa only [τ', hτg] using key
+  rw [apply_inertiaKummerCharacterAt hτ,
+    algebraicClosureEquiv_coe_inertiaKummerCharacter_apply K e _ hab hz hτ]
 
 /-- The Kummer character of a uniformizer of `K_v` maps `I_A` onto the `m`-th roots of unity
 of `Ω`. -/
@@ -203,6 +192,32 @@ theorem inertiaKummerCharacterAt_eq_of_isUniformizer {π π' : (Kᵥ)ˣ} (hπ : 
     inertiaKummerCharacterAt K e m hm π = inertiaKummerCharacterAt K e m hm π' := by
   rw [inertiaKummerCharacterAt, inertiaKummerCharacterAt,
     inertiaKummerCharacter_eq_of_isUniformizer hπ hπ']
+
+/-- **The Kummer character of a uniformizer depends only on `A`.** For two embeddings of `Ω` in
+`ℚ_pᵃˡᵍ` that induce the same place, the Kummer characters of any uniformizers of the two
+completions agree on elements of `I_A` with the same underlying automorphism. -/
+theorem inertiaKummerCharacterAt_congr {e' : Ω →+* PadicAlgCl p}
+    (h : (integerValuationSubring p).comap e = (integerValuationSubring p).comap e')
+    {π : (Kᵥ)ˣ} (hπ : IsUniformizer Kᵥ π)
+    {π' : (HeightOneSpectrum.adicCompletion K ((e'.comp (algebraMap K Ω)).padicPrime p))ˣ}
+    (hπ' : IsUniformizer _ π') {s : ((integerValuationSubring p).comap e).inertiaSubgroup K}
+    {s' : ((integerValuationSubring p).comap e').inertiaSubgroup K}
+    (hs : ((s : _) : Ω ≃ₐ[K] Ω) = ((s' : _) : Ω ≃ₐ[K] Ω)) :
+    inertiaKummerCharacterAt K e m hm π s = inertiaKummerCharacterAt K e' m hm π' s' := by
+  have hv : (e.comp (algebraMap K Ω)).padicPrime p = (e'.comp (algebraMap K Ω)).padicPrime p :=
+    (liesOver_comap_integerValuationSubring p e rfl).unique _
+      (h ▸ liesOver_comap_integerValuationSubring p e' rfl)
+  obtain ⟨ϖ, hϖ⟩ := ((e.comp (algebraMap K Ω)).padicPrime p).valuation_exists_uniformizer K
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <| Nat.pos_of_ne_zero <|
+    ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  obtain ⟨ϖ₁, hϖ₁, hϖ₁u⟩ :=
+    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hϖ
+  obtain ⟨ϖ₂, hϖ₂, hϖ₂u⟩ :=
+    ((e'.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap (hv ▸ hϖ)
+  rw [inertiaKummerCharacterAt_eq_of_isUniformizer hπ hϖ₁u,
+    inertiaKummerCharacterAt_eq_of_isUniformizer hπ' hϖ₂u]
+  ext
+  rw [coe_inertiaKummerCharacterAt_apply hϖ₁ hz, coe_inertiaKummerCharacterAt_apply hϖ₂ hz, hs]
 
 end KummerCharacter
 
@@ -225,6 +240,20 @@ def IsTameExponentAt {m : ℕ} (hm : m.Coprime p) (T : MulChar F ℂ) (a : ℕ) 
     T (φ t) = Complex.exp (2 * Real.pi * Complex.I / m) ^ a
 
 variable {K e} {m : ℕ} {hm : m.Coprime p} {T : MulChar F ℂ} {a : ℕ} {s : Ω ≃ₐ[K] Ω}
+
+/-- The defining condition of `TauCeti.PadicAlgCl.IsTameExponentAt`: `s` comes from some
+`i ∈ I_A`, and `T (φ ζ) = exp (2πi/m) ^ a` for `ζ` the value at `i` of the Kummer character of some
+uniformizer of `K_v` and some reduction `φ` at `A`. -/
+theorem isTameExponentAt_def :
+    IsTameExponentAt K e hm T a s ↔
+      ∃ (i : ((integerValuationSubring p).comap e).inertiaSubgroup K) (π : (Kᵥ)ˣ)
+        (φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F) (t : integralClosure (𝓞 K) Ω),
+        ((i : _) : Ω ≃ₐ[K] Ω) = s ∧ IsUniformizer Kᵥ π ∧
+        (∀ u : integralClosure (𝓞 K) Ω,
+          ((integerValuationSubring p).comap e).valuation (u : Ω) < 1 → φ u = 0) ∧
+        (t : Ω) = ((inertiaKummerCharacterAt K e m hm π i : Ωˣ) : Ω) ∧
+        T (φ t) = Complex.exp (2 * Real.pi * Complex.I / m) ^ a :=
+  Iff.rfl
 
 /-- An element with a tame exponent lies in `I_A`. -/
 theorem IsTameExponentAt.mem_inertiaSubgroup (h : IsTameExponentAt K e hm T a s) :
@@ -303,8 +332,7 @@ theorem exists_isTameExponentAt
     LiesOver.exists_algHom_apply_eq_zero _ (liesOver_comap_integerValuationSubring p e rfl) hF
   obtain ⟨π, hπ⟩ := exists_isUniformizer Kᵥ
   set ζ := inertiaKummerCharacterAt K e m hm π ⟨i, hi⟩
-  have hζ : ((ζ : Ωˣ) : Ω) ^ m = 1 := by
-    simpa using congrArg Units.val ((mem_rootsOfUnity m _).mp ζ.property)
+  have hζ : ((ζ : Ωˣ) : Ω) ^ m = 1 := (mem_rootsOfUnity' m _).mp ζ.property
   let t : integralClosure (𝓞 K) Ω := ⟨((ζ : Ωˣ) : Ω), .of_pow (NeZero.pos m) (hζ ▸ isIntegral_one)⟩
   have ht : t ^ m = 1 := Subtype.ext hζ
   obtain ⟨a, ha, haT⟩ := (Complex.isPrimitiveRoot_exp m hm0).eq_pow_of_pow_eq_one
@@ -324,17 +352,13 @@ theorem exists_isTameExponentAt_one
     LiesOver.exists_algHom_apply_eq_zero _ (liesOver_comap_integerValuationSubring p e rfl) hF
   obtain ⟨π, hπ⟩ := exists_isUniformizer Kᵥ
   -- `m` is invertible in `F`, whose characteristic is `p`
-  have hmF : (m : F) ≠ 0 := by
-    have hpF : (p : F) = 0 := by
-      simpa using hF ((e.comp (algebraMap K Ω)).natCast_p_mem_padicPrime (p := p))
-    intro h
-    obtain ⟨x, y, hxy⟩ := Nat.isCoprime_iff_coprime.mpr hm
-    simpa [h, hpF] using congrArg (Int.cast : ℤ → F) hxy
-  have : NeZero (m : F) := ⟨hmF⟩
+  have hpF : (p : F) = 0 := by
+    simpa using hF ((e.comp (algebraMap K Ω)).natCast_p_mem_padicPrime (p := p))
+  have : NeZero (m : F) :=
+    ⟨(ne_zero_or_ne_zero_of_nat_coprime (A := F) hm).resolve_right (not_not.mpr hpF)⟩
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
-  have : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr hm0⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
-  let t : integralClosure (𝓞 K) Ω := ⟨ζ, .of_pow (NeZero.pos m) (hζ.pow_eq_one ▸ isIntegral_one)⟩
+  let t : integralClosure (𝓞 K) Ω := ⟨ζ, hζ.isIntegral (NeZero.pos m)⟩
   have ht : IsPrimitiveRoot t m := .of_map_of_injective (f := (integralClosure (𝓞 K) Ω).subtype) hζ
     Subtype.val_injective
   have htF : IsPrimitiveRoot (φ t) m :=
@@ -342,8 +366,7 @@ theorem exists_isTameExponentAt_one
       (φ : integralClosure (𝓞 K) Ω →+* F)
   obtain ⟨j, -, -, hj⟩ := ((htF.map_of_injective hT).isPrimitiveRoot_iff).mp
     (Complex.isPrimitiveRoot_exp m hm0)
-  obtain ⟨i, hi⟩ := inertiaKummerCharacterAt_surjective (hm := hm) hπ
-    (rootsOfUnity.mkOfPowEq (ζ ^ j) (by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]))
+  obtain ⟨i, hi⟩ := inertiaKummerCharacterAt_surjective (hm := hm) hπ (hζ.toRootsOfUnity ^ j)
   refine ⟨_, i, π, φ, t ^ j, rfl, hπ, hφ, ?_, ?_⟩
   · rw [hi]; simp [t]
   · rw [map_pow, map_pow, hj, pow_one]

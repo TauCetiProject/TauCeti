@@ -204,7 +204,7 @@ theorem LiesOver.under_centerIdeal_integralClosure (h : A.LiesOver v) :
 /-- **Reductions at a place exist.** Let `A` be a place of `Ω` over the finite place `v` of `K`, and
 `F` an algebraically closed field with a homomorphism `𝓞 K → F` that vanishes on `v`. It extends to
 a homomorphism from the integers of `Ω` to `F` that vanishes on the maximal ideal of `A`. -/
-theorem LiesOver.exists_algHom_apply_eq_zero [NumberField K] (h : A.LiesOver v) {F : Type*}
+theorem LiesOver.exists_algHom_apply_eq_zero (h : A.LiesOver v) {F : Type*}
     [Field F] [IsAlgClosed F] [Algebra (𝓞 K) F]
     (hF : v.asIdeal ≤ RingHom.ker (algebraMap (𝓞 K) F)) :
     ∃ φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F,
@@ -213,6 +213,8 @@ theorem LiesOver.exists_algHom_apply_eq_zero [NumberField K] (h : A.LiesOver v) 
     A.valuation_algebraMap_integralClosure_le_one
   have : P.IsPrime := Valuation.isPrime_centerIdeal _
   have : P.LiesOver v.asIdeal := ⟨h.under_centerIdeal_integralClosure.symm⟩
+  have : Ring.DimensionLEOne (𝓞 K) := .of_isIntegral ℤ (𝓞 K)
+  have : v.asIdeal.IsMaximal := v.isPrime.isMaximal v.ne_bot
   let := Ideal.Quotient.field v.asIdeal
   let : Algebra (𝓞 K ⧸ v.asIdeal) F :=
     (Ideal.Quotient.lift v.asIdeal (algebraMap (𝓞 K) F) fun _ hx ↦ hF hx).toAlgebra
