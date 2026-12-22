@@ -33,6 +33,10 @@ of the `ψ_û` over `Rₙ ⊗ Rₘ`, which is proved in
 `TauCeti.RepresentationTheory.KLR.Concatenation.Basis`. The cyclotomic version is
 `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.span_psi_mul_concat_eq_top`.
 
+The left-module counterpart is the map `x ↦ ∑_u ι(x_u) ψ_(ûʳᵉᵛ)`
+(`TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleMap`), which horizontal reflection turns into the
+right-module map (`TauCeti.KLR.QuiverHeckeAlgebra.unop_reverseOpEquiv_concatShuffleMap`).
+
 ## Implementation notes
 
 The proof applies straightening
@@ -240,6 +244,62 @@ theorem exists_sum_psi_mul_concat_eq (ω : Equiv.Perm (Fin (n + m)) → List (Fi
         ((ω u).map psi).prod * concat P n m (x u) = z := by
   obtain ⟨x, hx⟩ := shuffleConcatMap_surjective (P := P) ω hω hprod z
   exact ⟨x, by rwa [shuffleConcatMap_apply] at hx⟩
+
+open scoped Classical in
+variable (P) in
+/-- The `k`-linear map `x ↦ ∑_u ι(x_u) ψ_((ω u)ʳᵉᵛ)`, for a choice of words `ω u` of the
+`(n, m)`-shuffles `u`, the minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ`. It is
+left linear over `Rₙ ⊗ Rₘ` acting through `ι` (`concat_mul_concatShuffleMap`). -/
+def concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))) :
+    ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) →ₗ[k] QuiverHeckeAlgebra P (n + m) :=
+  LinearMap.lsum k _ k fun u ↦
+    LinearMap.mulRight k ((ω u).map psi).reverse.prod ∘ₗ (concat P n m).toLinearMap
+
+open scoped Classical in
+@[simp]
+theorem concatShuffleMap_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    concatShuffleMap P ω x =
+      ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+        concat P n m (x u) * ((ω u).map psi).reverse.prod := by
+  simp [concatShuffleMap]
+
+open scoped Classical in
+/-- `concatShuffleMap` sends the family that is `x` at the shuffle `u` and zero elsewhere to
+`ι(x) ψ_((ω u)ʳᵉᵛ)`. It is a `simp↓` lemma so that it fires before `concatShuffleMap_apply`
+expands the map into a sum. -/
+@[simp↓]
+theorem concatShuffleMap_single (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    concatShuffleMap P ω (Pi.single u x) = concat P n m x * ((ω u).map psi).reverse.prod := by
+  rw [concatShuffleMap, LinearMap.lsum_piSingle, LinearMap.comp_apply, LinearMap.mulRight_apply,
+    AlgHom.toLinearMap_apply]
+
+/-- `concatShuffleMap` is left linear over `Rₙ ⊗ Rₘ`, acting on `Rₙ₊ₘ` through
+concatenation. -/
+theorem concat_mul_concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    concatShuffleMap P ω (fun u ↦ c * x u) = concat P n m c * concatShuffleMap P ω x := by
+  classical
+  simp only [concatShuffleMap_apply, map_mul, Finset.mul_sum, mul_assoc]
+
+/-- Horizontal reflection turns the left shuffle map into the right one, applied to the
+reflected coordinates. -/
+theorem unop_reverseOpEquiv_concatShuffleMap
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) (concatShuffleMap P ω x)) =
+      shuffleConcatMap P ω fun u ↦ tensorReverse P n m (x u) := by
+  classical
+  simp only [concatShuffleMap_apply, shuffleConcatMap_apply, ← unop_reverseOpEquiv_psi_prod,
+    map_sum, Finset.unop_sum, map_mul, MulOpposite.unop_mul, reverseOpEquiv_unop_reverseOpEquiv,
+    MulOpposite.unop_op, unop_reverseOpEquiv_concat]
 
 end QuiverHeckeAlgebra
 
