@@ -368,10 +368,12 @@ theorem integral_inv_smul_measureT (f : ℝ → ℝ) :
     ∫ x, f x ∂((ENNReal.ofReal π)⁻¹ • measureT) = π⁻¹ * ∫ x, f x ∂measureT := by
   rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal pi_pos.le, smul_eq_mul]
 
-/-- The Chebyshev weight is symmetric: `measureT` is invariant under `x ↦ -x`. Both sides are
-finite measures, so it suffices to compare integrals of bounded continuous functions, which agree
-by the substitution `x ↦ -x` in `Polynomial.Chebyshev.integral_measureT`. -/
+/-- The Chebyshev weight `measureT` is invariant under `x ↦ -x`, so that Mathlib's
+`MeasureTheory.Measure.IsNegInvariant` API (such as `MeasureTheory.integral_neg_eq_self`) applies
+to it. -/
 instance isNegInvariant_measureT : measureT.IsNegInvariant := by
+  -- Both sides are finite measures, so it suffices to compare integrals of bounded continuous
+  -- functions, which agree by the substitution `x ↦ -x` in `integral_measureT`.
   constructor
   rw [Measure.neg_def]
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_

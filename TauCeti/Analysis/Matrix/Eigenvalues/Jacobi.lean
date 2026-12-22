@@ -41,8 +41,7 @@ equation) are shown to have real simple eigenvalues.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
 * `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A` and `√β_k ≤ B` for all `k`,
-  and `β_k ≥ 0` for `1 ≤ k < n`, the real zeros of `p_n` have absolute value at most `A + 2 B`,
-  by Gershgorin's theorem.
+  and `β_k ≥ 0` for `1 ≤ k < n`, the real zeros of `p_n` have absolute value at most `A + 2 B`.
 
 ## References
 
@@ -94,7 +93,7 @@ theorem charpoly_jacobiMatrix_sqrt (α β : ℕ → ℝ) {n : ℕ} (hβ : ∀ k,
   exact Real.mul_self_sqrt (hβ k hk hkn)
 
 /-- For `φ ≥ 0` with `φ 0 = 0`, the sum of `φ` over row `i` of a real Jacobi matrix is at most
-`φ (b i) + φ (a i) + φ (c i)`: each of the three diagonals meets the row at most once. -/
+`φ (b i) + φ (a i) + φ (c i)`. -/
 theorem sum_comp_jacobiMatrix_apply_le {a b c : ℕ → ℝ} {n : ℕ} (φ : ℝ → ℝ)
     (hφ₀ : φ 0 = 0) (hφ : ∀ x, 0 ≤ φ x) (i : Fin n) :
     ∑ j, φ (jacobiMatrix a b c n i j) ≤ φ (b i) + φ (a i) + φ (c i) := by
@@ -171,11 +170,12 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
 
 /-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A` and
 `√β_k ≤ B` for all `k`, and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of
-`p_n = monicThreeTerm α β n` has absolute value at most `A + 2 B`: it is an eigenvalue of the
-symmetric Jacobi matrix of `p_n`, to which Gershgorin's theorem applies. -/
+`p_n = monicThreeTerm α β n` has absolute value at most `A + 2 B`. -/
 theorem abs_le_of_mem_roots_monicThreeTerm {α β : ℕ → ℝ} {n : ℕ} {A B : ℝ}
     (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k, |α k| ≤ A) (hB : ∀ k, √(β k) ≤ B) {x : ℝ}
     (hx : x ∈ (monicThreeTerm α β n).roots) : |x| ≤ A + 2 * B := by
+  -- `x` is an eigenvalue of the symmetric Jacobi matrix of `p_n`, to which Gershgorin's theorem
+  -- applies.
   set J := jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n
   have hroot : J.charpoly.IsRoot x := by
     rw [charpoly_jacobiMatrix_sqrt α β hβ]

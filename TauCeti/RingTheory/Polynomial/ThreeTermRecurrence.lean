@@ -60,8 +60,11 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
   field by an invertible diagonal matrix.
-* `TauCeti.jacobiMatrix_sub_smul_one`, `TauCeti.jacobiMatrix_sub_smul_add_smul_one`: `J_n - μ • 1`
-  and `J_n - (x • J'_n + y • 1)`, for another Jacobi matrix `J'_n`, are again Jacobi matrices.
+* `TauCeti.jacobiMatrix_add`, `TauCeti.jacobiMatrix_sub`, `TauCeti.smul_jacobiMatrix`,
+  `TauCeti.smul_one_eq_jacobiMatrix`: Jacobi matrices are linear in their entries, and `μ • 1` is
+  the Jacobi matrix with diagonal `μ`.
+* `TauCeti.jacobiMatrix_sub_smul_one`: `J_n - μ • 1` is the Jacobi matrix with diagonal
+  `b_k - μ`.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
@@ -406,6 +409,43 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 <
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
+/-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
+@[simp]
+theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
+    jacobiMatrix a b c n + jacobiMatrix a' b' c' n = jacobiMatrix (a + a') (b + b') (c + c') n := by
+  ext i j
+  simp only [Matrix.add_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- The difference of two Jacobi matrices is the Jacobi matrix of the differences of their
+entries. -/
+@[simp]
+theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
+    jacobiMatrix a b c n - jacobiMatrix a' b' c' n = jacobiMatrix (a - a') (b - b') (c - c') n := by
+  ext i j
+  simp only [Matrix.sub_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- A scalar multiple of a Jacobi matrix is the Jacobi matrix of the scaled entries. -/
+@[simp]
+theorem smul_jacobiMatrix {M : Type*} [SMulZeroClass M R] (x : M) (n : ℕ) :
+    x • jacobiMatrix a b c n = jacobiMatrix (x • a) (x • b) (x • c) n := by
+  ext i j
+  simp only [Matrix.smul_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- The scalar matrix `μ • 1` is the Jacobi matrix with diagonal `μ` and zero off-diagonal
+entries. -/
+theorem smul_one_eq_jacobiMatrix (n : ℕ) (μ : R) :
+    μ • (1 : Matrix (Fin n) (Fin n) R) = jacobiMatrix 0 (fun _ ↦ μ) 0 n := by
+  ext i j
+  rw [Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply]
+  by_cases h : i = j
+  · subst h
+    simp
+  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
+    simp [h, h']
+
 /-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
 @[simp]
 theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
@@ -541,22 +581,6 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
     simp
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp [h, h']
-
-/-- The difference of a Jacobi matrix and an affine image `x • J' + y • 1` of another one is a
-Jacobi matrix. -/
-theorem jacobiMatrix_sub_smul_add_smul_one (a' b' c' : ℕ → R) (n : ℕ) (x y : R) :
-    jacobiMatrix a b c n - (x • jacobiMatrix a' b' c' n + y • (1 : Matrix (Fin n) (Fin n) R)) =
-      jacobiMatrix (fun k ↦ a k - x * a' k) (fun k ↦ b k - x * b' k - y)
-        (fun k ↦ c k - x * c' k) n := by
-  ext i j
-  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-    jacobiMatrix_apply, smul_eq_mul]
-  rcases eq_or_ne i j with rfl | h
-  · simp only [ite_true]
-    ring
-  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
-    simp only [h, h', ite_false]
-    split_ifs <;> ring
 
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/

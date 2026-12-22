@@ -140,10 +140,12 @@ private lemma tendsto_frobenius_norm_jacobiMatrix_sqrt_sub_div {α β : ℕ → 
   have hfrob (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) : ‖M‖ = √(∑ i, ∑ j, M i j ^ 2) := by
     rw [← Real.sqrt_sq (norm_nonneg M), Matrix.frobenius_norm_sq_eq_sum_norm_sq]
     simp_rw [Real.norm_eq_abs, sq_abs]
-  rw [Fintype.card_fin, hfrob, chebyshevJacobiMatrix, jacobiMatrix_sub_smul_add_smul_one,
-    ← Real.sqrt_div' _ (by positivity), div_eq_inv_mul, ← Fin.sum_univ_eq_sum_range d]
+  rw [Fintype.card_fin, hfrob, chebyshevJacobiMatrix, smul_jacobiMatrix, smul_one_eq_jacobiMatrix,
+    jacobiMatrix_add, jacobiMatrix_sub, ← Real.sqrt_div' _ (by positivity), div_eq_inv_mul,
+    ← Fin.sum_univ_eq_sum_range d]
   gcongr with i
-  simpa [d] using sum_comp_jacobiMatrix_apply_le (· ^ 2) (by norm_num) sq_nonneg i
+  refine (sum_comp_jacobiMatrix_apply_le (· ^ 2) (by norm_num) sq_nonneg i).trans_eq ?_
+  simp [d]
 
 /-- The spectral measures of the symmetric Jacobi matrices `J_n` with diagonal `α_k` and
 off-diagonal entries `√β_k` converge to the image of the arcsine law under `x ↦ 2 b x + a`,
