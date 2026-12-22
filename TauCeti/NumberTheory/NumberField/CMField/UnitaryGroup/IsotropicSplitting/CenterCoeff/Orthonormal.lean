@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AgreesOnCut
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.SiegelBracket
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 
 /-!
@@ -29,6 +32,12 @@ point
 ## Main results
 
 * `TauCeti.IsotropicSplitting.centerCoeff_smul_eq_zero_of_orthonormal`: the vanishing.
+* `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for Weil data with
+  `t = j α (conj α)`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
+  lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for `j J'`, then `f_{D, j β}` vanishes at every
+  point that agrees on a set `S` of places with a point acting on `k` by some `γ`, when `(j β)[γ]`
+  is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β` has a frame of signs `t'` at the
+  infinite places: the lattice glued from `γ` at `S` and `1` off `S` is self-dual.
 
 ## References
 
@@ -38,6 +47,10 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). There the finite frame is `t⁻¹ q k`, with `k`
 integral and `t` a fixed idele; here the finite frame is `q k` for an arbitrary
 `k ∈ GL_p(𝔸_f)`, which plays the role of `t⁻¹ k`.
+`centerCoeff_j_smul_eq_zero_of_agreesOnCut` is adapted from
+`centreCoeff_eq_zero_of_unimodular_on_compl` in the same file, where `S` is the complement of the
+ramified places of a split tame character and its conjugates and the index is normalised by an
+inverse different idele; here `S` is any set stable under conjugation and the index is `j β`.
 -/
 
 public section
@@ -91,5 +104,80 @@ theorem centerCoeff_smul_eq_zero_of_orthonormal {ζ₄ ζ₇ : E} (h₄ : IsPrim
   rw [← hq, ← hT]
   simp [Matrix.map_mul, Matrix.mul_assoc, star_eq_conjTranspose, conjTranspose_mul,
     conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+
+/-- **Vanishing at unimodular lattices.** Let `E` contain primitive fourth and seventh roots of
+unity, `W` Weil data with `t = j α (conj α)`, and `J'` the Gram matrix of a hermitian space with an
+adelic frame of signs `t'`. Suppose that `f_{D, j J'}` vanishes at `n(c, b) m(q, g₀)` whenever the
+lattice of `q_f κ` is self-dual for `j J'`, `(j J')[q_f κ] = 1`, for some `κ ∈ GL_p(Ô)`. Let `β`
+have a frame of signs `t'` at the infinite places, with `(j β)[1] = t⁻¹ j β` unimodular off a set
+`S` of finite places stable under conjugation. Let `X` agree on `S` with a point acting on the
+finite adelic frame `k` by `γ`, with `(j β)[γ]` unimodular at `S`. Then `f_{D, j β}(X) = 0`. -/
+theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S)
+    {t : p → ℤˣ} (V' : FramedHermitianSpace E t)
+    (h_van : ∀ c b (q : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) g₀ (κ : GL p 𝔸ᶠ[E]),
+      (∀ i j, (κ : Matrix p p 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) →
+      (∀ i j, ((κ⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) →
+      W.siegelBracket (W.j • V'.gram) ((q.2 : Matrix p p 𝔸ᶠ[E]) * (κ : Matrix p p 𝔸ᶠ[E])) = 1 →
+      D.centerCoeff (W.j • V'.gram) f (D.adelicUnipotent hj c b * D.adelicLevi (q, g₀)) = 0)
+    {β : Matrix p p E} (x : GL p (InfiniteAdeleRing E))
+    (hx : star (x : Matrix p p (InfiniteAdeleRing E)) *
+      β.map (algebraMap E (InfiniteAdeleRing E)) * x =
+        diagonal fun i ↦ ((t i : ℤ) : InfiniteAdeleRing E))
+    (hβ : W.siegelBracket (W.j • β) (1 : Matrix p p 𝔸ᶠ[E]) ∈ (sIntegralAdeles (𝓞 E) E S).matrix)
+    (hβ' : (W.siegelBracket (W.j • β) (1 : Matrix p p 𝔸ᶠ[E]))⁻¹ ∈
+      (sIntegralAdeles (𝓞 E) E S).matrix)
+    {X g : adelicUnitaryGroup E s} (hX : AgreesOnCut D hS X g) {γ : Matrix p p 𝔸ᶠ[E]}
+    (hγ : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * γ)
+    (hγS : W.siegelBracket (W.j • β) γ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix)
+    (hγS' : (W.siegelBracket (W.j • β) γ)⁻¹ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix) :
+    D.centerCoeff (W.j • β) f X = 0 := by
+  -- `β` is hermitian and invertible, as it has the frame `x` at the infinite places
+  have hβh : β.IsHermitian := by
+    have h : IsSelfAdjoint (star (x : Matrix p p (InfiniteAdeleRing E)) *
+        β.map (algebraMap E (InfiniteAdeleRing E)) * x) := by
+      rw [hx]
+      exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
+    exact (isHermitian_map_iff (fun r ↦ algebraMap_star_comm r)
+      (algebraMap E (InfiniteAdeleRing E)).injective).1 (x.isUnit.isSelfAdjoint_conjugate_iff'.1 h)
+  have hdet : (W.j • β).det ≠ 0 := by
+    rw [det_smul]
+    refine mul_ne_zero (pow_ne_zero _ W.j_ne_zero) fun h ↦ ?_
+    have hu : IsUnit (∏ i, ((t i : ℤ) : InfiniteAdeleRing E)) := by
+      rw [← Int.cast_prod, ← Units.coe_prod]
+      exact (Units.isUnit _).map (Int.castRingHom _)
+    have h' := congrArg det hx
+    rw [det_mul, det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero, mul_zero,
+      zero_mul, det_diagonal] at h'
+    exact hu.ne_zero h'.symm
+  have hT : (W.j • β)ᴴ = -(W.j • β) := by
+    rw [conjTranspose_smul, hβh.eq, W.star_j, neg_smul]
+  -- glue `γ` at `S` with `1` off `S`: an orthonormal basis `κ` of the glued lattice
+  have hγu : IsUnit γ.det := (isUnit_iff_isUnit_det _).1
+    (D.finiteSplitting.isUnit_of_mul_k (g := (adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E])) hγ)
+  obtain ⟨κ, hκ, hκ', hκT⟩ := W.exists_siegelBracket_mul_eq_one h₄ h₇ hS hT hdet hγu hγS hγS' hβ hβ'
+  -- `X = n(c, b) m((1, Q), g₀)`, where `Q` is the glued matrix
+  have hXk := hX.finitePart_mul_k hγ
+  obtain ⟨Q, hQ⟩ := D.finiteSplitting.isUnit_of_mul_k
+    (g := (adelicUnitaryGroup.finitePart E s X : GL n 𝔸ᶠ[E])) hXk
+  have h₁ : ((adelicUnitaryGroup.infinitePart E s X : GL n (InfiniteAdeleRing E)) :
+      Matrix n n (InfiniteAdeleRing E)) * D.infiniteSplitting.k =
+        D.infiniteSplitting.k * ((1 : GL p (InfiniteAdeleRing E)) : Matrix p p _) := by
+    simpa [adelicUnitaryGroup.coe_infinitePart] using
+      ((mem_frameStabilizer_iff_smul_mul_eq D).1 hX.mem_frameStabilizer).1
+  obtain ⟨c, b, g₀, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k hj (a := (1, Q)) h₁
+    (by rw [hQ]; exact hXk)
+  -- the columns of `Q κ α⁻¹` are orthonormal for `β`
+  set a : GL p 𝔸ᶠ[E] := Units.map (algebraMap 𝔸ᶠ[E] (Matrix p p 𝔸ᶠ[E])).toMonoidHom W.α⁻¹
+  have ha (M : Matrix p p 𝔸ᶠ[E]) : M * (a : Matrix p p 𝔸ᶠ[E]) = (↑W.α⁻¹ : 𝔸ᶠ[E]) • M := by
+    simp [a, Algebra.algebraMap_eq_smul_one]
+  refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf h₄ h₇ V' W.j (κ * a)
+    (fun c b q g₀ hq ↦ h_van c b q g₀ κ hκ hκ' ?_) x hx c b g₀ ?_
+  · rw [W.siegelBracket_j_smul, ← ha]
+    simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hq
+  · rw [W.siegelBracket_j_smul, ← ha, ← hQ] at hκT
+    simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hκT
 
 end TauCeti.IsotropicSplitting

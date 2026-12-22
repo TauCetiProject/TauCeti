@@ -54,6 +54,9 @@ The proof is place by place.
   `g = 1 + W * (b - 1)` over `Ô`, an orthonormal basis congruent to `1` modulo `b - 1`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot`: the same without
   the congruence, that is `kᴴ * b * k = 1` for an invertible `k` over `Ô`.
+* `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_mem_integralAdeles`: the same for a
+  hermitian matrix of finite adeles that is integral with an integral right inverse, with
+  `κ ∈ GL_n(Ô)`.
 
 The congruent version is not proved place by place: it is the case of the trivial automorphism of
 Hilbert's Theorem 90 for unitary groups over the profinite ring `Ô`
@@ -258,5 +261,41 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot [Fintype ι] [Dec
     ∃ k : Matrix ι ι (integralAdeles (𝓞 E) E), IsUnit k ∧ kᴴ * b * k = 1 := by
   obtain ⟨k, -, -, hk⟩ := hb.exists_eq_one_add_mul_sub_one_conjTranspose_mul_mul_eq_one h₄ h₇ hdet
   exact ⟨k, IsUnit.of_mul_eq_one_right _ hk, hk⟩
+
+/-- **Orthonormal bases of unimodular hermitian matrices of finite adeles.** If `E` contains
+primitive fourth and seventh roots of unity and `G` is a hermitian matrix of finite adeles which is
+integral with an integral right inverse, then `κ* G κ = 1` for some `κ ∈ GL_p(Ô)`. -/
+theorem exists_conjTranspose_mul_mul_eq_one_of_mem_integralAdeles [Fintype ι] [DecidableEq ι]
+    {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {G G' : Matrix ι ι 𝔸ᶠ[E]}
+    (hG : G.IsHermitian) (hGi : ∀ i j, G i j ∈ integralAdeles (𝓞 E) E)
+    (hG'i : ∀ i j, G' i j ∈ integralAdeles (𝓞 E) E) (hGG : G * G' = 1) :
+    ∃ κ : GL ι 𝔸ᶠ[E], (∀ i j, (κ : Matrix ι ι 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) ∧
+      (∀ i j, ((κ⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) ∧
+      (κ : Matrix ι ι 𝔸ᶠ[E])ᴴ * G * κ = 1 := by
+  set f := (integralAdeles (𝓞 E) E).val.toRingHom
+  let b : Matrix ι ι (integralAdeles (𝓞 E) E) := fun i j ↦ ⟨_, hGi i j⟩
+  let b' : Matrix ι ι (integralAdeles (𝓞 E) E) := fun i j ↦ ⟨_, hG'i i j⟩
+  have hb : f.mapMatrix b = G := rfl
+  have hbb : b * b' = 1 := Matrix.map_injective Subtype.val_injective <| by
+    change f.mapMatrix (b * b') = f.mapMatrix 1
+    rw [map_mul, map_one, hb]
+    exact hGG
+  have hbh : b.IsHermitian := Matrix.map_injective Subtype.val_injective <| by
+    change (bᴴ).map f = f.mapMatrix b
+    rw [conjTranspose_map (⇑f) fun a ↦ coe_star_integralAdeles a, ← RingHom.mapMatrix_apply, hb]
+    exact hG
+  obtain ⟨k, ⟨k, rfl⟩, hk⟩ :=
+    hbh.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot h₄ h₇
+      (Matrix.isUnit_det_of_right_inverse hbb)
+  refine ⟨Units.map f.mapMatrix.toMonoidHom k, fun i j ↦ ?_, fun i j ↦ ?_, ?_⟩
+  · exact ((k : Matrix ι ι (integralAdeles (𝓞 E) E)) i j).property
+  · exact (((k⁻¹ : (Matrix ι ι (integralAdeles (𝓞 E) E))ˣ) :
+      Matrix ι ι (integralAdeles (𝓞 E) E)) i j).property
+  change (f.mapMatrix k)ᴴ * G * f.mapMatrix k = 1
+  rw [← hb, ← map_one f.mapMatrix, ← hk, map_mul, map_mul,
+    RingHom.mapMatrix_apply f (k : Matrix ι ι _)ᴴ,
+    conjTranspose_map (⇑f) fun a ↦ coe_star_integralAdeles a]
+  rfl
 
 end Matrix.IsHermitian
