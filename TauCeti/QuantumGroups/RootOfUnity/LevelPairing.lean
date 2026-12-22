@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
+import Mathlib.Data.ZMod.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
@@ -53,6 +54,9 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 
 ## Main results
 
+* `TauCeti.rootLevel_dvd_iff`: `ℓ_β` divides `c` exactly when `ℓ` divides `c d_β`.
+* `RootPairing.IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn`: `ℓ_j` divides
+  `ℓ_i ⟨α_i, α_j^∨⟩`.
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
 * `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`,
   `RootPairing.instLevelPairingIsIrreducible`: the level-`ℓ` pairing is crystallographic and
@@ -95,6 +99,13 @@ theorem rootLevel_cast_ne_zero {K : Type*} [Semiring K] [CharZero K] [NeZero ℓ
     (rootLevel d ℓ i : K) ≠ 0 := by
   exact_mod_cast (rootLevel_pos i).ne'
 
+/-- **The divisibility property of the level**: `ℓ_β` divides `c` exactly when `ℓ` divides
+`c d_β`. It is the order of `d_β` in `ℤ/ℓ`. -/
+theorem rootLevel_dvd_iff {i : ι} (h : d i ≠ 0) {c : ℤ} :
+    (rootLevel d ℓ i : ℤ) ∣ c ↔ (ℓ : ℤ) ∣ c * d i := by
+  rw [rootLevel_def, ← ZMod.addOrderOf_coe' ℓ h, addOrderOf_dvd_iff_zsmul_eq_zero, zsmul_eq_mul,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_mul, Int.cast_natCast]
+
 /-- If `d_β` is prime to `ℓ`, then `ℓ_β = ℓ`. -/
 theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ i = ℓ := by
   rw [rootLevel_def, Nat.Coprime.gcd_eq_one h, Nat.div_one]
@@ -116,6 +127,15 @@ theorem IsSymmetrizer.rootLevel_reflectionPerm {ι R M N : Type*} [CommRing R] [
     [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (i j : ι) :
     rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j := by
   rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]
+
+/-- `ℓ_j` divides `ℓ_i ⟨α_i, α_j^∨⟩`. -/
+theorem IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn {ι R M N : Type*} [CommRing R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ)
+    (i j : ι) : (rootLevel d ℓ j : ℤ) ∣ rootLevel d ℓ i * P.pairingIn ℤ i j := by
+  rw [rootLevel_dvd_iff (hd.pos j).ne', mul_assoc, mul_comm (P.pairingIn ℤ i j),
+    hd.mul_pairingIn j i, ← mul_assoc]
+  exact ((rootLevel_dvd_iff (hd.pos i).ne').mp dvd_rfl).mul_right _
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]
