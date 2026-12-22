@@ -227,6 +227,14 @@ theorem relativeFrobeniusGrpHom_hom_hom_left (G : Grp (Over S)) :
     (relativeFrobeniusGrpHom S p hS G).hom.hom.left = G.X.hom.relativeFrobenius p hS :=
   (rfl)
 
+/-- Every homomorphism of group schemes over `S` commutes with the relative Frobenius: the relative
+Frobenius of `H` after `φ : G ⟶ H` is the Frobenius twist of `φ` after that of `G`. -/
+@[reassoc]
+theorem relativeFrobeniusGrpHom_naturality {G H : Grp (Over S)} (φ : G ⟶ H) :
+    φ ≫ relativeFrobeniusGrpHom S p hS H =
+      relativeFrobeniusGrpHom S p hS G ≫ (Over.pullback (S.frobenius p hS)).mapGrp.map φ :=
+  Grp.hom_ext _ _ ((relativeFrobeniusNatTrans S p hS).naturality φ.hom.hom)
+
 /-- The relative Frobenius of a commutative group scheme `G` over `S`, as a homomorphism of
 commutative group schemes `G ⟶ G^{(p)}`. -/
 noncomputable def relativeFrobeniusCommGrpHom (G : CommGrp (Over S)) :
