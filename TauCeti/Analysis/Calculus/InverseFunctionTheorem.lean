@@ -42,11 +42,11 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
   constant `c`, every derivative of `f` at an interior point is within `c` of `L`.
 * `HasStrictFDerivAt.exists_mem_nhds_injOn`: a map with an invertible strict derivative at a point
   is injective near it, without completeness.
+* `ContDiffAt.exists_mem_nhds_injOn`: hence a `C¹` map over `ℝ` or `ℂ` with invertible derivative
+  at a point is injective near it.
 * `HasStrictFDerivAt.map_nhds_eq_of_hasRightInverse`: a map into a complete space whose strict
   derivative at a point has a continuous right inverse is open there, without completeness of the
   source.
-* `ContDiffAt.exists_mem_nhds_injOn`: hence a `C¹` map over `ℝ` or `ℂ` with invertible derivative
-  at a point is injective near it.
 * `HasStrictFDerivAt.approximatesLinearOn_toOpenPartialHomeomorph_source`: the source of the
   inverse function theorem's homeomorphism carries the approximation estimate its construction
   chose.
@@ -117,16 +117,17 @@ theorem exists_mem_nhds_injOn {f : E → F} {L : E ≃L[𝕜] F} {a : E}
 
 /-- **Openness from a split strict derivative.** A map into a complete space whose strict derivative
 at `a` has a continuous right inverse sends the neighbourhoods of `a` onto the neighbourhoods of its
-value. Unlike in `HasStrictFDerivAt.map_nhds_eq_of_surj`, the source need not be complete: the
-inverse function theorem is applied to the restriction of `f` to an affine section, a map from `F`
-to itself. -/
+value. Unlike in `HasStrictFDerivAt.map_nhds_eq_of_surj`, the source need not be complete. -/
 theorem map_nhds_eq_of_hasRightInverse [CompleteSpace F] {f : E → F} {f' : E →L[𝕜] F} {a : E}
     (hf : HasStrictFDerivAt f f' a) (h : f'.HasRightInverse) : map f (𝓝 a) = 𝓝 (f a) := by
   obtain ⟨g, hg⟩ := h
   refine le_antisymm hf.continuousAt ?_
+  -- Apply the inverse function theorem to the restriction of `f` to an affine section, a map from
+  -- `F` to itself.
   have ha : a + g 0 = a := by rw [map_zero, add_zero]
   have hs : HasStrictFDerivAt (fun y ↦ a + g y) g 0 := g.hasStrictFDerivAt.const_add a
-  have hid : f' ∘L g = (ContinuousLinearEquiv.refl 𝕜 F : F →L[𝕜] F) := ContinuousLinearMap.ext hg
+  have hid : f' ∘L g = (ContinuousLinearEquiv.refl 𝕜 F : F →L[𝕜] F) :=
+    ContinuousLinearMap.ext fun y ↦ by simp [hg y]
   have hfs := HasStrictFDerivAt.comp (0 : F) (by rwa [ha]) hs
   rw [hid] at hfs
   have hmap := hfs.map_nhds_eq_of_equiv
