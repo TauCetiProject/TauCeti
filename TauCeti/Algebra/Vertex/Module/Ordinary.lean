@@ -299,16 +299,18 @@ theorem IsOrdinary.map_weightSpace {B : A.WeakModule M} (hB : B.IsOrdinary)
   rw [hrange, weightSpace_def C α]
   exact h.symm
 
-/-- A surjective morphism out of an ordinary module is surjective on every weight space. -/
-theorem IsOrdinary.surjective_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdinary)
+/-- A surjective morphism out of a module spanned by its weight spaces is surjective on every
+weight space. -/
+theorem Hom.surjective_weightSpaceMap {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
     {C : A.WeakModule N} {f : Hom B C} (hf : Function.Surjective f) (α : K) :
     Function.Surjective (f.weightSpaceMap α) := by
+  have hmap : (B.weightSpace α).map f.toLinearMap = C.weightSpace α := by
+    simp only [weightSpace_def] at hB ⊢
+    exact map_eigenspace_eq_of_intertwine (by simpa only [Hom.coe_toLinearMap] using hf)
+      (f.map_L_apply 0) Function.injective_id hB α
   intro y
-  have hy : (y : N) ∈ (B.weightSpace α).map f.toLinearMap := by
-    rw [hB.map_weightSpace f α, LinearMap.range_eq_top.mpr hf, top_inf_eq]
-    exact y.property
-  obtain ⟨x, hx, hxy⟩ := hy
-  exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+  obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp (hmap.ge y.property)
+  exact ⟨⟨x, hx⟩, Subtype.ext (by simpa using hxy)⟩
 
 /-- Morphisms out of a module spanned by its weight spaces that agree on every weight space are
 equal. -/
@@ -336,13 +338,10 @@ theorem Hom.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
     (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} (hC : ⨆ α, C.weightSpace α = ⊤)
     {f : Hom B C} :
     Function.Surjective f ↔ ∀ α, Function.Surjective (f.weightSpaceMap α) := by
-  refine ⟨fun hf α ↦ (f.mapsTo_weightSpace α).restrict_surjective_iff.mpr ?_, fun h ↦ ?_⟩
-  · have hmap := map_eigenspace_eq_of_intertwine (e := f.toLinearMap) hf (f.map_L_apply 0)
-      Function.injective_id hB α
-    exact fun y hy ↦ Submodule.mem_map.mp (hmap.symm ▸ hy)
-  · rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC]
-    exact iSup_le fun α ↦
-      ((f.mapsTo_weightSpace α).restrict_surjective_iff.mp (h α)).subset_range
+  refine ⟨Hom.surjective_weightSpaceMap hB, fun h ↦ ?_⟩
+  rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC]
+  exact iSup_le fun α ↦
+    ((f.mapsTo_weightSpace α).restrict_surjective_iff.mp (h α)).subset_range
 
 /-- A morphism between modules spanned by their weight spaces is bijective exactly when it is
 bijective on every weight space. -/
@@ -382,7 +381,8 @@ theorem IsOrdinary.finrank_weightSpace_eq_add {B : A.WeakModule M} (hB : B.IsOrd
       Module.finrank K (B.weightSpace α) + Module.finrank K (D.weightSpace α) := by
   have := hC.finiteDimensional_weightSpace α
   rw [← (g.weightSpaceMap α).finrank_range_add_finrank_ker,
-    LinearMap.range_eq_top.mpr (hC.surjective_weightSpaceMap hg α), finrank_top,
+    LinearMap.range_eq_top.mpr
+      (Hom.surjective_weightSpaceMap hC.iSup_weightSpace_eq_top hg α), finrank_top,
     (hB.exact_weightSpaceMap hfg α).linearMap_ker_eq,
     LinearMap.finrank_range_of_inj (Hom.injective_weightSpaceMap hf α), add_comm]
 

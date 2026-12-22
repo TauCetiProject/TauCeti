@@ -58,6 +58,8 @@ variable (A : VertexOperatorAlgebraAxioms K V) (α : K)
 
 /-- The functor taking a weak module of a vertex operator algebra to its weight space of
 weight `α`. -/
+-- The body is exposed because the statement of `weightSpaceFunctor_map` needs it: the two sides
+-- have the same type only after unfolding the action of the functor on objects.
 @[expose]
 def weightSpaceFunctor : A.WeakModuleCat ⥤ ModuleCat.{w} K where
   obj M := ModuleCat.of K (M.weakModule.weightSpace α)
@@ -103,8 +105,9 @@ variable {A} {M N : OrdinaryModuleCat.{w} A}
 
 /-- The weight spaces of an ordinary module are finite-dimensional. -/
 instance (α : K) :
-    Module.Finite K (((isOrdinary A).ι ⋙ WeakModuleCat.weightSpaceFunctor A α).obj M) :=
-  ((A.isOrdinary_iff M.obj).mp M.property).finiteDimensional_weightSpace α
+    Module.Finite K (((isOrdinary A).ι ⋙ WeakModuleCat.weightSpaceFunctor A α).obj M) := by
+  dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, WeakModuleCat.weightSpaceFunctor_obj]
+  exact ((A.isOrdinary_iff M.obj).mp M.property).finiteDimensional_weightSpace α
 
 /-- Morphisms of ordinary modules that agree on all weight spaces are equal. -/
 theorem hom_ext_weightSpace {f g : M ⟶ N}
@@ -112,9 +115,13 @@ theorem hom_ext_weightSpace {f g : M ⟶ N}
       (WeakModuleCat.weightSpaceFunctor A α).map g.hom) : f = g := by
   ext1
   ext1
-  exact WeakModule.Hom.ext_weightSpaceMap
+  refine WeakModule.Hom.ext_weightSpaceMap
     ((A.isOrdinary_iff M.obj).mp M.property).iSup_weightSpace_eq_top
-    fun α ↦ congrArg ModuleCat.Hom.hom (h α)
+    fun α ↦ ?_
+  have hα : ModuleCat.ofHom (f.hom.hom.weightSpaceMap α) =
+      ModuleCat.ofHom (g.hom.hom.weightSpaceMap α) := by
+    rw [← WeakModuleCat.weightSpaceFunctor_map, ← WeakModuleCat.weightSpaceFunctor_map, h α]
+  simpa only [ModuleCat.hom_ofHom] using congrArg ModuleCat.Hom.hom hα
 
 /-- A morphism of ordinary modules is an isomorphism exactly when it induces an isomorphism on
 every weight space. -/
@@ -124,8 +131,10 @@ theorem isIso_iff_forall_weightSpace (f : M ⟶ N) :
     f.hom.hom.bijective_iff_forall_weightSpaceMap
       ((A.isOrdinary_iff M.obj).mp M.property).iSup_weightSpace_eq_top
       ((A.isOrdinary_iff N.obj).mp N.property).iSup_weightSpace_eq_top]
-  exact forall_congr' fun α ↦ (ConcreteCategory.isIso_iff_bijective
-    ((WeakModuleCat.weightSpaceFunctor A α).map f.hom)).symm
+  refine forall_congr' fun α ↦ ?_
+  rw [WeakModuleCat.weightSpaceFunctor_map]
+  exact (ConcreteCategory.isIso_iff_bijective
+    (ModuleCat.ofHom (f.hom.hom.weightSpaceMap α))).symm
 
 end OrdinaryModuleCat
 
