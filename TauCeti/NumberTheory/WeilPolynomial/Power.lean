@@ -257,8 +257,9 @@ theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Split
 set of the `r`-th powers of the roots of `P`. -/
 theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
-  classical
-  simp [rootSet_def, aroots_weilPower_of_splits hP hs, Multiset.toFinset_map]
+  ext
+  simp only [mem_rootSet', Set.mem_image, ← mem_aroots', aroots_weilPower_of_splits hP hs,
+    Multiset.mem_map]
 
 /-- If `P` splits over a field `K`, the `r`-th power sum of `P` is the sum in `K` of the `r`-th
 powers of the roots of `P`, with multiplicity. -/
