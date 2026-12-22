@@ -379,7 +379,8 @@ private theorem isBigO_characterGauge_exp
     rw [one_mul, Complex.norm_exp, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     norm_num [Complex.mul_re, Complex.mul_im, UpperHalfPlane.coe_re,
       UpperHalfPlane.coe_im]
-  refine (hexp.mul hF).congr' (Eventually.of_forall fun τ ↦ rfl)
+  refine (hexp.mul hF).congr'
+    (Eventually.of_forall fun τ ↦ (characterGauge_apply w r P F j τ).symm)
     (Eventually.of_forall fun τ ↦ ?_)
   -- Convert only the pointwise product of the two real exponential functions.
   change Real.exp ((2 * Real.pi * (r / (w : ℝ))) * τ.im) *
