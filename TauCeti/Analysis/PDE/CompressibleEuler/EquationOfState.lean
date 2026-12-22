@@ -492,7 +492,7 @@ entropy. -/
   BarotropicEquationOfState.polytropic_pressure _ γ (mul_pos hk (Real.exp_pos _)) hγ hz
 
 /-- At a positive density, the entropy derivative of the ideal-gas pressure is the pressure. -/
-theorem entropyDerivative_idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) {z : ℝ × ℝ}
+@[simp] theorem entropyDerivative_idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) {z : ℝ × ℝ}
     (hz : 0 < z.1) :
     (idealGas k γ hk hγ).entropyDerivative z = k * Real.exp z.2 * z.1 ^ γ := by
   rw [entropyDerivative_def, funext fun s ↦ idealGas_pressure k γ hk hγ (z := (z.1, s)) hz]

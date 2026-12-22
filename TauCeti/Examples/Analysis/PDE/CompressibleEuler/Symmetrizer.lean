@@ -50,9 +50,7 @@ theorem symmetrizer_gas :
   have hU : ((1 : ℝ), (0 : ℝ)) ∈ (gas 1 one_pos).domain := by simp
   have hρ : (gas 1 one_pos).densityDerivative (1, 0) = 2 := by
     rw [← soundSpeed_sq _ hU, soundSpeed_sq_gas, mul_one]
-  have hs : (gas 1 one_pos).entropyDerivative (1, 0) = 1 := by
-    rw [entropyDerivative_idealGas 1 2 one_pos two_pos one_pos]
-    simp
+  have hs : (gas 1 one_pos).entropyDerivative (1, 0) = 1 := by simp
   refine matrix_ext_stateEquiv fun Y ↦ ?_
   have h₀ : (stateEquiv 1 Y).ofLp = ![Y.1, Y.2.1 0, Y.2.2] := by
     funext i

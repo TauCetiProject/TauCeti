@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Symmetrizer
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The compressible Euler equations as a symmetric hyperbolic system
