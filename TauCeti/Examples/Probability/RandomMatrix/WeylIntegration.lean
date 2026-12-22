@@ -48,7 +48,7 @@ example {f : unitaryGroup (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
     convert h
   have hfm : Measurable fun θ : ℝ ↦ f (unitaryTorusHom (Fin 1) fun _ ↦ Circle.exp θ) :=
     hf.comp (Continuous.measurable (by fun_prop))
-  rw [lintegral_haarProb_unitaryGroup_of_conj_eq hf.aemeasurable
+  rw [lintegral_haarProb_unitaryGroup_of_conjInvariant hf.aemeasurable
       fun U V ↦ by rw [hcomm U V, mul_inv_cancel_right],
     ← hp.lintegral_comp hfm]
   simp [h]
@@ -64,7 +64,7 @@ example {f : unitaryGroup (Fin 2) ℂ → ℂ} (hf : Continuous f)
   have hc : ((2 * Real.pi) ^ 2 * (Nat.factorial 2 : ℕ))⁻¹ = (8 * Real.pi ^ 2)⁻¹ := by
     norm_num [Nat.factorial]
     ring
-  rw [integral_haarProb_unitaryGroup_of_conj_eq hf.aestronglyMeasurable hfc, hc]
+  rw [integral_haarProb_unitaryGroup_of_conjInvariant hf.aestronglyMeasurable hfc, hc]
   simp only [Fin.prod_univ_two, Fin.Ioi_zero_eq_map, h1, prod_empty, mul_one]
   simp
 

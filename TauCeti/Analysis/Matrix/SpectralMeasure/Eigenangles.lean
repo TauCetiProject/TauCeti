@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 import TauCeti.Analysis.Matrix.SpectralMeasure.Continuous
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
-import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Function.ToIntervalMod
 
 /-!
 # The point measure of eigenangles of a complex matrix
 
-The eigenangles of a complex matrix `A` are the arguments in `[0, 2π)` of the roots of its
-characteristic polynomial, with algebraic multiplicity. They have no canonical order, so they are
-recorded as a point measure on `ℝ`, `Matrix.eigenanglePointMeasure A`. For a unitary matrix, whose
-eigenvalues lie on the unit circle, the eigenangles determine the eigenvalues.
+The eigenangles of a complex matrix `A` are the arguments of the roots of its characteristic
+polynomial, reduced modulo `2π` to `[0, 2π)`, with algebraic multiplicity. A zero root, whose
+argument is `0` by convention, contributes the angle `0`. The eigenangles have no canonical order,
+so they are recorded as a point measure on `ℝ`, `Matrix.eigenanglePointMeasure A`. For a unitary
+matrix, whose eigenvalues lie on the unit circle, the eigenangles determine the eigenvalues.
 
 ## Main definitions
 
@@ -28,10 +29,12 @@ eigenvalues lie on the unit circle, the eigenangles determine the eigenvalues.
 ## Main results
 
 * `Matrix.count_eigenanglePointMeasure`: the eigenangle point measure counts characteristic roots.
+* `Matrix.count_Ico_eigenanglePointMeasure`: all of them have their eigenangle in `[0, 2π)`.
 * `Matrix.eigenanglePointMeasure_units_conj`: it is invariant under conjugation.
 * `Matrix.measurable_eigenanglePointMeasure`: it is a measurable function of the matrix.
-* `Matrix.eigenanglePointMeasure_unitaryTorusHom_circleExp`: the eigenangles of `diag(e^{iθ})`, for
-  `θ ∈ [0, 2π) ^ n`, are the entries of `θ`.
+* `Matrix.eigenanglePointMeasure_diagonal_exp_mul_I`: the eigenangles of `diag(e^{iθ})` are the
+  entries of `θ` modulo `2π`; `Matrix.eigenanglePointMeasure_diagonal_exp_mul_I_of_mem_Ico`: for
+  `θ ∈ [0, 2π) ^ n` they are the entries of `θ`.
 -/
 
 public section
@@ -45,8 +48,8 @@ namespace Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The **eigenangle point measure** of a complex square matrix `A`: the point measure on `ℝ` with
-an atom at the argument in `[0, 2π)` of each root of the characteristic polynomial of `A`, counted
-with algebraic multiplicity. -/
+an atom at the argument, reduced modulo `2π` to `[0, 2π)`, of each root of the characteristic
+polynomial of `A`, counted with algebraic multiplicity. A zero root contributes an atom at `0`. -/
 def eigenanglePointMeasure (A : Matrix ι ι ℂ) : PointMeasure ℝ :=
   (A.charpoly.roots.map fun z ↦ PointMeasure.dirac (toIcoMod Real.two_pi_pos 0 (arg z))).sum
 
@@ -56,7 +59,8 @@ theorem eigenanglePointMeasure_def (A : Matrix ι ι ℂ) :
       PointMeasure.dirac (toIcoMod Real.two_pi_pos 0 (arg z))).sum := (rfl)
 
 /-- The number of eigenangles of `A` in a set `B` is the number of roots of the characteristic
-polynomial of `A` with argument in `B`, counted with algebraic multiplicity. -/
+polynomial of `A` whose argument, reduced modulo `2π` to `[0, 2π)`, lies in `B`, counted with
+algebraic multiplicity. -/
 theorem count_eigenanglePointMeasure (A : Matrix ι ι ℂ) (B : Set ℝ)
     [DecidablePred fun z ↦ toIcoMod Real.two_pi_pos 0 (arg z) ∈ B] :
     A.eigenanglePointMeasure.count B =
@@ -83,6 +87,17 @@ theorem count_univ_eigenanglePointMeasure (A : Matrix ι ι ℂ) :
   rw [count_eigenanglePointMeasure]
   simp [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
 
+/-- All eigenangles lie in `[0, 2π)`: their number there is the size of the matrix. -/
+@[simp]
+theorem count_Ico_eigenanglePointMeasure (A : Matrix ι ι ℂ) :
+    A.eigenanglePointMeasure.count (Set.Ico 0 (2 * Real.pi)) = Fintype.card ι := by
+  classical
+  have h (z : ℂ) : toIcoMod Real.two_pi_pos 0 (arg z) ∈ Set.Ico 0 (2 * Real.pi) := by
+    simpa only [zero_add] using toIcoMod_mem_Ico Real.two_pi_pos 0 (arg z)
+  rw [← count_univ_eigenanglePointMeasure A, count_eigenanglePointMeasure,
+    count_eigenanglePointMeasure]
+  simp only [h, Set.mem_univ]
+
 /-- The eigenangle point measure depends measurably on the matrix. -/
 @[fun_prop]
 theorem measurable_eigenanglePointMeasure :
@@ -95,15 +110,19 @@ theorem measurable_eigenanglePointMeasure :
   exact (Measurable.of_discrete (f := fun k : ℕ ↦ (k : ℕ∞))).comp
     (measurable_card_filter_roots_charpoly (hm hB))
 
+/-- The eigenangles of `diag(e^{iθ})` are the entries of `θ`, reduced modulo `2π` to `[0, 2π)`. -/
+theorem eigenanglePointMeasure_diagonal_exp_mul_I (θ : ι → ℝ) :
+    (diagonal fun i ↦ exp (θ i * I)).eigenanglePointMeasure =
+      ∑ i, PointMeasure.dirac (toIcoMod Real.two_pi_pos 0 (θ i)) := by
+  rw [eigenanglePointMeasure_def, roots_charpoly_diagonal, Multiset.map_map, Finset.sum]
+  simp only [Function.comp_def, toIcoMod_arg_exp_mul_I]
+
 /-- The eigenangles of `diag(e^{iθ})`, for `θ ∈ [0, 2π) ^ n`, are the entries of `θ`. -/
-theorem eigenanglePointMeasure_unitaryTorusHom_circleExp {n : ℕ} {θ : Fin n → ℝ}
+theorem eigenanglePointMeasure_diagonal_exp_mul_I_of_mem_Ico {n : ℕ} {θ : Fin n → ℝ}
     (hθ : ∀ i, θ i ∈ Set.Ico 0 (2 * Real.pi)) :
-    (unitaryTorusHom (Fin n) (fun j ↦ Circle.exp (θ j)) :
-      Matrix (Fin n) (Fin n) ℂ).eigenanglePointMeasure = PointMeasure.ofTuple θ := by
-  rw [coe_unitaryTorusHom, eigenanglePointMeasure_def, roots_charpoly_diagonal, Multiset.map_map,
-    PointMeasure.ofTuple_def, Finset.sum]
-  have h (i : Fin n) : toIcoMod Real.two_pi_pos 0 (arg (exp (θ i * I))) = θ i :=
-    toIcoMod_arg_exp_mul_I (by simpa only [zero_add] using hθ i)
-  simp only [Function.comp_def, Circle.coe_exp, h]
+    (diagonal fun i ↦ exp (θ i * I)).eigenanglePointMeasure = PointMeasure.ofTuple θ := by
+  have h (i : Fin n) : toIcoMod Real.two_pi_pos 0 (θ i) = θ i :=
+    (toIcoMod_eq_self Real.two_pi_pos).2 (by simpa only [zero_add] using hθ i)
+  simp only [eigenanglePointMeasure_diagonal_exp_mul_I, h, PointMeasure.ofTuple_def]
 
 end Matrix

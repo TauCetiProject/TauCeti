@@ -12,6 +12,7 @@ import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Permutation
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -34,7 +35,9 @@ permutations of the coordinates, a permutation-invariant set, statistic or nonne
 `TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`,
 `TauCeti.Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp`). For a power
 of an atomless measure, such as Lebesgue measure on `ℝⁿ`, and the strictly decreasing chamber this
-is `TauCeti.Probability.lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti`.
+is `TauCeti.Probability.lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti`. Both integral
+formulas are instances of `TauCeti.lintegral_eq_factorial_mul_setLIntegral_of_comp_perm`, for a
+chamber as a fundamental domain of the permutation action, and need no topology on the order.
 
 ## References
 
@@ -150,40 +153,54 @@ theorem map_eq_nsmul_map_restrict_setOf_strictMono_comp {β : Type*} [Measurable
   exact measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp hρ hinj
     (fun σ x ↦ by simp only [Set.mem_preimage, hFσ]) τ
 
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [OpensMeasurableSpace α] in
 /-- **Integrals of symmetric functions against an exchangeable measure.** For a measure invariant
 under all permutations of the coordinates, under which almost every tuple has distinct entries, the
 integral of a permutation-invariant function is `n!` times its integral over any one strictly
-increasing chamber. The function need not be measurable. -/
+increasing chamber. The function need not be measurable, and the order of `α` need only have
+measurable graph `{p | p.1 < p.2}`, as `measurableSet_lt'` gives for a second-countable order
+topology. -/
 theorem lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp
+    (hlt : MeasurableSet {p : α × α | p.1 < p.2})
     (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
     (hinj : ∀ᵐ x ∂ρ, Injective x) {F : (Fin n → α) → ℝ≥0∞}
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x)
     (τ : Equiv.Perm (Fin n)) :
     ∫⁻ x, F x ∂ρ = n.factorial * ∫⁻ x in {x | StrictMono (x ∘ τ)}, F x ∂ρ := by
-  have hσ (σ : Equiv.Perm (Fin n)) : ∫⁻ x in {x | StrictMono (x ∘ σ)}, F x ∂ρ =
-      ∫⁻ x in {x | StrictMono (x ∘ τ)}, F x ∂ρ := by
-    have hemb : MeasurableEmbedding fun x : Fin n → α ↦ x ∘ ⇑(σ * τ⁻¹) :=
-      MeasurableEquiv.coe_arrowCongr'_symm_refl (β := α) (σ * τ⁻¹) ▸
-        (MeasurableEquiv.arrowCongr' (σ * τ⁻¹).symm (.refl α)).measurableEmbedding
-    conv_rhs => rw [← (hρ (σ * τ⁻¹)).setLIntegral_comp_preimage_emb hemb]
-    simp only [hFσ, preimage_ofPred_eq, Function.comp_assoc, ← Equiv.Perm.coe_mul,
-      inv_mul_cancel_right]
-  conv_lhs => rw [eq_sum_restrict_setOf_strictMono_comp hinj]
-  rw [lintegral_sum_measure, tsum_fintype]
-  simp_rw [hσ]
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
+  have hC : MeasurableSet {x : Fin n → α | StrictMono (x ∘ τ)} :=
+    (measurableSet_setOf_strictMono_of_measurableSet_lt hlt).preimage (hρ τ).measurable
+  -- The permutation that moves an injective tuple into the chamber of `τ` is `sort x * τ⁻¹`.
+  have hsort {x : Fin n → α} (hx : Injective x) (σ : Equiv.Perm (Fin n)) :
+      x ∘ σ ∈ {x : Fin n → α | StrictMono (x ∘ τ)} ↔ σ = Tuple.sort x * τ⁻¹ := by
+    rw [Set.mem_ofPred_eq, comp_assoc, ← Equiv.Perm.coe_mul,
+      Tuple.strictMono_comp_perm_iff_sort_eq hx, eq_mul_inv_iff_mul_eq, eq_comm]
+  have h := lintegral_eq_factorial_mul_setLIntegral_of_comp_perm hρ hC.nullMeasurableSet
+    (hinj.mono fun x hx ↦ ⟨_, (hsort hx _).2 rfl, fun σ ↦ (hsort hx σ).1⟩) hFσ
+  rwa [Fintype.card_fin] at h
 
-omit [OpensMeasurableSpace α] in
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [OpensMeasurableSpace α] in
 /-- **Folding a symmetric integral onto the strictly decreasing chamber.** For a power of an
 atomless σ-finite measure, for instance Lebesgue measure on `ℝⁿ`, the integral of a
 permutation-invariant function is `n!` times its integral over the strictly decreasing tuples. The
-function need not be measurable. -/
-theorem lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti [BorelSpace α] [SigmaFinite μ]
-    [NullSingletonClass μ] {F : (Fin n → α) → ℝ≥0∞}
+function need not be measurable, and the order need only have measurable graph
+`{p | p.1 < p.2}`. -/
+theorem lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti
+    (hlt : MeasurableSet {p : α × α | p.1 < p.2}) [SigmaFinite μ] [NullSingletonClass μ]
+    {F : (Fin n → α) → ℝ≥0∞}
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x) :
     ∫⁻ x, F x ∂Measure.pi (fun _ ↦ μ) =
       n.factorial * ∫⁻ x in {x | StrictAnti x}, F x ∂Measure.pi (fun _ ↦ μ) := by
-  rw [lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp
+  -- The diagonal of `α × α` is the complement of the graphs of `<` and `>`.
+  have : MeasurableEq α := ⟨by
+    have h : diagonal α = ({p | p.1 < p.2} ∪ Prod.swap ⁻¹' {p | p.1 < p.2})ᶜ := by
+      ext p
+      simp only [mem_diagonal_iff, mem_compl_iff, mem_union, mem_preimage, mem_ofPred_eq,
+        Prod.fst_swap, Prod.snd_swap, ← ne_iff_lt_or_gt, not_not]
+    rw [h]
+    exact (hlt.union (hlt.preimage measurable_swap)).compl⟩
+  rw [lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp hlt
     (fun σ ↦ measurePreserving_pi_comp_equiv (fun _ ↦ μ) σ) (ae_injective_pi fun _ ↦ μ) hFσ
     Fin.revPerm, setOf_strictMono_comp_revPerm]
 

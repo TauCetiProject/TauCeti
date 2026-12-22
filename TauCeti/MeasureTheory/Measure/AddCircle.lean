@@ -10,8 +10,8 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.MeasureTheory.Function.ToIntervalMod
 
 /-!
 # Densities on the additive circle
@@ -86,15 +86,6 @@ theorem measurePreserving_translationFlow {T : ℝ} (μ : Measure (AddCircle T))
     [μ.IsAddRightInvariant] (t : ℝ) : MeasurePreserving (translationFlow T t) μ μ := by
   rw [translationFlow_eq_add_right]
   exact measurePreserving_add_right μ _
-
-/-- Reduction modulo `p` into `[a, a + p)` is measurable. -/
-@[fun_prop]
-theorem _root_.TauCeti.measurable_toIcoMod {α : Type*} [Field α] [LinearOrder α]
-    [IsStrictOrderedRing α] [FloorRing α] [TopologicalSpace α] [OrderTopology α]
-    [MeasurableSpace α] [BorelSpace α] {p : α} (hp : 0 < p) (a : α) :
-    Measurable (toIcoMod hp a) := by
-  rw [funext (toIcoMod_eq_add_fract_mul hp a)]
-  fun_prop
 
 variable {T : ℝ} [hT : Fact (0 < T)]
 

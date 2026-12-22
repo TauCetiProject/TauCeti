@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
 The circular unitary ensemble of size `n` is a random matrix `U` with the Haar probability law of
 `U(n)`. Its eigenvalues are `e^{iθⱼ}` for angles `θⱼ ∈ [0, 2π)`, and by Weyl's integration formula
-(`TauCeti.map_haarProb_unitaryGroup_of_conj_eq`) every statistic of `U` that does not change under
-conjugation has the law of the same statistic of `diag(e^{iθ₁}, …, e^{iθₙ})` for `θ` with density
+(`TauCeti.map_haarProb_unitaryGroup_of_conjInvariant`) every statistic of `U` that is almost
+everywhere measurable for Haar measure and does not change under conjugation has the law of the same
+statistic of `diag(e^{iθ₁}, …, e^{iθₙ})` for `θ` with density
 `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`. This file applies the formula to the eigenvalues.
 
 The eigenangles have no canonical order, so they are recorded as the point measure
@@ -58,14 +59,6 @@ namespace TauCeti.Probability
 
 variable {n : ℕ}
 
-/-- Conjugation by `V` in the unitary group is, on matrices, conjugation by the invertible matrix
-`V`. The conjugation invariance of the statistics below follows from this. -/
-private theorem coe_mul_mul_inv (U V : unitaryGroup (Fin n) ℂ) :
-    ((V * U * V⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) =
-      (Unitary.toUnits V).val * U * (Unitary.toUnits V).val⁻¹ := by
-  rw [← coe_units_inv, ← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
-    Submonoid.coe_mul, Submonoid.coe_mul]
-
 /-- The eigenangle point measure is measurable on the unitary group. -/
 private theorem measurable_eigenanglePointMeasure_coe :
     Measurable fun U : unitaryGroup (Fin n) ℂ ↦
@@ -87,10 +80,11 @@ theorem map_eigenanglePointMeasure_haarProb (n : ℕ) :
           (U : Matrix (Fin n) (Fin n) ℂ).eigenanglePointMeasure) =
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k)).map PointMeasure.ofTuple := by
-  rw [map_haarProb_unitaryGroup_of_conj_eq measurable_eigenanglePointMeasure_coe.aemeasurable
-    fun U V ↦ by rw [coe_mul_mul_inv, eigenanglePointMeasure_units_conj]]
-  exact Measure.map_congr ((ae_mem_Ico_determinantalEnsemble_cueFunction n).mono fun θ hθ ↦
-    eigenanglePointMeasure_unitaryTorusHom_circleExp hθ)
+  rw [map_haarProb_unitaryGroup_of_conjInvariant measurable_eigenanglePointMeasure_coe.aemeasurable
+    fun U V ↦ by rw [UnitaryGroup.coe_mul_mul_inv, eigenanglePointMeasure_units_conj]]
+  refine Measure.map_congr ((ae_mem_Ico_determinantalEnsemble_cueFunction n).mono fun θ hθ ↦ ?_)
+  simp only [coe_unitaryTorusHom, Circle.coe_exp]
+  exact eigenanglePointMeasure_diagonal_exp_mul_I_of_mem_Ico hθ
 
 /-- **The eigenangles of a Haar unitary matrix form a determinantal point process** with the CUE
 kernel `Kₙ(θ, ψ) = (2π)⁻¹ ∑_{k<n} e^{ik(θ-ψ)}`, for Lebesgue measure on `[0, 2π)`. -/
@@ -114,9 +108,9 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
         (fun k : Fin n ↦ cueFunction k)).map
           fun θ ↦ particleCount θ {θ : ℝ | exp (θ * I) ∈ A} := by
   classical
-  rw [map_haarProb_unitaryGroup_of_conj_eq
+  rw [map_haarProb_unitaryGroup_of_conjInvariant
     (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
-    fun U V ↦ by rw [coe_mul_mul_inv, charpoly_units_conj]]
+    fun U V ↦ by rw [UnitaryGroup.coe_mul_mul_inv, charpoly_units_conj]]
   congr 1
   funext θ
   rw [coe_unitaryTorusHom, roots_charpoly_diagonal, Multiset.filter_map, Multiset.card_map,
@@ -126,10 +120,15 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
   -- The two sides differ only in the decidability instance of the filter.
   congr
 
+/-- The angles `θ` with `e^{iθ}` in a Borel set form a Borel set. -/
+private theorem measurableSet_setOf_exp_mul_I_mem {A : Set ℂ} (hA : MeasurableSet A) :
+    MeasurableSet {θ : ℝ | exp (θ * I) ∈ A} :=
+  (Continuous.measurable (by fun_prop : Continuous fun θ : ℝ ↦ exp (θ * I))) hA
+
 /-- The number of eigenvalues of a Haar unitary matrix in a Borel set `A` and the number of angles
 `θⱼ` with `e^{iθⱼ} ∈ A` under the CUE eigenangle density are identically distributed. -/
 private theorem identDistrib_card_filter_roots_charpoly (n : ℕ) {A : Set ℂ} (hA : MeasurableSet A)
-    [DecidablePred (· ∈ A)] (hB : MeasurableSet {θ : ℝ | exp (θ * I) ∈ A}) :
+    [DecidablePred (· ∈ A)] :
     IdentDistrib (fun U : unitaryGroup (Fin n) ℂ ↦
         ((U : Matrix (Fin n) (Fin n) ℂ).charpoly.roots.filter (· ∈ A)).card)
       (fun θ : Fin n → ℝ ↦ particleCount θ {θ : ℝ | exp (θ * I) ∈ A})
@@ -137,7 +136,7 @@ private theorem identDistrib_card_filter_roots_charpoly (n : ℕ) {A : Set ℂ} 
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         fun k : Fin n ↦ cueFunction k) where
   aemeasurable_fst := (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
-  aemeasurable_snd := (measurable_particleCount hB).aemeasurable
+  aemeasurable_snd := (measurable_particleCount (measurableSet_setOf_exp_mul_I_mem hA)).aemeasurable
   map_eq := map_card_filter_roots_charpoly_haarProb n hA
 
 /-- **The count generating function of a Haar unitary matrix is a Toeplitz determinant**: for the
@@ -151,10 +150,9 @@ theorem integral_pow_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ}
       det (1 + (z - 1) • Matrix.of fun j k : Fin n ↦ (2 * Real.pi : ℂ)⁻¹ *
         ∫ θ in {θ : ℝ | exp (θ * I) ∈ A} ∩ Set.Ico 0 (2 * Real.pi),
           exp (((j : ℤ) - k : ℤ) * θ * I)) := by
-  have hB : MeasurableSet {θ : ℝ | exp (θ * I) ∈ A} :=
-    (Continuous.measurable (by fun_prop : Continuous fun θ : ℝ ↦ exp (θ * I))) hA
-  rw [← integral_pow_particleCount_determinantalEnsemble_cueFunction n hB.nullMeasurableSet z]
-  exact ((identDistrib_card_filter_roots_charpoly n hA hB).comp
+  rw [← integral_pow_particleCount_determinantalEnsemble_cueFunction n
+    (measurableSet_setOf_exp_mul_I_mem hA).nullMeasurableSet z]
+  exact ((identDistrib_card_filter_roots_charpoly n hA).comp
     (Measurable.of_discrete (f := fun k : ℕ ↦ z ^ k))).integral_eq
 
 /-- **Gap probabilities of a Haar unitary matrix are Toeplitz determinants**: no eigenvalue lies in
@@ -167,8 +165,6 @@ theorem measureReal_haarProb_disjoint_spectrum (n : ℕ) {A : Set ℂ} (hA : Mea
         ∫ θ in {θ : ℝ | exp (θ * I) ∈ A} ∩ Set.Ico 0 (2 * Real.pi),
           exp (((j : ℤ) - k : ℤ) * θ * I))) := by
   classical
-  have hB : MeasurableSet {θ : ℝ | exp (θ * I) ∈ A} :=
-    (Continuous.measurable (by fun_prop : Continuous fun θ : ℝ ↦ exp (θ * I))) hA
   have hset : {U : unitaryGroup (Fin n) ℂ |
       Disjoint (spectrum ℂ (U : Matrix (Fin n) (Fin n) ℂ)) A} =
       (fun U : unitaryGroup (Fin n) ℂ ↦
@@ -178,8 +174,9 @@ theorem measureReal_haarProb_disjoint_spectrum (n : ℕ) {A : Set ℂ} (hA : Mea
       Multiset.filter_eq_nil, Set.disjoint_left, Set.mem_ofPred_eq,
       mem_spectrum_iff_isRoot_charpoly, Polynomial.mem_roots (charpoly_monic _).ne_zero]
   rw [← measureReal_determinantalEnsemble_cueFunction_particleCount_eq_zero n
-    hB.nullMeasurableSet, hset, measureReal_def, measureReal_def,
-    (identDistrib_card_filter_roots_charpoly n hA hB).measure_mem_eq (measurableSet_singleton 0)]
+    (measurableSet_setOf_exp_mul_I_mem hA).nullMeasurableSet, hset, measureReal_def,
+    measureReal_def,
+    (identDistrib_card_filter_roots_charpoly n hA).measure_mem_eq (measurableSet_singleton 0)]
   simp only [Set.preimage, Set.mem_singleton_iff]
 
 end TauCeti.Probability
