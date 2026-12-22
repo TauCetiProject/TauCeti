@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
-# The action of `U(1, n)` on the unit ball
+# The action of `U(1, n)` and `PU(1, n)` on the unit ball
 
 Let `𝕜` be `ℝ` or `ℂ`. A matrix `g = [[a, bᵀ], [c, D]]` on `𝕜^(Fin 1 ⊕ q)`, with blocks of sizes
 `1` and `q`, acts on `EuclideanSpace 𝕜 q` by the fractional linear map
@@ -51,7 +53,7 @@ The main results:
   ball, as a homomorphism to its group of homeomorphisms (likewise `closedBallHomeomorph` and
   `sphereHomeomorph` on the closed ball and on the boundary sphere), and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`: its kernel is the centre of
-  `U(1, q)`, the unit scalars, so the action of `PU(1, q)` is faithful.
+  `U(1, q)`, the unit scalars.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballMap_uncurry_closedBall` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`: the action on the
   closed ball and on the open ball is jointly continuous.
@@ -67,6 +69,11 @@ The main results:
   unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
   the open ball.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`: the induced action of
+  `PU(1, q)` on the open ball, which is faithful
+  (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph_injective`) and jointly
+  continuous
+  (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`).
 
 ## References
 
@@ -732,3 +739,39 @@ theorem exists_ballMap_zero_eq {w : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) :
   field_simp
 
 end TauCeti.Matrix.indefiniteUnitaryGroup
+
+namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
+
+open Metric
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
+
+/-! ### The action of `PU(1, q)` -/
+
+variable (𝕜 q) in
+/-- **The faithful action of `PU(1, q)` on the open unit ball**, induced by the action of `U(1, q)`
+by fractional linear maps. -/
+noncomputable def ballHomeomorph :
+    ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 →*
+      (ball (0 : EuclideanSpace 𝕜 q) 1 ≃ₜ ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  QuotientGroup.lift _ (indefiniteUnitaryGroup.ballHomeomorph 𝕜 q)
+    (indefiniteUnitaryGroup.ker_ballHomeomorph (𝕜 := 𝕜) (q := q)).ge
+
+/-- The class of `g ∈ U(1, q)` acts on the ball as `g`. -/
+@[simp]
+theorem ballHomeomorph_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
+    ballHomeomorph 𝕜 q g = indefiniteUnitaryGroup.ballHomeomorph 𝕜 q g :=
+  (rfl)
+
+/-- The action of `PU(1, q)` on the open unit ball is faithful. -/
+theorem ballHomeomorph_injective : Function.Injective (ballHomeomorph 𝕜 q) :=
+  (QuotientGroup.injective_lift_iff _ _ _).2 indefiniteUnitaryGroup.ker_ballHomeomorph.symm
+
+/-- **The action of `PU(1, q)` on the open unit ball is jointly continuous.** -/
+theorem continuous_ballHomeomorph_uncurry :
+    Continuous fun p : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      ball (0 : EuclideanSpace 𝕜 q) 1 ↦ ballHomeomorph 𝕜 q p.1 p.2 :=
+  ((QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff).2
+    indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry
+
+end TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup

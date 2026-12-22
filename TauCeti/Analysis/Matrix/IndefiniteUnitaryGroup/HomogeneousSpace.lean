@@ -22,7 +22,8 @@ the orbit map of the centre is a homeomorphism of
 `U(1, q) ⧸ (U(1) × U(q))` with the open ball: its inverse is the class of the continuous section
 `w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)`.
 
-It then passes to `G = PU(1, q)`, which acts faithfully on the ball. The stabilizer `K` of the
+It then passes to `G = PU(1, q)`, which acts faithfully on the open ball
+(`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`). The stabilizer `K` of the
 centre is compact and isomorphic to `U(q)` by `D ↦ [diag(1, D)]`, acting on the ball by the
 standard representation; the orbit map is a homeomorphism `G ⧸ K ≃ₜ ball`; and for a unit vector `v`
 every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂ ∈ K` and `t ≥ 0`, where
@@ -33,8 +34,6 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 * `TauCeti.Matrix.indefiniteUnitaryGroup.origin`: the centre of the open unit ball.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.quotientHomeomorphBall`: the homeomorphism of
   `U(1, q) ⧸ (U(1) × U(q))` with the open unit ball.
-* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`: the action of `PU(1, q)` on the
-  open unit ball.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.originStabilizer`: the stabilizer `K` of the
   centre.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.unitaryGroupEquivOriginStabilizer`: the
@@ -44,8 +43,6 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 
 ## Main results
 
-* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph_injective`: the action of
-  `PU(1, q)` is faithful.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
   `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_ballHomeomorph_zero_eq_tanh_abs`: the
   Cartan decomposition of `PU(1, q)` and its parameter.
@@ -159,34 +156,6 @@ end indefiniteUnitaryGroup
 namespace ProjectiveIndefiniteUnitaryGroup
 
 open indefiniteUnitaryGroup
-
-/-! ### The action of `PU(1, q)` -/
-
-variable (𝕜 q) in
-/-- **The faithful action of `PU(1, q)` on the open unit ball**, induced by the action of `U(1, q)`
-by fractional linear maps. -/
-noncomputable def ballHomeomorph :
-    ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 →*
-      (ball (0 : EuclideanSpace 𝕜 q) 1 ≃ₜ ball (0 : EuclideanSpace 𝕜 q) 1) :=
-  QuotientGroup.lift _ (indefiniteUnitaryGroup.ballHomeomorph 𝕜 q)
-    (indefiniteUnitaryGroup.ker_ballHomeomorph (𝕜 := 𝕜) (q := q)).ge
-
-/-- The class of `g ∈ U(1, q)` acts on the ball as `g`. -/
-@[simp]
-theorem ballHomeomorph_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
-    ballHomeomorph 𝕜 q g = indefiniteUnitaryGroup.ballHomeomorph 𝕜 q g :=
-  (rfl)
-
-/-- The action of `PU(1, q)` on the open unit ball is faithful. -/
-theorem ballHomeomorph_injective : Function.Injective (ballHomeomorph 𝕜 q) :=
-  (QuotientGroup.injective_lift_iff _ _ _).2 indefiniteUnitaryGroup.ker_ballHomeomorph.symm
-
-/-- **The action of `PU(1, q)` on the open unit ball is jointly continuous.** -/
-theorem continuous_ballHomeomorph_uncurry :
-    Continuous fun p : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      ball (0 : EuclideanSpace 𝕜 q) 1 ↦ ballHomeomorph 𝕜 q p.1 p.2 :=
-  ((QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff).2
-    indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry
 
 /-! ### The stabilizer of the origin -/
 
@@ -331,7 +300,8 @@ private theorem isQuotientMap_mk_ballHomeomorph_origin :
       ballHomeomorph 𝕜 q γ origin :=
   .of_inverse (QuotientGroup.continuous_mk.comp continuous_ballSection)
     (continuous_ballHomeomorph_uncurry.comp (continuous_id.prodMk continuous_const))
-    ballHomeomorph_ballSection
+    fun w ↦ by
+      simp only [Function.comp_apply, ballHomeomorph_mk, ballHomeomorph_ballSection]
 
 variable (𝕜 q) in
 /-- **The unit ball is `PU(1, q) / K`**: the orbit map `γ ↦ γ · 0` induces a homeomorphism from the
