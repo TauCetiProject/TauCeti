@@ -21,10 +21,10 @@ polynomial `P` and is an elliptic isometry of a rational form which has the orth
 the finite places and the sign `ε_w i` on the eigenline of the `i`-th root at each infinite place
 `w`.
 
-The classes with signs `ε` and with signs `ε'` correspond to each other when `ε` and `ε'` have
-product `1` over all infinite places and roots. The correspondence multiplies the frame `x` by some
-`u ∈ GL_n(𝔸_f)` which commutes with the centraliser of `y`, and does not change `y`. In this way
-rational points of spaces with different signs at infinity are matched.
+The classes with signs `ε` and with signs `ε'` correspond to each other when the products
+`ε_w i ε'_w i` have product `1` over all infinite places and roots. The correspondence multiplies
+the frame `x` by some `u ∈ GL_n(𝔸_f)` which commutes with the centraliser of `y`, and does not
+change `y`. In this way rational points of spaces with different signs at infinity are matched.
 
 For a hermitian space `V` of signs `s` with an adelic frame, the signs of the class of a rational
 point are read from the form of `V`. Conversely, if the signs `ε_w` are rearrangements of `s`, every
@@ -107,13 +107,13 @@ theorem mk_mem_signedClasses_iff {x : GL ι 𝔸ᶠ[E]} {y : GL ι E} :
   rw [← charpoly_mk x, ← h, charpoly_mk, hP]
 
 /-- **Change of signs on classes.** Let `ε` and `ε'` be families of signs at the numbered roots,
-both of product `1`. There is a permutation `f` of the classes that maps `signedClasses Φ P ε` onto
-`signedClasses Φ P ε'` for every `P`. For every `y ∈ GL_n(E)` some `u ∈ GL_n(𝔸_f)`, which commutes
-with the image of every `z ∈ GL_n(E)` commuting with `y`, satisfies `f (x, y) = (u x, y)` for all
-`x`, and `(y, x)` has type `(ε, 1, {1})` if and only if `(y, u x)` has type `(ε', 1, {1})`. -/
+such that the products `ε w i * ε' w i` have product `1`. There is a permutation `f` of the classes
+that maps `signedClasses Φ P ε` onto `signedClasses Φ P ε'` for every `P`. For every
+`y ∈ GL_n(E)` some `u ∈ GL_n(𝔸_f)`, which commutes with the image of every `z ∈ GL_n(E)` commuting
+with `y`, satisfies `f (x, y) = (u x, y)` for all `x`, and `(y, x)` has type `(ε, 1, {1})` if and
+only if `(y, u x)` has type `(ε', 1, {1})`. -/
 theorem exists_perm_image_signedClasses_eq (Φ : CMType E)
-    {ε ε' : InfinitePlace E → ι → SignType} (hε : ∏ w, ∏ i, ε w i = 1)
-    (hε' : ∏ w, ∏ i, ε' w i = 1) :
+    {ε ε' : InfinitePlace E → ι → SignType} (h : ∏ w, ∏ i, ε w i * ε' w i = 1) :
     ∃ f : Perm (FrameClass E ι), (∀ P, f '' signedClasses Φ P ε = signedClasses Φ P ε') ∧
       ∀ y : GL ι E, ∃ u : GL ι 𝔸ᶠ[E],
         (∀ z : GL ι E, Commute y z →
@@ -121,18 +121,19 @@ theorem exists_perm_image_signedClasses_eq (Φ : CMType E)
         (∀ x, f (mk x y) = mk (u * x) y) ∧
         ∀ x, (y : Matrix ι ι E).HasSignType x Φ ε 1 {1} ↔
           (y : Matrix ι ι E).HasSignType (u * x) Φ ε' 1 {1} := by
-  have h_ne (w i) : ε' w i ≠ 0 := fun h ↦ by
-    have h' : ∏ w, ∏ i, ε' w i = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ w) (Finset.prod_eq_zero (Finset.mem_univ i) h)
-    simp [h'] at hε'
+  have h_ne (w i) : ε' w i ≠ 0 := fun h0 ↦ by
+    have h' : ∏ w, ∏ i, ε w i * ε' w i = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ w)
+        (Finset.prod_eq_zero (Finset.mem_univ i) (by simp [h0]))
+    simp [h'] at h
   have h_eq : ε' * (ε' * ε) = ε := by
     ext w i : 2
-    have h := h_ne w i
+    have h0 := h_ne w i
     simp only [Pi.mul_apply]
     cases hi : ε' w i <;> simp_all
   obtain ⟨f, hf⟩ := MarkedTriple.exists_perm_hasSignType_mul_iff (n := ι)
     (X := GL ι 𝔸ᶠ[E] ⧸ finiteAdelicUnitaryGroup E ι) Φ (η := fun _ : Unit ↦ ε' * ε)
-    (fun _ ↦ by simp [Finset.prod_mul_distrib, hε, hε'])
+    (fun _ ↦ by simpa [mul_comm] using h)
   have h_main (y : GL ι E) : ∃ u : GL ι 𝔸ᶠ[E],
         (∀ z : GL ι E, Commute y z →
           Commute (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z) u) ∧
