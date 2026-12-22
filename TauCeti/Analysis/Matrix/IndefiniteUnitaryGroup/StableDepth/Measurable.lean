@@ -58,14 +58,12 @@ theorem isOpen_setOf_mem_stableProducts (hC : IsOpen C)
   obtain ⟨ω, hω, hc⟩ := mem_stableProducts_iff.1 hp
   obtain ⟨hort, ω', hωω', hmem⟩ := isStableBelow_iff.1 hω
   -- add `(c' - c) ζ` to both vectors, to get the product `c'`
-  have hinv : Continuous fun g : GL ι A ↦ ((g⁻¹ : GL ι A) : Matrix ι ι A) :=
-    Units.continuous_val.comp continuous_inv
   let f (p : (GL ι A × GL ι A) × A) : (ι → A) × (ι → A) :=
     (((p.1.1⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ (ω + (p.2 - c) • ζ),
       (((p.1.1 * p.1.2)⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ (ω' + (p.2 - c) • ζ))
   have hf : Continuous f :=
-    ((hinv.comp (by fun_prop)).matrix_mulVec (by fun_prop)).prodMk
-      ((hinv.comp (by fun_prop)).matrix_mulVec (by fun_prop))
+    ((Units.continuous_coe_inv.comp (by fun_prop)).matrix_mulVec (by fun_prop)).prodMk
+      ((Units.continuous_coe_inv.comp (by fun_prop)).matrix_mulVec (by fun_prop))
   have hf0 : f ((x, y), c) ∈ C := by simpa [f] using hmem
   filter_upwards [(hC.preimage hf).mem_nhds hf0] with p hp
   refine mem_stableProducts_iff.2 ⟨ω + (p.2 - c) • ζ,
