@@ -96,15 +96,16 @@ private theorem exists_mem_integralOn_restrictConj_eq {b : GL ι (CompletionsAt 
     have hb' : star ((b⁻¹ : GL ι (CompletionsAt E S)) : Matrix ι ι (CompletionsAt E S)) *
         ((1 : E) • J) * (b⁻¹ : GL ι (CompletionsAt E S)) =
           (1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S) := by
-      rw [one_smul, ← hb, mul_assoc, mul_assoc, Units.mul_inv, mul_one, ← star_mul,
-        Units.mul_inv, star_one, Matrix.map_one _ (map_zero _) (map_one _)]
+      have hb₁ : star (b : Matrix ι ι (CompletionsAt E S)) * 1 * b = J := by rwa [mul_one]
+      simpa [star_eq_conjTranspose] using
+        conjTranspose_inv_mul_mul_mul_inv_mul hb₁ (1 : Matrix ι ι _) (1 : Matrix ι ι _)
     simpa using unitaryGroupOf.inv_mul_mul_mem hb' h.property
-  refine ⟨⟨extendGL S ι (b * h * b⁻¹),
-    unitaryGroupOf_one.le ((extendGL_mem_unitaryGroupOf_iff _).2 h_mem)⟩,
+  refine ⟨Subgroup.inclusion unitaryGroupOf_one.le (extendUnitary 1 ⟨_, h_mem⟩),
     mem_integralOn_iff.2 fun w hw ↦ ?_, Subtype.ext ?_⟩
-  · rw [finiteAdelicUnitaryGroup.proj_eq_map, map_proj_extendGL_eq_one_of_notMem _ hw]
+  · rw [finiteAdelicUnitaryGroup.proj_eq_map, Subgroup.coe_inclusion, coe_extendUnitary,
+      map_proj_extendGL_eq_one_of_notMem _ hw]
     exact one_mem _
-  · rw [coe_restrictConj, map_restrict_extendGL]
+  · rw [coe_restrictConj, Subgroup.coe_inclusion, coe_extendUnitary, map_restrict_extendGL]
     group
 
 /-- An element of `G_f` that is integral off `T`, and has the same restriction to `T` as an
@@ -114,8 +115,8 @@ private theorem preimage_image_inter_integralOn {b : GL ι (CompletionsAt E S)}
     restrictConj hb ⁻¹' (restrictConj hb '' integralAdelicUnitaryGroup E ι) ∩
       integralOn E ι (conjClosure S)ᶜ = integralAdelicUnitaryGroup E ι := by
   ext g
-  refine ⟨fun ⟨⟨k, hk, hkg⟩, hg⟩ ↦ ?_, fun hg ↦ ⟨⟨g, hg, rfl⟩, mem_integralOn_iff.2 fun w _ ↦
-    mem_integralAdelicUnitaryGroup_iff_forall_place.1 hg w⟩⟩
+  refine ⟨fun ⟨⟨k, hk, hkg⟩, hg⟩ ↦ ?_, fun hg ↦ ⟨⟨g, hg, rfl⟩,
+    integralAdelicUnitaryGroup_le_integralOn _ hg⟩⟩
   refine mem_integralAdelicUnitaryGroup_iff_forall_place.2 fun w ↦ ?_
   by_cases hw : w ∈ conjClosure S
   · -- At a place of `T`, the components of `g` and `k` agree.
@@ -164,10 +165,9 @@ theorem isMulRightInvariant_of_isHermitian_of_isUnit_det
     (η : Measure (unitaryGroupOf J)) [η.IsHaarMeasure] : η.IsMulRightInvariant := by
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ := hB.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot h₄ h₇ h_det
   have hB' : (k⁻¹).valᴴ * k⁻¹.val = B := by
-    calc (k⁻¹).valᴴ * k⁻¹.val = (k⁻¹).valᴴ * (k.valᴴ * B * k.val) * k⁻¹.val := by rw [hk, mul_one]
-      _ = (k.val * k⁻¹.val)ᴴ * B * (k.val * k⁻¹.val) := by
-        simp only [conjTranspose_mul, mul_assoc]
-      _ = B := by simp
+    have h := conjTranspose_inv_mul_mul_mul_inv_mul (x := k) hk
+      (1 : Matrix ι ι _) (1 : Matrix ι ι _)
+    rwa [mul_one, mul_one, conjTranspose_one, one_mul, mul_one, ← coe_units_inv] at h
   let f : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* CompletionsAt E S :=
     (restrict S).comp (FiniteAdeleRing.integralAdeles (𝓞 E) E).subtype
   have hf (x : FiniteAdeleRing.integralAdeles (𝓞 E) E) : f (star x) = star (f x) := by
