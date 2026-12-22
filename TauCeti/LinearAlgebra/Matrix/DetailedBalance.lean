@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import TauCeti.LinearAlgebra.Matrix.PathWeight
 import Mathlib.Tactic.Ring
 
 /-!
@@ -18,7 +19,9 @@ indices and their weights. The corresponding diagonal matrix intertwines the mat
 and its transpose, and the matrix is self-adjoint for the pairing weighted by them. When the rows
 sum to zero, the weights form a stationary row vector. Detailed balance for given weights is
 preserved by sums, differences, scalar multiples, powers and the matrix inverse, and every diagonal
-matrix has it.
+matrix has it. Multiplied along a word, the detailed balance equations relate the path weights of
+the word for the matrix and for its transpose; along a closed walk the two path weights agree as
+soon as the weight at the start can be cancelled.
 -/
 
 public section
@@ -155,5 +158,28 @@ theorem HasDetailedBalance.sum_mulVec_mul_mul [Fintype n] [CommSemiring R] {Q : 
   calc Q i j * f j * g i * π i = π i * Q i j * (f j * g i) := by ring
     _ = π j * Q j i * (f j * g i) := by rw [hasDetailedBalance_iff.mp h i j]
     _ = f j * (Q j i * g i) * π j := by ring
+
+/-- **Detailed balance along a walk.** If `π` satisfies detailed balance for `Q`, then for any
+word `w` the weight of its first letter times the path weight of `w` for `Q` equals the weight of
+its last letter times the path weight of `w` for `Qᵀ`. -/
+theorem HasDetailedBalance.mul_pathWeight_eq [CommMonoid R] {Q : Matrix n n R} {π : n → R}
+    (h : Q.HasDetailedBalance π) {k : ℕ} (w : Fin (k + 1) → n) :
+    π (w 0) * Q.pathWeight w = π (w (Fin.last k)) * Qᵀ.pathWeight w := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    cases w using Fin.snocCases with
+    | snoc w j =>
+      rw [pathWeight_snoc, pathWeight_snoc, Fin.snoc_apply_zero, Fin.snoc_last, transpose_apply,
+        ← mul_assoc, ih, mul_right_comm, hasDetailedBalance_iff.1 h, mul_right_comm, mul_assoc]
+
+/-- **Detailed balance gives equal path weights along a closed walk.** If `π` satisfies detailed
+balance for `Q` and is nonzero at the start of a closed walk `w`, then the product of the entries
+of `Q` along `w` equals the product of the entries along the reversed walk. -/
+theorem HasDetailedBalance.pathWeight_eq_of_closed_walk [CommMonoid R] [Zero R]
+    [IsLeftCancelMulZero R] {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) {k : ℕ}
+    {w : Fin (k + 1) → n} (hw : w (Fin.last k) = w 0) (hπ : π (w 0) ≠ 0) :
+    Q.pathWeight w = Qᵀ.pathWeight w :=
+  mul_left_cancel₀ hπ (by rw [h.mul_pathWeight_eq, hw])
 
 end Matrix
