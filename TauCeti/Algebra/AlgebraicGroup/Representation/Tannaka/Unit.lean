@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.LocalFunctio
 /-!
 # The unit law for Tannakian local functionals
 
-Let `H` be a commutative Hopf algebra over a field `k`, and let `A` be a commutative
-`k`-algebra. A tensor automorphism of scalar extension on the finite-dimensional
+Let `H` be a bialgebra over a commutative semiring `k`, flat as a `k`-module, and let `A` be a
+commutative `k`-algebra. A tensor automorphism of scalar extension on the finitely generated
 `H`-comodules determines compatible linear functionals on the finite subcomodules of the
 regular comodule. This file proves the tensor-unit part of the algebra-map laws for those
 functionals: whenever a finite regular subcomodule contains `1`, its local functional sends
@@ -43,8 +43,8 @@ namespace TauCeti.Tannaka
 
 universe u
 
-variable (k H A : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A]
+variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H] [Module.Flat k H]
+  [CommSemiring A] [Algebra k A]
 
 /-- The comodule morphism from the tensor unit to a finite regular subcomodule containing one. -/
 private noncomputable def regularUnitHom

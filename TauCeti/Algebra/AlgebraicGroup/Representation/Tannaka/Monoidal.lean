@@ -53,8 +53,6 @@ separate theorem.
   tensor unit and tensor product.
 * `TauCeti.Tannaka.fgPointTensorIsoHom`: points act on finite-comodule scalar extension by
   tensor automorphisms.
-* `TauCeti.Tannaka.fgPointTensorIsoHom_injective`: this action is faithful over a principal
-  ideal domain when the Hopf algebra is free.
 
 ## References
 
@@ -543,27 +541,5 @@ theorem fgPointTensorIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
   rfl
 
 end Generic
-
-section
-
-variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
-variable (H : Type u) [Semiring H] [HopfAlgebra R H] [Module.Free R H]
-variable (A : Type u) [CommSemiring A] [Algebra R A]
-
-/-- The tensor-automorphism action of points is faithful over a principal ideal domain when the
-Hopf algebra is free as a module. -/
-theorem fgPointTensorIsoHom_injective :
-    Function.Injective (fgPointTensorIsoHom R H A) := by
-  intro g h hgh
-  apply fgPointNatIsoHom_injective R H A
-  apply Aut.ext
-  apply Iso.ext
-  apply NatTrans.ext
-  funext (M : FGComoduleCat.{u, u, u} R H)
-  have hhom := congrArg LaxMonoidalFunctor.Hom.hom (congrArg (fun α ↦ α.asIso.hom) hgh)
-  simp only [fgPointTensorIsoHom_apply, fgPointTensorIso_hom_hom] at hhom
-  exact congrArg (fun η ↦ η.app M) hhom
-
-end
 
 end TauCeti.Tannaka
