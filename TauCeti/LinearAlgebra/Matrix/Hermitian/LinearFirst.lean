@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
-import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
@@ -22,8 +21,6 @@ whereas `Matrix.hermitianRepresentationCount` counts solutions of `Xᴴ G X = B`
 Swapping the slots transposes both Gram matrices and leaves the representing map alone.
 Keeping the matrices and changing the equation instead conjugates the representing matrix.
 
-* `Matrix.hermitianRepresentationCount_transpose` and `Matrix.hermitianEmbeddingCount_transpose`
-  show that simultaneous transposition preserves both counts.
 * `LinearMap.transpose_toMatrix_mul_toMatrix₂_mul_map_star_eq_iff` tests preservation of
   linear-first forms on the actual matrix of the map.
 * `LinearMap.hermitianRepresentationCount_toMatrix₂_linearFirst` identifies the existing
@@ -42,46 +39,12 @@ both forms degenerate. As in `Matrix.hermitianRepresentationCount`, infinite set
 
 public section
 
-variable {R m n : Type*} [Fintype m]
-
-namespace Matrix
-
-variable [CommSemiring R] [StarRing R]
-
-/-- Interchanging the two arguments in both forms preserves the representation count. -/
-@[simp]
-theorem hermitianRepresentationCount_transpose (G : Matrix m m R) (B : Matrix n n R) :
-    hermitianRepresentationCount Gᵀ Bᵀ = hermitianRepresentationCount G B := by
-  rw [hermitianRepresentationCount_def, hermitianRepresentationCount_def]
-  symm
-  exact Nat.card_congr ((map_involutive star_involutive).toPerm _ |>.subtypeEquiv fun X ↦
-    (X.conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff G B).symm)
-
-/-- Interchanging the two arguments in both forms preserves the embedding count, including
-when a form-preserving map need not be injective. -/
-@[simp]
-theorem hermitianEmbeddingCount_transpose [Fintype n] (G : Matrix m m R) (B : Matrix n n R) :
-    hermitianEmbeddingCount Gᵀ Bᵀ = hermitianEmbeddingCount G B := by
-  rw [hermitianEmbeddingCount_def, hermitianEmbeddingCount_def]
-  symm
-  apply Nat.card_congr
-  refine ((map_involutive star_involutive).toPerm _).subtypeEquiv fun X ↦
-    and_congr (X.conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff G B).symm ?_
-  have h : (X.map star).mulVecLin ∘ star = star ∘ X.mulVecLin := by
-    funext x
-    simp only [Function.comp_apply, mulVecLin_apply, ← conjTranspose_transpose,
-      mulVec_transpose, star_mulVec]
-  rw [Function.Involutive.coe_toPerm]
-  rw [← Function.Injective.of_comp_iff' (X.map star).mulVecLin star_involutive.bijective,
-    h, star_injective.of_comp_iff]
-
-end Matrix
-
 open Matrix Module
 
 namespace LinearMap
 
-variable [CommSemiring R] [StarRing R] {V W : Type*} [AddCommMonoid V] [Module R V]
+variable {R m n : Type*} [Fintype m] [CommSemiring R] [StarRing R]
+  {V W : Type*} [AddCommMonoid V] [Module R V]
   [AddCommMonoid W] [Module R W] [Fintype n] [DecidableEq n] [DecidableEq m]
 
 /-- The representation count on conjugate-first Gram matrices counts all linear maps

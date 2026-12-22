@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -20,9 +21,9 @@ the zero map can preserve a zero form but is not an embedding of a nonzero modul
 
 The counts use `Nat.card`, which returns zero for an infinite solution set. The solution sets are
 finite for finite index types over a finite coefficient semiring.
-These counts are unchanged by invertible source and target coordinate changes. When `B.mulVecLin`
-is injective, every representation is injective, so the two counts agree. Empty sources have count
-one.
+These counts are unchanged by invertible source and target coordinate changes or by transposing
+both Gram matrices. When `B.mulVecLin` is injective, every representation is injective, so the
+two counts agree. Empty sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
 have count zero.
 
@@ -286,6 +287,34 @@ theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
   (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
 
 end Coordinates
+
+omit [Fintype n] in
+/-- Interchanging the two arguments in both forms preserves the representation count. -/
+@[simp]
+theorem hermitianRepresentationCount_transpose (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianRepresentationCount Gᵀ Bᵀ = hermitianRepresentationCount G B := by
+  rw [hermitianRepresentationCount_def, hermitianRepresentationCount_def]
+  symm
+  exact Nat.card_congr ((map_involutive star_involutive).toPerm _ |>.subtypeEquiv fun X ↦
+    (X.conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff G B).symm)
+
+/-- Interchanging the two arguments in both forms preserves the embedding count, including
+when a form-preserving map need not be injective. -/
+@[simp]
+theorem hermitianEmbeddingCount_transpose (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianEmbeddingCount Gᵀ Bᵀ = hermitianEmbeddingCount G B := by
+  rw [hermitianEmbeddingCount_def, hermitianEmbeddingCount_def]
+  symm
+  apply Nat.card_congr
+  refine ((map_involutive star_involutive).toPerm _).subtypeEquiv fun X ↦
+    and_congr (X.conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff G B).symm ?_
+  have h : (X.map star).mulVecLin ∘ star = star ∘ X.mulVecLin := by
+    funext x
+    simp only [Function.comp_apply, mulVecLin_apply, ← conjTranspose_transpose,
+      mulVec_transpose, star_mulVec]
+  rw [Function.Involutive.coe_toPerm]
+  rw [← Function.Injective.of_comp_iff' (X.map star).mulVecLin star_involutive.bijective,
+    h, star_injective.of_comp_iff]
 
 /-- A source of larger dimension than the target has no embeddings, even when its form
 is degenerate. This holds over every coefficient semiring with the strong rank condition. -/
