@@ -57,8 +57,9 @@ written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤
 `∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}` when `f` and `g` vanish above `m₁` and
 `m₂`.
 
-`TauCeti.sum_range_mul_pow_eq_sum_add_pow_mul`: splitting a finite power sum `∑_{i < n} cᵢ xⁱ` at
-degree `k` into its `< k` terms plus `xᵏ` times the shifted tail over `Ico k n`, in any semiring.
+`TauCeti.sum_range_mul_pow_eq_sum_add_pow_mul` splits the finite power sum `∑_{i < n} cᵢ xⁱ` in a
+semiring into its terms of degree below `k` plus `xᵏ` times the shifted tail over `Ico k n`.
+This requires `cᵢ` to commute with `xᵏ` for `k ≤ i < n` and to vanish for `n ≤ i < k`.
 
 ## Double sums against constant-diagonal, constant-off-diagonal, or antisymmetric kernels
 

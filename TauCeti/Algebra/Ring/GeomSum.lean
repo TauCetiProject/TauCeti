@@ -24,10 +24,10 @@ The file also records the `k`-th order binomial truncation of `(1 + x) ^ r` and 
 expansion and `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any
 semiring.
 
-In any semiring, vanishing of the `x`-integer `[n]_x = ∑_{i < n} x ^ i` implies `x ^ n = 1`; with
-right cancellation away from zero (`IsRightCancelMulZero`) and `x ≠ 1`, the converse holds too.
-Hence in a commutative semiring with `IsRightCancelMulZero`, a product of `x`-integers, such as
-the split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzero exactly when
+In any semiring, vanishing of the `x`-integer `[n]_x = ∑_{i < n} x ^ i` implies `x ^ n = 1`.
+For `x ≠ 1`, right cancellation away from zero (`IsRightCancelMulZero`) gives the converse.
+If the semiring is also commutative and `x ≠ 1`, a product of `x`-integers, such as the
+split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzero exactly when
 `x ^ d ≠ 1` for each of its indices `d`. In any commutative ring, a product of factors
 `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`.
 
@@ -57,8 +57,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `Commute.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`,
   `TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`: in a semiring without zero divisors, the roots
   of `T² + T + 1` commuting with a root `ω` are `ω` and `ω²`.
-* `TauCeti.prod_geom_sum_ne_zero_iff`: a product of `x`-integers is nonzero exactly when no index
-  `dᵢ` has `x ^ dᵢ = 1`.
+* `TauCeti.prod_geom_sum_ne_zero_iff`: in a commutative semiring with `IsRightCancelMulZero`
+  and for `x ≠ 1`, a product of `x`-integers is nonzero exactly when every index `dᵢ` satisfies
+  `x ^ dᵢ ≠ 1`.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
   commutative ring.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
