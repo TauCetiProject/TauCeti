@@ -70,21 +70,6 @@ variable {K K' : Type*}
   [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [ValuativeRel K']
-  [TopologicalSpace K'] [IsNonarchimedeanLocalField K'] in
-/-- `RingEquiv.algAutCongrContinuousMulEquiv_apply` for `σ : G_K`. Since
-`Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`, the source of
-`RingEquiv.algAutCongr`, this is that lemma with the coercion to functions taken on `G_K`, the
-form in which it appears in filtered isomorphisms of the upper filtrations. -/
-private theorem algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply (e : K ≃+* K')
-    (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
-    (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
-      algebraMap K' (AlgebraicClosure K') (e c)) (σ : Field.absoluteGaloisGroup K) :
-    DFunLike.coe (F := Field.absoluteGaloisGroup K ≃ₜ* Field.absoluteGaloisGroup K')
-        (RingEquiv.algAutCongrContinuousMulEquiv e e' he') σ =
-      RingEquiv.algAutCongr e e' he' σ :=
-  RingEquiv.algAutCongrContinuousMulEquiv_apply e e' he' σ
-
 /-- **Conjugation along an extension of a valuation-preserving field isomorphism is filtered.** For
 `e : K ≃+* K'` preserving the valuative relations and a ring isomorphism
 `e' : AlgebraicClosure K ≃+* AlgebraicClosure K'` extending it, the conjugation
@@ -100,7 +85,7 @@ theorem isFiltered_localAbsoluteUpperFiltration_algAutCongrContinuousMulEquiv {e
   rcases le_or_gt (-1) u with hu | hu
   · rw [localAbsoluteUpperFiltration_of_neg_one_le hu,
       localAbsoluteUpperFiltration_of_neg_one_le hu]
-    rw [algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
+    rw [RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
     exact (mem_localAbsoluteUpperRamificationGroup_iff_of_vle_iff e he e' he'
       (RingEquiv.semiconj_algAutCongr e e' he' σ)).symm
   · rw [localAbsoluteUpperFiltration_eq_top_of_le_neg_one hu.le,
