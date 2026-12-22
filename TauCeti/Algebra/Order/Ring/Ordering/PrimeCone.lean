@@ -210,16 +210,17 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
     have h𝔭 := hP.isPrime_supportIdeal
     -- `u² + t` in the support with `t ∈ P` puts `u²`, hence `u`, in the support
     have hrel (t : A) (ht : t ∈ P) (u : A) (hu : u ∉ 𝔭) : u ^ 2 + t ∉ 𝔭 := fun hut ↦ by
-      refine hu (h𝔭.mem_of_pow_mem 2 (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩))
+      refine hu (h𝔭.mem_of_pow_mem 2 ((mem_supportIdeal hP.isSpanning).2
+        (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩)))
       rw [show -u ^ 2 = -(u ^ 2 + t) + t by ring]
-      exact P.add_mem (mem_support.1 hut).2 ht
+      exact P.add_mem (mem_support.1 ((mem_supportIdeal hP.isSpanning).1 hut)).2 ht
     obtain ⟨F, _, _, _, hF, φ, hφ, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
       (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) 𝔭 hrel
     refine ⟨F, _, _, ‹_›, hF, φ, fun a ↦ ⟨hφ a, fun ha ↦ by_contra fun haP ↦ ?_⟩⟩
     have hneg := hφ _ ((isSpanning_def.1 hP.isSpanning a).resolve_left haP)
     rw [map_neg, neg_nonneg] at hneg
     have h0 : a ∈ 𝔭 := hker ▸ RingHom.mem_ker.2 (le_antisymm hneg ha)
-    exact haP (mem_support.1 h0).1
+    exact haP (mem_support.1 ((mem_supportIdeal hP.isSpanning).1 h0)).1
   · rintro ⟨F, _, _, _, _, φ, hφ⟩
     have hP : P = (nonneg F).comap φ := ext fun a ↦ by rw [mem_comap, mem_nonneg, hφ]
     rw [hP]
@@ -244,14 +245,16 @@ theorem exists_add_sq_add_eq_zero_iff (f : ι → A) (g : κ → A) (h : ν → 
   · rintro ⟨p, hp, b, hb, c, hc, hpbc⟩ ⟨P, hP, hf, hg, hh⟩
     set 𝔮 := P.supportIdeal hP.isSpanning
     have h𝔮 := hP.isPrime_supportIdeal
-    have hc𝔮 : c ∈ 𝔮 := (Ideal.span_le.2 (Set.range_subset_iff.2 hh)) hc
+    have hc𝔮 : c ∈ 𝔮 := (Ideal.span_le.2 (Set.range_subset_iff.2
+      fun l ↦ (Subsemiring.mem_supportIdeal hP.isSpanning).2 (hh l))) hc
     have hb𝔮 : b ∉ 𝔮 := Submonoid.closure_le (S := 𝔮.primeCompl).2
-      (Set.range_subset_iff.2 hg) hb
-    refine hb𝔮 (h𝔮.mem_of_pow_mem 2 (Subsemiring.mem_support.2
-      ⟨hP.isPreordering.pow_two_mem b, ?_⟩))
+      (Set.range_subset_iff.2 fun k ↦ mt (Subsemiring.mem_supportIdeal hP.isSpanning).1 (hg k)) hb
+    refine hb𝔮 (h𝔮.mem_of_pow_mem 2 ((Subsemiring.mem_supportIdeal hP.isSpanning).2
+      (Subsemiring.mem_support.2 ⟨hP.isPreordering.pow_two_mem b, ?_⟩)))
     rw [show -b ^ 2 = p + c by linear_combination -hpbc]
     exact P.add_mem (preorderingClosure_le_iff.2
-      ⟨fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx, hf⟩ hp) (Subsemiring.mem_support.1 hc𝔮).1
+      ⟨fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx, hf⟩ hp)
+      (Subsemiring.mem_support.1 ((Subsemiring.mem_supportIdeal hP.isSpanning).1 hc𝔮)).1
   · intro hn
     by_contra! hrel
     obtain ⟨𝔭, h𝔭, hI, hM, hT⟩ := exists_isPrime_of_add_sq_add_ne_zero
