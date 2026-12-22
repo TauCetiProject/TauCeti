@@ -69,7 +69,7 @@ theorem eq_trivialClass_or_eq_standardClass (c : SimpleFDRepClasses (ZMod 2) S�
 theorem trivialClass_mem_blockOneS₃ :
     trivialClass 2 ∈ blockSimpleClasses (ZMod 2) (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) := by
   rw [blockOneS₃_eq_principalBlockIdempotent]
-  exact mem_blockSimpleClasses_principalBlockIdempotent _ (.refl _)
+  exact mk_mem_blockSimpleClasses_principalBlockIdempotent _ (.refl _)
 
 /-- The blocks `1 + ρ + ρ²` and `ρ + ρ²` of `𝔽₂[S₃]` have no simple module in common. -/
 theorem disjoint_blockOneS₃_blockTwoS₃ :

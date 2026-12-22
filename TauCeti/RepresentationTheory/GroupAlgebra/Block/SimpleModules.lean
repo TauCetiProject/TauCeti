@@ -53,8 +53,10 @@ those of `k[G]` by reduction, and corresponding blocks have the same simple modu
 * `TauCeti.injOn_blockSimpleClasses`: a block of `k[G]` is determined by its simple modules.
 * `TauCeti.blockSimpleClasses_centerMapRingHom`: a central element of `O[G]` and its reduction to
   `k[G]` have the same simple modules.
-* `TauCeti.blockSimpleClasses_partition_of_henselianRing`: the partition by the blocks of `O[G]`.
-* `TauCeti.mem_blockSimpleClasses_principalBlockIdempotent`: the trivial module lies in the
+* `TauCeti.blockSimpleClasses_nonempty_of_henselianRing`,
+  `TauCeti.existsUnique_isBlockIdempotent_mem_blockSimpleClasses_of_henselianRing` and
+  `TauCeti.injOn_blockSimpleClasses_of_henselianRing`: the same for the blocks of `O[G]`.
+* `TauCeti.mk_mem_blockSimpleClasses_principalBlockIdempotent`: the trivial module lies in the
   principal block.
 * `TauCeti.mk_mem_blockSimpleClasses_domCongr_iff`: transport along an isomorphism of groups.
 
@@ -220,7 +222,7 @@ theorem injOn_blockSimpleClasses :
 
 /-- **The trivial module lies in the principal block.** A representation equivalent to the trivial
 one belongs to the principal block idempotent of `k[G]`. -/
-theorem mem_blockSimpleClasses_principalBlockIdempotent (X : FDRep k G) [Simple X]
+theorem mk_mem_blockSimpleClasses_principalBlockIdempotent (X : FDRep k G) [Simple X]
     (e : Representation.Equiv X.ρ (Representation.trivial k G k)) :
     SimpleFDRepClasses.mk X ∈ blockSimpleClasses k (principalBlockIdempotent k G : k[G]) := by
   rw [mk_mem_blockSimpleClasses_iff, Algebra.algebraMap_self, mapRingHom_id, RingHom.id_apply,
@@ -236,28 +238,42 @@ section Lift
 variable {O : Type*} {k : Type u} {G : Type v} [CommRing O] [Field k] [Algebra O k] [Group G]
   [Finite G] {I : Ideal O} [HenselianRing O I]
 
-/-- **The partition of the simple modules by the blocks of `O[G]`.** Let `O` be Henselian along the
-kernel of a surjection `O → k` onto a field, for instance a complete discrete valuation ring with
-residue field `k`. For every block idempotent `e_B` of `O[G]` the set `blockSimpleClasses k e_B` of
-simple `k[G]`-modules is nonempty, and every isomorphism class of simple `k[G]`-modules lies in
-`blockSimpleClasses k e_B` for exactly one `e_B`. By `TauCeti.blockSimpleClasses_centerMapRingHom`
-this is the partition by the blocks of `k[G]`, with each block of `k[G]` replaced by its lift. -/
-theorem blockSimpleClasses_partition_of_henselianRing
-    (hπ : Function.Surjective (algebraMap O k)) (hker : RingHom.ker (algebraMap O k) = I) :
-    (∀ b : Subalgebra.center O O[G], IsBlockIdempotent b →
-        (blockSimpleClasses k (b : O[G])).Nonempty) ∧
-      ∀ c : SimpleFDRepClasses k G, ∃! b : Subalgebra.center O O[G],
-        IsBlockIdempotent b ∧ c ∈ blockSimpleClasses k (b : O[G]) := by
+/-- **Every block of `O[G]` has a simple module** over `k`, for `O` Henselian along the kernel of a
+surjection `O → k` onto a field, for instance a complete discrete valuation ring with residue
+field `k`. -/
+theorem blockSimpleClasses_nonempty_of_henselianRing (hπ : Function.Surjective (algebraMap O k))
+    (hker : RingHom.ker (algebraMap O k) = I) {b : Subalgebra.center O O[G]}
+    (hb : IsBlockIdempotent b) : (blockSimpleClasses k (b : O[G])).Nonempty := by
+  have hb' := (bijOn_centerMapRingHom_isBlockIdempotent (G := G) I hπ hker).mapsTo hb
+  rw [← blockSimpleClasses_centerMapRingHom]
+  exact blockSimpleClasses_nonempty hb'.isIdempotentElem hb'.ne_zero
+
+/-- **Every simple `k[G]`-module lies in exactly one block of `O[G]`**, for `O` Henselian along the
+kernel of a surjection `O → k` onto a field. By `TauCeti.blockSimpleClasses_centerMapRingHom` the
+resulting partition is the one by the blocks of `k[G]`, with each block of `k[G]` replaced by its
+lift. -/
+theorem existsUnique_isBlockIdempotent_mem_blockSimpleClasses_of_henselianRing
+    (hπ : Function.Surjective (algebraMap O k)) (hker : RingHom.ker (algebraMap O k) = I)
+    (c : SimpleFDRepClasses k G) :
+    ∃! b : Subalgebra.center O O[G],
+      IsBlockIdempotent b ∧ c ∈ blockSimpleClasses k (b : O[G]) := by
   have hbij := bijOn_centerMapRingHom_isBlockIdempotent (G := G) I hπ hker
-  refine ⟨fun b hb ↦ ?_, fun c ↦ ?_⟩
-  · rw [← blockSimpleClasses_centerMapRingHom]
-    exact blockSimpleClasses_nonempty (hbij.mapsTo hb).isIdempotentElem (hbij.mapsTo hb).ne_zero
-  · obtain ⟨b₀, ⟨hb₀, hc⟩, huniq⟩ := existsUnique_isBlockIdempotent_mem_blockSimpleClasses c
-    obtain ⟨b, hb, rfl⟩ := hbij.surjOn hb₀
-    rw [blockSimpleClasses_centerMapRingHom] at hc
-    refine ⟨b, ⟨hb, hc⟩, fun b' hb' ↦ hbij.injOn hb'.1 hb (huniq _ ⟨hbij.mapsTo hb'.1, ?_⟩)⟩
-    rw [blockSimpleClasses_centerMapRingHom]
-    exact hb'.2
+  obtain ⟨b₀, ⟨hb₀, hc⟩, huniq⟩ := existsUnique_isBlockIdempotent_mem_blockSimpleClasses c
+  obtain ⟨b, hb, rfl⟩ := hbij.surjOn hb₀
+  rw [blockSimpleClasses_centerMapRingHom] at hc
+  refine ⟨b, ⟨hb, hc⟩, fun b' hb' ↦ hbij.injOn hb'.1 hb (huniq _ ⟨hbij.mapsTo hb'.1, ?_⟩)⟩
+  rw [blockSimpleClasses_centerMapRingHom]
+  exact hb'.2
+
+/-- **A block of `O[G]` is determined by its simple modules** over `k`, for `O` Henselian along the
+kernel of a surjection `O → k` onto a field. -/
+theorem injOn_blockSimpleClasses_of_henselianRing (hπ : Function.Surjective (algebraMap O k))
+    (hker : RingHom.ker (algebraMap O k) = I) :
+    Set.InjOn (fun b : Subalgebra.center O O[G] ↦ blockSimpleClasses k (b : O[G]))
+      {b | IsBlockIdempotent b} := by
+  have hbij := bijOn_centerMapRingHom_isBlockIdempotent (G := G) I hπ hker
+  simpa only [Function.comp_def, blockSimpleClasses_centerMapRingHom] using
+    (injOn_blockSimpleClasses (k := k) (G := G)).comp hbij.injOn hbij.mapsTo
 
 end Lift
 
