@@ -41,7 +41,7 @@ individual lifts.
 ## Main results
 
 * `AdmissibleData.isRamified_of_hasWeightTamePart_pow`: a critical pair with tame part `ω ^ n`,
-  `0 < n < q₂`, is ramified.
+  `q₂ ∤ n`, is ramified.
 * `AdmissibleData.IsMainPair.isRamified`: a main pair is ramified.
 * `AdmissibleData.IsMainPair.ten_le_point`, `AdmissibleData.IsMainPair.lowerPoint`: the point
   bound, and lowering the point.
@@ -122,18 +122,17 @@ theorem IsMainPair.lowerPoint {p : CriticalPair (P.hostCMType s) D.auxiliaryPrim
   le_negWeight w := by simpa using hp.le_negWeight w
 
 variable {D} in
-/-- A critical pair whose character has tame part `ω ^ n` with `0 < n < q₂` is ramified: no chosen
-place is conjugate to a chosen place, and `ω` has order `q₂` at every chosen place. -/
+/-- A critical pair whose character has tame part `ω ^ n` with `q₂ ∤ n` is ramified: no chosen place
+is conjugate to a chosen place, and `ω` has order `q₂` at every chosen place. -/
 theorem isRamified_of_hasWeightTamePart_pow
     {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {c : InfinitePlace E → ℕ} {n : ℕ}
-    (hn : 0 < n) (hnq : n < P.q₂ s)
+    (hn : ¬ P.q₂ s ∣ n)
     (h : (P.hostCMType s).HasWeightTamePart (fun w ↦ -(c w : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) p.character) :
     p.IsRamified := by
   obtain rfl := p.negWeight_eq_of_hasWeightTamePart h
   exact p.isRamified_iff.2 ⟨fun w hw ↦ D.conjPlace_notMem_auxiliaryPrimePlaces hw, _, h,
-    fun w ↦ (D.completedAuxiliaryResidueChar_pow_ne_one_iff w n).2
-      ⟨w.property, fun hd ↦ hnq.not_ge (Nat.le_of_dvd hn hd)⟩⟩
+    fun w ↦ (D.completedAuxiliaryResidueChar_pow_ne_one_iff w n).2 ⟨w.property, hn⟩⟩
 
 variable {D} in
 /-- **A main pair is ramified.** Its tame part is `ω ^ j`, and `1 ≤ j ≤ m < q₂`. -/
@@ -141,6 +140,7 @@ theorem IsMainPair.isRamified {p : CriticalPair (P.hostCMType s) D.auxiliaryPrim
     {j : ℕ} (hp : D.IsMainPair p j) : p.IsRamified := by
   have hq : 8 * 2 ^ D.e < P.q₂ s := P.eight_mul_two_pow_lt_q₂ (by omega)
   have hj := hp.index_le_two_pow
-  exact isRamified_of_hasWeightTamePart_pow hp.one_le_index (by omega) hp.hasWeightTamePart
+  exact isRamified_of_hasWeightTamePart_pow
+    (Nat.not_dvd_of_pos_of_lt hp.one_le_index (by omega)) hp.hasWeightTamePart
 
 end TauCeti.OneSidedBound.AdmissibleData

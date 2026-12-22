@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.MainPair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
+
 /-!
 # Ramified pairs of quotients and products of lift characters
 
@@ -63,10 +65,6 @@ local notation "s" => 22 * D.e
 
 variable (W : WeilData (P.hostCMType (22 * D.e)))
 
-/-- `υ₁` has weight one and trivial tame part at the chosen places. -/
-local notation "hυ₁" =>
-  W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
-
 /-! ### Quotients of lift characters -/
 
 /-- The pair `((υ₁ ^ (-Δ) χ_M) ^ n, t)` for `1 ≤ n ≤ 2 m`. Its character is `μ_{i+n}⁰ / μ_i⁰` for
@@ -83,13 +81,11 @@ def quotientPair {n : ℕ} (hn : 1 ≤ n) (hnm : n ≤ 2 * 2 ^ D.e) :
   exists_presentation := ⟨fun _ ↦ 2 * n * (3 ^ D.e') ^ 8, _, fun w ↦ by
       have hκ := D.liftWeight_le_two_mul_b hnm (P.hostPlaceEquiv s w)
       rw [liftWeight_def] at hκ
-      have hr : 3 ≤ 3 ^ D.e' := Nat.le_self_pow D.e'_pos.ne' 3
-      have h8 : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := by
-        calc 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 7 * 3 ^ D.e' := by gcongr; grw [← hr]; decide
-          _ = (3 ^ D.e') ^ 8 := by ring
+      have h8 := D.five_mul_rank_le_halfGap
       have hn' : (3 ^ D.e') ^ 8 ≤ 2 * n * (3 ^ D.e') ^ 8 := Nat.le_mul_of_pos_left _ (by omega)
       dsimp only; omega,
-    D.hasWeightTamePart_zpow_mul_chiM_pow hυ₁ n⟩
+    D.hasWeightTamePart_zpow_mul_chiM_pow
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) n⟩
 
 section Quotient
 
@@ -112,13 +108,15 @@ theorem quotientPair_character_eq_div (i : ℕ) : (D.quotientPair W hn hnm).char
 /-- The pair `quotientPair` has weight `-n Δ` at every place. -/
 @[simp] theorem negWeight_quotientPair :
     (D.quotientPair W hn hnm).negWeight = fun _ ↦ 2 * n * (3 ^ D.e') ^ 8 :=
-  CriticalPair.negWeight_eq_of_hasWeightTamePart _ (D.hasWeightTamePart_zpow_mul_chiM_pow hυ₁ n)
+  CriticalPair.negWeight_eq_of_hasWeightTamePart _ (D.hasWeightTamePart_zpow_mul_chiM_pow
+    (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) n)
 
 /-- The pair of a quotient of two different lift characters is ramified. -/
 theorem isRamified_quotientPair : (D.quotientPair W hn hnm).IsRamified := by
   have hq : 8 * 2 ^ D.e < P.q₂ s := P.eight_mul_two_pow_lt_q₂ (by omega)
-  exact isRamified_of_hasWeightTamePart_pow hn (by omega)
-    (D.hasWeightTamePart_zpow_mul_chiM_pow hυ₁ n)
+  exact isRamified_of_hasWeightTamePart_pow (Nat.not_dvd_of_pos_of_lt hn (by omega))
+    (D.hasWeightTamePart_zpow_mul_chiM_pow
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) n)
 
 end Quotient
 
@@ -142,7 +140,8 @@ def productPair {i j : ℕ} (hi : i ≤ 2 * 2 ^ D.e) (hj : j ≤ 2 * 2 ^ D.e) :
       have := D.liftWeight_le_two_mul_b hi (P.hostPlaceEquiv s w)
       have := D.liftWeight_le_two_mul_b hj (P.hostPlaceEquiv s w)
       dsimp only; omega,
-    D.hasWeightTamePart_untwistedLiftChar_mul hυ₁ i j⟩
+    D.hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) i j⟩
 
 section Product
 
@@ -160,13 +159,15 @@ variable {i j : ℕ} (hi : i ≤ 2 * 2 ^ D.e) (hj : j ≤ 2 * 2 ^ D.e)
 @[simp] theorem negWeight_productPair : (D.productPair W hi hj).negWeight =
     fun w ↦ D.liftWeight i (P.hostPlaceEquiv s w) + D.liftWeight j (P.hostPlaceEquiv s w) :=
   CriticalPair.negWeight_eq_of_hasWeightTamePart _
-    (D.hasWeightTamePart_untwistedLiftChar_mul hυ₁ i j)
+    (D.hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) i j)
 
 /-- The pair of a product `μ_i⁰ μ_j⁰` with `i, j ≤ 2 m` not both `0` is ramified. -/
 theorem isRamified_productPair (hij : 0 < i + j) : (D.productPair W hi hj).IsRamified := by
   have hq : 8 * 2 ^ D.e < P.q₂ s := P.eight_mul_two_pow_lt_q₂ (by omega)
-  exact isRamified_of_hasWeightTamePart_pow hij (by omega)
-    (D.hasWeightTamePart_untwistedLiftChar_mul hυ₁ i j)
+  exact isRamified_of_hasWeightTamePart_pow (Nat.not_dvd_of_pos_of_lt hij (by omega))
+    (D.hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar
+      (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)) i j)
 
 end Product
 

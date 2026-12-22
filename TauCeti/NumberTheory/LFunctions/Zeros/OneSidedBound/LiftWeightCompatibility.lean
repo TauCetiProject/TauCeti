@@ -37,7 +37,8 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
 * `AdmissibleData.untwistedLiftChar` (`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`): the character of lift `j` at
   the trivial twist, `ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`, with
   `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`),
-  `hasWeightTamePart_untwistedLiftChar_mul` (weight `-(κ_i + κ_j)`, tame part `ω ^ (i + j)`) and
+  `hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar` (weight `-(κ_i + κ_j)`, tame part
+  `ω ^ (i + j)`) and
   `untwistedLiftChar_add_div_untwistedLiftChar` (`μ_{i+n}⁰ / μ_i⁰ = (υ^{-Δ} χ_M)^n`, of weight
   `-n Δ` and tame part `ω ^ n` by `hasWeightTamePart_zpow_mul_chiM_pow`).
 
@@ -372,7 +373,7 @@ theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
 
 /-- If `υ` has weight one and trivial tame part, `μ_i⁰ μ_j⁰` has weight `-(κ_i + κ_j)` and tame
 part `ω ^ (i + j)`. -/
-theorem hasWeightTamePart_untwistedLiftChar_mul {υ : U →ₜ* Circle}
+theorem hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar {υ : U →ₜ* Circle}
     (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (i j : ℕ) :
     (P.hostCMType s).HasWeightTamePart
       (fun w ↦ -((D.liftWeight i (P.hostPlaceEquiv s w) +
