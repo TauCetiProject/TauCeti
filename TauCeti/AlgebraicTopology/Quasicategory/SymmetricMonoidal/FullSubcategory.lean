@@ -340,7 +340,8 @@ lemma isTensorClosed_iff : IsTensorClosed q P ↔
   Iff.rfl
 
 /-- If `P` is closed under the tensor product, so is membership in `C^⊗_P`. -/
-lemma IsTensorClosed.mem_fullSubcategory [InnerFibration q] (hT : IsTensorClosed q P) :
+lemma IsTensorClosed.isTensorClosed_mem_fullSubcategory [InnerFibration q]
+    (hT : IsTensorClosed q P) :
     IsTensorClosed q fun x ↦ x.val ∈ (fullSubcategory q P).obj (op ⦋0⦌) := by
   refine isTensorClosed_iff.2 fun y z hy f hf ha hz ↦ ?_
   rw [fullSubcategory_mem_fullSubcategory] at hy
@@ -519,7 +520,7 @@ theorem IsTensorClosed.mem_of_isCoCartesian [CoCartesianFibration q]
   obtain ⟨φ, ψ, h, -, -, hh, hhe⟩ := exists_isCoCartesian_comp_edgeMk hf hg hz
   exact prop_of_isCoCartesian_of_active (isClosedUnderEquivalences_mem_fullSubcategory q P) hy
     (nerveEquiv.symm_apply_apply _).symm hh hhe hz
-    fun _ _ hw _ k hk hke hu ↦ isTensorClosed_iff.1 hT.mem_fullSubcategory hw k hk
+    fun _ _ hw _ k hk hke hu ↦ isTensorClosed_iff.1 hT.isTensorClosed_mem_fullSubcategory hw k hk
       ((nerve.morphismProperty_edge_hom_iff FinPointed.active hke).2
         (FinPointed.inertActiveFactorizationData (φ ≫ ψ)).hp) hu
 
