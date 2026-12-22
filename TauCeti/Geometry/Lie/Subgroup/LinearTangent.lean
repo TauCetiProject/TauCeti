@@ -49,15 +49,11 @@ theorem linearTangent_mono (ρ : G →* Rˣ) (h : H ≤ K) :
     linearTangent ρ H ≤ linearTangent ρ K :=
   Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono h)
 
-variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
-
-include hρ
-
-/-- A vector is tangent to a closed subgroup if and only if the whole
-exponential line belongs to the image of the subgroup. -/
-theorem mem_linearTangent_iff (hH : IsClosed (H : Set G)) :
+/-- A vector is tangent to a subgroup if and only if the whole exponential line belongs to the
+image of the subgroup. -/
+theorem mem_linearTangent_iff :
     z ∈ linearTangent ρ H ↔ ∀ t : ℝ, TauCeti.expUnit (t • z) ∈ H.map ρ :=
-  (Subgroup.mem_linearLieSubalgebra_iff (hρ.isClosedMap _ hH)).trans
+  Subgroup.mem_linearLieSubalgebra_iff.trans
     Subgroup.mem_linearLieAlgebra_iff
 
 end Subgroup
@@ -83,7 +79,7 @@ theorem eventually_log_mem_linearTangent {G : Type*} [Group G] [TopologicalSpace
   have hk : IsClosed (H.map ρ : Set Rˣ) := hρ.isClosedMap _ hH
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hk)] with u hu
   exact mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
-    ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu)
+    (Subgroup.mem_linearLieSubalgebra_iff.mpr hu)
 
 end Subgroup
 
@@ -141,23 +137,23 @@ variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
   [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 
 include hρ in
-private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+private theorem linearExp_mem_and_map (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
-  obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
+  obtain ⟨g, hg, he⟩ := mem_linearTangent_iff.mp hv 1
   rw [one_smul] at he
   rw [linearExp_eq_of_map_eq_expUnit hρ.injective he]
   exact ⟨hg, he⟩
 
 include hρ in
-/-- A tangent vector exponentiates to an element of the closed subgroup. -/
-theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+/-- A tangent vector exponentiates to an element of the subgroup. -/
+theorem linearExp_mem (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H :=
-  (linearExp_mem_and_map hρ hH hv).1
+  (linearExp_mem_and_map hρ hv).1
 
 include hρ in
 /-- The representation sends the lifted exponential to the exponential of the vector. -/
-theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
-  (linearExp_mem_and_map hρ hH hv).2
+  (linearExp_mem_and_map hρ hv).2
 
 end TauCeti

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FiniteDimensional
 import TauCeti.Analysis.Normed.Algebra.BCH.Local
-import TauCeti.Geometry.Lie.Subgroup.Immersed.Units
 import TauCeti.Geometry.Lie.Subgroup.LogProduct
 
 /-!
@@ -44,37 +43,6 @@ namespace Subgroup
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
   {H K L : Subgroup Rˣ}
 
-/-- The strict derivative at `0` of `(x, y) ↦ log (exp x * exp y)` is addition. -/
-private theorem hasStrictFDerivAt_log_exp_mul_exp (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
-    [CompleteSpace R] :
-    HasStrictFDerivAt (fun p : R × R ↦ log (exp p.1 * exp p.2))
-      (.fst ℝ R R + .snd ℝ R R) (0, 0) := by
-  set f := fun p : R × R ↦ log (exp p.1 * exp p.2)
-  have hf := (analyticAt_localBCH_representative R ℝ).hasStrictFDerivAt
-  have hl : (fderiv ℝ f (0, 0)).comp (.inl ℝ R R) = .id ℝ R := by
-    refine (HasFDerivAt.comp (0 : R) (g := f) (f := ContinuousLinearMap.inl ℝ R R)
-      hf.hasFDerivAt (ContinuousLinearMap.hasFDerivAt _)).unique
-      ((hasFDerivAt_id (0 : R)).congr_of_eventuallyEq ?_)
-    filter_upwards [eventually_log_exp R] with x hx
-    simpa [f] using hx
-  have hr : (fderiv ℝ f (0, 0)).comp (.inr ℝ R R) = .id ℝ R := by
-    refine (HasFDerivAt.comp (0 : R) (g := f) (f := ContinuousLinearMap.inr ℝ R R)
-      hf.hasFDerivAt (ContinuousLinearMap.hasFDerivAt _)).unique
-      ((hasFDerivAt_id (0 : R)).congr_of_eventuallyEq ?_)
-    filter_upwards [eventually_log_exp R] with x hx
-    simpa [f] using hx
-  convert hf using 1
-  refine ContinuousLinearMap.ext fun p ↦ ?_
-  have h1 := DFunLike.congr_fun hl p.1
-  have h2 := DFunLike.congr_fun hr p.2
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
-    ContinuousLinearMap.inr_apply, ContinuousLinearMap.id_apply] at h1 h2
-  have h3 : fderiv ℝ f (0, 0) p = fderiv ℝ f (0, 0) (p.1, 0) + fderiv ℝ f (0, 0) (0, p.2) := by
-    rw [← map_add]
-    simp
-  rw [h3, h1, h2]
-  rfl
-
 /-- If the Lie algebra of `H` is the sum of those of `K` and `L`, then `exp v` is a product `k * l`
 with `k ∈ K` and `l ∈ L` for every small `v` in the Lie algebra of `H`. -/
 private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH : K ≤ H)
@@ -100,7 +68,7 @@ private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH 
     (π.toContinuousLinearMap.comp (.fst ℝ R R + .snd ℝ R R)).comp j
   have hf : HasStrictFDerivAt f (.fst ℝ R R + .snd ℝ R R) (j 0) := by
     rw [map_zero]
-    exact hasStrictFDerivAt_log_exp_mul_exp R
+    exact hasStrictFDerivAt_localBCH_representative R ℝ
   have hφ : HasStrictFDerivAt φ D 0 :=
     (π.toContinuousLinearMap.hasStrictFDerivAt.comp _ hf).comp 0 j.hasStrictFDerivAt
   have hD : D.range = ⊤ := by
@@ -120,8 +88,8 @@ private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH 
     (hexp.and (TauCeti.eventually_log_exp_mul_exp_mem_linearLieSubalgebra R))
   rw [← hmap, eventually_map]
   filter_upwards [hgood] with p hp
-  have hx := (mem_linearLieSubalgebra_iff_forall_expUnit K).1 p.1.property 1
-  have hy := (mem_linearLieSubalgebra_iff_forall_expUnit L).1 p.2.property 1
+  have hx := mem_linearLieSubalgebra_iff_forall_expUnit.1 p.1.property 1
+  have hy := mem_linearLieSubalgebra_iff_forall_expUnit.1 p.2.property 1
   rw [one_smul] at hx hy
   refine ⟨_, hx, _, hy, ?_⟩
   have hV : f (j p) ∈ V := hp.2 H hH (hEV p.1.property) (hFV p.2.property)
@@ -140,9 +108,9 @@ private theorem linearLieSubalgebra_le_sup_inf (hKH : K ≤ H)
   refine Submodule.mem_sup.2 ⟨x, hx, y, ?_, rfl⟩
   have hyH : y ∈ H.linearLieSubalgebra := by
     simpa using sub_mem hv (linearLieSubalgebra_mono hKH hx)
-  exact (mem_linearLieSubalgebra_iff_forall_expUnit _).2 fun t ↦
-    mem_inf.2 ⟨(mem_linearLieSubalgebra_iff_forall_expUnit L).1 hy t,
-      (mem_linearLieSubalgebra_iff_forall_expUnit H).1 hyH t⟩
+  exact mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
+    mem_inf.2 ⟨mem_linearLieSubalgebra_iff_forall_expUnit.1 hy t,
+      mem_linearLieSubalgebra_iff_forall_expUnit.1 hyH t⟩
 
 /-- **The product of two subgroups whose Lie algebras span is a neighbourhood of `1`.** Let `H` be a
 closed subgroup of the units of a finite-dimensional real normed algebra, and `K ≤ H` and `L`
@@ -172,7 +140,7 @@ theorem eventually_exists_mul_eq_of_linearLieSubalgebra_le_sup (hH : IsClosed (H
     eventually_log_mem_linearLieAlgebra_of_isClosed hH] with g hg he hm
   obtain ⟨k, hk, l, hl, hkl⟩ := hg
   refine ⟨k, hk, l, (mem_inf.1 hl).1, Units.ext ?_⟩
-  rw [hkl, hπV _ ((mem_linearLieSubalgebra_iff hH).2 hm), he]
+  rw [hkl, hπV _ (mem_linearLieSubalgebra_iff.2 hm), he]
 
 /-- **The product of a compact subgroup and a subgroup whose Lie algebras span contains the identity
 component.** Let `H` be a closed subgroup of the units of a finite-dimensional real normed algebra,

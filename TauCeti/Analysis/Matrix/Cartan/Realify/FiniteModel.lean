@@ -65,7 +65,7 @@ theorem GLSymplecticFin.mem_hermitianLieSubmodule_iff {X : Matrix (Fin (n + n)) 
       X.IsHermitian ∧
         reindex finSumFinEquiv.symm finSumFinEquiv.symm X ∈ LieAlgebra.Symplectic.sp (Fin n) ℝ := by
   rw [GLSymplecticFin_eq_map_reindexGL,
-    Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff (isClosed_GLSymplectic (Fin n) ℝ),
+    Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff,
     GLSymplectic.mem_hermitianLieSubmodule_iff, isHermitian_reindex_iff]
 
 /-- **The space `𝔭` of the realified `GL(n, ℂ)` on `Fin (n + n)`**: the symmetric matrices
@@ -74,7 +74,7 @@ theorem mem_hermitianLieSubmodule_realifyRangeFin_iff
     {X : Matrix (Fin (n + n)) (Fin (n + n)) ℝ} :
     X ∈ (realifyRangeFin n).hermitianLieSubmodule ↔ X.IsHermitian ∧ Commute (JFin n ℝ) X := by
   rw [realifyRangeFin_def,
-    Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff (isClosed_range_realify (Fin n) ℂ),
+    Subgroup.mem_hermitianLieSubmodule_map_reindexGL_iff,
     mem_hermitianLieSubmodule_range_realify_iff, isHermitian_reindex_iff,
     ← commute_reindex_J_iff, Matrix.reindex_apply, ← JFin_eq_submatrix]
 
@@ -101,7 +101,7 @@ private theorem symplectic_cartanHomeomorph_symm (g : GLSymplecticFin n ℝ) :
     (unitaryGroupEquivSymplecticInfOrthogonal q.1).property
   -- `g` is the reindexed product `realify U * exp X` of the direct decomposition
   have h := ofSubgroup_cartanHomeomorph_symm_eq_reindex (isClosed_GLSymplecticFin ℝ n)
-    (fun _ ↦ star_mem_GLSymplecticFin) inferInstance (isClosed_GLSymplectic (Fin n) ℝ)
+    (fun _ ↦ star_mem_GLSymplecticFin) inferInstance
     (GLSymplecticFin_eq_map_reindexGL n ℝ) hU.1 hU.2
     (GLSymplectic.mem_hermitianLieSubmodule_iff.2
       ⟨isHermitian_iff_isSelfAdjoint.2 q.2.val.property, q.2.property⟩) (g := g)
@@ -166,7 +166,7 @@ private theorem realifiedGL_cartanHomeomorph_symm (g : realifyRangeFin n) :
       (unitaryGroupEquivSymplecticInfOrthogonal q.1).property.2
   -- `g` is the reindexed product `realify U * exp X` of the direct decomposition
   have h := ofSubgroup_cartanHomeomorph_symm_eq_reindex (isClosed_realifyRangeFin n)
-    (fun _ ↦ star_mem_realifyRangeFin) inferInstance (isClosed_range_realify (Fin n) ℂ)
+    (fun _ ↦ star_mem_realifyRangeFin) inferInstance
     (realifyRangeFin_def n) (MonoidHom.mem_range.2 ⟨_, rfl⟩) hU
     (mem_hermitianLieSubmodule_range_realify_iff.2
       ⟨isHermitian_iff_isSelfAdjoint.2 q.2.val.property, q.2.property⟩) (g := g)

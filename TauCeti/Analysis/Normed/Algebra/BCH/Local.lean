@@ -31,6 +31,8 @@ characteristic-zero nontrivially normed field with continuous `ℚ`-scalar multi
 * `NormedSpace.localBCH_map_exp`: the local exponential equation.
 * `NormedSpace.analyticAt_localBCH_representative`: the defining representative
   is analytic at the origin.
+* `NormedSpace.hasStrictFDerivAt_localBCH_representative`: its strict derivative at the origin is
+  addition.
 * `NormedSpace.localBCH_tendsto`: the germ tends to zero at the origin.
 * `NormedSpace.eq_localBCH_of_tendsto_of_map_exp_eq`: uniqueness among germs
   tending to zero with the same exponential image.
@@ -78,6 +80,32 @@ theorem analyticAt_localBCH_representative :
   simpa [Function.comp_def] using (analyticAt_log_one 𝕂 A).comp_of_eq
     (((exp_analytic (𝕂 := 𝕂) 0).comp (x := (0, 0)) analyticAt_fst).mul
       ((exp_analytic (𝕂 := 𝕂) 0).comp (x := (0, 0)) analyticAt_snd)) (by simp)
+
+/-- The representative defining `localBCH` has strict derivative `(x, y) ↦ x + y` at the origin. -/
+theorem hasStrictFDerivAt_localBCH_representative :
+    HasStrictFDerivAt (fun p : A × A ↦ log (exp p.1 * exp p.2))
+      (.fst 𝕂 A A + .snd 𝕂 A A) (0, 0) := by
+  set f := fun p : A × A ↦ log (exp p.1 * exp p.2)
+  have hf := (analyticAt_localBCH_representative A 𝕂).hasStrictFDerivAt
+  -- Along either inclusion `i : A → A × A` of a factor, `f` is `log ∘ exp`, the identity near `0`.
+  have key (i : A →L[𝕂] A × A) (hi : ∀ x, exp (i x).1 * exp (i x).2 = exp x) :
+      (fderiv 𝕂 f (0, 0)).comp i = .id 𝕂 A := by
+    have hf' : HasFDerivAt f (fderiv 𝕂 f (0, 0)) (i 0) := by
+      rw [map_zero]
+      exact hf.hasFDerivAt
+    refine (hf'.comp (0 : A) i.hasFDerivAt).unique
+      ((hasFDerivAt_id (0 : A)).congr_of_eventuallyEq ?_)
+    filter_upwards [eventually_log_exp A] with x hx
+    rw [Function.comp_apply, id_eq]
+    simp only [f, hi, hx]
+  convert hf using 1
+  have h1 := key (.inl 𝕂 A A) (by simp)
+  have h2 := key (.inr 𝕂 A A) (by simp)
+  refine ContinuousLinearMap.ext fun p ↦ ?_
+  have h3 : p = ContinuousLinearMap.inl 𝕂 A A p.1 + ContinuousLinearMap.inr 𝕂 A A p.2 := by simp
+  conv_rhs => rw [h3, map_add, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
+    h1, h2]
+  simp
 
 end Analytic
 

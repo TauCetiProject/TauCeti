@@ -12,7 +12,6 @@ import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
-import TauCeti.Geometry.Lie.Subgroup.Immersed.Units
 
 /-!
 # Maximal abelian subspaces of the symmetric matrices in a matrix Lie algebra
@@ -29,7 +28,7 @@ subgroups of a self-adjoint linear group are built:
 The first says that `𝔞` is a maximal abelian subspace of the symmetric part `𝔭` of `𝔤`
 (`Subgroup.isMaximalAbelianSymmetric_iff_isMaximalAbelianIn`), so such subspaces exist, one through
 each element of `𝔭`. These statements hold for every subgroup `G`: `𝔤` is always a Lie subalgebra
-(`Subgroup.mem_linearLieSubalgebra_iff_mem_linearLieAlgebra`). For symmetric `H`, the operator
+(`Subgroup.mem_linearLieSubalgebra_iff`). For symmetric `H`, the operator
 `X ↦ H X - X H` is symmetric for the trace form, so `𝔤` is the sum of the joint eigenspaces of
 these commuting operators, `H ∈ 𝔞`. An element `H₀ ∈ 𝔞` is regular exactly when no restricted root,
 that is, no nonzero joint eigenvalue `μ : 𝔞 → ℝ` on `𝔤`, vanishes at `H₀`
@@ -92,7 +91,7 @@ variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀
 /-- The symmetric elements of the Lie algebra form `G.hermitianLieSubmodule`. -/
 theorem mem_hermitianLieSubmodule_iff_isSymm {X : Matrix m m ℝ} :
     X ∈ G.hermitianLieSubmodule ↔ X.IsSymm ∧ X ∈ G.linearLieAlgebra := by
-  rw [mem_hermitianLieSubmodule, mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G,
+  rw [mem_hermitianLieSubmodule, mem_linearLieSubalgebra_iff,
     ← Matrix.isHermitian_iff_isSelfAdjoint, IsHermitian, conjTranspose_eq_transpose_of_trivial,
     IsSymm]
 
@@ -121,15 +120,9 @@ theorem isMaximalAbelianSymmetric_iff_isMaximalAbelianIn :
 `G` lies in a maximal abelian subspace of its symmetric part. -/
 theorem exists_isMaximalAbelianSymmetric_mem {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra)
     (hXs : X.IsSymm) :
-    ∃ 𝔞, G.IsMaximalAbelianSymmetric 𝔞 ∧ X ∈ 𝔞 := by
-  obtain ⟨𝔞, hle, h𝔞⟩ := Submodule.exists_isMaximalAbelianIn_ge
-    ((Submodule.span_singleton_le_iff_mem _ _).2
-      (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hXs, hX⟩)) fun a ha b hb ↦ by
-        obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 ha
-        obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hb
-        simp
-  exact ⟨𝔞, isMaximalAbelianSymmetric_iff_isMaximalAbelianIn.2 h𝔞,
-    hle (Submodule.mem_span_singleton_self X)⟩
+    ∃ 𝔞, G.IsMaximalAbelianSymmetric 𝔞 ∧ X ∈ 𝔞 :=
+  (Submodule.exists_isMaximalAbelianIn_mem (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hXs, hX⟩)).imp
+    fun _ h ↦ ⟨isMaximalAbelianSymmetric_iff_isMaximalAbelianIn.2 h.1, h.2⟩
 
 variable (G) in
 /-- The symmetric part of the Lie algebra of `G` has a maximal abelian subspace. -/
@@ -159,36 +152,26 @@ private theorem isRegularElement_of_forall_restrictedRoots (hsymm : ∀ H ∈ �
     (hH : ∀ μ ∈ (inner G 𝔞).restrictedRoots, μ H ≠ 0) :
     G.IsRegularElement 𝔞 ((H : G.linearLieSubalgebra) : Matrix m m ℝ) := by
   set L := G.linearLieSubalgebra
-  have hcomm : Pairwise fun H H' : inner G 𝔞 ↦
-      Commute (LieAlgebra.ad ℝ L H) (LieAlgebra.ad ℝ L H') := fun H H' _ ↦
-    TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero <| Subtype.ext <|
-      commute_iff_lie_eq.1 (hab _ H.property _ H'.property)
-  have hdiag (H : inner G 𝔞) : ⨆ c, (LieAlgebra.ad ℝ L (H : L)).eigenspace c = ⊤ := by
-    -- `ad H` is the restriction of a symmetric operator on all matrices.
-    let D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ ((H : L) : Matrix m m ℝ) -
-      LinearMap.mulRight ℝ ((H : L) : Matrix m m ℝ)
-    have hD (Z) (hZ : Z ∈ L.toSubmodule) : D Z ∈ L.toSubmodule := L.lie_mem (H : L).property hZ
-    have hH : ((H : L) : Matrix m m ℝ).IsHermitian :=
-      (conjTranspose_eq_transpose_of_trivial _).trans (hsymm _ H.property)
-    exact End.genEigenspace_restrict_eq_top (f := D) (k := 1) hD
-      hH.iSup_eigenspace_mulLeft_sub_mulRight_eq_top
   have hspan : ⨆ μ : Dual ℝ (inner G 𝔞), (inner G 𝔞).restrictedRootSpace μ = ⊤ := by
-    have h := TauCeti.iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top
-      (fun H : inner G 𝔞 ↦ LieAlgebra.ad ℝ L H) hcomm hdiag
-    refine eq_top_iff.mpr (h.symm.le.trans (iSup_le fun χ ↦ ?_))
-    by_cases hχ : ⨅ H : inner G 𝔞, End.eigenspace (LieAlgebra.ad ℝ L H) (χ H) = ⊥
-    · exact hχ.le.trans bot_le
-    obtain ⟨μ, rfl⟩ := Submodule.exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
-    exact le_iSup_of_le μ Submodule.restrictedRootSpace_eq_iInf.ge
+    refine Submodule.iSup_restrictedRootSpace_eq_top_of_forall (fun x hx y hy ↦
+      Subtype.ext (commute_iff_lie_eq.1 (hab _ hx _ hy))) fun H hH ↦ ?_
+    -- `ad H` is the restriction of a symmetric operator on all matrices.
+    let D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ (H : Matrix m m ℝ) -
+      LinearMap.mulRight ℝ (H : Matrix m m ℝ)
+    have hD (Z) (hZ : Z ∈ L.toSubmodule) : D Z ∈ L.toSubmodule := L.lie_mem H.property hZ
+    have hHh : (H : Matrix m m ℝ).IsHermitian :=
+      (conjTranspose_eq_transpose_of_trivial _).trans (hsymm _ hH)
+    exact End.genEigenspace_restrict_eq_top (f := D) (k := 1) hD
+      hHh.iSup_eigenspace_mulLeft_sub_mulRight_eq_top
   refine ⟨H.property, fun Z hZ hc H' hH' ↦ ?_⟩
   have hker := Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH
-  have hZ' : (⟨Z, (mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).2 hZ⟩ : L) ∈
+  have hZ' : (⟨Z, mem_linearLieSubalgebra_iff.2 hZ⟩ : L) ∈
       LinearMap.ker (LieAlgebra.ad ℝ L (H : L)) := by
     rw [LinearMap.mem_ker, LieAlgebra.ad_apply]
     exact Subtype.ext (commute_iff_lie_eq.1 hc.symm)
   rw [hker, Submodule.mem_restrictedRootSpace_zero] at hZ'
   exact (commute_iff_lie_eq.2 (congrArg Subtype.val
-    (hZ' ⟨⟨H', (mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).2 (hle H' hH')⟩, hH'⟩))).symm
+    (hZ' ⟨⟨H', mem_linearLieSubalgebra_iff.2 (hle H' hH')⟩, hH'⟩))).symm
 
 /-- **Regular elements exist** in every maximal abelian subspace of the symmetric part of the Lie
 algebra of `G`. -/
@@ -218,7 +201,7 @@ theorem isRegularElement_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (H₀ : 
     exact this.resolve_right hZ0
   · intro h
     have hmem (H : 𝔞) : (H : Matrix m m ℝ) ∈ G.linearLieSubalgebra :=
-      (mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).2 (h𝔞.mem_linearLieAlgebra H H.property)
+      mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H H.property)
     let e : 𝔞 →ₗ[ℝ] inner G 𝔞 :=
       LinearMap.codRestrict (inner G 𝔞)
         (LinearMap.codRestrict G.linearLieSubalgebra.toSubmodule 𝔞.subtype hmem) fun H ↦ H.property
@@ -227,7 +210,7 @@ theorem isRegularElement_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (H₀ : 
     obtain ⟨hμ0, hμs⟩ := Submodule.mem_restrictedRoots.1 hμ
     obtain ⟨Z, hZ, hZ0⟩ := (Submodule.ne_bot_iff _).1 hμs
     refine h (μ.comp e) (fun h0 ↦ hμ0 (LinearMap.ext fun H ↦ ?_))
-      ⟨Z, (mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).1 Z.property, by simpa using hZ0,
+      ⟨Z, mem_linearLieSubalgebra_iff.1 Z.property, by simpa using hZ0,
         fun H ↦ ?_⟩
     · exact DFunLike.congr_fun h0 ⟨_, H.property⟩
     · exact congrArg Subtype.val (Submodule.mem_restrictedRootSpace.1 hZ (e H))

@@ -68,10 +68,10 @@ theorem finrank : Module.finrank ℝ (linearTangent ρ H) = k := by
 include hρ
 
 theorem linearExp_mem (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
-  TauCeti.linearExp_mem hρ h.closed (h.mem z)
+  TauCeti.linearExp_mem hρ (h.mem z)
 
 theorem map_linearExp (z : Fin k → ℝ) : ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
-  TauCeti.map_linearExp hρ h.closed (h.mem z)
+  TauCeti.map_linearExp hρ (h.mem z)
 
 theorem continuous_linearExp : Continuous (fun z ↦ linearExp ρ (B z)) := by
   rw [hρ.isEmbedding.continuous_iff]

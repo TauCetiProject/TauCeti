@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Polar.Deformation
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
-# The smooth Cartan decomposition of a closed matrix group stable under conjugate transpose
+# The smooth Cartan decomposition of a matrix group stable under conjugate transpose
 
 Let `H` be a closed subgroup of `GL(n, 𝕜)`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate
 transpose `g ↦ gᴴ` (the transpose when `𝕜 = ℝ`), and containing the whole exponential line
@@ -83,67 +83,67 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 variable {H : Subgroup (GL n 𝕜)}
 
-/-- For a closed `H`, the Hermitian part `𝔭_H` of the Lie algebra of `H`, viewed as the Hermitian
+/-- The Hermitian part `𝔭_H` of the Lie algebra of `H`, viewed as the Hermitian
 matrices whose exponential line lies in `H`: the Hermitian factor domain of
 `Subgroup.cartanHomeomorph`. -/
-private def hermitianLieSubmoduleEquiv (hH : IsClosed (H : Set (GL n 𝕜))) :
+private def hermitianLieSubmoduleEquiv :
     H.hermitianLieSubmodule ≃
       {x : selfAdjoint (Matrix n n 𝕜) //
         ∀ t : ℝ, TauCeti.expUnit (t • (x : Matrix n n 𝕜)) ∈ H} where
   toFun X := ⟨⟨X, (mem_hermitianLieSubmodule.1 X.property).1⟩,
     mem_linearLieAlgebra_iff.1
-      ((H.mem_linearLieSubalgebra_iff hH).1 (mem_hermitianLieSubmodule.1 X.property).2)⟩
+      (H.mem_linearLieSubalgebra_iff.1 (mem_hermitianLieSubmodule.1 X.property).2)⟩
   invFun x := ⟨x, mem_hermitianLieSubmodule.2 ⟨x.val.property,
-    (H.mem_linearLieSubalgebra_iff hH).2 (mem_linearLieAlgebra_iff.2 x.property)⟩⟩
+    H.mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_iff.2 x.property)⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- `hermitianLieSubmoduleEquiv` keeps the underlying matrix. -/
-private theorem coe_hermitianLieSubmoduleEquiv_apply (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_hermitianLieSubmoduleEquiv_apply
     (X : H.hermitianLieSubmodule) :
-    (((hermitianLieSubmoduleEquiv hH X).val : selfAdjoint (Matrix n n 𝕜)) : Matrix n n 𝕜) = X :=
+    (((hermitianLieSubmoduleEquiv X).val : selfAdjoint (Matrix n n 𝕜)) : Matrix n n 𝕜) = X :=
   rfl
 
 /-- The inverse of `hermitianLieSubmoduleEquiv` keeps the underlying matrix. -/
-private theorem coe_hermitianLieSubmoduleEquiv_symm_apply (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_hermitianLieSubmoduleEquiv_symm_apply
     (x : {x : selfAdjoint (Matrix n n 𝕜) //
       ∀ t : ℝ, TauCeti.expUnit (t • (x : Matrix n n 𝕜)) ∈ H}) :
-    ((hermitianLieSubmoduleEquiv hH).symm x : Matrix n n 𝕜) = x.val :=
+    (hermitianLieSubmoduleEquiv.symm x : Matrix n n 𝕜) = x.val :=
   rfl
 
 variable (H) in
-/-- The Cartan decomposition `(k, X) ↦ k * exp X` of a closed subgroup `H` of `GL n 𝕜` satisfying
+/-- The Cartan decomposition `(k, X) ↦ k * exp X` of a subgroup `H` of `GL n 𝕜` satisfying
 the hypotheses of `Subgroup.cartanHomeomorph`, as an equivalence `K_H × 𝔭_H ≃ H`. -/
-private def cartanEquiv (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
+private def cartanEquiv (hstar : ∀ g ∈ H, star g ∈ H)
     (hexp : ∀ x : Matrix n n 𝕜, IsSelfAdjoint x → TauCeti.expUnit x ∈ H →
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ H) :
     (H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜)) × H.hermitianLieSubmodule ≃ H :=
-  (H.unitaryInfEquiv.prodCongr (hermitianLieSubmoduleEquiv hH)).trans
+  (H.unitaryInfEquiv.prodCongr hermitianLieSubmoduleEquiv).trans
     (H.cartanHomeomorph hstar hexp).toEquiv
 
 section CartanEquiv
 
-variable (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
+variable (hstar : ∀ g ∈ H, star g ∈ H)
   (hexp : ∀ x : Matrix n n 𝕜, IsSelfAdjoint x → TauCeti.expUnit x ∈ H →
     ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ H)
 
 /-- The Cartan equivalence sends `(k, X)` to `k * exp X`. -/
 private theorem coe_cartanEquiv_apply
     (p : (H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜)) × H.hermitianLieSubmodule) :
-    (cartanEquiv H hH hstar hexp p : GL n 𝕜) =
+    (cartanEquiv H hstar hexp p : GL n 𝕜) =
       (p.1 : GL n 𝕜) * TauCeti.expUnit (p.2 : Matrix n n 𝕜) :=
   Units.ext <| by
     simp [cartanEquiv, coe_hermitianLieSubmoduleEquiv_apply, TauCeti.expUnit_coe]
 
 /-- The unitary factor of the inverse Cartan equivalence is the polar unitary factor. -/
 private theorem coe_cartanEquiv_symm_apply_fst (g : H) :
-    (((cartanEquiv H hH hstar hexp).symm g).1 : GL n 𝕜) =
+    (((cartanEquiv H hstar hexp).symm g).1 : GL n 𝕜) =
       Unitary.toUnits (g : GL n 𝕜).polarUnitary := by
   simp [cartanEquiv]
 
 /-- The Hermitian factor of the inverse Cartan equivalence is `log √(gᴴ g)`. -/
 private theorem coe_cartanEquiv_symm_apply_snd (g : H) :
-    (((cartanEquiv H hH hstar hexp).symm g).2 : Matrix n n 𝕜) =
+    (((cartanEquiv H hstar hexp).symm g).2 : Matrix n n 𝕜) =
       cfc Real.log (CFC.sqrt (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜))) := by
   -- `CFC.log` is by definition `cfc Real.log`; the factor is stated with `cfc Real.log`, as for
   -- `Matrix.GeneralLinearGroup.coe_cartanHomeomorph_symm_apply_snd`.
@@ -156,8 +156,8 @@ variable {EH EK : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH] [ChartedSp
   [ChartedSpace EK (H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜))]
 
 variable (H) in
-/-- **The smooth Cartan decomposition of a closed matrix group stable under conjugate transpose.**
-Let `H` be a closed subgroup of `GL n 𝕜`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate transpose
+/-- **The smooth Cartan decomposition of a matrix group stable under conjugate transpose.**
+Let `H` be a subgroup of `GL n 𝕜`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate transpose
 and containing the exponential line `exp (t x)` as soon as it contains `exp x`, for Hermitian `x`.
 The last hypothesis holds when `H` has finitely many connected components
 (`Subgroup.expUnit_smul_mem_of_isClosed`). Give `H` and its unitary elements
@@ -165,7 +165,7 @@ The last hypothesis holds when `H` has finitely many connected components
 immersions, such as the closed-subgroup charts. Then `(k, X) ↦ k * exp X` is a smooth
 diffeomorphism from `K_H × 𝔭_H` onto `H`, where `𝔭_H` is the Hermitian part of the Lie algebra of
 `H` (`Subgroup.hermitianLieSubmodule`). -/
-def cartanDiffeomorph (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
+def cartanDiffeomorph (hstar : ∀ g ∈ H, star g ∈ H)
     (hexp : ∀ x : Matrix n n 𝕜, IsSelfAdjoint x → TauCeti.expUnit x ∈ H →
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ H)
     (hιH : IsImmersion 𝓘(ℝ, EH) 𝓘(ℝ, Matrix n n 𝕜) ∞ (fun g : H ↦ (g : GL n 𝕜)))
@@ -173,7 +173,7 @@ def cartanDiffeomorph (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H
       (fun k : (H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜)) ↦ (k : GL n 𝕜))) :
     ((H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜)) × H.hermitianLieSubmodule) ≃ₘ^∞⟮
       𝓘(ℝ, EK).prod 𝓘(ℝ, H.hermitianLieSubmodule), 𝓘(ℝ, EH)⟯ H where
-  toEquiv := cartanEquiv H hH hstar hexp
+  toEquiv := cartanEquiv H hstar hexp
   contMDiff_toFun := by
     -- Read in `GL n 𝕜`, the map is `(k, X) ↦ k * exp X`.
     have hexpX : ContMDiff 𝓘(ℝ, H.hermitianLieSubmodule) 𝓘(ℝ, Matrix n n 𝕜) ∞
@@ -191,21 +191,21 @@ def cartanDiffeomorph (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H
         (((Units.contMDiff_val.comp hιK.contMDiff).comp contMDiff_fst).prodMk_space
           ((Units.contMDiff_val.comp hexpX).comp contMDiff_snd))
     have hGL' : ContMDiff (𝓘(ℝ, EK).prod 𝓘(ℝ, H.hermitianLieSubmodule)) 𝓘(ℝ, Matrix n n 𝕜) ∞
-        (fun p ↦ (cartanEquiv H hH hstar hexp p : GL n 𝕜)) :=
-      hGL.congr (coe_cartanEquiv_apply hH hstar hexp)
+        (fun p ↦ (cartanEquiv H hstar hexp p : GL n 𝕜)) :=
+      hGL.congr (coe_cartanEquiv_apply hstar hexp)
     exact (ContMDiff.iff_comp_isImmersion hιH).2
       ⟨Topology.IsInducing.subtypeVal.continuous_iff.2 hGL'.continuous, hGL'⟩
   contMDiff_invFun := by
     -- The polar unitary factor of `g`, read in `GL n 𝕜`, is smooth, and so is `log √(gᴴ g)`.
     have hU : ContMDiff 𝓘(ℝ, EH) 𝓘(ℝ, Matrix n n 𝕜) ∞
-        (fun g : H ↦ (((cartanEquiv H hH hstar hexp).symm g).1 : GL n 𝕜)) :=
+        (fun g : H ↦ (((cartanEquiv H hstar hexp).symm g).1 : GL n 𝕜)) :=
       (contMDiff_toUnits_polarUnitary.comp hιH.contMDiff).congr
-        (coe_cartanEquiv_symm_apply_fst hH hstar hexp)
+        (coe_cartanEquiv_symm_apply_fst hstar hexp)
     have hlog : ContMDiff 𝓘(ℝ, EH) 𝓘(ℝ, Matrix n n 𝕜) ∞
-        (fun g : H ↦ (((cartanEquiv H hH hstar hexp).symm g).2 : Matrix n n 𝕜)) :=
+        (fun g : H ↦ (((cartanEquiv H hstar hexp).symm g).2 : Matrix n n 𝕜)) :=
       ((selfAdjoint.contDiff_subtype_val ℝ).contMDiff.comp (contMDiff_snd.comp
         ((GeneralLinearGroup.cartanDiffeomorph n 𝕜).symm.contMDiff.comp hιH.contMDiff))).congr
-          fun g ↦ (coe_cartanEquiv_symm_apply_snd hH hstar hexp g).trans
+          fun g ↦ (coe_cartanEquiv_symm_apply_snd hstar hexp g).trans
             (GeneralLinearGroup.coe_cartanDiffeomorph_symm_apply_snd (g : GL n 𝕜)).symm
     -- A continuous linear projection onto `𝔭_H` makes the Hermitian factor smooth into `𝔭_H`.
     obtain ⟨π, hπ⟩ := Submodule.ClosedComplemented.of_finiteDimensional H.hermitianLieSubmodule
@@ -213,7 +213,7 @@ def cartanDiffeomorph (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H
       ⟨Topology.IsInducing.subtypeVal.continuous_iff.2 hU.continuous, hU⟩)
       ((π.contDiff.comp_contMDiff hlog).congr fun g ↦ (hπ _).symm)
 
-variable (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
+variable (hstar : ∀ g ∈ H, star g ∈ H)
   (hexp : ∀ x : Matrix n n 𝕜, IsSelfAdjoint x → TauCeti.expUnit x ∈ H →
     ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ H)
   (hιH : IsImmersion 𝓘(ℝ, EH) 𝓘(ℝ, Matrix n n 𝕜) ∞ (fun g : H ↦ (g : GL n 𝕜)))
@@ -224,25 +224,25 @@ variable (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ 
 @[simp]
 theorem val_cartanDiffeomorph_apply
     (p : (H ⊓ unitarySubgroup (GL n 𝕜) : Subgroup (GL n 𝕜)) × H.hermitianLieSubmodule) :
-    ((H.cartanDiffeomorph hH hstar hexp hιH hιK p : GL n 𝕜) : Matrix n n 𝕜) =
+    ((H.cartanDiffeomorph hstar hexp hιH hιK p : GL n 𝕜) : Matrix n n 𝕜) =
       ((p.1 : GL n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp (p.2 : Matrix n n 𝕜) := by
   rw [← TauCeti.expUnit_coe, ← Units.val_mul]
-  exact congrArg Units.val (coe_cartanEquiv_apply hH hstar hexp p)
+  exact congrArg Units.val (coe_cartanEquiv_apply hstar hexp p)
 
 /-- The unitary factor of the smooth Cartan decomposition of `g ∈ H` is the polar unitary factor
 of `g`. -/
 @[simp]
 theorem coe_cartanDiffeomorph_symm_apply_fst (g : H) :
-    (((H.cartanDiffeomorph hH hstar hexp hιH hιK).symm g).1 : GL n 𝕜) =
+    (((H.cartanDiffeomorph hstar hexp hιH hιK).symm g).1 : GL n 𝕜) =
       Unitary.toUnits (g : GL n 𝕜).polarUnitary :=
-  coe_cartanEquiv_symm_apply_fst hH hstar hexp g
+  coe_cartanEquiv_symm_apply_fst hstar hexp g
 
 /-- The Hermitian factor of the smooth Cartan decomposition of `g ∈ H` is the logarithm of
 `√(gᴴ g)`. -/
 @[simp]
 theorem coe_cartanDiffeomorph_symm_apply_snd (g : H) :
-    (((H.cartanDiffeomorph hH hstar hexp hιH hιK).symm g).2 : Matrix n n 𝕜) =
+    (((H.cartanDiffeomorph hstar hexp hιH hιK).symm g).2 : Matrix n n 𝕜) =
       cfc Real.log (CFC.sqrt (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜))) :=
-  coe_cartanEquiv_symm_apply_snd hH hstar hexp g
+  coe_cartanEquiv_symm_apply_snd hstar hexp g
 
 end Subgroup

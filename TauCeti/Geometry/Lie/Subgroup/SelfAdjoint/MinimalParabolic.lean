@@ -12,8 +12,8 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Geometry.Lie.Subgroup.Immersed.Units
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -33,17 +33,20 @@ decomposition: `(k, H, u) ↦ k * exp H * u` is a homeomorphism from `M × 𝔞 
 `M`. When `G` is closed and stable under transposition, with finitely many components, and `H₀`
 is regular (`Subgroup.IsRegularElement`), `G = K * P`. No connectedness of `G` is assumed.
 
-`P` lies in the dynamic parabolic subgroup `Q` of `H₀`. The two agree for `GL m ℝ`, but for a
-disconnected `G` the inclusion can be strict: `Q` contains the elements of `K` normalizing `𝔞` and
+`P` lies in the dynamic parabolic subgroup `Q` of `H₀`. The inclusion can be strict when `H₀` is not
+regular: for `G = GL m ℝ`, `𝔞` the diagonal matrices and `H₀ = 0`, `Q` is `G` and `P` is the group
+of invertible diagonal matrices. For `GL m ℝ` and regular `H₀` the two agree, but for a disconnected
+`G` the inclusion can be strict even then: `Q` contains the elements of `K` normalizing `𝔞` and
 fixing `H₀`, and not all of these need commute with `𝔞`. This is why `P` is defined by the product
 `M * exp 𝔞 * N`.
 
-The proofs reduce to the Levi decomposition of `Q` and the polar decomposition of `GL m ℝ`. The
-Levi factor of an element of `Q` is its block-diagonal part in an eigenbasis of `H₀`, so it depends
-continuously on the element; for elements of `P` it is `k * exp H`, whose polar coordinates are
-`k` and `H`. For `G = K * P`, the eigenspaces of `ad H₀` give `𝔤 = 𝔨 + Lie P`, so `K * P` contains
-the identity component of `G` (`Subgroup.exists_mul_eq_of_mem_ambientConnectedComponentOfOne`), and
-`G` is `K` times its identity component by the polar decomposition.
+The proofs reduce to the Levi decomposition of `Q` and the polar decomposition of `GL m ℝ`. The Levi
+factor of an element of `Q` is its block-diagonal part in an eigenbasis of `H₀`, so it depends
+continuously on the element (`Subgroup.exists_continuous_dynamicLevi_factor`); for elements of `P`
+it is `k * exp H`, whose polar coordinates are `k` and `H`. For `G = K * P`, the eigenspaces of
+`ad H₀` give `𝔤 ≤ 𝔨 + Lie P`, so `K * P` contains the identity component of `G`
+(`Subgroup.exists_mul_eq_of_mem_ambientConnectedComponentOfOne`), and `G` is `K` times its identity
+component by the polar decomposition.
 
 ## Main definitions
 
@@ -60,7 +63,7 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `isClosed_minimalParabolic`: `P` is closed.
 * `mem_minimalParabolic_inf_map_inverseTranspose`: `P ∩ θ P = M * exp 𝔞`.
 * `unitarySubgroup_inf_minimalParabolic`: `K ∩ P = M`.
-* `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 = 𝔨 + Lie P` and `G = K * P`.
+* `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
 * `mem_minimalParabolic_of_forall_commute`: `P` contains the centre of `G`.
 
 ## References
@@ -85,104 +88,21 @@ namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-/-! ### The Levi factor of a dynamic parabolic subgroup depends continuously on the element -/
-
-section LeviFactor
-
-/-- The block-diagonal part of `B` in the basis `O`, for the level sets of `d`. -/
-private def blockPart (O : GL m ℝ) (d : m → ℝ) (B : Matrix m m ℝ) : Matrix m m ℝ :=
-  O * of (fun i j ↦ if d i = d j then (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * B * O) i j else 0) *
-    ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)
-
-private theorem continuous_blockPart (O : GL m ℝ) (d : m → ℝ) : Continuous (blockPart O d) := by
-  refine (continuous_const.matrix_mul (continuous_matrix fun i j ↦ ?_)).matrix_mul continuous_const
-  simp only [of_apply]
-  split_ifs
-  · exact ((continuous_const.matrix_mul continuous_id).matrix_mul continuous_const).matrix_elem i j
-  · exact continuous_const
-
-variable {G : Subgroup (GL m ℝ)} {X : Matrix m m ℝ}
-
-private theorem blockPart_mul {O : GL m ℝ} {d : m → ℝ} {l u : GL m ℝ}
-    (hl : l ∈ G.dynamicLevi (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)))
-    (hu : u ∈ G.dynamicUnipotent (O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))) :
-    blockPart O d ((l * u : GL m ℝ) : Matrix m m ℝ) = l := by
-  set Oi := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)
-  have hl' := (mem_dynamicLevi_units_conj_diagonal_iff.1 hl).2
-  have hu' := (mem_dynamicUnipotent_units_conj_diagonal_iff.1 hu).2
-  have hlu : Oi * ((l * u : GL m ℝ) : Matrix m m ℝ) * O = (Oi * l * O) * (Oi * u * O) := by
-    simp only [Oi, Units.val_mul, Matrix.mul_assoc, Units.mul_inv_cancel_left]
-  have hblock : of (fun i j ↦ if d i = d j then
-      (Oi * ((l * u : GL m ℝ) : Matrix m m ℝ) * O) i j else 0) = Oi * l * O := by
-    ext i j
-    rw [of_apply]
-    split_ifs with hij
-    · rw [hlu, Matrix.mul_apply, Finset.sum_eq_single j]
-      · rw [hu' j j le_rfl, one_apply_eq, mul_one]
-      · intro k _ hkj
-        by_cases hik : d i = d k
-        · rw [hu' k j (hik ▸ hij).le, one_apply_ne hkj, mul_zero]
-        · rw [hl' i k hik, zero_mul]
-      · simp
-    · exact (hl' i j hij).symm
-  rw [blockPart, hblock]
-  simp only [Oi, Matrix.mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, Matrix.mul_one]
-
-/-- **The Levi factor is continuous.** For symmetric `X`, the factor `l` of the Levi decomposition
-`g = l * u` of an element `g` of the dynamic parabolic subgroup of `GL m ℝ`
-(`Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`) is a continuous function of `g`. -/
-private theorem exists_continuous_dynamicLevi_factor (hX : X.IsSymm) :
-    ∃ L : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X → GL m ℝ, Continuous L ∧
-      ∀ q, L q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi X ∧
-        (L q)⁻¹ * q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent X := by
-  have h (q : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X) :=
-    (existsUnique_dynamicLevi_mul_dynamicUnipotent isClosed_univ hX
-      (fun t g _ ↦ ⟨TauCeti.expUnit ((-t) • X) * g * TauCeti.expUnit (t • X), mem_top _, by
-        simp only [Units.val_mul, TauCeti.expUnit_coe]⟩) q.property).exists
-  choose p hl hu hp using h
-  refine ⟨fun q ↦ (p q).1, ?_, fun q ↦ ⟨hl q, by
-    rw [show (p q).1⁻¹ * (q : GL m ℝ) = (p q).2 by rw [← hp q, inv_mul_cancel_left]]
-    exact hu q⟩⟩
-  obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
-  rw [Units.isOpenEmbedding_val.isEmbedding.continuous_iff]
-  refine ((continuous_blockPart O d).comp
-    (Units.continuous_val.comp continuous_subtypeVal)).congr fun q ↦ ?_
-  simp only [Function.comp_apply]
-  rw [← hp q, blockPart_mul (hl q) (hu q)]
-
-private theorem dynamicLevi_le_top (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
-    G.dynamicLevi X ≤ (⊤ : Subgroup (GL m ℝ)).dynamicLevi X := fun _ h ↦
-  mem_dynamicLevi.2 ⟨mem_top _, (mem_dynamicLevi.1 h).2⟩
-
-private theorem dynamicUnipotent_le_top (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
-    G.dynamicUnipotent X ≤ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent X := fun _ h ↦
-  mem_dynamicUnipotent.2 ⟨mem_top _, (mem_dynamicUnipotent.1 h).2⟩
-
-private theorem dynamicParabolic_le_top (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
-    G.dynamicParabolic X ≤ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic X := fun _ h ↦
-  mem_dynamicParabolic.2 ⟨mem_top _, (mem_dynamicParabolic.1 h).2⟩
-
-/-- The Levi factor of `l * u` is `l`. -/
-private theorem eq_of_inv_mul_mul_mem_dynamicUnipotent {l l' u : GL m ℝ}
-    (hl : l ∈ G.dynamicLevi X) (hl' : l' ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi X)
-    (hu : u ∈ G.dynamicUnipotent X)
-    (h : l'⁻¹ * (l * u) ∈ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent X) : l' = l := by
-  have h1 : l'⁻¹ * l ∈
-      (⊤ : Subgroup (GL m ℝ)).dynamicLevi X ⊓ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent X := by
-    refine mem_inf.2 ⟨mul_mem (inv_mem hl') (dynamicLevi_le_top G X hl), ?_⟩
-    have := mul_mem h (inv_mem (dynamicUnipotent_le_top G X hu))
-    rwa [← mul_assoc, mul_inv_cancel_right] at this
-  rwa [dynamicLevi_inf_dynamicUnipotent, mem_bot, inv_mul_eq_one] at h1
-
-end LeviFactor
+/-- The conjugates of an element of `GL m ℝ` under `exp (t • X)` lie in `GL m ℝ`. -/
+private theorem exists_mem_top_eq_exp_mul_mul_exp (X : Matrix m m ℝ) (t : ℝ) (g : GL m ℝ)
+    (_ : g ∈ (⊤ : Subgroup (GL m ℝ))) : ∃ h ∈ (⊤ : Subgroup (GL m ℝ)),
+      (h : Matrix m m ℝ) = NormedSpace.exp ((-t) • X) * g * NormedSpace.exp (t • X) :=
+  ⟨TauCeti.expUnit ((-t) • X) * g * TauCeti.expUnit (t • X), mem_top _, by
+    simp only [Units.val_mul, TauCeti.expUnit_coe]⟩
 
 /-! ### The minimal parabolic subgroup -/
 
 /-- The **minimal parabolic subgroup** `P = M * exp 𝔞 * N` attached to a maximal abelian subspace
 `𝔞` of the symmetric part of the Lie algebra of `G` and to `H₀ ∈ 𝔞`, where
 `M = G.orthogonalCentralizer 𝔞` and `N = G.dynamicUnipotent H₀`. It is defined for all arguments
-as the subgroup generated by `M`, `exp 𝔞` and `N`; `Subgroup.mem_minimalParabolic` shows that it
-is the set of products `k * exp H * u`. -/
+as the subgroup generated by `M`, `exp 𝔞` and `N`; when `𝔞` is maximal abelian symmetric and
+`H₀ ∈ 𝔞`, it is the set of products `k * exp H * u`
+(`Subgroup.IsMaximalAbelianSymmetric.mem_minimalParabolic`). -/
 def minimalParabolic (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ))
     (H₀ : Matrix m m ℝ) : Subgroup (GL m ℝ) :=
   G.orthogonalCentralizer 𝔞 ⊔ closure (TauCeti.expUnit '' (𝔞 : Set (Matrix m m ℝ))) ⊔
@@ -290,8 +210,8 @@ theorem mem_minimalParabolic (hH₀ : H₀ ∈ 𝔞) {g : GL m ℝ} :
     exact mul_mem (mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk)
       (expUnit_mem_minimalParabolic hH)) (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ hu)
 
-/-- `P` lies in the dynamic parabolic subgroup of `H₀`. The inclusion can be strict when `G` is
-disconnected. -/
+/-- `P` lies in the dynamic parabolic subgroup of `H₀`. The inclusion can be strict when
+`H₀` is not regular, and for disconnected `G` also when it is. -/
 theorem minimalParabolic_le_dynamicParabolic (hH₀ : H₀ ∈ 𝔞) :
     G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic H₀ := by
   intro g hg
@@ -377,7 +297,8 @@ private theorem isClosed_setOf_mul_expUnit (hG : IsClosed (G : Set (GL m ℝ))) 
 /-- **The minimal parabolic subgroup of a closed `G` is closed.** -/
 theorem isClosed_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : H₀ ∈ 𝔞) :
     IsClosed (G.minimalParabolic 𝔞 H₀ : Set (GL m ℝ)) := by
-  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor (h𝔞.isSymm H₀ hH₀)
+  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor isClosed_univ (h𝔞.isSymm H₀ hH₀)
+    (exists_mem_top_eq_exp_mul_mul_exp H₀)
   -- `P` consists of the `q = l * u` in the dynamic parabolic subgroup of `GL m ℝ` with
   -- `l ∈ M * exp 𝔞` and `u ∈ N`.
   have hP : (G.minimalParabolic 𝔞 H₀ : Set (GL m ℝ)) = Subtype.val ''
@@ -388,9 +309,10 @@ theorem isClosed_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : 
     · intro hg
       obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
       let q : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀ :=
-        ⟨_, dynamicParabolic_le_top G H₀ (h𝔞.minimalParabolic_le_dynamicParabolic hH₀ hg)⟩
+        ⟨_, dynamicParabolic_mono le_top H₀ (h𝔞.minimalParabolic_le_dynamicParabolic hH₀ hg)⟩
       have hLq : L q = k * TauCeti.expUnit H := eq_of_inv_mul_mul_mem_dynamicUnipotent
-        (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH) (hL q).1 hu (hL q).2
+        (dynamicLevi_mono le_top H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)) (hL q).1
+        (dynamicUnipotent_mono le_top H₀ hu) (hL q).2
       refine ⟨q, ⟨⟨k, hk, H, hH, hLq.symm⟩, ?_⟩, rfl⟩
       rw [Set.mem_preimage, hLq, inv_mul_cancel_left]
       exact hu
@@ -419,9 +341,11 @@ private theorem surjective_langlandsMap (hH₀ : H₀ ∈ 𝔞) :
 `k` and `H` are its polar coordinates. -/
 private theorem isEmbedding_langlandsMap (hH₀ : H₀ ∈ 𝔞) :
     IsEmbedding (h𝔞.langlandsMap hH₀) := by
-  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor (h𝔞.isSymm H₀ hH₀)
+  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor isClosed_univ (h𝔞.isSymm H₀ hH₀)
+    (exists_mem_top_eq_exp_mul_mul_exp H₀)
   let ι : G.minimalParabolic 𝔞 H₀ → (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀ :=
-    inclusion ((h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_le_top G H₀))
+    inclusion ((h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans
+      (dynamicParabolic_mono le_top H₀))
   have hι : Continuous ι := continuous_subtypeVal.subtype_mk _
   let e := (unitaryCartanHomeomorph m ℝ).symm
   let ψ : G.minimalParabolic 𝔞 H₀ → GL m ℝ × Matrix m m ℝ × GL m ℝ := fun q ↦
@@ -439,9 +363,9 @@ private theorem isEmbedding_langlandsMap (hH₀ : H₀ ∈ 𝔞) :
       (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal) using 1
     funext p
     have hLp : L (ι (h𝔞.langlandsMap hH₀ p)) = p.1 * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) :=
-      eq_of_inv_mul_mul_mem_dynamicUnipotent
-        (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ p.1.property p.2.1.property) (hL _).1
-        p.2.2.property (hL _).2
+      eq_of_inv_mul_mul_mem_dynamicUnipotent (dynamicLevi_mono le_top H₀
+        (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ p.1.property p.2.1.property)) (hL _).1
+        (dynamicUnipotent_mono le_top H₀ p.2.2.property) (hL _).2
     have he := (Homeomorph.symm_apply_eq _).2
       (h𝔞.unitaryCartanHomeomorph_apply p.1.property p.2.1.property).symm
     have hp : (h𝔞.langlandsMap hH₀ p : GL m ℝ) =
@@ -472,14 +396,14 @@ theorem mem_minimalParabolic_inf_map_inverseTranspose (hH₀ : H₀ ∈ 𝔞) {g
   constructor
   · rintro ⟨hg, hgθ⟩
     obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
-    have hl := dynamicLevi_le_top G H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)
-    have hP := (h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_le_top G H₀)
+    have hl := dynamicLevi_mono le_top H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)
+    have hP := (h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_mono le_top H₀)
     have h1 : k * TauCeti.expUnit H * u ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ := by
       rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _) (h𝔞.isSymm H₀ hH₀)]
       exact ⟨hP hg, map_mono hP hgθ⟩
     have h2 : u ∈
         (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ ⊓ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent H₀ :=
-      mem_inf.2 ⟨(mul_mem_cancel_left hl).1 h1, dynamicUnipotent_le_top G H₀ hu⟩
+      mem_inf.2 ⟨(mul_mem_cancel_left hl).1 h1, dynamicUnipotent_mono le_top H₀ hu⟩
     rw [dynamicLevi_inf_dynamicUnipotent, mem_bot] at h2
     exact ⟨k, hk, H, hH, by rw [h2, mul_one]⟩
   · rintro ⟨k, hk, H, hH, rfl⟩
@@ -540,9 +464,8 @@ theorem expUnit_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLi
       rw [SemiconjBy, mul_smul_comm, hsemi.eq, smul_mul_assoc]
     have h2 : NormedSpace.exp ((-s) • (c • (1 : Matrix m m ℝ) + H₀)) =
         Real.exp (-s * c) • NormedSpace.exp ((-s) • H₀) := by
-      rw [smul_add, smul_smul, NormedSpace.exp_add_of_commute ((Commute.one_left _).smul_left _),
-        ← Algebra.algebraMap_eq_smul_one, ← NormedSpace.algebraMap_exp_comm,
-        ← Real.exp_eq_exp_ℝ, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+      rw [smul_add, smul_smul, add_comm]
+      exact NormedSpace.exp_add_real_smul_one (A := Matrix m m ℝ) _ _
     rw [← h1.exp_right.eq, h2, mul_smul_comm, smul_mul_assoc, mul_assoc, neg_smul,
       Matrix.exp_neg_mul_exp, mul_one]
   have hflow (s : ℝ) : NormedSpace.exp ((-s) • H₀) *
@@ -568,27 +491,26 @@ include h𝔞
 omit h𝔞 in
 private theorem transpose_mem_linearLieSubalgebra (hstar : ∀ g ∈ G, star g ∈ G) {Z : Matrix m m ℝ}
     (hZ : Z ∈ G.linearLieSubalgebra) : Zᵀ ∈ G.linearLieSubalgebra := by
-  rw [mem_linearLieSubalgebra_iff_mem_linearLieAlgebra] at hZ ⊢
   rw [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
-  exact star_mem_linearLieAlgebra hstar hZ
+  exact star_mem_linearLieSubalgebra hstar hZ
 
 /-- For `H₀` regular, the symmetric part of an element of the Lie algebra of `G` commuting with `H₀`
 lies in `𝔞`. -/
 private theorem smul_add_transpose_mem (hstar : ∀ g ∈ G, star g ∈ G)
     (hH₀ : G.IsRegularElement 𝔞 H₀) {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieSubalgebra)
     (hc : Commute Z H₀) : (2⁻¹ : ℝ) • (Z + Zᵀ) ∈ 𝔞 := by
-  have hZ' := (mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).1 hZ
+  have hZ' := mem_linearLieSubalgebra_iff.1 hZ
   have hcomm := hH₀.commute_of_commute Z hZ' hc
   have hcommT (H) (hH : H ∈ 𝔞) : Commute Zᵀ H := by
     have h1 := congrArg transpose (hcomm H hH).eq
     rw [transpose_mul, transpose_mul, h𝔞.isSymm H hH] at h1
     exact h1.symm
-  refine h𝔞.mem_of_forall_commute _ ((mem_linearLieSubalgebra_iff_mem_linearLieAlgebra _).1
+  refine h𝔞.mem_of_forall_commute _ (mem_linearLieSubalgebra_iff.1
     (SMulMemClass.smul_mem _ (add_mem hZ (transpose_mem_linearLieSubalgebra hstar hZ)))) ?_
     fun H hH ↦ ((hcomm H hH).add_left (hcommT H hH)).smul_left _
   rw [IsSymm, transpose_smul, transpose_add, transpose_transpose, add_comm]
 
-/-- **The Lie algebra of `G` is the sum of those of `K = G ∩ O(m)` and of `P`**, for `G`
+/-- **The Lie algebra of `G` lies in the sum of those of `K = G ∩ O(m)` and of `P`**, for `G`
 transpose-stable and `H₀` regular. In an eigenbasis of `ad H₀` on `𝔤`, the eigenvectors with
 positive eigenvalue lie in the Lie algebra of `N`; one with negative eigenvalue is
 `Z = (Z - Zᵀ) + Zᵀ`; and by regularity the centralizer of `H₀` commutes with `𝔞`, so that its
@@ -603,20 +525,20 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
   set F := (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule
   have hVT (Z) (hZ : Z ∈ V) : Zᵀ ∈ V := transpose_mem_linearLieSubalgebra hstar hZ
   have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E := by
-    refine (mem_linearLieSubalgebra_iff_forall_expUnit _).2 fun t ↦
-      mem_inf.2 ⟨(mem_linearLieSubalgebra_iff_forall_expUnit G).1 hZ t, ?_⟩
+    refine mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
+      mem_inf.2 ⟨mem_linearLieSubalgebra_iff_forall_expUnit.1 hZ t, ?_⟩
     rw [TauCeti.mem_unitarySubgroup_GL_iff, TauCeti.expUnit_coe, ← exp_transpose, transpose_smul, h,
       smul_neg, Matrix.exp_mul_exp_neg]
   have h𝔞F : 𝔞 ≤ F := fun H hH ↦
-    (mem_linearLieSubalgebra_iff_forall_expUnit _).2 fun t ↦
+    mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
       expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
   have hpos (Z) (hZ : Z ∈ V) (c : ℝ) (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) : Z ∈ F :=
-    (mem_linearLieSubalgebra_iff_forall_expUnit _).2 fun t ↦
+    mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
       dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_mem_dynamicUnipotent
-        ((mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).1 hZ) hc h t)
+        (mem_linearLieSubalgebra_iff.1 hZ) hc h t)
   set D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ H₀ - LinearMap.mulRight ℝ H₀
   have hDV (Z) (hZ : Z ∈ V) : D Z ∈ V :=
-    G.linearLieSubalgebra.lie_mem ((mem_linearLieSubalgebra_iff_mem_linearLieAlgebra G).2
+    G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2
       (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) hZ
   have hV : V = ⨆ c, V ⊓ D.eigenspace c := by
     have h := Submodule.inf_iSup_genEigenspace hDV 1
@@ -654,13 +576,11 @@ theorem exists_mul_eq (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G,
   -- `g = k * exp X`, and `exp X` lies in the identity component of `G`.
   obtain ⟨⟨k, X⟩, hkX, -⟩ := existsUnique_unitary_mul_exp_of_isClosed hG hstar hfin hg
   have hXG : TauCeti.expUnit (X : Matrix m m ℝ) ∈ G.ambientConnectedComponentOfOne := by
-    have hX := (mem_linearLieSubalgebra_iff hG).1 (mem_hermitianLieSubmodule.1 X.property).2
+    have hX := mem_linearLieSubalgebra_iff.1 (mem_hermitianLieSubmodule.1 X.property).2
     have hc : Continuous fun t : ℝ ↦ TauCeti.expUnit (t • (X : Matrix m m ℝ)) :=
       TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)
-    rw [← SetLike.mem_coe, coe_ambientConnectedComponentOfOne]
-    refine (isPreconnected_range hc).subset_connectedComponentIn ⟨0, by simp⟩ ?_ ⟨1, by simp⟩
-    rintro _ ⟨t, rfl⟩
-    exact mem_linearLieAlgebra_iff.1 hX t
+    simpa using mem_ambientConnectedComponentOfOne_of_continuous hc
+      (mem_linearLieAlgebra_iff.1 hX) (x₀ := 0) (by simp) 1
   obtain ⟨k', hk', p, hp, hkp⟩ := exists_mul_eq_of_mem_ambientConnectedComponentOfOne hG
     (K := G ⊓ unitarySubgroup (GL m ℝ)) (isCompact_unitarySubgroup.inter_left hG)
     inf_le_left (h𝔞.linearLieSubalgebra_le_sup_minimalParabolic hstar hH₀) hXG
@@ -668,8 +588,7 @@ theorem exists_mul_eq (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G,
     mem_inf.2 ⟨mem_unitaryPart.1 k.property,
       TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property⟩
   refine ⟨_, mul_mem hk hk', p, hp, Units.ext ?_⟩
-  rw [mul_assoc, hkp, hkX, Units.val_mul, TauCeti.expUnit_coe]
-  rfl
+  rw [mul_assoc, hkp, hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply]
 
 /-- **The minimal parabolic subgroup contains the centre of `G`.** The polar factors of a central
 `z` commute with `𝔞`, so the symmetric one is the exponential of an element of `𝔞` and the
@@ -679,13 +598,13 @@ theorem mem_minimalParabolic_of_forall_commute (hG : IsClosed (G : Set (GL m ℝ
     (hz : z ∈ G) (hzc : ∀ g ∈ G, Commute z g) : z ∈ G.minimalParabolic 𝔞 H₀ := by
   obtain ⟨⟨k, X⟩, hkX, -⟩ := existsUnique_unitary_mul_exp_of_isClosed hG hstar hfin hz
   have hXG := mem_hermitianLieSubmodule.1 X.property
-  have hXl := (mem_linearLieSubalgebra_iff hG).1 hXG.2
+  have hXl := mem_linearLieSubalgebra_iff.1 hXG.2
   have hXh := Matrix.isHermitian_iff_isSelfAdjoint.2 hXG.1
   let k' : GL m ℝ := Unitary.toUnits (k : unitaryGroup m ℝ)
   have hk'u : k' ∈ unitarySubgroup (GL m ℝ) :=
     TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property
   have hzk : z = k' * TauCeti.expUnit (X : Matrix m m ℝ) := Units.ext (by
-    rw [hkX, Units.val_mul, TauCeti.expUnit_coe]; rfl)
+    rw [hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply])
   -- `z` commutes with `𝔞`, hence so does `star z * z = exp (2 X)`.
   have hzH (H) (hH : H ∈ 𝔞) : Commute (z : Matrix m m ℝ) H := by
     refine (h𝔞.isHermitian hH).commute_exp_iff.1 ?_

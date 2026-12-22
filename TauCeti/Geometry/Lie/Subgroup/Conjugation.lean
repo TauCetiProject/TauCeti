@@ -91,15 +91,15 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
 
 local instance : CompleteSpace A := FiniteDimensional.completeSpace ℝ A
 
-/-- If the commutators of a closed subgroup `H` with `s` lie in `N`, every eigenvector
+/-- If the commutators of a subgroup `H` with `s` lie in `N`, every eigenvector
 in the Lie algebra of `H` for conjugation by `s` with eigenvalue other than one belongs
 to the Lie algebra of `N`. -/
 theorem mem_linearLieSubalgebra_of_commutator_mem_of_conjLinear_eq_smul
-    {s : Aˣ} {r : ℝ} (hH : IsClosed (H : Set Aˣ)) (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
+    {s : Aˣ} {r : ℝ} (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
     (hx : x ∈ H.linearLieSubalgebra) (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) :
     x ∈ N.linearLieSubalgebra := by
   have h := mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul hc
-    ((mem_linearLieSubalgebra_iff hH).mp hx) hr hw
+    (mem_linearLieSubalgebra_iff.mp hx) hr hw
   rw [mem_linearLieAlgebra_iff] at h
   rw [mem_linearLieSubalgebra]
   apply TauCeti.Lie.mem_lieSubalgebraOfSubgroup_of_forall
@@ -137,7 +137,7 @@ theorem conj_expUnit_mem_of_conj_mem
     (hx : x ∈ H.linearLieSubalgebra) (hy : y ∈ V) (t : ℝ) :
     (TauCeti.expUnit (t • x)).val * y * ↑((TauCeti.expUnit (t • x))⁻¹) ∈ V := by
   have hm := mem_linearLieAlgebra_iff.mp
-    ((mem_linearLieSubalgebra_iff H.isClosed_topologicalClosure).mp
+    (mem_linearLieSubalgebra_iff.mp
       (linearLieSubalgebra_mono H.le_topologicalClosure hx))
   exact conj_mem_of_mem_topologicalClosure hV (hm t) hy
 
@@ -185,17 +185,17 @@ theorem conj_expUnit_sub_mem_of_commutator_mem
   simp only [f, zero_smul, neg_zero, exp_zero, one_mul, mul_one] at he
   exact he
 
-/-- For closed `H`, the Lie algebra of the conjugation kernel consists of elements
+/-- The Lie algebra of the conjugation kernel consists of elements
 of the Lie algebra of `H` whose commutators with `V` belong to `W`. -/
-theorem mem_linearLieSubalgebra_conjugationKernel_iff (hH : IsClosed (H : Set Aˣ))
+theorem mem_linearLieSubalgebra_conjugationKernel_iff
     {hW : ∀ g ∈ H, ∀ z ∈ W, g.val * z * ↑(g⁻¹) ∈ W} :
     x ∈ (conjugationKernel H V W hW).linearLieSubalgebra ↔
       x ∈ H.linearLieSubalgebra ∧ ∀ y ∈ V, x * y - y * x ∈ W := by
   have hw : IsClosed (W : Set A) := W.isClosed_of_finiteDimensional
-  rw [mem_linearLieSubalgebra_iff (isClosed_conjugationKernel hH hw), mem_linearLieAlgebra_iff]
+  rw [mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff]
   constructor
   · intro hm
-    refine ⟨(mem_linearLieSubalgebra_iff hH).mpr (mem_linearLieAlgebra_iff.mpr
+    refine ⟨mem_linearLieSubalgebra_iff.mpr (mem_linearLieAlgebra_iff.mpr
       fun t ↦ (mem_conjugationKernel_iff.mp (hm t)).1), ?_⟩
     intro y hy
     have he (t : ℝ) : W.mkQL (exp (t • x) * y * exp (-(t • x)) - y) = 0 := by
@@ -207,7 +207,7 @@ theorem mem_linearLieSubalgebra_conjugationKernel_iff (hH : IsClosed (H : Set A�
         W.mkQL.comp_hasDerivAt ((TauCeti.hasDerivAt_exp_smul_conj x y 0).sub_const y)
     exact (Submodule.Quotient.mk_eq_zero W).mp (hd.unique (hasDerivAt_const _ _))
   · rintro ⟨hx, hx'⟩ t
-    have hm := mem_linearLieAlgebra_iff.mp ((mem_linearLieSubalgebra_iff hH).mp hx)
+    have hm := mem_linearLieAlgebra_iff.mp (mem_linearLieSubalgebra_iff.mp hx)
     exact mem_conjugationKernel_iff.mpr ⟨hm t,
       fun y hy ↦ conj_expUnit_sub_mem_of_commutator_mem hW hx (hx' y hy) t⟩
 
@@ -226,7 +226,7 @@ theorem conj_sub_mem_of_commutator_mem
       (isClosed_conjugationKernel hH W.isClosed_of_finiteDimensional)
     apply le_trans (Subgroup.linearLieSubalgebra_mono H.ambientConnectedComponentOfOne_le)
     intro y hy
-    refine (mem_linearLieSubalgebra_conjugationKernel_iff hH).mpr ⟨hy, ?_⟩
+    refine mem_linearLieSubalgebra_conjugationKernel_iff.mpr ⟨hy, ?_⟩
     intro z hz
     obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hz
     rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]

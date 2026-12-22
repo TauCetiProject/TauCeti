@@ -57,24 +57,22 @@ theorem transpose_mem_linearLieAlgebra
   rw [Matrix.inverseTranspose_expUnit, Matrix.transpose_smul] at h
   simpa only [neg_smul, neg_neg] using h
 
-/-- The Lie algebra of a closed subgroup of `GL(n, ℝ)` stable under inverse transpose is stable
-under transpose. -/
+/-- The Lie algebra of a subgroup of `GL(n, ℝ)` stable under inverse transpose is stable under
+transpose. -/
 theorem transpose_mem_linearLieSubalgebra
-    (hGc : IsClosed (G : Set (Matrix.GeneralLinearGroup n ℝ)))
     (hG : ∀ g ∈ G, Matrix.GeneralLinearGroup.inverseTranspose g ∈ G)
     (hX : X ∈ G.linearLieSubalgebra) : Xᵀ ∈ G.linearLieSubalgebra :=
-  (mem_linearLieSubalgebra_iff hGc).2 <|
-    transpose_mem_linearLieAlgebra hG ((mem_linearLieSubalgebra_iff hGc).1 hX)
+  mem_linearLieSubalgebra_iff.2 <|
+    transpose_mem_linearLieAlgebra hG (mem_linearLieSubalgebra_iff.1 hX)
 
-/-- **The Lie algebra of a closed subgroup of `GL(n, ℝ)` stable under transposition is
-reductive**: its radical is its centre. -/
+/-- **The Lie algebra of a subgroup of `GL(n, ℝ)` stable under transposition is reductive**: its
+radical is its centre. -/
 theorem hasCentralRadical_linearLieSubalgebra
-    (hGc : IsClosed (G : Set (Matrix.GeneralLinearGroup n ℝ)))
     (hG : ∀ g ∈ G, Matrix.GeneralLinearGroup.inverseTranspose g ∈ G) :
     LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose fun _ hX ↦ by
     simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      transpose_mem_linearLieSubalgebra hGc hG hX).hasCentralRadical
+      transpose_mem_linearLieSubalgebra hG hX).hasCentralRadical
 
 open Matrix
 

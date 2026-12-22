@@ -30,8 +30,9 @@ subspaces are the maximal abelian subspaces of `⊤`.
   maximal abelian subspace of `S`, and its maximality.
 * `Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero`,
   `Submodule.IsMaximalAbelianIn.iInf_ker_ad_inf_eq`, `Submodule.IsMaximalAbelianIn.iInf_ker_ad_eq`,
-  `Submodule.exists_isMaximalAbelianIn_ge`: a maximal abelian subspace of `S` is its own
-  centralizer in `S`, and every abelian subspace of `S` lies in a maximal one.
+  `Submodule.exists_isMaximalAbelianIn_ge`, `Submodule.exists_isMaximalAbelianIn_mem`: a maximal
+  abelian subspace of `S` is its own centralizer in `S`, and every abelian subspace and every
+  element of `S` lies in a maximal one.
 * `Submodule.IsMaximalAbelianIn.eq_bot_iff`: a maximal abelian subspace of `S` is zero exactly
   when `S` is.
 * `TauCeti.iInf_ker_ad_eq_of_forall_lt`: a maximal abelian subspace is its own centralizer.
@@ -133,6 +134,16 @@ theorem exists_isMaximalAbelianIn_ge {𝔟 S : Submodule R L} (h𝔟 : 𝔟 ≤ 
   obtain ⟨𝔢, h𝔢, hy⟩ := (mem_sSup_of_directed ⟨𝔠, h𝔠⟩ hdir).mp hy
   obtain ⟨𝔣, h𝔣, h𝔡𝔣, h𝔢𝔣⟩ := hdir 𝔡 h𝔡 𝔢 h𝔢
   exact (hc h𝔣).2 x (h𝔡𝔣 hx) y (h𝔢𝔣 hy)
+
+/-- Every element of `S` lies in a maximal abelian subspace of `S`. -/
+theorem exists_isMaximalAbelianIn_mem {S : Submodule R L} (hx : x ∈ S) :
+    ∃ 𝔱, 𝔱.IsMaximalAbelianIn S ∧ x ∈ 𝔱 := by
+  obtain ⟨𝔱, hx𝔱, h𝔱⟩ := exists_isMaximalAbelianIn_ge
+    ((span_singleton_le_iff_mem _ _).mpr hx) fun a ha b hb ↦ by
+      obtain ⟨r, rfl⟩ := mem_span_singleton.mp ha
+      obtain ⟨s, rfl⟩ := mem_span_singleton.mp hb
+      simp
+  exact ⟨𝔱, h𝔱, hx𝔱 (mem_span_singleton_self x)⟩
 
 end Submodule
 

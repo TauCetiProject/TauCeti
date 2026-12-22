@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -13,7 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 /-!
 # The minimal parabolic subgroup of `GL(n, ℝ)` is the upper triangular group
 
-Let `G = GL(m, ℝ)` for a finite index type `m`, and let `𝔞` be the space of diagonal matrices.
+Let `G = GL(m, ℝ)` for a finite index type `m`, and let `𝔞` be the space of diagonal matrices
+(`TauCeti.diagonalCartan`).
 
 * `𝔞` is a maximal abelian subspace of the symmetric matrices
   (`TauCeti.Examples.MinimalParabolic.isMaximalAbelianSymmetric_diagonal`), while in `GL(2, ℝ)`
@@ -45,35 +47,19 @@ namespace TauCeti.Examples.MinimalParabolic
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-variable (m) in
-/-- The space of diagonal matrices. -/
-abbrev diagonalMatrices : Submodule ℝ (Matrix m m ℝ) :=
-  (diagonalLinearMap m ℝ ℝ).range
-
-omit [Fintype m] in
-theorem mem_diagonalMatrices {X : Matrix m m ℝ} :
-    X ∈ diagonalMatrices m ↔ ∃ d, diagonal d = X :=
-  Iff.rfl
-
 private theorem mem_linearLieAlgebra_top (X : Matrix m m ℝ) :
     X ∈ (⊤ : Subgroup (GL m ℝ)).linearLieAlgebra :=
   Subgroup.mem_linearLieAlgebra_iff.2 fun _ ↦ Subgroup.mem_top _
 
 /-- A matrix commuting with `diag(d)`, for distinct `d i`, is diagonal. -/
 private theorem mem_of_commute {d : m → ℝ} (hd : Function.Injective d) {Z : Matrix m m ℝ}
-    (hZ : Commute Z (diagonal d)) : Z ∈ diagonalMatrices m := by
-  refine ⟨Z.diag, ?_⟩
-  ext i j
-  by_cases hij : i = j
-  · subst hij
-    simp
-  · simp [hij, commute_diagonal_iff.1 hZ.symm i j (hd.ne hij)]
+    (hZ : Commute Z (diagonal d)) : Z ∈ (diagonalCartan ℝ m).toSubmodule :=
+  mem_diagonalCartan_iff.2 fun i j hij ↦ commute_diagonal_iff.1 hZ.symm i j (hd.ne hij)
 
-private theorem commute_diagonalMatrices {X Y : Matrix m m ℝ} (hX : X ∈ diagonalMatrices m)
-    (hY : Y ∈ diagonalMatrices m) : Commute X Y := by
-  obtain ⟨d, rfl⟩ := hX
-  obtain ⟨e, rfl⟩ := hY
-  exact commute_diagonal d e
+private theorem commute_of_mem {X Y : Matrix m m ℝ} (hX : X ∈ (diagonalCartan ℝ m).toSubmodule)
+    (hY : Y ∈ (diagonalCartan ℝ m).toSubmodule) : Commute X Y :=
+  commute_iff_lie_eq.2 (lie_eq_zero_of_isDiag (mem_diagonalCartan_iff_isDiag.1 hX)
+    (mem_diagonalCartan_iff_isDiag.1 hY))
 
 private theorem exists_injective (m : Type*) [Finite m] : ∃ d : m → ℝ, Function.Injective d :=
   have := Fintype.ofFinite m
@@ -83,21 +69,19 @@ private theorem exists_injective (m : Type*) [Finite m] : ∃ d : m → ℝ, Fun
 /-- **The diagonal matrices are a maximal abelian subspace** of the symmetric matrices, the
 symmetric part of the Lie algebra of `GL(m, ℝ)`. -/
 theorem isMaximalAbelianSymmetric_diagonal :
-    (⊤ : Subgroup (GL m ℝ)).IsMaximalAbelianSymmetric (diagonalMatrices m) where
-  isSymm := by
-    rintro _ ⟨d, rfl⟩
-    exact isSymm_diagonal d
+    (⊤ : Subgroup (GL m ℝ)).IsMaximalAbelianSymmetric (diagonalCartan ℝ m).toSubmodule where
+  isSymm _ hH := (mem_diagonalCartan_iff_isDiag.1 hH).isSymm
   mem_linearLieAlgebra H _ := mem_linearLieAlgebra_top H
-  commute _ hH _ hH' := commute_diagonalMatrices hH hH'
+  commute _ hH _ hH' := commute_of_mem hH hH'
   mem_of_forall_commute Z _ _ hZ := by
     obtain ⟨d, hd⟩ := exists_injective m
-    exact mem_of_commute hd (hZ _ ⟨d, rfl⟩)
+    exact mem_of_commute hd (hZ _ (diagonal_mem_diagonalCartan d))
 
 /-- **`diag(d)` is regular for `GL(m, ℝ)` exactly when the `d i` are distinct.** For `d i = d j`
 with `i ≠ j`, the matrix unit `E i j` commutes with `diag(d)` but not with all diagonal
 matrices. -/
 theorem isRegularElement_diagonal_iff {d : m → ℝ} :
-    (⊤ : Subgroup (GL m ℝ)).IsRegularElement (diagonalMatrices m) (diagonal d) ↔
+    (⊤ : Subgroup (GL m ℝ)).IsRegularElement (diagonalCartan ℝ m).toSubmodule (diagonal d) ↔
       Function.Injective d := by
   constructor
   · intro h i j hij
@@ -108,26 +92,30 @@ theorem isRegularElement_diagonal_iff {d : m → ℝ} :
         rintro ⟨rfl, rfl⟩
         exact hkl hij).symm
     obtain ⟨e, he⟩ := exists_injective m
-    have := h.commute_of_commute _ (mem_linearLieAlgebra_top _) hc (diagonal e) ⟨e, rfl⟩
+    have := h.commute_of_commute _ (mem_linearLieAlgebra_top _) hc (diagonal e)
+      (diagonal_mem_diagonalCartan e)
     have h1 := commute_diagonal_iff.1 this.symm i j (he.ne hne)
     simp at h1
-  · exact fun hd ↦ ⟨⟨d, rfl⟩, fun Z _ hZ H hH ↦ commute_diagonalMatrices (mem_of_commute hd hZ) hH⟩
+  · exact fun hd ↦ ⟨diagonal_mem_diagonalCartan d,
+      fun Z _ hZ H hH ↦ commute_of_mem (mem_of_commute hd hZ) hH⟩
 
 /-- **`M` is the group of diagonal sign matrices** for `GL(m, ℝ)` and diagonal `𝔞`. -/
 theorem mem_orthogonalCentralizer_iff {k : GL m ℝ} :
-    k ∈ (⊤ : Subgroup (GL m ℝ)).orthogonalCentralizer (diagonalMatrices m) ↔
+    k ∈ (⊤ : Subgroup (GL m ℝ)).orthogonalCentralizer (diagonalCartan ℝ m).toSubmodule ↔
       ∃ ε : m → ℝ, (∀ i, ε i = 1 ∨ ε i = -1) ∧ (k : Matrix m m ℝ) = diagonal ε := by
   rw [Subgroup.mem_orthogonalCentralizer]
   constructor
   · rintro ⟨-, hk, hc⟩
     obtain ⟨d, hd⟩ := exists_injective m
-    obtain ⟨ε, hε⟩ := mem_of_commute hd (hc _ ⟨d, rfl⟩)
-    refine ⟨ε, fun i ↦ ?_, hε.symm⟩
+    have hε := (mem_diagonalCartan_iff_isDiag.1
+      (mem_of_commute hd (hc _ (diagonal_mem_diagonalCartan d)))).diagonal_diag
+    refine ⟨_, fun i ↦ ?_, hε.symm⟩
     rw [mem_unitarySubgroup_GL_iff, ← hε] at hk
     have h1 := congrFun (congrFun hk i) i
     simpa [mul_self_eq_one_iff] using h1
   · rintro ⟨ε, hε, hk⟩
-    refine ⟨Subgroup.mem_top _, ?_, fun H hH ↦ hk ▸ commute_diagonalMatrices ⟨ε, rfl⟩ hH⟩
+    refine ⟨Subgroup.mem_top _, ?_, fun H hH ↦
+      hk ▸ commute_of_mem (diagonal_mem_diagonalCartan ε) hH⟩
     rw [mem_unitarySubgroup_GL_iff, hk, diagonal_transpose, diagonal_mul_diagonal,
       ← diagonal_one]
     congr 1
@@ -135,23 +123,26 @@ theorem mem_orthogonalCentralizer_iff {k : GL m ℝ} :
     rcases hε i with h | h <;> simp [h]
 
 /-- An invertible diagonal matrix is a sign matrix times the exponential of a diagonal one. -/
-private theorem exists_eq_mul_expUnit {l : GL m ℝ} (hl : (l : Matrix m m ℝ) ∈ diagonalMatrices m) :
-    ∃ k ∈ (⊤ : Subgroup (GL m ℝ)).orthogonalCentralizer (diagonalMatrices m),
-      ∃ H ∈ diagonalMatrices m, k * expUnit H = l := by
-  obtain ⟨a, ha⟩ := hl
+private theorem exists_eq_mul_expUnit {l : GL m ℝ}
+    (hl : (l : Matrix m m ℝ) ∈ (diagonalCartan ℝ m).toSubmodule) :
+    ∃ k ∈ (⊤ : Subgroup (GL m ℝ)).orthogonalCentralizer (diagonalCartan ℝ m).toSubmodule,
+      ∃ H ∈ (diagonalCartan ℝ m).toSubmodule, k * expUnit H = l := by
+  obtain ⟨a, ha⟩ : ∃ a, diagonal a = (l : Matrix m m ℝ) :=
+    ⟨_, (mem_diagonalCartan_iff_isDiag.1 hl).diagonal_diag⟩
   have ha0 (i : m) : a i ≠ 0 := by
     have h1 := (isUnit_iff_isUnit_det _).1 l.isUnit
-    rw [← ha, diagonalLinearMap_apply, det_diagonal, isUnit_iff_ne_zero] at h1
+    rw [← ha, det_diagonal, isUnit_iff_ne_zero] at h1
     exact Finset.prod_ne_zero_iff.1 h1 i (Finset.mem_univ i)
   let k : GL m ℝ := l * (expUnit (diagonal fun i ↦ Real.log |a i|))⁻¹
   have hk : (k : Matrix m m ℝ) = diagonal fun i ↦ a i * |a i|⁻¹ := by
     rw [Units.val_mul, ← expUnit_neg, expUnit_coe, ← ha, diagonal_neg, exp_diagonal,
-      diagonalLinearMap_apply, diagonal_mul_diagonal]
+      diagonal_mul_diagonal]
     congr 1
     funext i
     rw [Pi.coe_exp, ← Real.exp_eq_exp_ℝ, Real.exp_neg,
       Real.exp_log (abs_pos.2 (ha0 i))]
-  refine ⟨k, mem_orthogonalCentralizer_iff.2 ⟨_, fun i ↦ ?_, hk⟩, _, ⟨_, rfl⟩,
+  refine ⟨k, mem_orthogonalCentralizer_iff.2 ⟨_, fun i ↦ ?_, hk⟩, _,
+    diagonal_mem_diagonalCartan _,
     inv_mul_cancel_right _ _⟩
   rcases (ha0 i).lt_or_gt with h | h
   · right
@@ -163,14 +154,15 @@ private theorem exists_eq_mul_expUnit {l : GL m ℝ} (hl : (l : Matrix m m ℝ) 
 triangular group.** -/
 theorem minimalParabolic_eq {m : Type*} [Fintype m] [LinearOrder m] {d : m → ℝ}
     (hd : StrictAnti d) :
-    (⊤ : Subgroup (GL m ℝ)).minimalParabolic (diagonalMatrices m) (diagonal d) =
+    (⊤ : Subgroup (GL m ℝ)).minimalParabolic (diagonalCartan ℝ m).toSubmodule (diagonal d) =
       upperTriangularGroup m ℝ := by
-  have hH₀ : diagonal d ∈ diagonalMatrices m := ⟨d, rfl⟩
+  have hH₀ : diagonal d ∈ (diagonalCartan ℝ m).toSubmodule :=
+    diagonal_mem_diagonalCartan d
   have hQ {g : GL m ℝ} : g ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic (diagonal d) ↔
       g ∈ upperTriangularGroup m ℝ := by
     rw [Subgroup.mem_dynamicParabolic_diagonal_iff, UpperTriangularGroup.mem_iff]
-    simp only [Subgroup.mem_top, true_and, hd.lt_iff_gt]
-    exact Iff.rfl
+    simp only [Subgroup.mem_top, true_and, hd.lt_iff_gt, IsUpperTriangular, BlockTriangular,
+      id_eq]
   refine le_antisymm (fun g hg ↦ hQ.1
     (isMaximalAbelianSymmetric_diagonal.minimalParabolic_le_dynamicParabolic hH₀ hg)) fun g hg ↦ ?_
   -- The Levi factor of `g` commutes with `diag(d)`, so it is diagonal.
