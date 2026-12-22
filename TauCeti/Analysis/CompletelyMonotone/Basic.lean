@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
@@ -566,17 +567,11 @@ protected lemma sum {ι : Type*} {s : Finset ι} {F : ι → ℝ → ℝ}
 
 end IsContinuousCompletelyMonotoneOnIoi
 
-/-- The `max`-truncation of a function antitone on a closed half-line is antitone everywhere:
-the totalization step of the half-line limit lemma below. -/
-private lemma antitone_comp_max {f : ℝ → ℝ} {a : ℝ} (hf : AntitoneOn f (Ici a)) :
-    Antitone fun t : ℝ => f (max t a) := fun _ _ hab =>
-  hf (mem_Ici.mpr (le_max_right _ _)) (mem_Ici.mpr (le_max_right _ _)) (max_le_max_right a hab)
-
 /-- A function antitone on a closed half-line lies above its limit at infinity there. -/
 private lemma le_of_tendsto_atTop_of_antitoneOn_Ici {f : ℝ → ℝ} {a : ℝ} (hf : AntitoneOn f (Ici a))
     {L : ℝ} (hL : Tendsto f atTop (𝓝 L)) {T : ℝ} (hT : a ≤ T) : L ≤ f T := by
   set g₀ := fun t : ℝ => f (max t a) with hg₀
-  have hg_anti : Antitone g₀ := antitone_comp_max hf
+  have hg_anti : Antitone g₀ := hf.comp_sup_right
   have := hg_anti.le_of_tendsto
     (hL.congr' (eventually_atTop.mpr ⟨a, fun t ht => by simp [hg₀, max_eq_left ht]⟩)) T
   simpa [hg₀, max_eq_left hT] using this

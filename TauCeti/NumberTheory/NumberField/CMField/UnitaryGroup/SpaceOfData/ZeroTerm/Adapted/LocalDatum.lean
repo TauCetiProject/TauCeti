@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.MeasureTheory.Integral.Pi
@@ -46,6 +45,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 ## Main results
 
+* `TauCeti.WeilData.localDatum_of_isEmpty`: on the zero space the local datum of `v` and `Ψ` is
+  `v(0) Ψ(0) · vac`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`: the value at `y` of
   the slice of the function `x ↦ Ψ (π ∘ x)`, when `Ψ` factors at the points with last part `π ∘ y`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
@@ -126,6 +127,21 @@ theorem localDatum_smul_right (Ψ : LocallyConstant.compactlySupported ℂ (n �
     W.localDatum s hc h Ψ (c • v) = c • W.localDatum s hc h Ψ v := by
   simp [localDatum_def]
 
+/-- The local datum is a continuous function of the Fock vector. -/
+@[fun_prop]
+theorem continuous_localDatum (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    Continuous (W.localDatum s hc h Ψ) := by
+  simp only [funext (W.localDatum_def s hc h Ψ)]
+  fun_prop
+
+/-- **The local datum of an integral of Fock vectors** is the integral of the local data. -/
+theorem localDatum_integral (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y}
+    {v : Y → Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)} (hv : Integrable v ρ) :
+    W.localDatum s hc h Ψ (∫ y, v y ∂ρ) = ∫ y, W.localDatum s hc h Ψ (v y) ∂ρ := by
+  simp only [localDatum_def]
+  exact (((W.realIntegrated s).flip _).integral_comp_comm hv).symm
+
 /-- The local datum of the function `0` is `0`. -/
 @[simp]
 theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
@@ -163,6 +179,15 @@ theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n →
       ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
         (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
           (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+
+/-- On the zero space the local datum of the Fock vector `v` and the function `Ψ` is `v 0 Ψ 0`
+times the vacuum. -/
+@[simp]
+theorem localDatum_of_isEmpty [IsEmpty n] (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ v = (v 0 * Ψ.val 0) • W.dataVacuum s := by
+  simp only [localDatum_def, schrodingerOp_of_isEmpty, realIntegrated_of_isEmpty, smul_smul,
+    Subsingleton.elim (π ∘ (0 : n → 𝔸ᶠ[E])) 0]
 
 end WeilData
 
@@ -318,22 +343,10 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
           (LocallyConstant.mem_compactlySupported.1 Ψ₀.property))⟩ :=
     Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous
       (fun y ↦ Ψ₀.val y) f z h_prod)
-  -- The moved vacuum at the index `z − e_U z = e_{Uᶜ} z`, `U = A ∪ conj A`, is `c vac₀` exactly
-  -- when `z` is integral outside `U`.
-  have h_vac : T ((adelicInvStar t).adelicMulVec
-      (W.finVec (z - projectPlaces (A ∪ conjPlace ⁻¹' A) z)))
-        (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
-      (if z ∈ integralBox (K := E) (A ∪ conjPlace ⁻¹' A)ᶜ then c else 0) • W.dataVacuum s₀ := by
-    have h_sub : z - projectPlaces (A ∪ conjPlace ⁻¹' A) z =
-        projectPlaces (A ∪ conjPlace ⁻¹' A)ᶜ z := by
-      rw [projectPlaces_eq_smul, projectPlaces_eq_smul, ← one_sub_indicatorOne, sub_smul,
-        one_smul]
-    rw [h_sub, hg.apply_dataWeilRep_dataVacuum_finVec W h₄ h₇ hT hcD,
-      mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles]
   -- The real mixed model splits off `v[a]`; the named vacuum then has slice `k` times that of
-  -- `Ψ₀`, at the moved vacuum.
+  -- `Ψ₀`.
   rw [localDatum_def, hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h_re, h_fin, h_idx,
-    hg.apply_dataWeilRep_schrodingerOp W A h₄ h₇ hT hc hΨ, projOn_dataVacuum, h_slice, h_vac]
+    hg.apply_dataWeilRep_schrodingerOp_dataVacuum W h₄ h₇ hT hc hcD hΨ, h_slice]
   simp only [map_smul, _root_.smul_apply, smul_smul, localDatum_def]
 
 end IsotropicSplitting

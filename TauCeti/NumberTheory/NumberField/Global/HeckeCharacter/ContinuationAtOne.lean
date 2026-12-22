@@ -202,7 +202,7 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
     ContinuousMulEquiv.val_prodUnits_symm_apply _ _ p
   have he : e p =
       IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1 * IdeleGroup.ofFiniteIdele (𝓞 K) K p.2 :=
-    Units.ext (Prod.ext (by simp [he_val]) (by simp [he_val]))
+    IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele p
   have hχ_split : χ (QuotientGroup.mk (e p)) =
       χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1)) * χ.finitePart p.2 := by
     rw [he, QuotientGroup.mk_mul, map_mul, finitePart_apply]
@@ -407,8 +407,7 @@ private theorem analyticAt_one_thetaSum_diff
   obtain ⟨δ, hδ, C, _, hdiff⟩ := exists_abs_thetaSum_sub_thetaSum_le_mul_rpow d hr₁
   have hdiff_on := TauCeti.differentiableOn_integral_mul_cpow
     ((IdeleGroup.principalSubgroup (𝓞 K) K).cutoffMeasure (ideleHaar K))
-    coe_ideleNorm_pos (continuous_coe_ideleNorm (K := K)).measurable.aemeasurable
-    (α := 1 - δ) fun σ hσ ↦
+    coe_ideleNorm_pos (α := 1 - δ) fun σ hσ ↦
       integrable_thetaSum_diff_mul_rpow hχ₀ d hcnorm hdiff (hint_r (σ + δ) (by linarith))
   exact hdiff_on.analyticAt
     ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp [hδ]))
