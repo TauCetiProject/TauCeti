@@ -97,6 +97,15 @@ theorem integral_inner_stft (h k g f : H) :
       exact integral_prod_mul (μ := volume) (ν := volume) (fun t ↦ ⟪k t, f t⟫_ℂ)
         (fun t ↦ ⟪g (-t), h (-t)⟫_ℂ)
 
+/-- The energy form of Moyal's identity: the squared modulus of the coefficient integrates to
+`(‖g‖ ‖f‖)²`. -/
+theorem integral_norm_stft_sq (g f : H) : ∫ z, ‖stft g f z‖ ^ 2 = (‖g‖ * ‖f‖) ^ 2 := by
+  have h := integral_inner_stft g f g f
+  simp only [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
+    integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at h
+  rw [h]
+  ring
+
 private theorem inner_toLp_stft (h k g f : H) :
     ⟪(memLp_stft h k).toLp _, (memLp_stft g f).toLp _⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ :=
   (L2.toLp_inner_of_ae_eq (𝕜 := ℂ) (memLp_stft h k) (memLp_stft g f).coeFn_toLp).trans
