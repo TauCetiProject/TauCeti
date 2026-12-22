@@ -46,17 +46,12 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using ho.smul g
   have hUc : IsCompact (U : Set A) := by
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using hc.smul g
-  have h := AddSubgroup.relIndex_mul_measure_eq ho hc hUo hUc μ
   have hscaled : μ U = (distribHaarChar A g : ℝ≥0∞) * μ K := by
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using
       (distribHaarChar_mul μ g (K : Set A)).symm
-  rw [hscaled, ← mul_assoc, ENNReal.mul_left_inj (ho.measure_pos μ ⟨0, K.zero_mem⟩).ne'
-    hc.measure_ne_top] at h
-  have hmul : (K.relIndex U : ℝ≥0) = (U.relIndex K : ℝ≥0) * distribHaarChar A g := by
-    exact_mod_cast h
-  have hne : (K.relIndex U : ℝ≥0) ≠ 0 := by
-    exact_mod_cast AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact ho hUc
-  rw [eq_div_iff hne, hmul, mul_comm, mul_inv_cancel_right₀ (distribHaarChar_pos (g := g)).ne']
+  rw [AddSubgroup.indexRatio_eq_of_measure_eq ho hc hUo hUc μ hscaled, ← NNRat.cast_inv,
+    AddSubgroup.inv_indexRatio, AddSubgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast,
+    NNRat.cast_natCast]
 
 /-- For an automorphism taking a compact open subgroup into itself, the inverse scaling
 factor is the ordinary finite index of its image. -/

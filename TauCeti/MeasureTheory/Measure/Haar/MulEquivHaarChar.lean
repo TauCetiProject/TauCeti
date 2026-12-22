@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus
 import TauCeti.Algebra.Group.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The Haar scaling factor of an automorphism
@@ -21,7 +20,8 @@ the factor by which `φ` scales regular Haar measures. This file computes it in 
 * For a regular Haar measure, preimages of any set under the `n`th inverse iterate of `D` scale its
   measure by `(mulEquivHaarChar D)^n` (`MeasureTheory.Measure.measure_preimage_iterate_symm`).
 * If the group has a compact open subgroup `U`, the factor of `φ` is the index ratio
-  `[φ(U) : φ(U) ∩ U] / [U : φ(U) ∩ U]` (`MeasureTheory.mulEquivHaarChar_eq_indexRatio`). For a
+  `[φ(U) : φ(U) ∩ U] / [U : φ(U) ∩ U]` (`MeasureTheory.mulEquivHaarChar_eq_indexRatio`, with the
+  additive version `MeasureTheory.addEquivAddHaarChar_eq_indexRatio`). For a
   locally profinite group it is therefore the modulus `TauCeti.ContinuousAut.modulus`, which is
   defined without measures (`MeasureTheory.mulEquivHaarChar_eq_modulus`).
 
@@ -57,24 +57,19 @@ omit m [m.IsHaarMeasure] [m.Regular]
 
 /-- **Index formula for the Haar scaling factor.** If `U` is a compact open subgroup, then `φ`
 scales regular Haar measures by the ratio `[φ(U) : φ(U) ∩ U] / [U : φ(U) ∩ U]`. -/
+@[to_additive /-- **Index formula for the additive Haar scaling factor.** If `U` is a compact open
+additive subgroup, then `φ` scales regular additive Haar measures by the ratio
+`[φ(U) : φ(U) ∩ U] / [U : φ(U) ∩ U]`. -/]
 theorem mulEquivHaarChar_eq_indexRatio (φ : V ≃ₜ* V) {U : Subgroup V} (ho : IsOpen (U : Set V))
     (hc : IsCompact (U : Set V)) :
     mulEquivHaarChar φ = ((U.map φ.toMulEquiv.toMonoidHom).indexRatio U : ℝ≥0) := by
   let μ : Measure V := haar
   let W := U.map φ.toMulEquiv.toMonoidHom
   have hWU : (W : Set V) = φ '' U := Subgroup.coe_map _ _
-  have hWo : IsOpen (W : Set V) := hWU ▸ φ.toHomeomorph.isOpenMap _ ho
-  have hWc : IsCompact (W : Set V) := hWU ▸ hc.image φ.continuous
-  have h := Subgroup.relIndex_mul_measure_eq ho hc hWo hWc μ
   have hscale := mulEquivHaarChar_smul_preimage μ (X := (W : Set V)) φ
   rw [hWU, preimage_image_eq _ φ.injective, ← hWU, ENNReal.smul_def, smul_eq_mul] at hscale
-  rw [← hscale, ← mul_assoc, ENNReal.mul_left_inj (ho.measure_pos μ ⟨1, U.one_mem⟩).ne'
-    hc.measure_ne_top] at h
-  have hmul : (U.relIndex W : ℝ≥0) = W.relIndex U * mulEquivHaarChar φ := by exact_mod_cast h
-  have hne : (W.relIndex U : ℝ≥0) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hWo hc)
-  rw [Subgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast,
-    eq_div_iff hne, hmul, mul_comm]
+  exact Subgroup.indexRatio_eq_of_measure_eq ho hc (hWU ▸ φ.toHomeomorph.isOpenMap _ ho)
+    (hWU ▸ hc.image φ.continuous) μ hscale.symm
 
 /-- **The Haar scaling factor of an automorphism of a locally profinite group is its modulus.** -/
 theorem mulEquivHaarChar_eq_modulus {N : Type*} [Group N] [TopologicalSpace N]

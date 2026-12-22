@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.GroupTheory.Index.Ratio
 -- Proof-only: right translation of an inner regular Haar measure scales by the modular character.
 import Mathlib.MeasureTheory.Group.ModularCharacter
 -- Proof-only: change of variables in set integrals along a measurable embedding.
@@ -114,6 +115,9 @@ compact.
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_eq`, `AddSubgroup.relIndex_mul_measure_eq`:
   `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for compact open `U` and `V` and left-invariant `μ`.
+* `Subgroup.indexRatio_eq_of_measure_eq`, `AddSubgroup.indexRatio_eq_of_measure_eq`: if
+  `μ(W) = c · μ(U)` for compact open `U` and `W`, then `c` is the index ratio
+  `[W : W ∩ U] / [U : W ∩ U]`.
 * `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
   `Subgroup.measure_inf_eq_inv_relIndex`, `AddSubgroup.measure_inf_eq_inv_relIndex`: for `K`
   compact and `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant
@@ -162,7 +166,7 @@ compact.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Pointwise
+open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti
 
@@ -662,6 +666,28 @@ theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [TopologicalSpace
     rw [← Subgroup.inf_relIndex_right H K]
     exact Subgroup.relIndex_mul_measure_of_le inf_le_right hKo.measurableSet hIo.measurableSet μ
   rw [← key hVo hUo hUc, ← key hUo hVo hVc, inf_comm V U, mul_left_comm]
+
+/-- **Measure ratios of compact open subgroups are index ratios**: if `μ(W) = c · μ(U)` for compact
+open subgroups `U` and `W` and a left-invariant measure `μ` that is positive on open sets and finite
+on compact sets, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/
+@[to_additive
+/-- **Measure ratios of compact open additive subgroups are index ratios**: if `μ(W) = c · μ(U)` for
+compact open additive subgroups `U` and `W` and an additively left-invariant measure `μ` that is
+positive on open sets and finite on compact sets, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/]
+theorem Subgroup.indexRatio_eq_of_measure_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [MeasurableSpace G] [BorelSpace G] {U W : Subgroup G}
+    (hUo : IsOpen (U : Set G)) (hUc : IsCompact (U : Set G)) (hWo : IsOpen (W : Set G))
+    (hWc : IsCompact (W : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure]
+    [IsFiniteMeasureOnCompacts μ] {c : ℝ≥0} (h : μ W = c * μ U) :
+    c = (W.indexRatio U : ℝ≥0) := by
+  have key := Subgroup.relIndex_mul_measure_eq hUo hUc hWo hWc μ
+  rw [h, ← mul_assoc, ENNReal.mul_left_inj (hUo.measure_pos μ ⟨1, U.one_mem⟩).ne'
+    hUc.measure_ne_top] at key
+  have hmul : (U.relIndex W : ℝ≥0) = W.relIndex U * c := by exact_mod_cast key
+  have hne : (W.relIndex U : ℝ≥0) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hWo hUc)
+  rw [Subgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast,
+    eq_div_iff hne, hmul, mul_comm]
 
 /-! ### Open subgroups of a compact subgroup
 
