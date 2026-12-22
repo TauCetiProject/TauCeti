@@ -9,27 +9,25 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.LinearAlgebra.Multilinear.ScalarTower
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.RingTheory.HochschildCohomology.Functoriality
 
 /-!
 # Hochschild cochains of a commutative algebra as a complex of modules over the algebra
 
 Let `R` be a commutative `k`-algebra and `M` an `R`-bimodule. The ring `R` acts on the Hochschild
 cochains `Cⁿ(R, M)`, the `k`-multilinear maps `Rⁿ → M`, through the left action on their values,
-`(r • ψ)(a₁, …, aₙ) = r ψ(a₁, …, aₙ)`. Every coface, and hence the Hochschild coboundary `δ`,
-commutes with this action: the zeroth coface uses `a₁ (r m) = r (a₁ m)`, which holds because `R` is
-commutative, and the last coface uses `(r m) aₙ = r (m aₙ)`, which holds because the two actions
-on `M` commute. So the Hochschild cochain complex of `R` is a complex of `R`-modules, and Hochschild
-cohomology `HHⁿ(R, M)` is an `R`-module. Restricting scalars along `k → R` recovers the Hochschild
-cochain complex and Hochschild cohomology over `k`.
-
-In degree one the `R`-module structure on cochains is the pointwise one on `k`-linear maps
-`R → M`, so on the degree-one cocycles, the derivations, it is the pointwise `R`-module structure
-of derivations.
+`(r • ψ)(a₁, …, aₙ) = r ψ(a₁, …, aₙ)`. This is the map of cochains induced by `r • ·` on `M`, so
+every coface, and hence the Hochschild coboundary `δ`, commutes with it: the zeroth coface uses
+`a₁ (r m) = r (a₁ m)`, which holds because `R` is commutative, and the last coface uses
+`(r m) aₙ = r (m aₙ)`, which holds because the two actions on `M` commute. So the Hochschild
+cochain complex of `R` is a complex of `R`-modules, and Hochschild cohomology `HHⁿ(R, M)` is an
+`R`-module. Restricting scalars along `k → R` recovers the Hochschild cochain complex and Hochschild
+cohomology over `k`.
 
 The `R`-module structure is the one through which the Hochschild cochains of `R` with
 coefficients in a symmetric bimodule `M` are the `R`-linear duals of the Hochschild chains of `R`,
 and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M)` with
-`Hom_R(Ωⁿ_{R/k}, M)` for smooth `R`.
+`Hom_R(Ωⁿ_{R/k}, M)` for smooth `R` and a symmetric bimodule `M`.
 
 ## Main definitions
 
@@ -37,6 +35,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   as an `R`-linear map.
 * `TauCeti.hochschildCommBimoduleCochainComplex`: the Hochschild cochain complex of a commutative
   algebra, as a complex of `R`-modules.
+* `TauCeti.hochschildCommBimoduleCochainComplexXIso`: its term of degree `n` is the module of
+  `n`-cochains.
 * `TauCeti.hochschildCommBimoduleCohomology`: Hochschild cohomology of a commutative algebra, as an
   `R`-module.
 * `TauCeti.hochschildCommBimoduleCochainComplexRestrictScalarsIso`: restricting scalars along
@@ -46,8 +46,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
 
 ## Main results
 
-* `TauCeti.hochschildBimoduleCoface_smul`, `TauCeti.hochschildBimoduleCoboundary_smul`: the cofaces
-  and the Hochschild coboundary commute with the action of `R` on values.
+* `TauCeti.hochschildBimoduleCoboundary_smul`: the Hochschild coboundary commutes with the action
+  of `R` on values.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ`: the identification
   of cohomology sends the class of a cycle to the Hochschild cohomology class of the same cocycle.
 
@@ -70,26 +70,22 @@ variable (k : Type u) (R : Type v) (M : Type w) [CommRing k] [CommRing R] [Algeb
   [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
 
 variable {k R M} in
-/-- The cofaces of the Hochschild cochains of a commutative algebra commute with the action of the
-algebra on values. -/
-theorem hochschildBimoduleCoface_smul {n : ℕ} (i : Fin (n + 2)) (r : R)
-    (ψ : (Fin n → R) →ₘₗ[k] M) :
-    hochschildBimoduleCoface k R M i (r • ψ) = r • hochschildBimoduleCoface k R M i ψ := by
-  ext a
-  induction i using Fin.cases with
-  | zero => simp [smul_comm (a 0) r]
-  | succ i =>
-    induction i using Fin.lastCases with
-    | last => simp [Fin.succ_last, smul_comm r (op (a (Fin.last n)))]
-    | cast j => simp
-
-variable {k R M} in
 /-- The Hochschild coboundary of a commutative algebra commutes with the action of the algebra on
 values. -/
 theorem hochschildBimoduleCoboundary_smul (n : ℕ) (r : R) (ψ : (Fin n → R) →ₘₗ[k] M) :
     hochschildBimoduleCoboundary k R M n (r • ψ) = r • hochschildBimoduleCoboundary k R M n ψ := by
-  simp only [hochschildBimoduleCoboundary_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply,
-    hochschildBimoduleCoface_smul, Finset.smul_sum, smul_comm r]
+  -- Acting by `r` on values is the map of cochains induced by the identity of `R` and by `r • ·`
+  -- on `M`. The latter commutes with the left action of `R` on `M`, used by the zeroth coface,
+  -- because `R` is commutative, and with the right action, used by the last coface, because the
+  -- two actions commute.
+  have h (m : ℕ) (χ : (Fin m → R) →ₘₗ[k] M) :
+      MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id k R).toLinearMap)
+        (DistribSMul.toLinearMap k M r) χ = r • χ :=
+    MultilinearMap.ext fun _ ↦ by simp
+  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun
+    (NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap (NonUnitalAlgHom.id k R)
+      (DistribSMul.toLinearMap k M r) (fun a x ↦ smul_comm r a x) (fun a x ↦ smul_comm r (op a) x)
+      n) ψ
 
 /-- The Hochschild coboundary `δ : Cⁿ(R, M) → Cⁿ⁺¹(R, M)` of a commutative `k`-algebra `R`, as an
 `R`-linear map for the action of `R` on values. -/
@@ -116,10 +112,10 @@ theorem restrictScalars_hochschildCommBimoduleCoboundary (n : ℕ) :
 
 /-- The Hochschild cochain complex `C^•(R, M)` of a commutative `k`-algebra `R` with coefficients
 in an `R`-bimodule `M`, as a complex of `R`-modules: its term of degree `n` is the module of
-`k`-multilinear maps `Rⁿ → M`, on which `R` acts through `M`, and its differential is the
-Hochschild coboundary. -/
--- Exposed so that its terms unfold to the cochain modules in the statements below.
-@[expose] noncomputable def hochschildCommBimoduleCochainComplex :
+`k`-multilinear maps `Rⁿ → M` (`hochschildCommBimoduleCochainComplexXIso`), on which `R` acts
+through `M`, and its differential is the Hochschild coboundary
+(`hochschildCommBimoduleCochainComplex_d`). -/
+noncomputable def hochschildCommBimoduleCochainComplex :
     CochainComplex (ModuleCat.{max v w} R) ℕ :=
   CochainComplex.of (fun n ↦ ModuleCat.of R ((Fin n → R) →ₘₗ[k] M))
     (fun n ↦ ModuleCat.ofHom (hochschildCommBimoduleCoboundary k R M n))
@@ -127,20 +123,34 @@ Hochschild coboundary. -/
 
 /-- The term of degree `n` of the Hochschild cochain complex of a commutative algebra is the
 module of `k`-multilinear maps `Rⁿ → M`, as an `R`-module. -/
-@[simp]
-theorem hochschildCommBimoduleCochainComplex_X (n : ℕ) :
-    (hochschildCommBimoduleCochainComplex k R M).X n =
-      ModuleCat.of R ((Fin n → R) →ₘₗ[k] M) :=
-  (rfl)
+noncomputable def hochschildCommBimoduleCochainComplexXIso (n : ℕ) :
+    (hochschildCommBimoduleCochainComplex k R M).X n ≅ ModuleCat.of R ((Fin n → R) →ₘₗ[k] M) :=
+  Iso.refl _
 
-/-- The differential of the Hochschild cochain complex of a commutative algebra is the `R`-linear
-Hochschild coboundary. -/
-@[simp]
+variable {k R M} in
+/-- Two elements of the Hochschild cochain complex of a commutative algebra are equal exactly when
+their underlying cochains are. -/
+theorem hochschildCommBimoduleCochainComplex_X_ext_iff {n : ℕ}
+    {x y : (hochschildCommBimoduleCochainComplex k R M).X n} :
+    x = y ↔ (hochschildCommBimoduleCochainComplexXIso k R M n).hom x =
+      (hochschildCommBimoduleCochainComplexXIso k R M n).hom y :=
+  (hochschildCommBimoduleCochainComplexXIso k R M n).toLinearEquiv.injective.eq_iff.symm
+
+/-- Under the identifications `hochschildCommBimoduleCochainComplexXIso`, the differential of the
+Hochschild cochain complex of a commutative algebra is the `R`-linear Hochschild coboundary. -/
+@[reassoc, elementwise]
 theorem hochschildCommBimoduleCochainComplex_d (n : ℕ) :
-    (hochschildCommBimoduleCochainComplex k R M).d n (n + 1) =
+    (hochschildCommBimoduleCochainComplex k R M).d n (n + 1) ≫
+        (hochschildCommBimoduleCochainComplexXIso k R M (n + 1)).hom =
+      (hochschildCommBimoduleCochainComplexXIso k R M n).hom ≫
+        ModuleCat.ofHom (hochschildCommBimoduleCoboundary k R M n) := by
+  have h : (hochschildCommBimoduleCochainComplex k R M).d n (n + 1) =
       ModuleCat.ofHom (hochschildCommBimoduleCoboundary k R M n) :=
-  CochainComplex.of_d (fun n ↦ ModuleCat.of R ((Fin n → R) →ₘₗ[k] M))
-    (fun n ↦ ModuleCat.ofHom (hochschildCommBimoduleCoboundary k R M n)) n
+    CochainComplex.of_d (fun n ↦ ModuleCat.of R ((Fin n → R) →ₘₗ[k] M))
+      (fun n ↦ ModuleCat.ofHom (hochschildCommBimoduleCoboundary k R M n)) n
+  -- The identifications `hochschildCommBimoduleCochainComplexXIso` are identities.
+  rw [h]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- Restricting scalars along `k → R` turns the Hochschild cochain complex of a commutative
 algebra, a complex of `R`-modules, back into the Hochschild cochain complex over `k`. Each
@@ -150,15 +160,17 @@ noncomputable def hochschildCommBimoduleCochainComplexRestrictScalarsIso :
         (hochschildCommBimoduleCochainComplex k R M) ≅
       hochschildBimoduleCochainComplex k R M :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R) ((Fin n → R) →ₘₗ[k] M) ≪≫
+    (fun n ↦ (ModuleCat.restrictScalars (algebraMap k R)).mapIso
+        (hochschildCommBimoduleCochainComplexXIso k R M n) ≪≫
+      ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R) ((Fin n → R) →ₘₗ[k] M) ≪≫
       (hochschildBimoduleCochainComplexXIso k R M n).symm) <| by
       rintro n _ rfl
-      rw [Functor.mapHomologicalComplex_obj_d, hochschildCommBimoduleCochainComplex_d]
       ext ψ
       refine (hochschildBimoduleCochainComplex_X_ext_iff (R := k) (A := R) (M := M)).2 ?_
-      -- Each component, read through `hochschildBimoduleCochainComplexXIso`, is the identity
-      -- function. Its evaluation lemma `ModuleCat.restrictScalarsAlgebraMapIso_hom_apply` is stated
-      -- on the unrestricted carrier, so it does not rewrite here and is applied by `exact`.
+      -- Each component, read through the identifications of the terms with the modules of
+      -- cochains, is the identity function. Its evaluation lemma
+      -- `ModuleCat.restrictScalarsAlgebraMapIso_hom_apply` is stated on the unrestricted carrier,
+      -- so it does not rewrite here and is applied by `exact`.
       have e (m : ℕ) (φ : (Fin m → R) →ₘₗ[k] M) :
           (hochschildBimoduleCochainComplexXIso k R M m).hom
             ((hochschildBimoduleCochainComplexXIso k R M m).inv
@@ -168,17 +180,18 @@ noncomputable def hochschildCommBimoduleCochainComplexRestrictScalarsIso :
           (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R) _ φ)
       -- Both composites send `ψ` to its Hochschild coboundary.
       exact ((hochschildBimoduleCochainComplex_d_apply k R M n _).trans
-        (congrArg (hochschildBimoduleCoboundary k R M n) (e n ψ))).trans
-          (e (n + 1) (hochschildBimoduleCoboundary k R M n ψ)).symm
+        (congrArg (hochschildBimoduleCoboundary k R M n) (e n _))).trans
+          ((e (n + 1) _).trans (hochschildCommBimoduleCochainComplex_d_apply k R M n ψ)).symm
 
 variable {k R M} in
-/-- In each degree, the identification of the restricted Hochschild cochain complex is the
-identification `hochschildBimoduleCochainComplexXIso` of the term of the Hochschild cochain
-complex over `k` with the module of cochains. -/
+/-- In each degree, the identification of the restricted Hochschild cochain complex is the identity
+of the module of cochains, read through the identifications of the terms of the two complexes with
+it. -/
 theorem hochschildCommBimoduleCochainComplexRestrictScalarsIso_hom_f_apply
     (n : ℕ) (ψ : (Fin n → R) →ₘₗ[k] M) :
     (hochschildBimoduleCochainComplexXIso k R M n).hom
-        ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n ψ) = ψ :=
+        ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n
+          ((hochschildCommBimoduleCochainComplexXIso k R M n).inv ψ)) = ψ :=
   (congrArg (hochschildBimoduleCochainComplexXIso k R M n).hom
     (congrArg (hochschildBimoduleCochainComplexXIso k R M n).inv
       (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R)
@@ -187,12 +200,13 @@ theorem hochschildCommBimoduleCochainComplexRestrictScalarsIso_hom_f_apply
 
 variable {k R M} in
 /-- In each degree, the inverse identification of the restricted Hochschild cochain complex is the
-inverse of the identification `hochschildBimoduleCochainComplexXIso` of the term of the Hochschild
-cochain complex over `k` with the module of cochains. -/
+identity of the module of cochains, read through the identifications of the terms of the two
+complexes with it. -/
 theorem hochschildCommBimoduleCochainComplexRestrictScalarsIso_inv_f_apply (n : ℕ)
     (ψ : (Fin n → R) →ₘₗ[k] M) :
-    (hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).inv.f n
-        ((hochschildBimoduleCochainComplexXIso k R M n).inv ψ) = ψ :=
+    (hochschildCommBimoduleCochainComplexXIso k R M n).hom
+        ((hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).inv.f n
+          ((hochschildBimoduleCochainComplexXIso k R M n).inv ψ)) = ψ :=
   (congrArg (ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R)
       ((Fin n → R) →ₘₗ[k] M)).inv
     ((hochschildBimoduleCochainComplexXIso k R M n).inv_hom_id_apply ψ)).trans
@@ -222,16 +236,19 @@ variable {k R M} in
 Hochschild cocycle. -/
 theorem hochschildCommBimoduleCochainComplex_iCycles_mem {n : ℕ}
     (z : (hochschildCommBimoduleCochainComplex k R M).cycles n) :
-    (hochschildCommBimoduleCochainComplex k R M).iCycles n z ∈
+    (hochschildCommBimoduleCochainComplexXIso k R M n).hom
+        ((hochschildCommBimoduleCochainComplex k R M).iCycles n z) ∈
       hochschildBimoduleCocycles k R M n := by
-  have h := (hochschildCommBimoduleCochainComplex k R M).moduleCat_d_iCycles_apply n (n + 1) z
-  rw [hochschildCommBimoduleCochainComplex_d] at h
+  have h := congrArg (hochschildCommBimoduleCochainComplexXIso k R M (n + 1)).hom
+    ((hochschildCommBimoduleCochainComplex k R M).moduleCat_d_iCycles_apply n (n + 1) z)
+  rw [hochschildCommBimoduleCochainComplex_d_apply, map_zero] at h
   exact mem_hochschildBimoduleCocycles_iff.2 h
 
 variable {k R M} in
 /-- Restricting scalars and identifying sends the class in `HHⁿ(R, M)`, as an `R`-module, of a
 cycle of the Hochschild cochain complex of `R`-modules to the Hochschild cohomology class over `k`
 of the same cocycle. -/
+@[simp]
 theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ {n : ℕ}
     (z : (hochschildCommBimoduleCochainComplex k R M).cycles n) :
     (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).hom
@@ -239,11 +256,13 @@ theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ {n : �
       hochschildBimoduleCohomology.mk k R M n
         ⟨_, hochschildCommBimoduleCochainComplex_iCycles_mem z⟩ := by
   let K := hochschildBimoduleCochainComplex k R M
-  let x := (hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n
-    ((hochschildCommBimoduleCochainComplex k R M).iCycles n z)
+  let y := (hochschildCommBimoduleCochainComplex k R M).iCycles n z
+  let x := (hochschildCommBimoduleCochainComplexRestrictScalarsIso k R M).hom.f n y
   have hψ : (hochschildBimoduleCochainComplexXIso k R M n).hom x =
-      (hochschildCommBimoduleCochainComplex k R M).iCycles n z :=
-    hochschildCommBimoduleCochainComplexRestrictScalarsIso_hom_f_apply n _
+      (hochschildCommBimoduleCochainComplexXIso k R M n).hom y := by
+    simpa only [Iso.hom_inv_id_apply] using
+      hochschildCommBimoduleCochainComplexRestrictScalarsIso_hom_f_apply n
+        ((hochschildCommBimoduleCochainComplexXIso k R M n).hom y)
   -- The cocycle, as a cycle of the Hochschild cochain complex over `k`.
   have hx : K.d n (n + 1) x = 0 := (hochschildBimoduleCochainComplex_d_eq_zero_iff x).2 <| by
     rw [hψ]

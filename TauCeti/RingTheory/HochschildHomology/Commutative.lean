@@ -7,25 +7,26 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.HochschildHomology.Basic
+import TauCeti.RingTheory.HochschildHomology.Functoriality
 
 /-!
 # Hochschild chains of a commutative algebra as a complex of modules over the algebra
 
 Let `R` be a commutative `k`-algebra and `M` an `R`-bimodule. The ring `R` acts on the Hochschild
 chains `Cₙ(R, M) = M ⊗[k] R^{⊗n}` through the coefficient factor,
-`r • (m ⊗ a₁ ⊗ ⋯ ⊗ aₙ) = (r m) ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. Every face, and hence the Hochschild boundary `b`,
-commutes with this action: the zeroth face uses `(r m) a₁ = r (m a₁)`, which holds because the two
-actions on `M` commute, and the last face uses `aₙ (r m) = r (aₙ m)`, which holds because `R` is
-commutative. So the Hochschild chain complex of `R` is a complex of `R`-modules, and Hochschild
-homology `HHₙ(R, M)` is an `R`-module. Restricting scalars along `k → R` recovers the Hochschild
-chain complex and Hochschild homology over `k`.
+`r • (m ⊗ a₁ ⊗ ⋯ ⊗ aₙ) = (r m) ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. This is the map of chains induced by `r • ·` on
+`M`, so every face, and hence the Hochschild boundary `b`, commutes with it: the zeroth face uses
+`(r m) a₁ = r (m a₁)`, which holds because the two actions on `M` commute, and the last face uses
+`aₙ (r m) = r (aₙ m)`, which holds because `R` is commutative. So the Hochschild chain complex of
+`R` is a complex of `R`-modules, and Hochschild homology `HHₙ(R, M)` is an `R`-module. Restricting
+scalars along `k → R` recovers the Hochschild chain complex and Hochschild homology over `k`.
 
 For a noncommutative algebra the left action of `A` on the coefficients does not commute with `b`:
 for `A = M = Mat₂(k)`, `b(E₁₁ E₁₂ ⊗ E₂₁) = E₁₁ - E₂₂` while `E₁₁ b(E₁₂ ⊗ E₂₁) = E₁₁`.
 
 The `R`-module structure is the one through which the Hochschild chains of `R` pair with the
 Hochschild cochains as complexes of `R`-modules, and in which the Hochschild–Kostant–Rosenberg
-theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms.
+theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for smooth `R`.
 
 ## Main definitions
 
@@ -42,8 +43,8 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms.
 
 ## Main results
 
-* `TauCeti.hochschildChainFace_smul`, `TauCeti.hochschildBoundary_smul`: the faces and the
-  Hochschild boundary commute with the action of `R` on the coefficients.
+* `TauCeti.hochschildBoundary_smul`: the Hochschild boundary commutes with the action of `R` on
+  the coefficients.
 
 ## References
 
@@ -65,30 +66,20 @@ variable (k R M : Type u) [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup 
   [SMulCommClass R Rᵐᵒᵖ M]
 
 variable {k R M} in
-/-- The faces of the Hochschild chains of a commutative algebra commute with the action of the
-algebra on the coefficients. -/
-theorem hochschildChainFace_smul {n : ℕ} (i : Fin (n + 2)) (r : R)
-    (x : hochschildChains k R M (n + 1)) :
-    hochschildChainFace k R M n i (r • x) = r • hochschildChainFace k R M n i x := by
-  have h : hochschildChainFace k R M n i ∘ₗ DistribSMul.toLinearMap k _ r =
-      DistribSMul.toLinearMap k _ r ∘ₗ hochschildChainFace k R M n i := by
-    refine hochschildChains_hom_ext fun m a ↦ ?_
-    simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply,
-      TensorProduct.smul_tmul']
-    induction i using Fin.cases with
-    | zero => simp [TensorProduct.smul_tmul', smul_comm r (op (a 0)) m]
-    | succ i =>
-      induction i using Fin.lastCases with
-      | last => simp [Fin.succ_last, TensorProduct.smul_tmul', smul_comm r (a (Fin.last n)) m]
-      | cast j => simp [TensorProduct.smul_tmul']
-  exact LinearMap.congr_fun h x
-
-variable {k R M} in
 /-- The Hochschild boundary of a commutative algebra commutes with the action of the algebra on
 the coefficients. -/
 theorem hochschildBoundary_smul (n : ℕ) (r : R) (x : hochschildChains k R M (n + 1)) :
     hochschildBoundary k R M n (r • x) = r • hochschildBoundary k R M n x := by
-  simp only [hochschildBoundary_apply, hochschildChainFace_smul, Finset.smul_sum, smul_comm r]
+  -- Acting by `r` on the coefficients is the map of chains induced by the identity of `R` and by
+  -- `r • ·` on `M`. The latter commutes with the left action of `R` on `M`, used by the last face,
+  -- because `R` is commutative, and with the right action, used by the zeroth face, because the
+  -- two actions commute.
+  have h (m : ℕ) : hochschildChainsMap (AlgHom.id k R) (DistribSMul.toLinearMap k M r) m =
+      DistribSMul.toLinearMap k _ r :=
+    hochschildChains_hom_ext fun _ _ ↦ by simp [TensorProduct.smul_tmul']
+  simpa [h] using LinearMap.congr_fun (hochschildBoundary_comp_hochschildChainsMap (AlgHom.id k R)
+    (DistribSMul.toLinearMap k M r) (fun a m ↦ smul_comm r a m) (fun a m ↦ smul_comm r (op a) m)
+    n) x
 
 /-- The Hochschild boundary `b : Cₙ₊₁(R, M) → Cₙ(R, M)` of a commutative `k`-algebra `R`, as an
 `R`-linear map for the action of `R` on the coefficients. -/

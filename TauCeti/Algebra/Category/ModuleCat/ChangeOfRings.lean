@@ -1001,19 +1001,24 @@ theorem homologyMap_restrictScalars_homologyπ (K : HomologicalComplex (ModuleCa
         (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplexCompHomologyFunctorIso c i).inv.app
           K (K.homologyπ i z)) =
       L.homologyπ i w := by
-  let F := ModuleCat.restrictScalars.{w} f
-  -- The cycle `z`, as a cycle of the restricted complex.
-  let z' := ((K.sc i).mapCyclesIso F).inv z
-  have hz' : ((F.mapHomologicalComplex c).obj K).iCycles i z' = K.iCycles i z :=
-    (ConcreteCategory.congr_hom ((K.sc i).mapCyclesIso_hom_iCycles F).symm z').trans
-      (congrArg (F.map (K.sc i).iCycles) (((K.sc i).mapCyclesIso F).inv_hom_id_apply z))
-  -- The class of `z` goes to the class of `z'`, which `e` sends to the class of the image of `z'`
-  -- under `e`, and that image is `w` because both have the same underlying element.
-  refine (congrArg (homologyMap e i)
-    (Functor.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_apply
-      F c i K z)).trans <| (ConcreteCategory.congr_hom (homologyπ_naturality e i) z').trans
-    (congrArg (L.homologyπ i) (moduleCat_iCycles_injective L i
-      ((moduleCat_iCycles_cyclesMap_apply (φ := e) (z := z')).trans
-        ((congrArg (e.f i) hz').trans h.symm))))
+  -- The class of `z` goes to the class of the corresponding cycle of the restricted complex. The
+  -- general lemma has `(restrictScalars f).map (K.homologyπ i) z` on the left, which is
+  -- `K.homologyπ i z` only by `ModuleCat.restrictScalars.map_apply`; that rewrite cannot fire, as
+  -- it would retype the argument of the comparison, so the lemma is restated with this left side.
+  have hπ : ((ModuleCat.restrictScalars.{w} f).mapHomologicalComplexCompHomologyFunctorIso
+      c i).inv.app K (K.homologyπ i z) =
+      (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K).homologyπ i
+        (((K.sc i).mapCyclesIso (ModuleCat.restrictScalars.{w} f)).inv z) :=
+    Functor.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_apply
+      (ModuleCat.restrictScalars.{w} f) c i K z
+  rw [hπ, ← ConcreteCategory.comp_apply, homologyπ_naturality, ConcreteCategory.comp_apply]
+  -- That cycle has underlying element `K.iCycles i z`, restated for the same reason.
+  have hz : (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K).iCycles i
+      (((K.sc i).mapCyclesIso (ModuleCat.restrictScalars.{w} f)).inv z) = K.iCycles i z :=
+    Functor.mapCyclesIso_inv_comp_iCycles_apply (ModuleCat.restrictScalars.{w} f) c i K z
+  -- So `e` sends it to `w`, as both have the same underlying element.
+  congr 1
+  apply moduleCat_iCycles_injective
+  rw [moduleCat_iCycles_cyclesMap_apply, hz, h]
 
 end HomologicalComplex
