@@ -32,7 +32,8 @@ the endomorphism `[α]` of the formal group of the curve, in the parameter `y`.
   multiplier `α`.
 * `PeriodPair.IsCMLattice.insepDegree_mul`, `PeriodPair.IsCMLattice.insepDegree_pow`:
   `o(α β) = o(α) o(β)` and `o(α ^ n) = o(α) ^ n` for multipliers.
-* `PeriodPair.IsCMLattice.insepDegree_eq_one`: `o(α) = 1` when `ι α` is a unit.
+* `PeriodPair.IsCMLattice.insepDegree_eq_one`: `o(α) = 1` for a multiplier `α` with `‖ι α‖ = 1`
+  (`ι α` a unit of `𝒪`).
 
 ## Provenance
 
@@ -57,7 +58,8 @@ variable {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} {K : Type*} [NormedField K] [
 variable (L t a₁) in
 /-- The **inseparable degree** `o(α)`: the order modulo the maximal ideal of the closed unit ball
 of `K` of the series `y (α z)` in the series `y`, where `y` is the Taylor series at `0` of
-`L.translatedY t a₁` read through `ι`. -/
+`L.translatedY t a₁` read through `ι`. It is meaningful for multipliers `α ∈ L.lattice.leftOrder`,
+where `y (α z) ∈ 𝒪⟦y⟧`; otherwise the value is unspecified. -/
 noncomputable def insepDegree (ι : ℂ →+* K) (α : ℂ) : ℕ∞ :=
   substReducedOrder (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
     (((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α))
@@ -69,13 +71,6 @@ theorem insepDegree_def (ι : ℂ →+* K) (α : ℂ) :
       substReducedOrder (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
         (((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α)) :=
   (rfl)
-
-omit [IsUltrametricDist K] in
-/-- For a normalized pointed lattice, the Taylor series of `y`, read through `ι`, is nonzero: its
-linear coefficient is `1`. -/
-theorem IsNormalizedPointed.map_taylorSeries_translatedY_ne_zero (h : L.IsNormalizedPointed t a₁)
-    (ι : ℂ →+* K) : (taylorSeries (L.translatedY t a₁) 0).map ι ≠ 0 := fun h0 ↦ by
-  simpa [h0] using (h.isNormalizedCubicParametrization_taylorSeries.map ι).coeff_one_y
 
 namespace IsCMLattice
 
@@ -102,9 +97,9 @@ theorem substReducedOrder_map_taylorSeries_translatedX (h : L.IsCMLattice d t a�
   have hx₁ : coeff 1 ((taylorSeries (L.translatedX t) 0).map ι) = 0 := by
     simpa [coeff_derivative, hP.constantCoeff_x, hP.constantCoeff_y] using
       congrArg (coeff 0) hP.derivative_x
-  refine substReducedOrder_eq_of_coeff_eq_unit hP.constantCoeff_y hP.coeff_one_y
-    (taylorSeries_translatedX_mem_substSubring_unitClosedBall hd hsq h ι)
-    (nat_le_order _ 2 fun i hi ↦ ?_) (u := 1) (by rw [hP.coeff_two_x]; rfl)
+  refine substReducedOrder_eq_of_coeff_eq_unit hP.constantCoeff_y (v := 1)
+    (by simp [hP.coeff_one_y]) (taylorSeries_translatedX_mem_substSubring_unitClosedBall hd hsq h ι)
+    (nat_le_order _ 2 fun i hi ↦ ?_) (u := 1) (by simp [hP.coeff_two_x])
   interval_cases i
   · rw [coeff_zero_eq_constantCoeff_apply, hP.constantCoeff_x]
   · exact hx₁
@@ -142,10 +137,11 @@ theorem insepDegree_eq_one (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : 
   have hP := h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map ι
   have hu : IsUnit (⟨ι α, Subring.mem_unitClosedBall.2 hunit.le⟩ : Subring.unitClosedBall K) :=
     isUnit_unitClosedBall_iff_norm_eq_one.2 hunit
-  refine substReducedOrder_eq_of_coeff_eq_unit hP.constantCoeff_y hP.coeff_one_y
+  refine substReducedOrder_eq_of_coeff_eq_unit hP.constantCoeff_y (v := 1)
+    (by simp [hP.coeff_one_y])
     (h.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder hd hsq ι hα)
     (one_le_order_iff_constCoeff_eq_zero.2 (by rw [constantCoeff_rescale, hP.constantCoeff_y]))
-    (u := hu.unit) (by rw [coeff_rescale, pow_one, hP.coeff_one_y, mul_one]; rfl)
+    (u := hu.unit) (by rw [hu.unit_spec, coeff_rescale, pow_one, hP.coeff_one_y, mul_one])
 
 /-- The inseparable degree of a power of a multiplier of a CM lattice is the power of its
 inseparable degree. -/

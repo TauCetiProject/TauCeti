@@ -411,6 +411,12 @@ theorem isNormalizedCubicParametrization_taylorSeries (h : L.IsNormalizedPointed
   equation := (orderTwoForm_equation_iff _ _ _).1 h.equation_orderTwoForm_taylorSeries
   derivative_y := h.derivative_taylorSeries_translatedY
 
+/-- For a normalized pointed lattice, the Taylor series of `y`, read through `ι`, is nonzero: its
+linear coefficient is `1`. -/
+theorem map_taylorSeries_translatedY_ne_zero (h : L.IsNormalizedPointed t a₁) {R : Type*}
+    [CommRing R] [Nontrivial R] (ι : ℂ →+* R) : (taylorSeries (L.translatedY t a₁) 0).map ι ≠ 0 :=
+  fun h0 ↦ by simpa [h0] using (h.isNormalizedCubicParametrization_taylorSeries.map ι).coeff_one_y
+
 /-- **The coordinate `x` is a series in `y` over a subring containing `ι a₁`.** For a normalised
 pointed lattice, the Taylor series at `0` of `L.translatedX t`, with coefficients mapped by `ι`,
 is a series in the mapped Taylor series of `L.translatedY t a₁` with coefficients in `𝒪`. -/
