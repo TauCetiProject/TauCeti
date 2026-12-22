@@ -106,7 +106,6 @@ instance quasiCompact_pullbackHom_base [QuasiCompact p] (X : EllObj B) :
 variable {p} in
 /-- An arrow of `Ell/B` between two objects of `Ell/B'` is an arrow of `Ell/B'` as soon as it is
 compatible with the structure morphisms to `B'`. -/
-@[expose, simps]
 def homOfMap {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
     (h : k.base ≫ Y.structureMap = X.structureMap) : X ⟶ Y where
   base := k.base
@@ -114,6 +113,27 @@ def homOfMap {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
   total := k.total
   isPullback := k.isPullback
   zero_total := k.zero_total
+
+variable {p} in
+/-- The arrow `homOfMap k h` has the same morphism of bases as `k`. -/
+@[simp]
+theorem homOfMap_base {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
+    (h : k.base ≫ Y.structureMap = X.structureMap) : (homOfMap k h).base = k.base :=
+  (rfl)
+
+variable {p} in
+/-- The arrow `homOfMap k h` has the same morphism of total spaces as `k`. -/
+@[simp]
+theorem homOfMap_total {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
+    (h : k.base ≫ Y.structureMap = X.structureMap) : (homOfMap k h).total = k.total :=
+  (rfl)
+
+variable {p} in
+/-- Regarded as an arrow of `Ell/B` again, `homOfMap k h` is `k`. -/
+@[simp]
+theorem map_map_homOfMap {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
+    (h : k.base ≫ Y.structureMap = X.structureMap) : (map p).map (homOfMap k h) = k :=
+  (rfl)
 
 /-- The arrow of `Ell/B` given by the identities of a scheme `S` and of an elliptic curve over `S`,
 between two equal structure morphisms `S ⟶ B`. -/

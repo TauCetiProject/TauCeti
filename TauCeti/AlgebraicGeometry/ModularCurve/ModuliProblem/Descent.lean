@@ -220,8 +220,13 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
     let σ' : X.pullback p ⟶ X.pullback p :=
       EllObj.homOfMap (EllObj.Hom.lift q (q ≫ σ) (𝟙 _) hq)
         (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
-    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := EllObj.Hom.lift_comp q (q ≫ σ) (𝟙 _) hq
-    have h1 : σ' = 𝟙 _ := h σ' (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq) (P.map q.op α) <| by
+    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := by
+      rw [EllObj.map_map_homOfMap, EllObj.Hom.lift_comp]
+    -- the identity in `lift_base` is typed over the base of `(EllObj.map p).obj (X.pullback p)`,
+    -- which is that of `X.pullback p` by definition (`EllObj.map_obj_base`)
+    have hb : σ'.base = 𝟙 _ :=
+      (EllObj.homOfMap_base _ _).trans (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq)
+    have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
       rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
         ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
     rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
