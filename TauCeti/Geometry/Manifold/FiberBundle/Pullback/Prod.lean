@@ -111,12 +111,6 @@ theorem proj_pullbackFstLift
   exact (congrArg (proj F E) (pullbackFstLift_homeomorph b t p)).trans <|
     (proj_homeomorph F b p).trans (congrArg Prod.fst (proj_homeomorph F (b, t) p)).symm
 
-/-- The canonical map commutes with fibrewise scalar actions. -/
-theorem pullbackFstLift_smul {α : Type*} [∀ b, SMul α (E b)] (a : α)
-    (z : ManifoldTotalSpace F ((ContMDiffMap.fst : C^n⟮IB.prod IM, B × M; IB, B⟯) *ᵖ E)) :
-    pullbackFstLift (a • z) = a • pullbackFstLift z :=
-  pullbackLift_smul _ a z
-
 variable [TopologicalSpace F] [ChartedSpace HF F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
   [∀ b, Nonempty (E b)]
 
