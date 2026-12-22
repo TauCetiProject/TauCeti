@@ -24,11 +24,16 @@ If `E` acts by a morphism of cones, that is, with `c • (e +ᵥ x) = c • e +�
 cone stack. It carries
 
 * an action of the multiplicative monoid of the affine line `𝔸¹_X`, with its coherence
-  isomorphisms (`TauCeti.AlgebraicGeometry.coneQuotient.lineAction`), for which the projection
-  `C ⟶ [C/E]` is equivariant;
-* a vertex `X ⟶ [C/E]` (`TauCeti.AlgebraicGeometry.coneQuotient.vertex`), which is fixed by the
-  action, and to which `0` contracts `[C/E]`
-  (`TauCeti.AlgebraicGeometry.coneQuotient.lineActionZeroIso`).
+  isomorphisms (`TauCeti.AlgebraicGeometry.coneQuotient.lineAction`); scaling the image in `[C/E]`
+  of a point `t` of `C` by `a` is isomorphic to the image of `a • t`
+  (`TauCeti.AlgebraicGeometry.coneQuotient.lineActionπIso`);
+* a vertex `X ⟶ [C/E]` (`TauCeti.AlgebraicGeometry.coneQuotient.vertex`); scaling the vertex over
+  `T` by any `a` is isomorphic to the vertex
+  (`TauCeti.AlgebraicGeometry.coneQuotient.lineActionVertexIso`), and `0` contracts `[C/E]` to the
+  vertex (`TauCeti.AlgebraicGeometry.coneQuotient.lineActionZeroIso`).
+
+These are isomorphisms for each `a` separately: their compatibility with restriction and with the
+unit and multiplication isomorphisms of the action is not proved here.
 
 When `F` is finite locally free, `E` is a vector bundle; this is not needed for the construction.
 
@@ -89,8 +94,9 @@ variable [IsIso A.obj.toMon.one]
 def vertex : ofPresheaf.{u + 1} (yoneda.obj (𝟙_ (Over X))) ⟶ coneQuotient F A :=
   ofPresheafMap (yoneda.map (gradedRelativeSpecVertex A)) ≫ Over.addActionQuotient.π 𝕍(F) 𝐒(A)
 
-/-- The vertex of `[C/E]` as an object of its fibre over `T`. -/
-def vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=
+/-- The vertex of `[C/E]` as an object of its fibre over `T`: the image of the point
+`T ⟶ X ⟶ C` through the vertex of the cone. -/
+abbrev vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=
   toFiber (toUnit T ≫ gradedRelativeSpecVertex A)
 
 /-- The value of the vertex `X ⟶ [C/E]` at the structure morphism of `T` is `vertexObj F A T`. -/
@@ -119,8 +125,8 @@ def lineAction : Stack.MonoidAction (yonedaMonObj (𝔸(PUnit.{u + 1}; X).asOver
     (coneQuotient F A) :=
   Stack.quotient.monoidAction _ (actionGroupoidLineAction F A)
 
-/-- The projection `C ⟶ [C/E]` commutes with scaling: `a` times the image of a point `t` of `C` is
-isomorphic to the image of `a • t`. -/
+/-- Scaling by `a` the image in `[C/E]` of a point `t` of `C` gives an object isomorphic to the
+image of `a • t`. -/
 def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
     ((lineAction F A).smul (U := T) a).obj (toFiber t) ≅ toFiber (a • t) :=
   (Stack.quotient.unitFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
@@ -128,17 +134,11 @@ def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t 
 
 variable [IsIso A.obj.toMon.one]
 
-/-- The vertex of `[C/E]` is fixed by scaling. -/
+/-- Scaling the vertex of `[C/E]` over `T` by `a` gives an object isomorphic to the vertex. -/
 def lineActionVertexIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
     ((lineAction F A).smul (U := T) a).obj (vertexObj F A T) ≅ vertexObj F A T :=
-  lineActionπIso F A a _ ≪≫ eqToIso (congrArg toFiber
-    ((congrArg (_ ≫ ·) (smul_gradedRelativeSpec A)).trans
-    (lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul A a)))
-
-omit [AddModObj 𝕍(F) 𝐒(A)] [SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X) 𝕍(F) 𝐒(A)] in
-private lemma zero_smul_eq {T : Over X} (t : T ⟶ 𝐒(A)) :
-    (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) • t = toUnit T ≫ gradedRelativeSpecVertex A :=
-  (congrArg (_ ≫ ·) (smul_gradedRelativeSpec A)).trans (lift_zero_comp_gradedRelativeSpecSMul A t)
+  lineActionπIso F A a _ ≪≫
+    eqToIso (congrArg toFiber (smul_toUnit_comp_gradedRelativeSpecVertex A a))
 
 /-- **Scaling by zero contracts to the vertex.** The endofunctor `0 • -` of the fibre of `[C/E]`
 over `T` is isomorphic to the constant functor at the vertex. -/
@@ -150,16 +150,17 @@ def lineActionZeroIso (T : Over X) :
     -- in both conditions, `change` unfolds sections of representable presheaves to morphisms
     (fun S (q : S ⟶ T) (x : S ⟶ 𝐒(A)) ↦ by
       change (q ≫ 0) • x = q ≫ toUnit T ≫ gradedRelativeSpecVertex A
-      rw [AddMonObj.comp_zero, zero_smul_eq, comp_toUnit_assoc])
+      rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex,
+        comp_toUnit_assoc])
     (fun S (q : S ⟶ T) (r : S ⟶ 𝕍(F) ⊗ 𝐒(A)) ↦ by
       change lift ((q ≫ 0) • (r ≫ fst _ _)) ((q ≫ 0) • (r ≫ snd _ _)) =
         (q ≫ toUnit T ≫ gradedRelativeSpecVertex A) ≫ lift 0 (𝟙 _)
-      rw [AddMonObj.comp_zero, zero_smul_eq, comp_lift, Category.comp_id, comp_toUnit_assoc,
-        AddMonObj.comp_zero]
+      rw [AddMonObj.comp_zero, zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex, comp_lift,
+        Category.comp_id, comp_toUnit_assoc, AddMonObj.comp_zero]
       congr 1
       · rw [gradedRelativeSpecVertex_gradedSymmetricAlgebra]
         exact AddMonObj.comp_zero (M := 𝕍(F)) _
-      · exact zero_smul_eq A _)
+      · exact zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex A _)
 
 end coneQuotient
 

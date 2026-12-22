@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Mod
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.AlgebraicGeometry.AffineSpace.Ring
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Scaling
 public import TauCeti.AlgebraicGeometry.RelativeSpec.UniversalProperty
@@ -49,6 +49,9 @@ available).
 * `TauCeti.AlgebraicGeometry.lift_zero_comp_gradedRelativeSpecSMul`: `0 • t` is the vertex;
 * `TauCeti.AlgebraicGeometry.lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul`:
   the vertex is fixed by the action;
+* `TauCeti.AlgebraicGeometry.zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex` and
+  `TauCeti.AlgebraicGeometry.smul_toUnit_comp_gradedRelativeSpecVertex`: the same two facts, stated
+  with the action `a • t` of `𝔸¹_X` on points;
 * `TauCeti.AlgebraicGeometry.gradedRelativeSpecVertex_comp_relativeSpec_map`: morphisms of
   graded algebras preserve vertices.
 
@@ -234,6 +237,24 @@ theorem lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul {T
   rw [relativeSpecHomIso_hom_app_app_lift_comp_gradedRelativeSpecSMul,
     relativeSpecHomIso_hom_app_app_comp_gradedRelativeSpecVertex]
   exact scaleHom_augmentation A _ _
+
+open scoped CommRingObj in
+/-- **Contracting by zero gives the vertex**, in terms of the action of `𝔸¹_X` on points:
+`0 • t` factors through the vertex for every point `t : T ⟶ Spec_X (⨁ₙ Aₙ)`. -/
+@[simp]
+theorem zero_smul_eq_toUnit_comp_gradedRelativeSpecVertex {T : Over X}
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj
+      ((relativeSpec X).obj (op (toQuasicoherentAlgebra.obj A)))) :
+    (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) • t = toUnit T ≫ gradedRelativeSpecVertex A :=
+  lift_zero_comp_gradedRelativeSpecSMul A t
+
+/-- **The vertex is fixed by the contraction**, in terms of the action of `𝔸¹_X` on points:
+`a • v = v` for the point `v : T ⟶ X ⟶ Spec_X (⨁ₙ Aₙ)` through the vertex. -/
+@[simp]
+theorem smul_toUnit_comp_gradedRelativeSpecVertex {T : Over X}
+    (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) :
+    a • (toUnit T ≫ gradedRelativeSpecVertex A) = toUnit T ≫ gradedRelativeSpecVertex A :=
+  lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul A a
 
 /-- **Morphisms of graded algebras preserve vertices.** -/
 @[reassoc (attr := simp)]

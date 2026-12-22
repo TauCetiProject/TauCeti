@@ -20,15 +20,19 @@ family, and a morphism with arrows `r a b` to the one with arrows `c • r a b`.
 multiplication and restriction isomorphisms of the action are given by identity arrows between equal
 local sections.
 
-The projection from the prestack of `G` to `[X/R]` is equivariant. If a section `z` of `M` contracts
-`G` to a section `x₀` of `X`, then it contracts `[X/R]` to the image of `x₀`. For example, the zero
+For each section `c` of `M`, `c • π x` is isomorphic to `π (c • x)`, naturally in the section `x`
+of the groupoid of `G`, where `π` is the projection from the prestack of `G` to `[X/R]`; the
+compatibility of these isomorphisms with the unit, multiplication and restriction isomorphisms of
+the actions is not proved here. If a section `z` of `M` contracts `G` to a section `x₀` of `X`, then
+it contracts `[X/R]` to the image of `x₀`. For example, the zero
 of the affine line contracts the quotient stack of a cone by a vector bundle to its vertex.
 
 ## Main declarations
 
 * `TauCeti.Stack.quotient.monoidAction J α`: the action on the quotient stack induced by an action
   `α` of a presheaf of monoids on a groupoid object.
-* `TauCeti.Stack.quotient.unitFunctorSmulIso`: the projection to the quotient stack is equivariant.
+* `TauCeti.Stack.quotient.unitFunctorSmulIso`: for each `c`, the projection to the quotient stack
+  commutes with `c • -` up to a natural isomorphism.
 * `TauCeti.Stack.quotient.contractIso`: the quotient stack is contracted by a section which
   contracts the groupoid object.
 -/
@@ -459,8 +463,9 @@ lemma arrow_smulUnitIso_hom ⦃T : C⦄ ⦃i j : PUnit.{w + 1}⦄ (a b : T ⟶ U
       G.e.app _ (G.X.map a.op (α.smulX c x.as)) :=
   arrow_homToUnit _ _ _ _ _ _ _ _ _ _
 
-/-- The projection from the prestack of `G` to the quotient stack is equivariant: `c • π x` is
-isomorphic to `π (c • x)`, naturally in the object `x` of the groupoid of sections of `G`. -/
+/-- For a section `c` of `M`, the projection `π` from the prestack of `G` to the quotient stack
+commutes with `c • -` up to isomorphism: `c • π x` is isomorphic to `π (c • x)`, naturally in the
+object `x` of the groupoid of sections of `G`. -/
 def unitFunctorSmulIso : unitFunctor J G U ⋙ (monoidAction J α).smul c ≅
     α.fiberFunctor c ⋙ unitFunctor J G U :=
   NatIso.ofComponents (smulUnitIso J α c)
