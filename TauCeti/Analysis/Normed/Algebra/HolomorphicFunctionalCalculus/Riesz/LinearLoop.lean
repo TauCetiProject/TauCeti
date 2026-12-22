@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.OpenSet
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
 public import Mathlib.Topology.ContinuousMap.Units
 
 /-!
@@ -33,8 +33,8 @@ The idempotent is unique up to a path of idempotents for homotopies through inve
 homomorphisms of algebras when the loop `1 + (z - 1) a` is invertible
 (`ContinuousAlgHom.map_linearLoopIdempotent`). The idempotent depends continuously on `a` where the
 loop is invertible (`TauCeti.continuousAt_linearLoopIdempotent`), a case of the continuity of the
-Riesz idempotent of the part of the spectrum in an open set
-(`TauCeti.continuousAt_rieszIdempotent_spectrumOpenClopens`). Hence idempotents joined by a path of
+Riesz idempotent of the part of the spectrum in a set whose frontier misses the spectrum
+(`TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf`). Hence idempotents joined by a path of
 invertible linear loops are joined by a path of idempotents
 (`IsIdempotentElem.exists_path_isIdempotentElem`).
 
@@ -137,19 +137,19 @@ private theorem disjoint_frontier_halfPlane_spectrum_iff {a : A} :
 spectrum when the spectrum does not meet the line `re μ = 1/2`
 (`TauCeti.mem_spectrumHalfPlaneClopens`), and `⊥` otherwise. -/
 def spectrumHalfPlaneClopens (a : A) : Clopens (spectrum ℂ a) :=
-  spectrumOpenClopens a {μ : ℂ | 1 / 2 < μ.re}
+  spectrumClopensOf a {μ : ℂ | 1 / 2 < μ.re}
 
 theorem spectrumHalfPlaneClopens_def (a : A) :
-    spectrumHalfPlaneClopens a = spectrumOpenClopens a {μ : ℂ | 1 / 2 < μ.re} := (rfl)
+    spectrumHalfPlaneClopens a = spectrumClopensOf a {μ : ℂ | 1 / 2 < μ.re} := (rfl)
 
 theorem mem_spectrumHalfPlaneClopens {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2)
     {x : spectrum ℂ a} : x ∈ spectrumHalfPlaneClopens a ↔ 1 / 2 < (x : ℂ).re := by
-  rw [spectrumHalfPlaneClopens_def, mem_spectrumOpenClopens (isOpen_lt continuous_const
-    continuous_re) (disjoint_frontier_halfPlane_spectrum_iff.2 h), mem_ofPred_eq]
+  rw [spectrumHalfPlaneClopens_def,
+    mem_spectrumClopensOf (disjoint_frontier_halfPlane_spectrum_iff.2 h), mem_ofPred_eq]
 
 theorem spectrumHalfPlaneClopens_eq_bot_of_exists_re_eq_half {a : A}
     (h : ∃ μ ∈ spectrum ℂ a, μ.re = 1 / 2) : spectrumHalfPlaneClopens a = ⊥ := by
-  rw [spectrumHalfPlaneClopens_def, spectrumOpenClopens_eq_bot_of_not_disjoint]
+  rw [spectrumHalfPlaneClopens_def, spectrumClopensOf_eq_bot_of_not_disjoint]
   rw [disjoint_frontier_halfPlane_spectrum_iff]
   exact fun h' ↦ h.elim fun μ hμ ↦ h' μ hμ.1 hμ.2
 
@@ -235,14 +235,14 @@ theorem _root_.ContinuousAlgHom.map_linearLoopIdempotent {B : Type*} [NormedRing
     (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     φ (linearLoopIdempotent a) = linearLoopIdempotent (φ a) := by
   simpa only [linearLoopIdempotent_def, spectrumHalfPlaneClopens_def] using
-    φ.map_rieszIdempotent_spectrumOpenClopens (disjoint_frontier_halfPlane_spectrum_iff.2 h)
+    φ.map_rieszIdempotent_spectrumClopensOf (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop**: where the linear loop `1 + (z - 1) a` is
 invertible, its idempotent depends continuously on `a`. -/
 theorem continuousAt_linearLoopIdempotent {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     ContinuousAt linearLoopIdempotent a := by
   simpa only [← linearLoopIdempotent_def, ← spectrumHalfPlaneClopens_def] using
-    continuousAt_rieszIdempotent_spectrumOpenClopens
+    continuousAt_rieszIdempotent_spectrumClopensOf
       (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop** in families: if `f` is continuous and all

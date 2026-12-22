@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.OpenSet
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Normed.Operator.IdempotentRange
 
@@ -17,10 +17,11 @@ spectrum `σ(a)`. Then the part of `σ(a)` inside the circle is a clopen part of
 `TauCeti.spectrumBallClopens a μ r`, and its Riesz idempotent is the contour integral
 `(2πi)⁻¹ ∮_{|z - μ| = r} (z1 - a)⁻¹ dz` (`TauCeti.rieszIdempotent_spectrumBallClopens`).
 
-This is the case of the open disc in `TauCeti.spectrumOpenClopens`, the part of the spectrum in an
-open set, so the Riesz idempotent of the part of the spectrum inside a fixed circle depends
-continuously on the element (`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`, from
-`TauCeti.continuousAt_rieszIdempotent_spectrumOpenClopens`). For operators on a complex Banach
+This is the case `U = ball μ r` of `TauCeti.spectrumClopensOf a U`, the part of the spectrum in a
+set `U` whose frontier misses it, so the Riesz idempotent of the part of the spectrum inside a
+fixed circle depends continuously on the element
+(`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`, from
+`TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf`). For operators on a complex Banach
 space, nearby idempotents have isomorphic ranges, so the spectral subspace of the part of the
 spectrum inside the circle keeps its isomorphism type, and in particular its dimension, under small
 perturbations in operator norm.
@@ -70,16 +71,16 @@ variable {A : Type*} [Ring A] [Algebra ℂ A]
 spectrum. It is the set of spectral values `x` with `dist x μ < r` whenever the circle misses the
 spectrum (`TauCeti.mem_spectrumBallClopens`), and `⊥` otherwise. -/
 def spectrumBallClopens (a : A) (μ : ℂ) (r : ℝ) : Clopens (spectrum ℂ a) :=
-  spectrumOpenClopens a (ball μ r)
+  spectrumClopensOf a (ball μ r)
 
 theorem spectrumBallClopens_def (a : A) (μ : ℂ) (r : ℝ) :
-    spectrumBallClopens a μ r = spectrumOpenClopens a (ball μ r) := (rfl)
+    spectrumBallClopens a μ r = spectrumClopensOf a (ball μ r) := (rfl)
 
 @[simp]
 theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) {x : spectrum ℂ a} :
     x ∈ spectrumBallClopens a μ r ↔ dist (x : ℂ) μ < r := by
-  rw [spectrumBallClopens_def, mem_spectrumOpenClopens isOpen_ball
+  rw [spectrumBallClopens_def, mem_spectrumClopensOf
     (h.mono_left frontier_ball_subset_sphere), mem_ball]
 
 @[simp]
@@ -87,8 +88,8 @@ theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
   rw [spectrumBallClopens_def]
   rcases eq_or_ne r 0 with rfl | hr
-  · rw [ball_zero, spectrumOpenClopens_empty]
-  · exact spectrumOpenClopens_eq_bot_of_not_disjoint (by rwa [frontier_ball μ hr])
+  · rw [ball_zero, spectrumClopensOf_empty]
+  · exact spectrumClopensOf_eq_bot_of_not_disjoint (by rwa [frontier_ball μ hr])
 
 /-- When the circle `sphere μ r` misses the spectrum of `a`, the part of the spectrum inside it,
 viewed in `ℂ`, is the set of spectral values in the open disc `ball μ r`. -/
@@ -96,7 +97,7 @@ theorem image_coe_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
     ((↑) '' (spectrumBallClopens a μ r : Set (spectrum ℂ a)) : Set ℂ) =
       spectrum ℂ a ∩ ball μ r := by
-  rw [spectrumBallClopens_def, image_coe_spectrumOpenClopens isOpen_ball
+  rw [spectrumBallClopens_def, image_coe_spectrumClopensOf
     (h.mono_left frontier_ball_subset_sphere)]
 
 /-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, the
@@ -284,7 +285,7 @@ element, at `a`. -/
 theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
     ContinuousAt (fun b ↦ rieszIdempotent b (spectrumBallClopens b μ r)) a := by
-  simpa only [spectrumBallClopens_def] using continuousAt_rieszIdempotent_spectrumOpenClopens
+  simpa only [spectrumBallClopens_def] using continuousAt_rieszIdempotent_spectrumClopensOf
     (h.mono_left frontier_ball_subset_sphere)
 
 end Algebra
