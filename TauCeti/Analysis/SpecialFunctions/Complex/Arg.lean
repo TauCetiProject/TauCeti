@@ -219,11 +219,9 @@ theorem exists_arg_div_pi_eq_ratCast_iff (z : ℂ) :
     conv_lhs => lhs; rw [← norm_mul_exp_arg_mul_I z]
     rw [mul_pow, mul_eq_left₀ hn, ← exp_natCast_mul, exp_eq_one_iff]
     refine exists_congr fun k => ?_
-    have h2 : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
-    rw [show ((2 * m : ℕ) : ℂ) * (arg z * I) = (arg z * m : ℂ) * (2 * I) by push_cast; ring,
-      show (k : ℂ) * (2 * Real.pi * I) = (k * Real.pi : ℂ) * (2 * I) by ring,
-      mul_left_inj' h2, div_mul_eq_mul_div, div_eq_iff Real.pi_ne_zero, ← ofReal_inj]
-    exact_mod_cast Iff.rfl
+    simp [Complex.ext_iff]
+    rw [div_mul_eq_mul_div, div_eq_iff Real.pi_ne_zero]
+    constructor <;> intro h <;> linarith
   constructor
   · rintro ⟨r, hr⟩
     refine ⟨r.den, r.den_pos, (key _).mpr ⟨r.num, ?_⟩⟩

@@ -10,18 +10,17 @@ public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.RingTheory.Polynomial.SqrtScaleRoots
+import TauCeti.NumberTheory.WeilNumber.Integral
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Nat.Factorization.PrimePow
-import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.Tactic.WLOG
 
 /-!
 # Supersingular Weil polynomials and angle rank zero
 
 A polynomial `P = ∑ cⱼ Xʲ` of degree `n` is *supersingular* with respect to `q = p ^ r`
-(`TauCeti.IsSupersingular`) if every nonzero coefficient satisfies `r (n - j) ≤ 2 v_p(cⱼ)`, that
-is, if its `p`-adic Newton polygon lies on or above the line of slope `1 / 2`. Products of
-supersingular polynomials, and divisors of monic ones, are supersingular.
+(`TauCeti.IsSupersingular`) if every nonzero coefficient satisfies `r (n - j) ≤ 2 v_p(cⱼ)`.
+Products of supersingular polynomials, and divisors of monic ones, are supersingular.
 
 For a Weil `q`-polynomial, supersingularity is equivalent to angle rank zero
 (`TauCeti.IsWeilPolynomial.angleRank_eq_zero_iff`): all Frobenius angles are rational. The proof
@@ -40,7 +39,7 @@ public section
 
 namespace TauCeti
 
-open Polynomial Complex IntermediateField
+open Polynomial Complex
 
 /-- `P` is supersingular with respect to `q = p ^ r`, where `p = q.minFac`: every nonzero
 coefficient `cⱼ` of `P` satisfies `r * (natDegree P - j) ≤ 2 * v_p(cⱼ)`. The definition is meant
@@ -144,55 +143,6 @@ theorem IsSupersingular.of_dvd {q : ℕ} {P Q : ℤ[X]} (h : IsSupersingular q P
   rw [aroots_def] at hz ⊢
   exact Multiset.mem_of_le (roots.le_of_dvd (hP.map _).ne_zero (Polynomial.map_dvd _ hQP)) hz
 
-/-- For a Weil `q`-polynomial and a root `z`, the angle `arg z / π` is rational exactly when
-`z ^ (2 * m) = q ^ m` for some positive `m`. -/
-theorem IsWeilPolynomial.exists_arg_div_pi_eq_ratCast_iff {q : ℕ} {P : ℤ[X]}
-    (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
-    (∃ r : ℚ, arg z / Real.pi = r) ↔ ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (q : ℂ) ^ m := by
-  have h (m : ℕ) : (‖z‖ : ℂ) ^ (2 * m) = (q : ℂ) ^ m := by
-    rw [pow_mul, hP.norm_eq_of_mem_aroots hz, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg q),
-      ofReal_natCast]
-  simp only [Complex.exists_arg_div_pi_eq_ratCast_iff, h]
-
-/-- The angle rank of `P` is zero exactly when `arg z / π` is rational for every
-complex root `z`, including those below the real axis. -/
-theorem angleRank_eq_zero_iff_forall_aroots {P : ℤ[X]} :
-    angleRank P = 0 ↔ ∀ z ∈ P.aroots ℂ, ∃ r : ℚ, arg z / Real.pi = r := by
-  rw [angleRank_eq_zero_iff_forall_eq_ratCast]
-  constructor
-  · intro h z hz
-    have hle : Submodule.span ℚ (insert (1 : ℝ) {θ | θ ∈ frobeniusAngles P}) ≤ ℚ ∙ (1 : ℝ) := by
-      refine Submodule.span_le.mpr (Set.insert_subset_iff.mpr
-        ⟨Submodule.mem_span_singleton_self _, fun θ hθ => ?_⟩)
-      obtain ⟨r, rfl⟩ := h θ hθ
-      exact Submodule.mem_span_singleton.mpr ⟨r, Rat.smul_one_eq_cast ℝ r⟩
-    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
-      (hle (arg_div_pi_mem_span_frobeniusAngles hz))
-    exact ⟨r, by rw [← hr, Rat.smul_one_eq_cast]⟩
-  · intro h θ hθ
-    obtain ⟨z, hz, -, rfl⟩ := mem_frobeniusAngles.mp hθ
-    exact h z hz
-
-/-- A Weil `q`-polynomial has angle rank zero exactly when there is one positive `m` with
-`z ^ (2 * m) = q ^ m` for all its complex roots `z`. -/
-theorem IsWeilPolynomial.angleRank_eq_zero_iff_exists_pow_eq {q : ℕ} {P : ℤ[X]}
-    (hP : IsWeilPolynomial q P) :
-    angleRank P = 0 ↔ ∃ m : ℕ, 0 < m ∧ ∀ z ∈ P.aroots ℂ, z ^ (2 * m) = (q : ℂ) ^ m := by
-  rw [angleRank_eq_zero_iff_forall_aroots]
-  constructor
-  · intro h
-    have h' : ∀ z, ∃ m : ℕ, 0 < m ∧ (z ∈ P.aroots ℂ → z ^ (2 * m) = (q : ℂ) ^ m) := fun z => by
-      by_cases hz : z ∈ P.aroots ℂ
-      · obtain ⟨m, hm, hzm⟩ := (hP.exists_arg_div_pi_eq_ratCast_iff hz).mp (h z hz)
-        exact ⟨m, hm, fun _ => hzm⟩
-      · exact ⟨1, one_pos, fun h => absurd h hz⟩
-    choose m hm hpow using h'
-    refine ⟨∏ z ∈ (P.aroots ℂ).toFinset, m z, Finset.prod_pos fun z _ => hm z, fun z hz => ?_⟩
-    obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem m (Multiset.mem_toFinset.mpr hz)
-    rw [hk, ← mul_assoc, pow_mul, hpow z hz, ← pow_mul]
-  · rintro ⟨m, hm, h⟩ z hz
-    exact (hP.exists_arg_div_pi_eq_ratCast_iff hz).mpr ⟨m, hm, h z hz⟩
-
 /-- **Kronecker's theorem** for a root `z` of a Weil `q`-polynomial: if `z ^ 2 / q` is an
 algebraic integer, then `z ^ (2 * m) = q ^ m` for some positive `m`. -/
 theorem IsWeilPolynomial.exists_pow_eq_of_isIntegral {q : ℕ} {P : ℤ[X]}
@@ -201,30 +151,28 @@ theorem IsWeilPolynomial.exists_pow_eq_of_isIntegral {q : ℕ} {P : ℤ[X]}
   rcases eq_or_ne q 0 with rfl | hq
   · have hz0 : z = 0 := by simpa using hP.norm_eq_of_mem_aroots hz
     exact ⟨1, one_pos, by simp [hz0]⟩
-  have hzQ : IsIntegral ℚ z := (hP.isIntegral_of_mem_aroots hz).tower_top
-  have := adjoin.finiteDimensional hzQ
-  have : NumberField ℚ⟮z⟯ := ⟨⟩
-  set g := AdjoinSimple.gen ℚ z
-  have hg : algebraMap ℚ⟮z⟯ ℂ g = z := AdjoinSimple.algebraMap_gen ℚ z
-  have hx : IsIntegral ℤ (g ^ 2 / (q : ℚ⟮z⟯)) := by
-    rw [← isIntegral_algebraMap_iff (B := ℂ), map_div₀, map_pow, hg,
-      map_natCast]
-    exact hint
-  have hnorm (φ : ℚ⟮z⟯ →+* ℂ) : ‖φ (g ^ 2 / (q : ℚ⟮z⟯))‖ = 1 := by
-    have hroot : φ g ∈ P.aroots ℂ := by
-      have hg0 : aeval g P = 0 := (algebraMap ℚ⟮z⟯ ℂ).injective (by
-        rw [map_zero, ← aeval_algebraMap_apply, hg]
-        exact (mem_aroots.mp hz).2)
-      refine mem_aroots.mpr ⟨hP.monic.ne_zero, ?_⟩
-      rw [← φ.toIntAlgHom_apply, aeval_algHom_apply, hg0, map_zero]
-    rw [map_div₀, map_pow, map_natCast, norm_div, norm_pow, hP.norm_eq_of_mem_aroots hroot,
-      Real.sq_sqrt (Nat.cast_nonneg q), RCLike.norm_natCast,
-      div_self (Nat.cast_ne_zero.mpr hq)]
-  obtain ⟨m, hm, h1⟩ := NumberField.Embeddings.pow_eq_one_of_norm_eq_one ℚ⟮z⟯ ℂ hx hnorm
+  -- `z ^ 2 / q` is a Weil number of weight `0`; for `q = 1` use the auxiliary base `2`.
+  have hfin : IsOfFinOrder (z ^ 2 / (q : ℂ)) := by
+    rcases (Nat.one_le_iff_ne_zero.mpr hq).eq_or_lt with rfl | h1
+    · have hw : IsWeilNumber (2 : ℝ) 0 z := by
+        refine IsWeilNumber.of_aeval_eq_zero (P := P.map (algebraMap ℤ ℚ)) one_lt_two
+          (hP.monic.map _).ne_zero ?_ fun w hw => ?_
+        · rw [aeval_map_algebraMap]
+          exact (mem_aroots.mp hz).2
+        · rw [aroots_map] at hw
+          simp [hP.norm_eq_of_mem_aroots hw]
+      have hw2 : IsWeilNumber (2 : ℝ) 0 (z ^ 2) := by simpa using hw.pow 2
+      simpa using hw2.isOfFinOrder_of_isIntegral (by simpa using hint)
+    · have hw := ((isWeilPolynomial_iff_isWeilNumber_of_one_lt h1).mp hP).2 z hz
+      have hr := isWeilNumber_ratCast (K := ℂ) (q := (q : ℚ)) (Nat.one_lt_cast.mpr h1)
+      rw [Rat.cast_natCast, Rat.cast_natCast] at hr
+      have h0 : IsWeilNumber (q : ℝ) 0 (z ^ 2 / (q : ℂ)) := by
+        simpa [div_eq_mul_inv] using (hw.pow 2).mul hr.inv
+      exact h0.isOfFinOrder_of_isIntegral hint
+  obtain ⟨m, hm, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
   refine ⟨m, hm, ?_⟩
-  have h2 := congrArg (algebraMap ℚ⟮z⟯ ℂ) h1
-  rw [map_pow, map_one, map_div₀, map_pow, hg, map_natCast, div_pow, ← pow_mul] at h2
-  exact (div_eq_one_iff_eq (pow_ne_zero _ (Nat.cast_ne_zero.mpr hq))).mp h2
+  rw [div_pow, ← pow_mul] at h1
+  exact (div_eq_one_iff_eq (pow_ne_zero _ (Nat.cast_ne_zero.mpr hq))).mp h1
 
 /-- A Weil `q`-polynomial has angle rank zero exactly when `z ^ 2 / q` is an algebraic
 integer for every complex root `z`. -/
