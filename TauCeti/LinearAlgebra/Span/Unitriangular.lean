@@ -40,7 +40,7 @@ theorem span_image_eq_span_image_of_sub_mem_span_image_apply_lt {R M ι α : Typ
     (h : ∀ i ∈ s, z i - x i ∈ _root_.Submodule.span R (x '' {j | f j < f i}))
     (hs : ∀ i ∈ s, ∀ j, f j < f i → j ∈ s) :
     _root_.Submodule.span R (z '' s) = _root_.Submodule.span R (x '' s) := by
-  -- Order the indices so that `i` is below `j` when they are equal or `i` has smaller rank.
+  -- Order the indices so that `i ≤ j` is by definition `i = j ∨ f i < f j`.
   let : PartialOrder ι := partialOrderOfSO (InvImage (· < ·) f)
   have : WellFoundedLT ι := InvImage.wf f wellFounded_lt
   refine span_image_eq_span_image_of_isLowerSet h ?_

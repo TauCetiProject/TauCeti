@@ -149,6 +149,7 @@ private theorem barₛₗ_basisTw_sub_mem_span (w : W) :
     letI := cs.bruhatPartialOrder
     barₛₗ (𝒯 cs w) - 𝒯 cs w ∈ Submodule.span ℤ[T;T⁻¹] (𝒯 cs '' {x | id x < id w}) := by
   classical
+  -- The rank function is `id`, so `id x < id w` is by definition `x < w` in the Bruhat order.
   refine (𝒯 cs).mem_span_image.2 fun x hx ↦
     cs.bruhatPartialOrder_lt.2 (?_ : cs.BruhatLE x w ∧ x ≠ w)
   have hx' : (𝒯 cs).repr (barKL (𝒯 cs w)) x - Finsupp.single w 1 x ≠ 0 := by
@@ -184,10 +185,6 @@ theorem IsKazhdanLusztigElement.eq {w : W} {C C' : M.HeckeAlgebra (T 1 - T (-1) 
 
 /-! ### The Kazhdan–Lusztig basis -/
 
-private theorem wellFoundedLT_bruhat : @WellFoundedLT W cs.bruhatPartialOrder.toLT :=
-  let := cs.bruhatPartialOrder
-  cs.bruhatPartialOrder_length_strictMono.wellFoundedLT
-
 variable (cs) in
 /-- **The Kazhdan–Lusztig basis** `C_w` of the Hecke algebra over `ℤ[v, v⁻¹]` with parameter
 `v - v⁻¹`: `C_w` is the unique element fixed by the bar involution and lying in
@@ -196,7 +193,7 @@ variable (cs) in
 noncomputable def kazhdanLusztigBasis :
     Module.Basis W ℤ[T;T⁻¹] (M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) :=
   letI := cs.bruhatPartialOrder
-  haveI := cs.wellFoundedLT_bruhat
+  haveI := cs.bruhatPartialOrder_wellFoundedLT
   (𝒯 cs).barInvariant id (β := barₛₗ) (N := TauCeti.negativePart ℤ) barₛₗ_basisTw_sub_mem_span
     (fun _ ↦ by rw [barₛₗ_apply, barₛₗ_apply, bar_bar _ involutive_invert]) fun _ hs ↦ by
       simpa using (TauCeti.existsUnique_mem_negativePart_sub_invert_eq
@@ -208,12 +205,13 @@ theorem isKazhdanLusztigElement_kazhdanLusztigBasis (w : W) :
     cs.IsKazhdanLusztigElement w (cs.kazhdanLusztigBasis w) := by
   classical
   let := cs.bruhatPartialOrder
-  have := cs.wellFoundedLT_bruhat
+  have := cs.bruhatPartialOrder_wellFoundedLT
   have hrepr (x : W) : (𝒯 cs).repr (cs.kazhdanLusztigBasis w) x =
       (𝒯 cs).repr (cs.kazhdanLusztigBasis w - 𝒯 cs w) x + Finsupp.single w 1 x := by simp
   have hlt (x : W) (hx : ¬ (cs.BruhatLE x w ∧ x ≠ w)) :
       (𝒯 cs).repr (cs.kazhdanLusztigBasis w - 𝒯 cs w) x = 0 := by
     by_contra h
+    -- `barInvariant_sub_mem_span` gives `id x < id w`, by definition `x < w`.
     exact hx <| cs.bruhatPartialOrder_lt.1 <| (𝒯 cs).mem_span_image.1
       ((𝒯 cs).barInvariant_sub_mem_span id _ _ _ w) (Finsupp.mem_support_iff.2 h)
   refine ⟨(barₛₗ_apply _).symm.trans ((𝒯 cs).map_barInvariant id (β := barₛₗ) _ _ _ w), ?_,
