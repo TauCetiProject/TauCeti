@@ -227,16 +227,16 @@ theorem shift_ofNormOne {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* �
     ⟨χ, mem_normOneAutomorphicCharacters_iff.mpr hχ⟩ (ideleDivConj y)
 
 open scoped NNReal in
-/-- **Poisson's formula in Tate's integrand.** If `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ x')` for
-every idele `x`, where `x' = (conj x)⁻¹`, then `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` is
+/-- **Poisson's formula in Tate's integrand.** If `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ x')` at
+an idele `x`, where `x' = (conj x)⁻¹`, then `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` is
 `ν_E(x') |x'|^s ∑_{ξ ∈ Eˣ} G(ξ x')`, for the base change `ν_E` of an automorphic character `ν`
 of `U(1)`. -/
 theorem ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson (ν : normOneAutomorphicCharacters E)
-    {F G : IdeleGroup (𝓞 E) E → ℂ}
-    (hFG : ∀ x, (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) *
+    {F G : IdeleGroup (𝓞 E) E → ℂ} {x : IdeleGroup (𝓞 E) E}
+    (hFG : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) *
         ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
       ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹))
-    (s : ℂ) (x : IdeleGroup (𝓞 E) E) :
+    (s : ℂ) :
     (ofNormOneHom ν (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ (1 - s) *
         ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
       (ofNormOneHom ν (QuotientGroup.mk (complexConj E • x)⁻¹) : ℂ) *

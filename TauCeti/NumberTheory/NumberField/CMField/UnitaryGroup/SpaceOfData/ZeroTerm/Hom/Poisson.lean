@@ -508,8 +508,8 @@ theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
   have hP := ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson ν
     (F := fun y ↦ A.lineValue X W μ μ' θ θ₁ θ₀ h₄ h₇ a b f g h y)
     (G := fun y ↦ A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h y)
-    (A.ideleNorm_mul_tsum_units_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ h_zero h_zero')
-    r x
+    (A.ideleNorm_mul_tsum_units_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ h_zero h_zero'
+      x) r
   rw [Complex.ofReal_cpow (h_pos x).le, Complex.ofReal_cpow (h_pos _).le, Complex.ofReal_sub,
     Complex.ofReal_one]
   exact hP

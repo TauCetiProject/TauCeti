@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalUnfolding
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
 import TauCeti.NumberTheory.NumberField.Global.Ideles.MeasurePreserving
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
 # Tate's integral over the idele classes with the line factor
@@ -45,7 +44,7 @@ would then express the constant term of a theta integral along such a line throu
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.integrable_and_integral_mul_tsum_of_lineFiniteFactor`:
   the convergence and the value of Tate's integral for `Re s > 1`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.integrable_and_differentiable_integral_of_poisson`:
+* `HeckeCharacter.integrable_and_differentiable_integral_and_integral_eq_of_poisson`:
   under Poisson's formula, the convergence of Tate's integral for every `s`, its holomorphy in
   `s`, and its values at `s` and `1 - s` for `Re s > 1`.
 
@@ -181,7 +180,7 @@ integrable for `Re s > 1`. Then for every idele `u` and every complex `s` Tate's
 times `Y₁ × Y₂`, its integral `𝒵(s)` is an entire function of `s`, and for `Re s > 1`
 `𝒵(s) = ν_E(k) |k|^s (∫ Z ν_{E,∞} |·|^s) L^S(s, ν) ρ(Ô^×)` and
 `𝒵(1 - s) = ν_E(k') |k'|^s (∫ Z' ν_{E,∞} |·|^s) L^S(s, ν) ρ(Ô^×)`. -/
-theorem integrable_and_differentiable_integral_of_poisson
+theorem integrable_and_differentiable_integral_and_integral_eq_of_poisson
     (hS : ∀ v ∈ S, v.conjPlace ∉ S)
     (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
@@ -251,15 +250,16 @@ theorem integrable_and_differentiable_integral_of_poisson
       x ∈ IdeleGroup.principalSubgroup (𝓞 E) E := by
     rw [hj_apply, inv_mem_iff, smul_mem_principalSubgroup_iff]
   have hρj : MeasurePreserving
-      (fun a ↦ ContinuousMulEquiv.prodUnits (InfiniteAdeleRing E) 𝔸ᶠ[E] (j a)) μ (η.prod ρ) :=
-    hρ.comp (measurePreserving_idele_smul_inv (complexConj E) μ)
+      (fun a ↦ ContinuousMulEquiv.prodUnits (InfiniteAdeleRing E) 𝔸ᶠ[E] (j a)) μ (η.prod ρ) := by
+    simp_rw [hj_apply]
+    exact hρ.comp (measurePreserving_idele_smul_inv (complexConj E) μ)
   have h_dual (s : ℂ) (p : (IdeleGroup (𝓞 E) E × Y₁) × Y₂) : 𝒯 (1 - s) p =
       (χ (QuotientGroup.mk (j p.1.1 * (complexConj E • u)⁻¹)) : ℂ) *
         (((ideleNorm (j p.1.1 * (complexConj E • u)⁻¹) : ℝ≥0) : ℝ) : ℂ) ^ s *
         ∑' ξ : Eˣ, G p.1.2 p.2
           (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (j p.1.1 * (complexConj E • u)⁻¹)) := by
     rw [hj_apply, ← mul_inv, ← smul_mul']
-    exact ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson _ (hFG p.1.2 p.2) s (p.1.1 * u)
+    exact ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson _ (hFG p.1.2 p.2 (p.1.1 * u)) s
   have h_minus (s : ℂ) (hs : 1 < s.re) :=
     integrable_and_integral_mul_tsum_of_lineFiniteFactor hS hprin hν hϖ j hj hρj hG hs (hZ' s hs)
       (complexConj E • u)⁻¹
