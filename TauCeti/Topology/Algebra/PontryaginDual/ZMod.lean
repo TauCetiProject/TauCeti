@@ -45,6 +45,8 @@ theorem _root_.ZMod.pontryaginDualEquiv_apply (n : ℕ) [NeZero n]
     (a b : Multiplicative (ZMod n)) :
     ZMod.pontryaginDualEquiv n a b = zmodPairing n a b := by
   rw [ZMod.pontryaginDualEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact]
+  -- The local homomorphism `f` defined in the above `ZMod.pontryaginDualEquiv` sends `a` to the
+  -- continuous character whose underlying monoid homomorphism is `zmodPairing n a`.
   rfl
 
 end TauCeti
