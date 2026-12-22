@@ -513,8 +513,8 @@ theorem skew_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     β a b = -β b a :=
   (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
 
-/-- The bracket of the Lie algebra, read as a continuous bilinear map `β`, satisfies the Leibniz
-form `[a, [b, c]] = [[a, b], c] + [b, [a, c]]` of the Jacobi identity. -/
+/-- A bilinear map which is the bracket of the Lie algebra satisfies the Jacobi identity, in its
+Leibniz form `β a (β b c) = β (β a b) c + β b (β a c)`. -/
 theorem leibniz_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) (a b c : GroupLieAlgebra I G) :
     β a (β b c) = β (β a b) c + β b (β a c) := by
