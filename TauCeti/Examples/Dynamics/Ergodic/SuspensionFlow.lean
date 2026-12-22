@@ -10,7 +10,7 @@ public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
 public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Measure
 import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
-import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
+import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
