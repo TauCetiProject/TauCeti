@@ -126,7 +126,8 @@ theorem padicPowProd_single (i : Fin d) : hG.padicPowProd u (Pi.single i 1) = u 
 
 /-- A homomorphism to a commutative monoid sends an ordered product of `p`-adic powers to the
 product of the images of its factors: `χ(u₁ ^ x₁ ⋯ u_d ^ x_d) = ∏ᵢ χ(uᵢ ^ xᵢ)`. -/
-theorem map_padicPowProd {M : Type*} [CommMonoid M] (χ : G →* M) (x : Fin d → ℤ_[p]) :
+theorem map_padicPowProd {M F : Type*} [CommMonoid M] [FunLike F G M] [MonoidHomClass F G M]
+    (χ : F) (x : Fin d → ℤ_[p]) :
     χ (hG.padicPowProd u x) = ∏ i, χ (hG.padicPow (u i) (x i)) := by
   simp [padicPowProd_def, map_list_prod, List.map_ofFn, List.prod_ofFn]
 

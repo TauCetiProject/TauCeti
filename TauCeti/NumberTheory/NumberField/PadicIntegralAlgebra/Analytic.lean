@@ -142,6 +142,24 @@ theorem continuous_orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
     Continuous (orbitChar κ u) :=
   (isProP_principalUnits K p one_ne_zero).continuous_orbitChar (continuous_restrict κ) u
 
+/-- **A common radius on the principal units.** If the seminorm of `R` is power-multiplicative,
+as on a uniform Banach `ℚ_p`-algebra, and `‖p‖ < 1` in `R`, then for every continuous weight `κ`
+there is a level `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`: on the compact group `H_1` the
+values `‖κ(u) - 1‖` attain a maximum, which is less than one, and `r_h → 1`. -/
+theorem exists_forall_norm_sub_one_lt_amiceRadius {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] (hR : IsPowMul (‖·‖ : R → ℝ)) (hpR : ‖(p : R)‖ < 1)
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ h, ∀ u ∈ principalUnits K p 1, ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h := by
+  -- A power-multiplicative seminorm has `‖1‖ = 0`, and then vanishes, or `‖1‖ = 1`.
+  rcases hR.map_one_eq_zero_or_one with h1 | h1
+  · refine ⟨0, fun u _ ↦ lt_of_le_of_lt ?_ (amiceRadius_pos 0)⟩
+    simpa [h1] using norm_mul_le (((κ u : Rˣ) : R) - 1) 1
+  have : NormOneClass R := ⟨h1⟩
+  obtain ⟨v, hv, hmax⟩ := exists_isMaxOn_norm_sub_one 1 κ
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
+    (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
+  exact ⟨h, fun u hu ↦ (hmax hu).trans_lt hh⟩
+
 section Analytic
 
 variable {R : Type*} [NormedRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [Module ℚ_[p] R]
@@ -190,25 +208,6 @@ theorem exists_eval_eq_orbitChar_of_principalCharacterRadius_lt
     ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u :=
   exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
     (lt_of_le_of_lt (norm_sub_one_le_principalCharacterRadius κ hu) hT)
-
-omit [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R]
-  [CompleteSpace R] [NormOneClass R] in
-/-- **A common radius on the principal units.** If the norm of `R` is power-multiplicative, as on
-a uniform Banach `ℚ_p`-algebra, and `‖p‖ < 1` in `R`, then for every continuous weight `κ` there is
-a level `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`: on the compact group `H_1` the values
-`‖κ(u) - 1‖` attain a maximum, which is less than one, and `r_h → 1`. -/
-theorem exists_forall_norm_sub_one_lt_amiceRadius (hR : IsPowMul (‖·‖ : R → ℝ))
-    (hpR : ‖(p : R)‖ < 1) (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
-    ∃ h, ∀ u ∈ principalUnits K p 1, ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h := by
-  rcases subsingleton_or_nontrivial R with hR₀ | hR₀
-  · exact ⟨0, fun u _ ↦ by simpa [Subsingleton.elim (_ : R) 0] using amiceRadius_pos 0⟩
-  -- A power-multiplicative norm on a nontrivial ring has `‖1‖ = 1`.
-  have : NormOneClass R :=
-    ⟨hR.map_one_eq_zero_or_one.resolve_left (norm_ne_zero_iff.mpr one_ne_zero)⟩
-  obtain ⟨v, hv, hmax⟩ := exists_isMaxOn_norm_sub_one 1 κ
-  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
-    (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
-  exact ⟨h, fun u hu ↦ (hmax hu).trans_lt hh⟩
 
 /-- **The orbit characters of a weight on a uniform algebra are analytic at a common level.** If
 the norm of `R` is power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, then for every
