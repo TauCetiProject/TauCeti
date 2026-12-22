@@ -52,6 +52,8 @@ strong approximation (`TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq`)
 
 * `TauCeti.IsotropicSplitting.apply_cut_adelicLevi_eq_apply_one`: `f` has the value `f 1` at the
   cuts of adelic Levi elements along finitely many places.
+* `TauCeti.IsotropicSplitting.apply_ofFinite_eq_apply_one`: `f` has the value `f 1` at the finite
+  points.
 * `TauCeti.IsotropicSplitting.apply_eq_apply_one`: `f` is constant.
 
 ## References
@@ -140,6 +142,47 @@ variable (hfK : ∀ k ∈ integralAdelicUnitaryGroup E n ⊓
 
 include hfK
 
+/-- **Values at finite points.** Under the hypotheses of `apply_eq_apply_one`, `f` has the value
+`f 1` at every finite point `k`. By the Iwasawa decomposition `(1, k)` is, up to an element of `K₀`,
+a cut of the product of a unipotent element, which fixes `f`, and a Levi element. -/
+theorem apply_ofFinite_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (k : finiteAdelicUnitaryGroup E n) :
+    f (adelicUnitaryGroup.ofFinite E s k) = f 1 := by
+  -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
+  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
+  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
+    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨κ, hκ, b, -, -, c, z, g₀, h_iw⟩ :=
+    D.exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ hj (fun _ ↦ (0 : ℕ))
+      (adelicUnitaryGroup.ofFinite E s k)
+  -- `k` is integral outside the finite set `T`.
+  obtain ⟨T, hT_int⟩ :=
+    finiteAdelicUnitaryGroup.exists_finset_forall_cut_mem_integralAdelicUnitaryGroup k
+  have hT := preimage_conjPlace_conjClosure T
+  have hTc : conjPlace ⁻¹' (conjClosure T)ᶜ = (conjClosure T)ᶜ := by rw [Set.preimage_compl, hT]
+  have hT_sub : (T : Set (HeightOneSpectrum (𝓞 E))) ⊆ conjClosure T := fun _ h ↦ Or.inl h
+  -- `(1, k)` is the cut of `(1, k) κ` along `T ∪ conj T` times an integral element `u`.
+  let u := (finiteAdelicUnitaryGroup.cut E n (conjClosure T) hT
+      (adelicUnitaryGroup.finitePart E s κ))⁻¹ *
+    finiteAdelicUnitaryGroup.cut E n (conjClosure T)ᶜ hTc k
+  have hu : u ∈ integralAdelicUnitaryGroup E n :=
+    mul_mem (inv_mem (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup hT
+      ((adelicUnitaryGroup.mem_maxCompact_iff κ).1 hκ).2))
+      (hT_int _ hTc (disjoint_compl_left.mono_right hT_sub))
+  have hk : adelicUnitaryGroup.ofFinite E s k =
+      adelicUnitaryGroup.cut E s (conjClosure T) hT (adelicUnitaryGroup.ofFinite E s k * κ) *
+        adelicUnitaryGroup.ofFinite E s u := by
+    rw [adelicUnitaryGroup.cut_apply, map_mul (adelicUnitaryGroup.finitePart E s),
+      adelicUnitaryGroup.finitePart_ofFinite, ← map_mul (adelicUnitaryGroup.ofFinite E s),
+      map_mul (finiteAdelicUnitaryGroup.cut E n _ hT), mul_assoc, mul_inv_cancel_left,
+      finiteAdelicUnitaryGroup.cut_mul_cut_compl]
+  -- The cut of the unipotent factor is again unipotent, so it fixes `f`.
+  rw [hk, adelicUnitaryGroup.apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup hS hfS hfK hu,
+    h_iw, map_mul, cut_adelicUnipotent,
+    D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
+      (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS,
+    D.apply_cut_adelicLevi_eq_apply_one hS hSne hf hfS hft hT (finite_conjClosure T)]
+
 /-- **Automorphic functions on a unitary group with a hyperbolic plane are constant** under level
 and torus hypotheses. Let the CM field `E` contain a primitive fourth and a primitive seventh root
 of unity, and let `D` split a hyperbolic plane off `V` with complement `V₀`. Let `f` be automorphic
@@ -151,55 +194,11 @@ The torus hypothesis is needed because `f` could be a function of the determinan
 may use that `f` is left invariant under the adelic unipotent elements of `D`, which follows from
 the other hypotheses by `apply_adelicUnipotent_mul_eq`. -/
 theorem apply_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-    (g : adelicUnitaryGroup E s) : f g = f 1 := by
-  -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
-  -- The two level hypotheses together: right translation by `K₀` fixes `f`.
-  have h_int (u) (hu : u ∈ integralAdelicUnitaryGroup E n) (y : adelicUnitaryGroup E s) :
-      f (y * adelicUnitaryGroup.ofFinite E s u) = f y := by
-    rw [← finiteAdelicUnitaryGroup.cut_compl_mul_cut hS u, map_mul, ← mul_assoc,
-      hfS _ (finiteAdelicUnitaryGroup.cut_mem_supportedOn hS u),
-      hfK _ ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup _ hu,
-        finiteAdelicUnitaryGroup.cut_mem_supportedOn _ u⟩]
-  -- The value at a finite point `k`.
-  have h_fin (k : finiteAdelicUnitaryGroup E n) : f (adelicUnitaryGroup.ofFinite E s k) = f 1 := by
-    obtain ⟨κ, hκ, b, -, -, c, z, g₀, h_iw⟩ :=
-      D.exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ hj (fun _ ↦ (0 : ℕ))
-        (adelicUnitaryGroup.ofFinite E s k)
-    -- `k` is integral outside the finite set `T`.
-    have hfinite := Filter.eventually_cofinite.1
-      (finiteAdelicUnitaryGroup.eventually_proj_mem_range k)
-    let T := hfinite.toFinset
-    have hT := preimage_conjPlace_conjClosure T
-    have hTc : conjPlace ⁻¹' (conjClosure T)ᶜ = (conjClosure T)ᶜ := by rw [Set.preimage_compl, hT]
-    -- `(1, k)` is the cut of `(1, k) κ` along `T ∪ conj T` times an integral element `u`.
-    let u := (finiteAdelicUnitaryGroup.cut E n (conjClosure T) hT
-        (adelicUnitaryGroup.finitePart E s κ))⁻¹ *
-      finiteAdelicUnitaryGroup.cut E n (conjClosure T)ᶜ hTc k
-    have hu : u ∈ integralAdelicUnitaryGroup E n := by
-      refine mul_mem (inv_mem (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup hT
-        ((adelicUnitaryGroup.mem_maxCompact_iff κ).1 hκ).2))
-        ((finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range
-          hTc).2 fun w hw ↦ ?_)
-      by_contra h
-      exact hw (Or.inl (hfinite.mem_toFinset.2 h))
-    have hk : adelicUnitaryGroup.ofFinite E s k =
-        adelicUnitaryGroup.cut E s (conjClosure T) hT (adelicUnitaryGroup.ofFinite E s k * κ) *
-          adelicUnitaryGroup.ofFinite E s u := by
-      rw [adelicUnitaryGroup.cut_apply, map_mul (adelicUnitaryGroup.finitePart E s),
-        adelicUnitaryGroup.finitePart_ofFinite, ← map_mul (adelicUnitaryGroup.ofFinite E s),
-        map_mul (finiteAdelicUnitaryGroup.cut E n _ hT), mul_assoc, mul_inv_cancel_left,
-        finiteAdelicUnitaryGroup.cut_mul_cut_compl]
-    -- The cut of the unipotent factor is again unipotent, so it fixes `f`.
-    rw [hk, h_int u hu, h_iw, map_mul, cut_adelicUnipotent,
-      D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
-        (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS,
-      D.apply_cut_adelicLevi_eq_apply_one hS hSne hf hfS hft hT (finite_conjClosure T)]
+    (g : adelicUnitaryGroup E s) : f g = f 1 :=
   -- The products of a rational point and a finite point are dense.
-  exact congrFun ((V.denseRange_mul_ofFinite ∅).equalizer hf.continuous continuous_const
-    (funext fun ⟨γ, h⟩ ↦ (hf.rationalPoint_mul γ.property _).trans (h_fin h))) g
+  congrFun ((V.denseRange_mul_ofFinite ∅).equalizer hf.continuous continuous_const
+    (funext fun ⟨γ, h⟩ ↦ (hf.rationalPoint_mul γ.property _).trans
+      (D.apply_ofFinite_eq_apply_one hS hSne hf hfS hft hfK h₄ h₇ h))) g
 
 end IsotropicSplitting
 
