@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Convolution of an integrable function with a kernel bounded off a ball
@@ -28,10 +27,6 @@ integrable `f` this file proves:
 * `MeasureTheory.Integrable.integral_smul_convolution_eq`: it is paired with a bounded integrable
   scalar function `φ` by moving the integral onto the kernel,
   `∫ φ • (f ⋆ K) = ∫ L (f y) (∫ φ x • K (x - y) dx) dy`.
-
-Convolution with a scalar kernel also preserves closed linear constraints: if `f` takes values
-almost everywhere in a closed submodule `C`, then `ρ ⋆ f` takes values in `C` everywhere, for every
-scalar kernel `ρ` (`MeasureTheory.convolution_mem_of_ae_mem`).
 -/
 
 public section
@@ -167,20 +162,5 @@ theorem Integrable.ae_convolutionExistsAt_of_norm_le (hf : Integrable f μ)
   filter_upwards [ae_all_iff.2 h] with x hx
   obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
   exact hx n (mem_closedBall_zero_iff.2 hn)
-
-open ContinuousLinearMap in
-/-- **Convolution preserves a closed linear constraint.** If a function `f` takes values almost
-everywhere in a closed submodule `C`, then so does its convolution `ρ ⋆ f` with any scalar kernel
-`ρ`, at every point. At a point where the convolution integrand is not integrable, or if `F` is not
-complete, the convolution is `0`. -/
-theorem convolution_mem_of_ae_mem {G F : Type*} [NormedAddCommGroup G]
-    [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] {μ : Measure G} [SFinite μ]
-    [μ.IsAddLeftInvariant] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (ρ : G → ℝ) {C : Submodule ℝ F} (hC : IsClosed (C : Set F)) {f : G → F}
-    (hfC : ∀ᵐ s ∂μ, f s ∈ C) (t : G) : (ρ ⋆[lsmul ℝ ℝ, μ] f) t ∈ C := by
-  rw [convolution_def]
-  refine integral_mem_of_isClosed (𝕜 := ℝ) hC ?_
-  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hfC] with s hs
-  exact C.smul_mem (ρ s) hs
 
 end MeasureTheory
