@@ -129,7 +129,7 @@ theorem depthWeight_succ (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
   rw [depthWeight_def, h, Finset.prod_insert (by simp), mul_comm, depthWeight_def]
 
 /-- From length `ϱ` on, the depth weight is the product over all the `e_a`. -/
-theorem depthWeight_of_le (hj : ϱ ≤ j) (x y : unitaryGroupOf (splitGram ϱ T)) :
+theorem depthWeight_eq_prod_of_le (hj : ϱ ≤ j) (x y : unitaryGroupOf (splitGram ϱ T)) :
     F.depthWeight j x y = ∏ a : Fin ϱ, (F.depth a x y)⁻¹ ^ volumeExponent ϱ ι m := by
   rw [depthWeight_def, Finset.filter_true_of_mem fun a _ ↦ a.is_lt.trans_le hj]
 
