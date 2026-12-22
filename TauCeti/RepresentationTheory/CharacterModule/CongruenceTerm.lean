@@ -125,8 +125,7 @@ theorem smul_apply_eq_zero_of_eq_smul_one {g : G} {α α' : O} (hα : ρ g = α 
       (conjDualRepresentation ρ χ c a)) (w : n → O ⧸ Ideal.span {a}) :
     (α - (χ (c g) : O) * α') • η w = 0 := by
   have hw : η (α • w) = (χ (c g) : O) • α' • η w := by
-    have h := LinearMap.congr_fun (η.isIntertwining' g) w
-    simp only [LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply] at h
+    have h := Representation.IntertwiningMap.isIntertwining _ _ η g w
     rw [reductionRepresentation_apply, hα, smul_one_smul] at h
     rw [h]
     ext m
@@ -148,8 +147,7 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
   obtain hn | ⟨⟨i⟩⟩ := isEmpty_or_nonempty n
   · -- For `n` empty, `W_a = 0` and every intertwining map vanishes.
     refine (Module.length_eq_zero_iff.2 ⟨fun η η' ↦ ?_⟩).trans_le zero_le
-    exact Representation.IntertwiningMap.ext
-      (LinearMap.ext fun w ↦ by rw [Subsingleton.elim w 0, map_zero, map_zero])
+    exact Representation.IntertwiningMap.ext (Subsingleton.elim _ _)
   set Δ : O := α - (χ (c g) : O) * α'
   set W := n → O ⧸ Ideal.span {a}
   -- `W` is finite, since `O` has finite quotients by nonzero ideals.
@@ -159,18 +157,15 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
   -- Evaluation at `e_i` embeds the intertwining maps in the `Δ`-torsion of `W^*`.
   let ev : Representation.IntertwiningMap (reductionRepresentation ρ a)
       (conjDualRepresentation ρ χ c a) →ₗ[O] torsionBy O (CharacterModule W) Δ :=
-    { toFun η := ⟨η (Pi.single i 1), (mem_torsionBy_iff _ _).2
-        (smul_apply_eq_zero_of_eq_smul_one hα hα' η _)⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+    ((Representation.IntertwiningMap.toLinearMapl _ _).flip (Pi.single i 1)).codRestrict _
+      fun η ↦ (mem_torsionBy_iff _ _).2 (smul_apply_eq_zero_of_eq_smul_one hα hα' η _)
   have hev : Function.Injective ev := by
     refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
-    have hη' : η (Pi.single i 1) = 0 := congrArg Subtype.val hη
+    have hη' : η (Pi.single i 1) = 0 := by simpa [ev] using congrArg Subtype.val hη
     -- An intertwining map vanishing at `e_i` vanishes at its translates, which span `W`.
     have h : η.toLinearMap = 0 := LinearMap.ext_on_range
       (span_range_smul_single_eq_top hρ a i) fun h ↦ by
-        have := LinearMap.congr_fun (η.isIntertwining' h) (Pi.single i 1)
-        simp only [LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply] at this
+        have := Representation.IntertwiningMap.isIntertwining _ _ η h (Pi.single i 1)
         rw [hη', map_zero, reductionRepresentation_apply] at this
         simpa using this
     refine Representation.IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)

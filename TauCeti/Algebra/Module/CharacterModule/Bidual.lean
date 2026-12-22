@@ -153,11 +153,8 @@ variable {I : Ideal R}
 of the full character module. -/
 def TauCeti.CharacterModule.discreteEval (hM : I.primaryComponent M = ⊤) :
     M →ₗ[R] I.primaryComponent (CharacterModule (CharacterModule M)) :=
-  let e : M →ₗ[R] CharacterModule (CharacterModule M) :=
-    { toFun := AddMonoidHom.eval
-      map_add' := map_add AddMonoidHom.eval
-      map_smul' := fun _ _ ↦ rfl }
-  e.codRestrict _ fun x ↦ I.primaryComponent_map_mem e ⟨x, hM ▸ mem_top⟩
+  (evalLinearMap R M).codRestrict _ fun x ↦
+    I.primaryComponent_map_mem (evalLinearMap R M) ⟨x, hM ▸ mem_top⟩
 
 /-- Evaluation on the full character module. -/
 @[simp]

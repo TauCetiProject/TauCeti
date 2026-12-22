@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.CharacterModule
 public import Mathlib.RingTheory.Length
 import Mathlib.Order.KrullDimension
 import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Algebra.Module.CharacterModule.Range
 
 /-!
 # Lengths of character modules
@@ -51,18 +52,13 @@ theorem length_le_length_characterModule :
     rw [LinearMap.mem_ker]
     exact ⟨fun h x hx ↦ DFunLike.congr_fun h ⟨x, hx⟩,
       fun h ↦ DFunLike.ext (F := CharacterModule N) _ _ fun x ↦ h x x.property⟩
-  -- A character of `M ⧸ N'` separates `N'` from any `m ∉ N'`.
+  -- Characters detect membership in `N'`.
   have key {N N' : Submodule A M} (h : LinearMap.ker (CharacterModule.dual N.subtype) =
       LinearMap.ker (CharacterModule.dual N'.subtype)) : N ≤ N' := by
     intro m hm
-    by_contra hm'
-    have hne : N'.mkQ m ≠ 0 := by rwa [Submodule.mkQ_apply, Ne, Submodule.Quotient.mk_eq_zero]
-    obtain ⟨z, hz⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero hne
-    have hy : CharacterModule.dual N'.mkQ z ∈ LinearMap.ker (CharacterModule.dual N'.subtype) :=
-      (hmem N' _).2 fun x hx ↦
-        (congrArg z ((Submodule.Quotient.mk_eq_zero N').2 hx)).trans (map_zero z)
-    rw [← h, hmem] at hy
-    exact hz (hy m hm)
+    have hm' := (N'.toAddSubgroup.subtype.mem_range_iff_forall_characterModule m).2 fun y hy ↦
+      (hmem N y).1 (by rw [h]; exact (hmem N' y).2 fun x hx ↦ hy ⟨x, hx⟩) m hm
+    simpa using hm'
   let φ : Submodule A M → (Submodule A (CharacterModule M))ᵒᵈ :=
     fun N ↦ OrderDual.toDual (LinearMap.ker (CharacterModule.dual N.subtype))
   have hφ : StrictMono φ := by
@@ -70,11 +66,8 @@ theorem length_le_length_characterModule :
       fun N N' h ↦ le_antisymm (key h) (key h.symm)
     refine OrderDual.toDual_le_toDual.2 fun y hy ↦ ?_
     exact (hmem N y).2 fun x hx ↦ (hmem N' y).1 hy x (hNN' hx)
-  have hφ_top : φ ⊤ = OrderDual.toDual ⊥ := by
-    refine congrArg OrderDual.toDual ((Submodule.eq_bot_iff _).2 fun y hy ↦ ?_)
-    exact DFunLike.ext _ _ fun x ↦ (hmem ⊤ y).1 hy x Submodule.mem_top
-  rw [Module.length_eq_height, Module.length_eq_coheight, ← Order.height_toDual, ← hφ_top]
-  exact Order.height_le_height_apply_of_strictMono φ hφ ⊤
+  rw [← WithBot.coe_le_coe, Module.coe_length, Module.coe_length]
+  simpa only [Order.krullDim_orderDual] using Order.krullDim_le_of_strictMono φ hφ
 
 /-- **Lengths of character modules.** A finite module and its character module have the same
 length. -/

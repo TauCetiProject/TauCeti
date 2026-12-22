@@ -63,10 +63,7 @@ variable {ρ}
 `(O ⧸ a)ⁿ`. -/
 theorem span_range_smul_single_eq_top (hρ : span O (Set.range ρ) = ⊤) (a : O) (i : n) :
     span O (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) = ⊤ := by
-  let L : Matrix n n O →ₗ[O] (n → O ⧸ Ideal.span {a}) :=
-    { toFun M := M • Pi.single i 1
-      map_add' M M' := add_smul M M' _
-      map_smul' r M := smul_assoc r M _ }
+  let L : Matrix n n O →ₗ[O] (n → O ⧸ Ideal.span {a}) := LinearMap.id.smulRight (Pi.single i 1)
   have hrange : (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) =
       L '' Set.range ρ := by
     rw [← Set.range_comp]

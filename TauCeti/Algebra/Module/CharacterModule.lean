@@ -19,6 +19,8 @@ points, and when `M` is finite its character module is finite with as many eleme
 `M` is infinite, so is its character module:
 
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
+* `CharacterModule.evalLinearMap`: evaluation as an `A`-linear map to the double character module
+  of a module over a commutative ring `A`;
 * `CharacterModule.evalLinearEquiv`: for a finite module `M` over a commutative ring `A`,
   evaluation is an isomorphism `M ≃ₗ[A] CharacterModule (CharacterModule M)`;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
@@ -148,15 +150,25 @@ end TauCeti
 
 namespace CharacterModule
 
+/-- Evaluation `m ↦ (y ↦ y m)`, Mathlib's `AddMonoidHom.eval`, as an `A`-linear map from a module
+to its double character module. -/
+@[expose] def evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+    M →ₗ[A] CharacterModule (CharacterModule M) where
+  toFun := AddMonoidHom.eval
+  map_add' := map_add AddMonoidHom.eval
+  map_smul' _ _ := rfl
+
+/-- `CharacterModule.evalLinearMap` evaluates characters. -/
+@[simp]
+theorem evalLinearMap_apply_apply (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M]
+    [Module A M] (m : M) (y : CharacterModule M) : evalLinearMap A M m y = y m :=
+  (rfl)
+
 /-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
 isomorphism of `A`-modules. -/
 noncomputable def evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
     [Module A M] [Finite M] : M ≃ₗ[A] CharacterModule (CharacterModule M) :=
-  LinearEquiv.ofBijective
-    ({ toFun m := (AddMonoidHom.eval m : CharacterModule (CharacterModule M))
-       map_add' := map_add _
-       map_smul' _ _ := rfl } : M →ₗ[A] CharacterModule (CharacterModule M))
-    (TauCeti.CharacterModule.eval_bijective M)
+  LinearEquiv.ofBijective (evalLinearMap A M) (TauCeti.CharacterModule.eval_bijective M)
 
 /-- `CharacterModule.evalLinearEquiv` evaluates characters. -/
 @[simp]
