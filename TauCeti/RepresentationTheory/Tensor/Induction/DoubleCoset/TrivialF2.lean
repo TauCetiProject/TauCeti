@@ -28,9 +28,10 @@ carrier in every factor; restriction and conjugation change its action, not its 
 
 The same compatibility is also stated for morphisms of coefficient objects. Tensor induction of
 trivial coefficients pulled back along a continuous homomorphism maps to `𝔽₂` by
-`TauCeti.smoothTensorInducedResTrivialF2Hom`, which multiplies the tensor factors
-(`TauCeti.trivialF2Equiv_smoothTensorInducedResTrivialF2Hom_tprod`). The inverse Mackey comparison
-followed by the product of these orbitwise maps is `TauCeti.smoothTensorInducedMackeyTrivialF2Hom`.
+`TauCeti.smoothTensorInducedResTrivialF2Hom` (from
+`TauCeti.RepresentationTheory.Tensor.Induction.TrivialF2.Basic`), which multiplies the tensor
+factors. The inverse Mackey comparison followed by the product of these orbitwise maps is
+`TauCeti.smoothTensorInducedMackeyTrivialF2Hom`.
 It is the restriction to `V` of the coefficient identification of the tensor induction from `U`
 (`TauCeti.resFunctor_map_smoothTensorInducedTrivialF2Iso_hom`), so restriction to `V` on
 cohomology commutes with the two coefficient maps
@@ -49,67 +50,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti
-
-section Factor
-
-open CategoryTheory
-
-variable {H K : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
-
--- Instance search would pick `AddCommGroup.toIntModule`, which is not the module structure that
--- tensor induction is formed with.
-attribute [local instance 1100] DiscreteRep.module
-
-/-- The coefficient map of tensor induction of pulled-back trivial `𝔽₂` coefficients: tensor
-induction from `W` of the identification of the restriction of `trivialF2 K` along `ψ` with
-`trivialF2 W`, followed by multiplication of the tensor factors
-(`TauCeti.smoothTensorInducedTrivialF2Iso`). Its defining composite is
-`TauCeti.smoothTensorInducedResTrivialF2Hom_def`. -/
-noncomputable def smoothTensorInducedResTrivialF2Hom (W : Subgroup H)
-    (hW : IsOpen (W : Set H)) [W.FiniteIndex] (t : W.LeftTransversal) (ψ : W →ₜ* K) :
-    (toSmoothDiscrete ℤ H).obj (DiscreteRep.tensorInduced W hW t ((ofSmoothDiscrete ℤ W).obj
-      ((smoothResFunctor ℤ (ψ : W →* K) ψ.continuous).obj
-        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩))) ⟶
-      ⟨trivialF2 H, isSmoothDiscrete_trivialF2 H⟩ :=
-  (smoothTensorInductionFunctor ℤ H W hW t).map
-      (eqToHom (smoothResFunctor_trivialF2 K (ψ : W →* K) ψ.continuous)) ≫
-    (smoothTensorInducedTrivialF2Iso H W hW t).hom
-
-/-- The coefficient map `TauCeti.smoothTensorInducedResTrivialF2Hom` is tensor induction of the
-identification of the pulled-back coefficients, followed by multiplication of the tensor
-factors. -/
-theorem smoothTensorInducedResTrivialF2Hom_def (W : Subgroup H)
-    (hW : IsOpen (W : Set H)) [W.FiniteIndex] (t : W.LeftTransversal) (ψ : W →ₜ* K) :
-    smoothTensorInducedResTrivialF2Hom W hW t ψ =
-      (smoothTensorInductionFunctor ℤ H W hW t).map
-          (eqToHom (smoothResFunctor_trivialF2 K (ψ : W →* K) ψ.continuous)) ≫
-        (smoothTensorInducedTrivialF2Iso H W hW t).hom :=
-  (rfl)
-
-/-- The coefficient map `TauCeti.smoothTensorInducedResTrivialF2Hom` multiplies the values of the
-tensor factors. -/
-@[simp]
-theorem trivialF2Equiv_smoothTensorInducedResTrivialF2Hom_tprod (W : Subgroup H)
-    (hW : IsOpen (W : Set H)) [W.FiniteIndex] [Fintype (H ⧸ W)] (t : W.LeftTransversal)
-    (ψ : W →ₜ* K) (y : H ⧸ W → (trivialF2 K).V) :
-    trivialF2Equiv H ((smoothTensorInducedResTrivialF2Hom W hW t ψ).hom.hom
-      (PiTensorProduct.tprod ℤ y)) = ∏ q, trivialF2Equiv K (y q) := by
-  -- Retain the module instances of the coefficient morphisms.
-  let := (trivialF2 K).hV2
-  let := (trivialF2 W).hV2
-  let φ z := trivialF2Equiv H ((smoothTensorInducedTrivialF2Iso H W hW t).hom.hom.hom z)
-  rw [smoothTensorInducedResTrivialF2Hom_def]
-  refine (congrArg (trivialF2Equiv H) (TopRep.comp_apply _ _ _)).trans ?_
-  refine (congrArg φ (smoothTensorInductionFunctor_map_hom_hom_apply _ _ _ _ _ _ _)).trans ?_
-  refine (congrArg φ (PiTensorProduct.map_tprod _ y)).trans ?_
-  refine (smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod H W hW t _).trans ?_
-  -- The identification multiplies over its own enumeration of the cosets, by a `Fintype`
-  -- instance that may differ from the given one; `Finset.prod_equiv` compares the two universes.
-  exact Finset.prod_equiv (Equiv.refl _) (fun q ↦ by simp only [Finset.mem_univ]) fun q _ ↦
-    eqToHom_smoothResFunctor_trivialF2_apply K (ψ : W →* K) ψ.continuous (y q)
-
-end Factor
 
 variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U V : Subgroup G) (hU : IsOpen (U : Set G)) [U.FiniteIndex]
