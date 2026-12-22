@@ -8,9 +8,11 @@ module
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
 public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
+public import TauCeti.AlgebraicTopology.ModelCategory.Proper
 
 import Mathlib.Algebra.Homology.Factorizations.CM5b
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.HomotopyCofiber
@@ -44,6 +46,9 @@ All in the namespace `CochainComplex.modelCategoryInjective`:
   abelian category `C`, for instance sheaves of modules over a sheaf of rings on a small site.
 * `trivialFibrations_eq`: the trivial fibrations are exactly the morphisms with the right lifting
   property with respect to all monomorphisms. This holds in any abelian category.
+* The injective model structure is left proper and right proper (`HomotopicalAlgebra.IsLeftProper`,
+  `HomotopicalAlgebra.IsRightProper`): quasi-isomorphisms are stable under pushout along
+  monomorphisms and under pullback along epimorphisms. This also holds in any abelian category.
 * `exists_hasSmallObjectArgument_rlp_eq_trivialFibrations_and_fibrations`: the model structure is
   cofibrantly generated, by families of cofibrations and of trivial cofibrations to which the
   small object argument applies.
@@ -231,6 +236,22 @@ property with respect to all monomorphisms. -/
 theorem trivialFibrations_eq :
     trivialFibrations (CochainComplex C ℤ) = (monomorphisms _).rlp :=
   le_antisymm trivialFibrations_le_rlp_monomorphisms rlp_monomorphisms_le_trivialFibrations
+
+/-- **The injective model structure is left proper.** The pushout of a quasi-isomorphism along a
+monomorphism of cochain complexes is a quasi-isomorphism. -/
+scoped instance : IsLeftProper (CochainComplex C ℤ) where
+  weakEquivalence_of_isPushout h _ _ := by
+    rw [weakEquivalence_iff]
+    exact h.flip.quasiIso_inl_of_mono_of_quasiIso
+
+/-- **The injective model structure is right proper.** Its fibrations are epimorphisms, and the
+pullback of a quasi-isomorphism along an epimorphism of cochain complexes is a
+quasi-isomorphism. -/
+scoped instance : IsRightProper (CochainComplex C ℤ) where
+  weakEquivalence_of_isPullback {_ _ _ _ _ _ r _} h _ _ := by
+    have := ((fibration_iff r).1 ‹_›).1.epi
+    rw [weakEquivalence_iff]
+    exact h.flip.quasiIso_snd_of_epi_of_quasiIso
 
 section EnoughInjectives
 
