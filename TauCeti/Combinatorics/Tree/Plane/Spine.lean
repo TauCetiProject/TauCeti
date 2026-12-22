@@ -78,7 +78,7 @@ theorem spineAddress_succ (s : ℕ → ℕ × ℕ) (n : ℕ) :
 
 /-- The ancestor at depth `i ≤ n` of the spine vertex at depth `n` is the spine vertex at
 depth `i`. -/
-theorem take_spineAddress (s : ℕ → ℕ × ℕ) {i n : ℕ} (hi : i ≤ n) :
+@[simp] theorem take_spineAddress (s : ℕ → ℕ × ℕ) {i n : ℕ} (hi : i ≤ n) :
     (spineAddress s n).take i = spineAddress s i := by
   rw [spineAddress_def, spineAddress_def]
   exact (Fin.ofFn_take_eq_take_ofFn hi fun j : Fin n ↦ (s j).2).symm
@@ -114,7 +114,7 @@ theorem spinalDegrees_apply (s : ℕ → ℕ × ℕ) (f : List ℕ → ℕ) (u :
   simp [spinalDegrees_apply]
 
 /-- Off the spine, `spinalDegrees s f` is `f`. -/
-theorem spinalDegrees_of_ne {u : List ℕ} (hu : u ≠ spineAddress s u.length) :
+@[simp] theorem spinalDegrees_of_ne {u : List ℕ} (hu : u ≠ spineAddress s u.length) :
     spinalDegrees s f u = f u := by
   simp [spinalDegrees_apply, hu]
 

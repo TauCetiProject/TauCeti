@@ -39,8 +39,9 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
   spine marked. For each vertex `v` of `t` at depth `h`, the truncation is `t` and the spine passes
   through `v` with probability `m ^ (-h)` times that of the BGW tree. So, given its truncation, the
   spine vertex at depth `h` is uniform among the vertices at that depth.
-* `MeasureTheory.Measure.ae_isVertex_spineAddress`: almost surely every spine vertex belongs to
-  Kesten's tree, which is therefore infinite (`MeasureTheory.Measure.ae_not_isFinite_kestenLaw`).
+* `MeasureTheory.Measure.ae_isVertex_spineAddress_spinalLaw`: almost surely every spine vertex
+  belongs to Kesten's tree, which is therefore infinite
+  (`MeasureTheory.Measure.ae_not_isFinite_kestenLaw`).
 * `MeasureTheory.Measure.map_rootDegree_kestenLaw`: the root has a size-biased number of children.
 * `MeasureTheory.Measure.isProbabilityMeasure_kestenLaw_iff` and
   `MeasureTheory.Measure.kestenLaw_eq_zero_iff`: `kestenLaw ν` is a probability measure when
@@ -175,9 +176,9 @@ private theorem ae_spinalLaw_forall_fst {p : ℕ × ℕ → Prop} (hp : ∀ᵐ q
 
 /-- Almost surely, every spine vertex is a vertex of Kesten's tree: the spine is an infinite line
 of descent from the root. -/
-theorem ae_isVertex_spineAddress (ν : Measure ℕ) :
+theorem ae_isVertex_spineAddress_spinalLaw (ν : Measure ℕ) :
     ∀ᵐ x ∂spinalLaw ν, ∀ n, (prune (spinalDegrees x.1 x.2)).IsVertex (spineAddress x.1 n) := by
-  filter_upwards [ae_spinalLaw_forall_fst (ae_spineStepLaw ν)] with x hx n
+  filter_upwards [ae_spinalLaw_forall_fst (ae_one_le_snd_and_snd_le_fst_spineStepLaw ν)] with x hx n
   exact isVertex_prune.2 (isAddress_spinalDegrees_spineAddress_iff.2 fun i _ ↦ hx i)
 
 /-- Kesten's tree is almost surely infinite, since it contains its spine. -/
@@ -186,7 +187,7 @@ theorem ae_not_isFinite_kestenLaw (ν : Measure ℕ) : ∀ᵐ T ∂kestenLaw ν,
     rw [← PlaneTree.range_toLocallyFinite]
     exact (Set.countable_range _).measurableSet
   refine (ae_map_iff measurable_prune_spinalDegrees.aemeasurable hmeas.compl).2 ?_
-  filter_upwards [ae_isVertex_spineAddress ν] with x hx hfin
+  filter_upwards [ae_isVertex_spineAddress_spinalLaw ν] with x hx hfin
   obtain ⟨n, hn⟩ := isFinite_iff_exists_generationSize_eq_zero.1 hfin
   exact generationSize_eq_zero_iff.1 hn _ (hx n) (length_spineAddress x.1 n)
 
@@ -298,7 +299,7 @@ theorem kestenLaw_truncate [IsProbabilityMeasure ν]
   have hsplit : (fun x : (ℕ → ℕ × ℕ) × (List ℕ → ℕ) ↦ prune (spinalDegrees x.1 x.2)) ⁻¹'
         {T : LocallyFiniteTree | T.truncate h = t} =ᵐ[spinalLaw ν]
       ⋃ v ∈ V, {x | (prune (spinalDegrees x.1 x.2)).truncate h = t ∧ spineAddress x.1 h = v} := by
-    filter_upwards [ae_isVertex_spineAddress ν] with x hx
+    filter_upwards [ae_isVertex_spineAddress_spinalLaw ν] with x hx
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_iUnion₂]
     refine ⟨fun ht ↦ ⟨_, ?_, ht, rfl⟩, fun ⟨_, _, ht, _⟩ ↦ ht⟩
     rw [hV, List.mem_toFinset, List.mem_filter, ← ht, mem_vertices_truncate]
