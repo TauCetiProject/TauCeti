@@ -37,8 +37,8 @@ ball, with respect to which the covolume of a lattice is defined.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.modularCharacter_eq_one`: `U(p, q)` is unimodular.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.modularCharacter_eq_one`: `PU(p, q)` is
   unimodular.
-* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isMulRightInvariant`: every Haar measure on
-  `PU(p, q)` is right invariant.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.isMulRightInvariant_of_isHaarMeasure`: every
+  Haar measure on `PU(p, q)` is right invariant.
 
 ## References
 
@@ -109,7 +109,8 @@ theorem modularCharacter_eq_one :
     indefiniteUnitaryGroup.isCompact_center).2 indefiniteUnitaryGroup.modularCharacter_eq_one
 
 /-- **Every Haar measure on `PU(p, q)` is invariant under right translation.** -/
-theorem isMulRightInvariant [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
+theorem isMulRightInvariant_of_isHaarMeasure
+    [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
     [BorelSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
     (μ : Measure (ProjectiveIndefiniteUnitaryGroup p q ℂ)) [μ.IsHaarMeasure] :
     μ.IsMulRightInvariant :=
