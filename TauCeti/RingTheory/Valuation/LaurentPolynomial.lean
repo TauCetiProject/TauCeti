@@ -13,8 +13,9 @@ import TauCeti.Algebra.Polynomial.Laurent.Inversion
 /-!
 # Valuations at infinity and Laurent polynomials
 
-Let `w` be a valuation of a ring over `R[T;T⁻¹]` for which the Laurent polynomials of value at most
-`1` are those with no positive exponents, as for the valuation at infinity of `R(T)`. Then:
+Let `w` be a valuation of a nontrivial ring over `R[T;T⁻¹]` for which the Laurent polynomials of
+value at most `1` are those with no positive exponents, as for the valuation at infinity of `R(T)`.
+Then:
 
 * the positive powers of `T` have value greater than `1`
   (`TauCeti.one_lt_valuation_algebraMap_T`);
