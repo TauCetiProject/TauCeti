@@ -101,51 +101,54 @@ theorem epiCounit.isIso_counit_app [L.Full] [L.Faithful] [adj.epiCounit.IsClosed
 
 variable (adj) in
 /-- **The objects with epic counit are equivalent to the source of the left adjoint.** Let `L` be
-fully faithful with values in an abelian category, and suppose that the objects at which the counit
-is an epimorphism are closed under subobjects. Then the right adjoint `R` restricts to an
-equivalence from these objects to `C`, with inverse `L`. -/
+fully faithful with values in an abelian category, and let `P` be the property that the counit is an
+epimorphism. If `P` is closed under subobjects, then the right adjoint `R` restricts to an
+equivalence from the objects with property `P` to `C`, with inverse `L`.
+
+The property enters through an equality `hP`, so that the equivalence applies without transport to a
+property with another description; take `hP := rfl` for `epiCounit` itself. -/
 -- The body is exposed because the types of the unit and counit lemmas below contain the functors.
-@[expose] noncomputable def epiCounitEquivalence [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] : adj.epiCounit.FullSubcategory ≌ C where
-  functor := adj.epiCounit.ι ⋙ R
-  inverse := adj.epiCounit.lift L adj.epiCounit_obj
-  unitIso := (NatIso.ofComponents
-    (F := (adj.epiCounit.ι ⋙ R) ⋙ adj.epiCounit.lift L adj.epiCounit_obj) (G := 𝟭 _)
-    (fun Y ↦ have := epiCounit.isIso_counit_app Y.property
-      adj.epiCounit.isoMk (asIso (adj.counit.app Y.obj)))
-    fun f ↦ ObjectProperty.hom_ext _ (adj.counit.naturality f.hom)).symm
-  counitIso := (asIso adj.unit).symm
-  functor_unitIso_comp Y := by
-    have := epiCounit.isIso_counit_app Y.property
-    -- This is the inverse of a triangle identity of the adjunction.
-    simp
+@[expose] noncomputable def epiCounitEquivalence [L.Full] [L.Faithful] {P : ObjectProperty D}
+    [P.IsClosedUnderSubobjects] (hP : P = adj.epiCounit) : P.FullSubcategory ≌ C :=
+  have hL (X : C) : P (L.obj X) := hP ▸ adj.epiCounit_obj X
+  have hε (Y : P.FullSubcategory) : IsIso (adj.counit.app Y.obj) := by
+    subst hP
+    exact epiCounit.isIso_counit_app Y.property
+  { functor := P.ι ⋙ R
+    inverse := P.lift L hL
+    unitIso := (NatIso.ofComponents (F := (P.ι ⋙ R) ⋙ P.lift L hL) (G := 𝟭 _)
+      (fun Y ↦ have := hε Y; P.isoMk (asIso (adj.counit.app Y.obj)))
+      fun f ↦ ObjectProperty.hom_ext _ (adj.counit.naturality f.hom)).symm
+    counitIso := (asIso adj.unit).symm
+    functor_unitIso_comp Y := by
+      have := hε Y
+      -- This is the inverse of a triangle identity of the adjunction.
+      simp }
+
+variable [L.Full] [L.Faithful] {P : ObjectProperty D} [P.IsClosedUnderSubobjects]
+  (hP : P = adj.epiCounit)
 
 /-- The functor of `epiCounitEquivalence` is the restriction of the right adjoint. -/
 @[simp]
-theorem epiCounitEquivalence_functor [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] :
-    adj.epiCounitEquivalence.functor = adj.epiCounit.ι ⋙ R :=
+theorem epiCounitEquivalence_functor : (adj.epiCounitEquivalence hP).functor = P.ι ⋙ R :=
   (rfl)
 
 /-- The inverse of `epiCounitEquivalence` is the left adjoint. -/
 @[simp]
-theorem epiCounitEquivalence_inverse [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] :
-    adj.epiCounitEquivalence.inverse = adj.epiCounit.lift L adj.epiCounit_obj :=
+theorem epiCounitEquivalence_inverse :
+    (adj.epiCounitEquivalence hP).inverse = P.lift L fun X ↦ hP ▸ adj.epiCounit_obj X :=
   (rfl)
 
 /-- The unit of `epiCounitEquivalence` is inverse to the counit of the adjunction. -/
 @[simp]
-theorem epiCounitEquivalence_unitIso_inv_app_hom [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] (Y : adj.epiCounit.FullSubcategory) :
-    (adj.epiCounitEquivalence.unitIso.inv.app Y).hom = adj.counit.app Y.obj :=
+theorem epiCounitEquivalence_unitIso_inv_app_hom (Y : P.FullSubcategory) :
+    ((adj.epiCounitEquivalence hP).unitIso.inv.app Y).hom = adj.counit.app Y.obj :=
   (rfl)
 
 /-- The counit of `epiCounitEquivalence` is inverse to the unit of the adjunction. -/
 @[simp]
-theorem epiCounitEquivalence_counitIso_inv_app [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] (X : C) :
-    adj.epiCounitEquivalence.counitIso.inv.app X = adj.unit.app X :=
+theorem epiCounitEquivalence_counitIso_inv_app (X : C) :
+    (adj.epiCounitEquivalence hP).counitIso.inv.app X = adj.unit.app X :=
   (rfl)
 
 end Equivalence
