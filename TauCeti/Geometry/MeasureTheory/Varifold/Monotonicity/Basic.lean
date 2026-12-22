@@ -59,6 +59,8 @@ a passage to the limit not carried out in this file.
 * `Euclidean.hasDerivAt_integral_comp_norm_sub_div_mul`: the derivative in the radius of
   `ρ ↦ ∫ φ(‖y - x‖ / ρ) c(y, P) dV(y, P)` for a measurable `c` bounded on a closed ball of
   radius `R > ρ` about `x` contained in `W`.
+* `Euclidean.hasDerivAt_integral_comp_norm_sub_div_mul_normal`: the same derivative for the
+  integrand `c(y, P) |P^⊥(y - x)|² / ‖y - x‖²` with the normal part of `y - x`.
 * `Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul`: the weighted monotonicity
   identity.
 
@@ -351,6 +353,47 @@ private theorem abs_apply_apply_le (L : E →L[ℝ] ℝ) {P : E →L[ℝ] E} (hP
   rw [← Real.norm_eq_abs]
   exact (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left h (norm_nonneg _))
 
+/-- The radial cut-off integrals of `c(y, P) |P^⊥(y - x)|² / ‖y - x‖²`, for a measurable `c`
+bounded by `B` over a closed ball of radius `R > ρ` about `x` lying in `W`. -/
+private theorem integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul_normal
+    [IsFiniteMeasureOnCompacts V]
+    (hφ : ContDiff ℝ 1 φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {R B : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    (hRW : closedBall x R ⊆ W) {c : W × grassmannian ℝ E k → ℝ} (hc : AEStronglyMeasurable c V)
+    (hcB : ∀ p : W × grassmannian ℝ E k, ‖(p.1 : E) - x‖ ≤ R → |c p| ≤ B) :
+    Integrable (fun p ↦ φ (‖(p.1 : E) - x‖ / ρ) * (c p *
+      (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2))) V ∧
+    Integrable (fun p ↦ ‖(p.1 : E) - x‖ / ρ * deriv φ (‖(p.1 : E) - x‖ / ρ) * (c p *
+      (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2))) V ∧
+    HasDerivAt (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) * (c p *
+        (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V)
+      (-ρ⁻¹ * ∫ p, ‖(p.1 : E) - x‖ / ρ * deriv φ (‖(p.1 : E) - x‖ / ρ) * (c p *
+        (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V) ρ := by
+  have hy : Continuous fun p : W × grassmannian ℝ E k ↦ (p.1 : E) :=
+    continuous_subtypeVal.comp continuous_fst
+  have hPv : Continuous fun p : W × grassmannian ℝ E k ↦ (p.2 : E →L[ℝ] E) (p.1 - x) :=
+    (continuous_subtypeVal.comp continuous_snd).clm_apply (hy.sub continuous_const)
+  refine integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul hφ hφ1 hρ hρR hRW (B := B)
+    (hc.mul (((hy.sub continuous_const).sub hPv).norm.measurable.pow_const 2 |>.div
+      ((hy.sub continuous_const).norm.measurable.pow_const 2)).aestronglyMeasurable)
+    fun p hp ↦ ?_
+  rw [abs_mul]
+  exact (mul_le_of_le_one_right (abs_nonneg _)
+    (abs_norm_sub_apply_sq_div_le_one p.2.property _)).trans (hcB p hp)
+
+/-- **Differentiating the normal-part integral in the radius.** For a measurable `c` bounded by
+`B` over a closed ball of radius `R > ρ` about `x` lying in `W`, the function
+`s ↦ ∫ φ(‖y - x‖ / s) c(y, P) |P^⊥(y - x)|² / ‖y - x‖² dV(y, P)` is differentiable at `ρ > 0`,
+with derivative `-ρ⁻¹ ∫ (‖y - x‖ / ρ) φ'(‖y - x‖ / ρ) c(y, P) |P^⊥(y - x)|² / ‖y - x‖² dV`. -/
+theorem hasDerivAt_integral_comp_norm_sub_div_mul_normal [IsFiniteMeasureOnCompacts V]
+    (hφ : ContDiff ℝ 1 φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {R B : ℝ} (hρ : 0 < ρ) (hρR : ρ < R)
+    (hRW : closedBall x R ⊆ W) {c : W × grassmannian ℝ E k → ℝ} (hc : AEStronglyMeasurable c V)
+    (hcB : ∀ p : W × grassmannian ℝ E k, ‖(p.1 : E) - x‖ ≤ R → |c p| ≤ B) :
+    HasDerivAt (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) * (c p *
+        (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V)
+      (-ρ⁻¹ * ∫ p, ‖(p.1 : E) - x‖ / ρ * deriv φ (‖(p.1 : E) - x‖ / ρ) * (c p *
+        (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V) ρ :=
+  (integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul_normal hφ hφ1 hρ hρR hRW hc hcB).2.2
+
 /-- A radial cut-off integral against the weight `‖V‖` is the corresponding integral against `V`. -/
 private theorem integral_weight_comp_norm_sub_div_mul (hφ : Continuous φ) (hh : ContinuousOn h W)
     (s : ℝ) : ∫ y, φ (‖y - x‖ / s) * h y ∂weight V = ∫ p, φ (‖(p.1 : E) - x‖ / s) * h p.1 ∂V := by
@@ -418,17 +461,9 @@ theorem hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul [IsFiniteMeasureO
       (c := fun p ↦ h p.1) (hh.continuousOn.comp_continuous hy hyW).aestronglyMeasurable
       fun p hp ↦ hBh _ (mem_closedBall_iff_norm.2 hp)
   obtain ⟨-, hJ₂, hJ⟩ :=
-    integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul (V := V) hφ hφ1 hρ hρR hRW
-      (c := fun p ↦ h p.1 *
-        (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2))
-      (((hh.continuousOn.comp_continuous hy hyW).measurable.mul
-        (((hy.sub continuous_const).sub hPv).norm.measurable.pow_const 2 |>.div
-          ((hy.sub continuous_const).norm.measurable.pow_const 2))).aestronglyMeasurable)
-      fun p hp ↦ by
-        rw [abs_mul]
-        exact (mul_le_of_le_one_right (abs_nonneg _)
-          (abs_norm_sub_apply_sq_div_le_one p.2.property _)).trans
-          (hBh _ (mem_closedBall_iff_norm.2 hp))
+    integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul_normal (V := V) hφ hφ1 hρ hρR hRW
+      (c := fun p ↦ h p.1) (hh.continuousOn.comp_continuous hy hyW).aestronglyMeasurable
+      fun p hp ↦ hBh _ (mem_closedBall_iff_norm.2 hp)
   obtain ⟨hD₁, -, -⟩ :=
     integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul (V := V) hφ hφ1 hρ hρR hRW
       (c := fun p ↦ fderiv ℝ h p.1 ((p.2 : E →L[ℝ] E) (p.1 - x)))

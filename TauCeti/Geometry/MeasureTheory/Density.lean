@@ -392,13 +392,39 @@ theorem upperDensity_dirac_self (x : X) (hk : k ≠ 0) : (dirac x).upperDensity 
 
 end PseudoEMetricSpace
 
+section PseudoMetricSpace
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+
+/-- In a pseudometric space the density ratio is `μ (ball x ρ) / (ω_k ρ ^ k)`. -/
+theorem densityRatio_eq_measure_ball_div (μ : Measure X) (k : ℕ) (x : X) (ρ : ℝ) :
+    μ.densityRatio k x ρ = μ (ball x ρ) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
+  rw [densityRatio_def, eball_ofReal]
+
+/-- When the ball `B_ρ(x)` has finite measure, the density ratio is the real number
+`μ (B_ρ(x)) / (ω_k ρ ^ k)`. -/
+theorem densityRatio_eq_ofReal {μ : Measure X} (k : ℕ) {x : X} {ρ : ℝ}
+    (hμ : μ (ball x ρ) ≠ ∞) :
+    μ.densityRatio k x ρ =
+      ENNReal.ofReal (μ.real (ball x ρ) / ((unitBallVolume k).toReal * ρ ^ k)) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [densityRatio_of_nonpos μ k x hρ, ball_eq_empty.2 hρ, measureReal_empty, zero_div,
+      ENNReal.ofReal_zero]
+  have hω : 0 < (unitBallVolume k).toReal :=
+    ENNReal.toReal_pos (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)
+  rw [densityRatio_eq_measure_ball_div, ENNReal.ofReal_div_of_pos (by positivity),
+    ofReal_measureReal hμ, ENNReal.ofReal_mul hω.le,
+    ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ENNReal.ofReal_pow hρ.le]
+
+end PseudoMetricSpace
+
 /-- Lebesgue measure on a real inner product space of dimension `k` has `k`-dimensional density
 `1` at every point. -/
 theorem hasDensity_volume {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (x : E) :
     (volume : Measure E).HasDensity (finrank ℝ E) x 1 := by
   refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun ρ (hρ : 0 < ρ) ↦ ?_)
-  rw [densityRatio_def, eball_ofReal, volume_ball_eq_unitBallVolume_mul x hρ,
+  rw [densityRatio_eq_measure_ball_div, volume_ball_eq_unitBallVolume_mul x hρ,
     ENNReal.div_self (unitBallVolume_mul_ofReal_pow_ne_zero _ hρ)
       (unitBallVolume_mul_ofReal_pow_ne_top _ _)]
 
@@ -439,7 +465,7 @@ theorem mul_euclideanHausdorffMeasure_le_measure_of_isOpen_of_le_upperDensity (�
   refine mul_euclideanHausdorffMeasure_le_measure_of_isOpen μ k hU hAU fun x hx ↦ ?_
   refine ((frequently_lt_of_lt_limsup (by isBoundedDefault) (hc'.trans_le (h x hx))).and_eventually
     self_mem_nhdsWithin).mono fun ρ ⟨hlt, (hρ : 0 < ρ)⟩ ↦ ?_
-  rw [densityRatio_def, eball_ofReal] at hlt
+  rw [densityRatio_eq_measure_ball_div] at hlt
   exact ((le_div_unitBallVolume_mul_iff k hρ).1 hlt.le).trans (measure_mono ball_subset_closedBall)
 
 /-- **Lower density bound.** If `μ` is outer regular and its upper density is at least `c` at
