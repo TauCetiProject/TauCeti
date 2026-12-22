@@ -198,11 +198,12 @@ def LocallyLinear.hcomp {f f' : a ⟶ b} {g g' : b ⟶ c} :
   map_add' := by intros; ext; simp
   map_smul' := by intros; ext; simp
 
-/-- The value of `LocallyLinear.hcomp` on a pair of `2`-morphisms. It is proved by the tactic
-`rfl` because the body of `hcomp` is not exposed outside this module. -/
+/-- `LocallyLinear.hcomp R η θ` is the horizontal composite `η ▷ g ≫ f' ◁ θ`. -/
 @[simp]
 theorem LocallyLinear.hcomp_apply_apply {f f' : a ⟶ b} {g g' : b ⟶ c} (η : f ⟶ f')
     (θ : g ⟶ g') : hcomp R η θ = η ▷ g ≫ f' ◁ θ := by
+  -- The body of `hcomp` is not exposed outside this module, so this lemma is the
+  -- public description of its values.
   rfl
 
 end Bilinear
