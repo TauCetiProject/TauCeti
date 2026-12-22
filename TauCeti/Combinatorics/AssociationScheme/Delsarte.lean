@@ -100,9 +100,6 @@ theorem IsAssocScheme.posSemidef_starProjection_bmAlgebra
   apply Matrix.posSemidef_sum
   intro i _
   apply (hE.posSemidef h i).smul
-  apply div_nonneg _ (hE.posSemidef h i).trace_nonneg
-  have htrace := (hM.mul_mul_conjTranspose_same (E i)).trace_nonneg
-  rwa [Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
-    Matrix.trace_mul_cycle, (hE.complete.idem i).eq] at htrace
+  exact div_nonneg (hE.trace_mul_nonneg h hM i) (hE.posSemidef h i).trace_nonneg
 
 end TauCeti

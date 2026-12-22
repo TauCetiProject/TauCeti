@@ -54,6 +54,8 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
   of the indices fixing `0`.
 * `TauCeti.IsPrimitiveIdempotents.transpose_eq_self`, `TauCeti.IsPrimitiveIdempotents.posSemidef`:
   its members are symmetric and positive semidefinite.
+* `TauCeti.IsPrimitiveIdempotents.trace_mul_nonneg`: `0 ≤ tr (E_i M)` for positive
+  semidefinite `M`.
 * `TauCeti.IsPrimitiveIdempotents.trace_apply_zero`, `TauCeti.IsPrimitiveIdempotents.sum_trace`:
   the multiplicities `m_i = tr E_i` satisfy `m_0 = 1` and `∑ i, m_i = |X|`.
 
@@ -129,6 +131,14 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
   have hpsd := posSemidef_conjTranspose_mul_self (E i)
   rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
     (hE.complete.idem i).eq] at hpsd
+
+/-- For a positive semidefinite `M`, the trace of `E i * M` is nonnegative: it is the trace of
+the positive semidefinite matrix `E i * M * E i`, as `E i` is a symmetric idempotent. -/
+theorem trace_mul_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    {M : Matrix X X ℝ} (hM : M.PosSemidef) (i : Fin (d + 1)) : 0 ≤ (E i * M).trace := by
+  have htr := (hM.mul_mul_conjTranspose_same (E i)).trace_nonneg
+  rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h, trace_mul_cycle,
+    (hE.complete.idem i).eq] at htr
 
 /-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)

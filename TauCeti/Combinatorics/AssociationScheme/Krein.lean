@@ -136,13 +136,10 @@ theorem hadamard_mul_eq_kreinParam_smul (h : IsAssocScheme rel)
 (Brouwer–Haemers, Theorem 11.4.2; Godsil, Theorem 2.4.2). -/
 theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j k : Fin (d + 1)) : 0 ≤ kreinParam rel E i j k := by
-  -- `E_i ⊙ E_j` is positive semidefinite by the Schur product theorem, hence so is
-  -- `E_k (E_i ⊙ E_j) E_k`, whose trace is `tr (E_k (E_i ⊙ E_j))` as `E_k` is a symmetric
-  -- idempotent.
-  have htr := (((hE.posSemidef h i).hadamard (hE.posSemidef h j)).mul_mul_conjTranspose_same
-    (E k)).trace_nonneg
-  rw [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h, trace_mul_cycle,
-    (hE.complete.idem k).eq, trace_mul_hadamard_eq_kreinParam h hE] at htr
+  -- `E_i ⊙ E_j` is positive semidefinite by the Schur product theorem, so
+  -- `tr (E_k (E_i ⊙ E_j))` is nonnegative.
+  have htr := hE.trace_mul_nonneg h ((hE.posSemidef h i).hadamard (hE.posSemidef h j)) k
+  rw [trace_mul_hadamard_eq_kreinParam h hE] at htr
   have hX : 0 < (Fintype.card X : ℝ)⁻¹ :=
     inv_pos.2 (Nat.cast_pos.2 (Fintype.card_pos_iff.2 h.nonempty))
   have hm : 0 < (E k).trace :=
