@@ -19,12 +19,10 @@ increasing map (`IsCadlag.comp_strictMono`). Two càdlàg functions on a canonic
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`), and on a densely ordered
-domain without maximal elements, a right-continuous function that is monotone on a dense set is
-monotone (`IsRightContinuous.monotone_of_dense`). Every monotone right-continuous function into a
-conditionally complete linear order with the order topology is càdlàg (`Monotone.isCadlag`),
-right-continuity at a bottom element of a partial order is full continuity there
-(`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
+also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+function into a conditionally complete linear order with the order topology is càdlàg
+(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
+there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
 monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
@@ -128,28 +126,6 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
-
-/-- A right-continuous function on a densely ordered space without maximal elements that is
-monotone on a dense set is monotone. Without `NoMaxOrder` this fails: on `[0, 1]`, a function
-monotone on `[0, 1)` may jump down at `1`, where right continuity says nothing. -/
-theorem IsRightContinuous.monotone_of_dense {α β : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [DenselyOrdered α] [NoMaxOrder α] [Preorder β] [TopologicalSpace β]
-    [ClosedIicTopology β] [ClosedIciTopology β] {f : α → β} {D : Set α}
-    (hf : IsRightContinuous f) (hD : Dense D) (h : MonotoneOn f D) : Monotone f := by
-  have hfreq (a : α) : ∃ᶠ x in 𝓝[>] a, x ∈ D := by
-    refine frequently_iff.2 fun hU ↦ ?_
-    obtain ⟨u, hau, hu⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hU
-    obtain ⟨c, hcD, hc⟩ := hD.exists_between hau
-    exact ⟨c, hu hc, hcD⟩
-  -- Points of `D` lie below the values at all later times, by right continuity there.
-  have hle {u : α} (hu : u ∈ D) {t : α} (hut : u ≤ t) : f u ≤ f t :=
-    isClosed_Ici.mem_of_frequently_of_tendsto (((hfreq t).and_eventually
-      self_mem_nhdsWithin).mono fun _ hx ↦ h hu hx.1 (hut.trans (le_of_lt hx.2))) (hf t)
-  intro s t hst
-  rcases hst.eq_or_lt with rfl | hst
-  · exact le_rfl
-  exact isClosed_Iic.mem_of_frequently_of_tendsto (((hfreq s).and_eventually
-    (Ioo_mem_nhdsGT hst)).mono fun _ hx ↦ hle hx.1 hx.2.2.le) (hf s)
 
 namespace IsCadlag
 

@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.Triplet
-import Mathlib.Data.NNRat.Encodable
 import TauCeti.Probability.InfinitelyDivisible.HalfLine
-import TauCeti.Topology.Instances.NNRat
-import TauCeti.Topology.Order.Cadlag
+import TauCeti.Probability.Process.MonotoneAE
 
 /-!
 # Lévy processes with nondecreasing paths
@@ -25,9 +23,9 @@ suppose that
 These four conditions pass to the triplet `t • T` of the law of `X t`, so every `X t` is almost
 surely nonnegative (`TauCeti.HasLevyTriplet.measure_Iio_zero_eq_zero`). Applied to the increments,
 which are stationary, this gives `X s ≤ X t` almost surely for each pair `s ≤ t`. For a Lévy
-process, whose paths are almost surely càdlàg, the countably many rational pairs and right
-continuity then make almost every path nondecreasing. A Lévy process with nondecreasing paths is a
-**subordinator**.
+process, whose paths are almost surely càdlàg, right continuity then makes almost every path
+nondecreasing (`TauCeti.Probability.ae_monotone_of_ae_le_of_isRightContinuous`). A Lévy process
+with nondecreasing paths is a **subordinator**.
 
 The four conditions are also necessary for nondecreasing paths; that converse is not proved here.
 Right continuity cannot be dropped: under the uniform law on `[0, 1]`, the process `1{u = t}` of
@@ -97,16 +95,9 @@ theorem IsLevyProcess.ae_monotone (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hint : Integrable (fun x ↦ min 1 x) T.levyMeasure)
     (hb : 0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) :
-    ∀ᵐ ω ∂P, Monotone fun t ↦ X t ω := by
-  -- Almost surely the path is nondecreasing along the countably many rational times.
-  have hq : ∀ᵐ ω ∂P, ∀ q q' : ℚ≥0, q ≤ q' → X q ω ≤ X q' ω :=
-    ae_all_iff.2 fun q ↦ ae_all_iff.2 fun q' ↦ by
-      by_cases hqq : q ≤ q'
-      · exact (hX.ae_le_of_le hT hσ hν hint hb (NNRat.cast_le.2 hqq)).mono fun _ h _ ↦ h
-      · exact ae_of_all _ fun _ h ↦ absurd h hqq
-  filter_upwards [hq, hX.ae_isCadlag] with ω hω hc
-  refine hc.isRightContinuous.monotone_of_dense NNRat.denseRange_cast_nnreal ?_
-  rintro _ ⟨q, rfl⟩ _ ⟨q', rfl⟩ hqq
-  exact hω q q' (NNRat.cast_le.1 hqq)
+    ∀ᵐ ω ∂P, Monotone fun t ↦ X t ω :=
+  Probability.ae_monotone_of_ae_le_of_isRightContinuous
+    (fun _ _ hst ↦ hX.ae_le_of_le hT hσ hν hint hb hst)
+    (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
 
 end TauCeti

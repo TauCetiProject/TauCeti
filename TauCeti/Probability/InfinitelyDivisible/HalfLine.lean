@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
+import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
 
 /-!
 # Infinitely divisible laws on the half-line
@@ -21,9 +22,9 @@ A law `μ` with Lévy–Khintchine triplet `T = (b, σ², ν)` is carried by `[0
 These are the triplets of the laws of subordinators, the Lévy processes with nondecreasing paths.
 Under the four conditions the Laplace exponent `ψ_T(s)` of the triplet is
 `-(b - ∫_{(0, 1]} x dν) s + ∫ (e^{-s x} - 1) dν`, which is nonpositive for `s ≥ 0`
-(`TauCeti.tripletLogLaplace_eq_of_integrable_min_one`). So `∫ e^{-s x} dμ = exp ψ_T(s) ≤ 1` for
-all `s ≥ 0` (`TauCeti.HasLevyTriplet.mgf_id_neg`), and Chernoff's bound gives
-`μ (-∞, -δ] ≤ e^{-s δ}` for every `δ > 0`; letting `s → ∞` shows that `μ` does not charge
+(`TauCeti.tripletLogLaplace_eq_of_integrable_min_one`). It is also the Laplace exponent of `μ`
+on `[0, ∞)` (`TauCeti.HasLevyTriplet.logLaplace_eq`), which would tend to `+∞` if `μ` charged
+`(-∞, 0)` (`TauCeti.tendsto_logLaplace_atTop`, by Chernoff's bound). So `μ` does not charge
 `(-∞, 0)`.
 
 The four conditions are also necessary; that converse is not proved here.
@@ -56,37 +57,20 @@ theorem HasLevyTriplet.measure_Iio_zero_eq_zero (h : HasLevyTriplet μ T)
     (hσ : T.gaussVar = 0) (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x)
     (hint : Integrable (fun x ↦ min 1 x) T.levyMeasure)
     (hb : 0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) : μ (Iio 0) = 0 := by
-  have := h.isProbabilityMeasure
-  -- The Laplace transform is at most `1` on `[0, ∞)`.
-  have hmgf {s : ℝ} (hs : 0 ≤ s) : mgf id μ (-s) ≤ 1 := by
-    rw [h.mgf_id_neg hν hs, Real.exp_le_one_iff,
-      tripletLogLaplace_eq_of_integrable_min_one hν hint hs, hσ, NNReal.coe_zero, zero_mul,
+  -- Under the four conditions `ψ_T(s) ≤ 0` for `s ≥ 0`.
+  have hψ {s : ℝ} (hs : 0 ≤ s) : tripletLogLaplace T s ≤ 0 := by
+    rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, hσ, NNReal.coe_zero, zero_mul,
       zero_div, add_zero]
     have hjump : ∫ x, (Real.exp (-s * x) - 1) ∂T.levyMeasure ≤ 0 :=
       integral_nonpos_of_ae (hν.mono fun x hx ↦ by
         simpa using Real.exp_le_one_iff.2 (by nlinarith : -s * x ≤ 0))
     nlinarith
-  -- Chernoff's bound then makes `μ (-∞, -δ]` at most `e^{-s δ}` for every `s ≥ 0`.
-  have hδ {δ : ℝ} (hδ : 0 < δ) : μ (Iic (-δ)) = 0 := by
-    have hle : ∀ᶠ s in atTop, μ.real (Iic (-δ)) ≤ Real.exp (-(s * δ)) := by
-      filter_upwards [eventually_ge_atTop 0] with s hs
-      have hint : Integrable (fun x ↦ Real.exp (-s * id x)) μ := h.integrable_exp_neg_mul hν hs
-      have := measure_le_le_exp_mul_mgf (X := id) (μ := μ) (-δ) (neg_nonpos.2 hs) hint
-      calc μ.real (Iic (-δ)) = μ.real {x | id x ≤ -δ} := rfl
-        _ ≤ Real.exp (- -s * -δ) * mgf id μ (-s) := this
-        _ ≤ Real.exp (-(s * δ)) * 1 := by
-          rw [show - -s * -δ = -(s * δ) by ring]
-          gcongr
-          exact hmgf hs
-        _ = Real.exp (-(s * δ)) := mul_one _
-    have hlim : Tendsto (fun s ↦ Real.exp (-(s * δ))) atTop (𝓝 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_mul_const hδ)
-    have h0 : μ.real (Iic (-δ)) ≤ 0 := ge_of_tendsto hlim hle
-    exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
-  -- `(-∞, 0)` is the union of the rays `(-∞, -1/(n+1)]`.
-  refine measure_mono_null (fun x (hx : x < 0) ↦ ?_)
-    (measure_iUnion_null fun n : ℕ ↦ hδ (Nat.one_div_pos_of_nat (n := n)))
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (neg_pos.2 hx)
-  exact mem_iUnion.2 ⟨n, mem_Iic.2 (by linarith)⟩
+  -- A law charging `(-∞, 0)` would have a Laplace exponent tending to `+∞`.
+  by_contra hneg
+  obtain ⟨s, hgt, hs⟩ := (((tendsto_logLaplace_atTop
+    (fun s hs ↦ h.integrable_exp_neg_mul hν hs) hneg).eventually_gt_atTop 0).and
+    (eventually_ge_atTop 0)).exists
+  rw [h.logLaplace_eq hν hs] at hgt
+  exact (hψ hs).not_gt hgt
 
 end TauCeti
