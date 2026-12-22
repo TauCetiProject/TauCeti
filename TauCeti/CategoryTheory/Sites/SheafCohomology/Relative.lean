@@ -282,14 +282,14 @@ lemma toH'AddEquiv_apply (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) {n : �
 theorem subsingleton_one [Mono i] (hF : Function.Surjective (F.obj.map i.op))
     (hV : Subsingleton (F.H' 1 V)) : Subsingleton (F.relativeH' i 1) :=
   (freeYonedaSheafSections J).subsingleton_relativeExt_one F i hF
-    (F.H'AddEquivExt 1 V).symm.toEquiv.subsingleton
+    ((F.H'AddEquivExt 1 V).toEquiv.subsingleton_congr.1 hV)
 
 /-- If `Hⁿ⁺¹(U, F)` and `Hⁿ⁺²(V, F)` vanish, then so does `Hⁿ⁺²(V, U; F)`. -/
 theorem subsingleton_add_two [Mono i] {n : ℕ} (hU : Subsingleton (F.H' (n + 1) U))
     (hV : Subsingleton (F.H' (n + 2) V)) : Subsingleton (F.relativeH' i (n + 2)) :=
   RelativeExt.subsingleton_of_subsingleton (freeYonedaSheafFunctor J) F i (n₀ := n + 1) (by lia)
-    (F.H'AddEquivExt (n + 1) U).symm.toEquiv.subsingleton
-    (F.H'AddEquivExt (n + 2) V).symm.toEquiv.subsingleton
+    ((F.H'AddEquivExt (n + 1) U).toEquiv.subsingleton_congr.1 hU)
+    ((F.H'AddEquivExt (n + 2) V).toEquiv.subsingleton_congr.1 hV)
 
 end relativeH'
 
