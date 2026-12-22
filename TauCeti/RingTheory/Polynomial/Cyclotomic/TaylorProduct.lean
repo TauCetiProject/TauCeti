@@ -74,9 +74,9 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`,
   `TauCeti.TaylorProduct.coord_single_monomial`: coordinates of constant collections, and of a
   single monomial `a u ^ k` in one order.
-* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_id`,
-  `TauCeti.TaylorProduct.map_comp`, `TauCeti.TaylorProduct.map_map`: coefficient naturality and
-  functoriality.
+* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
+  `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
+  `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -229,6 +229,14 @@ theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
   -- Both sides are coefficients of remainders modulo `Φ_m`, which commute with `f`.
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
+
+/-- Extension of coefficients carries constant collections to constant collections. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (r : R) :
+    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) :=
+  ext_coord fun m k j _ ↦ by
+    rw [coord_map, coord_algebraMap, coord_algebraMap]
+    split_ifs <;> simp
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
