@@ -15,15 +15,16 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 Let `D` be a base-adapted splitting of a framed hermitian space `V` over `V₀` along `p`, let `S` be
 a nonempty finite set of finite places disjoint from its conjugate, and let `z` be the block `L^∨`
 of dual rows of the adapted frame of `D` at `S`, a matrix over `𝒪_S = ∏_{v ∈ S} 𝒪_v`. The exchange
-identity compares the theta integrals `I_large` for a pair `(V, T)` and `I_small` for a pair
-`(V, U)` with `U` of rank `#p`, on the standard row and column data of `z`
+identity compares the theta integrals `I_large` and `I_small` for pairs `(V, T)`, with `T` of rank
+`#p` in the small case, on the standard row and column data of `z`
 (`TauCeti.WeilData.RowColExchangeIdentity`). This file shows that their Fourier coefficients at
 `j β` along the centre of the unipotent radical of `D` vanish on the parabolic subgroup if `β` is
 not represented, at some infinite place, by
 
-* the signs `t`, for `I_large(v, ·)`, where `v` is supported on real matrices whose Gram matrices
-  are represented by `t`;
-* the signs of `U`, for `I_small(y, ·)` and every `y`.
+* given signs `t`, for `I_large(v, ·)`, where `v` is a Fock vector of finite moments supported on
+  real matrices whose Gram matrices are represented by `t`;
+* the signs `t` of `T` (of rank `#p`), for `I_small(v, ·)` and every Fock vector `v` of finite
+  moments.
 
 ## Main results
 
