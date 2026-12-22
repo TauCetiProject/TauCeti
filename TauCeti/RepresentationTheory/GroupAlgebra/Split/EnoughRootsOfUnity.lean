@@ -16,8 +16,9 @@ public import TauCeti.RepresentationTheory.BaseChange.Radical
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 import TauCeti.RepresentationTheory.BrauerCharacter.FiniteFieldSplitting
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
 
@@ -66,7 +67,7 @@ extension `𝔽₄(T)` does.
 
 public section
 
-open scoped MonoidAlgebra IntermediateField
+open scoped MonoidAlgebra
 
 namespace TauCeti.SplitWedderburnAlgebraPresentation
 
@@ -122,18 +123,13 @@ theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_hasEnou
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) :
     Nonempty (SplitWedderburnAlgebraPresentation k (k[G] ⧸ Ring.jacobson k[G])) := by
   let _ : Algebra (ZMod p) k := ZMod.algebra k p
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
   -- The finite subfield `k₀ = 𝔽_p(ζ)`.
-  let k₀ := (ZMod p)⟮ζ⟯
-  have : FiniteDimensional (ZMod p) k₀ :=
-    IntermediateField.adjoin.finiteDimensional
-      (.of_pow (NeZero.pos m) (hζ.pow_eq_one ▸ isIntegral_one))
+  obtain ⟨k₀, ζ, _, hζ⟩ :=
+    HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension (ZMod p) (M := k) m
+  have : FiniteDimensional (ZMod p) k₀ := IsCyclotomicExtension.finiteDimensional {m} (ZMod p) k₀
   have : Finite k₀ := Module.finite_of_finite (ZMod p)
   have : CharP k₀ p := charP_of_injective_algebraMap (algebraMap (ZMod p) k₀).injective p
-  have hζ₀ : IsPrimitiveRoot (IntermediateField.AdjoinSimple.gen (ZMod p) ζ) m :=
-    IsPrimitiveRoot.of_map_of_injective (f := algebraMap k₀ k)
-      (by simpa using hζ) (algebraMap k₀ k).injective
-  have : HasEnoughRootsOfUnity k₀ m := ⟨⟨_, hζ₀⟩, rootsOfUnity.isCyclic k₀ m⟩
+  have : HasEnoughRootsOfUnity k₀ m := ⟨⟨ζ, hζ⟩, rootsOfUnity.isCyclic k₀ m⟩
   obtain ⟨P⟩ := nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur
     (k := k₀) (G := G) <| scalarSchur_of_finrank_end_eq_one fun _ _ _ _ _ _ ↦
       finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity p hdvd
@@ -197,10 +193,7 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_hasEnoughRootsOfUnity (p : ℕ)
   have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).mp h
   have : FiniteDimensional k V :=
     h.finiteDimensional_of_finite_range (Set.finite_range ρ)
-  have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
-    (TauCeti.finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity (k := k) p hdvd ρ.asModule)
-  exact h.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
-    let ⟨c, hc⟩ := hbij.2 (IntertwiningMap.equivAlgEnd ρ f)
-    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
+  exact h.isAbsolutelyIrreducible_of_finrank_end_eq_one
+    (TauCeti.finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity p hdvd ρ.asModule)
 
 end Representation
