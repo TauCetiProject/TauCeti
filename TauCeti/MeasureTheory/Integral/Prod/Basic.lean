@@ -34,6 +34,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.exists_ae_eq_const_of_ae_prod_eq`: if `f x = g y` for almost every `(x, y)` in a product
   of nonzero measures, then `f` and `g` are almost everywhere the same constant. This is the
   uniqueness of a function of the form `f(x) + g(y)` up to one additive constant.
+* `TauCeti.exists_ae_eq_const_of_ae_prod_mul_eq`: if `f x * g y` is almost everywhere constant on a
+  product and `f` is not almost everywhere zero, then `g` is almost everywhere constant.
 * `TauCeti.measurable_setLIntegral_of_measurableSet` proves measurability of a set integral whose
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
@@ -414,6 +416,15 @@ theorem exists_ae_eq_const_of_ae_prod_eq [SFinite ν] {δ : Type*} {f : α → �
   filter_upwards [h'] with x hx
   obtain ⟨y, hxy, hx₀y⟩ := (hx.and hx₀).exists
   rw [hxy, hx₀y]
+
+/-- If a separated product `f x * g y` is `μ.prod ν`-almost everywhere constant and `f` is not
+`μ`-almost everywhere zero, then `g` is `ν`-almost everywhere constant. -/
+theorem exists_ae_eq_const_of_ae_prod_mul_eq [SFinite ν] {G₀ : Type*} [GroupWithZero G₀]
+    {f : α → G₀} {g : β → G₀} {c : G₀} (hf : ¬ ∀ᵐ x ∂μ, f x = 0)
+    (h : ∀ᵐ z ∂μ.prod ν, f z.1 * g z.2 = c) : ∃ d, g =ᵐ[ν] fun _ ↦ d := by
+  obtain ⟨x, hx, hxc⟩ :=
+    ((Filter.not_eventually.1 hf).and_eventually (Measure.ae_ae_of_ae_prod h)).exists
+  exact ⟨(f x)⁻¹ * c, hxc.mono fun y hy ↦ by rw [← hy, inv_mul_cancel_left₀ hx]⟩
 
 /-- **A rectangle bound for an integral against a product of conditional laws.** If `f` is bounded
 by `b` on `s ×ˢ t`, then its lower Lebesgue integral against the product of the laws of `μ` and `ν`

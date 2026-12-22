@@ -23,6 +23,10 @@ norm of the eigenprojection onto `U.eigenspace hU.isComplexLinear ω` as the spe
 
 * `IsUnitary.norm_starProjection_eigenspace_sq_eq_measureReal_singleton`:
   `‖(U.eigenspace hU.isComplexLinear ω).starProjection v‖ ^ 2 = σ.real {ω}`.
+* `IsUnitary.nullSingletonClass_iff_forall_mem_orthogonal`: `σ` vanishes on singletons exactly when
+  `v` is orthogonal to every common eigenspace.
+* `IsUnitary.exists_eq_smul_of_mem_eigenspace`: if every vector orthogonal to a fixed vector `e` is
+  orthogonal to every common eigenspace, then every common eigenvector is a multiple of `e`.
 * `IsUnitary.exists_tendsto_twistedAverage`: existence of the twisted mean ergodic limit `w`
   at frequency `a` (`ω = 2πa`) together with its eigenfunction, orthogonality, and spectral
   atomic-mass properties.
@@ -78,6 +82,44 @@ theorem norm_starProjection_eigenspace_sq_eq_measureReal_singleton [CompleteSpac
   have hre := congrArg RCLike.re heq
   simpa [P, ← Submodule.inner_starProjection_left_eq_right,
     Submodule.re_inner_starProjection_eq_normSq] using hre
+
+/-- **Spectral measures without atoms.** For a unitary C₀-group `U` on a complete complex Hilbert
+space, a finite Borel measure `σ` on `ℝ` representing `t ↦ ⟪v, U t v⟫_ℂ` as `charFun σ` vanishes on
+singletons exactly when `v` is orthogonal to every common eigenspace of `U`. -/
+theorem nullSingletonClass_iff_forall_mem_orthogonal [CompleteSpace H] (hU : U.IsUnitary) (v : H)
+    {σ : Measure ℝ} [IsFiniteMeasure σ] (hσ : ∀ t : ℝ, ⟪v, U t v⟫_ℂ = charFun σ t) :
+    NullSingletonClass σ ↔ ∀ ω : ℝ, v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ := by
+  have h (ω : ℝ) : v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ ↔ σ {ω} = 0 := by
+    rw [← Submodule.starProjection_apply_eq_zero_iff, ← norm_eq_zero, ← sq_eq_zero_iff,
+      hU.norm_starProjection_eigenspace_sq_eq_measureReal_singleton ω v hσ, measureReal_eq_zero_iff]
+  simp_rw [h]
+  exact ⟨fun h ↦ h.measure_singleton, fun h ↦ ⟨h⟩⟩
+
+/-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to every
+common eigenspace of `U`, then every common eigenvector of `U` is a multiple of `e`. -/
+theorem exists_eq_smul_of_mem_eigenspace (hU : U.IsUnitary) {e : H} (he : ∀ t, U t e = e)
+    (h : ∀ v : H, ⟪e, v⟫_ℂ = 0 → ∀ ω : ℝ, v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ) {ω : ℝ} {u : H}
+    (hu : u ∈ U.eigenspace hU.isComplexLinear ω) : ∃ c : ℂ, u = c • e := by
+  have hu' := (U.mem_eigenspace_iff hU.isComplexLinear ω u).1 hu
+  -- A vector of an eigenspace that is orthogonal to `e` is orthogonal to itself.
+  have hself {v : H} (hv : v ∈ U.eigenspace hU.isComplexLinear ω) (hev : ⟪e, v⟫_ℂ = 0) : v = 0 :=
+    inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal (𝕜 := ℂ) hv (h v hev ω))
+  rcases eq_or_ne ω 0 with rfl | hω
+  · -- For `ω = 0` subtract from `u` its component along `e`.
+    refine ⟨⟪e, u⟫_ℂ / ⟪e, e⟫_ℂ, sub_eq_zero.1 (hself ?_ ?_)⟩
+    · refine (U.mem_eigenspace_iff hU.isComplexLinear 0 _).2 fun t ↦ ?_
+      rw [map_sub, hU.map_smul, he, hu' t]
+      simp
+    · rw [inner_sub_right, inner_smul_right, div_mul_cancel_of_imp fun h0 ↦ ?_, sub_self]
+      rw [inner_self_eq_zero.1 h0, inner_zero_left]
+  · -- At the time `π / ω` the group acts on `u` by `-1`, and it fixes `e`.
+    refine ⟨0, (hself hu ?_).trans (zero_smul ℂ e).symm⟩
+    have hneg : U (Real.pi / ω) u = -u := by
+      rw [hu', show (ω * (Real.pi / ω : ℝ) * Complex.I : ℂ) = Real.pi * Complex.I by
+        push_cast; field_simp [Complex.ofReal_ne_zero.2 hω], Complex.exp_pi_mul_I, neg_one_smul]
+    have hinv := hU.inner_map_map (Real.pi / ω) e u
+    rw [he, hneg, inner_neg_right] at hinv
+    linear_combination (-1 / 2 : ℂ) * hinv
 
 /-- **Continuous-time twisted mean ergodic theorem with spectral atomic mass.** For a unitary
 C₀-group `U` on a complete complex Hilbert space `H`, a frequency `a : ℝ`, and `v : H`, the

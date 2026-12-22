@@ -55,6 +55,8 @@ polarization (`IsUnitary.tendsto_average_norm_inner_sub_of_forall_mem_eigenspace
   is equivalent to its `L²` form;
 * `MeasureTheory.Measure.IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction`: every measurable
   eigenfunction of a weakly mixing action is almost everywhere constant;
+* `MeasureTheory.Measure.isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup`: if every Koopman
+  eigenvector is a multiple of `1`, the action is weakly mixing;
 * `MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`: the eigenfunction criterion,
   for a probability measure.
 
@@ -280,6 +282,21 @@ theorem IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction (h : IsWeaklyMixing �
 
 /-! ### The eigenfunction criterion -/
 
+/-- **Trivial Koopman eigenvectors imply weak mixing.** For a jointly measurable action of `ℝ`
+preserving a probability measure `μ`, if every common eigenvector of the Koopman group on complex
+`L²(μ)` is a multiple of the constant function `1`, then the action is weakly mixing. -/
+theorem isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup [IsProbabilityMeasure μ]
+    (h : ∀ (ω : ℝ), ∀ u ∈ (koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
+      (koopmanGroup_isUnitary μ ℂ).isComplexLinear ω, ∃ c : ℂ, u = c • Lp.const 2 μ (1 : ℂ)) :
+    IsWeaklyMixing μ := by
+  set U := koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top
+  have hU : U.IsUnitary := koopmanGroup_isUnitary μ ℂ
+  refine isWeaklyMixing_iff_tendsto_average_norm_inner_koopmanGroup.2 fun f g => ?_
+  have hfg := hU.tendsto_average_norm_inner_sub_of_forall_mem_eigenspace
+    inner_const_one_const_one (koopmanGroup_const μ ℂ 2 ENNReal.ofNat_ne_top 1) h f g
+  simp only [← corr_apply U (Lp.const 2 μ (1 : ℂ))] at hfg
+  simpa only [U, corr_koopmanGroup] using hfg
+
 /-- **Trivial eigenfunctions imply weak mixing.** For a jointly measurable action of `ℝ`
 preserving a probability measure `μ`, if every a.e. strongly measurable `f : X → ℂ` with, for some
 `a` and every `t`, `f(t +ᵥ x) = exp(2πiat) f(x)` for almost every `x`, is almost everywhere
@@ -290,26 +307,13 @@ theorem isWeaklyMixing_of_forall_eigenfunction [IsProbabilityMeasure μ]
         fun x => Complex.exp (2 * Real.pi * a * t * Complex.I) * f x) →
       ∃ c : ℂ, f =ᵐ[μ] Function.const X c) :
     IsWeaklyMixing μ := by
-  set U := koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top
-  have hU : U.IsUnitary := koopmanGroup_isUnitary μ ℂ
-  refine isWeaklyMixing_iff_tendsto_average_norm_inner_koopmanGroup.2 fun f g => ?_
-  have hfg := hU.tendsto_average_norm_inner_sub_of_forall_mem_eigenspace
-    inner_const_one_const_one (koopmanGroup_const μ ℂ 2 ENNReal.ofNat_ne_top 1) ?_ f g
-  · simp only [← corr_apply U (Lp.const 2 μ (1 : ℂ))] at hfg
-    simpa only [U, corr_koopmanGroup] using hfg
-  -- every Koopman eigenvector is a multiple of `1`
-  · intro ω u hu
-    obtain ⟨c, hc⟩ := h u (Lp.aestronglyMeasurable u) (ω / (2 * Real.pi)) fun t => by
-      filter_upwards [(mem_eigenspace_koopmanGroup_iff ω u).1 hu t] with x hx
-      rw [hx]
-      congr 2
-      push_cast
-      field_simp
-    refine ⟨c, Lp.ext ?_⟩
-    filter_upwards [hc, Lp.coeFn_smul c (Lp.const 2 μ (1 : ℂ)), Lp.coeFn_const 2 μ (1 : ℂ)]
-      with x h₁ h₂ h₃
-    rw [h₁, h₂, Pi.smul_apply, h₃]
-    simp only [Function.const_apply, smul_eq_mul, mul_one]
+  refine isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup fun ω u hu => ?_
+  obtain ⟨c, hc⟩ := h u (Lp.aestronglyMeasurable u) _ (ae_eq_of_mem_eigenspace_koopmanGroup hu)
+  refine ⟨c, Lp.ext ?_⟩
+  filter_upwards [hc, Lp.coeFn_smul c (Lp.const 2 μ (1 : ℂ)), Lp.coeFn_const 2 μ (1 : ℂ)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, Pi.smul_apply, h₃]
+  simp only [Function.const_apply, smul_eq_mul, mul_one]
 
 /-- **The eigenfunction criterion for weak mixing.** A jointly measurable action of `ℝ` preserving
 a probability measure `μ` is weakly mixing exactly when every a.e. strongly measurable
