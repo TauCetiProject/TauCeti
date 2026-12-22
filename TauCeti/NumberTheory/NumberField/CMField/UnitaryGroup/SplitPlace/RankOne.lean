@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modulus
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -28,13 +29,11 @@ in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.valued_det_proj_conjPlace_mul`: in any rank,
-  `|det g_{conj w}| |det g_w| = 1`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_valued_det_proj_eq`: in rank one, two elements have
   the same coset exactly when their determinants at `w` have the same valuation.
-* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top`: if `conj w = w`, then `K_w = G_f` in
-  rank one.
-* `TauCeti.finiteAdelicUnitaryGroup.bijective_mk_ofSplitPlace_scalar_zpow`: if `conj w ≠ w`, then
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top_of_conjPlace_eq`: if `conj w = w`,
+  then `K_w = G_f` in rank one.
+* `TauCeti.finiteAdelicUnitaryGroup.mk_ofSplitPlace_scalar_zpow_bijective`: if `conj w ≠ w`, then
   `z ↦ ι_w(ϖ ^ z) K_w` is a bijection `ℤ → G_f/K_w` in rank one.
 * `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`: the lattice index of
   `ι_w(ϖ ^ z)` is `q_w ^ |z|`.
@@ -58,31 +57,13 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField
   NumberField.IsCMField
+open IsDedekindDomain.FiniteAdeleRing (valued_det_scalar_zpow)
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {w : HeightOneSpectrum (𝓞 E)}
-
-/-- **Unitarity and valuations.** For `g ∈ G_f`, the valuations of the determinants of the
-components at `conj w` and at `w` are inverse to each other. -/
-theorem valued_det_proj_conjPlace_mul (w : HeightOneSpectrum (𝓞 E))
-    (g : finiteAdelicUnitaryGroup E ι) :
-    Valued.v (GeneralLinearGroup.det (proj E ι w.conjPlace g) : w.conjPlace.adicCompletion E) *
-      Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) = 1 := by
-  have hdet (v : HeightOneSpectrum (𝓞 E)) :
-      (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
-        (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
-    rw [proj_eq_map, GeneralLinearGroup.map_det]
-    exact FiniteAdeleRing.proj_apply v _
-  have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
-      (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
-    rw [GeneralLinearGroup.val_det_apply]
-    exact Unitary.star_mul_self_of_mem
-      (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property))
-  rw [hdet, hdet, ← FiniteAdeleRing.valued_star_apply, ← map_mul, ← FiniteAdeleRing.mul_apply, h,
-    FiniteAdeleRing.one_apply, map_one]
 
 /-! ### The cosets in rank one -/
 
@@ -98,28 +79,28 @@ theorem mk_eq_mk_iff_valued_det_proj_eq {g h : finiteAdelicUnitaryGroup E ι} :
   have h0 (x : GL ι (w.adicCompletion E)) :
       Valued.v (GeneralLinearGroup.det x : w.adicCompletion E) ≠ 0 :=
     (Valuation.ne_zero_iff _).2 (Units.ne_zero _)
-  -- A matrix of size one is its determinant, so it is invertible over `𝒪_w` exactly when its
-  -- determinant is a unit.
-  have hentry (x : GL ι (w.adicCompletion E)) :
-      (x : Matrix ι ι (w.adicCompletion E)) default default = GeneralLinearGroup.det x := by
-    rw [GeneralLinearGroup.val_det_apply, Matrix.det_unique]
+  -- A matrix of size one is invertible over `𝒪_w` exactly when its determinant is a unit of `𝒪_w`.
   have hmem (x : GL ι (w.adicCompletion E)) :
       x ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range ↔
         Valued.v (GeneralLinearGroup.det x : w.adicCompletion E) = 1 := by
-    refine (GeneralLinearGroup.mem_range_map_subtype_iff
-      (w.adicCompletionIntegers E).toSubring).trans ?_
-    simp only [Unique.forall_iff, ValuationSubring.mem_toSubring, mem_adicCompletionIntegers,
-      hentry, map_inv, Units.val_inv_eq_inv_val, map_inv₀, inv_le_one₀ (pos_iff_ne_zero.2 (h0 x))]
-    exact le_antisymm_iff.symm
+    rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
+    refine ⟨?_, fun h ↦ ?_⟩
+    · rintro ⟨u, hu⟩
+      rw [← hu]
+      exact adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
+    · obtain ⟨u, hu⟩ := adicCompletionIntegers.isUnit_iff_valued_eq_one.2
+        (show Valued.v ((⟨_, h.le⟩ : w.adicCompletionIntegers E) : w.adicCompletion E) = 1 from h)
+      exact ⟨u, Units.ext (congrArg Subtype.val hu)⟩
   rw [QuotientGroup.eq, integralOn_pair_eq_comap_proj, Subgroup.mem_comap, hmem]
   simp only [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, map_inv₀]
   exact inv_mul_eq_one₀ (h0 _)
 
 /-- **One coset at a place fixed by conjugation.** In rank one, if `conj w = w`, then every element
 of `G_f` is integral at `w`. -/
-theorem integralOn_pair_eq_top (hw : w.conjPlace = w) : integralOn E ι {w, w.conjPlace} = ⊤ := by
+theorem integralOn_pair_eq_top_of_conjPlace_eq (hw : w.conjPlace = w) :
+    integralOn E ι {w, w.conjPlace} = ⊤ := by
   refine eq_top_iff.2 fun g _ ↦ ?_
-  have h := valued_det_proj_conjPlace_mul w g
+  have h := valued_det_proj_conjPlace_mul_valued_det_proj_eq_one w g
   rw [hw, ← sq] at h
   -- The valuation of `det g_w` is `1`, so `g` has the coset of `1`.
   have h1 : ((1 : finiteAdelicUnitaryGroup E ι) :
@@ -128,18 +109,9 @@ theorem integralOn_pair_eq_top (hw : w.conjPlace = w) : integralOn E ι {w, w.co
       (pow_eq_one_iff.1 h).resolve_right two_ne_zero]
   simpa using QuotientGroup.eq.1 h1
 
-omit [IsCMField E] in
-/-- The determinant of the scalar `ϖ ^ z` in rank one has order `z`. -/
-private theorem valued_det_scalar_zpow {ϖ : (w.adicCompletion E)ˣ}
-    (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) (z : ℤ) :
-    Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) : w.adicCompletion E) =
-      WithZero.exp (-z) := by
-  rw [GeneralLinearGroup.det_scalar, Fintype.card_unique, pow_one, Units.val_zpow_eq_zpow_val,
-    map_zpow₀, hϖ, ← WithZero.exp_zsmul, smul_eq_mul, mul_neg_one]
-
 /-- **The cosets at a split place in rank one.** Let `conj w ≠ w` and let `ϖ` be a uniformizer at
 `w`. The elements `ι_w(ϖ ^ z)`, `z ∈ ℤ`, represent each coset of the level at `{w, conj w}` once. -/
-theorem bijective_mk_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w) {ϖ : (w.adicCompletion E)ˣ}
+theorem mk_ofSplitPlace_scalar_zpow_bijective (hw : w.conjPlace ≠ w) {ϖ : (w.adicCompletion E)ˣ}
     (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     Function.Bijective fun z : ℤ ↦ (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
@@ -160,15 +132,15 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
     (z : ℤ) :
     relIndexLattice (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z))) =
       w.asIdeal.absNorm ^ z.natAbs := by
-  have hentry (x : GL ι (w.adicCompletion E)) :
-      (x : Matrix ι ι (w.adicCompletion E)) default default = GeneralLinearGroup.det x := by
-    rw [GeneralLinearGroup.val_det_apply, Matrix.det_unique]
+  have hϖ_mem : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E := by
+    rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
+    norm_num
   have hint (n : ℕ) (i j : ι) :
       (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
-    rw [Unique.eq_default i, Unique.eq_default j, hentry, mem_adicCompletionIntegers,
-      valued_det_scalar_zpow hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
-    exact neg_nonpos.2 n.cast_nonneg
+    rw [zpow_natCast, GeneralLinearGroup.coe_scalar, Subsingleton.elim i j, Matrix.scalar_apply,
+      Matrix.diagonal_apply_eq, Units.val_pow_eq_pow_val]
+    exact pow_mem hϖ_mem n
   obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
   · rw [Int.natAbs_natCast]
     exact relIndexLattice_ofSplitPlace hw (hint n) (valued_det_scalar_zpow hϖ n)
@@ -187,7 +159,7 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq (hw : w.conjPlace = w) (
       q = ((1 : finiteAdelicUnitaryGroup E ι) :
         finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
     induction q using QuotientGroup.induction_on with | H g => ?_
-    rw [QuotientGroup.eq, integralOn_pair_eq_top hw]
+    rw [QuotientGroup.eq, integralOn_pair_eq_top_of_conjPlace_eq hw]
     exact Subgroup.mem_top _
   have h1 := vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup
     ((cosetRep_mem_integralAdelicUnitaryGroup_iff (E := E) (ι := ι) (A := {w, w.conjPlace}) _).2
@@ -224,14 +196,13 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
         supportedOn E ι ({w, w.conjPlace} ∪ conjPlace ⁻¹' {w, w.conjPlace}) := by
       rw [preimage_conjPlace_pair, Set.union_self]
       exact ofSplitPlace_mem_supportedOn hw _
-    have h := vacuumCoeffNorm_mul_mul_of_mem_integralAdelicUnitaryGroup (one_mem _)
-      (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1 M
+    have h := relIndexLattice_mul_right_of_mem (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1
       (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (Units.mk0 _ hπ0 ^ z)))
-    rw [one_mul, mul_inv_cancel_left] at h
-    rw [h, vacuumCoeffNorm_def, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Nat.cast_pow]
+    rw [mul_inv_cancel_left] at h
+    rw [vacuumCoeffNorm_def, h, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Nat.cast_pow]
     exact (Real.rpow_pow_comm (Nat.cast_nonneg _) _ _).symm
   rw [← (Equiv.ofBijective _
-    (bijective_mk_ofSplitPlace_scalar_zpow (ι := ι) hw (ϖ := Units.mk0 _ hπ0) hϖ)).hasSum_iff]
+    (mk_ofSplitPlace_scalar_zpow_bijective (ι := ι) hw (ϖ := Units.mk0 _ hπ0) hϖ)).hasSum_iff]
   have hvalue : (1 - (w.asIdeal.absNorm : ℝ) ^ (-(M : ℝ))) / (1 - r) ^ 2 =
       ∑' z : ℤ, r ^ z.natAbs := by
     have : 1 - r ≠ 0 := (sub_pos.2 hr1).ne'

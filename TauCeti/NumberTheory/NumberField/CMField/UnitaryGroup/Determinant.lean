@@ -40,6 +40,8 @@ determinant.
 
 ## Main results
 
+* `TauCeti.finiteAdelicUnitaryGroup.valued_det_proj_conjPlace_mul_valued_det_proj_eq_one`:
+  `|det g_{conj w}| |det g_w| = 1` for `g ∈ G_f` and a finite place `w`.
 * `TauCeti.adelicUnitaryGroup.coe_det`: `det g` is the product of the ideles `(det g_∞, 1)` and
   `(1, det g_f)`.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
@@ -87,6 +89,25 @@ theorem coe_detNormOne (g : finiteAdelicUnitaryGroup E ι) :
         (GeneralLinearGroup.det (g : GL ι (FiniteAdeleRing (𝓞 E) E))) :=
   -- `detNormOne` is a `codRestrict` of this composite.
   (rfl)
+
+/-- **Unitarity and valuations.** For `g ∈ G_f`, the valuations of the determinants of the
+components at `conj w` and at `w` are inverse to each other. -/
+theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpectrum (𝓞 E))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    Valued.v (GeneralLinearGroup.det (proj E ι w.conjPlace g) : w.conjPlace.adicCompletion E) *
+      Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) = 1 := by
+  have hdet (v : HeightOneSpectrum (𝓞 E)) :
+      (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
+        (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
+    rw [proj_eq_map, GeneralLinearGroup.map_det]
+    exact FiniteAdeleRing.proj_apply v _
+  have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
+      (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
+    rw [GeneralLinearGroup.val_det_apply]
+    exact Unitary.star_mul_self_of_mem
+      (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property))
+  rw [hdet, hdet, ← FiniteAdeleRing.valued_star_apply, ← map_mul, ← FiniteAdeleRing.mul_apply, h,
+    FiniteAdeleRing.one_apply, map_one]
 
 section RankOne
 

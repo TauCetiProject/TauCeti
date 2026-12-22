@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -46,6 +48,10 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_apply_mem_integralAdeles`: if `g` has
+  integral entries, so has `ofAdicCompletionGL K v g`.
+* `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionGL`: its determinant is the finite idele
+  with component `det g` at `v` and `1` elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -90,6 +96,14 @@ theorem generalLinearGroup_ext {g h : GL ι (FiniteAdeleRing R K)}
       Matrix.GeneralLinearGroup.map (proj K v).toRingHom h) : g = h := by
   refine Units.ext <| Matrix.ext fun i j ↦ ext K fun v ↦ ?_
   simpa using congrArg (fun x : GL ι (v.adicCompletion K) ↦ x.val i j) (H v)
+
+/-- The component at `v` of an entry of `M ∈ GL_n(𝔸ᶠ)` is the entry of the component of `M`. -/
+theorem apply_eq_map_proj_apply (M : GL ι (FiniteAdeleRing R K)) (v : HeightOneSpectrum R)
+    (i j : ι) :
+    ((M : Matrix ι ι (FiniteAdeleRing R K)) i j) v =
+      (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) M :
+        Matrix ι ι (v.adicCompletion K)) i j := by
+  simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply]
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
@@ -208,6 +222,48 @@ theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠
     GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_of_ne (K := K) h g.val) i j
+
+/-- If `g ∈ GL_n(K_v)` has integral entries, so has the element of `GL_n(𝔸ᶠ)` with component `g`
+at `v` and `1` elsewhere. -/
+theorem ofAdicCompletionGL_apply_mem_integralAdeles {v : HeightOneSpectrum R}
+    {g : GL ι (v.adicCompletion K)}
+    (hg : ∀ i j, (g : Matrix ι ι (v.adicCompletion K)) i j ∈ v.adicCompletionIntegers K)
+    (i j : ι) :
+    (ofAdicCompletionGL K v g : Matrix ι ι (FiniteAdeleRing R K)) i j ∈ integralAdeles R K := by
+  refine mem_integralAdeles.2 fun u ↦ ?_
+  rw [apply_eq_map_proj_apply]
+  obtain rfl | hu := eq_or_ne u v
+  · rw [map_proj_ofAdicCompletionGL_self]
+    exact hg i j
+  · rw [map_proj_ofAdicCompletionGL_of_ne hu, Units.val_one, Matrix.one_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+
+/-- The determinant of the element of `GL_n(𝔸ᶠ)` with component `g` at `v` and `1` elsewhere is
+the finite idele with component `det g` at `v` and `1` elsewhere. -/
+@[simp]
+theorem det_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompletion K)) :
+    GeneralLinearGroup.det (ofAdicCompletionGL K v g) =
+      unitsOfAdicCompletion K v (GeneralLinearGroup.det g) := by
+  have hdet (u : HeightOneSpectrum R) :
+      unitsProj K u (GeneralLinearGroup.det (ofAdicCompletionGL K v g)) =
+        GeneralLinearGroup.det (GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K)
+          (ofAdicCompletionGL K v g)) :=
+    Units.ext <| by
+      rw [GeneralLinearGroup.map_det, coe_unitsProj_apply]
+      exact (proj_apply u _).symm
+  refine ((eq_unitsOfAdicCompletion_iff v _).2 fun u hu ↦ ?_).trans ?_
+  · rw [hdet, map_proj_ofAdicCompletionGL_of_ne hu, map_one]
+  · rw [hdet, map_proj_ofAdicCompletionGL_self]
+
+/-- In rank one, the determinant of the scalar matrix `ϖ ^ z`, for a uniformizer `ϖ` of `K_v`, has
+order `z`. -/
+theorem valued_det_scalar_zpow [Unique ι] {v : HeightOneSpectrum R} {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) (z : ℤ) :
+    Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) : v.adicCompletion K) =
+      WithZero.exp (-z) := by
+  rw [GeneralLinearGroup.det_scalar_of_unique, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ,
+    ← WithZero.exp_zsmul, smul_eq_mul, mul_neg_one]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :
