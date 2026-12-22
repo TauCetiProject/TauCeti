@@ -13,7 +13,6 @@ import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.ConnectedComponents
-import TauCeti.Geometry.Lie.Exponential.Unitary
 
 /-!
 # Self-adjoint linear groups
@@ -30,9 +29,10 @@ Transposition is written `star`, which over `ℝ` is the transpose. Let
 The hypotheses are used as follows.
 
 * `K` is the fixed group of `θ g = (gᵀ)⁻¹` in `G`, for any `G`
-  (`Subgroup.mem_inf_unitarySubgroup_iff_inverseTranspose_eq`), and is compact when `G` is closed
+  (`TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self`), and is compact when `G` is closed
   (`Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`).
-* The Lie algebra of `K` is the skew part of `𝔤`, for any `G`. When `G` is transpose-stable, so is
+* The Lie algebra of `K` is the skew part of `𝔤`, for any `G`
+  (`Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff`). When `G` is transpose-stable, so is
   `𝔤` (`Subgroup.star_mem_linearLieAlgebra`), and when `G` is moreover closed, `𝔤` is the
   direct sum of its symmetric and skew parts. The trace form `tr (X Y)` is positive definite on the
   first and negative definite on the second (`Matrix.IsSymm.trace_mul_self_pos`,
@@ -98,16 +98,6 @@ structure IsSelfAdjointLinearGroup (G : Subgroup (GL m ℝ)) : Prop where
   finite_connectedComponents : Finite (ConnectedComponents G)
 
 /-! ### Results that do not need all three conditions -/
-
-/-- The Lie algebra of `K = G ∩ O(m)` is the skew part of the Lie algebra of `G`. -/
-theorem mem_linearLieAlgebra_inf_unitarySubgroup_iff {X : Matrix m m ℝ} :
-    X ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra ↔
-      X ∈ G.linearLieAlgebra ∧ Xᵀ = -X := by
-  simp only [mem_linearLieAlgebra_iff, mem_inf, forall_and]
-  refine and_congr_right fun _ ↦ ?_
-  rw [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose, ← skewAdjoint.mem_iff,
-    ← forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
-  simp only [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, expUnit_coe]
 
 /-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is the direct sum of its
 symmetric and skew parts.** Every `X ∈ 𝔤` is uniquely `P + Z` with `P, Z ∈ 𝔤`, `P` symmetric and
