@@ -46,6 +46,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
   and compose by multiplying exponents.
+* `TauCeti.dvd_expand_weilPower`: `P(X)` divides `P⁽ʳ⁾(X ^ r)`.
+* `TauCeti.weilPower_monic_one`: every Weil power of the polynomial `1` is `1`.
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
   roots of the Weil power are the `r`-th powers of the roots of `P`, and the power sum is their
   sum, with multiplicity.
@@ -165,6 +167,19 @@ theorem weilPower_eq_resultant (hP : P.Monic) (r : ℕ) :
   rw [weilPower_eq_charpoly_companion_pow, ← aeval_X_pow (R := R),
     Matrix.charpoly_aeval_eq_resultant _ _ (natDegree_X_pow_le r), charpoly_companion hP,
     Fintype.card_fin]
+
+/-- **A polynomial divides its Weil power evaluated at `X ^ r`.** For the `r`-th Weil power
+`P⁽ʳ⁾` of a monic polynomial `P`, the polynomial `P(X)` divides `P⁽ʳ⁾(X ^ r)`. -/
+theorem dvd_expand_weilPower (hP : P.Monic) (r : ℕ) : P ∣ expand R r (weilPower hP r) := by
+  rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq, expand_aeval]
+  apply Algebra.leftMulMatrix_injective (AdjoinRoot.powerBasis' hP).basis
+  rw [← aeval_algHom_apply, map_zero, weilPower_def, Matrix.aeval_self_charpoly]
+
+/-- Every Weil power of the polynomial `1` is `1`. -/
+@[simp]
+theorem weilPower_monic_one (r : ℕ) : weilPower (monic_one (R := R)) r = 1 :=
+  eq_one_of_monic_natDegree_zero (monic_weilPower _ r) (by
+    rw [natDegree_weilPower, natDegree_one])
 
 /-- **Composition of Weil powers.** The `s`-th Weil power of the `r`-th Weil power of `P` is its
 `r * s`-th Weil power. -/
