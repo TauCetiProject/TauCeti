@@ -237,7 +237,8 @@ theorem mem_linearLieAlgebra_upperUnitriangularGroup_iff {X : Matrix (Fin 2) (Fi
 /-- In the upper unitriangular group of size two, the only orthogonal element is the identity and
 the only symmetric element of the Lie algebra is zero. So `k * exp X` with `k` orthogonal and `X`
 symmetric is always the identity, and the polar decomposition fails. -/
-theorem eq_one_of_eq_mul_expUnit_upperUnitriangularGroup {g k : GL (Fin 2) ℝ} {X : Matrix (Fin 2) (Fin 2) ℝ}
+theorem eq_one_of_eq_mul_expUnit_upperUnitriangularGroup {g k : GL (Fin 2) ℝ}
+    {X : Matrix (Fin 2) (Fin 2) ℝ}
     (hk : k ∈ upperUnitriangularGroup (Fin 2) ℝ ⊓ unitarySubgroup (GL (Fin 2) ℝ))
     (hX : X ∈ (upperUnitriangularGroup (Fin 2) ℝ).linearLieAlgebra) (hs : X.IsSymm)
     (hg : g = k * expUnit X) : g = 1 := by
