@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
@@ -39,6 +40,8 @@ field. So a place of `k(X)` with separable residue field of some degree gives a 
   integral curve has a point whose residue field is finite and separable over `k`.
 * `AlgebraicGeometry.Scheme.exists_finiteDimensional_and_isSeparable_and_section`: such a curve has
   a rational point over a finite separable extension `K / k`.
+* `AlgebraicGeometry.Scheme.exists_finiteDimensional_section_of_isSepClosure`: such a curve has a
+  rational point over a finite subextension of a separable closure of `k`.
 
 ## References
 
@@ -106,5 +109,23 @@ theorem exists_finiteDimensional_and_isSeparable_and_section :
         s ≫ pullback.snd _ _ = 𝟙 _ := by
   obtain ⟨x, h₁, h₂⟩ := X.exists_finiteDimensional_residueField_and_isSeparable (k := k)
   exact ⟨_, _, _, h₁, h₂, X.exists_section_pullback_residueField x⟩
+
+/-- **A smooth proper curve has a rational point over a finite subextension of a separable
+closure.** Let `X` be an integral proper scheme over `k`, smooth of relative dimension one, and
+`K` a separable closure of `k`. Then for some finite subextension `E` of `K / k`, the base change
+`Spec E ×_k X` has an `E`-rational point, that is, a section over `Spec E`. -/
+theorem exists_finiteDimensional_section_of_isSepClosure (K : Type u) [Field K] [Algebra k K]
+    [IsSepClosure k K] :
+    ∃ (E : IntermediateField k K) (_ : FiniteDimensional k E)
+      (s : Spec (.of E) ⟶ pullback (Spec.algebraMap k E) (X ↘ Spec (.of k))),
+      s ≫ pullback.fst _ _ = 𝟙 _ := by
+  -- A point `x` with residue field finite and separable over `k` embeds into `K`.
+  obtain ⟨x, _, _⟩ := X.exists_finiteDimensional_residueField_and_isSeparable (k := k)
+  have : IsSepClosed K := IsSepClosure.sep_closed k
+  let φ : X.residueField x →ₐ[k] K := IsSepClosed.lift
+  let ψ := φ.equivFieldRange
+  let q := (X.residueFieldPointEquiv (k := k) x ψ.toAlgHom).val
+  exact ⟨φ.fieldRange, ψ.toLinearEquiv.finiteDimensional,
+    pullback.lift (𝟙 _) q.val (by rw [Category.id_comp, q.property]), pullback.lift_fst _ _ _⟩
 
 end AlgebraicGeometry.Scheme

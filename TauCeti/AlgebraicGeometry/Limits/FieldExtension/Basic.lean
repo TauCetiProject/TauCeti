@@ -17,6 +17,11 @@ The spectra of the finite intermediate fields and of the corresponding
 tensor squares both have limit the spectrum of the ambient field.
 Finitely presented schemes over the extension therefore have a model at
 a finite stage.
+
+The first limit also holds over any base `S` through a point `g : Spec K ⟶ S`
+(`AlgebraicGeometry.isLimitFiniteSubextensionSpecOverCone`): `Spec L` over `S`
+is the limit in `Over S` of the spectra `Spec E` of the finite intermediate
+fields, each over `S` through `Spec E ⟶ Spec K ⟶ S`.
 -/
 
 public section
@@ -132,6 +137,78 @@ theorem tensorDiagonalSpecCone_π_app (E : FiniteSubextension K L) :
   simpa only [op_comp, Functor.map_comp, eqToHom_op, eqToHom_map, Category.assoc]
     using! congrArg (fun v ↦ Scheme.Spec.map v.op) (tensorDiagonalCocone_ι_app K L E)
 
+section Over
+
+variable {S : Scheme.{u}} (g : Spec (.of K) ⟶ S)
+
+/-- The structure morphisms `Spec E ⟶ Spec K` of the stages of the diagram of spectra of the
+finite intermediate fields `E` of `L / K`. -/
+noncomputable def finiteSubextensionSpecToBase :
+    (finiteSubextensionDiagram K L).op ⋙ Scheme.Spec ⟶
+      (Functor.const (FiniteSubextension K L)ᵒᵖ).obj (Spec (.of K)) where
+  app E := Spec.map (CommRingCat.ofHom (algebraMap K E.unop.val) ≫
+    eqToHom (finiteSubextensionDiagram_obj K L E.unop).symm)
+  naturality E F t := by
+    -- Transport the transition map to the explicit inclusion of intermediate fields.
+    have h : (finiteSubextensionDiagram K L).map t.unop =
+        eqToHom (finiteSubextensionDiagram_obj K L F.unop) ≫
+          (eqToHom (finiteSubextensionDiagram_obj K L F.unop).symm ≫
+            (finiteSubextensionDiagram K L).map t.unop ≫
+              eqToHom (finiteSubextensionDiagram_obj K L E.unop)) ≫
+            eqToHom (finiteSubextensionDiagram_obj K L E.unop).symm := by
+      simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
+        Category.id_comp, Category.comp_id]
+    rw [finiteSubextensionDiagram_map] at h
+    simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id, Functor.comp_map,
+      Functor.op_map, Scheme.Spec_map, Quiver.Hom.unop_op, ← Spec.map_comp, h]
+    congr 1
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    -- The inclusion of intermediate fields commutes with the structure maps from `K`.
+    rfl
+
+/-- The diagram of spectra of the finite intermediate fields `E` of `L / K`, as schemes over `S`
+through `Spec E ⟶ Spec K ⟶ S`. -/
+noncomputable abbrev finiteSubextensionSpecOverDiagram :
+    (FiniteSubextension K L)ᵒᵖ ⥤ Over S :=
+  Over.lift ((finiteSubextensionDiagram K L).op ⋙ Scheme.Spec)
+    (finiteSubextensionSpecToBase K L ≫ (Functor.const _).map g)
+
+/-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
+noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
+    (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=
+  Over.isoMk (eqToIso (congrArg Spec (finiteSubextensionDiagram_obj K L E))) (by
+    simp [finiteSubextensionSpecToBase, Spec.map_comp, Spec.map_eqToHom])
+
+/-- The cone of `Spec L` over the spectra of the finite intermediate fields of `L / K`, as schemes
+over `S`. Its body is exposed so that its cone point is `Over.mk (Spec.algebraMap K L ≫ g)` by
+definition, also in other modules (`finiteSubextensionSpecOverCone_pt`). -/
+@[expose]
+noncomputable def finiteSubextensionSpecOverCone : Cone (finiteSubextensionSpecOverDiagram K L g) :=
+  Over.liftCone _ _
+    ((finiteSubextensionSpecCone K L).extend (eqToHom (finiteSubextensionSpecCone_pt K L).symm))
+    (Spec.algebraMap K L ≫ g) fun E ↦ by
+      have h := finiteSubextensionSpecCone_π_app K L E.unop
+      simp only [op_unop] at h
+      simp only [Cone.extend_π, NatTrans.comp_app, Functor.const_map_app,
+        finiteSubextensionSpecToBase, Spec.map_comp, Category.assoc]
+      rw [Spec.map_eqToHom, reassoc_of% h, Spec.algebraMap_comp_algebraMap_assoc]
+
+/-- The cone point of `finiteSubextensionSpecOverCone` is `Spec L` over `S`. -/
+@[simp]
+theorem finiteSubextensionSpecOverCone_pt :
+    (finiteSubextensionSpecOverCone K L g).pt = Over.mk (Spec.algebraMap K L ≫ g) := (rfl)
+
+/-- The projections of `finiteSubextensionSpecOverCone` are the morphisms `Spec L ⟶ Spec E`. -/
+@[simp]
+theorem finiteSubextensionSpecOverCone_π_app_left (E : FiniteSubextension K L) :
+    ((finiteSubextensionSpecOverCone K L g).π.app (op E)).left =
+      Spec.algebraMap E.val L ≫ (finiteSubextensionSpecOverDiagramObjIso K L g E).inv.left :=
+  -- Both sides are the projection of `finiteSubextensionSpecCone` between explicit spectra.
+  (Iso.eq_comp_inv ((Over.forget S).mapIso (finiteSubextensionSpecOverDiagramObjIso K L g E))).2
+    (finiteSubextensionSpecCone_π_app K L E)
+
+end Over
+
 variable [Algebra.IsAlgebraic K L]
 
 /-- The spectrum of an algebraic extension is the inverse limit of
@@ -151,6 +228,15 @@ noncomputable def isLimitTensorDiagonalSpecCone : IsLimit (tensorDiagonalSpecCon
   ((IsLimit.postcomposeHomEquiv e c).symm hc).ofIsoLimit
     (((Cone.postcompose e.hom).obj c).extendIso
       (eqToIso (congrArg Spec (tensorDiagonalCocone_pt K L))))
+
+
+/-- The spectrum of an algebraic extension `L / K`, as a scheme over `S`, is the inverse limit of
+the spectra of its finite intermediate fields. -/
+noncomputable def isLimitFiniteSubextensionSpecOverCone {S : Scheme.{u}} (g : Spec (.of K) ⟶ S) :
+    IsLimit (finiteSubextensionSpecOverCone K L g) :=
+  have : Nonempty (FiniteSubextension K L)ᵒᵖ := ⟨op ⟨⊥, inferInstance⟩⟩
+  Over.isLimitLiftCone _ _ _ _ _ ((isLimitFiniteSubextensionSpecCone K L).ofIsoLimit
+    ((finiteSubextensionSpecCone K L).extendIso (eqToIso (finiteSubextensionSpecCone_pt K L))))
 
 /-- A quasi-compact scheme locally of finite type over an algebraic field extension is
 the base change of a finitely presented scheme over a finite
