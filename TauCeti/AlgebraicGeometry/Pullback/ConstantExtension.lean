@@ -91,14 +91,14 @@ include hX in
 `TauCeti.AlgebraicGeometry.functionFieldTensorProductMap`, compatibly with `πX^*` and with `K'`. -/
 private theorem isFractionRing_functionFieldTensorProductMap [IsDominant πX] :
     letI := πX.functionFieldMap.hom.toAlgebra
-    letI := (functionFieldTensorProductMap hX).toAlgebra
+    letI := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
     IsFractionRing (X.functionField ⊗[K] K') X'.functionField ∧
       IsScalarTower X.functionField (X.functionField ⊗[K] K') X'.functionField ∧
       IsScalarTower K' (X.functionField ⊗[K] K') X'.functionField := by
   let := πX.functionFieldMap.hom.toAlgebra
-  let := (functionFieldTensorProductMap hX).toAlgebra
+  let := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
   exact ⟨isFractionRing_functionField_tensorProduct_of_isPullback hX
-      (functionFieldTensorProductMap_tmul hX),
+      (functionFieldTensorProductMap_tmul hX.toCommSq),
     .of_algebraMap_eq fun a ↦ by simp [RingHom.algebraMap_toAlgebra],
     .of_algebraMap_eq fun c ↦ by simp [RingHom.algebraMap_toAlgebra]⟩
 
@@ -113,7 +113,7 @@ theorem constantCompositum_functionField_eq_top_of_isPullback [IsDominant πX] [
     constantCompositum X.functionField Y'.functionField X'.functionField = ⊤ := by
   let := πX.functionFieldMap.hom.toAlgebra
   let := f'.functionFieldMap.hom.toAlgebra
-  let := (functionFieldTensorProductMap hX).toAlgebra
+  let := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
   obtain ⟨_, _, _⟩ := isFractionRing_functionFieldTensorProductMap hX
   have : IsScalarTower K' Y'.functionField X'.functionField :=
     .of_algebraMap_eq fun c ↦ (f'.functionFieldMap_algebraMap K' c).symm
@@ -180,13 +180,13 @@ theorem isPushout_functionFieldMap_of_isPullback [IsDominant f] [IsDominant f'] 
   let : Algebra K X'.functionField := ((algebraMap K' _).comp (algebraMap K K')).toAlgebra
   have : IsScalarTower K K' X'.functionField := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K X.functionField X'.functionField :=
-    .of_algebraMap_eq fun c ↦ (functionFieldMap_algebraMap_of_isPullback hX c).symm
+    .of_algebraMap_eq fun c ↦ (πX.functionFieldMap_algebraMap_of_comp_eq hX.w c).symm
   have : IsScalarTower K' Y'.functionField X'.functionField :=
     .of_algebraMap_eq fun c ↦ (f'.functionFieldMap_algebraMap K' c).symm
   -- `K(Y')` and `K(X')` are the fraction fields of `K(Y) ⊗[K] K'` and `K(X) ⊗[K] K'`
-  let := (functionFieldTensorProductMap hY).toAlgebra
+  let := (functionFieldTensorProductMap hY.toCommSq).toAlgebra
   obtain ⟨_, _, _⟩ := isFractionRing_functionFieldTensorProductMap hY
-  let := (functionFieldTensorProductMap hX).toAlgebra
+  let := (functionFieldTensorProductMap hX.toCommSq).toAlgebra
   obtain ⟨_, _, _⟩ := isFractionRing_functionFieldTensorProductMap hX
   -- so multiplication `K(Y') ⊗[K(Y)] K(X) → K(X')` is an isomorphism
   let e := fractionFieldTowerTensorEquiv (k := K) (K := K') (E := Y.functionField)
