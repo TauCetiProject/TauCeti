@@ -37,7 +37,7 @@ nonzero.
 * `Matrix.GeneralLinearGroup.span_rat_frameLattice_eq_top`: `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`.
 * `Matrix.GeneralLinearGroup.relIndex_comap_mulVec_eq_abs_norm_det`: for `B` preserving `Λ`,
   `[B⁻¹ Λ : Λ] = |N_{K/ℚ}(det B)|`.
-* `Matrix.GeneralLinearGroup.mulVec_one_sub_two_mul_smul_mem_frameLattice`: `1 - 2 β z` preserves
+* `Matrix.GeneralLinearGroup.one_sub_two_mul_smul_mulVec_mem_frameLattice`: `1 - 2 β z` preserves
   `Λ`.
 * `Matrix.GeneralLinearGroup.det_one_sub_two_mul_smul_ne_zero`: `det (1 - 2 β z) ≠ 0`.
 * `Matrix.GeneralLinearGroup.relIndex_comap_one_sub_two_mul_smul_eq_abs_norm_det`: the index of `Λ`
@@ -112,7 +112,7 @@ private theorem one_sub_two_mul_smul_mulVec (β : 𝓞 K) (z : Matrix n n K) (y 
 
 /-- If `z ∈ M_n(K)` is integral in the frame `g` (`g⁻¹ z g` has integral entries) and `β` is an
 integer of `K`, then `B = 1 - 2 β z` maps `Λ = Kⁿ ∩ g Ôⁿ` into itself. -/
-theorem mulVec_one_sub_two_mul_smul_mem_frameLattice {g : GL n (FiniteAdeleRing (𝓞 K) K)}
+theorem one_sub_two_mul_smul_mulVec_mem_frameLattice {g : GL n (FiniteAdeleRing (𝓞 K) K)}
     {z : Matrix n n K}
     (hz : ∀ i j, ((↑g⁻¹ : Matrix n n (FiniteAdeleRing (𝓞 K) K)) *
       z.map (algebraMap K (FiniteAdeleRing (𝓞 K) K)) *
@@ -139,7 +139,7 @@ theorem det_one_sub_two_mul_smul_ne_zero {g : GL n (FiniteAdeleRing (𝓞 K) K)}
   have : Module.Free ℤ L := Submodule.IsLattice.free ℚ L
   have : Module.Finite ℤ L := Submodule.IsLattice.finite ℚ L
   set f := (1 - (2 * (β : K)) • z).mulVecLin.restrictScalars ℚ
-  have hf : ∀ y ∈ L, f y ∈ L := fun y hy ↦ mulVec_one_sub_two_mul_smul_mem_frameLattice hz β hy
+  have hf : ∀ y ∈ L, f y ∈ L := fun y hy ↦ one_sub_two_mul_smul_mulVec_mem_frameLattice hz β hy
   have hzL : ∀ y ∈ L, (((β : K) • z).mulVecLin.restrictScalars ℚ) y ∈ L := fun y hy ↦ by
     rw [LinearMap.restrictScalars_apply, mulVecLin_apply, smul_mulVec, algebraMap_smul]
     exact g.frameLattice.smul_mem β (mulVec_mem_frameLattice hz hy)
@@ -179,6 +179,6 @@ theorem relIndex_comap_one_sub_two_mul_smul_eq_abs_norm_det
       (1 - (2 * (β : K)) • z).mulVecLin.toAddMonoidHom) : ℕ) : ℚ) =
       |Algebra.norm ℚ (1 - (2 * (β : K)) • z).det| :=
   relIndex_comap_mulVec_eq_abs_norm_det _ fun _ hy ↦
-    mulVec_one_sub_two_mul_smul_mem_frameLattice hz β hy
+    one_sub_two_mul_smul_mulVec_mem_frameLattice hz β hy
 
 end Matrix.GeneralLinearGroup
