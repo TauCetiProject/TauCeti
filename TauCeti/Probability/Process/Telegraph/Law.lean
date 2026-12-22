@@ -15,7 +15,7 @@ import TauCeti.Probability.Renewal.Exponential.Basic
 /-!
 # The law of the telegraph position
 
-`TauCeti.Probability.map_telegraphPosition_eq` separates the paths without a switch from
+`TauCeti.Probability.exists_map_telegraphPosition_eq` separates the paths without a switch from
 the absolutely continuous part of the law. This gives the endpoint masses for arbitrary
 initial sign probabilities and either sign of the nonzero speed.
 
@@ -59,28 +59,26 @@ private theorem ae_telegraph_sum_notMem (hT : ∀ n, Measurable (T n))
     fun_prop
   have hi : iIndepFun X P := hindep.comp (fun k (x : ℝ≥0) ↦ w k * (x : ℝ))
     (fun _ ↦ measurable_const.mul measurable_coe_nnreal_real)
-  have hmap := (indepFun_iff_map_prod_eq_prod_map_map hY.aemeasurable
-    (hm n).aemeasurable).1 (hi.indepFun_sum_range_succ hm n)
-  let b := d * (-1) ^ (n + 1) * t
-  let B := (fun p : ℝ × ℝ ↦ p.2 + p.1 + b) ⁻¹' A
-  have hB : MeasurableSet B := hA.preimage (by fun_prop)
-  have hzero : P ((fun ω ↦ (Y ω, X n ω)) ⁻¹' B) = 0 := by
-    rw [← Measure.map_apply (hY.prodMk (hm n)) hB, hmap, Measure.prod_apply hB]
-    rw [← lintegral_zero (μ := P.map Y)]
-    refine lintegral_congr_ae (ae_of_all _ fun y ↦ ?_)
-    have hx : P.map (X n) = (expMeasure a).map (fun r ↦ w n * r) := by
+  have hx : P.map (X n) ≪ volume := by
+    have he : P.map (X n) = (expMeasure a).map (fun r ↦ w n * r) := by
       rw [← hlaw.map_eq]
       exact (Measure.map_map (measurable_const.mul measurable_id)
         (measurable_coe_nnreal_real.comp (hT n))).symm
-    dsimp only
-    rw [hx, Measure.map_apply (by fun_prop) (hB.preimage measurable_prodMk_left),
-      expMeasure_eq_withDensity]
-    apply withDensity_absolutelyContinuous
-    exact (Real.volume_preimage_mul_left hw
-      ((fun z ↦ z + y) ⁻¹' ((fun z ↦ z + b) ⁻¹' A))).trans (by
-        rw [measure_preimage_add_right, measure_preimage_add_right, hnull, mul_zero])
-  simpa only [ae_iff, not_not, Finset.sum_range_succ, B, Set.preimage, mem_ofPred_eq, Y,
-    Finset.sum_apply, X, w, b, add_comm (d * _ * (T n _ : ℝ))] using hzero
+    rw [he, expMeasure_eq_withDensity]
+    exact ((Measure.quasiMeasurePreserving_smul volume hw).mono_left
+      (withDensity_absolutelyContinuous _ _)).absolutelyContinuous
+  have hac : P.map (Y + X n) ≪ volume := by
+    rw [(hi.indepFun_sum_range_succ hm n).map_add_eq_map_conv_map hY (hm n)]
+    exact Measure.conv_absolutelyContinuous hx
+  let b := d * (-1) ^ (n + 1) * t
+  have hzero : P.map (Y + X n) ((· + b) ⁻¹' A) = 0 :=
+    hac (by rw [measure_preimage_add_right, hnull])
+  rw [Measure.map_apply (hY.add (hm n)) (hA.preimage (by fun_prop))] at hzero
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hzero] with ω hω
+  rw [Finset.sum_range_succ]
+  change Y ω + X n ω + b ∉ A at hω
+  rw [show Y ω = ∑ k ∈ Finset.range n, X k ω from Finset.sum_apply _ _ _] at hω
+  exact hω
 
 private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n, Measurable (T n))
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P)
@@ -96,18 +94,14 @@ private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n,
     ae_all_iff.mpr (havoid hc), ae_all_iff.mpr (havoid (neg_ne_zero.mpr hc)), hσ]
     with ω hω hp hm hs
   rintro ⟨hmem, hfirst⟩
-  have hn : renewalCountNat T t.toNNReal ω ≠ 0 := by
-    intro he
-    have hu := ((renewalCountNat_eq_iff hω).mp he).2
-    rw [arrival_succ, arrival_zero, zero_add, ← NNReal.coe_lt_coe, Real.coe_toNNReal _ ht] at hu
-    exact hfirst hu
-  obtain ⟨n, he⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have he := renewalCountNat_eq_renewalCountNat_sub_add_one hω
+    ((Real.le_toNNReal_iff_coe_le ht).2 (le_of_not_gt hfirst))
   rw [mem_preimage, telegraphPosition_eq_sum_of_renewalCountNat_eq ht he] at hmem
   rcases hs with h | h
   · rw [h, mul_one] at hmem
-    exact hp n hmem
+    exact hp _ hmem
   · rw [h, mul_neg_one] at hmem
-    exact hm n hmem
+    exact hm _ hmem
 
 private theorem map_telegraphPosition_no_switch [IsProbabilityMeasure P]
     (hlaw : HasLaw (fun ω ↦ (T 0 ω : ℝ)) (expMeasure a) P)
@@ -132,11 +126,8 @@ private theorem map_telegraphPosition_no_switch [IsProbabilityMeasure P]
     ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal]
   exact congrArg (· • Measure.dirac (c * s * t)) hp
 
-/-- The law of the telegraph position consists of two Dirac terms for the paths without
-a switch and an absolutely continuous measure carried by the open interval between them.
-For the almost surely binary sign, independence from the first holding time suffices. At time zero
-both Dirac terms are at the origin. -/
-theorem map_telegraphPosition_eq (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+private theorem exists_map_telegraphPosition_eq_of_measurable
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P)
     (hσm : Measurable σ) (hσ : ∀ᵐ ω ∂P, σ ω = 1 ∨ σ ω = -1)
     (hσT : IndepFun σ (T 0) P) (hc : c ≠ 0) (t : ℝ) (ht : 0 ≤ t) :
@@ -158,11 +149,10 @@ theorem map_telegraphPosition_eq (hT : ∀ n, Measurable (T n)) (hindep : iIndep
       filter_upwards [ae_restrict_of_ae hσ] with ω hs
       have hs : |σ ω| = 1 := by rcases hs with h | h <;> simp [h]
       simpa only [abs_mul, hs, mul_one, abs_of_nonneg ht] using abs_telegraphPosition_le c σ T t ω
-    apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [hb, hac.ae_le (volume.ae_ne (-(|c| * t))),
-      hac.ae_le (volume.ae_ne (|c| * t))] with x hx hl hu
-    exact not_not.mpr ⟨lt_of_le_of_ne (abs_le.mp hx).1 hl.symm,
-      lt_of_le_of_ne (abs_le.mp hx).2 hu⟩
+    apply mem_ae_iff.mp
+    filter_upwards [hb, hac.ae_le (Ioo_ae_eq_Icc (a := -(|c| * t)) (b := |c| * t))]
+      with x hx he
+    exact he.mpr (abs_le.mp hx)
   · have hsplit : E =ᵐ[P] ({ω | σ ω = 1} ∩ E) ∪ ({ω | σ ω = -1} ∩ E) := by
       filter_upwards [hσ] with ω hs
       simp only [mem_union, mem_inter_iff, mem_ofPred_eq, ← or_and_right, hs, true_and]
@@ -177,5 +167,38 @@ theorem map_telegraphPosition_eq (hT : ∀ n, Measurable (T n)) (hindep : iIndep
       ((measurableSet_eq_fun hσm measurable_const).inter hE),
       Measure.map_add _ _ hX, hatom 1, hatom (-1)]
     simp
+
+/-- The law of the telegraph position consists of two Dirac terms for the paths without
+a switch and an absolutely continuous measure carried by the open interval between them.
+For the almost surely binary sign, independence from the first holding time suffices. At time zero
+both Dirac terms are at the origin. -/
+theorem exists_map_telegraphPosition_eq (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P)
+    (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, σ ω = 1 ∨ σ ω = -1)
+    (hσT : IndepFun σ (T 0) P) (hc : c ≠ 0) (t : ℝ) (ht : 0 ≤ t) :
+    ∃ ν : Measure ℝ, ν ≪ volume ∧ ν (Ioo (-(|c| * t)) (|c| * t))ᶜ = 0 ∧
+      P.map (telegraphPosition c σ T t) =
+        ENNReal.ofReal (P.real {ω | σ ω = 1} * Real.exp (-(a * t))) • Measure.dirac (c * t) +
+          ENNReal.ofReal (P.real {ω | σ ω = -1} * Real.exp (-(a * t))) •
+            Measure.dirac (-(c * t)) + ν := by
+  have hT (n : ℕ) : AEMeasurable (T n) P :=
+    aemeasurable_coe_nnreal_real_iff.mp (hlaw n).aemeasurable
+  let U (n : ℕ) := (hT n).mk (T n)
+  have he (n : ℕ) : T n =ᵐ[P] U n := (hT n).ae_eq_mk
+  have hs := hσm.ae_eq_mk
+  have hpos : telegraphPosition c σ T t =ᵐ[P] telegraphPosition c (hσm.mk σ) U t := by
+    filter_upwards [renewalCountNat_congr_ae he, hs] with ω hn hsign
+    simp only [telegraphPosition_def, telegraphVelocity_def, hn, hsign]
+  have hmass (s : ℝ) : P.real {ω | σ ω = s} = P.real {ω | hσm.mk σ ω = s} := by
+    apply measureReal_congr
+    filter_upwards [hs] with ω h
+    simp only [h]
+  rw [Measure.map_congr hpos, hmass 1, hmass (-1)]
+  refine exists_map_telegraphPosition_eq_of_measurable (fun n ↦ (hT n).measurable_mk)
+    (hindep.congr he) (fun n ↦ (hlaw n).congr ?_) hσm.measurable_mk ?_
+    (hσT.congr hs (he 0)) hc t ht
+  · exact (he n).symm.fun_comp (fun x : ℝ≥0 ↦ (x : ℝ))
+  · filter_upwards [hs, hσ] with ω h hsign
+    rwa [← h]
 
 end TauCeti.Probability
