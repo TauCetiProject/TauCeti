@@ -32,8 +32,9 @@ convention `Real.log 0 = 0`.
 
 Once the limits exist, the log-concavity of `k ↦ log ‖⋀ᵏ A_n‖` passes to them, so the exponents
 are almost everywhere in decreasing order. The rates and the exponents are almost everywhere
-invariant under `T` as soon as the generator is almost everywhere invertible, and so for ergodic
-`T` they are almost everywhere constant.
+invariant under `T` as soon as the generator is almost everywhere invertible. Under the
+Furstenberg–Kesten hypotheses, which make them almost everywhere measurable, they are therefore
+almost everywhere constant for ergodic `T`.
 
 ## Main results
 
