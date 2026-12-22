@@ -16,11 +16,12 @@ public import TauCeti.Probability.MarkovChain.TimeReversal
 
 Start a chain on `Bool` from the uniform law and let its first step have rows `(1/2, 1/2)` from
 `false` and `(1/4, 3/4)` from `true`. Its law at time `1` is `(3/8, 5/8)`
-(`chainMarginal_one_real`), and Bayes' formula gives the reversed step the rows `(2/3, 1/3)` at
-`false` and `(2/5, 3/5)` at `true` (`reversedKernel_real`). By the reverse Markov property the
-reversed pair of states then has masses `1/4`, `1/8`, `1/4` and `3/8`, which are the forward
-masses with the coordinates swapped. Taking the law at time `1` as the prior instead, an index
-shift, gives the row `(6/11, 5/11)` at `false` and the wrong mass `9/44` at `(false, false)`.
+(`chainMarginal_bayesStep_one_real`), and Bayes' formula gives the reversed step the rows
+`(2/3, 1/3)` at `false` and `(2/5, 3/5)` at `true` (`reversedKernel_bayesStep_real`). By the
+reverse Markov property the reversed pair of states then has masses `1/4`, `1/8`, `1/4` and
+`3/8`, which are the forward masses with the coordinates swapped. Taking the law at time `1` as
+the prior instead, an index shift, gives the row `(6/11, 5/11)` at `false` and the wrong
+mass `9/44` at `(false, false)`.
 
 The identity chain started at `false` never reaches `true`, so the posterior at `true` is not
 determined by Bayes' formula, whose right-hand side vanishes there. It does not matter: every
@@ -63,7 +64,7 @@ theorem bayesPrior_real (x : Bool) : bayesPrior.real {x} = 1 / 2 := by
   simp
 
 /-- The law at time `1` is `(3/8, 5/8)`. -/
-theorem chainMarginal_one_real (x : Bool) :
+theorem chainMarginal_bayesStep_one_real (x : Bool) :
     (chainMarginal bayesPrior (fun _ ↦ bayesStep) 1).real {x} = if x then 5 / 8 else 3 / 8 := by
   rw [chainMarginal_succ, chainMarginal_zero]
   cases x
@@ -73,25 +74,25 @@ theorem chainMarginal_one_real (x : Bool) :
     norm_num
 
 /-- Both states have positive mass at time `1`. -/
-theorem chainMarginal_one_ne_zero (x : Bool) :
+theorem chainMarginal_bayesStep_one_ne_zero (x : Bool) :
     chainMarginal bayesPrior (fun _ ↦ bayesStep) 1 {x} ≠ 0 := by
-  rw [← measureReal_ne_zero_iff, chainMarginal_one_real]
+  rw [← measureReal_ne_zero_iff, chainMarginal_bayesStep_one_real]
   cases x <;> norm_num
 
 /-- The reversed step from time `1` to time `0` has rows `(2/3, 1/3)` at `false` and
 `(2/5, 3/5)` at `true`. -/
-theorem reversedKernel_real (x y : Bool) :
+theorem reversedKernel_bayesStep_real (x y : Bool) :
     ((reversedKernel bayesPrior (fun _ ↦ bayesStep) 1 0) x).real {y} =
       if x then (if y then 3 / 5 else 2 / 5) else (if y then 1 / 3 else 2 / 3) := by
   rw [measureReal_def, reversedKernel_apply_singleton_eq_div _ _ zero_lt_one
-    (chainMarginal_one_ne_zero x), ENNReal.toReal_div, ENNReal.toReal_mul]
+    (chainMarginal_bayesStep_one_ne_zero x), ENNReal.toReal_div, ENNReal.toReal_mul]
   simp only [← measureReal_def, Nat.sub_zero, Nat.sub_self, chainMarginal_zero, bayesPrior_real,
-    chainMarginal_one_real]
+    chainMarginal_bayesStep_one_real]
   cases x <;> cases y <;> norm_num
 
 /-- The reversed path starts from the law at time `1` and steps by the reversed kernel, so the
 reversed pair of states has mass `q {x} * R x {y}` at `(x, y)`. -/
-theorem map_reverseIndex_pair_real (x y : Bool) :
+theorem chainPath_bayesStep_map_reverseIndex_pair_real (x y : Bool) :
     (((chainPath bayesPrior (fun _ ↦ bayesStep) 1).map (reverseIndex 1)).map
         (fun z ↦ (pathEval 0 zero_le_one z, pathEval 1 le_rfl z))).real {(x, y)} =
       (chainMarginal bayesPrior (fun _ ↦ bayesStep) 1).real {x} *
@@ -109,7 +110,8 @@ example :
       (fun z ↦ (pathEval 0 zero_le_one z, pathEval 1 le_rfl z))
     ν.real {(false, false)} = 1 / 4 ∧ ν.real {(false, true)} = 1 / 8 ∧
       ν.real {(true, false)} = 1 / 4 ∧ ν.real {(true, true)} = 3 / 8 := by
-  simp only [map_reverseIndex_pair_real, chainMarginal_one_real, reversedKernel_real]
+  simp only [chainPath_bayesStep_map_reverseIndex_pair_real, chainMarginal_bayesStep_one_real,
+    reversedKernel_bayesStep_real]
   norm_num
 
 -- Using the law at time 1 as the prior shifts the index: the row at 0 becomes (6/11, 5/11), and
@@ -120,26 +122,20 @@ example :
       q.real {false} * ((bayesStep†q) false).real {false} = 9 / 44 := by
   intro q
   have hq : (bayesStep ∘ₘ q).real {false} = 11 / 32 := by
-    rw [twoStateChain_comp_real_false, chainMarginal_one_real, chainMarginal_one_real]
+    rw [twoStateChain_comp_real_false, chainMarginal_bayesStep_one_real,
+      chainMarginal_bayesStep_one_real]
     norm_num
   have h : ((bayesStep†q) false).real {false} = 6 / 11 := by
     rw [measureReal_def, posterior_apply_singleton_eq_div (by
       rw [← measureReal_ne_zero_iff, hq]; norm_num), ENNReal.toReal_div, ENNReal.toReal_mul]
-    simp only [← measureReal_def, hq, q, chainMarginal_one_real, twoStateChain_false_real_false]
+    simp only [← measureReal_def, hq, q, chainMarginal_bayesStep_one_real,
+      twoStateChain_false_real_false]
     norm_num
   refine ⟨h, ?_⟩
-  rw [h, chainMarginal_one_real]
+  rw [h, chainMarginal_bayesStep_one_real]
   norm_num
 
 /-! ### The identity chain started at a point -/
-
-/-- Under the point mass at `false`, the posterior of the identity kernel at `false` is the point
-mass at `false`. -/
-theorem posterior_id_dirac_false :
-    ((Kernel.id : Kernel Bool Bool)†(Measure.dirac false)) false = Measure.dirac false := by
-  refine Measure.ext_of_singleton fun ω ↦ ?_
-  rw [posterior_apply_singleton_eq_div (by simp)]
-  cases ω <;> simp [Kernel.id_apply]
 
 -- The law at time 1 is the point mass at 0, and the reversed path is the constant path. Every
 -- Markov kernel that agrees with the posterior at 0, whatever it does at the null point 1, runs
@@ -154,9 +150,7 @@ example :
     simp [chainMarginal_succ]
   have h2 : (chainPath (Measure.dirac false) (fun _ ↦ Kernel.id) 1).map (reverseIndex 1) =
       Measure.dirac (fun _ ↦ false) := by
-    have hid : (Kernel.id : Kernel Bool Bool) = Kernel.deterministic id measurable_id :=
-      Kernel.ext fun x ↦ by rw [Kernel.id_apply, Kernel.deterministic_apply, id_eq]
-    rw [hid, chainPath_const, markovChainLaw_dirac_deterministic,
+    rw [Kernel.id, chainPath_const, markovChainLaw_dirac_deterministic,
       Measure.map_dirac' (Preorder.measurable_frestrictLe 1),
       Measure.map_dirac' (reverseIndex 1).measurable]
     congr 1
@@ -165,8 +159,12 @@ example :
   refine ⟨h1, h2, fun R _ hR ↦ ?_⟩
   rw [← h2, chainPath_map_reverseIndex_of_ae_eq_posterior _ _ (fun _ ↦ R) fun t ht ht' ↦ ?_, h1]
   obtain rfl : t = 1 := by omega
-  rw [Filter.EventuallyEq, h1, ae_dirac_eq, Filter.eventually_pure, hR]
-  simpa only [Nat.sub_self, chainMarginal_zero] using posterior_id_dirac_false.symm
+  simp only [h1, Nat.sub_self, chainMarginal_zero]
+  -- `R` agrees with the identity kernel at `false`, and Mathlib's `posterior_id` identifies the
+  -- posterior of the identity kernel with the identity kernel almost everywhere.
+  refine (show R =ᵐ[Measure.dirac false] Kernel.id by
+    rw [Filter.EventuallyEq, ae_dirac_eq, Filter.eventually_pure, hR, Kernel.id_apply]).trans
+    (posterior_id _).symm
 
 -- Bayes' formula needs the observation to have positive mass: at the null point 1 its right-hand
 -- side is 0 for every state, while the posterior at 1 is a probability measure.

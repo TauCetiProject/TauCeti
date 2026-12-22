@@ -134,10 +134,9 @@ theorem twoStateChain_comp_real_true (ν : Measure Bool) [IsFiniteMeasure ν] :
 `false` plus the flow `b` out of `true`. -/
 theorem twoStateChain_comp_real_false (ν : Measure Bool) [IsFiniteMeasure ν] :
     (twoStateChain a b ∘ₘ ν).real {false} = (1 - a) * ν.real {false} + b * ν.real {true} := by
-  rw [measureReal_def, Measure.bind_apply (measurableSet_singleton false)
-    (twoStateChain a b).aemeasurable, lintegral_fintype, Fintype.sum_bool,
-    ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul]
-  simp only [← measureReal_def, twoStateChain_false_real_false, twoStateChain_true_real_false]
+  -- One step preserves the total mass, so the mass at `false` is what `true` does not receive.
+  rw [measureReal_singleton_false, twoStateChain_comp_real_true, measureReal_def,
+    Measure.comp_apply_univ, ← measureReal_def, measureReal_singleton_false (μ := ν)]
   ring
 
 /-- **Geometric contraction.** For two finite initial measures of the same total mass, the
