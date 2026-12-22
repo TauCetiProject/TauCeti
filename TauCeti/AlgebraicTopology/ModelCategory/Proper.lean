@@ -27,7 +27,12 @@ structure.
 ## Main definitions and results
 
 * `HomotopicalAlgebra.IsLeftProper`, `HomotopicalAlgebra.IsRightProper`: the two properness
-  conditions.
+  conditions, stated as Mathlib's
+  `CategoryTheory.MorphismProperty.IsStableUnderCobaseChangeAgainst` and
+  `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst` for the weak equivalences
+  against the cofibrations and the fibrations.
+* `HomotopicalAlgebra.isLeftProper_iff`, `HomotopicalAlgebra.isRightProper_iff`: the same
+  conditions stated on pushout and pullback squares.
 * `HomotopicalAlgebra.isLeftProper_op_iff`, `HomotopicalAlgebra.isRightProper_op_iff`: `C` is
   right proper exactly when `Cᵒᵖ` is left proper, and left proper exactly when `Cᵒᵖ` is right
   proper, for the opposite classes of morphisms.
@@ -35,10 +40,6 @@ structure.
   `Mathlib.AlgebraicTopology.ModelCategory.Over`. Pushouts in `Under S` and pullbacks in `Over S`
   are computed in `C`; pushouts in `Over S` and pullbacks in `Under S` are computed in `C` when
   these exist in `C`, which is the case in a model category.
-
-The injective model structure on unbounded cochain complexes in an abelian category is both left
-and right proper; the instances are in
-`TauCeti.Algebra.Homology.ModelCategory.KInjective.ModelStructure`.
 
 ## References
 
@@ -59,42 +60,84 @@ namespace HomotopicalAlgebra
 variable (C : Type u) [Category.{v} C]
 
 /-- A category with weak equivalences and cofibrations is *left proper* when the pushout of a
-weak equivalence along a cofibration is a weak equivalence: in a pushout square
-`IsPushout t l r b` whose map `l` is a cofibration and whose map `t` is a weak equivalence, the
-map `b` parallel to `t` is a weak equivalence. -/
-class IsLeftProper [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C] : Prop where
-  weakEquivalence_of_isPushout {A B X Y : C} {t : A ⟶ B} {l : A ⟶ X} {r : B ⟶ Y} {b : X ⟶ Y}
-    (h : IsPushout t l r b) [Cofibration l] [WeakEquivalence t] : WeakEquivalence b
+weak equivalence along a cofibration is a weak equivalence, that is, when the weak equivalences
+are stable under cobase change along cofibrations. See `isLeftProper_iff` for the statement on
+pushout squares. -/
+abbrev IsLeftProper [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C] : Prop :=
+  (weakEquivalences C).IsStableUnderCobaseChangeAgainst (cofibrations C)
 
 /-- A category with weak equivalences and fibrations is *right proper* when the pullback of a
-weak equivalence along a fibration is a weak equivalence: in a pullback square
-`IsPullback t l r b` whose map `r` is a fibration and whose map `b` is a weak equivalence, the
-map `t` parallel to `b` is a weak equivalence. -/
-class IsRightProper [CategoryWithWeakEquivalences C] [CategoryWithFibrations C] : Prop where
-  weakEquivalence_of_isPullback {A B X Y : C} {t : A ⟶ B} {l : A ⟶ X} {r : B ⟶ Y} {b : X ⟶ Y}
-    (h : IsPullback t l r b) [Fibration r] [WeakEquivalence b] : WeakEquivalence t
+weak equivalence along a fibration is a weak equivalence, that is, when the weak equivalences are
+stable under base change along fibrations. See `isRightProper_iff` for the statement on pullback
+squares. -/
+abbrev IsRightProper [CategoryWithWeakEquivalences C] [CategoryWithFibrations C] : Prop :=
+  (weakEquivalences C).IsStableUnderBaseChangeAgainst (fibrations C)
 
 variable [CategoryWithWeakEquivalences C]
+
+/-- A category is left proper exactly when, in every pushout square `IsPushout t l r b` whose map
+`l` is a cofibration and whose map `t` is a weak equivalence, the map `b` parallel to `t` is a
+weak equivalence. -/
+lemma isLeftProper_iff [CategoryWithCofibrations C] :
+    IsLeftProper C ↔ ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+      IsPushout t l r b → Cofibration l → WeakEquivalence t → WeakEquivalence b := by
+  refine ⟨fun H _ _ _ _ t l r b h hl ht ↦ ?_, fun H ↦ ⟨fun _ _ l hl ↦ ⟨fun h ht ↦ ?_⟩⟩⟩
+  · rw [weakEquivalence_iff] at ht ⊢
+    exact (H.isStableUnderCobaseChangeAlong l hl.mem).of_isPushout h.flip ht
+  · rw [← weakEquivalence_iff] at ht ⊢
+    exact H h.flip ⟨hl⟩ ht
+
+/-- A category is right proper exactly when, in every pullback square `IsPullback t l r b` whose
+map `r` is a fibration and whose map `b` is a weak equivalence, the map `t` parallel to `b` is a
+weak equivalence. -/
+lemma isRightProper_iff [CategoryWithFibrations C] :
+    IsRightProper C ↔ ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+      IsPullback t l r b → Fibration r → WeakEquivalence b → WeakEquivalence t := by
+  refine ⟨fun H _ _ _ _ t l r b h hr hb ↦ ?_, fun H ↦ ⟨fun _ _ r hr ↦ ⟨fun h hb ↦ ?_⟩⟩⟩
+  · rw [weakEquivalence_iff] at hb ⊢
+    exact (H.isStableUnderBaseChangeAlong r hr.mem).of_isPullback h.flip hb
+  · rw [← weakEquivalence_iff] at hb ⊢
+    exact H h.flip ⟨hr⟩ hb
+
+variable {C} in
+/-- In a left proper category, the pushout of a weak equivalence along a cofibration is a weak
+equivalence: in a pushout square `IsPushout t l r b` whose map `l` is a cofibration and whose map
+`t` is a weak equivalence, the map `b` parallel to `t` is a weak equivalence. -/
+lemma IsLeftProper.weakEquivalence_of_isPushout [CategoryWithCofibrations C] [IsLeftProper C]
+    {A B X Y : C} {t : A ⟶ B} {l : A ⟶ X} {r : B ⟶ Y} {b : X ⟶ Y}
+    (h : IsPushout t l r b) [Cofibration l] [WeakEquivalence t] : WeakEquivalence b :=
+  (isLeftProper_iff C).1 ‹_› h ‹_› ‹_›
+
+variable {C} in
+/-- In a right proper category, the pullback of a weak equivalence along a fibration is a weak
+equivalence: in a pullback square `IsPullback t l r b` whose map `r` is a fibration and whose map
+`b` is a weak equivalence, the map `t` parallel to `b` is a weak equivalence. -/
+lemma IsRightProper.weakEquivalence_of_isPullback [CategoryWithFibrations C] [IsRightProper C]
+    {A B X Y : C} {t : A ⟶ B} {l : A ⟶ X} {r : B ⟶ Y} {b : X ⟶ Y}
+    (h : IsPullback t l r b) [Fibration r] [WeakEquivalence b] : WeakEquivalence t :=
+  (isRightProper_iff C).1 ‹_› h ‹_› ‹_›
 
 section Opposite
 
 /-- A category is right proper exactly when its opposite is left proper. -/
 lemma isLeftProper_op_iff [CategoryWithFibrations C] :
     IsLeftProper Cᵒᵖ ↔ IsRightProper C := by
-  refine ⟨fun _ ↦ ⟨fun h _ _ ↦ ?_⟩, fun _ ↦ ⟨fun h _ _ ↦ ?_⟩⟩
+  rw [isLeftProper_iff, isRightProper_iff]
+  refine ⟨fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_, fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_⟩
   · rw [← weakEquivalences_op_iff]
-    exact IsLeftProper.weakEquivalence_of_isPushout h.op
+    exact H h.op inferInstance inferInstance
   · rw [← weakEquivalences_unop_iff]
-    exact IsRightProper.weakEquivalence_of_isPullback h.unop
+    exact H h.unop inferInstance inferInstance
 
 /-- A category is left proper exactly when its opposite is right proper. -/
 lemma isRightProper_op_iff [CategoryWithCofibrations C] :
     IsRightProper Cᵒᵖ ↔ IsLeftProper C := by
-  refine ⟨fun _ ↦ ⟨fun h _ _ ↦ ?_⟩, fun _ ↦ ⟨fun h _ _ ↦ ?_⟩⟩
+  rw [isLeftProper_iff, isRightProper_iff]
+  refine ⟨fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_, fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_⟩
   · rw [← weakEquivalences_op_iff]
-    exact IsRightProper.weakEquivalence_of_isPullback h.op
+    exact H h.op inferInstance inferInstance
   · rw [← weakEquivalences_unop_iff]
-    exact IsLeftProper.weakEquivalence_of_isPushout h.unop
+    exact H h.unop inferInstance inferInstance
 
 instance [CategoryWithFibrations C] [IsRightProper C] : IsLeftProper Cᵒᵖ :=
   (isLeftProper_op_iff C).2 inferInstance
@@ -112,28 +155,28 @@ components, for which the instances of `Mathlib.AlgebraicTopology.ModelCategory.
 
 variable {C} (S : C)
 
-instance [CategoryWithCofibrations C] [IsLeftProper C] : IsLeftProper (Under S) where
-  weakEquivalence_of_isPushout {_ _ _ _ t l r b} h _ _ := by
+instance [CategoryWithCofibrations C] [IsLeftProper C] : IsLeftProper (Under S) :=
+  (isLeftProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
     rw [weakEquivalences_under_iff]
     have h' : IsPushout t.right l.right r.right b.right := h.map (Under.forget S)
     exact IsLeftProper.weakEquivalence_of_isPushout h'
 
 instance [CategoryWithCofibrations C] [IsLeftProper C] [HasPushouts C] :
-    IsLeftProper (Over S) where
-  weakEquivalence_of_isPushout {_ _ _ _ t l r b} h _ _ := by
+    IsLeftProper (Over S) :=
+  (isLeftProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
     rw [weakEquivalences_over_iff]
     have h' : IsPushout t.left l.left r.left b.left := h.map (Over.forget S)
     exact IsLeftProper.weakEquivalence_of_isPushout h'
 
-instance [CategoryWithFibrations C] [IsRightProper C] : IsRightProper (Over S) where
-  weakEquivalence_of_isPullback {_ _ _ _ t l r b} h _ _ := by
+instance [CategoryWithFibrations C] [IsRightProper C] : IsRightProper (Over S) :=
+  (isRightProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
     rw [weakEquivalences_over_iff]
     have h' : IsPullback t.left l.left r.left b.left := h.map (Over.forget S)
     exact IsRightProper.weakEquivalence_of_isPullback h'
 
 instance [CategoryWithFibrations C] [IsRightProper C] [HasPullbacks C] :
-    IsRightProper (Under S) where
-  weakEquivalence_of_isPullback {_ _ _ _ t l r b} h _ _ := by
+    IsRightProper (Under S) :=
+  (isRightProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
     rw [weakEquivalences_under_iff]
     have h' : IsPullback t.right l.right r.right b.right := h.map (Under.forget S)
     exact IsRightProper.weakEquivalence_of_isPullback h'

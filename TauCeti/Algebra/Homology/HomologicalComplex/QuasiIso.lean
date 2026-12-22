@@ -37,15 +37,6 @@ cycle complex `K[−1] → D` is `0 → K[−1]`, which is not a quasi-isomorphi
 
 The pushout assertion uses the acyclicity of the cokernel and the canonical
 isomorphism between the cokernels of parallel arrows of a pushout square.
-
-An arbitrary quasi-isomorphism pushed out along a monomorphism is a quasi-isomorphism
-(`CategoryTheory.IsPushout.quasiIso_inl_of_mono_of_quasiIso`): the two parallel monomorphisms of
-the square have isomorphic cokernels, and two out of three applies to the long exact homology
-sequences of the cokernel sequences. Dually, an arbitrary quasi-isomorphism pulled back along an
-epimorphism is a quasi-isomorphism (`CategoryTheory.IsPullback.quasiIso_snd_of_epi_of_quasiIso`).
-These are the left and right properness of model structures on complexes whose cofibrations are
-monomorphisms and whose fibrations are epimorphisms.
-
 The colimit assertion uses preservation of homology by exact colimits; it applies
 to quasi-isomorphisms without a monomorphism hypothesis. The filtered-colimit
 instances combine with Mathlib's generic transfinite-composition instance, so no
@@ -103,26 +94,6 @@ lemma quasiIso_inr_of_mono_of_quasiIso (sq : IsPushout f g i j) [Mono f] [QuasiI
   intro n
   exact (h n).of_iso e
 
-/-- Pushing out a quasi-isomorphism along a monomorphism gives a quasi-isomorphism: in a pushout
-square `IsPushout f g i j` with `f` a monomorphism and `g` a quasi-isomorphism, the map `i`
-parallel to `g` is a quasi-isomorphism. -/
-lemma quasiIso_inl_of_mono_of_quasiIso (sq : IsPushout f g i j) [Mono f] [QuasiIso g] :
-    QuasiIso i := by
-  have : Mono j := Abelian.mono_inr_of_isColimit _ _ sq.isColimit
-  have : IsIso (cokernel.map f j g i sq.w.symm) := isIso_cokernel_map_of_isPushout sq
-  -- Synthesized here: instance search does not see through the projection `τ₃` below.
-  have h₃ : QuasiIso (cokernel.map f j g i sq.w.symm) := inferInstance
-  -- `i` is the middle map of a morphism between the cokernel sequences of `f` and `j`, whose
-  -- left map is `g` and whose right map is an isomorphism.
-  exact HomologicalComplex.HomologySequence.quasiIso_τ₂
-    (S₁ := ShortComplex.cokernelSequence f) (S₂ := ShortComplex.cokernelSequence j)
-    { τ₁ := g
-      τ₂ := i
-      τ₃ := cokernel.map f j g i sq.w.symm
-      comm₁₂ := sq.w.symm
-      comm₂₃ := (cokernel.π_desc _ _ _).symm }
-    (TauCeti.cokernelSequence_shortExact f) (TauCeti.cokernelSequence_shortExact j) ‹_› h₃
-
 end CategoryTheory.IsPushout
 
 namespace CategoryTheory.IsPullback
@@ -141,26 +112,6 @@ lemma quasiIso_fst_of_epi_of_quasiIso (sq : IsPullback t l r b) [Epi b] [QuasiIs
   apply (TauCeti.kernelSequence_shortExact t).quasiIso_g_iff.mpr
   intro n
   exact (h n).of_iso e.symm
-
-/-- Pulling back a quasi-isomorphism along an epimorphism gives a quasi-isomorphism: in a pullback
-square `IsPullback t l r b` with `b` an epimorphism and `r` a quasi-isomorphism, the map `l`
-parallel to `r` is a quasi-isomorphism. -/
-lemma quasiIso_snd_of_epi_of_quasiIso (sq : IsPullback t l r b) [Epi b] [QuasiIso r] :
-    QuasiIso l := by
-  have : Epi t := Abelian.epi_fst_of_isLimit _ _ sq.isLimit
-  have : IsIso (kernel.map t b l r sq.w) := isIso_kernel_map_of_isPullback sq
-  -- Synthesized here: instance search does not see through the projection `τ₁` below.
-  have h₁ : QuasiIso (kernel.map t b l r sq.w) := inferInstance
-  -- `l` is the middle map of a morphism between the kernel sequences of `t` and `b`, whose left
-  -- map is an isomorphism and whose right map is `r`.
-  exact HomologicalComplex.HomologySequence.quasiIso_τ₂
-    (S₁ := ShortComplex.kernelSequence t) (S₂ := ShortComplex.kernelSequence b)
-    { τ₁ := kernel.map t b l r sq.w
-      τ₂ := l
-      τ₃ := r
-      comm₁₂ := kernel.lift_ι _ _ _
-      comm₂₃ := sq.w.symm }
-    (TauCeti.kernelSequence_shortExact t) (TauCeti.kernelSequence_shortExact b) h₁ ‹_›
 
 end CategoryTheory.IsPullback
 
