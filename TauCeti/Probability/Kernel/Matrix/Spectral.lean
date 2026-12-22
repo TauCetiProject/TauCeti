@@ -6,12 +6,14 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
@@ -51,6 +53,17 @@ when `|l j| < 1`.
 Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
 modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`), by the Perron–Frobenius comparison
 with the positive eigenvector `1`.
+
+Also without reversibility, for a Markov kernel and any probability measure `π`, invariant or
+not, the characteristic polynomials of `P` and of `P - Π`, where `Π` is the stationary matrix of
+`π`, satisfy Brauer's identity `(X - 1) χ_{P - Π} = X χ_P`
+(`Kernel.charpoly_transitionMatrix_sub_stationaryMatrix`): since `P` fixes the constant function
+`1` and `Π` is the rank-one matrix `1 mᵀ`, where `m` is the mass vector of `π`, this is a case of
+the rank-one identity `Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul`. So the characteristic
+roots of `P - Π` are `0` and those of `P` with one copy of `1` removed
+(`Kernel.aroots_charpoly_transitionMatrix_sub_stationaryMatrix`), and `1 - P + Π = 1 - (P - Π)`
+is invertible exactly when `1` is a simple root of `χ_P`
+(`Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff`).
 
 ## References
 
@@ -293,5 +306,74 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   rw [Complex.coe_algebraMap] at hzv
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
+
+/-! ### Brauer's identity -/
+
+section Brauer
+
+variable [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
+  [IsProbabilityMeasure π]
+
+open Polynomial
+
+/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P` for a Markov kernel and a probability
+measure `π`, invariant or not. The stationary matrix `Π` is the rank-one matrix `1 mᵀ` built on
+the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so subtracting it moves the
+eigenvalue `1` of that eigenvector to `1 - π(S) = 0` and leaves the other characteristic roots of
+`P` in place. -/
+theorem charpoly_transitionMatrix_sub_stationaryMatrix :
+    (X - 1) * (κ.transitionMatrix - π.stationaryMatrix).charpoly =
+      X * κ.transitionMatrix.charpoly := by
+  have hu : κ.transitionMatrix *ᵥ (fun _ ↦ 1) = (1 : ℝ) • fun _ ↦ 1 := by
+    rw [transitionMatrix_mulVec_const, one_smul]
+  have hrank : κ.transitionMatrix - π.stationaryMatrix =
+      κ.transitionMatrix + Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -π.real {y} := by
+    ext x y
+    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
+  have hdot : ((fun y ↦ -π.real {y}) ⬝ᵥ fun _ ↦ (1 : ℝ)) = -1 := by
+    simp [dotProduct]
+  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -π.real {y}
+  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
+
+/-- The characteristic roots of `P - Π` in a domain `K` over `ℝ`, counted with multiplicity, are
+`0` together with the characteristic roots of `P` with one copy of `1` removed. The probability
+measure `π` need not be invariant. -/
+theorem aroots_charpoly_transitionMatrix_sub_stationaryMatrix (K : Type*) [CommRing K]
+    [IsDomain K] [DecidableEq K] [Algebra ℝ K] :
+    (κ.transitionMatrix - π.stationaryMatrix).charpoly.aroots K =
+      0 ::ₘ (κ.transitionMatrix.charpoly.aroots K).erase 1 := by
+  have h := congrArg (aroots · K) (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
+  have h1 : (X - 1 : ℝ[X]) = X - C 1 := by rw [C_1]
+  simp only [h1] at h
+  rw [aroots_mul ((monic_X_sub_C 1).mul (Matrix.charpoly_monic _)).ne_zero,
+    aroots_mul (monic_X.mul (Matrix.charpoly_monic _)).ne_zero, aroots_X_sub_C, aroots_X, map_one,
+    Multiset.singleton_add, Multiset.singleton_add] at h
+  rw [← Multiset.erase_cons_head 1 ((κ.transitionMatrix - π.stationaryMatrix).charpoly.aroots K),
+    h, Multiset.erase_cons_tail _ zero_ne_one]
+
+/-- The matrix `1 - P + Π` is invertible if and only if `1` is a simple root of the characteristic
+polynomial of `P`. In particular its invertibility does not depend on the probability measure
+`π`. -/
+theorem isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff :
+    IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix) ↔
+      rootMultiplicity 1 κ.transitionMatrix.charpoly = 1 := by
+  set B := κ.transitionMatrix - π.stationaryMatrix
+  -- Compare the multiplicities of the root `1` on both sides of Brauer's identity.
+  have h := congrArg (rootMultiplicity 1)
+    (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
+  have h1 : (X - 1 : ℝ[X]) = X - C 1 := by rw [C_1]
+  rw [h1, rootMultiplicity_mul ((monic_X_sub_C 1).mul (Matrix.charpoly_monic _)).ne_zero,
+    rootMultiplicity_mul (monic_X.mul (Matrix.charpoly_monic _)).ne_zero,
+    rootMultiplicity_X_sub_C_self, rootMultiplicity_eq_zero (p := X) (by simp)] at h
+  -- `det (1 - P + Π)` is the value of `χ_{P - Π}` at `1`.
+  have hdet : (1 - κ.transitionMatrix + π.stationaryMatrix).det = B.charpoly.eval 1 := by
+    rw [Matrix.eval_charpoly, map_one, sub_add]
+  have hB : B.charpoly ≠ 0 := (Matrix.charpoly_monic B).ne_zero
+  rw [zero_add] at h
+  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, hdet, ← h, add_eq_left,
+    rootMultiplicity_eq_zero_iff, IsRoot.def]
+  exact ⟨fun hne hroot ↦ absurd hroot hne, fun himp hroot ↦ hB (himp hroot)⟩
+
+end Brauer
 
 end ProbabilityTheory.Kernel

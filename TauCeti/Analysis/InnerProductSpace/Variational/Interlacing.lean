@@ -94,7 +94,8 @@ theorem exists_ne_zero_inclusion_mem_orthogonal_energy_le {u : ℕ → V} {lam :
   obtain ⟨x, hx, hx0⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.ker_ne_bot_of_finrank_lt (f := f) (by omega))
   refine ⟨x, fun h ↦ hx0 (Subtype.ext h), ?_,
-    energy_le_mul_norm_sq_of_mem_span hlam hu heq x.property⟩
+    energy_le_mul_norm_sq_of_mem_span hlam (hu.comp _ Fin.val_injective) (fun k _ ↦ heq k)
+      x.property⟩
   simpa [f] using LinearMap.mem_ker.1 hx
 
 /-- **The minimum off the first `n` eigenvectors.** Let `j u₀, j u₁, …` be a Hilbert basis of `H`
@@ -239,7 +240,8 @@ theorem eigenvalue_lt_iff_exists_finrank_eq (hb : ∀ k, P.inclusion (u k) = b k
   refine ⟨fun ht ↦ ⟨_, finrank_span_eq_of_orthonormal hu n, fun v hv hv0 ↦ ?_⟩, ?_⟩
   · have hjv := P.norm_inclusion_pos hv0
     calc P.energy v ≤ lam n * ‖P.inclusion v‖ ^ 2 :=
-          energy_le_mul_norm_sq_of_mem_span (fun _ hi ↦ hlam hi) hu heq hv
+          energy_le_mul_norm_sq_of_mem_span (fun _ hi ↦ hlam hi) (hu.comp _ Fin.val_injective)
+            (fun k _ ↦ heq k) hv
       _ < t * ‖P.inclusion v‖ ^ 2 := by gcongr
   · rintro ⟨M, hM, hMt⟩
     obtain ⟨v, hvM, hv0, hv⟩ :=

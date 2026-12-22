@@ -66,6 +66,9 @@ the trivializations.
   `TauCeti.Manifold.mdifferentiableAt_symm_of_mem_baseSet` are the special cases for a constant
   model vector, and `Bundle.Trivialization.contMDiff_section_symmL` extends a family supported in
   the base set by zero to a global `C^n` section.
+* `Bundle.Trivialization.contMDiffOn_symmL_comp`: along a `C^n` map `b` into the base set of an
+  atlas trivialization, a `C^n` family `u` of model-fibre vectors read through it,
+  `p ↦ e.symmL (b p) (u p)`, is `C^n` into the total space.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -415,13 +418,26 @@ theorem contMDiffOn_section_symm {U : Set B} (hUe : U ⊆ e.baseSet) {u : B → 
   (e.contMDiffOn_iff (fun _ hx ↦ e.mem_source.mpr (hUe hx))).mpr
     ⟨contMDiffOn_id, hu.congr fun x hx ↦ by rw [e.apply_mk_symm (hUe hx)]⟩
 
+/-- **A `C^n` family of model-fibre vectors read along a map through a trivialization.** For a
+map `b : P → B` and a family `u : P → F` of model-fibre vectors, both `C^n` on `s`, with `b`
+mapping `s` into the base set of an atlas trivialization `e`, the family
+`p ↦ e.symmL (b p) (u p)` is `C^n` into the total space on `s`. -/
+theorem contMDiffOn_symmL_comp {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {b : P → B} {u : P → F} {s : Set P} (hb : ContMDiffOn IP IB n b s)
+    (hu : ContMDiffOn IP 𝓘(𝕜, F) n u s) (hs : Set.MapsTo b s e.baseSet) :
+    ContMDiffOn IP (IB.prod 𝓘(𝕜, F)) n
+      (fun p ↦ TotalSpace.mk' F (b p) (e.symmL 𝕜 (b p) (u p))) s :=
+  (e.contMDiffOn_symm.comp (hb.prodMk hu) fun p hp ↦ e.mem_target.2 (hs hp)).congr fun p hp ↦ by
+    rw [Function.comp_apply, e.symmL_apply (hs hp)]
+    exact e.mk_symm (hs hp) (u p)
+
 /-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
 trivialization, is a `C^n` section on any subset of its base set. -/
 theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
     {u : B → F} (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
-  (e.contMDiffOn_section_symm hUe hu).congr fun x hx ↦ by
-    rw [e.symmL_apply (hUe hx)]
+  e.contMDiffOn_symmL_comp contMDiffOn_id hu hUe
 
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
