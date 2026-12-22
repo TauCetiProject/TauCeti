@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 import TauCeti.Analysis.Calculus.HermiteInterpolation
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.MeanValue
 
@@ -52,19 +53,6 @@ open MeasureTheory Polynomial Set
 open scoped Nat
 
 namespace TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure
-
-/-- A nonempty finite subset of `(a, b)` lies in a closed interval `[c, d]` with
-`a < c < d < b`. -/
-private theorem exists_Icc_of_finset_subset_Ioo {a b : ℝ} (S : Finset ℝ) (hne : S.Nonempty)
-    (hS : ∀ y ∈ S, y ∈ Ioo a b) : ∃ c d, a < c ∧ c < d ∧ d < b ∧ ∀ y ∈ S, y ∈ Icc c d := by
-  have hmin := (hS _ (S.min'_mem hne)).1
-  have hmax := (hS _ (S.max'_mem hne)).2
-  have hle := S.min'_le_max' hne
-  refine ⟨(a + S.min' hne) / 2, (b + S.max' hne) / 2, by linarith, by linarith, by linarith,
-    fun y hy ↦ ?_⟩
-  have := S.min'_le y hy
-  have := S.le_max' y hy
-  constructor <;> linarith
 
 variable {μ : Measure ℝ} (hμ : IsOrthogonalityMeasure μ)
 include hμ
@@ -116,8 +104,15 @@ private theorem exists_mem_Ioo_sub_eval_eq {a b : ℝ} (hab : ∀ᵐ x ∂μ, x 
     simp only [S, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and]
     rintro y (rfl | ⟨i, rfl⟩)
     exacts [ht, hμ.zeros_mem_Ioo hab n i]
-  obtain ⟨c, d, hac, hcd, hdb, hSc⟩ :=
-    exists_Icc_of_finset_subset_Ioo S (Finset.insert_nonempty _ _) hS
+  have htS : t ∈ S := Finset.mem_insert_self _ _
+  obtain ⟨c, hac, hcS⟩ := Finset.exists_between (Finset.singleton_nonempty a) ⟨t, htS⟩
+    (by simpa using fun y hy ↦ (hS y hy).1)
+  obtain ⟨d, hSd, hdb⟩ := Finset.exists_between ⟨t, htS⟩ (Finset.singleton_nonempty b)
+    (by simpa using fun y hy ↦ (hS y hy).2)
+  replace hac : a < c := hac a (Finset.mem_singleton_self a)
+  replace hdb : d < b := hdb b (Finset.mem_singleton_self b)
+  have hcd : c < d := (hcS t htS).trans (hSd t htS)
+  have hSc (y : ℝ) (hy : y ∈ S) : y ∈ Icc c d := ⟨(hcS y hy).le, (hSd y hy).le⟩
   have hsub : Icc c d ⊆ Icc a b := Icc_subset_Icc hac.le hdb.le
   have hderiv {k : ℕ} (hk : k ≤ 2 * n) {y : ℝ} (hy : y ∈ Icc c d) :
       iteratedDerivWithin k f (Icc c d) y = iteratedDerivWithin k f (Icc a b) y :=
@@ -126,7 +121,7 @@ private theorem exists_mem_Ioo_sub_eval_eq {a b : ℝ} (hab : ∀ᵐ x ∂μ, x 
   have hx (i : Fin n) : zeros μ n i ∈ Icc c d := hSc _ (by simp [S])
   obtain ⟨η, hη, h⟩ := hμ.exists_sub_eval_eq_mul_eval_mul_eval hx (hf.mono hsub) hH
     (fun i k hk ↦ by rw [hderiv (by have := i.pos; omega) (hx i)]; exact hfit i k hk)
-    (hSc t (Finset.mem_insert_self _ _))
+    (hSc t htS)
   exact ⟨η, ⟨hac.trans_le hη.1, hη.2.trans_lt hdb⟩, by rwa [hderiv le_rfl hη] at h⟩
 
 /-- An orthogonality measure carried by `[a, b]` charges the points of `(a, b)` where `monic μ n`
