@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.NumberTheory.AbelSummation
@@ -128,17 +128,6 @@ theorem intervalIntegrable_logPowSum (f : ℕ → ℝ) (k : ℕ) (a b : ℝ) :
 
 /-! ### Ramaré's identity -/
 
-/-- The derivative of the weight `(log t)^{-k}` at `t > 1` is `-k / (t log^{k+1} t)`. -/
-private theorem hasDerivAt_inv_log_pow (k : ℕ) {t : ℝ} (ht : 1 < t) :
-    HasDerivAt (fun u ↦ (Real.log u ^ k)⁻¹) (-(k / (t * Real.log t ^ (k + 1)))) t := by
-  have hl : Real.log t ≠ 0 := (Real.log_pos ht).ne'
-  refine (((Real.hasDerivAt_log (by positivity)).pow k).inv (pow_ne_zero k hl)).congr_deriv ?_
-  rcases k with _ | k
-  · simp
-  · simp only [Pi.pow_apply, Nat.add_sub_cancel]
-    field_simp
-    ring
-
 /-- For `k ≥ 1`, the boundary quantity `M_0(f, y) - M_k(f, y) / log^k y` is `f(1)` on `[1, 2)`. -/
 private theorem logPowSum_zero_sub_div_of_lt_two (f : ℕ → ℝ) (hk : k ≠ 0) {y : ℝ} (hy₁ : 1 ≤ y)
     (hy₂ : y < 2) : logPowSum f 0 y - logPowSum f k y / Real.log y ^ k = f 1 := by
@@ -161,7 +150,8 @@ private theorem logPowSum_zero_eq_of_one_lt (f : ℕ → ℝ) (hk : k ≠ 0) {D�
         (logPowSum f 0 D₀ - logPowSum f k D₀ / Real.log D₀ ^ k) =
       k * ∫ t in D₀..D, logPowSum f k t / (t * Real.log t ^ (k + 1)) := by
   have hpos (t : ℝ) (ht : t ∈ Set.Icc D₀ D) : 1 < t := hD₀.trans_le ht.1
-  have hderiv (t : ℝ) (ht : t ∈ Set.Icc D₀ D) := hasDerivAt_inv_log_pow k (hpos t ht)
+  have hderiv (t : ℝ) (ht : t ∈ Set.Icc D₀ D) :=
+    Real.hasDerivAt_inv_log_pow k (Real.log_pos (hpos t ht)).ne'
   have hcont : ContinuousOn (fun t ↦ -(k / (t * Real.log t ^ (k + 1)))) (Set.uIcc D₀ D) := by
     simp only [div_eq_mul_inv, mul_inv]
     exact (continuousOn_const.mul ((Real.continuousOn_inv_div_log_pow (k + 1)).mono
@@ -178,12 +168,9 @@ private theorem logPowSum_zero_eq_of_one_lt (f : ℕ → ℝ) (hk : k ≠ 0) {D�
     have h₁ : 1 ≤ ⌊D₀⌋₊ := (Nat.one_le_floor_iff _).mpr hD₀.le
     have hn₁ : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by have := (mem_Ioc.mp hn).1; omega)
     field_simp [(Real.log_pos hn₁).ne']
-  have hIcc (N : ℕ) : Icc 1 N = Ioc 0 N := by
-    ext n
-    simp only [mem_Icc, mem_Ioc]
-    omega
   have hsplit : logPowSum f 0 D = logPowSum f 0 D₀ + ∑ n ∈ Ioc ⌊D₀⌋₊ ⌊D⌋₊, f n := by
-    simp only [logPowSum_zero, hIcc]
+    rw [logPowSum_zero, logPowSum_zero, ← zero_add 1, Icc_add_one_left_eq_Ioc,
+      Icc_add_one_left_eq_Ioc]
     exact (sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_le_floor hD)).symm
   have hint : ∫ t in D₀..D, -(k / (t * Real.log t ^ (k + 1))) * logPowSum f k t =
       -(k * ∫ t in D₀..D, logPowSum f k t / (t * Real.log t ^ (k + 1))) := by
