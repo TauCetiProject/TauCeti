@@ -127,12 +127,14 @@ noncomputable def fiberRepresentationSelfEquiv :
   .mk (TensorProduct.AlgebraTensorModule.rid A T T) fun g ↦ LinearMap.ext fun z ↦ by
     simpa [fiberRepresentation_apply] using rid_fiberMap (PointHom.ofStabilizer g) z
 
+variable (R H A T) in
 /-- The equivalence for the unit is `t ⊗ a ↦ a • t`. -/
 @[simp]
 theorem fiberRepresentationSelfEquiv_apply (z : T ⊗[A] A) :
     fiberRepresentationSelfEquiv R H A T z = TensorProduct.AlgebraTensorModule.rid A T T z :=
   (rfl)
 
+variable (R H A T) in
 /-- The inverse of the equivalence for the unit is `t ↦ t ⊗ 1`. -/
 @[simp]
 theorem fiberRepresentationSelfEquiv_symm_apply (t : T) :

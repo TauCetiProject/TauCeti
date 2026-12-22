@@ -70,16 +70,15 @@ tensor product of its actions on the fibres of `M` and `N`. -/
 theorem distribBaseChange_fiberMap (x : PointHom R H A S T) (z : S ⊗[A] (M ⊗[A] N)) :
     distribBaseChange A T M N (fiberMap (M ⊗[A] N) x z) =
       TensorProduct.map (fiberMap M x) (fiberMap N x) (distribBaseChange A S M N z) := by
-  induction z with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul s w =>
-    induction w with
-    | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
-    | tmul m n =>
-      rw [fiberMap_tmul, map_smul, baseTensor_coact, baseTensorCoact_tmul,
-        AlgHom.distribBaseChange_evalBaseChange_tensorCombine]
-      simp only [distribBaseChange_tmul, TensorProduct.map_tmul, fiberMap_tmul, map_one, one_smul,
-        TensorProduct.smul_tmul']
+  let e := distribBaseChange A T M N
+  let e' := distribBaseChange A S M N
+  have h : e.toLinearMap.comp (fiberMap (M ⊗[A] N) x) =
+      (TensorProduct.map (fiberMap M x) (fiberMap N x)).comp e'.toLinearMap := by
+    refine LinearMap.ext_one_tmul_tmul fun m n ↦ ?_
+    simp only [e, e', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, fiberMap_tmul, map_one,
+      one_smul, baseTensor_coact, baseTensorCoact_tmul, distribBaseChange_tmul,
+      TensorProduct.map_tmul, AlgHom.distribBaseChange_evalBaseChange_tensorCombine]
+  exact LinearMap.congr_fun h z
 
 variable (R H A T M N) in
 /-- **The representations on the fibres respect tensor products.** The stabilizer of a point acts on
@@ -87,19 +86,19 @@ the fibre of `M ⊗[A] N` by the tensor product of its actions on the fibres of 
 noncomputable def fiberRepresentationBaseTensorEquiv :
     (fiberRepresentation R H A T (M ⊗[A] N)).Equiv
       ((fiberRepresentation R H A T M).tprod (fiberRepresentation R H A T N)) :=
-  .mk (distribBaseChange A T M N) fun g ↦ LinearMap.ext fun z ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, fiberRepresentation_apply,
-      distribBaseChange_fiberMap, Representation.tprod_apply]
-    induction distribBaseChange A T M N z with
-    | add v w hv hw => rw [map_add, map_add, hv, hw]
-    | tmul v w => simp only [TensorProduct.map_tmul, fiberRepresentation_apply]
+  .mk (distribBaseChange A T M N) fun g ↦ LinearMap.ext_one_tmul_tmul fun m n ↦ by
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, fiberRepresentation_apply,
+      distribBaseChange_tmul, Representation.tprod_apply, TensorProduct.map_tmul] using
+      distribBaseChange_fiberMap (PointHom.ofStabilizer g) (1 ⊗ₜ (m ⊗ₜ n))
 
+variable (R H A T M N) in
 /-- The equivalence for a tensor product is `t ⊗ (m ⊗ n) ↦ (t ⊗ m) ⊗ (1 ⊗ n)`. -/
 @[simp]
 theorem fiberRepresentationBaseTensorEquiv_apply (z : T ⊗[A] (M ⊗[A] N)) :
     fiberRepresentationBaseTensorEquiv R H A T M N z = distribBaseChange A T M N z :=
   (rfl)
 
+variable (R H A T M N) in
 /-- The inverse of the equivalence for a tensor product is
 `(t ⊗ m) ⊗ (t' ⊗ n) ↦ (t * t') ⊗ (m ⊗ n)`. -/
 @[simp]
