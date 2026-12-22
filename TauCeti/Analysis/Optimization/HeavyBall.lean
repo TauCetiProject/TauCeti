@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+public import Mathlib.RingTheory.Polynomial.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
@@ -45,6 +46,8 @@ any real Hilbert space.
 
 * `TauCeti.heavyBall_add_two`: the two-term recursion of the iterates.
 * `TauCeti.heavyBall_zero_momentum`: without momentum the method is gradient descent.
+* `TauCeti.heavyBall_sub_eq`: the exact error after `k` steps, in terms of the Chebyshev
+  polynomials of the second kind.
 * `TauCeti.norm_heavyBall_sub_le`: the error bound for every step size `α` and momentum `q²` with
   `(1 - q)² ‖v‖² ≤ α ⟪A v, v⟫ ≤ (1 + q)² ‖v‖²`.
 * `TauCeti.heavyBall_quadratic_rate`: the rate for Polyak's parameters.
@@ -120,7 +123,7 @@ theorem heavyBall_zero_momentum (f : E → ℝ) (α : ℝ) (x₀ : E) (k : ℕ) 
 /-- The errors of the heavy-ball method with momentum `q²` on a function with gradient
 `x ↦ A x - A x⋆`, in terms of the Chebyshev polynomials of the second kind at the operator `S` with
 `2 q S = (1 + q²) - α A`. -/
-private theorem heavyBall_sub_eq {S : E →L[ℝ] E} (hf : ∀ x, ∇ f x = A x - A xstar)
+theorem heavyBall_sub_eq {S : E →L[ℝ] E} (hf : ∀ x, ∇ f x = A x - A xstar)
     (hS : ∀ v, (2 * q) • S v = (1 + q ^ 2) • v - α • A v) (k : ℕ) :
     heavyBall f α (q ^ 2) x₀ k - xstar =
       q ^ k • (aeval S (Chebyshev.U ℝ k) (x₀ - xstar) -
