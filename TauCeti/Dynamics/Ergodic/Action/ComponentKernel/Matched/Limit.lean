@@ -50,7 +50,7 @@ theorem exists_mem_smulStabilizer_of_frequently_matched (hU : IsClosed (U : Set 
       (∀ᶠ i in atTop, f i ∈ D (φ i)) → Tendsto f atTop (𝓝 g) →
       g ∈ Subgroup.normalizer (U : Set G))
     (hp : ∀ ε : ℝ, 0 < ε → ∃ V : Set U, IsCompact V ∧ ∃ᶠ i in atTop,
-      ∃ g ∈ K, g ∈ D i ∧ Matched U μ C V (a i) (a' i) g ∧ dist y (q g) ≤ ε) :
+      ∃ g ∈ K, g ∈ D i ∧ ComponentMatched U μ C V (a i) (a' i) g ∧ dist y (q g) ≤ ε) :
     ∃ g ∈ K, g ∈ Subgroup.normalizer (U : Set G) ∧
       g ∈ (actionComponentKernel U μ x).smulStabilizer G ∧ q g = y := by
   let S : Set G := K ∩ (Subgroup.normalizer (U : Set G) : Set G) ∩
@@ -69,7 +69,7 @@ theorem exists_mem_smulStabilizer_of_frequently_matched (hU : IsClosed (U : Set 
   obtain ⟨g, hg, φ, hφ, ht⟩ := hK.tendsto_subseq hf
   have hs := hψ.comp hφ
   have hgn := hn _ hs _ g (Eventually.of_forall fun i ↦ hd (φ i)) ht
-  have hgm : Matched U μ C V x x g := (h.isClosed_matched hv).mem_of_tendsto
+  have hgm : ComponentMatched U μ C V x x g := (h.isClosed_matched hv).mem_of_tendsto
     ((ha.comp hs.tendsto_atTop).prodMk_nhds ((ha'.comp hs.tendsto_atTop).prodMk_nhds ht))
       (Eventually.of_forall fun i ↦ hm (φ i))
   refine ⟨q g, ⟨g, ⟨⟨hg, hgn⟩, h.mem_smulStabilizer_of_matched hgm hgn⟩, rfl⟩, ?_⟩

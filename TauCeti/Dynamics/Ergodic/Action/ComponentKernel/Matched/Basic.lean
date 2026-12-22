@@ -27,7 +27,7 @@ public section
 open MeasureTheory Set Filter TauCeti
 open scoped Pointwise Topology
 
-namespace TauCeti.IsComponentDomain
+namespace TauCeti
 
 variable {G X : Type*} [Group G]
   [MulAction G X] [TopologicalSpace X] [MeasurableSpace X] [StandardBorelSpace X]
@@ -37,24 +37,20 @@ variable {G X : Type*} [Group G]
 /-- Both endpoints lie in `C`. There are `u, v ∈ V` and `z ∈ C` with
 `(v⁻¹ * b * u) • z ∈ C`. The components at the endpoints equal the components
 at `z` and `(v⁻¹ * b * u) • z`, respectively. -/
-def Matched (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (C : Set X) (V : Set U)
+def ComponentMatched (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (C : Set X) (V : Set U)
     (x x' : X) (b : G) : Prop :=
   ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
     x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
       actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z)
 
-section
-
-omit [TopologicalSpace X]
-
-theorem matched_iff :
-    Matched U μ C V x x' b ↔
+omit [TopologicalSpace X] in
+theorem componentMatched_iff :
+    ComponentMatched U μ C V x x' b ↔
   ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
     x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
       actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z) := Iff.rfl
 
-
-end
+namespace IsComponentDomain
 
 variable (h : IsComponentDomain U μ C)
 
@@ -72,7 +68,7 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
 /-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
 theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
-    Matched U μ C V x x' b := by
+    ComponentMatched U μ C V x x' b := by
   obtain ⟨u, hu, z, hz, huz⟩ := mem_smul.mp hr
   obtain ⟨v, hv, w, hw, hvw⟩ := mem_smul.mp hs
   have hz' : (u⁻¹ * r) • x = z := by rw [mul_smul, ← huz, inv_smul_smul]
@@ -80,7 +76,7 @@ theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈
   have he' : (v.val⁻¹ * b * u.val) • z = w := by
     rw [mul_smul, mul_smul, ← Subgroup.smul_def u, huz, he, ← hvw, Subgroup.smul_def v,
       inv_smul_smul]
-  apply matched_iff.mpr
+  apply componentMatched_iff.mpr
   refine ⟨u, hu, v, hv, z, hz, hx, ?_, hx', he' ▸ hw, ?_⟩
   · simpa only [hz'] using (h.actionComponentKernel_smul hx (u⁻¹ * r) (hz'.symm ▸ hz)).symm
   · rw [he']
@@ -89,7 +85,7 @@ theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈
 /-- For compact `V`, the triples `(x, x', b)` that match form a closed set in `X × X × G`. -/
 theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
     (hV : IsCompact V) :
-    IsClosed {p : X × X × G | Matched U μ C V p.1 p.2.1 p.2.2} := by
+    IsClosed {p : X × X × G | ComponentMatched U μ C V p.1 p.2.1 p.2.2} := by
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
   have : CompactSpace C := isCompact_iff_compactSpace.mp h.compact
   let f : (X × X × G) × V × V × C → X × X := fun p ↦ (p.1.1, p.2.2.2.val)
@@ -101,7 +97,7 @@ theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [Continuous
     ((h.closed.preimage hf).inter (h.closed.preimage hg))
   convert hc using 1
   ext p
-  rw [mem_ofPred_eq, matched_iff]
+  rw [mem_ofPred_eq, componentMatched_iff]
   constructor
   · rintro ⟨u, hu, v, hv, z, hz, hx, he, hx', hm, he'⟩
     exact ⟨(p, ⟨u, hu⟩, ⟨v, hv⟩, ⟨z, hz⟩), ⟨⟨hx, hz, he⟩, hx', hm, he'⟩, rfl⟩
@@ -110,10 +106,11 @@ theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [Continuous
 
 /-- When the two starting points coincide, a match in the normalizer
 gives a symmetry of that component. -/
-theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X] (hm : Matched U μ C V x x b)
+theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X]
+    (hm : ComponentMatched U μ C V x x b)
     (hb : b ∈ Subgroup.normalizer (U : Set G)) :
     b ∈ (actionComponentKernel U μ x).smulStabilizer G := by
-  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := matched_iff.mp hm
+  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := componentMatched_iff.mp hm
   let L := (actionComponentKernel U μ x).smulStabilizer G
   have hU : U ≤ L := Measure.le_smulStabilizer_iff.mpr (h.invariant x hx)
   have hn := Subgroup.le_normalizer (H := U)
@@ -124,4 +121,6 @@ theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X] (hm : Matched U 
     ((L.mul_mem_cancel_right (hU u.property)).mp
       (Measure.mem_smulStabilizer_iff_map_eq.mpr hm))
 
-end TauCeti.IsComponentDomain
+end IsComponentDomain
+
+end TauCeti
