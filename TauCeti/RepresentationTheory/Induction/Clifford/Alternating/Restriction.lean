@@ -20,7 +20,7 @@ the representation induced from a linear character `χ` has character `χ + χ�
 alternating group and vanishes on odd permutations. The character calculation uses the two
 cosets directly, so it holds over every field, including fields of positive characteristic.
 
-Since an odd permutation inverts `χ`, the index-two result
+Since an odd permutation inverts `χ`, the index-two result with conjugate character `χ⁻¹`
 `TauCeti.nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two` identifies the
 restriction with `χ ⊕ χ⁻¹` over every field. In characteristic zero, inducing either character
 gives the same representation. For a nontrivial linear character of `A₄`, this identifies the
@@ -91,7 +91,7 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   obtain ⟨i, j, hij⟩ := exists_pair_ne α
   have hs := Equiv.Perm.swap_notMem_alternatingGroup i j hij
   refine nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two
-    alternatingGroup.index_eq_two hs fun x y hy ↦ ?_
+    (φ := χ⁻¹) alternatingGroup.index_eq_two hs fun x y hy ↦ ?_
   rw [show y = MulAut.conjNormal (Equiv.swap i j) x from
     Subtype.ext (hy.trans (MulAut.conjNormal_apply _ x).symm)]
   exact χ.map_conjNormal_alternatingGroup_eq_inv hs x
