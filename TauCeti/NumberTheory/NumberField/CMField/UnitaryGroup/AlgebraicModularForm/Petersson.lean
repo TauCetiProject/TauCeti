@@ -10,9 +10,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient.ClassSum
 public import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
+public import TauCeti.RepresentationTheory.Continuous.Unitary.InvariantForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Reconstruction
 import TauCeti.RepresentationTheory.Continuous.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The Petersson product of algebraic modular forms
@@ -161,16 +161,6 @@ section Unitary
 
 variable [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
 
-omit [FiniteDimensional ℂ W] in
-/-- For a unitary representation `π` of `G_∞`, the coefficient representation `γ ↦ π((x⁻¹ γ x)_∞)`
-of the rational points preserves the inner product. -/
-theorem isInvariantSesqForm_coefficientRep_innerₛₗ {π : ContRepresentation ℂ H W}
-    (hu : π.IsUnitary) :
-    IsInvariantSesqForm (V.coefficientRep π.toRepresentation) (innerₛₗ ℂ) :=
-  isInvariantSesqForm_iff.2 fun γ x y ↦ by
-    simpa only [coefficientRep_apply, ContRepresentation.toRepresentation_apply,
-      innerₛₗ_apply_apply] using hu.inner_map_map _ x y
-
 /-- **The Petersson product as a class integral.** Let `π` be a finite-dimensional, strongly
 continuous, irreducible unitary representation of `G_∞`, of dimension `d`, and `φ, φ'` algebraic
 modular forms of coefficients `π`. For vectors `u, v` let `φ_u(z, g) = ⟪u, π(z)⁻¹ φ(g)⟫`. Then for
@@ -215,7 +205,7 @@ theorem petersson_adelicFunction_eq_algebraicModularFormsPairing (π : ContRepre
         (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ'.val.val) =
       ⟪v, u⟫_ℂ / finrank ℂ W *
         V.algebraicModularFormsPairing π.toRepresentation (innerₛₗ ℂ)
-          (V.isInvariantSesqForm_coefficientRep_innerₛₗ hu) φ φ' := by
+          (V.isInvariantSesqForm_coefficientRep hu.isInvariantSesqForm_innerₛₗ) φ φ' := by
   rw [V.petersson_adelicFunction_eq_classIntegral π hπ hu hi u v φ.property φ'.property
     (isUnitaryLevel_integralAdelicUnitaryGroup E ι), algebraicModularFormsPairing_apply,
     Subgroup.relIndex_self, Nat.cast_one, mul_one, finiteRationalPoints_def]
@@ -236,18 +226,9 @@ theorem doubleCosetClassSum_inner_eq_mul_petersson (π : ContRepresentation ℂ 
       finrank ℂ W * K.relIndex K₀ *
         petersson quotHaar (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ.val)
           (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ'.val) := by
+  have hχ (k : K) {g : Gf} (hg : φ.val g ≠ 0) : ‖χ k‖ = 1 :=
+    (V.isOfFinOrder_apply_of_mem_algebraicModularFormsOfLevel hK.isCompact hφ hg k).norm_eq_one
   rw [mem_algebraicModularFormsOfLevel_iff] at hφ hφ'
-  -- `K` is compact and the stabiliser of `φ` is open, so a power of `k` fixes `φ`.
-  have hχ (k : K) {g : Gf} (hg : φ.val g ≠ 0) : ‖χ k‖ = 1 := by
-    have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
-      ((V.mem_algebraicModularForms_iff_isOpen _).1 hφ.1) hK.isCompact
-    have h_index : ((rightTranslationStabilizer φ.val).subgroupOf K).index ≠ 0 :=
-      Subgroup.relIndex_ne_zero
-    obtain ⟨m, hm, -, hkm⟩ := Subgroup.exists_pow_mem_of_index_ne_zero h_index k
-    have h := hφ.2 (k ^ m) g
-    rw [mem_rightTranslationStabilizer.1 (Subgroup.mem_subgroupOf.1 hkm) g, map_pow] at h
-    exact IsOfFinOrder.norm_eq_one (isOfFinOrder_iff_pow_eq_one.2
-      ⟨m, hm, smul_left_injective ℂ hg (h.symm.trans (one_smul ℂ _).symm)⟩)
   have hK_fix : K ≤ rightTranslationStabilizer fun g ↦ ⟪φ.val g, φ'.val g⟫_ℂ := fun k hk ↦
     mem_rightTranslationStabilizer.2 fun g ↦ by
       rw [hφ.2 ⟨k, hk⟩, hφ'.2 ⟨k, hk⟩]
