@@ -40,8 +40,9 @@ The base polytope also computes the least value of a submodular `f` with `f ∅ 
 point `x` of the base polytope and every set `S`, the sum `∑ i, min (x i) 0` of the negative parts
 of `x` is at most `f S` (weak duality). By a theorem of Edmonds, equality holds for some `x` and
 `S`, so the least value of `f` is the greatest value of this sum on the base polytope. The sets
-`S` with `∑ i ∈ S, x i = f S`, the tight sets of `x`, are closed under union and intersection;
-at a point maximizing the sum, such a set attains equality.
+`S` with `∑ i ∈ S, x i = f S`, the tight sets of `x`, are closed under union and intersection
+(`TauCeti.IsSubmodular.isSublattice_setOf_sum_eq`); at a point `x` maximizing the sum, some tight
+set `S` satisfies `∑ i, min (x i) 0 = f S`.
 
 ## Main definitions
 
@@ -56,8 +57,6 @@ at a point maximizing the sum, such a set attains equality.
 * `TauCeti.isGreatest_image_basePolytope`: Edmonds' greedy theorem.
 * `TauCeti.convexOn_lovaszExtension_iff`: Lovász's theorem.
 * `TauCeti.sum_min_le_of_mem_basePolytope`: weak duality for the least value of `f`.
-* `TauCeti.IsSubmodular.isSublattice_setOf_sum_eq`: the tight sets of a vector form a
-  sublattice.
 * `TauCeti.isGreatest_image_sum_min_basePolytope`: Edmonds' min–max theorem for the least value of
   a submodular set function.
 
@@ -240,23 +239,6 @@ theorem sum_min_le_of_mem_basePolytope {f : Finset α → ℝ} {x : α → ℝ} 
         sum_le_sum_of_subset_of_nonpos (subset_univ S) fun _ _ _ ↦ min_le_right _ _
     _ ≤ ∑ i ∈ S, x i := sum_le_sum fun _ _ ↦ min_le_left _ _
     _ ≤ f S := sum_le_of_mem_basePolytope hx S
-
-omit [Fintype α] in
-/-- For a submodular `f` and a vector `x` with `∑ i ∈ S, x i ≤ f S` for every set `S`, the
-*tight* sets of `x`, those with `∑ i ∈ S, x i = f S`, are closed under union and
-intersection. -/
-theorem IsSubmodular.isSublattice_setOf_sum_eq [DecidableEq α] {f : Finset α → ℝ}
-    (hf : IsSubmodular f) {x : α → ℝ} (hx : ∀ S, ∑ i ∈ S, x i ≤ f S) :
-    IsSublattice {S : Finset α | ∑ i ∈ S, x i = f S} := by
-  have key {A B : Finset α} (hA : ∑ i ∈ A, x i = f A) (hB : ∑ i ∈ B, x i = f B) :
-      ∑ i ∈ A ⊔ B, x i = f (A ⊔ B) ∧ ∑ i ∈ A ⊓ B, x i = f (A ⊓ B) := by
-    have hsub := hf.apply A B
-    have hsum : ∑ i ∈ A ⊔ B, x i + ∑ i ∈ A ⊓ B, x i = ∑ i ∈ A, x i + ∑ i ∈ B, x i :=
-      sum_union_inter
-    have h₁ := hx (A ⊔ B)
-    have h₂ := hx (A ⊓ B)
-    constructor <;> linarith
-  exact ⟨fun _ hA _ hB ↦ (key hA hB).1, fun _ hA _ hB ↦ (key hA hB).2⟩
 
 /-- At a point `x` of the base polytope where the sum of the negative parts is greatest, every
 coordinate `i` with `x i < 0` is separated from every coordinate `j` with `0 < x j` by a tight
