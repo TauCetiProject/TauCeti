@@ -169,7 +169,8 @@ theorem exists_forall_norm_toFun_le (E : ℂ → ℂ) [hE : Fact (IsHermiteBiehl
 evaluations are continuous. -/
 instance instRKHS : RKHS ℂ (DeBrangesSpace E) ℂ ℂ where
   coeCLM := ContinuousLinearMap.pi fun z ↦
-    LinearMap.mkContinuousOfExistsBound (LinearMap.proj z ∘ₗ toFun) <| by
+    LinearMap.mkContinuousOfExistsBound
+      ((LinearMap.proj z : (ℂ → ℂ) →ₗ[ℂ] ℂ) ∘ₗ (toFun : DeBrangesSpace E →ₗ[ℂ] ℂ → ℂ)) <| by
       obtain ⟨C, -, hC⟩ := exists_forall_norm_toFun_le E ‖z‖
       exact ⟨C, fun F ↦ hC F z le_rfl⟩
   coeCLM_injective F G h := ext fun z ↦ congrFun h z
