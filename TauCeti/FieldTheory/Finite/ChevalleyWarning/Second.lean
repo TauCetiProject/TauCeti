@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.MvPolynomial.AffineMap
-import TauCeti.FieldTheory.Finite.PowCardSubOne
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
