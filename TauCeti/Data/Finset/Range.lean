@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Card
+public import Mathlib.Order.UpperLower.Basic
 import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Order.UpperLower.Basic
 
 /-!
 # Initial segments of the natural numbers
 
-A finite set closed under predecessors is a range (`Finset.eq_range_card_iff`).
+A finite set closed under predecessors is a range (`Finset.eq_range_card_iff`); so is a finite
+lower set of naturals (`Finset.mem_iff_lt_card_of_isLowerSet`).
 Filtering `range h` by `c * s ≤ m` truncates the range at `m / c + 1` when `c > 0`.
 -/
 
@@ -36,6 +37,11 @@ theorem eq_range_card_iff (s : Finset ℕ) :
     have hs : s = range n := by
       rw [← Nat.Iio_eq_range, ← coe_inj, coe_Iio, hn]
     rw [hs, card_range]
+
+/-- A finite set `S` of naturals closed under going down consists of the naturals below `#S`. -/
+theorem mem_iff_lt_card_of_isLowerSet {S : Finset ℕ} (hS : IsLowerSet (S : Set ℕ)) {i : ℕ} :
+    i ∈ S ↔ i < #S :=
+  (Finset.ext_iff.1 ((eq_range_card_iff S).2 fun k hk ↦ hS (Nat.le_succ k) hk) i).trans mem_range
 
 /-- For `c > 0`, filtering `range h` by `c * s ≤ m` yields
 `range (min h (m / c + 1))`. -/
