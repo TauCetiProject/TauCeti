@@ -670,6 +670,16 @@ theorem vecMul_splitGram_apply_eStar (x : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (x ᵥ* splitGram ϱ T) (.inr (.inr a)) = x (.inl a) := by
   simp [vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- For `x` in the span of the `e_a`, the entry `j` of `x J` vanishes unless `j` is some `e*_a`, for
+the Gram matrix `J` of the split form. -/
+theorem vecMul_splitGram_apply_eq_zero_of_apply_inr_eq_zero {x : SplitIndex ϱ μ → R}
+    (hx : ∀ i, x (.inr i) = 0) {j : SplitIndex ϱ μ} (hj : ∀ a : Fin ϱ, j ≠ .inr (.inr a)) :
+    (x ᵥ* splitGram ϱ T) j = 0 := by
+  rcases j with a | k | a
+  · simp [hx]
+  · simp [vecMul, dotProduct, Fintype.sum_sum_type, hx]
+  · exact absurd rfl (hj a)
+
 variable [StarRing R] [DecidableEq μ]
 
 /-- The split form pairs `e_a` with a vector `w` to the entry `e*_a` of `w`: `h(e_a, w) = w(e*_a)`.
