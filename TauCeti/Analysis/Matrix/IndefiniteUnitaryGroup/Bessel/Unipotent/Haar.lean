@@ -219,7 +219,7 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero
 
 /-- Haar measures on `U` are regular, as `U` is metrizable and σ-compact. -/
 instance regular_of_isHaarMeasure_besselU : ν.Regular :=
-  unitaryGroupOf.regular_of_isHaarMeasure_of_isClosed
+  unitaryGroupOf.regular_of_isClosed
     (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) ν
 
 open scoped Matrix.Norms.L2Operator in
@@ -285,10 +285,10 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
     MeasurePreserving ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction
       (splitInclusion ϱ N) splitInclusion_mem_normalizer_besselU0 h)
       (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) := by
-  have := unitaryGroupOf.regular_of_isHaarMeasure_of_isClosed
-    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) (besselU0Volume ϱ κ N)
   have : LocallyCompactSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
     (isClosed_besselU0 (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have := unitaryGroupOf.regular_of_isClosed
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) (besselU0Volume ϱ κ N)
   exact Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace
     (continuous_splitInclusion ϱ N) _ _ h
 

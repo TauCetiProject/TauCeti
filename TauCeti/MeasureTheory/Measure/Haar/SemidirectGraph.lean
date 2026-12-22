@@ -40,8 +40,9 @@ When `H` is compact, `ι` is continuous and `U` is closed and locally compact, e
 With `φ = U.semidirectGraphAction ι hU`, the inversion of the semidirect graph in the coordinates
 `(u, h) ↦ ι h * u` is `(u, h) ↦ (φ h u⁻¹, h⁻¹)`, which preserves `ν.prod μ` by
 `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` when `ν` and `μ` are s-finite and
-invariant under inversion and every `φ h` preserves `ν`. In the coordinates `(u, h) ↦ u * ι h`,
-inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves `ν.prod μ` under the same hypotheses
+invariant under inversion, `(h, u) ↦ φ h u` is measurable and every `φ h` preserves `ν`. In the
+coordinates `(u, h) ↦ u * ι h`, inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves
+`ν.prod μ` under the same hypotheses
 (`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`).
 
 ## Provenance
