@@ -47,7 +47,7 @@ evaluation, transposition and the tensor product pairing from
 * `TauCeti.FiniteHopfModuleCat.pivotalCategory`: for group-like `g`, the pivotal structure with
   pivotal isomorphism `unitEvalNatIso g hg`, and `pivotalIsoApp_pivotalCategory` for its
   components.
-* `TauCeti.FiniteHopfModuleCat.whiskerLeft_pivotalIsoApp_whiskerRight_evaluation_tmul`: the
+* `TauCeti.FiniteHopfModuleCat.whiskerLeft_pivotalIsoApp_hom_whiskerRight_evaluation_tmul`: the
   resulting pairing of `M` with `Mᘁ` is `m ⊗ φ ↦ φ(g m)`.
 
 ## References
@@ -253,15 +253,14 @@ theorem pivotalIsoApp_pivotalCategory (hg₁ : IsGroupLikeElem k (g : H))
 
 /-- The pairing of `M` with a module `N`, given by the pivotal isomorphism and a map `r : N ⟶ Mᘁ`,
 is `m ⊗ n ↦ r(n)(g m)`. -/
-theorem whiskerLeft_pivotalIsoApp_whiskerRight_evaluation_tmul
+theorem whiskerLeft_pivotalIsoApp_hom_whiskerRight_evaluation_tmul
     (hg₁ : IsGroupLikeElem k (g : H)) {M N : FiniteHopfModuleCat k H}
     (r : N ⟶ (Mᘁ : FiniteHopfModuleCat k H)) (m : M) (n : N) :
     letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
     letI := pivotalCategory hg hg₁
     (M ◁ r ≫ (pivotalIsoApp M).hom ▷ Mᘁ ≫ ε_ Mᘁ Mᘁᘁ).hom.hom (tmul k H m n) =
       (trivialEquiv k H).symm (dualEquiv k H M (r.hom.hom n) ((g : H) • m)) := by
-  rw [pivotalIsoApp_pivotalCategory, hom_hom_comp, LinearMap.comp_apply, whiskerLeft_tmul,
-    hom_hom_comp, LinearMap.comp_apply, whiskerRight_tmul, evaluation_tmul,
-    dualEquiv_unitEvalIso_hom_apply]
+  simp only [pivotalIsoApp_pivotalCategory, hom_hom_comp, LinearMap.comp_apply, whiskerLeft_tmul,
+    whiskerRight_tmul, evaluation_tmul, dualEquiv_unitEvalIso_hom_apply]
 
 end TauCeti.FiniteHopfModuleCat

@@ -29,8 +29,9 @@ Drinfeld isomorphisms, the twist is trivial.
 
 * `TauCeti.balancedOfBraidedPivotal`: the balanced structure of a braided pivotal category;
 * `TauCeti.balancedOfBraidedPivotal_twist_hom_app`: its twist is `φ_X ≫ u_X⁻¹`;
-* `TauCeti.twist_whiskerRight_braiding_evaluation`: the twist is determined by the pairing of `X`
-  with `Xᘁ` through the pivotal isomorphism;
+* `TauCeti.balancedOfBraidedPivotal_twist_hom_app_whiskerRight_braiding_evaluation`: the twist
+  followed by the braided evaluation is the pairing `(φ_X ▷ Xᘁ) ≫ ε` of `X` with `Xᘁ` given by the
+  pivotal isomorphism;
 * `TauCeti.balancedOfBraidedPivotal_twist_eq_refl`: in a symmetric rigid category with its
   canonical pivotal structure, the twist is the identity.
 
@@ -97,12 +98,15 @@ theorem balancedOfBraidedPivotal_twist_inv_app (X : C) :
 
 /-- The twist through evaluations: applying `θ_X` and then pairing `X` with `Xᘁ` through the
 braiding is the pairing of `X` with `Xᘁ` given by the pivotal isomorphism. -/
-theorem twist_whiskerRight_braiding_evaluation (X : C) :
+theorem balancedOfBraidedPivotal_twist_hom_app_whiskerRight_braiding_evaluation (X : C) :
     (balancedOfBraidedPivotal C).twist.hom.app X ▷ Xᘁ ≫ (β_ X Xᘁ).hom ≫ ε_ X Xᘁ =
       (pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ Xᘁ Xᘁᘁ := by
-  rw [← drinfeldIso_hom_comp_evaluation, ← comp_whiskerRight_assoc]
-  congr 2
-  exact (congrArg (· ≫ _) (balancedOfBraidedPivotal_twist_hom_app X)).trans (by simp)
+  -- The Drinfeld isomorphism turns the braided evaluation into that of `Xᘁ` with `Xᘁᘁ`, and
+  -- cancels against the one in `θ_X = φ_X ≫ u_X⁻¹`.
+  have h : (balancedOfBraidedPivotal C).twist.hom.app X ≫ (drinfeldIso X).hom =
+      (pivotalIsoApp X).hom := by
+    rw [balancedOfBraidedPivotal_twist_hom_app, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [← drinfeldIso_hom_comp_evaluation, ← comp_whiskerRight_assoc, h]
 
 end Braided
 

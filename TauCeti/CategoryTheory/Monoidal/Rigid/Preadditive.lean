@@ -29,9 +29,7 @@ of the multiplicity spaces of a fusion category.
 * `TauCeti.rightAdjointMate_pow` and `IsNilpotent.rightAdjointMate`: the mate of a power is the
   power of the mate, so the mate of a nilpotent endomorphism is nilpotent;
 * `TauCeti.tensorLeftHomLinearEquiv` and `TauCeti.tensorRightHomLinearEquiv`: Frobenius
-  reciprocity as `k`-linear equivalences;
-* `TauCeti.exists_eq_smul_evaluation`: if `X` has only scalar endomorphisms and `Y` is a right
-  dual of `X`, then every morphism `Y ⊗ X ⟶ 𝟙_ C` is a multiple of the evaluation.
+  reciprocity as `k`-linear equivalences.
 -/
 
 public section
@@ -148,15 +146,5 @@ theorem tensorRightHomLinearEquiv_symm_apply (X Y Y' Z : C) [ExactPairing Y Y']
   (rfl)
 
 end Linear
-
-/-- If `X` has only scalar endomorphisms and `Y` is a right dual of `X`, then every morphism
-`Y ⊗ X ⟶ 𝟙_ C` is a multiple of the evaluation. -/
-theorem exists_eq_smul_evaluation {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
-    {X Y : C} [ExactPairing X Y] (hX : ∀ f : X ⟶ X, ∃ r : R, f = r • 𝟙 X) (u : Y ⊗ X ⟶ 𝟙_ C) :
-    ∃ r : R, u = r • ε_ X Y := by
-  obtain ⟨r, hr⟩ := hX (tensorLeftHomEquiv X X Y (𝟙_ C) u ≫ (ρ_ X).hom)
-  refine ⟨r, (tensorLeftHomEquiv X X Y (𝟙_ C)).injective ?_⟩
-  rw [← cancel_mono (ρ_ X).hom, hr]
-  simp [tensorLeftHomEquiv]
 
 end TauCeti
