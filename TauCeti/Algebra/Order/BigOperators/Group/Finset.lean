@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Pi
 import TauCeti.Algebra.Order.Group.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Int.Sum
+import Mathlib.Algebra.Order.Ring.Canonical
 import Mathlib.Data.Nat.Cast.Order.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 
@@ -50,6 +52,7 @@ disjoint block sums.
   indicator of a single index.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
+* `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -192,6 +195,12 @@ theorem prod_pow_self_le_sum_pow_sum {ι : Type*} (s : Finset ι) (a : ι → �
     ∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ ∑ i ∈ s, a i := by
   rw [← prod_pow_eq_pow_sum]
   exact prod_le_prod fun i hi ↦ Nat.pow_le_pow_left (single_le_sum (fun _ _ ↦ Nat.zero_le _) hi) _
+
+/-- At most `∑ i ∈ s, d i` of the natural numbers `d i` are odd. -/
+theorem card_filter_odd_le_sum {ι : Type*} (s : Finset ι) (d : ι → ℕ) :
+    #{i ∈ s | Odd (d i)} ≤ ∑ i ∈ s, d i := by
+  rw [card_filter]
+  exact sum_le_sum fun i _ ↦ by split_ifs with h; exacts [h.pos, Nat.zero_le _]
 
 end Finset
 
