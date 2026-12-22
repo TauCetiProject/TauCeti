@@ -10,15 +10,15 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Multiplicative level structures over a base with a primitive root of unity
 
 Let `N ≥ 1` and let `B` be a scheme with a primitive section `ζ` of `μ_N`
-(`TauCeti.GroupScheme.IsPrimitiveSection`), for instance `Spec ℂ` with `ζ = exp(2πi/N)`
-(`TauCeti.GroupScheme.isPrimitiveSection_exp`). For an elliptic curve `E` over a scheme `S` over
-`B`, evaluation at `ζ` identifies the closed immersions of group schemes `α : μ_N ↪ E[N]` with the
-sections of `E` of exact order `N`, by `α ↦ α(ζ)`
+(`TauCeti.GroupScheme.IsPrimitiveSection`), for instance `Spec ℂ` with `ζ = exp(2πi/N)`. For an
+elliptic curve `E` over a scheme `S` over `B`, evaluation at `ζ` identifies the closed immersions of
+group schemes `α : μ_N ↪ E[N]` with the sections of `E` of exact order `N`, by `α ↦ α(ζ)`
 (`EllipticCurveGeom.muImmersionEquivExactOrder`). Indeed `ζ` splits `μ_N`, so a homomorphism
 `α : μ_N ⟶ E[N]` is determined by the section `P = α(ζ)`, which can be any section killed by `N`;
 since `N` is invertible, `E[N]` is étale, and `α` is a closed immersion exactly when none of
@@ -78,19 +78,6 @@ namespace EllipticCurveGeom
 
 variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {ζ : 𝟙_ (Over S) ⟶ (mu S N).X}
 
-/-- Where `N` is invertible, a section `P` killed by `N` has exact order `N` when none of
-`P, 2P, …, (N - 1)P` meets the zero section. -/
-private theorem isOfExactOrder_iff_forall_pow_left_apply_ne
-    (hN : ∀ s : S, (N : S.residueField s) ≠ 0) {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
-    (hP : P ^ N = 1) :
-    E.IsOfExactOrder P N ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S, (P ^ k).left s ≠ E.zero s := by
-  have h1 := zmodMonoidHomEquiv_symm_apply_ofAdd_one ⟨P, hP⟩
-  rw [isOfExactOrder_iff_isOfNaiveExactOrder hN]
-  have h := isFiberwiseInjective_iff_isOfNaiveExactOrder (E := E)
-    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP⟩)
-  rw [isFiberwiseInjective_zmod_iff, h1] at h
-  exact h.symm
-
 /-- **Closed immersions `μ_N ↪ E[N]` and points of exact order `N`.** For a primitive section `ζ` of
 `μ_N` over `S`, a homomorphism `α : μ_N ⟶ E[N]` of group schemes over `S` is a closed immersion
 exactly when the section `α(ζ)` of `E` has exact order `N`. -/
@@ -101,19 +88,19 @@ theorem isClosedImmersion_left_iff_isOfExactOrder (hζ : IsPrimitiveSection ζ)
   have h0 (s : S) : E.zero s = (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s := by
     rw [hom_one_left]
     exact congr($((Category.id_comp E.zero).symm) s)
-  rw [isOfExactOrder_iff_forall_pow_left_apply_ne hN (GroupScheme.comp_pow_eq_one ζ _)]
+  rw [isOfExactOrder_iff_forall_pow_left_apply_ne hN (GroupScheme.mu_comp_pow_eq_one ζ _)]
   simp only [h0]
   refine ⟨fun _ k hk hkN s h ↦ GroupScheme.isPrimitiveSection_iff.mp hζ k hk hkN s ?_,
     fun h ↦ ?_⟩
   · have : Mono α := (Over.forget S).mono_of_mono_map (inferInstanceAs (Mono α.left))
     rwa [← MonObj.pow_comp, ← MonObj.one_comp (α ≫ E.torsionι N),
-      GroupScheme.comp_left_apply_eq_iff_of_mono] at h
+      comp_left_apply_eq_iff_of_mono] at h
   · have : Etale (E.torsion N).X.hom :=
       E.etale_torsion_hom_of_forall_intCast_ne_zero (by exact_mod_cast hN)
     have : IsOpenImmersion α.left := by
       refine hζ.isOpenImmersion_left α fun k hk hkN s hs ↦ h k hk hkN s ?_
       rwa [← Category.assoc, ← MonObj.pow_comp, ← MonObj.one_comp (E.torsionι N),
-        GroupScheme.comp_left_apply_eq_iff_of_mono]
+        comp_left_apply_eq_iff_of_mono]
     have : IsFinite (α.left ≫ (E.torsion N).X.hom) := by rw [Over.w]; infer_instance
     have : IsFinite α.left := .of_comp _ (E.torsion N).X.hom
     exact (IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩

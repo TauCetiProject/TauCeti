@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Abelian
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -17,8 +17,8 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 Let `G` be a group scheme over `S` and `φ : A →* G(S)` a homomorphism from an abstract group `A` to
 the group of sections of `G`. We say that `G` is **split by** `φ` when the sections `φ a` identify
-`G` with the disjoint union of copies of `S` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy`); then
-`G` is the constant group scheme on `A`, with `φ` giving its tautological sections.
+`G`, as a scheme over `S`, with the disjoint union of copies of `S` indexed by `A`
+(`TauCeti.GroupScheme.IsSplitBy`).
 
 An étale group scheme `G` is split by `φ` as soon as `φ` is injective on every fibre and every point
 of `G` lies on some section `φ a` (`TauCeti.GroupScheme.isSplitBy_of_etale`): sections of an étale
@@ -67,43 +67,12 @@ variable {S : Scheme.{u}} {G H : Over S}
 
 /-! ### Sections meeting at a point -/
 
-/-- Two sections of a scheme over `S` meet at `s` exactly when they have the same restriction to
-the spectrum of the residue field of `s`. -/
-private theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
-    x.left s = y.left s ↔
-      (Over.homMk (S.fromSpecResidueField s) : Over.mk (S.fromSpecResidueField s) ⟶ 𝟙_ (Over S)) ≫
-          x =
-        (Over.homMk (S.fromSpecResidueField s) :
-          Over.mk (S.fromSpecResidueField s) ⟶ 𝟙_ (Over S)) ≫ y := by
-  obtain ⟨p⟩ : Nonempty (Spec (S.residueField s)) := inferInstance
-  have hp : S.fromSpecResidueField s p = s := Scheme.fromSpecResidueField_apply s p
-  have h : S.fromSpecResidueField s ≫ x.left = S.fromSpecResidueField s ≫ y.left ↔
-      x.left s = y.left s := by
-    have h := AlgebraicGeometry.comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y)
-      (S.fromSpecResidueField s) p
-    -- `x.left` starts at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice category
-    exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
-  exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
-
-/-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
-theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
-    (x ≫ f).left s = (y ≫ f).left s ↔ x.left s = y.left s := by
-  simp only [left_apply_eq_iff_comp_eq, ← Category.assoc, cancel_mono]
-
 /-- Two sections of a group scheme meet at `s` exactly when their quotient meets the identity
 section at `s`. -/
 theorem div_left_apply_eq_one_iff [GrpObj G] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     (x / y).left s = (1 : 𝟙_ (Over S) ⟶ G).left s ↔ x.left s = y.left s := by
-  simp only [left_apply_eq_iff_comp_eq, GrpObj.comp_div, MonObj.comp_one, div_eq_one]
-
-/-- Over a field, two sections which meet are equal. -/
-theorem left_apply_eq_iff_eq {K : Type u} [Field K] {G : Over (Spec (.of K))}
-    (x y : 𝟙_ (Over (Spec (.of K))) ⟶ G) (s : Spec (.of K)) :
-    x.left s = y.left s ↔ x = y := by
-  have h := AlgebraicGeometry.comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y)
-    (𝟙 (Spec (.of K))) s
-  exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext
-    ((Category.id_comp _).symm.trans (h.trans (Category.id_comp _))), fun h ↦ h ▸ rfl⟩
+  simp only [AlgebraicGeometry.left_apply_eq_iff_comp_eq, GrpObj.comp_div, MonObj.comp_one,
+    div_eq_one]
 
 /-! ### Disjoint sections of an étale group scheme -/
 
@@ -117,11 +86,8 @@ theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [Etale G.hom]
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1) :
     IsOpenImmersion (Sigma.desc fun a ↦ (φ a).left) := by
   have hw (a : A) : (φ a).left ≫ G.hom = 𝟙 S := Over.w (φ a)
-  have (a : A) : IsOpenImmersion (φ a).left := by
-    have : IsSplitMono (φ a).left := ⟨⟨⟨G.hom, hw a⟩⟩⟩
-    have : Etale ((φ a).left ≫ G.hom) := by rw [hw]; exact (inferInstance : Etale (𝟙 S))
-    have : Etale (φ a).left := Etale.of_comp _ G.hom
-    exact IsOpenImmersion.of_etale_of_universallyInjective _
+  have (a : A) : IsOpenImmersion (φ a).left :=
+    (φ a).left.isOpenImmersion_of_comp_eq_id (hw a)
   refine isOpenImmersion_sigmaDesc _ _ fun a b hab ↦ Set.disjoint_left.2 ?_
   rintro _ ⟨s, rfl⟩ ⟨t, ht⟩
   obtain rfl : t = s := by
@@ -133,7 +99,7 @@ theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [Etale G.hom]
 variable [Small.{u} A]
 
 /-- **`G` is split by `φ : A →* G(S)`** when the sections `φ a` exhibit `G` as the disjoint union of
-copies of `S` indexed by `A`. Then `G` is the constant group scheme on `A`. -/
+copies of `S` indexed by `A`. -/
 def IsSplitBy (φ : A →* (𝟙_ (Over S) ⟶ G)) : Prop :=
   IsIso (Sigma.desc fun a ↦ (φ a).left)
 

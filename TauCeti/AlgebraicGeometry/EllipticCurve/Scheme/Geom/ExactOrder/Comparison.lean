@@ -16,7 +16,9 @@ import TauCeti.Data.ZMod.MonoidHomEquiv
 
 Where the level is invertible, a point has Drinfeld exact order precisely when it has exact
 order in every geometric fibre. This comparison holds over arbitrary, possibly nonreduced base
-schemes and identifies the Drinfeld and naive moduli problems for points of exact order.
+schemes and identifies the Drinfeld and naive moduli problems for points of exact order. For a point
+`P` killed by `N` the condition says that none of `P, 2P, …, (N - 1)P` meets the zero section
+(`EllipticCurveGeom.isOfExactOrder_iff_forall_pow_left_apply_ne`).
 
 ## References
 
@@ -74,5 +76,22 @@ theorem isOfExactOrder_iff_isOfNaiveExactOrder
   have hφ1 : φ (.ofAdd 1) = P := zmodMonoidHomEquiv_symm_apply_ofAdd_one _
   rw [← hφ1, ← isFiberwiseInjective_iff_isOfNaiveExactOrder]
   exact IsOfExactOrder.isFiberwiseInjective (by rwa [hφ1]) hN
+
+/-- Where `N` is invertible, a point `P` killed by `N` has exact order `N` exactly when none of
+`P, 2P, …, (N - 1)P` meets the zero section. -/
+theorem isOfExactOrder_iff_forall_pow_left_apply_ne
+    (hN : ∀ s : S, (N : S.residueField s) ≠ 0) {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hP : P ^ N = 1) :
+    E.IsOfExactOrder P N ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S, (P ^ k).left s ≠ E.zero s := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · have : IsEmpty S := ⟨fun s ↦ hN s (by simp)⟩
+    exact iff_of_true isOfExactOrder_of_isEmpty fun _ _ hk ↦ absurd hk (Nat.not_lt_zero _)
+  have : NeZero N := ⟨hN0⟩
+  have h1 := zmodMonoidHomEquiv_symm_apply_ofAdd_one ⟨P, hP⟩
+  rw [isOfExactOrder_iff_isOfNaiveExactOrder hN]
+  have h := isFiberwiseInjective_iff_isOfNaiveExactOrder (E := E)
+    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP⟩)
+  rw [isFiberwiseInjective_zmod_iff, h1] at h
+  exact h.symm
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

@@ -15,8 +15,8 @@ Let `M` be a finitely generated abelian group and `S` a scheme. Multiplication b
 character group `M` induces the `n`-th power map of the diagonalizable group scheme `D_S(M)`: a
 point `x` of `D_S(M)` with values in a scheme over `S` is carried to `x ^ n`
 (`TauCeti.GroupScheme.comp_diagonalizableMap_nsmul_id`). In particular `D_S(M)` is killed by every
-`n` which kills `M` (`TauCeti.GroupScheme.pow_eq_one_of_nsmul_eq_zero`); no hypothesis on `S` is
-needed.
+`n` which kills `M` (`TauCeti.GroupScheme.diagonalizable_pow_eq_one_of_nsmul_eq_zero`); no
+hypothesis on `S` is needed.
 
 Over an affine base a point with values in a ring `A` is a homomorphism from `M` to `Aˣ`, on which
 multiplication by `n` on `M` acts as the `n`-th power. The general case is the base change of the
@@ -62,13 +62,18 @@ variable {S : Scheme.{u}} {M : Type u} [AddCommGroup M] [AddGroup.FG M]
 theorem diagonalizableMap_nsmul_id (n : ℕ) :
     (diagonalizableMap S (n • AddMonoidHom.id M)).hom.hom = 𝟙 (diagonalizable S M).X ^ n := by
   have h : AddMonoidHom.toMultiplicative (n • AddMonoidHom.id M) =
-      (powMonoidHom n : Multiplicative M →* Multiplicative M) := MonoidHom.ext fun _ ↦ rfl
-  rw [diagonalizableMap_def, h]
-  refine (congrArg (Over.pullback (specULiftZIsTerminal.from S)).map
-    (groupSchemeMap_powMonoidHom (ULift.{u} ℤ) (FGCommGrpCat.of (Multiplicative M)) n)).trans ?_
-  rw [← Functor.homMonoidHom_apply, map_pow, Functor.homMonoidHom_apply,
-    CategoryTheory.Functor.map_id]
-  rfl
+      (powMonoidHom n : Multiplicative M →* Multiplicative M) :=
+    MonoidHom.ext fun _ ↦ Multiplicative.toAdd.injective (by simp)
+  have key : (Over.pullback (specULiftZIsTerminal.from S)).map
+      (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ)
+        (FGCommGrpCat.ofHom (powMonoidHom n : FGCommGrpCat.of (Multiplicative M) →* _))).hom.hom =
+          𝟙 _ ^ n := by
+    rw [groupSchemeMap_powMonoidHom, ← Functor.homMonoidHom_apply, map_pow,
+      Functor.homMonoidHom_apply, CategoryTheory.Functor.map_id]
+  rw [diagonalizableMap_def, h, Functor.mapGrp_map_hom_hom]
+  -- `(diagonalizable S M).X` is the base change of `Spec ℤ[M]` by `Functor.mapGrp_obj_X`; `rw`
+  -- cannot replace it, as both sides have types depending on it and `mapGrp` is not reducible
+  exact key
 
 /-- The homomorphism induced by multiplication by `n` on `M` carries a point `x` of `D_S(M)` to
 `x ^ n`. -/
@@ -77,7 +82,7 @@ theorem comp_diagonalizableMap_nsmul_id {T : Over S} (x : T ⟶ (diagonalizable 
   rw [diagonalizableMap_nsmul_id, MonObj.comp_pow, Category.comp_id]
 
 /-- **`D_S(M)` is killed by every `n` which kills `M`.** -/
-theorem pow_eq_one_of_nsmul_eq_zero {n : ℕ} (hn : ∀ m : M, n • m = 0) {T : Over S}
+theorem diagonalizable_pow_eq_one_of_nsmul_eq_zero {n : ℕ} (hn : ∀ m : M, n • m = 0) {T : Over S}
     (x : T ⟶ (diagonalizable S M).X) : x ^ n = 1 := by
   have h : n • AddMonoidHom.id M = 0 • AddMonoidHom.id M :=
     AddMonoidHom.ext fun m ↦ by simpa using hn m

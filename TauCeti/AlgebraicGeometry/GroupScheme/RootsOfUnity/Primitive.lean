@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Points
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 public import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Power
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Primitive sections of the group scheme of roots of unity
@@ -21,22 +20,18 @@ Let `N ≥ 1` and let `ζ` be a section of `μ_N` over a scheme `S`. It is **pri
 field these are the primitive `N`-th roots of unity in the usual sense
 (`TauCeti.GroupScheme.isPrimitiveSection_iff_isPrimitiveRoot`), and in general the condition says
 that `ζ` is a primitive root of unity in every residue field, so it is stable under base change
-(`TauCeti.GroupScheme.IsPrimitiveSection.pullback`). For instance `exp(2πi/N)` is a primitive
-section over `Spec ℂ` (`TauCeti.GroupScheme.isPrimitiveSection_exp`).
+(`TauCeti.GroupScheme.IsPrimitiveSection.pullback`). For instance `exp(2πi/N)` gives a primitive
+section over `Spec ℂ`, by `IsPrimitiveRoot.isPrimitiveSection`.
 
 If `S` carries a primitive section `ζ`, then `N` is invertible on `S`, so `μ_N` is étale, and every
-root of unity in a field over `S` is a power of `ζ`. Hence the powers of `ζ` identify `μ_N` with the
-constant group scheme `ℤ/Nℤ` (`TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`). Consequently
-evaluation at `ζ` identifies the homomorphisms from `μ_N` to a group scheme `H` over `S` with the
-sections of `H` killed by `N` (`TauCeti.GroupScheme.IsPrimitiveSection.homEquiv`).
-
-Two facts about `μ_N` hold over every base: its points are killed by `N`
-(`TauCeti.GroupScheme.mu_pow_eq_one`), and the power map `[a]` carries a point `x` to `x ^ a`
-(`TauCeti.GroupScheme.comp_muPow`).
+root of unity in a field over `S` is a power of `ζ`. Hence the sections `ζ^a`, for `a ∈ ℤ/Nℤ`,
+exhibit `μ_N` as the disjoint union of `N` copies of `S`
+(`TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`). Consequently evaluation at `ζ` identifies the
+homomorphisms from `μ_N` to a group scheme `H` over `S` with the sections of `H` killed by `N`
+(`TauCeti.GroupScheme.IsPrimitiveSection.homEquiv`).
 
 ## Main definitions
 
-* `TauCeti.GroupScheme.muSectionPullback N f`: base change of sections of `μ_N` along `f`.
 * `TauCeti.GroupScheme.IsPrimitiveSection ζ`: the section `ζ` of `μ_N` is a primitive `N`-th root of
   unity in every fibre.
 * `TauCeti.GroupScheme.muSectionHom ζ`: the homomorphism `a ↦ ζ ^ a` from `ℤ/Nℤ` to the sections of
@@ -66,58 +61,7 @@ universe u
 
 namespace TauCeti.GroupScheme
 
-variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]
-
-/-! ### Powers of points -/
-
-/-- Every point of `μ_N` is killed by `N`, over every base. -/
-theorem mu_pow_eq_one {T : Over S} (x : T ⟶ (mu S N).X) : x ^ N = 1 :=
-  pow_eq_one_of_nsmul_eq_zero (fun m ↦ ULift.ext (by simp)) x
-
-/-- The image of a point of `μ_N` under a homomorphism is killed by `N`. -/
-theorem comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f : (mu S N).X ⟶ H)
-    [IsMonHom f] : (x ≫ f) ^ N = 1 := by
-  rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
-
-/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. -/
-theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
-    x ≫ (muPow S N a).hom.hom = x ^ a.val := by
-  have h : AddMonoidHom.mulLeft (ULift.up a) = a.val • AddMonoidHom.id (ULift.{u} (ZMod N)) :=
-    AddMonoidHom.ext fun m ↦ ULift.ext <| by
-      simp only [AddMonoidHom.coe_mulLeft, ULift.mul_down, AddMonoidHom.smul_apply,
-        AddMonoidHom.id_apply, ULift.smul_down]
-      rw [nsmul_eq_mul, ZMod.natCast_zmod_val]
-  rw [muPow_def, h, comp_diagonalizableMap_nsmul_id]
-
-/-! ### Base change of sections -/
-
-/-- **Base change of sections of `μ_N`** along `f : S' ⟶ S`, as a homomorphism of groups. -/
-noncomputable def muSectionPullback (N : ℕ) [NeZero N] (f : S' ⟶ S) :
-    (𝟙_ (Over S) ⟶ (mu S N).X) →* (𝟙_ (Over S') ⟶ (mu S' N).X) :=
-  Over.sectionsPullback (isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f)
-    (mul_left_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f)
-
-/-- The base change of `ζ` along `f`, followed by `μ_{N,S'} ⟶ μ_{N,S}`, is `f` followed by `ζ`. -/
-@[reassoc (attr := simp)]
-theorem muSectionPullback_left_comp (f : S' ⟶ S) (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
-    (muSectionPullback N f ζ).left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f =
-      f ≫ ζ.left :=
-  Over.sectionsPullback_left_comp _ _ ζ
-
-/-- The base change of `ζ` along `f` is the only section of `μ_{N,S'}` whose composite with
-`μ_{N,S'} ⟶ μ_{N,S}` is `f` followed by `ζ`. -/
-theorem eq_muSectionPullback_iff (f : S' ⟶ S) {ζ : 𝟙_ (Over S) ⟶ (mu S N).X}
-    {ξ : 𝟙_ (Over S') ⟶ (mu S' N).X} :
-    ξ = muSectionPullback N f ζ ↔
-      ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = f ≫ ζ.left :=
-  Over.eq_sectionsPullback_iff _ _
-
-/-- Base change of sections of `μ_N` along a composite is iterated base change. -/
-theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
-    muSectionPullback N (f' ≫ f) ζ = muSectionPullback N f' (muSectionPullback N f ζ) := by
-  refine ((eq_muSectionPullback_iff _).mpr ?_).symm
-  rw [diagonalizableBaseChangeMap_comp, muSectionPullback_left_comp_assoc,
-    muSectionPullback_left_comp, Category.assoc]
+variable {S S' : Scheme.{u}} {N : ℕ} [NeZero N]
 
 /-! ### Primitive sections -/
 
@@ -155,7 +99,7 @@ theorem isPrimitiveSection_iff_isPrimitiveRoot
   have hk (k : ℕ) : ζ ^ k = 1 ↔ (muPointsMulEquiv K N ζ : Kˣ) ^ k = 1 := by
     rw [← map_eq_one_iff _ (muPointsMulEquiv K N).injective, map_pow, ← Subgroup.coe_pow,
       OneMemClass.coe_eq_one]
-  simp only [isPrimitiveSection_iff, ne_eq, left_apply_eq_iff_eq, hk]
+  simp only [isPrimitiveSection_iff, ne_eq, AlgebraicGeometry.left_apply_eq_iff_eq, hk]
   refine ⟨fun h ↦ (IsPrimitiveRoot.iff (NeZero.pos N)).mpr
     ⟨by rw [← hk, mu_pow_eq_one], fun k h0 h1 ↦ h k h0 h1 p⟩,
     fun h k h0 h1 _ ↦ h.pow_ne_one_of_pos_of_lt h0.ne' h1⟩
@@ -167,12 +111,6 @@ theorem _root_.IsPrimitiveRoot.isPrimitiveSection {ζ : K} (hζ : IsPrimitiveRoo
   exact IsPrimitiveRoot.coe_units_iff.mp hζ
 
 end Field
-
-/-- The root of unity `exp(2πi/N)` is a primitive section of `μ_N` over `Spec ℂ`. -/
-theorem isPrimitiveSection_exp (N : ℕ) [NeZero N] :
-    IsPrimitiveSection ((muPointsMulEquiv ℂ N).symm
-      (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity) :=
-  (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
 
 /-! ### The splitting by the powers of a primitive section -/
 
@@ -230,8 +168,8 @@ theorem exists_pow_left_apply_eq (z : (mu S N).X.left) :
   rw [hk', hξ] at h
   exact congr($h.symm p).trans (Scheme.fromSpecResidueField_apply z p)
 
-/-- **A primitive section splits `μ_N`**: its powers identify `μ_N` with the constant group scheme
-`ℤ/Nℤ`. -/
+/-- **A primitive section splits `μ_N`**: the sections `ζ^a`, for `a ∈ ℤ/Nℤ`, exhibit `μ_N` as the
+disjoint union of `N` copies of `S`. -/
 theorem isSplitBy : IsSplitBy (muSectionHom ζ) := by
   have := hζ.etale_mu_hom
   refine isSplitBy_of_etale (fun a s h ↦ ?_) fun z ↦ ?_
@@ -249,14 +187,14 @@ section of `μ_N` over `S`, evaluation `f ↦ f(ζ)` identifies the homomorphism
 scheme `H` over `S` with the sections of `H` killed by `N`. -/
 noncomputable def homEquiv [MonObj H] :
     {f : (mu S N).X ⟶ H // IsMonHom f} ≃ {P : 𝟙_ (Over S) ⟶ H // P ^ N = 1} where
-  toFun f := ⟨ζ ≫ f.val, have := f.property; comp_pow_eq_one ζ f.val⟩
+  toFun f := ⟨ζ ≫ f.val, have := f.property; mu_comp_pow_eq_one ζ f.val⟩
   invFun P := ⟨hζ.isSplitBy.desc ((zmodMonoidHomEquiv N (𝟙_ (Over S) ⟶ H)).symm P),
     hζ.isSplitBy.isMonHom_desc _⟩
   left_inv f := by
     have := f.property
     refine Subtype.ext (hζ.isSplitBy.eq_desc_iff.mpr fun a ↦ ?_).symm
     rw [muSectionHom_apply, MonObj.pow_comp]
-    exact (zmodMonoidHomEquiv_symm_apply ⟨ζ ≫ f.val, comp_pow_eq_one ζ f.val⟩ a.toAdd).symm
+    exact (zmodMonoidHomEquiv_symm_apply ⟨ζ ≫ f.val, mu_comp_pow_eq_one ζ f.val⟩ a.toAdd).symm
   right_inv P := Subtype.ext <| by
     have h := hζ.isSplitBy.comp_desc ((zmodMonoidHomEquiv N (𝟙_ (Over S) ⟶ H)).symm P) (.ofAdd 1)
     rwa [muSectionHom_ofAdd_one, zmodMonoidHomEquiv_symm_apply_ofAdd_one] at h

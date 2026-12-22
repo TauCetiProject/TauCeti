@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 -- Apply the general étale kernel theorem using the construction of the Lang kernel.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
@@ -148,12 +149,8 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   let s (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) : Spec (.of k) ⟶ H.left :=
     (langKernelLift k a ha x (by simp)).left
   have hsection (x) : s x ≫ H.hom = 𝟙 _ := Over.w (langKernelLift k a ha x (by simp))
-  have : ∀ x, IsOpenImmersion (s x) := by
-    intro x
-    have : IsSplitMono (s x) := ⟨⟨⟨H.hom, hsection x⟩⟩⟩
-    have : Etale (s x ≫ H.hom) := by rw [hsection]; infer_instance
-    have : Etale (s x) := Etale.of_comp _ H.hom
-    exact IsOpenImmersion.of_etale_of_universallyInjective _
+  have : ∀ x, IsOpenImmersion (s x) := fun x ↦
+    (s x).isOpenImmersion_of_comp_eq_id (hsection x)
   have hins (x y) (h : s x = s y) : x = y := by
     have h' : langKernelLift k a ha x (by simp) = langKernelLift k a ha y (by simp) :=
       Over.OverMorphism.ext h
