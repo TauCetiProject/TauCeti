@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
@@ -379,6 +378,8 @@ open scoped ModuleCat
 
 universe v
 
+local notation "U" => QuantizedEnvelopingAlgebra D q
+
 /-- The property of being a type-1 weight module, on the category of `U`-modules. -/
 def typeOneProperty : ObjectProperty (ModuleCat.{v} (QuantizedEnvelopingAlgebra D q)) :=
   fun M => IsTypeOneWeightModule D q M
@@ -412,16 +413,33 @@ variable (D q)
 noncomputable def signTwistRestrictScalarsEquiv (σ : Multiplicative Y →* ℤˣ)
     (M : ModuleCat.{v} (QuantizedEnvelopingAlgebra D q)) :
     SignTwist D q σ M ≃ₗ[QuantizedEnvelopingAlgebra D q]
-      (ModuleCat.restrictScalars (signTwist D q σ).toRingEquiv.toRingHom).obj M where
+      (ModuleCat.restrictScalars (signTwist D q σ : U →+* U)).obj M where
   __ := (toSignTwist D q σ M).symm.toAddEquiv
   map_smul' u m := by
     obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
     rw [smul_toSignTwist]
     exact (ModuleCat.restrictScalars.smul_def (M := M)
-      (signTwist D q σ).toRingEquiv.toRingHom u m).symm
+      (signTwist D q σ : U →+* U) u m).symm
+
+/-- On underlying elements, `signTwistRestrictScalarsEquiv` is the identity of `M`. -/
+@[simp]
+theorem signTwistRestrictScalarsEquiv_toSignTwist (σ : Multiplicative Y →* ℤˣ)
+    (M : ModuleCat.{v} (QuantizedEnvelopingAlgebra D q)) (m : M) :
+    signTwistRestrictScalarsEquiv D q σ M (toSignTwist D q σ M m) = m :=
+  (toSignTwist D q σ M).symm_apply_apply m
+
+/-- On underlying elements, the inverse of `signTwistRestrictScalarsEquiv` is the identity
+of `M`. -/
+@[simp]
+theorem signTwistRestrictScalarsEquiv_symm_apply (σ : Multiplicative Y →* ℤˣ)
+    (M : ModuleCat.{v} (QuantizedEnvelopingAlgebra D q))
+    (m : (ModuleCat.restrictScalars (signTwist D q σ : U →+* U)).obj M) :
+    (signTwistRestrictScalarsEquiv D q σ M).symm m = toSignTwist D q σ M m :=
+  (LinearEquiv.symm_apply_eq _).mpr (signTwistRestrictScalarsEquiv_toSignTwist D q σ M m).symm
 
 /-- The pullback along the sign twist `τ_σ`, as an equivalence from the category of type-1 weight
 modules to the category of signed modules of sign `σ`. -/
+@[expose]
 noncomputable def typeOneEquivalenceSigned (σ : Multiplicative Y →* ℤˣ) :
     (typeOneProperty.{v} D q).FullSubcategory ≌ (signedProperty.{v} D q σ).FullSubcategory :=
   (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
@@ -429,6 +447,42 @@ noncomputable def typeOneEquivalenceSigned (σ : Multiplicative Y →* ℤˣ) :
       ext M
       exact (isSignedWeightModule_congr (signTwistRestrictScalarsEquiv D q σ M)).symm.trans
         (isSignedWeightModule_signTwist_self_iff D q)
+
+variable {D q}
+
+/-- `typeOneEquivalenceSigned` sends `M` to its restriction of scalars along `τ_σ`. -/
+@[simp]
+theorem typeOneEquivalenceSigned_functor_obj_obj (σ : Multiplicative Y →* ℤˣ)
+    (M : (typeOneProperty.{v} D q).FullSubcategory) :
+    ((typeOneEquivalenceSigned D q σ).functor.obj M).obj =
+      (ModuleCat.restrictScalars (signTwist D q σ : U →+* U)).obj M.obj :=
+  rfl
+
+/-- `typeOneEquivalenceSigned` is restriction of scalars along `τ_σ` on morphisms. -/
+@[simp]
+theorem typeOneEquivalenceSigned_functor_map_hom (σ : Multiplicative Y →* ℤˣ)
+    {M N : (typeOneProperty.{v} D q).FullSubcategory} (g : M ⟶ N) :
+    ((typeOneEquivalenceSigned D q σ).functor.map g).hom =
+      (ModuleCat.restrictScalars (signTwist D q σ : U →+* U)).map g.hom :=
+  rfl
+
+/-- The inverse of `typeOneEquivalenceSigned` sends `M` to its restriction of scalars along the
+inverse of `τ_σ`. -/
+@[simp]
+theorem typeOneEquivalenceSigned_inverse_obj_obj (σ : Multiplicative Y →* ℤˣ)
+    (M : (signedProperty.{v} D q σ).FullSubcategory) :
+    ((typeOneEquivalenceSigned D q σ).inverse.obj M).obj =
+      (ModuleCat.restrictScalars ((signTwist D q σ).symm : U →+* U)).obj M.obj :=
+  rfl
+
+/-- The inverse of `typeOneEquivalenceSigned` is restriction of scalars along the inverse of `τ_σ`
+on morphisms. -/
+@[simp]
+theorem typeOneEquivalenceSigned_inverse_map_hom (σ : Multiplicative Y →* ℤˣ)
+    {M N : (signedProperty.{v} D q σ).FullSubcategory} (g : M ⟶ N) :
+    ((typeOneEquivalenceSigned D q σ).inverse.map g).hom =
+      (ModuleCat.restrictScalars ((signTwist D q σ).symm : U →+* U)).map g.hom :=
+  rfl
 
 end Category
 
