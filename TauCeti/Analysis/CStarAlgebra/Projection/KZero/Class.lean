@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
+public import TauCeti.Algebra.Star.Projection.Scalar
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Sum
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
 
@@ -31,7 +31,7 @@ namespace UnitizationKZero
 variable {K : Type*} [NonUnitalCStarAlgebra K] {p q : K}
 
 private theorem map_smulProjection_matrix_one (hp : IsStarProjection p) :
-    (1 : Matrix (Fin 1) (Fin 1) ℂ).map (smulProjection hp) = Matrix.of fun _ _ ↦ p := by
+    (1 : Matrix (Fin 1) (Fin 1) ℂ).map (smulProjection ℂ hp) = Matrix.of fun _ _ ↦ p := by
   ext i j
   simp [Subsingleton.elim i j]
 
@@ -40,11 +40,11 @@ entry `p`. -/
 noncomputable def projectionClass (hp : IsStarProjection p) : UnitizationKZero ℂ K :=
   ofProjectionKZero ℂ K <| GrothendieckAddGroup.of <| ProjectionMonoid.mk
     (Matrix.of fun _ _ : Fin 1 ↦ p) <| map_smulProjection_matrix_one hp ▸
-      (IsStarProjection.one _).matrix_map (NonUnitalStarRingHom.ofClass (smulProjection hp))
+      (IsStarProjection.one _).matrix_map (NonUnitalStarRingHom.ofClass (smulProjection ℂ hp))
 
 /-- The homomorphism `z ↦ z p` sends the generator `[1]` of `K₀(ℂ)` to the class of `p`. -/
 theorem map_smulProjection_one (hp : IsStarProjection p) :
-    map (smulProjection hp) (ofProjectionKZero ℂ ℂ (GrothendieckAddGroup.of
+    map (smulProjection ℂ hp) (ofProjectionKZero ℂ ℂ (GrothendieckAddGroup.of
       (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) ℂ) (.one _)))) = projectionClass hp := by
   rw [map_ofProjectionKZero, ProjectionKZero.map_of_mk, projectionClass]
   congr 3
@@ -63,8 +63,8 @@ theorem map_projectionClass {L : Type*} [NonUnitalCStarAlgebra L] (φ : K →⋆
 theorem projectionClass_add (hp : IsStarProjection p) (hq : IsStarProjection q)
     (hpq : IsStarProjection (p + q)) (h : p * q = 0) :
     projectionClass hpq = projectionClass hp + projectionClass hq := by
-  rw [← map_smulProjection_one, map_eq_add_of_orthogonal (φ := smulProjection hp)
-    (ψ := smulProjection hq) (by simp) (by simp [smul_mul_smul_comm, h]), add_apply,
+  rw [← map_smulProjection_one, map_eq_add_of_orthogonal (φ := smulProjection ℂ hp)
+    (ψ := smulProjection ℂ hq) (by simp) (by simp [smul_mul_smul_comm, h]), add_apply,
     map_smulProjection_one, map_smulProjection_one]
 
 end UnitizationKZero

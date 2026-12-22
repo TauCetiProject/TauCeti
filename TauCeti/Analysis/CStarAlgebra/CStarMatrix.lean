@@ -15,6 +15,7 @@ import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
 
@@ -30,9 +31,10 @@ isomorphism `M_m(M_n(A)) ≃ M_{m × n}(A)`, the diagonal embeddings `b ↦ diag
 block-diagonal matrices, and topological identifications with `GL n A` and unitary matrices.
 
 For matrix-unit identities and the scalar matrix units `eᵢⱼ`, see
-`TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit`. For the quadratic-form positivity criterion and
-positivity-preserving matrix operations, see `TauCeti.Analysis.CStarAlgebra.Matrix.Order`. For
-scalar compression of C⋆-matrices, see `TauCeti.Analysis.CStarAlgebra.Matrix.Compression`.
+`TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic`. For the quadratic-form positivity
+criterion and positivity-preserving matrix operations, see
+`TauCeti.Analysis.CStarAlgebra.Matrix.Order`. For scalar compression of C⋆-matrices, see
+`TauCeti.Analysis.CStarAlgebra.Matrix.Compression`.
 
 ## Main declarations
 
@@ -84,6 +86,7 @@ scalar compression of C⋆-matrices, see `TauCeti.Analysis.CStarAlgebra.Matrix.C
   `Π i, M_{n i}(B) → M_{Σ i, n i}(B)`, `x ↦ diag(x_i)`, an injective star homomorphism.
 * `CStarMatrix.map_zero_linearMap`, `CStarMatrix.map_add_linearMap`,
   `CStarMatrix.map_smul_linearMap`: applying `0`, `f + g` or `c • f` to every entry.
+* `CStarMatrix.exact_map`: applying an exact pair of maps to every entry gives an exact pair.
 * `CStarMatrix.norm_ofMatrix_diagonal`: a diagonal matrix `diag(d₁, …, dₙ)` over a C⋆-algebra has
   norm `maxᵢ ‖dᵢ‖`, the sup norm of `d`; `CStarMatrix.norm_ofMatrix_diagonal_fin_two` is the
   `2 × 2` case `‖diag(a, b)‖ = max ‖a‖ ‖b‖`, and `CStarMatrix.norm_ofMatrix_blockDiagonal'` the
@@ -294,6 +297,12 @@ lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
     (f : A →⋆ₙₐ[R] B) (M : CStarMatrix n n A) :
     ofMatrix.symm (mapₙₐ f M) = (ofMatrix.symm M).map (NonUnitalStarRingHom.ofClass f) :=
   (rfl)
+
+/-- Applying maps entrywise preserves exactness: if `f` and `g` are exact, so are the entrywise
+maps `M ↦ M.map f` and `M ↦ M.map g`. -/
+theorem exact_map {m B C : Type*} [Zero C] {f : A → B} {g : B → C} (h : Function.Exact f g) :
+    Function.Exact (fun M : CStarMatrix m n A ↦ M.map f) (fun M : CStarMatrix m n B ↦ M.map g) :=
+  Function.Exact.piMap fun _ ↦ Function.Exact.piMap fun _ ↦ h
 
 /-- `CStarMatrix.ofMatrixₗ` is `CStarMatrix.ofMatrix`. -/
 @[simp]

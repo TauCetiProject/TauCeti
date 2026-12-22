@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix.Basic
 
 /-!
 # Exactness of full matrix algebras

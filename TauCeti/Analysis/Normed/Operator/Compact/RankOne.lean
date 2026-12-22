@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Ideal
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnitFamily
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Family
 public import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
@@ -117,7 +117,7 @@ theorem exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H} (hp : IsStarPr
 theorem isStarProjection_compactRankOne {x : H} (hx : ‖x‖ = 1) :
     IsStarProjection (compactRankOne x x) :=
   (Orthonormal.isMatrixUnitFamily_compactRankOne (v := fun _ : Unit ↦ x)
-    ⟨fun _ ↦ hx, fun i j h ↦ (h (Subsingleton.elim i j)).elim⟩).isStarProjection ()
+    (orthonormal_subsingleton_iff.2 fun _ ↦ hx)).isStarProjection ()
 
 /-- The rank-one operators of a unit vector have one-dimensional range. -/
 theorem finrank_range_compactRankOne {x : H} (hx : ‖x‖ = 1) :

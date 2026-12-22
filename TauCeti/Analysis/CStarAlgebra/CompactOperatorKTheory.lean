@@ -171,12 +171,6 @@ private theorem tensorHom_comp_single (i : n) :
       tmulProjection (isMatrixUnitFamily_euclidean.isStarProjection i) :=
   isMatrixUnitFamily_euclidean.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i
 
-/-- Maps `f` and `g` with `T ∘ f = T ∘ g` are equal if `f` and `T ∘ f` are bijective. -/
-private theorem eq_of_comp_eq {α β γ : Type*} {T : β → γ} {f g : α → β}
-    (hf : Function.Bijective f) (hTf : Function.Bijective (T ∘ f)) (h : T ∘ f = T ∘ g) :
-    f = g :=
-  funext fun x ↦ ((Function.Bijective.of_comp_iff _ hf).1 hTf).1 (congrFun h x)
-
 omit [DecidableEq n] in
 private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
     (compactRankOne (EuclideanSpace.basisFun n ℂ i) (EuclideanSpace.basisFun n ℂ i) :
@@ -196,8 +190,9 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  exact DFunLike.coe_injective <| eq_of_comp_eq
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
+  exact DFunLike.coe_injective <| ((Function.Bijective.of_comp_iff _
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi).1.comp_left
+      (congrArg DFunLike.coe h)
 
 /-- The isomorphism `K₁(A) ≃ K₁(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
@@ -212,8 +207,9 @@ theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  exact DFunLike.coe_injective <| eq_of_comp_eq
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
+  exact DFunLike.coe_injective <| ((Function.Bijective.of_comp_iff _
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi).1.comp_left
+      (congrArg DFunLike.coe h)
 
 end Matrix
 
@@ -223,7 +219,7 @@ end Matrix
 `K₀(ℂ) → K₀(K(H))`. -/
 theorem UnitizationKZero.map_smulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    Function.Bijective (map (smulProjection hp)) := by
+    Function.Bijective (map (smulProjection ℂ hp)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h
@@ -233,7 +229,7 @@ projections `p`. -/
 theorem UnitizationKZero.map_smulProjection_compact_eq (hp : IsStarProjection p)
     (hq : IsStarProjection q) (hp1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
-    map (smulProjection hp) = map (smulProjection hq) := by
+    map (smulProjection ℂ hp) = map (smulProjection ℂ hq) := by
   have h := map_tmulProjection_compact_eq (A := ℂ) hp hq hp1 hq1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, ← lidStarAlgEquiv_symm_comp_smulProjection,
     map_comp, map_comp] at h
@@ -252,7 +248,7 @@ theorem UnitizationKZero.projectionClass_compact_eq (hp : IsStarProjection p)
 `K₁(ℂ) → K₁(K(H))`. -/
 theorem UnitizationKOne.map_smulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    Function.Bijective (map (smulProjection hp)) := by
+    Function.Bijective (map (smulProjection ℂ hp)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h

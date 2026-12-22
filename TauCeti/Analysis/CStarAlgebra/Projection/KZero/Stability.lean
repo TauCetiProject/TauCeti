@@ -9,8 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Exact
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Exact
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
-public import TauCeti.Analysis.CStarAlgebra.Unitization
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # Split exactness and matrix stability of the operator `K₀`-group
@@ -141,35 +142,22 @@ theorem map_singleNonUnitalStarAlgHom_bijective (i : n) :
   have hι : Function.Injective ι := Unitization.inr_injective
   have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := by ext; simp [ε, s]
   have hex : Function.Exact ι ε := Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom
-  have hιₙ (M : Matrix n n A) (j k : n) : ιₙ M j k = ι (M j k) := by
-    simp [ιₙ, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv, CStarMatrix.map_apply,
-      CStarMatrix.ofMatrix_apply, ι]
-  have hεₙ (M : CStarMatrix n n (Unitization ℂ A)) (j k : n) : εₙ M j k = ε (M j k) := by
-    simp [εₙ, CStarMatrix.map_apply, ε]
-  have hex' : Function.Exact ιₙ εₙ := fun M ↦ by
-    refine ⟨fun h ↦ ?_, ?_⟩
-    · choose N hN using fun j k ↦ (hex (M j k)).1 (by rw [← hεₙ, h, CStarMatrix.zero_apply])
-      exact ⟨Matrix.of N, CStarMatrix.ext fun j k ↦ (hιₙ _ j k).trans (hN j k)⟩
-    · rintro ⟨N, rfl⟩
-      refine CStarMatrix.ext fun j k ↦ ?_
-      rw [hεₙ, hιₙ, CStarMatrix.zero_apply]
-      exact hex.apply_apply_eq_zero _
+  have hexₙ : Function.Exact (CStarMatrix.mapₙₐ (n := n) ι) εₙ := CStarMatrix.exact_map hex
+  have hex' : Function.Exact ιₙ εₙ := fun M ↦ (hexₙ M).trans <| by
+    rw [NonUnitalStarAlgHom.coe_comp, Function.Surjective.range_comp]
+    exact CStarMatrix.ofMatrixStarAlgEquiv.surjective
   have hsₙ' : εₙ.comp sₙ = NonUnitalStarAlgHom.id ℂ _ :=
     NonUnitalStarAlgHom.ext fun M ↦ CStarMatrix.ext fun j k ↦ DFunLike.congr_fun hε (M j k)
   -- the corner embeddings of the three columns commute with the rows
   have h₁ : ιₙ.comp (singleNonUnitalStarAlgHom ℂ A i) =
       (CStarMatrix.singleNonUnitalStarAlgHom _ i).comp ι := by
-    refine NonUnitalStarAlgHom.ext fun a ↦ CStarMatrix.ext fun j k ↦
-      (hιₙ (singleNonUnitalStarAlgHom ℂ A i a) j k).trans <|
-        Eq.trans ?_ (CStarMatrix.singleNonUnitalStarAlgHom_apply_apply i (ι a) j k).symm
-    rw [singleNonUnitalStarAlgHom_apply, Matrix.single_apply, apply_ite ι, _root_.map_zero]
+    rw [NonUnitalStarAlgHom.comp_assoc, ← CStarMatrix.singleNonUnitalStarAlgHom_eq_comp,
+      CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom]
   have h₂ : εₙ.comp (CStarMatrix.singleNonUnitalStarAlgHom _ i) =
-      (CStarMatrix.singleNonUnitalStarAlgHom ℂ i).comp ε := by
-    refine NonUnitalStarAlgHom.ext fun a ↦ CStarMatrix.ext fun j k ↦
-      (hεₙ (CStarMatrix.singleNonUnitalStarAlgHom _ i a) j k).trans <|
-        Eq.trans ?_ (CStarMatrix.singleNonUnitalStarAlgHom_apply_apply i (ε a) j k).symm
-    rw [CStarMatrix.singleNonUnitalStarAlgHom_apply_apply, apply_ite ε, _root_.map_zero]
-  have hιₙ' : Function.Injective ιₙ := fun M N h ↦ Matrix.ext fun j k ↦ hι (congr_fun₂ h j k)
+      (CStarMatrix.singleNonUnitalStarAlgHom ℂ i).comp ε :=
+    CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom ε i
+  have hιₙ' : Function.Injective ιₙ :=
+    (CStarMatrix.map_injective hι).comp CStarMatrix.ofMatrixStarAlgEquiv.injective
   have hβ := map_cornerHom_bijective (Unitization ℂ A) i
   have hγ := (map_cornerHom_bijective ℂ i).1
   exact map_bijective_of_comp_eq_id (ι := ι) (π := ε) (s := s) (ι' := ιₙ) (π' := εₙ) (s' := sₙ)

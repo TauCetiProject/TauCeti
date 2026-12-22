@@ -10,7 +10,7 @@ import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
 import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
-import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 
 /-!
 # Completely bounded maps between C⋆-algebras

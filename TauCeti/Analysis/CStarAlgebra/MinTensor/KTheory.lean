@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
 public import TauCeti.Analysis.CStarAlgebra.Cone.MinTensor
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.KZero.Unitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Assoc
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.MatrixUnitFamily
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix.UnitFamily
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Stability
 
 /-!
@@ -139,7 +139,8 @@ theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective [PartialOrder A] [St
   rw [← h, map_comp] at h'
   let E := StarAlgEquiv.ofBijective (he.tensorHom A (.refl n))
     CStarMatrix.tensorHom_matrixUnit_bijective
-  have hE : E.toNonUnitalStarAlgHom = he.tensorHom A (.refl n) := by ext; rfl
+  have hE : E.toNonUnitalStarAlgHom = he.tensorHom A (.refl n) := by
+    ext; exact StarAlgEquiv.ofBijective_apply CStarMatrix.tensorHom_matrixUnit_bijective _
   exact (Function.Bijective.of_comp_iff' (hE ▸ map_starAlgEquiv_bijective E) _).1 h'
 
 end UnitizationKOne

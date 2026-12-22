@@ -26,7 +26,7 @@ variable (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerP
 theorem exists_hilbertBasis_apply_eq {x : E} (hx : ‖x‖ = 1) :
     ∃ (w : Set E) (b : HilbertBasis w 𝕜 E) (i : w), b i = x := by
   have hs : Orthonormal 𝕜 ((↑) : ({x} : Set E) → E) :=
-    ⟨by rintro ⟨_, rfl⟩; exact hx, fun i j h ↦ (h (Subsingleton.elim i j)).elim⟩
+    orthonormal_subsingleton_iff.2 fun ⟨_, h⟩ ↦ h ▸ hx
   obtain ⟨w, b, hw, hb⟩ := hs.exists_hilbertBasis_extension
   exact ⟨w, b, ⟨x, hw rfl⟩, by rw [hb]⟩
 

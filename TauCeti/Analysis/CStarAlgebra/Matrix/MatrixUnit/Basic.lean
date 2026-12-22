@@ -39,7 +39,8 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.eq_sum_smul_matrixUnit`: every matrix is a linear combination of the `e_ij`.
 * `Matrix.singleNonUnitalStarAlgHom` and `CStarMatrix.singleNonUnitalStarAlgHom`: the corner
   embedding `a ↦ a eᵢᵢ` of a star algebra into its matrices and into its C⋆-matrices, as star
-  homomorphisms, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`.
+  homomorphisms, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes
+  with entrywise star homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
 -/
 
 public section
@@ -333,5 +334,12 @@ variable {A}
 theorem singleNonUnitalStarAlgHom_apply_apply (i : n) (a : A) (j k : n) :
     singleNonUnitalStarAlgHom A i a j k = if i = j ∧ i = k then a else 0 := by
   rw [singleNonUnitalStarAlgHom_apply, ofMatrix_apply, Matrix.single_apply]
+
+/-- Applying a star homomorphism entrywise commutes with the corner embedding `a ↦ a eᵢᵢ`. -/
+theorem mapₙₐ_comp_singleNonUnitalStarAlgHom {B : Type*} [NonUnitalSemiring B] [StarRing B]
+    [Module ℂ B] (φ : A →⋆ₙₐ[ℂ] B) (i : n) :
+    (mapₙₐ φ).comp (singleNonUnitalStarAlgHom A i) = (singleNonUnitalStarAlgHom B i).comp φ := by
+  ext a j k
+  simp [Matrix.single_apply, map_apply, apply_ite φ]
 
 end CStarMatrix

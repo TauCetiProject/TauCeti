@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Unitization
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.Logic.Small.Basic
+public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.Basis.Prod
@@ -85,6 +87,10 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
 * `Unitization.starMap_comp_starMap_of_comp_eq`: `Unitization.starMap` sends commutative squares
   of star homomorphisms to commutative squares.
+* `Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom`: the unitization extension
+  `0 → A → A⁺ → R → 0` is exact in the middle.
+* `Unitization.directedSystem_starMap`: the unitizations of a directed system of star algebras
+  form a directed system.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
   `x ↦ 1 + (x - 1_B)` from `B` to its unitization.
 * `IsStarProjection.exists_star_mul_self_eq_of_star_mul_self_eq_unitization`: a projection `p` and
@@ -611,6 +617,41 @@ theorem starMap_comp_starMap_of_comp_eq {φ : A →⋆ₙₐ[R] B} {ψ : B →�
     {φ' : A →⋆ₙₐ[R] C} {ψ' : C →⋆ₙₐ[R] D} (h : ψ.comp φ = ψ'.comp φ') :
     ⇑(starMap ψ) ∘ ⇑(starMap φ) = ⇑(starMap ψ') ∘ ⇑(starMap φ') := by
   rw [← StarAlgHom.coe_comp, ← StarAlgHom.coe_comp, ← starMap_comp, ← starMap_comp, h]
+
+end Unitization
+
+namespace Unitization
+
+section Extension
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- The unitization extension `0 → A → A⁺ → R → 0` is exact in the middle. -/
+theorem exact_inrNonUnitalStarAlgHom_fstStarAlgHom {A : Type*} [NonUnitalSemiring A] [StarRing A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
+    Function.Exact (inrNonUnitalStarAlgHom R A) (fstStarAlgHom R A).toNonUnitalStarAlgHom :=
+  fun x ↦ by
+    refine ⟨fun h ↦ ⟨x.snd, inr_snd_of_fst_eq_zero (by simpa using h)⟩, ?_⟩
+    rintro ⟨a, rfl⟩
+    simp
+
+/-- The unitizations of a directed system of star algebras form a directed system. -/
+theorem directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
+    [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
+    [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
+    [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
+    DirectedSystem (fun i ↦ Unitization R (A i))
+      (fun i j h ↦ ⇑(starMap (f i j h)).toNonUnitalStarAlgHom) where
+  map_self i x := by
+    ext
+    · simp
+    · simpa using DirectedSystem.map_self (f := (f · · ·)) x.snd
+  map_map k j i hij hjk x := by
+    ext
+    · simp
+    · simpa using DirectedSystem.map_map (f := (f · · ·)) hij hjk x.snd
+
+end Extension
 
 end Unitization
 

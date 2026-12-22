@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.KZero.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
-public import TauCeti.Analysis.CStarAlgebra.Unitization
+public import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # Continuity of the `K₀`-group of nonunital C⋆-algebras

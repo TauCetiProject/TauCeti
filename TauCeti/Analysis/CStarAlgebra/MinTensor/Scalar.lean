@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.Hom
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
+public import TauCeti.Algebra.Star.Projection.Scalar
 
 /-!
 # The minimal tensor product with `ℂ`
@@ -139,7 +140,7 @@ theorem lidStarAlgEquiv_symm_apply (b : B) :
 
 /-- Under `ℂ ⊗min B ≃ B`, the corner embedding `z ↦ z ⊗ p` of a projection `p` is `z ↦ z p`. -/
 theorem lidStarAlgEquiv_symm_comp_smulProjection {p : B} (hp : IsStarProjection p) :
-    (lidStarAlgEquiv B).symm.toNonUnitalStarAlgHom.comp (smulProjection hp) =
+    (lidStarAlgEquiv B).symm.toNonUnitalStarAlgHom.comp (smulProjection ℂ hp) =
       tmulProjection hp := by
   refine NonUnitalStarAlgHom.ext fun z ↦ ?_
   rw [NonUnitalStarAlgHom.comp_apply, smulProjection_apply]
