@@ -127,11 +127,6 @@ variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)] [IsAdicComplete (span 
     (xi p ε))
   (hker : RingHom.ker (fontaineTheta A p) = span {xi p ε})
 
-include hker in
-private theorem fontaineTheta_xi_eq_zero : fontaineTheta A p (xi p ε) = 0 := by
-  rw [← RingHom.mem_ker, hker]
-  exact mem_span_singleton_self _
-
 /-- Fontaine's map on `B⁺_max` extends the one on `W(A♭)[1/p]`. -/
 @[simp]
 theorem theta_ofInvertP (hθ : fontaineTheta A p (xi p ε) = 0)
@@ -147,7 +142,7 @@ include hξ hker in
 theorem xi_pow_dvd_ofInvertP_iff {n : ℕ} {x : Localization.Away (p : WittVector p (PreTilt A p))} :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε) ^ n ∣ ofInvertP p ε x ↔
       algebraMap _ (Localization.Away (p : WittVector p (PreTilt A p))) (xi p ε) ^ n ∣ x := by
-  have hθ := fontaineTheta_xi_eq_zero p hker
+  have hθ := PreTilt.fontaineTheta_xi_eq_zero_of_ker hker
   rw [← (ofInvertP p ε).commutes]
   refine ⟨pow_dvd_of_map_pow_dvd (ofInvertP p ε) ?_ fun a ha ↦ ?_, fun h ↦ ?_⟩
   · rw [AlgHom.commutes, isRegular_iff_mem_nonZeroDivisors]
@@ -238,7 +233,8 @@ theorem eq_toBDeRhamPlus {g : BMaxPlus p ε →+* BDeRhamPlus A p}
       TauCeti.toBDeRhamPlus A p a) : g = toBDeRhamPlus p hξ hker := by
   have := isHausdorff_bDeRhamPlus p hker
   exact ringHom_ext_of_isHausdorff (RingHom.ker (fontaineThetaBDeRhamPlus A p))
-    (by simp [hg, fontaineTheta_xi_eq_zero p hker]) fun a ↦ by rw [hg, toBDeRhamPlus_algebraMap]
+    (by simp [hg, PreTilt.fontaineTheta_xi_eq_zero_of_ker hker]) fun a ↦ by
+      rw [hg, toBDeRhamPlus_algebraMap]
 
 /-- The map `B⁺_max → B_dR⁺` is compatible with `θ`. -/
 @[simp]
@@ -267,7 +263,7 @@ theorem bDeRhamPlusMap_toBDeRhamPlus {A' : Type*} [CommRing A'] [Fact ¬IsUnit (
     (g₂ := (toBDeRhamPlus p hξ' hker').comp (map (WittVector.map (PreTilt.map p σ)) hσ))
     (by rw [RingHom.mem_ker, RingHom.comp_apply, toBDeRhamPlus_algebraMap,
       fontaineThetaBDeRhamPlus_bDeRhamPlusMap, TauCeti.fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-      fontaineTheta_xi_eq_zero p hker, map_zero, map_zero]) fun a ↦ by simp) y
+      PreTilt.fontaineTheta_xi_eq_zero_of_ker hker, map_zero, map_zero]) fun a ↦ by simp) y
 
 end Tilt
 
