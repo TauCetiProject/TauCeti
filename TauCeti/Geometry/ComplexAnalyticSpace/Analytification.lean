@@ -85,13 +85,6 @@ structure IsAnalytificationOn (φ : B.obj ⟶ S) (W : Opens S.left) : Prop where
   exists_hom : ∀ ⦃T : ComplexAnalyticSpace.{u}⦄ (f : T.obj ⟶ S),
     Set.range f.left.base ⊆ (W : Set S.left) → ∃ l : T ⟶ B, l.hom ≫ φ = f
 
-/-- The open subspace of `B` over `W` maps into `W`. -/
-theorem range_ofRestrict_comp_subset (φ : B.obj ⟶ S) (W : Opens S.left) :
-    Set.range ((B.ofRestrict ((Opens.map φ.left.base).obj W)).hom ≫ φ).left.base ⊆
-      (W : Set S.left) := by
-  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
-  exact (range_ofRestrict_hom_left_base B _).le
-
 namespace IsAnalytificationOn
 
 variable {φ : B.obj ⟶ S} {W : Opens S.left}
@@ -296,10 +289,6 @@ private def glueData : GlueData.{u} where
   -- The fields `t` and `f` of `lrsGlueData h` are `trans h` and `overlapι φ W` by definition.
   t_comp_toSpec i j := trans_comp_hom h i j
 
-/-- The pieces of `glueData h` are the `U i`. Both sides have the same underlying locally ringed
-space and structure morphism, so they agree by the eta rule for structures. -/
-private theorem glueData_piece (i : ι) : (glueData h).piece i = U i := rfl
-
 include h in
 /-- The glued space `G` maps to `S`, and `U i` is identified with its open part over `W i`. -/
 private theorem exists_glued :
@@ -314,7 +303,9 @@ private theorem exists_glued :
   have hf (i j : D.J) : Set.range (D.f j i).base =
       (φ j).left.base ⁻¹' (W i : Set S.left) := range_overlapι j i
   let Φ : D.glued.obj ⟶ S := D.descOver (fun i ↦ (φ i).left) (fun i ↦ Over.w (φ i)) hp
-  -- By `glueData_piece`, `D.ι i` is a morphism from `U i`, and it is used as one from here on.
+  -- `D.piece i` is `⟨Over.mk (U i).obj.hom, _⟩`, which is `U i` by the eta rule for the
+  -- `Over` and full-subcategory structures. So `D.ι i` is a morphism from `U i`, and it is used as
+  -- one from here on.
   have hc (i : ι) : (D.ι i).hom ≫ Φ = φ i :=
     Over.OverMorphism.ext (congrArg (fun k ↦ k.left) (D.ι_hom_descOver _ _ hp i))
   refine ⟨D.glued, Φ, D.ι, D.isOpenImmersion_ι_hom_left, hc, D.ι_jointly_surjective,

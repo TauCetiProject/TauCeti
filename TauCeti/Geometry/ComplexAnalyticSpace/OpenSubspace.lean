@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.OpenImmersion
 import TauCeti.Geometry.RingedSpace.OpenImmersion
 
@@ -37,7 +38,9 @@ restriction of that of `X`, not its reduction.
 * `TauCeti.ComplexAnalyticSpace.restrict X V`: the open subspace of `X` on an open subset `V`.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict X V`: its inclusion into `X`, an open immersion
   (`TauCeti.ComplexAnalyticSpace.isOpenImmersion_ofRestrict`) with image `V`
-  (`TauCeti.ComplexAnalyticSpace.range_ofRestrict_hom_left_base`).
+  (`TauCeti.ComplexAnalyticSpace.range_ofRestrict_hom_left_base`). The open subspace over the
+  preimage of an open subset `W` under a morphism `φ` maps into `W` under `φ`
+  (`TauCeti.ComplexAnalyticSpace.range_ofRestrict_comp_subset`).
 * `TauCeti.ComplexAnalyticSpace.restrictLift g hg`: the factorisation through `X.restrict V` of a
   morphism `g` into `X` whose image lies in `V`
   (`TauCeti.ComplexAnalyticSpace.restrictLift_comp_ofRestrict`), unique by
@@ -247,6 +250,17 @@ instance isOpenImmersion_ofRestrict :
 theorem range_ofRestrict_hom_left_base :
     Set.range (X.ofRestrict V).hom.left.base = (V : Set X.obj.left) :=
   Subtype.range_coe
+
+variable {X} in
+/-- The open subspace of `X` over the preimage of an open subset `W` under `φ : X ⟶ S` maps into
+`W` under `φ`. -/
+theorem range_ofRestrict_comp_subset
+    {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : X.obj ⟶ S)
+    (W : Opens S.left) :
+    Set.range ((X.ofRestrict ((Opens.map φ.left.base).obj W)).hom ≫ φ).left.base ⊆
+      (W : Set S.left) := by
+  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
+  exact (range_ofRestrict_hom_left_base X _).le
 
 variable {X V} {Y : ComplexAnalyticSpace.{u}} (g : Y ⟶ X)
   (hg : Set.range g.hom.left.base ⊆ (V : Set X.obj.left))
