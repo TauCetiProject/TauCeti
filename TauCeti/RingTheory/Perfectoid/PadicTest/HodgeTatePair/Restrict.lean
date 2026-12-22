@@ -19,15 +19,13 @@ class of `Hⁿ(S ↦ N(T), T)` on `p`-adic tests back along the natural projecti
 
 When restriction is bijective in every degree
 (`TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective`), it is injective
-(`TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.injective_restrictToPairs`) and every
+(`TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.restrictToPairs_injective`) and every
 value of the Hodge–Tate map on a class of degree `q` is the restriction of a class of degree
 `q + h` on tests
 (`TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.exists_hodgeTateMap_eq`).
 
 ## Main definitions
 
-* `TauCeti.PadicTest.genericAlgFunctor`: `S ↦ T = S[1/p]` as a functor to `k`-algebras.
-* `TauCeti.PadicTest.genericAddCommGrp`: `S ↦ T` as a functor to abelian groups.
 * `TauCeti.PadicTest.HodgeTatePair.pairAlgToGeneric`: the natural projection `B_{S,M} → T`.
 * `TauCeti.PadicTest.HodgeTatePair.restrictComparison`,
   `TauCeti.PadicTest.HodgeTatePair.restrictToPairs`: restriction to pairs, in one degree and into
@@ -36,7 +34,7 @@ value of the Hodge–Tate map on a class of degree `q` is the restriction of a c
 
 ## Main results
 
-* `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.injective_restrictToPairs`,
+* `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.restrictToPairs_injective`,
   `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.exists_hodgeTateMap_eq`: injectivity of
   restriction, and the Hodge–Tate map factors through it.
 
@@ -52,10 +50,9 @@ Adapted and generalized from
 (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC, which descends from
 <https://github.com/lsernau/grh-lean>), file `src/Lib/PadicComparison/HodgeTate/Map.lean`
 (`New.Variety.HodgeTatePair.toGeneric`, `New.Variety.restrictToPairs`,
-`New.Variety.PairRestrictBijective`, `New.Variety.PairRestrictBijective.injective_restrictToPairs`,
-`New.Variety.PairRestrictBijective.exists_hodgeTateMap_eq`), and
-`src/Lib/PadicComparison/HodgeTate/GenericFibre.lean` (`New.Variety.genericOver`). There the base
-is `O_C` and `k` lies in an algebraic closure of `ℚ_p`.
+`New.Variety.PairRestrictBijective`, `New.Variety.PairRestrictBijective.restrictToPairs_injective`,
+`New.Variety.PairRestrictBijective.exists_hodgeTateMap_eq`). There the base is `O_C` and `k` lies
+in an algebraic closure of `ℚ_p`.
 -/
 
 public section
@@ -69,42 +66,6 @@ open CategoryTheory Abelian Ideal WittVector
 namespace TauCeti.PadicTest
 
 variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
-
-/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to `k`-algebras, for the `k`-algebra
-structures `k → R[1/p] → T` induced by `ψ`. -/
-@[expose]
-def genericAlgFunctor (ψ : k →+* Localization.Away (p : R)) : PadicTest p R ⥤ CommAlgCat.{u} k where
-  obj c :=
-    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
-    CommAlgCat.of k c.GenericRing
-  map {c d} f :=
-    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
-    letI : Algebra k d.GenericRing := (d.genericStructureMap.comp ψ).toAlgebra
-    CommAlgCat.ofHom
-      { (genericRingMap (c := c) f).toRingHom with
-        commutes' := fun r ↦ c.genericRingMap_genericStructureMap f (ψ r) }
-  map_id c := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    exact DFunLike.congr_fun (genericRingMap_id (c := c)) x
-  map_comp f g := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    exact DFunLike.congr_fun (genericRingMap_comp (c := _) f g) x
-
-/-- On elements, `genericAlgFunctor ψ` acts by `genericRingMap`. -/
-@[simp]
-theorem genericAlgFunctor_map_apply (ψ : k →+* Localization.Away (p : R)) {c d : PadicTest p R}
-    (f : c ⟶ d) (x : c.GenericRing) :
-    ((genericAlgFunctor ψ).map f).hom x = genericRingMap (c := c) f x :=
-  (rfl)
-
-variable (p R) in
-/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to abelian groups. -/
-@[expose]
-def genericAddCommGrp : PadicTest p R ⥤ AddCommGrpCat.{u} :=
-  genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
-    forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
 
 namespace HodgeTatePair
 
@@ -151,6 +112,15 @@ def restrictComparison (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : ℕ) :
     (N := genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
     (forgetTest p R) (𝟙 _) (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) N) n
 
+/-- `restrictComparison` is `Functor.extComparison` along `forgetTest`, for the map of
+coefficients induced by `pairAlgToGeneric`. -/
+theorem restrictComparison_def (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : ℕ) :
+    restrictComparison.{t, w} hker hτ ρ N n =
+      Functor.extComparison (F := PadicTest.genericAddCommGrp p R) (F' := genericAddCommGrp p R)
+        (N := genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
+        (forgetTest p R) (𝟙 _) (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) N) n :=
+  (rfl)
+
 /-- *Restriction to pairs* in degree `n`: `restrictComparison`, followed by the inclusion of
 degree `n` into the total cohomology of `(S, M) ↦ N(B_{S,M})` on Hodge–Tate pairs. -/
 def restrictToPairs (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : ℕ) :
@@ -175,7 +145,7 @@ variable {hker hτ ρ}
 
 /-- If restriction to pairs is bijective in every degree, the map to total cohomology on pairs is
 injective in every degree. -/
-theorem PairRestrictBijective.injective_restrictToPairs
+theorem PairRestrictBijective.restrictToPairs_injective
     {N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}} (hN : PairRestrictBijective hker hτ ρ N) (n : ℕ) :
     Function.Injective (restrictToPairs.{t, w} hker hτ ρ N n) :=
   (DirectSum.of_injective n).comp (hN n).injective

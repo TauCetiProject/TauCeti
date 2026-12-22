@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.HodgeTateMap
 
 /-!
@@ -29,7 +29,8 @@ map `(f, (φ₀, φ₁))` acts by `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), �
 ## Main definitions
 
 * `TauCeti.PadicTest.HodgeTatePair.SqZeroRing`, `TauCeti.PadicTest.HodgeTatePair.sqZeroMap`: the
-  trivial square-zero extension `T ⊕ M` and the map `(s, m) ↦ (f(s), φ₁ m)` of a map of pairs.
+  trivial square-zero extension `T ⊕ M` and the map `(s, m) ↦ (f(s), φ₁ m)` of a map of pairs,
+  the ring map underlying `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`.
 * `TauCeti.PadicTest.HodgeTatePair.pairRing`: the ring `B_{S,M} = B_S ×_T (T ⊕ M)`.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingMap`: the map `B_{S,M} → B_{S',M'}` of a map of pairs.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingAlgebraMap`: the `k`-algebra structure of `B_{S,M}`.
@@ -45,7 +46,7 @@ map `(f, (φ₀, φ₁))` acts by `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), �
   `TauCeti.PadicTest.HodgeTatePair.pairRingMap_comp`: functoriality.
 * `TauCeti.PadicTest.HodgeTatePair.sqZeroMap_eq_sqZeroExt_map`: `sqZeroMap` is the map of
   `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, so that `pairAlgToSqZero` is natural.
-* `TauCeti.PadicTest.HodgeTatePair.surjective_pairRingToGeneric`,
+* `TauCeti.PadicTest.HodgeTatePair.pairRingToGeneric_surjective`,
   `TauCeti.PadicTest.HodgeTatePair.sq_ker_pairRingToGeneric`: `B_{S,M} → T` is onto with kernel
   of square zero.
 
@@ -87,34 +88,21 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 abbrev SqZeroRing (P : HodgeTatePair p R) : Type u :=
   TrivSqZeroExt P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing)
 
-/-- The semilinear map `M → M'`, `m ↦ φ₁ m`, of a map of pairs `(f, (φ₀, φ₁))`. -/
-def sqZeroModMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
-    (ULift.{u} (Fin P.rank) → P.GenericRing) →ₛₗ[(genericRingMap (c := P.test) f.testHom).toRingHom]
-      (ULift.{u} (Fin Q.rank) → Q.GenericRing) :=
-  Q.freeModuleULiftEquiv.symm.toLinearMap ∘ₛₗ
-    (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom) ∘ₛₗ
-      P.freeModuleULiftEquiv.toLinearMap
-
-/-- `sqZeroModMap f` is `φ₁`, reindexed along `freeModuleULiftEquiv`. -/
-@[simp]
-theorem sqZeroModMap_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q)
-    (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
-    sqZeroModMap f m = Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv m)).snd :=
-  (rfl)
-
-/-- The map `T ⊕ M → T' ⊕ M'`, `(s, m) ↦ (f(s), φ₁ m)`, of a map of pairs `(f, (φ₀, φ₁))`. -/
+/-- The map `T ⊕ M → T' ⊕ M'`, `(s, m) ↦ (f(s), φ₁ m)`, of a map of pairs `(f, (φ₀, φ₁))`: the
+ring map underlying the map of `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, which does not
+depend on `ψ` (`sqZeroMap_eq_sqZeroExt_map`); here `ψ` is the identity of `R[1/p]`. -/
 def sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.SqZeroRing →+* Q.SqZeroRing :=
-  (sqZeroModMap f).trivSqZeroExtMapRingHom
+  (CommAlgCat.HodgePair.sqZeroExt.map
+    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f)).hom.toRingHom
 
 /-- `sqZeroMap f` sends `(s, m)` to `(f(s), φ₁ m)`. -/
 theorem sqZeroMap_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
     sqZeroMap f x = inl (genericRingMap (c := P.test) f.testHom x.fst) +
-      inr (Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd) := by
-  refine TrivSqZeroExt.ext ?_ ?_
-  · rw [fst_add, fst_inl, fst_inr, add_zero, sqZeroMap, LinearMap.fst_trivSqZeroExtMapRingHom]
-    rfl
-  · rw [snd_add, snd_inl, snd_inr, zero_add, sqZeroMap, LinearMap.snd_trivSqZeroExtMapRingHom]
-    rfl
+      inr (Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd) :=
+  -- The carrier of `sqZeroExt.obj` is `P.SqZeroRing` only up to unfolding the `let` algebra
+  -- structure of `toHodgePair`, so the main lemma is applied as a term rather than rewritten.
+  CommAlgCat.HodgePair.sqZeroExt_map_hom_apply
+    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f) x
 
 /-- The first component of `sqZeroMap f x` is the image of that of `x`. -/
 @[simp]
@@ -133,56 +121,40 @@ theorem snd_sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing)
 @[simp]
 theorem sqZeroMap_id (P : HodgeTatePair p R) : sqZeroMap (𝟙 P) = RingHom.id P.SqZeroRing := by
   refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
-  · rw [fst_sqZeroMap, id_testHom, id_def, genericRingMap_id]
-    rfl
-  · rw [snd_sqZeroMap, id_modHom_apply, LinearEquiv.symm_apply_apply]
-    rfl
+  · rw [fst_sqZeroMap, id_testHom, id_def, genericRingMap_id, AlgHom.id_apply, RingHom.id_apply]
+  · rw [snd_sqZeroMap, id_modHom_apply, LinearEquiv.symm_apply_apply, RingHom.id_apply]
 
 /-- `sqZeroMap` sends composites to composites. -/
 theorem sqZeroMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W) :
     sqZeroMap (f ≫ g) = (sqZeroMap g).comp (sqZeroMap f) := by
   refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
   · rw [RingHom.comp_apply, fst_sqZeroMap, fst_sqZeroMap, fst_sqZeroMap, comp_testHom, comp_def,
-      genericRingMap_comp]
-    rfl
+      genericRingMap_comp, AlgHom.comp_apply]
   · rw [RingHom.comp_apply, snd_sqZeroMap, snd_sqZeroMap, snd_sqZeroMap, comp_modHom_apply,
       LinearEquiv.apply_symm_apply]
 
+/-- `sqZeroMap` sends composites to composites, on elements. -/
+@[simp]
+theorem sqZeroMap_comp_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
+    (x : P.SqZeroRing) : sqZeroMap (f ≫ g) x = sqZeroMap g (sqZeroMap f x) := by
+  rw [sqZeroMap_comp, RingHom.comp_apply]
+
 /-- The ring `B_{S,M} = B_S ×_T (T ⊕ M)` of a Hodge–Tate pair `(S, M)`: the pairs `(b, (s, m))`
 such that `b` projects to `s`. -/
-def pairRing (P : HodgeTatePair p R) : Subring (P.test.Thickening × P.SqZeroRing) where
-  carrier := {x | P.test.thickeningProj x.1 = x.2.fst}
-  mul_mem' {x y} hx hy := by
-    have hx : P.test.thickeningProj x.1 = x.2.fst := hx
-    have hy : P.test.thickeningProj y.1 = y.2.fst := hy
-    change P.test.thickeningProj (x.1 * y.1) = (x.2 * y.2).fst
-    rw [map_mul, fst_mul, hx, hy]
-  one_mem' := by
-    change P.test.thickeningProj 1 = (1 : P.SqZeroRing).fst
-    rw [map_one, fst_one]
-  add_mem' {x y} hx hy := by
-    have hx : P.test.thickeningProj x.1 = x.2.fst := hx
-    have hy : P.test.thickeningProj y.1 = y.2.fst := hy
-    change P.test.thickeningProj (x.1 + y.1) = (x.2 + y.2).fst
-    rw [map_add, fst_add, hx, hy]
-  zero_mem' := by
-    change P.test.thickeningProj 0 = (0 : P.SqZeroRing).fst
-    rw [map_zero, fst_zero]
-  neg_mem' {x} hx := by
-    have hx : P.test.thickeningProj x.1 = x.2.fst := hx
-    change P.test.thickeningProj (-x.1) = (-x.2).fst
-    rw [map_neg, fst_neg, hx]
+def pairRing (P : HodgeTatePair p R) : Subring (P.test.Thickening × P.SqZeroRing) :=
+  RingHom.eqLocus (P.test.thickeningProj.comp (RingHom.fst _ _))
+    ((TrivSqZeroExt.fstHom P.GenericRing P.GenericRing _).toRingHom.comp (RingHom.snd _ _))
 
 /-- `(b, (s, m))` lies in `B_{S,M}` when `b` projects to `s`. -/
 @[simp]
 theorem mem_pairRing (P : HodgeTatePair p R) (x : P.test.Thickening × P.SqZeroRing) :
     x ∈ P.pairRing ↔ P.test.thickeningProj x.1 = x.2.fst :=
-  Iff.rfl
+  RingHom.mem_eqLocus
 
 /-- The `B_S` component of a point of `B_{S,M}` projects to its `T` component. -/
 theorem thickeningProj_pairRing {P : HodgeTatePair p R} (x : P.pairRing) :
     P.test.thickeningProj x.val.1 = x.val.2.fst :=
-  x.property
+  (P.mem_pairRing x.val).mp x.property
 
 /-- The projection `B_{S,M} → T`. -/
 def pairRingToGeneric (P : HodgeTatePair p R) : P.pairRing →+* P.GenericRing :=
@@ -195,11 +167,11 @@ theorem pairRingToGeneric_apply (P : HodgeTatePair p R) (x : P.pairRing) :
   (rfl)
 
 /-- The projection `B_{S,M} → T` is surjective. -/
-theorem surjective_pairRingToGeneric (P : HodgeTatePair p R) :
+theorem pairRingToGeneric_surjective (P : HodgeTatePair p R) :
     Function.Surjective P.pairRingToGeneric := by
   intro t
   obtain ⟨b, hb⟩ := P.test.thickeningProj_surjective t
-  exact ⟨⟨(b, inl t), hb⟩, hb⟩
+  exact ⟨⟨(b, inl t), (P.mem_pairRing _).mpr hb⟩, hb⟩
 
 /-- The kernel of the projection `B_{S,M} → T` has square zero. -/
 theorem sq_ker_pairRingToGeneric (P : HodgeTatePair p R) :
@@ -211,12 +183,14 @@ theorem sq_ker_pairRingToGeneric (P : HodgeTatePair p R) :
   have hy2 : y.val.2.fst = 0 := (thickeningProj_pairRing y).symm.trans hy
   rw [Ideal.mem_bot]
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · change x.val.1 * y.val.1 = 0
+  · -- `change` unfolds the `B_S` components of `x * y` and of `0`
+    change x.val.1 * y.val.1 = 0
     have hmem : x.val.1 * y.val.1 ∈ RingHom.ker P.test.thickeningProj ^ 2 := by
       rw [pow_two (RingHom.ker P.test.thickeningProj)]
       exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr hx) (RingHom.mem_ker.mpr hy)
     rwa [P.test.sq_ker_thickeningProj, Ideal.mem_bot] at hmem
-  · change x.val.2 * y.val.2 = 0
+  · -- `change` unfolds the `T ⊕ M` components of `x * y` and of `0`
+    change x.val.2 * y.val.2 = 0
     refine TrivSqZeroExt.ext ?_ ?_
     · rw [fst_mul, hx2, zero_mul, fst_zero]
     · funext i
@@ -231,9 +205,12 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
 /-- The first component `(b, (s, m)) ↦ f(b) + ι(φ₀ m)` of the map `B_{S,M} → B_{S',M'}` of a map
 of pairs `(f, (φ₀, φ₁))`. -/
-def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.test.Thickening where
+private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
+    P.pairRing →+* Q.test.Thickening where
   toFun x := thickeningMap f.testHom x.val.1 +
     Q.test.thickeningι hker hτ (f.modHom (P.freeModuleULiftEquiv x.val.2.snd)).fst
+  -- In the proofs below, `change` unfolds `toFun` and the subtype coercions of `1`, `*`, `0` and
+  -- `+` on `B_{S,M}` to the componentwise operations.
   map_one' := by
     change thickeningMap f.testHom 1 + Q.test.thickeningι hker hτ
       (f.modHom (P.freeModuleULiftEquiv (1 : P.SqZeroRing).snd)).fst = 1
@@ -248,6 +225,7 @@ def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.
       rw [snd_mul, op_smul_eq_smul, map_add, map_add, LinearEquiv.map_smul,
         LinearEquiv.map_smul, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, Prod.fst_add,
         Prod.smul_fst, Prod.smul_fst, smul_eq_mul, smul_eq_mul]
+      -- the two sides differ only by the coercion of `genericRingMap f` to a ring map
       rfl
     change thickeningMap f.testHom (x.val.1 * y.val.1) + Q.test.thickeningι hker hτ _ =
       (thickeningMap f.testHom x.val.1 + Q.test.thickeningι hker hτ _) *
@@ -273,6 +251,7 @@ def pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.pai
     ((pairRingMapFst hker hτ f).prod
       ((sqZeroMap f).comp ((RingHom.snd _ _).comp P.pairRing.subtype)))
     Q.pairRing fun x ↦ by
+      -- `change` unfolds the two components of the product map at `x`
       change Q.test.thickeningProj (thickeningMap f.testHom x.val.1 +
           Q.test.thickeningι hker hτ _) = (sqZeroMap f x.val.2).fst
       rw [map_add, thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap,
@@ -297,10 +276,8 @@ theorem pairRingMap_id (P : HodgeTatePair p R) :
     pairRingMap hker hτ (𝟙 P) = RingHom.id P.pairRing := by
   refine RingHom.ext fun x ↦ Subtype.ext (Prod.ext ?_ ?_)
   · rw [pairRingMap_apply_val_fst, id_modHom_apply, map_zero, add_zero, id_testHom,
-      id_def, thickeningMap_id]
-    rfl
-  · rw [pairRingMap_apply_val_snd, sqZeroMap_id]
-    rfl
+      id_def, thickeningMap_id, RingHom.id_apply, RingHom.id_apply]
+  · rw [pairRingMap_apply_val_snd, sqZeroMap_id, RingHom.id_apply, RingHom.id_apply]
 
 /-- `pairRingMap` sends composites to composites. -/
 theorem pairRingMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W) :
@@ -315,6 +292,13 @@ theorem pairRingMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
     simp only [comp_modHom_apply, map_add, thickeningMap_thickeningι, add_assoc]
   · rw [RingHom.comp_apply, pairRingMap_apply_val_snd, pairRingMap_apply_val_snd,
       pairRingMap_apply_val_snd, sqZeroMap_comp, RingHom.comp_apply]
+
+/-- `pairRingMap` sends composites to composites, on elements. -/
+@[simp]
+theorem pairRingMap_comp_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
+    (x : P.pairRing) :
+    pairRingMap hker hτ (f ≫ g) x = pairRingMap hker hτ g (pairRingMap hker hτ f x) := by
+  rw [pairRingMap_comp, RingHom.comp_apply]
 
 /-- The projection `B_{S,M} → T` is natural. -/
 theorem pairRingToGeneric_pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
@@ -332,7 +316,8 @@ def pairRingAlgebraMap (P : HodgeTatePair p R) : k →+* P.pairRing :=
   RingHom.codRestrict
     ((P.test.thickeningStructureMap.comp ρ).prod ((inlHom P.GenericRing _).comp
       (P.test.genericStructureMap.comp ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))))
-    P.pairRing fun t ↦ P.test.thickeningProj_thickeningStructureMap (ρ t)
+    P.pairRing fun t ↦
+      (P.mem_pairRing _).mpr (P.test.thickeningProj_thickeningStructureMap (ρ t))
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- `pairRingAlgebraMap ρ` sends `t` to `(ρ(t), θ(ρ(t)))`. -/
@@ -390,7 +375,7 @@ def pairAlg : HodgeTatePair p R ⥤ CommAlgCat.{u} k where
   map_comp f g := by
     apply ConcreteCategory.hom_ext
     intro x
-    exact DFunLike.congr_fun (pairRingMap_comp hker hτ f g) x
+    exact pairRingMap_comp_apply hker hτ f g x
 
 /-- On elements, `pairAlg` acts by `pairRingMap`. -/
 @[simp]

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
@@ -204,6 +206,13 @@ theorem algFunctor_obj : algFunctor.obj c = CommAlgCat.of R c.ProdRing :=
 theorem algFunctor_map (f : c ⟶ d) :
     algFunctor.map f = CommAlgCat.ofHom f :=
   rfl
+
+variable {c} in
+/-- A map of tests carries the structure map of the source to that of the target. -/
+@[simp]
+theorem toRingHom_comp_structureMap (f : c ⟶ d) :
+    f.toRingHom.comp c.structureMap = d.structureMap := by
+  rw [← algebraMap_prodRing, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, algebraMap_prodRing]
 
 end Category
 
@@ -503,6 +512,88 @@ theorem genericRingMap_genericStructureMap (f : c ⟶ d)
     ext r
     simp [AlgHom.commutes]
   exact RingHom.congr_fun h x
+
+/-- `genericStructureMap` sends the image of `r ∈ R` in `R[1/p]` to the image of
+`structureMap r ∈ S` in `S[1/p]`. -/
+theorem genericStructureMap_algebraMap_eq (r : R) :
+    c.genericStructureMap (algebraMap R (Localization.Away (p : R)) r) =
+      algebraMap c.ProdRing c.GenericRing (c.structureMap r) := by
+  rw [genericStructureMap_algebraMap, IsScalarTower.algebraMap_apply R c.ProdRing,
+    algebraMap_prodRing]
+
+variable {c} in
+/-- The map of generic rings induced by a map of tests is `Localization.awayNatCastMap`. -/
+theorem genericRingMap_toRingHom_eq_awayNatCastMap (f : c ⟶ d) :
+    (genericRingMap (c := c) f).toRingHom = Localization.awayNatCastMap p f.toRingHom := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing))
+  ext x
+  simp
+
+/-- The map `R[1/p] → S[1/p]` of a test is `Localization.awayNatCastMap` of its structure map. -/
+theorem genericStructureMap_eq_awayNatCastMap :
+    c.genericStructureMap = Localization.awayNatCastMap p c.structureMap := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : R))
+  ext r
+  rw [RingHom.comp_apply, RingHom.comp_apply, genericStructureMap_algebraMap_eq,
+    Localization.awayNatCastMap_algebraMap]
+
+section GenericAlgFunctor
+
+variable {k : Type u} [CommRing k]
+
+/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to `k`-algebras, for the `k`-algebra
+structures `k → R[1/p] → T` induced by `ψ`. -/
+@[expose]
+noncomputable def genericAlgFunctor (ψ : k →+* Localization.Away (p : R)) :
+    PadicTest p R ⥤ CommAlgCat.{u} k where
+  obj c :=
+    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+    CommAlgCat.of k c.GenericRing
+  map {c d} f :=
+    let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+    letI : Algebra k d.GenericRing := (d.genericStructureMap.comp ψ).toAlgebra
+    CommAlgCat.ofHom
+      { (genericRingMap (c := c) f).toRingHom with
+        commutes' := fun r ↦ c.genericRingMap_genericStructureMap f (ψ r) }
+  map_id c := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact DFunLike.congr_fun (genericRingMap_id (c := c)) x
+  map_comp f g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact DFunLike.congr_fun (genericRingMap_comp (c := _) f g) x
+
+/-- On elements, `genericAlgFunctor ψ` acts by `genericRingMap`. -/
+@[simp]
+theorem genericAlgFunctor_map_apply (ψ : k →+* Localization.Away (p : R)) (f : c ⟶ d)
+    (x : c.GenericRing) :
+    ((genericAlgFunctor ψ).map f).hom x = genericRingMap (c := c) f x :=
+  (rfl)
+
+/-- The `k`-algebra structure of `(genericAlgFunctor ψ).obj c` is `k → R[1/p] → T`. -/
+@[simp]
+theorem algebraMap_genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)) (t : k) :
+    algebraMap k ((genericAlgFunctor ψ).obj c) t = c.genericStructureMap (ψ t) :=
+  (rfl)
+
+end GenericAlgFunctor
+
+variable (p R) in
+/-- The functor `S ↦ T = S[1/p]` from `p`-adic tests to abelian groups. -/
+@[expose]
+noncomputable def genericAddCommGrp : PadicTest p R ⥤ AddCommGrpCat.{u} :=
+  genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
+    forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
+
+@[simp]
+theorem genericAddCommGrp_obj : (genericAddCommGrp p R).obj c = AddCommGrpCat.of c.GenericRing :=
+  (rfl)
+
+@[simp]
+theorem genericAddCommGrp_map_apply (f : c ⟶ d) (x : c.GenericRing) :
+    (genericAddCommGrp p R).map f x = genericRingMap (c := c) f x :=
+  (rfl)
 
 end GenericRing
 

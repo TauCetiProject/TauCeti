@@ -152,6 +152,29 @@ theorem ker_fontaineThetaInvertP_le_comap (f : R →+* S) :
   simp only [RingHom.comp_apply] at h
   rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero]
 
+/-- An element of `(ker θ_R) ^ n`, mapped along `f` to `W(S♭)[1/p]`, lies in `(ker θ_S[1/p]) ^ n`.
+-/
+theorem algebraMap_map_mem_ker_fontaineThetaInvertP_pow (f : R →+* S) (n : ℕ)
+    {z : WittVector p (PreTilt R p)} (hz : z ∈ RingHom.ker (fontaineTheta R p) ^ n) :
+    algebraMap (WittVector p (PreTilt S p)) (Localization.Away (p : WittVector p (PreTilt S p)))
+        (WittVector.map (PreTilt.map p f) z) ∈ RingHom.ker (fontaineThetaInvertP S p) ^ n := by
+  have hle : (RingHom.ker (fontaineTheta R p)).map
+      (algebraMap (WittVector p (PreTilt R p))
+        (Localization.Away (p : WittVector p (PreTilt R p)))) ≤
+      RingHom.ker (fontaineThetaInvertP R p) := by
+    rw [Ideal.map_le_iff_le_comap]
+    intro w hw
+    rw [Ideal.mem_comap, RingHom.mem_ker, fontaineThetaInvertP_algebraMap, RingHom.mem_ker.mp hw,
+      map_zero]
+  have hR : algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))) z ∈
+      RingHom.ker (fontaineThetaInvertP R p) ^ n := by
+    refine Ideal.pow_right_mono hle n ?_
+    rw [← Ideal.map_pow]
+    exact Ideal.mem_map_of_mem _ hz
+  have hS := ((Ideal.pow_right_mono (ker_fontaineThetaInvertP_le_comap p f) n).trans
+    (Ideal.le_comap_pow _ n)) hR
+  rwa [Ideal.mem_comap, Localization.awayNatCastMap_algebraMap] at hS
+
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :
     fontaineThickening R p n →+* fontaineThickening S p n :=
