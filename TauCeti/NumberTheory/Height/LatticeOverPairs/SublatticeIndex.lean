@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.LinearAlgebra.FreeModule.Int
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Index and the lower bound on the twisted lattice of an integral lattice
