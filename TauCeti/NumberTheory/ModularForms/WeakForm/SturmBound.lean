@@ -110,7 +110,7 @@ theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ}
 
 /-- An explicit common exponent simultaneously clears a uniform pole bound and makes the
 cleared scalar weight nonnegative. -/
-def uniformClearingExponent (k : ℤ) (N pmax : ℕ) : ℕ :=
+@[expose] def uniformClearingExponent (k : ℤ) (N pmax : ℕ) : ℕ :=
   max ((pmax + N - 1) / N) (((-k).toNat + 12 - 1) / 12)
 
 /-- The explicit uniform exponent clears every pole of size at most `pmax` and makes the

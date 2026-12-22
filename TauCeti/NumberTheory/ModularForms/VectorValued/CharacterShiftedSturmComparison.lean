@@ -123,16 +123,16 @@ theorem normalizedShift_spec_of_kernel
   simpa [hfloor] using hu
 
 /-- The lower endpoint is the exact integer ceiling, not a truncation at zero. -/
-def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
+@[expose] def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   -(((m : ℤ) * (N : ℤ) + u) / t)
 
 /-- The upper endpoint is the exact Euclidean floor. -/
-def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
+@[expose] def upperCutoff (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
   Int.ediv ((B : ℤ) - (m : ℤ) * (N : ℤ) - u) t
 
 /-- Number of integral shifted coefficients in the closed comparison window.  `Int.toNat`
 implements the required truncation only after the two exact integer endpoints have been formed. -/
-def testLength (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℕ :=
+@[expose] def testLength (B m N : ℕ) (u : ℤ) (t : ℕ+) : ℕ :=
   (upperCutoff B m N u t - lowerCutoff m N u t + 1).toNat
 
 /-- A supported residue-class index lies in the scalar Sturm window exactly when its original
