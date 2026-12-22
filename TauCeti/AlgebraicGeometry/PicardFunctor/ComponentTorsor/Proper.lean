@@ -45,20 +45,24 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))]
+variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+  [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
 
-/-- **The Picard components of a curve over a field are proper.** Let `X` be a smooth proper
-geometrically connected curve over a field `k`, possibly without a rational point, whose
+/-- **The Picard components of a curve over a field are proper.** Let `f : X ⟶ Spec k` be a smooth
+proper geometrically connected curve over a field `k`, possibly without a rational point, whose
 degree-zero Picard component `Pic⁰_{X/k}` is represented by a scheme locally of finite type over
-`k`. Then for every `d`, a representing scheme `picardComponent (X ↘ Spec k) d` of the degree-`d`
-component `Picᵈ_{X/k}` is proper over `k`. -/
+`k`. Then for every `d`, a representing scheme `picardComponent f d` of the degree-`d` component
+`Picᵈ_{X/k}` is proper over `k`. -/
 theorem isProper_picardComponent_of_field (d : ℤ)
-    [HasPicardComponent (X ↘ Spec (.of k)) 0] [HasPicardComponent (X ↘ Spec (.of k)) d]
-    [LocallyOfFiniteType (picardComponent (X ↘ Spec (.of k)) 0).hom] :
-    IsProper (picardComponent (X ↘ Spec (.of k)) d).hom :=
-  have := isProper_picZero_of_field k (picardComponentZeroRepresentableBy (X ↘ Spec (.of k)))
-  isProper_picardComponent _ d
+    [HasPicardComponent f 0] [HasPicardComponent f d]
+    [LocallyOfFiniteType (picardComponent f 0).hom] :
+    IsProper (picardComponent f d).hom := by
+  -- `isProper_picZero_of_field` is stated for a scheme with a chosen structure morphism: take `f`.
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  have : IsProper (X ↘ Spec (.of k)) := ‹IsProper f›
+  have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) := ‹SmoothOfRelativeDimension 1 f›
+  have : GeometricallyConnected (X ↘ Spec (.of k)) := ‹GeometricallyConnected f›
+  have := isProper_picZero_of_field k (picardComponentZeroRepresentableBy f)
+  exact isProper_picardComponent f d
 
 end TauCeti.AlgebraicGeometry
