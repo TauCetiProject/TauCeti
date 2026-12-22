@@ -39,6 +39,8 @@ and so `F.floorBasis ϱ b` carries the volume of its coordinates to `floorVolume
   the basis indices of `V_l` carries the volume to `floorVolume`.
 * `TauCeti.floorVolume_zero`, `TauCeti.floorVolume_of_lt`, `TauCeti.ae_floorVolume`: the cases
   `l = 0` and `ϱ < l`, and that `floorVolume` is carried by `V_l`.
+* `TauCeti.HermitianPlace.measurePreserving_mulVec_of_gram_mul_self`: a basis whose Gram matrix has
+  square one preserves the volume.
 * `TauCeti.HyperbolicBasis.measurePreserving_mulVec`: `F` preserves the volume.
 * `TauCeti.HermitianPlace.map_mulVec_floorVolume`: a matrix that maps `V_l` to itself preserves its
   volume, if its block on `V_l` has determinant of modulus `1`.
@@ -141,30 +143,26 @@ theorem ae_floorVolume [MeasurableSingletonClass A] (l : ℕ) :
 
 end FloorVolume
 
-namespace HyperbolicBasis
+section Gram
 
-variable {A : Type*} [CommRing A] [StarRing A] {μ ι : Type*} [Fintype μ]
-  [DecidableEq μ] [Fintype ι] [DecidableEq ι] {T : Matrix μ μ A} {m ϱ : ℕ}
-  (F : HyperbolicBasis T ι m) (b : ℕ)
+variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [LocallyCompactSpace A] [MeasureSpace A] [SecondCountableTopology A] [BorelSpace A]
+  [ContinuousStar A] {μ κ : Type*} [Fintype μ] [DecidableEq μ] [Fintype κ] [DecidableEq κ]
 
-variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
-  [SecondCountableTopology A] [BorelSpace A] [ContinuousStar A]
-  {u : Aˣ}
-
-/-- Multiplication by the matrix of a hyperbolic basis `F` for `T` preserves the volume of
-coordinate vectors, when `det T` is a unit `u` of modulus `distribHaarChar A u = 1`. -/
-theorem measurePreserving_mulVec (P : HermitianPlace A) (hu : T.det = u)
-    (h_mod : distribHaarChar A u = 1) :
-    MeasurePreserving (F.basisMatrix *ᵥ ·) := by
+/-- If the columns of `E` form a basis whose Gram matrix `G` for `T` has square one, and `det T` is
+a unit of modulus `1`, then multiplication by `E` preserves the volume of coordinate vectors. -/
+theorem HermitianPlace.measurePreserving_mulVec_of_gram_mul_self (P : HermitianPlace A)
+    {T : Matrix μ μ A} {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
+    {E : Matrix μ κ A} {G : Matrix κ κ A} (h_card : Fintype.card μ = Fintype.card κ)
+    (hE : Eᴴ * T * E = G) (hG : G * G = 1) :
+    MeasurePreserving (E *ᵥ ·) := by
   -- Reindex the columns by `e` to get a square matrix `M`. Its Gram matrix has square one.
   have := P.sigmaFinite_volume
-  let e : μ ≃ SplitIndex 1 (SplitIndex m ι) := Fintype.equivOfCardEq F.card_eq
-  let M : Matrix μ μ A := F.basisMatrix.submatrix id e
-  have h_gram : Mᴴ * T * M = (splitGram 1 (splitGram m (1 : Matrix ι ι A))).submatrix e e := by
-    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, F.gram_eq]
+  let e : μ ≃ κ := Fintype.equivOfCardEq h_card
+  let M : Matrix μ μ A := E.submatrix id e
   have h_sq : (Mᴴ * T * M) * (Mᴴ * T * M) = 1 := by
-    rw [h_gram, submatrix_mul_equiv, splitGram_mul_splitGram, splitGram_mul_splitGram]
-    simp [fromBlocks_one, submatrix_one_equiv]
+    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, hE, submatrix_mul_equiv, hG,
+      submatrix_one_equiv]
   have h_det : star M.det * u * M.det * (star M.det * u * M.det) = 1 := by
     simpa [det_mul, det_conjTranspose, hu] using congrArg det h_sq
   have h_unit : IsUnit M.det :=
@@ -179,12 +177,33 @@ theorem measurePreserving_mulVec (P : HermitianPlace A) (hu : T.det = u)
     exact (pow_eq_one_iff_of_nonneg zero_le four_ne_zero).1 (by rw [← h4]; ring)
   have h_vol : (volume : Measure (μ → A)).map M.mulVec = volume := by
     rw [P.map_mulVec_volume M h_unit.unit rfl, h_md, inv_one, one_smul]
-  have h_eq : (F.basisMatrix *ᵥ ·) = M.mulVec ∘ fun x ↦ x ∘ e := by
+  have h_eq : (E *ᵥ ·) = M.mulVec ∘ fun x ↦ x ∘ e := by
     ext x i
     simp [M, submatrix_mulVec_equiv, comp_def]
   rw [h_eq]
   exact MeasurePreserving.comp ⟨by fun_prop, h_vol⟩
     (measurePreserving_pi_comp_equiv (fun _ ↦ volume) e)
+
+end Gram
+
+namespace HyperbolicBasis
+
+variable {A : Type*} [CommRing A] [StarRing A] {μ ι : Type*} [Fintype μ]
+  [DecidableEq μ] [Fintype ι] [DecidableEq ι] {T : Matrix μ μ A} {m ϱ : ℕ}
+  (F : HyperbolicBasis T ι m) (b : ℕ)
+
+variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [SecondCountableTopology A] [BorelSpace A] [ContinuousStar A]
+  {u : Aˣ}
+
+/-- Multiplication by the matrix of a hyperbolic basis `F` for `T` preserves the volume of
+coordinate vectors, when `det T` is a unit `u` of modulus `distribHaarChar A u = 1`. -/
+theorem measurePreserving_mulVec (P : HermitianPlace A) (hu : T.det = u)
+    (h_mod : distribHaarChar A u = 1) :
+    MeasurePreserving (F.basisMatrix *ᵥ ·) :=
+  P.measurePreserving_mulVec_of_gram_mul_self hu h_mod F.card_eq F.gram_eq <| by
+    rw [splitGram_mul_splitGram, splitGram_mul_splitGram]
+    simp [fromBlocks_one]
 
 /-- If `b ≤ ϱ` and `det T` is a unit of modulus `1`, the matrix `F.floorBasis ϱ b`
 carries the volume of its coordinates to the volume of `V_b`. -/
