@@ -60,6 +60,8 @@ values along every orbit sum to one (`MeasureTheory.isOrbitCutoff_count_iff`).
   under `β μ` has the distribution of `F ∘ T` under any measure `m` unfolding to `μ` along `T`.
 * `MeasureTheory.identDistrib_cutoffMeasure_of_measurePreserving`: the same for the measure
   `ν.cutoffMeasure μ` weighted by the chosen cutoff.
+* `MeasureTheory.ae_cutoffMeasure_iff`: an invariant measurable property holds almost everywhere for
+  `ν.cutoffMeasure μ` exactly when it does for `μ`.
 * `MeasureTheory.IsOrbitCutoff.identDistrib_withDensity`: independence of the cutoff.
 * `MeasureTheory.identDistrib_cutoffMeasure_comp`: change of variables along an equivariant measure
   preserving map.
@@ -375,6 +377,25 @@ instance (ν : Measure H) (μ : Measure X) [SFinite μ] : SFinite (ν.cutoffMeas
 theorem measurePreserving_cutoffMeasure [HasOrbitCutoff ν X] :
     MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ :=
   (isOrbitCutoff_orbitCutoff ν).measurePreserving_smul
+
+/-- **Null sets of the cutoff measure.** An `H`-invariant measurable property of `x ∈ X` holds
+almost everywhere for `ν.cutoffMeasure μ` exactly when it holds almost everywhere for `μ`. -/
+@[to_additive ae_addCutoffMeasure_iff]
+theorem ae_cutoffMeasure_iff [HasOrbitCutoff ν X] {p : X → Prop} (hp : MeasurableSet {x | p x})
+    (hp_inv : ∀ (h : H) (x : X), p (h • x) ↔ p x) :
+    (∀ᵐ x ∂ν.cutoffMeasure μ, p x) ↔ ∀ᵐ x ∂μ, p x := by
+  have h := measurePreserving_cutoffMeasure (ν := ν) (μ := μ)
+  have h_prod : (∀ᵐ x ∂μ, p x) ↔ ∀ᵐ y ∂(ν.cutoffMeasure μ).prod ν, p y.1 := by
+    conv_lhs => rw [← h.map_eq]
+    simp only [ae_map_iff h.aemeasurable hp, hp_inv]
+  rw [h_prod]
+  refine ⟨fun h' ↦ quasiMeasurePreserving_fst.ae h', fun h' ↦ ?_⟩
+  filter_upwards [ae_ae_of_ae_prod h'] with x hx
+  -- The cutoff has integral one along the orbit of `x`, so `ν` is not zero.
+  have : NeZero ν := ⟨by
+    rintro rfl
+    simpa using (isOrbitCutoff_orbitCutoff (X := X) (0 : Measure H)).lintegral_smul x⟩
+  simpa only [Filter.eventually_const] using hx
 
 /-- **Unfolding for nonnegative functions** over the orbit space:
 `∫_{H\X} ∫_H f (h • x) dν(h) = ∫_X f dμ`. -/
