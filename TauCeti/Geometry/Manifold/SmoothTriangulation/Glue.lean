@@ -372,6 +372,48 @@ theorem IsStarMImmersion.exists_isStarMImmersion_comp_realizationMap_eq {fA : α
 
 end Glue
 
+section Union
+
+variable {α β V : Type*} [DecidableEq V] (A : AbstractSimplicialComplex α)
+  (B : AbstractSimplicialComplex β) {eA : α ↪ V} {eB : β ↪ V}
+
+variable (eA eB) in
+/-- The complex on `V` of the faces of `A` and of `B`, relabelled along embeddings `eA` and `eB`
+whose ranges cover `V`. -/
+private def unionComplexOf (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
+    AbstractSimplicialComplex V :=
+  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
+    (A.toPreAbstractSimplicialComplex.map eA ⊔ B.toPreAbstractSimplicialComplex.map eB) (by
+      intro v
+      rcases hcover v with ⟨a, rfl⟩ | ⟨b, rfl⟩
+      · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton eA a⟩
+      · exact Or.inr ⟨{b}, B.singleton_mem b, Finset.image_singleton eB b⟩)
+
+/-- The faces of `A`, relabelled along `eA`, are faces of the union complex. This is
+`le_sup_left` by definition: `toAbstractSimplicialComplex` preserves the underlying precomplex. -/
+private theorem map_le_unionComplexOf_left (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
+    A.toPreAbstractSimplicialComplex.map eA ≤
+      (unionComplexOf A B eA eB hcover).toPreAbstractSimplicialComplex :=
+  le_sup_left
+
+/-- The faces of `B`, relabelled along `eB`, are faces of the union complex. This is
+`le_sup_right` by definition: `toAbstractSimplicialComplex` preserves the underlying
+precomplex. -/
+private theorem map_le_unionComplexOf_right (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
+    B.toPreAbstractSimplicialComplex.map eB ≤
+      (unionComplexOf A B eA eB hcover).toPreAbstractSimplicialComplex :=
+  le_sup_right
+
+variable {A B} in
+/-- Every face of the union complex comes from `A` or from `B`. This holds by definition:
+`toAbstractSimplicialComplex` preserves faces, and the supremum takes their set union. -/
+private theorem mem_map_or_mem_map_of_mem_unionComplexOf
+    {hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB} {σ} (hσ : σ ∈ unionComplexOf A B eA eB hcover) :
+    σ ∈ A.toPreAbstractSimplicialComplex.map eA ∨ σ ∈ B.toPreAbstractSimplicialComplex.map eB :=
+  hσ
+
+end Union
+
 section Polyhedron
 
 attribute [local instance] Classical.decEq
@@ -405,35 +447,27 @@ variable (N) in
 /-- The complex of the faces of `A` and of `N`, labelled by points of `E`. -/
 private def unionComplex (hGi : Injective G) :
     AbstractSimplicialComplex ↥(range (G ∘ vertex A) ∪ N.vertices) :=
-  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
-    (A.toPreAbstractSimplicialComplex.map (labelA N hGi) ⊔
-      N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N)) (by
-      rintro ⟨w, ⟨a, rfl⟩ | hw⟩
-      · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton (labelA N hGi) a⟩
-      · exact Or.inr ⟨{⟨w, hw⟩}, N.vertexScheme.singleton_mem _,
-          Finset.image_singleton (labelN G N) ⟨w, hw⟩⟩)
+  unionComplexOf A N.vertexScheme (labelA N hGi) (labelN G N) fun ⟨w, hw⟩ =>
+    hw.imp (fun ⟨a, ha⟩ => ⟨a, Subtype.ext ha⟩) fun hw => ⟨⟨w, hw⟩, rfl⟩
 
-/-- The faces of `A`, labelled by `G`, are faces of the union complex. This is `le_sup_left`
-by definition: `toAbstractSimplicialComplex` preserves the underlying precomplex. -/
+/-- The faces of `A`, labelled by `G`, are faces of the union complex. -/
 private theorem map_labelA_le (hGi : Injective G) :
     A.toPreAbstractSimplicialComplex.map (labelA N hGi) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
-  le_sup_left
+  map_le_unionComplexOf_left _ _ _
 
-/-- The faces of `N` are faces of the union complex. This is `le_sup_right` by definition:
-`toAbstractSimplicialComplex` preserves the underlying precomplex. -/
+/-- The faces of `N` are faces of the union complex. -/
 private theorem map_labelN_le (hGi : Injective G) :
     N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
-  le_sup_right
+  map_le_unionComplexOf_right _ _ _
 
-/-- Every face of the union complex comes from `A` or from `N`. This holds by definition:
-`toAbstractSimplicialComplex` preserves faces, and the supremum takes their set union. -/
+/-- Every face of the union complex comes from `A` or from `N`. -/
 private theorem mem_map_or_mem_map_of_mem_unionComplex (hGi : Injective G) {σ}
     (hσ : σ ∈ unionComplex N hGi) :
     σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi) ∨
       σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) :=
-  hσ
+  mem_map_or_mem_map_of_mem_unionComplexOf hσ
 
 /-- The labels of a set of vertices of `A`, read in `E`, are their images under `G`. -/
 private theorem image_val_image_labelA (hGi : Injective G) (s : Finset α) :
@@ -660,32 +694,27 @@ private theorem coe_labelR (hGBi : Injective GB) (b : β) :
 /-- The complex of the faces of `A` and of `B`, labelled by their images in `M`. -/
 private def labelUnion (hGAi : Injective GA) (hGBi : Injective GB) :
     AbstractSimplicialComplex ↥(range (GA ∘ vertex A) ∪ range (GB ∘ vertex B)) :=
-  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
-    (A.toPreAbstractSimplicialComplex.map (labelL GB hGAi) ⊔
-      B.toPreAbstractSimplicialComplex.map (labelR GA hGBi)) (by
-      rintro ⟨w, ⟨a, rfl⟩ | ⟨b, rfl⟩⟩
-      · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton (labelL GB hGAi) a⟩
-      · exact Or.inr ⟨{b}, B.singleton_mem b, Finset.image_singleton (labelR GA hGBi) b⟩)
+  unionComplexOf A B (labelL GB hGAi) (labelR GA hGBi) fun ⟨_, hw⟩ =>
+    hw.imp (fun ⟨a, ha⟩ => ⟨a, Subtype.ext ha⟩) fun ⟨b, hb⟩ => ⟨b, Subtype.ext hb⟩
 
-/-- The faces of `A`, labelled by `GA`, are faces of the union complex. This is `le_sup_left` by
-definition: `toAbstractSimplicialComplex` preserves the underlying precomplex. -/
+/-- The faces of `A`, labelled by `GA`, are faces of the union complex. -/
 private theorem map_labelL_le (hGAi : Injective GA) (hGBi : Injective GB) :
     A.toPreAbstractSimplicialComplex.map (labelL GB hGAi) ≤
       (labelUnion hGAi hGBi).toPreAbstractSimplicialComplex :=
-  le_sup_left
+  map_le_unionComplexOf_left _ _ _
 
 /-- The faces of `B`, labelled by `GB`, are faces of the union complex. -/
 private theorem map_labelR_le (hGAi : Injective GA) (hGBi : Injective GB) :
     B.toPreAbstractSimplicialComplex.map (labelR GA hGBi) ≤
       (labelUnion hGAi hGBi).toPreAbstractSimplicialComplex :=
-  le_sup_right
+  map_le_unionComplexOf_right _ _ _
 
-/-- Every face of the union complex comes from `A` or from `B`, by definition. -/
+/-- Every face of the union complex comes from `A` or from `B`. -/
 private theorem mem_map_or_mem_map_of_mem_labelUnion {hGAi : Injective GA}
     {hGBi : Injective GB} {σ} (hσ : σ ∈ labelUnion hGAi hGBi) :
     σ ∈ A.toPreAbstractSimplicialComplex.map (labelL GB hGAi) ∨
       σ ∈ B.toPreAbstractSimplicialComplex.map (labelR GA hGBi) :=
-  hσ
+  mem_map_or_mem_map_of_mem_unionComplexOf hσ
 
 variable [DecidableEq α] [DecidableEq β]
 

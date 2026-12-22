@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageCompl
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.Analysis.Convex.SimplicialComplex.Relative
 import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision.Map
+import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # Geometric refinements of finite abstract complexes
@@ -180,18 +182,6 @@ open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMa
 variable {ι α : Type*} {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex α}
   {f : α ↪ ι}
 
-/-- Extension by zero along `f` sends the coordinate vertex of `a` to that of `f a`. -/
-private theorem extendByZero_single (a : α) :
-    Function.ExtendByZero.linearMap ℝ ℝ f (Pi.single a 1) = Pi.single (f a) 1 := by
-  funext i
-  rw [Function.ExtendByZero.linearMap_apply]
-  by_cases hi : ∃ b, f b = i
-  · obtain ⟨b, rfl⟩ := hi
-    simp only [f.injective.extend_apply, Pi.single_apply, f.injective.eq_iff]
-  · rw [Function.extend_apply' _ _ _ hi, Pi.zero_apply, Pi.single_eq_of_ne]
-    rintro rfl
-    exact hi ⟨a, rfl⟩
-
 /-- Read in barycentric coordinates, relabelling along an injective vertex map `f` is extension
 by zero along `f`. -/
 private theorem coe_realizationMap_ofMapLE
@@ -199,11 +189,19 @@ private theorem coe_realizationMap_ofMapLE
     (y : Realization L) :
     (((SimplicialMap.ofMapLE f hL).realizationMap y).val : ι → ℝ) =
       Function.ExtendByZero.linearMap ℝ ℝ f (y.val : α → ℝ) := by
-  rw [← linearExtension_single_apply (K := K), linearExtension_realizationMap,
-    ← linearExtension_single_apply (K := L) y, linearExtension_apply, linearExtension_apply,
-    Finsupp.apply_linearCombination]
-  refine congrArg (fun p => Finsupp.linearCombination ℝ p y.val) (funext fun a => ?_)
-  rw [Function.comp_apply, Function.comp_apply, SimplicialMap.coe_ofMapLE, extendByZero_single]
+  rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE]
+  exact Finsupp.coe_mapDomain_eq_extend f.injective _
+
+/-- Over `|L|`, the coordinate vertices of `K` at the images of the vertices of `L` read the
+barycentric coordinates of `L` extended by zero along `f`. -/
+private theorem linearExtension_single_comp_eq
+    (hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex)
+    (y : Realization L) :
+    L.linearExtension (fun a => Pi.single (f a) (1 : ℝ)) y =
+      Function.ExtendByZero.linearMap ℝ ℝ f (y.val : α → ℝ) := by
+  rw [← coe_realizationMap_ofMapLE hL, ← linearExtension_single_apply (K := K),
+    linearExtension_realizationMap, SimplicialMap.coe_ofMapLE]
+  rfl
 
 /-- The coordinate complex of `L` and its subdivision `JL`, carried by extension by zero along
 `f` into the coordinate space of `K`, extend to a finite subdivision `J` of the coordinate complex
@@ -220,14 +218,13 @@ private theorem exists_isSubdivision_and_image_mem_faces [Finite ι]
       ∀ s ∈ J.faces, (s : Set (ι → ℝ)) ⊆ Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space →
         ∃ t ∈ JL.faces, Function.ExtendByZero.linearMap ℝ ℝ f '' (t : Set (α → ℝ)) = s := by
   set T := Function.ExtendByZero.linearMap ℝ ℝ f
-  have hT : Injective T := Function.extend_injective f.injective (0 : ι → ℝ)
+  have hT : Injective T := Function.ExtendByZero.linearMap_injective ℝ f.injective
   set q : α → ι → ℝ := fun a => Pi.single (f a) 1
-  have hTq : T ∘ (fun a : α => Pi.single a (1 : ℝ)) = q := funext extendByZero_single
+  have hTq : T ∘ (fun a : α => Pi.single a (1 : ℝ)) = q :=
+    funext fun a => Function.ExtendByZero.linearMap_single ℝ f.injective a 1
   -- Over `|L|`, the vertex data `q` read off the coordinates of `K` is `T` of those of `L`.
   have hq : Injective (L.linearExtension q) := fun y y' hyy' => by
-    rw [← hTq, linearExtension_apply, linearExtension_apply, ← Finsupp.apply_linearCombination,
-      ← Finsupp.apply_linearCombination, ← linearExtension_apply, ← linearExtension_apply,
-      linearExtension_single_apply, linearExtension_single_apply] at hyy'
+    rw [linearExtension_single_comp_eq hL, linearExtension_single_comp_eq hL] at hyy'
     exact Subtype.ext (DFunLike.coe_injective (hT hyy'))
   set Lc := L.imageComplex _ (injective_linearExtension_single L)
   set Kc := K.imageComplex _ (injective_linearExtension_single K)
@@ -290,6 +287,16 @@ private theorem coordinateRealizationHomeomorph_comp_realizationMap_eq :
   exact congrArg (Finsupp.linearCombination ℝ · x.val) (funext fun v => by
     rw [Function.comp_apply, Function.comp_apply, SimplicialMap.coe_ofMapLE, hgT])
 
+include hgT in
+/-- Relabelling a set of vertices of `JL` along `g` and reading it in `ι → ℝ` is extending its
+points by zero along `f`. -/
+private theorem map_image_subtype_eq_image (ρ : Finset JL.vertices) :
+    (ρ.image g).map (Embedding.subtype (· ∈ J.vertices)) =
+      (ρ.map (Embedding.subtype (· ∈ JL.vertices))).image
+        (Function.ExtendByZero.linearMap ℝ ℝ f) := by
+  rw [Finset.map_eq_image, Finset.map_eq_image, Finset.image_image, Finset.image_image]
+  exact Finset.image_congr fun v _ => hgT v
+
 include hJL hgT in
 /-- A vertex of `J` which the refinement homeomorphism sends over `|L|` is the image under
 `g` of a vertex of `JL`, when the faces of `J` over `T(|JL|)` are images of faces of `JL`. -/
@@ -335,14 +342,7 @@ private theorem mem_map_of_subset_range
   obtain ⟨σ, hσ, rfl⟩ := mem_faces_iff_exists_mem_vertexScheme.mp hs
   refine ⟨σ, hσ, Finset.map_injective (Embedding.subtype (· ∈ J.vertices))
     (Finset.coe_injective ?_)⟩
-  rw [← hsρ]
-  ext x
-  simp only [Finset.coe_map, Finset.coe_image, Embedding.coe_subtype, mem_image, Finset.mem_coe]
-  constructor
-  · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-    exact ⟨u, ⟨u, hu, rfl⟩, (hgT u).symm⟩
-  · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-    exact ⟨g u, ⟨u, hu, rfl⟩, hgT u⟩
+  rw [← hsρ, ← Finset.coe_image, ← map_image_subtype_eq_image hgT]
 
 omit hgT
 
@@ -378,20 +378,16 @@ theorem exists_comp_realizationMap_ofMapLE_eq [Finite ι] :
     have := himage _ (mem_vertices.mp v.property)
     rwa [Finset.image_singleton] at this
   let g : JL.vertices ↪ J.vertices := ⟨fun v => ⟨T v, hTv v⟩, fun v w hvw =>
-    Subtype.ext (Function.extend_injective f.injective (0 : ι → ℝ) (congrArg Subtype.val hvw))⟩
+    Subtype.ext (Function.ExtendByZero.linearMap_injective ℝ f.injective
+      (congrArg Subtype.val hvw))⟩
   have hgT (v : JL.vertices) : (g v : ι → ℝ) = T v := rfl
   have hg : JL.vertexScheme.toPreAbstractSimplicialComplex.map g ≤
       J.vertexScheme.toPreAbstractSimplicialComplex := by
     rintro _ ⟨ρ, hρ, rfl⟩
     refine mem_vertexScheme_iff.mpr ?_
-    convert himage _ (mem_vertexScheme_iff.mp hρ) using 1
-    ext x
-    simp only [Finset.mem_map, Finset.mem_image, Embedding.coe_subtype]
-    constructor
-    · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-      exact ⟨v, ⟨v, hv, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-      exact ⟨g v, ⟨v, hv, rfl⟩, rfl⟩
+    dsimp only
+    rw [map_image_subtype_eq_image hgT]
+    exact himage _ (mem_vertexScheme_iff.mp hρ)
   have hsq := coordinateRealizationHomeomorph_comp_realizationMap_eq hL hJL hJLf hJ hJf hg hgT
   refine ⟨J, hJ, hJf, g, hg, hsq, fun v => ⟨?_, mem_range_of_mem_range_realizationMap hL hJL hJ hJf
     hgT hface⟩, fun ρ hρ hρg => mem_map_of_subset_range hgT hface hρ hρg⟩
