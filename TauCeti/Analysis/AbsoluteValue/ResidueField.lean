@@ -35,50 +35,52 @@ open IsLocalRing
 namespace AbsoluteValue
 
 /-- An absolute value `v` has **finite residue field** if there is a finite set `s` such that
-every `x` with `v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`. For a nonarchimedean `v` on a
-field this says that the residue field of its valuation subring is finite
+every `x` with `v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`: the closed unit ball is covered by
+finitely many open unit balls. For a nonarchimedean `v` on a field this says that the residue
+field of its valuation subring is finite
 (`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`). For an archimedean `v` there is
 no residue field and the condition has no such meaning: the real absolute value of `ℚ` satisfies
 it with `s = {-1/2, 1/2}`. -/
-def HasFiniteResidueField {R : Type*} [Ring R] (v : AbsoluteValue R ℝ) : Prop :=
+def HasFiniteResidueField {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
+    (v : AbsoluteValue R S) : Prop :=
   ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1
 
 /-- The defining property of an absolute value with finite residue field. -/
-theorem hasFiniteResidueField_iff {R : Type*} [Ring R] {v : AbsoluteValue R ℝ} :
+theorem hasFiniteResidueField_iff {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
+    {v : AbsoluteValue R S} :
     v.HasFiniteResidueField ↔ ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1 :=
   Iff.rfl
 
 /-- Equivalent absolute values have finite residue field simultaneously. -/
-theorem IsEquiv.hasFiniteResidueField_iff {R : Type*} [Ring R] {v w : AbsoluteValue R ℝ}
-    (h : v.IsEquiv w) : v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
+theorem IsEquiv.hasFiniteResidueField_iff {R S : Type*} [Ring R] [Semiring S] [PartialOrder S]
+    [IsDomain S] {v w : AbsoluteValue R S} (h : v.IsEquiv w) :
+    v.HasFiniteResidueField ↔ w.HasFiniteResidueField := by
   -- On the zero ring every absolute value is zero.
   rcases subsingleton_or_nontrivial R with hR | hR
   · obtain rfl : v = w := AbsoluteValue.ext fun x ↦ by simp [Subsingleton.elim x 0]
     rfl
   simp only [HasFiniteResidueField, h.le_one_iff, h.lt_one_iff]
 
-variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
+variable {K S : Type*} [Field K] [Semifield S] [LinearOrder S] [IsStrictOrderedRing S]
+  {v : AbsoluteValue K S}
 
 /-- A nonarchimedean absolute value on a field has finite residue field if and only if the
-residue field of its valuation subring is finite. -/
+residue field of its valuation subring is finite: the open unit balls in the closed unit ball are
+the residue classes (`AbsoluteValue.residue_eq_residue_iff_sub_lt_one`). -/
 theorem hasFiniteResidueField_iff_finite_residueField (hv : IsNonarchimedean v) :
     v.HasFiniteResidueField ↔ Finite (ResidueField (v.valuationSubring hv)) := by
-  have hres {a b : v.valuationSubring hv} :
-      residue (v.valuationSubring hv) a = residue (v.valuationSubring hv) b ↔ v (a - b) < 1 := by
-    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, AddSubgroupClass.coe_sub]
   constructor
-  · -- The members of `s` in the valuation subring represent every residue class.
+  · -- Every residue class has a representative in the finite set of integral elements of `s`.
     rintro ⟨s, hs⟩
-    let t : Set (v.valuationSubring hv) := Subtype.val ⁻¹' (s : Set K)
-    have : Finite t := (s.finite_toSet.preimage Subtype.val_injective.injOn).to_subtype
-    refine Finite.of_surjective (fun y : t ↦ residue (v.valuationSubring hv) y.val) fun r ↦ ?_
+    refine Finite.of_surjective
+      (fun y : {y : s // v y ≤ 1} ↦ residue (v.valuationSubring hv)
+        ⟨y.val, (mem_valuationSubring_iff hv).2 y.property⟩) fun r ↦ ?_
     obtain ⟨a, rfl⟩ := residue_surjective r
     obtain ⟨y, hy, hay⟩ := hs a ((mem_valuationSubring_iff hv).1 a.property)
-    have hy1 : v y ≤ 1 := by
-      have := hv a (y - a)
-      rw [add_sub_cancel, v.map_sub] at this
-      exact this.trans (max_le ((mem_valuationSubring_iff hv).1 a.property) hay.le)
-    exact ⟨⟨⟨y, (mem_valuationSubring_iff hv).2 hy1⟩, hy⟩, hres.2 (by rwa [v.map_sub])⟩
+    have hy₁ : v y ≤ 1 := by
+      simpa using (mem_valuationSubring_iff hv).1
+        (sub_mem a.property ((mem_valuationSubring_iff hv).2 hay.le))
+    exact ⟨⟨⟨y, hy⟩, hy₁⟩, ((residue_eq_residue_iff_sub_lt_one hv).2 hay).symm⟩
   · -- A representative of each residue class gives the finite set.
     intro hfin
     classical
@@ -87,6 +89,6 @@ theorem hasFiniteResidueField_iff_finite_residueField (hv : IsNonarchimedean v) 
     refine ⟨Finset.univ.image fun r ↦ (f r : K), fun x hx ↦ ?_⟩
     let a : v.valuationSubring hv := ⟨x, (mem_valuationSubring_iff hv).2 hx⟩
     exact ⟨f (residue _ a), Finset.mem_image_of_mem _ (Finset.mem_univ _),
-      hres.1 (hf (residue _ a)).symm⟩
+      (residue_eq_residue_iff_sub_lt_one hv).1 (hf (residue _ a)).symm⟩
 
 end AbsoluteValue
