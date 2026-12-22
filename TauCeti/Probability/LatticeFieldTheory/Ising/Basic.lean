@@ -12,6 +12,7 @@ public import TauCeti.Probability.LatticeFieldTheory.SingleSite
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Rademacher.Int
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Finite-volume Ising Gibbs measures
@@ -88,8 +89,7 @@ theorem toReal_partitionFunction_rademacherMeasure (J : Sym2 V → ℝ) :
     (partitionFunction J rademacherMeasure).toReal =
       (2 ^ Fintype.card V)⁻¹ * ∑ s : V → ℤˣ, Real.exp (-hamiltonian J fun x ↦ ((s x : ℤ) : ℝ)) := by
   rw [toReal_partitionFunction, ← uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure,
-    integral_map Measurable.of_discrete.aemeasurable (by fun_prop), Measure.uniformOfFinset,
-    ← smul_sum, integral_smul_measure, integral_finsetSum_measure fun _ _ ↦ by simp]
+    ← uniformOn_coe_finset_eq_uniformOfFinset, integral_map_uniformOn_finset]
   simp
 
 /-- **Ising expectations.** The expectation of `F` under the Ising Gibbs measure is
