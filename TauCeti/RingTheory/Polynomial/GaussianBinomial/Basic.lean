@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
