@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Admissible.ClassC
-public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 
 /-!
 # Distributions of order zero are the bounded measures

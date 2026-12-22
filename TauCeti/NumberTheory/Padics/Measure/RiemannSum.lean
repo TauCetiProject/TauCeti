@@ -10,27 +10,31 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm
 public import TauCeti.NumberTheory.Padics.Measure.FiniteProjection
 public import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.Data.ZMod.Count
+import TauCeti.NumberTheory.Padics.Measure.Residue
+import TauCeti.NumberTheory.Padics.Truncation
 
 /-!
 # Measures on `ℤ_p` from their masses on residue classes
 
-A measure `μ` on `ℤ_p` with values in a normed commutative ring `R` gives every residue class
+A measure `μ` on `ℤ_p` with values in a commutative topological ring `R` gives every residue class
 `a + pⁿℤ_p` a mass `μ(a + pⁿℤ_p)`, its value on the indicator function of the class. This file
-proves that these masses determine the measure, and that they can be prescribed freely subject
-to two conditions. Write `m n a` for a proposed mass of the class of `a : ℤ/pⁿ`.
+proves that these masses determine the measure, and that over a complete ultrametric normed ring
+they can be prescribed freely subject to two conditions. Write `m n a` for a proposed mass of the
+class of `a : ℤ/pⁿ`.
 
 * *Riemann sums.* For every continuous `f`,
   `μ f = limₙ ∑_{a < pⁿ} f(a) μ(a + pⁿℤ_p)`
-  (`AbstractMeasure.tendsto_sum_mul_apply_fiberIndicator`): the step function equal to `f(a)` on
-  `a + pⁿℤ_p` converges uniformly to `f`. Hence a measure is determined by its masses
-  (`AbstractMeasure.ext_fiberIndicator`).
+  (`AbstractMeasure.tendsto_sum_mul_apply_fiberIndicator`): the step functions
+  `f ∘ PadicInt.truncContinuousMap n`, equal to `f(a)` on `a + pⁿℤ_p`, converge to `f`. Hence a
+  measure is determined by its masses (`AbstractMeasure.ext_fiberIndicator`), and over an
+  ultrametric normed ring masses bounded by `C` bound the measure by `C` on the sup norm
+  (`AbstractMeasure.norm_apply_le_of_forall_norm_apply_fiberIndicator_le`).
 * *Construction.* Over a complete ultrametric `R`, a family `m` that is additive,
   `m n a = ∑_{b ↦ a} m (n + 1) b` over the classes `b` modulo `pⁿ⁺¹` above `a`, and bounded,
   `‖m n a‖ ≤ C`, is the family of masses of a unique measure
   `AbstractMeasure.ofResidueMasses m hm hbdd`, given by the same Riemann sums. Additivity and the
-  ultrametric inequality make consecutive Riemann sums differ by at most `C` times the oscillation
-  of `f` on the classes modulo `pⁿ`, which tends to zero by uniform continuity.
+  ultrametric inequality make consecutive Riemann sums differ by at most `C` times the distance
+  between consecutive step approximations of `f`, which tends to zero.
 * *Converse.* The masses of every measure are additive, and over a ring with a multiplicative
   pseudo-uniformiser (for instance a nontrivially normed field) they are bounded, because every
   measure is then a bounded functional. So over such a complete ultrametric ring the mass families
@@ -52,6 +56,8 @@ is `a.val ∈ {0, …, pⁿ - 1}`.
 * `AbstractMeasure.ext_fiberIndicator`: a measure is determined by its masses on residue classes.
 * `AbstractMeasure.sum_apply_fiberIndicator_succ`: the masses of a measure are additive.
 * `AbstractMeasure.exists_norm_apply_fiberIndicator_le`: over Tate scalars they are bounded.
+* `AbstractMeasure.norm_apply_le_of_forall_norm_apply_fiberIndicator_le`: over ultrametric scalars,
+  bounded masses bound the measure.
 * `AbstractMeasure.ofResidueMasses_apply_fiberIndicator`: `ofResidueMasses m hm hbdd` has the
   masses `m`, and `AbstractMeasure.eq_ofResidueMasses` it is the only such measure.
 * `AbstractMeasure.tendsto_sum_mul_ofResidueMasses`: its integrals are the limits of the Riemann
@@ -82,68 +88,45 @@ theorem sum_apply_fiberIndicator_succ (μ : D(ℤ_[p], R)) (n : ℕ) (a : ZMod (
     ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a,
         μ (fiberIndicator ⟨toZModPow (n + 1), continuous_toZModPow (n + 1)⟩ b) =
       μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a) := by
-  rw [← map_sum]
-  congr 1
-  ext x
-  simp only [FunLike.coe_sum, Finset.sum_apply, fiberIndicator_apply, coe_mk, Finset.sum_ite_eq,
-    Finset.mem_filter, Finset.mem_univ, true_and, cast_toZModPow n (n + 1) n.le_succ]
+  have h := congrArg (fun ν : D(ℤ_[p], R) ↦ toCLMEquiv ν 1)
+    (restrictResidue_refinement n.le_succ a μ)
+  simp only [map_sum, _root_.sum_apply, coe_toCLMEquiv, restrictResidue_apply,
+    mul_one] at h
+  -- `ZMod.castHom_apply` is `rfl`; rewriting with it changes the `AddGroupWithOne` instance.
+  exact h.symm
 
-end TopologicalRing
-
-section NormedRing
-
-variable {R : Type*} [NormedCommRing R]
-
-/-- For `n` large, a continuous function on `ℤ_p` varies by less than `ε` on each residue class
-modulo `pⁿ`. -/
-private theorem exists_forall_norm_sub_lt (f : C(ℤ_[p], R)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ k : ℕ, ∀ n ≥ k, ∀ x y : ℤ_[p], dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) → ‖f x - f y‖ < ε := by
-  obtain ⟨δ, hδ, hf⟩ := Metric.uniformContinuous_iff.1
-    (CompactSpace.uniformContinuous_of_continuous f.continuous) ε hε
-  obtain ⟨k, hk⟩ := exists_pow_neg_lt p hδ
-  refine ⟨k, fun n hn x y hxy ↦ ?_⟩
-  rw [← dist_eq_norm]
-  refine hf (hxy.trans_lt (lt_of_le_of_lt ?_ hk))
-  exact zpow_le_zpow_right₀ (by exact_mod_cast hp.out.one_lt.le) (neg_le_neg (by exact_mod_cast hn))
-
-/-- The step function equal to `f a.val` on the residue class of `a` modulo `pⁿ`. -/
-private def stepApprox (n : ℕ) (f : C(ℤ_[p], R)) : C(ℤ_[p], R) :=
-  (ContinuousMap.equivFnOfDiscrete.symm fun a : ZMod (p ^ n) ↦ f a.val).comp
-    ⟨toZModPow n, continuous_toZModPow n⟩
-
-/-- A measure integrates the step function `stepApprox n f` to the Riemann sum of `f`. -/
-private theorem apply_stepApprox (μ : D(ℤ_[p], R)) (n : ℕ) (f : C(ℤ_[p], R)) :
-    μ (stepApprox n f) = ∑ a : ZMod (p ^ n), f a.val *
+/-- A measure integrates the step function `f ∘ truncContinuousMap n` to the Riemann sum of `f`. -/
+private theorem apply_comp_truncContinuousMap (μ : D(ℤ_[p], R)) (n : ℕ) (f : C(ℤ_[p], R)) :
+    μ (f.comp (truncContinuousMap n)) = ∑ a : ZMod (p ^ n), f a.val *
       μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a) := by
-  rw [stepApprox, apply_comp_eq_sum_finiteProjection]
+  have h : f.comp (truncContinuousMap n) =
+      (equivFnOfDiscrete.symm fun a : ZMod (p ^ n) ↦ f a.val).comp
+        ⟨toZModPow n, continuous_toZModPow n⟩ := by
+    ext x
+    simp only [comp_apply, truncContinuousMap_apply, equivFnOfDiscrete_symm_apply, coe_mk]
+  rw [h, apply_comp_eq_sum_finiteProjection]
   simp only [finiteProjection_apply]
-
-/-- The step functions `stepApprox n f` converge uniformly to `f`. -/
-private theorem tendsto_stepApprox (f : C(ℤ_[p], R)) :
-    Tendsto (fun n ↦ stepApprox n f) atTop (𝓝 f) := by
-  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-  obtain ⟨k, hk⟩ := exists_forall_norm_sub_lt f (half_pos hε)
-  refine ⟨k, fun n hn ↦ lt_of_le_of_lt ((ContinuousMap.dist_le (half_pos hε).le).2 fun x ↦ ?_)
-    (half_lt_self hε)⟩
-  rw [dist_eq_norm]
-  refine (hk n hn _ _ ?_).le
-  rw [dist_eq_norm, coe_mk, val_toZModPow_eq_appr, norm_sub_rev]
-  exact norm_sub_appr_le x n
 
 /-- **Riemann sums.** A measure on `ℤ_p` integrates a continuous function `f` to the limit of the
 Riemann sums `∑_{a < pⁿ} f(a) μ(a + pⁿℤ_p)`. -/
 theorem tendsto_sum_mul_apply_fiberIndicator (μ : D(ℤ_[p], R)) (f : C(ℤ_[p], R)) :
     Tendsto (fun n ↦ ∑ a : ZMod (p ^ n), f a.val *
         μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a)) atTop (𝓝 (μ f)) := by
-  simpa only [Function.comp_def, apply_stepApprox] using
-    ((map_continuous μ).tendsto f).comp (tendsto_stepApprox f)
+  simpa only [Function.comp_def, apply_comp_truncContinuousMap] using
+    ((map_continuous μ).tendsto f).comp (tendsto_comp_truncContinuousMap f)
 
 /-- **A measure on `ℤ_p` is determined by its masses on residue classes.** -/
-theorem ext_fiberIndicator {μ ν : D(ℤ_[p], R)}
+theorem ext_fiberIndicator [T2Space R] {μ ν : D(ℤ_[p], R)}
     (h : ∀ n a, μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a) =
       ν (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a)) : μ = ν :=
   ext fun f ↦ tendsto_nhds_unique (tendsto_sum_mul_apply_fiberIndicator μ f)
     (by simpa only [h] using tendsto_sum_mul_apply_fiberIndicator ν f)
+
+end TopologicalRing
+
+section NormedRing
+
+variable {R : Type*} [NormedCommRing R]
 
 /-- **The masses of a measure are bounded** when the scalars admit a multiplicative
 pseudo-uniformiser, for instance over a nontrivially normed field: the measure is then a bounded
@@ -159,96 +142,98 @@ theorem exists_norm_apply_fiberIndicator_le [TauCeti.NormedRing.IsTate R] (μ : 
   rw [fiberIndicator_apply]
   split_ifs <;> simp
 
-/-! ### Measures with prescribed masses -/
+section Ultrametric
 
-section Construction
-
-variable (m : (n : ℕ) → ZMod (p ^ n) → R)
-
-/-- The Riemann sum `∑_{a < pⁿ} f(a) m n a` of `f` against the masses `m n`. -/
-private def riemannSum (n : ℕ) (f : C(ℤ_[p], R)) : R :=
-  ∑ a : ZMod (p ^ n), f a.val * m n a
-
-variable {m}
-
-/-- The representatives of a class modulo `pⁿ⁺¹` and of its image modulo `pⁿ` lie in the same
-class modulo `pⁿ`. -/
-private theorem dist_val_cast_val_le (n : ℕ) (b : ZMod (p ^ (n + 1))) :
-    dist (b.val : ℤ_[p]) ((ZMod.cast b : ZMod (p ^ n)).val : ℤ_[p]) ≤ (p : ℝ) ^ (-(n : ℤ)) := by
-  rw [dist_le_pow_iff_toZModPow_eq, map_natCast, map_natCast, ZMod.natCast_zmod_val,
-    ← ZMod.cast_eq_val]
-
-/-- By additivity, consecutive Riemann sums differ by the sum of the oscillations of `f` over the
-classes modulo `pⁿ⁺¹`, weighted by their masses. -/
-private theorem riemannSum_succ_sub
-    (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
-      m n a) (n : ℕ) (f : C(ℤ_[p], R)) :
-    riemannSum m (n + 1) f - riemannSum m n f = ∑ b : ZMod (p ^ (n + 1)),
-      (f b.val - f (ZMod.cast b : ZMod (p ^ n)).val) * m (n + 1) b := by
-  have h : riemannSum m n f =
-      ∑ b : ZMod (p ^ (n + 1)), f (ZMod.cast b : ZMod (p ^ n)).val * m (n + 1) b := by
-    rw [riemannSum, ← Finset.sum_fiberwise Finset.univ (fun b : ZMod (p ^ (n + 1)) ↦
-      (ZMod.cast b : ZMod (p ^ n)))]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [← hm, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b hb ↦ ?_
-    rw [(Finset.mem_filter.1 hb).2]
-  rw [h, riemannSum, ← Finset.sum_sub_distrib]
-  simp only [sub_mul]
-
-variable [IsUltrametricDist R]
+variable [IsUltrametricDist R] {m : (n : ℕ) → ZMod (p ^ n) → R}
 
 /-- Riemann sums are bounded by `C ‖f‖` when the masses are bounded by `C`. -/
-private theorem norm_riemannSum_le {C : ℝ} (hC : ∀ n a, ‖m n a‖ ≤ C) (n : ℕ) (f : C(ℤ_[p], R)) :
-    ‖riemannSum m n f‖ ≤ C * ‖f‖ := by
+private theorem norm_sum_mul_le {C : ℝ} (hC : ∀ n a, ‖m n a‖ ≤ C) (n : ℕ) (f : C(ℤ_[p], R)) :
+    ‖∑ a : ZMod (p ^ n), f a.val * m n a‖ ≤ C * ‖f‖ := by
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 0)
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun a _ ↦ ?_
   rw [mul_comm C]
   exact (norm_mul_le _ _).trans (mul_le_mul (f.norm_coe_le_norm _) (hC n a) (norm_nonneg _)
     (norm_nonneg f))
 
+/-- **Measures with bounded masses are bounded.** Over ultrametric scalars, a measure whose masses
+on residue classes are bounded by `C` is bounded by `C` on the sup norm. -/
+theorem norm_apply_le_of_forall_norm_apply_fiberIndicator_le (μ : D(ℤ_[p], R)) {C : ℝ}
+    (hC : ∀ n a, ‖μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a)‖ ≤ C)
+    (f : C(ℤ_[p], R)) : ‖μ f‖ ≤ C * ‖f‖ :=
+  le_of_tendsto' (tendsto_sum_mul_apply_fiberIndicator μ f).norm fun n ↦ norm_sum_mul_le hC n f
+
+/-! ### Measures with prescribed masses -/
+
+section Construction
+
+omit [IsUltrametricDist R] in
+/-- By additivity, consecutive Riemann sums differ by the sum of the oscillations of `f` over the
+classes modulo `pⁿ⁺¹`, weighted by their masses. -/
+private theorem sum_mul_succ_sub
+    (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
+      m n a) (n : ℕ) (f : C(ℤ_[p], R)) :
+    ∑ b : ZMod (p ^ (n + 1)), f b.val * m (n + 1) b - ∑ a : ZMod (p ^ n), f a.val * m n a =
+      ∑ b : ZMod (p ^ (n + 1)), (f b.val - f (ZMod.cast b : ZMod (p ^ n)).val) * m (n + 1) b := by
+  have h : ∑ a : ZMod (p ^ n), f a.val * m n a =
+      ∑ b : ZMod (p ^ (n + 1)), f (ZMod.cast b : ZMod (p ^ n)).val * m (n + 1) b := by
+    rw [← Finset.sum_fiberwise Finset.univ (fun b : ZMod (p ^ (n + 1)) ↦
+      (ZMod.cast b : ZMod (p ^ n)))]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [← hm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b hb ↦ ?_
+    rw [(Finset.mem_filter.1 hb).2]
+  rw [h, ← Finset.sum_sub_distrib]
+  simp only [sub_mul]
+
 /-- The Riemann sums of a continuous function against additive bounded masses form a Cauchy
-sequence: by the ultrametric inequality it suffices that consecutive sums become close. -/
-private theorem cauchySeq_riemannSum
+sequence: consecutive sums differ by at most `C` times the distance between consecutive step
+approximations of `f`, which tends to zero. -/
+private theorem cauchySeq_sum_mul
     (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
       m n a) {C : ℝ} (hC : ∀ n a, ‖m n a‖ ≤ C) (f : C(ℤ_[p], R)) :
-    CauchySeq fun n ↦ riemannSum m n f := by
+    CauchySeq fun n ↦ ∑ a : ZMod (p ^ n), f a.val * m n a := by
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 0)
-  refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
-  obtain ⟨k, hk⟩ := exists_forall_norm_sub_lt f (div_pos hε (by positivity : 0 < C + 1))
-  refine ⟨k, fun n hn ↦ ?_⟩
-  induction n, hn using Nat.le_induction with
-  | base => simpa using hε
-  | succ n hn ih =>
-    refine (IsUltrametricDist.dist_triangle_max _ (riemannSum m n f) _).trans_lt (max_lt ?_ ih)
-    rw [dist_eq_norm, riemannSum_succ_sub hm]
-    refine (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-      (by positivity : 0 ≤ ε / (C + 1) * C) fun b _ ↦ ?_).trans_lt ?_
-    · exact (norm_mul_le _ _).trans (mul_le_mul (hk n hn _ _ (dist_val_cast_val_le n b)).le
-        (hC _ b) (norm_nonneg _) (by positivity))
-    · rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-      linarith
+  have hf := tendsto_comp_truncContinuousMap f
+  have hd : Tendsto (fun n ↦ ‖f.comp (truncContinuousMap (n + 1)) -
+      f.comp (truncContinuousMap n)‖ * C) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, sub_self, norm_zero, zero_mul] using
+      ((hf.comp (tendsto_add_atTop_nat 1)).sub hf).norm.mul_const C
+  refine NonarchimedeanAddGroup.cauchySeq_of_tendsto_sub_nhds_zero
+    (squeeze_zero_norm (fun n ↦ ?_) hd)
+  rw [sum_mul_succ_sub hm]
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
+    (mul_nonneg (norm_nonneg _) hC0) fun b _ ↦ ?_
+  have h1 : toZModPow (n + 1) (b.val : ℤ_[p]) = b := by
+    rw [map_natCast, ZMod.natCast_zmod_val]
+  have h2 : toZModPow n (b.val : ℤ_[p]) = ZMod.cast b := by
+    rw [map_natCast, ZMod.cast_eq_val]
+  have hb := (f.comp (truncContinuousMap (n + 1)) - f.comp (truncContinuousMap n)).norm_coe_le_norm
+    (b.val : ℤ_[p])
+  rw [sub_apply, comp_apply, comp_apply, truncContinuousMap_apply, truncContinuousMap_apply, h1,
+    h2] at hb
+  exact (norm_mul_le _ _).trans (mul_le_mul hb (hC _ b) (norm_nonneg _) (norm_nonneg _))
 
 variable [CompleteSpace R]
 
 /-- The Riemann sums of a continuous function against additive bounded masses converge. -/
-private theorem tendsto_riemannSum
+private theorem tendsto_sum_mul_limUnder
     (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
       m n a) (hbdd : ∃ C, ∀ n a, ‖m n a‖ ≤ C) (f : C(ℤ_[p], R)) :
-    Tendsto (fun n ↦ riemannSum m n f) atTop (𝓝 (limUnder atTop fun n ↦ riemannSum m n f)) :=
-  (cauchySeq_riemannSum hm hbdd.choose_spec f).tendsto_limUnder
+    Tendsto (fun n ↦ ∑ a : ZMod (p ^ n), f a.val * m n a) atTop
+      (𝓝 (limUnder atTop fun n ↦ ∑ a : ZMod (p ^ n), f a.val * m n a)) :=
+  (cauchySeq_sum_mul hm hbdd.choose_spec f).tendsto_limUnder
 
-/-- The limit of the Riemann sums against additive bounded masses, as a linear functional. -/
+/-- The limit of the Riemann sums against additive bounded masses, as the pointwise limit of the
+linear functionals `f ↦ ∑_{a < pⁿ} m n a f(a)`. -/
 private def limRiemannSum
     (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
-      m n a) (hbdd : ∃ C, ∀ n a, ‖m n a‖ ≤ C) : C(ℤ_[p], R) →ₗ[R] R where
-  toFun f := limUnder atTop fun n ↦ riemannSum m n f
-  map_add' f g := tendsto_nhds_unique (tendsto_riemannSum hm hbdd (f + g)) <| by
-    simpa only [riemannSum, add_apply, add_mul, Finset.sum_add_distrib] using
-      (tendsto_riemannSum hm hbdd f).add (tendsto_riemannSum hm hbdd g)
-  map_smul' c f := tendsto_nhds_unique (tendsto_riemannSum hm hbdd (c • f)) <| by
-    simpa only [riemannSum, smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum,
-      RingHom.id_apply] using (tendsto_riemannSum hm hbdd f).const_mul c
+      m n a) (hbdd : ∃ C, ∀ n a, ‖m n a‖ ≤ C) : C(ℤ_[p], R) →ₗ[R] R :=
+  linearMapOfTendsto (fun f ↦ limUnder atTop fun n ↦ ∑ a : ZMod (p ^ n), f a.val * m n a)
+    (fun n ↦ ∑ a : ZMod (p ^ n), m n a • (ContinuousMap.evalCLM R (a.val : ℤ_[p])).toLinearMap)
+    (tendsto_pi_nhds.2 fun f ↦ by
+      simpa only [LinearMap.sum_apply, LinearMap.smul_apply,
+        ContinuousLinearMap.coe_coe, evalCLM_apply, smul_eq_mul, mul_comm] using
+        tendsto_sum_mul_limUnder hm hbdd f)
 
 variable (m) in
 /-- **The measure with prescribed masses on residue classes.** A family `m n a` of masses of the
@@ -261,30 +246,22 @@ def ofResidueMasses
     (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a, m (n + 1) b =
       m n a) (hbdd : ∃ C, ∀ n a, ‖m n a‖ ≤ C) : D(ℤ_[p], R) :=
   toCLMEquiv.symm <| (limRiemannSum hm hbdd).mkContinuousOfExistsBound <|
-    hbdd.imp fun _ hC f ↦ le_of_tendsto' (tendsto_riemannSum hm hbdd f).norm
-      fun n ↦ norm_riemannSum_le hC n f
+    hbdd.imp fun _ hC f ↦ by
+      rw [limRiemannSum, linearMapOfTendsto_apply]
+      exact le_of_tendsto' (tendsto_sum_mul_limUnder hm hbdd f).norm fun n ↦
+        norm_sum_mul_le hC n f
 
 variable (hm : ∀ n a, ∑ b : ZMod (p ^ (n + 1)) with (ZMod.cast b : ZMod (p ^ n)) = a,
     m (n + 1) b = m n a) (hbdd : ∃ C, ∀ n a, ‖m n a‖ ≤ C)
-
-/-- The measure with prescribed masses integrates `f` to the limit of its Riemann sums. -/
-private theorem tendsto_riemannSum_ofResidueMasses (f : C(ℤ_[p], R)) :
-    Tendsto (fun n ↦ riemannSum m n f) atTop (𝓝 (ofResidueMasses m hm hbdd f)) := by
-  rw [ofResidueMasses, coe_symm_toCLMEquiv]
-  exact tendsto_riemannSum hm hbdd f
 
 /-- **Riemann sums of prescribed masses.** The measure with additive bounded masses `m`
 integrates `f` to the limit of the Riemann sums `∑_{a < pⁿ} f(a) m n a`. -/
 theorem tendsto_sum_mul_ofResidueMasses (f : C(ℤ_[p], R)) :
     Tendsto (fun n ↦ ∑ a : ZMod (p ^ n), f a.val * m n a) atTop
-      (𝓝 (ofResidueMasses m hm hbdd f)) :=
-  tendsto_riemannSum_ofResidueMasses hm hbdd f
-
-/-- The measure with additive masses bounded by `C` is bounded by `C` on the sup norm. -/
-theorem norm_ofResidueMasses_apply_le {C : ℝ} (hC : ∀ n a, ‖m n a‖ ≤ C) (f : C(ℤ_[p], R)) :
-    ‖ofResidueMasses m hm hbdd f‖ ≤ C * ‖f‖ :=
-  le_of_tendsto' (tendsto_riemannSum_ofResidueMasses hm hbdd f).norm fun n ↦
-    norm_riemannSum_le hC n f
+      (𝓝 (ofResidueMasses m hm hbdd f)) := by
+  rw [ofResidueMasses, coe_symm_toCLMEquiv, LinearMap.mkContinuousOfExistsBound_apply,
+    limRiemannSum, linearMapOfTendsto_apply]
+  exact tendsto_sum_mul_limUnder hm hbdd f
 
 /-- **The measure with prescribed masses has these masses**: it gives the residue class
 `a + pⁿℤ_p` the mass `m n a`. -/
@@ -295,13 +272,13 @@ theorem ofResidueMasses_apply_fiberIndicator (n : ℕ) (a : ZMod (p ^ n)) :
   set g : C(ℤ_[p], R) := fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a
   -- Beyond level `n`, the Riemann sums of the indicator `g` are constant, equal to `m n a`.
   have hg (x : ℤ_[p]) : g x = if toZModPow n x = a then 1 else 0 := fiberIndicator_apply ..
-  have hconst (N : ℕ) (hN : n ≤ N) : riemannSum m N g = m n a := by
+  have hconst (N : ℕ) (hN : n ≤ N) : ∑ b : ZMod (p ^ N), g b.val * m N b = m n a := by
     induction N, hN using Nat.le_induction with
     | base =>
-      simp only [riemannSum, hg, map_natCast, ZMod.natCast_zmod_val, ite_mul, one_mul, zero_mul,
+      simp only [hg, map_natCast, ZMod.natCast_zmod_val, ite_mul, one_mul, zero_mul,
         Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     | succ N hN ih =>
-      rw [← ih, ← sub_eq_zero, riemannSum_succ_sub hm]
+      rw [← ih, ← sub_eq_zero, sum_mul_succ_sub hm]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
       have hb : toZModPow n (b.val : ℤ_[p]) =
           toZModPow n ((ZMod.cast b : ZMod (p ^ N)).val : ℤ_[p]) :=
@@ -309,8 +286,15 @@ theorem ofResidueMasses_apply_fiberIndicator (n : ℕ) (a : ZMod (p ^ n)) :
           zpow_le_zpow_right₀ (by exact_mod_cast hp.out.one_lt.le)
             (neg_le_neg (by exact_mod_cast hN))
       rw [hg, hg, hb, sub_self, zero_mul]
-  exact tendsto_nhds_unique (tendsto_riemannSum_ofResidueMasses hm hbdd g)
+  exact tendsto_nhds_unique (tendsto_sum_mul_ofResidueMasses hm hbdd g)
     (tendsto_atTop_of_eventually_const fun N hN ↦ hconst N hN)
+
+/-- The measure with additive masses bounded by `C` is bounded by `C` on the sup norm. -/
+theorem norm_ofResidueMasses_apply_le {C : ℝ} (hC : ∀ n a, ‖m n a‖ ≤ C) (f : C(ℤ_[p], R)) :
+    ‖ofResidueMasses m hm hbdd f‖ ≤ C * ‖f‖ :=
+  norm_apply_le_of_forall_norm_apply_fiberIndicator_le _ (fun n a ↦ by
+    rw [ofResidueMasses_apply_fiberIndicator]
+    exact hC n a) f
 
 /-- **Uniqueness of the measure with prescribed masses.** A measure giving each residue class
 `a + pⁿℤ_p` the mass `m n a` is `AbstractMeasure.ofResidueMasses m hm hbdd`. -/
@@ -331,9 +315,9 @@ theorem existsUnique_forall_apply_fiberIndicator_eq :
 omit hm hbdd
 
 /-- **Measures on `ℤ_p` are the additive bounded families of masses.** Over a complete ultrametric
-ring with a multiplicative pseudo-uniformiser, for instance a complete nonarchimedean field, a
-family `m n a` is the family of masses `μ(a + pⁿℤ_p)` of a measure exactly when it is additive and
-bounded. -/
+ring with a multiplicative pseudo-uniformiser, for instance a complete nontrivially normed
+ultrametric field, a family `m n a` is the family of masses `μ(a + pⁿℤ_p)` of a measure exactly
+when it is additive and bounded. -/
 theorem exists_forall_apply_fiberIndicator_eq_iff [TauCeti.NormedRing.IsTate R] :
     (∃ μ : D(ℤ_[p], R), ∀ n a, μ (fiberIndicator ⟨toZModPow n, continuous_toZModPow n⟩ a) =
         m n a) ↔
@@ -346,27 +330,14 @@ theorem exists_forall_apply_fiberIndicator_eq_iff [TauCeti.NormedRing.IsTate R] 
 
 end Construction
 
+end Ultrametric
+
 end NormedRing
 
 /-! ### Boundedness is necessary -/
 
-/-- The masses `p⁻ⁿ` of the normalised Haar functional on the locally constant functions are
-additive: each class modulo `pⁿ` contains `p` classes modulo `pⁿ⁺¹`. -/
-theorem sum_inv_pow_succ_eq (n : ℕ) (a : ZMod (p ^ n)) :
-    ∑ _b : ZMod (p ^ (n + 1)) with (ZMod.cast _b : ZMod (p ^ n)) = a,
-      ((p : ℚ_[p]) ^ (n + 1))⁻¹ = ((p : ℚ_[p]) ^ n)⁻¹ := by
-  have hcard : #{b : ZMod (p ^ (n + 1)) | (ZMod.cast b : ZMod (p ^ n)) = a} = p := by
-    have hdvd : p ^ n ∣ p ^ (n + 1) := pow_dvd_pow p (Nat.le_add_right n 1)
-    have h := ZMod.card_filter_castHom_eq hdvd a
-    rw [Nat.pow_div (Nat.le_add_right n 1) hp.out.pos, Nat.add_sub_cancel_left, pow_one] at h
-    -- `ZMod.castHom_apply` is `rfl`; rewriting with it changes the `AddGroupWithOne` instance.
-    exact h
-  have hp0 : (p : ℚ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
-  rw [Finset.sum_const, hcard, nsmul_eq_mul, pow_succ, _root_.mul_inv, mul_left_comm,
-    mul_inv_cancel₀ hp0, mul_one]
-
 /-- **Additivity alone does not give a measure.** No `ℚ_p`-valued measure on `ℤ_p` gives the
-residue classes modulo `pⁿ` the additive masses `p⁻ⁿ` (`AbstractMeasure.sum_inv_pow_succ_eq`) of
+residue classes modulo `pⁿ` the additive masses `p⁻ⁿ` (`ZMod.sum_inv_pow_succ_filter_cast_eq`) of
 the normalised Haar functional: their norms `pⁿ` are unbounded. -/
 theorem not_exists_forall_apply_fiberIndicator_eq_inv_pow :
     ¬∃ μ : D(ℤ_[p], ℚ_[p]), ∀ n a,
