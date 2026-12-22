@@ -73,8 +73,7 @@ theorem WeakMixing.ergodic [SFinite μ] (h : WeakMixing T μ) : Ergodic T μ := 
 theorem IsMixingOfOrder.weakMixing [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ 1) :
     WeakMixing T μ := by
   obtain ⟨hT, hmix⟩ := isMixingOfOrder_one_iff.1 h
-  have : MeasurableConstSMul (IterateMulAct T) X :=
-    ⟨fun n ↦ hT.measurable.iterate n.val⟩
+  have := hT.measurable.measurableSMul₂_iterateMulAct
   have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
   exact (weakMixing_iff_weakMixingSMul_iterateMulAct hT).2 hmix.weakMixingSMul
 

@@ -103,11 +103,25 @@ private theorem inner_centeredIndicator (hT : MeasurePreserving T μ μ) {A B : 
       (hT.iterate n).measureReal_preimage hB.nullMeasurableSet]
     simp
   -- The constant part of the second vector is orthogonal to the first.
-  rw [centeredIndicator.eq_1 hB, map_sub, hconst, inner_sub_right, inner_centeredIndicator_const,
-    sub_zero, centeredIndicator.eq_1 hA, inner_sub_left, hiter, Lp.compMeasurePreserving_iterate,
-    L2.inner_indicatorConstLp_compMeasurePreserving (hT.iterate n) hA hB, L2.inner_const_left,
-    hBint]
-  simp [mul_comm]
+  have hcB : ⟪centeredIndicator hA, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n)
+      (centeredIndicator hB)⟫_ℂ = ⟪centeredIndicator hA, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n)
+        (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ := by
+    rw [centeredIndicator.eq_1 hB, map_sub, hconst, inner_sub_right,
+      inner_centeredIndicator_const, sub_zero]
+  -- The correlation of the indicators is `μ(A ∩ T⁻ⁿ B)`.
+  have hAB : ⟪indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℂ),
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ =
+        (μ.real (A ∩ T^[n] ⁻¹' B) : ℂ) := by
+    rw [hiter, Lp.compMeasurePreserving_iterate]
+    exact L2.inner_indicatorConstLp_compMeasurePreserving (hT.iterate n) hA hB _ _
+  -- The correlation of the constant `μ(A)` with the indicator is `μ(A) μ(B)`.
+  have hcA : ⟪Lp.const 2 μ (μ.real A : ℂ),
+      (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) (indicatorConstLp 2 hB (measure_ne_top μ B) 1)⟫_ℂ =
+        (μ.real A * μ.real B : ℂ) := by
+    rw [hiter, Lp.compMeasurePreserving_iterate, L2.inner_const_left, hBint]
+    simp [mul_comm]
+  rw [hcB, centeredIndicator.eq_1 hA, inner_sub_left, hAB, hcA, Complex.ofReal_sub,
+    Complex.ofReal_mul]
 
 end Koopman
 
@@ -230,7 +244,7 @@ private theorem tendsto_inner_pow_of_mixing (hT : MeasurePreserving T μ μ)
       Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)))
     {f : Lp ℂ 2 μ} (hf : ∫ x, f x ∂μ = 0) :
     Tendsto (fun n : ℕ ↦ ⟪f, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f⟫_ℂ) atTop (𝓝 0) := by
-  have : MeasurableConstSMul (IterateMulAct T) X := ⟨fun n ↦ hT.measurable.iterate n.val⟩
+  have := hT.measurable.measurableSMul₂_iterateMulAct
   have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
   have hmix := mixingAlong_iterateMulAct_iff.2 fun A B hA hB ↦ h A B hA hB
   have hlim := hmix.tendsto_integral_conj_mul (Lp.memLp f) (Lp.memLp f)

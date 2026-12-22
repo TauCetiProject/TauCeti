@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Dynamics.Ergodic.WeakMixing
+public import TauCeti.Examples.Dynamics.Ergodic.WeakMixing.Basic
 public import TauCeti.MeasureTheory.Measure.AddCircle
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Dynamics.Ergodic.Action.Basic
