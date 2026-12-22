@@ -170,7 +170,7 @@ theorem sq_norm_le_bilinearHilbertSchmidtEnergy (T : E →L[𝕜] E₂ →L[𝕜
     rw [(T x).sq_hilbertSchmidtNorm_eq_sum b₂, ← bilinearHilbertSchmidtEnergy_flip,
       bilinearHilbertSchmidtEnergy_eq_sum_sq_hilbertSchmidtNorm b₂, Finset.sum_mul]
     gcongr with j
-    calc ‖T x (b₂ j)‖ ^ 2 = ‖T.flip (b₂ j) x‖ ^ 2 := rfl
+    calc ‖T x (b₂ j)‖ ^ 2 = ‖T.flip (b₂ j) x‖ ^ 2 := by rw [flip_apply]
       _ ≤ (‖T.flip (b₂ j)‖ * ‖x‖) ^ 2 := by gcongr; exact le_opNorm _ _
       _ ≤ (T.flip (b₂ j)).hilbertSchmidtNorm ^ 2 * ‖x‖ ^ 2 := by
         rw [mul_pow]; gcongr; exact hE _

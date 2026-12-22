@@ -271,7 +271,10 @@ theorem ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormIn
   have hs (v : E) : F v v = 0 := by
     rw [← hF, AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) rfl (by decide), map_zero]
   have hw (v w : E) : ‖F w v‖ = ‖F v w‖ := by
-    have h : F v w + F w v = 0 := by simpa [hs, add_comm] using hs (v + w)
+    have h : F v w + F w v = 0 := by
+      rw [← hs (v + w)]
+      simp only [map_add, add_apply, hs, zero_add, add_zero]
+      abel
     rw [eq_neg_of_add_eq_zero_right h, norm_neg]
   rw [F.bilinearHilbertSchmidtEnergy_eq_sum b b,
     LinearMap.BilinForm.vectorFormInner_two_eq_sum_fin_four _ b]

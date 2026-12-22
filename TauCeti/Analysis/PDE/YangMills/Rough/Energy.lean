@@ -36,8 +36,8 @@ energy-critical dimension, these are the potentials in `W^{1,2}_loc(ℝ⁴)` wit
 the finite-energy connections of Oh and Tataru
 (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff_of_finrank_eq_four`).
 
-The energy is invariant under constant gauge transformations, and in dimension four under the
-dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it by `|c|^{4-d}`.
+The energy is invariant under translations and constant gauge transformations, and in dimension four
+under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it by `|c|^{4-d}`.
 
 ## Main declarations
 
@@ -47,6 +47,7 @@ dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it by `|c|^{
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_ad`: invariance under constant gauge
   transformations.
+* `TauCeti.CompactMatrixStructureGroup.energy_comp_add_right`: invariance under translations.
 
 ## References
 
@@ -158,8 +159,9 @@ private theorem energy_ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlg
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤
       S.energy Ω A μ := by
   refine le_iInf₂ fun F hF => (hF.ad g).energy_le.trans_eq ?_
-  exact lintegral_congr fun x => congrArg (fun t => ENNReal.ofReal (2⁻¹ * t))
-    ((F x).bilinearHilbertSchmidtEnergy_compL_linearIsometry (S.Ad g).toLinearIsometry)
+  refine lintegral_congr fun x => ?_
+  congr 2
+  exact ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w => by simp
 
 /-- **The energy is invariant under constant gauge transformations.** -/
 theorem energy_ad (g : S.group) :
@@ -168,15 +170,36 @@ theorem energy_ad (g : S.group) :
   refine le_antisymm (energy_ad_le g A) ?_
   have hA : A = fun x => (S.Ad g⁻¹).toContinuousLinearEquiv.toContinuousLinearMap ∘L
       ((S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) := by
-    have hg : S.Ad g⁻¹ * S.Ad g = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+    have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by
+      rw [← Function.comp_apply (f := S.Ad g⁻¹), ← LinearIsometryEquiv.coe_mul, ← map_mul,
+        inv_mul_cancel, map_one, LinearIsometryEquiv.coe_one, id_eq]
     ext1 x; ext1 v
-    exact (LinearIsometryEquiv.congr_fun hg (A x v)).symm
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
   conv_lhs => rw [hA]
   exact energy_ad_le g⁻¹ _
 
-section Dilate
+section HaarMeasure
 
 variable [μ.IsAddHaarMeasure]
+
+private theorem energy_comp_add_right_le {b : E} (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω)
+    (A : E → E →L[ℝ] S.NormedLieAlgebra) :
+    S.energy Ω' (fun x => A (x + b)) μ ≤ S.energy Ω A μ := by
+  refine le_iInf₂ fun F hF => (hF.comp_add_right hΩ.subset).energy_le.trans_eq ?_
+  rw [hΩ]
+  exact (measurePreserving_add_right μ b).setLIntegral_comp_preimage_emb
+    (measurableEmbedding_addRight b)
+    (fun x => ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) Ω
+
+/-- **The energy is invariant under translations**: the energy of `x ↦ A (x + b)` on `Ω - b` is the
+energy of `A` on `Ω`. -/
+theorem energy_comp_add_right {b : E} (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    S.energy Ω' (fun x => A (x + b)) μ = S.energy Ω A μ := by
+  refine le_antisymm (energy_comp_add_right_le hΩ A) ?_
+  have h := energy_comp_add_right_le (S := S) (μ := μ) (Ω := Ω') (Ω' := Ω) (b := -b)
+    (by ext x; simp [hΩ]) fun x => A (x + b)
+  simpa only [neg_add_cancel_right] using h
 
 /-- The change of variables `x ↦ c x` in a weighted lower integral over `Ω' = c⁻¹ Ω`. -/
 private theorem setLIntegral_ofReal_mul_comp_smul {c : ℝ} (hc : c ≠ 0)
@@ -213,8 +236,9 @@ theorem energy_dilate {c : ℝ} (hc : c ≠ 0)
   rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _
     fun x => ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)]
   congr 2
-  rw [zpow_sub₀ (abs_ne_zero.2 hc)]
-  simp [abs_pow, div_eq_mul_inv, mul_comm, Even.pow_abs ⟨2, rfl⟩ c]
+  rw [zpow_sub₀ (abs_ne_zero.2 hc), zpow_natCast, zpow_ofNat, Even.pow_abs (by decide), abs_inv,
+    abs_pow]
+  ring
 
 /-- **In dimension four the energy is invariant under dilations.** -/
 theorem energy_dilate_of_finrank_eq_four (hE : finrank ℝ E = 4) {c : ℝ}
@@ -244,7 +268,7 @@ theorem lintegral_enorm_rpow_dilate {c : ℝ} (hc : c ≠ 0)
   rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _ fun x => ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ)]
   simp [abs_pow, hc]
 
-end Dilate
+end HaarMeasure
 
 namespace IsFiniteEnergyPotential
 
@@ -265,6 +289,16 @@ theorem ad (hA : S.IsFiniteEnergyPotential Ω A μ) (g : S.group) :
     S.IsFiniteEnergyPotential Ω
       (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ :=
   ⟨hA.isRoughPotential.ad g, (energy_ad g).trans_lt hA.energy_lt_top⟩
+
+/-- Translations preserve finite-energy potentials. -/
+theorem comp_add_right [μ.IsAddHaarMeasure] {b : E} (hA : S.IsFiniteEnergyPotential Ω A μ)
+    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) :
+    S.IsFiniteEnergyPotential Ω' (fun x => A (x + b)) μ := by
+  let V : Opens E := Ω.comap ⟨(· + b), continuous_add_const b⟩
+  have hV : S.IsFiniteEnergyPotential V (fun x => A (x + b)) μ :=
+    ⟨hA.isRoughPotential.comp_add_right (mapsTo_preimage _ _),
+      (energy_comp_add_right (Opens.coe_comap _ _)).trans_lt hA.energy_lt_top⟩
+  exact hV.mono hΩ
 
 /-- Dilations preserve finite-energy potentials. -/
 theorem dilate [μ.IsAddHaarMeasure] {c : ℝ} (hA : S.IsFiniteEnergyPotential Ω A μ)

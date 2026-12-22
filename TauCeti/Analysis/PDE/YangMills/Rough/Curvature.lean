@@ -10,10 +10,12 @@ public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -234,15 +236,12 @@ theorem ae_eq (h : S.HasCurvatureOn Ω A F μ)
 variable [μ.IsAddHaarMeasure]
 
 omit [FiniteDimensional ℝ E] in
-/-- **Translations.** The translate `x ↦ A (x + h)` has curvature `x ↦ F (x + h)`. -/
+/-- **Translations.** The translate `x ↦ A (x + b)` has curvature `x ↦ F (x + b)`. -/
 theorem comp_add_right {b : E} (h : S.HasCurvatureOn Ω A F μ)
     (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) :
     S.HasCurvatureOn Ω' (fun x => A (x + b)) (fun x => F (x + b)) μ := by
   obtain ⟨D, hD, hFD⟩ := h
-  refine ⟨_, hD.comp_add_right hΩ, ?_⟩
-  have hq : QuasiMeasurePreserving (· + b) (μ.restrict Ω') (μ.restrict Ω) :=
-    ((measurePreserving_add_right μ b).quasiMeasurePreserving).restrict hΩ
-  exact hq.ae_eq_comp hFD
+  exact ⟨_, hD.comp_add_right hΩ, hFD.comp_add_right_restrict_of_mapsTo hΩ⟩
 
 /-- **Dilations.** The dilate `A_c(x) = c A(c x)` has curvature `c² F(c x)`. -/
 theorem dilate {c : ℝ} (h : S.HasCurvatureOn Ω A F μ)
@@ -268,7 +267,8 @@ theorem dilate {c : ℝ} (h : S.HasCurvatureOn Ω A F μ)
   have hq : QuasiMeasurePreserving (c • · : E → E) (μ.restrict Ω') (μ.restrict Ω) :=
     (Measure.quasiMeasurePreserving_smul μ hc).restrict hΩ
   filter_upwards [hq.ae_eq_comp hFD] with x hx
-  rw [curvatureOfFDeriv_smul, show F (c • x) = S.curvatureOfFDeriv (A (c • x)) (D (c • x)) from hx]
+  simp only [Function.comp_apply] at hx
+  rw [curvatureOfFDeriv_smul, hx]
 
 end FiniteDimensional
 
@@ -326,6 +326,11 @@ variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 theorem memLpLoc_finrank (hA : S.IsRoughPotential Ω A μ) : MemLpLoc (finrank ℝ E) Ω A μ :=
   MemW1pLoc.memLpLoc_finrank hA
 
+/-- The translate `x ↦ A (x + b)` of a rough potential is a rough potential. -/
+theorem comp_add_right {b : E} (hA : S.IsRoughPotential Ω A μ)
+    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) : S.IsRoughPotential Ω' (fun x => A (x + b)) μ :=
+  MemW1pLoc.comp_add_right hA hΩ
+
 /-- The dilate `A_c(x) = c A(c x)` of a rough potential is a rough potential. -/
 theorem dilate {c : ℝ} (hA : S.IsRoughPotential Ω A μ)
     (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) :
@@ -376,7 +381,9 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
   let B := ContinuousLinearMap.precompL E
     (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
   have hB (b c : E →L[ℝ] S.NormedLieAlgebra) :
-      B b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := rfl
+      B b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
+    ext1 v; ext1 w
+    simp [B, ContinuousLinearMap.precompR]
   refine MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK => ?_) hFD.symm
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
