@@ -124,14 +124,15 @@ private theorem hasCompactSupport_mul_comp_inv_mul {σ : Matrix R Q ℂ → ℝ}
   simp [← Matrix.mul_assoc]
 
 /-- **Fock vectors with the values of the exchange section.** Let `σ` be smooth with compact
-support, let `k`, `z` and the functions `φ_w` be smooth, and let `ξ` have finite moments. In a mixed
-model along the families of frames, some Fock vector with finite moments has the value
+support, let the entries of `k`, the map `z` and the functions `φ_w` be smooth, and let `ξ` have
+finite moments. In a mixed model along the families of frames, some Fock vector with finite moments
+has the value
 `exchangeSection γ γ' σ k φ ξ (z ∘ x) x` at every family `x` of frames. -/
 theorem MixedModel.exists_hasFiniteMoments_slice_eq_exchangeSection [DecidableEq Q]
     (h : MixedModel (T × R × Q) ε₁ (blockSign T (pairSigns ε ε'))) (γ γ' : T → ℤ)
     {σ : Matrix R Q ℂ → ℝ} (hσ : ContDiff ℝ ∞ σ) (hσ_supp : HasCompactSupport σ)
     {k : Matrix R Q ℂ → unitaryGroup ε}
-    (hk : ContDiff ℝ ∞ fun y ↦ ((k y : GL R ℂ) : Matrix R R ℂ))
+    (hk : ∀ i j, ContDiff ℝ ∞ fun y ↦ ((k y : GL R ℂ) : Matrix R R ℂ) i j)
     {z : Matrix R Q ℂ → Matrix R Q ℂ} (hz : ContDiff ℝ ∞ z) {φ : T → Matrix R Q ℂ → ℂ}
     (hφ : ∀ w, ContDiff ℝ ∞ (φ w)) {ξ : FockSpace (blockSign T (pairSigns ε ε'))}
     (hξ : HasFiniteMoments ξ) :
@@ -141,11 +142,12 @@ theorem MixedModel.exists_hasFiniteMoments_slice_eq_exchangeSection [DecidableEq
   let m (x : Matrix R Q ℂ) : Matrix R Q ℂ :=
     ((((k (z x))⁻¹ : unitaryGroup ε) : GL R ℂ) : Matrix R R ℂ) * x
   let f (w : T) (x : Matrix R Q ℂ) : ℂ := (σ (z x) * σ (m x) : ℝ) * φ w (m x)
-  have h_entry (i j : R) : ContDiff ℝ ∞ fun y ↦ ((k y : GL R ℂ) : Matrix R R ℂ) i j :=
-    (entryLinearMap ℝ ℂ i j).toContinuousLinearMap.contDiff.comp hk
+  have hk_mat : ContDiff ℝ ∞ fun y ↦ ((k y : GL R ℂ) : Matrix R R ℂ) :=
+    (ofLinearEquiv ℝ (α := ℂ) (m := R) (n := R)).toLinearMap.toContinuousLinearMap.contDiff.comp
+      (contDiff_pi.2 fun i ↦ contDiff_pi.2 (hk i))
   have h_move : ContDiff ℝ ∞ m := by
     have h_star : ContDiff ℝ ∞ fun x ↦ ((k (z x) : GL R ℂ) : Matrix R R ℂ)ᴴ * signMatrix ε :=
-      (contDiff_frobenius_conjTranspose_mul (signMatrix ε)).comp (hk.comp hz)
+      (contDiff_frobenius_conjTranspose_mul (signMatrix ε)).comp (hk_mat.comp hz)
     have h_mul := contDiff_frobenius_mul.comp
       ((contDiff_const (c := signMatrix ε)).prodMk
         (contDiff_frobenius_mul.comp (h_star.prodMk contDiff_id)))
@@ -153,7 +155,7 @@ theorem MixedModel.exists_hasFiniteMoments_slice_eq_exchangeSection [DecidableEq
   have hf (w : T) : ContDiff ℝ ∞ (f w) :=
     (Complex.ofRealCLM.contDiff.comp ((hσ.comp hz).mul (hσ.comp h_move))).mul ((hφ w).comp h_move)
   have hf_supp (w : T) : HasCompactSupport (f w) :=
-    ((hasCompactSupport_mul_comp_inv_mul hσ_supp hk.continuous z).comp_left
+    ((hasCompactSupport_mul_comp_inv_mul hσ_supp hk_mat.continuous z).comp_left
       Complex.ofReal_zero).mul_right
   have h_place (w : T) : ContDiff ℝ ∞ fun x ↦ curryCLE ℂ T R Q x w :=
     contDiff_pi.1 ((curryCLE ℂ T R Q).contDiff.restrict_scalars ℝ) w
@@ -162,7 +164,7 @@ theorem MixedModel.exists_hasFiniteMoments_slice_eq_exchangeSection [DecidableEq
   obtain ⟨Φ, hΦ, h_eq⟩ := h.exists_hasFiniteMoments_slice_eq_piPairWeil γ γ'
     (contDiff_prod fun w _ ↦ (hf w).comp (h_place w)) hτ_supp
     (u := fun x w ↦ k (z (curryCLE ℂ T R Q x w))) (v := 1)
-    (fun w i j ↦ (h_entry i j).comp (hz.comp (h_place w))) (fun _ _ _ ↦ contDiff_const) hξ
+    (fun w i j ↦ (hk i j).comp (hz.comp (h_place w))) (fun _ _ _ ↦ contDiff_const) hξ
   refine ⟨Φ, hΦ, fun x ↦ ?_⟩
   simp only [h_eq, exchangeSection_def, f, m, Function.comp_apply, Pi.one_def]
 
