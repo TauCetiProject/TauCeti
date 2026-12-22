@@ -827,16 +827,15 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
 open scoped ComplexOrder in
 /-- **The determinant along a line.** If `Y` is positive definite and `V` is Hermitian, there are
 real numbers `μᵢ`, the generalized eigenvalues of `V` relative to `Y`, such that
-`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every real `t`. -/
+`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every scalar `t`. -/
 theorem exists_det_add_smul_eq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
     {Y V : Matrix ι ι 𝕜} (hY : Y.PosDef) (hV : V.IsHermitian) :
-    ∃ μ : ι → ℝ, ∀ t : ℝ, det (Y + t • V) = det Y * ∏ i, (1 + t * (μ i : 𝕜)) := by
+    ∃ μ : ι → ℝ, ∀ t : 𝕜, det (Y + t • V) = det Y * ∏ i, (1 + t * (μ i : 𝕜)) := by
   obtain ⟨P, hP⟩ := hY.exists_conjTranspose_mul_mul_eq_one
   have hM := isHermitian_conjTranspose_mul_mul P hV
   refine ⟨hM.eigenvalues, fun t ↦ ?_⟩
-  have h : Pᴴ * (Y + t • V) * P = 1 - (-(t : 𝕜)) • (Pᴴ * V * P) := by
-    rw [neg_smul, sub_neg_eq_add, mul_add, add_mul, hP, RCLike.real_smul_eq_coe_smul (K := 𝕜),
-      mul_smul_comm, smul_mul_assoc]
+  have h : Pᴴ * (Y + t • V) * P = 1 - (-t) • (Pᴴ * V * P) := by
+    simp only [neg_smul, sub_neg_eq_add, mul_add, add_mul, hP, mul_smul_comm, smul_mul_assoc]
   have h' := congrArg det h
   have hd := congrArg det hP
   rw [det_mul, det_mul, hM.det_one_sub_smul] at h'
