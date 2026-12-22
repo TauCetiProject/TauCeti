@@ -209,6 +209,22 @@ private theorem apply_mem_of_diagonal {N : Submodule k M}
   rw [diagonal_apply _ (decompose G.piece x μ).property, map_smul] at h1
   exact (N.smul_mem_iff (s μ).ne_zero).1 h1
 
+/-- The operators `Tᵢ^(n)` with the signs `sᵢ(μ)^n σᵢ^(n choose 2)` on the piece of degree `μ`. -/
+private noncomputable def signTwist (G : InternalGrading k M Q) (σ : ι → kˣ) (s : ι → Q → kˣ)
+    (T : ι → ℕ → M →ₗ[k] M) (i : ι) (n : ℕ) : M →ₗ[k] M :=
+  T i n ∘ₗ diagonal G fun μ => ((s i μ ^ n * σ i ^ n.choose 2 : kˣ) : k)
+
+omit [AddCommGroup Q] in
+private theorem signTwist_apply (σ : ι → kˣ) (s : ι → Q → kˣ) (T : ι → ℕ → M →ₗ[k] M) (i : ι)
+    (n : ℕ) {μ : Q} {x : M} (hx : x ∈ G.piece μ) :
+    signTwist G σ s T i n x = ((s i μ ^ n * σ i ^ n.choose 2 : kˣ) : k) • T i n x := by
+  rw [signTwist, LinearMap.comp_apply, diagonal_apply _ hx, map_smul]
+
+omit [AddCommGroup Q] in
+private theorem signTwist_zero (σ : ι → kˣ) (s : ι → Q → kˣ) {T : ι → ℕ → M →ₗ[k] M} {i : ι}
+    (hT : ∀ x, T i 0 x = x) (x : M) : signTwist G σ s T i 0 x = x := by
+  simp [signTwist, diagonal_one, hT]
+
 end Diagonal
 
 namespace IsHighestWeightSystem
@@ -234,33 +250,22 @@ theorem exists_signTwist (hα : LinearIndependent ℤ α) {σ : ι → kˣ} (hσ
     rw [← he, neg_smul, natCast_zsmul, sub_eq_add_neg]
   have hh' (i j : ι) (μ : Q) (a : ℕ) : h i (μ + a • α j) = h i μ * θ j i ^ (a : ℤ) := by
     rw [← hh, natCast_zsmul]
-  let E' (i : ι) (a : ℕ) : M →ₗ[k] M := E i a ∘ₗ diagonal G fun μ => (u i a μ : k)
-  let F' (i : ι) (b : ℕ) : M →ₗ[k] M := F i b ∘ₗ diagonal G fun μ => (w i b μ : k)
+  let E' := signTwist G σ e E
+  let F' := signTwist G σ h F
   have hE {μ : Q} {x : M} (hx : x ∈ G.piece μ) (i : ι) (a : ℕ) :
-      E' i a x = (u i a μ : k) • E i a x := by
-    rw [LinearMap.comp_apply, diagonal_apply _ hx, map_smul]
+      E' i a x = (u i a μ : k) • E i a x := signTwist_apply σ e E i a hx
   have hF {μ : Q} {x : M} (hx : x ∈ G.piece μ) (i : ι) (b : ℕ) :
-      F' i b x = (w i b μ : k) • F i b x := by
-    rw [LinearMap.comp_apply, diagonal_apply _ hx, map_smul]
+      F' i b x = (w i b μ : k) • F i b x := signTwist_apply σ h F i b hx
   have hEF {μ : Q} {x : M} (hx : x ∈ G.piece μ) (i j : ι) (a b : ℕ) :
       E' i a (F' j b x) = ((w j b μ * u i a (μ - b • α j) : kˣ) : k) • E i a (F j b x) := by
     rw [hF hx, map_smul, hE (hs.f_mem hx j b), smul_smul, ← Units.val_mul]
   have hFE {μ : Q} {x : M} (hx : x ∈ G.piece μ) (i j : ι) (a b : ℕ) :
       F' j b (E' i a x) = ((u i a μ * w j b (μ + a • α i) : kˣ) : k) • F j b (E i a x) := by
     rw [hE hx, map_smul, hF (hs.e_mem hx i a), smul_smul, ← Units.val_mul]
-  refine ⟨E', F', ?_, ?_, ?_, ?_, ?_, ?_, hs.mem, hs.ne_zero, ?_, ?_⟩
-  · intro i x
-    have h1 : (fun μ => (w i 0 μ : k)) = fun _ => 1 := by simp [w]
-    rw [LinearMap.comp_apply, h1, diagonal_one, hs.f_zero]
-  · intro i x
-    have h1 : (fun μ => (u i 0 μ : k)) = fun _ => 1 := by simp [u]
-    rw [LinearMap.comp_apply, h1, diagonal_one, hs.e_zero]
-  · intro μ x hx i n
-    rw [hE hx]
-    exact Submodule.smul_mem _ _ (hs.e_mem hx i n)
-  · intro μ x hx i n
-    rw [hF hx]
-    exact Submodule.smul_mem _ _ (hs.f_mem hx i n)
+  refine ⟨E', F', fun i => signTwist_zero σ h (hs.f_zero i),
+    fun i => signTwist_zero σ e (hs.e_zero i), ?_, ?_, ?_, ?_, hs.mem, hs.ne_zero, ?_, ?_⟩
+  · exact fun hx i n => hE hx i n ▸ Submodule.smul_mem _ _ (hs.e_mem hx i n)
+  · exact fun hx i n => hF hx i n ▸ Submodule.smul_mem _ _ (hs.f_mem hx i n)
   · intro μ x hx i j hij a b
     rw [hEF hx, hFE hx, hs.e_f_of_ne hx hij]
     congr 2
@@ -277,8 +282,7 @@ theorem exists_signTwist (hα : LinearIndependent ℤ α) {σ : ι → kˣ} (hσ
     congr 3
     simp only [u, w, he', hh', hθ, one_zpow, mul_one]
     exact sign_identity (hσ i) (heh i μ) a b t
-  · intro i n
-    rw [hE hs.mem, hs.e_apply, smul_zero]
+  · exact fun i n => by rw [hE hs.mem, hs.e_apply, smul_zero]
   · intro N hNE hNF hN
     exact hs.eq_bot_or_eq_top N
       (fun i n x hx => apply_mem_of_diagonal hN (E i n) (u i n) (hNE i n) hx)
