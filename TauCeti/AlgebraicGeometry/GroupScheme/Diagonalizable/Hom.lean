@@ -219,12 +219,8 @@ private theorem ι_glueDiagonalizableMapLeft (g : LocallyConstant S (N →+ M)) 
         glueDiagonalizableMapLeft g =
       Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens ≫
         (diagonalizableMap S a).hom.hom.left := by
-  have h : Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens ≫
-      inv (Sigma.desc fun a ↦ Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) =
-        Sigma.ι (fun a ↦ Scheme.Opens.toScheme ((comapDiagonalizable g).fiberClopens a).toOpens)
-          a := by
-    rw [IsIso.comp_inv_eq, Sigma.ι_comp_desc]
-  rw [glueDiagonalizableMapLeft, reassoc_of% h, Sigma.ι_comp_desc]
+  rw [glueDiagonalizableMapLeft, LocallyConstant.ι_inv_sigmaDesc_fiberClopens_assoc,
+    Sigma.ι_comp_desc]
 
 /-- `glueDiagonalizableMapLeft g` as a morphism over `S`. -/
 private noncomputable def glueDiagonalizableMap (g : LocallyConstant S (N →+ M)) :
@@ -253,11 +249,10 @@ private theorem pullback_map_glueDiagonalizableMap (g : LocallyConstant S (N →
         (diagonalizable S M).X).left ⊆
           Set.range (Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) := by
     rintro _ ⟨z, rfl⟩
-    have hz := (g.range_ι_fiberClopens a).subset
-      ⟨pullback.snd (diagonalizable S M).X.hom (Scheme.Opens.ι (g.fiberClopens a).toOpens) z, rfl⟩
-    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Scheme.Hom.comp_apply, ← pullback.condition,
-      Scheme.Hom.comp_apply] at hz
-    rw [LocallyConstant.range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff]
+    have hz := g.apply_ι_fiberClopens a
+      (pullback.snd (diagonalizable S M).X.hom (Scheme.Opens.ι (g.fiberClopens a).toOpens) z)
+    rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply] at hz
+    rw [LocallyConstant.mem_range_ι_fiberClopens]
     simpa using hz
   rw [Over.comp_left, Over.comp_left, ← IsOpenImmersion.lift_fac _ _ hsub, Category.assoc,
     Category.assoc, glueDiagonalizableMap_left, ι_glueDiagonalizableMapLeft]
@@ -277,8 +272,7 @@ private theorem mapGrp_map_homMk_glueDiagonalizableMap (g : LocallyConstant S (N
     (t := Scheme.Opens.ι (g.fiberClopens φ).toOpens) ?_
     (Grp.hom_ext _ _ (pullback_map_glueDiagonalizableMap g φ))
   rintro _ ⟨x, rfl⟩
-  rw [g.range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff]
-  exact h x
+  exact (g.mem_range_ι_fiberClopens φ).mpr (h x)
 
 /-- The homomorphism `N →+ M` that a homomorphism `f : D_S(M) ⟶ D_S(N)` induces near each point
 of `S`, as a locally constant function on `S`. -/
@@ -315,7 +309,7 @@ noncomputable def diagonalizableMapLocallyConstantEquiv :
   invFun := localDiagonalizableMap
   left_inv g := LocallyConstant.ext fun s ↦ (localDiagonalizableMap_apply_eq_iff _ s _).mpr
     ⟨_, Scheme.Opens.ι (g.fiberClopens (g s)).toOpens, inferInstance,
-      by rw [g.range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff],
+      (g.mem_range_ι_fiberClopens _).mpr rfl,
       Grp.hom_ext _ _ (pullback_map_glueDiagonalizableMap g (g s))⟩
   right_inv f := by
     choose T t ht hs hφ using fun s ↦
@@ -360,6 +354,21 @@ theorem diagonalizableMapLocallyConstantEquiv_const (φ : N →+ M) :
   ((diagonalizableMapLocallyConstantEquiv S M N).eq_symm_apply).mp
     (diagonalizableMapLocallyConstantEquiv_symm_diagonalizableMap φ).symm
 
+/-- The identity homomorphism of `D_S(M)` corresponds to the constant function `AddMonoidHom.id M`.
+-/
+theorem diagonalizableMapLocallyConstantEquiv_const_id :
+    diagonalizableMapLocallyConstantEquiv S M M (LocallyConstant.const S (AddMonoidHom.id M)) =
+      𝟙 _ := by
+  rw [diagonalizableMapLocallyConstantEquiv_const, diagonalizableMap_id]
+
+/-- The locally constant function corresponding to the identity homomorphism of `D_S(M)` is the
+constant function `AddMonoidHom.id M`. -/
+@[simp]
+theorem diagonalizableMapLocallyConstantEquiv_symm_id :
+    (diagonalizableMapLocallyConstantEquiv S M M).symm (𝟙 _) =
+      LocallyConstant.const S (AddMonoidHom.id M) := by
+  rw [← diagonalizableMap_id, diagonalizableMapLocallyConstantEquiv_symm_diagonalizableMap]
+
 /-- Composition of homomorphisms `D_S(M) ⟶ D_S(N) ⟶ D_S(P)` corresponds to pointwise
 composition of locally constant functions `S → Hom(N, M)` and `S → Hom(P, N)`. -/
 theorem diagonalizableMapLocallyConstantEquiv_comp {P : Type u} [AddCommGroup P] [AddGroup.FG P]
@@ -374,10 +383,7 @@ theorem diagonalizableMapLocallyConstantEquiv_comp {P : Type u} [AddCommGroup P]
   refine Scheme.OpenCover.grp_hom_ext
     (S.openCoverOfIsOpenCover _ (.mk q.iSup_toOpens_fiberClopens))
     fun (p : (N →+ M) × (P →+ N)) ↦ ?_
-  have hq (x : (q.fiberClopens p).toOpens) :
-      q (Scheme.Opens.ι (q.fiberClopens p).toOpens x) = p := by
-    have := (q.range_ι_fiberClopens p).subset ⟨x, rfl⟩
-    rwa [Set.mem_preimage, Set.mem_singleton_iff] at this
+  have hq := q.apply_ι_fiberClopens p
   rw [Functor.map_comp, mapGrp_map_diagonalizableMapLocallyConstantEquiv g _ fun x ↦
       congrArg Prod.fst (hq x), mapGrp_map_diagonalizableMapLocallyConstantEquiv h _ fun x ↦
       congrArg Prod.snd (hq x), ← Functor.map_comp, ← diagonalizableMap_comp]
@@ -397,8 +403,7 @@ theorem diagonalizableMapLocallyConstantEquiv_symm_comp {P : Type u} [AddCommGro
   obtain ⟨g, rfl⟩ := (diagonalizableMapLocallyConstantEquiv S M N).surjective f
   obtain ⟨h, rfl⟩ := (diagonalizableMapLocallyConstantEquiv S N P).surjective f'
   rw [← diagonalizableMapLocallyConstantEquiv_comp]
-  simp only [Equiv.symm_apply_apply]
-  rfl
+  simp only [Equiv.symm_apply_apply, LocallyConstant.coe_mk]
 
 variable (S) in
 /-- **Over a preconnected base, every homomorphism `D_S(M) ⟶ D_S(N)` is `D(φ)`** for some
