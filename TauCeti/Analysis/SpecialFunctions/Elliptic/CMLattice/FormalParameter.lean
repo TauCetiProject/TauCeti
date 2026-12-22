@@ -35,7 +35,7 @@ In the namespace `PeriodPair.IsCMLattice`, for `ζ ^ (q - 1) = 1`:
   `PowerSeries.powOf`.
 
 The formal parameter:
-* `PeriodPair.formalParameter`: the formal parameter `T`.
+* `PeriodPair.formalParameter`: the formal parameter `T`, defined for `ι` into any commutative ring.
 * `PeriodPair.coeff_formalParameter`: the coefficients of `T`.
 * `PeriodPair.rescale_formalParameter`: `T (ζ z) = ζ T (z)` for `ζ ^ (q - 1) = 1`.
 * `PeriodPair.IsCMLattice.substSubring_formalParameter_eq`: `𝒪⟦T⟧ = 𝒪⟦y⟧`, when `K` contains the
@@ -48,8 +48,9 @@ Adapted from `New.CMLattice.rescale_translatedY_mem_of_pow_eq_one`,
 `New.CMLattice.isSeriesGenerator_formalParam` in `src/Lib/CM/FormalGroup/FormalParameter.lean` of
 leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). There they are
-stated over `ℂ_[p]`; here over any ultrametric normed field with `‖p‖ < 1`, with enough roots of
-unity where the parameter is concerned.
+stated over `ℂ_[p]`. Here the parameter is defined over any commutative ring, and the integrality
+statements are over any ultrametric normed field with `‖p‖ < 1`, with enough roots of unity for
+those on the parameter.
 -/
 
 public section
@@ -59,11 +60,11 @@ open scoped ComplexConjugate
 
 namespace PeriodPair
 
-variable {L : PeriodPair} {d p : ℕ} [Fact d.Prime] {t a₁ : ℂ} {K : Type*} [NormedField K]
+variable {L : PeriodPair} {d p : ℕ} [Fact d.Prime] {t a₁ : ℂ}
 
 namespace IsCMLattice
 
-variable [IsUltrametricDist K] [Fact p.Prime]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [Fact p.Prime]
 
 /-- For a CM lattice, a root of unity `ζ` of order dividing `q_p - 1` gives a pair
 `(ζ, ζ ^ (p + 1))` in the closure of the pairs `(ι α, ι (α conj α))` over the multipliers `α`. -/
@@ -115,65 +116,72 @@ theorem map_taylorSeries_translatedTheta_mul_powOf_rescale_mem_substSubring_of_p
 
 end IsCMLattice
 
+section Algebra
+
+variable {R : Type*} [CommRing R]
+
 variable (L d p t a₁) in
 /-- The **formal parameter** `T` of `(L, t, a₁)` at `p`: the part of the Taylor series at `0` of
 `L.translatedY t a₁`, read through `ι`, in the degrees `≡ 1 mod q_p - 1`, for
-`q_p = primeNorm d p`. For a CM lattice with `d ≡ 7 mod 8`, a prime `p`, and `K` ultrametric with
-`‖p‖ < 1` and containing the `(q_p - 1)`-th roots of unity, it generates the same ring of integral
-series as `y` (`PeriodPair.IsCMLattice.substSubring_formalParameter_eq`). -/
-noncomputable def formalParameter (ι : ℂ →+* K) : K⟦X⟧ :=
+`q_p = primeNorm d p`. For a CM lattice with `d ≡ 7 mod 8`, a prime `p`, and `R` an ultrametric
+normed field with `‖p‖ < 1` that contains the `(q_p - 1)`-th roots of unity, it generates the same
+ring of integral series as `y` (`PeriodPair.IsCMLattice.substSubring_formalParameter_eq`). -/
+noncomputable def formalParameter (ι : ℂ →+* R) : R⟦X⟧ :=
   congruencePart (primeNorm d p - 1) 1 ((taylorSeries (L.translatedY t a₁) 0).map ι)
 
 variable (L d p t a₁) in
 /-- Unfolding lemma for `PeriodPair.formalParameter`. -/
-theorem formalParameter_def (ι : ℂ →+* K) : L.formalParameter d p t a₁ ι =
+theorem formalParameter_def (ι : ℂ →+* R) : L.formalParameter d p t a₁ ι =
     congruencePart (primeNorm d p - 1) 1 ((taylorSeries (L.translatedY t a₁) 0).map ι) := (rfl)
 
 /-- The coefficient of the formal parameter in degree `n` is that of `y` when `n ≡ 1 mod q_p - 1`,
 and `0` otherwise. -/
 @[simp]
-theorem coeff_formalParameter (ι : ℂ →+* K) (n : ℕ) :
+theorem coeff_formalParameter (ι : ℂ →+* R) (n : ℕ) :
     coeff n (L.formalParameter d p t a₁ ι) =
       if n ≡ 1 [MOD primeNorm d p - 1] then
         coeff n ((taylorSeries (L.translatedY t a₁) 0).map ι) else 0 := by
   rw [formalParameter_def, coeff_congruencePart]
 
 theorem coeff_formalParameter_of_modEq {n : ℕ} (hn : n ≡ 1 [MOD primeNorm d p - 1])
-    (ι : ℂ →+* K) : coeff n (L.formalParameter d p t a₁ ι) =
+    (ι : ℂ →+* R) : coeff n (L.formalParameter d p t a₁ ι) =
       coeff n ((taylorSeries (L.translatedY t a₁) 0).map ι) := by
   simp [hn]
 
 theorem coeff_formalParameter_of_not_modEq {n : ℕ} (hn : ¬n ≡ 1 [MOD primeNorm d p - 1])
-    (ι : ℂ →+* K) : coeff n (L.formalParameter d p t a₁ ι) = 0 := by
+    (ι : ℂ →+* R) : coeff n (L.formalParameter d p t a₁ ι) = 0 := by
   simp [hn]
 
 /-- The formal parameter has only terms in degrees `≡ 1 mod q_p - 1`. -/
 @[simp]
-theorem congruencePart_formalParameter (ι : ℂ →+* K) :
+theorem congruencePart_formalParameter (ι : ℂ →+* R) :
     congruencePart (primeNorm d p - 1) 1 (L.formalParameter d p t a₁ ι) =
       L.formalParameter d p t a₁ ι := by
   rw [formalParameter_def, congruencePart_congruencePart_self]
 
 /-- `T (ζ z) = ζ T (z)` for `ζ ^ (q_p - 1) = 1`. -/
-theorem rescale_formalParameter (ι : ℂ →+* K) {ζ : K} (hζ : ζ ^ (primeNorm d p - 1) = 1) :
+theorem rescale_formalParameter (ι : ℂ →+* R) {ζ : R} (hζ : ζ ^ (primeNorm d p - 1) = 1) :
     (L.formalParameter d p t a₁ ι).rescale ζ = ζ • L.formalParameter d p t a₁ ι := by
   rw [formalParameter_def, rescale_congruencePart_of_pow_eq_one hζ, pow_one]
 
 /-- The formal parameter has no constant term. -/
 theorem IsNormalizedPointed.constantCoeff_formalParameter (h : L.IsNormalizedPointed t a₁)
-    (ι : ℂ →+* K) : constantCoeff (L.formalParameter d p t a₁ ι) = 0 := by
+    (ι : ℂ →+* R) : constantCoeff (L.formalParameter d p t a₁ ι) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalParameter, coeff_zero_eq_constantCoeff_apply,
     (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y, ite_self]
 
 /-- The linear coefficient of the formal parameter is `1`. -/
 theorem IsNormalizedPointed.coeff_one_formalParameter (h : L.IsNormalizedPointed t a₁)
-    (ι : ℂ →+* K) : coeff 1 (L.formalParameter d p t a₁ ι) = 1 := by
+    (ι : ℂ →+* R) : coeff 1 (L.formalParameter d p t a₁ ι) = 1 := by
   rw [coeff_formalParameter_of_modEq (Nat.ModEq.refl 1),
     (h.isNormalizedCubicParametrization_taylorSeries.map ι).coeff_one_y]
 
+end Algebra
+
 namespace IsCMLattice
 
-variable [IsUltrametricDist K] [Fact p.Prime] [HasEnoughRootsOfUnity K (primeNorm d p - 1)]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [Fact p.Prime]
+  [HasEnoughRootsOfUnity K (primeNorm d p - 1)]
 
 /-- The formal parameter is an integral series in `y`. -/
 theorem formalParameter_mem_substSubring (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
