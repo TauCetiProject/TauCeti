@@ -38,6 +38,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space, a flow of `ℝ`
+  moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
@@ -167,6 +169,17 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
     (ϕ : Flow τ X) (s : τ) : TendstoUniformly (fun r ↦ ϕ r) (ϕ s) (𝓝 s) :=
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
+
+/-- On a compact space a flow moves no point far in a short time. -/
+theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    (g : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
+    ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
+  obtain ⟨τ, hτ, hball⟩ := Metric.eventually_nhds_iff.1
+    (Metric.tendstoUniformly_iff.1 (g.tendstoUniformly_nhds 0) η hη)
+  refine ⟨τ / 2, half_pos hτ, fun u hu a ↦ ?_⟩
+  have := hball (y := u) (by rw [Real.dist_eq, sub_zero]; linarith) a
+  rw [g.map_zero_apply, dist_comm] at this
+  exact this.le
 
 open scoped Topology in
 /-- **Flowing an open set into `V` near a time `r`.** For a point `v` of an open set `V` and a time
