@@ -238,7 +238,8 @@ theorem PointsInward.inwardRep_reflectAt {x : ℂ} {v : Circle} (h : T.PointsInw
     rw [reflectAt_of_mem_interior hxi, PointsInward.inwardRep_eq (q := (x, v)) h]
 
 /-- **States of the phase space have well-defined inward representatives**: identified states
-one of which has an inward representative have the same inward representative. -/
+have the same inward representative, provided the inward representative of the first points
+inward. -/
 theorem PhaseRel.inwardRep_eq {p p' : T.carrier × Circle} (hp : T.PhaseRel p p')
     (h : T.PointsInward p.1 (T.inwardRep (p.1, p.2)).2) :
     T.inwardRep (p'.1, p'.2) = T.inwardRep (p.1, p.2) := by

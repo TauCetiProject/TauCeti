@@ -182,11 +182,6 @@ theorem coe_quarterPoint :
     (quarterPoint : ℂ) = ((1 / 2 : ℝ) : ℂ) + ((1 / 4 : ℝ) : ℂ) * I :=
   (rfl)
 
-/-- The diagonal direction `exp(iπ/4)` in Cartesian form. -/
-private theorem coe_circleExp_pi_div_four :
-    (Circle.exp (Real.pi / 4) : ℂ) = ((√2 / 2 : ℝ) : ℂ) + ((√2 / 2 : ℝ) : ℂ) * I := by
-  rw [Circle.coe_exp, exp_ofReal_mul_I, Real.cos_pi_div_four, Real.sin_pi_div_four]
-
 /-- **From the center, the diagonal direction `exp(iπ/4)` is singular**: the trajectory reaches the
 vertex `1 + i`. -/
 theorem mk_centerPoint_mem_singularSet :
@@ -195,7 +190,7 @@ theorem mk_centerPoint_mem_singularSet :
   have hdiag : ((√2 / 2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 / 2 := by
     rw [← ofReal_mul, div_mul_div_comm, Real.mul_self_sqrt (by norm_num)]
     norm_num
-  rw [coe_centerPoint, center, coe_circleExp_pi_div_four, mul_add, ← mul_assoc, hdiag]
+  rw [coe_centerPoint, center, Circle.coe_exp_pi_div_four, mul_add, ← mul_assoc, hdiag]
   push_cast
   ring
 
@@ -205,7 +200,7 @@ theorem mk_quarterPoint_notMem_singularSet :
     PhaseSpace.mk (quarterPoint, Circle.exp (Real.pi / 4)) ∉ unitSquareTable.singularSet := by
   rw [mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))]
   rintro ⟨t, a, b, h⟩
-  rw [coe_quarterPoint, coe_circleExp_pi_div_four] at h
+  rw [coe_quarterPoint, Circle.coe_exp_pi_div_four] at h
   have hre := congrArg re h
   have him := congrArg im h
   have hab : (4 * (a - b) : ℝ) = 1 := by
@@ -247,17 +242,9 @@ theorem not_isClosed_singularSet : ¬ IsClosed unitSquareTable.singularSet := by
   have hlim : Tendsto (fun n : ℕ => (1 + I : ℂ) - x * ((n : ℝ)⁻¹ : ℝ)) atTop (𝓝 (1 + I)) := by
     have h := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))
     simpa using (h.const_mul x).const_sub (1 + I)
-  have harg : arg (1 + I) = Real.pi / 4 := by
-    have h2 : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
-      rw [← ofReal_mul, ← mul_div_assoc, Real.mul_self_sqrt (by norm_num)]
-      norm_num
-    have h : (1 + I : ℂ) = (√2 : ℝ) * (Circle.exp (Real.pi / 4) : ℂ) := by
-      rw [coe_circleExp_pi_div_four, mul_add, ← mul_assoc, h2, one_mul]
-    rw [h, arg_ofReal_mul (by positivity), Circle.arg_exp (by linarith [Real.pi_pos])
-      (by linarith [Real.pi_pos])]
   have hdir : Tendsto (fun n : ℕ => Circle.exp (arg ((1 + I : ℂ) - x * ((n : ℝ)⁻¹ : ℝ)))) atTop
       (𝓝 (Circle.exp (Real.pi / 4))) := by
-    rw [← harg]
+    rw [← arg_one_add_I]
     exact (Circle.exp.continuous.tendsto _).comp
       ((continuousAt_arg (by simp [mem_slitPlane_iff])).tendsto.comp hlim)
   refine hc.mem_of_tendsto ((PhaseSpace.continuous_mk.tendsto _).comp

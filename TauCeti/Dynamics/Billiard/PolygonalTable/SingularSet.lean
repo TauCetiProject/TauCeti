@@ -39,9 +39,9 @@ of its trajectory is a vertex.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
 * `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null.** A
   state with interior position whose trajectory reaches a vertex lies on the line in its own
-  direction through `g⁻¹ c`, for some vertex `c` (the first one reached) and one of the countably
-  many elements `g` of the unfolding group (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed
-  direction these are countably many lines, so Fubini's theorem applies.
+  direction through `g⁻¹ c`, for some vertex `c` and one of the countably many elements `g` of
+  the unfolding group (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are
+  countably many lines, so Fubini's theorem applies.
 * `TauCeti.PolygonalTable.mk_trajectory_notMem_singularSet`: the complement of the singular set is
   invariant under trajectories at times `t ≥ 0`.
 
@@ -200,8 +200,8 @@ theorem measurableSet_singularSet : MeasurableSet T.singularSet :=
     (PhaseSpace.measurable_flip T.measurableSet_forwardSingularSet)
 
 /-- If the trajectory of an inward state reaches a vertex after the start, then for some vertex `c`
-(the first one reached) and some element `g` of the unfolding group, the state lies on the line in
-its own direction through `g⁻¹ c`. -/
+and some element `g` of the unfolding group, the state lies on the line in its own direction
+through `g⁻¹ c`. -/
 theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.PointsInward q.1 q.2)
     {n : ℕ} (hn : (T.collisionState q (n + 1)).1 ∈ T.vertexSet) :
     ∃ g ∈ T.unfoldingGroup, ∃ c ∈ T.vertexSet, (conj (q.2 : ℂ) * (q.1 - g.symm c)).im = 0 := by
