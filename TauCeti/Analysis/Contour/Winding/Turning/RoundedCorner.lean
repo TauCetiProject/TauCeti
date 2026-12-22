@@ -63,7 +63,8 @@ private theorem smoothRoundedCorner_angularVelocity_eq {v : ℂ} (hv : v ≠ 0) 
         Complex.normSq (deriv (smoothRoundedCorner v w δ) t / v) := by
   let θ (s : ℝ) := Real.smoothTransition ((s + δ) / (2 * δ))
   let z (s : ℝ) := deriv (smoothRoundedCorner v w δ) s / v
-  have hθ : DifferentiableAt ℝ θ t := (hasDerivAt_smoothRoundedCornerTransition δ t).differentiableAt
+  have hθ : DifferentiableAt ℝ θ t :=
+    (hasDerivAt_smoothRoundedCornerTransition δ t).differentiableAt
   have heq : z = fun s ↦ 1 + (θ s : ℂ) * (w / v - 1) :=
     funext (smoothRoundedCorner_velocity_div hv w)
   have hz' : HasDerivAt z (((deriv θ t : ℝ) : ℂ) * (w / v - 1)) t := by
