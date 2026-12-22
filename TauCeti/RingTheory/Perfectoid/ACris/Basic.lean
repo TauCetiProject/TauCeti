@@ -144,6 +144,13 @@ def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
     ACris p ξ →+* R :=
   (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
 
+/-- The crystalline augmentation is the completed augmentation of the envelope along Fontaine's
+map, for any proof that `θ` kills `ξ`. -/
+theorem theta_eq_augmentPeriodPDEnvelopeCompletion (hξ : RingHom.ker (θ R) = span {ξ})
+    (hp : IsRegular (p : R)) (hξ0 : (θ R) ξ = 0) :
+    theta p hξ hp = (θ R).augmentPeriodPDEnvelopeCompletion hξ0 hp := by
+  rw [theta]
+
 @[simp]
 theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R))
     (x : W R) : theta p hξ hp (algebraMap (W R) (ACris p ξ) x) = (θ R) x := by
