@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Basic
+public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Broyden
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.Logic.Function.Basic
 import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Inverse
 
@@ -20,7 +22,9 @@ the curvature condition `0 < sᵀ y` holds, provided `sᵀ y ≠ 0`. The same ho
 update, provided `s ≠ 0`. For `sᵀ y ≠ 0`, the inverse of the BFGS update is the DFP update of
 `B⁻¹` with `s` and `y` interchanged (`Matrix.inv_bfgsUpdate`), and a matrix is positive definite
 exactly when its inverse is. For `sᵀ y = 0`, the BFGS update sends `s` to `0`. The inverse updates
-are the direct updates with `s` and `y` interchanged, so the same criteria hold for them.
+are the direct updates with `s` and `y` interchanged, so the same criteria hold for them. An
+update of Broyden's class with parameter `φ ≥ 0` is the inverse DFP update plus a nonnegative
+multiple of `v vᵀ`, so it is positive definite exactly when `0 < sᵀ y` as well.
 Positive definiteness is Mathlib's `Matrix.PosDef`. The statements hold over any linearly ordered
 field with a star operation, such as `ℝ`. A positive definite matrix on a nonempty index type
 forces the star to be trivial (`Matrix.PosDef.trivialStar`); here `s ≠ 0` (or `sᵀ y ≠ 0`)
@@ -36,6 +40,8 @@ supplies the nonempty index type.
   update is positive definite if and only if `0 < sᵀ y`.
 * `Matrix.dfpInvUpdate_posDef_iff`: for `H` positive definite and `y ≠ 0`, the inverse DFP update
   is positive definite if and only if `0 < sᵀ y`.
+* `Matrix.broydenInvUpdate_posDef_iff`: for `H` positive definite, `0 ≤ φ` and `sᵀ y ≠ 0`, the
+  update of Broyden's class with parameter `φ` is positive definite if and only if `0 < sᵀ y`.
 
 ## References
 
@@ -121,5 +127,36 @@ and `y ≠ 0`, the inverse DFP update `dfpInvUpdate H s y` is positive definite 
 theorem dfpInvUpdate_posDef_iff (H : Matrix ι ι 𝕜) (hH : H.PosDef) {s y : ι → 𝕜} (hy : y ≠ 0) :
     (dfpInvUpdate H s y).PosDef ↔ 0 < s ⬝ᵥ y := by
   rw [dfpInvUpdate_eq_bfgsUpdate, bfgsUpdate_posDef_iff H hH hy, dotProduct_comm]
+
+/-- **Hereditary positive definiteness of Broyden's class.** If `H` is positive definite,
+`0 ≤ φ` and `sᵀ y ≠ 0`, the inverse update `broydenInvUpdate φ H s y` of Broyden's class is
+positive definite if and only if `0 < sᵀ y`. -/
+@[simp]
+theorem broydenInvUpdate_posDef_iff (H : Matrix ι ι 𝕜) (hH : H.PosDef) {φ : 𝕜} (hφ : 0 ≤ φ)
+    {s y : ι → 𝕜} (hsy : s ⬝ᵥ y ≠ 0) : (broydenInvUpdate φ H s y).PosDef ↔ 0 < s ⬝ᵥ y := by
+  -- `sᵀ y ≠ 0` gives `y ≠ 0`, so `ι` is nonempty, and then `H` forces the star of `𝕜` to be
+  -- trivial.
+  have hy : y ≠ 0 := fun h ↦ hsy (by simp [h])
+  have := Function.nonempty_of_ne hy
+  have := hH.trivialStar
+  have hyHy : 0 < y ⬝ᵥ (H *ᵥ y) := by simpa using hH.dotProduct_mulVec_pos hy
+  refine ⟨fun h ↦ ?_, fun hpos ↦ ?_⟩
+  · simpa [broydenInvUpdate_mulVec φ H hsy hyHy.ne', dotProduct_comm y s] using
+      h.dotProduct_mulVec_pos hy
+  -- The update is the inverse DFP update, which is positive definite, plus a multiple
+  -- `φ (yᵀ H y) v vᵀ` with a nonnegative coefficient.
+  have hD := (dfpInvUpdate_posDef_iff H hH hy).2 hpos
+  have hHs := hH.isHermitian.isSymm
+  rw [broydenInvUpdate_eq_dfpInvUpdate_add hHs φ s hyHy.ne']
+  set v := (s ⬝ᵥ y)⁻¹ • s - (y ⬝ᵥ (H *ᵥ y))⁻¹ • (H *ᵥ y)
+  refine PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.2
+    ((hHs.dfpInvUpdate s y).add ((isSymm_vecMulVec_self v).smul _))) fun x hx ↦ ?_
+  have h1 : 0 < x ⬝ᵥ (dfpInvUpdate H s y *ᵥ x) := by simpa using hD.dotProduct_mulVec_pos hx
+  have h2 : x ⬝ᵥ (((φ * (y ⬝ᵥ (H *ᵥ y))) • vecMulVec v v) *ᵥ x) =
+      φ * (y ⬝ᵥ (H *ᵥ y)) * ((v ⬝ᵥ x) * (v ⬝ᵥ x)) := by
+    simp only [smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul, smul_eq_mul,
+      dotProduct_comm x v]
+  rw [star_trivial, add_mulVec, dotProduct_add, h2]
+  exact add_pos_of_pos_of_nonneg h1 (mul_nonneg (mul_nonneg hφ hyHy.le) (mul_self_nonneg _))
 
 end Matrix
