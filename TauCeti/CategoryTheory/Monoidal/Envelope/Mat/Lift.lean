@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
+public import TauCeti.CategoryTheory.Preadditive.Mat.Components
 
 /-!
 # The monoidal extension of a functor to the matrix category
@@ -39,68 +40,6 @@ namespace CategoryTheory.Functor
 variable {C E : Type*} [Category* C] [Preadditive C] [Category* E] [Preadditive E]
   [HasFiniteBiproducts E] (F : C ⥤ E) [F.Additive]
 
-/-! ### Projections and inclusions -/
-
-/-- The projection of the image of a finite family to the image of one of its terms. -/
-def liftToBiproductsπ (X : Mat_ C) (i : X.ι) : F.liftToBiproducts.obj X ⟶ F.obj (X.X i) :=
-  (F.liftToBiproductsObjIso X).hom ≫ biproduct.π _ i
-
-/-- The inclusion of the image of a term of a finite family in the image of the family. -/
-def liftToBiproductsι (X : Mat_ C) (i : X.ι) : F.obj (X.X i) ⟶ F.liftToBiproducts.obj X :=
-  biproduct.ι (fun i ↦ F.obj (X.X i)) i ≫ (F.liftToBiproductsObjIso X).inv
-
-variable {F}
-
-/-- Morphisms to the image of a finite family are determined by their components. -/
-theorem liftToBiproducts_hom_ext {X : Mat_ C} {W : E} {f g : W ⟶ F.liftToBiproducts.obj X}
-    (h : ∀ i, f ≫ F.liftToBiproductsπ X i = g ≫ F.liftToBiproductsπ X i) : f = g := by
-  rw [← cancel_mono (F.liftToBiproductsObjIso X).hom]
-  refine biproduct.hom_ext _ _ fun i ↦ ?_
-  simpa only [liftToBiproductsπ, Category.assoc] using h i
-
-variable (F)
-
-@[reassoc (attr := simp)]
-theorem liftToBiproductsι_π_self (X : Mat_ C) (i : X.ι) :
-    F.liftToBiproductsι X i ≫ F.liftToBiproductsπ X i = 𝟙 _ := by
-  simp [liftToBiproductsι, liftToBiproductsπ]
-
-@[reassoc]
-theorem liftToBiproductsι_π_of_ne (X : Mat_ C) {i j : X.ι} (h : i ≠ j) :
-    F.liftToBiproductsι X i ≫ F.liftToBiproductsπ X j = 0 := by
-  simp [liftToBiproductsι, liftToBiproductsπ, biproduct.ι_π_ne _ h]
-
-/-- The image of a finite family is the direct sum of the images of its terms. -/
-theorem sum_liftToBiproductsπ_ι (X : Mat_ C) :
-    ∑ i, F.liftToBiproductsπ X i ≫ F.liftToBiproductsι X i = 𝟙 _ := by
-  calc _ = (F.liftToBiproductsObjIso X).hom ≫ (∑ i, biproduct.π (fun i ↦ F.obj (X.X i)) i ≫
-        biproduct.ι (fun i ↦ F.obj (X.X i)) i) ≫ (F.liftToBiproductsObjIso X).inv := by
-        simp only [liftToBiproductsπ, liftToBiproductsι, Preadditive.comp_sum,
-          Preadditive.sum_comp, Category.assoc]
-    _ = _ := by rw [biproduct.total, Category.id_comp, Iso.hom_inv_id]
-
-/-- The extension acts on the components of a morphism by matrix multiplication. -/
-@[reassoc]
-theorem liftToBiproducts_map_comp_π {X Y : Mat_ C} (f : X ⟶ Y) (j : Y.ι) :
-    F.liftToBiproducts.map f ≫ F.liftToBiproductsπ Y j =
-      ∑ i, F.liftToBiproductsπ X i ≫ F.map (f i j) := by
-  have h := congrArg (fun g ↦ (F.liftToBiproductsObjIso X).hom ≫ g ≫ biproduct.π _ j)
-    (F.liftToBiproducts_map f)
-  simp only [Category.assoc, Iso.hom_inv_id_assoc, biproduct.matrix_π, biproduct.desc_eq,
-    Preadditive.comp_sum] at h
-  simpa only [liftToBiproductsπ, Category.assoc] using h
-
-/-- The component of the image of a monomial isomorphism. -/
-@[reassoc]
-theorem liftToBiproducts_map_isoOfEquiv_hom_comp_π {X Y : Mat_ C} (e : X.ι ≃ Y.ι)
-    (φ : ∀ i, X.X i ≅ Y.X (e i)) (i : X.ι) :
-    F.liftToBiproducts.map (Mat_.isoOfEquiv e φ).hom ≫ F.liftToBiproductsπ Y (e i) =
-      F.liftToBiproductsπ X i ≫ F.map (φ i).hom := by
-  rw [liftToBiproducts_map_comp_π, Finset.sum_eq_single i, Mat_.isoOfEquiv_hom_apply_self]
-  · intro j _ hj
-    rw [Mat_.isoOfEquiv_hom_apply, dite_eq_right (e.injective.ne hj), Functor.map_zero, comp_zero]
-  · simp
-
 variable [MonoidalCategory C]
 
 private theorem map_associator_hom_comp_π (X Y Z : Mat_ C) (i : X.ι) (j : Y.ι) (k : Z.ι) :
@@ -122,30 +61,24 @@ private theorem map_rightUnitor_hom_comp_π (X : Mat_ C) (i : X.ι) :
   F.liftToBiproducts_map_isoOfEquiv_hom_comp_π (X := X ⊗ 𝟙_ _) (Y := X)
     (Equiv.prodPUnit X.ι) (fun p ↦ ρ_ (X.X p.1)) (i, PUnit.unit)
 
+private theorem map_embeddingTensorIso_hom_comp_π (X Y : C) :
+    F.liftToBiproducts.map (Mat_.embeddingTensorIso X Y).hom ≫
+        F.liftToBiproductsπ ((Mat_.embedding C).obj (X ⊗ Y)) PUnit.unit =
+      F.liftToBiproductsπ ((Mat_.embedding C).obj X ⊗ (Mat_.embedding C).obj Y)
+        (PUnit.unit, PUnit.unit) := by
+  -- The tensor product of two one-term families is a one-term family, over `PUnit × PUnit`.
+  let _ : Unique ((Mat_.embedding C).obj X ⊗ (Mat_.embedding C).obj Y).ι :=
+    { default := (PUnit.unit, PUnit.unit), uniq := fun _ ↦ rfl }
+  have h : F.map ((Mat_.embeddingTensorIso X Y).hom (PUnit.unit, PUnit.unit) PUnit.unit) =
+      𝟙 (F.obj (X ⊗ Y)) :=
+    (congrArg F.map (Mat_.embeddingTensorIso_hom_apply X Y _ _)).trans (F.map_id _)
+  refine (F.liftToBiproducts_map_comp_π (Mat_.embeddingTensorIso X Y).hom PUnit.unit).trans ?_
+  refine (Fintype.sum_unique _).trans ?_
+  exact (congrArg (F.liftToBiproductsπ _ _ ≫ ·) h).trans (Category.comp_id _)
+
 /-! ### The tensorator and the unit -/
 
 variable [MonoidalCategory E] [F.Monoidal]
-
-/-- The tensorator of the extension, in the direction from the tensor product. -/
-private def tensorMor (X Y : Mat_ C) :
-    F.liftToBiproducts.obj X ⊗ F.liftToBiproducts.obj Y ⟶ F.liftToBiproducts.obj (X ⊗ Y) :=
-  biproduct.lift (f := fun p : (X ⊗ Y).ι ↦ F.obj ((X ⊗ Y).X p)) (fun p : X.ι × Y.ι ↦
-    (F.liftToBiproductsπ X p.1 ⊗ₘ F.liftToBiproductsπ Y p.2) ≫
-      LaxMonoidal.μ F (X.X p.1) (Y.X p.2)) ≫ (F.liftToBiproductsObjIso (X ⊗ Y)).inv
-
-@[reassoc]
-private theorem tensorMor_comp_π (X Y : Mat_ C) (p : X.ι × Y.ι) :
-    F.tensorMor X Y ≫ F.liftToBiproductsπ (X ⊗ Y) p =
-      (F.liftToBiproductsπ X p.1 ⊗ₘ F.liftToBiproductsπ Y p.2) ≫
-        LaxMonoidal.μ F (X.X p.1) (Y.X p.2) := by
-  rw [tensorMor, liftToBiproductsπ, Category.assoc, Iso.inv_hom_id_assoc]
-  exact biproduct.lift_π _ _
-
-/-- The inverse of the tensorator. -/
-private def tensorInv (X Y : Mat_ C) :
-    F.liftToBiproducts.obj (X ⊗ Y) ⟶ F.liftToBiproducts.obj X ⊗ F.liftToBiproducts.obj Y :=
-  ∑ p : X.ι × Y.ι, F.liftToBiproductsπ (X ⊗ Y) p ≫ OplaxMonoidal.δ F (X.X p.1) (Y.X p.2) ≫
-    (F.liftToBiproductsι X p.1 ⊗ₘ F.liftToBiproductsι Y p.2)
 
 /-- The unit of the extension. -/
 private def unitIso : 𝟙_ E ≅ F.liftToBiproducts.obj (𝟙_ (Mat_ C)) :=
@@ -153,57 +86,62 @@ private def unitIso : 𝟙_ E ≅ F.liftToBiproducts.obj (𝟙_ (Mat_ C)) :=
 
 private theorem unitIso_hom_comp_π :
     F.unitIso.hom ≫ F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit = LaxMonoidal.ε F := by
-  have h : F.embeddingLiftToBiproductsIso.hom.app (𝟙_ C) =
-      F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit :=
-    F.embeddingLiftToBiproductsIso_hom_app (𝟙_ C)
-  rw [← h]
-  change (LaxMonoidal.ε F ≫ F.embeddingLiftToBiproductsIso.inv.app (𝟙_ C)) ≫
-    F.embeddingLiftToBiproductsIso.hom.app (𝟙_ C) = _
-  rw [Category.assoc, Iso.inv_hom_id_app]
-  exact Category.comp_id _
+  have h : (LaxMonoidal.ε F ≫ F.embeddingLiftToBiproductsIso.inv.app (𝟙_ C)) ≫
+      F.embeddingLiftToBiproductsIso.hom.app (𝟙_ C) = LaxMonoidal.ε F := by
+    rw [Category.assoc, Iso.inv_hom_id_app]
+    exact Category.comp_id _
+  rw [embeddingLiftToBiproductsIso_hom_app_eq_π] at h
+  -- `𝟙_ (Mat_ C)` is by definition the one-term family on `𝟙_ C`.
+  exact h
 
 variable [MonoidalPreadditive E]
 
-/-- The tensorator of the extension. -/
+omit [MonoidalCategory E] [MonoidalPreadditive E] in
+private theorem whiskerEquiv_hom_comp_π {J K : Type} [Finite J] [Finite K] {f : J → E} {g : K → E}
+    (e : J ≃ K) (w : ∀ j, g (e j) ≅ f j) (j : J) :
+    (biproduct.whiskerEquiv e w).hom ≫ biproduct.π g (e j) = biproduct.π f j ≫ (w j).inv := by
+  classical
+  refine biproduct.hom_ext' _ _ fun k ↦ ?_
+  by_cases h : k = j
+  · subst h
+    simp
+  · simp [biproduct.ι_π_ne_assoc _ h, biproduct.ι_π_ne _ (e.injective.ne h)]
+
+/-- The tensorator of the extension: the tensor product distributes over the two biproducts, the
+iterated biproduct is a biproduct over pairs, and the terms are compared by the tensorator of the
+functor. -/
 private def tensorIso (X Y : Mat_ C) :
-    F.liftToBiproducts.obj X ⊗ F.liftToBiproducts.obj Y ≅ F.liftToBiproducts.obj (X ⊗ Y) where
-  hom := F.tensorMor X Y
-  inv := F.tensorInv X Y
-  hom_inv_id := by
-    rw [tensorInv, Preadditive.comp_sum]
-    calc _ = ∑ p : X.ι × Y.ι, (F.liftToBiproductsπ X p.1 ≫ F.liftToBiproductsι X p.1) ⊗ₘ
-          (F.liftToBiproductsπ Y p.2 ≫ F.liftToBiproductsι Y p.2) := by
-          refine Finset.sum_congr rfl fun p _ ↦ ?_
-          rw [tensorMor_comp_π_assoc, Monoidal.μ_δ_assoc, tensorHom_comp_tensorHom]
-      _ = 𝟙 _ := by
-          rw [Fintype.sum_prod_type]
-          simp only [← tensor_sum, ← sum_tensor, sum_liftToBiproductsπ_ι, id_tensorHom_id]
-  inv_hom_id := by
-    refine liftToBiproducts_hom_ext fun (q : X.ι × Y.ι) ↦ ?_
-    rw [Category.id_comp, Category.assoc, tensorMor_comp_π, tensorInv, Preadditive.sum_comp]
-    refine (Finset.sum_eq_single q ?_ (by simp)).trans ?_
-    rotate_left
-    · rw [Category.assoc, Category.assoc, tensorHom_comp_tensorHom_assoc,
-        liftToBiproductsι_π_self, liftToBiproductsι_π_self, id_tensorHom_id, Category.id_comp,
-        Monoidal.δ_μ]
-      exact Category.comp_id _
-    · intro p _ hp
-      have h : (F.liftToBiproductsι X p.1 ⊗ₘ F.liftToBiproductsι Y p.2) ≫
-          (F.liftToBiproductsπ X q.1 ⊗ₘ F.liftToBiproductsπ Y q.2) = 0 := by
-        rw [tensorHom_comp_tensorHom]
-        by_cases h1 : p.1 = q.1
-        · rw [F.liftToBiproductsι_π_of_ne Y fun h2 ↦ hp (Prod.ext h1 h2),
-            MonoidalPreadditive.tensor_zero]
-        · rw [F.liftToBiproductsι_π_of_ne X h1, MonoidalPreadditive.zero_tensor]
-      rw [Category.assoc, Category.assoc, reassoc_of% h, zero_comp, comp_zero, comp_zero]
+    F.liftToBiproducts.obj X ⊗ F.liftToBiproducts.obj Y ≅ F.liftToBiproducts.obj (X ⊗ Y) :=
+  (F.liftToBiproductsObjIso X ⊗ᵢ F.liftToBiproductsObjIso Y) ≪≫
+    rightDistributor _ _ ≪≫ biproduct.mapIso (fun _ ↦ leftDistributor _ _) ≪≫
+    biproductBiproductIso _ (fun i j ↦ F.obj (X.X i) ⊗ F.obj (Y.X j)) ≪≫
+    biproduct.whiskerEquiv (g := fun p ↦ F.obj ((X ⊗ Y).X p)) (Equiv.sigmaEquivProd X.ι Y.ι)
+      (fun p ↦ (Monoidal.μIso F (X.X p.1) (Y.X p.2)).symm) ≪≫
+    (F.liftToBiproductsObjIso (X ⊗ Y)).symm
+
+@[reassoc]
+private theorem tensorIso_hom_comp_π (X Y : Mat_ C) (p : X.ι × Y.ι) :
+    (F.tensorIso X Y).hom ≫ F.liftToBiproductsπ (X ⊗ Y) p =
+      (F.liftToBiproductsπ X p.1 ⊗ₘ F.liftToBiproductsπ Y p.2) ≫
+        LaxMonoidal.μ F (X.X p.1) (Y.X p.2) := by
+  obtain ⟨i, j⟩ := p
+  have h : (biproduct.whiskerEquiv (g := fun p ↦ F.obj ((X ⊗ Y).X p)) (Equiv.sigmaEquivProd X.ι Y.ι)
+      (fun p ↦ (Monoidal.μIso F (X.X p.1) (Y.X p.2)).symm)).hom ≫ biproduct.π _ (i, j) =
+        biproduct.π _ (⟨i, j⟩ : Σ _ : X.ι, Y.ι) ≫ LaxMonoidal.μ F (X.X i) (Y.X j) :=
+    whiskerEquiv_hom_comp_π _ _ (⟨i, j⟩ : Σ _ : X.ι, Y.ι)
+  simp only [tensorIso, ← liftToBiproductsObjIso_hom_comp_π, Iso.trans_hom, Iso.symm_hom,
+    Category.assoc, Iso.inv_hom_id_assoc]
+  rw [h]
+  simp [biproductBiproductIso, tensorHom_def, whisker_exchange_assoc]
 
 /-! ### The monoidal structure -/
 
-private theorem map_tensorHom_map_comp_tensorMor {X X' Y Y' : Mat_ C} (f : X ⟶ X') (g : Y ⟶ Y') :
-    (F.liftToBiproducts.map f ⊗ₘ F.liftToBiproducts.map g) ≫ F.tensorMor X' Y' =
-      F.tensorMor X Y ≫ F.liftToBiproducts.map (f ⊗ₘ g) := by
+private theorem map_tensorHom_map_comp_tensorIso_hom {X X' Y Y' : Mat_ C} (f : X ⟶ X')
+    (g : Y ⟶ Y') :
+    (F.liftToBiproducts.map f ⊗ₘ F.liftToBiproducts.map g) ≫ (F.tensorIso X' Y').hom =
+      (F.tensorIso X Y).hom ≫ F.liftToBiproducts.map (f ⊗ₘ g) := by
   refine liftToBiproducts_hom_ext fun q ↦ ?_
-  rw [Category.assoc, Category.assoc, tensorMor_comp_π, liftToBiproducts_map_comp_π,
+  rw [Category.assoc, Category.assoc, tensorIso_hom_comp_π, liftToBiproducts_map_comp_π,
     tensorHom_comp_tensorHom_assoc, liftToBiproducts_map_comp_π, liftToBiproducts_map_comp_π,
     Preadditive.comp_sum]
   calc _ = ∑ p : X.ι × Y.ι, ((F.liftToBiproductsπ X p.1 ≫ F.map (f p.1 q.1)) ⊗ₘ
@@ -212,20 +150,20 @@ private theorem map_tensorHom_map_comp_tensorMor {X X' Y Y' : Mat_ C} (f : X ⟶
         simp only [sum_tensor, tensor_sum, Preadditive.sum_comp]
     _ = _ := by
         refine Finset.sum_congr rfl fun p _ ↦ ?_
-        rw [tensorMor_comp_π_assoc, ← tensorHom_comp_tensorHom, Category.assoc,
+        rw [tensorIso_hom_comp_π_assoc, ← tensorHom_comp_tensorHom, Category.assoc,
           LaxMonoidal.μ_natural]
-        rfl
+        dsimp only [Mat_.tensorObj_X, Mat_.tensorHom_apply]
 
-omit [MonoidalPreadditive E] in
-private theorem tensorMor_associativity (X Y Z : Mat_ C) :
-    F.tensorMor X Y ▷ F.liftToBiproducts.obj Z ≫ F.tensorMor (X ⊗ Y) Z ≫
+private theorem tensorIso_hom_associativity (X Y Z : Mat_ C) :
+    (F.tensorIso X Y).hom ▷ F.liftToBiproducts.obj Z ≫ (F.tensorIso (X ⊗ Y) Z).hom ≫
         F.liftToBiproducts.map (α_ X Y Z).hom =
-      (α_ _ _ _).hom ≫ F.liftToBiproducts.obj X ◁ F.tensorMor Y Z ≫ F.tensorMor X (Y ⊗ Z) := by
+      (α_ _ _ _).hom ≫ F.liftToBiproducts.obj X ◁ (F.tensorIso Y Z).hom ≫
+        (F.tensorIso X (Y ⊗ Z)).hom := by
   refine liftToBiproducts_hom_ext fun ⟨i, j, k⟩ ↦ ?_
-  have h1 := F.tensorMor_comp_π X Y (i, j)
-  have h2 := F.tensorMor_comp_π Y Z (j, k)
-  have h3 := F.tensorMor_comp_π (X ⊗ Y) Z ((i, j), k)
-  have h4 := F.tensorMor_comp_π X (Y ⊗ Z) (i, j, k)
+  have h1 := F.tensorIso_hom_comp_π X Y (i, j)
+  have h2 := F.tensorIso_hom_comp_π Y Z (j, k)
+  have h3 := F.tensorIso_hom_comp_π (X ⊗ Y) Z ((i, j), k)
+  have h4 := F.tensorIso_hom_comp_π X (Y ⊗ Z) (i, j, k)
   dsimp only at h1 h2 h3 h4
   simp only [Category.assoc]
   rw [map_associator_hom_comp_π, reassoc_of% h3, h4, whiskerRight_comp_tensorHom_assoc, h1,
@@ -233,31 +171,29 @@ private theorem tensorMor_associativity (X Y Z : Mat_ C) :
     ← tensorHom_comp_whiskerLeft_assoc, ← associator_naturality_assoc]
   exact congrArg _ (LaxMonoidal.associativity F (X.X i) (Y.X j) (Z.X k))
 
-omit [MonoidalPreadditive E] in
-private theorem tensorMor_left_unitality (X : Mat_ C) :
+private theorem tensorIso_hom_left_unitality (X : Mat_ C) :
     (λ_ (F.liftToBiproducts.obj X)).hom = F.unitIso.hom ▷ F.liftToBiproducts.obj X ≫
-      F.tensorMor (𝟙_ (Mat_ C)) X ≫ F.liftToBiproducts.map (λ_ X).hom := by
+      (F.tensorIso (𝟙_ (Mat_ C)) X).hom ≫ F.liftToBiproducts.map (λ_ X).hom := by
   refine liftToBiproducts_hom_ext fun i ↦ ?_
-  have h := F.tensorMor_comp_π (𝟙_ (Mat_ C)) X (PUnit.unit, i)
+  have h := F.tensorIso_hom_comp_π (𝟙_ (Mat_ C)) X (PUnit.unit, i)
   dsimp only at h
   simp only [Category.assoc]
   rw [map_leftUnitor_hom_comp_π, reassoc_of% h, whiskerRight_comp_tensorHom_assoc,
     unitIso_hom_comp_π, ← leftUnitor_naturality, LaxMonoidal.left_unitality F (X.X i),
     tensorHom_def'_assoc]
-  rfl
+  dsimp only [Mat_.tensorUnit_X]
 
-omit [MonoidalPreadditive E] in
-private theorem tensorMor_right_unitality (X : Mat_ C) :
+private theorem tensorIso_hom_right_unitality (X : Mat_ C) :
     (ρ_ (F.liftToBiproducts.obj X)).hom = F.liftToBiproducts.obj X ◁ F.unitIso.hom ≫
-      F.tensorMor X (𝟙_ (Mat_ C)) ≫ F.liftToBiproducts.map (ρ_ X).hom := by
+      (F.tensorIso X (𝟙_ (Mat_ C))).hom ≫ F.liftToBiproducts.map (ρ_ X).hom := by
   refine liftToBiproducts_hom_ext fun i ↦ ?_
-  have h := F.tensorMor_comp_π X (𝟙_ (Mat_ C)) (i, PUnit.unit)
+  have h := F.tensorIso_hom_comp_π X (𝟙_ (Mat_ C)) (i, PUnit.unit)
   dsimp only at h
   simp only [Category.assoc]
   rw [map_rightUnitor_hom_comp_π, reassoc_of% h, whiskerLeft_comp_tensorHom_assoc,
     unitIso_hom_comp_π, ← rightUnitor_naturality, LaxMonoidal.right_unitality F (X.X i),
     tensorHom_def_assoc]
-  rfl
+  dsimp only [Mat_.tensorUnit_X]
 
 variable [MonoidalPreadditive C]
 
@@ -269,58 +205,50 @@ instance liftToBiproductsMonoidal : F.liftToBiproducts.Monoidal :=
     { εIso := unitIso F
       μIso := tensorIso F
       μIso_hom_natural_left := fun f X' ↦ by
-        have h := F.map_tensorHom_map_comp_tensorMor f (𝟙 X')
+        have h := F.map_tensorHom_map_comp_tensorIso_hom f (𝟙 X')
         rwa [CategoryTheory.Functor.map_id, tensorHom_id, tensorHom_id] at h
       μIso_hom_natural_right := fun X' f ↦ by
-        have h := F.map_tensorHom_map_comp_tensorMor (𝟙 X') f
+        have h := F.map_tensorHom_map_comp_tensorIso_hom (𝟙 X') f
         rwa [CategoryTheory.Functor.map_id, id_tensorHom, id_tensorHom] at h
-      associativity := tensorMor_associativity F
-      left_unitality := tensorMor_left_unitality F
-      right_unitality := tensorMor_right_unitality F }
+      associativity := tensorIso_hom_associativity F
+      left_unitality := tensorIso_hom_left_unitality F
+      right_unitality := tensorIso_hom_right_unitality F }
 
 /-- The unit of the extension, followed by the only projection, is the unit of the functor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem liftToBiproducts_ε_comp_π :
     LaxMonoidal.ε F.liftToBiproducts ≫ F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit =
       LaxMonoidal.ε F :=
   F.unitIso_hom_comp_π
 
 /-- The components of the tensorator of the extension are the tensorators of the functor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem liftToBiproducts_μ_comp_π (X Y : Mat_ C) (p : X.ι × Y.ι) :
     LaxMonoidal.μ F.liftToBiproducts X Y ≫ F.liftToBiproductsπ (X ⊗ Y) p =
       (F.liftToBiproductsπ X p.1 ⊗ₘ F.liftToBiproductsπ Y p.2) ≫
         LaxMonoidal.μ F (X.X p.1) (Y.X p.2) :=
-  F.tensorMor_comp_π X Y p
+  F.tensorIso_hom_comp_π X Y p
 
 /-- The restriction of the extension to one-term families is the functor, as a monoidal functor. -/
 instance : NatTrans.IsMonoidal F.embeddingLiftToBiproductsIso.hom where
   unit := by
-    have h : F.embeddingLiftToBiproductsIso.hom.app (𝟙_ C) =
-        F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit :=
-      F.embeddingLiftToBiproductsIso_hom_app (𝟙_ C)
-    rw [LaxMonoidal.comp_ε, Mat_.embedding_ε, h]
-    refine (Category.assoc _ _ _).trans
-      ((congrArg (_ ≫ ·) ?_).trans F.liftToBiproducts_ε_comp_π)
-    exact (congrArg (· ≫ F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit)
-      (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)
+    have h : (LaxMonoidal.ε F.liftToBiproducts ≫ F.liftToBiproducts.map (𝟙 (𝟙_ (Mat_ C)))) ≫
+        F.liftToBiproductsπ (𝟙_ (Mat_ C)) PUnit.unit = LaxMonoidal.ε F := by simp
+    rw [LaxMonoidal.comp_ε, Mat_.embedding_ε, embeddingLiftToBiproductsIso_hom_app_eq_π]
+    -- `(Mat_.embedding C).obj (𝟙_ C)` is by definition `𝟙_ (Mat_ C)`.
+    exact h
   tensor X Y := by
-    have h (Z : C) : F.embeddingLiftToBiproductsIso.hom.app Z =
-        F.liftToBiproductsπ ((Mat_.embedding C).obj Z) PUnit.unit :=
-      F.embeddingLiftToBiproductsIso_hom_app Z
-    have h' : F.liftToBiproducts.map (Mat_.embeddingTensorIso X Y).hom ≫
-        F.liftToBiproductsπ ((Mat_.embedding C).obj (X ⊗ Y)) PUnit.unit =
-          F.liftToBiproductsπ ((Mat_.embedding C).obj X ⊗ (Mat_.embedding C).obj Y)
-            (PUnit.unit, PUnit.unit) := by
-      refine (F.liftToBiproducts_map_comp_π (Mat_.embeddingTensorIso X Y).hom PUnit.unit).trans ?_
-      let _ : Unique ((Mat_.embedding C).obj X ⊗ (Mat_.embedding C).obj Y).ι :=
-        { default := (PUnit.unit, PUnit.unit), uniq := fun _ ↦ rfl }
-      refine (Fintype.sum_unique _).trans ?_
-      refine (congrArg (_ ≫ F.map ·) (Mat_.embeddingTensorIso_hom_apply X Y _ _)).trans ?_
-      exact (congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id F _)).trans (Category.comp_id _)
-    rw [LaxMonoidal.comp_μ, Mat_.embedding_μ, h, h, h]
-    refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h').trans ?_)
-    exact F.liftToBiproducts_μ_comp_π ((Mat_.embedding C).obj X) ((Mat_.embedding C).obj Y)
-      (PUnit.unit, PUnit.unit)
+    have h : (LaxMonoidal.μ F.liftToBiproducts ((Mat_.embedding C).obj X)
+        ((Mat_.embedding C).obj Y) ≫ F.liftToBiproducts.map (Mat_.embeddingTensorIso X Y).hom) ≫
+          F.liftToBiproductsπ ((Mat_.embedding C).obj (X ⊗ Y)) PUnit.unit =
+        (F.liftToBiproductsπ ((Mat_.embedding C).obj X) PUnit.unit ⊗ₘ
+          F.liftToBiproductsπ ((Mat_.embedding C).obj Y) PUnit.unit) ≫ LaxMonoidal.μ F X Y := by
+      rw [Category.assoc, map_embeddingTensorIso_hom_comp_π]
+      exact F.liftToBiproducts_μ_comp_π ((Mat_.embedding C).obj X) ((Mat_.embedding C).obj Y)
+        (PUnit.unit, PUnit.unit)
+    rw [LaxMonoidal.comp_μ, Mat_.embedding_μ]
+    simp only [embeddingLiftToBiproductsIso_hom_app_eq_π]
+    -- The values of the composite functor are by definition those of the extension.
+    exact h
 
 end CategoryTheory.Functor
