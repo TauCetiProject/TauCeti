@@ -31,8 +31,8 @@ For an ideal `J = G + P` of `P` with `G` nonempty, the saturation `(nJ)^sat` of 
 (`Set.saturatedMultiple`, the `m` with `c • m ∈ (cn)J` for some `c > 0`) is cut out by the order
 function when `σ` is lattice rational: `m ∈ (nJ)^sat` exactly when `⟨m, x⟩ ≥ n · ord_J(x)` for every
 `x ∈ σ` (`TauCeti.Toric.IsLatticeRational.mem_saturatedMultiple_iff`). This is the identity
-`J_{n·ord_J} = (nJ)^sat` of Kempf–Knudsen–Mumford–Saint-Donat. In particular the saturated multiples
-of two such ideals agree exactly when their order functions agree on `σ`
+`J_{n·ord_J} = (nJ)^sat` of Kempf–Knudsen–Mumford–Saint-Donat. In particular
+`(nJ)^sat = (n'J')^sat` for two such ideals exactly when `n · ord_J = n' · ord_{J'}` on `σ`
 (`TauCeti.Toric.IsLatticeRational.saturatedMultiple_eq_saturatedMultiple_iff`), so a saturated
 ideal is determined by its order function.
 
@@ -49,6 +49,7 @@ and nonnegativity at `(1, g)` for the generator `g` realizing `ord_J(v)` gives t
   finite set of characters.
 * `TauCeti.Toric.concaveOn_orderFunction`, `TauCeti.Toric.orderFunction_smul`,
   `TauCeti.Toric.add_le_orderFunction_add`: concavity, positive homogeneity and superadditivity.
+* `TauCeti.Toric.orderFunction_anti`: adding generators lowers the order function.
 * `TauCeti.Toric.orderFunction_add`, `TauCeti.Toric.orderFunction_nsmul`:
   `ord_{J + J'} = ord_J + ord_{J'}` and `ord_{nJ} = n · ord_J`.
 * `TauCeti.Toric.subset_dualSemigroup_iff_forall_orderFunction_nonneg`: `ord_J ≥ 0` on `σ` exactly
@@ -119,6 +120,12 @@ theorem exists_mem_orderFunction_eq {G : Finset (N →+ ℤ)} (hG : G.Nonempty) 
   obtain ⟨g, hg⟩ := Finite.ciInf_mem fun g : G ↦ hi.realCharacter g x
   exact ⟨g, g.property, hg.symm⟩
 
+/-- Adding generators lowers the order function: for `G ⊆ G'` with `G` nonempty,
+`ord_{G'} ≤ ord_G`. -/
+theorem orderFunction_anti {G G' : Finset (N →+ ℤ)} (hG : G.Nonempty) (h : G ⊆ G') (x : V) :
+    orderFunction hi G' x ≤ orderFunction hi G x :=
+  (le_orderFunction_iff hG).mpr fun _ hg ↦ orderFunction_le (h hg) x
+
 /-- The order function of a principal fractional ideal `g + P` is the real extension of `g`. -/
 @[simp]
 theorem orderFunction_singleton (g : N →+ ℤ) (x : V) :
@@ -176,6 +183,7 @@ theorem orderFunction_add [DecidableEq (N →+ ℤ)] {G G' : Finset (N →+ ℤ)
 
 /-- The order function of the `n`-th multiple of a fractional ideal is `n` times its order
 function: `ord_{nJ} = n · ord_J`. -/
+@[simp]
 theorem orderFunction_nsmul [DecidableEq (N →+ ℤ)] (G : Finset (N →+ ℤ)) (n : ℕ) (x : V) :
     orderFunction hi (n • G) x = n * orderFunction hi G x := by
   rcases G.eq_empty_or_nonempty with rfl | hG
@@ -217,8 +225,12 @@ theorem mul_orderFunction_le_of_mem_saturatedMultiple {G : Finset (dualSemigroup
     rw [map_multiset_sum, ← nsmul_eq_mul, ← Multiset.card_map f t]
     refine Multiset.card_nsmul_le_sum fun y hy ↦ ?_
     obtain ⟨g, hg, rfl⟩ := Multiset.mem_map.mp hy
-    exact orderFunction_le (Finset.mem_map_of_mem _ (Finset.mem_coe.mp (hts g hg))) x
-  have hd0 : 0 ≤ f d := (mem_dualSemigroup hi _).mp d.property hx
+    rw [hf]
+    exact orderFunction_le
+      (Finset.mem_map.mpr ⟨g, Finset.mem_coe.mp (hts g hg), Function.Embedding.subtype_apply _⟩) x
+  have hd0 : 0 ≤ f d := by
+    rw [hf]
+    exact (mem_dualSemigroup hi _).mp d.property hx
   have hcm := congrArg f hd
   rw [map_nsmul, map_add, nsmul_eq_mul, hf] at hcm
   rw [htc] at hsum
@@ -267,45 +279,39 @@ theorem IsLatticeRational.mem_saturatedMultiple_iff (hσ : IsLatticeRational i �
   linarith [mul_nonneg (Int.natCast_nonneg n) (by simpa using h1 : 0 ≤ φ (1, 0) + (g : N →+ ℤ) v)]
 
 /-- Inclusions between saturated multiples are reverse inequalities between order functions: for
-ideals `J = G + P` and `J' = G' + P` with nonempty finite generating sets and `n ≠ 0`,
-`(nJ)^sat ⊆ (nJ')^sat` exactly when `ord_{J'} ≤ ord_J` on `σ`. -/
+ideals `J = G + P` and `J' = G' + P` with nonempty finite generating sets,
+`(nJ)^sat ⊆ (n'J')^sat` exactly when `n' · ord_{J'} ≤ n · ord_J` on `σ`. -/
 theorem IsLatticeRational.saturatedMultiple_subset_saturatedMultiple_iff
     (hσ : IsLatticeRational i σ) {G G' : Finset (dualSemigroup hi σ)} (hG : G.Nonempty)
-    (hG' : G'.Nonempty) {n : ℕ} (hn : n ≠ 0) :
+    (hG' : G'.Nonempty) {n n' : ℕ} :
     (G : Set (dualSemigroup hi σ)).saturatedMultiple n ⊆
-        (G' : Set (dualSemigroup hi σ)).saturatedMultiple n ↔
-      ∀ x ∈ σ, orderFunction hi (G'.map (Function.Embedding.subtype _)) x ≤
-        orderFunction hi (G.map (Function.Embedding.subtype _)) x := by
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+        (G' : Set (dualSemigroup hi σ)).saturatedMultiple n' ↔
+      ∀ x ∈ σ, n' * orderFunction hi (G'.map (Function.Embedding.subtype _)) x ≤
+        n * orderFunction hi (G.map (Function.Embedding.subtype _)) x := by
   refine ⟨fun hsub x hx ↦ ?_, fun hle m hm ↦ ?_⟩
-  · -- The sum `n • g` of `n` copies of a generator `g` of `J` lies in `(nJ)^sat ⊆ (nJ')^sat`.
+  · -- The sum `n • g` of `n` copies of a generator `g` of `J` lies in `(nJ)^sat ⊆ (n'J')^sat`.
     obtain ⟨g, hg, hgx⟩ := exists_mem_orderFunction_eq (hi := hi) hG.map x
     obtain ⟨g, hgG, rfl⟩ := Finset.mem_map.mp hg
-    have hmem : n • g ∈ (G : Set (dualSemigroup hi σ)).saturatedMultiple n := by
-      simpa using Set.sum_add_mem_saturatedMultiple (s := (G : Set (dualSemigroup hi σ)))
-        (t := Multiset.replicate n g) (fun g' hg' ↦ (Multiset.eq_of_mem_replicate hg').symm ▸ hgG) 0
-    have := (hσ.mem_saturatedMultiple_iff hG' n _).mp (hsub hmem) x hx
+    have hmem : n • g ∈ (G : Set (dualSemigroup hi σ)).saturatedMultiple n :=
+      Set.nsmul_subset_saturatedMultiple (Set.nsmul_mem_nsmul (Finset.mem_coe.mpr hgG))
     rw [hgx]
-    refine le_of_mul_le_mul_left ?_ hnpos
-    simpa using this
-  · rw [hσ.mem_saturatedMultiple_iff hG' n m]
-    intro x hx
-    exact (mul_le_mul_of_nonneg_left (hle x hx) hnpos.le).trans
-      ((hσ.mem_saturatedMultiple_iff hG n m).mp hm x hx)
+    simpa using (hσ.mem_saturatedMultiple_iff hG' n' _).mp (hsub hmem) x hx
+  · exact (hσ.mem_saturatedMultiple_iff hG' n' m).mpr fun x hx ↦
+      (hle x hx).trans ((hσ.mem_saturatedMultiple_iff hG n m).mp hm x hx)
 
 /-- **Saturated ideals are determined by their order functions.** For ideals `J = G + P` and
 `J' = G' + P` of the dual semigroup of a lattice-rational cone, with nonempty finite generating
-sets, and `n ≠ 0`, the saturations `(nJ)^sat` and `(nJ')^sat` agree exactly when `ord_J` and
-`ord_{J'}` agree on `σ`. -/
+sets, the saturations `(nJ)^sat` and `(n'J')^sat` agree exactly when `n · ord_J` and
+`n' · ord_{J'}` agree on `σ`. -/
 theorem IsLatticeRational.saturatedMultiple_eq_saturatedMultiple_iff
     (hσ : IsLatticeRational i σ) {G G' : Finset (dualSemigroup hi σ)} (hG : G.Nonempty)
-    (hG' : G'.Nonempty) {n : ℕ} (hn : n ≠ 0) :
+    (hG' : G'.Nonempty) {n n' : ℕ} :
     (G : Set (dualSemigroup hi σ)).saturatedMultiple n =
-        (G' : Set (dualSemigroup hi σ)).saturatedMultiple n ↔
-      ∀ x ∈ σ, orderFunction hi (G.map (Function.Embedding.subtype _)) x =
-        orderFunction hi (G'.map (Function.Embedding.subtype _)) x := by
-  rw [Set.Subset.antisymm_iff, hσ.saturatedMultiple_subset_saturatedMultiple_iff hG hG' hn,
-    hσ.saturatedMultiple_subset_saturatedMultiple_iff hG' hG hn]
+        (G' : Set (dualSemigroup hi σ)).saturatedMultiple n' ↔
+      ∀ x ∈ σ, n * orderFunction hi (G.map (Function.Embedding.subtype _)) x =
+        n' * orderFunction hi (G'.map (Function.Embedding.subtype _)) x := by
+  rw [Set.Subset.antisymm_iff, hσ.saturatedMultiple_subset_saturatedMultiple_iff hG hG',
+    hσ.saturatedMultiple_subset_saturatedMultiple_iff hG' hG]
   exact ⟨fun h x hx ↦ le_antisymm (h.2 x hx) (h.1 x hx),
     fun h ↦ ⟨fun x hx ↦ (h x hx).ge, fun x hx ↦ (h x hx).le⟩⟩
 
