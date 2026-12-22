@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # The cuspidal minimal surface `z ↦ (z², z³)`
@@ -185,18 +186,7 @@ theorem range_cusp : range cusp = cuspCurve := by
 /-- **The closure of the punctured cusp is the cuspidal curve.** The closure of the image of
 `ℂ ∖ {0}` is the image of `ℂ`, which adds exactly the origin. -/
 theorem closure_image_cusp_compl_zero : closure (cusp '' {0}ᶜ) = cuspCurve := by
-  rw [← range_cusp]
-  apply subset_antisymm
-  · exact closure_minimal (image_subset_range _ _) isClosedEmbedding_cusp.isClosed_range
-  · rw [← image_univ, ← closure_compl_singleton (0 : ℂ)]
-    exact image_closure_subset_closure_image continuous_cusp
-
-/-- The real inner product of `ℂ` rescales by `|α|²` under multiplication by `α`. -/
-private theorem inner_mul_mul (α v w : ℂ) : ⟪α * v, α * w⟫_ℝ = ‖α‖ ^ 2 * ⟪v, w⟫_ℝ := by
-  have h : α * w * conj (α * v) = (Complex.normSq α : ℂ) * (w * conj v) := by
-    rw [map_mul, ← Complex.mul_conj]
-    ring
-  rw [Complex.inner, Complex.inner, h, Complex.re_ofReal_mul, Complex.normSq_eq_norm_sq]
+  rw [isClosedEmbedding_cusp.closure_image_eq, closure_compl_singleton (0 : ℂ), image_univ, range_cusp]
 
 private theorem hasFDerivAt_cusp (z : ℂ) : HasFDerivAt cusp (complexProdL.comp
     (((2 * z) • (1 : ℂ →L[ℝ] ℂ)).prod ((3 * z ^ 2) • (1 : ℂ →L[ℝ] ℂ)))) z := by
@@ -217,7 +207,9 @@ theorem fderiv_cusp_apply (z v : ℂ) :
 theorem inner_fderiv_cusp (z v w : ℂ) :
     ⟪fderiv ℝ cusp z v, fderiv ℝ cusp z w⟫_ℝ = (4 * ‖z‖ ^ 2 + 9 * ‖z‖ ^ 4) * ⟪v, w⟫_ℝ := by
   rw [fderiv_cusp_apply, fderiv_cusp_apply, LinearIsometryEquiv.inner_map_map, prod_inner_apply,
-    ofLp_toLp, ofLp_toLp, inner_mul_mul, inner_mul_mul, norm_mul, norm_mul, norm_pow]
+    ofLp_toLp, ofLp_toLp, ← smul_eq_mul (2 * z) v, ← smul_eq_mul (2 * z) w,
+    ← smul_eq_mul (3 * z ^ 2) v, ← smul_eq_mul (3 * z ^ 2) w,
+    TauCeti.real_inner_smul_smul, TauCeti.real_inner_smul_smul, norm_mul, norm_mul, norm_pow]
   norm_num
   ring
 
