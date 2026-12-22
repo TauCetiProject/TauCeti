@@ -209,13 +209,15 @@ theorem not_isMultiplicative_bernstein : ¬ IsMultiplicative (bernstein (𝕜 :=
     exact_mod_cast (by norm_num : 2 < 3)
   have hmul := h.comp_add_le_mul S T 1 1
   simp only [bernstein_apply, Nat.reduceAdd, h2] at hmul
-  have hS := bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 3) 1
-  have hT := bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 3) 1
-  norm_num at hS hT
+  have hS : (S.bernsteinNumber 1 : ℝ) ≤ √3 / √2 :=
+    (bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 3) 1).trans_eq (by norm_num)
+  have hT : (T.bernsteinNumber 1 : ℝ) ≤ (√2)⁻¹ :=
+    (bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 3) 1).trans_eq (by norm_num)
   have h1 : (1 : ℝ) ≤ S.bernsteinNumber 1 * T.bernsteinNumber 1 := by exact_mod_cast hmul
   -- `b₁(S) b₁(T) ≤ √3 / √2 · (√2)⁻¹ = √3 / 2 < 1`.
   grw [hS, hT] at h1
-  rw [div_eq_mul_inv, mul_assoc, ← mul_inv, Real.mul_self_sqrt zero_le_two] at h1
+  have hval : √3 / √2 * (√2)⁻¹ = √3 / 2 := by
+    rw [div_eq_mul_inv, mul_assoc, ← mul_inv, Real.mul_self_sqrt zero_le_two, div_eq_mul_inv]
   have h3 : √3 < 2 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
   linarith
 
@@ -232,8 +234,7 @@ private theorem inv_three_le_bernsteinNumber_add {E F : Type*} [NormedAddCommGro
   have hgx (x : E) : (inr 𝕜 E F ∘L J ∘L fst 𝕜 E F +
       inl 𝕜 E F ∘L K ∘L ((9 : 𝕜)⁻¹ • snd 𝕜 E F)) (g x) = (3 : 𝕜)⁻¹ • g x := by
     ext
-    · simp [g, hKJ, smul_smul]
-      norm_num
+    · norm_num [g, hKJ, smul_smul]
     · simp [g, smul_smul]
   have hrank : Module.rank 𝕜 (LinearMap.range (g : E →ₗ[𝕜] E × F)) = n + 1 := by
     have h := lift_rank_range_of_injective (g : E →ₗ[𝕜] E × F) hg
@@ -264,11 +265,12 @@ theorem not_isAdditive_bernstein : ¬ IsAdditive (bernstein (𝕜 := 𝕜)) := b
     (inl 𝕜 E F ∘L K ∘L ((9 : 𝕜)⁻¹ • snd 𝕜 E F)) 35 35
   simp only [bernstein_apply, Nat.reduceAdd] at hadd
   -- `b₃₅(S) ≤ b₃₅(J) ≤ 1/6` and `b₃₅(T) ≤ b₃₅(K) / 9 ≤ √71/54`, by the ideal inequality.
-  have hJ := bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 71) 35
-  have hK := bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 71) 35
   have h36 : √36 = 6 := by
     rw [show (36 : ℝ) = 6 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  norm_num [h36] at hJ hK
+  have hJ : (J.bernsteinNumber 35 : ℝ) ≤ 1 / 6 :=
+    (bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 71) 35).trans_eq (by norm_num [h36])
+  have hK : (K.bernsteinNumber 35 : ℝ) ≤ √71 / 6 :=
+    (bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 71) 35).trans_eq (by norm_num [h36])
   have hS := NNReal.coe_le_coe.mpr (bernsteinNumber_comp_comp_le (inr 𝕜 E F) J (fst 𝕜 E F) 35)
   have hT := NNReal.coe_le_coe.mpr
     (bernsteinNumber_comp_comp_le (inl 𝕜 E F) K ((9 : 𝕜)⁻¹ • snd 𝕜 E F) 35)
