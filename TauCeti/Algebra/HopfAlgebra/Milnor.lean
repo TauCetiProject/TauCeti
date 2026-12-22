@@ -28,13 +28,14 @@ comultiplication
 
 `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`,
 
-with the convention `ξ₀ = 1`, and the counit vanishing on `ξₙ` for `n ≥ 1`. This is Milnor's
-description of the dual of the Steenrod algebra: for `R = 𝔽₂` and `p = 2` it is the dual Steenrod
-algebra `A_* = H_*(H𝔽₂; 𝔽₂)`, with `ξₙ` in degree `2ⁿ - 1`; for an odd prime `p` and `R = 𝔽_p`
-it is the sub-Hopf algebra `P_* = 𝔽_p[ξ₁, ξ₂, …]` of the dual Steenrod algebra, with `ξₙ` in
-degree `2(pⁿ - 1)`, the exterior generators `τᵢ` being the rest of it. The construction here is
-purely algebraic; identifying it with the homology of the mod-`p` Eilenberg–MacLane spectrum is
-Milnor's theorem. For `p = 1` the comultiplication `Δ ξₙ = ∑_{i + j = n} ξᵢ ⊗ ξⱼ` is that of
+with the convention `ξ₀ = 1`, and the counit vanishing on `ξₙ` for `n ≥ 1`; the bialgebra
+structure only needs `R` to be a commutative semiring. This is Milnor's description of the dual
+of the Steenrod algebra: for `R = 𝔽₂` and `p = 2` it is the dual Steenrod algebra
+`A_* = H_*(H𝔽₂; 𝔽₂)`, with `ξₙ` in degree `2ⁿ - 1`; for an odd prime `p` and `R = 𝔽_p` it is the
+sub-Hopf algebra `P_* = 𝔽_p[ξ₁, ξ₂, …]` of the dual Steenrod algebra, with `ξₙ` in degree
+`2(pⁿ - 1)`, the exterior generators `τᵢ` being the rest of it. The construction here is purely
+algebraic; identifying it with the homology of the mod-`p` Eilenberg–MacLane spectrum is Milnor's
+theorem. For `p = 1` the comultiplication `Δ ξₙ = ∑_{i + j = n} ξᵢ ⊗ ξⱼ` is that of
 the coordinate ring of the group of power series `1 + ξ₁ t + ξ₂ t² + ⋯` under multiplication.
 
 Coassociativity reduces, on each `ξₙ`, to the reindexing of the sum over the triples
@@ -87,11 +88,12 @@ namespace TauCeti
 
 universe u
 
-/-- **The Milnor Hopf algebra** `R[ξ₁, ξ₂, …]` over a commutative ring `R`: the polynomial ring
-on generators `ξ (n + 1)`, with Milnor's comultiplication `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`
-when `R` has exponential characteristic `p`. As a commutative `R`-algebra it is
+/-- **The Milnor Hopf algebra** `R[ξ₁, ξ₂, …]` over a commutative semiring `R`: the polynomial
+ring on generators `ξ (n + 1)`, with Milnor's comultiplication
+`Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ` when `R` has exponential characteristic `p`, and with
+Milnor's conjugation as antipode when `R` is moreover a ring. As a commutative `R`-algebra it is
 `MvPolynomial ℕ R`; the number `p` only enters the coalgebra structure. -/
-structure MilnorHopfAlgebra (R : Type u) [CommRing R] (p : ℕ) : Type u where
+structure MilnorHopfAlgebra (R : Type u) [CommSemiring R] (p : ℕ) : Type u where
   /-- The element of the Milnor Hopf algebra given by a polynomial in the generators. -/
   ofMvPolynomial ::
   /-- The polynomial in the generators underlying an element of the Milnor Hopf algebra. -/
@@ -99,10 +101,16 @@ structure MilnorHopfAlgebra (R : Type u) [CommRing R] (p : ℕ) : Type u where
 
 namespace MilnorHopfAlgebra
 
-variable (R : Type u) [CommRing R] (p : ℕ)
+variable (R : Type u) [CommSemiring R] (p : ℕ)
 
-/-- The ring structure of the polynomial ring `MvPolynomial ℕ R`. -/
-noncomputable instance instCommRing : CommRing (MilnorHopfAlgebra R p) :=
+/-- The semiring structure of the polynomial ring `MvPolynomial ℕ R`. -/
+noncomputable instance instCommSemiring : CommSemiring (MilnorHopfAlgebra R p) :=
+  (⟨toMvPolynomial, ofMvPolynomial, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+    MilnorHopfAlgebra R p ≃ MvPolynomial ℕ R).commSemiring
+
+/-- The ring structure of the polynomial ring `MvPolynomial ℕ R`, over a commutative ring. -/
+noncomputable instance instCommRing {R : Type u} [CommRing R] :
+    CommRing (MilnorHopfAlgebra R p) :=
   (⟨toMvPolynomial, ofMvPolynomial, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
     MilnorHopfAlgebra R p ≃ MvPolynomial ℕ R).commRing
 
@@ -294,6 +302,8 @@ end Bialgebra
 /-! ### The antipode -/
 
 section HopfAlgebra
+
+variable {R : Type u} [CommRing R] {p : ℕ}
 
 /- The antipode is the algebra homomorphism determined on the generators by Milnor's recursion
 `χ ξ₀ = 1` and `χ ξₙ = -∑_{k < n} ξ_{n - k} ^ p ^ k χ ξₖ` for `n ≥ 1`. The mirrored recursion
