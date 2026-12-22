@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.Smoothing
+public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive
 
@@ -20,11 +21,11 @@ induced orientation a torsor under `H²(M; ℤ)`, when there are any.
 
 **The action.** Every class `a` of `H²(M; ℤ)` is the transition class
 (`TauCeti.circleBundleTransitionClass`) of a smooth principal circle bundle `L`, and `a` acts by
-`[s] ↦ [s.twist L]`. The twists of `s` by `L` and `L'` are isomorphic exactly when `L` and `L'` have
-the same transition class (`TauCeti.SpinCStructure.nonempty_twist_equiv_twist_iff`). So the action
-is well defined (`TauCeti.SpinCStructure.isoClassAddAction`) and free. It is an action because
-twisting by `L` and then by `L'` is twisting by `L ⊗ L'`, whose transition class is the sum of those
-of `L` and `L'`.
+`[s] ↦ [s.twist L]` on isomorphism classes (`TauCeti.SpinCStructure.IsoClass`). The twists of `s` by
+`L` and `L'` are isomorphic exactly when `L` and `L'` have the same transition class
+(`TauCeti.SpinCStructure.nonempty_twist_equiv_twist_iff`). So the action is well defined
+(`TauCeti.SpinCStructure.isoClassAddAction`) and free. It is an action because twisting by `L` and
+then by `L'` is twisting by `L ⊗ L'`, whose transition class is the sum of those of `L` and `L'`.
 
 **Transitivity.** Two `Spinᶜ` structures which induce the same orientation differ by the twist by a
 topological principal circle bundle
@@ -41,8 +42,6 @@ definitions with the model as an explicit argument, not global instances.
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.IsoClass`: the isomorphism classes of `Spinᶜ` structures on `V`.
-* `TauCeti.SpinCStructure.IsoClass.fiberOrientation`: the orientation of `V` induced by a class.
 * `TauCeti.SpinCStructure.isoClassAddAction`: the action of `H²(M; ℤ)` by twisting.
 * `TauCeti.SpinCStructure.isoClassAddTorsor`: the torsor of classes with a fixed orientation.
 
@@ -64,6 +63,7 @@ noncomputable section
 
 open Bundle CategoryTheory Module TopologicalSpace
 open TauCeti.PrincipalBundle
+open TauCeti.OrthonormalFrameLift.IsoClass (mk_surjective mk_eq_mk_iff fiberOrientation_mk)
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -80,53 +80,6 @@ circle bundles take values. -/
 local macro "H²(" M:term "; " "ℤ" ")" : term =>
   `((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
     (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of $M) 2))
-
-/-! ### Isomorphism classes -/
-
-section IsoClass
-
-variable (F V n) in
-/-- `Spinᶜ` structures are identified when there is an isomorphism between them which respects the
-frames. -/
-def isoSetoid : Setoid (SpinCStructure F V n) where
-  r s t := Nonempty (s.Equiv t)
-  iseqv := ⟨fun s ↦ ⟨.refl s⟩, fun ⟨φ⟩ ↦ ⟨φ.symm⟩, fun ⟨φ⟩ ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩⟩
-
-variable (F V n) in
-/-- The **isomorphism classes of `Spinᶜ` structures** on the bundle `V` of rank `n`. -/
-def IsoClass := Quotient (isoSetoid F V n)
-
-namespace IsoClass
-
-/-- The isomorphism class of a `Spinᶜ` structure. -/
-def mk (s : SpinCStructure F V n) : IsoClass F V n := Quotient.mk _ s
-
-/-- Every class is the class of a `Spinᶜ` structure. -/
-theorem mk_surjective : Function.Surjective (mk : SpinCStructure F V n → IsoClass F V n) :=
-  Quotient.mk_surjective
-
-/-- `Spinᶜ` structures have the same class exactly when they are isomorphic. -/
-theorem mk_eq_mk_iff {s t : SpinCStructure F V n} : mk s = mk t ↔ Nonempty (s.Equiv t) :=
-  Quotient.eq
-
-/-- The orientation of the fibres of `V` induced by a class of `Spinᶜ` structures and an orientation
-of `ℝⁿ`. -/
-def fiberOrientation (c : IsoClass F V n) (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
-    (x : M) : Orientation ℝ (V x) (Fin n) :=
-  Quotient.lift (fun s : SpinCStructure F V n ↦ OrthonormalFrameLift.fiberOrientation s o x)
-    (fun s t (h : Nonempty (s.Equiv t)) ↦ h.elim fun φ ↦
-      (φ.fiberOrientation_eq det_toSpecialOrthogonal_pos o x).symm) c
-
-/-- The orientation induced by the class of `s` is the one induced by `s`. -/
-@[simp]
-theorem fiberOrientation_mk (s : SpinCStructure F V n)
-    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
-    (mk s).fiberOrientation o = OrthonormalFrameLift.fiberOrientation s o :=
-  (rfl)
-
-end IsoClass
-
-end IsoClass
 
 /-! ### Twists by circle bundles with given transition classes -/
 
@@ -188,14 +141,14 @@ private theorem existsUnique_twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) :
     ∃! d : IsoClass F V n, ∀ (L : M → Type) [TopologicalSpace (TotalSpace Circle L)]
       [∀ x, TopologicalSpace (L x)] [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)]
       [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
-      (s : SpinCStructure F V n), circleBundleTransitionClass L IM = a → IsoClass.mk s = c →
-        IsoClass.mk (s.twist L) = d := by
-  obtain ⟨t, rfl⟩ := IsoClass.mk_surjective c
+      (s : SpinCStructure F V n), circleBundleTransitionClass L IM = a → c = .mk s →
+        d = .mk (s.twist L) := by
+  obtain ⟨t, rfl⟩ := mk_surjective c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
-  refine ⟨.mk (t.twist Q), fun L _ _ _ _ _ _ s hL hs ↦ ?_, fun d hd ↦ (hd Q t rfl rfl).symm⟩
-  obtain ⟨φ⟩ := IsoClass.mk_eq_mk_iff.1 hs
+  refine ⟨.mk (t.twist Q), fun L _ _ _ _ _ _ s hL hs ↦ ?_, fun d hd ↦ hd Q t rfl rfl⟩
+  obtain ⟨φ⟩ := mk_eq_mk_iff.1 hs.symm
   obtain ⟨ψ⟩ := (circleBundleTransitionClass_eq_iff_nonempty_equiv IM L Q).1 hL
-  exact IsoClass.mk_eq_mk_iff.2 (nonempty_twist_equiv_twist L Q φ ψ)
+  exact (mk_eq_mk_iff.2 (nonempty_twist_equiv_twist L Q φ ψ)).symm
 
 /-- The class of the twists of the structures in `c` by circle bundles of transition class `a`. -/
 private def twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) : IsoClass F V n :=
@@ -208,24 +161,24 @@ private theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Cir
     [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
     (s : SpinCStructure F V n) :
     twistClass IM (circleBundleTransitionClass L IM) (.mk s) = .mk (s.twist L) :=
-  ((existsUnique_twistClass IM _ _).choose_spec.1 L s rfl rfl).symm
+  (existsUnique_twistClass IM _ _).choose_spec.1 L s rfl rfl
 
 /-- Twisting by the zero class changes no class of `Spinᶜ` structures. -/
 private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c = c := by
-  obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
+  obtain ⟨s, rfl⟩ := mk_surjective c
   obtain ⟨Q, _, _, _, _, _, _, hQ⟩ := exists_circleBundleTransitionClass_eq IM (0 : H²(M; ℤ))
   rw [← hQ, twistClass_mk]
-  exact IsoClass.mk_eq_mk_iff.2
+  exact mk_eq_mk_iff.2
     ((s.nonempty_twist_equiv_self_iff_circleBundleTransitionClass_eq_zero IM Q).2 hQ)
 
 /-- Twisting by a sum of classes is twisting by one and then by the other. -/
 private theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
     twistClass IM (a + b) c = twistClass IM a (twistClass IM b c) := by
-  obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
+  obtain ⟨s, rfl⟩ := mk_surjective c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   rw [add_comm, ← circleBundleTransitionClass_tensor, twistClass_mk, twistClass_mk, twistClass_mk]
-  exact IsoClass.mk_eq_mk_iff.2 ⟨(s.twistTwistTensorEquiv Q P).symm⟩
+  exact mk_eq_mk_iff.2 ⟨(s.twistTwistTensorEquiv Q P).symm⟩
 
 /-- **The action of `H²(M; ℤ)` on isomorphism classes of `Spinᶜ` structures** by twisting: the
 transition class of a smooth principal circle bundle `L` sends the class of `s` to that of
@@ -239,12 +192,13 @@ def isoClassAddAction : AddAction (H²(M; ℤ)) (IsoClass F V n) where
 
 /-- The transition class of a smooth principal circle bundle `L` acts on classes of `Spinᶜ`
 structures by twisting by `L`. -/
+@[simp]
 theorem circleBundleTransitionClass_vadd_mk (L : M → Type) [TopologicalSpace (TotalSpace Circle L)]
     [∀ x, TopologicalSpace (L x)] [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)]
     [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
     (s : SpinCStructure F V n) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
-    circleBundleTransitionClass L IM +ᵥ IsoClass.mk s = .mk (s.twist L) :=
+    circleBundleTransitionClass L IM +ᵥ OrthonormalFrameLift.IsoClass.mk s = .mk (s.twist L) :=
   twistClass_mk IM L s
 
 /-- The action of `H²(M; ℤ)` on classes of `Spinᶜ` structures preserves the induced orientation. -/
@@ -252,12 +206,13 @@ theorem circleBundleTransitionClass_vadd_mk (L : M → Type) [TopologicalSpace (
 theorem fiberOrientation_vadd (a : H²(M; ℤ)) (c : IsoClass F V n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
-    (a +ᵥ c).fiberOrientation o = c.fiberOrientation o := by
-  obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
+    (a +ᵥ c).fiberOrientation det_toSpecialOrthogonal_pos o =
+      c.fiberOrientation det_toSpecialOrthogonal_pos o := by
+  obtain ⟨s, rfl⟩ := mk_surjective c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   ext1 x
-  rw [circleBundleTransitionClass_vadd_mk, IsoClass.fiberOrientation_mk,
-    IsoClass.fiberOrientation_mk, fiberOrientation_twist]
+  rw [circleBundleTransitionClass_vadd_mk, fiberOrientation_mk, fiberOrientation_mk,
+    fiberOrientation_twist]
 
 /-- **The action of `H²(M; ℤ)` on classes of `Spinᶜ` structures is free**, torsion classes
 included. -/
@@ -265,11 +220,11 @@ theorem vadd_left_injective (c : IsoClass F V n) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     Function.Injective fun a : H²(M; ℤ) ↦ a +ᵥ c := by
   intro a b hab
-  obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
+  obtain ⟨s, rfl⟩ := mk_surjective c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   simp only [circleBundleTransitionClass_vadd_mk] at hab
-  exact (nonempty_twist_equiv_twist_iff IM P Q s).1 (IsoClass.mk_eq_mk_iff.1 hab)
+  exact (nonempty_twist_equiv_twist_iff IM P Q s).1 (mk_eq_mk_iff.1 hab)
 
 /-! ### The torsor -/
 
@@ -280,11 +235,12 @@ variable [ContinuousFiberNorm F V] (o : Orientation ℝ (EuclideanSpace ℝ (Fin
 /-- **Two classes of `Spinᶜ` structures inducing the same orientation differ by a unique class of
 `H²(M; ℤ)`.** -/
 theorem existsUnique_vadd_eq {c d : IsoClass F V n}
-    (h : c.fiberOrientation o = d.fiberOrientation o) :
+    (h : c.fiberOrientation det_toSpecialOrthogonal_pos o =
+      d.fiberOrientation det_toSpecialOrthogonal_pos o) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     ∃! a : H²(M; ℤ), a +ᵥ c = d := by
-  obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
-  obtain ⟨t, rfl⟩ := IsoClass.mk_surjective d
+  obtain ⟨s, rfl⟩ := mk_surjective c
+  obtain ⟨t, rfl⟩ := mk_surjective d
   obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ :=
     (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 (congrFun h)
   obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM L
@@ -292,15 +248,17 @@ theorem existsUnique_vadd_eq {c d : IsoClass F V n}
   refine existsUnique_of_exists_of_unique ⟨circleBundleTransitionClass Q IM, ?_⟩
     fun a b ha hb ↦ vadd_left_injective IM (.mk s) (ha.trans hb.symm)
   rw [circleBundleTransitionClass_vadd_mk]
-  exact IsoClass.mk_eq_mk_iff.2 ⟨φ'.trans φ⟩
+  exact mk_eq_mk_iff.2 ⟨φ'.trans φ⟩
 
 /-- **The `H²(M; ℤ)` torsor of `Spinᶜ` structures.** Over a Hausdorff, second countable,
 finite-dimensional manifold without boundary, the isomorphism classes of `Spinᶜ` structures on `V`
 which induce a given orientation `σ` of `V` form a torsor under `H²(M; ℤ)`, acting by twisting, when
 there are any. It is not an instance, since the model with corners cannot be inferred. -/
-abbrev isoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
-    [hne : Nonempty {c : IsoClass F V n // c.fiberOrientation o = σ}] :
-    AddTorsor (H²(M; ℤ)) {c : IsoClass F V n // c.fiberOrientation o = σ} :=
+@[implicit_reducible]
+def isoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
+    [hne : Nonempty {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ}] :
+    AddTorsor (H²(M; ℤ))
+      {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ} :=
   letI := isoClassAddAction IM (F := F) (V := V) (n := n)
   { vadd a c := ⟨a +ᵥ c.val, (fiberOrientation_vadd IM a c.val o).trans c.property⟩
     zero_vadd c := Subtype.ext (zero_vadd _ c.val)
@@ -315,14 +273,15 @@ abbrev isoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
 
 /-- The action in the torsor of `Spinᶜ` structures with a fixed orientation is the action on
 classes. -/
+@[simp]
 theorem coe_vadd_isoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
-    [Nonempty {c : IsoClass F V n // c.fiberOrientation o = σ}] (a : H²(M; ℤ))
-    (c : {c : IsoClass F V n // c.fiberOrientation o = σ}) :
+    [Nonempty {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ}]
+    (a : H²(M; ℤ))
+    (c : {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ}) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
-    letI : AddTorsor (H²(M; ℤ)) {c : IsoClass F V n // c.fiberOrientation o = σ} :=
-      isoClassAddTorsor IM o σ
-    ((a +ᵥ c : {c : IsoClass F V n // c.fiberOrientation o = σ}) : IsoClass F V n) = a +ᵥ c.val :=
-  rfl
+    letI := isoClassAddTorsor IM (F := F) o σ
+    (a +ᵥ c).val = a +ᵥ c.val :=
+  (rfl)
 
 end Torsor
 
