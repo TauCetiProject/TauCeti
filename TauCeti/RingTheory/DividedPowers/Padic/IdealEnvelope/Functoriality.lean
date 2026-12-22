@@ -216,6 +216,12 @@ ideal itself is not stable under the lift. -/
 def frobeniusLift : Dhat →+* Dhat :=
   mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
 
+/-- The completed Frobenius lift is continuous for the `p`-adic topology. -/
+@[fun_prop]
+theorem continuous_frobeniusLift : Continuous (frobeniusLift p I φ hφ) := by
+  apply ((isAdic p I).continuous_iff_exists_pos_pow_map_le (isAdic p I)).mpr
+  exact ⟨1, one_pos, by simp⟩
+
 /-- The completed lift agrees with the induced map on the algebraic envelope. -/
 @[simp]
 theorem frobeniusLift_of (x : D) :
