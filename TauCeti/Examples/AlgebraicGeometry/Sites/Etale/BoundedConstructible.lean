@@ -17,6 +17,11 @@ Let `k` be a field, `j : 𝔾_m ⟶ 𝔸¹` the inclusion and `Λ` a nonzero rin
 lisse (`TauCeti.Examples.ExtensionByZeroAffineLine.not_isLisse_extensionByZero`), while the shift
 `Λ⟦3⟧` of the constant sheaf is lisse
 (`TauCeti.Examples.ExtensionByZeroAffineLine.isLisse_shift_three`).
+
+On any scheme `X` and for `Λ` Noetherian, the truncations of an object of `Dᵇ_c(X, Λ)` in the
+induced t-structure are its truncations in `D(X, Λ)`, compatibly with the canonical maps: the
+inclusion of `Dᵇ_c(X, Λ)` is t-exact, so `CategoryTheory.Functor.truncLECompIso` and
+`CategoryTheory.Functor.truncGECompIso` apply to it.
 -/
 
 public section
@@ -48,3 +53,36 @@ theorem isLisse_shift_three :
   isLisse_shift_constantSheaf _ 3
 
 end TauCeti.Examples.ExtensionByZeroAffineLine
+
+namespace TauCeti.Examples.BoundedConstructibleTruncation
+
+variable (X : Scheme.{u}) (Λ : Type u) [Ring Λ] [IsNoetherianRing Λ]
+  [HasDerivedCategory.{w} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
+
+/- The truncation `τ^{≤ n}` of `Dᵇ_c(X, Λ)` is that of `D(X, Λ)`, compatibly with the maps to the
+identity. -/
+noncomputable example (n : ℤ) :
+    ((X.boundedConstructible Λ).tStructure TStructure.t).truncLE n ⋙ (X.boundedConstructible Λ).ι ≅
+      (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncLE n :=
+  (X.boundedConstructible Λ).ι.truncLECompIso _ _ n
+
+example (n : ℤ) (K : (X.boundedConstructible Λ).FullSubcategory) :
+    ((X.boundedConstructible Λ).ι.truncLECompIso _ TStructure.t n).hom.app K ≫
+        (TStructure.t.truncLEι n).app K.obj =
+      ((((X.boundedConstructible Λ).tStructure TStructure.t).truncLEι n).app K).hom :=
+  (X.boundedConstructible Λ).ι.truncLECompIso_hom_app_truncLEι_app _ _ n K
+
+/- The truncation `τ^{≥ n}` of `Dᵇ_c(X, Λ)` is that of `D(X, Λ)`, compatibly with the maps from
+the identity. -/
+noncomputable example (n : ℤ) :
+    ((X.boundedConstructible Λ).tStructure TStructure.t).truncGE n ⋙ (X.boundedConstructible Λ).ι ≅
+      (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncGE n :=
+  (X.boundedConstructible Λ).ι.truncGECompIso _ _ n
+
+example (n : ℤ) (K : (X.boundedConstructible Λ).FullSubcategory) :
+    ((((X.boundedConstructible Λ).tStructure TStructure.t).truncGEπ n).app K).hom ≫
+        ((X.boundedConstructible Λ).ι.truncGECompIso _ TStructure.t n).hom.app K =
+      (TStructure.t.truncGEπ n).app K.obj :=
+  (X.boundedConstructible Λ).ι.map_truncGEπ_app_truncGECompIso_hom_app _ _ n K
+
+end TauCeti.Examples.BoundedConstructibleTruncation

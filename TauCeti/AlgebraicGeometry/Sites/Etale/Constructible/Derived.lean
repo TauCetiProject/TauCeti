@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn.Bounded
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Extensions
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Kernels
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.SepClosed
 public import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.Products
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
@@ -41,9 +40,6 @@ constructible sheaves.
   (`AlgebraicGeometry.Scheme.isLisse_singleFunctor_obj_iff`).
 * `AlgebraicGeometry.Scheme.heartBoundedConstructible`: constructible sheaves are the heart of
   `Dᵇ_c(X, Λ)`, included in degree `0` (`AlgebraicGeometry.Scheme.ιHeart_boundedConstructible`).
-* `AlgebraicGeometry.Scheme.truncLEBoundedConstructibleIso`,
-  `AlgebraicGeometry.Scheme.truncGEBoundedConstructibleIso`: truncations in `Dᵇ_c(X, Λ)` are
-  truncations in `D(X, Λ)`, compatibly with the canonical maps.
 
 ## Main results
 
@@ -55,9 +51,6 @@ constructible sheaves.
 * `AlgebraicGeometry.Scheme.boundedConstructible_smallEtalePullback` and
   `AlgebraicGeometry.Scheme.boundedConstructible_smallEtaleExtensionByZero`: `Dᵇ_c` is preserved by
   inverse images and by extension by zero along quasi-compact open immersions.
-* `AlgebraicGeometry.Scheme.boundedConstructible_iff_finite_etaleStalk`: over a base covered by one
-  étale geometric point, for instance the spectrum of a separably closed field, `Dᵇ_c` consists of
-  the bounded complexes whose cohomology sheaves have finitely generated stalks.
 * `AlgebraicGeometry.Scheme.homologyIn_constructibleSheaf_sigma_shift` and
   `AlgebraicGeometry.Scheme.not_boundedConstructible_sigma_shift`: `⨁_{n ≥ 0} Λ⟦n⟧` has
   constructible cohomology sheaves, but is not in `Dᵇ_c` if `X` is nonempty and `Λ` nonzero.
@@ -148,7 +141,8 @@ instance isTriangulated_boundedConstructible : (X.boundedConstructible Λ).IsTri
   inferInstanceAs (TStructure.t.bounded ⊓ homologyIn _).IsTriangulated
 
 /-- The canonical t-structure of `D(X, Λ)` induces a t-structure on `Dᵇ_c(X, Λ)`. Its truncations
-are those of `D(X, Λ)`: see `truncLEBoundedConstructibleIso`. -/
+are those of `D(X, Λ)`: since the inclusion is t-exact, see `Functor.truncLECompIso` and
+`Functor.truncGECompIso`. -/
 instance hasInducedTStructure_boundedConstructible :
     (X.boundedConstructible Λ).HasInducedTStructure TStructure.t :=
   inferInstanceAs ((TStructure.t.bounded ⊓ homologyIn _).HasInducedTStructure TStructure.t)
@@ -207,39 +201,6 @@ lemma ιHeart_boundedConstructible :
         (H := (X.constructibleSheaf Λ).FullSubcategory) ⋙ (X.boundedConstructible Λ).ι =
       (X.constructibleSheaf Λ).ι ⋙ singleFunctor _ 0 :=
   ιHeart_heartOfSingleFunctor _ _ _
-
-/-- **Truncations in `Dᵇ_c(X, Λ)` are truncations in `D(X, Λ)`**, for `τ^{≤ n}`. The isomorphism is
-compatible with the maps to the identity: see
-`truncLEBoundedConstructibleIso_hom_app_truncLEι_app`. -/
-noncomputable def truncLEBoundedConstructibleIso (n : ℤ) :
-    ((X.boundedConstructible Λ).tStructure TStructure.t).truncLE n ⋙ (X.boundedConstructible Λ).ι ≅
-      (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncLE n :=
-  (X.boundedConstructible Λ).ι.truncLECompIso _ _ n
-
-/-- `truncLEBoundedConstructibleIso` is compatible with the maps `τ^{≤ n} ⟶ 𝟭`. -/
-@[reassoc (attr := simp)]
-lemma truncLEBoundedConstructibleIso_hom_app_truncLEι_app (n : ℤ)
-    (K : (X.boundedConstructible Λ).FullSubcategory) :
-    (truncLEBoundedConstructibleIso X Λ n).hom.app K ≫ (TStructure.t.truncLEι n).app K.obj =
-      ((((X.boundedConstructible Λ).tStructure TStructure.t).truncLEι n).app K).hom :=
-  (X.boundedConstructible Λ).ι.truncLECompIso_hom_app_truncLEι_app _ _ n K
-
-/-- **Truncations in `Dᵇ_c(X, Λ)` are truncations in `D(X, Λ)`**, for `τ^{≥ n}`. The isomorphism is
-compatible with the maps from the identity: see
-`map_truncGEπ_app_truncGEBoundedConstructibleIso_hom_app`. -/
-noncomputable def truncGEBoundedConstructibleIso (n : ℤ) :
-    ((X.boundedConstructible Λ).tStructure TStructure.t).truncGE n ⋙ (X.boundedConstructible Λ).ι ≅
-      (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncGE n :=
-  (X.boundedConstructible Λ).ι.truncGECompIso _ _ n
-
-/-- `truncGEBoundedConstructibleIso` is compatible with the maps `𝟭 ⟶ τ^{≥ n}`. -/
-@[reassoc (attr := simp)]
-lemma map_truncGEπ_app_truncGEBoundedConstructibleIso_hom_app (n : ℤ)
-    (K : (X.boundedConstructible Λ).FullSubcategory) :
-    ((((X.boundedConstructible Λ).tStructure TStructure.t).truncGEπ n).app K).hom ≫
-        (truncGEBoundedConstructibleIso X Λ n).hom.app K =
-      (TStructure.t.truncGEπ n).app K.obj :=
-  (X.boundedConstructible Λ).ι.map_truncGEπ_app_truncGECompIso_hom_app _ _ n K
 
 end Heart
 
@@ -303,16 +264,5 @@ theorem not_boundedConstructible_sigma_shift [Nonempty X] (M : ModuleCat.{u} Λ)
     ((p.sheafFiber.map_isZero hM).of_iso (p.sheafFiberConstantSheafIso M).symm)
 
 end Examples
-
-/-- **`Dᵇ_c` over a base covered by one geometric point.** Let `s : Spec Ω ⟶ X` be a surjective
-étale geometric point, for instance the identity of `Spec Ω`. An object of `D(X, Λ)` is in `Dᵇ_c` if
-and only if it is bounded and the stalks at `s` of its cohomology sheaves are finitely
-generated. -/
-theorem boundedConstructible_iff_finite_etaleStalk {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ X) [Etale s] [Surjective s] :
-    X.boundedConstructible Λ K ↔ TStructure.t.bounded K ∧
-      ∀ n : ℤ, Module.Finite Λ ((etaleStalk Λ s).obj ((homologyFunctor _ n).obj K)) :=
-  boundedConstructible_iff.trans <| and_congr_right fun _ ↦
-    forall_congr' fun _ ↦ constructibleSheaf_iff_finite_etaleStalk s
 
 end AlgebraicGeometry.Scheme
