@@ -68,6 +68,7 @@ theorem constantCoeff_dilationSum (w : ℕ → R) (f : R⟦X⟧) : constantCoeff
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_dilationSum, Nat.divisors_zero, sum_empty]
 
 /-- A ring homomorphism maps a dilation sum to the dilation sum of the images. -/
+@[simp]
 theorem map_dilationSum {S : Type*} [Semiring S] (h : R →+* S) (w : ℕ → R) (f : R⟦X⟧) :
     map h (dilationSum w f) = dilationSum (fun k => h (w k)) (map h f) := by
   ext n
@@ -100,14 +101,14 @@ theorem hasSubst_polyaExponent {R : Type*} [CommRing R] [Algebra ℚ R] (f : R�
 
 /-- A ring homomorphism between `ℚ`-algebras maps Pólya's exponent to Pólya's exponent of the
 image. -/
+@[simp]
 theorem map_polyaExponent {S : Type*} [Semiring S] [Algebra ℚ S] (h : R →+* S) (f : R⟦X⟧) :
     map h (polyaExponent f) = polyaExponent (map h f) := by
-  rw [polyaExponent_def, polyaExponent_def, map_dilationSum]
-  -- `h` commutes with the unique ring homomorphisms from `ℚ`.
-  simp only [← RingHom.comp_apply, RingHom.ext_rat (h.comp (algebraMap ℚ R)) (algebraMap ℚ S)]
+  simp only [polyaExponent_def, map_dilationSum, RingHom.map_rat_algebraMap]
 
 /-- The `n`-th coefficient of Pólya's exponent `∑_{k ≥ 1} f(xᵏ)/k` is `n⁻¹ ∑_{d ∣ n} d [x^d] f`
 (both sides are `0` at `n = 0`). -/
+@[simp]
 theorem coeff_polyaExponent (f : R⟦X⟧) (n : ℕ) :
     coeff n (polyaExponent f) =
       algebraMap ℚ R (n : ℚ)⁻¹ * ∑ d ∈ n.divisors, (d : R) * coeff d f := by

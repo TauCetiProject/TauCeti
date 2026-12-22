@@ -202,14 +202,15 @@ theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
   have hP : polyaExponent (A.ogf ℚ) = PowerSeries.mk fun n => (n : ℚ)⁻¹ •
       ((∑ d ∈ n.divisors, (d : ℤ) * A.count d : ℤ) : ℚ) := by
     ext n
-    simp [coeff_polyaExponent]
+    simp
   rw [← hP, map_ogf] at hQ
   -- Mathlib's `PowerSeries.map_subst` is stated with `MvPowerSeries.map`, which agrees with
   -- `PowerSeries.map` by definition.
   have hm : map (algebraMap ℚ R) ((exp ℚ).subst (polyaExponent (A.ogf ℚ))) =
       (map (algebraMap ℚ R) (exp ℚ)).subst (map (algebraMap ℚ R) (polyaExponent (A.ogf ℚ))) :=
     map_subst (hasSubst_polyaExponent _) _
-  rw [← A.mset.map_ogf (algebraMap ℚ R), ← hQ, hm, map_exp, map_polyaExponent, map_ogf]
+  rw [← A.mset.map_ogf (algebraMap ℚ R), ← hQ, hm]
+  simp
 
 end CombinatorialClass
 
