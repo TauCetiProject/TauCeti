@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.MeanCurvature
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.ODE.Gronwall.Integrable
@@ -44,9 +43,6 @@ cut-offs increase to the indicator of the ball.
   for `σ < t < ρ`, then `e^{Λσ} σ⁻ᵏ ‖V‖(B_σ(x)) + ∫_{σ ≤ r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV` is at most
   `e^{Λρ} ρ⁻ᵏ ‖V‖(B_ρ(x))`. The hypothesis holds when `|H_V| ≤ Λ` and `σ_V = 0` on the ball
   (`Euclidean.firstVariationMass_le_mul_weight`).
-* `Euclidean.IsStationary.hasDensity_weight`: for a stationary varifold the density
-  `Θᵏ(‖V‖, x)` exists and
-  `ω_k Θᵏ(‖V‖, x) = ρ⁻ᵏ ‖V‖(B_ρ(x)) - ∫_{r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV`.
 
 ## References
 
@@ -448,112 +444,5 @@ theorem exp_mul_add_integral_le_of_firstVariationMass_le [IsFiniteMeasureOnCompa
   rw [show m σ + N ρ - ∫ s in σ..ρ, D s = m ρ by linarith, mul_add] at hgr
   have h1 : 1 ≤ Real.exp (Λ * σ) := Real.one_le_exp (by positivity)
   exact (add_le_add_right (le_mul_of_one_le_left hN0 h1) _).trans hgr
-
-/-! ### The density of a stationary varifold -/
-
-/-- The annuli `{σ ≤ r < ρ}` exhaust the punctured ball as `σ` decreases to `0`. -/
-private theorem aecover_annulus {ι : Type*} {l : Filter ι} {u : ι → ℝ} (hu : Tendsto u l (𝓝 0)) :
-    AECover (V.restrict {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}) l
-      fun i ↦ {p | u i ≤ ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ} := by
-  have hr := (continuous_norm_fst_sub (W := W) (k := k) x).measurable
-  refine ⟨?_, fun i ↦ (measurableSet_le measurable_const hr).inter
-    (measurableSet_lt hr measurable_const)⟩
-  filter_upwards [ae_restrict_mem ((measurableSet_lt measurable_const hr).inter
-    (measurableSet_lt hr measurable_const))] with p hp
-  filter_upwards [hu.eventually (Iio_mem_nhds hp.1)] with i hi
-  exact ⟨le_of_lt hi, hp.2⟩
-
-/-- For a positive inner radius, integrating over the annulus against the restriction of `V` to the
-punctured ball is integrating against `V`. -/
-private theorem restrict_restrict_annulus (hσ : 0 < σ) :
-    (V.restrict {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}).restrict
-      {p | σ ≤ ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ} =
-      V.restrict {p | σ ≤ ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ} := by
-  have hr := (continuous_norm_fst_sub (W := W) (k := k) x).measurable
-  have hS : MeasurableSet {p : W × grassmannian ℝ E k |
-      σ ≤ ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ} :=
-    (measurableSet_le measurable_const hr).inter (measurableSet_lt hr measurable_const)
-  rw [Measure.restrict_restrict hS]
-  congr 1
-  exact inter_eq_left.2 fun p hp ↦ ⟨hσ.trans_le hp.1, hp.2⟩
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The integrand `r⁻ᵏ⁻² |P^⊥(y - x)|²` vanishes on the pairs in the ball `{r < ρ}` outside the
-punctured ball, where `r = 0`. -/
-private theorem zpow_mul_norm_sub_apply_sq_eq_zero {p : W × grassmannian ℝ E k}
-    (hp : p ∈ {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ} \
-      {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}) :
-    ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) * ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 = 0 := by
-  have h0 : ‖(p.1 : E) - x‖ = 0 :=
-    le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, hp.1⟩) (norm_nonneg _)
-  simp only [norm_eq_zero.1 h0, map_zero, sub_zero, norm_zero]
-  simp
-
-/-- For a stationary varifold, `r⁻ᵏ⁻² |P^⊥(y - x)|²` is integrable over a ball whose closure lies in
-`W`. -/
-theorem IsStationary.integrableOn_zpow_mul_norm_sub_apply_sq [IsFiniteMeasureOnCompacts V]
-    (hV : IsStationary V) (hρW : closedBall x ρ ⊆ W) :
-    IntegrableOn (fun p : W × grassmannian ℝ E k ↦ ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
-      ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2) {p | ‖(p.1 : E) - x‖ < ρ} V := by
-  have hr := (continuous_norm_fst_sub (W := W) (k := k) x).measurable
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · have : {p : W × grassmannian ℝ E k | ‖(p.1 : E) - x‖ < ρ} = ∅ :=
-      eq_empty_of_forall_notMem fun p hp ↦ (hρ.trans (norm_nonneg ((p.1 : E) - x))).not_gt hp
-    simp [this]
-  -- The annuli with inner radii `ρ / (n + 1)` have integrals bounded by the mass ratio.
-  have hu : Tendsto (fun n : ℕ ↦ ρ * (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-    simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul ρ
-  have hu0 (n : ℕ) : 0 < ρ * (1 / ((n : ℝ) + 1)) := by positivity
-  have huρ (n : ℕ) : ρ * (1 / ((n : ℝ) + 1)) ≤ ρ :=
-    mul_le_of_le_one_right hρ.le ((div_le_one (by positivity)).2 (by simp))
-  have hi := (aecover_annulus (V := V) (x := x) (ρ := ρ)
-    hu).integrable_of_integral_bounded_of_nonneg_ae (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ))
-    (f := fun p ↦ ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
-      ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2)
-    (fun n ↦ by
-      rw [IntegrableOn, restrict_restrict_annulus (hu0 n)]
-      exact Euclidean.integrableOn_zpow_mul_norm_sub_apply_sq (hu0 n) hρW)
-    (ae_of_all _ fun p ↦ by positivity) (Eventually.of_forall fun n ↦ by
-      rw [restrict_restrict_annulus (hu0 n), ← hV.monotonicity_identity (hu0 n) (huρ n) hρW]
-      exact sub_le_self _ (by positivity))
-  exact IntegrableOn.of_forall_sdiff_eq_zero hi (measurableSet_lt hr measurable_const)
-    fun p hp ↦ zpow_mul_norm_sub_apply_sq_eq_zero hp
-
-/-- **The density of a stationary varifold.** Let `V` be stationary in `W` and the closed ball of
-radius `ρ > 0` about `x` in `W`. Then the density `Θᵏ(‖V‖, x)` exists, and
-
-`ω_k Θᵏ(‖V‖, x) = ρ⁻ᵏ ‖V‖(B_ρ(x)) - ∫_{r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV(y, P)`
-
-(Simon, *Lectures on Geometric Measure Theory*, 40.3). -/
-theorem IsStationary.hasDensity_weight [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
-    (hρ : 0 < ρ) (hρW : closedBall x ρ ⊆ W) :
-    (weight V).HasDensity k x (ENNReal.ofReal (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ) -
-      ∫ p in {p | ‖(p.1 : E) - x‖ < ρ}, ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
-        ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 ∂V) / unitBallVolume k) := by
-  have hr := (continuous_norm_fst_sub (W := W) (k := k) x).measurable
-  set F : W × grassmannian ℝ E k → ℝ := fun p ↦ ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
-    ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2
-  have hpunct : ∫ p in {p | ‖(p.1 : E) - x‖ < ρ}, F p ∂V =
-      ∫ p in {p | 0 < ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ}, F p ∂V :=
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_lt hr measurable_const)
-      (fun p hp ↦ hp.2) fun p hp ↦ zpow_mul_norm_sub_apply_sq_eq_zero hp
-  -- The annular integrals converge to the integral over the ball.
-  have hlim := (aecover_annulus (V := V) (x := x) (ρ := ρ) (l := 𝓝[>] 0) (u := id)
-    (tendsto_id.mono_left nhdsWithin_le_nhds)).integral_tendsto_of_countably_generated
-    ((hV.integrableOn_zpow_mul_norm_sub_apply_sq hρW).mono_set fun p hp ↦ hp.2)
-  rw [← hpunct] at hlim
-  have hlim' := ENNReal.tendsto_ofReal (hlim.const_sub
-    (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)))
-  rw [Measure.hasDensity_iff]
-  refine (ENNReal.Tendsto.div_const hlim' (Or.inr (unitBallVolume_ne_zero k))).congr' ?_
-  filter_upwards [Ioc_mem_nhdsGT hρ] with s hs
-  have hω : 0 < (unitBallVolume k).toReal :=
-    ENNReal.toReal_pos (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)
-  rw [id, restrict_restrict_annulus hs.1, ← hV.monotonicity_identity hs.1 hs.2 hρW, sub_sub_cancel,
-    ← ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ← ENNReal.ofReal_div_of_pos hω,
-    Measure.densityRatio_eq_ofReal k (weight_ball_ne_top
-      ((closedBall_subset_closedBall hs.2).trans hρW)), zpow_neg, zpow_natCast]
-  congr 1
-  ring
 
 end Euclidean

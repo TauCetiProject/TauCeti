@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
+import TauCeti.Analysis.Complex.Inner
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
@@ -122,12 +123,6 @@ theorem weight_circleVarifold : weight circleVarifold = μHE[1].restrict (sphere
   rw [weight_circleVarifold_eq_map]
   simpa using TauCeti.smul_map_volume_restrict_circleMap 0 1 0
 
-/-- The quarter turn `z * I` of `z` is orthogonal to `z`. -/
-private theorem inner_mul_I_self (z : ℂ) : ⟪z * I, z⟫ = 0 := by
-  rw [Complex.inner]
-  simp only [map_mul, conj_I, mul_re, mul_im, conj_re, conj_im, neg_re, neg_im, I_re, I_im]
-  ring
-
 /-- For almost every `(y, P)`, the circle varifold has `|y| = 1` and the radius vector `y` is normal
 to the plane of `P`. -/
 theorem ae_norm_eq_one_and_apply_eq_zero_circleVarifold :
@@ -141,7 +136,8 @@ theorem ae_norm_eq_one_and_apply_eq_zero_circleVarifold :
     ((isClosed_eq hy.norm continuous_const).inter
       (isClosed_eq hP continuous_const)).measurableSet).2 (Filter.Eventually.of_forall fun θ ↦ ?_)
   refine ⟨by simp [circleVarifoldParam], ?_⟩
-  have h0 : ⟪circleTangent θ, circleMap 0 1 θ⟫ = 0 := inner_mul_I_self _
+  have h0 : ⟪circleTangent θ, circleMap 0 1 θ⟫ = 0 := by
+    rw [circleTangent, mul_comm, Complex.real_inner_mul_self_left, I_re, zero_mul]
   simp only [circleVarifoldParam, mem_ofPred_eq]
   rw [circleTangentLine, grassmannian.coe_spanLine_of_norm_eq_one _ (norm_circleTangent θ),
     InnerProductSpace.rankOne_apply, coe_circlePoint, h0, zero_smul]
