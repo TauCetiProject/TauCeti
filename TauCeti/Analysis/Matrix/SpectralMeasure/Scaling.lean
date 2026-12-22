@@ -12,9 +12,10 @@ public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 # Scaling spectral measures and their weak limits
 
 Multiplying a Hermitian matrix by a real scalar pushes its spectral measure forward by the
-same multiplication. Consequently rescaling a matrix family by scalars tending to one
-preserves its weak spectral limits in both directions. No bound on the matrix norms or
-moments is required, and finitely many zero rescaling factors cause no difficulty.
+same multiplication, and adding a real multiple of the identity translates it. Consequently
+rescaling a matrix family by scalars tending to one preserves its weak spectral limits in both
+directions. No bound on the matrix norms or moments is required, and finitely many zero
+rescaling factors cause no difficulty.
 
 These statements allow variance normalizations to be removed in global spectral laws.
 
@@ -53,6 +54,32 @@ theorem map_spectralMeasure_mul (A : Matrix n n 𝕜) (hA : A.IsHermitian) (c : 
     simp
   rw [spectralMeasure_eq_of_charpoly_eq (hA.smul (IsSelfAdjoint.all c)) hd hchar,
     spectralMeasure_diagonal, spectralMeasure_def,
+    map_empiricalMeasureOfFintype (by fun_prop)]
+  rfl
+
+/-- Adding a real multiple of the identity to a Hermitian matrix translates its empirical
+spectral measure by the same amount. -/
+theorem map_spectralMeasure_add (A : Matrix n n 𝕜) (hA : A.IsHermitian) (c : ℝ) :
+    (A.spectralMeasure hA).map (fun x ↦ x + c) =
+      (A + c • 1).spectralMeasure (hA.add (isHermitian_one.smul (IsSelfAdjoint.all c))) := by
+  let d : n → ℝ := fun i ↦ hA.eigenvalues i + c
+  have hd : (diagonal (fun i ↦ (d i : 𝕜))).IsHermitian :=
+    isHermitian_diagonal_of_self_adjoint _ (by ext i; simp)
+  have hdiag : A + c • 1 =
+      Unitary.conjStarAlgAut 𝕜 _ hA.eigenvectorUnitary
+        (diagonal (fun i ↦ (d i : 𝕜))) := by
+    have heq : diagonal (fun i ↦ (d i : 𝕜)) =
+        diagonal (RCLike.ofReal ∘ hA.eigenvalues) + (c : 𝕜) • 1 := by
+      ext i j
+      rcases eq_or_ne i j with rfl | h
+      · simp [d, Algebra.algebraMap_eq_smul_one, add_smul]
+      · simp [d, diagonal_apply_ne _ h, one_apply_ne h]
+    rw [heq, map_add, map_smul, map_one, ← hA.spectral_theorem,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+  have hchar : (A + c • 1).charpoly = (diagonal (fun i ↦ (d i : 𝕜))).charpoly := by
+    rw [hdiag, Unitary.conjStarAlgAut_apply, charpoly_mul_comm, ← Matrix.mul_assoc]
+    simp
+  rw [spectralMeasure_eq_of_charpoly_eq _ hd hchar, spectralMeasure_diagonal, spectralMeasure_def,
     map_empiricalMeasureOfFintype (by fun_prop)]
   rfl
 

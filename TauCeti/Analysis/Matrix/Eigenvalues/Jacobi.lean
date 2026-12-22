@@ -30,6 +30,9 @@ equation) are shown to have real simple eigenvalues.
 
 * `TauCeti.finrank_eigenspace_jacobiMatrix_le_one`: the eigenspaces of such a Jacobi matrix have
   dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`).
+* `TauCeti.isHermitian_jacobiMatrix_sqrt`, `TauCeti.charpoly_jacobiMatrix_sqrt`: the real Jacobi
+  matrix with diagonal `α_k` and off-diagonal entries `√β_k` is Hermitian, with characteristic
+  polynomial `monicThreeTerm α β n` when the `β_k` are nonnegative.
 * `Matrix.IsHermitian.eigenvalues₀_strictAnti_of_jacobiMatrix`: a Hermitian such Jacobi matrix has
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
@@ -65,6 +68,24 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
     rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← Matrix.mulVecLin_apply, hmem,
       Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
   simpa using LinearMap.finrank_le_finrank_of_injective hf
+
+/-- The real Jacobi matrix with diagonal `α_k` and entries `√β_{k+1}` next to the diagonal in
+rows `k` and `k + 1` is symmetric, hence Hermitian. -/
+theorem isHermitian_jacobiMatrix_sqrt (α β : ℕ → ℝ) (n : ℕ) :
+    (jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n).IsHermitian :=
+  Matrix.isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by
+    simp [Nat.sub_add_cancel hk])
+
+/-- The characteristic polynomial of the symmetric Jacobi matrix with diagonal `α_k` and
+off-diagonal entries `√β_k` is the recurrence polynomial `p_n = monicThreeTerm α β n`, provided
+`β_k ≥ 0` for `1 ≤ k < n`. -/
+theorem charpoly_jacobiMatrix_sqrt (α β : ℕ → ℝ) {n : ℕ} (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) :
+    (jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n).charpoly =
+      monicThreeTerm α β n := by
+  rw [charpoly_jacobiMatrix]
+  refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
+  simp only [Nat.sub_add_cancel hk]
+  exact Real.mul_self_sqrt (hβ k hk hkn)
 
 end TauCeti
 
@@ -104,16 +125,8 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
   cases n with
   | zero => exact ⟨Fin.elim0, fun i ↦ i.elim0, by simp⟩
   | succ n =>
-  set s : ℕ → ℝ := fun k ↦ √(β (k + 1)) with hs
-  set t : ℕ → ℝ := fun k ↦ √(β k) with ht
-  have hJ : (jacobiMatrix s α t (n + 1)).IsHermitian :=
-    Matrix.isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by
-      simp [hs, ht, Nat.sub_add_cancel hk])
-  have hcp : monicThreeTerm α β (n + 1) = (jacobiMatrix s α t (n + 1)).charpoly := by
-    rw [charpoly_jacobiMatrix]
-    refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
-    simp only [hs, ht, Nat.sub_add_cancel hk]
-    exact (Real.mul_self_sqrt (hβ k hk hkn).le).symm
+  have hJ := isHermitian_jacobiMatrix_sqrt α β (n + 1)
+  have hcp := (charpoly_jacobiMatrix_sqrt α β fun k hk hkn ↦ (hβ k hk hkn).le).symm
   have hanti := hJ.eigenvalues₀_strictAnti_of_jacobiMatrix fun i hi ↦
     (Real.sqrt_pos.2 (hβ (i + 1) (by omega) (by omega))).ne'
   -- Reverse the decreasing enumeration `eigenvalues₀`, indexed by `Fin (card (Fin (n + 1)))`.
