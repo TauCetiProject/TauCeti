@@ -7,9 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import Mathlib.Data.Matrix.Mul
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.RingTheory.MvPolynomial.Basic
@@ -40,7 +39,8 @@ induced operator on the truncated algebra, so it is multiplicative.
 
 * `TauCeti.MvPolynomial.truncatedBasis`: the monomial basis of `R[X_i : i ∈ σ] ⧸ (X_i ^ q)`,
   indexed by the exponent functions `σ → Fin q`, with
-  `TauCeti.MvPolynomial.truncatedBasis_apply`.
+  `TauCeti.MvPolynomial.truncatedBasis_apply` and the coordinates
+  `TauCeti.MvPolynomial.truncatedBasis_repr_mk`.
 * `TauCeti.MvPolynomial.finrank_truncated`: the truncated polynomial algebra has rank
   `q ^ card σ`.
 * `TauCeti.MvPolynomial.truncatedExponent`: the exponent vector of an exponent function
@@ -50,6 +50,8 @@ induced operator on the truncated algebra, so it is multiplicative.
   exponents below `q`, with `TauCeti.MvPolynomial.sum_truncatedMatrix_mul_coeff` for its action on
   coefficients, `TauCeti.MvPolynomial.truncatedMatrix_id` for the identity and
   `TauCeti.MvPolynomial.truncatedMatrix_comp` for composites.
+* `TauCeti.MvPolynomial.toMatrix_truncatedBasis_eq_truncatedMatrix`: `truncatedMatrix L` is the
+  matrix of the operator that `L` induces on the truncated algebra.
 -/
 
 public section
@@ -235,6 +237,46 @@ theorem truncatedBasis_apply (e : σ → Fin q) :
       Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
         (∏ i, X i ^ (e i : ℕ)) :=
   Module.Basis.mk_apply _ _ _
+
+variable {σ R q} in
+/-- The coordinates of the class of a polynomial in the basis `TauCeti.MvPolynomial.truncatedBasis`
+are its coefficients at the monomials with all exponents less than `q`. -/
+@[simp]
+theorem truncatedBasis_repr_mk (P : MvPolynomial σ R) (e : σ → Fin q) :
+    (truncatedBasis σ R q).repr (Ideal.Quotient.mk _ P) e = P.coeff (truncatedExponent σ q e) := by
+  classical
+  induction P using MvPolynomial.induction_on' with
+  | monomial d c =>
+    by_cases hd : d ∈ Set.range (truncatedExponent σ q)
+    · obtain ⟨b, rfl⟩ := hd
+      have h : Ideal.Quotient.mk (Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))
+          (monomial (truncatedExponent σ q b) c) = c • truncatedBasis σ R q b := by
+        rw [truncatedBasis_apply, prod_X_pow_eq_monomial_truncatedExponent,
+          ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, smul_monomial_one]
+      rw [h, map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
+        Finsupp.single_apply, coeff_monomial]
+      exact if_congr (truncatedExponent σ q).injective.eq_iff.symm rfl rfl
+    · obtain ⟨i, hi⟩ : ∃ i, q ≤ d i := by
+        simpa only [mem_range_truncatedExponent_iff, not_forall, not_lt] using hd
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr
+        (monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi c), map_zero, coeff_monomial,
+        ite_eq_right fun h ↦ hd ⟨e, h⟩, zero_apply]
+  | add P Q hP hQ =>
+    simp only [map_add, add_apply, AddMonoidAlgebra.coeff_add, hP, hQ]
+
+variable {σ R q} in
+/-- If a linear operator `L` on polynomials induces the operator `T` on the truncated polynomial
+algebra, then `truncatedMatrix L` is the matrix of `T` in the basis
+`TauCeti.MvPolynomial.truncatedBasis`. -/
+theorem toMatrix_truncatedBasis_eq_truncatedMatrix [DecidableEq σ]
+    {L : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
+    {T : (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))) →ₗ[R]
+      (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)))}
+    (h : ∀ P, T (Ideal.Quotient.mk _ P) = Ideal.Quotient.mk _ (L P)) :
+    LinearMap.toMatrix (truncatedBasis σ R q) (truncatedBasis σ R q) T = truncatedMatrix L := by
+  ext a b
+  rw [LinearMap.toMatrix_apply, truncatedBasis_apply, h, truncatedBasis_repr_mk,
+    prod_X_pow_eq_monomial_truncatedExponent, truncatedMatrix_apply]
 
 omit [Fintype σ] in
 /-- The truncated polynomial algebra `R[X_i : i ∈ σ] ⧸ (X_i ^ q)` is a free `R`-module. -/
