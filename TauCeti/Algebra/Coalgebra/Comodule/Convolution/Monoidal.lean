@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 
 /-!
 # The convolution action on tensor products, trivial comodules and duals
@@ -123,13 +123,10 @@ theorem convolutionAction_dual_apply (f : WithConv (H →ₗ[R] R)) (φ : Module
       φ (convolutionAction (R := R) (C := H) (M := M)
         (WithConv.toConv (f.ofConv ∘ₗ HopfAlgebra.antipode R)) m) := by
   let : Comodule R H (Module.Dual R M) := dual R H M
-  rw [convolutionAction_apply, convolutionAction_apply, ← coactComponent_apply (M := M),
-    ← LinearMap.apply_matrixCoefficient, WithConv.ofConv_toConv, LinearMap.comp_apply,
-    ← dualTensorHom_lTensor_dualCoact_apply, dual_coact]
-  -- Contracting the coefficient leg and then evaluating at `m` is evaluation of the tensor.
-  induction dualCoact (R := R) (H := H) (M := M) φ using TensorProduct.inductionOn with
-  | tmul ψ h => simp [dualTensorHom_apply, mul_comm]
-  | add z z' hz hz' => simp [hz, hz']
+  rw [convolutionAction_apply, convolutionAction_apply, ← coactComponent_apply,
+    ← coactComponent_apply, ← Module.Dual.eval_apply,
+    ← LinearMap.apply_matrixCoefficient (M := Module.Dual R M), matrixCoefficient_dual_eval,
+    WithConv.ofConv_toConv, ← LinearMap.comp_apply, LinearMap.apply_matrixCoefficient]
 
 end Dual
 

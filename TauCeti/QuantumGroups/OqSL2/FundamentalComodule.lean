@@ -48,11 +48,13 @@ namespace TauCeti.UqSl2
 /-- The paired action on the fundamental comodule is the fundamental representation on
 columns. -/
 @[simp]
-theorem pairedAction_fundamentalComodule {q : ℂ} [Fact (q ≠ 0)]
+theorem pairedAction_fundamentalComodule {q : ℂ}
     (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
     letI := OqSL2.fundamentalComodule q
     pairedAction hq β x = (fundamentalRep q hq β x).mulVecLin := by
   classical
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   let := OqSL2.fundamentalComodule q
   apply (Pi.basisFun ℂ (Fin 2)).ext
   intro j
