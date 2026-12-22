@@ -55,7 +55,8 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
-  and the divided powers `quantumDividedPower_f_smul_mem_weightSpace`.
+  and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
+  `quantumDividedPower_f_smul_mem_weightSpace`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
@@ -272,6 +273,14 @@ theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q
   | succ n ih =>
     rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
+
+/-- `Eᵢ^(n)` raises weights by `nαᵢ`. -/
+theorem quantumDividedPower_e_smul_mem_weightSpace {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n • m ∈
+      weightSpace D q M (lam + n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm i n)
 
 /-- `Fᵢ^(n)` lowers weights by `nαᵢ`. -/
 theorem quantumDividedPower_f_smul_mem_weightSpace {lam : X} {m : M}

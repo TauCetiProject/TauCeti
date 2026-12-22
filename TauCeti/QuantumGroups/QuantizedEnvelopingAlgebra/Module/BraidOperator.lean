@@ -199,26 +199,7 @@ private theorem braidTerm_scalar {t : K} (ht : t ≠ 0) {a b c d m : ℕ} (hb : 
   · rw [← zpow_add₀ ht]
     exact congrArg (t ^ ·) (by push_cast; ring)
 
-include hM hgen in
-/-- `Eᵢ^(a) Fᵢ^(m + a) u = [k choose a] Fᵢ^(m) u` when `Eᵢ u = 0` and `⟨λ, hᵢ⟩ = m + k`. For `a > k`
-both sides vanish. -/
-private theorem e_smul_f_add_smul {lam : X} {u : M} {m k : ℕ} (hu : u ∈ weightSpace D q M lam)
-    (he : e D q i • u = 0) (hmk : D.pairing lam (D.coroot i) = m + k) (a : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m + a) • u =
-      quantumBinomial (q ^ D.symmetrizer i) k a •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
-  rcases lt_or_ge k a with ha | ha
-  · have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
-      (hM.exists_pow_f_smul_eq_zero rfl u)
-    have h0 : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m + a) • u = 0 := by
-      rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le (by omega) h, smul_zero]
-    rw [h0, smul_zero, quantumBinomial_eq_zero_of_lt _ ha, zero_smul]
-  · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le ha
-    exact quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i
-      (quantumFactorial_ne_zero hgen _) hu he (by rw [hmk]; push_cast; ring)
-
-include hM hgen in
+include hgen in
 /-- The monomial `Eᵢ^(a) Fᵢ^(b) Eᵢ^(c)` on the string vector `Fᵢ^(d + c) u`, where `b + d = a + m`
 and `⟨λ, hᵢ⟩ = d + c + m`. -/
 private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
@@ -232,8 +213,8 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
           quantumBinomial (q ^ D.symmetrizer i) (a + m) d *
           quantumBinomial (q ^ D.symmetrizer i) (d + c) a) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
-  have hE := e_smul_f_add_smul hM hgen hu he (m := d) (k := c + m)
-    (by rw [hp]; push_cast; ring) c
+  have hE := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (a := c) (b := d)
+    (k := c + m) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; push_cast; ring)
   have hF : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) d • u =
         quantumBinomial (q ^ D.symmetrizer i) (a + m) d •
@@ -241,12 +222,13 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
     rw [← mul_smul, quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hgen _),
       smul_assoc, hb, add_comm a m, ← quantumBinomial_symm _ (show d ≤ m + a by omega),
       show m + a - d = b by omega]
-  have hE' := e_smul_f_add_smul hM hgen hu he (m := m) (k := d + c) (by rw [hp]; ring) a
+  have hE' := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (a := a) (b := m)
+    (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring)
   rw [hE, smul_comm _ (quantumBinomial _ (c + m) c), hF,
     smul_comm _ (quantumBinomial _ (c + m) c), smul_comm _ (quantumBinomial _ (a + m) d), hE',
     smul_smul, smul_smul]
 
-include hM hgen in
+include hgen in
 /-- The term `(a, c)` of `moduleBraidOperator_eq_sum` on a string vector `Fᵢ^(n) u` is a multiple of
 `Fᵢ^(m) u`, `n + m = ⟨λ, hᵢ⟩`. -/
 private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightSpace D q M lam)
@@ -276,7 +258,7 @@ private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightS
   · rw [ite_eq_right (by omega), quantumBinomial_eq_zero_of_lt _ hb, mul_zero, mul_zero, zero_smul]
   obtain ⟨b, hb⟩ := Nat.exists_eq_add_of_le' hb
   rw [ite_eq_left (by omega), show ((a : ℤ) + c + (m - (d + c : ℕ))).toNat = b by omega,
-    braidMonomial_smul hM hgen hu he hnm hb.symm, smul_smul, braidTerm_scalar hgen.ne_zero hb.symm]
+    braidMonomial_smul hgen hu he hnm hb.symm, smul_smul, braidTerm_scalar hgen.ne_zero hb.symm]
   congr 1
   ring
 
@@ -345,7 +327,7 @@ theorem moduleBraidOperator_eq_sum {lam : X} {v : M} (hv : v ∈ weightSpace D q
   have hp : D.pairing lam (D.coroot i) = (m : ℤ) - n := by
     rw [D.pairing_add_nsmul_root_coroot_self] at hm
     omega
-  simp only [hp, braidTerm_smul hM hgen (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm,
+  simp only [hp, braidTerm_smul hgen (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm,
     ← Finset.sum_smul]
   rw [sum_braidTerm hgen.ne_zero (hlt hn), moduleBraidOperator_quantumDividedPower_f_smul hM hgen
     (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm]

@@ -176,21 +176,22 @@ theorem eq_zero_of_e_smul_eq_zero_of_pairing_neg
   have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF
   rwa [show (D.pairing lam (D.coroot i) + 1).toNat = 0 by omega, pow_zero, one_smul] at h
 
-/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`,
-`Eᵢ^(a) Fᵢ^(b + a) m = [a + c choose a] Fᵢ^(b) m`, if `[b + a]ᵢ! ≠ 0`. -/
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + k`,
+`Eᵢ^(a) Fᵢ^(b + a) m = [k choose a] Fᵢ^(b) m`, if `[b + a]ᵢ! ≠ 0`. For `k < a` both sides are zero.
+-/
 theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
-    {a b c : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + a) ≠ 0)
+    {a b k : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + a) ≠ 0)
     (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
-    (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    (hp : D.pairing lam (D.coroot i) = b + k) :
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
-      quantumBinomial (q ^ D.symmetrizer i) (a + c) a •
+      quantumBinomial (q ^ D.symmetrizer i) k a •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
-  induction a generalizing c with
+  induction a with
   | zero => simp
   | succ a ih =>
     have hstep : e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a + 1) • m =
-        quantumInteger (q ^ D.symmetrizer i) (c + 1) •
+        quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) - a) •
           quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
       have h0 : quantumInteger (q ^ D.symmetrizer i) ((b + a : ℕ) + 1) ≠ 0 :=
         quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
@@ -198,7 +199,7 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
         smul_comm (e D q i), e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he, smul_smul,
         smul_smul, quantumFactorial_succ, hp]
       congr 1
-      rw [show ((b : ℤ) + (a + 1 : ℕ) + c - (b + a : ℕ)) = c + 1 by push_cast; ring]
+      rw [show ((b : ℤ) + k - (b + a : ℕ)) = k - a by push_cast; ring]
       field_simp
     have h1 : quantumInteger (q ^ D.symmetrizer i) ((a : ℤ) + 1) ≠ 0 :=
       quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
@@ -206,13 +207,9 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
     dsimp only
     rw [← smul_assoc, ← quantumDividedPower_mul_self _
         (quantumFactorial_ne_zero_of_le (by omega) hfac), mul_smul, ← add_assoc, hstep, smul_comm,
-      ih (c := c + 1) (quantumFactorial_ne_zero_of_le (by omega) hfac)
-        (by rw [hp]; push_cast; ring), smul_smul, smul_smul]
+      ih (quantumFactorial_ne_zero_of_le (by omega) hfac), smul_smul, smul_smul]
     congr 1
-    have h := quantumBinomial_succ_right_eq (q ^ D.symmetrizer i) (a + 1 + c) a
-    rw [show ((a + 1 + c : ℕ) : ℤ) - a = c + 1 by push_cast; ring] at h
-    rw [show a + (c + 1) = a + 1 + c by omega]
-    linear_combination -h
+    linear_combination -quantumBinomial_succ_right_eq (q ^ D.symmetrizer i) k a
 
 /-! ### Existence of a decomposition into powers of `Fᵢ` -/
 
