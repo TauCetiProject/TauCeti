@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.PurelyTranscendental
+import Mathlib.LinearAlgebra.QuadraticForm.Basis
 
 /-!
 # Anisotropic quadratic forms over purely transcendental extensions
@@ -28,6 +29,12 @@ polynomial `QuadraticMap.toMvPolynomial`.
 * `QuadraticForm.anisotropic_extendScalars_mvPolynomial_iff`,
   `QuadraticForm.anisotropic_extendScalars_polynomial_iff`: `Q` is anisotropic over the
   polynomial rings `K[T]`, in any set of variables, and `K[t]` exactly when it is anisotropic.
+* `QuadraticForm.coeff_extendScalars_polynomial_of_natDegree_le`: at a vector of polynomials of
+  degree at most `d`, the coefficient of the value of `Q` at `2 d` is the value of `Q` at the
+  vector of coefficients at `d`.
+* `QuadraticForm.natDegree_extendScalars_polynomial`: the value of an anisotropic `Q` at a vector
+  of polynomials has degree exactly twice the largest degree of a coordinate. In particular it
+  has even degree.
 * `QuadraticForm.anisotropic_extendScalars_isFractionRing_mvPolynomial_iff`,
   `QuadraticForm.anisotropic_extendScalars_isFractionRing_polynomial_iff`: the same over the total
   rings of fractions `K(T)` of `K[T]` and `K(t)` of `K[t]` (the rational function fields when `K`
@@ -44,9 +51,7 @@ polynomial `QuadraticMap.toMvPolynomial`.
 
 public section
 
-open QuadraticMap
-
-open scoped Polynomial
+open QuadraticMap Polynomial
 
 namespace QuadraticForm
 
@@ -71,6 +76,48 @@ theorem anisotropic_extendScalars_polynomial_iff :
   rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
     Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_polynomial_iff,
     anisotropic_toMvPolynomial_iff]
+
+/-- **The top coefficient of a quadratic form at a polynomial vector**: if every coordinate of
+`f` has degree at most `d`, then the coefficient at `2 d` of the value of `Q` at `f` is the value
+of `Q` at the vector of coefficients of `f` at `d`. -/
+theorem coeff_extendScalars_polynomial_of_natDegree_le (Q : QuadraticForm K (ι → K))
+    {f : ι → K[X]} {d : ℕ} (hf : ∀ i, (f i).natDegree ≤ d) :
+    (extendScalars K[X] Q f).coeff (2 * d) = Q fun i ↦ (f i).coeff d := by
+  obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
+  rw [extendScalars_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply,
+    LinearMap.BilinMap.toQuadraticMap_apply, Matrix.toBilin'_apply, two_mul, finsetSum_coeff]
+  conv_rhs => rw [← Matrix.toBilin'_toMatrix' B, Matrix.toBilin'_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [finsetSum_coeff]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Matrix.map_apply, algebraMap_eq,
+    coeff_mul_add_eq_of_natDegree_le ((natDegree_mul_C_le _ _).trans (hf i)) (hf j), coeff_mul_C]
+
+/-- **The degree of an anisotropic quadratic form at a polynomial vector**: the value of an
+anisotropic quadratic form `Q` at a vector `f` of polynomials has degree exactly twice the largest
+degree of a coordinate of `f`. In particular it has even degree. This is the degree count behind
+Elman--Karpenko--Merkurjev, Lemma 7.15. -/
+theorem natDegree_extendScalars_polynomial (hQ : Q.Anisotropic) (f : ι → K[X]) :
+    (extendScalars K[X] Q f).natDegree = 2 * Finset.univ.sup fun i ↦ (f i).natDegree := by
+  set d := Finset.univ.sup fun i ↦ (f i).natDegree with hd
+  have hle (i : ι) : (f i).natDegree ≤ d :=
+    Finset.le_sup (f := fun i ↦ (f i).natDegree) (Finset.mem_univ i)
+  have hdeg : (extendScalars K[X] Q f).natDegree ≤ 2 * d := by
+    rw [extendScalars_apply_eq_aeval]
+    exact MvPolynomial.aeval_natDegree_le _ Q.totalDegree_toMvPolynomial_le _ hle
+  by_cases hf0 : f = 0
+  · simp [hd, hf0]
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hf0
+  -- the coefficient at `2 d` is the value of `Q` at the vector of coefficients at `d`
+  refine natDegree_eq_of_le_of_coeff_ne_zero hdeg fun h ↦ hj ?_
+  rw [coeff_extendScalars_polynomial_of_natDegree_le Q hle] at h
+  have hc (i : ι) : (f i).coeff d = 0 := congr_fun (hQ _ h) i
+  -- a coordinate of the largest degree `d` has leading coefficient zero, so `d = 0`
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup Finset.univ ⟨j, Finset.mem_univ j⟩
+    fun i ↦ (f i).natDegree
+  have hfi : f i = 0 := leadingCoeff_eq_zero.mp (by rw [leadingCoeff, ← hi, ← hd, hc])
+  have hd0 : d = 0 := by rw [hd, hi, hfi, natDegree_zero]
+  rw [eq_C_of_natDegree_le_zero (p := f j) (hd0 ▸ hle j), ← hd0, hc, C_0, Pi.zero_apply]
 
 /-- **Anisotropic forms stay anisotropic over purely transcendental extensions**
 (Elman--Karpenko--Merkurjev, Lemma 7.15): a quadratic form `Q` over a commutative ring `K` is
