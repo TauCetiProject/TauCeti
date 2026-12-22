@@ -586,8 +586,8 @@ private theorem integrableOn_comp_cubeEquiv (hr : 0 < r) (hf : IntegrableOn f (c
   rw [integrableOn_map_equiv, preimage_cubeEquiv_closedBall_self hr] at h
   exact h.mono_set subset_closure
 
-/-- The affine bijection carries the closed ball `closedBall c r` onto the unit dyadic cube, up to
-a null set. -/
+/-- The preimage of the closed ball `closedBall c r` under `cubeEquiv c hr` is the unit dyadic cube,
+up to a null set. -/
 private theorem preimage_cubeEquiv_closedBall_ae_eq (hr : 0 < r) :
     cubeEquiv c hr ⁻¹' closedBall c r =ᵐ[volume] dyadicCube 0 (0 : ι → ℤ) := by
   rw [preimage_cubeEquiv_closedBall_self hr, closure_dyadicCube]
@@ -600,12 +600,6 @@ private theorem setAverage_comp_cubeEquiv (hr : 0 < r) :
   rw [← setAverage_congr (preimage_cubeEquiv_closedBall_ae_eq hr)]
   exact setAverage_comp_preimage_of_map_eq_smul (map_cubeEquiv (c := c) hr)
     (ofReal_inv_two_mul_pow_ne_zero hr) ENNReal.ofReal_ne_top f (closedBall c r)
-
-/-- Over an empty index type, every dyadic cube is the closed ball `closedBall c r` for `0 ≤ r`. -/
-private theorem dyadicCube_eq_closedBall_of_isEmpty [IsEmpty ι] (hr : 0 ≤ r)
-    (q : ℤ × (ι → ℤ)) : dyadicCube q.1 q.2 = closedBall c r := by
-  ext x
-  simp [mem_closedBall, Subsingleton.elim x c, hr]
 
 /-- Mean oscillation at most `M` on the closed balls inside `closedBall c r` pulls back to dyadic
 mean oscillation at most `M` on the unit dyadic cube. -/
@@ -649,7 +643,7 @@ private theorem volume_lt_norm_sub_setAverage_closedBall_le [CompleteSpace E]
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using volume_lt_norm_sub_setAverage_le (q₀ := (0, 0)) (f := f)
       (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) s
@@ -691,7 +685,7 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_closedBall_volume_le [C
   rcases isEmpty_or_nonempty ι with hι | hι
   · rcases lt_or_ge r 0 with hr | hr
     · simp [closedBall_eq_empty.2 hr]
-    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q
+    have hQ (q : ℤ × (ι → ℤ)) := dyadicCube_eq_closedBall_of_isEmpty (c := c) hr q.1 q.2
     simpa only [hQ (0, 0)] using setLIntegral_exp_mul_norm_sub_setAverage_volume_le
       (q₀ := (0, 0)) (f := f) (by simpa only [hQ (0, 0)] using hf)
       (fun q _ => by simpa only [hQ q] using hM c r subset_rfl) hρ
