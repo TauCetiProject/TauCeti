@@ -217,18 +217,18 @@ theorem mem_preorderingClosure_iff [Fintype ι] {g : ι → A} {p : A} :
 theorem mem_preorderingClosure_option_elim {g : ι → A} {a x : A} :
     x ∈ preorderingClosure (fun o : Option ι => o.elim a g) ↔
       ∃ u ∈ preorderingClosure g, ∃ v ∈ preorderingClosure g, x = u + a * v := by
-  rw [← Subsemiring.mem_adjoinOfSqMem (ha := sq_mem_preorderingClosure g a)]
-  refine ⟨fun hx => ?_, fun hx => ?_⟩
-  · -- `T(g) + a T(g)` contains the squares and the generators, so it contains the cone.
-    refine preorderingClosure_le_iff.2 ⟨fun y hy => ?_, fun o => ?_⟩ hx <;>
-      rw [Subsemiring.mem_adjoinOfSqMem]
-    · exact ⟨y, mem_preorderingClosure_of_isSquare g hy, 0, zero_mem _, by simp⟩
+  -- `T(g, a)` is the subsemiring `T(g) + a T(g)`: both are the least subsemiring containing the
+  -- squares, the generators `g i` and `a`.
+  have h : preorderingClosure (fun o : Option ι => o.elim a g) =
+      (preorderingClosure g).adjoinOfSqMem a (sq_mem_preorderingClosure g a) := by
+    refine le_antisymm (preorderingClosure_le_iff.2 ⟨fun y hy => ?_, fun o => ?_⟩)
+      ((Subsemiring.adjoinOfSqMem_le_iff _ _ _).2
+        ⟨preorderingClosure_le_option_elim g a, apply_mem_preorderingClosure _ none⟩)
+    · exact Subsemiring.le_adjoinOfSqMem _ _ _ (mem_preorderingClosure_of_isSquare g hy)
     · cases o with
-      | none => exact ⟨0, zero_mem _, 1, one_mem _, by simp⟩
-      | some i => exact ⟨g i, apply_mem_preorderingClosure g i, 0, zero_mem _, by simp⟩
-  · obtain ⟨u, hu, v, hv, rfl⟩ := Subsemiring.mem_adjoinOfSqMem.1 hx
-    have hle := preorderingClosure_le_option_elim g a
-    exact add_mem (hle hu) (mul_mem (apply_mem_preorderingClosure _ none) (hle hv))
+      | none => exact Subsemiring.self_mem_adjoinOfSqMem _ _ _
+      | some i => exact Subsemiring.le_adjoinOfSqMem _ _ _ (apply_mem_preorderingClosure g i)
+  rw [h, Subsemiring.mem_adjoinOfSqMem]
 
 end CommSemiring
 

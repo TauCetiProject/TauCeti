@@ -49,6 +49,24 @@ def adjoinOfSqMem (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P) : Subsemiring R
 @[simp] theorem mem_adjoinOfSqMem {P : Subsemiring R} {a : R} {ha : a ^ 2 ∈ P} {x : R} :
     x ∈ P.adjoinOfSqMem a ha ↔ ∃ u ∈ P, ∃ v ∈ P, x = u + a * v := Iff.rfl
 
+/-- `P + a P` contains `P`. -/
+@[simp] theorem le_adjoinOfSqMem (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P) :
+    P ≤ P.adjoinOfSqMem a ha :=
+  fun x hx => ⟨x, hx, 0, P.zero_mem, by simp⟩
+
+/-- The adjoined element belongs to `P + a P`. -/
+-- Apply this before `mem_adjoinOfSqMem` expands membership into an existential formula.
+@[simp↓] theorem self_mem_adjoinOfSqMem (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P) :
+    a ∈ P.adjoinOfSqMem a ha :=
+  ⟨0, P.zero_mem, 1, P.one_mem, by simp⟩
+
+/-- `P + a P` is the least subsemiring containing `P` and `a`. -/
+@[simp] theorem adjoinOfSqMem_le_iff (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P)
+    {Q : Subsemiring R} : P.adjoinOfSqMem a ha ≤ Q ↔ P ≤ Q ∧ a ∈ Q := by
+  refine ⟨fun h ↦ ⟨(P.le_adjoinOfSqMem a ha).trans h, h (P.self_mem_adjoinOfSqMem a ha)⟩, ?_⟩
+  rintro ⟨hPQ, haQ⟩ x ⟨u, hu, v, hv, rfl⟩
+  exact Q.add_mem (hPQ hu) (Q.mul_mem haQ (hPQ hv))
+
 end Subsemiring
 
 namespace Subsemiring.IsPreordering
@@ -68,19 +86,17 @@ def adjoin (hP : P.IsPreordering) (a : R) : Subsemiring R :=
 
 /-- The one-element extension contains the original preordering. -/
 @[simp] theorem le_adjoin (hP : P.IsPreordering) (a : R) : P ≤ hP.adjoin a :=
-  fun x hx => ⟨x, hx, 0, P.zero_mem, by simp⟩
+  P.le_adjoinOfSqMem a (hP.pow_two_mem a)
 
 /-- The adjoined element belongs to the extension. -/
 -- Apply this before `mem_adjoin` expands membership into an existential formula.
 @[simp↓] theorem self_mem_adjoin (hP : P.IsPreordering) (a : R) : a ∈ hP.adjoin a :=
-  ⟨0, P.zero_mem, 1, P.one_mem, by simp⟩
+  P.self_mem_adjoinOfSqMem a (hP.pow_two_mem a)
 
 /-- The extension is the least subsemiring containing the cone and the adjoined element. -/
 @[simp] theorem adjoin_le_iff (hP : P.IsPreordering) (a : R) {Q : Subsemiring R} :
-    hP.adjoin a ≤ Q ↔ P ≤ Q ∧ a ∈ Q := by
-  refine ⟨fun h ↦ ⟨(hP.le_adjoin a).trans h, h (hP.self_mem_adjoin a)⟩, ?_⟩
-  rintro ⟨hPQ, ha⟩ x ⟨u, hu, v, hv, rfl⟩
-  exact Q.add_mem (hPQ hu) (Q.mul_mem ha (hPQ hv))
+    hP.adjoin a ≤ Q ↔ P ≤ Q ∧ a ∈ Q :=
+  P.adjoinOfSqMem_le_iff a (hP.pow_two_mem a)
 
 /-- A nonempty directed supremum of preorderings is a preordering. -/
 theorem iSup {ι : Type*} [Nonempty ι] {S : ι → Subsemiring R}
