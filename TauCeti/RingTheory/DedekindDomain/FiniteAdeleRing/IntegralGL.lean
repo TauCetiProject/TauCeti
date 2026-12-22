@@ -34,7 +34,7 @@ condition on the entries is again a condition on the entries, which is how the c
 of `GL₂(𝔸_f)` (`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel`) are described.
 These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 (`Matrix.GeneralLinearGroup.mem_range_map_val_iff`,
-`Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
+`IsIdempotentElem.cutGL_mem_range_map_val`, `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
 `Matrix.GeneralLinearGroup.mem_map_map_val_iff`) and for an open embedding
 (`Topology.IsOpenEmbedding.generalLinearGroup_map`).
 
@@ -164,21 +164,12 @@ theorem mem_range_integralGL_iff {g : GL ι 𝔸ᶠ[R, K]} :
         ∀ i j, (↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.mem_range_map_val_iff (integralAdeles R K) g
 
-/-- Cutting a matrix of `GL_n(Ô)` along an idempotent finite adele `e` stays in `GL_n(Ô)`: the
-entries of `e • g + (1 - e) • 1` are integral, as `e` is. -/
+/-- Cutting a matrix of `GL_n(Ô)` along an idempotent finite adele `e` stays in `GL_n(Ô)`, as `e`
+is integral. -/
 theorem _root_.IsIdempotentElem.cutGL_mem_range_integralGL {e : 𝔸ᶠ[R, K]}
     (he : IsIdempotentElem e) {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range) :
-    he.cutGL g ∈ (integralGL K ι).range := by
-  have heO := mem_integralAdeles_of_isIdempotentElem he
-  have hcut {g : GL ι 𝔸ᶠ[R, K]} (hg : ∀ i j, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K)
-      (i j : ι) : (he.cutGL g : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K := by
-    rw [IsIdempotentElem.val_cutGL, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
-      smul_eq_mul, smul_eq_mul, Matrix.one_apply]
-    refine add_mem (mul_mem heO (hg i j)) (mul_mem (sub_mem (one_mem _) heO) ?_)
-    split_ifs
-    exacts [one_mem _, zero_mem _]
-  obtain ⟨h₁, h₂⟩ := mem_range_integralGL_iff.1 hg
-  exact mem_range_integralGL_iff.2 ⟨hcut h₁, by simpa only [← map_inv] using hcut h₂⟩
+    he.cutGL g ∈ (integralGL K ι).range :=
+  he.cutGL_mem_range_map_val (mem_integralAdeles_of_isIdempotentElem he) hg
 
 /-- The determinant of the cut of a matrix of `GL_n(Ô)` along an idempotent finite adele is an
 everywhere-integral unit. -/

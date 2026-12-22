@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -37,6 +38,8 @@ endomorphisms of algebras over finite fields, including the zero ring.
   determinant.
 * `Matrix.GeneralLinearGroup.coe_map_val_mem_matrix`: the image of a matrix over the subalgebra
   has its entries in the subalgebra.
+* `IsIdempotentElem.cutGL_mem_range_map_val`: cutting along an idempotent of the subalgebra
+  preserves the matrices coming from it.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
 * `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
@@ -111,6 +114,17 @@ theorem coe_map_val_mem_matrix {S : Subalgebra R A} (k : Matrix.GeneralLinearGro
   Subalgebra.mem_matrix.2 fun i j ↦ by
     rw [Matrix.GeneralLinearGroup.map_apply]
     exact ((k : Matrix ι ι S) i j).property
+
+/-- **Cutting preserves matrices over a subalgebra.** For an idempotent `e ∈ S`, the cut along
+`e` of an invertible matrix coming from the subalgebra `S` again comes from `S`: it is the image
+of the cut along `e` viewed in `S`. -/
+theorem _root_.IsIdempotentElem.cutGL_mem_range_map_val {S : Subalgebra R A} {e : A}
+    (he : IsIdempotentElem e) (heS : e ∈ S) {g : Matrix.GeneralLinearGroup ι A}
+    (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) :
+    he.cutGL g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range := by
+  obtain ⟨k, rfl⟩ := hg
+  have he' : IsIdempotentElem (⟨e, heS⟩ : S) := Subtype.ext he
+  exact ⟨he'.cutGL k, map_cutGL _ he' k⟩
 
 /-- **Matrices over a subalgebra preserve the vectors over it.** For `g` coming from the
 subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, as the entries of
