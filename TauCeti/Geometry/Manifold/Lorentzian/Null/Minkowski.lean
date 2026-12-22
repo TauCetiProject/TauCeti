@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.DoubleFoliation
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -169,13 +170,10 @@ omit [FiniteDimensional ℝ E] in
 /-- Away from `0` the norm has gradient `x / ‖x‖`. -/
 private theorem hasFDerivAt_norm {x : E} (hx : x ≠ 0) :
     HasFDerivAt (fun y : E ↦ ‖y‖) (innerSL ℝ (‖x‖⁻¹ • x)) x := by
-  have h2 := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.sqrt (by simpa using hx)
-  simp only [Real.sqrt_sq (norm_nonneg _)] at h2
-  refine h2.congr_fderiv ?_
+  refine ((hasFDerivAt_id x).norm hx).congr_fderiv ?_
   ext v
-  simp only [smul_apply, coe_innerSL_apply, real_inner_smul_left, smul_eq_mul, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  field_simp
+  simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+    coe_innerSL_apply, id_eq, real_inner_smul_left, smul_eq_mul]
 
 omit [FiniteDimensional ℝ E] in
 /-- Away from `0` the negative of the norm has gradient `-x / ‖x‖`. -/
