@@ -423,6 +423,14 @@ lemma homEquiv_comp_map_coe (F : X ⟶ slice p) (i : L ⟶ K) (g : C ⟶ D) (h :
   rw [homEquiv_comp_coe, map, Equiv.apply_symm_apply, hF]
   simp only [Category.assoc, ← join.map_comp_assoc, Category.id_comp, Category.comp_id]
 
+/-- Postcomposition with a monomorphism induces a monomorphism of slices. -/
+instance mono_map_id {q' : K ⟶ D} (g : C ⟶ D) [Mono g] (h : 𝟙 K ≫ p ≫ g = q') :
+    Mono (map (𝟙 K) g h) where
+  right_cancellation f f' hf := by
+    apply hom_ext
+    apply (cancel_mono g).1
+    simpa using congrArg (fun F ↦ (homEquiv F).val) hf
+
 /-- Under the universal property of the slice, `SSet.slice.map i g h` corresponds to the
 universal map `C_{/p} ⋆ K ⟶ C` precomposed with `C_{/p} ⋆ i` and postcomposed with `g`. -/
 @[simp]
