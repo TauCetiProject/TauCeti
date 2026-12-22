@@ -99,28 +99,30 @@ theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
     obtain rfl : x' = x := Subtype.ext hxx'
     have h : Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x') :=
       (Subalgebra.mem_centralizer_iff ℤ[T;T⁻¹]).mp hx' _ rfl
-    rw [← mul_one r, ← smul_eq_mul, ← TensorProduct.smul_tmul']
+    rw [TensorProduct.tmul_eq_smul_one_tmul r]
     exact h.smul_right r
 
+private theorem algebraMap_T_one_sub_T_neg_one :
+    algebraMap ℤ[T;T⁻¹] 𝕂 (T 1 - T (-1)) = v - v⁻¹ := by
+  rw [map_sub, algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow,
+    zpow_one, zpow_neg_one]
+
 variable (D) in
-/-- **`K_y² = 1` in `U_R`** when `v = 1` in `R`: in `U_A`, the difference `K_y - K_y⁻¹` is
-`(v - v⁻¹) [K_y; 0 choose 1]`. -/
+/-- **`K_y² = 1` in `U_R`** when `v = 1` in `R`. -/
 theorem specializedK_mul_self (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) :
     specializedK D R y * specializedK D R y = 1 := by
+  -- In `U_A`, the difference `K_y - K_y⁻¹` is `(v - v⁻¹) [K_y; 0 choose 1]`.
   have h : specializedK D R y = specializedK D R (-y) := by
     have hA : (⟨k D v y, k_mem_integralForm y⟩ : integralForm D 𝕂) -
         ⟨k D v (-y), k_mem_integralForm (-y)⟩ =
           (T 1 - T (-1) : ℤ[T;T⁻¹]) • ⟨_, toralBinomial_mem_integralForm y 0 1⟩ := by
       refine Subtype.ext ?_
       have hv : (v : 𝕂) - v⁻¹ ≠ 0 := by
-        have := T_sub_T_ne_zero (R := ℤ) (show (1 : ℤ) ≠ -1 by decide)
-        rw [← (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] 𝕂).ne_iff, map_sub, map_zero,
-          algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow, zpow_one,
-          zpow_neg_one] at this
-        exact this
-      rw [Subalgebra.coe_smul, ← algebraMap_smul 𝕂 (T 1 - T (-1) : ℤ[T;T⁻¹]), map_sub,
-        algebraMap_T_eq_laurentParameter_zpow, algebraMap_T_eq_laurentParameter_zpow, zpow_one,
-        zpow_neg_one]
+        rw [← algebraMap_T_one_sub_T_neg_one,
+          map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] 𝕂)]
+        exact T_sub_T_ne_zero (by decide)
+      rw [Subalgebra.coe_smul, ← algebraMap_smul 𝕂 (T 1 - T (-1) : ℤ[T;T⁻¹]),
+        algebraMap_T_one_sub_T_neg_one]
       simp only [toralBinomial_one, zpow_zero, neg_zero, one_smul, smul_inv_smul₀ hv,
         Subalgebra.coe_sub]
     rw [← sub_eq_zero, specializedK_def, specializedK_def, ← TensorProduct.tmul_sub, hA,

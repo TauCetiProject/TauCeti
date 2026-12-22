@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
 
@@ -462,18 +464,15 @@ variable (D K) in
 injection `ℤ[v, v⁻¹] → K`. -/
 noncomputable def integralFormCounit [FaithfulSMul ℤ[T;T⁻¹] K] :
     integralForm D K →ₐ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
-  (AlgEquiv.ofInjective (Algebra.ofId ℤ[T;T⁻¹] K)
-      (FaithfulSMul.algebraMap_injective _ _)).symm.toAlgHom.comp
-    ((((counitAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).comp
-      (integralForm D K).val).codRestrict _ fun x => by
-        obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm x.property
-        exact ⟨a, ha⟩)
+  (((counitAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).comp
+    (integralForm D K).val).codRestrictBase fun x => by
+      obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm x.property
+      exact Algebra.mem_bot.mpr ⟨a, ha⟩
 
 @[simp] theorem algebraMap_integralFormCounit [FaithfulSMul ℤ[T;T⁻¹] K] (x : integralForm D K) :
     algebraMap ℤ[T;T⁻¹] K (integralFormCounit D K x) =
       counitAlgHom D (laurentParameter K) (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
-  congrArg Subtype.val ((AlgEquiv.ofInjective (Algebra.ofId ℤ[T;T⁻¹] K)
-    (FaithfulSMul.algebraMap_injective _ _)).apply_symm_apply _)
+  AlgHom.algebraMap_codRestrictBase _ _ x
 
 /-! ### Lattices stable under the integral form -/
 
