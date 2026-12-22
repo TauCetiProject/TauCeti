@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.Data.Option.Iterate
 
@@ -135,6 +134,10 @@ theorem f_eq_none_of_ε_eq_bot (hx : c.ε i x = ⊥) : c.f i x = none :=
 
 theorem φ_eq_bot_iff : c.φ i x = ⊥ ↔ c.ε i x = ⊥ := by
   simp [c.φ_eq_ε_add]
+
+/-- If `fᵢ x = y`, then `φᵢ y` is finite. -/
+theorem φ_ne_bot_of_f_eq_some (h : c.f i x = some y) : c.φ i y ≠ ⊥ :=
+  mt c.φ_eq_bot_iff.1 (c.ε_ne_bot_of_e_eq_some (c.f_eq_some_iff.1 h))
 
 /-- Raising vanishes where `φᵢ = −∞`. -/
 theorem e_eq_none_of_φ_eq_bot (hx : c.φ i x = ⊥) : c.e i x = none :=

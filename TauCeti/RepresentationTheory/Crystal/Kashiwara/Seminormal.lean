@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
+import TauCeti.Algebra.Order.WithBot.Int
 
 /-!
 # Seminormal Kashiwara crystals
@@ -104,14 +105,8 @@ theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 h
 
 /-- The string functions of a seminormal crystal are natural numbers. -/
 theorem exists_natCast : ∃ e p : ℕ, c.ε i x = e ∧ c.φ i x = p := by
-  have key {a : WithBot ℤ} (h : 0 ≤ a) : ∃ k : ℕ, a = k := by
-    induction a using WithBot.recBotCoe with
-    | bot => simp at h
-    | coe a =>
-      obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (WithBot.coe_le_coe.1 h)
-      exact ⟨k, rfl⟩
-  obtain ⟨e, he⟩ := key (hc.zero_le_ε i x)
-  obtain ⟨p, hp⟩ := key (hc.zero_le_φ i x)
+  obtain ⟨e, he⟩ := WithBot.exists_eq_natCast_of_nonneg (hc.zero_le_ε i x)
+  obtain ⟨p, hp⟩ := WithBot.exists_eq_natCast_of_nonneg (hc.zero_le_φ i x)
   exact ⟨e, p, he, hp⟩
 
 end IsSeminormal
