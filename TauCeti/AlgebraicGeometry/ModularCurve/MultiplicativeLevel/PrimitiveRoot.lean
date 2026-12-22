@@ -1,0 +1,255 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Primitive
+public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
+
+/-!
+# Multiplicative level structures over a base with a primitive root of unity
+
+Let `N ≥ 1` and let `B` be a scheme with a primitive section `ζ` of `μ_N`
+(`TauCeti.GroupScheme.IsPrimitiveSection`), for instance `Spec ℂ` with `ζ = exp(2πi/N)`
+(`TauCeti.GroupScheme.isPrimitiveSection_exp`). For an elliptic curve `E` over a scheme `S` over
+`B`, evaluation at `ζ` identifies the closed immersions of group schemes `α : μ_N ↪ E[N]` with the
+sections of `E` of exact order `N`, by `α ↦ α(ζ)`
+(`EllipticCurveGeom.muImmersionEquivExactOrder`). Indeed `ζ` splits `μ_N`, so a homomorphism
+`α : μ_N ⟶ E[N]` is determined by the section `P = α(ζ)`, which can be any section killed by `N`;
+since `N` is invertible, `E[N]` is étale, and `α` is a closed immersion exactly when none of
+`P, 2P, …, (N - 1)P` meets the zero section.
+
+This identification commutes with base change, so `(E, α) ↦ (E, α(ζ))` is an isomorphism over
+`Ell/B` from the multiplicative level problem to `[Γ₁(N)]`
+(`ModuliProblem.multiplicativeLevelIsoGammaOne`).
+It keeps the elliptic curve, and it depends on `ζ`. It intertwines the diamond operators
+`⟨a⟩(E, α) = (E, α ∘ [a])` and `⟨a⟩(E, P) = (E, aP)`
+(`ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`).
+
+For `N ≥ 4` it follows that the multiplicative level problem over `B` is rigid and is represented by
+the modular curve `Y₁(N)` over `B`, with a universal marking which carries `ζ` to the universal
+point `(0, 0)` of the Tate normal form (`ModuliProblem.multiplicativeLevelRepresentableBy`,
+`ModuliProblem.comp_multiplicativeLevelRepresentableBy_homEquiv`). So over `B` the curve `Y_μ(N)`
+exists and is isomorphic to `Y₁(N)`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.muImmersionEquivExactOrder`: closed immersions of
+  group schemes `μ_N ↪ E[N]` are sections of exact order `N`, through evaluation at `ζ`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelIsoGammaOne`: the isomorphism
+  `(E, α) ↦ (E, α(ζ))` of moduli problems.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelRepresentableBy`: for `N ≥ 4`, the
+  curve `Y₁(N)` represents the multiplicative level problem over `B`.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClosedImmersion_left_iff_isOfExactOrder`: a
+  homomorphism `α : μ_N ⟶ E[N]` is a closed immersion exactly when `α(ζ)` has exact order `N`.
+* `ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`: the
+  isomorphism commutes with the diamond operators.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_multiplicativeLevel`: the multiplicative level
+  problem over `B` is rigid for `N ≥ 4`.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.4, §3.7 and Chapter 4.
+* M. Fütterer, *Motivic p-adic L-functions for families of modular forms*, doctoral thesis,
+  Heidelberg, 2018, Chapter II §3.4: the multiplicative marking `μ_N ↪ E[N]`.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry MonObj
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+open GroupScheme (mu muSectionPullback IsPrimitiveSection)
+
+variable {N : ℕ} [NeZero N]
+
+namespace EllipticCurveGeom
+
+variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {ζ : 𝟙_ (Over S) ⟶ (mu S N).X}
+
+/-- Where `N` is invertible, a section `P` killed by `N` has exact order `N` when none of
+`P, 2P, …, (N - 1)P` meets the zero section. -/
+private theorem isOfExactOrder_iff_forall_pow_left_apply_ne
+    (hN : ∀ s : S, (N : S.residueField s) ≠ 0) {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hP : P ^ N = 1) :
+    E.IsOfExactOrder P N ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S, (P ^ k).left s ≠ E.zero s := by
+  have h1 := zmodMonoidHomEquiv_symm_apply_ofAdd_one ⟨P, hP⟩
+  rw [isOfExactOrder_iff_isOfNaiveExactOrder hN]
+  have h := isFiberwiseInjective_iff_isOfNaiveExactOrder (E := E)
+    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP⟩)
+  rw [isFiberwiseInjective_zmod_iff, h1] at h
+  exact h.symm
+
+/-- **Closed immersions `μ_N ↪ E[N]` and points of exact order `N`.** For a primitive section `ζ` of
+`μ_N` over `S`, a homomorphism `α : μ_N ⟶ E[N]` of group schemes over `S` is a closed immersion
+exactly when the section `α(ζ)` of `E` has exact order `N`. -/
+theorem isClosedImmersion_left_iff_isOfExactOrder (hζ : IsPrimitiveSection ζ)
+    (α : (mu S N).X ⟶ (E.torsion N).X) [IsMonHom α] :
+    IsClosedImmersion α.left ↔ E.IsOfExactOrder (ζ ≫ α ≫ E.torsionι N) N := by
+  have hN := hζ.natCast_residueField_ne_zero
+  have h0 (s : S) : E.zero s = (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s := by
+    rw [hom_one_left]
+    exact congr($((Category.id_comp E.zero).symm) s)
+  rw [isOfExactOrder_iff_forall_pow_left_apply_ne hN (GroupScheme.comp_pow_eq_one ζ _)]
+  simp only [h0]
+  refine ⟨fun _ k hk hkN s h ↦ GroupScheme.isPrimitiveSection_iff.mp hζ k hk hkN s ?_,
+    fun h ↦ ?_⟩
+  · have : Mono α := (Over.forget S).mono_of_mono_map (inferInstanceAs (Mono α.left))
+    rwa [← MonObj.pow_comp, ← MonObj.one_comp (α ≫ E.torsionι N),
+      GroupScheme.comp_left_apply_eq_iff_of_mono] at h
+  · have : Etale (E.torsion N).X.hom :=
+      E.etale_torsion_hom_of_forall_intCast_ne_zero (by exact_mod_cast hN)
+    have : IsOpenImmersion α.left := by
+      refine hζ.isOpenImmersion_left α fun k hk hkN s hs ↦ h k hk hkN s ?_
+      rwa [← Category.assoc, ← MonObj.pow_comp, ← MonObj.one_comp (E.torsionι N),
+        GroupScheme.comp_left_apply_eq_iff_of_mono]
+    have : IsFinite (α.left ≫ (E.torsion N).X.hom) := by rw [Over.w]; infer_instance
+    have : IsFinite α.left := .of_comp _ (E.torsion N).X.hom
+    exact (IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩
+
+/-- **Evaluation at a primitive root of unity.** For a primitive section `ζ` of `μ_N` over `S`, the
+map `α ↦ α(ζ)` is a bijection from the closed immersions of group schemes `μ_N ↪ E[N]` to the
+sections of `E` of exact order `N`. -/
+noncomputable def muImmersionEquivExactOrder (hζ : IsPrimitiveSection ζ) :
+    {α : (mu S N).X ⟶ (E.torsion N).X // IsMonHom α ∧ IsClosedImmersion α.left} ≃
+      {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap // E.IsOfExactOrder P N} :=
+  .ofBijective (fun α ↦ ⟨ζ ≫ α.val ≫ E.torsionι N,
+    have := α.property.1
+    (isClosedImmersion_left_iff_isOfExactOrder hζ α.val).mp α.property.2⟩) <| by
+  refine ⟨fun α β h ↦ Subtype.ext ?_, fun P ↦ ?_⟩
+  · have h' : ζ ≫ α.val = ζ ≫ β.val :=
+      torsion_hom_ext (by simpa only [Category.assoc] using congrArg Subtype.val h)
+    have h'' : (⟨α.val, α.property.1⟩ : {f : (mu S N).X ⟶ (E.torsion N).X // IsMonHom f}) =
+        ⟨β.val, β.property.1⟩ := hζ.homEquiv.injective (Subtype.ext (by simpa using h'))
+    exact Subtype.mk.inj h''
+  · let P' := torsionLift (n := N) P.val (by
+      rw [comp_mulBy, zpow_natCast, P.property.pow_eq_one])
+    have hP' : P' ≫ E.torsionι N = P.val := torsionLift_torsionι _ _
+    let f := hζ.homEquiv.symm ⟨P', by
+      rw [← cancel_mono (E.torsionι N), MonObj.pow_comp, hP', P.property.pow_eq_one,
+        MonObj.one_comp]⟩
+    have hf : ζ ≫ f.val ≫ E.torsionι N = P.val := by
+      rw [← Category.assoc, hζ.comp_homEquiv_symm, hP']
+    have := f.property
+    exact ⟨⟨f.val, f.property, (isClosedImmersion_left_iff_isOfExactOrder hζ f.val).mpr
+      (hf ▸ P.property)⟩, Subtype.ext hf⟩
+
+/-- `muImmersionEquivExactOrder` evaluates a closed immersion `μ_N ↪ E[N]` at `ζ`. -/
+@[simp]
+theorem coe_muImmersionEquivExactOrder_apply (hζ : IsPrimitiveSection ζ)
+    (α : {α : (mu S N).X ⟶ (E.torsion N).X // IsMonHom α ∧ IsClosedImmersion α.left}) :
+    (muImmersionEquivExactOrder hζ α).val = ζ ≫ α.val ≫ E.torsionι N :=
+  (rfl)
+
+/-- Evaluation of a morphism `α : μ_N ⟶ E[N]` at a section `ζ` commutes with base change. -/
+theorem pointsPullback_comp_torsionι {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
+    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
+    (h0 : E'.zero ≫ g = f ≫ E.zero) (ζ : 𝟙_ (Over S) ⟶ (mu S N).X)
+    (α : (mu S N).X ⟶ (E.torsion N).X) :
+    pointsPullback hg h0 (ζ ≫ α ≫ E.torsionι N) =
+      muSectionPullback N f ζ ≫ muHomPullback N hg h0 α ≫ E'.torsionι N := by
+  refine ((eq_pointsPullback_iff hg h0).mpr ?_).symm
+  simp [GroupScheme.muSectionPullback_left_comp_assoc]
+
+end EllipticCurveGeom
+
+namespace ModuliProblem
+
+variable {B : Scheme.{u}} {ζ : 𝟙_ (Over B) ⟶ (mu B N).X} (hζ : IsPrimitiveSection ζ)
+
+/-- **The isomorphism `(E, α) ↦ (E, α(ζ))`** from the multiplicative level problem to `[Γ₁(N)]` over
+`Ell/B`, for a primitive section `ζ` of `μ_N` over `B`. -/
+noncomputable def multiplicativeLevelIsoGammaOne : multiplicativeLevel B N ≅ gammaOne B N :=
+  NatIso.ofComponents
+    (fun X ↦ ((multiplicativeLevelEquiv X.unop).trans
+      ((EllipticCurveGeom.muImmersionEquivExactOrder (hζ.pullback X.unop.structureMap)).trans
+        (gammaOneEquiv X.unop).symm)).toIso)
+    fun {X Y} φ ↦ by
+      ext α
+      apply (gammaOneEquiv Y.unop).injective
+      apply Subtype.ext
+      have h := gammaOneEquiv_map (N := N) φ.unop
+      have h' := multiplicativeLevelEquiv_map (N := N) φ.unop
+      rw [Quiver.Hom.op_unop] at h h'
+      simp [h, h', EllipticCurveGeom.pointsPullback_comp_torsionι,
+        ← GroupScheme.muSectionPullback_comp]
+
+/-- The point of exact order `N` attached to a multiplicative level structure `α` is `α(ζ)`. -/
+@[simp]
+theorem gammaOneEquiv_multiplicativeLevelIsoGammaOne_hom_app (X : EllObj B)
+    (α : (multiplicativeLevel B N).obj (op X)) :
+    (gammaOneEquiv X ((multiplicativeLevelIsoGammaOne hζ).hom.app (op X) α)).val =
+      muSectionPullback N X.structureMap ζ ≫ (multiplicativeLevelEquiv X α).val ≫
+        X.curve.torsionι N := by
+  simp [multiplicativeLevelIsoGammaOne]
+
+/-- The multiplicative level structure attached to a point `P` of exact order `N` carries `ζ` to
+`P`. -/
+@[simp]
+theorem comp_multiplicativeLevelIsoGammaOne_inv_app (X : EllObj B)
+    (P : (gammaOne B N).obj (op X)) :
+    muSectionPullback N X.structureMap ζ ≫
+        (multiplicativeLevelEquiv X ((multiplicativeLevelIsoGammaOne hζ).inv.app (op X) P)).val ≫
+          X.curve.torsionι N =
+      (gammaOneEquiv X P).val := by
+  rw [← gammaOneEquiv_multiplicativeLevelIsoGammaOne_hom_app hζ]
+  simp
+
+/-- **The isomorphism commutes with the diamond operators**: `(α ∘ [a])(ζ) = a α(ζ)`. -/
+theorem multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom (a : (ZMod N)ˣ) :
+    multiplicativeLevelDiamondHom a ≫ (multiplicativeLevelIsoGammaOne hζ).hom =
+      (multiplicativeLevelIsoGammaOne hζ).hom ≫ gammaOneDiamondHom a := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  have := (multiplicativeLevelEquiv X α).property.1
+  have h : muSectionPullback N X.structureMap ζ ≫ (GroupScheme.muPow X.base N a).hom.hom ≫
+      (multiplicativeLevelEquiv X α).val ≫ X.curve.torsionι N =
+        (muSectionPullback N X.structureMap ζ ≫ (multiplicativeLevelEquiv X α).val ≫
+          X.curve.torsionι N) ^ (a.val.cast : ℤ) := by
+    rw [← Category.assoc, GroupScheme.comp_muPow, MonObj.pow_comp, ZMod.cast_eq_val, zpow_natCast]
+  simpa using h
+
+include hζ in
+/-- **Multiplicative level structures are rigid for `N ≥ 4`** over a base with a primitive section
+of `μ_N`. -/
+theorem isRigid_multiplicativeLevel (h4 : 4 ≤ N) : (multiplicativeLevel B N).IsRigid :=
+  (isRigid_gammaOne B N hζ.natCast_residueField_ne_zero h4).of_hom
+    (multiplicativeLevelIsoGammaOne hζ).hom
+
+/-- **The curve `Y_μ(N)` over a base with a primitive root of unity.** For `N ≥ 4` and a primitive
+section `ζ` of `μ_N` over `B`, the modular curve `Y₁(N)` over `B` represents the multiplicative
+level problem, through the isomorphism `(E, α) ↦ (E, α(ζ))`. -/
+noncomputable def multiplicativeLevelRepresentableBy (h4 : 4 ≤ N) :
+    (multiplicativeLevel B N).RepresentableBy (EllObj.yOne B N) :=
+  (gammaOneRepresentableBy (hN := hζ.natCast_residueField_ne_zero) h4).ofIso
+    (multiplicativeLevelIsoGammaOne hζ).symm
+
+/-- The multiplicative level structure classified by an arrow `k` to `Y₁(N)` carries `ζ` to the
+pull-back along `k` of the point `(0, 0)` of the universal Tate normal form. -/
+theorem comp_multiplicativeLevelRepresentableBy_homEquiv (h4 : 4 ≤ N) {X : EllObj B}
+    (k : X ⟶ EllObj.yOne B N) :
+    muSectionPullback N X.structureMap ζ ≫
+        (multiplicativeLevelEquiv X
+          ((multiplicativeLevelRepresentableBy hζ h4).homEquiv k)).val ≫ X.curve.torsionι N =
+      EllipticCurveGeom.pointsPullback (k ≫ EllObj.yOneι B N).isPullback
+        (k ≫ EllObj.yOneι B N).zero_total (EllObj.universalTatePoint B) := by
+  have h : (multiplicativeLevelRepresentableBy hζ h4).homEquiv k =
+      (multiplicativeLevelIsoGammaOne hζ).inv.app (op X)
+        ((gammaOneRepresentableBy (hN := hζ.natCast_residueField_ne_zero) h4).homEquiv k) := by
+    simp [multiplicativeLevelRepresentableBy, Functor.RepresentableBy.ofIso]
+  rw [h, comp_multiplicativeLevelIsoGammaOne_inv_app,
+    gammaOneEquiv_gammaOneRepresentableBy_homEquiv]
+
+end ModuliProblem
+
+end TauCeti.AlgebraicGeometry
