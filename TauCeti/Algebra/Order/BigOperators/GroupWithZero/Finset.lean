@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.Ring.Nat
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.Data.Finset.Max
 
 /-!
 # Comparing exponents in finite products
@@ -32,6 +34,10 @@ maps a nonempty finset `s` injectively into itself: if `f` and `g` are nonnegati
 `∏ i ∈ s, f i ≤ ∏ i ∈ s, g i`, then `f i * f (σ i) ≤ g i * g (σ i)` for some `i ∈ s`, because
 the products over `s` of `f i * f (σ i)` and of `g i * g (σ i)` are the squares of the two
 products.
+
+`Finset.mul_prod_le_prod_of_card_eq` compares the products of one function over two distinct finsets
+`s` and `t` with equally many elements: if `1 ≤ r` and the values on `t \ s` are at least `r` times
+those on `s \ t`, the product over `t` is at least `r` times that over `s`.
 -/
 
 public section
@@ -111,6 +117,36 @@ theorem prod_eq_prod_iff_of_le₀ (hf : ∀ i ∈ s, 0 < f i) (hfg : ∀ i ∈ s
   exact (prod_lt_prod₀ hf hfg ⟨i, hi, (hfg i hi).lt_of_ne hfgi⟩).ne h
 
 end PosMulStrictMono
+
+section PosMulMonoLinearOrder
+
+variable [LinearOrder R] [ZeroLEOneClass R] [PosMulMono R]
+
+/-- Let `s ≠ t` be finsets with equally many elements and `1 ≤ r`. If `f` is nonnegative on `s` and
+`r * f i ≤ f j` for `i ∈ s \ t` and `j ∈ t \ s`, then `r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i`. -/
+theorem mul_prod_le_prod_of_card_eq [DecidableEq ι] {t : Finset ι} (hcard : #s = #t) (hne : s ≠ t)
+    (hf : ∀ i ∈ s, 0 ≤ f i) {r : R} (hr : 1 ≤ r) (h : ∀ i ∈ s \ t, ∀ j ∈ t \ s, r * f i ≤ f j) :
+    r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i := by
+  have := PosMulMono.toMulPosMono (α := R)
+  have hnonempty : (s \ t).Nonempty :=
+    sdiff_nonempty.2 fun hsub ↦ hne (eq_of_subset_of_card_le hsub hcard.ge)
+  obtain ⟨a, ha, hmax⟩ := exists_max_image (s \ t) f hnonempty
+  have ha0 : 0 ≤ f a := hf a (mem_sdiff.1 ha).1
+  have hr0 : 0 ≤ r := zero_le_one.trans hr
+  rw [← prod_inter_mul_prod_sdiff s t f, ← prod_inter_mul_prod_sdiff t s f, inter_comm t s,
+    mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i hi ↦ hf i (mem_inter.1 hi).1)
+  -- Replace each factor over `s \ t` by the largest one, `f a`; each factor over `t \ s` is at
+  -- least `r * f a`.
+  calc r * ∏ i ∈ s \ t, f i ≤ r * f a ^ #(s \ t) :=
+        mul_le_mul_of_nonneg_left
+          ((prod_le_prod₀ (fun i hi ↦ hf i (mem_sdiff.1 hi).1) hmax).trans_eq (prod_const _)) hr0
+    _ ≤ r ^ #(s \ t) * f a ^ #(s \ t) :=
+        mul_le_mul_of_nonneg_right (le_self_pow₀ hr hnonempty.card_pos.ne') (pow_nonneg ha0 _)
+    _ = ∏ _j ∈ t \ s, r * f a := by rw [← mul_pow, card_sdiff_comm hcard, prod_const]
+    _ ≤ ∏ j ∈ t \ s, f j := prod_le_prod₀ (fun _ _ ↦ mul_nonneg hr0 ha0) fun j hj ↦ h a ha j hj
+
+end PosMulMonoLinearOrder
 
 section LinearOrder
 
