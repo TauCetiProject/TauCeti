@@ -49,64 +49,10 @@ variable (k : Type u) [Field k] {E X : Scheme.{u}} [E.Over (Spec (.of k))]
   [X.Over (Spec (.of k))] [LocallyOfFiniteType (E ↘ Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
-/-- A subgroup containing the cycles `[x]` of the points of the support of a cycle on a
-quasi-compact scheme contains the cycle. -/
-private lemma mem_of_forall_single_mem [CompactSpace E] [DecidableEq E] {l : ℤ}
-    (T : AddSubgroup (cyclesOfDimension E l)) (α : cyclesOfDimension E l)
-    (h : ∀ x (hx : x ∈ pointsOfDimension E l), (α : AlgebraicCycle E ℤ) x ≠ 0 →
-      ⟨Function.locallyFinsuppWithin.single x 1, single_mem_cyclesOfDimension hx 1⟩ ∈ T) :
-    α ∈ T := by
-  rw [← (cyclesOfDimensionBasis E l).linearCombination_repr α, Finsupp.linearCombination_apply]
-  refine sum_mem fun x hx ↦ zsmul_mem ?_ _
-  rw [Finsupp.mem_support_iff, cyclesOfDimensionBasis_repr_apply] at hx
-  convert h x.val x.property hx
-  exact coe_cyclesOfDimensionBasis _ _ x
-
 section Fibration
 
 variable (p : E ⟶ X) [p.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n p]
   [∀ y, IsIntegral (p.fiber y)]
-
-/-- For `v` generic in its integral fibre, `[v]` is the pullback of `[p v]`. -/
-private lemma pullback_single_eq [IsLocallyNoetherian E] [DecidableEq E] [DecidableEq X] {v : E}
-    (hv : p.IsFiberGenericPoint v) :
-    AlgebraicCycle.pullback p (Function.locallyFinsuppWithin.single (p v) (1 : ℤ)) =
-      Function.locallyFinsuppWithin.single v 1 := by
-  ext w
-  rw [AlgebraicCycle.pullback_apply, Function.locallyFinsuppWithin.single_apply,
-    Function.locallyFinsuppWithin.single_apply]
-  by_cases hwv : w = v
-  · subst hwv
-    simp [AlgebraicCycle.pullbackMultiplicity_eq_one_of_isIntegral_fiber p hv]
-  rw [ite_eq_right hwv]
-  by_cases hpw : p w = p v
-  swap
-  · rw [ite_eq_right hpw, zero_mul]
-  rw [AlgebraicCycle.pullbackMultiplicity_of_not_isFiberGenericPoint, Nat.cast_zero, mul_zero]
-  -- The irreducible fibre over `p v` has only one generic point.
-  exact fun hw ↦ hwv <|
-    (hw.eq_fiberι_genericPoint hpw).trans (hv.eq_fiberι_genericPoint rfl).symm
-
-/-- A point that is not generic in its integral fibre has dimension less than `n` there. -/
-private lemma exists_height_asFiber_eq_lt {v : E} (hv : ¬ p.IsFiberGenericPoint v) :
-    ∃ j < n, height (p.asFiber v) = j := by
-  have hgen : height (genericPoint (p.fiber (p v))) = n := by
-    have hdim := isPureDimensional_iff_topologicalKrullDim_eq.mp
-      (PureRelativeDimension.isPureDimensional_fiber (d := n) p (p v))
-    rw [← (genericPoint_spec _).height_eq_topologicalKrullDim] at hdim
-    exact_mod_cast hdim
-  have hlt : p.asFiber v < genericPoint (p.fiber (p v)) := by
-    refine lt_of_le_not_ge (Scheme.le_iff_specializes.mpr (genericPoint_specializes _))
-      fun hle ↦ hv ?_
-    rw [p.isFiberGenericPoint_iff_asFiber_mem_genericPoints]
-    exact TauCeti.mem_genericPoints_iff.mpr fun w hw ↦
-      (hw.antisymm ((Scheme.le_iff_specializes.mp hle).trans (genericPoint_specializes w))).eq
-  have hfin : height (p.asFiber v) ≠ ⊤ :=
-    ne_top_of_le_ne_top (hgen ▸ ENat.natCast_ne_top n) (height_mono hlt.le)
-  obtain ⟨j, hj⟩ := ENat.ne_top_iff_exists.mp hfin
-  have := height_strictMono hlt hfin.lt_top
-  rw [← hj, hgen] at this
-  exact ⟨j, by exact_mod_cast this, hj.symm⟩
 
 include k in
 /-- For `v` not generic in its integral fibre, `[v]` is rationally equivalent to a cycle supported
@@ -129,16 +75,19 @@ private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNo
   have hι (u : p.fiber (p v)) : height (ι u) = height u + d := by
     rw [height_fiberι_eq_height_add_height k p u, hd, add_comm]
   obtain ⟨e, he, hel⟩ := mem_pointsOfDimension.mp hvl
-  obtain ⟨j, hjn, hj⟩ := exists_height_asFiber_eq_lt p n hv
+  have hlt := p.height_asFiber_lt_of_not_isFiberGenericPoint
+    (PureRelativeDimension.isPureDimensional_fiber (d := n) p (p v)) hv
+  obtain ⟨j, hj⟩ := ENat.ne_top_iff_exists.mp hlt.ne_top
+  have hjn : j < n := by exact_mod_cast hj.trans_lt hlt
   have hje : j + d = e := by
     have := hι z
-    rw [hz, he, hj] at this
+    rw [hz, he, ← hj] at this
     exact_mod_cast this.symm
   -- `[v]` is rationally equivalent to zero in the fibre; take the closure of this equivalence.
   have := h j hjn
   obtain ⟨G, hG⟩ := mem_ratEquiv_iff.mp (cycleClass_eq_zero_iff.mp (Subsingleton.elim
     (cycleClass ⟨Function.locallyFinsuppWithin.single z 1, single_mem_cyclesOfDimension
-      (mem_pointsOfDimension.mpr ⟨j, hj, rfl⟩) 1⟩) 0))
+      (mem_pointsOfDimension.mpr ⟨j, hj.symm, rfl⟩) 1⟩) 0))
   have : IsNoetherian E := {}
   have : CompactSpace (p.fiber (p v)) := inferInstance
   have : IsNoetherian (p.fiber (p v)) := {}
@@ -180,7 +129,7 @@ private lemma exists_cyclesPullback_eq_single [DecidableEq E] {m : ℤ} {v : E}
     have : e = i + n := by exact_mod_cast hdim
     omega
   exact ⟨⟨_, single_mem_cyclesOfDimension hpv 1⟩,
-    Subtype.ext ((coe_cyclesPullback p n _).trans (pullback_single_eq p hv))⟩
+    Subtype.ext ((coe_cyclesPullback p n _).trans (AlgebraicCycle.pullback_single_of_isFiberGenericPoint p hv 1))⟩
 
 /-- **Surjectivity of pullback.** Let `p : E ⟶ X` be a morphism of pure relative dimension `n`
 between schemes locally of finite type over a field, with `E` quasi-compact, all of whose fibres

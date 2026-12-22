@@ -27,6 +27,8 @@ or base field is needed.
   change along a preimmersion.
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isIntegral_fiber`: the
   multiplicity at the generic point of an integral fibre is one, by base change to the fibre.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isFiberGenericPoint`: hence the pullback of
+  the cycle `[y]` is `[v]`, for `v` the generic point of an integral fibre over `y`.
 -/
 
 public section
@@ -100,6 +102,27 @@ theorem pullbackMultiplicity_eq_one_of_isIntegral_fiber
       (q (p.asFiber v)))).map (q.stalkMap (p.asFiber v)).hom = ⊥ :=
     (Ideal.eq_bot_or_top _).resolve_right (map_maximalIdeal_lt_top _).ne
   rw [hI, (Submodule.quotEquivOfEqBot _ rfl).length_eq, Module.length_eq_one, ENat.toNat_one]
+
+/-- For `v` the generic point of an integral fibre of `p`, the pullback of `c [p v]` is `c [v]`. -/
+theorem pullback_single_of_isFiberGenericPoint {R : Type*} [Semiring R] {E X : Scheme.{u}}
+    [IsLocallyNoetherian E] [DecidableEq E] [DecidableEq X] (p : E ⟶ X) {v : E}
+    [IsIntegral (p.fiber (p v))] (hv : p.IsFiberGenericPoint v) (c : R) :
+    pullback p (Function.locallyFinsuppWithin.single (p v) c) =
+      Function.locallyFinsuppWithin.single v c := by
+  ext w
+  rw [pullback_apply, Function.locallyFinsuppWithin.single_apply,
+    Function.locallyFinsuppWithin.single_apply]
+  by_cases hwv : w = v
+  · subst hwv
+    simp [pullbackMultiplicity_eq_one_of_isIntegral_fiber p hv]
+  rw [ite_eq_right hwv]
+  by_cases hpw : p w = p v
+  swap
+  · rw [ite_eq_right hpw, zero_mul]
+  rw [pullbackMultiplicity_of_not_isFiberGenericPoint, Nat.cast_zero, mul_zero]
+  -- The irreducible fibre over `p v` has only one generic point.
+  exact fun hw ↦ hwv <|
+    (hw.eq_fiberι_genericPoint hpw).trans (hv.eq_fiberι_genericPoint rfl).symm
 
 end AlgebraicCycle
 

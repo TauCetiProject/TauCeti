@@ -37,9 +37,7 @@ original family.
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
 * `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback`: in a cartesian
   square with `g : Y' ⟶ Y` a preimmersion, the functions at `g' x'` which vanish on `X'` lie in the
-  ideal of the fibre of `f`, which is contained in `X'`. It uses the lifts
-  `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField` of points of the image of a
-  preimmersion.
+  ideal of the fibre of `f`, which is contained in `X'`.
 -/
 
 public section
@@ -108,22 +106,6 @@ open IsLocalRing
 
 variable {X' Y' : Scheme.{u}}
 
-/-- A preimmersion lifts the inclusion of any point of its image. -/
-theorem exists_comp_eq_fromSpecResidueField (g : Y' ⟶ Y) [IsPreimmersion g] {y : Y} {y' : Y'}
-    (h : g y' = y) : ∃ s : Spec (Y.residueField y) ⟶ Y', s ≫ g = Y.fromSpecResidueField y := by
-  subst h
-  refine ⟨Spec.map (inv (g.residueFieldMap y')) ≫ Y'.fromSpecResidueField y', ?_⟩
-  rw [Category.assoc, ← g.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc,
-    IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
-
-/-- A morphism from the spectrum of a local ring factors through the local ring of any point equal
-to the image of the closed point. -/
-theorem exists_eq_specMap_comp_fromSpecStalk {A : CommRingCat.{u}} [IsLocalRing A]
-    (l : Spec A ⟶ X) {x : X} (h : l (closedPoint A) = x) :
-    ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
-  subst h
-  exact ⟨_, (Scheme.Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
-
 /-- In a cartesian square with `g` a preimmersion, a function on `X` at `g' x'` which vanishes on
 `X'` lies in the ideal `𝔪_{f x} 𝒪_{X,x}` of the fibre of `f` through `x = g' x'`: that fibre is
 contained in `X'`. -/
@@ -163,7 +145,11 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
     have : IsLocalHom q.hom := .of_surjective _ Ideal.Quotient.mk_surjective
     exact congr(X.fromSpecStalk (g' x') $(comap_closedPoint q.hom)).trans
       Scheme.fromSpecStalk_closedPoint
-  obtain ⟨φ, hφ⟩ := exists_eq_specMap_comp_fromSpecStalk _ hc
+  have hfac (l : Spec A ⟶ X') : ∀ z, l (closedPoint A) = z →
+      ∃ φ : X'.presheaf.stalk z ⟶ A, l = Spec.map φ ≫ X'.fromSpecStalk z := by
+    rintro _ rfl
+    exact ⟨_, (Scheme.Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
+  obtain ⟨φ, hφ⟩ := hfac _ _ hc
   rw [hφ, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk, ← Spec.map_comp_assoc,
     cancel_mono] at hl
   intro a ha

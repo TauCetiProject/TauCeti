@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.Topology.KrullDimension.Basic
@@ -42,7 +43,9 @@ the target is not reduced, although its only local ring is a principal ideal rin
 * `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`: the stalk maps of a dominant
   morphism from an integral scheme to a scheme with reduced local rings are injective.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_isDominant`: the stalk maps of a dominant
-  preimmersion from an integral scheme to a scheme with reduced local rings are isomorphisms.
+  preimmersion from an integral scheme to a scheme with reduced local rings are isomorphisms. In
+  particular a preimmersion from an integral scheme induces isomorphisms of local rings onto its
+  scheme-theoretic image (`AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`).
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_valuationRing`: a dominant morphism from an
   integral scheme to a scheme whose local rings are valuation rings is flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_smooth`: a dominant morphism from an integral
@@ -97,6 +100,16 @@ theorem isIso_stalkMap_of_isDominant (f : X ⟶ Y) [IsPreimmersion f] [IsIntegra
     (x : X) [_root_.IsReduced (Y.presheaf.stalk (f x))] : IsIso (f.stalkMap x) :=
   (ConcreteCategory.isIso_iff_bijective _).mpr
     ⟨f.stalkMap_injective_of_isDominant x, f.stalkMap_surjective x⟩
+
+/-- An integral scheme `X` with a preimmersion `f : X ⟶ Y` has the local rings of its
+scheme-theoretic image in `Y`. -/
+theorem isIso_stalkMap_toImage (f : X ⟶ Y) [IsPreimmersion f] [IsIntegral X] (x : X) :
+    IsIso (f.toImage.stalkMap x) := by
+  have : IsPreimmersion (f.toImage ≫ f.imageι) := by
+    rw [toImage_imageι]
+    infer_instance
+  have : IsPreimmersion f.toImage := .of_comp _ f.imageι
+  exact f.toImage.isIso_stalkMap_of_isDominant x
 
 /-- At a point where the target has a valuation ring as local ring, the stalk map of a dominant
 morphism from an integral scheme is flat. -/

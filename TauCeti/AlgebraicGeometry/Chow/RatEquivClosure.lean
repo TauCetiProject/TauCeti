@@ -47,15 +47,6 @@ namespace TauCeti.AlgebraicGeometry.Chow.RatEquivFamily
 
 variable {U X : Scheme.{u}} (j : U ⟶ X) [IsPreimmersion j] {n n' : ℤ} (G : RatEquivFamily U n)
 
-/-- A member `W_b` of a family on `U` has the local rings of its closure in `X`. -/
-private lemma isIso_stalkMap_toImage (b : G.ι) (w : G.W b) :
-    IsIso ((G.i b ≫ j).toImage.stalkMap w) := by
-  have : IsPreimmersion ((G.i b ≫ j).toImage ≫ (G.i b ≫ j).imageι) := by
-    rw [Scheme.Hom.toImage_imageι]
-    infer_instance
-  have : IsPreimmersion (G.i b ≫ j).toImage := .of_comp _ (G.i b ≫ j).imageι
-  exact (G.i b ≫ j).toImage.isIso_stalkMap_of_isDominant w
-
 omit [IsPreimmersion j] in
 /-- The closure in `X` of a member `W_b` of a family on `U` is supported on the closure of `W_b`. -/
 private lemma range_imageι_comp (b : G.ι) :
@@ -78,7 +69,7 @@ noncomputable def closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) =
       Scheme.Hom.toImage_imageι, Scheme.Hom.comp_apply, hd, Scheme.Hom.height_apply_eq_height, he]
     norm_cast
   r b :=
-    haveI := G.isIso_stalkMap_toImage j b
+    haveI := (G.i b ≫ j).isIso_stalkMap_toImage
     Units.map (inv (G.i b ≫ j).toImage.functionFieldMap).hom.toMonoidHom (G.r b)
   locallyFinite := by
     simp_rw [range_imageι_comp]
@@ -97,7 +88,7 @@ private lemma component_closure_apply [IsLocallyNoetherian U] (b : G.ι) (u : U)
     (G.closure j hd hn).component b (j u) = G.component b u := by
   by_cases hu : u ∈ Set.range (G.i b)
   · obtain ⟨v, rfl⟩ := hu
-    have := G.isIso_stalkMap_toImage j b
+    have := (G.i b ≫ j).isIso_stalkMap_toImage
     have : IsLocallyNoetherian (G.i b ≫ j).image :=
       LocallyOfFiniteType.isLocallyNoetherian (G.i b ≫ j).imageι
     have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by

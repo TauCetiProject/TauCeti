@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
+public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
@@ -49,6 +50,8 @@ dimension `n`.
 
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension`:
   smooth of relative dimension `n` means smooth and of pure relative dimension `n`.
+* `TauCeti.AlgebraicGeometry.pureRelativeDimension_affineSpace`: affine space `𝔸(σ; X)` over `X`
+  has pure relative dimension `Nat.card σ`, being smooth of that relative dimension.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_smoothLocus_ι_comp`: a morphism of
   pure relative dimension `n` is smooth of relative dimension `n` on its smooth locus.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_surjective`: if `g` is surjective and smooth
@@ -85,6 +88,22 @@ theorem smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension {n : ℕ}
     obtain rfl := PureRelativeDimension.unique (d := k) (e := n) (V.ι ≫ f)
     exact ⟨V, hx, hk⟩
   exact IsZariskiLocalAtSource.of_forall_exists_ι_comp key
+
+/-- Affine space `𝔸(σ; X)` over `X` has pure relative dimension `m` when `σ` has `m` elements. -/
+theorem pureRelativeDimension_affineSpace_of_card_eq (σ : Type u) [Finite σ] (X : Scheme.{u})
+    {m : ℕ} (h : Nat.card σ = m) : PureRelativeDimension m (𝔸(σ; X) ↘ X) :=
+  haveI := AffineSpace.smoothOfRelativeDimension_of_card_eq X h
+  inferInstance
+
+/-- Affine space `𝔸(σ; X)` over `X`, for `σ` finite, has pure relative dimension `Nat.card σ`. -/
+instance pureRelativeDimension_affineSpace (σ : Type u) [Finite σ] (X : Scheme.{u}) :
+    PureRelativeDimension (Nat.card σ) (𝔸(σ; X) ↘ X) :=
+  pureRelativeDimension_affineSpace_of_card_eq σ X rfl
+
+/-- The affine line over `X` has pure relative dimension one. -/
+instance pureRelativeDimension_one_affineSpace (σ : Type u) [Unique σ] (X : Scheme.{u}) :
+    PureRelativeDimension 1 (𝔸(σ; X) ↘ X) :=
+  pureRelativeDimension_affineSpace_of_card_eq σ X (by simp)
 
 section IrreducibleFibers
 
