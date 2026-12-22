@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 
 /-!
 # Convolution with a kernel on a short interval
@@ -23,9 +23,11 @@ whose differentiability results need a compactly supported factor.
 
 ## Main results
 
-* `contDiff_shortConv`, `iteratedDeriv_shortConv`: regularity and derivatives.
+* `contDiff_shortConv`, `iteratedDeriv_shortConv`: the convolution of a continuous kernel with a
+  `C^n` function is `C^n`, and its derivatives fall on the function.
 * `shortConv_eq_zero`, `norm_shortConv_le`: support and supremum bounds.
-* `integral_shortConv_smul`: the adjoint formula against a vector-valued function.
+* `integral_smul_intervalIntegral_comm`, `integral_shortConv_smul`: Fubini for averages against the
+  kernel, and the adjoint formula against a vector-valued function.
 
 ## References
 
@@ -49,16 +51,15 @@ to `[0, δ]`. The restricted kernel may jump at `0`, and `f` need not have compa
 noncomputable def shortConv (δ : ℝ) (k : ℝ → ℝ) (f : ℝ → E) (x : ℝ) : E :=
   ∫ t in (0 : ℝ)..δ, k t • f (x - t)
 
-variable {δ L : ℝ} {k f : ℝ → ℝ}
+variable {δ L : ℝ} {k : ℝ → ℝ}
 
 /-- The defining formula for the one-sided convolution. -/
 theorem shortConv_apply (δ : ℝ) (k : ℝ → ℝ) (f : ℝ → E) (x : ℝ) :
     shortConv δ k f x = ∫ t in (0 : ℝ)..δ, k t • f (x - t) := (rfl)
 
-/-- The one-sided convolution of two `C^n` functions is `C^n`. -/
-theorem contDiff_shortConv {n : ℕ∞} (hk : ContDiff ℝ n k) (hf : ContDiff ℝ n f) :
-    ContDiff ℝ n (shortConv δ k f) :=
-  ContDiff.parametric_intervalIntegral (f := fun p : ℝ × ℝ ↦ k p.2 • f (p.1 - p.2)) (by fun_prop)
+section Regularity
+
+variable {f : ℝ → E}
 
 /-- If `f` vanishes off `[0, L]` then its one-sided convolution vanishes off `[0, L + δ]`. -/
 theorem shortConv_eq_zero (hδ : 0 ≤ δ) (hf : ∀ x ∉ Icc 0 L, f x = 0) {x : ℝ}
@@ -68,10 +69,10 @@ theorem shortConv_eq_zero (hδ : 0 ≤ δ) (hf : ∀ x ∉ Icc 0 L, f x = 0) {x 
   have : f (x - t) = 0 := hf _ fun h ↦ hx ⟨by linarith [h.1, ht.1], by linarith [h.2, ht.2]⟩
   simp [this]
 
-/-- The derivative of a one-sided convolution falls on the convolved function. -/
-theorem deriv_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) :
-    deriv (shortConv δ k f) = shortConv δ k (deriv f) := by
-  funext x
+/-- The one-sided convolution of a continuous kernel with a `C^1` function is differentiable, and
+the derivative falls on the function. -/
+theorem hasDerivAt_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) (x : ℝ) :
+    HasDerivAt (shortConv δ k f) (shortConv δ k (deriv f) x) x := by
   have hd (y : ℝ) : HasDerivAt f (deriv f y) y := (hf.differentiable one_ne_zero y).hasDerivAt
   have hc' : Continuous (deriv f) := hf.continuous_deriv le_rfl
   have hc := hf.continuous
@@ -85,7 +86,7 @@ theorem deriv_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) :
     (by fun_prop : Continuous fun t ↦ k t • deriv f (x - t)).aestronglyMeasurable
     (.of_forall fun t ht y hy ↦ ?_)
     ((by fun_prop : Continuous fun t ↦ ‖k t‖ * M).intervalIntegrable _ _)
-    (.of_forall fun t _ y _ ↦ ?_)).2.deriv
+    (.of_forall fun t _ y _ ↦ ?_)).2
   · rw [norm_smul]
     refine mul_le_mul_of_nonneg_left (hM _ ?_) (norm_nonneg _)
     have h1 := abs_lt.1 (Real.dist_eq y x ▸ Metric.mem_ball.1 hy)
@@ -100,6 +101,28 @@ theorem deriv_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) :
     have h3 := abs_le.1 h2
     constructor <;> linarith [h1.1, h1.2, h3.1, h3.2]
   · exact ((hd (y - t)).comp_sub_const y t).const_smul (k t)
+
+/-- The derivative of a one-sided convolution falls on the convolved function. -/
+theorem deriv_shortConv (hk : Continuous k) (hf : ContDiff ℝ 1 f) :
+    deriv (shortConv δ k f) = shortConv δ k (deriv f) :=
+  funext fun x ↦ (hasDerivAt_shortConv hk hf x).deriv
+
+/-- The one-sided convolution of a continuous kernel with a `C^n` function is `C^n`. -/
+theorem contDiff_shortConv {n : ℕ∞} (hk : Continuous k) (hf : ContDiff ℝ n f) :
+    ContDiff ℝ n (shortConv δ k f) := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
+  replace hf : ContDiff ℝ m f := hf.of_le (by exact_mod_cast hm)
+  clear hm
+  induction m generalizing f with
+  | zero =>
+    have hc := hf.continuous
+    exact contDiff_zero.2
+      (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) _ _)
+  | succ m ih =>
+    have hf1 : ContDiff ℝ 1 f := hf.of_le (by exact_mod_cast Nat.le_add_left 1 m)
+    rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_deriv, deriv_shortConv hk hf1]
+    exact ⟨fun x ↦ (hasDerivAt_shortConv hk hf1 x).differentiableAt, by simp,
+      ih (contDiff_succ_iff_deriv.1 (by exact_mod_cast hf)).2.2⟩
 
 /-- Iterated derivatives of a one-sided convolution fall on the convolved function. -/
 theorem iteratedDeriv_shortConv (hk : Continuous k) {m : ℕ} (hf : ContDiff ℝ m f) :
@@ -119,33 +142,21 @@ theorem norm_shortConv_le (hδ : 0 ≤ δ) {A B : ℝ} (hk : ∀ t, ‖k t‖ �
     (f := fun t ↦ k t • f (x - t)) fun t _ ↦ by
       rw [norm_smul]
       exact mul_le_mul (hk t) (hf _) (norm_nonneg _) ((norm_nonneg _).trans (hk t))
-  simpa [shortConv, abs_of_nonneg hδ] using this
+  simpa [shortConv_apply, abs_of_nonneg hδ] using this
 
-private theorem intervalIntegral_integral_comm {φ : ℝ → ℝ → E}
-    (hφ : Continuous (Function.uncurry φ)) (hδ : 0 ≤ δ) {a b : ℝ}
-    (h : ∀ t ∈ Icc 0 δ, ∀ y ∉ Icc a b, φ t y = 0) :
-    ∫ t in (0 : ℝ)..δ, ∫ y, φ t y = ∫ y, ∫ t in (0 : ℝ)..δ, φ t y := by
-  refine MeasureTheory.intervalIntegral_integral_swap ?_
-  have hK : IntegrableOn (Function.uncurry φ) (Icc 0 δ ×ˢ Icc a b) (volume.prod volume) :=
-    hφ.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-  have hS : IntegrableOn (Function.uncurry φ) (uIoc 0 δ ×ˢ univ) (volume.prod volume) := by
-    refine hK.of_forall_sdiff_eq_zero (measurableSet_uIoc.prod MeasurableSet.univ) ?_
-    rintro ⟨t, y⟩ ⟨⟨ht, -⟩, hty⟩
-    rw [uIoc_of_le hδ] at ht
-    exact h t (Ioc_subset_Icc_self ht) y fun hy ↦ hty ⟨Ioc_subset_Icc_self ht, hy⟩
-  rwa [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ] at hS
+end Regularity
 
-variable {Θ : ℝ → E}
+variable {f : ℝ → ℝ} {Θ : ℝ → E}
 
 /-- Averaging `Θ` against the kernel and then against a continuous `f` supported in `[0, L]` may be
 done in either order. -/
-theorem integral_smul_integral_comp_add (hδ : 0 ≤ δ) (hk : Continuous k) (hf : Continuous f)
+theorem integral_smul_intervalIntegral_comm (hk : Continuous k) (hf : Continuous f)
     (hf0 : ∀ x ∉ Icc 0 L, f x = 0) (hΘ : Continuous Θ) :
     ∫ y, f y • ∫ t in (0 : ℝ)..δ, k t • Θ (y + t) =
       ∫ t in (0 : ℝ)..δ, k t • ∫ y, f y • Θ (y + t) := by
   simp_rw [← MeasureTheory.integral_smul, ← intervalIntegral.integral_smul]
-  rw [intervalIntegral_integral_comm (a := 0) (b := L) (by unfold Function.uncurry; fun_prop) hδ
-    fun t _ y hy ↦ by simp [hf0 y hy]]
+  rw [intervalIntegral_integral_swap_of_continuous (K := Icc 0 L)
+    (by unfold Function.uncurry; fun_prop) isCompact_Icc fun t _ y hy ↦ by simp [hf0 y hy]]
   exact integral_congr_ae (.of_forall fun y ↦ intervalIntegral.integral_congr fun t _ ↦
     smul_comm _ _ _)
 
@@ -157,13 +168,14 @@ theorem integral_shortConv_smul [CompleteSpace E] (hδ : 0 ≤ δ) (hk : Continu
   calc ∫ x, shortConv δ k f x • Θ x
       = ∫ x, ∫ t in (0 : ℝ)..δ, k t • f (x - t) • Θ x := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        simp only [shortConv]
+        simp only [shortConv_apply]
         rw [← intervalIntegral.integral_smul_const]
         exact intervalIntegral.integral_congr fun t _ ↦ smul_assoc _ _ _
     _ = ∫ t in (0 : ℝ)..δ, ∫ x, k t • f (x - t) • Θ x :=
-        (intervalIntegral_integral_comm (a := 0) (b := L + δ)
-          (by unfold Function.uncurry; fun_prop) hδ
+        (intervalIntegral_integral_swap_of_continuous (K := Icc 0 (L + δ))
+          (by unfold Function.uncurry; fun_prop) isCompact_Icc
           fun t ht y hy ↦ by
+            rw [uIcc_of_le hδ] at ht
             rw [hf0 (y - t) fun h ↦ hy ⟨by linarith [h.1, ht.1], by linarith [h.2, ht.2]⟩]
             simp).symm
     _ = _ := by

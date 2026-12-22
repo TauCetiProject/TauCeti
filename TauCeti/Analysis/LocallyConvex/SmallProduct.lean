@@ -23,7 +23,8 @@ smooth vectors and `A` is the action of an element of the Lie algebra.
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_exists_tendsto_of_eq_sub_smul`: convergence for small coefficients.
+* `WithSeminorms.exists_pos_forall_exists_tendsto_of_eq_sub_smul`: convergence for small
+  coefficients.
 
 ## References
 
@@ -35,13 +36,10 @@ public section
 
 open Filter Finset Topology
 
-namespace TauCeti
+namespace WithSeminorms
 
 variable {𝕜 W : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [AddCommGroup W] [Module 𝕜 W]
   [Module ℝ W] [IsScalarTower ℝ 𝕜 W]
-
-private theorem seminorm_real_smul (p : Seminorm 𝕜 W) (r : ℝ) (w : W) : p (r • w) = |r| * p w := by
-  rw [← algebraMap_smul 𝕜 r w, map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs]
 
 /-- For coefficients in `(0, 1]`, a power of `A` applied to the `n`-th partial product is bounded,
 in any seminorm, by `2 ^ n` times the sum of the seminorms of the powers of `A` applied to the
@@ -64,7 +62,9 @@ private theorem seminorm_pow_apply_le {A : W →ₗ[𝕜] W} {b : ℕ → ℝ} (
     calc p ((A ^ i) (w (n + 1))) ≤ p ((A ^ i) (w n)) + b n * p ((A ^ (i + 1)) (w n)) := by
           rw [hA]
           refine (map_sub_le_add p _ _).trans_eq ?_
-          rw [seminorm_real_smul, abs_of_pos (hb n).1]
+          congr 1
+          simpa only [Seminorm.coe_restrictScalars, Real.norm_of_nonneg (hb n).1.le] using
+            map_smul_eq_mul (p.restrictScalars ℝ) (b n) ((A ^ (i + 1)) (w n))
       _ ≤ 2 ^ n * (∑ k ∈ range (i + (n + 1) + 1), p ((A ^ k) (w 0))) +
           2 ^ n * ∑ k ∈ range (i + (n + 1) + 1), p ((A ^ k) (w 0)) :=
         add_le_add ((ih i).trans (by gcongr))
@@ -91,7 +91,10 @@ theorem exists_pos_forall_exists_tendsto_of_eq_sub_smul [UniformSpace W] [IsUnif
     have h2 : ∑ k ∈ range (1 + n + 1), p m ((A ^ k) w₀) ≤ S n :=
       single_le_sum (f := fun m ↦ ∑ k ∈ range (1 + n + 1), p m ((A ^ k) w₀))
         (fun _ _ ↦ sum_nonneg fun _ _ ↦ apply_nonneg _ _) (mem_range.2 (by omega))
-    rw [hw, sub_sub_cancel_left, map_neg_eq_map, seminorm_real_smul, abs_of_pos (hb n).1]
+    have h3 : p m (b n • A (w n)) = b n * p m (A (w n)) := by
+      simpa only [Seminorm.coe_restrictScalars, Real.norm_of_nonneg (hb n).1.le] using
+        map_smul_eq_mul ((p m).restrictScalars ℝ) (b n) (A (w n))
+    rw [hw, sub_sub_cancel_left, map_neg_eq_map, h3]
     calc b n * p m (A (w n)) ≤ (1 / 2) ^ n / (1 + 2 ^ n * S n) * (1 + 2 ^ n * S n) := by
           refine mul_le_mul ((hb n).2.trans (min_le_right _ _)) (h1.trans ?_) (apply_nonneg _ _)
             (div_nonneg (by positivity) (hpos n).le)
@@ -105,4 +108,4 @@ theorem exists_pos_forall_exists_tendsto_of_eq_sub_smul [UniformSpace W] [IsUnif
     fun n ↦ ?_⟩
   rw [sum_range_sub, add_sub_cancel]
 
-end TauCeti
+end WithSeminorms

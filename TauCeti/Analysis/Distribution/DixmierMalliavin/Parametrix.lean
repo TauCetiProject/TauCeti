@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.SequentialLimit
 import TauCeti.Analysis.Distribution.DixmierMalliavin.ExponentialKernel
+import TauCeti.Topology.Algebra.Support.Tendsto
 
 /-!
 # A one-variable parametrix with prescribed small parameters
@@ -56,25 +58,15 @@ namespace TauCeti.DixmierMalliavin
 
 variable {δ L : ℝ}
 
-private theorem iteratedDeriv_eq_zero_of_notMem {f : ℝ → ℝ} {a b : ℝ} (hf : ∀ x ∉ Icc a b, f x = 0)
-    (m : ℕ) {x : ℝ} (hx : x ∉ Icc a b) : iteratedDeriv m f x = 0 := by
-  have h : f =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) :=
-    eventually_of_mem (isClosed_Icc.isOpen_compl.mem_nhds hx) fun s hs ↦ hf s hs
-  rw [h.iteratedDeriv_eq m]
-  simp
-
 private theorem exists_norm_iteratedDeriv_le {f : ℝ → ℝ} {a b : ℝ}
     (hf0 : ∀ x ∉ Icc a b, f x = 0) {m : ℕ}
     (hf : ContDiff ℝ m f) : ∃ B, 0 ≤ B ∧ ∀ x, ‖iteratedDeriv m f x‖ ≤ B := by
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
-    (hf.continuous_iteratedDeriv m le_rfl).continuousOn
-  refine ⟨|B|, abs_nonneg _, fun x ↦ ?_⟩
-  by_cases hx : x ∈ Icc a b
-  · exact (hB x hx).trans (le_abs_self B)
-  · rw [iteratedDeriv_eq_zero_of_notMem hf0 m hx, norm_zero]
-    exact abs_nonneg _
+  obtain ⟨B, hB, h⟩ := (HasCompactSupport.intro (isCompact_Icc (a := a) (b := b))
+    hf0).exists_bound_iteratedFDeriv_of_contDiff hf
+  refine ⟨B, hB, fun x ↦ ?_⟩
+  simpa only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] using h m le_rfl x
 
-/-- For small `b`, convolution with `kernel δ b` moves the first `m` derivatives of a compactly
+/-- For small `b`, convolution with `kernel δ b` moves the `m`-th derivative of a compactly
 supported `C^(m+1)` function little. -/
 private theorem eventually_norm_iteratedDeriv_shortConv_kernel_sub_le (hδ : 0 < δ)
     {G : ℝ → ℝ} {m : ℕ}
@@ -82,19 +74,18 @@ private theorem eventually_norm_iteratedDeriv_shortConv_kernel_sub_le (hδ : 0 <
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ x,
       ‖iteratedDeriv m (shortConv δ (kernel δ b) G) x - iteratedDeriv m G x‖ ≤ e := by
   have hGm : ContDiff ℝ m G := hG.of_le (by exact_mod_cast Nat.le_succ m)
-  obtain ⟨B₀, hB₀, h₀⟩ := exists_norm_iteratedDeriv_le hG0 hGm
+  obtain ⟨B₀, -, h₀⟩ := exists_norm_iteratedDeriv_le hG0 hGm
   obtain ⟨B₁, hB₁, h₁⟩ := exists_norm_iteratedDeriv_le hG0 hG
   have hφ : ContDiff ℝ 1 (iteratedDeriv m G) :=
     contDiff_one_iff_deriv.2
       ⟨hG.differentiable_iteratedDeriv m (by exact_mod_cast Nat.lt_succ_self m),
       by rw [← iteratedDeriv_succ]; exact hG.continuous_iteratedDeriv (m + 1) le_rfl⟩
-  have hA : 0 < e / 2 / (B₀ * δ + 1) := by positivity
   have hb₁ : 0 < e / 2 / (B₁ + 1) := by positivity
-  filter_upwards [eventually_norm_iteratedDeriv_remainder_le hδ 0 hA, self_mem_nhdsWithin,
+  filter_upwards [eventually_norm_shortConv_remainder_le hδ h₀ (half_pos he), self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Iio_mem_nhds hb₁)] with b hr hb hb' x
   have hb : 0 < b := hb
-  have h := shortConv_kernel_sub hδ hb.ne' hφ x
-  have e1 := norm_shortConv_le hδ.le (k := remainder δ b) (fun t ↦ by simpa using hr t) h₀ x
+  have h := shortConv_kernel_add_smul_shortConv_kernel_deriv hδ hb.ne' hφ x
+  rw [smul_eq_mul] at h
   have e2 : ‖shortConv δ (kernel δ b) (deriv (iteratedDeriv m G)) x‖ ≤ B₁ :=
     norm_shortConv_kernel_le hδ.le hb (fun y ↦ by rw [← iteratedDeriv_succ]; exact h₁ y) x
   rw [iteratedDeriv_shortConv (contDiff_kernel (n := 0) b).continuous hGm,
@@ -103,34 +94,26 @@ private theorem eventually_norm_iteratedDeriv_shortConv_kernel_sub_le (hδ : 0 <
         b * shortConv δ (kernel δ b) (deriv (iteratedDeriv m G)) x by linarith]
   refine (norm_sub_le _ _).trans ?_
   rw [norm_mul, Real.norm_of_nonneg hb.le]
-  have e3 : e / 2 / (B₀ * δ + 1) * B₀ * δ ≤ e / 2 := by
-    rw [mul_assoc, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   have e4 : b * B₁ ≤ e / 2 := by
     calc b * B₁ ≤ e / 2 / (B₁ + 1) * (B₁ + 1) :=
           mul_le_mul (le_of_lt hb') (by linarith) hB₁ hb₁.le
       _ = e / 2 := by field_simp
-  linarith [mul_le_mul_of_nonneg_left e2 hb.le]
+  linarith [hr x, mul_le_mul_of_nonneg_left e2 hb.le]
 
-/-- For small `b`, one step changes the first `m` derivatives of the error term little. -/
+/-- For small `b`, one step changes the `m`-th derivative of the error term little. -/
 private theorem eventually_norm_iteratedDeriv_remainder_add_le (hδ : 0 < δ) {H : ℝ → ℝ} {m : ℕ}
     (hH : ContDiff ℝ m H) (hH0 : ∀ x ∉ Icc 0 L, H x = 0) {e : ℝ} (he : 0 < e) :
     ∀ᶠ b in 𝓝[>] (0 : ℝ), ∀ x,
       ‖iteratedDeriv m (remainder δ b + shortConv δ (remainder δ b) H) x‖ ≤ e := by
-  obtain ⟨B₀, hB₀, h₀⟩ := exists_norm_iteratedDeriv_le hH0 hH
-  have hA : 0 < e / 2 / (B₀ * δ + 1) := by positivity
-  filter_upwards [eventually_norm_iteratedDeriv_remainder_le hδ 0 hA,
+  obtain ⟨B₀, -, h₀⟩ := exists_norm_iteratedDeriv_le hH0 hH
+  filter_upwards [eventually_norm_shortConv_remainder_le hδ h₀ (half_pos he),
     eventually_norm_iteratedDeriv_remainder_le hδ m (half_pos he)] with b hr hr' x
   have hrc : Continuous (remainder δ b) := (contDiff_remainder (n := 0) b).continuous
   have hrm : ContDiff ℝ m (remainder δ b) := by exact_mod_cast contDiff_remainder (n := m) b
   have hcm : ContDiff ℝ m (shortConv δ (remainder δ b) H) := by
-    exact_mod_cast contDiff_shortConv (n := m) (contDiff_remainder b) (by exact_mod_cast hH)
+    exact_mod_cast contDiff_shortConv (n := m) hrc (by exact_mod_cast hH)
   rw [iteratedDeriv_add hrm.contDiffAt hcm.contDiffAt, iteratedDeriv_shortConv hrc hH]
-  have e1 := norm_shortConv_le hδ.le (k := remainder δ b) (fun t ↦ by simpa using hr t) h₀ x
-  have e3 : e / 2 / (B₀ * δ + 1) * B₀ * δ ≤ e / 2 := by
-    rw [mul_assoc, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-  exact (norm_add_le _ _).trans (by linarith [hr' x])
+  exact (norm_add_le _ _).trans (by linarith [hr x, hr' x])
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -172,13 +155,14 @@ theorem contDiff_stage (b : ℕ → ℝ) {F : ℝ → E} (hF : ContDiff ℝ ∞ 
   | zero => exact (contDiff_infty_iff_deriv.1 (contDiff_infty_iff_deriv.1 hF).2).2
   | succ n ih => exact ih.sub (contDiff_const.smul (contDiff_infty_iff_deriv.1 ih).2)
 
-private theorem stage_comp_add (b : ℕ → ℝ) (F : ℝ → E) (s : ℝ) (n : ℕ) :
+/-- The stages of a translate are the translates of the stages. -/
+theorem stage_comp_add (b : ℕ → ℝ) (F : ℝ → E) (s : ℝ) (n : ℕ) :
     stage b (fun t ↦ F (t + s)) n = fun t ↦ stage b F n (t + s) := by
   have hd (f : ℝ → E) : deriv (fun t ↦ f (t + s)) = fun t ↦ deriv f (t + s) :=
     funext fun t ↦ deriv_comp_add_const f s t
   induction n with
-  | zero => simp only [stage, hd]
-  | succ n ih => simp only [stage, ih, hd]
+  | zero => simp only [stage_zero, hd]
+  | succ n ih => simp only [stage_succ, ih, hd]
 
 /-- One step of the parametrix: if `G` inverts `F ↦ Ψ` up to the error `H`, then `K ⋆ G` inverts `F
 ↦ (1 - b D) Ψ` up to the error `H + (h + h ⋆ H)`, with `K = kernel δ b` and `h = remainder δ b`. -/
@@ -199,11 +183,11 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
   have hr0 : ∀ x ∉ Icc 0 δ, remainder δ b x = 0 := fun x hx ↦
     remainder_eq_zero hδ b fun h ↦ hx ⟨(half_pos hδ).le.trans h.1, h.2⟩
   have hcH : Continuous (shortConv δ (remainder δ b) H) :=
-    (contDiff_shortConv (n := 0) (contDiff_remainder b) (contDiff_zero.2 hH)).continuous
+    (contDiff_shortConv (n := 0) hr (contDiff_zero.2 hH)).continuous
   calc ∫ x, shortConv δ (kernel δ b) G x • (Ψ x - b • deriv Ψ x)
       = ∫ y, G y • ∫ t in (0 : ℝ)..δ, kernel δ b t • (Ψ (y + t) - b • deriv Ψ (y + t)) := by
         rw [integral_shortConv_smul hδ.le hκ hG hG0 (by fun_prop),
-          integral_smul_integral_comp_add (Θ := fun x ↦ Ψ x - b • deriv Ψ x) hδ.le hκ hG hG0
+          integral_smul_intervalIntegral_comm (Θ := fun x ↦ Ψ x - b • deriv Ψ x) hκ hG hG0
             (by fun_prop)]
     _ = ∫ y, (G y • Ψ y + G y • ∫ t in (0 : ℝ)..δ, remainder δ b t • Ψ (y + t)) := by
         refine integral_congr_ae (.of_forall fun y ↦ ?_)
@@ -213,7 +197,7 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
         simp only [hk, smul_add]
     _ = (∫ y, G y • Ψ y) + ∫ t in (0 : ℝ)..δ, remainder δ b t • ∫ y, G y • Ψ (y + t) := by
         rw [integral_add (hint hG hG0 hΨc) (hint hG hG0 ?_),
-          integral_smul_integral_comp_add hδ.le hr hG hG0 hΨc]
+          integral_smul_intervalIntegral_comm hr hG hG0 hΨc]
         exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
           (by fun_prop) _ _
     _ = (F 0 + ∫ x, H x • F x) + ((∫ x, remainder δ b x • F x) +
@@ -242,16 +226,11 @@ private noncomputable def baseKernel (δ t : ℝ) : ℝ := max t 0 * cutoff δ t
 private noncomputable def baseRemainder (δ t : ℝ) : ℝ :=
   2 * deriv (cutoff δ) t + t * deriv (deriv (cutoff δ)) t
 
-private theorem deriv_deriv_cutoff_eq_zero (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc (δ / 2) δ) :
-    deriv (deriv (cutoff δ)) x = 0 := by
-  rw [EventuallyEq.deriv_eq (f := fun _ ↦ (0 : ℝ)) (eventually_of_mem
-    (isClosed_Icc.isOpen_compl.mem_nhds hx) fun s hs ↦ deriv_cutoff_eq_zero hδ hs), deriv_const]
-
 private theorem baseKernel_eq_zero (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseKernel δ x = 0 := by
   rcases lt_or_ge x 0 with h | h
   · simp [baseKernel, max_eq_right h.le]
-  · rw [baseKernel, cutoff_of_ge hδ (le_of_not_ge fun h' ↦ hx ⟨h, h'⟩), mul_zero]
+  · rw [baseKernel, cutoff_eq_zero_of_ge hδ (le_of_not_ge fun h' ↦ hx ⟨h, h'⟩), mul_zero]
 
 private theorem baseRemainder_eq_zero (hδ : 0 < δ) {x : ℝ} (hx : x ∉ Icc 0 δ) :
     baseRemainder δ x = 0 := by
@@ -292,8 +271,9 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   have hi2 : IntervalIntegrable (fun t ↦ baseRemainder δ t • F t) volume 0 δ :=
     Continuous.intervalIntegrable (by unfold baseRemainder; fun_prop) _ _
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t) (hi1.sub hi2)
-  rw [intervalIntegral.integral_sub hi1 hi2, cutoff_of_ge hδ le_rfl,
-    cutoff_of_le hδ (half_pos hδ).le, deriv_cutoff_eq_zero hδ (t := 0) (by simp [hδ])] at h
+  rw [intervalIntegral.integral_sub hi1 hi2, cutoff_eq_zero_of_ge hδ le_rfl,
+    cutoff_eq_one_of_le hδ.le (half_pos hδ).le,
+    deriv_cutoff_eq_zero hδ (t := 0) (by simp [hδ])] at h
   have hδ' : deriv (cutoff δ) δ = 0 := by
     have hz : EqOn (deriv (cutoff δ)) 0 (closure (Ioi δ)) :=
       Set.EqOn.closure (fun x hx ↦ deriv_cutoff_eq_zero hδ fun h ↦ absurd h.2 (not_le.2 hx))
@@ -308,58 +288,21 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   rw [uIcc_of_le hδ.le] at ht
   simp only [baseKernel, max_eq_left ht.1]
 
-/-- A sequence of functions of growing regularity whose derivatives converge geometrically has a
-smooth limit. -/
-private theorem exists_contDiff_tendsto {f : ℕ → ℝ → ℝ} (hf : ∀ n : ℕ, ContDiff ℝ n (f n))
-    (hd : ∀ n, ∀ m < n, ∀ x,
-      ‖iteratedDeriv m (f (n + 1)) x - iteratedDeriv m (f n) x‖ ≤ (1 / 2) ^ n) :
-    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ (∀ x, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) ∧
-      ∀ n x, ‖f (n + 1) x - f 1 x‖ ≤ 1 := by
-  let S (N : ℕ) (x : ℝ) : ℝ := ∑' i, (f (N + i + 1) x - f (N + i) x)
-  have hsum : Summable fun n : ℕ ↦ (1 / 2 : ℝ) ^ n := summable_geometric_two
-  have hsum' (N : ℕ) : Summable fun n : ℕ ↦ (1 / 2 : ℝ) ^ (N + n) :=
-    hsum.comp_injective (add_right_injective N)
-  have hlim (N : ℕ) (hN : 0 < N) (x : ℝ) :
-      Tendsto (fun n ↦ f n x) atTop (𝓝 (f N x + S N x)) := by
-    have hs : Summable fun i ↦ f (N + i + 1) x - f (N + i) x :=
-      (hsum' N).of_norm_bounded fun i ↦ by simpa using hd (N + i) 0 (by omega) x
-    have h := (hs.hasSum.tendsto_sum_nat).const_add (f N x)
-    refine (tendsto_add_atTop_iff_nat N).1 (h.congr fun n ↦ ?_)
-    have hN := Finset.sum_range_sub (fun i ↦ f (N + i) x) n
-    simp only [← add_assoc] at hN
-    rw [hN, add_zero, add_sub_cancel, add_comm N n]
-  refine ⟨fun x ↦ f 1 x + S 1 x, contDiff_infty.2 fun M ↦ ?_, hlim 1 one_pos, fun n x ↦ ?_⟩
-  · have he : (fun x ↦ f 1 x + S 1 x) = fun x ↦ f (M + 1) x + S (M + 1) x :=
-      funext fun x ↦ tendsto_nhds_unique (hlim 1 one_pos x) (hlim (M + 1) M.succ_pos x)
-    rw [he]
-    have hle {i : ℕ} (h : M ≤ i) : ContDiff ℝ M (f i) := (hf i).of_le (by exact_mod_cast h)
-    refine (hle (Nat.le_succ M)).add ?_
-    refine contDiff_tsum (N := (M : ℕ∞)) (v := fun _ i ↦ (1 / 2 : ℝ) ^ (M + 1 + i))
-      (fun i ↦ (hle (by omega)).sub (hle (by omega))) (fun _ _ ↦ hsum' (M + 1)) fun k i x hk ↦ ?_
-    have hk : k ≤ M := by exact_mod_cast hk
-    have hle' {i : ℕ} (h : M ≤ i) : ContDiffAt ℝ k (f i) x :=
-      ((hle h).of_le (by exact_mod_cast hk)).contDiffAt
-    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-    refine le_of_eq_of_le (congrArg norm ?_) (hd (M + 1 + i) k (by omega) x)
-    exact iteratedDeriv_sub (hle' (by omega)) (hle' (by omega))
-  · have h : ‖f (n + 1) x - f 1 x‖ ≤ 1 - (1 / 2) ^ n := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        have h1 := hd (n + 1) 0 n.succ_pos x
-        simp only [iteratedDeriv_zero] at h1
-        have h2 := norm_add_le (f (n + 1 + 1) x - f (n + 1) x) (f (n + 1) x - f 1 x)
-        rw [sub_add_sub_cancel] at h2
-        have h3 : (1 / 2 : ℝ) ^ n = 2 * (1 / 2) ^ (n + 1) := by rw [pow_succ]; ring
-        linarith
-    exact h.trans (sub_le_self _ (by positivity))
-
-/-- A pointwise limit of functions vanishing off `[0, ε]` has support in `[0, ε]`. -/
-private theorem tsupport_subset_of_tendsto {ε : ℝ} {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ}
-    (hf0 : ∀ n, ∀ x ∉ Icc 0 ε, f n x = 0) (hl : ∀ x, Tendsto (fun n ↦ f n x) atTop (𝓝 (f₀ x))) :
-    tsupport f₀ ⊆ Icc 0 ε :=
-  closure_minimal (fun x hx ↦ by_contra fun hx' ↦ hx (tendsto_nhds_unique (hl x)
-    (tendsto_const_nhds.congr fun n ↦ (hf0 n x hx').symm))) isClosed_Icc
+/-- If the values of `f (n + 1)` and `f n` differ by at most `2 ^ (-n)` for `n ≥ 1`, then every
+later function is within `1` of `f 1`. -/
+private theorem norm_sub_first_le_one {f : ℕ → ℝ → ℝ}
+    (hd : ∀ n, 0 < n → ∀ x, ‖f (n + 1) x - f n x‖ ≤ (1 / 2) ^ n) (n : ℕ) (x : ℝ) :
+    ‖f (n + 1) x - f 1 x‖ ≤ 1 := by
+  have h : ‖f (n + 1) x - f 1 x‖ ≤ 1 - (1 / 2) ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have h1 := hd (n + 1) n.succ_pos x
+      have h2 := norm_add_le (f (n + 1 + 1) x - f (n + 1) x) (f (n + 1) x - f 1 x)
+      rw [sub_add_sub_cancel] at h2
+      have h3 : (1 / 2 : ℝ) ^ n = 2 * (1 / 2) ^ (n + 1) := by rw [pow_succ]; ring
+      linarith
+  exact h.trans (sub_le_self _ (by positivity))
 
 /-- Passage to the limit in integrals over `[0, ε]` of products of boundedly convergent
 functions. -/
@@ -374,7 +317,7 @@ private theorem tendsto_integral_smul {ε : ℝ} {f : ℕ → ℝ → ℝ} {f₀
       ∫ x, f x • Θ x = ∫ x in Icc 0 ε, f x • Θ x :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hf0 x hx]).symm
   have hf₀ : ∀ x ∉ Icc 0 ε, f₀ x = 0 := fun x hx ↦
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (tsupport_subset_of_tendsto hf0 hl h)
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (tsupport_subset_of_tendsto isClosed_Icc hf0 hl h)
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).exists_bound_of_continuousOn
     (hf 1).continuousOn
   rw [hred hf₀]
@@ -399,6 +342,13 @@ private structure IsStage (ε : ℝ) (n : ℕ) (p : (ℝ → ℝ) × (ℝ → �
   contDiff_snd : ContDiff ℝ ∞ p.2
   fst_eq_zero : ∀ x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)), p.1 x = 0
   snd_eq_zero : ∀ x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)), p.2 x = 0
+
+/-- The kernel and the error term of every stage vanish off `[0, ε]`. -/
+private theorem IsStage.eq_zero {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
+    (hp : IsStage ε n p) {x : ℝ} (hx : x ∉ Icc 0 ε) : p.1 x = 0 ∧ p.2 x = 0 := by
+  have h : x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)) := fun h ↦
+    hx ⟨h.1, h.2.trans (sub_le_self _ (by positivity))⟩
+  exact ⟨hp.fst_eq_zero x h, hp.snd_eq_zero x h⟩
 
 /-- One step of the construction, with the parameter `b` chosen below `τ` and so small that the
 derivatives of order less than `n` of the kernel and the error term move by at most `2 ^ (-n)`. -/
@@ -433,7 +383,7 @@ private theorem IsStage.exists_succ {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (�
   have hb0 : 0 < b := hb0
   have hR : ContDiff ℝ ∞ (remainder δ b + shortConv δ (remainder δ b) p.2) :=
     (contDiff_remainder (n := ⊤) b).add
-      (contDiff_shortConv (n := ⊤) (contDiff_remainder b) hp.contDiff_snd)
+      (contDiff_shortConv (n := ⊤) (contDiff_remainder (n := 0) b).continuous hp.contDiff_snd)
   refine ⟨(shortConv δ (kernel δ b) p.1, p.2 + (remainder δ b + shortConv δ (remainder δ b) p.2)),
     ⟨contDiff_shortConv_kernel hδ hb0.ne' hp.contDiff_fst, hp.contDiff_snd.add hR,
       fun x hx ↦ shortConv_eq_zero hδ.le hp.fst_eq_zero (hL ▸ hx), fun x hx ↦ ?_⟩,
@@ -487,19 +437,24 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
     (fun n p ↦ ⟨next n p, hnext n p⟩) n
   let β n := b n (s n)
   have hs (n : ℕ) : (s (n + 1)).val = next n (s n) := rfl
-  obtain ⟨g, hg, hglim, hgb⟩ := exists_contDiff_tendsto (f := fun n ↦ (s n).val.1)
-    (fun n ↦ (s n).property.contDiff_fst) fun n m hm x ↦ (hd n (s n) m hm x).1
-  obtain ⟨h, hh, hhlim, hhb⟩ := exists_contDiff_tendsto (f := fun n ↦ (s n).val.2)
+  obtain ⟨g, hg, hglim⟩ := exists_contDiff_tendsto_of_norm_iteratedDeriv_sub_le
+    summable_geometric_two (f := fun n ↦ (s n).val.1) (fun n ↦ (s n).property.contDiff_fst)
+    fun n m hm x ↦ (hd n (s n) m hm x).1
+  have hgb := norm_sub_first_le_one (f := fun n ↦ (s n).val.1) fun n hn x ↦ by
+    simpa only [iteratedDeriv_zero] using (hd n (s n) 0 hn x).1
+  obtain ⟨h, hh, hhlim⟩ := exists_contDiff_tendsto_of_norm_iteratedDeriv_sub_le
+    summable_geometric_two (f := fun n ↦ (s n).val.2)
     (fun n ↦ (s n).property.contDiff_snd.of_le (by exact_mod_cast le_top))
     fun n m hm x ↦ (hd n (s n) m hm x).2
-  have hsub (n : ℕ) {x : ℝ} (hx : x ∉ Icc 0 ε) : x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)) := fun h ↦
-    hx ⟨h.1, h.2.trans (sub_le_self _ (by positivity))⟩
+  have hhb := norm_sub_first_le_one (f := fun n ↦ (s n).val.2) fun n hn x ↦ by
+    simpa only [iteratedDeriv_zero] using (hd n (s n) 0 hn x).2
   have hG0 (n : ℕ) : ∀ x ∉ Icc 0 ε, (s n).val.1 x = 0 :=
-    fun x hx ↦ (s n).property.fst_eq_zero x (hsub n hx)
+    fun _ hx ↦ ((s n).property.eq_zero hε hx).1
   have hH0 (n : ℕ) : ∀ x ∉ Icc 0 ε, (s n).val.2 x = 0 :=
-    fun x hx ↦ (s n).property.snd_eq_zero x (hsub n hx)
+    fun _ hx ↦ ((s n).property.eq_zero hε hx).2
   refine ⟨β, g, h, fun n ↦ ⟨hb0 n (s n), hbτ n (s n)⟩, hg, hh,
-    tsupport_subset_of_tendsto hG0 hglim, tsupport_subset_of_tendsto hH0 hhlim,
+    tsupport_subset_of_tendsto isClosed_Icc hG0 hglim,
+    tsupport_subset_of_tendsto isClosed_Icc hH0 hhlim,
     fun {E} _ _ _ F Φ M hF hM hΦ ↦ ?_⟩
   -- The identity at every finite stage, for all translates.
   have key (n : ℕ) : ∀ {F : ℝ → E}, ContDiff ℝ ∞ F → ∫ x, (s n).val.1 x • stage β F n x =

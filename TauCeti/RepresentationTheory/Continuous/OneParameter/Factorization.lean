@@ -87,8 +87,9 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
   have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
   let e := LieSmoothSpace.linearEquiv I π b
   let A := LieSmoothSpace.derivative I π b X (b.mem_span X)
-  obtain ⟨τ, hτ, hconv⟩ := exists_pos_forall_exists_tendsto_of_eq_sub_smul
-    (LieSmoothSpace.withSeminorms I π b) A.toLinearMap (A (A (e.symm v)))
+  obtain ⟨τ, hτ, hconv⟩ :=
+    (LieSmoothSpace.withSeminorms I π b).exists_pos_forall_exists_tendsto_of_eq_sub_smul
+      A.toLinearMap (A (A (e.symm v)))
   obtain ⟨β, g, h, hβ, hg, hh, hgs, hhs, hmain⟩ := exists_parametrix hε hτ
   let w : ℕ → LieSmoothSpace I π b := fun n ↦
     Nat.rec (A (A (e.symm v))) (fun n u ↦ u - β n • A u) n
