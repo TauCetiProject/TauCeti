@@ -169,12 +169,8 @@ theorem mem_switchParameterOpen {x : Spec (.of R[X])} :
 theorem SpecMap_mapRingHom_preimage_switchParameterOpen {R' : Type u} [CommRing R'] (f : R →+* R') :
     Spec.map (CommRingCat.ofHom (mapRingHom f)) ⁻¹ᵁ E.switchParameterOpen n =
       (E.map f).switchParameterOpen n := by
-  ext x
-  have hx := (congrArg PrimeSpectrum.asIdeal
-    (Spec.map_apply (CommRingCat.ofHom (mapRingHom f)) x)).trans (PrimeSpectrum.comap_asIdeal _ x)
-  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage, mem_switchParameterOpen,
-    mem_switchParameterOpen, map_switchParameterPolynomial, hx, Ideal.mem_comap,
-    CommRingCat.hom_ofHom, coe_mapRingHom]
+  rw [switchParameterOpen_def, switchParameterOpen_def, SpecMap_preimage_basicOpen,
+    CommRingCat.ofHom_apply, coe_mapRingHom, map_switchParameterPolynomial]
 
 /-- **The points of the switch parameter open are the switch parameters**: for a field `F` over
 `R` of characteristic other than `2`, the `F`-point `t` of the affine line lies in the switch
@@ -184,11 +180,10 @@ theorem SpecMap_aeval_apply_mem_switchParameterOpen_iff {F : Type u} [Field F] [
     Spec.map (CommRingCat.ofHom (aeval (R := R) t).toRingHom) p ∈ E.switchParameterOpen n ↔
       t ∈ (E.baseChange F).switchParameterSet n := by
   have hp : p.asIdeal = ⊥ := (Ideal.eq_bot_or_top _).resolve_right p.isPrime.ne_top
-  have hp' := (congrArg PrimeSpectrum.asIdeal
-    (Spec.map_apply (CommRingCat.ofHom (aeval (R := R) t).toRingHom) p)).trans
-      (PrimeSpectrum.comap_asIdeal _ p)
-  rw [mem_switchParameterSet_iff_eval_ne_zero, mem_switchParameterOpen, hp', Ideal.mem_comap, hp,
-    Ideal.mem_bot, CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+  rw [mem_switchParameterSet_iff_eval_ne_zero, ← Scheme.Hom.mem_preimage, switchParameterOpen_def,
+    SpecMap_preimage_basicOpen]
+  refine (PrimeSpectrum.mem_basicOpen _ _).trans ?_
+  rw [hp, Ideal.mem_bot, CommRingCat.ofHom_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     eval_baseChange_switchParameterPolynomial]
 
 /-- **The switch parameter open is nonempty**, for `E` an elliptic curve over a field and
