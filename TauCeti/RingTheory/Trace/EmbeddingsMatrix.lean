@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.RingTheory.Localization.Module
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -209,13 +209,8 @@ theorem exists_ne_zero_sum_algHom_mul_eq_ite [Fintype ι] {A B C : Type*} [CommR
       (b.constr C).symm.toLinearMap (b.constr C).symm.ker using 1
     ext η i
     simp [Mx]
-  have hrowL : LinearIndependent L (Mx.map (algebraMap C L)).row := by
-    rw [← LinearIndependent.iff_fractionRing C L]
-    convert hrowC.map' (LinearMap.compLeft (Algebra.linearMap C L) ι)
-      (LinearMap.ker_eq_bot.mpr fun f g h ↦ funext fun i ↦
-        IsFractionRing.injective C L (congrFun h i)) using 1
-    ext η i
-    simp [Matrix.row_apply, LinearMap.compLeft_apply]
+  have hrowL : LinearIndependent L (Mx.map (algebraMap C L)).row :=
+    (linearIndependent_algebraMap_comp_iff (S := L) (v := Mx.row)).mpr hrowC
   -- So `Mx` has a right inverse over `L`; clearing its denominators gives the claim.
   obtain ⟨R, hR⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp hrowL.mulVec_surjective
   obtain ⟨⟨c, hc⟩, W, hW⟩ :=
