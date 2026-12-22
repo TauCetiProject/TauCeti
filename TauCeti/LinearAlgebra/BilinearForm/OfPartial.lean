@@ -15,8 +15,9 @@ Let `a` be a finite family in a module `M` and `r` a family of functionals on `M
 `rᵢ(aⱼ) = rⱼ(aᵢ)`. A symmetric bilinear form `B` with `B(aᵢ, x) = rᵢ(x)` need not exist, but it does
 up to a scalar when there are functionals `ψᵢ` with `ψᵢ(aⱼ) = c δᵢⱼ`:
 `B(x, y) = c ∑ᵢ (ψᵢ(x) rᵢ(y) + rᵢ(x) ψᵢ(y)) - ∑ᵢⱼ ψᵢ(x) rᵢ(aⱼ) ψⱼ(y)`
-satisfies `B(aᵢ, x) = c² rᵢ(x)`. When `c` is invertible, this is the extension of the form on the
-span of the `aᵢ` that vanishes on the common kernel of the `ψᵢ`.
+satisfies `B(aᵢ, x) = c² rᵢ(x)`. When `c` is invertible, this is the symmetric form with
+`B(aᵢ, x) = c² rᵢ(x)` for all `x` that vanishes on pairs of elements of the common kernel of the
+`ψᵢ`.
 
 ## Main results
 
