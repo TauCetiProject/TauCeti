@@ -83,17 +83,19 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MulOpposite TopPair
 
+universe u
+
 namespace TauCeti
 
 open LocalCoefficientSystem LocalCoefficientSystem.NormalizedTwistedCubicalChain
 
 section Skeleton
 
-variable {X : TopCat.{0}} [T2Space X] {C : Set X} [CWComplex C] {R : Type} [CommRing R]
-  (L : LocalCoefficientSystem.{0, 0, 0} R X)
+variable {X : TopCat.{u}} [T2Space X] {C : Set X} [CWComplex C] {R : Type u} [CommRing R]
+  (L : LocalCoefficientSystem.{u, u, u} R X)
 
 /-- The restriction of a local system on `X` to the CW complex `C`. -/
-private abbrev restrictSystem : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of C) :=
+private abbrev restrictSystem : LocalCoefficientSystem.{u, u, u} R (TopCat.of C) :=
   (LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L
 
 /-- The chains of the stage `skeletonLT C k` of the skeletal filtration of `C`, with coefficients in
@@ -177,9 +179,9 @@ private theorem mem_range_map_of_skeletonChainMap_mem_supportedIn {k d : ℕ}
 end Skeleton
 section Brown
 
-variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
+variable {X : TopCat.{u}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween X b (map n j 0))
-  {R : Type} [CommRing R] {L : LocalCoefficientSystem.{0, 0, 0} R X} {H : Type*}
+  {R : Type u} [CommRing R] {L : LocalCoefficientSystem.{u, u, u} R X} {H : Type*}
   (hC : pathComponent b ⊆ C)
 
 /-- A coefficient at `b`, transported to the origin of the characteristic cube of `j` along

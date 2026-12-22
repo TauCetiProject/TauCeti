@@ -73,10 +73,12 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
-variable {B : Type} [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B} [RelCWComplex C D]
-  {R : Type} [CommRing R]
+variable {B : Type u} [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B} [RelCWComplex C D]
+  {R : Type u} [CommRing R]
 
 section Chains
 
