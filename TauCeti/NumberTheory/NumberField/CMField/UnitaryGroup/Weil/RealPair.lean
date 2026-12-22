@@ -181,17 +181,15 @@ theorem realPairWeil_polyVector_of_forall_eq {ε : ℤˣ} (hs : ∀ i, s i = ε)
     (fun _ i j h ↦ absurd ((hs i).trans (hs j).symm) h)
     (fun _ i j h ↦ absurd ((hs' i).trans (hs' j).symm) h)]
   congr 1
-  · -- Only the block of the sign `ε` is nonempty, and it is the whole matrix.
+  · -- No index has the sign `-ε`, and the block of the sign `ε` is the whole matrix.
+    have hcard : Fintype.card {i // s i = -ε} = 0 :=
+      Fintype.card_eq_zero_iff.2 ⟨fun i ↦ units_ne_neg_self ε ((hs i).symm.trans i.property)⟩
+    have hcard' : Fintype.card {i // s' i = -ε} = 0 :=
+      Fintype.card_eq_zero_iff.2 ⟨fun i ↦ units_ne_neg_self ε ((hs' i).symm.trans i.property)⟩
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [Fintype.prod_eq_single ε fun σ hσ ↦ by
-      simp only [det_toSquareBlock_of_forall_eq _ hs, det_toSquareBlock_of_forall_eq _ hs', hσ,
-        ↓reduceIte, _root_.one_zpow, one_mul]]
-    simp only [det_toSquareBlock_of_forall_eq _ hs, det_toSquareBlock_of_forall_eq _ hs',
-      ↓reduceIte, (Fintype.card_eq_zero_iff (α := {i // s i = -ε})).2
-        ⟨fun i ↦ units_ne_neg_self ε ((hs i).symm.trans i.property)⟩,
-      (Fintype.card_eq_zero_iff (α := {i // s' i = -ε})).2
-        ⟨fun i ↦ units_ne_neg_self ε ((hs' i).symm.trans i.property)⟩,
-      Nat.cast_zero, sub_zero, zero_sub]
+    simp only [Finset.prod_mul_distrib, prod_det_toSquareBlock_zpow_of_forall_eq _ hs,
+      prod_det_toSquareBlock_zpow_of_forall_eq _ hs', hcard, hcard', Nat.cast_zero, sub_zero,
+      zero_sub]
   · simp [hs, hs']
 
 /-- **Block diagonal real points on the vacuum.** If every component of `x ∈ G_∞(s)` and

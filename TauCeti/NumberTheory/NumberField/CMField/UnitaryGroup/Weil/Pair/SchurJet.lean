@@ -13,7 +13,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 # Theta values of Schur coefficient polynomials
 
 Let `E` be a CM field with a CM type `Φ`, and consider the definite pair of the unitary groups
-`U(1_n)`, `U(1_{n'})`, all signs being `+1`. For a family `μ` of Young diagrams at the infinite
+`U(1_n)`, `U(1_{n'})`, all signs being `+1`. (The first theta value below does not use the real
+points and holds for all signs.) For a family `μ` of Young diagrams at the infinite
 places of `E`, a covector `A` and a vector `ξ` in tableau coordinates, let
 `P_{A,ξ} = A ⬝ᵥ S_μ(X) *ᵥ ξ` be the Schur coefficient polynomial
 (`TauCeti.DualWeylModule.prodSchurCoeffPoly`) in the entries of `n' × n` matrices `X_w`, one for
@@ -32,7 +33,8 @@ finite points.
 
 * `TauCeti.realPairWeil_prodSchurCoeffPoly`: the action of the real points on `P_{A,ξ}`.
 * `TauCeti.WeilData.pow_mul_apply_realIntegrated_prodSchurCoeffPoly`:
-  `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f) = A ⬝ᵥ J *ᵥ ξ`, with `J` the Schur jet matrix of `J_c(f)`.
+  `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f) = A ⬝ᵥ J *ᵥ ξ`, with `J` the Schur jet matrix of `J_c(f)`,
+  for all signs.
 * `TauCeti.WeilData.pow_mul_apply_pairWeilRep_prodSchurCoeffPoly`: the same for the translates
   under the pair.
 
@@ -106,7 +108,7 @@ theorem realPairWeil_prodSchurCoeffPoly (x : infiniteAdelicUnitaryGroup E (1 : F
   simp only [hx, hy, hdx, hdy, coe_prodSchurRep_apply, vecMul_smul, smul_mulVec, map_smul,
     LinearMap.smul_apply, smul_smul, Finset.prod_mul_distrib, Units.val_zpow_eq_zpow_val,
     GeneralLinearGroup.val_det_apply]
-  rw [mul_comm]
+  ac_rfl
 
 end RealPoints
 
@@ -116,14 +118,14 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n n' : ℕ} [DecidableEq (InfinitePlace E)] (μ : InfinitePlace E → YoungDiagram)
 
 /-- **Theta values of Schur coefficient polynomials.** For a bounded linear form `θ` on the space
-of data of the definite pair, `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f)` is the coefficient at `A` and `ξ` of
-the Schur jet matrix of the jet series `J_c(f)`, where `|μ|` is the total number of boxes. -/
-theorem pow_mul_apply_realIntegrated_prodSchurCoeffPoly
-    (θ : W.spaceOfData (pairSigns (1 : Fin n' → ℤˣ) (1 : Fin n → ℤˣ)) →L[ℂ] ℂ) (c : ℂ)
-    (A : (∀ w, BoundedSSYT n' (μ w)) → ℂ) (ξ : (∀ w, BoundedSSYT n (μ w)) → ℂ)
-    (f : W.spaceOfData (pairSigns (1 : Fin n' → ℤˣ) (1 : Fin n → ℤˣ))) :
-    c ^ (∑ w, (μ w).card) * θ (W.realIntegrated (pairSigns 1 1)
-        (Fock.polyVector (Fock.blockSign (InfinitePlace E) (pairSigns 1 1))
+of data of a pair with any signs `s`, `s'`, `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f)` is the coefficient at
+`A` and `ξ` of the Schur jet matrix of the jet series `J_c(f)`, where `|μ|` is the total number of
+boxes. -/
+theorem pow_mul_apply_realIntegrated_prodSchurCoeffPoly {s : Fin n → ℤˣ} {s' : Fin n' → ℤˣ}
+    (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ) (c : ℂ) (A : (∀ w, BoundedSSYT n' (μ w)) → ℂ)
+    (ξ : (∀ w, BoundedSSYT n (μ w)) → ℂ) (f : W.spaceOfData (pairSigns s' s)) :
+    c ^ (∑ w, (μ w).card) * θ (W.realIntegrated (pairSigns s' s)
+        (Fock.polyVector (Fock.blockSign (InfinitePlace E) (pairSigns s' s))
           (prodSchurCoeffPoly μ A ξ)) f) =
       A ⬝ᵥ prodSchurJetMatrix μ (W.jetSeries θ c f) *ᵥ ξ := by
   rw [← jetPairing_prodSchurCoeffPoly, jetPairing_jetSeries, rescale_prodSchurCoeffPoly]

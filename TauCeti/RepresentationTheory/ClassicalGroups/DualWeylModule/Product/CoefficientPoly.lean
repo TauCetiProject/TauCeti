@@ -109,6 +109,7 @@ theorem map_genericProdSchurMatrix_apply {S : Type*} [CommRing S] (φ : R →+* 
 
 /-- Rescaling all variables by `a` multiplies the entries of the generic Schur matrix by
 `a ^ ∑ τ, |μ τ|`. -/
+@[simp]
 theorem rescale_genericProdSchurMatrix_apply (a : R) (T : ∀ τ, BoundedSSYT N' (μ τ))
     (U : ∀ τ, BoundedSSYT N (μ τ)) :
     rescale (fun _ ↦ a) (genericProdSchurMatrix R N N' μ T U) =
@@ -171,11 +172,11 @@ theorem prodSchurCoeffPoly_apply (A : (∀ τ, BoundedSSYT N' (μ τ)) → R)
     smul_eq_C_mul, C_mul]
   exact Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun U _ ↦ by ring
 
-open Classical in
 /-- On basis vectors the Schur coefficient polynomials are the entries of the generic Schur
 matrix. -/
 @[simp]
-theorem prodSchurCoeffPoly_single_single (T : ∀ τ, BoundedSSYT N' (μ τ))
+theorem prodSchurCoeffPoly_single_single [∀ τ, DecidableEq (BoundedSSYT N' (μ τ))]
+    [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (T : ∀ τ, BoundedSSYT N' (μ τ))
     (U : ∀ τ, BoundedSSYT N (μ τ)) :
     prodSchurCoeffPoly μ (Pi.single T (1 : R)) (Pi.single U 1) =
       genericProdSchurMatrix R N N' μ T U := by
@@ -217,6 +218,7 @@ theorem eval_one_prodSchurCoeffPoly (A ξ : (∀ τ, BoundedSSYT N (μ τ)) → 
   rw [eval_prodSchurCoeffPoly, h, prodSchurMatrix_one (N := fun _ ↦ N), one_mulVec]
 
 /-- Changing the coefficients of a Schur coefficient polynomial. -/
+@[simp]
 theorem map_prodSchurCoeffPoly {S : Type*} [CommRing S] (φ : R →+* S)
     (A : (∀ τ, BoundedSSYT N' (μ τ)) → R) (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
     map φ (prodSchurCoeffPoly μ A ξ) = prodSchurCoeffPoly μ (φ ∘ A) (φ ∘ ξ) := by
@@ -313,6 +315,7 @@ theorem jetPairing_prodSchurCoeffPoly (A : (∀ τ, BoundedSSYT N' (μ τ)) → 
 omit [DecidableEq Φ] in
 /-- **Base change.** Applying a ring homomorphism to the Schur jet matrix of `F` gives the Schur jet
 matrix of the series with the homomorphism applied to its coefficients. -/
+@[simp]
 theorem prodSchurJetMatrix_map {S : Type*} [CommRing S] (φ : R →+* S)
     (F : MvPowerSeries (Φ × Fin N' × Fin N) R) :
     (prodSchurJetMatrix μ F).map φ = prodSchurJetMatrix μ (MvPowerSeries.map φ F) := by
