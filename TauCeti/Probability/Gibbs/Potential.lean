@@ -59,7 +59,8 @@ criteria for potentials with an unbounded self-energy are stated with.
   Over a discrete spin space the Hamiltonian is therefore continuous
   (`TauCeti.Potential.IsAbsSummable.continuous_hamiltonian`).
   `TauCeti.Potential.isQuasilocalFun_hamiltonian_of_oscENNReal` gives quasilocality of `H_Λ`
-  from the finiteness of `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` for `i ∈ Λ`, without bounded energies.
+  from the finiteness of `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` for `i ∈ Λ`, with possibly unbounded
+  one-site energies.
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
   potential with measurable energies is measurable when its series converges at every
   configuration.
@@ -394,12 +395,15 @@ finite, then both converge or neither does, and in the latter case both have the
 theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Λ : Finset I) {ω η : I → S}
     {s : Set (Finset I)} (hs : ∀ B, ¬Disjoint B Λ → B ∉ s → Φ B ω = Φ B η) :
     ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
-      ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
   set T := {B : Finset I | ¬Disjoint B Λ}
   set g : T → ℝ≥0∞ := fun B ↦ s.indicator Φ.oscENNReal B
-  have hg : ∑' B : T, g B = ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
+  have hg : ∑' B : T, g B = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
     simp only [g]
     rw [tsum_subtype T, indicator_indicator]
+    -- the subtype `{B // ¬Disjoint B Λ ∧ B ∈ s}` is the coercion of the set `T ∩ s`: membership
+    -- in an intersection and in a set-builder set unfold by `rfl` (`mem_inter_iff`,
+    -- `mem_setOf_eq`)
     exact (tsum_subtype (T ∩ s) Φ.oscENNReal).symm
   -- Only the sets in `s` change their energy, each by at most its oscillation.
   have hf (B : T) : ‖Φ B ω - Φ B η‖ₑ ≤ g B := by
@@ -437,6 +441,7 @@ theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {�
     (h : ∀ k, k ≠ j → ω k = η k) :
     ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
       ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+  -- the case `s = {B | j ∈ B}`; `B ∈ {B | j ∈ B}` is `j ∈ B` by `rfl` (`mem_setOf_eq`)
   exact Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq Λ (s := {B | j ∈ B})
     fun B _ hjB ↦ Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB)
 
@@ -594,20 +599,30 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
   -- all but `ε` of the sum of these oscillations is carried by a finite family `F`
   obtain ⟨F, hF⟩ := ((ENNReal.tendsto_tsum_compl_atTop_zero hfin).eventually
     (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
+  -- the oscillations of the sets in `s` outside `F`, as a sum over a subtype like `hF`
+  have hle : ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}},
+      Φ.oscENNReal B ≤ ∑' B : {B : Finset I // B ∉ F}, s.indicator Φ.oscENNReal B := by
+    -- each subtype is the coercion of the set-builder set with the same condition, so
+    -- `tsum_subtype` applies to it up to `mem_setOf_eq`, which is `rfl`
+    calc _ = ∑' B, {B : Finset I | ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}}.indicator
+          Φ.oscENNReal B := tsum_subtype _ Φ.oscENNReal
+      _ ≤ ∑' B, {B : Finset I | B ∉ F}.indicator (s.indicator Φ.oscENNReal) B :=
+          tsum_le_tsum fun B ↦ indicator_le (fun B hB ↦ ?_) B
+      _ = _ := (tsum_subtype {B : Finset I | B ∉ F} (s.indicator Φ.oscENNReal)).symm
+    simp only [mem_ofPred_eq] at hB
+    obtain ⟨hBΛ, hBΛ', hBF⟩ := hB
+    have hBs : B ∈ s := by simpa only [s, mem_ofPred_eq] using ⟨hBΛ, hBΛ'⟩
+    have hBF' : B ∈ {B : Finset I | B ∉ F} := by simpa only [mem_ofPred_eq] using hBF
+    rw [indicator_of_mem hBF', indicator_of_mem hBs]
   refine ⟨Λ ∪ F.sup id, fun ω η hωη ↦ ?_⟩
   rw [← ENNReal.ofReal_le_ofReal_iff hε.le]
   refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Φ := Φ) Λ
     (s := {B | ¬B ⊆ Λ ∧ B ∉ F}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ hωη i ?_).trans
-      (le_trans ?_ hF.le)
-  · simp only [mem_ofPred_eq, not_and_or, not_not] at hB
-    rcases hB with hB | hB
-    · exact Finset.mem_union_left _ (hB hi)
-    · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
-  · rw [tsum_subtype {B : Finset I | ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}} Φ.oscENNReal]
-    refine le_of_le_of_eq (tsum_le_tsum fun B ↦ ?_)
-      (tsum_subtype {B | B ∉ F} (s.indicator Φ.oscENNReal)).symm
-    refine indicator_le (fun B hB ↦ ?_) B
-    rw [indicator_of_mem (by exact hB.2.2), indicator_of_mem (by exact ⟨hB.1, hB.2.1⟩)]
+      (hle.trans hF.le)
+  simp only [mem_ofPred_eq, not_and_or, not_not] at hB
+  rcases hB with hB | hB
+  · exact Finset.mem_union_left _ (hB hi)
+  · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
 
 variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since
