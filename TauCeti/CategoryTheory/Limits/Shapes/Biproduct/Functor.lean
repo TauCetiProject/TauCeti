@@ -31,11 +31,9 @@ noncomputable def functor : (I → C) ⥤ C where
   obj f := ⨁ f
   map g := biproduct.map g
   map_id f := biproduct.hom_ext _ _ fun i ↦ by
-    rw [biproduct.map_π, Category.id_comp]
-    exact Category.comp_id _
+    rw [biproduct.map_π, Category.id_comp, Pi.id_apply, Category.comp_id]
   map_comp g h := biproduct.hom_ext _ _ fun i ↦ by
-    rw [Category.assoc, biproduct.map_π, biproduct.map_π, biproduct.map_π_assoc]
-    rfl
+    rw [Category.assoc, biproduct.map_π, biproduct.map_π, biproduct.map_π_assoc, Pi.comp_apply]
 
 variable {I C}
 

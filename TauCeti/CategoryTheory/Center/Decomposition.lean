@@ -163,18 +163,14 @@ lemma imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
 @[reassoc (attr := simp)]
 lemma imageFunctor_map_hom_imageι {X Y : C} (f : X ⟶ Y) :
     ((imageFunctor hp).map f).hom ≫ imageι hp Y = imageι hp X ≫ f := by
-  have h : (imageι hp X ≫ f ≫ imageπ hp Y) ≫ imageι hp Y = imageι hp X ≫ f := by
-    simp only [Category.assoc, imageπ_imageι]
-    rw [p.naturality, imageι_app_assoc]
-  exact h
+  rw [imageFunctor_map_hom, Category.assoc, Category.assoc, imageπ_imageι, p.naturality,
+    imageι_app_assoc]
 
 /-- The projection to the image is natural. -/
 @[reassoc (attr := simp)]
 lemma imageπ_imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
     imageπ hp X ≫ ((imageFunctor hp).map f).hom = f ≫ imageπ hp Y := by
-  have h : imageπ hp X ≫ imageι hp X ≫ f ≫ imageπ hp Y = f ≫ imageπ hp Y := by
-    rw [imageπ_imageι_assoc, ← p.naturality_assoc, app_imageπ]
-  exact h
+  rw [imageFunctor_map_hom, imageπ_imageι_assoc, ← p.naturality_assoc, app_imageπ]
 
 end Category
 
@@ -205,15 +201,18 @@ lemma isIdentityOn.eq_zero_of_mul_eq_zero {p q : CatCenter C} {X Y : C} (hX : p.
 instance additive_imageFunctor [IsIdempotentComplete C] {p : CatCenter C}
     (hp : IsIdempotentElem p) : (imageFunctor hp).Additive where
   map_add {X Y f g} := by
-    have h : imageι hp X ≫ (f + g) ≫ imageπ hp Y =
-        imageι hp X ≫ f ≫ imageπ hp Y + imageι hp X ≫ g ≫ imageπ hp Y := by simp
-    exact ObjectProperty.hom_ext _ h
+    -- The inclusion of the full subcategory is faithful and additive.
+    apply p.isIdentityOn.ι.map_injective
+    rw [p.isIdentityOn.ι.map_add]
+    simp only [ObjectProperty.ι_map, imageFunctor_map_hom, Preadditive.add_comp,
+      Preadditive.comp_add]
 
 instance linear_imageFunctor {R : Type*} [Semiring R] [Linear R C] [IsIdempotentComplete C]
     {p : CatCenter C} (hp : IsIdempotentElem p) : (imageFunctor hp).Linear R where
   map_smul {X Y} f r := by
-    have h : imageι hp X ≫ (r • f) ≫ imageπ hp Y = r • (imageι hp X ≫ f ≫ imageπ hp Y) := by simp
-    exact ObjectProperty.hom_ext _ h
+    apply p.isIdentityOn.ι.map_injective
+    rw [p.isIdentityOn.ι.map_smul]
+    simp only [ObjectProperty.ι_map, imageFunctor_map_hom, Linear.smul_comp, Linear.comp_smul]
 
 variable {I : Type*} {e : I → CatCenter C}
 
@@ -279,8 +278,9 @@ instance full_decompositionFunctor [Finite I] : (decompositionFunctor he).Full w
   map_surjective {X Y} g := by
     have := Fintype.ofFinite I
     exact ⟨∑ i, imageπ (he.idem i) X ≫ (g i).hom ≫ imageι (he.idem i) Y,
-      funext fun j ↦ ObjectProperty.hom_ext _
-        (imageι_comp_sum_comp_imageπ he (fun i ↦ (g i).hom) j)⟩
+      funext fun j ↦ ObjectProperty.hom_ext _ <| by
+        rw [decompositionFunctor_map, imageFunctor_map_hom]
+        exact imageι_comp_sum_comp_imageπ he (fun i ↦ (g i).hom) j⟩
 
 /-- If `e i` acts as the identity on `Y i` for each `i`, then the image of `e j` on the biproduct
 of the `Y i` is `Y j`. -/
@@ -396,18 +396,28 @@ noncomputable def decompositionEquivalence : C ≌ ∀ i, (e i).isIdentityOn.Ful
   functor := decompositionFunctor he.toOrthogonalIdempotents
   inverse := biproductFunctor e
   unitIso := NatIso.ofComponents (fun X ↦ isoBiproductImage he X) fun f ↦ by
+    rw [Functor.id_map, Functor.comp_map, isoBiproductImage_hom, isoBiproductImage_hom,
+      biproductFunctor_map]
+    simp only [decompositionFunctor_map]
     exact comp_lift_imageπ he.toOrthogonalIdempotents f
   counitIso := NatIso.ofComponents
     (fun Y ↦ Pi.isoMk fun j ↦ (e j).isIdentityOn.isoMk
       (imageBiproductIso he.toOrthogonalIdempotents (fun i ↦ (Y i).obj)
         (fun i ↦ (Y i).property) j))
     fun g ↦ by
-      exact funext fun j ↦ ObjectProperty.hom_ext _
-        (imageFunctor_map_biproductMap_hom_comp he.toOrthogonalIdempotents
-          (fun i ↦ (g i).hom) j)
+      refine funext fun j ↦ ObjectProperty.hom_ext _ ?_
+      simp only [Functor.comp_map, Functor.id_map, Pi.comp_apply, Pi.isoMk_hom,
+        ObjectProperty.FullSubcategory.comp_hom, biproductFunctor_map]
+      -- The rest unfolds `decompositionFunctor` at the index `j` and `ObjectProperty.isoMk`.
+      exact imageFunctor_map_biproductMap_hom_comp he.toOrthogonalIdempotents
+        (fun i ↦ (g i).hom) j
   functor_unitIso_comp X := by
-    exact funext fun j ↦ ObjectProperty.hom_ext _
-      (imageFunctor_map_lift_hom_comp he.toOrthogonalIdempotents X j)
+    refine funext fun j ↦ ObjectProperty.hom_ext _ ?_
+    simp only [NatIso.ofComponents_hom_app, Pi.comp_apply, Pi.id_apply, Pi.isoMk_hom,
+      ObjectProperty.FullSubcategory.id_hom, decompositionFunctor_map]
+    -- The rest unfolds the composition in the full subcategory, `ObjectProperty.isoMk` and
+    -- `isoBiproductImage`, whose value is `isoBiproductImage_hom`.
+    exact imageFunctor_map_lift_hom_comp he.toOrthogonalIdempotents X j
 
 @[simp]
 lemma decompositionEquivalence_functor :
