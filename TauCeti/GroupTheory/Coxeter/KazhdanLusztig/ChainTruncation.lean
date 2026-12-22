@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StrictChain
+import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # A nonrecursive chain formula for Kazhdan–Lusztig polynomials
@@ -91,35 +92,6 @@ theorem rChainPolynomial_cons_of_mem_strictChains (v a : W) {c b : W} {m : ℕ} 
   match l', h with
   | y :: t, _ => rw [rChainPolynomial_cons_cons_cons]
 
-/-- A sum over the strict Bruhat chains from `u` to `v` with at least one and at most `N` steps
-only depends on `N` up to the length difference `ℓ(v) - ℓ(u)`. -/
-private theorem sum_range_strictChains_succ_eq {u v : W} {N : ℕ}
-    (hN : cs.length v - cs.length u ≤ N) (f : ℕ → List W → ℤ[X]) :
-    letI := cs.bruhatPartialOrder
-    letI := cs.bruhatLocallyFiniteOrder
-    ∑ m ∈ Finset.range N, ∑ l ∈ TauCeti.strictChains u v (m + 1), f m l =
-      ∑ m ∈ Finset.range (cs.length v - cs.length u),
-        ∑ l ∈ TauCeti.strictChains u v (m + 1), f m l := by
-  let _ := cs.bruhatPartialOrder
-  let _ := cs.bruhatLocallyFiniteOrder
-  refine (Finset.sum_subset (Finset.range_subset_range.2 hN) fun m _ hm => ?_).symm
-  refine Finset.sum_eq_zero fun l hl => absurd ?_ hm
-  have h := TauCeti.add_le_of_mem_strictChains cs.bruhatPartialOrder_length_strictMono hl
-  rw [Finset.mem_range]
-  omega
-
-/-- There is no strict Bruhat chain between incomparable endpoints. -/
-private theorem sum_range_strictChains_succ_eq_zero {u v : W} (huv : ¬cs.BruhatLE u v) (N : ℕ)
-    (f : ℕ → List W → ℤ[X]) :
-    letI := cs.bruhatPartialOrder
-    letI := cs.bruhatLocallyFiniteOrder
-    ∑ m ∈ Finset.range N, ∑ l ∈ TauCeti.strictChains u v (m + 1), f m l = 0 := by
-  let _ := cs.bruhatPartialOrder
-  let _ := cs.bruhatLocallyFiniteOrder
-  refine Finset.sum_eq_zero fun m _ => Finset.sum_eq_zero fun l hl => absurd ?_ huv
-  rw [← cs.bruhatPartialOrder_le]
-  exact TauCeti.le_of_mem_strictChains hl
-
 /-- Prepending a first step `u` to the strict Bruhat chains from `c` with at least one and at
 most `n` steps turns their signed sum into minus `R(u, c)` times its truncation. -/
 private theorem sum_range_strictChains_cons (u : W) {c v : W} (n : ℕ) :
@@ -157,7 +129,7 @@ theorem pPolynomial_sub_reflect_eq_sum_strictChains (u v : W) :
     by_cases huv : cs.BruhatLE u v
     swap
     · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv, reflect_zero, sub_zero,
-        cs.sum_range_strictChains_succ_eq_zero huv]
+        TauCeti.sum_range_strictChains_succ_eq_zero (by rwa [cs.bruhatPartialOrder_le])]
     obtain rfl | hne := eq_or_ne u v
     · subst hd
       simp
@@ -175,16 +147,14 @@ theorem pPolynomial_sub_reflect_eq_sum_strictChains (u v : W) :
             (-1) ^ (m + 1 + 1) * cs.rChainPolynomial v (u :: l) =
           if c = v then 0 else -(cs.rPolynomial u c * cs.pPolynomial c v) := by
       intro c hc
-      obtain ⟨huc, hcv⟩ := Finset.mem_Ioc.1 hc
-      have hlen := cs.bruhatPartialOrder_length_strictMono huc
+      rw [← Finset.Icc_erase_left, cs.bruhatLocallyFiniteOrder_Icc] at hc
+      obtain ⟨-, hcv'', hlt⟩ := cs.bruhatLE_and_length_sub_lt_of_mem_interval_erase hc
       rw [cs.sum_range_strictChains_cons u n]
       split_ifs with hcv'
       · subst hcv'
         simp
-      · have hcv'' : cs.BruhatLE c v := by rw [← cs.bruhatPartialOrder_le]; exact hcv
-        have hlv := hcv''.length_le
-        rw [cs.sum_range_strictChains_succ_eq (by omega),
-          ← ih (cs.length v - cs.length c) (by omega) c rfl,
+      · rw [TauCeti.sum_range_strictChains_succ_eq cs.bruhatPartialOrder_length_strictMono
+            (by omega), ← ih (cs.length v - cs.length c) (by omega) c rfl,
           sub_reflect_modByMonic_X_pow_half (cs.two_mul_natDegree_pPolynomial_lt hcv'' hcv')]
     -- The chain with a single step contributes `-R(u, v)`.
     have h₀ : ∑ l ∈ TauCeti.strictChains u v (0 + 1), (-1) ^ (0 + 1) * cs.rChainPolynomial v l =
@@ -196,10 +166,9 @@ theorem pPolynomial_sub_reflect_eq_sum_strictChains (u v : W) :
       rw [Finset.sum_congr rfl fun m _ => TauCeti.sum_strictChains_succ _ u v (m + 1),
         Finset.sum_comm]
       exact Finset.sum_congr rfl hterm
-    rw [hleft, Finset.sum_range_succ', h₀, h₁, ← Finset.sum_erase_add _ _ hvmem,
-      ← Finset.sum_erase_add _ _ hvmem, cs.pPolynomial_self, mul_one]
-    simp only [↓reduceIte, add_zero, neg_add, add_left_inj, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun c hc => (ite_eq_right (Finset.ne_of_mem_erase hc)).symm
+    rw [hleft, Finset.sum_range_succ', h₀, h₁, Finset.sum_ite_eq_sum_erase,
+      ← Finset.sum_erase_add _ _ hvmem, cs.pPolynomial_self, mul_one, Finset.sum_neg_distrib,
+      neg_add, add_comm]
 
 /-- **Nonrecursive chain formula for Kazhdan–Lusztig polynomials.** For `u ≠ v`, the
 Kazhdan–Lusztig polynomial `P(u, v)` is the sum, over the strict Bruhat chains
@@ -217,6 +186,7 @@ theorem pPolynomial_eq_sum_strictChains_modByMonic {u v : W} (hne : u ≠ v) :
   by_cases huv : cs.BruhatLE u v
   · rw [← sum_sum_neg_one_pow_mul_modByMonic, ← cs.pPolynomial_sub_reflect_eq_sum_strictChains,
       sub_reflect_modByMonic_X_pow_half (cs.two_mul_natDegree_pPolynomial_lt huv hne)]
-  · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv, cs.sum_range_strictChains_succ_eq_zero huv]
+  · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv,
+      TauCeti.sum_range_strictChains_succ_eq_zero (by rwa [cs.bruhatPartialOrder_le])]
 
 end CoxeterSystem

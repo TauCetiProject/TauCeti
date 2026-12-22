@@ -186,13 +186,27 @@ theorem sum_strictChains_succ {M : Type*} [AddCommMonoid M] (f : List α → M) 
   rw [strictChains_succ, sum_biUnion]
   · exact sum_congr rfl fun c _ => sum_map _ _ _
   · intro c _ d _ hcd
-    refine disjoint_left.2 fun l hlc hld => hcd ?_
-    obtain ⟨l₁, hl₁, rfl⟩ := mem_map.1 hlc
-    obtain ⟨l₂, hl₂, h⟩ := mem_map.1 hld
-    have h₁₂ : l₂ = l₁ := List.cons_injective h
-    subst h₁₂
+    refine (disjoint_map _).2 <| disjoint_left.2 fun l hlc hld => hcd ?_
     exact Option.some_injective _
-      ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
+      ((head?_eq_of_mem_strictChains hlc).symm.trans (head?_eq_of_mem_strictChains hld))
+
+/-- A sum over the strict chains from `a` to `b` with at least one and at most `N` steps only
+depends on `N` up to `ρ b - ρ a`, for a strictly monotone rank function `ρ` into `ℕ`. -/
+theorem sum_range_strictChains_succ_eq {M : Type*} [AddCommMonoid M] {ρ : α → ℕ}
+    (hρ : StrictMono ρ) {a b : α} {N : ℕ} (hN : ρ b - ρ a ≤ N) (f : ℕ → List α → M) :
+    ∑ m ∈ range N, ∑ l ∈ strictChains a b (m + 1), f m l =
+      ∑ m ∈ range (ρ b - ρ a), ∑ l ∈ strictChains a b (m + 1), f m l := by
+  refine (sum_subset (range_subset_range.2 hN) fun m _ hm => ?_).symm
+  refine sum_eq_zero fun l hl => absurd ?_ hm
+  have h := add_le_of_mem_strictChains hρ hl
+  rw [mem_range]
+  omega
+
+/-- A sum over the strict chains between incomparable endpoints vanishes. -/
+theorem sum_range_strictChains_succ_eq_zero {M : Type*} [AddCommMonoid M] {a b : α}
+    (hab : ¬a ≤ b) (N : ℕ) (f : ℕ → List α → M) :
+    ∑ m ∈ range N, ∑ l ∈ strictChains a b (m + 1), f m l = 0 :=
+  sum_eq_zero fun _ _ => sum_eq_zero fun _ hl => absurd (le_of_mem_strictChains hl) hab
 
 /-- Prepending a first step multiplies the product along a strict chain by that step. -/
 theorem prod_zipWith_cons_of_mem_strictChains {R : Type*} [Monoid R] (f : α → α → R)
@@ -237,12 +251,8 @@ theorem pow_apply_eq_sum_strictChains (f : IncidenceAlgebra R α) (hf : ∀ a, f
   | succ m ih =>
     rw [pow_succ', mul_apply, sum_strictChains_succ]
     have hsub : ∑ c ∈ Ioc a b, f a c * (f ^ m) c b = ∑ c ∈ Icc a b, f a c * (f ^ m) c b := by
-      refine sum_subset Ioc_subset_Icc_self fun c hc hc' => ?_
-      obtain ⟨hac, hcb⟩ := mem_Icc.1 hc
-      obtain rfl : c = a := by
-        by_contra hne
-        exact hc' (mem_Ioc.2 ⟨lt_of_le_of_ne hac (Ne.symm hne), hcb⟩)
-      rw [hf, zero_mul]
+      rw [← Icc_erase_left]
+      exact sum_erase _ (by rw [hf, zero_mul])
     rw [← hsub]
     refine sum_congr rfl fun c _ => ?_
     rw [ih, mul_sum]
