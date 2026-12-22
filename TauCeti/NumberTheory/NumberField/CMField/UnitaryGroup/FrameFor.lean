@@ -36,10 +36,10 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 * `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
   is a frame for `w* β w`.
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
-  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`
-  and `TauCeti.IsFrameFor.neg` the case `c = -1`, `g = 1`.
+  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.neg` is the case `c = -1`,
+  `g = 1`.
 * `TauCeti.IsFrameFor.mul_iff`: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
-  when `g` is a frame for `c·1`.
+  when `g` is a frame for `c·1`; `TauCeti.IsFrameFor.mul` is the case `c = 1`.
 * `TauCeti.IsFrameFor.inv_mul`, `TauCeti.IsFrameFor.inv_mul_map_mul`: two frames for `β` differ
   by a frame for `1`, and so do a frame `x` for `β` and `ι(w) x'` for a frame `x'` for `w* β w`.
 * `TauCeti.IsFrameFor.isFrameFor_mul_iff`: if `x` is a frame for `β`, then `g x` is a frame for
@@ -151,13 +151,11 @@ theorem IsFrameFor.mul_of_smul_star_mul_self_eq {β : Matrix n n E} {x g : GL n 
   rwa [Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
 
-/-- **Frames are stable under unitary similitudes with factor in `Ô_ℚ^×`**: if `x` is a frame for
-`β` and `g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `β`. -/
-theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integralAdeles ℤ ℚ)ˣ}
-    (hx : IsFrameFor E β x)
-    (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
-    IsFrameFor E β (x * g) := by
-  simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
+/-- **Frames are stable under frames for `1`**: if `x` is a frame for `β` and `g` a frame for `1`
+(`g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`), then `x g` is a frame for `β`. -/
+theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x)
+    (hg : IsFrameFor E 1 g) : IsFrameFor E β (x * g) := by
+  simpa using (hx.mul_iff (c := 1)).2 (by simpa using hg)
 
 /-- **Frames for one matrix differ by a frame for `1`**: if `x` and `x'` are frames for `β`, then
 `x⁻¹ x'` is a frame for `1`. -/
