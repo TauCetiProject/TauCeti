@@ -41,39 +41,23 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
 
-/-- If the Seidel matrix is annihilated by `(S - ρ₁ I) (S - ρ₂ I)` and has an eigenvector for `σ`,
-then `σ` is `ρ₁` or `ρ₂`. -/
-private theorem eq_or_eq_of_seidelMatrix_mulVec_eq_smul {ρ₁ ρ₂ σ : ℝ}
-    (h : (G.seidelMatrix ℝ - ρ₁ • 1) * (G.seidelMatrix ℝ - ρ₂ • 1) = 0) {x : V → ℝ} (hx : x ≠ 0)
-    (hσ : G.seidelMatrix ℝ *ᵥ x = σ • x) : σ = ρ₁ ∨ σ = ρ₂ := by
-  have h0 := congr($h *ᵥ x)
-  have hsub (ρ : ℝ) : (G.seidelMatrix ℝ - ρ • 1) *ᵥ x = (σ - ρ) • x := by
-    rw [sub_mulVec, hσ, smul_mulVec, one_mulVec, sub_smul]
-  rw [← mulVec_mulVec, hsub, mulVec_smul, hsub, smul_smul, zero_mulVec,
-    smul_eq_zero_iff_left hx, mul_eq_zero, sub_eq_zero, sub_eq_zero] at h0
-  exact h0.symm
-
 /-- For a regular graph with `(A - r I) (A - s I) = c J`, the product `(S + (1 + 2r) I)
 (S + (1 + 2s) I)` vanishes when `k - n / 2` is `r` or `s`. -/
 private theorem IsRegularOfDegree.seidelMatrix_sub_mul_sub_eq_zero (hk : G.IsRegularOfDegree k)
-    {r s c : ℝ} (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • of fun _ _ ↦ 1)
+    {r s c : ℝ} (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • of 1)
     (hrs : (k : ℝ) - (Fintype.card V : ℝ) / 2 = r ∨ (k : ℝ) - (Fintype.card V : ℝ) / 2 = s) :
     (G.seidelMatrix ℝ - (-1 - 2 * r) • 1) * (G.seidelMatrix ℝ - (-1 - 2 * s) • 1) = 0 := by
   rcases isEmpty_or_nonempty V with _ | _
   · exact Subsingleton.elim _ _
   set A := G.adjMatrix ℝ
-  set J : Matrix V V ℝ := of fun _ _ ↦ 1
+  set J : Matrix V V ℝ := of 1
   have hS (t : ℝ) : G.seidelMatrix ℝ - (-1 - 2 * t) • 1 = J - (2 : ℝ) • (A - t • 1) := by
     rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix]
-    change J - 1 - 2 • A - _ = _
+    unfold J A
     module
-  have hJJ : J * J = (Fintype.card V : ℝ) • J := by ext; simp [J, Matrix.mul_apply]
-  have hAJ : A * J = (k : ℝ) • J := by
-    ext u v
-    simp [A, J, hk.degree_eq u]
-  have hJA : J * A = (k : ℝ) • J := by
-    ext u v
-    simp [A, J, hk.degree_eq v]
+  have hJJ : J * J = (Fintype.card V : ℝ) • J := Matrix.of_one_mul_of_one
+  have hAJ : A * J = (k : ℝ) • J := hk.adjMatrix_mul_of_one
+  have hJA : J * A = (k : ℝ) • J := hk.of_one_mul_adjMatrix
   have hAtJ (t : ℝ) : (A - t • 1) * J = (k - t) • J := by
     rw [sub_mul, hAJ, smul_mul, one_mul, sub_smul]
   have hJAt (t : ℝ) : J * (A - t • 1) = (k - t) • J := by
@@ -85,7 +69,7 @@ private theorem IsRegularOfDegree.seidelMatrix_sub_mul_sub_eq_zero (hk : G.IsReg
   -- Multiplying the hypothesis by `J` determines `c`.
   have hc : (k - r) * (k - s) = c * Fintype.card V := by
     have h' := congr($h * J)
-    rw [mul_assoc, hAtJ, Matrix.mul_smul, hAtJ, smul_mul, hJJ, smul_smul, smul_smul] at h'
+    simp only [mul_assoc, hAtJ, Matrix.mul_smul, smul_mul, hJJ, smul_smul] at h'
     rw [mul_comm]
     exact smul_left_injective ℝ hJ0 h'
   have hm : (Fintype.card V : ℝ) - 2 * (k - s) - 2 * (k - r) + 4 * c = 0 := by
@@ -94,10 +78,8 @@ private theorem IsRegularOfDegree.seidelMatrix_sub_mul_sub_eq_zero (hk : G.IsReg
   calc
     _ = J * J - (2 : ℝ) • (J * (A - s • 1)) - (2 : ℝ) • ((A - r • 1) * J) +
         (4 : ℝ) • ((A - r • 1) * (A - s • 1)) := by
-      rw [hS, hS, sub_mul, mul_sub, mul_sub, Matrix.mul_smul, smul_mul, smul_mul,
-        Matrix.mul_smul, smul_smul]
-      norm_num
-      abel
+      simp only [hS, sub_mul, mul_sub, Matrix.mul_smul, smul_mul, smul_smul]
+      module
     _ = ((Fintype.card V : ℝ) - 2 * (k - s) - 2 * (k - r) + 4 * c) • J := by
       rw [hJJ, hJAt, hAtJ, h]
       module
@@ -112,17 +94,20 @@ theorem IsRegularOfDegree.exists_isRegularTwoGraph_oddTripleSet_iff (hk : G.IsRe
     (∃ a, TauCeti.IsRegularTwoGraph G.oddTripleSet a) ↔
       (∃ ℓ μ : ℕ, G.IsSRGWith (Fintype.card V) k ℓ μ) ∧
         (k : ℝ) - (Fintype.card V : ℝ) / 2 ∈ G.adjSpectrum := by
-  have hV : Nonempty V := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    exact htop (Subsingleton.elim _ _)
+  obtain ⟨u, v, huv⟩ := ne_bot_iff_exists_adj.mp hbot
+  have hV : Nonempty V := ⟨u⟩
   rw [SimpleGraph.exists_isRegularTwoGraph_oddTripleSet_iff, mem_adjSpectrum_iff]
   constructor
   · rintro ⟨ρ₁, ρ₂, h⟩
+    have hn := Fintype.one_lt_card_iff.mpr ⟨u, v, huv.ne⟩
+    have hroot {σ : ℝ} {x : V → ℝ} (hx : x ≠ 0) (hσ : G.seidelMatrix ℝ *ᵥ x = σ • x) :
+        σ = ρ₁ ∨ σ = ρ₂ :=
+      (hasEigenvalue_mulVecLin_seidelMatrix_iff hn h).mp
+        (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hσ, hx⟩)
     have hsub : G.restrictedEigenvalues ⊆ {(-1 - ρ₁) / 2, (-1 - ρ₂) / 2} := fun θ hθ ↦ by
       obtain ⟨x, hx, hsum, hAx⟩ := mem_restrictedEigenvalues_iff.1 hθ
       rw [Set.mem_insert_iff, Set.mem_singleton_iff]
-      refine (eq_or_eq_of_seidelMatrix_mulVec_eq_smul h hx
+      refine (hroot hx
         (seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul ℝ hAx hsum)).imp ?_ ?_ <;>
       · rintro rfl
         ring
@@ -133,9 +118,8 @@ theorem IsRegularOfDegree.exists_isRegularTwoGraph_oddTripleSet_iff (hk : G.IsRe
     rw [restrictedEigenvalues_eq_pair_of_mul_eq_smul htop hbot hc, Set.mem_insert_iff,
       Set.mem_singleton_iff]
     have hone : Function.const V (1 : ℝ) ≠ 0 := fun h0 ↦ by
-      obtain ⟨v⟩ := hV
       simpa using congrFun h0 v
-    refine (eq_or_eq_of_seidelMatrix_mulVec_eq_smul h hone
+    refine (hroot hone
       (σ := (Fintype.card V : ℝ) - 1 - 2 * k) ?_).imp ?_ ?_
     · rw [hk.seidelMatrix_mulVec_const ℝ]
       ext
