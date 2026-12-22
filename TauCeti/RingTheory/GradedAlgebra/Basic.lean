@@ -53,8 +53,6 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
-* `TauCeti.GradedAlgebra.sum_proj`: over a finite grading, an element is the sum of its
-  homogeneous components.
 * `TauCeti.GradedAlgebra.apply_coe_decompose_mul_of_forall_ne`: for a functional vanishing off
   one degree `d`, pairing with an element of degree `l` only sees the component of degree `i`,
   where `i + l = d`.
@@ -285,15 +283,6 @@ theorem proj_of_mem_same {i : ι} {a : A} (ha : a ∈ 𝒜 i) : _root_.GradedAlg
 theorem proj_of_mem_ne {i j : ι} {a : A} (ha : a ∈ 𝒜 i) (hij : i ≠ j) :
     _root_.GradedAlgebra.proj 𝒜 j a = 0 := by
   rw [_root_.GradedAlgebra.proj_apply, decompose_of_mem_ne 𝒜 ha hij]
-
-variable (𝒜) in
-/-- Over a finite grading, an element is the sum of its homogeneous components. -/
-theorem sum_proj [Fintype ι] (a : A) : ∑ i, _root_.GradedAlgebra.proj 𝒜 i a = a := by
-  classical
-  have h := sum_support_decompose 𝒜 a
-  rw [Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
-    simpa [DFinsupp.mem_support_iff] using hi] at h
-  simpa only [_root_.GradedAlgebra.proj_apply] using h
 
 end Proj
 

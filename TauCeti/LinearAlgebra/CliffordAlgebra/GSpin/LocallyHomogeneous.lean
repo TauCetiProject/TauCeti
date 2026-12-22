@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.RingTheory.GradedAlgebra.Basic
-import TauCeti.RingTheory.GradedAlgebra.GradeInvolution
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Local homogeneity of Clifford units is a closed condition
@@ -47,10 +47,11 @@ private theorem proj_mul_proj_add_of_mul_eq_one {x y : CliffordAlgebra Q} (hxy :
   have h11 : ((1 : ZMod 2) + 1) = 0 := rfl
   have h01 : ((0 : ZMod 2) + 1) = 1 := rfl
   have h10 : ((1 : ZMod 2) + 0) = 1 := rfl
+  have hdec (z : CliffordAlgebra Q) : p 0 z + p 1 z = z :=
+    TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) z
   have hsum : (p 0 x * p 0 y + p 1 x * p 1 y) + (p 0 x * p 1 y + p 1 x * p 0 y) = 1 := by
     rw [← hxy]
-    conv_rhs => rw [← TauCeti.proj_zero_add_proj_one (evenOdd Q) x,
-      ← TauCeti.proj_zero_add_proj_one (evenOdd Q) y]
+    conv_rhs => rw [← hdec x, ← hdec y]
     noncomm_ring
   have hev : p 0 x * p 0 y + p 1 x * p 1 y ∈ evenOdd Q 0 :=
     add_mem (h00 ▸ SetLike.GradedMul.mul_mem (hmem 0 _) (hmem 0 _))
@@ -72,7 +73,8 @@ theorem isLocallyHomogeneous_units_iff [Module.Projective R M] (x : (CliffordAlg
           (x : CliffordAlgebra Q) = 0 := by
   set p := GradedAlgebra.proj (evenOdd Q)
   have hmem (i : ZMod 2) (z : CliffordAlgebra Q) : p i z ∈ evenOdd Q i := proj_mem _ i z
-  have hsum (z : CliffordAlgebra Q) : p 0 z + p 1 z = z := TauCeti.proj_zero_add_proj_one _ z
+  have hsum (z : CliffordAlgebra Q) : p 0 z + p 1 z = z :=
+    TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) z
   rw [isLocallyHomogeneous_iff]
   constructor
   · rintro ⟨e, -, h0, h1⟩ f

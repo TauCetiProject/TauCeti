@@ -9,7 +9,6 @@ public import Mathlib.Data.ZMod.IntUnitsPower
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # The grade involution of a parity-graded algebra
@@ -30,7 +29,6 @@ algebras without choosing an integer lift of the grading.
 
 ## Main results
 
-* `TauCeti.proj_zero_add_proj_one`: `proj 𝒜 0 a + proj 𝒜 1 a = a`.
 * `TauCeti.gradeInvolution_apply`: `gradeInvolution 𝒜 a = proj 𝒜 0 a - proj 𝒜 1 a`.
 * `TauCeti.gradeInvolution_apply_of_mem`: on `a ∈ 𝒜 i`, `gradeInvolution 𝒜 a = ((-1 : ℤˣ) ^ i) • a`.
 * `TauCeti.gradeInvolution_apply_of_mem_zero` and `TauCeti.gradeInvolution_apply_of_mem_one`:
@@ -50,13 +48,6 @@ namespace TauCeti
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
   (𝒜 : ZMod 2 → Submodule R A) [GradedAlgebra 𝒜]
-
-/-- An element of a `ZMod 2`-graded algebra is the sum of its even and odd parts. -/
-theorem proj_zero_add_proj_one (a : A) :
-    GradedAlgebra.proj 𝒜 0 a + GradedAlgebra.proj 𝒜 1 a = a :=
-  -- `ZMod 2` is `Fin 2`, so the sum over it has the two terms `0` and `1`.
-  (Fin.sum_univ_two (fun i : Fin 2 ↦ GradedAlgebra.proj 𝒜 i a)).symm.trans
-    (GradedAlgebra.sum_proj 𝒜 a)
 
 /-- The linear endomorphism `proj 0 - proj 1` underlying `gradeInvolution 𝒜`. -/
 private def gradeInvolutionLinear : A →ₗ[R] A :=
