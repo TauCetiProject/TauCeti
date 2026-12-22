@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentatio
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Neg
 
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -22,9 +23,10 @@ at the parameters `q` and `-q`.
 
 The two algebras are not related by a map fixing the generators up to scalars, because `K_y` acts
 on the weight `λ` by `q^⟨λ, y⟩` in one and by `(-q)^⟨λ, y⟩` in the other. The comparison needs
-operators `s_y`, `y ∈ Y`, acting on the weight `λ` by `(-1)^⟨λ, y⟩`. So let `ρ` be an algebra map
-from `QuantizedEnvelopingAlgebra D q` to an algebra `A` containing such operators
-(`IsSignAction ρ s`). When no `qᵢ = q^(dᵢ)` is a root of unity, we construct an algebra map
+sign operators `s_y`, `y ∈ Y`; the model example is the operators acting on the weight `λ` by
+`(-1)^⟨λ, y⟩`. So let `ρ` be an algebra map from `QuantizedEnvelopingAlgebra D q` to an algebra `A`
+containing elements `s_y` with the same squares and commutation relations (`IsSignAction ρ s`).
+When no `qᵢ = q^(dᵢ)` is a root of unity, we construct an algebra map
 `QuantizedEnvelopingAlgebra D (-q) → A` with
 * `K_y ↦ ρ(K_y) s_y`;
 * `Eᵢ ↦ ρ(Eᵢ) s_(dᵢhᵢ)` and `Fᵢ ↦ (-1)^(dᵢ) ρ(Fᵢ)` if `C i` is `true`;
@@ -116,15 +118,6 @@ theorem SignCommutes.quantumDividedPower_twist (hx : SignCommutes D K s x) (q : 
   rw [quantumDividedPower_neg_pow, quantumDividedPower_def, quantumDividedPower_def,
     hx.twist_pow i y hy, smul_mul_assoc]
 
-private theorem choose_two_add (r t : ℕ) :
-    (r + t).choose 2 = r.choose 2 + t.choose 2 + r * t := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [← add_assoc, Nat.choose_succ_succ' (r + t) 1, Nat.choose_succ_succ' t 1, ih,
-      Nat.choose_one_right, Nat.choose_one_right]
-    ring
-
 /-- Moving the sign operators to the right in one term of the twisted Serre sum. -/
 private theorem SignCommutes.twist_term (hx : SignCommutes D K s x) (u : K) {i j : ι} (z w : Y)
     (hi : Even (D.pairing (D.root i) z)) (r t : ℕ) :
@@ -195,7 +188,7 @@ theorem SignCommutes.serreSum_twist (hx : SignCommutes D K s x) (q : K) (z : ι 
   apply neg_one_zpow_congr
   obtain ⟨m, hm⟩ := hz
   have := even_serre_sign (r := r) (t := t) (cr := r.choose 2) (ct := t.choose 2)
-    (cN := (r + t).choose 2) (by rw [choose_two_add]; push_cast; rfl)
+    (cN := (r + t).choose 2) (by rw [Nat.add_choose_two]; push_cast; rfl)
     (by rw [← D.natCast_serreLength hij, ht]; push_cast; rfl) hm
   rw [ht]
   push_cast
@@ -207,8 +200,8 @@ variable [DecidableEq ι] {q : K}
 
 /-- Sign operators for an algebra map `ρ` out of the quantized enveloping algebra: elements `s_y`
 with `s_y² = 1`, commuting with the images of the `K_z`, and with those of `Eᵢ` and `Fᵢ` up to the
-sign `(-1)^⟨αᵢ, y⟩`. On an `X`-weight module, `s_y` acts by `(-1)^⟨λ, y⟩` on the weight space of
-weight `λ`. -/
+sign `(-1)^⟨αᵢ, y⟩`. On an `X`-weight module, the operators acting by `(-1)^⟨λ, y⟩` on the weight
+space of weight `λ` satisfy this. -/
 structure IsSignAction (ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A) (s : Multiplicative Y →* A) :
     Prop where
   mul_self (y : Y) : s (.ofAdd y) * s (.ofAdd y) = 1
@@ -408,9 +401,10 @@ private theorem serreSum_comparison {x : ι → QuantizedEnvelopingAlgebra D q}
     map_zero, zero_mul, smul_zero, smul_zero]
 
 /-- **The sign comparison.** Given an algebra map `ρ` out of the quantized enveloping algebra at
-`q`, sign operators `s_y` for it, and a colouring of the Dynkin diagram by two colours, this is the
-algebra map out of the quantized enveloping algebra at `-q` sending `K_y` to `ρ(K_y) s_y` and the
-`Eᵢ`, `Fᵢ` to the images under `ρ` of their namesakes, up to a sign and a factor `s_(dᵢhᵢ)`. -/
+`q`, sign operators `s_y` for it, and a colouring of the Dynkin diagram by two colours, when no
+`q^(dᵢ)` is a root of unity, this is the algebra map out of the quantized enveloping algebra at `-q`
+sending `K_y` to `ρ(K_y) s_y` and the `Eᵢ`, `Fᵢ` to the images under `ρ` of their namesakes, up to a
+sign and a factor `s_(dᵢhᵢ)`. -/
 def signComparison : QuantizedEnvelopingAlgebra D (-q) →ₐ[K] A :=
   lift (GeneratorTuple.ofSerre (fun i => isGenericQuantumParameter_neg_pow (hgen i))
     (comparisonTuple h C)

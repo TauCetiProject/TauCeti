@@ -80,18 +80,4 @@ theorem isGenericQuantumParameter_neg_pow {q : K} {d : ℕ}
 
 end Field
 
-section Map
-
-variable {K L : Type*} [Field K] [Field L]
-
-/-- In an algebra over a field extension `L` of `K`, the divided powers over `K` at `q` are those
-over `L` at the image of `q`. -/
-theorem quantumDividedPower_algebraMap [Algebra K L] {A : Type*} [Semiring A] [Algebra K A]
-    [Algebra L A] [IsScalarTower K L A] (q : K) (x : A) (n : ℕ) :
-    quantumDividedPower (algebraMap K L q) x n = quantumDividedPower q x n := by
-  rw [quantumDividedPower_def, quantumDividedPower_def, ← RingHom.map_quantumFactorial, ← map_inv₀,
-    algebraMap_smul]
-
-end Map
-
 end TauCeti
