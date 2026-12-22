@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.AffinePlane
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
@@ -36,17 +37,6 @@ namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {k : ℕ} {n : ℕ∞}
-
-private theorem mul_one_sub_sq_le (a c : ℝ) (hc : |c| ≤ 1) :
-    |a| * (1 - c ^ 2) ≤ 2 * (|a| - a * c) := by
-  calc
-    _ = |a| * (1 - |c|) * (1 + |c|) := by rw [← sq_abs c]; ring
-    _ ≤ |a| * (1 - |c|) * 2 :=
-      mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg (abs_nonneg _) (sub_nonneg.mpr hc))
-    _ ≤ _ := by
-      have h := le_abs_self (a * c)
-      rw [abs_mul] at h
-      linarith
 
 variable [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
 
@@ -112,9 +102,6 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
     by_cases hz : θ x = 0
     · simp [hz]
     let c := ⟪ιMulti ℝ k u, ιMulti ℝ k (τ x)⟫_ℝ
-    have hbound : |c| ≤ 1 := by
-      simpa only [hu.norm_ιMulti, (hτo x hz).norm_ιMulti, mul_one] using
-        abs_real_inner_le_norm (ιMulti ℝ k u) (ιMulti ℝ k (τ x))
     have hf : F x ≤ k * (1 - c ^ 2) :=
       hu.norm_starProjection_span_range_sub_sq_le (hτo x hz)
     -- Name the exterior overlap c in the pointwise deficit, matching the scalar bound.
@@ -124,7 +111,7 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hf (hχ x)) (abs_nonneg _)
       _ = χ x * k * (|(θ x : ℝ)| * (1 - c ^ 2)) := by ring
       _ ≤ χ x * k * (2 * (|(θ x : ℝ)| - θ x * c)) :=
-        mul_le_mul_of_nonneg_left (mul_one_sub_sq_le _ _ hbound)
+        mul_le_mul_of_nonneg_left (abs_mul_one_sub_sq_le_two_mul_abs_sub_mul _ _)
           (mul_nonneg (hχ x) (Nat.cast_nonneg _))
       _ = _ := by ring
 

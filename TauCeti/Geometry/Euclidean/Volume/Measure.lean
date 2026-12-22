@@ -696,12 +696,6 @@ open scoped RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
 
-/-- The translated inclusion `y ↦ c • ν + y` of the orthogonal complement `(ℝ ∙ ν)ᗮ` is an
-isometry. When `‖ν‖ = 1`, its range is the hyperplane `{x | ⟪x, ν⟫ = c}`. -/
-theorem isometry_smul_add_coe (c : ℝ) :
-    Isometry fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F) :=
-  Submodule.isometry_add_coe _ (c • ν)
-
 /-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
 distance `c` for a unit normal `ν`. -/
 theorem range_smul_add_coe_orthogonal (hν : ‖ν‖ = 1) (c : ℝ) :
@@ -730,7 +724,7 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
-    (isometry_smul_add_coe c).map_euclideanHausdorffMeasure]
+    (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).map_euclideanHausdorffMeasure]
   exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
 
 /-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
@@ -743,7 +737,8 @@ theorem euclideanHausdorffMeasure_setOf_inner_eq_eq_top (hF : 2 ≤ finrank ℝ 
     rw [finrank_span_singleton hν0] at h
     exact (Module.finrank_pos_iff (R := ℝ)).1 (by omega)
   rw [← Measure.restrict_apply_univ, euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
-    Measure.map_apply (isometry_smul_add_coe c).continuous.measurable MeasurableSet.univ,
+    Measure.map_apply (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).continuous.measurable
+      MeasurableSet.univ,
     preimage_univ]
   exact measure_univ_of_isAddLeftInvariant _
 
@@ -788,7 +783,7 @@ theorem euclideanHausdorffMeasure_ball_inter_setOf_inner_eq (hν : ‖ν‖ = 1)
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
     ring
-  have hι := isometry_smul_add_coe (ν := ν) c
+  have hι := Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)
   have hpre : (fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F)) ⁻¹' Metric.ball x r =
       Metric.ball ⟨x - c • ν, hx₀⟩ r := by
     convert hι.preimage_ball ⟨x - c • ν, hx₀⟩ r
@@ -809,8 +804,8 @@ theorem euclideanHausdorffMeasure_ball_inter_setOf_inner_eq (hν : ‖ν‖ = 1)
 theorem setIntegral_setOf_inner_eq (hν : ‖ν‖ = 1) (c : ℝ) {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] (g : F → G) :
     ∫ x in {x | ⟪x, ν⟫ = c}, g x ∂μHE[finrank ℝ F - 1] = ∫ y : (ℝ ∙ ν)ᗮ, g (c • ν + y) := by
-  rw [euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
-    (isometry_smul_add_coe c).isClosedEmbedding.measurableEmbedding.integral_map]
+  have hι := (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).isClosedEmbedding.measurableEmbedding
+  rw [euclideanHausdorffMeasure_restrict_setOf_inner_eq hν, hι.integral_map]
 
 /-- A continuous compactly supported function is integrable on the hyperplane
 `{x | ⟪x, ν⟫ = c}` against Hausdorff measure. -/
@@ -818,7 +813,7 @@ theorem integrableOn_setOf_inner_eq (hν : ‖ν‖ = 1) (c : ℝ) {G : Type*}
     [NormedAddCommGroup G] {g : F → G}
     (hg : Continuous g) (hgc : HasCompactSupport g) :
     IntegrableOn g {x | ⟪x, ν⟫ = c} μHE[finrank ℝ F - 1] := by
-  have he := (isometry_smul_add_coe (ν := ν) c).isClosedEmbedding
+  have he := (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).isClosedEmbedding
   rw [IntegrableOn, euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
     he.measurableEmbedding.integrable_map_iff]
   exact (hg.comp he.continuous).integrable_of_hasCompactSupport (hgc.comp_isClosedEmbedding he)
