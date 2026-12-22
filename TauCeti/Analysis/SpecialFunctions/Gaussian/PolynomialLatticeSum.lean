@@ -8,11 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Fourier.Poisson.FineLattice
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Matrix.Order
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Module.ZLattice.Determinant
-import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian
 
 /-!
 # Lattice sums of polynomial Gaussians
@@ -32,7 +30,6 @@ therefore also stated in the variable `ε`.
 
 ## Main results
 
-* `Matrix.PosDef.exists_schwartzMap_eq_eval_mul_cexp`: polynomial Gaussians are Schwartz functions.
 * `Matrix.PosDef.exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le`: the bound `C h ^ K` for
   the sum over a window, for `0 < h ≤ 1`.
 * `Matrix.PosDef.isBigO_tsum_indicator_eval_mul_cexp_sub_integral`: the error `O(ε ^ K)` as
@@ -40,7 +37,10 @@ therefore also stated in the variable `ε`.
   cube `|v i| ≤ ε ^ (-a)`.
 * `Matrix.PosDef.isBigO_tsum_eval_mul_cexp_sub_integral`: the same for the full sum.
 
-The value of the integral for `P = 1` is `Matrix.PosDef.integral_cexp_neg_half_quadratic`.
+Polynomial Gaussians are Schwartz functions by
+`Matrix.PosDef.exists_schwartzMap_eq_eval_mul_cexp`, in
+`TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian`. The value of the integral for
+`P = 1` is `Matrix.PosDef.integral_cexp_neg_half_quadratic`.
 
 ## References
 
@@ -53,42 +53,11 @@ The value of the integral for `P = 1` is `Matrix.PosDef.integral_cexp_neg_half_q
 public section
 
 open Asymptotics Complex Filter MeasureTheory Metric MvPolynomial Set
-open scoped Matrix SchwartzMap Topology
+open scoped Matrix Topology
 
 namespace Matrix.PosDef
 
 variable {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ}
-
-/-- For a positive definite real matrix `M` and a complex polynomial `P`, the function
-`v ↦ P(v) exp (-vᵀMv/2)` is a Schwartz function. -/
-theorem exists_schwartzMap_eq_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι ℂ) :
-    ∃ f : 𝓢(EuclideanSpace ℝ ι, ℂ), ∀ x : EuclideanSpace ℝ ι,
-      f x = eval (fun i ↦ (x i : ℂ)) P * cexp (-((x.ofLp ⬝ᵥ (M *ᵥ x.ofLp) : ℝ) : ℂ) / 2) := by
-  classical
-  -- Write `M = Bᵀ B` with `B` invertible, so that `vᵀMv = ‖B v‖²`.
-  obtain ⟨B, hB, rfl⟩ : ∃ B : Matrix ι ι ℝ, IsUnit B ∧ M = star B * B := by
-    open scoped Matrix.Norms.L2Operator MatrixOrder in
-    exact CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1 hM.isStrictlyPositive
-  obtain ⟨A, hA⟩ : ∃ A : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι,
-      ∀ x, A x = toEuclideanCLM (𝕜 := ℝ) B x :=
-    ⟨ContinuousLinearEquiv.unitsEquiv ℝ _
-      (Units.map (toEuclideanCLM (n := ι) (𝕜 := ℝ)).toMonoidHom hB.unit), fun _ ↦ by
-        simp [ContinuousLinearEquiv.unitsEquiv_apply]⟩
-  have hP : (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ (x i : ℂ)) P).HasTemperateGrowth := by
-    simpa using Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr (𝕜 := ℂ)
-      (EuclideanSpace.basisFun ι ℝ).toBasis P
-  refine ⟨SchwartzMap.smulLeftCLM ℂ (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ (x i : ℂ)) P)
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A
-      (SchwartzMap.gaussian (b := 1 / 2) (by norm_num))), fun x ↦ ?_⟩
-  have hnorm : ‖A x‖ ^ 2 = x.ofLp ⬝ᵥ ((star B * B) *ᵥ x.ofLp) := by
-    rw [hA, ← real_inner_self_eq_norm_sq, inner_toEuclideanCLM]
-    simp [star_eq_conjTranspose, dotProduct_mulVec, vecMul_transpose, ← vecMul_vecMul]
-  rw [SchwartzMap.smulLeftCLM_apply_apply hP, smul_eq_mul,
-    SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
-    SchwartzMap.gaussian_apply, ← hnorm]
-  congr 2
-  push_cast
-  ring
 
 /-- **Lattice sums of a polynomial Gaussian over a window.** Fix `ρ, a > 0` and `K`. If `W` contains
 the cube `|v i| ≤ ρ h ^ (-a)`, then `h ^ N` times the sum of `P(v) exp (-vᵀMv/2)` over the points

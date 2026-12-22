@@ -54,6 +54,8 @@ the plain form for a complete codomain, so that each side can be manipulated on 
 * `SchwartzMap.summable_norm_apply_add_smul`: the samples on a translate `v + h L` of a scaled
   lattice are absolutely summable; by `SchwartzMap.exists_tsum_norm_apply_add_smul_le` the sums are
   bounded, uniformly in `v` and in `h ≥ δ > 0`.
+* `SchwartzMap.exists_tsum_norm_apply_inv_smul_le`: the absolute sum over the nonzero points of the
+  scaled lattice `h⁻¹ L` is at most `C h ^ K` for all `h > 0`, if `K` is at least the rank of `L`.
 * `SchwartzMap.exists_tsum_indicator_compl_smul_le`: the absolute sum over the points of `v + h L`
   outside a window that contains the ball of radius `ρ h ^ (-a)` is at most `C h ^ K`, for every
   `K`.
@@ -202,6 +204,89 @@ theorem exists_tsum_norm_apply_add_smul_le (f : 𝓢(E, F)) (L : Submodule ℤ E
       rw [one_le_inv_mul₀ (by positivity)]
       gcongr
     _ = _ := by ring
+
+/-- For `h ≥ 1`, the absolute sum of a Schwartz function over `h⁻¹ L` is at most `C h ^ rank L`.
+The sum is split into the residue classes modulo `⌈h⌉ L`, whose number is `⌈h⌉ ^ rank L`. -/
+private theorem exists_tsum_norm_apply_inv_smul_le_of_one_le (f : 𝓢(E, F)) (L : Submodule ℤ E)
+    [DiscreteTopology L] :
+    ∃ C, ∀ h : ℝ, 1 ≤ h → ∑' ℓ : L, ‖f (h⁻¹ • (ℓ : E))‖ ≤ C * h ^ finrank ℤ L := by
+  obtain ⟨C, hC⟩ := f.exists_tsum_norm_apply_add_smul_le L one_pos
+  refine ⟨C * 2 ^ finrank ℤ L, fun h hh ↦ ?_⟩
+  have hh₀ : 0 < h := one_pos.trans_le hh
+  set m := ⌈h⌉₊
+  have hm : h ≤ m := Nat.le_ceil h
+  have : NeZero m := ⟨(Nat.ceil_pos.2 hh₀).ne'⟩
+  have hC₀ : 0 ≤ C := (tsum_nonneg fun _ ↦ norm_nonneg _).trans (hC 1 le_rfl 0)
+  -- Division with remainder by `m` in the coordinates of a basis of `L`.
+  let b := finBasis ℤ L
+  let r (c : Fin (finrank ℤ L) → Fin m) : L := b.equivFun.symm fun i ↦ ((c i : ℕ) : ℤ)
+  let e : L ≃ (Fin (finrank ℤ L) → Fin m) × L :=
+    (b.equivFun.toEquiv.trans ((Equiv.piCongrRight fun _ ↦ Int.divModEquiv m).trans
+      (Equiv.arrowProdEquivProdArrow _ _ _))).trans
+      ((Equiv.prodComm _ _).trans ((Equiv.refl _).prodCongr b.equivFun.symm.toEquiv))
+  have he (c : Fin (finrank ℤ L) → Fin m) (ℓ : L) : e.symm (c, ℓ) = r c + (m : ℤ) • ℓ := by
+    apply b.equivFun.injective
+    ext i
+    simp [e, r, Equiv.arrowProdEquivProdArrow, Int.divModEquiv, -Basis.equivFun_symm_apply,
+      -Basis.equivFun_apply, add_comm, mul_comm]
+  have hpt (c : Fin (finrank ℤ L) → Fin m) (ℓ : L) :
+      h⁻¹ • (e.symm (c, ℓ) : E) = h⁻¹ • (r c : E) + (h⁻¹ * m) • (ℓ : E) := by
+    rw [he, Submodule.coe_add, smul_add, Submodule.coe_smul, natCast_zsmul, mul_smul,
+      Nat.cast_smul_eq_nsmul]
+  have hs : Summable fun ℓ : L ↦ ‖f (h⁻¹ • (ℓ : E))‖ := by
+    simpa using f.summable_norm_apply_add_smul L (inv_ne_zero hh₀.ne') 0
+  calc ∑' ℓ : L, ‖f (h⁻¹ • (ℓ : E))‖
+      = ∑ c, ∑' ℓ : L, ‖f (h⁻¹ • (r c : E) + (h⁻¹ * m) • (ℓ : E))‖ := by
+        have hs' := e.symm.summable_iff.2 hs
+        simp only [Function.comp_def] at hs'
+        rw [← e.symm.tsum_eq, hs'.tsum_prod, tsum_fintype]
+        simp only [hpt]
+    _ ≤ ∑ _c : Fin (finrank ℤ L) → Fin m, C := by
+        gcongr with c
+        exact hC _ (by rwa [le_inv_mul_iff₀ hh₀, mul_one]) _
+    _ = C * (m : ℝ) ^ finrank ℤ L := by simp [mul_comm]
+    _ ≤ C * (2 * h) ^ finrank ℤ L := by
+        gcongr
+        linarith [Nat.ceil_lt_add_one hh₀.le]
+    _ = _ := by rw [mul_pow, mul_assoc]
+
+/-- The absolute sum of a Schwartz function over the nonzero points of the scaled discrete subgroup
+`h⁻¹ L` is at most `C h ^ K` for all `h > 0`, if `K` is at least the rank of `L`. -/
+theorem exists_tsum_norm_apply_inv_smul_le (f : 𝓢(E, F)) (L : Submodule ℤ E) [DiscreteTopology L]
+    {K : ℕ} (hK : finrank ℤ L ≤ K) :
+    ∃ C, ∀ h : ℝ, 0 < h → ∑' ℓ : {ℓ : L // ℓ ≠ 0}, ‖f (h⁻¹ • (ℓ : E))‖ ≤ C * h ^ K := by
+  obtain ⟨C₁, hC₁₀, hC₁⟩ := f.decay (K + 1) 0
+  simp only [norm_iteratedFDeriv_zero] at hC₁
+  obtain ⟨C₂, hC₂⟩ := f.exists_tsum_norm_apply_inv_smul_le_of_one_le L
+  have hsum := (ZLattice.summable_norm_pow_inv L (K + 1) (by omega)).subtype fun ℓ ↦ ℓ ≠ 0
+  set S := ∑' ℓ : {ℓ : L // ℓ ≠ 0}, ‖(ℓ : L)‖⁻¹ ^ (K + 1)
+  have hS₀ : 0 ≤ S := tsum_nonneg fun _ ↦ by positivity
+  refine ⟨max (C₁ * S) C₂, fun h hh ↦ ?_⟩
+  have hs : Summable fun ℓ : L ↦ ‖f (h⁻¹ • (ℓ : E))‖ := by
+    simpa using f.summable_norm_apply_add_smul L (inv_ne_zero hh.ne') 0
+  rcases le_total h 1 with h₁ | h₁
+  · have hle (ℓ : {ℓ : L // ℓ ≠ 0}) :
+        ‖f (h⁻¹ • (ℓ : E))‖ ≤ C₁ * h ^ (K + 1) * ‖(ℓ : L)‖⁻¹ ^ (K + 1) := by
+      have hℓ : 0 < ‖(ℓ : E)‖ := by simpa using ℓ.property
+      have := hC₁ (h⁻¹ • (ℓ : E))
+      rw [norm_smul, norm_inv, Real.norm_of_nonneg hh.le, mul_pow, inv_pow] at this
+      rw [← Submodule.norm_coe, inv_pow]
+      field_simp at this ⊢
+      linarith
+    calc _ ≤ ∑' ℓ : {ℓ : L // ℓ ≠ 0}, C₁ * h ^ (K + 1) * ‖(ℓ : L)‖⁻¹ ^ (K + 1) :=
+          (hs.subtype _).tsum_le_tsum hle (hsum.mul_left _)
+      _ = C₁ * S * h ^ (K + 1) := by rw [tsum_mul_left, mul_right_comm]
+      _ ≤ C₁ * S * h ^ K :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hh.le h₁ K.le_succ)
+            (mul_nonneg hC₁₀.le hS₀)
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+  · have hC₂₀ : 0 ≤ C₂ := by
+      simpa using (tsum_nonneg fun _ ↦ norm_nonneg _).trans (hC₂ 1 le_rfl)
+    calc _ ≤ ∑' ℓ : L, ‖f (h⁻¹ • (ℓ : E))‖ :=
+          hs.tsum_subtype_le _ {ℓ : L | ℓ ≠ 0} fun _ ↦ norm_nonneg _
+      _ ≤ C₂ * h ^ finrank ℤ L := hC₂ h h₁
+      _ ≤ C₂ * h ^ K := by gcongr
+      _ ≤ _ := by gcongr; exact le_max_right _ _
 
 /-- **Lattice points outside a growing window contribute negligibly.** Fix `ρ, a > 0` and a
 discrete subgroup `L`. The absolute sum of a Schwartz function over the points of `v + h L` outside
