@@ -22,7 +22,8 @@ For natural numbers `n`, the vanishing criterion at the loop parameter `δ = u +
 ## Main results
 
 * `TauCeti.laurentEval_laurentQuantumInteger_eq_zero_iff`: `[n]_u = 0 ↔ (u²)ⁿ = 1`.
-* `TauCeti.laurentEval_laurentQuantumInteger_add`: `[n + m]_u = u^m [n]_u` when `(u²)^m = 1`.
+* `TauCeti.laurentEval_laurentQuantumInteger_add_of_sq_zpow_eq_one`: `[n + m]_u = u^m [n]_u` when
+  `(u²)^m = 1`.
 -/
 
 public section
@@ -50,8 +51,8 @@ theorem laurentEval_laurentQuantumInteger_eq_zero_iff {u : Aˣ} (hu : u ^ 2 ≠ 
 
 /-- **The quantum integers are periodic up to sign**: in a ring without zero divisors, if `u² ≠ 1`
 and `(u²)^m = 1`, then `[n + m]_u = u^m [n]_u`, where `u^m = ±1`. -/
-theorem laurentEval_laurentQuantumInteger_add {u : Aˣ} (hu : u ^ 2 ≠ 1) (n : ℤ) {m : ℤ}
-    (hm : (u ^ 2) ^ m = 1) :
+theorem laurentEval_laurentQuantumInteger_add_of_sq_zpow_eq_one {u : Aˣ} (hu : u ^ 2 ≠ 1) (n : ℤ)
+    {m : ℤ} (hm : (u ^ 2) ^ m = 1) :
     laurentEval (R := ℤ) u (laurentQuantumInteger (n + m)) =
       ((u ^ m : Aˣ) : A) * laurentEval (R := ℤ) u (laurentQuantumInteger n) := by
   have h0 := (laurentEval_laurentQuantumInteger_eq_zero_iff hu m).mpr hm

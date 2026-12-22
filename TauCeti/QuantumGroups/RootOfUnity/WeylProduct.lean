@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.RootOfUnity
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
+public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 
 /-!
 # The quantum Weyl product at a root of unity
@@ -23,8 +26,10 @@ commutative ring. For a weight `x` that is integral on every coroot, the **quant
 (`RootPairing.quantumWeylProduct`), where `[n]_q` is the value at `q` of the Laurent polynomial
 `[n]_v`.
 Here `d_β ⟨x, β^∨⟩ = (x, β)`, and `N_v(λ + ρ)` is the numerator of the quantum Weyl dimension
-`N_v(λ + ρ) / N_v(ρ)`. The normalization is that of `RootPairing.qWeylNumerator`, whose value at `λ`
-is `N_v(λ + ρ)`.
+`N_v(λ + ρ) / N_v(ρ)`. For a root datum over `ℤ` that numerator is the Laurent polynomial
+`RootPairing.qWeylNumerator`, and its value at `q` is `N_q(λ + ρ)`. When `ρ` is not a weight, the
+product is taken after extending scalars to a ring in which `2` is invertible
+(`RootPairing.Base.laurentEval_qWeylNumerator_baseChange`).
 
 The product is alternating under the Weyl group for every `q`. Let now `q` lie in a domain, and let
 `ℓ ≥ 1` be an integer with `(q²)^ℓ = 1` and `q² ≠ 1`. Then the product is alternating under the
@@ -49,6 +54,9 @@ quotient, can fail when `N_q(ρ) = 0`.
 ## Main results
 
 * `RootPairing.Base.quantumWeylProduct_eq_mul_prod`: the factor `∏_{β > 0} [d_β]_q`.
+* `RootPairing.Base.laurentEval_qWeylNumerator` and
+  `RootPairing.Base.laurentEval_qWeylNumerator_baseChange`: the value at `q` of the numerator of the
+  quantum Weyl dimension formula is `N_q(λ + ρ)`.
 * `RootPairing.Base.quantumWeylProduct_smul`: `N_q(w x) = ε(w) N_q(x)` for `w` in the Weyl group.
 * `RootPairing.Base.quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing`:
   `N_q(f x) = ε(w) N_q(x)` for `f ∈ W_ℓ` with linear part `w`.
@@ -59,8 +67,8 @@ quotient, can fail when `N_q(ρ) = 0`.
 
 * S. F. Sawin, *Quantum groups at roots of unity and modularity*, J. Knot Theory Ramifications 15
   (2006), Lemma 9.
-* `TauCeti/QuantumGroups/RootOfUnity/QuantumDimension.lean` (PR #18492), for the normalization of
-  the numerator: `RootPairing.qWeylNumerator` at `λ` corresponds to `N_v(λ + ρ)`.
+* `RootPairing.qWeylNumerator`, in `TauCeti/QuantumGroups/RootOfUnity/QuantumDimension.lean`, for
+  the normalization of the numerator.
 -/
 
 public section
@@ -172,6 +180,54 @@ end Base
 
 end Product
 
+/-! ### The numerator of the quantum Weyl dimension formula -/
+
+section Numerator
+
+open TensorProduct
+
+namespace Base
+
+variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
+  (b : P.Base) (d : ι → ℕ) {A : Type*} [CommRing A]
+
+/-- **The value at `u` of the numerator of the quantum Weyl dimension formula** is the quantum Weyl
+product `N_u(x)` of any weight `x` with the pairings `⟨x, β^∨⟩ = ⟨λ, β^∨⟩ + ht β^∨` of `λ + ρ`. If
+there is no such weight, because `ρ` is not one, use
+`RootPairing.Base.laurentEval_qWeylNumerator_baseChange`. -/
+theorem laurentEval_qWeylNumerator (u : Aˣ) {lam x : M}
+    (hx : ∀ i, P.coroot' i x = P.coroot' i lam + b.flip.height i) :
+    laurentEval (R := ℤ) u (P.qWeylNumerator b d lam) = quantumWeylProduct P b d u x := by
+  rw [quantumWeylProduct_eq b d u (n := fun i ↦ P.coroot' i lam + b.flip.height i)
+    fun i ↦ (hx i).trans Int.cast_id.symm, qWeylNumerator_def, map_prod]
+  simp only [shiftedPairing_def]
+
+variable (S : Type*) [CommRing S] [CharZero S] [Module.Flat ℤ S] [Invertible (2 : S)]
+  [Module.Free ℤ N] [Module.Finite ℤ N] [P.IsReduced]
+
+/-- **The value at `u` of the numerator of the quantum Weyl dimension formula** is the quantum Weyl
+product `N_u(λ + ρ)`, for the extension of scalars of the root datum to a flat ring `S` of
+characteristic zero in which `2` is invertible, such as a field. The weight `λ + ρ` always exists
+there, also when `ρ` is not a weight of the root datum. -/
+theorem laurentEval_qWeylNumerator_baseChange (u : Aˣ) (lam : M) :
+    laurentEval (R := ℤ) u (P.qWeylNumerator b d lam) =
+      quantumWeylProduct (P.baseChange S) (b.baseChange S) d u
+        ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) := by
+  have h2 : twoWeylVector (P.baseChange S) (b.baseChange S) = (1 : S) ⊗ₜ[ℤ] twoWeylVector P b := by
+    simp only [twoWeylVector_def, posRootsFinset_baseChange, baseChange_root, tmul_sum]
+  have hn (i : ι) : (P.baseChange S).coroot' i
+      ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) =
+        ((P.coroot' i lam + b.flip.height i : ℤ) : S) := by
+    rw [map_add, weylVector_def, map_smul, h2, baseChange_coroot'_tmul, baseChange_coroot'_tmul,
+      coroot'_twoWeylVector_eq_two_mul_height_flip]
+    simp
+  rw [quantumWeylProduct_eq _ d u hn, posRootsFinset_baseChange, qWeylNumerator_def, map_prod]
+  simp only [shiftedPairing_def]
+
+end Base
+
+end Numerator
+
 /-! ### The level-`ℓ` affine Weyl group -/
 
 section Level
@@ -246,7 +302,7 @@ private theorem quantumWeylProduct_add_rootLevel_smul_root (hd : P.IsSymmetrizer
     -- `(u²) ^ (d_β' ℓ_β ⟨β, β'^∨⟩) = (e²) ^ ⟨β', β^∨⟩ = 1`, so the shift is by a period.
     have hper : (u ^ 2) ^ ((d i : ℤ) * (rootLevel d ℓ j * P.pairingIn ℤ j i)) = 1 := by
       rw [← zpow_natCast u 2, zpow_comm u, hexp, zpow_comm e, zpow_natCast, he2, one_zpow]
-    rw [mul_add, laurentEval_laurentQuantumInteger_add hu1 _ hper, hexp]
+    rw [mul_add, laurentEval_laurentQuantumInteger_add_of_sq_zpow_eq_one hu1 _ hper, hexp]
   -- The signs multiply to `e ^ ⟨2ρ, β^∨⟩`, and `⟨2ρ, β^∨⟩` is even.
   have hsum : ∑ i ∈ posRootsFinset P b, P.pairingIn ℤ i j = 2 * b.flip.height j := by
     have h := coroot'_twoWeylVector_eq_two_mul_height_flip P b j
@@ -265,7 +321,12 @@ theorem quantumWeylProduct_add_of_mem_span (hd : P.IsSymmetrizer d) (hu : (u ^ 2
     (hu1 : u ^ 2 ≠ 1) {x t : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n)
     (ht : t ∈ Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : R) • P.root i)) :
     quantumWeylProduct P b d u (x + t) = quantumWeylProduct P b d u x := by
-  have hle := P.span_rootLevel_smul_root_le_coweightLattice_flip d ℓ
+  have hle : Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : R) • P.root i) ≤
+      P.flip.coweightLattice :=
+    (Submodule.span_le.mpr <| range_subset_iff.mpr fun i ↦ by
+      rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
+      exact nsmul_mem (Submodule.subset_span (mem_range_self i)) _).trans
+        P.flip.corootSpan_le_coweightLattice
   replace hx := P.flip.mem_coweightLattice.mpr hx
   induction ht using Submodule.span_induction generalizing x with
   | mem t ht =>
@@ -305,8 +366,9 @@ theorem quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing
       ((weylSign P b w : ℤ) : A) * quantumWeylProduct P b d u x := by
   have hlin : f.linear x = w • x := by
     rw [hw, Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
-  have hwx (i : ι) : ∃ n : ℤ, P.coroot' i (w • x) = n :=
-    coroot'_smul P (w : P.Aut) i x ▸ hx _
+  have hwx (i : ι) : ∃ n : ℤ, P.coroot' i (w • x) = n := by
+    rw [Subgroup.smul_def, coroot'_smul]
+    exact hx _
   rw [AffineEquiv.apply_eq_linear_add f x, hlin, quantumWeylProduct_add_of_mem_span b hd hu hu1 hwx
     ((P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf).2, quantumWeylProduct_smul b
       hd.apply_reflectionPerm u w hx]
