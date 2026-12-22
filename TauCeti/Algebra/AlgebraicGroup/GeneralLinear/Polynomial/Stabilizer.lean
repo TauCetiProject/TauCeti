@@ -52,9 +52,15 @@ Its point action substitutes the inverse matrix into the variables. -/
 def polynomialComodule : Comodule k (coordinateHopfAlgebra k n) (MvPolynomial (Fin n) k) :=
   Comodule.polynomial (coordinateHopfAlgebra k n) (Pi.basisFun k (Fin n))
 
+/-- The polynomial comodule is the generic polynomial construction for the standard basis. -/
+theorem polynomialComodule_def :
+    polynomialComodule (k := k) n =
+      Comodule.polynomial (coordinateHopfAlgebra k n) (Pi.basisFun k (Fin n)) := (rfl)
+
 attribute [local instance] polynomialComodule
 
 /-- The rational point action on polynomial functions is inverse linear substitution. -/
+@[simp]
 theorem basePointsRepresentation_polynomialComodule
     (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] k)) (f : MvPolynomial (Fin n) k) :
     Comodule.basePointsRepresentation (MvPolynomial (Fin n) k) g f =
@@ -76,6 +82,34 @@ theorem basePointsRepresentation_polynomialComodule
   rw [← genericMatrix_eq_matrixCoefficient, genericMatrix_apply,
     ← coe_inv_pointsMulEquiv_apply]
 
+/-- A scalar point acts on a homogeneous polynomial after extension of scalars by the
+corresponding inverse power of that scalar. -/
+theorem endOfPoint_polynomialComodule_scalar {A : Type*} [CommRing A] [Algebra k A]
+    (a : Aˣ) {f : MvPolynomial (Fin n) k} {d : ℕ} (hf : f.IsHomogeneous d) :
+    Comodule.endOfPoint (MvPolynomial (Fin n) k)
+        (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)).ofConv
+        (1 ⊗ₜ[k] f) = (↑a⁻¹ : A) ^ d • (1 ⊗ₜ[k] f) := by
+  apply (MvPolynomial.algebraTensorAlgEquiv k A).injective
+  rw [map_smul, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul,
+    Comodule.algebraTensorAlgEquiv_endOfPoint_polynomial (Pi.basisFun k (Fin n))]
+  have he : (fun i ↦ ∑ j, MvPolynomial.C
+      ((generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a)).ofConv
+        (HopfAlgebra.antipode k (Comodule.matrixCoefficient
+          (C := coordinateHopfAlgebra k n) ((Pi.basisFun k (Fin n)).coord i)
+          (Pi.basisFun k (Fin n) j)))) * MvPolynomial.X j) =
+      (↑a⁻¹ : A) • (MvPolynomial.X : Fin n → MvPolynomial (Fin n) A) := by
+    funext i
+    simp only [← genericMatrix_eq_matrixCoefficient, genericMatrix_apply,
+      ← coe_inv_pointsMulEquiv_apply, pointsMulEquiv_apply,
+      pointToGeneralLinear_generalLinearToPoint,
+      ← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv a,
+      Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
+    simp [Matrix.diagonal_apply, apply_ite, ite_mul, MvPolynomial.smul_eq_C_mul]
+  rw [he, hf.aeval_smul_of_algebra]
+  congr 1
+  exact congrArg (fun F : MvPolynomial (Fin n) k →+* MvPolynomial (Fin n) A ↦ F f)
+    (MvPolynomial.map_eq_eval₂Hom_C_comp (algebraMap k A)).symm
+
 end Ring
 
 section Field
@@ -89,6 +123,11 @@ functions. No homogeneity or finite-dimensionality assumption is needed for this
 def polynomialStabilizerHopfIdeal (W : Submodule k (MvPolynomial (Fin n) k)) :
     HopfIdeal k (coordinateHopfAlgebra k n) :=
   W.stabilizerHopfIdeal (coordinateHopfAlgebra k n)
+
+/-- The polynomial stabilizer ideal is the generic subspace stabilizer for the polynomial
+comodule. -/
+theorem polynomialStabilizerHopfIdeal_def (W : Submodule k (MvPolynomial (Fin n) k)) :
+    polynomialStabilizerHopfIdeal n W = W.stabilizerHopfIdeal (coordinateHopfAlgebra k n) := (rfl)
 
 /-- Rational points of the polynomial stabilizer are exactly matrices preserving the space
 under inverse substitution. -/
@@ -106,29 +145,33 @@ theorem mem_polynomialStabilizerHopfIdeal_points_iff
     LinearMap.ext (basePointsRepresentation_polynomialComodule n g)
   rw [he]
 
-/-- Every scalar matrix stabilizes a space of homogeneous forms of one fixed degree. -/
+/-- Every invertible scalar matrix over a value algebra stabilizes the scalar extension of a
+space of homogeneous forms of one fixed degree. -/
 theorem generalLinearToPoint_scalar_mem_polynomialStabilizer
     (W : Submodule k (MvPolynomial (Fin n) k)) {d : ℕ}
-    (hW : ∀ f ∈ W, f.IsHomogeneous d) (a : kˣ) :
-    generalLinearToPoint n (Matrix.GeneralLinearGroup.scalar (Fin n) a) ∈
+    (hW : ∀ f ∈ W, f.IsHomogeneous d) {L : Type*} [CommRing L] [Algebra k L] (a : Lˣ) :
+    generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a) ∈
       CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
-        (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k k) := by
-  rw [mem_polynomialStabilizerHopfIdeal_points_iff, pointsMulEquiv_apply,
-    pointToGeneralLinear_generalLinearToPoint]
-  have he : ((Matrix.GeneralLinearGroup.scalar (Fin n) a)⁻¹).val =
-      (↑a⁻¹ : k) • (1 : Matrix (Fin n) (Fin n) k) := by
-    rw [← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv a]
-    rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
-  rw [he]
-  apply le_antisymm
-  · rintro _ ⟨f, hf, rfl⟩
-    simpa only [AlgHom.toLinearMap_apply, (hW f hf).linearSubst_smul,
-      MvPolynomial.linearSubst_one, AlgHom.id_apply] using W.smul_mem ((↑a⁻¹ : k) ^ d) hf
-  · intro f hf
-    refine ⟨(↑a : k) ^ d • f, W.smul_mem _ hf, ?_⟩
-    simp only [AlgHom.toLinearMap_apply, map_smul, (hW f hf).linearSubst_smul,
-      MvPolynomial.linearSubst_one, AlgHom.id_apply, smul_smul]
-    simp
+        (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L) := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    polynomialStabilizerHopfIdeal_def]
+  apply (W.stabilizerHopfIdeal_le_ker_iff
+    (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a))).mpr
+  have hmem (b : Lˣ) : Set.MapsTo
+      (Comodule.endOfPoint (MvPolynomial (Fin n) k)
+        (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) b)).ofConv)
+      (W.baseChange L) (W.baseChange L) := by
+    -- Express preservation as a comap inclusion to use the base-change adjunction.
+    change W.baseChange L ≤ (W.baseChange L).comap _
+    rw [Submodule.baseChange_le_iff_le_comap]
+    intro f hf
+    -- The adjunction tests the action on the generators given by pure tensors.
+    change Comodule.endOfPoint _ _ (1 ⊗ₜ[k] f) ∈ W.baseChange L
+    rw [endOfPoint_polynomialComodule_scalar n b (hW f hf)]
+    exact (W.baseChange L).smul_mem _ (W.tmul_mem_baseChange_of_mem 1 hf)
+  apply Comodule.map_endOfPoint_eq_of_mapsTo _ _ _ (mul_inv_cancel _) _ (hmem a)
+  simpa only [← generalLinearToPoint_inv,
+    ← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv] using hmem a⁻¹
 
 end Field
 

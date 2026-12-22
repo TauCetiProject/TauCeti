@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Points
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Closed projective stabilizers of polynomial subspaces
@@ -47,9 +48,17 @@ variable {k : Type u} [Field k] (n : ℕ)
 forms of a fixed degree, its geometric points are the projective stabilizer of `W`. -/
 def polynomialStabilizerHopfIdeal (W : Submodule k (MvPolynomial (Fin n) k)) :
     HopfIdeal k (coordinateHopfAlgebra n k) :=
-  HopfIdeal.ker (conjugationMap n k ≫
-    (GeneralLinear.coordinateHopfAlgebra k n).mkQuotient
-      (GeneralLinear.polynomialStabilizerHopfIdeal n W)).hom
+  (GeneralLinear.polynomialStabilizerHopfIdeal n W).comap (conjugationMap n k).hom
+
+/-- The projective stabilizer ideal is the kernel of the quotient composite defining its
+scheme-theoretic image. -/
+theorem polynomialStabilizerHopfIdeal_def (W : Submodule k (MvPolynomial (Fin n) k)) :
+    polynomialStabilizerHopfIdeal n W =
+      HopfIdeal.ker (conjugationMap n k ≫
+        (GeneralLinear.coordinateHopfAlgebra k n).mkQuotient
+          (GeneralLinear.polynomialStabilizerHopfIdeal n W)).hom := by
+  simp only [_root_.CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
+    CommHopfAlgCat.hom_mkQuotient, HopfIdeal.ker_mkBialgHom, polynomialStabilizerHopfIdeal]
 
 /-- The closed projective image of the general-linear stabilizer of `W`, as an affine group
 scheme over `k`. -/
@@ -93,26 +102,27 @@ theorem polynomialStabilizer_points_eq_map
         (GeneralLinear.polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L)).map
           (BialgHom.mapDomain (conjugationMap n k).hom) := by
   rw [polynomialStabilizerHopfIdeal]
-  exact CommHopfAlgCat.quotientPointsSubgroup_ker_comp_mkQuotient_eq_map _ _ L
+  exact _root_.CommHopfAlgCat.Hom.quotientPointsSubgroup_comap_eq_map _ _ L
 
 /-- Scalar matrices belong to the linear stabilizer of homogeneous forms, so the kernel of
-`GLₙ(k) → PGLₙ(k)` is contained in that stabilizer. -/
+`GLₙ(L) → PGLₙ(L)` is contained in that stabilizer. -/
 theorem ker_conjugationMap_le_polynomialStabilizer_points
     (W : Submodule k (MvPolynomial (Fin n) k)) {d : ℕ}
-    (hW : ∀ f ∈ W, f.IsHomogeneous d) :
-    (BialgHom.mapDomain (A := k) (conjugationMap n k).hom).ker ≤
+    (hW : ∀ f ∈ W, f.IsHomogeneous d) (L : Type*) [Field L] [Algebra k L] :
+    (BialgHom.mapDomain (A := L) (conjugationMap n k).hom).ker ≤
       CommHopfAlgCat.quotientPointsSubgroup (GeneralLinear.coordinateHopfAlgebra k n)
-        (GeneralLinear.polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k k) := by
+        (GeneralLinear.polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L) := by
   intro g hg
   have hc : GeneralLinear.pointsMulEquiv n g ∈
-      Subgroup.center (Matrix.GeneralLinearGroup (Fin n) k) := by
-    apply (Matrix.GeneralLinearGroup.innerAut_eq_one_iff _).mp
-    rw [MonoidHom.mem_ker] at hg
-    rw [← pointsMulEquiv_conjugationMap n k (CommAlgCat.of k k) g]
-    rw [← BialgHom.mapDomain_apply, hg, map_one]
+      Subgroup.center (Matrix.GeneralLinearGroup (Fin n) L) := by
+    apply (mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff n
+      (CommAlgCat.of k L) g).mp
+    apply (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff
+      (conjugationMap n k) (CommAlgCat.of k L) g).mp
+    simpa only [MonoidHom.mem_ker, BialgHom.mapDomain_apply] using hg
   rw [Matrix.GeneralLinearGroup.center_eq_range_scalar] at hc
   obtain ⟨a, ha⟩ := hc
-  have hg' : g = GeneralLinear.generalLinearToPoint n
+  have hg' : g = GeneralLinear.generalLinearToPoint (R := k) n
       (Matrix.GeneralLinearGroup.scalar (Fin n) a) := by
     apply (GeneralLinear.pointsMulEquiv n).injective
     simpa only [GeneralLinear.pointsMulEquiv_apply,
@@ -120,11 +130,10 @@ theorem ker_conjugationMap_le_polynomialStabilizer_points
   rw [hg']
   exact GeneralLinear.generalLinearToPoint_scalar_mem_polynomialStabilizer n W hW a
 
-/-- Over an algebraically closed field, any representative of a projective transformation
-preserves a space of homogeneous forms exactly when its projective class lies in the closed
-projective stabilizer. -/
+/-- Over any field, a representative of a projective transformation preserves a space of
+homogeneous forms exactly when its projective class lies in the closed projective stabilizer. -/
 @[simp]
-theorem conjugationMap_mem_polynomialStabilizer_points_iff [IsAlgClosed k]
+theorem conjugationMap_mem_polynomialStabilizer_points_iff
     (W : Submodule k (MvPolynomial (Fin n) k)) {d : ℕ}
     (hW : ∀ f ∈ W, f.IsHomogeneous d)
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] k)) :
@@ -133,10 +142,18 @@ theorem conjugationMap_mem_polynomialStabilizer_points_iff [IsAlgClosed k]
           (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k k) ↔
       W.map (MvPolynomial.linearSubst
         ((GeneralLinear.pointsMulEquiv n g)⁻¹).val).toLinearMap = W := by
-  rw [← BialgHom.mapDomain_apply, polynomialStabilizer_points_eq_map n W k]
+  rw [← GeneralLinear.mem_polynomialStabilizerHopfIdeal_points_iff n W g,
+    ← BialgHom.mapDomain_apply]
+  let χ : k →ₐ[k] AlgebraicClosure k := Algebra.ofId k (AlgebraicClosure k)
+  rw [← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ _ χ.injective
+      (BialgHom.mapDomain (conjugationMap n k).hom g),
+    ← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ _ χ.injective g]
+  have hnat := DFunLike.congr_fun
+    (BialgHom.mapValue_mapDomain (conjugationMap n k).hom χ) g
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at hnat
+  rw [← hnat, polynomialStabilizer_points_eq_map n W (AlgebraicClosure k)]
   have he := Subgroup.comap_map_eq_self
-    (ker_conjugationMap_le_polynomialStabilizer_points n W hW)
+    (ker_conjugationMap_le_polynomialStabilizer_points n W hW (AlgebraicClosure k))
   rw [← Subgroup.mem_comap, he]
-  exact GeneralLinear.mem_polynomialStabilizerHopfIdeal_points_iff n W g
 
 end TauCeti.ProjectiveGeneralLinear

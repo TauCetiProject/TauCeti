@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 
 /-!
@@ -27,7 +27,9 @@ public section
 
 open CategoryTheory WithConv
 
-namespace TauCeti.CommHopfAlgCat
+open TauCeti TauCeti.CommHopfAlgCat
+
+namespace CommHopfAlgCat.Hom
 
 universe u v w
 
@@ -43,20 +45,13 @@ theorem mem_quotientPointsSubgroup_ker_iff_mem_range (f : H ⟶ K)
       g ∈ Set.range (BialgHom.mapDomain (A := L) f.hom) := by
   constructor
   · rintro ⟨q, rfl⟩
-    obtain ⟨r, hr⟩ := mapDomain_surjective_of_injective L (imageι f) (imageι_injective f) q
+    obtain ⟨r, hr⟩ := mapPointsFunctor_app_surjective_of_injective L
+      (imageι f) (imageι_injective f) q
     refine ⟨r, ?_⟩
-    apply ofConv_injective
-    ext x
-    rw [BialgHom.mapDomain_apply_apply]
-    calc
-      _ = r.ofConv ((imageι f).hom ((mkImage f).hom x)) :=
-        congrArg r.ofConv (imageι_mkImage_apply f x).symm
-      _ = q.ofConv ((mkImage f).hom x) := by
-        simpa only [BialgHom.mapDomain_apply_apply] using
-          congrArg (fun p ↦ p.ofConv ((mkImage f).hom x)) hr
-      _ = _ := by
-        rw [quotientPointsHom_apply, ofConv_toConv, AlgHom.comp_apply, mkImage_apply]
-        exact congrArg q.ofConv (_root_.CommHopfAlgCat.mkQuotient_apply H _ x).symm
+    exact (mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+      (HopfIdeal.ker f.hom) (imageι f) f (mkImage_comp_imageι f)
+      (CommAlgCat.of k L) r).trans
+        (congrArg (quotientPointsHom H (HopfIdeal.ker f.hom) (CommAlgCat.of k L)) hr)
   · rintro ⟨q, rfl⟩
     rw [mem_quotientPointsSubgroup_iff]
     intro x hx
@@ -65,25 +60,15 @@ theorem mem_quotientPointsSubgroup_ker_iff_mem_range (f : H ⟶ K)
 
 /-- The geometric points of the closed image of a closed subgroup are its pointwise image
 under the ambient homomorphism. -/
-theorem quotientPointsSubgroup_ker_comp_mkQuotient_eq_map (f : H ⟶ K) (I : HopfIdeal k K)
+theorem quotientPointsSubgroup_comap_eq_map (f : H ⟶ K) (I : HopfIdeal k K)
     (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L] :
-    quotientPointsSubgroup H (HopfIdeal.ker (f ≫ K.mkQuotient I).hom) (CommAlgCat.of k L) =
+    quotientPointsSubgroup H (I.comap f.hom) (CommAlgCat.of k L) =
       (quotientPointsSubgroup K I (CommAlgCat.of k L)).map (BialgHom.mapDomain f.hom) := by
-  ext g
-  rw [mem_quotientPointsSubgroup_ker_iff_mem_range]
-  have hcomp (q : WithConv (K.quotient I →ₐ[k] L)) :
-      BialgHom.mapDomain (f ≫ K.mkQuotient I).hom q =
-        BialgHom.mapDomain f.hom (quotientPointsHom K I (CommAlgCat.of k L) q) := by
-    apply ofConv_injective
-    ext x
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
-      quotientPointsHom_apply, ofConv_toConv, AlgHom.comp_apply,
-      _root_.CommHopfAlgCat.comp_apply]
-    rfl
-  constructor
-  · rintro ⟨q, rfl⟩
-    exact ⟨_, ⟨q, rfl⟩, (hcomp q).symm⟩
-  · rintro ⟨_, ⟨q, rfl⟩, rfl⟩
-    exact ⟨q, hcomp q⟩
+  rw [HopfIdeal.map_quotientPointsSubgroup]
+  have hker : HopfIdeal.ker (f ≫ K.mkQuotient I).hom = I.comap f.hom := by
+    simp only [_root_.CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
+      hom_mkQuotient, HopfIdeal.ker_mkBialgHom]
+  rw [← hker]
+  exact Subgroup.ext ((f ≫ K.mkQuotient I).mem_quotientPointsSubgroup_ker_iff_mem_range L)
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat.Hom
