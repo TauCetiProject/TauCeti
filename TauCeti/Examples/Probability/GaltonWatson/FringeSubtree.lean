@@ -39,6 +39,7 @@ public section
 
 open MeasureTheory Measure ProbabilityTheory
 open scoped ENNReal
+open unitInterval (half)
 
 namespace TauCeti.Examples.FringeSubtree
 
@@ -80,16 +81,13 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] (s : PlaneTree Unit) :
 
 /-! ### Geometric offspring with parameter `½` -/
 
-/-- The parameter `½` as a point of the unit interval. -/
-noncomputable def half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-
 /-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
 theorem geometricMeasure_half_singleton (k : ℕ) :
     geometricMeasure half {k} = 2⁻¹ ^ (k + 1) := by
-  have h0 : half ≠ 0 := fun h ↦ by simpa [half] using congrArg Subtype.val h
+  have h0 : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
   rw [geometricMeasure_singleton h0]
   have : (1 - (half : ℝ)) ^ k * (half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
-    simp only [half, pow_succ]
+    simp only [unitInterval.coe_half, pow_succ]
     norm_num
   rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
     ENNReal.ofReal_ofNat]

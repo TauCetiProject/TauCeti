@@ -144,11 +144,8 @@ theorem fringeSum_eq_sum_map_vertices (f : PlaneTree α → M) (t : PlaneTree α
 /-- The recursion of an additive functional over the children of the root (Janson, (1.6)). -/
 @[simp] theorem fringeSum_node (f : PlaneTree α → M) (a : α) (ts : PlaneForest α) :
     fringeSum f (node a ts) = f (node a ts) + (ts.map (fringeSum f)).sum := by
-  rw [fringeSum_def, fringeSubtrees_node, List.map_cons, List.sum_cons]
-  congr 1
-  induction ts with
-  | nil => simp
-  | cons t ts ih => simp [ih, fringeSum_def]
+  rw [fringeSum_def, fringeSubtrees_node]
+  simp [List.flatMap_def, List.map_flatten, List.sum_flatten, Function.comp_def, ← fringeSum_def]
 
 @[simp] theorem fringeSum_leaf (f : PlaneTree α → M) (a : α) :
     fringeSum f (leaf a) = f (leaf a) := by
@@ -183,10 +180,9 @@ theorem fringeCount_eq_countP_vertices (s t : PlaneTree α)
 `s`. -/
 theorem fringeCount_eq_fringeSum [DecidableEq (PlaneTree α)] (s t : PlaneTree α) :
     s.fringeCount t = fringeSum (fun r ↦ if r = s then 1 else 0) t := by
-  rw [fringeCount_eq_count, fringeSum_def]
-  induction t.fringeSubtrees with
-  | nil => simp
-  | cons r l ih => simp [List.count_cons, ih, Nat.add_comm]
+  rw [fringeCount_eq_count, fringeSum_def,
+    List.sum_map_eq_nsmul_single s _ fun r hr _ ↦ ite_eq_right hr]
+  simp
 
 /-- The recursion of the number of fringe subtrees equal to `s` over the children of the root. -/
 @[simp] theorem fringeCount_node (s : PlaneTree α) (a : α) (ts : PlaneForest α)
@@ -315,13 +311,9 @@ tree, read cyclically, starts with the word of `s` (Janson, (4.6)). -/
 theorem fringeCount_eq_card_filter_prefix_rotate (s t : PlaneTree Unit) :
     s.fringeCount t = #{i ∈ range t.size | s.degrees <+: t.degrees.rotate i} := by
   classical
-  have h : t.fringeSubtrees = List.ofFn fun i : Fin t.size ↦
-      t.fringeSubtrees[(i : ℕ)]'(by simp) :=
-    List.ext_getElem (by simp) (by simp)
-  rw [fringeCount_eq_fringeSum, fringeSum_def, h, List.map_ofFn, List.sum_ofFn, card_filter,
-    Finset.sum_range]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Function.comp_apply, getElem_fringeSubtrees_eq_iff_prefix_rotate]
+  rw [fringeCount_eq_fringeSum, fringeSum_def, ← Fin.sum_univ_fun_getElem, card_filter,
+    ← length_fringeSubtrees t, Finset.sum_range]
+  simp only [getElem_fringeSubtrees_eq_iff_prefix_rotate]
 
 /-! ### The weighted sum over the trees of a given size -/
 
@@ -350,7 +342,7 @@ private theorem tsum_prefix_degrees_eq (w : ℕ → ℝ≥0∞) {n : ℕ} {s : P
     rw [List.length_append, length_degrees] at hlen
     rw [List.sum_append] at hsum
     obtain ⟨x, rfl⟩ : ∃ x : Fin (n - s.size) → ℕ, List.ofFn x = v :=
-      ⟨fun i ↦ v[(i : ℕ)]'(by omega), List.ext_getElem (by simp; omega) (by simp)⟩
+      ⟨_, (List.ofFn_congr (by omega) v.get).symm.trans (List.ofFn_get v)⟩
     exact ⟨⟨x, by rw [← List.sum_ofFn]; omega⟩, rfl⟩
 
 /-- For product weights, the sum over the trees `t` with `n` vertices of the number of fringe
