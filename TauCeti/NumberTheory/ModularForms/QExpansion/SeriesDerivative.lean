@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Term-by-term normalized derivatives of `q`-series
@@ -24,8 +25,6 @@ normalized derivative, at an arbitrary positive width.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.norm_cexp_two_pi_I_mul`, `TauCeti.UpperHalfPlane.cexp_two_pi_I_mul_I_mul`:
-  the norm of `exp(2πi n z / N)`, and its value on the imaginary axis.
 * `TauCeti.UpperHalfPlane.summable_norm_mul_exp_of_summable_cexp`: absolute convergence of a
   `q`-series that converges on `ℍ`.
 * `TauCeti.UpperHalfPlane.hasDerivAt_comp_ofComplex_of_hasSum_cexp`: the term-by-term derivative.
@@ -43,27 +42,6 @@ namespace TauCeti.UpperHalfPlane
 
 variable {a : ℕ → ℂ} {N : ℝ}
 
-/-- The norm of `exp(2πi n z / N)` is `exp(-2π n Im z / N)`. -/
-theorem norm_cexp_two_pi_I_mul (n : ℕ) (N : ℝ) (z : ℂ) :
-    ‖cexp (2 * π * I * n * z / N)‖ = Real.exp (-(2 * π * n * z.im / N)) := by
-  have h : cexp (2 * π * I * n * z / N) = Function.Periodic.qParam N (n * z) := by
-    rw [Function.Periodic.qParam]
-    congr 1
-    ring
-  rw [h, Function.Periodic.norm_qParam]
-  simp only [mul_im, natCast_re, natCast_im, zero_mul, add_zero]
-  congr 1
-  ring
-
-/-- On the imaginary axis `z = it`, the term `exp(2πi n z / N)` is the real number
-`exp(-2π n t / N)`. -/
-theorem cexp_two_pi_I_mul_I_mul (n : ℕ) (N t : ℝ) :
-    cexp (2 * π * I * n * (I * t) / N) = (Real.exp (-(2 * π * n * t / N)) : ℂ) := by
-  rw [Complex.ofReal_exp]
-  congr 1
-  push_cast
-  linear_combination (2 * π * n * t / N : ℂ) * I_mul_I
-
 /-- If a series `∑ a(n) exp(2πi n τ / N)` converges at every point of `ℍ`, then
 `∑ ‖a(n)‖ exp(-2π n t / N)` converges for every `t > 0`: the terms at height `t / 2` are bounded,
 and the remaining factor `exp(-π t / N) ^ n` is geometric. -/
@@ -72,7 +50,7 @@ theorem summable_norm_mul_exp_of_summable_cexp (hN : 0 < N)
     Summable fun n : ℕ ↦ ‖a n‖ * Real.exp (-(2 * π * n * t / N)) := by
   have hb : Tendsto (fun n : ℕ ↦ ‖a n‖ * Real.exp (-(2 * π * n * (t / 2) / N))) atTop (𝓝 0) := by
     have h := (hf ⟨I * (t / 2 : ℝ), by simpa using half_pos ht⟩).tendsto_atTop_zero.norm
-    simpa [norm_mul, norm_cexp_two_pi_I_mul] using h
+    simpa [norm_mul, Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div] using h
   obtain ⟨C, hC⟩ := hb.bddAbove_range
   have hr : Real.exp (-(π * t / N)) < 1 := Real.exp_lt_one_iff.mpr (by
     have : 0 < π * t / N := by positivity
@@ -111,9 +89,9 @@ private lemma norm_deriv_term_le (hN : 0 < N) {ε : ℝ} (hε : 0 < ε) (n : ℕ
     gcongr
   have hnorm : ‖a n * (cexp (2 * π * I * n * z / N) * (2 * π * I * n / N))‖ =
       ‖a n‖ * (Real.exp (-(2 * π * n * z.im / N)) * (2 * π * n / N)) := by
-    simp only [norm_mul, norm_cexp_two_pi_I_mul, norm_div, Complex.norm_real, Complex.norm_I,
-      Complex.norm_natCast, Real.norm_of_nonneg hN.le, Real.norm_of_nonneg Real.pi_pos.le,
-      Complex.norm_ofNat]
+    simp only [norm_mul, Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div, norm_div,
+      Complex.norm_real, Complex.norm_I, Complex.norm_natCast, Real.norm_of_nonneg hN.le,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat]
     ring
   rw [hnorm]
   calc ‖a n‖ * (Real.exp (-(2 * π * n * z.im / N)) * (2 * π * n / N))
