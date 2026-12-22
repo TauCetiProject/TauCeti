@@ -61,6 +61,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   invariant under permuting the indices.
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
+* `Finset.prod_prod_Ioi_mul`: in the product over unordered pairs `i < j`, every factor `a i`
+  occurs `Fintype.card ι - 1` times (`Finset.sum_sum_Ioi_add` additively).
 * `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
   powers `(f ab.1 * f ab.2) ^ d ab` collects each factor `f a` with exponent equal to the sum of
   row and column weights `d (a, b) + d (b, a)`.
@@ -111,6 +113,18 @@ theorem prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag
     (∏ i ∈ s, ∏ j ∈ Ici i, f i j) = (∏ i ∈ s, ∏ j ∈ Ioi i, f i j) * ∏ i ∈ s, f i i := by
   simp_rw [← prod_Ioi_mul_eq_prod_Ici]
   exact prod_mul_distrib
+
+/-- In the product over unordered pairs of indices, every entry occurs `Fintype.card ι - 1`
+times. -/
+@[to_additive /-- In the sum over unordered pairs of indices, every entry occurs
+`Fintype.card ι - 1` times. -/]
+theorem prod_prod_Ioi_mul {ι M : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    [CommMonoid M] (a : ι → M) :
+    (∏ i, ∏ j ∈ Ioi i, a i * a j) = (∏ i, a i) ^ (Fintype.card ι - 1) := by
+  let _ : LocallyFiniteOrderBot ι :=
+    LocallyFiniteOrderBot.ofIic ι (fun x ↦ univ.filter (· ≤ x)) (by simp)
+  rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+  simp [card_compl, ← prod_pow]
 
 /-- Over `s ×ˢ s`, a product of natural powers `(f ab.1 * f ab.2) ^ d ab` collects each factor
 `f a` with exponent equal to the sum of row and column weights `d (a, b) + d (b, a)` over
