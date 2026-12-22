@@ -32,6 +32,7 @@ Schwarzschild exterior and anti-de Sitter space
 ## Main definitions
 
 * `TauCeti.Manifold.staticMetric`: the static Lorentzian metric `-L² dt² + h` on `ℝ × N`.
+* `TauCeti.Manifold.staticTimeField`: the timelike vector field `∂_t`.
 * `TauCeti.Manifold.staticTimeOrientation`: its time orientation `[∂_t]`.
 
 ## Main results
@@ -129,8 +130,8 @@ theorem staticMetric_one :
 
 /-! ### The time orientation -/
 
-/-- The timelike vector field `∂_t` of a static spacetime. -/
-private def staticTimeField : (staticMetric L hL hL₀ h).TimelikeVectorField where
+/-- The timelike vector field `∂_t` of a static spacetime: the field `(∂_t, 0)` on `ℝ × N`. -/
+def staticTimeField : (staticMetric L hL hL₀ h).TimelikeVectorField where
   toFun := prodVectorField
     (LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1 isTimelike_timeLineMetric_one)
     0
@@ -146,12 +147,19 @@ private def staticTimeField : (staticMetric L hL hL₀ h).TimelikeVectorField wh
       LorentzianMetric.TimelikeVectorField.const_apply, NormedSpace.fromTangentSpace_apply]
     simpa using sq_pos_of_ne_zero (hL₀ p.2)
 
+/-- The field `∂_t` of a static spacetime is `(∂_t, 0)`, with `∂_t = 1` on the time line. -/
+theorem staticTimeField_apply (p : ℝ × N) :
+    staticTimeField hL hL₀ h p =
+      prodVectorField (LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1
+        isTimelike_timeLineMetric_one) 0 p :=
+  (rfl)
+
 /-- Pairing with `∂_t` is `-L²` times the time component. -/
-private theorem staticMetric_apply_staticTimeField (p : ℝ × N)
+theorem staticMetric_apply_staticTimeField (p : ℝ × N)
     (v : TangentSpace (𝓘(ℝ).prod J) p) :
     staticMetric L hL hL₀ h p v (staticTimeField hL hL₀ h p) =
       -(L p.2 ^ 2 * NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1) := by
-  rw [staticMetric_apply, staticTimeField, tangentSpaceProdEquiv_prodVectorField,
+  rw [staticMetric_apply, staticTimeField_apply, tangentSpaceProdEquiv_prodVectorField,
     LorentzianMetric.TimelikeVectorField.const_apply,
     NormedSpace.fromTangentSpace_apply (p.1) (1 : ℝ)]
   simp
@@ -159,6 +167,11 @@ private theorem staticMetric_apply_staticTimeField (p : ℝ × N)
 /-- The time orientation `[∂_t]` of a static spacetime. -/
 def staticTimeOrientation : (staticMetric L hL hL₀ h).TimeOrientation :=
   .mk (staticTimeField hL hL₀ h)
+
+/-- The time orientation `[∂_t]` of a static spacetime is the class of the field `∂_t`. -/
+theorem staticTimeOrientation_eq_mk :
+    staticTimeOrientation hL hL₀ h = .mk (staticTimeField hL hL₀ h) :=
+  (rfl)
 
 instance : Nonempty (staticMetric L hL hL₀ h).TimeOrientation :=
   ⟨staticTimeOrientation hL hL₀ h⟩
@@ -170,7 +183,7 @@ theorem isFutureCausal_staticTimeOrientation_iff {p : ℝ × N}
     (staticTimeOrientation hL hL₀ h).IsFutureCausal v ↔
       (staticMetric L hL hL₀ h p).toBilinForm.IsCausal v ∧
         0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 := by
-  rw [staticTimeOrientation, LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff,
+  rw [staticTimeOrientation_eq_mk, LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff,
     staticMetric_apply_staticTimeField, neg_lt_zero, mul_pos_iff_of_pos_left
       (sq_pos_of_ne_zero (hL₀ p.2))]
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Section
@@ -165,24 +166,6 @@ theorem contMDiff_sinh_smul_coe_sphere {m : ℕ∞ω} :
       (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) :=
   (Real.contDiff_sinh.contMDiff.comp contMDiff_fst).smul (contMDiff_coe_sphere.comp contMDiff_snd)
 
-omit [FiniteDimensional ℝ E] in
-private theorem mvfderiv_sinh_smul_coe_sphere (q : ℝ × Metric.sphere (0 : E) 1)
-    (v : TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :
-    mvfderiv (𝓘(ℝ).prod (𝓡 n))
-        (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) q v =
-      (Real.cosh q.1 * NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q v).1) •
-          (q.2 : E) +
-        Real.sinh q.1 • mvfderiv (𝓡 n) ((↑) : Metric.sphere (0 : E) 1 → E) q.2
-          (tangentSpaceProdEquiv q v).2 := by
-  rw [((contMDiff_sinh_smul_coe_sphere (n := n) (m := 1)).mdifferentiable one_ne_zero q
-    ).mvfderiv_prod_eq_add_apply v, tangentSpaceProdEquiv_apply]
-  have key (r c : ℝ) : fderiv ℝ (fun y ↦ Real.sinh y • (q.2 : E)) r c =
-      (Real.cosh r * c) • (q.2 : E) := by
-    rw [((Real.hasDerivAt_sinh r).smul_const (q.2 : E)).hasFDerivAt.fderiv]
-    simp [smul_smul, mul_comm]
-  exact congrArg₂ (· + ·) ((mvfderiv_eq_fderiv_apply _ _ _).trans (key _ _))
-    (DFunLike.congr_fun (mvfderiv_const_smul_coe_sphere (Real.sinh q.1) q.2) _)
-
 /-- **The hyperbolic metric in polar coordinates.** The map `(r, ω) ↦ sinh r • ω` pulls the
 hyperbolic metric on `E` back to `dr² + sinh² r g_{S^n}`, where `dim E = n + 1` and `g_{S^n}` is
 the round metric of the unit sphere of `E`. -/
@@ -197,31 +180,41 @@ theorem hyperboloidGraphMetric_inner_mfderiv_polar (q : ℝ × Metric.sphere (0 
           NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q w).1 +
         Real.sinh q.1 ^ 2 * sphereRoundMetric.inner q.2 (tangentSpaceProdEquiv q v).2
           (tangentSpaceProdEquiv q w).2 := by
+  -- The polar map is `(ω, r) ↦ sinh r • ω` on the cylinder `Sⁿ × ℝ`, precomposed with
+  -- `Prod.swap`.
+  have hF : MDifferentiableAt ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, E)
+      (fun p : Metric.sphere (0 : E) 1 × ℝ ↦ Real.sinh p.2 • (p.1 : E)) q.swap :=
+    ((Real.contDiff_sinh.contMDiff.comp contMDiff_snd).smul
+      (contMDiff_coe_sphere.comp contMDiff_fst)).mdifferentiableAt (n := 1) one_ne_zero
+  have hd (u : TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :
+      NormedSpace.fromTangentSpace _ (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, E)
+        (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) q u) =
+      mvfderiv ((𝓡 n).prod 𝓘(ℝ))
+        (fun p : Metric.sphere (0 : E) 1 × ℝ ↦ Real.sinh p.2 • (p.1 : E)) q.swap
+        ((tangentSpaceProdEquiv q.swap).symm
+          ((tangentSpaceProdEquiv q u).2, (tangentSpaceProdEquiv q u).1)) := by
+    rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
+        (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)),
+      show (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) =
+        (fun p : Metric.sphere (0 : E) 1 × ℝ ↦ Real.sinh p.2 • (p.1 : E)) ∘ Prod.swap from rfl,
+      mvfderiv_comp_apply q hF (mdifferentiableAt_snd.prodMk mdifferentiableAt_fst),
+      TauCeti.mfderiv_swap, tangentSpaceProdEquiv_symm_apply, tangentSpaceProdEquiv_apply]
+    rfl
   have hω : ⟪(q.2 : E), q.2⟫_ℝ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
-  have ht (u : TangentSpace (𝓡 n) q.2) := inner_coe_mvfderiv_subtypeVal_sphere q.2 u
-  have ht' (u : TangentSpace (𝓡 n) q.2) := (real_inner_comm _ _).trans (ht u)
-  -- The differential of the polar map, read in `E`.
-  have hd (u : TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :=
-    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
-      (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) q u).symm.trans
-        (mvfderiv_sinh_smul_coe_sphere q u)
-  set a := NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q v).1
-  set b := NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q w).1
-  -- The radial part of the polar differential pairs with the position `sinh r • ω` alone.
-  have hx (c : ℝ) (u : TangentSpace (𝓡 n) q.2) :
-      ⟪Real.sinh q.1 • (q.2 : E), (Real.cosh q.1 * c) • (q.2 : E) +
-        Real.sinh q.1 • mvfderiv (𝓡 n) ((↑) : Metric.sphere (0 : E) 1 → E) q.2 u⟫_ℝ =
-          Real.sinh q.1 * Real.cosh q.1 * c := by
-    simp only [inner_add_right, real_inner_smul_left, real_inner_smul_right, hω, ht]
-    ring
-  rw [hyperboloidGraphMetric_inner, hd, hd, one_add_norm_sinh_smul_coe_sphere_sq, hx, hx,
-    sphereRoundMetric_inner,
-    show Real.sinh q.1 * Real.cosh q.1 * a * (Real.sinh q.1 * Real.cosh q.1 * b) /
-      Real.cosh q.1 ^ 2 = Real.sinh q.1 ^ 2 * a * b by field_simp]
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, hω, ht,
-    ht']
-  linear_combination a * b * Real.cosh_sq_sub_sinh_sq q.1
+  rw [hyperboloidGraphMetric_inner, hd, hd,
+    inner_mvfderiv_smul_coe_sphere q.swap (Real.differentiable_sinh _),
+    mvfderiv_smul_coe_sphere_apply q.swap (Real.differentiable_sinh _),
+    mvfderiv_smul_coe_sphere_apply q.swap (Real.differentiable_sinh _), Real.deriv_sinh,
+    one_add_norm_sinh_smul_coe_sphere_sq, sphereRoundMetric_inner]
+  simp only [ContinuousLinearEquiv.apply_symm_apply, Prod.fst_swap, Prod.snd_swap,
+    inner_add_right, real_inner_smul_left, real_inner_smul_right, hω,
+    inner_coe_mvfderiv_subtypeVal_sphere]
+  field_simp
+  linear_combination
+    (NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q v).1 *
+      NormedSpace.fromTangentSpace q.1 (tangentSpaceProdEquiv q w).1 * Real.cosh q.1 ^ 2) *
+      Real.cosh_sq_sub_sinh_sq q.1
 
 end Polar
 
