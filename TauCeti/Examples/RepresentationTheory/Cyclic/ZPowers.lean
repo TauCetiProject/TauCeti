@@ -20,8 +20,8 @@ descent `MonoidHom.TwistedConjClasses.toCoinvariants` to twisted conjugacy class
   identity endomorphism is not;
 * every equivariant homomorphism sends `1` to the zero class, and `b` and `g * b * (σ g)⁻¹` to
   the same class; on twisted conjugacy classes, the class of `1` has invariant zero;
-* with the identity automorphism, the twisted conjugacy class of `a` in `Multiplicative A` is
-  determined by `a` itself;
+* with the identity automorphism, the twisted conjugacy class of `a` in `Multiplicative A`
+  determines `a`: its invariant is `a`;
 * for the sign automorphism of `ℤ` the coinvariants are `ZMod 2`: the class of `1` is nonzero
   while the class of `2` is zero, and accordingly `ofAdd 0` and `ofAdd 1` are not twisted
   conjugate in `Multiplicative ℤ`, while `ofAdd 2` and `ofAdd 0` are. The twisted conjugacy class
@@ -93,7 +93,7 @@ example (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) :
 -- descended invariant of the class of `a` is `a`.
 example (a : Multiplicative A) :
     coinvariantsEquivOfIsTrivial (AddEquiv.refl A).zpowersRepresentation
-      (MonoidHom.TwistedConjClasses.coinvariantsEquiv (AddEquiv.refl A)
+      (AddEquiv.twistedConjClassesEquivCoinvariants (AddEquiv.refl A)
         (MonoidHom.TwistedConjClasses.mk _ a)) = a.toAdd := by
   simp
 
@@ -141,7 +141,7 @@ example : ∃ c : Multiplicative ℤ, c * Multiplicative.ofAdd 2 *
 -- The twisted conjugacy class of `ofAdd n` goes to the parity of `n`.
 example (n : ℤ) :
     TauCeti.intZPowersRepresentationNegCoinvariantsEquiv
-      (MonoidHom.TwistedConjClasses.coinvariantsEquiv (AddEquiv.neg ℤ)
+      (AddEquiv.twistedConjClassesEquivCoinvariants (AddEquiv.neg ℤ)
         (MonoidHom.TwistedConjClasses.mk _ (Multiplicative.ofAdd n))) = n := by
   simp
 
@@ -150,14 +150,14 @@ example : MonoidHom.TwistedConjClasses.mk ((AddEquiv.neg ℤ).toMultiplicative :
       Multiplicative ℤ →* Multiplicative ℤ) (Multiplicative.ofAdd 0) ≠
     MonoidHom.TwistedConjClasses.mk _ (Multiplicative.ofAdd 1) := fun h ↦ by
   simpa using congrArg (TauCeti.intZPowersRepresentationNegCoinvariantsEquiv ∘
-    MonoidHom.TwistedConjClasses.coinvariantsEquiv (AddEquiv.neg ℤ)) h
+    AddEquiv.twistedConjClassesEquivCoinvariants (AddEquiv.neg ℤ)) h
 
 -- The twisted conjugacy classes of `ofAdd 2` and `ofAdd 0` agree.
 example : MonoidHom.TwistedConjClasses.mk ((AddEquiv.neg ℤ).toMultiplicative :
       Multiplicative ℤ →* Multiplicative ℤ) (Multiplicative.ofAdd 2) =
     MonoidHom.TwistedConjClasses.mk _ (Multiplicative.ofAdd 0) := by
-  apply (MonoidHom.TwistedConjClasses.coinvariantsEquiv (AddEquiv.neg ℤ)).injective
+  apply (AddEquiv.twistedConjClassesEquivCoinvariants (AddEquiv.neg ℤ)).injective
   apply TauCeti.intZPowersRepresentationNegCoinvariantsEquiv.injective
-  simp only [MonoidHom.TwistedConjClasses.coinvariantsEquiv_mk, toAdd_ofAdd,
+  simp only [AddEquiv.twistedConjClassesEquivCoinvariants_mk, toAdd_ofAdd,
     TauCeti.intZPowersRepresentationNegCoinvariantsEquiv_mk]
   decide
