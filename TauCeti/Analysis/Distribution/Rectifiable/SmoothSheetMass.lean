@@ -25,8 +25,8 @@ integer-rectifiable and its mass is the `k`-dimensional Hausdorff measure of the
 For a family `G t` of such deformations fixed outside the patch near `t₀`, the derivative at
 `t₀` of the mass of the deformed currents with constant multiplicity `m` is the first variation,
 along the velocity field of the family, of the tangent-plane measure obtained by lifting
-the induced volume restricted to the patch, with multiplicity `m`. This identifies the first variation of mass of a smooth current with the first
-variation of its varifold.
+the induced volume restricted to the patch, with multiplicity `m`. This identifies the first
+variation of mass of a smooth current with the first variation of its varifold.
 
 ## Main results
 
@@ -267,7 +267,8 @@ theorem hasDerivAt_mass_smul_comp_pullbackCLM_firstVariation
   rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) μ m X
     hlift.aemeasurable hdiv.aestronglyMeasurable] at h
   rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) (μ.restrict s) m X
-    hlift.aemeasurable hdiv.aestronglyMeasurable, setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
+    hlift.aemeasurable hdiv.aestronglyMeasurable,
+    setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
   exact (h.add_const (mass (P t₀)).toReal).congr_of_eventuallyEq heq
 
 end Distribution
