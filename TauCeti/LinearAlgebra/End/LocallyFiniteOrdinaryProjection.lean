@@ -35,9 +35,10 @@ infinite, and even when they are finite the exponent needed grows with `n`.
 Since `e` is natural for equivariant maps, taking ordinary parts is exact: along an exact sequence
 `N → M → P` of complete modules with locally finite endomorphisms, the ordinary vectors of `M`
 killed by `M → P` are the image of `N_ord`, and a surjection `M → P` maps `M_ord` onto `P_ord`.
-So the ordinary part of a cokernel is the cokernel of the ordinary parts: for a `T`-stable
-submodule `Q`, the ordinary part of `M ⧸ Q` is `M_ord ⧸ (Q ∩ M_ord)`. In particular, reducing
-modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of `M ⧸ J • ⊤`.
+So taking ordinary parts commutes with quotients: for a `T`-stable submodule `Q` such that
+`M ⧸ Q` is `I`-adically complete, the ordinary part of `M ⧸ Q` is `M_ord ⧸ (Q ∩ M_ord)`. In
+particular, reducing modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of
+`M ⧸ J • ⊤`.
 
 ## Main definitions
 
@@ -79,10 +80,10 @@ modulo an ideal `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part of
 * `Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_surjective`,
   `Module.End.IsLocallyFinite.map_ker_ordinaryProjection_of_surjective`: a surjection maps the
   ordinary and non-ordinary parts onto those of its target.
-* `Module.End.IsLocallyFinite.quotEquiv`: for a `T`-stable submodule `Q`, `M_ord ⧸ (Q ∩ M_ord)`
-  is the ordinary part of `M ⧸ Q`.
-* `Module.End.IsLocallyFinite.quotSMulTopEquiv`: `M_ord ⧸ J • M_ord` is the ordinary part of
-  `M ⧸ J • ⊤`.
+* `Module.End.IsLocallyFinite.ordinaryQuotEquiv`: for a `T`-stable submodule `Q`,
+  `M_ord ⧸ (Q ∩ M_ord)` is the ordinary part of `M ⧸ Q`.
+* `Module.End.IsLocallyFinite.ordinaryQuotSMulTopEquiv`: `M_ord ⧸ J • M_ord` is the ordinary part
+  of `M ⧸ J • ⊤`.
 
 ## References
 
@@ -517,10 +518,12 @@ variable (Q : Submodule R M) (hQ : Q ≤ Q.comap T) [IsAdicComplete I (M ⧸ Q)]
 
 /-- **Ordinary part of a quotient.** For a `T`-stable submodule `Q` of `M` such that `M ⧸ Q` is
 `I`-adically complete, reduction modulo `Q` identifies `M_ord ⧸ (Q ∩ M_ord)` with the ordinary part
-of `M ⧸ Q` for the endomorphism induced by `T`: the ordinary part of the cokernel of `Q → M` is the
-cokernel of `Q_ord → M_ord`. That endomorphism is automatically locally finite
-(`Module.End.IsLocallyFinite.of_surjective`). -/
-noncomputable def quotEquiv :
+of `M ⧸ Q` for the endomorphism induced by `T`. That endomorphism is automatically locally finite
+(`Module.End.IsLocallyFinite.of_surjective`). If moreover `Q` is `I`-adically complete and `T`
+restricts to a locally finite endomorphism of `Q`, then
+`Module.End.IsLocallyFinite.map_range_ordinaryProjection_of_exact` identifies `Q ∩ M_ord` with the
+image of `Q_ord`, so the ordinary part of `M ⧸ Q` is the cokernel of `Q_ord → M_ord`. -/
+noncomputable def ordinaryQuotEquiv :
     (LinearMap.range hT.ordinaryProjection ⧸
         Q.comap (LinearMap.range hT.ordinaryProjection).subtype) ≃ₗ[R]
       LinearMap.range hTQ.ordinaryProjection :=
@@ -528,12 +531,13 @@ noncomputable def quotEquiv :
     (LinearMap.quotEquivOfComp Q.mkQ_surjective
       (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hTQ (Q.mapQ_mkQ Q T)))
 
-/-- The equivalence `Module.End.IsLocallyFinite.quotEquiv` sends the class of an ordinary vector
-`x` to the class of `x` modulo `Q`. -/
+/-- The equivalence `Module.End.IsLocallyFinite.ordinaryQuotEquiv` sends the class of an ordinary
+vector `x` to the class of `x` modulo `Q`. -/
 @[simp]
-theorem coe_quotEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
-    (hT.quotEquiv Q hQ hTQ (Submodule.Quotient.mk x) : M ⧸ Q) = Submodule.Quotient.mk (x : M) := by
-  rw [quotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+theorem coe_ordinaryQuotEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
+    (hT.ordinaryQuotEquiv Q hQ hTQ (Submodule.Quotient.mk x) : M ⧸ Q) =
+      Submodule.Quotient.mk (x : M) := by
+  rw [ordinaryQuotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.coe_quotEquivOfComp_mk, Submodule.mkQ_apply]
 
 end Reduction
@@ -550,20 +554,20 @@ variable (J : Ideal R) [IsAdicComplete I (M ⧸ (J • ⊤ : Submodule R M))]
 `I`-adically complete, reduction modulo `J` identifies `M_ord ⧸ J • M_ord` with the ordinary part
 of `M ⧸ J • ⊤` for the endomorphism induced by `T`. This is
 `LinearMap.IsIdempotentElem.quotSMulTopEquiv` for the ordinary projector: the ordinary part of
-`M ⧸ Q` for `Q = J • ⊤` (`Module.End.IsLocallyFinite.quotEquiv`), with `J • M ∩ M_ord = J • M_ord`
-for the direct summand `M_ord`. -/
-noncomputable def quotSMulTopEquiv :
+`M ⧸ Q` for `Q = J • ⊤` (`Module.End.IsLocallyFinite.ordinaryQuotEquiv`), with
+`J • M ∩ M_ord = J • M_ord` for the direct summand `M_ord`. -/
+noncomputable def ordinaryQuotSMulTopEquiv :
     (LinearMap.range hT.ordinaryProjection ⧸
         (J • ⊤ : Submodule R (LinearMap.range hT.ordinaryProjection))) ≃ₗ[R]
       LinearMap.range hTJ.ordinaryProjection :=
   LinearMap.IsIdempotentElem.quotSMulTopEquiv (isIdempotentElem_ordinaryProjection hT)
     (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hTJ (Submodule.mapQ_mkQ _ _ _))
 
-/-- The reduction equivalence sends the class of an ordinary vector `x` to the class of `x`
-modulo `J • ⊤`. -/
+/-- The equivalence `Module.End.IsLocallyFinite.ordinaryQuotSMulTopEquiv` sends the class of an
+ordinary vector `x` to the class of `x` modulo `J • ⊤`. -/
 @[simp]
-theorem coe_quotSMulTopEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
-    (hT.quotSMulTopEquiv J hTJ (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
+theorem coe_ordinaryQuotSMulTopEquiv_mk (x : LinearMap.range hT.ordinaryProjection) :
+    (hT.ordinaryQuotSMulTopEquiv J hTJ (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
       Submodule.Quotient.mk (x : M) :=
   LinearMap.IsIdempotentElem.coe_quotSMulTopEquiv_mk _ _ x
 
