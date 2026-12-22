@@ -21,9 +21,9 @@ largest submodule in `P` of `Hom_R(A, N)`, on which `A` acts by `(b • g) a = g
 The adjunction is Frobenius reciprocity: `R`-linear maps `M → N` out of a module in `P` are the
 `A`-linear maps from `M` to the module induced from `N`, and the counit is evaluation at `1`.
 Restriction preserves monomorphisms, so induction preserves injective objects. Being a right
-adjoint, induction is left exact. Hereditary pretorsion classes have enough injectives
-(`TauCeti.enoughInjectives_fullSubcategory`), so induction has right derived functors. Induction is
-transitive along composable ring homomorphisms.
+adjoint, induction is left exact. If `Q` is also a hereditary pretorsion class, it has enough
+injectives (`TauCeti.enoughInjectives_fullSubcategory`), so induction has right derived functors.
+Induction is transitive along composable ring homomorphisms.
 
 Examples are the smooth representations of a group with respect to a subgroup, and the type-1
 modules over a quantum group with respect to its Borel part, where the right derived functors at
