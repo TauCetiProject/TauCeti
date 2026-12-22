@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Center
-public import TauCeti.RepresentationTheory.KLR.Content.Basis
-public import TauCeti.RingTheory.Idempotents.Corner.Central
+public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Center
 
 /-!
 # The centre of the fixed-content quiver Hecke algebra
@@ -21,13 +19,10 @@ sequence labels,
 free module over them, of rank `(n!)²` over a nonzero ring. Both hold over every commutative
 coefficient ring and for all parameters.
 
-An element of `R(ν)` central in the corner of a central idempotent is central in `Rₙ`
-(`IsIdempotentElem.val_mem_center_iff`), so it is an invariant family over all sequences of
-length `n` by the computation of the centre of `Rₙ`; compressing to `R(ν)` restricts the family
-to sequences of content `ν`. Freeness comes from the expansion
-`TauCeti.KLR.QuiverHeckeAlgebra.contentCrossingPolynomialFamilyEquiv` of every element of `R(ν)`
-as `∑_w ψ_(ω w) f_w(y)` and from the freeness of the fixed-content polynomial families over
-`Z(ν)`, of rank `n!`.
+The corner `R(ν)` is identified with `TauCeti.KLR.ContentQuiverHeckeAlgebra P ν` by
+`TauCeti.KLR.ContentQuiverHeckeAlgebra.algEquivCorner`, compatibly with the evaluation of
+fixed-content families, so all three results are transported from their arbitrary-colour
+versions in `TauCeti.RepresentationTheory.KLR.Content.Restrict.Center`.
 
 ## Main results
 
@@ -57,6 +52,20 @@ open Module
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
+/-- The comparison `R(ν) ≃ e(ν) Rₙ e(ν)` with the arbitrary-colour presentation is linear over
+the invariant fixed-content polynomial families. -/
+private def algEquivCornerLinearEquiv :
+    ContentQuiverHeckeAlgebra P ν ≃ₗ[contentPolynomialInvariants ν k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
+  { (ContentQuiverHeckeAlgebra.algEquivCorner P ν).toLinearEquiv with
+    map_smul' f a := by
+      change ContentQuiverHeckeAlgebra.algEquivCorner P ν (f • a) =
+        f • ContentQuiverHeckeAlgebra.algEquivCorner P ν a
+      rw [Algebra.smul_def, Algebra.smul_def, map_mul,
+        ContentQuiverHeckeAlgebra.algebraMap_contentPolynomialInvariants_apply,
+        ContentQuiverHeckeAlgebra.algEquivCorner_polynomialFamilyMap,
+        algebraMap_contentPolynomialInvariants_apply] }
+
 /-- Every central element of the fixed-content quiver Hecke algebra is the evaluation of an
 invariant fixed-content polynomial family. -/
 theorem exists_contentPolynomialFamilyMap_eq_of_mem_center
@@ -64,14 +73,14 @@ theorem exists_contentPolynomialFamilyMap_eq_of_mem_center
     (ha : a ∈ Subalgebra.center k
       (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner) :
     ∃ f ∈ contentPolynomialInvariants ν k, contentPolynomialFamilyMap P ν f = a := by
-  -- A central element of the corner of a central idempotent is central in `Rₙ`.
-  obtain ⟨g, hg, hga⟩ := exists_polynomialFamilyMap_eq_of_mem_center P ν.degree
-    (((isIdempotentElem_contentIdempotent ν).val_mem_center_iff
-      (isMulCentral_contentIdempotent ν)).2 ha)
-  refine ⟨fun i => g i, ?_, ?_⟩
-  · simpa only [val_restrictInvariantPolynomialFamilies] using
-      (restrictInvariantPolynomialFamilies (ν := ν) ⟨g, hg⟩).property
-  · rw [contentPolynomialFamilyMap_restrict, hga, IsIdempotentElem.compressAlgHom_val]
+  obtain ⟨f, hf, hfa⟩ :=
+    ContentQuiverHeckeAlgebra.exists_polynomialFamilyMap_eq_of_mem_center P ν
+      (Subalgebra.map_center_le_center
+        (f := (ContentQuiverHeckeAlgebra.algEquivCorner P ν).symm.toAlgHom)
+        (ContentQuiverHeckeAlgebra.algEquivCorner P ν).symm.surjective ⟨a, ha, rfl⟩)
+  refine ⟨f, hf, ?_⟩
+  rw [← ContentQuiverHeckeAlgebra.algEquivCorner_polynomialFamilyMap, hfa]
+  exact (ContentQuiverHeckeAlgebra.algEquivCorner P ν).apply_symm_apply a
 
 /-- **The centre of the fixed-content quiver Hecke algebra is the invariant fixed-content
 polynomial families**: `R(ν)` is a central algebra over them, over every commutative ring and for
@@ -101,9 +110,7 @@ theorem center_eq_map_contentPolynomialInvariants :
 fixed-content polynomial families. -/
 instance : Module.Free (contentPolynomialInvariants ν k)
     (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  .of_equiv (contentCrossingPolynomialFamilyEquiv P (permCoxeterSystem ν.degree).reducedWord
-    (permCoxeterSystem ν.degree).isReduced_reducedWord
-    (permCoxeterSystem ν.degree).wordProd_reducedWord)
+  .of_equiv (algEquivCornerLinearEquiv P ν)
 
 /-- **The rank of the fixed-content quiver Hecke algebra over its centre** is `(n!)²`, `n` the
 height of `ν`, over every nonzero commutative ring. -/
@@ -112,10 +119,7 @@ theorem finrank_contentPolynomialInvariants [Nontrivial k] :
     finrank (contentPolynomialInvariants ν k)
         (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner =
       ν.degree.factorial ^ 2 := by
-  rw [← (contentCrossingPolynomialFamilyEquiv P (permCoxeterSystem ν.degree).reducedWord
-      (permCoxeterSystem ν.degree).isReduced_reducedWord
-      (permCoxeterSystem ν.degree).wordProd_reducedWord).finrank_eq,
-    finrank_pi_fintype, KLR.finrank_contentPolynomialInvariants]
-  simp [Fintype.card_perm, sq]
+  rw [← (algEquivCornerLinearEquiv P ν).finrank_eq,
+    ContentQuiverHeckeAlgebra.finrank_contentPolynomialInvariants]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

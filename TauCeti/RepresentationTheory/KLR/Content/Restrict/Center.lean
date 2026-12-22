@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Center
 public import TauCeti.RepresentationTheory.KLR.Content.Basis
+public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Scalars
 public import TauCeti.RingTheory.Idempotents.Corner.Central
 
 /-!
@@ -22,19 +23,27 @@ variables and sequence labels. It also proves that `R(ν)` is free over `Z(ν)`,
 over a nonzero ring. Everything holds over every commutative coefficient ring and for all
 parameters.
 
-A family `f` acts on `R(ν)` as `∑ᵢ fᵢ(y) e(i)`, where a sequence `i` of content `ν` is read as a
-sequence with values in `supp ν`. An element of `R(ν)` central in the corner of the central
-idempotent `e(ν)` is central in the quiver Hecke algebra on `n` strands with colours `supp ν`,
-so it is an invariant family over all support-valued sequences; reading that family on the
-sequences of content `ν` gives an element of `Z(ν)`. Freeness comes from the basis theorem
-`TauCeti.KLR.ContentQuiverHeckeAlgebra.basisOfReducedWords`, which expands every element of
-`R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)`, and from the freeness of the fixed-content polynomial
-families over `Z(ν)`, of rank `n!`.
+A family `f` acts on `R(ν)` as `∑ᵢ fᵢ(y) e(i)`
+(`TauCeti.KLR.ContentQuiverHeckeAlgebra.polynomialFamilyMap`), where a sequence `i` of content
+`ν` is read as a sequence with values in `supp ν`. An element of `R(ν)` central in the corner
+of the central idempotent `e(ν)` is central in the quiver Hecke algebra on `n` strands with
+colours `supp ν`, so it is an invariant family over all support-valued sequences; reading that
+family on the sequences of content `ν` gives an element of `Z(ν)`. Freeness comes from the
+basis theorem `TauCeti.KLR.ContentQuiverHeckeAlgebra.basisOfReducedWords`, which expands every
+element of `R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)`, and from the freeness of the fixed-content
+polynomial families over `Z(ν)`, of rank `n!`.
+
+This file adapts the finite-colour corner arguments: the centre argument of
+`TauCeti.KLR.QuiverHeckeAlgebra.exists_polynomialFamilyMap_eq_of_mem_center` in
+`TauCeti.RepresentationTheory.KLR.Center` as specialised to `e(ν) Rₙ e(ν)` in
+`TauCeti.RepresentationTheory.KLR.Content.Center`, and the crossing expansion
+`TauCeti.KLR.QuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` of
+`TauCeti.RepresentationTheory.KLR.Basis`, read off from the basis theorem as in the
+finite-colour `TauCeti.RepresentationTheory.KLR.Content.Basis`. The finite-colour statements of
+`TauCeti.RepresentationTheory.KLR.Content.Center` are in turn derived from the results here.
 
 ## Main definitions
 
-* `TauCeti.KLR.ContentQuiverHeckeAlgebra.polynomialFamilyMap`: evaluation of fixed-content
-  polynomial families at the dots of `R(ν)`.
 * `TauCeti.KLR.ContentQuiverHeckeAlgebra.crossingPolynomialFamilyEquiv`: the expansion of `R(ν)`
   along crossings with fixed-content polynomial coefficients, linear over `Z(ν)`.
 
@@ -63,172 +72,8 @@ namespace TauCeti.KLR.ContentQuiverHeckeAlgebra
 
 open QuiverHeckeAlgebra Module
 
-section Sequences
-
-variable {I k : Type*} [CommRing k] {ν : I →₀ ℕ}
-
-/-- A sequence of content `ν`, read as a sequence with values in `supp ν`. -/
-private abbrev toSupport (i : Seq ν) : Fin ν.degree → ν.support :=
-  fun r => ⟨i r, i.apply_mem_support r⟩
-
-private theorem toSupport_injective : Function.Injective (toSupport (ν := ν)) :=
-  fun _ _ h => Seq.ext fun r => congrArg Subtype.val (congrFun h r)
-
-private theorem toSupport_smul (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
-    toSupport (w • i) = toSupport i ∘ ⇑w⁻¹ := (rfl)
-
-variable (ν) in
-/-- Extension by zero of a fixed-content family to all support-valued sequences. -/
-private def supportFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    (Fin ν.degree → ν.support) → MvPolynomial (Fin ν.degree) k :=
-  Function.extend toSupport f 0
-
-private theorem supportFamily_toSupport (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Seq ν) : supportFamily ν f (toSupport i) = f i :=
-  toSupport_injective.extend_apply _ _ _
-
-variable [DecidableEq I]
-
-private theorem content_toSupport (i : Seq ν) :
-    content (toSupport i) = ν.subtypeDomain (· ∈ ν.support) := by
-  have h := (Seq.supportSeqEquiv ν i).property
-  rwa [Seq.val_supportSeqEquiv_apply] at h
-
-/-- The support-valued sequences of the restricted content are those of content `ν`. -/
-private theorem exists_toSupport_eq_iff (j : Fin ν.degree → ν.support) :
-    (∃ i, toSupport i = j) ↔ content j = ν.subtypeDomain (· ∈ ν.support) := by
-  refine ⟨fun ⟨i, hi⟩ => hi ▸ content_toSupport i, fun hj => ?_⟩
-  exact ⟨(Seq.supportSeqEquiv ν).symm ⟨j, hj⟩, (Seq.val_supportSeqEquiv_apply ν _).symm.trans
-    (congrArg Subtype.val ((Seq.supportSeqEquiv ν).apply_symm_apply ⟨j, hj⟩))⟩
-
-omit [DecidableEq I] in
-/-- Extending an invariant family by zero gives an invariant family on all support-valued
-sequences. -/
-private theorem supportFamily_mem_invariantPolynomialFamilies
-    {f : Seq ν → MvPolynomial (Fin ν.degree) k} (hf : f ∈ contentPolynomialInvariants ν k) :
-    supportFamily ν f ∈ invariantPolynomialFamilies ν.support (Fin ν.degree) k := by
-  classical
-  rw [mem_invariantPolynomialFamilies]
-  intro w j
-  by_cases hj : ∃ i, toSupport i = j
-  · obtain ⟨i, rfl⟩ := hj
-    rw [← toSupport_smul, supportFamily_toSupport, supportFamily_toSupport,
-      mem_contentPolynomialInvariants.mp hf w i]
-  · have hj' : ¬∃ i, toSupport i = j ∘ ⇑w⁻¹ := by
-      rw [exists_toSupport_eq_iff, content_comp_perm, ← exists_toSupport_eq_iff]
-      exact hj
-    rw [supportFamily, Function.extend_apply' _ _ _ hj,
-      Function.extend_apply' _ _ _ hj', Pi.zero_apply, Pi.zero_apply, map_zero]
-
-end Sequences
-
 variable {I k : Type*} [DecidableEq I] [CommRing k] {A : SymmetrizableDatum I}
   (P : Parameters A k) (ν : I →₀ ℕ)
-
-/-- The underlying function of `polynomialFamilyMap`: compress the evaluation of the extension
-by zero. -/
-private def polynomialFamilyMapFun (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    ContentQuiverHeckeAlgebra P ν :=
-  (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
-    (QuiverHeckeAlgebra.polynomialFamilyMap _ ν.degree (supportFamily ν f))
-
-variable {P ν} in
-/-- Elements of `R(ν)` are determined by their projections to the sequences of content `ν`. -/
-theorem eq_of_forall_mul_e_eq {a b : ContentQuiverHeckeAlgebra P ν}
-    (h : ∀ i : Seq ν, a.val * e (fun r => ⟨i r, i.apply_mem_support r⟩) =
-      b.val * e (fun r => ⟨i r, i.apply_mem_support r⟩)) : a = b := by
-  apply Subtype.ext
-  apply QuiverHeckeAlgebra.eq_of_forall_mul_e_eq
-  intro j
-  by_cases hj : content j = ν.subtypeDomain (· ∈ ν.support)
-  · obtain ⟨i, rfl⟩ := (exists_toSupport_eq_iff j).2 hj
-    exact h i
-  · rw [contentCorner_mul_e_eq_zero _ a j hj, contentCorner_mul_e_eq_zero _ b j hj]
-
-variable {P ν} in
-private theorem polynomialFamilyMapFun_mul_e (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Seq ν) :
-    (polynomialFamilyMapFun P ν f).val * e (toSupport i) =
-      orderedProdEval y (f i) * e (toSupport i) := by
-  rw [polynomialFamilyMapFun, val_compress_contentIdempotent_mul_e,
-    ite_eq_left (content_toSupport i), QuiverHeckeAlgebra.polynomialFamilyMap_mul_e,
-    supportFamily_toSupport]
-
-/-- **Evaluation of fixed-content polynomial families in `R(ν)`** for an arbitrary colour type:
-a family `f` of polynomials indexed by the sequences of content `ν` goes to `∑ᵢ fᵢ(y) e(i)`. -/
-def polynomialFamilyMap :
-    (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k] ContentQuiverHeckeAlgebra P ν where
-  toFun := polynomialFamilyMapFun P ν
-  map_one' := eq_of_forall_mul_e_eq fun i => by
-    rw [polynomialFamilyMapFun_mul_e, IsIdempotentElem.Corner.val_one, contentIdempotent_mul_e,
-      ite_eq_left (content_toSupport i), Pi.one_apply, orderedProdEval_one, one_mul]
-  map_mul' f g := by
-    rw [polynomialFamilyMapFun, polynomialFamilyMapFun, polynomialFamilyMapFun, ← map_mul,
-      ← map_mul]
-    congr 2
-    simpa only [supportFamily, mul_zero] using Function.extend_mul toSupport f g 0 0
-  map_zero' := by
-    rw [polynomialFamilyMapFun, supportFamily, Function.extend_zero, map_zero, map_zero]
-  map_add' f g := by
-    rw [polynomialFamilyMapFun, polynomialFamilyMapFun, polynomialFamilyMapFun, ← map_add,
-      ← map_add]
-    congr 2
-    simpa only [supportFamily, add_zero] using Function.extend_add toSupport f g 0 0
-  commutes' c := eq_of_forall_mul_e_eq fun i => by
-    rw [polynomialFamilyMapFun_mul_e, IsIdempotentElem.Corner.val_algebraMap, smul_mul_assoc,
-      contentIdempotent_mul_e, ite_eq_left (content_toSupport i), Pi.algebraMap_apply,
-      MvPolynomial.algebraMap_eq, orderedProdEval_C, Algebra.smul_def]
-
-/-- The projection of the evaluation of a family to a sequence of content `ν` is the
-corresponding polynomial evaluated at the dots. -/
-@[simp]
-theorem polynomialFamilyMap_mul_e (f : Seq ν → MvPolynomial (Fin ν.degree) k) (i : Seq ν) :
-    (polynomialFamilyMap P ν f).val * e (fun r => ⟨i r, i.apply_mem_support r⟩) =
-      orderedProdEval y (f i) * e (fun r => ⟨i r, i.apply_mem_support r⟩) :=
-  polynomialFamilyMapFun_mul_e f i
-
-/-- A family supported on one sequence evaluates to the corresponding polynomial times its
-sequence idempotent, compressed to `R(ν)`. -/
-theorem polynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν.degree) k) :
-    polynomialFamilyMap P ν (Pi.single i p) =
-      (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
-        (orderedProdEval y p * e (fun r => ⟨i r, i.apply_mem_support r⟩)) := by
-  classical
-  refine eq_of_forall_mul_e_eq fun j => ?_
-  rw [polynomialFamilyMap_mul_e, val_compress_contentIdempotent_mul_e,
-    ite_eq_left (content_toSupport j), mul_assoc, e_mul_e]
-  by_cases hij : i = j
-  · subst hij
-    simp
-  · have hne : toSupport i ≠ toSupport j := toSupport_injective.ne hij
-    simp [Pi.single_eq_of_ne' hij, hne]
-
-/-- Invariant fixed-content families evaluate to central elements of `R(ν)`. -/
-theorem polynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :
-    polynomialFamilyMap P ν f.val ∈ Subalgebra.center k (ContentQuiverHeckeAlgebra P ν) :=
-  Subalgebra.map_center_le_center
-    ((isIdempotentElem_contentIdempotent _).compressAlgHom_surjective k
-      (isMulCentral_contentIdempotent _))
-    ⟨_, QuiverHeckeAlgebra.polynomialFamilyMap_mem_center
-      (supportFamily_mem_invariantPolynomialFamilies f.property), rfl⟩
-
-/-- The central scalar structure of `R(ν)` over the invariant fixed-content polynomial
-families. -/
-instance algebraContentPolynomialInvariants :
-    Algebra (contentPolynomialInvariants ν k) (ContentQuiverHeckeAlgebra P ν) :=
-  ((polynomialFamilyMap P ν).comp (contentPolynomialInvariants ν k).val).toRingHom.toAlgebra'
-    fun f a => (Subalgebra.mem_center_iff.mp (polynomialFamilyMap_mem_center P ν f) a).symm
-
-/-- Invariant scalars act on `R(ν)` by evaluating their polynomial families. -/
-@[simp]
-theorem algebraMap_contentPolynomialInvariants_apply (f : contentPolynomialInvariants ν k) :
-    algebraMap (contentPolynomialInvariants ν k) (ContentQuiverHeckeAlgebra P ν) f =
-      polynomialFamilyMap P ν f.val := (rfl)
-
-/-- The invariant-family scalar structure extends the coefficient-ring structure. -/
-instance : IsScalarTower k (contentPolynomialInvariants ν k) (ContentQuiverHeckeAlgebra P ν) :=
-  IsScalarTower.of_algebraMap_eq fun c => by
-    rw [algebraMap_contentPolynomialInvariants_apply, Subalgebra.coe_algebraMap, AlgHom.commutes]
 
 /-- Every central element of `R(ν)` is the evaluation of an invariant fixed-content polynomial
 family. -/
@@ -239,9 +84,9 @@ theorem exists_polynomialFamilyMap_eq_of_mem_center {a : ContentQuiverHeckeAlgeb
   obtain ⟨g, hg, hga⟩ := QuiverHeckeAlgebra.exists_polynomialFamilyMap_eq_of_mem_center _ _
     (((isIdempotentElem_contentIdempotent _).val_mem_center_iff
       (isMulCentral_contentIdempotent _)).2 ha)
-  refine ⟨fun i => g (toSupport i), mem_contentPolynomialInvariants.mpr fun w i => ?_,
+  refine ⟨fun i => g i.toSupport, mem_contentPolynomialInvariants.mpr fun w i => ?_,
     eq_of_forall_mul_e_eq fun i => ?_⟩
-  · rw [toSupport_smul]
+  · rw [Seq.toSupport_smul]
     exact mem_invariantPolynomialFamilies.mp hg w _
   · rw [polynomialFamilyMap_mul_e, ← hga, QuiverHeckeAlgebra.polynomialFamilyMap_mul_e]
 
@@ -313,10 +158,19 @@ private theorem crossingPolynomialFamilyMap_bijective
     simp only [b, Pi.basis_apply]
     rw [crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
     refine Subtype.ext ?_
-    simp [σ, polynomialFamilyMap_single, content_toSupport, mul_assoc,
-      ((isMulCentral_contentIdempotent (P := P.restrict
-        (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
-        (ν.subtypeDomain (· ∈ ν.support))).comm _).left_comm]
+    -- The central idempotent `e(ν)` commutes past the crossing word, where it is absorbed by
+    -- the sequence idempotent.
+    have hcomm := fun a b => ((isMulCentral_contentIdempotent (P := P.restrict
+      (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
+      (ν.subtypeDomain (· ∈ ν.support))).comm a).left_comm b
+    simp only [AlgHom.toRingHom_eq_coe, MvPolynomial.coe_basisMonomials, LinearMap.coe_comp,
+      AlgHom.coe_toLinearMap, AlgHom.coe_mk, RingHom.coe_coe, Function.comp_apply,
+      polynomialFamilyMap_single, orderedProdEval_monomial, one_smul, map_mul,
+      LinearMap.mulLeft_apply, IsIdempotentElem.Corner.val_mul,
+      IsIdempotentElem.val_compressAlgHom, contentIdempotent_mul_e, Seq.content_toSupport,
+      ↓reduceIte, mul_assoc, hcomm, Equiv.trans_apply, Equiv.sigmaEquivProd_apply,
+      Equiv.prodCongr_apply, Equiv.coe_refl, Equiv.coe_trans, Equiv.coe_prodComm, Prod.map_apply,
+      id_eq, Prod.swap_prod_mk, val_basisOfReducedWords_apply, σ]
   rw [← LinearMap.coe_restrictScalars k, h]
   exact (b.equiv (basisOfReducedWords P ν ω hω hprod) σ).bijective
 
