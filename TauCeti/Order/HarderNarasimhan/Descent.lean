@@ -193,8 +193,7 @@ omit [IsStrictOrderedRing 𝕜] in
 degree. -/
 theorem IsHNSeries.comap {p : LTSeries L} {hφ : Function.Injective φ}
     (hp : D.IsHNSeries (p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ))) :
-    (D.comap φ hφ).IsHNSeries p :=
-  by
+    (D.comap φ hφ).IsHNSeries p := by
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
   · have hs := hp.semistable i
     simp only [LTSeries.map_apply] at hs
