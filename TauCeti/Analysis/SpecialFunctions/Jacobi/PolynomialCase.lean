@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -30,6 +31,11 @@ the series terminates. This file gives two forms of the Jacobi function at these
   this case follows from evenness in the spectral parameter
   (`Complex.jacobiFunction_neg_spectral`).
 
+The coefficient comparison behind the second form also gives the hypergeometric form of the
+Jacobi polynomial itself,
+`P_k^{(α,β)}(1 + 2u) = (α + 1)_k / k! · (1 + u)^k ₂F₁(-k, -k - β; α + 1; u / (1 + u))`,
+with Mathlib's Gauss series `ordinaryHypergeometric`.
+
 ## Main results
 
 * `Complex.jacobiFunction_I_mul_eq_pow_mul_Gamma_mul_regularizedGaussHGFun`: the terminating
@@ -38,6 +44,8 @@ the series terminates. This file gives two forms of the Jacobi function at these
   `φ_{i(2k+ρ)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`.
 * `Complex.jacobiFunction_neg_eq_jacobi`: if `α + 1` is not a pole of `Γ`, the same at
   `λ = -i(2k + ρ)`.
+* `Polynomial.eval_one_add_two_mul_jacobi_eq_ordinaryHypergeometric`: the hypergeometric form
+  of `P_k^{(α,β)}`, when `(α + 1)_k ≠ 0` and `1 + u ≠ 0` (DLMF 18.5.8).
 
 ## References
 
@@ -147,3 +155,36 @@ theorem jacobiFunction_neg_eq_jacobi (α β : ℂ) (hα : ∀ k : ℕ, α + 1 �
   rw [jacobiFunction_neg_spectral, jacobiFunction_eq_jacobi α β hα]
 
 end Complex
+
+namespace Polynomial
+
+/-- **The hypergeometric form of the Jacobi polynomial** (DLMF 18.5.8, written with
+`x = 1 + 2u`, so that `(1 + x) / 2 = 1 + u` and `(x - 1) / (x + 1) = u / (1 + u)`):
+`P_n^{(α,β)}(1 + 2u) = (α + 1)_n / n! · (1 + u)^n ₂F₁(-n, -n - β; α + 1; u / (1 + u))`,
+when `(α + 1)_n ≠ 0` and `1 + u ≠ 0`. -/
+theorem eval_one_add_two_mul_jacobi_eq_ordinaryHypergeometric (α β u : ℂ) (n : ℕ)
+    (hα : (ascPochhammer ℂ n).eval (α + 1) ≠ 0) (hu : 1 + u ≠ 0) :
+    (jacobi α β n).eval (1 + 2 * u) =
+      (ascPochhammer ℂ n).eval (α + 1) / n ! * (1 + u) ^ n *
+        ordinaryHypergeometric (-n : ℂ) (-n - β) (α + 1) (u / (1 + u)) := by
+  rw [eval_one_add_two_mul_jacobi, TauCeti.ordinaryHypergeometric_neg_nat_eq_sum, mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  -- the coefficient of `uⁱ (1 + u)ⁿ⁻ⁱ` is `(α + 1)_n / n!` times the `i`-th Gauss coefficient
+  have hc : jacobiCoeff α β i (n - i) = (ascPochhammer ℂ n).eval (α + 1) / n ! *
+      ((i ! : ℂ)⁻¹ * (ascPochhammer ℂ i).eval (-n : ℂ) * (ascPochhammer ℂ i).eval (-n - β) *
+        ((ascPochhammer ℂ i).eval (α + 1))⁻¹) := by
+    have hg : (i ! : ℂ)⁻¹ * (ascPochhammer ℂ i).eval (-n : ℂ) *
+        (ascPochhammer ℂ i).eval (-n - β) * ((ascPochhammer ℂ i).eval (α + 1))⁻¹ =
+        (ascPochhammer ℂ i).eval (-n : ℂ) * (ascPochhammer ℂ i).eval (-n - β) /
+          (i ! * (ascPochhammer ℂ i).eval (α + 1)) := by
+      ring
+    rw [hg, ← Complex.factorial_div_ascPochhammer_mul_jacobiCoeff α β hin hα]
+    field_simp
+  have hpow : (1 + u) ^ n = (1 + u) ^ i * (1 + u) ^ (n - i) := by
+    rw [← pow_add, Nat.add_sub_cancel' hin]
+  have hui : (1 + u) ^ i ≠ 0 := pow_ne_zero i hu
+  rw [hc, smul_eq_mul, div_pow, hpow]
+  field_simp
+
+end Polynomial
