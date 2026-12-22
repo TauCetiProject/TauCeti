@@ -32,6 +32,8 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 ## Main results
 
+* `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
+  the second.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
@@ -96,6 +98,11 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
     realPairWeil Φ s s' γ γ' p = piPairWeil s' s (InfinitePlace E) γ (-γ')
       (fun w ↦ fockUnitaryAt Φ w s' p.2, fun w ↦ fockUnitaryAt Φ w s p.1) :=
   (rfl)
+
+/-- The action of the first group alone does not depend on the weight `γ` of the second group. -/
+theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
+    realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
+  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
 
 /-- The real Weil action is jointly continuous in the pair and the Fock vector. -/
 @[fun_prop]
