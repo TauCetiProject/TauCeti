@@ -563,6 +563,14 @@ noncomputable def genericAlgFunctor (ψ : k →+* Localization.Away (p : R)) :
     intro x
     exact DFunLike.congr_fun (genericRingMap_comp (c := _) f g) x
 
+/-- The object of `genericAlgFunctor ψ` at `c` is `T` with the `k`-algebra structure
+`k → R[1/p] → T`. -/
+theorem genericAlgFunctor_obj (ψ : k →+* Localization.Away (p : R)) :
+    (genericAlgFunctor ψ).obj c =
+      let : Algebra k c.GenericRing := (c.genericStructureMap.comp ψ).toAlgebra
+      CommAlgCat.of k c.GenericRing :=
+  (rfl)
+
 /-- On elements, `genericAlgFunctor ψ` acts by `genericRingMap`. -/
 @[simp]
 theorem genericAlgFunctor_map_apply (ψ : k →+* Localization.Away (p : R)) (f : c ⟶ d)

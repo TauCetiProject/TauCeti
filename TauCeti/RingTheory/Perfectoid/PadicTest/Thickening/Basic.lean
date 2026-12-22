@@ -109,6 +109,11 @@ def thickeningMap (f : c ⟶ d) : c.Thickening →+* d.Thickening :=
   fontaineThickeningMap p 2 f.toRingHom
 
 variable {c} in
+/-- `thickeningMap f` is main's `fontaineThickeningMap` of the underlying ring map. -/
+theorem thickeningMap_def (f : c ⟶ d) : thickeningMap f = fontaineThickeningMap p 2 f.toRingHom :=
+  (rfl)
+
+variable {c} in
 @[simp]
 theorem thickeningMap_mk (f : c ⟶ d) (x : Localization.Away (p : WittVector p c.TiltRing)) :
     thickeningMap f (Ideal.Quotient.mk _ x) =
@@ -142,6 +147,11 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 def thickeningStructureMap : fontaineThickening R p 2 →+* c.Thickening :=
   fontaineThickeningMap p 2 c.structureMap
 
+/-- `thickeningStructureMap` is main's `fontaineThickeningMap` of the structure map. -/
+theorem thickeningStructureMap_def :
+    c.thickeningStructureMap = fontaineThickeningMap p 2 c.structureMap :=
+  (rfl)
+
 @[simp]
 theorem thickeningStructureMap_mk (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     c.thickeningStructureMap (Ideal.Quotient.mk _ x) =
@@ -161,6 +171,12 @@ omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
 /-- The projection `B_S → T = S[1/p]`, induced by `θ[1/p]`. -/
 def thickeningProj : c.Thickening →+* c.GenericRing :=
   fontaineThickeningProj c.ProdRing p 2 two_ne_zero
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- `thickeningProj` is main's `fontaineThickeningProj`. -/
+theorem thickeningProj_def :
+    c.thickeningProj = fontaineThickeningProj c.ProdRing p 2 two_ne_zero :=
+  (rfl)
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
 @[simp]
@@ -236,6 +252,14 @@ variable {c} in
 theorem thickeningFunctor_map_apply (ρ : k →+* fontaineThickening R p 2) (f : c ⟶ d)
     (x : c.Thickening) :
     ((thickeningFunctor ρ).map f).hom x = thickeningMap f x :=
+  (rfl)
+
+/-- The object of `thickeningFunctor ρ` at `c` is `B_S` with the `k`-algebra structure
+`k → B_R → B_S`. -/
+theorem thickeningFunctor_obj (ρ : k →+* fontaineThickening R p 2) :
+    (thickeningFunctor ρ).obj c =
+      let : Algebra k c.Thickening := (c.thickeningStructureMap.comp ρ).toAlgebra
+      CommAlgCat.of k c.Thickening :=
   (rfl)
 
 /-- The `k`-algebra structure of `(thickeningFunctor ρ).obj c` is `k → B_R → B_S`. -/

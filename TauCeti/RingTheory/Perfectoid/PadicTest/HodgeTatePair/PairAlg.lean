@@ -384,6 +384,14 @@ theorem pairAlg_map_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRin
     ((pairAlg hker hτ ρ).map f).hom x = pairRingMap hker hτ f x :=
   (rfl)
 
+/-- The object of `pairAlg hker hτ ρ` at `P` is `B_{S,M}` with the `k`-algebra structure
+`pairRingAlgebraMap ρ P`. -/
+theorem pairAlg_obj (P : HodgeTatePair p R) :
+    (pairAlg hker hτ ρ).obj P =
+      let : Algebra k P.pairRing := (pairRingAlgebraMap ρ P).toAlgebra
+      CommAlgCat.of k P.pairRing :=
+  (rfl)
+
 /-- The `k`-algebra structure of `(pairAlg hker hτ ρ).obj P` is `pairRingAlgebraMap ρ P`. -/
 @[simp]
 theorem algebraMap_pairAlg_obj (P : HodgeTatePair p R) (t : k) :
@@ -397,6 +405,9 @@ def pairAlgToSqZero :
       CommAlgCat.HodgePair.sqZeroExt where
   app P :=
     let : Algebra k P.pairRing := (pairRingAlgebraMap ρ P).toAlgebra
+    -- `commutes'`: the `T ⊕ M` component of `pairRingAlgebraMap ρ P t` is `inl (θ(ρ(t)))` by
+    -- definition (`pairRingAlgebraMap_apply_val`), which is the algebra map of `T ⊕ M` for the
+    -- structure `k → R[1/p] → T` that `toHodgePair` puts on `T`.
     CommAlgCat.ofHom
       { (RingHom.snd _ _).comp P.pairRing.subtype with commutes' := fun _ ↦ rfl }
   naturality {P Q} f := by
