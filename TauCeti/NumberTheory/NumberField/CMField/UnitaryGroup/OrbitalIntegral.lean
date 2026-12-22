@@ -23,23 +23,23 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # Orbital integrals on adelic unitary groups
 
 Let `V` be a framed hermitian space of signs `s` over a CM field `E`, of dimension `n`, let `k` be a
-function on `G_∞(s)` and `φ` a function on the finite adelic unitary group `G_f`. The **orbital
-integral** of `k ⊗ φ` at a rational point `γ` is the integral of `x ↦ (k ⊗ φ)(x⁻¹ γ x)` over
-`Z_γ \ G(s)`, where `Z_γ` is the centraliser of `γ` in the rational points. It is the integral of
-`k ⊗ φ` against the orbital measure of `γ` for the counting measure on `Z_γ`
-(`TauCeti.FramedHermitianSpace.orbitalIntegral`), and it depends only on the rational conjugacy
-class of `γ` (`TauCeti.FramedHermitianSpace.orbitalIntegral_eq_of_isConj`).
+measurable function on `G_∞(s)` and `φ` a measurable function on the finite adelic unitary group
+`G_f`. The **orbital integral** of `k ⊗ φ` at a rational point `γ` is the integral of
+`x ↦ (k ⊗ φ)(x⁻¹ γ x)` over `Z_γ \ G(s)`, where `Z_γ` is the centraliser of `γ` in the rational
+points. It is defined as the integral of `k ⊗ φ` against the orbital measure of `γ` for the counting
+measure on `Z_γ` (`TauCeti.FramedHermitianSpace.orbitalIntegral`), and it depends only on the
+rational conjugacy class of `γ` (`TauCeti.FramedHermitianSpace.orbitalIntegral_eq_of_isConj`).
 
 Let `γ` have irreducible characteristic polynomial, let `φ` be bounded with compact support, and let
-`|k(z)| ‖z‖ ^ B` be bounded with `B > 4 n³ + 4 n²`. Then the orbital integral converges absolutely,
-and it is the integral over `Γ_V \ G(s)` of the sum of `(k ⊗ φ)(x⁻¹ δ x)` over the rational
-conjugates `δ` of `γ`
+`|k(z)| ‖z‖ ^ B` be bounded with `B > 4 n³ + 4 n²` (any `B` if `n = 0`), where `‖z‖ = ∏_w ‖z_w‖` is
+the size of `z ∈ G_∞(s)` (`TauCeti.infiniteAdelicUnitaryGroup.size`). Then the orbital integral
+converges absolutely, and it is the integral over `Γ_V \ G(s)` of the sum of `(k ⊗ φ)(x⁻¹ δ x)` over
+the rational conjugates `δ` of `γ`
 (`TauCeti.FramedHermitianSpace.integral_partialKernel_conjugatesOf_eq_orbitalIntegral`). The sum is
 bounded in `x`, and `Γ_V \ G(s)` has finite volume, so the sum over the conjugates unfolds. For a
 set of conjugacy classes of such points, the integral of the sum over all points in these classes is
@@ -79,10 +79,9 @@ theorem map_centralizer_le_centralizer_rationalEmbedding (γ : unitaryGroupOf V.
 
 variable [MeasurableSpace (adelicUnitaryGroup E s)]
 
-/-- The **orbital integral** of `k ⊗ φ` at a rational point `γ`: the integral of
-`(k ⊗ φ)(x⁻¹ γ x)` over `Z_γ \ G(s)`, where `Z_γ` is the centraliser of `γ` in `U(J)(E⁺)`. It is
-defined as the integral of `k ⊗ φ` against the orbital measure of `γ` for the counting measure on
-`Z_γ`. -/
+/-- The **orbital integral** of `k ⊗ φ` at a rational point `γ`: the integral of `k ⊗ φ` against the
+orbital measure of `γ` for the counting measure on the centraliser `Z_γ` of `γ` in `U(J)(E⁺)`. For
+measurable `k` and `φ` it is the integral of `(k ⊗ φ)(x⁻¹ γ x)` over `Z_γ \ G(s)`. -/
 def orbitalIntegral (μ : Measure (adelicUnitaryGroup E s))
     (k : infiniteAdelicUnitaryGroup E s → ℂ) (φ : finiteAdelicUnitaryGroup E ι → ℂ)
     (γ : unitaryGroupOf V.gram) : ℂ :=
