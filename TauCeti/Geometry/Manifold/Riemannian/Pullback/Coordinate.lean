@@ -138,13 +138,10 @@ theorem coordinatePullback_comp [DecidableEq κ] [Fintype μ]
         Matrix.of (fun k i ↦ fderiv ℝ ψ₁ x (EuclideanSpace.single i 1) k) := by
     ext m i
     rw [Matrix.of_apply, Matrix.mul_apply, fderiv_comp x hψ₂ hψ₁, ContinuousLinearMap.comp_apply]
+    set D := (fderiv ℝ ψ₂ (ψ₁ x)).toLinearMap
     set v := fderiv ℝ ψ₁ x (EuclideanSpace.single i 1)
-    have hv : v = ∑ k : κ, v k • EuclideanSpace.single k (1 : ℝ) := by
-      simpa [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply] using
-        ((EuclideanSpace.basisFun κ ℝ).sum_repr v).symm
-    conv_lhs => rw [hv]
-    simp only [map_sum, map_smul, WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul,
-      Pi.smul_apply, smul_eq_mul, Matrix.of_apply, mul_comm, v]
+    simpa [D, v, Matrix.mulVec, dotProduct] using
+      congrFun (Matrix.ofLp_toLpLin 2 2 (Matrix.toEuclideanLin.symm D) v) m
   simp only [coordinatePullback_def, Function.comp_apply, hJ, Matrix.transpose_mul,
     Matrix.mul_assoc]
 
