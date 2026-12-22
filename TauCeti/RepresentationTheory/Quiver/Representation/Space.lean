@@ -41,6 +41,8 @@ representations of `Q` with underlying spaces `V`, and the nilpotent representat
 
 ## Main results
 
+* `TauCeti.RepresentationSpace.finrank_eq`: for a finite quiver and finite free vertex modules,
+  `E_V` is finite and free, of rank `Σ_(a, b) #(a ⟶ b) · dim V a · dim V b`.
 * `TauCeti.RepresentationSpace.eulerForm_eq_finrank_end_sub_finrank`: for a finite quiver and
   finite-dimensional `V` of dimension vector `ν`, `dim G_V − dim E_V = ⟨ν, ν⟩`, the Euler form.
 * `TauCeti.RepresentationSpace.mem_orbit_iff_nonempty_iso`: two points lie in the same
@@ -472,6 +474,33 @@ theorem exists_nonempty_toQuiverRep_iso (M : QuiverRep k Q) (φ : ∀ i : Q, M.o
 end QuiverRep
 
 /-! ### The dimension of the representation space -/
+
+section Finite
+
+variable [Finite Q] [∀ a b : Q, Finite (a ⟶ b)] [∀ i, Module.Free k (V i)]
+  [∀ i, Module.Finite k (V i)]
+
+/-- For a quiver with finitely many vertices and arrows and finite free vertex modules, the
+representation space is a free module. -/
+instance : Module.Free k (RepresentationSpace k V) :=
+  inferInstanceAs (Module.Free k (∀ a b : Q, (a ⟶ b) → (V a →ₗ[k] V b)))
+
+/-- For a quiver with finitely many vertices and arrows and finite free vertex modules, the
+representation space is a finite module; over a field, it is finite-dimensional. -/
+instance : Module.Finite k (RepresentationSpace k V) :=
+  inferInstanceAs (Module.Finite k (∀ a b : Q, (a ⟶ b) → (V a →ₗ[k] V b)))
+
+end Finite
+
+/-- **The rank of the representation space**: for a quiver with finitely many vertices and arrows
+and finite free vertex modules, `dim E_V = Σ_(a, b) #(a ⟶ b) · dim V a · dim V b`. -/
+theorem finrank_eq [StrongRankCondition k] [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)]
+    [∀ i, Module.Free k (V i)] [∀ i, Module.Finite k (V i)] :
+    finrank k (RepresentationSpace k V) =
+      ∑ a, ∑ b, Fintype.card (a ⟶ b) * (finrank k (V a) * finrank k (V b)) := by
+  -- `E_V` is the iterated product `Π a b, (a ⟶ b) → (V a →ₗ[k] V b)` by definition.
+  change finrank k (∀ a b : Q, (a ⟶ b) → (V a →ₗ[k] V b)) = _
+  simp [Module.finrank_pi_fintype, Module.finrank_linearMap]
 
 section Dimension
 
