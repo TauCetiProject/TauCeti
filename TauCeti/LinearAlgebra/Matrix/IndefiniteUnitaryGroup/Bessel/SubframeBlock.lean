@@ -139,7 +139,6 @@ theorem norm_det_submatrix_besselSubframe_frameGram_eq_norm_frameMinor {γ : G} 
     simp [hx]
   · obtain rfl : r = i := (hij.trans (min_eq_left h_top.le)).symm
     obtain rfl : j = r + 1 := le_antisymm hj h_top
-    have h_id : Fin.castLE hj = id := funext fun _ ↦ Fin.ext rfl
-    rw [besselSubframe_self, h_id]
+    rw [besselSubframe_self, Fin.castLE_rfl]
 
 end TauCeti
