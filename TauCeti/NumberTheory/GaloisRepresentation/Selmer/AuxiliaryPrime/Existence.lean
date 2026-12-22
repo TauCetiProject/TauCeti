@@ -112,7 +112,7 @@ variable {E : Type} [Field E] [NumberField E]
 /-- **Roots of `T`-units fixed by inertia.** Let `R'` be a set of places off `T` at which `q` is a
 unit. Every element of the normal closure of the inertia above `R'` fixes every `q`-th root of
 every `T`-unit: the elements with this property form a normal subgroup, which contains the inertia
-groups above `R'` by `ValuationSubring.apply_eq_self_of_mem_map_inertiaSubgroup`. -/
+groups above `R'` by `ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`. -/
 theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ} (hq : q ≠ 0)
     {T R' : Set (HeightOneSpectrum (𝓞 E))} (hR'T : ∀ w ∈ R', w ∉ T)
     (hR'q : ∀ w ∈ R', (q : 𝓞 E) ∉ w.asIdeal) {z : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
@@ -278,7 +278,7 @@ arithmetic Frobenius element at `Q` lies in `W`. Then for a tame generator `γ` 
 (`exists_isTameGeneratorAt`) there are `φ ∈ W` and `χ` with `χ(φ) = 1` forming auxiliary prime
 data `(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with `T' ∪ conj T' ⊆ T`: `χ` comes
 from `exists_isFromU1_apply_eq_ofAdd_one` and `φ = σ γ ^ j` for a suitable `j`. -/
-theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k : ℕ} [NeZero q]
+theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k : ℕ}
     {T : Set (HeightOneSpectrum (𝓞 E))}
     (hT : sIntegralUnits (𝓞 E) E T ⊔ (unitEmbedding (𝓞 E) E).range = ⊤)
     {P : HeightOneSpectrum (𝓞 E)} (hPT : P ∉ T) (hP : P.conjPlace ≠ P)
@@ -294,6 +294,11 @@ theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k :
       (χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)), φ ∈ W ∧ χ φ = 1 ∧
       ∀ T' : Set (HeightOneSpectrum (𝓞 E)), T' ∪ HeightOneSpectrum.conjPlace ⁻¹' T' ⊆ T →
         IsAuxPrimeData T' P q Q φ γ χ := by
+  -- `q ≠ 0`, as the residue field at `P` has more than one element
+  have : NeZero q := ⟨by
+    rintro rfl
+    obtain ⟨h, -⟩ := Nat.card_eq_one_iff_unique.1 (by simpa using hcard)
+    exact not_subsingleton _ h⟩
   obtain ⟨γ, hγ⟩ := exists_isTameGeneratorAt (v := P) Q
   obtain ⟨χ, hχγ, hχ⟩ := exists_isFromU1_apply_eq_ofAdd_one hT hPT hP hcard hσ hγ hroot
   have hγI : γ ∈ inertiaGroup E Q := (inertiaGroup_eq_map_inertiaSubgroup Q).symm ▸ hγ.mem_inertia
