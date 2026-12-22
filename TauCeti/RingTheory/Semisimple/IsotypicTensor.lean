@@ -7,16 +7,14 @@ module
 
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
--- Non-public: coordinates in a basis of the multiplicity space are used only inside the proof of
--- injectivity.
-import Mathlib.LinearAlgebra.TensorProduct.Basis
--- Non-public: Schur's lemma over an algebraically closed field.
-import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
 -- Non-public: the rank of a product with finitely many nontrivial factors is used only inside the
 -- proof of the hom-space dimension formula.
 import TauCeti.LinearAlgebra.Pi
 -- Non-public: supported target finiteness is used only inside the hom-dimension formula.
 import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
+-- Non-public: used only inside the proofs of injectivity.
+import TauCeti.Algebra.DirectSum.Module
+import TauCeti.RingTheory.SimpleModule.IndependentMaps
 -- Non-public: flatness of a vector space is used only inside the proof that a multiplicity space
 -- is simple for a commuting action.
 import Mathlib.RingTheory.Flat.Basic
@@ -154,42 +152,6 @@ variable [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
 variable [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
 variable [IsSimpleModule A S]
 
-/-- If every `A`-endomorphism of the simple module `S` is a scalar, linearly independent maps
-`b i : S →ₗ[A] M` have independent ranges: `∑ i, b i (v i) = 0` only for `v = 0`. -/
-private theorem finsuppLsum_injective_of_linearIndependent {ι : Type*}
-    (hEnd : Function.Surjective (algebraMap k (Module.End A S))) {b : ι → S →ₗ[A] M}
-    (hb : LinearIndependent k b) : Function.Injective (Finsupp.lsum ℕ b) := by
-  classical
-  rw [← LinearMap.ker_eq_bot]
-  by_contra hne
-  -- A simple submodule of the kernel is a copy of `S`, embedded by scalars `c i`.
-  obtain ⟨m, hm, hmle⟩ := (eq_bot_or_exists_atom_le (LinearMap.ker (Finsupp.lsum ℕ b))).resolve_left
-    hne
-  have : IsSimpleModule A m := isSimpleModule_iff_isAtom.mpr hm
-  obtain ⟨e⟩ := (IsIsotypicOfType.of_isSimpleModule A S).finsupp ι m
-  have key : ∀ g : S →ₗ[A] (ι →₀ S), (∀ s, Finsupp.lsum ℕ b (g s) = 0) → ∀ s, g s = 0 := by
-    intro g hg s₀
-    choose c hc using fun i ↦ hEnd (FunLike.evalLinearMap A (ι →₀ S) i ∘ₗ g)
-    have hc' (i : ι) (s : S) : g s i = c i • s := by
-      simpa using (LinearMap.congr_fun (hc i) s).symm
-    by_contra h0
-    have hs₀ : s₀ ≠ 0 := fun h ↦ h0 (by rw [h, map_zero])
-    -- The support of `g s` lies in the support of `c`, which is that of `g s₀`.
-    have hsupp (s : S) : (g s).support ⊆ (g s₀).support := fun i hi ↦ by
-      rw [Finsupp.mem_support_iff, hc'] at hi ⊢
-      exact smul_ne_zero (left_ne_zero_of_smul hi) hs₀
-    have hzero : ∑ i ∈ (g s₀).support, c i • b i = 0 := by
-      ext s
-      have := hg s
-      rw [Finsupp.lsum_apply, Finsupp.sum_of_support_subset _ (hsupp s) _ (by simp)] at this
-      simpa [hc', LinearMap.map_smul_of_tower] using this
-    refine h0 (Finsupp.ext fun i ↦ ?_)
-    by_cases hi : i ∈ (g s₀).support
-    · rw [hc', linearIndependent_iff'.mp hb _ c hzero i hi, zero_smul, zero_apply]
-    · exact Finsupp.notMem_support_iff.mp hi
-  refine hm.1 ((Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_)
-  simpa using key (m.subtype ∘ₗ e.symm.toLinearMap) (fun s ↦ hmle (e.symm s).property) (e ⟨x, hx⟩)
-
 /-- **Evaluation is injective when the endomorphisms of `S` are scalars.** Here `S` is a simple
 module over an algebra over any field `k`, of any dimension, and the target `M` is arbitrary. -/
 theorem isotypicEval_injective_of_surjective_algebraMap
@@ -202,7 +164,7 @@ theorem isotypicEval_injective_of_surjective_algebraMap
   rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hx
   have : v = 0 := by
     refine (injective_iff_map_eq_zero _).mp
-      (finsuppLsum_injective_of_linearIndependent k hEnd b.linearIndependent) v ?_
+      (finsuppLsum_injective_of_linearIndependent hEnd b.linearIndependent) v ?_
     simpa [Finsupp.lsum_apply, Finsupp.sum, map_sum] using hx
   rw [this, map_zero]
 
@@ -438,11 +400,8 @@ theorem directSumIsotypicEval_injective_of_surjective_algebraMap
   -- Each summand maps injectively onto its isotypic component, and these are independent.
   have hind : iSupIndep fun j => LinearMap.range (isotypicEval k (A := A) (S := S j) (M := M)) := by
     simpa only [range_isotypicEval] using iSupIndep_isotypicComponent A M S hS
-  rw [directSumIsotypicEval_eq_lsum_comp, LinearMap.coe_comp]
-  exact hind.dfinsupp_lsum_injective.comp <|
-    (DFinsupp.mapRange_injective _ fun _ => map_zero _).mpr fun _ =>
-      (LinearMap.injective_rangeRestrict_iff _).mpr
-        (isotypicEval_injective_of_surjective_algebraMap k (hEnd _))
+  exact hind.directSum_toModule_injective fun j ↦
+    isotypicEval_injective_of_surjective_algebraMap k (hEnd j)
 
 /-- For pairwise non-isomorphic simple modules `S j`, finite-dimensional over the algebraically
 closed field `k`, evaluation `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. No finiteness is asked
