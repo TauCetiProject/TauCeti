@@ -40,7 +40,8 @@ Every `𝒢`-torsor has such sections locally on `S`: every point of `S` has an 
 `W` with a surjective, flat morphism `p : V ⟶ W` locally of finite presentation over which `P` has
 a section. Indeed, `P` has a section over a morphism `f : Y ⟶ S`, flat and locally of finite
 presentation, through that point; take for `W` the image of `f`, which is open since `f` is flat
-and locally of finite presentation, and for `p` the corestriction of `f`. The representing schemes over these neighbourhoods glue
+and locally of finite presentation, and for `p` the corestriction of `f`. The representing schemes
+over these neighbourhoods glue
 (`AlgebraicGeometry.Scheme.OpenCover.exists_hom_mem_nonempty_representableBy`), so that every
 `𝒢`-torsor is represented by a scheme affine over `S`
 (`CategoryTheory.Sheaf.Torsor.exists_isAffineHom_nonempty_representableBy`), with no Noetherian

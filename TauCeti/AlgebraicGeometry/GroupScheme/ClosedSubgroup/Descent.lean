@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.OverBaseChange
 public import TauCeti.CategoryTheory.Monoidal.Grp.Pullback
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 
 /-!
 # Effective fpqc descent of closed subgroup schemes
