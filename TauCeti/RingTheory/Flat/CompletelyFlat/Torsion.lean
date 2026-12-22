@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
@@ -93,14 +94,6 @@ private lemma isZero_Tor_succ_of_module_quotient (h : IsCompletelyFlatModule A I
     exact (hS N).isZero_Tor_succ_X₃ M (isZero_Tor_succ_finsupp_quotient h (n + 1) N)
       (ih (LinearMap.ker (Finsupp.linearCombination (A ⧸ I) (id : N → N))))
 
-/-- If the product `J * I` of two ideals kills `N`, then `J` kills `I • N`. -/
-private lemma isTorsionBySet_ideal_smul_top {N : Type*} [AddCommGroup N] [Module A N] {J : Ideal A}
-    (hN : Module.IsTorsionBySet A N (J * I : Ideal A)) :
-    Module.IsTorsionBySet A (I • ⊤ : Submodule A N) J := by
-  rw [Module.isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
-  rw [← Submodule.annihilator_top, Submodule.le_annihilator_iff, Submodule.mul_smul] at hN
-  exact Submodule.le_annihilator_iff.2 hN
-
 /-- The higher `Tor` of a completely flat module with a module killed by a power of `I` vanish. -/
 private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule A I M) (n k : ℕ)
     (N : Type u) [AddCommGroup N] [Module A N]
@@ -118,7 +111,7 @@ private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule 
     have hS : (ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ (by ext; simp)).ShortExact :=
       ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ K) K.injective_subtype
         K.mkQ_surjective
-    exact hS.isZero_Tor_X₂ M (ih K (isTorsionBySet_ideal_smul_top (by rwa [← pow_succ])))
+    exact hS.isZero_Tor_X₂ M (ih K (.ideal_smul_top (by rwa [← pow_succ])))
       (key (N ⧸ K) (Module.isTorsionBySet_quotient_ideal_smul N I))
 
 /-- The higher `Tor` of a completely flat module with an `I`-power torsion module vanish. -/
