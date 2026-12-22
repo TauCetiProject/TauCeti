@@ -170,16 +170,13 @@ theorem commute_permMatrix_iff {σ : Equiv.Perm n} :
 reindexing of vectors by `σ`: `M *ᵥ (x ∘ σ) = (M *ᵥ x) ∘ σ` for every vector `x`. -/
 theorem forall_mulVec_comp_eq_iff_commute_permMatrix {σ : Equiv.Perm n} :
     (∀ x : n → R, M *ᵥ (x ∘ σ) = (M *ᵥ x) ∘ σ) ↔ Commute M (σ.permMatrix R) := by
-  rw [commute_permMatrix_iff]
-  refine ⟨fun h i j ↦ ?_, fun h x ↦ funext fun i ↦ ?_⟩
-  · -- Test against the coordinate vector at `σ j`, which reindexes to the one at `j`.
-    have hj : (Pi.single (σ j) 1 : n → R) ∘ σ = Pi.single j 1 := by
-      ext k
-      simp [Pi.single_apply]
-    simpa [hj, mulVec_single_one] using (congrFun (h (Pi.single (σ j) 1)) i).symm
-  · rw [Function.comp_apply, mulVec_apply_eq_sum, mulVec_apply_eq_sum,
-      ← Equiv.sum_comp σ fun j ↦ M (σ i) j * x j]
-    simp only [Function.comp_apply, h]
+  -- Relabelling by `σ` after multiplying is multiplying the relabelled matrix and vector.
+  have h (x : n → R) : (M *ᵥ x) ∘ σ = M.submatrix σ σ *ᵥ (x ∘ σ) := by
+    rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  simp only [h]
+  rw [← σ.injective.surjective_comp_right.forall (p := fun y ↦ M *ᵥ y = M.submatrix σ σ *ᵥ y),
+    ← ext_iff_mulVec, commute_permMatrix_iff, ← Matrix.ext_iff]
+  exact forall₂_congr fun _ _ ↦ eq_comm
 
 /-- Applying an injective map `f` coordinatewise after a square matrix `M` gives a layer
 `x ↦ f ∘ (M *ᵥ x)` that intertwines the reindexing of vectors by `σ` exactly when `M` commutes
