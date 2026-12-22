@@ -91,7 +91,7 @@ theorem measurable_flightTime : Measurable fun q : ℂ × Circle => T.flightTime
       {q : ℂ × Circle | ∃ t ∈ Ioo 0 b, q.1 + t * (q.2 : ℂ) ∈ frontier T.carrier} :=
     isOpen_Ioo.measurableSet_setOf_exists_mem
       (f := fun (t : ℝ) (q : ℂ × Circle) => q.1 + t * (q.2 : ℂ)) (by fun_prop) isClosed_frontier
-  exact (hmeas c).union (MeasurableSet.iUnion fun m => hmeas m).compl
+  exact (hmeas c).union (MeasurableSet.iUnion fun m : ℕ => hmeas m).compl
 
 /-- The relative interior of a side is a Borel set. -/
 theorem measurableSet_sideInterior (s : T.Side) : MeasurableSet (T.sideInterior s) := by
