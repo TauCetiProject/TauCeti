@@ -60,11 +60,9 @@ orthogonal to that subgroup by zero outside `S`; it is then orthogonal to every 
 the sum of that annihilator and that open subgroup, which gives the required element of `T`.
 
 By global reciprocity `T` contains the localisation of `Sel_φ̂`. Poitou–Tate exactness for
-`E₂[φ̂]` says that it is exactly that localisation, and then the bound above is an equality
-(`TauCeti.Isogeny.relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_eq`, which takes the
-inclusion of Poitou–Tate exactness not given by reciprocity as a hypothesis). That equality is
-the comparison of Selmer groups in Cassels' formula for `#Sel_φ / #Sel_φ̂`, in which `S` must
-contain the infinite places.
+`E₂[φ̂]`, not yet available, says that it is exactly that localisation, and then the bound above
+is an equality. That equality is the comparison of Selmer groups in Cassels' formula for
+`#Sel_φ / #Sel_φ̂`, in which `S` must contain the infinite places.
 
 ## Main results
 
@@ -72,8 +70,6 @@ contain the infinite places.
   orthogonality bound.
 * `TauCeti.Isogeny.relIndex_selmerGroup_relaxedAt_mul_natCard_map_eq_prod_index`: the index
   formula for the annihilator `T`.
-* `TauCeti.Isogeny.relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_eq`: equality in the
-  orthogonality bound, given Poitou–Tate exactness.
 
 ## References
 
@@ -211,8 +207,8 @@ Then
 
 where `Sel_φ^S` is the `φ`-Selmer group relaxed at `S`, `Sel_φ̂,S` is the `φ̂`-Selmer group strict
 at `S`, and `H¹_φ(K_v)`, the local condition of `φ` at `v`, is the kernel of
-`H¹(K_v, E₁[φ]) → H¹(K_v, E₁)`. Given Poitou–Tate exactness it is an equality
-(`relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_eq`). -/
+`H¹(K_v, E₁[φ]) → H¹(K_v, E₁)`. Poitou–Tate exactness, not yet available, would make it an
+equality. -/
 theorem relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le :
     (φ.selmerGroup τ).relIndex ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup *
         ((φ.dual.selmerStructure τ).strictAt (S : Set _)).selmerGroup.relIndex
@@ -475,8 +471,8 @@ pairing, to the localisation of `H¹(K, E₁[φ])`. Then
 
 where `Sel_φ^S` is the `φ`-Selmer group relaxed at `S` and `H¹_φ(K_v)` the local condition of `φ`
 at `v`. By global reciprocity `T` contains the localisation of `Sel_φ̂`; Poitou–Tate exactness
-says that it is exactly that localisation, which turns this formula into
-`relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_eq`. -/
+says that it is exactly that localisation, which would turn this formula into an equality in
+`relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le`. -/
 theorem relIndex_selmerGroup_relaxedAt_mul_natCard_map_eq_prod_index :
     (φ.selmerGroup τ).relIndex ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup *
         Nat.card ((integralAddSubgroup (fun v : GlobalNumberFields.Place K ↦
@@ -501,50 +497,6 @@ theorem relIndex_selmerGroup_relaxedAt_mul_natCard_map_eq_prod_index :
   change _ * (_ * Nat.card ((dualAnnihilator φ τ).map (restrictDual φ S))) = _
   rw [← h]
   ring
-
-/-- **The Selmer index formula, given Poitou–Tate exactness.** Let `φ : E₁ → E₂` be an isogeny over
-a number field `K` and `S` a finite set of places of `K`. Suppose that every element of
-`P¹(E₂[φ̂])` orthogonal to the localisation of `H¹(K, E₁[φ])` is the localisation of a class of
-`H¹(K, E₂[φ̂])`; this is the inclusion of Poitou–Tate exactness not given by global reciprocity.
-Then the orthogonality bound `relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_le` is an
-equality:
-
-`[Sel_φ^S : Sel_φ] · [Sel_φ̂ : Sel_φ̂,S] = ∏_{v ∈ S} [H¹(K_v, E₁[φ]) : H¹_φ(K_v)]`. -/
-theorem relIndex_selmerGroup_relaxedAt_mul_relIndex_strictAt_dual_eq
-    (h : (φ.restrictedTateKerWeilPairing.flip.compl₂ (φ.restrictedKerLocalization τ)).ker ≤
-      (φ.restrictedDualKerLocalization τ).range) :
-    (φ.selmerGroup τ).relIndex ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup *
-        ((φ.dual.selmerStructure τ).strictAt (S : Set _)).selmerGroup.relIndex
-          (φ.dual.selmerGroup τ) =
-      ∏ v ∈ S, (φ.baseChange v.Completion).localKummerCondition.index := by
-  rw [← relIndex_selmerGroup_relaxedAt_mul_natCard_map_eq_prod_index φ τ S,
-    ← natCard_map_locDualRes]
-  -- under Poitou–Tate exactness, `dualAnnihilator` is the localisation of `Sel_φ̂`
-  have hT :
-      dualAnnihilator φ τ = (φ.dual.selmerGroup τ).map (φ.restrictedDualKerLocalization τ) := by
-    refine le_antisymm (fun w hw ↦ ?_) ?_
-    · rw [dualAnnihilator, AddSubgroup.mem_inf] at hw
-      obtain ⟨d, rfl⟩ := h hw.2
-      refine ⟨d, ?_, rfl⟩
-      rw [selmerGroup_dual_eq_comap_restrictedDualKerLocalization]
-      exact hw.1
-    · rintro _ ⟨d, hd, rfl⟩
-      rw [selmerGroup_dual_eq_comap_restrictedDualKerLocalization] at hd
-      refine AddSubgroup.mem_inf.mpr ⟨hd, ?_⟩
-      ext c
-      exact
-        restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero
-          φ τ c d
-  have hmap : (φ.dual.selmerGroup τ).map (locDualRes φ τ S) =
-      (dualAnnihilator φ τ).map (restrictDual φ S) := by
-    rw [hT, AddSubgroup.map_map]
-    congr 1
-    refine AddMonoidHom.ext fun d ↦ funext fun v ↦ ?_
-    rw [AddMonoidHom.comp_apply, restrictDual_apply, restrictedDualKerLocalization_apply,
-      locDualRes, AddMonoidHom.pi_apply]
-  -- `T` restricted to `S` is `(dualAnnihilator φ τ).map (restrictDual φ S)` by definition
-  rw [hmap]
-  rfl
 
 end Equality
 end TauCeti.Isogeny
