@@ -61,6 +61,8 @@ some real `s`.
   complex vector separately.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
   sup norm of the real parts of a complex vector by at most `‖A‖`.
+* `Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec`: the complexification of an injective real
+  matrix `A` satisfies `‖z‖ ≤ c ‖A *ᵥ z‖` for some constant `c`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
   matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
@@ -246,6 +248,21 @@ theorem norm_re_map_ofReal_mulVec_le [Fintype m] [Fintype n] (A : Matrix m n ℝ
     {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
   rw [← mulVec_re]
   exact (linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` whose linear map is injective is
+bounded below: there is `c ≥ 0` with `‖z‖ ≤ c ‖A *ᵥ z‖` for the sup norms. A left inverse `B` of
+`A` stays a left inverse after complexification, and `c` is the `L∞` operator norm of `B`. -/
+theorem exists_norm_le_mul_norm_map_ofReal_mulVec [Fintype m] [Fintype n] {A : Matrix m n ℝ}
+    (hA : Function.Injective A.mulVec) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ z : n → ℂ, ‖z‖ ≤ c * ‖A.map ((↑) : ℝ → ℂ) *ᵥ z‖ := by
+  classical
+  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
+  have hBA : LinearMap.toMatrix' g * A = 1 := by
+    have := LinearMap.toMatrix'_comp g A.mulVecLin
+    rwa [hg, LinearMap.toMatrix'_id, toMatrix'_mulVecLin, eq_comm] at this
+  refine ⟨‖(LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)‖, norm_nonneg _, fun z ↦ ?_⟩
+  have h := linfty_opNorm_mulVec ((LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
+  rwa [map_ofReal_mulVec_map_ofReal_mulVec, hBA, map_ofReal_one, one_mulVec] at h
 
 end linftyOp
 
