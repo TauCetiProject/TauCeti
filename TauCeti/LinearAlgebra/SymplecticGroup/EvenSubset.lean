@@ -306,6 +306,11 @@ theorem matrix_injective : Function.Injective matrix := by
     rw [matrix_mul, h, ← matrix_mul, inv_mul_cancel, matrix_one]
   exact (inv_mul_eq_one.mp (eq_one_of_matrix_eq_one this)).symm
 
+/-- Only the identity acts trivially on `W`. -/
+@[simp]
+theorem matrix_eq_one_iff {σ : Perm (Fin 6)} : matrix σ = 1 ↔ σ = 1 := by
+  rw [← matrix_one, matrix_injective.eq_iff]
+
 /-- The transposition `(12)` acts by the transvection `I₄ + E₁₄`. -/
 theorem matrix_swap_zero_one :
     matrix (swap 0 1) = !![1, 0, 0, 1; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
