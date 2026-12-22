@@ -327,8 +327,9 @@ private lemma nonempty_hnFiltration_subobject
     -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
     have hE : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE M X hMX.le))).ShortExact :=
       cokernelSequence_shortExact _
-    exact ⟨.ofShortExact hE F (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss))
-      fun i hi j hj => (Abelian.HNFiltration.phase_factor_single _ hj).trans_lt (hF i hi)⟩
+    have hφ := ObjectProperty.HomVanishing.phase_eq_of_iso (P := Z.IsSemistable) Z.phase
+    exact ⟨.ofShortExact hE F (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss)) hφ
+      fun i hi j hj => (Abelian.HNFiltration.phase_factor_single _ hφ hj).trans_lt (hF i hi)⟩
   rcases eq_or_ne M ⊥ with rfl | hM
   · exact ⟨.ofIsZero h0, by simp⟩
   have hM' : ⊥ < M := bot_lt_iff_ne_bot.2 hM
@@ -363,7 +364,8 @@ private lemma nonempty_hnFiltration_of_wellFounded
   -- The sequence is `ShortComplex.cokernelSequence`, unfolded to show its objects.
   have hE : (ShortComplex.mk _ _ (cokernel.condition (⊤ : Subobject E).arrow)).ShortExact :=
     cokernelSequence_shortExact _
-  exact ⟨.ofShortExact hE F (.ofIsZero (isZero_cokernel_of_epi _)) (by simp)⟩
+  exact ⟨.ofShortExact hE F (.ofIsZero (isZero_cokernel_of_epi _))
+    (ObjectProperty.HomVanishing.phase_eq_of_iso _) (by simp)⟩
 
 end Lattice
 
