@@ -430,9 +430,9 @@ theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬
   have h1 : (laurentQExpansion n fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)).orderTop =
       ((-(P.natDegree * n : ℕ) : ℤ) : WithTop ℤ) := by
     rw [hexp, LaurentSeries.orderTop_expand, LaurentSeries.orderTop_eval₂_C hLo hP0,
-      natDegree_map_eq_of_injective hinj, orderTop_laurentQExpansion_j]
-    -- `WithTop ℤ`'s `•` and `-1` are those of `ℤ`, coerced
-    change (((nPNat n : ℕ) • P.natDegree • (-1 : ℤ) : ℤ) : WithTop ℤ) = _
+      natDegree_map_eq_of_injective hinj, orderTop_laurentQExpansion_j, ← WithTop.coe_one,
+      ← WithTop.LinearOrderedAddCommGroup.coe_neg, ← WithTop.coe_nsmul, ← WithTop.coe_nsmul,
+      WithTop.coe_eq_coe]
     simp [nPNat, mul_comm]
   have h := h1.symm.trans h2
   rw [WithTop.coe_eq_coe, neg_inj] at h
