@@ -156,8 +156,8 @@ private def basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) : Measure (�
 private instance isAddHaarMeasure_basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) :
     (basisHaar b).IsAddHaarMeasure :=
   AddEquiv.isAddHaarMeasure_map _ (b.baseChange 𝔸[K]).equivFun.symm.toAddEquiv
-    (TauCeti.ModuleTopology.continuous_equivFun_symm _)
-    (TauCeti.ModuleTopology.continuous_equivFun _)
+    (TauCeti.ModuleTopology.continuous_equivFun_symm (b.baseChange 𝔸[K]))
+    (TauCeti.ModuleTopology.continuous_equivFun (b.baseChange 𝔸[K]))
 
 private theorem basisHaar_adeleTensorFundamentalDomain {ι : Type*} [Fintype ι]
     (b : Basis ι K V) : basisHaar b (adeleTensorFundamentalDomain b) = 1 := by

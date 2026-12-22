@@ -1,0 +1,301 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.GluedSolution
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
+
+/-!
+# PSS planes converging to a broken plane are glued solutions
+
+Let `u` be a Floer plane on the positive PSS plane `ℂ`, in the real coordinates `ℝ × ℝ ≃ ℂ`, whose
+end converges exponentially to a one-periodic orbit `x`, and `v` a Floer cylinder breaking off that
+end at `x`. Gluing the broken configuration `(u, v)` starts from the pre-glued plane
+`w_R = preglueEnd x u v R` (`TauCeti.Floer.PSSPlane.preglueEnd`). Given right inverses of the
+linearized operators `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)`, `2 < p < ∞`, of norm bounded
+independently of `R`, the solutions near `w_R` form a graph over the kernel of `D_{w_R}`, uniformly
+in `R`: there is `r > 0` such that the solutions `w_R + ξ` of the Floer equation in the orthonormal
+frame with `‖ξ‖ ≤ r` are determined by their kernel components `ξ - Q (D_{w_R} ξ)`, and every
+kernel element of norm at most `r / 2` is the kernel component of one of them
+(`TauCeti.Floer.PSSPlane.`
+`exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq`). This
+file proves that a sequence of Floer planes converging to the broken configuration in `W^{1,p}`
+enters that graph: it is eventually in the image of the gluing construction.
+
+Let `w_k` be `C²` maps of the plane solving the Floer equation, and `R_k → ∞` gluing parameters
+such that the orthonormal jets `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` of the differences
+`ξ_k = w_k - w_{R_k}` eventually lie in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the
+plane, with `Lᵖ` norms tending to zero.
+
+* **The differences lie in `W^{1,p}(ℂ)`.** Although `ξ_k` need not be compactly supported, the
+  class of its jet is an element of `W^{1,p}(ℂ)`
+  (`TauCeti.Floer.PSSPlane.toLp_orthonormalJet_mem_W1p`), whose norm, the `Lᵖ` norm of the jet,
+  tends to zero, so it is eventually at most any given `δ > 0`
+  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
+* **The planes are weak solutions near `w_{R_k}`.** Each `w_k` is a classical solution, so
+  `w_{R_k} + ξ_k` solves the Floer equation in the orthonormal frame
+  (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`).
+* **The kernel components tend to zero.** The linearized operators `D_{w_R}` are bounded uniformly
+  in `R` (`TauCeti.SymplecticForm.norm_floerConformalW1pOperator_apply_le`), since their coefficient
+  fields are bounded through the uniform bound on `ρ^(-1/2) ∂t w_R`
+  (`TauCeti.Floer.PSSPlane.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`),
+  and the right inverses `Q` have norm at most `C₁`, so the kernel components
+  `ξ_k - Q (D_{w_{R_k}} ξ_k)` tend to zero as well.
+* **Surjectivity of the gluing construction.** So for every `ε > 0` and every large `k`, `ξ_k` has
+  norm at most `ε`, its kernel component has norm at most `ε`, and `ξ_k` is the only solution in
+  the ball of radius `r` with that kernel component
+  (`TauCeti.Floer.PSSPlane.`
+  `exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd`). For
+  `ε ≤ r / 2` this says that `w_k` is the solution which the gluing construction attaches to a
+  kernel element of norm at most `r / 2`.
+
+This is the argument of `TauCeti.SymplecticForm.`
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd` at the end
+of a pair of pants, carried over to the end of a plane, which in the real coordinates has no
+puncture besides its end.
+
+The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(ℂ, ρ ds dt)` is a hypothesis. It does not
+involve the Floer data: it follows from the convergence of the `w_k` to the broken configuration in
+`C¹` with exponential bounds along the neck and the end, the a priori estimate behind the gluing
+theorem (`TauCeti.Floer.PSSPlane.`
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
+The target is a symplectic vector space.
+
+## Main results
+
+* `TauCeti.Floer.PSSPlane.`
+  `exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd`:
+  Floer planes converging to a broken plane in `W^{1,p}` are eventually glued solutions.
+
+## References
+
+* S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
+  cohomology*, in *Contact and symplectic geometry*, Publ. Newton Inst. 8 (1996), 171–200, on the
+  gluing of Floer cylinders to the ends of the PSS planes.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
+  Colloquium Publications 52 (2012), Chapter 10, on the surjectivity of the gluing map.
+-/
+
+public section
+
+open Filter Set Topology Function MeasureTheory ContinuousLinearMap Real TauCeti.ConformalSobolev
+open TauCeti.Complex (realChart)
+open scoped ENNReal NNReal
+
+namespace TauCeti.Floer.PSSPlane
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {H : ℝ → V → ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+  {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ} {Ks Kt : ℝ × ℝ → V → ℝ}
+
+/-- The linearized operators along the pre-glued planes are bounded uniformly in the gluing
+parameter: their coefficient fields are bounded by the bounds on `J`, on the derivatives `J'` and
+`G'`, and on `ρ^(-1/2) ∂t w_R`. -/
+private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
+    (ω : SymplecticForm V) {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1)
+    {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {B C κ : ℝ} (hκ : 0 < κ)
+    (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
+        C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : Continuous (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
+    {CJ : ℝ} {K L : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) :
+    ∃ b : ℝ, 0 ≤ b ∧ ∀ᶠ R in atTop, ∀ y : W1p V univ cylindricalWeight p,
+      ‖ω.floerConformalW1pOperator univ cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd x u v R) y‖ ≤
+        b * ‖y‖ := by
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
+    hxp (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
+    hvx
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  refine ⟨1 + max CJ 0 + (K * max B' 0 + L), by positivity, ?_⟩
+  filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1 y
+  exact ω.norm_floerConformalW1pOperator_apply_le isWeight_cylindricalWeight hJc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn
+    (contDiff_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
+      (hv.of_le (by norm_num)) hvp hR1).continuous.aestronglyMeasurable
+    (fun z y ↦ (hJC z y).trans (le_max_left _ _)) hJ hJ'K hG hG'K hKs hKt
+    (ae_of_all _ fun z ↦ (hBR z).trans (le_max_left _ _)) y
+
+/-- **Floer planes converging to a broken plane are glued solutions.** Let `2 < p < ∞`. Under the
+hypotheses of `TauCeti.Floer.PSSPlane.`
+`exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq`, with `u`
+and `v` of class `C²`, let `w_k` be maps of class `C²` on the plane solving the Floer equation, and
+`R_k → ∞` gluing parameters such that the orthonormal jets of `w_k - w_{R_k}`, for the pre-glued
+planes `w_{R_k} = preglueEnd x u v R_k`, eventually lie in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical
+weight `ρ` of the plane, with `Lᵖ` norms tending to zero.
+
+Then there is `δ > 0`, the radius of the gluing theorem, such that for every `ε > 0` and every
+large `k` the following holds for some right inverse `Q` of the linearized operator
+`D_{w_{R_k}}` along the pre-glued plane, of norm at most `C₁`. The class `ξ ∈ W^{1,p}(ℂ)` of the
+orthonormal jet of `w_k - w_{R_k}` has norm at most `ε`, its kernel component
+`ξ - Q (D_{w_{R_k}} ξ)` has norm at most `ε`, `w_{R_k} + ξ` solves the Floer equation in the
+orthonormal frame, and `ξ` is the only such solution of norm at most `δ` with that kernel
+component. For `ε ≤ δ / 2`, `w_k` is thus the solution that the gluing construction attaches to a
+kernel element of norm at most `δ / 2`. -/
+theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd
+    (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hK : ∀ ζ : ℝ × ℝ, r < ζ.1 →
+      Ks (realChart positive.cylindricalEndLift ζ) = (fun y ↦ positive.perturbation H
+        (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y 1) ∧
+      Kt (realChart positive.cylindricalEndLift ζ) = (fun y ↦ positive.perturbation H
+        (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y Complex.I))
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ 2 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : Continuous (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    (hGc : Continuous (uncurry (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt)))
+    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
+    (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
+        W1p V univ cylindricalWeight p,
+      (ω.floerConformalW1pOperator univ cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+        (preglueEnd x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁)
+    {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : Tendsto R l atTop)
+    (hw : ∀ k, ContDiff ℝ 2 (w k))
+    (hwF : ∀ k z,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (w k) z = 0)
+    (hwj : ∀ᶠ k in l, MemLp (orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k))) p
+      (areaMeasure univ cylindricalWeight))
+    (hwlim : Tendsto (fun k ↦ eLpNorm
+      (orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k))) p
+      (areaMeasure univ cylindricalWeight)) l (𝓝 0)) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ ε > 0, ∀ᶠ k in l,
+      ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ] W1p V univ cylindricalWeight p,
+        (ω.floerConformalW1pOperator univ cylindricalWeight p
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd x u v (R k))).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ ∧
+        ∃ ξ : W1p V univ cylindricalWeight p,
+          (ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight))
+              =ᵐ[areaMeasure univ cylindricalWeight]
+            orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k)) ∧
+          ‖ξ‖ ≤ ε ∧
+          ‖ξ - Q (ω.floerConformalW1pOperator univ cylindricalWeight p
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd x u v (R k)) ξ)‖ ≤ ε ∧
+          (∀ᵐ z ∂(areaMeasure univ cylindricalWeight),
+            (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v (R k)) z (1, 0) +
+                ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 +
+              (J z (preglueEnd x u v (R k) z +
+                  continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)).toLinearMap
+                ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v (R k)) z (0, 1) +
+                  ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2) +
+              ω.floerConformalZerothOrder cylindricalWeight
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
+                (preglueEnd x u v (R k) z +
+                  continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0) ∧
+          ∀ η : W1p V univ cylindricalWeight p, ‖η‖ ≤ δ →
+            (∀ᵐ z ∂(areaMeasure univ cylindricalWeight),
+              (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v (R k)) z (1, 0) +
+                  ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 +
+                (J z (preglueEnd x u v (R k) z +
+                    continuousValue p hasBoundedGeometry_cylindricalWeight η z)).toLinearMap
+                  ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v (R k)) z (0, 1) +
+                    ((η : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2) +
+                ω.floerConformalZerothOrder cylindricalWeight
+                  (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
+                  (preglueEnd x u v (R k) z +
+                    continuousValue p hasBoundedGeometry_cylindricalWeight η z) = 0) →
+            η - Q (ω.floerConformalW1pOperator univ cylindricalWeight p
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+                (preglueEnd x u v (R k)) η) =
+              ξ - Q (ω.floerConformalW1pOperator univ cylindricalWeight p
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+                (preglueEnd x u v (R k)) ξ) →
+            η = ξ := by
+  -- The radius `δ` and the right inverses of the gluing theorem.
+  obtain ⟨δ, hδ, hev⟩ :=
+    exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq ω hH
+      hHs hJeq hK hJe hx hxp (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux
+      hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  -- The operators `D_{w_R}` are bounded uniformly in `R`.
+  obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
+    ω hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ huB hvB hux hdux hvx p hJc hJ'c
+    hG'c hJC hJ hJ'K hG hG'K hKs hKt
+  have hx2 : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHs hx
+  have hR1 : ∀ᶠ k in l, 1 ≤ R k := hR.eventually (eventually_ge_atTop 1)
+  refine ⟨δ, hδ, fun ε hε ↦ ?_⟩
+  set c := 1 + max C₁ 0 * b with hc
+  have hc1 : 1 ≤ c := by rw [hc]; nlinarith [le_max_right C₁ 0]
+  set δ' := min δ (ε / c)
+  have hδ' : 0 < δ' := lt_min hδ (div_pos hε (by linarith))
+  -- The classes `ξ_k ∈ W^{1,p}(ℂ)` of the jets of `w_k - w_{R_k}` eventually have `‖ξ_k‖ ≤ δ'`.
+  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
+    (f := fun k ↦ w k - preglueEnd x u v (max 1 (R k)))
+    (fun k ↦ toLp_orthonormalJet_mem_W1p hpt
+      ((hw k).sub (contDiff_preglueEnd hx2 hxp hu hv hvp (le_max_left _ _))))
+    ((hwj.and hR1).mono fun k ⟨h, hk⟩ ↦ by simpa only [max_eq_right hk] using h)
+    (hwlim.congr' (hR1.mono fun k hk ↦ by simp only [max_eq_right hk])) hδ'
+  filter_upwards [hsmall, hR1, hR.eventually hev, hR.eventually hb] with k ⟨ξk, hkae, hk⟩ hkm
+    ⟨Q, hQR, hQn, hinj, _⟩ hbk
+  simp only [max_eq_right hkm] at hkae
+  -- `w_k` is the solution `w_{R_k} + ξ_k` in the orthonormal frame.
+  have hξF := SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero
+    hasBoundedGeometry_cylindricalWeight hp hpt
+    (fun z _ ↦ (contDiff_preglueEnd hx2 hxp hu hv hvp hkm).differentiable two_ne_zero z)
+    (fun z _ ↦ (hw k).differentiable two_ne_zero z) (fun z _ ↦ hwF k z) hkae
+  refine ⟨Q, hQR, hQn, ξk, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
+  · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
+  · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ' ≤ ε`.
+    calc _ ≤ c * ‖ξk‖ :=
+          norm_sub_apply_le_of_opNorm_le_of_norm_le Q (hQn.trans (le_max_left _ _)) (hbk _)
+      _ ≤ c * δ' := mul_le_mul_of_nonneg_left hk (by linarith)
+      _ ≤ c * (ε / c) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
+      _ = ε := mul_div_cancel₀ ε (by linarith)
+  · -- Two solutions in the ball of radius `δ` with equal kernel components agree.
+    have hle := hinj η ξk hη (hk.trans (min_le_left _ _)) hηF hξF
+    rw [hηk, sub_self, norm_zero, mul_zero] at hle
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
+
+end TauCeti.Floer.PSSPlane

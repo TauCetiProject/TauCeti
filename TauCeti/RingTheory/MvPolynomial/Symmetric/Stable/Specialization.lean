@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Specializations of the symmetric functions and their convolution
@@ -49,6 +51,8 @@ for every `n`.
 * `TauCeti.SymmetricFunction.liftEsymm`, `TauCeti.SymmetricFunction.liftHsymm`,
   `TauCeti.SymmetricFunction.liftPsum`: the specializations prescribed freely on the `e_(r + 1)`,
   on the `h_(r + 1)` and, over a `ℚ`-algebra, on the `p_(r + 1)`.
+* `TauCeti.SymmetricFunction.extendScalars`: the `S`-linear extension `Λ_S →ₐ[S] A` of a
+  specialization `Λ_R →ₐ[R] A` with values in an `S`-algebra.
 * `TauCeti.SymmetricFunction.eval`: the evaluation `eval_a` at a finite family `a`.
 * `TauCeti.SymmetricFunction.hsymmSeriesHom`: the multiplicative map `φ ↦ ∑ₙ φ(hₙ) tⁿ` from the
   convolution monoid of specializations to the power series over `A`.
@@ -57,6 +61,10 @@ for every `n`.
 
 ## Main results
 
+* `TauCeti.SymmetricFunction.apply_eq_pow_mul_apply_of_stableEsymm`: a specialization with
+  `φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1` satisfies `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`.
+* `TauCeti.SymmetricFunction.extendScalars_map`: the `S`-linear extension of a specialization
+  restricts to it along the change of coefficients.
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
   evaluation is invariant under permutations and under adjoining a zero.
 * `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`: an evaluation at `d` elements kills `eₙ`
@@ -69,6 +77,8 @@ for every `n`.
 * `TauCeti.SymmetricFunction.convMul_apply_of_stableHsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stableEsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stablePsum`: convolution on the generators.
+* `TauCeti.SymmetricFunction.toConv_eval_eq_prod`: an evaluation is the convolution product of the
+  evaluations at the single elements.
 * `TauCeti.SymmetricFunction.convInv_apply_of_stableEsymm`,
   `TauCeti.SymmetricFunction.convInv_apply_of_stableHsymm`,
   `TauCeti.SymmetricFunction.convInv_apply_of_stablePsum`: the inverse on the generators.
@@ -165,7 +175,83 @@ theorem liftPsum_symm_apply (φ : SymmetricFunction R →ₐ[R] A) (r : ℕ) :
 
 end Rat
 
+/-- **A specialization scaling the `eₙ` scales every homogeneous symmetric function**: if
+`φ(eₙ) = cⁿ ψ(eₙ)` for every `n ≥ 1`, then `φ(f) = cⁿ ψ(f)` for every `f` of degree `n`, since `f`
+is a polynomial of weighted degree `n` in the `eᵣ`. -/
+theorem apply_eq_pow_mul_apply_of_stableEsymm {φ ψ : SymmetricFunction R →ₐ[R] A} {c : A}
+    (h : ∀ r, φ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) =
+      c ^ (r + 1) * ψ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))))
+    {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    φ (DirectSum.of _ n f) = c ^ n * ψ (DirectSum.of _ n f) := by
+  have key (χ : SymmetricFunction R →ₐ[R] A) : χ (DirectSum.of _ n f) =
+      aeval (fun r => χ (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))))
+        ((esymmAlgEquiv R).symm (DirectSum.of _ n f)) := by
+    conv_lhs => rw [← (liftEsymm R).apply_symm_apply χ]
+    simp [liftEsymm]
+  rw [key φ, key ψ, ← (isWeightedHomogeneous_esymmAlgEquiv_symm_of R f).aeval_pow_mul]
+  simp only [h]
+
 end Lift
+
+/-! ### Extension of scalars -/
+
+section ExtendScalars
+
+variable {R S A : Type*} [CommRing R] [CommRing S] [CommSemiring A] [Algebra R A] [Algebra S A]
+
+variable (S) in
+/-- **The `S`-linear extension of a specialization** `φ : Λ_R →ₐ[R] A` with values in an
+`S`-algebra `A`: the specialization of `Λ_S` with the same values on the `hₙ`. For a tower
+`R → S → A` it restricts to `φ` along the change of coefficients
+(`TauCeti.SymmetricFunction.extendScalars_map`). -/
+noncomputable def extendScalars (φ : SymmetricFunction R →ₐ[R] A) : SymmetricFunction S →ₐ[S] A :=
+  liftHsymm S fun r => φ (DirectSum.of _ (r + 1) (stableHsymm R (r + 1)))
+
+/-- The `S`-linear extension of `φ` takes the value `φ(hₙ)` at `hₙ`. -/
+@[simp]
+theorem extendScalars_of_stableHsymm (φ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
+    extendScalars S φ (DirectSum.of _ n (stableHsymm S n)) =
+      φ (DirectSum.of _ n (stableHsymm R n)) := by
+  cases n with
+  | zero => simp
+  | succ r => exact liftHsymm_apply_of_stableHsymm _ r
+
+/-- If the ring homomorphisms `f : T → R` and `g : T → S` agree in `A`, then the `S`-linear
+extension of `φ` agrees with `φ` on the symmetric functions with coefficients from `T`. -/
+theorem extendScalars_map_of_algebraMap_eq {T : Type*} [CommRing T] {f : T →+* R} {g : T →+* S}
+    (h : ∀ r, algebraMap S A (g r) = algebraMap R A (f r)) (φ : SymmetricFunction R →ₐ[R] A)
+    (x : SymmetricFunction T) : extendScalars S φ (map g x) = φ (map f x) :=
+  DFunLike.congr_fun (f := (extendScalars S φ).toRingHom.comp (map g))
+    (g := φ.toRingHom.comp (map f))
+    (ringHom_ext_of_stableHsymm (fun r => by simp [h]) fun n => by simp) x
+
+/-- **The `S`-linear extension of `φ` extends `φ`**: on a symmetric function with coefficients
+from `R` it takes the value of `φ`. -/
+@[simp]
+theorem extendScalars_map [Algebra R S] [IsScalarTower R S A] (φ : SymmetricFunction R →ₐ[R] A)
+    (x : SymmetricFunction R) : extendScalars S φ (map (algebraMap R S) x) = φ x := by
+  simpa using extendScalars_map_of_algebraMap_eq (f := RingHom.id R)
+    (fun r => (IsScalarTower.algebraMap_apply R S A r).symm) φ x
+
+/-- The `S`-linear extension of `φ` takes the value `φ(eₙ)` at `eₙ`. -/
+@[simp]
+theorem extendScalars_of_stableEsymm (φ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
+    extendScalars S φ (DirectSum.of _ n (stableEsymm S n)) =
+      φ (DirectSum.of _ n (stableEsymm R n)) := by
+  simpa using extendScalars_map_of_algebraMap_eq (f := Int.castRingHom R) (g := Int.castRingHom S)
+    (RingHom.congr_fun (RingHom.ext_int ((algebraMap S A).comp _) ((algebraMap R A).comp _)))
+    φ (DirectSum.of _ n (stableEsymm ℤ n))
+
+/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`. -/
+@[simp]
+theorem extendScalars_of_stablePsum (φ : SymmetricFunction R →ₐ[R] A) {n : ℕ} (hn : n ≠ 0) :
+    extendScalars S φ (DirectSum.of _ n (stablePsum S hn)) =
+      φ (DirectSum.of _ n (stablePsum R hn)) := by
+  simpa using extendScalars_map_of_algebraMap_eq (f := Int.castRingHom R) (g := Int.castRingHom S)
+    (RingHom.congr_fun (RingHom.ext_int ((algebraMap S A).comp _) ((algebraMap R A).comp _)))
+    φ (DirectSum.of _ n (stablePsum ℤ hn))
+
+end ExtendScalars
 
 /-! ### Evaluation at a finite family -/
 
@@ -183,6 +269,12 @@ noncomputable def eval {d : ℕ} (a : Fin d → A) : SymmetricFunction R →ₐ[
 theorem eval_apply {d : ℕ} (a : Fin d → A) (x : SymmetricFunction R) :
     eval R a x = aeval a (specialization R d x) :=
   (rfl)
+
+/-- **Renaming the variables of a specialization is an evaluation**: the specialization to `k`
+variables followed by renaming along `g` is the evaluation at the family of variables `X ∘ g`. -/
+theorem rename_comp_specialization {k : ℕ} {τ : Type*} (g : Fin k → τ) :
+    (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial τ R) :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
 
 /-- The evaluation of a homogeneous symmetric function substitutes `a` into its component in `d`
 variables. -/
@@ -268,11 +360,21 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
       Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
     Algebra.TensorProduct.ext' fun x y => by
       simp [eval_apply, aeval_rename, Function.comp_def]
-  have happend : Sum.elim a b ∘ finSumFinEquiv.symm = Fin.append a b :=
-    funext fun i => Fin.addCases (fun i => by simp) (fun i => by simp) i
   simp only [AlgHom.convMul_apply]
   rw [← hsplit, AlgHom.comp_apply, splitSpecialization_comul]
-  simp [eval_apply, aeval_rename, happend]
+  simp [eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
+
+/-- **An evaluation is the convolution product of the evaluations at the single elements**:
+`eval_(a₀, …, a_(d-1)) = eval_(a₀) ∗ ⋯ ∗ eval_(a_(d-1))`. -/
+theorem toConv_eval_eq_prod {d : ℕ} (a : Fin d → A) :
+    toConv (eval R a) = ∏ i, toConv (eval R ![a i]) := by
+  induction d with
+  | zero => rw [Subsingleton.elim a Fin.elim0, toConv_eval_elim0, Fin.prod_univ_zero]
+  | succ d ih =>
+    -- `fun i => a i.castSucc` is `Fin.init a` by definition (`Fin.init_def`)
+    have happend : Fin.append (fun i => a i.castSucc) ![a (Fin.last d)] = a :=
+      (Fin.append_right_eq_snoc _ _).trans (Fin.snoc_init_self a)
+    rw [Fin.prod_univ_castSucc, ← ih, toConv_eval_mul_toConv_eval, happend]
 
 variable (R) in
 /-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
@@ -281,15 +383,11 @@ theorem toConv_specialization_add (d e : ℕ) :
     toConv (specialization R (d + e)) =
       toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
         toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
-  have h {k l : ℕ} (g : Fin k → Fin l) :
-      (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial (Fin l) R) := by
-    refine AlgHom.ext fun x => ?_
-    rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
-  rw [h, h, toConv_eval_mul_toConv_eval]
+  rw [rename_comp_specialization, rename_comp_specialization, toConv_eval_mul_toConv_eval]
   congr 1
   refine AlgHom.ext fun x => ?_
-  rw [eval_apply, show Fin.append (X ∘ Fin.castAdd e) (X ∘ Fin.natAdd d) = X from
-    Fin.append_castAdd_natAdd, aeval_X_left_apply]
+  rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
+    aeval_X_left_apply]
 
 end Convolution
 

@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 
 /-!
 # Translations preserve the curvature allowance and the energy, for a manifold target
@@ -37,6 +38,9 @@ measure, they preserve the integrated quantities.
   `t`, for a Hamiltonian of period one in time, has period one in `t`.
 * `SmoothTwoForm.floerEnergyDensity_add_one_of_periodic`: the same for perturbation data
   `K_s ds + K_t dt` of period one in `t`, such as a continuation homotopy.
+* `SmoothTwoForm.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic`: for such data
+  and a map of period one in `t`, the energy density is integrable over `T × [-1, 1)` as soon as
+  it is integrable over one period `T × [0, 1)`.
 
 For a constant form, `SymplecticForm.floerEnergyDensity_constSmooth` turns these into the
 statements for a symplectic vector space.
@@ -145,5 +149,19 @@ theorem floerEnergyDensity_add_one (ω : SmoothTwoForm I M) {H : ℝ → M → �
     ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) :=
   ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hper s t
+
+/-- The Floer energy density of a map of period one in `t`, for data `K_s ds + K_t dt` of period
+one in `t`, is integrable over `T × [-1, 1)` as soon as it is integrable over one period
+`T × [0, 1)`. -/
+theorem integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic
+    (ω : SmoothTwoForm I M) {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) {T : Set ℝ}
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (T ×ˢ Ico 0 1)) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) (T ×ˢ Ico (-1) 1) := by
+  have h := integrableOn_prod_Ico_sub_add_of_periodic (μ := volume) (a := 0)
+    (ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper) (by rwa [zero_add])
+  rw [zero_sub, zero_add] at h
+  exact h
 
 end TauCeti.SmoothTwoForm

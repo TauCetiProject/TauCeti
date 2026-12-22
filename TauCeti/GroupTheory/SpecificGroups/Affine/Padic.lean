@@ -61,12 +61,10 @@ theorem padicPhi_smul (x : ℚ_[p]) : padicPhi p • x = (p : ℚ_[p]) * x := by
   simp [smul_def]
 
 /-- `φ^k` has no translation part. -/
-@[simp]
 theorem padicPhi_pow_left (k : ℕ) : (padicPhi p ^ k).left = 1 := by
   simp [padicPhi, ← map_pow]
 
 /-- `φ^k` is the dilation by `p^k`. -/
-@[simp]
 theorem coe_padicPhi_pow_right (k : ℕ) : ((padicPhi p ^ k).right : ℚ_[p]) = (p : ℚ_[p]) ^ k := by
   simp [padicPhi, ← map_pow]
 

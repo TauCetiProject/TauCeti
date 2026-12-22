@@ -50,6 +50,9 @@ and the fixed-point property is invariant under homeomorphisms
   `TauCeti.brouwerFixedPoint_compactConvex_continuousOn` for a function of the ambient space that
   is continuous on a compact convex set with finite-dimensional span and maps it into itself.
 * `TauCeti.brouwerFixedPoint_closedBall`: closed balls of nonnegative radius.
+* `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: in a finite-dimensional real normed
+  space, a continuous field on a closed ball of nonnegative radius has an interior zero if
+  its boundary values never lie on the outward radial ray.
 
 ## References
 
@@ -169,5 +172,41 @@ theorem brouwerFixedPoint_compactConvex_continuousOn {E : Type*} [NormedAddCommG
   obtain ⟨x, hx⟩ := brouwerFixedPoint_compactConvex_finiteSpan (Submodule.span ℝ C)
     Submodule.subset_span hC hconv hne ⟨hfC.restrict f C C, hf.mapsToRestrict hfC⟩
   exact ⟨x, x.property, congrArg Subtype.val hx⟩
+
+/-- In a finite-dimensional real normed space, a field continuous on a closed ball of nonnegative
+radius has an interior zero if its value at each boundary point is not in the same ray as the
+radius vector. -/
+theorem _root_.ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {F : E → E} {c : E} {r : ℝ} (hF : ContinuousOn F (closedBall c r)) (hr : 0 ≤ r)
+    (hbd : ∀ x ∈ sphere c r, ¬ SameRay ℝ (x - c) (F x)) :
+    ∃ x ∈ ball c r, F x = 0 := by
+  by_contra! hno
+  have hn (x : E) (hx : x ∈ closedBall c r) : F x ≠ 0 := by
+    rw [← ball_union_sphere] at hx
+    rcases hx with hx | hx
+    · exact hno x hx
+    · intro hz
+      apply hbd x hx
+      rw [hz]
+      exact SameRay.zero_right _
+  let g (x : E) := r • NormedSpace.normalize (F x) + c
+  have hg : ContinuousOn g (closedBall c r) := by
+    intro x hx
+    exact (((hF x hx).normalize (hn x hx)).const_smul r).add_const c
+  have hgS (x : E) (hx : x ∈ closedBall c r) : g x ∈ sphere c r := by
+    rw [mem_sphere_iff_norm]
+    dsimp only [g]
+    rw [add_sub_cancel_right, norm_smul_of_nonneg hr, NormedSpace.norm_normalize (hn x hx),
+      mul_one]
+  obtain ⟨x, hx, hfix⟩ := brouwerFixedPoint_compactConvex_continuousOn
+    (isCompact_closedBall c r) (convex_closedBall c r) (nonempty_closedBall.2 hr) hg
+    (fun x hx ↦ sphere_subset_closedBall (hgS x hx))
+  have hxs : x ∈ sphere c r := hfix ▸ hgS x hx
+  dsimp only [Function.IsFixedPt, g] at hfix
+  apply hbd x hxs
+  rw [(eq_sub_iff_add_eq.mpr hfix).symm]
+  exact (NormedSpace.SameRay.of_normalize_eq
+    (NormedSpace.normalize_normalize (F x))).nonneg_smul_left hr
 
 end TauCeti

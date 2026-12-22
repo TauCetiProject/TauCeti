@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
-import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 
 /-!
 # Generators of the kernel of the regular head quotient

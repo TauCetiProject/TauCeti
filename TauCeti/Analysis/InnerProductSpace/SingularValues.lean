@@ -740,7 +740,7 @@ theorem singularValues_smul (c : 𝕜) (A : E →ₗ[𝕜] F) :
   · simp
   have hc' : 0 < ‖c‖ := norm_pos_iff.mpr hc
   ext i
-  rw [Finsupp.smul_apply, smul_eq_mul]
+  rw [smul_apply, smul_eq_mul]
   refine le_antisymm (singularValues_le_mul_of_norm_apply_le (fun x ↦ by simp [norm_smul]) i) ?_
   have h := singularValues_le_mul_of_norm_apply_le (A := c • A) (B := A) (c := ‖c‖⁻¹)
     (fun x ↦ by simp [norm_smul, inv_mul_cancel_left₀ hc'.ne']) i

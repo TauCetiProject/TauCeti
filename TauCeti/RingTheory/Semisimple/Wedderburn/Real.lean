@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
-import TauCeti.Algebra.CentralSimple.Real
+import TauCeti.Algebra.CentralSimple.RealClosed
+import TauCeti.FieldTheory.RealClosure.Complexification
+import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Ring.Pi
 
 /-!
@@ -19,7 +21,8 @@ A finite-dimensional semisimple real algebra is a finite product of matrix algeb
 finite-dimensional real division algebras (Mathlib's
 `IsSemisimpleRing.exists_algEquiv_pi_matrix_divisionRing_finite`), and by Frobenius' theorem each
 such division algebra is `ℝ`, `ℂ` or the quaternions `ℍ[ℝ]`
-(`TauCeti.nonempty_algEquiv_real_or_complex_or_quaternion`). Sorting the blocks by the type of
+(`TauCeti.nonempty_algEquiv_self_or_quadraticAlgebra_or_quaternion`, with the complexification
+`ℝ[i]` identified with `ℂ` by `QuadraticAlgebra.equivComplex`). Sorting the blocks by the type of
 their coefficients gives
 
 `E ≃ₐ[ℝ] ∏ᵢ M_{rᵢ}(ℝ) × ∏ⱼ M_{cⱼ}(ℂ) × ∏ₖ M_{hₖ}(ℍ)`
@@ -65,8 +68,8 @@ theorem exists_algEquiv_prod_pi_matrix_real_complex_quaternion (E : Type u) [Rin
   let ιC := {j // pC j}
   let ιH := {j // ¬pC j}
   have hH (j : ιH) : Nonempty (D j.val.val ≃ₐ[ℝ] ℍ[ℝ]) :=
-    ((TauCeti.nonempty_algEquiv_real_or_complex_or_quaternion _).resolve_left
-      j.val.property).resolve_left j.property
+    ((TauCeti.nonempty_algEquiv_self_or_quadraticAlgebra_or_quaternion ℝ _).resolve_left
+      j.val.property).resolve_left fun ⟨e⟩ ↦ j.property ⟨e.trans QuadraticAlgebra.equivComplex⟩
   let σ : Fin n ≃ ιR ⊕ (ιC ⊕ ιH) :=
     (Equiv.sumCompl pR).symm.trans ((Equiv.refl ιR).sumCongr (Equiv.sumCompl pC).symm)
   let M : Fin n → Type u := fun i ↦ Matrix (Fin (d i)) (Fin (d i)) (D i)

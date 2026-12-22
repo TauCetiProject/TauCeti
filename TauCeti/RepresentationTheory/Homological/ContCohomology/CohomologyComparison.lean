@@ -177,7 +177,7 @@ theorem explicitH1AddEquivContinuousCohomology_map
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [ContinuousSMul H N] (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : H1 G M) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 1
         (explicitH1AddEquivContinuousCohomology G M x) =
       explicitH1AddEquivContinuousCohomology H N
@@ -186,18 +186,18 @@ theorem explicitH1AddEquivContinuousCohomology_map
   | H c =>
     rw [explicitMap1_mk, explicitH1AddEquivContinuousCohomology_apply,
       explicitH1AddEquivContinuousCohomology_apply, ← cocycleEquiv1_naturality]
-    exact congr($(_root_.ContinuousCohomology.π_map φ
+    exact congr($(_root_.ContinuousCohomology.π_resMap φ
       (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 1)
       (cocycleEquiv1 G M c))
 
 /-- The degree-one comparison carries the explicit coefficient map to the canonical coefficient
-map `TauCeti.ContinuousCohomology.coeffMap` attached to the same equivariant homomorphism, the
+map, the image under `continuousCohomologyFunctor` of the same equivariant homomorphism, the
 degree-one counterpart of `TauCeti.ContCohomology.explicitH0Iso_coeffMap`. -/
 theorem explicitH1AddEquivContinuousCohomology_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : H1 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 1
+    (continuousCohomologyFunctor _ _ 1).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         (explicitH1AddEquivContinuousCohomology G M x) =
       explicitH1AddEquivContinuousCohomology G N
         (explicitCoeff1 G M f continuous_of_discreteTopology x) := by
@@ -205,7 +205,7 @@ theorem explicitH1AddEquivContinuousCohomology_coeffMap
       f.toAddMonoidHom.toIntLinearMap (fun g m ↦ map_smul f g m) =
       ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, explicitCoeff1_eq_explicitMap1, ← hpair]
+  rw [continuousCohomologyFunctor_map, explicitCoeff1_eq_explicitMap1, ← hpair]
   exact explicitH1AddEquivContinuousCohomology_map G M G N (ContinuousMonoidHom.id G)
     f.toAddMonoidHom (fun g m ↦ map_smul f g m) x
 
@@ -283,14 +283,14 @@ theorem explicitH2AddEquivContinuousCohomology_symm_apply
     AddEquiv.apply_symm_apply]
 
 /-- The degree-two comparison carries the explicit pullback `TauCeti.ContCohomology.explicitMap2`
-along a compatible pair to Mathlib's `ContinuousCohomology.map` along the same pair. This is the
+along a compatible pair to Mathlib's `ContinuousCohomology.resMap` along the same pair. This is the
 naturality equation used to transport general compatible-pair maps between the two models. -/
 theorem explicitH2AddEquivContinuousCohomology_map
     (H N : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction H N]
     [ContinuousSMul H N] (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : H2 G M) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 2
         (explicitH2AddEquivContinuousCohomology G M x) =
       explicitH2AddEquivContinuousCohomology H N
@@ -299,18 +299,18 @@ theorem explicitH2AddEquivContinuousCohomology_map
   | H c =>
     rw [explicitMap2_mk, explicitH2AddEquivContinuousCohomology_apply,
       explicitH2AddEquivContinuousCohomology_apply, ← cocycleEquiv2_naturality]
-    exact congr($(_root_.ContinuousCohomology.π_map φ
+    exact congr($(_root_.ContinuousCohomology.π_resMap φ
       (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 2)
       (cocycleEquiv2 G M c))
 
 /-- The degree-two comparison carries the explicit coefficient map to the canonical coefficient
-map `TauCeti.ContinuousCohomology.coeffMap` attached to the same equivariant homomorphism. This
+map, the image under `continuousCohomologyFunctor` of the same equivariant homomorphism. This
 naturality equation transports coefficient maps between the two models. -/
 theorem explicitH2AddEquivContinuousCohomology_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : H2 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 2
+    (continuousCohomologyFunctor _ _ 2).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         (explicitH2AddEquivContinuousCohomology G M x) =
       explicitH2AddEquivContinuousCohomology G N
         (explicitCoeff2 G M f continuous_of_discreteTopology x) := by
@@ -328,7 +328,7 @@ theorem explicitH2AddEquivContinuousCohomology_coeffMap
       -- `explicitCoeff2_mk` coerces `f` to `M →+ N`, which is `f.toAddMonoidHom` by definition;
       -- `exact` rather than `rw` lets the two spellings of the same map unify.
       exact (explicitMap2_mk G M G N _ _ _ _ c).symm
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, ← hpair, hcoeff]
+  rw [continuousCohomologyFunctor_map, ← hpair, hcoeff]
   exact explicitH2AddEquivContinuousCohomology_map G M G N (ContinuousMonoidHom.id G)
     f.toAddMonoidHom (fun g m ↦ map_smul f g m) x
 
@@ -408,7 +408,7 @@ theorem explicitIso_map
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [ContinuousSMul H N] (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : DiscreteH1 G M) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 1
         ((explicitH1IsoContinuousCohomology G M).hom x) =
       (explicitH1IsoContinuousCohomology H N).hom
@@ -437,8 +437,8 @@ explicit coefficient map to the canonical map induced by the same equivariant ho
 theorem explicitIso_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : DiscreteH1 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 1
+    (continuousCohomologyFunctor _ _ 1).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         ((explicitH1IsoContinuousCohomology G M).hom x) =
       (explicitH1IsoContinuousCohomology G N).hom
         ((discreteH1Equiv G N).symm
@@ -514,7 +514,7 @@ theorem _root_.TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_apply (x 
 
 /-- The degree-one comparison for discrete representations is natural in compatible pairs: it
 carries the explicit pullback along `φ` and the underlying additive map `f` of a morphism
-`F : res φ X ⟶ Y` to Mathlib's `ContinuousCohomology.map φ F`.
+`F : res φ X ⟶ Y` to Mathlib's `ContinuousCohomology.resMap φ F`.
 
 The equivariance `f (φ h • m) = h • f m` that the explicit pullback needs is derived from `F`: the
 action on the carrier of a `TopRep` is its representation `ρ` (`TopRep.distribMulAction`), and
@@ -524,7 +524,8 @@ theorem _root_.TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map
     (Y : TopRep k H) [DiscreteTopology Y.V] [ContinuousSMul H Y.V]
     (φ : H →ₜ* G) (F : TopRep.res (φ : H →* G) X ⟶ Y) (f : X.V →+ Y.V)
     (hF : ∀ m, F.hom m = f m) (x : H1 G X.V) :
-    _root_.ContinuousCohomology.map φ F 1 (X.explicitH1AddEquivContinuousCohomologyOfDiscrete x) =
+    _root_.ContinuousCohomology.resMap φ F 1
+        (X.explicitH1AddEquivContinuousCohomologyOfDiscrete x) =
       Y.explicitH1AddEquivContinuousCohomologyOfDiscrete
         (explicitMap1 G X.V H Y.V φ f continuous_of_discreteTopology
           (fun h m ↦ by rw [← hF, ← hF]; exact TopRep.hom_comm_apply F h m) x) := by
@@ -540,7 +541,7 @@ theorem _root_.TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map
       TauCeti.ContinuousCohomology.map_π_apply, ofDiscreteModuleRestrictScalarsIntEquiv_π,
       ofDiscreteModuleRestrictScalarsIntEquiv_π]
     -- Applied as a term: the cocycle sits in `restrictScalarsInt.obj (cocycles X 1)`, which `rw`
-    -- does not identify with the source `cocycles X 1` of `map φ F 1`.
+    -- does not identify with the source `cocycles X 1` of `resMap φ F 1`.
     refine (TauCeti.ContinuousCohomology.map_π_apply φ F 1 _).trans ?_
     congr 1
     apply (TopRep.homogeneousCochains Y).iCycles_injective 1
@@ -580,7 +581,7 @@ theorem _root_.TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_apply
 
 /-- The degree-two comparison for discrete representations is natural in compatible pairs: it
 carries the explicit pullback along `φ` and the underlying additive map `f` of a morphism
-`F : res φ X ⟶ Y` to Mathlib's `ContinuousCohomology.map φ F`.
+`F : res φ X ⟶ Y` to Mathlib's `ContinuousCohomology.resMap φ F`.
 
 The equivariance `f (φ h • m) = h • f m` that the explicit pullback needs is derived from `F`: the
 action on the carrier of a `TopRep` is its representation `ρ` (`TopRep.distribMulAction`), and
@@ -590,7 +591,8 @@ theorem _root_.TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map
     [LocallyCompactSpace H] (Y : TopRep k H) [DiscreteTopology Y.V] [ContinuousSMul H Y.V]
     (φ : H →ₜ* G) (F : TopRep.res (φ : H →* G) X ⟶ Y) (f : X.V →+ Y.V)
     (hF : ∀ m, F.hom m = f m) (x : H2 G X.V) :
-    _root_.ContinuousCohomology.map φ F 2 (X.explicitH2AddEquivContinuousCohomologyOfDiscrete x) =
+    _root_.ContinuousCohomology.resMap φ F 2
+        (X.explicitH2AddEquivContinuousCohomologyOfDiscrete x) =
       Y.explicitH2AddEquivContinuousCohomologyOfDiscrete
         (explicitMap2 G X.V H Y.V φ f continuous_of_discreteTopology
           (fun h m ↦ by rw [← hF, ← hF]; exact TopRep.hom_comm_apply F h m) x) := by
@@ -606,7 +608,7 @@ theorem _root_.TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map
       TauCeti.ContinuousCohomology.map_π_apply, ofDiscreteModuleRestrictScalarsIntEquiv_π,
       ofDiscreteModuleRestrictScalarsIntEquiv_π]
     -- Applied as a term: the cocycle sits in `restrictScalarsInt.obj (cocycles X 2)`, which `rw`
-    -- does not identify with the source `cocycles X 2` of `map φ F 2`.
+    -- does not identify with the source `cocycles X 2` of `resMap φ F 2`.
     refine (TauCeti.ContinuousCohomology.map_π_apply φ F 2 _).trans ?_
     congr 1
     apply (TopRep.homogeneousCochains Y).iCycles_injective 2

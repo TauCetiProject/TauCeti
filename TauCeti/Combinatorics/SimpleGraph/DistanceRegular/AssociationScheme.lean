@@ -36,10 +36,14 @@ distance-regular graphs, and conversely.
   scheme is distance-regular (connectedness follows).
 * `SimpleGraph.isDistanceRegular_iff`: a finite graph is distance-regular exactly when it is
   connected and its distance classes form a scheme.
+* `SimpleGraph.sum_smul_distAdjMatrix_apply`: on a graph of finite diameter, the entry of a
+  combination `∑_j u_j A_j` of the distance matrices at `(x, y)` is `u` at the class of `(x, y)`.
 * `SimpleGraph.IsDistanceRegular.intersectionNumber_distRel_one`: the intersection number
   `p^k_(i,1)` of the scheme is the number of neighbours of `y` at distance `i` from `x`, for
   `x`, `y` at distance `k`; so `c_k = p^k_(k-1,1)` for `1 ≤ k`, `a_k = p^k_(k,1)`, and
   `b_k = p^k_(k+1,1)` for `k < diam`.
+* `SimpleGraph.IsDistanceRegular.exists_dist_eq_and_dist_eq_of_dist_eq`: whether some vertex is
+  at distance `a` from `x` and `b` from `y` depends only on the distance of `x` and `y`.
 
 ## Implementation notes
 
@@ -131,6 +135,19 @@ theorem distAdjMatrix_mem_bmAlgebra (hG : G.ediam ≠ ⊤) (i : ℕ) :
     G.distAdjMatrix ℝ i ∈ bmAlgebra G.distRel :=
   (mem_bmAlgebra_distRel_iff hG).2 fun x y x' y' h ↦ by simp [h]
 
+/-- On a graph of finite extended diameter `d`, the entry at `(x, y)` of a combination
+`∑_j u_j A_j` of the distance matrices `A_0, …, A_d` is `u` at the distance class of `(x, y)`. -/
+theorem sum_smul_distAdjMatrix_apply {R : Type*} [NonAssocSemiring R] (hG : G.ediam ≠ ⊤)
+    (u : Fin (G.diam + 1) → R) (x y : V) :
+    (∑ j, u j • G.distAdjMatrix R j) x y = u (G.distRel x y) := by
+  rw [Matrix.sum_apply, Finset.sum_eq_single (G.distRel x y)]
+  · have h : G.dist x y = G.distRel x y := ((distRel_eq_iff hG).1 rfl)
+    simp only [Matrix.smul_apply, distAdjMatrix_apply, h, ↓reduceIte, smul_eq_mul, mul_one]
+  · intro j _ hj
+    have : G.dist x y ≠ j := fun h ↦ hj ((distRel_eq_iff hG).2 h).symm
+    simp [this]
+  · simp
+
 variable [Fintype V]
 
 /-- When the diameter is at least `1`, the neighbours of `y` at distance `i` from `x` are the `z`
@@ -217,6 +234,22 @@ theorem intersectionNumber_distRel_one (h1 : 1 ≤ G.diam) (i k : Fin (G.diam + 
   rw [hG.isAssocScheme.intersectionNumber_eq_card rfl,
     ← card_adj_dist_eq_card_distRel hG.ediam_ne_top h1, hG.card_adj_dist_eq_intersectionCount,
     val_distRel_of_ediam_ne_top hG.ediam_ne_top]
+
+/-- In a distance-regular graph, whether some vertex is at distance `a` from `x` and at distance
+`b` from `y` depends only on the distance of `x` and `y`. -/
+theorem exists_dist_eq_and_dist_eq_of_dist_eq {x y x' y' : V} (hxy : G.dist x y = G.dist x' y')
+    {a b : ℕ} (h : ∃ z, G.dist x z = a ∧ G.dist z y = b) :
+    ∃ z, G.dist x' z = a ∧ G.dist z y' = b := by
+  obtain ⟨z, hza, hzb⟩ := h
+  have hG' := hG.ediam_ne_top
+  have ha : a < G.diam + 1 := hza ▸ Nat.lt_succ_of_le (dist_le_diam hG')
+  have hb : b < G.diam + 1 := hzb ▸ Nat.lt_succ_of_le (dist_le_diam hG')
+  have hpos : 0 < #{z | G.distRel x z = ⟨a, ha⟩ ∧ G.distRel z y = ⟨b, hb⟩} :=
+    card_pos.2 ⟨z, by simp [distRel_eq_iff hG', hza, hzb]⟩
+  rw [hG.isAssocScheme.card_eq _ _ x y x' y' ((distRel_eq_distRel_iff hG').2 hxy)] at hpos
+  obtain ⟨z', hz'⟩ := card_pos.1 hpos
+  simp only [mem_filter, mem_univ, true_and, distRel_eq_iff hG'] at hz'
+  exact ⟨z', hz'⟩
 
 end IsDistanceRegular
 

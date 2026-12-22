@@ -40,6 +40,10 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
 * `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
   kernel and of its normalizing coefficient for `n ≥ 3`.
+* `TauCeti.tendsto_newtonianKernel_nhdsNE_zero_atTop`,
+  `TauCeti.tendsto_newtonianKernel_cocompact`: for `n ≥ 3` the kernel tends to `+∞` at its pole
+  and to `0` at infinity.
+* `TauCeti.rpow_mul_newtonianKernel_inv_smul`: the kernel is homogeneous of degree `2 - n`.
 * `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
   decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
@@ -143,6 +147,14 @@ theorem newtonianKernel_smul (n : ℕ) (r : ℝ)
   rw [newtonianKernel_def, newtonianKernel_def, norm_smul,
     Real.mul_rpow (norm_nonneg r) (norm_nonneg x)]
   ring
+
+/-- **Homogeneity of the Newtonian kernel** under a positive dilation, in every dimension:
+`R^(2 - n) Φ(R⁻¹ • z) = Φ(z)` for `R > 0`. -/
+theorem rpow_mul_newtonianKernel_inv_smul (n : ℕ) {R : ℝ} (hR : 0 < R)
+    (z : EuclideanSpace ℝ (Fin n)) :
+    R ^ (2 - (n : ℝ)) * newtonianKernel n (R⁻¹ • z) = newtonianKernel n z := by
+  rw [newtonianKernel_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
+    Real.inv_rpow hR.le, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hR _).ne', one_mul]
 
 /-- Away from its pole, and outside dimension two, the Newtonian kernel does not vanish. -/
 theorem newtonianKernel_ne_zero (n : ℕ) (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -276,6 +288,17 @@ theorem tendsto_newtonianKernel_nhdsNE_zero_atTop (n : ℕ) (hn : 3 ≤ n) :
     (tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp tendsto_norm_nhdsNE_zero
   rw [funext (newtonianKernel_def n)]
   exact hpow.const_mul_atTop hC
+
+/-- In dimensions `n ≥ 3` the Newtonian kernel tends to `0` at infinity. -/
+theorem tendsto_newtonianKernel_cocompact (n : ℕ) (hn : 3 ≤ n) :
+    Tendsto (newtonianKernel n) (cocompact (EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
+      (cocompact _) (𝓝 0) := by
+    simpa only [neg_sub, Function.comp_def] using
+      (tendsto_rpow_neg_atTop (y := (n : ℝ) - 2) (by linarith)).comp tendsto_norm_cocompact_atTop
+  rw [funext (newtonianKernel_def n)]
+  simpa only [mul_zero] using hpow.const_mul _
 
 /-- Away from dimension two and dimension zero, the Newtonian kernel is not differentiable at its
 pole: it is unbounded there in dimensions `n ≥ 3`, but takes the value `0` at the origin, and it is

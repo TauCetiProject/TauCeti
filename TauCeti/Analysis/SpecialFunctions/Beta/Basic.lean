@@ -16,6 +16,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -80,6 +81,9 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integral_rpow_mul_one_add_rpow` — Euler's second beta integral and its sharp
   integrability criterion,
   `∫ x in Ioi 0, x ^ (a - 1) * (1 + x) ^ (-(a + b)) = Β(a, b)`;
+* `TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp` — with an exponential damping factor the
+  half-line integrand `t ^ (σ - 1) * (1 + t) ^ r * exp (-(η t))` is integrable for every real `r`,
+  when `0 < σ` and `0 < η`;
 * `TauCeti.integral_rpow_mul_one_add_sq_rpow` — the radial form
   `∫ y in Ioi 0, y ^ (s - 1) * (1 + y ^ 2) ^ (-r / 2) = Β(s / 2, (r - s) / 2) / 2` of the second
   integral, obtained by substituting `u = y ^ 2`;
@@ -652,6 +656,34 @@ theorem integral_rpow_mul_one_add_rpow (ha : 0 < a) (hb : 0 < b) :
     intervalIntegral.integral_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
   · exact setIntegral_congr_set Ioo_ae_eq_Ioc
   · exact inv_sq_smul_rpow_mul_one_add_rpow a b hu.2
+
+/-- With an exponential damping factor the integrand of Euler's second beta integral is integrable
+on the positive half-line for every exponent `r` of `1 + t`: the function
+`t ^ (σ - 1) * (1 + t) ^ r * exp (-(η t))` is integrable on `(0, ∞)` for `0 < σ` and `0 < η`. -/
+theorem integrableOn_rpow_mul_one_add_rpow_mul_exp {σ η : ℝ} (r : ℝ) (hσ : 0 < σ)
+    (hη : 0 < η) :
+    IntegrableOn (fun t : ℝ => t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))) (Ioi 0) := by
+  set N := ⌈r⌉₊
+  have hK := (integrableOn_rpow_mul_exp_neg_mul_rpow (s := σ - 1) (p := 1) (b := η / 2)
+    (by linarith) one_pos (half_pos hη)).const_mul
+      ((N.factorial : ℝ) * Real.exp (η / 2) / (η / 2) ^ N)
+  refine hK.mono' (by fun_prop : Measurable fun t : ℝ =>
+    t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))).aestronglyMeasurable
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) => ?_))
+  have h1t : 1 ≤ 1 + t := by linarith
+  have hr : (1 + t) ^ r ≤ (1 + t) ^ N :=
+    (Real.rpow_le_rpow_of_exponent_le h1t (Nat.le_ceil r)).trans_eq (Real.rpow_natCast _ _)
+  have hexp := one_add_pow_mul_exp_neg_add_mul_le (half_pos hη) (b := η / 2) (t := t)
+    (by linarith) N
+  rw [show -(η / 2 + η / 2) * t = -(η * t) by ring] at hexp
+  rw [Real.norm_of_nonneg (by positivity), Real.rpow_one]
+  calc t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))
+      ≤ t ^ (σ - 1) * ((1 + t) ^ N * Real.exp (-(η * t))) := by
+        rw [mul_assoc]
+        gcongr
+    _ ≤ t ^ (σ - 1) * ((N.factorial : ℝ) * Real.exp (η / 2) / (η / 2) ^ N *
+          Real.exp (-(η / 2) * t)) := by gcongr
+    _ = _ := by ring
 
 /-! ### The Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` -/
 
