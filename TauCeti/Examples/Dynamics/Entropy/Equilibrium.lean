@@ -17,6 +17,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Process.PathLaw.Basic
+import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 
 /-!
 # Examples of equilibrium states
@@ -74,15 +75,19 @@ theorem isEquilibriumState_infinitePi (f : α → ℝ) (p : Measure α) [IsProba
       p.real {a} * Real.log (∑ b, Real.exp (f b)) := by
     rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
     ring
+  -- The real identity: entropy plus mean potential is `log ∑ b, exp (f b)`.
+  have hreal : ∑ a, Real.negMulLog (p.real {a}) + ∑ a, p.real {a} * f a =
+      Real.log (∑ b, Real.exp (f b)) := by
+    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.sum_mul, hsum,
+      one_mul]
+  have hH : 0 ≤ ∑ a, Real.negMulLog (p.real {a}) :=
+    Finset.sum_nonneg fun a _ ↦ Real.negMulLog_nonneg measureReal_nonneg measureReal_le_one
   refine .of_mem_invariantProbabilities (mem_invariantProbabilities.2 ?_) ?_
   · rw [Probability.fullShift_shift_one_eq_shift]
     exact (Measure.ergodic_shift_infinitePi_const p).toMeasurePreserving
   · rw [ProbabilityMeasure.coe_mk, topologicalPressure_shift_nat_comp_eval_zero,
-      Probability.fullShift_shift_one_eq_shift,
-      measureEntropy_bernoulliShift, hent, hint, EReal.coe_ennreal_ofReal, max_eq_left
-        (Finset.sum_nonneg fun a _ ↦ Real.negMulLog_nonneg measureReal_nonneg measureReal_le_one),
-      ← EReal.coe_add, ← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a,
-      ← Finset.sum_mul, hsum, one_mul]
+      Probability.fullShift_shift_one_eq_shift, measureEntropy_bernoulliShift, hent, hint,
+      EReal.coe_ennreal_ofReal, max_eq_left hH, ← hreal, EReal.coe_add]
 
 /-- The uniform Bernoulli measure on the one-sided full shift has maximal entropy. -/
 theorem isMeasureOfMaximalEntropy_infinitePi (p : Measure α) [IsProbabilityMeasure p]

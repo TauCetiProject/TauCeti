@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Invariant
 public import TauCeti.Probability.Ergodic.PointwiseErgodic
+public import TauCeti.Probability.Kernel.ProbabilityMeasure
 import TauCeti.Probability.Ergodic.InvariantSigma
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 import TauCeti.Probability.Kernel.ConditionalExpectation
@@ -53,6 +54,22 @@ theorem condExp_invariants_ae_eq_integral_ergodicComponentKernel {F : Type*}
 theorem ergodicComponentKernel_comp_trim (μ : Measure X) [IsFiniteMeasure μ] (T : X → X) :
     ergodicComponentKernel μ T ∘ₘ μ.trim (invariants_le T) = μ :=
   condExpKernel_comp_trim (invariants_le T)
+
+/-- Averaging the component laws, regarded as a kernel on the ambient σ-algebra, reconstructs the
+original measure. -/
+theorem comap_ergodicComponentKernel_comp (μ : Measure X) [IsFiniteMeasure μ] (T : X → X) :
+    ((ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T)) : Kernel X X) ∘ₘ μ =
+      μ :=
+  Probability.comap_condExpKernel_comp (invariants_le T)
+
+/-- The component law at `x`, as a fibre of the component kernel on the ambient σ-algebra. -/
+theorem probabilityMeasure_comap_ergodicComponentKernel (μ : Measure X) [IsFiniteMeasure μ]
+    (T : X → X) (x : X) :
+    ((ergodicComponentKernel μ T).comap id
+        (measurable_id'' (invariants_le T)) : Kernel X X).probabilityMeasure x =
+      ⟨ergodicComponentKernel μ T x, inferInstance⟩ :=
+  ProbabilityMeasure.toMeasure_injective <| by
+    rw [Kernel.probabilityMeasure_toMeasure, ProbabilityMeasure.coe_mk, Kernel.comap_apply, id_eq]
 
 /-- The components of a measure-preserving endomorphism are invariant almost surely. -/
 theorem _root_.MeasureTheory.MeasurePreserving.ae_measurePreserving_ergodicComponentKernel

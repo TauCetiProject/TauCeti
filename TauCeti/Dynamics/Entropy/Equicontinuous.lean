@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
-public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Equicontinuity
@@ -40,8 +39,6 @@ the circle.
 * `TauCeti.coverEntropy_univ_eq_zero_of_lipschitzWith_one`,
   `TauCeti.coverEntropy_univ_eq_zero_of_isometry`: a `1`-Lipschitz map, in particular an isometry,
   of a nonempty compact pseudo-emetric space has topological entropy `0`.
-* `TauCeti.uniformEquicontinuous_iterate_mul_left`: the iterates of a left translation of a group
-  with its left uniform structure are uniformly equicontinuous.
 * `TauCeti.coverEntropy_id_eq_zero`, `TauCeti.coverEntropy_addCircle_add_right_eq_zero`: the
   identity and the rotations of the circle have topological entropy `0`.
 -/
@@ -119,18 +116,6 @@ theorem coverEntropy_id_eq_zero (hF : TotallyBounded F) (hne : F.Nonempty) :
   refine coverEntropy_eq_zero_of_uniformEquicontinuous (fun U hU ↦ ?_) hF hne
   filter_upwards [hU] with p hp n
   simpa using hp
-
-/-- The iterates of a left translation of a group with its left uniform structure are uniformly
-equicontinuous. -/
-@[to_additive /-- The iterates of a left translation of an additive group with its left uniform
-structure are uniformly equicontinuous. -/]
-theorem uniformEquicontinuous_iterate_mul_left {G : Type*} [Group G] [UniformSpace G]
-    [IsLeftUniformGroup G] (g : G) : UniformEquicontinuous fun n : ℕ ↦ (g * ·)^[n] := by
-  intro U hU
-  rw [IsLeftUniformGroup.uniformity_eq (G := G)] at hU ⊢
-  obtain ⟨V, hV, hVU⟩ := hU
-  refine ⟨V, hV, fun x hx n ↦ hVU ?_⟩
-  simpa [mul_assoc] using hx
 
 /-- Every rotation `x ↦ x + a` of the circle `AddCircle p`, `p > 0`, has topological entropy
 `0`. -/

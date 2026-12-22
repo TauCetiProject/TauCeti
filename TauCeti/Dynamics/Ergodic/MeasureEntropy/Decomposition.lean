@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Ergodic.Decomposition
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.KernelMixture
-import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
 # Entropy of the ergodic components
@@ -41,7 +40,7 @@ theorem _root_.MeasureTheory.MeasurePreserving.measureEntropy_eq_lintegral_ergod
   let κ : Kernel X X := (ergodicComponentKernel μ T).comap id (measurable_id'' (invariants_le T))
   have hκ : ∀ᵐ x ∂μ, MeasurePreserving T (κ x) (κ x) := by
     simpa only [κ, Kernel.comap_apply, id_eq] using hT.ae_measurePreserving_ergodicComponentKernel
-  have hμ : κ ∘ₘ μ = μ := Probability.comap_condExpKernel_comp (invariants_le T)
+  have hμ : κ ∘ₘ μ = μ := comap_ergodicComponentKernel_comp μ T
   let : Nonempty X := nonempty_of_isProbabilityMeasure μ
   simpa only [hμ, κ, Kernel.comap_apply, id_eq] using measureEntropy_kernel_comp hT.measurable hκ
 

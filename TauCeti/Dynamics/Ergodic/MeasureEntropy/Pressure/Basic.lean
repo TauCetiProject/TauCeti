@@ -8,17 +8,22 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Entropy.Pressure.Cover
 import TauCeti.Dynamics.Entropy.Pressure.Iterate
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
+import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.CoverCount.Compact
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.KernelMixture
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeightedCoverCount
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -29,6 +34,11 @@ For an invariant weakly regular probability on a compact uniform space with meas
 the Kolmogorov–Sinai entropy plus the mean of a continuous potential is at most the
 topological pressure of the continuous map. This is the lower bound in the variational
 principle, with entropy and pressure allowed to be infinite.
+
+When the topological entropy is finite, the real free energy `h_ν(T) + ∫ φ dν` of an average
+`κ ∘ₘ ρ` of invariant probabilities is the average of the real free energies of the `κ s`
+(`TauCeti.toReal_measureEntropy_add_integral_kernel_comp`), which are integrable
+(`TauCeti.integrable_toReal_measureEntropy_add_integral_kernel`).
 
 ## References
 
@@ -242,5 +252,46 @@ theorem toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     EReal.coe_le_coe_iff] at h
 
 end Compact
+
+section Kernel
+
+open ProbabilityTheory
+
+variable [MetricSpace X] [CompactSpace X] [BorelSpace X] {S : Type*} [MeasurableSpace S]
+  {ρ : Measure S} [IsProbabilityMeasure ρ] {κ : Kernel S X} [IsMarkovKernel κ]
+
+/-- With finite topological entropy, the real entropies of a kernel of invariant probabilities are
+integrable. -/
+private theorem integrable_toReal_measureEntropy_kernel (hT : Continuous T)
+    (hfin : coverEntropy T univ < ⊤) (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
+    Integrable (fun s ↦ (measureEntropy (κ s) T).toReal) ρ := by
+  have hne := measureEntropy_ne_top_of_coverEntropy_lt_top
+    (measurePreserving_kernel_comp_of_ae hT.measurable hκ) hfin
+  exact integrable_toReal_of_lintegral_ne_top (aemeasurable_measureEntropy_kernel hT.measurable hκ)
+    (by rwa [← measureEntropy_kernel_comp hT.measurable hκ])
+
+/-- With finite topological entropy, the real free energies `h_{κ s}(T) + ∫ φ dκ s` of a kernel of
+invariant probabilities are integrable. -/
+theorem integrable_toReal_measureEntropy_add_integral_kernel (hT : Continuous T) (φ : C(X, ℝ))
+    (hfin : coverEntropy T univ < ⊤) (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
+    Integrable (fun s ↦ (measureEntropy (κ s) T).toReal + ∫ x, φ x ∂κ s) ρ :=
+  (integrable_toReal_measureEntropy_kernel hT hfin hκ).fun_add
+    (Measure.integrable_integral_bind κ.aemeasurable (φ.integrable _))
+
+/-- With finite topological entropy, the real free energy of an average of invariant probabilities
+is the average of their real free energies. -/
+theorem toReal_measureEntropy_add_integral_kernel_comp (hT : Continuous T) (φ : C(X, ℝ))
+    (hfin : coverEntropy T univ < ⊤) (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
+    (measureEntropy (κ ∘ₘ ρ) T).toReal + ∫ x, φ x ∂(κ ∘ₘ ρ) =
+      ∫ s, ((measureEntropy (κ s) T).toReal + ∫ x, φ x ∂κ s) ∂ρ := by
+  rw [integral_add (integrable_toReal_measureEntropy_kernel hT hfin hκ)
+      (Measure.integrable_integral_bind κ.aemeasurable (φ.integrable _)),
+    integral_toReal (aemeasurable_measureEntropy_kernel hT.measurable hκ),
+    ← measureEntropy_kernel_comp hT.measurable hκ,
+    Measure.integral_bind κ.aemeasurable (φ.integrable _)]
+  filter_upwards [hκ] with s h
+  exact (measureEntropy_ne_top_of_coverEntropy_lt_top h hfin).lt_top
+
+end Kernel
 
 end TauCeti

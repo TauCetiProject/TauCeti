@@ -10,16 +10,13 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Probability.Ergodic.Decomposition
 public import TauCeti.Probability.Kernel.ProbabilityMeasure
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.KernelMixture
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Mixture
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
-import TauCeti.Probability.Kernel.ConditionalExpectation
 import TauCeti.Probability.Kernel.UniqueComponent
 
 /-!
@@ -40,6 +37,11 @@ probability is an equilibrium state exactly when almost every ergodic component 
 exactly when there is an ergodic one, and a unique one exactly when there is a unique ergodic one
 (`TauCeti.existsUnique_isEquilibriumState_iff`). The case `φ = 0` concerns measures of maximal
 entropy (`TauCeti.existsUnique_isMeasureOfMaximalEntropy_iff`).
+
+## References
+
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, Theorems 8.7 and 9.13.
 -/
 
 public section
@@ -51,6 +53,13 @@ namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {T : X → X}
+
+/-- Weights `a + b = 1` in `ℝ≥0∞` are finite, and their real parts also sum to `1`. -/
+private theorem ne_top_and_ne_top_and_toReal_add_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) :
+    a ≠ ∞ ∧ b ≠ ∞ ∧ a.toReal + b.toReal = 1 := by
+  have ha := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add : a ≤ 1)
+  have hb := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self : b ≤ 1)
+  exact ⟨ha, hb, by rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]⟩
 
 omit [MetricSpace X] [CompactSpace X] [BorelSpace X] in
 /-- The entropy is affine on the invariant probabilities. -/
@@ -75,8 +84,7 @@ private theorem toReal_measureEntropy_add_integral_of_eq_add (φ : C(X, ℝ))
     (measureEntropy (ν : Measure X) T).toReal + ∫ x, φ x ∂(ν : Measure X) =
       a.toReal * ((measureEntropy (μ₁ : Measure X) T).toReal + ∫ x, φ x ∂(μ₁ : Measure X)) +
       b.toReal * ((measureEntropy (μ₂ : Measure X) T).toReal + ∫ x, φ x ∂(μ₂ : Measure X)) := by
-  have ha : a ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
-  have hb : b ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  obtain ⟨ha, hb, -⟩ := ne_top_and_ne_top_and_toReal_add_eq_one hab
   have e₁ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₁) hfin
   have e₂ := measureEntropy_ne_top_of_coverEntropy_lt_top (mem_invariantProbabilities.1 h₂) hfin
   have hint : ∫ x, φ x ∂(ν : Measure X) =
@@ -113,9 +121,7 @@ theorem convex_setOf_isEquilibriumState (φ : C(X, ℝ)) :
     rw [toReal_measureEntropy_add_integral_of_eq_add φ hfin hi₁ hi₂ hab hνe,
       ((isEquilibriumState_iff_toReal φ hfin).1 h₁).2,
       ((isEquilibriumState_iff_toReal φ hfin).1 h₂).2, ← add_mul,
-      ← ENNReal.toReal_add (ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add))
-        (ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)), hab,
-      ENNReal.toReal_one, one_mul]
+      (ne_top_and_ne_top_and_toReal_add_eq_one hab).2.2, one_mul]
 
 /-- **The equilibrium states are a face of the invariant probabilities** when the topological
 entropy is finite: if a proper mixture of two invariant probabilities is an equilibrium state,
@@ -129,10 +135,7 @@ theorem isExtreme_setOf_isEquilibriumState (hT : Continuous T) (φ : C(X, ℝ))
   refine mem_image_of_mem _ ((isEquilibriumState_iff_toReal φ hfin).2 ⟨h₁, ?_⟩)
   have hJ := toReal_measureEntropy_add_integral_of_eq_add φ hfin h₁ h₂ hab hνe
   rw [((isEquilibriumState_iff_toReal φ hfin).1 hν).2] at hJ
-  have ha' := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add : a ≤ 1)
-  have hb' := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self : b ≤ 1)
-  have hab' : a.toReal + b.toReal = 1 := by
-    rw [← ENNReal.toReal_add ha' hb', hab, ENNReal.toReal_one]
+  obtain ⟨ha', -, hab'⟩ := ne_top_and_ne_top_and_toReal_add_eq_one hab
   have hl₁ := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
     (mem_invariantProbabilities.1 h₁) hT hfin φ
   have hl₂ := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
@@ -156,34 +159,6 @@ theorem mem_extremePoints_setOf_isEquilibriumState_iff (hT : Continuous T) (φ :
     ergodic_iff_mem_extremePoints_invariantProbabilities,
     ProbabilityMeasure.toMeasure_injective.mem_set_image, mem_ofPred_eq]
 
-/-- With finite topological entropy, the real free energy of an average of invariant
-probabilities is the average of their real free energies. -/
-private theorem toReal_measureEntropy_add_integral_comp (hT : Continuous T) (φ : C(X, ℝ))
-    (hfin : coverEntropy T univ < ⊤) {S : Type*} [MeasurableSpace S] {ρ : Measure S}
-    [IsProbabilityMeasure ρ] {κ : Kernel S X} [IsMarkovKernel κ]
-    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
-    Integrable (fun s ↦ (measureEntropy (κ s) T).toReal + ∫ x, φ x ∂κ s) ρ ∧
-      (measureEntropy (κ ∘ₘ ρ) T).toReal + ∫ x, φ x ∂(κ ∘ₘ ρ) =
-        ∫ s, ((measureEntropy (κ s) T).toReal + ∫ x, φ x ∂κ s) ∂ρ := by
-  have hmeas := aemeasurable_measureEntropy_kernel hT.measurable hκ
-  have : Nonempty X := nonempty_of_isProbabilityMeasure (κ ∘ₘ ρ)
-  have hent := measureEntropy_kernel_comp hT.measurable hκ
-  have hne := measureEntropy_ne_top_of_coverEntropy_lt_top
-    (measurePreserving_kernel_comp_of_ae hT.measurable hκ) hfin
-  have hi₁ : Integrable (fun s ↦ (measureEntropy (κ s) T).toReal) ρ :=
-    integrable_toReal_of_lintegral_ne_top hmeas (by rwa [← hent])
-  have hφ : Integrable φ ((κ ∘ₖ Kernel.const Unit ρ) ()) := by
-    rw [← Measure.comp_eq_comp_const_apply]
-    exact φ.integrable _
-  have hi₂ : Integrable (fun s ↦ ∫ x, φ x ∂κ s) ρ := by
-    simpa only [Kernel.const_apply] using hφ.integral_comp
-  have hφc : ∫ x, φ x ∂(κ ∘ₘ ρ) = ∫ s, ∫ x, φ x ∂κ s ∂ρ := by
-    rw [Measure.comp_eq_comp_const_apply, Kernel.integral_comp hφ, Kernel.const_apply]
-  refine ⟨hi₁.fun_add hi₂, ?_⟩
-  rw [integral_add hi₁ hi₂, integral_toReal hmeas, ← hent, hφc]
-  filter_upwards [hκ] with s h
-  exact (measureEntropy_ne_top_of_coverEntropy_lt_top h hfin).lt_top
-
 /-- **Averages and equilibrium states.** Let the topological entropy be finite, and let `ν` be the
 average of the probabilities `κ s` with respect to `ρ`, almost all of which are invariant. Then `ν`
 is an equilibrium state exactly when almost every `κ s` is. -/
@@ -197,7 +172,8 @@ theorem isEquilibriumState_iff_ae_of_comp_eq (hT : Continuous T) (φ : C(X, ℝ)
   have hinv : ν ∈ invariantProbabilities T := by
     rw [mem_invariantProbabilities, ← hν]
     exact measurePreserving_kernel_comp_of_ae hT.measurable hκ
-  obtain ⟨hint, hmean⟩ := toReal_measureEntropy_add_integral_comp hT φ hfin hκ
+  have hint := integrable_toReal_measureEntropy_add_integral_kernel hT φ hfin hκ
+  have hmean := toReal_measureEntropy_add_integral_kernel_comp hT φ hfin hκ
   rw [hν] at hmean
   have hle : ∀ᵐ s ∂ρ, (measureEntropy (κ s) T).toReal + ∫ x, φ x ∂κ s ≤
       (topologicalPressure T φ).toReal := hκ.mono fun s h ↦
@@ -209,16 +185,6 @@ theorem isEquilibriumState_iff_ae_of_comp_eq (hT : Continuous T) (φ : C(X, ℝ)
   rw [isEquilibriumState_iff_toReal φ hfin, mem_invariantProbabilities,
     Kernel.probabilityMeasure_toMeasure, and_iff_right hs]
 
-omit [MetricSpace X] [CompactSpace X] [BorelSpace X] in
-/-- The ergodic component at `x`, regarded as a fibre of a kernel on the ambient σ-algebra. -/
-private theorem probabilityMeasure_comap_ergodicComponentKernel [StandardBorelSpace X]
-    (ν : Measure X) [IsFiniteMeasure ν] (x : X) :
-    ((ergodicComponentKernel ν T).comap id
-        (measurable_id'' (invariants_le T)) : Kernel X X).probabilityMeasure x =
-      ⟨ergodicComponentKernel ν T x, inferInstance⟩ :=
-  ProbabilityMeasure.toMeasure_injective <| by
-    rw [Kernel.probabilityMeasure_toMeasure, ProbabilityMeasure.coe_mk, Kernel.comap_apply, id_eq]
-
 /-- **Ergodic components of equilibrium states.** With finite topological entropy, a probability is
 an equilibrium state exactly when almost every one of its ergodic components is. -/
 theorem isEquilibriumState_iff_ae_ergodicComponentKernel (hT : Continuous T) (φ : C(X, ℝ))
@@ -227,9 +193,8 @@ theorem isEquilibriumState_iff_ae_ergodicComponentKernel (hT : Continuous T) (φ
       (⟨ergodicComponentKernel (ν : Measure X) T x, inferInstance⟩ : ProbabilityMeasure X) := by
   let κ : Kernel X X :=
     (ergodicComponentKernel (ν : Measure X) T).comap id (measurable_id'' (invariants_le T))
-  have hcomp : κ ∘ₘ (ν : Measure X) = ν := Probability.comap_condExpKernel_comp (invariants_le T)
   have hiff (hκ : ∀ᵐ x ∂(ν : Measure X), MeasurePreserving T (κ x) (κ x)) :=
-    isEquilibriumState_iff_ae_of_comp_eq hT φ hfin hκ hcomp
+    isEquilibriumState_iff_ae_of_comp_eq hT φ hfin hκ (comap_ergodicComponentKernel_comp _ T)
   simp only [κ, probabilityMeasure_comap_ergodicComponentKernel, Kernel.comap_apply, id_eq] at hiff
   exact ⟨fun h ↦ (hiff (mem_invariantProbabilities.1
       h.mem_invariantProbabilities).ae_measurePreserving_ergodicComponentKernel).1 h,
@@ -262,7 +227,7 @@ theorem existsUnique_isEquilibriumState_iff (hT : Continuous T) (φ : C(X, ℝ))
       ∃! ν : ProbabilityMeasure X, IsEquilibriumState T φ ν ∧ Ergodic T (ν : Measure X) := by
   refine Probability.existsUnique_iff_existsUnique_and fun ν hν ↦
     ⟨(ergodicComponentKernel (ν : Measure X) T).comap id (measurable_id'' (invariants_le T)),
-      inferInstance, Probability.comap_condExpKernel_comp (invariants_le T), ?_⟩
+      inferInstance, comap_ergodicComponentKernel_comp _ T, ?_⟩
   filter_upwards [hν.ae_ergodicComponentKernel hT hfin] with x hx
   rwa [probabilityMeasure_comap_ergodicComponentKernel]
 

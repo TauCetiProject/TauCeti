@@ -37,18 +37,10 @@ theorem isCompact_setOf_isFlowEquilibriumState (F : C(X, ℝ))
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
       (measureEntropy (η : Measure X) (ϕ 1) : EReal)) (flowInvariantProbabilities ϕ)) :
     IsCompact {η | IsFlowEquilibriumState ϕ F η} := by
-  have heq : {η | IsFlowEquilibriumState ϕ F η} = flowInvariantProbabilities ϕ ∩
-      (fun η : ProbabilityMeasure X ↦
-        (measureEntropy (η : Measure X) (ϕ 1) : EReal) + (∫ x, F x ∂(η : Measure X))) ⁻¹'
-        Ici (flowTopologicalPressure ϕ F) := by
-    ext η
-    simp only [mem_ofPred_eq, isFlowEquilibriumState_def, mem_inter_iff, mem_preimage, mem_Ici]
-    refine and_congr_right fun hη ↦ ⟨fun h ↦ h.ge, fun h ↦ le_antisymm ?_ h⟩
-    rw [flowTopologicalPressure_eq_iSup_measureEntropy_add_integral]
-    exact le_iSup₂_of_le η hη le_rfl
-  rw [heq]
-  exact (upperSemicontinuousOn_measureEntropy_add_integral F husc).isCompact_inter_preimage_Ici
-    (isCompact_flowInvariantProbabilities ϕ) _
+  have h := isCompact_setOf_measureEntropy_add_integral_eq_iSup F
+    (isCompact_flowInvariantProbabilities ϕ) husc
+  rw [← flowTopologicalPressure_eq_iSup_measureEntropy_add_integral] at h
+  simpa only [isFlowEquilibriumState_def] using h
 
 /-- If the time-one entropy is upper semicontinuous on the flow-invariant probabilities, every
 continuous potential has an equilibrium state. -/
@@ -56,9 +48,10 @@ theorem exists_isFlowEquilibriumState [Nonempty X] (F : C(X, ℝ))
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
       (measureEntropy (η : Measure X) (ϕ 1) : EReal)) (flowInvariantProbabilities ϕ)) :
     ∃ η, IsFlowEquilibriumState ϕ F η := by
-  obtain ⟨η, hη, hmax⟩ := (upperSemicontinuousOn_measureEntropy_add_integral F husc).exists_isMaxOn
-    (flowInvariantProbabilities_nonempty ϕ) (isCompact_flowInvariantProbabilities ϕ)
-  exact ⟨η, isFlowEquilibriumState_iff_isMaxOn.2 ⟨hη, hmax⟩⟩
+  obtain ⟨η, hη, h⟩ := exists_measureEntropy_add_integral_eq_iSup F
+    (isCompact_flowInvariantProbabilities ϕ) (flowInvariantProbabilities_nonempty ϕ) husc
+  exact ⟨η, (isFlowEquilibriumState_def ϕ F η).2
+    ⟨hη, h.trans (flowTopologicalPressure_eq_iSup_measureEntropy_add_integral ϕ F).symm⟩⟩
 
 /-- If the time-one entropy is upper semicontinuous on the flow-invariant probabilities and the
 topological entropy is infinite, some flow-invariant probability has infinite entropy. -/

@@ -34,6 +34,11 @@ If the time-one map has finite topological entropy:
   state exactly when almost every one of its ergodic components is.
 * `Flow.existsUnique_isFlowEquilibriumState_iff`: there is a unique equilibrium state exactly when
   there is a unique ergodic one.
+
+## References
+
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, Theorem 9.13, for maps.
 -/
 
 public section

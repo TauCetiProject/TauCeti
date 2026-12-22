@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Right uniformities and homomorphisms
@@ -18,6 +19,9 @@ without requiring two-sided uniformities.
 The inducing and embedding lemmas generalize Mathlib's
 `MonoidHom.isUniformInducing_of_isInducing` and `MonoidHom.isUniformEmbedding_of_isEmbedding`
 from uniform groups to right-uniform groups. All results also have additive forms.
+
+For a left-uniform group, the iterates of a left translation are uniformly equicontinuous
+(`TauCeti.uniformEquicontinuous_iterate_mul_left`).
 -/
 
 public section
@@ -32,6 +36,22 @@ theorem IsTopologicalGroup.isRightUniformGroup (G : Type*) [Group G] [Topologica
     @IsRightUniformGroup G (IsTopologicalGroup.rightUniformSpace G) _ := by
   let : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
   exact ⟨uniformity_eq_comap_nhds_one' G⟩
+
+namespace TauCeti
+
+/-- The iterates of a left translation of a group with its left uniform structure are uniformly
+equicontinuous. -/
+@[to_additive /-- The iterates of a left translation of an additive group with its left uniform
+structure are uniformly equicontinuous. -/]
+theorem uniformEquicontinuous_iterate_mul_left {G : Type*} [Group G] [UniformSpace G]
+    [IsLeftUniformGroup G] (g : G) : UniformEquicontinuous fun n : ℕ ↦ (g * ·)^[n] := by
+  intro U hU
+  rw [IsLeftUniformGroup.uniformity_eq (G := G)] at hU ⊢
+  obtain ⟨V, hV, hVU⟩ := hU
+  refine ⟨V, hV, fun x hx n ↦ hVU ?_⟩
+  simpa [mul_assoc] using hx
+
+end TauCeti
 
 variable {G H F : Type*} [Group G] [UniformSpace G] [IsRightUniformGroup G]
   [Group H] [UniformSpace H] [IsRightUniformGroup H] [FunLike F G H] [MonoidHomClass F G H]

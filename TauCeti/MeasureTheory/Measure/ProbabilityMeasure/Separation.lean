@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 /-!
 # Separating a probability from a convex compact set of probabilities
 
-Let `E` be a convex set of probability measures on a compact space that is compact for the topology
-of convergence in distribution. A probability `ν` belongs to `E` as soon as no continuous function
+Let `E` be a convex set of probability measures on a compact space with `HasOuterApproxClosed` (for
+instance a compact pseudometrizable space) that is compact for the topology of convergence in
+distribution. A probability `ν` belongs to `E` as soon as no continuous function
 separates it from `E`, that is, as soon as every continuous `ψ` has `∫ ψ dν ≤ ∫ ψ dμ` for some
 `μ ∈ E` (`TauCeti.mem_of_forall_exists_integral_le`). The Hahn-Banach theorem is applied to the
 finite-dimensional images of `E` under finitely many continuous test functions, and compactness
@@ -67,10 +68,7 @@ private theorem exists_forall_integral_eq {E : Set (ProbabilityMeasure X)} (hE :
   -- The separating functional is integration of a combination of the test functions.
   let Ψ : C(X, ℝ) := ∑ ψ : s, f (Pi.single ψ 1) • ψ.val
   have hΨ (μ : ProbabilityMeasure X) : ∫ x, Ψ x ∂(μ : Measure X) = f (L μ) := by
-    have hsum : L μ = ∑ ψ : s, L μ ψ • Pi.single ψ (1 : ℝ) := by
-      ext ψ
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [hsum, map_sum]
+    rw [pi_eq_sum_univ' (L μ), map_sum]
     simp only [Ψ, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       map_smul, smul_eq_mul]
     rw [integral_finsetSum _ fun ψ _ ↦ (ψ.val.integrable _).const_mul _]
@@ -80,8 +78,8 @@ private theorem exists_forall_integral_eq {E : Set (ProbabilityMeasure X)} (hE :
   exact (hle.trans_lt ((hf _ (mem_image_of_mem L hμ)).trans hu)).false
 
 /-- **Separation of probabilities.** Let `E` be a convex compact set of probability measures on a
-compact space. If every continuous function `ψ` has `∫ ψ dν ≤ ∫ ψ dμ` for some `μ ∈ E`, then
-`ν ∈ E`. -/
+compact space with `HasOuterApproxClosed` (for instance a compact pseudometrizable space). If every
+continuous function `ψ` has `∫ ψ dν ≤ ∫ ψ dμ` for some `μ ∈ E`, then `ν ∈ E`. -/
 theorem mem_of_forall_exists_integral_le [HasOuterApproxClosed X]
     {E : Set (ProbabilityMeasure X)} (hE : IsCompact E)
     (hconv : Convex ℝ≥0∞ (((↑) : ProbabilityMeasure X → Measure X) '' E))
