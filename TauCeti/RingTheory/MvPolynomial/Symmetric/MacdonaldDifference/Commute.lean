@@ -282,32 +282,6 @@ private theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
       Nat.eq_zero_of_not_pos fun h ↦ hi ((rowLen_ofPartition_pos_iff.1 h).trans_le hnu)
     rw [hzero lam hlam, hzero mu hmu]
 
-open scoped PartitionLex in
-/-- The matrix of `D_N^r` in the basis of the monomial symmetric polynomials of degree `n` is upper
-triangular for the lexicographic order, and its diagonal entries are the eigenvalues
-`e_r(q^{λ_i} t^{N-1-i})`. -/
-private theorem isUpperTriangular_toMatrix_differenceEnd (q t : R) (r n : ℕ) :
-    (LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
-        (differenceEnd q t r n)).IsUpperTriangular ∧
-      ∀ lam, LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
-          (differenceEnd q t r n) lam lam =
-        ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-          q ^ (ofPartition lam.val).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
-  choose c hc hcdiag hcdiff using
-    exists_algebraMap_sum_smul_msymm_eq_difference_msymm (R := R) (n := n) (N := N) q t r
-  let b := msymmBasis (Fin N) R n
-  have hTb (lam) : (differenceEnd q t r n (b lam) : MvPolynomial (Fin N) R) =
-      ∑ mu, c lam mu • msymm (Fin N) R mu :=
-    IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) <| by
-      rw [algebraMap_differenceEnd, coe_msymmBasis, hcdiff]
-  have hentry (mu lam) : LinearMap.toMatrix b b (differenceEnd q t r n) mu lam = c lam mu := by
-    rw [LinearMap.toMatrix_apply, msymmBasis_repr_apply, hTb, coeff_sum]
-    simp [coeff_msymm_partWeight R _ mu.val mu.property]
-  refine ⟨fun mu lam hlt ↦ ?_, fun lam ↦ (hentry lam lam).trans (hcdiag lam)⟩
-  rw [hentry]
-  exact by_contra fun hne ↦
-    (Nat.Partition.lex_le_of_dominates (hc _ _ hne)).not_gt (Subtype.coe_lt_coe.2 hlt)
-
 /-- Over a field, if `q ∉ {0, 1}` and the diagonal coefficients of `D_N^1` separate the partitions
 of `n` with at most `N` parts, then the operators `D_N^r` commute on the symmetric polynomials of
 degree `n`: they all commute with `D_N^1`, whose characteristic polynomial is squarefree. -/
@@ -324,7 +298,8 @@ private theorem exists_end_algebraMap_eq_difference_and_commute {K : Type*} [Fie
       algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) (T r p : MvPolynomial (Fin N) K) =
         difference (q : K) t r p :=
     algebraMap_differenceEnd (q : K) t r p
-  obtain ⟨htri, hdiag⟩ := isUpperTriangular_toMatrix_differenceEnd (N := N) (q : K) t 1 n
+  have htri := isUpperTriangular_toMatrix_differenceEnd (N := N) (n := n) (q : K) t 1
+  have hdiag := toMatrix_differenceEnd_apply_self (N := N) (n := n) (q : K) t 1
   have hone (r : ℕ) : Commute (T 1) (T r) := LinearMap.ext fun p ↦ Subtype.ext <|
     IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) K)) <| by
       simpa only [mul_apply_eq_comp, hT] using
