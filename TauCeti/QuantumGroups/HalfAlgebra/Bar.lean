@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
-import TauCeti.QuantumGroups.QuantumInteger.Semilinear
+import TauCeti.QuantumGroups.QuantumInteger.DividedPowerMap
 
 /-!
 # The bar involution of Lusztig's half algebra
@@ -206,7 +206,7 @@ for the parameter `τ t`. -/
 theorem halfBar_quantumDividedPower (t : K) (x : Half χ hχ) (n : ℕ) :
     halfBar χ hχ τ hτ (quantumDividedPower t x n) =
       quantumDividedPower (τ t) (halfBar χ hχ τ hτ x) n :=
-  RingHom.map_quantumDividedPower τ _ (halfBar_smul χ hχ τ hτ) t x n
+  map_quantumDividedPower_of_map_smul τ _ (halfBar_smul χ hχ τ hτ) t x n
 
 /-- The bar map fixes the quantum divided powers `θᵢ^(n)` for a parameter inverted by `τ`. -/
 @[simp]
