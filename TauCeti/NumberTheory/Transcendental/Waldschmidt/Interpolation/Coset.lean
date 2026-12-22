@@ -128,12 +128,48 @@ theorem waldschmidtDerivation_waldschmidtLinearPolynomial (L : Dual R (Fin (n + 
     rename_C, LinearMap.toMatrix'_apply]
   simp
 
+/-- The linear polynomial of the zero form is zero. -/
+@[simp]
+theorem waldschmidtLinearPolynomial_zero :
+    (0 : Dual R (Fin (n + 1) → R)).waldschmidtLinearPolynomial = 0 := by
+  simp [waldschmidtLinearPolynomial_def]
+
+/-- The linear polynomial is additive in the linear form. -/
+@[simp]
+theorem waldschmidtLinearPolynomial_add (L L' : Dual R (Fin (n + 1) → R)) :
+    (L + L').waldschmidtLinearPolynomial =
+      L.waldschmidtLinearPolynomial + L'.waldschmidtLinearPolynomial := by
+  simp [waldschmidtLinearPolynomial_def, add_smul, Finset.sum_add_distrib]
+
+/-- The linear polynomial commutes with scalar multiplication of the linear form. -/
+@[simp]
+theorem waldschmidtLinearPolynomial_smul (c : R) (L : Dual R (Fin (n + 1) → R)) :
+    (c • L).waldschmidtLinearPolynomial = c • L.waldschmidtLinearPolynomial := by
+  simp [waldschmidtLinearPolynomial_def, Finset.smul_sum, smul_smul]
+
 end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The linear polynomial of `-L` is the negative of that of `L`. -/
+@[simp]
+theorem waldschmidtLinearPolynomial_neg (L : Dual R (Fin (n + 1) → R)) :
+    (-L).waldschmidtLinearPolynomial = -L.waldschmidtLinearPolynomial := by
+  simp [waldschmidtLinearPolynomial_def, neg_smul, Finset.sum_neg_distrib]
+
+/-- The linear polynomial of `L - L'` is the difference of those of `L` and `L'`. -/
+@[simp]
+theorem waldschmidtLinearPolynomial_sub (L L' : Dual R (Fin (n + 1) → R)) :
+    (L - L').waldschmidtLinearPolynomial =
+      L.waldschmidtLinearPolynomial - L'.waldschmidtLinearPolynomial := by
+  simp [waldschmidtLinearPolynomial_def, sub_smul, Finset.sum_sub_distrib]
 
 /-- Pullback by translation by `(s · y, α^s)` adds the constant `L(s · y)` to the linear
 polynomial of `L`. -/
 @[simp]
-theorem waldschmidtTranslate_waldschmidtLinearPolynomial {R : Type*} [CommRing R]
+theorem waldschmidtTranslate_waldschmidtLinearPolynomial
     (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ)
     (L : Dual R (Fin (n + 1) → R)) :
     waldschmidtTranslate α b s L.waldschmidtLinearPolynomial =
@@ -142,6 +178,8 @@ theorem waldschmidtTranslate_waldschmidtLinearPolynomial {R : Type*} [CommRing R
   conv_rhs => rw [pi_eq_sum_univ' (waldschmidtPoint b s)]
   simp [waldschmidtLinearPolynomial_def, smul_eq_C_mul, mul_comm, add_mul,
     Finset.sum_add_distrib]
+
+end CommRing
 
 end Module.Dual
 
@@ -255,6 +293,13 @@ theorem waldschmidtDerivation_mem_waldschmidtCosetIdeal (he : Pi.single 0 1 ∈ 
   · simp
   · simp [(Submodule.mem_dualAnnihilator L).mp hL _ he]
 
+/-- If `p ≡ c` modulo `I` and `p ≡ c'` modulo `I'`, the constant `c - c'` lies in `I ⊔ I'`. -/
+private theorem C_sub_mem_sup {I I' : Ideal (MvPolynomial (Option (Fin (n + 1))) R)}
+    {p : MvPolynomial (Option (Fin (n + 1))) R} {c c' : R} (h : p - C c ∈ I)
+    (h' : p - C c' ∈ I') : C (c - c') ∈ I ⊔ I' := by
+  rw [C_sub, ← sub_sub_sub_cancel_left (C c') (C c) p]
+  exact sub_mem (Ideal.mem_sup_right h') (Ideal.mem_sup_left h)
+
 end CommRing
 
 section Field
@@ -286,20 +331,12 @@ theorem isCoprime_waldschmidtCosetIdeal {u' : Fin (n + 1) → K} {a' : K}
   · rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff] at hu
     push Not at hu
     obtain ⟨L, hL, hLu⟩ := hu
-    refine ⟨L u' - L u, by rwa [ne_eq, sub_eq_zero, eq_comm, ← sub_eq_zero, ← map_sub], ?_⟩
-    have := Ideal.sub_mem _
-      (Ideal.mem_sup_left (waldschmidtLinearPolynomial_sub_C_mem_waldschmidtCosetIdeal
-        (N := N) (a := a) hL))
-      (Ideal.mem_sup_right (S := U.waldschmidtCosetIdeal N u a)
-        (waldschmidtLinearPolynomial_sub_C_mem_waldschmidtCosetIdeal (N := N) (u := u') (a := a')
-          hL))
-    simpa [C_sub] using this
-  · refine ⟨a' ^ N - a ^ N, sub_ne_zero.mpr (Ne.symm ha), ?_⟩
-    have := Ideal.sub_mem _
-      (Ideal.mem_sup_left (X_none_pow_sub_C_mem_waldschmidtCosetIdeal (U := U) (u := u) (a := a)))
-      (Ideal.mem_sup_right (S := U.waldschmidtCosetIdeal N u a)
-        (X_none_pow_sub_C_mem_waldschmidtCosetIdeal (U := U) (N := N) (u := u') (a := a')))
-    simpa [C_sub] using this
+    exact ⟨L u - L u', by rwa [← map_sub],
+      C_sub_mem_sup (waldschmidtLinearPolynomial_sub_C_mem_waldschmidtCosetIdeal hL)
+        (waldschmidtLinearPolynomial_sub_C_mem_waldschmidtCosetIdeal hL)⟩
+  · exact ⟨a ^ N - a' ^ N, sub_ne_zero.mpr ha,
+      C_sub_mem_sup X_none_pow_sub_C_mem_waldschmidtCosetIdeal
+        X_none_pow_sub_C_mem_waldschmidtCosetIdeal⟩
 
 /-- The ideals of two cosets agree exactly when the cosets do. -/
 theorem waldschmidtCosetIdeal_eq_iff {u' : Fin (n + 1) → K} {a' : K} :
@@ -352,7 +389,7 @@ theorem exists_waldschmidtDerivation_sub_one_mem_waldschmidtCosetIdeal_iff [Char
       obtain ⟨L, hL, hLe⟩ := LinearMap.exists_extend_of_notMem (0 : U →ₗ[K] K) he 1
       refine ⟨Dual.waldschmidtLinearPolynomial L - C (L u),
         Submodule.waldschmidtLinearPolynomial_sub_C_mem_waldschmidtCosetIdeal
-          ((Submodule.mem_dualAnnihilator L).mpr fun w hw ↦ congr($hL ⟨w, hw⟩)), ?_⟩
+          ((Submodule.mem_dualAnnihilator L).mpr fun w hw ↦ by simpa using congr($hL ⟨w, hw⟩)), ?_⟩
       simp [hLe]
     · -- a multiple of `Y^N - a^N`
       have hb : a ^ N ≠ 0 := pow_ne_zero _ ha
