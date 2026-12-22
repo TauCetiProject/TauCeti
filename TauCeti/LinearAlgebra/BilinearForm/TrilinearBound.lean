@@ -42,6 +42,8 @@ that vanishes on an interval with nonempty interior has zero coefficients. Since
 
 public section
 
+open scoped Topology
+
 namespace TauCeti
 
 /-! ### Three unit vectors of a plane -/
@@ -87,7 +89,8 @@ private theorem abs_le_of_forall_cubic {A B C D M x y : ℝ} (h : x ^ 2 + 3 * y 
 unit circle, and `(x, y)` and its rotations through `2π / 3` and `-2π / 3` are the three points of
 `weighted`. -/
 private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
-    ∃ x y : ℝ, x ^ 2 + 3 * y ^ 2 = 1 ∧ 4 * x ^ 3 - 3 * x = c ∧ y * (4 * x ^ 2 - 1) ≠ 0 := by
+    ∃ x y : ℝ, x ^ 2 + 3 * y ^ 2 = 1 ∧ 4 * x ^ 3 - 3 * x = c ∧ y * (4 * x ^ 2 - 1) ≠ 0 ∧
+      3 * (y * (4 * x ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
   obtain ⟨x, hx, he⟩ := intermediate_value_Icc (f := fun a : ℝ ↦ 4 * a ^ 3 - 3 * a)
     (show (1 : ℝ) / 2 ≤ 1 by norm_num) (by fun_prop) (show c ∈ _ from
       ⟨by norm_num; linarith, by norm_num; linarith⟩)
@@ -96,10 +99,10 @@ private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
   have hy : x ^ 2 + 3 * (√((1 - x ^ 2) / 3)) ^ 2 = 1 := by
     rw [Real.sq_sqrt hl]
     ring
-  refine ⟨x, √((1 - x ^ 2) / 3), hy, he, fun hzero ↦ ?_⟩
   have hsq : 3 * (√((1 - x ^ 2) / 3) * (4 * x ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
     rw [← he]
     linear_combination (4 * x ^ 2 - 1) ^ 2 * hy
+  refine ⟨x, √((1 - x ^ 2) / 3), hy, he, fun hzero ↦ ?_, hsq⟩
   rw [hzero] at hsq
   nlinarith
 
@@ -129,17 +132,16 @@ private theorem abs_apply_le_of_abs_lt_one (hQ : Q.IsSymm)
   -- `T d h h` is a weighted average of the values of `T` on three `Q`-unit vectors of the span of
   -- `h` and the `Q`-orthogonal complement of `h` in the span of `d` and `h`.
   have sym : ∀ u v, Q u v = Q v u := hQ.eq
-  obtain ⟨x, y, hxy, hxc, hne⟩ := exists_coordinates hc hc'
+  obtain ⟨x, y, hxy, hxc, hne, hsq⟩ := exists_coordinates hc hc'
   set c := Q d h
-  set s := y * (4 * x ^ 2 - 1) with hs
+  set s := y * (4 * x ^ 2 - 1)
   set v := s⁻¹ • (d - c • h) with hv
   have hvh : Q v h = 0 := by simp [v, c, hh]
   have hvv : Q v v = 3 := by
     simp only [v, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, hd,
       hh, sym h d]
     field_simp
-    rw [hs, ← hxc]
-    grind
+    linear_combination -hsq
   have decomp : d = c • h + s • v := by
     rw [hv, smul_inv_smul₀ hne, add_sub_cancel]
   have hb : |(4 * x ^ 3 - 3 * x) * T h h h + y * (4 * x ^ 2 - 1) * T v h h| ≤ M := by
@@ -290,13 +292,11 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
     have hcont : Continuous fun s : ℝ ↦ Q (u₀ + s • w) (u₀ + s • w) := by
       simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
       fun_prop
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp
-      ((hcont.continuousAt (x := 0)).eventually_lt (continuousAt_const (y := (0 : ℝ)))
-        (by simpa using hu₀))
-    have hvan (s : ℝ) (hs : |s| ≤ ε / 2) :
+    have hneg : ∀ᶠ s : ℝ in 𝓝 0, Q (u₀ + s • w) (u₀ + s • w) < 0 :=
+      (hcont.continuousAt (x := 0)).eventually_lt continuousAt_const (by simpa using hu₀)
+    have hvan (s : ℝ) (hs : Q (u₀ + s • w) (u₀ + s • w) < 0) :
         cubic (T u₀ u₀ u₀) (T w u₀ u₀) (T u₀ w w) (T w w w) 1 s = 0 := by
-      have hneg := hball (y := s) (by rw [Real.dist_eq, sub_zero]; linarith)
-      have hq : Q ((1 : ℝ) • u₀ + s • w) ((1 : ℝ) • u₀ + s • w) ≤ 0 := by simpa using hneg.le
+      have hq : Q ((1 : ℝ) • u₀ + s • w) ((1 : ℝ) • u₀ + s • w) ≤ 0 := by simpa using hs.le
       have := diag ((1 : ℝ) • u₀ + s • w)
       rw [apply_smul_add_smul hl hr, Real.sqrt_eq_zero_of_nonpos hq] at this
       simpa using this
@@ -304,11 +304,10 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
     let p : Cubic ℝ := ⟨T w w w, 3 * T u₀ w w, 3 * T w u₀ u₀, T u₀ u₀ u₀⟩
     have hp : p.toPoly = 0 := by
       refine Polynomial.eq_zero_of_infinite_isRoot _
-        ((Set.Icc_infinite (show -(ε / 2) < ε / 2 by linarith)).mono fun s hs ↦ ?_)
-      have := hvan s (abs_le.mpr hs)
+        ((infinite_of_mem_nhds (0 : ℝ) hneg).mono fun s hs ↦ ?_)
+      have := hvan s hs
       simp only [cubic] at this
-      simp only [Set.mem_ofPred_eq, Polynomial.IsRoot.def, Cubic.toPoly, p, Polynomial.eval_add,
-        Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X]
+      simp [Cubic.toPoly, p]
       linear_combination this
     have ha : p.toPoly.coeff 3 = T w w w := Cubic.coeff_eq_a
     rw [hp, Polynomial.coeff_zero] at ha

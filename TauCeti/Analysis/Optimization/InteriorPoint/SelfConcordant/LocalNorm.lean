@@ -54,9 +54,9 @@ public section
 
 namespace TauCeti
 
-section Seminormed
+section TopologicalModule
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 /-- The *local norm* of a direction `h` at a point `x` for a function `f`, namely
 `|h|ₓ = √(D²f(x)[h, h])`. Where `D²f(x)[h, h] ≥ 0` it is the length of `h` for the Hessian of `f`
@@ -107,7 +107,7 @@ theorem localNorm_add_le {f : E → ℝ} {x : E} (hnn : ∀ h, 0 ≤ fderiv ℝ 
   simp only [localNorm_def]
   exact sqrt_add_le_of_convexOn_smul_sq hc (fun c h ↦ by simp [sq, mul_assoc]) u v
 
-end Seminormed
+end TopologicalModule
 
 namespace SelfConcordantOn
 
