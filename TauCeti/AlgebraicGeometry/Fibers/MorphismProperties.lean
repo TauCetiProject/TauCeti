@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -26,6 +27,14 @@ finite type they detect formal unramifiedness, and for flat `f` locally of finit
 they detect étaleness. For finite `f` locally of finite presentation with `X` flat over `S`, they
 detect flatness, by the fibrewise criterion of flatness. For finite flat `f`, they also determine
 its rank at every point of `Y`.
+
+For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the map `Spec κ(y) ⟶ S` is
+locally quasi-finite
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed`), so the
+fibre over `y` of a base change `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`). Consequently two
+points of `Y ×_S Z` over `y` with the same image in `Z` are equal as soon as one specializes to the
+other (`AlgebraicGeometry.Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq`).
 
 ## References
 
@@ -154,3 +163,58 @@ theorem etale_left_iff_forall_pullback_fromSpecResidueField (f : X ⟶ Y) [Flat 
   exact Etale.of_formallyUnramified_of_flat f.left
 
 end CategoryTheory.Over.Hom
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {Y Z S : Scheme.{u}}
+
+/-- For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the composite
+`Spec κ(y) ⟶ Y ⟶ S` is locally quasi-finite, since `κ(y)` is finite over the residue field of
+`p y`. -/
+theorem locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed (p : Y ⟶ S)
+    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) :
+    LocallyQuasiFinite (Y.fromSpecResidueField y ≫ p) := by
+  have : IsFinite (Spec.map (p.residueFieldMap y)) :=
+    (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
+  rw [← p.SpecMap_residueFieldMap_fromSpecResidueField y]
+  infer_instance
+
+/-- For `p : Y ⟶ S` locally of finite type, `q : Z ⟶ S` and a closed point `y` of `Y`, the
+fibre over `y` of the projection `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`. It is the base
+change along `q` of `Spec κ(y) ⟶ S`, which is locally quasi-finite since `κ(y)` is finite over
+the residue field of `p y`. -/
+theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
+    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) :
+    LocallyQuasiFinite ((pullback.fst p q).fiberι y ≫ pullback.snd p q) := by
+  have := p.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed hy
+  exact MorphismProperty.of_isPullback
+    ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
+      (IsPullback.of_hasPullback p q).flip).flip this
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+/-- **Points of a fibre product over a closed point with the same image do not specialize to one
+another.** Let `a : Z ⟶ X` be locally of finite type and `z` a closed point of `Z`. Two points of
+`Z ×_X W` over `z` with the same image in `W` are equal as soon as one specializes to the other:
+the fibre of `Z ×_X W` over `z` is locally quasi-finite over `W`
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`), so its fibres over
+the points of `W` are discrete. -/
+theorem Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq {X Z W : Scheme.{u}} (a : Z ⟶ X)
+    (b : W ⟶ X) [LocallyOfFiniteType a] {z : Z} (hz : IsClosed ({z} : Set Z))
+    {u v : ↥(pullback a b)} (huv : u ⤳ v) (hu : pullback.fst a b u = z)
+    (hv : pullback.fst a b v = z) (hs : pullback.snd a b u = pullback.snd a b v) : u = v := by
+  have := a.locallyQuasiFinite_fiberι_comp_pullbackSnd b hz
+  -- Lift `u` and `v` to the fibre over `z`, where the specialization persists, as the fibre
+  -- embeds; there they lie in a discrete fibre of the locally quasi-finite map to `W`.
+  obtain ⟨u', rfl⟩ : u ∈ Set.range ((pullback.fst a b).fiberι z) := by
+    rw [Scheme.Hom.range_fiberι]; exact hu
+  obtain ⟨v', rfl⟩ : v ∈ Set.range ((pullback.fst a b).fiberι z) := by
+    rw [Scheme.Hom.range_fiberι]; exact hv
+  let φ := (pullback.fst a b).fiberι z ≫ pullback.snd a b
+  exact congrArg _ ((φ.isDiscrete_preimage_singleton (φ v')).eq_of_specializes
+    (((pullback.fst a b).fiberι z).isEmbedding.toIsInducing.specializes_iff.mp huv)
+    (by simpa [φ] using hs) rfl)
+
+end AlgebraicGeometry

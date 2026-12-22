@@ -66,6 +66,8 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   type, the fibres of a base change of `f` have the dimensions of the corresponding fibres of `f`.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton`: the fibre of a morphism to
+  a scheme with one point has the Krull dimension of the source
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a field, the condition bounds
   the Krull dimension of the source, hence the coheight of every point
   (`TauCeti.AlgebraicGeometry.coheight_le_of_relativeDimensionLE_of_field`).
@@ -394,18 +396,28 @@ instance RelativeDimensionLE.comp (f : X ⟶ Y) (g : Y ⟶ Z) [LocallyOfFiniteTy
   gcongr
   exact topologicalKrullDim_fiber_le z
 
+/-- The fibre over a point outside the range is empty, so its dimension is bottom. -/
+theorem topologicalKrullDim_fiber_eq_bot_of_notMem_range (f : X ⟶ Y) {y : Y}
+    (hy : y ∉ Set.range f) : topologicalKrullDim (f.fiber y) = ⊥ := by
+  refine topologicalKrullDim_eq_bot_iff.mpr ((f.fiberHomeo y).toEquiv.isEmpty_congr.mpr ?_)
+  exact Set.isEmpty_coe_sort.mpr (Set.preimage_singleton_eq_empty.mpr hy)
+
+/-- The fibre of a morphism to a scheme with one point has the Krull dimension of the source. This
+holds in particular over a field. -/
+theorem topologicalKrullDim_fiber_of_subsingleton {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S)
+    (y : S) : topologicalKrullDim (f.fiber y) = topologicalKrullDim X := by
+  have hy : f ⁻¹' {y} = Set.univ := Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (f x) y
+  rw [(f.fiberHomeo y).isHomeomorph.topologicalKrullDim_eq, hy]
+  exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
+
 /-- A scheme over a field has relative dimension at most `d` over it if and only if its Krull
 dimension is at most `d`. -/
 theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
     RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
-  have hpre (y : Spec (.of K)) : f ⁻¹' {y} = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum K) _ _
-  have hdim (y : Spec (.of K)) : topologicalKrullDim (f ⁻¹' {y}) = topologicalKrullDim X := by
-    rw [hpre]
-    exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
-  simp_rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_le, hdim]
-  obtain ⟨y⟩ : Nonempty (PrimeSpectrum K) := inferInstance
-  exact ⟨fun h ↦ h y, fun h _ ↦ h⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_subsingleton f y).trans_le h⟩⟩
+  obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
+  exact (topologicalKrullDim_fiber_of_subsingleton f y).symm.trans_le
+    (h.topologicalKrullDim_fiber_le y)
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/

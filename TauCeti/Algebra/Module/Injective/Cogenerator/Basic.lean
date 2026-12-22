@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LeftExact
 public import TauCeti.Algebra.Module.Injective.Hom
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.RingTheory.Length
+import TauCeti.Algebra.Module.LinearMap.HomLength
 
 /-!
 # Injective cogenerators over a commutative ring
@@ -203,12 +203,10 @@ private theorem length_linearMap_of_isFiniteLength {M : Type w} [AddCommGroup M]
   | of_subsingleton => simp [Module.length_eq_zero]
   | @of_simple_quotient M _ _ N _ _ ih =>
     -- Dualize `0 → N → M → M ⧸ N → 0` to the short exact `0 → D(M ⧸ N) → D(M) → D(N) → 0`.
-    have hsurj : Function.Surjective (N.subtype.lcomp R E) := fun g =>
-      Module.Injective.extension_property R E N M N.subtype N.injective_subtype g
     rw [Module.length_eq_add_of_exact _ _ N.injective_subtype N.mkQ_surjective
         (LinearMap.exact_subtype_mkQ N),
-      Module.length_eq_add_of_exact _ _ (lcomp_injective_of_surjective _ N.mkQ_surjective) hsurj
-        (exact_lcomp_of_exact_of_surjective E (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective),
+      length_linearMap_eq_add_of_extension R E N.mkQ_surjective (LinearMap.exact_subtype_mkQ N)
+        (Module.Injective.extension_property R E N M N.subtype N.injective_subtype),
       ih, length_linearMap_of_isSimpleModule hE (S := M ⧸ N), Module.length_eq_one R (M ⧸ N),
       add_comm]
 

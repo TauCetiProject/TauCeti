@@ -101,12 +101,10 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : 
   -- Extend `f` and its filtration to `ℤ` along `Int.toNat` and use the window `[0, n]`.
   have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
   have hr : (ℱ.comp hτ).comp Nat.mono_cast = ℱ := Filtration.ext <| funext fun n ↦ by simp
-  have hIoc (F : ℤ → Y) (b : ℕ) : ∑ j ∈ Ioc (0 : ℤ) b, F j = ∑ k ∈ range b, F ((k : ℤ) + 1) := by
-    simpa using sum_Ioc_add_eq_sum_range F 0 b
   have hsum (g : ℕ → Ω → E) (j : ℤ) (ω : Ω) :
       ∑ k ∈ Ioc 0 j, v k.toNat ω (g k.toNat ω - g (k - 1).toNat ω) =
         ∑ k ∈ range j.toNat, v (k + 1) ω (g (k + 1) ω - g k ω) := by
-    rw [show Ioc 0 j = Ioc 0 (j.toNat : ℤ) by ext; simp; omega, hIoc]
+    rw [show Ioc 0 j = Ioc 0 (j.toNat : ℤ) by ext; simp; omega, sum_Ioc_zero_eq_sum_range]
     simp
   have h := TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one
     (z := z) (v := fun k ↦ v k.toNat) (hf.comp hτ).martingaleOnCover (Int.natCast_nonneg n)
@@ -131,7 +129,7 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : 
     rw [← hr]
     exact ((martingaleOnCover_iff hint).1 hg).comp Nat.mono_cast
   have h := hK _ hg' (by simpa using hg₀ 0 le_rfl)
-  simp only [hIoc]
+  simp only [sum_Ioc_zero_eq_sum_range]
   simpa [hg₀ 0 le_rfl] using h
 
 /-- **Weak type `(1, 1)` of the maximal truncation from a weak `(q, q)` bound.** Let `f` be a

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.Data.Set.Pointwise.Support
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
@@ -33,7 +34,9 @@ support. Taking the subgroup to be a scaled integral box gives the box-coset exp
 Translates, and products with locally constant functions depending only on the projection, are
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
 `IsSchwartzBruhatAbove.mul_left`), and the product of Schwartz–Bruhat functions above `S` and
-above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`).
+above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`). If `φ : ℂ → ℂ`
+fixes zero, then `φ ∘ Ψ` is Schwartz–Bruhat above `S` whenever `Ψ` is
+(`IsSchwartzBruhatAbove.comp_left`).
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
@@ -52,7 +55,10 @@ outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The t
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
 maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
-integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`).
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
+`g ∈ GL_ι(Ô)` preserves it in both directions
+(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`,
+`Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -118,6 +124,36 @@ theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
   intro i
   rw [← Matrix.mulVec_smul]
   exact Matrix.mulVec_apply_mem hM hx i
+
+open Matrix in
+/-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
+    [DecidableEq ι] (g : GL ι (integralAdeles R K)) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x ∈
+      integralBox S ↔ x ∈ integralBox S := by
+  have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
+      M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
+    (M i j).property
+  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
+  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
+  exact Matrix.mulVec_mem_integralBox (hM _) h
+
+open Matrix in
+/-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
+`x`. -/
+theorem _root_.Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec [Fintype ι]
+    [DecidableEq ι] {M : Type*} [Zero M] (g : GL ι (integralAdeles R K))
+    {S : Set (HeightOneSpectrum R)} (f : (ι → FiniteAdeleRing R K) → M)
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator f
+        ((g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x) =
+      (integralBox (K := K) (ι := ι) S : Set _).indicator
+        (fun y ↦ f ((g : Matrix ι ι _).map (integralAdeles R K).val.toRingHom *ᵥ y)) x := by
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
+  by_cases hx : x ∈ integralBox S
+  · rw [Set.indicator_of_mem (hiff.2 hx), Set.indicator_of_mem hx]
+  · rw [Set.indicator_of_notMem (hiff.not.2 hx), Set.indicator_of_notMem hx]
 
 /-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
 theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
@@ -392,12 +428,17 @@ theorem add (hf : IsSchwartzBruhatAbove S f) (hg : IsSchwartzBruhatAbove S g) :
     hs ?_⟩
   exact (image_mono (support_add f g)).trans (by rw [image_union])
 
+/-- Composing a Schwartz–Bruhat function above `S` with a map `φ : ℂ → ℂ` that fixes zero gives a
+Schwartz–Bruhat function above `S`. -/
+theorem comp_left (hf : IsSchwartzBruhatAbove S f) {φ : ℂ → ℂ} (hφ : φ 0 = 0) :
+    IsSchwartzBruhatAbove S (φ ∘ f) :=
+  isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.comp φ,
+    fun x ↦ by simp only [comp_apply, hf.project_eq], _, hf.isCompact_image_support,
+    image_mono (support_comp_subset hφ f)⟩
+
 /-- Scalar multiplication preserves Schwartz–Bruhat functions above `S`. -/
-theorem smul (hf : IsSchwartzBruhatAbove S f) (c : ℂ) : IsSchwartzBruhatAbove S (c • f) := by
-  by_cases hc : c = 0
-  · simp [hc]
-  · refine ⟨hf.isLocallyConstant.comp (fun z ↦ c • z), fun x ↦ by simp [hf.project_eq], ?_⟩
-    simpa only [support_const_smul_of_ne_zero c f hc] using hf.isCompact_image_support
+theorem smul (hf : IsSchwartzBruhatAbove S f) (c : ℂ) : IsSchwartzBruhatAbove S (c • f) :=
+  hf.comp_left (φ := (c • ·)) (smul_zero c)
 
 /-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
 theorem comp_add (hf : IsSchwartzBruhatAbove S f) (y : ι → FiniteAdeleRing R K) :

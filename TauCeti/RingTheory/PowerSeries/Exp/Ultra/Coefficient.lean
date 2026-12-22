@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.PowerSeries.Exp
+public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Finsupp.Factorial
@@ -184,5 +185,112 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (U H : MvP
   have hc' : ‖c‖ ^ β.degree ≠ 0 := by positivity
   field_simp [hc', hf] at he ⊢
   linear_combination he
+
+/-- A variant of `norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one` that replaces
+its support and vanishing conditions by a rescaling criterion: the exponent `H` is killed by a
+rescaling that is nonzero on every variable of the support of `α`. It keeps the integrality of the
+coefficients of `U` and `H`, the scale `1 < ‖c‖` and the norm-one coefficient of
+`U * ∏ᵢ (∂ᵢ H)^βᵢ` at `α`. Variables outside the coefficient being read may be discarded. -/
+theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale_eq_zero
+    (U H : MvPowerSeries σ K)
+    (hU : ∀ t, ‖coeff t U‖ ≤ 1) (hH : ∀ t, ‖coeff t H‖ ≤ 1)
+    {c : K} (hc : 1 < ‖c‖) (α β : σ →₀ ℕ)
+    (r : σ → K) (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
+    (hlead : ‖coeff α (U * β.prod fun i n ↦ pderiv i H ^ n)‖ = 1) :
+    ‖coeff (α + β) (U * (PowerSeries.exp K).subst (c • H))‖ =
+      ‖c‖ ^ β.degree / ‖β.prod fun _ n ↦ (n.factorial : K)‖ := by
+  classical
+  have hα := apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero U H α β r
+    hr hrH (norm_pos_iff.mp (by rw [hlead]; exact zero_lt_one))
+  let s : Set σ := ((↑α.support : Set σ) ∪ ↑β.support)ᶜ
+  have mem_s (i) : i ∈ s ↔ i ∉ α.support ∧ i ∉ β.support := by simp [s]
+  let q : σ → K := sᶜ.indicator 1
+  have hp (f : MvPowerSeries σ K) (t : σ →₀ ℕ) :
+      coeff t (rescale q f) = if ∀ j ∈ s, t j = 0 then coeff t f else 0 :=
+    coeff_rescale_indicator_compl s f t
+  have hq (i : σ) : ‖q i‖₊ ≤ 1 := by
+    by_cases hi : i ∈ s <;> simp [q, hi]
+  have hnorm (f : MvPowerSeries σ K) (hf : ∀ t, ‖coeff t f‖ ≤ 1) (t) :
+      ‖coeff t (rescale q f)‖ ≤ 1 :=
+    (NNReal.coe_le_coe.mpr (f.nnNorm_coeff_rescale_le q hq t)).trans (hf t)
+  have hz (t : σ →₀ ℕ) (ht : ∀ i ∈ β.support, t i = 0) : coeff t (rescale q H) = 0 := by
+    rw [hp]
+    split_ifs with h
+    · have hprod : (t.prod fun j n ↦ r j ^ n) ≠ 0 := by
+        apply Finset.prod_ne_zero_iff.mpr
+        intro i hi
+        have hti := Finsupp.mem_support_iff.mp hi
+        have hβ : i ∉ β.support := fun hβ ↦ hti (ht i hβ)
+        have hαi : i ∈ α.support := by
+          by_contra hαi
+          exact hti (h i ((mem_s i).2 ⟨hαi, hβ⟩))
+        exact pow_ne_zero _ (hr i hαi)
+      have hvan := congrArg (coeff t) hrH
+      rw [coeff_rescale, map_zero, mul_eq_zero] at hvan
+      exact hvan.resolve_left hprod
+    · rfl
+  have hαs (i) (hi : i ∈ s) : α i = 0 := notMem_support_iff.mp ((mem_s i).1 hi).1
+  have hd : rescale q (β.prod fun i n ↦ pderiv i H ^ n) =
+      β.prod fun i n ↦ pderiv i (rescale q H) ^ n := by
+    rw [map_finsuppProd]
+    apply Finset.prod_congr rfl
+    intro i hi
+    have hqi : q i = 1 := Set.indicator_of_mem (by simp [s, hi]) _
+    simp only [map_pow, pderiv_rescale, hqi, one_smul]
+  have hl : ‖coeff α (rescale q U * β.prod fun i n ↦ pderiv i (rescale q H) ^ n)‖ = 1 := by
+    rw [← hd, ← map_mul, hp, ite_eq_left hαs, hlead]
+  have h₀ : constantCoeff H = 0 := by
+    simpa using congrArg (coeff (0 : σ →₀ ℕ)) hrH
+  have hs : PowerSeries.HasSubst (c • H) := .of_constantCoeff_zero (by simp [h₀])
+  have he : rescale q (c • H) = c • rescale q H := by simp [smul_eq_C_mul, rescale_C]
+  have h := norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (rescale q U)
+    (rescale q H) (hnorm U hU) (hnorm H hH) hc α β hα hz hl
+  have hαβs (i) (hi : i ∈ s) : (α + β) i = 0 := by
+    simp [hαs i hi, notMem_support_iff.mp ((mem_s i).1 hi).2]
+  rwa [← he, ← rescale_powerSeriesSubst _ q hs, ← map_mul, hp, ite_eq_left hαβs] at h
+
+section Copies
+
+open Function
+
+/-- The two-block form of the dominant-term estimate. Let `V` and `H` be integral series over the
+closed unit ball in two copies of the variables, such that `H` is killed by the rescaling that
+keeps the first copy and kills the second. Suppose the coefficient of `V * ∏ᵢ (∂_(i, 1) H)^βᵢ`
+at `α` in the first copy and zero in the second has norm one. If `1 < ‖κ‖`, then the norm of the
+coefficient of `V * exp (κ H)` at the combined multidegree `(α, β)`, multiplied by the norm of
+the product of the coordinate factorials of `β`, is `‖κ‖ ^ β.degree`. -/
+theorem norm_prod_factorial_mul_norm_coeff_mul_subst_exp_copies {X : Type*}
+    (V H : MvPowerSeries (X × Fin 2) (Subring.unitClosedBall K))
+    {κ : K} (hκ : 1 < ‖κ‖) (α β : X →₀ ℕ) :
+    let f := (Subring.unitClosedBall K).subtype
+    let ι₀ := Embedding.sectL X (0 : Fin 2)
+    let ι₁ := Embedding.sectL X (1 : Fin 2)
+    let σ₀ : Fin 2 → K := ![1, 0]
+    rescale (fun x : X × Fin 2 ↦ σ₀ x.2) (H.map f) = 0 →
+    ‖coeff (α.embDomain ι₀)
+      (V.map f * (β.embDomain ι₁).prod fun x n ↦ pderiv x (H.map f) ^ n)‖ = 1 →
+    ‖β.prod (fun _ n ↦ (n.factorial : K))‖ * ‖coeff (α.embDomain ι₀ + β.embDomain ι₁)
+      (V.map f * (PowerSeries.exp K).subst (κ • H.map f))‖ = ‖κ‖ ^ β.degree := by
+  classical
+  intro f ι₀ ι₁ σ₀ hzero hlead
+  have hfix : ∀ i ∈ (α.embDomain ι₀).support, σ₀ i.2 = 1 := by
+    intro i hi
+    rw [support_embDomain, Finset.mem_map] at hi
+    obtain ⟨x, _, rfl⟩ := hi
+    rfl
+  have hb (Q : MvPowerSeries (X × Fin 2) (Subring.unitClosedBall K)) (t) :
+      ‖coeff t (Q.map f)‖ ≤ 1 := by
+    rw [coeff_map]
+    exact Subring.mem_unitClosedBall.mp (coeff t Q).property
+  have hnorm := norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale_eq_zero
+    (V.map f) (H.map f) (hb _) (hb _) hκ (α.embDomain ι₀) (β.embDomain ι₁)
+    (fun x ↦ σ₀ x.2) (fun i hi ↦ (hfix i hi).trans_ne one_ne_zero) hzero hlead
+  have hdeg : (β.embDomain ι₁).degree = β.degree := by
+    rw [embDomain_eq_mapDomain, degree_mapDomain]
+  rw [hdeg, prod_embDomain] at hnorm
+  simpa only [mul_comm] using (eq_div_iff (norm_ne_zero_iff.mpr (β.prod_factorial_ne_zero
+    (R := K)))).mp hnorm
+
+end Copies
 
 end MvPowerSeries

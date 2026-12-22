@@ -49,6 +49,12 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
 
+/-- Sheaves have a zero object when their coefficient category has zero morphisms and a
+terminal object. No sheafification is required. -/
+noncomputable instance hasZeroObject {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasTerminal A] : HasZeroObject (Sheaf J A) :=
+  hasZeroObject_of_hasTerminal_object
+
 /-- If `F` preserves limits of shape `K`, then so does the induced functor on sheaves, since limits
 of sheaves are computed on the underlying presheaves. -/
 instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]
@@ -63,6 +69,12 @@ instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Catego
     inferInstanceAs
       (PreservesLimitsOfShape K (sheafToPresheaf J A ⋙ (Functor.whiskeringRight _ _ _).obj F))
   exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
+
+/-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
+instance preservesFiniteLimits_sheafCompose {A B : Type*} [Category* A] [Category* B]
+    (F : A ⥤ B) [J.HasSheafCompose F] [HasFiniteLimits A] [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (sheafCompose J F) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
 
 /-- Sheafifying sectionwise composition with a finite-limit-preserving coefficient functor
 preserves finite limits. -/

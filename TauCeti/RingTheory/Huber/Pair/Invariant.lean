@@ -46,6 +46,11 @@ spectrum by `G`, and of finite quotients of affinoid perfectoid spaces.
   the fixed subring.
 * `TauCeti.Huber.isTateRing_fixedPoints`: `Aᴳ` is a Tate ring, as an instance.
 * `TauCeti.Huber.powerBoundedSubring_fixedPoints`: `(Aᴳ)° = A° ∩ Aᴳ`.
+* `TauCeti.Huber.isPowerBounded_coe_fixedPoints_iff`,
+  `TauCeti.Huber.mem_powerBoundedSubring_fixedPoints`: elementwise, `x ∈ (Aᴳ)°` iff `x` is
+  power-bounded in `A`.
+* `TauCeti.Huber.dvd_powerBoundedSubring_fixedPoints_iff`: divisibility in `(Aᴳ)°` by a unit of
+  `A` is divisibility by it in `A°`.
 * `TauCeti.Huber.integralClosure_map_invariantPair_plus`: if `G` preserves `A⁺`, then `A⁺` is the
   integral closure of `A^{+G}` in `A`.
 * The `CompleteSpace` instance on `FixedPoints.subring A G` for a complete Hausdorff ring; its
@@ -101,8 +106,11 @@ theorem IsPseudoUniformizer.orbitProd_fixedPoints [TopologicalSpace A] [Continuo
       (Subtype.ext (TauCeti.orbitProd_units_mul_inv G hϖ.isUnit.unit))).isUnit,
       isTopologicallyNilpotent_mk _ (hϖ.orbitProd G).isTopologicallyNilpotent⟩
 
-variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
-  [ContinuousConstSMul G A]
+variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+
+section FixedPoints
+
+variable [Finite G] [ContinuousConstSMul G A]
 
 /-- The fixed subring contains a pseudouniformiser of the ambient Tate ring, namely the orbit
 product of any pseudouniformiser. -/
@@ -131,6 +139,74 @@ theorem powerBoundedSubring_fixedPoints :
       (powerBoundedSubring A).comap (FixedPoints.subring A G).subtype :=
   have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
   (FixedPoints.subring A G).powerBoundedSubring_eq_comap hϖ hmem
+
+variable {G} in
+/-- An invariant element is power-bounded in `Aᴳ` exactly when it is power-bounded in `A`. -/
+@[simp]
+theorem isPowerBounded_coe_fixedPoints_iff {x : FixedPoints.subring A G} :
+    IsPowerBounded x ↔ IsPowerBounded (x : A) :=
+  have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
+  ((FixedPoints.subring A G).isPowerBounded_coe_iff hϖ hmem).symm
+
+variable {G} in
+/-- An invariant element lies in `(Aᴳ)°` exactly when it is power-bounded in `A`. -/
+theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
+    x ∈ powerBoundedSubring (FixedPoints.subring A G) ↔ IsPowerBounded (x : A) :=
+  mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
+
+end FixedPoints
+
+section OrbitProd
+
+variable [Fintype G] [ContinuousConstSMul G A]
+
+/-- The orbit product of a power-bounded element, viewed in `(Aᴳ)°`. -/
+def powerBoundedOrbitProd (x : powerBoundedSubring A) :
+    powerBoundedSubring (FixedPoints.subring A G) :=
+  ⟨⟨_, orbitProd_mem_subring G (x : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr (by
+    simpa using mem_powerBoundedSubring.mp (orbitProd G x).property)⟩
+
+/-- Forgetting power-boundedness recovers the orbit product in the fixed subring. -/
+@[simp]
+theorem coe_powerBoundedOrbitProd (x : powerBoundedSubring A) :
+    (powerBoundedOrbitProd G x : FixedPoints.subring A G) =
+      ⟨_, orbitProd_mem_subring G (x : A)⟩ :=
+  (rfl)
+
+end OrbitProd
+
+variable [Finite G] [ContinuousConstSMul G A]
+
+/-- The inclusion `(Aᴳ)° → A°` of power-bounded subrings. -/
+def powerBoundedSubringInclusion :
+    powerBoundedSubring (FixedPoints.subring A G) →+* powerBoundedSubring A :=
+  (FixedPoints.subring A G).subtype.restrict _ _ fun _ hx ↦
+    mem_powerBoundedSubring.mpr (mem_powerBoundedSubring_fixedPoints.mp hx)
+
+/-- The inclusion `(Aᴳ)° → A°` does not change the underlying element of `A`. -/
+@[simp]
+theorem coe_powerBoundedSubringInclusion (x : powerBoundedSubring (FixedPoints.subring A G)) :
+    (powerBoundedSubringInclusion G x : A) = ((x : FixedPoints.subring A G) : A) :=
+  (rfl)
+
+variable {G} in
+/-- **Divisibility by a unit of `A` in `(Aᴳ)°`.** If `a ∈ (Aᴳ)°` is a unit of `A`, then `a ∣ b` in
+`(Aᴳ)°` exactly when `b = a c` for some power-bounded `c ∈ A`: the quotient `c` is automatically
+invariant, because `a` and `b` are. -/
+theorem dvd_powerBoundedSubring_fixedPoints_iff
+    {a b : powerBoundedSubring (FixedPoints.subring A G)}
+    (ha : IsUnit ((a : FixedPoints.subring A G) : A)) :
+    a ∣ b ↔ ∃ c : A, IsPowerBounded c ∧
+      ((b : FixedPoints.subring A G) : A) = (a : FixedPoints.subring A G) * c := by
+  refine ⟨fun ⟨d, hd⟩ ↦ ⟨_, mem_powerBoundedSubring_fixedPoints.mp d.property,
+    by simp [hd]⟩, fun ⟨c, hc, h⟩ ↦ ?_⟩
+  have hcG : c ∈ FixedPoints.subring A G := fun g ↦ ha.mul_left_cancel <|
+    calc ((a : FixedPoints.subring A G) : A) * g • c
+        = g • ((a : FixedPoints.subring A G) * c) := by
+          rw [smul_mul', (a : FixedPoints.subring A G).property g]
+      _ = (b : FixedPoints.subring A G) := by rw [← h, (b : FixedPoints.subring A G).property g]
+      _ = (a : FixedPoints.subring A G) * c := h
+  exact ⟨⟨⟨c, hcG⟩, mem_powerBoundedSubring_fixedPoints.mpr hc⟩, Subtype.ext (Subtype.ext h)⟩
 
 /-- **The invariant Huber pair** `(Aᴳ, A^{+G})` of a finite group acting by continuous ring
 automorphisms on a Tate ring, where `A^{+G} = A⁺ ∩ Aᴳ`. Neither the order of `G` nor stability of

@@ -74,17 +74,10 @@ theorem lipschitzOnWith_maximalGeodesic :
   have key : ∀ s ∈ geodesicInterval I M p v, ∀ t ∈ geodesicInterval I M p v, s ≤ t →
       edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t) ≤ ‖v‖₊ * edist s t := by
     intro s hs t ht hst
-    have hsm : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (maximalGeodesic I M p v) (Icc s t) :=
-      ((isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p
-        v).isGeodesicCurveOn.contMDiffOn.mono
-          (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
-    calc edist (maximalGeodesic I M p v s) (maximalGeodesic I M p v t)
-        ≤ pathELength I (maximalGeodesic I M p v) s t :=
-          IsRiemannianManifold.edist_le_pathELength hsm hst
-      _ = ‖v‖ₑ * ENNReal.ofReal (t - s) := pathELength_maximalGeodesic hs ht
-      _ = ‖v‖₊ * edist s t := by
-        rw [edist_dist, Real.dist_eq, abs_sub_comm,
-          abs_of_nonneg (by linarith : (0 : ℝ) ≤ t - s), eNorm_eq_nnNorm]
+    rw [IsRiemannianManifold.out (I := I), edist_dist, Real.dist_eq, abs_sub_comm,
+      abs_of_nonneg (sub_nonneg.mpr hst)]
+    simpa only [riemannianExp_smul, eNorm_eq_nnNorm] using
+      riemannianEDist_riemannianExp_smul_le hst hs ht
   intro s hs t ht
   rcases le_total s t with h | h
   · exact key s hs t ht h

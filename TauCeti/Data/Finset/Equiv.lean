@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
-# Permutations of pairs of finite subsets
+# Equivalences of finite subsets
+
+Relabelling indices transports complements and the range of a family restricted to a finset.
 
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
@@ -19,7 +22,28 @@ depend only on the size of their intersection.
 
 public section
 
+/-- Relabelling a finset transports its complement by the same equivalence. -/
+theorem Equiv.compl_finsetCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidableEq β] (e : α ≃ β) (s : Finset α) :
+    (e.finsetCongr s)ᶜ = (sᶜ).map e.toEmbedding := by
+  ext
+  simp
+
 namespace Finset
+
+/-- Restricting a family to a relabelled finset gives the range of the reindexed family
+on the original finset. -/
+theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
+    f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
+  rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
+
+/-- Enumerate a nonempty finset by a positive finite ordinal. -/
+noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.Nonempty) :
+    Σ k : ℕ, {a : Fin (k + 1) ↪ α // Finset.univ.map a = s} :=
+  let h := Nat.exists_eq_succ_of_ne_zero hne.card_ne_zero
+  let he := Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans
+    h.choose_spec.symm)
+  ⟨h.choose, he.choose, he.choose_spec⟩
 
 variable {α : Type*} [DecidableEq α]
 

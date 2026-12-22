@@ -174,4 +174,12 @@ theorem offDiagonalCrossing_injective {i j : I} (h : i ≠ j) {a b : σ} (hab : 
 
 end Ordered
 
+/-- Factor polynomials for the polynomial representation exist for every colour set.
+Only distinct colours need to satisfy the factorization identity. -/
+theorem exists_mul_rename_swap_eq_Q :
+    ∃ F : I → I → MvPolynomial (Fin 2) k,
+      ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j := by
+  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
+  exact ⟨P.crossingFactor, fun i j _ ↦ P.crossingFactor_mul_rename_swap i j⟩
+
 end TauCeti.KLR.Parameters

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
@@ -19,8 +20,10 @@ For a positive real `p`, the quotient map `ℝ → AddCircle p` is injective on 
 that are the charts of `AddCircle p`. So it is a positively oriented parametrization of the whole
 circle for its positive orientation `AddCircle.orientation p`, and the integral of a top form `φ`
 over `AddCircle p` is the Lebesgue integral of `t ↦ φ_[t](1)` over one period
-(`AddCircle.integralTopForm_eq_setIntegral`). In particular the time form `dt_p`, which sends the
-tangent vector `1` to `1`, integrates to the period `p` (`AddCircle.integralTopForm_timeForm`).
+(`AddCircle.integralTopForm_eq_setIntegral`), that is, the line integral of `φ` along the
+quotient map over a period (`AddCircle.pathIntegral_coe_add_period_eq_integralTopForm`). In
+particular the time form `dt_p`, which sends the tangent vector `1` to `1`, integrates to the period
+`p` (`AddCircle.integralTopForm_timeForm`).
 
 The same holds on the torus `AddCircle p × AddCircle q`, oriented as the product of the positive
 orientations of its factors. The integral of a two-form `φ` is the Lebesgue integral of
@@ -34,6 +37,10 @@ wedge of the time forms of the two factors, integrates to `p q`
 * `AddCircle.integralTopForm_eq_setIntegral`: the integral of a top form over `AddCircle p` is its
   integral over a period.
 * `AddCircle.integralTopForm_timeForm`: `∫ dt_p = p`.
+* `AddCircle.pathIntegral_coe_add_period_eq_integralTopForm`: the line integral of a `1`-form
+  along the quotient map over a period is its integral over `AddCircle p`.
+* `AddCircle.pathIntegral_coe_add_eq_of_coe_eq`: the line integral along the quotient map over
+  `[y + a, y + b]` depends only on the class of `y`.
 * `AddCircle.integralTopForm_prod_eq_setIntegral`: the integral of a two-form over
   `AddCircle p × AddCircle q` is its integral over a fundamental rectangle.
 * `AddCircle.eval₂_wedge_timeForm`: `(ds_p ∧ dt_q)(v, w) = v₁ w₂ - w₁ v₂`.
@@ -88,6 +95,35 @@ theorem integralTopForm_timeForm :
     setIntegral_congr_fun (s := Ico (0 : ℝ) (0 + p)) measurableSet_Ico fun t _ ↦
     timeForm_apply p (t : AddCircle p) fun _ ↦ (1 : ℝ)]
   simp [(Fact.out : 0 < p).le]
+
+/-- **Integration over a circle along the quotient map.** The line integral of an integrable
+`1`-form along the quotient map `ℝ → AddCircle p` over a period `[a, a + p]` is its integral over
+`AddCircle p` with its positive orientation. -/
+theorem pathIntegral_coe_add_period_eq_integralTopForm {φ : RoughForm 𝓘(ℝ) (AddCircle p) ℝ 1}
+    (hφ : IntegrableTopForm φ) (a : ℝ) :
+    pathIntegral φ ((↑) : ℝ → AddCircle p) a (a + p) =
+      integralTopForm (AddCircle.orientation p) φ := by
+  rw [integralTopForm_eq_setIntegral p hφ a, pathIntegral_def,
+    intervalIntegral.integral_of_le (by linarith [(Fact.out : 0 < p)]),
+    ← integral_Ico_eq_integral_Ioc]
+  refine setIntegral_congr_fun measurableSet_Ico fun s _ ↦ ?_
+  simp only [Manifold.curveVelocity_apply, AddCircle.mfderiv_coe]
+  -- The velocity of the quotient map is the real number `1`.
+  rfl
+
+/-- The line integral of a `1`-form along the quotient map `ℝ → AddCircle p` over the interval
+`[y + a, y + b]` depends only on the class of `y` in `AddCircle p`. -/
+theorem pathIntegral_coe_add_eq_of_coe_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (φ : RoughForm 𝓘(ℝ) (AddCircle p) F 1) (a b : ℝ) {y y' : ℝ} (h : (y : AddCircle p) = y') :
+    pathIntegral φ ((↑) : ℝ → AddCircle p) (y + a) (y + b) =
+      pathIntegral φ ((↑) : ℝ → AddCircle p) (y' + a) (y' + b) := by
+  have hper := Function.Periodic.apply_curveVelocity (fun s ↦ AddCircle.coe_add_period p s) φ
+  obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff (p := p)).mp
+    (show ((y' - y : ℝ) : AddCircle p) = 0 by rw [AddCircle.coe_sub, h, sub_self])
+  rw [show y' = y + n • p by rw [hn]; ring, pathIntegral_def, pathIntegral_def,
+    show y + n • p + a = y + a + n • p by ring, show y + n • p + b = y + b + n • p by ring,
+    ← intervalIntegral.integral_comp_add_right]
+  exact intervalIntegral.integral_congr fun s _ ↦ ((hper.zsmul n) s).symm
 
 variable (q : ℝ) [Fact (0 < q)]
 

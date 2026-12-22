@@ -70,6 +70,7 @@ the morphisms of `F` lie in `Type (max u v)` for `C : Type u` with `Category.{v}
 ## References
 
 * [Stacks Project, Section 02ZM](https://stacks.math.columbia.edu/tag/02ZM)
+* [Stacks Project, Lemma 02ZP](https://stacks.math.columbia.edu/tag/02ZP)
 * [Stacks Project, Lemma 02ZN](https://stacks.math.columbia.edu/tag/02ZN)
 -/
 
@@ -635,6 +636,19 @@ instance isLocallyFull_toPrestackification : (toPrestackification J F).IsLocally
       ((sheafifyPresheafHomEquiv_toSheafify M N (Over.mk f) y).symm.trans
         ((congrArg (sheafifyPresheafHomEquiv J M N (Over.mk f)) hy).trans
           (Fiber.pullbackHom_eq_sheafifyPresheafHomEquiv f z).symm))⟩
+
+/-- Sheafifying the Hom presheaves of a groupoid-valued pseudofunctor preserves
+invertibility of all morphisms. -/
+instance isGroupoid_prestackification_obj [∀ T : C, IsGroupoid (F.obj (.mk (op T)))]
+    (a : LocallyDiscrete Cᵒᵖ) : IsGroupoid ((prestackification J F).obj a) where
+  all_isIso {M N} z := by
+    -- Hom-sheafification leaves objects unchanged, so both endpoints are in the image.
+    obtain ⟨R, hR, h⟩ := StrongTrans.IsLocallyFull.exists_covering_lift
+      (η := toPrestackification J F) (J := J) (U := a.as.unop)
+      (M := Fiber.obj (J := J) (F := F) M) (N := Fiber.obj (J := J) (F := F) N) z
+    refine IsPrestack.isIso_of_isIso_map (F := prestackification J F) hR z fun V f hf ↦ ?_
+    obtain ⟨y, hy⟩ := h f hf
+    exact (congrArg IsIso hy).mp (by infer_instance)
 
 /-- The comparison with the Hom-sheafification is locally faithful: morphisms of `F` with the same
 image in the Hom-sheafification agree locally. -/
