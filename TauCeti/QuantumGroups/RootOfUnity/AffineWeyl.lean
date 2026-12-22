@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 
 /-!
 # The level-`ℓ` affine Weyl group
@@ -57,6 +57,18 @@ public section
 open Set Function Submodule TauCeti
 
 namespace RootPairing
+
+/-- **The translations of `W_ℓ` are integral on the coroots**: the lattice `M_ℓ` spanned by the
+`ℓ_β β` lies in the lattice of the weights on which every coroot takes an integer value. -/
+theorem span_rootLevel_smul_root_le_coweightLattice_flip {ι R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
+    [P.IsCrystallographic] (d : ι → ℕ) (ℓ : ℕ) :
+    span ℤ (range fun i ↦ (rootLevel d ℓ i : R) • P.root i) ≤ P.flip.coweightLattice :=
+  span_le.mpr (by
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
+    exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _)
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]
@@ -121,11 +133,7 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
     (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) (j : ι) : ∃ n : ℤ, P.coroot' j (f x) = n := by
   obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
-  have h0 : f 0 ∈ P.flip.coweightLattice := span_le.mpr (by
-    rintro _ ⟨i, rfl⟩
-    dsimp only
-    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
-    exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _) htr
+  have h0 := P.span_rootLevel_smul_root_le_coweightLattice_flip d ℓ htr
   rw [AffineEquiv.apply_eq_linear_add f x]
   have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
     (P.flip.mem_coweightLattice.mpr hx)

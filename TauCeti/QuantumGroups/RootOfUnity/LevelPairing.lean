@@ -104,6 +104,15 @@ theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d 
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
 
+/-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem intCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  have hg : 0 < ℓ.gcd (d i) := Nat.gcd_pos_of_pos_left _ (NeZero.pos ℓ)
+  rw [← Int.natAbs_dvd_natAbs, ← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast,
+    Int.natAbs_natCast, Int.natAbs_natCast, rootLevel_def,
+    ← (Nat.coprime_div_gcd_div_gcd hg).dvd_mul_left, ← Nat.mul_dvd_mul_iff_left hg, ← mul_assoc,
+    Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _), Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)]
+
 end TauCeti
 
 namespace RootPairing
