@@ -36,7 +36,8 @@ Adapted from `New.Space.Splitting.centreCoeff_eq_zero_of_orthonormal` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the finite frame is `t⁻¹ q k`, with `k`
-integral and `t` a fixed idele; here `t⁻¹ k` is any fixed finite matrix.
+integral and `t` a fixed idele; here the finite frame is `q k` for an arbitrary
+`k ∈ GL_p(𝔸_f)`, which plays the role of `t⁻¹ k`.
 -/
 
 public section
