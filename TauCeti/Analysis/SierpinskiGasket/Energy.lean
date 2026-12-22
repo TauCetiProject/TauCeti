@@ -153,7 +153,7 @@ theorem energy_zero (f : Plane → ℝ) :
   have he : edges 0 = univ.image fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
     ext e
     simp
-  rw [energy_eq_sum_edges, he, sum_image injective_side.injOn]
+  rw [energy_eq_sum_edges, he, sum_image mk_corner_corner_add_one_injective.injOn]
   simp
 
 /-! ### The energy on one cell and the `(2/5, 2/5, 1/5)` rule -/

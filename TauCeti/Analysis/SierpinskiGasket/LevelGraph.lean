@@ -159,7 +159,7 @@ theorem coe_edges_zero :
   simp
 
 /-- The three sides `s(pᵢ, pᵢ₊₁)` of the triangle are different edges. -/
-theorem injective_side :
+theorem mk_corner_corner_add_one_injective :
     Function.Injective fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
   intro i j h
   have hcoord := congrArg (Sym2.map fun x : Plane ↦ x 0) h
