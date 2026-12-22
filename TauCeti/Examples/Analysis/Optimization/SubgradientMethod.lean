@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Analysis.Optimization.SubgradientMethod
-public import Mathlib.Basic.Real.Sign
+public import TauCeti.Basic.Real.Sign
 import TauCeti.Analysis.PSeries.Shifted
 
 /-!
@@ -44,23 +44,16 @@ namespace TauCeti.Examples.SubgradientMethod
 
 /-- The subgradient inequality of the absolute value at the sign. -/
 theorem abs_add_inner_sign_le (x u : ℝ) : |x| + ⟪Real.sign x, u - x⟫ ≤ |u| := by
-  rw [real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, RCLike.re_to_real]
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [Real.sign_of_neg hx, abs_of_neg hx]
-    linarith [neg_le_abs u]
-  · simp
-  · rw [Real.sign_of_pos hx, abs_of_pos hx]
-    linarith [le_abs_self u]
+  rw [real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, RCLike.re_to_real, mul_comm,
+    ← le_sub_iff_add_le']
+  simpa only [one_mul] using (Real.forall_mul_sub_le_mul_abs_sub_abs_iff zero_le_one).2
+    ⟨fun _ ↦ (one_mul _).symm, fun _ ↦ Real.abs_sign_le_one x⟩ u
 
 /-- The sign is a subgradient of the absolute value. -/
 theorem sign_mem_subdifferential_abs (x : ℝ) :
     Real.sign x ∈ subdifferential (innerₗ ℝ) (fun z : ℝ ↦ ((|z| : ℝ) : EReal)) x :=
   (mem_subdifferential_coe_iff _ _).2 fun u ↦ by
     simpa only [innerₗ_apply_apply, real_inner_comm] using abs_add_inner_sign_le x u
-
-/-- The sign has norm at most `1`. -/
-theorem norm_sign_le_one (x : ℝ) : ‖Real.sign x‖ ≤ 1 := by
-  rcases Real.sign_apply_eq x with h | h | h <;> simp [h]
 
 /-- The subgradient method on the absolute value with sign subgradients, steps `η` and start
 `x₀`: `x (i + 1) = x i - η i • Real.sign (x i)`. -/
@@ -92,7 +85,7 @@ example : ∃ i ≤ 0, |absSubgradientMethod (fun _ ↦ 1) 1 i| - |(0 : ℝ)| �
   subgradientMethod_rate (f := fun z : ℝ ↦ |z|)
     (g := fun i ↦ Real.sign (absSubgradientMethod (fun _ ↦ 1) 1 i))
     (fun i _ ↦ absSubgradientMethod_succ _ _ i) (fun _ _ ↦ one_pos)
-    (fun _ _ ↦ abs_add_inner_sign_le _ 0) fun _ _ ↦ norm_sign_le_one _
+    (fun _ _ ↦ abs_add_inner_sign_le _ 0) fun _ _ ↦ Real.abs_sign_le_one _
 
 /-- The bound at `k = 0` with unit steps from `1` is attained: it equals the gap `|1| - |0|` at
 the start. -/
@@ -145,7 +138,7 @@ theorem tendsto_inf'_absSubgradientMethod (x₀ : ℝ) :
     (fun i ↦ absSubgradientMethod_succ _ _ i) (fun i ↦ by positivity) hdiv
     (hsq.of_nonneg_of_le (fun i ↦ by positivity) fun i ↦
       (mul_le_of_le_one_right (by positivity)
-        (pow_le_one₀ (norm_nonneg _) (norm_sign_le_one _))).trans_eq (by rw [div_pow, one_pow]))
+        (pow_le_one₀ (norm_nonneg _) (Real.abs_sign_le_one _))).trans_eq (by rw [div_pow, one_pow]))
     (fun i ↦ abs_add_inner_sign_le _ 0) fun i ↦ by simp
   simpa using h
 
