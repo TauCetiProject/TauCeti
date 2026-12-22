@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Quasicentral
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.QuasicentralSqrt
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Quasicentral.Basic
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Quasicentral.Sqrt
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Limit
-import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Lift
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
