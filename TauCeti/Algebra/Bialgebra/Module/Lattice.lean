@@ -15,8 +15,9 @@ Let `H` be a bialgebra over a commutative semiring `R`, and let `O` be a commuta
 an algebra map `O → R`. For `H`-modules `M` and `N` with `O`-submodules `L` and `L'`, the `O`-span
 of the vectors `x ⊗ y` with `x ∈ L` and `y ∈ L'` is an `O`-submodule of the `H`-module `M ⊗ N`. It
 is `Submodule.map₂ f L L'`, where `f` is the bilinear map `TauCeti.BialgebraModule.Tensor.mk` with
-scalars restricted to `O`. This file shows that the associativity equivalence of `H`-modules
-respects these submodules. No submodule has to be stable under `H`.
+scalars restricted to `O`; the action of `O` on `M ⊗ N` is the one along `O → R`, from the scope
+`TauCeti.BialgebraModule.Tensor.RestrictScalars`. This file shows that the associativity equivalence
+of `H`-modules respects these submodules. No submodule has to be stable under `H`.
 
 For the quantized enveloping algebra and a local ring `O`, this is the lattice of the tensor product
 of two crystal bases.
@@ -37,6 +38,7 @@ of two crystal bases.
 public section
 
 open Submodule
+open scoped TauCeti.BialgebraModule.Tensor.RestrictScalars
 
 namespace TauCeti.BialgebraModule
 
