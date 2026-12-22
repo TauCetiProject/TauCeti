@@ -298,9 +298,11 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_dgMorseComplexContinuationHom_com
   -- Compose both sides with the identifications of coefficients and shifts of the composition law;
   -- `id ∘ φ` and `id ∘ g` are `φ` and `g` by definition.
   refine homologyMap_eq_of_homologyMap_comp_eq _ (he := ?_) (hcomp.trans ?_)
-  · refine IsIso.comp_isIso' ?_ inferInstance
-    -- Instance search does not unfold the DG Morse complex functor to match the shifted
-    -- complex, so the instance for the unshifted map is left as a goal.
+  · -- The identification is an isomorphism of complexes. Instance search does not unfold the DG
+    -- Morse complex functor to match the shifted complex, so the instances for the whole
+    -- identification and for the unshifted map are left as goals.
+    apply (config := { allowSynthFailures := true }) quasiIsoAt_of_isIso
+    refine IsIso.comp_isIso' ?_ inferInstance
     apply (config := { allowSynthFailures := true }) Functor.map_isIso
     exact Functor.map_isIso _ _
   -- `erw`: the identification lands in `g^* id^* 𝓕` from `(id ∘ g)^* 𝓕`, read as `g^* 𝓕`.
@@ -383,9 +385,11 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
   -- Compose both sides with the identifications of coefficients and shifts of the composition law;
   -- `φ ∘ id` and `g ∘ id` are `φ` and `g` by definition.
   refine homologyMap_eq_of_homologyMap_comp_eq _ (he := ?_) (hcomp.trans ?_)
-  · refine IsIso.comp_isIso' ?_ inferInstance
-    -- Instance search does not unfold the DG Morse complex functor to match the shifted
-    -- complex, so the instance for the unshifted map is left as a goal.
+  · -- The identification is an isomorphism of complexes. Instance search does not unfold the DG
+    -- Morse complex functor to match the shifted complex, so the instances for the whole
+    -- identification and for the unshifted map are left as goals.
+    apply (config := { allowSynthFailures := true }) quasiIsoAt_of_isIso
+    refine IsIso.comp_isIso' ?_ inferInstance
     apply (config := { allowSynthFailures := true }) Functor.map_isIso
     exact Functor.map_isIso _ _
   -- `erw`: the identification lands in `id^* g^* 𝓕` from `(g ∘ id)^* 𝓕`, read as `g^* 𝓕`.

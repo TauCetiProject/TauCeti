@@ -62,7 +62,7 @@ vanishing in some degree induces zero on homology there
 (`HomologicalComplex.homologyMap_eq_zero_of_f_eq_zero`), and two morphisms of complexes agreeing on
 the cycles in some degree induce the same map on homology there
 (`HomologicalComplex.homologyMap_eq_of_iCycles_comp`), and so do two morphisms of complexes whose
-composites with an isomorphism of complexes do
+composites with a quasi-isomorphism in that degree do
 (`HomologicalComplex.homologyMap_eq_of_homologyMap_comp_eq`). The map `K.opcyclesToCycles i j`
 from the opcycles in degree `i` to the cycles in degree `j` vanishes with the differential `K.d i j`
 (`HomologicalComplex.opcyclesToCycles_eq_zero_of_d_eq_zero`). Constructing the bundled cycle
@@ -485,9 +485,9 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
 
 /-- Two morphisms of complexes induce the same map on homology in degree `i` once they do after
-composition with an isomorphism of complexes. -/
+composition with a morphism of complexes that is a quasi-isomorphism in degree `i`. -/
 lemma homologyMap_eq_of_homologyMap_comp_eq {M : HomologicalComplex C c} {f f' : K ⟶ L}
-    (e : L ⟶ M) [he : IsIso e] {i : ι} [K.HasHomology i] [L.HasHomology i] [M.HasHomology i]
+    (e : L ⟶ M) {i : ι} [K.HasHomology i] [L.HasHomology i] [M.HasHomology i] [he : QuasiIsoAt e i]
     (h : homologyMap (f ≫ e) i = homologyMap (f' ≫ e) i) : homologyMap f i = homologyMap f' i := by
   simpa only [homologyMap_comp, cancel_mono] using h
 
