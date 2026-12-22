@@ -211,7 +211,7 @@ private theorem one_div_pow_floor_add_one_lt {p D : ℝ} (hp : 0 < p) (hD : 1 < 
 private theorem one_div_pow_ceil_le {p D : ℝ} (hp : 0 < p) (hD : 1 < D) :
     (1 / D) ^ ⌈Real.logb D p⁻¹⌉₊ ≤ p := by
   rw [one_div, inv_pow, inv_le_comm₀ (pow_pos (zero_lt_one.trans hD) _) hp]
-  exact le_pow_natCeil_logb hD (inv_pos.2 hp)
+  exact le_pow_natCeil_logb hD _
 
 /-- **Shannon-type prefix codes.** Let `D ≥ 2` be the number of letters of `α` and let
 `p : ι → ℝ` be nonnegative weights with sum at most `1`. Some prefix code `c` has
@@ -376,7 +376,6 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
     ∃ c : ι → List α, IsPrefixCode c ∧
       Real.log (Fintype.card α) * μ.expectedLength X c ≤
         labelEntropy μ X + Real.log (Fintype.card α) := by
-  have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
   have hp1 : ∑ a, μ.real (X ⁻¹' {a}) = 1 :=
     sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
   obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α)
@@ -386,7 +385,7 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
   refine sum_nonneg fun a _ ↦ ?_
   by_cases ha : μ.real (X ⁻¹' {a}) = 0
   · simp [ha]
-  have h := natFloor_logb_add_one_mul_log_le hD
+  have h := natFloor_logb_add_one_mul_log_le (Fintype.card α)
     ((one_le_inv₀ (measureReal_nonneg.lt_of_ne' ha)).2 (measureReal_le_one (μ := μ)))
   rw [Real.log_inv] at h
   rw [hlen a ha, neg_log_div_log_eq_logb_inv, Nat.cast_add_one]

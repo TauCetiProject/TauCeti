@@ -32,10 +32,9 @@ convergence estimates.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
-* `Real.le_pow_natCeil_logb`: `x ≤ b ^ ⌈logb b x⌉₊` for `1 < b` and `0 < x`.
-* `Real.natFloor_logb_add_one_mul_log_le`, `Real.natCeil_logb_mul_log_lt`: the products
-  `(⌊logb b x⌋₊ + 1) * log b` and `⌈logb b x⌉₊ * log b` are at most, respectively less than,
-  `log x + log b` for `1 < b` and `1 ≤ x`.
+* `Real.le_pow_natCeil_logb`: `x ≤ b ^ ⌈logb b x⌉₊` for `1 < b`.
+* `Real.natFloor_logb_add_one_mul_log_le`: `(⌊logb b x⌋₊ + 1) * log b ≤ log x + log b` for `1 ≤ x`.
+* `Real.natCeil_logb_mul_log_lt`: `⌈logb b x⌉₊ * log b < log x + log b` for `1 < b` and `1 ≤ x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
   between `⌊logb b x⌋₊` and `n ≠ 0` for `1 < b` and `0 ≤ x`.
 * `Real.natFloor_logb_eq_iff_mem_Ico`, `Real.natFloor_logb_eq_of_mem_Ico`,
@@ -105,19 +104,21 @@ theorem lt_pow_natFloor_logb_add_one (hb : 1 < b) (hx : 0 < x) :
   push_cast
   exact Nat.lt_floor_add_one (logb b x)
 
-/-- For `b > 1` and `0 < x`, `x` is at most the power of `b` at the natural ceiling of
-`logb b x`. -/
-theorem le_pow_natCeil_logb (hb : 1 < b) (hx : 0 < x) : x ≤ b ^ ⌈logb b x⌉₊ := by
+/-- For `b > 1`, `x` is at most the power of `b` at the natural ceiling of `logb b x`. -/
+theorem le_pow_natCeil_logb (hb : 1 < b) (x : ℝ) : x ≤ b ^ ⌈logb b x⌉₊ := by
+  rcases le_or_gt x 0 with hx | hx
+  · exact hx.trans (pow_pos (zero_lt_one.trans hb) _).le
   rw [← rpow_natCast]
   exact (logb_le_iff_le_rpow hb hx).mp (Nat.le_ceil _)
 
-/-- For `b > 1` and `x ≥ 1`, `(⌊logb b x⌋₊ + 1) * log b` is at most `log x + log b`. -/
-theorem natFloor_logb_add_one_mul_log_le (hb : 1 < b) (hx : 1 ≤ x) :
+/-- For `x ≥ 1` and each real `b`, `(⌊logb b x⌋₊ + 1) * log b` is at most `log x + log b`. -/
+theorem natFloor_logb_add_one_mul_log_le (b : ℝ) (hx : 1 ≤ x) :
     (⌊logb b x⌋₊ + 1) * log b ≤ log x + log b := by
-  have h := mul_le_mul_of_nonneg_right (Nat.floor_le (logb_nonneg hb hx)) (log_pos hb).le
-  rw [logb, div_mul_cancel₀ _ (log_pos hb).ne'] at h
   rw [add_one_mul]
-  exact add_le_add_left h _
+  refine add_le_add_left ?_ _
+  rcases le_or_gt (log b) 0 with hb | hb
+  · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hb).trans (log_nonneg hx)
+  · exact (le_div_iff₀ hb).1 (Nat.floor_le (div_nonneg (log_nonneg hx) hb.le))
 
 /-- For `b > 1` and `x ≥ 1`, `⌈logb b x⌉₊ * log b` is less than `log x + log b`. -/
 theorem natCeil_logb_mul_log_lt (hb : 1 < b) (hx : 1 ≤ x) :
