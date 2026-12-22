@@ -38,6 +38,9 @@ weights `d` by `d ∘ e`.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
 * `Matrix.conjTranspose_map_intCast`: an integral matrix, viewed as a matrix over a star ring
   such as `ℂ`, has `Xᴴ = Xᵀ`.
+* `Matrix.conjTranspose_eq_neg_iff_exists_eq_smul_one`: over a field with involution, a square
+  matrix on one index is skew-hermitian exactly when it is `j⁻¹ β` for a self-adjoint `β`, for a
+  fixed nonzero skew `j`.
 * `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
   conjugate transpose fixes zero and conjugates scalar matrices using
   `TauCeti.star_zero_of_starMul`.
@@ -432,5 +435,29 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
   have hCG : Cᴴ * G₂ = G₁ᴴ * T := by
     simpa only [conjTranspose_mul, hG₂.eq, conjTranspose_conjTranspose] using congrArg (·ᴴ) hGC
   rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
+
+section OneIndex
+
+variable {K p : Type*} [Field K] [StarRing K] [Unique p] [DecidableEq p]
+
+/-- On one index, the skew-hermitian matrices are the `j⁻¹ β` with `β` self-adjoint, for a fixed
+nonzero skew `j` (`star j = -j`). -/
+theorem conjTranspose_eq_neg_iff_exists_eq_smul_one {j : K} (hj : star j = -j) (hj₀ : j ≠ 0)
+    {X : Matrix p p K} :
+    Xᴴ = -X ↔ ∃ β : K, star β = β ∧ X = (j⁻¹ * β) • 1 := by
+  -- On one index, `X` is the scalar matrix of its only entry.
+  have hX : X = X default default • (1 : Matrix p p K) := by
+    ext a b
+    simp [Unique.eq_default a, Unique.eq_default b]
+  refine ⟨fun h ↦ ⟨j * X default default, ?_, ?_⟩, ?_⟩
+  · have := congrFun₂ h default default
+    simp only [conjTranspose_apply] at this
+    rw [star_mul, this, Matrix.neg_apply, hj, neg_mul_neg, mul_comm]
+  · rwa [inv_mul_cancel_left₀ hj₀]
+  · rintro ⟨β, hβ, rfl⟩
+    ext a b
+    simp [Unique.eq_default a, Unique.eq_default b, hj, hβ, mul_comm]
+
+end OneIndex
 
 end Matrix

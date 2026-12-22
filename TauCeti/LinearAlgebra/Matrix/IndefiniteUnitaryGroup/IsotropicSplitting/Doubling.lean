@@ -41,6 +41,8 @@ outside the graphs of the rational isometries of `V` are those that the test dat
 * `TauCeti.IsotropicSplitting.exists_lagrangian_graph_eq_iff`: over a field, a Lagrangian of
   `diag(J, −J)` is the Lagrangian of a graph splitting exactly when it contains no nonzero vector
   `(x, 0)`.
+* `TauCeti.IsotropicSplitting.exists_lagrangian_graph_eq_of_anisotropic`: if `J` has no nonzero
+  isotropic vector, every Lagrangian of `diag(J, −J)` is the Lagrangian of a graph splitting.
 
 ## Provenance
 
@@ -55,7 +57,8 @@ a space with adelic frame and its negative, for rational isometries `δ`, with t
 `{(δ y, −y)}`, and the characterisation of graphs is the linear algebra inside the proof that only
 graphs have a nonzero zero term at a clean datum; here they are stated for the Gram matrices over
 any commutative ring with an involution in which `2` is invertible (over a field for the
-characterisation), with the graph `{(δ y, y)}`.
+characterisation), with the graph `{(δ y, y)}`. The anisotropic case is the definite branch of
+`New.SiegelWeil.mul_eq_zero_of_zeroTerm_ne_zero` in the same file.
 -/
 
 public section
@@ -238,6 +241,19 @@ theorem exists_lagrangian_graph_eq_iff (hJ : J.IsHermitian) (hJu : IsUnit J)
   rw [mem_lagrangian_graph_iff]
   simp only [mulVecLin_apply, hk, fromRows_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
     mulVec_mulVec, Matrix.mul_assoc, hB', Matrix.mul_one]
+
+/-- **Over an anisotropic form, every Lagrangian of the doubled form is a graph.** Over a field in
+which `2` is invertible, let `J` be an invertible hermitian matrix with no nonzero isotropic
+vector. Then every Lagrangian of `diag(J, −J)` is the Lagrangian of the graph splitting of a
+matrix `δ` with `δᴴ J δ = J`. -/
+theorem exists_lagrangian_graph_eq_of_anisotropic (hJ : J.IsHermitian) (hJu : IsUnit J)
+    (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0)
+    (hL : (fromBlocks J 0 0 (-J)).IsLagrangian L) :
+    ∃ δ : Matrix n n K, ∃ hδ : star δ * J * δ = J,
+      CompleteSplitting.lagrangian (graph hJ hJu 1 hδ) = L :=
+  -- A vector `(x, 0)` of `L` is isotropic for `diag(J, −J)`, so `x` is isotropic for `J`.
+  (exists_lagrangian_graph_eq_iff hJ hJu hL).2 fun x hx ↦ hJa x <| by
+    simpa [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type] using hL.dotProduct_eq_zero hx hx
 
 end Field
 

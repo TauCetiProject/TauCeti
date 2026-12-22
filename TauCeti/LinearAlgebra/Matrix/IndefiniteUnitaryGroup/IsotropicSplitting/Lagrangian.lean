@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -63,6 +64,10 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
   the Lagrangian of the splitting only in `0`.
 * `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_k_mul_eq`: for a splitting along
   one line, every Lagrangian is the line of `k` or the line of `l + k s`, `s` skew-hermitian.
+* `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_smul_k_eq` and
+  `Matrix.CompleteSplitting.range_l_add_smul_k_inj`: for a splitting along one line and a nonzero
+  skew `j`, every Lagrangian is the line of `k` or the line of `l + j⁻¹ β k` for a self-adjoint
+  `β`, and that line determines `β`.
 
 ## Provenance
 
@@ -85,7 +90,8 @@ over a CM field, with the lines of `l + j⁻¹ a k` for `a` in the maximal real 
 purely imaginary element of the Weil data; here the Lagrangian of `l + k X`, its transversality
 and its injectivity are stated for complete splittings of any rank over a commutative ring with
 involution, and the characterisation over a field in which `2` is invertible, with a
-skew-hermitian `X` in place of `j⁻¹ a`.
+skew-hermitian `X` in place of `j⁻¹ a`; along one line, the lines of `l + j⁻¹ β k` for a
+self-adjoint `β` are those of `eq_lagrangian_of_notMem_range_shear`.
 -/
 
 public section
@@ -307,8 +313,8 @@ theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
 
 /-- **The Lagrangians of a splitting along one line.** Over a field in which `2` is invertible,
 let `P` be a complete splitting of `A` along one line, so that `A` is a hyperbolic plane. Then
-every Lagrangian of `A` (an isotropic line) is the line of `k` or the line of `l + k s` for a
-skew-hermitian `s`. -/
+every Lagrangian of `A` (an isotropic line) is the line of `k` or the line of `l + k X` for a
+skew-hermitian `X`. -/
 theorem eq_lagrangian_or_exists_range_l_add_k_mul_eq [Unique p] (hL : A.IsLagrangian L) :
     L = P.lagrangian ∨
       ∃ X : Matrix p p K, Xᴴ = -X ∧ LinearMap.range (P.l + P.k * X).mulVecLin = L := by
@@ -330,6 +336,32 @@ theorem eq_lagrangian_or_exists_range_l_add_k_mul_eq [Unique p] (hL : A.IsLagran
     rw [Unique.eq_default i, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hc₀]
   rw [hc', map_smul]
   exact L.smul_mem _ hv
+
+/-- **The isotropic lines of a hyperbolic plane.** Over a field in which `2` is invertible, let `P`
+be a complete splitting of `A` along one line and `j` a nonzero skew element (`star j = -j`).
+Then every Lagrangian of `A` is the line of `k` or the line of `l + j⁻¹ β k` for a self-adjoint
+`β`. -/
+theorem eq_lagrangian_or_exists_range_l_add_smul_k_eq [Unique p] {j : K} (hj : star j = -j)
+    (hj₀ : j ≠ 0) (hL : A.IsLagrangian L) :
+    L = P.lagrangian ∨
+      ∃ β : K, star β = β ∧ LinearMap.range (P.l + (j⁻¹ * β) • P.k).mulVecLin = L := by
+  refine (P.eq_lagrangian_or_exists_range_l_add_k_mul_eq hL).imp_right ?_
+  rintro ⟨X, hX, rfl⟩
+  obtain ⟨β, hβ, rfl⟩ := (conjTranspose_eq_neg_iff_exists_eq_smul_one hj hj₀).1 hX
+  exact ⟨β, hβ, by rw [Matrix.mul_smul, Matrix.mul_one]⟩
+
+omit [Invertible (2 : K)] in
+variable {P} in
+/-- Along one line, the line of `l + j⁻¹ β k` determines `β`, for a nonzero `j`. -/
+theorem range_l_add_smul_k_inj [Unique p] {j : K} (hj₀ : j ≠ 0) {β β' : K} :
+    LinearMap.range (P.l + (j⁻¹ * β) • P.k).mulVecLin =
+        LinearMap.range (P.l + (j⁻¹ * β') • P.k).mulVecLin ↔ β = β' := by
+  -- `c k = k (c 1)`, so this is the injectivity of `X ↦ span (l + k X)` at `X = c 1`.
+  have h (c : K) : c • P.k = P.k * (c • 1 : Matrix p p K) := by
+    rw [Matrix.mul_smul, Matrix.mul_one]
+  rw [h, h, range_l_add_k_mul_inj]
+  refine ⟨fun hβ ↦ ?_, fun hβ ↦ by rw [hβ]⟩
+  simpa [hj₀] using congrFun₂ hβ default default
 
 end Field
 
