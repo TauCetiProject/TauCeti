@@ -38,8 +38,8 @@ horizontal sides are universally injective and the one with étale target is sur
 * `TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.overPullback_map_bijective`: base change
   along a universal homeomorphism is bijective on morphisms into an étale scheme.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`: a
-  commutative square of two étale morphisms over two universally injective morphisms, one of them
-  surjective, is cartesian. This applies to two universal homeomorphisms.
+  commutative square of two étale morphisms over two universally injective morphisms, the one with
+  étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 
 ## References
 
