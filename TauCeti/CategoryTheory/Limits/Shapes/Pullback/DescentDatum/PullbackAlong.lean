@@ -235,6 +235,15 @@ instance Hom.isIso_baseChangePullbackAlong_hom (g : Hom (baseChange p Y₀) D) [
   rw [Hom.baseChangePullbackAlong, Hom.comp_hom, Hom.inv_hom]
   infer_instance
 
+/-- If `g` is an isomorphism of descent data, then the underlying morphism of
+`g.baseChangePullbackAlong q` is an isomorphism. Downstream of this module the definition of
+`Hom.baseChangePullbackAlong` is not exposed, and instance search reaching this goal through
+`CategoryTheory.Comma` does not find `TauCeti.DescentDatum.Hom.isIso_baseChangePullbackAlong_hom`,
+so the instance is stated directly. -/
+instance Hom.isIso_baseChangePullbackAlong_hom_left (g : Hom (baseChange p Y₀) D) [IsIso g.hom]
+    (q : T ⟶ S) : IsIso (g.baseChangePullbackAlong q).hom.left :=
+  (Over.forget _).map_isIso (g.baseChangePullbackAlong q).hom
+
 /-- **Compatibility with `Hom.ofPullbackAlong`.** Turning `g.baseChangePullbackAlong q` back into a
 morphism of descent data relative to `p` gives `g`, precomposed with the base change along `p` of
 the projection `Y₀ ×_S T ⟶ Y₀`. -/
