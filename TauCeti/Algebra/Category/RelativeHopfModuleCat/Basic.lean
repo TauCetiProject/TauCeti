@@ -1,0 +1,295 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Idempotents.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.OfSurjective
+import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
+
+/-!
+# The category of relative Hopf modules
+
+Let `H` be a bialgebra over a commutative semiring `R`, and let `A` be an `H`-comodule algebra. A
+*relative Hopf module* is an `A`-module with a coaction of `H` that is compatible with the coaction
+on `A` (`TauCeti.IsRelativeHopfModule`). This file bundles them into a category. The morphisms are
+the `A`-linear maps that commute with the coactions.
+
+If `H` and `A` are commutative, then the affine monoid scheme `G = Spec H` acts on `X = Spec A`, and
+a relative Hopf module is a `G`-equivariant quasi-coherent module on `X`.
+
+The category is `R`-linear, and idempotents split in it: the image of an equivariant idempotent is
+again a relative Hopf module.
+
+## Main definitions
+
+* `TauCeti.RelativeHopfModuleCat R H A`: the category of relative Hopf modules.
+* `TauCeti.RelativeHopfModuleCat.toModuleCat`: the functor that forgets the coaction.
+
+## Main results
+
+* `TauCeti.RelativeHopfModuleCat.instIsIdempotentComplete`: idempotents split.
+
+## References
+
+* M. Takeuchi, *Relative Hopf modules: equivalences and freeness criteria*, J. Algebra **60**
+  (1979), 452–471.
+* S. Montgomery, *Hopf Algebras and Their Actions on Rings*, CBMS Regional Conference Series in
+  Mathematics 82, AMS, 1993, §8.5.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+universe w u v t
+
+namespace TauCeti
+
+open Comodule (coact)
+
+variable (R : Type u) (H : Type v) (A : Type t) [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- The category of relative Hopf modules over the `H`-comodule algebra `A`: the `A`-modules with a
+compatible coaction of `H`. The morphisms are the `A`-linear maps that commute with the
+coactions. -/
+structure RelativeHopfModuleCat where
+  /-- The underlying type. -/
+  carrier : Type w
+  [addCommGroup : AddCommGroup carrier]
+  [moduleBase : Module R carrier]
+  [module : Module A carrier]
+  [isScalarTower : IsScalarTower R A carrier]
+  [comodule : Comodule R H carrier]
+  [isRelativeHopfModule : IsRelativeHopfModule R H A carrier]
+
+namespace RelativeHopfModuleCat
+
+attribute [instance] addCommGroup moduleBase module isScalarTower comodule isRelativeHopfModule
+
+variable {R H A}
+
+instance : CoeSort (RelativeHopfModuleCat.{w} R H A) (Type w) :=
+  ⟨carrier⟩
+
+attribute [coe] carrier
+
+variable (R H A) in
+/-- The relative Hopf module with underlying type `N`. -/
+abbrev of (N : Type w) [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+    [Comodule R H N] [IsRelativeHopfModule R H A N] : RelativeHopfModuleCat.{w} R H A :=
+  ⟨N⟩
+
+/-- A morphism of relative Hopf modules: an `A`-linear map that commutes with the coactions. -/
+structure Hom (X Y : RelativeHopfModuleCat.{w} R H A) where
+  /-- The underlying `A`-linear map. -/
+  hom : X →ₗ[A] Y
+  /-- The underlying map commutes with the coactions. -/
+  coact_hom (x : X) : coact (R := R) (C := H) (hom x) =
+    (hom.restrictScalars R).rTensor H (coact x)
+
+instance : Category (RelativeHopfModuleCat.{w} R H A) where
+  Hom := Hom
+  id _ := ⟨LinearMap.id, fun x ↦ by simp⟩
+  comp f g := ⟨g.hom ∘ₗ f.hom, fun x ↦ by
+    rw [LinearMap.comp_apply, g.coact_hom, f.coact_hom, ← LinearMap.rTensor_comp_apply,
+      LinearMap.restrictScalars_comp]⟩
+
+variable {X Y Z : RelativeHopfModuleCat.{w} R H A}
+
+/-- Two morphisms are equal if their underlying linear maps are equal. -/
+@[ext]
+theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := by
+  cases f; cases g; congr
+
+theorem hom_injective : Function.Injective (Hom.hom : (X ⟶ Y) → (X →ₗ[A] Y)) :=
+  fun _ _ ↦ hom_ext
+
+@[simp]
+theorem id_hom (X : RelativeHopfModuleCat.{w} R H A) : (𝟙 X : X ⟶ X).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.hom :=
+  (rfl)
+
+/-- The morphism given by an `A`-linear map that commutes with the coactions. -/
+abbrev homMk (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
+    (f.restrictScalars R).rTensor H (coact x)) : X ⟶ Y :=
+  ⟨f, hf⟩
+
+/-- The isomorphism given by an `A`-linear equivalence that commutes with the coactions. -/
+@[expose]
+def isoMk (e : X ≃ₗ[A] Y) (he : ∀ x, coact (R := R) (C := H) (e x) =
+    (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y where
+  hom := homMk e.toLinearMap he
+  inv := homMk e.symm.toLinearMap fun y ↦ by
+    obtain ⟨x, rfl⟩ := e.surjective y
+    rw [he, ← LinearMap.rTensor_comp_apply, ← LinearMap.restrictScalars_comp]
+    simp
+  hom_inv_id := by ext; simp
+  inv_hom_id := by ext; simp
+
+@[simp]
+theorem isoMk_hom_hom (e : X ≃ₗ[A] Y) (he) : (isoMk (R := R) (H := H) e he).hom.hom = e :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_hom (e : X ≃ₗ[A] Y) (he) :
+    (isoMk (R := R) (H := H) e he).inv.hom = e.symm :=
+  (rfl)
+
+/-! ### The linear structure -/
+
+instance : Zero (X ⟶ Y) := ⟨homMk 0 fun x ↦ by simp⟩
+
+instance : Add (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom + g.hom) fun x ↦ by
+  rw [LinearMap.add_apply, map_add, f.coact_hom, g.coact_hom, LinearMap.restrictScalars_add,
+    LinearMap.rTensor_add, LinearMap.add_apply]⟩
+
+instance : Neg (X ⟶ Y) := ⟨fun f ↦ homMk (-f.hom) fun x ↦ by
+  -- Both sides are the additive inverse of the coaction of `f x`.
+  refine left_neg_eq_right_neg (a := coact (f.hom x)) ?_ ?_
+  · rw [← map_add, LinearMap.neg_apply, neg_add_cancel, map_zero]
+  · rw [f.coact_hom, ← LinearMap.add_apply, ← LinearMap.rTensor_add,
+      ← LinearMap.restrictScalars_add, add_neg_cancel]
+    simp⟩
+
+instance : Sub (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom - g.hom) fun x ↦ by
+  rw [sub_eq_add_neg]
+  exact (f + -g).coact_hom x⟩
+
+instance : SMul R (X ⟶ Y) := ⟨fun c f ↦ homMk (c • f.hom) fun x ↦ by
+  rw [LinearMap.smul_apply, map_smul, f.coact_hom, LinearMap.restrictScalars_smul,
+    LinearMap.rTensor_smul, LinearMap.smul_apply]⟩
+
+instance : SMul ℕ (X ⟶ Y) := ⟨nsmulRec⟩
+
+instance : SMul ℤ (X ⟶ Y) := ⟨zsmulRec nsmulRec⟩
+
+@[simp]
+theorem zero_hom : (0 : X ⟶ Y).hom = 0 :=
+  (rfl)
+
+@[simp]
+theorem add_hom (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom :=
+  (rfl)
+
+@[simp]
+theorem neg_hom (f : X ⟶ Y) : (-f).hom = -f.hom :=
+  (rfl)
+
+@[simp]
+theorem sub_hom (f g : X ⟶ Y) : (f - g).hom = f.hom - g.hom :=
+  (rfl)
+
+@[simp]
+theorem smul_hom (c : R) (f : X ⟶ Y) : (c • f).hom = c • f.hom :=
+  (rfl)
+
+@[simp]
+theorem nsmul_hom (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom := by
+  induction n with
+  | zero => exact (zero_nsmul f.hom).symm
+  | succ n ih => rw [succ_nsmul, ← ih]; rfl
+
+@[simp]
+theorem zsmul_hom (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom := by
+  cases n with
+  | ofNat n => rw [Int.ofNat_eq_natCast, natCast_zsmul]; exact nsmul_hom n f
+  | negSucc n => rw [negSucc_zsmul, ← nsmul_hom]; rfl
+
+instance : AddCommGroup (X ⟶ Y) :=
+  Function.Injective.addCommGroup (M₁ := X ⟶ Y) (fun f ↦ f.hom) hom_injective zero_hom add_hom
+    neg_hom sub_hom (fun f n ↦ nsmul_hom n f) fun f n ↦ zsmul_hom n f
+
+/-- The underlying linear map as an additive map. -/
+@[expose, simps]
+def homAddHom : (X ⟶ Y) →+ (X →ₗ[A] Y) where
+  toFun f := f.hom
+  map_zero' := zero_hom
+  map_add' := add_hom
+
+instance : Module R (X ⟶ Y) :=
+  Function.Injective.module R (homAddHom (X := X) (Y := Y)) hom_injective smul_hom
+
+instance : Preadditive (RelativeHopfModuleCat.{w} R H A) where
+  add_comp _ _ _ f g h := hom_ext (LinearMap.comp_add f.hom g.hom h.hom)
+  comp_add _ _ _ f g h := hom_ext (LinearMap.add_comp f.hom h.hom g.hom)
+
+instance : Linear R (RelativeHopfModuleCat.{w} R H A) where
+  smul_comp _ _ _ c f g := hom_ext <| LinearMap.ext fun x ↦ by
+    simp only [comp_hom, smul_hom, LinearMap.comp_apply, LinearMap.smul_apply,
+      LinearMap.map_smul_of_tower]
+  comp_smul _ _ _ f c g := hom_ext <| LinearMap.ext fun x ↦ by simp
+
+/-! ### The forgetful functor -/
+
+variable (R H A) in
+/-- The functor that forgets the coaction. For commutative `H` and `A` it is the pullback of
+equivariant modules along `Spec A → [Spec A / Spec H]`. -/
+@[expose, simps]
+def toModuleCat : RelativeHopfModuleCat.{w} R H A ⥤ ModuleCat.{w} A where
+  obj X := .of A X
+  map f := ModuleCat.ofHom f.hom
+
+instance : (toModuleCat.{w} R H A).Faithful where
+  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
+
+instance : (toModuleCat.{w} R H A).Additive where
+
+instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
+  reflects {X Y} f _ := by
+    let e : X ≃ₗ[A] Y := (asIso ((toModuleCat R H A).map f)).toLinearEquiv
+    exact (isoMk e f.coact_hom).isIso_hom
+
+/-! ### Idempotents split -/
+
+/-- The coaction on the image of an equivariant idempotent `p`. -/
+private noncomputable def rangeCoact (p : X ⟶ X) :
+    LinearMap.range p.hom →ₗ[R] LinearMap.range p.hom ⊗[R] H :=
+  (p.hom.rangeRestrict.restrictScalars R).rTensor H ∘ₗ coact ∘ₗ
+    (LinearMap.range p.hom).subtype.restrictScalars R
+
+private theorem rangeCoact_rangeRestrict (p : X ⟶ X) (hp : p ≫ p = p) (x : X) :
+    rangeCoact p (p.hom.rangeRestrict x) =
+      (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact x) := by
+  have h : p.hom.rangeRestrict.restrictScalars R ∘ₗ p.hom.restrictScalars R =
+      p.hom.rangeRestrict.restrictScalars R :=
+    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (congrArg Hom.hom hp) x)
+  calc rangeCoact p (p.hom.rangeRestrict x)
+      = (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact (p.hom x)) := rfl
+    _ = _ := by rw [p.coact_hom, ← LinearMap.rTensor_comp_apply, h]
+
+/-- **Idempotents split** in the category of relative Hopf modules. -/
+instance instIsIdempotentComplete : IsIdempotentComplete (RelativeHopfModuleCat.{w} R H A) where
+  idempotents_split X p hp := by
+    let _ : Comodule R H (LinearMap.range p.hom) :=
+      .ofSurjective (p.hom.rangeRestrict.restrictScalars R) p.hom.surjective_rangeRestrict
+        (rangeCoact p) (LinearMap.ext fun x ↦ (rangeCoact_rangeRestrict p hp x).symm)
+    have hr (x : X) : coact (R := R) (C := H) (p.hom.rangeRestrict x) =
+        (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact x) :=
+      (LinearMap.congr_fun (Comodule.ofSurjective_coact ..) _).trans
+        (rangeCoact_rangeRestrict p hp x)
+    have : IsRelativeHopfModule R H A (LinearMap.range p.hom) :=
+      .of_surjective p.hom.rangeRestrict p.hom.surjective_rangeRestrict hr
+    refine ⟨of R H A (LinearMap.range p.hom), homMk (LinearMap.range p.hom).subtype ?_,
+      homMk p.hom.rangeRestrict hr, ?_, hom_ext p.hom.subtype_comp_rangeRestrict⟩
+    · intro y
+      obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
+      rw [hr, ← LinearMap.rTensor_comp_apply]
+      exact p.coact_hom x
+    · refine hom_ext (LinearMap.ext fun y ↦ Subtype.ext ?_)
+      obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
+      exact LinearMap.congr_fun (congrArg Hom.hom hp) x
+
+end RelativeHopfModuleCat
+
+end TauCeti
