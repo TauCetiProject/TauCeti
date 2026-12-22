@@ -114,7 +114,7 @@ theorem opposition_opposition (i : ι) : hD.opposition (hD.opposition i) = i := 
 
 @[simp]
 theorem opposition_symm : hD.opposition.symm = hD.opposition :=
-  _root_.Equiv.ext fun i ↦ by rw [_root_.Equiv.symm_apply_eq, opposition_opposition]
+  Function.Involutive.symm_eq_self_of_involutive _ hD.opposition_opposition
 
 /-- **`w₀ αᵢ = -α_{i*}`.** -/
 @[simp]

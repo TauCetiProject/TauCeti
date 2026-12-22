@@ -93,7 +93,8 @@ theorem weylGroupEquiv_smul (w : D.weylGroup) (x : X) :
     hD.weylGroupEquiv w • x = D.weightAction w x := by
   induction w using D.weylCoxeterSystem.simple_induction generalizing x with
   | simple i =>
-    rw [weylGroupEquiv_simple, ofIdx_baseIdx_smul, weightAction_weylCoxeterSystem_simple]
+    simp only [weylGroupEquiv_simple, weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+      toRootPairing_reflection_baseIdx, weightAction_weylCoxeterSystem_simple]
   | one => simp only [map_one, one_smul, one_apply_eq_self]
   | mul u v hu hv => simp only [map_mul, mul_smul, mul_apply_eq_comp, hu, hv]
 

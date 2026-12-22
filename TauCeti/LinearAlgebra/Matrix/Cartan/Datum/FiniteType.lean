@@ -177,12 +177,6 @@ theorem toRootPairing_reflection_baseIdx (i : ι) :
   ext x
   simp [RootPairing.reflection_apply, reflection_apply]
 
-/-- The Weyl group element of the root pairing attached to `αᵢ` acts on `X` by `sᵢ`. -/
-theorem ofIdx_baseIdx_smul (i : ι) (x : X) :
-    RootPairing.weylGroup.ofIdx hD.toRootPairing (hD.baseIdx i) • x = D.reflection i x := by
-  rw [RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
-    toRootPairing_reflection_baseIdx]
-
 /-- The simple reflections of the realisation on `Y` are those of the datum. -/
 @[simp]
 theorem toRealisation_coreflection (i : ι) :
