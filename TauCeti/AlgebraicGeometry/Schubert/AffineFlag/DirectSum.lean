@@ -244,37 +244,24 @@ private theorem piLocusLift_subschemeι :
     rw [piLocusLift, Scheme.comp_homOfAffinePointsOver_assoc _ _ _ a ha, piLocusPoint_subschemeι,
       comp_flagGrassmannianProductPiHom a ha]
 
-/-- The inverse of `piLocusLift`: an affine point of the direct-sum locus classifies a direct sum,
-and goes to the family of its summands. -/
-private noncomputable def piLocusLiftInv :
-    (flagGrassmannianProductPiLocus R M q).subscheme ⟶ (flagGrassmannianProduct R M q).left :=
-  Scheme.homOfAffinePointsOver
-    ((flagGrassmannianProductPiLocus R M q).subschemeι ≫ toSpec R (Fin n → M) (∑ i, q i))
-    (fun _ _ _ a ha ↦ (flagGrassmannianProductHomEquiv.symm
-      (piBaseChangeComponent (piLocusPointEquivSymm a ha).val
-        ((piLocus_eq_bot_iff _).1 (piLocusPointEquivSymm a ha).property))).left)
-    fun _ _ _ _ _ _ f a ha hb ↦ by
-      -- the point classified by `Spec B ⟶ Spec A ⟶ Z` is the base change of the one classified
-      -- by `a`, so their summands correspond under base change
-      have hT : (piLocusPointEquivSymm _ hb).val = map f (piLocusPointEquivSymm a ha).val :=
-        toSchemeHom_injective (by
-          rw [toSchemeHom_piLocusPointEquivSymm, toSchemeHom_map, toSchemeHom_piLocusPointEquivSymm,
-            Category.assoc])
-      rw [specMap_comp_flagGrassmannianProductHomEquiv_symm_left, map_piBaseChangeComponent]
-      exact congrArg (fun N ↦ (flagGrassmannianProductHomEquiv.symm N).left)
-        (piBaseChange_inj.1 (by rw [piBaseChange_piBaseChangeComponent,
-          piBaseChange_piBaseChangeComponent, hT]))
-
-@[reassoc]
-private theorem piLocusLiftInv_flagGrassmannianProductPiHom :
-    piLocusLiftInv ≫ flagGrassmannianProductPiHom R M q =
-      (flagGrassmannianProductPiLocus R M q).subschemeι :=
-  Scheme.hom_ext_of_forall_spec_over
-    ((flagGrassmannianProductPiLocus R M q).subschemeι ≫ toSpec R (Fin n → M) (∑ i, q i))
-    fun A _ _ a ha ↦ by
-      rw [piLocusLiftInv, Scheme.comp_homOfAffinePointsOver_assoc _ _ _ a ha,
-        flagGrassmannianProductHomEquiv_symm_comp_flagGrassmannianProductPiHom,
-        piBaseChange_piBaseChangeComponent, toSchemeHom_piLocusPointEquivSymm]
+/-- The factorization of the direct-sum morphism through the direct-sum locus is an isomorphism:
+it is injective on affine points because the direct-sum morphism is a monomorphism, and surjective
+because an affine point of the locus classifies a direct sum. -/
+private theorem isIso_piLocusLift : IsIso (piLocusLift (R := R) (M := M) (q := q)) := by
+  refine Scheme.isIso_of_forall_spec_bijective _ fun B ↦ ⟨fun a b hab ↦ ?_, fun c ↦ ?_⟩
+  · rw [← cancel_mono (flagGrassmannianProductPiHom R M q), ← piLocusLift_subschemeι,
+      ← Category.assoc, ← Category.assoc]
+    exact congrArg (· ≫ (flagGrassmannianProductPiLocus R M q).subschemeι) hab
+  induction c using Scheme.affinePointOver_induction
+    ((flagGrassmannianProductPiLocus R M q).subschemeι ≫ toSpec R (Fin n → M) (∑ i, q i)) with
+  | over A c hc =>
+    let T := piLocusPointEquivSymm c hc
+    refine ⟨(flagGrassmannianProductHomEquiv.symm
+      (piBaseChangeComponent T.val ((piLocus_eq_bot_iff _).1 T.property))).left, ?_⟩
+    rw [← cancel_mono (flagGrassmannianProductPiLocus R M q).subschemeι, Category.assoc,
+      piLocusLift_subschemeι,
+      flagGrassmannianProductHomEquiv_symm_comp_flagGrassmannianProductPiHom,
+      piBaseChange_piBaseChangeComponent, toSchemeHom_piLocusPointEquivSymm]
 
 variable (R M q) in
 /-- **The direct-sum embedding is an isomorphism onto the direct-sum locus.** The product
@@ -283,15 +270,9 @@ stability under the coordinate idempotents and the rank bounds `q i` on the axes
 the direct-sum morphism (`TauCeti.AlgebraicGeometry.flagGrassmannianProductPiIso_hom_subschemeι`).
 No finiteness of `M` is needed. -/
 noncomputable def flagGrassmannianProductPiIso :
-    (flagGrassmannianProduct R M q).left ≅ (flagGrassmannianProductPiLocus R M q).subscheme where
-  hom := piLocusLift
-  inv := piLocusLiftInv
-  hom_inv_id := by
-    rw [← cancel_mono (flagGrassmannianProductPiHom R M q), Category.assoc,
-      piLocusLiftInv_flagGrassmannianProductPiHom, piLocusLift_subschemeι, Category.id_comp]
-  inv_hom_id := by
-    rw [← cancel_mono (flagGrassmannianProductPiLocus R M q).subschemeι, Category.assoc,
-      piLocusLift_subschemeι, piLocusLiftInv_flagGrassmannianProductPiHom, Category.id_comp]
+    (flagGrassmannianProduct R M q).left ≅ (flagGrassmannianProductPiLocus R M q).subscheme :=
+  have := isIso_piLocusLift (R := R) (M := M) (q := q)
+  asIso piLocusLift
 
 /-- The isomorphism onto the direct-sum locus, followed by its inclusion, is the direct-sum
 morphism. -/
@@ -306,8 +287,8 @@ is the inclusion of the direct-sum locus. -/
 @[reassoc (attr := simp)]
 theorem flagGrassmannianProductPiIso_inv_flagGrassmannianProductPiHom :
     (flagGrassmannianProductPiIso R M q).inv ≫ flagGrassmannianProductPiHom R M q =
-      (flagGrassmannianProductPiLocus R M q).subschemeι :=
-  piLocusLiftInv_flagGrassmannianProductPiHom
+      (flagGrassmannianProductPiLocus R M q).subschemeι := by
+  rw [← flagGrassmannianProductPiIso_hom_subschemeι, Iso.inv_hom_id_assoc]
 
 /-- **The image of the direct-sum embedding.** The closed subscheme cut out by the kernel of the
 direct-sum morphism `∏ i, G(q i, M) ⟶ G(∑ i, q i, Fin n → M)` is the direct-sum locus: the

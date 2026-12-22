@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.FittingIdeal.Matrix
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.RingTheory.LocalRing.Module
 
+import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Span
 
 /-!
@@ -54,8 +55,6 @@ is expressed by the vanishing of an ideal.
 * `TauCeti.fittingIdeal_eq_bot_iff_forall_lt_rankAtStalk`,
   `TauCeti.fittingIdeal_eq_top_iff_forall_rankAtStalk_le`: when a Fitting ideal of a finite flat
   module is `⊥` or `⊤`, in terms of the rank of the module.
-* `Submodule.minorsIdeal_top_eq_top_of_le_finrank`,
-  `Submodule.minorsIdeal_top_eq_bot_of_finrank_lt`: the minors ideals of a free module.
 * `Submodule.minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt`: the `k × k` minors of a finite
   projective module vanish exactly when its rank is less than `k` at every prime.
 
@@ -181,34 +180,7 @@ end TauCeti
 
 namespace Submodule
 
-variable {R F M : Type*} [CommRing R] [AddCommGroup F] [Module R F] [AddCommGroup M] [Module R M]
-  {k : ℕ}
-
-/-- The `k × k` minors of a free module of rank at least `k` generate the unit ideal: the
-coordinate functionals of `k` basis vectors evaluated at these vectors form the identity matrix. -/
-theorem minorsIdeal_top_eq_top_of_le_finrank [Module.Free R F] (h : k ≤ finrank R F) :
-    (⊤ : Submodule R F).minorsIdeal k = ⊤ := by
-  nontriviality R
-  by_cases hF : Module.Finite R F
-  swap
-  · -- a free module that is not finite has `finrank` zero, so `k = 0`
-    rw [Module.finrank_of_not_finite hF, Nat.le_zero] at h
-    rw [h, minorsIdeal_zero]
-  let b := Module.finBasis R F
-  have hdet := det_mem_minorsIdeal (N := ⊤) (fun j ↦ b.coord (Fin.castLE h j))
-    (v := fun i ↦ b (Fin.castLE h i)) fun _ ↦ trivial
-  have hone : (Matrix.of fun i j : Fin k ↦ b.coord (Fin.castLE h j) (b (Fin.castLE h i))) = 1 := by
-    ext i j
-    simp [Matrix.one_apply, Finsupp.single_apply, Fin.castLE_inj, eq_comm]
-  rw [hone, Matrix.det_one] at hdet
-  exact (Ideal.eq_top_iff_one _).2 hdet
-
-/-- The `k × k` minors of a finite free module of rank less than `k` vanish. -/
-theorem minorsIdeal_top_eq_bot_of_finrank_lt [Module.Free R F] [Module.Finite R F]
-    (h : finrank R F < k) : (⊤ : Submodule R F).minorsIdeal k = ⊥ := by
-  nontriviality R
-  let b := Module.finBasis R F
-  exact minorsIdeal_eq_bot_of_le_span_range (v := b) (b.span_eq ▸ le_rfl) (by simpa using h)
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
 
 variable [Module.Finite R M] [Module.Projective R M]
 

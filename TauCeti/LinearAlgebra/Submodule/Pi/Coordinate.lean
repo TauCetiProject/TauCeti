@@ -17,9 +17,10 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 
 A submodule of a finite product over a common semiring is a product precisely when it
 contains each coordinate part of each of its elements. This allows one to recover the
-individual factors of a decomposed kernel. For such a submodule `P` of a product of modules
-over a ring, the quotient of each axis by its intersection with `P` is a retract of the quotient
-by `P`, so it inherits finiteness and projectivity.
+individual factors of a decomposed kernel. For a submodule `P` of a product of modules over a
+ring that is stable under the coordinate idempotent at `i`, the quotient of the axis `i` by its
+intersection with `P` is a retract of the quotient by `P`, so it inherits finiteness and
+projectivity.
 -/
 
 public section
@@ -55,33 +56,33 @@ variable {R : Type*} [Ring R] {M : ι → Type*} [∀ i, AddCommGroup (M i)] [�
   [DecidableEq ι] {P : Submodule R (∀ i, M i)}
 
 /-- The coordinate projection `proj i` maps the quotient by a submodule `P` stable under the
-coordinate idempotents onto the quotient of the axis `i` by its intersection with `P`, and the
-inclusion of that axis is a section of it. -/
-theorem mapQ_proj_comp_mapQ_single (hs : ∀ x ∈ P, ∀ i, Pi.single i (x i) ∈ P) (i : ι) :
+coordinate idempotent at `i` onto the quotient of the axis `i` by its intersection with `P`, and
+the inclusion of that axis is a section of it. -/
+theorem mapQ_proj_comp_mapQ_single (i : ι) (hs : ∀ x ∈ P, Pi.single i (x i) ∈ P) :
     P.mapQ (P.comap (LinearMap.single R M i)) (LinearMap.proj i)
-        (fun x hx ↦ by simpa using hs x hx i) ∘ₗ
+        (fun x hx ↦ by simpa using hs x hx) ∘ₗ
       (P.comap (LinearMap.single R M i)).mapQ P (LinearMap.single R M i) le_rfl =
       LinearMap.id := by
   rw [← mapQ_comp]
   ext x
   simp
 
-/-- For a submodule `P` of a product stable under the coordinate idempotents and with finite
-quotient, the quotient of each axis by its intersection with `P` is finite. -/
-theorem finite_quotient_comap_single [Module.Finite R ((∀ i, M i) ⧸ P)]
-    (hs : ∀ x ∈ P, ∀ i, Pi.single i (x i) ∈ P) (i : ι) :
+/-- For a submodule `P` of a product stable under the coordinate idempotent at `i` and with finite
+quotient, the quotient of the axis `i` by its intersection with `P` is finite. -/
+theorem finite_quotient_comap_single [Module.Finite R ((∀ i, M i) ⧸ P)] (i : ι)
+    (hs : ∀ x ∈ P, Pi.single i (x i) ∈ P) :
     Module.Finite R (M i ⧸ P.comap (LinearMap.single R M i)) :=
   Module.Finite.of_surjective
-    (P.mapQ _ (LinearMap.proj i) fun x hx ↦ by simpa using hs x hx i)
+    (P.mapQ _ (LinearMap.proj i) fun x hx ↦ by simpa using hs x hx)
     (mapQ_surjective _ _ _ _ (LinearMap.proj_surjective i))
 
-/-- For a submodule `P` of a product stable under the coordinate idempotents and with projective
-quotient, the quotient of each axis by its intersection with `P` is projective: it is a retract of
-the quotient by `P`. -/
-theorem projective_quotient_comap_single [Module.Projective R ((∀ i, M i) ⧸ P)]
-    (hs : ∀ x ∈ P, ∀ i, Pi.single i (x i) ∈ P) (i : ι) :
+/-- For a submodule `P` of a product stable under the coordinate idempotent at `i` and with
+projective quotient, the quotient of the axis `i` by its intersection with `P` is projective: it
+is a retract of the quotient by `P`. -/
+theorem projective_quotient_comap_single [Module.Projective R ((∀ i, M i) ⧸ P)] (i : ι)
+    (hs : ∀ x ∈ P, Pi.single i (x i) ∈ P) :
     Module.Projective R (M i ⧸ P.comap (LinearMap.single R M i)) :=
-  .of_split _ _ (mapQ_proj_comp_mapQ_single hs i)
+  .of_split _ _ (mapQ_proj_comp_mapQ_single i hs)
 
 end Ring
 

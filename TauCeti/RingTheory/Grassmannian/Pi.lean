@@ -110,8 +110,8 @@ variable [DecidableEq ι] (T : G(∑ i, k i, (∀ i, M i); R))
 /-- Recover the factor on axis `i` by restricting a coordinate-stable kernel to that axis. -/
 noncomputable def piComponent (i : ι) : G(k i, M i; R) where
   toSubmodule := T.toSubmodule.comap (LinearMap.single R M i)
-  finite_quotient := Submodule.finite_quotient_comap_single hs i
-  projective_quotient := Submodule.projective_quotient_comap_single hs i
+  finite_quotient := Submodule.finite_quotient_comap_single i fun x hx ↦ hs x hx i
+  projective_quotient := Submodule.projective_quotient_comap_single i fun x hx ↦ hs x hx i
   rankAtStalk_eq := hr i
 
 /-- The underlying submodule of the `i`-th recovered factor is the restriction of the kernel to
@@ -282,32 +282,6 @@ theorem piLocus_map (f : A →ₐ[R] B) (T : G(∑ i, k i, A ⊗[R] (∀ i, M i)
 
 variable {k}
 
-/-- Tensor distributivity carries the base change of the coordinate idempotent at `i` to the
-coordinate idempotent at `i` of the product of the tensor products. -/
-private theorem piRight_baseChange_single_comp_proj (i : ι) (x : A ⊗[R] (∀ i, M i)) :
-    piRight R A A M ((LinearMap.single R M i ∘ₗ LinearMap.proj i).baseChange A x) =
-      Pi.single i (piRight R A A M x i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    ext j
-    rcases eq_or_ne j i with rfl | h
-    · simp
-    · simp [h]
-  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, Pi.single_add]
-
-/-- Tensor distributivity carries the base change of the inclusion of the axis `i` to the
-inclusion of the axis `i` of the product of the tensor products. -/
-private theorem piRight_comp_baseChange_single (i : ι) :
-    (piRight R A A M).toLinearMap ∘ₗ (LinearMap.single R M i).baseChange A =
-      LinearMap.single A (fun i ↦ A ⊗[R] M i) i := by
-  refine LinearMap.ext fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.coe_single,
-      LinearMap.coe_single, ← piRight_symm_single R A A M, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
 /-- `T` is stable under the base change of the coordinate idempotent at `i` exactly when its
 transport along tensor distributivity contains the `i`-th coordinate part of each of its
 elements. -/
@@ -337,8 +311,8 @@ of the axes add up to the total rank. -/
 private theorem sum_rankAtStalk_quotient_comap_single (p : PrimeSpectrum R) :
     ∑ i, rankAtStalk (R := R) (M i ⧸ T.toSubmodule.comap (LinearMap.single R M i)) p =
       ∑ i, k i := by
-  have := fun i ↦ Submodule.finite_quotient_comap_single hs i
-  have := fun i ↦ Submodule.projective_quotient_comap_single hs i
+  have := fun i ↦ Submodule.finite_quotient_comap_single i fun x hx ↦ hs x hx i
+  have := fun i ↦ Submodule.projective_quotient_comap_single i fun x hx ↦ hs x hx i
   have h := T.rankAtStalk_eq p
   rwa [rankAtStalk_eq_of_equiv ((Submodule.quotEquivOfEq _ _
       ((Submodule.pi_comap_single_eq_iff _).2 hs).symm).trans (Submodule.quotientPi _)),
@@ -360,18 +334,10 @@ private theorem minorsIdeal_map_mkQ_range_single (i : ι) (p : ℕ) :
   have hl : Function.LeftInverse
       (T.toSubmodule.mapQ (T.toSubmodule.comap (LinearMap.single R M i)) (LinearMap.proj i)
         fun x hx ↦ by simpa using hs x hx i) ι' :=
-    fun x ↦ LinearMap.congr_fun (Submodule.mapQ_proj_comp_mapQ_single hs i) x
+    fun x ↦ LinearMap.congr_fun (Submodule.mapQ_proj_comp_mapQ_single i fun x hx ↦ hs x hx i) x
   rw [hι, Submodule.minorsIdeal_map_of_leftInverse hl]
 
 end Stable
-
-/-- Tensor distributivity carries the base change of the axis `i` of `∀ i, M i` to the axis `i`
-of the product of the tensor products. -/
-private theorem map_piRight_baseChange_range_single (i : ι) :
-    ((LinearMap.range (LinearMap.single R M i)).baseChange A).map
-        (piRight R A A M).toLinearMap =
-      LinearMap.range (LinearMap.single A (fun i ↦ A ⊗[R] M i) i) := by
-  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp, piRight_comp_baseChange_single]
 
 /-- **The direct-sum locus.** A point `T` of `G(∑ i, k i, A ⊗[R] (∀ i, M i); A)` is the direct sum
 of a family of points of ranks `k i` exactly when its direct-sum locus vanishes: `T` is stable
@@ -392,8 +358,8 @@ theorem piLocus_eq_bot_iff (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A)) :
   have hrank (i : ι) : T.rankLocus (LinearMap.range (LinearMap.single R M i)) (k i) = ⊥ ↔
       ∀ p, rankAtStalk (R := A)
         ((A ⊗[R] M i) ⧸ T'.toSubmodule.comap (LinearMap.single A _ i)) p ≤ k i := by
-    have := Submodule.finite_quotient_comap_single hs i
-    have := Submodule.projective_quotient_comap_single hs i
+    have := Submodule.finite_quotient_comap_single i fun x hx ↦ hs x hx i
+    have := Submodule.projective_quotient_comap_single i fun x hx ↦ hs x hx i
     let E := Submodule.Quotient.equiv T.toSubmodule T'.toSubmodule (piRight R A A M)
       (LinearEquiv.toSubmodule_grassmannianCongr_apply _ _).symm
     have hE : (((LinearMap.range (LinearMap.single R M i)).baseChange A).map

@@ -231,25 +231,6 @@ theorem flagGrassmannianProductHomEquiv_apply_of_comp (f : A →ₐ[R] B)
   rw [toSchemeHom_flagGrassmannianProductHomEquiv_apply, toSchemeHom_map,
     toSchemeHom_flagGrassmannianProductHomEquiv_apply, ← Category.assoc, h]
 
-/-- **Naturality of the inverse.** The affine point of the ambient product classifying the base
-change along `f : A →ₐ[R] B` of a family of Grassmannian points is the composite of
-`Spec B ⟶ Spec A` with the affine point classifying the family. -/
-theorem specMap_comp_flagGrassmannianProductHomEquiv_symm_left (f : A →ₐ[R] B)
-    (N : ∀ i, G(q i, A ⊗[R] M; A)) :
-    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (flagGrassmannianProductHomEquiv.symm N).left =
-      (flagGrassmannianProductHomEquiv.symm fun i ↦ map f (N i)).left := by
-  have w : (Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫
-      (flagGrassmannianProductHomEquiv.symm N).left) ≫ (flagGrassmannianProduct R M q).hom =
-        Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [Category.assoc, Over.w (flagGrassmannianProductHomEquiv.symm N)]
-    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_algebraMap]
-  have h : Over.homMk _ w = flagGrassmannianProductHomEquiv.symm fun i ↦ map f (N i) := by
-    rw [Equiv.eq_symm_apply]
-    funext i
-    rw [flagGrassmannianProductHomEquiv_apply_of_comp f
-      (g := flagGrassmannianProductHomEquiv.symm N) rfl, Equiv.apply_symm_apply]
-  simp [← h]
-
 /-! ### Transition schemes -/
 
 variable {ι : Type*} {s t : ι → Fin n} {α : ι → Module.End R M}
