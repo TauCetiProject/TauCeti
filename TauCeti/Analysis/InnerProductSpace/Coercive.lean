@@ -51,23 +51,10 @@ More generally, an upper numerical-range bound `RCLike.re ⟪A x, x⟫ ≤ a * �
 `a < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_one_sub_of_re_inner_le`) with resolvent norm
 at most `(RCLike.re z - a)⁻¹`
 (`ContinuousLinearMap.norm_ringInverse_smul_one_sub_le_of_re_inner_le`, from the general bound
-`ContinuousLinearMap.norm_ringInverse_le_of_coercive`), and the spectrum lies in the closed
-half-plane `{z | RCLike.re z ≤ a}` (`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`,
-with the dual right half-plane bound `{z | a ≤ RCLike.re z}` in
-`ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner`). Specializing to `a = 0` (operators
-with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`) yields
-`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos`,
-`ContinuousLinearMap.re_mul_norm_le_norm_smul_one_sub_apply_of_re_inner_nonpos`,
-`ContinuousLinearMap.isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos`,
-`ContinuousLinearMap.norm_ringInverse_smul_one_sub_le_of_re_inner_nonpos_of_re_pos`, and
-`ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`, supplying the invertibility
-inputs to the Cayley transform.
-
-For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
-`a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
-(`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
-`⟪T v, v⟫ ≤ b ‖v‖²` gives `spectrum ℝ T ⊆ (-∞, b]`
-(`ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq`).
+`ContinuousLinearMap.norm_ringInverse_le_of_coercive`), and the spectrum over `ℝ` or `ℂ` lies in
+the closed half-plane `{z | RCLike.re z ≤ a}`
+(`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`, with the dual right half-plane bound
+`{z | a ≤ RCLike.re z}` in `ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner`).
 
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
@@ -236,48 +223,6 @@ theorem spectrum_subset_le_re_of_le_re_inner [CompleteSpace E] (A : E →L[𝕜]
     exact Set.neg_mem_neg.mpr hz
   have hle := (-A).spectrum_subset_re_le_of_re_inner_le hneg hmem
   simpa only [Set.mem_ofPred_eq, map_neg, neg_le_neg_iff] using hle
-
-/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
-`RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
-theorem re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
-    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
-    RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
-  simpa only [sub_zero] using
-    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (a := 0)
-      (by simpa only [zero_mul] using hA) z
-
-/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
-`RCLike.re z * ‖x‖ ≤ ‖(z • 1 - A) x‖`. -/
-theorem re_mul_norm_le_norm_smul_one_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
-    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
-    RCLike.re z * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
-  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
-    (A.re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos hA z)
-
-/-- If `A` has nonpositive numerical range on a Hilbert space, then `z • 1 - A` is a unit
-for every `z : 𝕜` with `0 < RCLike.re z`. -/
-theorem isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] (A : E →L[𝕜] E)
-    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
-    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
-  A.isUnit_smul_one_sub_of_re_inner_le (a := 0)
-    (fun x ↦ by simpa only [zero_mul] using hA x) hz
-
-/-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z)⁻¹` for an operator `A` with
-nonpositive numerical range and `0 < RCLike.re z`. No completeness is needed: if `z • 1 - A` is
-not a unit, `Ring.inverse (z • 1 - A) = 0`. -/
-theorem norm_ringInverse_smul_one_sub_le_of_re_inner_nonpos_of_re_pos (A : E →L[𝕜] E)
-    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
-    ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z)⁻¹ := by
-  simpa only [sub_zero] using
-    A.norm_ringInverse_smul_one_sub_le_of_re_inner_le (a := 0)
-      (fun x ↦ by simpa only [zero_mul] using hA x) hz
-
-/-- If `A` has nonpositive numerical range on a Hilbert space, then `1 - A` is a unit. -/
-theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] (A : E →L[𝕜] E)
-    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
-    IsUnit ((1 : E →L[𝕜] E) - A) := by
-  simpa only [one_smul] using
-    A.isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos hA (z := 1) (by simp)
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
@@ -485,35 +430,9 @@ theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
   rw [RCLike.re_to_real] at h₂
   linarith
 
-/-- A lower bound `a ‖v‖² ≤ ⟪T v, v⟫` for the quadratic form of an operator `T` on a real Hilbert
-space confines the spectrum of `T` to `[a, ∞)`. Self-adjointness is not needed. -/
-theorem spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner [CompleteSpace F] (T : F →L[ℝ] F)
-    {a : ℝ} (h : ∀ v, a * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : spectrum ℝ T ⊆ Set.Ici a := by
-  intro c hc
-  have hle := T.spectrum_subset_le_re_of_le_re_inner
-    (fun v ↦ by simpa only [RCLike.re_to_real] using h v) hc
-  simpa only [Set.mem_Ici, Set.mem_ofPred_eq, RCLike.re_to_real] using hle
-
-/-- An upper bound `⟪T v, v⟫ ≤ b ‖v‖²` for the quadratic form of an operator `T` on a real Hilbert
-space confines the spectrum of `T` to `(-∞, b]`. Self-adjointness is not needed. -/
-theorem spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq [CompleteSpace F] (T : F →L[ℝ] F)
-    {b : ℝ} (h : ∀ v, ⟪T v, v⟫_ℝ ≤ b * ‖v‖ ^ 2) : spectrum ℝ T ⊆ Set.Iic b := by
-  intro c hc
-  have hle := T.spectrum_subset_re_le_of_re_inner_le
-    (fun v ↦ by simpa only [RCLike.re_to_real] using h v) hc
-  simpa only [Set.mem_Iic, Set.mem_ofPred_eq, RCLike.re_to_real] using hle
-
 end Real
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-
-/-- A uniform lower bound for the real quadratic form bounds real parts of spectral values below. -/
-theorem le_re_of_mem_spectrum_of_coercive (N : E →L[ℂ] E) {c : ℝ}
-    (hcoer : ∀ x, c * ‖x‖ ^ 2 ≤ (⟪N x, x⟫_ℂ).re)
-    {z : ℂ} (hz : z ∈ spectrum ℂ N) : c ≤ z.re := by
-  have hle := N.spectrum_subset_le_re_of_le_re_inner
-    (fun x ↦ by simpa only [RCLike.re_to_complex] using hcoer x) hz
-  simpa only [Set.mem_ofPred_eq, RCLike.re_to_complex] using hle
 
 /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
 half-plane bound, with the square-root similarity made explicit in the constant. -/
@@ -543,7 +462,7 @@ theorem le_re_of_mem_spectrum_of_positive_lyapunov
   have hz' : z ∈ spectrum ℂ (e.conjContinuousAlgEquiv.toAlgEquiv W) := by
     rwa [AlgEquiv.spectrum_eq]
   rw [he] at hz'
-  exact le_re_of_mem_spectrum_of_coercive _
+  exact spectrum_subset_le_re_of_le_re_inner _
     (coercive_conj_of_lyapunov B C W R Rinv
       (CFC.rpow_nonneg (a := C) (y := (1 / 2 : ℝ))).isSelfAdjoint
       hRR hRRinv hlyap hδ hB) hz'
