@@ -198,8 +198,7 @@ def realLieAlgebraLieEquiv :
     LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ) ≃ₗ⁅ℝ⁆
       LieAlgebra.SpecialLinear.sl n ℝ :=
   (lieAlgebraLieEquiv n ℝ).trans
-    ((LieEquiv.ofInjective _
-      ((LieAlgebra.SpecialLinear.sl n ℝ).restrictScalarsIncl_injective ℝ)).trans
+    ((slInclusionEquiv n ℝ).trans
       (LieEquiv.ofEq _ _ <| congrArg _ <| LieSubalgebra.ext _ _ fun x ↦
         (LieAlgebra.SpecialLinear.sl n ℝ).mem_range_restrictScalarsIncl ℝ x))
 
@@ -210,7 +209,7 @@ theorem coe_realLieAlgebraLieEquiv_apply
     (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
     ((realLieAlgebraLieEquiv n D : LieAlgebra.SpecialLinear.sl n ℝ) : Matrix n n ℝ) =
       unitsLieAlgebraLieEquiv (lieMap (toGLRealSmoothHom n ℝ) D) := by
-  simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply,
+  simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, slInclusionEquiv,
     LieEquiv.ofInjective_apply, LieSubalgebra.restrictScalarsIncl_apply]
   exact coe_lieAlgebraLieEquiv_apply n ℝ D
 

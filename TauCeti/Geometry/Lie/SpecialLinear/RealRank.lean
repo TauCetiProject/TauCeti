@@ -12,8 +12,10 @@ import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
 /-!
 # The real rank of the real special linear group
 
-The Lie algebra of `SL_n(ℝ)` is semisimple, being the algebra `𝔰𝔩_n(ℝ)` of trace-zero matrices, and
-the real rank of `SL_{r+1}(ℝ)` is `r`. In particular `SL_{r+1}(ℝ)` has higher rank exactly when
+The Lie algebra of `SL_n(ℝ)` is the algebra `𝔰𝔩_n(ℝ)` of trace-zero matrices
+(`Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`), which is semisimple
+(`Matrix.SpecialLinearGroup.isSemisimple_leftInvariantDerivation`). This file computes the real rank
+of `SL_{r+1}(ℝ)` from this identification: it is `r`, so `SL_{r+1}(ℝ)` has higher rank exactly when
 `2 ≤ r`.
 
 ## Main results
