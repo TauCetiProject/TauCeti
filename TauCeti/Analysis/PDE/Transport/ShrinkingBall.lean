@@ -13,6 +13,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
+import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # Energy and Grönwall estimates on shrinking balls
@@ -120,11 +122,7 @@ theorem _root_.ContDiff.deriv_setIntegral_ball_shrinking_le {w : ℝ → E → �
   have hV : ContDiff ℝ 1 fun y ↦ w t y • b y := hwt.smul hb
   have hdiv : Continuous fun x ↦
       LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E) :=
-    ((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).continuous_of_finiteDimensional.comp
-      (hV.continuous_fderiv one_ne_zero)
-  have hint {g : E → ℝ} (hg : Continuous g) : IntegrableOn g (ball c r) μ :=
-    (hg.continuousOn.integrableOn_compact (isCompact_closedBall c r)).mono_set
-      ball_subset_closedBall
+    continuous_trace.comp (hV.continuous_fderiv one_ne_zero)
   -- Pointwise, `∂ₜw ≤ K w + |∂ₜw + Dw (b)| - div (w b)` on the ball.
   have hpoint : ∀ x ∈ ball c r, deriv (fun s ↦ w s x) t ≤ K * w t x +
       |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
@@ -133,16 +131,20 @@ theorem _root_.ContDiff.deriv_setIntegral_ball_shrinking_le {w : ℝ → E → �
     have := mul_le_mul_of_nonneg_left (hbK x hx) (hw0 x (ball_subset_closedBall hx))
     have := le_abs_self (deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x))
     linarith
-  have i₁ : IntegrableOn (fun x ↦ K * w t x) (ball c r) μ := (hint hwt.continuous).const_mul K
+  have i₁ : IntegrableOn (fun x ↦ K * w t x) (ball c r) μ :=
+    hwt.continuous.continuousOn.integrableOn_ball.const_mul K
   have i₂ : IntegrableOn (fun x ↦ |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|)
-    (ball c r) μ := hint hres.abs
+      (ball c r) μ := hres.abs.continuousOn.integrableOn_ball
   have i₁₂ : IntegrableOn (fun x ↦ K * w t x +
       |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)|) (ball c r) μ := i₁.add i₂
+  have i₃ : IntegrableOn (fun x ↦
+      LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) (ball c r) μ :=
+    hdiv.continuousOn.integrableOn_ball
   have hmono : ∫ x in ball c r, deriv (fun s ↦ w s x) t ∂μ ≤ ∫ x in ball c r, (K * w t x +
       |deriv (fun s ↦ w s x) t + fderiv ℝ (w t) x (b x)| -
         LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w t y • b y) x : E →ₗ[ℝ] E)) ∂μ :=
-    setIntegral_mono_on (hint hdt) (i₁₂.sub (hint hdiv)) measurableSet_ball hpoint
-  rw [integral_sub i₁₂ (hint hdiv), integral_add i₁ i₂, integral_const_mul,
+    setIntegral_mono_on hdt.continuousOn.integrableOn_ball (i₁₂.sub i₃) measurableSet_ball hpoint
+  rw [integral_sub i₁₂ i₃, integral_add i₁ i₂, integral_const_mul,
     setIntegral_ball_trace_fderiv (μ := μ) c hr.le fun x _ ↦ hV.contDiffAt] at hmono
   have hflux := hwt.continuous.neg_mul_le_mul_integral_toSphere_inner (μ := μ) hb.continuous c
     hr (fun x hx ↦ hw0 x (sphere_subset_closedBall hx)) hbR

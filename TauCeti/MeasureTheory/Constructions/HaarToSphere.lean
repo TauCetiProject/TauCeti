@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.BallRadius
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -892,8 +893,7 @@ theorem _root_.ContDiff.hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddC
     ContinuousLinearMap.toSpanSingleton_apply]
   congr 1
   have hint : IntegrableOn (fun x ↦ fderiv ℝ (fun τ ↦ f τ x) t) (ball c (ρ t)) μ :=
-    ((hft.comp (continuous_const.prodMk continuous_id)).continuousOn.integrableOn_compact
-      (isCompact_closedBall c (ρ t))).mono_set ball_subset_closedBall
+    (hft.comp (continuous_const.prodMk continuous_id)).continuousOn.integrableOn_ball
   rw [ContinuousLinearMap.integral_apply hint]
   simp only [fderiv_eq_smul_deriv, one_smul]
 
