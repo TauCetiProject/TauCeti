@@ -230,9 +230,11 @@ lemma toH'_map {n : ℕ} (x : F.relativeH' i n) :
     toH' F i' n (RelativeExt.map (freeYonedaSheafFunctor J) F i i' a b w n x) =
       (F.cohomologyPresheaf n).map b.op (toH' F i n x) := by
   apply (F.H'AddEquivExt n V').injective
-  refine Eq.trans ?_ (F.cohomologyPresheaf_map_apply b n _).symm
-  rw [H'AddEquivExt_toH', H'AddEquivExt_toH', ← RelativeExt.toExt_apply, RelativeExt.toExt_map,
-    RelativeExt.toExt_apply]
+  -- `H'` is `Ext` only up to unfolding, so the class `toH' F i n x` is rewritten as a term.
+  refine Eq.trans ?_ ((F.cohomologyPresheaf_map_apply b n _).trans
+    (congrArg (fun y ↦ (Ext.mk₀ ((freeYonedaSheafFunctor J).map b)).comp y (zero_add n))
+      (H'AddEquivExt_toH' F i x))).symm
+  rw [H'AddEquivExt_toH', ← RelativeExt.toExt_apply, RelativeExt.toExt_map, RelativeExt.toExt_apply]
 
 /-- The connecting maps `Hⁿ(U, F) ⟶ Hⁿ⁺¹(V, U; F)` of the long exact sequences of the pairs commute
 with the maps induced by a commutative square, which on `Hⁿ(U, F)` is restriction along `a`. -/
