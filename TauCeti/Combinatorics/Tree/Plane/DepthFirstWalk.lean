@@ -156,13 +156,9 @@ end PlaneTree
 two for each edge, counting the edges from the root to the trees of the forest. -/
 @[simp] theorem PlaneForest.length_childContourAddresses (ts : PlaneForest α) (i : ℕ) :
     (PlaneForest.childContourAddresses ts i).length = 2 * ts.size := by
-  induction ts generalizing i with
-  | nil => simp
-  | cons t ts ih =>
-    have := t.size_pos
-    simp only [childContourAddresses_cons, List.length_append, List.length_map,
-      PlaneTree.length_contourAddresses, List.length_cons, ih, size_cons]
-    omega
+  rw [← List.length_map (f := List.length), map_length_childContourAddresses,
+    ← length_paddedForestContour, paddedForestContour_def]
+  simp [List.length_flatMap]
 
 mutual
 /-- Each step of the walk goes from a vertex to one of its children or to its parent. -/
