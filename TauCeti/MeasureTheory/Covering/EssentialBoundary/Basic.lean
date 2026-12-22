@@ -61,6 +61,8 @@ interior.
 * `TauCeti.HasDensityAt μ s x d`: the set `s` has density `d` at `x` with respect to `μ`.
 * `TauCeti.essentialInterior`, `TauCeti.essentialExterior`, `TauCeti.essentialBoundary`.
 * `TauCeti.essentialInterior_congr_ae` and its companions: invariance under null modification.
+* `TauCeti.HasDensityAt.toMeasurable`: for an s-finite measure, a set and its measurable hull
+  have the same densities.
 * `TauCeti.hasDensityAt_congr_of_eventuallyEq` and its companions: densities and the essential
   interior, exterior and boundary at `x` only depend on the set near `x`.
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
@@ -132,6 +134,12 @@ theorem congr_ae (h : HasDensityAt μ s x d) (hst : s =ᵐ[μ] t) : HasDensityAt
   have hm (r : ℝ) : μ (s ∩ closedBall x r) = μ (t ∩ closedBall x r) :=
     measure_congr (hst.inter Filter.EventuallyEqSet.rfl)
   simpa only [HasDensityAt, hm] using h
+
+/-- Passing to a measurable hull preserves density for an s-finite measure. -/
+theorem toMeasurable [OpensMeasurableSpace α] [SFinite μ] (h : HasDensityAt μ s x d) :
+    HasDensityAt μ (MeasureTheory.toMeasurable μ s) x d := by
+  simpa only [hasDensityAt_iff, Measure.measure_toMeasurable_inter_of_sfinite
+    measurableSet_closedBall] using h
 
 /-- **Densities are local.** If `s` and `t` agree near `x`, they have the same densities at
 `x`. -/
