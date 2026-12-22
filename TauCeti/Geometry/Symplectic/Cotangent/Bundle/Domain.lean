@@ -75,7 +75,7 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 * `TauCeti.CotangentBundle.liouvilleSkeleton_vectorBundleEulerField`: the skeleton of `T*M` is
   its zero section.
 * `TauCeti.CotangentBundle.not_isLiouvilleCompletion`: the cotangent bundle of a noncompact
-  manifold is not a completion.
+  manifold is not a completion for the primitive `-λ`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
   Liouville domain for `ω`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`: the codisc bundle of a noncompact
@@ -246,10 +246,10 @@ theorem liouvilleSkeleton_vectorBundleEulerField [T2Space M] :
   · rw [flowOf_vectorBundleEulerField]
     simp [hp]
 
-/-- **The cotangent bundle of a noncompact manifold is not a Liouville manifold** for its radial
-field: no set `W ⊆ T*M` has completion `T*M` for the canonical form `ω` and the primitive `-λ`. The
+/-- **The cotangent bundle of a noncompact manifold is not a Liouville manifold for the primitive
+`-λ`**: no set `W ⊆ T*M` has completion `T*M` for the canonical form `ω` and the primitive `-λ`. The
 skeleton of a completion is compact, while the skeleton of `T*M` is its zero section, which
-projects onto `M`. For example `T*ℝ` is not a Liouville manifold. -/
+projects onto `M`. For example `T*ℝ` is the completion of no Liouville domain for `-λ`. -/
 theorem not_isLiouvilleCompletion [T2Space M] [NoncompactSpace M] (W : Set (CotangentBundle I M)) :
     ¬IsLiouvilleCompletion (symplecticForm I M) (-liouvilleForm I M) W := by
   intro h
