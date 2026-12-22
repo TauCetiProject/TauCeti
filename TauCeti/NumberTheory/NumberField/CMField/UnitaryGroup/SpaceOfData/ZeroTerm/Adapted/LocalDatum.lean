@@ -46,6 +46,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 ## Main results
 
+* `TauCeti.WeilData.localDatum_eq_smul_realIntegrated_dataVacuum`: the local datum of `v` and of
+  `c` times the indicator function of `Oⁿ` is `c · (v ⊗ vac)`.
 * `TauCeti.WeilData.localDatum_of_isEmpty`: on the zero space the local datum of `v` and `Ψ` is
   `v(0) Ψ(0) · vac`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_integral`: the value at `y` of the slice of
@@ -76,6 +78,11 @@ the datum factors in the adapted frame of one composite splitting
 frame `V ∈ GL_p(O)`
 (`TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec`), which
 preserves `μ^p`.
+
+The local datum of the indicator function of `Oⁿ` is adapted from
+`New.Exchange.namedVector_det_star_eq_vacElem` in `src/New/Determinant/Exchange/LargeTriple.lean` of
+the same repository and commit, which is Copyright 2026 Anthropic, PBC. There the function is the
+inverse of a character at a determinant.
 -/
 
 public section
@@ -190,6 +197,29 @@ theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n →
       ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
         (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
           (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+
+open scoped Classical in
+/-- **The local datum of the integral points.** If `Ψ` is `c` on `Oⁿ` and `0` elsewhere, the local
+datum of `Ψ` and `v` is `c` times the real insertion `v ⊗ vac` of `v` into the vacuum. -/
+theorem localDatum_eq_smul_realIntegrated_dataVacuum {c : ℂ}
+    {Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ}
+    (hΨ : ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ v = c • W.realIntegrated s v (W.dataVacuum s) := by
+  have h_box : (integralBox (K := E) (ι := n) A : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
+      LinearMap.range (W.schrodingerCombination A) := by
+    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
+      W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBox (K := E) (ι := n) _)
+  have hx (x : n → 𝔸ᶠ[E]) : x ∈ integralBox (K := E) A ↔ ∀ i, π (x i) ∈ O := by
+    simp only [mem_integralBox_iff, h.mem_iff, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul]
+  -- The function on finite adelic vectors is `c` times the indicator function of the box above `A`.
+  have h_name : (⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+      (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+        (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ :
+      LinearMap.range (W.schrodingerCombination (n := n) A)) = c • ⟨_, h_box⟩ :=
+    Subtype.ext (funext fun x ↦ by simp [hΨ, Set.indicator_apply, hx])
+  rw [localDatum_def, h_name, map_smul, _root_.smul_apply, schrodingerOp_indicator,
+    projOn_dataVacuum, map_smul]
 
 /-- On the zero space the local datum of the Fock vector `v` and the function `Ψ` is `v 0 Ψ 0`
 times the vacuum. -/
