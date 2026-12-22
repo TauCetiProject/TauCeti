@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Conductor
 public import TauCeti.RingTheory.Polynomial.QuadraticNormalForm
 public import TauCeti.RingTheory.Ideal.Quotient.Pullback
 
+import TauCeti.RingTheory.AdjoinRoot.Basic
+
 /-!
 # Pinching the affine line along a polynomial
 
@@ -85,17 +87,11 @@ theorem mem_pinch_iff_mk :
     f ∈ pinch q ↔ ∃ c : R, algebraMap R (AdjoinRoot q) c = AdjoinRoot.mk q f := by
   simp only [pinch_def, Subalgebra.mem_comap, AdjoinRoot.coe_mkₐ, Algebra.mem_bot, Set.mem_range]
 
-/-- The class of `f` in `R[X]/(q)` is the constant `c` exactly when `f = C c + q * h`. -/
-private theorem mk_eq_algebraMap_iff {c : R} :
-    AdjoinRoot.mk q f = algebraMap R (AdjoinRoot q) c ↔ ∃ h : R[X], f = C c + q * h := by
-  rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
-  exact exists_congr fun h ↦
-    ⟨fun hh ↦ by linear_combination hh, fun hh ↦ by linear_combination hh⟩
-
 /-- A polynomial lies in the pinch along `q` exactly when it is a constant plus a multiple
 of `q`. -/
 theorem mem_pinch_iff : f ∈ pinch q ↔ ∃ c : R, ∃ h : R[X], f = C c + q * h := by
-  simp only [mem_pinch_iff_mk, eq_comm (a := algebraMap R (AdjoinRoot q) _), mk_eq_algebraMap_iff]
+  simp only [mem_pinch_iff_mk, eq_comm (a := algebraMap R (AdjoinRoot q) _),
+    AdjoinRoot.mk_eq_algebraMap_iff]
 
 @[simp]
 theorem C_mem_pinch (c : R) : C c ∈ pinch q :=
@@ -285,7 +281,7 @@ theorem algebraMap_pinchResidue (f : pinch q) :
 theorem pinchResidue_eq_iff {f : pinch q} {c : R} :
     pinchResidue hq hdeg f = c ↔ ∃ h : R[X], (f : R[X]) = C c + q * h := by
   rw [← (algebraMap_adjoinRoot_injective hq hdeg).eq_iff, algebraMap_pinchResidue,
-    mk_eq_algebraMap_iff]
+    AdjoinRoot.mk_eq_algebraMap_iff]
 
 /-- Every element of the pinch is its residue plus a multiple of `q`. -/
 theorem exists_eq_C_pinchResidue_add_mul (f : pinch q) :
