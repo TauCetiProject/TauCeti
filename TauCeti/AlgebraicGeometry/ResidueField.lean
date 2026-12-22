@@ -39,7 +39,6 @@ give residue-field generators even after restricting the source to an open subsc
   residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`.
 * `AlgebraicGeometry.Spec.natCast_residueField_ne_zero_iff`: `N` is invertible in the residue field
   of `Spec K` at any point iff it is invertible in the field `K`.
-* `AlgebraicGeometry.Spec.isField_stalk`: the local ring of the spectrum of a field is a field.
 * `AlgebraicGeometry.Scheme.intCast_residueField_ne_zero_of_isUnit`: an integer invertible on `X`
   is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
@@ -127,15 +126,6 @@ theorem Scheme.Hom.natCast_residueField_ne_zero_iff {X Y : Scheme.{u}} (f : X �
     {N : ℕ} : (N : X.residueField x) ≠ 0 ↔ (N : Y.residueField (f x)) ≠ 0 := by
   rw [← map_natCast (f.residueFieldMap x).hom]
   exact map_ne_zero _
-
-/-- The local ring of the spectrum of a field is a field. -/
-theorem Spec.isField_stalk {K : Type u} [Field K] (s : Spec (.of K)) :
-    IsField ((Spec (.of K)).presheaf.stalk s) := by
-  refine isField_stalk_of_closure_mem_irreducibleComponents _ s ?_
-  have h : closure {s} = Set.univ :=
-    Set.eq_univ_of_forall fun t ↦ subset_closure (Subsingleton.elim t s)
-  rw [h, irreducibleComponents_eq_singleton]
-  exact Set.mem_singleton _
 
 /-- `N` is invertible in the residue field of `Spec K` iff it is invertible in the field `K`. -/
 theorem Spec.natCast_residueField_ne_zero_iff {K : Type u} [Field K] {N : ℕ}

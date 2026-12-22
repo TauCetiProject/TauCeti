@@ -16,8 +16,8 @@ import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Fibers.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
-import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 import TauCeti.RingTheory.Length
 
 /-!
@@ -134,7 +134,7 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree (f : X ⟶ Y) [IsFinit
   rw [← pullbackMultiplicity_fiberToSpecResidueField, mul_comm]
   congr 1
   · exact (Scheme.Hom.residueDegree_eq_of_comp_eq (f.fiber_fac y).symm z).symm
-  · exact pullbackMultiplicity_of_field _ (p.isFiberGenericPoint_of_isFinite z)
+  · exact pullbackMultiplicity_of_field _ (p.isFiberGenericPoint_of_locallyQuasiFinite z)
 
 /-- **Multiplicities and residue degrees under base change.** In a cartesian square with
 `f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along `g : Y' ⟶ Y`, and `g' : X' ⟶ X`, let `y'` be
@@ -225,14 +225,10 @@ theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Sche
     exact ENat.natCast_ne_top _
   have h3 : Order.height (g.asFiber (f' x')) = 0 :=
     (WithTop.add_left_inj hfin).mp (h2.trans (add_zero _).symm)
-  have hc : IsClosed {g.asFiber (f' x')} := by
-    refine isClosed_of_closure_subset fun w hw ↦ ?_
-    have hle : w ≤ g.asFiber (f' x') := specializes_iff_mem_closure.mpr hw
-    exact (Scheme.le_iff_specializes.mp (Order.height_eq_zero.mp h3 hle)).antisymm
-      (Scheme.le_iff_specializes.mp hle) |>.eq
   have : LocallyOfFiniteType (g.fiberToSpecResidueField (g (f' x'))) :=
     inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd g _))
-  have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed hc
+  have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed
+    (Scheme.height_eq_zero_iff_isClosed_singleton.mp h3)
   rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (g (f' x'))).symm, g.fiberι_asFiber]
     at this
 

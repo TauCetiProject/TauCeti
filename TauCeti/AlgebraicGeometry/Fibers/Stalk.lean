@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Mono
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
-import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 
 /-!
-# Local rings of the fibre over a point with a field as local ring
+# Local rings of fibres
 
 Let `f : X ⟶ Y` be a morphism of schemes and `y` a point of `Y` whose local ring `𝒪_{Y,y}` is a
 field, for instance the generic point of an integral scheme. Then `Spec κ(y) ⟶ Y` is the
@@ -22,15 +22,15 @@ embedding is a monomorphism, its map of local rings is an isomorphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_fiberι`): the fibre over such a point has the local
 rings of `X`.
 
-Over an arbitrary point `y`, the local ring of the fibre at a point over `x` is the quotient of
-`𝒪_{X,x}` by `m_y 𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Hom.ker_stalkMap_fiberι`).
-
 For a dominant morphism of integral schemes, the fibre over the generic point of the target is
 therefore integral (`AlgebraicGeometry.Scheme.Hom.isIntegral_fiber_genericPoint`): it is
 irreducible, its points being the specializations of the generic point of `X` inside the fibre,
 and it is reduced, its local rings being those of `X`. Its embedding into `X` is dominant.
 
-This is the generic fibre used to compute pushforwards of cycles along morphisms with positive
+Over an arbitrary point `y` of `Y`, the local ring of the fibre at a point over `x` is the quotient
+of `𝒪_{X,x}` by `m_y 𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Hom.ker_stalkMap_fiberι`).
+
+The generic fibre is used to compute pushforwards of cycles along morphisms with positive
 dimensional fibres ([Stacks, Section 42.20](https://stacks.math.columbia.edu/tag/02S0);
 Fulton, *Intersection Theory*, proof of Proposition 1.4(a)).
 
@@ -61,9 +61,7 @@ isomorphisms of local rings. -/
 theorem isIso_stalkMap_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.stalk y))
     (x : f.fiber y) : IsIso ((f.fiberι y).stalkMap x) := by
   set x₀ := f.fiberι y x
-  have hx₀ : f x₀ = y := by
-    have h : x₀ ∈ f ⁻¹' {y} := f.range_fiberι y ▸ ⟨x, rfl⟩
-    rwa [Set.mem_preimage, Set.mem_singleton_iff] at h
+  have hx₀ : f x₀ = y := f.apply_fiberι y x
   -- As `𝒪_{Y,y} ⟶ κ(y)` is an isomorphism, `Spec 𝒪_{Y,y} ⟶ Y` factors through `Spec κ(y)`.
   have := isIso_residue_of_isField hy
   let e := Spec.map (inv (Y.residue y))

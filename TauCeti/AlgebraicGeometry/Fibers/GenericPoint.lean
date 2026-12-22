@@ -98,6 +98,7 @@ lemma isFiberGenericPoint_iff_forall_specializes (f : X ⟶ Y) (x : X) :
   rw [subtype_specializes_iff, Subtype.ext_iff]
 
 /-- The embedding of the fibre over `y` sends its points to points over `y`. -/
+@[simp]
 lemma apply_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) : f (f.fiberι y z) = y := by
   rw [← Set.mem_singleton_iff, ← Set.mem_preimage, ← f.range_fiberι]
   exact Set.mem_range_self z

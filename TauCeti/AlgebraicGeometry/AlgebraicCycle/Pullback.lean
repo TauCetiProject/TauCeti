@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.Topology.LocallyFinsupp.Comap
-import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
 

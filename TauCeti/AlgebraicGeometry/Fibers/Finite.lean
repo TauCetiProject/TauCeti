@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
-import TauCeti.Topology.Sober
 
 /-!
 # Finite fibres
@@ -43,8 +42,8 @@ Base change of a quasi-compact, locally quasi-finite morphism to a field is fini
 * `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField_iff_finite_preimage_singleton`:
   for morphisms locally of finite type, the fibre morphism is finite exactly when the
   set-theoretic fibre is finite.
-* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_isFinite`: every point is a generic point
-  of its fibre under a finite morphism.
+* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_locallyQuasiFinite`: every point is a
+  generic point of its fibre under a locally quasi-finite morphism.
 -/
 
 public section
@@ -145,15 +144,12 @@ theorem isFinite_fiberToSpecResidueField_iff_finite_preimage_singleton (f : X �
     .of_finite_preimage_singleton _ fun _ ↦ Set.toFinite _
   exact .of_locallyQuasiFinite _
 
-/-- Every point is a generic point of its fibre under a finite morphism, whose fibres are
-discrete. -/
+/-- Every point is a generic point of its fibre under a locally quasi-finite morphism, whose fibres
+are discrete. -/
 @[simp]
-lemma isFiberGenericPoint_of_isFinite (f : X ⟶ Y) [IsFinite f] (x : X) :
-    f.IsFiberGenericPoint x := by
-  have : IsFinite (f.fiberToSpecResidueField (f x)) :=
-    inferInstanceAs (IsFinite (pullback.snd f (Y.fromSpecResidueField (f x))))
-  have := f.isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField (f x)
-  rw [f.isFiberGenericPoint_iff_asFiber_mem_genericPoints, TauCeti.mem_genericPoints_iff]
-  exact fun z hz ↦ hz.eq
+lemma isFiberGenericPoint_of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinite f] (x : X) :
+    f.IsFiberGenericPoint x :=
+  (f.isFiberGenericPoint_iff_forall_specializes x).mpr fun _ hz hzx ↦
+    (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes hzx hz rfl
 
 end AlgebraicGeometry.Scheme.Hom
