@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.RingTheory.Regular.Finrank
 import TauCeti.Topology.Algebra.Order.Polynomial
@@ -311,14 +310,14 @@ theorem degree_le_of_eventually_multiWeightHilbertFunction_nsmul_eq
       (finrank_multiWeightFiltration_nsmul_le K k hk D t)
   -- Compare `P` with `(M X + 1) ^ n`, which has degree at most `n = Nat.card σ`.
   let Q : Polynomial ℚ := (Polynomial.C (M : ℚ) * Polynomial.X + 1) ^ Nat.card σ
-  have hQ : Q.degree ≤ Nat.card σ := Polynomial.degree_le_of_natDegree_le
-    ((Polynomial.natDegree_pow_le_of_le _ (by compute_degree!)).trans (mul_one _).le)
-  refine (Polynomial.degree_le_of_eventually_norm_eval_natCast_le (hP.mono fun t ht ↦ ?_)).trans hQ
-  rw [← ht, ← Rat.norm_cast_real, ← Rat.norm_cast_real]
+  have hQ : Q.natDegree ≤ Nat.card σ :=
+    (Polynomial.natDegree_pow_le_of_le _ (by compute_degree!)).trans (mul_one _).le
+  refine Polynomial.degree_le_of_natDegree_le
+    (Polynomial.natDegree_le_of_eventually_eval_le hQ
+      (hP.mono fun t ht ↦ ht ▸ Nat.cast_nonneg _) (hP.mono fun t ht ↦ ?_))
+  rw [← ht]
   simp only [Q, Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
     Polynomial.eval_X, Polynomial.eval_one]
-  push_cast
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   exact_mod_cast (hbound t).trans_eq (by ring)
 
 variable (w) in
