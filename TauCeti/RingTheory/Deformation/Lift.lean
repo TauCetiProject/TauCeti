@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Nilpotent.NatCast
 import TauCeti.RingTheory.Pullback
 
 /-!
@@ -55,6 +57,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 ## Main results
 
+* `TauCeti.Deformation.ArtinLocalAlg.isOfFinOrder_map_augmentation_iff`: in positive
+  characteristic, a matrix over `A` has finite order exactly when its reduction does.
 * `TauCeti.Deformation.Lift.isLocallyConstant_residual`: a residual representation with a lift is
   locally constant.
 * `TauCeti.Deformation.Lift.nonempty_residue_iff`: `ρbar` lifts to `k` exactly when it is locally
@@ -123,6 +127,33 @@ theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left
     a ∈ A.strictKernel n ↔ ∀ i j, A.augmentation (a i j) = (1 : Matrix n n k) i j := by
   rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
   simp
+
+/-- If `k` has positive characteristic, an invertible matrix over an object `A` of `C_Λ` has finite
+order exactly when its reduction to `k` does. -/
+theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm₀ : m ≠ 0)
+    (hm : (m : k) = 0) {a : GL n A.obj.left} :
+    IsOfFinOrder (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a) ↔
+      IsOfFinOrder a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.isOfFinOrder _ h⟩
+  obtain ⟨r, hr, ha⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  have hI : IsNilpotent (IsLocalRing.maximalIdeal A.obj.left) := by
+    rw [← IsLocalRing.ringJacobson_eq_maximalIdeal]
+    exact IsArtinianRing.isNilpotent_jacobson _
+  -- The matrix `a ^ r` reduces to one, so `a ^ r - 1` has entries in the maximal ideal.
+  have hX : IsNilpotent (((a ^ r : GL n A.obj.left) : Matrix n n A.obj.left) - 1) := by
+    refine isNilpotent_of_forall_apply_mem hI fun i j ↦ ?_
+    rw [← map_pow, ← mem_strictKernel_iff, mem_strictKernel_iff_apply] at ha
+    rw [← augmentation_eq_zero_iff, Matrix.sub_apply, map_sub, ha, Matrix.one_apply,
+      Matrix.one_apply]
+    split_ifs <;> simp
+  have hmA : IsNilpotent (m : A.obj.left) := by
+    obtain ⟨s, hs⟩ := hI
+    have hmem : (m : A.obj.left) ∈ IsLocalRing.maximalIdeal A.obj.left := by
+      rw [← augmentation_eq_zero_iff, map_natCast, hm]
+    exact ⟨s, by simpa [hs] using Ideal.pow_mem_pow hmem s⟩
+  have hfin := hX.isOfFinOrder_one_add hm₀ (by simpa using hmA.map (Matrix.scalar n))
+  rw [add_sub_cancel, Units.isOfFinOrder_val] at hfin
+  exact hfin.of_pow hr.ne'
 
 /-- A morphism of `C_Λ` maps the strict kernel of its source into that of its target. -/
 theorem map_mem_strictKernel {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) {a : GL n A.obj.left}
@@ -253,6 +284,11 @@ theorem isLocallyConstant (ρ : Lift ρbar A) : IsLocallyConstant ρ :=
 theorem map_augmentation_apply (ρ : Lift ρbar A) (g : G) :
     GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) (ρ g) = ρbar g :=
   DFunLike.congr_fun ρ.map_augmentation_comp' g
+
+/-- The entries of a lift reduce to those of the residual representation. -/
+theorem augmentation_apply_apply (ρ : Lift ρbar A) (g : G) (i j : n) :
+    A.augmentation (ρ g i j) = ρbar g i j := by
+  rw [← ρ.map_augmentation_apply g, GeneralLinearGroup.map_apply, RingHom.coe_coe]
 
 /-- A residual representation admitting a lift is continuous for the discrete topology on `k`. -/
 theorem isLocallyConstant_residual (ρ : Lift ρbar A) : IsLocallyConstant ρbar := by
