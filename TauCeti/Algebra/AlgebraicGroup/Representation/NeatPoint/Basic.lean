@@ -21,7 +21,13 @@ visible in `K` and this is Borel's notion of a neat element; for a rational poin
 `K = ℂ` it says that the complex roots of the characteristic polynomials of `γ` generate a
 torsion-free subgroup of `ℂˣ` (`TauCeti.HopfAlgebra.isNeatPoint_mapValue_ofId_iff`). Kisin,
 Madapusi Pera and Shin call a semisimple point neat when the Zariski closure of its powers is a
-torus; that this agrees with the eigenvalue condition is not proved here.
+torus. For a semisimple rational point over an algebraically closed field, this closure is
+geometrically connected exactly when the point is neat
+(`TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`), and
+its coordinate ring is the group algebra of the eigenvalue group
+(`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`), both in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CyclicClosure`. Only the identification of the
+closure with a torus as an affine group, compatibly with the Hopf structures, is not formalized.
 
 Over an algebraically closed field, the condition can be tested in one faithful representation
 (`TauCeti.HopfAlgebra.isNeatPoint_iff_isNeat_pointsAction_of_isFaithful`): the eigenvalues of `g`

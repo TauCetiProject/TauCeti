@@ -19,10 +19,10 @@ public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
-import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -256,8 +256,8 @@ theorem ofConv_zpow_matrixCoefficient_of_mem_eigenspace {γ : WithConv (H →ₐ
     {m : M} (hm : m ∈ (basePointsRepresentation (R := R) (H := H) M γ).eigenspace (z : R))
     (φ : Module.Dual R M) (n : ℤ) :
     (γ ^ n).ofConv (matrixCoefficient (C := H) φ m) = φ m * ((z ^ n : Rˣ) : R) := by
-  rw [apply_matrixCoefficient, MonoidHom.zpow_apply_of_mem_eigenspace _ hm, map_smul, smul_eq_mul,
-    mul_comm]
+  rw [apply_matrixCoefficient, Representation.zpow_apply_of_mem_eigenspace _ hm, map_smul,
+    smul_eq_mul, mul_comm]
 
 /-- The action of a base-valued point on the scalar extension `R ⊗[R] M` has the same eigenvalues
 as its action on the original comodule `M`. -/

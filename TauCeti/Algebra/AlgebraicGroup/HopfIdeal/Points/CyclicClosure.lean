@@ -12,12 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Eigenvalue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
-import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.MonoidAlgebra.Torsion
-import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -111,10 +108,16 @@ private theorem eq_of_forall_liftQuotientPoint_zpow_apply_eq {γ : WithConv (H �
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k) (γ ^ n)
         fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n).ofConv y) :
     x = y := by
-  refine sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _ ?_)
-  rintro ⟨_, n, rfl⟩
+  refine sub_eq_zero.mp (HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero _ _
+    (Subgroup.forall_zpowers.mpr fun n ↦ ?_))
   rw [map_sub, sub_eq_zero]
   exact h n
+
+/-- The function chosen to realize `z ∈ Λ_γ` takes the value `zⁿ` at `γⁿ`. -/
+private theorem ofConv_zpow_choose {γ : WithConv (H →ₐ[k] k)} (z : eigenvalueSubgroup γ)
+    (n : ℤ) :
+    (γ ^ n).ofConv (mem_eigenvalueSubgroup_iff.mp z.property).choose = (((z : kˣ) ^ n : kˣ) : k) :=
+  (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec n
 
 /-- The class in `O(S)` of a function realizing an element of the eigenvalue group, as a monoid
 homomorphism: it is the character of the closure with the given value at `γ`. -/
@@ -132,10 +135,8 @@ private noncomputable def eigenvalueSubgroupMonoidHom (γ : WithConv (H →ₐ[k
     rw [← map_mul]
     refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
     rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk, map_mul,
-      (mem_eigenvalueSubgroup_iff.mp (z * w).property).choose_spec,
-      (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec,
-      (mem_eigenvalueSubgroup_iff.mp w.property).choose_spec,
-      Subgroup.coe_mul, mul_zpow, Units.val_mul]
+      ofConv_zpow_choose, ofConv_zpow_choose, ofConv_zpow_choose, Subgroup.coe_mul, mul_zpow,
+      Units.val_mul]
 
 /-- The monoid homomorphism `Λ_γ → O(S)` sends `z` to the class of the chosen function realizing
 it. -/
@@ -168,7 +169,7 @@ theorem eigenvalueSubgroupAlgHom_single_one {γ : WithConv (H →ₐ[k] k)}
     eigenvalueSubgroupMonoidHom_apply]
   refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
   rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk,
-    (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec, hf]
+    ofConv_zpow_choose, hf]
 
 /-- Evaluating the image of `p ∈ k[Λ_γ]` at `γⁿ` gives `∑ p(z) zⁿ`. -/
 private theorem liftQuotientPoint_eigenvalueSubgroupAlgHom (γ : WithConv (H →ₐ[k] k))
@@ -181,7 +182,7 @@ private theorem liftQuotientPoint_eigenvalueSubgroupAlgHom (γ : WithConv (H →
   rw [eigenvalueSubgroupAlgHom, MonoidAlgebra.lift_apply, map_finsuppSum]
   refine Finsupp.sum_congr fun z _ ↦ ?_
   rw [map_smul, smul_eq_mul, eigenvalueSubgroupMonoidHom_apply,
-    CommHopfAlgCat.liftQuotientPoint_mk, (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec]
+    CommHopfAlgCat.liftQuotientPoint_mk, ofConv_zpow_choose]
 
 /-- **The characters of the closure are linearly independent.** The algebra map `k[Λ_γ] → O(S)` is
 injective: the characters `n ↦ zⁿ` of `ℤ` attached to distinct `z` are linearly independent. -/
@@ -208,10 +209,7 @@ theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
     (γ ^ Multiplicative.toAdd x) fun f hf ↦
       (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf _).ofConv hp
   rw [liftQuotientPoint_eigenvalueSubgroupAlgHom, map_zero] at h
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.zero_apply, ← h,
-    Finsupp.sum]
-  refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rw [Pi.smul_apply, smul_eq_mul, Function.comp_apply, hχ_apply]
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum, hχ_apply] using h
 
 end Closure
 
@@ -226,8 +224,7 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
     {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) (f : H) :
     ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
       ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = (γ ^ n).ofConv f := by
-  obtain ⟨N, hN, hfN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) f
-  have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
+  obtain ⟨N, hfN, _, hNf⟩ := exists_finite_subcomodule_ofConv_eq (R := k) f
   set ρ := Comodule.basePointsRepresentation (R := k) (H := H) N
   set φ : Module.Dual k N := Coalgebra.counit ∘ₗ SMulMemClass.subtype N
   -- `γ` acts on `N` diagonalizably, and the claim is additive in the vector of `N`.
@@ -248,7 +245,7 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
       refine ⟨MonoidAlgebra.single ⟨Units.mk0 μ hμ, mem_eigenvalueSubgroup_of_hasEigenvalue
         (Module.End.hasEigenvalue_of_hasEigenvector ⟨hxz, hx0⟩)⟩ (φ x), fun n ↦ ?_⟩
       rw [MonoidAlgebra.coeff_single, Finsupp.sum_single_index (zero_mul _),
-        MonoidHom.zpow_apply_of_mem_eigenspace _ hxz, map_smul, smul_eq_mul, mul_comm]
+        Representation.zpow_apply_of_mem_eigenspace _ hxz, map_smul, smul_eq_mul, mul_comm]
     | zero => exact ⟨0, fun n ↦ by simp⟩
     | add x y _ _ hx hy =>
       obtain ⟨p, hp⟩ := hx
@@ -257,8 +254,7 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
       rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (fun _ ↦ zero_mul _)
         (fun _ _ _ ↦ add_mul _ _ _), hp, hq, map_add, map_add]
   obtain ⟨p, hp⟩ := key ⟨f, hfN⟩
-  refine ⟨p, fun n ↦ ?_⟩
-  rw [hp, ← Comodule.apply_matrixCoefficient, Comodule.matrixCoefficient_counit_comp_subtype]
+  exact ⟨p, fun n ↦ by rw [hp, hNf]⟩
 
 /-- **Functions on the closure of a semisimple point are spanned by characters.** Over an
 algebraically closed field, for semisimple `γ` the algebra map `k[Λ_γ] → O(S)` is surjective. -/

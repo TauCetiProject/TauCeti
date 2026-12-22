@@ -34,6 +34,8 @@ exactly when `Λ_γ` is torsion free
 ## Main declarations
 
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup`: the group `Λ_γ` of values `z` with `f(γⁿ) = zⁿ`.
+* `TauCeti.HopfAlgebra.exists_finite_subcomodule_ofConv_eq`: a function is the counit coefficient
+  of itself in a finitely generated subcomodule of the regular comodule.
 * `TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue`,
   `TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`: `Λ_γ` is the set of
   eigenvalues of `γ` on finite-dimensional comodules.
@@ -125,6 +127,23 @@ theorem isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup {γ : WithConv (H →
 
 end EigenvalueSubgroup
 
+section FiniteSubcomodule
+
+variable {R : Type u} {H : Type v} [CommRing R] [Semiring H] [_root_.HopfAlgebra R H]
+  [Module.Projective R H]
+
+/-- Every function `f` lies in a finitely generated subcomodule `N` of the regular comodule, on
+which its value at each base-valued point `g` is the counit applied to `g` acting on `f`. -/
+theorem exists_finite_subcomodule_ofConv_eq (f : H) :
+    ∃ (N : Subcomodule R H H) (hfN : f ∈ N), Module.Finite R N ∧
+      ∀ g : WithConv (H →ₐ[R] R), g.ofConv f = (Coalgebra.counit ∘ₗ SMulMemClass.subtype N)
+        (Comodule.basePointsRepresentation (R := R) (H := H) N g ⟨f, hfN⟩) := by
+  obtain ⟨N, hN, hfN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := H) f
+  refine ⟨N, hfN, Module.Finite.equiv N.toSubmoduleEquiv.symm, fun g ↦ ?_⟩
+  rw [← Comodule.apply_matrixCoefficient, Comodule.matrixCoefficient_counit_comp_subtype]
+
+end FiniteSubcomodule
+
 section Ring
 
 variable {k : Type u} {H : Type v} [Field k] [Ring H] [_root_.HopfAlgebra k H]
@@ -137,15 +156,12 @@ theorem exists_hasEigenvalue_of_mem_eigenvalueSubgroup {γ : WithConv (H →ₐ[
     ∃ N : Subcomodule k H H, Module.Finite k N ∧
       (Comodule.basePointsRepresentation (R := k) (H := H) N γ).HasEigenvalue (z : k) := by
   obtain ⟨f, hf⟩ := hz
-  obtain ⟨N, hN, hfN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) f
-  have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-  refine ⟨N, this, ?_⟩
+  obtain ⟨N, hfN, hN, hNf⟩ := exists_finite_subcomodule_ofConv_eq (R := k) f
+  refine ⟨N, hN, ?_⟩
   set T := Comodule.basePointsRepresentation (R := k) (H := H) N γ
   set φ : Module.Dual k N := Coalgebra.counit ∘ₗ SMulMemClass.subtype N
   have hpow (i : ℕ) : φ ((T ^ i) ⟨f, hfN⟩) = (z : k) ^ i := by
-    rw [← map_pow, ← Comodule.apply_matrixCoefficient,
-      Comodule.matrixCoefficient_counit_comp_subtype, ← zpow_natCast, hf, zpow_natCast,
-      Units.val_pow_eq_pow_val]
+    rw [← map_pow, ← hNf, ← zpow_natCast, hf, zpow_natCast, Units.val_pow_eq_pow_val]
   rw [Module.End.hasEigenvalue_iff_isRoot]
   have h0 := congrArg (fun A : Module.End k N ↦ φ (A ⟨f, hfN⟩)) (minpoly.aeval k T)
   simp only [Polynomial.aeval_eq_sum_range, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
