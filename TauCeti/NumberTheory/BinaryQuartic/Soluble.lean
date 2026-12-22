@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuartic.Projective
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Soluble binary quartic forms
@@ -104,24 +104,22 @@ theorem IsSoluble.map (φ : K →+* L) (h : IsSoluble f) : IsSoluble (φ ∘ f) 
   · rw [eval_smul, mul_pow, hz]
 
 /-- A solution of `g • f` at `(x, y)` is a solution of `f` at the row vector `(x, y) g`, which
-is nonzero since `g` is invertible. -/
+is nonzero since `det g ≠ 0`: multiplying back by the adjugate shows that `x det g` and
+`y det g` vanish whenever `(x, y) g` does. -/
 private theorem IsSoluble.of_smul_generalLinearGroup (g : GL (Fin 2) K)
     (h : IsSoluble (g • f)) : IsSoluble f := by
   obtain ⟨x, y, z, hxy, hz⟩ := h
   refine ⟨g 0 0 * x + g 1 0 * y, g 0 1 * x + g 1 1 * y, z, ?_,
     by rwa [eval_smul_generalLinearGroup] at hz⟩
   by_contra! h
-  have hv : ![x, y] ᵥ* (g : Matrix (Fin 2) (Fin 2) K) = 0 ᵥ* (g : Matrix (Fin 2) (Fin 2) K) := by
-    rw [zero_vecMul]
-    ext i
-    fin_cases i
-    · simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two, mul_comm] using h.1
-    · simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two, mul_comm] using h.2
-  have h0 := vecMul_injective_of_isUnit g.isUnit hv
-  have hx := congrFun h0 0
-  have hy := congrFun h0 1
-  simp only [Fin.isValue, cons_val_zero, cons_val_one, Pi.zero_apply] at hx hy
-  exact hxy.elim (· hx) (· hy)
+  have hdet := (isUnits_det_units g).ne_zero
+  rw [det_fin_two] at hdet
+  have hx : x * (g 0 0 * g 1 1 - g 0 1 * g 1 0) = 0 := by
+    linear_combination g 1 1 * h.1 - g 1 0 * h.2
+  have hy : y * (g 0 0 * g 1 1 - g 0 1 * g 1 0) = 0 := by
+    linear_combination g 0 0 * h.2 - g 0 1 * h.1
+  exact hxy.elim (fun hx0 ↦ hx0 ((mul_eq_zero.mp hx).resolve_right hdet))
+    (fun hy0 ↦ hy0 ((mul_eq_zero.mp hy).resolve_right hdet))
 
 /-- Solubility is invariant under the ordinary action of `GL₂(K)`. -/
 @[simp] theorem isSoluble_smul_generalLinearGroup_iff (g : GL (Fin 2) K) :
