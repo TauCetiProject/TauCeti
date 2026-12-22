@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.DeltaRing.Completion
+public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -29,6 +30,8 @@ itself is flat.
 ## Main results
 
 * `TauCeti.DeltaRing.flat_frobenius_of_isLocalization`: flatness of `φ` passes to localizations.
+* `TauCeti.DeltaRing.quotientMap_frobenius_eq_frobeniusQuot`: the map induced by `φ` is
+  `Ideal.frobeniusQuot`.
 * `TauCeti.DeltaRing.faithfullyFlat_quotientMap_frobenius`: `A ⧸ I → A ⧸ φ(I) A` is faithfully flat.
 * `TauCeti.DeltaRing.faithfullyFlat_quotientMap_frobenius_adicCompletion`: the same for `Â`.
 
@@ -61,12 +64,23 @@ end Localization
 
 variable {A : Type u} [CommRing A] [DeltaRing p A] {I J : Ideal A}
 
-/-- Modulo an ideal containing `p`, the Frobenius lift is `x ↦ x ^ p`. -/
-theorem quotientMap_frobenius_mk (hp : (p : A) ∈ J) (h : I ≤ J.comap (frobenius p A)) (x : A) :
-    Ideal.quotientMap J (frobenius p A) h (Ideal.Quotient.mk I x) =
-      Ideal.Quotient.mk J (x ^ p) := by
-  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, frobenius_sub_pow]
-  exact J.mul_mem_right _ hp
+/-- If `p ∈ J` and the Frobenius lift maps `I` into `J`, then so does `x ↦ x ^ p`. -/
+theorem pow_mem_of_le_comap_frobenius (hp : (p : A) ∈ J) (h : I ≤ J.comap (frobenius p A)) {x : A}
+    (hx : x ∈ I) : x ^ p ∈ J := by
+  have h1 : frobenius p A x ∈ J := h hx
+  rw [frobenius_apply] at h1
+  exact (J.add_mem_iff_left (J.mul_mem_right _ hp)).mp h1
+
+/-- Modulo an ideal containing `p`, the Frobenius lift is the Frobenius map `Ideal.frobeniusQuot`,
+which is `x ↦ x ^ p`. -/
+theorem quotientMap_frobenius_eq_frobeniusQuot (hp : (p : A) ∈ J)
+    (h : I ≤ J.comap (frobenius p A)) :
+    Ideal.quotientMap J (frobenius p A) h =
+      Ideal.frobeniusQuot I J p hp fun _ ↦ pow_mem_of_le_comap_frobenius hp h :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.quotientMap_mk, Ideal.frobeniusQuot_mk,
+      Ideal.Quotient.eq, frobenius_sub_pow]
+    exact J.mul_mem_right _ hp
 
 /-- For `I = (p, d)`, the ideal `φ(I) A` is `(p, d ^ p)`. -/
 theorem map_frobenius_span_natCast_pair (d : A) :
@@ -74,15 +88,16 @@ theorem map_frobenius_span_natCast_pair (d : A) :
   rw [Ideal.map_span, Set.image_pair, map_natCast, frobenius_apply, Ideal.span_pair_add_left_mul]
 
 /-- The Frobenius lift maps `(p, d)` into `(p, d ^ p)`, so it induces a map
-`A ⧸ (p, d) → A ⧸ (p, d ^ p)`, which is `x ↦ x ^ p` by `quotientMap_frobenius_mk`. -/
+`A ⧸ (p, d) → A ⧸ (p, d ^ p)`, which is `x ↦ x ^ p` by
+`quotientMap_frobenius_eq_frobeniusQuot`. -/
 theorem span_natCast_pair_le_comap_frobenius (d : A) :
     Ideal.span {(p : A), d} ≤ (Ideal.span {(p : A), d ^ p}).comap (frobenius p A) :=
   Ideal.map_le_iff_le_comap.mp (map_frobenius_span_natCast_pair d).le
 
 /-- **The Frobenius lift is faithfully flat modulo an ideal containing `p`.** Let `A` be a `δ`-ring
 with flat Frobenius lift `φ`, let `I` be an ideal containing `p`, and let `J = φ(I) A`. The map
-`A ⧸ I → A ⧸ J` induced by `φ` is faithfully flat. By `quotientMap_frobenius_mk` it is
-`x ↦ x ^ p`. -/
+`A ⧸ I → A ⧸ J` induced by `φ` is faithfully flat. By `quotientMap_frobenius_eq_frobeniusQuot` it is
+`Ideal.frobeniusQuot`, that is, `x ↦ x ^ p`. -/
 theorem faithfullyFlat_quotientMap_frobenius (hφ : (frobenius p A).Flat) (hp : (p : A) ∈ I)
     (hJ : J = I.map (frobenius p A)) (h : I ≤ J.comap (frobenius p A)) :
     (Ideal.quotientMap J (frobenius p A) h).FaithfullyFlat := by

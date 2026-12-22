@@ -59,6 +59,11 @@ abbrev UniversalDistinguishedRing : Type :=
 def universalDistinguished : UniversalDistinguishedRing p :=
   algebraMap (FreeDeltaRing p Unit) _ (FreeDeltaRing.X () 0)
 
+/-- The universal distinguished element is the image of the free variable. -/
+theorem universalDistinguished_def : universalDistinguished p =
+    algebraMap (FreeDeltaRing p Unit) (UniversalDistinguishedRing p) (FreeDeltaRing.X () 0) :=
+  (rfl)
+
 /-- The universal distinguished element is distinguished. -/
 theorem isDistinguished_universalDistinguished : IsDistinguished p (universalDistinguished p) :=
   isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid p _
