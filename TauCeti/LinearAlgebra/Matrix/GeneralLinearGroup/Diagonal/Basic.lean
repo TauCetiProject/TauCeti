@@ -308,6 +308,25 @@ end Subsingleton
 
 end Semiring
 
+/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
+matrix of the same powers of `ϖ`. -/
+theorem coe_diagGL_zpow_natCast {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (α : ι → ℕ) :
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL ι K) : Matrix ι ι
+        K) =
+      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij, ← hπ]
+
+/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
+theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → ℤ) (m : ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
+  rw [← diagGL_const_mul]
+  congr 1
+  funext i
+  rw [add_comm, _root_.zpow_add]
+
 section CommSemiring
 
 variable [CommSemiring k]

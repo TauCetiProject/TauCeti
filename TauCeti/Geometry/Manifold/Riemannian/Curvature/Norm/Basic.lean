@@ -10,15 +10,16 @@ public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # Bounds and scaling for the full Riemann curvature norm
 
-The full Riemann curvature norm of a smooth metric satisfies `|Rm(c g)| = c⁻¹ |Rm(g)|` for
-positive constants `c`. Consequently, any compact set admits arbitrarily large constant metric
-rescalings whose full curvature norm is below a prescribed positive threshold. On a compact
-manifold this gives a global curvature normalization.
+The full Riemann curvature norm of a smooth metric is continuous and satisfies
+`|Rm(c g)| = c⁻¹ |Rm(g)|` for positive constants `c`. Consequently, any compact set admits
+arbitrarily large constant metric rescalings whose full curvature norm is below a prescribed
+positive threshold. On a compact manifold this gives a global curvature normalization.
 
 A constant-curvature metric in dimension at least two has full curvature norm bounded below
 by the absolute value of its sectional curvature. The exact squared norm at a point with
@@ -136,6 +137,11 @@ theorem riemannCurvatureNorm_rescale_const {c : ℝ} (hc : 0 < c) (x : M) :
     ((g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).riemannCurvatureNorm_nonneg x)
     (mul_nonneg (inv_nonneg.mpr hc.le) (g.riemannCurvatureNorm_nonneg x))).mp
   rw [g.riemannCurvatureNorm_sq_rescale_const hc, mul_pow]
+
+/-- The full Riemann curvature norm of a smooth metric is continuous. -/
+theorem continuous_riemannCurvatureNorm : Continuous g.riemannCurvatureNorm := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact (CovariantDerivative.leviCivitaConnection I M).continuous_riemannCurvatureNorm
 
 /-- The full Riemann curvature norm of a smooth metric has a uniform positive bound on every
 compact set. -/

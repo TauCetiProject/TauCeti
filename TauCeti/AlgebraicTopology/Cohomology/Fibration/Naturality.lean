@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
+public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 
 /-!
 # Naturality of the cohomological Serre spectral sequence in maps of fibrations and coefficients
@@ -56,6 +57,9 @@ the relative cohomology of the stages of the filtration
   over the identity of `B`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap`: the morphism of cohomological
   Serre spectral sequences induced by a change of coefficients.
+* `TauCeti.TopCat.serreCohomologySpectralSequenceSubcomplexMap`: its special case for the inclusion
+  of a subcomplex of the base, which maps the spectral sequence over the complex to the one over
+  the subcomplex.
 
 ## Main results
 
@@ -119,6 +123,23 @@ abbrev serreCohomologySpectralSequenceMap (R : Type u) [Ring R] (k : Type*) [Rin
     (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
 
 end Map
+
+section Subcomplex
+
+variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D]
+
+/-- **The cohomological Serre spectral sequence over a complex maps to the one over a
+subcomplex.** For a subcomplex `S` of a relative CW complex `C ⊆ B`, the preimages under `p` of the
+skeleta of `S` lie in those of `C`, so restricting cochains induces a morphism from the
+cohomological Serre spectral sequence of `p` over `C` to that of `p` over `S`. -/
+abbrev serreCohomologySpectralSequenceSubcomplexMap (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (p : E ⟶ B) (S : Subcomplex C) :
+    serreCohomologySpectralSequence C p R k M ⟶
+      serreCohomologySpectralSequence (S : Set B) p R k M :=
+  serreCohomologySpectralSequenceMap (S : Set B) C R k M (f := 𝟙 E) (g := 𝟙 B) (by simp)
+    fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
+
+end Subcomplex
 
 section MapOver
 

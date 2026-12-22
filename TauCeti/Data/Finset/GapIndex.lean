@@ -51,8 +51,13 @@ The two existence criteria `StrictMono.exists_gapSteps_entries_eq_iff` and
 and the new entries in a given intermediate list. For `x ≤ y` in distinct gaps,
 `StrictMono.exists_le_apply_lt_of_gapIndex_ne` finds a retained entry in `[x, y)`.
 
+For a decreasing rank function `r`, the shifted ranks `he.gapRanks q t r` subtract
+the next retained rank, or zero in the final gap. Given an upper bound on the
+candidate ranks, the difference of the neighboring ranks bounds the shifted ranks
+(`StrictMono.gapRanks_le_sub`). Strict decrease is preserved.
+
 Adapted from Richard Eager's unpublished Lean formalization of Grassmannians
-(`Grassmannians.Refinement.GapIndex`, `Enumeration` and `OrderedGaps`).
+(`Grassmannians.Refinement.GapIndex`, `Enumeration`, `OrderedGaps` and `OrderedGap`).
 For the application to flag refinements, compare Qingyuan Jiang, *Derived Grassmannians and
 derived Schur functors* (arXiv:2212.10488v3), Lemma 4.33 and Corollaries 4.34–4.35.
 The ordering here refers to positions in the list, independently of the rank convention.
@@ -332,5 +337,76 @@ theorem isShuffle_gapSteps_retain_gapInsert :
     he.gapInsert q t j < (he.gapSteps q t).retain i ↔ t.val ≤ i.val := by
   have hne := (he.isShuffle_gapSteps_retain_gapInsert q t).apply_ne i j
   rw [← hne.symm.le_iff_lt, ← not_lt, he.gapSteps_retain_lt_gapInsert, not_lt]
+
+/-- Ranks of the new entries in gap `t`, relative to the next retained rank.
+In the last gap the reference rank is zero. -/
+def gapRanks (r : α → ℕ) (i : Fin (he.gapCount q t)) : ℕ :=
+  r ((he.gapSteps q t).entries (he.gapInsert q t i)) - Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t
+
+/-- Compute a shifted rank from the corresponding entry of the intermediate list. -/
+theorem gapRanks_apply (r : α → ℕ) (i : Fin (he.gapCount q t)) :
+    he.gapRanks q t r i =
+      r ((he.gapSteps q t).entries (he.gapInsert q t i)) - Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t :=
+  (rfl)
+
+variable {r : α → ℕ} {N : ℕ}
+
+/-- Every inserted rank is at least the next retained rank, with zero at the right end. -/
+theorem snoc_le_apply_gapSteps_entries_gapInsert (hr : Antitone r)
+    (i : Fin (he.gapCount q t)) :
+    Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t ≤ r ((he.gapSteps q t).entries (he.gapInsert q t i)) := by
+  cases t using Fin.lastCases with
+  | last => rw [Fin.snoc_last]; exact Nat.zero_le _
+  | cast j =>
+    rw [Fin.snoc_castSucc, Function.comp_apply]
+    have h := (he.gapInsert_lt_gapSteps_retain q j.castSucc i j).mpr (by simp)
+    have h' := he.strictMono_gapSteps_entries q j.castSucc h
+    rw [TauCeti.IntermediateSteps.entries_retain] at h'
+    exact hr h'.le
+
+/-- Every inserted rank is at most the preceding retained rank, using the upper
+bound `N` on the candidate ranks in the first gap. -/
+theorem apply_gapSteps_entries_gapInsert_le_cons (hr : Antitone r) (hN : ∀ x ∈ q, r x ≤ N)
+    (i : Fin (he.gapCount q t)) :
+    r ((he.gapSteps q t).entries (he.gapInsert q t i)) ≤ Fin.cons (α := fun _ ↦ ℕ) N (r ∘ e) t := by
+  cases t using Fin.cases with
+  | zero =>
+    rw [Fin.cons_zero]
+    exact hN _ ((he.exists_gapSteps_entries_gapInsert_eq_iff q 0).mp ⟨i, rfl⟩).1
+  | succ j =>
+    rw [Fin.cons_succ, Function.comp_apply]
+    have h := (he.gapSteps_retain_lt_gapInsert q j.succ j i).mpr (by simp)
+    have h' := he.strictMono_gapSteps_entries q j.succ h
+    rw [TauCeti.IntermediateSteps.entries_retain] at h'
+    exact hr h'.le
+
+/-- Adding the next retained rank recovers the original rank. -/
+@[simp] theorem gapRanks_add_snoc (hr : Antitone r) (i : Fin (he.gapCount q t)) :
+    he.gapRanks q t r i + Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t =
+      r ((he.gapSteps q t).entries (he.gapInsert q t i)) := by
+  rw [gapRanks_apply, Nat.sub_add_cancel (he.snoc_le_apply_gapSteps_entries_gapInsert q t hr i)]
+
+/-- Shifted ranks are bounded by the difference of the neighboring ranks, taking
+the candidate bound `N` before the first gap and zero after the last. -/
+theorem gapRanks_le_sub (hr : Antitone r) (hN : ∀ x ∈ q, r x ≤ N) (i : Fin (he.gapCount q t)) :
+    he.gapRanks q t r i ≤
+      Fin.cons (α := fun _ ↦ ℕ) N (r ∘ e) t - Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t := by
+  rw [gapRanks_apply]
+  exact Nat.sub_le_sub_right (he.apply_gapSteps_entries_gapInsert_le_cons q t hr hN i) _
+
+/-- Weakly decreasing ranks stay weakly decreasing in every gap. -/
+theorem gapRanks_antitone (hr : Antitone r) : Antitone (he.gapRanks q t r) := by
+  intro i j hij
+  rw [gapRanks_apply, gapRanks_apply]
+  exact Nat.sub_le_sub_right (hr ((he.gapSteps q t).entries_mono
+    ((he.isShuffle_gapSteps_retain_gapInsert q t).right_strictMono.monotone hij))) _
+
+/-- Strictly decreasing ranks stay strictly decreasing in every gap. -/
+theorem gapRanks_strictAnti (hr : StrictAnti r) : StrictAnti (he.gapRanks q t r) := by
+  intro i j hij
+  apply Nat.lt_of_add_lt_add_right (n := Fin.snoc (α := fun _ ↦ ℕ) (r ∘ e) 0 t)
+  rw [he.gapRanks_add_snoc q t hr.antitone, he.gapRanks_add_snoc q t hr.antitone]
+  exact hr (he.strictMono_gapSteps_entries q t
+    ((he.isShuffle_gapSteps_retain_gapInsert q t).right_strictMono hij))
 
 end StrictMono
