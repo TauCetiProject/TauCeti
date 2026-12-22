@@ -71,7 +71,8 @@ instance isThickTensorIdeal_isNilpotentOn (r : End (𝟙_ C)) :
   .mk' _ fun X Y hY ↦ by
     obtain ⟨n, hn⟩ := CatCenter.isNilpotentOn_iff.1 hY
     refine CatCenter.isNilpotentOn_iff.2 ⟨n, ?_⟩
-    rw [← map_pow, End.scalarRightRingHom_app_tensor, map_pow, hn, whiskerLeft_zero_of_additive]
+    rw [← map_pow, End.scalarRightRingHom_app_tensor, map_pow, hn,
+      whiskerLeft_zero_of_preservesZeroMorphisms]
 
 /-- **The square of a scalar acts as zero on its cone** (Balmer 2010, Proposition 2.13). If
 `𝟙_ C ⟶ 𝟙_ C ⟶ Z ⟶ (𝟙_ C)⟦1⟧` is a distinguished triangle whose first morphism is `r`, then
