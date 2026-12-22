@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Integral.Scheffe
 
 /-!
 # Total variation through densities
@@ -34,7 +35,9 @@ densities is `1 - tvDist P Q / 2`. The overlap is the least total error of a tes
 * `MeasureTheory.tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv`: `tvDist P Q = ∫ |p - q| dμ` for any
   σ-finite `μ` dominating the finite measures `P` and `Q`;
 * `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`: Scheffé's identity
-  `∫ min p q dμ = 1 - tvDist P Q / 2` for probability measures.
+  `∫ min p q dμ = 1 - tvDist P Q / 2` for probability measures;
+* `MeasureTheory.tendsto_tvDist_of_ae_tendsto_rnDeriv`: almost everywhere convergence of densities
+  gives convergence in total variation.
 
 ## References
 
@@ -43,7 +46,7 @@ densities is `1 - tvDist P Q / 2`. The overlap is the least total error of a tes
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace MeasureTheory
 
@@ -119,5 +122,23 @@ theorem integral_min_rnDeriv_eq_one_sub_tvDist_div_two [IsProbabilityMeasure P]
     ← tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv hP hQ]
   simp only [probReal_univ]
   ring
+
+/-- **Scheffé's lemma for measures.** If the densities of probability measures `P i` with respect to
+a σ-finite measure `μ` converge `μ`-almost everywhere to the density of a probability measure `Q`,
+then `P i` converges to `Q` in total variation. -/
+theorem tendsto_tvDist_of_ae_tendsto_rnDeriv {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {P : ι → Measure α} [∀ i, IsProbabilityMeasure (P i)] [IsProbabilityMeasure Q] [SigmaFinite μ]
+    (hP : ∀ i, P i ≪ μ) (hQ : Q ≪ μ)
+    (h : ∀ᵐ x ∂μ, Tendsto (fun i ↦ (P i).rnDeriv μ x) l (𝓝 (Q.rnDeriv μ x))) :
+    Tendsto (fun i ↦ tvDist (P i) Q) l (𝓝 0) := by
+  have hint (R : Measure α) [IsProbabilityMeasure R] (hR : R ≪ μ) :
+      ∫ x, (R.rnDeriv μ x).toReal ∂μ = 1 := by
+    rw [Measure.integral_toReal_rnDeriv hR, probReal_univ]
+  simp_rw [fun i ↦ tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv (hP i) hQ, ← Real.norm_eq_abs]
+  refine tendsto_integral_norm_sub_of_tendsto_integral (fun i ↦ Measure.integrable_toReal_rnDeriv)
+    Measure.integrable_toReal_rnDeriv (fun i ↦ .of_forall fun _ ↦ ENNReal.toReal_nonneg) ?_
+    (by simp only [hint _ (hP _), hint Q hQ, tendsto_const_nhds])
+  filter_upwards [h, Q.rnDeriv_ne_top μ] with x hx hQx
+  exact (ENNReal.tendsto_toReal hQx).comp hx
 
 end MeasureTheory

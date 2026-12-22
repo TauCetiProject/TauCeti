@@ -17,8 +17,8 @@ one dimension is zero, the matrix space has one point and the density is one.
 
 The vectorization bridges in `Ginibre.Basic` identify the law with the centered
 identity-covariance proper complex Gaussian. Here this gives the explicit density and its
-normalization, absolute continuity for the rank results, and `HasPDF` and `pdf` identities for
-random matrices with the prescribed law.
+normalization, its invariance under unitary matrices on both sides, absolute continuity for the
+rank results, and `HasPDF` and `pdf` identities for random matrices with the prescribed law.
 
 ## References
 
@@ -115,6 +115,21 @@ theorem ginibreComplexPDF_eq_exp_neg_trace (m n : ℕ) (X : Matrix (Fin m) (Fin 
 theorem ginibreComplexPDF_def (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
     ginibreComplexPDF m n X =
       ENNReal.ofReal (Real.exp (-(∑ i, ∑ j, ‖X i j‖ ^ 2)) / Real.pi ^ (m * n)) := (rfl)
+
+/-- The complex Ginibre density is invariant under multiplication by unitary matrices on both
+sides. -/
+theorem ginibreComplexPDF_unitary_mul_mul (m n : ℕ) {U : Matrix (Fin m) (Fin m) ℂ}
+    {V : Matrix (Fin n) (Fin n) ℂ} (hU : U ∈ unitaryGroup (Fin m) ℂ)
+    (hV : V ∈ unitaryGroup (Fin n) ℂ) (X : Matrix (Fin m) (Fin n) ℂ) :
+    ginibreComplexPDF m n (U * X * V) = ginibreComplexPDF m n X := by
+  have hUU : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 hU
+  have hVV : V * Vᴴ = 1 := mem_unitaryGroup_iff.1 hV
+  have h : (U * X * V * (U * X * V)ᴴ).trace = (X * Xᴴ).trace := by
+    calc (U * X * V * (U * X * V)ᴴ).trace = (U * (X * (V * Vᴴ) * Xᴴ) * Uᴴ).trace := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = (X * Xᴴ).trace := by
+          rw [hVV, Matrix.mul_one, trace_mul_cycle, hUU, Matrix.one_mul]
+  rw [ginibreComplexPDF_eq_exp_neg_trace, h, ← ginibreComplexPDF_eq_exp_neg_trace]
 
 /-- The complex Ginibre density is strictly positive at every matrix. -/
 theorem ginibreComplexPDF_pos (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
