@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Niemeier
 
 import TauCeti.Data.Fin.Cast
-import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.OrthogonalGroup
 
 /-!
 # Symmetries of the glue columns act on the rootful rank-24 lattices
