@@ -222,17 +222,17 @@ private theorem map_sub_mul_eq_map_sum {φ : A →+* B} {q t : A} {r : ℕ}
     simp [h0]
 
 /-- **Regularity of Macdonald polynomials.** Let `q` and `t` be elements of a domain `A`, let
-`φ : A →+* B` and `ψ : A →+* B'` be homomorphisms to domains, and let `μ` be a partition with at
-most `N` parts. Let `e_ν = e_r(q^{ν_i} t^{N - 1 - i} : i < N)` be the diagonal coefficients of
-`D_N^r`, and suppose that `e_μ - e_ν` is a unit of `A` for every `ν` with at most `N` parts strictly
-dominated by `μ`. If `P` and `Q` are eigenvectors of `D_N^r` of the form
-`m_μ + ∑_{ν ◁ μ} c_ν m_ν`, with parameters `φ q, φ t` and `ψ q, ψ t` respectively, then `P` and `Q`
-are the images of one polynomial with coefficients in `A`.
+`φ : A →+* B` and `ψ : A →+* B'` be homomorphisms to domains, and let `μ` be a partition. Let
+`e_ν = e_r(q^{ν_i} t^{N - 1 - i} : i < N)` be the diagonal coefficients of `D_N^r`, and suppose
+that `e_μ - e_ν` is a unit of `A` for every `ν` with at most `N` parts strictly dominated by `μ`.
+If `P` and `Q` are eigenvectors of `D_N^r` of the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`, with parameters
+`φ q, φ t` and `ψ q, ψ t` respectively, then `P` and `Q` are the images of one polynomial with
+coefficients in `A`.
 
 When `φ` is the inclusion of `A` in its fraction field, this says that the coefficients of `P` have
 no pole at the specialization `ψ`, and that `P` specializes to `Q`. -/
 theorem exists_map_eq_and_map_eq_of_difference_eq (φ : A →+* B) (ψ : A →+* B') {q t : A} {r : ℕ}
-    {μ : n.Partition} (hμ : μ.parts.card ≤ N)
+    {μ : n.Partition}
     (hunit : ∀ ν : n.Partition, μ.StrictlyDominates ν → ν.parts.card ≤ N → IsUnit
       (((univ : Finset (Fin N)).val.map fun i : Fin N ↦
           q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r -
@@ -269,6 +269,7 @@ theorem exists_map_eq_and_map_eq_of_difference_eq (φ : A →+* B) (ψ : A →+*
     choose! a haφ haψ using fun κ (hκ : κ.StrictlyDominates ν) ↦ ih κ hκ
       ((Nat.Partition.strictlyDominates_iff.1 hκ).1.card_parts_le.trans hν)
     obtain ⟨u, hu⟩ := hunit ν (Nat.Partition.strictlyDominates_iff.2 ⟨hμν, hne⟩) hν
+    have hμ : μ.parts.card ≤ N := hμν.card_parts_le.trans hν
     rw [← hMdiag, ← hMdiag] at hu
     refine ⟨↑u⁻¹ * ∑ κ with κ.StrictlyDominates ν, a κ * M κ ν, ?_, ?_⟩
     · rw [map_mul, ← map_sub_mul_eq_map_sum hMdom hM hμ hcμ hc he hν haφ, ← hu, ← mul_assoc,
@@ -318,18 +319,18 @@ the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`. If `ψ` is a local homomorphism to 
 transcendental, then `P` is the image of a polynomial over `A` that `ψ` maps to the Schur polynomial
 `s_μ`: the coefficients of `P` are regular at `t = q`, and `P_μ(x; q, q) = s_μ(x)`. -/
 theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [IsLocalHom ψ] {q t : A}
-    (hqt : ψ t = ψ q) (hq : Transcendental S (ψ q)) {μ : n.Partition} (hμ : μ.parts.card ≤ N)
-    {P : MvPolynomial (Fin N) B}
+    (hqt : ψ t = ψ q) (hq : Transcendental S (ψ q)) {μ : n.Partition} {P : MvPolynomial (Fin N) B}
     (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
       P = ∑ ν, c ν • msymm (Fin N) B ν)
     (hPe : ∃ e : B, difference (φ q) (φ t) 1 P =
       algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
     ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = schurPoly (Fin N) k μ := by
   have : Nontrivial S := (algebraMap S k).domain_nontrivial
-  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ hμ (fun ν hμν hν ↦ ?_) hP hPe
+  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
       fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
     ⟨_, by rw [hqt]; exact difference_self_schurPoly (ψ q) 1 μ⟩
+  have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
   exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_betaNumber_eq hq
     ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
     (by simpa only [betaNumber_def, hqt, ← pow_add] using h)
@@ -342,17 +343,18 @@ over `A` that `ψ` maps to `m_μ`: the coefficients of `P` are regular at `t = 1
 `P_μ(x; q, 1) = m_μ(x)`. -/
 theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →+* k) [IsLocalHom ψ]
     {q t : A} (ht : ψ t = 1) (hq : Transcendental S (ψ q)) {μ : n.Partition}
-    (hμ : μ.parts.card ≤ N) {P : MvPolynomial (Fin N) B}
+    {P : MvPolynomial (Fin N) B}
     (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
       P = ∑ ν, c ν • msymm (Fin N) B ν)
     (hPe : ∃ e : B, difference (φ q) (φ t) 1 P =
       algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
     ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = msymm (Fin N) k μ := by
   classical
-  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ hμ (fun ν hμν hν ↦ ?_) hP hPe
+  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
     ⟨_, by rw [ht]; exact difference_one_msymm (ψ q) 1 μ⟩
-  · exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
+  · have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
+    exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
       ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
       (by simpa only [ht, one_pow, mul_one] using h)
   · obtain rfl : ν = μ := by_contra fun hne ↦ h (Pi.single_eq_of_ne hne _)

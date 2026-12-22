@@ -35,7 +35,7 @@ open Finset
 
 namespace YoungDiagram
 
-variable {S k : Type*} [CommRing S] [CommRing k] [Algebra S k] {q : k} {μ ν : YoungDiagram}
+variable {S k : Type*} [CommRing S] [Ring k] [Algebra S k] {q : k} {μ ν : YoungDiagram}
   {r : ℕ}
 
 /-- For `q` transcendental, the sum of the `q^{β_i}` over the beta-numbers `β_i` of a diagram with
