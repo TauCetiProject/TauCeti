@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Van der Kallen's subgroups: general linear groups fixing standard columns and rows
@@ -26,8 +27,8 @@ additional row and column conditions, and the square group `G^(T,T)` is the gene
 the coordinates outside `T`. This file proves:
 
 * membership in `G^(P,Q)` entrywise and in terms of the standard basis vectors;
-* `G^(P,∅)` fixes the vectors supported on `P`, and conjugation by a matrix whose rows outside
-  `P` are those of the identity matrix preserves `G^(P,∅)`;
+* conjugation by a matrix whose rows outside `P` are those of the identity matrix preserves
+  `G^(P,∅)`;
 * the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, an `ι × k` matrix acted on by
   left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
   `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
@@ -156,17 +157,6 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
     exact dvd_zero _
   exact dvd_mul_of_dvd_right (hd i hi) _
 
-/-- A matrix fixing the standard columns indexed by `P` fixes every vector supported on `P`. -/
-theorem mulVec_eq_self_of_mem_columnRowFixingSubgroup {x : GL ι R}
-    (hx : x ∈ columnRowFixingSubgroup R P Q) {v : ι → R} (hv : ∀ k ∉ P, v k = 0) :
-    (x : Matrix ι ι R) *ᵥ v = v := by
-  have h (i k : ι) : (x : Matrix ι ι R) i k * v k = (1 : Matrix ι ι R) i k * v k := by
-    by_cases hk : k ∈ P
-    · rw [(mem_columnRowFixingSubgroup_iff.mp hx).1 k hk i]
-    · simp [hv k hk]
-  ext i
-  simpa only [mulVec, dotProduct, h] using congrFun (Matrix.one_mulVec v) i
-
 /-- Conjugation by a matrix whose rows outside `P` are standard rows preserves the group fixing
 the standard columns indexed by `P`: such a matrix maps the vectors supported on `P` to vectors
 supported on `P`. -/
@@ -178,9 +168,13 @@ theorem inv_mul_mul_mem_columnRowFixingSubgroup {d x : GL ι R}
   have hv : ∀ k ∉ P, ((d : Matrix ι ι R) *ᵥ Pi.single j 1) k = 0 := fun k hk ↦ by
     rw [mulVec_single_one, col_apply, hd k hk,
       Matrix.one_apply_ne (ne_of_mem_of_not_mem hj hk).symm]
-  rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec,
-    mulVec_eq_self_of_mem_columnRowFixingSubgroup hx hv, mulVec_mulVec, ← Units.val_mul,
-    inv_mul_cancel, Units.val_one, one_mulVec]
+  -- `x` fixes `d e_j`, which is supported on `P`, since its columns indexed by `P` are standard.
+  have hfix : (x : Matrix ι ι R) *ᵥ ((d : Matrix ι ι R) *ᵥ Pi.single j 1) =
+      (d : Matrix ι ι R) *ᵥ Pi.single j 1 :=
+    Matrix.mulVec_eq_self_of_forall fun k hk ↦
+      (mem_columnRowFixingSubgroup_iff.mp hx).1 k (by_contra fun h ↦ hk (hv k h))
+  rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hfix, mulVec_mulVec,
+    ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
 
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 @[gcongr]
