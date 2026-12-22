@@ -27,6 +27,7 @@ the support condition ensures that no boundary term enters the identity.
 `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed` specializes to normalized smooth bumps,
 with the geometric condition that the closed ball of the outer radius lies inside the domain, and
 `HasWeakFDerivOn.hasFDerivAt_normed_convolution` removes the zero extension and the `Lᵖ` conditions.
+Each of the three has a companion for `fderiv`, such as `HasWeakFDerivOn.fderiv_normed_convolution`.
 `HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply` restates the derivative identity in a
 fixed direction, with the bump as the left factor of the convolution.
 The vector-valued formulation applies to successive weak derivative fields when constructing
@@ -146,6 +147,18 @@ theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
     (hread x (Metric.mem_ball_self hδ))] at key
   exact key.congr_of_eventuallyEq <| Filter.eventually_of_mem (Metric.ball_mem_nhds x hδ) fun y hy ↦
     (convolution_indicator_eq_of_forall_sub_mem _ (hread y hy)).symm
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- Let `U` be a weak derivative of `u` on `Omega`. At a point `x` whose closed ball of radius
+`phi.rOut` lies in `Omega`, the Fréchet derivative of the mollification of `u` equals the
+mollification of `U`. -/
+theorem HasWeakFDerivOn.fderiv_normed_convolution
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    fderiv ℝ (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u) x =
+      (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x :=
+  (h.hasFDerivAt_normed_convolution phi hx).fderiv
 
 omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 /-- At a point `x` with `closedBall x phi.rOut ⊆ Omega`, the Fréchet derivative of the

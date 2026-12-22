@@ -121,10 +121,11 @@ theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub
       (𝓝 0) :=
     hDu.tendsto_eLpNorm_normed_convolution_sub h.locallyIntegrableOn_deriv hp Ω.isOpen hφ htc htΩ
   refine key.congr' ?_
-  filter_upwards [h.eventually_contDiffAt_and_hasFDerivAt_normed_convolution hφ htc
-    htΩ] with i hi
+  obtain ⟨V, -, δ, hδ, -, hVΩ, hδV⟩ := hs.exists_isOpen_closedBall_subset Ω.isOpen hsΩ
+  filter_upwards [hφ.eventually (eventually_le_nhds hδ)] with i hi
   refine eLpNorm_congr_ae ((ae_restrict_mem isClosed_closure.measurableSet).mono fun x hx ↦ ?_)
-  rw [Pi.sub_apply, Pi.sub_apply, (hi x hx).2.fderiv]
+  rw [Pi.sub_apply, Pi.sub_apply, h.fderiv_normed_convolution (φ i)
+    ((hδV x hx _ hi).trans (subset_closure.trans hVΩ))]
 
 end Eventually
 
@@ -145,7 +146,7 @@ theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_ball_le (h : HasWeakFD
   calc eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u)) p (μ.restrict (ball x t))
       = eLpNorm (φ.normed μ ⋆[lsmul ℝ ℝ, μ] Du) p (μ.restrict (ball x t)) :=
         eLpNorm_congr_ae ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
-          (h.hasFDerivAt_normed_convolution φ (hφ y hy)).fderiv)
+          h.fderiv_normed_convolution φ (hφ y hy))
     _ ≤ eLpNorm Du p (μ.restrict (thickening (r - t) (ball x t))) :=
         eLpNorm_normed_convolution_restrict_le hp' φ hr Du
     _ ≤ eLpNorm Du p (μ.restrict (ball x r)) := by
