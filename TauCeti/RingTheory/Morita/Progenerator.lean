@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.Algebra.Category.FGModuleCat.Equivalence
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
 public import TauCeti.Algebra.Module.Generator
 public import TauCeti.RingTheory.Idempotents.Corner.Retract
 public import TauCeti.RingTheory.Morita.Corner.Basic
 
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.Pi.Retract
+import TauCeti.RingTheory.TwoSidedIdeal.Full
 
 /-!
 # Morita equivalence through progenerators
@@ -25,7 +28,9 @@ equivalence over a commutative base `R`:
   equivalent to `A` is of this form;
 * two algebras are Morita equivalent as soon as their categories of **finitely generated** modules
   are `R`-linearly equivalent, and conversely. No finiteness of the algebras is assumed: every
-  module category is recovered from its finitely generated objects.
+  module category is recovered from its finitely generated objects;
+* the algebras Morita equivalent to `A` are, up to isomorphism, the corners `e Matₙ(A) e` of the
+  full idempotents `e` of the matrix algebras `Matₙ(A)`, `n > 0`.
 
 The first statement does not pass through a tensor product over `End_A P`, nor through matrices.
 Both `A` and `(End_A P)ᵐᵒᵖ` are corners of the single ring `S = End_A(A × P)ᵐᵒᵖ`: the endomorphism
@@ -39,6 +44,12 @@ through `P`. Fullness makes `S` Morita equivalent to both corners
 For the second statement, an equivalence `F` from `mod A` to `mod B` carries the regular module `A`
 to a progenerator `P = F(A)` of `B` whose endomorphism ring is that of `A`, namely `Aᵐᵒᵖ`; these
 facts about `F` are in `TauCeti/Algebra/Category/FGModuleCat/Equivalence.lean`.
+
+For the third statement, a progenerator `P` is a retract of some `Aⁿ`, and the projection of `Aⁿ`
+onto `P` is an idempotent `e` of `(End_A Aⁿ)ᵐᵒᵖ ≃ Matₙ(A)` with corner `(End_A P)ᵐᵒᵖ`. It is full
+because `P` is a generator, so that `Aⁿ` is a retract of a finite power of `P`. Conversely `A` is
+Morita equivalent to `Matₙ(A)` (Mathlib's `IsMoritaEquivalent.matrix`), hence to every full corner
+of it.
 
 ## Main results
 
@@ -55,11 +66,17 @@ facts about `F` are in `TauCeti/Algebra/Category/FGModuleCat/Equivalence.lean`.
   `R`-linearly equivalent exactly when `A` and `B` are Morita equivalent.**
 * `TauCeti.isMoritaEquivalent_iff_exists_progenerator`: `B` is Morita equivalent to `A` exactly when
   `B ≃ₐ[R] (End_A P)ᵐᵒᵖ` for a progenerator `P` of `A`.
+* `TauCeti.exists_isIdempotentElem_matrix_full_corner_algEquiv`: the opposite endomorphism ring of a
+  progenerator is the corner of a full idempotent matrix.
+* `TauCeti.isMoritaEquivalent_iff_exists_matrix_corner`: **`B` is Morita equivalent to `A` exactly
+  when `B ≃ₐ[R] e Matₙ(A) e` for a full idempotent `e` of a matrix algebra `Matₙ(A)`, `n > 0`.**
 
 ## References
 
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics 189, §18 (progenerators,
-  Morita I and the corner-ring description).
+  Morita I and the corner-ring description). Proposition (18.33), p. 491, states the progenerator
+  and matrix-corner descriptions of Morita equivalence, and (18.10)(D), p. 485, the fullness of the
+  idempotent of a progenerator. Lam uses right modules, so his `End(P_R)` is `(End_A P)ᵐᵒᵖ` here.
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., GTM 13, Springer (1992),
   §22.
 * M. Auslander, I. Reiten, S. O. Smalø, *Representation Theory of Artin Algebras*, Cambridge Studies
@@ -234,5 +251,60 @@ theorem isMoritaEquivalent_iff_exists_progenerator :
       e.isGenerator_functor_obj_regular, ⟨e.algEquivMulOppositeModuleEndRegular R⟩⟩
   · rintro ⟨P, _, _, _, _, _, _, _, ⟨f⟩⟩
     exact (isMoritaEquivalent_moduleEnd_mulOpposite R P).trans R (.of_algEquiv R f.symm)
+
+end TauCeti
+
+namespace TauCeti
+
+section MatrixCorner
+
+open LinearMap in
+/-- **The opposite endomorphism ring of a progenerator is a full matrix corner.** For a finitely
+generated projective generator `P` of `A`, some full idempotent `e` of a matrix algebra
+`Matₙ₊₁(A)` has corner `e Matₙ₊₁(A) e ≃ₐ[R] (End_A P)ᵐᵒᵖ`: it is the matrix of the projection of
+`Aⁿ⁺¹` onto a copy of `P`. -/
+theorem exists_isIdempotentElem_matrix_full_corner_algEquiv (R : Type*) [CommSemiring R]
+    {A : Type u} [Ring A] [Algebra R A] (P : Type*) [AddCommGroup P] [Module A P] [Module R P]
+    [IsScalarTower R A P] [Module.Finite A P] [Module.Projective A P] [Module.IsGenerator A P] :
+    ∃ (n : ℕ) (e : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (he : IsIdempotentElem e),
+      TwoSidedIdeal.span {e} = ⊤ ∧ Nonempty (he.Corner ≃ₐ[R] (Module.End A P)ᵐᵒᵖ) := by
+  classical
+  -- `P` is a retract of `Aⁿ⁺¹`: lift the identity of `P` along a surjection `Aⁿ⁺¹ → P`, which
+  -- ignores the last coordinate so that the matrix size is positive.
+  obtain ⟨n, f₀, hf₀⟩ := Module.Finite.exists_fin' A P
+  let f := f₀ ∘ₗ funLeft A A Fin.castSucc
+  obtain ⟨g, hfg⟩ := Module.projective_lifting_property f .id
+    (hf₀.comp (funLeft_surjective_of_injective A A _ (Fin.castSucc_injective n)))
+  -- `Aⁿ⁺¹` is a retract of a finite power of the generator `P`, so the idempotent of `P` is full.
+  obtain ⟨m, r, s, -, -, hrs⟩ :=
+    Module.IsGenerator.exists_comp_eq_id_of_projective (R := A) (M := P) (Fin (n + 1) → A)
+  have hfull := span_op_comp_eq_top hfg (i' := .id - g ∘ₗ f) (p' := .id) (by simp) Finset.univ _ _
+    (sum_comp_eq_id_of_comp_eq_id hrs)
+  -- Transport the idempotent of `(End_A Aⁿ⁺¹)ᵐᵒᵖ` to the matrix algebra.
+  let Φ := (matrixAlgEquivEndVecMulOpposite R (ι := Fin (n + 1)) (A := A)).symm
+  refine ⟨n, Φ (MulOpposite.op (g ∘ₗ f)), (isIdempotentElem_op_comp hfg).map Φ, ?_, ⟨?_⟩⟩
+  · simpa using TwoSidedIdeal.span_image_eq_top Φ hfull
+  · exact ((isIdempotentElem_op_comp hfg).cornerAlgEquiv _ Φ rfl).symm.trans
+      (cornerOpEndRetractAlgEquiv R hfg)
+
+variable (R : Type*) [CommRing R] (A B : Type u) [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+
+/-- **Morita equivalence through full matrix corners.** `A` and `B` are Morita equivalent exactly
+when `B` is isomorphic to the corner `e Matₙ₊₁(A) e` of a full idempotent `e` of a matrix algebra
+over `A`. The matrix size must be positive: the zero matrix is a full idempotent of the zero ring
+`Mat₀(A)`, whose corner is not Morita equivalent to `A` unless `A` is zero. -/
+theorem isMoritaEquivalent_iff_exists_matrix_corner :
+    IsMoritaEquivalent R A B ↔
+      ∃ (n : ℕ) (e : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (he : IsIdempotentElem e),
+        TwoSidedIdeal.span {e} = ⊤ ∧ Nonempty (B ≃ₐ[R] he.Corner) := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, e, he, hfull, ⟨f⟩⟩ ↦ ?_⟩
+  · obtain ⟨P, _, _, _, _, _, _, _, ⟨f⟩⟩ := (isMoritaEquivalent_iff_exists_progenerator R A B).1 h
+    obtain ⟨n, e, he, hfull, ⟨g⟩⟩ :=
+      exists_isIdempotentElem_matrix_full_corner_algEquiv R (A := A) P
+    exact ⟨n, e, he, hfull, ⟨f.trans g.symm⟩⟩
+  · exact ((IsMoritaEquivalent.matrix A R (ι := Fin (n + 1))).trans R
+      (he.isMoritaEquivalent_corner R hfull)).trans R (.of_algEquiv R f.symm)
+
+end MatrixCorner
 
 end TauCeti
