@@ -546,9 +546,6 @@ private theorem exists_flagPoint_eq [WellFoundedLT P] {x : X} (hx : x ∈ D.clos
     obtain ⟨q, hq, hyq⟩ := D.exists_lt_mapExt_mem_closedCell hu
     obtain ⟨l, w, hl, hw, hm, hs, hle, hf⟩ := ih q hq hyq
     have hlt : ∀ r ∈ l, r < p := fun r hr ↦ (hle r hr).trans_lt hq
-    have hwp : w p = 0 := by
-      by_contra h
-      exact lt_irrefl p (hlt p ((hm p).2 h))
     set w' : P → ℝ := fun r ↦ if r = p then 1 - ‖v‖ else ‖v‖ * w r with hw'
     have hpp : w' p = 1 - ‖v‖ := by simp [hw']
     have hwl : ∀ r ∈ l, w' r = ‖v‖ * w r := fun r hr ↦ by simp [hw', (hlt r hr).ne]
