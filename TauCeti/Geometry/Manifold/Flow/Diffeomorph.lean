@@ -127,12 +127,9 @@ field `Y` conjugates their maximal flows: `ψ (flowOf X t x) = flowOf Y t (ψ x)
 domain both sides are the junk value `ψ x`. -/
 theorem apply_flowOf (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' ψ x (X x) = Y (ψ x)) (t : ℝ) (x : M) :
-    ψ (flowOf X t x) = flowOf Y t (ψ x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · exact (ψ.mdifferentiable hn).apply_flowOf hY hXY ht
-  · rw [flowOf_of_notMem ht, flowOf_of_notMem]
-    simpa only [mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY] using
-      mt mem_flowDomain.mpr ht
+    ψ (flowOf X t x) = flowOf Y t (ψ x) :=
+  (ψ.mdifferentiable hn).apply_flowOf_of_mem_imp hY hXY
+    (ψ.mem_flowDomain_apply_iff hn hXY).mp
 
 /-- The pullback of a `C^1` field has the conjugate maximal flow, including at times outside
 the flow domain. -/

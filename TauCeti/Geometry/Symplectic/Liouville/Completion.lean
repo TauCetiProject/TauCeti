@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.Liouville.Domain
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -147,15 +146,8 @@ theorem flowOf_mem_interior_of_mem_flowDomain (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {x : M} (hx : x ∈ W) {t : ℝ} (ht : t < 0)
     (htx : (t, x) ∈ flowDomain Z) : flowOf Z t x ∈ interior W := by
   obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
-  obtain ⟨γ, a, b, hγ, hγx, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
-  have hIcc := ordConnected_Ioo.out hta h0
-  rw [flowOf_apply, heq]
   refine interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const) ?_
-  exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
-    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨(hfc _ hτ).1.mdifferentiableAt (by simp), (hfc _ hτ).2⟩)
-    (by rwa [hγx]) ⟨le_rfl, ht⟩
+  exact apply_flowOf_lt_of_apply_le_of_neg hf (fun y hy ↦ (hfc y hy).2) hx ht htx
 
 /-- **The backward Liouville flow carries a Liouville domain into its interior.** If the Liouville
 field `Z` of a Liouville domain `W` is complete, with flow `ψ`, then `ψ_{-t}(x)` lies in the

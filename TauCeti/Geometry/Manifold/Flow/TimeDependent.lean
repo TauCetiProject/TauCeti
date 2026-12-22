@@ -275,18 +275,11 @@ theorem mem_timeDependentFlowDomain_of_forall_hasMFDerivAt {γ : ℝ → M}
     ⟨by linarith [min_le_left s t], by linarith [le_max_left s t]⟩
     ⟨by linarith [min_le_right s t], by linarith [le_max_right s t]⟩
 
-/-- The constant curve at a point where `X` vanishes at all times solves the time-dependent
-equation. -/
-private theorem hasMFDerivAt_const_of_forall_eq_zero (hx : ∀ u, X u x = 0) (u : ℝ) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) I (fun _ : ℝ ↦ x) u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u x)) := by
-  rw [hx u, ContinuousLinearMap.smulRight_zero]
-  exact hasMFDerivAt_const x u
-
 /-- A point at which `X` vanishes at all times stays in the domain of the time-dependent flow. -/
 theorem mem_timeDependentFlowDomain_of_forall_eq_zero (hx : ∀ u, X u x = 0) (s t : ℝ) :
     ((s, t), x) ∈ timeDependentFlowDomain X :=
   mem_timeDependentFlowDomain_of_forall_hasMFDerivAt (γ := fun _ ↦ x)
-    (hasMFDerivAt_const_of_forall_eq_zero hx) s t
+    (fun u ↦ isMIntegralCurve_const (v := X u) (hx u) u) s t
 
 /-- The times at which the flow from `(s, x)` is defined form an interval. -/
 theorem ordConnected_setOf_mem_timeDependentFlowDomain (s : ℝ) (x : M) :
@@ -492,7 +485,7 @@ theorem eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq {γ δ : ℝ → M}
 theorem timeDependentFlowOf_eq_self_of_forall_eq_zero (hx : ∀ u, X u x = 0) (s t : ℝ) :
     timeDependentFlowOf X s t x = x :=
   timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (γ := fun _ ↦ x)
-    (hasMFDerivAt_const_of_forall_eq_zero hx) s t
+    (fun u ↦ isMIntegralCurve_const (v := X u) (hx u) u) s t
 
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/
@@ -627,7 +620,8 @@ theorem timeDependentFlowOf_const_eq_flowOf [T2Space M] [IsManifold I 1 M]
   funext x
   by_cases h : (t - s, x) ∈ flowDomain v
   · rw [timeDependentFlowOf_def, timeDependentSuspensionField_const]
-    exact congrArg Prod.snd (flowOf_integralField hv (continuous_const (y := (1 : ℝ))) h s)
+    exact congrArg Prod.snd (flowOf_integralField (f := fun _ ↦ (1 : ℝ)) hv
+      continuousOn_const h s)
   · rw [timeDependentFlowOf_of_notMem (mt mem_timeDependentFlowDomain_const_iff.mp h),
       flowOf_of_notMem h]
 
@@ -930,8 +924,7 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
       · exact hgb.symm
       · intro hub
         apply hasMFDerivAt_lift (γ := fun _ ↦ x)
-        rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
-        exact hasMFDerivAt_const x u
+        exact isMIntegralCurve_const (v := X u) (hx u ⟨hau, hub⟩) u
       · intro hbu
         exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt
 

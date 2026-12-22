@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
+import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -57,10 +58,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   `C¹` on its interval of definition.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
   gradient trajectory is `-grad f`.
-* `TauCeti.maximalIntegralCurve_neg_mgradient_neg`: a global negative gradient trajectory of `f`
-  run backwards is the negative gradient trajectory of `-f`.
-* `TauCeti.maximalIntegralCurve_neg_mgradient_neg_of_nonpos`: the same for negative times, when
-  the trajectory of `f` is only defined for all positive time.
+* `TauCeti.maximalIntegralCurve_neg_mgradient_neg`: reversing a negative gradient trajectory
+  of `f` gives the negative gradient trajectory of `-f`, without a completeness assumption.
 * `TauCeti.hasDerivAt_comp_maximalIntegralCurve_neg_mgradient` and
   `TauCeti.antitoneOn_comp_maximalIntegralCurve_neg_mgradient`: energy dissipation and
   monotonicity along a negative gradient trajectory.
@@ -75,8 +74,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
-* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: the orbits of a flow of `-grad f`
-  are its maximal integral curves.
+* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: an orbit solving `-grad f` is the
+  maximal negative gradient trajectory if `f` is C² along it.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
   a critical point where `f` is `C²` is fixed if its own orbit solves the gradient equation.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
@@ -142,50 +141,18 @@ section Trajectories
 
 omit [BoundarylessManifold I M]
 
-/-- **Reversing time in a global negative gradient trajectory.** If the maximal integral curve of
-`-grad f` through `x` is defined for all time, then run backwards it is the maximal integral curve
-of `-grad (-f)` through `x`. -/
-theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hγ : IsMIntegralCurve (maximalIntegralCurve (-mgradient I f) x) (-mgradient I f)) :
+/-- **Reversing a negative gradient trajectory.** The trajectory of `-grad (-f)` through `x`
+equals that of `-grad f` through `x` run backwards. Outside their respective domains both curves
+take the initial value. -/
+theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     maximalIntegralCurve (-mgradient I (-f)) x =
       maximalIntegralCurve (-mgradient I f) x ∘ (· * -1) := by
-  have hrev : IsMIntegralCurve (maximalIntegralCurve (-mgradient I f) x ∘ (· * -1))
-      (-mgradient I (-f)) := by
-    convert hγ.comp_mul (-1) using 1
+  have he : -mgradient I (-f) = (-1 : ℝ) • -mgradient I f := by
     funext y
     simp [mgradient_neg]
   funext t
-  simpa only [Function.comp_apply, zero_mul, maximalIntegralCurve_zero] using
-    hrev.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one (f := -f) hf.neg) t
-
-/-- **Reversing time in a forward negative gradient trajectory.** If the maximal integral curve of
-`-grad f` through `x` is defined for all positive time, then for `t ≤ 0` the maximal integral curve
-of `-grad (-f)` through `x` at time `t` is the trajectory of `-grad f` at time `-t`. Unlike
-`TauCeti.maximalIntegralCurve_neg_mgradient_neg`, the flow of `-grad f` need not be complete. -/
-theorem maximalIntegralCurve_neg_mgradient_neg_of_nonpos (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x) (ht : t ≤ 0) :
-    maximalIntegralCurve (-mgradient I (-f)) x t =
-      maximalIntegralCurve (-mgradient I f) x (-t) := by
-  -- The trajectory of `-grad f` is defined on a ray `(l, ∞)` with `l < 0`.
-  obtain ⟨l, u, ⟨hl, hu⟩, hlu⟩ := mem_nhds_iff_exists_Ioo_subset.1
-    (isOpen_maximalIntegralCurveInterval.mem_nhds (hx (le_refl (0 : ℝ))))
-  have hray : Ioi l ⊆ maximalIntegralCurveInterval (-mgradient I f) x := fun s hs ↦
-    (lt_or_ge s u).elim (fun hsu ↦ hlu ⟨hs, hsu⟩) fun hsu ↦ hx (hu.le.trans hsu)
-  -- Reversing time turns it into an integral curve of `-grad (-f)` through `x` on `(-∞, -l)`.
-  have hcurve : IsMIntegralCurveOn (maximalIntegralCurve (-mgradient I f) x ∘ (· * -1))
-      (-mgradient I (-f)) (Iio (-l)) := by
-    have h := ((isMIntegralCurveOn_maximalIntegralCurve
-      (contMDiff_neg_mgradient_one hf)).mono hray).comp_mul (-1)
-    have h2 : (-1 : ℝ) • -mgradient I f = -mgradient I (-f) := by
-      funext y
-      simp [mgradient_neg]
-    rw [h2] at h
-    exact h.mono fun s hs ↦ by rw [mem_ofPred_eq, mem_Ioi]; linarith [mem_Iio.1 hs]
-  have h := (hcurve.mono (Ioo_subset_Iio_self (a := t - 1) (b := -l))).eqOn_maximalIntegralCurve
-    (x := x) (contMDiff_neg_mgradient_one (f := -f) hf.neg) ⟨by linarith, by linarith⟩
-    (by simp [maximalIntegralCurve_zero])
-    (show t ∈ Ioo (t - 1) (-l) from ⟨by linarith, by linarith⟩)
-  simpa only [Function.comp_apply, mul_neg_one] using h
+  rw [he, Function.comp_apply, ← flowOf_apply, flowOf_smul (contMDiff_neg_mgradient_one hf),
+    flowOf_apply]
 
 /-! ### Energy dissipation -/
 
@@ -226,13 +193,13 @@ section Flow
 
 variable {φ : Flow ℝ M}
 
-/-- **The orbits of a flow of `-grad f` are the negative gradient trajectories.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of `-grad f`, then they are the maximal integral
-curves of `-grad f`. -/
-theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
+/-- An orbit solving the negative gradient equation for `f` is the maximal negative gradient
+trajectory through its initial point if `f` is C² along the orbit. -/
+theorem apply_eq_maximalIntegralCurve_neg_mgradient (x : M)
+    (hf : ∀ u, ContMDiffAt I 𝓘(ℝ) 2 f (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) :
     φ t x = maximalIntegralCurve (-mgradient I f) x t :=
-  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+  Flow.apply_eq_maximalIntegralCurve x (fun u ↦ (hf u).neg_mgradient_one) hφ t
 
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- A critical point where `f` is `C²` is fixed by a flow if its orbit is an integral curve of

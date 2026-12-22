@@ -45,6 +45,7 @@ compact set.
 * `TauCeti.hasDerivAt_comp_flowOf`: the time derivative of a function along a trajectory.
 * `TauCeti.lt_apply_flowOf_of_le_apply`, `TauCeti.apply_flowOf_lt_of_apply_le`: a trajectory
   crosses a level transverse to the field only in the direction of the field.
+  `TauCeti.apply_flowOf_lt_of_apply_le_of_neg` gives the corresponding backward crossing.
 * `TauCeti.range_flowOf_eq_of_flowOf_eq`: for a C¹ field on a Hausdorff manifold, all points
   along a trajectory have the same orbit, even for incomplete fields.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
@@ -368,6 +369,12 @@ theorem mem_flowDomain_of_flowOf_eq_of_ne_zero {v : (x : M) → TangentSpace I x
     (t, x) ∈ flowDomain v :=
   mem_flowDomain_of_mem_iff_flowOf hs hs0 (fun _ ↦ by rw [hx]) t
 
+/-- Strict increase in the direction of a tangent vector forces differentiability. -/
+private theorem mdifferentiableAt_of_pos_mvfderiv {f : M → ℝ} {x : M} {w : TangentSpace I x}
+    (h : 0 < mvfderiv I f x w) : MDifferentiableAt I 𝓘(ℝ) f x := by
+  by_contra hn
+  exact h.ne (by rw [mvfderiv_zero_of_not_mdifferentiableAt hn, zero_apply])
+
 /-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
 on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
 domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
@@ -379,10 +386,24 @@ theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M �
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
   have hIcc := ordConnected_Ioo.out h0 hta
   rw [flowOf_apply, heq]
-  refine hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
-    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦ ⟨?_, hfc _ hτ⟩) (by rwa [hxγ]) ⟨ht, le_rfl⟩
-  by_contra h
-  exact (hfc _ hτ).ne (by rw [mvfderiv_zero_of_not_mdifferentiableAt h, zero_apply])
+  exact hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
+      ⟨mdifferentiableAt_of_pos_mvfderiv (hfc _ hτ), hfc _ hτ⟩) (by rwa [hxγ]) ⟨ht, le_rfl⟩
+
+/-- **Backward trajectories cross a level downwards.** If `df(v) > 0` on the level `f⁻¹(c)`
+and `f x ≤ c`, then `f (φₜ x) < c` at every negative time in the flow domain. Neither uniqueness
+nor existence beyond the chosen time is needed. -/
+theorem apply_flowOf_lt_of_apply_le_of_neg {v : (x : M) → TangentSpace I x}
+    {f : M → ℝ} {c : ℝ} (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y))
+    {x : M} (hx : f x ≤ c) {t : ℝ} (ht : t < 0) (htx : (t, x) ∈ flowDomain v) :
+    f (flowOf v t x) < c := by
+  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
+  have hIcc := ordConnected_Ioo.out hta h0
+  rw [flowOf_apply, heq]
+  exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
+      ⟨mdifferentiableAt_of_pos_mvfderiv (hfc _ hτ), hfc _ hτ⟩) (by rwa [hxγ]) ⟨le_rfl, ht⟩
 
 /-- **Trajectories cross a level only downwards when the field decreases the function.** If a
 continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`

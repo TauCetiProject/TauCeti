@@ -24,7 +24,9 @@ for geodesics in `TauCeti.Geometry.Manifold.Riemannian.Covering.Complete`. The f
 differential step uses
 `HasMFDerivWithinAt.of_comp_of_leftInverse` with a left inverse of the covering differential.
 Neither uniqueness of the vector fields' integral curves nor completeness of their model spaces
-is needed for the interval equality. For complete `C¹` fields the covering map carries the global
+is needed for the interval equality. For a C¹ field on a Hausdorff C¹ base, the covering
+intertwines the maximal flows at every time (`IsCoveringMap.apply_flowOf`), even outside their
+domains. For complete `C¹` fields the covering map carries the global
 flow of the lifted field to that of the base field (`IsCoveringMap.apply_globalFlow`).
 -/
 
@@ -113,6 +115,17 @@ theorem isCompleteVectorField (hcov : IsCoveringMap p)
   rw [hcov.maximalIntegralCurveInterval_eq hp hXY,
     hY.maximalIntegralCurveInterval_eq_univ]
 
+/-- An immersive covering relating `X` to a C¹ field `Y` intertwines their maximal flows
+for every time, without regularity of `X` or completeness of either field. -/
+theorem apply_flowOf [T2Space N] [IsManifold J 1 N] (hcov : IsCoveringMap p)
+    (hp : ∀ x, IsDiffImmersionAt I J p x)
+    (hXY : ∀ x, mfderiv I J p x (X x) = Y (p x))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N))) (t : ℝ) (x : M) :
+    p (flowOf X t x) = flowOf Y t (p x) := by
+  have hdp : MDifferentiable I J p := fun y ↦ (hp y).mdifferentiableAt
+  exact hdp.apply_flowOf_of_mem_imp hY hXY fun ht ↦ by
+    rwa [mem_flowDomain, hcov.maximalIntegralCurveInterval_eq hp hXY, ← mem_flowDomain]
+
 section GlobalFlow
 
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
@@ -130,8 +143,7 @@ theorem apply_globalFlow (hcov : IsCoveringMap p) (hp : ∀ x, IsDiffImmersionAt
       globalFlow Y hY hYc t (p x) := by
   have hXc := hcov.isCompleteVectorField hp hXY hYc
   rw [← flowOf_eq_globalFlow hX hXc, ← flowOf_eq_globalFlow hY hYc]
-  have hdp : MDifferentiable I J p := fun y ↦ (hp y).mdifferentiableAt
-  exact hdp.apply_flowOf hY hXY (hXc.mem_flowDomain t x)
+  exact hcov.apply_flowOf hp hXY hY t x
 
 end GlobalFlow
 

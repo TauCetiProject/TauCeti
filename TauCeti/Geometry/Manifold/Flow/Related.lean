@@ -16,9 +16,10 @@ interval through `f x`. If `Y` has unique integral curves, the maximal flows int
 on the source flow domain. Surjectivity of `f` therefore lets completeness descend from
 `X` to `Y`, without requiring an inverse or a submersion hypothesis.
 
-Unlike the diffeomorphism case, the flow identity is only asserted on the source domain:
-a related map can collapse an escaping trajectory to a stationary point, so the target
-flow may exist longer. Outside the source domain its junk value need not intertwine.
+The target flow may exist longer than the source flow. Where existence downstairs implies
+existence upstairs, the flow identity also holds outside the source domain, because both
+flows then take their initial values (`MDifferentiable.apply_flowOf_of_mem_imp`). In particular,
+equality of the maximal intervals gives the identity at every time.
 
 A **proper** map rules this out when both fields are `C¹`. Over a compact time interval the
 integral curve of `X` through `x` stays in the preimage of a compact arc of the integral curve
@@ -92,6 +93,18 @@ theorem apply_flowOf (hf : MDifferentiable I I' f)
   rw [heq]
   exact ((hfγ.eqOn_maximalIntegralCurve hY h0 (by rw [comp_apply, hγ0])) hta).symm
 
+/-- A differentiable map relating `X` to a C¹ field `Y` intertwines their maximal flows at
+any time when existence downstairs implies existence upstairs. This includes times outside
+both domains and applies for every time if the maximal intervals agree. -/
+theorem apply_flowOf_of_mem_imp (hf : MDifferentiable I I' f)
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
+    (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
+    f (flowOf X t x) = flowOf Y t (f x) := by
+  by_cases ht : (t, x) ∈ flowDomain X
+  · exact hf.apply_flowOf hY hXY ht
+  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
+
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **Related integral curves over a proper map live equally long.** If a proper differentiable
@@ -141,12 +154,9 @@ theorem apply_flowOf_of_isProperMap (hf : MDifferentiable I I' f) (hfp : IsPrope
     (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (t : ℝ) (x : M) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · exact hf.apply_flowOf hY hXY ht
-  · have ht' : (t, f x) ∉ flowDomain Y := by
-      rwa [hf.flowDomain_eq_preimage_of_isProperMap hfp hX hY hXY] at ht
-    rw [flowOf_of_notMem ht, flowOf_of_notMem ht']
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_mem_imp hY hXY fun ht ↦ by
+    rwa [hf.flowDomain_eq_preimage_of_isProperMap hfp hX hY hXY]
 
 /-- Completeness lifts through a proper differentiable map relating a `C¹` field `X` to a
 complete `C¹` field `Y`. -/

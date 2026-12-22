@@ -58,12 +58,8 @@ theorem apply_flowOf_smul_metricDual_mpullback
   have : IsManifold J ((1 : ℕ∞ω) + 1) N := by
     simpa only [one_add_one_eq_two] using (inferInstance : IsManifold J 2 N)
   have hfield := (hα.smul c).contMDiff_metricDual
-  by_cases ht : (t, x) ∈ flowDomain (c • (mpullback I J p α).metricDual)
-  · exact (hp.contMDiff.mdifferentiable (by simp)).apply_flowOf
-      (by simpa only [RoughForm.metricDual_smul] using hfield)
-      (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) ht
-  rw [flowOf_of_notMem ht]
-  rw [mem_flowDomain, hp.maximalIntegralCurveInterval_smul_metricDual_mpullback hcov] at ht
-  rw [flowOf_of_notMem (mt mem_flowDomain.mp ht)]
+  exact hcov.apply_flowOf (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
+    (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback])
+    (by simpa only [RoughForm.metricDual_smul] using hfield) t x
 
 end TauCeti.IsLocalRiemannianIsometry

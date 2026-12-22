@@ -37,9 +37,9 @@ be false. The results below always carry the precise membership hypotheses.
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
-* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
-  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
-  the zeros of `v` are rest points of `φ`.
+* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: an orbit solving `v`
+  agrees with the maximal integral curve if `v` is C¹ along the orbit. For an initial zero of
+  `v`, regularity at that point suffices to keep the orbit fixed.
 
 ## References
 
@@ -428,16 +428,17 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
 
 end Regularity
 
-/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
-integral curves of `v`. -/
-theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+/-- An orbit solving the equation for `v` agrees with the maximal integral curve through its
+initial point if `v` is C¹ along that orbit. -/
+theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M} (x : M)
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) :
     φ t x = maximalIntegralCurve v x t := by
-  have h := (hφ x).maximalIntegralCurve_eq hv t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
+  have h0 : φ 0 x = x := Flow.map_zero_apply _ _
+  symm
+  apply (hφ.isMIntegralCurveOn univ).eqOn_maximalIntegralCurve_of_contMDiffAt
+    isPreconnected_univ (fun u _ ↦ hv u) (mem_univ 0) h0
+  simp [hφ.maximalIntegralCurveInterval_eq_univ h0]
 
 omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that

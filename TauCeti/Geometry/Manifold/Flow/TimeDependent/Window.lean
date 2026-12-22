@@ -136,10 +136,8 @@ theorem timeDependentFlowOf_eq_orderedFlowOf {k : ℕ}
           (fun w hw ↦ (hab w hw).1.differentiableAt.differentiableWithinAt)
           (fun w hw ↦ (hab w hw).1.deriv.trans (h w hw)) h0 h1
         have hcurve (w : ℝ) (hw : w ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun _ ↦ y) w
-            ((1 : ℝ →L[ℝ] ℝ).smulRight (Y w y)) := by
-          simp only [(hab w hw).2, h w hw, zero_smul, Pi.zero_apply,
-            ContinuousLinearMap.smulRight_zero]
-          exact hasMFDerivAt_const _ _
+            ((1 : ℝ →L[ℝ] ℝ).smulRight (Y w y)) :=
+          isMIntegralCurve_const (v := Y w) (x := y) (by simp [(hab w hw).2, h w hw]) w
         rw [hc, sub_self, flowOf_zero]
         exact ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hcurve h1 h0,
           timeDependentFlowOf_eq_of_hasMFDerivAt hY hcurve h1 h0⟩
