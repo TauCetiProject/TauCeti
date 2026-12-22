@@ -36,7 +36,8 @@ On a seminormed group, as `‖s‖ → ∞`:
   whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
-  and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
+  as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
+  `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
   (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`); on `ℝ`, an affine change of variable
   `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order `|x| ^ s` at infinity for every
   real `s` (`Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`).
@@ -506,6 +507,15 @@ theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {�
   rw [← tendsto_norm_atTop_iff_cobounded]
   simpa using hψ.norm_norm.trans_tendsto_norm_atTop
     (by simpa using tendsto_norm_cobounded_atTop (E := E))
+
+/-- If `ψ s - s = o(‖s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
+theorem tendsto_cobounded_of_isLittleO_sub {ψ : E → E}
+    (hψ : (fun s ↦ ψ s - s) =o[cobounded E] fun s ↦ ‖s‖) :
+    Tendsto ψ (cobounded E) (cobounded E) := by
+  refine tendsto_cobounded_of_isBigO_id (IsBigO.of_bound 2 ?_)
+  filter_upwards [hψ.def (c := 1 / 2) (by norm_num)] with s hs
+  rw [norm_norm] at hs
+  linarith [norm_sub_norm_le s (ψ s), norm_sub_rev s (ψ s)]
 
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then for `a ≤ 0`, `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)`: a map going
 off to infinity at least linearly turns a decay in `‖ψ s‖` into the same decay in `‖s‖`. -/
