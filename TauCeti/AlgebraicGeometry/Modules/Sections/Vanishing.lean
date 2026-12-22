@@ -13,11 +13,8 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 /-!
 # Vanishing sections of `𝒪_X`-modules
 
-This file collects two facts about the sections of an `𝒪_X`-module that vanish, either on a
-smaller open or under a morphism:
+This file is about the sections of an `𝒪_X`-module that vanish under a morphism.
 
-* `AlgebraicGeometry.Scheme.Modules.map_eq_zero_iff_forall_germ_eq_zero`: a section over `U`
-  restricts to zero on an open `V ≤ U` if and only if its germs at the points of `V` vanish;
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_comp_eq_of_app_eq_zero_iff`: two epimorphisms out
   of `M` that kill the same sections of `M` differ by an isomorphism of their targets. It rests on
   `AlgebraicGeometry.Scheme.Modules.kernel_ι_comp_eq_zero_of_app_eq_zero`: a morphism killing every
@@ -33,20 +30,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} {M N P : X.Modules}
-
-variable (M) in
-/-- A section of an `𝒪_X`-module over `U` restricts to zero on an open `V ≤ U` if and only if its
-germs at the points of `V` vanish. -/
-theorem map_eq_zero_iff_forall_germ_eq_zero {U V : X.Opens} (hVU : V ≤ U) (s : Γ(M, U)) :
-    M.presheaf.map (homOfLE hVU).op s = 0 ↔
-      ∀ x (hx : x ∈ U), x ∈ V → M.presheaf.germ U x hx s = 0 := by
-  constructor
-  · intro h x hx hxV
-    rw [← M.presheaf.germ_res_apply (homOfLE hVU) x hxV s, h, map_zero]
-  · intro h
-    refine TopCat.Presheaf.section_ext ⟨M.presheaf, M.isSheaf⟩ _ _ _ fun x hx ↦ ?_
-    exact (M.presheaf.germ_res_apply (homOfLE hVU) x hx s).trans
-      ((h x (hVU hx) hx).trans (map_zero _).symm)
 
 /-- If `g` kills every section killed by `f`, then `g` vanishes on the kernel of `f`. -/
 theorem kernel_ι_comp_eq_zero_of_app_eq_zero (f : M ⟶ N) (g : M ⟶ P)

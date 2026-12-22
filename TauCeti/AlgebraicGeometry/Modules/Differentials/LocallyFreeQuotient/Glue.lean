@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotien
 import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.Unique
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.GlueQuotient
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Glueing locally free quotients of the differentials, and the stalk criterion
@@ -111,9 +112,7 @@ theorem hasLocallyFreeQuotientOfDifferentials_iff_of_openCover
   refine ⟨fun h i ↦ h.of_isOpenImmersion (𝒰.f i), fun h ↦ ?_⟩
   refine (hasLocallyFreeQuotientOfDifferentials_iff_of_iSup_eq_top hX
     (fun i ↦ (𝒰.f i).opensRange) 𝒰.iSup_opensRange).mpr fun i ↦ ?_
-  have : (𝒰.f i).isoOpensRange.inv.IsOver (Spec (.of k)) :=
-    ⟨by rw [Iso.inv_comp_eq, ← comp_over (𝒰.f i) (Spec (.of k)),
-      ← comp_over (𝒰.f i).opensRange.ι (Spec (.of k)), Scheme.Hom.isoOpensRange_hom_ι_assoc]⟩
+  have := homIsOver_of_comp_eq (S := Spec (.of k)) (𝒰.f i) (𝒰.f i).isoOpensRange_inv_comp
   exact (h i).of_isOpenImmersion (𝒰.f i).isoOpensRange.inv
 
 /-- **The stalk criterion for locally free quotients of the differentials.** On a reduced scheme `X`
