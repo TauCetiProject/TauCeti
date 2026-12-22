@@ -24,8 +24,8 @@ Geometric approximation gives analyticity on the Bernstein ellipse of parameter 
 converse (`TauCeti.exists_analyticOnNhd_of_geometric_polyApprox`). Conversely, an open
 neighbourhood of `[-1, 1]` contains the closure of a Bernstein ellipse
 (`TauCeti.exists_closure_bernsteinEllipse_subset`), on which the extension is bounded, and the
-Chebyshev projections, which are polynomials of degree at most `n`, converge geometrically there
-(`TauCeti.norm_sub_chebyshevProj_le_of_differentiableOn_bernsteinEllipse`).
+Chebyshev projections, which are polynomials of degree at most `n`, converge geometrically on
+`[-1, 1]` (`TauCeti.norm_sub_chebyshevProj_le_of_differentiableOn_bernsteinEllipse`).
 
 ## Main results
 
