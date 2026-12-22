@@ -8,7 +8,7 @@ module
 import Mathlib.CategoryTheory.Adjunction.Basic
 import Mathlib.CategoryTheory.FiberedCategory.HasFibers
 public import TauCeti.CategoryTheory.FiberedCategory.Fiber
-public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+public import TauCeti.CategoryTheory.FiberedCategory.Isofibration.Basic
 import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
