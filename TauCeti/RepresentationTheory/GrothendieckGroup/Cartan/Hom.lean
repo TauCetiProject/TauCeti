@@ -113,9 +113,9 @@ theorem finrank_linearMap_eq_sum_jordanHolderMultiplicity_mul (Q M : Type u) [Ad
   -- `h` uses the `k`-module structures that `ModuleCat` derives from the `A`-actions on `M` and
   -- on the `S i` (`ModuleCat.moduleOfAlgebraModule`), while the statement uses the given ones.
   obtain rfl : ‹Module k M› = ModuleCat.moduleOfAlgebraModule (ModuleCat.of A M) :=
-    (ModuleCat.moduleOfAlgebraModule_of_eq M).symm
+    (ModuleCat.moduleOfAlgebraModule_of M).symm
   obtain rfl : ‹∀ i, Module k (S i)› = fun i ↦ ModuleCat.moduleOfAlgebraModule (S i).obj :=
-    funext fun i ↦ (ModuleCat.moduleOfAlgebraModule_of_eq (S i)).symm
+    funext fun i ↦ (ModuleCat.moduleOfAlgebraModule_of (S i)).symm
   refine Nat.cast_injective (R := ℤ) ?_
   push_cast
   exact h.symm

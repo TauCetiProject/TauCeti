@@ -36,7 +36,7 @@ A module bundled in `ModuleCat A` remembers only the action of `A`. `ModuleCat.m
 recovers its `R`-action through the algebra map, for any commutative base ring `R`; Mathlib records
 this for algebras over a field in `ModuleCat.moduleOfAlgebraModule`. For a module that already
 carries a compatible action of the field, the recovered structure is the given one
-(`ModuleCat.moduleOfAlgebraModule_of_eq`).
+(`ModuleCat.moduleOfAlgebraModule_of`).
 -/
 
 public section
@@ -64,7 +64,7 @@ theorem isScalarTower_moduleOfAlgebra (R : Type u) [CommRing R] {B : Type v} [Ri
 /-- **Bundling a module and recovering its action over the base field changes nothing**: if
 `k → A → M` is a scalar tower, the `k`-module structure that `ModuleCat.moduleOfAlgebraModule`
 derives from the `A`-action on `ModuleCat.of A M` is the given one on `M`. -/
-theorem moduleOfAlgebraModule_of_eq {k : Type*} [Field k] {A : Type*} [Ring A] [Algebra k A]
+theorem moduleOfAlgebraModule_of {k : Type*} [Field k] {A : Type*} [Ring A] [Algebra k A]
     (M : Type*) [AddCommGroup M] [Module A M] [i : Module k M] [h : IsScalarTower k A M] :
     moduleOfAlgebraModule (of A M) = i :=
   Module.ext_of_isScalarTower (S := A) _ _ (isScalarTower_of_algebra_moduleCat (of A M)) h

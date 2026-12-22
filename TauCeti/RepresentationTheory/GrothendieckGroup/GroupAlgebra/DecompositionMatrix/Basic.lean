@@ -135,8 +135,8 @@ theorem decompositionMatrix_eq_finrank_of_isPGroup {G : Type u} [Group G] [Finit
     finrankK0_of, Nat.cast_one, smul_eq_mul, mul_one]
   -- The left side is the `k`-rank of `k ⊗_O L c` for the `k`-module structure that `ModuleCat`
   -- derives from the `k[G]`-action (`ModuleCat.moduleOfAlgebraModule`), not the one of the scalar
-  -- extension; `ModuleCat.moduleOfAlgebraModule_of_eq` identifies them.
-  rw [ModuleCat.moduleOfAlgebraModule_of_eq
+  -- extension; `ModuleCat.moduleOfAlgebraModule_of` identifies them.
+  rw [ModuleCat.moduleOfAlgebraModule_of
       (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule,
     (Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq,
     Module.finrank_baseChange]
@@ -144,9 +144,10 @@ theorem decompositionMatrix_eq_finrank_of_isPGroup {G : Type u} [Group G] [Finit
 omit [∀ i, IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)] in
 /-- For a finite `p`-group in residue characteristic `p`, every entry of `Dᵀ D` is the sum of the
 squares of the ranks of the lattices. When the `K ⊗_O L c` are the irreducible representations
-over a splitting field `K` this is `|G|`, the Cartan invariant of the local algebra `k[G]`.
-Without the splitting hypothesis it can differ: the three irreducible `ℚ₂[C₄]`-modules have
-dimensions `1, 1, 2`, and `1 + 1 + 4 = 6 ≠ 4`. -/
+over a splitting field `K` in which `|G|` is invertible, for instance of characteristic zero, this
+is `|G|`, the Cartan invariant of the local algebra `k[G]`. Both conditions on `K` matter. The three
+irreducible `ℚ₂[C₄]`-modules have dimensions `1, 1, 2`, and `1 + 1 + 4 = 6 ≠ 4`. For `C_p` over
+`K = 𝔽_p((t))` the only irreducible representation is the trivial one, and `1 ≠ p`. -/
 theorem transpose_mul_decompositionMatrix_apply_of_isPGroup [Fintype κ] {G : Type u} [Group G]
     [Finite G] (ρ : ∀ c, Representation O G (L c)) [∀ c, Module.Free O (L c)]
     (S : ι → FGModuleCat.{u} (IsLocalRing.ResidueField O)[G])

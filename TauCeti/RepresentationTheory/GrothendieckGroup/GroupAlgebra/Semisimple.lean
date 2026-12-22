@@ -124,6 +124,9 @@ theorem character_eq_sum_finrank_intertwiningMap_nsmul [Fintype κ]
       rw [FDRep.char_iso hS.splittingOfProjective.isoBinaryBiproduct, FDRep.char_biprod]
   have hχ {V' : Type u} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
       (σ' : Representation K G V') : χ (ExactK0.of (asModuleFG σ')) = σ'.character :=
+    -- `liftFDRepK0_of` for `FDRep.of σ'`. By definition, `(FDRep.of σ').ρ` is `σ'`, so the bundled
+    -- module of `FDRep.of σ'` is `asModuleFG σ'`, and `FDRep.character (FDRep.of σ')` and
+    -- `Representation.character σ'` are both `fun g ↦ trace (σ' g)`.
     liftFDRepK0_of _ _ (FDRep.of σ')
   have hnoniso := pairwise_isEmpty_asModuleFG_linearEquiv σ hσ
   have hexh := isExhaustiveSimpleFamily_asModuleFG σ hcomp
