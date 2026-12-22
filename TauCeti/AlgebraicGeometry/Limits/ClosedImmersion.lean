@@ -145,7 +145,8 @@ theorem exists_comap_le_comap [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffin
   have : QuasiSeparated (Over.mk (L.subschemeι ≫ p)).hom := ‹QuasiSeparated (L.subschemeι ≫ p)›
   have : IsClosedImmersion ((Over.pullback (c.π.app i)).map ιK).left :=
     MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-      (isPullback_overPullback_map_subschemeι K p _).flip inferInstance
+      (Over.isPullback_pullback_map_left _ ιK).flip
+      (inferInstanceAs (IsClosedImmersion K.subschemeι))
   -- Over the limit, the inclusion of `V(L)` factors through that of `V(K)`.
   have hle : ((Over.pullback (c.π.app i)).map ιK).left.ker ≤
       ((Over.pullback (c.π.app i)).map ιL).left.ker := by
