@@ -7,7 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # Scalar matrices of ideles
@@ -27,6 +30,12 @@ elements take their arguments.
   determinant, as an idele, is `x ^ |p|`.
 * `TauCeti.GlobalNumberFields.ideleScalar_mul_scalar_mul_ideleScalar`: the scalar matrix of an adele
   `α` times those of the ideles `x` and `y` is the scalar matrix of `α x y`.
+* `TauCeti.GlobalNumberFields.ideleScalar_unitEmbedding`: the scalar matrix of a principal idele is
+  a scalar matrix over `K`.
+* `TauCeti.GlobalNumberFields.ideleScalar_surjective`: every element of `GL_1(𝔸)` is the scalar
+  matrix of an idele.
+* `TauCeti.GlobalNumberFields.continuous_ideleScalar`: the scalar matrix of an idele depends
+  continuously on it.
 -/
 
 public section
@@ -84,5 +93,24 @@ theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar
       x ^ Fintype.card p := by
   rw [← GeneralLinearGroup.det_prodEquivGL_symm_adeleRing, ideleScalar, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply, GeneralLinearGroup.det_scalar]
+
+/-- The scalar matrix of a principal idele `x` is the image of the scalar matrix of `x` over `K`. -/
+theorem ideleScalar_unitEmbedding (x : Kˣ) :
+    ideleScalar R K p (IdeleGroup.unitEmbedding R K x) =
+      (GeneralLinearGroup.map (algebraMap K (InfiniteAdeleRing K)) (GeneralLinearGroup.scalar p x),
+        GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K))
+          (GeneralLinearGroup.scalar p x)) := by
+  refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;> simp [Matrix.diagonal_map]
+
+/-- Every invertible matrix of size one over the adeles is the scalar matrix of an idele. -/
+theorem ideleScalar_surjective [Unique p] : Function.Surjective (ideleScalar R K p) := by
+  rw [ideleScalar, MonoidHom.coe_comp]
+  exact (prodEquivGL p _ _).surjective.comp fun a ↦ ⟨_, (GeneralLinearGroup.eq_scalar_det a).symm⟩
+
+/-- The scalar matrix of an idele depends continuously on the idele. -/
+@[continuity, fun_prop]
+theorem continuous_ideleScalar : Continuous (ideleScalar R K p) := by
+  rw [ideleScalar, MonoidHom.coe_comp]
+  exact continuous_prodEquivGL.comp GeneralLinearGroup.continuous_scalar
 
 end TauCeti.GlobalNumberFields
