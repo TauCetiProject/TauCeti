@@ -14,11 +14,12 @@ import TauCeti.Algebra.DirectSum.HomogeneousExtend
 /-!
 # Unipotent operators on tensor products of graded modules
 
-Let `M` and `N` be modules graded by an abelian group `X`, let `a : (ι →₀ ℕ) → X` be an injective
-additive map, and let `T ν`, for `ν : ι →₀ ℕ`, be operators on `M ⊗ N` which map `M_p ⊗ N_q` to
+Let `M` and `N` be modules graded by an abelian group `X`, let `a : S → X` be an injective map, and
+let `T ν`, for `ν : S`, be operators on `M ⊗ N` which map `M_p ⊗ N_q` to
 `M_(p - a ν) ⊗ N_(q + a ν)`. If `N` has only finitely many nonzero pieces, then only finitely many
-`T ν` are nonzero (`InternalGrading.finite_support_of_shift`), and if also `T 0 = 1`, the sum of the
-`T ν` is invertible (`InternalGrading.isUnit_finsum_of_shift`).
+`T ν` are nonzero (`InternalGrading.finite_support_of_shift`). If moreover `S = ι →₀ ℕ`, the map `a`
+is additive and `T 0 = 1`, then the sum of the `T ν` is invertible
+(`InternalGrading.isUnit_finsum_of_shift`).
 
 This applies to the action of the components of the quasi-R-matrix of a quantum group on a tensor
 product of weight modules.
@@ -51,9 +52,11 @@ theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGr
 
 end Ext
 
-variable {R M N X ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+section Finite
+
+variable {R M N X S : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] [AddCommGroup X] [DecidableEq X] (G : InternalGrading R M X)
-  (H : InternalGrading R N X) {a : (ι →₀ ℕ) →+ X}
+  (H : InternalGrading R N X) {a : S → X}
 
 /-- For injective `a`, only finitely many `ν` have `N_q ≠ 0` and `N_(q + a ν) ≠ 0` for some `q`. -/
 private theorem finite_shift (ha : Function.Injective a) (hH : {q | H.piece q ≠ ⊥}.Finite) :
@@ -62,13 +65,12 @@ private theorem finite_shift (ha : Function.Injective a) (hH : {q | H.piece q �
   rintro ν ⟨q, h, h'⟩
   exact ⟨(q, q + a ν), ⟨h, h'⟩, add_sub_cancel_left _ _⟩
 
-variable {T : (ι →₀ ℕ) → Module.End R (M ⊗[R] N)}
-  (hT : ∀ ν p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, T ν (x ⊗ₜ y) ∈
-    Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν)))
-include hT
-
-/-- Only finitely many operators `T ν` shifting the degree by `(-a ν, a ν)` are nonzero. -/
-theorem finite_support_of_shift (ha : Function.Injective a) (hH : {q | H.piece q ≠ ⊥}.Finite) :
+/-- Only finitely many operators `T ν` shifting the degree by `(-a ν, a ν)` are nonzero, if `a` is
+injective and `N` has finitely many nonzero pieces. -/
+theorem finite_support_of_shift {T : S → Module.End R (M ⊗[R] N)}
+    (hT : ∀ ν p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, T ν (x ⊗ₜ y) ∈
+      Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν)))
+    (ha : Function.Injective a) (hH : {q | H.piece q ≠ ⊥}.Finite) :
     (Function.support T).Finite := by
   refine (H.finite_shift ha hH).subset fun ν hν => ?_
   by_contra h
@@ -81,11 +83,20 @@ theorem finite_support_of_shift (ha : Function.Injective a) (hH : {q | H.piece q
     rw [h q hq, Submodule.map₂_bot_right, Submodule.mem_bot] at this
     simpa using this
 
+end Finite
+
+variable {R M N X ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [AddCommGroup X] [DecidableEq X] (G : InternalGrading R M X)
+  (H : InternalGrading R N X) {a : (ι →₀ ℕ) →+ X} {T : (ι →₀ ℕ) → Module.End R (M ⊗[R] N)}
+  (hT : ∀ ν p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, T ν (x ⊗ₜ y) ∈
+    Submodule.map₂ (TensorProduct.mk R M N) (G.piece (p - a ν)) (H.piece (q + a ν)))
+include hT
+
 /-- The sum of the operators `T ν` is invertible when `T 0 = 1`. -/
 theorem isUnit_finsum_of_shift (ha : Function.Injective a) (hH : {q | H.piece q ≠ ⊥}.Finite)
     (h0 : T 0 = 1) : IsUnit (∑ᶠ ν, T ν) := by
   classical
-  have hfin := G.finite_support_of_shift H hT ha hH
+  have hfin := G.finite_support_of_shift H (a := a) hT ha hH
   let s := hfin.toFinset.erase 0
   have hsum : ∑ᶠ ν, T ν = 1 + ∑ ν ∈ s, T ν := by
     rw [finsum_eq_sum_of_support_subset T (s := insert 0 hfin.toFinset) (by simp),
@@ -115,7 +126,7 @@ theorem isUnit_finsum_of_shift (ha : Function.Injective a) (hH : {q | H.piece q 
         omega
       · have := hT κ _ _ x hx y hy
         simpa only [map_add, sub_sub, add_assoc] using this
-  obtain ⟨B, hB⟩ := ((H.finite_shift ha hH).image Finsupp.degree).bddAbove
+  obtain ⟨B, hB⟩ := ((H.finite_shift (a := a) ha hH).image Finsupp.degree).bddAbove
   rw [hsum]
   refine IsNilpotent.isUnit_one_add ⟨B + 1, ?_⟩
   refine G.tensorProduct_linearMap_ext H fun p q x hx y hy => ?_
