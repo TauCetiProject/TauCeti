@@ -8,9 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 
 /-!
 # Orthogonal bases of signed hermitian spaces
@@ -35,6 +39,10 @@ basis, hence is isometric to the standard space `∑ σ (xᵢ) yᵢ` of the same
 diagonal values `aᵢ = h(xᵢ, xᵢ)` of an orthogonal basis are fixed by `σ`, and rescaling `xᵢ` by
 `zᵢ` with `σ zᵢ * zᵢ = aᵢ⁻¹` makes it orthonormal.
 
+For the standard hermitian form `∑ star (xₖ) yₖ` on `K^κ`, an orthogonal basis of the orthogonal
+complement of a subspace `T`, written as the columns of a matrix `y`, describes `T` as the common
+orthogonal of independent vectors with diagonal Gram matrix `yᴴ y`.
+
 ## Main statements
 
 * `TauCeti.exists_isOrthoᵢ_basis_of_forall_form_swap`: every `ε`-hermitian form on a
@@ -45,6 +53,8 @@ diagonal values `aᵢ = h(xᵢ, xᵢ)` of an orthogonal basis are fixed by `σ`,
   norm, a finite-dimensional hermitian space has an orthonormal basis.
 * `TauCeti.SignedHermitianSpace.equivalent_standard_of_forall_exists_mul_eq`: under the same
   hypothesis, a finite-dimensional hermitian space is isometric to the standard one.
+* `TauCeti.exists_isDiag_mem_iff_forall_mem_span_col`: a subspace of `K^κ` is the orthogonal of the
+  span of the independent columns of a matrix with diagonal Gram matrix.
 
 ## Attribution
 
@@ -167,5 +177,45 @@ theorem equivalent_standard_of_forall_exists_mul_eq [RingHomInvPair σ σ] [Fini
   exact (H.isometryEquivStandard b hb).equivalent
 
 end SignedHermitianSpace
+
+/-! ### Subspaces of `K^κ` as orthogonal complements -/
+
+open Matrix in
+/-- **Subspaces cut out by orthogonal vectors.** Over a field whose involution `star` is not the
+identity, a subspace `T ⊂ K^κ` of codimension `s` is the orthogonal, for the standard hermitian
+form `∑ star (xₖ) yₖ`, of the span of the `s` independent columns of a matrix `y` with diagonal
+Gram matrix `yᴴ y`. For the trivial involution this fails: over `𝔽₂` the orthogonal complement of
+the line through `(1, 1, 1)` is a plane on which the form is alternating and nonzero, so it has no
+orthogonal basis. -/
+theorem exists_isDiag_mem_iff_forall_mem_span_col {K κ : Type*} [Field K] [StarRing K] [Fintype κ]
+    {s : ℕ} (hstar : ∃ z : K, star z ≠ z) {T : Submodule K (κ → K)}
+    (hs : finrank K T + s = Fintype.card κ) :
+    ∃ y : Matrix κ (Fin s) K, LinearIndependent K y.col ∧ (yᴴ * y).IsDiag ∧
+      ∀ z, z ∈ T ↔ ∀ w ∈ Submodule.span K (Set.range y.col), star w ⬝ᵥ z = 0 := by
+  classical
+  let S := SignedHermitianSpace.standard (starRingEnd K) κ
+  have hS (v w : κ → K) : S.form v w = star v ⬝ᵥ w := SignedHermitianSpace.standard_form_apply v w
+  have hdim (U : Submodule K (κ → K)) :
+      finrank K U + finrank K (U.orthogonalBilin S.form) = Fintype.card κ :=
+    (U.finrank_add_finrank_orthogonalBilin (σ := starRingAut) S.separatingLeft).trans
+      (finrank_fintype_fun_eq_card K)
+  -- An orthogonal basis `b` of the orthogonal complement `W` of `T`.
+  set W := T.orthogonalBilin S.form
+  obtain rfl : finrank K W = s := Nat.add_left_cancel ((hdim T).trans hs.symm)
+  obtain ⟨b, hb⟩ := exists_isOrthoᵢ_basis_of_forall_form_swap hstar
+    (B := S.form.domRestrict₁₂ W W) fun u v ↦ S.form_swap u v
+  refine ⟨of fun k j ↦ (b j : κ → K) k, b.linearIndependent_coe_basis, fun i j hij ↦ ?_,
+    fun z ↦ ?_⟩
+  · -- The entries of `yᴴ y` are the values of the form on the columns of `y`.
+    exact (mul_apply' ..).trans ((hS (b i) (b j)).symm.trans (hb hij))
+  · -- `T` lies in the orthogonal complement of `W`, and has the same dimension.
+    have hT : T = W.orthogonalBilin S.form :=
+      Submodule.eq_of_le_of_finrank_eq
+        (Submodule.le_orthogonalBilin_orthogonalBilin (S := T) S.isRefl)
+        (by have := hdim W; omega)
+    have hbW : Submodule.span K (Set.range (of fun k j ↦ (b j : κ → K) k).col) = W :=
+      b.span_range_coe
+    rw [hbW, hT, Submodule.mem_orthogonalBilin]
+    simp only [hS]
 
 end TauCeti

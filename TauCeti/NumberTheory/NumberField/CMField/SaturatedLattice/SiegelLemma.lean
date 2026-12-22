@@ -8,10 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
 import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.NumberTheory.NumberField.CMField.Basic
@@ -38,7 +36,7 @@ codimension `s`, with `d(T)` the discriminant of its saturated lattice `T ⊗ �
 `T` is the common `h`-orthogonal of `s` nonzero vectors `X_1, …, X_s` of `Λ` with
 `(∏_i ‖X_i‖)^(2f) ≤ (f s rd_E)^(f s) · d(T)`. The `X_i` are the vectors `y v_j` for an orthogonal
 basis `y` of the orthogonal complement `W` of `T`
-(`TauCeti.exists_isOrthoᵢ_basis_of_forall_form_swap`), with `a` chosen so that `y a` spans the
+(`TauCeti.exists_isDiag_mem_iff_forall_mem_span_col`), with `a` chosen so that `y a` spans the
 saturated lattice of `W`; that lattice has the discriminant of the saturated lattice of `T`
 (`NumberField.FiniteAdeleRing.latticeDiscriminant_saturatedLattice_eq_of_orthogonal`).
 
@@ -154,38 +152,6 @@ theorem exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspos
     _ ≤ _ := mul_le_mul_of_nonneg_left hbound (latticeDiscriminant_nonneg _)
     _ = _ := by rw [Fintype.card_fin, mul_comm]
 
-/-- A subspace `T ⊂ E^κ` of codimension `s` is the orthogonal, for the standard hermitian form, of
-the span of the `s` independent columns of a matrix `y` with diagonal Gram matrix `yᴴ y`. -/
-private theorem exists_isDiag_mem_iff_forall_mem_span_col
-    {T : Submodule E (κ → E)} (hs : Module.finrank E T + s = Fintype.card κ) :
-    ∃ y : Matrix κ (Fin s) E, LinearIndependent E y.col ∧ (yᴴ * y).IsDiag ∧
-      ∀ z, z ∈ T ↔ ∀ w ∈ Submodule.span E (Set.range y.col), star w ⬝ᵥ z = 0 := by
-  classical
-  let S := SignedHermitianSpace.standard (starRingEnd E) κ
-  have hS (v w : κ → E) : S.form v w = star v ⬝ᵥ w := SignedHermitianSpace.standard_form_apply v w
-  have hdim (U : Submodule E (κ → E)) :
-      Module.finrank E U + Module.finrank E (U.orthogonalBilin S.form) = Fintype.card κ :=
-    (U.finrank_add_finrank_orthogonalBilin (σ := starRingAut) S.separatingLeft).trans
-      (Module.finrank_fintype_fun_eq_card E)
-  -- An orthogonal basis `b` of the orthogonal complement `W` of `T`.
-  set W := T.orthogonalBilin S.form
-  obtain rfl : Module.finrank E W = s := Nat.add_left_cancel ((hdim T).trans hs.symm)
-  obtain ⟨b, hb⟩ := exists_isOrthoᵢ_basis_of_forall_form_swap
-    (TauCeti.NumberField.IsCMField.exists_star_ne_self E) (B := S.form.domRestrict₁₂ W W)
-    fun u v ↦ S.form_swap u v
-  refine ⟨of fun k j ↦ (b j : κ → E) k, b.linearIndependent_coe_basis, fun i j hij ↦ ?_,
-    fun z ↦ ?_⟩
-  · -- The entries of `yᴴ y` are the values of the form on the columns of `y`.
-    exact (mul_apply' ..).trans ((hS (b i) (b j)).symm.trans (hb hij))
-  · -- `T` lies in the orthogonal complement of `W`, and has the same dimension.
-    have hT : T = W.orthogonalBilin S.form :=
-      Submodule.eq_of_le_of_finrank_eq (fun t ht w hw ↦ by
-        rw [S.form_swap, hw t ht, map_zero, smul_zero]) (by have := hdim W; omega)
-    have hbW : Submodule.span E (Set.range (of fun k j ↦ (b j : κ → E) k).col) = W :=
-      b.span_range_coe
-    rw [hbW, hT, Submodule.mem_orthogonalBilin]
-    simp only [hS]
-
 /-- **Siegel's lemma** over a CM field `E`, with `f` infinite places and root discriminant
 `rd_E`. Let `H` be a `κ × κ` matrix over `𝔸_f` with `Hᴴ H = 1`, so that
 `Λ = {x ∈ E^κ : H x ∈ Ô^κ}` is a lattice of the genus of `𝒪_E^κ` with the standard hermitian form
@@ -206,12 +172,14 @@ theorem exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscrim
             (Fintype.card (InfinitePlace E) * s) *
           latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
   -- An orthogonal basis `y` of the orthogonal complement `W` of `T`, which has dimension `s`.
-  obtain ⟨y, hy, hdiag, hT⟩ := exists_isDiag_mem_iff_forall_mem_span_col hs
+  obtain ⟨y, hy, hdiag, hT⟩ := exists_isDiag_mem_iff_forall_mem_span_col
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self E) hs
   set W := Submodule.span E (Set.range y.col)
   have hWs : Module.finrank E W = s := by rw [finrank_span_eq_card hy, Fintype.card_fin]
   -- The saturated lattice of `W` is spanned by the columns of `y a`, and its discriminant is that
   -- of `T`.
-  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice hy rfl ⟨Hᴴ, hH⟩
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice (H := H) hy rfl
+    ⟨Hᴴ, by rw [← Matrix.mul_assoc, hH, Matrix.one_mul]⟩
   have hd : latticeDiscriminant s (saturatedLattice W H) =
       latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
     rw [← hWs]
