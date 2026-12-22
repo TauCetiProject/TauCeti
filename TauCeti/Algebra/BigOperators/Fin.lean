@@ -772,14 +772,26 @@ theorem wordMultiIndex_apply {n k : ℕ} (r : Fin k → Fin n) (i : Fin n) :
     wordMultiIndex r i = #{j | r j = i} :=
   (rfl)
 
-/-- The multi-index of a word of length `k` has order `k`. -/
-theorem wordMultiIndex_mem_piAntidiag {n k : ℕ} (r : Fin k → Fin n) :
-    wordMultiIndex r ∈ Finset.piAntidiag (Finset.univ : Finset (Fin n)) k := by
+/-- The entries of the multi-index of a word of length `k` sum to `k`. -/
+@[simp]
+theorem sum_wordMultiIndex {n k : ℕ} (r : Fin k → Fin n) : ∑ i, wordMultiIndex r i = k := by
   have h := Finset.card_eq_sum_card_fiberwise (f := r) (s := Finset.univ) (t := Finset.univ)
     fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _)
-  have hsum : ∑ i, wordMultiIndex r i = k := by
-    simpa only [wordMultiIndex_apply, Finset.card_univ, Fintype.card_fin] using h.symm
-  exact Finset.mem_piAntidiag.2 ⟨hsum, by simp⟩
+  simpa only [wordMultiIndex_apply, Finset.card_univ, Fintype.card_fin] using h.symm
+
+/-- The multi-index of a word of length `k` has order `k`. -/
+theorem wordMultiIndex_mem_piAntidiag {n k : ℕ} (r : Fin k → Fin n) :
+    wordMultiIndex r ∈ Finset.piAntidiag (Finset.univ : Finset (Fin n)) k :=
+  Finset.mem_piAntidiag.2 ⟨sum_wordMultiIndex r, by simp⟩
+
+/-- The multi-index of the ordered word `TauCeti.multiIndexWord α` is `α`. In the other order, a
+word is only a permutation of the ordered word of its multi-index
+(`TauCeti.ofFn_perm_ofFn_multiIndexWord`). -/
+@[simp]
+theorem wordMultiIndex_multiIndexWord {n : ℕ} (α : Fin n → ℕ) :
+    wordMultiIndex (multiIndexWord α) = α := by
+  funext i
+  rw [wordMultiIndex_apply, card_filter_multiIndexWord_eq]
 
 /-- A word is a permutation of the ordered word `TauCeti.multiIndexWord` of its multi-index. -/
 theorem ofFn_perm_ofFn_multiIndexWord {n k : ℕ} (r : Fin k → Fin n) :
