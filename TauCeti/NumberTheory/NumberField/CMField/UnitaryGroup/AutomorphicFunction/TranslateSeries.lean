@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Series
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The series of translates of automorphic forms
@@ -86,28 +88,16 @@ theorem hasSum_integral_mul_rallisSeries [MeasurableMul (adelicUnitaryGroup E s)
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
         c (cosetRep q) * ∫ z, f z * y (j z * adelicUnitaryGroup.ofFinite E s (cosetRep q)) ∂ν)
       (∫ z, f z * rallisSeries c A y (j z) ∂ν) := by
-  -- The level `K_A` is open in the second countable group `G_f`, so it has countably many cosets.
-  have : DiscreteTopology (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :=
-    QuotientGroup.discreteTopology (isOpen_integralOn A)
   have : Countable (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :=
-    TopologicalSpace.separableSpace_iff_countable.1 inferInstance
-  let term (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) (z : Z) : ℂ :=
-    c (cosetRep q) * (f z * y (j z * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
-  have h_int q : Integrable (term q) ν :=
-    (hf.mul_bdd (hy_meas.comp_aemeasurable (hj.mul_const _)).aestronglyMeasurable
-      (.of_forall fun _ ↦ hy _)).const_mul _
-  have h_le q : ∫ z, ‖term q z‖ ∂ν ≤ ‖c (cosetRep q)‖ * ∫ z, ‖f z‖ * C ∂ν := by
-    rw [← integral_const_mul]
-    refine integral_mono (h_int q).norm ((hf.norm.mul_const C).const_mul _) fun z ↦ ?_
-    simp only [term, norm_mul]
-    gcongr
-    exact hy _
-  have h_summable : Summable fun q ↦ ∫ z, ‖term q z‖ ∂ν :=
-    (hc.mul_right _).of_nonneg_of_le (fun q ↦ integral_nonneg fun z ↦ norm_nonneg _) h_le
-  have h_series z : ∑' q, term q z = f z * rallisSeries c A y (j z) := by
-    simp only [rallisSeries_def, term, ← tsum_mul_left, mul_left_comm (f z)]
-  simpa only [h_series, term, integral_const_mul] using
-    hasSum_integral_of_summable_integral_norm h_int h_summable
+    QuotientGroup.countable_of_isOpen (isOpen_integralOn A)
+  have h_sum := TauCeti.MeasureTheory.hasSum_integral_smul_of_tsum_norm_le hf
+    (W := fun (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) z ↦
+      c (cosetRep q) * y (j z * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
+    (fun q ↦ ((hy_meas.comp_aemeasurable (hj.mul_const _)).const_mul _).aestronglyMeasurable)
+    (.of_forall fun z ↦ summable_norm_rallisSeries_term hc hy (j z))
+    (.of_forall fun z ↦ (summable_norm_rallisSeries_term hc hy (j z)).tsum_le_tsum
+      (fun _ ↦ norm_mul_le_of_le le_rfl (hy _)) (hc.mul_right C))
+  simpa only [smul_eq_mul, mul_left_comm (f _), integral_const_mul, ← rallisSeries_def] using h_sum
 
 /-- **The series of translates commutes with right convolution over the real points**: for
 `∑_q ‖c(r(q))‖ < ∞`, integrable `k` and bounded measurable `y`, the convolution `R(k)` of the series
@@ -139,7 +129,7 @@ theorem hasSum_petersson_rallisSeries [MeasurableMul (adelicUnitaryGroup E s)]
       (adelicUnitaryGroup.petersson ν y' fun g ↦ rallisSeries c A y (g * x)) := by
   simp only [adelicUnitaryGroup.petersson_def]
   exact hasSum_integral_mul_rallisSeries hc hy hy_meas
-    (Complex.conjCLE.toContinuousLinearMap.integrable_comp hy')
+    (by simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp hy')
     (measurable_mul_const x).aemeasurable
 
 end Integration
@@ -184,16 +174,23 @@ theorem rallisSeries_mul_ofFinite
     have h_mk : a • q = ((a * r : finiteAdelicUnitaryGroup E ι) :
         finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
       rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, hr, mk_cosetRep]
-    have h_comm : a * b * r = a * r * b := by
-      rw [mul_assoc, mul_assoc,
-        (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb hr_supp).eq]
+    have h_comm : b * r = r * b :=
+      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb hr_supp).eq
     -- The representative of `a • q` is `a r t` with `t ∈ K₀` supported on `A ∪ conj A`.
-    have ht := inv_mul_cosetRep_mem har
-    have h_rep := mul_inv_cancel_left (a * r) (cosetRep (a • q))
-    rw [← h_mk] at ht
+    obtain ⟨t, ht, h_rep⟩ : ∃ t ∈ integralAdelicUnitaryGroup E ι ⊓
+        supportedOn E ι (A ∪ conjPlace ⁻¹' A), cosetRep (a • q) = a * r * t :=
+      ⟨_, by rw [h_mk]; exact inv_mul_cosetRep_mem har, (mul_inv_cancel_left _ _).symm⟩
+    have h_shift : y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
+        adelicUnitaryGroup.ofFinite E s r) =
+        y (g * adelicUnitaryGroup.ofFinite E s (a * r * t)) := calc
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s b) := by
+        simp only [mul_assoc, ← map_mul, h_comm]
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r)) := hb_fix _
+      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s t) :=
+        (hy t ht _).symm
+      _ = _ := by simp only [map_mul, mul_assoc]
     simp only [term]
-    rw [← h_rep, hc_right _ har _ ht, hc_left a ha r hr_supp, mul_assoc g, ← map_mul, h_comm,
-      map_mul _ (a * r) b, ← mul_assoc g, hb_fix, map_mul _ (a * r), ← mul_assoc g, hy _ ht]
+    rw [h_rep, hc_right _ har t ht, hc_left a ha r hr_supp, h_shift]
   rw [rallisSeries_def, rallisSeries_def, tsum_congr h_term]
   exact (MulAction.toPerm a).tsum_eq term
 

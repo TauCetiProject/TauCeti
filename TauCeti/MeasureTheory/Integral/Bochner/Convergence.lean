@@ -48,6 +48,11 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
   such an integral when the weight is perturbed uniformly on a finite-measure or compact set.
 
+## Termwise integration
+
+* `hasSum_integral_smul_of_tsum_norm_le`: a series of functions whose sum of norms is bounded can
+  be integrated term by term against an integrable function.
+
 ## Integrals against measures of small mass
 
 * `tendsto_integral_of_tendsto_measureReal_univ`: integrals of functions eventually bounded by a
@@ -99,6 +104,29 @@ theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : 
   · filter_upwards [hf] with j hj
     exact ofReal_integral_norm_eq_lintegral_eNorm hj
   · rw [ENNReal.ofReal_zero]
+
+/-- **Termwise integration of a bounded series against an integrable function.** Let `f` be
+integrable, and let `W i` be countably many almost everywhere strongly measurable functions with
+`∑ i, ‖W i x‖` convergent and at most `C` for almost all `x`. Then `∑ i, ∫ f • W i` converges to
+`∫ f • ∑ i, W i`. -/
+theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [Countable J] {μ : Measure α}
+    {f : α → 𝕜} (hf : Integrable f μ) {W : J → α → F} {C : ℝ}
+    (hW : ∀ i, AEStronglyMeasurable (W i) μ) (hs : ∀ᵐ x ∂μ, Summable fun i ↦ ‖W i x‖)
+    (hC : ∀ᵐ x ∂μ, ∑' i, ‖W i x‖ ≤ C) :
+    HasSum (fun i ↦ ∫ x, f x • W i x ∂μ) (∫ x, f x • ∑' i, W i x ∂μ) := by
+  have hi i : Integrable (fun x ↦ f x • W i x) μ := hf.smul_bdd C (hW i) <| by
+    filter_upwards [hs, hC] with x hsx hCx
+    exact (hsx.le_tsum i fun _ _ ↦ norm_nonneg _).trans hCx
+  simp only [← tsum_const_smul'']
+  refine hasSum_integral_of_summable_integral_norm hi
+    (summable_of_sum_le (c := ∫ x, ‖f x‖ * C ∂μ) (fun _ ↦ by positivity) fun t ↦ ?_)
+  rw [← integral_finsetSum _ fun i _ ↦ (hi i).norm]
+  refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hi i).norm) (hf.norm.mul_const C) ?_
+  filter_upwards [hs, hC] with x hsx hCx
+  simp only [norm_smul, ← Finset.mul_sum]
+  gcongr
+  exact (hsx.sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans hCx
 
 /-- Integrals against measures `ν i` carried by a set `s`, whose masses tend to zero, of functions
 eventually bounded on `s` by a common constant tend to zero. -/
