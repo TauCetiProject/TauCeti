@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.AwayLevel
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Level
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Commensurable
@@ -30,9 +30,9 @@ compact open subgroups are commensurable, so the global integral points of any t
 commensurable for the same `S`. For the same reason the rational points in any compact open
 subgroup `W` of `G(𝔸_{K,f}^S)` form an `S`-arithmetic subgroup, and an arbitrary subgroup is
 `S`-arithmetic exactly when it is commensurable with the one cut out by `W`. In particular the
-groups `Γ_{x,U} = G(K) ∩ x U x⁻¹` of `TauCeti.AdelicPoints.levelArithmetic` are arithmetic. Not
-every arithmetic subgroup is of this form: a noncongruence subgroup of finite index in `SL₂(ℤ)` is
-arithmetic.
+groups `Γ_{x,U} = G(K) ∩ x U x⁻¹` of `TauCeti.AdelicPoints.levelArithmetic` for compact open levels
+`U` are arithmetic. A noncongruence subgroup of finite index in `SL₂(ℤ)`, if one is given, is
+arithmetic but is not of the form `Γ_{x,U}` for any open `U`; see the examples file.
 
 The set `S` is fixed throughout: enlarging `S` usually changes the commensurability class.
 
@@ -217,7 +217,7 @@ theorem IsSArithmetic.map_conj (hΓ : IsSArithmetic S Γ) (g : WithConv (H →�
   exact hΓ.of_commensurable <|
     (Commensurable.commensurator_mem_iff Γ g).1 (hΓ.commensurator_eq_top ▸ Subgroup.mem_top g)
 
-/-- **The arithmetic subgroups of compact open levels are arithmetic.** For a compact open subgroup
+/-- **The groups of compact open levels are arithmetic.** For a compact open subgroup
 `U` of `G(𝔸_{K,f})` and a finite adelic point `x`, the group `Γ_{x,U} = G(K) ∩ x U x⁻¹` is
 `∅`-arithmetic. -/
 theorem isSArithmetic_empty_levelArithmetic [Algebra.FiniteType K H] (x : FiniteAdelicPoints R K H)

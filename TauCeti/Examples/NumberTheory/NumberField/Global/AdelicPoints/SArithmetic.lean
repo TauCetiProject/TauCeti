@@ -13,12 +13,13 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SpecialLinear
 /-!
 # Examples of arithmetic subgroups
 
-* For the additive group `G_a` over `ℚ` and a nonzero integer `m`, the subgroups `ℤ` and `m⁻¹ℤ` of
-  `G_a(ℚ) = ℚ` are commensurable arithmetic subgroups: `ℤ` has index `m` in `m⁻¹ℤ`. They are
-  distinct for `m ≠ ±1`.
+* For the additive group `G_a` over `ℚ` and a nonzero natural number `m`, the subgroups `ℤ` and
+  `m⁻¹ℤ` of `G_a(ℚ) = ℚ` are commensurable arithmetic subgroups: `ℤ` has index `m` in `m⁻¹ℤ`, so
+  they are distinct for `m ≠ 1`.
 * A subgroup of finite index in `SL₂(ℤ)` is an arithmetic subgroup of `SL₂(ℚ)`. If it is not a
   congruence subgroup, it is not of the form `SL₂(ℚ) ∩ x U x⁻¹` for an open subgroup `U` of
-  `SL₂(𝔸_f)`: the arithmetic subgroups attached to levels are not all the arithmetic subgroups.
+  `SL₂(𝔸_f)`. So a noncongruence subgroup, if one is given, is an arithmetic subgroup not attached
+  to a level; no noncongruence subgroup is constructed here.
 
 ## References
 
@@ -36,13 +37,6 @@ open AdelicPoints IntegralModel
 
 /-! ### The additive group -/
 
-/-- The coordinate of `G_a` generates its coordinate algebra. -/
-theorem adjoin_ι_one (O : Type*) [CommRing O] :
-    Algebra.adjoin O {SymmetricAlgebra.ι O O 1} = ⊤ := by
-  have h := SymmetricAlgebra.adjoin_range_ι_comp_eq_top_of_span_eq_top (R := O) (M := O)
-    (fun _ : Unit ↦ 1) (by simp)
-  rwa [Set.range_comp, Set.range_const, Set.image_singleton] at h
-
 /-- The standard integral model of `G_a` over `ℤ`. -/
 noncomputable def additiveModel :
     SIntegerModel ℤ ℚ (SymmetricAlgebra ℚ ℚ) (∅ : Set (HeightOneSpectrum ℤ)) where
@@ -50,7 +44,7 @@ noncomputable def additiveModel :
     ((∅ : Set (HeightOneSpectrum ℤ)).integer ℚ))
   finitePresentation := Algebra.FinitePresentation.of_finiteType.1 <|
     ⟨⟨{SymmetricAlgebra.ι _ _ 1}, by
-      simpa using adjoin_ι_one ((∅ : Set (HeightOneSpectrum ℤ)).integer ℚ)⟩⟩
+      simpa using SymmetricAlgebra.adjoin_eq_top_of_ι_one_mem (Set.mem_singleton _)⟩⟩
   genericFiberEquiv := AdditiveGroup.gaScalarTensorBialgEquiv
 
 /-- The subgroup `ℤ a` of `G_a(ℚ) = ℚ`. -/
@@ -61,14 +55,15 @@ noncomputable def multiples (a : ℚ) : Subgroup (WithConv (SymmetricAlgebra ℚ
 /-- A point of `G_a(ℚ)` lies in `ℤ a` exactly when its coordinate does. -/
 theorem mem_multiples {a : ℚ} {g : WithConv (SymmetricAlgebra ℚ ℚ →ₐ[ℚ] ℚ)} :
     g ∈ multiples a ↔ g.ofConv (SymmetricAlgebra.ι ℚ ℚ 1) ∈ AddSubgroup.zmultiples a := by
-  rw [← AdditiveGroup.toAdd_gaPointsMulEquiv]
-  rfl
+  rw [multiples, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, Multiplicative.mem_toSubgroup,
+    AdditiveGroup.toAdd_gaPointsMulEquiv]
 
 /-- The global integral points of the standard model of `G_a` are `ℤ`. -/
 theorem globalPoints_additiveModel :
     additiveModel.globalPoints ∅ subset_rfl = multiples 1 := by
   ext g
-  rw [additiveModel.mem_globalPoints_iff_of_adjoin_eq_top subset_rfl (adjoin_ι_one _),
+  rw [additiveModel.mem_globalPoints_iff_of_adjoin_eq_top subset_rfl
+      (SymmetricAlgebra.adjoin_eq_top_of_ι_one_mem (Set.mem_singleton _)),
     mem_multiples, AddSubgroup.mem_zmultiples_iff]
   have h : additiveModel.genericFiberEquiv (1 ⊗ₜ SymmetricAlgebra.ι _ _ 1) =
       SymmetricAlgebra.ι ℚ ℚ 1 := by
@@ -136,7 +131,7 @@ theorem isSArithmetic_rationalImage (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] 
     (SIntegerModel.specialLinear ℚ 2 (∅ : Set (HeightOneSpectrum ℤ))) subset_rfl
   exact (htop ▸ h).of_le (Subgroup.map_mono le_top)
 
-/-- **Not every arithmetic subgroup is attached to a level.** If `Γ` is a noncongruence subgroup of
+/-- **Noncongruence subgroups are not attached to levels.** If `Γ` is a noncongruence subgroup of
 `SL₂(ℤ)`, then its image in `SL₂(ℚ)` is not `SL₂(ℚ) ∩ x U x⁻¹` for any open subgroup `U` of
 `SL₂(𝔸_f)`. -/
 theorem rationalImage_ne_levelArithmetic {Γ : Subgroup SL(2, ℤ)} (hΓ : ¬IsCongruenceSubgroup Γ)

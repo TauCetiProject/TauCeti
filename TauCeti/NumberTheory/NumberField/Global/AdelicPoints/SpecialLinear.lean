@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -22,18 +22,20 @@ Let `R` be a Dedekind domain with fraction field `K`. The special linear group `
 primes of `R`. Its global integral points are the matrices with `S`-integral entries, so for
 `S = ∅` they are the image of `SLₙ(R)` in `SLₙ(K)`.
 
-For an open subgroup `U` of `SLₙ(𝔸_{K,f})` the arithmetic group `SLₙ(K) ∩ x U x⁻¹` contains a
-principal congruence subgroup of `SLₙ(R)`, because the principal congruence levels form a basis of
-neighbourhoods of the identity in `GLₙ(𝔸_{K,f})`.
+For an open subgroup `U` of `SLₙ(𝔸_{K,f})` the group `Γ_{x,U} = SLₙ(K) ∩ x U x⁻¹` contains the
+image of a principal congruence subgroup of `SLₙ(R)`, because the principal congruence levels form
+a basis of neighbourhoods of the identity in `GLₙ(𝔸_{K,f})`.
 
 ## Main declarations
 
-* `TauCeti.IntegralModel.SIntegerModel.specialLinear`: the standard model of `SLₙ`.
+* `TauCeti.IntegralModel.SIntegerModel.specialLinear`: the standard model of `SLₙ`, with
+  `TauCeti.IntegralModel.SIntegerModel.specialLinear_coord` and
+  `TauCeti.IntegralModel.SIntegerModel.specialLinear_genericFiberEquiv_apply` describing it.
 * `TauCeti.IntegralModel.SIntegerModel.mem_globalPoints_specialLinear_iff`,
   `TauCeti.IntegralModel.SIntegerModel.map_globalPoints_specialLinear_empty`: its global integral
   points.
-* `TauCeti.AdelicPoints.exists_ne_bot_forall_mem_levelArithmetic_specialLinear`: the arithmetic
-  groups of open levels of `SLₙ` contain principal congruence subgroups.
+* `TauCeti.AdelicPoints.exists_ne_bot_forall_mem_levelArithmetic_specialLinear`: for an open
+  level `U` of `SLₙ`, the group `Γ_{x,U}` contains the image of a principal congruence subgroup.
 -/
 
 public section
@@ -51,12 +53,28 @@ namespace IntegralModel.SIntegerModel
 
 /-- **The standard integral model of `SLₙ`** away from a set `S` of places: the special linear
 group over the `S`-integers. -/
-noncomputable def specialLinear (S : Set (HeightOneSpectrum R)) :
+@[expose] noncomputable def specialLinear (S : Set (HeightOneSpectrum R)) :
     SIntegerModel R K (SpecialLinear.coordinateHopfAlgebra K n) S where
   coord := SpecialLinear.coordinateHopfAlgebra (S.integer K) n
   finitePresentation := inferInstance
   genericFiberEquiv :=
     CommHopfAlgCat.ofIso (SpecialLinear.coordinateHopfAlgebraBaseChangeIso (S.integer K) K n)
+
+/-- The coordinate algebra of the standard model is the coordinate algebra of `SLₙ` over the
+`S`-integers. -/
+@[simp]
+theorem specialLinear_coord (S : Set (HeightOneSpectrum R)) :
+    (specialLinear K n S).coord = SpecialLinear.coordinateHopfAlgebra (S.integer K) n :=
+  (rfl)
+
+/-- The generic fibre isomorphism of the standard model acts as the base change isomorphism of the
+coordinate algebra of `SLₙ`. -/
+@[simp]
+theorem specialLinear_genericFiberEquiv_apply (S : Set (HeightOneSpectrum R))
+    (x : K ⊗[S.integer K] (specialLinear K n S).coord) :
+    (specialLinear K n S).genericFiberEquiv x =
+      (SpecialLinear.coordinateHopfAlgebraBaseChangeIso (S.integer K) K n).hom.hom x :=
+  (rfl)
 
 variable {S T : Set (HeightOneSpectrum R)} {K n}
 
@@ -105,9 +123,10 @@ namespace AdelicPoints
 
 variable {K n}
 
-/-- **The arithmetic groups of open levels of `SLₙ` contain principal congruence subgroups.** For
-an open subgroup `U` of `SLₙ(𝔸_{K,f})` and a finite adelic point `x` there is a nonzero ideal `N`
-of `R` such that every `γ ∈ SLₙ(R)` with `γ ≡ 1 mod N` lies in `SLₙ(K) ∩ x U x⁻¹`. -/
+/-- **Groups of open levels of `SLₙ` contain principal congruence subgroups.** For an open subgroup
+`U` of `SLₙ(𝔸_{K,f})` and a finite adelic point `x`, the group `Γ_{x,U} = SLₙ(K) ∩ x U x⁻¹`
+contains the image of a principal congruence subgroup of `SLₙ(R)`: there is a nonzero ideal `N` of
+`R` such that every `γ ∈ SLₙ(R)` with `γ ≡ 1 mod N` lies in `Γ_{x,U}`. -/
 theorem exists_ne_bot_forall_mem_levelArithmetic_specialLinear
     (x : FiniteAdelicPoints R K (SpecialLinear.coordinateHopfAlgebra K n))
     {U : Subgroup (FiniteAdelicPoints R K (SpecialLinear.coordinateHopfAlgebra K n))}
