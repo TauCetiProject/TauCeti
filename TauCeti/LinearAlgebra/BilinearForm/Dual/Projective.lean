@@ -48,8 +48,7 @@ theorem LinearMap.BilinForm.exists_sum_apply_smul_eq_of_projective {A K V : Type
   induction hx using Submodule.span_induction with
   | mem x hx =>
     have h (j : Fin n) : B (d j) x = algebraMap A K (φ j ⟨x, hx⟩) := by
-      rw [← B.dualSubmodulePairing_spec (d j) ⟨x, hx⟩]
-      exact congrArg _ (LinearMap.congr_fun (hd j) ⟨x, hx⟩)
+      rw [← hd j, dualSubmoduleToDual_apply_apply, dualSubmodulePairing_spec]
     simpa [h] using congrArg Subtype.val (hb ⟨x, hx⟩)
   | zero => simp
   | add x y _ _ hx hy => simp only [map_add, add_smul, Finset.sum_add_distrib, hx, hy]

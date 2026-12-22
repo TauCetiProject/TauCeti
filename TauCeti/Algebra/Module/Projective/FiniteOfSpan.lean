@@ -39,8 +39,14 @@ theorem Submodule.finite_of_projective {A V : Type*} (K : Type*) [CommRing A] [F
   -- `J` contains the coordinates which occur in the elements of the span of `t`.
   obtain ⟨J, hJ⟩ :=
     (s ∘ₗ Submodule.inclusion (Submodule.span_le.2 htM)).exists_finset_support_subset
-  refine ⟨⟨J, eq_top_iff.2 fun m _ => Submodule.mem_span_set.2 ⟨s m, ?_, LinearMap.congr_fun hs m⟩⟩⟩
+  have hsum (m : M) : (s m).sum (fun i r => r • i) = m := by
+    simpa only [LinearMap.comp_apply, Finsupp.linearCombination_apply, id_eq, LinearMap.id_apply]
+      using LinearMap.congr_fun hs m
+  refine ⟨⟨J, eq_top_iff.2 fun m _ => Submodule.mem_span_set.2 ⟨s m, ?_, hsum m⟩⟩⟩
   obtain ⟨a, ha⟩ := multiple_mem_span_of_mem_localization_span A⁰ K t (m : V)
     (hspan ▸ Submodule.subset_span m.property)
-  have h : (s ((a : A) • m)).support ⊆ J := hJ ⟨_, ha⟩
-  rwa [map_smul, Finsupp.support_smul_eq (nonZeroDivisors.coe_ne_zero a), ← Finset.coe_subset] at h
+  have hm : Submodule.inclusion (Submodule.span_le.2 htM) ⟨a • (m : V), ha⟩ = (a : A) • m :=
+    Subtype.ext (by simp only [Submodule.coe_inclusion, Submodule.coe_smul, Submonoid.smul_def])
+  have h := hJ ⟨a • (m : V), ha⟩
+  rwa [LinearMap.comp_apply, hm, map_smul,
+    Finsupp.support_smul_eq (nonZeroDivisors.coe_ne_zero a), ← Finset.coe_subset] at h
