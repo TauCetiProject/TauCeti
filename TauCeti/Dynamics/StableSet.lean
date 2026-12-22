@@ -237,6 +237,7 @@ theorem apply_mem_stableSetRateLT_iff :
     ring
 
 /-- The preimage of the stable set of `T x` is the stable set of `x`. -/
+@[simp]
 theorem preimage_stableSet : T ⁻¹' stableSet T (T x) = stableSet T x :=
   ext fun _ ↦ apply_mem_stableSet_iff
 
@@ -245,6 +246,7 @@ theorem mapsTo_stableSet : MapsTo T (stableSet T x) (stableSet T (T x)) :=
   fun _ ↦ apply_mem_stableSet_iff.2
 
 /-- The preimage of `W^s_{<c}(T x)` is `W^s_{<c}(x)`. -/
+@[simp]
 theorem preimage_stableSetRateLT : T ⁻¹' stableSetRateLT T c (T x) = stableSetRateLT T c x :=
   ext fun _ ↦ apply_mem_stableSetRateLT_iff
 
@@ -253,6 +255,7 @@ theorem mapsTo_stableSetRateLT : MapsTo T (stableSetRateLT T c x) (stableSetRate
   fun _ ↦ apply_mem_stableSetRateLT_iff.2
 
 /-- After any number of steps: `T^[n] y ∈ W^s(T^[n] x)` exactly when `y ∈ W^s(x)`. -/
+@[simp]
 theorem iterate_mem_stableSet_iff (n : ℕ) :
     T^[n] y ∈ stableSet T (T^[n] x) ↔ y ∈ stableSet T x := by
   induction n with
@@ -260,6 +263,7 @@ theorem iterate_mem_stableSet_iff (n : ℕ) :
   | succ n ih => rw [iterate_succ_apply', iterate_succ_apply', apply_mem_stableSet_iff, ih]
 
 /-- After any number of steps: `T^[n] y ∈ W^s_{<c}(T^[n] x)` exactly when `y ∈ W^s_{<c}(x)`. -/
+@[simp]
 theorem iterate_mem_stableSetRateLT_iff (n : ℕ) :
     T^[n] y ∈ stableSetRateLT T c (T^[n] x) ↔ y ∈ stableSetRateLT T c x := by
   induction n with
@@ -418,15 +422,54 @@ theorem unstableSet_eq_or_disjoint (f : X ≃ₜ X) (x y : X) :
     f.unstableSet x = f.unstableSet y ∨ Disjoint (f.unstableSet x) (f.unstableSet y) :=
   stableSet_eq_or_disjoint f.symm x y
 
+/-- The point `f.symm y` lies in the stable set of `f.symm x` exactly when `y` lies in that of
+`x`. -/
+@[simp]
+theorem symm_apply_mem_stableSet_iff : f.symm y ∈ stableSet f (f.symm x) ↔ y ∈ stableSet f x := by
+  rw [← apply_mem_stableSet_iff, apply_symm_apply, apply_symm_apply]
+
+/-- The point `f.symm y` lies in the unstable set of `f.symm x` exactly when `y` lies in that of
+`x`. -/
+@[simp]
+theorem symm_apply_mem_unstableSet_iff :
+    f.symm y ∈ f.unstableSet (f.symm x) ↔ y ∈ f.unstableSet x :=
+  apply_mem_stableSet_iff
+
+/-- The point `f y` lies in the unstable set of `f x` exactly when `y` lies in that of `x`. -/
+@[simp]
+theorem apply_mem_unstableSet_iff : f y ∈ f.unstableSet (f x) ↔ y ∈ f.unstableSet x := by
+  rw [← symm_apply_mem_unstableSet_iff, symm_apply_apply, symm_apply_apply]
+
+/-- After any number of steps: `f^[n] y ∈ W^u(f^[n] x)` exactly when `y ∈ W^u(x)`. -/
+@[simp]
+theorem iterate_mem_unstableSet_iff (n : ℕ) :
+    f^[n] y ∈ f.unstableSet (f^[n] x) ↔ y ∈ f.unstableSet x := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', iterate_succ_apply', apply_mem_unstableSet_iff, ih]
+
+/-- After any number of steps back: `f.symm^[n] y ∈ W^u(f.symm^[n] x)` exactly when
+`y ∈ W^u(x)`. -/
+@[simp]
+theorem symm_iterate_mem_unstableSet_iff (n : ℕ) :
+    f.symm^[n] y ∈ f.unstableSet (f.symm^[n] x) ↔ y ∈ f.unstableSet x :=
+  iterate_mem_stableSet_iff n
+
+/-- After any number of steps back: `f.symm^[n] y ∈ W^s(f.symm^[n] x)` exactly when
+`y ∈ W^s(x)`. -/
+@[simp]
+theorem symm_iterate_mem_stableSet_iff (n : ℕ) :
+    f.symm^[n] y ∈ stableSet f (f.symm^[n] x) ↔ y ∈ stableSet f x := by
+  simpa using iterate_mem_unstableSet_iff (f := f.symm) n
+
 /-- The preimage of the unstable set of `f x` is the unstable set of `x`. -/
-theorem preimage_unstableSet : f ⁻¹' f.unstableSet (f x) = f.unstableSet x := by
-  rw [← image_symm, unstableSet, image_stableSet f.symm.surjective, symm_apply_apply, unstableSet]
+@[simp]
+theorem preimage_unstableSet : f ⁻¹' f.unstableSet (f x) = f.unstableSet x :=
+  Set.ext fun _ ↦ apply_mem_unstableSet_iff
 
 /-- A homeomorphism carries the unstable set of `x` onto the unstable set of `f x`. -/
 theorem image_unstableSet_self : f '' f.unstableSet x = f.unstableSet (f x) := by
-  have h := preimage_stableSet (T := f.symm) (x := f x)
-  rw [symm_apply_apply, ← image_eq_preimage_symm] at h
-  simpa using h
+  rw [← preimage_unstableSet, image_preimage_eq _ f.surjective]
 
 /-- For a homeomorphism, the unstable set of the backward orbit of `x` is the unstable set of
 `x`. -/
