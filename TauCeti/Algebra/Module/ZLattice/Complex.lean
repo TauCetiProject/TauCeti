@@ -193,10 +193,12 @@ theorem IsIsogeny.natCast_mul_mem_smul (hN : IsIsogeny L L' a N) {u : ℂ} (hu :
   rw [← hN.degree_eq_relIndex, nsmul_eq_mul] at h
   exact h
 
-/-- If multiplication by `a ≠ 0` is an isogeny of degree `N` from `L` to `L'`, then
-`N (u / a) ∈ L` for every `u ∈ L'`. -/
-theorem IsIsogeny.natCast_mul_div_mem (hN : IsIsogeny L L' a N) (ha : a ≠ 0) {u : ℂ}
-    (hu : u ∈ L') : (N : ℂ) * (u / a) ∈ L := by
+/-- If multiplication by `a` is an isogeny of degree `N` from `L` to `L'`, then `N (u / a) ∈ L` for
+every `u ∈ L'`. -/
+theorem IsIsogeny.natCast_mul_div_mem (hN : IsIsogeny L L' a N) {u : ℂ} (hu : u ∈ L') :
+    (N : ℂ) * (u / a) ∈ L := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
   obtain ⟨l, hl, hlu⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
     (hN.natCast_mul_mem_smul hu)
   rw [smul_eq_mul] at hlu

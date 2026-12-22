@@ -14,7 +14,9 @@ import TauCeti.RingTheory.PowerSeries.Basic
 
 Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair.IsCMLattice`), and let
 `ι : ℂ →+* K` be a ring homomorphism into an ultrametric normed field `K`. Write `σ` for the
-reduced sigma function of `L`, `θ = L.translatedTheta t` and `x = L.translatedX t`, and let
+reduced sigma function of `L`, `θ = L.translatedTheta t`, `x = L.translatedX t`,
+`y = L.translatedY t a₁` and `𝒪⟦y⟧` for
+`PowerSeries.substSubring (Subring.unitClosedBall K) ((taylorSeries y 0).map ι)`, and let
 `z ↦ α z` (`α ≠ 0`) be a self-isogeny of `L` of degree `ν`.
 
 * `PeriodPair.IsCMLattice.exists_taylorSeries_reducedSigma_sq_comp_mul_eq`: the Taylor series of
@@ -25,7 +27,8 @@ reduced sigma function of `L`, `θ = L.translatedTheta t` and `x = L.translatedX
   through `ι`, `x (α z) · u ^ 2 = R (x)` for a series `u ∈ 𝒪⟦y⟧` with constant coefficient `1`.
 
 `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_translatedX_mul_sq_eq_aeval` is the input
-of the bound `o(α) ≤ α conj α` on the inseparable degree.
+of the bound by `ν` on the order modulo the maximal ideal of the rescaled series `y (α z)` in `y`,
+the inseparable degree of `α`.
 
 ## Provenance
 
@@ -77,7 +80,7 @@ theorem exists_taylorSeries_reducedSigma_sq_comp_mul_eq (h : L.IsCMLattice d t a
   rw [show 2 * ν / 2 = ν by omega] at hR_eq
   refine ⟨R, hR_int, fun i hi ↦ by have := hR_deg i hi; omega, ?_, by simpa using hR_taylor⟩
   have htor : ((2 * ν : ℕ) : ℂ) * (t / α) ∈ L.lattice := by
-    convert hiso.natCast_mul_div_mem hα hP.two_mul_mem using 1
+    convert hiso.natCast_mul_div_mem hP.two_mul_mem using 1
     push_cast
     ring
   -- Expand the torsion value along `R`; the largest term carries a unit coefficient.
@@ -103,7 +106,7 @@ theorem exists_taylorSeries_reducedSigma_sq_comp_mul_eq (h : L.IsCMLattice d t a
   refine ⟨i, hi_le, (hR_int i).antisymm ?_⟩
   calc
     1 = ‖∑ j ∈ Finset.range (ν + 1), ι (R.coeff j * m j)‖ := by
-      rw [← map_sum, ← hsum, hP.norm_map_torsionValue_reducedSigma_sq_eq_one]
+      rw [← map_sum, ← hsum, hP.norm_map_torsionValue_reducedSigma_pow_eq_one ι 2]
     _ ≤ ‖ι (R.coeff i)‖ * ‖ι (m i)‖ := by rwa [← norm_mul, ← map_mul]
     _ ≤ ‖ι (R.coeff i)‖ := mul_le_of_le_one_right (norm_nonneg _) (hm_le i hi_le)
 

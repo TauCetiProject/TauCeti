@@ -36,8 +36,8 @@ Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `�
 `|θ[u]| = |𝔨(u + t; Λ)|` for every `u`, and `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖` at every torsion point
 `u`, for `ι` into any seminormed ring with multiplicative norm
 (`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
-`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). The torsion value of `σ²` at `t` is a
-unit (`norm_map_torsionValue_reducedSigma_sq_eq_one`). Finally, torsion values pull back along a
+`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). The torsion value of `σ ^ k` at `t` is
+a unit (`norm_map_torsionValue_reducedSigma_pow_eq_one`). Finally, torsion values pull back along a
 degree-`N` isogeny (`PeriodPair.torsionValue_comp_mul_of_isIsogeny`), so integrality of
 degree-`k` torsion values under a ring homomorphism into a seminormed ring is preserved by pullback
 (`PeriodPair.norm_map_torsionValue_comp_mul_le_one`).
@@ -177,12 +177,12 @@ theorem kleinForm_pow_four (h : L.IsNormalizedPointed t a₁) : L.kleinForm t ^ 
   rw [kleinForm_eq_torsionValue_reducedSigma, AppellHumbertData.torsionValue_def,
     h.twistedTranslate_reducedSigma_zero_pow_four]
 
-/-- For a normalised pointed lattice `(Λ, t, a₁)`, the degree-two torsion value of `σ²` at `t` is a
-unit for every ring homomorphism `ι` into a seminormed ring with multiplicative norm: it is the
-square of a fourth root of unity. -/
-theorem norm_map_torsionValue_reducedSigma_sq_eq_one (h : L.IsNormalizedPointed t a₁) {R : Type*}
-    [SeminormedRing R] [NormMulClass R] [NormOneClass R] (ι : ℂ →+* R) :
-    ‖ι ((2 • ZLattice.sigmaSignData L.lattice).torsionValue (L.reducedSigma ^ 2) t)‖ = 1 := by
+/-- For a normalised pointed lattice `(Λ, t, a₁)`, the degree-`k` torsion value of `σ ^ k` at `t`
+is a unit for every ring homomorphism `ι` into a seminormed ring with multiplicative norm: it is
+the `k`-th power of a fourth root of unity. -/
+theorem norm_map_torsionValue_reducedSigma_pow_eq_one (h : L.IsNormalizedPointed t a₁)
+    {R : Type*} [SeminormedRing R] [NormMulClass R] [NormOneClass R] (ι : ℂ →+* R) (k : ℕ) :
+    ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue (L.reducedSigma ^ k) t)‖ = 1 := by
   rw [AppellHumbertData.torsionValue_nsmul_pow, AppellHumbertData.torsionValue_def, map_pow,
     norm_pow]
   have h4 := congrArg (‖ι ·‖) h.twistedTranslate_reducedSigma_zero_pow_four
