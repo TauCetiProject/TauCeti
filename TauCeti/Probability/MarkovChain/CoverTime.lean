@@ -114,14 +114,6 @@ theorem hittingAfter_le_coverTime {A : Finset S} {y : S} (hy : y ∈ A) (ω : �
     Function.hittingAfter ω {y} 0 ≤ coverTime A ω :=
   coverTime_le_iff.mp le_rfl y hy
 
-/-- If a path does not enter `s` before time `n`, then its entrance time into `s` is that of the
-path seen from time `n`, plus `n`. -/
-private theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set S} {ω : ℕ → S} {n : ℕ}
-    (hn : (n : WithTop ℕ) ≤ Function.hittingAfter ω s 0) :
-    Function.hittingAfter ω s 0 = Function.hittingAfter ((shift S)^[n] ω) s 0 + n := by
-  rw [← hittingAfter_coord_add, zero_add,
-    Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le n) hn]
-
 /-- For `y ∈ B`, the cover time of `B` equals the cover time `T` of `B.erase y` plus, if `y` is not
 visited by time `T`, the entrance time of `y` by the path seen from time `T`. -/
 theorem toENNReal_coverTime_eq_add_indicator [DecidableEq S] {B : Finset S} {y : S} (hy : y ∈ B)
@@ -225,6 +217,14 @@ theorem measurableSet_coverTime_lt_hittingAfter [MeasurableSpace S] {A : Finset 
       {ω | coverTime A ω < Function.hittingAfter ω {y} 0} := by
   simpa only [Set.compl_ofPred, not_le] using (IsStoppingTime.measurableSet_stopping_time_le
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter hy) (isStoppingTime_coverTime A hA)).compl
+
+/-- The event that a measurable singleton `{y}` is not yet visited when the measurable singletons
+of `A` are all visited is measurable. -/
+theorem measurableSet_setOf_coverTime_lt_hittingAfter [MeasurableSpace S] {A : Finset S}
+    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
+    MeasurableSet {ω | coverTime A ω < Function.hittingAfter ω {y} 0} :=
+  (isStoppingTime_coverTime A hA).measurableSpace_le _
+    (measurableSet_coverTime_lt_hittingAfter hA hy)
 
 end Finset
 

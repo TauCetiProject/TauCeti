@@ -82,14 +82,6 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
   [IsMarkovKernel κ] {ν : Measure S}
 
-/-- The event that `y` is not yet visited when the measurable singletons of `A` are all visited is
-measurable. -/
-private theorem measurableSet_setOf_coverTime_lt_hittingAfter {A : Finset S}
-    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
-    MeasurableSet {ω | coverTime A ω < Function.hittingAfter ω {y} 0} :=
-  (isStoppingTime_coverTime A hA).measurableSpace_le _
-    (measurableSet_coverTime_lt_hittingAfter hA hy)
-
 /-- **The mean cover time from the state visited last.** For `y ∈ B`, the mean time to cover `B` is
 the mean time `E τ_cov^(B \ {y})` to cover `B.erase y`, plus the integral, over the event that `y`
 is not yet visited at that time, of the mean time to hit `y` from the state the chain is in then. -/
