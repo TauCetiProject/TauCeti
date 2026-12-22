@@ -10,8 +10,9 @@ import Mathlib.AlgebraicGeometry.Artinian
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Strict normal crossings supports
@@ -167,7 +168,7 @@ Its maximal points have codimension one, while the generic points of the irreduc
 have codimension zero. -/
 theorem disjoint_genericPoints (hZ : X.IsSNCSupport Z) : Disjoint Z (genericPoints X) := by
   refine Set.disjoint_left.mpr fun z hz hgen ↦ ?_
-  have hmax : IsMax z := TauCeti.AlgebraicGeometry.Scheme.isMax_iff_mem_genericPoints.mpr hgen
+  have hmax : IsMax z := TauCeti.isMax_iff_mem_genericPoints.mpr hgen
   have h := hZ.coheight_eq_one_of_maximal ⟨hz, fun _ _ hzy ↦ hmax hzy⟩
   rw [coheight_eq_zero.mpr hmax] at h
   exact zero_ne_one h
@@ -226,7 +227,7 @@ theorem isSNCSupport_iff_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
       IsClosed Z ∧ IsNowhereDense Z ∧ ∀ z ∈ Z, IsRegularLocalRing (X.presheaf.stalk z) := by
   refine ⟨fun h ↦ ⟨h.isClosed, h.isNowhereDense, fun _ ↦ h.isRegularLocalRing⟩,
     fun ⟨hZ, hnd, hreg⟩ ↦ isSNCSupport_of_forall_coheight_eq_one hZ (fun z hz ↦
-      (TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_iff_notMem_genericPoints hX).mpr
+      (TauCeti.coheight_eq_one_iff_notMem_genericPoints hX).mpr
         (Set.disjoint_left.mp hnd.disjoint_genericPoints hz)) hreg⟩
 
 /-- **A closed point of affine `n`-space is not a strict normal crossings support for `n ≠ 1`.**

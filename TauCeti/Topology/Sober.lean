@@ -27,6 +27,9 @@ In a quasi-sober space where the closure of every component-generic point has no
 interior, a generization-stable subset is dense exactly when it contains all component-generic
 points.
 
+Even without `T₀`, the component-generic points of a quasi-sober space are the points which are
+maximal for the specialization preorder (`TauCeti.isMax_iff_mem_genericPoints`).
+
 In a sober space, `x ↦ closure {x}` is a bijection from component-generic points onto
 irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
@@ -93,6 +96,21 @@ theorem bijOn_closure_singleton_genericPoints :
     exact (genericPoints.isGenericPoint z).def.symm
 
 end TauCeti
+
+attribute [local instance] specializationPreorder in
+/-- In a quasi-sober space, the points which are maximal for the specialization preorder, that is,
+the points of codimension zero, are exactly the generic points of the irreducible components. A
+maximal point has the closure of the generic point of its irreducible component. -/
+theorem TauCeti.isMax_iff_mem_genericPoints [QuasiSober X] {x : X} :
+    IsMax x ↔ x ∈ genericPoints X := by
+  refine ⟨fun h ↦ ?_, fun hx y hxy ↦ specializes_iff_closure_subset.mpr
+    (Specializes.closure_eq_of_mem_genericPoints hxy hx).le⟩
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+  have hη := (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
+  change closure {x} ∈ irreducibleComponents X
+  rw [hη.closure_subset.antisymm (h hη).closure_subset]
+  exact (genericPoints.ofComponent C).property
 
 /-- The component-generic points are stable under generization. -/
 theorem TauCeti.stableUnderGeneralization_genericPoints {X : Type*} [TopologicalSpace X] :

@@ -31,8 +31,10 @@ it is the only maximal point: a point with no proper generization is generized b
 point and generizes it, hence equals it because the underlying space of a scheme is T₀. Since the
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
 irreducible scheme with its generic point. More generally, on any scheme the maximal points for
-this order are exactly the generic points of the irreducible components, so on a scheme of
-dimension at most one every other point has codimension exactly one. On an irreducible scheme
+this order are exactly the generic points of the irreducible components
+(`TauCeti.isMax_iff_mem_genericPoints`, for any quasi-sober space), so on a scheme of dimension
+at most one every other point has codimension exactly one
+(`TauCeti.coheight_eq_one_iff_notMem_genericPoints`). On an irreducible scheme
 of dimension at most one, every point other than the generic point has codimension exactly one.
 Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
 at most one is constant at the image of the source generic point.
@@ -53,12 +55,6 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Scheme.isMax_iff_mem_genericPoints`: the points of a scheme which are
-  maximal for the specialization order are exactly the generic points of its irreducible
-  components;
-* `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_iff_notMem_genericPoints`: on a scheme of
-  dimension at most one, the points of codimension one are exactly the points which are not
-  generic points of irreducible components;
 * `TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint`: the generic point of an irreducible
   scheme is maximal for the specialization order;
 * `TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax`: a point of an irreducible scheme
@@ -146,21 +142,6 @@ theorem exists_mem_ne_genericPoint {X : Scheme.{u}} [IrreducibleSpace X] [Jacobs
   rw [← hxη] at hy hz
   exact (hy.mem_closed hx rfl).trans (hz.mem_closed hx rfl).symm
 
-/-- The points of a scheme which are maximal for the specialization order, that is, the points of
-coheight zero, are exactly the generic points of its irreducible components. -/
-theorem isMax_iff_mem_genericPoints {X : Scheme.{u}} {x : X} : IsMax x ↔ x ∈ genericPoints X := by
-  rw [TauCeti.mem_genericPoints_iff]
-  exact ⟨fun h y hyx ↦ (hyx.antisymm (h hyx)).eq, fun h y hxy ↦ (h y hxy).le⟩
-
-/-- On a scheme of dimension at most one, the points of codimension one are exactly the points
-which are not generic points of irreducible components. -/
-theorem coheight_eq_one_iff_notMem_genericPoints {X : Scheme.{u}}
-    (hX : topologicalKrullDim X ≤ 1) {y : X} : Order.coheight y = 1 ↔ y ∉ genericPoints X := by
-  have hle : Order.coheight y ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hX
-  rw [← hle.ge_iff_eq, Order.one_le_iff_pos, Order.coheight_pos, not_iff_not,
-    isMax_iff_mem_genericPoints]
-
 /-- The generic point of an irreducible scheme is maximal for the specialization order: it
 generizes every point. -/
 theorem isMax_genericPoint : IsMax (genericPoint X) := fun y _ ↦ genericPoint_specializes y
@@ -205,7 +186,7 @@ theorem two_le_coheight_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty)
 the points other than the generic point. -/
 theorem coheight_eq_one_iff_ne_genericPoint
     (hX : topologicalKrullDim X ≤ 1) {y : X} : Order.coheight y = 1 ↔ y ≠ genericPoint X := by
-  rw [coheight_eq_one_iff_notMem_genericPoints hX, ← isMax_iff_mem_genericPoints,
+  rw [TauCeti.coheight_eq_one_iff_notMem_genericPoints hX, ← TauCeti.isMax_iff_mem_genericPoints,
     isMax_iff_eq_genericPoint]
 
 /-- On an irreducible scheme of dimension at most one, every point other than the generic point

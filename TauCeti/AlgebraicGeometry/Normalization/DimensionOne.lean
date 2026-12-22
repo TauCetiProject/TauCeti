@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Regular
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Resolution of one-dimensional schemes by normalization
@@ -77,7 +77,7 @@ theorem isSNCSupport_preimage_fromNormalization_fromGenericPointScheme [IsLocall
     fun _ _ ↦ inferInstance
   -- `ν` maps the generic points of components to generic points of components, which `Z` avoids,
   -- so `y` is not one of them, and has codimension one.
-  refine (Scheme.coheight_eq_one_iff_notMem_genericPoints (ν.topologicalKrullDim_le.trans hX)).mpr
+  refine (TauCeti.coheight_eq_one_iff_notMem_genericPoints (ν.topologicalKrullDim_le.trans hX)).mpr
     fun hgen ↦ Set.disjoint_left.mp hZ'.disjoint_genericPoints hy ?_
   exact (Hom.isMaximallyDominating_iff _).mp
     X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y hgen
