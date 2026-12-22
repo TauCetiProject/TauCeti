@@ -53,8 +53,8 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
 * `Ideal.IsMonomial.hilbertFunction_add_card_monomialsOfDegree`: the Hilbert function of a
   monomial ideal counts the monomials outside it.
 * `MonomialOrder.isMonomial_span_leadingTerm`, `MonomialOrder.hilbertFunction_span_leadingTerm`:
-  the ideal of leading terms of an ideal over a field is monomial, and for a homogeneous ideal it
-  has the same Hilbert function.
+  over a field, the ideal spanned by the leading terms of a set of polynomials is monomial, and the
+  ideal of leading terms of a homogeneous ideal has the same Hilbert function as the ideal.
 
 ## References
 
@@ -140,13 +140,19 @@ theorem IsMonomial.isWeightedHomogeneous {M : Type*} [AddCommMonoid M] [Decidabl
   rintro _ ⟨s, -, rfl⟩
   exact ⟨_, isWeightedHomogeneous_monomial w s 1 rfl⟩
 
+/-- An ideal is homogeneous for the grading by the weight `1` exactly when it is homogeneous for
+the grading by total degree. The two gradings are the same by definition: Mathlib's
+`MvPolynomial.gradedAlgebra` is `weightedGradedAlgebra R 1`, and `weightedHomogeneousSubmodule_one`
+identifies their pieces. This lemma is the one place where the two are converted. -/
+private theorem isHomogeneous_weightedHomogeneousSubmodule_one_iff :
+    I.IsHomogeneous (weightedHomogeneousSubmodule R (1 : σ → ℕ)) ↔
+      I.IsHomogeneous (homogeneousSubmodule σ R) :=
+  Iff.rfl
+
 /-- A monomial ideal is homogeneous for the grading by total degree. -/
 theorem IsMonomial.isHomogeneous (hI : I.IsMonomial) :
-    I.IsHomogeneous (homogeneousSubmodule σ R) := by
-  rw [hI.eq_span]
-  refine homogeneous_span _ _ ?_
-  rintro _ ⟨s, -, rfl⟩
-  exact ⟨_, isHomogeneous_monomial 1 rfl⟩
+    I.IsHomogeneous (homogeneousSubmodule σ R) :=
+  isHomogeneous_weightedHomogeneousSubmodule_one_iff.1 (hI.isWeightedHomogeneous 1)
 
 /-- For any monomial order, the standard monomials of a monomial ideal over a nontrivial ring are
 the exponents of the monomials outside it. -/
@@ -245,9 +251,10 @@ namespace MonomialOrder
 
 variable {σ k : Type*} [Field k]
 
-/-- Over a field, the ideal of leading terms of any ideal, for any monomial order, is monomial. -/
-theorem isMonomial_span_leadingTerm (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ k)) :
-    (Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).IsMonomial := by
+/-- Over a field, the ideal spanned by the leading terms of any set of polynomials, for any
+monomial order, is monomial. In particular the ideal of leading terms of an ideal is monomial. -/
+theorem isMonomial_span_leadingTerm (m : MonomialOrder σ) (B : Set (MvPolynomial σ k)) :
+    (Ideal.span (m.leadingTerm '' B)).IsMonomial := by
   rw [m.span_leadingTerm_eq_span_monomial', ← Set.image_image (fun s ↦ monomial s (1 : k))]
   exact Ideal.isMonomial_span_monomial _
 
@@ -260,13 +267,7 @@ theorem hilbertFunction_span_leadingTerm (m : MonomialOrder σ)
   rw [Ideal.hilbertFunction_def, Ideal.hilbertFunction_def,
     TauCeti.GradedAlgebra.quotientPiece_def, TauCeti.GradedAlgebra.quotientPiece_def,
     ← weightedHomogeneousSubmodule_one]
-  -- Restate `hI` for the grading by the weight `1`: `I` is spanned by forms, and
-  -- `weightedHomogeneousSubmodule_one` identifies the pieces of the two gradings.
-  have hI' : I.IsHomogeneous (weightedHomogeneousSubmodule k (1 : σ → ℕ)) := by
-    obtain ⟨S, rfl⟩ := (Ideal.IsHomogeneous.iff_exists _ _).1 hI
-    refine Ideal.homogeneous_span _ _ ?_
-    rintro _ ⟨⟨x, n, hn⟩, -, rfl⟩
-    exact ⟨n, by rwa [weightedHomogeneousSubmodule_one]⟩
-  exact finrank_map_weightedHomogeneousSubmodule_span_leadingTerm hI' d
+  exact finrank_map_weightedHomogeneousSubmodule_span_leadingTerm
+    (Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff.2 hI) d
 
 end MonomialOrder

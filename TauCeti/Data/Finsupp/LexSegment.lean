@@ -297,12 +297,13 @@ theorem IsLexSegment.monomialUpShadow [Fintype σ] {L : Finset (σ →₀ ℕ)}
   exact Finsupp.toLex_le_toLex_tsub_single (by rw [hdeg u hu]; omega)
     (fun j hj ↦ le_max' _ _ hj) hwv
 
-/-- In a sequence of lex segments each containing the upper shadow of the previous one, a
-monomial divisible by a member of one of the segments belongs to the segment of its degree. -/
-theorem mem_of_le_of_monomialUpShadow_subset [Fintype σ] {L : ℕ → Finset (σ →₀ ℕ)}
-    (hL : ∀ d, IsLexSegment ⊤ d (L d)) (hsh : ∀ d, (L d).monomialUpShadow ⊆ L (d + 1))
-    {s c : σ →₀ ℕ} (hs : s ∈ L d) (hsc : s ≤ c) : c ∈ L c.degree := by
-  have hsd : s.degree = d := by simpa using (hL d).subset_boxMonomials hs
+omit [LinearOrder σ] in
+/-- In a sequence of finite sets of monomials each containing the upper shadow of the previous one,
+a monomial divisible by a monomial of degree `d` in the `d`-th set belongs to the set of its own
+degree. -/
+theorem mem_of_monomialUpShadow_subset_of_le [DecidableEq σ] [Fintype σ]
+    {L : ℕ → Finset (σ →₀ ℕ)} (hsh : ∀ d, (L d).monomialUpShadow ⊆ L (d + 1))
+    {s c : σ →₀ ℕ} (hsd : s.degree = d) (hs : s ∈ L d) (hsc : s ≤ c) : c ∈ L c.degree := by
   -- Induct on the quotient `c - s`, multiplying by one variable at a time.
   have key : s + (c - s) ∈ L (d + (c - s).degree) := by
     induction c - s using Finsupp.induction_add_single_one with

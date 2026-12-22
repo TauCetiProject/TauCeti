@@ -17,12 +17,13 @@ every lexicographically larger monomial of the same degree. In finitely many var
 exponents of each degree `d` form a lex segment of the monomials of degree `d`
 (`Ideal.IsLex.isLexSegment`).
 
-Lex ideals are the extremal ideals of Macaulay's theorem on Hilbert functions: every homogeneous
-ideal over a field has the Hilbert function of exactly one lex ideal. This file proves the
-uniqueness half, which is elementary. Since a lex segment is determined by its size, and the
-Hilbert function of a monomial ideal counts the monomials outside it, a lex ideal is determined by
-its Hilbert function; more precisely, lex ideals are ordered inversely to their Hilbert functions
-(`Ideal.IsLex.le_of_hilbertFunction_le`, `Ideal.IsLex.eq_of_hilbertFunction_eq`).
+Lex ideals are the extremal ideals of Macaulay's theorem on Hilbert functions: in a polynomial ring
+in finitely many variables over a field, every homogeneous ideal has the Hilbert function of
+exactly one lex ideal. This file proves the uniqueness half, which is elementary. Since a lex
+segment is determined by its size, and the Hilbert function of a monomial ideal counts the
+monomials outside it, a lex ideal in finitely many variables over a field is determined by its
+Hilbert function; more precisely, these lex ideals are ordered inversely to their Hilbert functions
+(`Ideal.IsLex.le_of_hilbertFunction_ge`, `Ideal.IsLex.eq_of_hilbertFunction_eq`).
 
 For existence, the lex ideals are built from their lex segments: a sequence of lex segments of the
 monomials of each degree, each containing the upper shadow of the previous one, is the sequence of
@@ -37,8 +38,9 @@ shadow condition, which is where the Clements–Lindström theorem enters.
 ## Main results
 
 * `Ideal.IsLex.isLexSegment`: the exponents of degree `d` of a lex ideal form a lex segment.
-* `Ideal.IsLex.le_of_hilbertFunction_le`, `Ideal.IsLex.eq_of_hilbertFunction_eq`: a lex ideal is
-  determined by its Hilbert function, and lex ideals are ordered inversely to it.
+* `Ideal.IsLex.le_of_hilbertFunction_ge`, `Ideal.IsLex.eq_of_hilbertFunction_eq`: in finitely many
+  variables over a field, a lex ideal is determined by its Hilbert function, and lex ideals are
+  ordered inversely to it.
 * `Ideal.exists_isLex_monomialsOfDegree_eq`: a sequence of lex segments closed under upper
   shadows is the sequence of exponents of a lex ideal.
 
@@ -46,7 +48,7 @@ shadow condition, which is where the Clements–Lindström theorem enters.
 
 * J. Mermin and I. Peeva, *Hilbert functions and lex ideals*, J. Algebra 313 (2007), §2,
   Theorem 2.18 and its proof.
-* S. B. Hoefel and J. Mermin, *Gotzmann squarefree ideals*, Illinois J. Math. 56 (2012),
+* A. H. Hoefel and J. Mermin, *Gotzmann squarefree ideals*, Illinois J. Math. 56 (2012),
   Corollary 2.5 (uniqueness of the lex ideal with a given Hilbert function).
 -/
 
@@ -95,9 +97,10 @@ section Field
 
 variable [Finite σ] {k : Type*} [Field k] {I J : Ideal (MvPolynomial σ k)}
 
-/-- Lex ideals are ordered inversely to their Hilbert functions: if the Hilbert function of the lex
-ideal `J` is at most that of the lex ideal `I` in every degree, then `I ≤ J`. -/
-theorem IsLex.le_of_hilbertFunction_le (hI : I.IsLex) (hJ : J.IsLex)
+/-- In finitely many variables over a field, lex ideals are ordered inversely to their Hilbert
+functions: if the Hilbert function of the lex ideal `J` is at most that of the lex ideal `I` in
+every degree, then `I ≤ J`. -/
+theorem IsLex.le_of_hilbertFunction_ge (hI : I.IsLex) (hJ : J.IsLex)
     (h : ∀ d, J.hilbertFunction d ≤ I.hilbertFunction d) : I ≤ J := by
   have := Fintype.ofFinite σ
   refine hI.isMonomial.le_iff.2 fun s hs ↦ ?_
@@ -109,11 +112,12 @@ theorem IsLex.le_of_hilbertFunction_le (hI : I.IsLex) (hJ : J.IsLex)
   exact (mem_monomialsOfDegree.1 <| (hI.isLexSegment s.degree).subset_of_card_le
     (hJ.isLexSegment s.degree) hcard (mem_monomialsOfDegree.2 ⟨rfl, hs⟩)).2
 
-/-- **Uniqueness in Macaulay's theorem**: a lex ideal is determined by its Hilbert function. -/
+/-- **Uniqueness in Macaulay's theorem**: in finitely many variables over a field, a lex ideal is
+determined by its Hilbert function. -/
 theorem IsLex.eq_of_hilbertFunction_eq (hI : I.IsLex) (hJ : J.IsLex)
     (h : ∀ d, I.hilbertFunction d = J.hilbertFunction d) : I = J :=
-  le_antisymm (hI.le_of_hilbertFunction_le hJ fun d ↦ (h d).ge)
-    (hJ.le_of_hilbertFunction_le hI fun d ↦ (h d).le)
+  le_antisymm (hI.le_of_hilbertFunction_ge hJ fun d ↦ (h d).ge)
+    (hJ.le_of_hilbertFunction_ge hI fun d ↦ (h d).le)
 
 end Field
 
@@ -136,7 +140,7 @@ theorem exists_isLex_monomialsOfDegree_eq (hL : ∀ d, IsLexSegment ⊤ d (L d))
     refine ⟨fun hc ↦ ?_, fun hc ↦ subset_span ⟨c, Set.mem_iUnion.2 ⟨_, hc⟩, rfl⟩⟩
     obtain ⟨s, hs, hsc⟩ := mem_ideal_span_monomial_image.1 hc c (by simp)
     obtain ⟨d, hs⟩ := Set.mem_iUnion.1 hs
-    exact mem_of_le_of_monomialUpShadow_subset hL hsh hs hsc
+    exact mem_of_monomialUpShadow_subset_of_le hsh (hdeg hs) hs hsc
   refine ⟨_, ⟨isMonomial_span_monomial M, fun t s ht hst hts ↦ ?_⟩, fun d ↦ ?_⟩
   · rw [hmem] at ht ⊢
     rw [hst]
