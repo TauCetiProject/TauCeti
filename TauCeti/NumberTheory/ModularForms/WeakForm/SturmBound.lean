@@ -183,10 +183,10 @@ theorem IsWeakForm.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
         have hp := hpole γ
         have hc := hclear γ
         rw [hA] at hp
-        norm_cast at hp ⊢
-        push_cast
+        have hpInt : -(p γ : ℤ) ≤ a := by exact_mod_cast hp
         have hcInt : (p γ : ℤ) ≤ (m : ℤ) * (N : ℤ) := by exact_mod_cast hc
-        nlinarith
+        have hnonnegInt : 0 ≤ a + (m : ℤ) * (N : ℤ) := by omega
+        exact_mod_cast hnonnegInt
   have hprodper : Periodic
       (((f ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex) (N : ℝ) := by
     intro z
