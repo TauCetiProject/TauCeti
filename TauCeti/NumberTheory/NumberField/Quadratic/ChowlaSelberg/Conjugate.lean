@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
 public import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Section
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
@@ -280,8 +281,8 @@ theorem norm_map_prod_div_eq_one {F : Type*} [NormedField F] [IsUltrametricDist 
       rw [← Units.coe_prod, h𝔟, Units.val_one]
       exact FractionalIdeal.one_mem_one _
     simpa using FractionalIdeal.prod_mul_map_mem_of_forall_mem (f := ι)
-      (O := ((Subring.unitClosedBall F).comap ι').toSubsemiring) Finset.univ_nonempty
-      (fun i _ z hz ↦ Subring.mem_unitClosedBall.mpr (hs i z hz)) h1
+      (O := ι'.integralScalarSubring.toSubsemiring) Finset.univ_nonempty
+      (fun i _ z hz ↦ RingHom.mem_integralScalarSubring.mpr (hs i z hz)) h1
   have h₁ : ‖ι' (∏ i, (y i : ℂ) / x)‖ ≤ 1 := hle h_prod fun i _ hz ↦
     hC.norm_map_le_one_of_smul_le (hM i) hd hsq ι'
       (hL.smul_le (hMI i) (Units.val_mul _ _).ge hz)
