@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Coding.Elementary.Basic
+public import TauCeti.LinearAlgebra.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
@@ -44,10 +44,10 @@ vectors in it, since the partial sums of an integral vector are integers.
 
 ## Main declarations
 
-* `TauCeti.IntegralLattice.zeroSumSimpleRoot`: the simple root `eᵢ - eᵢ₊₁`.
-* `TauCeti.IntegralLattice.sum_smul_zeroSumSimpleRoot`: the partial-sum expansion of a vector of
+* `TauCeti.zeroSumSimpleRoot`: the simple root `eᵢ - eᵢ₊₁`.
+* `TauCeti.sum_smul_zeroSumSimpleRoot`: the partial-sum expansion of a vector of
   coordinate sum zero in the simple roots.
-* `TauCeti.IntegralLattice.zeroSumBasis`: the simple roots as a rational basis of the hyperplane.
+* `TauCeti.zeroSumBasis`: the simple roots as a rational basis of the hyperplane.
 * `TauCeti.IntegralLattice.zeroSumLattice`: the lattice `Aₙ` with the restricted dot product.
 * `TauCeti.IntegralLattice.mem_zeroSumLattice_carrier_iff`: its carrier consists exactly of the
   integral vectors of coordinate sum zero.
@@ -81,101 +81,6 @@ open Finset Matrix Module
 
 variable (n : ℕ)
 
-/-! ## The simple roots in classical coordinates -/
-
-/-- The `i`-th Bourbaki simple root `eᵢ - eᵢ₊₁` of type `Aₙ` in the classical coordinates of
-`ℚ^{n+1}`. -/
-def zeroSumSimpleRoot (i : Fin n) : Fin (n + 1) → ℚ :=
-  Pi.single i.castSucc 1 - Pi.single i.succ 1
-
-theorem zeroSumSimpleRoot_apply (i : Fin n) (j : Fin (n + 1)) :
-    zeroSumSimpleRoot n i j = (if j = i.castSucc then 1 else 0) - if j = i.succ then 1 else 0 := by
-  simp [zeroSumSimpleRoot, Pi.single_apply]
-
-/-- Every simple root has coordinate sum zero. -/
-theorem zeroSumSimpleRoot_mem_singleParityCheckCode (i : Fin n) :
-    zeroSumSimpleRoot n i ∈ singleParityCheckCode ℚ (Fin (n + 1)) := by
-  simp [zeroSumSimpleRoot, sum_sub_distrib]
-
-/-- **The dot products of the simple roots are the entries of the Cartan matrix of type `Aₙ`.** -/
-theorem zeroSumSimpleRoot_dotProduct_zeroSumSimpleRoot (i j : Fin n) :
-    zeroSumSimpleRoot n i ⬝ᵥ zeroSumSimpleRoot n j = (CartanMatrix.A n i j : ℚ) := by
-  simp only [zeroSumSimpleRoot, dotProduct_sub, dotProduct_single, mul_one]
-  simp only [Pi.sub_apply, Pi.single_apply, CartanMatrix.A, Matrix.of_apply, Fin.ext_iff,
-    Fin.val_castSucc, Fin.val_succ]
-  split_ifs <;> first | (exfalso; omega) | norm_num
-
-/-! ## Partial sums and the expansion in the simple roots -/
-
-/-- The partial sum `x₀ + ⋯ + xₖ` of the simple root `αᵢ` is `[i ≤ k] - [i < k]`; it vanishes
-for the full sum `k = n`. -/
-private theorem sum_Iic_zeroSumSimpleRoot (i : Fin n) (k : Fin (n + 1)) :
-    ∑ j ∈ Iic k, zeroSumSimpleRoot n i j =
-      (if i.castSucc ≤ k then 1 else 0) - if i.succ ≤ k then 1 else 0 := by
-  simp [zeroSumSimpleRoot, sum_sub_distrib, sum_pi_single']
-
-/-- The partial sum `x₀ + ⋯ + xₖ`, for `k < n`, of the combination `∑ᵢ cᵢ αᵢ` is its
-coefficient `c_k`. -/
-private theorem sum_Iic_castSucc_sum_smul (c : Fin n → ℚ) (k : Fin n) :
-    ∑ j ∈ Iic k.castSucc, (∑ i, c i • zeroSumSimpleRoot n i) j = c k := by
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [sum_comm]
-  simp only [← mul_sum, sum_Iic_zeroSumSimpleRoot, Fin.castSucc_le_castSucc_iff,
-    Fin.succ_le_castSucc_iff]
-  rw [sum_eq_single k]
-  · simp
-  · intro i _ hik
-    rcases lt_or_gt_of_ne hik with h | h
-    · simp [h.le, h]
-    · simp [not_le.mpr h, not_lt.mpr h.le]
-  · simp
-
-/-- The full sum `x₀ + ⋯ + xₙ` of a combination of the simple roots is zero. -/
-private theorem sum_Iic_last_sum_smul (c : Fin n → ℚ) :
-    ∑ j ∈ Iic (Fin.last n), (∑ i, c i • zeroSumSimpleRoot n i) j = 0 := by
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [sum_comm]
-  simp [← mul_sum, sum_Iic_zeroSumSimpleRoot, Fin.le_last]
-
-/-- **The partial-sum expansion.** A vector of `ℚ^{n+1}` with coordinate sum zero is the
-combination of the simple roots `αₖ = eₖ - eₖ₊₁` whose coefficients are its partial sums
-`x₀ + ⋯ + xₖ`. -/
-theorem sum_smul_zeroSumSimpleRoot {x : Fin (n + 1) → ℚ}
-    (hx : x ∈ singleParityCheckCode ℚ (Fin (n + 1))) :
-    ∑ k : Fin n, (∑ j ∈ Iic k.castSucc, x j) • zeroSumSimpleRoot n k = x := by
-  rw [mem_singleParityCheckCode] at hx
-  refine (sub_eq_zero.mp (eq_zero_of_forall_sum_Iic_eq_zero fun k ↦ ?_)).symm
-  simp only [Pi.sub_apply, sum_sub_distrib]
-  induction k using Fin.lastCases with
-  | last =>
-    rw [sum_Iic_last_sum_smul, ← Fin.top_eq_last, Iic_top, hx, sub_zero]
-  | cast k =>
-    rw [sum_Iic_castSucc_sum_smul, sub_self]
-
-/-- **The simple roots `eᵢ - eᵢ₊₁` are linearly independent over `ℚ`.** -/
-theorem linearIndependent_zeroSumSimpleRoot : LinearIndependent ℚ (zeroSumSimpleRoot n) := by
-  refine Fintype.linearIndependent_iff.mpr fun c hc k ↦ ?_
-  rw [← sum_Iic_castSucc_sum_smul n c k, hc]
-  simp
-
-/-! ## The simple roots as a basis of the hyperplane -/
-
-/-- **The simple roots form a rational basis of the zero-sum hyperplane**
-`TauCeti.singleParityCheckCode ℚ (Fin (n + 1))`. -/
-noncomputable def zeroSumBasis : Basis (Fin n) ℚ (singleParityCheckCode ℚ (Fin (n + 1))) :=
-  Basis.mk (v := fun i ↦ ⟨zeroSumSimpleRoot n i, zeroSumSimpleRoot_mem_singleParityCheckCode n i⟩)
-    (LinearIndependent.of_comp (singleParityCheckCode ℚ (Fin (n + 1))).subtype
-      (linearIndependent_zeroSumSimpleRoot n))
-    fun x _ ↦ by
-      rw [Submodule.mem_span_range_iff_exists_fun]
-      exact ⟨fun k ↦ ∑ j ∈ Iic k.castSucc, (x : Fin (n + 1) → ℚ) j, Subtype.ext <| by
-        simpa using sum_smul_zeroSumSimpleRoot n x.property⟩
-
-@[simp]
-theorem coe_zeroSumBasis_apply (i : Fin n) :
-    (zeroSumBasis n i : Fin (n + 1) → ℚ) = zeroSumSimpleRoot n i := by
-  simp [zeroSumBasis]
-
 /-! ## The coordinate lattice -/
 
 /-- The dot product of `ℚ^{n+1}`, restricted to the zero-sum hyperplane. -/
@@ -194,7 +99,7 @@ with coordinate sum zero, with the standard dot product, as a lattice in the zer
 model `TauCeti.IntegralLattice.typeARootLattice n` by
 `TauCeti.IntegralLattice.typeAIsometryZeroSumLattice`. -/
 noncomputable def zeroSumLattice : IntegralLattice (singleParityCheckCode ℚ (Fin (n + 1))) :=
-  ofBasis (zeroSumBasis n) (zeroSumForm n) (isSymm_dotProductBilin.restrict _) fun i j ↦ by
+  ofBasis (zeroSumBasis (R := ℚ) n) (zeroSumForm n) (isSymm_dotProductBilin.restrict _) fun i j ↦ by
     rw [zeroSumForm_apply, coe_zeroSumBasis_apply, coe_zeroSumBasis_apply,
       zeroSumSimpleRoot_dotProduct_zeroSumSimpleRoot]
     exact Submodule.mem_one.mpr ⟨CartanMatrix.A n i j, rfl⟩
@@ -204,7 +109,7 @@ theorem zeroSumLattice_form : (zeroSumLattice n).form = zeroSumForm n :=
   ofBasis_form _ _ _ _
 
 theorem zeroSumLattice_carrier :
-    (zeroSumLattice n).carrier = Submodule.span ℤ (Set.range (zeroSumBasis n)) :=
+    (zeroSumLattice n).carrier = Submodule.span ℤ (Set.range (zeroSumBasis (R := ℚ) n)) :=
   ofBasis_carrier _ _ _ _
 
 /-- **The carrier of the coordinate model consists of the integral vectors with coordinate sum
@@ -246,12 +151,12 @@ theorem mem_zeroSumLattice_carrier_iff (x : singleParityCheckCode ℚ (Fin (n + 
 
 /-- The simple roots `eᵢ - eᵢ₊₁`, as a `ℤ`-basis of the coordinate model. -/
 noncomputable def zeroSumSimpleRootBasis : Basis (Fin n) ℤ (zeroSumLattice n) :=
-  ofBasis.basis (zeroSumBasis n) (zeroSumForm n) _ _
+  ofBasis.basis (zeroSumBasis (R := ℚ) n) (zeroSumForm n) _ _
 
 @[simp]
 theorem coe_zeroSumSimpleRootBasis_apply (i : Fin n) :
     ((zeroSumSimpleRootBasis n i : singleParityCheckCode ℚ (Fin (n + 1))) : Fin (n + 1) → ℚ) =
-      zeroSumSimpleRoot n i := by
+      zeroSumSimpleRoot (R := ℚ) n i := by
   rw [← coe_zeroSumBasis_apply]
   exact congrArg Subtype.val (ofBasis.coe_basis _ _ _ _ i)
 
@@ -281,7 +186,7 @@ model to `eᵢ - eᵢ₊₁`. -/
 @[simp]
 theorem typeAIsometryZeroSumLattice_typeASimpleRoot (i : Fin n) :
     (typeAIsometryZeroSumLattice n (typeASimpleRoot n i) : Fin (n + 1) → ℚ) =
-      zeroSumSimpleRoot n i := by
+      zeroSumSimpleRoot (R := ℚ) n i := by
   rw [← coe_typeASimpleRootBasis_apply, typeAIsometryZeroSumLattice,
     Isometry.ofGramMatrixEq_apply_basis, coe_zeroSumSimpleRootBasis_apply]
 
@@ -303,7 +208,7 @@ theorem typeAIsometryZeroSumLattice_typeAFundamentalWeight_apply (j : Fin (n + 1
     conv_lhs => rw [← sum_smul_typeASimpleRoot (typeAFundamentalWeight n), map_sum]
     simp only [map_smul, Submodule.coe_sum, Submodule.coe_smul,
       typeAIsometryZeroSumLattice_typeASimpleRoot]
-    refine sum_congr rfl fun k _ ↦ congrArg (· • zeroSumSimpleRoot n k) ?_
+    refine sum_congr rfl fun k _ ↦ congrArg (· • zeroSumSimpleRoot (R := ℚ) n k) ?_
     simp [w, typeAFundamentalWeight_apply, sum_sub_distrib]
     field_simp
     ring

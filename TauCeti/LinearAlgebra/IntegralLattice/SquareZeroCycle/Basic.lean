@@ -538,7 +538,7 @@ noncomputable def cycleQuotientIsometryNegZeroSum :
 theorem cycleQuotientIsometryNegZeroSum_apply_comp (i : Fin (n - 1)) :
     C.cycleQuotientIsometryNegZeroSum
       (C.toCycleQuotient ⟨C.comp (i : ℕ), C.comp_mem_spanSubmodule _⟩ : _) =
-        zeroSumSimpleRoot (n - 1) i := by
+        zeroSumSimpleRoot (R := ℚ) (n - 1) i := by
   cases n with
   | zero => exact i.elim0
   | succ m =>
