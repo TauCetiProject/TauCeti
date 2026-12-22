@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Bounded
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -16,13 +16,11 @@ import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 # Complexes with coherent cohomology
 
 Let `X` be a scheme. This file defines the full subcategories of the derived category `D(𝒪_X)` of
-all `𝒪_X`-modules given by finiteness and boundedness conditions on cohomology sheaves:
+all `𝒪_X`-modules given by finiteness conditions on cohomology sheaves:
 
 * `TauCeti.AlgebraicGeometry.Coherent.DCoh X`, written `D_Coh(𝒪_X)`: the complexes all of whose
   cohomology sheaves are finitely presented. On a locally Noetherian scheme the finitely presented
   `𝒪_X`-modules are the coherent ones, the quasi-coherent modules of finite type.
-* `TauCeti.AlgebraicGeometry.Coherent.DQCohPlus X`, written `D⁺_QCoh(𝒪_X)`: the complexes with
-  quasi-coherent cohomology sheaves that vanish in all sufficiently negative degrees.
 * `TauCeti.AlgebraicGeometry.Coherent.DCohBounded X`, written `D^b_Coh(𝒪_X)`: the complexes with
   coherent cohomology sheaves, only finitely many of them nonzero.
 
@@ -30,7 +28,9 @@ On a locally Noetherian scheme, coherent `𝒪_X`-modules form a weak Serre subc
 `𝒪_X`-modules: they are closed under kernels, cokernels and extensions
 (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation`). Hence `D_Coh(𝒪_X)` is a triangulated
 subcategory of `D(𝒪_X)` with an induced t-structure, and `D^b_Coh(𝒪_X)` is a triangulated
-subcategory; `D⁺_QCoh(𝒪_X)` is a triangulated subcategory on every scheme.
+subcategory. The quasi-coherent bounded below variant `D⁺_QCoh(𝒪_X)` is
+`TauCeti.AlgebraicGeometry.Coherent.DQCohPlus`, in
+`TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Bounded`.
 
 ## Main results
 
@@ -45,8 +45,9 @@ subcategory; `D⁺_QCoh(𝒪_X)` is a triangulated subcategory on every scheme.
 * `DCoh.mapDerivedCategory_tildeFunctor_obj_iff`: for a commutative ring `A` and `M ∈ D(A)`, the
   complex `M~` lies in `D_Coh(𝒪_{Spec A})` if and only if every cohomology module of `M` is
   finitely presented; over a Noetherian ring, finitely generated.
-* `DQCohPlus.isTriangulated`, `DCohBounded.isTriangulated`: the bounded variants are triangulated
-  subcategories, and `DCohBounded.le_DQCohPlus`: `D^b_Coh(𝒪_X) ⊆ D⁺_QCoh(𝒪_X)`.
+* `DCohBounded.isTriangulated`: on a locally Noetherian scheme, `D^b_Coh(𝒪_X)` is a triangulated
+  subcategory, and `DCohBounded.le_DQCohPlus`: `D^b_Coh(𝒪_X) ⊆ D⁺_QCoh(𝒪_X)`.
+* `DCohBounded.restrict`: derived restriction along an open immersion preserves `D^b_Coh`.
 * `DCohBounded.mapDerivedCategory_tildeFunctor_obj_iff`: `M~` lies in `D^b_Coh(𝒪_{Spec A})` if and
   only if `M` is bounded with finitely presented cohomology modules.
 
@@ -175,26 +176,6 @@ section Bounded
 
 variable (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules]
 
-/-- `D⁺_QCoh(𝒪_X)`: the objects of the derived category of `𝒪_X`-modules whose cohomology sheaves
-are quasi-coherent and vanish in all sufficiently negative degrees. -/
-def DQCohPlus : ObjectProperty (DerivedCategory X.Modules) :=
-  DQCoh X ⊓ TStructure.t.plus
-
-variable {X} in
-/-- An object of `D(𝒪_X)` lies in `D⁺_QCoh(𝒪_X)` if and only if it lies in `D_QCoh(𝒪_X)` and its
-cohomology sheaves vanish in degrees `< n` for some `n`. -/
-theorem DQCohPlus.mem_iff {K : DerivedCategory X.Modules} :
-    DQCohPlus X K ↔ DQCoh X K ∧ ∃ n : ℤ, K.IsGE n :=
-  Iff.rfl
-
-/-- Membership in `D⁺_QCoh(𝒪_X)` is invariant under isomorphism in `D(𝒪_X)`. -/
-instance : (DQCohPlus X).IsClosedUnderIsomorphisms :=
-  inferInstanceAs (DQCoh X ⊓ TStructure.t.plus).IsClosedUnderIsomorphisms
-
-/-- `D⁺_QCoh(𝒪_X)` is a triangulated subcategory of `D(𝒪_X)`. -/
-instance DQCohPlus.isTriangulated : (DQCohPlus X).IsTriangulated :=
-  inferInstanceAs (DQCoh X ⊓ TStructure.t.plus).IsTriangulated
-
 /-- `D^b_Coh(𝒪_X)`: the objects of the derived category of `𝒪_X`-modules whose cohomology sheaves
 are finitely presented, and nonzero in only finitely many degrees. On a locally Noetherian scheme
 these are the bounded complexes with coherent cohomology. -/
@@ -218,16 +199,7 @@ instance DCohBounded.isTriangulated [IsLocallyNoetherian X] : (DCohBounded X).Is
 
 /-- `D^b_Coh(𝒪_X) ⊆ D⁺_QCoh(𝒪_X)`. -/
 theorem DCohBounded.le_DQCohPlus : DCohBounded X ≤ DQCohPlus X := fun _ ⟨hK, hb, _⟩ ↦
-  ⟨DCoh.le_DQCoh X _ hK, hb⟩
-
-variable {X} in
-/-- A sheaf of modules placed in one degree lies in `D⁺_QCoh(𝒪_X)` if and only if it is
-quasi-coherent. -/
-@[simp]
-theorem DQCohPlus.singleFunctor_obj_mem_iff (F : X.Modules) (n : ℤ) :
-    DQCohPlus X ((singleFunctor X.Modules n).obj F) ↔ F.IsQuasicoherent :=
-  ⟨fun h ↦ (DQCoh.singleFunctor_obj_mem_iff F n).1 h.1,
-    fun h ↦ ⟨(DQCoh.singleFunctor_obj_mem_iff F n).2 h, n, inferInstance⟩⟩
+  DQCohPlus.mem_iff.2 ⟨DCoh.le_DQCoh X _ hK, hb⟩
 
 variable {X} in
 /-- A sheaf of modules placed in one degree lies in `D^b_Coh(𝒪_X)` if and only if it is finitely
@@ -239,6 +211,17 @@ theorem DCohBounded.singleFunctor_obj_mem_iff (F : X.Modules) (n : ℤ) :
     fun h ↦ ⟨(DCoh.singleFunctor_obj_mem_iff F n).2 h, ⟨n, inferInstance⟩, n, inferInstance⟩⟩
 
 end Bounded
+
+/-- Derived restriction along an open immersion `f : U ⟶ X`, the functor `D(𝒪_X) ⥤ D(𝒪_U)` induced
+by the exact restriction functor, sends `D^b_Coh(𝒪_X)` into `D^b_Coh(𝒪_U)`. -/
+theorem DCohBounded.restrict {X U : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} U.Modules] (f : U ⟶ X) [IsOpenImmersion f]
+    {K : DerivedCategory X.Modules} (hK : DCohBounded X K) :
+    DCohBounded U ((Scheme.Modules.restrictFunctor f).mapDerivedCategory.obj K) := by
+  obtain ⟨hK, ⟨m, _⟩, n, _⟩ := hK
+  let G := (Scheme.Modules.restrictFunctor f).mapDerivedCategory
+  exact ⟨DCoh.restrict f hK, ⟨m, G.isGE_obj TStructure.t TStructure.t K m⟩, n,
+    G.isLE_obj TStructure.t TStructure.t K n⟩
 
 /-- For a commutative ring `A` and `M ∈ D(A)`, the image `M~` of `M` under the functor
 `D(A) ⥤ D(𝒪_{Spec A})` induced by `M ↦ M~` lies in `D^b_Coh(𝒪_{Spec A})` if and only if `M` has
