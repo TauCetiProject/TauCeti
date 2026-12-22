@@ -37,7 +37,7 @@ example :
 
 section Brackets
 
-open LieAlgebra
+open _root_.LieAlgebra
 open IsChevalleySystem
 
 private theorem validB₂ : t.Valid := by decide

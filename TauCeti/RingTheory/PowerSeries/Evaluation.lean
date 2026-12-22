@@ -82,8 +82,10 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   image of `X` when that image lies in an ideal for which the target is Hausdorff.
 * `PowerSeries.adicEval₂Hom`: evaluation along `φ : R →+* S` at a point `a` of an ideal `I` for
   which `S` is complete, with no topology in its statement; `PowerSeries.eq_adicEval₂Hom` says it
-  is the only ring homomorphism with `C r ↦ φ r` and `X ↦ a`, and
-  `PowerSeries.comp_adicEval₂Hom` that it commutes with ring homomorphisms.
+  is the only ring homomorphism with `C r ↦ φ r` and `X ↦ a`,
+  `PowerSeries.comp_adicEval₂Hom` that it commutes with ring homomorphisms, and
+  `PowerSeries.adicEval₂Hom_sub_sum_mem` that modulo `I ^ n` it is the value of the truncation
+  below degree `n`.
 
 ## References
 
@@ -390,6 +392,16 @@ theorem comp_adicEval₂Hom (ψ : S →+* T) (J : Ideal T) [IsAdicComplete J T] 
     ψ.comp (adicEval₂Hom φ I ha) = adicEval₂Hom (ψ.comp φ) J hψa :=
   eq_adicEval₂Hom _ J hψa (by rw [RingHom.comp_assoc, adicEval₂Hom_comp_C])
     (by rw [RingHom.comp_apply, adicEval₂Hom_X])
+
+/-- **Truncation of evaluation.** Modulo `I ^ n`, the value at `a ∈ I` of a power series is the
+value of its truncation below degree `n`. -/
+theorem adicEval₂Hom_sub_sum_mem (f : R⟦X⟧) (n : ℕ) :
+    adicEval₂Hom φ I ha f - ∑ i ∈ Finset.range n, φ (coeff i f) * a ^ i ∈ I ^ n := by
+  have h := congrArg (adicEval₂Hom φ I ha) (eq_X_pow_mul_shift_add_trunc n f)
+  rw [map_add, map_mul, map_pow, adicEval₂Hom_X, adicEval₂Hom_coe,
+    eval₂_trunc_eq_sum_range] at h
+  rw [h, add_sub_cancel_right]
+  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow ha n)
 
 end AdicComplete
 
