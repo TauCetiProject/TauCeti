@@ -10,8 +10,7 @@ public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Ideal.Over
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Filtration.BaseChange
 
 /-!
 # Base change of Demazure filtrations
@@ -25,7 +24,7 @@ for the ideal `I A'`, whose `i`-th step is the `A'`-span `N i A'` of the image o
 
 The hypothesis on `A'` is what the graded pieces need. Each graded piece `N i ⧸ N (i + 1)` is a
 finite projective `A ⧸ I`-module, so `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` stays injective
-(`LinearMap.lTensor_injective_of_exact_of_projective_quotient`), and therefore so does
+(`Ideal.Filtration.lTensor_inclusion_injective`), and therefore so does
 `A' ⊗[A] N i → A' ⊗[A] M` (`Ideal.DemazureFiltration.lTensor_subtype_N_injective`). By right
 exactness of the tensor product, the `i`-th graded piece of the base change is then the base change
 `A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece, so modulo `I A'` it is the base change of a
@@ -63,8 +62,6 @@ the Demazure resolution being an isomorphism over the locus of exact type `μ`.
 
 ## Main results
 
-* `Ideal.DemazureFiltration.lTensor_inclusion_injective`: `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` is
-  injective.
 * `Ideal.DemazureFiltration.lTensor_subtype_N_injective`: `A' ⊗[A] N i → A' ⊗[A] M` is
   injective, so `A' ⊗[A] N i` is the `A'`-span of the image of `N i`.
 * `Ideal.DemazureFiltration.baseChange_N`: the steps of the base change are the base changes
@@ -96,57 +93,22 @@ public section
 
 open Finset Function Module TensorProduct
 
-namespace Ideal.DemazureFiltration
+namespace Ideal
 
-variable {A : Type*} [CommRing A] {I : Ideal A} {ι : Type*} [Fintype ι] {μ : ι → ℕ}
-  {M : Type*} [AddCommGroup M] [Module A M] (F : I.DemazureFiltration μ M)
+variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Module A M]
   {A' : Type*} [CommRing A'] [Algebra A A']
 
-/-- The map `N i → (A ⧸ I) ⊗[A] (N i ⧸ N (i + 1))`, `x ↦ 1 ⊗ [x]`, onto the base change of the
-`i`-th graded piece, which is the graded piece itself as `I` kills it. -/
-private noncomputable def toGr (i : ℕ) :
-    ↥(F.N i) →ₗ[A] (A ⧸ I) ⊗[A] (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype) :=
-  TensorProduct.mk A (A ⧸ I) _ 1 ∘ₗ Submodule.mkQ _
+namespace DemazureFiltration
 
-private theorem toGr_surjective (i : ℕ) : Surjective (F.toGr i) := by
-  intro y
-  obtain ⟨x, rfl⟩ := TensorProduct.exists_one_tmul_eq I y
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-  exact ⟨x, rfl⟩
-
-/-- `0 → N (i + 1) → N i → (A ⧸ I) ⊗[A] (N i ⧸ N (i + 1)) → 0` is exact. -/
-private theorem exact_inclusion_toGr (i : ℕ) :
-    Exact (Submodule.inclusion (F.mono i)) (F.toGr i) := by
-  refine LinearMap.exact_iff.2 ?_
-  ext x
-  -- `I` kills the graded piece, so `1 ⊗ [x]` vanishes exactly when `[x]` does.
-  simp [toGr, ← quotTensorEquivQuotSMul_symm_mk, F.smul_top_gr_eq_bot i, Submodule.range_inclusion]
-
-variable (hI : Injective (I.subtype.lTensor A'))
+variable {ι : Type*} [Fintype ι] {μ : ι → ℕ} (F : I.DemazureFiltration μ M)
+  (hI : Injective (I.subtype.lTensor A'))
 include hI
-
-/-- **The steps stay nested after base change**: `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` is
-injective, since the cokernel `N i ⧸ N (i + 1)` is projective over `A ⧸ I`. -/
-theorem lTensor_inclusion_injective (i : ℕ) :
-    Injective ((Submodule.inclusion (F.mono i)).lTensor A') := by
-  have := F.projective_gr i
-  exact LinearMap.lTensor_injective_of_exact_of_projective_quotient I hI (F.toGr i)
-    (F.toGr_surjective i) _ (Submodule.inclusion_injective _) (F.exact_inclusion_toGr i)
 
 /-- **The steps embed after base change**: `A' ⊗[A] N i → A' ⊗[A] M` is injective, so
 `A' ⊗[A] N i` is identified with the `A'`-span `Submodule.baseChange A' (N i)` of the image of
 `N i`. -/
-theorem lTensor_subtype_N_injective (i : ℕ) : Injective ((F.N i).subtype.lTensor A') := by
-  induction i with
-  | zero =>
-    have h : (F.N 0).subtype = (LinearEquiv.ofTop _ F.N_zero).toLinearMap :=
-      LinearMap.ext fun x ↦ (LinearEquiv.ofTop_apply _ x).symm
-    rw [h]
-    exact (LinearEquiv.lTensor A' (LinearEquiv.ofTop _ F.N_zero)).injective
-  | succ i ih =>
-    rw [← Submodule.subtype_comp_inclusion _ _ (F.mono i), LinearMap.lTensor_comp,
-      LinearMap.coe_comp]
-    exact ih.comp (F.lTensor_inclusion_injective hI i)
+theorem lTensor_subtype_N_injective (i : ℕ) : Injective ((F.N i).subtype.lTensor A') :=
+  F.toFiltration.lTensor_subtype_N_injective hI F.N_zero i fun j _ ↦ F.projective_gr j
 
 /-- **The graded pieces of the base change**: the base change
 `A' ⊗[A] N i → A' ⊗[A] (N i ⧸ N (i + 1))` of the projection, read on
@@ -277,4 +239,6 @@ noncomputable def uniqueBaseChange (hF : ∀ i, F.N i = I ^ i • ⊤) :
     Unique ((I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)) :=
   uniqueOfForallNEqPowSmulTop (F.baseChange A' hI) (F.baseChange_N_eq_pow_smul_top hI hF)
 
-end Ideal.DemazureFiltration
+end DemazureFiltration
+
+end Ideal

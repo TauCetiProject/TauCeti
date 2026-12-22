@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.Filtration.AssociatedGraded
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
@@ -133,6 +133,9 @@ itself.
   whenever `M ⧸ I ^ i • ⊤` has length `∑ j, min i (μ j)`.
 * `Ideal.DemazureFiltration.N_eq_maximalIdeal_pow_smul_top`: over a discrete valuation ring, every
   Demazure filtration of a module of exact type `μ` is the `𝔪`-adic filtration.
+* `Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff`: over a discrete
+  valuation ring, the `𝔪`-adic filtration of `M` is a Demazure filtration of type `μ` exactly when
+  `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`.
 * `Ideal.DemazureFiltration.sum_min_le_length_quotient_pow_smul_top`: for maximal `I`,
   `∑ j, min k (μ j)` is at most the length of `M ⧸ I ^ k • ⊤`.
 * `Ideal.DemazureFiltration.nonempty_iff_sum_min_le`: over a discrete valuation ring,
@@ -158,22 +161,6 @@ namespace Ideal
 
 variable {A : Type*} [CommRing A] (I : Ideal A) {ι : Type*} [Fintype ι] (μ : ι → ℕ)
   (M : Type*) [AddCommGroup M] [Module A M]
-
-namespace Filtration
-
-variable {I M}
-
-/-- `I` kills every graded piece `N i ⧸ N (i + 1)` of an `I`-filtration. -/
-theorem smul_top_gr_eq_bot (F : I.Filtration M) (i : ℕ) :
-    I • (⊤ : Submodule A (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype)) = ⊥ := by
-  refine eq_bot_iff.2 (Submodule.smul_le.2 fun r hr x _ ↦ ?_)
-  induction x using Submodule.Quotient.induction_on with
-  | H x =>
-    rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap]
-    exact F.smul_le i (Submodule.smul_mem_smul hr x.property)
-
-end Filtration
 
 /-- A **Demazure filtration of type `μ`** on an `A`-module `M`: an `I`-filtration
 `M = N 0 ⊇ N 1 ⊇ ⋯` that reaches `0` at every index bounding all parts of `μ`, whose graded
@@ -765,6 +752,17 @@ exactly one Demazure filtration of type `μ`, the `𝔪`-adic one. -/
 noncomputable def uniqueOfLinearEquiv (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) :
     Unique ((maximalIdeal A).DemazureFiltration μ M) :=
   uniqueOfForallNEqPowSmulTop (adic f) (adic_N f)
+
+/-- **The exact type over a discrete valuation ring.** The `𝔪`-adic filtration of `M` is a Demazure
+filtration of type `μ` exactly when `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`. -/
+theorem exists_forall_N_eq_maximalIdeal_pow_smul_top_iff :
+    (∃ F : (maximalIdeal A).DemazureFiltration μ M, ∀ i, F.N i = maximalIdeal A ^ i • ⊤) ↔
+      Nonempty (M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) := by
+  refine ⟨fun ⟨F, hF⟩ ↦ ?_, fun ⟨f⟩ ↦ ⟨adic f, adic_N f⟩⟩
+  have hM : IsFiniteLength A M :=
+    Module.length_ne_top_iff.1 (F.length_eq_sum.trans_ne (ENat.natCast_ne_top _))
+  exact (TauCeti.IsDiscreteValuationRing.nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq
+    hM).2 fun k ↦ hF k ▸ F.length_quotient_N k
 
 variable {κ : Type*} [Fintype κ] {ν : κ → ℕ}
 
