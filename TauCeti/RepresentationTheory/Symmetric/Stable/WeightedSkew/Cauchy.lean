@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedCauchy
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedSkew
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Cauchy
 
 /-!
@@ -96,8 +97,8 @@ theorem lTensor_weightedSkew_map_lof_weightedCauchy (hcd : ∀ r, 0 < r → c r 
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + n))
           (lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + n)) (stableCauchy R (r + n)))) := by
         -- the scaling of the first factor commutes with the skewing of the second
-        rw [map_lof_weightedCauchy_eq_rTensor, weightedSkew_apply, hg, ← LinearMap.comp_apply,
-          LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+        rw [map_lof_weightedCauchy_eq_rTensor, weightedSkew_apply, hg,
+          LinearMap.lTensor_rTensor_comm]
     _ = ((psumScale d).toLinearMap ∘ₗ
           LinearMap.mulLeft R (of _ r g : SymmetricFunction R)).rTensor _
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
