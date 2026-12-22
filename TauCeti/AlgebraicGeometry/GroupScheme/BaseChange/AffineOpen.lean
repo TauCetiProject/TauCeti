@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Algebra.PushforwardSections
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Sections
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -27,7 +27,7 @@ base.
 
 * As a `Γ(X, U)`-module, `Γ(G_U, ⊤)` is the module of sections of `π_* 𝒪_G` over `U`
   (`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, from
-  `TauCeti.AlgebraicGeometry.Modules.Algebra.PushforwardSections`): the projection
+  `TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Sections`): the projection
   `G_U ⟶ G` is an open immersion onto `π⁻¹ U`, and `Γ(π_* 𝒪_G, U) = Γ(G, π⁻¹ U)`.
 * For affine opens `V ≤ U`, the base change of `G_U` along `Spec Γ(X, V) ⟶ Spec Γ(X, U)` is
   `G_V`, as group schemes over `Spec Γ(X, V)`. Since base change of a Hopf spectrum is the
@@ -114,25 +114,6 @@ private theorem specIncludeRight_eq :
 
 end Generic
 
-private theorem grp_hom_left_inv_left {S : Scheme.{u}} {A B : Grp (Over S)} (e : A ≅ B)
-    {Z : Scheme.{u}} (g : A.X.left ⟶ Z) : e.hom.hom.hom.left ≫ e.inv.hom.hom.left ≫ g = g :=
-  Over.hom_left_inv_left_assoc ((Grp.forget _).mapIso e) g
-
-/-- The base change of `G` to an affine open `U` is the Hopf spectrum of its global functions. -/
-private noncomputable def affineOpenGrpIso [IsAffineHom G.hom] :
-    (Over.pullback hU.fromSpec).mapGrp.obj (Grp.mk G) ≅
-      (hopfSpec Γ(X, U)).obj
-        (op (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤))) :=
-  CommRingCat.globalSectionsSpecIso Γ(X, U) (Limits.pullback G.hom hU.fromSpec)
-
-private theorem affineOpenGrpIso_hom_left [IsAffineHom G.hom] :
-    (affineOpenGrpIso G hU).hom.hom.hom.left = (Limits.pullback G.hom hU.fromSpec).isoSpec.hom :=
-  CommRingCat.globalSectionsSpecIso_hom_left _ _
-
-private theorem affineOpenGrpIso_inv_left [IsAffineHom G.hom] :
-    (affineOpenGrpIso G hU).inv.hom.hom.left = (Limits.pullback G.hom hU.fromSpec).isoSpec.inv :=
-  CommRingCat.globalSectionsSpecIso_inv_left _ _
-
 variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
 
 /-- The base change of `G` to `V` is the base change to `U` followed by base change along
@@ -174,9 +155,13 @@ private noncomputable def restrictHopfSpecIso [IsAffineHom G.hom] :
       (hopfSpec Γ(X, V)).obj
         (op (TauCeti.CommHopfAlgCat.baseChange (K := Γ(X, V))
           (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤)))) :=
-  (affineOpenGrpIso G hV).symm ≪≫ restrictGrpIso G hU hV h ≪≫
+  -- the base changes of `G` are written through `Functor.mapGrp`, as in `restrictGrpIso`
+  (CommRingCat.globalSectionsSpecIso Γ(X, V) (Limits.pullback G.hom hV.fromSpec)).symm
+      (X := (Over.pullback hV.fromSpec).mapGrp.obj (Grp.mk G)) ≪≫
+    restrictGrpIso G hU hV h ≪≫
     (Over.pullback (Spec.map (X.presheaf.map (homOfLE h).op))).mapGrp.mapIso
-      (affineOpenGrpIso G hU) ≪≫
+      (X := (Over.pullback hU.fromSpec).mapGrp.obj (Grp.mk G))
+      (CommRingCat.globalSectionsSpecIso Γ(X, U) (Limits.pullback G.hom hU.fromSpec)) ≪≫
     hopfSpecBaseChangeGrpIso' (X.presheaf.map (homOfLE h).op)
       (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤))
 
@@ -184,21 +169,32 @@ private theorem restrictHopfSpecIso_hom_left_includeRight [IsAffineHom G.hom] :
     (restrictHopfSpecIso G hU hV h).hom.hom.hom.left ≫
       specIncludeRight (X.presheaf.map (homOfLE h).op)
         (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤)) =
-      (affineOpenGrpIso G hV).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
-        (affineOpenGrpIso G hU).hom.hom.hom.left := by
+      (CommRingCat.globalSectionsSpecIso Γ(X, V)
+          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
+        (CommRingCat.globalSectionsSpecIso Γ(X, U)
+          (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left := by
   rw [specIncludeRight_eq]
-  simp only [restrictHopfSpecIso, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom',
-    Over.comp_left, Category.assoc, Functor.mapIso_hom]
-  -- base change of `affineOpenGrpIso G hU` commutes with the first projections
-  have hfst : ((Over.pullback (Spec.map (X.presheaf.map (homOfLE h).op))).mapGrp.map
-      (affineOpenGrpIso G hU).hom).hom.hom.left ≫ pbFst _ _ =
-        pbFst _ _ ≫ (affineOpenGrpIso G hU).hom.hom.hom.left :=
+  simp only [restrictHopfSpecIso, Iso.trans_hom, Grp.comp', Mon.comp_hom', Over.comp_left,
+    Category.assoc]
+  -- base change of `globalSectionsSpecIso` commutes with the first projections
+  have hfst : ((Over.pullback (Spec.map (X.presheaf.map (homOfLE h).op))).mapGrp.mapIso
+      (X := (Over.pullback hU.fromSpec).mapGrp.obj (Grp.mk G))
+      (CommRingCat.globalSectionsSpecIso Γ(X, U)
+        (Limits.pullback G.hom hU.fromSpec))).hom.hom.hom.left ≫ pbFst _ _ =
+        pbFst _ _ ≫ (CommRingCat.globalSectionsSpecIso Γ(X, U)
+          (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left :=
     pullback.lift_fst _ _ _
-  rw [grp_hom_left_inv_left, hfst,
-    ← Category.assoc (restrictGrpIso G hU hV h).hom.hom.hom.left, restrictGrpIso_hom_left_pbFst]
+  -- the composite of the base-change isomorphism with its inverse cancels
+  have hinv : (hopfSpecBaseChangeGrpIso' (X.presheaf.map (homOfLE h).op)
+      (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤))).hom.hom.hom.left ≫
+        (hopfSpecBaseChangeGrpIso' (X.presheaf.map (homOfLE h).op)
+          (CommHopfAlgCat.of Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤))).inv.hom.hom.left ≫
+          pbFst _ _ = pbFst _ _ :=
+    Over.hom_left_inv_left_assoc ((Grp.forget _).mapIso _) _
+  rw [hinv, hfst]
   -- the sides differ only in how the implicit objects are written, `Grp.mk G` against its
-  -- structure-eta expansion
-  rfl
+  -- structure-eta expansion, which blocks rewriting with `restrictGrpIso_hom_left_pbFst`
+  exact congrArg (_ ≫ ·) ((reassoc_of% restrictGrpIso_hom_left_pbFst G hU hV h) _)
 
 /-- **Restriction of coordinate Hopf algebras.** For affine opens `V ≤ U` of `X`, the coordinate
 Hopf algebra of the base change of `G` to `V` is the scalar extension of the one over `U`:
@@ -246,11 +242,14 @@ theorem affineOpenRestrictBialgEquiv_one_tmul [IsAffineHom G.hom]
         (Limits.pullback G.hom hU.fromSpec).isoSpec.hom =
           Spec.map (restrictHom G hU hV h).appTop := by
       rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
-    have h₂ : (affineOpenGrpIso G hV).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
-        (affineOpenGrpIso G hU).hom.hom.hom.left = (Limits.pullback G.hom hV.fromSpec).isoSpec.inv ≫
+    have h₂ : (CommRingCat.globalSectionsSpecIso Γ(X, V)
+          (Limits.pullback G.hom hV.fromSpec)).inv.hom.hom.left ≫ restrictHom G hU hV h ≫
+        (CommRingCat.globalSectionsSpecIso Γ(X, U)
+          (Limits.pullback G.hom hU.fromSpec)).hom.hom.hom.left =
+        (Limits.pullback G.hom hV.fromSpec).isoSpec.inv ≫
           restrictHom G hU hV h ≫ (Limits.pullback G.hom hU.fromSpec).isoSpec.hom := by
       -- the Hopf spectrum of `Γ(G_U, ⊤)` is `Spec Γ(G_U, ⊤)` only up to unfolding `hopfSpec`
-      erw [affineOpenGrpIso_inv_left, affineOpenGrpIso_hom_left]
+      erw [CommRingCat.globalSectionsSpecIso_inv_left, CommRingCat.globalSectionsSpecIso_hom_left]
       rfl
     exact ((congrArg (· ≫ _) (SpecMap_affineOpenRestrictBialgEquiv G hU hV h)).trans
       (restrictHopfSpecIso_hom_left_includeRight G hU hV h)).trans (h₂.trans h₁)
@@ -271,11 +270,12 @@ theorem affineOpenRestrictBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv [Is
       pullback.fst G.hom hV.fromSpec := by
     simp
   have key : (pullback.fst G.hom hU.fromSpec).appLE (G.hom ⁻¹ᵁ U) ⊤
-      (Scheme.Hom.preimage_pullbackFst_fromSpec_eq_top G.hom hU).ge ≫
+      (Scheme.Hom.isPullback_pullbackFst_fromSpec G.hom hU).toCommSq.top_le_preimage_preimage ≫
         (restrictHom G hU hV h).appTop =
       G.left.presheaf.map (homOfLE (G.hom.preimage_mono h)).op ≫
         (pullback.fst G.hom hV.fromSpec).appLE (G.hom ⁻¹ᵁ V) ⊤
-          (Scheme.Hom.preimage_pullbackFst_fromSpec_eq_top G.hom hV).ge := by
+          (Scheme.Hom.isPullback_pullbackFst_fromSpec G.hom
+            hV).toCommSq.top_le_preimage_preimage := by
     have e : (restrictHom G hU hV h).appTop =
         (restrictHom G hU hV h).appLE ⊤ ⊤ (Scheme.Hom.preimage_top _).ge := by
       simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
