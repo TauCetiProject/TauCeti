@@ -44,14 +44,18 @@ assume it; permutations, block sums, inversion of `q` and the product formulas d
 
 ## Main results
 
-* `TauCeti.formalNahmSeries_qDifference`: the `q`-difference system.
+* `TauCeti.formalNahmSeries_qDifference`: the `q`-difference system, when every `1 - q ^ n` with
+  `n > 0` is a unit.
 * `TauCeti.eq_formalNahmSeries_iff`: the system and the constant coefficient `1` characterize the
-  formal Nahm series.
+  formal Nahm series, under the same hypothesis.
 * `TauCeti.formalNahmSeries_inv`: inversion of `q` exchanges `A` and `1 - A`.
 * `TauCeti.formalNahmSeries_submatrix`, `TauCeti.formalNahmSeries_fromBlocks`: a permutation of the
   coordinates renames the variables, and a block diagonal sum gives a product.
-* `TauCeti.formalNahmSeries_zero`, `TauCeti.formalNahmSeries_one`: for `A = 0` and `A = 1` the
-  series is a product of the Euler series `1 / (t j; q)_∞` and `(q t j; q)_∞` respectively.
+  `TauCeti.FormalNahmDatum.formalNahmSeries_reindex` and
+  `TauCeti.FormalNahmDatum.formalNahmSeries_blockSum` state this for formal Nahm data.
+* `TauCeti.formalNahmSeries_zero_left`, `TauCeti.formalNahmSeries_one_left`: for `A = 0` and
+  `A = 1` the series is a product of the Euler series `1 / (t j; q)_∞` and `(q t j; q)_∞`
+  respectively.
 
 ## References
 
@@ -156,28 +160,22 @@ private theorem one_sub_pow_mul_coeff_formalNahmSeries {A : Matrix ι ι ℤ} (h
     Units.val_mul]
   ring
 
-/-- **The `q`-difference system of the formal Nahm series.** For a symmetric integral matrix `A`,
+/-- **The `q`-difference system of the formal Nahm series.** For a symmetric integral matrix `A`
+and a unit `q` such that every `1 - q ^ n` with `n > 0` is a unit,
 `F_A - σ_j F_A = (-q) ^ A j j * t j * σ^{A_{*, j}} F_A`, where `σ_j` multiplies `t j` by `q` and
 `σ^{A_{*, j}}` multiplies every variable `t i` by `q ^ A i j`. -/
 theorem formalNahmSeries_qDifference [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) {q : Rˣ}
     (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) (j : ι) :
     formalNahmSeries A q - torusScale q (Pi.single j 1) (formalNahmSeries A q) =
       C (((-q) ^ A j j : Rˣ) : R) * X j * torusScale q (A.col j) (formalNahmSeries A q) := by
-  ext n
-  rw [coeff_sub_torusScale_single, mul_assoc, coeff_C_mul]
-  by_cases hj : n j = 0
-  · have h0 : coeff n (X j * torusScale q (A.col j) (formalNahmSeries A q)) = 0 :=
-      X_dvd_iff.1 (dvd_mul_right _ _) n hj
-    simp [hj, h0]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = Finsupp.single j 1 + m :=
-      le_iff_exists_add.1 (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hj))
-    have hsum : (m.sum fun i k ↦ A.col j i * (k : ℤ)) = A.col j ⬝ᵥ fun i ↦ (m i : ℤ) :=
-      Finsupp.sum_fintype _ _ (by simp)
-    rw [X_def, coeff_add_monomial_mul, one_mul, coeff_torusScale, hsum, add_apply,
-      Finsupp.single_eq_same, add_comm 1 (m j)]
-    exact one_sub_pow_mul_coeff_formalNahmSeries hA hq j m
+  refine sub_torusScale_single_eq_iff.2 fun m ↦ ?_
+  have hsum : (m.sum fun i k ↦ A.col j i * (k : ℤ)) = A.col j ⬝ᵥ fun i ↦ (m i : ℤ) :=
+    Finsupp.sum_fintype _ _ (by simp)
+  rw [coeff_torusScale, hsum]
+  exact one_sub_pow_mul_coeff_formalNahmSeries hA hq j m
 
-/-- **Characterization of the formal Nahm series.** It is the only power series with constant
+/-- **Characterization of the formal Nahm series.** For a symmetric integral matrix `A` and a unit
+`q` such that every `1 - q ^ n` with `n > 0` is a unit, it is the only power series with constant
 coefficient `1` that satisfies the `q`-difference system `formalNahmSeries_qDifference`. -/
 theorem eq_formalNahmSeries_iff [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) {q : Rˣ}
     (hq : ∀ n, IsUnit (1 - (q : R) ^ (n + 1))) {f : MvPowerSeries ι R} :
@@ -231,6 +229,20 @@ theorem formalNahmSeries_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : 
     Finsupp.sumFinsuppEquivProdFinsupp_symm_inl, Finsupp.sumFinsuppEquivProdFinsupp_symm_inr]
   ring
 
+/-- Reindexing a formal Nahm datum renames the variables of its formal Nahm series. -/
+theorem FormalNahmDatum.formalNahmSeries_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) (q : Rˣ) :
+    formalNahmSeries (F.reindex e).A q = rename e (formalNahmSeries F.A q) :=
+  formalNahmSeries_submatrix F.A e q
+
+/-- The formal Nahm series of a block sum of formal Nahm data is the product of the two formal Nahm
+series, in disjoint sets of variables. -/
+theorem FormalNahmDatum.formalNahmSeries_blockSum (F : FormalNahmDatum ι) (F' : FormalNahmDatum κ)
+    (q : Rˣ) :
+    formalNahmSeries (F.blockSum F').A q =
+      rename Function.Embedding.inl (formalNahmSeries F.A q) *
+        rename Function.Embedding.inr (formalNahmSeries F'.A q) :=
+  formalNahmSeries_fromBlocks F.isSymm F'.A q
+
 /-! ### Inversion of `q` and Euler products -/
 
 /-- **Inversion of `q`** exchanges the matrices `A` and `1 - A`: `F_A(t, q⁻¹) = F_{1 - A}(t, q)`. -/
@@ -238,7 +250,7 @@ theorem formalNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsS
     formalNahmSeries A q⁻¹ = formalNahmSeries (1 - A) q := by
   ext n
   have hexp := formalExponent_sub_left 1 hA fun i ↦ (n i : ℤ)
-  rw [formalExponent_one] at hexp
+  rw [formalExponent_one_left] at hexp
   have hsign : (-1 : Rˣ) ^ (((1 - A).diag) ⬝ᵥ fun i ↦ (n i : ℤ)) =
       (-1) ^ (A.diag ⬝ᵥ fun i ↦ (n i : ℤ)) * ∏ i, (-1) ^ n i := by
     have h1 : (1 - A).diag ⬝ᵥ (fun i ↦ (n i : ℤ)) =
@@ -255,18 +267,19 @@ theorem formalNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.IsS
   ring
 
 /-- For `A = 0` the formal Nahm series is the product of the Euler series `1 / (t j; q)_∞`. -/
-theorem formalNahmSeries_zero (q : Rˣ) :
+theorem formalNahmSeries_zero_left (q : Rˣ) :
     formalNahmSeries (0 : Matrix ι ι ℤ) q =
       ∏ j, PowerSeries.toMvPowerSeries j (qPochhammerInvSeries (q : R)) := by
   ext n
   simp [coeff_formalNahmSeries]
 
 /-- For `A = 1` the formal Nahm series is the product of the Euler series `(q t j; q)_∞`. -/
-theorem formalNahmSeries_one [DecidableEq ι] (q : Rˣ) :
+theorem formalNahmSeries_one_left [DecidableEq ι] (q : Rˣ) :
     formalNahmSeries (1 : Matrix ι ι ℤ) q =
       ∏ j, PowerSeries.toMvPowerSeries j
         (PowerSeries.rescale (q : R) (qPochhammerSeries (q : R))) := by
-  rw [← sub_zero (1 : Matrix ι ι ℤ), ← formalNahmSeries_inv isSymm_zero, formalNahmSeries_zero]
+  rw [← sub_zero (1 : Matrix ι ι ℤ), ← formalNahmSeries_inv isSymm_zero,
+    formalNahmSeries_zero_left]
   simp only [qPochhammerInvSeries_inv]
 
 end TauCeti

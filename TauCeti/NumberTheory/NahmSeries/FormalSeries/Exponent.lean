@@ -33,7 +33,8 @@ The definition uses integer division, so it is meaningful only for symmetric `A`
 * `TauCeti.formalExponent_add_right`: the exponent at a sum of two tuples.
 * `TauCeti.formalExponent_sub_left`: the exponent of a difference of two matrices.
 * `TauCeti.formalExponent_submatrix`, `TauCeti.formalExponent_fromBlocks`: permutations of the
-  coordinates and block diagonal sums.
+  coordinates and block diagonal sums. `TauCeti.FormalNahmDatum.formalExponent_reindex` and
+  `TauCeti.FormalNahmDatum.formalExponent_blockSum` state them for formal Nahm data.
 
 ## References
 
@@ -117,7 +118,7 @@ theorem formalExponent_sub_left (A : Matrix ι ι ℤ) {B : Matrix ι ι ℤ} (h
   ring
 
 /-- The formal exponent of the identity matrix is a sum of triangular numbers. -/
-theorem formalExponent_one [DecidableEq ι] (n : ι → ℕ) :
+theorem formalExponent_one_left [DecidableEq ι] (n : ι → ℕ) :
     formalExponent 1 (fun i ↦ (n i : ℤ)) = ((∑ i, n i * (n i + 1) / 2 : ℕ) : ℤ) := by
   have h : 2 * ∑ i, n i * (n i + 1) / 2 = ∑ i, n i * (n i + 1) := by
     rw [Finset.mul_sum]
@@ -147,5 +148,17 @@ theorem formalExponent_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : Ma
     zero_add, sumElim_dotProduct_sumElim]
   congr 1
   ring
+
+/-- Reindexing a formal Nahm datum and the tuple does not change the formal exponent. -/
+theorem FormalNahmDatum.formalExponent_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) (n : ι → ℤ) :
+    formalExponent (F.reindex e).A (n ∘ e.symm) = formalExponent F.A n :=
+  formalExponent_submatrix F.A e.symm n
+
+/-- The formal exponent of a block sum of formal Nahm data is the sum of the two exponents. -/
+theorem FormalNahmDatum.formalExponent_blockSum (F : FormalNahmDatum ι) (F' : FormalNahmDatum κ)
+    (m : ι → ℤ) (n : κ → ℤ) :
+    formalExponent (F.blockSum F').A (Sum.elim m n) =
+      formalExponent F.A m + formalExponent F'.A n :=
+  formalExponent_fromBlocks F.isSymm F'.A m n
 
 end TauCeti

@@ -31,6 +31,8 @@ constant coefficient.
 * `MvPowerSeries.coeff_torusScale`: the action on coefficients.
 * `MvPowerSeries.torusScale_zero`, `MvPowerSeries.torusScale_torusScale`: the action of the
   additive group of integer vectors.
+* `MvPowerSeries.sub_torusScale_single_eq_iff`: a first order `q`-difference equation as a recursion
+  for the coefficients.
 * `MvPowerSeries.eq_of_sub_torusScale_single_eq`: a solution of a first order `q`-difference
   system is determined by its constant coefficient.
 -/
@@ -124,6 +126,30 @@ theorem coeff_sub_torusScale_single [DecidableEq σ] (q : Rˣ) (j : σ) (f : MvP
     coeff n (f - torusScale q (Pi.single j 1) f) = (1 - (q : R) ^ n j) * coeff n f := by
   rw [map_sub, coeff_torusScale_single, sub_mul, one_mul]
 
+/-- The first order `q`-difference equation `f - σ_j f = c X_j σ^a f` is a recursion for the
+coefficients of `f` in the direction of the variable `X_j`. -/
+theorem sub_torusScale_single_eq_iff [DecidableEq σ] {q : Rˣ} {j : σ} {c : R} {a : σ → ℤ}
+    {f : MvPowerSeries σ R} :
+    f - torusScale q (Pi.single j 1) f = C c * X j * torusScale q a f ↔
+      ∀ m : σ →₀ ℕ, (1 - (q : R) ^ (m j + 1)) * coeff (single j 1 + m) f =
+        c * coeff m (torusScale q a f) := by
+  have hr (m : σ →₀ ℕ) : coeff (single j 1 + m) (C c * X j * torusScale q a f) =
+      c * coeff m (torusScale q a f) := by
+    rw [mul_assoc, coeff_C_mul, X_def, coeff_add_monomial_mul, one_mul]
+  have hl (m : σ →₀ ℕ) : coeff (single j 1 + m) (f - torusScale q (Pi.single j 1) f) =
+      (1 - (q : R) ^ (m j + 1)) * coeff (single j 1 + m) f := by
+    simp [coeff_sub_torusScale_single, add_comm 1]
+  refine ⟨fun h m ↦ by rw [← hl, h, hr], fun h ↦ ?_⟩
+  ext n
+  by_cases hj : n j = 0
+  · -- Both sides vanish in the degrees that do not involve `X j`.
+    have h0 : coeff n (C c * X j * torusScale q a f) = 0 :=
+      X_dvd_iff.1 ((dvd_mul_left _ _).mul_right _) n hj
+    simp [coeff_sub_torusScale_single, hj, h0]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = single j 1 + m :=
+      le_iff_exists_add.1 (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hj))
+    rw [hl, hr, h]
+
 /-- **Uniqueness for first order `q`-difference systems.** Suppose that no `1 - q ^ n` with `n > 0`
 is a zero divisor. Then two solutions of the system `f - σ_j f = c_j X_j σ^{a_j} f`, one equation
 for each variable `X_j`, are equal if they have the same constant coefficient. -/
@@ -147,15 +173,8 @@ theorem eq_of_sub_torusScale_single_eq [DecidableEq σ] {q : Rˣ}
     obtain ⟨m, rfl⟩ : ∃ m, n = single j 1 + m :=
       le_iff_exists_add.1 (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hj))
     have hm : coeff m f = coeff m g := ih m (by simpa [add_comm 1] using hd)
-    have key {p : MvPowerSeries σ R}
-        (hp : p - torusScale q (Pi.single j 1) p = C (c j) * X j * torusScale q (a j) p) :
-        (1 - (q : R) ^ (m j + 1)) * coeff (single j 1 + m) p =
-          c j * coeff m (torusScale q (a j) p) := by
-      have := congrArg (coeff (single j 1 + m)) hp
-      rw [coeff_sub_torusScale_single, mul_assoc, coeff_C_mul, X_def, coeff_add_monomial_mul,
-        one_mul] at this
-      simpa [add_comm] using this
-    refine (hq (m j)).left ((key (hf j)).trans (Eq.trans ?_ (key (hg j)).symm))
+    refine (hq (m j)).left ((sub_torusScale_single_eq_iff.1 (hf j) m).trans
+      (Eq.trans ?_ (sub_torusScale_single_eq_iff.1 (hg j) m).symm))
     rw [coeff_torusScale, coeff_torusScale, hm]
 
 end CommRing
