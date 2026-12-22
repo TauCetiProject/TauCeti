@@ -53,10 +53,11 @@ Theorem 8.56). Over a Tate base (`TauCeti.Huber.IsTateRing A`), compatible point
 lift to a point of the fibre product
 (`TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`).
 
-For a finite `A`-algebra `B` with its natural topology no completion is needed: the fibre product is
-`Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`, where `C ⊗[A] B` carries its natural topology over `C` and the plus
-ring is the integral closure of the image of `C⁺`
-(`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
+For a finite `A`-algebra `B` with its natural topology, the tensor product `C ⊗[A] B` need not be
+completed. Give it its natural topology over `C`, and take as plus ring the integral closure of the
+image of `C⁺`. If `B` and `C ⊗[A] B` are Hausdorff for these topologies and the Huber pairs that
+occur, including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, then the fibre product is
+`Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` (`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
 
 ## Main results
 
@@ -66,7 +67,8 @@ ring is the integral closure of the image of `C⁺`
   `TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`: any sheafy complete Hausdorff
   completed pushout gives a pullback square in `AdicSpace`.
 * `TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`: the uncompleted affinoid formula
-  `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` for the base change of `Spa` of a finite `A`-algebra `B`.
+  `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` for the base change of `Spa` of a finite `A`-algebra `B`, when
+  `B` and `C ⊗[A] B` are Hausdorff and the pairs that occur are sheafy.
 * `TauCeti.AdicSpace.affinoid_isPullback`: `Spa((B, B⁺) ⊗̂_A (C, C⁺))` is the pullback of
   `Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)` in `AdicSpace` whenever it is sheafy.
 * `TauCeti.AdicSpace.affinoid_isPullback_of_isStablySheafyRing_left`,
