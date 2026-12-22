@@ -45,7 +45,7 @@ representation. This is the form in which the graded pieces `A ⧸ ϖ • A` of 
 * `TauCeti.TateCohomology.isZero_of_forall_eq_sum`: if the identity of `C` is a norm
   `x ↦ ∑ g, g φ(g⁻¹ x)`, then `Ĥⁿ(G, C) = 0` for all `n : ℤ`.
 * `TauCeti.TateCohomology.isZero_ihom_coindBot`, `TauCeti.TateCohomology.isZero_ihom_indBot`:
-  `Ĥⁿ(G, Homₖ(Coind_⊥^G X, N)) = Ĥⁿ(G, Homₖ(Ind_⊥^G X, N)) = 0` for every representation `N`.
+  `Ĥⁿ(G, Homₖ(Coind_⊥^G X, N)) = Ĥⁿ(G, Homₖ(Ind_⊥^G X, N)) = 0` for every representation `N`.
 * `TauCeti.TateCohomology.isZero_restrictScalars_of_equiv_leftRegular`: if `V` is free of rank
   one over `k[G]`, then `Ĥⁿ(G, V) = 0` over `ℤ`.
 * `TauCeti.TateCohomology.isZero_restrictScalars_quotSMulTop_of_equiv_leftRegular`: if `V` is

@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 Let `G` be a finite group and let `M` and `N` be representations of `G` over `k`. The Tate cup
 product followed by the evaluation `M ⊗ Homₖ(M, N) ⟶ N`, `m ⊗ f ↦ f m`, is a pairing
 
-`Ĥᵖ(G, M) × Ĥ^q(G, Homₖ(M, N)) → Ĥ^r(G, N)` for `p + q = r`
+`Ĥᵖ(G, M) × Ĥ^q(G, Homₖ(M, N)) → Ĥ^r(G, N)` for `p + q = r`
 
 (`TauCeti.TateCohomology.cupEv`). The class in degree zero of an equivariant map `φ : M ⟶ N` acts
 by the map that `φ` induces on Tate cohomology (`TauCeti.TateCohomology.cupEv_zero_right`).
@@ -109,8 +109,8 @@ theorem tensorInvariant_comp_ev_hom_apply (M N : Rep k G) (f : ((ihom M).obj N).
 
 variable [Fintype G]
 
-/-- **The cup product followed by evaluation**, `Ĥᵖ(G, M) × Ĥ^q(G, Homₖ(M, N)) → Ĥ^r(G, N)` for
-`p + q = r`: the Tate cup product with values in `Ĥ^r(G, M ⊗ Homₖ(M, N))`, followed by the map
+/-- **The cup product followed by evaluation**, `Ĥᵖ(G, M) × Ĥ^q(G, Homₖ(M, N)) → Ĥ^r(G, N)` for
+`p + q = r`: the Tate cup product with values in `Ĥ^r(G, M ⊗ Homₖ(M, N))`, followed by the map
 induced by `m ⊗ f ↦ f m`. -/
 def cupEv (M N : Rep k G) (p q r : ℤ) (h : p + q = r) :
     tateCohomology M p →ₗ[k] tateCohomology ((ihom M).obj N) q →ₗ[k] tateCohomology N r :=
@@ -166,10 +166,10 @@ theorem cupEv_map_left {M M' : Rep k G} (φ : M ⟶ M') (N : Rep k G) (p q r : �
 /-! ### The connecting maps of a sequence and of its dual -/
 
 /- Proof of `cupEv_δ_left` for `S : 0 → M₁ → M₂ → M₃ → 0` with dual `S'`. Both sides come from
-`z = x ∪ y` in `Ĥⁿ(G, M₃ ⊗ Homₖ(M₁, N))`, through the connecting maps of `S ⊗ Homₖ(M₁, N)` and of
+`z = x ∪ y` in `Ĥⁿ(G, M₃ ⊗ Homₖ(M₁, N))`, through the connecting maps of `S ⊗ Homₖ(M₁, N)` and of
 `M₃ ⊗ S'`. The kernel sequence of `M₂ ⊗ Homₖ(M₂, N) → M₃ ⊗ Homₖ(M₁, N)` maps to both sequences, and
 on its kernel the evaluation of `M₂` is the sum of those of `M₁` and `M₃`
-(`comp_evHom_add_comp_evHom`). So the two images of `z` in `Ĥⁿ⁺¹(G, N)` are opposite to each other
+(`comp_evHom_add_comp_evHom`). So the two images of `z` in `Ĥⁿ⁺¹(G, N)` are opposite to each other
 (`map_δ_add_map_δ_eq_zero`). -/
 
 /-- Let `a : R ⟶ T₁` and `b : R ⟶ T₂` be morphisms of short exact sequences. If the sum of two
