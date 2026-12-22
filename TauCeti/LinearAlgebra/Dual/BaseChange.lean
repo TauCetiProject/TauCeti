@@ -69,6 +69,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   on `1 ⊗ₜ m`.
 * `TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero`: base changes to a fraction ring of
   a set of functionals separating points separate points.
+* `Module.Basis.baseChange_dualBasis`: the canonical dual comparison transports the
+  scalar extension of the dual basis to the dual of the scalar-extended basis.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
 
@@ -471,3 +473,21 @@ theorem toDualBaseChange_tmul_tmul [Module.Free R V] [Module.Finite R V] (a : A)
   rw [TensorProduct.tmul_eq_smul_one_tmul b, map_smul, h, smul_eq_mul, mul_left_comm, mul_assoc]
 
 end IsBaseChange
+
+namespace Module.Basis
+
+variable {R A M ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [Finite ι] [DecidableEq ι]
+
+/-- The canonical dual comparison transports the scalar extension of the dual basis to the dual
+of the scalar-extended basis. -/
+theorem baseChange_dualBasis (b : Basis ι R M) :
+    (b.dualBasis.baseChange A).map (TensorProduct.isBaseChange R M A).toDualBaseChange =
+      (b.baseChange A).dualBasis := by
+  ext i : 1
+  apply (b.baseChange A).ext
+  intro j
+  simp [Algebra.algebraMap_eq_smul_one]
+
+end Module.Basis

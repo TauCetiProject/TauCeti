@@ -7,15 +7,14 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Basic.Complex.Basic
-public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Dual
-import Mathlib.RingTheory.Etale.Field
 
 /-!
 # Classes of comparison determinants modulo coefficient units
@@ -43,7 +42,7 @@ open Module Matrix
 
 namespace TauCeti
 
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+variable {R S T : Type*} [Semiring R] [CommSemiring S] [CommSemiring T]
 
 /-- The group of period coordinates in `Sˣ` modulo the image of the coefficient units
 under the ring map `f : R →+* S`. -/
@@ -125,9 +124,11 @@ theorem component_mk (σ : E →ₐ[ℚ] ℂ) (x : (E ⊗[ℚ] ℂ)ˣ) :
 
 variable [FiniteDimensional ℚ E]
 
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
 /-- Equality of simultaneous period classes is equivalent to the existence of one
 coefficient unit relating the complex coordinates at *every* embedding. -/
-theorem mk_eq_mk_iff_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
+theorem mk_eq_mk_iff_exists_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
     PeriodClass.mk (algebraMap E _) x = PeriodClass.mk (algebraMap E _) y ↔
       ∃ u : Eˣ, ∀ σ : E →ₐ[ℚ] ℂ,
         productMap σ (AlgHom.id ℚ ℂ) (x : E ⊗[ℚ] ℂ) =
@@ -138,9 +139,8 @@ theorem mk_eq_mk_iff_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
     exact ⟨u, fun σ ↦ by simp⟩
   · rintro ⟨u, hu⟩
     refine ⟨u, Units.ext ?_⟩
-    let : _root_.Algebra.FormallyEtale ℚ E := .of_isSeparable ℚ E
-    apply (Algebra.TensorProduct.comm ℚ E ℂ).injective
-    apply (TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi ℚ ℂ E).injective
+    apply (TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits ℚ E ℂ
+      (fun _ ↦ IsAlgClosed.splits _)).injective
     funext σ
     simpa using hu σ
 
@@ -151,9 +151,8 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
     ∃ c : ComplexPeriodClass E, c ≠ 1 ∧ ∀ σ, component E σ c = 1 := by
   classical
   obtain ⟨σ, τ, hστ⟩ := exists_pair_ne (E →ₐ[ℚ] ℂ)
-  let : _root_.Algebra.FormallyEtale ℚ E := .of_isSeparable ℚ E
-  let e := (Algebra.TensorProduct.comm ℚ E ℂ).trans
-    ((TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi ℚ ℂ E).restrictScalars ℚ)
+  let e := TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits ℚ E ℂ
+    (fun _ ↦ IsAlgClosed.splits _)
   let u : Eˣ := Units.mk0 2 (by norm_num)
   let v : (E →ₐ[ℚ] ℂ) → ℂˣ := fun φ ↦
     if φ = σ then Units.map (φ : E →* ℂ) u else 1
@@ -161,7 +160,8 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
     (MulEquiv.piUnits.symm v)
   have hx (φ : E →ₐ[ℚ] ℂ) :
       productMap φ (AlgHom.id ℚ ℂ) (x : E ⊗[ℚ] ℂ) = (v φ : ℂ) := by
-    rw [← TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi_comm_apply]
+    rw [← TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits_apply
+      (fun _ ↦ IsAlgClosed.splits _)]
     have he : e (x : E ⊗[ℚ] ℂ) = (MulEquiv.piUnits.symm v : ((E →ₐ[ℚ] ℂ) → ℂ)ˣ) := by
       simp [x]
     exact congrFun he φ
@@ -169,7 +169,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
   · intro h
     have h' : PeriodClass.mk (algebraMap E _) x = PeriodClass.mk (algebraMap E _) 1 := by
       simpa using h
-    obtain ⟨w, hw⟩ := (mk_eq_mk_iff_forall E x 1).mp h'
+    obtain ⟨w, hw⟩ := (mk_eq_mk_iff_exists_forall E x 1).mp h'
     have hwτ : τ (w : E) = 1 := by
       simpa [hx, v, hστ.symm] using (hw τ).symm
     have hw1 : (w : E) = 1 := τ.injective (by simpa using hwτ)
@@ -238,13 +238,9 @@ theorem periodClassOfBases_reindex {κ : Type*} [Fintype κ] [DecidableEq κ]
   congr 1
   apply Units.ext
   simp only [IsUnit.unit_spec, Basis.baseChange_reindex]
-  calc
-    _ = (Matrix.reindex e e (LinearMap.toMatrix (b.baseChange S) (d.baseChange S)
-          I.toLinearMap)).det := by
-      congr 1
-      ext i j
-      simp [LinearMap.toMatrix_apply]
-    _ = _ := Matrix.det_reindex_self _ _
+  rw [LinearMap.toMatrix_eq_basisToMatrix, LinearMap.toMatrix_eq_basisToMatrix,
+    ← Basis.det_apply, ← Basis.det_apply, Basis.coe_reindex, ← Function.comp_assoc]
+  exact Basis.det_reindex_symm _ _ e.symm
 
 /-- A comparison which is itself the scalar extension of an isomorphism of coefficient
 modules has trivial determinant class. -/
@@ -259,6 +255,13 @@ theorem periodClassOfBases_baseChange (f : B ≃ₗ[R] D) (b : Basis ι R B) (d 
       Basis.toMatrix_baseChange_baseChange, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     rfl
   rw [h, QuotientGroup.mk'_apply, PeriodClass.mk_map]
+
+/-- An identity comparison has trivial determinant class in any pair of coefficient bases. -/
+@[simp]
+theorem periodClassOfBases_refl (b d : Basis ι R B) :
+    (LinearEquiv.refl S (S ⊗[R] B)).periodClassOfBases b d = 1 := by
+  simpa only [← LinearEquiv.one_eq_refl, LinearEquiv.baseChange_one] using
+    (periodClassOfBases_baseChange (S := S) (1 : B ≃ₗ[R] B) b d)
 
 /-- Determinant classes multiply under composition of comparisons. -/
 theorem periodClassOfBases_trans {F : Type*} [AddCommGroup F] [Module R F]
@@ -304,10 +307,6 @@ theorem periodClassOfBases_prodCongr {κ B' D' : Type*} [Fintype κ] [DecidableE
       I.periodClassOfBases b d * J.periodClassOfBases b' d' := by
   let eB := TensorProduct.prodRight R S S B B'
   let eD := TensorProduct.prodRight R S S D D'
-  have hB : ((b.prod b').baseChange S).map eB = (b.baseChange S).prod (b'.baseChange S) := by
-    ext i <;> cases i <;> simp [eB]
-  have hD : ((d.prod d').baseChange S).map eD = (d.baseChange S).prod (d'.baseChange S) := by
-    ext i <;> cases i <;> simp [eD]
   simp only [periodClassOfBases_def, ← map_mul]
   congr 1
   apply Units.ext
@@ -317,28 +316,34 @@ theorem periodClassOfBases_prodCongr {κ B' D' : Type*} [Fintype κ] [DecidableE
         ((eB.trans (I.prodCongr J)).trans eD.symm).toLinearMap =
       LinearMap.toMatrix ((b.baseChange S).prod (b'.baseChange S))
         ((d.baseChange S).prod (d'.baseChange S)) (I.toLinearMap.prodMap J.toLinearMap) := by
-    rw [← hB, ← hD, LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
-    rfl
+    rw [← b.baseChange_prod (S := S) b', ← d.baseChange_prod (S := S) d',
+      LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
+    simp only [eB, eD, ← LinearEquiv.comp_coe, LinearEquiv.coe_prodCongr]
   rw [hmatrix, LinearMap.toMatrix_prodMap, Matrix.det_fromBlocks_zero₁₂]
 
 section FiniteFree
 
-variable [Nontrivial R] [Nontrivial S]
+variable [Nontrivial S]
 variable [Module.Free R B] [Module.Finite R B] [Module.Free R D] [Module.Finite R D]
+
+omit [Module.Finite R B] [Module.Finite R D] in
+private theorem finrank_eq_of_baseChange_equiv (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
+    finrank R D = finrank R B := by
+  have := (algebraMap R S).domain_nontrivial
+  simpa only [Module.finrank_baseChange] using I.finrank_eq.symm
 
 /-- The determinant class of a comparison of scalar extensions of finite free modules.
 It is independent of the choice of finite bases used to compute it. -/
 noncomputable def periodClass (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
-    PeriodClass (algebraMap R S) :=
-  let h : finrank R D = finrank R B := by
-    rw [← Module.finrank_baseChange (R := S) (M' := D),
-      ← Module.finrank_baseChange (R := S) (M' := B)]
-    exact I.finrank_eq.symm
-  I.periodClassOfBases (Module.finBasis R B) (Module.finBasisOfFinrankEq R D h)
+    PeriodClass (algebraMap R S) := by
+  letI := (algebraMap R S).domain_nontrivial
+  exact I.periodClassOfBases (Module.finBasis R B)
+    (Module.finBasisOfFinrankEq R D (finrank_eq_of_baseChange_equiv I))
 
 /-- The intrinsic determinant class can be computed in any pair of finite coefficient bases. -/
 theorem periodClass_eq_periodClassOfBases (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
     (b : Basis ι R B) (d : Basis ι R D) : I.periodClass = I.periodClassOfBases b d := by
+  have := (algebraMap R S).domain_nontrivial
   unfold periodClass
   let e : ι ≃ Fin (finrank R B) :=
     Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm
@@ -349,18 +354,33 @@ theorem periodClass_eq_periodClassOfBases (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
 @[simp]
 theorem periodClass_baseChange (f : B ≃ₗ[R] D) :
     (f.baseChange R S B D).periodClass = 1 := by
+  have := (algebraMap R S).domain_nontrivial
   rw [periodClass_eq_periodClassOfBases _ (Module.finBasis R B)
     (Module.finBasisOfFinrankEq R D f.finrank_eq.symm), periodClassOfBases_baseChange]
 
+/-- An identity comparison has trivial intrinsic determinant class. -/
+@[simp]
+theorem periodClass_refl : (LinearEquiv.refl S (S ⊗[R] B)).periodClass = 1 := by
+  simpa only [← LinearEquiv.one_eq_refl, LinearEquiv.baseChange_one] using
+    (periodClass_baseChange (S := S) (1 : B ≃ₗ[R] B))
+
+/-- A comparison of coefficient modules of rank zero has trivial intrinsic determinant class. -/
+theorem periodClass_eq_one_of_finrank_eq_zero (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
+    (h : finrank R B = 0) : I.periodClass = 1 := by
+  have := (algebraMap R S).domain_nontrivial
+  rw [periodClass_eq_periodClassOfBases I (Module.finBasisOfFinrankEq R B h)
+    (Module.finBasisOfFinrankEq R D ((finrank_eq_of_baseChange_equiv I).trans h)),
+    periodClassOfBases_of_isEmpty]
+
 /-- The intrinsic class is multiplicative under composition. -/
+@[simp]
 theorem periodClass_trans {F : Type*} [AddCommGroup F] [Module R F] [Module.Free R F]
     [Module.Finite R F] (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
     (J : S ⊗[R] D ≃ₗ[S] S ⊗[R] F) :
     (I.trans J).periodClass = J.periodClass * I.periodClass := by
-  have hD : finrank R D = finrank R B := by
-    simpa only [Module.finrank_baseChange] using I.finrank_eq.symm
-  have hF : finrank R F = finrank R B := by
-    simpa only [Module.finrank_baseChange] using (I.trans J).finrank_eq.symm
+  have := (algebraMap R S).domain_nontrivial
+  have hD := finrank_eq_of_baseChange_equiv I
+  have hF := finrank_eq_of_baseChange_equiv (I.trans J)
   let b := Module.finBasis R B
   let d := Module.finBasisOfFinrankEq R D hD
   let f := Module.finBasisOfFinrankEq R F hF
@@ -369,9 +389,11 @@ theorem periodClass_trans {F : Type*} [AddCommGroup F] [Module R F] [Module.Free
 
 /-- The class of scalar multiplication by a unit is the class of that unit raised to the
 rank of the coefficient module. -/
+@[simp]
 theorem periodClass_smulOfUnit (u : Sˣ) :
     (LinearEquiv.smulOfUnit u : S ⊗[R] B ≃ₗ[S] S ⊗[R] B).periodClass =
       PeriodClass.mk (algebraMap R S) u ^ finrank R B := by
+  have := (algebraMap R S).domain_nontrivial
   rw [periodClass_eq_periodClassOfBases _ (Module.finBasis R B) (Module.finBasis R B),
     periodClassOfBases_def, ← map_pow]
   congr 1
@@ -388,10 +410,8 @@ theorem periodClass_smulOfUnit (u : Sˣ) :
 @[simp]
 theorem periodClass_symm (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
     I.symm.periodClass = I.periodClass⁻¹ := by
-  have h : finrank R D = finrank R B := by
-    rw [← Module.finrank_baseChange (R := S) (M' := D),
-      ← Module.finrank_baseChange (R := S) (M' := B)]
-    exact I.finrank_eq.symm
+  have := (algebraMap R S).domain_nontrivial
+  have h := finrank_eq_of_baseChange_equiv I
   rw [periodClass_eq_periodClassOfBases I (Module.finBasis R B)
     (Module.finBasisOfFinrankEq R D h), periodClass_eq_periodClassOfBases I.symm
     (Module.finBasisOfFinrankEq R D h) (Module.finBasis R B), periodClassOfBases_symm]
@@ -403,10 +423,9 @@ theorem periodClass_prodCongr {B' D' : Type*}
     (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) (J : S ⊗[R] B' ≃ₗ[S] S ⊗[R] D') :
     (((TensorProduct.prodRight R S S B B').trans (I.prodCongr J)).trans
       (TensorProduct.prodRight R S S D D').symm).periodClass = I.periodClass * J.periodClass := by
-  have h : finrank R D = finrank R B := by
-    simpa only [Module.finrank_baseChange] using I.finrank_eq.symm
-  have h' : finrank R D' = finrank R B' := by
-    simpa only [Module.finrank_baseChange] using J.finrank_eq.symm
+  have := (algebraMap R S).domain_nontrivial
+  have h := finrank_eq_of_baseChange_equiv I
+  have h' := finrank_eq_of_baseChange_equiv J
   let b := Module.finBasis R B
   let d := Module.finBasisOfFinrankEq R D h
   let b' := Module.finBasis R B'
@@ -417,29 +436,17 @@ theorem periodClass_prodCongr {B' D' : Type*}
 
 /-- The comparison on the dual coefficient modules, transported through the canonical
 base-change isomorphisms for duals and given by the inverse transpose, has inverse period class. -/
-theorem periodClass_dualMap (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
+theorem periodClass_dualMap_symm (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
     ((((TensorProduct.isBaseChange R B S).toDualBaseChange).trans I.symm.dualMap).trans
       ((TensorProduct.isBaseChange R D S).toDualBaseChange).symm).periodClass =
       I.periodClass⁻¹ := by
   let eB := (TensorProduct.isBaseChange R B S).toDualBaseChange
   let eD := (TensorProduct.isBaseChange R D S).toDualBaseChange
   let J := (eB.trans I.symm.dualMap).trans eD.symm
-  have h : finrank R D = finrank R B := by
-    simpa only [Module.finrank_baseChange] using I.finrank_eq.symm
+  have := (algebraMap R S).domain_nontrivial
+  have h := finrank_eq_of_baseChange_equiv I
   let b := Module.finBasis R B
   let d := Module.finBasisOfFinrankEq R D h
-  have hB : (b.dualBasis.baseChange S).map eB = (b.baseChange S).dualBasis := by
-    ext i : 1
-    apply (b.baseChange S).ext
-    intro j
-    simpa [eB, Algebra.smul_def, Finsupp.single_apply] using
-      (TensorProduct.isBaseChange R B S).toDualBaseChange_tmul 1 (b.coord i) (b j)
-  have hD : (d.dualBasis.baseChange S).map eD = (d.baseChange S).dualBasis := by
-    ext i : 1
-    apply (d.baseChange S).ext
-    intro j
-    simpa [eD, Algebra.smul_def, Finsupp.single_apply] using
-      (TensorProduct.isBaseChange R D S).toDualBaseChange_tmul 1 (d.coord i) (d j)
   rw [← periodClass_symm I, periodClass_eq_periodClassOfBases J b.dualBasis d.dualBasis,
     periodClass_eq_periodClassOfBases I.symm d b, periodClassOfBases_def, periodClassOfBases_def]
   congr 1
@@ -448,9 +455,16 @@ theorem periodClass_dualMap (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) :
   have hmatrix :
       LinearMap.toMatrix (b.dualBasis.baseChange S) (d.dualBasis.baseChange S) J.toLinearMap =
       (LinearMap.toMatrix (d.baseChange S) (b.baseChange S) I.symm.toLinearMap)ᵀ := by
-    rw [← LinearMap.toMatrix_transpose, ← hB, ← hD, LinearMap.toMatrix_map_left,
-      LinearMap.toMatrix_map_right]
-    rfl
+    have hdual : I.symm.dualMap.toLinearMap = Module.Dual.transpose I.symm.toLinearMap := by
+      apply LinearMap.ext
+      intro φ
+      apply LinearMap.ext
+      intro x
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.dualMap_apply,
+        Module.Dual.transpose_apply, LinearMap.comp_apply]
+    rw [← LinearMap.toMatrix_transpose, ← b.baseChange_dualBasis (A := S),
+      ← d.baseChange_dualBasis (A := S), LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
+    simp only [J, eB, eD, ← LinearEquiv.comp_coe, hdual]
   rw [hmatrix, Matrix.det_transpose]
 
 end FiniteFree
