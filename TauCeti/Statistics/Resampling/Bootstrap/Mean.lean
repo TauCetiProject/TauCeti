@@ -11,12 +11,11 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Statistics.Resampling.Bootstrap.Basic
 import Mathlib.Probability.Independence.Integrable
-import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.FiniteMean
 import TauCeti.Probability.Cdf.Polya
 import TauCeti.Probability.CentralLimitTheorem.KolmogorovDist
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 import TauCeti.Probability.StrongLaw
-import TauCeti.Topology.Order.PartialSups
 
 /-!
 # Consistency of the bootstrap of the mean
@@ -33,8 +32,8 @@ the data.
 
 The argument separates chance from analysis. Along a fixed sequence `x` whose running averages and
 running averages of squares converge, to `a` and `b`, the draws of the resample, centred at the
-sample mean and divided by `√n`, form a triangular array with independent rows and row variances
-tending to `b - a²`. All entries are eventually smaller than any `ε > 0`, because
+sample mean and divided by `√n`, form a triangular array with independent entries within each row.
+The row variances tend to `b - a²`. All entries are eventually smaller than any `ε > 0`, because
 `max_{i < n} (x i)² / n` tends to `0`, so the Lindeberg–Feller theorem applies. The strong law of
 large numbers says that almost every sequence of data is of this kind. Pólya's theorem passes from
 convergence in distribution to the Kolmogorov distance.
@@ -75,41 +74,7 @@ namespace TauCeti
 
 section Deterministic
 
-/-- Jensen's inequality for the square: the square of the mean is at most the mean of the squares.
-For an empty sample both are `0`. -/
-private theorem sq_finiteMean_le {n : ℕ} (x : Fin n → ℝ) :
-    finiteMean ℝ x ^ 2 ≤ finiteMean ℝ fun i ↦ x i ^ 2 := by
-  rcases isEmpty_or_nonempty (Fin n) with h | h
-  · simp
-  have hconv : ConvexOn ℝ Set.univ fun t : ℝ ↦ t ^ 2 := even_two.convexOn_pow
-  simpa only [Function.comp_def] using hconv.map_finiteMean_le fun i ↦ Set.mem_univ (x i)
-
 variable {x : ℕ → ℝ} {a b : ℝ}
-
-/-- If the averages of the squares of a real sequence converge, then the normalized deviations
-`(√n)⁻¹ (x i - mₙ)`, `i < n`, from the running mean `mₙ` tend to `0` uniformly in `i`. -/
-private theorem eventually_forall_abs_lt
-    (hb : Tendsto (fun n : ℕ ↦ finiteMean ℝ fun i : Fin n ↦ x i ^ 2) atTop (𝓝 b))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ i : Fin n,
-      |(√n)⁻¹ * (x i - finiteMean ℝ fun j : Fin n ↦ x j)| < ε := by
-  have hterm : Tendsto (fun n : ℕ ↦ x n ^ 2 / n) atTop (𝓝 0) := by
-    have hb' : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i ^ 2) atTop (𝓝 b) := by
-      simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
-        Fin.sum_univ_eq_sum_range fun i ↦ x i ^ 2] using hb
-    simpa only [smul_eq_mul, inv_mul_eq_div] using tendsto_inv_smul_of_cesaro hb'
-  have hlim := hterm.partialSups_div.sqrt.add (hb.div_atTop tendsto_natCast_atTop_atTop).sqrt
-  rw [Real.sqrt_zero, add_zero] at hlim
-  -- A term whose square is at most `B` is at most `√(B / n)` after normalization.
-  have hbound {t B : ℝ} (n : ℕ) (h : t ^ 2 ≤ B) : |(√n)⁻¹ * t| ≤ √(B / n) := by
-    refine Real.abs_le_sqrt ?_
-    rw [mul_pow, inv_pow, Real.sq_sqrt n.cast_nonneg, inv_mul_eq_div]
-    gcongr
-  filter_upwards [hlim.eventually_lt_const hε] with n hn i
-  rw [mul_sub]
-  refine ((abs_sub _ _).trans (add_le_add ?_ ?_)).trans_lt hn
-  · exact hbound n (le_partialSups_of_le (fun j ↦ x j ^ 2) i.is_lt.le)
-  · exact hbound n (sq_finiteMean_le _)
 
 /-- Conditionally on the sample, the normalized centred draws are square integrable. -/
 private theorem memLp_inv_sqrt_mul_sub {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
@@ -147,25 +112,6 @@ private theorem sum_variance_inv_sqrt_mul_sub {n : ℕ} (x : Fin n → ℝ) :
     nsmul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
   simpa only [sq] using finiteMean_sub_mul_sub x x
 
-/-- The normalized deviation of the resample mean from the sample mean is the sum of the
-normalized centred draws. -/
-private theorem sqrt_mul_finiteMean_sub_eq_sum {n : ℕ} (x y : Fin n → ℝ) :
-    √n * (finiteMean ℝ y - finiteMean ℝ x) = ∑ i, (√n)⁻¹ * (y i - finiteMean ℝ x) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  rw [← finiteMean_sub_const, ← Finset.mul_sum,
-    sum_eq_card_smul_finiteMean (R := ℝ) fun i ↦ y i - finiteMean ℝ x, Fintype.card_fin,
-    smul_eq_mul, ← mul_assoc, inv_mul_eq_div, Real.div_sqrt]
-
-/-- The limit of the averages of the squares is at least the square of the limit of the
-averages. -/
-private theorem sub_sq_nonneg_of_tendsto
-    (ha : Tendsto (fun n : ℕ ↦ finiteMean ℝ fun i : Fin n ↦ x i) atTop (𝓝 a))
-    (hb : Tendsto (fun n : ℕ ↦ finiteMean ℝ fun i : Fin n ↦ x i ^ 2) atTop (𝓝 b)) :
-    0 ≤ b - a ^ 2 :=
-  sub_nonneg.2 (le_of_tendsto_of_tendsto' (ha.pow 2) hb fun _ ↦ sq_finiteMean_le _)
-
 /-- **The bootstrap central limit theorem along a fixed sample sequence.** Let `x` be a real
 sequence whose running averages converge to `a` and whose running averages of squares converge to
 `b`. If `y` is a resample of size `n + 1` from the sample `x 0, …, x n`, then the
@@ -181,23 +127,30 @@ theorem tendstoInDistribution_bootstrap_mean
       (fun (n : ℕ) (y : Fin (n + 1) → ℝ) ↦
         √(n + 1 : ℕ) * (finiteMean ℝ y - finiteMean ℝ fun i : Fin (n + 1) ↦ x i)) atTop Z
       (fun n ↦ bootstrapKernel (n + 1) (n + 1) fun i ↦ x i) μ' := by
-  simp only [sqrt_mul_finiteMean_sub_eq_sum]
+  simp only [← smul_eq_mul, sqrt_smul_finiteMean_sub_eq_sum]
+  simp only [smul_eq_mul]
   refine hZ.tendstoInDistribution_sum_of_lindeberg (fun n ↦ ?_)
     (fun n i ↦ memLp_inv_sqrt_mul_sub _ i) (fun n i ↦ integral_inv_sqrt_mul_sub _ i) ?_ ?_
   · exact (isIndependentIdenticallyDistributed_eval_bootstrapKernel (n + 1) _).iIndepFun.comp
       (fun _ t ↦ (√(n + 1 : ℕ))⁻¹ * (t - finiteMean ℝ fun i : Fin (n + 1) ↦ x i))
       fun _ ↦ by fun_prop
-  · simp only [sum_variance_inv_sqrt_mul_sub, Real.coe_toNNReal _ (sub_sq_nonneg_of_tendsto ha hb)]
+  · simp only [sum_variance_inv_sqrt_mul_sub, Real.coe_toNNReal _
+      (sub_sq_nonneg_of_tendsto_finiteMean ha hb)]
     exact (hb.sub (ha.pow 2)).comp (tendsto_add_atTop_nat 1)
   · -- For large `n` no normalized centred draw reaches the level `ε`.
     intro ε hε
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [(tendsto_add_atTop_nat 1).eventually (eventually_forall_abs_lt hb hε)]
+    filter_upwards [(tendsto_add_atTop_nat 1).eventually
+      (eventually_abs_inv_sqrt_mul_sub_finiteMean_lt hb hε)]
       with n hn
     refine (Finset.sum_eq_zero fun i _ ↦ ?_).symm
-    refine (integral_eval_bootstrapKernel _ i
-      ({t : ℝ | ε ≤ |(√(n + 1 : ℕ))⁻¹ * (t - finiteMean ℝ fun j : Fin (n + 1) ↦ x j)|}.indicator
-        fun t ↦ ((√(n + 1 : ℕ))⁻¹ * (t - finiteMean ℝ fun j : Fin (n + 1) ↦ x j)) ^ 2)).trans ?_
+    let D (t : ℝ) := (√(n + 1 : ℕ))⁻¹ * (t - finiteMean ℝ fun j : Fin (n + 1) ↦ x j)
+    let S := {t : ℝ | ε ≤ |D t|}
+    let g := fun t ↦ D t ^ 2
+    refine (integral_congr_ae ?_).trans ((integral_eval_bootstrapKernel _ i
+      (S.indicator g)).trans ?_)
+    · exact Eventually.of_forall fun y ↦ Set.indicator_comp_right
+        (s := S) (g := g) (fun y : Fin (n + 1) → ℝ ↦ y i) (x := y)
     rw [Finset.sum_eq_zero fun j _ ↦ Set.indicator_of_notMem (not_le.2 (hn j)) _, smul_zero]
 
 /-- **Consistency of the bootstrap of the mean along a fixed sample sequence.** Let `x` be a real
@@ -212,7 +165,8 @@ theorem tendsto_kolmogorovDist_bootstrapLaw_mean
     Tendsto (fun n : ℕ ↦ kolmogorovDist
       (bootstrapLaw n n (fun x y ↦ √n * (finiteMean ℝ y - finiteMean ℝ x)) fun i ↦ x i)
       (gaussianReal 0 (b - a ^ 2).toNNReal)) atTop (𝓝 0) := by
-  have hpos : 0 < b - a ^ 2 := (sub_sq_nonneg_of_tendsto ha hb).lt_of_ne' (sub_ne_zero.2 hab)
+  have hpos : 0 < b - a ^ 2 :=
+    (sub_sq_nonneg_of_tendsto_finiteMean ha hb).lt_of_ne' (sub_ne_zero.2 hab)
   have := nullSingletonClass_gaussianReal (μ := 0) (Real.toNNReal_pos.2 hpos).ne'
   rw [← tendsto_add_atTop_iff_nat 1]
   simpa only [Measure.map_id, bootstrapLaw_def] using
