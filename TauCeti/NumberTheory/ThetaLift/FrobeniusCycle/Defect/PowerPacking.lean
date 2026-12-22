@@ -24,6 +24,13 @@ in the two-block Levi subgroup at `a'`, any occurring exponent `α` of
 nonpositive satisfies
 `(fun y ↦ (α y : ℝ) / m) ∈ T.defectCone a (h + 2 * (k + 1)) ∩ degreeSlab k (fun _ ↦ n + k + 1)`.
 
+The purpose is to bound the dimension of `T.defectConditions k n a a' ⊥ h` by a volume. There are
+`m ^ (k * N)` residue classes, so by injectivity the packings of families from this space form a
+space of dimension `m ^ (k * N)` times its dimension. The exponents that occur in translates of
+these packings, once divided by `m`, are points of `(1 / m) ℤ ^ (k * N)` in the intersection of the
+defect cone with the degree slab, and for large `m` the number of such points is about
+`m ^ (k * N)` times the volume of the intersection.
+
 ## Main definitions
 
 * `TauCeti.FrobeniusCycle.residueExponent`: the representative of a residue class `u` modulo `m`
@@ -174,7 +181,7 @@ theorem twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
   let := T.neZero
   have hcomm (f : MvPolynomial (Fin k × ZMod N) K) :
       T.twistedAction g (expand m f) = expand m (T.twistedAction g f) :=
-    AlgHom.congr_fun (T.twistedAction_commute_expand hm g).eq f
+    AlgHom.congr_fun (T.commute_twistedAction_expand hm g).eq f
   simp only [powerPacking_apply, map_sum, map_mul, hcomm]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [T.twistedAction_formToMvPolynomial, expand_formToMvPolynomial, Finset.sum_mul]

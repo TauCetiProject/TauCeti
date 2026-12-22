@@ -50,7 +50,7 @@ forms are two instances.
 ## Main results
 
 * `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`,
-  `TauCeti.FrobeniusCycle.twistedAction_commute_expand`: the action on a variable, the second
+  `TauCeti.FrobeniusCycle.commute_twistedAction_expand`: the action on a variable, the second
   through `g` at even and its inverse transpose at odd letters, and commutation with variable
   expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
@@ -88,7 +88,7 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
-* `TauCeti.FrobeniusCycle.twistedAction_commute_expand`,
+* `TauCeti.FrobeniusCycle.commute_twistedAction_expand`,
   `TauCeti.FrobeniusCycle.formToMvPolynomialLinear`, and
   `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are adapted from
   `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
@@ -170,7 +170,7 @@ theorem totalDegree_twistedAction_le (g : GL (Fin k) W) (f : MvPolynomial (Fin k
 
 /-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes with variable
 expansion `x ↦ x ^ m` for every power `m = T.q ^ j`. -/
-theorem twistedAction_commute_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j)
+theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j)
     (g : GL (Fin k) W) :
     Commute (T.twistedAction g) (expand m) := by
   have : Fact T.p.Prime := ⟨T.prime⟩

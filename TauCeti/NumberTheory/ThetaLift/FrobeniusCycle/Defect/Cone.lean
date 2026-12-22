@@ -30,6 +30,12 @@ Pieri share formula of `TauCeti.FrobeniusCycle.index_iwahori_mul_volume_real_int
 therefore reads: the defect cone fills the reciprocal of the complete flag index of every degree
 slab.
 
+This formula is about the bound `0`. To use it for a bound `h ≥ 0`, take a vector `σ ≥ 0` in
+`T.defectCone a (-1)`: adding `h • σ` lowers the defect along `(a, a + 1)` by at least `h`, so it
+moves `T.defectCone a h` into `T.defectCone a 0`. The degree in each letter goes up by the degree of
+`h • σ`, which is at most `h * (P ^ (2 * (a + 1)) - 1)` for the `σ` constructed here. So the formula
+for a slab of larger degree also controls the cone with bound `h`.
+
 ## Main definitions
 
 * `TauCeti.FrobeniusCycle.defectCone`: the real vectors of bounded defect along the simple roots.
@@ -43,8 +49,7 @@ slab.
 * `TauCeti.FrobeniusCycle.index_iwahori_mul_volume_real_defectCone_inter_degreeSlab`: the
   complete flag index times the volume of the defect cone in a degree slab is the volume of the
   slab.
-* `TauCeti.FrobeniusCycle.convex_defectCone_inter_degreeSlab`: convexity of the defect cone
-  intersected with a degree slab.
+* `TauCeti.FrobeniusCycle.convex_defectCone`: the defect cone is convex.
 * `TauCeti.FrobeniusCycle.exists_mem_defectCone_sum_le` and
   `TauCeti.FrobeniusCycle.smul_add_mem_defectCone_inter_degreeSlab`: existence of an integral
   nonnegative shift vector in `T.defectCone a (-1)` of degree at most `P ^ (2 * (a + 1)) - 1`
@@ -207,20 +212,14 @@ theorem index_iwahori_mul_volume_real_defectCone_inter_degreeSlab (a : Fin k)
   rw [← T.image_pieriCone_eq_defectCone a]
   exact T.index_iwahori_mul_volume_real_inter_degreeSlab D
 
-/-- The defect cone intersected with a degree slab is convex. -/
-theorem convex_defectCone_inter_degreeSlab (a : Fin k) (h : ℝ) (D : ZMod N → ℝ) :
-    Convex ℝ (T.defectCone a h ∩ degreeSlab k D) := by
+/-- The defect cone is convex: it is cut out by upper bounds on linear forms. -/
+theorem convex_defectCone (a : Fin k) (h : ℝ) : Convex ℝ (T.defectCone a h) := by
   let := T.neZero
-  rintro x ⟨hx_cone, hx_slab⟩ y ⟨hy_cone, hy_slab⟩ s t hs ht hst
-  rw [mem_defectCone] at hx_cone hy_cone
-  rw [mem_degreeSlab] at hx_slab hy_slab
-  refine ⟨T.mem_defectCone.mpr fun i b b' hb ↦ ?_, mem_degreeSlab.mpr
-    ⟨add_nonneg (smul_nonneg hs hx_slab.1) (smul_nonneg ht hy_slab.1), fun j ↦ ?_⟩⟩
-  · rw [dotProduct_add, dotProduct_smul, dotProduct_smul]
-    exact Set.mem_Iic.mp <| convex_Iic (if b = a then h else 0)
-      (Set.mem_Iic.mpr (hx_cone i b b' hb)) (Set.mem_Iic.mpr (hy_cone i b b' hb)) hs ht hst
-  · simpa [Finset.mul_sum, Finset.sum_add_distrib] using
-      convex_Icc (D j - 1) (D j) (hx_slab.2 j) (hy_slab.2 j) hs ht hst
+  intro x hx y hy s t hs ht hst
+  rw [mem_defectCone] at hx hy ⊢
+  intro i b b' hb
+  rw [dotProduct_add, dotProduct_smul, dotProduct_smul]
+  exact convex_Iic (if b = a then h else 0) (hx i b b' hb) (hy i b b' hb) hs ht hst
 
 /-- The weight `(P ^ 2) ^ (a - b)` at `b ≤ a`, and `0` at `b > a`. Applying the step map to it
 (with an extra factor `P` at the odd letters) gives the vector of
