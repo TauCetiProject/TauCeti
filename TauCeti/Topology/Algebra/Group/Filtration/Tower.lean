@@ -113,9 +113,9 @@ theorem herbrandPsi_restrict_herbrandPsi [∀ t, (F t ⊔ H').FiniteIndex] (hH :
     rw [← key, herbrandPsi_of_nonneg hu]
   · simp only [mem_sdiff, mem_Ioo, mem_union, mem_preimage, mem_ofPred_eq, not_or, not_not] at ht
     obtain ⟨⟨ht0, -⟩, hat, hct⟩ := ht
-    have hψ := hasDerivAt_herbrandPsi (F := F) (H := H) ht0 hat
+    have hψ := hasDerivAt_herbrandPsi (F := F) (H := H) ht0.le hat
     have hψ' := hasDerivAt_herbrandPsi (F := F.restrict H) (H := H'.subgroupOf H)
-      (herbrandPsi_zero (F := F) (H := H) ▸ strictMono_herbrandPsi ht0) hct
+      (herbrandPsi_zero (F := F) (H := H) ▸ (strictMono_herbrandPsi ht0).le) hct
     refine (hψ'.comp t hψ).congr_deriv ?_
     have ha0 : ((F 0 ⊔ H).index : ℝ) ≠ 0 :=
       Nat.cast_ne_zero.2 Subgroup.FiniteIndex.index_ne_zero
