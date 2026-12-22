@@ -32,7 +32,7 @@ of radius `ρ` when the vectors of `b` have norm at most `1` and `ε |D| < ρ`.
 ## Main results
 
 * `TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball`: the inequality at the center of a ball.
-* `TauCeti.norm_basis_equivFun_symm_lt`: the cube of side `ε` lies in the ball of radius `ρ` for a
+* `Module.Basis.norm_equivFun_symm_lt`: the cube of side `ε` lies in the ball of radius `ρ` for a
   basis of vectors of norm at most `1` when `ε |D| < ρ`.
 
 ## References
@@ -55,9 +55,10 @@ namespace TauCeti
 
 /-- The points `∑ d, z d • b d` with `0 ≤ z d ≤ ε` have norm less than `ρ`, if the vectors `b d`
 have norm at most `1` and `ε` times their number is less than `ρ`. -/
-theorem norm_basis_equivFun_symm_lt {D V : Type*} [Fintype D] [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] (b : Module.Basis D ℝ V) (hb_norm : ∀ d, ‖b d‖ ≤ 1) {ρ ε : ℝ}
-    (hρ : ε * Fintype.card D < ρ) {z : D → ℝ} (hz : z ∈ Icc 0 fun _ ↦ ε) :
+theorem _root_.Module.Basis.norm_equivFun_symm_lt {D V : Type*} [Fintype D]
+    [SeminormedAddCommGroup V] [NormedSpace ℝ V] (b : Module.Basis D ℝ V)
+    (hb_norm : ∀ d, ‖b d‖ ≤ 1) {ρ ε : ℝ} (hρ : ε * Fintype.card D < ρ)
+    {z : D → ℝ} (hz : z ∈ Icc 0 fun _ ↦ ε) :
     ‖b.equivFun.symm z‖ < ρ := by
   rw [Module.Basis.equivFun_symm_apply]
   refine (norm_sum_le _ _).trans_lt (lt_of_le_of_lt (Finset.sum_le_sum (g := fun _ ↦ ε)
@@ -73,7 +74,7 @@ that for almost every `ω`, at every `x` in the ball of radius `ρ` at `x₀` an
 `b d`, the function `f i` has a derivative of norm at most `Λ ∑ l, ‖f (l :: i) x ω‖`, for the words
 `i` shorter than `|D|`. If the integrals of `‖f i‖²` over the ball and `Ω` are at most `K` for the
 words of length at most `|D|`, then for `0 < ε` such that the points `∑ d, z d • b d` with
-`0 ≤ z d ≤ ε` have norm less than `ρ` (see `TauCeti.norm_basis_equivFun_symm_lt`),
+`0 ≤ z d ≤ ε` have norm less than `ρ` (see `Module.Basis.norm_equivFun_symm_lt`),
 `∫ ‖f [] x₀ ω‖² dω ≤ (2 / ε * (1 + (ε |L| Λ) ^ 2)) ^ |D| * K`. -/
 theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
