@@ -323,6 +323,20 @@ theorem phase_factor_last_le_phase_factor_zero_of_ne_zero [LinearOrder T] [P.Hom
 
 variable [LinearOrder T] [P.NotIsZero] [P.HomVanishing φ]
 
+/-- Every factor of a filtration of an object of `P` has the phase of that object. -/
+theorem phase_factor_eq_of_isSemistable (F : HNFiltration P φ E) (hE : P E)
+    {i : ℕ} (hi : i < F.n) : φ (F.factor i) = φ E := by
+  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
+  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
+  have h₀ := F.isSemistable_factor 0 (by omega)
+  have hlast := F.isSemistable_factor (F.n - 1) (by omega)
+  refine le_antisymm ((F.phase_factor_le (Nat.zero_le i) hi).trans ?_)
+    (le_trans ?_ (F.phase_factor_le (j := F.n - 1) (by omega) (by omega)))
+  · exact le_of_not_gt fun h ↦ NotIsZero.not_isZero h₀
+      (IsZero.of_mono_eq_zero m (HomVanishing.hom_eq_zero m h₀ hE h))
+  · exact le_of_not_gt fun h ↦ NotIsZero.not_isZero hlast
+      (IsZero.of_epi_eq_zero p (HomVanishing.hom_eq_zero p hE hlast h))
+
 /-- The first factor has the greatest phase among objects of `P` mapping nontrivially to `E`. -/
 theorem isGreatest_phase_factor_zero [P.IsClosedUnderIsomorphisms] (F : HNFiltration P φ E)
     (hn : 0 < F.n) :
@@ -332,11 +346,8 @@ theorem isGreatest_phase_factor_zero [P.IsClosedUnderIsomorphisms] (F : HNFiltra
   refine ⟨⟨_, m, h₀, fun h ↦ NotIsZero.not_isZero h₀ (IsZero.of_mono_eq_zero m h), rfl⟩, ?_⟩
   rintro _ ⟨A, f, hA, hf, rfl⟩
   let G : HNFiltration P φ A := single hA
-  obtain ⟨p, hp⟩ := G.exists_epi_factor_last
-  have hlast := G.isSemistable_factor (G.n - 1) (by simp [G])
-  refine le_trans ?_ (G.phase_factor_last_le_phase_factor_zero_of_ne_zero F hf)
-  exact le_of_not_gt fun h ↦ NotIsZero.not_isZero hlast
-    (IsZero.of_epi_eq_zero p (HomVanishing.hom_eq_zero p hA hlast h))
+  exact (G.phase_factor_eq_of_isSemistable hA (i := G.n - 1) (by simp [G])).symm.le.trans
+    (G.phase_factor_last_le_phase_factor_zero_of_ne_zero F hf)
 
 /-- The last factor has the least phase among objects of `P` receiving a nonzero map from `E`. -/
 theorem isLeast_phase_factor_last [P.IsClosedUnderIsomorphisms] (F : HNFiltration P φ E)
@@ -347,11 +358,8 @@ theorem isLeast_phase_factor_last [P.IsClosedUnderIsomorphisms] (F : HNFiltratio
   refine ⟨⟨_, p, hlast, fun h ↦ NotIsZero.not_isZero hlast (IsZero.of_epi_eq_zero p h), rfl⟩, ?_⟩
   rintro _ ⟨B, f, hB, hf, rfl⟩
   let G : HNFiltration P φ B := single hB
-  obtain ⟨m, hm⟩ := G.exists_mono_factor_zero
-  have h₀ := G.isSemistable_factor 0 (by simp [G])
-  refine (F.phase_factor_last_le_phase_factor_zero_of_ne_zero G hf).trans ?_
-  exact le_of_not_gt fun h ↦ NotIsZero.not_isZero h₀
-    (IsZero.of_mono_eq_zero m (HomVanishing.hom_eq_zero m h₀ hB h))
+  exact (F.phase_factor_last_le_phase_factor_zero_of_ne_zero G hf).trans
+    (G.phase_factor_eq_of_isSemistable hB (i := 0) (by simp [G])).le
 
 /-- Two Harder–Narasimhan filtrations of `E` agree at every step up to both numbers of
 factors. -/

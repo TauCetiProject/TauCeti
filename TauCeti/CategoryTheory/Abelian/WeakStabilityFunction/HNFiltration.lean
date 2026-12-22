@@ -145,20 +145,16 @@ variable {W} in
 @[simp]
 theorem IsSemistable.muPlus_eq (hX : W.IsSemistable X) : W.muPlus X = W.slope X := by
   let F : W.HNFiltration X := Abelian.HNFiltration.single hX
-  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
-  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
   have hn : 0 < F.n := by simp [F]
-  rw [W.muPlus_eq_slope_factor_zero F hn]
-  refine le_antisymm (hX.slope_le_of_mono m (F.isSemistable_factor 0 hn).not_isZero) ?_
-  simpa only [show F.n = 1 by simp [F], Nat.sub_self] using hX.slope_le_of_epi p
+  exact (W.muPlus_eq_slope_factor_zero F hn).trans (F.phase_factor_eq_of_isSemistable hX hn)
 
 variable {W} in
 /-- A semistable object's lower extreme slope is its own slope. -/
 @[simp]
 theorem IsSemistable.muMinus_eq (hX : W.IsSemistable X) : W.muMinus X = W.slope X := by
   let F : W.HNFiltration X := Abelian.HNFiltration.single hX
-  rw [← hX.muPlus_eq, W.muPlus_eq_slope_factor_zero F (by simp [F]),
-    W.muMinus_eq_slope_factor_last F, show F.n = 1 by simp [F], Nat.sub_self]
+  exact (W.muMinus_eq_slope_factor_last F).trans
+    (F.phase_factor_eq_of_isSemistable hX (by simp [F]))
 
 /-- A monomorphism preserves nonzero incoming maps, so the upper extreme slope cannot decrease
 when the source admits such a map from a semistable object. -/
