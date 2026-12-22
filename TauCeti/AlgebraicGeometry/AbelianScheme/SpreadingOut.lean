@@ -38,7 +38,10 @@ This is applied to two limits.
   of affine open neighbourhoods of `s`. An abelian scheme over `Spec 𝒪_{S,s}` therefore extends to
   an open neighbourhood of `s`
   (`TauCeti.AlgebraicGeometry.AbelianScheme.exists_opens_baseChange_iso`).
-* For a Noetherian domain `R` with fraction field `K`, an abelian variety over `K` extends to an
+* For a localization `K` of a Noetherian ring `R` at a submonoid `M`, an abelian scheme over
+  `Spec K` extends to an abelian scheme over `R[1/f]` for some `f ∈ M`
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.exists_localizationAway_baseChange_iso`). In particular,
+  for a Noetherian domain `R` with fraction field `K`, an abelian variety over `K` extends to an
   abelian scheme over `R[1/f]` for some `f ≠ 0`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_abelianScheme_localizationAway`).
 
@@ -154,6 +157,24 @@ theorem exists_opens_baseChange_iso [IsLocallyNoetherian S] (s : S)
   rw [← cancel_mono i, Category.assoc, Scheme.Hom.isoOpensRange_inv_comp,
     Scheme.Opens.fromSpecStalkOfMem_ι, hV.specStalkCone_π_app_specStalkDiagramι hsV t]
 
+/-- **Spreading out an abelian scheme over a localization.** Let `K` be the localization of a
+Noetherian ring `R` at a submonoid `M`. Every abelian scheme over `Spec K` is isomorphic, as a group
+scheme, to the base change of an abelian scheme over `R[1/f]` for some `f ∈ M`. -/
+theorem exists_localizationAway_baseChange_iso {K : Type u} [CommRing K] {R : Type u} [CommRing R]
+    [IsNoetherianRing R] [Algebra R K] (M : Submonoid R) [IsLocalization M K]
+    (A : AbelianScheme (Spec (.of K))) :
+    ∃ (f : M) (B : AbelianScheme (Spec (.of (Localization.Away (f : R)))))
+      (k : Spec (.of K) ⟶ Spec (.of (Localization.Away (f : R)))),
+      k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
+        Nonempty (B.baseChange k ≅ A) := by
+  have (t : (Finset M)ᵒᵖ) : IsLocallyNoetherian (M.localizationAwaySpecDiagram.obj t) :=
+    isLocallyNoetherian_of_isOpenImmersion
+      (Spec.algebraMap R (M.localizationAwayDiagram.obj t.unop))
+  obtain ⟨t, B, e⟩ := exists_baseChange_iso_of_isLimit (M.localizationAwaySpecConeIsLimit K) A
+  obtain ⟨f, k, hk, B', e'⟩ := M.exists_localizationAway_of_stage K
+    (fun C k ↦ ∃ B : AbelianScheme (Spec (.of C)), Nonempty (B.baseChange k ≅ A)) t ⟨B, e⟩
+  exact ⟨f, B', k, hk, e'⟩
+
 end AbelianScheme
 
 namespace AbelianVariety
@@ -217,16 +238,9 @@ theorem exists_abelianScheme_localizationAway {K : Type u} [Field K] (R : Type u
       (k : Spec (.of K) ⟶ Spec (.of (Localization.Away f))),
       k ≫ Spec.algebraMap R (Localization.Away f) = Spec.algebraMap R K ∧
         Nonempty (B.baseChange k ≅ AbelianScheme.ofAbelianVariety A) := by
-  let M := nonZeroDivisors R
-  have (t : (Finset M)ᵒᵖ) : IsLocallyNoetherian (M.localizationAwaySpecDiagram.obj t) :=
-    isLocallyNoetherian_of_isOpenImmersion
-      (Spec.algebraMap R (M.localizationAwayDiagram.obj t.unop))
-  let A₀ : AbelianScheme (Spec (.of K)) := AbelianScheme.ofAbelianVariety A
-  obtain ⟨t, B, e⟩ := AbelianScheme.exists_baseChange_iso_of_isLimit
-    (M.localizationAwaySpecConeIsLimit K) A₀
-  obtain ⟨f, k, hk, B', e'⟩ := M.exists_localizationAway_of_stage K
-    (fun C k ↦ ∃ B : AbelianScheme (Spec (.of C)), Nonempty (B.baseChange k ≅ A₀)) t ⟨B, e⟩
-  exact ⟨f, nonZeroDivisors.coe_ne_zero f, B', k, hk, e'⟩
+  obtain ⟨f, h⟩ := AbelianScheme.exists_localizationAway_baseChange_iso (nonZeroDivisors R)
+    (AbelianScheme.ofAbelianVariety A)
+  exact ⟨f, nonZeroDivisors.coe_ne_zero f, h⟩
 
 end AbelianVariety
 
