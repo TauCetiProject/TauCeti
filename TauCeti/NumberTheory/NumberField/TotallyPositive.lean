@@ -43,11 +43,15 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `isTotallyPositive_iff` its introduction/elimination form.
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
-  including that nonzero squares are totally positive.
+  including that nonzero squares are totally positive, and `IsTotallyPositive.add`: closure under
+  addition.
 * `NumberField.isTotallyPositive_ratCast`: a positive rational number is totally positive, with
   `NumberField.isTotallyPositive_intCast` its integer special case.
 * `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
   positive exactly when it is negative at some real place.
+* `NumberField.IsTotallyPositive.ne_zero`, `NumberField.IsTotallyPositive.trace_pos`,
+  `NumberField.IsTotallyPositive.norm_le_trace`: in a totally real field a totally positive
+  element is nonzero, has positive trace, and the trace bounds each of its complex conjugates.
 * `NumberField.IsTotallyPositive.sum_mul_pos`: in a totally real field, a totally positive
   element pairs positively with every nonzero vector of nonnegative weights on the infinite places,
   and `NumberField.IsTotallyPositive.one_le_trace_mul_of_mem_traceDual`: it pairs to at least `1`
@@ -83,7 +87,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 * `Submodule.multiplierUnits`: the totally positive multiplier units `U_M⁺` of a `ℤ`-submodule
   `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
   `Submodule.mem_multiplierUnits`. They do not change when `M` is rescaled
-  (`Submodule.multiplierUnits_smul`).
+  (`Submodule.multiplierUnits_smul`), and for an `𝓞 K`-submodule they contain the image of
+  `totallyPositiveIntegerUnits` (`Submodule.units_map_mem_multiplierUnits_restrictScalars`).
 -/
 
 public section
@@ -144,6 +149,12 @@ inverses, and the reciprocal of a positive real is positive. -/
 theorem IsTotallyPositive.inv {x : K} (hx : IsTotallyPositive x) : IsTotallyPositive x⁻¹ :=
   isTotallyPositive_iff.mpr fun w hw => by rw [map_inv₀]; exact inv_pos.mpr (hx w hw)
 
+/-- Totally positive elements are closed under addition: a sum of positives is positive at each real
+place. -/
+theorem IsTotallyPositive.add {x y : K} (hx : IsTotallyPositive x) (hy : IsTotallyPositive y) :
+    IsTotallyPositive (x + y) :=
+  isTotallyPositive_iff.mpr fun w hw => by rw [map_add]; exact add_pos (hx w hw) (hy w hw)
+
 /-- Every nonzero square is totally positive: at each real place its value is the square of a
 nonzero real. -/
 theorem isTotallyPositive_sq {x : K} (hx : x ≠ 0) : IsTotallyPositive (x ^ 2) :=
@@ -183,6 +194,34 @@ theorem IsTotallyPositive.sum_mul_pos [NumberField K] [IsTotallyReal K] {x : K}
   obtain ⟨w, hw⟩ := Function.ne_iff.mp hv₀
   exact Finset.sum_pos' (fun w _ ↦ mul_nonneg (hx w _).le (hv w))
     ⟨w, Finset.mem_univ w, mul_pos (hx w _) ((hv w).lt_of_ne' hw)⟩
+
+/-- In a totally real field a totally positive element is nonzero: the field has a real place,
+at which `0` is not positive. Over a totally complex field `0` is (vacuously) totally positive. -/
+theorem IsTotallyPositive.ne_zero [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) : x ≠ 0 := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+  rintro rfl
+  simpa using hx w (IsTotallyReal.isReal w)
+
+/-- In a totally real field the trace of a totally positive element bounds the norm of each of its
+complex conjugates: the conjugates are the positive real numbers `τ_w(x)`, whose sum is the
+trace. -/
+theorem IsTotallyPositive.norm_le_trace [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) (φ : K →+* ℂ) : ‖φ x‖ ≤ Algebra.trace ℚ K x := by
+  have hw := IsTotallyReal.isReal (InfinitePlace.mk φ)
+  rw [← InfinitePlace.apply, ← norm_embedding_of_isReal hw, Real.norm_of_nonneg (hx _ hw).le,
+    ← TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace]
+  exact Finset.single_le_sum (f := fun w ↦ embedding_of_isReal (IsTotallyReal.isReal w) x)
+    (fun w _ ↦ (hx w _).le) (Finset.mem_univ _)
+
+/-- In a totally real field the trace of a totally positive element is positive, being the sum of
+its positive real conjugates. -/
+theorem IsTotallyPositive.trace_pos [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) : 0 < Algebra.trace ℚ K x := by
+  have h : (0 : ℝ) < ∑ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x :=
+    Finset.sum_pos (fun w _ ↦ hx w _) Finset.univ_nonempty
+  rw [TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace] at h
+  exact_mod_cast h
 
 /-- **Totally positive elements are positive on integral rays of the trace dual.** Let `A ⊆ K` be
 an additive subgroup, such as the character lattice of a cusp, and let `v ≠ 0` lie in its trace dual
@@ -510,5 +549,14 @@ theorem multiplierUnits_smul (a : Kˣ) (M : Submodule ℤ K) :
     (a • M).multiplierUnits = M.multiplierUnits := by
   rw [multiplierUnits, multiplierUnits, Units.smul_def, coe_pointwise_smul, ← Units.smul_def,
     MulAction.stabilizer_smul_eq_right]
+
+/-- A totally positive unit `u` of `𝓞 K` multiplies every `𝓞 K`-submodule `I` of `K` onto itself,
+so its image in `Kˣ` is a totally positive multiplier unit of `I`, viewed as a `ℤ`-submodule. -/
+theorem units_map_mem_multiplierUnits_restrictScalars (I : Submodule (𝓞 K) K)
+    {u : (𝓞 K)ˣ} (hu : u ∈ NumberField.totallyPositiveIntegerUnits) :
+    Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K) u ∈ (I.restrictScalars ℤ).multiplierUnits := by
+  refine mem_multiplierUnits.mpr ⟨NumberField.mem_totallyPositiveIntegerUnits.mp hu, fun m ↦ ?_⟩
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, restrictScalars_mem]
+  simpa [Units.smul_def, Algebra.smul_def] using (I.smul_mem_iff' u).symm
 
 end Submodule
