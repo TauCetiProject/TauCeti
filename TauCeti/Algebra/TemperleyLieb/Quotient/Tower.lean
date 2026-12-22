@@ -70,7 +70,8 @@ private def jonesModel {δ : ℝ} (hδ : δ ∈ jonesLoopParameters) : JonesMode
     { V := ℕ, G := hasse ℕ, v₀ := 0, r := genericPathWeight δ,
       hr := genericPathWeight_ne_zero h2, hrs := isSelfAdjoint_genericPathWeight δ,
       hδ := sum_neighborFinset_genericPathWeight_sq h2,
-      f := id, hf := Function.injective_id, hf₀ := rfl, hadj := fun h ↦ hasse_nat_adj.1 h }
+      f := id, hf := Function.injective_id, hf₀ := rfl,
+      hadj := fun h ↦ hasse_adj_iff_add_one_eq.1 h }
 variable {δ : ℝ} [Fact (IsSelfAdjoint (δ : ℂ))]
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ} (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
 /-- The **Jones projection** `p_n = δ⁻¹ • mk (e δ (Fin.last n))` in `htr.Quotient (n + 2)`. -/
@@ -220,7 +221,7 @@ theorem genericQuotientEquiv_quotientExpectation (hδ2 : 2 ≤ δ) {n : ℕ} (y 
   exact htr.quotientPathAlgebraEquiv_quotientExpectation (hasse ℕ) 0
     (genericPathWeight_ne_zero hδ2) (isSelfAdjoint_genericPathWeight δ)
     (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ2) (n + 1)) Function.injective_id rfl
-    (fun h ↦ hasse_nat_adj.1 h) y
+    (fun h ↦ hasse_adj_iff_add_one_eq.1 h) y
 omit [Fact (IsSelfAdjoint (δ : ℂ))] in
 /-- Conditional expectation of the Jones projection `p_n` is `(δ⁻¹ ^ 2) • 1` (inverse index). -/
 @[simp] theorem quotientExpectation_jonesProjection (n : ℕ) :

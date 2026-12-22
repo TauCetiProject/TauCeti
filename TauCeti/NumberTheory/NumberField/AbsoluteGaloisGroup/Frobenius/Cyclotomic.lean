@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The cyclotomic characters at Frobenius elements

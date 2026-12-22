@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 import TauCeti.Analysis.Matrix.PosDef.Similitude
-import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
@@ -36,8 +35,12 @@ Now let `Φ` be a CM type of `E` with a base embedding `φ₀ ∈ Φ`, let `x` b
 `TauCeti.IsSignedFrame`), and let `y ∈ GL_n(E)` with `φ₀(y) J φ₀(y)⁻¹ = J` be such that
 `(x⁻¹ y x)⁻¹` is a frame for `c·1` with `c > 0` rational.
 
-* `y` is a similitude of `β` with multiplier `c`, `yᴴ β y = c β`, since `x (x⁻¹ y x)⁻¹` is a frame
-  both for `c β` and for `yᴴ β y`.
+* More generally, let `x'` be a frame for `β'` with `φ(β') J'` positive definite, and let
+  `z ∈ GL_n(E)` carry `J` to `J'` at `φ`. If `k = x'⁻¹ z x` has `c·k*k = ε·1` with `c > 0`
+  rational and `ε` a unit of `Ô_ℚ`, then `c zᴴ β' z = β`: `x' k = z x` is a frame both for
+  `c β'` and, read through `z`, for `c zᴴ β' z` at `x`, and `φ(c zᴴ β' z) J` is positive definite.
+* In particular `y` is a similitude of `β` with multiplier `c`, `yᴴ β y = c β`: take `x' = x`,
+  `β' = β` and `z = y⁻¹`.
 * At every `φ ∈ Φ`, `φ(y)` scales a positive definite form by `c`: `φ₀(β) J` at `φ₀`, as `φ₀(y)`
   commutes with `J`, and `φ(β)` elsewhere. So every root `r` of the characteristic polynomial of
   `φ(y)` has `r * star r = c` (`Matrix.PosDef.mul_star_eq_of_mem_roots`).
@@ -51,8 +54,10 @@ Now let `Φ` be a CM type of `E` with a base embedding `φ₀ ∈ Φ`, let `x` b
 
 * `TauCeti.IsFrameFor.eq_of_posDef`: a frame determines its matrix among the `β` with `φ(β) J`
   positive definite, for a fixed embedding `φ` and matrix `J`.
-* `TauCeti.map_conjTranspose_mul_mul_mul_eq`: if `φ(y)` commutes with `J`, then
-  `φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J) φ(y)`.
+* `TauCeti.map_conjTranspose_mul_mul_mul_eq`: if `φ(y)` carries `J` to `J'`, then
+  `φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J') φ(y)`.
+* `TauCeti.IsFrameFor.smul_conjTranspose_mul_mul_eq`: a change of basis relating two frames
+  carries the matrix of one to a positive rational multiple of the matrix of the other.
 * `TauCeti.IsFrameFor.conjTranspose_mul_mul_eq_smul`: automorphisms of a signed frame are
   similitudes.
 * `TauCeti.IsFrameFor.exists_posDef_conjTranspose_map_mul_mul_eq_smul`: at every embedding of
@@ -127,16 +132,51 @@ theorem IsFrameFor.eq_of_posDef {β β' : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (h
     exact (lt_asymm (by simpa [hβ' (-1) hb, Matrix.map_neg] using hpos'.trace_pos)
       hpos.trace_pos).elim
 
-/-- If `φ(y) J φ(y)⁻¹ = J` for an embedding `φ` of the CM field `E`, then
-`φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J) φ(y)` for every `B ∈ Mₙ(E)`. -/
-theorem map_conjTranspose_mul_mul_mul_eq {φ : E →+* ℂ} {J : Matrix n n ℂ} {y : GL n E}
-    (hyJ : ConjAct.toConjAct (GeneralLinearGroup.map φ y) • J = J) (B : Matrix n n E) :
+/-- If `φ(y) J φ(y)⁻¹ = J'` for an embedding `φ` of the CM field `E`, then
+`φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J') φ(y)` for every `B ∈ Mₙ(E)`. -/
+theorem map_conjTranspose_mul_mul_mul_eq {φ : E →+* ℂ} {J J' : Matrix n n ℂ} {y : GL n E}
+    (hyJ : ConjAct.toConjAct (GeneralLinearGroup.map φ y) • J = J') (B : Matrix n n E) :
     ((y : Matrix n n E)ᴴ * B * y).map φ * J =
-      ((y : Matrix n n E).map φ)ᴴ * (B.map φ * J) * (y : Matrix n n E).map φ := by
-  have hcomm : Commute ((y : Matrix n n E).map φ) J := by
-    simpa using (ConjAct.units_smul_eq_self_iff _ J).1 hyJ
+      ((y : Matrix n n E).map φ)ᴴ * (B.map φ * J') * (y : Matrix n n E).map φ := by
+  have hJ : (y : Matrix n n E).map φ * J = J' * (y : Matrix n n E).map φ := by
+    rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul,
+      GeneralLinearGroup.val_map_apply] at hyJ
+    exact hyJ
   rw [← conjTranspose_map_mul_mul (f := φ) fun _ ↦ by simp [complexEmbedding_complexConj],
-    conjTranspose_mul_mul_mul_eq_of_commute hcomm]
+    Matrix.mul_assoc, hJ]
+  simp only [Matrix.mul_assoc]
+
+/-- **A change of basis relating two frames carries the matrix of one to a multiple of the matrix
+of the other.** Let `x` be a frame for `β` and `x'` one for `β'`, and let `z ∈ GL_n(E)` carry `J`
+to `J'` at an embedding `φ`, with `φ(β) J` and `φ(β') J'` positive definite. If `k = x'⁻¹ z x`
+has `c·k*k = ε·1` with `c > 0` rational and `ε ∈ Ô_ℚ^×`, then `c zᴴ β' z = β`. -/
+theorem IsFrameFor.smul_conjTranspose_mul_mul_eq {β β' : Matrix n n E} {x x' : GL n 𝔸ᶠ[E]}
+    {φ : E →+* ℂ} {J J' : Matrix n n ℂ} {z : GL n E} (hβ : IsFrameFor E β x)
+    (hβJ : (β.map φ * J).PosDef) (hβ' : IsFrameFor E β' x') (hβJ' : (β'.map φ * J').PosDef)
+    (hzJ : ConjAct.toConjAct (GeneralLinearGroup.map φ z) • J = J')
+    {c : ℚ} (hc : 0 < c) {ε : (integralAdeles ℤ ℚ)ˣ}
+    (hk : algebraMap E 𝔸ᶠ[E] c •
+      (star ((x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]) *
+        (x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x : GL n 𝔸ᶠ[E])) =
+      (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1) :
+    (c : E) • ((z : Matrix n n E)ᴴ * β' * z) = β := by
+  -- `x' k = z x` is a frame for `c β'`, so `x` is a frame for `c zᴴ β' z`
+  have hxk : x' * (x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x) =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x := by
+    group
+  have h₁ := hβ'.mul_of_smul_star_mul_self_eq hk
+  rw [hxk, isFrameFor_map_mul_iff, Matrix.mul_smul, Matrix.smul_mul] at h₁
+  refine hβ.eq_of_posDef h₁ hβJ ?_
+  -- `φ(c zᴴ β' z) J = c φ(z)ᴴ (φ(β') J') φ(z)` is positive definite
+  have hmap := map_ratCast_smul φ.mapMatrix E ℂ c ((z : Matrix n n E)ᴴ * β' * z)
+  simp only [RingHom.mapMatrix_apply] at hmap
+  rw [hmap, Matrix.smul_mul, map_conjTranspose_mul_mul_mul_eq hzJ]
+  refine PosDef.smul ?_ ?_
+  · convert (GeneralLinearGroup.map φ z).isUnit.posDef_star_left_conjugate_iff.2 hβJ' using 1
+    simp [star_eq_conjTranspose]
+  · rw [← Complex.ofReal_ratCast]
+    exact Complex.zero_lt_real.2 (by exact_mod_cast hc)
 
 /-- **Automorphisms of a signed frame are similitudes**: let `x` be a frame for `β` with
 `φ(β) J` positive definite, and let `y ∈ GL_n(E)` commute with `J` at `φ`
@@ -148,38 +188,25 @@ theorem IsFrameFor.conjTranspose_mul_mul_eq_smul {β : Matrix n n E} {x : GL n �
     (hy : IsFrameFor E ((c : E) • 1) (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y * x)⁻¹)
     (hyJ : ConjAct.toConjAct (GeneralLinearGroup.map φ y) • J = J) :
     (y : Matrix n n E)ᴴ * β * y = (c : E) • β := by
-  set g := (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y * x)⁻¹
   obtain ⟨ε', hε'⟩ := isFrameFor_iff.1 hy
   have hsmul : ((c : E) • (1 : Matrix n n E)).map (algebraMap E 𝔸ᶠ[E]) =
       algebraMap E 𝔸ᶠ[E] c • 1 := by
     rw [Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _)]
   rw [hsmul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one] at hε'
-  -- `x g = ι(y⁻¹) x` is a frame both for `c β` and for `yᴴ β y`
-  have hxg : x * g = GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y⁻¹ * x := by
-    simp only [g, map_inv]
+  -- `(x⁻¹ y x)⁻¹ = x⁻¹ y⁻¹ x`, and `y⁻¹` fixes `J`, so `c (y⁻¹)ᴴ β y⁻¹ = β`
+  have hg : (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y * x)⁻¹ =
+      x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y⁻¹ * x := by
+    simp only [map_inv]
     group
-  have h₁ : IsFrameFor E ((c : E) • β) (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y⁻¹ * x) :=
-    by rw [← hxg]; exact hβ.mul_of_smul_star_mul_self_eq hε'
-  have h₂ : IsFrameFor E ((y : Matrix n n E)ᴴ * β * (y : Matrix n n E))
-      (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y⁻¹ * x) := by
-    rw [isFrameFor_map_mul_iff]
-    convert hβ using 1
-    calc star (↑y⁻¹ : Matrix n n E) * ((y : Matrix n n E)ᴴ * β * y) * (↑y⁻¹ : Matrix n n E)
-        = ((y : Matrix n n E) * (↑y⁻¹ : Matrix n n E))ᴴ * β *
-            ((y : Matrix n n E) * (↑y⁻¹ : Matrix n n E)) := by
-          simp only [star_eq_conjTranspose, conjTranspose_mul, Matrix.mul_assoc]
-      _ = β := by simp
-  -- both are positive at `φ` against `J`, as `φ(y)` commutes with `J`
-  refine h₁.eq_of_posDef h₂ (φ := φ) (J := J) ?_ ?_
-  · have h := map_ratCast_smul φ.mapMatrix E ℂ c β
-    simp only [RingHom.mapMatrix_apply] at h
-    rw [h, Matrix.smul_mul]
-    refine hJ.smul ?_
-    rw [← Complex.ofReal_ratCast]
-    exact Complex.zero_lt_real.2 (by exact_mod_cast hc)
-  · rw [map_conjTranspose_mul_mul_mul_eq hyJ]
-    convert (GeneralLinearGroup.map φ y).isUnit.posDef_star_left_conjugate_iff.2 hJ using 1
-    simp [star_eq_conjTranspose]
+  rw [hg] at hε'
+  have hyJ' : ConjAct.toConjAct (GeneralLinearGroup.map φ y⁻¹) • J = J := by
+    rw [map_inv, ConjAct.toConjAct_inv, inv_smul_eq_iff, hyJ]
+  have h := hβ.smul_conjTranspose_mul_mul_eq hJ hβ hJ hyJ' hc hε'
+  calc (y : Matrix n n E)ᴴ * β * y
+      = (y : Matrix n n E)ᴴ * ((c : E) • ((↑y⁻¹ : Matrix n n E)ᴴ * β * ↑y⁻¹)) * y := by rw [h]
+    _ = (c : E) • ((↑y⁻¹ * (y : Matrix n n E))ᴴ * β * (↑y⁻¹ * (y : Matrix n n E))) := by
+      simp only [Matrix.mul_smul, Matrix.smul_mul, conjTranspose_mul, Matrix.mul_assoc]
+    _ = (c : E) • β := by simp
 
 variable {Φ : CMType E} {φ₀ : Φ}
 

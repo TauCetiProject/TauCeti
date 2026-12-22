@@ -67,6 +67,8 @@ representation need neither.
   carries the action of the tensor product of the lines of `χ₁` and `χ₂` to that of `χ₁ χ₂`.
 * `Representation.comp_charTwist_eq_charTwist_comp_iff`: a linear map intertwines two
   representations exactly when it intertwines their twists by a common character.
+* `Representation.algebraMap_intertwiningMap_charTwist_bijective_iff`: the twist has scalar
+  endomorphisms exactly when the representation does.
 * `Representation.isIrreducible_charTwist_iff`: **the twist of an irreducible representation is
   irreducible**, and conversely.
 * `Representation.hasFiniteMultiplicities_charTwist_iff`: the twist has finite multiplicities
@@ -391,6 +393,15 @@ theorem coe_charTwistLinearEquiv_symm (f : IntertwiningMap (charTwist χ ρ) (ch
   (rfl)
 
 end IntertwiningMap
+
+/-- The twist of a representation with scalar endomorphisms by a character has scalar
+endomorphisms. -/
+theorem algebraMap_intertwiningMap_charTwist_bijective_iff :
+    Function.Bijective (algebraMap k (IntertwiningMap (charTwist χ ρ) (charTwist χ ρ))) ↔
+      Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  rw [← (IntertwiningMap.charTwistLinearEquiv χ (ρ := ρ) (σ := ρ)).bijective.of_comp_iff']
+  refine iff_of_eq (congrArg _ (funext fun c ↦ IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)))
+  simp
 
 namespace Equiv
 

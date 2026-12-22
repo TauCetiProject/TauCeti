@@ -28,6 +28,10 @@ The scaling `t` is `TauCeti.FramedHermitianSpace.homTargetScaling`.
   induced splitting seen from `1` and scaled by `t`.
 * `TauCeti.IsotropicSplitting.adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec`: the
   finite frame vectors read through a ring homomorphism, `F(a, b, y) = l a + k b + ι y`.
+* `TauCeti.IsotropicSplitting.adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inl`,
+  `TauCeti.IsotropicSplitting.adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inr`,
+  `TauCeti.IsotropicSplitting.adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inr`: the
+  three archimedean blocks of these frames.
 * `TauCeti.IsotropicSplitting.isAdapted_homTarget`: if `D` is base-adapted, `1` is adapted to `t`
   for the induced splitting of `Hom(T, V)`.
 
@@ -109,6 +113,30 @@ theorem adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec {R : Type*}
   ext ⟨i, j⟩
   simp [Matrix.map_kronecker, Matrix.map_one _ (map_zero π) (map_one π), Matrix.mulVec,
     dotProduct, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
+
+/-- The archimedean `l` block of the frames of the induced splitting of `Hom(T, V)`, seen from `1`
+and scaled by `1 ⊗ (x_T*)ᵀ`, is `l ⊗ 1`. -/
+theorem adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inl :
+    ((D.homTarget T).adelicFramesAt 1 (T.homTargetScaling p)).1.submatrix id (Sum.inl ∘ Sum.inl) =
+      D.infiniteSplitting.l ⊗ₖ (1 : Matrix m m (InfiniteAdeleRing E)) := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homTarget_one_homTargetScaling]
+
+/-- The archimedean `k` block of the frames of the induced splitting of `Hom(T, V)`, seen from `1`
+and scaled by `1 ⊗ (x_T*)ᵀ`, is `k ⊗ diag(t)`. -/
+theorem adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inr :
+    ((D.homTarget T).adelicFramesAt 1 (T.homTargetScaling p)).1.submatrix id (Sum.inl ∘ Sum.inr) =
+      D.infiniteSplitting.k ⊗ₖ diagonal fun i ↦ ((t i : ℤ) : InfiniteAdeleRing E) := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homTarget_one_homTargetScaling]
+
+/-- The archimedean core block of the frames of the induced splitting of `Hom(T, V)`, seen from `1`
+and scaled by `1 ⊗ (x_T*)ᵀ`, is `ι ⊗ 1`. -/
+theorem adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inr :
+    ((D.homTarget T).adelicFramesAt 1 (T.homTargetScaling p)).1.submatrix id Sum.inr =
+      D.infiniteSplitting.ι ⊗ₖ (1 : Matrix m m (InfiniteAdeleRing E)) := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homTarget_one_homTargetScaling]
 
 /-- **The induced splitting of maps into a base-adapted space is adapted**: if `D` is
 base-adapted, the point `1` is adapted to the scaling `t = 1 ⊗ (x_T*)ᵀ` for the induced splitting

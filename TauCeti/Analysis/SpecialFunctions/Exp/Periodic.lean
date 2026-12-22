@@ -61,7 +61,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
-* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
+* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`;
+  `Complex.norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I`: `‖exp (2 π a t i)‖ = 1` for real `a`, `t`.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq`: `exp (2 π i τ) = exp (π i τ) ^ 2`.
 * `Complex.norm_exp_two_pi_mul_I_mul`: `‖q‖ = exp (-2 π Im τ)` for `q = exp (2 π i τ)`.
 * `Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff`: `‖exp (2 π i τ)‖ = 1` iff `τ` is real.
@@ -230,6 +231,12 @@ theorem norm_exp_two_pi_mul_I_mul_ofReal (x : ℝ) : ‖cexp (2 * π * I * x)‖
 the order of the holonomies `exp (2 π θ i)` of flat lines. -/
 theorem norm_exp_two_pi_mul_ofReal_mul_I (x : ℝ) : ‖cexp (2 * π * x * I)‖ = 1 := by
   rw [mul_right_comm, norm_exp_two_pi_mul_I_mul_ofReal]
+
+/-- `‖exp (2 π a t i)‖ = 1` for real `a` and `t`: the character `t ↦ exp (2 π a t i)` of `ℝ` with
+frequency `a` has values of norm `1`. -/
+theorem norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I (a t : ℝ) :
+    ‖cexp (2 * π * a * t * I)‖ = 1 := by
+  simpa [mul_assoc] using norm_exp_two_pi_mul_ofReal_mul_I (a * t)
 
 /-- `q = exp (2 π i τ)` is the square of `exp (π i τ)`, for every complex `τ`. -/
 theorem exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ) :
