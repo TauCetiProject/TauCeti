@@ -17,15 +17,17 @@ import TauCeti.Algebra.Lie.Orthogonal.Split
 For the Cartan involution `θ X = -Xᵀ` of `𝔰𝔬(p, q)`, `p ≤ q`, the span `𝔞` of the matrices
 `H_i = E_(i, e i) + E_(e i, i)` for an injection `e : p → q`
 (`LieAlgebra.Orthogonal.splitCartanSubmodule`) is a maximal abelian subspace of `𝔭` of dimension
-`p`. So the real rank of `𝔰𝔬(p, q)` is at least `p`. If `q ≤ p + 1`, then `𝔪 = 0`, so `𝔞` has the
-dimension of a Cartan subalgebra of the complexification, which bounds the real rank, and the real
-rank is `p`. The assumption `3 ≤ p + q` makes `𝔰𝔬(p, q)` semisimple; the abelian `𝔰𝔬(1, 1)` has
-real rank `0`.
+`p`. So the real rank of `𝔰𝔬(p, q)` is at least `p` when `3 ≤ p + q`. If also `q ≤ p + 1`, then
+`𝔪 = 0`, so `𝔞` has the dimension of a Cartan subalgebra of the complexification, which bounds the
+real rank, and the real rank is `p`. The assumption `3 ≤ p + q` makes `𝔰𝔬(p, q)` semisimple; the
+abelian `𝔰𝔬(1, 1)` has real rank `0`.
 
 ## Main results
 
-* `TauCeti.card_le_realRank_so'`: the real rank of `𝔰𝔬(p, q)` is at least `p` for `p ≤ q`.
-* `TauCeti.realRank_so'`: the real rank of `𝔰𝔬(p, q)` is `p` for `p ≤ q ≤ p + 1`.
+* `TauCeti.card_le_realRank_so'`: the real rank of `𝔰𝔬(p, q)` is at least `p` for `p ≤ q` and
+  `3 ≤ p + q`.
+* `TauCeti.realRank_so'`: the real rank of `𝔰𝔬(p, q)` is `p` for `p ≤ q ≤ p + 1` and
+  `3 ≤ p + q`.
 
 ## References
 
