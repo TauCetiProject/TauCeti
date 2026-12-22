@@ -524,8 +524,7 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
   · -- A tree of negative length: restrict a slice chart of the trees of the first shape to the
     -- open half-space of negative lengths, where the tree slice consists of these trees.
     obtain ⟨Q, hxQ, hQ, hs, -, hdim⟩ := exists_isSliceChart_morseTree hX₀ hX₃ hX₁ hX₂ hf₀
-      ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).of_le
-        (by simp))
+      (hY.contMDiff_flow_neg_fst.of_le (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_neg hx ht)
     refine exists_chart_of_restr hQ hs (isOpen_Iio.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩

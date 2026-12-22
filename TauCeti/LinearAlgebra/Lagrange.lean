@@ -11,6 +11,7 @@ import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Order.Fin.Interlacing
 
 /-!
 # Lagrange residue sums and derivative signs of nodal polynomials
@@ -31,7 +32,8 @@ commutative ring it records the signs of `p` above and below all the nodes and t
 signs of `p'(x i)` when the nodes are strictly monotone or antitone. In any linearly ordered
 commutative ring it states these signs, for non-strict inequalities and monotone or antitone
 nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds `p` and `p'` from
-the distances to the nodes.
+the distances to the nodes. In an ordered field, the Lagrange weights of `nodal univ y` at nodes
+`x` strictly interlaced by the `y i` are positive.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
 For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
@@ -57,6 +59,7 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
 * `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
@@ -130,6 +133,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
 * `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
   nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
+* `Lagrange.nodalWeight_mul_eval_nodal_pos`: for nodes `y` strictly interlacing `x`,
+  `x (i + 1) < y i < x i`, the Lagrange weights `nodalWeight univ x j * (nodal univ y).eval (x j)`
+  of `nodal univ y` are positive.
 
 ## References
 
@@ -171,6 +177,14 @@ variable {ι R : Type*} [CommRing R] {s : Finset ι} {v : ι → R}
 theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈ s) (c : R) :
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
+
+/-- At a node `v i` of `p = nodal s v`, the derivative of a multiple `p q` is
+`p_i(v i) q(v i)`, for `p_i = nodal (s.erase i) v`. -/
+theorem eval_derivative_nodal_mul [DecidableEq ι] {i : ι} (hi : i ∈ s) (q : R[X]) :
+    (derivative (nodal s v * q)).eval (v i) =
+      (nodal (s.erase i) v).eval (v i) * q.eval (v i) := by
+  rw [derivative_mul, eval_add, eval_mul, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero,
+    eval_nodal_derivative_eval_node_eq hi]
 
 /-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
 other nodes. -/
@@ -779,5 +793,31 @@ theorem nodalWeight_univ_castSucc {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n 
   simp [Fin.init, (Fin.castSucc_lt_last i).ne']
 
 end NodalWeight
+
+section InterlacingNodes
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {n : ℕ}
+  {x : Fin (n + 1) → K} {y : Fin n → K}
+
+/-- If the nodes `y i` strictly interlace the nodes `x j`, that is, `x (i + 1) < y i < x i`, then
+the nodal weight of `x j` times the value of `nodal univ y` at `x j` is positive. These are the
+weights `q(x j) / ∏_{k ≠ j} (x j - x k)` of the Lagrange interpolation of `q = nodal univ y`. -/
+theorem nodalWeight_mul_eval_nodal_pos (hxy : ∀ i, x i.succ < y i ∧ y i < x i.castSucc)
+    (j : Fin (n + 1)) : 0 < nodalWeight univ x j * (nodal univ y).eval (x j) := by
+  have hx := TauCeti.strictAnti_right_of_strictInterlacing hxy
+  -- Pair the factor `x j - y i` of `q(x j)` with the factor `x j - x (j.succAbove i)`: both are
+  -- negative when `i < j` and positive otherwise.
+  rw [nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
+    prod_image Fin.succAbove_right_injective.injOn, eval_nodal, ← prod_mul_distrib]
+  refine prod_pos fun i _ ↦ ?_
+  rcases lt_or_ge i.castSucc j with h | h
+  · rw [Fin.succAbove_of_castSucc_lt _ _ h]
+    have h₁ : x j ≤ x i.succ := hx.antitone (Fin.castSucc_lt_iff_succ_le.1 h)
+    exact mul_pos_of_neg_of_neg (inv_lt_zero.2 (by linarith [hxy i])) (by linarith [hxy i])
+  · rw [Fin.succAbove_of_le_castSucc _ _ h]
+    have h₁ : x i.castSucc ≤ x j := hx.antitone h
+    exact mul_pos (inv_pos.2 (by linarith [hxy i])) (by linarith [hxy i])
+
+end InterlacingNodes
 
 end Lagrange

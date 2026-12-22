@@ -81,7 +81,6 @@ theorem IsRieszColemanProjection.inverse_mapCoeffs {u E : C₀(I, R) →L[R] C�
     (by
       simp only [mapCoeffsRingHom_apply]
       rw [reverse_map_of_isUnit_leadingCoeff hQ f, aeval_mapCoeffs])
-    (mapCoeffsRingHom_apply f hf E).symm
   simpa only [mapCoeffsRingHom_apply] using hinv
 
 /-- **Bounded base change of the explicit Riesz–Coleman projector.** For a row-compact operator `u`

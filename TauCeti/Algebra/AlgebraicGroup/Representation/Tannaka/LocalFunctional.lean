@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Monoidal
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+public import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 
 /-!
 # Local functionals from tensor automorphisms

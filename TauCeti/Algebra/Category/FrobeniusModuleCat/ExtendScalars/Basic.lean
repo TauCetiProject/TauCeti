@@ -153,6 +153,21 @@ theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M
   refine (congrArg _ (extendScalars_frobenius_one_tmul f h M m)).trans ?_
   exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
 
+/-- Iterated Frobenius commutes with the canonical map to scalar extension. -/
+@[simp]
+theorem extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ)
+    (j : ℕ) (x : M.carrier) :
+    ((extendScalars f h).obj M).frobenius^[j] ((1 : S') ⊗ₜ[S,f] x) =
+      (1 : S') ⊗ₜ[S,f] (M.frobenius^[j] x) := by
+  have hs : Function.Semiconj
+      (fun x ↦ (1 : S') ⊗ₜ[S,f] x) M.frobenius
+      ((extendScalars f h).obj M).frobenius := by
+    intro x
+    have hstep := extendScalars_frobenius_tmul f h M 1 x
+    rw [map_one σ'] at hstep
+    exact hstep.symm
+  exact (hs.iterate_right j x).symm
+
 /-- A module map out of a base change commutes with the Frobenii as soon as it does on the
 elements `1 ⊗ m`, which span the base change. -/
 theorem map_extendScalars_frobenius {M : FrobeniusModuleCat σ} {N : FrobeniusModuleCat σ'}
@@ -275,6 +290,40 @@ theorem extendScalars_congr {f g : S →+* S'} {hf : f.comp σ = σ'.comp f}
   subst g
   rfl
 
+section NamedComposite
+
+variable {S'' : Type u} [CommRing S''] {σ'' : S'' →+* S''}
+  (g : S' →+* S'') (hg : g.comp σ' = σ''.comp g)
+  (fg : S →+* S'') (hfg : fg = g.comp f) (hfgσ : fg.comp σ = σ''.comp fg)
+
+/-- Scalar extension along a ring map equal to a composite is naturally isomorphic to
+successive scalar extension along the two factors. -/
+noncomputable def extendScalarsComp' :
+    extendScalars fg hfgσ ≅ extendScalars f h ⋙ extendScalars g hg := by
+  subst fg
+  exact extendScalarsComp f h g hg hfgσ
+
+@[simp]
+theorem extendScalarsComp'_rfl (hcomp : (g.comp f).comp σ = σ''.comp (g.comp f)) :
+    extendScalarsComp' f h g hg (g.comp f) rfl hcomp = extendScalarsComp f h g hg hcomp :=
+  (rfl)
+
+@[simp]
+theorem extendScalarsComp'_hom_app_hom_f (M : FrobeniusModuleCat σ) :
+    ((extendScalarsComp' f h g hg fg hfg hfgσ).hom.app M).hom.f =
+      (ModuleCat.extendScalarsComp' f g fg hfg).hom.app M.carrier := by
+  subst fg
+  rw [extendScalarsComp'_rfl, ModuleCat.extendScalarsComp'_rfl, extendScalarsComp_hom_app_hom_f]
+
+@[simp]
+theorem extendScalarsComp'_inv_app_hom_f (M : FrobeniusModuleCat σ) :
+    ((extendScalarsComp' f h g hg fg hfg hfgσ).inv.app M).hom.f =
+      (ModuleCat.extendScalarsComp' f g fg hfg).inv.app M.carrier := by
+  subst fg
+  rw [extendScalarsComp'_rfl, ModuleCat.extendScalarsComp'_rfl, extendScalarsComp_inv_app_hom_f]
+
+end NamedComposite
+
 section Square
 
 variable {T T' : Type u} [CommRing T] [CommRing T']
@@ -292,6 +341,16 @@ noncomputable def extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
     eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
       (hg := RingHom.comp_intertwines hf hj) hsq) ≪≫
     extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
+
+/-- The square comparison first composes extensions, transports the composite ring map,
+then separates the extensions along the other side. -/
+theorem extendScalarsSquareIso_hom (hsq : f'.comp i = j.comp f) :
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom =
+      (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).inv ≫
+        eqToHom (extendScalars_congr
+          (hf := RingHom.comp_intertwines hi hf') (hg := RingHom.comp_intertwines hf hj) hsq) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom :=
+  (rfl)
 
 /-- The forward square comparison composes the inverse composition comparison, transport
 along the square equality, and the forward composition comparison. -/
