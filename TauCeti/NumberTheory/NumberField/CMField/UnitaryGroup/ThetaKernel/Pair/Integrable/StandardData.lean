@@ -16,11 +16,13 @@ import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
 Let `D` be a base-adapted splitting of a framed hermitian space `V` over `V₀` along `p`, let `π`
 read a set `A` of finite places disjoint from its conjugate, with values in a commutative ring `F`
 with integral subring `O`, and let `L^∨` be the last block of dual rows of the adapted frame of `D`
-over `O`. For a locally constant character `χ` of `O`, this file shows that the local data of the
-following functions have integrable terms at every point of the parabolic subgroup of `D`, against
-weights of moderate growth:
+over `O`. For a locally constant character `χ` of `O` and a Fock vector of finite moments, this file
+shows that the local data of the following functions, supported on integral matrices `x`, have
+integrable terms at every point of the parabolic subgroup of `D`, against weights of moderate growth
+and for finite measures:
 
-* the standard row datum `x ↦ χ⁻¹(det (L^∨; x))` of `L^∨`, read through `π`, for the pair `(V, T)`;
+* the standard row datum `x ↦ χ⁻¹(det (L^∨; x))` of `L^∨`, read through `π`, for the pair `(V, T)`,
+  where the rank of `V` is `#p` plus the rank of `T`;
 * the transposed standard column datum `x ↦ χ⁻¹(det (L^∨ xᵀ))`, read through `π ∘ conj`, for a
   hermitian space `T` of rank `#p`.
 
@@ -91,11 +93,13 @@ variable {s' : n' → ℤˣ} {T : FramedHermitianSpace E s'}
 
 include hθ hθ₀ in
 /-- **The terms of the standard row datum are integrable.** Let `D` be base-adapted, let `π` read a
-set `A` of places disjoint from its conjugate, and let `L^∨` be the last dual rows of the adapted
-frame over `O`. For a Fock vector `v` of finite moments, the local datum of `v` and of the standard
-row datum of `L^∨` for a locally constant character `χ` has integrable terms at every point
-`n(c, r) m(m, g₀)` of the parabolic subgroup, against every weight of moderate growth, for every
-finite measure on `G(s′)`. -/
+set `A` of places disjoint from its conjugate, let `L^∨` be the last dual rows of the adapted frame
+over `O`, and let `σ` order the columns of `V` as `p` followed by those of `T`. For a Fock vector
+`v` of finite moments, the local datum of `v` and of the standard row datum of `L^∨` for a locally
+constant character `χ` has integrable terms at every point `n(c, r) m(m, g₀)` of the parabolic
+subgroup, against every weight of moderate growth, for every finite measure on `G(s′)`. Here `θ` is
+invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for
+a right-invariant finite measure on its core quotient, and `μ` is right-invariant. -/
 theorem IsBaseAdapted.hasIntegrableTerms_standardRowDatum (hD : IsBaseAdapted V V₀ D)
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (hπ : ReadsAt O A π)
     (σ : p ⊕ n' ≃ n) (hz : z.map Subtype.val = (adaptedFrame hD hπ).dualL)
@@ -142,7 +146,8 @@ frame over `O`. Let `T` have rank `#p`, and let `Ψ(x) = χ⁻¹(det (L^∨ xᵀ
 elsewhere, the transposed standard column datum of `L^∨`. For a Fock vector `v` of finite moments,
 the local datum of `v` and `Ψ`, read through `π ∘ conj` at the conjugate places, has integrable
 terms at every point `n(c, r) m(m, g₀)` of the parabolic subgroup, against every weight of moderate
-growth, for every finite measure on the adelic unitary group of `T`. -/
+growth, for every finite measure on the adelic unitary group of `T`. The hypotheses on `θ`, `θ₀` and
+`μ` are those of `TauCeti.IsotropicSplitting.IsBaseAdapted.hasIntegrableTerms_standardRowDatum`. -/
 theorem IsBaseAdapted.hasIntegrableTerms_standardColDatum (hD : IsBaseAdapted V V₀ D)
     (hc : indicatorOne (K := E) (conjPlace ⁻¹' A) * star (indicatorOne (K := E) (conjPlace ⁻¹' A))
       = 0) (hπ : ReadsAt O A π) (hz : z.map Subtype.val = (adaptedFrame hD hπ).dualL)

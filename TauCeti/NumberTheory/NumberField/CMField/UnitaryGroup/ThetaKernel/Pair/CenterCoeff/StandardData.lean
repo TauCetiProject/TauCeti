@@ -15,16 +15,19 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 Let `D` be a base-adapted splitting of a framed hermitian space `V` over `V₀` along `p`, let `S` be
 a nonempty finite set of finite places disjoint from its conjugate, and let `z` be the block `L^∨`
 of dual rows of the adapted frame of `D` at `S`, a matrix over `𝒪_S = ∏_{v ∈ S} 𝒪_v`. The exchange
-identity compares the theta integrals `I_large` and `I_small` for pairs `(V, T)`, with `T` of rank
-`#p` in the small case, on the standard row and column data of `z`
-(`TauCeti.WeilData.RowColExchangeIdentity`). This file shows that their Fourier coefficients at
-`j β` along the centre of the unipotent radical of `D` vanish on the parabolic subgroup if `β` is
-not represented, at some infinite place, by
+identity (`TauCeti.WeilData.RowColExchangeIdentity`) compares two theta integrals on the standard
+row and column data of `z`: `I_large` for a pair `(V, T)` with `V` of rank `#p` plus the rank of
+`T`, and `I_small` for a pair `(V, T)` with `T` of rank `#p`. For a Fock vector `v` of finite
+moments, this file shows that their Fourier coefficients at `j β` along the centre of the unipotent
+radical of `D` vanish on the parabolic subgroup if, at some infinite place `w`, the matrix `β` is
+not of the form `C* diag(t) C` for
 
-* given signs `t`, for `I_large(v, ·)`, where `v` is a Fock vector of finite moments supported on
-  real matrices whose Gram matrices are represented by `t`;
-* the signs `t` of `T` (of rank `#p`), for `I_small(v, ·)` and every Fock vector `v` of finite
-  moments.
+* signs `t` such that the real slices of `v` are supported on matrices whose Gram matrices at `w`
+  are of this form, for `I_large(v, ·)`;
+* the signs `t` of `T`, for `I_small(v, ·)`.
+
+In both cases the slice at `0` of the induced splitting of `Hom(V, T)` over `Hom(V₀, T)` is assumed
+to be nonzero.
 
 ## Main results
 
@@ -86,12 +89,16 @@ variable {s' : n' → ℤˣ} {T : FramedHermitianSpace E s'}
 
 include hθ₀ in
 /-- **Vanishing central coefficients of the large theta integral.** Let `D` be base-adapted with
-nonzero slice at `0`, let `z` be the dual rows `L^∨` of its adapted frame at `S`, and let `t` be
-signs on a finite set `q`. Let `v` be a Fock vector of finite moments such that every real matrix at
-which its value in the real mixed model does not vanish has, at the infinite place `w`, a Gram
-matrix of the form `C* diag(t) C` for the signs `s′` of `T`. If `β ∈ M_p(E)` is not of this form at
-`w`, the Fourier coefficient at `j β` along the centre of `I_large(v, row datum of z)` vanishes at
-every point `n(c, r) m(m, g₀)` of the parabolic subgroup. -/
+nonzero slice at `0`, let `z` be the dual rows `L^∨` of its adapted frame at `S`, let `σ` order the
+columns of `V` as `p` followed by those of `T`, let `χ` be a locally constant character of `𝒪_S`,
+and let `t` be signs on a finite set `q`. Let `v` be a Fock vector of finite moments such that every
+real matrix at which its value in the real mixed model does not vanish has, at the infinite place
+`w`, a Gram matrix of the form `C* diag(t) C` for the signs `s′` of `T`. If `β ∈ M_p(E)` is not of
+this form at `w`, the Fourier coefficient at `j β` along the centre of `I_large(v, row datum of z)`
+vanishes at every point `n(c, r) m(m, g₀)` of the parabolic subgroup. Here `θ` is invariant under
+the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a
+right-invariant probability measure on its core quotient, `μ` is a right-invariant probability
+measure, and the measure of the theta integral on `[U(T)]` is finite. -/
 theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero (hD : IsBaseAdapted V V₀ D)
     (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0) (σ : p ⊕ n' ≃ n)
     (hz : z.map Subtype.val = (adaptedFrame hD (readsAt_restrictAt hSf)).dualL)
@@ -140,11 +147,13 @@ variable {t : p → ℤˣ} {T : FramedHermitianSpace E t}
 
 include hθ₀ in
 /-- **Vanishing central coefficients of the small theta integral.** Let `D` be base-adapted with
-nonzero slice at `0`, let `z` be the dual rows `L^∨` of its adapted frame at `S`, and let `T` be a
-space of rank `#p` with signs `t`. If `β ∈ M_p(E)` is not of the form `C* diag(t) C` at some
-infinite place, then for every Fock vector `v` of finite moments the Fourier coefficient at `j β`
-along the centre of `I_small(v, column datum of z)` vanishes at every point `n(c, r) m(m, g₀)` of
-the parabolic subgroup. -/
+nonzero slice at `0`, let `z` be the dual rows `L^∨` of its adapted frame at `S`, let `χ` be a
+locally constant character of `𝒪_S`, and let `T` be a space of rank `#p` with signs `t`. If
+`β ∈ M_p(E)` is not of the form `C* diag(t) C` at some infinite place, then for every Fock vector
+`v` of finite moments the Fourier coefficient at `j β` along the centre of
+`I_small(v, column datum of z)` vanishes at every point `n(c, r) m(m, g₀)` of the parabolic
+subgroup. The hypotheses on `θ`, `θ₀` and the measures are those of
+`TauCeti.IsotropicSplitting.IsBaseAdapted.centerCoeff_thetaLarge_eq_zero`. -/
 theorem IsBaseAdapted.centerCoeff_thetaSmall_eq_zero (hD : IsBaseAdapted V V₀ D)
     (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0)
     (hz : z.map Subtype.val = (adaptedFrame hD (readsAt_restrictAt hSf)).dualL)
