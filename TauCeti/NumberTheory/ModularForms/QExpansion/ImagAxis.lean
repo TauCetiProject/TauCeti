@@ -24,8 +24,8 @@ sum, so `f(it) → 0` as `t → 0⁺` forces every coefficient to vanish.
 * `TauCeti.UpperHalfPlane.hasSum_resToImagAxis_of_hasSum_cexp`: the series on the imaginary axis.
 * `TauCeti.UpperHalfPlane.norm_resToImagAxis_le_of_hasSum_cexp`: the explicit bound
   `‖f(it)‖ ≤ C exp(-2π t / N)` for `t ≥ 1` when the constant coefficient vanishes.
-* `TauCeti.UpperHalfPlane.tendsto_rpow_mul_norm_resToImagAxis_of_hasSum_cexp`: exponential decay
-  at `i∞`, faster than every power of `t`, when the constant coefficient vanishes.
+* `TauCeti.UpperHalfPlane.tendsto_rpow_mul_norm_resToImagAxis_of_hasSum_cexp`: decay faster than
+  every power of `t` at `i∞` when the constant coefficient vanishes.
 * `TauCeti.UpperHalfPlane.coeff_eq_zero_of_tendsto_resToImagAxis`: nonnegative coefficients of a
   series tending to `0` at the cusp `0` vanish.
 -/
@@ -89,8 +89,9 @@ theorem norm_resToImagAxis_le_of_hasSum_cexp {a : ℕ → ℂ} (hN : 0 < N) (ha0
         rw [tsum_mul_left]
         ring
 
-/-- **Exponential decay at `i∞`.** If `f(τ) = ∑ a(n) exp(2πi n τ / N)` on `ℍ` with `N > 0` and
-`a(0) = 0`, then `t ^ s ‖f(it)‖ → 0` as `t → ∞`, for every real `s`. -/
+/-- **Rapid decay at `i∞`.** If `f(τ) = ∑ a(n) exp(2πi n τ / N)` on `ℍ` with `N > 0` and
+`a(0) = 0`, then `t ^ s ‖f(it)‖ → 0` as `t → ∞`, for every real `s`. For the explicit exponential
+bound see `norm_resToImagAxis_le_of_hasSum_cexp`. -/
 theorem tendsto_rpow_mul_norm_resToImagAxis_of_hasSum_cexp {a : ℕ → ℂ} (hN : 0 < N)
     (ha0 : a 0 = 0)
     (hf : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ a n * cexp (2 * π * I * n * τ / N)) (f τ)) (s : ℝ) :
