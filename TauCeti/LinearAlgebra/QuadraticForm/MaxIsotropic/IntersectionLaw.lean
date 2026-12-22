@@ -157,7 +157,7 @@ theorem IsWeaklyMetabolic.intersectionWeight_eq_prod (hQ : Q.IsWeaklyMetabolic)
       ∏ i ∈ range d, (1 - (Nat.card K : ℝ) ^ i / (Nat.card K : ℝ) ^ n) := by
   have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.mpr Finite.one_lt_card
   rw [hQ.intersectionWeight_eq_gaussianBinomial hV hW,
-    pow_choose_mul_gaussianBinomial_inv_eq_prod (zero_lt_one.trans hq).ne'
+    inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod (zero_lt_one.trans hq).ne'
       (fun i _ ↦ (one_lt_pow₀ hq (Nat.succ_ne_zero i)).ne'), mul_assoc]
 
 end QuadraticMap
