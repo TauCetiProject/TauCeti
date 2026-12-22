@@ -128,7 +128,7 @@ theorem minpoly_θ : minpoly ℤ θ = X ^ 2 - 2 := by
   rw [θ, minpoly_integralSqrt θE_sq not_isSquare_two_rat, map_ofNat]
 
 /-- `θ` generates `E⁺ = ℚ(θ)` over `ℚ`. -/
-theorem adjoin_θ : Algebra.adjoin ℚ {(θ : E⁺)} = ⊤ := by
+theorem adjoin_θ_eq_top : Algebra.adjoin ℚ {(θ : E⁺)} = ⊤ := by
   rw [← adjoin_simple_eq_top_iff_of_isAlgebraic (.of_finite ℚ _)]
   refine TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime
     (finrank_rat_maximalRealSubfield_E ▸ Nat.prime_two) ?_
@@ -193,8 +193,8 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
     (span {(p : 𝓞 E⁺), θ - c}).IsVerySpecialInert (E.val : E →+* ℂ) ↔
       ¬IsSquare ((c : ZMod p) - 3) ∧ IsSquare (7 : ZMod p) := by
   set v := span {(p : 𝓞 E⁺), θ - c}
-  rw [← TauCeti.NumberField.Sqrt2.isSpecialInert_span_sub_intCast_iff minpoly_θ adjoin_θ α_sq
-    finrank_maximalRealSubfield_E hc]
+  rw [← TauCeti.NumberField.Sqrt2.isSpecialInert_span_sub_intCast_iff minpoly_θ adjoin_θ_eq_top
+    α_sq finrank_maximalRealSubfield_E hc]
   -- At a special inert `v`, very special inertness is complete splitting in `E⁺_rflx = E⁺(√7)`.
   suffices key : v.IsSpecialInert E →
       ((v.primesOver (𝓞 Eᵣ⁺)).ncard = finrank (𝓞 E⁺) (𝓞 Eᵣ⁺) ↔ IsSquare (7 : ZMod p)) from
@@ -203,14 +203,14 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
   intro h
   have hN : absNorm v = p := NumberField.Ideal.absNorm_span_sub_intCast (by
       rw [NumberField.RingOfIntegers.exponent_eq_one_iff.mpr
-        (TauCeti.NumberField.Sqrt2.adjoin_eq_top minpoly_θ adjoin_θ), Nat.dvd_one]
+        (TauCeti.NumberField.Sqrt2.adjoin_eq_top minpoly_θ adjoin_θ_eq_top), Nat.dvd_one]
       exact hp.out.ne_one) (by simp [minpoly_θ, hc])
   -- Special inertness excludes `p = 2` by definition and `p = 7` since `7` ramifies in `E`.
   have hp2 : p ≠ 2 := hN ▸ h.absNorm_ne_two
   have hp7 : p ≠ 7 := by
     rintro rfl
-    exact TauCeti.NumberField.Sqrt2.not_isUnramifiedIn_seven_of_sq_eq_sub_three minpoly_θ adjoin_θ
-      α_sq finrank_maximalRealSubfield_E (hN ▸ h.isUnramifiedIn)
+    exact TauCeti.NumberField.Sqrt2.not_isUnramifiedIn_seven_of_sq_eq_sub_three minpoly_θ
+      adjoin_θ_eq_top α_sq finrank_maximalRealSubfield_E (hN ▸ h.isUnramifiedIn)
   have : v.IsMaximal := h.isMaximal
   -- A prime `q ≠ p` does not lie in `v`, which lies over `p`.
   have hq {q : ℕ} (hq : q.Prime) (hpq : p ≠ q) : (q : 𝓞 E⁺) ∉ v :=
@@ -226,7 +226,7 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
 /-- The prime `(17, θ - 6)` of `E⁺` is special inert in `E`: modulo it `a² ≡ 3`, which is not a
 square modulo `17`. -/
 theorem isSpecialInert_span_seventeen_sub_six : (span {(17 : 𝓞 E⁺), θ - 6}).IsSpecialInert E :=
-  TauCeti.NumberField.Sqrt2.isSpecialInert_span_seventeen_sub_six minpoly_θ adjoin_θ α_sq
+  TauCeti.NumberField.Sqrt2.isSpecialInert_span_seventeen_sub_six minpoly_θ adjoin_θ_eq_top α_sq
     finrank_maximalRealSubfield_E
 
 /-- **A special inert prime that is not very special inert.** The prime `(17, θ - 6)` of `E⁺` does
