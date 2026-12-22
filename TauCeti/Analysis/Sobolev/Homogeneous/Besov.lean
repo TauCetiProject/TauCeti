@@ -13,6 +13,7 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.RieszDeriv
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Normed.Operator.CodRestrict
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # The realised homogeneous Sobolev spaces between homogeneous Besov spaces
@@ -59,8 +60,9 @@ noncomputable section
 open MeasureTheory Distribution Filter Topology TemperedDistribution
 open scoped ENNReal SchwartzMap InnerProductSpace
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
 
 namespace TauCeti.HomogeneousSobolevSpace
 
@@ -112,7 +114,7 @@ def toHomogeneousBesovSpace :
 theorem toDistr_toHomogeneousBesovSpace (u : HomogeneousSobolevSpace F φ s p) :
     (toHomogeneousBesovSpace F φ s p u).toDistr = u.toDistr :=
   (HomogeneousBesovSpace.toDistrₗ_apply _).symm.trans <|
-    (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u).trans (toDistrₗ_apply u)
+    (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u).trans (toDistrₗ_apply u)
 
 /-- **`\dot W^{s,p} ⊆ \dot B^s_{p,∞}`.** Every element of `\dot W^{s,p}`, for real `s` and
 `1 ≤ p ≤ ∞`, lies in the homogeneous Besov space `\dot B^s_{p,∞}`. The bounded inclusion is
@@ -198,6 +200,7 @@ private theorem exists_toDistr_eq_realization_and_norm_le (φ : ContDiffBump (0 
   rw [lp.norm_eq_tsum_rpow (by simp)]
   simp
 
+variable (F φ) in
 /-- **The bounded inclusion `\dot B^s_{p,1} ⊆ \dot W^{s,p}`** for `s ≤ n / p`, where `n` is the
 dimension of `E` and `1/∞ = 0`: a Besov class is sent to its realisation `∑ⱼ Pⱼ u` in `𝓢'_h`, whose
 Riesz derivative is the absolutely convergent series `∑ⱼ |D|^s Pⱼ u` in `Lᵖ`. -/
@@ -211,14 +214,12 @@ def ofHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition E s
 @[simp]
 theorem toDistr_ofHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition E s p 1)
     (u : HomogeneousBesovSpace F φ s p 1) :
-    (ofHomogeneousBesovSpace hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
-  (toDistrₗ_apply _).symm.trans (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u)
+    (ofHomogeneousBesovSpace F φ hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
+  (toDistrₗ_apply _).symm.trans (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u)
 
 /-! ### `\dot W^{s,2} = \dot B^s_{2,2}` -/
 
 section Hilbert
-
-variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
 
 /-- `\dot W^{s,2} ⊆ \dot B^s_{2,2}` for every real `s`. -/
 private theorem exists_toDistr_eq_and_norm_le_two (φ : ContDiffBump (0 : E)) (s : ℝ) :
@@ -229,7 +230,7 @@ private theorem exists_toDistr_eq_and_norm_le_two (φ : ContDiffBump (0 : E)) (s
     HomogeneousBesovSpace.exists_toDistr_eq_toTemperedDistribution_and_norm_le_two G φ
   exact ⟨C₁ * C₂, fun u ↦ h₁ u (h₂ u.rieszDeriv)⟩
 
-variable (φ s G) in
+variable (G φ s) in
 /-- **The bounded inclusion `\dot W^{s,2} ⊆ \dot B^s_{2,2}`** for every real `s`, for functions with
 values in a Hilbert space. For `s < n / 2` it is an isomorphism onto the separation quotient
 (`TauCeti.HomogeneousSobolevSpace.equivHomogeneousBesovSpace`). -/
@@ -242,9 +243,9 @@ def toHomogeneousBesovSpaceTwo :
 
 @[simp]
 theorem toDistr_toHomogeneousBesovSpaceTwo (u : HomogeneousSobolevSpace G φ s 2) :
-    (toHomogeneousBesovSpaceTwo φ s G u).toDistr = u.toDistr :=
+    (toHomogeneousBesovSpaceTwo G φ s u).toDistr = u.toDistr :=
   (HomogeneousBesovSpace.toDistrₗ_apply _).symm.trans <|
-    (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u).trans (toDistrₗ_apply u)
+    (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u).trans (toDistrₗ_apply u)
 
 /-- **`\dot W^{s,2} ⊆ \dot B^s_{2,2}`** for every real `s`, for functions with values in a Hilbert
 space. The bounded inclusion is `TauCeti.HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo`. -/
@@ -263,9 +264,6 @@ private theorem exists_inner_eq_zero_of_eq_rieszDerivBlock (φ : ContDiffBump (0
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
-  have hstar (j : ℤ) : star (m j) = m j := Lp.ext <| by
-    filter_upwards [Lp.coeFn_star (m j), hm j] with ξ h₁ h₂
-    rw [h₁, Pi.star_apply, h₂, Complex.star_def, Complex.conj_ofReal]
   refine ⟨2 * L, fun s u f hf j k hjk ↦ ?_⟩
   -- The block `Pᵢ` of the piece of index `l` is `|D|^s Pₗ (Pᵢ u)`.
   have hblock (i l : ℤ) : (Lp.fourierMultiplierCLM G (m i) (f l) : 𝓢'(E, G)) =
@@ -290,8 +288,8 @@ private theorem exists_inner_eq_zero_of_eq_rieszDerivBlock (φ : ContDiffBump (0
     rw [Finset.mem_Ioo] at hi hi'
     push_cast at hjk
     omega
-  rw [← ContinuousLinearMap.adjoint_inner_right, Lp.adjoint_fourierMultiplierCLM, hstar, h0,
-    inner_zero_right]
+  rw [← ContinuousLinearMap.adjoint_inner_right, (Lp.isSelfAdjoint_fourierMultiplierCLM
+    (Lp.star_eq_self_of_ae_eq_ofReal (hm i))).adjoint_eq, h0, inner_zero_right]
 
 /-- `\dot B^s_{2,2} ⊆ \dot W^{s,2}` for `s < n / 2`, through the realisation of Besov classes. -/
 private theorem exists_toDistr_eq_realization_and_norm_le_two (φ : ContDiffBump (0 : E)) (s : ℝ) :
@@ -316,6 +314,7 @@ private theorem exists_toDistr_eq_realization_and_norm_le_two (φ : ContDiffBump
     _ ≤ √N * (C * ‖u‖) := by gcongr
     _ = √N * C * ‖u‖ := (mul_assoc _ _ _).symm
 
+variable (G φ) in
 /-- **The bounded inclusion `\dot B^s_{2,2} ⊆ \dot W^{s,2}`** for `s < n / 2`, where `n` is the
 dimension of `E`, and functions with values in a Hilbert space: a Besov class is sent to its
 realisation `∑ⱼ Pⱼ u` in `𝓢'_h`, whose Riesz derivative is the almost orthogonal series
@@ -331,15 +330,15 @@ def ofHomogeneousBesovSpaceTwo (hs : HomogeneousBesovSpace.RealizationCondition 
 theorem toDistr_ofHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :
-    (ofHomogeneousBesovSpaceTwo hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
-  (toDistrₗ_apply _).symm.trans (LinearMap.apply_mkContinuousCodRestrictOfInjective _ _ _ _ u)
+    (ofHomogeneousBesovSpaceTwo G φ hs u).toDistr = HomogeneousBesovSpace.realization hs u :=
+  (toDistrₗ_apply _).symm.trans (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u)
 
 /-- The realisation of a class in `\dot B^s_{2,2}`, as an element of `\dot W^{s,2}`, represents the
 same class. -/
 private theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :
-    SeparationQuotient.mk (toHomogeneousBesovSpaceTwo φ s G (ofHomogeneousBesovSpaceTwo hs u)) =
+    SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s (ofHomogeneousBesovSpaceTwo G φ hs u)) =
       SeparationQuotient.mk u := by
   rw [SeparationQuotient.mk_eq_mk, ← HomogeneousBesovSpace.realization_eq_realization_iff hs,
     HomogeneousBesovSpace.realization_eq_toDistr hs]
@@ -351,13 +350,14 @@ private theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
 private theorem ofHomogeneousBesovSpaceTwo_toHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousSobolevSpace G φ s 2) :
-    ofHomogeneousBesovSpaceTwo hs (toHomogeneousBesovSpaceTwo φ s G u) = u := by
+    ofHomogeneousBesovSpaceTwo G φ hs (toHomogeneousBesovSpaceTwo G φ s u) = u := by
   refine ext ?_
   rw [toDistr_ofHomogeneousBesovSpaceTwo, HomogeneousBesovSpace.realization_eq_toDistr hs,
     toDistr_toHomogeneousBesovSpaceTwo]
   rw [toDistr_toHomogeneousBesovSpaceTwo]
   exact u.mem_vanishingAtLowFrequencies_toDistr
 
+variable (G φ) in
 /-- **`\dot W^{s,2} = \dot B^s_{2,2}` with equivalent norms**, for `s < n / 2`, where `n` is the
 dimension of `E`, and functions with values in a Hilbert space. An element of `\dot W^{s,2}` is sent
 to the class of its distribution, and the class of `u ∈ \dot B^s_{2,2}` to the realisation of `u`.
@@ -368,8 +368,8 @@ def equivHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition 
       SeparationQuotient (HomogeneousBesovSpace G φ s 2 2) :=
   .ofContinuousLinearMap
     (SeparationQuotient.mkCLM ℂ (HomogeneousBesovSpace G φ s 2 2) ∘L
-      toHomogeneousBesovSpaceTwo φ s G)
-    (SeparationQuotient.liftCLM (ofHomogeneousBesovSpaceTwo hs) fun u v huv ↦ ext <| by
+      toHomogeneousBesovSpaceTwo G φ s)
+    (SeparationQuotient.liftCLM (ofHomogeneousBesovSpaceTwo G φ hs) fun u v huv ↦ ext <| by
       rw [toDistr_ofHomogeneousBesovSpaceTwo, toDistr_ofHomogeneousBesovSpaceTwo]
       exact (HomogeneousBesovSpace.realization_eq_realization_iff hs u v).2 huv)
     (ContinuousLinearMap.ext fun x ↦ by
@@ -386,14 +386,14 @@ def equivHomogeneousBesovSpace (hs : HomogeneousBesovSpace.RealizationCondition 
 theorem equivHomogeneousBesovSpace_apply
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousSobolevSpace G φ s 2) :
-    equivHomogeneousBesovSpace hs u =
-      SeparationQuotient.mk (toHomogeneousBesovSpaceTwo φ s G u) := (rfl)
+    equivHomogeneousBesovSpace G φ hs u =
+      SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s u) := (rfl)
 
 @[simp]
 theorem toDistr_equivHomogeneousBesovSpace_symm_mk
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :
-    ((equivHomogeneousBesovSpace hs).symm (SeparationQuotient.mk u)).toDistr =
+    ((equivHomogeneousBesovSpace G φ hs).symm (SeparationQuotient.mk u)).toDistr =
       HomogeneousBesovSpace.realization hs u :=
   toDistr_ofHomogeneousBesovSpaceTwo hs u
 

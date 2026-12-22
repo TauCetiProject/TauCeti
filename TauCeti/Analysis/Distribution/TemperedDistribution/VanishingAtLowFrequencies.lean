@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -188,15 +189,19 @@ theorem vanishingAtLowFrequenciesLp_eq_top [Nontrivial E] (hp : p ≠ ∞) :
 on `Lᵖ` uniformly in the frequency. -/
 theorem isClosed_vanishingAtLowFrequenciesLp :
     IsClosed (vanishingAtLowFrequenciesLp F φ p : Set (Lp F p (volume : Measure E))) := by
-  refine isClosed_of_closure_subset fun g hg ↦ (mem_vanishingAtLowFrequencies_iff φ).2 ?_
-  rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
-  intro ψ
-  rw [zero_apply]
+  have hset : (vanishingAtLowFrequenciesLp F φ p : Set (Lp F p (volume : Measure E))) =
+      ⋂ ψ : 𝓢(E, ℂ), {g : Lp F p (volume : Measure E) | Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F
+        (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) (g : 𝓢'(E, F)) ψ) atBot (𝓝 0)} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_vanishingAtLowFrequenciesLp, mem_vanishingAtLowFrequencies_iff,
+      PointwiseConvergenceCLM.tendsto_iff_forall_tendsto, zero_apply, Set.mem_iInter,
+      Set.mem_ofPred_eq]
+  rw [hset]
+  refine isClosed_iInter fun ψ ↦ ?_
   have hpq : (1 - p⁻¹)⁻¹.HolderConjugate p :=
     (ENNReal.HolderConjugate.inv_one_sub_inv' (Fact.out : 1 ≤ p)).symm
   have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := ⟨hpq.one_le⟩
   set K := (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖ψ.toLp (1 - p⁻¹)⁻¹ (volume : Measure E)‖
-  have hK : 0 ≤ K := mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg _)
   -- The truncations of `f ∈ Lᵖ`, tested against `ψ`, are bounded by `K ‖f‖`.
   have hbound (a : ℤ) (f : Lp F p (volume : Measure E)) :
       ‖fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) ψ‖ ≤
@@ -207,23 +212,11 @@ theorem isClosed_vanishingAtLowFrequenciesLp :
     refine (Lp.norm_toTemperedDistribution_apply_le hpq h ψ).trans ?_
     calc _ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ * ‖ψ.toLp (1 - p⁻¹)⁻¹ volume‖ := by gcongr
       _ = K * ‖f‖ := by ring
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨f, hf, hfg⟩ := Metric.mem_closure_iff.1 hg (ε / (2 * (K + 1))) (by positivity)
-  have hf' := (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.1
-    ((mem_vanishingAtLowFrequencies_iff φ).1 hf)) ψ
-  filter_upwards [Metric.tendsto_nhds.1 hf' (ε / 2) (by positivity)] with a ha
-  rw [zero_apply, dist_zero_right] at ha
-  rw [dist_zero_right]
-  have hsplit := hbound a (g - f)
-  rw [Lp.toTemperedDistribution_sub, map_sub, sub_apply] at hsplit
-  have hsmall : K * ‖g - f‖ < ε / 2 := by
-    rw [dist_eq_norm] at hfg
-    calc K * ‖g - f‖ ≤ K * (ε / (2 * (K + 1))) := by gcongr
-      _ < (K + 1) * (ε / (2 * (K + 1))) := by gcongr; linarith
-      _ = ε / 2 := by field_simp
-  calc _ ≤ _ := norm_le_norm_sub_add _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (hsplit.trans_lt hsmall) ha
-    _ = ε := add_halves ε
+  -- So they are equicontinuous in `f`, and convergence to `0` is a closed condition.
+  refine (LipschitzWith.uniformEquicontinuous _ K.toNNReal fun a ↦ .of_dist_le' fun f g ↦
+    ?_).equicontinuous.isClosed_setOfPred_tendsto continuous_const
+  rw [dist_eq_norm, dist_eq_norm, ← sub_apply, ← map_sub, ← Lp.toTemperedDistribution_sub]
+  exact hbound a (f - g)
 
 instance completeSpace_vanishingAtLowFrequenciesLp :
     CompleteSpace (vanishingAtLowFrequenciesLp F φ p) :=

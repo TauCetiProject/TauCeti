@@ -82,8 +82,8 @@ theorem TemperedDistribution.exists_rieszDerivBlock_eq_and_two_rpow_mul_norm_le
         _ = C * ‖f k‖ := by
           rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_mul]
     refine le_of_eq_of_le ?_ (TauCeti.two_rpow_mul_norm_sum_Ico_add_le s hbound j L)
-    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos]
-    ring_nf
+    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos,
+      show (s - t) * (j : ℝ) = s * j + -(t * j) by ring]
 
 namespace TauCeti.HomogeneousBesovSpace
 

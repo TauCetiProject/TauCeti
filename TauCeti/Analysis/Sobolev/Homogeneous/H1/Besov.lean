@@ -72,10 +72,9 @@ theorem homogeneousLittlewoodPaleyBlock_invSqrtNegLaplacian_symm
   have hm := (φ.littlewoodPaleyPiece
     (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow 1) j).hasTemperateGrowth
   ext ψ
-  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
     homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM, fourierMultiplierCLM_apply,
-    fourierMultiplierCLM_apply, fourierInv_apply, fourierInv_apply, smulLeftCLM_apply_apply,
-    smulLeftCLM_apply_apply, fourier_sobolevEmbeddingL_apply hq hexp,
+    fourierInv_apply, smulLeftCLM_apply_apply, fourier_sobolevEmbeddingL_apply hq hexp,
     Lp.fourier_toTemperedDistribution_eq, fourier_invSqrtNegLaplacian_symm,
     Lp.toTemperedDistribution_apply]
   refine integral_congr_ae ((coeFn_sqrtNegLaplacianFourierEquiv f).mono fun ξ hξ ↦ ?_)
@@ -93,7 +92,7 @@ def equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank �
     HomogeneousH1 E ≃ₗᵢ[ℂ] HomogeneousSobolevSpace ℂ φ 1 2 :=
   haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
   invSqrtNegLaplacian.symm.trans
-    (HomogeneousSobolevSpace.equivLp ENNReal.ofNat_ne_top (one_lt_finrank_mul hd)).symm
+    (HomogeneousSobolevSpace.equivLp ℂ φ ENNReal.ofNat_ne_top (one_lt_finrank_mul hd)).symm
 
 theorem equivHomogeneousSobolevSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (u : HomogeneousSobolevSpace ℂ φ 1 2) :
@@ -140,21 +139,21 @@ vanishes. -/
 def equivHomogeneousBesovSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E) :
     HomogeneousH1 E ≃L[ℂ] SeparationQuotient (HomogeneousBesovSpace ℂ φ 1 2 2) :=
   (equivHomogeneousSobolevSpace φ hd).toContinuousLinearEquiv.trans
-    (HomogeneousSobolevSpace.equivHomogeneousBesovSpace
+    (HomogeneousSobolevSpace.equivHomogeneousBesovSpace ℂ φ
       (HomogeneousBesovSpace.realizationCondition_one_two_two hd))
 
 @[simp]
 theorem equivHomogeneousBesovSpace_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (f : HomogeneousH1 E) :
     equivHomogeneousBesovSpace φ hd f = SeparationQuotient.mk
-      (HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo φ 1 ℂ
+      (HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1
         (equivHomogeneousSobolevSpace φ hd f)) :=
   HomogeneousSobolevSpace.equivHomogeneousBesovSpace_apply _ _
 
 theorem equivHomogeneousBesovSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (x : SeparationQuotient (HomogeneousBesovSpace ℂ φ 1 2 2)) :
     (equivHomogeneousBesovSpace φ hd).symm x = (equivHomogeneousSobolevSpace φ hd).symm
-      ((HomogeneousSobolevSpace.equivHomogeneousBesovSpace
+      ((HomogeneousSobolevSpace.equivHomogeneousBesovSpace ℂ φ
         (HomogeneousBesovSpace.realizationCondition_one_two_two hd)).symm x) := (rfl)
 
 /-- The realisation of `f ∈ \dot H^1` in `L^q` lies in `\dot B^1_{2,2}`, and the identification of
@@ -165,7 +164,7 @@ theorem exists_equivHomogeneousBesovSpace_eq_mk (φ : ContDiffBump (0 : E)) (hq 
     ∃ u : HomogeneousBesovSpace ℂ φ 1 2 2, u.toDistr = (sobolevEmbeddingL hexp f : 𝓢'(E, ℂ)) ∧
       equivHomogeneousBesovSpace φ (two_lt_of_inv_add_inv_eq_inv_two hq hexp) f =
         SeparationQuotient.mk u :=
-  ⟨HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo φ 1 ℂ (equivHomogeneousSobolevSpace φ _ f),
+  ⟨HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1 (equivHomogeneousSobolevSpace φ _ f),
     (HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo _).trans
       (toDistr_equivHomogeneousSobolevSpace φ hq hexp f),
     equivHomogeneousBesovSpace_apply φ _ f⟩

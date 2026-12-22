@@ -85,12 +85,15 @@ theorem exists_toDistr_eq_toTemperedDistribution_and_norm_le_two (φ : ContDiffB
   -- The norms of the blocks, as a sequence in `ℓ²(ℤ)`.
   let b : lp (fun _ : ℤ ↦ ℝ) 2 := ⟨fun j ↦ ‖Lp.fourierMultiplierCLM G (m j) f‖,
     (memℓp_gen_iff (by simp)).2 (by simpa using hsum.summable)⟩
+  have hb (j : ℤ) : b j = ‖Lp.fourierMultiplierCLM G (m j) f‖ := rfl
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq
     (s := 0) (fun j ↦ Lp.fourierMultiplierCLM G (m j) f) b
     (fun j ↦ homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j) f) fun j ↦ by
       rw [zero_mul, Real.rpow_zero, one_mul]
       exact le_rfl
   refine ⟨v, hv, hvn.trans (lp.norm_le_of_tsum_le (by simp) (by positivity) ?_)⟩
-  simpa [b, mul_pow] using hle
+  simp only [hb, norm_norm, ENNReal.toReal_ofNat, Real.rpow_ofNat, mul_pow,
+    Real.sq_sqrt (Nat.cast_nonneg L)]
+  exact hle
 
 end TauCeti.HomogeneousBesovSpace

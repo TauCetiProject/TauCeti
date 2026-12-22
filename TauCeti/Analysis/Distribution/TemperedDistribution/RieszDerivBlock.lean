@@ -396,8 +396,9 @@ private theorem summable_rieszDerivBlock_neg_neg_natCast {s : ℝ}
         (2 ^ (-(e - s))) ^ (k + 1) := by
       rw [← Real.rpow_intCast, ← Real.rpow_mul zero_le_two, ← Real.rpow_add two_pos,
         ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
+      congr 1
       push_cast
-      ring_nf
+      ring
     calc _ ≤ B * (2 ^ (-(k + 1 : ℤ)) * φ.rOut) ^ e *
           (C * 2 ^ (-s * (-(k + 1 : ℤ) : ℤ)) * ‖g‖) :=
           mul_le_mul_of_nonneg_left (hhn k)
