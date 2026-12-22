@@ -34,6 +34,8 @@ value on `ℚ`.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
+* `AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real`: in characteristic zero, an
+  absolute value is archimedean exactly when its restriction to `ℚ` is equivalent to the real one.
 * `AbsoluteValue.isNontrivial_of_forall_natCast_eq`: agreement on natural-number casts transfers
   nontriviality from an absolute value on `ℚ` to one on a semiring.
 -/
@@ -116,6 +118,19 @@ theorem _root_.Rat.AbsoluteValue.IsStandard.padic (q : ℕ) [Fact q.Prime] :
 theorem _root_.Rat.AbsoluteValue.not_isNonarchimedean_real :
     ¬ IsNonarchimedean Rat.AbsoluteValue.real := fun h ↦ by
   have := h 1 1
+  norm_num at this
+
+/-- An absolute value on a field of characteristic zero is archimedean if and only if its
+restriction to `ℚ` is equivalent to the real absolute value. The forward direction is Mathlib's
+`Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`. -/
+theorem _root_.AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real {K : Type*} [Field K]
+    [CharZero K] {v : AbsoluteValue K ℝ} :
+    ¬ IsNonarchimedean v ↔ (v.under ℚ).IsEquiv Rat.AbsoluteValue.real := by
+  refine ⟨Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean, fun h hv ↦ ?_⟩
+  -- A nonarchimedean `v` is at most `1` at `2 = 1 + 1`, and the real absolute value is not.
+  have h2 : v.under ℚ 2 ≤ 1 := by
+    simpa [one_add_one_eq_two] using hv 1 1
+  have := h.le_one_iff.1 h2
   norm_num at this
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
