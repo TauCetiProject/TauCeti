@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.Connected
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -38,9 +38,6 @@ space of `V` that the slice induction of the principal orbit type theorem uses.
 
 ## Main results
 
-* `TauCeti.mem_invariants_ofDistribMulAction_iff`,
-  `TauCeti.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction`: the invariants of a
-  distributive action are the vectors fixed by every element, equivalently with full stabilizer.
 * `TauCeti.exists_apply_smul_neg_of_ker_eq_invariants`: a compact group whose fixed vectors form a
   hyperplane exchanges the two sides of that hyperplane.
 * `TauCeti.isPreconnected_image_ball_sdiff_invariants`: for a linear action of a compact group, the
@@ -59,28 +56,6 @@ public section
 open Filter Metric Set Topology MulAction TauCeti.MulAction
 
 namespace TauCeti
-
-/-! ### Invariants of a distributive action -/
-
-section Invariants
-
-variable {k G A : Type*} [CommRing k] [Group G] [AddCommGroup A] [Module k A]
-  [DistribMulAction G A] [SMulCommClass G k A]
-
-/-- A vector is invariant under the representation `Representation.ofDistribMulAction k G A`
-exactly when every element of `G` fixes it. -/
-theorem mem_invariants_ofDistribMulAction_iff {v : A} :
-    v ∈ (Representation.ofDistribMulAction k G A).invariants ↔ ∀ g : G, g • v = v :=
-  Iff.rfl
-
-/-- A vector is invariant under the representation `Representation.ofDistribMulAction k G A`
-exactly when its stabilizer is all of `G`. -/
-theorem stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction {v : A} :
-    stabilizer G v = ⊤ ↔ v ∈ (Representation.ofDistribMulAction k G A).invariants := by
-  rw [mem_invariants_ofDistribMulAction_iff, Subgroup.eq_top_iff']
-  exact forall_congr' fun _ ↦ mem_stabilizer_iff
-
-end Invariants
 
 /-! ### Linear actions of compact groups -/
 
@@ -123,7 +98,7 @@ theorem exists_apply_smul_neg_of_ker_eq_invariants {f : V →ₗ[ℝ] ℝ}
     (hw : f w = 1) : ∃ k : K, f (k • w) < 0 := by
   by_contra! hpos
   have hfix (k : K) {v : V} (hv : v ∈ LinearMap.ker f) : k • v = v :=
-    mem_invariants_ofDistribMulAction_iff.1 (hf ▸ hv) k
+    Representation.mem_invariants_ofDistribMulAction_iff.1 (hf ▸ hv) k
   -- `f (k • v) = f (k • w) * f v`, since `v - f v • w` is fixed.
   have hmul (k : K) (v : V) : f (k • v) = f (k • w) * f v := by
     have hk := hfix k (v := v - f v • w) (by simp [hw])
@@ -154,7 +129,8 @@ theorem exists_apply_smul_neg_of_ker_eq_invariants {f : V →ₗ[ℝ] ℝ}
     nlinarith [hle k, hle k⁻¹, hpos k, hpos k⁻¹]
   -- So `k` moves `w` by a fixed vector, and then fixes `w`.
   have hfixw (k : K) : k • w = w := smul_eq_self_of_smul_sub_eq k w (hfix k (by simp [hone k, hw]))
-  have hwker : w ∈ LinearMap.ker f := hf ▸ mem_invariants_ofDistribMulAction_iff.2 hfixw
+  have hwker : w ∈ LinearMap.ker f :=
+    hf ▸ Representation.mem_invariants_ofDistribMulAction_iff.2 hfixw
   simp [LinearMap.mem_ker.1 hwker] at hw
 
 /-- **The non-fixed vectors of a ball have preconnected orbit space.** Let a compact group `K` act
@@ -222,8 +198,8 @@ theorem notMem_invariants_of_mem_principalPoints
   intro hvF
   refine hF (Submodule.eq_top_of_nonempty_interior' _ ⟨v, mem_interior_iff_mem_nhds.2 ?_⟩)
   filter_upwards [mem_principalPoints.1 hv] with y ⟨k, hk⟩
-  rw [stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction.2 hvF] at hk
-  refine mem_invariants_ofDistribMulAction_iff.2 fun g ↦ ?_
+  rw [Representation.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction.2 hvF] at hk
+  refine Representation.mem_invariants_ofDistribMulAction_iff.2 fun g ↦ ?_
   have hg : (k * g * k⁻¹) • k • y = k • y := mem_stabilizer_iff.1 (hk ▸ Subgroup.mem_top _)
   rw [mul_smul, mul_smul, inv_smul_smul] at hg
   exact smul_left_cancel k hg
@@ -243,7 +219,7 @@ theorem isPreconnected_image_ball_inter_principalPoints
   by_cases hF : F = ⊤
   · -- If `K` fixes every vector, every vector is principal.
     have hfix (g : K) (v : V) : g • v = v :=
-      mem_invariants_ofDistribMulAction_iff.1 (hF ▸ Submodule.mem_top : v ∈ F) g
+      Representation.mem_invariants_ofDistribMulAction_iff.1 (hF ▸ Submodule.mem_top : v ∈ F) g
     have hall : ball (0 : V) ε ∩ principalPoints K V = ball 0 ε :=
       inter_eq_left.2 fun v _ ↦ mem_principalPoints.2 <| Eventually.of_forall fun y ↦
         ⟨1, by ext g; simp [mem_stabilizer_iff, hfix]⟩

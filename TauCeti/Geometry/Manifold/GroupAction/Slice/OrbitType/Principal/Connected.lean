@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Topology.Algebra.GroupAction.CompactLinear
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Instances.RealVectorSpace
@@ -341,7 +342,7 @@ private theorem exists_mem_nhds_isPreconnected_of_forall_lt (x : M)
   -- A vector `b` of the ball that is not fixed has a smaller stabilizer `G_(ι b) = K_b`.
   have hlt : stabilizer G (ι b) < stabilizer G x :=
     stabilizer_lt_of_tube hΦ' hsource (hBW hb) fun h ↦
-      hbF (stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction.1 h)
+      hbF (Representation.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction.1 h)
   obtain ⟨U, hU, hUB, hUc⟩ := ih (ι b) hlt _ (hopen.mem_nhds ⟨ι b, ⟨b, hb, rfl⟩, rfl⟩)
   exact exists_mem_nhds_isPreconnected_of_tube hΦ' hsource hι hW hP isOpen_ball hBW hb hU hUB hUc
 
