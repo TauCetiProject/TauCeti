@@ -131,7 +131,7 @@ private theorem compactInductionMackeyRes_extend_of_ne
   simp only [ZeroMemClass.coe_zero, Pi.zero_apply]
   refine coindMackeyExtend_apply_eq_zero φ.val fun hD ↦ h ?_
   simpa only [hr] using
-    doubleCosetMk_eq_of_mem_range_mackeyCoset hD ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩
+    doubleCosetMk_eq_of_mem_range_mackeyCoset (s' := r D') hD ⟨((q⁻¹ : Q) : Q ⧸ _), by simp⟩
 
 include hr in
 /-- A vector of compact induction is determined by its restrictions to the double cosets. -/
