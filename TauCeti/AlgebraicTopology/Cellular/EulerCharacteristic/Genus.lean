@@ -54,6 +54,7 @@ connected homologically oriented surface has `χ(M) = 2 - 2 · genus M`
 * `ContinuousMap.HomotopyEquiv.genus_eq`: the genus is a homotopy invariant.
 * `ContinuousMap.HomotopyEquiv.genus_eq_zero`: a space homotopy equivalent to the `2`-sphere has
   genus `0`.
+* `TauCeti.RiemannSurface.genus_sphere`: the unit sphere of `ℝ³` has genus `0`.
 * `TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`: on a closed connected homologically
   oriented surface, `genus` agrees with `TauCeti.surfaceGenus`, half the first Betti number.
 * `TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`: on such a
