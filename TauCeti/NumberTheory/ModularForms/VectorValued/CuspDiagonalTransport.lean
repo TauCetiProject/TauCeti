@@ -10,14 +10,33 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Diagonal cusp transport
 
-This file proves the local transport identities for diagonal cusp monodromy.  It allows a
-rectangular constant intertwiner and arbitrary complex exponent lifts.  No invertibility,
-reality, finite-order, or distinct-eigenvalue hypothesis is imposed.
+Write a component as `F_j(τ) = exp(2πi r_j τ/w) h_j(q_w(τ))`, where `h_j` is a meromorphic
+germ at zero and `q_w(τ) = exp(2πi τ/w)`. A rectangular matrix `P` intertwines the diagonal
+monodromies with exponents `r_j` and `s_l`; at each nonzero entry, `r_j = s_l + d_lj` for the
+integer shift `d_lj`. Removing the target exponential from `P F` multiplies each Laurent
+factor by `P l j * q_w ^ d_lj` before summing over `j`.
+
+This computes how cusp expansions of vector-valued modular forms change under intertwiners
+and integer exponent lifts. The Laurent factors below are represented by their `tsum`;
+their agreement with the germs is local near the puncture.
+
+## Main definitions
+
+* `component` and `gauge`: the component and removal of its target diagonal exponential.
+* `transportGerm`: the finite sum of meromorphic germs multiplied by integer coordinate powers.
+
+## Main results
+
+* `transportSeries_coeff`: the Laurent coefficients of the transported germ's formal series.
+* `gauge_mulVec`: the pointwise formula for the gauged matrix image of the Laurent sums.
+* `gauge_mulVec_eventuallyEq_transportGerm_tsum`: for `0 < w`, the gauged matrix image agrees
+  with the transported Laurent sum sufficiently high in the upper half-plane.
 -/
 
 noncomputable section
@@ -88,8 +107,8 @@ theorem exists_integer_shift_of_entry_ne_zero {J L : Type*} {P : Matrix L J ℂ}
     {r : J → ℂ} {s : L → ℂ} (hP : Intertwines P r s) {l : L} {j : J}
     (h : P l j ≠ 0) : ∃ d : ℤ, r j = s l + d := by
   have hexp : monodromy (r j) = monodromy (s l) := by
-    apply mul_left_cancel₀ h
-    simpa [mul_comm] using hP l j
+    by_contra hne
+    exact h (entry_eq_zero_of_monodromy_ne hP hne)
   obtain ⟨d, hd⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp
   refine ⟨d, ?_⟩
   apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
@@ -116,7 +135,10 @@ theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s 
     (h : P l j = 0) : integerShift P r s hP l j = 0 := by
   simp [integerShift, h]
 
-/-- A component with exponent `r` and gauged holomorphic/Laurent factor `h`. -/
+/-- The function `τ ↦ exp(2πi r_j τ/w) * ∑' n, a_n * q_w(τ)^n`, where `a_n` are the
+Laurent coefficients at zero of the meromorphic germ `h j` and `q_w(τ) = exp(2πi τ/w)`.
+The `tsum` represents the germ where the series converges, in particular sufficiently high
+in the upper half-plane when `0 < w`. -/
 def component {J : Type*} (w : ℝ) (r : J → ℂ) (h : J → meromorphicGerms ℂ 0)
     (j : J) (τ : ℍ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * r j * (τ : ℂ) / w) *
@@ -138,8 +160,9 @@ def gauge {L : Type*} (w : ℝ) (s : L → ℂ) (G : L → ℍ → ℂ)
     (l : L) (τ : ℍ) : gauge w s G l τ =
       Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) * G l τ := (rfl)
 
-/-- For every upper-half-plane point and every width, gauging the matrix image of the components
-is the finite sum of their Laurent sums multiplied by the entrywise integer coordinate powers. -/
+/-- The `l`-th gauged component of the matrix image is the finite sum
+`∑ j, P l j * q_w ^ d_lj * (Laurent sum of h j at q_w)`, where `d_lj` is `integerShift`
+and `q_w(τ) = exp(2πi τ/w)`. The identity holds at every upper-half-plane point and every width. -/
 theorem gauge_mulVec {J L : Type*} [Fintype J] (w : ℝ)
     (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → meromorphicGerms ℂ 0)
     (hP : Intertwines P r s) (l : L) (τ : ℍ) :
@@ -159,8 +182,7 @@ theorem gauge_mulVec {J L : Type*} [Fintype J] (w : ℝ)
           Complex.exp (2 * Real.pi * Complex.I *
             (s l + integerShift P r s hP l j) * (τ : ℂ) / w) =
         Function.Periodic.qParam w τ ^ integerShift P r s hP l j := by
-    simp only [Function.Periodic.qParam, ← Complex.exp_intCast_mul,
-      ← Complex.exp_add]
+    rw [TauCeti.Periodic.qParam_zpow, ← Complex.exp_add]
     congr 1
     ring
   calc
@@ -252,15 +274,15 @@ theorem gauge_mulVec_eventuallyEq_transportGerm_tsum
   exact (gauge_mulVec w P r s h hP l τ).trans hτ.symm
 
 /-- The Laurent series of the transported germ is the formal transported series. -/
-@[simp] theorem transportGerm_series {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+@[simp] theorem laurentSeries_transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → meromorphicGerms ℂ 0) (l : L) :
     meromorphicGerms.laurentSeries 0 (transportGerm P r s hP h l) =
       transportSeries P r s hP h l := by
   classical
   simp only [transportGerm, transportSeries, map_sum, Algebra.smul_def, map_mul,
-    AlgHom.commutes, TauCeti.laurentSeries_algebraMap_mul_eq_smul, map_zpow₀,
-    meromorphicGerms.laurentSeries_coordinate, ← RatFunc.single_zpow]
+    AlgHom.commutes, TauCeti.laurentSeries_algebraMap_mul_eq_smul,
+    meromorphicGerms.laurentSeries_coordinate_zpow]
 
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
 @[simp] theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
@@ -280,11 +302,7 @@ theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matri
         P l j *
         (meromorphicGerms.laurentSeries 0 (h j)).coeff (n - integerShift P r s hP l j) := by
   rw [transportSeries_coeff]
-  symm
-  refine Finset.sum_subset (Finset.filter_subset _ _) ?_
-  intro j _ hj
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hj
-  simp [hj]
+  exact (Finset.sum_filter_of_ne fun j _ hj => left_ne_zero_of_mul hj).symm
 
 /-- The actual complex exponent attached to Laurent degree `n`. -/
 def actualExponent (r : ℂ) (n : ℤ) : ℂ := n + r
@@ -292,7 +310,7 @@ def actualExponent (r : ℂ) (n : ℤ) : ℂ := n + r
 theorem actualExponent_def (r : ℂ) (n : ℤ) : actualExponent r n = n + r := (rfl)
 
 /-- Integer lifts preserve the actual exponent after reindexing coefficients. -/
-theorem actualExponent_lift (r : ℂ) (m n : ℤ) :
+theorem actualExponent_add_intCast (r : ℂ) (m n : ℤ) :
     actualExponent (r + m) n = actualExponent r (n + m) := by
   simp [actualExponent]
   ring
@@ -307,8 +325,7 @@ theorem exp_neg_mul_add_intCast_eq_qParam_zpow_mul (w : ℝ) (r : ℂ) (m : ℤ)
       Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) =
         Function.Periodic.qParam w τ ^ (-m) *
           Complex.exp (-2 * Real.pi * Complex.I * r * (τ : ℂ) / w) := by
-    simp only [Function.Periodic.qParam, ← Complex.exp_intCast_mul,
-      ← Complex.exp_add]
+    rw [TauCeti.Periodic.qParam_zpow, ← Complex.exp_add]
     congr 1
     push_cast
     ring

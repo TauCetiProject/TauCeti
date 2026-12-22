@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Convergence of the Laurent expansion of a meromorphic germ
 
-This file connects the existing meromorphic-germ Laurent expansion to its sum on a punctured
-neighbourhood of zero. It introduces no additional germ carrier or algebraic operations.
+The formal expansion `meromorphicGerms.laurentSeries` of a germ at `0 : ℂ` converges on a
+punctured neighbourhood to any representative (`eventually_hasSum_laurentSeries`). Its sum
+therefore represents the germ (`coe_eq_laurentSeries_tsum`).
 
 ## References
 
