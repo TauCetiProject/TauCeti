@@ -90,10 +90,12 @@ theorem exists_isPseudoUniformizer_fixedPoints_pow_dvd_natCast {p m n : ℕ}
     rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_orbitProd]
     exact hw.isUnit.pow m
   obtain ⟨d, hd⟩ := (IsIntegrallyClosedIn.pow_dvd_pow_iff hn0 hunit).mp hprod
-  refine ⟨⟨⟨_, orbitProd_mem_subring G (u : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr
-    (.of_isTopologicallyNilpotent hw.isTopologicallyNilpotent)⟩, hu.orbitProd_fixedPoints G, ?_⟩
-  exact (dvd_powerBoundedSubring_fixedPoints_iff (hw.isUnit.pow m)).mpr
-    ⟨_, mem_powerBoundedSubring.mp d.property, by simpa using congrArg Subtype.val hd⟩
+  refine ⟨powerBoundedOrbitProd G u, ?_, (dvd_powerBoundedSubring_fixedPoints_iff ?_).mpr
+    ⟨_, mem_powerBoundedSubring.mp d.property, ?_⟩⟩
+  · rw [coe_powerBoundedOrbitProd]
+    exact hu.orbitProd_fixedPoints G
+  · simpa using hw.isUnit.pow m
+  · simpa using congrArg Subtype.val hd
 
 end Topological
 
@@ -194,9 +196,8 @@ theorem exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow {p k : ℕ} [Fact p.
   have := Fintype.ofFinite G
   have hx (g : G) : g • powerBoundedSubringInclusion G x = powerBoundedSubringInclusion G x := by
     apply Subtype.ext
-    simpa only [IsInvariantSubring.coe_subtypeHom, coe_powerBoundedSubringInclusion,
-      (x : FixedPoints.subring A G).property g] using
-      (IsInvariantSubring.subtypeHom G _).map_smul g (powerBoundedSubringInclusion G x)
+    rw [IsInvariantSubring.coe_smul, coe_powerBoundedSubringInclusion]
+    exact (x : FixedPoints.subring A G).property g
   have hd : (powerBoundedSubringInclusion G ϖ ^ p) ^ p ^ k ∣ (p : powerBoundedSubring A) := by
     simpa only [map_pow, map_natCast, pow_succ' p k, pow_mul] using
       map_dvd (powerBoundedSubringInclusion G) hdvd
@@ -212,10 +213,7 @@ theorem exists_dvd_sub_pow_fixedPoints_of_card_eq_prime_pow {p k : ℕ} [Fact p.
     (a := powerBoundedSubringInclusion G ϖ ^ p) (by
       rw [Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_pow, coe_powerBoundedSubringInclusion]
       exact hϖ.pow p) hd hx hy'
-  have hwpb : IsPowerBounded (orbitProd G (y : A)) := by
-    rw [← coe_orbitProd G y]
-    exact mem_powerBoundedSubring.mp (orbitProd G y).property
-  refine ⟨⟨⟨_, orbitProd_mem_subring G (y : A)⟩, mem_powerBoundedSubring_fixedPoints.mpr hwpb⟩,
+  refine ⟨powerBoundedOrbitProd G y,
     (dvd_powerBoundedSubring_fixedPoints_iff (hϖ.pow p)).mpr
       ⟨z, mem_powerBoundedSubring.mp z.property, ?_⟩⟩
   simpa using congrArg Subtype.val hz
