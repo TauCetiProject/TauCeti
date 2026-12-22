@@ -7,11 +7,13 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Partition.Perm
+public import TauCeti.Order.Partition.Setoid
 
 /-!
 # Block sizes of finite partitions
 
-For a setoid on a finite type, `Setoid.blocks` is the partition into equivalence classes.
+For a setoid on a finite type, `Setoid.blocks` (from `TauCeti.Order.Partition.Setoid`) is the
+partition into equivalence classes.
 `Setoid.sizes` records their sizes with multiplicity. A number occurs in this multiset exactly
 when it is the size of the class of some label (`Setoid.mem_sizes_iff`). On the empty type
 the multiset is empty.
@@ -31,37 +33,6 @@ variable {α : Type*}
 section Blocks
 
 variable [Fintype α] [DecidableEq α]
-
-open Classical in
-/-- The equivalence classes of a setoid as a finite partition of all labels.
-The relation need not have a supplied decision procedure. -/
-noncomputable def blocks (p : Setoid α) : Finpartition (Finset.univ : Finset α) :=
-  Finpartition.ofSetoid p
-
-/-- The blocks agree with the partition computed using any decision procedure for `p`. -/
-theorem blocks_def (p : Setoid α) [DecidableRel p.r] :
-    p.blocks = Finpartition.ofSetoid p := by
-  rw [blocks]
-  congr!
-
--- Simplify membership before a pullback moves the blocks by a permutation.
-/-- The block through `a` consists of the labels related to `a`. -/
-@[simp↓]
-theorem mem_part_blocks (p : Setoid α) {a b : α} :
-    b ∈ p.blocks.part a ↔ p a b := by
-  classical
-  rw [blocks_def, Finpartition.mem_part_ofSetoid_iff_rel]
-
-/-- A partition into blocks determines the equivalence relation. -/
-theorem blocks_injective : Function.Injective (blocks : Setoid α → _) := by
-  intro p q h
-  exact Setoid.ext fun a b => by rw [← mem_part_blocks, ← mem_part_blocks q, h]
-
--- Cancel both occurrences of blocks before simplifying either pullback.
-/-- Two setoids are equal exactly when they have the same blocks. -/
-@[simp↓]
-theorem blocks_inj {p q : Setoid α} : p.blocks = q.blocks ↔ p = q :=
-  blocks_injective.eq_iff
 
 -- Simplify before comap_bot or comap_top removes the permutation.
 /-- Pulling back a partition by a permutation moves its blocks by the inverse permutation. -/
