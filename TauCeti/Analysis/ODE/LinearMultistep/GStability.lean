@@ -193,11 +193,12 @@ private theorem sum_mul_inner_pow_pos (hG : G.PosDef) (hk : 0 < k) (ζ : ℂ) :
   hG.sum_mul_inner_pos (V := fun i : Fin k ↦ ζ ^ (i : ℕ)) fun h ↦ by
     simpa using congrFun h ⟨0, hk⟩
 
-/-- For a method that is G-stable with `G` and has `0 < k` steps, `α k β k > 0`: at
-`y = (0, …, 0, 1)` the scalar inequality reads `G (k - 1) (k - 1) ≤ 2 β k α k`, and the diagonal
-entries of a positive definite matrix are positive. -/
+/-- For a method that is G-stable with `G` and has `0 < k` steps, the leading coefficients
+satisfy `α k β k > 0`. -/
 theorem IsGStableWith.α_last_mul_β_last_pos (hG : m.IsGStableWith G) (hk : 0 < k) :
     0 < m.α (Fin.last k) * m.β (Fin.last k) := by
+  -- At `y = (0, …, 0, 1)` the scalar inequality reads `G (k - 1) (k - 1) ≤ 2 β k α k`, and the
+  -- diagonal entries of a positive definite matrix are positive.
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   have h := hG.sum_mul_sub_le (Pi.single (Fin.last (k + 1)) 1)
   simp only [Pi.single_apply, Fin.succ_eq_last_succ, mul_ite, mul_one, mul_zero,
