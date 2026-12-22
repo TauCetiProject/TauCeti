@@ -72,8 +72,8 @@ theorem range_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective
     obtain ⟨ν, hν⟩ := e.surjective ⟨ρ.val, PointedCone.Face.toPointedCone_le_toPointedCone.mp hρ⟩
     have hdim := h.faceOrderIso_finrank_span hf ν
     rw [hν] at hdim
-    have he : (e ν).val = ρ.val := congrArg Subtype.val hν
-    exact ⟨⟨ν, hdim.symm.trans ρ.property⟩, Subtype.ext he⟩
+    refine ⟨⟨ν, hdim.symm.trans ρ.property⟩, ToricRay.toPointedCone_injective ?_⟩
+    rw [toPointedCone_rayEmbedding, ← h.faceOrderIso_apply hf ν, hν]
 
 /-- The identity fixes every ray. -/
 @[simp]
