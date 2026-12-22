@@ -138,7 +138,7 @@ theorem chartSobolevExtension_comp_chartSobolevInclusion_comp_chartSobolevQuanti
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   have hP := complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
   simp only [ContinuousLinearMap.comp_apply, chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
-    LinearMap.rangeClosureMap_toRangeClosure]
+    patchedSymbolQuantization_apply, LinearMap.rangeClosureMap_toRangeClosure]
   rw [chartSobolevExtension_toChartSobolevSpace_of_mem hP hφ hts, map_sum]
   congr 1
   exact sum_congr rfl fun i _ ↦

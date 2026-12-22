@@ -27,6 +27,8 @@ open CategoryTheory Limits Opposite TopRep Topology TopologicalSpace Filter
 
 namespace TauCeti.ContinuousCohomology
 
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
+
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -36,12 +38,12 @@ variable (X : ℕᵒᵖ ⥤ TopRep.{v} R G)
 
 private abbrev cochainProjection (m : ℕ) :
     homogeneousCochains (limit X) ⟶ homogeneousCochains (X.obj (op m)) :=
-  (continuousCochainsFunctor R G).map (limit.π X (op m))
+  (homogeneousCochainsFunctor R G).map (limit.π X (op m))
 
 private theorem exists_cochainProjection_eq_zero_subset (n : ℕ)
     {s : Set ((homogeneousCochains (limit X)).X n)} (hs : s ∈ 𝓝 0) :
     ∃ m : ℕ, {x | (cochainProjection X m).f n x = 0} ⊆ s := by
-  let F := continuousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n ⋙
+  let F := homogeneousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n ⋙
     forget₂ (TopModuleCat R) TopCat
   let c := F.mapCone (limit.cone X)
   have hc : IsLimit c := isLimitOfPreserves F (limit.isLimit X)
@@ -63,10 +65,10 @@ private theorem exists_cochainProjection_eq_zero_subset (n : ℕ)
 
 /-- For a compact group and a tower of discrete representations, the kernels of the
 coefficient projections form a neighbourhood basis at zero on homogeneous cochains. -/
-theorem hasBasis_nhds_zero_continuousCochainsFunctor_map_limitπ_f_ker [CompactSpace G]
+theorem hasBasis_nhds_zero_homogeneousCochainsFunctor_map_limitπ_f_ker [CompactSpace G]
     [∀ i, DiscreteTopology (X.obj i).V] (n : ℕ) :
     (𝓝 (0 : (homogeneousCochains (limit X)).X n)).HasBasis (fun _ : ℕ ↦ True)
-      (fun m ↦ {x | ((continuousCochainsFunctor R G).map (limit.π X (op m))).f n x = 0}) := by
+      (fun m ↦ {x | ((homogeneousCochainsFunctor R G).map (limit.π X (op m))).f n x = 0}) := by
   refine ⟨fun s ↦ ⟨fun hs ↦ ?_, ?_⟩⟩
   · obtain ⟨m, hm⟩ := exists_cochainProjection_eq_zero_subset X n hs
     exact ⟨m, trivial, hm⟩
@@ -86,7 +88,7 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
     (n : ℕ) :
     (𝓝 (0 : continuousCohomology n (limit X))).HasBasis (fun _ : ℕ ↦ True)
-      (fun m ↦ {x | coeffMap (limit.π X (op m)) n x = 0}) := by
+      (fun m ↦ {x | (continuousCohomologyFunctor _ _ n).map (limit.π X (op m)) x = 0}) := by
   refine ⟨fun s ↦ ⟨fun hs ↦ ?_, ?_⟩⟩
   · let C := (homogeneousCochains (limit X)).sc n
     have hs' : C.homologyπ.hom ⁻¹' s ∈ 𝓝 (0 : C.cycles) :=
@@ -95,13 +97,13 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
     rw [C.isInducing_iCycles.nhds_eq_comap, _root_.map_zero C.iCycles.hom, Filter.mem_comap] at hs'
     obtain ⟨U, hU, hsub⟩ := hs'
     obtain ⟨m, -, hm⟩ :=
-      (hasBasis_nhds_zero_continuousCochainsFunctor_map_limitπ_f_ker X n).mem_iff.mp hU
+      (hasBasis_nhds_zero_homogeneousCochainsFunctor_map_limitπ_f_ker X n).mem_iff.mp hU
     refine ⟨m, trivial, fun x hx ↦ ?_⟩
     let f := (HomologicalComplex.shortComplexFunctor _ _ n).map (cochainProjection X m)
     have hf : Function.Surjective f.τ₁.hom := by
       dsimp only [f, HomologicalComplex.shortComplexFunctor,
         HomologicalComplex.shortComplexFunctor']
-      exact continuousCochainsFunctor_map_limitπ_f_surjective X hX hπ m _
+      exact homogeneousCochainsFunctor_map_limitπ_f_surjective X hX hπ m _
     have hx' : (ShortComplex.homologyMap f).hom x = 0 := by
       rw [show ShortComplex.homologyMap f = _ from
         homologyMap_shortComplexFunctor_map (limit.π X (op m)) n]
@@ -117,7 +119,8 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
     exact hsub (hm hmap)
   · rintro ⟨m, -, hm⟩
     have := discreteTopology_continuousCohomology (X.obj (op m)) n
-    let f := (coeffMap (limit.π X (op m)) n).hom
+    let f : continuousCohomology n (limit X) →L[R] continuousCohomology n (X.obj (op m)) :=
+      ((continuousCohomologyFunctor R G n).map (limit.π X (op m))).hom
     have hzero : ({0} : Set (continuousCohomology n (X.obj (op m)))) ∈ 𝓝 (f 0) := by
       rw [_root_.map_zero f]
       exact (isOpen_discrete _).mem_nhds rfl

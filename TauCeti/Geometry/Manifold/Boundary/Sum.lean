@@ -142,9 +142,7 @@ end Boundary
 variable {n : ℕ} {k : ℕ∞ω}
   {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
-  [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k M']
 
-omit [IsManifold (𝓡∂ (n + 1)) k M'] in
 /-- A map into the boundary of a disjoint union which, near a point, factors through the boundary
 of the left summand by a map that is smooth there, is smooth at that point. -/
 private theorem contMDiffAt_of_eventuallyEq_inl {X : Type*} [TopologicalSpace X]
@@ -156,7 +154,6 @@ private theorem contMDiffAt_of_eventuallyEq_inl {X : Type*} [TopologicalSpace X]
   (ContMDiff.inl.comp (contMDiff_iff_comp_subtypeVal_boundary.2 hr)).contMDiffAt
     |>.congr_of_eventuallyEq hg
 
-omit [IsManifold (𝓡∂ (n + 1)) k M] in
 /-- The right-summand analogue of `contMDiffAt_of_eventuallyEq_inl`. -/
 private theorem contMDiffAt_of_eventuallyEq_inr {X : Type*} [TopologicalSpace X]
     [ChartedSpace (EuclideanSpace ℝ (Fin n)) X]
@@ -166,6 +163,8 @@ private theorem contMDiffAt_of_eventuallyEq_inr {X : Type*} [TopologicalSpace X]
     (hg : g =ᶠ[𝓝 q] Sum.inr ∘ r) : ContMDiffAt (𝓡 n) (𝓡 n) k g q :=
   (ContMDiff.inr.comp (contMDiff_iff_comp_subtypeVal_boundary.2 hr)).contMDiffAt
     |>.congr_of_eventuallyEq hg
+
+variable [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k M']
 
 variable (M M') in
 /-- **The boundary of a disjoint union is the disjoint union of the boundaries.** The map

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.TangentCone.Basic
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Dynamics.Flow.Variational
 
@@ -64,6 +65,8 @@ Lyapunov descent along every orbit.
   half-orbits, and `TauCeti.mem_stableSet_negativeGradientFlow_iff_of_gradient_eq`,
   `TauCeti.mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq`: then `y` lies in the stable
   (resp. unstable) set of any given point for one flow exactly when it does for the other.
+* `TauCeti.negativeGradientFlow_const_smul`: the flow of `c • f` is the time change by `c` of the
+  flow of `f`.
 * `TauCeti.forall_negativeGradientFlow_eq_self_iff`: its rest points are the zeros of `∇ f`.
 * `TauCeti.gradient_negativeGradientFlow_eq_zero_iff`: an orbit meets a zero of `∇ f` only if it
   starts at one.
@@ -253,6 +256,24 @@ theorem mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq {g : E → ℝ} 
   exact Flow.tendsto_atBot_iff_mem_unstableSet_of_eqOn (a := 0) fun t ht ↦ by
     simpa only [sub_zero] using
       negativeGradientFlow_apply_eq_of_forall_nonpos_gradient_eq hg hf hfg ht
+
+/-- **Rescaling the function rescales time.** The negative gradient flow of `c • f` is the time
+change by `c` of the negative gradient flow of `f`: its value at time `t` is the flow of `f` at time
+`c * t`. For `c ≠ 0` the orbits are therefore the same curves, run at speed `|c|`, in the reverse
+direction when `c < 0`. -/
+theorem negativeGradientFlow_const_smul (c : ℝ) {K' : ℝ≥0} (hf : LipschitzWith K (∇ f))
+    (hcf : LipschitzWith K' (∇ (c • f))) :
+    negativeGradientFlow (c • f) hcf = (negativeGradientFlow f hf).timeChange c := by
+  refine _root_.Flow.ext fun t x ↦ ?_
+  have hγ : IsIntegralCurve (fun s ↦ negativeGradientFlow f hf (c * s) x)
+      fun _ y ↦ -∇ (c • f) y := by
+    convert ((isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve x).comp_mul c using 1
+    · ext s
+      simp only [Function.comp_apply, mul_comm]
+    · ext s y
+      simp only [Function.comp_apply, Pi.smul_apply, gradient_const_smul, RCLike.conj_to_real,
+        smul_neg]
+  simpa using (eq_negativeGradientFlow (c • f) hcf hγ t).symm
 
 /-- Translating the negative-gradient field to displacement coordinates preserves its Lipschitz
 constant. -/

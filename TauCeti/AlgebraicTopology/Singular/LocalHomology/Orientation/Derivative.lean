@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Derivative
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Maps read in an oriented chart act on local orientations by the sign of their Jacobian
@@ -137,8 +138,8 @@ theorem localHomologyMap_localOrientationEquiv_symm_eq_sign_det_smul (hF : finra
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) σ hσz (n + 1)
         ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm u).val =
       (SignType.sign A.det : ℤ) • (ω.localOrientation hF).val := by
-  have hUz : ContinuousMap.inclusion hUφ ⁻¹' {⟨z, hUφ hz⟩} ⊆ {⟨z, hz⟩} := fun x hx ↦
-    Subtype.ext (congrArg Subtype.val (mem_singleton_iff.1 hx) :)
+  have hUz : ContinuousMap.inclusion hUφ ⁻¹' {⟨z, hUφ hz⟩} ⊆ {⟨z, hz⟩} :=
+    (ContinuousMap.preimage_inclusion_singleton hUφ ⟨z, hz⟩).subset
   -- On local homology `σ` is `sign (det A)` times the translated chart restricted to `U`. The
   -- inclusion of `U` into the source of `φ` carries the local orientation of `U` at `z` to that of
   -- the source, which the translated chart carries to the one selected by `ω`.

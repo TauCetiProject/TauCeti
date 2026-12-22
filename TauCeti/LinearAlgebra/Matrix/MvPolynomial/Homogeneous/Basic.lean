@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 
 /-!
-# Homogeneity of determinants and Kronecker powers
+# Homogeneity of Kronecker powers
 
-For matrices with entries homogeneous of a fixed degree, determinants and Kronecker powers
-multiply that degree by the size of the matrix or the number of factors, respectively.
+For a matrix with entries homogeneous of a fixed degree, the entries of a Kronecker power multiply
+that degree by the number of factors. The corresponding statement for determinants is
+`Matrix.isHomogeneous_det`, in `TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic`.
 -/
 
 public section
@@ -21,18 +21,6 @@ public section
 open MvPolynomial
 
 namespace Matrix
-
-/-- The determinant of a matrix with entries homogeneous of degree `k` is homogeneous of
-degree `Fintype.card n * k`. -/
-theorem isHomogeneous_det {σ R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {k : ℕ}
-    (M : Matrix n n (MvPolynomial σ R)) (hM : ∀ i j, (M i j).IsHomogeneous k) :
-    M.det.IsHomogeneous (Fintype.card n * k) := by
-  rw [det_apply']
-  apply IsHomogeneous.sum
-  intro s _
-  have hp := IsHomogeneous.prod Finset.univ (fun i ↦ M (s i) i) (fun _ ↦ k)
-    (fun i _ ↦ hM (s i) i)
-  simpa using hp.C_mul ((Equiv.Perm.sign s : ℤ) : R)
 
 /-- Every entry of a `κ`-indexed Kronecker power of a matrix of homogeneous polynomials of
 degree `k` is homogeneous of degree `Fintype.card κ * k`. -/

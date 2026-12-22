@@ -347,7 +347,7 @@ theorem _root_.Polynomial.coeff_coeff_weightReesHom (f : (MvPolynomial σ R)[X])
   classical
   induction f using Polynomial.induction_on' with
   | add f g hf hg =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf,
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hf,
       hg]
     split_ifs <;> simp
   | monomial k p =>
@@ -355,7 +355,7 @@ theorem _root_.Polynomial.coeff_coeff_weightReesHom (f : (MvPolynomial σ R)[X])
       Polynomial.coeff_mul_X_pow', Polynomial.coeff_C_mul_X_pow]
     simp only [coeff_aeval_C_X_mul_X_pow, coeff_weightedHomogeneousComponent,
       apply_ite (fun q : MvPolynomial σ R ↦ q.coeff v), AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     split_ifs <;> first | rfl | omega
 
 variable (R w) in
@@ -379,7 +379,7 @@ theorem weightReesHom_monomial_monomial (k : ℕ) (v : σ →₀ ℕ) (r : R) :
   rw [Polynomial.coeff_coeff_weightReesHom]
   simp only [Polynomial.coeff_monomial_apply, coeff_monomial,
     apply_ite (fun q : MvPolynomial σ R ↦ q.coeff u), AddMonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   split_ifs <;> first | rfl | (subst_vars; omega)
 
 variable (R w) in
@@ -507,7 +507,7 @@ theorem weightReesSymbol_monomial {n : ℕ} {b : MvPolynomial σ R}
   ext v
   rw [coeff_weightReesSymbol, TauCeti.coeffSubalgebra.coe_monomial, Polynomial.coeff_monomial_apply,
     coeff_weightedHomogeneousComponent]
-  split_ifs <;> first | rfl | (subst_vars; contradiction)
+  split_ifs <;> rfl
 
 /-- The symbol map kills the Rees parameter. -/
 @[simp]
@@ -570,11 +570,12 @@ theorem _root_.MvPolynomial.coeff_coeff_weightHomogenization (n k : ℕ) (p : Mv
   induction p using MvPolynomial.induction_on' with
   | monomial u r =>
     rw [weightHomogenization_monomial, Polynomial.coeff_monomial_apply]
+    simp only [@eq_comm ℕ k]
     rcases eq_or_ne u v with rfl | huv
     · split_ifs <;> simp
-    · split_ifs <;> simp [coeff_monomial, huv]
+    · split_ifs <;> simp [coeff_monomial, huv.symm]
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp,
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp,
       hq]
     split_ifs <;> simp
 

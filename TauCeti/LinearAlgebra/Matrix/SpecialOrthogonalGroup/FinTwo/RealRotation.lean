@@ -64,6 +64,13 @@ theorem planePoint_apply_zero (φ : ℝ) : planePoint φ 0 = Real.cos φ := by
 theorem planePoint_apply_one (φ : ℝ) : planePoint φ 1 = Real.sin φ := by
   rw [planePoint, WithLp.ofLp_toLp, Matrix.cons_val_one, Matrix.cons_val_zero]
 
+/-- In the complex coordinate of the Euclidean plane, the unit vector at angle `φ`
+is the exponential `exp (φ * I)`. -/
+theorem orthonormalBasisOneI_repr_symm_planePoint (φ : ℝ) :
+    Complex.orthonormalBasisOneI.repr.symm (planePoint φ) = Complex.exp (φ * Complex.I) := by
+  rw [Complex.orthonormalBasisOneI_repr_symm_apply, planePoint_apply_zero, planePoint_apply_one,
+    Complex.exp_ofReal_mul_I]
+
 /-- The counterclockwise rotation matrix shifts the polar angle of `planePoint φ`.
 This is the simplification rule after `coe_planeRotation` expands the matrix entries. -/
 @[simp]

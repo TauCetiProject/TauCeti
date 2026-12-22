@@ -43,7 +43,7 @@ names around it. The cardinality identity is still expressed through the squarin
   `TauCeti.elementaryTwoQuotientMk_eq_zero_iff`: the quotient map and the class of an element,
   trivial iff the element is a square; `elementaryTwoQuotientMk_mul`,
   `elementaryTwoQuotientMk_one`, `elementaryTwoQuotientMk_inv`,
-  `elementaryTwoQuotientMk_div`, `elementaryTwoQuotientMk_pow`, and
+  `elementaryTwoQuotientMk_div`, `elementaryTwoQuotientMk_pow`, `elementaryTwoQuotientMk_zpow`, and
   `elementaryTwoQuotientMk_prod` record its additivity.
 * `TauCeti.elementaryTwoQuotientMk_surjective` and `TauCeti.elementaryTwoQuotientMk_eq_iff`: the
   class map is surjective, and two elements have the same class iff they differ by a square.
@@ -199,6 +199,11 @@ as the original additive homomorphism evaluates on `Additive.ofMul g`. -/
 @[simp] theorem elementaryTwoQuotientMk_pow (g : G) (n : ℕ) :
     elementaryTwoQuotientMk (g ^ n) = n • elementaryTwoQuotientMk g := by
   simp only [elementaryTwoQuotientMk, ofMul_pow, map_nsmul]
+
+/-- The class map to `G / G²` sends integer powers to scalar multiples. -/
+@[simp] theorem elementaryTwoQuotientMk_zpow (g : G) (n : ℤ) :
+    elementaryTwoQuotientMk (g ^ n) = n • elementaryTwoQuotientMk g := by
+  simp only [elementaryTwoQuotientMk, ofMul_zpow, map_zsmul]
 
 /-- The class map to `G / G²` sends a finite product to the sum of the classes. -/
 theorem elementaryTwoQuotientMk_prod {ι : Type*} (S : Finset ι) (g : ι → G) :

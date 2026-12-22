@@ -41,6 +41,9 @@ space.
 * `CategoryTheory.Presieve.isSheafFor_ofArrows_of_factorsThru`: the sheaf condition for a family of
   arrows follows from that of a finer presieve `S` (one factoring through the arrows), once
   separated presieves on the sources of the arrows refine `S` along them.
+* `CategoryTheory.Presieve.IsSheaf.hom_ext_ofArrows` and
+  `CategoryTheory.Presieve.IsSheaf.exists_ofArrows_comp_eq`: when `yoneda.obj S` is a sheaf,
+  morphisms to `S` are determined by, and glue from, their restrictions to a covering family.
 -/
 
 public section
@@ -121,5 +124,30 @@ theorem isSheafFor_ofArrows_of_factorsThru {W : C} {ι : Type*} {X : ι → C} (
     (href : ∀ i, (T i).FactorsThruAlong S (f i)) :
     (ofArrows X f).IsSheafFor P :=
   isSheafFor_of_factorsThru _ hfac hS fun _ _ ⟨i⟩ ↦ ⟨T i, hsep i, href i⟩
+
+namespace IsSheaf
+
+variable {J : GrothendieckTopology C} {S : C} {I : Type t} {U : C} {X : I → C}
+  (f : ∀ i, X i ⟶ U)
+
+/-- **Morphisms to a sheaf-represented object are determined on a covering family.** Two morphisms
+`U ⟶ S` that agree after composition with every member of a family `f i : X i ⟶ U` generating a
+covering sieve are equal, when `yoneda.obj S` is a sheaf. -/
+theorem hom_ext_ofArrows (hS : IsSheaf J (yoneda.obj S)) (hf : Sieve.ofArrows X f ∈ J U)
+    {a b : U ⟶ S} (h : ∀ i, f i ≫ a = f i ≫ b) : a = b :=
+  ((isSheafFor_iff_generate _).2 (hS _ hf)).isSeparatedFor.ext fun _ _ ⟨i⟩ ↦ h i
+
+/-- **Morphisms to a sheaf-represented object glue along a covering family.** Morphisms
+`b i : X i ⟶ S` that agree on the overlaps of a family `f i : X i ⟶ U` generating a covering sieve
+glue to a morphism `a : U ⟶ S` with `f i ≫ a = b i`, when `yoneda.obj S` is a sheaf. -/
+theorem exists_ofArrows_comp_eq (hS : IsSheaf J (yoneda.obj S)) (hf : Sieve.ofArrows X f ∈ J U)
+    (b : ∀ i, X i ⟶ S) (hb : ∀ i j (Z : C) (g₁ : Z ⟶ X i) (g₂ : Z ⟶ X j),
+      g₁ ≫ f i = g₂ ≫ f j → g₁ ≫ b i = g₂ ≫ b j) :
+    ∃ a : U ⟶ S, ∀ i, f i ≫ a = b i := by
+  obtain ⟨a, ha, -⟩ := (isSheafFor_arrows_iff _ f).1
+    ((isSheafFor_iff_generate _).2 (hS _ hf)) b hb
+  exact ⟨a, ha⟩
+
+end IsSheaf
 
 end CategoryTheory.Presieve

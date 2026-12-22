@@ -35,7 +35,10 @@ tangent bundle, carrying multiplication by `i` to `J`
 (`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`). Conversely, a real-linear
 isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-linear isomorphism onto
 the fibre of this complex vector bundle at `b`
-(`TauCeti.ContMDiffAlmostComplexStructure.complexFrame`). Two such frames along a map differ by a
+(`TauCeti.ContMDiffAlmostComplexStructure.complexFrame`); families of them along a map are
+continuous when the real frames are, also when read along a reparametrization
+(`TauCeti.ContMDiffAlmostComplexStructure.continuous_complexFrame_comp`). Two such frames along a
+map differ by a
 continuous family of complex automorphisms of `G`
 (`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`), and so do two
 frames complex linear for the same family of complex structures, which may depend on a parameter
@@ -166,6 +169,47 @@ theorem continuous_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
   (J.toContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv_symm G hχ).congr fun q ↦ by
     rw [complexFrame_apply]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
+/-- Complex frames at a point from real frames `χ = χ' ∘ k` differ by `k`. -/
+theorem complexFrame_trans_complexFrame_symm (J : ContMDiffAlmostComplexStructure I n M) {b : M}
+    {χ χ' : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v))
+    (hχ' : ∀ v, χ' (Complex.I • v) = J b (χ' v)) {k : G ≃L[ℂ] G} (h : ∀ v, χ v = χ' (k v)) :
+    (J.complexFrame χ hχ).trans (J.complexFrame χ' hχ').symm = k := by
+  ext v
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq, complexFrame_apply,
+    complexFrame_apply, h]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
+/-- A real frame of `T_b M` complex linear for `J`, read as a frame of `T_b' M` at a point `b'`
+equal to `b`, is complex linear for `J` there.
+
+The frame is read at `b'` by type ascription, with no transport along `hb`: this relies on
+`TangentSpace I b` and `TangentSpace I b'` both being definitionally the model space `E`.
+`continuous_complexFrame_comp` and its callers, which read frames along `u ∘ g` as frames along
+`f`, depend on this definitional equality in the same way. -/
+theorem apply_I_smul_of_eq (J : ContMDiffAlmostComplexStructure I n M) {b b' : M} (hb : b' = b)
+    {χ : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
+    (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J b' (χ v) := by
+  subst hb
+  exact hχ v
+
+/-- A continuous family of real frames `χ` along a map `u`, complex linear for `J`, read along a
+map `f = u ∘ g` with `g` continuous, is a continuous family of complex frames of `(TM, J)` along
+`f`. -/
+theorem continuous_complexFrame_comp (J : ContMDiffAlmostComplexStructure I n M)
+    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)] {Z : Type*} [TopologicalSpace Z]
+    {u : Z → M} {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+    (hχ : Continuous fun q : Z × G ↦ (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M))
+    (hχJ : ∀ z v, χ z (Complex.I • v) = J (u z) (χ z v)) {g : Y → Z} (hg : Continuous g)
+    (hf : ∀ y, f y = u (g y)) :
+    Continuous fun q : Y × G ↦ TotalSpace.mk' G (f q.1)
+      (J.complexFrame (b := f q.1) (χ (g q.1)) (J.apply_I_smul_of_eq (hf q.1) (hχJ (g q.1)))
+        q.2) :=
+  J.continuous_complexFrame (f := f) (χ := fun y ↦ (χ (g y) : G ≃L[ℝ] TangentSpace I (f y)))
+    ((hχ.comp ((hg.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦
+      TotalSpace.ext (hf q.1).symm HEq.rfl)
+    fun y ↦ J.apply_I_smul_of_eq (hf y) (hχJ (g y))
+
 open Module in
 /-- **Complex frames along maps from contractible spaces.** For an almost complex structure `J`
 on `M` and a complex normed space `G` of half the real dimension of `M`, along a continuous map
@@ -237,6 +281,17 @@ theorem toContMDiff_toContinuousComplexStructure_apply (J : SmoothAlmostComplexS
   ContinuousLinearMap.ext fun v ↦
     (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
       (toContMDiff_apply J n x v)
+
+omit [FiniteDimensional ℝ E] in
+/-- A real frame of `T_b M` complex linear for a smooth almost complex structure `J`, read as a
+frame of `T_b' M` at a point `b'` equal to `b`, is complex linear for `J` there. This is
+`TauCeti.ContMDiffAlmostComplexStructure.apply_I_smul_of_eq` for a smooth structure, and relies in
+the same way on both tangent spaces being definitionally the model space `E`. -/
+theorem apply_I_smul_of_eq (J : SmoothAlmostComplexStructure I M) {b b' : M} (hb : b' = b)
+    {χ : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
+    (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J b' (χ v) := by
+  subst hb
+  exact hχ v
 
 /-- **The change between complex frames.** Two continuous frames of the tangent bundle along a map
 `f`, with a complex model `G` and both complex linear for an almost complex structure `J`, differ by

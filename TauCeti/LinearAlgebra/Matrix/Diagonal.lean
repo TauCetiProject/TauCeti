@@ -37,6 +37,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
+* `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
+  `0` and `1` produces `diag(1, …, f a, …, 1)`.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -54,6 +56,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   is spanned by the columns of `U` scaled by `d`; `U` may be rectangular and singular.
 * `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
   `v i` is nonzero.
+* `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
+  `v i` is a unit.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -84,6 +88,45 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
     (a b : α) : v ᵥ* diagonal ![a, b] = ![v 0 * a, v 1 * b] := by
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
+
+section
+
+variable {m K : Type*} [Fintype m] [DecidableEq m] [DivisionSemiring K]
+
+/-- Diagonal powers of nonzero entries cancel against the opposite powers. -/
+theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
+
+/-- The same cancellation with the negative powers on the left. -/
+theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  exact zpow_neg_mul_zpow_self _ (h i)
+
+/-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
+theorem eq_diagonal_zpow_mul_mul_diagonal_zpow_neg {μ : m → ℤ}
+    {f : m → K} (hf : ∀ i, f i ≠ 0) {H F : Matrix m m K}
+    (h : diagonal (fun i ↦ f i ^ μ i) * H = F * diagonal (fun i ↦ f i ^ μ i)) :
+    F = diagonal (fun i ↦ f i ^ μ i) * H * diagonal (fun i ↦ f i ^ (-μ i)) := by
+  rw [h, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_zpow_neg _ _ hf, Matrix.mul_one]
+
+end
+
+/-- Mapping a matrix `diag(1, …, a, …, 1)` entrywise by a function preserving `0` and `1` produces
+`diag(1, …, f a, …, 1)`. -/
+theorem map_diagonal_mulSingle {ι α β : Type*} [DecidableEq ι] [Zero α] [One α] [Zero β] [One β]
+    {f : α → β} (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) (i : ι) (a : α) :
+    (diagonal (Pi.mulSingle i a)).map f = diagonal (Pi.mulSingle i (f a)) := by
+  rw [diagonal_map hf₀]
+  congr 1
+  ext j
+  exact Pi.apply_mulSingle (fun _ ↦ f) (fun _ ↦ hf₁) i a j
 
 end Matrix
 
@@ -264,6 +307,11 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
   inv_eq_left_inv <| by
     rw [diagonal_mul_diagonal, ← diagonal_one]
     exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
+
+/-- The determinant of a diagonal matrix is a unit exactly when every diagonal entry is a unit. -/
+theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
+  rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
 scaled by the entries of `d`. The matrix `U` may be rectangular and singular.

@@ -86,7 +86,7 @@ theorem rightTrace_eq_smul {M : FiniteHopfModuleCat k H} (f : M ⟶ M) :
       ∑ i, (tmul k H (trivialEquiv k H r • b i) (ψ i) : ↑(M ⊗ Mᘁ)) := by
     -- The coevaluation of the right dual is `dualCoevaluation M`, by definition of the instance.
     rw [show η_ M Mᘁ = dualCoevaluation M from rfl, dualCoevaluation_hom_hom]
-    exact dualCoeval_apply_eq_sum k H M r
+    exact dualCoeval_apply_eq_sum k H M b r
   rw [hη, map_sum, map_sum, map_sum, map_sum]
   simp only [whiskerRight_tmul, evaluation_tmul, dualEquiv_unitEvalIso_hom_apply,
     LinearEquiv.apply_symm_apply]

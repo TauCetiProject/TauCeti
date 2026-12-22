@@ -21,7 +21,8 @@ only when `n • x = 0`, so `x = 0` whenever `n` is invertible. For an endomorph
 `N ∘ N = 0`, this says that a unipotent element of order invertible in the base field is the
 identity.
 
-Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`.
+Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`, and its integer powers
+are `(1 + x) ^ n = 1 + n • x`.
 
 ## Main results
 
@@ -33,6 +34,8 @@ Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
+* `TauCeti.val_zpow_of_val_eq_one_add_of_sq_eq_zero`: a unit `u = 1 + x` with `x ^ 2 = 0` has
+  integer powers `u ^ n = 1 + n • x`.
 -/
 
 public section
@@ -86,5 +89,19 @@ theorem one_sub_mul_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0
 theorem one_add_mul_one_sub_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
     (1 + x) * (1 - x) = 1 := by
   rw [← (Commute.one_left x).mul_self_sub_mul_self_eq, one_mul, hx, sub_zero]
+
+/-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
+theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}
+    (hu : (u : A) = 1 + x) (hx : x ^ 2 = 0) (n : ℤ) : ((u ^ n : Aˣ) : A) = 1 + n • x := by
+  have hinv : ((u⁻¹ : Aˣ) : A) = 1 + -x :=
+    Units.inv_eq_of_mul_eq_one_right <| by
+      rw [hu, ← sub_eq_add_neg, one_add_mul_one_sub_of_mul_self_eq_zero (by rw [← sq, hx])]
+  cases n with
+  | ofNat m =>
+    rw [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val, hu,
+      one_add_pow_of_sq_eq_zero hx, natCast_zsmul]
+  | negSucc m =>
+    rw [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val, hinv,
+      one_add_pow_of_sq_eq_zero (by rw [neg_sq, hx]), negSucc_zsmul, smul_neg]
 
 end TauCeti

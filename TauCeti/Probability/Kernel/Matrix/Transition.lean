@@ -58,6 +58,9 @@ the fundamental matrix of a finite chain.
   It annihilates exactly the functions of zero integral (`stationaryMatrix_mulVec_eq_zero_iff`).
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
+* `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_apply`,
+  `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply`: the entries
+  of `P ^ t - Π` are `κ ^ t (x, {y}) - π {y}`, and `(P ^ t - Π) f` is a difference of means.
 
 ## References
 
@@ -471,5 +474,21 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
     rw [pow_succ, ih ht', pow_succ, sub_mul, mul_sub, mul_sub, hpow,
       hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
+
+
+/-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
+theorem transitionMatrix_pow_sub_stationaryMatrix_apply [DecidableEq S] (κ : Kernel S S)
+    [IsFiniteKernel κ] (π : Measure S) (t : ℕ) (x y : S) :
+    (κ.transitionMatrix ^ t - π.stationaryMatrix) x y = ((κ ^ t) x).real {y} - π.real {y} := by
+  rw [Matrix.sub_apply, ← transitionMatrix_pow, transitionMatrix_apply,
+    Measure.stationaryMatrix_apply]
+
+/-- `(P ^ t - Π) f` at `x` is the difference of the means of `f` under `κ ^ t (x, ·)` and `π`. -/
+theorem transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply [DecidableEq S] (κ : Kernel S S)
+    [IsFiniteKernel κ] (π : Measure S) [IsFiniteMeasure π] (t : ℕ) (f : S → ℝ) (x : S) :
+    ((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x =
+      ∫ y, f y ∂(κ ^ t) x - ∫ y, f y ∂π := by
+  rw [Matrix.sub_mulVec, ← transitionMatrix_pow, transitionMatrix_mulVec,
+    Measure.stationaryMatrix_mulVec, Pi.sub_apply]
 
 end ProbabilityTheory.Kernel
