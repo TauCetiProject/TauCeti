@@ -26,6 +26,8 @@ be used when `C` is itself integral perfectoid.
   by integral perfectoid rings are isomorphic.
 * `TauCeti.Perfectoid.IsPerfectoidization.comp_ringEquiv`: precomposing a perfectoidization
   with a ring isomorphism gives a perfectoidization.
+* `TauCeti.Perfectoid.IsPerfectoidization.postcomp_ringEquiv` transports the universal
+  property along an isomorphism of the target.
 * `TauCeti.Perfectoid.IsPerfectoidization.down`: the universal property for targets in a larger
   universe implies it for targets in a smaller one.
 
@@ -121,14 +123,14 @@ theorem coe_ringEquiv : (h.ringEquiv h' : C →+* C') = h.lift i' :=
 /-- The comparison isomorphism between two perfectoidizations commutes with the maps
 from `B`. -/
 @[simp]
-theorem ringEquiv_comp : (h.ringEquiv h' : C →+* C').comp i = i' :=
-  h.lift_comp i'
+theorem ringEquiv_comp : (h.ringEquiv h' : C →+* C').comp i = i' := by
+  rw [coe_ringEquiv, lift_comp]
 
 /-- The comparison isomorphism between two perfectoidizations commutes with the maps
 from `B`, pointwise. -/
 @[simp]
 theorem ringEquiv_apply (b : B) : h.ringEquiv h' (i b) = i' b :=
-  h.lift_apply i' b
+  RingHom.congr_fun (h.ringEquiv_comp h') b
 
 /-- The inverse of the comparison isomorphism is the comparison isomorphism in the other
 direction. -/
@@ -151,6 +153,20 @@ theorem comp_ringEquiv_iff (e : A ≃+* B) :
     IsPerfectoidization.{v} p (i.comp e.toRingHom) ↔ IsPerfectoidization.{v} p i :=
   ⟨fun h' ↦ by simpa [RingHom.comp_assoc] using h'.comp_ringEquiv e.symm,
     fun h' ↦ h'.comp_ringEquiv e⟩
+
+/-- Postcomposition with a ring isomorphism preserves being a perfectoidization. -/
+theorem postcomp_ringEquiv (h : IsPerfectoidization.{v} p i) (e : C ≃+* A) :
+    IsPerfectoidization.{v} p (e.toRingHom.comp i) := by
+  refine of_existsUnique fun T _ _ f ↦ ⟨(h.lift f).comp e.symm.toRingHom,
+    RingHom.ext fun _ ↦ by simp, fun g hg ↦ ?_⟩
+  have he : g.comp e.toRingHom = h.lift f := h.eq_lift (by rw [RingHom.comp_assoc, hg])
+  exact RingHom.ext fun x ↦ by simp [← he]
+
+/-- A map is a perfectoidization exactly when its composite with a target isomorphism is. -/
+theorem postcomp_ringEquiv_iff (e : C ≃+* A) :
+    IsPerfectoidization.{v} p (e.toRingHom.comp i) ↔ IsPerfectoidization.{v} p i :=
+  ⟨fun h ↦ by simpa [← RingHom.comp_assoc] using h.postcomp_ringEquiv e.symm,
+    fun h ↦ h.postcomp_ringEquiv e⟩
 
 /-- The universal property of a perfectoidization for targets in `Type (max v w)` implies it
 for targets in `Type v`. -/

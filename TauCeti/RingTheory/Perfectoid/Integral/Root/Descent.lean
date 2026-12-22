@@ -62,11 +62,10 @@ theorem surjective_of_isPerfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
     simp [l]
   have he : k.comp b = l.comp a := by
     ext x
-    rw [RingHom.comp_apply k, RingHom.comp_apply l, hk, hl, ← ModP.map_mk p a,
-      ← Ideal.quotientMap_mk (J := span {(p : R)}) (H := Ideal.map_le_iff_le_comap.mp hpb.le),
-      ← RingHom.algebraMap_toAlgebra (Ideal.quotientMap _ b _),
-      ← RingHom.algebraMap_toAlgebra (ModP.map p a), ← Algebra.TensorProduct.algebraMap_apply,
-      Algebra.TensorProduct.algebraMap_apply']
+    simpa only [k, l, RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
+      Ideal.quotientMap_mk, ModP.map_mk] using
+      RingHom.congr_fun (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
+        (R := ModP R p) (A := ModP C p) (B := ModP D p)) (Ideal.Quotient.mk _ x)
   have : IsAdicComplete (span {(p : T)}) T := by
     have hc : (p : ModP C p) = 0 := by
       rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]

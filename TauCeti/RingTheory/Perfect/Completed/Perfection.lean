@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Perfect.Colimit

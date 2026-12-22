@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.UniversalDvd.Basic
 public import TauCeti.RingTheory.Perfect.Completed.Perfection
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Completed perfection of the universal algebra adjoining quotients of Witt vectors
@@ -39,7 +40,7 @@ theorem exists_completed_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k : Typ
   have he : (p : B) = 0 := by rw [← map_natCast b, hk, map_zero]
   obtain ⟨S, _, s, hs, hp, hc, hS⟩ := TauCeti.exists_completed_perfection p he (b (ξ.coeff 0))
   refine ⟨S, _, s.comp b, hs, hp, hc, fun w hw ↦ ?_, fun T _ _ f ht hr hd ↦ ?_⟩
-  · exact map_dvd (map s) (hb ⟨w, hw⟩)
+  · simpa only [map_map_apply] using map_dvd (map s) (hb ⟨w, hw⟩)
   obtain ⟨a, ha, hua⟩ := hB T f hr fun w ↦ hd w w.property
   have ht' : IsAdicComplete (span {a (b (ξ.coeff 0))}) T := by
     rw [← RingHom.comp_apply, ha]

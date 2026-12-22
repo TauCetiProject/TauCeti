@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Defs
 public import TauCeti.RingTheory.Perfectoid.Integral.Root.Quotient
-import TauCeti.RingTheory.Perfectoid.Integral.Reduced
-import TauCeti.RingTheory.Perfectoid.Integral.Root.Factor
 
 /-!
 # The image of perfectoidization after adjoining roots
@@ -50,10 +47,11 @@ theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fac
   let l' := Ideal.Quotient.lift J l fun _ hx ↦ RingHom.mem_ker.mp (hl hx)
   let q := completedRootQuotientMap p r
   have := isIntegralPerfectoid_completedRootQuotient p r hr
-  have := IsIntegralPerfectoid.isReduced p (A := T)
+  have hq := isPerfectoidization_completedRootQuotientMap.{u} p r hr
   let g := hi.lift (q.comp a')
-  obtain ⟨h, hh⟩ := (bijective_comp_completedRootQuotient p r hr T).surjective l'
-  have hh' (d : D) : h (q (Ideal.Quotient.mk J d)) = l d := RingHom.congr_fun hh _
+  let h := hq.lift l'
+  have hh' (d : D) : h (q (Ideal.Quotient.mk J d)) = l d := by
+    rw [hq.lift_apply, Ideal.Quotient.lift_mk]
   have he : h.comp g = k := hi.hom_ext <| Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ by
     simp [g, a', hh', hkl]
   obtain ⟨x, hx⟩ := completedRootQuotientMap_surjective p r (g c)

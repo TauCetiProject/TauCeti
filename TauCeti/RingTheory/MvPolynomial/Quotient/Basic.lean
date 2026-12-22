@@ -18,8 +18,9 @@ Monomials span every polynomial quotient, and a constant factor `C a` acts on a 
 scalar multiplication by `a`. The canonical tensor-product equivalence identifies
 coefficient extension of a quotient with the quotient by the extended ideal.
 `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` expresses this as a base-change property.
-We also give
-simplification lemmas for both directions of the equivalence between polynomials over a
+For a coefficient ideal `J`, `MvPolynomial.quotQuotEquivQuotMap` identifies reduction
+of the polynomial quotient modulo `J` with the quotient by the reduced relations.
+We also give simplification lemmas for both directions of the equivalence between polynomials over a
 quotient ring and the polynomial ring modulo the extended coefficient ideal.
 -/
 
@@ -105,5 +106,36 @@ variable {σ R : Type*} [CommRing R] {I : Ideal R}
         (Ideal.Quotient.mk (Ideal.map C I : Ideal (MvPolynomial σ R)) p) =
       p.map (Ideal.Quotient.mk I) := by
   rw [AlgEquiv.symm_apply_eq, quotientEquivQuotientMvPolynomial_map_mk]
+
+/-- Reducing a polynomial quotient modulo a coefficient ideal is equivalent to taking
+the quotient of the reduced polynomial ring by the reduced relations. -/
+noncomputable def quotQuotEquivQuotMap (I : Ideal (MvPolynomial σ R)) (J : Ideal R) :
+    let i := algebraMap R (MvPolynomial σ R ⧸ I)
+    letI := Ideal.Quotient.algebraQuotientOfLEComap (P := J.map i) Ideal.le_comap_map
+    ((MvPolynomial σ R ⧸ I) ⧸ J.map i) ≃ₐ[R ⧸ J]
+      MvPolynomial σ (R ⧸ J) ⧸ I.map (map (Ideal.Quotient.mk J)) :=
+  (Algebra.TensorProduct.quotIdealMapEquivQuotTensor (MvPolynomial σ R ⧸ I) J).trans
+    (I.tensorQuotientMvPolynomialEquiv (B := R ⧸ J))
+
+/-- The equivalence sends the double class of a polynomial to the class of its reduction
+modulo the coefficient ideal. -/
+@[simp]
+theorem quotQuotEquivQuotMap_mk_mk (I : Ideal (MvPolynomial σ R)) (J : Ideal R)
+    (x : MvPolynomial σ R) :
+    quotQuotEquivQuotMap I J (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
+      Ideal.Quotient.mk _ (map (Ideal.Quotient.mk J) x) := by
+  rw [quotQuotEquivQuotMap, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk]
+  simpa only [one_smul, Ideal.Quotient.algebraMap_eq] using
+    I.tensorQuotientMvPolynomialEquiv_tmul (1 : R ⧸ J) x
+
+/-- The inverse sends a reduced polynomial class to the double class of the original
+polynomial. -/
+@[simp]
+theorem quotQuotEquivQuotMap_symm_mk_map (I : Ideal (MvPolynomial σ R)) (J : Ideal R)
+    (x : MvPolynomial σ R) :
+    (quotQuotEquivQuotMap I J).symm (Ideal.Quotient.mk _ (map (Ideal.Quotient.mk J) x)) =
+      Ideal.Quotient.mk _ (Ideal.Quotient.mk I x) := by
+  rw [AlgEquiv.symm_apply_eq, quotQuotEquivQuotMap_mk_mk]
 
 end MvPolynomial

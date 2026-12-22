@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfect.Completed.Perfection
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
-import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Flat.Quotient
 import TauCeti.RingTheory.Perfect.Colimit

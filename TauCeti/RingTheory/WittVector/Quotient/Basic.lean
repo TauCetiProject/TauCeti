@@ -175,4 +175,13 @@ theorem quotientPEquivOfSurjective_mk (θ : WittVector p S →+* R)
     Ideal.quotientEquiv_mk, RingHom.quotientKerEquivOfSurjective_symm_apply,
     Ideal.wittVectorQuotientPEquiv_mk_mk, Ideal.quotEquivOfEq_mk]
 
+/-- The inverse sends a scalar class to the class of the image of its Teichmüller lift. -/
+@[simp]
+theorem quotientPEquivOfSurjective_symm_mk (θ : WittVector p S →+* R)
+    (hθ : Function.Surjective θ) {J : Ideal S} (hJ : (RingHom.ker θ).map constantCoeff = J)
+    (s : S) :
+    (quotientPEquivOfSurjective θ hθ hJ).symm (Ideal.Quotient.mk J s) =
+      Ideal.Quotient.mk _ (θ (teichmuller p s)) := by
+  rw [RingEquiv.symm_apply_eq, quotientPEquivOfSurjective_mk, teichmuller_coeff_zero]
+
 end WittVector

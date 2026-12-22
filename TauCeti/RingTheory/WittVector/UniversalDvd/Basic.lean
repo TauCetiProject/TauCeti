@@ -54,7 +54,7 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
   let F := eval₂Hom f (fun i : ι × ℕ ↦ (b i.1).coeff i.2)
   have hc : F.comp C = f := eval₂Hom_comp_C _ _
   have hz (x : ι) : map F (z x) = b x :=
-    ext fun n ↦ eval₂Hom_X' _ _ (x, n)
+    ext fun n ↦ by rw [map_coeff, coeff_mk, eval₂Hom_X']
   have hFC (w : WittVector p k) : map F (map C w) = map f w := by
     rw [map_map_apply, hc]
   have hI : I ≤ RingHom.ker F := by
@@ -63,7 +63,7 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
     simp only [r, SetLike.mem_coe, RingHom.mem_ker]
     rw [map_sub, sub_eq_zero, ← map_coeff, ← map_coeff, map_mul, hz, hFC, hFC, hb]
   refine ⟨Ideal.Quotient.lift I F (fun _ h ↦ RingHom.mem_ker.mp (hI h)), ?_, ?_⟩
-  · exact hc
+  · simp only [j, q, ← RingHom.comp_assoc, Ideal.Quotient.lift_comp_mk, hc]
   · intro g hg
     apply Ideal.Quotient.ringHom_ext
     rw [Ideal.Quotient.lift_comp_mk]
@@ -71,6 +71,7 @@ theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [C
     rintro ⟨x, n⟩
     have h := congrArg (map g) (he x)
     simp only [map_mul, map_map_apply, hg, hb] at h
-    exact congrArg (fun w : WittVector p T ↦ w.coeff n) ((hξ.left h).symm.trans (hz x).symm)
+    simpa only [z, map_coeff, coeff_mk, RingHom.comp_apply] using
+      congrArg (fun w : WittVector p T ↦ w.coeff n) ((hξ.left h).symm.trans (hz x).symm)
 
 end WittVector
