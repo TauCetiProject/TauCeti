@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Symmetrizer
-public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
+public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension.TypeATwo
 
 import Mathlib.Tactic
@@ -15,10 +15,11 @@ import Mathlib.Tactic
 # The quantum Weyl dimension below Sawin's bound: checks
 
 Let `d_λ(q)` be the quantum Weyl dimension, and let `ℓ` be the order of `q²` (Sawin's `l′`). Sawin's
-Lemma 9 is the statement that `λ ↦ d_λ(q)` is alternating under the dot action of the level-`ℓ`
-affine Weyl group `W_ℓ`, and that `d_λ(q) = 0` when `λ + ρ` lies on a wall of `W_ℓ`. For a
-simply-laced type its proof divides by the denominators `[⟨ρ, β^∨⟩]_q`. They are nonzero under the
-bound of Sawin's Theorem 2, which for a simply-laced type is `ℓ ≥ h^∨`, the dual Coxeter number.
+Lemma 9 is the statement that, for dominant weights, `λ ↦ d_λ(q)` is alternating under the dot
+action of the level-`ℓ` affine Weyl group `W_ℓ`, and that `d_λ(q) = 0` when `λ + ρ` lies on a wall
+of `W_ℓ`. For a simply-laced type its proof divides by the denominators `[⟨ρ, β^∨⟩]_q`. They are
+nonzero under the bound of Sawin's Theorem 2, which for a simply-laced type is `ℓ ≥ h^∨`, the dual
+Coxeter number.
 
 This file shows that the bound is needed, for `SL₃` at `ℓ = 2`, that is at a parameter `q` with
 `q² = -1`. Here `h^∨ = 3`, and the denominator `[2]_q` vanishes.
