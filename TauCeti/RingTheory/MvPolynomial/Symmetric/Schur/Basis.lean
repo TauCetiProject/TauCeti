@@ -69,6 +69,7 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
   prescription of coefficients at the sorted monomials**.
 * `TauCeti.coe_msymmBasis` and `TauCeti.msymmBasis_repr_apply`: the monomial basis consists of the
   monomial symmetric polynomials, and coordinates in it are coefficients at sorted monomials.
+* `TauCeti.msymmBasis_repr_sum_smul_msymm`: the coordinates of `∑_ν c_ν m_ν` are the `c_ν`.
 * `TauCeti.msymmBasis_repr_schurPoly`: **the Kostka numbers are the change-of-basis matrix**, the
   coordinates of `s_μ` in the monomial basis.
 * `TauCeti.schurPolyBasis` and `TauCeti.coe_schurPolyBasis`: **the Schur polynomials of the
@@ -245,6 +246,21 @@ theorem coe_msymmBasis [DecidableEq σ] (ν : {ν : n.Partition // ν.parts.card
         Finsupp.single_apply]
     exact if_congr Subtype.ext_iff.symm rfl rfl
   exact congrArg Subtype.val ((msymmBasis σ R n).repr.injective h)
+
+/-- A combination `∑_ν c_ν m_ν` of the monomial symmetric polynomials of the partitions of `n` is
+symmetric and homogeneous of degree `n`. -/
+theorem sum_smul_msymm_mem_symmetricHomogeneousSubmodule [DecidableEq σ] (c : n.Partition → R) :
+    ∑ ν, c ν • msymm σ R ν ∈ symmetricHomogeneousSubmodule σ R n :=
+  Submodule.sum_mem _ fun ν _ ↦ Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule ν)
+
+/-- **The coordinates of `∑_ν c_ν m_ν` in the monomial basis are the coefficients `c_ν`**, for the
+partitions `ν` with at most `Fintype.card σ` parts; the `m_ν` of the longer partitions vanish. -/
+theorem msymmBasis_repr_sum_smul_msymm [DecidableEq σ] (c : n.Partition → R)
+    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
+    (msymmBasis σ R n).repr ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩ μ =
+      c μ.val := by
+  rw [msymmBasis_repr_apply, coeff_sum]
+  simp [coeff_msymm_partWeight R _ μ.val μ.property]
 
 /-- **The Kostka numbers are the coordinates of a Schur polynomial in the monomial basis**, which
 is the monomial expansion `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm` read as a change of
