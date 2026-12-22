@@ -653,7 +653,7 @@ def compactInductionRestrictCompl (σ : Representation A H V) (Y : SubMulAction 
       LinearMap.codRestrict_apply, LinearMap.id_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
       compactInduction_apply_apply]
 
-@[simp]
+-- Not a `simp` lemma: `SubMulAction.coe_compl` rewrites the type of the left-hand side.
 theorem compactInductionRestrictCompl_apply (σ : Representation A H V)
     (Y : SubMulAction Q (G ⧸ H)) (hY : IsOpen (Y : Set (G ⧸ H)))
     (f : σ.compactInduction.toSubmodule) (x : H.invCosetPreimage (↑Yᶜ : Set (G ⧸ H))) :
@@ -755,7 +755,7 @@ def compactCoindSectionsTopEquiv :
     ⟨compactCoindSectionsExtendByZero_injective _, fun _ ↦
       (mem_range_compactCoindSectionsExtendByZero_iff _).2 (by simp)⟩) f.isIntertwining'
 
-@[simp]
+-- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
 theorem compactCoindSectionsTopEquiv_apply
     (s : σ.compactCoindSections ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)))
     (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
