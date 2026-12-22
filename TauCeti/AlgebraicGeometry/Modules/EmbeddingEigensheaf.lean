@@ -31,8 +31,9 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Modules.ActsThrough act σ f`: the action of `𝓞 L` on the image of
-  `f : N ⟶ M` is through `σ`.
+* `AlgebraicGeometry.Scheme.Modules.embeddingGlobalSection S σ`: the ring homomorphism
+  `𝓞 L →+* Γ(S, ⊤)` at an embedding `σ`. That `𝓞 L` acts through `σ` on the image of `f : N ⟶ M` is
+  `ActsThrough act (embeddingGlobalSection S σ) f`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigenIdempotent`: the idempotent of `End M` at `σ`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigensheaf`: the direct summand `M(σ)`, with
   inclusion `embeddingEigensheafι` and projection `embeddingEigensheafπ`.
@@ -104,79 +105,37 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_embeddingGlobalSection {T : S
   rw [embeddingGlobalSection_apply, embeddingGlobalSection_apply,
     f.appTop_baseRingToGlobalSections]
 
-variable {M N : S.Modules} (act : 𝓞 L →+* End M)
+variable {M N : S.Modules}
 
-/-- A morphism `f : N ⟶ M` has image on which `𝓞 L` acts through `σ`: composing `f` with the
-action of `ℓ` is multiplication by the global function `σ(ℓ)`. -/
-def ActsThrough (σ : L →+* K) (f : N ⟶ M) : Prop :=
-  ∀ ℓ : 𝓞 L, f ≫ (act ℓ).asHom = N.globalSectionsSmul (embeddingGlobalSection S σ ℓ) ≫ f
-
-variable {act} in
-theorem actsThrough_iff {σ : L →+* K} {f : N ⟶ M} :
-    ActsThrough act σ f ↔ ∀ ℓ : 𝓞 L,
-      f ≫ (act ℓ).asHom = N.globalSectionsSmul (embeddingGlobalSection S σ ℓ) ≫ f :=
-  Iff.rfl
-
-variable {act} in
-/-- Precomposition preserves the condition that `𝓞 L` acts through `σ`. -/
-theorem ActsThrough.comp {σ : L →+* K} {f : N ⟶ M} (hf : ActsThrough act σ f) {P : S.Modules}
-    (g : P ⟶ N) : ActsThrough act σ (g ≫ f) := fun ℓ ↦ by
-  rw [Category.assoc, hf ℓ, ← globalSectionsSmul_naturality_assoc]
-
-variable {act} in
-/-- An equivariant morphism carries morphisms on which `𝓞 L` acts through `σ` to such morphisms. -/
-theorem ActsThrough.comp_of_comm {σ : L →+* K} {P : S.Modules} {f : P ⟶ M}
-    (hf : ActsThrough act σ f) {φ : M ⟶ N} {actN : 𝓞 L →+* End N}
-    (hφ : ∀ ℓ, (act ℓ).asHom ≫ φ = φ ≫ (actN ℓ).asHom) : ActsThrough actN σ (f ≫ φ) := fun ℓ ↦ by
-  rw [Category.assoc, ← hφ, reassoc_of% (hf ℓ)]
+/-- Evaluation at `σ` on the global sections of a scheme over `𝓞 K` is the ring homomorphism
+`s ⊗ ℓ ↦ s σ(ℓ)`, in the form that `ActsThrough.comp_tensorToEnd` takes. -/
+private theorem embeddingEval_tmul_eq_mul (σ : L →+* K) (s : Γ(S, ⊤)) (ℓ : 𝓞 L) :
+    letI := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
+    (embeddingEval L K Γ(S, ⊤) σ : Γ(S, ⊤) ⊗[ℤ] 𝓞 L →+* Γ(S, ⊤)) (s ⊗ₜ ℓ) =
+      s * embeddingGlobalSection S σ ℓ := by
+  rw [RingHom.coe_coe, embeddingEval_tmul, embeddingRingHom_eq_embeddingGlobalSection]
 
 /-- If `𝓞 L` acts through `σ` on `f : N ⟶ M`, then `t : Γ(S, ⊤) ⊗ 𝓞 L` acts on `f` as the scalar
 `σ(t)`. -/
-theorem ActsThrough.comp_tensorToEnd {σ : L →+* K} {f : N ⟶ M} (hf : ActsThrough act σ f)
-    (t : Γ(S, ⊤) ⊗[ℤ] 𝓞 L) :
+theorem ActsThrough.comp_tensorToEnd_embeddingEval {act : 𝓞 L →+* End M} {σ : L →+* K} {f : N ⟶ M}
+    (hf : ActsThrough act (embeddingGlobalSection S σ) f) (t : Γ(S, ⊤) ⊗[ℤ] 𝓞 L) :
     letI := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
     f ≫ (tensorToEnd act t).asHom =
       N.globalSectionsSmul (embeddingEval L K Γ(S, ⊤) σ t) ≫ f := by
   let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-  induction t using TensorProduct.inductionOn with
-  | tmul r ℓ =>
-    rw [tensorToEnd_tmul_asHom, embeddingEval_tmul, globalSectionsSmul_mul, Category.assoc,
-      reassoc_of% (hf ℓ)]
-    rw [← globalSectionsSmul_naturality, embeddingRingHom_eq_embeddingGlobalSection]
-  | add s t hs ht =>
-    rw [map_add, map_add, End.add_asHom, Preadditive.comp_add, hs, ht, globalSectionsSmul_add,
-      Preadditive.add_comp]
+  exact hf.comp_tensorToEnd (embeddingEval_tmul_eq_mul σ) t
 
-/-- On a section `m` on which `𝓞 L` acts through `σ`, the action of `t : Γ(S, ⊤) ⊗ 𝓞 L` is
-multiplication by the scalar `σ(t)`. -/
-theorem tensorToEnd_app_apply {σ : L →+* K} {U : S.Opens} {m : Γ(M, U)}
-    (hm : ∀ ℓ : 𝓞 L, (act ℓ).asHom.app U m =
-      S.presheaf.map U.leTop.op (embeddingGlobalSection S σ ℓ) • m) (t : Γ(S, ⊤) ⊗[ℤ] 𝓞 L) :
-    letI := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-    (tensorToEnd act t).asHom.app U m =
-      S.presheaf.map U.leTop.op (embeddingEval L K Γ(S, ⊤) σ t) • m := by
-  let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-  induction t using TensorProduct.inductionOn with
-  | tmul r ℓ =>
-    rw [tensorToEnd_tmul_asHom, embeddingEval_tmul, embeddingRingHom_eq_embeddingGlobalSection,
-      Hom.comp_app, ConcreteCategory.comp_apply, hm, globalSectionsSmul_app, map_mul, mul_smul]
-    exact M.smul_apply _ _
-  | add s t hs ht =>
-    rw [map_add, map_add, map_add, End.add_asHom, add_smul, ← hs, ← ht, Hom.add_app,
-      AddCommGrpCat.hom_add_apply]
-
-section Pullback
-
-variable {T : Scheme.{u}} [T.Over (Spec (.of (𝓞 K)))] (f : T ⟶ S) [f.IsOver (Spec (.of (𝓞 K)))]
-
-variable {act} in
-/-- If `𝓞 L` acts through `σ` on a morphism, it acts through `σ` on its pullback. -/
-theorem ActsThrough.pullback {σ : L →+* K} {g : N ⟶ M} (hg : ActsThrough act σ g) :
-    ActsThrough (pullbackAction act f) σ ((pullback f).map g) := fun ℓ ↦ by
-  rw [pullbackAction_asHom, ← Functor.map_comp, hg ℓ, Functor.map_comp,
-    pullback_map_globalSectionsSmul, f.appTop_embeddingGlobalSection]
-
-end Pullback
+/-- If `𝓞 L` acts through `σ` on a morphism, it acts through `σ` on its pullback along a morphism
+over `𝓞 K`. -/
+theorem ActsThrough.pullback_embeddingGlobalSection {T : Scheme.{u}} [T.Over (Spec (.of (𝓞 K)))]
+    {act : 𝓞 L →+* End M} {σ : L →+* K} {g : N ⟶ M}
+    (hg : ActsThrough act (embeddingGlobalSection S σ) g) (f : T ⟶ S)
+    [f.IsOver (Spec (.of (𝓞 K)))] :
+    ActsThrough (pullbackAction act f) (embeddingGlobalSection T σ)
+      ((Scheme.Modules.pullback f).map g) := by
+  have h : f.appTop.hom.comp (embeddingGlobalSection S σ) = embeddingGlobalSection T σ :=
+    RingHom.ext (f.appTop_embeddingGlobalSection σ)
+  exact h ▸ hg.pullback f
 
 end Action
 
@@ -208,9 +167,9 @@ theorem sum_embeddingEigenIdempotent_asHom :
 
 /-- `𝓞 L` acts through `σ` on the image of the idempotent at `σ`. -/
 theorem actsThrough_embeddingEigenIdempotent :
-    ActsThrough act σ (embeddingEigenIdempotent hK hd act σ).asHom := by
+    ActsThrough act (embeddingGlobalSection S σ) (embeddingEigenIdempotent hK hd act σ).asHom := by
   let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-  intro ℓ
+  refine actsThrough_iff.2 fun ℓ ↦ ?_
   have h := congrArg (fun t ↦ (tensorToEnd act t).asHom)
     (one_tmul_mul_embeddingIdempotent hK hd σ ℓ)
   simp only [map_mul, End.mul_asHom, tensorToEnd_tmul_asHom, globalSectionsSmul_one,
@@ -222,30 +181,34 @@ theorem actsThrough_embeddingEigenIdempotent :
 variable {act actN actP σ}
 
 /-- A morphism on which `𝓞 L` acts through `σ` is fixed by the idempotent at `σ`. -/
-theorem ActsThrough.comp_embeddingEigenIdempotent {f : N ⟶ M} (hf : ActsThrough act σ f) :
+theorem ActsThrough.comp_embeddingEigenIdempotent {f : N ⟶ M}
+    (hf : ActsThrough act (embeddingGlobalSection S σ) f) :
     f ≫ (embeddingEigenIdempotent hK hd act σ).asHom = f := by
   let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-  rw [embeddingEigenIdempotent, hf.comp_tensorToEnd, embeddingEval_embeddingIdempotent_self,
+  rw [embeddingEigenIdempotent, hf.comp_tensorToEnd_embeddingEval,
+    embeddingEval_embeddingIdempotent_self,
     globalSectionsSmul_one, Category.id_comp]
 
 /-- A morphism on which `𝓞 L` acts through `σ` is killed by the idempotent at any other
 embedding. -/
-theorem ActsThrough.comp_embeddingEigenIdempotent_of_ne {f : N ⟶ M} (hf : ActsThrough act σ f)
+theorem ActsThrough.comp_embeddingEigenIdempotent_of_ne {f : N ⟶ M}
+    (hf : ActsThrough act (embeddingGlobalSection S σ) f)
     {τ : L →+* K} (h : σ ≠ τ) : f ≫ (embeddingEigenIdempotent hK hd act τ).asHom = 0 := by
   let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
-  rw [embeddingEigenIdempotent, hf.comp_tensorToEnd,
+  rw [embeddingEigenIdempotent, hf.comp_tensorToEnd_embeddingEval,
     embeddingEval_embeddingIdempotent_of_ne hK hd h, globalSectionsSmul_zero, zero_comp]
 
 /-- `𝓞 L` acts through `σ` on a morphism to `M` if and only if the idempotent at `σ` fixes it. -/
 theorem actsThrough_iff_comp_embeddingEigenIdempotent {f : N ⟶ M} :
-    ActsThrough act σ f ↔ f ≫ (embeddingEigenIdempotent hK hd act σ).asHom = f :=
+    ActsThrough act (embeddingGlobalSection S σ) f ↔
+      f ≫ (embeddingEigenIdempotent hK hd act σ).asHom = f :=
   ⟨fun hf ↦ hf.comp_embeddingEigenIdempotent hK hd,
     fun h ↦ h ▸ (actsThrough_embeddingEigenIdempotent hK hd act σ).comp f⟩
 
 /-- The idempotent at `σ` picks out the summand `g σ` of a sum of morphisms `g τ` such that
 `𝓞 L` acts through `τ` on `g τ`. -/
 theorem sum_comp_embeddingEigenIdempotent {g : (L →+* K) → (N ⟶ M)}
-    (h : ∀ τ, ActsThrough act τ (g τ)) (σ : L →+* K) :
+    (h : ∀ τ, ActsThrough act (embeddingGlobalSection S τ) (g τ)) (σ : L →+* K) :
     (∑ τ, g τ) ≫ (embeddingEigenIdempotent hK hd act σ).asHom = g σ := by
   rw [Preadditive.sum_comp, Finset.sum_eq_single σ
     (fun τ _ hτ ↦ (h τ).comp_embeddingEigenIdempotent_of_ne hK hd hτ) (by simp),
@@ -255,7 +218,7 @@ theorem sum_comp_embeddingEigenIdempotent {g : (L →+* K) → (N ⟶ M)}
 such that `𝓞 L` acts through `τ` on the image of `e τ`, is the family of idempotents at the
 embeddings. -/
 theorem eq_embeddingEigenIdempotent_of_sum_eq_id {e : (L →+* K) → (M ⟶ M)} (he : ∑ τ, e τ = 𝟙 M)
-    (h : ∀ τ, ActsThrough act τ (e τ)) (σ : L →+* K) :
+    (h : ∀ τ, ActsThrough act (embeddingGlobalSection S τ) (e τ)) (σ : L →+* K) :
     e σ = (embeddingEigenIdempotent hK hd act σ).asHom := by
   rw [← sum_comp_embeddingEigenIdempotent hK hd h σ, he, Category.id_comp]
 
@@ -263,17 +226,14 @@ variable (act σ)
 
 /-- The **embedding eigensheaf** `M(σ)` of an `𝒪_S`-module `M` with an action of `𝓞 L`: the largest
 submodule of `M` on which `𝓞 L` acts through `σ`. -/
-@[expose]
 def embeddingEigensheaf : S.Modules :=
   ((completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).idem σ).image
 
 /-- The inclusion `M(σ) ⟶ M`. -/
-@[expose]
 def embeddingEigensheafι : embeddingEigensheaf hK hd act σ ⟶ M :=
   ((completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).idem σ).imageι
 
 /-- The projection `M ⟶ M(σ)`. -/
-@[expose]
 def embeddingEigensheafπ : M ⟶ embeddingEigensheaf hK hd act σ :=
   ((completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).idem σ).imageπ
 
@@ -281,6 +241,12 @@ def embeddingEigensheafπ : M ⟶ embeddingEigensheaf hK hd act σ :=
 theorem embeddingEigensheafι_comp_embeddingEigensheafπ :
     embeddingEigensheafι hK hd act σ ≫ embeddingEigensheafπ hK hd act σ = 𝟙 _ :=
   IsIdempotentElem.imageι_comp_imageπ _
+
+/-- Distinct embedding eigensheaves are orthogonal. -/
+@[reassoc (attr := simp)]
+theorem embeddingEigensheafι_comp_embeddingEigensheafπ_of_ne {σ τ : L →+* K} (h : σ ≠ τ) :
+    embeddingEigensheafι hK hd act σ ≫ embeddingEigensheafπ hK hd act τ = 0 :=
+  (completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).imageι_comp_imageπ_of_ne h
 
 @[reassoc (attr := simp)]
 theorem embeddingEigensheafπ_comp_embeddingEigensheafι :
@@ -300,20 +266,25 @@ theorem embeddingEigenIdempotent_comp_embeddingEigensheafπ :
       embeddingEigensheafπ hK hd act σ :=
   IsIdempotentElem.asHom_comp_imageπ _
 
+/-- The projections to the embedding eigensheaves, followed by the inclusions, sum to the identity
+of `M`. -/
+theorem sum_embeddingEigensheafπ_comp_embeddingEigensheafι :
+    ∑ τ, embeddingEigensheafπ hK hd act τ ≫ embeddingEigensheafι hK hd act τ = 𝟙 M := by
+  simp
+
 /-- `M(σ)` is a retract, that is, a direct summand, of `M`. -/
-@[expose]
 def embeddingEigensheafRetract : Retract (embeddingEigensheaf hK hd act σ) M :=
   IsIdempotentElem.imageRetract _
 
 @[simp]
 theorem embeddingEigensheafRetract_i :
     (embeddingEigensheafRetract hK hd act σ).i = embeddingEigensheafι hK hd act σ :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem embeddingEigensheafRetract_r :
     (embeddingEigensheafRetract hK hd act σ).r = embeddingEigensheafπ hK hd act σ :=
-  rfl
+  (rfl)
 
 instance : IsSplitMono (embeddingEigensheafι hK hd act σ) :=
   inferInstanceAs (IsSplitMono (IsIdempotentElem.imageι _))
@@ -323,7 +294,7 @@ instance : IsSplitEpi (embeddingEigensheafπ hK hd act σ) :=
 
 /-- `𝓞 L` acts on `M(σ)` through `σ`. -/
 theorem actsThrough_embeddingEigensheafι :
-    ActsThrough act σ (embeddingEigensheafι hK hd act σ) :=
+    ActsThrough act (embeddingGlobalSection S σ) (embeddingEigensheafι hK hd act σ) :=
   (actsThrough_iff_comp_embeddingEigenIdempotent hK hd).2
     (embeddingEigensheafι_comp_embeddingEigenIdempotent ..)
 
@@ -333,47 +304,42 @@ variable {act σ}
 factors through `M(σ)` if and only if `𝓞 L` acts on it through `σ`. The factorization is unique
 because `M(σ) ⟶ M` is a monomorphism. -/
 theorem exists_comp_embeddingEigensheafι_iff {f : N ⟶ M} :
-    (∃ g, g ≫ embeddingEigensheafι hK hd act σ = f) ↔ ActsThrough act σ f :=
+    (∃ g, g ≫ embeddingEigensheafι hK hd act σ = f) ↔
+      ActsThrough act (embeddingGlobalSection S σ) f :=
   (IsIdempotentElem.exists_comp_imageι_iff _ f).trans
     (actsThrough_iff_comp_embeddingEigenIdempotent hK hd).symm
 
 /-- The factorization through `M(σ)` of a morphism to `M` on which `𝓞 L` acts through `σ`. -/
-def embeddingEigensheafLift (f : N ⟶ M) (_ : ActsThrough act σ f) :
+def embeddingEigensheafLift (f : N ⟶ M) (_ : ActsThrough act (embeddingGlobalSection S σ) f) :
     N ⟶ embeddingEigensheaf hK hd act σ :=
   f ≫ embeddingEigensheafπ hK hd act σ
 
 @[reassoc (attr := simp)]
-theorem embeddingEigensheafLift_comp_embeddingEigensheafι (f : N ⟶ M) (hf : ActsThrough act σ f) :
+theorem embeddingEigensheafLift_comp_embeddingEigensheafι (f : N ⟶ M)
+    (hf : ActsThrough act (embeddingGlobalSection S σ) f) :
     embeddingEigensheafLift hK hd f hf ≫ embeddingEigensheafι hK hd act σ = f := by
   rw [embeddingEigensheafLift, Category.assoc, embeddingEigensheafπ_comp_embeddingEigensheafι,
     hf.comp_embeddingEigenIdempotent]
 
 variable (act)
 
-/-- The inclusions and projections of the embedding eigensheaves, as a bicone with point `M`. -/
-@[expose]
-def embeddingEigensheafBicone : Bicone (embeddingEigensheaf hK hd act) :=
-  (completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).imageBicone
-
-@[simp]
-theorem embeddingEigensheafBicone_pt : (embeddingEigensheafBicone hK hd act).pt = M :=
-  rfl
+/-- The inclusions and projections of the embedding eigensheaves, as a bicone with point `M`: the
+bicone `CompleteOrthogonalIdempotents.imageBicone` of the idempotents at the embeddings. -/
+-- Exposed because the types of the inclusions and projections of the bicone mention its point,
+-- which has to reduce to `M`.
+@[expose, simps]
+def embeddingEigensheafBicone : Bicone (embeddingEigensheaf hK hd act) where
+  pt := M
+  ι := embeddingEigensheafι hK hd act
+  π := embeddingEigensheafπ hK hd act
+  ι_π := by
+    exact (completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).imageBicone.ι_π
 
 /-- **The embedding eigensheaf decomposition** `M = ⨁_σ M(σ)`. -/
 def embeddingEigensheafBiconeIsBilimit : (embeddingEigensheafBicone hK hd act).IsBilimit :=
   (completeOrthogonalIdempotents_embeddingEigenIdempotent hK hd act).imageBiconeIsBilimit
 
 variable (σ)
-
-@[simp]
-theorem embeddingEigensheafBicone_ι :
-    (embeddingEigensheafBicone hK hd act).ι σ = embeddingEigensheafι hK hd act σ :=
-  rfl
-
-@[simp]
-theorem embeddingEigensheafBicone_π :
-    (embeddingEigensheafBicone hK hd act).π σ = embeddingEigensheafπ hK hd act σ :=
-  rfl
 
 /-- The embedding eigensheaves of a quasi-coherent sheaf are quasi-coherent. -/
 instance [M.IsQuasicoherent] : (embeddingEigensheaf hK hd act σ).IsQuasicoherent :=
@@ -393,7 +359,8 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
         S.presheaf.map U.leTop.op (embeddingGlobalSection S σ ℓ) • m := by
   constructor
   · rintro ⟨s, rfl⟩ ℓ
-    have h := congrArg (fun g ↦ g.app U s) (actsThrough_embeddingEigensheafι hK hd act σ ℓ)
+    have h := congrArg (fun g ↦ g.app U s)
+      (actsThrough_iff.1 (actsThrough_embeddingEigensheafι hK hd act σ) ℓ)
     simp only [Hom.comp_app, ConcreteCategory.comp_apply] at h
     rw [h, ← Hom.app_smul, globalSectionsSmul_app]
     exact congrArg ((embeddingEigensheafι hK hd act σ).app U) (Scheme.Modules.smul_apply _ _)
@@ -402,7 +369,8 @@ theorem mem_range_embeddingEigensheafι_app_iff (U : S.Opens) (m : Γ(M, U)) :
     let := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app,
       embeddingEigensheafπ_comp_embeddingEigensheafι, embeddingEigenIdempotent,
-      tensorToEnd_app_apply act h, embeddingEval_embeddingIdempotent_self, map_one, one_smul]
+      tensorToEnd_app_apply_of_forall_app_eq_smul h (embeddingEval_tmul_eq_mul σ),
+      RingHom.coe_coe, embeddingEval_embeddingIdempotent_self, map_one, one_smul]
 
 section Functoriality
 
@@ -427,7 +395,8 @@ theorem embeddingEigenIdempotent_comp_of_comm (φ : M ⟶ N)
     (hφ : ∀ ℓ, (act ℓ).asHom ≫ φ = φ ≫ (actN ℓ).asHom) :
     (embeddingEigenIdempotent hK hd act σ).asHom ≫ φ =
       φ ≫ (embeddingEigenIdempotent hK hd actN σ).asHom := by
-  have h (τ : L →+* K) : ActsThrough actN τ ((embeddingEigenIdempotent hK hd act τ).asHom ≫ φ) :=
+  have h (τ : L →+* K) : ActsThrough actN (embeddingGlobalSection S τ)
+      ((embeddingEigenIdempotent hK hd act τ).asHom ≫ φ) :=
     (actsThrough_embeddingEigenIdempotent hK hd act τ).comp_of_comm hφ
   rw [← sum_comp_embeddingEigenIdempotent hK hd h σ, ← Preadditive.sum_comp,
     sum_embeddingEigenIdempotent_asHom, Category.id_comp]
@@ -472,7 +441,8 @@ theorem pullback_map_embeddingEigenIdempotent :
       (embeddingEigenIdempotent hK (f.isUnit_intCast hd) (pullbackAction act f) σ).asHom := by
   refine eq_embeddingEigenIdempotent_of_sum_eq_id hK _
     (e := fun τ ↦ (pullback f).map (embeddingEigenIdempotent hK hd act τ).asHom) ?_
-    (fun τ ↦ (actsThrough_embeddingEigenIdempotent hK hd act τ).pullback f) σ
+    (fun τ ↦
+      (actsThrough_embeddingEigenIdempotent hK hd act τ).pullback_embeddingGlobalSection f) σ
   rw [← Functor.map_sum, sum_embeddingEigenIdempotent_asHom, CategoryTheory.Functor.map_id]
 
 /-- **Base change of the embedding eigensheaves**: `f^* (M(σ)) ≅ (f^* M)(σ)`. -/
@@ -497,9 +467,10 @@ def pullbackEmbeddingEigensheafIso :
 theorem pullbackEmbeddingEigensheafIso_hom_comp_embeddingEigensheafι :
     (pullbackEmbeddingEigensheafIso hK hd act σ f).hom ≫ embeddingEigensheafι hK _ _ σ =
       (pullback f).map (embeddingEigensheafι hK hd act σ) := by
+  have h := (actsThrough_embeddingEigensheafι hK hd act σ).pullback_embeddingGlobalSection f
   dsimp only [pullbackEmbeddingEigensheafIso]
   rw [Category.assoc, embeddingEigensheafπ_comp_embeddingEigensheafι,
-    ((actsThrough_embeddingEigensheafι hK hd act σ).pullback f).comp_embeddingEigenIdempotent]
+    h.comp_embeddingEigenIdempotent]
 
 /-- The inverse of the base change isomorphism is compatible with the inclusions into `f^* M`. -/
 @[reassoc (attr := simp)]
