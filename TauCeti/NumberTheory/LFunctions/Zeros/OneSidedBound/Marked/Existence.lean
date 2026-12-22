@@ -108,10 +108,9 @@ theorem IsFullMark.collisionSum_placesInducing_eq_zero (h : D.IsFullMark p ι Λ
   have hconj : (P.hostPadicPrime (22 * D.e) p ι τ).conjPlace ∈ Λ :=
     (h.mem_or_conjPlace_mem τ hτ_a).resolve_left (by simpa using hτ_not)
   have hpartner : P.placeOfInt (22 * D.e) (-((p : ℤ) ^ e)) * τ ∈ D.placesInducing p ι Λ := by
-    rw [mem_placesInducing, mul_comm _ τ]
-    have hcast : -((p : ℤ) ^ e) = -((p ^ e : ℕ) : ℤ) := by push_cast; rfl
-    rw [hcast, P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
-      h.isExceptional.legendreSym_eq_neg_one hc.odd]
+    rw [mem_placesInducing, mul_comm _ τ, ← Nat.cast_pow,
+      P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
+        h.isExceptional.legendreSym_eq_neg_one hc.odd]
     rwa [← HeightOneSpectrum.conjPlace_eq_restrictScalars_smul]
   exact (mem_sdiff.mp hpartner_sdiff).2 hpartner
 
