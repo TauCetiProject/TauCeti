@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Jacquet
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal.UnitProOrder
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
