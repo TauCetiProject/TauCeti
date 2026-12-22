@@ -200,6 +200,12 @@ the facet graph is preconnected, and for `S` contained in no member it holds tri
 def IsNormalComplex (C : Finset (Finset α)) : Prop :=
   ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected
 
+/-- The defining property of a normal complex: every star induces a preconnected subgraph of the
+facet graph. -/
+theorem isNormalComplex_def {C : Finset (Finset α)} :
+    C.IsNormalComplex ↔ ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected :=
+  Iff.rfl
+
 /-- A family `C` is a normal complex exactly when any two members containing a set `S` are joined
 by a walk in the facet graph all of whose members contain `S`. -/
 theorem isNormalComplex_iff {C : Finset (Finset α)} :
