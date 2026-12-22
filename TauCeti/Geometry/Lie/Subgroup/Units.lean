@@ -278,7 +278,7 @@ theorem mem_linearLieSubalgebra_iff :
       (mem_linearLieAlgebra_iff.1 hx) t
 
 /-- The Lie algebra of `G` consists of the `x` whose exponential line lies in `G`. -/
-theorem mem_linearLieSubalgebra_iff_forall_expUnit :
+theorem mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem :
     x ∈ G.linearLieSubalgebra ↔ ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G :=
   mem_linearLieSubalgebra_iff.trans mem_linearLieAlgebra_iff
 
@@ -290,7 +290,7 @@ theorem _root_.TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgr
     (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := R)).symm x ∈
         TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, R)) K ↔
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ K :=
-  mem_linearLieSubalgebra.symm.trans mem_linearLieSubalgebra_iff_forall_expUnit
+  mem_linearLieSubalgebra.symm.trans mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem
 
 variable (G) in
 /-- The transported Lie subalgebra has the exponential-line set as its carrier. -/
@@ -345,7 +345,8 @@ intersection of the linear Lie subalgebras. -/
 theorem linearLieSubalgebra_inf {K K' : Subgroup Rˣ} :
     (K ⊓ K').linearLieSubalgebra = K.linearLieSubalgebra ⊓ K'.linearLieSubalgebra := by
   ext x
-  simp only [LieSubalgebra.mem_inf, mem_linearLieSubalgebra_iff_forall_expUnit, mem_inf, forall_and]
+  simp only [LieSubalgebra.mem_inf, mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem, mem_inf,
+    forall_and]
 
 /-- For `g` in the normalizer of `K`, the left and right translates of `K.linearLieSubalgebra`
 by `g` coincide: `g · 𝔤 = 𝔤 · g`. -/
@@ -585,7 +586,7 @@ theorem le_of_linearLieSubalgebra_le {G L : Subgroup Rˣ} (hG : IsClosed (G : Se
   have hS : (L.subgroupOf G).toSubmonoid = ⊤ := by
     refine Submonoid.eq_top_of_mem_nhds_one ?_
     filter_upwards [G.eventually_exists_expUnit_of_isClosed hG] with u ⟨X, hX, hu⟩
-    have hXL := mem_linearLieSubalgebra_iff_forall_expUnit.1
+    have hXL := mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.1
       (h (mem_linearLieSubalgebra_iff.2 hX)) 1
     rw [one_smul, hu] at hXL
     exact mem_subgroupOf.2 hXL

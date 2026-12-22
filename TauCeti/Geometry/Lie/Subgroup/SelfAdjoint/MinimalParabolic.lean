@@ -535,14 +535,14 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
     rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
   have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E := by
     refine linearLieSubalgebra_inf.ge ((LieSubalgebra.mem_inf _ _ _).2
-      ⟨hZ, mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦ ?_⟩)
+      ⟨hZ, mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦ ?_⟩)
     rw [TauCeti.mem_unitarySubgroup_GL_iff, TauCeti.expUnit_coe, ← exp_transpose, transpose_smul, h,
       smul_neg, Matrix.exp_mul_exp_neg]
   have h𝔞F : 𝔞 ≤ F := fun H hH ↦
-    mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
+    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
       expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
   have hpos (Z) (hZ : Z ∈ V) (c : ℝ) (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) : Z ∈ F :=
-    mem_linearLieSubalgebra_iff_forall_expUnit.2 fun t ↦
+    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
       dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_smul_mem_dynamicUnipotent
         (mem_linearLieSubalgebra_iff.1 hZ) hc h t)
   set D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ H₀ - LinearMap.mulRight ℝ H₀

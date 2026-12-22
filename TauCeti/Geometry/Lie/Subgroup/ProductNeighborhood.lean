@@ -88,8 +88,8 @@ private theorem eventually_exists_mul_eq_exp (hH : IsClosed (H : Set Rˣ)) (hKH 
     (hexp.and (TauCeti.eventually_log_exp_mul_exp_mem_linearLieSubalgebra R))
   rw [← hmap, eventually_map]
   filter_upwards [hgood] with p hp
-  have hx := mem_linearLieSubalgebra_iff_forall_expUnit.1 p.1.property 1
-  have hy := mem_linearLieSubalgebra_iff_forall_expUnit.1 p.2.property 1
+  have hx := mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.1 p.1.property 1
+  have hy := mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.1 p.2.property 1
   rw [one_smul] at hx hy
   refine ⟨_, hx, _, hy, ?_⟩
   have hV : f (j p) ∈ V := hp.2 H hH (hEV p.1.property) (hFV p.2.property)
