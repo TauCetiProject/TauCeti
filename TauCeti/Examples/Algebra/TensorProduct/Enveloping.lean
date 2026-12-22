@@ -40,7 +40,6 @@ example (k : Type*) [CommRing k] :
       op (single 1 0 1 : Matrix (Fin 2) (Fin 2) k)) •
       (single 1 1 1 : Matrix (Fin 2) (Fin 2) k) = 0 := by
   intro
-  rw [envelopingRightModule_op_tmul_smul]
   simp
 
 /-- For a commutative algebra, `[A, A] = 0`. -/

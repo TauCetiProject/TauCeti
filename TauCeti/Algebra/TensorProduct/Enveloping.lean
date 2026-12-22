@@ -105,6 +105,7 @@ theorem envelopingRightModule_smul_def (e : (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ) (m :
   (rfl)
 
 /-- The right action of a pure tensor of the enveloping algebra is `m (a ⊗ op b) = b m a`. -/
+@[simp]
 theorem envelopingRightModule_op_tmul_smul (a : A) (b : Aᵐᵒᵖ) (m : M) :
     let := envelopingRightModule k A M
     op (a ⊗ₜ[k] b) • m = b.unop • op a • m := by
@@ -212,14 +213,12 @@ private theorem op_smul_tmul_one (a : A) (m : M) :
     BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) (op a • m) (1 : A) =
       BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) m a := by
   have h := BalancedTensorProduct.balance k (A ⊗[k] Aᵐᵒᵖ) (a ⊗ₜ[k] op 1) m (1 : A)
-  rw [envelopingRightModule_op_tmul_smul] at h
   simpa [TensorProduct.Algebra.smul_def] using h
 
 private theorem smul_tmul_one (a : A) (m : M) :
     BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) (a • m) (1 : A) =
       BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) m a := by
   have h := BalancedTensorProduct.balance k (A ⊗[k] Aᵐᵒᵖ) (1 ⊗ₜ[k] op a) m (1 : A)
-  rw [envelopingRightModule_op_tmul_smul] at h
   simpa [TensorProduct.Algebra.smul_def] using h
 
 /-- **The tensor product of a bimodule with the algebra over the enveloping algebra**:
