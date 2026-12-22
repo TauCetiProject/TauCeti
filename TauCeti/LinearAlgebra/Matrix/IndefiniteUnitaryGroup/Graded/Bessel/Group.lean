@@ -106,7 +106,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.mul_apply_eq_add_of_mem_gradedUnipotent`: entries of a product of elements of `U` in
   adjacent grades add up.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
-  grade by at least `0`.
+  grade by at least `0`; `Matrix.Grading.raisesDegree_grade_of_mem_gradedBesselGroup` is the version
+  for the isometries of a matrix with a grading.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
@@ -724,6 +725,17 @@ theorem raisesDegree_of_mem_gradedBesselGroup
   · rw [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hlt.le,
       one_apply_ne (fun h ↦ by rw [h] at hlt; omega)] at hik
     exact hik rfl
+
+/-- **Isometries in the Bessel group of a grading do not lower the grade**: if an isometry `γ` of
+`J`, read in the coordinates of a grading of `J`, lies in the Bessel group, its entry `(i, k)`
+vanishes whenever the grade of `i` is less than that of `k`. -/
+theorem _root_.Matrix.Grading.raisesDegree_grade_of_mem_gradedBesselGroup {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {J : Matrix ι ι R} {c : R} (Y : J.Grading X s N c) {γ : unitaryGroupOf J}
+    (hγ : Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X s N) :
+    RaisesDegree Y.grade 0 ((γ : GL ι R) : Matrix ι ι R) := by
+  have h := (raisesDegree_of_mem_gradedBesselGroup hγ).submatrix Y.indexEquiv
+  rwa [Grading.coe_unitaryGroupEquiv, submatrix_submatrix, Equiv.symm_comp_self,
+    submatrix_id_id, ← Grading.grade_def] at h
 
 /-- The image of `U(X)` raises the grade by at least `0`: it is block diagonal for the
 grades. -/

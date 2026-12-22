@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.LinearAlgebra.BilinearMap.Sum
-import TauCeti.LinearAlgebra.Matrix.PermCommutant
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Permutation-invariant bilinear forms on the coordinate-sum-zero subspace
@@ -65,14 +65,11 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
     conv_lhs => rw [hu u hu', hu v hv']
     simpa only [smul_eq_mul, mul_assoc] using LinearMap.apply_sum_smul_sum_smul B univ univ u f v f
   -- The matrix of `B` in the vectors `f i` has one value on and one value off the diagonal.
-  obtain ⟨c, d, hcd⟩ := (Matrix.forall_submatrix_perm_eq_iff
-    (Matrix.of fun i j ↦ B (f i) (f j))).1 fun σ ↦ by ext i j; exact hg σ i j
-  have hdiag (i : ι) : B (f i) (f i) = c := by simpa using congrFun (congrFun hcd i) i
-  have hoff (i j : ι) (hij : i ≠ j) : B (f i) (f j) = d := by
-    simpa [hij] using congrFun (congrFun hcd i) j
-  exact ⟨c - d, fun u hu' v hv' ↦ by
-    rw [hexp u v hu' hv', Finset.univ.sum_sum_mul_mul_eq_sum_mul_sub
-      ((mem_singleParityCheckCode K ι).1 hv') (fun i _ ↦ hdiag i) (fun i _ j _ ↦ hoff i j),
-      mul_comm]⟩
+  obtain ⟨a, b, hab⟩ := Matrix.forall_commute_permMatrix_iff.mp fun σ ↦
+    (Matrix.commute_permMatrix_iff (M := Matrix.of fun i j ↦ B (f i) (f j))).mpr (hg σ)
+  refine ⟨a - b, fun u hu' v hv' ↦ ?_⟩
+  rw [hexp u v hu' hv', Finset.univ.sum_sum_mul_mul_eq_sum_mul_sub
+    ((mem_singleParityCheckCode K ι).1 hv') (fun i _ ↦ by simpa using Matrix.ext_iff.mpr hab i i)
+    (fun i _ j _ hij ↦ by simpa [hij] using Matrix.ext_iff.mpr hab i j), mul_comm]
 
 end LinearMap.BilinForm

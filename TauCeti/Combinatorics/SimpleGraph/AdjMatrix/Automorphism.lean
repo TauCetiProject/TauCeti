@@ -57,7 +57,7 @@ theorem commute_adjMatrix_permMatrix_of_adj_iff {V : Type*} [Fintype V] [Decidab
     {G : SimpleGraph V} [DecidableRel G.Adj] (R : Type*) [NonAssocSemiring R]
     {σ : Equiv.Perm V} (h : ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y) :
     Commute (G.adjMatrix R) (σ.permMatrix R) :=
-  ((Matrix.commute_permMatrix_iff σ _).2 (by ext; simp [h])).symm
+  Matrix.commute_permMatrix_iff.mpr fun x y ↦ by simp only [adjMatrix_apply, h]
 
 /-- Over a nontrivial coefficient semiring (not necessarily associative), the permutation matrix of
 `σ` commutes with the adjacency matrix of `G` exactly when `σ` preserves adjacency.
@@ -69,8 +69,7 @@ theorem permMatrix_mul_adjMatrix_comm_iff {V : Type*} [Fintype V] [DecidableEq V
     σ.permMatrix R * G.adjMatrix R = G.adjMatrix R * σ.permMatrix R ↔
       ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ (commute_adjMatrix_permMatrix_of_adj_iff R h).eq.symm⟩
-  have hxy : G.adjMatrix R (σ x) (σ y) = G.adjMatrix R x y :=
-    congrFun (congrFun ((Matrix.commute_permMatrix_iff σ _).1 h) x) y
+  have hxy := Matrix.commute_permMatrix_iff.mp (Commute.symm h) x y
   have hOne : (G.adjMatrix R (σ x) (σ y) = 1) = (G.adjMatrix R x y = 1) :=
     congrArg (fun a : R => a = 1) hxy
   simpa only [adjMatrix_apply, ite_eq_left_iff, zero_ne_one, imp_false, not_not, eq_iff_iff]

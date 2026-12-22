@@ -43,7 +43,9 @@ subsingleton, a permutation transported along an injection, the combination of t
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
 (`TauCeti.exists_perm_apply_eq_of_eq_iff`) and its case of two points
-(`TauCeti.exists_perm_apply_eq_and_apply_eq_of_eq_iff`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_and_apply_eq_of_eq_iff`), so that two finite families have the
+same kernel exactly when a permutation of the target carries one to the other
+(`Setoid.ker_eq_ker_iff_exists_perm_comp_eq`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -809,6 +811,19 @@ theorem exists_perm_apply_eq_and_apply_eq_of_eq_iff {β : Type*} {x y x' y' : β
   obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : β ↦ ()) (a := ![x, y])
     (b := ![x', y']) (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, eq_comm]) fun _ ↦ rfl
   exact ⟨σ, by simpa using hσ 0, by simpa using hσ 1⟩
+
+/-- Two finite families have the same kernel, that is the same pattern of equal entries, exactly
+when some permutation of the target carries one to the other. -/
+theorem _root_.Setoid.ker_eq_ker_iff_exists_perm_comp_eq {ι β : Type*} [Finite ι] {a b : ι → β} :
+    Setoid.ker a = Setoid.ker b ↔ ∃ σ : Equiv.Perm β, σ ∘ a = b := by
+  constructor
+  · intro h
+    obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : β ↦ ()) (a := a) (b := b)
+      (fun i j ↦ by rw [← Setoid.ker_def, h, Setoid.ker_def]) fun _ ↦ rfl
+    exact ⟨σ, funext hσ⟩
+  · rintro ⟨σ, rfl⟩
+    ext i j
+    simp [Setoid.ker_def]
 
 /-- A signed permutation sum vanishes if its summand is invariant under a fixed transposition.
 This pairs each ordering with its translate by that odd involution. -/
