@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.Algebra.CubicDiscriminant
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
@@ -81,24 +82,6 @@ private theorem abs_le_of_forall_cubic {A B C D M x y : ℝ} (h : x ^ 2 + 3 * y 
   · linear_combination h
   · rw [← add_mul, ← add_mul, sum_weight h, one_mul]
 
-/-- The coefficients of a cubic that vanishes at the four points `0`, `t`, `-t`, `2 t`, `t ≠ 0`,
-all vanish. -/
-private theorem eq_zero_of_cubic_eq_zero {A B C D t : ℝ} (ht : t ≠ 0) (h0 : cubic A B C D 1 0 = 0)
-    (h1 : cubic A B C D 1 t = 0) (h2 : cubic A B C D 1 (-t) = 0)
-    (h3 : cubic A B C D 1 (2 * t) = 0) : A = 0 ∧ B = 0 ∧ C = 0 ∧ D = 0 := by
-  simp only [cubic] at h0 h1 h2 h3
-  have hA : A = 0 := by linear_combination h0
-  have hC : C = 0 := by
-    have : t ^ 2 * C = 0 := by linear_combination (h1 + h2 - 2 * h0) / 6
-    simpa [ht] using this
-  have hD : D = 0 := by
-    have : t ^ 3 * D = 0 := by linear_combination (h3 - 2 * h1 + h0) / 6 - t ^ 2 * hC
-    simpa [ht] using this
-  refine ⟨hA, ?_, hC, hD⟩
-  have : t * B = 0 := by
-    linear_combination h1 / 3 - hA / 3 - t ^ 2 * hC - t ^ 3 / 3 * hD
-  simpa [ht] using this
-
 /-- Every `c ∈ (-1, 1)` is `4 x ^ 3 - 3 x` for a point `(x, y)` of the ellipse
 `x ^ 2 + 3 y ^ 2 = 1` with `y (4 x ^ 2 - 1) ≠ 0`. In the coordinates `(a, √3 b)` the ellipse is the
 unit circle, and `(x, y)` and its rotations through `2π / 3` and `-2π / 3` are the three points of
@@ -137,13 +120,14 @@ private theorem apply_smul_add_smul (hl : ∀ u v w, T u v w = T v u w)
     hr x x y, hl x y x, hr y y x, hl y x y, cubic]
   ring
 
-/-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
-`T d h h` is a weighted average of values of `T` on three `Q`-unit vectors of the span of `h` and
-the `Q`-orthogonal complement of `h` in the span of `d` and `h`. -/
+/-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, a bound `M` for
+`|T u u u|` on the `Q`-unit vectors `u` also bounds `|T d h h|`. -/
 private theorem abs_apply_le_of_abs_lt_one (hQ : Q.IsSymm)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, Q u u = 1 → |T u u u| ≤ M) {d h : E} (hd : Q d d = 1) (hh : Q h h = 1)
     (hc : -1 < Q d h) (hc' : Q d h < 1) : |T d h h| ≤ M := by
+  -- `T d h h` is a weighted average of the values of `T` on three `Q`-unit vectors of the span of
+  -- `h` and the `Q`-orthogonal complement of `h` in the span of `d` and `h`.
   have sym : ∀ u v, Q u v = Q v u := hQ.eq
   obtain ⟨x, y, hxy, hxc, hne⟩ := exists_coordinates hc hc'
   set c := Q d h
@@ -316,11 +300,19 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
       have := diag ((1 : ℝ) • u₀ + s • w)
       rw [apply_smul_add_smul hl hr, Real.sqrt_eq_zero_of_nonpos hq] at this
       simpa using this
-    have hpos : 0 < ε / 4 := by positivity
-    exact (eq_zero_of_cubic_eq_zero hpos.ne' (hvan 0 (by rw [abs_zero]; positivity))
-      (hvan _ (by rw [abs_of_pos hpos]; linarith))
-      (hvan _ (by rw [abs_neg, abs_of_pos hpos]; linarith))
-      (hvan _ (by rw [abs_of_pos (by positivity)]; linarith))).2.2.2
+    -- A polynomial with infinitely many roots is zero, so the leading coefficient vanishes.
+    let p : Cubic ℝ := ⟨T w w w, 3 * T u₀ w w, 3 * T w u₀ u₀, T u₀ u₀ u₀⟩
+    have hp : p.toPoly = 0 := by
+      refine Polynomial.eq_zero_of_infinite_isRoot _
+        ((Set.Icc_infinite (show -(ε / 2) < ε / 2 by linarith)).mono fun s hs ↦ ?_)
+      have := hvan s (abs_le.mpr hs)
+      simp only [cubic] at this
+      simp only [Set.mem_ofPred_eq, Polynomial.IsRoot.def, Cubic.toPoly, p, Polynomial.eval_add,
+        Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X]
+      linear_combination this
+    have ha : p.toPoly.coeff 3 = T w w w := Cubic.coeff_eq_a
+    rw [hp, Polynomial.coeff_zero] at ha
+    exact ha.symm
   -- So `T a = 0` by the lemma on null vectors, applied to the zero form.
   have hT : T a = 0 := apply_eq_zero_of_apply_self_eq_zero (Q := 0) (M := 0)
     LinearMap.BilinForm.isPosSemidef_zero hl hr (fun u ↦ by simp [hww]) (by simp)

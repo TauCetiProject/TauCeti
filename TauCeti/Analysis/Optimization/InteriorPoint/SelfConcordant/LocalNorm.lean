@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.QuadraticForm.Real
 # The local norm and the basic inequality for self-concordant functions
 
 The *local norm* of a direction `h` at a point `x` of a twice differentiable function `f` is
-`|h|ₓ = √(D²f(x)[h, h])`, the length of `h` for the Hessian of `f` at `x`. When
-`D²f(x)[h, h] ≥ 0` for every `h`, for instance for a convex `C²` function, it is a seminorm
+`|h|ₓ = √(D²f(x)[h, h])`. Where `D²f(x)[h, h] ≥ 0` it is the length of `h` for the Hessian of `f`
+at `x`, and where `D²f(x)[h, h] < 0` it is `0`. When `D²f(x)[h, h] ≥ 0` for every `h`, for instance
+for a convex `C²` function, it is a seminorm
 (`TauCeti.localNorm_smul`, `TauCeti.localNorm_add_le`), and a norm exactly when the Hessian is
 positive definite.
 
@@ -37,9 +38,11 @@ for a function that is `C³` at `x`.
 * `TauCeti.SelfConcordantOn.abs_third_le_localNorm`: the basic inequality
   `|D³f(x)[h₁, h₂, h₃]| ≤ 2 |h₁|ₓ |h₂|ₓ |h₃|ₓ`.
 * `TauCeti.sq_localNorm_of_nonneg`, `TauCeti.SelfConcordantOn.sq_localNorm`: the square of the
-  local norm is `D²f(x)[h, h]`.
+  local norm is `D²f(x)[h, h]`, where that is nonnegative, so in particular for a self-concordant
+  function.
 * `TauCeti.localNorm_add_le`, `TauCeti.SelfConcordantOn.localNorm_add_le`: the triangle inequality
-  `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`.
+  `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`, where `D²f(x)[h, h] ≥ 0` for every `h`, so in particular for a
+  self-concordant function.
 
 ## References
 
@@ -56,8 +59,9 @@ section Seminormed
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The *local norm* of a direction `h` at a point `x` for a function `f`, namely
-`|h|ₓ = √(D²f(x)[h, h])`, the length of `h` for the Hessian of `f` at `x`. It is a seminorm when
-`D²f(x)[h, h] ≥ 0` for every `h`, for instance when `f` is convex and `C²` near `x`. -/
+`|h|ₓ = √(D²f(x)[h, h])`. Where `D²f(x)[h, h] ≥ 0` it is the length of `h` for the Hessian of `f`
+at `x`, and where `D²f(x)[h, h] < 0` it is `0`. It is a seminorm when `D²f(x)[h, h] ≥ 0` for every
+`h`, for instance when `f` is convex and `C²` near `x`. -/
 noncomputable def localNorm (f : E → ℝ) (x h : E) : ℝ :=
   √(fderiv ℝ (fderiv ℝ f) x h h)
 
