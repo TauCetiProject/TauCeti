@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Defs
-import TauCeti.Algebra.DirectSum.Pow
 
 /-!
 # The Leray–Hirsch basis of the powers of a class of degree two
@@ -28,8 +27,6 @@ relation satisfied by `c`, from which the Chern classes of a complex vector bund
 
 ## Main results
 
-* `TopCat.of_evenSingularCohomology_singularCohomologyPow`: the cup powers of a class of degree two
-  are its powers in the even cohomology ring.
 * `TopCat.existsUnique_sum_evenSingularCohomologyAlgHom_mul_pow_eq`: the coordinates of a class of
   degree `2 (N + 1)`.
 
@@ -55,17 +52,6 @@ variable {K : Type w} [CommRing K]
 /-- The cohomology `Hⁿ(X; K)` with unit coefficients, as a type. -/
 private abbrev UnitCohomology (K : Type w) [CommRing K] (X : TopCat.{w}) (n : ℕ) : Type w :=
   X.singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n
-
-/-- In the even cohomology ring, the cup power `cⁱ ∈ H²ⁱ(X; K)` of a class `c` of degree two is the
-`i`-th power of `c`. -/
-theorem of_evenSingularCohomology_singularCohomologyPow {X : TopCat.{w}}
-    (c : X.singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) 2) (i : ℕ) :
-    DirectSum.of (fun i ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} K)) K
-        (𝟙_ (ModuleCat.{w} K)) (2 * i) : Type w)) i (singularCohomologyPow c i (mul_comm i 2)) =
-      DirectSum.of (fun i ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} K)) K
-        (𝟙_ (ModuleCat.{w} K)) (2 * i) : Type w)) 1 c ^ i := by
-  rw [singularCohomologyPow_eq_of_one_pow_apply]
-  exact (DirectSum.of_one_pow_eq_of_apply (A := fun i ↦ UnitCohomology K X (2 * i)) c i).symm
 
 /-- The index set of the Leray–Hirsch decomposition of `H^{2 (N + 1)}(E; K)` in the powers
 `1, c, …, cᴺ` of a class of degree two. -/

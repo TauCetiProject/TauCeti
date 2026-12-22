@@ -265,18 +265,6 @@ theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpa
 
 /-! ### Line bundles -/
 
-/-- For a line bundle `E` the tautological line of a point `y` of `P(E)` is the whole fibre of `E`
-over `π y`. -/
-private def tautologicalLineEquiv (h : finrank ℂ F = 1)
-    (y : TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V)) :
-    TautologicalBundle ℂ F E V y ≃L[ℂ] E y.proj where
-  toLinearEquiv := LinearEquiv.ofTop (pullbackTautologicalLine ℂ F E V y)
-    ((Submodule.eq_top_iff').2 fun _ ↦ mem_pullbackTautologicalLine_iff.2 <| by
-      rw [tautologicalLine_eq_top_of_finrank_eq_one h]
-      exact Submodule.mem_top)
-  continuous_toFun := continuous_subtypeVal
-  continuous_invFun := continuous_id.subtype_mk _
-
 /-- **The line class of a line bundle.** For a complex line bundle `E`, the line class of `P(E)` is
 `π^* c₁(E)`, the pullback of the first Chern class of `E` along the projection `π : P(E) → B`. -/
 theorem complexLineClass_eq_singularCohomologyMap_projHom (h : finrank ℂ F = 1) :
@@ -285,7 +273,8 @@ theorem complexLineClass_eq_singularCohomologyMap_projHom (h : finrank ℂ F = 1
   -- The tautological line of every point of `P(E)` is the whole fibre of `E`.
   rw [complexLineClass_def, ← TopCat.uliftIntegralCohomologyEquiv_naturality]
   exact congrArg _ (firstChernClass_eq_singularCohomologyMap_of_fiberwise
-    (g := proj ℂ F E V) (φ := tautologicalLineEquiv h) continuous_tautologicalBundle_inclusion)
+    (g := proj ℂ F E V) (φ := tautologicalBundleEquivOfFinrankEqOne h)
+    (continuous_tautologicalBundleEquivOfFinrankEqOne h))
 
 end Definition
 
@@ -336,23 +325,6 @@ section ModelChange
 
 variable {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V'] [CompleteSpace V']
   [FiniteDimensional ℂ V'] [Fact (finrank ℂ V' = finrank ℂ F)]
-
-/-- The tautological line of `y` is that of `modelChange V y`: the identity of `E y.proj` restricts
-to an isomorphism of the two tautological lines. -/
-private def tautologicalModelChangeEquiv (y : TotalSpace (ℙ ℂ V') (ProjectiveBundle ℂ F E V')) :
-    TautologicalBundle ℂ F E V' y ≃L[ℂ] TautologicalBundle ℂ F E V (modelChange V y) :=
-  ContinuousLinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ mem_pullbackTautologicalLine_iff.trans <|
-    (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.symm
-
-private theorem continuous_tautologicalModelChangeEquiv :
-    Continuous fun v : TotalSpace (Fin 1 → ℂ) (TautologicalBundle ℂ F E V') ↦
-      TotalSpace.mk' (Fin 1 → ℂ) (E := TautologicalBundle ℂ F E V) (modelChange V v.proj)
-        (tautologicalModelChangeEquiv v.proj v.snd) := by
-  refine (isEmbedding_totalSpace_subbundle F (Fin 1 → ℂ)
-    (pullbackTautologicalLine ℂ F E V)).continuous_iff.2 ?_
-  refine (inducing_pullbackTotalSpaceEmbedding F E _).continuous_iff.2
-    (((continuous_modelChange V).comp (FiberBundle.continuous_proj _ _)).prodMk ?_)
-  exact continuous_tautologicalBundle_inclusion (𝕜 := ℂ) (F := F) (E := E) (V := V')
 
 /-- **The change of model space preserves the line class.** Changing the model space of `P(E)`
 from `V'` to `V` pulls the line class back to the line class. -/
