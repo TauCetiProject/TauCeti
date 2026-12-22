@@ -284,7 +284,8 @@ noncomputable def leftMulPreStinespring (c : A) : φ.PreStinespring →L[ℂ] φ
   | tmul c ξ => simp [mul_assoc]
   | add s₁ s₂ hs₁ hs₂ => simp [map_add, hs₁, hs₂]
 
-private theorem completion_ext {S T : φ.Stinespring →L[ℂ] φ.Stinespring}
+/-- Two operators on `φ.Stinespring` that agree on the classes `[a ⊗ ξ]` are equal. -/
+theorem completion_ext {S T : φ.Stinespring →L[ℂ] φ.Stinespring}
     (h : ∀ a ξ, S (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)) = T (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ))) :
     S = T := by
   ext x
