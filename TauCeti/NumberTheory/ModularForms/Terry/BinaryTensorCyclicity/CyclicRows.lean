@@ -844,6 +844,7 @@ theorem cyclicMatrix_equal_factors_rank_three (a₁ a₀ da₁ da₀ : ℂ) :
   have hr := Matrix.rank_of_det_ne_zero hd
   have hm := Matrix.rank_submatrix_le (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀)
     (fun i : Fin 3 ↦ i.castSucc) symmetricTensorColumnIndex
+    (ne_top_of_le_ne_top (by simp) (Matrix.eRank_le_card_width _))
   simpa [hr] using hm
 
 end TauCeti.BinaryTensorCyclicity
