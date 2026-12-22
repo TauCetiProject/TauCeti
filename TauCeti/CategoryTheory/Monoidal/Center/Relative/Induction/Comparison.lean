@@ -166,6 +166,26 @@ theorem map_ι_mapInductionObjIso_hom (X : C) (S : SimpleClasses C) :
   simp
 
 omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] in
+/-- The inverse of `mapInductionObjIso` on the summand of `S` is given by tensorators of `F`. -/
+@[reassoc (attr := simp)]
+theorem ι_mapInductionObjIso_inv (X : C) (S : SimpleClasses C) :
+    biproduct.ι (inductionSummand F (F.obj X)) S ≫ (mapInductionObjIso F X).inv =
+      F.obj S.repr ◁ μ F X S.reprᘁ ≫ μ F S.repr (X ⊗ S.reprᘁ) ≫
+        F.map (biproduct.ι (Center.inductionSummand X) S) := by
+  rw [Iso.comp_inv_eq]
+  simp
+
+omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] in
+/-- The components of the inverse of `mapInductionObjIso` are tensorators of `F`. -/
+@[reassoc (attr := simp)]
+theorem mapInductionObjIso_inv_map_π (X : C) (S : SimpleClasses C) :
+    (mapInductionObjIso F X).inv ≫ F.map (biproduct.π (Center.inductionSummand X) S) =
+      biproduct.π (inductionSummand F (F.obj X)) S ≫ F.obj S.repr ◁ μ F X S.reprᘁ ≫
+        μ F S.repr (X ⊗ S.reprᘁ) := by
+  rw [Iso.inv_comp_eq]
+  simp
+
+omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] in
 /-- `mapInductionObjIso` is natural. -/
 @[reassoc]
 theorem mapInductionObjIso_hom_naturality {X Y : C} (f : X ⟶ Y) :
@@ -225,25 +245,82 @@ def inductionIdCompToCenterIso : induction k (𝟭 C) ⋙ toCenter C ≅ Center.
   (Iso.isoCompInverse (H := centerEquiv C)
     (inductionCompOfCenterIso k (𝟭 C) ≪≫ Functor.leftUnitor _)).symm
 
-/-- On underlying objects, `inductionIdCompToCenterIso` matches the summands of the two induced
-objects. -/
+/-- The morphism underlying the inverse of `inductionIdCompToCenterIso` is the comparison
+`mapInductionObjIso` for the identity functor. This is not a `simp` lemma, so that `simp` can use
+the formulas on summands below. -/
+theorem inductionIdCompToCenterIso_inv_app_f (X : C) :
+    ((inductionIdCompToCenterIso k C).inv.app X).f = (mapInductionObjIso (𝟭 C) X).hom := by
+  rw [inductionIdCompToCenterIso, Iso.symm_inv, Iso.isoCompInverse_hom_app, Center.comp_f,
+    centerEquiv_unitIso_hom_app_f]
+  refine (Category.id_comp _).trans ((toCenter_map_f C _).trans ?_)
+  -- What remains is the component of `inductionCompOfCenterIso k (𝟭 C) ≪≫ leftUnitor _`, whose
+  -- second factor is an identity. Rewriting does not identify `(centerEquiv C).functor` with
+  -- `ofCenter (𝟭 C)` in the type of this composite, so the two steps are given as terms.
+  exact (congrArg Hom.f (Category.comp_id ((inductionCompOfCenterIso k (𝟭 C)).hom.app X))).trans
+    (inductionCompOfCenterIso_hom_app_f k (𝟭 C) X)
+
+/-- The morphism underlying `inductionIdCompToCenterIso` is the inverse of the comparison
+`mapInductionObjIso` for the identity functor. This is not a `simp` lemma, so that `simp` can use
+the formulas on summands below. -/
+theorem inductionIdCompToCenterIso_hom_app_f (X : C) :
+    ((inductionIdCompToCenterIso k C).hom.app X).f = (mapInductionObjIso (𝟭 C) X).inv := by
+  refine (Iso.comp_hom_eq_id (mapInductionObjIso (𝟭 C) X)).1 ?_
+  rw [← inductionIdCompToCenterIso_inv_app_f k X]
+  exact congrArg Center.Hom.f ((inductionIdCompToCenterIso k C).hom_inv_id_app X)
+
+/-- On underlying objects, the inverse of `inductionIdCompToCenterIso` matches the projections onto
+the summands of the two induced objects. -/
 @[reassoc (attr := simp)]
 theorem inductionIdCompToCenterIso_inv_app_f_π (X : C) (S : SimpleClasses C) :
     ((inductionIdCompToCenterIso k C).inv.app X).f ≫
         biproduct.π (inductionSummand (𝟭 C) X) S =
       biproduct.π (Center.inductionSummand X) S := by
-  have h : ((inductionIdCompToCenterIso k C).inv.app X).f = (mapInductionObjIso (𝟭 C) X).hom := by
-    rw [inductionIdCompToCenterIso, Iso.symm_inv, Iso.isoCompInverse_hom_app, Center.comp_f,
-      centerEquiv_unitIso_hom_app_f]
-    refine (Category.id_comp _).trans ((toCenter_map_f C _).trans ?_)
-    -- What remains is the component of `inductionCompOfCenterIso k (𝟭 C) ≪≫ leftUnitor _`, whose
-    -- second factor is an identity. Rewriting does not identify `(centerEquiv C).functor` with
-    -- `ofCenter (𝟭 C)` in the type of this composite, so the two steps are given as terms.
-    exact (congrArg Hom.f (Category.comp_id ((inductionCompOfCenterIso k (𝟭 C)).hom.app X))).trans
-      (inductionCompOfCenterIso_hom_app_f k (𝟭 C) X)
-  rw [h]
+  rw [inductionIdCompToCenterIso_inv_app_f]
   refine (mapInductionObjIso_hom_π (𝟭 C) X S).trans ?_
   simp
+
+/-- On underlying objects, `inductionIdCompToCenterIso` matches the projections onto the summands of
+the two induced objects. -/
+@[reassoc (attr := simp)]
+theorem inductionIdCompToCenterIso_hom_app_f_π (X : C) (S : SimpleClasses C) :
+    ((inductionIdCompToCenterIso k C).hom.app X).f ≫
+        biproduct.π (Center.inductionSummand X) S =
+      biproduct.π (inductionSummand (𝟭 C) X) S := by
+  rw [inductionIdCompToCenterIso_hom_app_f]
+  have h : S.repr ◁ μ (𝟭 C) X S.reprᘁ ≫ μ (𝟭 C) S.repr (X ⊗ S.reprᘁ) =
+      𝟙 (S.repr ⊗ X ⊗ S.reprᘁ) := by simp
+  exact (mapInductionObjIso_inv_map_π (𝟭 C) X S).trans
+    ((congrArg (_ ≫ ·) h).trans (Category.comp_id _))
+
+/-- On underlying objects, `inductionIdCompToCenterIso` matches the inclusions of the summands of
+the two induced objects. -/
+@[reassoc (attr := simp)]
+theorem ι_inductionIdCompToCenterIso_hom_app_f (X : C) (S : SimpleClasses C) :
+    biproduct.ι (inductionSummand (𝟭 C) X) S ≫ ((inductionIdCompToCenterIso k C).hom.app X).f =
+      biproduct.ι (Center.inductionSummand X) S := by
+  rw [inductionIdCompToCenterIso_hom_app_f]
+  refine (ι_mapInductionObjIso_inv (𝟭 C) X S).trans ?_
+  simp
+
+omit [IsFiniteSemisimpleCategory C] [LeftRigidCategory C] [MonoidalPreadditive C]
+  [MonoidalPreadditive D] in
+/-- If `u` and `v` have the components of the units of the absolute and the relative adjunction at
+`Z` and `(ofCenter F).obj Z`, then the comparison carries `F.map u` to `v`. The units themselves are
+typed with the objects `((𝟭 _).obj Z).1` and `((ofCenter F).obj Z).obj`, which rewriting does not
+identify with `Z.1` and `F.obj Z.1`; here `u` and `v` are typed with the latter. -/
+private theorem map_comp_mapInductionObjIso_hom_eq (Z : Center C)
+    (u : Z.1 ⟶ Center.inductionObj Z.1) (v : F.obj Z.1 ⟶ inductionObj F (F.obj Z.1))
+    (hu : ∀ S, u ≫ biproduct.π (Center.inductionSummand Z.1) S =
+      (ρ_ Z.1).inv ≫ Z.1 ◁ η_ S.repr S.reprᘁ ≫ (α_ Z.1 S.repr S.reprᘁ).inv ≫
+        (Z.2.β S.repr).hom ▷ S.reprᘁ ≫ (α_ S.repr Z.1 S.reprᘁ).hom)
+    (hv : ∀ S, v ≫ biproduct.π (inductionSummand F (F.obj Z.1)) S =
+      (ρ_ (F.obj Z.1)).inv ≫ F.obj Z.1 ◁ (ε F ≫ F.map (η_ S.repr S.reprᘁ) ≫
+        δ F S.repr S.reprᘁ) ≫ (α_ _ _ _).inv ≫
+          ((Z.2.map F).β S.repr).hom ▷ F.obj S.reprᘁ ≫ (α_ _ _ _).hom) :
+    F.map u ≫ (mapInductionObjIso F Z.1).hom = v := by
+  refine biproduct.hom_ext _ _ fun S ↦ ?_
+  rw [Category.assoc, mapInductionObjIso_hom_π, ← F.map_comp_assoc, hu, hv,
+    HalfBraiding.map_β_hom, map_insert_comp_δ_comp_whiskerLeft_δ]
 
 variable [Simple (𝟙_ C)]
 
@@ -252,14 +329,10 @@ the unit of the relative one. -/
 @[reassoc]
 theorem map_unit_app_f_comp_mapInductionObjIso_hom (Z : Center C) :
     F.map ((Center.forgetInductionAdjunction k C).unit.app Z).f ≫ (mapInductionObjIso F Z.1).hom =
-      ((forgetInductionAdjunction k F).unit.app ((ofCenter F).obj Z)).f := by
-  refine biproduct.hom_ext _ _ fun S ↦ ?_
-  refine Eq.trans ?_ (forgetInductionAdjunction_unit_app_f_comp_π k F ((ofCenter F).obj Z) S).symm
-  rw [ofCenter_obj_halfBraiding, HalfBraiding.map_β_hom]
-  refine (Category.assoc _ _ _).trans <| (congrArg _ (mapInductionObjIso_hom_π F Z.1 S)).trans <|
-    (F.map_comp_assoc _ _ _).symm.trans ?_
-  exact (congrArg (F.map · ≫ _) (Center.forgetInductionAdjunction_unit_app_f_comp_π k C Z S)).trans
-    (map_insert_comp_δ_comp_whiskerLeft_δ F _ _)
+      ((forgetInductionAdjunction k F).unit.app ((ofCenter F).obj Z)).f :=
+  map_comp_mapInductionObjIso_hom_eq F Z _ _
+    (Center.forgetInductionAdjunction_unit_app_f_comp_π k C Z)
+    (forgetInductionAdjunction_unit_app_f_comp_π k F ((ofCenter F).obj Z))
 
 /-- The comparison carries the image of the unit of the absolute adjunction to the unit of the
 relative one. -/
@@ -269,11 +342,19 @@ theorem ofCenter_map_unit_app_comp_inductionCompOfCenterIso_hom_app (Z : Center 
         (inductionCompOfCenterIso k F).hom.app ((Center.forget C).obj Z) ≫
           (induction k F).map ((ofCenterCompForgetIso F).inv.app Z) =
       (forgetInductionAdjunction k F).unit.app ((ofCenter F).obj Z) := by
-  rw [ofCenterCompForgetIso_inv_app]
-  refine (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) ((induction k F).map_id _)).trans
-    (Category.comp_id _))).trans ?_
+  have h : (induction k F).map ((ofCenterCompForgetIso F).inv.app Z) =
+      𝟙 ((induction k F).obj (F.obj Z.1)) := by
+    rw [ofCenterCompForgetIso_inv_app]
+    exact (induction k F).map_id _
+  have h' : (mapInductionObjIso F Z.1).hom ≫
+      ((induction k F).map ((ofCenterCompForgetIso F).inv.app Z)).f =
+        (mapInductionObjIso F Z.1).hom :=
+    (congrArg (_ ≫ ·) (congrArg Hom.f h)).trans (Category.comp_id _)
   ext
-  exact map_unit_app_f_comp_mapInductionObjIso_hom k F Z
+  rw [comp_f, comp_f, ofCenter_map_f, inductionCompOfCenterIso_hom_app_f]
+  -- The goal is typed with `((𝟭 _).obj Z).1` and `(Center.forget C).obj Z`, which rewriting does
+  -- not identify with `Z.1`, so `h'` is applied as a term.
+  exact (congrArg (_ ≫ ·) h').trans (map_unit_app_f_comp_mapInductionObjIso_hom k F Z)
 
 /-- The comparison `inductionCompOfCenterIso` is the mate, under the adjunctions between forgetting
 half-braidings and induction, of the identification `ofCenterCompForgetIso`. The priority makes
