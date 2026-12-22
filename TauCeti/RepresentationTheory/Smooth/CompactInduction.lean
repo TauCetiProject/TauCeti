@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 
 /-!
@@ -40,22 +41,6 @@ public section
 
 open Set Function
 
-namespace QuotientGroup
-
-variable {G : Type*} [Group G] {H : Subgroup G}
-
-/-- The cosets of `x⁻¹` and `y⁻¹` in `G ⧸ H` agree exactly when `H x = H y`. -/
-theorem mk_inv_eq_mk_inv_iff {x y : G} :
-    ((x⁻¹ : G) : G ⧸ H) = ((y⁻¹ : G) : G ⧸ H) ↔ x * y⁻¹ ∈ H := by
-  rw [QuotientGroup.eq, inv_inv]
-
-/-- The map `g ↦ g⁻¹ H` is an open quotient map. -/
-theorem isOpenQuotientMap_mk_inv [TopologicalSpace G] [IsTopologicalGroup G] :
-    IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ H) :=
-  isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
-
-end QuotientGroup
-
 namespace Representation
 
 variable {A G V W : Type*} [Semiring A] [Group G]
@@ -78,6 +63,13 @@ theorem isLocallyConstant_coindV_inv_of_mem_smoothVectors {f : σ.coindV H.subty
     simpa only [mul_inv_rev, inv_inv] using Subgroup.inv_mem _ hm
   have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x⁻¹) (mem_stabilizer.1 hi)
   simpa only [coe_coind_apply, inv_mul_cancel_left] using h
+
+/-- When inversion is continuous, a smooth coinduced function is locally constant. -/
+theorem isLocallyConstant_coindV_of_mem_smoothVectors [ContinuousInv G]
+    {f : σ.coindV H.subtype} (hf : f ∈ (σ.coind H.subtype).smoothVectors) :
+    IsLocallyConstant f.val := by
+  simpa [comp_def] using
+    (isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous continuous_inv
 
 /-- The support modulo `H` of a smooth vector of coinduction is closed. -/
 theorem isClosed_coindSupport_of_mem_smoothVectors {f : σ.coindV H.subtype}
@@ -173,9 +165,8 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
     f ∈ σ.compactInduction ↔ IsLocallyConstant f.val ∧ IsCompact (coindSupport f) := by
   rw [mem_compactInduction_iff]
   refine and_congr_left fun hc ↦
-    ⟨fun hf ↦ ?_, fun hf ↦ mem_smoothVectors_of_isLocallyConstant hf hc⟩
-  simpa [comp_def] using
-    (isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous continuous_inv
+    ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
+      mem_smoothVectors_of_isLocallyConstant hf hc⟩
 
 end Nonarchimedean
 

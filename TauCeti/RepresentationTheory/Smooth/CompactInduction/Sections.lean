@@ -16,23 +16,24 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 Let `H` be a subgroup of a topological group `G` and `σ` a representation of `H` on `V`. The
 functions of the coinduced representation satisfy `f (h g) = σ(h) f(g)`, and the map `g ↦ g⁻¹ H`
-identifies the left `H`-cosets with the points of `G ⧸ H`. For a subset `Z` of `G ⧸ H`, the
-*sections over `Z`* are the locally constant functions with this covariance on the preimage of `Z`
-in `G` (`Representation.coindSections`). They are the sections over `Z` of the equivariant sheaf on
-`G ⧸ H` attached to `σ`; for smooth `σ`, its fibre at the base point is `V`
+identifies the right cosets `H g` with the points of `G ⧸ H`, which are left cosets. For a subset
+`Z` of `G ⧸ H`, the *sections over `Z`* are the locally constant functions with this covariance on
+the preimage of `Z` in `G` (`Representation.coindSections`). For locally profinite `G` they model
+the sections over `Z` of the equivariant l-sheaf on `G ⧸ H` attached to `σ`; the sheaf itself is not
+defined here. For smooth `σ`, the sections over the base point are identified with `V`
 (`Representation.coindSectionsEvalOneEquiv`). The support of a section is a subset of `Z`, and the
 sections with compact support form the space `Γ_c(Z, σ)` (`Representation.compactCoindSections`).
 
 For a nonarchimedean group `G`, a covariant function on `G` with compact support modulo `H` is
 smooth as soon as it is locally constant
-(`Representation.mem_compactInduction_iff_isLocallyConstant`), so that
-`Γ_c(G ⧸ H, σ)` is the compact induction `c-Ind_H^G σ`. More generally, let `G` be locally
-profinite and let `U` and `W` be open subsets of `G ⧸ H`. Restriction of
-functions maps the vectors of `c-Ind_H^G σ` supported in `W` onto `Γ_c(W \ U, σ)`, with kernel the
-vectors supported in `U`. Taking `U = ∅` identifies `Γ_c(W, σ)` with a subspace of
-`c-Ind_H^G σ`, the inclusion being extension by zero. When an open subset `Y` is stable under a
-subgroup `Q` of `G`, with closed complement `Z`, this gives the short exact sequence of
-representations of `Q`
+(`Representation.mem_compactInduction_iff_isLocallyConstant`). Now let `G` be locally profinite.
+Then `Γ_c(G ⧸ H, σ)` is the compact induction `c-Ind_H^G σ`
+(`Representation.compactCoindSectionsTopEquiv`). More generally, let `U` and `W` be open subsets of
+`G ⧸ H`. Restriction of functions maps the vectors of `c-Ind_H^G σ` supported in `W` onto
+`Γ_c(W \ U, σ)`, with kernel the vectors supported in `U`. Taking `U = ∅` identifies `Γ_c(W, σ)`
+with a subspace of `c-Ind_H^G σ`, the inclusion being extension by zero. When an open subset `Y` is
+stable under a subgroup `Q` of `G`, with closed complement `Z`, this gives the short exact sequence
+of representations of `Q`
 
 `0 → Γ_c(Y, σ) → c-Ind_H^G σ → Γ_c(Z, σ) → 0`.
 
@@ -112,11 +113,16 @@ section Sections
 variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   {H : Subgroup G}
 
+/-- A coinduced function vanishes off the preimage of any set containing its support. -/
+theorem apply_eq_zero_of_coindSupport_subset {σ : Representation A H V} {f : σ.coindV H.subtype}
+    {U : Set (G ⧸ H)} (hfU : coindSupport f ⊆ U) {x : G} (hx : x ∉ H.invCosetPreimage U) :
+    f.val x = 0 :=
+  of_not_not fun h ↦ hx (hfU (coindSupport_mk_inv_mem_iff.2 h))
+
 variable [TopologicalSpace G]
 
-/-- The *sections over `Z ⊆ G ⧸ H`* of the equivariant sheaf attached to a representation `σ` of
-`H`: the locally constant functions `s` on the preimage of `Z` under `g ↦ g⁻¹ H` that satisfy
-`s (h g) = σ(h) s(g)`. -/
+/-- The *sections over `Z ⊆ G ⧸ H`* attached to a representation `σ` of `H`: the locally constant
+functions `s` on the preimage of `Z` under `g ↦ g⁻¹ H` that satisfy `s (h g) = σ(h) s(g)`. -/
 def coindSections (σ : Representation A H V) (Z : Set (G ⧸ H)) :
     Submodule A (H.invCosetPreimage Z → V) where
   carrier := {s | IsLocallyConstant s ∧
@@ -339,9 +345,9 @@ private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCose
   obtain ⟨hU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩ := h₂
   obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
   have h₁ {x : G} (hx : x ∉ H.invCosetPreimage U₁) : f₁.val x = 0 :=
-    not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₁ _) hx))
+    apply_eq_zero_of_coindSupport_subset hfU₁ hx
   have h₂ {x : G} (hx : x ∉ H.invCosetPreimage U₂) : f₂.val x = 0 :=
-    not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₂ _) hx))
+    apply_eq_zero_of_coindSupport_subset hfU₂ hx
   refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃,
     σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
   · rw [coindSupport_def]
@@ -399,7 +405,7 @@ theorem exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections
   refine ⟨f, hf, hfU.trans hUW, fun x ↦ ?_⟩
   by_cases hx : (x : G) ∈ H.invCosetPreimage U
   · exact hfs x hx
-  · rw [not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU _) hx))]
+  · rw [apply_eq_zero_of_coindSupport_subset hfU hx]
     by_contra h
     exact hx (hsU ⟨_, (restrictPreimage_mem_sectionSupport_iff hs).2 (Ne.symm h), rfl⟩)
 
@@ -457,10 +463,8 @@ private theorem restrict_mem_compactCoindSections (hU : IsOpen U) (hZ : Z = W \ 
     {f : σ.compactInduction.toSubmodule} (hf : f ∈ σ.compactInductionIn W) :
     (fun x : H.invCosetPreimage Z ↦ f.val.val x) ∈ σ.compactCoindSections Z := by
   obtain ⟨hfs, hfc⟩ := mem_compactInduction_iff.1 f.property
-  have hloc : IsLocallyConstant f.val.val := by
-    simpa [comp_def] using
-      (isLocallyConstant_coindV_inv_of_mem_smoothVectors hfs).comp_continuous continuous_inv
-  refine ⟨⟨hloc.comp_continuous continuous_subtypeVal, fun h x y hxy ↦ ?_⟩, ?_⟩
+  refine ⟨⟨(isLocallyConstant_coindV_of_mem_smoothVectors hfs).comp_continuous
+    continuous_subtypeVal, fun h x y hxy ↦ ?_⟩, ?_⟩
   · exact (congrArg f.val.val hxy).trans (f.val.property h x)
   · -- The support is the intersection of the compact support of `f` with the closed set `Uᶜ`.
     have h : Subtype.val '' sectionSupport (fun x : H.invCosetPreimage Z ↦ f.val.val x) =

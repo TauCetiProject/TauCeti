@@ -53,8 +53,9 @@ example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [Nonarchimed
   let e : G ≃ₜ G ⧸ (⊥ : Subgroup G) :=
     (Equiv.ofBijective _ ⟨hinj, hq.surjective⟩).toHomeomorphOfContinuousOpen hq.continuous
       hq.isOpenMap
-  have hsupp (F : σ.coindV (⊥ : Subgroup G).subtype) : coindSupport F = e '' support F.val :=
-    coindSupport_def F
+  have hsupp (F : σ.coindV (⊥ : Subgroup G).subtype) : coindSupport F = e '' support F.val := by
+    rw [coindSupport_def]
+    simp [e]
   have hcov : f ∈ σ.coindV (⊥ : Subgroup G).subtype := mem_coindV.2 fun h x ↦ by
     obtain rfl : h = 1 := Subsingleton.elim _ _
     simp
