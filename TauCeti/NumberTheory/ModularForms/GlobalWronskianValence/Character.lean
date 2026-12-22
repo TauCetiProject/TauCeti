@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Growth
 public import TauCeti.NumberTheory.Modular.Abelianization
+public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # The determinant character of an actual modular representation
@@ -57,9 +58,12 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
     (modularWronskian k F ^ 12) ∣[12 * totalWeight r k] γ = modularWronskian k F ^ 12 := by
   change (modularWronskian k F ^ (12 : ℕ)) ∣[((12 : ℕ) : ℤ) * totalWeight r k] γ = _
   rw [ModularForm.pow_slash_SL2]
+  simp only [totalWeight]
   rw [modularWronskian_slash (k := k) (γ := γ)
     (A := (ρ γ : Matrix (Fin r) (Fin r) ℂ)) hF
-    (fun i => by simpa [Finset.sum_apply] using hρ γ i)]
+    (fun i => by
+      ext τ
+      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun (hρ γ i) τ)]
   funext τ
   simp only [Pi.pow_apply]
   rw [mul_pow, determinant_pow_twelve_eq_one ρ γ]
@@ -78,7 +82,10 @@ theorem wronskian_periodic_twelve {r : ℕ} (k : ℤ)
   have hslash := congrFun
     (modularWronskian_slash (k := k) (γ := ModularGroup.T ^ (12 : ℤ))
       (A := (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ)) hF
-      (fun i => by simpa [Finset.sum_apply] using hρ (ModularGroup.T ^ (12 : ℤ)) i)) τ
+      (fun i => by
+        ext z
+        simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
+          congrFun (hρ (ModularGroup.T ^ (12 : ℤ)) i) z)) τ
   have hdet : Matrix.det
       (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ) = 1 := by
     change ((determinantCharacter ρ (ModularGroup.T ^ (12 : ℤ)) : ℂˣ) : ℂ) = 1

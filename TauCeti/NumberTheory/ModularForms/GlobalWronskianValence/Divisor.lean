@@ -37,16 +37,26 @@ theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
     orderOfVanishingAt
         (modularWronskian k (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)) z =
       orderOfVanishingAt (modularWronskian k F) z := by
-  have hW := modularWronskian_sum_smul hF (A : Matrix (Fin r) (Fin r) ℂ) k
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hW
-  rw [hW]
+  have hW (P : Matrix (Fin r) (Fin r) ℂ) :
+      modularWronskian k (fun i τ => ∑ j, P i j * F j τ) =
+        fun τ => P.det * modularWronskian k F τ := by
+    have hfamily : (fun i => ∑ j, P i j • F j) =
+        (fun i τ => ∑ j, P i j * F j τ) := by
+      funext i τ
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    have h := modularWronskian_sum_smul hF P k
+    rw [hfamily] at h
+    funext τ
+    simpa only [Pi.smul_apply, smul_eq_mul] using congrFun h τ
+  rw [hW (A : Matrix (Fin r) (Fin r) ℂ)]
   have hdet : Matrix.det (A : Matrix (Fin r) (Fin r) ℂ) ≠ 0 :=
     Matrix.GeneralLinearGroup.det_ne_zero A
-  simp only [orderOfVanishingAt_def, Function.comp_def, Pi.smul_apply, smul_eq_mul]
+  simp only [orderOfVanishingAt_def, Function.comp_def]
   change (meromorphicOrderAt
     (Matrix.det (A : Matrix (Fin r) (Fin r) ℂ) • (modularWronskian k F ∘ ofComplex))
     (z : ℂ)).untop₀ = _
   rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hdet]
+  rfl
 
 /-- The local order of the actual Wronskian is constant along every `SL₂(ℤ)` orbit. -/
 theorem wronskian_order_smul {r : ℕ} (k : ℤ)
@@ -62,9 +72,12 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
   rw [MulAction.compHom_smul_def,
     ← orderOfVanishingAt_slash (k := totalWeight r k) (modularWronskian k F) hdet z]
   change orderOfVanishingAt ((modularWronskian k F) ∣[totalWeight r k] γ) z = _
+  simp only [totalWeight]
   rw [modularWronskian_slash (k := k) (γ := γ)
     (A := (ρ γ : Matrix (Fin r) (Fin r) ℂ)) hF
-    (fun i => by simpa [Finset.sum_apply] using hρ γ i)]
+    (fun i => by
+      ext τ
+      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun (hρ γ i) τ)]
   have hc : Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) ≠ 0 :=
     Matrix.GeneralLinearGroup.det_ne_zero (ρ γ)
   simp only [orderOfVanishingAt_def, Function.comp_def]
@@ -72,6 +85,7 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     (Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) • (modularWronskian k F ∘ ofComplex))
     (z : ℂ)).untop₀ = _
   rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
+  rfl
 
 /-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space. -/
 def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)

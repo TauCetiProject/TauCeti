@@ -287,14 +287,23 @@ theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℤ)
       wronskianCuspMass k F := by
   let c : ℂ := Matrix.det (A : Matrix (Fin r) (Fin r) ℂ) ^ 12
   have hc : c ≠ 0 := pow_ne_zero 12 (Matrix.GeneralLinearGroup.det_ne_zero A)
-  have hW := modularWronskian_sum_smul hF (A : Matrix (Fin r) (Fin r) ℂ) k
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hW
+  have hW (P : Matrix (Fin r) (Fin r) ℂ) :
+      modularWronskian k (fun i τ => ∑ j, P i j * F j τ) =
+        fun τ => P.det * modularWronskian k F τ := by
+    have hfamily : (fun i => ∑ j, P i j • F j) =
+        (fun i τ => ∑ j, P i j * F j τ) := by
+      funext i τ
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    have h := modularWronskian_sum_smul hF P k
+    rw [hfamily] at h
+    funext τ
+    simpa only [Pi.smul_apply, smul_eq_mul] using congrFun h τ
   have hfun :
       (fun z => modularWronskian k
           (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) z ^ 12) =
         fun z => c * modularWronskian k F z ^ 12 := by
     funext z
-    rw [congrFun hW z, mul_pow]
+    rw [congrFun (hW (A : Matrix (Fin r) (Fin r) ℂ)) z, mul_pow]
   have heq :
       cuspFunction 1 (fun z => modularWronskian k
           (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) z ^ 12) =ᶠ[
