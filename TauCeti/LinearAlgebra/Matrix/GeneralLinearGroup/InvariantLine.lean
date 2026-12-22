@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 
 /-!
@@ -55,8 +56,8 @@ quaternion matrices `i` and `j`.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
-* `MonoidHom.hasInvariantLine_of_forall_mem_zpowers`: over an algebraically closed field, a
-  representation whose values are all powers of one invertible matrix has an invariant line.
+* `MonoidHom.hasInvariantLine_of_pairwise_commute`: over an algebraically closed field, a
+  representation whose values commute pairwise has an invariant line.
 * `MonoidHom.hasInvariantLine_of_forall_apply_one_one_eq`: over an algebraically closed field, a
   representation by `2 × 2` matrices with equal diagonal entries has an invariant line.
 * `MonoidHom.exists_mk_ne_one_of_not_hasInvariantLine`: over an algebraically closed field, a
@@ -253,34 +254,16 @@ section AlgClosed
 variable {G : Type*} [Monoid G] {n : Type*} [Fintype n] [DecidableEq n] {K : Type*} [Field K]
   [IsAlgClosed K]
 
-/-- **A cyclic image has an invariant line.** Over an algebraically closed field, if every value of
-`ρ` is an integer power of one invertible matrix `A`, then an eigenvector of `A` spans a line
-invariant under every `ρ g`. -/
-theorem hasInvariantLine_of_forall_mem_zpowers [Nonempty n] {ρ : G →* GL n K} (A : GL n K)
-    (hρ : ∀ g, ρ g ∈ Subgroup.zpowers A) : ρ.HasInvariantLine := by
-  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (toLin' (A : Matrix n n K))
-  obtain ⟨v, hv⟩ := hc.exists_hasEigenvector
-  have hAv : (A : Matrix n n K) *ᵥ v = c • v := by simpa using hv.apply_eq_smul
-  -- The inverse of `A` acts on `v` by `c⁻¹`, so each power `A ^ m` acts on `v` by `c ^ m`.
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul, ← mulVec_zero (A : Matrix n n K)] at hAv
-    exact hv.2 (mulVec_injective_of_isUnit A.isUnit hAv)
-  have hAinv : ((A⁻¹ : GL n K) : Matrix n n K) *ᵥ v = c⁻¹ • v := by
-    rw [eq_inv_smul_iff₀ hc0, ← mulVec_smul, ← hAv]
-    simp [mulVec_mulVec]
-  have hpow (m : ℤ) : ((A ^ m : GL n K) : Matrix n n K) *ᵥ v = c ^ m • v := by
-    induction m using Int.induction_on with
-    | zero => simp
-    | succ i ih =>
-      simp only [zpow_add_one, Units.val_mul, ← mulVec_mulVec, hAv, mulVec_smul, ih, smul_smul,
-        zpow_add_one₀ hc0, mul_comm]
-    | pred i ih =>
-      simp only [zpow_sub_one, Units.val_mul, ← mulVec_mulVec, hAinv, mulVec_smul, ih, smul_smul,
-        zpow_sub_one₀ hc0, mul_comm]
-  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨v, hv.2, fun g ↦ ?_⟩
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hρ g)
-  exact ⟨c ^ m, by rw [← hm, hpow]⟩
+/-- **A commuting image has an invariant line.** Over an algebraically closed field, if the values
+of `ρ` commute pairwise, then a joint eigenvector of all `ρ g` spans a line invariant under every
+`ρ g`. -/
+theorem hasInvariantLine_of_pairwise_commute [Nonempty n] {ρ : G →* GL n K}
+    (hρ : Pairwise fun g h ↦ Commute (ρ g) (ρ h)) : ρ.HasInvariantLine := by
+  obtain ⟨c, v, hv, hmem⟩ := TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed
+    (fun g ↦ toLin' (ρ g : Matrix n n K)) fun g h hgh ↦
+      ((hρ hgh).units_val).map (toLinAlgEquiv' : Matrix n n K ≃ₐ[K] Module.End K (n → K))
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨v, hv, fun g ↦ ⟨c g, ?_⟩⟩
+  simpa using Module.End.mem_eigenspace_iff.1 (hmem g)
 
 end AlgClosed
 

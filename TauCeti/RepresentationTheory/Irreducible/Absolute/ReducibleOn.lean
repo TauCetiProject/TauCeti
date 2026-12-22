@@ -31,9 +31,9 @@ unchanged by every extension of the coefficient field. In arbitrary dimension an
 still survives every such extension.
 
 The predicate is antitone in `H`. In positive dimension it holds on every subgroup acting
-trivially, in particular on `⊥`, where every line is invariant, and on every subgroup with cyclic
-image. It is unchanged by conjugating `ρ` by an invertible matrix, by twisting `ρ` by a
-character, and by conjugating `H` by an element of `G`; the last gives its independence of the
+trivially, in particular on `⊥`, where every line is invariant, and on every subgroup with
+commutative image. It is unchanged by conjugating `ρ` by an invertible matrix, by twisting `ρ`
+by a character, and by conjugating `H` by an element of `G`; the last gives its independence of the
 choice of a prime above `ℓ` at decomposition and inertia groups. Two anticommuting values on `H`
 exclude it away from characteristic `2`.
 
@@ -56,8 +56,8 @@ exclude it away from characteristic `2`.
 * `MonoidHom.IsReducibleOn.map`, `MonoidHom.isReducibleOn_map_iff`: extending the coefficient
   field preserves reducibility, and in dimension two also reflects it.
 * `MonoidHom.IsReducibleOn.mono`, `MonoidHom.isReducibleOn_of_le_ker`,
-  `MonoidHom.isReducibleOn_bot`, `MonoidHom.isReducibleOn_of_isCyclic`: smaller subgroups,
-  trivially acting subgroups and subgroups with cyclic image.
+  `MonoidHom.isReducibleOn_bot`, `MonoidHom.isReducibleOn_of_isMulCommutative`: smaller
+  subgroups, trivially acting subgroups and subgroups with commutative image.
 * `MonoidHom.isReducibleOn_conj_iff`, `MonoidHom.isReducibleOn_scalarTwist_iff`: invariance under
   change of basis and under twisting by a character.
 * `MonoidHom.isReducibleOn_map_conj_iff`, `MonoidHom.isReducibleOn_stabilizer_smul_iff`,
@@ -144,16 +144,16 @@ theorem isReducibleOn_of_le_ker [Nonempty n] (hH : H ≤ ρ.ker) : ρ.IsReducibl
 theorem isReducibleOn_bot [Nonempty n] : ρ.IsReducibleOn ⊥ :=
   isReducibleOn_of_le_ker bot_le
 
-/-- **A subgroup with cyclic image is reducible**, in positive dimension: an eigenvector over
-`k^alg` of a generator of the image spans an invariant line. -/
-theorem isReducibleOn_of_isCyclic [Nonempty n] (hH : IsCyclic (H.map ρ)) : ρ.IsReducibleOn H := by
-  obtain ⟨A, hA⟩ := IsCyclic.exists_generator (α := H.map ρ)
+/-- **A subgroup with commutative image is reducible**, in positive dimension: the commuting
+values of `ρ` on `H` have a joint eigenvector over `k^alg`, which spans an invariant line. -/
+theorem isReducibleOn_of_isMulCommutative [Nonempty n] (hH : IsMulCommutative (H.map ρ)) :
+    ρ.IsReducibleOn H := by
   rw [isReducibleOn_iff_hasInvariantLine]
-  refine hasInvariantLine_of_forall_mem_zpowers
-    (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k)) (A : GL n k)) fun g ↦ ?_
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hA ⟨ρ g, Subgroup.mem_map_of_mem ρ g.property⟩)
-  refine Subgroup.mem_zpowers_iff.2 ⟨m, ?_⟩
-  simp [← map_zpow, ← Subgroup.coe_zpow, hm]
+  refine hasInvariantLine_of_pairwise_commute fun g h _ ↦ ?_
+  have hgh : Commute (⟨ρ g, Subgroup.mem_map_of_mem ρ g.property⟩ : H.map ρ)
+      ⟨ρ h, Subgroup.mem_map_of_mem ρ h.property⟩ := mul_comm' _ _
+  exact (Submonoid.commute_coe_coe.2 hgh).map
+    (GeneralLinearGroup.map (algebraMap k (AlgebraicClosure k)))
 
 /-- Diagonal values on `H` give reducibility on `H`, in positive dimension. -/
 theorem isReducibleOn_of_forall_isDiag [Nonempty n]
