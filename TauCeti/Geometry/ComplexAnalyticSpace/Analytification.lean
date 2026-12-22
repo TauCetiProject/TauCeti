@@ -115,8 +115,9 @@ theorem restrict (h : IsAnalytificationOn φ W) {W' : Opens S.left} (hW : W' ≤
     obtain ⟨l, rfl⟩ := h.exists_hom f (hf.trans hW)
     have hl : Set.range l.hom.left.base ⊆ φ.left.base ⁻¹' (W' : Set S.left) := by
       rwa [LocallyRingedSpace.range_base_subset_preimage_iff, ← Over.comp_left]
-    refine ⟨restrictLift l hl, ?_⟩
-    rw [← ObjectProperty.FullSubcategory.comp_hom_assoc, restrictLift_comp_ofRestrict]
+    obtain ⟨m, rfl⟩ : ∃ m, m ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') = l :=
+      ⟨restrictLift l hl, restrictLift_comp_ofRestrict l hl⟩
+    exact ⟨m, (Category.assoc _ _ _).symm⟩
 
 /-- A morphism of locally ringed spaces which factors through the analytification of `W` has image
 in `W`. -/
@@ -356,7 +357,8 @@ private theorem glued_hom_ext {G : ComplexAnalyticSpace.{u}} {Φ : G.obj ⟶ S} 
         exact range_ofRestrict_comp_subset _ _
       refine ⟨LocallyRingedSpace.IsOpenImmersion.lift _ _ hd',
         LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ hd', ?_⟩
-      rw [← hc i, Over.comp_left, LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc]
+      rw [← hc i, Over.comp_left _ _ _ (c i).hom Φ,
+        LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc]
       exact (Category.assoc _ _ _).trans
         (congrArg (o.hom.left ≫ ·) (congrArg (fun k ↦ k.left) hd))
     obtain ⟨l, hl, hl'⟩ := key a rfl
