@@ -54,10 +54,8 @@ private theorem MemW1pLoc.memLpLoc_real_of_inv_sub_inv_le {u : E → ℝ} {p q :
   refine memLpLoc_iff.2 fun K hKΩ hK => ?_
   obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
   obtain ⟨v, hv, -⟩ := hu.exists_w1p hD hWc hWΩ
-  rw [← hK.isClosed.closure_eq] at hKW
   obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le (μ := μ) (Ω := W) hpq hgap
-    (by rwa [hK.isClosed.closure_eq]) hKW
-  rw [hK.isClosed.closure_eq] at hKW
+    (hK.isClosed.closure_eq.symm ▸ hK) (hK.isClosed.closure_eq.symm ▸ hKW)
   have hvK := ae_restrict_of_ae_restrict_of_subset hKW hv
   exact (memLp_congr_ae hvK).1 ((memLp_iff_eLpNorm_of_ne_zero
     (by exact_mod_cast (zero_lt_one.trans_le (hp.trans hpq)).ne')).2

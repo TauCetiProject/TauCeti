@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 
 /-!
 # Vector-valued forms: Hodge star, pairing and self-duality
@@ -69,7 +70,9 @@ preserves the pairing when it preserves `B`; reversing the orientation exchanges
 * `Orientation.vectorFormSelfDualPart_neg_orientation`: reversing the orientation exchanges the two
   parts.
 * `LinearMap.BilinForm.vectorFormInner_two_eq_sum_fin_four`: the pairing of two-forms in a `Fin 4`
-  frame, `⟨F, G⟩ = ∑_{i < j} B (F_ij, G_ij)`, and
+  frame, `⟨F, G⟩ = ∑_{i < j} B (F_ij, G_ij)`, so that the Hilbert–Schmidt energy of a two-form with
+  values in an inner product space is twice its pairing with itself
+  (`ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner`), and
   `Orientation.vectorFormInner_vectorFormHodgeStar_fin_four`: `⟨F, ⋆G⟩` in a positive `Fin 4`
   frame.
 * `Orientation.apply_ιMulti_two_of_vectorFormHodgeStar_eq_self`,
@@ -253,6 +256,29 @@ theorem posDef_vectorFormInner (hB : B.toQuadraticMap.PosDef) :
     (Ne.symm ((vectorFormInner_self_eq_zero hB).not.mpr hF))
 
 end LinearMap.BilinForm
+
+/-- **The Hilbert–Schmidt energy of a two-form in dimension four** is twice the pairing
+`LinearMap.BilinForm.vectorFormInner (innerₗ G) 2 F' F'`, where `F' : ⋀² E →ₗ[ℝ] G` is the
+continuous bilinear map `F` read on `⋀² E` (`F' (v ∧ w) = F v w`). Halved, both sides are
+`|F|² = ½ ∑_{j,k} |F_jk|² = ∑_{j < k} |F_jk|²`. -/
+theorem ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] (hE : finrank ℝ E = 4)
+    {F : E →L[ℝ] E →L[ℝ] G} {F' : ⋀[ℝ]^2 E →ₗ[ℝ] G}
+    (hF : ∀ v w, F' (ιMulti ℝ 2 ![v, w]) = F v w) :
+    F.bilinearHilbertSchmidtEnergy =
+      2 * LinearMap.BilinForm.vectorFormInner (innerₗ G) 2 F' F' := by
+  let b := (stdOrthonormalBasis ℝ E).reindex (finCongr hE)
+  have hs (v : E) : F v v = 0 := by
+    rw [← hF, AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) rfl (by decide), map_zero]
+  have hw (v w : E) : ‖F w v‖ = ‖F v w‖ := by
+    have h : F v w + F w v = 0 := by simpa [hs, add_comm] using hs (v + w)
+    rw [eq_neg_of_add_eq_zero_right h, norm_neg]
+  rw [F.bilinearHilbertSchmidtEnergy_eq_sum b b,
+    LinearMap.BilinForm.vectorFormInner_two_eq_sum_fin_four _ b]
+  simp only [hF, innerₗ_apply_apply, real_inner_self_eq_norm_sq, Fin.sum_univ_four, hs,
+    hw (b 0) (b 1), hw (b 0) (b 2), hw (b 0) (b 3), hw (b 1) (b 2), hw (b 1) (b 3),
+    hw (b 2) (b 3), norm_zero]
+  ring
 
 namespace Orientation
 

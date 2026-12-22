@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Topology.Algebra.Lie.Bracket
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
@@ -348,87 +349,18 @@ theorem isRoughPotential_of_contDiffOn [FiniteDimensional ℝ E] [BorelSpace E] 
     (hA : ContDiffOn ℝ 1 A Ω) : S.IsRoughPotential Ω A μ :=
   hA.memW1pLoc
 
-section Bilinear
-
-variable {X F G H : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup F]
-  [NormedAddCommGroup G] [NormedAddCommGroup H] [NormedSpace ℝ F] [NormedSpace ℝ G]
-  [NormedSpace ℝ H] {α : Type*} [MeasurableSpace α] {ν : Measure α}
-
-private theorem isBoundedBilinearMap_bilinearComp (L : F →L[ℝ] F →L[ℝ] F) :
-    IsBoundedBilinearMap ℝ fun q : (X →L[ℝ] F) × (X →L[ℝ] F) => L.bilinearComp q.1 q.2 where
-  add_left _ _ _ := by ext; simp
-  smul_left _ _ _ := by ext; simp
-  add_right _ _ _ := by ext; simp
-  smul_right _ _ _ := by ext; simp
-  bound := by
-    refine ⟨‖L‖ + 1, by positivity, fun b c => ?_⟩
-    refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w => ?_
-    calc ‖L (b v) (c w)‖ ≤ ‖L‖ * ‖b v‖ * ‖c w‖ := L.le_opNorm₂ _ _
-      _ ≤ (‖L‖ + 1) * (‖b‖ * ‖v‖) * (‖c‖ * ‖w‖) := by
-        gcongr
-        exacts [(lt_add_one _).le, b.le_opNorm v, c.le_opNorm w]
-      _ = (‖L‖ + 1) * ‖b‖ * ‖c‖ * ‖v‖ * ‖w‖ := by ring
-
-/-! The type arguments below are explicit because unifying them through the norms on spaces of
-continuous linear maps is slow. -/
-
-omit [NormedSpace ℝ G] in
-private theorem aestronglyMeasurable_sub_add {f g h : α → G} (hf : AEStronglyMeasurable f ν)
-    (hg : AEStronglyMeasurable g ν) (hh : AEStronglyMeasurable h ν) :
-    AEStronglyMeasurable (fun x => f x - g x + h x) ν :=
-  (hf.sub hg).add hh
-
-omit [NormedSpace ℝ G] in
-private theorem memLp_sub_add {p : ℝ≥0∞} {f g h : α → G} (hf : MemLp f p ν) (hg : MemLp g p ν)
-    (hh : MemLp h p ν) : MemLp (fun x => f x - g x + h x) p ν :=
-  (hf.sub hg).add hh
-
-/-- A field `D - Dᵀ + L (a, a)`, with `D` in `Lʳ` and `a` in `Lᵖ` for `2/p = 1/r`, is in `Lʳ`. -/
-private theorem memLp_sub_flip_add_bilinearComp {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
-    (L : F →L[ℝ] F →L[ℝ] F) {D : α → X →L[ℝ] X →L[ℝ] F} {a : α → X →L[ℝ] F}
-    (hD : MemLp D r ν) (ha : MemLp a p ν) :
-    MemLp (fun x => D x - (D x).flip + L.bilinearComp (a x) (a x)) r ν := by
-  let B : (X →L[ℝ] F) →L[ℝ] (X →L[ℝ] F) →L[ℝ] X →L[ℝ] X →L[ℝ] F :=
-    IsBoundedBilinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := X →L[ℝ] F) (F := X →L[ℝ] F)
-      (G := X →L[ℝ] X →L[ℝ] F) (isBoundedBilinearMap_bilinearComp L)
-  have hDf :=
-    ContinuousLinearMap.comp_memLp' (E := X →L[ℝ] X →L[ℝ] F) (F := X →L[ℝ] X →L[ℝ] F) (𝕜 := ℝ)
-      (𝕜' := ℝ) (σ := RingHom.id ℝ)
-      (ContinuousLinearMap.flipₗᵢ ℝ X X F).toContinuousLinearEquiv.toContinuousLinearMap hD
-  have haa :=
-    ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := X →L[ℝ] F) (F := X →L[ℝ] F)
-      (G := X →L[ℝ] X →L[ℝ] F) (p := p) (q := p) (μ := ν) r B ha ha
-  simp only [B, ContinuousLinearMap.coe_flipₗᵢ, IsBoundedBilinearMap.toContinuousLinearMap_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    Function.comp_def] at hDf haa
-  exact memLp_sub_add (G := X →L[ℝ] X →L[ℝ] F) hD hDf haa
-
-/-- The field `D - Dᵀ + L (a, a)` is almost everywhere strongly measurable when `D` and `a` are. -/
-private theorem aestronglyMeasurable_sub_flip_add_bilinearComp (L : F →L[ℝ] F →L[ℝ] F)
-    {D : α → X →L[ℝ] X →L[ℝ] F} {a : α → X →L[ℝ] F} (hD : AEStronglyMeasurable D ν)
-    (ha : AEStronglyMeasurable a ν) :
-    AEStronglyMeasurable (fun x => D x - (D x).flip + L.bilinearComp (a x) (a x)) ν := by
-  let B : (X →L[ℝ] F) →L[ℝ] (X →L[ℝ] F) →L[ℝ] X →L[ℝ] X →L[ℝ] F :=
-    IsBoundedBilinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := X →L[ℝ] F) (F := X →L[ℝ] F)
-      (G := X →L[ℝ] X →L[ℝ] F) (isBoundedBilinearMap_bilinearComp L)
-  have hDf : AEStronglyMeasurable (fun x => ContinuousLinearMap.flipₗᵢ ℝ X X F (D x)) ν :=
-    (ContinuousLinearMap.flipₗᵢ ℝ X X F).continuous.comp_aestronglyMeasurable hD
-  have haa :=
-    (ContinuousLinearMap.continuous₂ (𝕜 := ℝ) (E := X →L[ℝ] F) (F := X →L[ℝ] F)
-      (G := X →L[ℝ] X →L[ℝ] F) B).comp_aestronglyMeasurable (ha.prodMk ha)
-  simp only [B, ContinuousLinearMap.coe_flipₗᵢ, IsBoundedBilinearMap.toContinuousLinearMap_apply]
-    at hDf haa
-  exact aestronglyMeasurable_sub_add (G := X →L[ℝ] X →L[ℝ] F) hD hDf haa
-
-end Bilinear
-
 /-- The weak curvature is almost everywhere strongly measurable. -/
 theorem HasCurvatureOn.aestronglyMeasurable [FiniteDimensional ℝ E]
-    (h : S.HasCurvatureOn Ω A F μ) : AEStronglyMeasurable F (μ.restrict Ω) :=
-  let ⟨_, hD, hFD⟩ := h
-  (aestronglyMeasurable_sub_flip_add_bilinearComp (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
-    hD.locallyIntegrableOn_deriv.aestronglyMeasurable
-    hD.locallyIntegrableOn.aestronglyMeasurable).congr hFD.symm
+    (h : S.HasCurvatureOn Ω A F μ) : AEStronglyMeasurable F (μ.restrict Ω) := by
+  obtain ⟨D, hD, hFD⟩ := h
+  have hD' := hD.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have ha := hD.locallyIntegrableOn.aestronglyMeasurable
+  have hDf := (ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).continuous
+    |>.comp_aestronglyMeasurable hD'
+  have haa := ContinuousLinearMap.continuous_bilinearComp.comp_aestronglyMeasurable
+    (aestronglyMeasurable_const (b := lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).prodMk
+      (ha.prodMk ha))
+  exact ((hD'.sub hDf).add haa).congr hFD.symm
 
 /-- **The curvature of a rough potential lies in `L^{d/2}_loc`**, in dimension `d`. The bracket
 `[A, A]` is locally `L^{d/2}` because `W^{1,d/2}_loc ⊆ L^d_loc`. -/
@@ -440,7 +372,23 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
     rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, mul_two]⟩
   have hDp := memLpLoc_iff.1 (MemW1pLoc.memLpLoc_of_hasWeakFDerivOn hA hD)
   have hAd := memLpLoc_iff.1 hA.memLpLoc_finrank
-  exact MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK => memLp_sub_flip_add_bilinearComp
-    (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra) (hDp K hKΩ hK) (hAd K hKΩ hK)) hFD.symm
+  -- The bracket term `[A, A]` is the bilinear map `(b, c) ↦ [b ·, c ·]` applied to `(A, A)`.
+  let B := ContinuousLinearMap.precompL E
+    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
+  have hB (b c : E →L[ℝ] S.NormedLieAlgebra) :
+      B b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := rfl
+  refine MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK => ?_) hFD.symm
+  -- The type arguments are explicit because unifying them through the norms on spaces of
+  -- continuous linear maps is slow.
+  have hDf := ContinuousLinearMap.comp_memLp' (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (F := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (𝕜 := ℝ) (𝕜' := ℝ) (σ := RingHom.id ℝ)
+    ((ContinuousLinearMap.flipₗᵢ ℝ E E S.NormedLieAlgebra).toContinuousLinearEquiv
+      |>.toContinuousLinearMap) (hDp K hKΩ hK)
+  have haa := ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
+    (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (finrank ℝ E / 2) B (hAd K hKΩ hK) (hAd K hKΩ hK)
+  simp only [hB, ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_def] at hDf haa
+  exact ((hDp K hKΩ hK).sub hDf).add haa
 
 end TauCeti.CompactMatrixStructureGroup

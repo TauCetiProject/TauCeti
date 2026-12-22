@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.TwoFormNorm
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -19,13 +19,15 @@ real inner product space `E` of finite dimension `d`. The pointwise size of its 
 
 `|F|² = ½ ∑_{j,k} ⟨F_{jk}, F_{jk}⟩ = ∑_{j<k} ⟨F_{jk}, F_{jk}⟩`, `F_{jk} = F(eⱼ, eₖ)`,
 
-for any orthonormal basis `(eⱼ)` of `E` (`TauCeti.twoFormNormSq`), and its energy is
+for any orthonormal basis `(eⱼ)` of `E`, that is half the Hilbert–Schmidt energy
+`ContinuousLinearMap.bilinearHilbertSchmidtEnergy` of `F`, and its energy is
 
 `ℰ(A) = ∫_Ω |F|²`,
 
 an element of `[0, ∞]` (`TauCeti.CompactMatrixStructureGroup.energy`). In dimension four `|F|²` is
 the pairing `LinearMap.BilinForm.vectorFormInner` of `F` with itself, in which the pointwise
-Bogomol'nyi inequality is stated (`TauCeti.twoFormNormSq_eq_vectorFormInner`).
+Bogomol'nyi inequality is stated
+(`ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner`).
 
 A potential has **finite energy** on `Ω` when it is a rough potential, that is, of class
 `W^{1,d/2}_loc(Ω)`, and its energy is finite
@@ -63,35 +65,20 @@ open scoped ENNReal
 
 namespace TauCeti
 
-private theorem memLp_two_iff_lintegral_ofReal_sq_norm {α G : Type*} [MeasurableSpace α]
-    {ν : Measure α} [NormedAddCommGroup G] {f : α → G} (hf : AEStronglyMeasurable f ν) :
-    MemLp f 2 ν ↔ ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂ν < ∞ := by
-  rw [hf.memLp_two_iff_lintegral_enorm_sq_lt_top]
-  simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-
-/-- The weight `c²` contributes `|c|^d` to the power `d / 2`. -/
-private theorem enorm_sq_smul_rpow {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (c : ℝ)
-    (d : ℕ) (y : G) :
-    ‖c ^ 2 • y‖ₑ ^ (d / 2 : ℝ) = ENNReal.ofReal (|c| ^ d) * ‖y‖ₑ ^ (d / 2 : ℝ) := by
-  have hd : (0 : ℝ) ≤ d / 2 := by positivity
-  rw [← ofReal_norm (c ^ 2 • y), norm_smul, ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm y,
-    ENNReal.mul_rpow_of_nonneg _ _ hd, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hd, norm_pow,
-    Real.norm_eq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg c), Nat.cast_ofNat,
-    mul_div_cancel₀ _ two_ne_zero, Real.rpow_natCast]
-
 namespace CompactMatrixStructureGroup
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 /-- The **energy** `∫_Ω |F|²` on `Ω` of a potential `A` with values in the Lie algebra of `S`, where
-`F` is the weak curvature of `A`. It does not depend on the choice of `F` among the functions that
-agree almost everywhere (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`), and it is
-`∞` if `A` has no weak curvature on `Ω`. -/
+`F` is the weak curvature of `A` and `|F|²` is half the Hilbert–Schmidt energy of `F`. It does not
+depend on the choice of `F` among the functions that agree almost everywhere
+(`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`), and it is `∞` if `A` has no weak
+curvature on `Ω`. -/
 def energy (Ω : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra) (μ : Measure E := by volume_tac) :
     ℝ≥0∞ :=
   ⨅ (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (_ : S.HasCurvatureOn Ω A F μ),
-    ∫⁻ x in Ω, ENNReal.ofReal (twoFormNormSq (F x)) ∂μ
+    ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ
 
 /-- `S.IsFiniteEnergyPotential Ω A μ` says that `A` is the potential on `Ω` of a **finite-energy
 connection** on the trivial bundle: it is a rough potential, that is, of class `W^{1,d/2}_loc(Ω)`
@@ -109,14 +96,14 @@ variable {S} {μ : Measure E} {Ω Ω' : Opens E} {A A' : E → E →L[ℝ] S.Nor
 /-- The energy is at most the integral of `|F|²` for a curvature `F`; there is equality by
 `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`. -/
 theorem HasCurvatureOn.energy_le (h : S.HasCurvatureOn Ω A F μ) :
-    S.energy Ω A μ ≤ ∫⁻ x in Ω, ENNReal.ofReal (twoFormNormSq (F x)) ∂μ :=
+    S.energy Ω A μ ≤ ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ :=
   iInf₂_le F h
 
 variable [BorelSpace E]
 
 /-- **The energy is `∫_Ω |F|²`** for every version `F` of the curvature. -/
 theorem HasCurvatureOn.energy_eq (h : S.HasCurvatureOn Ω A F μ) :
-    S.energy Ω A μ = ∫⁻ x in Ω, ENNReal.ofReal (twoFormNormSq (F x)) ∂μ := by
+    S.energy Ω A μ = ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ := by
   refine le_antisymm h.energy_le (le_iInf₂ fun F' h' => ?_)
   exact (lintegral_congr_ae ((h.ae_eq h').mono fun x hx => by simp only [hx])).le
 
@@ -147,8 +134,8 @@ curvature is square integrable. -/
 theorem HasCurvatureOn.energy_lt_top_iff
     (h : S.HasCurvatureOn Ω A F μ) : S.energy Ω A μ < ∞ ↔ MemLp F 2 (μ.restrict Ω) := by
   have hF : MemLp F 2 (μ.restrict Ω) ↔ ∫⁻ x in Ω, ENNReal.ofReal (‖F x‖ ^ 2) ∂μ < ∞ :=
-    memLp_two_iff_lintegral_ofReal_sq_norm (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
-      h.aestronglyMeasurable
+    AEStronglyMeasurable.memLp_two_iff_lintegral_ofReal_sq_norm_lt_top
+      (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) h.aestronglyMeasurable
   have hc {f g : E → ℝ} (c : ℝ) (hc : 0 ≤ c) (hfg : ∀ x, f x ≤ c * g x)
       (hg : ∫⁻ x in Ω, ENNReal.ofReal (g x) ∂μ < ∞) :
       ∫⁻ x in Ω, ENNReal.ofReal (f x) ∂μ < ∞ :=
@@ -160,15 +147,19 @@ theorem HasCurvatureOn.energy_lt_top_iff
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
       _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg
   rw [h.energy_eq, hF]
-  exact ⟨hc 2 two_pos.le fun x => sq_norm_le_two_mul_twoFormNormSq (F x),
-    hc _ (by positivity) fun x => twoFormNormSq_le (F x)⟩
+  exact ⟨hc 2 two_pos.le fun x => by
+      simpa using (F x).sq_norm_le_bilinearHilbertSchmidtEnergy,
+    hc (2⁻¹ * (finrank ℝ E * finrank ℝ E)) (by positivity) fun x => by
+      rw [mul_assoc]
+      gcongr
+      exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
 
 private theorem energy_ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤
       S.energy Ω A μ := by
   refine le_iInf₂ fun F hF => (hF.ad g).energy_le.trans_eq ?_
-  refine lintegral_congr fun x => congrArg ENNReal.ofReal (twoFormNormSq_congr fun v w => ?_)
-  simp
+  exact lintegral_congr fun x => congrArg (fun t => ENNReal.ofReal (2⁻¹ * t))
+    ((F x).bilinearHilbertSchmidtEnergy_compL_linearIsometry (S.Ad g).toLinearIsometry)
 
 /-- **The energy is invariant under constant gauge transformations.** -/
 theorem energy_ad (g : S.group) :
@@ -187,6 +178,16 @@ section Dilate
 
 variable [μ.IsAddHaarMeasure]
 
+/-- The change of variables `x ↦ c x` in a weighted lower integral over `Ω' = c⁻¹ Ω`. -/
+private theorem setLIntegral_ofReal_mul_comp_smul {c : ℝ} (hc : c ≠ 0)
+    (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) (t : ℝ) (f : E → ℝ≥0∞) :
+    ∫⁻ x in Ω', ENNReal.ofReal t * f (c • x) ∂μ =
+      ENNReal.ofReal (|(c ^ finrank ℝ E)⁻¹| * t) * ∫⁻ x in Ω, f x ∂μ := by
+  have h := Measure.setLIntegral_comp_add_smul μ f 0 hc Ω
+  simp only [zero_add] at h
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hΩ, h, ENNReal.ofReal_mul (abs_nonneg _)]
+  ring
+
 /-- **Scaling of the energy.** In dimension `d` the dilation `A ↦ c A(c ·)` multiplies the energy by
 `c⁴ / |c|^d = |c|^{4-d}`. -/
 theorem energy_dilate {c : ℝ} (hc : c ≠ 0)
@@ -201,20 +202,19 @@ theorem energy_dilate {c : ℝ} (hc : c ≠ 0)
     simpa only [smul_smul, inv_mul_cancel₀ hc, mul_inv_cancel₀ hc, one_smul] using h'
   obtain ⟨F, h⟩ := hF
   rw [h.energy_eq, (h.dilate fun x hx => by rwa [hΩ] at hx).energy_eq]
-  have h1 (x : E) : ENNReal.ofReal (twoFormNormSq (c ^ 2 • F (c • x))) =
-      ENNReal.ofReal (c ^ 4) * ENNReal.ofReal (twoFormNormSq (F (c • x))) := by
-    rw [twoFormNormSq_smul, ENNReal.ofReal_mul (by positivity), ← pow_mul]
-  have hI (f : E → ℝ≥0∞) : ∫⁻ x in Ω', f (c • x) ∂μ =
-      ENNReal.ofReal |(c ^ finrank ℝ E)⁻¹| * ∫⁻ x in Ω, f x ∂μ := by
-    simpa only [hΩ, zero_add] using Measure.setLIntegral_comp_add_smul μ f 0 hc Ω
+  have h1 (x : E) : ENNReal.ofReal (2⁻¹ * (c ^ 2 • F (c • x)).bilinearHilbertSchmidtEnergy) =
+      ENNReal.ofReal (c ^ 4) * ENNReal.ofReal (2⁻¹ * (F (c • x)).bilinearHilbertSchmidtEnergy) := by
+    rw [← ENNReal.ofReal_mul (by positivity),
+      ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul]
+    congr 1
+    simp only [norm_pow, Real.norm_eq_abs, sq_abs]
+    ring
   simp only [h1]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    hI fun x => ENNReal.ofReal (twoFormNormSq (F x)),
-    ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _
+    fun x => ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)]
   congr 2
-  rw [zpow_sub₀ (abs_ne_zero.2 hc), abs_inv, abs_pow, zpow_natCast, div_eq_mul_inv]
-  congr 1
-  exact (Even.pow_abs (by decide) c).symm
+  rw [zpow_sub₀ (abs_ne_zero.2 hc)]
+  simp [abs_pow, div_eq_mul_inv, mul_comm, Even.pow_abs ⟨2, rfl⟩ c]
 
 /-- **In dimension four the energy is invariant under dilations.** -/
 theorem energy_dilate_of_finrank_eq_four (hE : finrank ℝ E = 4) {c : ℝ}
@@ -228,17 +228,21 @@ theorem lintegral_enorm_rpow_dilate {c : ℝ} (hc : c ≠ 0)
     (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
     ∫⁻ x in Ω', ‖c ^ 2 • F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ =
       ∫⁻ x in Ω, ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ := by
+  have hc2 : ‖c ^ 2‖ₑ ^ (finrank ℝ E / 2 : ℝ) = ENNReal.ofReal (|c| ^ finrank ℝ E) := by
+    rw [eNorm_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Real.eNorm_eq_ofReal_abs,
+      ENNReal.ofReal_pow (abs_nonneg c), ← ENNReal.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  -- A shortcut, not found by instance search through the nested spaces of linear maps.
+  have : NormSMulClass ℝ (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :=
+    NormedSpace.toNormSMulClass (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
   have h1 (x : E) : ‖c ^ 2 • F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) =
-      ENNReal.ofReal (|c| ^ finrank ℝ E) * ‖F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) :=
-    enorm_sq_smul_rpow (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) c _ _
-  have hI (f : E → ℝ≥0∞) : ∫⁻ x in Ω', f (c • x) ∂μ =
-      ENNReal.ofReal |(c ^ finrank ℝ E)⁻¹| * ∫⁻ x in Ω, f x ∂μ := by
-    simpa only [hΩ, zero_add] using Measure.setLIntegral_comp_add_smul μ f 0 hc Ω
+      ENNReal.ofReal (|c| ^ finrank ℝ E) * ‖F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) := by
+    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hc2]
   simp only [h1]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    hI fun x => ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ),
-    ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), abs_inv, abs_pow,
-    mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)), ENNReal.ofReal_one, one_mul]
+  rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _ fun x => ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ)]
+  simp [abs_pow, hc]
 
 end Dilate
 
