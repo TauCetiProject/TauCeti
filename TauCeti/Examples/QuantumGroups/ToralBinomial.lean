@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.ChooseDigit
 
-import Mathlib.Tactic
+import Mathlib.Tactic.NormNum
 
 /-!
 # A module over the toral binomials that does not come from a grading: checks
