@@ -40,7 +40,7 @@ open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
-private theorem inv_haar_profile_pow_smul_cancel
+private theorem dyadicWhitneyProfile_pow_smul_fourier_shiftCorrelation_haarStep_smul
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) (k : ℤ) (a : ℕ) (y : Y) :
     (dyadicWhitneyProfile (fun _ : Fin 1 ↦ 3) 0 (fun u ↦
@@ -76,7 +76,7 @@ variable {ι X Y : Type*} [Fintype ι]
 with one Haar factor applied, at cost `9 ^ (a + 1) B C`. Only these filtered inputs need
 belong to `Lᵖ`. Either fibre's Hilbert bound suffices, and the dyadic scales and affine
 frequency changes may vary independently between summands. -/
-theorem MihlinBound.randomized_line_haar_cutoff_pow_le
+theorem MihlinBound.randomized_line_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le
     {m : EuclideanSpace ℝ (Fin 1) → X →L[ℂ] Y} (hm : MihlinBound p.toReal m B)
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
@@ -84,7 +84,9 @@ theorem MihlinBound.randomized_line_haar_cutoff_pow_le
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (a : ℕ)
     (k : ι → ℤ) (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
-    (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
+    (g : ι → ℝ → X) (hg : ∀ i, Integrable (fun ξ ↦
+      𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ))
+        ((c i * ξ + d i) / 2) • g i ξ))
     (hgp : ∀ i, MemLp (𝓕⁻ fun ξ ↦
       𝓕 (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ))
         ((c i * ξ + d i) / 2) • g i ξ) p volume) :
@@ -105,13 +107,7 @@ theorem MihlinBound.randomized_line_haar_cutoff_pow_le
     simpa using (ENNReal.toReal_le_toReal ENNReal.one_ne_top hp_top).mpr hp
   have hq : MihlinBound p.toReal (fun ξ ↦ q ξ • ContinuousLinearMap.id ℂ Y) 9 :=
     mihlinBound_dyadicWhitneyProfile_inv_fourier_shiftCorrelation_haarStep hpR (Or.inr rfl)
-  have hpow := hm.smul_pow hpR hq (a + 1)
-  have hint : Integrable (fun z ↦ ((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)) :=
-    (integrable_shiftCorrelation integrable_haarStep).ofReal
-  have hgφ (i : ι) : Integrable (fun ξ ↦ φ ((c i * ξ + d i) / 2) • g i ξ) :=
-    (hg i).bdd_smul (∫ z, ‖((shiftCorrelation (E := ℝ) haarStep z : ℝ) : ℂ)‖)
-      ((hint.continuous_fourier.comp (by fun_prop)).aestronglyMeasurable)
-      (.of_forall fun ξ ↦ Real.norm_fourier_le_integral_norm _ _)
+  have hpow := hm.pow_smul hpR hq (a + 1)
   have heq (i : ι) (ξ : ℝ) :
       ((Ioo (1 : ℝ) 2).indicator (fun t ↦
         q ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t) ^ (a + 1) •
@@ -123,10 +119,10 @@ theorem MihlinBound.randomized_line_haar_cutoff_pow_le
     by_cases ht : c i * ξ + d i ∈ Ioo (1 : ℝ) 2
     · simp only [indicator_of_mem ht, FunLike.coe_smul, Pi.smul_apply, map_smul]
       rw [smul_comm (φ ((c i * ξ + d i) / 2))]
-      exact inv_haar_profile_pow_smul_cancel ht (k i) a
+      exact dyadicWhitneyProfile_pow_smul_fourier_shiftCorrelation_haarStep_smul ht (k i) a
         (m ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) (c i * ξ + d i)) (g i ξ))
     · simp [ht]
   simpa only [heq] using hpow.randomized_line_cutoff_le (ν := ν) hH hp hp_top k c d hc
-    (fun i ξ ↦ φ ((c i * ξ + d i) / 2) • g i ξ) hgφ hgp
+    (fun i ξ ↦ φ ((c i * ξ + d i) / 2) • g i ξ) hg hgp
 
 end TauCeti

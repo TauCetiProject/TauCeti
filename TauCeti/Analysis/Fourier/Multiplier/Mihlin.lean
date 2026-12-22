@@ -341,7 +341,7 @@ theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
 /-- Multiplication by the `a`-th power of a scalar symbol of Mihlin bound `K` multiplies
 an operator-valued Mihlin bound `B` by at most `K ^ a`. The scalar symbol acts on the output
 fibre, so no relation between the input and output spaces is required. -/
-theorem MihlinBound.smul_pow {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
+theorem MihlinBound.pow_smul {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
     {q : EuclideanSpace ℝ ι → ℂ} {B K : ℝ≥0} (hp : 1 ≤ p)
     (hm : MihlinBound p m B)
     (hq : MihlinBound p (fun ξ ↦ q ξ • ContinuousLinearMap.id ℂ Y) K) (a : ℕ) :
