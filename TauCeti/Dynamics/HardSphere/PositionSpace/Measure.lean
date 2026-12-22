@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace
+import TauCeti.Dynamics.Ergodic.MeasurePreserving.Image
 
 /-!
 # Volume of a flat position space
@@ -142,6 +143,35 @@ theorem regular_volume : Regular (volume : Measure X) := by
   have := isAddHaarMeasure_volume (d := d) (X := X)
   have := secondCountableTopology_of_cover (d := d) (X := X)
   infer_instance
+
+/-- **The cover is measure preserving between the injectivity balls.** -/
+theorem measurePreserving_cover_restrict_eball :
+    MeasurePreserving (cover (d := d) (X := X))
+      (volume.restrict (Metric.eball 0 (radius d X)))
+      (volume.restrict (Metric.eball 0 (radius d X))) := by
+  have hc : Measurable (cover (d := d) (X := X)) := lipschitzWith_cover.continuous.measurable
+  have himage : (cover (d := d) (X := X)) '' Metric.eball 0 (radius d X) =
+      Metric.eball 0 (radius d X) := by
+    rw [image_eball_cover 0 le_rfl, map_zero]
+  have h := measurePreserving_restrict_image (ν := (volume : Measure X)) hc
+    (Metric.isOpen_eball (x := 0) (r := radius d X)).measurableSet
+    fun B hB hBm ↦ volume_image_cover _ hBm (hB.trans (eball_zero_eq d X).subset)
+  rwa [himage] at h
+
+/-- The short lift is a Borel map. -/
+@[fun_prop]
+theorem measurable_shortLift : Measurable (shortLift (d := d) (X := X)) := by
+  classical
+  have h : shortLift (d := d) (X := X) =
+      (Metric.eball (0 : X) (radius d X)).piecewise shortLift fun _ ↦ 0 := by
+    funext x
+    by_cases hx : x ∈ Metric.eball (0 : X) (radius d X)
+    · rw [piecewise_eq_of_mem _ _ _ hx]
+    · rw [piecewise_eq_of_notMem _ _ _ hx, shortLift_eq_zero_of_radius_le]
+      simpa [edist_zero_right] using hx
+  rw [h]
+  exact continuousOn_shortLift.measurable_piecewise continuousOn_const
+    Metric.isOpen_eball.measurableSet
 
 /-- Free transport at fixed time and velocity preserves the position measure. -/
 theorem measurePreserving_freeTransport (t : ℝ) (v : EuclideanSpace ℝ (Fin d)) :
