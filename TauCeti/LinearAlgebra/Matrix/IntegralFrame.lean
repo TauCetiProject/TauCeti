@@ -27,6 +27,7 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.stdDatum`: the standard datum `x ↦ G(x (K | I))` on integral `x`.
 * `TauCeti.IntegralFrame.toGL`: the matrix `P = (K | I | L)` as an element of `GL_κ(O)`, its rows
   and columns read through identifications of `κ` with `m` and with `p ⊕ (n ⊕ p)`.
+* `TauCeti.IntegralFrame.reindex`: the frame with its coordinates read through `σ : m′ ≃ m`.
 
 ## Main results
 
@@ -35,6 +36,7 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.mem_iff_blocks`: `z` is integral exactly when `zK`, `zI`, `zL` are.
 * `TauCeti.IntegralFrame.stdDatum_blocks`: the standard datum at `k K^∨ + w I^∨ + l L^∨` is
   `G (k | w)` if `k, w, l` are integral, and `0` otherwise.
+* `TauCeti.IntegralFrame.stdDatum_reindex`: the standard datum in a reindexed frame.
 * `TauCeti.IntegralFrame.det_fromRows_dualL_mul_det`, `TauCeti.IntegralFrame.exists_unit_eq_det`:
   over a commutative ring, `det (L^∨; x) det (L | K | I) = det (x (K | I))`, and `det (L | K | I)`
   is a unit of `O`.
@@ -183,6 +185,55 @@ theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k
   rw [stdDatum_apply, mul_fromCols]
   simp only [A.mem_iff_blocks]
   simp [Matrix.add_mul, Matrix.mul_assoc]
+
+section Reindex
+
+variable {m' : Type*} [Fintype m'] [DecidableEq m']
+
+/-- The integral frame of `F^{m′}` obtained from one of `F^m` by reading the rows of `K, I, L` and
+the columns of the dual blocks through `σ : m′ ≃ m`. -/
+def reindex (A : IntegralFrame O m n p) (σ : m' ≃ m) : IntegralFrame O m' n p where
+  K := A.K.submatrix σ id
+  I := A.I.submatrix σ id
+  L := A.L.submatrix σ id
+  dualK := A.dualK.submatrix id σ
+  dualI := A.dualI.submatrix id σ
+  dualL := A.dualL.submatrix id σ
+  mem_P i j := by rcases j with j | j | j <;> simp
+  mem_Q i j := by rcases i with i | i | i <;> simp
+  P_mul_Q := by
+    simp [fromCols_mul_fromRows, ← submatrix_mul _ _ _ id _ Function.bijective_id,
+      ← submatrix_add, ← Pi.add_apply]
+  Q_mul_P := by
+    ext i j
+    rcases i with i | i | i <;> rcases j with j | j | j <;> simp [Matrix.one_apply]
+
+@[simp] theorem reindex_K (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).K = A.K.submatrix σ id := (rfl)
+@[simp] theorem reindex_I (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).I = A.I.submatrix σ id := (rfl)
+@[simp] theorem reindex_L (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).L = A.L.submatrix σ id := (rfl)
+@[simp] theorem reindex_dualK (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).dualK = A.dualK.submatrix id σ := (rfl)
+@[simp] theorem reindex_dualI (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).dualI = A.dualI.submatrix id σ := (rfl)
+@[simp] theorem reindex_dualL (A : IntegralFrame O m n p) (σ : m' ≃ m) :
+    (A.reindex σ).dualL = A.dualL.submatrix id σ := (rfl)
+
+/-- The standard datum of `G` in the reindexed frame, at `x` read through the same reindexing, is
+the standard datum of `G` in the original frame at `x`. -/
+@[simp]
+theorem stdDatum_reindex (A : IntegralFrame O m n p) (σ : m' ≃ m) {V : Type*} [Zero V]
+    (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
+    (A.reindex σ).stdDatum G (x.submatrix id σ) = A.stdDatum G x := by
+  classical
+  have h : (∀ i j, x.submatrix id σ i j ∈ O) ↔ ∀ i j, x i j ∈ O :=
+    forall_congr' fun i ↦ σ.forall_congr_left.trans (by simp)
+  simp only [stdDatum_apply, h, reindex_K, reindex_I, mul_fromCols, submatrix_mul_equiv,
+    submatrix_id_id]
+
+end Reindex
 
 section GeneralLinearGroup
 
