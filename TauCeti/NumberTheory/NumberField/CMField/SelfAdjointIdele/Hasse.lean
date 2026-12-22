@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.FiniteIdele
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Translation
@@ -112,7 +113,7 @@ theorem exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq {E E' K L : Type} [F
     [NumberField E] [IsCMField E] [Field E'] [NumberField E'] [Field K] [NumberField K]
     [IsCMField K] [Field L] [NumberField L] [IsCMField L] [Algebra E E'] [Algebra E K] [Algebra E L]
     [Algebra E' L] [Algebra K L] [IsScalarTower E E' L] [IsScalarTower E K L]
-    [IsAbelianGalois E E'] [IsGalois K L]
+    [IsAbelianGalois E E']
     (hL : (IsScalarTower.toAlgHom E K L).fieldRange ⊔ (IsScalarTower.toAlgHom E E' L).fieldRange =
       ⊤) {M : Type*} [CommGroup M] {μ : (𝔸ᶠ[E])ˣ →* M}
     (hμ : ∀ a : Eˣ, μ (FiniteAdeleRing.unitEmbedding (𝓞 E) E a) = 1)
@@ -123,6 +124,7 @@ theorem exists_isSelfAdjoint_star_mul_of_finiteAdeleNorm_eq {E E' K L : Type} [F
     (hx : finiteAdeleNorm K L u = algebraMap K 𝔸ᶠ[K] x * star (finiteAdeleNorm K L u)) :
     ∃ (z : Lˣ) (c : (𝔸ᶠ[L])ˣ), IsSelfAdjoint (star (c : 𝔸ᶠ[L]) *
       (algebraMap L 𝔸ᶠ[L] z * u) * finiteAdeleEquiv L L g.toRingEquiv c) := by
+  have : IsGalois K L := .tower_top_of_fieldRange_sup_fieldRange_eq_top hL
   have hstar (F F' : Type) [Field F] [NumberField F] [IsCMField F] [Field F'] [NumberField F']
       [IsCMField F'] [Algebra F F'] (t : (𝔸ᶠ[F'])ˣ) : Units.map (finiteAdeleNorm F F') (star t) =
         star (Units.map (finiteAdeleNorm F F') t) :=
