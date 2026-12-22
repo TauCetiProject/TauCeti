@@ -484,8 +484,7 @@ variable {R D W : Type*} [CommSemiring R]
 variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
-/-- The map `(f ⊗ g) ∘ Δ` commutes with the two coaction maps. When `D` is a
-coalgebra, this makes it a morphism of left `D`-comodules. -/
+/-- The map `(f ⊗ g) ∘ Δ` commutes with the maps `(f ⊗ id) ∘ Δ` on `C` and `Δ ⊗ id` on `D ⊗ W`. -/
 theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
     (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     ((f : C →ₗ[R] D).mapComul g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =

@@ -12,8 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
 # Induction from the kernel of a quotient with a regular section
 
 For a flat coordinate algebra, the section gives product coordinates, so induction preserves
-epimorphisms. Together with `TauCeti.ComoduleCat.inducedAdjunction`, which gives preservation of
-limits, this yields exactness of induction; that consequence is not stated here.
+epimorphisms.
 -/
 
 public section
@@ -28,9 +27,8 @@ namespace CommHopfAlgCat.IsShortExact
 
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
 
-/-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
-holds for a split extension, and for a short exact sequence with finite constant quotient
-and a chosen lift of each quotient element over the base. -/
+/-- For a short exact sequence `1 → N → G → Q → 1` with `G` flat and a section of `G → Q`,
+induction from `N` to `G` preserves epimorphisms. -/
 theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by

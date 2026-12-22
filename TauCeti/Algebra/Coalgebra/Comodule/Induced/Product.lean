@@ -20,9 +20,6 @@ isomorphic on underlying modules to `V ↦ V ⊗ W`. It preserves epimorphisms a
 finite, finite comodules. The map `(f ⊗ g) ∘ Δ` is `LinearMap.mapComul` from
 `TauCeti.Algebra.Coalgebra.Hom`.
 
-Together with `TauCeti.ComoduleCat.inducedAdjunction` (target universe `max v x`), which gives
-preservation of limits, this yields exactness of induction; that consequence is not stated here.
-
 ## Main definitions
 
 * `TauCeti.Comodule.inducedEquivOfBijective`: the isomorphism `Ind_f V ≃ V ⊗ W`.
