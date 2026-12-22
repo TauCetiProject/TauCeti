@@ -132,6 +132,24 @@ theorem act_comp_hom_comp {X : Over S'} (D : DescentDatum p X) :
     D.act ≫ X.hom ≫ p = pullback.snd p (X.hom ≫ p) ≫ X.hom ≫ p := by
   rw [D.act_hom_assoc, pullback.condition]
 
+/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `s₂ · x` lie over the same point of `S`. This is
+the compatibility defining the face map `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`. -/
+theorem fst_comp_eq_snd_act_comp {X : Over S'} (D : DescentDatum p X) :
+    pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ p =
+      (pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ D.act) ≫ X.hom ≫ p := by
+  rw [Category.assoc, D.act_hom_assoc]
+  exact pullback.condition
+
+variable (p) in
+/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `x` lie over the same point of `S`. This is the
+compatibility defining the face map `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
+theorem fst_comp_eq_snd_snd_comp (X : Over S') :
+    pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ p =
+      (pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ pullback.snd p (X.hom ≫ p)) ≫
+        X.hom ≫ p := by
+  rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
+  exact pullback.condition
+
 /-- Acting by `π x` undoes the action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every
 point `x` of `X` is obtained by acting with `π x` on the point `s · x` in the fibre over any `s`
 with the same image in `S`. -/

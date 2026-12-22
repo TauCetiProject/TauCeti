@@ -42,6 +42,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
   restrictions of a glued function.
 * `Equiv.piFinsetUnion_symm_apply`: the inverse of `Equiv.piFinsetUnion` takes restrictions.
 * `Equiv.restrict₂_piFinsetUnion_assoc`: associativity of gluing.
+* `TauCeti.exists_eq_comp_restrict_of_forall_eq`: a function on a set of dependent functions that
+  depends only on the coordinates in a finite set factors through the restriction to it.
 -/
 
 public section
@@ -194,3 +196,15 @@ theorem restrict₂_piFinsetUnion_assoc (hst : Disjoint s t) (hsu : Disjoint s u
       piFinsetUnion_right π _ hu]
 
 end Equiv
+
+namespace TauCeti
+
+/-- A function on a set `X` of dependent functions whose values depend only on the coordinates in
+the finite set `s` factors through the restriction to `s`. -/
+theorem exists_eq_comp_restrict_of_forall_eq {ι E : Type*} {π : ι → Type*} {X : Set (∀ i, π i)}
+    {s : Finset ι} [Nonempty E] {f : X → E}
+    (hf : ∀ x y : X, (∀ i ∈ s, x.val i = y.val i) → f x = f y) :
+    ∃ g : (∀ i : s, π i) → E, f = g ∘ s.restrict ∘ Subtype.val :=
+  (Function.factorsThrough_iff f).1 fun x y h ↦ hf x y fun i hi ↦ congrFun h ⟨i, hi⟩
+
+end TauCeti
