@@ -30,10 +30,10 @@ only.
 
 ## Main results
 
-* `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
-  they agree on pure tensors.
-* `TauCeti.RestrictedTensor.subsingleton_of_infinite_setOf_ref_eq_zero`: a restricted tensor product
-  with infinitely many zero references is zero.
+* `TauCeti.RestrictedTensor.changeRef_tprod`, `TauCeti.RestrictedTensor.changeRef_ofFinite`: the
+  change of references on pure tensors and on finite stages.
+* `TauCeti.RestrictedTensor.changeRef_symm`, `TauCeti.RestrictedTensor.changeRef_refl`,
+  `TauCeti.RestrictedTensor.changeRef_trans`: inverses and composites of changes of references.
 * `TauCeti.RestrictedTensor.mapAlmost_tprod`, `TauCeti.RestrictedTensor.mapAlmost_ofFinite`: the
   induced map on pure tensors and on finite stages.
 * `TauCeti.RestrictedTensor.mapAlmost_comp`: functoriality.
@@ -53,44 +53,21 @@ variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R]
   {W'' : ι → Type*} [∀ i, AddCommMonoid (W'' i)] [∀ i, Module R (W'' i)]
   {w : ∀ i, W i} {w' : ∀ i, W' i} {w'' : ∀ i, W'' i}
 
-/-- A pure tensor of a finite stage is the pure tensor of the family completed by the
-references. -/
-theorem ofFinite_tprod (S : Finset ι) (f : ∀ i : S, W i) :
-    ofFinite R W w S (PiTensorProduct.tprod R f) =
-      tprod R w (Function.updateFinset w S f) (S.finite_toSet.subset fun i hi ↦ by
-        by_contra h
-        exact hi (Function.updateFinset_apply_of_notMem h)) := by
-  rw [tprod_eq_ofFinite _ _ S fun i hi ↦ Function.updateFinset_apply_of_notMem hi]
-  congr 2
-  funext i
-  exact (Function.updateFinset_apply_of_mem i.property).symm
+omit [DecidableEq ι] [∀ i, AddCommMonoid (W i)] in
+/-- Families which agree almost everywhere with a third one agree almost everywhere. -/
+theorem finite_setOf_ne_trans {f u v : ∀ i, W i} (h : {i | f i ≠ u i}.Finite)
+    (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
+  (h.union h').subset fun i hi ↦ by
+    by_contra hn
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
+    exact hi (hn.1.trans hn.2)
 
-/-- Linear maps out of a restricted tensor product agree if they agree on pure tensors. -/
-theorem hom_ext_tprod {P : Type*} [AddCommMonoid P] [Module R P]
-    {g₁ g₂ : RestrictedTensor R W w →ₗ[R] P}
-    (h : ∀ f hf, g₁ (tprod R w f hf) = g₂ (tprod R w f hf)) : g₁ = g₂ :=
-  hom_ext fun S ↦ PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, ofFinite_tprod, h]
-
-/-- If infinitely many references vanish, then the restricted tensor product is zero. -/
-theorem subsingleton_of_infinite_setOf_ref_eq_zero (h : {i | w i = 0}.Infinite) :
-    Subsingleton (RestrictedTensor R W w) := by
-  suffices h0 : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 from
-    ⟨fun x y ↦ (LinearMap.congr_fun h0 x).trans (LinearMap.congr_fun h0 y).symm⟩
-  refine hom_ext_tprod fun f hf ↦ ?_
-  obtain ⟨i, hi, hif⟩ := h.exists_notMem_finite hf
-  exact tprod_coord_zero f hf i ((not_not.1 hif).trans hi)
-
-/-- The transition map between two stages depends only on the references at the added places. -/
-theorem stageMap_congr {v : ∀ i, W i} {S T : Finset ι} (h : S ⊆ T)
-    (hv : ∀ i ∈ T, i ∉ S → w i = v i) : stageMap R w h = stageMap R v h :=
-  PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
-    simp only [LinearMap.compMultilinearMap_apply, stageMap_tprod]
-    congr 1
-    funext i
-    by_cases hi : (i : ι) ∈ S
-    · simp [Finset.restrict, Function.updateFinset_apply_of_mem hi]
-    · simp [Finset.restrict, Function.updateFinset_apply_of_notMem hi, hv i i.property hi]
+omit [DecidableEq ι] in
+/-- If `f i` sends `w i` to `w' i` for almost all `i`, then it sends a family which is almost
+everywhere equal to `w` to a family which is almost everywhere equal to `w'`. -/
+theorem finite_setOf_map_ne (f : ∀ i, W i →ₗ[R] W' i) (hf : {i | f i (w i) ≠ w' i}.Finite)
+    {g : ∀ i, W i} (hg : {i | g i ≠ w i}.Finite) : {i | f i (g i) ≠ w' i}.Finite :=
+  finite_setOf_ne_trans (hg.subset fun i hi h ↦ hi (congrArg (f i) h)) hf
 
 variable (R) in
 /-- The map underlying `changeRef`: an element of the stage `S` is moved to the stage `S ∪ E`, where
@@ -107,10 +84,7 @@ private def changeRefHom (w v : ∀ i, W i) (h : {i | w i ≠ v i}.Finite) :
 
 private theorem changeRefHom_tprod {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) (f : ∀ i, W i)
     (hf : {i | f i ≠ w i}.Finite) :
-    changeRefHom R w v h (tprod R w f hf) = tprod R v f ((hf.union h).subset fun i hi ↦ by
-      by_contra hn
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-      exact hi (hn.1.trans hn.2)) := by
+    changeRefHom R w v h (tprod R w f hf) = tprod R v f (finite_setOf_ne_trans hf h) := by
   have hfw (i : ι) (hi : i ∉ hf.toFinset) : f i = w i := by simpa using hi
   rw [tprod_eq_ofFinite (w := v) f _ (hf.toFinset ∪ h.toFinset) fun i hi ↦ ?_,
     tprod_eq_ofFinite f hf hf.toFinset hfw, changeRefHom, lift_ofFinite, LinearMap.comp_apply,
@@ -137,10 +111,7 @@ def changeRef (w v : ∀ i, W i) (h : {i | w i ≠ v i}.Finite) :
 @[simp]
 theorem changeRef_tprod {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) (f : ∀ i, W i)
     (hf : {i | f i ≠ w i}.Finite) :
-    changeRef R w v h (tprod R w f hf) = tprod R v f ((hf.union h).subset fun i hi ↦ by
-      by_contra hn
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-      exact hi (hn.1.trans hn.2)) :=
+    changeRef R w v h (tprod R w f hf) = tprod R v f (finite_setOf_ne_trans hf h) :=
   changeRefHom_tprod h f hf
 
 /-- The change of references is the identity on the stages containing the places where the
@@ -157,6 +128,26 @@ theorem changeRef_ofFinite {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) {S : 
     exact Function.updateFinset_apply_of_mem i.property
   · rw [Function.updateFinset_apply_of_notMem hi, hS i hi]
 
+/-- The inverse of a change of references is the change of references in the other direction. -/
+@[simp]
+theorem changeRef_symm {v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite) :
+    (changeRef R w v h).symm = changeRef R v w (h.subset fun _ hi ↦ Ne.symm hi) := by
+  rw [changeRef, changeRef, LinearEquiv.symm_ofLinearMap]
+
+/-- Changing the references to themselves is the identity. -/
+@[simp]
+theorem changeRef_refl (h : {i | w i ≠ w i}.Finite) :
+    changeRef R w w h = LinearEquiv.refl R (RestrictedTensor R W w) :=
+  LinearEquiv.toLinearMap_injective <| hom_ext_tprod fun f hf ↦ by simp
+
+/-- Two successive changes of references are one change of references. -/
+@[simp]
+theorem changeRef_trans {u v : ∀ i, W i} (h : {i | w i ≠ v i}.Finite)
+    (h' : {i | v i ≠ u i}.Finite) :
+    (changeRef R w v h).trans (changeRef R v u h') =
+      changeRef R w u (finite_setOf_ne_trans h h') :=
+  LinearEquiv.toLinearMap_injective <| hom_ext_tprod fun f hf ↦ by simp
+
 /-! ### Maps preserving almost all references -/
 
 /-- **The map induced by linear maps that preserve almost all references**: if `f i (w i) = w' i`
@@ -171,10 +162,7 @@ def mapAlmost (f : ∀ i, W i →ₗ[R] W' i) (hf : {i | f i (w i) ≠ w' i}.Fin
 theorem mapAlmost_tprod (f : ∀ i, W i →ₗ[R] W' i) (hf : {i | f i (w i) ≠ w' i}.Finite)
     (g : ∀ i, W i) (hg : {i | g i ≠ w i}.Finite) :
     mapAlmost f hf (tprod R w g hg) =
-      tprod R w' (fun i ↦ f i (g i)) ((hg.union hf).subset fun i hi ↦ by
-        by_contra hn
-        simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-        exact hi (hn.1 ▸ hn.2)) := by
+      tprod R w' (fun i ↦ f i (g i)) (finite_setOf_map_ne f hf hg) := by
   rw [mapAlmost, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tprod, changeRef_tprod]
 
 /-- On a stage containing the places where a reference is not preserved, the induced map is the

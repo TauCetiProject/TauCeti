@@ -60,7 +60,7 @@ variable {ρ w} in
 /-- An element of the restricted product fixes almost all references. -/
 theorem finite_setOf_apply_ref_ne (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i)
     (x : Πʳ i, [G i, K i]) : {i | ρ i (x i) (w i) ≠ w i}.Finite :=
-  (x.eventually.and hw).mono fun _ hi ↦ hi.2 _ hi.1
+  eventually_cofinite.1 <| (x.eventually.and hw).mono fun _ hi ↦ hi.2 _ hi.1
 
 /-- **The representation of a restricted product of groups on a restricted tensor product**: if
 almost all references `w i` are fixed by `K i`, then `Πʳ i, [G i, K i]` acts on
@@ -79,10 +79,7 @@ theorem restrictedTensor_tprod (x : Πʳ i, [G i, K i]) (f : ∀ i, W i)
     (hf : {i | f i ≠ w i}.Finite) :
     restrictedTensor ρ w hw x (RestrictedTensor.tprod R w f hf) =
       RestrictedTensor.tprod R w (fun i ↦ ρ i (x i) (f i))
-        ((hf.union (finite_setOf_apply_ref_ne hw x)).subset fun i hi ↦ by
-          by_contra hn
-          simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-          exact hi (hn.1 ▸ hn.2)) :=
+        (finite_setOf_map_ne (fun i ↦ ρ i (x i)) (finite_setOf_apply_ref_ne hw x) hf) :=
   mapAlmost_tprod ..
 
 /-- If `x` fixes the references outside `S`, then it preserves the stage `S` and acts on it

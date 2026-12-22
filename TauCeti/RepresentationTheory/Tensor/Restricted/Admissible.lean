@@ -8,30 +8,33 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Pi.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Restricted
-import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
 /-!
 # Invariants and admissibility of restricted tensor products
 
 Let `ρ i` be representations of groups `G i` on vector spaces `W i`, with nonzero references `w i`
-fixed by `K i` for almost all `i`, and let `V i` be subgroups of `G i`. The product level
-`∏ i, V i ⊆ Πʳ i, [G i, K i]` acts on the restricted tensor product. If the line spanned by `w i` is
-the space of invariants of `V i` for all `i` outside a finite set `S`, then the invariants of the
-product level are the tensor product of the invariants of the `V i` over `S`
-(`Representation.invariants_restrictedTensor`), so their dimension is the product of the dimensions
-(`Representation.finrank_invariants_restrictedTensor`).
+fixed by `K i` for almost all `i`, and let `V i` be subgroups of `G i`. The subgroup
+`TauCeti.integralSubgroupOf K V` of `Πʳ i, [G i, K i]`, of the elements `x` with `x i ∈ V i` for all
+`i`, acts on the restricted tensor product. It is the product `∏ i, V i` if `V i ≤ K i` for almost
+all `i`. If the line spanned by `w i` is the space of invariants of `V i` for all `i` outside a
+finite set `S`, then the invariants of `integralSubgroupOf K V` are the tensor product of the
+invariants of the `V i` over `S` (`Representation.invariants_restrictedTensor_comp_subtype`), so
+their dimension is the product of the dimensions
+(`Representation.finrank_invariants_restrictedTensor_comp_subtype`).
 
 It follows that a restricted tensor product of admissible representations is admissible, when the
 spherical spaces `(W i) ^ (K i)` are at most one-dimensional for almost all `i`
 (`Representation.isAdmissible_restrictedTensor`): every compact open subgroup of the restricted
-product contains a product level with `V i = K i` for almost all `i`.
+product contains a product `∏ i, V i` with `V i = K i` for almost all `i`.
 
 ## Main results
 
-* `Representation.invariants_restrictedTensor`: the invariants of a product level.
-* `Representation.finrank_invariants_restrictedTensor`: their dimension.
+* `Representation.invariants_restrictedTensor_comp_subtype`: the invariants of the subgroup
+  `integralSubgroupOf K V`.
+* `Representation.finrank_invariants_restrictedTensor_comp_subtype`: their dimension.
 * `Representation.isAdmissible_restrictedTensor`: admissibility.
 
 ## References
@@ -84,18 +87,20 @@ private theorem ofFinite_map_subtype_mem_range {T : Finset ι} (hST : S ⊆ T)
     refine ⟨(∏ i, c i) • PiTensorProduct.tprod k fun j : S ↦ f ⟨j, hST j.property⟩, ?_⟩
     rw [map_smul, LinearMap.comp_apply, PiTensorProduct.map_tprod, PiTensorProduct.map_tprod,
       ← ofFinite_stageMap hST, stageMap_tprod, ← map_smul]
-    rw [show (fun i : T ↦ (invariants ((ρ i).comp (V i).subtype)).subtype (f i)) = _ from funext hc,
-      MultilinearMap.map_smul_univ]
-    rfl
+    have hf : (fun i : T ↦ (invariants ((ρ i).comp (V i).subtype)).subtype (f i)) = fun i ↦
+        c i • Function.updateFinset w S (fun j ↦ (f ⟨j, hST j.property⟩ : W j)) i :=
+      funext fun i ↦ (Submodule.subtype_apply _ _).trans (hc i)
+    rw [hf, MultilinearMap.map_smul_univ]
+    simp only [Finset.restrict_def, Submodule.subtype_apply]
 
-/-- An element of a finite stage `T` that is fixed by the product level is fixed by `∏ i, V i` over
-`T`, if the references outside `T` are nonzero. -/
+/-- An element of a finite stage `T` that is fixed by `integralSubgroupOf K V` is fixed by the
+product of the `V i` over `T`, if the references outside `T` are nonzero. -/
 private theorem mem_invariants_of_ofFinite_mem_invariants {T : Finset ι} (hw0 : ∀ i ∉ T, w i ≠ 0)
     {y : ⨂[k] i : T, W i} (hz : ofFinite k W w T y ∈
       invariants ((restrictedTensor ρ w hw).comp (integralSubgroupOf K V).subtype)) :
     y ∈ (piExternalTensor fun i : T ↦ (ρ i).comp (V i).subtype).invariants := by
   intro g
-  -- Extend `g` by `1` outside `T` to an element of the product level.
+  -- Extend `g` by `1` outside `T` to an element of `integralSubgroupOf K V`.
   let x : Πʳ i, [G i, K i] :=
     ⟨fun i ↦ if h : i ∈ T then (g ⟨i, h⟩ : G i) else 1, by
       filter_upwards [T.finite_toSet.compl_mem_cofinite] with i hi
@@ -117,10 +122,10 @@ private theorem mem_invariants_of_ofFinite_mem_invariants {T : Finset ι} (hw0 :
   simpa only [hxT, piExternalTensor_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
     using this
 
-/-- **The invariants of a product level in a restricted tensor product.** If outside the finite set
-`S` the references are nonzero and span the invariants of `V i`, then the invariants of the product
-level `∏ i, V i` are the image of `⨂_{i ∈ S} (W i) ^ (V i)`. -/
-theorem invariants_restrictedTensor (hw0 : ∀ i ∉ S, w i ≠ 0)
+/-- **Invariants in a restricted tensor product.** If outside the finite set `S` the references are
+nonzero and span the invariants of `V i`, then the invariants of the subgroup of the elements `x` of
+the restricted product with `x i ∈ V i` for all `i` are the image of `⨂_{i ∈ S} (W i) ^ (V i)`. -/
+theorem invariants_restrictedTensor_comp_subtype (hw0 : ∀ i ∉ S, w i ≠ 0)
     (hV : ∀ i ∉ S, invariants ((ρ i).comp (V i).subtype) = k ∙ w i) :
     invariants ((restrictedTensor ρ w hw).comp (integralSubgroupOf K V).subtype) =
       LinearMap.range (ofFinite k W w S ∘ₗ
@@ -152,9 +157,11 @@ theorem invariants_restrictedTensor (hw0 : ∀ i ∉ S, w i ≠ 0)
     ext v
     exact v.property ⟨_, hx i⟩
 
-/-- **The dimension of the invariants of a product level** is the product of the dimensions of the
-invariants of the factors at the places of `S`. -/
-theorem finrank_invariants_restrictedTensor (hw0 : ∀ i ∉ S, w i ≠ 0)
+/-- **The dimension of the invariants in a restricted tensor product**: if outside the finite set
+`S` the references are nonzero and span the invariants of `V i`, then the invariants of the subgroup
+of the elements `x` with `x i ∈ V i` for all `i` have as dimension the product over `S` of the
+dimensions of the invariants of the `V i`. -/
+theorem finrank_invariants_restrictedTensor_comp_subtype (hw0 : ∀ i ∉ S, w i ≠ 0)
     (hV : ∀ i ∉ S, invariants ((ρ i).comp (V i).subtype) = k ∙ w i) :
     Module.finrank k
         (invariants ((restrictedTensor ρ w hw).comp (integralSubgroupOf K V).subtype)) =
@@ -164,18 +171,14 @@ theorem finrank_invariants_restrictedTensor (hw0 : ∀ i ∉ S, w i ≠ 0)
     (ofFinite_injective S hw0).comp fun y y' h ↦
       (piTensorProductInvariantsEquiv fun i : S ↦ (ρ i).comp (V i).subtype).injective
         (Subtype.ext (by simpa only [coe_piTensorProductInvariantsEquiv] using h))
-  -- Counting bases gives the dimension of the tensor product, also in infinite dimension.
-  let b (i : S) := Module.Basis.ofVectorSpace k (invariants ((ρ i).comp (V i).subtype))
-  rw [invariants_restrictedTensor hw hw0 hV, LinearMap.finrank_range_of_inj hinj,
-    Module.finrank_eq_nat_card_basis (Basis.piTensorProduct b), Nat.card_pi,
-    ← Finset.prod_coe_sort S]
-  exact Finset.prod_congr rfl fun i _ ↦ (Module.finrank_eq_nat_card_basis (b i)).symm
+  rw [invariants_restrictedTensor_comp_subtype hw hw0 hV, LinearMap.finrank_range_of_inj hinj,
+    Module.finrank_piTensorProduct, ← Finset.prod_coe_sort S]
 
 end Invariants
 
 section Admissible
 
-variable [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)] [∀ i, T2Space (G i)]
+variable [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
 
 /-- **A restricted tensor product of admissible representations is admissible**, if the subgroups
 `K i` are open and, for almost all `i`, the space of `K i`-fixed vectors of `W i` is at most
@@ -190,7 +193,8 @@ theorem isAdmissible_restrictedTensor (hK : ∀ i, IsOpen (K i : Set (G i)))
   by_cases hw0 : ∀ᶠ i in cofinite, w i ≠ 0
   swap
   · have _ : Subsingleton (RestrictedTensor k W w) :=
-      subsingleton_of_infinite_setOf_ref_eq_zero fun h ↦ hw0 h.compl_mem_cofinite
+      subsingleton_of_infinite_setOf_ref_eq_zero fun h ↦
+        hw0 (eventually_cofinite.2 (by simpa only [ne_eq, not_not] using h))
     infer_instance
   refine IsAdmissible.of_forall_le (ι := ∀ i, Subgroup (G i))
     (p := fun V ↦ (∀ i, IsOpen (V i : Set (G i))) ∧ (∀ i, IsCompact (V i : Set (G i))) ∧
@@ -209,10 +213,11 @@ theorem isAdmissible_restrictedTensor (hK : ∀ i, IsOpen (K i : Set (G i)))
       refine ⟨hi0, (Submodule.eq_of_le_of_finrank_le
         ((Submodule.span_singleton_le_iff_mem _ _).2 hmem) ?_).symm⟩
       rwa [finrank_span_singleton hi0]
-    have hV' : {i | ¬(w i ≠ 0 ∧ invariants ((ρ i).comp (V i).subtype) = k ∙ w i)}.Finite := hV
+    have hV' : {i | ¬(w i ≠ 0 ∧ invariants ((ρ i).comp (V i).subtype) = k ∙ w i)}.Finite :=
+      eventually_cofinite.1 hV
     have hS (i : ι) (hi : i ∉ hV'.toFinset) :
         w i ≠ 0 ∧ invariants ((ρ i).comp (V i).subtype) = k ∙ w i := by simpa using hi
-    rw [invariants_restrictedTensor hw (fun i hi ↦ (hS i hi).1) fun i hi ↦ (hS i hi).2]
+    rw [invariants_restrictedTensor_comp_subtype hw (fun i hi ↦ (hS i hi).1) fun i hi ↦ (hS i hi).2]
     exact isNoetherian_of_isNoetherianRing_of_finite k _
 
 end Admissible

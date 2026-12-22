@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
 # Invariants of external tensor products
@@ -23,8 +24,6 @@ a linear projection of `V i` onto its invariants.
 
 ## Main results
 
-* `PiTensorProduct.eq_of_forall_dualDistrib_eq`: over a field, tensors are separated by products of
-  linear functionals.
 * `Representation.invariants_piExternalTensor`: the invariants of an external tensor product.
 * `Representation.piTensorProductInvariantsEquiv`: the same as a linear equivalence.
 -/
@@ -39,19 +38,6 @@ variable {ι : Type*} [Finite ι] {k : Type*} [Field k] {V : ι → Type*} [∀ 
   [∀ i, Module k (V i)]
 
 namespace PiTensorProduct
-
-/-- Over a field, two elements of a finite tensor product are equal if all products of linear
-functionals of the factors agree on them. -/
-theorem eq_of_forall_dualDistrib_eq {x y : ⨂[k] i, V i}
-    (h : ∀ φ : ∀ i, Module.Dual k (V i),
-      dualDistrib (tprod k φ) x = dualDistrib (tprod k φ) y) : x = y := by
-  have := Fintype.ofFinite ι
-  let b (i : ι) := Module.Basis.ofVectorSpace k (V i)
-  refine (Basis.piTensorProduct b).ext_elem fun p ↦ ?_
-  have key : (Basis.piTensorProduct b).coord p = dualDistrib (tprod k fun i ↦ (b i).coord (p i)) :=
-    PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
-      simp [Basis.piTensorProduct_repr_tprod_apply]
-  simpa only [← key, Module.Basis.coord_apply] using h fun i ↦ (b i).coord (p i)
 
 /-- Contracting all slots of `x` but the slot `i` with functionals gives a vector of `V i`,
 compatibly with endomorphisms of `V i`. -/
@@ -127,8 +113,8 @@ theorem invariants_piExternalTensor : (piExternalTensor ρ).invariants =
             funext j
             obtain rfl | hj := eq_or_ne j i
             · simp
-            · rw [Function.update_of_ne hj, Pi.mulSingle_eq_of_ne hj, map_one]
-              rfl) (hp i)
+            · rw [Function.update_of_ne hj, Pi.mulSingle_eq_of_ne hj, map_one,
+                Module.End.one_eq_id]) (hp i)
         conv_rhs => rw [← hslot, ← ih, ← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
         congr 2
         funext j
@@ -152,9 +138,9 @@ def piTensorProductInvariantsEquiv :
   (LinearEquiv.ofInjective (PiTensorProduct.map fun i ↦ (ρ i).invariants.subtype) (by
     choose q hq using fun i ↦ (ρ i).invariants.subtype.exists_leftInverse_of_injective
       (ρ i).invariants.ker_subtype
-    refine Function.LeftInverse.injective (g := PiTensorProduct.map q) fun x ↦ ?_
-    rw [← LinearMap.comp_apply, ← PiTensorProduct.map_comp]
-    simp [hq])).trans (LinearEquiv.ofEq _ _ (invariants_piExternalTensor ρ).symm)
+    exact Function.LeftInverse.injective <|
+      TauCeti.PiTensorProduct.map_map_of_leftInverse fun i ↦ LinearMap.congr_fun (hq i))).trans
+    (LinearEquiv.ofEq _ _ (invariants_piExternalTensor ρ).symm)
 
 /-- The equivalence is the tensor product of the inclusions of the invariants. -/
 @[simp]
