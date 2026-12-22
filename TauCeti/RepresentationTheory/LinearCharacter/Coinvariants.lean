@@ -24,8 +24,9 @@ It is the quotient counterpart of the eigensubmodule `Representation.charEigensp
 The point of the tensor product is that it is well behaved when the order of `A` is not invertible,
 where eigensubmodules are not. If `M` is free over `R[A]`, then `M_θ` is free over `O` of the same
 rank for *every* `θ`. Its formation commutes with every extension `O → k` of the coefficients, so
-two characters with the same composite `A → O → k` have the same reduction `k ⊗[O] M_θ`. If the
-order of `A` is a unit in `O`, then `M_θ` is the `θ`-eigensubmodule of `O ⊗[R] M`.
+two characters with the same composite `A → O → k` have the same reduction `k ⊗[O] M_θ`. If `A` is
+a finite commutative group whose order is a unit in `O`, and `θ` takes values in `Oˣ`, then `M_θ` is
+the `θ`-eigensubmodule of `O ⊗[R] M`.
 
 If a monoid `G` acts on `M` through a representation `ρ` commuting with `δ`, it acts on `M_θ`, and
 all these comparisons are `G`-equivariant. The basic example is the integral cohomology of a cyclic
@@ -50,11 +51,12 @@ operators; freeness and the rank come from the group algebra.
   the composite of `θ` with `O → k`.
 * `Representation.charCoinvariantsResidualEquiv`: characters with the same composite to `k` have
   isomorphic `k ⊗[O] M_θ`.
-* `Representation.charCoinvariantsResidualMulEquiv`: in characteristic `p`, multiplying `θ` by a
-  character of `p`-power order does not change `k ⊗[O] M_θ`.
-* `Representation.charEigenspaceEquivCharCoinvariants`, `Representation.charEigenspaceRepEquiv`:
-  when the order of `A` is a unit in `O`, the projection identifies the eigensubmodule of
-  `O ⊗[R] M` with `M_θ`, compatibly with `G`.
+* `Representation.charCoinvariantsResidualEquivOfPowEqOne`: in characteristic `p`, multiplying `θ`
+  by a character of `p`-power order does not change `k ⊗[O] M_θ`.
+* `Representation.charEigenspaceEquivCharCoinvariants`,
+  `Representation.charEigenspaceRepEquivCharCoinvariantsRep`: when `A` is a finite commutative group
+  whose order is a unit in `O` and `θ` takes values in `Oˣ`, the projection identifies the
+  `θ`-eigensubmodule of `O ⊗[R] M` with `M_θ`, compatibly with `G`.
 
 ## Main results
 
@@ -130,9 +132,11 @@ instance {S S' : Type*} [Semiring S] [Semiring S'] [Module S O] [Module S' O]
   haveI := smulCommClass_charAlgebra (R := R) θ S'
   TensorProduct.isScalarTower_left
 
+/-- The group structure is built from the action of `ℤ` through the coefficients, so that the
+`ℤ`-module structure it induces is that action. -/
 instance {O : Type*} [CommRing O] [Algebra R O] (θ : A →* O) :
     AddCommGroup (CharCoinvariants δ θ) :=
-  Module.addCommMonoidToAddCommGroup O
+  Module.addCommMonoidToAddCommGroup ℤ
 
 /-- In `O ⊗_{R[A]} M` the element `r • a` of `R[A]` moves across the tensor sign as the scalar
 `r • θ a`. This is where the definition of `CharCoinvariants` is unfolded. -/
@@ -152,14 +156,21 @@ def mk : M →ₗ[R] CharCoinvariants δ θ :=
       have h := one_tmul_single_smul δ θ 1 r (δ.asModuleEquiv.symm m)
       rw [map_one, ← Algebra.algebraMap_eq_smul_one] at h
       rw [asModuleEquiv_symm_map_smul]
+      -- The scalar tower is found on `CharCoinvariants δ θ`, which is the tensor product.
       exact h.trans (algebraMap_smul O r (_ : CharCoinvariants δ θ)) }
+
+/-- The canonical map as a pure tensor. This is the only place where `mk` is unfolded. -/
+private theorem mk_eq_tmul (m : M) :
+    letI := charAlgebra R θ
+    mk δ θ m = (1 : O) ⊗ₜ[R[A]] δ.asModuleEquiv.symm m :=
+  rfl
 
 /-- Each `a : A` acts on the `θ`-coinvariants as the scalar `θ a`. -/
 @[simp]
 theorem mk_self_apply (a : A) (m : M) : mk δ θ (δ a m) = θ a • mk δ θ m := by
   have h := one_tmul_single_smul δ θ a 1 (δ.asModuleEquiv.symm m)
-  rw [one_smul, ← MonoidAlgebra.of_apply, ← asModuleEquiv_symm_map_rho] at h
-  exact h
+  rwa [one_smul, ← MonoidAlgebra.of_apply, ← asModuleEquiv_symm_map_rho, ← mk_eq_tmul,
+    ← mk_eq_tmul] at h
 
 /-- The image of `M` spans the `θ`-coinvariants over `O`. -/
 theorem span_range_mk : Submodule.span O (Set.range (mk δ θ)) = ⊤ := by
@@ -169,7 +180,8 @@ theorem span_range_mk : Submodule.span O (Set.range (mk δ θ)) = ⊤ := by
   | add x y hx hy => exact add_mem hx hy
   | tmul c x =>
     rw [← mul_one c, ← smul_eq_mul, ← smul_tmul']
-    exact Submodule.smul_mem _ c (Submodule.subset_span ⟨δ.asModuleEquiv x, rfl⟩)
+    refine Submodule.smul_mem _ c (Submodule.subset_span ⟨δ.asModuleEquiv x, ?_⟩)
+    rw [mk_eq_tmul, LinearEquiv.symm_apply_apply]
 
 variable {δ θ}
 
@@ -201,11 +213,14 @@ def lift [Module O N] [IsScalarTower R O N] (f : M →ₗ[R] N)
 
 @[simp]
 theorem lift_mk [Module O N] [IsScalarTower R O N] (f : M →ₗ[R] N)
-    (hf : ∀ a m, f (δ a m) = θ a • f m) (m : M) : lift δ θ f hf (mk δ θ m) = f m :=
-  letI := charAlgebra R θ
-  letI : Module R[A] N := Module.compHom N (algebraMap R[A] O)
-  haveI : IsScalarTower R[A] O N := .of_algebraMap_smul fun _ _ ↦ rfl
-  LinearMap.liftBaseChange_one_tmul ..
+    (hf : ∀ a m, f (δ a m) = θ a • f m) (m : M) : lift δ θ f hf (mk δ θ m) = f m := by
+  let := charAlgebra R θ
+  let : Module R[A] N := Module.compHom N (algebraMap R[A] O)
+  have : IsScalarTower R[A] O N := .of_algebraMap_smul fun _ _ ↦ rfl
+  rw [mk_eq_tmul]
+  -- `lift` is `LinearMap.liftBaseChange` by definition.
+  exact (LinearMap.liftBaseChange_one_tmul ..).trans
+    (congrArg f (δ.asModuleEquiv.apply_symm_apply m))
 
 end Basic
 
@@ -261,10 +276,11 @@ def basis (b : Module.Basis ι R[A] δ.asModule) : Module.Basis ι O (CharCoinva
 
 @[simp]
 theorem basis_apply (b : Module.Basis ι R[A] δ.asModule) (i : ι) :
-    basis θ b i = mk δ θ (δ.asModuleEquiv (b i)) :=
-  -- `mk` is `x ↦ 1 ⊗ x` by definition.
-  letI := charAlgebra R θ
-  b.baseChange_apply O i
+    basis θ b i = mk δ θ (δ.asModuleEquiv (b i)) := by
+  let := charAlgebra R θ
+  rw [mk_eq_tmul, LinearEquiv.symm_apply_apply]
+  -- `basis` is `Module.Basis.baseChange` by definition.
+  exact b.baseChange_apply O i
 
 instance [Module.Free R[A] δ.asModule] : Module.Free O (CharCoinvariants δ θ) :=
   .of_basis (basis θ (Module.Free.chooseBasis R[A] δ.asModule))
@@ -396,6 +412,12 @@ theorem charCoinvariantsResidualEquiv_tmul_mk
   have : IsScalarTower R O k := .of_algebraMap_eq fun _ ↦ rfl
   simp [charCoinvariantsResidualEquiv, smul_tmul']
 
+@[simp]
+theorem charCoinvariantsResidualEquiv_symm_tmul_mk
+    (h : ∀ a, algebraMap O k (θ a) = algebraMap O k (θ₂ a)) (c : k) (m : M) :
+    (charCoinvariantsResidualEquiv ρ δ hρδ h).symm (c ⊗ₜ mk δ θ₂ m) = c ⊗ₜ mk δ θ m := by
+  rw [← charCoinvariantsResidualEquiv_tmul_mk ρ δ hρδ h, Equiv.symm_apply_apply]
+
 end Residual
 
 section PrimePower
@@ -405,7 +427,8 @@ variable {k : Type*} [CommRing k] [IsReduced k] [Algebra O k]
 /-- **A factor of `p`-power order disappears modulo `p`**: if `ψ` has order dividing `p ^ n` and
 `k` is a reduced `O`-algebra of exponential characteristic `p`, then `k ⊗[O] M_(θψ)` and
 `k ⊗[O] M_θ` are equivalent representations of `G`. -/
-def charCoinvariantsResidualMulEquiv (p n : ℕ) [ExpChar k p] {ψ : A →* O} (hψ : ψ ^ p ^ n = 1) :
+def charCoinvariantsResidualEquivOfPowEqOne (p n : ℕ) [ExpChar k p] {ψ : A →* O}
+    (hψ : ψ ^ p ^ n = 1) :
     ((charCoinvariantsRep ρ δ hρδ (θ * ψ)).baseChange k).Equiv
       ((charCoinvariantsRep ρ δ hρδ θ).baseChange k) :=
   charCoinvariantsResidualEquiv ρ δ hρδ fun a ↦ by
@@ -415,11 +438,18 @@ def charCoinvariantsResidualMulEquiv (p n : ℕ) [ExpChar k p] {ψ : A →* O} (
     rw [mul_apply, map_mul, h, mul_one]
 
 @[simp]
-theorem charCoinvariantsResidualMulEquiv_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}
+theorem charCoinvariantsResidualEquivOfPowEqOne_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}
     (hψ : ψ ^ p ^ n = 1) (c : k) (m : M) :
-    charCoinvariantsResidualMulEquiv ρ δ hρδ θ p n hψ (c ⊗ₜ mk δ (θ * ψ) m) =
+    charCoinvariantsResidualEquivOfPowEqOne ρ δ hρδ θ p n hψ (c ⊗ₜ mk δ (θ * ψ) m) =
       c ⊗ₜ mk δ θ m := by
-  rw [charCoinvariantsResidualMulEquiv, charCoinvariantsResidualEquiv_tmul_mk]
+  rw [charCoinvariantsResidualEquivOfPowEqOne, charCoinvariantsResidualEquiv_tmul_mk]
+
+@[simp]
+theorem charCoinvariantsResidualEquivOfPowEqOne_symm_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}
+    (hψ : ψ ^ p ^ n = 1) (c : k) (m : M) :
+    (charCoinvariantsResidualEquivOfPowEqOne ρ δ hρδ θ p n hψ).symm (c ⊗ₜ mk δ θ m) =
+      c ⊗ₜ mk δ (θ * ψ) m := by
+  rw [charCoinvariantsResidualEquivOfPowEqOne, charCoinvariantsResidualEquiv_symm_tmul_mk]
 
 end PrimePower
 
@@ -530,7 +560,7 @@ variable {G : Type*} [Monoid G] (ρ : Representation R G M) (hρδ : ∀ g a, Co
 
 /-- **When the order of `A` is a unit, the action on the `χ`-coinvariants is the action on the
 `χ`-eigensubmodule** of `O ⊗[R] M`, through the projection `c ⊗ m ↦ c • mk m`. -/
-def charEigenspaceRepEquiv (hA : IsUnit (Nat.card A : O)) :
+def charEigenspaceRepEquivCharCoinvariantsRep (hA : IsUnit (Nat.card A : O)) :
     ((ρ.baseChange O).subrepresentation _ (charEigenspace_baseChange_le_comap δ χ ρ hρδ)).Equiv
       (charCoinvariantsRep ρ δ hρδ ((Units.coeHom O).comp χ)) :=
   .mk (charEigenspaceEquivCharCoinvariants δ χ hA) fun g ↦ LinearMap.ext fun v ↦ by
@@ -538,11 +568,12 @@ def charEigenspaceRepEquiv (hA : IsUnit (Nat.card A : O)) :
       (charCoinvariantsRep_mk ρ δ hρδ _ g m).symm).isIntertwining g (v : O ⊗[R] M)
 
 @[simp]
-theorem charEigenspaceRepEquiv_apply (hA : IsUnit (Nat.card A : O))
+theorem charEigenspaceRepEquivCharCoinvariantsRep_apply (hA : IsUnit (Nat.card A : O))
     (v : (δ.baseChange O).charEigenspace χ) :
-    charEigenspaceRepEquiv δ χ ρ hρδ hA v =
+    charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA v =
       (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O (v : O ⊗[R] M) := by
-  rw [charEigenspaceRepEquiv, Equiv.mk_apply, charEigenspaceEquivCharCoinvariants_apply]
+  rw [charEigenspaceRepEquivCharCoinvariantsRep, Equiv.mk_apply,
+    charEigenspaceEquivCharCoinvariants_apply]
 
 end Eigenspace
 
