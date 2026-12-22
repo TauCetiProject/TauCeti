@@ -37,10 +37,9 @@ integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
-on a cover. Over `ℤ`, summing the increments of a martingale on a cover over predictable events
-gives a martingale on a cover (`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`). A martingale
-on a cover does not move on an earlier-level set on which the later σ-algebra adds no sets modulo
-null sets (`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
+on a cover. A martingale on a cover does not move on an earlier-level set on which the later
+σ-algebra adds no sets modulo null sets
+(`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
 
 On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at time `j`, with
 `E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
@@ -456,39 +455,6 @@ theorem _root_.MeasureTheory.Martingale.martingaleOnCover_min_toNat {F : Filtrat
   have h0 : StronglyMeasurable[⨅ j, F.compToNat j] (f 0) :=
     (hf.stronglyAdapted 0).mono (by simp)
   simpa using martingaleOnCover_extend (a := 0) n (by rw [hF]; exact hf) h0
-
-/-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
-`k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums
-`∑_{k < j ≤ n} 1_{C j} (f j - f (j - 1))` of the increments of `f` over these events, started at
-time `k`, form a martingale on a cover. Stopping and starting `f` at stopping times are special
-cases. -/
-theorem MartingaleOnCover.sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : ℤ → Ω → E}
-    (hf : MartingaleOnCover f ℱ μ) (k : ℤ) {C : ℤ → Set Ω}
-    (hC : ∀ j, k < j → MeasurableSet[ℱ (j - 1)] (C j)) :
-    MartingaleOnCover (fun n ↦ ∑ j ∈ Finset.Ioc k n, (C j).indicator (f j - f (j - 1))) ℱ μ := by
-  refine MartingaleOnCover.of_succ_sub (fun n ↦ ?_) (fun i n _ ↦ ?_) fun i ↦ ?_
-  · refine Finset.stronglyMeasurable_sum _ fun j hj ↦ ?_
-    rw [Finset.mem_Ioc] at hj
-    exact (((hf.stronglyAdapted j).mono (ℱ.mono hj.2)).sub
-      ((hf.stronglyAdapted (j - 1)).mono (ℱ.mono (by omega)))).indicator
-      (ℱ.mono (by omega) _ (hC j hj.1))
-  · refine Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ i) u μ) (fun _ _ ↦ .add)
-      ((integrable_zero Ω E μ).sigmaIntegrable) fun j hj ↦ ?_
-    exact ((hf.sigmaIntegrable_of_linearOrder i j).sub
-      (hf.sigmaIntegrable_of_linearOrder i (j - 1))).indicator
-      (ℱ.le _ _ (hC j (Finset.mem_Ioc.1 hj).1))
-  · rw [Order.succ_eq_add_one]
-    rcases lt_or_ge i k with hik | hki
-    · -- Before time `k` the process vanishes.
-      rw [Finset.Ioc_eq_empty (by omega), Finset.Ioc_eq_empty (by omega)]
-      simp
-    · rw [← Finset.insert_Ioc_right_eq_Ioc_add_one hki,
-        Finset.sum_insert (by simp), add_sub_cancel_right, add_sub_cancel_right]
-      have hCi : MeasurableSet[ℱ i] (C (i + 1)) := by
-        have h := hC (i + 1) (by omega)
-        rwa [add_sub_cancel_right] at h
-      simpa [Order.succ_eq_add_one] using
-        (hf.isRelativeCondExp_sub (Order.le_succ i)).indicator hCi
 
 /-- The running maximum up to time `b` of a martingale on a cover indexed by `ℤ` that is almost
 everywhere constant up to time `a ≤ b`, with `f b ∈ Lᵖ` and `1 ≤ p`, has finite `Lᵖ` norm. -/

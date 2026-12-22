@@ -587,8 +587,7 @@ theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have := IsScalarTower.to₁₃₄ R S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)
   have : Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
   let e : Γ(Y, g ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
       Γ((pullback g).obj M, g ⁻¹ᵁ U) := g.pullbackSectionsEquiv M hU (hU.preimage g)
@@ -1360,6 +1359,21 @@ theorem extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply (
   dsimp only [sectionsPullbackExtend]
   rw [Equiv.apply_symm_apply]
   exact sectionsPullbackApp_hom_apply C M W.unop m
+
+/-- The scalar extension of the pullback of sections sends a unit tensor to the pulled-back
+section. -/
+@[simp↓]
+theorem sectionsPullbackExtend_app_oneTmul (M : X.Modules) (W : X.Opensᵒᵖ)
+    (m : Γ(M, W.unop)) :
+    (sectionsPullbackExtend C M).app W
+      (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _ m) =
+        g.pullbackSections M W.unop m := by
+  exact (congrArg (fun x ↦ (sectionsPullbackExtend C M).app W x)
+    (ModuleCat.ExtendScalars.oneTmul_apply (algebraMap R R')
+      (((sectionsBasePresheafFunctor R).obj M).obj W) m)).trans <|
+    (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply ((sectionsPullbackExtend C M).app W)
+      m).symm.trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M W m)
 
 /-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
 adjoint of the pullback of sections is an isomorphism. -/

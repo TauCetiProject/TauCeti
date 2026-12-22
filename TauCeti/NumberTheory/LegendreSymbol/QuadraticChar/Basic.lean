@@ -193,7 +193,7 @@ theorem _root_.MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar {R : Type*} [C
       obtain ⟨s, hs⟩ := FiniteField.isSquare_of_char_two hF (u : F)
       have hs' : IsUnit s := isUnit_of_mul_isUnit_left (by rw [← hs]; exact u.isUnit)
       rw [MulChar.one_apply_coe, hs, ← sq]
-      exact MulChar.apply_sq_eq_one_of_sq_eq_one hχ.sq_eq_one hs'
+      exact MulChar.apply_pow_eq_one_of_pow_eq_one hχ.sq_eq_one hs'
     obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Fˣ)
     -- `χ` is determined by its value `±1` at the generator `g`, and `η(g) = -1`.
     have hη : quadraticChar F g = -1 := by

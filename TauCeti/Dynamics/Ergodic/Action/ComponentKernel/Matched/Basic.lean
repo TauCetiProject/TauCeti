@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Domain
 # Limits of two orbit segments
 
 The matched pairs record visits to translates of a component domain by
-elements of `V`. For compact `V`, `isClosed_matched` gives a closed relation.
+elements of `V`. For compact `V`, `isClosed_componentMatched` gives a closed relation.
 A match at a common starting point gives a symmetry of its component law.
 The limit theorem in `Matched.Limit` applies this criterion to sequences.
 
@@ -66,7 +66,7 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
     (h.equivariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
 /-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
-theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
+theorem componentMatched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
     ComponentMatched U μ C V x x' b := by
   obtain ⟨u, hu, z, hz, huz⟩ := mem_smul.mp hr
@@ -83,7 +83,7 @@ theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈
     simpa only [hw'] using (h.actionComponentKernel_smul hx' (v⁻¹ * s) (hw'.symm ▸ hw)).symm
 
 /-- For compact `V`, the triples `(x, x', b)` that match form a closed set in `X × X × G`. -/
-theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
+theorem isClosed_componentMatched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
     (hV : IsCompact V) :
     IsClosed {p : X × X × G | ComponentMatched U μ C V p.1 p.2.1 p.2.2} := by
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
@@ -106,7 +106,7 @@ theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [Continuous
 
 /-- When the two starting points coincide, a match in the normalizer
 gives a symmetry of that component. -/
-theorem mem_smulStabilizer_of_matched [MeasurableConstSMul G X]
+theorem mem_smulStabilizer_of_componentMatched [MeasurableConstSMul G X]
     (hm : ComponentMatched U μ C V x x b)
     (hb : b ∈ Subgroup.normalizer (U : Set G)) :
     b ∈ (actionComponentKernel U μ x).smulStabilizer G := by

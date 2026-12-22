@@ -68,7 +68,11 @@ The proof splits `U` into the compact truncation `Σ₂` (`TauCeti.ThricePunctur
   `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue`.
 
 The exponential bounds are assumed here; for Floer solutions they are the decay estimates of
-half-cylinders of small energy near a nondegenerate orbit. The target is a normed space `V`.
+half-cylinders of small energy near a nondegenerate orbit. For Floer solutions converging to the
+broken configuration they are derived in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.ThinNeck`, and combined with
+this file in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Limit`. The target
+is a normed space `V`.
 
 ## References
 
