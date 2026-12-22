@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
-import TauCeti.CategoryTheory.Monoidal.Rigid.Bending
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Bending
 
 /-!
 # Full faithfulness of monoidal functors out of the Temperley–Lieb category
@@ -19,7 +19,8 @@ Temperley–Lieb algebras `End (TLCat.of c)`, and it is fully faithful as soon a
 them and the target has at most one morphism from the image of `0` to the image of any odd number.
 
 This reduces the comparison of diagrams with invariants of tensor powers to Schur–Weyl duality,
-which is a statement about endomorphism algebras.
+which is a statement about endomorphism algebras, and to the vanishing of the invariants of odd
+tensor powers.
 
 ## Main results
 
@@ -39,16 +40,22 @@ universe u v₁ u₁
 variable {R : Type u} [CommRing R] {δ : R} {D : Type u₁} [Category.{v₁} D] [MonoidalCategory D]
   (F : TLCat R δ ⥤ D) [F.Monoidal]
 
+/-- If `X` and `Y` have an even number of points together, then `X ⊗ Y` is the tensor square of an
+object. -/
+private theorem exists_tensorObj_eq_of_even {X Y : TLCat R δ} (h : Even (X.as + Y.as)) :
+    ∃ c : ℕ, X ⊗ Y = of c ⊗ of c := by
+  obtain ⟨c, hc⟩ := h
+  exact ⟨c, TLCat.ext (by simpa using hc)⟩
+
 /-- A monoidal functor out of the Temperley–Lieb category is faithful if and only if it is injective
 on the endomorphisms of every object. -/
 theorem faithful_iff :
     F.Faithful ↔ ∀ c : ℕ, Function.Injective (F.map : ((of c : TLCat R δ) ⟶ of c) → _) := by
   refine ⟨fun _ c ↦ F.map_injective, fun h ↦ ⟨fun {X Y} ↦ ?_⟩⟩
-  rw [F.map_injective_iff_unit X X Y]
+  rw [F.map_injective_tensorUnit_iff X X Y]
   by_cases hXY : Even (X.as + Y.as)
-  · obtain ⟨c, hc⟩ := hXY
-    have hob : X ⊗ Y = of c ⊗ of c := congrArg of hc
-    rw [hob, ← F.map_injective_iff_unit (of c) (of c) (of c)]
+  · obtain ⟨c, hc⟩ := exists_tensorObj_eq_of_even hXY
+    rw [hc, ← F.map_injective_tensorUnit_iff (of c) (of c) (of c)]
     exact h c
   · have := subsingleton_hom_of_not_even (X := 𝟙_ (TLCat R δ)) (Y := X ⊗ Y)
       (by simpa using hXY)
@@ -64,11 +71,10 @@ theorem full_iff :
   refine ⟨fun _ ↦ ⟨fun c ↦ F.map_surjective, fun n hn ↦ ?_⟩, fun ⟨h, h0⟩ ↦ ⟨fun {X Y} ↦ ?_⟩⟩
   · have := subsingleton_hom_of_not_even (X := (of 0 : TLCat R δ)) (Y := of n) (by simpa using hn)
     exact (F.map_surjective (X := of 0) (Y := of n)).subsingleton
-  rw [F.map_surjective_iff_unit X X Y]
+  rw [F.map_surjective_tensorUnit_iff X X Y]
   by_cases hXY : Even (X.as + Y.as)
-  · obtain ⟨c, hc⟩ := hXY
-    have hob : X ⊗ Y = of c ⊗ of c := congrArg of hc
-    rw [hob, ← F.map_surjective_iff_unit (of c) (of c) (of c)]
+  · obtain ⟨c, hc⟩ := exists_tensorObj_eq_of_even hXY
+    rw [hc, ← F.map_surjective_tensorUnit_iff (of c) (of c) (of c)]
     exact h c
   · have : Subsingleton (F.obj (𝟙_ (TLCat R δ)) ⟶ F.obj (X ⊗ Y)) := h0 _ hXY
     exact fun g ↦ ⟨0, Subsingleton.elim _ _⟩
